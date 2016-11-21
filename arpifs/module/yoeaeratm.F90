@@ -18,22 +18,24 @@ INTEGER(KIND=JPIM) :: NDD1, NSS1
 INTEGER(KIND=JPIM) :: NBCOPTP, NDDOPTP, NOMOPTP, NSSOPTP, NSUOPTP
 INTEGER(KIND=JPIM) :: NVISWL
 INTEGER(KIND=JPIM) :: NDRYDEP
-INTEGER(KIND=JPIM) :: NWHTDDEP, NTDDEP, NINDDDEP(15)
-INTEGER(KIND=JPIM) :: NWHTSCAV, NTSCAV, NINDSCAV(15)
-INTEGER(KIND=JPIM) :: NWHTSEDM, NTSEDM, NINDSEDM(15)
-INTEGER(KIND=JPIM) :: NWHTWDEP, NTWDEP, NINDWDEP(15)
+INTEGER(KIND=JPIM) :: NWHTDDEP, NTDDEP, NINDDDEP(18)
+INTEGER(KIND=JPIM) :: NWHTSCAV, NTSCAV, NINDSCAV(18)
+INTEGER(KIND=JPIM) :: NWHTSEDM, NTSEDM, NINDSEDM(18)
+INTEGER(KIND=JPIM) :: NWHTWDEP, NTWDEP, NINDWDEP(18)
 
 REAL(KIND=JPRB) :: RGRATE
-REAL(KIND=JPRB) :: RMASSE(15)
+REAL(KIND=JPRB) :: RMASSE(18)
 
 REAL(KIND=JPRB) :: REPSCAER
 
 LOGICAL :: LAERCLIMG, LAERCLIMZ, LAERCLIST, LAERDRYDP, LAERHYGRO, LAERLISI 
 LOGICAL :: LAERNGAT , LAERSCAV , LAERSEDIM, LAERSURF , LAERELVS , LAER6SDIA
-LOGICAL :: LAERGTOP , LAERRAD  , LAERCCN  , LAEROPT(8),LAERINIT , LAERVOL
+LOGICAL :: LAERGTOP , LAERRAD  , LAERCCN  , LAEROPT(9),LAERINIT , LAERVOL
 LOGICAL :: LAERCSTR , LAERDIAG1, LAERDIAG2, LAERRRTM , LAERUVP  , LUVINDX   
 LOGICAL :: LAEREXTR , LAERGBUD , LAERPRNT , LAERCALIP
 LOGICAL :: LAERSCAV_CHEM 
+LOGICAL :: LAERSOA_CHEM 
+LOGICAL :: LAERNITRATE
 END TYPE TEAERATM
 
 TYPE(TEAERATM), POINTER :: YREAERATM => NULL()
@@ -42,7 +44,7 @@ TYPE(TEAERATM), POINTER :: YREAERATM => NULL()
 ! NDD1       : location of first bin for desert dust
 ! NSS1       : location of first bin for sea-salt
 ! NBCOPTP    : index for choosing the black carbon LW and SW optic.prop. (1: Boucher, 2: Bond, Bergstrom, 3: Stier et al.)
-! NDDOPTP    : index for choosing the dust LW and SW optic.prop. (1: Boucher, 2: Highwood, 3: Woodward)
+! NDDOPTP    : index for choosing the dust LW and SW optic.prop. (1: Dubovik(SW)+Fouquart(LW), 2: Fouquart, 3: Woodward)
 ! NOMOPTP    : index for choosing the organic carbon optic.prop.
 ! NSSOPTP    : index for choosing the sea salt optic.prop.
 ! NSUOPTP    : index for choosing the sulphate optic.prop.
@@ -51,7 +53,7 @@ TYPE(TEAERATM), POINTER :: YREAERATM => NULL()
 ! RGRATE     : transformation rate from hygrophopic to hygrophilic for BC and OM aerosols
 ! RMASSE     : Molar mass: N.B.: either g/mol or Avogadro number
 
-! REPSCAER   : security on aerosol concentration: always >= 1.E-15
+! REPSCAER   : security on aerosol concentration: always >= 1.E-18
 
 ! LAERCLIMG  : .T. to start prognostic aerosols with geographical monthly 
 !                  mean climatology
@@ -92,6 +94,8 @@ TYPE(TEAERATM), POINTER :: YREAERATM => NULL()
 ! NINDSCAV   : actual set of aerosol indices to be scavenged
 ! LAERCALIP  : .T. works with LAERLISI=t, store only the CALIOP-type profile at 532 nm
 ! LAERSCAV_CHEM: use wet deposition from chemistry aerscavc
+! LAERSOA_CHEM: use SOA sources scaled from CO fluxes in aer_src.F90.
+! LAERNITRATE: use nitrate and ammonium (NTYPAER = 6 and 7)
 !     ------------------------------------------------------------------
 END MODULE YOEAERATM
 

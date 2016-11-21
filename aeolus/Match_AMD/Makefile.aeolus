@@ -3,7 +3,7 @@
 #                                          #
 #    Written by:  Jos de Kloe              #
 #    created:     10-Nov-2006              #
-#    last change: 02-Dec-2011              #
+#    last change: 16-Jun-2016              #
 #------------------------------------------#
 
 # General settings and compiler options
@@ -45,15 +45,6 @@ include ../InputScreening/Objects.txt
 # Definition of the objects needed to read the L2B_AuxPar file
 include ../L2B_AuxPar_file_handling/Objects.txt
 
-# Definition of the objects needed for RayleighBrillouinProcessing
-include ../RayleighBrillouinProcessing/Objects.txt
-
-# Definition of the objects needed to read the RBC file
-include ../RBC_FileHandling/Objects.txt
-
-# Definition of the objects needed to do BRC grouping
-include ../L1B_BRC_Grouping/Objects.txt
-
 # include the dependency to the needed modules 
 # in the compiler options using the MY* variables
 MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT) \
@@ -65,10 +56,8 @@ MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT) \
               $(MODINCFLAG)$(DEP_KVT_MODULE) \
               $(MODINCFLAG)$(DEP_THINLAYER) \
               $(MODINCFLAG)$(DEP_L2B_AUXPAR_FILE_HANDLING) \
-              $(MODINCFLAG)$(DEP_INPUT_SCREENING) \
-              $(MODINCFLAG)$(DEP_RAYLEIGHBRILLOUINPROCESSING) \
-              $(MODINCFLAG)$(DEP_RBC_FILE_HANDLING) \
-              $(MODINCFLAG)$(DEP_BRC_GROUPING)
+              $(MODINCFLAG)$(DEP_INPUT_SCREENING)
+
 MYLINKFLAGS = $(MYF90FLAGS)
 
 # executables to be made by this script
@@ -85,10 +74,7 @@ DEP_OBJECTS = \
 	  $(OBJECTS_AMD_FILE_HANDLING) \
 	  $(OBJECTS_THINLAYER) \
           $(OBJECTS_L2B_AUXPAR_FILE_HANDLING) \
-          $(OBJECTS_INPUT_SCREENING) \
-          $(OBJECTS_RAYLEIGHBRILLOUINPROCESSING) \
-          $(OBJECTS_RBC_FILE_HANDLING) \
-          $(OBJECTS_BRC_GROUPING)
+          $(OBJECTS_INPUT_SCREENING)
 
 OBJECTS = match_amd_module.o $(DEP_OBJECTS)
 
@@ -138,14 +124,8 @@ $(OBJECTS_L2B_AUXPAR_FILE_HANDLING):
 $(OBJECTS_INPUT_SCREENING):
 	cd $(DEP_INPUT_SCREENING); $(MAKE) -f Makefile.aeolus
 
-$(OBJECTS_RAYLEIGHBRILLOUINPROCESSING):
-	cd $(DEP_RAYLEIGHBRILLOUINPROCESSING); $(MAKE) -f Makefile.aeolus
-
 $(OBJECTS_RBC_FILE_HANDLING):
 	cd $(DEP_RBC_FILE_HANDLING); $(MAKE) -f Makefile.aeolus
-
-$(OBJECTS_BRC_GROUPING):
-	cd $(DEP_BRC_GROUPING); $(MAKE) -f Makefile.aeolus
 
 #--------------------------------------------------------------------
 # a rule to create the Makeoptions file, in case it is missing

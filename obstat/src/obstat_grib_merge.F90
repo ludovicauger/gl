@@ -504,7 +504,7 @@ PROGRAM obstat_grib_merge
                if (idim10/=idx_nbr) zz1(ip)=grib_missing
               endif
             enddo looppts2
-            call grib_set(igrib2,"bitsPerValue", 24)
+            call grib_set(igrib2,"bitsPerValue", 32)
             call grib_set(igrib2,'values',zz1)
             if (iout_date/=-1 .and. ldate) then
               call grib_set(igrib2,"dataDate", iout_date)

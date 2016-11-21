@@ -48,7 +48,7 @@ SUBROUTINE SUCST(KULOUT,KDAT,KSSS,KPRINTLEV)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRB, JPRM
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RPI      ,RCLUM    ,RHPLA    ,RKBOL    ,&
@@ -130,8 +130,12 @@ R1SA=REAL(1.0_JPRB/REAL(RA,KIND(1.0_JPRB)),KIND(R1SA))
 
 !*       4.    DEFINE RADIATION CONSTANTS.
 !              ---------------------------
-
 RSIGMA=2.0_JPRB * RPI**5 * RKBOL**4 /(15._JPRB* RCLUM**2 * RHPLA**3)
+ ! Special case for single precision just activate in this case to keep bit-identical results 
+IF ( JPRB == JPRM ) THEN
+  RSIGMA=2.0_JPRB * RPI**5 * (RKBOL/RHPLA)**3 * RKBOL /(15._JPRB* RCLUM**2)
+ENDIF
+  
 RI0=1370._JPRB
 
 !     ------------------------------------------------------------------

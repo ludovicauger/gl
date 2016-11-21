@@ -93,6 +93,9 @@ module L2B_Meas_PCD_ADS
   !  23-Mar-2012 J. de Kloe reduce REALACC accuracy for distance to 2
   !  20-Jun-2012 J. de Kloe fix a small typo in Matchup_Failed_timeanddistance
   !  03-Mar-2014 J. de Kloe move to buffering file IO for binary files
+  !  02-Jun-2016 J. de Kloe add optical properties section
+  !  15-Jun-2016 J. de Kloe reduce precision of backscatter_ratio test print
+  !                         to allow the tests to pass on all compilers
   !
   !  #]
   !  #[ Modules used
@@ -113,8 +116,14 @@ module L2B_Meas_PCD_ADS
        write_SpareBytes_to_bin_file, read_SpareBytes_from_bin_file, &
        DateTimeType,Construct_KVT_DateTime, DateTimeMissing, &
        InitDateTime, maxlen_DateTime_KVT, c_bytelen_DateTime, &
-       write_DateTime_to_bin_file, read_DateTime_from_bin_file
-
+       write_DateTime_to_bin_file, read_DateTime_from_bin_file, &
+       c_bytelen_Bool, c_bytelen_IntAc, IntAc, missing_indicator_IntAl, &
+       missing_indicator_IntAc, c_bytelen_IntAl, maxlen_IntAl, maxlen_IntAc, &
+       SetIntAl_or_missing, SetIntAc_or_missing, &
+       Write_IntAl_to_bin_file, Write_IntAc_to_bin_file, &
+       Write_Boolean_to_bin_file, Read_Boolean_from_bin_file, &
+       Read_IntAl_from_bin_file, Read_IntAc_from_bin_file
+       
   ! support modules
   USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
   USE ErrorHandler, only: no_error, error_programming, error_allocate,&
@@ -432,6 +441,35 @@ module L2B_Meas_PCD_ADS
      !  #]
   !  #]
   !---------------------------------------------------------------------
+  !  #[ datastructure for Optical Properties Results
+  
+  ! Information taken from Rayleigh Channel as derived by the
+  ! Iterative Optical Properties algorithm by G.J. Marseille
+  TYPE Opt_Prop_Result_Type
+     !  #[ new struct to store Opt.Prop. results
+     real(FAdoxy) :: extinction_iterative       ! [1/m]
+     real(FAdoxy) :: scattering_ratio_iterative ! [no unit]
+     logical      :: Xtalk_detected
+     integer(IntAl) :: layer_top    ! [m] from Geoid!
+     integer(IntAl) :: layer_bottom ! [m] from Geoid!
+     !integer :: layer_cost   ! Flag(r,3) = Flag_Cost
+     !integer ::  layer_nbins  ! Flag(r,1) = nbins
+     integer(IntAc) ::  layer_method ! Flag(r,2) = Flag_Method
+     ! possible Flag values: -1=missing
+     !  Flag(r,1) 1 upto 24
+     !  Flag(r,2) Flag_Method = -1, 1 of 2
+     !  Flag(r,3) Flag_Cost = 1 upto 99
+     
+     ! Note: these Opt.Prop. results are on Rayleigh group level
+     !      FP_On_Upper_Bin_mean, FP_On_Upper_Bin_stdv
+     ! so they are to be stored in the L2B_Grouping_ADS_type
+
+     ! and 1spare byte
+  END type Opt_Prop_Result_Type
+    !  #]
+
+  !  #]
+  !---------------------------------------------------------------------
 
   TYPE L2B_MEAS_PCD_ADS_type 
      !  #[ see table 16 in section 4.3.2 of the iodd
@@ -442,6 +480,7 @@ module L2B_Meas_PCD_ADS
      TYPE(L1B_Input_Screening_Type)    :: L1B_Input_Screening
      TYPE(Mie_Classification_QC_Type)  :: Mie_Classification_QC
      TYPE(Rayl_Classification_QC_Type) :: Rayl_Classification_QC
+     TYPE(Opt_Prop_Result_Type)        :: Opt_Prop_Result
      ! 20 spare bytes
   END TYPE L2B_MEAS_PCD_ADS_type
      !  #]
@@ -2150,7 +2189,10 @@ contains
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%flag2                    = "//trim(str_IntAucFlags)
 
-    write(fileunit,"(a)",err=999) "REALACC(12)"
+    ! the OptProp. algorithm to estimate backscatter_ratio has
+    ! limited convergence, and is only reproducible upto 4 digits precision
+    ! when run with identical input and different fortran compilers ...
+    write(fileunit,"(a)",err=999) "REALACC(4)"
 
     call SetFAdoFull_or_Missing(L2B_Mie_Meas_Bin_Classific%L2B_Reliability,&
                                 str_FAdoxy,error_flag)
@@ -2499,7 +2541,10 @@ contains
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%flag2 = "//trim(str_IntAucFlags)
 
-    write(fileunit,"(a)",err=999) "REALACC(12)"
+    ! the OptProp. algorithm to estimate backscatter_ratio has
+    ! limited convergence, and is only reproducible upto 4 digits precision
+    ! when run with identical input and different fortran compilers ...
+    write(fileunit,"(a)",err=999) "REALACC(4)"
 
     call SetFAdoFull_or_Missing(L2B_Rayl_Meas_Bin_Classific%L2B_Reliability,&
                                 str_FAdoxy,error_flag)
@@ -2793,6 +2838,212 @@ contains
     !  #]
   !  #]
   !---------------------------------------------------------------------
+  ! subroutines for the Opt_Prop_Result datastructure
+  !---------------------------------------------------------------------
+  !  #[
+  subroutine Init_Opt_Prop_Result(Opt_Prop_Result)
+    !  #[
+    TYPE(Opt_Prop_Result_Type), intent(out) :: Opt_Prop_Result
+
+    Opt_Prop_Result%extinction_iterative       = missing_indicator_FAdoxy
+    Opt_Prop_Result%scattering_ratio_iterative = missing_indicator_FAdoxy
+    Opt_Prop_Result%Xtalk_detected = .false.
+    Opt_Prop_Result%layer_top      = missing_indicator_IntAl
+    Opt_Prop_Result%layer_bottom   = missing_indicator_IntAl
+    Opt_Prop_Result%layer_method   = missing_indicator_IntAc
+    
+  end subroutine Init_Opt_Prop_Result
+    !  #]
+  subroutine Print_Opt_Prop_Result(Opt_Prop_Result, prefix, error_flag)
+    !  #[
+    TYPE(Opt_Prop_Result_Type), intent(in) :: Opt_Prop_Result
+    character(len=*), intent(in)  :: prefix     ! input
+    integer,          intent(out) :: error_flag ! output
+    
+    call AsciiWrite_Opt_Prop_Result(Opt_Prop_Result, &
+         fileunit_stdout, prefix, error_flag)
+    
+  end subroutine Print_Opt_Prop_Result
+    !  #]
+  subroutine AsciiWrite_Opt_Prop_Result(Opt_Prop_Result, &
+                                        fileunit, prefix, error_flag)
+    !  #[
+    TYPE(Opt_Prop_Result_Type), intent(in) :: Opt_Prop_Result
+    integer,          intent(in)  :: fileunit   ! input
+    character(len=*), intent(in)  :: prefix     ! input
+    integer,          intent(out) :: error_flag ! output
+
+    ! local variables
+    character(len=maxlen_FAdoxy_full) :: str_FAdoxy
+    character(len=maxlen_IntAl)       :: str_IntAl
+    character(len=maxlen_IntAc)       :: str_IntAc
+
+    write(fileunit,"(a)",err=999) "REALACC(12)"
+    
+    call SetFAdoFull_or_Missing(Opt_Prop_Result%extinction_iterative,&
+                                str_FAdoxy, error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%extinction_iterative = "//trim(str_FAdoxy)//" [1/m]"
+    
+    call SetFAdoFull_or_Missing(Opt_Prop_Result%scattering_ratio_iterative,&
+                                str_FAdoxy, error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%scattering_ratio_iterative = "//trim(str_FAdoxy)
+
+    write(fileunit,"(a)",err=999) "ENDREALACC"
+    
+    if (Opt_Prop_Result%Xtalk_detected) then
+       write(fileunit,"(a)",err=999) trim(prefix)//"%Xtalk_detected = .true."
+    else
+       write(fileunit,"(a)",err=999) trim(prefix)//"%Xtalk_detected = .false."
+    end if
+
+    write(fileunit,"(a)",err=999) "REALACC(6)"
+    
+    call SetIntAl_or_Missing(Opt_Prop_Result%layer_top,&
+                             str_IntAl, error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%layer_top = "//trim(str_IntAl)//" [m]"
+    
+    call SetIntAl_or_Missing(Opt_Prop_Result%layer_bottom,&
+                             str_IntAl, error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%layer_bottom = "//trim(str_IntAl)//" [m]"
+
+    write(fileunit,"(a)",err=999) "ENDREALACC"
+    
+    call SetIntAc_or_Missing(Opt_Prop_Result%layer_method,&
+                             str_IntAc, error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%layer_method = "//trim(str_IntAc)
+    
+    return
+
+999 call logmsg(log_error,"ERROR in AsciiWrite_Opt_Prop_Result "//&
+         "error while writing to outputfile: "//trim(get_filename(fileunit)))
+    error_flag = error_writing_file
+    return
+
+  end subroutine AsciiWrite_Opt_Prop_Result
+    !  #]
+  function GetByteSize_Opt_Prop_Result() result(c_bytesize)
+    !  #[
+    integer :: c_bytesize ! result
+
+    c_bytesize = 2*c_bytelen_FAdoxy + &
+                 1*c_bytelen_Bool   + &
+                 2*c_bytelen_IntAl  + &
+                 1*c_bytelen_IntAc  + &
+                 1 ! spare_byte
+    
+    ! 6 items in total
+
+    ! typical sizes
+    ! memory size = 2*8+1*4+2*4+1*1   = 29 bytes
+    ! file   size = 2*8+1*1+2*4+1*1+1 = 27 bytes
+  end function GetByteSize_Opt_Prop_Result
+    !  #]
+  subroutine write_Opt_Prop_Result(fileunit, Opt_Prop_Result, error_flag)
+    !  #[
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit ! input
+    TYPE(Opt_Prop_Result_Type), intent(in)  :: Opt_Prop_Result ! input
+    integer,                    intent(out) :: error_flag ! output
+
+    ! local variable
+    integer :: nr_spare_bytes
+
+    error_flag = no_error
+
+    call write_FAdoxy_to_bin_file(fileunit, &
+         Opt_Prop_Result%extinction_iterative, error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
+    call write_FAdoxy_to_bin_file(fileunit, &
+         Opt_Prop_Result%scattering_ratio_iterative, error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
+    call write_Boolean_to_bin_file(fileunit, &
+         Opt_Prop_Result%Xtalk_detected, error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
+    call write_IntAl_to_bin_file(fileunit, &
+         Opt_Prop_Result%layer_top, error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    
+    call write_IntAl_to_bin_file(fileunit, &
+         Opt_Prop_Result%layer_bottom, error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
+    call write_IntAc_to_bin_file(fileunit, &
+         Opt_Prop_Result%layer_method, error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
+    ! 1 spare byte
+    nr_spare_bytes = 1
+    call write_SpareBytes_to_bin_file(fileunit,nr_spare_bytes,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    
+    return
+
+998 call logmsg(log_error,&
+                "ABORTING subroutine write_Opt_Prop_Result")
+    return
+    
+  end subroutine write_Opt_Prop_Result
+    !  #]
+  subroutine Read_Opt_Prop_Result(fileunit, Opt_Prop_Result, error_flag)
+    !  #[
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit ! input
+    TYPE(Opt_Prop_Result_Type), intent(out) :: Opt_Prop_Result ! output
+    integer,                    intent(out) :: error_flag ! output
+
+    ! local variable
+    integer :: nr_spare_bytes
+
+    call read_FAdoxy_from_bin_file(fileunit, &
+         Opt_Prop_Result%extinction_iterative, error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    
+    call read_FAdoxy_from_bin_file(fileunit, &
+         Opt_Prop_Result%scattering_ratio_iterative, error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
+    call read_Boolean_from_bin_file(fileunit, &
+         Opt_Prop_Result%Xtalk_detected, error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
+    call read_IntAl_from_bin_file(fileunit, &
+         Opt_Prop_Result%layer_top, error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    
+    call read_IntAl_from_bin_file(fileunit, &
+         Opt_Prop_Result%layer_bottom, error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    
+    call read_IntAc_from_bin_file(fileunit, &
+         Opt_Prop_Result%layer_method, error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    
+
+    ! 1 spare byte
+    nr_spare_bytes = 1
+    call read_SpareBytes_from_bin_file(fileunit,nr_spare_bytes,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
+    return
+
+998 call logmsg(log_error,"ABORTING subroutine Read_Opt_Prop_Result")
+    return
+
+  end subroutine Read_Opt_Prop_Result
+    !  #]
+  !  #]
+  !---------------------------------------------------------------------
   ! subroutines for the L2B_Meas_PCD_ADS datastructure    
   !---------------------------------------------------------------------
   !  #[
@@ -2810,7 +3061,8 @@ contains
     call Init_L1B_Input_Screening(L2B_MEAS_PCD_ADS%L1B_Input_Screening)
     call Init_Mie_Classification_QC(L2B_MEAS_PCD_ADS%Mie_Classification_QC)
     call Init_Rayl_Classification_QC(L2B_MEAS_PCD_ADS%Rayl_Classification_QC)
-
+    call Init_Opt_Prop_Result(L2B_MEAS_PCD_ADS%Opt_Prop_Result)
+    
   end subroutine Init_L2B_MEAS_PCD_ADS
     !  #]
   subroutine Print_L2B_MEAS_PCD_ADS(L2B_MEAS_PCD_ADS,prefix,PrintAll,error_flag)
@@ -2876,6 +3128,10 @@ contains
          fileunit,trim(prefix)//"%Rayl_Classification_QC",PrintAll,error_flag)
     IF (error_flag .ne. no_error) return
 
+    call AsciiWrite_Opt_Prop_Result(L2B_MEAS_PCD_ADS%Opt_Prop_Result, &
+         fileunit,trim(prefix)//"%Opt_Prop_Result", error_flag)
+    IF (error_flag .ne. no_error) return
+    
     return
 
 999 call logmsg(log_error,"ERROR in AsciiWrite_L2B_MEAS_PCD_ADS: "//&
@@ -2895,11 +3151,12 @@ contains
                  GetByteSize_L1B_Input_Screening() + &
                  GetByteSize_Mie_Classific_QC() + &
                  GetByteSize_Rayl_Classific_QC() + &
+                 GetByteSize_Opt_Prop_Result() + &
                  20 ! spare_bytes
 
     ! typical sizes
-    ! memory size = 20 +2*4 +22 +212 +528 +528     = 1318 bytes
-    ! file   size = 12 +2*2 +20 +128 +483 +482 +20 = 1149 bytes
+    ! memory size = 20 +2*4 +22 +212 +528 +528 +29     = 1347 bytes
+    ! file   size = 12 +2*2 +20 +128 +483 +482 +27 +20 = 1176 bytes
 
   end function GetByteSize_L2B_MEAS_PCD_ADS
     !  #]
@@ -2941,6 +3198,10 @@ contains
 
     call Write_Rayl_Classification_QC(fileunit, &
          L2B_MEAS_PCD_ADS%Rayl_Classification_QC, error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
+    call write_Opt_Prop_Result(fileunit, &
+         L2B_MEAS_PCD_ADS%Opt_Prop_Result, error_flag)
     IF (error_flag .ne. no_error) goto 998
 
     ! 20 spare bytes
@@ -3004,6 +3265,10 @@ contains
          L2B_MEAS_PCD_ADS%Rayl_Classification_QC, error_flag)
     IF (error_flag .ne. no_error) goto 998
 
+    call Read_Opt_Prop_Result(fileunit, &
+         L2B_MEAS_PCD_ADS%Opt_Prop_Result, error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    
     ! 20 spare bytes
     nr_spare_bytes = 20
     call read_SpareBytes_from_bin_file(fileunit,nr_spare_bytes,error_flag)

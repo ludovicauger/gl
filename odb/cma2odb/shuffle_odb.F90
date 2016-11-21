@@ -1,4 +1,4 @@
-SUBROUTINE SHUFFLE_ODB(YDGEOMETRY,LOG_IO, DBASE_IN, DBASE_OUT,&
+SUBROUTINE SHUFFLE_ODB(YDODB, YDGEOMETRY,LOG_IO, DBASE_IN, DBASE_OUT,&
                      & FORCE_WRITABLE, FORCE_SWAPOUT,&
                      & KANDAT, KANTIM, KNMXUPD,&
                      & KTBMAR, KTFMAR,&
@@ -10,10 +10,9 @@ SUBROUTINE SHUFFLE_ODB(YDGEOMETRY,LOG_IO, DBASE_IN, DBASE_OUT,&
 !== The main driver to shuffle observational data using ODB software
 !  R. El Khatib 21-Jan-2011 Env.variable force_all <=> force selection of all observations
 !  V. Guidard   12-Jun-2012 Properly initialize new variable LL_ecmwf
-!  O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
-USE PARKIND1  ,ONLY   : JPIM     ,JPRB
+USE PARKIND1  ,ONLY   : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY   : LHOOK,   DR_HOOK
 
 USE YOMANCS, ONLY     : NMDI
@@ -29,6 +28,9 @@ USE MPL_MODULE, ONLY  : MPL_MYRANK, MPL_NPROC
 USE YOMCT0, ONLY      : LECMWF
 
 USE ODB_MODULE
+USE ODBUTIL, ONLY     : ODB_POOLINFO
+USE ODBMP, ONLY       : ODBMP_MYPROC
+USE DBASE_MOD, ONLY   : DBASE
 
 IMPLICIT NONE
 #include "getactivedb.h"
@@ -49,6 +51,7 @@ IMPLICIT NONE
 #include "create_averaged_values.h"
 #include "create_averaged_values_over_angles.h"
 
+CLASS(DBASE), INTENT(INOUT) :: YDODB
 TYPE(GEOMETRY), INTENT(IN) :: YDGEOMETRY
 INTERFACE SETPARAM_OBSORT
 #include "int_setparam_obsort.h"
@@ -73,21 +76,22 @@ INTEGER(KIND=JPIM) :: I_HOUR, I_MIN, I_SEC, IOBS_AVERAGED
 INTEGER(KIND=JPIM) :: I_START_TIME, I_START_DATE, I_TIME_DELTA
 INTEGER(KIND=JPIM) :: I_YYYY,     I_MM,     I_DAY,     I_DAY_INCR
 INTEGER(KIND=JPIM) :: I_YYYY_NEW, I_MM_NEW, I_DAY_NEW
-INTEGER(KIND=JPIM) :: IHANDLE, IMXUPD_DB, IMXENKF_DB, IMXENDA_DB, IMXFCDIAG_DB, INUMTSL
+INTEGER(KIND=JPIM) :: IHANDLE, IHANDLE_OUT, IMXUPD_DB, IMXENKF_DB, IMXENDA_DB, IMXFCDIAG_DB, INUMTSL
 INTEGER(KIND=JPIM) :: INIT_REF_TIME, I_END_TIME, I_END_DATE, IEND_REF_TIME  
 INTEGER(KIND=JPIM) :: NMYPOOLS, IROWS, IPOOLNO, JPOOL
 INTEGER(KIND=JPIM) :: IDISTRIBTYPE_DB
 INTEGER(KIND=JPIM), ALLOCATABLE :: MYPOOLS(:)
 LOGICAL :: OPENED_HERE, IS_WRITABLE, LLTRANSFORM, LLSHUFFLE, LLDDR_INIT, LLMAKE_TSLOTINDEX
 LOGICAL :: LLFEEDBACK
-REAL(KIND=JPRB) :: ZINFO(0)
+LOGICAL :: LL_LOADBALANCE_OUTDB
 CHARACTER(LEN=30) :: CLTRANSMODE
 CHARACTER(LEN=64) ::  CDNAME
 CHARACTER(LEN=100) :: ENV
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 INTEGER(KIND=JPIM), ALLOCATABLE :: ITNUMTSL(:)
-
-REAL (KIND=JPRB), ALLOCATABLE :: STAT_HDR(:), STAT_BODY(:) ! *dp*
+INTEGER(KIND=JPIM), allocatable :: mypoolids(:)
+INTEGER(KIND=JPIM)              :: i_loadbalance
+REAL (KIND=JPRD), ALLOCATABLE :: STAT_HDR(:), STAT_BODY(:) ! *dp*
 
 #include "openmp_obs.h"
 
@@ -100,6 +104,10 @@ REAL (KIND=JPRB), ALLOCATABLE :: STAT_HDR(:), STAT_BODY(:) ! *dp*
 IF (LHOOK) CALL DR_HOOK('SHUFFLE_ODB',0,ZHOOK_HANDLE)
 
 CALL GSTATS(1773,0)
+
+LL_loadbalance_outdb = .true.
+CALL util_igetenv('ODB_LOADBALANCE_CCMA', 1, i_loadbalance)
+LL_loadbalance_outdb = (i_loadbalance == 1)
 
 !===================================================================
 WRITE (LOG_IO,*) 'shuffle_odb called with kandat=',KANDAT,&
@@ -162,7 +170,7 @@ IF (J == 0) THEN
   IF (KNMXUPD == -1) IMXUPD = INFO(2)
   NPOOLS = INFO(1)
   OPENED_HERE = .TRUE.
-  IF(.NOT.LLSHUFFLE) CALL INIT_ODB_TABLES(YDGEOMETRY%YRDIMV)! *DP*  ECMA->ECMA
+  IF((.NOT.LLSHUFFLE).OR.(.NOT.LIFS)) CALL INIT_ODB_TABLES(YDGEOMETRY%YRDIMV)  ! *DP*  ECMA->ECMA
 ELSE
   IHANDLE = GETACTIVEDB()
   IMXUPD_DB = ODB_GETVAL(IHANDLE, '$nmxupd')
@@ -200,7 +208,7 @@ IF (L_SETACTIVE .AND. DBASE_OUT == 'CCMA') THEN
   ELSE
     IVERSION=0
   ENDIF
-  CALL GETDB('SET_ACTIVE',IVERSION,IRET,INFO,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
+  CALL GETDB('SET_ACTIVE',IVERSION,IRET,INFO,0,-1,-1,-1,-1,-1,-1)
 
 !*AF set active data of obsvalue!=true_obsvalue to keep new obsvalue only
   IF (IRET > 0) THEN
@@ -211,7 +219,7 @@ IF (L_SETACTIVE .AND. DBASE_OUT == 'CCMA') THEN
      ROBHDR(J, MDB_DISTRIBTYPE_AT_HDR) = 0
     ENDDO
   ENDIF
-  CALL PUTDB('SET_ACTIVE',IVERSION,IRET,INFO,0,ZINFO,0)
+  CALL PUTDB('SET_ACTIVE',IVERSION,IRET,INFO,0)
  
 IF(IALL==1 .OR. IOBS_AVERAGED /= 0)THEN
   IHANDLE = GETACTIVEDB()
@@ -224,11 +232,10 @@ IF(IALL==1 .OR. IOBS_AVERAGED /= 0)THEN
 
     IRET = 0
     IVERSION = 0
-    CALL GETDB('SIZE_HDR', IVERSION, IRET, INFO, 0, ZINFO, 0,&
-              & MDIDB, MDIDB, IPOOLNO, MDIDB, MDIDB, MDIDB)
+    CALL GETDB('SIZE_HDR', IVERSION, IRET, INFO, 0, MDIDB, MDIDB, IPOOLNO, MDIDB, MDIDB, MDIDB)
 
     IROWS = IRET
-    CALL PUTDB('SIZE_HDR', IVERSION, IRET, INFO, 0, ZINFO, 0)
+    CALL PUTDB('SIZE_HDR', IVERSION, IRET, INFO, 0)
 !
 ! How many rows in index table for this pool? --> same than in hdr table
 ! create table @index to be able to set distribtype = 1 for SSMI RAIN
@@ -301,7 +308,7 @@ IF (LECMWF) THEN   !  internal read on DDRS if parameter not present
   IF ((KANDAT == 0).OR.(NUM_TIME_SLOTS <= 0)) THEN
     IRET=0
 !*AF BEGIN CHANGES 13/04/2010
-    CALL GETDB('TIME_INFO',0,IRET,INFO,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
+    CALL GETDB('TIME_INFO',0,IRET,INFO,0,-1,-1,-1,-1,-1,-1)
     IF (KANDAT == 0) THEN
       KANDAT = INT(ROBDDR(1, MDB_ANDATE_AT_DESC))  ! because andate@desc is the same for all rows
       KANTIM = INT(ROBDDR(1, MDB_ANTIME_AT_DESC))
@@ -309,9 +316,9 @@ IF (LECMWF) THEN   !  internal read on DDRS if parameter not present
     I_START_DATE=INT(ROBDDR(1, MDB_INIDATE_AT_DESC))
     I_START_TIME=INT(ROBDDR(1, MDB_INITIME_AT_DESC))
     NUM_TIME_SLOTS=INT(ROBDDR(1, MDB_NUMTSL_AT_DESC))
-    CALL PUTDB('TIME_INFO',0,IRET,INFO,0,ZINFO,0)
+    CALL PUTDB('TIME_INFO',0,IRET,INFO,0)
     IRET=0
-    CALL GETDB('TIME_INFO',1,IRET,INFO,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
+    CALL GETDB('TIME_INFO',1,IRET,INFO,0,-1,-1,-1,-1,-1,-1)
     IF (IRET > 0) THEN
       IF (NUM_TIME_SLOTS <= 0) THEN
          CALL REF_TIME(I_START_DATE,I_START_TIME,INIT_REF_TIME)
@@ -325,21 +332,21 @@ IF (LECMWF) THEN   !  internal read on DDRS if parameter not present
          ENDIF
       ENDIF
 
-    CALL PUTDB('TIME_INFO',1,IRET,INFO,0,ZINFO,0)
+    CALL PUTDB('TIME_INFO',1,IRET,INFO,0)
     ENDIF
   ENDIF
 ELSE ! .not.LECMWF
   IRET=0
 !*AF BEGIN CHANGES 13/04/2010
-  CALL GETDB('TIME_INFO',0,IRET,INFO,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
+  CALL GETDB('TIME_INFO',0,IRET,INFO,0,-1,-1,-1,-1,-1,-1)
   KANDAT = INT(ROBDDR(1, MDB_ANDATE_AT_DESC))  ! because andate@desc is the same for all rows
   KANTIM = INT(ROBDDR(1, MDB_ANTIME_AT_DESC))
   I_START_DATE=INT(ROBDDR(1, MDB_INIDATE_AT_DESC))
   I_START_TIME=INT(ROBDDR(1, MDB_INITIME_AT_DESC))
   NUM_TIME_SLOTS=INT(ROBDDR(1, MDB_NUMTSL_AT_DESC))
-  CALL PUTDB('TIME_INFO',0,IRET,INFO,0,ZINFO,0)
+  CALL PUTDB('TIME_INFO',0,IRET,INFO,0)
   IRET=0
-  CALL GETDB('TIME_INFO',1,IRET,INFO,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
+  CALL GETDB('TIME_INFO',1,IRET,INFO,0,-1,-1,-1,-1,-1,-1)
   IF (IRET > 0) THEN
     IF (NUM_TIME_SLOTS <= 0) THEN
 !MTO  num_time_slots=int(maxval(ROBHDR(:, MDB_TIMESLOT_AT_TIMESLOT_INDEX))) !PB ???
@@ -357,7 +364,7 @@ ELSE ! .not.LECMWF
       ENDIF
     ENDIF
 
-    CALL PUTDB('TIME_INFO',1,IRET,INFO,0,ZINFO,0)
+    CALL PUTDB('TIME_INFO',1,IRET,INFO,0)
   ENDIF
   INFO(1)=-1
   CALL GETATDB('@DESC', -1, INFO, 1)
@@ -472,7 +479,7 @@ CLUSTER_TOL = 10000    ! Spatial cluster checking tolerance in microdegrees
 IF ((DBASE_IN == 'ECMASCR' .OR. DBASE_IN == 'ECMA') .AND.&
    & (DBASE_OUT == DBASE_IN)) THEN 
   LLTRANSFORM = .FALSE.
-  CALL UPDATE_OBSDB(YDGEOMETRY,LOG_IO, DBASE_IN, DBASE_OUT, LLTRANSFORM,&
+  CALL UPDATE_OBSDB(YDODB,YDGEOMETRY,LOG_IO, DBASE_IN, DBASE_OUT, LLTRANSFORM,&
    & FORCE_WRITABLE, FORCE_SWAPOUT, KANDAT, KANTIM, IMXUPD, ABS(NUM_TIME_SLOTS), LLFEEDBACK, LIFS) 
 ENDIF
 
@@ -489,81 +496,113 @@ IF (L_SETACTIVE .AND. DBASE_OUT == 'CCMA') THEN
   ENDIF
 ENDIF
 
-!== Establish destination processors
-
-INFO(:) =  0
-INFO(1) =  0
-INFO(2) = -1
-INFO(6) = IALL
-INFO(7) = IPES
-
-IRET = 0
-INFO(4) = 1
-CALL GETDB('OBSORT', 0, IRET, INFO(4), 4, ZINFO, 0,&
-         & -1, MDIDB, -1, MDIDB, MDIDB, MDIDB) 
-
-IF (IRET > 0) THEN
-! MTO  ROBSU(:, MDB_TARGET_AT_INDEX) = ROBSU(:, MDB_DISTRIBID_AT_HDR) + MPL_NPROC()
-  DO J=1,IRET
-    ROBSU(J, MDB_TARGET_AT_INDEX) = ROBSU(J, MDB_DISTRIBID_AT_HDR) + MPL_NPROC()
-  ENDDO
-  CALL PUTDB('OBSORT', 0, IRET, INFO, 0, ZINFO, 0)
-ENDIF
-
-IRET = 0
-INFO(4) = 0
-INFO(6) = IALL
-INFO(7) = IPES
-CALL GETDB('OBSORT', 0, IRET, INFO(4), 4, ZINFO, 0,&
- & -1, MDIDB, -1, MDIDB, MDIDB, MDIDB) 
-
-IF (IRET > 0) THEN
-  CALL SORT_PREPARE_ODB(LOG_IO, LLTRANSFORM)
-  IF (NUM_TIME_SLOTS < 0) THEN
-    INUMTSL = 1
-  ELSE
-    INUMTSL = NUM_TIME_SLOTS
-  ENDIF
-  CALL OBS_SORT_ODB(LOG_IO, INUMTSL)
-  CALL PUTDB('OBSORT', 0, IRET, INFO, 0, ZINFO, 0)
-ENDIF
-
-IRET = 0
-INFO(4) = 2  ! allsky observations have now a different distribtype
-INFO(6) = IALL
-
-CALL GETDB('OBSORT', IVERSION, IRET, INFO(4), 3, ZINFO, 0,&
- & -1, MDIDB, -1, MDIDB, MDIDB, MDIDB)
-
-IF (IRET > 0) THEN
-  NB_OBS_PER_POOLS = IRET/VNPROCA
-  IPOOLNO = 1
-  ROBSU(:, MDB_TARGET_AT_INDEX) = VNPROCA
-  DO IROWS=1, IRET
-    ROBSU(IROWS, MDB_TARGET_AT_INDEX) = IPOOLNO
-    IF (NB_OBS_PER_POOLS > 0 .AND. MOD(IROWS, NB_OBS_PER_POOLS) == 0 .AND. IPOOLNO < VNPROCA) IPOOLNO = IPOOLNO + 1
-  ENDDO
-  
-  
-  CALL PUTDB('OBSORT', IVERSION, IRET, INFO, 0, ZINFO, 0)
-ENDIF
-
-
 !== Open output database
 
 ! *** A puzzle: What if vnproc < ODBMP_nproc ? 
 !     The answer: ODB now allocates more pools (up to ODBMP_nproc) automatically !!
 
 !!write(0,*)'SHUFFLE/DEBUG: vnproc=',vnproc
-IF (LECMWF .AND. .NOT.L_SETACTIVE .AND. IALL /= 1 ) THEN
-  INFO(1) = 0  ! The actual no. of pools upon return
-  CALL OPENDB(DBASE_OUT, 'OLD', INFO, 1)
-ELSE
-  IF(.NOT.LIFS) INFO(1)=VNPROC  ! MTO
-  CALL OPENDB(DBASE_OUT, 'NEW', INFO, 1)
-END IF
+if (LECMWF .and. .not.L_setactive .and. iall /= 1 ) then
+  info(1) = 0  ! The actual no. of pools upon return
+  CALL OPENDB(dbase_out, 'OLD', info, 1)
+else
+  if(.not.LIFS) info(1)=vnproc  ! MTO
+  CALL OPENDB(dbase_out, 'NEW', info, 1)
+end if
 
-!== Do the actual shuffle
+CALL setactivedb(dbase_out)
+ihandle_out = getactivedb()
+CALL setactivedb(dbase_in)
+
+!== Establish destination processors
+INFO(:) =  0
+INFO(1) =  0
+INFO(2) = -1
+INFO(6) = IALL
+INFO(7) = IPES
+IF(.NOT.LL_LOADBALANCE_OUTDB) INFO(7) = 0
+
+IRET = 0
+INFO(4) = 1 ! distribtype = 1 i.e. set target column equal to MPI task which owns the grid point for that obs location
+CALL GETDB('OBSORT', 0, IRET, INFO(4), 4, -1, MDIDB, -1, MDIDB, MDIDB, MDIDB) 
+
+IF (IRET > 0) THEN
+  ! MTO  ROBSU(:, MDB_TARGET_AT_INDEX) = ROBSU(:, MDB_DISTRIBID_AT_HDR) + MPL_NPROC()
+  DO J=1,IRET
+      ROBSU(j, MDB_TARGET_AT_INDEX) = ROBSU(j, MDB_DISTRIBID_AT_HDR) + MPL_NPROC()
+  ENDDO
+  CALL PUTDB('OBSORT', 0, IRET, INFO, 0)
+ENDIF
+
+IF (LL_LOADBALANCE_OUTDB.OR.(.NOT.LECMWF)) THEN
+    IRET = 0
+    INFO(4) = 0
+    INFO(6) = IALL
+    INFO(7) = IPES
+    CALL GETDB('OBSORT', 0, IRET, INFO(4), 4, -1, MDIDB, -1, MDIDB, MDIDB, MDIDB) 
+
+    IF (IRET > 0) THEN
+     CALL SORT_PREPARE_ODB(LOG_IO, LLTRANSFORM)
+     IF (NUM_TIME_SLOTS < 0) THEN
+        INUMTSL = 1
+     ELSE
+        INUMTSL = NUM_TIME_SLOTS
+     ENDIF
+     CALL OBS_SORT_ODB(LOG_IO, INUMTSL)
+     CALL PUTDB('OBSORT', 0, IRET, INFO, 0)
+    ENDIF
+
+    IRET = 0
+    INFO(4) = 2  ! allsky observations have now a different distribtype
+    INFO(6) = IALL
+
+    CALL GETDB('OBSORT', IVERSION, IRET, INFO(4), 3, -1, MDIDB, -1, MDIDB, MDIDB, MDIDB)
+
+    IF (IRET > 0) THEN
+     NB_OBS_PER_POOLS = IRET/VNPROCA
+     IPOOLNO = 1
+     ROBSU(:, MDB_TARGET_AT_INDEX) = VNPROCA
+     DO IROWS=1, IRET
+        ROBSU(IROWS, MDB_TARGET_AT_INDEX) = IPOOLNO
+        IF (NB_OBS_PER_POOLS > 0 .AND. MOD(IROWS, NB_OBS_PER_POOLS) == 0 .AND. IPOOLNO < VNPROCA) IPOOLNO = IPOOLNO + 1
+     ENDDO
+   
+     CALL PUTDB('OBSORT', IVERSION, IRET, INFO, 0)
+    ENDIF
+ELSE  ! Not load-balancing CCMA.obs, so setting target pool equal to current pool
+    NMYPOOLS = ODB_POOLINFO(IHANDLE_OUT)
+    ALLOCATE(MYPOOLIDS(NMYPOOLS))
+    NMYPOOLS = ODB_POOLINFO(IHANDLE_OUT, MYPOOLIDS)
+
+    ! distribtype = 0
+    IRET = 0
+    INFO(4) = 0
+    INFO(6) = IALL
+    INFO(7) = 0
+    CALL GETDB('OBSORT', 0, IRET, INFO(4), 4, -1, MDIDB, -1, MDIDB, MDIDB, MDIDB)
+
+    IF (IRET > 0) THEN
+     IPOOLNO = MYPOOLIDS(1) ! the CCMA.obs pool owned by this MPI task (assuming npools in CCMA.obs equals number of MPI tasks)
+     ROBSU(:, MDB_TARGET_AT_INDEX) = ipoolno
+
+     CALL PUTDB('OBSORT', 0, iret, info, 0)
+    ENDIF
+
+    ! distribtype = 2
+    IRET = 0
+    INFO(4) = 2  ! allsky observations have now a different distribtype
+    INFO(6) = IALL
+
+    CALL GETDB('OBSORT', IVERSION, IRET, INFO(4), 3, -1, MDIDB, -1, MDIDB, MDIDB, MDIDB)
+
+    IF (IRET > 0) THEN
+     IPOOLNO = MYPOOLIDS(1) ! the CCMA.obs pool owned by this MPI task (assuming npools in CCMA.obs equals number of MPI tasks)
+     ROBSU(:, MDB_TARGET_AT_INDEX) = ipoolno
+
+     CALL PUTDB('OBSORT', iversion, iret, info, 0)
+    ENDIF
+ENDIF
+
 !   Here we need the *TRUE* '$NMXUPD' as defined in data layout
 !   (... before we go genuinely dynamic ...)
 
@@ -574,7 +613,7 @@ IMXENDA_DB = ODB_GETVAL(IHANDLE, '$nmxenda')
 IMXFCDIAG_DB = ODB_GETVAL(IHANDLE, '$nmxfcdiag')
 CALL GSTATS(1773,2)
 CALL GSTATS(535,0)
-CALL SHUFFLEDB(DBASE_IN, DBASE_OUT, IALL, KANDAT, KANTIM, IMXUPD_DB, IPES)
+CALL SHUFFLEDB(DBASE_IN, DBASE_OUT, IALL, KANDAT, KANTIM, IMXUPD_DB, IPES, LL_LOADBALANCE_OUTDB)
 CALL GSTATS(535,1)
 CALL GSTATS(1773,3)
 
@@ -596,14 +635,14 @@ IF (L_SETACTIVE .AND. DBASE_OUT == 'CCMA') THEN
   ELSE
     IVERSION=0
   ENDIF
-  CALL GETDB('SET_ACTIVE',IVERSION,IRET,INFO,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
+  CALL GETDB('SET_ACTIVE',IVERSION,IRET,INFO,0,-1,-1,-1,-1,-1,-1)
 !*AF reset datum_status to 0 for further "standard" processing
     DO J=1,IRET
       ROBHDR(J,MDBDSTA) = IBCLR(INT(ROBHDR(J,MDBDSTA)),0) ! *dp*
       ROBHDR(J,MDBRST) = IBCLR(INT(ROBHDR(J,MDBRST)),0) ! *dp*
       ROBHDR(J, MDB_DISTRIBTYPE_AT_HDR) = IDISTRIBTYPE_DB
     ENDDO
-  CALL PUTDB('SET_ACTIVE',IVERSION,IRET,INFO,0,ZINFO,0)
+  CALL PUTDB('SET_ACTIVE',IVERSION,IRET,INFO,0)
 ENDIF
 CALL CLOSEDB(.TRUE.)
 

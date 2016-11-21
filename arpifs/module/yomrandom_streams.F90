@@ -5,7 +5,7 @@ MODULE YOMRANDOM_STREAMS
 !  Original :      2004-05-06 - Mike Fisher
 !  Modifications: 07-09-2006 - Judith Berner
 !                              added random number streams for stochastic physics
-   
+!                  Jan-2016   - SJ Lock : removed LSTOPH option   
                   
 
 USE RANDOM_NUMBERS_MIX, ONLY: RANDOMNUMBERSTREAM
@@ -16,7 +16,6 @@ SAVE
 
 TYPE :: TRANDOM_STREAMS
 TYPE (RANDOMNUMBERSTREAM) :: SCAN2MTL
-TYPE (RANDOMNUMBERSTREAM) :: STOCHPHYS
 TYPE (RANDOMNUMBERSTREAM) :: STOCHPHYS_CABS
 TYPE (RANDOMNUMBERSTREAM) :: STOCHPHYS_SPBS
 TYPE (RANDOMNUMBERSTREAM) :: STOCHPHYS_RVP

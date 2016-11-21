@@ -74,7 +74,8 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 
 IMPLICIT NONE
 
-TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
+TYPE(TDIMV), INTENT(IN) :: YDDIMV
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-------------------------------------------------------------------------

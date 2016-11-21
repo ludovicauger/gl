@@ -19,4 +19,5 @@ CREATE VIEW obsort_gnssro_body AS
      AND  paral($pe, target)
      AND  gnssro_body.len > 0
      AND  gnssro_body.len == body.len
+     ORDERBY seqno
 ;

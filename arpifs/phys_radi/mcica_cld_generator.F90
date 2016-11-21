@@ -21,6 +21,8 @@ SUBROUTINE MCICA_CLD_GENERATOR &
 !  Modifications:
 !  --------------
 !      K. Yessad (July 2014): Move some variables.
+!      R. Hogan  (Dec 2014):  Changed the ISEED definition to avoid 
+!                             diagonal stripes in instantaneous fluxes
 ! --------------------------------------------------------------------   
 
 USE PARKIND1, ONLY : JPIM, JPRB
@@ -28,13 +30,12 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 USE YOE_MCICA,ONLY : YREMCICA
 
-!-- Mike's random number generator
+!-- Mike Fisher's random number generator
 USE YOMCT3  , ONLY : NSTEP
 USE YOMRIP0 , ONLY : NINDAT
 USE YOMRIP  , ONLY : YRRIP
 
 USE RANDOM_NUMBERS_MIX  , ONLY : RANDOMNUMBERSTREAM, UNIFORM_DISTRIBUTION
-!TYPE(randomNumberStream) :: YL_RANDOM_STREAM
 
 ! --------------------------------------------------------------------   
 
@@ -71,10 +72,10 @@ INTEGER(KIND=JPIM), INTENT(IN) :: KNX_LOC
 LOGICAL, INTENT(IN) :: LDPPH, LDMAXRAN
 
 INTEGER(KIND=JPIM), INTENT(IN) :: & ! Counters and array sizes
-  & KLON,                & ! Length of latitude band
-  & KIDIA,                & ! Starting index for latitude
-  & KFDIA,                & ! Ending point for latitude
-  & KLEV                   ! Number of layers
+  & KLON,                  & ! Length of latitude band
+  & KIDIA,                 & ! Starting index for latitude
+  & KFDIA,                 & ! Ending point for latitude
+  & KLEV                     ! Number of layers
 
 REAL(KIND=JPRB), INTENT(IN) :: &
   & PZF(KLON,KLEV),        & ! Layer depth                           (km)
@@ -85,8 +86,8 @@ REAL(KIND=JPRB), INTENT(IN) :: &
   & PSIGMA_QCW(KLON,KLEV), & ! Normalized cloud condensate std. dev. (unitless) 
   & PRLC_CF(KLON,KLEV),    & ! Cloud fraction decorrelation length   (km)
   & PRLC_CW(KLON,KLEV),    & ! Cloud condensate decorrelation length (km)
-  & PGLAT(KLON),         & ! Latitude
-  & PGLON(KLON)            ! Longitude
+  & PGLAT(KLON),           & ! Latitude in degrees
+  & PGLON(KLON)              ! Longitude in degrees
 
 ! OUTPUT DATA
 
@@ -221,15 +222,16 @@ DO IL = KIDIA, KFDIA
 ENDDO ! IL
 
 DO IL = KIDIA, KFDIA
-    ISEED=NINT( PGLON(IL)+PGLAT(IL)+ITIM+IDAY )
-    CALL SETRAN ( ISEED, YL_RANDOM_STREAM(IL) )
+  ! Original method produced diagonal stripes across the globe
+  !    ISEED=NINT( PGLON(IL)+PGLAT(IL)+ITIM+IDAY )
+  ! New method gives unique value for roughly every 1-km square on the globe
+  ISEED= NINT(PGLON(IL)*9000.0_JPRB + PGLAT(IL)*100.0_JPRB) +ITIM+IDAY
+  CALL SETRAN ( ISEED, YL_RANDOM_STREAM(IL) )
 ENDDO
 
 DO I=1,KNX_LOC
 
   DO IL = KIDIA, KFDIA
-!   ISEED=NINT( PGLON(IL)+PGLAT(IL)+ITIM+IDAY+ I )
-!   CALL SETRAN ( ISEED, YL_RANDOM_STREAM )
     CALL UNIFORM_DISTRIBUTION (ZZX(1:KLEV,IL) , YL_RANDOM_STREAM(IL) )
     CALL UNIFORM_DISTRIBUTION (ZZY(1:KLEV,IL) , YL_RANDOM_STREAM(IL) )
     CALL UNIFORM_DISTRIBUTION (ZZX1(1:KLEV,IL), YL_RANDOM_STREAM(IL) )

@@ -1,0 +1,64 @@
+An overview of routines in the OpticalProperties directory
+and how they interconnect. (composed 11-Dec-2015 by J. de Kloe)
+---
+
+
+TestOpticalProperties
+ |
+ +->Match_Mie_And_Rayleigh_Bins->X
+ |
+ +->Calibration_FP_On_Upper_Bin--------------------------------------------+
+ |                                                                         |
+ |                                                                         |
+ |                                                                         |
+ +->Calc_Extinction-+->Copy_Extinction_Rayl_to_Mie->X                      |
+ |                  |                                                     \|/
+ |                  +->Calc_Extinction_Iterative-+->calc_FP_Molecules_Only-+->Get_expected_mol_bin_signal-+->get_ref_mol_scat [MolScat module]
+ |                  |                            |                                                        |
+ |                  |                            |                                                        +->calc_molecular_backscatter [MolScat module]
+ |                  |                            |                                                        |
+ |                  |                            |                                                        +->calc_molecular_extinction [MolScat module]
+ |                  |                            |                                                        |
+ |                  |                            |                                                        +->calc_los_rangegate_size->X
+ |                  |                            |                                                        |
+ |                  |                            |                                                        +->get_RayCal->X
+ |                  |                            |
+ |                  |                            +->Trans_Aerosol_FP_Only->X
+ |                  |                            |
+ |                  |                            +->Feature_Detect_and_Properties-+->Layer_Properties-+->calc_los_rangegate_size->X
+ |                  |                            |                                |                   |
+ |                  |                            |                                |                   +->brute_force->almost_equal->near_zero->X
+ |                  |                            |                                |
+ |                  |                            |                                +->calc_los_rangegate_size->X
+ |                  |                            |                                |
+ |                  |                            |                                +->AMT_function->NewRaph->X
+ |                  |                            |
+ |                  |                            +->calc_los_rangegate_size->X
+ |                  |
+ |                  +->Copy_Ext_From_Iterative_Method-+->Copy_Extinction_Rayl_to_Mie->X
+ |                  |
+ |                  +->Calc_Extinction_Old-+->calc_los_rangegate_size->X
+ |                                         |
+ |                                         +->get_ref_mol_scat [MolScat module]
+ |
+ +->Calc_BackscatterRatio-+->Copy_Mie_BackscRatio_from_L1B-+->Copy_Backsc_Ratio_Mie_to_Rayl-+
+ |                        |                                                                 |
+ |                        +->Calc_BackscRatio_Comp_US------+                                |
+ |                        |                               \|/                              \|/
+ |                        +->Copy_BS_From_Iterative_Method-+->Copy_Backsc_Ratio_Rayl_to_Mie-+->Get_Scat_Ratio_Method_Text [L2B_AuxPar_DataStructure module]
+ |                        |
+ |                        +->SetScatRatio_to_1_if_no_Mie->X
+ |
+ +->PrintBackscatterRatio-+->GetRealStringWidthExt->X
+                          |
+                          +->GetRealStringWidthBsc->X
+                          |
+                          +->ConstructRayleighLevelString->X
+                          |
+                          +->ConstructMieLevelString->X
+
+
+
+[never called] Layer_Transmission->X
+[never called] Detect_Xtalk_IntoLayer-+->Layer_Bottom_Detect->X
+[never called] Layer_Top_Detect->X

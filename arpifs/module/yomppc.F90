@@ -22,9 +22,12 @@ SAVE
 ! M2DGGPL: array cont. field codes for gaussian grid fields (pp. in lagged mode)
 ! LMOVPH : If TRUE output of physical fields for movies
 !           at the present time only thermical radiation at the top
+! NRSACCFRQ: if >0 accumulated fluxes are reset at this frequency
+! NRSACCOFF: add to time for the NRSACCFRQ>0 option to e.g. allow reset at
+!            at 0z for runs starting at 12z
 
 INTEGER(KIND=JPIM), PARAMETER :: JPOPLEV=200
-INTEGER(KIND=JPIM), PARAMETER :: JPO2DGG=130 + 3
+INTEGER(KIND=JPIM), PARAMETER :: JPO2DGG=155
 INTEGER(KIND=JPIM), PARAMETER :: JPO3DSPM=10
 INTEGER(KIND=JPIM), PARAMETER :: JPO3DGG=30
 
@@ -41,5 +44,6 @@ LOGICAL :: LRSUP
 LOGICAL :: LMOVPH
 LOGICAL :: LOPPCNT
 LOGICAL :: LRSACC
+INTEGER(KIND=JPIM) :: NRSACCFRQ, NRSACCOFF
 !     ------------------------------------------------------------------
 END MODULE YOMPPC

@@ -1,6 +1,4 @@
 MODULE SPECTRAL_FIELDS_OPER_MOD
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 !   Purpose.
 !   --------
@@ -17,7 +15,8 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     C. Fischer  20-May-2005 Updated for Aladin
 ! ------------------------------------------------------------------
 
-USE PARKIND1, ONLY: JPIM, JPRB
+USE PARKIND1, ONLY : JPIM, JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 USE SPECTRAL_FIELDS_DATA, ONLY: SPECTRAL_FIELD, LELAM 
 
 IMPLICIT NONE

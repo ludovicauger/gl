@@ -143,6 +143,8 @@ ASSOCIATE(NACTAERO=>YGFL%NACTAERO, &
 !*         0.     PREPARATORY CALCULATIONS
 !                 ------------------------
 
+! ZWTOT is not set !!!
+ZWTOT=0.0_JPRB
 LLPRINT=.FALSE.
 IF (NSTEP < NSTART + 1) THEN
   LLPRINT=.TRUE.

@@ -56,6 +56,7 @@ SUBROUTINE SUARG
 !      K. Yessad (July 2014): Various setup and module refactoring.
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !      R. El Khatib 03-Dec-2014 NGRIBFILE=1 if input files in GRIB ; =0 if input file in FA
+!      O. Marsden      May-2016 Replace call to CHIEN by call to RIEN
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -122,7 +123,7 @@ INTEGER(KIND=JPIM) :: I, JGRIB, IFILE, ITYPEOFGRID, IPLPRESENT, IDZONL, ISTROE
 
 !     ------------------------------------------------------------------
 
-#include "chien.h"
+#include "rien.h"
 #include "echien.h"
 #include "sufainit.intfb.h"
 
@@ -268,7 +269,7 @@ IF(NSUPERSEDE==1) THEN
     CALL INI_IOSTREAM(KULOUT=NULOUT,LDIFS_INTERNAL=.TRUE.)
   ENDIF
 
-  IF (NGRIBFILE==0) THEN
+  IF (NGRIBFILE==0 .AND. NUECMWF/=1) THEN
 
 !   Let proc #1 only to be verbose
     IF (MYPROC==1) THEN
@@ -310,10 +311,10 @@ IF(NSUPERSEDE==1) THEN
       CALL LFIMST(IREP,IUNTIN,.FALSE.)
       NUFLEV=JPMXLE
       IF (.NOT.LUELAM) THEN
-        CALL CHIEN(CLLEC,NUSTTYP,UMUCEN,ULOCEN,USTRET,&
+        CALL RIEN(CLLEC,NUSTTYP,UMUCEN,ULOCEN,USTRET,&
          & NUSMAX,NUDGL,NUDLON,IULOEN,IUMEN,ZGEMU,&
          & NUHTYP,NUFLEV,ZPREF,UVALH,UVBH,&
-         & IUQUAD,1,1,JPMXGL,ZEPS,LLFICP,&
+         & IUQUAD,1,JPMXGL,ZEPS,LLFICP,&
          & NULOUT)  
         DO JGL=1,(NUDGL+1)/2
           NULOEN(JGL)=IULOEN(JGL)

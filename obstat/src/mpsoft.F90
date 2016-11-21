@@ -16,16 +16,15 @@ integer :: idim1, idim2, idim3, idim4, idim5, idim6
 integer, allocatable :: ipop(:,:,:)
 
 real(8) :: badvalue
-real(8) :: ztreat
 
 real(8), allocatable :: pmaxx(:), pmaxy(:), pminx(:), pminy(:), psumx(:)
 real(8), allocatable :: psumy(:), psumxx(:), psumyy(:), psumxy(:), psumxy2(:)
 
 logical, allocatable :: mask_undef(:,:)
 
-logical              :: ltreat        ! check of the statblock is to be treated
-
 real(8), allocatable :: stat1DG(:,:), stat2DG(:,:), stat3DG(:,:), stat4DG(:,:), stat3D(:,:,:)
+
+real(8) :: zpress, zpress_top, zpress_bot, zprocess, znblevel
 
 if (nproc == 1) return
 
@@ -41,19 +40,42 @@ if (nproc == 1) return
    ! this causes ODBMP_global to crash. To deal with this, we test if data is present in one of the PEs
    ! if data are present, we simply allocate the working arrays for PEs with no data. The working arrays are
    ! initialised to 0. ltreat is then set to true to authorise the processing of the stat block
-   ztreat=0.
-   ltreat=.false.
-   if (sta(j)%lres .or. sta(j)%lhres .or. sta(j)%lfov .or. sta(j)%lsol .or. sta(j)%lscat) ztreat=1.
-   call ODBMP_global('SUM', ztreat, root=myproc, LDREPROD=.true.)
-   if (ztreat .gt. 0.) ltreat=.true.
+   zpress=0.0
+   zprocess=0.0
+   if (sta(j)%lres .or. sta(j)%lhres .or. sta(j)%lfov .or. sta(j)%lsol .or. sta(j)%lloc .or. sta(j)%lscat) zprocess=1.
+   if (associated(sta(j)%pres_t)) zpress=1.0
+   call ODBMP_global('MAX', zprocess)
+   call ODBMP_global('MAX', zpress)
 
-   if ( ltreat ) then
+   if (zprocess .gt. 0.) then
+
+     sta(j)%lldata=.true.
+
      if (sta(j)%kind==8) then
-      nlevs=sta(j)%nbbin
+      znblevel=sta(j)%nbbin
+      call ODBMP_global('MAX', znblevel)
+      nlevs=int(znblevel)
       nsurfs=sta(j)%nbsurf
       ntslot=sta(j)%nbr_tslot
       nbparams=3*sta(j)%nbitm+1
       nbflags=sta(j)%nbflag
+
+      if (zpress .gt. 0.) then
+       if (.not.associated(sta(j)%pres_t)) then
+        allocate(sta(j)%pres_t(nlevs))
+        allocate(sta(j)%pres_b(nlevs))
+        sta(j)%pres_t=0.0
+        sta(j)%pres_b=101325.0
+       endif
+       do idim2=1, nlevs
+         zpress_top=sta(j)%pres_t(idim2)
+         zpress_bot=sta(j)%pres_b(idim2)
+         call ODBMP_global('MAX', zpress_top)
+         call ODBMP_global('MIN', zpress_bot)
+         sta(j)%pres_t(idim2)=zpress_top
+         sta(j)%pres_b(idim2)=zpress_bot
+       enddo
+      endif
 
 !-- collect gridded stats to root PE#1
       if (sta(j)%highresgrib == 'y') then
@@ -84,6 +106,7 @@ if (nproc == 1) return
             enddo
            enddo
           enddo
+          sta(j)%lhres=.true.
         endif
         allocate(stat1DG(nbgrlat,nbgrlon))
         allocate(mask_undef(nbgrlat,nbgrlon))
@@ -102,11 +125,8 @@ if (nproc == 1) return
                if ( idim4 .le. 2*sta(j)%nbitm ) then
                  where (stat1DG==0. .and. mask_undef) stat1DG=badvalue
                endif
-               if (myproc==1) then
-                 statgridG(j)%StatG(idim1,idim2,idim3,idim4,idim5)%stat2D(:,:)=&
+               statgridG(j)%StatG(idim1,idim2,idim3,idim4,idim5)%stat2D(:,:)=&
                      real(stat1DG(:,:),kind=kind(statgridG(j)%StatG(1,1,1,1,1)%stat2D))
-                 sta(j)%lhres=.true.
-               endif
             enddo
            enddo
           enddo
@@ -144,6 +164,7 @@ if (nproc == 1) return
             enddo
            enddo
           enddo
+          sta(j)%lres=.true.
         endif
 
         do idim1=1, ntslot
@@ -162,11 +183,8 @@ if (nproc == 1) return
                if ( idim4 .le. 2*sta(j)%nbitm ) then
                  where (stat2DG==0. .and. mask_undef) stat2DG=badvalue
                endif
-               if (myproc == 1) then
-                 statgridH(j)%StatH(idim1,idim2,idim3,idim4,idim5,idim6)%stat2D(:,:)=&
+               statgridH(j)%StatH(idim1,idim2,idim3,idim4,idim5,idim6)%stat2D(:,:)=&
                    real(stat2DG(:,:),kind=kind(statgridH(j)%StatH(1,1,1,1,1,1)%stat2D))
-                 sta(j)%lres=.true.
-               endif
              enddo
             enddo
            enddo
@@ -199,6 +217,7 @@ if (nproc == 1) return
             enddo
            enddo
           enddo
+          sta(j)%lsol=.true.
         endif
         do idim1=1, 24
          do idim2=1, nlevs
@@ -215,11 +234,8 @@ if (nproc == 1) return
               if ( idim4 .le. 2*sta(j)%nbitm ) then
                 where (stat3DG==0. .and. mask_undef) stat3DG=badvalue
               endif
-              if (myproc==1) then
-                statgridSOL(j)%StatH(idim1,idim2,idim3,idim4,idim5,1)%stat2D(:,:)=&
+              statgridSOL(j)%StatH(idim1,idim2,idim3,idim4,idim5,1)%stat2D(:,:)=&
                    real(stat3DG(:,:),kind=kind(statgridSOL(j)%StatH(1,1,1,1,1,1)%stat2D))
-                sta(j)%lsol=.true.
-              endif
             enddo
            enddo
           enddo
@@ -252,6 +268,7 @@ if (nproc == 1) return
             enddo
            enddo
           enddo
+          sta(j)%lfov=.true.
         endif
         do idim1=1, ntslot
          do idim2=1, nlevs
@@ -268,11 +285,8 @@ if (nproc == 1) return
               if ( idim4 .le. 2*sta(j)%nbitm ) then
                 where (stat4DG==0. .and. mask_undef) stat4DG=badvalue
               endif
-              if (myproc==1) then
-                statgridFV(j)%StatFV(idim1,idim2,idim3,idim4,idim5)%stat2D(:,:)=&
+              statgridFV(j)%StatFV(idim1,idim2,idim3,idim4,idim5)%stat2D(:,:)=&
                    real(stat4DG(:,:),kind=kind(statgridFV(j)%StatFV(1,1,1,1,1)%stat2D))
-                sta(j)%lfov=.true.
-              endif
             enddo
            enddo
           enddo
@@ -309,6 +323,7 @@ if (nproc == 1) return
             enddo
            enddo
           enddo
+          sta(j)%lloc=.true.
         endif
 
         do idim1=1, ntslot
@@ -327,11 +342,8 @@ if (nproc == 1) return
                if ( idim4 .le. 2*sta(j)%nbitm ) then
                  where (stat2DG==0. .and. mask_undef) stat2DG=badvalue
                endif
-               if (myproc == 1) then
-                 statgridloc(j)%StatH(idim1,idim2,idim3,idim4,idim5,idim6)%stat2D(:,:)=&
+               statgridloc(j)%StatH(idim1,idim2,idim3,idim4,idim5,idim6)%stat2D(:,:)=&
                    real(stat2DG(:,:),kind=kind(statgridloc(j)%StatH(1,1,1,1,1,1)%stat2D))
-                 sta(j)%lloc=.true.
-               endif
              enddo
             enddo
            enddo
@@ -349,16 +361,8 @@ if (nproc == 1) return
         endif
         allocate(statscat(j)%ScatG(sta(j)%nbscatareas,nlevs,sta(j)%nbscateritems))
         allocate(sta(j)%lscatitem(nlevs,sta(j)%nbscateritems))
-        do idim1=1, sta(j)%nbscatareas
-         do idim2=1, sta(j)%nbscateritems
-          do idim3=1, nlevs
-           nullify(statscat(j)%ScatG(idim1,idim2,idim3)%scat4D)
-           nullify(statscat(j)%ScatG(idim1,idim2,idim3)%zbinx)
-           nullify(statscat(j)%ScatG(idim1,idim2,idim3)%zbiny) 
-          enddo
-         enddo
-        enddo
         call iniscat(j)
+        sta(j)%lscat=.true.
       endif
 
       if (sta(j)%scatwrite == 'y' .and. sta(j)%lscat) then
@@ -380,16 +384,16 @@ if (nproc == 1) return
            if (sta(j)%lscatitem(idim3,idim2)) then
             allocate(stat3D(nbflags,statscat(j)%ScatG(idim1,idim3,idim2)%nxscat,&
               statscat(j)%ScatG(idim1,idim3,idim2)%nyscat))
-            pmaxx(:)=statscat(j)%ScatG(idim1,idim3,idim2)%zmaxx
-            pmaxy(:)=statscat(j)%ScatG(idim1,idim3,idim2)%zmaxy
-            pminx(:)=statscat(j)%ScatG(idim1,idim3,idim2)%zminx
-            pminy(:)=statscat(j)%ScatG(idim1,idim3,idim2)%zminy
-            psumx(:)=statscat(j)%ScatG(idim1,idim3,idim2)%zsumx
-            psumy(:)=statscat(j)%ScatG(idim1,idim3,idim2)%zsumy
-            psumxx(:)=statscat(j)%ScatG(idim1,idim3,idim2)%zsumxx
-            psumyy(:)=statscat(j)%ScatG(idim1,idim3,idim2)%zsumyy
-            psumxy(:)=statscat(j)%ScatG(idim1,idim3,idim2)%zsumxy
-            psumxy2(:)=statscat(j)%ScatG(idim1,idim3,idim2)%zsumxy2
+            pmaxx(:)=statscat(j)%ScatG(idim1,idim3,idim2)%zmaxx(:)
+            pmaxy(:)=statscat(j)%ScatG(idim1,idim3,idim2)%zmaxy(:)
+            pminx(:)=statscat(j)%ScatG(idim1,idim3,idim2)%zminx(:)
+            pminy(:)=statscat(j)%ScatG(idim1,idim3,idim2)%zminy(:)
+            psumx(:)=statscat(j)%ScatG(idim1,idim3,idim2)%zsumx(:)
+            psumy(:)=statscat(j)%ScatG(idim1,idim3,idim2)%zsumy(:)
+            psumxx(:)=statscat(j)%ScatG(idim1,idim3,idim2)%zsumxx(:)
+            psumyy(:)=statscat(j)%ScatG(idim1,idim3,idim2)%zsumyy(:)
+            psumxy(:)=statscat(j)%ScatG(idim1,idim3,idim2)%zsumxy(:)
+            psumxy2(:)=statscat(j)%ScatG(idim1,idim3,idim2)%zsumxy2(:)
             stat3D(:,:,:)=statscat(j)%ScatG(idim1,idim3,idim2)%scat4D(:,:,:)
             call ODBMP_global('SUM', stat3D, root=1, LDREPROD=.true.)
             call ODBMP_global('SUM', psumx, root=1, LDREPROD=.true.)
@@ -415,7 +419,6 @@ if (nproc == 1) return
               statscat(j)%ScatG(idim1,idim3,idim2)%zsumxy2(:)=psumxy2(:)
               statscat(j)%ScatG(idim1,idim3,idim2)%scat4D(:,:,:)= &
                  &  real(stat3D(:,:,:),kind(statscat(j)%ScatG(1,1,1)%scat4D))
-              sta(j)%lscat=.true.
             endif
             deallocate(stat3D)
            endif
@@ -425,7 +428,7 @@ if (nproc == 1) return
         deallocate(pmaxx,pmaxy,pminx,pminy,psumx,psumy,psumxx,psumyy,psumxy,psumxy2)
       endif
      endif
-    endif
+   endif
   enddo
   do j=1,insdef
    if ( sta(j)%kind /= 8 ) then
@@ -449,6 +452,7 @@ if (nproc == 1) return
        call ODBMP_global('SUM', ipop, root=1)
        sta(j)%pop(:,:,:,jdim4)=ipop(:,:,:)
      enddo
+     if (sum(sta(j)%pop(:,:,:,:)) .gt. 0) sta(j)%lldata=.true.
    endif
   enddo
 

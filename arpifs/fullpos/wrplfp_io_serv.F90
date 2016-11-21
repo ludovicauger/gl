@@ -67,7 +67,7 @@ USE YOMIO_SERV, ONLY : IO_SERV_C001
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
-TYPE(GEOMETRY), INTENT(INOUT)                    :: YDGEOMETRY
+TYPE(GEOMETRY),INTENT(IN)    :: YDGEOMETRY
 CHARACTER(LEN=1),    INTENT (IN),    OPTIONAL :: CDPREF
 
 !     ------------------------------------------------------------------

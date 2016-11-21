@@ -1,6 +1,6 @@
 subroutine map_reportype(groupid, satid, bufrtype,subtype,obstype,&
   & codetype,sensor,reportype,satinst, product_type, accumulation_length)
-use parkind1, only : JPIM, JPRB
+use parkind1, only : JPIM
 implicit none
 integer(kind=JPIM),intent(out)   :: groupid
 integer(kind=JPIM), intent(in)   :: sensor, satid

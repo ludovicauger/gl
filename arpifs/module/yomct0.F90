@@ -156,10 +156,11 @@ SAVE
 ! ----- way of computing initial state:
 ! N2DINI    : 1 initialization for 2D with Haurwitz wave
 !           : 2 initialization for 2D with real fields
-! N3DINI    : 1 initialization for 3D with standard atmosphere
+! N3DINI    : 0 initialization for 3D with real fields
+!           : 1 initialization for 3D with standard atmosphere
 !             (not available since cycle 12)
-!           : 0 initialization for 3D with real fields
-
+!           : 2 initialization for 3D of academic test cases
+!               which do not need data from a file
 ! ----- control of variables which are transformed in spectral space:
 ! LSPRT     : .T.: if R*T/Rd "virtual temperature" as spectral variable
 
@@ -213,7 +214,6 @@ SAVE
 ! LNOBGON : .F. if eq. .T. no stop if unsuccessful reading of CMA files
 ! LCANARI : .T. = term to control French OI
 ! NTASKS_CANARI : Number of tasks for CANARI.
-! LCASIG  : .T. = interpolation of the model errors (French OI)
 ! LGUESS  : .T. = term of first guess included
 ! LOBS    : .T. = term of observations included
 ! LSIMOB  : .T. = if simulated observations
@@ -386,7 +386,6 @@ LOGICAL :: L4DVAR=.FALSE.
 LOGICAL :: LNOBGON
 LOGICAL :: LCANARI
 INTEGER(KIND=JPIM) :: NTASKS_CANARI
-LOGICAL :: LCASIG
 LOGICAL :: LGUESS
 LOGICAL :: LOBS
 LOGICAL :: LSIMOB

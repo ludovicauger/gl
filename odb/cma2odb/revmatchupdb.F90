@@ -1,6 +1,6 @@
 SUBROUTINE revmatchupdb(num_time_slots)
 
-USE PARKIND1  ,ONLY  : JPIM     ,JPRB
+USE PARKIND1  ,ONLY  : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY  : LHOOK,   DR_HOOK
 
 USE YOMDB
@@ -33,12 +33,12 @@ INTEGER(KIND=JPIM)             :: ipoolno, nb_distribid
 character(len=4)               :: dbCCMA, dbECMA
 INTEGER(KIND=JPIM)             :: jt, jt1, jt2, itslot, iret, info(0), jobs
 INTEGER(KIND=JPIM)             :: info_ccma(2), info_ecma(2), iuptra
-REAL(KIND=JPRB)                :: ZMDI, ZINFO(0)
+REAL(KIND=JPRD)                :: ZMDI
 character(len=64)              ::  CLtblname,cdname
 INTEGER(KIND=JPIM)             :: aDate, aTime, inumt, itsaved
 logical                        :: LL_setactivedb_omp_okay, opened_here
-real(kind=JPRB), allocatable   :: distribid_ccma(:)
-REAL(KIND=JPRB)                :: ZHOOK_HANDLE, ZHOMP
+real(kind=JPRD), allocatable   :: distribid_ccma(:)
+REAL(KIND=JPRD)                :: ZHOOK_HANDLE, ZHOMP
 
 #include "openmp_obs.h"
 
@@ -71,30 +71,28 @@ CALL setactivedb(dbCCMA)
 
 !== observations on model grid: target ECMA set to distribid CCMA
 iret = 0
-CALL GETDB('ADJUST_DISTRIBID', 0, nb_distribid, info, 0, ZINFO, 0, &
-   & -1, -1, -1, -1, -1, -1)
+CALL GETDB('ADJUST_DISTRIBID', 0, nb_distribid, info, 0, -1, -1, -1, -1, -1, -1)
 
 if (nb_distribid  > 0 ) then
   allocate(distribid_ccma(nb_distribid))
   distribid_ccma(1:nb_distribid) = ROBHDR(1:nb_distribid, MDB_DISTRIBID_AT_HDR)
   ROBHDR(1:nb_distribid, MDB_TARGET_AT_INDEX) = ROBHDR(1:nb_distribid, MDB_DISTRIBID_AT_HDR)
   iret = 0
-  CALL PUTDB('ADJUST_DISTRIBID', 0, iret, info, 0, ZINFO, 0)
+  CALL PUTDB('ADJUST_DISTRIBID', 0, iret, info, 0)
 
 !== Read target from ECMA
 
   CALL setactivedb(dbECMA)
 
   iret = 0
-  CALL GETDB('ADJUST_DISTRIBID', 0, iret, info, 0, ZINFO, 0, &
-   & -1, -1, -1, -1, -1, -1)
+  CALL GETDB('ADJUST_DISTRIBID', 0, iret, info, 0, -1, -1, -1, -1, -1, -1)
 
    if (nb_distribid /= iret ) then
       write(0,*) '**** Warning: nb_distribid = ', nb_distribid, ' is different from iret = ', iret, MDB_TARGET_AT_INDEX
   end if
   ROBHDR(1:nb_distribid, MDB_TARGET_AT_INDEX) = distribid_ccma(:)
   iret = 0
-  CALL PUTDB('ADJUST_DISTRIBID', 0, iret, info, 0, ZINFO, 0)
+  CALL PUTDB('ADJUST_DISTRIBID', 0, iret, info, 0)
   deallocate(distribid_ccma)
 end if
 
@@ -124,8 +122,7 @@ TSL_LOOP: do jt=jt1,jt2
 
   CALL setactivedb(dbECMA)
   iret = 0
-  CALL GETDB('REVMATCHUP_HDR', 0, iret, info, 0, ZINFO, 0, &
-   & -1, itslot, -1, -1, -1, -1)
+  CALL GETDB('REVMATCHUP_HDR', 0, iret, info, 0, -1, itslot, -1, -1, -1, -1)
 
 ! because putdb is false for ECMA
   CACTIVERETR = ' '
@@ -143,8 +140,7 @@ TSL_LOOP: do jt=jt1,jt2
     CALL setactivedb(dbCCMA)
 
     iret = 0
-    CALL GETDB('REVMATCHUP_HDR', 0, iret, info, 0, ZINFO, 0, &
-              & -1, itslot, -1, -1, -1, -1)
+    CALL GETDB('REVMATCHUP_HDR', 0, iret, info, 0, -1, itslot, -1, -1, -1, -1)
 
     if (iret == 0) then
       CACTIVERETR = 'REVMATCHUP_HDR'
@@ -156,7 +152,7 @@ TSL_LOOP: do jt=jt1,jt2
         nullify(ROBSU)
       endif
       iret = 0
-      CALL PUTDB('REVMATCHUP_HDR', 0, iret, info, 0, ZINFO, 0)
+      CALL PUTDB('REVMATCHUP_HDR', 0, iret, info, 0)
     endif
   endif
     
@@ -173,8 +169,7 @@ TSL_LOOP: do jt=jt1,jt2
     CALL setactivedb(dbECMA)
 
     iret = 0
-    CALL GETDB('REVMATCHUP_BODY', 0, iret, info, 0, ZINFO, 0, &
-             & -1, itslot, -1, -1, -1, -1)
+    CALL GETDB('REVMATCHUP_BODY', 0, iret, info, 0, -1, itslot, -1, -1, -1, -1)
 
     CACTIVERETR = ' '
     LACTIVERETR = .FALSE.
@@ -190,8 +185,7 @@ TSL_LOOP: do jt=jt1,jt2
   CALL setactivedb(dbCCMA)
 
   iret = 0
-  CALL GETDB('REVMATCHUP_BODY', 0, iret, info, 0, ZINFO, 0, &
-   & -1, itslot, -1, -1, -1, -1)
+  CALL GETDB('REVMATCHUP_BODY', 0, iret, info, 0, -1, itslot, -1, -1, -1, -1)
 
   if (iret == 0) then
     CACTIVERETR = 'REVMATCHUP_BODY'
@@ -204,7 +198,7 @@ TSL_LOOP: do jt=jt1,jt2
     nullify(ROBSU)
   endif
   iret = 0
-  CALL PUTDB('REVMATCHUP_BODY', 0, iret, info, 0, ZINFO, 0)
+  CALL PUTDB('REVMATCHUP_BODY', 0, iret, info, 0)
 
 end do TSL_LOOP
 
@@ -235,7 +229,7 @@ implicit none
 INTEGER(KIND=JPIM) :: seqno_Ecma(NROWS_ROBSU,2)
 INTEGER(KIND=JPIM) :: seqno_Ccma(NROWS_ROBHDR,3)
 INTEGER(KIND=JPIM) :: jEcma, jCcma, ikey, icount, jrow, jcol
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('REVMATCHUP_HDR',0,ZHOOK_HANDLE)
 ikey = 1
@@ -298,7 +292,7 @@ implicit none
 INTEGER(KIND=JPIM) :: seqno_Ecma(NROWS_ROBSU,3)
 INTEGER(KIND=JPIM) :: seqno_Ccma(NROWS_ROBODY,4)
 INTEGER(KIND=JPIM) :: jEcma, jCcma, mkeys(2), icount, jrow, jcol
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('REVMATCHUP_BODY',0,ZHOOK_HANDLE)
 mkeys(1) = 1

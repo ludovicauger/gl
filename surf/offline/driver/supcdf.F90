@@ -43,10 +43,10 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMLUN1S , ONLY : NPOSGG   ,NPOSOCP  ,NULOUT   ,NCTYPE
 USE YOMDPHY  , ONLY : NCSS, NLAT     ,NLON, NCOM
 USE YOMLOG1S , ONLY : NDIMCDF,LWRGG, LWROCP
-USE YOEPHY   , ONLY : LEFLAKE
+USE YOEPHY   , ONLY : LEFLAKE,LESNML
 USE NETCDF
 USE NETCDF_UTILS, ONLY: NCERROR,TYPE_NCDF_VAR,INIT_NCDF_VAR,NC_DEF_VAR,&
-                        DEF_NC_FILE
+                        DEF_NC_FILE,TYPE_NCDF_DIMSID
 IMPLICIT NONE
 
 !* -- Local variables 
@@ -57,21 +57,31 @@ INTEGER(KIND=JPIM) :: IDIM3,IDIM4
 
 !* -- OTHERS
 TYPE(TYPE_NCDF_VAR)          :: YD_VARINFO
+TYPE(TYPE_NCDF_DIMSID)       :: YD_DIMSID
 
 INTEGER(KIND=JPIM)           :: IVAR
 INTEGER(KIND=JPIM),PARAMETER :: NVARSMAX=20 
-INTEGER(KIND=JPIM)           :: NVARS3D,NVARS2D
-CHARACTER(LEN=20)            :: CVARS2D(NVARSMAX),CVARS3D(NVARSMAX)
+INTEGER(KIND=JPIM)           :: NVARS3D,NVARS2D,NVARS3DSN
+CHARACTER(LEN=20)            :: CVARS2D(NVARSMAX),CVARS3D(NVARSMAX),CVARS3DSN(NVARSMAX)
+
+
+ASSOCIATE( NLATID=>YD_DIMSID%NLATID, NLONID=>YD_DIMSID%NLONID, NLEVSID=>YD_DIMSID%NLEVSID, &
+         & NTILID=>YD_DIMSID%NTILID, NVTID=>YD_DIMSID%NVTID  , NMONID=>YD_DIMSID%NMONID  , &
+         & NTIMID=>YD_DIMSID%NTIMID, NLEVSNID=>YD_DIMSID%NLEVSNID )
 
 !* -- Initialize variables
-NVARS2D=13
+NVARS2D=14
 CVARS2D(1:NVARS2D)=(/'AvgSurfT    ','CanopInt    ','SWE         ',&
                      'SnowT       ','SAlbedo     ','snowdens    ',&
                      'TLICE       ','TLMNW       ','TLWML       ',&
                      'TLBOT       ','TLSF        ','HLICE       ',&
-                     'HLML        '/)
+                     'HLML        ','slw         '/)
 NVARS3D=3
 CVARS3D(1:NVARS3D)=(/'SoilMoist   ','SoilTemp    ','icetemp     '/)
+
+NVARS3DSN=4
+CVARS3DSN(1:NVARS3D)=(/'SnowTML     ','SWEML       ','snowdensML  ',&
+                     'slwML       '/)
 
 !* -- 1. create netcdf file
 IF(LWRGG)THEN
@@ -83,7 +93,7 @@ IF(LWRGG)THEN
   NPOS = NPOSGG
 
 !* -- 2. add header to the file and global attributes
-  CALL DEF_NC_FILE(NPOS,NLATID,NLONID,NLEVSID,NTILID,NVTID,NMONID,NTIMID)
+  CALL DEF_NC_FILE(NPOS,YD_DIMSID)
 
   !* -- general dimension definitions for 1d/2d grids 
   IF(NDIMCDF == 2)THEN
@@ -120,6 +130,23 @@ IF(LWRGG)THEN
     CALL INIT_NCDF_VAR(YD_VARINFO,TRIM(CVARS3D(IVAR)),CCOORD_IN="time nlevs lat lon")
     CALL NC_DEF_VAR(NPOS,YD_VARINFO,IDIMID4(1:IDIM4),VARID)
   ENDDO
+  
+!   !* =====================================
+!   !*       3D variables snow
+  IF (LESNML) THEN
+  
+    ! change DIMIDS4
+    IF ( IDIM4 == 4 ) THEN
+      IDIMID4(3) = NLEVSNID
+    ELSE 
+      IDIMID4(2) = NLEVSNID
+    ENDIF
+    
+    DO IVAR=1,NVARS3DSN
+      CALL INIT_NCDF_VAR(YD_VARINFO,TRIM(CVARS3DSN(IVAR)),CCOORD_IN="time nlevsn lat lon")
+      CALL NC_DEF_VAR(NPOS,YD_VARINFO,IDIMID4(1:IDIM4),VARID)
+    ENDDO 
+  ENDIF
 
 !* -- END OF DEFINITIONS 
 
@@ -128,5 +155,5 @@ IF(LWRGG)THEN
 ENDIF
 
 
-RETURN
+END ASSOCIATE
 END SUBROUTINE SUPCDF

@@ -23,7 +23,6 @@ USE YOMRIP0,    ONLY : NINDAT, NSSSSS
 USE YOMINI,     ONLY : LDFI
 USE YOMOBS,     ONLY : LVDFTRAJ
 USE YOMARG,     ONLY : CUNMEXP=>CNMEXP
-USE YOMVAR,     ONLY : LVARBC
 USE MPL_MODULE, ONLY : MPL_NPROC, MPL_MYRANK
 
 IMPLICIT NONE
@@ -57,11 +56,11 @@ CLINE='----------------------------------'
 
 CUNMEXP = CDEXPV
 
-NPROC=MPL_NPROC()
-MYPROC = MPL_MYRANK()
-
 !*    Determine if message passing or shared memory version is used
 CALL SUMPINI
+
+NPROC=MPL_NPROC()
+MYPROC=MPL_MYRANK()
 
 !*    Initialize YOMLUN (sets up NULOUT and other constatns)
 CALL SULUN

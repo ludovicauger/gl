@@ -1,5 +1,5 @@
 SUBROUTINE storedb(kpoolno)
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE yomdb
 USE odb_module
@@ -8,7 +8,7 @@ implicit none
 #include "update_desc.h"
 INTEGER(KIND=JPIM), intent(in) :: kpoolno
 INTEGER(KIND=JPIM) :: ihandle, iret
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('STOREDB',0,ZHOOK_HANDLE)
 ihandle = getactivedb()
 CALL update_desc(kpoolno)

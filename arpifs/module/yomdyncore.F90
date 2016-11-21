@@ -8,18 +8,20 @@ SAVE
 
 ! MAIN SWITCHES
 
-! LDYNCORE=.T.    switches on idealized planet
-! LAQUA=.T.       switches on idealized aqua planet
+! LAQUA=.T.       switches to initialize the surface fields 
+!                 to run an aqua-planet (all planet covered by sea)
+!                 with "forced" SST.
+! The SST setup is selected by the value of MSSTSCHEME (see below)
+! LAPE=.T.  Extra modifications for radiation/geoide
+!           needed to reproduce the AquaPlanet Experiment
+!           from Neale and Hoskins, 2001 (needs both LAPE and LAQUA=T)
 ! LHELDSUAREZ=.T. switches on idealized Held-Suarez
-! LVERTINI=.T.    allows to provide different set of A,Bs in namelist
-!                 (!only works with idealized initial data!)
 
 ! LPPSTEPS=.T.    specify postprocessing/fdb output in steps (emulating hours)
 
-LOGICAL         :: LDYNCORE
-LOGICAL         :: LAQUA
+LOGICAL         :: LAQUA, LAPE
 LOGICAL         :: LHELDSUAREZ
-LOGICAL         :: LVERTINI
+
 LOGICAL         :: LPPSTEPS
 
 ! small planet earth radius factor
@@ -31,41 +33,17 @@ REAL(KIND=JPRB)     :: RPLRG, RUSPLRG
 ! small planet DARE factor
 REAL(KIND=JPRB)     :: RPLDARE
 
-! The following options are implemented 
-! N3DINI == 2 == analysed initial data from file, (orog == 0., moisture depends
-!                on LAQUA=T/F)
-! N3DINI == 3 == idealized GATE initial profiles (after Grabowski (2001) JAS,
-!                58, 978--997)
-!                (moisture depends on LAQUA=T/F)
-! N3DINI == 4 == no/zonal flow, neutral stratification (theta == constant)
-! N3DINI == 5 == no/zonal flow, stratified isothermal atmosphere (T == constant) 
-
-! NTESTCASE = 0 Williamson mountain, case 1;
-!               Williamson et al. (1992) JCP, 102, 211--224
-! NTESTCASE = 1 Williamson mountain, case 5;
-!               Williamson et al. (1992) JCP, 102, 211--224
-! NTESTCASE = 2 Klemp-Schaer mountain profile;
-!               Klemp, Skamarock, Fuhrer (2003) MWR, 131, 1229-1239
-! NTESTCASE = 3 simple mountain, low froude number flow
-! NTESTCASE = 4 elliptic (quasi-2D) Witch of Agnesi setup for tropos-stratos NH,
-!               T. Keller (1994) JAS, 51, 1915--1929
-! NTESTCASE = 5 marginally resolved step mountain (like Himalaya)
-! NTESTCASE = 6 profile and wind shear following
-!               T. Keller (1994) JAS, 51, 1915--1929
-! NTESTCASE = 7 critical flow LS2 following Grubisic and Smolarkiewicz (1997)
-!               JAS, 1943--1960
-! NTESTCASE = 8 critical flow LS5 following Grubisic and Smolarkiewicz (1997)
-!               JAS, 1943--1960
-! NTESTCASE = 9 acoustic wave (following Landau/Lifschitz)
-! NTESTCASE = 10 sea breeze, to be done.
-! NTESTCASE = 11 double bubble test following Robert (1993) JAS, 1865--1873
-! NTESTCASE = 12 single rising bubble test following Robert (1993)
-!                JAS, 1865--1873
-
-! NOISEVOR : if 1 add initial noise in vorticity
-
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! 
+! Test case selection
+!!!!!!!!!!!!!!!!!!!!!
+! Each test case is defined by a family (CTEST_FAMILY)
+! and a case number (NTESTCASE)
+CHARACTER(LEN=12) :: CTEST_FAMILY
 INTEGER(KIND=JPIM) :: NTESTCASE
 
+
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+! NOISEVOR : if 1 add initial noise in vorticity
 INTEGER(KIND=JPIM) :: NOISEVOR
 
 !     PARAMETER USED FOR AQUAPLANET

@@ -356,6 +356,7 @@ loop_pool: do while (.not.lend)
       if (abs(zradcurv) <= 0.99*abs(rindef) .and.  &
        &  abs(odbdata(jj,idpre)) <= 0.99*abs(rindef)) then
         odbdata(jj,idpre)=nint((odbdata(jj,idpre)-zradcurv)/gpsvertbin)
+        if (odbdata(jj,idpre)<0.0) odbdata(jj,idval)=rindef
       else
         odbdata(jj,idpre)=rindef
       endif

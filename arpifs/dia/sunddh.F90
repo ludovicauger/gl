@@ -72,7 +72,8 @@ SUBROUTINE SUNDDH(YDGEOMETRY,YDSURF)
 !      R. El Khatib 22-Mar-2012 Fix uninitialized variables
 !      R. El Khatib 06-Mar-2015 define CFPATHDDH
 !     M. Ahlgrimm Apr 2014: Add lake variables and precip fraction to DDH output
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+!     P. Bechtold: 10-Nov-2015: Add 4 more freestyle variables, cleaning
+!     A. Bozzo:   Jan 2016 Add solar direct beam at surface
 !------------------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -97,8 +98,8 @@ USE DDH_MIX  , ONLY : SUDDHFLEX
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
-TYPE(TSURF), INTENT(INOUT) :: YDSURF
+TYPE(GEOMETRY),INTENT(INOUT) :: YDGEOMETRY 
+TYPE(TSURF)   ,INTENT(INOUT) :: YDSURF
 INTEGER(KIND=JPIM) :: IMASK, JBOX, JJ, JMASK
 INTEGER(KIND=JPIM) :: IPT
 LOGICAL :: LLCUMUL, LLERR
@@ -522,7 +523,7 @@ IF (LECMWF) THEN
 !      number of free-style variables
 ! GHG fields included in DDH if present (if NGHG/=0)
 
-  NDHVFS = 25 + NGHG + NACTAERO + NTRAC
+  NDHVFS = 29 + NGHG + NACTAERO + NTRAC
 
 ELSE
 
@@ -557,22 +558,7 @@ IF (LECMWF) THEN
   
 !      number of free-style fluxes
 
-!  NDHFFS = 18
-!  NDHFFS = 21
-! add PARCS and TINC
-!  NDHFFS = 23
-!-- add VIMD , TSRC and TTRC
-!  NDHFFS = 26
-!-- add FDIR and CDIR
-!  NDHFFS = 28
-!-- add CBASE, ODEGL and VISIH
-!   NDHFFS = 31
-!-- add surface downward clear-sky LW and SW
-!   NDHFFS = 29
-!-- add TOA net LW and SW fluxes
-!   NDHFFS = 31
-!-- add leaf area index low/high and soil type (3 variables)
-   NDHFFS = 34
+   NDHFFS = 35
 !  add NACTAERO*7 flux variables to get DDH of aerosol physics
   IF (NACTAERO > 0) NDHFFS = NDHFFS + NACTAERO * 7
 

@@ -67,6 +67,11 @@ MODULE AeolusConstants
   ! 19-Feb-2015 M. Rennie   move software to version 2.20
   !                         and update IODD versions
   ! 09-Mar-2015 J. de Kloe  update AuxClim IODD version
+  ! 13-Jan-2015 M. Rennie   Move to AUX_RBC IODD v3.20
+  ! 03-Jun-2016 J. de Kloe  move software to version 2.30
+  ! 21-Jun-2016 J. de Kloe  Move to AUX_RBC schema version v3.2.0
+  ! 15-Jul-2016 J. de Kloe  Move to AUX_CAL schema version v3.2
+  ! 22-Jul-2016 J. de Kloe  Add iodd version for the AUX_MRC file
   !
   !---------------------------------------------------
   !  #]
@@ -90,7 +95,7 @@ MODULE AeolusConstants
   ! This version is used to fill the version field in the Fixed Header
   ! when writing ee_cfi formatted output files, like the L2B 
   ! or the Aux. Met. Data output files
-  character(len=*), parameter :: software_version  = "02.20"
+  character(len=*), parameter :: software_version  = "02.30"
   ! the next name is used/reported by the Logging module
   character(len=*), parameter :: software_ProcName = "L2BP"
 
@@ -101,20 +106,37 @@ MODULE AeolusConstants
   character(len=*), parameter :: &
                     software_TaskName_L2B_EE2BUFR = "IPF2B_L2B2BUFR"
 
-  ! define IODD version numbers used by the current software version;
+  ! Define IODD version numbers used by the current software version;
   ! these are used to identify the fileformat of input files (L1B especially)
   ! and are used to construct the namespace strings, which we
-  ! have to use in the root-tag of our xml output files         ! issue date
-  character(len=*), parameter :: iodd_version_L1B_N   = "04.04" ! 201503??
-  character(len=*), parameter :: iodd_version_L2B_N   = "02.20" ! 201503??
+  ! have to use in the root-tag of our xml output files
+  !
+  ! NOTE:
+  ! We use these IODD version numbers as schema versions in the top of
+  ! the xml/hdr/eef files.
+  ! This is not strictly correct. IODD versions may increase without changing
+  ! the schemaversion for one of the files it defines (if no changes where
+  ! applied in that IODD revision). Therefore these version numbers should
+  ! be replaced by schema version numbers. The iodd version numbers would
+  ! still be useful for filling the RefDoc field, but are no longer
+  ! leading in defining the file formats.
+  !
+  !                                                             ! issue date
+  character(len=*), parameter :: iodd_version_L1B_N   = "04.04" ! 20150226
+  character(len=*), parameter :: iodd_version_L2B_N   = "02.30" ! 20160701??
   character(len=*), parameter :: iodd_version_L2C_N   = iodd_version_L2B_N
-  character(len=*), parameter :: iodd_version_AuxMet  = "02.20"
-  character(len=*), parameter :: iodd_version_AuxRBC  = "02.30" ! 201503??
-  character(len=*), parameter :: iodd_version_AuxClim = "02.20" ! 201503??
-  character(len=*), parameter :: iodd_version_L2A_N   = "02.05" ! 20120512
-  character(len=*), parameter :: iodd_version_AuxCal  = iodd_version_L2A_N
-  character(len=*), parameter :: iodd_version_AuxPar  = "02.20"
-
+  character(len=*), parameter :: iodd_version_AuxMet  = "02.20" ! 20150315
+  character(len=*), parameter :: iodd_version_AuxRBC  = "3.2.0" ! 20160630
+  character(len=*), parameter :: iodd_version_AuxClim = "02.30" ! 20160701
+  ! AuxClim production will be taken over by the L2A team, so its
+  ! definition will move to the L2A IODD (but it is not yet in there)
+  character(len=*), parameter :: iodd_version_L2A_N   = "03.04" ! 20160617
+  character(len=*), parameter :: iodd_version_AuxCal  = "3.2"   ! 20160630
+  ! AuxClim production is responsibility of the L2A team, so its
+  ! definition should appear in the L2A IODD (but it is not yet in there)
+  character(len=*), parameter :: iodd_version_AuxPar  = "02.30" ! 20160701??
+  character(len=*), parameter :: iodd_version_aux_mrc = iodd_version_L1B_N
+  
   ! Strings for the Ref_Doc tag
   character(len=*), parameter :: Ref_Doc_Root_L1B  = "L1B IODD Iss. "
   character(len=*), parameter :: Ref_Doc_Root_L2BC = "L2B/L2C IODD Iss. "

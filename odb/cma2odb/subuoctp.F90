@@ -33,7 +33,7 @@ SUBROUTINE SUBUOCTP(KOUT)
 
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM
 
 USE COMBUFR  , ONLY : NMXBOT   ,NMXBST
 USE YOMBOCTP , ONLY : NOBOBT   ,NOBOST   ,NBOTLSUR ,NBLSSTSY ,&

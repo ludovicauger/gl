@@ -18,6 +18,7 @@ J. de Kloe  27-Jan-2010 added some more FAdoxy tests
 J. de Kloe  24-Mar-2010 added CheckFAdoxy_PixelIndex_GHz tests
 J. de Kloe  25-May-2011 added new tests for new datatypes
 J. de Kloe  09-Mar-2015 added AuxCal tests
+J. de Kloe  13-Jul-2016 update to AUX_RBC fileformat v3.2
 """
 #  #]
 #  #[ modules used
@@ -116,8 +117,9 @@ class CheckBoolean(unittest.TestCase):
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
         XmlTxt = "<BooleanTest "+self.XmlNs+">falsE</BooleanTest>"
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
-        XmlTxt = "<BooleanTest "+self.XmlNs+">FALSE</BooleanTest>"
-        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+        # allow this for now, since AUX_RBC v3.2 uses it
+        #XmlTxt = "<BooleanTest "+self.XmlNs+">FALSE</BooleanTest>"
+        #self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
     def testBooleanOk(self):
         XmlTxt = "<BooleanTest "+self.XmlNs+">False</BooleanTest>"
         ValidateXmlString(XmlTxt,self.SchemaFile)

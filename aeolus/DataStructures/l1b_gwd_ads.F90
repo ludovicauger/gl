@@ -48,6 +48,7 @@ module L1B_GWD_ADS
   !  15-Jan-2014 J. de Kloe adapted to L1B v6.02
   !  06-Mar-2014 J. de Kloe move to buffering file IO for binary files
   !  08-Apr-2014 J. de Kloe remove workaround_allow_nonzerocontent
+  !  09-Jun-2016 J. de Kloe add a remark on renamed variables in the L1B IODD
   !
   !  #]
   !  #[ Modules used
@@ -132,9 +133,16 @@ module L1B_GWD_ADS
      logical            :: updated_Mie_ground_corr_vel     ! flag
      logical            :: updated_Rayleigh_grnd_corr_vel  ! flag
      real(FAdoxy)       :: Mie_avg_grnd_wind_bin_alt       ! [m]
+     ! NOTE: the next 4 items have changed definition in the L1B IODD
+     ! but since we do not use them, and the datatype remains
+     ! FAdoxy, no changes are needed for now.
+     ! renamed in L1bP v6.06 to: Mie_avg_grnd_wind_bin_thickness
      real(FAdoxy)       :: Rayleigh_avg_grnd_wind_bin_alt  ! [m]
+     ! renamed in L1bP v6.06 to: Rayleigh_avg_grnd_wind_bin_thickness
      real(FAdoxy)       :: Mie_avg_grnd_wind_bin_thick     ! [m]
+     ! renamed in L1bP v6.06 to: Mie_avg_grnd_wind_bin_thickness_above_DEM
      real(FAdoxy)       :: Rayleigh_avg_grnd_wnd_bin_thick ! [m]
+     ! renamed in L1bP v6.06 to: Rayleigh_avg_grnd_wind_bin_thickness_above_DEM
      TYPE(Validation_Criteria_type) :: Validation_Criteria 
      TYPE(Meas_GWD_type), dimension(:), pointer :: Meas_GWD
      real(FAdoxy)       :: Mie_grnd_corr_wght_factor       ! [no unit]

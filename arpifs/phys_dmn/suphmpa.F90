@@ -64,8 +64,8 @@ USE YOM_YGFL , ONLY : YGFL
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
-INTEGER(KIND=JPIM),INTENT(IN) :: KULOUT
+TYPE(GEOMETRY)    ,INTENT(IN)    :: YDGEOMETRY
+INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT
 
 !     ------------------------------------------------------------------
 

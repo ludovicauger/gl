@@ -11,9 +11,10 @@ SUBROUTINE IO_SERV_LOG (YDIOS, CDMESS, KTYPE, LDCLOSE)
 !     P. Marguinaud : 10-10-2013 : Cleaning
 !     M.Hamrud      : 01-03-2015 : Return directly (without opening file)  if NMSG_LEVEL == 0
 !     R. El Khatib  : 09-03-2015 : flexible directory for output xml files
+!     F. Vana       : 17-12-2015 : Support for single precision.
 
 
-USE PARKIND1,   ONLY : JPRB, JPIM
+USE PARKIND1,   ONLY : JPRB, JPIM, JPRD
 USE YOMHOOK,    ONLY : LHOOK, DR_HOOK
 USE YOMIO_SERV, ONLY : IO_SERV,              &
                      & CIO_SERV_PROCESS_LABL
@@ -33,7 +34,7 @@ LOGICAL,             INTENT (IN), OPTIONAL :: LDCLOSE
 CHARACTER(LEN=32)   :: CLIO_SERV_LOG
 INTEGER (KIND=JPIM) :: ITYPE1
 CHARACTER(LEN=32)   :: CLBTIME
-REAL (KIND=JPRB)    :: ZTIME
+REAL (KIND=JPRD)    :: ZTIME
 CHARACTER(LEN=32)   :: CLTIME
 
 REAL (KIND=JPRB) :: ZHOOK_HANDLE

@@ -1,0 +1,1 @@
+../ddl/getactive_raingg_body.sql

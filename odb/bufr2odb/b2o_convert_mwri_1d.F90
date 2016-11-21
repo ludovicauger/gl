@@ -74,7 +74,7 @@ subset_loop: do while (b2o_next_subset(handle))
     exit subset_loop
   end if
 
-  hdr(iobs,i_distribtype) = 2 ! call grid_nearest but not redistribte on model grid
+  hdr(iobs,i_distribtype) = 2 ! call grid_nearest but not redistribute on model grid
   hdr(iobs,i_date) = date
   hdr(iobs,i_time) = time
   hdr(iobs,i_statid) = transfer(statid,to_double)
@@ -101,11 +101,25 @@ subset_loop: do while (b2o_next_subset(handle))
   end do channel_loop
 
   sat(iobs,k_satid) = satid
+  sat(iobs,k_zenith) = b2o_get_real(handle, 007024)
+  sat(iobs,k_azimuth) = b2o_get_real(handle, 005021)
+
+  if (b2o_is_missing(handle, 007025)) then
+    call b2o_solar_zenith(hdr(iobs,i_date), hdr(iobs,i_time), lat, lon, sat(iobs,k_solar_zenith))
+  else
+    sat(iobs,k_solar_zenith) = b2o_get_real(handle, 007025)
+  end if
+
+  if (b2o_is_missing(handle, 005022)) then
+    call b2o_solar_azimuth(hdr(iobs,i_date), hdr(iobs,i_time), lat, lon, sat(iobs,k_solar_azimuth))
+  else
+    sat(iobs,k_solar_azimuth) = b2o_get_real(handle, 005022)
+  end if
 
   rad(iobs,idx_rad%r_scanline) = b2o_get_int(handle, 005041)
   rad(iobs,idx_rad%r_scanpos) = b2o_get_int(handle, 005043)
-  rad(iobs,idx_rad%r_orbit) = 10 ! b2o_get_int(handle, 005040)
-  rad(iobs,idx_rad%r_typesurf) = b2o_get_int(handle, 007001)
+  rad(iobs,idx_rad%r_orbit) = b2o_get_int(handle, 005040)
+  rad(iobs,idx_rad%r_typesurf) = b2o_get_real(handle, 008012) ! changed from 013040 which was in the 2014 sample data 
 
 end do subset_loop
 

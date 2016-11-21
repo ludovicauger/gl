@@ -1,0 +1,1 @@
+../ddl/getactive_radiance_body.sql

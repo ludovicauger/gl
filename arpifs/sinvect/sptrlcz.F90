@@ -29,10 +29,10 @@ USE CONTROL_VECTORS
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
-TYPE(GEOMETRY), INTENT(INOUT)          :: YDGEOMETRY
-TYPE(CONTROL_VECTOR),INTENT(INOUT)  :: YD_PVIN
-INTEGER(KIND=JPIM),INTENT(IN)       :: KWTRMIN 
-INTEGER(KIND=JPIM),INTENT(IN)       :: KWTRMAX 
+TYPE(GEOMETRY)      ,INTENT(IN)    :: YDGEOMETRY
+TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PVIN
+INTEGER(KIND=JPIM)  ,INTENT(IN)    :: KWTRMIN 
+INTEGER(KIND=JPIM)  ,INTENT(IN)    :: KWTRMAX 
 
 !     ------------------------------------------------------------------
 

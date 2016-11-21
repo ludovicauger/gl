@@ -38,7 +38,7 @@ IMPLICIT NONE
 
 !------------------------------Arguments--------------------------------
 
-TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
+TYPE(TDIMV)       ,INTENT(IN)    :: YDDIMV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON! Number of atmospheres (longitudes) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA

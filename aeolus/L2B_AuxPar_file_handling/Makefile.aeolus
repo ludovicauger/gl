@@ -4,7 +4,7 @@
 #                                              #
 #    Written by:  Jos de Kloe/David Tan        #
 #    created:     05-Apr-2006                  #
-#    last change: 19-Jul-2011                  #
+#    last change: 22-Jul-2016                  #
 #----------------------------------------------#
 
 # General settings and compiler options
@@ -79,6 +79,9 @@ $(OBJECTS_SUPPORT):
 
 $(OBJECTS_XML):
 	cd $(DEP_XML); $(MAKE) -f Makefile.aeolus
+
+$(OBJECTS_KVT_MODULE):
+	cd $(DEP_KVT_MODULE); $(MAKE) -f Makefile.aeolus
 
 #--------------------------------------------------------------------
 # generate the Makeoptions include file, in case it is not yet present

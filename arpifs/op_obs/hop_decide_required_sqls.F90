@@ -11,7 +11,7 @@ subroutine hop_decide_required_sqls(iobstype, icodetype, cl_dbname, &
 use parkind1, only                 : jpim, jprb
 use yomct0,   only                 : nconf
 use yomcoctp, only                 : nsatob, nsatem, nallsky, nscatt, ngthrb, nstresat, nssmi, &
-                                   & nsmos, ntcwc, ntemp, nlimb, nlrad, nlimb, ngpsro, nradar, &
+                                   & nsmos, ntcwc, nlimb, nlrad, ngpsro, nradar, &
                                    & ngbrad, nsynop, ndribu, ntemp, npilot, nairep, nraingg, &
                                    & ndwlpcd, nlidar
 use yomhook,  only                 : lhook, dr_hook

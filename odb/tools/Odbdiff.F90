@@ -1,14 +1,14 @@
 program odbdiff
 ! This program opens two ODB databases DB1 & DB2
 ! and apply a query on both to find out data differences
-USE PARKIND1  ,ONLY : JPIM,JPIB,JPRB
+USE PARKIND1  ,ONLY : JPIM,JPIB,JPRD
 use odb_module
 use mpl_module
 USE str, only : toupper, sadjustr
 USE yomhook, only : LHOOK, DR_HOOK
 implicit none
-REAL(KIND=JPRB), parameter :: rscale = 1000000._JPRB
-REAL(KIND=JPRB), parameter :: eps = tiny(rscale)
+REAL(KIND=JPRD), parameter :: rscale = 1000000._JPRD
+REAL(KIND=JPRD), parameter :: eps = tiny(rscale)
 INTEGER(KIND=JPIM) :: h(2), npools(2), nrows(2), ncols(2), nra
 INTEGER(KIND=JPIM) :: j, jj, jp, rc, nkey, ilen, mkey(2), idx, nr, seqno, icolor
 INTEGER(KIND=JPIM) :: istart, iend, ntotdiffs, numargs, maxdiffnum, ndiffs
@@ -20,24 +20,24 @@ character(len=64)   :: DB1, DB2, query, color
 character(len=30)   :: cnum
 INTEGER(KIND=JPIM)  :: irefval
 character(len=8) :: ztr
-REAL(KIND=JPRB)   , allocatable :: x1(:,:), x2(:,:), z(:)
+REAL(KIND=JPRD)   , allocatable :: x1(:,:), x2(:,:), z(:)
 INTEGER(KIND=JPIM), allocatable :: sortidx1(:), isort(:,:)
 logical, allocatable :: LLtakethis1(:), LLtakethis2(:)
 INTEGER(KIND=JPIM), allocatable :: pick1(:), pick2(:), xrossref(:)
 character(len=64) , allocatable :: names1(:), names2(:), types(:)
 logical :: LLmatch, LLddl, LLrad2deg(2), LLmemopt, LLfirst, LLlast
 logical, allocatable :: LLstring(:), LLint(:), LLmask(:)
-REAL(KIND=JPRB) :: ZHOOK_HANDLE, ZH1(3), ZH2(5)
-REAL(KIND=JPRB) :: RAD2DEG, x, rlatinc, lat0, lat1, lat2
-REAL(KIND=JPRB) :: RPI, RADIANS, RDEGREE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE, ZH1(3), ZH2(5)
+REAL(KIND=JPRD) :: RAD2DEG, x, rlatinc, lat0, lat1, lat2
+REAL(KIND=JPRD) :: RPI, RADIANS, RDEGREE
 RAD2DEG(x) = RDEGREE * x
 
 IF (LHOOK) CALL DR_HOOK('ODBDIFF',0,ZHOOK_HANDLE)
 rc = ODB_init()
 
-RPI    =2.0_JPRB*ASIN(1.0_JPRB)
-RADIANS=RPI/180._JPRB
-RDEGREE=180._JPRB/RPI
+RPI    =2.0_JPRD*ASIN(1.0_JPRD)
+RADIANS=RPI/180._JPRD
+RDEGREE=180._JPRD/RPI
 
 numargs = MPL_iargc()
 maxdiffnum = 2147483647
@@ -119,7 +119,7 @@ else
     call MPL_getarg(13,cnum)
     read(cnum,'(f30.0)') rlatinc
     rlatinc = abs(rlatinc)
-    rlatinc = max(rlatinc,0.1_JPRB) ! Minimum lat.band slice at least 0.1 degrees
+    rlatinc = max(rlatinc,0.1_JPRD) ! Minimum lat.band slice at least 0.1 degrees
   endif
   write(0,*)'===== Latitude increment =',rlatinc,' ===='
 endif

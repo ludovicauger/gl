@@ -45,6 +45,21 @@ subroutine b2o_set_bits(dest, source, skip, width)
 
 end subroutine
 
+function b2o_any_bits(bitfield, skip, width)
+
+    implicit none
+    integer(kind=4), intent(in) :: bitfield
+    integer(kind=4), intent(in) :: skip
+    integer(kind=4), intent(in) :: width
+    integer(kind=4) :: offset, select_mask
+    logical :: b2o_any_bits
+
+    offset = 32 - (skip + width)
+    select_mask = ishft(ishft(not(0), width-32), offset)
+    b2o_any_bits = and(bitfield, select_mask) /= 0
+
+end function
+
 function b2o_get_sounding_level(handle, rank) result(level)
 
     use b2o_internal, ignore => b2o_get_sounding_level

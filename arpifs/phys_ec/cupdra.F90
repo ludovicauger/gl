@@ -4,7 +4,7 @@ SUBROUTINE CUPDRA &
  & PQENH,    PGEOH,    PAPH,     PQSEN,&
  & PTU,      PQU,      PLU,&
  & PSENH,    PWU2H,    PSUH,&
- & PBUOH,    PLGLAC,   PQPRCV,&
+ & PBUOH,    PLGLAC,   PQPRCV,   PCAPE,&
  & KLAB,     LDCUM,    LDSC,     KCBOT,&
  & KBOTSC,   KCTOP,    KSTUP  )  
 
@@ -18,7 +18,7 @@ SUBROUTINE CUPDRA &
 
 !          PURPOSE.
 !          --------
-!          TO PRODUCE UPDRAFT CALCULATION, CLOUD BASE AND CLOUD \
+!          TO PRODUCE UPDRAFT CALCULATION, CLOUD BASE AND CLOUD
 !          TOP VALUES FOR SIMPLIFIED CONVECTIVE PARAMETRIZATION
 
 !          INTERFACE
@@ -87,6 +87,7 @@ SUBROUTINE CUPDRA &
 
 !    *PLGLAC*      FROZEN CLOUD WATER CONTENT                   KG/KG 
 !    *PQPRCV*      CONVECTIVE PRECIPITATION CONTENT             KG/KG 
+!    *PCAPE*       CONVECTIVE AVAILABLE POTENTIAL ENERGY        J/KG 
 
 !    EXTERNALS
 !    ---------
@@ -100,6 +101,7 @@ SUBROUTINE CUPDRA &
 !      P.Lopez    04-Sep-2007  Revised version to improve match to Tiedtke scheme
 !      A.Geer     01-Oct-2008  LDRAIN1D name change to reflect usage
 !      P.Lopez    09-Nov-2012  Revision to improve match to non-linear version
+!      P.Lopez    15-Oct-2015  Added CAPE computation (excl. liquid water loading)
 
 !----------------------------------------------------------------------
 
@@ -136,6 +138,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSUH(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PBUOH(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLGLAC(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQPRCV(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCAPE(KLON) 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KLAB(KLON,KLEV) 
 LOGICAL           ,INTENT(INOUT) :: LDCUM(KLON) 
 LOGICAL           ,INTENT(INOUT) :: LDSC(KLON) 
@@ -187,6 +190,10 @@ ZRG=1.0_JPRB/RG
 ZRCPD=1.0_JPRB/RCPD
 
 JKT2=NJKT22
+
+DO JL=KIDIA,KFDIA
+  PCAPE(JL) = 0.0_JPRB
+ENDDO
 
 !----------------------------------------------------------------------
 
@@ -284,6 +291,10 @@ DO JK=K_JKSTART,JKT2,-1
        & *(PSENH(JL,JK)-PGEOH(JL,JK))*ZRCPD  
       PBUOH(JL,JK)   = (ZTVUH-ZTVENH)*RG/ZTVENH
       ZBUOF          = (PBUOH(JL,JK) + PBUOH(JL,JK+1))*0.5_JPRB
+
+      IF (ZBUOF > 0.0_JPRB) THEN
+        PCAPE(JL) = PCAPE(JL) + ZBUOF*ZDZ(JL)
+      ENDIF
 
 ! solve kinetic energy equation
 

@@ -3,6 +3,7 @@
 subroutine b2o_convert_temp_hires(handle, status)
 
 use b2o_internal
+use b2o_functional
 
 implicit none
 type(b2o_handle_t), intent(inout) :: handle
@@ -21,25 +22,23 @@ real(kind=b2o_double) :: lat2, lon2
 real(kind=b2o_double) :: stalt, stalt2
 real(kind=b2o_double) :: position_error_tolerance
 real(kind=b2o_double) :: height_error_tolerance
+real(kind=b2o_double) :: press
 
 integer(kind=b2o_int) :: statid_aux, ios
 integer(kind=b2o_int) :: date, time
 integer(kind=b2o_int) :: n_entries
 integer(kind=b2o_int) :: n_variables
-integer(kind=b2o_int) :: iobs, jobs, k, n, i, f
-integer(kind=b2o_int) :: n_levels, n_distinct_levels
-integer(kind=b2o_int) :: level_flags
+integer(kind=b2o_int) :: iobs, jobs, k
+integer(kind=b2o_int) :: n_levels
+integer(kind=b2o_int) :: significance
 integer(kind=b2o_int) :: report_event1
-integer(kind=b2o_int), parameter :: n_max_levels = 5000
-integer(kind=b2o_int), parameter :: keep_flags(5) = (/25, 26, 28, 30, 31/)
-integer(kind=b2o_int) :: present_flags(5)
+integer(kind=b2o_int) :: n_max_levels
 
-character(len=16) :: statid, s_levels, s_distinct_levels
+character(len=16) :: statid, s_levels
 
-logical, allocatable :: distinct_mask(:), keep_mask(:)
-real(kind=b2o_double), allocatable :: values(:)
-
-type(b2o_table_t), pointer :: body_table, conv_body_table, errstat_table
+logical, allocatable :: mask(:)
+real(kind=b2o_double), allocatable :: priorities(:)
+real(kind=b2o_double), pointer :: pressures(:)
 
 real(kind=b2o_double) :: ZHOOK_HANDLE
 
@@ -49,6 +48,14 @@ if (lhook) call dr_hook('b2o_convert_temp_hires',0,zhook_handle)
 
 position_error_tolerance = handle%options%position_error_tolerance
 height_error_tolerance = handle%options%height_error_tolerance
+
+call get_environment_variable("B2O_TEMP_MAX_LEVELS", s_levels, status=ios)
+
+if (ios == 0) then
+  read(s_levels, *) n_max_levels
+else
+  n_max_levels = 5000
+end if
 
 n_variables = 9  
 n_levels = b2o_get_int(handle, 031002)
@@ -65,9 +72,9 @@ call b2o_reserve(handle, n_entries)
 
 hdr => b2o_use_table(handle, "hdr")
 conv => b2o_use_table(handle, "conv")
-conv_body => b2o_use_table(handle, "conv_body", conv_body_table)
-body => b2o_use_table(handle, "body", body_table)
-errstat => b2o_use_table(handle, "errstat", errstat_table)
+conv_body => b2o_use_table(handle, "conv_body")
+body => b2o_use_table(handle, "body")
+errstat => b2o_use_table(handle, "errstat")
 
 iobs = 0
 jobs = 0
@@ -158,20 +165,18 @@ subset_loop: do while (b2o_next_subset(handle))
 
   conv(iobs,idx_conv%n_sonde_type) = b2o_get_real(handle, 002011)
 
-  allocate(keep_mask(n_levels)) ! used to mark significant pressure levels
-  keep_mask(:) = .false.
+  allocate(priorities(n_levels))
+  allocate(mask(n_levels))
 
   level_loop: do k = 1, n_levels
 
-    level_flags = b2o_get_sounding_level(handle, rank=k)
+    press = b2o_get_real(handle, 007004, rank=k)
 
-    do f = 1, size(keep_flags)
-      call b2o_get_bits(level_flags, present_flags(f), keep_flags(f), 1)
-    end do
+    significance = b2o_f008042(press, b2o_get_int(handle, 008042, rank=k))
 
-    keep_mask(k) = any(present_flags > 0)
+    priorities(k) = priority(significance)
 
-    ! Wind direction, speed and u/v components
+    ! Wind direction, speed and (reserved) u/v components
 
     call convert(handle, 011001, g_dd)
     call convert(handle, 011002, g_ff)
@@ -191,81 +196,14 @@ subset_loop: do while (b2o_next_subset(handle))
 
   end do level_loop
 
-  ! Select distinct levels taking midpoint
+  pressures => body(1:n_entries:n_variables,j_press)
 
-  allocate(values(n_levels))
-  allocate(distinct_mask(n_levels))
+  mask = b2o_compose(thin, select_distinct, trim_top, sanitize, pressures)
 
-  values(1:n_levels) = body(1:n_entries:n_variables,j_press)
-  distinct_mask(1:n_levels) = .false. ! used to mark distinct levels
+  hdr(iobs,i_numlev) = b2o_pack(handle, spread(mask, 1, n_variables)) / n_variables
 
-  k = 0
-  do while (k < n_levels)
-
-    n = 0
-    do while (k < n_levels)
-      k = k + 1
-      n = n + 1
-      if (values(min(k+1,n_levels)) /= values(k)) exit
-    end do
-
-    if (any(keep_mask(k-n+1:k))) then
-      do i = (k-n+1), k
-        if (keep_mask(i)) distinct_mask(i) = .true.
-      end do
-    else
-      distinct_mask(k-(n/2)) = .true.
-    end if
-
-  end do
-
-  if (.not.all(distinct_mask)) then
-
-    ! Compact distinct levels
-
-    n_distinct_levels = 0
-
-    n = 1
-    do k = 1, n_levels
-      jobs = (k-1) * n_variables + 1
-      if (distinct_mask(k)) then
-        n_distinct_levels = n_distinct_levels + 1
-        body(n:n+n_variables-1,:) = body(jobs:jobs+n_variables-1,:)
-        conv_body(n:n+n_variables-1,:) = conv_body(jobs:jobs+n_variables-1,:)
-        n = n + n_variables
-      end if
-    end do
-
-    write(s_levels, "(i0)") n_levels
-    write(s_distinct_levels, "(i0)") n_distinct_levels
-    call b2o_log(handle, B2O_DEBUG, "Found " // trim(s_distinct_levels) // &
-       & " distinct levels out of " // trim(s_levels))
-
-    hdr(iobs,i_numlev) = n_distinct_levels
-    n_entries = n_distinct_levels * n_variables
-
-    ! Override the actual number of entries in this message
-
-    handle%entries = n_entries
-    handle%total_entries = handle%subsets * handle%entries
-
-    ! Shrink sizes of all body-like tables to match the number of distinct levels
-
-    call b2o_table_resize(body_table, n_entries, .false.)
-    call b2o_table_resize(conv_body_table, n_entries, .false.)
-    call b2o_table_resize(errstat_table, n_entries, .false.)
-
-  end if
-
-  deallocate(values)
-  deallocate(distinct_mask)
-  deallocate(keep_mask)
-
-  if (hdr(iobs,i_numlev) > n_max_levels) then
-    call b2o_log(handle, B2O_WARNING, "Number of levels exceeded the allowed limit")
-    status = B2O_SKIP_MESSAGE
-    exit subset_loop
-  end if
+  deallocate(priorities)
+  deallocate(mask)
 
 end do subset_loop
 
@@ -275,45 +213,163 @@ contains
 
 subroutine convert(handle, descriptor, varno)
 
-    implicit none
     type(b2o_handle_t), intent(in) :: handle
     integer(kind=b2o_int), intent(in) :: descriptor
     integer(kind=b2o_int), intent(in) :: varno
-    real(kind=b2o_double) :: press
     real(kind=b2o_double) :: obsvalue
-    real(kind=b2o_double) :: hook_handle
-
-    if (lhook) call dr_hook("b2o_convert_temp_hires:convert", 0, hook_handle)
 
     jobs = jobs + 1
 
-    obsvalue = ODB_MISSING_REAL
+    obsvalue = b2o_get_real(handle, descriptor, rank=k)
 
-    if (b2o_is_present(handle, 007004, rank=k)) then
-        body(jobs,j_vertco_type) = g_pressure
-        press = b2o_get_real(handle, 007004, rank=k)                                                                                                                                          
-        ! Protect against zero pressure level.
-        ! TODO: Needs to be externalized as part of COPE
-        if (press < 10) press = -nvind
-        body(jobs,j_press) = press
-    end if
+    ! Convert geopotential height to geopotential
 
-    if (descriptor /= 0) then
-        obsvalue = b2o_get_real(handle, descriptor, rank=k)
-        ! convert geopotential height to geopotential
-        if (varno == g_z) then
-            if (.not.b2o_is_missing(handle, descriptor, rank=k)) then
-                obsvalue = B2O_GRAVITY * b2o_get_real(handle, descriptor, rank=k)
-            end if
+    if (varno == g_z) then
+        if (obsvalue /= ODB_MISSING_REAL) then
+            obsvalue = B2O_GRAVITY * obsvalue
         end if
     end if
 
     body(jobs,j_varno) = varno
+    body(jobs,j_vertco_type) = g_pressure
+    body(jobs,j_press) = press
     body(jobs,j_obsvalue) = obsvalue
-    conv_body(jobs,idx_conv_body%n_level) = level_flags ! from outer scope
-
-    if (lhook) call dr_hook("b2o_convert_temp_hires:convert", 1, hook_handle)
+    conv_body(jobs,idx_conv_body%n_level) = significance ! from outer scope
 
 end subroutine
 
+function priority(significance)
+
+    ! Returns relative priority of the level given its significance flags
+
+    integer(b2o_int), intent(in) :: significance
+    real(b2o_double) :: priority
+    integer(b2o_int) :: i
+
+    integer(b2o_int), parameter :: max_w = 31, trop = 30, std_c = 28, std_a = 26
+    integer(b2o_int), parameter :: surf = 25, sign_w = 24, sign_t = 23
+    integer(b2o_int), parameter :: table(2,7) = reshape( &
+      & (/sign_t, 1, sign_w, 1, trop, 2, max_w, 2, surf, 3, std_a, 3, std_c, 3/), (/2,7/))
+
+    priority = 0
+
+    do i = 1, size(table, 2)
+        if (b2o_any_bits(significance, table(1,i), 1)) priority = table(2,i)
+    end do
+
+end function
+
+function sanitize(array, global_mask) result(mask)
+
+    ! Returns a mask with sanity checked levels.
+
+    real(b2o_double), intent(in) :: array(:)
+    logical, intent(in) :: global_mask(:)
+    logical, dimension(size(array)) :: mask
+
+    mask = (array > 0) .and. (array /= ODB_MISSING_REAL)
+
+end function
+
+function trim_top(array, global_mask) result(mask)
+
+    ! Returns a mask with all levels above the top pressure being stripped.
+
+    real(b2o_double), intent(in) :: array(:)
+    logical, intent(in) :: global_mask(:)
+    logical, dimension(size(array)) :: mask
+
+    mask = array > 1000
+
+end function
+
+function select_distinct(array, global_mask) result(mask)
+
+    real(b2o_double), intent(in) :: array(:)
+    logical, intent(in) :: global_mask(:)
+    logical, dimension(size(array)) :: mask
+    character(len=16) :: s_levels, s_distinct_levels
+
+    interface
+
+    function select_distinct_helper(array, priorities) result(mask)
+        use b2o_common
+        real(b2o_double), intent(in) :: array(:)
+        real(b2o_double), intent(in), dimension(size(array)) :: priorities
+        logical, dimension(size(array)) :: mask
+    end function
+
+    end interface
+
+    mask = select_distinct_helper(array, pack(priorities, global_mask))
+
+    write(s_levels, "(i0)") n_levels
+    write(s_distinct_levels, "(i0)") count(mask)
+    call b2o_log(handle, B2O_DEBUG, "Found " // trim(s_distinct_levels) // &
+        & " distinct levels out of the total " // trim(s_levels) // " levels")
+
+end function
+
+function thin(array, global_mask) result(mask)
+
+    use b2o_thinning
+
+    real(b2o_double), intent(in) :: array(:)
+    logical, intent(in) :: global_mask(:)
+    logical, dimension(size(array)) :: mask
+
+    if (count(global_mask) <= n_max_levels) then
+        mask = .true.
+        return
+    end if
+
+    call b2o_log(handle, B2O_DEBUG, "Number of levels exceeded the maximum allowed limit")
+
+    mask = b2o_non_adaptive_thinning(log(array), n_max_levels, pack(priorities, global_mask))
+
+end function
+
 end subroutine b2o_convert_temp_hires
+
+function select_distinct_helper(array, priorities) result(mask)
+
+    use b2o_common
+    use b2o_functional
+
+    real(b2o_double), intent(in) :: array(:)
+    real(b2o_double), intent(in), dimension(size(array)) :: priorities
+    logical, dimension(size(array)) :: mask
+
+    mask = b2o_compose(b2o_mapcat(select_midpoint), b2o_partition_by(identity), array)
+
+contains
+
+pure function select_midpoint(array, a, b) result(mask)
+
+    integer(b2o_int), intent(in) :: a, b
+    real(b2o_double), intent(in), dimension(b-a+1) :: array
+    logical, dimension(size(array)) :: mask
+    integer(b2o_int) :: p
+
+    mask = .false.
+
+    if (any(priorities(a:b) > 0)) then
+        p = maxloc(priorities(a:b), dim=1) ! highest priority point
+    else
+        p = 1 + (b - a) / 2 ! mid-point
+    end if
+
+    mask(p) = .true.
+
+end function
+
+pure function identity(x)
+
+    real(b2o_double), intent(in) :: x
+    real(b2o_double) :: identity
+
+    identity = x
+
+end function
+
+end function select_distinct_helper

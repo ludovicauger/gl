@@ -25,7 +25,7 @@ SUBROUTINE SETCOMBU(KOUT)
 !-----------------------------------------------------------------------
 
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM
 
 USE PARBUFR  , ONLY : JPMXGIBL ,JPMXGRBL ,JPMXBR   ,JPBUFRE  ,JPMXBSTN
 USE COMBUFR  , ONLY : NMXBOT   ,NMXBST   ,NMXBUEL  ,NMXGIBUL ,&

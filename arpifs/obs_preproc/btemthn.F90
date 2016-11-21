@@ -26,8 +26,8 @@ SUBROUTINE BTEMTHN(KOBS)
 !     -------------
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
+USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
+USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMNMEV  , ONLY : ND1EVENT

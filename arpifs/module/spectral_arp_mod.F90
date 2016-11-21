@@ -9,6 +9,7 @@ MODULE SPECTRAL_ARP_MOD
 !     Original      02-Jan-2009
 !     M.Leutbecher  09-Jan-2009 parallelisation of rs2d/rs3d by zonal wavenumber
 !     F.Bouttier    31-Jul-2012 added LAM support
+!     F.Vana        17-Dec-2015 support for single precision
 ! ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -306,11 +307,12 @@ REAL(KIND=JPRB), DIMENSION(:,:),   INTENT(IN) :: SDEV2D, PHI2D
 REAL(KIND=JPRB), DIMENSION(:,:),   OPTIONAL, INTENT(IN) :: ACLIP2D
 
 INTEGER(KIND=JPIM) :: JN , JS
-REAL(KIND=JPRB)    :: ZPHI_FAC0, ZPHI
+REAL(KIND=JPRB)    :: ZPHI_FAC0, ZPHI, ZEPSILON
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SPECTRAL_ARP_MOD:SET_ARP2D',0,ZHOOK_HANDLE)
 
+ZEPSILON=100._JPRB*TINY(1._JPRB)
 YDARP%SDEV2D=SDEV2D
 YDARP%PHI2D =PHI2D
 IF (PRESENT(ACLIP2D)) THEN
@@ -326,7 +328,7 @@ IF (YDARP%LCLIP) THEN
   DO JS=LBOUND(YDARP%SDEV2D,DIM=2), UBOUND(YDARP%SDEV2D,DIM=2)
     DO JN=LBOUND(YDARP%SDEV2D,DIM=1), UBOUND(YDARP%SDEV2D,DIM=1)
       ZPHI=YDARP%PHI2D( JN, JS)
-      ZPHI_FAC0 = 1._JPRB / SQRT( 1._JPRB - ZPHI*ZPHI)
+      ZPHI_FAC0 = 1._JPRB / MAX(SQRT( 1._JPRB - ZPHI*ZPHI),ZEPSILON)
       YDARP%ACLIPAR2D(JN,JS) = ZPHI_FAC0 * YDARP%ACLIP2D(JN,JS)
     ENDDO
   ENDDO
@@ -415,7 +417,7 @@ LOGICAL :: LLINIT
 INTEGER(KIND=JPIM) :: ISTEPS,JSTEP
 INTEGER(KIND=JPIM) :: JMLOC, IM,JIR,JN, INM, ILEN1, ILEN2, IDXNAR, IRMAX, INMAX, INN
 INTEGER(KIND=JPIM) :: JLEV,JFLD,ILEV
-REAL(KIND=JPRB)    :: ZNOISE, ZPHI, ZPHI_FAC0, ZLIMIT
+REAL(KIND=JPRB)    :: ZNOISE, ZPHI, ZPHI_FAC0, ZLIMIT, ZEPSILON
 REAL(KIND=JPRB), DIMENSION(:,:),   ALLOCATABLE :: ZNAR2D
 REAL(KIND=JPRB), DIMENSION(:,:,:), ALLOCATABLE :: ZNAR3D
 !
@@ -424,6 +426,8 @@ REAL(KIND=JPRB), DIMENSION(:,:,:), ALLOCATABLE :: ZNAR3D
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SPECTRAL_ARP_MOD:EVOLVE_ARP',0,ZHOOK_HANDLE)
+
+ZEPSILON=100._JPRB*TINY(1.0_JPRB)
 IF (PRESENT(LDINIT)) THEN
   LLINIT=LDINIT
 ELSE
@@ -510,8 +514,8 @@ DO JSTEP=1, ISTEPS
           ENDIF
           ZPHI   = YDARP%PHI2D(  INN, JFLD )
           IF (LLINIT) THEN
-            ZPHI_FAC0 = 1._JPRB / SQRT( 1._JPRB - ZPHI*ZPHI) ! stdev ratio between AR(1) and
-            !    forcing noise
+            ZPHI_FAC0 = 1._JPRB / MAX(SQRT( 1._JPRB - ZPHI*ZPHI),ZEPSILON) ! stdev ratio
+            !                                            between AR(1) and forcing noise
             ZNOISE = ZNOISE * ZPHI_FAC0 
           ENDIF
           YDARP%SF%SP2D( INM, JFLD ) = ZPHI * YDARP%SF%SP2D( INM, JFLD ) + ZNOISE
@@ -539,8 +543,8 @@ DO JSTEP=1, ISTEPS
             ENDIF
             ZPHI   = YDARP%PHI3D(  ILEV, INN, JFLD )
             IF (LLINIT) THEN
-              ZPHI_FAC0 = 1._JPRB / SQRT( 1._JPRB - ZPHI*ZPHI) ! stdev ratio between AR(1) and
-                                                               !    forcing noise
+              ZPHI_FAC0 = 1._JPRB / MAX(SQRT( 1._JPRB - ZPHI*ZPHI),ZEPSILON) ! stdev ratio
+              !                                            between AR(1) and forcing noise
               ZNOISE = ZNOISE * ZPHI_FAC0 
             ENDIF
             YDARP%SF%SP3D( JLEV, INM, JFLD ) = ZPHI * YDARP%SF%SP3D( JLEV, INM, JFLD ) + ZNOISE

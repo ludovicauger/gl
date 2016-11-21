@@ -17,4 +17,5 @@ CREATE VIEW obsort_hdr2radar_body AS
      AND (#radar_body >= 1)
      AND (radar_body.len@radar > 0)
      AND (obstype = $radar)
+     ORDERBY seqno
 ;

@@ -2,7 +2,7 @@
 @PROCESS NOCHECK
 #endif
 MODULE odbmp
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRD
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 
 #ifdef NAG
@@ -228,7 +228,7 @@ logical, intent(in), optional :: LDsync
 INTEGER(KIND=JPIM) :: rc, mbxsize, ienforce, iverbose
 logical, save :: first_time = .TRUE.
 integer :: llinit
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ODBMP:ODBMP_INIT',0,ZHOOK_HANDLE)
 if (first_time) then
   if (MPL_NUMPROC == -1) then
@@ -263,7 +263,7 @@ USE MPL_MODULE
 implicit none
 INTEGER(KIND=JPIM) :: rc
 INTEGER(KIND=JPIM), parameter :: iperform(1) = 1
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ODBMP:ODBMP_END',0,ZHOOK_HANDLE)
 rc=0
 if (mp_trace) then
@@ -280,7 +280,7 @@ USE MPL_MODULE
 implicit none
 INTEGER(KIND=JPIM), intent(in), optional :: where
 INTEGER(KIND=JPIM) :: rc, trace_data(2), trace_len
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ODBMP:ODBMP_SYNC',0,ZHOOK_HANDLE)
 !      write(0,*)'ODBMP_sync: On PE#',ODBMP_myproc
 if (ODBMP_nproc > 1) then

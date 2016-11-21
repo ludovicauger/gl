@@ -161,7 +161,7 @@ subset_loop: do while (b2o_next_subset(handle))
     ! Calculate next batch mid-point (MIN required for final batch in cases where final batch is smaller than half batch size)
     if (mod(k,n_in_batch) == 0) then
       next_batch_mid_point = MIN(next_batch_mid_point + n_in_batch, n_levels_1) 
-    endif
+    end if
 
   end do level_loop
 

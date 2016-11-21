@@ -112,7 +112,6 @@ CHARACTER(LEN=8)      :: CLIDCHANNEL_PER_METHOD
 
 INTEGER(KIND=JPIM) :: IRET_SATOB,IMETHOD,INFO(1),ILEN,ICDTYP,ICDTYP_LAST,J
 INTEGER(KIND=JPIM) :: IAMV_VC,ISATPOLORGEO
-REAL(KIND=JPRB)    :: ZINFO(1)
 
 ! Namelist variables
 INTEGER(KIND=JPIM)                   :: ISAT_ID          ! SATID for which cor. is valid
@@ -157,7 +156,7 @@ JOT(NSATOB)%SIZE=0
 !           satid, codetype and comp_method, for obstype=satob.
 
 CALL GSTATS(1785,0)
-CALL GETDB('GETSATOBID', 0, IRET_SATOB, INFO, 0, ZINFO,0,-1,-1,-1,-1,-1,-1)
+CALL GETDB('GETSATOBID', 0, IRET_SATOB, INFO, 0, -1,-1,-1,-1,-1,-1)
 CALL GSTATS(1785,1)
 
 !     1.1.2 The ROBSU-array may contain duplicates; one per PE
@@ -280,7 +279,7 @@ DO J=1,NSATOBGRP
   ENDIF 
 ENDDO
 CALL GSTATS(1785,0)
-CALL PUTDB('GETSATOBID', 0, IRET_SATOB, INFO, 0, ZINFO, 0)
+CALL PUTDB('GETSATOBID', 0, IRET_SATOB, INFO, 0)
 CALL GSTATS(1785,1)
 
 !     ------------------------------------------------------------------

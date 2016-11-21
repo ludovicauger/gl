@@ -5,7 +5,7 @@ SUBROUTINE setup_obsort(&
      &kmyproc, kproc, kcommunicator,&
      &kerror_code)
 
-USE PARKIND1 , ONLY : JPIM, JPRB
+USE PARKIND1 , ONLY : JPIM, JPRD
 USE PARKIND2 , ONLY : JPRH
 USE PARCONST , ONLY : MAXFILENAME_LEN
 USE YOMPARALLEL
@@ -48,7 +48,7 @@ INTEGER(KIND=JPIM) :: t1, t2, iusrcl
 common/yom_obsort_timer/ t1, t2
 external iusrcl
 REAL(KIND=JPRH) :: timediff
-timediff(t1,t2) = dble(t2-t1)/1000.0_JPRB
+timediff(t1,t2) = dble(t2-t1)/1000.0_JPRD
 
 !-----------------------------------------------------------------------
 

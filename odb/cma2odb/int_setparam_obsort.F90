@@ -1,6 +1,6 @@
 SUBROUTINE int_setparam_obsort(log_io, symbol_name, int_value, error_code)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM
 
 USE PARCONST , ONLY : MIN_MSGLEN, MAXTIME_SLOTS
 USE YOMSTDIN , ONLY : MAX_IOBUFLEN,NUM_TIME_SLOTS,&

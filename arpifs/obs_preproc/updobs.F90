@@ -28,8 +28,8 @@ SUBROUTINE UPDOBS(KSLOT)
 !      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
+USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 
 USE YOMCT0   , ONLY : CNMEXP   ,NCONF    ,LOBSC1   ,LOBSREF
 USE YOMRIP   , ONLY : YRRIP

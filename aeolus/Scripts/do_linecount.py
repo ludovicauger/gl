@@ -8,6 +8,8 @@
 #   13-Jan-2012 J. de Kloe  updated to the current situation
 #   04-May-2012 J. de Kloe  move 2 use_ scripts to the Scripts dir
 #   16-Nov-2012 J. de Kloe  converted from csh to python
+#   01-Jul-2016 J. de Kloe  exclude the bufrdc_000400 dir
+#   09-Aug-2016 J. de Kloe  exclude the bufrdc_000409 dir
 #
 ##############################################################################
 
@@ -21,6 +23,7 @@
 import os
 
 startdir = './'
+
 # exceptions
 scripts_not_ending_on_sc = [
     'configure', 'dummy_lib_def', 'ee_cfi_lib_def',
@@ -32,6 +35,8 @@ scripts_not_ending_on_sc = [
     'unpack_tarball','use_f95', 'use_g95', 'use_gfortran', 'use_ifort',
     'use_mpif90', 'use_pgf90', 'use_pgf90_morgana', 'use_xlf90',
     'Set_config.linux_compiler', 'create_testinput']
+
+dirs_to_skip = ['BUFR_install/bufrdc_000409', ]
 
 def get_line_count(file):
     #print 'counting lines in file: ',file
@@ -63,6 +68,15 @@ filecount_txt     = 0
 filecount_dat     = 0
 
 for (dirpath, dirnames, filenames) in os.walk(startdir):
+    skip_this_dir = False
+    for d in dirs_to_skip:
+        if d in dirpath:
+            print 'd: ',d
+            skip_this_dir = True
+            break
+    if skip_this_dir:
+        continue
+
     for f in filenames:
         base, ext = os.path.splitext(f)
         fullname = os.path.join(dirpath, f)

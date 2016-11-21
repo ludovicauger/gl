@@ -1,6 +1,6 @@
 MODULE BATOR_DECODGRIB_MOD
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE BATOR_MODULE
 
@@ -62,9 +62,9 @@ INTEGER (KIND=JPIM) :: KSEC4(512)
 !
 !     Floating point arguments for GRIBEX call
 !
-REAL (KIND=JPRB) :: PSEC2(512)
-REAL (KIND=JPRB) :: PSEC3(2)
-REAL (KIND=JPRB) :: PSEC4(JPACK*5)
+REAL (KIND=JPRD) :: PSEC2(512)
+REAL (KIND=JPRD) :: PSEC3(2)
+REAL (KIND=JPRD) :: PSEC4(JPACK*5)
 !
 !     Array for the GRIB product
 !
@@ -78,7 +78,7 @@ INTEGER (KIND=JPIM) :: I,J,II,KPARAM
 INTEGER, PARAMETER :: NPARAM=17
 
 INTEGER (KIND=JPIM) :: PLON,PLAT
-REAL (KIND=JPRB) :: PSEV(PLON,PLAT,NPARAM)
+REAL (KIND=JPRD) :: PSEV(PLON,PLAT,NPARAM)
 
 ! name of input GRIB file
 CHARACTER(len=13),  INTENT(IN)    :: NOMFIC
@@ -199,7 +199,7 @@ END SUBROUTINE BATOR_DECODGRIB_SEV
 
 SUBROUTINE bator_lgrib_sev(kobs,kw)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 implicit none
@@ -225,9 +225,9 @@ INTEGER(KIND=JPIM) :: itdatdeb(4)        ! input: first ref date (AAAA,MM,JJ,HH)
 INTEGER(KIND=JPIM) :: itdatfin(4)        ! input: last  ref date (AAAA,MM,JJ,HH)
 INTEGER(KIND=JPIM) :: itdtime(2)         ! input: step between 2 dates (JJ,HH)
 
-REAL(KIND=JPRB),ALLOCATABLE :: ptab(:,:,:)   ! Decoded files
-REAL(KIND=JPRB),ALLOCATABLE :: values(:,:,:) ! Decoded files
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD),ALLOCATABLE :: ptab(:,:,:)   ! Decoded files
+REAL(KIND=JPRD),ALLOCATABLE :: values(:,:,:) ! Decoded files
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 INTEGER(KIND=JPIM) NBMODE,iloop,isat,iretalloc
 INTEGER(KIND=JPIM) ierr,jfic, nbfovtot, nbscantot, nsatid, nbfov, nbscan
@@ -456,9 +456,9 @@ INTEGER, PARAMETER :: nbfic = 17          ! Number of SEVIRI fields to extract
 CHARACTER(LEN=13) :: nomfic             ! input grib file name
 CHARACTER(LEN=2)  :: csatid
 
-REAL(KIND=JPRB),ALLOCATABLE :: ptab(:,:,:)   ! Decoded files
-REAL(KIND=JPRB),ALLOCATABLE :: values(:,:,:) ! Decoded files
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD),ALLOCATABLE :: ptab(:,:,:)   ! Decoded files
+REAL(KIND=JPRD),ALLOCATABLE :: values(:,:,:) ! Decoded files
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 INTEGER(KIND=JPIM) jfic, nbfovtot, nbscantot, nbfov, nbscan
 INTEGER(KIND=JPIM) jfov,jscan,iflg, jc, nbchannels,iretalloc
@@ -623,9 +623,9 @@ INTEGER (KIND=JPIM) :: KSEC4(512)
 !
 !     Floating point arguments for GRIBEX call
 !
-REAL (KIND=JPRB) :: PSEC2(512)
-REAL (KIND=JPRB) :: PSEC3(2)
-REAL (KIND=JPRB) :: PSEC4(JPACK*5)
+REAL (KIND=JPRD) :: PSEC2(512)
+REAL (KIND=JPRD) :: PSEC3(2)
+REAL (KIND=JPRD) :: PSEC4(JPACK*5)
 !
 !     Array for the GRIB product
 !
@@ -639,7 +639,7 @@ INTEGER (KIND=JPIM) :: I,J,II,KPARAM
 INTEGER, PARAMETER :: NPARAM=17
 
 INTEGER (KIND=JPIM) :: PLON,PLAT
-REAL (KIND=JPRB) :: PSEV(PLON,PLAT,NPARAM)
+REAL (KIND=JPRD) :: PSEV(PLON,PLAT,NPARAM)
 
 ! name of input GRIB file
 CHARACTER(len=13),  INTENT(IN)    :: NOMFIC

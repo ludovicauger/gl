@@ -26,11 +26,12 @@ MODULE ARRAYTOOLS
   !                         fails
   ! 16-Feb-2015 M. Rennie   To allow consistent results between gfortran
   !                         and pgf90, need to relax eps2
+  ! 19-Nov-2015 J. de Kloe  change log levels as suggested by PDGS
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Numerics, only: r8_, missing_indicator_real_r8, missing_real
-  USE Logging, only: logmsg, log_warn
+  USE Logging, only: logmsg, log_warn, log_science_warn, log_error
   !  #]
   !  #[ variables
   implicit none
@@ -333,7 +334,8 @@ CONTAINS
     !stop 127
 
     if (size(m,2) .ne. n) then
-       print *,'ERROR in finvert_simple: input matrix must be square!'
+       call logmsg(log_error, &
+            'ERROR in finvert_simple: input matrix must be square!')
        stop 1
     end if
 
@@ -350,7 +352,8 @@ CONTAINS
 
        ! double check
        if (vector_almost_zero(m_copy(i,:),eps1)) then
-          print *,'ERROR in finvert_simple: solving not possible'
+          call logmsg(log_error, &
+               'ERROR in finvert_simple: solving not possible')
           stop 1
        end if
 
@@ -371,7 +374,8 @@ CONTAINS
 
        ! double check to ensure m_copy(i,i) is not zero now
        if (almost_zero(m_copy(i,i),eps1)) then
-          print *,'ERROR in finvert_simple: solving not possible'
+          call logmsg(log_error, &
+               'ERROR in finvert_simple: solving not possible')
           stop 1
        end if
 
@@ -398,7 +402,8 @@ CONTAINS
     ! now do back-substitution to find the inverse
     do i=n,1,-1
        if (almost_zero(m_copy(i,i), eps1)) then
-          print *,'ERROR in finvert_simple: solving not possible'
+          call logmsg(log_error, &
+               'ERROR in finvert_simple: solving not possible')
           stop 1
        end if
 
@@ -438,7 +443,8 @@ CONTAINS
                 !print *,"i,j,value = ",i,j,s
                 !print *,"Filling with missing values"
                 !print *,"DIFFTOOLENDIGNORE"
-                call logmsg(log_warn,"Matrix inversion failed (verify 1), "//&
+                call logmsg(log_science_warn, &
+                     "Matrix inversion failed (verify 1), "//&
                      "returning a missing value")
 
                 m_inv(:,:)=missing_indicator_real_r8
@@ -461,7 +467,8 @@ CONTAINS
                 !print *,"Filling with missing values"
                 !print *,"DIFFTOOLENDIGNORE"
 
-                call logmsg(log_warn,"Matrix inversion failed (verify 0), "//&
+                call logmsg(log_science_warn, &
+                     "Matrix inversion failed (verify 0), "//&
                      "returning a missing value")
 
                 m_inv(:,:)=missing_indicator_real_r8

@@ -42,6 +42,7 @@ SUBROUTINE WRMLPP(YDGEOMETRY,YDGFL,YDGFL5,YDSURF,CDCONF,YDSPEC,PTRAJEC)
 !      M.Hamrud      01-DEC-2003 CY28R1 Cleaning
 !      R. El Khatib : 01-Mar-2012 LFPOS => LECFPOS
 !      F. Vana  28-Nov-2013 : Redesigned trajectory handling
+!      P. Lopez: Dec 2015  Write output fields in TL evolution test even if LECFPOS=T
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -52,17 +53,18 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LGRBOP, LECFPOS
 USE YOMTRAJ  , ONLY : TRAJ_TYPE
 USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
+USE YOEPHLI  , ONLY : YREPHLI
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY),            INTENT(INOUT) :: YDGEOMETRY
-TYPE(TGFL),                INTENT(INOUT) :: YDGFL
-TYPE(TGFL),                INTENT(INOUT) :: YDGFL5
-TYPE(TSURF),               INTENT(INOUT) :: YDSURF
-CHARACTER(LEN=1),          INTENT(IN)    :: CDCONF 
-TYPE(SPECTRAL_FIELD),      INTENT(INOUT) :: YDSPEC
+TYPE(GEOMETRY)      ,INTENT(IN)    :: YDGEOMETRY  !! INOUT may be needed for call to WRMLPPA
+TYPE(TGFL)          ,INTENT(INOUT) :: YDGFL
+TYPE(TGFL)          ,INTENT(INOUT) :: YDGFL5
+TYPE(TSURF)         ,INTENT(INOUT) :: YDSURF
+CHARACTER(LEN=1)    ,INTENT(IN)    :: CDCONF 
+TYPE(SPECTRAL_FIELD),INTENT(INOUT) :: YDSPEC
 TYPE(TRAJ_TYPE), OPTIONAL, INTENT(IN)    :: PTRAJEC
 !     ------------------------------------------------------------------
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -75,6 +77,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('WRMLPP',0,ZHOOK_HANDLE)
+ASSOCIATE(LTLEVOL=>YREPHLI%LTLEVOL)
 
 !     ------------------------------------------------------------------
 
@@ -83,7 +86,7 @@ IF (LHOOK) CALL DR_HOOK('WRMLPP',0,ZHOOK_HANDLE)
 
 !*       1.1   GRIB OUTPUT
 
-IF(LGRBOP.AND.(.NOT.LECFPOS)) THEN
+IF(LGRBOP.AND.(.NOT.LECFPOS.OR.(LECFPOS.AND.LTLEVOL))) THEN
   CALL WRMLPPG(YDGEOMETRY,YDGFL,YDGFL5,YDSURF,YDSPEC, PTRAJEC=PTRAJEC)
 ENDIF
 
@@ -95,5 +98,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('WRMLPP',1,ZHOOK_HANDLE)
 END SUBROUTINE WRMLPP

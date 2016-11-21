@@ -1,7 +1,7 @@
 SUBROUTINE lnkdb2(koffset, &
                   karr_in, klda, krows, kcol1, kcol2, &
                   ktarget, karr_out)
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM
 implicit none
 INTEGER(KIND=JPIM), intent(in)  :: koffset
 INTEGER(KIND=JPIM), intent(in)  :: klda, krows, kcol1, kcol2, ktarget

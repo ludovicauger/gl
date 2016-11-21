@@ -66,7 +66,7 @@ USE YOMCT0   , ONLY :  LECMWF
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT)       :: YDGEOMETRY
+TYPE(GEOMETRY)    ,INTENT(INOUT) :: YDGEOMETRY  !! INOUT needed for call to PPRESET
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTIME
 
 !     ------------------------------------------------------------------

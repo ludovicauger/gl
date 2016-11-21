@@ -59,7 +59,8 @@ USE YOMTRAJ  , ONLY : TSTEP_TRAJ
 
 IMPLICIT NONE
 
-TYPE(TDIM) , INTENT(INOUT) :: YDDIM
+TYPE(TDIM) , INTENT(IN) :: YDDIM
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------

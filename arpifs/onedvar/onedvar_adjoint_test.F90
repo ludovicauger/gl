@@ -14,7 +14,7 @@ SUBROUTINE ONEDVAR_ADJOINT_TEST(YDVAB,YDDIMV, KSAT, K1D_X, K1D_Y, K1D_Z,&
 !**** MODULES      
 
 !* KIND     
-USE YOMVERT , ONLY : TVAB, TVETA, TVFE
+USE YOMVERT , ONLY : TVAB
 USE YOMDIMV , ONLY : TDIMV
 USE PARKIND1, ONLY: JPIM, JPRB
 USE YOMHOOK , ONLY: LHOOK, DR_HOOK
@@ -25,13 +25,13 @@ USE YOMLUN,  ONLY : NULERR
 IMPLICIT NONE
          
 !* Common variables
-TYPE(TVAB) , INTENT(INOUT) :: YDVAB
-TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
-INTEGER(KIND=JPIM), INTENT(IN) :: KSAT, K1D_X, K1D_Y, K1D_Z ! in: dimensions
-REAL(KIND=JPRB), INTENT(IN), DIMENSION(K1D_X) :: P1D_X  ! Input control vector
-REAL(KIND=JPRB), INTENT(IN), DIMENSION(K1D_Z) :: P1D_XT ! Extra stuff vector
-REAL(KIND=JPRB), INTENT(IN), DIMENSION(K1D_X) :: P1D_X_TL ! perturbations to control vector
-REAL(KIND=JPRB), INTENT(IN), DIMENSION(K1D_Z) :: P1D_XT_TL ! perturbations to extra vector
+TYPE(TVAB)        , INTENT(IN)                   :: YDVAB
+TYPE(TDIMV)       , INTENT(IN)                   :: YDDIMV
+INTEGER(KIND=JPIM), INTENT(IN)                   :: KSAT, K1D_X, K1D_Y, K1D_Z ! in: dimensions
+REAL(KIND=JPRB)   , INTENT(IN), DIMENSION(K1D_X) :: P1D_X  ! Input control vector
+REAL(KIND=JPRB)   , INTENT(IN), DIMENSION(K1D_Z) :: P1D_XT ! Extra stuff vector
+REAL(KIND=JPRB)   , INTENT(IN), DIMENSION(K1D_X) :: P1D_X_TL ! perturbations to control vector
+REAL(KIND=JPRB)   , INTENT(IN), DIMENSION(K1D_Z) :: P1D_XT_TL ! perturbations to extra vector
 
 !* Local variables
 REAL(KIND=JPRB), DIMENSION(1,K1D_X) :: Z1D_X, Z1D_X_TL, ZZ1D_X_TL, Z1D_X_AD

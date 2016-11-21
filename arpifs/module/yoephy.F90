@@ -70,11 +70,14 @@ LOGICAL :: LELAIV
 LOGICAL :: LECTESSEL
 LOGICAL :: LEAGS
 LOGICAL :: LSPCRM
+LOGICAL :: LELIGHT
 REAL(KIND=JPRB) :: RTHRFRTI
 REAL(KIND=JPRB) :: RCIMIN
 REAL(KIND=JPRB) :: RLAIINT
 INTEGER (KIND=JPIM) :: NPRACCL
+INTEGER (KIND=JPIM) :: NLIMODE
 LOGICAL :: LECLIM10D ! 10-day clim interpolation
+LOGICAL :: LESNML 
 
 !VARIABLES FOR THE FLUX ADJUSTMENT OF GPP/RECO
 LOGICAL             :: LBFASCO2
@@ -111,6 +114,7 @@ REAL(KIND=JPRB) :: REASTML
 
 LOGICAL :: INVML
 LOGICAL :: LFPOS_EC_PHYS
+LOGICAL :: LFPOS_ACC_RESET
 
 ! YSURF :  Pointer to surface package configuration
 
@@ -146,6 +150,7 @@ TYPE(TEPHY), POINTER :: YREPHY => NULL()
 !     S.Boussetta  Nov 2013  Include 10-day clim interpolation switch LECLIM10D
 !     F. Vana & M. Kharoutdinov 06-Feb-2015  Super-parametrization scheme.
 !     A. Agusti-Panareda   09-08-2013  Add flag for GPP/REC flux adjustment (LBFASCO2)
+!     P. Lopez     ECMWF   24-07-2015  Added LELIGHT and NLIMODE for lightning parameterization.
 !     ------------------------------------------------------------------
 
 !  NAME     TYPE     PURPOSE
@@ -211,6 +216,8 @@ TYPE(TEPHY), POINTER :: YREPHY => NULL()
 ! LERAINGG : LOGICAL : ACTIVATE RAIN GAUGE OBSERVATION OPERATOR
 ! LECLIM10D: Logical: IF TRUE interpolate between 10-day climate values (for albedo and LAI) 
 ! LSPCRM : LOGICAL : ACTIVATES SUPER-PARAMETRIZATION SCHEME REPLACING MOIST PROCESSES.
+! LELIGHT : LOGICAL : ACTIVATES LIGHTNING PARAMETRIZATION.
+! NLIMODE : LOGICAL : SELECTION OF LIGHTNING PARAMETRIZATION (see CULIGHT routine).
 
 !     -----------------------------------------------------------------
 END MODULE YOEPHY

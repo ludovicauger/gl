@@ -1,6 +1,6 @@
 SUBROUTINE GWDRAG_WMSS(KIDIA, KFDIA, KLON  , KLEV  , PTSTEP,&
                      & PTM1 , PUM1 , PVM1  , PAPM1 , PAPHM1, PGEO1 ,&
-                     & PGELAT,&
+                     & PGELAT,PGAW ,&
                      & PTENU, PTENV, PFLUXU, PFLUXV)
 
 !**** *GWDRAG_WMSS*  MASTER ROUTINE FOR NON-OROGRAPHIC GRAVITY WAVE DRAG
@@ -39,7 +39,7 @@ SUBROUTINE GWDRAG_WMSS(KIDIA, KFDIA, KLON  , KLEV  , PTSTEP,&
 
 USE PARKIND1,    ONLY : JPIM, JPRB
 USE YOEGWWMS,    ONLY : YREGWWMS
-USE YOMCST,      ONLY : RG, RD, RCPD, RPI
+USE YOMCST,      ONLY : RG, RD, RCPD, RPI, RA
 USE YOMHOOK,     ONLY : LHOOK,   DR_HOOK
 USE YOEGWD,      ONLY : YREGWD
 
@@ -63,6 +63,8 @@ REAL(KIND=JPRB),INTENT(IN) :: PAPHM1(KLON,KLEV+1)  ! half-model level pressure
                                                    ! (t-dt)
 REAL(KIND=JPRB),INTENT(IN) :: PGEO1(KLON,KLEV)     ! full mod.level geopotential
 REAL(KIND=JPRB),INTENT(IN) :: PGELAT(KLON)         ! latitude
+REAL(KIND=JPRB),INTENT(IN) :: PGAW(KLON)           !normalised gaussian quadrature weight/number of longitude points
+                                                   !local sub-area == 4*RPI*RA**2 * PGAW
 
 !inout
 REAL(KIND=JPRB),INTENT(OUT):: PTENU(KLON,KLEV)     ! full-model level zonal 
@@ -109,7 +111,7 @@ REAL(KIND=JPRB) :: ZPUI(KLON)
 INTEGER(KIND=JPIM) :: INC, JK, JL, IAZI
 REAL(KIND=JPRB) :: ZRADTODEG, ZPTWO, ZGELATDEG
 REAL(KIND=JPRB) :: ZCIMIN, ZCIMAX
-REAL(KIND=JPRB) :: ZGAM, ZPEXP, ZXMAX, ZXMIN, ZXRAN, ZDX, ZX1, ZX2
+REAL(KIND=JPRB) :: ZGAM, ZPEXP, ZXMAX, ZXMIN, ZXRAN, ZDX, ZX1, ZX2, ZDXA, ZDXB, ZDXS
 REAL(KIND=JPRB) :: ZANG, ZAZ_FCT, ZNORM, ZANG1, ZTX
 REAL(KIND=JPRB) :: ZU, ZCIN
 REAL(KIND=JPRB) :: ZCIN4, ZBVFL4, ZCINC
@@ -340,10 +342,15 @@ ENDDO
 !*       -----------------------------------------------------------
 
 ! A=ZFNORM in Scinocca 2003.  A is independent of height.
+ZDXA=1.0_JPRB/29.E3_JPRB
+ZDXB=1.0_JPRB/3.5E3_JPRB
 DO JL=KIDIA,KFDIA       
-  ZFLUXLAUN(JL)=GFLUXLAUN
+  ZDX=MAX(1.E2_JPRB,2*RA*SQRT(RPI*PGAW(JL))) !grid resolution (m)
+   !Scaling factor for launch flux depending on grid resolution
+  ZDXS=1.0_JPRB-MIN(1.0_JPRB,ATAN((MAX(1.0_JPRB/ZDX,ZDXA)-ZDXA)/(ZDXB-ZDXA)))
+  ZFLUXLAUN(JL)=GFLUXLAUN*ZDXS
   ZPUI(JL) = 1.0_JPRB/ZPU(JL,NLAUNCH,1)
-  ZFNORM(JL)=GFLUXLAUN*ZPUI(JL)
+  ZFNORM(JL)=ZFLUXLAUN(JL)*ZPUI(JL)
 ENDDO
 
 IF (LOZPR) THEN
@@ -351,7 +358,7 @@ IF (LOZPR) THEN
     DO JL=KIDIA,KFDIA       
       ZGELATDEG=PGELAT(JL)*ZRADTODEG 
       ZGAUSS(JL)=GGAUSSB(1)*EXP((-ZGELATDEG*ZGELATDEG)/(2*GGAUSSA*GGAUSSA))
-      ZFLUXLAUN(JL)=(1.0_JPRB+ZGAUSS(JL))*GFLUXLAUN
+      ZFLUXLAUN(JL)=(1.0_JPRB+ZGAUSS(JL))*ZFLUXLAUN(JL)
       ZFNORM(JL)=ZFLUXLAUN(JL)*ZPUI(JL)
     ENDDO
   ENDIF

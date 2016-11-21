@@ -64,6 +64,7 @@ SUBROUTINE RTTOV_EC_TL( &
 !        29/01/2013  Update RTTOV-11 interface (c. Lupu)
 !        27/06/2013  Interface improvements: options and PAV array (A. Geer)
 !        17/06/2014  Added check on minimum cloud fraction (S. Migliorini)
+!        14/10/2015  IR emissivity atlas (M. Matricardi)
 !
 ! Code Description:
 !   Language:          Fortran 90.
@@ -88,6 +89,9 @@ SUBROUTINE RTTOV_EC_TL( &
      & gas_id_n2o,          &
      & gas_id_ch4,          &
      & gas_id_co,           &
+     & sensor_id_ir,        &
+     & inst_id_iasi,        &
+     & sensor_id_hi,        &
      & watertype_ocean_water,&
      & ncldtyp,             &
      & rgp,                 &
@@ -138,6 +142,7 @@ use rttov_options_default_mod
 
   IMPLICIT NONE
 
+#include "rttov_get_emis.intfb.h"
 #include "rttov_tl.intfb.h"
 #include "rttov_nullify_prof.intfb.h"
 #include "rttov_ec_setopts.intfb.h"
@@ -283,6 +288,7 @@ use rttov_options_default_mod
   Real(Kind=jprb), target :: r_tl__refl_clear       (nchannels)
   Real(Kind=jprb), target :: r_tl__refl             (nchannels)
 
+  Real(Kind=jprb)        :: emissivity_atlas(nchannels)
   Real(Kind=jprb)        :: pcldl(nlevels,nprofiles)
   Real(Kind=jprb)        :: pcldl2(nlevels-1,nprofiles)
   Real(Kind=jprb)        :: pcldl_tl(nlevels,nprofiles)
@@ -780,11 +786,30 @@ use rttov_options_default_mod
   !-----------------------------------------
 
   Do j = 1,nchannels
+    chanprof(j) % chan = channels(j)
+    chanprof(j) % prof = lprofiles(j)
+  End Do
+
+  ! IR EMIS FROM UW ATLAS
+  IF (coef_pt%coef%id_sensor == sensor_id_hi) THEN
+    IF(coef_pt%coef%id_inst  == inst_id_iasi) THEN
+
+      call rttov_get_emis(errorstatus,                   & ! out
+                          & opts,                        & ! in
+                          & chanprof,                    & ! in
+                          & profiles,                    & ! in
+                          & coef_pt%coef,                & ! in
+                          & emissivity=emissivity_atlas)   ! out
+      emissivity_in=emissivity_atlas
+    endif
+  endif
+
+  Do j = 1,nchannels
      calcemis(j) = .false.
      If( emissivity_in(j) > 1.5_JPRB ) calcemis(j) = .true.
      If( emissivity_in(j) < .01_JPRB ) calcemis(j) = .true.
-     chanprof(j) % chan = channels(j)
-     chanprof(j) % prof = lprofiles(j)
+!     chanprof(j) % chan = channels(j)
+!     chanprof(j) % prof = lprofiles(j)
      emissivity(j) % emis_in = emissivity_in(j)
      emissivity_tl(j)% emis_in = emissivity_in_tl(j)
   End Do

@@ -49,7 +49,7 @@ USE YOMMP0   , ONLY : NPRINTLEV
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT)       :: YDGEOMETRY
+TYPE(GEOMETRY)    ,INTENT(IN)    :: YDGEOMETRY
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
 
 !     ------------------------------------------------------------------

@@ -4,7 +4,7 @@ SUBROUTINE check_linksdb(khandle, kpoolno, kmxupd)
 use f90_unix_proc, only: sleep
 #endif
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 use yomdb
@@ -27,8 +27,7 @@ INTEGER(KIND=JPIM) :: sum_body_len, sum_errstat_len, sum_update_len(kmxupd)
 INTEGER(KIND=JPIM) :: jump, ioff_col, ilen_col
 character(len=64) :: CLtblname
 INTEGER(KIND=JPIM) :: info(0)
-REAL(KIND=JPRB) :: zinfo(0)
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 #include "openmp_obs.h"
 
@@ -57,8 +56,7 @@ endif
 !-- Test#2: Check that the sum of 'body.len@hdr', 'errstat.len@hdr' & 'update[*].len@hdr'-vectors 
 !           equal to irows_body
 
-CALL GETDB('CHECK_LINKSDB', 0, rc, info, 0, ZINFO, 0, &
- & MDIDB, MDIDB, kpoolno, MDIDB, MDIDB, MDIDB)  ! -- Obtains data to ROBSU 
+CALL GETDB('CHECK_LINKSDB', 0, rc, info, 0, MDIDB, MDIDB, kpoolno, MDIDB, MDIDB, MDIDB)
 
 if(rc >0)then
 
@@ -115,7 +113,7 @@ if(rc >0)then
 
 endif
 
-CALL PUTDB('CHECK_LINKSDB', 0, rc, info, 0, ZINFO, 0)
+CALL PUTDB('CHECK_LINKSDB', 0, rc, info, 0)
 
 if (.not.LLokay) then
   write(0,*)'***Error in CHECK_LINKSDB#3: Integrity problem in {body,errstat,update[*]}@hdr-offsets'

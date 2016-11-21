@@ -45,7 +45,7 @@
 !---------------------------------------------------------------------------
 
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 
 USE odb_module, only : ODB_tdiff
 USE bufr_module
@@ -86,7 +86,7 @@ INTEGER(KIND=JPIM), dimension(maxtsl+1)      :: units ! +1 for remfile !!
 INTEGER(KIND=JPIM)                           :: obsdate, obstime, j, ios, kbufl1
 logical                             :: LLwritten, LLopen_okay
 
-REAL(KIND=JPRB)    :: refmin, value
+REAL(KIND=JPRD)    :: refmin, value
 INTEGER(KIND=JPIM) :: iref_date, iref_time, tdiffobs, subtype, itmp
 INTEGER(KIND=JPIM), parameter      :: nmax_stype = 255
 
@@ -236,9 +236,9 @@ INTEGER(KIND=JPIM), parameter      :: nmax_stype = 255
 
     iref_date = date1(1)
     iref_time = time1(1)
-    refmin = 1000000.0_JPRB * dble(iref_date) + dble(iref_time) ! i.e. YYYYMMDDHHMMSS as 64-bit real
+    refmin = 1000000.0_JPRD * dble(iref_date) + dble(iref_time) ! i.e. YYYYMMDDHHMMSS as 64-bit real
     do i=2, number_of_timeslots
-      value = 1000000.0_JPRB * dble(date1(i)) + dble(time1(i))
+      value = 1000000.0_JPRD * dble(date1(i)) + dble(time1(i))
       if (value < refmin) then
         value = refmin
         iref_date = date1(i)

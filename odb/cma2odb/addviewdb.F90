@@ -1,5 +1,5 @@
 SUBROUTINE addviewdb(cdname, cdview, ldabort, ldenforce, kit, kvhandle)
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE odbgetput, only : ODB_addview
 USE odbmp
@@ -27,7 +27,7 @@ INTEGER(KIND=JPIM) :: ihandle
 INTEGER(KIND=JPIM), save :: vcount = 0
 TYPE (viewlist_t), save, POINTER :: v, vlast
 TYPE (viewlist_t), POINTER :: pv
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('ADDVIEWDB',0,ZHOOK_HANDLE)
 

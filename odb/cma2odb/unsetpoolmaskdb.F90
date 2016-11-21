@@ -1,6 +1,6 @@
 SUBROUTINE unsetpoolmaskdb(khandle, kctxid)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE oml_mod  ! Needed by the OpenMP
@@ -9,7 +9,7 @@ USE context
 implicit none
 
 INTEGER(KIND=JPIM), intent(in) :: khandle, kctxid
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 #include "itdef.h"
 

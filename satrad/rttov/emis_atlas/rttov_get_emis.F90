@@ -1,6 +1,7 @@
 !
 SUBROUTINE rttov_get_emis(  &
               & err,        & ! out
+              & opts,       & ! in
               & chanprof,   & ! in
               & profiles,   & ! in
               & coef,       & ! in
@@ -58,7 +59,8 @@ SUBROUTINE rttov_get_emis(  &
   USE rttov_types, ONLY : &
           rttov_chanprof, &
           profile_type,   &
-          rttov_coef
+          rttov_coef,     &
+          rttov_options
           
   USE rttov_const, ONLY :      &
           deg2rad,             &
@@ -72,10 +74,10 @@ SUBROUTINE rttov_get_emis(  &
           errorstatus_success, &
           errorstatus_fatal
 
-  ! IR ATLAS NON INCLUDED      
-  !USE mod_iratlas, ONLY :  &
-  !        rttov_uwiremis,  &
-  !        uw_ir_atlas_version => ir_atlas_version
+  ! IR ATLAS INCLUDED      
+  USE mod_iratlas, ONLY :  &
+          rttov_uwiremis,  &
+          uw_ir_atlas_version => ir_atlas_version
   
   USE mod_mwatlas, ONLY :       &
           atlas,                &
@@ -88,9 +90,9 @@ SUBROUTINE rttov_get_emis(  &
           cnrm_mw_atlas_version => mw_atlas_version
 
   USE mod_rttov_emis_atlas, ONLY : &
-        !  ir_atlas_version,        &
+          ir_atlas_version,        &
           mw_atlas_version,        & 
-        !  ir_atlas_init,           &
+          ir_atlas_init,           &
           mw_atlas_init
 
   USE yomhook, ONLY : &
@@ -100,6 +102,7 @@ SUBROUTINE rttov_get_emis(  &
   IMPLICIT NONE
 
   INTEGER(KIND=jpim),   INTENT(OUT)           :: err
+  TYPE(rttov_options),  INTENT(IN)            :: opts
   TYPE(rttov_chanprof), INTENT(IN)            :: chanprof(:)
   TYPE(profile_type),   INTENT(IN)            :: profiles(:)
   TYPE(rttov_coef),     INTENT(IN)            :: coef
@@ -228,39 +231,38 @@ SUBROUTINE rttov_get_emis(  &
       THROWM(ERR .ne. 0, errormsg)
     END IF
 
-   END IF
-! IR ATLAS NOT INCLUDED
-!  ELSE
-!    ! IR sensor
-!    
-!    IF (.NOT. ir_atlas_init) THEN
-!      WRITE(errormsg,'(a)') 'IR atlas not initialised'
-!      ERR = errorstatus_fatal
-!      THROWM(ERR .ne. 0, errormsg)
-!    END IF
-!
-!    IF (ir_atlas_version == uw_ir_atlas_version) THEN
-!    
-!      ALLOCATE(instr_emis_cov(coef%fmv_chn),stat=err)
-!      THROWM(err .ne. 0, 'Allocation of instr_emis_cov')
-!    
-!      IF ( PRESENT(resolution) ) THEN
-!        WARN('resolution argument not supported for IR atlas')
-!      END IF
-!      IF ( PRESENT(emis_cov)   ) THEN
-!        WARN('emis_cov argument not supported for IR atlas')
-!      END IF
-!      IF ( PRESENT(pbats_veg)  ) THEN
-!        WARN('pbats_veg argument not supported for IR atlas')
-!      END IF
-!        
-!    ELSE
-!      WRITE(errormsg,'(a,i5)') 'Unknown IR atlas version: ', ir_atlas_version
-!      ERR = errorstatus_fatal
-!      THROWM(ERR .ne. 0, errormsg)
-!    END IF
-!
-!  END IF
+! IR ATLAS INCLUDED
+  ELSE
+    ! IR sensor
+    
+    IF (.NOT. ir_atlas_init) THEN
+      WRITE(errormsg,'(a)') 'IR atlas not initialised'
+      ERR = errorstatus_fatal
+      THROWM(ERR .ne. 0, errormsg)
+    END IF
+
+    IF (ir_atlas_version == uw_ir_atlas_version) THEN
+    
+      ALLOCATE(instr_emis_cov(coef%fmv_chn),stat=err)
+      THROWM(err .ne. 0, 'Allocation of instr_emis_cov')
+    
+      IF ( PRESENT(resolution) ) THEN
+        WARN('resolution argument not supported for IR atlas')
+      END IF
+      IF ( PRESENT(emis_cov)   ) THEN
+        WARN('emis_cov argument not supported for IR atlas')
+      END IF
+      IF ( PRESENT(pbats_veg)  ) THEN
+        WARN('pbats_veg argument not supported for IR atlas')
+      END IF
+        
+    ELSE
+      WRITE(errormsg,'(a,i5)') 'Unknown IR atlas version: ', ir_atlas_version
+      ERR = errorstatus_fatal
+      THROWM(ERR .ne. 0, errormsg)
+    END IF
+
+  END IF
 
   !-----------
   ! Main loop
@@ -440,32 +442,34 @@ SUBROUTINE rttov_get_emis(  &
     ! IR atlas
     !---------------------------  
 
-! IR ATLAS NON INCLUDED            
-!      IF (ir_atlas_version == uw_ir_atlas_version) THEN
-!      
-!        IF ( profiles(prof)%skin%surftype == surftype_land .OR. &
-!            profiles(prof)%skin%surftype == surftype_seaice    ) THEN
-!
-!          CALL rttov_uwiremis(                  &
-!                & nchan,                        &! in 
-!                & profiles(prof)%latitude,      &! in 
-!                & profiles(prof)%longitude,     &! in
-!                & profiles(prof)%skin%surftype, &! in
-!                & profiles(prof)%snow_frac,     &! in 
-!                & coef%ff_cwn(chans(1:nchan)),  &! in 
-!                & emissivity(lo:hi),            &! out 
-!                & instr_emis_cov(1:nchan),      &! out 
-!                & instr_emis_flag)               ! out 
-          
-!          IF ( PRESENT(emis_std)  ) emis_std(lo:hi)  = instr_emis_cov(1:nchan)
-!          IF ( PRESENT(emis_flag) ) emis_flag(lo:hi) = instr_emis_flag
+! IR ATLAS INCLUDED            
+      IF (ir_atlas_version == uw_ir_atlas_version) THEN
+        IF ( profiles(prof)%skin%surftype == surftype_land   ) THEN
 
-!        ELSE
-!          ! Not land or seaice
-!          emissivity(lo:hi) = 0.0_jprb
-!        END IF
+          CALL rttov_uwiremis(                  &
+                & opts%config%verbose,          &! in
+                & nchan,                        &! in 
+                & profiles(prof)%latitude,      &! in 
+                & profiles(prof)%longitude,     &! in
+                & profiles(prof)%zenangle,      &! in
+                & profiles(prof)%sunzenangle,   &! in
+                & profiles(prof)%skin%surftype, &! in
+                & profiles(prof)%snow_frac,     &! in 
+                & coef%ff_cwn(chans(1:nchan)),  &! in 
+                & chans(1:nchan),               &! in
+                & emissivity(lo:hi),            &! out 
+                & instr_emis_cov(1:nchan),      &! out 
+                & instr_emis_flag)               ! out 
+          
+          IF ( PRESENT(emis_std)  ) emis_std(lo:hi)  = instr_emis_cov(1:nchan)
+          IF ( PRESENT(emis_flag) ) emis_flag(lo:hi) = instr_emis_flag
+
+        ELSE
+          ! Not land or seaice
+          emissivity(lo:hi) = 0.0_jprb
+        END IF
             
-!      END IF
+      END IF
 
     END IF ! coef%id_sensor
     

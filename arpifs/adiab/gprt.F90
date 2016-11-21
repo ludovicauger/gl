@@ -1,5 +1,5 @@
 SUBROUTINE GPRT(LDSPRT,KPROMA,KSTART,KEND,KLEV,PRD,PRV,PR,&
- & PT,PTL,PTM,PQL,PQM,PRT,PRTL,PRTM)  
+ & PT,PTL,PTM,PQL,PQM,PRT,PRTL,PRTM,PRL,PRM)  
 
 !*    *GPRT* 
 
@@ -63,10 +63,13 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PQM(KPROMA,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRT(KPROMA,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRTL(KPROMA,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRTM(KPROMA,KLEV) 
+REAL(KIND=JPRB),OPTIONAL  ,INTENT(IN)    :: PRL(KPROMA,KLEV) 
+REAL(KIND=JPRB),OPTIONAL  ,INTENT(IN)    :: PRM(KPROMA,KLEV) 
 
 !----------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JLEV, JLH
+LOGICAL :: LLRDERS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !----------------------------------------------------------
@@ -74,13 +77,19 @@ IF (LHOOK) CALL DR_HOOK('GPRT',0,ZHOOK_HANDLE)
 !----------------------------------------------------------
 !---------------------------------------------------------------
 !*       1. Compute RT and its derivatives
-
+LLRDERS = .FALSE.
+IF(PRESENT(PRL)) LLRDERS = .TRUE.
 DO JLEV=1,KLEV
   DO JLH=KSTART,KEND
     PRT(JLH,JLEV)=PR(JLH,JLEV)*PT(JLH,JLEV)
     IF (LDSPRT) THEN
       PRTL(JLH,JLEV)=PRD*PTL(JLH,JLEV)
       PRTM(JLH,JLEV)=PRD*PTM(JLH,JLEV)
+    ELSEIF(LLRDERS) THEN
+      PRTL(JLH,JLEV) = PRL(JLH,JLEV)*PT(JLH,JLEV) &
+      & +PR(JLH,JLEV)*PTL(JLH,JLEV)  
+      PRTM(JLH,JLEV) = PRM(JLH,JLEV)*PT(JLH,JLEV) &
+      & +PR(JLH,JLEV)*PTM(JLH,JLEV)  
     ELSE
       PRTL(JLH,JLEV)=(PRV-PRD)*PT(JLH,JLEV)*PQL(JLH,JLEV)&
        & +PR(JLH,JLEV)*PTL(JLH,JLEV)  

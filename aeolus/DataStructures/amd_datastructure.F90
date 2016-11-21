@@ -71,6 +71,7 @@ module AMD_DataStructure
   !  04-Nov-2014 J. de Kloe add baseline field (see AE-IPF-178)
   !  03-Jun-2015 J. de Kloe implement AsciiWrite routines and some clean-ups
   !  08-Jul-2015 J. de Kloe split datetime handling of FH and MPH in 2 cases
+  !  04-Feb-2016 M. Rennie  Changed default notes
   !
   !  #]
   !  #[ modules used
@@ -554,6 +555,8 @@ contains
   !                         and SPH as the L2B processor makes it way through
   !                         the succesive BRCs.
   !  19-12-2014  M. Rennie  Include model resolution and timestep as arguments
+  !  30-09-2015  M. Rennie  Default to "OPER" for file_class
+  !  
   ! Note:
   ! (*) AMD_Header is the AMD datastructure which contains the Headers you want
   ! to modify.
@@ -689,8 +692,8 @@ contains
 
 
      file_description = "Aux Met Data Product"
-     notes            = "Room for some"//newline//"additional remarks"
-     file_class       = "TEST"
+     notes            = "L2/Met PF produced AUX_MET_12" !//newline//"additional remarks"
+     file_class       = "OPER"   ! "TEST"
      file_type        = file_type_AMD
      creator          = software_ProcName
      creator_version  = software_version_L2BP

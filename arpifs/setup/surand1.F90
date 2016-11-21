@@ -49,6 +49,7 @@ SUBROUTINE SURAND1(YDGEOMETRY)
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      K. Yessad (July 2014): Move some variables.
 !      M. Leutbecher  16-Oct-2014 cubic grid diffusion for SKEB (LSTOPH_SPBS=T) and LSPECVIS
+!      SJ Lock:          Jan-2016 Removed LSTOPH option
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -101,14 +102,14 @@ INTEGER(KIND=JPIM) :: IRVP_MULNSMAX
 INTEGER(KIND=JPIM) :: INSMAXEFF
 !     ------------------------------------------------------------------
 
-LOGICAL, POINTER :: LSTOPH, LSTOPH_SPBS, LSTOPH_CASBS, LVORTCON, LEXTRAFIELDS,&
+LOGICAL, POINTER :: LSTOPH_SPBS, LSTOPH_CASBS, LVORTCON, LEXTRAFIELDS,&
  & LSTOPH_JBCOR, LSTOPH_UNCORR, LSTOPH_UNIFORM, LFORCENL, LSTOPH_RVP,&
  & LSTOPH_TAPER, LSTOPH_INI, LSTOPH_VARALPHA, LSTOPH_SPBS_FAST,&
  & LSTOPH_SPBS_VORT, LSTOPH_SPBS_T, LSPBS_DISSGW, LSTOPH_GAUSS, LSPBSNORM,&
  & LSPBS_DISSNUM, LSPBS_DISSCU, LSPBS_DISSNUM_CT,&
  & LSTOPH_RVPOLD, LSPBSDISS
 
-INTEGER(KIND=JPIM), POINTER :: NSTOCHOPT, NFORCESTART, NFORCEEND, NFRSTOPH,&
+INTEGER(KIND=JPIM), POINTER :: NSTOCHOPT, NFORCESTART, NFORCEEND,&
  & NFRSTOPH_SPBS, NFRSTOPH_VC, NSMAXSPBS
 
 REAL(KIND=JPRB), POINTER :: RATIO_BACKSCAT, RATIO_BACKSCAT_CON2NUM, AMAGSTOPH,&
@@ -147,7 +148,6 @@ ASSOCIATE(LCUCONV_CA=>YRECUCONVCA%LCUCONV_CA, &
  & TAPER1=>YRSTOPH%TAPER1, TAPER2=>YRSTOPH%TAPER2, TAPER3=>YRSTOPH%TAPER3) 
 
 ! Associate pointers for variables in namelist
-LSTOPH                 => YRSTOPH%LSTOPH
 LSTOPH_SPBS            => YRSTOPH%LSTOPH_SPBS
 LSTOPH_CASBS           => YRSTOPH%LSTOPH_CASBS
 LVORTCON               => YRSTOPH%LVORTCON
@@ -159,14 +159,10 @@ LFORCENL               => YRSTOPH%LFORCENL
 NSTOCHOPT              => YRSTOPH%NSTOCHOPT
 NFORCESTART            => YRSTOPH%NFORCESTART
 NFORCEEND              => YRSTOPH%NFORCEEND
-NFRSTOPH               => YRSTOPH%NFRSTOPH
 NFRSTOPH_SPBS          => YRSTOPH%NFRSTOPH_SPBS
 NFRSTOPH_VC            => YRSTOPH%NFRSTOPH_VC
 RATIO_BACKSCAT         => YRSTOPH%RATIO_BACKSCAT
 RATIO_BACKSCAT_CON2NUM => YRSTOPH%RATIO_BACKSCAT_CON2NUM
-AMAGSTOPH              => YRSTOPH%AMAGSTOPH
-ADLATSTOPH             => YRSTOPH%ADLATSTOPH
-ADLONSTOPH             => YRSTOPH%ADLONSTOPH
 AMAGSTOPH_CASBS        => YRSTOPH%AMAGSTOPH_CASBS
 ADLATSTOPH_CA          => YRSTOPH%ADLATSTOPH_CA
 ADLONSTOPH_CA          => YRSTOPH%ADLONSTOPH_CA
@@ -222,21 +218,10 @@ LSPBSDISS              => YRSTOPH%LSPBSDISS
 !*    1. Set default values.
 !     ----------------------
 
-!     1.1 Set implicit default values for stochastic diabatic tendencies
-!     LSTOPH     : logical, if .T. physical tendencies are perturbed
-!     NFRSTOPH   : frequency (number of time steps) between two random 
-!                  number generation calls
 !     NFRSTOPH_SPBS : frequency (number of time steps) between calls to 
 !                    refresh the streamfunction forcing in SPBS (must be >= 2)
 !                    if CASBS run it must be set to 1
 !     NFRSTOPH_VC   :  frequency (number of time steps) between calls to vorticity confinement
-!     AMAGSTOPH  : magnitute of stochastic perturbation: denoting by
-!                  p the tendency and by dp the tendency perturbation, then
-!                  (1-AMAGSTOPH)<dp/p<(1+AMAGSTOPH)
-!     ADLATSTOPH : latitudinal size of the box of grid points with the
-!                  same random number (in degrees)
-!     ADLONSTOPH : longitudinal size of the box of grid points with the
-!                  same random number (in degrees)
 
 !     1.2 Set implicit default values for CASBS and/or SPBS
 !     ALPHA_STO       : Autoregressive parameter (function of n) 
@@ -260,13 +245,8 @@ LSPBSDISS              => YRSTOPH%LSPBSDISS
 !     LSTOPH_VARALPHA : .T. to use scale-dependen decorrelation time in SPBS
 
 !     -----------------------------------------------------------------
-!*    1.1 Set default values for stochastic diabatic tendencies and vorticity confinement
+!*    1.1 Set default values for forced S.V.s
 !     -----------------------------------------------------------------
-LSTOPH=.FALSE.
-NFRSTOPH=6
-AMAGSTOPH=0.5_JPRB
-ADLATSTOPH=10._JPRB
-ADLONSTOPH=10._JPRB
 LFORCENL=.FALSE.
 NFORCESTART=0
 NFORCEEND=240
@@ -414,60 +394,8 @@ BIHARM=SLDISSFAC*ZX*(RA**2/(INSMAXEFF*(INSMAXEFF+1)))**2
 
 WRITE(NULOUT,'('' >> Sub SURAND1 ,,'')')
 
+
 IF (LFORCENL) WRITE(NULOUT,'('' >> add perturbation to model tendencies '')')
-
-!     -----------------------------------------------------------------
-!     2.1  If LSTOPH=.T. stochastic physics, option:  stochastic diabatic tendencies
-!     -----------------------------------------------------------------
-
-LLP = NPRINTLEV >= 1.OR. LALLOPR
-
-IF (LSTOPH) THEN
-  WRITE(NULOUT,'('' Logical to control stochastic physics, LSTOPH='',L1)') LSTOPH  
-  WRITE(NULOUT,'('' >> initializing stochastic physics, option: stochastic diabatic tendencies,'')')
-
-
-  WRITE(NULOUT,'('' >> Setup for stochastic physics '')')
-  WRITE(NULOUT,'('' Variables in common STOPH_MIX'')')
-  WRITE(NULOUT,'('' Frequency of random generation NFRSTOPH ='',I10)')  NFRSTOPH  
-  WRITE(NULOUT,'(&
-   & '' Magnitude of stochastic perturbation AMAGSTOPH ='',E12.5)')&
-   & AMAGSTOPH  
-  WRITE(NULOUT,'('' Box size in lat (deg) ADLATSTOPH ='',E12.5)') ADLATSTOPH
-  WRITE(NULOUT,'('' Box size in long (deg) ADLONSTOPH='',E12.5)') ADLONSTOPH
-
-!*    2.1.1  Allocate 
-!     ---------------
-
-  ALLOCATE(YRSTOPH%RSTOPHU(NGPTOT))
-  IF(LLP)WRITE(IU,9) 'RSTOPHU  ',SIZE(YRSTOPH%RSTOPHU  ),SHAPE(YRSTOPH%RSTOPHU  )
-  ALLOCATE(YRSTOPH%RSTOPHV(NGPTOT))
-  IF(LLP)WRITE(IU,9) 'RSTOPHV  ',SIZE(YRSTOPH%RSTOPHV  ),SHAPE(YRSTOPH%RSTOPHV  )
-  ALLOCATE(YRSTOPH%RSTOPHT(NGPTOT))
-  IF(LLP)WRITE(IU,9) 'RSTOPHT  ',SIZE(YRSTOPH%RSTOPHT  ),SHAPE(YRSTOPH%RSTOPHT  )
-  ALLOCATE(YRSTOPH%RSTOPHQ(NGPTOT))
-  IF(LLP)WRITE(IU,9) 'RSTOPHQ  ',SIZE(YRSTOPH%RSTOPHQ  ),SHAPE(YRSTOPH%RSTOPHQ  )
-
-!*    2.1.2  Seed for random number generation
-!       Generate a unique number from the date and the ensemble member
-!       number (NENSFNB from yomgrb.h)
-!     ----------------------------------------
-
-  CALL SETRAN (NENSFNB,YR_RANDOM_STREAMS%STOCHPHYS)
-
-!       Generate first set of random numbers
-
-ELSE
-  ALLOCATE(YRSTOPH%RSTOPHU(NGPTOT))
-  IF(LLP)WRITE(IU,9) 'RSTOPHU  ',SIZE(YRSTOPH%RSTOPHU  ),SHAPE(YRSTOPH%RSTOPHU  )
-  ALLOCATE(YRSTOPH%RSTOPHV(NGPTOT))
-  IF(LLP)WRITE(IU,9) 'RSTOPHV  ',SIZE(YRSTOPH%RSTOPHV  ),SHAPE(YRSTOPH%RSTOPHV  )
-  ALLOCATE(YRSTOPH%RSTOPHT(NGPTOT))
-  IF(LLP)WRITE(IU,9) 'RSTOPHT  ',SIZE(YRSTOPH%RSTOPHT  ),SHAPE(YRSTOPH%RSTOPHT  )
-  ALLOCATE(YRSTOPH%RSTOPHQ(NGPTOT))
-  IF(LLP)WRITE(IU,9) 'RSTOPHQ  ',SIZE(YRSTOPH%RSTOPHQ  ),SHAPE(YRSTOPH%RSTOPHQ  )
-9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
-ENDIF
 
 !     -----------------------------------------------------------------
 !     2.2  If LSTOPH_CASBS=.T. stochastic physics, option:  CASBS
@@ -1045,7 +973,7 @@ ENDIF
 
 !SPIN UP
 ISTEP=0_JPIM
-IF (LSTOPH .OR. LSTOPH_SPBS) THEN
+IF (LSTOPH_SPBS) THEN
    CALL SURAND2(YDGEOMETRY,ISTEP)
 ENDIF
 IF (LSTOPH_CASBS .AND. (.NOT. LCUCONV_CA)) THEN

@@ -1,5 +1,5 @@
 SUBROUTINE ctxprint(print_it, msg, dbname)
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 !-- A dummy context print for IFS-independent libodbcore

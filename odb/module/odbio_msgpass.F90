@@ -1,7 +1,7 @@
 MODULE odbio_msgpass
 ! A module used by both msgpass_loaddata and msgpass_storedata 
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD,    JPIB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE odb_module
 USE MPL_MODULE
@@ -32,7 +32,7 @@ INTEGER(KIND=JPIM), intent(in)          :: krc, kexpected, kpoolno
 INTEGER(KIND=JPIM), intent(in),optional :: kdata(:)
 INTEGER(KIND=JPIM)                      :: isize, ilen
 character(len=4096)                     :: filename
-REAL(KIND=JPRB)                         :: ZHOOK_HANDLE
+REAL(KIND=JPRD)                         :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('IO_ERROR',0,ZHOOK_HANDLE)
 write(0,*) ODBMP_myproc,': '//cdmsg
@@ -63,7 +63,7 @@ INTEGER(KIND=JPIM), intent(out)              :: kretcode
 INTEGER(KIND=JPIM), pointer                  :: incore(:)
 
 INTEGER(KIND=JPIM)                           :: isize
-REAL(KIND=JPRB)                              :: ZHOOK_HANDLE
+REAL(KIND=JPRD)                              :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('ALLOCATE_INCORE',0,ZHOOK_HANDLE)
 isize = 0
@@ -85,14 +85,14 @@ END SUBROUTINE allocate_incore
 SUBROUTINE allocate_jncore(jncore, kw, kretcode)
 
 IMPLICIT NONE
-INTEGER(KIND=JPIM), intent(in)               :: kw
+INTEGER(KIND=JPIB), intent(in)               :: kw
 INTEGER(KIND=JPIM), intent(out)              :: kretcode
 ! Can't have INTENT on NEC for POINTER
 ! INTEGER(KIND=JPIM), pointer, intent(out) :: jncore(:)
 INTEGER(KIND=JPIM), pointer :: jncore(:)
 
 INTEGER(KIND=JPIM)                           :: isize
-REAL(KIND=JPRB)                              :: ZHOOK_HANDLE
+REAL(KIND=JPRD)                              :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('ALLOCATE_JNCORE',0,ZHOOK_HANDLE)
 isize = 0
@@ -124,8 +124,8 @@ INTEGER(KIND=JPIM), intent(out):: iope_map(:,:)
 INTEGER(KIND=JPIM), intent(in) :: istat(:,:,:) ! nstat x npools x nactive_tables
 INTEGER(KIND=JPIM), intent(in) :: global_pool_offset(:)
 INTEGER(KIND=JPIM)             :: pe, jm
-REAL(KIND=JPRB)                :: rfsize, rsum
-REAL(KIND=JPRB)                :: ZHOOK_HANDLE
+REAL(KIND=JPRD)                :: rfsize, rsum
+REAL(KIND=JPRD)                :: ZHOOK_HANDLE
 integer(kind=jpim), save       :: istart = 0
 !-- threshold filesize in bytes
 
@@ -136,7 +136,7 @@ iope_map(:,1) = 0
 istart = mod(istart,kgrpsize)
 pe = 1+istart
 istart=istart+1
-rsum = 0.0_JPRB
+rsum = 0.0_JPRD
 do jm=1,knpools
   rsum = rsum + istat(ISTAT_NBYTES,jm,kjtact)
   if (mod(jm-global_pool_offset(jm),kgrpsize) == 1 .OR.  &! groupsize limit exceeded
@@ -161,7 +161,7 @@ character(len=*), intent(in)  :: CD_dbname, CD_table
 INTEGER(KIND=JPIM), intent(in)         :: kpool
 character(len=*), intent(out) :: CD_filename
 character(len=20) ::  CLpool
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MAKEFILENAME',0,ZHOOK_HANDLE)
 write(CLpool,*) kpool
 CD_filename = trim(CD_dbname)//'.'//trim(CD_table)//'.'//trim(adjustl(CLpool))
@@ -179,7 +179,7 @@ character(len=*), intent(in)  :: CD_filein
 character(len=*), intent(out) :: CD_dirname, CD_basename
 character(len=len(CD_dirname) + len(CD_basename)) CLname
 INTEGER(KIND=JPIM) :: ipos, iretcode
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('TRUE_DIRNAME_AND_BASENAME',0,ZHOOK_HANDLE)
 CALL codb_truename(CD_filein, CLname, iretcode)
 ipos = SCAN(CLname(1:iretcode),'/',back=.TRUE.) ! Get the last '/' (if any)
@@ -213,7 +213,7 @@ CHARACTER(len=maxvarlen)          :: CLpool
 INTEGER(KIND=JPIM)                :: icat
 INTEGER(KIND=JPIM), intent(in)    :: hc32(0:1)  ! "HC32" & its reverse/byteswap 
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('IO_CHECKOPEN',0,ZHOOK_HANDLE)
 
 if (kio == -1) then
@@ -272,10 +272,10 @@ CHARACTER(len=*), intent(in)      :: CD_filename
 INTEGER(KIND=JPIM), intent(inout) :: kio, kupdval, knfiles
 INTEGER(KIND=JPIM), intent(out)   :: kret
 INTEGER(KIND=JPIM), intent(in)    :: kpool
-REAL(KIND=JPRB), intent(inout)    :: datavolume(0:ODBMP_nproc)
+REAL(KIND=JPRD), intent(inout)    :: datavolume(0:ODBMP_nproc)
 LOGICAL, intent(in)               :: LLiotrace
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('IO_CLOSE',0,ZHOOK_HANDLE)
 if (kio /= -1) then
   datavolume(ODBMP_myproc) = datavolume(ODBMP_myproc) + kupdval
@@ -311,7 +311,7 @@ INTEGER(KIND=JPIM), intent(in)                     :: khandle ! database handle
 INTEGER(KIND=JPIM)                                 :: ipoolno
 INTEGER(KIND=JPIM)                                 :: irefblk
 INTEGER(KIND=JPIM)                                 :: j, nfblk
-REAL(KIND=JPRB)                                    :: ZHOOK_HANDLE
+REAL(KIND=JPRD)                                    :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('CALCULATE_GLOBAL_LOCAL_POOL_OFFSET',0,ZHOOK_HANDLE)
 
@@ -347,7 +347,7 @@ INTEGER(KIND=JPIM), intent(out)                    :: nactive_tables
 
 INTEGER(KIND=JPIM)                                 :: jt
 INTEGER(KIND=JPIM)                                 :: i_consider, icnt_not_active, iret
-REAL(KIND=JPRB)                                    :: ZHOOK_HANDLE
+REAL(KIND=JPRD)                                    :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('CONSTRUCT_MASK_OF_CONSIDERED_TABLES',0,ZHOOK_HANDLE)
 
@@ -391,7 +391,7 @@ LOGICAL, intent(in)                                :: LL_include_tbl(:)
 INTEGER(KIND=JPIM), intent(inout)                  :: active_table_id(:)
 INTEGER(KIND=JPIM), intent(in)                     :: ntables
 INTEGER(KIND=JPIM)                                 :: jt,jtact
-REAL(KIND=JPRB)                                   :: ZHOOK_HANDLE
+REAL(KIND=JPRD)                                   :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('CONSTRUCT_ACTIVE_TABLE_ID_MAP',0,ZHOOK_HANDLE)
 
@@ -429,7 +429,7 @@ LOGICAL, intent(in), OPTIONAL                      :: LL_write_tbl(:)
 INTEGER(KIND=JPIM)                                 :: j,jt,jtact
 CHARACTER(len=maxvarlen)                           :: CLtbl
 INTEGER(KIND=JPIM)                                 :: iret
- REAL(KIND=JPRB)                                   :: ZHOOK_HANDLE
+ REAL(KIND=JPRD)                                   :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('GET_STATUS_OF_INCORE_DATA',0,ZHOOK_HANDLE)
 
@@ -467,7 +467,7 @@ SUBROUTINE output_db_diagnostics(waltim,CL_called_from,khandle,dbname,LLiotrace,
 ! Output diagnostics: database info
 !***************************************************************
 IMPLICIT NONE
-REAL(KIND=JPRB), intent(inout)            :: waltim(2)
+REAL(KIND=JPRD), intent(inout)            :: waltim(2)
 CHARACTER(len=maxvarlen), intent(in)      :: dbname, CL_called_from
 CHARACTER(len=1),intent(in)               :: CLmode
 INTEGER(KIND=JPIM), intent(in)            :: khandle ! database handle
@@ -491,10 +491,10 @@ INTEGER(KIND=JPIM), parameter             :: io_msgpass_trace_default = 0
 INTEGER(KIND=JPIM), save                  :: iwrite_empty = 0
 INTEGER(KIND=JPIM)                        :: itime(8)
 INTEGER(KIND=JPIM)                        :: imsgpass_time, imsgpass_date
-REAL(KIND=JPRB)                           :: ZHOOK_HANDLE
+REAL(KIND=JPRD)                           :: ZHOOK_HANDLE
 INTEGER(KIND=JPIM), parameter             :: maxsize_mb = 1000 ! Maximum filesize in megabytes for HC32-file
 INTEGER(KIND=JPIM), save                  :: io_backup_enable = 0 ! By default do *NOT* enable back ups (thanks Bob C.!!)
-REAL(KIND=JPRB), external                 :: util_walltime  ! now [23/1/04] from ifsaux/support/drhook.c
+REAL(KIND=JPRD), external                 :: util_walltime  ! now [23/1/04] from ifsaux/support/drhook.c
 
 IF (LHOOK) CALL DR_HOOK('OUTPUT_DB_DIAGNOSTICS',0,ZHOOK_HANDLE)
 
@@ -572,17 +572,17 @@ SUBROUTINE output_diagnostics_final(waltim,CL_called_from,datavolume,dbname,CLmo
 !***************************************************************
 
 IMPLICIT NONE
-REAL(KIND=JPRB), intent(in)               :: datavolume(0:ODBMP_nproc)
-REAL(KIND=JPRB), intent(inout)            :: waltim(2)
+REAL(KIND=JPRD), intent(in)               :: datavolume(0:ODBMP_nproc)
+REAL(KIND=JPRD), intent(inout)            :: waltim(2)
 INTEGER(KIND=JPIM), intent(in)            :: it
 INTEGER(KIND=JPIM), intent(in)            :: nfiles
 CHARACTER(len=maxvarlen), intent(in)      :: dbname, CL_called_from
 CHARACTER(len=1), intent(in)              :: CLmode
 INTEGER(KIND=JPIM)                        :: imsgpass_time,imsgpass_date
-REAL(KIND=JPRB)                           :: sum_datavolume
+REAL(KIND=JPRD)                           :: sum_datavolume
 INTEGER(KIND=JPIM)                        :: itime(8)
-REAL(KIND=JPRB)                           :: ZHOOK_HANDLE
-REAL(KIND=JPRB), external                 :: util_walltime  ! now [23/1/04] from ifsaux/support/drhook.c
+REAL(KIND=JPRD)                           :: ZHOOK_HANDLE
+REAL(KIND=JPRD), external                 :: util_walltime  ! now [23/1/04] from ifsaux/support/drhook.c
 
 IF (LHOOK) CALL DR_HOOK('OUTPUT_DIAGNOSTICS_FINAL',0,ZHOOK_HANDLE)
 
@@ -617,7 +617,7 @@ FUNCTION same_file_as_previous(j,ioaid,istat,rsum,kjt,kjtact,kfilesize,kgrpsize,
  INTEGER(KIND=JPIM), intent(in)                     :: j
  INTEGER(KIND=JPIM), intent(in)                     :: ioaid(:,:,:)
  INTEGER(KIND=JPIM), intent(in)                     :: istat(:,:,:)
- REAL(KIND=JPRB),    intent(inout)                  :: rsum
+ REAL(KIND=JPRD),    intent(inout)                  :: rsum
  INTEGER(KIND=JPIM), intent(in)                     :: kjt, kjtact,last_pool_containing_data
  INTEGER(KIND=JPIM), intent(in)                     :: kfilesize  ! suggested max filesize ; in megabytes
  INTEGER(KIND=JPIM), intent(in)                     :: kgrpsize
@@ -626,7 +626,7 @@ FUNCTION same_file_as_previous(j,ioaid,istat,rsum,kjt,kjtact,kfilesize,kgrpsize,
  LOGICAL, intent(out)                               :: LL_data_in_file
  LOGICAL                                            :: LLis_same
  INTEGER(KIND=JPIM)                                 :: rfsize
- REAL(KIND=JPRB)                                    :: ZHOOK_HANDLE
+ REAL(KIND=JPRD)                                    :: ZHOOK_HANDLE
 
  IF (LHOOK) CALL DR_HOOK('SAME_FILE_AS_PREVIOUS',0,ZHOOK_HANDLE)
  LL_data_in_file = .FALSE.
@@ -705,8 +705,8 @@ SUBROUTINE assign_iopes(iope_map, ioaid, istat, kfilesize, kgrpsize, knpools, &
 
  LOGICAL                                            :: LL_data_in_file, LL_data_in_table
  INTEGER(KIND=JPIM)                                 :: cur_iope, jm, jt, jtact, iope_inc, last_pool_containing_data
- REAL(KIND=JPRB)                                    :: ZHOOK_HANDLE
- REAL(KIND=JPRB)                                    :: rsum
+ REAL(KIND=JPRD)                                    :: ZHOOK_HANDLE
+ REAL(KIND=JPRD)                                    :: rsum
 
  IF (LHOOK) CALL DR_HOOK('ASSIGN_IOPES',0,ZHOOK_HANDLE)
  jtact = -1
@@ -726,7 +726,7 @@ SUBROUTINE assign_iopes(iope_map, ioaid, istat, kfilesize, kgrpsize, knpools, &
     if (LL_data_in_table) then ! Only proceed if there is data in this table
       cur_iope = cur_iope + iope_inc ! If there will be data in this table then assign a new iope for it
       ! Loop over all pools
-      rsum = 0.0_JPRB
+      rsum = 0.0_JPRD
       do jm=1,knpools
           if (.NOT. same_file_as_previous(jm,ioaid,istat,rsum,jt,jtact,kfilesize,kgrpsize,global_pool_offset,LL_data_in_file, LL_load, last_pool_containing_data))then
             if (LL_data_in_file) then 
@@ -759,7 +759,7 @@ CHARACTER(len=maxvarlen), intent(in)               :: dbname, cltable(:)
 INTEGER(KIND=JPIM), intent(in)                     :: ioaid(:,:,:)
 INTEGER(KIND=JPIM), intent(in)                     :: istat(:,:,:)
 INTEGER(KIND=JPIM), intent(in)                     :: npools, ntables, active_table_id(:)
-REAL(KIND=JPRB), intent(inout)                     :: data_bytes(:) ! nactive_tables
+REAL(KIND=JPRD), intent(inout)                     :: data_bytes(:) ! nactive_tables
 LOGICAL, intent(in)                                :: LL_include_tbl(:)
 LOGICAL, intent(in)                                :: LL_mypool(:)
 LOGICAL, intent(in)                                :: LLiotrace
@@ -770,7 +770,7 @@ INTEGER(KIND=JPIM)                                 :: iret
 CHARACTER(len=maxvarlen)                           :: CLtbl
 LOGICAL                                            :: LL_check_len
 INTEGER(KIND=JPIM)                                 :: is_compressed
-REAL(KIND=JPRB)                                    :: ZHOOK_HANDLE
+REAL(KIND=JPRD)                                    :: ZHOOK_HANDLE
 CHARACTER(len=4096)                                :: filename
 
 IF (LHOOK) CALL DR_HOOK('CALCULATE_TABLE_SIZES',0,ZHOOK_HANDLE)
@@ -855,7 +855,7 @@ SUBROUTINE send_message_to_pe(nw,incore,jncore,msgoff,destPE,itag,imp_type,jsend
 INTEGER(KIND=JPIM), intent(in)                 :: nw
 INTEGER(KIND=JPIM), pointer, intent(in)        :: incore(:)
 INTEGER(KIND=JPIM), pointer, intent(inout)     :: jncore(:)
-INTEGER(KIND=JPIM), intent(inout)              :: msgoff
+INTEGER(KIND=JPIB), intent(inout)              :: msgoff  ! use JPIB to avoid integer overflow
 INTEGER(KIND=JPIM), intent(in)                 :: destPE,itag
 INTEGER(KIND=JPIM), intent(in)                 :: imp_type
 INTEGER(KIND=JPIM), intent(inout)              :: jsendreq(:)
@@ -863,7 +863,7 @@ LOGICAL, intent(in)                            :: LLiomsgpasstrace
 CHARACTER(len=maxvarlen), intent(in)           :: CLtbl
 INTEGER(KIND=JPIM), intent(inout)              :: nsent
 INTEGER(KIND=JPIM)                             :: iret
-REAL(KIND=JPRB)                                :: ZHOOK_HANDLE
+REAL(KIND=JPRD)                                :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('SEND_MESSAGE_TO_PE',0,ZHOOK_HANDLE)
 
@@ -909,7 +909,7 @@ CHARACTER(len=4096), intent(in)                :: filename
 CHARACTER(len=maxvarlen)                       :: CLtbl, CL_called_from
 
 INTEGER(KIND=JPIM)                             :: iret 
-REAL(KIND=JPRB)                                :: ZHOOK_HANDLE
+REAL(KIND=JPRD)                                :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('RECEIVE_MESSAGE_FOR_THIS_POOL',0,ZHOOK_HANDLE)
 
 incore(:) = 0
@@ -954,7 +954,7 @@ INTEGER(KIND=JPIM), intent(inout)                  :: io
 CHARACTER(len=maxvarlen), intent(in)               :: dbname,CLtbl
 INTEGER(KIND=JPIM), intent(in)                     :: j,jt,jtact
 INTEGER(KIND=JPIM), intent(in)                     :: NHDR
-REAL(KIND=JPRB), intent(inout)                     :: datavolume(0:ODBMP_nproc)
+REAL(KIND=JPRD), intent(inout)                     :: datavolume(0:ODBMP_nproc)
 INTEGER(KIND=JPIM), intent(inout)                  :: nw
 INTEGER(KIND=JPIM), intent(inout)                  :: nwrite
 INTEGER(KIND=JPIM), intent(inout)                  :: nfiles,nfileno
@@ -965,7 +965,7 @@ INTEGER(KIND=JPIM), intent(in)                     :: global_pool_offset(:)
 
 CHARACTER(len=4096)                                :: filename
 INTEGER(KIND=JPIM)                                 :: iret, nrows, ncols
-REAL(KIND=JPRB)                                    :: ZHOOK_HANDLE
+REAL(KIND=JPRD)                                    :: ZHOOK_HANDLE
 
 integer(kind=JPIM)                                 :: JWRITE=0
 
@@ -1033,7 +1033,7 @@ INTEGER(KIND=JPIM), intent(in)                     :: global_pool_offset(:)
 INTEGER(KIND=JPIM), intent(in)                     :: hc32(0:1),j,jt,jsta
 INTEGER(KIND=JPIM), intent(in)                     :: NHDR,npools
 INTEGER(KIND=JPIM), intent(inout)                  :: nw, nread,nfiles,io
-REAL(KIND=JPRB), intent(inout)                     :: datavolume(0:ODBMP_nproc)
+REAL(KIND=JPRD), intent(inout)                     :: datavolume(0:ODBMP_nproc)
 INTEGER(KIND=JPIM), intent(out)                    :: ipoolno,igrpsize,nbytes,nrows,ncols,npad
 INTEGER(KIND=JPIM), intent(inout)                  :: prev_fileno, prev_fblk
 LOGICAL, intent(in)                                :: LL_poolmask(:), LL_lastpool(:), LLiotrace
@@ -1041,7 +1041,7 @@ LOGICAL, intent(in)                                :: LL_poolmask(:), LL_lastpoo
 INTEGER(KIND=JPIM)                                 :: iret, cur_io_grpsize, nfileno
 INTEGER(KIND=JPIM)                                 :: ihdr(NHDR)
 
-REAL(KIND=JPRB)                                    :: ZHOOK_HANDLE
+REAL(KIND=JPRD)                                    :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('READ_NEXT_POOL_FROM_HC32_FILE',0,ZHOOK_HANDLE)
 
@@ -1138,7 +1138,7 @@ CHARACTER(len=4096)                          :: filename
 INTEGER(KIND=JPIM), parameter                :: reset_updated_flag = 1
 INTEGER(KIND=JPIM)                           :: nrows,ncols,npad,nbytes
 INTEGER(KIND=JPIM)                           :: ipoolno,iret,cur_io_grpsize
-REAL(KIND=JPRB)                              :: ZHOOK_HANDLE
+REAL(KIND=JPRD)                              :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('GET_INCORE_DATA_FOR_THIS_POOL_TABLE',0,ZHOOK_HANDLE)
 
@@ -1183,7 +1183,7 @@ INTEGER(KIND=JPIM), intent(in)               :: j,NHDR
 INTEGER(KIND=JPIM), pointer,intent(in)       :: incore(:)
 
 INTEGER(KIND=JPIM)                           :: iret,nbytes,nrows,ncols
-REAL(KIND=JPRB)                              :: ZHOOK_HANDLE
+REAL(KIND=JPRD)                              :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('PUT_DATA_INCORE_FOR_THIS_POOL_TABLE',0,ZHOOK_HANDLE)
 
 
@@ -1214,7 +1214,7 @@ INTEGER(KIND=JPIM), intent(in)                     :: npools, jt
 INTEGER(KIND=JPIM), intent(in)                     :: ioaid(:,:,:)
 
 INTEGER(KIND=JPIM)                                 :: j,jj,iprev
-REAL(KIND=JPRB)                                    :: ZHOOK_HANDLE
+REAL(KIND=JPRD)                                    :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('DEFINE_FILEMASK_FOR_THIS_TABLE',0,ZHOOK_HANDLE)
 
@@ -1248,7 +1248,7 @@ END SUBROUTINE define_filemask_for_this_table
 
 
 SUBROUTINE diagnostic_output_table(data_bytes,jtact,CLtbl,CL_called_from)
-REAL(KIND=JPRB), intent(in)                        :: data_bytes(:) ! nactive_tables
+REAL(KIND=JPRD), intent(in)                        :: data_bytes(:) ! nactive_tables
 INTEGER(KIND=JPIM), intent(in)                     :: jtact
 CHARACTER(len=maxvarlen), intent(in)               :: CLtbl
 CHARACTER(len=maxvarlen), intent(in)               :: CL_called_from
@@ -1256,7 +1256,7 @@ CHARACTER(len=maxvarlen), intent(in)               :: CL_called_from
 INTEGER(KIND=JPIM)                                 :: jj
 character(len=maxvarlen)                           :: CLbytes
 character(len=maxvarlen)                           :: CLverb
-REAL(KIND=JPRB)                                    :: ZHOOK_HANDLE
+REAL(KIND=JPRD)                                    :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('DIAGNOSTIC_OUTPUT_TABLE',0,ZHOOK_HANDLE)
 
@@ -1283,12 +1283,12 @@ INTEGER(KIND=JPIM), intent(in)              :: iope_map(:,:)
 INTEGER(KIND=JPIM), intent(in)              :: active_table_id(:)
 INTEGER(KIND=JPIM), intent(in)              :: this_io_grpsize
 INTEGER(KIND=JPIM), intent(in)              :: global_pool_offset(:)
-REAL(KIND=JPRB), intent(inout)              :: data_bytes(:) ! nactive_tables
+REAL(KIND=JPRD), intent(inout)              :: data_bytes(:) ! nactive_tables
 INTEGER(KIND=JPIM),intent(in)               :: ntables,npools,NHDR,iwrite_empty
 LOGICAL, intent(in)                         :: LL_write_empty
 
 INTEGER(KIND=JPIM)                          :: nw,j,jt,jtact,nbytes,cur_io_grpsize,nrows
-REAL(KIND=JPRB)                             :: ZHOOK_HANDLE
+REAL(KIND=JPRD)                             :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('CALCULATE_SIZE_OF_OUTPUT_FILE',0,ZHOOK_HANDLE)
 
 do jt=1,ntables
@@ -1331,7 +1331,7 @@ INTEGER(KIND=JPIM), intent(in)                 :: npools,jtact,NHDR
 INTEGER(KIND=JPIM), intent(inout)              :: maxbytes
 
 INTEGER(KIND=JPIM)                             :: nwmax, iret
-REAL(KIND=JPRB)                                :: ZHOOK_HANDLE
+REAL(KIND=JPRD)                                :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('ALLOCATE_INCORE_JNCORE',0,ZHOOK_HANDLE)
 
@@ -1360,7 +1360,7 @@ INTEGER(KIND=JPIM), intent(inout)                  :: ioaid(:,:,:)
 INTEGER(KIND=JPIM), save                           :: io_backup_enable = 0 ! By default do *NOT* enable back ups (thanks Bob C.!!)
 INTEGER(KIND=JPIM)                                 :: j, iret
 CHARACTER(len=4096)                                :: filename, CLdirname, CLbasename
-REAL(KIND=JPRB)                                    :: ZHOOK_HANDLE
+REAL(KIND=JPRD)                                    :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('MAKE_TEMPORARY_BACKUPS_OF_TABLE_FILES',0,ZHOOK_HANDLE)
 

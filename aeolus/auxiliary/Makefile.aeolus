@@ -60,7 +60,7 @@ DEP_OBJECTS2 = $(OBJECTS_SUPPORT) \
                $(OBJECTS_XML) \
                $(OBJECTS_DIRECTBINARYIO) \
                $(OBJECTS_KVT_MODULE)
-OBJECTS2     = DummyAuxiliaryModule.o $(DEP_OBJECTS2)
+OBJECTS2     = dummyauxiliarymodule.o $(DEP_OBJECTS2)
 
 # make all test programs when make is used without options
 all: $(EXECUTABLE1) $(EXECUTABLE2)
@@ -86,7 +86,7 @@ $(EXECUTABLE2).o: $(EXECUTABLE2).F90 $(OBJECTS2)
 
 auxiliarymodule.o: auxiliarymodule.F90 $(DEP_OBJECTS1)
 
-DummyAuxiliaryModule.o: DummyAuxiliaryModule.F90 $(DEP_OBJECTS2)
+dummyauxiliarymodule.o: dummyauxiliarymodule.F90 $(DEP_OBJECTS2)
 
 $(OBJECTS_DIRECTBINARYIO): 
 	cd $(DEP_DIRECTBINARYIO); $(MAKE) -f Makefile.aeolus

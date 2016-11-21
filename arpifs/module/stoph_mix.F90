@@ -10,9 +10,11 @@ SAVE
 
 !*    control parameters for stochastic physics
 
+!      Variables for forced S.V.s
+!      LFORCENL   : add perturbations to model tendencies during forecast
+!                   period NFORCESTART and NFORCEEND (in hours)
+
 !      Variables for stochastic physics: option PDT
-!      NFRSTOPH   : time frequency (number of time steps) between
-!                   each random number generation
 !      NFRSTOPH_SPBS   : time frequency (number of time steps) between
 !                        each call to spectral backscatter
 !      NFRSTOPH_SPBS_PAT   : time frequency (number of time steps) between
@@ -22,18 +24,7 @@ SAVE
 !      NSTOCHOPT  : =1 dissipation rate based on massflux-formulation;
 !      NSTOCHOPT  : =2 dissipation rate based on updraft-formulation
 !      NSTOCHOPT  : =3 dissipation rate based on revised updraft-formulation
-!      AMAGSTOPH  : magnitude of stochastic diabatic perturbation
-!      ADLATSTOPH : latitudinal size of the box of grid points with the
-!                   same random number (in degrees)
-!      ADLONSTOPH : longitudinal size of the box of grid points with the
-!                   same random number (in degrees)
-!      LSTOPH     : .T. to add stochastic diabatic tendencies
-!      RSTOPHx    : matrix of random numbers for variables x=U,V,T,Q
 !      SQRTCORR   : sqrt of vertical correlation matrix for SPBS perturbations
-
-!      LFORCENL   : add perturbations to model tendencies during forecast
-!                   period NFORCESTART and NFORCEEND (in hours)
-
 !      Variables for stochastic physics: common to CASBS and SPBS
 !      GPSTREAM        : Gridpoint field for streamfunction perturbations
 !      GPTOTDISS       : Gridpoint field for total dissipation rates
@@ -108,10 +99,6 @@ SAVE
 !      VC_CON          :  value of the 'epsilon' parameter in Steinhoff's type 1 vorticity confinement
 
 TYPE :: TSTOPH
-REAL(KIND=JPRB),ALLOCATABLE :: RSTOPHU(:)
-REAL(KIND=JPRB),ALLOCATABLE :: RSTOPHV(:)
-REAL(KIND=JPRB),ALLOCATABLE :: RSTOPHT(:)
-REAL(KIND=JPRB),ALLOCATABLE :: RSTOPHQ(:)
 REAL(KIND=JPRB),ALLOCATABLE :: RSTOPHCA(:)
 
 REAL(KIND=JPRB),ALLOCATABLE :: SQRTCORR(:,:)
@@ -133,17 +120,12 @@ REAL(KIND=JPRB),ALLOCATABLE :: GPVORTGRAD(:,:,:)
 INTEGER(KIND=JPIM),ALLOCATABLE :: MCELL(:,:)
 REAL(KIND=JPRB),   ALLOCATABLE :: RWGHT(:,:)
 
-INTEGER(KIND=JPIM) :: NFRSTOPH
 INTEGER(KIND=JPIM) :: NFRSTOPH_SPBS
 INTEGER(KIND=JPIM) :: NFRSTOPH_SPBS_PAT
 INTEGER(KIND=JPIM) :: NFRSTOPH_VC
 INTEGER(KIND=JPIM) :: NFORCESTART
 INTEGER(KIND=JPIM) :: NFORCEEND
 INTEGER(KIND=JPIM) :: NSTOCHOPT
-
-REAL(KIND=JPRB) :: AMAGSTOPH
-REAL(KIND=JPRB) :: ADLATSTOPH
-REAL(KIND=JPRB) :: ADLONSTOPH
 
 REAL(KIND=JPRB) :: ALPHA_DEEP_CONV
 REAL(KIND=JPRB) :: ALPHA_SHAL_CONV
@@ -164,7 +146,6 @@ REAL(KIND=JPRB) :: AMAGSTOPH_CASBS
 REAL(KIND=JPRB) :: ADLATSTOPH_CA
 REAL(KIND=JPRB) :: ADLONSTOPH_CA
 
-LOGICAL :: LSTOPH
 LOGICAL :: LSTOPH_SPBS,LSTOPH_SPBS_FAST,LEXTRAFIELDS,LSTOPH_JBCOR,LSTOPH_UNCORR,LSTOPH_UNIFORM
 LOGICAL :: LSTOPH_SPBS_VORT
 LOGICAL :: LSTOPH_RVP,LSTOPH_RVPOLD
@@ -207,7 +188,7 @@ REAL(KIND=JPRB),ALLOCATABLE :: SPTEMP_FORC(:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: SPG_AMP_T(:)
 REAL(KIND=JPRB),ALLOCATABLE :: ALPHA_STO_T(:)
 REAL(KIND=JPRB),ALLOCATABLE :: ONEMINALPHA_NFRSPBS_T(:)
-REAL(KIND=JPRB),ALLOCATABLE :: GPTEMP(:,:,:)
+REAL(KIND=JPRB),POINTER     :: GPTEMP(:,:,:)
 
 REAL(KIND=JPRB) ::    RVP_MULMIN_T
 REAL(KIND=JPRB) ::    RVP_MULMAX_T
@@ -598,12 +579,12 @@ USE GEOMETRY_MOD , ONLY : GEOMETRY
   USE YOMCST   , ONLY : RG
   USE MPL_MODULE
   IMPLICIT NONE
-TYPE(GEOMETRY), INTENT(INOUT)   :: YDGEOMETRY
+TYPE(GEOMETRY)   ,INTENT(IN)    :: YDGEOMETRY
   REAL(KIND=JPRB),INTENT(IN)    :: PVOR(:,:)
   REAL(KIND=JPRB),INTENT(IN)    :: PDIV(:,:)
   REAL(KIND=JPRB),INTENT(IN)    :: PVORFORC(:,:)
   REAL(KIND=JPRB),INTENT(IN)    :: PDIVFORC(:,:)
-  LOGICAL,INTENT(IN)            :: LDETAIL
+  LOGICAL        ,INTENT(IN)    :: LDETAIL
 
   REAL(KIND=JPRB) :: ZSMVOR(YDGEOMETRY%YRDIMV%NFLEVL,YDGEOMETRY%YRDIM%NUMP),&
  &  ZSMDIV(YDGEOMETRY%YRDIMV%NFLEVL,YDGEOMETRY%YRDIM%NUMP)
@@ -788,12 +769,12 @@ USE YOMDIM   , ONLY : TDIM
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 IMPLICIT NONE
-TYPE(TLAP) , INTENT(INOUT) :: YDLAP
-TYPE(TDIM) , INTENT(INOUT) :: YDDIM
-REAL(KIND=JPRB),INTENT(IN)    :: PX(:,:)
-REAL(KIND=JPRB),INTENT(IN)    :: PXFORC(:,:)
-REAL(KIND=JPRB),INTENT(OUT)    :: PSM(:,:)
-INTEGER(KIND=JPIM),INTENT(IN) :: KLEV
+TYPE(TLAP)        ,INTENT(IN)  :: YDLAP
+TYPE(TDIM)        ,INTENT(IN)  :: YDDIM
+REAL(KIND=JPRB)   ,INTENT(IN)  :: PX(:,:)
+REAL(KIND=JPRB)   ,INTENT(IN)  :: PXFORC(:,:)
+REAL(KIND=JPRB)   ,INTENT(OUT) :: PSM(:,:)
+INTEGER(KIND=JPIM),INTENT(IN)  :: KLEV
 
 INTEGER(KIND=JPIM) :: INM, ISP, JN, JLEV, JNML
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -897,9 +878,9 @@ USE YOMTAG   , ONLY : MTAGCAIN
 USE YOMLUN   , ONLY : NULERR, NULOUT
 USE MPL_MODULE,ONLY : MPL_SEND, MPL_RECV, MPL_WAIT, JP_NON_BLOCKING_STANDARD
 IMPLICIT NONE
-TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
-REAL(KIND=JPRB)   ,INTENT(IN) :: PDISS(:,:)
-LOGICAL,INTENT(IN)            :: LDETAIL
+TYPE(GEOMETRY)    ,INTENT(IN)    :: YDGEOMETRY
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDISS(:,:)
+LOGICAL           ,INTENT(IN)    :: LDETAIL
 
 REAL(KIND=JPRB),ALLOCATABLE :: ZSPAS(:)
 REAL(KIND=JPRB),ALLOCATABLE :: ZSPAR(:)

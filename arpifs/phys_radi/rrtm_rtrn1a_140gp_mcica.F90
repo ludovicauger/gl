@@ -26,6 +26,7 @@
 !      NEC           25-Oct-2007 Optimisations
 !      JJMorcrette 20110613  flexible number of g-points
 !      RJHogan     20140519  Added profile of partial derivatives to output
+!      RJHogan     20160914  Dr Hook profiling around Planck-function part
 ! ---------------------------------------------------------------------------
 
 USE YOMDIMV  , ONLY : TDIMV
@@ -41,7 +42,7 @@ USE YOMCST   , ONLY : RSIGMA
 
 IMPLICIT NONE
 
-TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
+TYPE(TDIMV)       ,INTENT(IN)    :: YDDIMV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA, KFDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
@@ -106,7 +107,7 @@ REAL(KIND=JPRB) :: ZDTSKIN_DTOTALPLANCK(KIDIA:KFDIA) ! 4 * sigma * Tskin**3
 REAL(KIND=JPRB) :: ZTMP1(JPGPT*(KFDIA-KIDIA+1)), ZTMP2(JPGPT*(KFDIA-KIDIA+1))
 REAL(KIND=JPRB) :: ZTRANSMISSIVITY ! Combined transmissivity of gas and cloud
 REAL(KIND=JPRB) :: ZFLUXFACTOR     ! factor to convert to flux
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE, ZHOOK_HANDLE_PLANCK
 
 !--------------------------------------------------------------------------
 ! Input
@@ -164,7 +165,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('RRTM_RTRN1A_140GP_MCICA',0,ZHOOK_HANDLE)
 ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG)
 
-
+IF (LHOOK) CALL DR_HOOK('RRTM_RTRN1A_140GP_MCICA:PLANCK',0,ZHOOK_HANDLE_PLANCK)
 DO JL = KIDIA, KFDIA
   ZWTNUM(JL,1)=0.5_JPRB
   ZWTNUM(JL,2)=0.0_JPRB
@@ -288,6 +289,8 @@ DO JLEV = 1, KLEV
     ENDDO
   ENDDO
 ENDDO
+
+IF (LHOOK) CALL DR_HOOK('RRTM_RTRN1A_140GP_MCICA:PLANCK',1,ZHOOK_HANDLE_PLANCK)
 
 DO JL = KIDIA, KFDIA
   PSEMISLW(JL) = ZSUMPLEM(JL) / ZSUMPL(JL)

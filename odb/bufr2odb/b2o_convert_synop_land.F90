@@ -17,7 +17,6 @@ real(kind=b2o_double), pointer :: body(:,:)
 real(kind=b2o_double) :: lat, lon
 real(kind=b2o_double) :: lat2, lon2
 real(kind=b2o_double) :: stalt, stalt2
-real(kind=b2o_double) :: press
 real(kind=b2o_double) :: position_error_tolerance
 real(kind=b2o_double) :: height_error_tolerance
 real(kind=b2o_double) :: z, p
@@ -389,7 +388,6 @@ subroutine set_variable(handle, descriptor, varno, obsvalue, vertco, press, ppco
     offset_ = 0
     rdbflag = 0
     press_ = 0.d0
-    obsvalue_ = -nvind
     vertco_ = g_gpheight
 
     if (b2o_is_present(handle, d_stalt)) then
@@ -401,11 +399,11 @@ subroutine set_variable(handle, descriptor, varno, obsvalue, vertco, press, ppco
     if (present(press)) press_ = press
     if (present(ppcode)) ppcode_ = ppcode
     if (present(vertco)) vertco_ = vertco
+    if (present(offset)) offset_ = offset
 
     if (present(obsvalue)) then
         obsvalue_ = obsvalue
-    else if (descriptor /= 0) then
-        if (present(offset)) offset_ = offset
+    else
         call b2o_get_rdbflag(handle, descriptor, 12, rdbflag, offset_)
         obsvalue_ = b2o_get_real(handle, descriptor, offset_)
     end if

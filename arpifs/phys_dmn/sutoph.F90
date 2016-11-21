@@ -63,9 +63,9 @@ USE YOEPHY   , ONLY : YREPHY
 
 IMPLICIT NONE
 
-TYPE(TSTA) , INTENT(INOUT) :: YDSTA
-TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
-INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
+TYPE(TSTA)        , INTENT(IN) :: YDSTA
+TYPE(TDIMV)       , INTENT(IN) :: YDDIMV
+INTEGER(KIND=JPIM), INTENT(IN) :: KULOUT 
 
 !     ------------------------------------------------------------------
 

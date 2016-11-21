@@ -19,11 +19,12 @@
 # 25-Aug-2011 J. de kloe  reorder statements a bit to have usefull output
 #                         even in case of processor failure
 # 25-Feb-2014 J. de Kloe  make loglevel an input setting
+# 03-Jun-2016 J. de Kloe  capital "P" in Dummy_L2C_Processor
 #
 ####################################################################
 
 set L2B_PROCESSOR       = L2B_processor
-set DUMMY_L2C_PROCESSOR = Dummy_L2C_processor
+set DUMMY_L2C_PROCESSOR = Dummy_L2C_Processor
 set ASCIICONVERTER      = Write_L2BC_Text_Product
 set MAKEOPTIONSFILE     = ../../Makeoptions
 set L2B_OPTIONS         =
@@ -219,7 +220,7 @@ if ( ${STATUS_TEST_RUN} != "0" ) goto testfailed
 echo "executing command: ${ASCIICONVERTER} ${OUTPUTFILE}"
 ./${ASCIICONVERTER} ${OUTPUTFILE} > /dev/null
 
-# run the dummy L2C processor on the L2B product file
+# run the dummy L2C Processor on the L2B product file
 echo "executing command: ${DUMMY_L2C_PROCESSOR} ${OUTPUTFILE}"
 ${RM_command} ${RM_flags} ${L2C_TESTOUTPUT}.tmp
 ./${DUMMY_L2C_PROCESSOR} ${OUTPUTFILE} > ${L2C_TESTOUTPUT}.tmp

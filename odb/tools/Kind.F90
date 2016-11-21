@@ -33,7 +33,7 @@ INTEGER, PARAMETER :: JPIA = JPIM
 INTEGER, PARAMETER :: JPRT = SELECTED_REAL_KIND(2,1)
 INTEGER, PARAMETER :: JPRS = SELECTED_REAL_KIND(4,2)
 INTEGER, PARAMETER :: JPRM = SELECTED_REAL_KIND(6,37)
-INTEGER, PARAMETER :: JPRB = SELECTED_REAL_KIND(13,300)
+INTEGER, PARAMETER :: JPRD = SELECTED_REAL_KIND(13,300)
 
 !----------------------------------------------------------------------------
 
@@ -47,7 +47,7 @@ real r
 real(kind=JPRT) r_JPRT
 real(kind=JPRS) r_JPRS
 real(kind=JPRM) r_JPRM
-real(kind=JPRB) r_JPRB
+real(kind=JPRD) r_JPRD
 double precision d
 
 print 1001,'bit_size(i     )=',bit_size(i)     , bit_size(i)/8,' (the default INTEGER)'
@@ -59,7 +59,7 @@ print 1002,'eps/huge(r     )=',epsilon(r),huge(r),' (the default REAL)'
 print 1003,'eps/huge(r_JPRT)=',epsilon(r_JPRT),huge(r_JPRT),JPRT
 print 1003,'eps/huge(r_JPRS)=',epsilon(r_JPRS),huge(r_JPRS),JPRS
 print 1003,'eps/huge(r_JPRM)=',epsilon(r_JPRM),huge(r_JPRM),JPRM
-print 1003,'eps/huge(r_JPRB)=',epsilon(r_JPRB),huge(r_JPRB),JPRB
+print 1003,'eps/huge(r_JPRD)=',epsilon(r_JPRD),huge(r_JPRD),JPRD
 print 1002,'eps/huge(d     )=',epsilon(d),huge(d),' (the default DOUBLE PRECISION)'
 
 1000 format(a,3i5)

@@ -14,7 +14,7 @@ implicit none
 
 logical, intent(in) :: lhuman
 
-integer iout,js,ji,jp,jp2,jp3,jc,ipop,jbin,ibin,ityp,ipar,iins,iins_nf,itypbufr,iparbufr
+integer iout,js,ji,jp,jp2,jp3,jc,idx,ipop,jbin,ibin,ityp,ipar,iins,iins_nf,itypbufr,iparbufr
 integer lastitm,lastipar,lastiins_nf,lastflagsel,lastityp,lastjc 
 integer ii,jj,jt,jq,jf,iss,nscans
 real zpop,zlo,zhi,zlast,zave,zrms,zchan
@@ -61,6 +61,21 @@ lastflagsel=huge(lastflagsel)
 lastityp=huge(lastityp)
 
 loopstat : do js=1,insdef
+
+  !Remove newly created stat blocks (during instrument to reportype conversion) that are empty 
+  !Still keep original stat blocks that are empty
+  if (sta(js)%lexpended .and. .not.sta(js)%lldata) cycle loopstat
+  if (.not.sta(js)%lexpended .and. .not.sta(js)%lldata) then !only remove if data available from similar expended blocks
+   do idx=1, insdef
+      if (sta(idx)%kind==8) then
+        if (sta(idx)%expendedfrom==sta(js)%expendedfrom .and. sta(idx)%lldata) cycle loopstat
+      else
+        if (sta(idx)%expendedfrom==sta(js)%expendedfrom .and.  &
+            sta(idx)%comment==sta(js)%comment .and. &
+            sta(idx)%flagsel(1)==sta(js)%flagsel(1) .and. sta(idx)%lldata) cycle loopstat
+      endif
+   enddo
+  endif
 
   if (.not.lhuman .and. lwritestat .and. .not.(sta(js)%kind == 8)) write(iout,'(''#####################################'')')
 
@@ -425,9 +440,10 @@ loopstat : do js=1,insdef
       nscans=max(1,sta(js)%nbbin2)
       if (sta(js)%fovgrib == 'y') nscans=1
       if (sta(js)%orbitstat == 'y') nscans=2
-      if (allocated(statgridH)) then
+      if (allocated(statgridH) .or. allocated(statgridG) .or. allocated(statgridSOL) .or. &
+          allocated(statgridFV) .or. allocated(statgridloc)) then
         if (sta(js)%lhres .or. sta(js)%lres .or. sta(js)%lsol .or. sta(js)%lfov .or. sta(js)%lloc ) then
-          call writegribs(js)
+          call writegridstats(js)
           do ii=1, sta(js)%nbr_tslot
             do jj=1, sta(js)%nbbin
              do jf=1, sta(js)%nbflag
@@ -450,10 +466,12 @@ loopstat : do js=1,insdef
           if (sta(js)%lfov) deallocate(statgridFV(js)%StatFV)
           if (sta(js)%lres) deallocate(statgridH(js)%StatH)
           if (sta(js)%lloc) deallocate(statgridloc(js)%StatH)
-          if (associated(gaussgrid(js)%zlatedge)) deallocate(gaussgrid(js)%zlatedge)
-          if (associated(gaussgrid(js)%zlonedge)) deallocate(gaussgrid(js)%zlonedge)
-          if (associated(gaussgrid(js)%nlatpts)) deallocate(gaussgrid(js)%nlatpts)
-          if (associated(gaussgrid(js)%zgauslat)) deallocate(gaussgrid(js)%zgauslat)
+          if (allocated(gaussgrid)) then
+            if (associated(gaussgrid(js)%zlatedge)) deallocate(gaussgrid(js)%zlatedge)
+            if (associated(gaussgrid(js)%zlonedge)) deallocate(gaussgrid(js)%zlonedge)
+            if (associated(gaussgrid(js)%nlatpts)) deallocate(gaussgrid(js)%nlatpts)
+            if (associated(gaussgrid(js)%zgauslat)) deallocate(gaussgrid(js)%zgauslat)
+          endif
         else
           WRITE(*,*)  "Warning: there is no data for the following data selection:" 
           if (associated (sta(js)%streams) .and. sta(js)%nbstreams .gt. 0) then
@@ -462,9 +480,9 @@ loopstat : do js=1,insdef
              WRITE(*,*)  "Instrument:", sta(js)%instrum(1)
           endif
           WRITE(*,*)  "No grib file will be produced"
-        endif
+         endif
       else
-          WRITE(*,*)  "Warning: there is no data in all stat blocks:" 
+          WRITE(*,*)  "Warning: there is no data in all stat blocks:"
           WRITE(*,*)  "No gribs will be produced"
       endif
     endif

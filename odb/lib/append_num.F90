@@ -1,5 +1,5 @@
 SUBROUTINE append_num(cdout, cdin, knum, cdelim, kdoutlen)
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 implicit none
 character(len=*), intent(out) :: cdout
@@ -8,7 +8,7 @@ character(len=*), intent(in), OPTIONAL :: cdelim
 INTEGER(KIND=JPIM), intent(in) :: knum
 INTEGER(KIND=JPIM), intent(out), OPTIONAL :: kdoutlen
 character(len=10) :: ch
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('APPEND_NUM',0,ZHOOK_HANDLE)
 write(ch,'(i10)') abs(knum)
 if (knum >= 0) then

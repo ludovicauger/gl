@@ -38,6 +38,8 @@
 #                           of ee-cfi v4.7 header files
 #   05-Mar-2015 J. de Kloe  use -std=gnu99
 #   25-Jun-2015 J. de Kloe  add a remark on gfortran default options
+#   20-Jan-2016 J. de Kloe  added code coverage flags
+#   24-Mar-2016 J. de Kloe  add -ffpe-trap option to gfortran when debugging
 #
 ##############################################################
 
@@ -150,6 +152,7 @@ if ("$1" == "-h") then
   echo "  AEOLUS2B_AR      defines which ar command is used (default: $AR)"
   echo "  AEOLUS2B_LN      defines which ln command is used (default: $LN)"
   echo "  AEOLUS2B_USEDEBUGFLAGS defines if debug flags are used during compilation (default: True)"
+  echo "  AEOLUS2B_USECODECOVERAGEFLAGS defines if code coverage should be checked"
   echo ""
   echo ""
   echo ""
@@ -169,6 +172,11 @@ if ( ${DEBUG} == "True") then
   echo "Fortran debugging options are enabled"
 else
   echo "Fortran debugging options are disabled"
+endif
+
+set USECODECOVERAGEFLAGS = "False"
+if ( $?AEOLUS2B_USECODECOVERAGEFLAGS ) then
+  set USECODECOVERAGEFLAGS = "${AEOLUS2B_USECODECOVERAGEFLAGS}"
 endif
 
 # flags used by the commands used in the make system
@@ -297,6 +305,12 @@ case "LINUX":
      # this use -std=gnu99.
      # See this discussion for details:
      # http://stackoverflow.com/questions/3355298/unistd-h-and-c99-on-linux
+
+     if ( ${USECODECOVERAGEFLAGS} == "True") then
+       set CFLAGS = "${CFLAGS} --coverage "
+       set CLINKFLAGS = "${CLINKFLAGS} --coverage"
+     endif
+
   endif
 
   # settings specific for the pgf90 compiler
@@ -400,7 +414,7 @@ case "LINUX":
       else
         set F90FLAGS = "${F90FLAGS} -fbounds-check "
       endif
-      set F90FLAGS = "${F90FLAGS} -ftrapv -fbacktrace -Wall -Wextra "
+      set F90FLAGS = "${F90FLAGS} -ftrapv -fbacktrace -Wall -Wextra -ffpe-trap=invalid,zero,overflow "
 
       # other usefull debug options:
       # -ffpe-trap= means do not stop when a floating point exception occurs
@@ -412,6 +426,13 @@ case "LINUX":
       # -finit-real=nan
       # -finit-logical=false
       # -finit-character=81 #=Q
+    endif
+
+    if ( ${USECODECOVERAGEFLAGS} == "True") then
+       set F77FLAGS = "${F77FLAGS} --coverage "
+       set F90FLAGS = "${F90FLAGS} --coverage "
+       set LINKFLAGS = "${LINKFLAGS} --coverage "
+       set SHLINKFLAGS = "${SHLINKFLAGS} --coverage "
     endif
 
     # Enforce 8-byte default integers on 64-bit linux.

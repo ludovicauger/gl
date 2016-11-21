@@ -1,7 +1,7 @@
 MODULE BATOR_IMPR_MOD
 
 USE YOMHOOK, ONLY  : LHOOK,   DR_HOOK
-USE PARKIND1, ONLY : JPIM, JPRB
+USE PARKIND1, ONLY : JPIM, JPRD
 USE PARDIMO, ONLY  : JPNOTP
 USE BATOR_MODULE
 
@@ -24,7 +24,7 @@ SUBROUTINE bator_imprinit
   USE YOMCST, ONLY   : RG
  
   INTEGER(KIND=jpim) :: j, jj
-  REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+  REAL(KIND=JPRD)    :: ZHOOK_HANDLE
 
   IF (LHOOK) CALL DR_HOOK('BATOR_IMPRINIT',0,ZHOOK_HANDLE)
     WRITE (BATOUT,1001)
@@ -126,7 +126,7 @@ END SUBROUTINE bator_imprinit
 SUBROUTINE bator_imprblack
 
   INTEGER(KIND=JPIM) :: jl, inb, j, jaction, iecr
-  REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+  REAL(KIND=JPRD)    :: ZHOOK_HANDLE
   CHARACTER(LEN=3)   :: chprod, chvarno
   CHARACTER(LEN=180) :: cformat
   CHARACTER(LEN=50)  :: chaine, chaine0
@@ -201,7 +201,7 @@ SUBROUTINE bator_imprdata (ktnbtot)
                      & NSSMI, NLIMB
  
   INTEGER(KIND=JPIM), DIMENSION(JPNOTP,6),INTENT(IN) :: ktnbtot
-  REAL(KIND=JPRB)                                    :: ZHOOK_HANDLE
+  REAL(KIND=JPRD)                                    :: ZHOOK_HANDLE
 
   IF (LHOOK) CALL DR_HOOK('BATOR_IMPRDATA',0,ZHOOK_HANDLE)
 

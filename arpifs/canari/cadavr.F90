@@ -1,4 +1,4 @@
-SUBROUTINE CADAVR(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
+SUBROUTINE CADAVR(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC,YDODB,LDCASIG)
 !-----------------------------------------------------------------------
 ! DK CADAVR : DETERMINATION, ADAPTATION ET VERIFICATION DES RESIDUS
 !    ------
@@ -6,28 +6,38 @@ SUBROUTINE CADAVR(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
 !-----------------------------------------------------------------------
 !   BUT   : ROUTINE DE CONTROLE DES RESIDUS OBSERVES DE NIVEAU 4
 !      A. Geer      27-Jul-2015   VarBC is now an object passed by argument, for OOPS
+!      A. Geer      08-Mar-2016   Canari GOMs seem to have a short lifetime and would
+!                                 best live here now?
+!      O. Marsden   August 2016   Removed use of SPA3
 !-----------------------------------------------------------------------
 
-USE GEOMETRY_MOD , ONLY : GEOMETRY
-USE FIELDS_MOD , ONLY : FIELDS
-USE MTRAJ_MOD  , ONLY : MTRAJ
-USE PARKIND1  ,ONLY : JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMLUN   , ONLY : NULOUT
-USE QALBAR   , ONLY : LRESCPL
-USE YOMSP    , ONLY : SPA3
-
-USE VARBC_CLASS, ONLY : CLASS_VARBC
+USE GEOMETRY_MOD  , ONLY : GEOMETRY
+USE FIELDS_MOD    , ONLY : FIELDS
+USE MTRAJ_MOD     , ONLY : MTRAJ
+USE PARKIND1      , ONLY : JPRB
+USE YOMHOOK       , ONLY : LHOOK,   DR_HOOK
+USE YOMDIMO       , ONLY : NOBTOT, NACTIM, NOBPROF, NOBPROFG
+USE YOMLUN        , ONLY : NULOUT
+USE QALBAR        , ONLY : LRESCPL
+USE VARBC_CLASS   , ONLY : CLASS_VARBC
+USE SUPERGOM_CLASS, ONLY : CLASS_SUPERGOM
+USE YOMLOCS, ONLY : TOBSLOCS,OBSLOCS_CREATE,OBSLOCS_DESTROY
+USE DBASE_MOD, ONLY : DBASE
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT)   :: YDGEOMETRY
-TYPE(FIELDS), INTENT(INOUT)  :: YDFIELDS
-TYPE(MTRAJ), INTENT(INOUT)   :: YDMTRAJ
-TYPE(CLASS_VARBC), INTENT(INOUT) :: YDVARBC
+TYPE(GEOMETRY)   ,INTENT(INOUT) :: YDGEOMETRY  !! INOUT needed for call to STEPO
+TYPE(FIELDS)     ,INTENT(INOUT) :: YDFIELDS
+TYPE(MTRAJ)      ,INTENT(INOUT) :: YDMTRAJ
+TYPE(CLASS_VARBC),INTENT(INOUT) :: YDVARBC
+CLASS(DBASE)     ,INTENT(INOUT) :: YDODB
+LOGICAL          ,INTENT(IN)    :: LDCASIG
 
 CHARACTER :: CLCONF*9
+
+TYPE(CLASS_SUPERGOM) :: YGOM5
+TYPE(TOBSLOCS) :: YOBSLOCS
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cancer.intfb.h"
@@ -43,6 +53,13 @@ WRITE (NULOUT,101)
  & 5X,' *      Initialisation de NCMxxx      * ',/,&
  & 5X,' ************************************** ',/)  
 
+! Make the GOM arrays (model-to-observation space interpolation)
+! Reason to do it here, "GOMs must be remade each time LCASIG is modified."
+! because interpolation behaviour, set up in sugoms.F90, has to change.
+! LCASIG is 
+CALL OBSLOCS_CREATE(YOBSLOCS,YDGEOMETRY,NACTIM,NOBPROF,NOBPROFG,NOBTOT)
+CALL YGOM5%CREATE(YDGEOMETRY,YOBSLOCS,.FALSE.,LDCASIG=LDCASIG) 
+
 !-----------------------------------------------------------------------
 !  - 2 -  Appel a STEPO dans la configuration 'OBS'
 !         -----------------------------------------
@@ -55,14 +72,17 @@ ENDIF
 
 CLCONF(1:9)='0M100C000'
 
-CALL STEPO(YDGEOMETRY,YDFIELDS,YDMTRAJ,CLCONF, SPA3, YDVARBC)
+CALL STEPO(YDGEOMETRY,YDFIELDS,YDMTRAJ,CLCONF, YDVARBC, YGOM5, YDODB)
 
 !-----------------------------------------------------------------------
 !  - 3 -  Verification des residus et ecriture des flags
 !         ----------------------------------------------
 
 WRITE(NULOUT,'(/,'' Verification des residus (s/p CANCER)'')')
-CALL CANCER
+CALL CANCER(YGOM5)
+
+! Supergom is automatically destroyed through "final" routine. Manually destroy obs locations:
+CALL OBSLOCS_DESTROY(YOBSLOCS)
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CADAVR',1,ZHOOK_HANDLE)

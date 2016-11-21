@@ -20,6 +20,8 @@
 # 08-Mar-2012 J. de Kloe  rename l2b_brc_pcd_ads to l2b_brc_pcd_ads #
 # 26-Mar-2012 J. de Kloe  add some dependencies to working datastr. #
 # 08-Jul-2015 J. de Kloe  added cross_check_fh_mph.F90              #
+# 19-Jul-2016 J. de Kloe  added aux_mrc_sph.F90                     #
+# 20-Jul-2016 J. de Kloe  added aux_mrc_datastructure               #
 #                                                                   #
 #-------------------------------------------------------------------#
 
@@ -105,6 +107,8 @@ EXECUTABLE42 = Test_AuxCal_SPH
 EXECUTABLE43 = Test_AuxCal_DataStructure
 EXECUTABLE44 = Test_L2B_Wind_Profiles_MDS
 EXECUTABLE45 = Test_L2B_Grouping_ADS
+EXECUTABLE46 = Test_AUX_MRC_SPH
+EXECUTABLE47 = Test_AUX_MRC_DataStructure
 
 # objects needed by the executables
 DEP_OBJECTS = $(OBJECTS_SUPPORT) ee_cfi_datatypes.o \
@@ -217,6 +221,9 @@ OBJECTS43   = $(DEP_OBJECTS) \
 OBJECTS44   = $(DEP_OBJECTS) $(OBJECTS_XML) \
               l2b_wind_profiles_mds.o l2b_parameters.o
 OBJECTS45   = $(DEP_OBJECTS) $(OBJECTS_XML) l2b_grouping_ads.o
+OBJECTS46   = $(DEP_OBJECTS) $(OBJ_HEADERS) aux_mrc_sph.o
+OBJECTS47   = $(DEP_OBJECTS) $(OBJ_HEADERS) \
+	      aux_mrc_sph.o aux_mrc_datastructure.o
 
 OBJECTS_MISC= virtual_das.o cross_check_fh_mph.o
 
@@ -234,7 +241,7 @@ all: $(EXECUTABLE1)  $(EXECUTABLE2)  $(EXECUTABLE3)  $(EXECUTABLE4)  \
      $(EXECUTABLE35c) $(EXECUTABLE36) \
      $(EXECUTABLE37) $(EXECUTABLE38) $(EXECUTABLE39) $(EXECUTABLE40) \
      $(EXECUTABLE41) $(EXECUTABLE42) $(EXECUTABLE43) \
-     $(EXECUTABLE44) $(EXECUTABLE45) \
+     $(EXECUTABLE44) $(EXECUTABLE45) $(EXECUTABLE46) $(EXECUTABLE47) \
      $(OBJECTS_MISC)
 
 # link the 1st executable
@@ -573,6 +580,20 @@ $(EXECUTABLE45): $(EXECUTABLE45).o $(OBJECTS45)
                 $(EXECUTABLE45).o $(OBJECTS45) \
                 $(LIBS_DIR) $(LIBS)
 
+# link the 46th executable
+$(EXECUTABLE46): $(EXECUTABLE46).o $(OBJECTS46)
+	@echo linking the program
+	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE46) \
+                $(EXECUTABLE46).o $(OBJECTS46) \
+                $(LIBS_DIR) $(LIBS)
+
+# link the 47th executable
+$(EXECUTABLE47): $(EXECUTABLE47).o $(OBJECTS47)
+	@echo linking the program
+	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE47) \
+                $(EXECUTABLE47).o $(OBJECTS47) \
+                $(LIBS_DIR) $(LIBS)
+
 # make all needed object files
 $(EXECUTABLE1).o: $(EXECUTABLE1).F90 $(OBJECTS1)
 
@@ -669,6 +690,10 @@ $(EXECUTABLE43).o: $(EXECUTABLE43).F90 $(OBJECTS43)
 $(EXECUTABLE44).o: $(EXECUTABLE44).F90 $(OBJECTS44)
 
 $(EXECUTABLE45).o: $(EXECUTABLE45).F90 $(OBJECTS45)
+
+$(EXECUTABLE46).o: $(EXECUTABLE46).F90 $(OBJECTS46)
+
+$(EXECUTABLE47).o: $(EXECUTABLE47).F90 $(OBJECTS47)
 
 l1b_datastructure.o: l1b_datastructure.F90 \
                      l1b_geoloc_ads.o l1b_pcd_ads.o l1b_gwd_ads.o \
@@ -832,6 +857,12 @@ l2b_grouping_ads.o: l2b_grouping_ads.F90 \
 cross_check_fh_mph.o: cross_check_fh_mph.F90 fixedheader.o mainproductheader.o \
            $(DEP_OBJECTS)
 
+aux_mrc_sph.o: aux_mrc_sph.F90 datasetdescriptor.o \
+               $(DEP_OBJECTS) $(OBJECTS_XML)
+
+aux_mrc_datastructure.o: aux_mrc_datastructure.F90 aux_mrc_sph.o \
+               datasetdescriptor.o $(DEP_OBJECTS) $(OBJECTS_XML)
+
 $(OBJECTS_SUPPORT):
 	cd $(DEP_SUPPORT); $(MAKE) -f Makefile.aeolus
 
@@ -883,4 +914,5 @@ clean:
 	$(RM) $(RMFLAGS) $(EXECUTABLE37) $(EXECUTABLE38) $(EXECUTABLE39)
 	$(RM) $(RMFLAGS) $(EXECUTABLE40) $(EXECUTABLE41) $(EXECUTABLE42)
 	$(RM) $(RMFLAGS) $(EXECUTABLE43) $(EXECUTABLE44) $(EXECUTABLE45)
+	$(RM) $(RMFLAGS) $(EXECUTABLE46) $(EXECUTABLE47)
 #--------------------------------------------------------------------

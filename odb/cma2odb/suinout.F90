@@ -25,7 +25,7 @@ SUBROUTINE SUINOUT
 !-----------------------------------------------------------------------        
 
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM
 
 USE YOMIOD   , ONLY : NIN      ,NOUT     ,NAMLIS   ,NSTDERR
 USE YOMCIOD  , ONLY : CIN      ,COUT     ,CNAMLIS  ,CSTDERR

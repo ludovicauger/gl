@@ -12,11 +12,13 @@ SAVE
 
 !*---  OPTICAL PROPERTIES FOR OPTICAL DEPTH/RADIANCE SIMULATIONS
 
-REAL(KIND=JPRB) :: ALF_BC(19)     , ASY_BC(19)     , OMG_BC(19)     , RALI_BC(19)
-REAL(KIND=JPRB) :: ALF_DD(9,19)   , ASY_DD(9,19)   , OMG_DD(9,19)   , RALI_DD(9,19)
-REAL(KIND=JPRB) :: ALF_OM(12,19)  , ASY_OM(12,19)  , OMG_OM(12,19)  , RALI_OM(12,19)
-REAL(KIND=JPRB) :: ALF_SS(12,19,9), ASY_SS(12,19,9), OMG_SS(12,19,9), RALI_SS(12,19,9)
-REAL(KIND=JPRB) :: ALF_SU(12,19)  , ASY_SU(12,19)  , OMG_SU(12,19)  , RALI_SU(12,19) 
+REAL(KIND=JPRB) :: ALF_BC(20)     , ASY_BC(20)     , OMG_BC(20)     , RALI_BC(20)
+REAL(KIND=JPRB) :: ALF_DD(9,20)   , ASY_DD(9,20)   , OMG_DD(9,20)   , RALI_DD(9,20)
+REAL(KIND=JPRB) :: ALF_OM(12,20)  , ASY_OM(12,20)  , OMG_OM(12,20)  , RALI_OM(12,20)
+REAL(KIND=JPRB) :: ALF_SS(12,20,9), ASY_SS(12,20,9), OMG_SS(12,20,9), RALI_SS(12,20,9)
+REAL(KIND=JPRB) :: ALF_SU(12,20)  , ASY_SU(12,20)  , OMG_SU(12,20)  , RALI_SU(12,20) 
+REAL(KIND=JPRB) :: ALF_NI(12,20,2), ASY_NI(12,20,2), OMG_NI(12,20,2), RALI_NI(12,20,2) 
+REAL(KIND=JPRB) :: ALF_AM(12,20)  , ASY_AM(12,20)  , OMG_AM(12,20)  , RALI_AM(12,20) 
 
 !*---  OPTICAL PROPERTIES IN THE 14 SPECTRAL INTERVALS OF THE RRTM_SW 
 !        AND 16 SPECTRAL INTERVALS OF THE RRTM_LW RADIATION SCHEMES
@@ -38,7 +40,7 @@ REAL(KIND=JPRB) :: ALFL_SU(12,16)  , ASYL_SU(12,16)  , OMGL_SU(12,16)
 
 !     ------------------------------------------------------------------
 ! 9 refers to up to 9 bins (3 operationally for SS and DD) 
-! 19 to 19 SW channel radiances
+! 20 to 19 SW channel radiances + 1 channel at 10 micron
 ! 12 to 12 reference RH
 
 ! BC is for black carbon
@@ -47,6 +49,8 @@ REAL(KIND=JPRB) :: ALFL_SU(12,16)  , ASYL_SU(12,16)  , OMGL_SU(12,16)
 ! OM is for organic matter
 ! SS is for sea-salt
 ! SU is for sulfate
+! NI is for nitrate
+! AM is for ammonium
 
 ! ALF is alpha , the mass extinction coefficient   in m2/g
 ! ASY is g     , the assymetry factor             ND

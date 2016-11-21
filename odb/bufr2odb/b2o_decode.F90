@@ -68,7 +68,7 @@ subroutine b2o_read_message(handle, status)
 
     if (bytes > handle%buffer_capacity) then
         deallocate(handle%buffer)
-        handle%buffer_capacity = 1.5 * bytes
+        handle%buffer_capacity = int(1.5 * real(bytes))
         allocate(handle%buffer(handle%buffer_capacity))
     end if
 
@@ -101,7 +101,6 @@ subroutine b2o_expand_message(handle, status)
 
     type(b2o_context_t), pointer :: context
     type(b2o_options_t), pointer :: options
-    integer(kind=b2o_int) :: i
     integer(kind=b2o_int) :: length
     real(kind=b2o_double) :: hook_handle
     character(len=128) :: message

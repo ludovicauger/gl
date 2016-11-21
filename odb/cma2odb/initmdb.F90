@@ -2,7 +2,7 @@
 @PROCESS NOCHECK
 #endif
 SUBROUTINE INITMDB(KNMXUPD, KNMXENKF, KNMXENDA, KNMXFCDIAG)
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDB
 USE PARCMA
@@ -22,7 +22,7 @@ INTEGER(KIND=JPIM) :: rc, jup, jiter
 character(len=64) :: CLvarname, CLmdbname
 character(len=256) :: clinfo1, clinfo2
 character(len=10) ::  env
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 #include "yomdb_defs.h"
 #include "inumtdef.h"
 IF (LHOOK) CALL DR_HOOK('INITMDB',0,ZHOOK_HANDLE)
@@ -91,6 +91,7 @@ do it = 1, inumt
   CALL cmdb_REG('an_depar@body', 'MDBOMN', MDBOMN, it, rc)
   CALL cmdb_REG('an_depar@surfbody_feedback', 'MDBOMN', MDBOMN, it, rc)
   CALL cmdb_REG('actual_depar@body', 'MDB_ACTUAL_DEPAR', MDB_ACTUAL_DEPAR, it, rc)
+  CALL cmdb_REG('actual_ndbiascorr@body', 'MDB_ACTUAL_NDBIASCORR', MDB_ACTUAL_NDBIASCORR, it, rc)
   CALL cmdb_REG('anaprop@radar_body', 'MDB_anaprop_AT_radar_body', MDB_ANAPROP_AT_RADAR_BODY, it, rc)
   CALL cmdb_REG('andate@desc', 'MDB_andate_AT_desc', MDB_ANDATE_AT_DESC, it, rc)
   CALL cmdb_REG('anemoht@conv', 'MDB_ANEMOHT_AT_CONV', MDB_ANEMOHT_AT_CONV, it, rc)
@@ -389,7 +390,7 @@ do it = 1, inumt
   CALL cmdb_REG('emis_fg@radiance_body','MDB_emis_fg',MDB_EMIS_FG,it,rc)
   CALL cmdb_REG('emis_rtin@radiance_body','MDB_emis_rtin',MDB_EMIS_RTIN,it,rc)
   CALL cmdb_REG('skintemp_retr@radiance_body','MDB_skintemp_retr',MDB_SKINTEMP_RETR,it,rc)
-
+  CALL cmdb_REG('zenith_by_channel@radiance_body','MDB_ZENITH_BY_CHANNEL',MDB_ZENITH_BY_CHANNEL,it,rc)
   CALL cmdb_REG('tsfc@modsurf','MDB_tsfc',MDB_TSFC,it,rc)
 
   CALL cmdb_REG('mxup_traj@desc','MDB_mxup_traj_AT_desc', MDB_MXUP_TRAJ_AT_DESC, it, rc)

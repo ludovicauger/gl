@@ -52,6 +52,9 @@ module BufrWrapper
   !   20-Mar-2014 J. de Kloe   add a logmsg call
   !   15-Apr-2014 J. de Kloe   adapt to use inside ThinLayer
   !   16-Mar-2015 M. Rennie    Change to REALACC(9) on a couple of checks
+  !   12-Aug-2015 J. de Kloe   fix year handling in bufr edition 4
+  !   08-Sep-2015 J. de Kloe   fix update sequence number in ksec1
+  !   06-Oct-2015 J. de Kloe   implement replace_overflow switch
   !
   !  #]
 
@@ -1652,7 +1655,7 @@ contains
                  BOBSTYPE,&
                  BSUBTYPE_L1B,&
                  BTABLE_LOCAL_VERSION,&
-                 year,month,day,hour,minute,&
+                 year,month,day,hour,minute,second,&
                  BTABLE_MASTER,&
                  BTABLE_MASTER_VERSION,&
                  BCODE_SUBCENTRE,&
@@ -1666,7 +1669,7 @@ contains
     integer,               intent(in)    :: BOBSTYPE
     integer,               intent(in)    :: BSUBTYPE_L1B
     integer,               intent(in)    :: BTABLE_LOCAL_VERSION
-    integer,               intent(in)    :: year,month,day,hour,minute
+    integer,               intent(in)    :: year,month,day,hour,minute,second
     integer,               intent(in)    :: BTABLE_MASTER
     integer,               intent(in)    :: BTABLE_MASTER_VERSION
     integer,               intent(in)    :: BCODE_SUBCENTRE
@@ -1678,8 +1681,8 @@ contains
 
     ! some sanity checks
     if (BufrMsg%StructWasProperlyInitialised .ne. BufrMsgCanary) then
-       print *,"ERROR in FillBufrMsgSections: the BufrMsg structure must be properly"
-       print *,"initialised before use !"
+       call logmsg(log_error,"ERROR in FillBufrMsgSections: "//&
+            "the BufrMsg structure must be properly initialised before use !")
        error_flag = error_programming
        return
     end if
@@ -1700,12 +1703,21 @@ contains
     BufrMsg%ksec1( 1)=  22                    ! length sec1 bytes
     BufrMsg%ksec1( 2)= int(BEDITION,i4_)      ! bufr edition
     BufrMsg%ksec1( 3)= int(BCODE_CENTRE,i4_)  ! originating centre
-    BufrMsg%ksec1( 4)=   1                    ! update sequence
+    BufrMsg%ksec1( 4)=   0                    ! update sequence
+    ! Update sequence number (zero for original BUFR messages;
+    ! incremented by one for updates)
     BufrMsg%ksec1( 5)=   0                    ! (PRESENCE SECT 2) (0/128 = no/yes)
     BufrMsg%ksec1( 6)= int(BOBSTYPE,i4_)      ! message type 
     BufrMsg%ksec1( 7)= int(BSUBTYPE_L1B,i4_)  ! subtype
     BufrMsg%ksec1( 8)= int(BTABLE_LOCAL_VERSION,i4_) ! version of local table
-    BufrMsg%ksec1( 9)= int(year-2000,i4_)     ! Without offset year - 2000
+
+    ! thanks to David Offiler to pointing out this subtle change ...
+    if (BEDITION .lt. 4) then
+       BufrMsg%ksec1( 9)= int(year-2000,i4_)  ! Without offset year - 2000
+    else
+       BufrMsg%ksec1( 9)= int(year,i4_)       ! year
+    end if
+    
     BufrMsg%ksec1(10)= int(month,i4_)         ! month
     BufrMsg%ksec1(11)= int(day,i4_)           ! day
     BufrMsg%ksec1(12)= int(hour,i4_)          ! hour
@@ -1713,8 +1725,14 @@ contains
     BufrMsg%ksec1(14)= int(BTABLE_MASTER,i4_) ! master table
     BufrMsg%ksec1(15)= int(BTABLE_MASTER_VERSION,i4_) ! version of master table
     BufrMsg%ksec1(16)= int(BCODE_SUBCENTRE,i4_)       ! originating subcentre
-    BufrMsg%ksec1(17)=   0
-    BufrMsg%ksec1(18)=   0
+
+    if (BEDITION .lt. 4) then
+       BufrMsg%ksec1(17)=   0
+       BufrMsg%ksec1(18)=   0
+    else
+       BufrMsg%ksec1(17)=   0 !  international sub-category
+       BufrMsg%ksec1(18)=   int(second,i4_)
+    end if
 
     !if(bufr_test) then
     !   write(*, '(a)'   ) ' ------ set_L1B_bufr_sec1 --------'
@@ -1968,7 +1986,7 @@ contains
     ! note that this error handling differs from what we are used to, 
     ! since the BUFR library has its own conventions.
     ! However, luckily if no error occurs, the input error_flag is unchanged
-    ! so by setting it to no_error before calling it, it is save to test
+    ! so by setting it to no_error before calling it, it is safe to test
     ! again on no_error after the call.
     ! err=6 dimension J too small, or read error
     ! err=61: could not open file
@@ -2977,7 +2995,8 @@ contains
 
     ! some sanity checks
     if (BufrMsg%StructWasProperlyInitialised .ne. BufrMsgCanary) then
-       print *,"ERROR in set_fill_index_to_start_of_subset: the BufrMsg structure must be properly"
+       print *,"ERROR in set_fill_index_to_start_of_subset: "//&
+            "the BufrMsg structure must be properly"
        print *,"initialised before use !"
        error_flag = error_programming
        return
@@ -3242,7 +3261,7 @@ contains
             (temp_value .gt. max_allowed_value)      ) then
           print *,"REALACC(9)"
           print *,"WARNING: value seems out of valid range for "//&
-                  "this descriptor !!!! value=",temp_value
+                  "this descriptor !!!! value = ",temp_value
           print *,"name_string ["//name_string//"] unit_string:["//unit_string//"]"
           print *,"scale = ",B_Table_scale,&
                   " ref_value = ",B_Table_reference_value,&
@@ -3273,7 +3292,8 @@ contains
     !  #]
   subroutine fill_one_element_new(BufrMsg, value, &
                               descriptor_code, description, error_flag, &
-                              dB_encode, int_encode, scale, workaround)
+                              dB_encode, int_encode, scale, &
+                              replace_overflow)
     !  #[
 
     ! this routine does some extra checks when filling the values()
@@ -3290,7 +3310,7 @@ contains
     logical, optional, intent(in)    :: dB_encode
     logical, optional, intent(in)    :: int_encode
     real(r8_),optional,intent(in)    :: scale
-    logical, optional, intent(in)    :: workaround
+    logical, optional, intent(in)    :: replace_overflow
 
     ! the index is handled internally in this subroutine now,
     ! so no need anymore to pass it as a parameter.
@@ -3310,7 +3330,7 @@ contains
     real(r8_) :: temp_value
     logical   :: use_dB_encode
     logical   :: use_int_encode
-    logical   :: use_workaround
+    logical   :: use_replace_overflow
     character(len=50) :: str_value
     character(len=50) :: descr_str1
     character(len=50) :: descr_str2
@@ -3323,6 +3343,12 @@ contains
     integer   :: B_Table_data_width
     integer   :: B_Table_scale
     real(r8_) :: min_allowed_value, max_allowed_value
+
+    character(len=50) :: txt_B_Table_scale
+    character(len=50) :: txt_B_Table_reference_value
+    character(len=50) :: txt_B_Table_data_width
+    character(len=50) :: txt_min_allowed_value
+    character(len=50) :: txt_max_allowed_value
 
     ! init
     error_flag = no_error
@@ -3339,12 +3365,9 @@ contains
     if (present(dB_encode)) use_dB_encode = dB_encode
     use_int_encode = .false.
     if (present(int_encode)) use_int_encode = int_encode
-
-    ! if this workaround flag is set, the code will only warn when
-    ! the data value is NaN of Inf. Otherwise the code will generate
-    ! an error.
-    use_workaround = .false.
-    if (present(workaround)) use_workaround = workaround
+    use_replace_overflow = .false.
+    if (present(replace_overflow)) &
+         use_replace_overflow = replace_overflow
 
     temp_value = value
 
@@ -3396,33 +3419,19 @@ contains
 
     ! do some sanity checks on value
     if (is_NaN(value)) then
-       if (use_workaround) then
-          call logmsg(log_warn,"WARNING in fill_one_element(): value seems "//&
-               "to be NaN! Using missing indicator instead ! "//&
-               "current element is: "//trim(description))
-       else
-          call logmsg(log_error,"ERROR in fill_one_element(): value seems "//&
-               "to be NaN! This should never happen ! "//&
-               "current element is: "//trim(description))
-          error_flag = error_writing_file
-          return
-       end if
-       temp_value = missing_indicator_real_r8
+       call logmsg(log_error,"ERROR in fill_one_element(): value seems "//&
+            "to be NaN! This should never happen ! "//&
+            "current element is: "//trim(description))
+       error_flag = error_writing_file
+       return
     end if
 
     if (is_PosInf(value) .or. is_NegInf(value)) then
-       if (use_workaround) then
-          call logmsg(log_warn,"WARNING in fill_one_element(): value seems "//&
-               "to be Infinite! Using missing indicator instead ! "//&
-               "current element is: "//trim(description))
-       else
-          call logmsg(log_error,"ERROR in fill_one_element(): value seems "//&
-               "to be Infinite! This should never happen ! "//&
-               "current element is: "//trim(description))
-          error_flag = error_writing_file
-          return
-       end if
-       temp_value = missing_indicator_real_r8
+       call logmsg(log_error,"ERROR in fill_one_element(): value seems "//&
+            "to be Infinite! This should never happen ! "//&
+            "current element is: "//trim(description))
+       error_flag = error_writing_file
+       return
     end if
 
     ! NOTE: the L2BP checking for missing_real is much less strict then the
@@ -3462,26 +3471,15 @@ contains
        else
           if (temp_value .le. 0._r8_) then
              str_value = real2txt_extra_checks(temp_value)
-             if (use_workaround) then
-                call logmsg(log_warn,"WARNING in fill_one_element(): "//&
-                     "converting negative or zero numbers to dB values "//&
-                     "is not possible ! Value seems to be: "//&
-                     trim(str_value)//" possibly this value is already "//&
-                     "in dB? using missing indicator instead ! "//&
-                     "current element is: "//trim(description),&
-                     realacc_precision=12)
-             else
-                call logmsg(log_error,"ERROR in fill_one_element(): "//&
-                     "converting negative or zero numbers to dB values "//&
-                     "is not possible ! Value seems to be: "//&
-                     trim(str_value)//" possibly this value is already "//&
-                     "in dB? "//&
-                     "current element is: "//trim(description),&
-                     realacc_precision=12)
-                error_flag = error_writing_file
-                return
-             end if
-             temp_value = missing_indicator_real_r8
+             call logmsg(log_error,"ERROR in fill_one_element(): "//&
+                  "converting negative or zero numbers to dB values "//&
+                  "is not possible ! Value seems to be: "//&
+                  trim(str_value)//" possibly this value is already "//&
+                  "in dB? "//&
+                  "current element is: "//trim(description),&
+                  realacc_precision=12)
+             error_flag = error_writing_file
+             return
           else
              ! now finally convert this value to dB
              temp_value = 10._r8_ * log10(temp_value)
@@ -3509,18 +3507,44 @@ contains
        ! take the optional conversion to dB into account
        if ( (temp_value .lt. min_allowed_value) .or. &
             (temp_value .gt. max_allowed_value)      ) then
-          print *,"REALACC(9)"
-          print *,"WARNING: value seems out of valid range for "//&
-                  "this descriptor !!!! value=",temp_value
-          print *,"name_string ["//name_string//"] unit_string:["//unit_string//"]"
-          print *,"scale = ",B_Table_scale,&
-                  " ref_value = ",B_Table_reference_value,&
-                  " nbits = ",B_Table_data_width
-          print *,"allowed range: min.value = ",min_allowed_value,&
-                  " max.value = ",max_allowed_value
-          print *,"ENDREALACC"
-          ! pack missing in stead
-          temp_value = missing_indicator_real_r8
+          write(str_value, *) temp_value
+          write(txt_B_Table_scale, *) B_Table_scale
+          write(txt_B_Table_reference_value, *) B_Table_reference_value
+          write(txt_B_Table_data_width, *) B_Table_data_width
+          write(txt_min_allowed_value, *) min_allowed_value
+          write(txt_max_allowed_value, *) max_allowed_value
+
+          call logmsg(log_warn,"WARNING: value seems out of valid "//&
+               "range for this descriptor !!!! value = "//&
+               trim(adjustl(str_value))//&
+               " name_string ["//trim(name_string)//&
+               "] unit_string:["//trim(unit_string)//"]"//&
+               " scale = "//trim(adjustl(txt_B_Table_scale))//&
+               " ref_value = "//trim(adjustl(txt_B_Table_reference_value))//&
+               " nbits = "//trim(adjustl(txt_B_Table_data_width))//&
+               " allowed range: min.value = "//&
+               trim(adjustl(txt_min_allowed_value))//&
+               " max.value = "//trim(adjustl(txt_max_allowed_value)),&
+               realacc_precision=9)
+
+          if (use_replace_overflow) then
+             if (temp_value .lt. min_allowed_value) then
+                temp_value = min_allowed_value
+                call logmsg(log_warn, &
+                            "Replacing value by minimum allowed value!")
+             end if
+             if (temp_value .gt. max_allowed_value) then
+                temp_value = max_allowed_value
+                call logmsg(log_warn, &
+                            "Replacing value by maximum allowed value!")
+             end if
+          else
+             ! pack missing in stead
+             temp_value = missing_indicator_real_r8
+             call logmsg(log_warn, &
+                         "Replacing value by missing value!")
+          end if
+          
        end if
     end if
 

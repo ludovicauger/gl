@@ -13,7 +13,7 @@ real(kind=b2o_double), pointer :: errstat(:,:)
 real(kind=b2o_double), pointer :: body(:,:)
 
 real(kind=b2o_double) :: lat, lon
-integer(kind=b2o_int) :: i,j
+integer(kind=b2o_int) :: i
 integer(kind=b2o_int) :: date, time
 integer(kind=b2o_int), save :: j_total_nesdis=0
 integer(kind=b2o_int), save :: j_remaining_subset=0

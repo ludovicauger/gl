@@ -53,8 +53,8 @@ SUBROUTINE REDML(KLEN)
 
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
+USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 
 USE YOMSCC   , ONLY : LSCDPR   ,NBTEMDUP
 USE YOMLUN   , ONLY : NULOUT   ,NULERR

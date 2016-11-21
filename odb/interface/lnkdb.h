@@ -1,5 +1,5 @@
 SUBROUTINE lnkdb(kparent, kpa, kchild, kch, klink, kret)
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM
 implicit none
 INTEGER(KIND=JPIM), intent(in)  :: kpa, kch
 INTEGER(KIND=JPIM), intent(in)  :: kparent(kpa), kchild(kch)

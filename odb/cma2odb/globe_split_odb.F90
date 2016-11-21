@@ -5,7 +5,7 @@ SUBROUTINE globe_split_odb(log_io, tslot, kwtmethod, LDprint_obs_distribution_in
  & split_box, number_of_obs_per_box, LDrememba, &
  & box_weight) 
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE parconst, ONLY : ONE_MILLION,NW_LAT, NW_LON, SE_LAT, SE_LON
@@ -29,32 +29,32 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM), intent(in)    :: log_io, tslot, kwtmethod
 INTEGER(KIND=JPIM), intent(in)    :: min_obstype_used, max_obstype_used
 INTEGER(KIND=JPIM), intent(in)    :: number_of_obs
-REAL(KIND=JPRB), intent(inout)    :: obs(:, 0:)
+REAL(KIND=JPRD), intent(inout)    :: obs(:, 0:)
 INTEGER(KIND=JPIM), intent(out)   :: split_box(4, vnprocA, vnprocB)
 INTEGER(KIND=JPIM), intent(inout) :: number_of_obs_per_box(vnprocA, vnprocB)
 logical           , intent(in)    :: LDrememba, LDprint_obs_distribution_info
-REAL(KIND=JPRB),    intent(inout) :: box_weight(vnprocA, vnprocB)
+REAL(KIND=JPRD),    intent(inout) :: box_weight(vnprocA, vnprocB)
 
 
 ! === END OF INTERFACE BLOCK ===
 #include "merge_clusters_odb.h"
 
 INTEGER(KIND=JPIM) :: total_number_of_obs_per_box(vnprocA, vnprocB)
-REAL(KIND=JPRB)    :: total_box_weight(vnprocA, vnprocB)
+REAL(KIND=JPRD)    :: total_box_weight(vnprocA, vnprocB)
 INTEGER(KIND=JPIM) :: error_code, i, j, k, kk, k1, k2
 INTEGER(KIND=JPIM) :: dest_proc, key, k_obs, nobs
-REAL(KIND=JPRB) :: winc, wsum
-REAL(KIND=JPRB) :: wstripA, wstripB
-REAL(KIND=JPRB) :: wtotalA, wtotalB(vnprocA)
+REAL(KIND=JPRD) :: winc, wsum
+REAL(KIND=JPRD) :: wstripA, wstripB
+REAL(KIND=JPRD) :: wtotalA, wtotalB(vnprocA)
 INTEGER(KIND=JPIM) :: nobsA, nobsB(vnprocA), nobsB_per_lon_box(vnprocB)
 INTEGER(KIND=JPIM) :: break_even(vnproc)
 INTEGER(KIND=JPIM), allocatable :: obstmp(:,:)
 INTEGER(KIND=JPIM) :: next_proc(vnproc)
 INTEGER(KIND=JPIM) :: mkey(4)
 INTEGER(KIND=JPIM) :: jroc, jeff, ieff, ieffp1, jeff1, jeffp1
-REAL(KIND=JPRB) :: mapbox(vnproc,4), ns
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-REAL(KIND=JPRB), dimension(4) :: stdev, sumsqr, summa
+REAL(KIND=JPRD) :: mapbox(vnproc,4), ns
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
+REAL(KIND=JPRD), dimension(4) :: stdev, sumsqr, summa
 logical :: LLrememba
 INTEGER(KIND=JPIM) :: rocky
 rocky(i,j) = (j-1)*vnprocA + i
@@ -496,7 +496,7 @@ else
           stdev(k) = sqrt(stdev(k)/(ns-1))
        enddo
     else
-       stdev(:) = 0_JPRB
+       stdev(:) = 0_JPRD
     endif
     write(log_io,1001) '>sum  ',&
          & dble(nobs),dble(sum(total_number_of_obs_per_box)), &

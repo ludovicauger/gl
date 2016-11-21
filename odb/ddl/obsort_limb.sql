@@ -19,4 +19,5 @@ CREATE VIEW obsort_limb AS
      AND (   ($all = 1)
 	  OR ($all = 0 AND report_status.active = 1) )
      AND  paral($pe, target)
+     ORDERBY seqno
 ;

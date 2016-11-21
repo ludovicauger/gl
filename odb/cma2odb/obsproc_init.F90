@@ -1,5 +1,5 @@
 SUBROUTINE obsproc_init(io)
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE odbmp, only : ODBMP_myproc
 USE yomdb
@@ -8,11 +8,10 @@ implicit none
 INTEGER(KIND=JPIM), intent(in) :: io
 logical, parameter :: init_bufr = .TRUE.
 logical, save :: obsproc_init_done = .FALSE.
-INTEGER(KIND=JPIM) :: IBIGVALU,ISPEEDUP,INEWKEY,IBIGVALUE
 INTEGER(KIND=JPIM) :: IDUMMY1, IDUMMY2, IDUMMY3, IDUMMY4
-INTEGER(KIND=JPIM) :: IREQ(2), IRQLEN, IRQ(0), RQV(0), iret, ion
+INTEGER(KIND=JPIM) :: ion
 logical :: LL_opened
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('OBSPROC_INIT',0,ZHOOK_HANDLE)
 if (.not. obsproc_init_done) then
 !-- reduce output
@@ -33,31 +32,6 @@ if (.not. obsproc_init_done) then
     CALL setcombu(ion)
     CALL subuoctp(ion)
     CALL setbufr(ion)
-
-#ifdef OBSOLETE
-    IBIGVALU = 0
-    ISPEEDUP = 1 ! Always recalculate the pointers
-!    ISPEEDUP = 0 ! Do not recalculate the pointers
-    INEWKEY  = 0
-    CALL BUPRQ(IBIGVALU,ISPEEDUP,INEWKEY) ! From EMOSLIB
-#else
-    IBIGVALU = 0
-    ISPEEDUP = 0
-    INEWKEY  = 0
-    IBIGVALUE= 0
-    IDUMMY1  = 0
-    IDUMMY2  = 0
-    IDUMMY3  = 0
-    IDUMMY4  = 0
-!        call BUPRQ(IBIGVALU,ISPEEDUP,INEWKEY) ! From EMOSLIB
-    call BUSET(IBIGVALU,ISPEEDUP,INEWKEY,IBIGVALUE,&
-     & IDUMMY1 ,IDUMMY2 ,IDUMMY3,IDUMMY4   ) ! From EMOSLIB 
-#endif
-
-!  IREQ(1) = 1 ! Original obs. w/o quality control
-!  IREQ(2) = 2 ! Partial expansion
-!  IRQLEN = min(size(IRQ), size(RQV))
-!  CALL BUSRQ(IREQ, IRQLEN, IRQ, RQV, iret)
   endif
 
   call SETCOMCM(ion)
@@ -78,7 +52,7 @@ INTEGER(KIND=JPIM) :: j, kunit
 character(len=*), intent(in), optional :: file 
 logical, intent(out), optional :: opened
 logical :: LLopened, LLopened_file
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('XFREE_IOUNIT',0,ZHOOK_HANDLE)
 if (present(opened)) opened=.FALSE.
 if (present(file)) then

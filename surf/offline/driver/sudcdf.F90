@@ -85,7 +85,8 @@ USE YOMLOG1S , ONLY : LACCUMW  ,LRESET    ,CMODID &
 USE YOMLUN1S , ONLY : NCTYPE
 USE NETCDF
 USE NETCDF_UTILS, ONLY: NCERROR,TYPE_NCDF_VAR,INIT_NCDF_VAR,NC_DEF_VAR,&
-                        DEF_NC_FILE
+                        DEF_NC_FILE,TYPE_NCDF_DIMSID
+USE MPL_MODULE
 IMPLICIT NONE
 
 
@@ -102,8 +103,14 @@ INTEGER(KIND=JPIM) :: J
 LOGICAL LPOS(JPNCDF)
 
 TYPE(TYPE_NCDF_VAR)          :: YD_VARINFO
+TYPE(TYPE_NCDF_DIMSID)       :: YD_DIMSID
 INTEGER(KIND=JPIM)           :: NVARS2D,NVARS3D,IVAR,NVARS4D
 CHARACTER(LEN=20)            :: CVARS2D(40),CVARS3D(40),CVARS4D(40)
+
+
+ASSOCIATE( NLATID=>YD_DIMSID%NLATID, NLONID=>YD_DIMSID%NLONID, NLEVSID=>YD_DIMSID%NLEVSID, &
+         & NTILID=>YD_DIMSID%NTILID, NVTID=>YD_DIMSID%NVTID  , NMONID=>YD_DIMSID%NMONID  , &
+         & NTIMID=>YD_DIMSID%NTIMID, NLEVSNID=>YD_DIMSID%NLEVSNID )
 
 !* -- Initialize file arrays 
 IF(LWREFL)THEN
@@ -123,7 +130,7 @@ IF(LWRSUS)THEN
 ENDIF
 IF(LWRSUB)THEN
   WRITE(NULOUT,*)'NETCDF-FILE o_sub.nc not Available ! check previous model versions'
-  CALL ABORT()
+  CALL ABOR1('SUDCDF:')
 !   CALL NCERROR( NF90_CREATE('o_sub.nc',NCTYPE,NPOS),'Creating file'//'o_sub')
 !   NPOSSUB = NPOS
 !   WRITE(NULOUT,*)'NETCDF-FILE o_sub.nc OPENED ON UNIT ',NPOSSUB
@@ -145,7 +152,7 @@ IF(LWRCLM)THEN
 ENDIF
 IF(LWRLKE)THEN
   WRITE(NULOUT,*)'NETCDF-FILE o_lke.nc not Available ! check previous model versions'
-  CALL ABORT()
+  CALL ABOR1('SUDCDF:')
 !   CALL NCERROR( NF90_CREATE('o_lke.nc',NCTYPE,NPOS),'Creating file'//'o_lke.nc')
 !   NPOSLKE = NPOS
 !   WRITE(NULOUT,*)'NETCDF-FILE o_lke.nc OPENED ON UNIT ',NPOSLKE
@@ -167,7 +174,7 @@ IF(LWRVEG)THEN
 ENDIF
 IF(LWREXT)THEN
   WRITE(NULOUT,*)'NETCDF-FILE o_ext.nc not Available ! check previous model versions'
-  CALL ABORT()
+  CALL ABOR1('SUDCDF:')
 !   CALL NCERROR( NF90_CREATE('o_ext.nc',NCTYPE,NPOS),'Creating file'//'o_ext.nc')
 !   NPOSEXT = NPOS
 !   WRITE(NULOUT,*)'NETCDF-FILE o_ext.nc OPENED ON UNIT ',NPOSEXT
@@ -234,7 +241,7 @@ DO J=1,JPNCDF
   NPOS = IPOS(J)
 
   !* -- 2. add header to the file and global attributes
-  CALL DEF_NC_FILE(NPOS,NLATID,NLONID,NLEVSID,NTILID,NVTID,NMONID,NTIMID)
+  CALL DEF_NC_FILE(NPOS,YD_DIMSID)
 
   !! Dimensions definitions 
   IF(NDIMCDF == 2)THEN
@@ -302,11 +309,11 @@ DO J=1,JPNCDF
       CALL NC_DEF_VAR(NPOS,YD_VARINFO,IDIMID4LEV(1:IDIM4LEV),VARID)
     ENDDO
 
-    NVARS3D=13
+    NVARS3D=14
     CVARS3D(1:NVARS3D)=(/'AvgSurfT ','CanopInt ','SWE      ','SnowT    ',&
                          'SAlbedo  ','snowdens ','TLICE    ','TLMNW    ',&
                          'TLWML    ','TLBOT    ','TLSF     ','HLICE    ',&
-                         'HLML     '/)
+                         'HLML     ','slw      '/)
     DO IVAR=1,NVARS3D
       CALL INIT_NCDF_VAR(YD_VARINFO,TRIM(CVARS3D(IVAR)),CCOORD_IN="time lat lon")
       CALL NC_DEF_VAR(NPOS,YD_VARINFO,IDIMID3(1:IDIM3),VARID)
@@ -317,11 +324,12 @@ DO J=1,JPNCDF
 !* -- Surface energy balance
 !******************************************************************
   IF(NPOS == NPOSEFL)THEN
-    NVARS3D=11
+    NVARS3D=13
     CVARS3D(1:NVARS3D)=(/'SWnet      ','LWnet      ','Qle        ',&
                          'Qh         ','Qg         ','Qf         ',&
                          'DelSoilHeat','DelColdCont','LWup       ',&
-                         'SWdown     ','LWdown     '/)
+                         'SWdown     ','LWdown     ','Qgsn       ',&
+                         'Qfsn       '/)
     DO IVAR=1,NVARS3D
       CALL INIT_NCDF_VAR(YD_VARINFO,TRIM(CVARS3D(IVAR)),CCOORD_IN="time lat lon")
       CALL NC_DEF_VAR(NPOS,YD_VARINFO,IDIMID3(1:IDIM3),VARID)
@@ -332,10 +340,11 @@ DO J=1,JPNCDF
 ! * -- Surface water balance 
 !******************************************************************
   IF( NPOS == NPOSWAT )THEN
-    NVARS3D=9
+    NVARS3D=10
     CVARS3D(1:NVARS3D)=(/'Snowf       ','Rainf       ','Evap        ',&
                          'Qs          ','Qsb         ','Qsm         ',&
-                         'DelSoilMoist','DelSWE      ','DelIntercept'/)
+                         'DelSoilMoist','DelSWE      ','DelIntercept',&
+                         'Intercept   '/)
     DO IVAR=1,NVARS3D
       CALL INIT_NCDF_VAR(YD_VARINFO,TRIM(CVARS3D(IVAR)),CCOORD_IN="time lat lon")
       CALL NC_DEF_VAR(NPOS,YD_VARINFO,IDIMID3(1:IDIM3),VARID)
@@ -358,9 +367,10 @@ DO J=1,JPNCDF
 ! * -- surface state variables
 !******************************************************************
   IF( NPOS == NPOSSUS )THEN
-    NVARS3D=5
+    NVARS3D=7
     CVARS3D(1:NVARS3D)=(/'VegT        ','BaresoilT   ','RadT        ',&
-                         'Albedo      ','lai         '/)
+                         'Albedo      ','lai         ','z0m         ',&
+                         'lz0h        '/)
     DO IVAR=1,NVARS3D
       CALL INIT_NCDF_VAR(YD_VARINFO,TRIM(CVARS3D(IVAR)),CCOORD_IN="time lat lon")
       CALL NC_DEF_VAR(NPOS,YD_VARINFO,IDIMID3(1:IDIM3),VARID)
@@ -454,10 +464,10 @@ DO J=1,JPNCDF
 ! * -- tiled information
 !******************************************************************
   IF( NPOS == NPOSTIL )THEN
-    NVARS4D=8
+    NVARS4D=9
     CVARS4D(1:NVARS4D)=(/'tifr        ','SWnet       ','LWnet       ',&
                          'Qle         ','Qh          ','LWup        ',&
-                         'Evap        ','SkinT       '/)
+                         'Evap        ','SkinT       ','SkinC       '/)
     DO IVAR=1,NVARS4D
       CALL INIT_NCDF_VAR(YD_VARINFO,TRIM(CVARS4D(IVAR)),CCOORD_IN="time tile lat lon")
       CALL NC_DEF_VAR(NPOS,YD_VARINFO,IDIMID4TIL(1:IDIM4TIL),VARID)
@@ -483,5 +493,5 @@ DO J=1,JPNCDF
   CALL NCERROR( NF90_ENDDEF(NPOS) )
 ENDDO ! loop on files 
 
-RETURN
+END ASSOCIATE
 END SUBROUTINE SUDCDF

@@ -1,15 +1,15 @@
 SUBROUTINE rlnkdb2(koffset, &
  & parr_in, klda, krows, kcol1, kcol2, &
  & ktarget, karr_out) 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 implicit none
 INTEGER(KIND=JPIM), intent(in)  :: koffset
 INTEGER(KIND=JPIM), intent(in)  :: klda, krows, kcol1, kcol2, ktarget
-REAL(KIND=JPRB)   , intent(in)  :: parr_in(klda, kcol1:kcol2)
+REAL(KIND=JPRD)   , intent(in)  :: parr_in(klda, kcol1:kcol2)
 INTEGER(KIND=JPIM), intent(out) :: karr_out(krows + 1)
 INTEGER(KIND=JPIM) :: j, imin, imax
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('RLNKDB2',0,ZHOOK_HANDLE)
 if (krows > 0) then
   imin =  huge(krows)

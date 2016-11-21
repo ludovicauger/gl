@@ -4,7 +4,7 @@ SUBROUTINE finish_obsort(&
      &kerror_code)
 
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE PARKIND2  ,ONLY : JPRH
 
 USE YOMPARALLEL, ONLY : MYPROC
@@ -31,7 +31,7 @@ INTEGER(KIND=JPIM) :: t1, t2, iusrcl
 common/yom_obsort_timer/ t1, t2
 external iusrcl
 REAL(KIND=JPRH) :: timediff
-timediff(t1,t2) = dble(t2-t1)/1000.0_JPRB
+timediff(t1,t2) = dble(t2-t1)/1000.0_JPRD
 
 !-----------------------------------------------------------------------
 !**   Print a sort of banner

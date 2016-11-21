@@ -1,5 +1,5 @@
 SUBROUTINE swapoutdb(cdname, kpoolno, LLsave)
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE yomdb
 USE odb_module
@@ -10,7 +10,7 @@ INTEGER(KIND=JPIM), intent(in) :: kpoolno
 character(len=*), intent(inout) :: cdname
 logical, intent(in) :: LLsave
 INTEGER(KIND=JPIM) :: ihandle, iret
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SWAPOUTDB',0,ZHOOK_HANDLE)
 ihandle = getactivedb()
 if (LLsave .and. (cdname == '*' .or. cdname == '@desc')) CALL update_desc(kpoolno)

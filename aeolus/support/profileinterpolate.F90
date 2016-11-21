@@ -39,12 +39,20 @@ module ProfileInterpolate
   !                           the spline initialisation
   !    31-Mar-2010 J. de Kloe added subroutines AsciiWriteProfile
   !                           and PrintProfile
+  !    19-Nov-2015 J. de Kloe make it an error if a profile is not
+  !                           initialised before use in AsciiWriteProfile
+  !                           and delete_profile.
+  !    03-Dec-2015 J. de Kloe little bugfix in print routine
+  !    21-Jun-2016 M. Rennie  Avoid use of zeroes in log interpolation
+  !    21-Jun-2016 J. de Kloe and avoid negative values to enter log10()
+  !
   !---------------------------------------------------
   !  #]
   !  #[ Used modules
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Interp1, only: Spline_Init
-  USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
+  USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,&
+       log_science_warn, log_error
   USE ErrorHandler, only: no_error, error_programming, error_allocate, &
                           error_writing_file
   USE numerics, only: r8_, missing_indicator_real, missing_real,&
@@ -75,6 +83,9 @@ module ProfileInterpolate
   integer, parameter :: InterpolateVerbosityError  = 0
   integer, parameter :: InterpolateVerbosityWarn   = 1
   integer, parameter :: InterpolateVerbosityReport = 2
+
+  ! test for zeroes
+  real(r8_), parameter :: ZeroEpsilon = 0.0000000000001_r8_
 
   type profile_type
      private
@@ -165,16 +176,16 @@ contains
     ELSE
        allocate(profile%z(n_valid_points),stat=AllocStatus)
        if (AllocStatus .ne. 0) then
-          print *,"allocation problem in init_profile() (z)"
-          print *,"for profile: "//trim(profile%name)
+          call logmsg(log_error, "allocation problem in init_profile() (z)"//&
+               "for profile: "//trim(profile%name))
           error_flag = error_allocate
           return
        endif
        
        allocate(profile%data(n_valid_points),stat=AllocStatus)
        if (AllocStatus .ne. 0) then
-          print *,"allocation problem in init_profile() (data)"
-          print *,"for profile: "//trim(profile%name)
+          call logmsg(log_error, "allocation problem in init_profile() "//&
+               "(data) for profile: "//trim(profile%name))
           error_flag = error_allocate
           return
        endif
@@ -241,12 +252,12 @@ contains
        ! sanity check
        do i=1,n_valid_points
           if (missing_real(profile%data(i))) then
-             print *,"ERROR in init_profile:"
-             print *,"The current implementation of spline interpolation"
-             print *,"cannot gracefully handle missing data within the "
-             print *,"profile to be interpolated !!!!"
-             print *,"Please switch on the SkipMissingData switch to"
-             print *,"prevent these numbers from entering the spline algorithm"
+             call logmsg(log_error, "ERROR in init_profile: "//&
+                  "The current implementation of spline interpolation "//&
+                  "cannot gracefully handle missing data within the "//&
+                  "profile to be interpolated !!!! "//&
+                  "Please switch on the SkipMissingData switch to "//&
+                  "prevent these numbers from entering the spline algorithm")
              error_flag = error_programming
              return
           end if
@@ -261,8 +272,9 @@ contains
                    profile%c(n_valid_points),&
                    profile%d(n_valid_points),stat=AllocStatus)
           if (AllocStatus .ne. 0) then
-             print *,"allocation problem in init_profile() (a,b,c)"
-             print *,"for profile: "//trim(profile%name)
+             call logmsg(log_error, &
+                  "allocation problem in init_profile() (a,b,c) "//&
+                  "for profile: "//trim(profile%name))
              error_flag = error_allocate
              return
           endif
@@ -304,9 +316,10 @@ contains
        if (profile%extrapolation_type_down .eq. extrap_type_z_sq) then
           profile%z_scale_down = z_scale_down
        else
-          print *,"ERROR in init_profile():the optional z_scale_down parameter"
-          print *,"is only usefull is case of downward z_sq extrapolation"
-          print *,"for profile: "//trim(profile%name)
+          call logmsg(log_error,&
+               "ERROR in init_profile():the optional z_scale_down parameter "//&
+               "is only usefull is case of downward z_sq extrapolation "//&
+               "for profile: "//trim(profile%name))
           error_flag = error_programming
           return
        endif
@@ -317,9 +330,10 @@ contains
        if (profile%extrapolation_type_up .eq. extrap_type_z_sq) then
           profile%z_scale_up = z_scale_up
        else
-          print *,"ERROR in init_profile(): the optional z_scale_up parameter"
-          print *,"is only usefull is case of upward z_sq extrapolation"
-          print *,"for profile: "//trim(profile%name)
+          call logmsg(log_error, &
+               "ERROR in init_profile(): the optional z_scale_up parameter "//&
+               "is only usefull is case of upward z_sq extrapolation "//&
+               "for profile: "//trim(profile%name))
           error_flag = error_programming
           return
        endif
@@ -340,22 +354,25 @@ contains
        END IF
 
        IF (profile%interpolation_type .eq. interp_type_log) THEN
-          print *,"ERROR: you are trying to use a log interpolation on"
-          print *,"ERROR: direction data, which makes no sence ..."
+          call logmsg(log_error, &
+               "ERROR: you are trying to use a log interpolation on "//&
+               "direction data, which makes no sense ...")
           error_flag = error_programming
           return
        END IF
 
        IF (profile%extrapolation_type_down .eq. extrap_type_log) THEN
-          print *,"ERROR: you are trying to use a downward log extrapolation"
-          print *,"ERROR: on direction data, which makes no sence ..."
+          call logmsg(log_error, &
+               "ERROR: you are trying to use a downward log extrapolation "//&
+               "on direction data, which makes no sense ...")
           error_flag = error_programming
           return
        END IF
 
        IF (profile%extrapolation_type_up .eq. extrap_type_log) THEN
-          print *,"ERROR: you are trying to use an upward log extrapolation"
-          print *,"ERROR: on direction data, which makes no sence ..."
+          call logmsg(log_error, &
+               "ERROR: you are trying to use an upward log extrapolation "//&
+               "on direction data, which makes no sense ...")
           error_flag = error_programming
           return
        END IF
@@ -363,9 +380,10 @@ contains
     ELSE
        IF (present(DirectionJump)) THEN
           IF (profile%verbosity .ge. InterpolateVerbosityWarn) THEN
-             print *,"WARNING: option DirectionJump is set for this profile"
-             print *,"but this has no effect without setting"
-             print *,"the option DirectionData..."
+             call logmsg(log_science_warn, &
+                  "WARNING: option DirectionJump is set for this profile "//&
+                  "but this has no effect without setting "//&
+                  "the option DirectionData...")
           END IF
        END IF
     ENDIF
@@ -379,16 +397,21 @@ contains
     
   end subroutine init_profile
     !  #]
-  subroutine delete_profile(profile)
+  subroutine delete_profile(profile, error_flag)
     !  #[
     type(profile_type), intent(inout) :: profile
+    integer, intent(out) :: error_flag
+    
+    error_flag = no_error
 
     ! check the canary !
     if (profile%struct_was_properly_initialised .ne. profile_canary) then
        ! profile%verbosity is also undefined now, so I cannot use this here
-       print *,"WARNING: this profile was not properly initialised"
-       print *,"for profile: "//trim(profile%name)
-       print *,"only nullifying it ...."
+       call logmsg(log_error,&
+            "ERROR in delete_profile: "//&
+            "this profile was not properly initialised "//&
+            "for profile: "//trim(profile%name))
+       error_flag = error_programming
     else
        !print *,"deallocating the components of this profile ..."
        if (associated(profile%z   )) deallocate(profile%z   )
@@ -430,38 +453,46 @@ contains
     ! init
     error_flag = no_error
 
-    write(fileunit,"(a)",err=999) "REALACC(12)"
-
     ! check the canary !
     if (profile%struct_was_properly_initialised .ne. profile_canary) then
        ! profile%verbosity is also undefined now, so I cannot use this here
-       call logmsg(log_warn,&
+       call logmsg(log_error,&
             "WARNING: this profile was not properly initialised "//&
-            "for profile: "//trim(profile%name)//"; not printing it ....")
+            "for profile: "//trim(profile%name)//&
+            "; This is a programming error! Not printing it ....")
+       error_flag = error_programming
        return
     end if
+
+    write(fileunit,"(a)",err=999) "REALACC(12)"
 
     write(txt,*,err=998) profile%size
     write(fileunit,"(a)",err=999) trim(prefix)//&
          "%size                   = "//trim(adjustl(txt))
 
     s=profile%size
-    if (PrintAll .or. (s .le. 1)) then
-       step=1
-    else
-       step = s - 1
-    end if
-    DO i=1,step
-       write(txt,*,err=998) i
-       write(txt2,*,err=998) profile%z(i)
-       write(txt3,*,err=998) profile%data(i)
-
+    if (s .eq. 0) then
        write(fileunit,"(a)",err=999) trim(prefix)//&
-            "%z("//trim(adjustl(txt))//") = "//trim(adjustl(txt2))//&
-            "; "//trim(prefix)//&
-            "%data("//trim(adjustl(txt))//") = "//trim(adjustl(txt3))
-    END DO
-
+            "profile%z [contains no data]"
+       write(fileunit,"(a)",err=999) trim(prefix)//&
+            "profile%data [contains no data]"
+    else
+       if (PrintAll .or. (s .le. 1)) then
+          step=1
+       else
+          step = s - 1
+       end if
+       DO i=1,step
+          write(txt,*,err=998) i
+          write(txt2,*,err=998) profile%z(i)
+          write(txt3,*,err=998) profile%data(i)
+          
+          write(fileunit,"(a)",err=999) trim(prefix)//&
+               "%z("//trim(adjustl(txt))//") = "//trim(adjustl(txt2))//&
+               " "//trim(prefix)//&
+               "%data("//trim(adjustl(txt))//") = "//trim(adjustl(txt3))
+       END DO
+    END if
     write(txt,*,err=998) profile%last_used_level
     write(fileunit,"(a)",err=999) trim(prefix)//&
          "%last_used_level        = "//trim(adjustl(txt))
@@ -579,61 +610,6 @@ contains
     call AsciiWriteProfile(profile,fileunit_stdout,prefix,PrintAll,error_flag)
 
   end subroutine PrintProfile
-    !  #]
-! todo: phase out this old style print routine
-  subroutine print_profile(profile)
-    !  #[
-
-    type(profile_type), intent(in) :: profile
-
-    ! local variable
-    integer :: i
-
-    print *,"REALACC(12)"
-
-    ! check the canary !
-!    print *,"profile%struct_was_properly_initialised = ",&
-!             profile%struct_was_properly_initialised
-    if (profile%struct_was_properly_initialised .ne. profile_canary) then
-       ! profile%verbosity is also undefined now, so I cannot use this here
-       print *,"WARNING: this profile was not properly initialised"
-       print *,"for profile: "//trim(profile%name)
-       print *,"not printing it ...."
-       return
-    end if
-
-    print *,"profile%size                   = ",profile%size
-    DO i=1,profile%size
-       print *,"z = ",profile%z(i)," data = ",profile%data(i)
-    END DO
-    print *,"profile%last_used_level        = ",profile%last_used_level
-    print *,"profile%last_used_z            = ",profile%last_used_z
-    print *,"profile%interpolation_type     = ",profile%interpolation_type
-    if (profile%interpolation_type .eq. interp_type_spline) then
-       IF (associated(profile%b)) THEN
-          DO i=1,size(profile%b)
-             print *,"b = ",profile%b(i),"c = ",profile%c(i),"d = ",profile%d(i)
-          END DO
-       ELSE
-          print *,"b,c,d = [not associated]"
-       END IF
-    end if
-    print *,"profile%extrapolation_type_up   = ",&
-             profile%extrapolation_type_up
-    print *,"profile%extrapolation_type_down = ",&
-             profile%extrapolation_type_down
-    print *,"profile%max_extrapolation_z     = ",profile%max_extrapolation_z
-    print *,"profile%min_extrapolation_z     = ",profile%min_extrapolation_z
-    print *,"profile%z_scale_down            = ",profile%z_scale_down
-    print *,"profile%z_scale_up              = ",profile%z_scale_up
-    print *,"profile%IsDirectionData         = ",profile%IsDirectionData
-    print *,"profile%DirectionJump           = ",profile%DirectionJump
-    print *,"profile%name                    = ",trim(profile%name)
-    print *,"profile%verbosity               = ",profile%verbosity
-
-    print *,"ENDREALACC"
-
-  end subroutine print_profile
     !  #]
   subroutine convert_log_to_normal(profile, error_flag, below_this_is_zero)
     !  #[
@@ -1106,15 +1082,27 @@ contains
        !  #]
     case(interp_type_log)
        !  #[
+       ! check for zeroes or negatives in values for interpolation
+       if ((data_below .lt. ZeroEpsilon) .or. &
+           (data_above .lt. ZeroEpsilon)) then
+          print *,"ERROR in interpolate()"
+          print *,"encountered (allmost) zero or negative numbers"
+          print *,"for profile: "//trim(profile%name)
+          print *,"This is not allowed for interpolation type: interp_type_log"
+          print *,"Returning with missing value"
+          value = missing_indicator_real
+          return
+       end if
+       
        log_data_below = LOG10(data_below)
        log_data_above = LOG10(data_above)
-
+       
        ! calculate the log data delta
        delta_log_data = log_data_above - log_data_below ! log data difference
-
+       
        ! do the actual interpolation on the log10 values
        log_value = log_data_below + (wanted_z - z_below)*delta_log_data/delta_z
-
+       
        ! check for underflow problems
        if (log_value .lt. -37._r8_) then
           if (profile%verbosity .ge. InterpolateVerbosityWarn) then

@@ -4,7 +4,7 @@ SUBROUTINE print_obs_odb(log_io,&
  & obs, number_of_obs,&
  & title, is_hollerith) 
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
@@ -14,14 +14,14 @@ INTEGER(KIND=JPIM), intent(in) :: log_io
 INTEGER(KIND=JPIM), intent(in) :: nfirst_to_print
 character(len=*), intent(in)   :: message
 INTEGER(KIND=JPIM), intent(in) :: number_of_obs
-REAL(KIND=JPRB), intent(in)    :: obs(:,0:)
+REAL(KIND=JPRD), intent(in)    :: obs(:,0:)
 character(len=*), intent(in), optional :: title(:)
 logical,          intent(in), optional :: is_hollerith(:)
 ! === END OF INTERFACE BLOCK ===
 INTEGER(KIND=JPIM) :: n, k, i, j, dim2, itmp
 CHARACTER (LEN = 80) ::  fmt
 CHARACTER (LEN = 4) ::   c
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('PRINT_OBS_ODB',0,ZHOOK_HANDLE)
 #ifdef VPP

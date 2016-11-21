@@ -1,5 +1,5 @@
 SUBROUTINE getatdb(cdretr, kset, kinfo, kinfolen)
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE oml_mod
 USE odb_module
@@ -30,7 +30,7 @@ character(len=80) ::  cltable
 character(len=128), allocatable :: clvar(:)
 character(len=len(cdretr)+20) clhook
 INTEGER(KIND=JPIM) :: ilen_clhook
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 #include "activedb.h"
 #include "openmp_obs.h"

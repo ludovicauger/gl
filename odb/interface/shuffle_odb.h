@@ -1,5 +1,5 @@
 INTERFACE
-SUBROUTINE SHUFFLE_ODB(ydgeometry, log_io, dbase_in, dbase_out, &
+SUBROUTINE SHUFFLE_ODB(ydodb, ydgeometry, log_io, dbase_in, dbase_out, &
                        force_writable, force_swapout, &
                        kandat, kantim, knmxupd, &
                        ktbmar, ktfmar, &
@@ -7,11 +7,13 @@ SUBROUTINE SHUFFLE_ODB(ydgeometry, log_io, dbase_in, dbase_out, &
                        kprocA, kprocB, &
                        KWTMETHOD, LdWTINDEP, LdWTREMAP, LIFS, kobs_averaged, &
                        force_all)
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM
 USE GEOMETRY_MOD, ONLY : GEOMETRY
+USE DBASE_MOD, ONLY : DBASE
 
 implicit none
 
+CLASS(DBASE), INTENT(INOUT) :: ydodb
 TYPE(GEOMETRY), INTENT(IN)  :: ydgeometry
 INTEGER(KIND=JPIM), intent(in) :: log_io, kprocA, kprocB
 INTEGER(KIND=JPIM), intent(inout) :: kandat, kantim, num_time_slots

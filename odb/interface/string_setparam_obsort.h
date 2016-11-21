@@ -1,7 +1,7 @@
 SUBROUTINE string_setparam_obsort(&
     &log_io, symbol_name, string_value, error_code)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM
 
 IMPLICIT NONE
 

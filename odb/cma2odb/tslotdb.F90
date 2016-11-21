@@ -1,6 +1,6 @@
 SUBROUTINE tslotdb(&
  & KREP, KDATE, KTIME, KTSLOT, KNUMTSL, KTSL, flag60sec) 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE odbsort, ONLY : keysort
@@ -28,7 +28,7 @@ logical, save :: first_time = .TRUE.
 !-- 1 min resolution : An intentional "bug" to maintain compatibility with the old OBSORT
 INTEGER(KIND=JPIM), parameter :: itsl_resol_default = 60 ! units == seconds
 INTEGER(KIND=JPIM), save :: itsl_resol
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('TSLOTDB',0,ZHOOK_HANDLE)
 KTSLOT(:) = 0

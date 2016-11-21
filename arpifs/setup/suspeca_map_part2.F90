@@ -21,19 +21,19 @@ USE YOMIO_SERV, ONLY : IO_SERV_C001
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT)            :: YDGEOMETRY
-INTEGER (KIND=JPIM),      INTENT (OUT)   :: KREP
+TYPE(GEOMETRY)        ,   INTENT (IN)    :: YDGEOMETRY
+INTEGER (KIND=JPIM)   ,   INTENT (OUT)   :: KREP
 TYPE (SUSPECA_MAP_CTX),   INTENT (INOUT) :: YDSUSPCTX
-REAL(KIND=JPRB),          INTENT (OUT)   :: PSPVOR(:,:) 
-REAL(KIND=JPRB),          INTENT (OUT)   :: PSPDIV(:,:) 
-REAL(KIND=JPRB),          INTENT (OUT)   :: PSPT(:,:) 
-REAL(KIND=JPRB),          INTENT (OUT)   :: PSPGFL(:,:,:) 
-REAL(KIND=JPRB),          INTENT (INOUT) :: PSPSP(:) 
-REAL(KIND=JPRB),          INTENT (OUT)   :: PSPOR(:) 
-REAL(KIND=JPRB),          INTENT (OUT)   :: PSPSPD(:,:) 
-REAL(KIND=JPRB),          INTENT (OUT)   :: PSPSVD(:,:) 
-REAL(KIND=JPRB),          INTENT (OUT)   :: PSPUB(:) 
-REAL(KIND=JPRB),          INTENT (OUT)   :: PSPVB(:) 
+REAL(KIND=JPRB)       ,   INTENT (OUT)   :: PSPVOR(:,:) 
+REAL(KIND=JPRB)       ,   INTENT (OUT)   :: PSPDIV(:,:) 
+REAL(KIND=JPRB)       ,   INTENT (OUT)   :: PSPT(:,:) 
+REAL(KIND=JPRB)       ,   INTENT (OUT)   :: PSPGFL(:,:,:) 
+REAL(KIND=JPRB)       ,   INTENT (INOUT) :: PSPSP(:) 
+REAL(KIND=JPRB)       ,   INTENT (OUT)   :: PSPOR(:) 
+REAL(KIND=JPRB)       ,   INTENT (OUT)   :: PSPSPD(:,:) 
+REAL(KIND=JPRB)       ,   INTENT (OUT)   :: PSPSVD(:,:) 
+REAL(KIND=JPRB)       ,   INTENT (OUT)   :: PSPUB(:) 
+REAL(KIND=JPRB)       ,   INTENT (OUT)   :: PSPVB(:) 
 
 #include "io_serv_map_recv_part2.intfb.h"
 #include "suspeca_fixup.intfb.h"

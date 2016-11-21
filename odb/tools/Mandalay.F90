@@ -24,7 +24,7 @@
 
 PROGRAM mandalay
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 use yomcoctp
 
@@ -33,7 +33,7 @@ implicit none
 character(len=20) :: dbname 
 character :: l_version*4, l_degre*1
 INTEGER(KIND=JPIM) :: iversion,idegre,ibig
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 ! lecture des informations exterieures 
 !-----------------------------------------
@@ -78,8 +78,8 @@ END PROGRAM mandalay
 SUBROUTINE mandalay_lecture(dbname,kdegre)
 
 USE ODB_MODULE
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPIM, JPRD
+USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 
 implicit none
 
@@ -87,12 +87,12 @@ implicit none
 character :: dbname*20
 INTEGER(KIND=JPIM) :: kdegre, ihandle, nbpool, irc, nbval, nbvar
 INTEGER(KIND=JPIM) :: imyproc, inproc, ligne, ivar, idirect
-REAL(KIND=JPRB) :: raddeg
-REAL(KIND=JPRB), allocatable :: ROBODY(:,:)
+REAL(KIND=JPRD) :: raddeg
+REAL(KIND=JPRD), allocatable :: ROBODY(:,:)
 character(len=64) :: clvecteur(2)
 INTEGER(KIND=JPIM) :: indexvecteur(2), MDBLAT, MDBLON
 CHARACTER (LEN = 1) :: l_direct
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('MANDALAY_LECTURE',0,ZHOOK_HANDLE)
 raddeg = 180./(2.*asin(1.))
@@ -155,8 +155,8 @@ SUBROUTINE mandalay_biglect(dbname,kdegre)
 !  D. Puech   CNRM/GMAP/OBS1    11/2001
 !-------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPIM, JPRD
+USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 
 USE ODB_MODULE, only : ODB_init, ODB_open, ODB_addview, ODB_select, &
    &             ODB_cancel, ODB_close, ODB_end, ODB_swapout
@@ -167,13 +167,13 @@ implicit none
 character(len=20), INTENT(IN) :: dbname
 INTEGER(KIND=JPIM) :: ihandle, nbpool, irc, nbval, nbvar, ipool
 INTEGER(KIND=JPIM) :: imyproc, inproc, ligne, ivar, kdegre, idirect
-REAL(KIND=JPRB) :: raddeg
-REAL(KIND=JPRB), allocatable :: ROBODY(:,:)
+REAL(KIND=JPRD) :: raddeg
+REAL(KIND=JPRD), allocatable :: ROBODY(:,:)
 character(len=64) :: clvecteur(2)
 INTEGER(KIND=JPIM) :: indexvecteur(2), MDBLAT, MDBLON
 CHARACTER (LEN = 1) :: l_direct
 CHARACTER (LEN = 13) :: ficname
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('MANDALAY_BIGLECT',0,ZHOOK_HANDLE)
 raddeg = 180./(2.*asin(1.))
@@ -236,7 +236,7 @@ SUBROUTINE mandalay_update(dbname,l_version)
 !-------------------------------------------------------------
 
 USE ODB_MODULE
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRD
 USE ODB_MODULE, ONLY : ODB_ADDVIEW
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -245,10 +245,10 @@ implicit none
 character :: dbname*20, l_version*4 
 INTEGER(KIND=JPIM) :: ihandle, nbpool, irc, nbval, nbvar, inbv
 INTEGER(KIND=JPIM) :: imyproc, inproc, ivlue, iaction, ipos
-REAL(KIND=JPRB), allocatable :: ROBODY(:,:)
+REAL(KIND=JPRD), allocatable :: ROBODY(:,:)
 character(len=64) :: clvecteur(2), cformat(3), caction(2)
 INTEGER(KIND=JPIM) :: indexvecteur(2), MDB_update(2), j
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('MANDALAY_UPDATE',0,ZHOOK_HANDLE)
 cformat(1)='update zone'
@@ -339,8 +339,8 @@ SUBROUTINE mandalay_gene(CD_DBNAME)
 !  D. Puech   CNRM/GMAP/OBS1    11/2001
 !-------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPIM, JPRD
+USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 
 USE YOMDB
 USE YOMCMDDR, ONLY : NCD1OT,  NCD1OD, NCD1TSL_NUMSLOTS
@@ -360,9 +360,8 @@ INTEGER(KIND=JPIM) :: islot, nbslot, ipos, ident, isensor, inbptot, ipmin, ipmax
 INTEGER(KIND=JPIM) :: itnbobs(11),itnbtype(11,350),itstath(11,350,2),itstatb(11,200,2),itnbsatob(800,3)
 INTEGER(KIND=JPIM) :: itnbtovs(800,0:29), itnbvar(11,200), itnbslot(11), inbwag
 INTEGER(KIND=JPIM) :: itpo(2,500), irst, iproc, idsta
-REAL(KIND=JPRB) :: zinfo(0)
 character :: ch_obs(11)*7, ch_mess(350)*20, ch_sat(800)*20, ch_var(200)*20
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 #include "openmp_obs.h"
 
@@ -445,12 +444,12 @@ itpo(:,:)=0
 ! table DDRS
 !--------------------------
 !*AF DDRS table removed from ODB
-!*AF 12/04/2010 call getdb('DDRS',0,iret,info,0,zinfo,0,-1,-1,-1,-1,-1,-1)
+!*AF 12/04/2010 call getdb('DDRS',0,iret,info,0,-1,-1,-1,-1,-1,-1)
 !*AF 12/04/2010 write(ch1,'(i8)') int(ROBDDR(NCD1OD,MDB_BULKDATA_AT_DDRS))
 !*AF 12/04/2010 write(ch2,'(i2)') int(ROBDDR(NCD1OT,MDB_BULKDATA_AT_DDRS))/10000
 !*AF 12/04/2010 write(10,101) ch1(7:8),ch1(5:6),ch1(1:4),ch2,CD_DBNAME
 !*AF 12/04/2010 nbslot=int(ROBDDR(NCD1TSL_NUMSLOTS,MDB_BULKDATA_AT_DDRS))
-!*AF 12/04/2010 call putdb('DDRS',0,iret,info,0,zinfo,0)
+!*AF 12/04/2010 call putdb('DDRS',0,iret,info,0)
 
 do islot=1,nbslot ! boucle sur le nombre de timeslot
   ipos=22+(islot-1)*7
@@ -459,7 +458,7 @@ do islot=1,nbslot ! boucle sur le nombre de timeslot
 ! vue mandalay_gene
 !--------------------------
   iret=0
-  call getdb('MANDALAY',0,iret,info,0,zinfo,0,-1,islot,-1,-1,-1,-1)
+  call getdb('MANDALAY',0,iret,info,0,-1,islot,-1,-1,-1,-1)
 
 ! decomptes
 !-------------------
@@ -503,7 +502,7 @@ do islot=1,nbslot ! boucle sur le nombre de timeslot
     enddo
   enddo
 
-  call putdb('MANDALAY',0,iret,info,0,zinfo,0)
+  call putdb('MANDALAY',0,iret,info,0)
 
 enddo ! fin boucle timeslot
 do j=1,500

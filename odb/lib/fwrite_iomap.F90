@@ -1,6 +1,6 @@
 SUBROUTINE fwrite_iomap(khandle, kret)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE odb_module , tmp_fwrite_iomap => fwrite_iomap
@@ -27,7 +27,7 @@ character(len=maxfilen) :: CLiomap_file
 character(len=maxvarlen), allocatable :: cltable(:)
 INTEGER(KIND=JPIM), POINTER :: ioaid(:,:,:) ! Shorthand
 INTEGER(KIND=JPIM), ALLOCATABLE :: ipoolset(:)
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('FWRITE_IOMAP',0,ZHOOK_HANDLE)
 kret = 0

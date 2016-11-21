@@ -1,6 +1,6 @@
       PROGRAM BUFR_SCREEN_SSMIS_1d
       
-      USE PARKIND1  ,ONLY : JPIM     ,JPRB
+      USE PARKIND1  ,ONLY : JPIM     ,JPRD
 !     USE YOMLUN    ,ONLY : NULOUT, NULERR
       USE BUFR_MODULE
 
@@ -40,9 +40,9 @@
 !     11-Feb-2014  M. Kazumori    Azimuth angle computation
 !     21-Oct-2014  A. Geer        Make azimuth more robust to bad BUFR
 
-      REAL    (KIND=JPRB), DIMENSION (KVALS)  :: ZVALUES (KVALS)         
+      REAL    (KIND=JPRD), DIMENSION (KVALS)  :: ZVALUES (KVALS)         
       
-      REAL    (KIND=JPRB) :: ZLAT, ZLON, ZDUM ,ZSURF, ZRAIN
+      REAL    (KIND=JPRD) :: ZLAT, ZLON, ZDUM ,ZSURF, ZRAIN
       INTEGER  IY,IM,ID,IH,IMN,IDAY,ITIME
       INTEGER (KIND=JPIM) :: I_LINE_THIN, I_FOV_THIN, I_ZSURF
       INTEGER (KIND=JPIM) :: IUNIT, IOUNIT, I_MESSAGE, I_SUBSET, J_SUBSET, IEL, IK, IC
@@ -52,9 +52,9 @@
     
 !     Satellite azimuth angle calc.
       INTEGER (KIND=JPIM),PARAMETER :: SCANNUM=60  ! SSMIS from UK MetOffice
-      REAL    (KIND=JPRB),DIMENSION(SCANNUM) :: LAT_SCAN(SCANNUM)
-      REAL    (KIND=JPRB),DIMENSION(SCANNUM) :: LON_SCAN(SCANNUM)
-      REAL    (KIND=JPRB),DIMENSION(SCANNUM) :: AZM_SCAN(SCANNUM)
+      REAL    (KIND=JPRD),DIMENSION(SCANNUM) :: LAT_SCAN(SCANNUM)
+      REAL    (KIND=JPRD),DIMENSION(SCANNUM) :: LON_SCAN(SCANNUM)
+      REAL    (KIND=JPRD),DIMENSION(SCANNUM) :: AZM_SCAN(SCANNUM)
       INTEGER (KIND=JPIM) :: IAZ
 
 #include "obs_az_ang_cal_conic.h"
@@ -154,9 +154,9 @@
                       IFOV  = VALUES (IOFF+10) 
 
 ! Fix for too large values of VALUES
-                      IF(VALUES (IOFF+9) > 1.0E9_JPRB)THEN
+                      IF(VALUES (IOFF+9) > 1.0E9_JPRD)THEN
                         write(0,*)'Scanline number missing in bufr file:',VALUES (IOFF+9), I_MESSAGE, IK
-                        ISCAN=-99999_JPRB
+                        ISCAN=-99999_JPRD
                       ELSE
                         ISCAN = VALUES (IOFF+ 9)
                       ENDIF
@@ -177,7 +177,7 @@
 
                       IF (ZLAT  <=  90.0  .AND. ZLAT  >=  -90.0 .AND. &
                         &   ZLON  <= 180.0  .AND. ZLON  >= -180.0 .AND. &
-                        &   ISCAN /= -99999_JPRB .AND. &
+                        &   ISCAN /= -99999_JPRD .AND. &
                         &   MOD (ISCAN,I_LINE_THIN) == 0          .AND. &
                         &   MOD (IFOV ,I_FOV_THIN ) == 0) THEN   
  

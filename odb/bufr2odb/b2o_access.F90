@@ -13,8 +13,8 @@ function b2o_is_missing(handle, descriptor, offset, rank, group) result(missing)
     integer(kind=b2o_int) :: index
     integer(kind=b2o_int) :: f, g, r
     real(kind=b2o_double) :: value
-    real(kind=b2o_double) :: hook_handle
-    character(len=*), parameter :: hook_label = "b2o_is_missing"
+    ! real(kind=b2o_double) :: hook_handle
+    ! character(len=*), parameter :: hook_label = "b2o_is_missing"
 
     ! if (lhook) call dr_hook(hook_label, 0, hook_handle)
 
@@ -46,19 +46,25 @@ function b2o_is_missing(handle, descriptor, offset, rank, group) result(missing)
 
 end function
 
-function b2o_any_missing(handle, descriptors) result(any_missing)
+function b2o_any_missing(handle, descriptors, rank) result(any_missing)
 
     use b2o_internal, ignore => b2o_any_missing
     implicit none
     type(b2o_handle_t), intent(in) :: handle
     integer(kind=b2o_int), dimension(:), intent(in) :: descriptors
-    integer(kind=b2o_int) :: i
+    integer(kind=b2o_int), intent(in), optional :: rank
+    integer(kind=b2o_int) :: i, r
     logical :: any_missing
 
     any_missing = .false.
 
+    r = 1
+    if (present(rank)) then
+        r = rank
+    end if
+
     do i = 1, size(descriptors)
-        if (b2o_is_missing(handle, descriptors(i))) then
+        if (b2o_is_missing(handle, descriptors(i), rank=r)) then
             any_missing = .true.
             exit
         end if
@@ -76,8 +82,8 @@ function b2o_is_present(handle, descriptor, rank) result(is_present)
     logical :: is_present
 
     integer(kind=b2o_int) :: r
-    real(kind=b2o_double) :: hook_handle
-    character(len=*), parameter :: hook_label = "b2o_is_present"
+    ! real(kind=b2o_double) :: hook_handle
+    ! character(len=*), parameter :: hook_label = "b2o_is_present"
 
     ! if (lhook) call dr_hook(hook_label, 0, hook_handle)
 
@@ -172,8 +178,8 @@ function b2o_get_int(handle, descriptor, offset, rank, group) result(value)
     integer(kind=b2o_int) :: value
     integer(kind=b2o_int) :: index, r, f, g
     real(kind=b2o_double) :: v
-    real(kind=b2o_double) :: hook_handle
-    character(len=*), parameter :: hook_label = "b2o_get_int"
+    ! real(kind=b2o_double) :: hook_handle
+    ! character(len=*), parameter :: hook_label = "b2o_get_int"
 
     ! if (lhook) call dr_hook(hook_label, 0, hook_handle)
 
@@ -219,8 +225,8 @@ function b2o_get_real(handle, descriptor, offset, rank, group) result(value)
 
     integer(kind=b2o_int) :: index
     integer(kind=b2o_int) :: f, r, g
-    real(kind=b2o_double) :: hook_handle
-    character(len=*), parameter :: hook_label = "b2o_get_real"
+    ! real(kind=b2o_double) :: hook_handle
+    ! character(len=*), parameter :: hook_label = "b2o_get_real"
 
     ! if (lhook) call dr_hook(hook_label, 0, hook_handle)
 
@@ -267,7 +273,7 @@ subroutine b2o_get_string(handle, descriptor, value)
     index = b2o_search(handle, descriptor, 1, 0, 1)
 
     if (index /= 0) then
-        index = handle%unboxed_values(index) / 1000
+        index = int(handle%unboxed_values(index)) / 1000
         value = handle%cvals(index)
     end if
 
@@ -351,17 +357,18 @@ function b2o_find_group(handle, operator, index, value, last) result(group)
 
 end function
 
-function b2o_get_datetime(handle, date, time) result(success)
+function b2o_get_datetime(handle, date, time, rank) result(success)
 
     use b2o_internal, ignore => b2o_get_datetime
     implicit none
     type(b2o_handle_t), intent(in) :: handle
     integer(kind=b2o_int), intent(out) :: date
     integer(kind=b2o_int), intent(out) :: time
+    integer(kind=b2o_int), intent(in), optional :: rank
     logical :: success
+    integer(kind=b2o_int) :: r
     integer(kind=b2o_int) :: year, month, day
     integer(kind=b2o_int) :: hour, minute, second
-    real(kind=b2o_double) :: r_second
     real(kind=b2o_double) :: hook_handle
     character(len=*), parameter :: hook_label = "b2o_get_datetime"
 
@@ -369,7 +376,12 @@ function b2o_get_datetime(handle, date, time) result(success)
 
     success = .true.
 
-    if (b2o_any_missing(handle, (/004001, 004002, 004003/))) then
+    r = 1
+    if (present(rank)) then
+        r = rank
+    end if
+
+    if (b2o_any_missing(handle, (/004001, 004002, 004003/), rank=r)) then
         call b2o_log(handle, B2O_WARNING, "Date not complete")
         success = .false.
     end if
@@ -377,28 +389,28 @@ function b2o_get_datetime(handle, date, time) result(success)
     date = ODB_MISSING_INT
 
     if (success) then
-        year = b2o_get_int(handle, 004001)
-        month = b2o_get_int(handle, 004002)
-        day = b2o_get_int(handle, 004003)
+        year = b2o_get_int(handle, 004001, rank=r)
+        month = b2o_get_int(handle, 004002, rank=r)
+        day = b2o_get_int(handle, 004003, rank=r)
         date = year * 10000 + month * 100 + day
     end if
 
-    if (b2o_any_missing(handle, (/004004, 004005/))) then
+    if (b2o_any_missing(handle, (/004004, 004005/), rank=r)) then
         call b2o_log(handle, B2O_WARNING, "Time not complete")
         success = .false.
     end if
 
     second = 0
 
-    if (.not.b2o_is_missing(handle, 004006)) then
-        second = nint(min(59.d0, b2o_get_real(handle, 004006)))
+    if (.not.b2o_is_missing(handle, 004006, rank=r)) then
+        second = nint(min(59.d0, b2o_get_real(handle, 004006, rank=r)))
     end if
 
     time = ODB_MISSING_INT
 
     if (success) then
-        hour = b2o_get_int(handle, 004004)
-        minute = b2o_get_int(handle, 004005)
+        hour = b2o_get_int(handle, 004004, rank=r)
+        minute = b2o_get_int(handle, 004005, rank=r)
         time = hour * 10000 + minute * 100 + second
     end if
 
@@ -496,6 +508,11 @@ subroutine b2o_get_rdbflag(handle, descriptor, skip, rdbflag, offset, rank)
 
     if (lhook) call dr_hook(hook_label, 0, hook_handle)
 
+    if (descriptor == 0) then
+      if (lhook) call dr_hook(hook_label, 1, hook_handle)
+      return
+    end if
+
     g = b2o_find_group(handle, 222000)
 
     if (g /= 2) then
@@ -547,7 +564,7 @@ function b2o_search(handle, descriptor, rank, offset, group) result(index)
     r = 0
     index = 0
 
-    if (group > handle%kapp .or. group < 1) return
+    if (descriptor == 0 .or. group > handle%kapp .or. group < 1) return
 
     do i = 1, handle%kbox
         if (handle%unboxed_descriptors(i) == descriptor) then

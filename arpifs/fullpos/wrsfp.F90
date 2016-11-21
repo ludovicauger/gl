@@ -79,8 +79,8 @@ USE YOMTAG, ONLY : MTAG_MFIO_WRSFP
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
-TYPE(TSURF), INTENT(INOUT) :: YDSURF
+TYPE(GEOMETRY)    ,INTENT(IN)    :: YDGEOMETRY
+TYPE(TSURF)       ,INTENT(INOUT) :: YDSURF
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 !     ILEV    : field level to be written out on file
 !     IPTR    : pointer of each subdomain in the global overdimensionned

@@ -21,5 +21,6 @@ CREATE VIEW obsort_smos AS
       OR ($all = 0 AND report_status.active = 1)
       OR ($all = 2 ) )
      AND  paral($pe, target)
+     ORDERBY seqno
 ;
 

@@ -5,7 +5,7 @@ SUBROUTINE msgpass_loaddata(khandle, kret)
 
 ! P. Marguinaud : 10-10-2013 : Nullify pointers
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD,   JPIB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 use oml_mod, only : oml_set_lock, oml_unset_lock, oml_my_thread
 USE odb_module
@@ -57,24 +57,25 @@ INTEGER(KIND=JPIM), pointer     :: incore(:)
 !J---Start---
 INTEGER(KIND=JPIM), parameter   :: MMSGSND = 1000
 INTEGER(KIND=JPIM), pointer     :: jncore(:)
-INTEGER(KIND=JPIM)              :: MJNCORE = 10000000
-INTEGER(KIND=JPIM)              :: msgoff, msgsnd, njmax
+INTEGER(KIND=JPIB)              :: MJNCORE = 10000000
+INTEGER(KIND=JPIM)              :: msgoff, msgsnd 
+INTEGER(KIND=JPIB)              :: njmax
 INTEGER(KIND=JPIM)              :: jsendreq(MMSGSND)
 !J---End---
 INTEGER(KIND=JPIM), save        :: hc32(0:1) = (/0,0/) ! "HC32" & its reverse/byteswap (to be filled) 
 INTEGER(KIND=JPIM), parameter   :: reset_updated_flag = 1
 INTEGER(KIND=JPIM), POINTER     :: ioaid(:,:,:) ! A shorthand notation
-REAL(KIND=JPRB), allocatable    :: data_bytes(:) ! nactive_tables
-REAL(KIND=JPRB)                 :: datavolume(0:ODBMP_nproc), waltim(2), sum_datavolume
+REAL(KIND=JPRD), allocatable    :: data_bytes(:) ! nactive_tables
+REAL(KIND=JPRD)                 :: datavolume(0:ODBMP_nproc), waltim(2), sum_datavolume
 INTEGER(KIND=JPIM)              :: nfiles, idummy_arr(1), npermcnt
 INTEGER(KIND=JPIM), allocatable :: perm_list(:), global_pool_offset(:)
 logical, allocatable            :: LL_poolmask(:), LL_filemask(:), LL_lastpool(:)
-REAL(KIND=JPRB), external       :: util_walltime  ! now [23/1/04] from ifsaux/support/drhook.c
+REAL(KIND=JPRD), external       :: util_walltime  ! now [23/1/04] from ifsaux/support/drhook.c
 INTEGER(KIND=JPIM)              :: fast_physproc, xfast, nfblk, irefblk
 INTEGER(KIND=JPIM)              :: imp_type
 LOGICAL                         :: L2,L3,L4
 INTEGER(KIND=JPIM)              :: nfileno
-REAL(KIND=JPRB)                 :: ZHOOK_HANDLE
+REAL(KIND=JPRD)                 :: ZHOOK_HANDLE
 
 
 fast_physproc(xfast) = mod(xfast-1,ODBMP_nproc)+1

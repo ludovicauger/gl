@@ -111,9 +111,6 @@ REAL(KIND=JPRB) :: &
   & ZM(KLON,KLEV)     , &  ! layer depth                                      (km)
   & ZDMULT(KLON,KLEV)
 
-INTEGER(KIND=JPIM) :: &
-  & IND1      ! Random index
-
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "mcica_cld_generator.intfb.h"

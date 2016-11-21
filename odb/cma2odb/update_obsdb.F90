@@ -1,10 +1,10 @@
-SUBROUTINE UPDATE_OBSDB(YDGEOMETRY,KLOG_IO, DBNAME_IN, DBNAME_OUT, LDTRANSFORM,&
+SUBROUTINE UPDATE_OBSDB(YDODB,YDGEOMETRY,KLOG_IO, DBNAME_IN, DBNAME_OUT, LDTRANSFORM,&
  & FORCE_WRITABLE, FORCE_SWAPOUT,&
  & KANDAT, KANTIM, KNMXUPD, KNUMTSL, LDFEEDBACK, LIFS) 
 !     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
-USE PARKIND1  , ONLY : JPIM     ,JPRB
+USE PARKIND1  , ONLY : JPIM     ,JPRD
 USE YOMHOOK   , ONLY : LHOOK,   DR_HOOK
 
 USE PARCMA    , ONLY : JPMXOTP, JPMXUP
@@ -15,6 +15,7 @@ USE YOMCMDDR
 USE YOMCOCTP
 USE ODBUTIL   , ONLY : ODB_GETVAL
 USE YOMCMA    , ONLY : NRESUPD
+USE DBASE_MOD , ONLY : DBASE
 
 IMPLICIT NONE
 #include "getactivedb.h"
@@ -29,6 +30,7 @@ IMPLICIT NONE
 #include "setactivedb.h"
 #include "grid_nearest.h"
 
+CLASS(DBASE), INTENT(INOUT)     :: YDODB
 TYPE(GEOMETRY), INTENT(IN)      :: YDGEOMETRY
 CHARACTER(LEN=*)  , INTENT(IN)  :: DBNAME_IN, DBNAME_OUT
 LOGICAL           , INTENT(OUT) :: LDTRANSFORM
@@ -40,7 +42,6 @@ INTEGER(KIND=JPIM)              :: IRET, IVERSION, I, J, IROWS, ICOLS, RC, ITYPE
 INTEGER(KIND=JPIM)              :: ISTART_POOL, IEND_POOL
 INTEGER(KIND=JPIM)              :: LEN_PRED, LEN_SLEV, LEN_MLEV, LEN_BODY
 INTEGER(KIND=JPIM)              :: INFO(4)
-REAL(KIND=JPRB)                 :: ZINFO(0)
 LOGICAL                         :: LLSIMULATED_PRESENT, LLTRANSFORM
 LOGICAL                         :: LLECMA_UPDATE_CASE, LLDDR_INIT, LLMAKE_TSLOTINDEX
 LOGICAL                         :: LLHAS_ERRSTAT, LL_ONEGO
@@ -62,7 +63,7 @@ CHARACTER(LEN=8)                :: CLENV
 INTEGER(KIND=JPIM)              :: INSERT,INVAR,INVAL,INBIT
 INTEGER(KIND=JPIM), ALLOCATABLE :: JOFF(:), JOFFTSL(:), JTSLCNT(:), JCOUNT(:)
 INTEGER(KIND=JPIM)              :: INUMTSL, IOFF, ITID, IOUT_OF_RANGE, ICNT, ISUM
-REAL(KIND=JPRB)                 :: ZHOOK_HANDLE
+REAL(KIND=JPRD)                 :: ZHOOK_HANDLE
 INSERT(INVAR,INVAL,INBIT) = IOR(INVAR,ISHFT(INVAL,INBIT))
 
 #include "openmp_obs.h"
@@ -120,7 +121,7 @@ IF (ODBMP_MYPROC == 1) WRITE(0,*)'*** No. of reserved updates = ',IMXUPD,', $NMX
 CALL UTIL_IGETENV('ODB_REPRODUCIBLE_SEQNO', IREPROD_DEFAULT, IREPROD)
 IF (ODBMP_MYPROC == 1) WRITE(0,*)'*** Assuming ODB_REPRODUCIBLE_SEQNO=',IREPROD
 
-IF (LECMWF .AND. IREPROD == 4) THEN
+IF (LECMWF .AND. ANY(IREPROD == (/4, 5/))) THEN
   LL_ONEGO = .FALSE.
   ISTART_POOL = 1
   IEND_POOL   = NMYPOOLS
@@ -137,11 +138,10 @@ IF (LECMWF) THEN
 
     IRET = 0
     IVERSION = 0
-    CALL GETDB('SIZE_HDR', IVERSION, IRET, INFO, 0, ZINFO, 0,&
-              & MDIDB, MDIDB, IPOOLNO, MDIDB, MDIDB, MDIDB) 
+    CALL GETDB('SIZE_HDR', IVERSION, IRET, INFO, 0, MDIDB, MDIDB, IPOOLNO, MDIDB, MDIDB, MDIDB) 
 
     IROWS = IRET
-    CALL PUTDB('SIZE_HDR', IVERSION, IRET, INFO, 0, ZINFO, 0)
+    CALL PUTDB('SIZE_HDR', IVERSION, IRET, INFO, 0)
 !
 ! How many rows in index table for this pool? --> same than in hdr table
 ! create table @index to be able to set distribtype = 1 for SSMI RAIN
@@ -201,8 +201,7 @@ DO JPOOL=ISTART_POOL,IEND_POOL
 
   IRET = 0
   IVERSION = 1
-  CALL GETDB('UPDATE_HDR', IVERSION, IRET, INFO, 0, ZINFO, 0,&
-            & MDIDB, MDIDB, IPOOLNO, MDIDB, MDIDB, MDIDB) 
+  CALL GETDB('UPDATE_HDR', IVERSION, IRET, INFO, 0, MDIDB, MDIDB, IPOOLNO, MDIDB, MDIDB, MDIDB) 
 
   IROWS = IRET
   IF (IROWS <= 0) GOTO 100
@@ -229,7 +228,7 @@ DO JPOOL=ISTART_POOL,IEND_POOL
 100 CONTINUE
 
   IRET = IROWS
-  CALL PUTDB('UPDATE_HDR', IVERSION, IRET, INFO, 0, ZINFO, 0)
+  CALL PUTDB('UPDATE_HDR', IVERSION, IRET, INFO, 0)
 ENDDO
 !*AF
 !************ Should redistribute data on model grid here
@@ -271,8 +270,7 @@ IF (.NOT.LL_ONEGO) THEN
 
     IRET = 0
     IVERSION = 3
-    CALL GETDB('UPDATE_HDR', IVERSION, IRET, INFO, 0, ZINFO, 0,&
-         & MDIDB, MDIDB, IPOOLNO, MDIDB, MDIDB, MDIDB) 
+    CALL GETDB('UPDATE_HDR', IVERSION, IRET, INFO, 0, MDIDB, MDIDB, IPOOLNO, MDIDB, MDIDB, MDIDB) 
 
 
     IROWS = IRET
@@ -288,13 +286,17 @@ IF (.NOT.LL_ONEGO) THEN
         IF (ILEN > 0) THEN
           CALL CRC32(ROBODY(JB1:JB2,MDBPPP),ILEN,ICHECKSUM)  ! Generate near-unique key over press@body
           CALL CRC32(ROBODY(JB1:JB2,MDBVAR),ILEN,ICHECKSUM)  ! .. and continue over obsvalue@body
+          IF (IREPROD == 5) THEN
+            CALL CRC32(ROBODY(JB1:JB2,MDBVNM),ILEN,ICHECKSUM)  ! .. and continue over varno@body
+            CALL CRC32(ROBODY(JB1:JB2,MDBOER),ILEN,ICHECKSUM)  ! .. and continue over obs_error@errstat
+          ENDIF
         ENDIF
         ROBHDR(JOBS,MDB_CHECKSUM_AT_HDR) = ICHECKSUM ! This goes back to dada-baas and we use it next with reprod_seqno_4.sql
         ROBHDR(JOBS, MDB_WINDOW_OFFSET)   =  IWINDOW_OFFSET ! set window offset to its right value
       ENDDO
     ENDIF
 
-    CALL PUTDB('UPDATE_HDR', IVERSION, IRET, INFO, 0, ZINFO, 0)
+    CALL PUTDB('UPDATE_HDR', IVERSION, IRET, INFO, 0)
   ENDDO
 ENDIF
 
@@ -396,7 +398,7 @@ IF (LLECMA_UPDATE_CASE) THEN
 
   ISEQNO_OFFSET = 0
   IF (KNUMTSL < 0) THEN ! All timeslots in one go
-    CALL REPROD_SEQNO(DBNAME_OUT, -1, -1, -1, ISEQNO_OFFSET) ! Global access to @hdr-data
+    CALL REPROD_SEQNO(YDODB, DBNAME_OUT, -1, -1, -1, ISEQNO_OFFSET) ! Global access to @hdr-data
   ELSE IF (KNUMTSL > 0) THEN
     ALLOCATE(JOFF(KNUMTSL),JOFFTSL(KNUMTSL),JTSLCNT(KNUMTSL),JCOUNT(KNUMTSL))
     JOFF(:) = 0
@@ -407,8 +409,7 @@ IF (LLECMA_UPDATE_CASE) THEN
     !-- Get global no. of spots per timeslot ordered w.r.t. largest timeslot first
     !   Zero-length timeslots in range [1..knumtsl] not present 
     !   ==> inumtsl, rather than knumtsl, is the effective no. of timeslots
-    CALL GETDB('OBSCOUNT',2,IRET,INFO,0,ZINFO,0,&
-       & -1, -1, -1, -1, -1, -1)
+    CALL GETDB('OBSCOUNT',2,IRET,INFO,0, -1, -1, -1, -1, -1, -1)
     INUMTSL = IRET
     IF (INUMTSL < 0 .OR. INUMTSL > KNUMTSL) THEN
       WRITE(0,*) '***Error in UPDATE_OBSDB: inumtsl > knumtsl ; inumtsl, knumtsl =',INUMTSL, KNUMTSL
@@ -436,7 +437,7 @@ IF (LLECMA_UPDATE_CASE) THEN
       CALL ABORTDB('UPDATE_OBSDB',"One or more timeslots provided twice from GETDB('OBSCOUNT',2,...)",&
            & ICNT)
     ENDIF
-    CALL PUTDB('OBSCOUNT',2,IRET,INFO,0,ZINFO,0)
+    CALL PUTDB('OBSCOUNT',2,IRET,INFO,0)
 
     IF (INUMTSL > 0) THEN
       JOFF(1) = 0
@@ -460,7 +461,7 @@ IF (LLECMA_UPDATE_CASE) THEN
         ISUM = JCOUNT(ITSL)
         IOFF = JOFF(ITSL)
         IF (ODBMP_MYPROC == 1) WRITE(0,*) ITID,': jtsl, itsl, isum, ioff > ',JTSL, ITSL, ISUM, IOFF
-        CALL REPROD_SEQNO(DBNAME_OUT, ITSL, KNUMTSL, ISUM, IOFF) ! Global access to @hdr-data
+        CALL REPROD_SEQNO(YDODB, DBNAME_OUT, ITSL, KNUMTSL, ISUM, IOFF) ! Global access to @hdr-data
         IF (ODBMP_MYPROC == 1) WRITE(0,*) ITID,': jtsl, itsl, isum, ioff < ',JTSL, ITSL, ISUM, IOFF
       ENDDO
 !!$OMP END DO

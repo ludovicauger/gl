@@ -1,5 +1,5 @@
 SUBROUTINE opendb(cdname, cdstat, kinfo, kinfolen)
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE oml_mod
 USE yomdb
@@ -30,7 +30,7 @@ INTEGER(KIND=JPIM), external :: isopendb
 INTEGER(KIND=JPIM) :: imxupd, imxenkf, imxenda, imxfcdiag
 logical :: LLtranslator
 logical, save :: first_time = .TRUE.
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 #include "activedb.h"
 #include "inumtdef.h"

@@ -45,7 +45,6 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: IBUFR(:)
 
 INTEGER(KIND=JPIM) :: IBOX, IND, ITYPO, IRET, INFO(1), IVERS, JOBS, JWAG, INUM
 
-REAL(KIND=JPRB) :: ZINFO(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !---------------------------------------------------------------------------
@@ -83,7 +82,7 @@ IF (ABS(KOPT) == 1) THEN
 
   WRITE(NULOUT,'(/,'' CANACO --> chargement global des observations '',/)')
 
-  CALL GETDB('CANACO', IVERS, IRET, INFO, 0, ZINFO, 0, -1, -1, -1, -1, -1, -1)
+  CALL GETDB('CANACO', IVERS, IRET, INFO, 0, -1, -1, -1, -1, -1, -1)
   
   IF (IRET /= NOBTOTG) THEN
     WRITE(NULERR,'('' ** INCONSISTENT NO. OF OBSERVATIONS FROM GETDB'')')
@@ -185,7 +184,7 @@ ELSEIF ( ABS(KOPT) == 2 ) THEN
 
 !  - 2.3 -  mise a jour base de donnees
 
-  CALL PUTDB('CANACO', IVERS, IRET, INFO, 0, ZINFO, 0)
+  CALL PUTDB('CANACO', IVERS, IRET, INFO, 0)
 
   IF (IVERS == 1) THEN
     WRITE(NULOUT,'(/,'' CANACO --> mise a jour base des observations '')')

@@ -53,15 +53,13 @@ SUBROUTINE GRG_AK_OP(KFLEVG,KPPM,KDLEN,KLEN,KDCOUNT,KGRIBC,KCOUNT,&
 !     -------------
 !     A.Inness    13-Oct-2009: Include apriori profile
 !     A.Inness    21-Jan-2013: Add CHEM fields
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!     A. Geer     29-Dec-2015    OOPS cleaning: remove GEMSPROF and GFL references
+!     A. Geer     29-Dec-2015: OOPS cleaning: remove GEMSPROF and GFL references
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE PARCMA   , ONLY : JPMX_AK
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCST   , ONLY : RG, RMD, RMCO, RMNO2, RMO3
-USE YOMLUN   , ONLY : NULERR
 USE GOM_PLUS , ONLY : TYPE_GOM_PLUS, IH
 
 !     ------------------------------------------------------------------
@@ -94,12 +92,11 @@ LOGICAL, ALLOCATABLE :: LLBELO(:,:),LLBLOW(:),LLBELS(:,:),LLBLES(:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZLNPRESO(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZGEMSMODEL5(:,:),ZGEMS_AK5(:,:)
 REAL(KIND=JPRB)  :: ZPRESO(KDLEN,JPMX_AK)
-LOGICAL ::  LLFIELD
 
-INTEGER(KIND=JPIM) :: JGEMS,JLEN,JCHEM
+INTEGER(KIND=JPIM) :: JGEMS,JLEN
 INTEGER(KIND=JPIM) :: ILEN,IMXCNT,IMXKAK,INPP,IAK
-INTEGER(KIND=JPIM) :: JLEVP
-REAL(KIND=JPRB) :: ZRGI, ZDP,ZVMR2MMR,ZCOL
+INTEGER(KIND=JPIM) :: JLEVP, JBODY
+REAL(KIND=JPRB) :: ZRGI, ZDP,ZVMR2MMR,ZCOL,ZCOL_PRIOR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -119,10 +116,6 @@ ZRGI=1.0_JPRB/RG
 
 ILEN   = KLEN
 IMXCNT = MAXVAL(KCOUNT(1:ILEN))
-IF(IMXCNT > 1) THEN
-  WRITE(NULERR,*) 'GRG_AK_OP: ROUTINE DOES NOT WORK FOR IMXCNT>1. IMXCNT=',IMXCNT
-  CALL ABOR1('GRG_AK_OP: ROUTINE DOES NOT WORK FOR IMXCNT>1.')
-ENDIF
 IMXKAK=MAXVAL(KAK(1:ILEN,1:IMXCNT))
 
 ! Convert volumn mixing ratio to mass mixing ratio
@@ -134,7 +127,7 @@ ELSEIF(KGRIBC==210203) THEN
   ZVMR2MMR=RMO3/RMD
 ENDIF
 
-INPP=0
+INPP=1
 
 ALLOCATE(ILEVB(KDLEN,IMXKAK,KPPM))
 ALLOCATE(LLBELO(KDLEN,IMXKAK))
@@ -142,65 +135,88 @@ ALLOCATE(LLBELS(KDLEN,IMXKAK))
 ALLOCATE(LLBLOW(IMXKAK))
 ALLOCATE(LLBLES(IMXKAK))
 ALLOCATE(ZLNPRESO(KDLEN,IMXKAK))
+ALLOCATE(ZGEMSMODEL5(KDLEN,KFLEVG))
+ALLOCATE(ZGEMS_AK5(KDLEN,IMXKAK))
 
-!*    1.2 FIND OUT PRESSURE LEVEL BELOW SPECIFIED (OBSERVED) PRESSURES
+!*    1.2 Calculate model partial columns for obs operator
+PXGEMS(:,:,:)=0.0_JPRB
+DO JBODY=1,IMXCNT  !loop over layers/body entries 
 
-ZPRESO(:,:)=0.0_JPRB
-ZLNPRESO(:,:)=0.0_JPRB
+  !*    1.2 FIND OUT PRESSURE LEVEL BELOW SPECIFIED (OBSERVED) PRESSURES
 
-ZPRESO(1:ILEN,1:IMXKAK)=PRESO(1:ILEN,1,1:IMXKAK)
+  ZPRESO(:,:)=0.0_JPRB
+  ZLNPRESO(:,:)=0.0_JPRB
+ 
+  ZPRESO(1:ILEN,1:IMXKAK)=PRESO(1:ILEN,JBODY,1:IMXKAK)
 
-CALL PPFLEV(KDLEN,1,ILEN,KFLEVG,IMXKAK,KPPM,ZPRESO,PRESH5,PRESF5,ILEVB,&
- & LLBELO,LLBELS,LLBLOW,LLBLES)  
+  CALL PPFLEV(KDLEN,1,ILEN,KFLEVG,IMXKAK,KPPM,ZPRESO,PRESH5,PRESF5,ILEVB,&
+   & LLBELO,LLBELS,LLBLOW,LLBLES)  
 
-!*    1.3 LN(P)
+  !*    1.3 LN(P)
 
-DO JLEVP=1,IMXKAK
-  ZLNPRESO(1:ILEN,JLEVP) = LOG(ZPRESO(1:ILEN,JLEVP))
-ENDDO
+  DO JLEVP=1,IMXKAK
+    ZLNPRESO(1:ILEN,JLEVP) = LOG(ZPRESO(1:ILEN,JLEVP))
+  ENDDO
   
-!*    2. CHEM variables:
-!        Interpolate model values to averaging kernel  pressures 
-!        and calculate model equivalent of obs as SUM(pchem*wak)
+  !*    2. CHEM variables:
+  !        Interpolate model values to averaging kernel  pressures 
+  !        and calculate model equivalent of obs as SUM(pchem*wak)
 
-DO JGEMS=1,YDGP5%NGEMS
-  IF(YDGP5%GEMS_IGRIB(JGEMS)==KGRIBC) THEN
-    IF(INPP+1 > KDPP) CALL ABOR1('PPOBSA: KDPP EXCEEDED, CHEM')
-    INPP=INPP+1
-    ALLOCATE(ZGEMSMODEL5(KDLEN,KFLEVG))
-    ALLOCATE(ZGEMS_AK5(KDLEN,IMXKAK))
-    DO JLEN=1,ILEN
-      ZGEMSMODEL5(JLEN,1:KFLEVG)=YDGP5%GEMS(JLEN,1:KFLEVG,IH,JGEMS)
-    ENDDO
+
+  DO JGEMS=1,YDGP5%NGEMS
+    IF(YDGP5%GEMS_IGRIB(JGEMS)==KGRIBC) THEN
+      DO JLEN=1,ILEN
+        ZGEMSMODEL5(JLEN,1:KFLEVG)=YDGP5%GEMS(JLEN,1:KFLEVG,IH,JGEMS)
+      ENDDO
 
 !Calculate columns above AK pressure levels for CHEM profile
-    CALL PPPWC(KDLEN,1,ILEN,KFLEVG,IMXKAK,1,KPPM,ILEVB,&
-     & PRESO,ZLNPRESO,LLBELS,LLBLES,&
-     & PXP5,PXPD5,ZGEMSMODEL5,&
-     & ZGEMS_AK5)  
+      CALL PPPWC(KDLEN,1,ILEN,KFLEVG,IMXKAK,1,KPPM,ILEVB,&
+       & ZPRESO,ZLNPRESO,LLBELS,LLBLES,&
+       & PXP5,PXPD5,ZGEMSMODEL5,&
+       & ZGEMS_AK5)  
 
-    PXGEMS(:,:,:)=0.0_JPRB
-    DO IAK=1,IMXKAK
-      DO JLEN=1,ILEN     ! loop over observations  (header entries)
-        IF (IAK == 1) THEN
-          ZDP=ZPRESO(JLEN,IAK)
-          ZCOL=ZGEMS_AK5(JLEN,IAK) 
-        ELSE
-          ZDP=ZPRESO(JLEN,IAK)-ZPRESO(JLEN,IAK-1)
-          ZCOL=ZGEMS_AK5(JLEN,IAK)-ZGEMS_AK5(JLEN,IAK-1) 
-        ENDIF
-        PXGEMS(JLEN,1,INPP)=PXGEMS(JLEN,1,INPP) + &
-         &    ZCOL*PWAK(JLEN,1,IAK) + &
-         &    (1.0_JPRB-PWAK(JLEN,1,IAK))*PAPAK(JLEN,1,IAK) *ZVMR2MMR*(ZDP*ZRGI)
-      ENDDO
-    ENDDO
+!*    1.3. Calculate model equivalent of observation
+      IF (IMXCNT==1) THEN    !total column data with AKs
+        DO IAK=1,IMXKAK
+          DO JLEN=1,ILEN     ! loop over observations  (header entries)
+            IF (IAK == 1) THEN
+              ZDP=ZPRESO(JLEN,IAK)
+              ZCOL=ZGEMS_AK5(jlen,IAK) 
+            ELSE
+              ZDP=ZPRESO(JLEN,IAK)-ZPRESO(JLEN,IAK-1)
+              ZCOL=ZGEMS_AK5(jlen,IAK)-ZGEMS_AK5(jlen,IAK-1) 
+            ENDIF
+            PXGEMS(JLEN,1,INPP)=PXGEMS(JLEN,1,INPP) + &
+             &    ZCOL*PWAK(JLEN,1,IAK) + &
+             &    (1.0_JPRB-PWAK(JLEN,1,IAK))*PAPAK(JLEN,1,IAK) *ZVMR2MMR*(ZDP*ZRGI)
+          ENDDO
+        ENDDO
+      ELSE ! profile data with AKs
+        DO IAK=1,IMXKAK  
+          DO JLEN=1,ILEN     ! loop over observations  (header entries)
+            IF (IAK == 1) THEN
+              ZDP=ZPRESO(JLEN,IAK) 
+              ZCOL=ZGEMS_AK5(JLEN,IAK) 
+            ELSE
+              ZDP=ZPRESO(JLEN,IAK)-ZPRESO(JLEN,IAK-1)
+              ZCOL=ZGEMS_AK5(JLEN,IAK)-ZGEMS_AK5(JLEN,IAK-1)
+            ENDIF
+            ZCOL_PRIOR=PAPAK(JLEN,JBODY,IAK)*ZVMR2MMR*(ZDP*ZRGI)
+            IF(JBODY==IAK) PXGEMS(JLEN,JBODY,INPP)=PXGEMS(JLEN,JBODY,INPP)+ZCOL_PRIOR !diagonal elements
 
-    DEALLOCATE(ZGEMSMODEL5,ZGEMS_AK5)
-  ENDIF
-ENDDO
+            PXGEMS(JLEN,JBODY,INPP)=PXGEMS(JLEN,JBODY,INPP) + PWAK(JLEN,JBODY,IAK)*(ZCOL-ZCOL_PRIOR) 
 
+          ENDDO
+        ENDDO
+      ENDIF
+  
+    ENDIF
+  ENDDO
+
+ENDDO ! JBODY
+
+DEALLOCATE(ZGEMSMODEL5,ZGEMS_AK5)
 DEALLOCATE(ILEVB,LLBELO,LLBELS,LLBLOW,LLBLES,ZLNPRESO)
-
 
 !     ------------------------------------------------------------------
 

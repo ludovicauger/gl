@@ -14,4 +14,5 @@ CREATE VIEW obsort_update AS
 	  OR ($all = 0 AND report_status.active@hdr = 1 AND datum_status.active@body = 1)
 	  OR ($all = 2 ) )
      AND  paral($pe, target)
+     ORDERBY seqno
 ;

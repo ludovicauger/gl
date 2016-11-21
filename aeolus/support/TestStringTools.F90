@@ -12,12 +12,13 @@ program TestStringTools
   !   21-Nov-2012  J. de Kloe   fix first string2chararray test and add a
   !                             commented test that fails on older gfortran
   !                             and g95 versions.
-
+  !   20-Jul-2016  J. de Kloe   add test for Split_on_first_space routine
+  
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE StringTools
 
   implicit none
-  character(len=50)               :: txt
+  character(len=50)               :: txt, txt_i, part1, part2
   character(len=1), dimension(50) :: chararr
   character(len=1)                :: tempchar
   character(len=80)               :: path_and_filename
@@ -145,4 +146,20 @@ program TestStringTools
   print *,"filename  = ["//trim(filename)//"]"
   print *,"extension = ["//trim(extension)//"]"
 
+  print *,"---------------------"
+
+  txt = 'this is a splitting test'
+  print *,'Input: ['//trim(txt)//']'
+  do i=1,5
+     write(txt_i, *, err=999) i
+     call Split_on_first_space(txt, part1, part2)
+     print *, trim(adjustl(txt_i))//' part1: ['//trim(part1)//']'
+     print *, trim(adjustl(txt_i))//' part2: ['//trim(part2)//']'
+     txt = part2
+  end do
+
+  stop
+
+999 print *,'error while converting integer i to text...'
+  
 end program TestStringTools

@@ -19,4 +19,5 @@ CREATE VIEW obsort_allsky_body AS
      AND  paral($pe, target)
      AND  allsky_body.len > 0
      AND  allsky_body.len == body.len
+     ORDERBY seqno
 ;

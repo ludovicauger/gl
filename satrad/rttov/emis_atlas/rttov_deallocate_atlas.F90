@@ -41,10 +41,10 @@ SUBROUTINE rttov_deallocate_atlas( &
         & sensor_id_mw,        &
         & sensor_id_po
 
-  !IR ATLAS NOT INCLUDED        
-  !USE mod_iratlas, ONLY :             &
-  !      & rttov_uwiremis_close_atlas, &
-  !      & uw_ir_atlas_version => ir_atlas_version
+  !IR ATLAS INCLUDED        
+  USE mod_iratlas, ONLY :             &
+        & rttov_uwiremis_close_atlas, &
+        & uw_ir_atlas_version => ir_atlas_version
   
   USE mod_mwatlas, ONLY :      &
         & rttov_closemw_atlas, &
@@ -54,9 +54,9 @@ SUBROUTINE rttov_deallocate_atlas( &
         & cnrm_mw_atlas_version => mw_atlas_version 
         
   USE mod_rttov_emis_atlas, ONLY : &
-!        & ir_atlas_version,       &
+        & ir_atlas_version,       &
         & mw_atlas_version,       & 
-!        & ir_atlas_init,          &  !IR ATLAS NOT INCLUDED
+        & ir_atlas_init,          &  !IR ATLAS INCLUDED
         & mw_atlas_init
         
   IMPLICIT NONE
@@ -83,12 +83,12 @@ SUBROUTINE rttov_deallocate_atlas( &
         
   ELSE    
   
-    ! IR atlas --> NOT INCLUDED
+    ! IR atlas --> INCLUDED
     
-  !  IF (ir_atlas_init) THEN
-  !    CALL rttov_uwiremis_close_atlas
-  !    ir_atlas_init = .FALSE.
-  !  END IF
+    IF (ir_atlas_init) THEN
+      CALL rttov_uwiremis_close_atlas
+      ir_atlas_init = .FALSE.
+    END IF
     
   END IF
   

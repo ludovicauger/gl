@@ -41,7 +41,6 @@ USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT3   , ONLY : NSTEP
-USE YOMSP    , ONLY : SPA3
 USE YOMSPT7  , ONLY : SPA3T7   ,SPA2T7
 USE YOMVAR   , ONLY : LTRREF
 USE YOMLUN   , ONLY : NULOUT
@@ -65,8 +64,8 @@ IF(LTRREF)THEN
 
   IF(CDCONF == 'T')THEN
     CALL ABOR1('COPTRA: SPAnT7 never allocated')
-    SPA3T7(:,:,:,NSTEP) = SPA3%SP3D(:,:,:)
-    SPA2T7(:,:,NSTEP) = SPA3%SP2D(:,:)
+!!    SPA3T7(:,:,:,NSTEP) = SPA3%SP3D(:,:,:)  !! SPA3 no longer used
+!!    SPA2T7(:,:,NSTEP) = SPA3%SP2D(:,:)      !! SPA3 no longer used
 
     WRITE(NULOUT,*)'COPTRA: conf=T, ltrref=T'
 

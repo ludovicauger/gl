@@ -537,7 +537,7 @@ function odb_put_one_row_c(handle, dtname, dtname_length, odb_row, idx_odb, ncol
   character(len=64)                    :: f90_dtname
   integer(kind=JPIM)                   :: i, at_offset
   integer(kind=JPIM)                   :: nrows
-  real(kind=JPRB), allocatable         :: f90_one_row(:,:) 
+  real(kind=JPRD), allocatable         :: f90_one_row(:,:) 
 
   odb_put_one_row_c = 0
   nrows = 1
@@ -658,7 +658,7 @@ function odb_update_links_c(handle, dtname, dtname_length, poolno, odb_hdr_array
   character(len=256), allocatable      :: colnames(:)
   integer(kind=JPIM), allocatable      :: col_aligned(:)
   character(len=256)                   :: colname
-  real(KIND=JPRB), allocatable         :: x(:,:)
+  real(KIND=JPRD), allocatable         :: x(:,:)
   integer(KIND=JPIM), allocatable      :: ilink_hdr(:)
   integer(KIND=JPIM), allocatable      :: ilink_body(:)
   integer(kind=JPIM)                   :: ioffset_hdr 

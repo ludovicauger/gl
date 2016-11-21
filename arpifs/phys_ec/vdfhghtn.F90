@@ -16,6 +16,7 @@ SUBROUTINE VDFHGHTN (KIDIA   , KFDIA   , KLON    , KLEV   , KHPBL    , PTMST,&
 !     N.Semane+P.Becht 08/06/2012 Scaling for small planet
 !     N. Semane+P.Bechtold     04-10-2012 Add RPLRG/RPLDARE factors for small planet
 !     R. El Khatib 06-Oct-2014 R. El Khatib disable a potentially risky vectorization with Intel 
+!     F. Vana         17-Dec-2015  Support for single precision 
 
 !     PURPOSE
 !     -------
@@ -86,7 +87,7 @@ SUBROUTINE VDFHGHTN (KIDIA   , KFDIA   , KLON    , KLEV   , KHPBL    , PTMST,&
 
 !     ------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM, JPRB
+USE PARKIND1 , ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCST   , ONLY : RG, RD, RCPD, RETV, RLVTT, RLSTT, RTT, RV      
 USE YOEVDF   , ONLY : RKAP
@@ -121,7 +122,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PKQFL(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMFLX(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSLGUH(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQTUH(KLON,0:KLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PZINV(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZINV(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWUAVG(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZCLDBASE(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBIR(KLON) 
@@ -132,19 +133,19 @@ INTEGER(KIND=JPIM),INTENT(OUT)   :: KPBLTYPE(KLON)
 !*         0.2    LOCAL VARIABLES
 
 LOGICAL ::            LLDONE(KLON)       , LLDOIT(KLON)       , LLCLOUD(KLON)
-REAL(KIND=JPRB) ::    ZUST  (KLON)       , ZKHVFL(KLON)       , ZWS   (KLON)       , &
+REAL(KIND=JPRD) ::    ZUST  (KLON)       , ZKHVFL(KLON)       , ZWS   (KLON)       , &
                     & ZSLGENH(KLON,0:KLEV),ZQLENH(KLON,0:KLEV), ZQIENH(KLON,0:KLEV), &
                     & ZQTENH(KLON,0:KLEV), ZTVEN(KLON,KLEV)   , ZQTM1 (KLON,KLEV)  , &
-                    & ZSLGM1(KLON,KLEV)  , &
-                    & ZMGEOM(KLON)       , ZTTEMP(KLON,KLEV)  , ZQTEMP(KLON,KLEV)  
+                    & ZSLGM1(KLON,KLEV)  , ZMGEOM(KLON)
 
-REAL(KIND=JPRB) ::    ZWU2H (KLON,0:KLEV), ZWUH  (KLON,0:KLEV), ZQCUH (KLON,0:KLEV), &
+REAL(KIND=JPRD) ::    ZWU2H (KLON,0:KLEV), ZWUH  (KLON,0:KLEV), ZQCUH (KLON,0:KLEV), &
                     & ZQUH  (KLON,0:KLEV), ZTUH  (KLON,0:KLEV), &
-                    & ZEPS  (KLON,0:KLEV), ZDETR (KLON,0:KLEV), ZPH   (KLON)         
+                    & ZEPS  (KLON,0:KLEV), ZDETR (KLON,0:KLEV)
+REAL(KIND=JPRB) ::    ZPH   (KLON)       , ZTTEMP(KLON,KLEV)  , ZQTEMP(KLON,KLEV)
 
 INTEGER(KIND=JPIM) :: IS, JK, JL
 
-REAL(KIND=JPRB) ::    ZQEXC   , ZTEXC   , ZTVUF   , ZQUF    , ZQCUF   , ZQLUF   , &
+REAL(KIND=JPRD) ::    ZQEXC   , ZTEXC   , ZTVUF   , ZQUF    , ZQCUF   , ZQLUF   , &
                     & ZQIUF   , ZQTUF   , ZTUF    , ZSLGUF  , ZMIX(KLON,0:KLEV) , &
                     & ZDZ     , ZBUOF(KLON,KLEV)  , &
                     & ZZ      , ZCPM    , ZTOTW2(KLON)      , ZTOTP(KLON)       , &
@@ -153,20 +154,21 @@ REAL(KIND=JPRB) ::    ZQEXC   , ZTEXC   , ZTVUF   , ZQUF    , ZQCUF   , ZQLUF   
 
 !          Model parameters
 
-REAL(KIND=JPRB) ::    ZCM     , ZFACEXC , ZCLDDEPTH,ZTVLIM  , &
+REAL(KIND=JPRD) ::    ZCM     , ZFACEXC , ZCLDDEPTH,ZTVLIM  , &
                     & ZENTSTPC1         , ZENTSTPC2 ,&
                     & ZW2THRESH         , ZSTABTHRESH       , ZEISTHRESH        , &
                     & ZBIRTHRESH        , ZDETRC
 
 !          VARIABLES FOR CLOUD BASE ESTIMATION
 
-REAL(KIND=JPRB) ::    ZQS(KLON,0:KLEV)  , ZALFAW  , ZFACW   , ZFACI   , ZFAC    , &
+REAL(KIND=JPRD) ::    ZQS(KLON,0:KLEV)  , ZALFAW  , ZFACW   , ZFACI   , ZFAC    , &
                     & ZESDP   , ZCOR    , ZDQSDTEMP(KLON)   , ZSTABILITY(KLON)  , &
-                    & ZDZCLOUD(KLON)    , ZREPUST , ZEIS(KLON), ZT850 , ZGAMMA850
+                    & ZDZCLOUD(KLON)    , ZEIS(KLON), ZT850 , ZGAMMA850
 
-REAL(KIND=JPRB) ::    ZTM1
+REAL(KIND=JPRB) ::    ZREPUST 
 
 INTEGER(KIND=JPIM) :: ICLDBASE(KLON), I700(KLON), I850(KLON)
+REAL(KIND=JPRB) ::  ZEPSILON
 REAL(KIND=JPRB) ::    ZHOOK_HANDLE
 
 #include "surf_inq.h"
@@ -184,6 +186,7 @@ REAL(KIND=JPRB) ::    ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('VDFHGHTN',0,ZHOOK_HANDLE)
 
+ZEPSILON    = 100._JPRB*EPSILON(1._JPRB) ! numerical security constant
 ZENTSTPC1   = 0.8_JPRB     ! prefactor of the entrainment function
 ZENTSTPC2   = 2.E-4_JPRB*RPLRG   ! constant entrainment function
 ZDETRC      = 0.0003_JPRB*RPLRG  ! detrainment (1/z)
@@ -434,16 +437,16 @@ ENDDO
         ICLDBASE(JL)  = JK
 
 !... calculate qsat (mixed phase)
-        ZQS(JL,JK)    = FOEEWM(ZTUH(JL,JK))/PAPHM1(JL,JK)
+        ZQS(JL,JK)    = FOEEWM(REAL(ZTUH(JL,JK),JPRB))/PAPHM1(JL,JK)
         ZQS(JL,JK)    = MIN(0.5_JPRB,ZQS(JL,JK))
         ZQS(JL,JK)    = ZQS(JL,JK)/(1.0_JPRB-RETV*ZQS(JL,JK))
 
 !... calculate dqs/dT correction factor (mixed phase)
-        ZALFAW        = FOEALFA(ZTUH(JL,JK))
+        ZALFAW        = FOEALFA(REAL(ZTUH(JL,JK),JPRB))
         ZFACW         = R5LES/((ZTUH(JL,JK)-R4LES)**2)
         ZFACI         = R5IES/((ZTUH(JL,JK)-R4IES)**2)
         ZFAC          = ZALFAW*ZFACW+(1.0_JPRB-ZALFAW)*ZFACI
-        ZESDP         = FOEEWM(ZTUH(JL,JK))/PAPHM1(JL,JK)
+        ZESDP         = FOEEWM(REAL(ZTUH(JL,JK),JPRB))/PAPHM1(JL,JK)
         ZCOR          = 1.0_JPRB/(1.0_JPRB-RETV*ZESDP)
         ZDQSDTEMP(JL) = ZFAC*ZCOR*ZQS(JL,JK)
 
@@ -473,7 +476,7 @@ ENDDO
         ZCPM          =  RCPD  * ( 1.0_JPRB + RVTMP2 * ZQUF )
         ZTUF          = ( ZSLGUF - PGEOM1(JL,JK+1) & ! preliminary estimate:
                     & + RLVTT * ZQCUF ) / ZCPM       ! all liquid 
-        ZALFAW        = FOEALFA( ZTUF )
+        ZALFAW        = FOEALFA(REAL( ZTUF,JPRB) )
         ZQLUF         = ZALFAW            * ZQCUF
         ZQIUF         = (1.0_JPRB-ZALFAW) * ZQCUF
         ZTUF          = ( ZSLGUF - PGEOM1(JL,JK+1) &
@@ -494,7 +497,7 @@ ENDDO
         IF ( ZWU2H(JL,JK) < 0.0_JPRB  .AND.  ZWU2H(JL,JK+1) > 0.0_JPRB ) THEN
           KHPBL(JL)   = JK+1
           PZINV(JL)   = PGEOH(JL,JK+1) * ZRG &
-                    & + ZDZ * ZWU2H(JL,JK+1) / ( ZWU2H(JL,JK+1) - ZWU2H(JL,JK) )  
+                    & + ZDZ * ZWU2H(JL,JK+1) / ( ZWU2H(JL,JK+1) - ZWU2H(JL,JK) )
         ENDIF
 
         IF ( ZWU2H(JL,JK) < ZW2THRESH ) THEN   !allow parcel to overcome layers 
@@ -541,12 +544,14 @@ ENDDO
 !DIR$ LOOP_INFO EST_TRIPS(16)
   DO JL=KIDIA,KFDIA
     PMFLX(JL,:)        = 0.0_JPRB
-    IF ( PZINV(JL) > 0.0_JPRB ) THEN
+    IF ( PZINV(JL) > ZEPSILON ) THEN
       ZZ               = PGEOH(JL,KLEV-1)*ZRG
       PMFLX(JL,KLEV-1) = ZCM * 1.2_JPRB &
-       & * ( - 1.5_JPRB * RKAP * ZKHVFL(JL) * RG * ZZ / PTM1(JL,KLEV) ) &
-       & ** (1.0_JPRB/3._JPRB) &
-       & * ( 1.0_JPRB - ZZ / PZINV(JL) ) ** 0.5_JPRB &
+       & * ( - 1.5_JPRB * RKAP * ZKHVFL(JL) / PTM1(JL,KLEV) * RG *ZZ ) &
+       & ** (1.0_JPRB/3._JPRB) 
+      PMFLX(JL,KLEV-1) = PMFLX(JL,KLEV-1) &
+       & * SQRT( 1.0_JPRB - ZZ / PZINV(JL))
+      PMFLX(JL,KLEV-1) = PMFLX(JL,KLEV-1) &
        & * PAPHM1(JL,KLEV-1)/RD/PTM1(JL,KLEV)          !rho  
     ENDIF
   ENDDO
@@ -558,7 +563,7 @@ ENDDO
   DO JK=KLEV-2,1,-1
 !DIR$ LOOP_INFO EST_TRIPS(16)
     DO JL=KIDIA,KFDIA
-      IF ( PZINV(JL) > 0.0_JPRB ) THEN
+      IF ( PZINV(JL) > ZEPSILON ) THEN
         IF ( PGEOH(JL,JK-1)*ZRG < PZINV(JL) ) THEN !exclude entrainment layer
           IF ( PGEOM1(JL,JK+1)*ZRG > PZCLDBASE(JL) ) THEN
             ZDETR(JL,JK+1) = ZDETRC                !detrainment above cloud base
@@ -572,11 +577,8 @@ ENDDO
 !*         6.3  limit mass flux covering 50% area (M<rho*w,up*0.5)
 !               (detrainment is initiated if strong w,up slowdown)
 
-          !FV This place indicates an instability in the single precision runs
-          ZTM1 = MAX(PTM1(JL,JK),150._JPRB)  ! simply don't allow any temperature bellow 150K
           PMFLX(JL,JK) = MIN( PMFLX(JL,JK), ZWUH(JL,JK) * 0.5_JPRB &
-                           & *PAPHM1(JL,JK)/RD/ZTM1 )         !rho
-                          !& *PAPHM1(JL,JK)/RD/PTM1(JL,JK) )         !rho
+                           & *PAPHM1(JL,JK)/RD/PTM1(JL,JK) )         !rho
         ENDIF
       ENDIF
     ENDDO
@@ -690,7 +692,7 @@ ENDDO
       ZT850      = ( PTM1(JL,KLEV) + PTM1(JL,I700(JL)) ) / 2 
       JK         = I850(JL)
 !          qsat (full level)
-      ZQS(JL,JK) = FOEEWM(ZT850)/PAPM1(JL,JK)
+      ZQS(JL,JK) = FOEEWM(REAL(ZT850,JPRB))/PAPM1(JL,JK)
       ZQS(JL,JK) = MIN(0.5_JPRB,ZQS(JL,JK))
       ZQS(JL,JK) = ZQS(JL,JK)/(1.0_JPRB-RETV*ZQS(JL,JK))
 

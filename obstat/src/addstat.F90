@@ -138,8 +138,8 @@ if (any(ityp==(/88,89,88,90/))) then
   if (ipar == 2 .or. ipar == 111 .or. ipar == 112) linclude=.false.
 endif
 if (iins == 99999) linclude=.false.
-if ((any(ityp==(/91,92,93,95,96,131,134,135,140,141,142,143,144,145,101,102,103,106,&
-     32,33,34,35,36,37/)))) linclude=.false.
+if ((any(ityp==(/91,92,93,95,96,131,134,135,140,141,142,143,144,145,146,148,149,101,&
+     102,103,106,109,111,170,182,32,33,34,35,36,37/)))) linclude=.false.
 
 if (linclude .and. laddstat) then
 
@@ -423,7 +423,7 @@ if (linclude .and. laddstat) then
         sta(insdef)%nbbin=1
         select case (sta(insdef)%sensor)
          case(624)
-           sta(insdef)%nbbin=6
+           sta(insdef)%nbbin=21
          case(090)
            sta(insdef)%nbbin=7
          case(220)
@@ -474,11 +474,12 @@ if (linclude .and. laddstat) then
            sta(insdef)%nbbin=16
          case(56,55,211)
            sta(insdef)%nbbin=8
-         case(171,172,256,257,258,259,54,24,20,22)
+         case(171,172,173,256,257,258,259,54,24,20,22)
            sta(insdef)%nbbin=4
        end select
      endif
-   elseif  (any(ityp==(/187,32,33,34,35,36,135,39,40,37,134,131,132,141,144,145,41/))) then
+   elseif  (any(ityp==(/187,32,33,34,35,36,135,39,40,37,109,111,134,131,&
+            132,141,144,145,146,148,149,170,182,41/))) then
       sta(insdef)%nbbin=0
    else
       sta(insdef)%nbbin=1

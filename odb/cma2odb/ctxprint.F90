@@ -2,7 +2,7 @@
 !   To have any effect one must compile with -Ao on VPP
 !OPTIONS NODEBUG
 SUBROUTINE ctxprint(print_it, msg, cdname)
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE context, only : ctx, NMAXCTX,NMAXCTX_ALLOC,case2str
 USE YOMDB
@@ -14,7 +14,7 @@ INTEGER(KIND=JPIM)       , intent(in) :: print_it
 character(len=*), intent(in) :: msg, cdname
 INTEGER(KIND=JPIM) :: idctx, j, isize, inull, jj, ntbl, ivalue, iret
 INTEGER(KIND=JPIM) :: idlock
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 #include "inumtdef.h"
 

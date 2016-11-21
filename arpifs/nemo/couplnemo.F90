@@ -55,7 +55,7 @@ USE YOMNEMO  , ONLY : NEMOCSTEP, NEMONSTEP
 
 IMPLICIT NONE
 
-TYPE(TGEM) , INTENT(INOUT) :: YDGEM
+TYPE(TGEM)        , INTENT(IN) :: YDGEM
 INTEGER(KIND=JPIM), INTENT(IN) :: KSTEP 
 
 !     -----------------------------------------------------------

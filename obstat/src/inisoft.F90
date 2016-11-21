@@ -407,18 +407,19 @@ endif
 
 
 !         Expand meta-area specifications if any
-call inisoftarea
+if (.not.lplot .and. .not.lmerge) call inisoftarea
 
 !         Expand statdef with several instruments (for statkind = 8) 
-call inisoftinstr
+if (.not.lplot .and. .not.lmerge) call inisoftinstr
 
 !         Expand statdef with several datastreams (for statkind = 8) 
-call inisoftstream
+if (.not.lplot .and. .not.lmerge) call inisoftstream
 
 !         Expand statdef with several flags (for statkind != 8) 
-call inisoftflag
+if (.not.lplot .and. .not.lmerge) call inisoftflag
 
 !         Print soft stat defs
+
 
 if (iverb>0) print*,' '
 if (iverb>0) then

@@ -1,6 +1,6 @@
 INTERFACE
 SUBROUTINE swapoutdb(cdname, kpoolno, LLsave)
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM
 implicit none
 INTEGER(KIND=JPIM), intent(in) :: kpoolno
 character(len=*), intent(inout) :: cdname

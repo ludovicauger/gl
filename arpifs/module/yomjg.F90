@@ -10,6 +10,7 @@ USE YOMJBCHVAR , ONLY : TYPE_JBCHVAR, DEALLOCATE_JBCHVAR
 USE GRIDPOINT_BUFFERS_MIX , ONLY : GRIDPOINT_BUFFER
 USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 USE DEALLOCATE_IF_ASSOCIATED_MOD, ONLY : DEALLOCATE_IF_ASSOCIATED
+USE SPECTRAL_VARIABLES_MOD, ONLY: SPECTRAL_VARIABLES
 
 IMPLICIT NONE
 
@@ -68,6 +69,9 @@ PUBLIC :: TYPE_JB_STRUCT, TYPE_JB_CONFIG, TYPE_JB_CONFIG2, &
 !                                 control variable
 !                                 (linearized in the inner loops)
 !     LJB_SUPSAT: .T. => humidity cv with supersaturation and q-T balance
+!     LJB_EDAQERR: .T. => relative errors read in and used in humidity control variable 
+!                         instead of normalization look-up table. Option under LJB_NONLINEAR_CVHUM=.T.
+!     LJB_SEPQERR: .T. => standard modification of errors to prescribed global mean profile
 !     LJBBALBETA: .T. => use the beta-plane balance for Aladin Jb
 !     NPSMAX: truncation of the bi-Fourier f for the beta-plane in Aladin Jb
 !     TMEANUVER: Vertical profiles of std dev for Aladin mean wind components (U,V)
@@ -199,6 +203,8 @@ TYPE TYPE_JB_CONFIG   ! Namelist variables
   LOGICAL :: LJB_NONLINEAR_CVHUM
   LOGICAL :: LJB_NONLINEAR_CVO3
   LOGICAL :: LJB_SUPSAT
+  LOGICAL :: LJB_EDAQERR
+  LOGICAL :: LJB_SEPQERR
   LOGICAL :: LJBBALBETA
   LOGICAL :: LFLTBGVARENS
   LOGICAL :: LFLTBGVARENS_STORE
@@ -233,6 +239,8 @@ TYPE TYPE_JB_CONFIG   ! Namelist variables
   REAL(KIND=JPRB) :: ELC
   REAL(KIND=JPRB) :: THRVORTNL
   REAL(KIND=JPRB) :: COEQTERMJB
+
+  TYPE(SPECTRAL_VARIABLES) :: SPVARS
 END TYPE TYPE_JB_CONFIG
 
 TYPE TYPE_JB_CONFIG2   ! Namelist variables that must be set up after the

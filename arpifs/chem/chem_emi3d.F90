@@ -1,5 +1,5 @@
 SUBROUTINE CHEM_EMI3D &
- & ( KIDIA , KFDIA  , KLON , KLEV , KCHEM,  PDP , PEMI3D,  PTENC0, PTENC1 )
+ & ( KIDIA , KFDIA  , KLON , KLEV ,  PDP , PEMI3D,  PTENC0, PTENC1 )
 
 !*** * CHEM_EMI3D* - ADD NO Air craft emissions 
 ! INPUTS:
@@ -8,17 +8,16 @@ SUBROUTINE CHEM_EMI3D &
 ! KFDIA :  End  of Array
 ! KLON  :  Length of Arrays
 ! KLEV  :  Number of Levels
-! KCHEM :  Number of chemistry tracers 
 
 
 ! PDP(KLON,KLEV)              :  PRESSURE DELTA in PRESSURE UNITES      (Pa)
-! PACEM(KLON,KLEV,KCHEM)      :  NO Aircraft emissions in kg/ms per level 
-! PTENC0(KLON,KLEV,KCHEM)     :  TOTAL TENDENCY OF CONCENTRATION OF TRACERS BEFORE(kg/kg s-1)
+! PEMI3D(KLON,KLEV)      :  NO Aircraft emissions in kg/ms per level 
+! PTENC0(KLON,KLEV)     :  TOTAL TENDENCY OF CONCENTRATION OF TRACERS BEFORE(kg/kg s-1)
 !
 ! NB: PCLWAT is the in-cloud water mixing ratio
 ! OUTPUTS:
 ! -------
-! PTENC1 (KLON,KLEV,KCHEM)     : TENDENCY OF CONCENTRATION OF TRACERS after (kg/kg s-1)
+! PTENC1 (KLON,KLEV)     : TENDENCY OF CONCENTRATION OF TRACERS after (kg/kg s-1)
 !
 !**   INTERFACE.
 !     ----------
@@ -46,7 +45,7 @@ IMPLICIT NONE
 !*       0.1  ARGUMENTS
 !             ---------
 
-INTEGER(KIND=JPIM),INTENT(IN) :: KIDIA, KFDIA, KLON, KLEV, KCHEM 
+INTEGER(KIND=JPIM),INTENT(IN) :: KIDIA, KFDIA, KLON, KLEV 
 
 REAL(KIND=JPRB),INTENT(IN)    :: PDP(KLON,KLEV)    
 REAL(KIND=JPRB),INTENT(IN)    :: PEMI3D(KLON,KLEV)
@@ -66,16 +65,13 @@ IF (LHOOK) CALL DR_HOOK('CHEM_EMI3D',0,ZHOOK_HANDLE)
 PTENC1(KIDIA:KFDIA,1:KLEV) =PTENC0(KIDIA:KFDIA,1:KLEV)
 
 
-!* LOOP OVER LAYERS AND POINT 
+!* LOOP OVER LAYERS T 
     DO JK=1,KLEV
       DO JL=KIDIA,KFDIA
       PTENC1(JL,JK) =  PTENC0(JL,JK) + PEMI3D(JL,JK) * ( RG / PDP(JL,JK) )
      ENDDO
   ENDDO
 
-
-!!!!! debug undo anything  
-!!!!PTENC1(KIDIA:KFDIA,1:KLEV,1:KCHEM) =PTENC0(KIDIA:KFDIA,1:KLEV,1:KCHEM)
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CHEM_EMI3D',1,ZHOOK_HANDLE)
 END SUBROUTINE CHEM_EMI3D 

@@ -7,7 +7,7 @@ PROGRAM adjust_distribid
 ! Author: Anne Fouilloux, ECMWF, 15-Jun-2009
 !
 
-USE PARKIND1  ,ONLY : JPIM, JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRD
 USE ODB_MODULE
 USE MPL_MODULE
 
@@ -18,7 +18,7 @@ INTEGER(KIND=JPIM)           :: h, rc, npools, jp, j
 INTEGER(KIND=JPIM)           :: nproc, myproc
 INTEGER(KIND=JPIM)           :: nrows, ncols, nra
 character(len=20)            :: CL_dbname, CL_increment, CL_view
-REAL(KIND=JPRB), ALLOCATABLE :: x(:,:)
+REAL(KIND=JPRD), ALLOCATABLE :: x(:,:)
 
 CALL MPL_init(LDINFO=.FALSE.)
 nproc  = MPL_NPROC()

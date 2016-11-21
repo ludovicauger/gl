@@ -18,4 +18,5 @@ CREATE VIEW obsort_radar_body AS
      AND  paral($pe, target)
      AND  radar_body.len > 0
      AND  radar_body.len == body.len
+     ORDERBY seqno
 ;

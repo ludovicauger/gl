@@ -23,9 +23,7 @@ SAVE
 !                 be distributed
 !     LUSEFLT,LUSERPNM,LKEEPRPNM - see TRANS package
 !     LALLOPERM : allocate certain arrays permanently
-!     LFFT992   : Use FFT992 if true (see TRANS package)
 !     LFFTW     : Use FFTW if true (see TRANS package)
-!     LALLOPERM : allocate certain arrays permanently
 
 
 INTEGER(KIND=JPIM) :: NPROMATR
@@ -37,7 +35,6 @@ LOGICAL         :: LUSEFLT
 LOGICAL         :: LUSERPNM
 LOGICAL         :: LKEEPRPNM
 LOGICAL         :: LALLOPERM
-LOGICAL         :: LFFT992
 LOGICAL         :: LFFTW
 !     ------------------------------------------------------------------
 END MODULE YOMTRANS

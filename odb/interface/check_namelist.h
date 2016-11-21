@@ -1,7 +1,7 @@
 INTERFACE
 SUBROUTINE check_namelist(log_io, ret_code)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM
 
 IMPLICIT NONE
 

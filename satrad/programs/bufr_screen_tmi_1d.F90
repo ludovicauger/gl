@@ -1,6 +1,6 @@
       PROGRAM BUFR_SCREEN_TMI_1d
       
-      USE PARKIND1  ,ONLY : JPIM     ,JPRB
+      USE PARKIND1  ,ONLY : JPIM     ,JPRD
       USE BUFR_MODULE
 
       IMPLICIT NONE
@@ -36,9 +36,9 @@
 !     19-Sep-2012  Alan Geer      Change land threshold to avoid deep convection appearing as land 
 !     21-Oct-2014  Alan Geer      Make azimuth angle calculation more robust
 
-      REAL    (KIND=JPRB), DIMENSION (KVALS)  :: ZVALUES (KVALS)         
+      REAL    (KIND=JPRD), DIMENSION (KVALS)  :: ZVALUES (KVALS)         
       
-      REAL    (KIND=JPRB) :: ZLAT, ZLON, ZDUM, ZT10H, ZANG
+      REAL    (KIND=JPRD) :: ZLAT, ZLON, ZDUM, ZT10H, ZANG
       INTEGER (KIND=JPIM) :: I_LINE_THIN, I_FOV_THIN
       INTEGER (KIND=JPIM) :: IUNIT, IOUNIT, I_MESSAGE, I_SUBSET, J_SUBSET, IEL, IK, IC
       INTEGER (KIND=JPIM) :: IRET, IERR, JERR, KDLEN, IFOV, ISCAN, ISFC, ISAT, ICHAN, II, JJ
@@ -48,9 +48,9 @@
 
 !     Satellite azimuth angle calc.
       INTEGER (KIND=JPIM),PARAMETER :: SCANNUM=104  ! TMI
-      REAL    (KIND=JPRB),DIMENSION(SCANNUM) :: LAT_SCAN(SCANNUM)
-      REAL    (KIND=JPRB),DIMENSION(SCANNUM) :: LON_SCAN(SCANNUM)
-      REAL    (KIND=JPRB),DIMENSION(SCANNUM) :: AZM_SCAN(SCANNUM)
+      REAL    (KIND=JPRD),DIMENSION(SCANNUM) :: LAT_SCAN(SCANNUM)
+      REAL    (KIND=JPRD),DIMENSION(SCANNUM) :: LON_SCAN(SCANNUM)
+      REAL    (KIND=JPRD),DIMENSION(SCANNUM) :: AZM_SCAN(SCANNUM)
       INTEGER (KIND=JPIM) :: ICOUNT, JRET
 
 #include "obs_az_ang_cal_conic.h"

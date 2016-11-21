@@ -1,7 +1,7 @@
 SUBROUTINE IO_SERV_HDR_GROK_SIZE
 
 !**** *IO_SERV_HDR_GROK_SIZE*  - Guess message header size and checks
-!                                it is a multiple of 8
+!                                it is a multiple of JPRB
 
 !     Author. 
 !     ------- 
@@ -46,9 +46,9 @@ REAL (KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK ('IO_SERV_HDR_GROK_SIZE:CHKS',0,ZHOOK_HANDLE)
 
-IF (MODULO (KSIZE, 8) /= 0) &
-  & CALL ABOR1 (CDNAME//' SIZE SHOULD BE A MULTIPLE OF 8')
-KSIZE = KSIZE / 8
+IF (MODULO (KSIZE, JPRB) /= 0) &
+  & CALL ABOR1 (CDNAME//' SIZE SHOULD BE A MULTIPLE OF JPRB')
+KSIZE = KSIZE / JPRB
 
 IF (LHOOK) CALL DR_HOOK ('IO_SERV_HDR_GROK_SIZE:CHKS',1,ZHOOK_HANDLE)
 

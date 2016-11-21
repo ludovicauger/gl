@@ -13,6 +13,7 @@
     22-Sep-2008  J. de Kloe  initial version 
                               (copy of AMD_SpecificProductHeader.xsd)
     28-Nov-2012  J. de Kloe  update to fileformat v2.0
+    13-Jul-2016  J. de Kloe  update to fileformat v3.2
 
 ==========================================================================-->
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" 
@@ -49,12 +50,15 @@
 	<xs:element name="Spare_2"                 type="Spare"    />
 
 <!-- should these be updated to have units? -->
-	<xs:element name="P_min"                   type="IntAul" />
-	<xs:element name="P_max"                   type="IntAul" />
-	<xs:element name="T_min"                   type="IntAus" />
-	<xs:element name="T_max"                   type="IntAus" />
-	<xs:element name="Laser_Freq_Offset_Start" type="FAdoxy" />
-	<xs:element name="Laser_Freq_Offset_Stop"  type="FAdoxy" />
+	<xs:element name="P_min"                   type="IntAul_Pa" />
+	<xs:element name="P_max"                   type="IntAul_Pa" />
+	<xs:element name="T_min"                   type="IntAus_10_2K" />
+	<xs:element name="T_max"                   type="IntAus_10_2K" />
+	<xs:element name="FSR"                     type="FAdoxy_GHz" />
+	<xs:element name="USR"                     type="IntAus_MHz" />
+	<xs:element name="df"                      type="IntAus_MHz" />
+	<xs:element name="Laser_Freq_Offset_Start" type="FAdoxy_MHz" />
+	<xs:element name="Laser_Freq_Offset_Stop"  type="FAdoxy_MHz" />
 
 	<xs:element name="Total_Num_of_Observations"     type="IntAl" />
 	<xs:element name="Total_Num_of_Measurements"     type="IntAl" />

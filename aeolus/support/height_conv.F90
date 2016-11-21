@@ -16,7 +16,7 @@ MODULE height_conv
   USE aeolusconstants, only : pi
 
   !  #]
-  !  #[ parameters and types used for binning
+  !  #[ parameters and types used for height conversion
   implicit none     ! no implicit variable typing
 
   ! Some parameters needed for calculations

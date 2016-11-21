@@ -1,33 +1,28 @@
-#!/usr/bin/env python
+#!/usr/bin/env csh
 
-'''
-a simple progress indicator in python to allow easy reporting
-of current test count and total count for each test.
-If needed can can be easily be rewritten in bash or csh code
-to make it more portible.
+# a simple progress indicator in python to allow easy reporting
+# of current test count and total count for each test.
+# If needed can can be easily be rewritten in bash or csh code
+# to make it more portible.
+#
+# written by:  Jos de Kloe, KNMI
+# Modifications:
+#     25-Feb-2016 J. de kloe  convert python version to csh
 
-written by:  Jos de Kloe, KNMI
-Modifications:
-  27-Jun-2014 J. de kloe  Initial version
-'''
-import os
+set countfile  = "../testcount.current"
+set feedbackfile = '../../Scripts/run_feedback_agent.py'
 
-countfile  = '../testcount.current'
-feedbackfile = '../../Scripts/run_feedback_agent.py'
-lines = open(feedbackfile).readlines()
-for l in lines:
-    if 'expected_nr_of_testresults =' in l:
-        totalcount = int(l.split('=')[1])
+# total number of defined tests (only used by progress indicator)
+set totalcount = `grep 'expected_nr_of_testresults =' ${feedbackfile} | cut -d' ' -f3`
 
-count = 0
-if os.path.exists(countfile):
-   fd = open(countfile)
-   count = int(fd.read())
-   fd.close()
+@ count = 0
+if (-e "${countfile}") then
+   @ count = `cat ${countfile}`
+endif
 
-count += 1
-print "[test {} out of {}]".format(count,totalcount)
+# increment the test cound
+@ count ++
+echo "[test ${count} out of ${totalcount}]"
 
-fd = open(countfile,'wt')
-fd.write('{}\n'.format(count))
-fd.close()
+\rm -f ${countfile}
+echo ${count} > ${countfile}

@@ -1,6 +1,7 @@
 SUBROUTINE APACHE(KPROMA,KSTART,KPROF,KLEV,KOPLEV,KPPGFL,KPPM,YDKC,&
  & LDPDEP,LDWHALF,LDWFULL,LDGFL,LDOBS,LDSPCH,PRHBNDS,&
  & PORO1,PORO2,PDPBLC,PTS1,PTS2,PEPS2,PEPR2F,PEPR2H,&
+ & YDVERT_GEOM,&
  & PT1,PU1,PV1,PSPD1,PWW1,PGFL1,&
  & PRES1H,PRES1F,PLNPR1,PALPH1,PR1,PKAPA1,PRHF1,&
  & PT2,PU2,PV2,PSPD2,PWH2,PWF2,PGFL2,PFI2,PRH2,PEORG)
@@ -45,6 +46,7 @@ SUBROUTINE APACHE(KPROMA,KSTART,KPROF,KLEV,KOPLEV,KPPGFL,KPPM,YDKC,&
 !        PEPS2     : Surface Pressure 2
 !        PEPR2F    : "FULL" Pressures 2
 !        PEPR2H    : "HALF" Pressures 2
+!        YDVERT_GEOM : model vertical geometry profiles
 
 !        * INPUT (output for jlev=0 for 3D arrays PT1,PU1,PV1,PSPD1,PGFL1):
 !        PT1       : Temperature 1
@@ -107,14 +109,12 @@ SUBROUTINE APACHE(KPROMA,KSTART,KPROF,KLEV,KOPLEV,KPPGFL,KPPM,YDKC,&
 !      A. Geer        Dec 2015    PP routines no longer take 0:KFLEVG but 1:KFLEVG
 !     ------------------------------------------------------------------
 
-!!USE GEOMETRY_MOD , ONLY : GEOMETRY
-!!USE YOMVERT  , ONLY : TVAB 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCST   , ONLY : RATM, RV, RCPV, RETV, RCW, RCS, RLVTT, RLSTT, RTT,&
  & RALPW, RBETW, RGAMW, RALPS, RBETS, RGAMS, RALPD, RBETD, RGAMD, RG
 USE YOMDYNA  , ONLY : LRWSDLR    
-USE YOMDYNCORE,ONLY : LDYNCORE
+USE YOMDYNCORE,ONLY : RPLRADI
 USE YOMLUN   , ONLY : NULOUT
 USE YOMPHY   , ONLY : YRPHY
 USE YOMSTA   , ONLY : RDTDZ1
@@ -123,13 +123,12 @@ USE YOMPPVI  , ONLY : LESCALE  ,LESCALE_T, LESCALE_Q, LESCALE_U,&
 USE TYPE_GFLFLDS, ONLY : TYPE_IGFLFLD
 USE INTDYN_MOD,ONLY : YYTXYB
 
-USE YOMVERT  , ONLY : YRVAB  !! TEMPORARY OLIVIER
+USE YOMVERT  , ONLY : TVERTICAL_GEOM
 
 !     -----------------------------------------------------------------
 
 IMPLICIT NONE
 
-!!TYPE(GEOMETRY), INTENT(INOUT)    :: YDGEOMETRY
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
@@ -153,6 +152,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS2(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEPS2(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEPR2F(KPROMA,KOPLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEPR2H(KPROMA,KOPLEV,0:1)
+TYPE(TVERTICAL_GEOM), INTENT(IN) :: YDVERT_GEOM
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PT1(KPROMA,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PU1(KPROMA,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PV1(KPROMA,KLEV) 
@@ -231,7 +231,6 @@ INTEGER(KIND=JPIM) :: IPROF, IST, JLEV, JROF, JVAR, ISLCT, JH
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!!TYPE(TVAB) :: YDVAB !! OLIVIER temporary addition just to compile
 
 !     -----------------------------------------------------------------
 
@@ -253,7 +252,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     -----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('APACHE',0,ZHOOK_HANDLE)
-ASSOCIATE(LNEIGE=>YRPHY%LNEIGE, YDVAB=>YRVAB)
+ASSOCIATE(LNEIGE=>YRPHY%LNEIGE, YDVAB=>YDVERT_GEOM%YRVAB)
 !     -----------------------------------------------------------------
 
 !*       1.    PRELIMINARY CALCULATIONS.
@@ -266,21 +265,19 @@ IF(LDOBS.AND.LDSPCH) THEN
   CALL ABOR1(' APACHE 1.1a: Case LDOBS.AND.LDSPCH not supported in APACHE')
 ENDIF
 
-IF ((LRWSDLR.AND.LESCALE).AND.LDYNCORE) THEN
+IF ((LRWSDLR.AND.LESCALE).AND.(RPLRADI<0.1_JPRB)) THEN
   ! ky: this configuration cannot work properly in this case because
   !  part 3 waits for "presims" in input PEPS2, and PEPS2 actually
   !  contains a post-processed value of "prehyds".
-  ! In LDYNCORE configurations, like small planet configurations,
+  ! In small planet configurations,
   !  "presims" may be very different from "prehyds" and there is no
   !  simple algorithm to convert "prehyds" into "presims"
   !  (the only clean solution would be to use the iterative algorithm
   !  coded in GHN_CONV_PRHS, and adapted to arrays of length KPROMA
   !  which may be different from NPROMA or NGPTOT).
-  WRITE (NULOUT,*) ' APACHE: not properly adapted for LRWSDLR=T!!'
+  WRITE (NULOUT,*) ' APACHE: not properly adapted for LRWSDLR=T and RPLRADI<<1!!'
   CALL ABOR1(' APACHE 1.1b: Case not supported in APACHE')
-ENDIF
-
-IF ((LRWSDLR.AND.LESCALE).AND. .NOT.LDYNCORE) THEN
+ELSEIF (LRWSDLR.AND.LESCALE) THEN
   ! ky: NH deep-layer model on a real planet.
   !  "presims" is assumed to be sufficiently close to "prehyds", in
   !  order to allow to call GPHPRE with "prehyds" instead
@@ -571,9 +568,9 @@ ENDIF
 IF(LDOBS) THEN
   LLEXTR = .TRUE.
   CALL PPGEOP(KPROMA,IST,IPROF,KLEV,KOPLEV,1,KPPM,ILEVB,&
-   & PEPR2F,ZLNP2F,LLBELO,LLBELS,LLBLOW,LLBLS,LLEXTR,PORO1,&
-   & ZPXP1,ZPXPD1,ZTSTAR1,PR1,PLNPR1,PALPH1,PT1,PFI2,&
-   & PSTTF=ZSTTF,PRRED=ZRRED1)
+   & PEPR2F,ZLNP2F,LLBELO,LLBELS,LLBLOW,LLBLS,LLEXTR,PORO1,YDVERT_GEOM,&
+   & ZPXP1,ZPXPD1,ZTSTAR1,PR1,PLNPR1,PALPH1,PT1,&
+   & PFI2,PSTTF=ZSTTF,PRRED=ZRRED1)
 ENDIF
 
 ! relative humidity
@@ -707,9 +704,9 @@ IF(LESCALE) THEN
   IF(LDOBS) THEN
     LLEXTR=.TRUE.
     CALL PPGEOP(KPROMA,IST,IPROF,KLEV,KOPLEV,1,KPPM,ILEVB,&
-     & PEPR2F,ZLNP2F,LLBELO,LLBELS,LLBLOW,LLBLS,LLEXTR,PORO2,&
-     & ZPXES,ZPXDES,PTS2,ZRE,ZXYBE(:,:,YYTXYB%M_LNPR),ZXYBE(:,:,YYTXYB%M_ALPH),ZTE,ZWORK,&
-     & PSTTF=ZSTTF,PRRED=ZRREDE)
+     & PEPR2F,ZLNP2F,LLBELO,LLBELS,LLBLOW,LLBLS,LLEXTR,PORO2,YDVERT_GEOM,&
+     & ZPXES,ZPXDES,PTS2,ZRE,ZXYBE(:,:,YYTXYB%M_LNPR),ZXYBE(:,:,YYTXYB%M_ALPH),ZTE,&
+     & ZWORK,PSTTF=ZSTTF,PRRED=ZRREDE)
     DO JROF=IST,IPROF
       ZCINT(JROF)=0.0_JPRB
       ZSUM (JROF)=0.0_JPRB

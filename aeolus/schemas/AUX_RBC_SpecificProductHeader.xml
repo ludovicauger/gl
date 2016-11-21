@@ -11,6 +11,7 @@
           AE_TEST_AUX_RBC_L2_20010312T123456_20020312T123456_0001.HDR)
     15-Dec-2010  J. de Kloe  added unit attributes
     28-Nov-2012  J. de Kloe  update to fileformat v2.0
+    08-Jun-2016  J. de Kloe  update to fileformat 03.20
 
 ==========================================================================-->
 
@@ -28,12 +29,15 @@
       <Num_RR>101</Num_RR>
       <Spare_2>
 </Spare_2>
-      <P_min>1013</P_min>
-      <P_max>1013</P_max>
-      <T_min>27300</T_min>
-      <T_max>27300</T_max>
-      <Laser_Freq_Offset_Start>0.000000</Laser_Freq_Offset_Start>
-      <Laser_Freq_Offset_Stop>0.000000</Laser_Freq_Offset_Stop>
+      <P_min unit="Pa">1013</P_min>
+      <P_max unit="Pa">1013</P_max>
+      <T_min unit="10-2K">27300</T_min>
+      <T_max unit="10-2K">27300</T_max>
+      <FSR unit="GHz">10.938</FSR>
+      <USR unit="MHz">1594</USR>
+      <df unit="MHz">25</df>
+      <Laser_Freq_Offset_Start unit="MHz">0.000000</Laser_Freq_Offset_Start>
+      <Laser_Freq_Offset_Stop unit="MHz">0.000000</Laser_Freq_Offset_Stop>
       <Total_Num_of_Observations>0</Total_Num_of_Observations>
       <Total_Num_of_Measurements>0</Total_Num_of_Measurements>
       <Total_Num_of_Reference_Pulses>0</Total_Num_of_Reference_Pulses>
@@ -45,7 +49,7 @@
       <Average_Error_FP_Response_B>0.000000</Average_Error_FP_Response_B>
       <Spare_3>
 </Spare_3>
-      <List_of_Dsds count="2">
+      <List_of_Dsds count="3">
         <Dsd>
           <Ds_Name>Rayleigh_Brillouin_ADS</Ds_Name>
           <Ds_Type>A</Ds_Type>
@@ -83,4 +87,4 @@
 </Spare_1>
         </Dsd>
       </List_of_Dsds>
-</Specific_Product_Header>
+    </Specific_Product_Header>

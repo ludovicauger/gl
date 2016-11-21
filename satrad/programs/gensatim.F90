@@ -141,6 +141,7 @@ REAL(KIND=JPRB), ALLOCATABLE     :: zradcld_zcvm(:)  !calculated with cloud inpu
 REAL(KIND=JPRB), ALLOCATABLE     :: zradcldlev(:,:)  !for cld at each level
 REAL(KIND=JPRB), ALLOCATABLE     :: ztau(:,:),ztausfc(:)
 REAL(KIND=JPRB), ALLOCATABLE     :: zobs(:),zvarout(:,:)
+REAL(KIND=JPRB), ALLOCATABLE, DIMENSION(:,:) :: zcwn
 INTEGER(KIND=JPIM), ALLOCATABLE, DIMENSION(:) :: iprof
 INTEGER(KIND=JPIM), ALLOCATABLE, DIMENSION(:,:) :: ivch
 INTEGER(KIND=JPIM), ALLOCATABLE            :: kprof(:), kchan(:), ksurf(:)
@@ -543,10 +544,10 @@ inproc=1
 imyproc=1
 laerosol = .false.
 ltelsem = .false.
-CALL rttvi(inproc,imyproc,ierr,                         &
-  nrttovid,nlev,SimChan,                        &
-  satcoef,platform,satellite,instrument,numchans,       &
-  ivch,jtoplevels,                             &
+CALL rttvi(inproc,imyproc,ierr,                   &
+  nrttovid,nlev,SimChan,                          &
+  satcoef,platform,satellite,instrument,numchans, &
+  ivch,zcwn,jtoplevels,                           &
   zxpres, laerosol, lcloud, ltelsem)
 
 

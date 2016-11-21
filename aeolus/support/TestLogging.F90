@@ -11,6 +11,7 @@ PROGRAM TestLogging ! main program
   !    02-Feb-2011  J. de Kloe added a test for program_abort with the
   !                            error_flag set to request_program_to_stop
   !    26-Feb-2015  J. de Kloe test printing the exit code in a logmsg call
+  !    06-Nov-2015  J. de Kloe add a test for log_science_warn
   !
   !  #]
   !  #[ modules used
@@ -51,6 +52,10 @@ PROGRAM TestLogging ! main program
   call logmsg(log_info,"This should trigger an additional warning "//&
        "due to the word warn in the message !")
 
+  call logmsg(log_science_warn, "This should trigger the custom science "//&
+       "warning type, that should have log_info severity, so ESA/PDGS can "//&
+       "easily filter them.")
+  
   print *,"FatalError = ",CheckIfFatalErrorOccurred()
   call logmsg(log_error,   "This test signals a fatal error",&
               SignalFatalError = .true.,FatalError=error_allocate)

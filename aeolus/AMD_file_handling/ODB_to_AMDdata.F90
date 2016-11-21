@@ -18,6 +18,8 @@ program ODB_to_AMDdata
   ! 19-Dec-2014  M. Rennie   Add model resolution and timestep as arguments
   ! 03-Jun-2015  J. de Kloe  adapt no changes in init routines
   ! 09-Jun-2015  J. de Kloe  adapt to changed missing_datetime handling
+  ! 07-Sep-2015  M. Rennie   Validity period to come from available data
+  ! 17-May-2016  M. Rennie   Option to pass Baseline as argument
   !
   !  #]
   !  #[ Modules used
@@ -84,11 +86,17 @@ program ODB_to_AMDdata
   TYPE(time_type)     :: time_point, time_real_an
   TYPE(DateTimeType)  :: datetime_point, fake_an_datetime, real_an_datetime
   real(r8_)   :: time_change
+  integer(kind=8)     :: date_time_int, max_date_time, min_date_time
+  TYPE(DateTimeType)  :: max_date_time_struc
+  TYPE(DateTimeType)  :: min_date_time_struc
 
   character(len=maxlen_Baseline)      :: Baseline
 
   TYPE(DateTimeType)                  :: ForceDateTimeStart ! struct(YYYY,MM,DD)
   TYPE(DateTimeType)                  :: ForceDateTimeStop  ! struct(YYYY,MM,DD)
+  logical                             :: ForceDateTimeStart_set
+  logical                             :: ForceDateTimeStop_set
+
   character(len=maxlen_Ref_NWP_Suite) :: ForceRef_NWP_Suite_txt
   character(len=maxlen_System)        :: ForceSystemString
   integer                             :: ForceResol
@@ -156,6 +164,7 @@ program ODB_to_AMDdata
   END DO
   count_input_dsd_filenames = 0
 
+  ! initiate baseline value
   Baseline         = '0001'
 
   ! init to missing
@@ -170,13 +179,15 @@ program ODB_to_AMDdata
   if (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitAuxiliaryModule")
 
-
   call SetDateTime(ForceDateTimeStart,2004,12,01,00,00,00.0_r8_)
   call SetDateTime(ForceDateTimeStop ,2004,12,01,00,29,59.999000_r8_)
   ForceRef_NWP_Suite_txt = "CY31R1_hlosdir_reint"
   ForceSystemString = systemstr_LOCAL_MET_INST
   ForceResol = 399
   ForceTimeStep = 1800  
+
+  ForceDateTimeStart_set=.false.
+  ForceDateTimeStop_set=.false.
 
   ! num_expected_L1B_obs is set to 1542 for the 12-hour assimilation
   ! window used at ECMWF
@@ -275,6 +286,7 @@ program ODB_to_AMDdata
      CASE ("-ForceDateTimeStart")
         !  #[
         ! read a datetime from the commandline and store in ForceDateTimeStart
+        ForceDateTimeStart_set=.true.
         current_argument_nr = current_argument_nr + 1
         IF (current_argument_nr .gt. nr_of_arguments) THEN
            print *,"============================================"
@@ -296,6 +308,7 @@ program ODB_to_AMDdata
      CASE ("-ForceDateTimeStop")
         !  #[
         ! read a datetime from the commandline and store in ForceDateTimeStop
+        ForceDateTimeStop_set=.true.
         current_argument_nr = current_argument_nr + 1
         IF (current_argument_nr .gt. nr_of_arguments) THEN
            print *,"============================================"
@@ -381,6 +394,24 @@ program ODB_to_AMDdata
         ForceSystemString = trim(arg_value(1:maxlen_System))
         !  #]
         
+     CASE ("-Baseline")
+        !  #[
+        ! read the Baseline value from the commandline and 
+        ! store in Baseline
+        current_argument_nr = current_argument_nr + 1
+        IF (current_argument_nr .gt. nr_of_arguments) THEN
+           print *,"============================================"
+           print *,"Baseline <string_without_spaces> "//&
+                "is missing after "//trim(current_argument)//" option !!!"
+           print *,"============================================"
+           goto 999
+        END IF
+        call getarg_aeolus(current_argument_nr,arg_value)
+        print *,"Using Baseline: "//&
+             trim(arg_value(1:maxlen_Baseline))
+        Baseline = trim(arg_value(1:maxlen_Baseline))
+        !  #]
+
      CASE ("-InputDSDfilename")
         !  #[
         ! read a filename from the commandline and store in input_dsd_filenames
@@ -471,6 +502,9 @@ program ODB_to_AMDdata
   ! 21= antime@desc, 22= error_t@aeolus_auxmet, 23= error_rh@aeolus_auxmet,24= error_p@aeolus_auxmet, 
   ! 25= aeolus_hdrflag@aeolus_hdr
 
+  !initialise
+  min_date_time=INT(999999999*1.0E6,8)
+  max_date_time=INT(-999999999*1.0E6,8)
 
   do  nprof=1,Num_ecmwf_profiles 
 
@@ -492,8 +526,7 @@ program ODB_to_AMDdata
             profiles(nprof)%cc(    num_model_layers), &
             profiles(nprof)%clwc(  num_model_layers), &
             profiles(nprof)%ciwc(  num_model_layers))
-
-
+ 
     ! looping down from top of atmosphere to bottom
     do nlev=1,Num_model_layers+1
       !read next row of odb
@@ -511,12 +544,28 @@ program ODB_to_AMDdata
         profiles(nprof)%lon=ODB_settings%one_row(3)*(180.0_r8_/pi)  !degrees -180->180 deg E
     
         !Time information
-        date_point=convert_int_to_date(INT(ODB_settings%one_row(18)))
+        date_point=convert_int_to_date(INT(ODB_settings%one_row(18)))      
         time_point=convert_HHMMSS_to_time(real(ODB_settings%one_row(19),r8_))
-    
+
         call SetDateTime(datetime_point,&
                         date_point%year,date_point%month,date_point%day,&
                         time_point%hour,time_point%minute,time_point%second)
+
+        ! Construct an integer from the time information for finding earliest/latest date-time
+        !43210987654321
+        !yyyymmddhhmmss
+        date_time_int = INT(ODB_settings%one_row(18)*1.0E6,8) + INT(ODB_settings%one_row(19),8)
+
+        ! get values for use in HDR, i.e. validity start/stop
+        if (date_time_int .lt. min_date_time) then
+          min_date_time = date_time_int
+          min_date_time_struc=datetime_point
+        endif
+       
+        if (date_time_int .gt. max_date_time) then
+          max_date_time = date_time_int
+          max_date_time_struc=datetime_point
+        endif
 
         !if FakeAnDate is set
         if ( .NOT. DateTimeMissing(FakeAnDate) ) then               
@@ -651,6 +700,13 @@ program ODB_to_AMDdata
     
     enddo
   enddo
+
+  print *, 'max_date_time', max_date_time
+  print *, 'min_date_time', min_date_time
+
+  ! Use the max/min date times for the validity period of the file
+  if ( .NOT. ForceDateTimeStart_set ) ForceDateTimeStart = min_date_time_struc
+  if ( .NOT. ForceDateTimeStop_set )  ForceDateTimeStop  = max_date_time_struc
 
   call ODB2_read_close(ODB_settings, odb_error)
 
@@ -800,10 +856,12 @@ program ODB_to_AMDdata
   IF (error_flag .ne. no_error) call program_abort(error_flag,"WriteAMDfile")
 
   ! clean the used memory
-  DO i=1,size(AMD)
-     call Delete_AMD_BRC_DataStructure(AMD(i))
-  END DO
-  deallocate(AMD)
+  IF (ALLOCATED(AMD)) THEN
+    DO i=1,size(AMD)
+      call Delete_AMD_BRC_DataStructure(AMD(i))
+    END DO
+    deallocate(AMD)
+  ENDIF
   call Delete_AMD_HDR_DataStructure(AMD_Headers)
 
   call DeallocAuxiliaryData(profiles)
@@ -853,6 +911,7 @@ contains
     print *,"   [-ForceSystemString      <text_without_spaces> ]"
     print *,"   [-ForceResol <text_without_spaces> ]"
     print *,"   [-ForceTimeStep <text_without_spaces> ]"
+    print *,"   [-Baseline <text_without_spaces> ]"
     print *,"   [ [-InputDSDfilename     <text_without_spaces> ] ... ]"
     print *,""
   end subroutine Print_Usage_ODB_to_AMDdata

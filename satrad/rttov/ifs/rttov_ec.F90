@@ -67,6 +67,7 @@ SUBROUTINE RTTOV_EC( &
 !        07/11/2012  Nullify profiles (P.Marguinaud)
 !        27/06/2013  Interface improvements: options and PAV array (A. Geer)
 !        17/06/2014  Added check on minimum cloud fraction (S. Migliorini)
+!        14/102015   Introduced IR emissivity atlas (M. Matricardi)
 !
 ! Code Description:
 !   Language:          Fortran 90.
@@ -91,6 +92,9 @@ SUBROUTINE RTTOV_EC( &
      & gas_id_n2o,          &
      & gas_id_ch4,          &
      & gas_id_co,           &
+     & sensor_id_ir,        &
+     & inst_id_iasi,        &
+     & sensor_id_hi,          &
      & watertype_ocean_water,&
      & ncldtyp,             &
      & rgp,                 &
@@ -104,6 +108,7 @@ SUBROUTINE RTTOV_EC( &
      & clwmin
 
   USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+  USE YOMANA    ,ONLY : NANDAT
 #ifdef NECSX
 use rttov_options_default_mod
 #endif
@@ -122,6 +127,11 @@ use rttov_options_default_mod
   ! Imported Scalar Variables with intent (in):
   & coef     ,   &! Combined coefficients
   & default_ocean_salinity
+
+  USE mod_rttov_emis_atlas, ONLY : &
+        & ir_atlas_version,       &
+        & ir_atlas_init,          &  !IR ATLAS NOT INCLUDED
+        & mw_atlas_init
    
 
   Use rttov_ec_traj, only : &
@@ -140,12 +150,14 @@ use rttov_options_default_mod
 
   IMPLICIT NONE
 
+#include "rttov_get_emis.intfb.h"
 #include "rttov_calcbt_basic.intfb.h"
 #include "rttov_calcrad_basic.intfb.h"
 #include "rttov_direct.intfb.h"
 #include "rttov_ec_setopts.intfb.h"
 #include "rttov_errorreport.intfb.h"
 #include "rttov_nullify_prof.intfb.h"
+#include "rttov_atlas_setup.intfb.h"
 
 
   ! Subroutine arguments
@@ -275,6 +287,7 @@ use rttov_options_default_mod
   Real(Kind=jprb)        :: pclfrac2(nlevels-1,nprofiles)
   Real(Kind=jprb), parameter :: pmr2dens = 100000._JPRB*rm/rgp
 
+  Real(Kind=jprb)         :: emissivity_atlas(nchannels)
   Real(Kind=jprb)         :: tbcosmic(nchannels)
   Real(Kind=jprb)         :: radcosmic(nchannels)
   Real(Kind=jprb)         :: radobs(nchannels)
@@ -287,6 +300,7 @@ use rttov_options_default_mod
 
   Integer(Kind=jpim) :: ilev_top, ilev_bot, ilay_top, ilay_bot
   Integer(Kind=jpim) :: icld_type
+  Integer(Kind=jpim) :: imonth,iyear
   Logical            :: ll_convective, ll_maritime
 
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -571,11 +585,32 @@ use rttov_options_default_mod
   !-----------------------------------------
 
   Do j = 1,nchannels
+    chanprof(j) % chan = channels(j)
+    chanprof(j) % prof = lprofiles(j)
+  End Do
+
+
+  ! IR EMIS FROM UW ATLAS
+  IF (coef_pt%coef%id_sensor == sensor_id_hi) THEN
+    IF(coef_pt%coef%id_inst  == inst_id_iasi) THEN
+
+
+      call rttov_get_emis(errorstatus,                   & ! out
+                          & opts,                        & ! in
+                          & chanprof,                    & ! in
+                          & profiles,                    & ! in
+                          & coef_pt%coef,                & ! in
+                          & emissivity=emissivity_atlas)   ! out
+      emissivity_in=emissivity_atlas 
+    endif
+  endif
+
+  Do j = 1,nchannels
      calcemis(j) = .false.
      If( emissivity_in(j)   > 1.5_JPRB ) calcemis(j) = .true.
      If( emissivity_in(j)  < .01_JPRB ) calcemis(j) = .true.
-     chanprof(j) % chan = channels(j)
-     chanprof(j) % prof = lprofiles(j)
+!     chanprof(j) % chan = channels(j)
+!     chanprof(j) % prof = lprofiles(j)
      emissivity(j) % emis_in = emissivity_in(j)
      emissivity(j) % emis_out = 0
   End Do
@@ -598,13 +633,26 @@ use rttov_options_default_mod
   ! Prepare output
   !--------------------------------------
 
-  ptbclr  = radiancedata % bt_clear
-  pradclr = radiancedata % clear
+  IF(ALL(emissivity_in == -999._jprb))then
 
-  ptbtot  = radiancedata % bt
-  pradtot = radiancedata % total
+    ptbclr  = rmdi
+    pradclr = rmdi
+    ptbtot  = rmdi
+    pradtot = rmdi
+    pradcld = rmdi
 
-  pradcld = radiancedata % cloudy
+  else
+
+    ptbclr  = radiancedata % bt_clear
+    pradclr = radiancedata % clear
+
+    ptbtot  = radiancedata % bt
+    pradtot = radiancedata % total
+
+    pradcld = radiancedata % cloudy
+
+  endif
+
 
   tausfc = transmission % tau_total
   Do ilev = 1 , nlevels

@@ -1,5 +1,5 @@
 SUBROUTINE mypoolsdb(kvector, kvector_len, kretcode)
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE odbutil, only : ODB_poolinfo
 USE yomdb
@@ -8,7 +8,7 @@ implicit none
 INTEGER(KIND=JPIM), intent(in)  :: kvector_len
 INTEGER(KIND=JPIM), intent(out) :: kretcode, kvector(kvector_len)
 INTEGER(KIND=JPIM) :: ihandle, numpools
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MYPOOLSDB',0,ZHOOK_HANDLE)
 ihandle = getactivedb()
 numpools = NPOOLSDB(ihandle)

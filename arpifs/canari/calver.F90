@@ -1,4 +1,4 @@
-SUBROUTINE CALVER(YDDIMV,KDLEN,KDBDY,KSET,KMXCOUNT,KPNLV,PRES,KCOUNT,PRESF5,KCMXXX,YDGOM)
+SUBROUTINE CALVER(YDDIMV,KDLEN,KDBDY,KSET,KMXCOUNT,KPNLV,PRES,KCOUNT,PRESF5,KCMXXX)
 !-----------------------------------------------------------------------
 ! Vertical interpolation of the model errors to observation points.
 !-----------------------------------------------------------------------
@@ -15,6 +15,7 @@ SUBROUTINE CALVER(YDDIMV,KDLEN,KDBDY,KSET,KMXCOUNT,KPNLV,PRES,KCOUNT,PRESF5,KCMX
 !           F. Taillefer  05-01-2012  use new QACOST type structure
 !     A. Geer         26-Mar-2012 : GOM modernisation
 !     A. Geer         12-Oct-2015   Temporarily broken during OOPS obsop refactoring
+!     A. Geer         08-Mar-2016   GOM_GETs commented out - expecting use of gom_plus now.
 !-----------------------------------------------------------------------
 
 USE YOMDIMV  , ONLY : TDIMV
@@ -29,13 +30,13 @@ USE QALBAR   , ONLY : LRESCPL
 USE QALORI   , ONLY : QCAOBS   ,QCAOBSET
 USE QACOST   , ONLY : TYPE_QACOST
 USE VARNO_MODULE, ONLY : VARNO
-USE GOM_MOD  , ONLY : TYPE_GOM, GOM_GET, GID
+USE GOM_MOD  , ONLY : GID
 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
+TYPE(TDIMV)       ,INTENT(IN)    :: YDDIMV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KMXCOUNT 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDBDY
@@ -45,7 +46,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRES(KDLEN,KMXCOUNT)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCOUNT(KDLEN) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESF5(KDLEN,YDDIMV%NFLEVG) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCMXXX 
-TYPE(TYPE_GOM)    ,INTENT(IN)    :: YDGOM
 
 !-----------------------------------------------------------------------
 
@@ -93,7 +93,7 @@ IF ( .NOT. LRESCPL ) RETURN
 DO JOBS = 1 , 0
 ! AJGDB DO JOBS = 1 , MLNSET(KSET)
   IPOSM     = ROBHDR(JOBS,MDB_MAPOMM_AT_INDEX)
-  LLGOT     = GOM_GET(YDGOM, IPOSM, GID%CORI, ZRCORI)
+  !LLGOT     = GOM_GET(YDGOM, IPOSM, GID%CORI, ZRCORI)
   ZRCORI(1) = MAX( ZRCORI(1), ROMEGA )
   ZLAT      = ROBHDR(JOBS,MDBLAT)
   IPOS      = QCAOBSET(KSET,JOBS)
@@ -128,13 +128,13 @@ DO JOBS = 1 , 0
 !  et des champs de surface
 !  --------------------------------------------------
 
-    LLGOT = GOM_GET(YDGOM, IPOSM, GID%EH,  ZHUM(1:NFLEVG,:))
-    LLGOT = GOM_GET(YDGOM, IPOSM, GID%EZ,  ZPHI(1:NFLEVG,:))
-    LLGOT = GOM_GET(YDGOM, IPOSM, GID%EST, ZSST(:))
-    LLGOT = GOM_GET(YDGOM, IPOSM, GID%ESN, ZSN(:))
-    LLGOT = GOM_GET(YDGOM, IPOSM, GID%ET2, ZT2(:))
-    LLGOT = GOM_GET(YDGOM, IPOSM, GID%EH2, ZH2(:))
-    LLGOT = GOM_GET(YDGOM, IPOSM, GID%EV1, ZV1(:))
+    !LLGOT = GOM_GET(YDGOM, IPOSM, GID%EH,  ZHUM(1:NFLEVG,:))
+    !LLGOT = GOM_GET(YDGOM, IPOSM, GID%EZ,  ZPHI(1:NFLEVG,:))
+    !LLGOT = GOM_GET(YDGOM, IPOSM, GID%EST, ZSST(:))
+    !LLGOT = GOM_GET(YDGOM, IPOSM, GID%ESN, ZSN(:))
+    !LLGOT = GOM_GET(YDGOM, IPOSM, GID%ET2, ZT2(:))
+    !LLGOT = GOM_GET(YDGOM, IPOSM, GID%EH2, ZH2(:))
+    !LLGOT = GOM_GET(YDGOM, IPOSM, GID%EV1, ZV1(:))
 
     INUMB = ROBODY(IBODY,MDBVNM)
 

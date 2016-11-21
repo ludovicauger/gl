@@ -20,8 +20,9 @@ SUBROUTINE IO_SERV_SYNC (YDIOS, KTYPE, CDNAME)
 !     --------------
 !      P. Marguinaud : 10-10-2014 : Do not access model structures anymore 
 !                                   (this caused the IO server to fail)
+!      F. Vana         17-Dec-2015: Support for single precision
 
-USE PARKIND1,        ONLY : JPIM, JPRB
+USE PARKIND1,        ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK,         ONLY : LHOOK, DR_HOOK
 USE YOMIO_SERV,      ONLY : IO_SERV,               &
                           & NIO_SERV_PROCESS_RECV
@@ -29,7 +30,7 @@ USE YOMIO_SERV_HDR,  ONLY : IO_SERV_HDRF,          &
                           & NIO_SERV_HDRF_SIZE,    &
                           & IO_SERV_FREEZE_HDRF,   &
                           & NIO_SERV_HDR_TYPE_STO
-USE MPL_MPIF,        ONLY : MPI_REAL8
+USE MPL_MPIF,        ONLY : MPI_REAL8, MPI_REAL4
 USE MPL_SEND_MOD,    ONLY : MPL_SEND
 
 IMPLICIT NONE
@@ -72,9 +73,17 @@ IF (YDIOS%NPROCESS_LEVEL >= NIO_SERV_PROCESS_RECV) THEN
     IF (LLSTOP) THEN
 ! MPL has been shutdown, hence no buffer space is available; 
 ! send in synchronous mode with direct MPI
-      CALL MPI_SSEND (ZM, NIO_SERV_HDRF_SIZE, MPI_REAL8, &
-                    & YDIOS%MYPROCS_IO(IPROC)-1, ITAG,   &
+      IF (JPRB == JPRD) THEN
+        ! Double precision
+        CALL MPI_SSEND (ZM, NIO_SERV_HDRF_SIZE, MPI_REAL8, &
+                    & YDIOS%MYPROCS_IO(IPROC)-1, ITAG,     &
                     & YDIOS%NCOMM_WRIO, IERR)
+      ELSE
+        ! Single precision
+        CALL MPI_SSEND (ZM, NIO_SERV_HDRF_SIZE, MPI_REAL4, &
+                    & YDIOS%MYPROCS_IO(IPROC)-1, ITAG,     &
+                    & YDIOS%NCOMM_WRIO, IERR)
+      ENDIF
     ELSE
       CALL MPL_SEND (ZM, KCOMM=YDIOS%NCOMM_WRIO,        &
                    & KDEST=YDIOS%MYPROCS_IO(IPROC),     &

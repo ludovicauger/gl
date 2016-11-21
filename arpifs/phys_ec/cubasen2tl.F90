@@ -4,14 +4,14 @@ SUBROUTINE CUBASEN2TL &
  & PQHFL5,   PAHFS5,&
  & PTEN5,    PQEN5,    PQSEN5,   PGEO5,&
  & PTU5,     PQU5,     PLU5,&
- & PBUOH5,   PWUBASE5, PLGLAC5,  PQPRCV5,&
+ & PBUOH5,   PWUBASE5, PLGLAC5,  PQPRCV5,  PCAPE5,&
  & KTYPE,    KLAB,     LDCUM,    LDSC,&
  & KCBOT,    KBOTSC,   KCTOP,    KSTUP,&
  & PTENH,    PQENH,    PGEOH,    PAP,      PAPH,&
  & PQHFL,    PAHFS,&
  & PTEN,     PQEN,     PQSEN,    PGEO,&
  & PTU,      PQU,      PLU,&
- & PBUOH,    PWUBASE,  PLGLAC,   PQPRCV )  
+ & PBUOH,    PWUBASE,  PLGLAC,   PQPRCV,   PCAPE )  
 
 !          THIS ROUTINE CALCULATES CLOUD BASE FIELDS
 !          CLOUD BASE HEIGHT AND CLOUD TOP HEIGHT
@@ -114,10 +114,12 @@ SUBROUTINE CUBASEN2TL &
 !    *PBUOH5*      BUOYANCY ON HALF LEVELS                      (Trajectory)
 !    *PLGLAC5*     FROZEN CLOUD WATER CONTENT                   (Trajectory)
 !    *PQPRCV5*     CONVECTIVE PRECIPITATION CONTENT             (Trajectory)
+!    *PCAPE5*      CONVECTIVE AVAILABLE POTENTIAL ENERGY        (Trajectory)
 
 !    *PBUOH*       BUOYANCY ON HALF LEVELS                       M/S2
 !    *PLGLAC*      FROZEN CLOUD WATER CONTENT                   KG/KG 
 !    *PQPRCV*      CONVECTIVE PRECIPITATION CONTENT             KG/KG 
+!    *PCAPE*       CONVECTIVE AVAILABLE POTENTIAL ENERGY        J/KG 
 
 !          EXTERNALS
 !          ---------
@@ -127,6 +129,7 @@ SUBROUTINE CUBASEN2TL &
 !          -------------
 !          P.Lopez      01-Oct-2005 New version of linearized convection
 !          P.Lopez      19-Oct-2007 Revised version to improve match to Tiedtke scheme
+!          P.Lopez      15-Oct-2015 Added CAPE computation (excl. liquid water loading)
 
 !----------------------------------------------------------------------
 
@@ -162,6 +165,8 @@ REAL(KIND=JPRB)    ,INTENT(OUT)   :: PBUOH5(KLON,KLEV)
 REAL(KIND=JPRB)    ,INTENT(OUT)   :: PWUBASE5(KLON) 
 REAL(KIND=JPRB)    ,INTENT(OUT)   :: PLGLAC5(KLON,KLEV) 
 REAL(KIND=JPRB)    ,INTENT(OUT)   :: PQPRCV5(KLON,KLEV) 
+REAL(KIND=JPRB)    ,INTENT(OUT)   :: PCAPE5(KLON) 
+
 INTEGER(KIND=JPIM) ,INTENT(OUT)   :: KTYPE(KLON) 
 INTEGER(KIND=JPIM) ,INTENT(OUT)   :: KLAB(KLON,KLEV) 
 LOGICAL            ,INTENT(OUT)   :: LDCUM(KLON) 
@@ -170,6 +175,7 @@ INTEGER(KIND=JPIM) ,INTENT(OUT)   :: KCBOT(KLON)
 INTEGER(KIND=JPIM) ,INTENT(OUT)   :: KBOTSC(KLON) 
 INTEGER(KIND=JPIM) ,INTENT(OUT)   :: KCTOP(KLON) 
 INTEGER(KIND=JPIM) ,INTENT(OUT)   :: KSTUP(KLON) 
+
 REAL(KIND=JPRB)    ,INTENT(IN)    :: PTENH(KLON,KLEV) 
 REAL(KIND=JPRB)    ,INTENT(IN)    :: PQENH(KLON,KLEV) 
 REAL(KIND=JPRB)    ,INTENT(IN)    :: PGEOH(KLON,KLEV+1) 
@@ -188,6 +194,7 @@ REAL(KIND=JPRB)    ,INTENT(OUT)   :: PBUOH(KLON,KLEV)
 REAL(KIND=JPRB)    ,INTENT(OUT)   :: PWUBASE(KLON) 
 REAL(KIND=JPRB)    ,INTENT(OUT)   :: PLGLAC(KLON,KLEV) 
 REAL(KIND=JPRB)    ,INTENT(OUT)   :: PQPRCV(KLON,KLEV) 
+REAL(KIND=JPRB)    ,INTENT(OUT)   :: PCAPE(KLON) 
 
 !             LOCAL STORAGE
 !             ----- -------
@@ -195,6 +202,8 @@ REAL(KIND=JPRB)    ,INTENT(OUT)   :: PQPRCV(KLON,KLEV)
 LOGICAL :: LLGO_ON(KLON),  LLMID(KLON)
 
 INTEGER(KIND=JPIM) :: IKSTART, JK, JL, IKB, JKK, JKT1
+
+REAL(KIND=JPRB)    :: ZCAPE5(KLON)
 
 REAL(KIND=JPRB)    :: ZSENH5(KLON,KLEV+1),  ZSUH5(KLON,KLEV),&
                     & ZWU2H5(KLON,KLEV)  
@@ -221,6 +230,8 @@ INTEGER(KIND=JPIM)  :: ISTUP(KLON)
 LOGICAL             :: LLCUM(KLON) 
 LOGICAL             :: LLSC(KLON) 
 LOGICAL             :: LLFOUND_CV(KLON) 
+
+REAL(KIND=JPRB)     :: ZCAPE(KLON)
 
 REAL(KIND=JPRB)     :: ZTU(KLON,KLEV) 
 REAL(KIND=JPRB)     :: ZQU(KLON,KLEV) 
@@ -272,6 +283,8 @@ ENDDO
 DO JL=KIDIA,KFDIA
   PWUBASE5(JL)=0.0_JPRB
   PWUBASE(JL)=0.0_JPRB
+  PCAPE5(JL)=0.0_JPRB
+  PCAPE (JL)=0.0_JPRB
 ENDDO
 
 DO JK=1,KLEV
@@ -575,13 +588,13 @@ DO JK=KLEV-1,JKT1,-1
      & PQENH5,   PGEOH5,   PAPH5,    PQSEN5,&
      & ZTU5,     ZQU5,     ZLU5,&
      & ZSENH5,   ZZWU2H5,  ZZSUH5,&
-     & ZBUOH5,   ZLGLAC5,  ZQPRCV5,&
+     & ZBUOH5,   ZLGLAC5,  ZQPRCV5,  ZCAPE5,&
      & ILAB,     LLCUM,    LLSC,     ICBOT,&
      & IBOTSC,   ICTOP,    ISTUP,&
      & PQENH,    PGEOH,    PAPH,     PQSEN,&
      & ZTU,      ZQU,      ZLU,&
      & ZSENH,    ZZWU2H,   ZZSUH,&
-     & ZBUOH,    ZLGLAC,   ZQPRCV ) 
+     & ZBUOH,    ZLGLAC,   ZQPRCV,   ZCAPE ) 
  
     DO JL=KIDIA,KFDIA
       IF (LLCUM(JL)) THEN
@@ -615,6 +628,14 @@ DO JK=KLEV-1,JKT1,-1
           KSTUP(JL)=ISTUP(JL)
           IF (IKSTART < KLEV-1) LLFOUND_CV(JL)=.TRUE.
         ENDIF
+      ENDIF
+    ENDDO
+
+! Update CAPE as maximum over all departure levels.
+    DO JL=KIDIA,KFDIA
+      IF (LLCUM(JL) .AND. ZCAPE5(JL) > PCAPE5(JL)) THEN
+        PCAPE (JL) = ZCAPE (JL)
+        PCAPE5(JL) = ZCAPE5(JL)
       ENDIF
     ENDDO
 

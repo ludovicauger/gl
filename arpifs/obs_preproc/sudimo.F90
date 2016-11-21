@@ -1,4 +1,4 @@
-SUBROUTINE SUDIMO(YDGEOMETRY,KULOUT)
+SUBROUTINE SUDIMO(YDGEOMETRY,KULOUT,YDODB)
 !****-------------------------------------------------------------------
 !**** *SUDIMO* - Setting up the dimensioning of the arrays related
 !****            to observations.
@@ -38,13 +38,15 @@ USE YOMMP0   , ONLY : LOPT_SCALAR, NPROC
 USE YOMCMA   , ONLY : NMXNVO, NMXVAR, NMXOTP, NMXOCT, NMXDCL, NODEPT, NRESUPD  
 USE YOMLUN   , ONLY : NULNAM
 USE YOMCOCTP , ONLY : SUCOCTP
+USE DBASE_MOD, ONLY : DBASE
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT)    :: YDGEOMETRY
-INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
+TYPE(GEOMETRY)    ,INTENT(IN)    :: YDGEOMETRY
+INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT
+CLASS(DBASE)      ,INTENT(OUT)   :: YDODB 
 
 !     ------------------------------------------------------------------
 
@@ -138,7 +140,7 @@ ELSE
   NOBSLN   = 0
   NODEPT   = 0
   NRESUPD  = 0
-  CALL OBADAT(YDGEOMETRY)
+  CALL OBADAT(YDGEOMETRY,YDODB)
 ENDIF
 
 !*    ------------------------------------------------------------------

@@ -374,8 +374,8 @@
           ipol=2
           A1h(ifreq) = coef_mk_azi(1,ifreq,ipol) * 18.0_fp
           A2h(ifreq) = coef_mk_azi(2,ifreq,ipol) * ( exp(-coef_mk_azi(6,ifreq,ipol) * 18.0_fp * 18.0_fp ) - ONE ) * &
-                     & ( coef_mk_azi(3,ifreq,ipol) * 18.0_fp + coef_mk_azi(4,ifreq,ipol) * 18.0_fp * 18.0_fp + coef_mk_azi(5,ifreq,ipol) * &
-                     & 18.0_fp * 18.0_fp * 18.0_fp )
+                     & ( coef_mk_azi(3,ifreq,ipol) * 18.0_fp + coef_mk_azi(4,ifreq,ipol) * 18.0_fp * 18.0_fp &
+                     & + coef_mk_azi(5,ifreq,ipol) * 18.0_fp * 18.0_fp * 18.0_fp )
         ELSE
           ipol=1
           A1v(ifreq) = coef_mk_azi(1,ifreq,ipol) * ( exp(-coef_mk_azi(5,ifreq,ipol) * wind_speed * wind_speed ) - ONE ) * &
@@ -692,7 +692,7 @@
         wind10_k = wind10_k
       ELSE
         ipol=2
-        wind10_k = wind10_k + coef_mk_azi(2,ifreq,ipol) *( -TWO*coef_mk_azi(6,ifreq,ipol) * wind_speed*exp(-coef_mk_azi(6,ifreq,ipol) * &
+        wind10_k = wind10_k + coef_mk_azi(2,ifreq,ipol)*(-TWO*coef_mk_azi(6,ifreq,ipol)*wind_speed*exp(-coef_mk_azi(6,ifreq,ipol)* &
                  & wind_speed * wind_speed ) )*( coef_mk_azi(3,ifreq,ipol) * wind_speed + coef_mk_azi(4,ifreq,ipol) * wind_speed * &
                  & wind_speed + coef_mk_azi(5,ifreq,ipol) * wind_speed * wind_speed * wind_speed ) * A2h_k(ifreq)
         wind10_k = wind10_k + coef_mk_azi(2,ifreq,ipol) *( exp(-coef_mk_azi(6,ifreq,ipol) * wind_speed * wind_speed ) - ONE ) * &
@@ -707,10 +707,10 @@
         ipol=1
         wind10_k = wind10_k + coef_mk_azi(6,ifreq,ipol) * A2v_k(ifreq)
 
-        wind10_k = wind10_k + coef_mk_azi(1,ifreq,ipol) * ( -TWO*wind_speed*coef_mk_azi(5,ifreq,ipol)*( exp(-coef_mk_azi(5,ifreq,ipol) * &
+        wind10_k = wind10_k + coef_mk_azi(1,ifreq,ipol)*(-TWO*wind_speed*coef_mk_azi(5,ifreq,ipol)*(exp(-coef_mk_azi(5,ifreq,ipol)*&
                  & wind_speed * wind_speed ) ) ) * A1v_k(ifreq)* &
-                 & ( coef_mk_azi(2,ifreq,ipol) * wind_speed + coef_mk_azi(3,ifreq,ipol) * wind_speed * wind_speed + coef_mk_azi(4,ifreq,ipol) * &
-                 & wind_speed * wind_speed * wind_speed )
+                 & ( coef_mk_azi(2,ifreq,ipol) * wind_speed + coef_mk_azi(3,ifreq,ipol) * wind_speed * wind_speed &
+                 & + coef_mk_azi(4,ifreq,ipol) * wind_speed * wind_speed * wind_speed )
 
         wind10_k = wind10_k + coef_mk_azi(1,ifreq,ipol) * ( exp(-coef_mk_azi(5,ifreq,ipol) * wind_speed * wind_speed ) - ONE ) * &
                  & ( coef_mk_azi(2,ifreq,ipol) ) * A1v_k(ifreq)

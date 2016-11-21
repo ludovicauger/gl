@@ -17,7 +17,6 @@ real(kind=b2o_double) :: lat, lon
 integer(kind=b2o_int) :: date, time
 integer(kind=b2o_int) :: n_variables
 integer(kind=b2o_int) :: iobs, jobs
-integer(kind=b2o_int) :: time_period
 integer(kind=b2o_int) :: retrtype
 
 character(len=8) :: station_id, radar_composite_name
@@ -69,7 +68,7 @@ subset_loop: do while (b2o_next_subset(handle))
   if (b2o_is_present(handle, 007001)) then
     hdr(iobs,i_stalt) = b2o_get_real(handle, 007001)
   else
-    hdr(iobs,i_stalt) = 0.0_JPRB
+    hdr(iobs,i_stalt) = 0.0_JPRD
   end if
 
   ! Radar rain rates in m/s
@@ -82,7 +81,7 @@ subset_loop: do while (b2o_next_subset(handle))
   if (b2o_is_present(handle, 007001)) then
     body(jobs,j_press) = b2o_get_real(handle, 007001)
   else
-    body(jobs,j_press) = 0.0_JPRB
+    body(jobs,j_press) = 0.0_JPRD
   end if
 
   body(jobs,j_obsvalue) = b2o_get_real(handle, 021036)
@@ -97,12 +96,12 @@ subset_loop: do while (b2o_next_subset(handle))
   if (b2o_is_present(handle, 007001)) then
     body(jobs,j_press) = b2o_get_real(handle, 007001)
   else
-    body(jobs,j_press) = 0.0_JPRB
+    body(jobs,j_press) = 0.0_JPRD
   end if
 
 
   if (.not.b2o_is_missing(handle, 021036)) then
-     body(jobs,j_obsvalue) = DLOG(b2o_get_real(handle, 021036) * 3.6_JPRB * 1.0e6_JPRB + 1._JPRB)
+     body(jobs,j_obsvalue) = DLOG(b2o_get_real(handle, 021036) * 3.6_JPRD * 1.0e6_JPRD + 1._JPRD)
   end if
 
 end do subset_loop

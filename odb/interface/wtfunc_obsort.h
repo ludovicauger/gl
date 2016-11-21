@@ -2,7 +2,7 @@ INTERFACE
 SUBROUTINE wtfunc_obsort(&
     &klog_io, cd_namelist_file, kerror_code)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM
 
 IMPLICIT NONE
 

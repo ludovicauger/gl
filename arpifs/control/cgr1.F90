@@ -49,6 +49,8 @@ SUBROUTINE CGR1(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
 !                                         advection after NL M-F integration
 !      M.Fisher 15-Feb-2013 : YVAZX etc. are now in CVA_STRUCT
 !      A. Geer       27 Jul 2015 More OOPS cleaning: VARBC encapsulated in an object
+!      O. Marsden    August 2016 Removed use of SPA3, aobrted call to GRTEST because GOMs
+!                                are not available at this point in calling tree
 
 !     --------------------------------------------------------------------------
 
@@ -77,7 +79,6 @@ USE YOERAD   , ONLY : YRERAD
 USE CONTROL_VECTORS
 USE YOM_YGFL , ONLY : YGFL
 USE GFL_SUBS_MOD , ONLY : DEACT_CLOUD_GFL
-USE YOMSP , ONLY : SPA3
 USE VARBC_CLASS,ONLY: CLASS_VARBC
 
 
@@ -85,10 +86,10 @@ USE VARBC_CLASS,ONLY: CLASS_VARBC
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY),    INTENT(INOUT) :: YDGEOMETRY
-TYPE(FIELDS),      INTENT(INOUT) :: YDFIELDS
-TYPE(MTRAJ),       INTENT(INOUT) :: YDMTRAJ
-TYPE(CLASS_VARBC), INTENT(INOUT) :: YDVARBC
+TYPE(GEOMETRY)   ,INTENT(INOUT) :: YDGEOMETRY   !! INOUT needed for call to CNT
+TYPE(FIELDS)     ,INTENT(INOUT) :: YDFIELDS
+TYPE(MTRAJ)      ,INTENT(INOUT) :: YDMTRAJ
+TYPE(CLASS_VARBC),INTENT(INOUT) :: YDVARBC
 
 
 EXTERNAL CTONB,CTCAB
@@ -106,6 +107,7 @@ REAL(KIND=JPRB) :: ZCOST2,ZSTEP,ZTRIAL
 REAL(KIND=JPRB) :: ZSIZE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "abor1.intfb.h"
 #include "cain.intfb.h"
 #include "cnt2.intfb.h"
 #include "ewreini.intfb.h"
@@ -283,7 +285,8 @@ WRITE(UNIT=NULOUT,FMT='('' INITIAL GRADIENT NORM SQUARED :''&
 !*       3.    Test of the gradient.
 !              ---------------------
 IF(LTEST)THEN
-  CALL GRTEST(YDGEOMETRY,YDFIELDS,SIM4D,SCAAS,CVA_STRUCT%YVAZX,RDX,15,NULOUT)
+    CALL ABOR1('GRTEST needs SUPERGOM arguments, unavailable in CGR1 : aborting')
+!!  CALL GRTEST(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC,SIM4D,SCAAS,CVA_STRUCT%YVAZX,RDX,15,NULOUT)
 ELSEIF(LELAM .AND. LWREINI) THEN
 
 !        3.1   Write perturbed initial file for Aladin 
@@ -340,11 +343,11 @@ IF(LMINI.AND..NOT.L801TL)THEN
 !*       4.3  Writes the optimized orography on file
 !             --------------------------------------
 
-  CALL CAIN(YDGEOMETRY,YDGFL,CVA_STRUCT%YVAZX,YDVARBC)
+  CALL CAIN(YDGEOMETRY,YDFIELDS,CVA_STRUCT%YVAZX,YDVARBC)
 
   NSIM4D=NSIM4DL
   LTWANA=.TRUE.
-  CALL STEPO(YDGEOMETRY,YDFIELDS,YDMTRAJ,'A00000000',SPA3,YDVARBC)
+  CALL STEPO(YDGEOMETRY,YDFIELDS,YDMTRAJ,'A00000000',YDVARBC)
   LTWANA=.FALSE.
 
 !*       4.4  Test of the quality of the gradient
@@ -417,8 +420,10 @@ IF ( L801TL .AND. LMINI ) THEN
      & ,E14.7,''COST FUNCTION : '',E14.7)') ZGF/ZGI,ZF/ZFI  
 
     ! Re-test gradient after minimization
-    IF (LTEST)&
-     & CALL GRTEST(YDGEOMETRY,YDFIELDS,SIM4D,SCAAS,CVA_STRUCT%YVAZX,RDX,15,NULOUT)  
+    IF (LTEST) THEN
+      CALL ABOR1('GRTEST needs SUPERGOM arguments, unavailable in CGR1 : aborting')
+      !!CALL GRTEST(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC,SIM4D,SCAAS,CVA_STRUCT%YVAZX,RDX,15,NULOUT)  
+    END IF
 
     CALL DEALLOCATE_CTLVEC(YL_ZDIAG)
     DO JUPD=1,INMUPD

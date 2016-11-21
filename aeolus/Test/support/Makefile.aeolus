@@ -22,6 +22,7 @@
 #    24-May-2011 J. de Kloe added new testcase for the new            #
 #                           TestBufferedLogging test program          #
 #    14-Apr-2014 J. de Kloe added new testcase test_f90_c_support     #
+#    03-Aug-2015 J. de Kloe suppress unwanted errors on stdout        #
 #                                                                     #
 #---------------------------------------------------------------------#
 
@@ -273,9 +274,18 @@ $(TESTOUTPUT1): $(EXECUTABLE1)
 	@-./$(EXECUTABLE1) > $(TESTOUTPUT1).tmp
 	@head -46 $(TESTOUTPUT1).tmp > $(TESTOUTPUT1)
 	@-echo 'skipped last 4 lines of the testoutput containing current date and time' >> $(TESTOUTPUT1)
+
+# note: added this trick with extra brackets "()" and a touch command
+#       to force the command to run in a subshell, followed by a touch
+#       command that does not normally fail.
+#       This suppresses the annoying
+#           "recipe for target 'testoutput.TestErrorHandler' failed"
+#       message that is normally issued here by the make tool on the stdout
+#       stream in stead of the stderr stream.
 $(TESTOUTPUT2): $(EXECUTABLE2)
 	@echo "==>an error is expected at this position"
-	@-./$(EXECUTABLE2) > $(TESTOUTPUT2)
+	@-(./$(EXECUTABLE2) > $(TESTOUTPUT2) ; touch $(TESTOUTPUT2) ; );
+
 $(TESTOUTPUT3): $(EXECUTABLE3)
 	@-./$(EXECUTABLE3) > $(TESTOUTPUT3)
 $(TESTOUTPUT5): $(EXECUTABLE5)

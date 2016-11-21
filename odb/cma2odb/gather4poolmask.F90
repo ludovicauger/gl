@@ -1,6 +1,6 @@
 SUBROUTINE gather4poolmask(LDswapout)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE yomdb
@@ -38,7 +38,6 @@ INTEGER(KIND=JPIM) :: iversion, info(2), iret
 INTEGER(KIND=JPIM) :: isensor, iobstype, icodetype, itslot, ibufrtype, isubtype, isatinst
 INTEGER(KIND=JPIM) :: locnlist, glbnlist, locrows, glbrows, j, jj, jjj, nrows
 INTEGER(KIND=JPIM) :: shared_info(ODBMP_nproc + 2), mkey(7)
-REAL(KIND=JPRB) :: zinfo(0)
 INTEGER(KIND=JPIM), pointer :: send_buffer(:)
 logical :: avoid_copying
 INTEGER(KIND=JPIM), allocatable :: recv_buffer(:)
@@ -62,7 +61,7 @@ INTEGER(KIND=JPIM) :: iu(2), iulen, ju
 
 INTEGER(KIND=JPIM), parameter :: nhead = 2
 INTEGER(KIND=JPIM), parameter :: nsets = 5
-REAL(KIND=JPRB) :: ZHOOK_HANDLE, vmin, vmax, vsum
+REAL(KIND=JPRD) :: ZHOOK_HANDLE, vmin, vmax, vsum
 
 #include "activedb.h"
 #include "openmp_obs.h"
@@ -127,9 +126,7 @@ do jpool=1,nmypools
 
   iversion = 0
   iret = 0
-  CALL getdb('GATHER4POOLMASK', iversion, iret, &
-             info, size(info), zinfo, size(zinfo), &
-             -1, -1, ipoolno, -1, -1, -1) !-- allocates ROBHDR & ROBODY
+  CALL getdb('GATHER4POOLMASK', iversion, iret, info, size(info), -1, -1, ipoolno, -1, -1, -1)
 
   if (iret > 0) then
     nrows = NROWS_ROBHDR
@@ -265,8 +262,7 @@ do jpool=1,nmypools
 !    & ' on PE#',ODBMP_myproc,' is empty: iret=',iret 
   endif
 
-  CALL putdb('GATHER4POOLMASK', iversion, iret, &
-   & info, size(info), zinfo, size(zinfo))  !-- deallocates ROBHDR & ROBODY 
+  CALL putdb('GATHER4POOLMASK', iversion, iret, info, size(info))
 
 !!  if (LDswapout) then
 !!    iret = ODB_swapout(ihandle, '@index', poolno=ipoolno, save=.TRUE.)
@@ -537,15 +533,12 @@ if (allocated(recv_buffer)) deallocate(recv_buffer)
 ipoolno = -1
 iversion = 1
 iret = 0
-CALL getdb('UPDATE_DESC', iversion, iret, &
- & info, 0, zinfo, 0, &
- & -1, -1, ipoolno, -1, -1, -1) !-- Get into ROBSU 
+CALL getdb('UPDATE_DESC', iversion, iret, info, 0, -1, -1, ipoolno, -1, -1, -1)
 
 ROBSU(1:NROWS_ROBSU,MLNK_DESC2POOLMASK(ioffset)) = 0
 ROBSU(1:NROWS_ROBSU,MLNK_DESC2POOLMASK(ilength)) = glbrows
 
-CALL putdb('UPDATE_DESC', iversion, iret, &
- & info, 0, zinfo, 0) 
+CALL putdb('UPDATE_DESC', iversion, iret, info, 0) 
 
 !!iret = ODB_swapout(ihandle, '@desc', poolno=ipoolno, save=.TRUE.)
 
@@ -559,10 +552,10 @@ contains
 
 !-- 14/10/2002 by SS: maxval on IBM RS6K didn't sometimes work with mask-vector and parr-length == 1
 FUNCTION my_maxval(parr,mask) RESULT(ival)
-REAL(KIND=JPRB), intent(in) :: parr(:)
+REAL(KIND=JPRD), intent(in) :: parr(:)
 logical, intent(in)   :: mask(:)
 INTEGER(KIND=JPIM) :: ival, jes
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MY_MAXVAL',0,ZHOOK_HANDLE)
 ival = 0
 ival = -huge(ival)

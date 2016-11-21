@@ -1,0 +1,56 @@
+MODULE YOMATLAS
+
+USE PARKIND1, ONLY : JPIM, JPRB
+#ifdef WITH_ATLAS
+USE ATLAS_MODULE
+#endif
+
+IMPLICIT NONE
+
+SAVE
+
+!     ------------------------------------------------------------------
+
+!*    * ATLAS
+#ifdef WITH_ATLAS
+
+TYPE TATLAS
+  TYPE(ATLAS_GRID_REDUCEDGAUSSIAN) :: GRID
+  TYPE(ATLAS_MESH)        :: MESH
+  TYPE(ATLAS_FVM_METHOD)  :: FVM
+  TYPE(ATLAS_NABLA)       :: NABLA
+END TYPE TATLAS
+
+TYPE(TATLAS), POINTER :: YRATLAS => NULL()
+
+! ------------------------------------------------------------------
+CONTAINS
+! ------------------------------------------------------------------
+
+SUBROUTINE DEALLO_TATLAS(YDATLAS)
+
+USE YOMHOOK, ONLY : LHOOK, DR_HOOK
+
+TYPE(TATLAS), POINTER, INTENT(INOUT) :: YDATLAS
+INTEGER(KIND=JPIM) :: J
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+
+IF (LHOOK) CALL DR_HOOK('YOMATLAS:DEALLO_TATLAS',0,ZHOOK_HANDLE)
+
+IF (ASSOCIATED(YDATLAS)) THEN
+  CALL YDATLAS%GRID%FINAL()
+  CALL YDATLAS%MESH%FINAL()
+  CALL YDATLAS%FVM%FINAL()
+  CALL YDATLAS%NABLA%FINAL()
+ENDIF
+NULLIFY(YDATLAS)
+
+IF (LHOOK) CALL DR_HOOK('YOMATLAS:DEALLO_TATLAS',1,ZHOOK_HANDLE)
+
+END SUBROUTINE DEALLO_TATLAS
+
+!     ------------------------------------------------------------------
+#endif
+
+
+END MODULE YOMATLAS

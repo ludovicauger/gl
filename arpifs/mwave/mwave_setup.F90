@@ -28,6 +28,8 @@ SUBROUTINE MWAVE_SETUP (KNPROC, KMYPROC, KERROR, KFILE_ID, KSATGRP_DIM, KNRTCHAN
 !     H. Lawrence   20-Jun-2014   Add MWHS2 (allsky)
 !     A. Geer       06-Oct-2014   Land/sea-ice for all SSMIS (activate F18)
 !     A. Geer       16-Dec-2014   More generic treatment of cloud-proxy computation
+!     A. Geer       26-Oct-2015   Add SAPHIR
+!     P. Weston     07-Sep-2016   Allow use of AMSU-A over land
 
 !**** Modules
 USE YOMLUN,   ONLY: NULOUT, NULNAM
@@ -45,7 +47,7 @@ USE PARMWAVE, ONLY: NMAX_CHAN
 USE YOMSATS,  ONLY: SATGRP_TABLE
 USE RTTOV_CONST,  ONLY: INST_ID_AMSRE, &
   & INST_ID_AMSUA, INST_ID_AMSUB, INST_ID_MHS, INST_ID_ATMS, &
-  & INST_ID_SSMIS, INST_ID_MWHS2, PLATFORM_ID_EOS
+  & INST_ID_SSMIS, INST_ID_MWHS2, INST_ID_SAPHIR, PLATFORM_ID_EOS
 USE YOMCOCTP, ONLY: NSSMI
 
 IMPLICIT NONE      
@@ -63,6 +65,7 @@ INTEGER (KIND=JPIM) :: ISAT, IND_SAT(KSATGRP_DIM), ISURFACE_SCREENING
 
 #include "abor1.intfb.h"  
 #include "posnam.intfb.h"  
+#include "mwave_get_rtcoeff.intfb.h"
 #include "mwave_read_sat_error.intfb.h"
 #include "nammwave.nam.h"
 
@@ -155,11 +158,8 @@ DO ISAT=1,N_SATSENS
   
   ENDIF
 
-  IF ( MWAVE_ID(ISAT) % SENSID == INST_ID_AMSUA .OR. &
-    &  MWAVE_ID(ISAT) % SENSID == INST_ID_AMSUB .OR. &
-    &  MWAVE_ID(ISAT) % SENSID == INST_ID_ATMS  .OR. &
-    &  MWAVE_ID(ISAT) % SENSID == INST_ID_MHS   .OR. &
-    &  MWAVE_ID(ISAT) % SENSID == INST_ID_MWHS2 ) THEN
+  IF( ANY( MWAVE_ID(ISAT) % SENSID == &
+   & (/INST_ID_AMSUA, INST_ID_AMSUB, INST_ID_ATMS, INST_ID_MHS, INST_ID_MWHS2, INST_ID_SAPHIR/))) THEN
 
     ! With variable zenith angles and strong sensitivity to temperature
     ! interpolation, sounders must be treated in observation space
@@ -168,7 +168,7 @@ DO ISAT=1,N_SATSENS
 
     IF ( MWAVE_ID(ISAT) % SENSID == INST_ID_AMSUA ) THEN
       MWAVE_ID (ISAT) % CPROX_TYPE_OCEAN = CPROX_TYPE_LWP
-      MWAVE_ID (ISAT) % CPROX_TYPE_LAND  = -1
+      MWAVE_ID (ISAT) % CPROX_TYPE_LAND  = CPROX_TYPE_SI
     ELSE
       MWAVE_ID (ISAT) % CPROX_TYPE_OCEAN = CPROX_TYPE_SI
       MWAVE_ID (ISAT) % CPROX_TYPE_LAND  = CPROX_TYPE_SI
@@ -188,8 +188,8 @@ DO ISAT=1,N_SATSENS
   ENDIF
 
   ! Allow observations over land and sea-ice
-  IF( (MWAVE_ID(ISAT) % SENSID == INST_ID_SSMIS) .OR. (MWAVE_ID(ISAT) % SENSID == INST_ID_MHS) &
-    & .OR. (MWAVE_ID(ISAT) % SENSID == INST_ID_MWHS2) .OR. (MWAVE_ID(ISAT) % SENSID == INST_ID_ATMS)) THEN 
+  IF( ANY( MWAVE_ID(ISAT) % SENSID == &
+   & (/INST_ID_SSMIS, INST_ID_MHS, INST_ID_MWHS2, INST_ID_ATMS, INST_ID_AMSUA, INST_ID_SAPHIR/))) THEN
     IF ( LDMWAVE_LAND )   MWAVE_ID(ISAT) % OBS_OVER_LAND   = .TRUE.  
     IF ( LDMWAVE_SEAICE ) MWAVE_ID(ISAT) % OBS_OVER_SEAICE = .TRUE.  
   ENDIF
@@ -210,29 +210,37 @@ CALL MWAVE_GET_RTCOEFF (KNPROC, KMYPROC, KERROR, KFILE_ID, &
   & MWAVE_ID(:) % I50V, MWAVE_ID(:) % I50H, MWAVE_ID(:) % I91V, MWAVE_ID(:) % I91H, MWAVE_ID(:) % I150H, &
   & ZSATS_CH_CWN)
 
+! "37v" channel ID will also be used (in an approximate sense) to refer to the 30 GHz channel 2 on AMSU-A
+DO ISAT=1,N_SATSENS
+  IF (MWAVE_ID(ISAT) % SENSID == INST_ID_AMSUA) THEN
+    MWAVE_ID(ISAT) % I22V = 1
+    MWAVE_ID(ISAT) % I37V = 2
+    MWAVE_ID(ISAT) % I91V = 15
+    MWAVE_ID(ISAT) % I91H = -1
+  ENDIF
+ENDDO
+
 ! Channel numbers for 183 GHz channels, where it's not easy to determine the +/- frequency from the rtcoef files.
 DO ISAT=1,N_SATSENS
 
+  MWAVE_ID(ISAT) % I183PM11   = -1
   MWAVE_ID(ISAT) % I183PM7    = -1  
   MWAVE_ID(ISAT) % I183PM4_5  = -1
   MWAVE_ID(ISAT) % I183PM3    = -1
   MWAVE_ID(ISAT) % I183PM1_8  = -1 
   MWAVE_ID(ISAT) % I183PM1    = -1 
+  MWAVE_ID(ISAT) % I183PM0_2  = -1
 
   IF (MWAVE_ID(ISAT) % SENSID == INST_ID_SSMIS) THEN
 
     MWAVE_ID(ISAT) % I183PM7  = 9  
-    MWAVE_ID(ISAT) % I183PM4_5 = -1
     MWAVE_ID(ISAT) % I183PM3  = 10
-    MWAVE_ID(ISAT) % I183PM1_8 = -1
     MWAVE_ID(ISAT) % I183PM1  = 11 
 
   ELSEIF (MWAVE_ID(ISAT) % SENSID == INST_ID_MHS) THEN
 
     MWAVE_ID(ISAT) % I183PM7  = 5 
-    MWAVE_ID(ISAT) % I183PM4_5 = -1
     MWAVE_ID(ISAT) % I183PM3  = 4
-    MWAVE_ID(ISAT) % I183PM1_8 = -1
     MWAVE_ID(ISAT) % I183PM1  = 3 
 
   ELSEIF (MWAVE_ID(ISAT) % SENSID == INST_ID_ATMS) THEN
@@ -250,6 +258,15 @@ DO ISAT=1,N_SATSENS
     MWAVE_ID(ISAT) % I183PM3    = 13
     MWAVE_ID(ISAT) % I183PM1_8  = 12 
     MWAVE_ID(ISAT) % I183PM1    = 11 
+
+  ELSEIF (MWAVE_ID(ISAT) % SENSID == INST_ID_SAPHIR) THEN
+
+    MWAVE_ID(ISAT) % I183PM11   = 6
+    MWAVE_ID(ISAT) % I183PM7    = 5
+    MWAVE_ID(ISAT) % I183PM4_5  = 4
+    MWAVE_ID(ISAT) % I183PM3    = 3 
+    MWAVE_ID(ISAT) % I183PM1    = 2 
+    MWAVE_ID(ISAT) % I183PM0_2  = 1
 
   ENDIF
 

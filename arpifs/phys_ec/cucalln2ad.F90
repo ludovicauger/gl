@@ -21,6 +21,7 @@ SUBROUTINE CUCALLN2AD &
  & PLU,      PLUDE,    PMFU,     PMFD,&
  & PDIFCQ,   PDIFCS,   PFHPCL,   PFHPCN,&
  & PFPLCL,   PFPLCN,   PSTRCU,   PSTRCV,  PFCQLF ,PFCQIF,&
+ & PCAPE,&
  & PCM1,     PTENC )  
 
 !          *CUCALLN2AD* - MASTER ROUTINE - PROVIDES INTERFACE FOR:
@@ -152,6 +153,7 @@ SUBROUTINE CUCALLN2AD &
 !    *PSTRTV*       CONVECTIVE FLUX OF V-MOMEMTUM         (M/S)*KG/(M2*S)
 !    *PFCQLF*       CONVECTIVE CONDENSATION FLUX LIQUID         KG/(M2*S)
 !    *PFCQIF*       CONVECTIVE CONDENSATION FLUX ICE            KG/(M2*S)
+!    *PCAPE*        CONVECTVE AVAILABLE POTENTIAL ENERGY         J/KG
 
 !     EXTERNALS.
 !     ----------
@@ -174,6 +176,8 @@ SUBROUTINE CUCALLN2AD &
 !                                  routine SATUR_1D for 1D-Var rain
 !        A. Geer       08-15-2008  Allow adjoint sensitivity to rain/snow flux
 !                                  and LDRAIN1D name change to reflect usage
+!        P. Lopez      17-09-2015  CAPE passed as argument.
+!        P. Lopez      10-05-2016  Changed tendency computations to match full scheme
 
 !----------------------------------------------------------------------
 
@@ -274,6 +278,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSTRCU(KLON,KLEV+1)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSTRCV(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFCQLF(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFCQIF(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCAPE(KLON) 
 
 REAL(KIND=JPRB) ::     ZTP15(KLON,KLEV),       ZQP15(KLON,KLEV),&
  & ZUP15(KLON,KLEV),       ZVP15(KLON,KLEV),&
@@ -286,16 +291,8 @@ REAL(KIND=JPRB) ::     ZTP1(KLON,KLEV),        ZQP1(KLON,KLEV),&
  & ZQSAT(KLON,KLEV),       ZRAIN(KLON)         
 !-----------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZQEA5(KLON,KLEV)&
- & ,  ZTEA5(KLON,KLEV)&
- & ,  ZVEA5(KLON,KLEV)&
- & ,  ZUEA5(KLON,KLEV)&
- & ,  ZENTHD5(KLON,KLEV),ZENTHS5(KLON,KLEV)  
-REAL(KIND=JPRB) :: ZQEA(KLON,KLEV)&
- & ,  ZTEA(KLON,KLEV)&
- & ,  ZVEA(KLON,KLEV)&
- & ,  ZUEA(KLON,KLEV)&
- & ,  ZENTHD(KLON,KLEV),ZENTHS(KLON,KLEV)  
+REAL(KIND=JPRB) :: ZENTHD5(KLON,KLEV),ZENTHS5(KLON,KLEV)  
+REAL(KIND=JPRB) :: ZENTHD(KLON,KLEV),ZENTHS(KLON,KLEV)  
 REAL(KIND=JPRB) :: ZCONDFLL(KLON),ZCONDFLN(KLON)
 
 REAL(KIND=JPRB) :: ZTENQ55A(KLON,KLEV),         ZTENT55A(KLON,KLEV),&
@@ -338,6 +335,7 @@ ASSOCIATE(NJKT22=>YRECUMF2%NJKT22, &
  & RLPTRC=>YREPHLI%RLPTRC, &
  & LMFTRAC=>YREPHY%LMFTRAC, &
  & LENCLD2=>YRPHNC%LENCLD2)
+
 ! Setup of tendencies
 DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
@@ -345,15 +343,6 @@ DO JK=1,KLEV
     PTENT5(JL,JK)=PGTENT5(JL,JK)
     PTENV5(JL,JK)=PGTENV5(JL,JK)
     PTENU5(JL,JK)=PGTENU5(JL,JK)
-  ENDDO
-ENDDO
-
-DO JK=1,KLEV
-  DO JL=KIDIA,KFDIA
-    ZQEA5(JL,JK)=PTENQ5(JL,JK)
-    ZTEA5(JL,JK)=PTENT5(JL,JK)
-    ZVEA5(JL,JK)=PTENV5(JL,JK)
-    ZUEA5(JL,JK)=PTENU5(JL,JK)
     ZENTHD5(JL,JK)=0.0_JPRB
     ZENTHS5(JL,JK)=0.0_JPRB
   ENDDO
@@ -477,6 +466,18 @@ IF (LLTEST) THEN
 
 ENDIF
 
+!---------------------------------------------------------------------
+
+! Converting outputs to process tendencies
+DO JK=1,KLEV
+  DO JL=KIDIA,KFDIA
+    PTENQ5(JL,JK)=PTENQ5(JL,JK)-PGTENQ5(JL,JK)
+    PTENT5(JL,JK)=PTENT5(JL,JK)-PGTENT5(JL,JK)
+    PTENV5(JL,JK)=PTENV5(JL,JK)-PGTENV5(JL,JK)
+    PTENU5(JL,JK)=PTENU5(JL,JK)-PGTENU5(JL,JK)
+  ENDDO
+ENDDO
+
 !-----------------------------------------------------------------------
 
 !*    5.           FLUX COMPUTATIONS
@@ -489,16 +490,6 @@ DO JK=1,KLEV
     IF (ZALFAW15(JL,JK) > 1.0_JPRB) THEN
       ZALFAW5(JL,JK) = 1.0_JPRB
     ENDIF
-  ENDDO
-ENDDO
-
-! Converting outputs to process tendencies
-DO JK=1,KLEV
-  DO JL=KIDIA,KFDIA
-    PTENQ5(JL,JK)=PTENQ5(JL,JK)-PGTENQ5(JL,JK)
-    PTENT5(JL,JK)=PTENT5(JL,JK)-PGTENT5(JL,JK)
-    PTENV5(JL,JK)=PTENV5(JL,JK)-PGTENV5(JL,JK)
-    PTENU5(JL,JK)=PTENU5(JL,JK)-PGTENU5(JL,JK)
   ENDDO
 ENDDO
 
@@ -517,10 +508,6 @@ ZUP1(:,:)  = 0.0_JPRB
 ZVP1(:,:)  = 0.0_JPRB
 ZTU(:,:)   = 0.0_JPRB
 ZQU(:,:)   = 0.0_JPRB
-ZQEA(:,:)  = 0.0_JPRB
-ZTEA(:,:)  = 0.0_JPRB
-ZUEA(:,:)  = 0.0_JPRB
-ZVEA(:,:)  = 0.0_JPRB
 ZQSAT(:,:) = 0.0_JPRB
 ZRAIN(:)   = 0.0_JPRB
 ZENTHD(:,:)= 0.0_JPRB
@@ -539,16 +526,6 @@ PFCQLF(:,:)=0.0_JPRB
 PFCQIF(:,:)=0.0_JPRB
 PFHPCL(:,:)=0.0_JPRB
 PFHPCN(:,:)=0.0_JPRB
-
-! Converting outputs to process tendencies
-DO JK=KLEV,1,-1
-  DO JL=KIDIA,KFDIA
-    PGTENQ(JL,JK) =PGTENQ(JL,JK)-PTENQ(JL,JK)
-    PGTENT(JL,JK) =PGTENT(JL,JK)-PTENT(JL,JK)
-    PGTENV(JL,JK) =PGTENV(JL,JK)-PTENV(JL,JK)
-    PGTENU(JL,JK) =PGTENU(JL,JK)-PTENU(JL,JK)
-  ENDDO
-ENDDO
 
 DO JK=KLEV,1,-1
   DO JL=KIDIA,KFDIA
@@ -606,36 +583,28 @@ DO JK=KLEV,1,-1
     ZGDPH=0.0_JPRB
     ZCP=0.0_JPRB
 
-!...increment in Q
-    PDIFCQ(JL,JK)=PDIFCQ(JL,JK)+PDIFCQ(JL,JK+1)
-    PTENQ(JL,JK)=PTENQ(JL,JK)+Z1GDPH5*PDIFCQ(JL,JK+1)
-    ZQEA(JL,JK)=ZQEA(JL,JK)-Z1GDPH5*PDIFCQ(JL,JK+1)
-    ZGDPH=ZGDPH-(PTENQ25(JL,JK)-ZQEA5(JL,JK))*Z1GDPH5**2 &
-     & *PDIFCQ(JL,JK+1)  
-    PDIFCQ(JL,JK+1)=0.0_JPRB
-    
 !...increments in U,V
     PSTRCV(JL,JK)=PSTRCV(JL,JK)+PSTRCV(JL,JK+1)
     PTENV(JL,JK)=PTENV(JL,JK)+Z1GDPH5*PSTRCV(JL,JK+1)
-    ZVEA(JL,JK)=ZVEA(JL,JK)-Z1GDPH5*PSTRCV(JL,JK+1)
-    ZGDPH=ZGDPH-(PTENV25(JL,JK)-ZVEA5(JL,JK))*Z1GDPH5**2 &
-     & *PSTRCV(JL,JK+1)  
+    ZGDPH=ZGDPH-PTENV25(JL,JK)*Z1GDPH5**2 *PSTRCV(JL,JK+1)  
     PSTRCV(JL,JK+1)=0.0_JPRB
 
     PSTRCU(JL,JK)=PSTRCU(JL,JK)+PSTRCU(JL,JK+1)
     PTENU(JL,JK)=PTENU(JL,JK)+Z1GDPH5*PSTRCU(JL,JK+1)
-    ZUEA(JL,JK)=ZUEA(JL,JK)-Z1GDPH5*PSTRCU(JL,JK+1)
-    ZGDPH=ZGDPH-(PTENU25(JL,JK)-ZUEA5(JL,JK))*Z1GDPH5**2 &
-     & *PSTRCU(JL,JK+1)  
+    ZGDPH=ZGDPH-PTENU25(JL,JK)*Z1GDPH5**2 *PSTRCU(JL,JK+1)  
     PSTRCU(JL,JK+1)=0.0_JPRB
 
+!...increment in Q
+    PDIFCQ(JL,JK)=PDIFCQ(JL,JK)+PDIFCQ(JL,JK+1)
+    PTENQ(JL,JK)=PTENQ(JL,JK)+Z1GDPH5*PDIFCQ(JL,JK+1)
+    ZGDPH=ZGDPH-PTENQ25(JL,JK)*Z1GDPH5**2 *PDIFCQ(JL,JK+1)  
+    PDIFCQ(JL,JK+1)=0.0_JPRB
+    
 !...increment in dry static energy is converted to flux of d.s.e.
     PDIFCS(JL,JK)=PDIFCS(JL,JK)+PDIFCS(JL,JK+1)
     PTENT(JL,JK)=PTENT(JL,JK)+ZCP5*Z1GDPH5*PDIFCS(JL,JK+1)
-    ZTEA(JL,JK)=ZTEA(JL,JK)-ZCP5*Z1GDPH5*PDIFCS(JL,JK+1)
-    ZCP=ZCP+(PTENT25(JL,JK)-ZTEA5(JL,JK))*Z1GDPH5*PDIFCS(JL,JK+1)
-    ZGDPH=ZGDPH-(PTENT25(JL,JK)-ZTEA5(JL,JK))*(Z1GDPH5**2)*ZCP5 &
-     & *PDIFCS(JL,JK+1)  
+    ZCP=ZCP+PTENT25(JL,JK)*Z1GDPH5*PDIFCS(JL,JK+1)
+    ZGDPH=ZGDPH-PTENT25(JL,JK)*(Z1GDPH5**2)*ZCP5*PDIFCS(JL,JK+1)  
     PDIFCS(JL,JK+1)=0.0_JPRB
 
     PQM1(JL,JK)=PQM1(JL,JK)+RCPD*RVTMP2*ZCP
@@ -661,11 +630,24 @@ DO JL=KIDIA,KFDIA
   ZCONDFLN (JL)=0.0_JPRB
 ENDDO
 
-IF (LLTEST) THEN
+!-----------------------------------------------------------------------
+
+! Converting outputs to process tendencies
+DO JK=KLEV,1,-1
+  DO JL=KIDIA,KFDIA
+    PGTENQ(JL,JK) =PGTENQ(JL,JK)-PTENQ(JL,JK)
+    PGTENT(JL,JK) =PGTENT(JL,JK)-PTENT(JL,JK)
+    PGTENV(JL,JK) =PGTENV(JL,JK)-PTENV(JL,JK)
+    PGTENU(JL,JK) =PGTENU(JL,JK)-PTENU(JL,JK)
+  ENDDO
+ENDDO
+
 !-----------------------------------------------------------------------
 
 !*    4.0          CALL 'CUSTRATAD' FOR PARAMETERIZATION OF PBL-CLOUDS
 !                  ---------------------------------------------------
+
+IF (LLTEST) THEN
 
 !         CALL CUSTRATAD
 !     *     (  KIDIA,    KFDIA,    KLON,   KLEV
@@ -704,7 +686,7 @@ CALL CUMASTRN2AD &
  & PTENT,    PTENQ,    PTENU,    PTENV,&
  & ZTU,      ZQU,      PLU,      PLUDE,&
  & ZENTHD,   PFPLCL,   PFPLCN,   ZRAIN,&
- & PMFU,     PMFD,&
+ & PMFU,     PMFD,     PCAPE,&
  & ZCP1,     PTENC )  
 
 DO JL=KIDIA,KFDIA
@@ -754,19 +736,6 @@ ENDDO
 
 !*    0.1          STORE T,Q,X,Y TENDENCIES FOR FLUX COMPUTATIONS
 !*                 ----------------------------------------------
-
-DO JK=1,KLEV
-  DO JL=KIDIA,KFDIA
-    PTENU (JL,JK) = PTENU (JL,JK) + ZUEA (JL,JK)
-    ZUEA (JL,JK) = 0.0_JPRB
-    PTENV (JL,JK) = PTENV (JL,JK) + ZVEA (JL,JK)
-    ZVEA (JL,JK) = 0.0_JPRB
-    PTENT (JL,JK) = PTENT (JL,JK) + ZTEA (JL,JK)
-    ZTEA (JL,JK) = 0.0_JPRB
-    PTENQ (JL,JK) = PTENQ (JL,JK) + ZQEA (JL,JK)
-    ZQEA (JL,JK) = 0.0_JPRB
-  ENDDO
-ENDDO
 
 DO JK=1,KLEV
   DO JL=KIDIA,KFDIA

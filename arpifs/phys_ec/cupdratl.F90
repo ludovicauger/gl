@@ -4,13 +4,13 @@ SUBROUTINE CUPDRATL &
  & PQENH5,   PGEOH5,   PAPH5,    PQSEN5,&
  & PTU5,     PQU5,     PLU5,&
  & PSENH5,   PWU2H5,   PSUH5,&
- & PBUOH5,   PLGLAC5,  PQPRCV5,&
+ & PBUOH5,   PLGLAC5,  PQPRCV5,  PCAPE5,&
  & KLAB,     LDCUM,    LDSC,     KCBOT,&
  & KBOTSC,   KCTOP,    KSTUP,&
  & PQENH,    PGEOH,    PAPH,     PQSEN,&
  & PTU,      PQU,      PLU,&
  & PSENH,    PWU2H,    PSUH,&
- & PBUOH,    PLGLAC,   PQPRCV )  
+ & PBUOH,    PLGLAC,   PQPRCV,   PCAPE )  
 
 !          THIS ROUTINE CALCULATES CHARACTERISTICS OF 
 !          THE CUMULUS UPDRAFTS, CLOUD BASE HEIGHT AND 
@@ -96,9 +96,11 @@ SUBROUTINE CUPDRATL &
 
 !    *PLGLAC5*     FROZEN CLOUD WATER CONTENT                   (Trajectory)
 !    *PQPRCV5*     CONVECTIVE PRECIPITATION CONTENT             (Trajectory)
+!    *PCAPE5*      CONVECTIVE AVAILABLE POTENTIAL ENERGY        (Trajectory)
 
 !    *PLGLAC*      FROZEN CLOUD WATER CONTENT                   KG/KG 
 !    *PQPRCV*      CONVECTIVE PRECIPITATION CONTENT             KG/KG 
+!    *PCAPE*       CONVECTIVE AVAILABLE POTENTIAL ENERGY        J/KG 
 
 !    EXTERNALS
 !    ---------
@@ -110,6 +112,7 @@ SUBROUTINE CUPDRATL &
 !      P.Lopez    21-Mar-2007  Modified regularization of ZWU for SVs
 !      P.Lopez    04-Sep-2007  Revised version to improve match to Tiedtke scheme
 !      P.Lopez    09-Nov-2012  Revision to improve match to non-linear version
+!      P.Lopez    15-Oct-2015  Added CAPE computation (excl. liquid water loading)
 
 !----------------------------------------------------------------------
 
@@ -145,6 +148,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSUH5(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PBUOH5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLGLAC5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQPRCV5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCAPE5(KLON) 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KLAB(KLON,KLEV) 
 LOGICAL           ,INTENT(INOUT) :: LDCUM(KLON) 
 LOGICAL           ,INTENT(INOUT) :: LDSC(KLON) 
@@ -165,6 +169,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSUH(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PBUOH(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLGLAC(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQPRCV(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCAPE(KLON) 
 
 !             LOCAL STORAGE
 !             ----- -------
@@ -218,6 +223,11 @@ ZRG=1.0_JPRB/RG
 ZRCPD=1.0_JPRB/RCPD
 
 JKT2=NJKT22
+
+DO JL=KIDIA,KFDIA
+  PCAPE5(JL) = 0.0_JPRB
+  PCAPE (JL) = 0.0_JPRB
+ENDDO
 
 !----------------------------------------------------------------------
 
@@ -392,6 +402,11 @@ DO JK=K_JKSTART,JKT2,-1
 ! Reduce buoyancy perturbation if required
       IF (LREGCV) THEN
         ZBUOF=ZBUOF*0.33_JPRB
+      ENDIF
+
+      IF (ZBUOF5 > 0.0_JPRB) THEN
+        PCAPE5(JL) = PCAPE5(JL) + ZBUOF5*ZDZ5(JL)
+        PCAPE (JL) = PCAPE (JL) + ZBUOF *ZDZ5(JL) + ZBUOF5*ZDZ (JL)
       ENDIF
 
 ! solve kinetic energy equation

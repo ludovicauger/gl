@@ -50,7 +50,7 @@ REAL(KIND=JPRB) :: ZVAL(10)
 INTEGER(KIND=JPIM) :: IBODY, IBOX, ICQ, ID, IDAT, IETM, IFLG, IN, &
  & IRET, INFO(1), INBWAG, INLV, IONM, IOTP, IPHV, IRDFL, ISYN, IVNM, &
  & J1, J2, J3, JCQ, JVAL, IOCH_CDT, IOCH_INS, IOCH_RTR
-REAL(KIND=JPRB) :: ZLAT, ZLON, ZMULTI, ZONM, ZINFO(1)
+REAL(KIND=JPRB) :: ZLAT, ZLON, ZMULTI, ZONM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
@@ -84,7 +84,7 @@ ZMULTI = 100000.
 
 WRITE (NULOUT,201)
 
-CALL GETDB('CAVISO', 0, IRET, INFO, 0, ZINFO, 0, KST, -1, -1, -1, -1, -1)
+CALL GETDB('CAVISO', 0, IRET, INFO, 0, KST, -1, -1, -1, -1, -1)
 
 !-----------------------------------------------------------------------
 !  - 1 -  Impressions
@@ -343,7 +343,7 @@ ENDDO
 
 WRITE (NULOUT,206)
 
-CALL PUTDB('CAVISO', 0, IRET, INFO, 0, ZINFO, 0)
+CALL PUTDB('CAVISO', 0, IRET, INFO, 0)
 
 !--------------------------------------------------------------------------
 !  - 2 -  Formats

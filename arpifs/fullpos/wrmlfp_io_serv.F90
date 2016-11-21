@@ -35,10 +35,10 @@ USE YOMIO_SERV, ONLY : IO_SERV_C001
 USE YOMCT3,     ONLY : NSTEP
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
-TYPE(TSURF), INTENT(INOUT) :: YDSURF
-CHARACTER(LEN=1), INTENT(IN) :: CDCONF 
-LOGICAL         , INTENT(IN) :: LDLAG
+TYPE(GEOMETRY)  ,INTENT(IN)    :: YDGEOMETRY
+TYPE(TSURF)     ,INTENT(INOUT) :: YDSURF
+CHARACTER(LEN=1),INTENT(IN)    :: CDCONF 
+LOGICAL         ,INTENT(IN)    :: LDLAG
 #include "io_serv_map_send_part1.intfb.h"
 #include "io_serv_map_send_part2.intfb.h"
 #include "io_serv_log.intfb.h"

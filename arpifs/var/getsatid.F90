@@ -6,7 +6,7 @@ SUBROUTINE GETSATID(KLEN,KBUFID,KSERIESID,KSATNO)
 
 ! PURPOSE.
 ! --------
-!   ROUTINE CALLED BY IFS OBSERVATION SCREENING MODULE SURAD TO RELATE
+!   Routine CALLED BY IFS OBSERVATION SCREENING MODULE SURAD TO RELATE
 !   BUFR SATELLITE IDS TO THE RTTOV SERIES/PLATFORM AND SATELLITE ID.
 !   NAMELIST INPUT FROM NAMSATS CAN BE USED TO OVERWRITE THE IMPLEMENTED
 !   LOOK-UP TABLE FOR SATELLITE IDS, OR TO ALLOW FOR NEW SATELLITES.
@@ -43,6 +43,8 @@ SUBROUTINE GETSATID(KLEN,KBUFID,KSERIESID,KSATNO)
 ! LF Meunier, P Chambon  (Nov 2013)  Add SAPHIR
 ! C. Lupu       (Nov 2014) Updates to sensors and platform lists from rttov_consts
 ! V. Guidard    (Spt 2015) Add HIMAWARI
+! J. Letertre-Danczak (Oct 2015) add AHI
+! J. Letertre-Danczak (Feb 2016) add MSG4
 ! ----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -158,6 +160,7 @@ DO JS = 1, NPLATFORMS
        ISATIDS(10,1:2) = (/ 249,  16 /)   
        ISATIDS(11,1:2) = (/ 285,  17 /)   
        ISATIDS(12,1:2) = (/ 286,  18 /)  
+       ISATIDS(13,1:2) = (/ 287,  19 /)  !KaLo
 
        ISERIES = PLATFORM_ID_DMSP
 
@@ -174,6 +177,7 @@ DO JS = 1, NPLATFORMS
        ISATIDS(10,1:2) = (/ 56, 9 /)   ! MSG-2 (operational status)
        ISATIDS(11,1:2) = (/ 73, 10 /)   ! MSG-3 (pre operational status)
        ISATIDS(12,1:2) = (/ 57, 10 /)   ! MSG-3 (operational status)
+       ISATIDS(13,1:2) = (/ 70, 11 /)   ! MSG-4 (operational status)
 
        ISERIES = PLATFORM_ID_METEOSAT
 
@@ -238,7 +242,7 @@ DO JS = 1, NPLATFORMS
        ISERIES = PLATFORM_ID_MTSAT
 
     CASE ('himawari')
-       ISATIDS( 1,1:2) = (/ 173, 8/)
+       ISATIDS( 1,1:2) = (/ 173, 8 /)
 
        ISERIES = PLATFORM_ID_HIMAWARI
 

@@ -3,7 +3,7 @@ SUBROUTINE create_iomap(khandle, kfirst_call, kmaxpools, &
  & ktblno, cdtbl, &
  & kpoolno, kfileno, koffset, klength, krows, kcols, &
  & kret) 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM
 implicit none
 INTEGER(KIND=JPIM), intent(in)  :: khandle, kfblk, kpoff, kgrpsize, krows, kcols
 INTEGER(KIND=JPIM), intent(in)  :: kfirst_call, kmaxpools

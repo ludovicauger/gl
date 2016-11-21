@@ -45,20 +45,35 @@ include ../ODB2_file_handling/Objects_odb2.txt
 # in the compiler options using the MY* variables
 
 # needed to create ODB-2 files, ECMWF local settings, make sure up-to-date
-ODBFLAGS1  = -I/usr/local/lib/metaps/lib/odalib/current/include
-ODBFLAGS2  = -L/usr/local/lib/metaps/lib/odalib/current/lib -lEc -lOdb -lOdb_fortran
+ODBFLAGS1  = ${ODB_FORTRAN_INCLUDE}
+ODBFLAGS2  = ${ODB_FORTRAN_LIB}
 
-ODBFLAGS  = $(ODBFLAGS1) \
-            $(ODBFLAGS2)
+ifeq ($(F90), gfortran)
+  # special settings if gfortran and want to use ODB-2 library
+  MYF90FLAGS  = -std=f2003 \
+                $(ODBFLAGS1) \
+                $(ODBFLAGS2) \
+                $(MODINCFLAG)$(DEP_SUPPORT) \
+                $(MODINCFLAG)$(DEP_DATASTRUCTURES) \
+                $(MODINCFLAG)$(DEP_XML) \
+                $(MODINCFLAG)$(DEP_L2BC_FILE_HANDLING) \
+                $(MODINCFLAG)$(DEP_DIRECTBINARYIO) \
+                $(MODINCFLAG)$(DEP_KVT_MODULE) \
+                $(MODINCFLAG)$(DEP_ODB2_FILE_HANDLING)
 
-MYF90FLAGS  = $(ODBFLAGS) \
-              $(MODINCFLAG)$(DEP_SUPPORT) \
-              $(MODINCFLAG)$(DEP_DATASTRUCTURES) \
-              $(MODINCFLAG)$(DEP_XML) \
-              $(MODINCFLAG)$(DEP_L2BC_FILE_HANDLING) \
-              $(MODINCFLAG)$(DEP_DIRECTBINARYIO) \
-              $(MODINCFLAG)$(DEP_KVT_MODULE) \
-              $(MODINCFLAG)$(DEP_ODB2_FILE_HANDLING)
+else
+  MYF90FLAGS  = $(ODBFLAGS1) \
+                $(ODBFLAGS2) \
+                $(MODINCFLAG)$(DEP_SUPPORT) \
+                $(MODINCFLAG)$(DEP_DATASTRUCTURES) \
+                $(MODINCFLAG)$(DEP_XML) \
+                $(MODINCFLAG)$(DEP_L2BC_FILE_HANDLING) \
+                $(MODINCFLAG)$(DEP_DIRECTBINARYIO) \
+                $(MODINCFLAG)$(DEP_KVT_MODULE) \
+                $(MODINCFLAG)$(DEP_ODB2_FILE_HANDLING)
+  
+endif
+
 
 MYLINKFLAGS = $(MYF90FLAGS)
 

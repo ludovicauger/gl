@@ -5,7 +5,7 @@ SUBROUTINE merge_clusters_odb(&
  & nobs) 
 
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARCONST , ONLY : TEN_THOUSAND
@@ -17,7 +17,7 @@ IMPLICIT NONE
 
 CHARACTER (LEN = *), intent(in) :: along_what
 INTEGER(KIND=JPIM), intent(in)       :: log_io, key, np, proc_pos
-REAL(KIND=JPRB), intent(inout)       :: obs(:,0:)
+REAL(KIND=JPRD), intent(inout)       :: obs(:,0:)
 INTEGER(KIND=JPIM), intent(inout)    :: break_even(np)
 INTEGER(KIND=JPIM), intent(inout)    :: nobs(np)
 
@@ -32,7 +32,7 @@ INTEGER(KIND=JPIM) :: dest_proc
 INTEGER(KIND=JPIM) :: dim1_obs, number_of_obs, to_print
 INTEGER(KIND=JPIM) :: kk1
 CHARACTER (LEN = 11) ::  title(size(obs, dim=2)-1)
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('MERGE_CLUSTERS_ODB',0,ZHOOK_HANDLE)
 title(:) = ' '

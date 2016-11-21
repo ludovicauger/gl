@@ -15,25 +15,19 @@ real(kind=b2o_double), pointer :: sat(:,:)
 real(kind=b2o_double), pointer :: rad(:,:)
 real(kind=b2o_double), pointer :: collocated_imager_info(:,:)
 
-integer(kind=b2o_int), parameter:: Max_size_of_csf=10
-integer(kind=b2o_int) :: size_of_csf 
-integer(kind=b2o_int) :: start_channel(Max_size_of_csf)
-integer(kind=b2o_int) :: end_channel(Max_size_of_csf)
-integer(kind=b2o_int) :: channel_scale_factor(Max_size_of_csf)
-
 real(kind=b2o_double) :: lat, lon
 
 integer(kind=b2o_int), PARAMETER :: MaxChans = 1305
 integer(kind=b2o_int), PARAMETER :: NumIMAGERChans = 6
 integer(kind=b2o_int), PARAMETER :: NumIMAGERClusters = 7
 
-real(kind=b2o_double), parameter :: eps=1.0E-6_JPRB
+real(kind=b2o_double), parameter :: eps=1.0E-6_JPRD
 
 ! The following come from mod_cparam in RTTOV:
 ! first plank constant W/(m^2.ster.m^-2)
-real(kind=b2o_double), PARAMETER :: plcon1 = 1.1910659E-10_JPRB
+real(kind=b2o_double), PARAMETER :: plcon1 = 1.1910659E-10_JPRD
 ! second plank constant K/cm^-1
-REAL(Kind=b2o_double), PARAMETER :: plcon2 = 1.438833_JPRB         
+REAL(Kind=b2o_double), PARAMETER :: plcon2 = 1.438833_JPRD         
 
 real(kind=b2o_double) :: IMAGER_Mean(NumIMAGERChans, NumIMAGERClusters)
 real(kind=b2o_double) :: IMAGER_StdDev(NumIMAGERChans, NumIMAGERClusters)
@@ -46,7 +40,6 @@ integer(kind=b2o_int) :: imax_cluster, num_clusters
 integer(kind=b2o_int) :: ios
 integer(kind=b2o_int) :: satid
 integer(kind=b2o_int) :: date, time
-integer(kind=b2o_int) :: chan
 integer(kind=b2o_int) :: satinst
 integer(kind=b2o_int) :: I__number_of_channels
 integer(kind=b2o_int) :: I__channels(MaxChans)
@@ -104,16 +97,16 @@ end if
 DO IChan = 1,MaxChans 
    select case (Ichan)
    case (1:713)
-    Wavenumber = 650._JPRB + 0.625_JPRB*(IChan-1)
+    Wavenumber = 650._JPRD + 0.625_JPRD*(IChan-1)
    case (714:1146)
-    Wavenumber = 1210._JPRB + 1.25_JPRB*(IChan-714)
+    Wavenumber = 1210._JPRD + 1.25_JPRD*(IChan-714)
    case (1147:1305)
-    Wavenumber = 2155._JPRB + 2.5_JPRB*(IChan-1147)
+    Wavenumber = 2155._JPRD + 2.5_JPRD*(IChan-1147)
    case default
     write(s_channel, "(i4.4)") IChan
     call b2o_log(handle%context, B2O_WARNING, &
         & "Channel number too high: " // trim(s_channel))
-    Wavenumber = 1000._JPRB
+    Wavenumber = 1000._JPRD
    end select
    Planck_Coeffs_1(IChan) = plcon1 * Wavenumber**3
    Planck_Coeffs_2(IChan) = plcon2 * Wavenumber
@@ -216,10 +209,10 @@ subset_loop: do while (b2o_next_subset(handle))
     if (channel /= ODB_MISSING_INT) then
        if (.not.b2o_is_missing(handle, 014044, rank=k)) then
          Radiance = b2o_get_real(handle, 014044, rank=k)
-         if (Radiance > 0._JPRB) then
-           Radiance = Radiance / 100._JPRB
+         if (Radiance > 0._JPRD) then
+           Radiance = Radiance / 100._JPRD
            body(jobs,j_obsvalue) = Planck_Coeffs_2(channel) / &
-              (LOG(Planck_Coeffs_1(channel)/Radiance + 1._JPRB))
+              (LOG(Planck_Coeffs_1(channel)/Radiance + 1._JPRD))
          end if
        end if
     end if
@@ -230,7 +223,7 @@ found_imager = (b2o_get_int(handle, 002019, rank=2) == 591)
 
 if (found_imager) then
 
-   cluster_fraction(:) = 0.0_JPRB
+   cluster_fraction(:) = 0.0_JPRD
    max_cluster = 0
  
    ClusterLoop: do k=1,NumIMAGERClusters
@@ -247,7 +240,7 @@ if (found_imager) then
          if (channel /= ichan) then
             write(s_channel, "(i4.4)") channel
             call b2o_log(handle, B2O_WARNING, 'Unexpected IMAGER channel number: ' // trim(s_channel))
-            cluster_fraction(:) = 0_JPRB ! Causes all IMAGER ODB variables to be RMDI
+            cluster_fraction(:) = 0_JPRD ! Causes all IMAGER ODB variables to be RMDI
             EXIT ClusterLoop
          end if
          
@@ -256,11 +249,11 @@ if (found_imager) then
          scaled_mean_radiance = b2o_get_real(handle, 014047, rank=m)
          ! FIXME: reproducing bug
          if (scaled_mean_radiance == ODB_MISSING_REAL) scaled_mean_radiance = BUFR_MISSING_REAL
-         scale_factor = 10_JPRB ** (5_JPRB - b2o_get_real(handle, 014047, rank=m, offset=-1))
+         scale_factor = 10_JPRD ** (5_JPRD - b2o_get_real(handle, 014047, rank=m, offset=-1))
          imager_mean(ichan,k) = scaled_mean_radiance * scale_factor
 
          scaled_sd_radiance = b2o_get_real(handle, 014048, rank=m)
-         scale_factor = 10_JPRB ** (5_JPRB - b2o_get_real(handle, 014048, rank=m, offset=-1))
+         scale_factor = 10_JPRD ** (5_JPRD - b2o_get_real(handle, 014048, rank=m, offset=-1))
          imager_stddev(ichan,k) = scaled_sd_radiance * scale_factor
 
       enddo
@@ -275,8 +268,8 @@ if (found_imager) then
       num_clusters = COUNT(imager_mean(5,:) > eps)
 
       do ichan=1,NumIMAGERChans
-         if (ANY(ABS(imager_mean(ichan,:)) > 1.e10_JPRB) .OR. &
-              ANY(ABS(imager_stddev(ichan,:)) > 1.e10_JPRB)) THEN
+         if (ANY(ABS(imager_mean(ichan,:)) > 1.e10_JPRD) .OR. &
+              ANY(ABS(imager_stddev(ichan,:)) > 1.e10_JPRD)) THEN
             total_imager_mean(ichan) = rvind
             total_imager_stddev(ichan) = rvind
          else
@@ -285,8 +278,8 @@ if (found_imager) then
             total_imager_mean(ichan) = &
                  SUM(cluster_fraction(:)*imager_mean(ichan,:))
             total_imager_stddev(ichan) = sumsq - total_imager_mean(ichan)**2
-            if (total_imager_stddev(ichan) < 0._JPRB) THEN
-               total_imager_stddev(ichan) = 0.0_JPRB
+            if (total_imager_stddev(ichan) < 0._JPRD) THEN
+               total_imager_stddev(ichan) = 0.0_JPRD
             else
                total_imager_stddev(ichan) = SQRT(total_imager_stddev(ichan))
             end if
@@ -301,17 +294,17 @@ if (found_imager) then
       collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_stddev_ir) = total_imager_stddev(5)
       collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_stddev_ir2) = total_imager_stddev(6)
       collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_warmest_cluster_ir) = &
-           & MAXVAL(imager_mean(5,:),MASK=(imager_mean(5,:) < 1.e10_JPRB))
-      if (collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_warmest_cluster_ir) > 1.e10_JPRB) then
+           & MAXVAL(imager_mean(5,:),MASK=(imager_mean(5,:) < 1.e10_JPRD))
+      if (collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_warmest_cluster_ir) > 1.e10_JPRD) then
         collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_warmest_cluster_ir) = rvind
       end if
       collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_coldest_cluster_ir) = &
-           & MINVAL(imager_mean(5,:),MASK=((imager_mean(5,:) < 1.e10_JPRB) &
-           & .AND. (imager_mean(5,:) > 0.0_JPRB)))
-      if (collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_coldest_cluster_ir) > 1.e10_JPRB) then
+           & MINVAL(imager_mean(5,:),MASK=((imager_mean(5,:) < 1.e10_JPRD) &
+           & .AND. (imager_mean(5,:) > 0.0_JPRD)))
+      if (collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_coldest_cluster_ir) > 1.e10_JPRD) then
         collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_coldest_cluster_ir) = rvind
       end if
-      if (imager_mean(5,imax_cluster) > 1.e10_JPRB) then
+      if (imager_mean(5,imax_cluster) > 1.e10_JPRD) then
          collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_largest_cluster_ir) = rvind
       else
          collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_largest_cluster_ir) = &

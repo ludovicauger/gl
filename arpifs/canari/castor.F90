@@ -38,7 +38,6 @@ INTEGER(KIND=JPIM) :: ICMNLV(NMXLEN), IOTP(NOBTOT)
 
 INTEGER(KIND=JPIM) :: JOBS, JSET, JTYP, IRET, INFO(1)
 
-REAL(KIND=JPRB) :: ZINFO(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "getdb.h"
@@ -54,7 +53,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !**          --------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CASTOR',0,ZHOOK_HANDLE)
-CALL GETDB('CASTOR', 0, IRET, INFO, 0, ZINFO, 0, -1, -1, -1, -1, -1, -1)
+CALL GETDB('CASTOR', 0, IRET, INFO, 0, -1, -1, -1, -1, -1, -1)
 
 IF (IRET == 0 .AND. LHOOK) CALL DR_HOOK('CASTOR',1,ZHOOK_HANDLE)
 IF (IRET == 0) RETURN
@@ -133,7 +132,7 @@ ENDIF
 
 !**---------------------------------------------------------------------
 
-CALL PUTDB('CASTOR',0, IRET, INFO, 0, ZINFO, 0)
+CALL PUTDB('CASTOR',0, IRET, INFO, 0)
 
 IF (LHOOK) CALL DR_HOOK('CASTOR',1,ZHOOK_HANDLE)
 

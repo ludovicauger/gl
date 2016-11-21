@@ -1,5 +1,5 @@
 <?xml version="1.0"?>
-<Earth_Explorer_File xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="Dummy_Schema.xsd">
+<Earth_Explorer_File xmlns="http://www.w3.org/2001/XMLSchema-instance" schemaversion="01.01">
   <Earth_Explorer_Header>
     <Fixed_Header>
       <File_Name>CS_TEST_MPL_ORBREF_20040701T092917_99999999T999999_0001</File_Name>

@@ -95,13 +95,16 @@ SUBROUTINE SUAFN3
 !      K. Yessad (July 2014): Move some variables.
 !      R. Forbes :   10-Jan-2015 Add freezing rain FZRA
 !      S.Remy : 28-Jan-2015 Add injection height for bb emissions  
+!      P. Lopez 16-Nov-2015 Added lightning density fields
+!      A. Bozzo Jan 2016 Add surface shortwave direct beam
+!      S.Remy : 09-Mar-2016 Add aer SO2 dry dep velocity
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOM_YGFL , ONLY : YGFL
 USE PARFPOS  , ONLY : JPOSSCVA, JPOSVX2, JPOSFSU, &
- & JPOSAERO, JPOSGHG, JPOSTRAC, JPOSCHEM
+ & JPOSAERO, JPOSGHG, JPOSTRAC, JPOSCHEM, JPOSEZDIAG
 USE YOMLUN   , ONLY : NULOUT
 USE YOMMP0   , ONLY : NPRINTLEV
 USE YOMCT0   , ONLY : LARPEGEF ,NFPOS, LECMWF
@@ -231,6 +234,16 @@ IF (NPRINTLEV >=1) THEN
     IF (JVAR > ILIMIT) THEN
       WRITE(UNIT=NULOUT, &
        & FMT='(29X,''(truncated list - '',I2,'' variables)'')') JPOSTRAC
+      EXIT
+    ENDIF
+  ENDDO
+  DO JVAR=1,JPOSEZDIAG
+    WRITE(CLTEXT,FMT='(A18,I2.2,A5)') 'EZDIAG nr ',JVAR,'.....'
+    WRITE(CLVARN,FMT='(A9,I2.2,A1)') 'TFP_EZDIAG(',JVAR,')'
+    CALL PRINT_TFP(CLTEXT,CLVARN,TFP_EZDIAG(JVAR))
+    IF (JVAR > ILIMIT) THEN
+      WRITE(UNIT=NULOUT, &
+       & FMT='(29X,''(truncated list - '',I2,'' variables)'')') 100
       EXIT
     ENDIF
   ENDDO
@@ -474,8 +487,10 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_GFP('WIND GUST 10 M (INSTANTANEOUS)....','GFP_I10FG',GFP_I10FG)
   CALL PRINT_GFP('10M.UWIND       ..................','GFP_10U  ',GFP_10U  )
   CALL PRINT_GFP('10M.VWIND       ..................','GFP_10V  ',GFP_10V  )
+  CALL PRINT_GFP('10M.WIND SPEED  ..................','GFP_10SI ',GFP_10SI )
   CALL PRINT_GFP('100M.UWIND      ..................','GFP_100U ',GFP_100U )
   CALL PRINT_GFP('100M.VWIND      ..................','GFP_100V ',GFP_100V )
+  CALL PRINT_GFP('100M.WIND SPEED ..................','GFP_100SI',GFP_100SI)
   CALL PRINT_GFP('FRICTION VELOCITY      ...........','GFP_ZUST ',GFP_ZUST )
   CALL PRINT_GFP('10M.NEUTRAL UWIND      ...........','GFP_10NU ',GFP_10NU )
   CALL PRINT_GFP('10M.NEUTRAL VWIND      ...........','GFP_10NV ',GFP_10NV )
@@ -500,11 +515,13 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_GFP('Organic matter GFED flux..........','GFP_OMGF ',GFP_OMGF )
   CALL PRINT_GFP('Sulphate Low-level emission flux..','GFP_SO2L ',GFP_SO2L )
   CALL PRINT_GFP('Sulphate High-level emission flux.','GFP_SO2H ',GFP_SO2H )
+  CALL PRINT_GFP('SO2 dry deposition velocity.......','GFP_SO2DD ',GFP_SO2DD )
   CALL PRINT_GFP('Sulphate GFED flux................','GFP_SOGF ',GFP_SOGF )
   CALL PRINT_GFP('Volcanic Continuous emission SO2..','GFP_VOLC ',GFP_VOLC )
   CALL PRINT_GFP('Volcanic Explosive emission SO2...','GFP_VOLE ',GFP_VOLE )
   CALL PRINT_GFP('Secondary organic matter..........','GFP_SOA  ',GFP_SOA  )
   CALL PRINT_GFP('Oceanic DMS.......................','GFP_DMSO ',GFP_DMSO )
+  CALL PRINT_GFP('Secondary organic matter from CO..','GFP_SOACO ',GFP_SOACO )
 
   CALL PRINT_GFP('Optical depth total aerosols......','GFP_ODTO ',GFP_ODTO )
   CALL PRINT_GFP('Optical depth sea salt aerosols...','GFP_ODSS ',GFP_ODSS )
@@ -512,11 +529,19 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_GFP('Optical depth organic M aerosols..','GFP_ODOM ',GFP_ODOM )
   CALL PRINT_GFP('Optical depth black C aerosols....','GFP_ODBC ',GFP_ODBC )
   CALL PRINT_GFP('Optical depth sulphate aerosols...','GFP_ODSU ',GFP_ODSU )
+  CALL PRINT_GFP('Optical depth nitrate aerosols....','GFP_ODNI ',GFP_ODNI )
+  CALL PRINT_GFP('Optical depth ammonium aerosols...','GFP_ODAM ',GFP_ODAM )
+  CALL PRINT_GFP('Optical depth @ 469 nm............','GFP_ODTO469',GFP_ODTO469 )
+  CALL PRINT_GFP('Optical depth @ 670 nm............','GFP_ODTO670',GFP_ODTO670 )
+  CALL PRINT_GFP('Optical depth @ 865 nm............','GFP_ODTO865',GFP_ODTO865 )
+  CALL PRINT_GFP('Optical depth @ 1240 nm...........','GFP_ODTO1240',GFP_ODTO1240 )
   CALL PRINT_GFP('Optical depth volc.fly ash aeros..','GFP_ODVFA',GFP_ODVFA)
   CALL PRINT_GFP('Optical depth volc.sulfate aeros..','GFP_ODVSU',GFP_ODVSU)
   CALL PRINT_GFP('Particulate matter le 1 um .......','GFP_AEPM1 ',GFP_AEPM1 )
   CALL PRINT_GFP('Particulate matter le 2.5um.......','GFP_AEPM25',GFP_AEPM25)
   CALL PRINT_GFP('Particulate matter le 10um .......','GFP_AEPM10',GFP_AEPM10)
+  CALL PRINT_GFP('UV Biologically Effective Dose....','GFP_UVBED',GFP_UVBED)
+  CALL PRINT_GFP('UV Biologically Effective Dose CS.','GFP_UVBEDCS',GFP_UVBEDCS)
   DO JVAR=1,JPOSTRAC
     WRITE(CLTEXU,FMT='(A25,I2.2,A7)') 'Surf flux of TRAC var nr ',JVAR,'.......'
     CALL PRINT_GFP(CLTEXU,'GFP_TRACFLX',GFP_TRACFLX(JVAR) )
@@ -636,6 +661,10 @@ IF (NPRINTLEV >=1) THEN
     WRITE(CLTEXU,FMT='(A24,I2.2,A8)') 'Total column CHEM var nr ',JVAR,'........'
     CALL PRINT_GFP(CLTEXU,'GFP_TCCHEM',GFP_TCCHEM(JVAR) )
   ENDDO
+  DO JVAR=1,JPOSAERO
+    WRITE(CLTEXU,FMT='(A24,I2.2,A8)') 'Total column AERO var nr ',JVAR,'........'
+    CALL PRINT_GFP(CLTEXU,'GFP_TCAERO',GFP_TCAERO(JVAR) )
+  ENDDO
   CALL PRINT_GFP('TOT.COL.WATER   ..................','GFP_TCW  ',GFP_TCW  )
   CALL PRINT_GFP('TOT.COL.WATVAPOU..................','GFP_TCWV ',GFP_TCWV )
   CALL PRINT_GFP('TOT.COL.LIQ.WAT ..................','GFP_TCLW ',GFP_TCLW )
@@ -655,9 +684,14 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_GFP('ZERO DEG.LEVEL  ..................','GFP_0DEGL',GFP_0DEGL)
   CALL PRINT_GFP('SURF.ROUGHNESS  ..................','GFP_Z0F  ',GFP_Z0F  )
   CALL PRINT_GFP('CONV.AVAIL.POTENTIAL ENERGY.......','GFP_CAPE ',GFP_CAPE )
+  CALL PRINT_GFP('CAPE-SHEAR      ..................','GFP_CAPES',GFP_CAPES)
   CALL PRINT_GFP('CONV. INHIBITION .................','GFP_CIN  ',GFP_CIN  )
   CALL PRINT_GFP('CONV. K-INDEX    .................','GFP_KINDX',GFP_KINDEX )
   CALL PRINT_GFP('CONV. TT-INDEX   .................','GFP_TTIND',GFP_TTINDEX )
+  CALL PRINT_GFP('CEILING CLOUD BASE................','GFP_CBASA',GFP_CBASEA)
+  CALL PRINT_GFP('CLOUD TOP LEVEL CONVECTION........','GFP_CTOPC',GFP_CTOPC)
+  CALL PRINT_GFP('ZERO DEG.LEVEL WETBULB-T..........','GFP_ZTWB0',GFP_ZTWETB0)
+  CALL PRINT_GFP('ONE DEG.LEVEL WETBULB-T. .........','GFP_ZTWB1',GFP_ZTWETB1)
 
   WRITE(UNIT=NULOUT,FMT='(/,'' CUMULATED FLUXES :'')')
 
@@ -789,6 +823,13 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_GFP('Duct Base Height..................','GFP_DCTB ',GFP_DCTB )
   CALL PRINT_GFP('Trapping Layer Base Height........','GFP_TPLB ',GFP_TPLB )
   CALL PRINT_GFP('Trapping Layer Top Height.........','GFP_TPLT ',GFP_TPLT )
+  CALL PRINT_GFP('Inst. total lightning density.....','GFP_LITOTI',GFP_LITOTI)
+  CALL PRINT_GFP('Avg. total lightning density......','GFP_LITOTA',GFP_LITOTA)
+  CALL PRINT_GFP('Inst. CTG lightning density.......','GFP_LICGI',GFP_LICGI)
+  CALL PRINT_GFP('Avg. CTG lightning density........','GFP_LICGA',GFP_LICGA)
+  CALL PRINT_GFP('Surf.tot sky direct beam SW rad...','GFP_SDSRP',GFP_SDSRP)
+  CALL PRINT_GFP('Cloudy brightness temperature.....','GFP_CLBT ',GFP_CLBT )
+  CALL PRINT_GFP('Clear-sky brightness temperature..','GFP_CSBT ',GFP_CSBT )
 
   IF(.NOT.LECMWF)THEN
     CALL SUAFN3SFX

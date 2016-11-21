@@ -165,7 +165,6 @@ contains
 
   end function calc_molecular_backscatter
     !  #]
-    !  #]
   function calc_molecular_backscatter2(p,t) result(beta_m)
     !  #[
     ! alternative calculation based on 
@@ -218,8 +217,6 @@ contains
 
   end function calc_molecular_backscatter3
     !  #]
-
-  !  #]
   function calc_cloud_extinction(p,t,clwc,ciwc) result(sigma_c)
     !  #[
     ! calculate the extinction coefficient for cloud, both liquid droplets
@@ -290,7 +287,6 @@ contains
 
   end function calc_cloud_extinction
     !  #]
-
 
   !-----------------------------------
   ! climatological only based on z

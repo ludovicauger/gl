@@ -144,6 +144,8 @@ module AuxiliaryModule
   !  25-Jun-2015 J. de Kloe  ensure a warning is logged in case aux_met data
   !                          interpolation is not possible at a given altitude
   !  20-Jul-2015 M. Rennie   Set Validity_Flag for Met_Layer to -1 by default
+  !  03-Sep-2015 J. de Kloe  add a missing realacc switch in a logmsg call
+  !  06-Nov-2015 J. de Kloe  convert a warning to a science warning
   !
   !  #]
   !  #[ Modules used:
@@ -215,7 +217,8 @@ module AuxiliaryModule
                       WD_RayleighRangeGateType => RayleighRangeGateType
   ! WorkingDataType
   USE AeolusConstants, only: N_range_gates
-  USE Logging, only: logmsg, log_warn, log_error, log_info, log_debug
+  USE Logging, only: logmsg, log_warn, log_error, log_info, log_debug, &
+       log_science_warn
   USE Numerics, only: missing_real
   !  #]
   !  #[ Parameter/Variable/Type declarations
@@ -1409,31 +1412,51 @@ contains
 
     IF (associated(Interp_P)) THEN
        DO i=1,size(Interp_P)
-          call ProfileInterpolateDeleteProfile(Interp_P(i))
+          call ProfileInterpolateDeleteProfile(Interp_P(i), error_flag)
+          if (error_flag .ne. no_error) then
+             call logmsg(log_error, "ProfileInterpolateDeleteProfile failed")
+             return
+          end if
        END DO
        deallocate(Interp_P)
     END IF
     IF (associated(Interp_T)) THEN
        DO i=1,size(Interp_T)
-          call ProfileInterpolateDeleteProfile(Interp_T(i))
+          call ProfileInterpolateDeleteProfile(Interp_T(i), error_flag)
+          if (error_flag .ne. no_error) then
+             call logmsg(log_error, "ProfileInterpolateDeleteProfile failed")
+             return
+          end if
        END DO
        deallocate(Interp_T)
     END IF
     IF (associated(Interp_u)) THEN
        DO i=1,size(Interp_u)
-          call ProfileInterpolateDeleteProfile(Interp_u(i))
+          call ProfileInterpolateDeleteProfile(Interp_u(i), error_flag)
+          if (error_flag .ne. no_error) then
+             call logmsg(log_error, "ProfileInterpolateDeleteProfile failed")
+             return
+          end if
        END DO
        deallocate(Interp_u)
     END IF
     IF (associated(Interp_v)) THEN
        DO i=1,size(Interp_v)
-          call ProfileInterpolateDeleteProfile(Interp_v(i))
+          call ProfileInterpolateDeleteProfile(Interp_v(i), error_flag)
+          if (error_flag .ne. no_error) then
+             call logmsg(log_error, "ProfileInterpolateDeleteProfile failed")
+             return
+          end if
        END DO
        deallocate(Interp_v)
     END IF
     IF (associated(Interp_w)) THEN
        DO i=1,size(Interp_w)
-          call ProfileInterpolateDeleteProfile(Interp_w(i))
+          call ProfileInterpolateDeleteProfile(Interp_w(i), error_flag)
+          if (error_flag .ne. no_error) then
+             call logmsg(log_error, "ProfileInterpolateDeleteProfile failed")
+             return
+          end if
        END DO
        deallocate(Interp_w)
     END IF
@@ -2011,10 +2034,12 @@ contains
              return
           end if
           
-          call logmsg(log_warn,'WARNING: interpolation of meteo data '//&
+          call logmsg(log_science_warn, &
+               'WARNING: interpolation of meteo data '//&
                'failed for pressure and/or temperature at altitude: '//&
                trim(alt_txt)//&
-               ' Rayleigh processing will not be possible for this range bin')
+               ' Rayleigh processing will not be possible for this range bin',&
+               realacc_precision=12)
        end if
 
        ! disabled since these are not essential inputs for Rayleigh processing
@@ -2062,10 +2087,26 @@ contains
        
     END DO rangegate_loop
     
-    call ProfileInterpolateDeleteProfile(Interp_P_nom)
-    call ProfileInterpolateDeleteProfile(Interp_T_nom)
-    call ProfileInterpolateDeleteProfile(Interp_u)
-    call ProfileInterpolateDeleteProfile(Interp_v)
+    call ProfileInterpolateDeleteProfile(Interp_P_nom, error_flag)
+    if (error_flag .ne. no_error) then
+       call logmsg(log_error, "ProfileInterpolateDeleteProfile failed")
+       return
+    end if
+    call ProfileInterpolateDeleteProfile(Interp_T_nom, error_flag)
+    if (error_flag .ne. no_error) then
+       call logmsg(log_error, "ProfileInterpolateDeleteProfile failed")
+       return
+    end if
+    call ProfileInterpolateDeleteProfile(Interp_u, error_flag)
+    if (error_flag .ne. no_error) then
+       call logmsg(log_error, "ProfileInterpolateDeleteProfile failed")
+       return
+    end if
+    call ProfileInterpolateDeleteProfile(Interp_v, error_flag)
+    if (error_flag .ne. no_error) then
+       call logmsg(log_error, "ProfileInterpolateDeleteProfile failed")
+       return
+    end if
 
   end subroutine Interp_RawProf_to_WorkingData
     !  #]

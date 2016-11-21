@@ -6,7 +6,7 @@
 
 !  - 0 -  Declaration des variables
 !         -------------------------
-USE PARKIND1, ONLY : JPRB
+USE PARKIND1, ONLY : JPRD
 USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 USE FCQODB_MODULE
 
@@ -67,7 +67,7 @@ USE FCQODB_MODULE
       INTEGER, ALLOCATABLE :: IDLAT1(:), IFLAT1(:), INBO(:,:)
       REAL, ALLOCATABLE    :: ZDLAT(:), ZFLAT(:)
       
-      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
       IF (LHOOK) CALL DR_HOOK('MAN_FCQ_BDM_FUS',0,ZHOOK_HANDLE)
 

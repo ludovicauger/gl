@@ -2,7 +2,7 @@ SUBROUTINE string_setparam_obsort(&
      &log_io, symbol_name, string_value, error_code)
 
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM
 
 USE YOMSTDIN , ONLY : IFS_FILE ,MAP_FILE ,PS_MACROS,&
                       &OBSMAP_INPUT, OBSMAP_OUTPUT

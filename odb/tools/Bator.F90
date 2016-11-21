@@ -28,7 +28,7 @@ PROGRAM Bator
 !          29/07/2015 F. Guillaume       : call to ReadNetcfdConfig and add NETCDF format.
 !***************************************************************************************************
 
-USE PARKIND1,           ONLY : jpim, jprb, jpib
+USE PARKIND1,           ONLY : jpim, jprd, jpib
 USE YOMHOOK,            ONLY : lhook, Dr_Hook
 USE BATOR_MODULE
 USE BATOR_DECODBUFR_MOD
@@ -77,9 +77,9 @@ CHARACTER(LEN=1)  :: cdname
 
 INTEGER(KIND=jpim) :: j, ilw, ilzw
 INTEGER(KIND=jpib) :: jw
-REAL(KIND=JPRB) :: ZMEANZENT,ZMEANZWAGON
+REAL(KIND=JPRD) :: ZMEANZENT,ZMEANZWAGON
 
-REAL(KIND=jprb) :: zhook_handle
+REAL(KIND=jprd) :: zhook_handle
 
 ! 01 initialisation des modules 
 !------------------------------

@@ -7,7 +7,7 @@ USE YOMDPHY  , ONLY : NCSS, NGPP     ,NVPD     ,NGCC     ,NVSO     ,&
             &NGPA     ,NSLAB    ,NCOOR    ,NTRAC,  NLEV,& 
             &NVLA     ,&! ENDTURA
             &NCOM     ,NVELO    ,NSCLRO,&   !KPP 
-            &NVEG     ,NVHILO, NCLIMDAT
+            &NVEG     ,NVHILO, NCLIMDAT,NCSNEC
 USE YOMDIM1S , ONLY : NPROMA
 USE YOMLUN1S , ONLY : NULOUT   ,NULNAM
 USE YOMLOG1S , ONLY : CFOUT    ,NDIMCDF
@@ -64,17 +64,23 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM) :: NVS0,NVS1,IVDIAGNTL,IVDIAGTL,NDFORC &
                     &,IVSFNVT,IVSFVT,IVSFVTZ0,IVDIAGVT
 
+NCSS=4      ! soil layers 
+NCSNEC=1    ! snow layers 
+!! Update from namelist 
+REWIND(NULNAM)  
+READ(NULNAM,NAMDIM)
+
 !     ------------------------------------------------------------------
 !*       1. SET DEFAULT VALUES.
 !           -------------------
 
-NCSS=4		! soil layers
+
 NSOTY=7		! soil types 
 NLEV=1		! number of atmospheric levels
 
 NVS0=3		! soil water, soil temp, ice temp
 NVS1=1            ! liquid soil water
-NVSG=4		! snow depth, temp, alb, density
+NVSG=4*NCSNEC+1		! (snow depth, temp, water,density)*NCSNEC + alb
 NVRS=2		! skin temp, skin depth
 NVLA=7          ! lake prognostic variable ! ENDUTRA 
 NVEG=3          ! lai, Biomstr, Biomstr2
@@ -148,12 +154,8 @@ NCOOR=0		! selected grid point
 
 NPROMA=40
 
-IF ((CFOUT == 'netcdf').OR.(CFOUT == 'grib')) THEN
-  REWIND(NULNAM)
-  READ(NULNAM,NAMDIM)
-ENDIF
-REWIND(NULNAM)  ! endutra
-READ(NULNAM,NAMDIM) ! endutra
+REWIND(NULNAM)  
+READ(NULNAM,NAMDIM) 
 
 IF(NDFORC /= 0)JPSTPFC=NDFORC
 IF(NSLAB /= 0)NCOOR=0

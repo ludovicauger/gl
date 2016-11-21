@@ -11,39 +11,34 @@ module obsop_sets
 !   codetype and sensor. But conventional can have multiple codetypes
 !   in one set (hence "codetype_sat") and does not have a "group" or "sensor"
 
-!   AJGDB it should be clear that this module was intended to provide a true
-!   fortran object (a derived type with type-bound procedures). However,
-!   SEGVs and memory errors on the Cray forced an old-style module
-!   implementation. The best guess is there is currently a problem
-!   with the cray compiler. The use of an object would be more than just
-!   a syntactic convenience: it would mean that the data parts of the type
-!   could be private.
-
 !   Author.
 !   -------
 !   Alan Geer 09-Oct-2015 - Call the old ECSET functions from this object;
 !                           private ownership of set-related former global data 
-!                           variables and encapsulate a lot of copy-and-paste code                        
+!                           variables and encapsulate a lot of copy-and-paste code
 
 !   Modifications.
 !   --------------
 
-!
+!   Niels Bormann    01-Feb-2016 Include zenith angle when available
+!   A. Geer          04-Apr-2016 Use type-bound procedures for a tidier object
+
 !------------------------------------------------------------------------
 
 use parkind1, only : jpim, jprb
 use yomhook , only : lhook, dr_hook
-use yomancs , only : rmdi 
+use yomancs , only : rmdi
 use yomct0   , only : lcanari
 use yomcoctp , only : nsatob, nsatem, nlimb, nlidar,ndwlpcd, nallsky, &
   ngthrb,nssmi,ntcwc
 use yomsats  , only : satgrp_table, satobgrp_table, chmethod, mxmethod
 use yomlimb,   only : y_limbgrp_table
 use rttov_const  , only : ninst, inst_name
-use yomdimo  , only : nmxset  
+use yomdimo  , only : nmxset
+use dbase_mod, only : dbase
 
 implicit none
-public
+private
 save
 
 integer(kind=jpim), parameter, public :: len_set_name=45 
@@ -52,6 +47,7 @@ type, public :: type_set_info
   integer(kind=jpim) :: id            ! ID number of the set
   integer(kind=jpim) :: lnset         ! number of observations (header entries)
   integer(kind=jpim) :: mxbdy         ! maximum body length (body entries per header)
+  integer(kind=jpim) :: sumbdy        ! total number of active body entries in set
   integer(kind=jpim) :: tslot         ! timeslot
   integer(kind=jpim) :: obstype       ! a grouping used for jo table and gom settings
   integer(kind=jpim) :: group         ! index into "satgrp" and "satobgrp" tables
@@ -59,21 +55,30 @@ type, public :: type_set_info
   integer(kind=jpim) :: sensor        ! true sensor ID, satellites only (else -1)
   integer(kind=jpim) :: sensor_safe   ! sensor ID range limited to 0:NINST-1 for use with e.g. VarQC arrays
   integer(kind=jpim), pointer :: mapomm(:) ! points to the GOM indices needed to create a GOM_PLUS
+  real(kind=jprb), pointer :: zenith(:) ! zenith angle in degrees for SATEMS
 end type
 
 type, public :: class_obsop_sets
+  private
 
   integer(kind=jpim) :: ntotal_sets
 
-  ! old-style set-info, now only used inside the ecset/castor processing:
-  ! (AJGDB could be retired in the fullness of time)
-  integer(kind=jpim),pointer :: mtypob(:)=>null()
-  integer(kind=jpim),pointer :: mlnset(:)=>null()
-  integer(kind=jpim),pointer :: mmxbdy(:)=>null()
-  integer(kind=jpim),pointer :: mtslset(:)=>null()
-
   type(type_set_info), pointer :: yset_info(:)=>null()
   integer(kind=jpim), pointer :: mmapomm(:,:)=>null()  ! Indexes into the GOM
+  real(kind=jprb), pointer :: zenith(:,:) ! zenith angle in degrees for SATEMS
+
+  contains
+
+  procedure :: make_sets
+  procedure :: info
+  procedure :: number_of_sets
+  procedure :: name
+
+  ! Choice of callable destructor, or rely on "final" to call it for you
+  procedure :: destroy 
+#if !defined (__GFORTRAN__)
+  final :: obsop_sets_final
+#endif
 
 end type
 
@@ -83,160 +88,194 @@ end type
 contains
 
 !------------------------------------------------------------------------
-subroutine generate_sets(this,ktslotno,kobtot,kofftot)
+subroutine make_sets(this,ydodb,ktslotno,kobtot,kofftot,ldthsafe_replication)
+  class(class_obsop_sets), intent(inout) :: this
+  class(dbase), intent(inout)      :: ydodb
+  integer(kind=jpim),intent(in)    :: ktslotno
+  integer(kind=jpim),intent(in)    :: kobtot
+  integer(kind=jpim),intent(in)    :: kofftot
+  logical,optional,intent(in)      :: ldthsafe_replication ! replicates behaviour of old ecset_thsafe, used in screen.F90
 
-type(class_obsop_sets), intent(inout) :: this
-integer(kind=jpim),intent(in)    :: ktslotno
-integer(kind=jpim),intent(in)    :: kobtot 
-integer(kind=jpim),intent(in)    :: kofftot 
+  integer(kind=jpim) :: kset
+  integer(kind=jpim), allocatable :: itypob(:),ilnset(:),imxbdy(:),isumbdy(:),itslset(:)
 
-integer(kind=jpim) :: kset
+  real(kind=jprb) :: zhook_handle
+  if (lhook) call dr_hook('make_sets%class_obsop_sets',0,zhook_handle)
 
-!    -------------------------------------------------------------------
-!*          3. ARRAYS FOR OBSERVATION SETS (YOMOBSET) [NON (TOVS/SCATT)]
-!              --------------------------------------
+  ! Allow the set object to be recycled
+  if(associated(this%yset_info)) call this%destroy
 
-allocate(this%mtypob(nmxset))
-allocate(this%mmxbdy(nmxset))
-allocate(this%mlnset(nmxset))
-allocate(this%mtslset(nmxset))
+  allocate(itypob(nmxset))
+  allocate(imxbdy(nmxset))
+  allocate(isumbdy(nmxset))
+  allocate(ilnset(nmxset))
+  allocate(itslset(nmxset))
 
-if(lcanari)then
-  call castor(this%mtypob,this%mlnset,this%ntotal_sets,this%mmxbdy)
-else
-  call ecset(ktslotno,kobtot,kofftot,this%ntotal_sets,& 
-    this%mtypob,this%mlnset,this%mmxbdy,this%mtslset,this%mmapomm)
-endif
-
-allocate(this%yset_info(this%ntotal_sets))
-
-do kset=1,this%ntotal_sets 
-  associate(info=>this%yset_info(kset))
-
-  info%id    = kset
-  info%lnset = this%mlnset(kset)
-  info%mxbdy = this%mmxbdy(kset)
-  info%tslot = this%mtslset(kset)
-  info%obstype = mod(this%mtypob(kset),100)
-  info%group = mod(this%mtypob(kset)/100,100)
-
-  if(.not. lcanari .and. &
-   & (info%obstype == nsatem .or. info%obstype == nallsky)) then
-    info%codetype_sat = satgrp_table(info%group)%codetype
-  elseif(info%obstype == nsatob)then
-    info%codetype_sat = satobgrp_table(info%group)%codetype
-  elseif(info%obstype == nlidar .and. (info%group == 1 ))then ! aeolus dwl
-    info%codetype_sat = ndwlpcd  
-  elseif(info%obstype == nlimb)then
-    info%codetype_sat = y_limbgrp_table(info%group)%codetype  
+  if(lcanari)then
+    call castor(itypob,ilnset,this%ntotal_sets,imxbdy)
   else
-    info%codetype_sat=-1
+    call ecset(ydodb,ktslotno,kobtot,kofftot,this%ntotal_sets,& 
+      itypob,ilnset,imxbdy,isumbdy,itslset,this%mmapomm,this%zenith,&
+      ldthsafe_replication=ldthsafe_replication)
   endif
 
-  info%sensor = -1
-  if ( any(info%codetype_sat == (/ngthrb,nssmi,ntcwc/)) ) info%sensor=satgrp_table(info%group)%sensor
+  allocate(this%yset_info(this%ntotal_sets))
 
-  info%sensor_safe=1
-  if((info%obstype == nsatem .or. info%obstype == nallsky)) &
-   & info%sensor_safe=satgrp_table(info%group)%sensor_safe
+  do kset=1,this%ntotal_sets 
+    associate(info=>this%yset_info(kset))
 
-  info%mapomm=>this%mmapomm(1:info%lnset,kset)
+    info%id    = kset
+    info%lnset = ilnset(kset)
+    info%mxbdy = imxbdy(kset)
+    info%sumbdy= isumbdy(kset)
+    info%tslot = itslset(kset)
+    info%obstype = mod(itypob(kset),100)
+    info%group = mod(itypob(kset)/100,100)
 
-  end associate
-enddo
+    if(.not. lcanari .and. &
+    & (info%obstype == nsatem .or. info%obstype == nallsky)) then
+      info%codetype_sat = satgrp_table(info%group)%codetype
+    elseif(info%obstype == nsatob)then
+      info%codetype_sat = satobgrp_table(info%group)%codetype
+    elseif(info%obstype == nlidar .and. (info%group == 1 ))then ! aeolus dwl
+      info%codetype_sat = ndwlpcd  
+    elseif(info%obstype == nlimb)then
+      info%codetype_sat = y_limbgrp_table(info%group)%codetype  
+    else
+      info%codetype_sat=-1
+    endif
 
-end subroutine generate_sets
+    info%sensor = -1
+    if ( any(info%codetype_sat == (/ngthrb,nssmi,ntcwc/)) ) info%sensor=satgrp_table(info%group)%sensor
+
+    info%sensor_safe=1
+    if((info%obstype == nsatem .or. info%obstype == nallsky)) &
+    & info%sensor_safe=satgrp_table(info%group)%sensor_safe
+
+    info%mapomm=>this%mmapomm(1:info%lnset,kset)
+    info%zenith=>this%zenith(1:info%lnset,kset)
+
+    end associate
+  enddo
+
+  deallocate(itypob)
+  deallocate(imxbdy)
+  deallocate(isumbdy)
+  deallocate(ilnset)
+  deallocate(itslset)
+
+  if (lhook) call dr_hook('make_sets%class_obsop_sets',1,zhook_handle)
+end subroutine make_sets
 
 !------------------------------------------------------------------------
-subroutine get_set_info(this,kset,yd_one_set)
+function info(this,kset)
+  class(class_obsop_sets), intent(in) :: this
+  integer(kind=jpim), intent(in)   :: kset
+  type(type_set_info) :: info
 
-type(class_obsop_sets), intent(in) :: this
-integer(kind=jpim), intent(in)   :: kset
-type(type_set_info), pointer, intent(out) :: yd_one_set
+  real(kind=jprb) :: zhook_handle
+  if (lhook) call dr_hook('info%class_obsop_sets',0,zhook_handle)
 
-yd_one_set => this%yset_info(kset)
+  info = this%yset_info(kset)
 
-end subroutine get_set_info
+  if (lhook) call dr_hook('info%class_obsop_sets',1,zhook_handle)
+end function info
 
 !------------------------------------------------------------------------
-function number_of_sets(this) 
+pure function number_of_sets(this) 
+  class(class_obsop_sets), intent(in) :: this
+  integer(kind=jpim) :: number_of_sets
 
-type(class_obsop_sets), intent(in) :: this
-integer(kind=jpim) :: number_of_sets
+  real(kind=jprb) :: zhook_handle
+! if (lhook) call dr_hook('number_of_sets%class_obsop_sets',0,zhook_handle)
 
-number_of_sets = this%ntotal_sets
+  number_of_sets = this%ntotal_sets
 
+! if (lhook) call dr_hook('number_of_sets%class_obsop_sets',1,zhook_handle)
 end function number_of_sets
 
 !------------------------------------------------------------------------
 ! AJGDB much of this is quite radiance or satob specific and probably
 ! belongs in the satobgrp or satgrp tables. But at least this is progress:
 ! the same code was previously found in ~7 different places across IFS.  
-function set_name(this,kset,cdbasename) 
+function name(this,kset,cdbasename) 
+  class(class_obsop_sets), intent(in) :: this
+  integer(kind=jpim), intent(in) :: kset
+  character(len=*), intent(in) :: cdbasename ! Base string for the set name
 
-type(class_obsop_sets), intent(in) :: this
-integer(kind=jpim), intent(in) :: kset
-character(len=*), intent(in) :: cdbasename ! Base string for the set name
+  character(len=len_set_name) :: name
 
-character(len=len_set_name) :: set_name
+  character(len=*), parameter :: clformat='(A,A,A,":",I5.5,".",I2.2,".",I3.3,".",I2.2)'
+  integer(kind=jpim) :: isensor, icodetype, isatid, imethod
+  real(kind=jprb) :: zhook_handle
 
-character(len=*), parameter :: clformat='(A,A,A,":",I5.5,".",I2.2,".",I3.3,".",I2.2)'
-integer(kind=jpim) :: isensor, icodetype, isatid, imethod
+  associate(info=>this%yset_info(kset))
 
-associate(info=>this%yset_info(kset))
+  if (lhook) call dr_hook('name%class_obsop_sets',0,zhook_handle)
 
-IF ((info%obstype == nsatem) .OR. (info%obstype == nallsky)) THEN 
+  if ((info%obstype == nsatem) .or. (info%obstype == nallsky)) then
 
-  ! ATOVS
-  isensor = satgrp_table(info%group)%sensor
-  icodetype = satgrp_table(info%group)%codetype
-  isatid = satgrp_table(info%group)%bufrid
-  if (isensor >= 0 .and. isensor <= ninst-1) then
-    write(set_name,clformat)&
-        & trim(cdbasename),'>OBSGRP=',trim(inst_name(isensor)),isatid,isensor,icodetype,info%obstype
-  else
-    write(set_name,clformat)&
-        & trim(cdbasename),'>OBSGRP=','<UNDEF>',isatid,isensor,icodetype,info%obstype
+    ! ATOVS
+    isensor = satgrp_table(info%group)%sensor
+    icodetype = satgrp_table(info%group)%codetype
+    isatid = satgrp_table(info%group)%bufrid
+    if (isensor >= 0 .and. isensor <= ninst-1) then
+      write(name,clformat)&
+          & trim(cdbasename),'>OBSGRP=',trim(inst_name(isensor)),isatid,isensor,icodetype,info%obstype
+    else
+      write(name,clformat)&
+          & trim(cdbasename),'>OBSGRP=','<UNDEF>',isatid,isensor,icodetype,info%obstype
+    endif
+
+  elseif (info%obstype == nsatob) then 
+
+    ! satob
+    imethod = satobgrp_table(info%group)%method
+    icodetype = satobgrp_table(info%group)%codetype
+    isatid = satobgrp_table(info%group)%bufrid
+    if (imethod >= 0 .and. imethod <= mxmethod) then
+      write(name,clformat)&
+          & trim(cdbasename),'>OBSGRP=',trim(chmethod(imethod)),isatid,imethod,icodetype,info%obstype
+    else
+      write(name,clformat)&
+          & trim(cdbasename),'>OBSGRP=','<UNDEF>',isatid,imethod,icodetype,info%obstype
+    endif
+
+  else 
+    ! any other obs.type
+    write(name,'(a,a,i2.2)') trim(cdbasename),'>OBSGRP=',info%obstype
   endif
 
-elseif (info%obstype == nsatob) then 
+  if (lhook) call dr_hook('name%class_obsop_sets',1,zhook_handle)
+  end associate
+end function name
 
-  ! satob
-  imethod = satobgrp_table(info%group)%method
-  icodetype = satobgrp_table(info%group)%codetype
-  isatid = satobgrp_table(info%group)%bufrid
-  if (imethod >= 0 .and. imethod <= mxmethod) then
-    write(set_name,clformat)&
-        & trim(cdbasename),'>OBSGRP=',trim(chmethod(imethod)),isatid,imethod,icodetype,info%obstype
-  else
-    write(set_name,clformat)&
-        & trim(cdbasename),'>OBSGRP=','<UNDEF>',isatid,imethod,icodetype,info%obstype
+subroutine destroy(this)
+  class(class_obsop_sets), intent(inout) :: this
+
+  real(kind=jprb) :: zhook_handle
+  if (lhook) call dr_hook('destroy%class_obsop_sets',0,zhook_handle)
+
+  if(associated(this%yset_info)) then
+    deallocate(this%yset_info)
+    deallocate(this%mmapomm)
   endif
+  this%ntotal_sets=0
 
-else 
-  ! any other obs.type
-  write(set_name,'(a,a,i2.2)') trim(cdbasename),'>OBSGRP=',info%obstype
-endif
-
-end associate
-end function set_name
+  if (lhook) call dr_hook('destroy%class_obsop_sets',1,zhook_handle)
+end subroutine destroy
 
 !------------------------------------------------------------------------
 ! Automatically called when an obsop_set object goes out of scope
 subroutine obsop_sets_final(this)
+  type(class_obsop_sets), intent(inout) :: this
 
-type(class_obsop_sets), intent(inout) :: this
+  real(kind=jprb) :: zhook_handle
+  if (lhook) call dr_hook('obsop_sets_final%class_obsop_sets',0,zhook_handle)
 
-if(associated(this%yset_info)) then
-  deallocate(this%yset_info)
-  deallocate(this%mmapomm)
-  deallocate(this%mtypob)
-  deallocate(this%mmxbdy)
-  deallocate(this%mlnset)
-  deallocate(this%mtslset)
-endif
-this%ntotal_sets=0
+  call this%destroy
 
+  if (lhook) call dr_hook('obsop_sets_final%class_obsop_sets',1,zhook_handle)
 end subroutine obsop_sets_final
 
 end module obsop_sets

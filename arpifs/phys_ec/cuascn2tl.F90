@@ -130,6 +130,7 @@ SUBROUTINE CUASCN2TL &
 !        P.Lopez       19-Feb-2007 Added LREGCV switch.
 !        P.Lopez       19-Oct-2007 Revised version to improve match to 
 !                                  Tiedtke scheme.
+!        P.Lopez       10-May-2016 Revised precipitation glaciation
 
 !----------------------------------------------------------------------
 
@@ -244,7 +245,7 @@ REAL(KIND=JPRB) :: ZCBF5I, ZLCRIT5I, ZFACT22, ZFACT7
 
 ! Constants
 REAL(KIND=JPRB) :: ZAW, ZBW, ZRCPD, Z_CPRC2, ZPRCDGW, ZRG, ZFAC
-REAL(KIND=JPRB) :: ZQCMAX, Z_CLCRIT
+REAL(KIND=JPRB) :: ZQCMAX, Z_CLCRIT, ZGLAC
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -258,7 +259,7 @@ IF (LHOOK) CALL DR_HOOK('CUASCN2TL',0,ZHOOK_HANDLE)
 ASSOCIATE(LREGCV=>YRCUMFS%LREGCV, &
  & DETRPEN2=>YRECUMF2%DETRPEN2, ENTRORG2=>YRECUMF2%ENTRORG2, &
  & ENTSHALP2=>YRECUMF2%ENTSHALP2, NJKT22=>YRECUMF2%NJKT22, &
- & RPRCON2=>YRECUMF2%RPRCON2)
+ & RPRCON2=>YRECUMF2%RPRCON2, LMFGLAC2=>YRECUMF2%LMFGLAC2)
 
 !*    1.           SPECIFY PARAMETERS
 !                  ------------------
@@ -273,6 +274,12 @@ ZRCPD=1.0_JPRB/RCPD
 ZRG=1.0_JPRB/RG
 
 JKT2=NJKT22
+
+IF(LMFGLAC2) THEN
+  ZGLAC=1.0_JPRB
+ELSE
+  ZGLAC=0.0_JPRB
+ENDIF
 
 !----------------------------------------------------------------------
 
@@ -591,6 +598,14 @@ DO JK=KLEV-1,JKT2,-1
                   & + ZCOND *((1.0_JPRB-FOEALFCU(PTU5(JL,JK))) &
                   & -         (1.0_JPRB-FOEALFCU(PTU5(JL,JK+1)))) 
                   
+! add glaciation of rain
+
+      IF (RTT > PTEN5(JL,JK)) THEN
+        PLGLAC5(JL,JK) = PLGLAC5(JL,JK) + ZGLAC*FOEALFCU(PTEN5(JL,JK))*PQPRCV5(JL,JK)
+        PLGLAC (JL,JK) = PLGLAC (JL,JK) + ZGLAC*(FOEALFCU(PTEN5(JL,JK))*PQPRCV (JL,JK) &
+                     & + FOEALFCUTL(PTEN (JL,JK),PTEN5(JL,JK))*PQPRCV5(JL,JK))
+      ENDIF
+                
 ! update dry static energy after condensation + freezing
 
       ZSUH5(JL,JK) = RCPD*(PTU5(JL,JK)+RALFDCP*PLGLAC5(JL,JK))+PGEOH5(JL,JK)

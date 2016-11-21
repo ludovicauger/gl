@@ -497,7 +497,7 @@ character (len=20) :: cgrid,cgrid_1
          iparam=ifields(i)
          if (ifields(i)==198) iparam=197
 
-         call grib_set(igrib,"bitsPerValue", 16)
+         call grib_set(igrib,"bitsPerValue", 32)
          call grib_set(igrib,"decimalScaleFactor", 0)
 
          call grib_set(igrib,"dataDate", dataDate)

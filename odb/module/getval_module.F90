@@ -1,6 +1,6 @@
 
 MODULE getval_module
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 
 #ifndef B2O_STANDALONE
 USE odb_module
@@ -100,7 +100,7 @@ USE odb_module
 contains 
 
 subroutine getval(h)
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
  
 
  implicit none

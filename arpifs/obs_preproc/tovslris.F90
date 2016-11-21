@@ -49,8 +49,8 @@ SUBROUTINE TOVSLRIS(KBCDTYP,KINS,KDPT,KA,KB,KC,KV,KW,KX,KY,KZ )
 
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
+USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 USE YOMANCS  , ONLY : NMDI     ,NBITS    ,RADIANS  ,RTT      ,&
  & R2ES     ,R3LES    ,R3IES    ,R4LES    ,R4IES    ,&
  & RTWAT    ,RTICE    ,EPSMAC  

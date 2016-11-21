@@ -5,7 +5,7 @@ SUBROUTINE CUBASEN2AD &
  & PQHFL5,   PAHFS5,&
  & PTEN5,    PQEN5,    PQSEN5,   PGEO5,&
  & PTU5,     PQU5,     PLU5,&
- & PBUOH5,   PWUBASE5, PLGLAC5,  PQPRCV5,&
+ & PBUOH5,   PWUBASE5, PLGLAC5,  PQPRCV5,  PCAPE5,&
  & KTYPE,    KLAB,     LDCUM,    LDSC,&
  & KCBOT,    KBOTSC,   KCTOP,    KSTUP,&
  & PTU55,    PQU55,    PLU55,&
@@ -14,12 +14,12 @@ SUBROUTINE CUBASEN2AD &
  & PFACT355, PFACT455, PFACT555, PWS55,&   
  & PKHVFL55, PUST55,   PWUBASE55, PWORK155, PWORK155T,&
  & KCBOT55,  KLAB55,   LDCUM55,  LDTEST155,&
- & LDGO_ON55, LDMIDTEST55,&
+ & LDGO_ON55, LDMIDTEST55, LDCAPETEST55,&
  & PTENH,    PQENH,    PGEOH,    PAP,      PAPH,&
  & PQHFL,    PAHFS,&
  & PTEN,     PQEN,     PQSEN,    PGEO,&
  & PTU,      PQU,      PLU,&
- & PBUOH,    PWUBASE,  PLGLAC,   PQPRCV )  
+ & PBUOH,    PWUBASE,  PLGLAC,   PQPRCV,   PCAPE )  
 
 !          THIS ROUTINE CALCULATES CLOUD BASE FIELDS
 !          CLOUD BASE HEIGHT AND CLOUD TOP HEIGHT
@@ -122,10 +122,12 @@ SUBROUTINE CUBASEN2AD &
 !    *PBUOH5*      BUOYANCY ON HALF LEVELS                      (Trajectory)
 !    *PLGLAC5*     FROZEN CLOUD WATER CONTENT                   (Trajectory)
 !    *PQPRCV5*     CONVECTIVE PRECIPITATION CONTENT             (Trajectory)
+!    *PCAPE5*      CONVECTIVE AVAILABLE POTENTIAL ENERGY        (Trajectory)
 
 !    *PBUOH*       BUOYANCY ON HALF LEVELS                       M/S2
 !    *PLGLAC*      FROZEN CLOUD WATER CONTENT                   KG/KG 
 !    *PQPRCV*      CONVECTIVE PRECIPITATION CONTENT             KG/KG 
+!    *PCAPE*       CONVECTIVE AVAILABLE POTENTIAL ENERGY        J/KG 
 
 !          EXTERNALS
 !          ---------
@@ -139,6 +141,7 @@ SUBROUTINE CUBASEN2AD &
 !          P.Lopez      11-Apr-2007 Optimization (LDCVOPT)
 !          P.Lopez      19-Oct-2007 Revised version to improve match to Tiedtke scheme
 !          A.Geer       01-Oct-2008 LDRAIN1D name change to reflect usage
+!          P.Lopez      15-Oct-2015 Added CAPE computation (excl. liquid water loading)
 
 !----------------------------------------------------------------------
 
@@ -176,6 +179,8 @@ REAL(KIND=JPRB)    ,INTENT(OUT)   :: PBUOH5(KLON,KLEV)
 REAL(KIND=JPRB)    ,INTENT(OUT)   :: PWUBASE5(KLON) 
 REAL(KIND=JPRB)    ,INTENT(OUT)   :: PLGLAC5(KLON,KLEV) 
 REAL(KIND=JPRB)    ,INTENT(OUT)   :: PQPRCV5(KLON,KLEV) 
+REAL(KIND=JPRB)    ,INTENT(OUT)   :: PCAPE5(KLON) 
+
 INTEGER(KIND=JPIM) ,INTENT(OUT)   :: KTYPE(KLON) 
 INTEGER(KIND=JPIM) ,INTENT(OUT)   :: KLAB(KLON,KLEV) 
 LOGICAL            ,INTENT(OUT)   :: LDCUM(KLON) 
@@ -184,6 +189,7 @@ INTEGER(KIND=JPIM) ,INTENT(OUT)   :: KCBOT(KLON)
 INTEGER(KIND=JPIM) ,INTENT(OUT)   :: KBOTSC(KLON) 
 INTEGER(KIND=JPIM) ,INTENT(OUT)   :: KCTOP(KLON) 
 INTEGER(KIND=JPIM) ,INTENT(OUT)   :: KSTUP(KLON) 
+
 REAL(KIND=JPRB)    ,INTENT(INOUT) :: PTENH(KLON,KLEV) 
 REAL(KIND=JPRB)    ,INTENT(INOUT) :: PQENH(KLON,KLEV) 
 REAL(KIND=JPRB)    ,INTENT(INOUT) :: PGEOH(KLON,KLEV+1)
@@ -202,6 +208,8 @@ REAL(KIND=JPRB)    ,INTENT(INOUT) :: PBUOH(KLON,KLEV)
 REAL(KIND=JPRB)    ,INTENT(INOUT) :: PWUBASE(KLON) 
 REAL(KIND=JPRB)    ,INTENT(INOUT) :: PLGLAC(KLON,KLEV) 
 REAL(KIND=JPRB)    ,INTENT(INOUT) :: PQPRCV(KLON,KLEV) 
+REAL(KIND=JPRB)    ,INTENT(INOUT) :: PCAPE(KLON) 
+
 ! arrays for optimization (trajectory for adjoint saved in CUBASEN2)
 REAL(KIND=JPRB)    ,INTENT(IN)    :: PTU55   (KLON,KLEV)   
 REAL(KIND=JPRB)    ,INTENT(IN)    :: PQU55   (KLON,KLEV)    
@@ -229,6 +237,7 @@ LOGICAL            ,INTENT(IN)    :: LDCUM55 (KLON)
 LOGICAL            ,INTENT(IN)    :: LDTEST155(KLON,KLEV)
 LOGICAL            ,INTENT(IN)    :: LDGO_ON55(KLON,KLEV)
 LOGICAL            ,INTENT(IN)    :: LDMIDTEST55(KLON,KLEV)
+LOGICAL            ,INTENT(IN)    :: LDCAPETEST55(KLON,KLEV)
 
 !             LOCAL STORAGE
 !             ----- -------
@@ -237,10 +246,12 @@ LOGICAL ::   LLGO_ON(KLON),  LLMID(KLON)
 LOGICAL ::   LLGO_ON2(KLON,KLEV), LL_LDO_ASC(KLEV)
 LOGICAL ::   LL_LMIDTEST(KLON,KLEV)
 LOGICAL ::   LLTEST1(KLON,KLEV)
+LOGICAL ::   LL_LCAPETEST(KLON,KLEV)
 
 INTEGER(KIND=JPIM) :: I_KLAB2(KLON,KLEV)
 INTEGER(KIND=JPIM) :: IKSTART, JK, JL, IKB, JKK, IKP1, JKT1
 
+REAL(KIND=JPRB)    :: ZCAPE5(KLON), ZCAPE(KLON)
 REAL(KIND=JPRB)    :: ZSENH5(KLON,KLEV+1),   ZSUH5(KLON,KLEV),&
                     & ZWU2H5(KLON,KLEV)  
 REAL(KIND=JPRB)    :: ZSENH(KLON,KLEV+1),    ZSUH(KLON,KLEV),&
@@ -325,8 +336,10 @@ LLGO_ON2(:,:)=.FALSE.
 LL_LDO_ASC(:)=.FALSE.
 LL_LMIDTEST(:,:)=.FALSE.
 LLTEST1(:,:)=.FALSE.
+LL_LCAPETEST(:,:)=.FALSE.
 
 PWUBASE5(:)=0.0_JPRB
+PCAPE5(:)=0.0_JPRB
 
 DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
@@ -398,6 +411,7 @@ IF (LDCVOPT) THEN
       LLTEST1 (JL,JK) = LDTEST155(JL,JK)
       LLGO_ON2(JL,JK) = LDGO_ON55(JL,JK)
       LL_LMIDTEST(JL,JK) = LDMIDTEST55(JL,JK)
+      LL_LCAPETEST(JL,JK) = LDCAPETEST55(JL,JK)
     ENDDO
   ENDDO
   DO JK=1,KLEV
@@ -607,7 +621,7 @@ ELSE
        & PQENH5,   PGEOH5,   PAPH5,    PQSEN5,&
        & ZTU5,     ZQU5,     ZLU5,&
        & ZSENH5,   ZZWU2H5,  ZZSUH5,&
-       & ZBUOH5,   ZLGLAC5,  ZQPRCV5,&
+       & ZBUOH5,   ZLGLAC5,  ZQPRCV5,  ZCAPE5,&
        & ILAB,     LLCUM,    LLSC,     ICBOT,&
        & IBOTSC,   ICTOP,    ISTUP )  
 
@@ -636,6 +650,14 @@ ELSE
             KSTUP(JL)=ISTUP(JL)
             IF (IKSTART < KLEV-1) LLFOUND_CV(JL)=.TRUE.
           ENDIF
+        ENDIF
+      ENDDO
+
+! Update CAPE as maximum over all departure levels.
+      DO JL=KIDIA,KFDIA
+       LL_LCAPETEST(JL,JK)=(LLCUM(JL) .AND. ZCAPE5(JL) > PCAPE5(JL))
+       IF (LL_LCAPETEST(JL,JK)) THEN
+          PCAPE5(JL) = ZCAPE5(JL)
         ENDIF
       ENDDO
 
@@ -716,6 +738,7 @@ DO JK=JKT1,KLEV-1
   ZZWU2H(:,:)=0.0_JPRB
   ZQU(:,:)=0.0_JPRB
   ZTU(:,:)=0.0_JPRB
+  ZCAPE(:)=0.0_JPRB
 
 !----------------------------------------------------------------------
 
@@ -729,6 +752,14 @@ DO JK=JKT1,KLEV-1
 !       ------------------------------------------------------------
 
 !LOP  IF (LL_LDO_ASC(JK)) THEN
+
+! Update CAPE as maximum over all departure levels.
+    DO JL=KIDIA,KFDIA
+      IF (LL_LCAPETEST(JL,JK)) THEN
+        ZCAPE(JL) = ZCAPE(JL) + PCAPE(JL)
+        PCAPE(JL) = 0.0_JPRB
+      ENDIF
+    ENDDO
 
     DO JL=KIDIA,KFDIA
       IF (LLTEST1(JL,JK)) THEN
@@ -805,13 +836,13 @@ DO JK=JKT1,KLEV-1
      & PQENH5,   PGEOH5,   PAPH5,    PQSEN5,&
      & ZTU5,     ZQU5,     ZLU5,&
      & ZSENH5,   ZZWU2H5,  ZZSUH5,&
-     & ZBUOH5,   ZLGLAC5,  ZQPRCV5,&
+     & ZBUOH5,   ZLGLAC5,  ZQPRCV5,  ZCAPE5,&
      & ILAB,     LLCUM,    LLSC,     ICBOT,&
      & IBOTSC,   ICTOP,    ISTUP,&
      & PQENH,    PGEOH,    PAPH,     PQSEN,&
      & ZTU,      ZQU,      ZLU,&
      & ZSENH,    ZZWU2H,   ZZSUH,&
-     & ZBUOH,    ZLGLAC,   ZQPRCV )  
+     & ZBUOH,    ZLGLAC,   ZQPRCV,   ZCAPE )  
 
 !LOP  ENDIF
 
@@ -1094,6 +1125,7 @@ ENDDO
 
 DO JL=KIDIA,KFDIA
   PWUBASE(JL)=0.0_JPRB
+  PCAPE(JL)=0.0_JPRB
 ENDDO
 
 END ASSOCIATE

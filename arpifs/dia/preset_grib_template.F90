@@ -10,7 +10,7 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE PARDIM   , ONLY : JPMXLE, JPMXGL
 USE IOSTREAM_MIX, ONLY : NGRIB_HANDLE_SH, NGRIB_HANDLE_SH_ML,&
- & NGRIB_HANDLE_GG, NGRIB_HANDLE_GG2, NGRIB_HANDLE_GG_ML, NGRIB_HANDLE_BUDG
+ & NGRIB_HANDLE_GG, NGRIB_HANDLE_GG2, NGRIB_HANDLE_GG_ML
 USE GRIB_API_INTERFACE, ONLY : IGRIB_NEW_FROM_SAMPLES, IGRIB_SET_VALUE
 USE YOMCT0   , ONLY : CNMEXP, NFPOS, CFCLASS, NCYCLE,&
  & LOBSC1, CTYPE, NSTEPINI, NCONF, LECMWF
@@ -29,8 +29,8 @@ USE YOMFPTRANS,ONLY : NFPRESOL
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
-CHARACTER(LEN=*),INTENT(IN) :: CDTYPE
+TYPE(GEOMETRY)  ,INTENT(IN)    :: YDGEOMETRY
+CHARACTER(LEN=*),INTENT(IN)    :: CDTYPE
 
 ! ------------------------------------------------------------------
 
@@ -88,14 +88,10 @@ IGRIB_HANDLE = NGRIB_HANDLE_SH_ML
 CASE('SH')
 CALL IGRIB_NEW_FROM_SAMPLES(NGRIB_HANDLE_SH,'sh_sfc')
 IGRIB_HANDLE = NGRIB_HANDLE_SH
-CASE('BUDG')
-CALL IGRIB_NEW_FROM_SAMPLES(NGRIB_HANDLE_BUDG,'budg')
-IGRIB_HANDLE = NGRIB_HANDLE_BUDG
 CASE DEFAULT
   CALL ABOR1('PRESET_GRIB_TEMPLATE:STORE_GRIB_TEMPLATE - UNKNOWN TYPE')
 END SELECT
 
-CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'type',CTYPE)
 
 IF(LECMWF .AND. NFPOS /= 0) THEN
 ! "overwrite" templates with fullpos variables.
@@ -180,160 +176,159 @@ ELSE
 ENDIF
 
 ! Date and time
-CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'date',IINDAT)
 ITIME=100*NCTH(ISSSSS)+0
-IF (CDTYPE /= 'BUDG') THEN
-  CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'time',ITIME)
-ENDIF
 
-! Local definition 1
+
+! Keep the order, local def, stream, type and class in this order before rest
+! May be imoprtant for GRIB_API internals
+CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'localDefinitionNumber',NLOCGRB)
+CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'stream',NSTREAM)
+CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'type',CTYPE)
 CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'class',CFCLASS)
+!
+CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'dataDate',IINDAT)
+CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'time',ITIME)
 CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'experimentVersionNumber',CNMEXP(1:4))
 
-IF (CDTYPE /= 'BUDG') THEN
-  CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'stream',NSTREAM)
-  CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'localDefinitionNumber',NLOCGRB)
-
-  IF(CTYPE == 'cf' .OR. CTYPE == 'pf' .OR. CTYPE == 'cv' &
+IF(CTYPE == 'cf' .OR. CTYPE == 'pf' .OR. CTYPE == 'cv' &
                  & .OR. NSTREAM == 1030 .OR. NSTREAM == 1249) THEN
-    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'eps',1)
-    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'perturbationNumber',NENSFNB)
-    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'numberOfForecastsInEnsemble',NTOTENS)
+  CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'eps',1)
+  CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'perturbationNumber',NENSFNB)
+  CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'numberOfForecastsInEnsemble',NTOTENS)
+ELSE
+  CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'eps',0)
+ENDIF
+IF (NLOCGRB == 7) THEN
+  ! Sensitivity data
+  IF (IABS(NCONF)/100 == 8) THEN
+    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'type','sg')
   ELSE
-    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'eps',0)
+    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'type','sf')
   ENDIF
-  IF (NLOCGRB == 7) THEN
-    ! Sensitivity data
-    IF (IABS(NCONF)/100 == 8) THEN
-      CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'type','sg')
-    ELSE
-      CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'type','sf')
-    ENDIF
-    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'iterationNumber',NJITER) 
-    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'sensitiveAreaDomain',NJDOMAI)
-    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'diagnosticNumber',NJDIAG)
-  ELSEIF (NLOCGRB == 9) THEN
-    ! Singular vectors and ensemble perturbations
-    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'type','sv')
-    !NB The rest set in SULCZ or NALAN1
-  ELSEIF (NLOCGRB == 15) THEN
-    ! Seasonal forecast data
-    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'eps',1) 
-    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'perturbationNumber',NENSFNB)
-    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'numberOfForecastsInEnsemble',NTOTENS)
-    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'systemNumber',NSYSTEM)
-    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'methodNumber',NMETHOD)
-  ELSEIF (NLOCGRB == 23) THEN
-    ! Coupled atmospheric, wave and ocean means (with hindcast support)
-    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'systemNumber',NSYSTEM)
-    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'methodNumber',NMETHOD)
-    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'referenceDate',NREFERENCE)
-  ELSEIF (NLOCGRB == 26) THEN
-    ! MARS labelling or ensemble forecast data (with hindcast support)
-    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'referenceDate',NREFERENCE)
-  ELSEIF ( NLOCGRB == 27 .OR. NLOCGRB == 30 ) THEN 
-    ! Date and time of current leg for VAREPS
-    IDD    = NDD(NINDAT)
-    IMM    = NMM(NINDAT)
-    IYYYY  = NCCAA(NINDAT)
-    IHOUR  = NSSSSS/JPSHOUR
-    IMIMI  = (NSSSSS-(IHOUR*JPSHOUR))/60
-    IINDAT = IYYYY*10000+IMM*100+IDD
-    IHHMM = IHOUR*100+IMIMI
-    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'legBaseDate',IINDAT)
-    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'legBaseTime',IHHMM)
-    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'legNumber',NLEG)
-    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'referenceDate',NREFERENCE)
-    IF (ASSOCIATED(YRMCC)) THEN
-      IF (YRMCC%LMCC04) CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'oceanAtmosphereCoupling',2)
-    ENDIF
-  ELSEIF (NLOCGRB == 36) THEN
-    !long window
-    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'anoffset',NWINOFF)  
-  ELSEIF (NLOCGRB == 18) THEN
-    ! Multi-analysis ensemble data
-    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'modelIdentifier','ECMF')
-    IF(NCONSENSUS == 0) THEN
-      !   Data from one centre
-      IF(NDWD == 1) THEN
-        CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'dataOrigin',78)
-      ELSEIF(NMFR == 1) THEN
-        CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'dataOrigin',85)
-      ELSEIF(NNCEP == 1) THEN
-        CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'dataOrigin',7)
-      ELSEIF(NUKM == 1) THEN
-        CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'dataOrigin',74)
-      ENDIF
-    ELSE
-      ! Consensus analysis (always includes EC)
-      CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'dataOrigin',255)
-      ICENTRE=1
-      CLWORD='ECMF'
-      IF(NDWD == 1) THEN
-        ICENTRE=ICENTRE+1
-        CLWORD=CLWORD//'EDZW'
-      ENDIF
-      IF(NMFR == 1) THEN
-        ICENTRE=ICENTRE+1
-        CLWORD=CLWORD//'LFPW'
-      ENDIF
-      IF(NNCEP == 1) THEN
-        ICENTRE=ICENTRE+1
-        CLWORD=CLWORD//'KWBC'
-       ENDIF
-      IF(NUKM == 1) THEN
-        ICENTRE=ICENTRE+1
-        CLWORD=CLWORD//'EGRR'
-      ENDIF
-      CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'consensusCount',ICENTRE)
-      CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'ccccIdentifiers',CLWORD(1:4*ICENTRE))
-    ENDIF
+  CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'iterationNumber',NJITER) 
+  CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'sensitiveAreaDomain',NJDOMAI)
+  CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'diagnosticNumber',NJDIAG)
+ELSEIF (NLOCGRB == 9) THEN
+  ! Singular vectors and ensemble perturbations
+  CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'type','sv')
+  !NB The rest set in SULCZ or NALAN1
+ELSEIF (NLOCGRB == 15) THEN
+  ! Seasonal forecast data
+  CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'eps',1) 
+  CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'perturbationNumber',NENSFNB)
+  CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'numberOfForecastsInEnsemble',NTOTENS)
+  CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'systemNumber',NSYSTEM)
+  CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'methodNumber',NMETHOD)
+ELSEIF (NLOCGRB == 23) THEN
+  ! Coupled atmospheric, wave and ocean means (with hindcast support)
+  CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'systemNumber',NSYSTEM)
+  CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'methodNumber',NMETHOD)
+  CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'referenceDate',NREFERENCE)
+ELSEIF (NLOCGRB == 26) THEN
+  ! MARS labelling or ensemble forecast data (with hindcast support)
+  CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'referenceDate',NREFERENCE)
+ELSEIF ( NLOCGRB == 27 .OR. NLOCGRB == 30 ) THEN 
+  ! Date and time of current leg for VAREPS
+  IDD    = NDD(NINDAT)
+  IMM    = NMM(NINDAT)
+  IYYYY  = NCCAA(NINDAT)
+  IHOUR  = NSSSSS/JPSHOUR
+  IMIMI  = (NSSSSS-(IHOUR*JPSHOUR))/60
+  IINDAT = IYYYY*10000+IMM*100+IDD
+  IHHMM = IHOUR*100+IMIMI
+  CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'legBaseDate',IINDAT)
+  CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'legBaseTime',IHHMM)
+  CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'legNumber',NLEG)
+  CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'referenceDate',NREFERENCE)
+  IF (ASSOCIATED(YRMCC)) THEN
+    IF (YRMCC%LMCC04) CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'oceanAtmosphereCoupling',2)
   ENDIF
-  !Geography
-  IF(CDTYPE == 'GG' .OR. CDTYPE == 'GG2' .OR. CDTYPE == 'GG_ML') THEN
-    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'truncateDegrees',1)
-    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'numberOfPointsAlongAMeridian',ILATS)
-    ZVAL = 180._JPRB/RPI*ZNLAT
-    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'latitudeOfFirstGridPointInDegrees',ZVAL)
-    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'longitudeOfFirstGridPointInDegrees',0)
-    ZVAL = 180._JPRB/RPI*ZSLAT
-    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'latitudeOfLastGridPointInDegrees',ZVAL)
-    ZVAL=360._JPRB-360._JPRB/REAL(ILONS,JPRB)
-    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'longitudeOfLastGridPointInDegrees',ZVAL)
-    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'numberOfParallelsBetweenAPoleAndTheEquator',IDGNH)
-    IF(NHTYP > 0) THEN
-      CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'gridType','reduced_gg')
-      CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'pl',ILOENG(1:ILATS))
-    ELSE
-      CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'gridType','regular_gg')
-      CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'numberOfPointsAlongAParallel',NDLON)
-      ZVAL = 360.0/NDLON
-      CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'iDirectionIncrementInDegrees',ZVAL)
+ELSEIF (NLOCGRB == 36) THEN
+  !long window
+  CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'anoffset',NWINOFF)  
+ELSEIF (NLOCGRB == 18) THEN
+  ! Multi-analysis ensemble data
+  CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'modelIdentifier','ECMF')
+  IF(NCONSENSUS == 0) THEN
+    !   Data from one centre
+    IF(NDWD == 1) THEN
+      CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'dataOrigin',78)
+    ELSEIF(NMFR == 1) THEN
+      CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'dataOrigin',85)
+    ELSEIF(NNCEP == 1) THEN
+      CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'dataOrigin',7)
+    ELSEIF(NUKM == 1) THEN
+      CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'dataOrigin',74)
     ENDIF
-  ENDIF
-  IF(CDTYPE == 'SH' .OR. CDTYPE == 'SH_ML') THEN
-    IF(NSTTYP >= 2) THEN
-      CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'gridType','stretched_rotated_sh')
-      CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'latitudeOfStretchingPoleInDegrees', &
-                         & 180._JPRB/RPI*ASIN(RMUCEN))
-      CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'longitudeOfStretchingPoleInDegrees', &
-                         & 180._JPRB/RPI*RLOCEN)
-      CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'stretchingFactor',RSTRET)
-    ELSEIF(ABS(RSTRET-1.0_JPRB) >= 1.E-14_JPRB) THEN
-      CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'gridType','stretched_sh')
-      CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'stretchingFactor',RSTRET)
-    ELSE
-      CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'gridType','sh')
+  ELSE
+    ! Consensus analysis (always includes EC)
+    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'dataOrigin',255)
+    ICENTRE=1
+    CLWORD='ECMF'
+    IF(NDWD == 1) THEN
+      ICENTRE=ICENTRE+1
+      CLWORD=CLWORD//'EDZW'
     ENDIF
-    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'pentagonalResolutionParameterJ',ISMAX)
-    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'pentagonalResolutionParameterK',ISMAX)
-    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'pentagonalResolutionParameterM',ISMAX)
+    IF(NMFR == 1) THEN
+      ICENTRE=ICENTRE+1
+      CLWORD=CLWORD//'LFPW'
+    ENDIF
+    IF(NNCEP == 1) THEN
+      ICENTRE=ICENTRE+1
+      CLWORD=CLWORD//'KWBC'
+    ENDIF
+    IF(NUKM == 1) THEN
+      ICENTRE=ICENTRE+1
+      CLWORD=CLWORD//'EGRR'
+    ENDIF
+    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'consensusCount',ICENTRE)
+    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'ccccIdentifiers',CLWORD(1:4*ICENTRE))
   ENDIF
-  IF(CDTYPE == 'SH_ML' .OR. CDTYPE == 'GG_ML') THEN
-    !  CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'nvNumberOfVerticalCoordinateParameters', &
-    !                     & 2*(IFLEV+1))
-    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'pv',ZVERT(1:2*(IFLEV+1)))
+ENDIF
+!Geography
+IF(CDTYPE == 'GG' .OR. CDTYPE == 'GG2' .OR. CDTYPE == 'GG_ML') THEN
+  CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'truncateDegrees',1)
+  CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'numberOfPointsAlongAMeridian',ILATS)
+  ZVAL = 180._JPRB/RPI*ZNLAT
+  CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'latitudeOfFirstGridPointInDegrees',ZVAL)
+  CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'longitudeOfFirstGridPointInDegrees',0)
+  ZVAL = 180._JPRB/RPI*ZSLAT
+  CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'latitudeOfLastGridPointInDegrees',ZVAL)
+  ZVAL=360._JPRB-360._JPRB/REAL(ILONS,JPRB)
+  CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'longitudeOfLastGridPointInDegrees',ZVAL)
+  CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'numberOfParallelsBetweenAPoleAndTheEquator',IDGNH)
+  IF(NHTYP > 0) THEN
+    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'gridType','reduced_gg')
+    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'pl',ILOENG(1:ILATS))
+  ELSE
+    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'gridType','regular_gg')
+    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'numberOfPointsAlongAParallel',NDLON)
+    ZVAL = 360.0/NDLON
+    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'iDirectionIncrementInDegrees',ZVAL)
   ENDIF
+ENDIF
+IF(CDTYPE == 'SH' .OR. CDTYPE == 'SH_ML') THEN
+  IF(NSTTYP >= 2) THEN
+    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'gridType','stretched_rotated_sh')
+    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'latitudeOfStretchingPoleInDegrees', &
+      & 180._JPRB/RPI*ASIN(RMUCEN))
+    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'longitudeOfStretchingPoleInDegrees', &
+      & 180._JPRB/RPI*RLOCEN)
+    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'stretchingFactor',RSTRET)
+  ELSEIF(ABS(RSTRET-1.0_JPRB) >= 1.E-14_JPRB) THEN
+    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'gridType','stretched_sh')
+    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'stretchingFactor',RSTRET)
+  ELSE
+    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'gridType','sh')
+  ENDIF
+  CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'pentagonalResolutionParameterJ',ISMAX)
+  CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'pentagonalResolutionParameterK',ISMAX)
+  CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'pentagonalResolutionParameterM',ISMAX)
+ENDIF
+IF(CDTYPE == 'SH_ML' .OR. CDTYPE == 'GG_ML') THEN
+  !  CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'nvNumberOfVerticalCoordinateParameters', &
+  !                     & 2*(IFLEV+1))
+  CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'pv',ZVERT(1:2*(IFLEV+1)))
 ENDIF
 
 ! ------------------------------------------------------------------

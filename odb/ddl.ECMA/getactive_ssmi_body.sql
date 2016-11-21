@@ -1,0 +1,1 @@
+../ddl/getactive_ssmi_body.sql

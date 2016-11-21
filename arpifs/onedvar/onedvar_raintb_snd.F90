@@ -31,24 +31,24 @@ SUBROUTINE ONEDVAR_RAINTB_SND(YDGEOMETRY, KSTART, KEND, KASSIM_MODE, KCOPROC, KT
  &      PZEN_OBS     )   ! in:  2-d zenith angle)
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
-USE PARKIND1  , ONLY : JPIM, JPRB
-USE PARONEDVAR, ONLY : NMAX_CHANNELS
-USE MPL_MODULE, ONLY : MPL_SEND, JP_BLOCKING_STANDARD
-USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
+USE PARKIND1     , ONLY : JPIM, JPRB
+USE PARONEDVAR   , ONLY : NMAX_CHANNELS
+USE MPL_MODULE   , ONLY : MPL_SEND, JP_BLOCKING_STANDARD
+USE YOMHOOK      , ONLY : LHOOK, DR_HOOK
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT)    :: YDGEOMETRY
-INTEGER (KIND=JPIM), INTENT (IN) :: KSTART, KEND, KASSIM_MODE, KCOPROC, KT
-REAL (KIND=JPRB), INTENT (IN), DIMENSION (YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG) ::    PT      ,&
-                                                            &  PQ      ,&
-                                                            &  PTEN_T  ,&
-                                                            &  PTEN_Q  ,&
-                                                            &  PRAIN   ,&
-                                                            &  PSNOW   ,&
-                                                            &  PCLFR   ,&
-                                                            &  PCLLW   ,&
-                                                            &  PCLIW
+TYPE(GEOMETRY)     ,INTENT (IN)   :: YDGEOMETRY
+INTEGER (KIND=JPIM),INTENT (IN)   :: KSTART, KEND, KASSIM_MODE, KCOPROC, KT
+REAL (KIND=JPRB)   ,INTENT (IN), DIMENSION (YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG)   ::    PT      ,&
+                                     &  PQ      ,&
+                                     &  PTEN_T  ,&
+                                     &  PTEN_Q  ,&
+                                     &  PRAIN   ,&
+                                     &  PSNOW   ,&
+                                     &  PCLFR   ,&
+                                     &  PCLLW   ,&
+                                     &  PCLIW
 REAL (KIND=JPRB), INTENT (IN), DIMENSION (YDGEOMETRY%YRDIM%NPROMA)       ::    PT_2M    ,&
                                                             & PQ_2M    ,&
                                                             & PTD_2M   ,&

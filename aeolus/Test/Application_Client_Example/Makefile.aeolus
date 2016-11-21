@@ -14,6 +14,8 @@
 #    J. de Kloe    21-Nov-2012 extract wind velocity results in test #3    #
 #                              after changing verbosity of the processor   #
 #    J. de Kloe    15-Jan-2014 adapted to new L1B filenames                #
+#    J. de Kloe    08-Jun-2016 adapt to new AUX_MET filenames              #
+#    J. de Kloe    18-Jul-2016 new name for AUX_CAL file                   #
 #                                                                          #
 #--------------------------------------------------------------------------#
 
@@ -43,7 +45,7 @@ DATAFILE_L1B_DBL      = $(DATAFILE_L1B).DBL
 
 # AMD (Aux Met) datafiles
 DATADIR_AMD           = $(DATADIR_L1B)
-DATAFILE_AMD          = AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001
+DATAFILE_AMD          = AE_OPER_AUX_MET_12_20041201T000000_20041201T003000_0001
 DATAFILE_AMD_HDR      = $(DATAFILE_AMD).HDR
 DATAFILE_AMD_DBL      = $(DATAFILE_AMD).DBL
 
@@ -64,8 +66,8 @@ DATAFILE_CLM_DBL      = AE_TEST_AUX_CLM_L2_20050331T000000_20111231T000000_0000.
 
 # AUX CAL datafiles
 DATADIR_CAL           = ../../input_data/aux_cal/
-DATAFILE_CAL_HDR      = AE_TEST_AUX_CAL_L2_20071002T000000_20171002T000000_0001.HDR
-DATAFILE_CAL_DBL      = AE_TEST_AUX_CAL_L2_20071002T000000_20171002T000000_0001.DBL
+DATAFILE_CAL_HDR      = AE_TEST_AUX_CAL_L2_20101002T000000_20101002T002912_0001.HDR
+DATAFILE_CAL_DBL      = AE_TEST_AUX_CAL_L2_20101002T000000_20101002T002912_0001.DBL
 
 # test output
 TESTOUTPUT1           = testoutput.$(EXECUTABLE1).test1

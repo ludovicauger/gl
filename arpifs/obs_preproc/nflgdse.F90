@@ -33,8 +33,8 @@ SUBROUTINE NFLGDSE(KBODY,CDFLAG,KFLAG)
 !        S. Saarinen 24 Feb 2005 : Changed the interface
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
+USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 
 USE YOMCMBDY , ONLY : NCMAFFBP ,NCMAFFOC ,NCMAGFBP ,NCMAGFOC ,&
  & NCMADFBP ,NCMADFOC ,NCMAVFBP ,NCMAVFOC ,&

@@ -1,7 +1,7 @@
 
 PROGRAM GEOS_SCREEN
 !-------------------------------------------------------------------------------
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE BUFR_MODULE, ONLY : BUFR_ROUND
 !
 !**** *BUFR*
@@ -101,8 +101,8 @@ IMPLICIT NONE
 
 TYPE SatQC
   INTEGER(KIND=JPIM) :: Index              ! Index of data for QC
-  REAL(KIND=JPRB)    :: Lower_Limit        ! Lower limit on quantity
-  REAL(KIND=JPRB)    :: Upper_Limit        ! Upper limit on quantity
+  REAL(KIND=JPRD)    :: Lower_Limit        ! Lower limit on quantity
+  REAL(KIND=JPRD)    :: Upper_Limit        ! Upper limit on quantity
 END TYPE SatQC
 
 TYPE Sat_Process
@@ -111,7 +111,7 @@ TYPE Sat_Process
   INTEGER(KIND=JPIM) :: rankindex            ! VALUE used to chose which record when
                                     ! thinned
   INTEGER(KIND=JPIM) :: numchk               ! Number of QCs on satellite
-  REAL(KIND=JPRB)    :: thinbox              ! size of thinning box
+  REAL(KIND=JPRD)    :: thinbox              ! size of thinning box
   TYPE (SatQC), POINTER :: QC(:)    ! Quality control
 END TYPE Sat_Process
  
@@ -154,7 +154,7 @@ INTEGER(KIND=JPIM) :: KSUP(JSUP)  ,KSEC0(JSEC0),KSEC1(JSEC1)
 INTEGER(KIND=JPIM) :: KSEC2(JSEC2),KSEC3(JSEC3),KSEC4(JSEC4)
 INTEGER(KIND=JPIM) :: KEY  (JKEY),KREQ(2)
  
-REAL(KIND=JPRB) :: VALUES(KVALS),XVALUES(KVALS),VALUE(KVALS),VALS(KVALS),RQV(KELEM)
+REAL(KIND=JPRD) :: VALUES(KVALS),XVALUES(KVALS),VALUE(KVALS),VALS(KVALS),RQV(KELEM)
       
 INTEGER(KIND=JPIM) :: KTDLST(KELEM),KTDEXP(KELEM),KRQ(KELEM)
 INTEGER(KIND=JPIM) :: KDATA(KDLEN),KBOXR(KELEM*4)
@@ -194,12 +194,12 @@ INTEGER(KIND=JPIM) :: IUNIT=10        ,& ! input unit
              maxbox          ,& ! maximal number of boxes
              ind,ialloc,ibox,j
 
-REAL(KIND=JPRB)     ::  XLAT            ,& !
+REAL(KIND=JPRD)     ::  XLAT            ,& !
                XLON            ,& !
                XRank           ,& !
                time               ! obs time as decimal (including min, secs)
 
-REAL(KIND=JPRB), PARAMETER :: maxbad = 1.0 ! Greatest proportion of suspect data
+REAL(KIND=JPRD), PARAMETER :: maxbad = 1.0 ! Greatest proportion of suspect data
                                   ! acceptable
 
 INTEGER(KIND=JPIM), ALLOCATABLE :: &
@@ -209,11 +209,11 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: &
     ndatsat(:,:)         ! number of obs per satellite, hour
 
                            ! arrays for keeping selected info of each data point
-REAL(KIND=JPRB), ALLOCATABLE    :: olat(:,:,:)       ,& ! lat of all obs
+REAL(KIND=JPRD), ALLOCATABLE    :: olat(:,:,:)       ,& ! lat of all obs
                           olon(:,:,:)       ,& ! lon of all obs
                           orank(:,:,:)         ! ranking parameter of all obs
 
-REAL(KIND=JPRB),ALLOCATABLE :: boxrank(:,:)    ! flag for each possible box and hour
+REAL(KIND=JPRD),ALLOCATABLE :: boxrank(:,:)    ! flag for each possible box and hour
 INTEGER(KIND=JPIM),ALLOCATABLE :: boxindex(:,:)   ! index for current chosen box
 INTEGER(KIND=JPIM),ALLOCATABLE :: RankMethod(:)   ! Method of ranking records
 LOGICAL,ALLOCATABLE :: lsel(:,:,:)       ! flag for selection of obs sorted by
@@ -388,19 +388,19 @@ read_loop : DO WHILE (IRET == 0)
   subsets : DO IK=1,KSUP(6)
     ict=ict+1
 
-    ISAT=NINT( min(1000.0_JPRB,VALUES((IK-1)*KEL+1)) )
+    ISAT=NINT( min(1000.0_JPRD,VALUES((IK-1)*KEL+1)) )
     ISAT= max(   0_JPIM,ISAT)
-    IYEAR=NINT( min(2100.0_JPRB,VALUES((IK-1)*KEL+6)) )
+    IYEAR=NINT( min(2100.0_JPRD,VALUES((IK-1)*KEL+6)) )
     IYEAR= max(-1_JPIM,IYEAR) 
-    IMON=NINT( min(1000.0_JPRB,VALUES((IK-1)*KEL+7)) )
+    IMON=NINT( min(1000.0_JPRD,VALUES((IK-1)*KEL+7)) )
     IMON= max(-1_JPIM,IMON)
-    IDAY=NINT( min(1000.0_JPRB,VALUES((IK-1)*KEL+8)) )
+    IDAY=NINT( min(1000.0_JPRD,VALUES((IK-1)*KEL+8)) )
     IDAY= max(-1_JPIM,IDAY)
-    IHOUR=NINT( min(1000.0_JPRB,VALUES((IK-1)*KEL+9)) )
+    IHOUR=NINT( min(1000.0_JPRD,VALUES((IK-1)*KEL+9)) )
     IHOUR= max(-1_JPIM,IHOUR)
-    IMIN=NINT( min(1000.0_JPRB,VALUES((IK-1)*KEL+10)) )
+    IMIN=NINT( min(1000.0_JPRD,VALUES((IK-1)*KEL+10)) )
     IMIN= max(-1_JPIM,IMIN)
-    ISEC=NINT( min(1000.0_JPRB,VALUES((IK-1)*KEL+11)) )
+    ISEC=NINT( min(1000.0_JPRD,VALUES((IK-1)*KEL+11)) )
     ISEC= max(-1_JPIM,ISEC)
     XLAT=BUFR_ROUND(VALUES((IK-1)*KEL+12))
     XLON=BUFR_ROUND(VALUES((IK-1)*KEL+13))
@@ -861,7 +861,7 @@ SUBROUTINE GEOBOX(KLEN,PLAT,PLON,PBSIZE,KBOX)
 !           PBSIZE = BOX SIZE IN DEGREES
 !           KBOX   = BOX INDEX
 !---------------------------------------------------------------------
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 
 IMPLICIT NONE
 
@@ -870,19 +870,19 @@ INTEGER(KIND=JPIM), INTENT(IN)  :: KLEN
 INTEGER(KIND=JPIM), INTENT(OUT) :: KBOX(KLEN)
 
 !     DUMMY REAL_B SCALARS
-REAL(KIND=JPRB), INTENT(IN) :: PBSIZE
-REAL(KIND=JPRB), INTENT(IN) :: PLAT(KLEN),PLON(KLEN)
+REAL(KIND=JPRD), INTENT(IN) :: PBSIZE
+REAL(KIND=JPRD), INTENT(IN) :: PLAT(KLEN),PLON(KLEN)
 
 !     LOCAL SCALARS
-REAL(KIND=JPRB), SAVE :: RPI,RADIANS,RDEGREES
+REAL(KIND=JPRD), SAVE :: RPI,RADIANS,RDEGREES
 INTEGER(KIND=JPIM) :: ISCALE, IXC, IYC, J
-REAL(KIND=JPRB) :: ZLAT, ZLON
+REAL(KIND=JPRD) :: ZLAT, ZLON
 
 !---------------------------------------------------------------------
 !    0. Constants
 !-----------------
 
-  RPI=2.0_JPRB*ASIN(1.0_JPRB)
+  RPI=2.0_JPRD*ASIN(1.0_JPRD)
 ! RPI=2. *ASIN(1.)
   RADIANS=RPI/180.
   RDEGREES=180./RPI

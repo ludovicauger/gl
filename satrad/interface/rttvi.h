@@ -3,7 +3,7 @@ Interface
      & knproc,kmyproc, kerr,                                                  &
      & nrttovid, nlev, nmxchan,                                      &
      & satcoef, platform, satellite, instrument,                              &
-     & numchans, ivch,                                                        &
+     & numchans, ivch, pcwn,                                                  &
      & ntoplevels,                                                  &
      & preslev, laerosol, lcloud, ltelsem)
 
@@ -43,6 +43,7 @@ Interface
   Integer(Kind=jpim), Intent(out) :: kerr(nrttovid) ! error flag, returns kerr /= 0 if error
   Real(Kind=jprb), Intent(out) ::    preslev(nlev)! 43 pressure levels  (Pa)
   Integer(Kind=jpim), Intent(inout) :: ivch(nmxchan,nrttovid)  ! array of valid channel numbers
+  Real(Kind=jprb), Intent(out) :: pcwn(nmxchan,nrttovid)  ! array of channel central wavenumbers (cm-1)
   Integer(Kind=jpim), Intent(inout) :: ntoplevels(nrttovid) ! Number of RTTOV levels 
   !           above IFS top: Used in rttov_ec to extend the input profile
   !           by ntoplevels levels with values taken from the reference profiles  

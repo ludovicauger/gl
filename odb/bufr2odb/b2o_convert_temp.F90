@@ -156,25 +156,19 @@ subroutine convert(handle, descriptor, varno, obsvalue)
     jobs = jobs + 1
 
     rdbflag = 0
-    obsvalue_ = ODB_MISSING_REAL
+    call b2o_get_rdbflag(handle, 007004, 27, rdbflag, rank=k)
+    call b2o_get_rdbflag(handle, descriptor, 12, rdbflag, rank=k)
 
-    if (b2o_is_present(handle, 007004, rank=k)) then
-        body(jobs,j_vertco_type) = g_pressure
-        body(jobs,j_press) = b2o_get_real(handle, 007004, rank=k)
-        call b2o_get_rdbflag(handle, 007004, 27, rdbflag, rank=k)
-    end if
-
-    if (descriptor /= 0) then
-        call b2o_get_rdbflag(handle, descriptor, 12, rdbflag, rank=k)
-        if (present(obsvalue)) then
-            obsvalue_ = obsvalue
-        else
-            obsvalue_ = b2o_get_real(handle, descriptor, rank=k)
-        end if
+    if (present(obsvalue)) then
+        obsvalue_ = obsvalue
+    else
+        obsvalue_ = b2o_get_real(handle, descriptor, rank=k)
     end if
 
     body(jobs,j_varno) = varno
     body(jobs,j_rdbflag) = rdbflag
+    body(jobs,j_vertco_type) = g_pressure
+    body(jobs,j_press) = b2o_get_real(handle, 007004, rank=k)
     body(jobs,j_obsvalue) = obsvalue_
     conv_body(jobs,idx_conv_body%n_level) = level_flags ! from outer scope
 

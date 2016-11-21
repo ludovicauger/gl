@@ -24,7 +24,8 @@ USE QALORI   , ONLY : QCAOBS   ,RCALPH
 
 IMPLICIT NONE
 
-TYPE(TGEM) , INTENT(INOUT) :: YDGEM
+TYPE(TGEM) , INTENT(IN) :: YDGEM
+
 INTEGER(KIND=JPIM) :: IABOX, IOTP, JO
 
 REAL(KIND=JPRB) :: ZGM, ZMUDEN, ZRMU, ZUS2C
@@ -53,7 +54,7 @@ DO JO = 1 , NOBTOT
 !  - 2.1 -  calcul des numeros de boite pour chaque observation
 
   IABOX = 0
-  CALL CABOTU (ROBHDR(JO,MDBLAT),ROBHDR(JO,MDBLON),IABOX)
+  CALL CABOTU (REAL(ROBHDR(JO,MDBLAT),JPRB),REAL(ROBHDR(JO,MDBLON),JPRB),IABOX)
   ROBHDR(JO,MDBBOX) = IABOX
 
 !  - 2.2 -  alimentation tableau MNBOTP (nb obs par type - version locale)

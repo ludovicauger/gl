@@ -38,7 +38,7 @@ real(kind=b2o_double) :: DATASTREAM
 
 if (lhook) call dr_hook('bufr2odb_atms',0,zhook_handle)
 
-channels = b2o_get_real(handle, 031002)
+channels = b2o_get_int(handle, 031002)
 
 lallsky = handle%allsky
 if (lallsky) then
@@ -90,7 +90,7 @@ subset_loop: do while (b2o_next_subset(handle))
   hdr(iobs,i_numlev) = n_body_entries
   hdr(iobs,i_sensor) = 19
 
-  isatinst = b2o_get_real(handle, 002019)
+  isatinst = b2o_get_int(handle, 002019)
 
   if (isatinst /= 621) then
     write(s_satinst, "(i4.4)") isatinst

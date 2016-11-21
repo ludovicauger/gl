@@ -12,6 +12,7 @@ SUBROUTINE RADINTG(YDGEOMETRY, KLEV  , KMODE,&
  & PQS   , PQIWP , PQSWP , PQLWP , PQRAIN, PRAINT, PSLM  , PT,&
  & PECPO3, PTS,&
  & PEMTD , PEMTU , PTRSO , PTRSC , PEMTC , PNTOP , PNBAS,&
+ & PPERTT,&
  & PEMIT , PTH   , PFRTED, PTRSOD, PTRSODC, PEMTDC,&
  & PSUDU , PUVDF , PPARF , PPARCF, PTINCF,&
  & PFDIR , PCDIR , PLWDERIVATIVE)  
@@ -58,6 +59,7 @@ SUBROUTINE RADINTG(YDGEOMETRY, KLEV  , KMODE,&
 ! PT     : (NGPTOT,KLEV)        ; FULL LEVEL TEMPERATURE
 ! PECPO3 : (NGPTOT,KLEV)        ; FULL LEVEL PROGNOSTIC OZONE (ECMWF)
 ! PTS    : (NGPTOT)             ; SURFACE TEMPERATURE
+! PPERTT : (NGPTOT,YSPP%N2DRAD) ; SPP random patterns for radiation
 !     ==== OUTPUTS ===
 ! PEMTD (NGPTOT,KLEV+1)         ; TOTAL-SKY NET LONGWAVE FLUX
 ! PEMTU (NGPTOT,KLEV+1)         ; TOTAL-SKY UPWARD LONGWAVE FLUX (NOT USED IN CALLING FUNCTION!)
@@ -133,6 +135,12 @@ SUBROUTINE RADINTG(YDGEOMETRY, KLEV  , KMODE,&
 !        ABozzo 2015: extra diagnostics for debug. GRIB outputs for aerosol 
 !                climatology (Tegen and MACC). Extra fields activated 
 !                for LDIAGFORGING=T
+!        R. Hogan     Sept 2015 Added call to new radiation scheme
+!        F. Vana   17-Dec-2015:  Support for single precision
+!        M. Leutbecher & S.-J. Lock (Jan 2016) Introduced SPP scheme (LSPP)
+!        S.Remy    Sept 2016 Update IRADAER (3 more aerosol variables for nitrate and ammonium
+!        R. Hogan  Sept 2016 Check for sensible fluxes before approx SW update
+!        R. Hogan  Sept 2016 Pass SPP perturbations to RADIATION_SCHEME
 !-----------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -159,6 +167,7 @@ USE YOEAERATM, ONLY : YREAERATM
 USE YOECMIP5 , ONLY : LEO3VAR
 USE EINT_MOD , ONLY : YRRI, YRRO
 USE YOESRTAER, ONLY : RSRTAUA
+USE SPP_MOD  , ONLY : YSPP_CONFIG, YSPP
 
 !USE GRIDPOINT_BUFFERS_MIX , ONLY : GRIDPOINT_BUFFER 
 
@@ -166,7 +175,7 @@ USE YOESRTAER, ONLY : RSRTAUA
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT)    :: YDGEOMETRY
+TYPE(GEOMETRY)    ,INTENT(IN)    :: YDGEOMETRY
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KMODE 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBD(YDGEOMETRY%YRGEM%NGPTOT,YRERAD%NTSW) 
@@ -219,7 +228,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTRSC(YDGEOMETRY%YRGEM%NGPTOT,KLEV+1)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEMTC(YDGEOMETRY%YRGEM%NGPTOT,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PNTOP(YDGEOMETRY%YRGEM%NGPTOT) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PNBAS(YDGEOMETRY%YRGEM%NGPTOT) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEMIT(YDGEOMETRY%YRGEM%NGPTOT) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEMIT(YDGEOMETRY%YRGEM%NGPTOT)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PPERTT(YDGEOMETRY%YRGEM%NGPTOT, YSPP%N2DRAD)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTH(YDGEOMETRY%YRGEM%NGPTOT,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRTED(YDGEOMETRY%YRGEM%NGPTOT) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTRSOD(YDGEOMETRY%YRGEM%NGPTOT) 
@@ -314,8 +324,8 @@ INTEGER(KIND=JPIM) :: IL0S(YRERAD%NRPROMA,1,0:3)
 INTEGER(KIND=JPIM) :: IL0ULI(YRERAD%NRPROMA,2,2), IL0UDI(YRERAD%NRPROMA,0:3,0:3)
 
 INTEGER(KIND=JPIM) :: I,IBEG,IEND,IB,IL,I1,I2,IM,IMD,IRD,ICNT,&
- & J,JAERO,JIR,JB,JK,JL,JM,JN,JLEV,JRL,JSW,JSTGLO,JFLD,JGL,&
- & INEXT,IINBEG,IINEND,IOUTBEG,IOUTEND,IFLD,&
+ & J,JAERO,JARP,JIR,JB,JK,JL,JM,JN,JLEV,JRL,JSW,JSTGLO,JFLD,JGL,&
+ & INEXT,IINBEG,IINEND,IOUTBEG,IOUTEND,IFLD,IARP,&
  & IFLDSIN,IFLDSOUT,IFLDSTOT,IGPBLKS,IGPBLKS_RAD,IGI,IGIX,&
  & IWIS,IFLDN,IFLDX,IGLGLO 
 
@@ -330,7 +340,7 @@ INTEGER(KIND=JPIM) :: IMU0,IAMU0,IALTE,IALTW,ITS,ISLM,IBAS,ITOP,&
  & ISUDU,IUVDF,IPARF,IPARCF,ITINCF,IFDIR,ICDIR,&
  & ILWDERIVATIVE,ISWDIRECTBAND,ISWDIFFUSEBAND,&
  & IALD,IALP,ITI,IPR,IQS,IWV,ICLC,ILWA,IIWA,ISWA,IRWA,&
- & IRRA,IDP,IOZ,IHTI,IHPR,IFRSO,ISWFC,IFRTH,ILWFC,IAE,IAER,IAERO,&
+ & IRRA,IDP,IOZ,IHTI,IHPR,IFRSO,ISWFC,IFRTH,ILWFC,IAE,IAER,IAERO,IPERT,&
  & IAPRS,IGELAM,IGEMU,ICLON,ISLON,IECPO3,ICCNL,ICCNO,&
  & ICO2,ICH4,IN2O,INO2,IC11,IC12,IC22,ICL4  
 
@@ -340,6 +350,9 @@ REAL(KIND=JPRB) :: ZCRAE, ZRII0, ZDEPI, ZPIS2, Z4JP,ZDUM,ZREPALB
 LOGICAL :: LLDEBUG, LLDEBUGRW, LLINC, LLDOLAST, LLERROR, LLREAD, LLPRINT, LLACTAERO
 ! BEN - introduce flag to activate aerosols in the radiation code
 LOGICAL :: LLAERORAD
+
+LOGICAL :: LLSPPRAD     ! local switch for SPP scheme
+
 INTEGER(KIND=JPIM) :: IRADAER
 
 CHARACTER (LEN = 32) ::  CL_DEBUGFN
@@ -381,6 +394,8 @@ REAL(KIND=JPRB) :: ZSWNETCHANGE(YRERAD%NRPROMA)
 REAL(KIND=JPRB), PARAMETER :: ZSWTOPSCALINGDEFAULT = 1.0_JPRB
 REAL(KIND=JPRB)            :: ZSWTOPSCALING
 
+REAL(KIND=JPRB) :: ZEPSILON
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTEGER(KIND=JPIM) :: IAUX
@@ -395,6 +410,7 @@ INTEGER(KIND=JPIM) :: IAUX
 #include "laiddiobs.intfb.h"
 #include "laidliobs.intfb.h"
 #include "radact.intfb.h"
+#include "radiation_scheme.intfb.h"
 #include "radlsw.intfb.h"
 #include "radlswr.intfb.h"
 #include "radozc.intfb.h"
@@ -446,6 +462,8 @@ ASSOCIATE(NACTAERO=>YGFL%NACTAERO, NAERO=>YGFL%NAERO, YO3=>YGFL%YO3, &
 !*       1.    PREPARATORY WORK
 !              ----------------
 
+ZEPSILON=1000._JPRB*TINY(ZEPSILON)
+
 !initialize to zero quantities only needed for extra
 !diagnostics for MACC aerosol climatology
 IF (.NOT.LDIAGFORCING) THEN
@@ -467,6 +485,7 @@ IFLAG=0
 
 ENDIF
 
+LLSPPRAD=YSPP_CONFIG%LSPP.AND.(YSPP%N2DRAD>0)
 
 
 CALL SURF_INQ(YSURF,PREPALB=ZREPALB)
@@ -485,17 +504,18 @@ ELSE
   LLDEBUGRW=.FALSE.
 ENDIF
 
-!-- NAERO > 0 and <= 13 is GEMS/MACC active configuration
-!-- NAERO = 0 and YRERAD%NAERMACC = 1 is MACC-derived aerosol climatology
+!-- NAERO > 0 and <= 16 is GEMS/MACC active configuration
+!-- YRERAD%NAERMACC = 1 is MACC-derived aerosol climatology
+!-- NACTAERO is the number of aerosol active in the prognostic scheme
+!-- that will be active if switched on in radiation
 LLACTAERO=.FALSE.
-IF (NAERO > 0 .AND. NAERO <= 13) THEN
+IF (NAERO > 0 .AND. NAERO <= 16 .AND. NAERMACC == 0) THEN
   LLACTAERO=.TRUE.
-  IRADAER=NAERO
-ELSEIF (NAERO == 0 .AND. NAERMACC == 1) THEN
-  LLACTAERO=.TRUE.
-  IRADAER=12
+  IRADAER=NACTAERO
+ELSEIF (NAERMACC == 1) THEN
+  IRADAER=15
 ELSE
-  IRADAER=12 !dummy in this case, not used.
+  IRADAER=15 !dummy in this case, not used.
 ENDIF
 !BEN
 LLAERORAD=.FALSE.
@@ -564,6 +584,7 @@ IHPR   =INDRAD(KLEV+1,.TRUE.)
 IAPRS  =INDRAD(KLEV+1,.TRUE.)
 IHTI   =INDRAD(KLEV+1,.TRUE.)
 IAERO  =INDRAD(IRADAER*KLEV,.NOT.LRAYFM .AND. LLACTAERO .AND. NAERMACC == 0)
+IPERT  =INDRAD(YSPP%N2DRAD, LLSPPRAD )
 
 !ICO2   =INDRAD(KLEV,.TRUE.)
 !ICH4   =INDRAD(KLEV,.TRUE.)
@@ -613,7 +634,7 @@ IOUTEND=INEXT-1                  ! end of output variables
 
                                  ! start of local variables
 IF(.NOT.LDIAGFORCING) THEN
-  IF (NAERO == 0)  IAERO = INDRAD(IRADAER*KLEV,.TRUE.)
+  IF (NAERO == 0 .OR. NAERMACC == 1)  IAERO = INDRAD(IRADAER*KLEV,.TRUE.)
   IAER  =INDRAD(KLEV*6,.TRUE.)
   IOZ   =INDRAD(KLEV,.NOT.LRAYFM)
   ICO2   =INDRAD(KLEV,.TRUE.)
@@ -682,6 +703,7 @@ IF( LLDEBUG )THEN
   WRITE(NULOUT,'("RADINTG: IGI    =",I6)')IGI
   WRITE(NULOUT,'("RADINTG: IAER   =",I6)')IAER
   WRITE(NULOUT,'("RADINTG: IAERO  =",I6)')IAERO
+  WRITE(NULOUT,'("RADINTG: IPERT  =",I6)')IPERT
   WRITE(NULOUT,'("RADINTG: ICO2   =",I6)')ICO2
   WRITE(NULOUT,'("RADINTG: ICH4   =",I6)')ICH4
   WRITE(NULOUT,'("RADINTG: IN2O   =",I6)')IN2O
@@ -820,8 +842,8 @@ DO JSTGLO=1,NGPTOT,NRPROMA
   ENDIF
 
   LLPRINT=.FALSE.
-!-- configuration with prognostic aerosols
-  IF( .NOT.LRAYFM .AND. NACTAERO > 0) THEN
+!-- configuration with prognostic aerosols in radiation
+  IF( .NOT.LRAYFM .AND. NACTAERO > 0 .AND. NAERMACC == 0) THEN
 
 !-- debug
 !    IF (NSTEP == YRRIP%NSTART) THEN
@@ -836,7 +858,13 @@ DO JSTGLO=1,NGPTOT,NRPROMA
       IAE=(JAERO-1)*KLEV
       ZRGP(1:IL,IAERO+IAE:IAERO+IAE+KLEV-1,IB) =MAX(REPSCAER, PAERO(IBEG:IEND,1:KLEV,JAERO))
     ENDDO
-!-- configuration without prognostic aerosols not MACC-derived aerosol cliamtology
+  ENDIF
+  !SPP: compute and store SPP random patterns on radiation grid
+  IF (LLSPPRAD) THEN
+    DO JARP=1,YSPP%N2DRAD
+      IARP=JARP-1
+      ZRGP(1:IL,IPERT+IARP,IB) =PPERTT(IBEG:IEND,JARP)
+    ENDDO
   ENDIF
 
   ZRGP(1:IL,IHPR:IHPR+KLEV      ,IB) =ZCAPH  (1:IL,1:KLEV+1)
@@ -1169,7 +1197,7 @@ DO JSTGLO=1,RADGRID%NGPTOT,NRPROMA
          & ZRGP(1,IAPRS,IB) , ZRGP(1,IGELAM,IB) , ZRGP(1,IGEMU,IB),&
          & ZRGP(1,ICLON,IB) , ZRGP(1,ISLON ,IB) , ZRGP(1,IHTI ,IB),&
          & ZRGP(1,IWV  ,IB) , ZRGP(1,IQS   ,IB) , ZECPO3,&
-         & ZQAER, ZQAERO , ZQOZ  )  
+         & ZQAER, ZQAERO , ZQOZ , ZRGP(1,IPERT ,IB)  )  
 
         IF (NOZOCL == 1.AND..NOT.LEPO3RA.AND..NOT.LPHYLIN) THEN
           IF (LEO3VAR) THEN
@@ -1260,7 +1288,7 @@ DO JSTGLO=1,RADGRID%NGPTOT,NRPROMA
     ENDDO
   ENDIF
 
-  IF ( NACTAERO == 0 ) THEN 
+  IF ( NACTAERO == 0 .OR. NAERMACC == 1) THEN 
     IF(.NOT.LRAYFM) THEN
       DO JLEV=1,KLEV
         IF (NPERTAER /= 0) ZQAER(1:IL,1:6,JLEV) = ZQAER(1:IL,1:6,JLEV) * (1.0_JPRB+ZPERTAER)
@@ -1352,9 +1380,12 @@ DO JRL=1,RADGRID%NGPTOT,NRPROMA
   IB=(JRL-1)/NRPROMA+1
 
 !*         4.2     CALL TO ACTUAL RADIATION SCHEME
-  IF (.NOT.LSRTM) THEN 
+  IF (YRERAD%LUSEPRE2017RAD) THEN
+    ! Use the pre-2017 "McRad" radiation scheme
 
-    CALL RADLSW&
+    IF (.NOT.LSRTM) THEN 
+
+      CALL RADLSW&
      & (YDGEOMETRY%YRDIMV, 1 , IL , NRPROMA , KLEV,&
      & KMODE ,NAER,&
      & ZRII0,&
@@ -1375,9 +1406,9 @@ DO JRL=1,RADGRID%NGPTOT,NRPROMA
      & ZSFSWDIR, ZSFSWDIF,ZFSDNN,ZFSDNV,&
      & .FALSE., ZDUMMY, ZDUMMY, ZDUMMY,ZDUMMY2 )   
 
-  ELSE
+    ELSE
 
-    CALL RADLSWR&
+      CALL RADLSWR&
      & (YDGEOMETRY%YRDIMV, 1 , IL , NRPROMA , KLEV , IRADAER ,&
      & ZRII0,&
      & ZRGP(1,IAER,IB)   ,ZRGP(1,IAERO,IB) ,&
@@ -1399,10 +1430,41 @@ DO JRL=1,RADGRID%NGPTOT,NRPROMA
      & ZRGP(1,IFRTED,IB),ZRGP(1,IFRSODC,IB),ZRGP(1,IFRTEDC,IB),&
      & ZRGP(1,ISUDU,IB)  ,ZRGP(1,IUVDF,IB) ,ZRGP(1,IPARF,IB),&
      & ZRGP(1,IPARCF,IB) ,ZRGP(1,ITINCF,IB),&
-     & ZRGP(1,IFDIR,IB)  ,ZRGP(1,ICDIR,IB) ,ZRGP(1,ILWDERIVATIVE,IB),&
-     & ZRGP(1,ISWDIFFUSEBAND,IB), ZRGP(1,ISWDIRECTBAND,IB)&
-     & )
-  ENDIF
+     & ZRGP(1,IFDIR,IB)  ,ZRGP(1,ICDIR,IB) ,ZRGP(1,ILwDerivative,IB),&
+     & ZRGP(1,ISwDiffuseBand,IB), ZRGP(1,ISwDirectBand,IB),&
+     ! OPTIONAL ARGUMENTS
+     & ZRGP(1,IPERT,IB) )
+    ENDIF
+
+  ELSE
+    ! Use the modular radiation scheme
+    CALL RADIATION_SCHEME &
+     & (1, IL, NRPROMA, KLEV, IRADAER, &
+     &  ZRII0, &
+     &  ZRGP(1,IAMU0,IB), ZRGP(1,ITS,IB),   ZRGP(1,IALD,IB), ZRGP(1,IALP,IB), &
+     &  ZRGP(1,IALTE,IB), ZRGP(1,IALTW,IB), &
+     &  ZRGP(1,ICCNL,IB), ZRGP(1,ICCNO,IB) ,&
+     &  ZRGP(1,IGELAM,IB),ZRGP(1,IGEMU,IB), ZRGP(1,ISLM,IB), &
+     &  ZRGP(1,IPR,IB),   ZRGP(1,ITI,IB), &
+     &  ZRGP(1,IAPRS,IB), ZRGP(1,IHTI,IB), &
+     &  ZRGP(1,IWV,IB),   ZRGP(1,ICO2,IB),  ZRGP(1,ICH4,IB), ZRGP(1,IN2O,IB), &
+     &  ZRGP(1,INO2,IB),  ZRGP(1,IC11,IB),  ZRGP(1,IC12,IB), ZRGP(1,IC22,IB), &
+     &  ZRGP(1,ICL4,IB),  ZRGP(1,IOZ,IB), &
+     &  ZRGP(1,ICLC,IB),  ZRGP(1,ILWA,IB),  ZRGP(1,IIWA,IB), ZRGP(1,IRWA,IB), &
+     &  ZRGP(1,ISWA,IB), &
+     &  ZRGP(1,IAER,IB),  ZRGP(1,IAERO,IB), &
+     ! Flux outputs
+     &  ZRGP(1,IFRSO,IB), ZRGP(1,IFRTH,IB), ZRGP(1,ISWFC,IB),ZRGP(1,ILWFC,IB),&
+     &  ZRGP(1,IFRSOD,IB),ZRGP(1,IFRTED,IB), &
+     &  ZRGP(1,IFRSODC,IB),ZRGP(1,IFRTEDC,IB),& 
+     &  ZRGP(1,IFDIR,IB), ZRGP(1,ICDIR,IB), ZRGP(1,ISUDU,IB), &
+     &  ZRGP(1,IUVDF,IB), ZRGP(1,IPARF,IB), &
+     &  ZRGP(1,IPARCF,IB),ZRGP(1,ITINCF,IB), &
+     &  ZRGP(1,IEMIT,IB) ,ZRGP(1,ILwDerivative,IB), &
+     &  ZRGP(1,ISwDiffuseBand,IB), ZRGP(1,ISwDirectBand,IB),&
+     ! OPTIONAL ARGUMENTS
+     & ZRGP(1,IPERT,IB))
+   END IF
 
 ENDDO
 !$OMP END PARALLEL DO
@@ -1761,52 +1823,66 @@ DO JSTGLO=1,NGPTOT,NRPROMA
     ! Check that broadband diffuse and direct fluxes match the sum of
     ! the contributions from the bands
     DO JL = 1,IL
-      ! The broadband albedo is the weighted average of the spectral
-      ! diffuse and direct albedos, where the weighting is by the
-      ! components of the diffuse and direct fluxes from each band
-      ZBROADBANDALBEDO = ( SUM(ZSWDIRECTBAND(JL,:) *PALBP(IBEG+JL-1,:))&
-           &             + SUM(ZSWDIFFUSEBAND(JL,:)*PALBD(IBEG+JL-1,:)) )&
-           &           / ZFRSOD(JL)
-      ! Local values of up and down surface and TOA fluxes
-      ZSWDNTOP  = ZRII0 * ZAMU0(IBEG+JL-1)
-      ZSWUPTOP  = ZSWDNTOP - ZFRSO(JL,1)
-      ZSWDNSURF = ZFRSOD(JL)
-      ZSWUPSURF = ZSWDNSURF - ZFRSO(JL,KLEV+1)
 
-      ! Normally the TOA scaling factor is equal to the default value
-      ! of ZSwTopScalingDefault, but if the total absorption of
-      ! the atmosphere is less than 1-ZSwTopScalingDefault then
-      ! this would lead to unphysical transmittance and absorption, in
-      ! which case we set it to one minus the total absorption.
-      ZSWTOPSCALING = (ZSWUPTOP + ZSWDNSURF - ZSWUPSURF) / ZSWDNTOP
-      IF (ZSWTOPSCALING < ZSWTOPSCALINGDEFAULT) THEN
-        ZSWTOPSCALING = ZSWTOPSCALINGDEFAULT
+      ! Very occasionally the spatial interpolation can overshoot
+      ! giving negative upwelling flux or negative albedo: only
+      ! perform approximate updates if the surface fluxes are sensible
+      IF (ZFRSOD(JL) > 0.0_JPRB .AND. ZFRSO(JL,KLEV+1) > 0.0_JPRB &
+           &  .AND. ZFRSOD(JL) > ZFRSO(JL,KLEV+1)) THEN
+
+        ! The broadband albedo is the weighted average of the spectral
+        ! diffuse and direct albedos, where the weighting is by the
+        ! components of the diffuse and direct fluxes from each band
+        ZBROADBANDALBEDO = ( SUM(ZSWDIRECTBAND(JL,:) *PALBP(IBEG+JL-1,:))&
+             &             + SUM(ZSWDIFFUSEBAND(JL,:)*PALBD(IBEG+JL-1,:)) )&
+             &           / SIGN(MAX(ABS(ZFRSOD(JL)),ZEPSILON),ZFRSOD(JL))
+
+        ! Local values of up and down surface and TOA fluxes
+        ZSWDNTOP  = ZRII0 * ZAMU0(IBEG+JL-1)
+        ZSWUPTOP  = ZSWDNTOP - ZFRSO(JL,1)
+        ZSWDNSURF = ZFRSOD(JL)
+        ZSWUPSURF = ZSWDNSURF - ZFRSO(JL,KLEV+1)
+
+        ! Normally the TOA scaling factor is equal to the default
+        ! value of ZSwTopScalingDefault, but if the total absorption
+        ! of the atmosphere is less than 1-ZSwTopScalingDefault then
+        ! this would lead to unphysical transmittance and absorption,
+        ! in which case we set it to one minus the total absorption.
+        ZSWTOPSCALING = (ZSWUPTOP + ZSWDNSURF - ZSWUPSURF) / ZSWDNTOP
+        IF (ZSWTOPSCALING < ZSWTOPSCALINGDEFAULT) THEN
+          ZSWTOPSCALING = ZSWTOPSCALINGDEFAULT
+        ENDIF
+        ! Scale the TOA incoming radiation to get an effective value,
+        ! approximately accounting for the fact that some is quickly
+        ! absorbed
+        ZSWDNTOPEFF = ZSWDNTOP * ZSWTOPSCALING
+        ZSWDNTOPEFF = ZSWDNTOP
+
+        ! Compute approximate transmittance and reflectance of entire
+        ! atmosphere
+        ZSWTRANSMITTANCE&
+             & = (ZSWDNTOPEFF*ZSWDNSURF   - ZSWUPSURF*ZSWUPTOP)&
+             & / (ZSWDNTOPEFF*ZSWDNTOPEFF - ZSWUPSURF*ZSWUPSURF)
+        ZSWREFLECTANCE&
+             & = (ZSWDNTOPEFF*ZSWUPTOP    - ZSWUPSURF*ZSWDNSURF)&
+             & / (ZSWDNTOPEFF*ZSWDNTOPEFF - ZSWUPSURF*ZSWUPSURF)
+
+        ! New net surface flux according to local broadband albedo
+        ZNEWSWNETSURF = ZSWDNTOPEFF * ZSWTRANSMITTANCE&
+             &        * (1.0_JPRB - ZBROADBANDALBEDO)&
+             &        / (1.0_JPRB - ZBROADBANDALBEDO*ZSWREFLECTANCE)
+        
+        ! Changes required to net flux at all levels
+        ZSWNETCHANGE(JL) = ZNEWSWNETSURF - ZFRSO(JL, KLEV+1)
+
+        ! Update the downwelling flux since some of the changed
+        ! upwelling gets reflected back down
+        ZFRSOD(JL) = ZNEWSWNETSURF / (1.0_JPRB - ZBROADBANDALBEDO)
+
+      ELSE
+        ! Skipping profile due to unphysical fluxes
+        ZSWNETCHANGE(JL) = 0.0_JPRB
       ENDIF
-      ! Scale the TOA incoming radiation to get an effective value,
-      ! approximately accounting for the fact that some is quickly
-      ! absorbed
-      ZSWDNTOPEFF = ZSWDNTOP * ZSWTOPSCALING
-
-      ! Compute approximate transmittance and reflectance of entire
-      ! atmosphere
-      ZSWTRANSMITTANCE&
-           & = (ZSWDNTOPEFF*ZSWDNSURF   - ZSWUPSURF*ZSWUPTOP)&
-           & / (ZSWDNTOPEFF*ZSWDNTOPEFF - ZSWUPSURF*ZSWUPSURF)
-      ZSWREFLECTANCE&
-           & = (ZSWDNTOPEFF*ZSWUPTOP    - ZSWUPSURF*ZSWDNSURF)&
-           & / (ZSWDNTOPEFF*ZSWDNTOPEFF - ZSWUPSURF*ZSWUPSURF)
-
-      ! New net surface flux according to local broadband albedo
-      ZNEWSWNETSURF = ZSWDNTOPEFF * ZSWTRANSMITTANCE&
-           &        * (1.0_JPRB - ZBROADBANDALBEDO)&
-           &        / (1.0_JPRB - ZBROADBANDALBEDO*ZSWREFLECTANCE)
-
-      ! Changes required to net flux at all levels
-      ZSWNETCHANGE(JL) = ZNEWSWNETSURF - ZFRSO(JL, KLEV+1)
-
-      ! Update the downwelling flux since some of the changed
-      ! upwelling gets reflected back down
-      ZFRSOD(JL) = ZNEWSWNETSURF / (1.0_JPRB - ZBROADBANDALBEDO)
     ENDDO
 
     ! Modify net flux by the same amount at all heights. Note that
@@ -1843,7 +1919,6 @@ DO JSTGLO=1,NGPTOT,NRPROMA
   ZTRSODC(1:IL)=ZFRSODC(1:IL)/(ZRII0*ZAMU0(IBEG:IEND))
   ZEMTDC(1:IL)=ZFRTEDC(1:IL)                          
   ZEMIT (1:IL)=ZEMIT (1:IL)
-  ZSUDU (1:IL)=ZSUDU (1:IL)/(ZRII0*ZAMU0(IBEG:IEND))
   ZUVDF (1:IL)=ZUVDF (1:IL)/(ZRII0*ZAMU0(IBEG:IEND))
   ZPARF (1:IL)=ZPARF (1:IL)/(ZRII0*ZAMU0(IBEG:IEND))
   ZPARCF(1:IL)=ZPARCF(1:IL)/(ZRII0*ZAMU0(IBEG:IEND))
@@ -1884,7 +1959,7 @@ DO JSTGLO=1,NGPTOT,NRPROMA
   PTRSODC(IBEG:IEND)=MAX( 0.0_JPRB,MIN(1.0_JPRB,ZTRSODC(1:IL)))
   PEMTDC(IBEG:IEND)=ZEMTDC(1:IL)                             
   PEMIT(IBEG:IEND) =MAX( 0.0_JPRB,MIN(1.0_JPRB,ZEMIT (1:IL)))
-  PSUDU(IBEG:IEND) =MAX( 0.0_JPRB,MIN(1.0_JPRB,ZSUDU (1:IL)))
+  PSUDU(IBEG:IEND) =ZSUDU (1:IL)
   PUVDF(IBEG:IEND) =MAX( 0.0_JPRB,MIN(1.0_JPRB,ZUVDF (1:IL)))
   PPARF(IBEG:IEND) =MAX( 0.0_JPRB,MIN(1.0_JPRB,ZPARF (1:IL)))
   PPARCF(IBEG:IEND)=MAX( 0.0_JPRB,MIN(1.0_JPRB,ZPARCF(1:IL)))
@@ -1990,7 +2065,8 @@ DO JSTGLO=1,NGPTOT,NRPROMA
 
     CALL AER_RRTM&
     & ( 1   , IL   , IL    , KLEV    , 12, NSTART  , NSTEP , 1,&
-    & PAPRS  (IBEG:IEND,1:KLEV+1)    , ZAERMACCM(1:IL,1:KLEV,:) , ZRHCL(1:IL,1:KLEV) ,&
+    & PAPRS  (IBEG:IEND,1:KLEV+1)    , ZAERMACCM(1:IL,1:KLEV,:) , &
+    & PAER(IBEG:IEND,:,1:KLEV), ZRHCL(1:IL,1:KLEV) ,&
     & ZAERTAUL, ZAERASYL, ZAEROMGL, ZAERTAUS, ZAERASYS, ZAEROMGS,&
     &   ZAERTAULJ,ZAERTAUSJ)
 

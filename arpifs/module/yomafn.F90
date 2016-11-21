@@ -3,7 +3,7 @@ MODULE YOMAFN
 USE PARKIND1, ONLY : JPIM, JPRB
 USE PARFPOS, ONLY : JPOSDYN, JPOSSCVA, JPOSPHY, JPOSVX2, JPOSFSU, &
  & JPOSAERO, JPOSGHG, JPOSCHEM, JPOSTRAC, JPOSERA40, JPOSNOGW, &
- & JPOSAEROUT, JPOSUVP, JPOSSFX
+ & JPOSAEROUT, JPOSUVP, JPOSSFX, JPOSEZDIAG
 USE FULLPOS_MIX, ONLY : FULLPOS_TYPE
 USE TYPE_FPDSPHYS, ONLY : FPDSPHY
 
@@ -86,6 +86,7 @@ TYPE(FULLPOS_TYPE) :: TFP_EDR   ! 3D Phys diagnostic of EDR
 
 TYPE(FULLPOS_TYPE) :: TFP_FUA(JPOSVX2)  ! Free upper air fields
 TYPE(FULLPOS_TYPE) :: TFP_EXT(JPOSSCVA) ! Extra-GFL variables (passive scalars)
+TYPE(FULLPOS_TYPE) :: TFP_EZDIAG(JPOSEZDIAG) ! EZDIAG
 TYPE(FULLPOS_TYPE) :: TFP_GHG(JPOSGHG) ! Greenhouse Gases
 TYPE(FULLPOS_TYPE) :: TFP_TRAC(JPOSTRAC) ! tracers
 TYPE(FULLPOS_TYPE) :: TFP_CHEM(JPOSCHEM) ! Chemistry fields 
@@ -294,6 +295,7 @@ TYPE(FPDSPHY) :: GFP_SP    !Surface pressure (ECMWF)
 TYPE(FPDSPHY) :: GFP_TCC   !Total cloud cover (ECMWF)
 TYPE(FPDSPHY) :: GFP_10U   !U-wind at 10 m (ECMWF)
 TYPE(FPDSPHY) :: GFP_10V   !V-wind at 10 m (ECMWF)
+TYPE(FPDSPHY) :: GFP_10SI  !Wind speed at 10 m (ECMWF)
 TYPE(FPDSPHY) :: GFP_2T    !Temperature at 2 m (ECMWF)
 TYPE(FPDSPHY) :: GFP_2D    !Dewpoint at 2 m (ECMWF)
 TYPE(FPDSPHY) :: GFP_SSR   !Surface solar radiation (ECMWF)
@@ -353,6 +355,7 @@ TYPE(FPDSPHY) :: GFP_STRDC !Clear-sky downward surface thermic radiation (ECMWF)
 TYPE(FPDSPHY) :: GFP_TCO3  !Total ozone content in a vertical column (ECMWF)
 TYPE(FPDSPHY) :: GFP_TCGHG(JPOSGHG) ! Total column greenhouse Gases
 TYPE(FPDSPHY) :: GFP_TCCHEM(JPOSCHEM) ! Total column chemical fields
+TYPE(FPDSPHY) :: GFP_TCAERO(JPOSAERO) ! Total column aerosol fields
 TYPE(FPDSPHY) :: GFP_TCTRAC(JPOSTRAC) ! Total column tracers
 TYPE(FPDSPHY) :: GFP_SUND  !Sunshine duration (ECMWF)
 TYPE(FPDSPHY) :: GFP_CHAR  !Charnock parameter (ECMWF)
@@ -402,10 +405,12 @@ TYPE(FPDSPHY) :: GFP_O3C   !Third ozone profile (C one)
 TYPE(FPDSPHY) :: GFP_SPAR  !Surface PARadiation
 TYPE(FPDSPHY) :: GFP_SUVB  !Surface UV-B radiation
 TYPE(FPDSPHY) :: GFP_CAPE  !Conv.avail.potential energy
+TYPE(FPDSPHY) :: GFP_CAPES !Cape-shear
 TYPE(FPDSPHY) :: GFP_SPARC !Surface clear-sky PARadiation
 TYPE(FPDSPHY) :: GFP_STINC !TOA incident solar radiation
 TYPE(FPDSPHY) :: GFP_SFDIR !Surface total sky direct SW 
 TYPE(FPDSPHY) :: GFP_SCDIR !Surface clear sky direct SW 
+TYPE(FPDSPHY) :: GFP_SDSRP !Surface total sky direct beam SW 
 TYPE(FPDSPHY) :: GFP_VIMD  !Vertically integrated mass divergence
 TYPE(FPDSPHY) :: GFP_CBASE !Cloud base level
 TYPE(FPDSPHY) :: GFP_0DEGL !Zero deg. level
@@ -413,6 +418,10 @@ TYPE(FPDSPHY) :: GFP_VISIH !Horizontal visibility
 TYPE(FPDSPHY) :: GFP_CIN   !Convective Inhibition
 TYPE(FPDSPHY) :: GFP_KINDEX!Convective K-Index 
 TYPE(FPDSPHY) :: GFP_TTINDEX!Convective TT-Index
+TYPE(FPDSPHY) :: GFP_CBASEA!Cloud base level aviation
+TYPE(FPDSPHY) :: GFP_CTOPC !Cloud top  level convection
+TYPE(FPDSPHY) :: GFP_ZTWETB0!Wet bulb 0-deg. level
+TYPE(FPDSPHY) :: GFP_ZTWETB1!Wet bulb 1-deg. level
 
 TYPE(FPDSPHY) :: GFP_BCBF  ! Black carbon biogenic flux        (ECMWF)
 TYPE(FPDSPHY) :: GFP_INJF  ! Biomass burning emissions injection height        (ECMWF)
@@ -421,9 +430,11 @@ TYPE(FPDSPHY) :: GFP_OMBF  ! Organic matter biogenic flux      (ECMWF)
 TYPE(FPDSPHY) :: GFP_OMFF  ! Organic matter fossil fuel flux   (ECMWF)
 TYPE(FPDSPHY) :: GFP_SO2L  ! Sulphate low-level flux           (ECMWF)
 TYPE(FPDSPHY) :: GFP_SO2H  ! Sulphate high-level flux          (ECMWF)
+TYPE(FPDSPHY) :: GFP_SO2DD ! SO2 dry deposition velocity       (ECMWF)
 TYPE(FPDSPHY) :: GFP_VOLC  ! Volcanic continuous flux          (ECMWF)
 TYPE(FPDSPHY) :: GFP_VOLE  ! Volcanic explosive flux           (ECMWF)
 TYPE(FPDSPHY) :: GFP_SOA   ! Secondary organic components flux (ECMWF)
+TYPE(FPDSPHY) :: GFP_SOACO ! SOA from CO                       (ECMWF)
 TYPE(FPDSPHY) :: GFP_BCGF  ! Black carbon GFED flux            (ECMWF)
 TYPE(FPDSPHY) :: GFP_ODTO  ! Optical depth total aerosols      (ECMWF)
 TYPE(FPDSPHY) :: GFP_ODSS  ! Optical depth sea salt aerosols   (ECMWF)
@@ -431,11 +442,19 @@ TYPE(FPDSPHY) :: GFP_ODDU  ! Optical depth dust aerosols       (ECMWF)
 TYPE(FPDSPHY) :: GFP_ODOM  ! Optical depth organic m. aerosols (ECMWF)
 TYPE(FPDSPHY) :: GFP_ODBC  ! Optical depth black C aerosols    (ECMWF)
 TYPE(FPDSPHY) :: GFP_ODSU  ! Optical depth sulphate aerosols   (ECMWF)
+TYPE(FPDSPHY) :: GFP_ODNI  ! Optical depth nitrate aerosols    (ECMWF)
+TYPE(FPDSPHY) :: GFP_ODAM  ! Optical depth ammonium aerosols   (ECMWF)
+TYPE(FPDSPHY) :: GFP_ODTO469  ! Optical depth total aerosols @ 469 nm  (ECMWF)
+TYPE(FPDSPHY) :: GFP_ODTO670  ! Optical depth total aerosols @ 670 nm  (ECMWF)
+TYPE(FPDSPHY) :: GFP_ODTO865  ! Optical depth total aerosols @ 865 nm  (ECMWF)
+TYPE(FPDSPHY) :: GFP_ODTO1240 ! Optical depth total aerosols @ 1240 nm (ECMWF)
 TYPE(FPDSPHY) :: GFP_ODVFA ! Optical depth volc.fly ash aeros. (ECMWF)
 TYPE(FPDSPHY) :: GFP_ODVSU ! Optical depth volc.sulphate aeros.(ECMWF)
 TYPE(FPDSPHY) :: GFP_AEPM1 ! Partic.Matter le 1 um             (ECMWF)
 TYPE(FPDSPHY) :: GFP_AEPM25! Partic.Matter le 2.5 um           (ECMWF)
 TYPE(FPDSPHY) :: GFP_AEPM10! Partic.Matter le 10 um            (ECMWF)
+TYPE(FPDSPHY) :: GFP_UVBED ! UV Biologically Effective Dose    (ECMWF)
+TYPE(FPDSPHY) :: GFP_UVBEDCS ! UV Biologically Effective Dose Clear Sky (ECMWF)
 TYPE(FPDSPHY) :: GFP_TRACFLX(JPOSTRAC) ! surface flux flexible tracers (ECMWF)
 TYPE(FPDSPHY) :: GFP_OMGF  ! Organic matter GFED flux          (ECMWF)
 TYPE(FPDSPHY) :: GFP_SOGF  ! Sulphate GFED flux                (ECMWF)
@@ -447,6 +466,7 @@ TYPE(FPDSPHY) :: GFP_UCUR  ! Ocean current u component         (ECMWF)
 TYPE(FPDSPHY) :: GFP_VCUR  ! Ocean current v component         (ECMWF)
 TYPE(FPDSPHY) :: GFP_100U  ! U-wind at 100 m                   (ECMWF)
 TYPE(FPDSPHY) :: GFP_100V  ! V-wind at 100 m                   (ECMWF)
+TYPE(FPDSPHY) :: GFP_100SI ! Wind speed at 100 m               (ECMWF)
 TYPE(FPDSPHY) :: GFP_ZUST  ! Friction velocity                 (ECMWF)
 TYPE(FPDSPHY) :: GFP_10NU  ! Neutral u-wind at 10 m            (ECMWF)
 TYPE(FPDSPHY) :: GFP_10NV  ! Neutral v-wind at 10 m            (ECMWF)
@@ -457,6 +477,12 @@ TYPE(FPDSPHY) :: GFP_DNDZA ! Mean vertical refractivity gradient
 TYPE(FPDSPHY) :: GFP_DCTB ! Duct base height                   (ECMWF)
 TYPE(FPDSPHY) :: GFP_TPLB ! Trapping layer base height         (ECMWF)
 TYPE(FPDSPHY) :: GFP_TPLT ! Trapping layer top height          (ECMWF)
+TYPE(FPDSPHY) :: GFP_LITOTI ! Total lightning flash density (instantaneous) (ECMWF)
+TYPE(FPDSPHY) :: GFP_LITOTA ! Total lightning flash density (averaged) (ECMWF)
+TYPE(FPDSPHY) :: GFP_LICGI  ! Cloud-to-ground flash density (instantaneous) (ECMWF)
+TYPE(FPDSPHY) :: GFP_LICGA  ! Cloud-to-ground lightning flash density (averaged) (ECMWF)
+TYPE(FPDSPHY) :: GFP_CLBT  ! Cloudy brightness temperature     (ECMWF)
+TYPE(FPDSPHY) :: GFP_CSBT  ! Clear-sky brightness temperature  (ECMWF)
 
 ! Individual surface cumulated fluxes :
 

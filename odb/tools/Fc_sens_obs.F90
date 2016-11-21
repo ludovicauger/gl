@@ -2,18 +2,18 @@ PROGRAM fc_sens_obs
 !*** fc_sens_obs.F90 ***
 USE odb_module
 use mpl_module
-USE parkind1, only : JPIM, JPRB
+USE parkind1, only : JPIM, JPRD
 implicit none
 type ListSeqno
   integer(kind=JPIM)       :: poolno
   integer(kind=JPIM)       :: nrows
-  real(kind=JPRB), pointer :: x(:,:)
+  real(kind=JPRD), pointer :: x(:,:)
   type(ListSeqno), pointer :: next
   type(ListSeqno), pointer :: prev
 end type ListSeqno
 
 INTEGER(KIND=JPIM), parameter:: nvind=2147483647
-REAL(kind=JPRB), ALLOCATABLE :: y(:,:), max_body(:,:)
+REAL(kind=JPRD), ALLOCATABLE :: y(:,:), max_body(:,:)
 type(ListSeqno), pointer     :: list_all, current, prev, next
 INTEGER(kind=JPIM)           :: myproc,nproc,npools,h
 INTEGER(kind=JPIM)           :: nrows_loc, nrows_op, ncols, nra, rc

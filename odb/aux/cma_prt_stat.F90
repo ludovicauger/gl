@@ -17,7 +17,7 @@ SUBROUTINE cma_prt_stat( &
  & walltime,  xfer_speed, &
  & usercpu,   syscpu) 
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 #ifdef NAG
@@ -38,17 +38,17 @@ INTEGER(KIND=JPIM), intent(in)       :: bytes,     num_trans
 INTEGER(KIND=JPIM), intent(in)       :: readbuf_len,  writebuf_len
 INTEGER(KIND=JPIM), intent(in)       :: readbuf_is_alloc, writebuf_is_alloc
 INTEGER(KIND=JPIM), intent(in)       :: prealloc, extent, mrfs_flag
-REAL(KIND=JPRB), intent(in)          :: walltime,  xfer_speed
-REAL(KIND=JPRB), intent(in)          :: usercpu,   syscpu
+REAL(KIND=JPRD), intent(in)          :: walltime,  xfer_speed
+REAL(KIND=JPRD), intent(in)          :: usercpu,   syscpu
 ! === END OF INTERFACE BLOCK ===
 
 !-----------------------------------------------------------------------
 !234567890c234567890c234567890c234567890c234567890c234567890c234567890--
 
 INTEGER(KIND=JPIM) :: io
-REAL(KIND=JPRB) :: saving
+REAL(KIND=JPRD) :: saving
 character(len=20), save :: alloc_msg(0:1)
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 data alloc_msg/'  (NOT allocated)', '  (allocated)'/
 
 IF (LHOOK) CALL DR_HOOK('CMA_PRT_STAT',0,ZHOOK_HANDLE)

@@ -1,4 +1,4 @@
-SUBROUTINE SCAN2MAD(YDGEOMETRY,YDFIELDS,YDMTRAJ,CDCONF,LD_TST_GPGFL,PTRAJEC)
+SUBROUTINE SCAN2MAD(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDGOM5,YDGOM,CDCONF,LD_TST_GPGFL,PTRAJEC)
 
 !**** *SCAN2MAD* - Grid-point space computations (adjoint)
 
@@ -53,6 +53,8 @@ SUBROUTINE SCAN2MAD(YDGEOMETRY,YDFIELDS,YDMTRAJ,CDCONF,LD_TST_GPGFL,PTRAJEC)
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !      F. Vana 28-Nov-2013 : Redesigned trajectory handling
 !      K. Yessad (July 2014): Move some variables.
+!      A. Geer Aug 2013/Mar 2016: Single call to cobsall now; use supergom
+!      A. Geer 05 Apr 2016 Use LTESTADJM to prevent use of GOMs in scan2mtl/ad
 !    -------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -66,35 +68,38 @@ USE YOMCT3   , ONLY : NSTEP
 USE YOM_YGFL , ONLY : YGFL
 USE YOEPHY   , ONLY : YREPHY
 USE YOMDYNA   ,ONLY : LGRADSP
-USE GOM_MOD  , ONLY : GOM
 USE YOMECTAB , ONLY : YECVAR
 USE YOMVRTL  , ONLY : LIDMODEL
 USE YOMVRTLX , ONLY : L801TL
 USE TESTVAR_MIX, ONLY: LTESTADJM
-USE TRAJECTORY_MOD, ONLY: LTRAJGP
+USE TRAJECTORY_MOD, ONLY: LTRAJGP, GET_TRAJ_GRID
 USE YOMTRAJ  , ONLY : MSTEPTRAJR, TRAJ_TYPE, LPRTTRAJ
 USE YOMLUN   , ONLY : NULOUT
+USE SUPERGOM_CLASS, ONLY : CLASS_SUPERGOM
 
 !    -------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT)   :: YDGEOMETRY
-TYPE(FIELDS), INTENT(INOUT)  :: YDFIELDS
-TYPE(MTRAJ), INTENT(INOUT)   :: YDMTRAJ
-CHARACTER(LEN=9), INTENT(IN) :: CDCONF
-LOGICAL         , INTENT(IN) :: LD_TST_GPGFL
-TYPE(TRAJ_TYPE), INTENT(IN)             :: PTRAJEC
+TYPE(GEOMETRY)      ,INTENT(IN)    :: YDGEOMETRY  !! INOUT needed for GP_MODEL_AD
+TYPE(FIELDS)        ,INTENT(INOUT) :: YDFIELDS
+TYPE(MTRAJ)         ,INTENT(INOUT) :: YDMTRAJ
+TYPE(CLASS_SUPERGOM),INTENT(IN)    :: YDGOM5
+TYPE(CLASS_SUPERGOM),INTENT(INOUT) :: YDGOM
+CHARACTER(LEN=9)    ,INTENT(IN)    :: CDCONF
+LOGICAL             ,INTENT(IN)    :: LD_TST_GPGFL
+TYPE(TRAJ_TYPE)     ,INTENT(IN)    :: PTRAJEC
 !    -------------------------------------------------------------------
 INTEGER(KIND=JPIM) :: IBL, ICEND, IEND,ICSTA,IOFF,JKGLO,IST, ISTEPR
 INTEGER(KIND=JPIM) :: JGFL, JROF, JLEV
+
+REAL(KIND=JPRB), ALLOCATABLE :: ZSD_VD(:,:,:) 
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !    -------------------------------------------------------------------
 
 #include "abor1.intfb.h"
-#include "cobsallad.intfb.h"
 #include "ctvtot5.intfb.h"
 #include "ctvtotad.intfb.h"
 #include "gp_model_ad.intfb.h"
@@ -103,11 +108,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !    -------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SCAN2MAD',0,ZHOOK_HANDLE)
-ASSOCIATE(YDGFL5=>YDMTRAJ%YRGFL5,YDGMV5=>YDMTRAJ%YRGMV5, &
- & YDGFL=>YDFIELDS%YRGFL,YDGMV=>YDFIELDS%YRGMV, YDSURF=>YDFIELDS%YRSURF, YDDIM=>YDGEOMETRY%YRDIM, &
- & YDDIMV=>YDGEOMETRY%YRDIMV, YDGEM=>YDGEOMETRY%YRGEM, &
- & YDMP=>YDGEOMETRY%YRMP, YDGSGEOM=>YDGEOMETRY%YRGSGEOM)
-
+ASSOCIATE(YDGFL5=>YDMTRAJ%YRGFL5, YDGMV5=>YDMTRAJ%YRGMV5, &
+ & YDGFL=>YDFIELDS%YRGFL,YDGMV=>YDFIELDS%YRGMV, YDSURF=>YDFIELDS%YRSURF, &
+ & YDDIM=>YDGEOMETRY%YRDIM, YDDIMV=>YDGEOMETRY%YRDIMV, YDGEM=>YDGEOMETRY%YRGEM, &
+ & YDGSGEOM=>YDGEOMETRY%YRGSGEOM)
 ASSOCIATE(NDIM0=>YGFL%NDIM0, NDIM5=>YGFL%NDIM5, NUMFLDS=>YGFL%NUMFLDS, &
  & YCOMP=>YGFL%YCOMP, YQ=>YGFL%YQ, &
  & NGPBLKS=>YDDIM%NGPBLKS, NPROMA=>YDDIM%NPROMA, &
@@ -117,11 +121,12 @@ ASSOCIATE(NDIM0=>YGFL%NDIM0, NDIM5=>YGFL%NDIM5, NUMFLDS=>YGFL%NUMFLDS, &
  & GFL=>YDGFL%GFL, GFLT1=>YDGFL%GFLT1, &
  & GFL_DEPART=>YDGFL5%GFL_DEPART, &
  & GMV=>YDGMV%GMV, GMVS=>YDGMV%GMVS, GMVT1=>YDGMV%GMVT1, GMVT1S=>YDGMV%GMVT1S, &
+ & NDIMGMV=>YDGMV%NDIMGMV, NDIMGMVS=>YDGMV%NDIMGMVS, &
  & YT0=>YDGMV%YT0, YT1=>YDGMV%YT1, &
  & GMVS_DEPART=>YDGMV5%GMVS_DEPART, GMV_DEPART=>YDGMV5%GMV_DEPART, &
  & YT5=>YDGMV5%YT5, &
  & NSTOP=>YRRIP%NSTOP, &
- & SD_VD=>YDSURF%SD_VD)
+ & SD_VD=>YDSURF%SD_VD, YSD_VDD=>YDSURF%YSD_VDD)
 !    -------------------------------------------------------------------
 
 !    -------------------------------------------------------------------
@@ -263,8 +268,10 @@ IF (NSTEP == NSTOP .AND. LEPHYS) CALL RESET_SPERT(YDGEOMETRY,YDSURF,NSTEP)
 !*       4.    COMPARISON WITH OBSERVATIONS
 !     ------------------------------------------------------------------
 
-IF (CDCONF(6:6) == 'V' .OR. CDCONF(6:6) == 'F') THEN
-  CALL COBSALLAD(YDGEOMETRY,YDMTRAJ,YDGMV,YDSURF,GOM,YECVAR,GFL,GMV,GMVS,SD_VD,LDAFTER_GP_MODEL=.TRUE.)
+IF ((CDCONF(6:6) == 'V' .OR. CDCONF(6:6) == 'F') .AND. .NOT.LTESTADJM) THEN
+  ALLOCATE (ZSD_VD(NPROMA,YSD_VDD%NDIM,NGPBLKS))
+  ZSD_VD = 0.0_JPRB
+  CALL YDGOM%MODEL_IN_AD(YDGEOMETRY,YDGMV,YDSURF,YECVAR,GFL,GMV,GMVS,ZSD_VD,YDGOM5)
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -279,8 +286,12 @@ ENDIF
 
 CALL GSTATS(35,1)
 
-IF (CDCONF(6:6) == 'V' .OR. CDCONF(6:6) == 'F') THEN
-  CALL COBSALLAD(YDGEOMETRY,YDMTRAJ,YDGMV,YDSURF,GOM,YECVAR,GFL,GMV,GMVS,SD_VD,LDAFTER_GP_MODEL=.FALSE.)
+IF ((CDCONF(6:6) == 'V' .OR. CDCONF(6:6) == 'F') .AND. .NOT.LTESTADJM) THEN
+  ! Cobsall uses the before-timestep version of all fields except those that
+  ! are diagnostic from the model. For some fields the two time-levels are
+  ! not kept separate, so they require special treatment. 
+  SD_VD = SD_VD + ZSD_VD
+  DEALLOCATE(ZSD_VD)
 ENDIF
 
 !    -------------------------------------------------------------------

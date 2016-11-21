@@ -48,7 +48,7 @@ SUBROUTINE CLDPP ( KIDIA  , KFDIA , KLON   , KLEV,&
 !    *PA*           FRACTIONAL CLOUD COVER (T-1)
 !    *PL*           LIQUID WATER CONTENT (T-1) (IN GRID VOLUME)   KG/KG
 !    *PI*           ICE WATER CONTENT (T-1) (IN GRID VOLUME)      KG/KG
-!    *PT*           POTENTIAL TEMPERATURE (T-1)                     K
+!    *PT*           TEMPERATURE (T-1)                             K
 !    *PGELAT*       LATITUDE                                      RADIANS
 !    *PGELAM*       LONGITUDE                                     RADIANS
 
@@ -61,10 +61,10 @@ SUBROUTINE CLDPP ( KIDIA  , KFDIA , KLON   , KLEV,&
 !     FOR POSTPROCESSING:
 
 !    *PCC*          CONVECTIVE CLOUD COVER (0. AT THE MOMENT)
-!    *PHC*          CLOUD COVER HIGH CLOUDS
-!    *PLC*          CLOUD COVER LOW CLOUDS
-!    *PLM*          CLOUD COVER MID-LEVEL CLOUDS
-!    *PTT*          TOTAL CLOUD COVER
+!    *PCH*          CLOUD COVER HIGH CLOUDS
+!    *PCL*          CLOUD COVER LOW CLOUDS
+!    *PCM*          CLOUD COVER MID-LEVEL CLOUDS
+!    *PCT*          TOTAL CLOUD COVER
 
 !     FOR RADIATION:
 
@@ -95,6 +95,7 @@ SUBROUTINE CLDPP ( KIDIA  , KFDIA , KLON   , KLEV,&
 !        R.Forbes      01-Apr-2010 Add latitude dependence of decorr scale
 !        P.Bechtold    24-Apr-2012 Use correct general parameters RG, RD
 !        K. Yessad (July 2014): Move some variables.
+!        R.Hogan       09-Jun-2016 Call routines from new radiation scheme
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM    ,JPRB
@@ -108,6 +109,11 @@ USE YOERDI    ,ONLY : YRERDI
 USE YOERAD    ,ONLY : YRERAD
 USE RANDOM_NUMBERS_MIX  , ONLY : RANDOMNUMBERSTREAM, UNIFORM_DISTRIBUTION
 
+! Modules from new radiation scheme
+USE RADIATION_SETUP,       ONLY : RAD_CONFIG
+USE RADIATION_CLOUD_COVER, ONLY : CLOUD_COVER
+
+
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -116,8 +122,8 @@ IMPLICIT NONE
 
 
 REAL(KIND=JPRB), PARAMETER :: &
- & M2KM  = 1.0_JPRB/1000.0_JPRB, & ! Convert meters to kilometers
- & CUT   = 0.001_JPRB              ! Cutoff for cloud amount    
+ & ZM2KM  = 1.0_JPRB/1000.0_JPRB, & ! Convert meters to kilometers
+ & ZCUT   = 0.001_JPRB              ! Cutoff for cloud amount    
  
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
@@ -166,16 +172,16 @@ LOGICAL :: LL_CLDL(KLON)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 REAL(KIND=JPRB) :: ZZETA                 ! Eta level
 REAL(KIND=JPRB) :: ZZETAR                ! Reciprocal of eta level
-REAL(KIND=JPRB) :: ZTMP                  ! Temporary
 REAL(KIND=JPRB) :: ZROG                  ! R/G
-REAL(KIND=JPRB) :: ZM(KLON,KLEV)         ! Depth of layer
+REAL(KIND=JPRB) :: ZM(KLON,KLEV-1)       ! Depth of layer (km)
 REAL(KIND=JPRB) :: ZLC_CF(KLON,KLEV)     ! 3D array of decorrelation scale
 REAL(KIND=JPRB) :: ZALPHA(KLON,KLEV)     ! Calculated overlap randomness
+REAL(KIND=JPRB) :: ZCLOUD_FRAC(KLEV)     ! Bounded cloud fraction (0-1)
 REAL(KIND=JPRB) :: ZRPI                  ! Reciprocal of Pi
 REAL(KIND=JPRB) :: ZGLAT(KLON)           ! Latitude in degrees
 !REAL(KIND=JPRB) :: ZGLON(KLON)           ! Longitude in degrees
 REAL(KIND=JPRB) :: ZCLAT(KLON)           ! Cosine(latitude)
-REAL(KIND=JPRB) :: ZDECORR_CF(KLON)      ! Decorrelation length for cloud frac
+REAL(KIND=JPRB) :: ZDECORR_CF(KLON)      ! Decorrelation length for cloud frac (km)
 
 ! Random number vectors
 REAL(KIND=JPRB) :: ZX(KLON)
@@ -193,9 +199,14 @@ TYPE(RANDOMNUMBERSTREAM) :: YL_RANDOM_STREAM
 INTEGER(KIND=JPIM), PARAMETER :: JPX_LOC=100      ! Number of sub-columns
 INTEGER(KIND=JPIM) :: JKM1
 
+! Index of first model level to be classed as "mid" and first to be
+! classed as "low", when counting down from the top
+INTEGER(KIND=JPIM) :: I_FIRST_MID, I_FIRST_LOW
+
 ! Include variables for random number seed/generator
 #include "fcttim.func.h"
 #include "setran.intfb.h"
+#include "cloud_overlap_decorr_len.intfb.h"
 
 ! ----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CLDPP',0,ZHOOK_HANDLE)
@@ -214,7 +225,74 @@ ASSOCIATE(RDECORR_CF=>YRECLD%RDECORR_CF, REPSEC=>YRECLD%REPSEC, &
 
 IF (LDCLDCOVER) THEN
 
-  IF (NMCICA == 0) THEN
+  IF (.NOT. YRERAD%LUSEPRE2017RAD) THEN
+!-----------------------------------------------------------------------
+!
+!      0.    Use new radiation scheme
+!
+!-----------------------------------------------------------------------
+    ! Compute overlap decorrelation length in km using the scheme
+    ! described by NDECOLAT
+    CALL CLOUD_OVERLAP_DECORR_LEN(KIDIA, KFDIA, KLON, SIN(PGELAT), &
+         &    YRERAD%NDECOLAT, ZDECORR_CF)
+    
+    ! Compute the separation of adjacent layers in km
+    ZROG=RD/RG    
+    DO JK = 1, KLEV-1
+      DO JL = KIDIA, KFDIA
+        ZZETAR = PAPM1(JL,JK+1)/PAPM1(JL,JK)
+        ZM(JL,JK) = ZROG*0.5*(PT(JL,JK)+PT(JL,JK+1))*LOG(ZZETAR)*ZM2KM
+      ENDDO
+    ENDDO
+
+    ! Convert to "alpha" overlap parameter 
+    DO JK = 1, KLEV-1
+      ZALPHA(KIDIA:KFDIA,JK) &
+           &  = EXP(-ZM(KIDIA:KFDIA,JK) / ZDECORR_CF(KIDIA:KFDIA))
+    ENDDO
+
+    ! Each column analyzed in turn - this is suboptimal in terms of
+    ! array access, but the cloud cover algorithms are much faster
+    ! than using random number generators
+    DO JL = KIDIA, KFDIA
+      ! Default values
+      I_FIRST_MID = 2
+      I_FIRST_MID = 3
+      JK = 2
+      ! Locate first model layer classed as "mid-level"
+      DO WHILE (JK < KLEV .AND. PAPHM1(JL,JK)/PAPHM1(JL,KLEV+1) < RETAHB)
+        JK = JK+1
+      ENDDO
+      I_FIRST_MID = JK
+      JK = JK+1
+      ! Locate first model layer classed as "low-level"
+      DO WHILE (JK < KLEV .AND. PAPHM1(JL,JK)/PAPHM1(JL,KLEV+1) < RETAMB)
+        JK = JK+1
+      ENDDO
+      I_FIRST_LOW = JK
+
+      ! Cloud fraction for just this column, bounded between 0 and 1
+      ! in case of numerical issues beforehand
+      ZCLOUD_FRAC(:)=MIN(MAX(PA(JL,:),0.0_JPRB),1.0_JPRB)
+
+      ! Compute total cloud cover
+      PCT(JL) = CLOUD_COVER(KLEV, RAD_CONFIG%I_OVERLAP_SCHEME, &
+           &                ZCLOUD_FRAC, &
+           &                ZALPHA(JL,1:KLEV-1))
+      ! Compute the three sub cloud covers
+      PCH(JL) = CLOUD_COVER(I_FIRST_MID-1, RAD_CONFIG%I_OVERLAP_SCHEME, &
+           &                ZCLOUD_FRAC(1:I_FIRST_MID-1), &
+           &                ZALPHA(JL,1:I_FIRST_MID-2))
+      PCM(JL) = CLOUD_COVER(I_FIRST_LOW-I_FIRST_MID, &
+           &                RAD_CONFIG%I_OVERLAP_SCHEME, &
+           &                ZCLOUD_FRAC(I_FIRST_MID:I_FIRST_LOW-1), &
+           &                ZALPHA(JL,I_FIRST_MID:I_FIRST_LOW-2))
+      PCL(JL) = CLOUD_COVER(KLEV-I_FIRST_LOW+1, RAD_CONFIG%I_OVERLAP_SCHEME, &
+           &                ZCLOUD_FRAC(I_FIRST_LOW:KLEV), &
+           &                ZALPHA(JL,I_FIRST_LOW:KLEV-1))
+    ENDDO
+
+  ELSEIF (NMCICA == 0) THEN
 
 !-----------------------------------------------------------------------
 
@@ -351,23 +429,22 @@ IF (LDCLDCOVER) THEN
       ENDDO
     ENDDO
 
-    ! Compute the heights of mid-layers
+    ! Compute the separation of adjacent layers
     ZROG=RD/RG    
     DO JK = 1, KLEV-1
       DO JL = KIDIA, KFDIA
         ZZETAR = PAPM1(JL,JK+1)/PAPM1(JL,JK)
-        ZM(JL,JK) = ZROG*0.5*(PT(JL,JK)+PT(JL,JK+1))*LOG(ZZETAR)*M2KM
+        ZM(JL,JK) = ZROG*0.5*(PT(JL,JK)+PT(JL,JK+1))*LOG(ZZETAR)*ZM2KM
       ENDDO
     ENDDO
 
     ! Calculate overlap factors ZALPHA for cloud fraction 
     ! based on layer midpoint distances and decorrelation depths 
-    ! ZM = Full-level (layer midpoint) altitude  (km)
+    ! ZM = Full-level (layer midpoint) separation  (km)
     ! ZLC_CF = cloud overlap decorrelation depth scale (km)
     DO JK=1,KLEV-1
       DO JL = KIDIA, KFDIA ! loop over all points
-        ZTMP = ZM(JL,JK) / ZLC_CF(JL,JK)
-        ZALPHA(JL,JK) = EXP(-1.*ZTMP)
+        ZALPHA(JL,JK) = EXP(-ZM(JL,JK) / ZLC_CF(JL,JK))
       ENDDO ! JL
     ENDDO ! JK
 
@@ -378,7 +455,7 @@ IF (LDCLDCOVER) THEN
     DO JL = KIDIA, KFDIA
       DO JK = 1,KLEV
         I_TOP(JL) = JK
-        IF (PA(JL,JK) > CUT) EXIT
+        IF (PA(JL,JK) > ZCUT) EXIT
       ENDDO ! JK
     ENDDO ! JL
 
@@ -387,7 +464,7 @@ IF (LDCLDCOVER) THEN
     DO JL = KIDIA, KFDIA
       DO JK=KLEV,1,-1
         I_BASE(JL) = JK
-        IF (PA(JL,JK) > CUT) THEN
+        IF (PA(JL,JK) > ZCUT) THEN
           EXIT
         ENDIF
       ENDDO ! JK

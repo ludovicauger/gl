@@ -49,7 +49,6 @@ SUBROUTINE GPPWC(KPROMA,KSTART,KPROF,KFLEV,PWCH,PQ,PRXP)
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIMF  , ONLY : YRDIMF
 USE YOMCST   , ONLY : RG
 
 !     ------------------------------------------------------------------
@@ -66,7 +65,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRXP(KPROMA,0:KFLEV)
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: JL, JLEV, IPPM
+INTEGER(KIND=JPIM) :: JL, JLEV
 
 REAL(KIND=JPRB) :: ZDELP, ZRGI
 REAL(KIND=JPRB) :: ZHOOK_HANDLE

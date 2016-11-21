@@ -35,11 +35,11 @@ USE MPL_MPIF, ONLY : MPI_REQUEST_NULL
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT)                          :: YDGEOMETRY
-TYPE (IO_SERV),               INTENT (INOUT)           :: YDIOS           ! IO server
-TYPE (IOFLDDESC),             INTENT (IN)              :: YDFLDSC (:)     ! Field descriptors
-INTEGER (KIND=JPIM),          INTENT (IN)              :: KTAG            ! Tag
-TYPE (IO_SERV_RECV_PLAN),     INTENT (INOUT)           :: YDIOSMPP        ! Distribution plan
+TYPE(GEOMETRY)          ,INTENT (IN)   :: YDGEOMETRY
+TYPE (IO_SERV)          ,INTENT (INOUT):: YDIOS           ! IO server
+TYPE (IOFLDDESC)        ,INTENT (IN)   :: YDFLDSC (:)     ! Field descriptors
+INTEGER (KIND=JPIM)     ,INTENT (IN)   :: KTAG            ! Tag
+TYPE (IO_SERV_RECV_PLAN),INTENT (INOUT):: YDIOSMPP        ! Distribution plan
 INTEGER (KIND=JPIM),          INTENT (IN),    OPTIONAL :: KDOM_TYPE       ! Domain type (model/fullpos)
 REAL (KIND=JPRB),             INTENT (IN),    OPTIONAL :: PIOPROC1        
 REAL (KIND=JPRB),             INTENT (IN),    OPTIONAL :: PIOPROC2        

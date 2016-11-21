@@ -108,7 +108,7 @@ USE YOMCT0   , ONLY : JPNPST   ,NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   , &
  &                    LMONITORING, CSCRIPT_PPSERVER,CSCRIPT_LAMRTC     , &
  &                    L_SCREEN_CALL, L_SPLIT_SCREEN,LINFLAT  ,LINFLP9  , &
  &                    LINFLF1  ,LALLOPR  ,LNOBGON  ,LREFGEN  , &
- &                    LCASIG   ,LRETCFOU ,LWRTCFOU ,           &
+ &                    LRETCFOU ,LWRTCFOU ,           &
  &                    LRFOUTCNORM        ,LRGPTCNORM         , &
  &                    LIFSTRAJ ,LIFSMIN  , &
  &                    LAROME   ,LECFPOS  , &
@@ -528,8 +528,6 @@ ELSE
   NCNTVAR = 2
 ENDIF
 
-LCASIG=.FALSE.
-
 NFRCORM=0
 L4DVAR=.FALSE.
 
@@ -801,7 +799,7 @@ IF (IERR >= 1) THEN
   CALL FLUSH(KULOUT)
   CALL ABOR1(' SUCT0: ABOR1 CALLED')
 ENDIF
-
+NCYCLE=147
 !      -----------------------------------------------------------
 
 !*       4.    PRINT FINAL VALUES.
@@ -841,11 +839,11 @@ WRITE(UNIT=KULOUT,FMT='('' L4DVAR = '',L2)') L4DVAR
 WRITE(UNIT=KULOUT,FMT='('' NTASKS_CANARI = '',I6)') NTASKS_CANARI
 WRITE(UNIT=KULOUT,FMT='('' NINTERPTRAJ = '',I2, &
  & '' NINTERPINCR = '',I2)') NINTERPTRAJ, NINTERPINCR
-WRITE(UNIT=KULOUT,FMT='('' LCANARI= '',L2,'' LCASIG= '',L2 &
+WRITE(UNIT=KULOUT,FMT='('' LCANARI= '',L2 &
  & ,'' LGUESS = '',L2,'' LOBSC1 = '',L2 &
  & ,'' LOBSREF= '',L2,'' LOBS = '',L2 &
  & ,'' LSIMOB = '',L2 )')& 
- & LCANARI,LCASIG,LGUESS,LOBSC1,LOBSREF,LOBS,LSIMOB
+ & LCANARI,LGUESS,LOBSC1,LOBSREF,LOBS,LSIMOB
 WRITE(UNIT=KULOUT,FMT='('' LSCREEN = '',L2,'' L_SCREEN_CALL = '',L2, &
  & '' L_SPLIT_SCREEN = '',L2,'' LBACKG = '',L2,'' LMINIM = '',L2)') &
  & LSCREEN,L_SCREEN_CALL,L_SPLIT_SCREEN,LBACKG,LMINIM

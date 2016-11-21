@@ -5,7 +5,7 @@
 #    Written by:  P Poli                         #
 #    from makefile in main, by J de Kloe & D Tan #
 #    created:     13-Jan-2010                    #
-#    last change: 02-Dec-2011                    #
+#    last change: 16-Jun-2016                    #
 #------------------------------------------------#
 
 # General settings and compiler options
@@ -41,9 +41,6 @@ include ../OpticalProperties/Objects.txt
 
 # include MolScat
 include ../MolScat/Objects.txt
-
-# Definition of the objects for LiteTestData
-include ../LiteTestData/Objects.txt
 
 # include the ee_cfi library in case we wish to use it
 # this defines the LIBS_DIR and LIBS variables
@@ -105,7 +102,6 @@ MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT) \
               $(MODINCFLAG)$(DEP_SELANDWEIGHMEASUREMENTS) \
               $(MODINCFLAG)$(DEP_OPTICALPROPERTIES) \
               $(MODINCFLAG)$(DEP_MOLSCAT_MODULE) \
-              $(MODINCFLAG)$(DEP_LITETESTDATA) \
 	      $(MODINCFLAG)$(DEP_L1B_FILE_HANDLING) \
 	      $(MODINCFLAG)$(DEP_L2BC_FILE_HANDLING) \
 	      $(MODINCFLAG)$(DEP_RBC_FILE_HANDLING) \
@@ -135,7 +131,6 @@ DEP_OBJECTS = $(OBJECTS_SUPPORT) \
               $(OBJECTS_SELANDWEIGHMEASUREMENTS) \
               $(OBJECTS_OPTICALPROPERTIES) \
               $(OBJECTS_MOLSCAT_MODULE) \
-              $(OBJECTS_LITETESTDATA) \
               $(OBJECTS_MATCH_AMD) \
               $(OBJECTS_DIRECTBINARYIO) \
               $(OBJECTS_AUXILIARY) \
@@ -198,9 +193,6 @@ $(OBJECTS_HLOS_RETRIEVAL):
 # make the modules for Mie Core processing, if needed
 $(OBJECTS_MIECOREPROCESSING):
 	cd $(DEP_MIECOREPROCESSING); $(MAKE) -f Makefile.aeolus
-
-$(OBJECTS_LITETESTDATA):
-	cd $(DEP_LITETESTDATA); $(MAKE) -f Makefile.aeolus
 
 $(OBJECTS_MATCH_AMD):
 	cd $(DEP_MATCH_AMD); $(MAKE) -f Makefile.aeolus

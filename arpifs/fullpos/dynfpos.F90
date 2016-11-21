@@ -77,8 +77,8 @@ IMPLICIT NONE
 !     CLLFP : Configuration for lagged post-processing
 !     CLWFP : Configuration for I/Os
 
-TYPE(GEOMETRY), INTENT(INOUT)   :: YDGEOMETRY
-TYPE(FIELDS), INTENT(INOUT)  :: YDFIELDS
+TYPE(GEOMETRY),INTENT(IN)    :: YDGEOMETRY
+TYPE(FIELDS)  ,INTENT(INOUT) :: YDFIELDS
 CHARACTER (LEN = 1) ::  CLVFP,CLHFP,CLLFP,CLWFP
 CHARACTER(LEN=9) :: CLOPDIS ! config displayed for opdis
 

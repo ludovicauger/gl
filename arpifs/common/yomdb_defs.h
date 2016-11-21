@@ -266,6 +266,7 @@
 #define MDB_SFC_EVENT                   o_(it)%mdb_sfc_event
 #define MDB_EDA_SPREAD                  o_(it)%mdb_eda_spread
 #define MDB_ACTUAL_DEPAR                o_(it)%mdb_actual_depar
+#define MDB_ACTUAL_NDBIASCORR           o_(it)%mdb_actual_ndbiascorr
 #define MDB_OBSCOREV_AT_ERRSTAT         o_(it)%mdb_obscorev_at_errstat
 #define MDB_OBSCORMASK_AT_ERRSTAT       o_(it)%mdb_obscormask_at_errstat
 #define MDB_QC_A                        o_(it)%mdb_qc_a
@@ -621,6 +622,9 @@
 #define MDB_AZIMUTH_AT_SAT              o_(it)%mdb_azimuth_at_sat
 #define MDB_SOLAR_ZENITH_AT_SAT         o_(it)%mdb_solar_zenith_at_sat
 #define MDB_SOLAR_AZIMUTH_AT_SAT        o_(it)%mdb_solar_azimuth_at_sat
+
+#define MDB_ZENITH_BY_CHANNEL           o_(it)%mdb_zenith_by_channel
+
 !
 !*** AF [07/04/2010]  New entries in allsky
 #define MDB_FG_RAIN_RATE                o_(it)%mdb_fg_rain_rate

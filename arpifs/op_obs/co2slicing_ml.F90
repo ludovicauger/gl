@@ -32,8 +32,8 @@ USE PARKIND1  , ONLY : JPIM, JPRB
 USE YOMDIMO   , ONLY : NMXTCHU
 USE GOM_PLUS , ONLY : TYPE_GOM_PLUS
 USE YOMSATS   , ONLY : NJPPF,&
- & AIRSCHAN, M__NumAIRSChans, AIRSCHAN_BACK,&
- & IASICHAN, M__NumIASIChans, IASICHAN_BACK
+ & AIRSCHAN_BACK,&
+ & IASICHAN_BACK
 USE RTTOV_CONST, ONLY : INST_ID_AIRS, INST_ID_IASI
 USE RTTOV_EC_MOD, ONLY : RTTOV_EC_OPTS
 
@@ -131,7 +131,7 @@ LOGICAL                                      :: LL_LCLOUD, LFOUND
 LOGICAL, DIMENSION(4)                        :: LLTRACER
 INTEGER(KIND=JPIM)                           :: INCHPF! Nb de tr ds le co2slicing
 INTEGER(KIND=JPIM)                           :: I,IC, J, JLEV,J_MAX(KEND)
-INTEGER(KIND=JPIM)                           :: ICPT,IALLOC_ERR, IPOSCHAN
+INTEGER(KIND=JPIM)                           :: ICPT, IPOSCHAN
 REAL(KIND=JPRB), ALLOCATABLE                 :: ZFC(:,:)
 REAL(KIND=JPRB)                              :: ZNMSEUIL
 REAL(KIND=JPRB)                              :: ZDMIN, ZSEUILDIFFRAD, ZTEMPO

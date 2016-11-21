@@ -50,10 +50,10 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULNAM   ,NULOUT
 USE PARFPOS  , ONLY : JPOSDOM  ,JPOSLEN  ,JPOSCFU  ,JPOSXFU  ,JPOSSGP  
 USE YOMFPC   , ONLY : CFPDOM   ,NFPDOM   ,CFPPHY   ,CFPCFU   ,CFPXFU   , &
- & NFPPHY   ,NFPCFU   ,NFPXFU   ,LTRACEFP ,NFPDPHY  
+ & NFPPHY   ,NFPCFU   ,NFPXFU   ,LTRACEFP ,NFPDPHY  ,NFPSAT
 USE YOM4FPOS , ONLY : NCPHYFP  ,NAPHYFP  ,NIPHYFP  ,NFPOSPHY
-USE YOMAFN   , ONLY : GFP_PHYDS, MSTARTGFP_PHY, MSTARTGFP_CFU, MSTARTGFP_XFU, &
- & MENDGFP_PHY, MENDGFP_CFU, MENDGFP_XFU
+USE YOMAFN   , ONLY : GFP_PHYDS, GFP_CLBT, GFP_CSBT, MSTARTGFP_PHY, MSTARTGFP_CFU, &
+ & MSTARTGFP_XFU, MENDGFP_PHY, MENDGFP_CFU, MENDGFP_XFU
 USE YOMMP0   , ONLY : NPRINTLEV
 
 !     ------------------------------------------------------------------
@@ -71,7 +71,7 @@ CHARACTER(LEN=1)      :: CLBLANK=' '
 CHARACTER(LEN=16)     :: CLPHY(JPOSSGP),  CLCFU(JPOSCFU),  CLXFU(JPOSXFU)
 CHARACTER(LEN=JPSIZE) :: CLDPHY(JPOSSGP), CLDCFU(JPOSCFU), CLDXFU(JPOSXFU)
 
-INTEGER(KIND=JPIM) :: I, ICFU, IERR, IPHY, IXD, IXFU, J, JD, JF, IN
+INTEGER(KIND=JPIM) :: I, ICFU, IERR, IPHY, IXD, IXFU, J, K, JD, JF, IN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -95,8 +95,6 @@ SELECT CASE (LDNOFIL)
 
 CASE (.TRUE.)
 
-!   Select all fields :
-  NFPOSPHY=NFPDPHY
 !   Physical fields :
   DO JF=1,NFPPHY
     I=I+1
@@ -108,6 +106,13 @@ CASE (.TRUE.)
       IERR=IERR+1
     ELSE
       NCPHYFP(I)=J
+      IF ((CFPPHY(JF) == GFP_CLBT%CLNAME .OR. CFPPHY(JF) == GFP_CSBT%CLNAME)) THEN
+        ! Repeat if multiple simulated satellite images are requested
+        DO K=2,NFPSAT
+          I=I+1
+          NCPHYFP(I)=J
+        ENDDO
+      ENDIF
     ENDIF
   ENDDO
 !   Cumulated fluxes :
@@ -136,6 +141,8 @@ CASE (.TRUE.)
       NCPHYFP(I)=J
     ENDIF
   ENDDO
+!   Select all fields
+  NFPOSPHY=I
 !   Select all domains for all fields :
   NAPHYFP(1:NFPOSPHY)=NFPDOM
   DO JD=1,NFPDOM

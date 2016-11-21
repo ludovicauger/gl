@@ -47,6 +47,7 @@ module JobOrder_DataStructure
   ! 02-Dec-2014 J. de Kloe  ensure baseline field can hold upto 29 characters
   !                         as is added as changed requirement to AE-IPF-178
   ! 24-Jun-2015 J. de kloe  disable some debug prints
+  ! 19-Jul-2016 J. de Kloe  exit the processor when problems are detected
   !
   !  #]
   !  #[ Modules used:
@@ -612,10 +613,13 @@ contains
                                  "Global_Configuration%Sensing_Time_Stop",&
                                  problem_found)
 
-!    IF (problem_found) error_flag = error_reading_file
+    ! the problem has been reported above, so exit the processor
+    IF (problem_found) error_flag = error_reading_file
 
-    ! how to check the baseline value?
-
+    ! The baseline is just a text string, and we have no information
+    ! on its expected content here, so no checks are implemented
+    ! for that item.
+    
   end subroutine Check_Global_Configuration
     !  #]
   !-------------------------------------------------

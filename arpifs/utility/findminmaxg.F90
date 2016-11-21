@@ -16,9 +16,9 @@ USE YOMMP0,    ONLY : MY_REGION_NS, MY_REGION_EW
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT)       :: YDGEOMETRY
-INTEGER(KIND=JPIM), INTENT (OUT) :: KMING         ! index of first local point in a global array
-INTEGER(KIND=JPIM), INTENT (OUT) :: KMAXG         ! index of last local point in a global array
+TYPE(GEOMETRY)    , INTENT(IN)  :: YDGEOMETRY
+INTEGER(KIND=JPIM), INTENT(OUT) :: KMING         ! index of first local point in a global array
+INTEGER(KIND=JPIM), INTENT(OUT) :: KMAXG         ! index of last local point in a global array
 
 INTEGER(KIND=JPIM) ::  IGL1, IGL2, IGLOFF, ILAST, IOFF
 INTEGER(KIND=JPIM) ::  JA, JB, J, JGL, JLON, II, ILOFF

@@ -147,7 +147,7 @@ IF (LHOOK) CALL DR_HOOK('VARBC_AIREP:CONFIG',0,ZHOOK_HANDLE)
 WRITE(NULOUT,'(/,a)') myname//': Configuring AIREP VarBC'
 
 DO IS = 1, SIZE(YCONFIG,1)
-  YCONFIG(IS)%NPARAM       = 3  
+  YCONFIG(IS)%NPARAM       = 1  
   YCONFIG(IS)%NPREDCS(1:3) = (/0,25,26/)
   YCONFIG(IS)%ZPARAMS(:)   = 0.0_JPRB      ! a priori parameter estimates
   YCONFIG(IS)%LLCONST(:)   = .FALSE.       ! keep this parameter fixed
@@ -265,8 +265,12 @@ CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (encode_groupkey)'
 
 IF (LHOOK) CALL DR_HOOK('VARBC_AIREP:ENCODE_GROUPKEY',0,ZHOOK_HANDLE)
 
-!WRITE(cdkey,'(a,x,i0)') cdstatid, ksensor
-WRITE(CDKEY,'(a8,x,i10)') CDSTATID, KSENSOR
+IF (ksensor == 141) then
+  WRITE(CDKEY,'(a8,x,i10)') 'airep141', KSENSOR
+ELSE
+  WRITE(CDKEY,'(a8,x,i10)') CDSTATID, KSENSOR
+ENDIF
+
 
 IF (LHOOK) CALL DR_HOOK('VARBC_AIREP:ENCODE_GROUPKEY',1,ZHOOK_HANDLE)
 
@@ -393,7 +397,7 @@ IF (LBC_AIREP .AND. INS>0) THEN
 
   ENDDO
 
-  WRITE(NULOUT,'(a,i3,a)') myname//': ', kng, ' AIREP data groups for VarBC'
+  WRITE(NULOUT,'(a,i6,a)') myname//': ', kng, ' AIREP data groups for VarBC'
 
 ENDIF
 
@@ -408,11 +412,12 @@ INTEGER(KIND=JPIM), INTENT(OUT) :: KNS
 
 INTEGER(KIND=JPIM)  :: IS, ISENSOR, ICODETYPE
 INTEGER(KIND=JPIM)  :: IRET, INFO(1), IC, J
-REAL(KIND=JPRB)     :: ZINFO(0)
 REAL(KIND=JPRB)     :: ZHOOK_HANDLE
 CHARACTER (LEN=LEN_STATID) :: CLSTATID
 
 CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (find_sensors)'
+
+LOGICAL            :: LLFOUND141
 
 
 #include "openmp_obs.h"
@@ -422,9 +427,9 @@ IF (LHOOK) CALL DR_HOOK('VARBC_AIREP:FIND_SENSORS',0,ZHOOK_HANDLE)
 WRITE(NULOUT,'(a)') &
  &   myname//': Checking ODB for available statid/sensor combinations'
 
- CALL GETDB('GETAIREPID', 0, IRET, INFO, 0, ZINFO, 0, &
-           & -1, -1, -1, -1, -1, -1)  
+ CALL GETDB('GETAIREPID', 0, IRET, INFO, 0, -1, -1, -1, -1, -1, -1)  
 
+LLFOUND141=.FALSE.
 IC = 0
 DO IS = 1, SIZE(YCONFIG) ! For each sensor, ..
   ISENSOR  = YCONFIG(IS)%NSENSOR
@@ -435,8 +440,14 @@ DO IS = 1, SIZE(YCONFIG) ! For each sensor, ..
     IF (ICODETYPE == 149) ICODETYPE = 145  ! treat ACARSmr as ACARS
 
     IF (ICODETYPE /= ISENSOR) CYCLE
+    IF (ICODETYPE == 141 .AND. LLFOUND141) CYCLE
     IC = IC + 1
     CLSTATID  = TRANSFER(ROBSU(J,MDBSID), CLSTATID)
+    ! All AIREP (codetype=141) bias corrected together, statid identifies route, not aircraft
+    IF (ICODETYPE == 141) THEN
+      CLSTATID='airep141'
+      LLFOUND141=.TRUE.
+    ENDIF
     IF (IC>JPMXNS) THEN
       WRITE(NULOUT,'(" Insufficient allocation - increase jpmxns: ",i10)') jpmxns
       CALL FLUSH(NULOUT)
@@ -448,7 +459,7 @@ DO IS = 1, SIZE(YCONFIG) ! For each sensor, ..
 ENDDO
 KNS = IC
 
-CALL PUTDB('GETAIREPID', 0, IRET, INFO, 0, ZINFO, 0)
+CALL PUTDB('GETAIREPID', 0, IRET, INFO, 0)
 
 IF (LHOOK) CALL DR_HOOK('VARBC_AIREP:FIND_SENSORS',1,ZHOOK_HANDLE)
 
@@ -571,7 +582,7 @@ CHARACTER(LEN=*)  , INTENT(IN) :: CDKEYS(KNG)
 
 INTEGER(KIND=JPIM) :: IRET, ILEN, JG, INFO(1), JOBS
 INTEGER(KIND=JPIM) :: ICODETYPE, ISENSOR
-REAL(KIND=JPRB)    :: ZINFO(0), ZHOOK_HANDLE
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 CHARACTER (LEN=LEN_STATID) :: CLSTATID, CLSTID
 CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (set_varbcix)'
 
@@ -581,7 +592,7 @@ IF (LHOOK) CALL DR_HOOK('VARBC_AIREP:SET_VARBCIX',0,ZHOOK_HANDLE)
 
 WRITE (NULOUT,'(/,a)') myname//': Setting VarBC group indices (varbc_ix@body) in ODB'
 
-CALL GETDB('VARBC_AIREP',0,iret,info,0,zinfo,0, -1, -1, -1, -1, -1, -1)  
+CALL GETDB('VARBC_AIREP',0,iret,info,0, -1, -1, -1, -1, -1, -1)  
 
 ILEN = IRET
 
@@ -596,7 +607,8 @@ DO JG = 1, KNG
     IF (ICODETYPE == 146) ICODETYPE = 144  ! treat WIGOS-AMDAR as AMDAR
     IF (ICODETYPE == 149) ICODETYPE = 145  ! treat ACARSmr as ACARS
 
-    IF (CLSTID == CLSTATID .AND. ICODETYPE == ISENSOR) THEN 
+    ! All AIREP (codetype=141) bias corrected together, statid identifies route, not aircraft
+    IF (ICODETYPE == ISENSOR .AND. (CLSTID == CLSTATID .OR. ISENSOR==141) ) THEN
 
       ROBHDR(JOBS,MDB_VARBC_IX_AT_BODY) = KIX(JG)
 
@@ -606,7 +618,7 @@ DO JG = 1, KNG
   
 ENDDO
 
-CALL PUTDB('VARBC_AIREP',0,iret,info,0,zinfo,0)
+CALL PUTDB('VARBC_AIREP',0,iret,info,0)
 
 IF (LHOOK) CALL DR_HOOK('VARBC_AIREP:SET_VARBCIX',1,ZHOOK_HANDLE)
 

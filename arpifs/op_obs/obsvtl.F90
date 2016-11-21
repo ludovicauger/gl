@@ -1,4 +1,4 @@
-SUBROUTINE OBSVTL(YDGEOMETRY,YDVARBC)
+SUBROUTINE OBSVTL(YDVARBC,YDGOM,YDGOM5,YDODB)
 !-----------------------------------------------------------------------
 !**** *OBSVTL* - VERTICAL PART OF THE OBSERVATION OPERATORS(t.l.).
 !**
@@ -26,10 +26,10 @@ SUBROUTINE OBSVTL(YDGEOMETRY,YDVARBC)
 !      LF. Meunier   14-Apr-2014 During the H op. adj. test, don't use time correlated obs errors
 !      K. Yessad (July 2014): Move some variables.
 !      A. Geer      27-Jul-2015   VarBC is now an object passed by argument, for OOPS
+!      A. Geer      19-Feb-2015   Supergom encapsulates GOM
 
 !-----------------------------------------------------------------------
 
-USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1    , ONLY : JPIM, JPRB
 USE YOMHOOK     , ONLY : LHOOK, DR_HOOK
 USE YOMDIMO     , ONLY : NACTIM, NOBTOT
@@ -41,16 +41,18 @@ USE YOMECTAB    , ONLY : YECVAR
 USE YOMOBSET    , ONLY : YTLAD_SETS ! AJGDB needs to be improved for OOPS but currently this sends set data to adjoint
 USE YOMVAR      , ONLY : NSIM4D, NDIAG, NSIM4DL
 USE TESTVAR_MIX , ONLY: LTESTADJH
-USE GOM_MOD     , ONLY : GOM, GOM_PRINT_RMS
 USE VARBC_CLASS, ONLY : CLASS_VARBC
-USE OBSOP_SETS, ONLY: GENERATE_SETS, NUMBEr_OF_SETS
+USE SUPERGOM_CLASS, ONLY : CLASS_SUPERGOM
+USE DBASE_MOD   , ONLY : DBASE
+
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
 TYPE(CLASS_VARBC), INTENT(INOUT) :: YDVARBC
-
+TYPE(CLASS_SUPERGOM), INTENT(IN) :: YDGOM
+TYPE(CLASS_SUPERGOM), INTENT(IN) :: YDGOM5
+CLASS(DBASE),      INTENT(INOUT) :: YDODB
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "comtc.intfb.h"
@@ -70,8 +72,8 @@ CALL GSTATS(41,0)
 !*      1.1. COMPUTATION OF THE OBSERVATION SETS
 
 IF(NSIM4D == 0) THEN
-  CALL GENERATE_SETS(YTLAD_SETS,-1,NOBTOT,0)
-  WRITE(NULOUT,*) ' Total number of observation sets: ',NUMBER_OF_SETS(YTLAD_SETS)
+  CALL YTLAD_SETS%MAKE_SETS(YDODB,-1,NOBTOT,0)
+  WRITE(NULOUT,*) ' Total number of observation sets: ',YTLAD_SETS%NUMBER_OF_SETS()
 ENDIF
 
 !*    1.2.MULTITASKED PROCESSING OF THE DIFFERENT SETS OF OBSERVATIONS
@@ -80,7 +82,7 @@ ENDIF
 !     THIS IS DONE BACKWARDS, BECAUSE IN THAT WAY TOVS WILL BE DONE FIRST
 !     AND THE RELATIVELY INEXPENSIVE SCAT WILL BE DONE LAST
 
-CALL TASKOBTL(YDGEOMETRY,YTLAD_SETS,YDVARBC)
+CALL TASKOBTL(YTLAD_SETS,YDVARBC,YDGOM5,YDGOM,YDODB)
 
 CALL GSTATS(41,1)
 !*    ------------------------------------------------------------------
@@ -107,7 +109,7 @@ IF(NCONF/100 == 1.AND. NDIAG /= 0.AND. (&
 
   WRITE(NULOUT,*) '------------------------------------------------------'
   WRITE(NULOUT,*)'OBSERVATION POOL TL GOM ARRAYS, NSIM4D=',NSIM4D
-  IF(LECMWF.OR.NPRINTLEV/= 0) CALL GOM_PRINT_RMS(GOM)
+  IF(LECMWF.OR.NPRINTLEV/= 0) CALL YDGOM%PRINT_RMS
 
 ENDIF
 

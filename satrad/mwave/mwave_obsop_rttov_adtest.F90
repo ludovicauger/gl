@@ -63,6 +63,7 @@
 !     01-Oct-2008   Alan Geer   Final working version
 !     07-Apr-2010   Alan Geer   Cloud / precip fraction consistent with physics 
 !     08-Mar-2011   Niels Bormann RTTOV-10
+!     13-Jan-2015   Alan Geer   Possibility of multiple zenith angles (Windsat, GMI)
 
 !**** MODULES
     use yomlun     , only: nulout, nulerr      
@@ -92,7 +93,8 @@
     real    (kind=jprb), intent    (in), dimension (kproma)           :: phys_t2m_fw , phys_q2m_fw, &
                                                                       &  phys_u10_fw , phys_v10_fw, phys_lsm , &
                                                                       &  phys_tsfc_fw, phys_lat, phys_elevation   
-    real    (kind=jprb), intent    (in), dimension (kproma)           :: prad_zen, prad_azi   
+    real    (kind=jprb), intent    (in), dimension (kproma,kchannels) :: prad_zen
+    real    (kind=jprb), intent    (in), dimension (kproma)           :: prad_azi
 
     real    (kind=jprb), intent    (in), dimension (kproma,kflevg+1)  :: phys_ph_tl
     real    (kind=jprb), intent    (in), dimension (kproma,kflevg)    :: phys_p_tl   , phys_t_tl  , phys_q_tl  , &
@@ -117,6 +119,7 @@
                                                       &  zphys_u10_ad , zphys_v10_ad, &
                                                       &  zphys_tsfc_ad, zcfrac_ad           
     real    (kind=jprb), dimension (kproma,kchannels) :: zrad_tb_fw, zrad_tb_tl, zrad_tb_ad
+    real    (kind=jprb), dimension (kproma,kchannels) :: zrad_tb_tl_clr, zrad_tb_ad_clr
  
 
 !* OTHER 
@@ -179,17 +182,18 @@
       &  pcfrac_tl   , &  ! in: cloud fraction TL     
       &  prad_ee_fw  , &  ! in:
       &  zrad_tb_fw  , &  ! out: TB's
-      &  zrad_tb_tl)      ! out: TB's, TL        
+      &  zrad_tb_tl  , &  ! out: TB's, TL        
+      &  zrad_tb_tl_clr)  ! out: TB's, TL        
     zdelta1 = 0.0_jprb
-    
+
     do i_proma = 1, kproma
        do i_chan = 1, kchannels
           zdelta1 = zdelta1 + (zrad_tb_tl (i_proma,i_chan)) ** 2.0_jprb
-	  
-	  zrad_tb_ad (i_proma,i_chan) = zrad_tb_tl (i_proma,i_chan)
+          zrad_tb_ad (i_proma,i_chan) = zrad_tb_tl (i_proma,i_chan)
+          zrad_tb_ad_clr (i_proma,i_chan) = zrad_tb_tl_clr (i_proma,i_chan)
        enddo
     enddo
-    
+
     zphys_p_ad   (:,:) = 0.0_jprb
     zphys_ph_ad  (:,:) = 0.0_jprb
     zphys_t_ad   (:,:) = 0.0_jprb
@@ -201,14 +205,14 @@
     zphys_cwc_ad (:,:) = 0.0_jprb
     zphys_cic_ad (:,:) = 0.0_jprb
     zphys_cc_ad  (:,:) = 0.0_jprb
-         
+
     zphys_t2m_ad  (:) = 0.0_jprb
     zphys_q2m_ad  (:) = 0.0_jprb
     zphys_u10_ad  (:) = 0.0_jprb
     zphys_v10_ad  (:) = 0.0_jprb
     zphys_tsfc_ad (:) = 0.0_jprb
     zcfrac_ad    (:) = 0.0_jprb
-    
+
     call mwave_obsop_rttov_ad (kflevg, kproma, kchannels,    & ! in: levels, profiles, max/ #channels        
       &  luse_channel, &  ! in: which channels to do computations for
       &  lrevised_azimuth, & 
@@ -254,23 +258,24 @@
       &  zcfrac_ad   , &  ! in: cloud fraction, AD
       &  prad_ee_fw  , &  ! in:
       &  zrad_tb_fw  , &  ! out: TB's
-      &  zrad_tb_ad)      ! out: TB's, AD    
+      &  zrad_tb_ad , &   ! out: TB's, AD    
+      &  zrad_tb_ad_clr)  ! out: TB's, AD    
     
     zdelta2 = 0.0_jprb
     
     do i_proma = 1, kproma
        do i_lev = 1, kflevg
           zdelta2 = zdelta2 + phys_p_tl   (i_proma,i_lev) * zphys_p_ad   (i_proma,i_lev) &
-	                    + phys_ph_tl  (i_proma,i_lev) * zphys_ph_ad  (i_proma,i_lev) &
-	                    + phys_t_tl   (i_proma,i_lev) * zphys_t_ad   (i_proma,i_lev) &
-	                    + phys_q_tl   (i_proma,i_lev) * zphys_q_ad   (i_proma,i_lev) &
-	                    + phys_rain_tl (i_proma,i_lev) * zphys_rain_ad (i_proma,i_lev) &
-	                    + phys_snow_tl (i_proma,i_lev) * zphys_snow_ad (i_proma,i_lev) &
-                        + phys_crain_tl (i_proma,i_lev) * zphys_crain_ad (i_proma,i_lev) &
-                        + phys_csnow_tl (i_proma,i_lev) * zphys_csnow_ad (i_proma,i_lev) &
-	                    + phys_cwc_tl (i_proma,i_lev) * zphys_cwc_ad (i_proma,i_lev) &
-	                    + phys_cic_tl (i_proma,i_lev) * zphys_cic_ad (i_proma,i_lev) &
-	                    + phys_cc_tl  (i_proma,i_lev) * zphys_cc_ad  (i_proma,i_lev) 
+                    + phys_ph_tl  (i_proma,i_lev) * zphys_ph_ad  (i_proma,i_lev) &
+                    + phys_t_tl   (i_proma,i_lev) * zphys_t_ad   (i_proma,i_lev) &
+                    + phys_q_tl   (i_proma,i_lev) * zphys_q_ad   (i_proma,i_lev) &
+                    + phys_rain_tl (i_proma,i_lev) * zphys_rain_ad (i_proma,i_lev) &
+                    + phys_snow_tl (i_proma,i_lev) * zphys_snow_ad (i_proma,i_lev) &
+                    + phys_crain_tl (i_proma,i_lev) * zphys_crain_ad (i_proma,i_lev) &
+                    + phys_csnow_tl (i_proma,i_lev) * zphys_csnow_ad (i_proma,i_lev) &
+                    + phys_cwc_tl (i_proma,i_lev) * zphys_cwc_ad (i_proma,i_lev) &
+                    + phys_cic_tl (i_proma,i_lev) * zphys_cic_ad (i_proma,i_lev) &
+                    + phys_cc_tl  (i_proma,i_lev) * zphys_cc_ad  (i_proma,i_lev) 
        
        enddo
        

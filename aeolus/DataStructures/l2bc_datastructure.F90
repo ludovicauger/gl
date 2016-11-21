@@ -110,6 +110,8 @@ module L2BC_DataStructure
   !  12-Mar-2015 J. de Kloe adjust the new safety checks to allow for empty
   !                         datasets (this is a valid condition)
   !  24-Jun-2015 J. de Kloe convert several prints to logmsg calls
+  !  12-Jul-2016 M. Rennie  change num_measurements from IntAus to IntAul 
+  !  13-Jul-2016 J. de Kloe add range checking to Fill*SPH subroutines
   !
   !  #]
   !  #[ modules used
@@ -196,12 +198,13 @@ module L2BC_DataStructure
 
   ! support modules
   USE EE_CFI_Datatypes, only: DateTimeType,& 
-                              InitDateTime, SetDateTime, PrintDateTime, &
-                              IntAuc, IntAs, IntAd, IntAl, IntAus, IntAul, &
-                              maxlen_IntAs, SetIntAs_or_missing
+       InitDateTime, SetDateTime, PrintDateTime, &
+       IntAuc, IntAs, IntAd, IntAl, IntAus, IntAul, &
+       maxlen_IntAs, SetIntAs_or_missing, do_range_check
   USE numerics, only: r8_, missing_indicator_real
   USE ErrorHandler, only: no_error, error_programming, error_allocate, &
-       error_reading_file, error_program_usage, error_writing_file
+       error_reading_file, error_program_usage, error_writing_file, &
+       error_out_of_valid_range
   USE Compiler_Features, only: newline
   USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
   USE AeolusConstants, only: N_range_gates
@@ -2671,7 +2674,7 @@ contains
     integer,  intent(in)  :: Num_Invalid_Cloud_Winds_L2B_Mie  ! input
     integer,  intent(in)  :: Num_Invalid_Cloud_Winds_L2B_Ray  ! input
 
-    integer,         intent(out) :: error_flag                    ! output
+    integer,  intent(out) :: error_flag                       ! output
 
     ! this routine allocates and fills the SPH
 
@@ -2694,8 +2697,134 @@ contains
     error_flag = no_error
     SPH_Descriptor = "AEOLUS_L2B_SPECIFIC_HEADER"
 
+    call do_range_check(NumMeasurements, 'NumMeasurements', &
+                        'IntAus', error_flag)
+    if (error_flag .ne. no_error) goto 999 ! report the error and exit
+
+    call do_range_check(NumMieGroups, 'NumMieGroups', &
+                        'IntAus', error_flag)
+    if (error_flag .ne. no_error) goto 999 ! report the error and exit
+    
+    call do_range_check(NumRayleighGroups, 'NumRayleighGroups', &
+                        'IntAus', error_flag)
+    if (error_flag .ne. no_error) goto 999 ! report the error and exit
+    
+    call do_range_check(NumMieWindResults, 'NumMieWindResults', &
+                        'IntAul', error_flag)
+    if (error_flag .ne. no_error) goto 999 ! report the error and exit
+    
+    call do_range_check(NumRayleighWindResults, 'NumRayleighWindResults', &
+                        'IntAul', error_flag)
+    if (error_flag .ne. no_error) goto 999 ! report the error and exit
+
+    call do_range_check(NumMieProfiles, 'NumMieProfiles', &
+                        'IntAus', error_flag)
+    if (error_flag .ne. no_error) goto 999 ! report the error and exit
+
+    call do_range_check(NumRayleighProfiles, 'NumRayleighProfiles', &
+                        'IntAus', error_flag)
+    if (error_flag .ne. no_error) goto 999 ! report the error and exit
+
+    call do_range_check(NumAMDprofiles, 'NumAMDprofiles', &
+                        'IntAus', error_flag)
+    if (error_flag .ne. no_error) goto 999 ! report the error and exit
+
+! lat_start, lon_start: not checked, input must already be IntAl
+! lat_stop, lon_stop: not checked, input must already be IntAl
+! Sat_Track; not checked, is FAdoxy
+
+    call do_range_check(Num_Valid_Clear_Mie_Profiles, &
+                        'Num_Valid_Clear_Mie_Profiles', &
+                        'IntAus', error_flag)
+    if (error_flag .ne. no_error) goto 999 ! report the error and exit
+
+    call do_range_check(Num_Valid_Clear_Rayleigh_Prof, &
+                        'Num_Valid_Clear_Rayleigh_Prof', &
+                        'IntAus', error_flag)
+    if (error_flag .ne. no_error) goto 999 ! report the error and exit
+
+    call do_range_check(Num_Valid_Cloud_Mie_Profiles, &
+                        'Num_Valid_Cloud_Mie_Profiles', &
+                        'IntAus', error_flag)
+    if (error_flag .ne. no_error) goto 999 ! report the error and exit
+
+    call do_range_check(Num_Valid_Cloud_Rayleigh_Prof, &
+                        'Num_Valid_Cloud_Rayleigh_Prof', &
+                        'IntAus', error_flag)
+    if (error_flag .ne. no_error) goto 999 ! report the error and exit
+
+    call do_range_check(Num_Invalid_Clear_Mie_Profiles, &
+                        'Num_Invalid_Clear_Mie_Profiles', &
+                        'IntAus', error_flag)
+    if (error_flag .ne. no_error) goto 999 ! report the error and exit
+
+    call do_range_check(Num_Invalid_Clear_Rayleigh_Prof, &
+                        'Num_Invalid_Clear_Rayleigh_Prof', &
+                        'IntAus', error_flag)
+    if (error_flag .ne. no_error) goto 999 ! report the error and exit
+
+    call do_range_check(Num_Invalid_Cloud_Mie_Profiles, &
+                        'Num_Invalid_Cloud_Mie_Profiles', &
+                        'IntAus', error_flag)
+    if (error_flag .ne. no_error) goto 999 ! report the error and exit
+
+    call do_range_check(Num_Invalid_Cloud_Rayleigh_Prof, &
+                        'Num_Invalid_Cloud_Rayleigh_Prof', &
+                        'IntAus', error_flag)
+    if (error_flag .ne. no_error) goto 999 ! report the error and exit
+
+    call do_range_check(Num_Profiles_Surface_Mie, &
+                        'Num_Profiles_Surface_Mie', &
+                        'IntAus', error_flag)
+    if (error_flag .ne. no_error) goto 999 ! report the error and exit
+
+    call do_range_check(Num_Profiles_Surface_Ray, &
+                        'Num_Profiles_Surface_Ray', &
+                        'IntAus', error_flag)
+    if (error_flag .ne. no_error) goto 999 ! report the error and exit
+
+    call do_range_check(Num_Valid_Clear_Winds_L2B_Mie, &
+                        'Num_Valid_Clear_Winds_L2B_Mie', &
+                        'IntAul', error_flag)
+    if (error_flag .ne. no_error) goto 999 ! report the error and exit
+
+    call do_range_check(Num_Valid_Clear_Winds_L2B_Ray, &
+                        'Num_Valid_Clear_Winds_L2B_Ray', &
+                        'IntAul', error_flag)
+    if (error_flag .ne. no_error) goto 999 ! report the error and exit
+
+    call do_range_check(Num_Valid_Cloud_Winds_L2B_Mie, &
+                        'Num_Valid_Cloud_Winds_L2B_Mie', &
+                        'IntAul', error_flag)
+    if (error_flag .ne. no_error) goto 999 ! report the error and exit
+
+    call do_range_check(Num_Valid_Cloud_Winds_L2B_Ray, &
+                        'Num_Valid_Cloud_Winds_L2B_Ray', &
+                        'IntAul', error_flag)
+    if (error_flag .ne. no_error) goto 999 ! report the error and exit
+
+    call do_range_check(Num_Invalid_Clear_Winds_L2B_Mie, &
+                        'Num_Invalid_Clear_Winds_L2B_Mie', &
+                        'IntAul', error_flag)
+    if (error_flag .ne. no_error) goto 999 ! report the error and exit
+
+    call do_range_check(Num_Invalid_Clear_Winds_L2B_Ray, &
+                        'Num_Invalid_Clear_Winds_L2B_Ray', &
+                        'IntAul', error_flag)
+    if (error_flag .ne. no_error) goto 999 ! report the error and exit
+
+    call do_range_check(Num_Invalid_Cloud_Winds_L2B_Mie, &
+                        'Num_Invalid_Cloud_Winds_L2B_Mie', &
+                        'IntAul', error_flag)
+    if (error_flag .ne. no_error) goto 999 ! report the error and exit
+
+    call do_range_check(Num_Invalid_Cloud_Winds_L2B_Ray, &
+                        'Num_Invalid_Cloud_Winds_L2B_Ray', &
+                        'IntAul', error_flag)
+    if (error_flag .ne. no_error) goto 999 ! report the error and exit
+
     call Fill_L2B_SPH_items(L2BC_Headers%SPH, SPH_Descriptor, &
-         int(NumMeasurements,IntAus), &
+         int(NumMeasurements,IntAul), &
          int(NumMieGroups,IntAus), int(NumRayleighGroups,IntAus), &
          int(NumMieWindResults,IntAul), int(NumRayleighWindResults,IntAul), &
          int(NumMieProfiles,IntAus), int(NumRayleighProfiles,IntAus), &
@@ -2724,7 +2853,12 @@ contains
     IF (error_flag .ne. no_error) return
 
     call logmsg(log_debug,"Fill_L2B_Headers: Filled L2B items in L2BC_SPH")
+    return
 
+999 call logmsg(log_error,'ERROR in Fill_L2B_SPH: '//&
+         'this data can not be stored in the current L2B file format!')
+    return
+    
   end subroutine Fill_L2B_SPH
     !  #]
   subroutine Fill_L2C_SPH(L2BC_Headers, &
@@ -2734,16 +2868,16 @@ contains
        Num_Invalid_Cloud_Winds_L2C_Mie, Num_Invalid_Cloud_Winds_L2C_Ray, &
        error_flag)
     !  #[
-    TYPE(L2BC_HDR_DataType), intent(inout) :: L2BC_Headers  ! input/output
-    integer,  intent(in)  :: Num_Valid_Clear_Winds_L2C_Mie ! input
-    integer,  intent(in)  :: Num_Valid_Clear_Winds_L2C_Ray ! input
-    integer,  intent(in)  :: Num_Valid_Cloud_Winds_L2C_Mie ! input
-    integer,  intent(in)  :: Num_Valid_Cloud_Winds_L2C_Ray ! input
+    TYPE(L2BC_HDR_DataType), intent(inout) :: L2BC_Headers   ! input/output
+    integer,  intent(in)  :: Num_Valid_Clear_Winds_L2C_Mie   ! input
+    integer,  intent(in)  :: Num_Valid_Clear_Winds_L2C_Ray   ! input
+    integer,  intent(in)  :: Num_Valid_Cloud_Winds_L2C_Mie   ! input
+    integer,  intent(in)  :: Num_Valid_Cloud_Winds_L2C_Ray   ! input
     integer,  intent(in)  :: Num_Invalid_Clear_Winds_L2C_Mie ! input
     integer,  intent(in)  :: Num_Invalid_Clear_Winds_L2C_Ray ! input
     integer,  intent(in)  :: Num_Invalid_Cloud_Winds_L2C_Mie ! input
     integer,  intent(in)  :: Num_Invalid_Cloud_Winds_L2C_Ray ! input
-    integer, intent(out) :: error_flag                       ! output
+    integer,  intent(out) :: error_flag                      ! output
 
     ! this routine allocates and fills the L2C items in the L2BC_SPH
 
@@ -2754,6 +2888,46 @@ contains
     error_flag = no_error
 
     SPH_Descriptor = "AEOLUS_L2C_SPECIFIC_HEADER"
+
+    call do_range_check(Num_Valid_Clear_Winds_L2C_Mie, &
+                        'Num_Valid_Clear_Winds_L2C_Mie', &
+                        'IntAul', error_flag)
+    if (error_flag .ne. no_error) goto 999 ! report the error and exit
+    
+    call do_range_check(Num_Valid_Clear_Winds_L2C_Ray, &
+                        'Num_Valid_Clear_Winds_L2C_Ray', &
+                        'IntAul', error_flag)
+    if (error_flag .ne. no_error) goto 999 ! report the error and exit
+    
+    call do_range_check(Num_Valid_Cloud_Winds_L2C_Mie, &
+                        'Num_Valid_Cloud_Winds_L2C_Mie', &
+                        'IntAul', error_flag)
+    if (error_flag .ne. no_error) goto 999 ! report the error and exit
+    
+    call do_range_check(Num_Valid_Cloud_Winds_L2C_Ray, &
+                        'Num_Valid_Cloud_Winds_L2C_Ray', &
+                        'IntAul', error_flag)
+    if (error_flag .ne. no_error) goto 999 ! report the error and exit
+    
+    call do_range_check(Num_Invalid_Clear_Winds_L2C_Mie, &
+                        'Num_Invalid_Clear_Winds_L2C_Mie', &
+                        'IntAul', error_flag)
+    if (error_flag .ne. no_error) goto 999 ! report the error and exit
+    
+    call do_range_check(Num_Invalid_Clear_Winds_L2C_Ray, &
+                        'Num_Invalid_Clear_Winds_L2C_Ray', &
+                        'IntAul', error_flag)
+    if (error_flag .ne. no_error) goto 999 ! report the error and exit
+    
+    call do_range_check(Num_Invalid_Cloud_Winds_L2C_Mie, &
+                        'Num_Invalid_Cloud_Winds_L2C_Mie', &
+                        'IntAul', error_flag)
+    if (error_flag .ne. no_error) goto 999 ! report the error and exit
+    
+    call do_range_check(Num_Invalid_Cloud_Winds_L2C_Ray, &
+                        'Num_Invalid_Cloud_Winds_L2C_Ray', &
+                        'IntAul', error_flag)
+    if (error_flag .ne. no_error) goto 999 ! report the error and exit
 
     ! there is just one call now for this fill function,
     ! so all optional inputs should be converted back now into
@@ -2771,7 +2945,12 @@ contains
     IF (error_flag .ne. no_error) return
 
     call logmsg(log_debug,"Fill_L2B_Headers: Filled L2C items in L2BC_SPH")
+    return
 
+999 call logmsg(log_error,'ERROR in Fill_L2C_SPH: '//&
+         'this data can not be stored in the current L2C file format!')
+    return
+    
   end subroutine Fill_L2C_SPH
   !  #]
   !---------------------------------------------

@@ -1,5 +1,5 @@
 PROGRAM Odb2netcdf
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 use odb_module
 use odbnetcdf, only : ODB_to_netcdf
 use mpl_module

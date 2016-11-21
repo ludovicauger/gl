@@ -59,6 +59,7 @@ SUBROUTINE SUVAR(KULOUT)
 !      LF. Meunier   29-Oct-2013: Remove L_OPENMP_CV
 !      K. Yessad (July 2014): use L4DVAR, in order to avoid use of NSTOP.
 !      Y. Michel     10-Mar-2015 Local Correlation Tensor
+!      N. Bormann    01-Aug-2016 CVarBC
 !     -------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
@@ -534,6 +535,7 @@ DIAG_4DVAR%JB=0.0_JPRB
 DIAG_4DVAR%JC=0.0_JPRB
 DIAG_4DVAR%JQ=0.0_JPRB
 DIAG_4DVAR%JP=0.0_JPRB
+DIAG_4DVAR%JCVARBC=0.0_JPRB
 
 !      -----------------------------------------------------------
 

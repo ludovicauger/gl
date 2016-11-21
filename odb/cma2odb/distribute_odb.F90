@@ -7,7 +7,7 @@ SUBROUTINE DISTRIBUTE_ODB(log_io, dbase_in,           &
 
 !== The main driver to distribute observational data using ODB software
 
-USE PARKIND1  ,ONLY : JPIM,    JPRB
+USE PARKIND1  ,ONLY : JPIM,    JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE yomdb
@@ -61,8 +61,7 @@ INTEGER(KIND=JPIM)                 :: i_yyyy,     i_mm,     i_day,     i_day_inc
 INTEGER(KIND=JPIM)                 :: i_yyyy_new, i_mm_new, i_day_new, II
 character(len=100)                 :: env
 
-REAL(KIND=JPRB)                    :: ZINFO(0)
-REAL(KIND=JPRB)                    :: ZHOOK_HANDLE
+REAL(KIND=JPRD)                    :: ZHOOK_HANDLE
 
 #include "openmp_obs.h"
 
@@ -130,15 +129,15 @@ if (LECMWF .and. trim(dbase_in) == 'CCMA' .OR. LMONITOR_OBSTATFC) then
   num_time_slots = 0
   iret=0
 !*AF BEGIN CHANGES 13/04/2010
-  CALL GETDB('TIME_INFO',0,iret,info,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
+  CALL GETDB('TIME_INFO',0,iret,info,0,-1,-1,-1,-1,-1,-1)
   kandat = int(ROBDDR(1, MDB_ANDATE_AT_DESC))  ! because andate@desc is the same for all rows
   kantim = int(ROBDDR(1, MDB_ANTIME_AT_DESC))
   i_start_date=int(ROBDDR(1, MDB_INIDATE_AT_DESC))
   i_start_time=int(ROBDDR(1, MDB_INITIME_AT_DESC))
   num_time_slots=int(ROBDDR(1, MDB_NUMTSL_AT_DESC))
-  CALL PUTDB('TIME_INFO',0,iret,info,0,ZINFO,0)
+  CALL PUTDB('TIME_INFO',0,iret,info,0)
   iret=0
-  CALL GETDB('TIME_INFO',1,iret,info,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
+  CALL GETDB('TIME_INFO',1,iret,info,0,-1,-1,-1,-1,-1,-1)
   if (iret > 0) then
     if (num_time_slots <= 0) then
       CALL ref_time(i_start_date,i_start_time,init_ref_time)
@@ -151,7 +150,7 @@ if (LECMWF .and. trim(dbase_in) == 'CCMA' .OR. LMONITOR_OBSTATFC) then
         i_time_delta = iend_ref_time - init_ref_time
       endif
     endif
-    CALL PUTDB('TIME_INFO',1,iret,info,0,ZINFO,0)
+    CALL PUTDB('TIME_INFO',1,iret,info,0)
   endif
 
   MIN_YEAR = i_yyyy  ! Needed in REF_TIME-subroutine
@@ -192,8 +191,7 @@ end if
       iversion=0                            ! we process one (obstype,codetype,sensor) at a time
    end if
 
-  CALL GETDB('OBSDIST', iversion, nb_rows, info, 0, ZINFO, 0, &
-           & -1, MDIDB, -1, -1, -1, -1) 
+  CALL GETDB('OBSDIST', iversion, nb_rows, info, 0, -1, MDIDB, -1, -1, -1, -1) 
 !*AF  write(0,*) 'DISTRIBUTE_ODB OBSDIST nb_rows = ', nb_rows
 !*AF
 ! Loop over various (codetype,obstype,sensor)
@@ -221,7 +219,7 @@ end if
           iwindow_offset(II) = -1               
        ENDDO
     end if
-    CALL PUTDB('OBSDIST', iversion, iret, info, 0, ZINFO, 0)
+    CALL PUTDB('OBSDIST', iversion, iret, info, 0)
 ! Get list of pools having distribtype = 1
     if (trim(dbase_in) .eq. 'CCMA') then     ! we process at the same time all pools having distribtype = 1
        allocate(poolno_list(nb_rows,vnproc))
@@ -237,8 +235,7 @@ end if
        do i= 1, nb_rows
          iret = 0
 ! for each (obstype,codetype,sensor), I will get the list of pools
-         CALL GETDB('OBSDIST_POOLNO', 0, iret, info, 0, ZINFO, 0, &
-                  & -1, -1, -1, iobstype(i), icodetype(i), isensor(i)) 
+         CALL GETDB('OBSDIST_POOLNO', 0, iret, info, 0, -1, -1, -1, iobstype(i), icodetype(i), isensor(i)) 
 !*AF         write(0,*) 'iobstype(i), icodetype(i), isensor(i) = ', iobstype(i), icodetype(i), isensor(i)
 !*AF         write(0,*) 'OBSDIST_POOLNO = ', iret
          if (iret > 0) then
@@ -252,7 +249,7 @@ end if
             end do
 !*AF            write(0,*) 'isensor = ', isensor(i), poolno_list(i, 1), &
 !*AF                                                 poolno_list(i, nb_lpools) 
-            CALL PUTDB('OBSDIST_POOLNO', 0, iret, info, 0, ZINFO, 0)
+            CALL PUTDB('OBSDIST_POOLNO', 0, iret, info, 0)
          end if
        end do
     end if

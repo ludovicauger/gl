@@ -48,7 +48,7 @@
 !2345678901234567890123456789012345678901234567890123456789012345678901234567890
 !===============================================================================
 
-      USE PARKIND1  ,ONLY : JPIM     ,JPRB
+      USE PARKIND1  ,ONLY : JPIM     ,JPRD
       USE BUFR_MODULE
 
       IMPLICIT NONE
@@ -84,12 +84,12 @@
       
       ! scalar reals
       
-      REAL    (KIND=JPRB) :: ZLAT         ! latitude (used for screening)     
-      REAL    (KIND=JPRB) :: ZLON         ! longitude ( "               )
+      REAL    (KIND=JPRD) :: ZLAT         ! latitude (used for screening)     
+      REAL    (KIND=JPRD) :: ZLON         ! longitude ( "               )
           
       ! vector reals
       
-      REAL    (KIND=JPRB), DIMENSION (KVALS)  :: ZVALUES (KVALS) 
+      REAL    (KIND=JPRD), DIMENSION (KVALS)  :: ZVALUES (KVALS) 
                                            ! values array  
       
       ! logicals
@@ -232,9 +232,9 @@ MaxLen_Values = 20000
                     IFOV  = VALUES (IOFF+13)            ! scan position
 
 ! Fix for too large values of VALUES
-                      IF(VALUES (IOFF+12) > 1.0E9_JPRB)THEN
+                      IF(VALUES (IOFF+12) > 1.0E9_JPRD)THEN
                         write(0,*)'Scanline number missing in bufr file:',VALUES (IOFF+12), I_MESSAGE, IK
-                        ISCAN=-99999_JPRB
+                        ISCAN=-99999_JPRD
                       ELSE
                         ISCAN = VALUES (IOFF+12)            ! scan line
                       ENDIF
@@ -278,7 +278,7 @@ Check_TBS:       IF( ANY( VALUES(IOFF+44:IOFF+62:2) > 350.0 .OR.  &
                   
 Check_validity:  IF (ZLAT  <=  90.0  .AND. ZLAT  >=  -90.0 .AND. &
                 &   ZLON  <= 180.0  .AND. ZLON  >= -180.0 .AND. &
-                &   ISCAN /= -99999_JPRB .AND. &
+                &   ISCAN /= -99999_JPRD .AND. &
                 &   MOD (ISCAN,I_LINE_THIN) == 0          .AND. &
                 &   MOD (IFOV ,I_FOV_THIN ) == 0          .AND. &
                 &   ISCAN_TYPE == 1                       .AND. &

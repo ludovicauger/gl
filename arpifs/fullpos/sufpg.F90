@@ -79,7 +79,7 @@ IMPLICIT NONE
 
 !-----------------------------------------------------------------------
 
-TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
+TYPE(GEOMETRY), INTENT(IN) :: YDGEOMETRY
 CHARACTER (LEN = 39) :: CL
 INTEGER(KIND=JPIM) :: IERR, J, JGL, JLEV, IEGP
 LOGICAL :: LLESAME

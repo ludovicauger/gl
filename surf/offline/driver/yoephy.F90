@@ -58,6 +58,9 @@ LOGICAL :: LECTESSEL ! CTESSEL
 LOGICAL :: LEAGS    ! AGS for CO2&Evap
 REAL(KIND=JPRB) :: RLAIINT
 LOGICAL :: LECLIM10D ! 10-day clim interpolation
+LOGICAL :: LESNML  ! Multi-layer snow activated 
+LOGICAL :: LEINTWIND  ! Interpolate wind to match T/Q level 
+LOGICAL :: LELIMITSK5 ! limit skin temperature tile 5 to Zero 
 
 !     REFERENCE.
 !     ----------

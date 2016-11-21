@@ -18,5 +18,5 @@ CREATE VIEW obsort_scatt_body AS
      AND  paral($pe, target)
      AND  scatt_body.len > 0
      AND  scatt_body.len == body.len
-
+     ORDERBY seqno
 ;

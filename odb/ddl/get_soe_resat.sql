@@ -15,6 +15,7 @@ CREATE VIEW get_soe_resat AS
          methane_correction UPDATED,        // r/o
          surface_height,        // r/o
          retrtype,
+         cloud_top_press UPDATED,
   FROM   timeslot_index, index, hdr, sat, resat
   WHERE (($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot))
     AND kset = $kset

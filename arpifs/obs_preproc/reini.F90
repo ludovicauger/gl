@@ -28,7 +28,7 @@ SUBROUTINE REINI
 
 !     ------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM, JPRB
+USE PARKIND1 , ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIMO  , ONLY : NOBTOT
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
@@ -40,7 +40,6 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: ILEV, INFO(1), IRET, JOBS
 
-REAL(KIND=JPRB) :: ZINFO(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fcobs.func.h"
@@ -68,8 +67,7 @@ ENDIF
 !           1.1   FETCH DATA FROM DATABASE
 
 IRET = 0
-CALL GETDB('REINI', 0, IRET, INFO, 0,ZINFO,0, &
- & -1, -1, -1, -1, -1, -1)  
+CALL GETDB('REINI', 0, IRET, INFO, 0, -1, -1, -1, -1, -1, -1)  
 
 IF (IRET /= NOBTOT) THEN
   WRITE(NULERR,'('' ** INCONSISTENT NO. OF OBSERVATIONS FROM GETDB'')')
@@ -123,7 +121,7 @@ ENDIF
 !*
 !           4.   UPDATE DATABASE
 
-CALL PUTDB('REINI', 0, IRET, INFO, 0,ZINFO,0)
+CALL PUTDB('REINI', 0, IRET, INFO, 0)
 
 !*
 !     ------------------------------------------------------------------

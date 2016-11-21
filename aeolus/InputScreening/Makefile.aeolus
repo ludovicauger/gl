@@ -40,12 +40,6 @@ include ../RBC_FileHandling/Objects.txt
 # Definition of the objects needed to read the L2B_AuxPar file
 include ../L2B_AuxPar_file_handling/Objects.txt
 
-# definition of objects related to RBC processing
-include ../RayleighBrillouinProcessing/Objects.txt
-
-# Definition of the objects needed to do BRC grouping
-include ../L1B_BRC_Grouping/Objects.txt
-
 # Definition of the objects for AMD_file_handling module
 include ../AMD_file_handling/Objects.txt
 
@@ -59,9 +53,7 @@ MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT) \
               $(MODINCFLAG)$(DEP_L1B_FILE_HANDLING) \
               $(MODINCFLAG)$(DEP_AMD_FILE_HANDLING) \
               $(MODINCFLAG)$(DEP_RBC_FILE_HANDLING) \
-              $(MODINCFLAG)$(DEP_L2B_AUXPAR_FILE_HANDLING) \
-              $(MODINCFLAG)$(DEP_RAYLEIGHBRILLOUINPROCESSING) \
-              $(MODINCFLAG)$(DEP_BRC_GROUPING)
+              $(MODINCFLAG)$(DEP_L2B_AUXPAR_FILE_HANDLING)
 MYLINKFLAGS = $(MYF90FLAGS)
 
 # executables to be made by this script
@@ -80,13 +72,11 @@ OBJECTS1     = screening_l1b_data.o \
                screening_checks.o \
                $(DEP_OBJECTS) \
                $(OBJECTS_L1B_FILE_HANDLING) \
-               $(OBJECTS_L2B_AUXPAR_FILE_HANDLING) \
-               $(OBJECTS_BRC_GROUPING)
+               $(OBJECTS_L2B_AUXPAR_FILE_HANDLING)
 OBJECTS2     = screening_rbc_data.o \
                screening_checks.o \
                $(DEP_OBJECTS) \
-               $(OBJECTS_RBC_FILE_HANDLING) \
-               $(OBJECTS_RAYLEIGHBRILLOUINPROCESSING)
+               $(OBJECTS_RBC_FILE_HANDLING)
 OBJECTS3     = screening_amd_data.o \
                screening_checks.o \
                $(DEP_OBJECTS) \
@@ -131,7 +121,6 @@ screening_l1b_data.o: screening_l1b_data.F90 screening_checks.o $(DEP_OBJECTS)
 
 # make the rbc screening module
 screening_rbc_data.o: screening_rbc_data.F90 screening_checks.o \
-                      $(OBJECTS_RAYLEIGHBRILLOUINPROCESSING) \
                       $(DEP_OBJECTS)
 
 # make the amd screening module
@@ -169,12 +158,6 @@ $(OBJECTS_L2B_AUXPAR_FILE_HANDLING):
 
 $(OBJECTS_RBC_FILE_HANDLING):
 	cd $(DEP_RBC_FILE_HANDLING); $(MAKE) -f Makefile.aeolus
-
-$(OBJECTS_RAYLEIGHBRILLOUINPROCESSING):
-	cd $(DEP_RAYLEIGHBRILLOUINPROCESSING); $(MAKE) -f Makefile.aeolus
-
-$(OBJECTS_BRC_GROUPING):
-	cd $(DEP_BRC_GROUPING); $(MAKE) -f Makefile.aeolus
 
 #--------------------------------------------------------------------
 # generate the Makeoptions include file, in case it is not yet present

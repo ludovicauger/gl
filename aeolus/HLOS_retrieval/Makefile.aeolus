@@ -4,7 +4,7 @@
 #                                           #
 #    Written by:  Jos de Kloe/David Tan     #
 #    created:     31-Aug-2006               #
-#    last change: 20-Sep-2011               #
+#    last change: 16-Jun-2016               #
 #-------------------------------------------#
 
 # General settings and compiler options
@@ -58,7 +58,7 @@ include ../OpticalProperties/Objects.txt
 include ../MolScat/Objects.txt
 
 # Definition of the objects needed to do BRC grouping
-include ../L1B_BRC_Grouping/Objects.txt
+# include ../L1B_BRC_Grouping/Objects.txt
 
 # include the dependency to the support and other modules 
 # in the compiler options
@@ -74,8 +74,8 @@ MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT) \
               $(MODINCFLAG)$(DEP_LITETESTDATA) \
               $(MODINCFLAG)$(DEP_OPTICALPROPERTIES) \
               $(MODINCFLAG)$(DEP_MOLSCAT_MODULE) \
-              $(MODINCFLAG)$(DEP_DIRECTBINARYIO) \
-              $(MODINCFLAG)$(DEP_BRC_GROUPING)
+              $(MODINCFLAG)$(DEP_DIRECTBINARYIO)
+#               $(MODINCFLAG)$(DEP_BRC_GROUPING)
 MYLINKFLAGS = $(MYF90FLAGS)
 
 # executables to be made by this script
@@ -94,8 +94,8 @@ DEP_OBJECTS  = $(OBJECTS_SUPPORT) \
                $(OBJECTS_LITETESTDATA) \
                $(OBJECTS_OPTICALPROPERTIES) \
                $(OBJECTS_MOLSCAT_MODULE) \
-               $(OBJECTS_DIRECTBINARYIO) \
-               $(OBJECTS_BRC_GROUPING)
+               $(OBJECTS_DIRECTBINARYIO)
+#                $(OBJECTS_BRC_GROUPING)
 
 OBJECTS1    = hlos_retrieval.o $(DEP_OBJECTS)
 
@@ -158,8 +158,8 @@ $(OBJECTS_OPTICALPROPERTIES):
 $(OBJECTS_MOLSCAT_MODULE):
 	cd $(DEP_MOLSCAT_MODULE); $(MAKE) -f Makefile.aeolus
 
-$(OBJECTS_BRC_GROUPING):
-	cd $(DEP_BRC_GROUPING); $(MAKE) -f Makefile.aeolus
+# $(OBJECTS_BRC_GROUPING):
+#	cd $(DEP_BRC_GROUPING); $(MAKE) -f Makefile.aeolus
 
 #--------------------------------------------------------------------
 # a rule to create the Makeoptions file, in case it is missing

@@ -46,7 +46,7 @@ SUBROUTINE FLAKERAD&
 !
 ! Modules used:
 
-USE PARKIND1 , ONLY : JPIM, JPRB
+USE PARKIND1 , ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOS_FLAKE, ONLY : TFLAKE, ROPTICPAR_MEDIUM
 
@@ -65,28 +65,28 @@ INTEGER (KIND = JPIM), INTENT(IN) :: KFDIA
 
 LOGICAL, INTENT(IN):: LDLAKEPOINT (:)
 
-REAL (KIND = JPRB), INTENT(IN) :: PDEPTH_W     (:)  ! The lake depth [m]
+REAL (KIND = JPRD), INTENT(IN) :: PDEPTH_W     (:)  ! The lake depth [m]
 
-REAL (KIND = JPRB), INTENT(IN) :: PI_ATM_FLK   (:)
-REAL (KIND = JPRB), INTENT(IN) :: PH_ICE_P_FLK (:)
-REAL (KIND = JPRB), INTENT(IN) :: PH_ML_P_FLK  (:)                   
+REAL (KIND = JPRD), INTENT(IN) :: PI_ATM_FLK   (:)
+REAL (KIND = JPRD), INTENT(IN) :: PH_ICE_P_FLK (:)
+REAL (KIND = JPRD), INTENT(IN) :: PH_ML_P_FLK  (:)                   
 
 TYPE (ROPTICPAR_MEDIUM), INTENT(IN) :: POPTICPAR_WATER ! Optical characteristics of water
 TYPE (ROPTICPAR_MEDIUM), INTENT(IN) :: POPTICPAR_ICE   ! Optical characteristics of ice
 
 TYPE(TFLAKE), INTENT(IN) :: YDFLAKE
 
-REAL (KIND = JPRB), INTENT(OUT) :: PI_ICE_FLK      (:)
-REAL (KIND = JPRB), INTENT(OUT) :: PI_BOT_FLK      (:)
-REAL (KIND = JPRB), INTENT(OUT) :: PI_W_FLK        (:)
-REAL (KIND = JPRB), INTENT(OUT) :: PI_H_FLK        (:)
-REAL (KIND = JPRB), INTENT(OUT) :: PI_INTM_0_H_FLK (:)
-REAL (KIND = JPRB), INTENT(OUT) :: PI_INTM_H_D_FLK (:)
+REAL (KIND = JPRD), INTENT(OUT) :: PI_ICE_FLK      (:)
+REAL (KIND = JPRD), INTENT(OUT) :: PI_BOT_FLK      (:)
+REAL (KIND = JPRD), INTENT(OUT) :: PI_W_FLK        (:)
+REAL (KIND = JPRD), INTENT(OUT) :: PI_H_FLK        (:)
+REAL (KIND = JPRD), INTENT(OUT) :: PI_INTM_0_H_FLK (:)
+REAL (KIND = JPRD), INTENT(OUT) :: PI_INTM_H_D_FLK (:)
 
 !  Local variables of type REAL
-REAL (KIND = JPRB):: ZDEPTH_W_MAX    ! Maximum lake depth allowed
-REAL (KIND = JPRB):: ZDEPTH_W_MIN    ! Minimum lake depth allowed
-REAL (KIND = JPRB):: ZDEPTH_W
+REAL (KIND = JPRD):: ZDEPTH_W_MAX    ! Maximum lake depth allowed
+REAL (KIND = JPRD):: ZDEPTH_W_MIN    ! Minimum lake depth allowed
+REAL (KIND = JPRD):: ZDEPTH_W
 !  Local variables of type INTEGER
 INTEGER (KIND = JPIM) :: & ! Help variable(s)
   J,JPOINT                 ! DO loop index
@@ -101,15 +101,15 @@ ASSOCIATE(RH_ICE_MIN_FLK=>YDFLAKE%RH_ICE_MIN_FLK, &
 !  Start calculations
 !------------------------------------------------------------------------------
 
-ZDEPTH_W_MAX = 50.0_JPRB              ! Maximum lake depth simulated by FLAKE
-ZDEPTH_W_MIN =  2.0_JPRB              ! Minimum lake depth simulated by FLAKE
+ZDEPTH_W_MAX = 50.0_JPRD              ! Maximum lake depth simulated by FLAKE
+ZDEPTH_W_MIN =  2.0_JPRD              ! Minimum lake depth simulated by FLAKE
 
 DO JPOINT = KIDIA, KFDIA
   LAKEPOINT: IF (LDLAKEPOINT(JPOINT)) THEN ! The calculations are performed only for lake
     ZDEPTH_W=MIN(ZDEPTH_W_MAX,MAX(ZDEPTH_W_MIN,PDEPTH_W(JPOINT)))
     IF(PH_ICE_P_FLK(JPOINT).GE.RH_ICE_MIN_FLK) THEN            ! Ice exists
       PI_ICE_FLK(JPOINT) = PI_ATM_FLK(JPOINT)
-      PI_BOT_FLK(JPOINT) = 0._JPRB
+      PI_BOT_FLK(JPOINT) = 0._JPRD
       DO J=1, POPTICPAR_ICE%NBAND_OPTIC
         PI_BOT_FLK(JPOINT) = PI_BOT_FLK(JPOINT) +      & 
        & POPTICPAR_ICE%RFRAC_OPTIC(J)*                 &
@@ -122,7 +122,7 @@ DO JPOINT = KIDIA, KFDIA
     END IF 
 
     IF(PH_ML_P_FLK(JPOINT).GE.RH_ML_MIN_FLK) THEN             ! Radiation flux at the bottom of the mixed layer
-      PI_BOT_FLK(JPOINT) = 0._JPRB
+      PI_BOT_FLK(JPOINT) = 0._JPRD
       DO J=1, POPTICPAR_WATER%NBAND_OPTIC
         PI_BOT_FLK(JPOINT) = PI_BOT_FLK(JPOINT) +            & 
        & POPTICPAR_WATER%RFRAC_OPTIC(J)*                     &
@@ -133,7 +133,7 @@ DO JPOINT = KIDIA, KFDIA
       PI_H_FLK(JPOINT) = PI_W_FLK(JPOINT)
     END IF
 
-    PI_BOT_FLK(JPOINT) = 0._JPRB                              ! Radiation flux at the lake bottom
+    PI_BOT_FLK(JPOINT) = 0._JPRD                              ! Radiation flux at the lake bottom
     DO J=1, POPTICPAR_WATER%NBAND_OPTIC
       PI_BOT_FLK(JPOINT) = PI_BOT_FLK(JPOINT) +              & 
      & POPTICPAR_WATER%RFRAC_OPTIC(J)*                       &
@@ -142,11 +142,11 @@ DO JPOINT = KIDIA, KFDIA
     PI_BOT_FLK(JPOINT) = PI_W_FLK(JPOINT)*PI_BOT_FLK(JPOINT)
 
     IF(PH_ML_P_FLK(JPOINT).GE.RH_ML_MIN_FLK) THEN           ! Integral-mean radiation flux over the mixed layer
-      PI_INTM_0_H_FLK(JPOINT) = 0._JPRB
+      PI_INTM_0_H_FLK(JPOINT) = 0._JPRD
       DO J=1, POPTICPAR_WATER%NBAND_OPTIC
         PI_INTM_0_H_FLK(JPOINT) = PI_INTM_0_H_FLK(JPOINT) +                   &
        & POPTICPAR_WATER%RFRAC_OPTIC(J)/POPTICPAR_WATER%REXTINCOEF_OPTIC(J)*  &
-       & (1._JPRB - EXP(-POPTICPAR_WATER%REXTINCOEF_OPTIC(J)*PH_ML_P_FLK(JPOINT)) )
+       & (1._JPRD - EXP(-POPTICPAR_WATER%REXTINCOEF_OPTIC(J)*PH_ML_P_FLK(JPOINT)) )
       END DO 
       PI_INTM_0_H_FLK(JPOINT) = PI_W_FLK(JPOINT)*PI_INTM_0_H_FLK(JPOINT)/     &
      & PH_ML_P_FLK(JPOINT)
@@ -155,7 +155,7 @@ DO JPOINT = KIDIA, KFDIA
     END IF
     
     IF(PH_ML_P_FLK(JPOINT).LE.(ZDEPTH_W-RH_ML_MIN_FLK)) THEN   ! Integral-mean radiation flux over the thermocline
-      PI_INTM_H_D_FLK(JPOINT) = 0._JPRB 
+      PI_INTM_H_D_FLK(JPOINT) = 0._JPRD 
       DO J=1, POPTICPAR_WATER%NBAND_OPTIC
         PI_INTM_H_D_FLK(JPOINT) = PI_INTM_H_D_FLK(JPOINT) +                   &
        & POPTICPAR_WATER%RFRAC_OPTIC(J)/POPTICPAR_WATER%REXTINCOEF_OPTIC(J)*  &

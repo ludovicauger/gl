@@ -50,13 +50,13 @@ program TestClassification
   !  23-Feb-2012 J. de Kloe adapted to interface changes
   !  27-Feb-2012 J. de Kloe cleanup L2B_AuxPar usage
   !  02-Nov-2012 J. de Kloe remove unused use imports
+  !  06-Nov-2015 J. de Kloe adapt to new Opt.Prop. code by GJM
   !
   !  #]
   !  #[ Modules used:
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE LiteDataModule, only: Fill_WorkingData_With_Lite_Data
+  USE LiteDataModule, only: Fill_WorkingData_With_Lite_old
   USE OpticalProperties, only: InitOpticalProperties,&
-                               CloseOpticalProperties,&
                                Calc_Extinction, Calc_BackscatterRatio,&
                                Copy_Extinction_Rayl_to_Mie, &
                                Copy_Backsc_Ratio_Rayl_to_Mie, &
@@ -102,7 +102,7 @@ program TestClassification
                                 interp_type_linear, extrap_type_linear
   USE Logging, only: Init_Logging, program_abort, catch_error
   USE lunmanager, only: fileunit_stdout
-  USE AeolusConstants, only: Mie_Channel, Rayleigh_Channel
+  USE AeolusConstants, only: Mie_Channel, Rayleigh_Channel, N_range_gates
 
   !  #]
   !  #[ Parameter/Variable/Type declarations
@@ -117,14 +117,16 @@ program TestClassification
   integer            :: nr_BRCs_available
   integer            :: read_which_BRC
   integer            :: AllocStatus
-  integer            :: m !,r
+  integer            :: m, r
   integer(IntAus)    :: N_meas
   integer            :: nr_of_arguments, current_argument_nr
   character(len=256) :: current_argument
   logical            :: use_noclouds
   integer(IntAuc)    :: ScatRatio_Method, ScatRatio_Method2
   real(r8_)          :: Min_Altitude_for_Assuming_Rho_1
-
+  real(r8_)          :: alt_mid
+  logical            :: is_LIPAS
+  
   ! define how the measurements are organised
   ! (in 67 profiles consisting of 24 range gates each)
   integer(IntAus), parameter :: N_meas_max    = 67 ! max used nr of meas.
@@ -146,7 +148,8 @@ program TestClassification
   N_meas = N_meas_max
   error_flag = no_error
   use_noclouds = .false.
-
+  is_LIPAS = .false.
+  
   call Init_Logging("DEBUG","NOOP",error_flag)
   call catch_error(error_flag,"Init_Logging")
 
@@ -180,9 +183,9 @@ program TestClassification
 
   ! initialise the modules used by the program
 
-  call InitOpticalProperties(PartExt_Method = PartExt_Method_Old, &
-                             error_flag     = error_flag)
-  call catch_error(error_flag,"InitOpticalProperties")
+  call InitOpticalProperties() !PartExt_Method = PartExt_Method_Old, &
+                               !error_flag     = error_flag)
+  !call catch_error(error_flag,"InitOpticalProperties")
 
   ! initialise the data structures used by the program
 
@@ -246,9 +249,9 @@ program TestClassification
      WorkingData%Rayleigh_Group_Results(1)%first_Meas = 1
      WorkingData%Rayleigh_Group_Results(1)%last_Meas  = N_Meas
      
-     call Fill_WorkingData_With_Lite_Data(WorkingData, filename, &
+     call Fill_WorkingData_With_Lite_old(WorkingData, filename, &
                       read_which_BRC, nr_BRCs_available, error_flag)
-     call catch_error(error_flag,"Fill_WorkingData_With_Lite_Data")
+     call catch_error(error_flag,"Fill_WorkingData_With_Lite_old")
 
      DO m=1,N_meas
         call Match_Mie_And_Rayleigh_Bins(WorkingData, m, error_flag)
@@ -257,6 +260,60 @@ program TestClassification
 
      calibr_on_upper_bin = .true.
 
+     DO m=1,N_meas
+        DO r=1,N_range_gates
+           alt_mid = &
+                (WorkingData%Meas_Level_Data(m)%&
+                     RayleighMeas%RangeGate(r)%alt_bottom_from_geoid + &
+                 WorkingData%Meas_Level_Data(m)%&
+                     RayleighMeas%RangeGate(r)%alt_top_from_geoid     )*0.5_r8_
+           WorkingData%Meas_Level_Data(m)%&
+                RayleighMeas%RangeGate(r)%calc_mol_backscatter = &
+                get_ref_mol_scat(alt_mid)
+
+           if (.not. is_LIPAS) then
+              ! fill the L1B scattering_ratio field with dummy data, to be able 
+              ! to the test transferring data from Mie to Rayleigh channel
+              WorkingData%Meas_Level_Data(m)%&
+                   MieMeas%RangeGate(r)%scattering_ratio = &
+                   0.01_r8_*m + 0.0001_r8_*r
+
+              ! fill the useful signals for the Rayleigh channel with
+              ! dummy data, so the Calibration_FP_On_Upper_Bin routine
+              ! calculates a result
+              WorkingData%Meas_Level_Data(m)%&
+                   RayleighMeas%RangeGate(r)%Useful_Signal_Channel_A = &
+                   123._r8_ + 0.1234_r8_*m 
+              WorkingData%Meas_Level_Data(m)%&
+                   RayleighMeas%RangeGate(r)%Useful_Signal_Channel_B = &
+                   123._r8_ - 0.0987_r8_*m
+
+              ! fill pointing data for the Rayleigh channel with
+              ! dummy data, so the Calibration_FP_On_Upper_Bin routine
+              ! calculates a result
+              WorkingData%Meas_Level_Data(m)%&
+                   RayleighMeas%RangeGate(r)%satRange_bottom = &
+                   405.1e3_r8_ + 12.34_r8_*m ! [m]
+              WorkingData%Meas_Level_Data(m)%&
+                   RayleighMeas%RangeGate(r)%IncAngle_bottom = &
+                   37.2_r8_ + 0.1122_r8_*m ! [deg]
+              !WorkingData%Meas_Level_Data(m)%&
+              !     RayleighMeas%RangeGate(r)%AziAngle = &
+              !     87.3_r8_ + 0.001_r8_*m ! [deg]
+
+              ! fill met data for the Rayleigh channel with
+              ! dummy data, so the Calibration_FP_On_Upper_Bin routine
+              ! calculates a result
+              WorkingData%Meas_Level_Data(m)%RayleighMeas%RangeGate(r)%P = &
+                   23.4_r8_  + 1.23_r8_*m! [Pa]
+              WorkingData%Meas_Level_Data(m)%RayleighMeas%RangeGate(r)%T = &
+                   220.0_r8_ - 2.34_r8_*m! [K]
+
+           end if
+        END DO
+     END DO
+
+     
      ! ====  1.  FP calibration on upper bin
      calibration_and_solid_angle = missing_indicator_FAdoxy
      !IF (calibr_on_upper_bin) THEN
@@ -370,8 +427,9 @@ program TestClassification
 
      ! delete the WorkingData structure, it will be allocated again for
      ! the next BRC after reading the next BRC from the L1B file.
-     call DeleteWorkingData(WorkingData)
-
+     call DeleteWorkingData(WorkingData, error_flag)
+     call catch_error(error_flag,"DeleteWorkingData")
+     
      ! as test, just loop once
      ! exit brc_loop
 
@@ -385,10 +443,12 @@ program TestClassification
 
   ! free allocated memory when done
   call Delete_L1B_BRC_DataStructure(L1B)
-  call DeleteWorkingData(WorkingData)
-  call delete_profile(BackscRatio_Thresh_Profile)
+  !call DeleteWorkingData(WorkingData, error_flag)
+  !call catch_error(error_flag,"DeleteWorkingData")
+  
+  call delete_profile(BackscRatio_Thresh_Profile, error_flag)
+  call catch_error(error_flag,"delete_profile")
   deallocate(L2B_AuxPar%Data)
-  call CloseOpticalProperties
 
   !  #]
 end program TestClassification

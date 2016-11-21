@@ -404,60 +404,28 @@ integer, intent(inout) :: iobs_qi(:)
 end subroutine dataqc_amv
 
 subroutine dataqc_mwimg(sensor,jd,lundef,lactive,lpassive,lrejected,lbklisted,iobs_qi)
-
 ! Flags associated to Microwave imager data
 
 integer, intent(in) :: sensor, jd
 logical, intent(in) :: lundef,lactive,lpassive,lrejected,lbklisted
 integer, intent(inout) :: iobs_qi(:)
-real    :: zobp37, zfgp37, zsm, zlimit
+integer :: icldflg
 logical :: lused, lpass
 
-   if (iobp37/=nindef .and. ifgp37/=nindef) then
-
 !     Usage status
-     lused=.false.
-     lpass=.false.
-     if (.not.lundef .and. .not.lpassive .and. (lactive.and..not.lrejected)) lused=.true.
-     if (.not.lundef .and. (lactive.and.lpassive)) lpass=.true.
+      lused=.false.
+      lpass=.false.
+      if (.not.lundef .and. .not.lpassive .and. (lactive.and..not.lrejected)) lused=.true.
+      if (.not.lundef .and. (lactive.and.lpassive)) lpass=.true.
 
-     zobp37=rfbk(jd,iobp37)
-     zfgp37=rfbk(jd,ifgp37)
-     zsm=rfbk(jd,imodlsm)
+      icldflg=mfbk(jd,itbcloud)
 
-     if (zsm .le. 0.5) then
-       if (sensor==15) then        !MHS
-         zlimit=3.
-       elseif (sensor==63) then     !AMSR2
-         zlimit=0.06
-       elseif (sensor==10) then    !SSMIS
-         zlimit=0.07
-       elseif (sensor==71) then     !GMI
-         zlimit=0.05
-       elseif (sensor==3) then     !AMSUA
-         zlimit=0.06
-       endif
-     else
-       if (sensor==15) then        !MHS
-         zlimit=0.0
-       elseif (sensor==63) then     !AMSR2
-         zlimit=-999.    !Not applicable
-       elseif (sensor==10) then    !SSMIS
-         zlimit=-3.
-       elseif (sensor==71) then     !GMI
-         zlimit=-999.    !Not applicable
-       elseif (sensor==3) then     !AMSUA
-         zlimit=-999.    !Not applicable
-       endif
-     endif
+      if (.not.btest(icldflg,4) .and. .not.btest(icldflg,5) ) then
+        iobs_qi(1)=1
+        if (lused)  iobs_qi(2)=1
+        if (lpass)  iobs_qi(3)=1
+      endif
 
-
-     if (abs(zobp37)/=abs(rindef) .and. abs(zfgp37)/=abs(rindef) .and. zobp37 .lt. zlimit .and. zfgp37 .lt. zlimit) then
-       iobs_qi(1)=1
-       if (lused)  iobs_qi(2)=1
-       if (lpass)  iobs_qi(3)=1
-     endif
-   endif
 end subroutine dataqc_mwimg
 
 subroutine dataqc_o3(jd,nbchan,iobs_qi)

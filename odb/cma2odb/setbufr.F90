@@ -36,7 +36,7 @@ SUBROUTINE SETBUFR(KOUT)
 !-----------------------------------------------------------------------
 
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM
 
 USE COMBUFR  , ONLY : NBUCDL   ,NBUEDL   ,NBUDLEN  ,NBUDYEA  ,&
             &NBUDMON  ,NBUDDAY  ,NBUDHOU  ,NBUDMIN

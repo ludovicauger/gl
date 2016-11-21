@@ -93,6 +93,7 @@ module WriteL2BCdata
   ! 28-Feb-2014 J. de Kloe apply directbinaryio fileunits to allow buffering
   !                        (and remove inquire statements as a bonus)
   ! 02-Dec-2014 J. de Kloe split schema namespace and version (AE-IPF-191)
+  ! 19-Nov-2015 J. de Kloe change log levels as suggested by PDGS
   !
   !  #]
   !  #[ Modules used:
@@ -280,8 +281,8 @@ contains
 
     L2BC_string=set_L2BC_string(L2C_flag_local)
 
-    call logmsg(log_info,"WriteL2BCfile: Writing "//L2BC_string//&
-                         " output file...")
+    call logmsg(log_progress,"WriteL2BCfile: Writing "//L2BC_string//&
+                " output file...")
 
     ! Write the DBL file including MPH, SPH, and data and figure out size
 

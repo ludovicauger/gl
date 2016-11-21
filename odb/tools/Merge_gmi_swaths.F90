@@ -34,13 +34,13 @@ program merge_gmi_swaths
     integer(kind=4)     :: myproc,nproc,pid,tid,numthreads
     integer             :: ipool, npools_old, npools
 
-    integer             :: nrows_hdr, nrows_body, nrows_sat, nrows_radiance, ncols
+    integer             :: nrows_hdr, nrows_body, nrows_sat, nrows_radiance, nrows_radiance_body, ncols
     integer             :: nrows_this_pool
     integer, parameter  :: nchans=13
     integer             :: n_matches
     integer             :: nhdr_rows_s1,nbody_rows_s1, nhdr_rows_s2, nbody_rows_s2
-    integer             :: mdb_lat,mdb_lon,mdb_obsvalue, mdb_time, mdb_vertco_reference_1
-    real(8),allocatable :: hdr(:,:),body(:,:),sat(:,:),radiance(:,:),new_data(:,:)
+    integer             :: mdb_lat,mdb_lon,mdb_obsvalue, mdb_time, mdb_vertco_reference_1, mdb_zenith_by_channel
+    real(8),allocatable :: hdr(:,:),body(:,:),sat(:,:),radiance(:,:),new_data(:,:),radiance_body(:,:)
 
     real, allocatable   :: latlontime_s1(:,:), latlontime_s2(:,:)
     real, allocatable   :: ch1_obsvalues(:)
@@ -73,10 +73,14 @@ program merge_gmi_swaths
     rc = ODB_getsize(h, '@body', nrows_body, ncols, poolno=ipool)
     allocate(body(nrows_body,0:ncols))
 
+    rc = ODB_getsize(h, '@radiance_body', nrows_radiance_body, ncols, poolno=ipool)
+    allocate(radiance_body(nrows_radiance_body,0:ncols))
+
     rc = ODB_get(h, '@hdr', hdr, nrows_hdr, poolno=ipool)
     rc = ODB_get(h, '@body', body, nrows_body, poolno=ipool)
     rc = ODB_get(h, '@sat', sat, nrows_sat, poolno=ipool)
     rc = ODB_get(h, '@radiance', radiance, nrows_radiance, poolno=ipool)
+    rc = ODB_get(h, '@radiance_body', radiance_body, nrows_radiance_body, poolno=ipool)
 
     ! Pick up indices of the columns we are interested in
     names(1) = 'lat'
@@ -96,6 +100,13 @@ program merge_gmi_swaths
     rc = ODB_varindex(h, '@body', names, idx)
     mdb_obsvalue = idx(1)                ! corresponding to names(1)==obsvalue@body
     mdb_vertco_reference_1 = idx(2)      ! corresponding to names(2)==vertco_reference_1@body
+
+    ! Pick up column indexes of obsvalue, vertco_reference_1 from body table
+    names(1) = 'zenith_by_channel'
+   
+    rc = ODB_varindex(h, '@radiance_body', names(1:1), idx(1:1))
+    mdb_zenith_by_channel = idx(1)                ! corresponding to names(1)==zenith_by_channel@radiance_body
+
 
 
     ! Find division between Swath 1 and Swath 2 data
@@ -167,6 +178,7 @@ program merge_gmi_swaths
                     i_body_s2 = (i_hdr_s2-1) * nchans
                     ! Copy obsvalues from s2 to matching location in s1
                     body(i_body_s1+10:i_body_s1+13,mdb_obsvalue) = body(i_body_s2+10:i_body_s2+13,mdb_obsvalue)
+                    radiance_body(i_body_s1+10:i_body_s1+13,mdb_zenith_by_channel) = radiance_body(i_body_s2+10:i_body_s2+13,mdb_zenith_by_channel)
                     ! Increment both swath 1 and swath 2
                     i_s1 = i_s1 + 1
                     i_s2 = i_s2 + 1
@@ -192,6 +204,14 @@ program merge_gmi_swaths
         allocate(new_data(nrows_this_pool,0:ncols))
         new_data = body(irow_this_pool_start:irow_this_pool_start+nrows_this_pool-1,:)
         rc = ODB_put(h, '@body',new_data, nrows_this_pool, ncols, poolno=ipool)
+        deallocate(new_data)
+
+        rc = ODB_getsize(h, '@radiance_body', nrows_this_pool, ncols, poolno=ipool)
+        rc = ODB_remove(h, '@radiance_body', poolno=ipool)
+        allocate(new_data(nrows_this_pool,0:ncols))
+        new_data = radiance_body(irow_this_pool_start:irow_this_pool_start+nrows_this_pool-1,:)
+        rc = ODB_put(h, '@radiance_body',new_data, nrows_this_pool, ncols, poolno=ipool)
+
         irow_this_pool_start = irow_this_pool_start + nrows_this_pool
         deallocate(new_data)
    enddo
@@ -203,6 +223,7 @@ program merge_gmi_swaths
         rc = ODB_remove(h, '@sat', poolno=ipool)
         rc = ODB_remove(h, '@radiance', poolno=ipool)
         rc = ODB_remove(h, '@errstat', poolno=ipool)
+        rc = ODB_remove(h, '@radiance_body', poolno=ipool)
     enddo
 
     rc = ODB_close(h,save=.true.)
@@ -211,6 +232,7 @@ program merge_gmi_swaths
     deallocate(sat)
     deallocate(radiance)
     deallocate(body)
+    deallocate(radiance_body)
     deallocate(ch1_obsvalues)
     deallocate(latlontime_s1)
     deallocate(latlontime_s2)

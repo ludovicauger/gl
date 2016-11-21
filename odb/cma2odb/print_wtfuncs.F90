@@ -1,6 +1,6 @@
 SUBROUTINE print_wtfuncs(log_io, method)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM
 
 IMPLICIT NONE
 

@@ -46,6 +46,7 @@ program L1B_ee2bufr
   !   31-Mar-2014 J. de Kloe add error check
   !   09-Jun-2015 J. de Kloe adapt to changed missing_datetime handling
   !   06-Jul-2015 J. de Kloe update to changed L1B reader
+  !   06-Oct-2015 J. de Kloe disable workarounds
   !
   !  #]
   !  #[ Modules used
@@ -343,22 +344,22 @@ program L1B_ee2bufr
              (FakeYear .eq. 0)                   ) then
            call L1B_bufr_encode( L1B_Headers, L1B, isubset, &
                                  BufrMsg, error_flag, &
-                                 workaround=.true.)
+                                 workaround=.false.)
         else
            if (.not. DateTimeMissing(FakeDateTime)) then
               call L1B_bufr_encode( L1B_Headers, L1B, isubset, &
                                     BufrMsg, error_flag, &
-                                    workaround=.true., FakeDateTime=FakeDateTime)
+                                    workaround=.false., FakeDateTime=FakeDateTime)
            end if
            if (.not. DateTimeMissing(FakeDate)) then
               call L1B_bufr_encode( L1B_Headers, L1B, isubset, &
                                     BufrMsg, error_flag, &
-                                    workaround=.true., FakeDate=FakeDate)
+                                    workaround=.false., FakeDate=FakeDate)
            end if
            if (FakeYear .ne. 0) then
               call L1B_bufr_encode( L1B_Headers, L1B, isubset, &
                                     BufrMsg, error_flag, &
-                                    workaround=.true., FakeYear=FakeYear)
+                                    workaround=.false., FakeYear=FakeYear)
            end if
         end if
 

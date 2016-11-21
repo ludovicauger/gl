@@ -16,14 +16,11 @@ real(kind=b2o_double), pointer :: body(:,:)
 
 real(kind=b2o_double) :: lat, lon
 
-integer(kind=b2o_int) :: satid
 integer(kind=b2o_int) :: date, time
 integer(kind=b2o_int) :: g_bias
 integer(kind=b2o_int), parameter :: n_variables = 8
 integer(kind=b2o_int) :: rdbflag
 integer(kind=b2o_int) :: iobs, jobs
-integer(kind=b2o_int) :: start
-integer(kind=b2o_int) :: time_period
 
 character(len=16) :: statid
 
@@ -125,7 +122,6 @@ subroutine set_variable(handle, descriptor, varno)
     integer(kind=b2o_int) :: ppcode
     integer(kind=b2o_int) :: rdbflag
     real(kind=b2o_double) :: press
-    real(kind=b2o_double) :: obsvalue
     real(kind=b2o_double) :: hook_handle
 
     if (lhook) call dr_hook("b2o_convert_metar:set_variable", 0, hook_handle)
@@ -133,7 +129,6 @@ subroutine set_variable(handle, descriptor, varno)
     ppcode = 0
     rdbflag = 0
     press = 0.0_b2o_double
-    obsvalue = -nvind
 
     jobs = jobs + 1
 
@@ -143,16 +138,13 @@ subroutine set_variable(handle, descriptor, varno)
       ppcode = 1
     end if
 
-    if (descriptor /= 0) then
-        call b2o_get_rdbflag(handle, descriptor, 12, rdbflag)
-        obsvalue = b2o_get_real(handle, descriptor)
-    end if
+    call b2o_get_rdbflag(handle, descriptor, 12, rdbflag)
 
     body(jobs,j_varno) = varno
     body(jobs,j_vertco_type) = g_gpheight
     body(jobs,j_press) = press
     body(jobs,j_rdbflag) = rdbflag
-    body(jobs,j_obsvalue) = obsvalue
+    body(jobs,j_obsvalue) = b2o_get_real(handle, descriptor)
     conv_body(jobs,idx_conv_body%n_ppcode) = ppcode
 
     if (lhook) call dr_hook("b2o_convert_metar:set_variable", 1, hook_handle)

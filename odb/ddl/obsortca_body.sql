@@ -17,4 +17,5 @@ CREATE VIEW obsortca_body AS
     AND (timeslot = 4) AND (obstype NOT IN ($satem,$scatt,$limb))
     AND ($all = 2 OR obstype IN ($synop,$dribu,$temp,$pilot,$paob))
     AND  paral($pe, target)
+    ORDERBY seqno
 ;

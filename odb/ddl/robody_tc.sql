@@ -16,6 +16,7 @@ CREATE VIEW robody_tc AS     // Time correlation; READONLYBODY-part
          final_obs_error  READONLY,// r/o
          fg_error         READONLY,// r/o
          actual_depar,  // use to store departure (massaged by qc)
+         actual_ndbiascorr UPDATED,    // to pass actual bias correction from onse subroutine to another (work ODB column)
     FROM index, hdr, body, errstat
    WHERE obstype = $synop
       OR obstype = $dribu

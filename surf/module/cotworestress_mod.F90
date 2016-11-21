@@ -341,7 +341,9 @@ ZIA(:)=0.0_JPRB  ! To secure unconditioned use in CCETR
      ZRHO(JL)=PAPHM1(JL)/( RD*PTM1(JL)*(1._JPRB+RETV*PQM1(JL)))
      !ZDSP=MAX(0._JPRB,PQS-PQM1-PEVAP*PRAQ/ZRHO)
      ! bug correction S.lafont  PEVAP is <0 so it is +PEVAP 
-     PDSP(JL)=MAX(0._JPRB,PQS(JL)-PQM1(JL)+PEVAP(JL)*PRAQ(JL)/ZRHO(JL))
+     !PDSP(JL)=MAX(0._JPRB,PQS(JL)-PQM1(JL)+PEVAP(JL)*PRAQ(JL)/ZRHO(JL))
+     ! Limit PEVAP to evaporation only - avoid deposition, very small impact but with failures in single precision 
+     PDSP(JL)=MAX(0._JPRB,PQS(JL)-PQM1(JL)+MIN(0._JPRB,PEVAP(JL))*PRAQ(JL)/ZRHO(JL))     
 
      ! Atmospheric concentration for CO2, not taking into account the aerodynamic
      ! resistance for CO2, since we work with a respiration calibration  

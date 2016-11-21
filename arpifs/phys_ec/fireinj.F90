@@ -1,11 +1,10 @@
-SUBROUTINE FIREINJ(YDGEOMETRY,YDSURF,KIDIA  , KFDIA , KLON, KLEV, KSTGLO, KTRAC, KCHEM, KFLDX, KLEVX, PDELP, PAPHIF,&
-      & PFLUX ,PTENC,PINJF, PBLH, PCO2F, PCH4F, PEXTRA) 
+SUBROUTINE FIREINJ(YDGEOMETRY, YDSURF, KIDIA, KFDIA, KLON, KLEV, KSTGLO, KTRAC, PDELP, PAPHIF,&
+      & PFLUX ,PTENC,PINJF, PBLH, PCO2F, PCH4F) 
 
 !* DESCRIPTION 
 !     ----------
 !   Injection of raised emissions for biomass burning emissions 
-!   For reactive and greenhouse gases
-!   change tendency at prescribed level, set flux to zero (GRG) or 
+!   For greenhouse gases
 !   take away fire contribution to surface flux (GHG)
 !
 !* INTERFACE.
@@ -37,6 +36,7 @@ SUBROUTINE FIREINJ(YDGEOMETRY,YDSURF,KIDIA  , KFDIA , KLON, KLEV, KSTGLO, KTRAC,
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 2013-09-26
+!        J. Flemming : Jan. 2016, move chemistry part to routine fireinj_chem 
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE SURFACE_FIELDS_MIX , ONLY : TSURF
@@ -46,8 +46,7 @@ USE YOM_YGFL  , ONLY : YGFL
 USE YOMGRIB   , ONLY : NGRBGHG
 USE YOMRIP   , ONLY : YRRIP
 USE YOMCST   , ONLY : RG, RDAY , RPI, RA
-USE YOMLUN   , ONLY : NULOUT, NULERR
-USE YOMCHEM  , ONLY : YRCHEM, IEXTR_EM
+USE YOMCOMPO , ONLY : YRCOMPO
 USE YOMPHY2  , ONLY : YRPHY2
 
 
@@ -58,20 +57,18 @@ IMPLICIT NONE
 !*       0.1  ARGUMENTS
 !             ---------
 
-TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
-TYPE(TSURF), INTENT(INOUT) :: YDSURF
-INTEGER(KIND=JPIM),INTENT(IN) :: KIDIA , KFDIA , KLON , KLEV, KTRAC, KFLDX, KLEVX
-INTEGER(KIND=JPIM),INTENT(IN) :: KCHEM(YGFL%NCHEM)
-INTEGER(KIND=JPIM),INTENT(IN) :: KSTGLO
-REAL(KIND=JPRB) ,INTENT(IN)   :: PDELP(KLON,KLEV)
-REAL(KIND=JPRB),INTENT(IN)    :: PAPHIF(KLON,KLEV) 
-REAL(KIND=JPRB),INTENT(IN)    :: PINJF(KLON) 
-REAL(KIND=JPRB),INTENT(IN)    :: PBLH(KLON) 
-REAL(KIND=JPRB),INTENT(IN)    :: PCO2F(KLON) 
-REAL(KIND=JPRB),INTENT(IN)    :: PCH4F(KLON) 
-REAL(KIND=JPRB),INTENT(INOUT) :: PTENC(KLON,KLEV,KTRAC) 
-REAL(KIND=JPRB),INTENT(INOUT) :: PFLUX(KLON,KTRAC) 
-REAL(KIND=JPRB),INTENT(INOUT) :: PEXTRA(KLON,KLEVX,KFLDX)
+TYPE(GEOMETRY)    ,INTENT(IN)    :: YDGEOMETRY
+TYPE(TSURF)       ,INTENT(INOUT) :: YDSURF
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA , KFDIA , KLON , KLEV, KTRAC
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELP(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHIF(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PINJF(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PBLH(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCO2F(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCH4F(KLON) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENC(KLON,KLEV,KTRAC) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFLUX(KLON,KTRAC)
 !
 !*       0.5   LOCAL VARIABLES
 !              ---------------
@@ -102,7 +99,7 @@ ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM, &
   & YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP, YDCSGLEG=>YDGEOMETRY%YRCSGLEG)
 ASSOCIATE(NCHEM=>YGFL%NCHEM, NGHG=>YGFL%NGHG, YCHEM=>YGFL%YCHEM, &
  & YGHG=>YGFL%YGHG, &
- & LCHEM_DIA=>YRCHEM%LCHEM_DIA, &
+ & LCHEM_DIA=>YRCOMPO%LCHEM_DIA, &
  & NDGLG=>YDDIM%NDGLG, &
  & NLOENG=>YDGEM%NLOENG, &
  & NGLOBALAT=>YDMP%NGLOBALAT, &
@@ -113,6 +110,8 @@ ASSOCIATE(NCHEM=>YGFL%NCHEM, NGHG=>YGFL%NGHG, YCHEM=>YGFL%YCHEM, &
 ! Diurnal cycle
 
 ZRAD2DEG= 180._JPRB/RPI
+! ZDLAT is not set !!!
+ZDLAT=0.0_JPRB
 
 DO JL=KIDIA,KFDIA
   IGLGLO=NGLOBALAT(KSTGLO+JL-1)
@@ -138,57 +137,6 @@ ENDDO
 
 ! for a list of species with biomass burning emissions
 JT = -999_JPIM
-
-!-----------------------------------------------------------------------
-!----------------For Reactive Gases-------------------------------------
-!-----------------------------------------------------------------------
-
-!WRITE(NULERR,*) 'MAXINJ=',MAXVAL(PINJF(KIDIA:KFDIA)),'MAXPBL=',MAXVAL(PBLH(KIDIA:KFDIA))
-IF (NCHEM > 0) THEN
- DO JT = 1, NCHEM
-  IF ((TRIM(YCHEM(JT)%CNAME) == 'CO' ) .OR. &
-    &   (TRIM(YCHEM(JT)%CNAME) == 'NO' ) .OR. &
-    &   (TRIM(YCHEM(JT)%CNAME) == 'SO2' ) .OR. &
-    &   (TRIM(YCHEM(JT)%CNAME) == 'CH3OH' ) .OR. &
-    &   (TRIM(YCHEM(JT)%CNAME) == 'ETHOH' ) .OR. &
-    &   (TRIM(YCHEM(JT)%CNAME) == 'C3H6' ) .OR. &
-    &   (TRIM(YCHEM(JT)%CNAME) == 'C3H8' ) .OR. &
-    &   (TRIM(YCHEM(JT)%CNAME) == 'TERP' ) .OR. &
-    &   (TRIM(YCHEM(JT)%CNAME) == 'ISOP' ) .OR. &
-    &   (TRIM(YCHEM(JT)%CNAME) == 'CH2O' ) .OR. &
-    &   (TRIM(YCHEM(JT)%CNAME) == 'NH3' ) .OR. &
-    &   (TRIM(YCHEM(JT)%CNAME) == 'DMS' ) .OR. &
-    &   (TRIM(YCHEM(JT)%CNAME) == 'C2H6' ) .OR. &
-    &   (TRIM(YCHEM(JT)%CNAME) == 'PAR' ) .OR. &
-    &   (TRIM(YCHEM(JT)%CNAME) == 'OLE' ) .OR. &
-    &   (TRIM(YCHEM(JT)%CNAME) == 'ETH' ) .OR. &
-    &   (TRIM(YCHEM(JT)%CNAME) == 'ALD2' )) THEN
-    !WRITE(NULERR,*)' FIREINJGRG JT=',JT
-    DO JL=KIDIA,KFDIA
-      IF (PINJF(JL) > 200._JPRB .AND. PBLH(JL) > 500._JPRB) THEN
-        IX=MINLOC( ABS( (PAPHIF(JL,1:KLEV)-PAPHIF(JL,KLEV))/RG - PINJF(JL)))
-        ILINJ1=IX(1)-1
-        ILINJ2=ILINJ1
-        ! calculate total detltap over injected levels 
-        ZDELP=0.0_JPRB
-        DO JK = ILINJ1, ILINJ2
-             ZDELP = ZDELP + PDELP(JL,JK)
-        ENDDO
-        DO JK = ILINJ1, ILINJ2
-           PTENC(JL,JK,KCHEM(JT)) = PTENC(JL,JK,KCHEM(JT)) - PFLUX(JL,KCHEM(JT)) * RG * ZDIURN(JL) / ZDELP
-        ENDDO
-        ! CHEM diagnostic
-        IF (LCHEM_DIA) THEN
-          PEXTRA(JL,JT,IEXTR_EM)= PEXTRA(JL,JT,IEXTR_EM) - PFLUX(JL,KCHEM(JT)) * TSPHY
-        ENDIF
-        ! set surface fluc to zero 
-        PFLUX(JL,KCHEM(JT)) = 0.0_JPRB
-      ENDIF
-    ENDDO
-  ENDIF
- ENDDO
-ENDIF
-
 
 !-----------------------------------------------------------------------
 !----------------For Greenhouse Gases-----------------------------------

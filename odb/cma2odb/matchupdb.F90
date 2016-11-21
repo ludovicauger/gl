@@ -2,7 +2,7 @@ SUBROUTINE matchupdb(num_time_slots, &
  & LDfintraj_ECMA, LD_internal_odb2ecma, LDsink, &
  & knmxupd) 
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDB
@@ -43,14 +43,14 @@ INTEGER(KIND=JPIM) :: iobstype, icodetype, isensor, ipoolno, itsl_sensor_len, jj
 INTEGER(KIND=JPIM), parameter :: jploc_tsl    = 1
 INTEGER(KIND=JPIM), parameter :: jploc_sensor = 2
 INTEGER(KIND=JPIM), allocatable :: itsl_sensor(:,:) ! no. of distinct & *active* ATOVS-sensors x 2
-REAL(KIND=JPRB) :: ZMDI, ZINFO(0)
+REAL(KIND=JPRD) :: ZMDI
 character(len=64) ::  CLtblname,cdname
 character(len=11) :: CLmatchup_sat
 character(len=5) ::  CLmkcmarpl
 logical :: LLmkcmarpl, LL_setactivedb_omp_okay, opened_here
 INTEGER(KIND=JPIM) :: aDate, aTime, inumt, itsaved
 INTEGER(KIND=JPIM) :: ihandle, npools_ecma
-REAL(KIND=JPRB) :: ZHOOK_HANDLE, ZHTSL, ZHUPD
+REAL(KIND=JPRD) :: ZHOOK_HANDLE, ZHTSL, ZHUPD
 
 #include "openmp_obs.h"
 
@@ -132,8 +132,7 @@ npools_ecma = ODB_poolinfo(ihandle)
 iret = 0
 ipoolno = 1
 DO WHILE (ipoolno < npools_ecma .and. iret <= 0)
-  CALL GETDB('MATCHUP_PROCID', 0, iret, info, 0, ZINFO, 0, &
-            & MDIDB, MDIDB, ipoolno, MDIDB, MDIDB, MDIDB)
+  CALL GETDB('MATCHUP_PROCID', 0, iret, info, 0, MDIDB, MDIDB, ipoolno, MDIDB, MDIDB, MDIDB)
   if (iret > 0) then
     iprocid_offset = ROBSU(1,MDB_PROCID_AT_INDEX) - ipoolno + 1
   endif
@@ -143,7 +142,7 @@ ENDDO
 if (ODBMP_myproc == 1) write(0,*) 'MATCHUPDB: iprocid_offset = ',iprocid_offset
 if (ODBMP_myproc == 1) write(0,*) 'MATCHUPDB: npools_ecma    = ',npools_ecma
 
-CALL PUTDB('MATCHUP_PROCID', 0, iret, info, 0, ZINFO, 0)
+CALL PUTDB('MATCHUP_PROCID', 0, iret, info, 0)
 
 !== Get ATOVS-sensorlist from CCMA into temporary ROBSU
 
@@ -154,8 +153,7 @@ if (LLmkcmarpl) then
   iobstype = NSATEM
   icodetype = NGTHRB
   ipoolno = 1
-  CALL GETDB('MATCHUP_SENSORLIST', 0, iret, info, 0, ZINFO, 0, &
-   & MDIDB, -1, -1, iobstype, icodetype, MDIDB) 
+  CALL GETDB('MATCHUP_SENSORLIST', 0, iret, info, 0, MDIDB, -1, -1, iobstype, icodetype, MDIDB) 
 
   if (iret > 0) then
     itsl_sensor_len = iret
@@ -166,7 +164,7 @@ if (LLmkcmarpl) then
     enddo
   endif
 
-  CALL PUTDB('MATCHUP_SENSORLIST', 0, iret, info, 0, ZINFO, 0)
+  CALL PUTDB('MATCHUP_SENSORLIST', 0, iret, info, 0)
 endif
 
 
@@ -189,8 +187,7 @@ endif
   iret = 0
   info(1) = iprocid_offset
   info(2) = npools_ecma
-  CALL GETDB('MATCHUP_HDR', 0, iret, info, 2, ZINFO, 0, &
-   & MDIDB, itslot, -1, MDIDB, MDIDB, MDIDB) 
+  CALL GETDB('MATCHUP_HDR', 0, iret, info, 2, MDIDB, itslot, -1, MDIDB, MDIDB, MDIDB) 
 
   CACTIVERETR = ' '
   LACTIVERETR = .FALSE.
@@ -209,8 +206,7 @@ endif
   iret = 0
   info(1) = iprocid_offset
   info(2) = npools_ecma
-  CALL GETDB('MATCHUP_HDR', 0, iret, info, 2, ZINFO, 0, &
-   & MDIDB, itslot, -1, MDIDB, MDIDB, MDIDB) 
+  CALL GETDB('MATCHUP_HDR', 0, iret, info, 2, MDIDB, itslot, -1, MDIDB, MDIDB, MDIDB) 
 
   if (iret == 0) then
     CACTIVERETR = 'MATCHUP_HDR'
@@ -222,7 +218,7 @@ endif
     nullify(ROBSU)
   endif
   iret = 0
-  CALL PUTDB('MATCHUP_HDR', 0, iret, info, 0, ZINFO, 0)
+  CALL PUTDB('MATCHUP_HDR', 0, iret, info, 0)
 
  enddo HDR_LOOP
 
@@ -242,8 +238,7 @@ GBRAD_LOOP: do jt=jt1,jt2
   iret = 0
   info(1) = iprocid_offset
   info(2) = npools_ecma
-  CALL GETDB('MATCHUP_GBRAD', 0, iret, info, 2, ZINFO, 0, &
-   & MDIDB, itslot, -1, MDIDB, MDIDB, MDIDB)
+  CALL GETDB('MATCHUP_GBRAD', 0, iret, info, 2, MDIDB, itslot, -1, MDIDB, MDIDB, MDIDB)
 
   CACTIVERETR = ' '
   LACTIVERETR = .FALSE.
@@ -262,8 +257,7 @@ GBRAD_LOOP: do jt=jt1,jt2
   iret = 0
   info(1) = iprocid_offset
   info(2) = npools_ecma
-  CALL GETDB('MATCHUP_GBRAD', 0, iret, info, 2, ZINFO, 0, &
-   & MDIDB, itslot, -1, MDIDB, MDIDB, MDIDB)
+  CALL GETDB('MATCHUP_GBRAD', 0, iret, info, 2, MDIDB, itslot, -1, MDIDB, MDIDB, MDIDB)
 
   if (iret == 0) then
     CACTIVERETR = 'MATCHUP_GBRAD'
@@ -275,7 +269,7 @@ GBRAD_LOOP: do jt=jt1,jt2
     nullify(ROBSU)
   endif
   iret = 0
-  CALL PUTDB('MATCHUP_GBRAD', 0, iret, info, 0, ZINFO, 0)
+  CALL PUTDB('MATCHUP_GBRAD', 0, iret, info, 0)
 
  enddo GBRAD_LOOP
 
@@ -295,8 +289,7 @@ RAINGG_LOOP: do jt=jt1,jt2
   iret = 0
   info(1) = iprocid_offset
   info(2) = npools_ecma
-  CALL GETDB('MATCHUP_RAINGG', 0, iret, info, 2, ZINFO, 0, &
-   & MDIDB, itslot, -1, MDIDB, MDIDB, MDIDB)
+  CALL GETDB('MATCHUP_RAINGG', 0, iret, info, 2, MDIDB, itslot, -1, MDIDB, MDIDB, MDIDB)
 
   CACTIVERETR = ' '
   LACTIVERETR = .FALSE.
@@ -315,8 +308,7 @@ RAINGG_LOOP: do jt=jt1,jt2
   iret = 0
   info(1) = iprocid_offset
   info(2) = npools_ecma
-  CALL GETDB('MATCHUP_RAINGG', 0, iret, info, 2, ZINFO, 0, &
-   & MDIDB, itslot, -1, MDIDB, MDIDB, MDIDB)
+  CALL GETDB('MATCHUP_RAINGG', 0, iret, info, 2, MDIDB, itslot, -1, MDIDB, MDIDB, MDIDB)
 
   if (iret == 0) then
     CACTIVERETR = 'MATCHUP_RAINGG'
@@ -328,7 +320,7 @@ RAINGG_LOOP: do jt=jt1,jt2
     nullify(ROBSU)
   endif
   iret = 0
-  CALL PUTDB('MATCHUP_RAINGG', 0, iret, info, 0, ZINFO, 0)
+  CALL PUTDB('MATCHUP_RAINGG', 0, iret, info, 0)
 
  enddo RAINGG_LOOP
 
@@ -349,8 +341,7 @@ RAINGG_LOOP: do jt=jt1,jt2
   iret = 0
   info(1) = iprocid_offset
   info(2) = npools_ecma
-  CALL GETDB('MATCHUP_BODY', 0, iret, info, 2, ZINFO, 0, &
-   & MDIDB, itslot, -1, MDIDB, MDIDB, MDIDB) 
+  CALL GETDB('MATCHUP_BODY', 0, iret, info, 2, MDIDB, itslot, -1, MDIDB, MDIDB, MDIDB) 
 
   CACTIVERETR = ' '
   LACTIVERETR = .FALSE.
@@ -374,8 +365,7 @@ RAINGG_LOOP: do jt=jt1,jt2
   iret = 0
   info(1) = iprocid_offset
   info(2) = npools_ecma
-  CALL GETDB('MATCHUP_BODY', 0, iret, info, 2, ZINFO, 0, &
-   & MDIDB, itslot, -1, MDIDB, MDIDB, MDIDB) 
+  CALL GETDB('MATCHUP_BODY', 0, iret, info, 2, MDIDB, itslot, -1, MDIDB, MDIDB, MDIDB) 
 
   if (iret == 0) then
     CACTIVERETR = 'MATCHUP_BODY'
@@ -387,7 +377,7 @@ RAINGG_LOOP: do jt=jt1,jt2
     nullify(ROBSU)
   endif
   iret = 0
-  CALL PUTDB('MATCHUP_BODY', 0, iret, info, 0, ZINFO, 0)
+  CALL PUTDB('MATCHUP_BODY', 0, iret, info, 0)
 
  enddo BODY_LOOP
 
@@ -407,8 +397,7 @@ ALLSKY_BODY_LOOP: do jt=jt1,jt2
   iret = 0
   info(1) = iprocid_offset
   info(2) = npools_ecma
-  CALL GETDB('MATCHUP_ALLSKY_BODY', 0, iret, info, 2, ZINFO, 0, &
-   & MDIDB, itslot, -1, MDIDB, MDIDB, MDIDB)
+  CALL GETDB('MATCHUP_ALLSKY_BODY', 0, iret, info, 2, MDIDB, itslot, -1, MDIDB, MDIDB, MDIDB)
 
   CACTIVERETR = ' '
   LACTIVERETR = .FALSE.
@@ -432,8 +421,7 @@ ALLSKY_BODY_LOOP: do jt=jt1,jt2
   iret = 0
   info(1) = iprocid_offset
   info(2) = npools_ecma
-  CALL GETDB('MATCHUP_ALLSKY_BODY', 0, iret, info, 2, ZINFO, 0, &
-   & MDIDB, itslot, -1, MDIDB, MDIDB, MDIDB)
+  CALL GETDB('MATCHUP_ALLSKY_BODY', 0, iret, info, 2, MDIDB, itslot, -1, MDIDB, MDIDB, MDIDB)
 
   if (iret == 0) then
     CACTIVERETR = 'MATCHUP_ALLSKY_BODY'
@@ -445,7 +433,7 @@ ALLSKY_BODY_LOOP: do jt=jt1,jt2
     nullify(ROBSU)
   endif
   iret = 0
-  CALL PUTDB('MATCHUP_ALLSKY_BODY', 0, iret, info, 0, ZINFO, 0)
+  CALL PUTDB('MATCHUP_ALLSKY_BODY', 0, iret, info, 0)
 
  enddo ALLSKY_BODY_LOOP
 
@@ -454,7 +442,7 @@ ALLSKY_BODY_LOOP: do jt=jt1,jt2
 
  iupd = imxupd
 
-!$OMP PARALLEL PRIVATE(ZHUPD,jup,jt,itslot,info,ZINFO,iret,CLtblname,aDate,aTime,it_) IF (LL_setactivedb_omp_okay)
+!$OMP PARALLEL PRIVATE(ZHUPD,jup,jt,itslot,info,iret,CLtblname,aDate,aTime,it_) IF (LL_setactivedb_omp_okay)
  IF (LHOOK) CALL DR_HOOK('MATCHUP_UPDATE>OMP',0,ZHUPD)
 !$OMP DO SCHEDULE(STATIC,1)
  UPD_LOOP: do jup=1,iupd
@@ -475,8 +463,7 @@ ALLSKY_BODY_LOOP: do jt=jt1,jt2
   iret = 0
   info(1) = iprocid_offset
   info(2) = npools_ecma
-  CALL GETDB('MATCHUP_UPDATE', jup, iret, info, 2, ZINFO, 0, &
-   & MDIDB, itslot, -1, MDIDB, MDIDB, MDIDB)
+  CALL GETDB('MATCHUP_UPDATE', jup, iret, info, 2, MDIDB, itslot, -1, MDIDB, MDIDB, MDIDB)
 
   CACTIVERETR = ' '
   LACTIVERETR = .FALSE.
@@ -502,8 +489,7 @@ ALLSKY_BODY_LOOP: do jt=jt1,jt2
   iret = 0
   info(1) = iprocid_offset
   info(2) = npools_ecma
-  CALL GETDB('MATCHUP_UPDATE', jup, iret, info, 2, ZINFO, 0, &
-   & MDIDB, itslot, -1, MDIDB, MDIDB, MDIDB)
+  CALL GETDB('MATCHUP_UPDATE', jup, iret, info, 2, MDIDB, itslot, -1, MDIDB, MDIDB, MDIDB)
 
   if (iret == 0) then
     CACTIVERETR = 'MATCHUP_UPDATE'
@@ -515,7 +501,7 @@ ALLSKY_BODY_LOOP: do jt=jt1,jt2
     nullify(ROBSU)
   endif
   iret = 0
-  CALL PUTDB('MATCHUP_UPDATE', jup, iret, info, 0, ZINFO, 0)
+  CALL PUTDB('MATCHUP_UPDATE', jup, iret, info, 0)
 
  enddo TIME_UPD_LOOP
  enddo UPD_LOOP
@@ -542,8 +528,7 @@ ALLSKY_BODY_LOOP: do jt=jt1,jt2
   iret = 0
   info(1) = iprocid_offset
   info(2) = npools_ecma
-  CALL GETDB('MATCHUP_HPRIOR', 0, iret, info, 2, ZINFO, 0, &
-   & MDIDB, itslot, -1, MDIDB, MDIDB, MDIDB) 
+  CALL GETDB('MATCHUP_HPRIOR', 0, iret, info, 2, MDIDB, itslot, -1, MDIDB, MDIDB, MDIDB) 
 
   CACTIVERETR = ' '
   LACTIVERETR = .FALSE.
@@ -567,8 +552,7 @@ ALLSKY_BODY_LOOP: do jt=jt1,jt2
   iret = 0
   info(1) = iprocid_offset
   info(2) = npools_ecma
-  CALL GETDB('MATCHUP_HPRIOR', 0, iret, info, 2, ZINFO, 0, &
-   & MDIDB, itslot, -1, MDIDB, MDIDB, MDIDB) 
+  CALL GETDB('MATCHUP_HPRIOR', 0, iret, info, 2, MDIDB, itslot, -1, MDIDB, MDIDB, MDIDB) 
 
   if (iret == 0) then
     CACTIVERETR = 'MATCHUP_HPRIOR'
@@ -580,7 +564,7 @@ ALLSKY_BODY_LOOP: do jt=jt1,jt2
     nullify(ROBSU)
   endif
   iret = 0
-  CALL PUTDB('MATCHUP_HPRIOR', 0, iret, info, 0, ZINFO, 0)
+  CALL PUTDB('MATCHUP_HPRIOR', 0, iret, info, 0)
 
  enddo HPRIOR_LOOP
 !*AF endif ! if (.not.LDsink) then ...
@@ -600,7 +584,7 @@ if (LLmkcmarpl) then ! Ok, for LDsink == .TRUE., too
   icodetype = NGTHRB
   itype = icodetype * imult + iobstype
 
-!$OMP PARALLEL PRIVATE(ZHTSL,jj,itslot,isensor,iret,info,ZINFO,aDate,aTime,it_) IF (LL_setactivedb_omp_okay)
+!$OMP PARALLEL PRIVATE(ZHTSL,jj,itslot,isensor,iret,info,aDate,aTime,it_) IF (LL_setactivedb_omp_okay)
   IF (LHOOK) CALL DR_HOOK(CLmatchup_sat//'>OMP',0,ZHTSL)
 !$OMP DO SCHEDULE(STATIC,1)
   TSL_SENSOR_LOOP: do jj=1,itsl_sensor_len
@@ -623,8 +607,7 @@ if (LLmkcmarpl) then ! Ok, for LDsink == .TRUE., too
     iret = 0
     info(1) = iprocid_offset
     info(2) = npools_ecma
-    CALL GETDB(CLmatchup_sat, itype, iret, info, 2, ZINFO, 0, &
-     & MDIDB, itslot, -1, iobstype, icodetype, isensor) 
+    CALL GETDB(CLmatchup_sat, itype, iret, info, 2, MDIDB, itslot, -1, iobstype, icodetype, isensor) 
 
     CACTIVERETR = ' '
     LACTIVERETR = .FALSE.
@@ -642,8 +625,7 @@ if (LLmkcmarpl) then ! Ok, for LDsink == .TRUE., too
     iret = 0
     info(1) = iprocid_offset
     info(2) = npools_ecma
-    CALL GETDB(CLmatchup_sat, itype, iret, info, 2, ZINFO, 0, &
-     & MDIDB, itslot, -1, iobstype, icodetype, isensor) 
+    CALL GETDB(CLmatchup_sat, itype, iret, info, 2, MDIDB, itslot, -1, iobstype, icodetype, isensor) 
 
     if (iret == 0) then
       CACTIVERETR = CLmatchup_sat
@@ -655,7 +637,7 @@ if (LLmkcmarpl) then ! Ok, for LDsink == .TRUE., too
       nullify(ROBSU)
     endif
     iret = 0
-    CALL PUTDB(CLmatchup_sat, itype, iret, info, 0, ZINFO, 0)
+    CALL PUTDB(CLmatchup_sat, itype, iret, info, 0)
 
   enddo TSL_SENSOR_LOOP
 !$OMP END DO
@@ -691,8 +673,7 @@ else
     iret = 0
     info(1) = iprocid_offset
     info(2) = npools_ecma
-    CALL GETDB(CLmatchup_sat, itype, iret, info, 2, ZINFO, 0, &
-     & MDIDB, itslot, -1, NSATEM, ictype(jtype), -1)
+    CALL GETDB(CLmatchup_sat, itype, iret, info, 2, MDIDB, itslot, -1, NSATEM, ictype(jtype), -1)
 
     CACTIVERETR = ' '
     LACTIVERETR = .FALSE.
@@ -710,8 +691,7 @@ else
     iret = 0
     info(1) = iprocid_offset
     info(2) = npools_ecma
-    CALL GETDB(CLmatchup_sat, itype, iret, info, 2, ZINFO, 0, &
-     & MDIDB, itslot, -1, NSATEM, ictype(jtype), -1)
+    CALL GETDB(CLmatchup_sat, itype, iret, info, 2, MDIDB, itslot, -1, NSATEM, ictype(jtype), -1)
 
     if (iret == 0) then
       CACTIVERETR = CLmatchup_sat
@@ -723,7 +703,7 @@ else
       nullify(ROBSU)
     endif
     iret = 0
-    CALL PUTDB(CLmatchup_sat, itype, iret, info, 0, ZINFO, 0)
+    CALL PUTDB(CLmatchup_sat, itype, iret, info, 0)
 
   enddo TIME_SATTYPE_LOOP
  enddo SATTYPE_LOOP
@@ -760,7 +740,7 @@ implicit none
 INTEGER(KIND=JPIM) :: seqno_Ccma(NROWS_ROBSU,2)
 INTEGER(KIND=JPIM) :: seqno_Ecma(NROWS_ROBHDR,3)
 INTEGER(KIND=JPIM) :: jCcma, jEcma, ikey, icount, jrow, jcol
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('MATCHUP_HDR',0,ZHOOK_HANDLE)
 ikey = 1
@@ -822,7 +802,7 @@ implicit none
 INTEGER(KIND=JPIM) :: seqno_Ccma(NROWS_ROBSU,2)
 INTEGER(KIND=JPIM) :: seqno_Ecma(NROWS_ROBHDR,3)
 INTEGER(KIND=JPIM) :: jCcma, jEcma, ikey, icount, jrow, jcol
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('MATCHUP_GBRAD',0,ZHOOK_HANDLE)
 ikey = 1
@@ -880,7 +860,7 @@ implicit none
 INTEGER(KIND=JPIM) :: seqno_Ccma(NROWS_ROBSU,2)
 INTEGER(KIND=JPIM) :: seqno_Ecma(NROWS_ROBHDR,3)
 INTEGER(KIND=JPIM) :: jCcma, jEcma, ikey, icount, jrow, jcol
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('MATCHUP_RAINGG',0,ZHOOK_HANDLE)
 ikey = 1
@@ -938,7 +918,7 @@ implicit none
 INTEGER(KIND=JPIM) :: seqno_Ccma(NROWS_ROBSU,3)
 INTEGER(KIND=JPIM) :: seqno_Ecma(NROWS_ROBODY,4)
 INTEGER(KIND=JPIM) :: jCcma, jEcma, mkeys(2), icount, jrow, jcol
-REAL(KIND=JPRB) :: ZHOOK_HANDLE, Z
+REAL(KIND=JPRD) :: ZHOOK_HANDLE, Z
 
 IF (LHOOK) CALL DR_HOOK('MATCHUP_ALLSKY_BODY',0,ZHOOK_HANDLE)
 mkeys(1) = 1
@@ -1007,7 +987,7 @@ implicit none
 INTEGER(KIND=JPIM) :: seqno_Ccma(NROWS_ROBSU,3)
 INTEGER(KIND=JPIM) :: seqno_Ecma(NROWS_ROBODY,4)
 INTEGER(KIND=JPIM) :: jCcma, jEcma, mkeys(2), icount, jrow, jcol
-REAL(KIND=JPRB) :: ZHOOK_HANDLE, Z
+REAL(KIND=JPRD) :: ZHOOK_HANDLE, Z
 
 IF (LHOOK) CALL DR_HOOK('MATCHUP_BODY',0,ZHOOK_HANDLE)
 mkeys(1) = 1
@@ -1067,8 +1047,8 @@ do jcol=1,NCOLS_ROBODY
     enddo
 !*AF Change to allow matchup of any ODB columns except seqno and entryno
 !*AF Be careful to have only bitfield as we ior
-  else if (jcol /= MDBONM .and. jcol /= MDBESQN .and. jcol /= MDBASO) then
-!                  seqno@hdr        entryno@body       an_sens_obs    
+  else if (jcol /= MDBONM .and. jcol /= MDBESQN .and. jcol /= MDBASO .and. jcol /= MDBFOE .and. jcol /= MDB_QC_PGE) then
+!                  seqno@hdr        entryno@body       an_sens_obs       final_obs_error           qc_pge
 !OCL NOVREC
     do jrow=1,NROWS_ROBODY
       jEcma = seqno_Ecma(jrow,3)
@@ -1098,7 +1078,7 @@ implicit none
 INTEGER(KIND=JPIM) :: seqno_Ccma(NROWS_ROBSU,3)
 INTEGER(KIND=JPIM) :: seqno_Ecma(NROWS_ROBODY,4)
 INTEGER(KIND=JPIM) :: jCcma, jEcma, mkeys(2), icount, jrow, jcol
-REAL(KIND=JPRB) :: ZHOOK_HANDLE, Z
+REAL(KIND=JPRD) :: ZHOOK_HANDLE, Z
 
 IF (LHOOK) CALL DR_HOOK('MATCHUP_UPDATE',0,ZHOOK_HANDLE)
 mkeys(1) = 1
@@ -1165,7 +1145,7 @@ implicit none
 INTEGER(KIND=JPIM) :: seqno_Ccma(NROWS_ROBSU,3)
 INTEGER(KIND=JPIM) :: seqno_Ecma(NROWS_ROBODY,4)
 INTEGER(KIND=JPIM) :: jCcma, jEcma, mkeys(2), icount, jrow, jcol
-REAL(KIND=JPRB) :: ZHOOK_HANDLE, Z
+REAL(KIND=JPRD) :: ZHOOK_HANDLE, Z
 
 IF (LHOOK) CALL DR_HOOK('MATCHUP_HPRIOR',0,ZHOOK_HANDLE)
 mkeys(1) = 1
@@ -1232,7 +1212,7 @@ implicit none
 INTEGER(KIND=JPIM) :: seqno_Ccma(NROWS_ROBSU,2)
 INTEGER(KIND=JPIM) :: seqno_Ecma(NROWS_ROBHDR,3)
 INTEGER(KIND=JPIM) :: jCcma, jEcma, ikey, icount, jrow, jcol
-REAL(KIND=JPRB) :: ZHOOK_HANDLE, Z
+REAL(KIND=JPRD) :: ZHOOK_HANDLE, Z
 
 IF (LHOOK) CALL DR_HOOK('MATCHUP_SAT',0,ZHOOK_HANDLE)
 ikey = 1

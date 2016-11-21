@@ -81,7 +81,6 @@ INTEGER(KIND=JPIM) :: IPROD_KNMI
 
 LOGICAL :: LLMESAGE, LLTAKEN
 
-REAL(KIND=JPRB) :: ZINFO(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -107,8 +106,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SCAT_OB',0,ZHOOK_HANDLE)
 IPROD_KNMI=99
 IRET = 0
-CALL GETDB('SCAT',1,IRET,INFO,0,ZINFO,0,&
- & -1, KTSLOT, KPOOLNO, -1, -1, -1)  
+CALL GETDB('SCAT',1,IRET,INFO,0, -1, KTSLOT, KPOOLNO, -1, -1, -1)  
 IF(IRET == 0) THEN
   WRITE(NULOUT,'(''     NO REPORTS (SCAT) AVAILABLE '')')
 ELSE
@@ -222,7 +220,7 @@ ENDDO OBS_LOOP
 
 !           1.3   PUT THE DB AWAY
 
-CALL PUTDB('SCAT',1,IRET,INFO,0,ZINFO,0)
+CALL PUTDB('SCAT',1,IRET,INFO,0)
 
 !*
 !     ------------------------------------------------------------------

@@ -13,7 +13,7 @@
 
 MODULE bator_datetime_mod
 
-USE PARKIND1, ONLY     : jprb,jpib
+USE PARKIND1, ONLY     : jprd,jpib
 !USE BATOR_MODULE, ONLY : batout
 USE YOMHOOK , ONLY     : lhook, Dr_Hook
 
@@ -57,7 +57,7 @@ CONTAINS
 FUNCTION New_DateFromArray(date)
 TYPE(TDate)                      :: New_DateFromArray
 INTEGER,DIMENSION(6),INTENT(IN)  :: date
-REAL(KIND=jprb)                  :: zhook_handle
+REAL(KIND=jprd)                  :: zhook_handle
 
 IF (lhook) CALL dr_hook('New_DateFromArray',0,zhook_handle)
 
@@ -79,7 +79,7 @@ FUNCTION DateToJulien(date)
 INTEGER                         :: DateToJulien
 INTEGER,DIMENSION(6),INTENT(IN) :: date
 INTEGER                         :: AA,MM,JJ,CC
-REAL(KIND=jprb)                 :: zhook_handle
+REAL(KIND=jprd)                 :: zhook_handle
 
 IF (lhook) CALL dr_hook('DateToJulien',0,zhook_handle)
 
@@ -107,7 +107,7 @@ END FUNCTION
 FUNCTION HeureToSeconds(date)
 INTEGER                         :: HeureToSeconds
 INTEGER,DIMENSION(6),INTENT(IN) :: date
-REAL(KIND=jprb)                 :: zhook_handle
+REAL(KIND=jprd)                 :: zhook_handle
 
 IF (lhook) CALL dr_hook('HeureToSeconds',0,zhook_handle)
 
@@ -124,7 +124,7 @@ END FUNCTION
 FUNCTION DateToSeconds(jj,hh)
 INTEGER(Big)       :: DateToSeconds
 INTEGER,INTENT(IN) :: jj,hh
-REAL(KIND=jprb)    :: zhook_handle
+REAL(KIND=jprd)    :: zhook_handle
 
 IF (lhook) CALL dr_hook('DateToSeconds',0,zhook_handle)
 
@@ -141,7 +141,7 @@ END FUNCTION
 FUNCTION IsBissextile(an)
 INTEGER             :: IsBissextile
 INTEGER, INTENT(IN) :: an
-REAL(KIND=jprb)     :: zhook_handle
+REAL(KIND=jprd)     :: zhook_handle
 
 IF (lhook) CALL dr_hook('IsBissextile',0,zhook_handle)
 
@@ -162,7 +162,7 @@ END FUNCTION IsBissextile
 FUNCTION IsInIntervalle(x,BorneInf,BorneSup)
 LOGICAL            :: IsInIntervalle
 INTEGER,INTENT(IN) :: x, BorneInf, BorneSup
-REAL(KIND=jprb)    :: zhook_handle
+REAL(KIND=jprd)    :: zhook_handle
 
 IF (lhook) CALL dr_hook('IsInIntervalle',0,zhook_handle)
 
@@ -183,7 +183,7 @@ END FUNCTION IsInIntervalle
 FUNCTION NbreJourMois(mo,an)
 INTEGER             :: NbreJourMois
 INTEGER, INTENT(IN) :: mo,an
-REAL(KIND=jprb)     :: zhook_handle
+REAL(KIND=jprd)     :: zhook_handle
 
 IF (lhook) CALL dr_hook('NbreJourMois',0,zhook_handle)
 
@@ -208,7 +208,7 @@ FUNCTION DateTabVerify(date)
 LOGICAL                         :: DateTabVerify
 INTEGER,DIMENSION(6),INTENT(IN) :: date
 INTEGER                         :: jo,mo,an,he,mi,se
-REAL(KIND=jprb)                 :: zhook_handle
+REAL(KIND=jprd)                 :: zhook_handle
 
 IF (lhook) CALL dr_hook('DateTabVerify',0,zhook_handle)
 
@@ -233,7 +233,7 @@ END FUNCTION
 FUNCTION DateTDateVerify(date)
 LOGICAL                ::DateTDateVerify
 TYPE(TDate),INTENT(IN) :: date
-REAL(KIND=jprb)        :: zhook_handle
+REAL(KIND=jprd)        :: zhook_handle
 
 IF (lhook) CALL dr_hook('DateTDateVerify',0,zhook_handle)
 
@@ -254,7 +254,7 @@ END FUNCTION
 FUNCTION YearVerify(an)
 LOGICAL            :: YearVerify
 INTEGER,INTENT(IN) :: an
-REAL(KIND=jprb)    :: zhook_handle
+REAL(KIND=jprd)    :: zhook_handle
 
 IF (lhook) CALL dr_hook('YearVerify',0,zhook_handle)
 
@@ -268,7 +268,7 @@ END FUNCTION
 FUNCTION MonthVerify(mo)
 LOGICAL             :: MonthVerify
 INTEGER, INTENT(IN) :: mo
-REAL(KIND=jprb)     :: zhook_handle
+REAL(KIND=jprd)     :: zhook_handle
 
 IF (lhook) CALL dr_hook('MonthVerify',0,zhook_handle)
 
@@ -282,7 +282,7 @@ END FUNCTION
 FUNCTION DayVerify(jo,mo,an)
 LOGICAL             :: DayVerify
 INTEGER, INTENT(IN) :: jo,mo,an
-REAL(KIND=jprb)     :: zhook_handle
+REAL(KIND=jprd)     :: zhook_handle
 
 IF (lhook) CALL dr_hook('DayVerify',0,zhook_handle)
 
@@ -296,7 +296,7 @@ END FUNCTION
 FUNCTION HourVerify(he)
 LOGICAL            :: HourVerify
 INTEGER,INTENT(IN) :: he
-REAL(KIND=jprb)    :: zhook_handle
+REAL(KIND=jprd)    :: zhook_handle
 
 IF (lhook) CALL dr_hook('HourVerify',0,zhook_handle)
 
@@ -310,7 +310,7 @@ END FUNCTION
 FUNCTION MinSecVerify(MiSe)
 LOGICAL            :: MinSecVerify
 INTEGER,INTENT(IN) :: MiSe
-REAL(KIND=jprb)    :: zhook_handle
+REAL(KIND=jprd)    :: zhook_handle
 
 IF (lhook) CALL dr_hook('MinSecVerify',0,zhook_handle)
 
@@ -328,7 +328,7 @@ SUBROUTINE JulienToDate(xdate,jj,mm,an)
 TYPE(TDate),INTENT(IN) :: xdate
 INTEGER,INTENT(OUT)    :: jj,mm,an
 INTEGER                :: Z,A,B,C,D,E
-REAL(KIND=jprb)        :: zhook_handle
+REAL(KIND=jprd)        :: zhook_handle
 
 IF (lhook) CALL dr_hook('JulienToDate',0,zhook_handle)
 
@@ -361,7 +361,7 @@ SUBROUTINE SecondsToHeure(xdate,he,mi,se)
 TYPE(TDate),INTENT(IN) :: xdate
 INTEGER,INTENT(OUT)    :: he,mi,se
 INTEGER                :: sec
-REAL(KIND=jprb)        :: zhook_handle
+REAL(KIND=jprd)        :: zhook_handle
 
 IF (lhook) CALL dr_hook('SecondsToHeure',0,zhook_handle)
 
@@ -382,7 +382,7 @@ FUNCTION Add_Date(date,seconds)
 TYPE(TDate)           :: Add_Date
 TYPE(TDate),INTENT(IN):: date
 INTEGER,INTENT(IN)    :: seconds
-REAL(KIND=jprb)       :: zhook_handle
+REAL(KIND=jprd)       :: zhook_handle
 
 IF (lhook) CALL dr_hook('Add_Date',0,zhook_handle)
 
@@ -409,7 +409,7 @@ FUNCTION Add_BigDate(date,seconds)
 TYPE(TDate)                   :: Add_BigDate
 TYPE(TDate),INTENT(IN)        :: date
 INTEGER(KIND=jpib),INTENT(IN) :: seconds
-REAL(KIND=jprb)               :: zhook_handle
+REAL(KIND=jprd)               :: zhook_handle
 
 !IF (lhook) CALL dr_hook('AddBig_Date',0,zhook_handle)
 
@@ -435,7 +435,7 @@ END FUNCTION
 FUNCTION Diff_Date(date1, date2)
 INTEGER               :: Diff_Date
 TYPE(TDate),INTENT(IN):: date1, date2
-REAL(KIND=jprb)       :: zhook_handle
+REAL(KIND=jprd)       :: zhook_handle
 
 IF (lhook) CALL dr_hook('Diff_Date',0,zhook_handle)
 
@@ -451,7 +451,7 @@ END FUNCTION
 SUBROUTINE PrintDate(xdate)
 TYPE(TDate),INTENT(IN) :: xdate
 INTEGER                :: jo,mo,an,he,mi,se
-REAL(KIND=jprb)        :: zhook_handle
+REAL(KIND=jprd)        :: zhook_handle
 
 IF (lhook) CALL dr_hook('PrintDate',0,zhook_handle)
 
@@ -471,7 +471,7 @@ END SUBROUTINE PrintDate
 FUNCTION Return_DateArray(xdate)
 TYPE(TDate),INTENT(IN)           :: xdate
 INTEGER,DIMENSION(6)             :: Return_DateArray
-REAL(KIND=jprb)                  :: zhook_handle
+REAL(KIND=jprd)                  :: zhook_handle
 
 IF (lhook) CALL dr_hook('Return_DateArray',0,zhook_handle)
 

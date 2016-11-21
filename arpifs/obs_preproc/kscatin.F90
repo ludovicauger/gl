@@ -46,8 +46,8 @@ SUBROUTINE KSCATIN  (KSCATP,&
 !     G. De Chiara Feb 2015 - Adding RSCAT and HY2A scat data processing
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPIM, JPRB
+USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 USE PARERSCA  ,ONLY : JPOOCEANSAT2,JPHHY2A,JPRISS,JPICELL,JPHCELL,JPRCELL,&
                     & JPBRNSWI
 USE YOMCOSJO , ONLY : ROERR_OSCAT,ROERR_HSCAT,ROERR_RSCAT

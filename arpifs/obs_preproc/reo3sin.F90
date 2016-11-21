@@ -56,8 +56,8 @@ SUBROUTINE REO3SIN(KTSP ,&
 
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
+USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 USE YOMDB
 USE YOMANCS  , ONLY : RMDI     ,RDEGREES ,RADIANS  ,EPSMAC   ,RUPMLIM  ,RDWMLIM  
 USE YOMCST   , ONLY : RTT      
@@ -894,10 +894,6 @@ AOD_LOOP: DO JAOD   = MLNKH2B(KTSP ),MLNKH2B(KTSP +1)-1
 
     ZAODPERR = RMDI
     ZAODOERR  = 0.1_JPRB
-
-    IF(ISFIND == 5) THEN   ! check surface flag indicator to select AOD over ocean only 
-      ZAODOERR  = 0.05_JPRB 
-    ENDIF
 
 ! BEN - for now this should work, but needs to introduce check on instrument
     IF(ROBODY(IAOD,MDBOER) /= RMDI) THEN

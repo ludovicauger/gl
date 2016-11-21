@@ -15,12 +15,10 @@ real(kind=b2o_double), pointer :: conv(:,:)
 real(kind=b2o_double), pointer :: conv_body(:,:)
 
 real(kind=b2o_double) :: lat, lon
-integer(kind=b2o_int) :: satid
 integer(kind=b2o_int) :: date, time
 integer(kind=b2o_int) :: istationTypeID,istationID
 integer(kind=b2o_int), parameter :: n_variables=1
 integer(kind=b2o_int) :: iobs, jobs
-integer(kind=b2o_int) :: start
 character(len=16) :: statid
 
 real(kind=b2o_double) :: ZHOOK_HANDLE

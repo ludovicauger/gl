@@ -52,6 +52,7 @@ SUBROUTINE CLOUD_S_LAYER( &
 
 !     MODIFICATIONS.
 !     --------------
+!      F. Vana  8-Apr-2016  small fix
 
 !-----------------------------------------------------------------------
 
@@ -113,6 +114,9 @@ IF (KEYMASK%QI) TENDENCY_LOC%CLD(:,:,NCLDQI)=0.0_JPRB
 IF (KEYMASK%QR) TENDENCY_LOC%CLD(:,:,NCLDQR)=0.0_JPRB
 IF (KEYMASK%QS) TENDENCY_LOC%CLD(:,:,NCLDQS)=0.0_JPRB
 
+! Some security for diagnostics
+PDIAG%PPRECTYPE(KDIM%KIDIA:KDIM%KFDIA) = 0._JPRB
+PDIAG%PFZRA    (KDIM%KIDIA:KDIM%KFDIA) = 0._JPRB
 !     ------------------------------------------------------------------
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('CLOUD_S_LAYER',1,ZHOOK_HANDLE)

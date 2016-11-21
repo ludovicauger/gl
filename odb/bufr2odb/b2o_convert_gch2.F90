@@ -82,7 +82,7 @@ subset_loop: do while (b2o_next_subset(handle))
   hdr(iobs,i_numlev) = n_levels
   hdr(iobs,i_sensor) = b2o_get_real(handle, 002019)
 
-  number_of_ak_levels = b2o_get_real(handle, 015043)
+  number_of_ak_levels = b2o_get_int(handle, 015043)
 
   if (number_of_ak_levels .gt. MAX_AK_LEVELS) then
      write(s_ak_levels, "(i2.2)") number_of_ak_levels
@@ -121,13 +121,13 @@ subset_loop: do while (b2o_next_subset(handle))
     body(jobs,j_press) = b2o_get_real(handle, 007004, rank=2*(k-1)+1)
     body(jobs,j_press_rl) = b2o_get_real(handle, 007004, rank=2*(k-1)+2)
     body(jobs,j_obsvalue) = b2o_get_real(handle, 015021, rank=k) &
-          & * (10.0_JPRB ** b2o_get_real(handle, 008090, rank=k))
+          & * (10.0_JPRD ** b2o_get_real(handle, 008090, rank=k))
     body(jobs,j_nlayer) = k
 
     errstat(jobs, m_obs_error) = b2o_get_real(handle, 015021, rank=k, group=2) &
-               & * (10.0_JPRB ** b2o_get_real(handle, 008090, rank=k, group=2))
+               & * (10.0_JPRD ** b2o_get_real(handle, 008090, rank=k, group=2))
     errstat(jobs, m_obs_ak_error) = b2o_get_real(handle, 015021, rank=k, group=3) &
-                  & * (10.0_JPRB ** b2o_get_real(handle, 008090, rank=k, group=3))
+                  & * (10.0_JPRD ** b2o_get_real(handle, 008090, rank=k, group=3))
 
     if (number_of_ak_levels .ne. b2o_get_real(handle, 015043)) then
        call b2o_log(handle, B2O_ERROR, &
@@ -142,7 +142,7 @@ subset_loop: do while (b2o_next_subset(handle))
     do iak = 1, number_of_ak_levels
        resat_ak(jobs,idx_resat_ak%m_pak(iak)) = b2o_get_real(handle, 010004, rank=iak)  ! Pressure
        resat_ak(jobs,idx_resat_ak%m_wak(iak)) = b2o_get_real(handle, 015044, rank=iak)  ! Averaging kernel value
-       resat_ak(jobs,idx_resat_ak%m_apak(iak)) = 0._JPRB ! A priori value
+       resat_ak(jobs,idx_resat_ak%m_apak(iak)) = 0._JPRD ! A priori value
     end do
 
   end do level_loop

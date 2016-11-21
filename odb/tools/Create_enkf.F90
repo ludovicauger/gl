@@ -3,13 +3,13 @@ PROGRAM create_enkf
   !*** create_enkf ***
   !*** create and fill ENKFNENS enkf tables in ODB
   !
-  USE PARKIND1  ,ONLY : JPIM, JPRB
+  USE PARKIND1  ,ONLY : JPIM, JPRD
   USE odb_module
   USE MPL_MODULE
 
   implicit none
-  REAL(kind=JPRB), ALLOCATABLE :: link(:,:), ensemble(:,:), enkf(:,:)
-  REAL(kind=JPRB)              :: mdi ! Missing data indicator ("NULL")
+  REAL(kind=JPRD), ALLOCATABLE :: link(:,:), ensemble(:,:), enkf(:,:)
+  REAL(kind=JPRD)              :: mdi ! Missing data indicator ("NULL")
   INTEGER(kind=JPIM)           :: myproc,nproc,npools,jp,h, jt, irows, ioffset
   INTEGER(kind=JPIM)           :: nrows_hdr, ncols_hdr, nrows_body, ncols_body, nrows, ncols, rc, nmxenkf, ienkfnens
   character(len=64)            :: tblname

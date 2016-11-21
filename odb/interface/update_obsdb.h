@@ -1,10 +1,13 @@
 INTERFACE
-SUBROUTINE update_obsdb(ydgeometry, log_io, dbname_in, dbname_out, LDtransform, &
+SUBROUTINE update_obsdb(ydodb, ydgeometry, log_io, dbname_in, dbname_out, LDtransform, &
                         force_writable, force_swapout, &
                         KANDAT, KANTIM, knmxupd, knumtsl, LDfeedback, LIFS)
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM
 USE GEOMETRY_MOD, ONLY : GEOMETRY
+USE DBASE_MOD, ONLY : DBASE
+
 implicit none
+CLASS(DBASE), INTENT(INOUT) :: ydodb
 TYPE(GEOMETRY), INTENT(IN) :: ydgeometry
 character(len=*), intent(in) :: dbname_in, dbname_out
 logical, intent(out)  :: LDtransform

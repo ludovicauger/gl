@@ -25,7 +25,6 @@ real(kind=b2o_double) :: vertco
 real(kind=b2o_double) :: stalt, stalt2
 integer(kind=b2o_int) :: statid_aux, ios
 integer(kind=b2o_int) :: date, time
-integer(kind=b2o_int) :: last
 integer(kind=b2o_int), parameter :: variables = 5
 integer(kind=b2o_int) :: report_rdbflag, datum_rdbflag
 integer(kind=b2o_int) :: iobs, jobs, k
@@ -239,16 +238,13 @@ subroutine convert(handle, descriptor, varno, scale_factor)
 
     jobs = jobs + 1
 
-    rdbflag = datum_rdbflag ! from outer scope
-    obsvalue = ODB_MISSING_REAL
-
-    if (descriptor /= 0) then
-        obsvalue = b2o_get_real(handle, descriptor, rank=k)
-        if (present(scale_factor).and.(obsvalue /= ODB_MISSING_REAL)) then
-            obsvalue = obsvalue * scale_factor
-        end if
-        call b2o_get_rdbflag(handle, descriptor, 12, rdbflag, rank=k)
+    obsvalue = b2o_get_real(handle, descriptor, rank=k)
+    if (present(scale_factor).and.(obsvalue /= ODB_MISSING_REAL)) then
+        obsvalue = obsvalue * scale_factor
     end if
+
+    rdbflag = datum_rdbflag ! from outer scope
+    call b2o_get_rdbflag(handle, descriptor, 12, rdbflag, rank=k)
 
     body(jobs,j_varno) = varno
     body(jobs,j_rdbflag) = rdbflag

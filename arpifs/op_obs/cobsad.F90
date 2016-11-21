@@ -1,6 +1,6 @@
-SUBROUTINE COBSAD(YDGEOMETRY,YDGMV,YDSURF,KSTART,KPROF,YDSL,KSTGLO,YDGSGEOM,&
+SUBROUTINE COBSAD(YDGEOMETRY,YDGMV,YDSURF,KSTART,KPROF,YDSL,KSTGLO,KBL,&
  & PGMV,PGMVS,PGFL,PSD_VD,&
- & YDGOM,LDAFTER_GP_MODEL)
+ & YDGOM)
 
 !**** *COBSAD* - Extracts adjoints from observation space (GOM) and sums them into
 !                into the model fields.
@@ -15,12 +15,11 @@ SUBROUTINE COBSAD(YDGEOMETRY,YDGMV,YDSURF,KSTART,KPROF,YDSL,KSTGLO,YDGSGEOM,&
 !         KPROF   : depth of work                                             (IN)
 !         YDSL    : SL_STRUCT definition                                      (INOUT)
 !         KSTGLO  : global offset into nproma buffer                          (IN)
-!         YDGSGEOM: Grid point geometry                                       (IN)
+!         KBL     : block number                                              (IN)
 !         PGMV    : GMV variables                                             (INOUT)
 !         PGMVS   : GMVS variables                                            (INOUT)
 !         PGFL    : GFL variables                                             (INOUT)
 !         PSD_VD  : Vdiag diagonstic surface variables                        (INOUT)          
-!         LDAFTER_GP_MODEL : to gather GFL inputs both before and after GP model (IN)
 
 !     Author.
 !     -------
@@ -44,6 +43,7 @@ SUBROUTINE COBSAD(YDGEOMETRY,YDGMV,YDSURF,KSTART,KPROF,YDSL,KSTGLO,YDGSGEOM,&
 !     J.Hague     02-May-2012 Updated for new_gom
 !     A.Inness    09-Jan-2013 Introduce CHEM fields
 !     T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!     A.Geer      06-Aug-2013 Called only once now, after the physics
 !    -------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -54,26 +54,25 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOM_YGFL , ONLY : YGFL, JPPHYS
 USE GOM_MOD  , ONLY : TYPE_GOM, GID, GOM_MODEL_GET, GOM_PRE_ON
 USE EINT_MOD , ONLY : SL_STRUCT
-USE YOMGSGEOM, ONLY : TGSGEOM
 
 !    -------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
-TYPE(TGMV) , INTENT(INOUT) :: YDGMV
-TYPE(TSURF), INTENT(INOUT) :: YDSURF
+TYPE(GEOMETRY)    ,INTENT(IN)    :: YDGEOMETRY
+TYPE(TGMV)        ,INTENT(INOUT) :: YDGMV
+TYPE(TSURF)       ,INTENT(INOUT) :: YDSURF
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
-TYPE(SL_STRUCT),   INTENT(INOUT) :: YDSL
+TYPE(SL_STRUCT)   ,INTENT(INOUT) :: YDSL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
-TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
+INTEGER(KIND=JPIM),INTENT(IN)    :: KBL
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG,YDGMV%NDIMGMV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(YDGEOMETRY%YRDIM%NPROMA,YDGMV%NDIMGMVS) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG,YGFL%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSD_VD(YDGEOMETRY%YRDIM%NPROMA,YDSURF%YSD_VDD%NDIM)
-TYPE(TYPE_GOM)   , INTENT(INOUT) :: YDGOM
-LOGICAL           ,INTENT(IN)    :: LDAFTER_GP_MODEL
+TYPE(TYPE_GOM)    ,INTENT(INOUT) :: YDGOM
+
 !    -------------------------------------------------------------------
 INTEGER(KIND=JPIM) :: ISLCORE(KPROF)
 INTEGER(KIND=JPIM) :: IEND, IST, JROF,IROF, I3D
@@ -83,7 +82,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !    -------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('COBSAD',0,ZHOOK_HANDLE)
-ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, &
+ & YDGSGEOM=>YDGEOMETRY%YRGSGEOM(KBL))
 ASSOCIATE(NAERO=>YGFL%NAERO, NCHEM=>YGFL%NCHEM, NDIM=>YGFL%NDIM, &
  & NGHG=>YGFL%NGHG, YA=>YGFL%YA, YAERO=>YGFL%YAERO, YCHEM=>YGFL%YCHEM, &
  & YGHG=>YGFL%YGHG, YI=>YGFL%YI, YL=>YGFL%YL, YO3=>YGFL%YO3, YPHYS=>YGFL%YPHYS, &
@@ -113,8 +113,6 @@ ENDDO
 DO JROF=IST,IEND
 
   IROF=ISLCORE(JROF)
-
-  IF (.NOT. LDAFTER_GP_MODEL) THEN
 
 !*       3.1.1 GMV
 
@@ -188,18 +186,12 @@ DO JROF=IST,IEND
 !*       3.1.6 MODEL ERRORS FIELDS
 ! AD not yet coded.
 
-  ELSE
-
-  ! LAFTER_GP_MODEL = .true.
-
-  ! Get diagnostic fields AFTER the grid point model has run
+    ! Get diagnostic fields (only possible AFTER the grid point model has run)
     IF (GOM_PRE_ON(YDGOM,GID%PHYS)) THEN
       DO IMP=1,JPPHYS
         CALL GOM_MODEL_GET(YDGOM, IROF, GID%PHYS, IMP, PGFL(JROF,:,YPHYS(IMP)%MP),1.0_JPRB)
       ENDDO
     ENDIF
-
-  ENDIF
 
 ENDDO
 

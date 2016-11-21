@@ -24,9 +24,9 @@ USE GRIDPOINT_BUFFERS_MIX , ONLY :&
 
 IMPLICIT NONE
 
-TYPE(TGEM) , INTENT(INOUT) :: YDGEM
-LOGICAL,             INTENT (IN) :: LDCFU
-LOGICAL,             INTENT (IN) :: LDXFU
+TYPE(TGEM)         , INTENT (IN) :: YDGEM
+LOGICAL            , INTENT (IN) :: LDCFU
+LOGICAL            , INTENT (IN) :: LDXFU
 INTEGER (KIND=JPIM), INTENT (IN) :: KSAVE
 
 #include "cpgridf.intfb.h"

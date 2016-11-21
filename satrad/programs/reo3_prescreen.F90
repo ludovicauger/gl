@@ -1,6 +1,6 @@
 PROGRAM REO3_SCREEN
 !--------------------------------------------------------------------------------
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE BUFR_MODULE, ONLY : BUFR_ROUND
 !
 !**** *BUFR*
@@ -93,7 +93,7 @@ INTEGER(KIND=JPIM) :: IBUFF(JBUFL)
 INTEGER(KIND=JPIM) :: IBUFR(JBUFL)
 INTEGER(KIND=JPIM) :: ISUP(JSUP)  ,ISEC0(JSEC0),ISEC1(JSEC1)
 INTEGER(KIND=JPIM) :: ISEC2(JSEC2),ISEC3(JSEC3),ISEC4(JSEC4)
-REAL(KIND=JPRB) :: ZVALUES(IVALS),ZXVALUES(IVALS)
+REAL(KIND=JPRD) :: ZVALUES(IVALS),ZXVALUES(IVALS)
   
 INTEGER(KIND=JPIM) :: ITDLST(JELEM),ITDEXP(JELEM)
 INTEGER(KIND=JPIM) :: IDATA(IDLENMAX)
@@ -121,11 +121,11 @@ INTEGER(KIND=JPIM) :: &
 
 CHARACTER(LEN=80)  :: clbufr_input,clbufr_output    ! input/output files
 
-REAL(KIND=JPRB)     ::  &
+REAL(KIND=JPRD)     ::  &
  & zthinbox(imaxsat)=&
  & (/0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8/)     
                                   ! size of thinning box
-REAL(KIND=JPRB)     ::  &
+REAL(KIND=JPRD)     ::  &
  & ZERR_O3(imaxsat)=&
  & (/-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1./),&
  & zerr_t(imaxsat)=&
@@ -150,7 +150,7 @@ INTEGER(KIND=JPIM) :: &
  & ind,ialloc,ibox ,& !
  & IVARS,IDLRF  
     
-REAL(KIND=JPRB)     :: &
+REAL(KIND=JPRD)     :: &
  & XMISS=1.0E+38   ,& !
  & ZLAT            ,& !
  & ZLON            ,& !
@@ -163,7 +163,7 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: &
  & indatsat(:,:)     ,& ! number of obs per satellite, hour
  & imark1(:,:)          ! dummy array with 1s to count observations  for OMI TCO
 
-REAL(KIND=JPRB), ALLOCATABLE    :: & ! arrays for keeping selected info of each data point
+REAL(KIND=JPRD), ALLOCATABLE    :: & ! arrays for keeping selected info of each data point
  & zolat(:,:,:)       ,& ! lat of all obs
  & zolon(:,:,:)       ,& ! lon of all obs
  & ZO3(:),ZTEMP(:),ZPWC(:) !   
@@ -300,40 +300,40 @@ read_loop : DO WHILE (IRET == 0)
     ict=ict+1
 
     IF(ISEC1(7) == 208 .OR. ISEC1(7) == 209 .OR. ISEC1(7) == 215 .OR. ISEC1(7) == 228 .OR. ISEC1(7) == 229) THEN
-      ISAT=NINT( min(1000.0_JPRB,ZVALUES((IK-1)*IEL+2)) )
+      ISAT=NINT( min(1000.0_JPRD,ZVALUES((IK-1)*IEL+2)) )
       ISAT= max(   0_JPIM,ISAT)
-      ISENSOR=NINT( min(1000.0_JPRB,ZVALUES((IK-1)*IEL+3)) )
+      ISENSOR=NINT( min(1000.0_JPRD,ZVALUES((IK-1)*IEL+3)) )
       ISENSOR= max(   0_JPIM,ISENSOR)
-      IYEAR=NINT( min(2100.0_JPRB,ZVALUES((IK-1)*IEL+6)) )
+      IYEAR=NINT( min(2100.0_JPRD,ZVALUES((IK-1)*IEL+6)) )
       IYEAR= max(-1_JPIM,IYEAR) 
-      IMON=NINT( min(1000.0_JPRB,ZVALUES((IK-1)*IEL+7)) )
+      IMON=NINT( min(1000.0_JPRD,ZVALUES((IK-1)*IEL+7)) )
       IMON= max(-1_JPIM,IMON)
-      IDAY=NINT( min(1000.0_JPRB,ZVALUES((IK-1)*IEL+8)) )
+      IDAY=NINT( min(1000.0_JPRD,ZVALUES((IK-1)*IEL+8)) )
       IDAY= max(-1_JPIM,IDAY)
-      IHOUR=NINT( min(1000.0_JPRB,ZVALUES((IK-1)*IEL+9)) )
+      IHOUR=NINT( min(1000.0_JPRD,ZVALUES((IK-1)*IEL+9)) )
       IHOUR= max(-1_JPIM,IHOUR)
-      IMIN=NINT( min(1000.0_JPRB,ZVALUES((IK-1)*IEL+10)) )
+      IMIN=NINT( min(1000.0_JPRD,ZVALUES((IK-1)*IEL+10)) )
       IMIN= max(-1_JPIM,IMIN)
-      ISEC=NINT( min(1000.0_JPRB,ZVALUES((IK-1)*IEL+11)) )
+      ISEC=NINT( min(1000.0_JPRD,ZVALUES((IK-1)*IEL+11)) )
       ISEC= max(-1_JPIM,ISEC)
       ZLAT=BUFR_ROUND(ZVALUES((IK-1)*IEL+12))
       ZLON=BUFR_ROUND(ZVALUES((IK-1)*IEL+13))
     ELSE
-      ISAT=NINT( min(1000.0_JPRB,ZVALUES((IK-1)*IEL+1)) )
+      ISAT=NINT( min(1000.0_JPRD,ZVALUES((IK-1)*IEL+1)) )
       ISAT= max(   0_JPIM,ISAT)
-      ISENSOR=NINT( min(1000.0_JPRB,ZVALUES((IK-1)*IEL+2)) )
+      ISENSOR=NINT( min(1000.0_JPRD,ZVALUES((IK-1)*IEL+2)) )
       ISENSOR= max(   0_JPIM,ISENSOR)
-      IYEAR=NINT( min(2100.0_JPRB,ZVALUES((IK-1)*IEL+5)) )
+      IYEAR=NINT( min(2100.0_JPRD,ZVALUES((IK-1)*IEL+5)) )
       IYEAR= max(-1_JPIM,IYEAR) 
-      IMON=NINT( min(1000.0_JPRB,ZVALUES((IK-1)*IEL+6)) )
+      IMON=NINT( min(1000.0_JPRD,ZVALUES((IK-1)*IEL+6)) )
       IMON= max(-1_JPIM,IMON)
-      IDAY=NINT( min(1000.0_JPRB,ZVALUES((IK-1)*IEL+7)) )
+      IDAY=NINT( min(1000.0_JPRD,ZVALUES((IK-1)*IEL+7)) )
       IDAY= max(-1_JPIM,IDAY)
-      IHOUR=NINT( min(1000.0_JPRB,ZVALUES((IK-1)*IEL+8)) )
+      IHOUR=NINT( min(1000.0_JPRD,ZVALUES((IK-1)*IEL+8)) )
       IHOUR= max(-1_JPIM,IHOUR)
-      IMIN=NINT( min(1000.0_JPRB,ZVALUES((IK-1)*IEL+9)) )
+      IMIN=NINT( min(1000.0_JPRD,ZVALUES((IK-1)*IEL+9)) )
       IMIN= max(-1_JPIM,IMIN)
-      ISEC=NINT( min(1000.0_JPRB,ZVALUES((IK-1)*IEL+10)) )
+      ISEC=NINT( min(1000.0_JPRD,ZVALUES((IK-1)*IEL+10)) )
       ISEC= max(-1_JPIM,ISEC)
       ZLAT=BUFR_ROUND(ZVALUES((IK-1)*IEL+11))
       ZLON=BUFR_ROUND(ZVALUES((IK-1)*IEL+12))
@@ -601,14 +601,14 @@ read_loop2 : DO WHILE (IRET == 0)
   subsets2 : DO IK=1,ISUP(6)
 
     IF(ISEC1(7) == 208 .OR. ISEC1(7) == 209 .OR. ISEC1(7) == 215 .OR. ISEC1(7) == 228 .OR. ISEC1(7) == 229) THEN
-      ISAT=NINT( min(1000.0_JPRB,ZVALUES((IK-1)*IEL+2)) )
+      ISAT=NINT( min(1000.0_JPRD,ZVALUES((IK-1)*IEL+2)) )
       ISAT= max(   0_JPIM,ISAT)
-      ISENSOR=NINT( min(1000.0_JPRB,ZVALUES((IK-1)*IEL+3)) )
+      ISENSOR=NINT( min(1000.0_JPRD,ZVALUES((IK-1)*IEL+3)) )
       ISENSOR= max(   0_JPIM,ISENSOR)
     ELSE
-      ISAT=NINT( min(1000.0_JPRB,ZVALUES((IK-1)*IEL+1)) )
+      ISAT=NINT( min(1000.0_JPRD,ZVALUES((IK-1)*IEL+1)) )
       ISAT= max(   0_JPIM,ISAT)
-      ISENSOR=NINT( min(1000.0_JPRB,ZVALUES((IK-1)*IEL+2)) )
+      ISENSOR=NINT( min(1000.0_JPRD,ZVALUES((IK-1)*IEL+2)) )
       ISENSOR= max(   0_JPIM,ISENSOR)
     ENDIF
 
@@ -817,7 +817,7 @@ SUBROUTINE GEOBOX(KLEN,PLAT,PLON,PBSIZE,KBOX)
 !           PBSIZE = BOX SIZE IN DEGREES
 !           KBOX   = BOX INDEX
 !---------------------------------------------------------------------
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 
 IMPLICIT NONE
 
@@ -826,19 +826,19 @@ INTEGER(KIND=JPIM), INTENT(IN)  :: KLEN
 INTEGER(KIND=JPIM), INTENT(OUT) :: KBOX(KLEN)
 
 !     DUMMY REAL_B SCALARS
-REAL(KIND=JPRB), INTENT(IN) :: PBSIZE
-REAL(KIND=JPRB), INTENT(IN) :: PLAT(KLEN),PLON(KLEN)
+REAL(KIND=JPRD), INTENT(IN) :: PBSIZE
+REAL(KIND=JPRD), INTENT(IN) :: PLAT(KLEN),PLON(KLEN)
 
 !     LOCAL SCALARS
-REAL(KIND=JPRB), SAVE :: ZPI,ZRADIANS,ZDEGREES
+REAL(KIND=JPRD), SAVE :: ZPI,ZRADIANS,ZDEGREES
 INTEGER(KIND=JPIM) :: ISCALE, IXC, IYC, J
-REAL(KIND=JPRB) :: ZLAT, ZLON
+REAL(KIND=JPRD) :: ZLAT, ZLON
 
 !---------------------------------------------------------------------
 !    0. Constants
 !-----------------
 
-ZPI=2.0_JPRB*ASIN(1.0_JPRB)
+ZPI=2.0_JPRD*ASIN(1.0_JPRD)
 ZRADIANS=ZPI/180.
 ZDEGREES=180./ZPI
 

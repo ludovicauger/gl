@@ -41,6 +41,7 @@ SUBROUTINE PHYS_AD (KLEV, KLON, &
 !*     Modified (31/03/04) : New Interface w/ 1D-Var TB-Obs. operator, clean-up. P.BAUER
 !*     Modified (01/10/08) : LLRAIN1D name change to reflect usage. AGEER
 !      K. Yessad (July 2014): Move some variables.
+!      P. Lopez (Sep 2015) : Added ZCAPE in call to adjoint and corrected ZCAPE5 dimension.
 !-------------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
@@ -69,7 +70,7 @@ REAL    (KIND=JPRB), INTENT (INOUT), DIMENSION (KLON)        :: PFLS, PFLC
 !-------------------------------------------------------------------------
 
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZTPROC5, ZQPROC5, ZUPROC5, ZVPROC5
-REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZU5, ZV5, ZW5, ZTENU5, ZTENV5, ZQSAT5, ZCAPE5
+REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZU5, ZV5, ZW5, ZTENU5, ZTENV5, ZQSAT5
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZTTENU5, ZTTENV5, ZTTENT5, ZTTENQ5
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZGEOM15, ZMFUDE_RATE5, ZMFDDE_RATE5
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZLU5, ZLUDE5, ZMFU5, ZMFD5 
@@ -91,6 +92,7 @@ REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZCOVPTOT
 
 REAL (KIND=JPRB), DIMENSION (KLON)        :: ZARPRC5
 REAL (KIND=JPRB), DIMENSION (KLON)        :: ZARPRC, ZGAW
+REAL (KIND=JPRB), DIMENSION (KLON)        :: ZCAPE5, ZCAPE
 
 REAL (KIND=JPRB) :: ZTSPHY 
 
@@ -186,7 +188,7 @@ CALL CUCALLN2 (IIDIA   , IFDIA  , KLON   , KLEV                     , &
             &  ZTSPHY                                               , &
             &  PT5     , PQ5    , ZU5    , ZV5                      , &
             &  ZW5     , ZDIFTQ5, ZDIFTS5, PPH5                     , &
-            &  PP5     , PPH5   , ZGEOM15, ZGEOMH5                  ,  ZGAW, &
+            &  PP5     , PPH5   , ZGEOM15, ZGEOMH5,  ZGAW           , &
             &  ZTPROC5 , ZTTENT5, PTENT5 , ZQPROC5 , ZTTENQ5, PTENQ5, &
             &  ZUPROC5 , ZTTENU5, ZTENU5 , ZVPROC5 , ZTTENV5, ZTENV5, &
             &  ZARPRC5                                              , &
@@ -277,6 +279,8 @@ ZTPROC(:,:) = 0.0_JPRB
 ZQPROC(:,:) = 0.0_JPRB
 ZUPROC(:,:) = 0.0_JPRB
 ZVPROC(:,:) = 0.0_JPRB
+
+ZCAPE(:) = 0.0_JPRB
  
 DO JL = 1, KLON
   ZFPLSL (JL,KLEV+1) = ZFPLSL (JL,KLEV+1) + PFLS (JL)
@@ -337,7 +341,7 @@ CALL CUCALLN2AD (IIDIA   , IFDIA   , KLON   , KLEV                     , &
               &  ZTSPHY                                                , &
               &  PT5     , PQ5     , ZU5,     ZV5                      , & 
               &  ZW5     , ZDIFTQ5 , ZDIFTS5, PPH5                     , & 
-              &  PP5     , PPH5    , ZGEOM15, ZGEOMH5                  ,  ZGAW, &
+              &  PP5     , PPH5    , ZGEOM15, ZGEOMH5,  ZGAW           , &
               &  ZTPROC5 , ZTENT55D, ZQPROC5 , ZTENQ55D                , &
               &  ZUPROC5 , ZTENU55D, ZVPROC5 , ZTENV55D                , &
               &  ZTENT55F, ZTENQ55F, ZTENU55F, ZTENV55F                , &
@@ -354,6 +358,7 @@ CALL CUCALLN2AD (IIDIA   , IFDIA   , KLON   , KLEV                     , &
               &  ZLU     , ZLUDE   , ZMFU   , ZMFD                     , &
               &  ZDIFCQ  , ZDIFCS  , ZFHPCL , ZFHPCN                   , &
               &  ZFPLCL  , ZFPLCN  , ZSTRCU , ZSTRCV , ZFCCQL , ZFCCQN , &
+              &  ZCAPE   ,&
               &  ZXEN    , ZTENX )
 
 CALL SATURAD (IIDIA,IFDIA,KLON,ITDIA,KLEV,PP5, PT5, ZQSAT5, &

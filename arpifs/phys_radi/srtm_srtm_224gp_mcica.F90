@@ -19,11 +19,12 @@ SUBROUTINE SRTM_SRTM_224GP_MCICA&
 !     PBechtold+NSemane  09-Jul-2012 Gravity
 !     JJMorcrette 20130805 clim.strat.aeros. with MACC-derived aeros.climatol.
 !     R J Hogan   20140627  Passing through PSwDn*SurfBand
+!     R J Hogan   20151014  Corrected for the assumed solar irradiance in RRTM (larger than 1366)
 
 USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCST   , ONLY : RG, RI0
+USE YOMCST   , ONLY : RG !, RI0
 USE YOERAD   , ONLY : YRERAD
 USE YOESRTAER, ONLY : RSRTAUA, RSRPIZA, RSRASYA
 USE YOEAERATM, ONLY : YREAERATM
@@ -35,7 +36,7 @@ IMPLICIT NONE
 
 !-- Input arguments
 
-TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
+TYPE(TDIMV)       ,INTENT(IN)    :: YDDIMV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSW  
@@ -182,7 +183,14 @@ ASSOCIATE(NACTAERO=>YGFL%NACTAERO, &
 ZGRAVIT =(RG/RPLRG)*1.E2_JPRB
 ZEPSEC  = 1.E-06_JPRB
 ZONEMINUS=1.0_JPRB -  ZEPSEC
-ZADJI0 = RII0 / RI0
+
+! Scale the fluxes according to the current value of TOA solar
+! irradiance. Note that the denominator should be the integral over
+! the RRTM-G bands, and therefore should *NOT* be equal to RI0 (which
+! is 1366.0) but rather to the true, higher value.
+!ZADJI0 = RII0 / RI0
+ZADJI0 = RII0 / 1368.2222498103060_JPRB
+
 !-- overlap: 1=max-ran, 2=maximum, 3=random   N.B.: irrelevant in McICA version
 IOVLP=3
 
@@ -307,11 +315,13 @@ ELSE
 
 !- If prognostic aerosols with proper RRTM optical properties, 
 !  or alternatively if MACC-aerosol climatology is to be used, 
-!  fill the RRTM aerosol arrays without or with stratospheric 
-!  aerosol contributions.
+!  fill the RRTM aerosol arrays. Contribution from strat/trop 
+!  background species is done in aer_rrtm  when LAERCSRT=F. If 
+!  LAERCSRT=T, only the climatological stratospheric background
+!  is consedered and this is added to the sullphates type in
+!  radlswr.
 
   IF (LAERRRTM .OR. LAERADCLI) THEN
-    IF (LAERCSTR) THEN
       DO JSW=1,KSW
         DO JK=1,KLEV
           IK=KLEV-JK+1
@@ -323,35 +333,6 @@ ELSE
           ENDDO
         ENDDO
       ENDDO
-
-    ELSEIF (.NOT.LAERCSTR .OR. NAERMACC == 1) THEN
-      DO JSW=1,KSW
-        DO JK=1,KLEV
-          IK=KLEV-JK+1
-          DO IC=1,ICOUNT
-            JL=INDEX(IC)
-
-            ZTAUA(JL,JK,JSW)=PAERTAUS(JL,IK,JSW)+RSRTAUA(JSW,6)*PAER(JL,6,IK)+RSRTAUA(JSW,1)*PAER(JL,1,IK) 
-          !& +RSRTAUA(JSW,4)*PAER(JL,4,IK)  !BC from Tegen
-            ZASYA(JL,JK,JSW)=PAERTAUS(JL,IK,JSW)*PAEROMGS(JL,IK,JSW)*PAERASYS(JL,IK,JSW)+&
-          & RSRTAUA(JSW,6)*PAER(JL,6,IK)*RSRPIZA(JSW,6)*RSRASYA(JSW,6)+&
-          & RSRTAUA(JSW,1)*PAER(JL,1,IK)*RSRPIZA(JSW,1)*RSRASYA(JSW,1) 
-          !& +RSRTAUA(JSW,4)*PAER(JL,4,IK)*RSRPIZA(JSW,4)*RSRASYA(JSW,4) !BC from Tegen
-            ZOMGA(JL,JK,JSW)=PAERTAUS(JL,IK,JSW)*PAEROMGS(JL,IK,JSW)+&
-          & RSRTAUA(JSW,6)*PAER(JL,6,IK)*RSRPIZA(JSW,6)+&
-          & RSRTAUA(JSW,1)*PAER(JL,1,IK)*RSRPIZA(JSW,1)  !background tropospheric
-          !& +RSRTAUA(JSW,4)*PAER(JL,4,IK)*RSRPIZA(JSW,4) !BC fro Tegen
-
-            IF (ZOMGA(JL,JK,JSW) /= 0.0_JPRB) THEN
-              ZASYA(JL,JK,JSW)=ZASYA(JL,JK,JSW)/ZOMGA(JL,JK,JSW)
-            ENDIF
-            IF (ZTAUA(JL,JK,JSW) /= 0.0_JPRB) THEN
-              ZOMGA(JL,JK,JSW)=ZOMGA(JL,JK,JSW)/ZTAUA(JL,JK,JSW)
-            ENDIF
-          ENDDO
-        ENDDO
-      ENDDO
-    ENDIF 
 
   ELSEIF (.NOT.LAERRRTM .AND. .NOT.LAERADCLI) THEN
 

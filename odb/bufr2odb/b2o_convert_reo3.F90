@@ -20,11 +20,11 @@ real(kind=b2o_double) :: lat, lon
 integer(kind=b2o_int) :: date, time
 integer(kind=b2o_int) :: satid
 integer(kind=b2o_int) :: satinst
-integer(kind=b2o_int) :: variables
 integer(kind=b2o_int) :: iobs, jobs, k
-integer(kind=b2o_int) :: n_layers
+integer(kind=b2o_int) :: n_reports, n_layers, n_variables
 integer(kind=b2o_int) :: varno
 character(len=16) :: statid
+logical :: macc, macc_206
 real(kind=b2o_double) :: press1, press2
 
 real(kind=b2o_double) :: ZHOOK_HANDLE
@@ -37,25 +37,37 @@ integer, parameter :: MLS = 386
 
 if (lhook) call dr_hook('b2o_convert_reo3',0,zhook_handle)
 
-satinst = b2o_get_real(handle, 002019)
+macc = handle%options%macc
+macc_206 = handle%options%macc_206
+
+satinst = b2o_get_int(handle, 002019)
 
 select case (satinst)
 case (GOMOS,MIPAS,MLS)
-  variables = 3
+  n_variables = 3
 case default
-  variables = 1
+  n_variables = 1
 end select
 
 select case (handle%subtype)
-case (205) ; varno = g_chem5
-case (206) ; varno = g_o3lay
+case (205) ; varno = g_chem5 ! FIXME: deprecate subtype=205 once MACC/CAMS is fully tested [COPE-42]
+case (206) ; varno = g_o3lay ! IFS ozone
 case default
   call b2o_assert(.false.)
 end select
 
-n_layers = b2o_get_int(handle, 010040)
+if (macc.or.macc_206) then
+  varno = g_chem5 ! MACC/CAMS ozone
+end if
 
-call b2o_reserve(handle, variables * n_layers)
+n_layers = b2o_get_int(handle, 010040)
+n_reports = handle%subsets
+
+if (macc_206) then
+  n_reports = 2 * n_reports ! extra report with IFS ozone (varno=206)
+end if
+
+call b2o_reserve(handle, n_variables * n_layers, n_reports)
 
 hdr => b2o_use_table(handle, "hdr")
 sat => b2o_use_table(handle, "sat")
@@ -68,6 +80,33 @@ jobs = 0
 
 subset_loop: do while (b2o_next_subset(handle))
 
+  ! Either IFS ozone (varno=206), or MACC/CAMS ozone (varno=185)
+
+  call convert_subset(varno, status)
+
+  ! Extra report with IFS ozone (varno=206) for MACC/CAMS testing purposes
+
+  if (macc_206) then
+    call convert_subset(g_o3lay, status)
+  end if
+
+  if (status /= B2O_SUCCESS) exit subset_loop
+
+end do subset_loop
+
+if (lhook) call dr_hook('b2o_convert_reo3',1,zhook_handle)
+
+contains
+
+subroutine convert_subset(varno, status)
+
+  implicit none
+  integer(kind=b2o_int), intent(in) :: varno
+  integer(kind=b2o_int), intent(inout) :: status
+  real(kind=b2o_double) :: hook_handle
+
+  if (lhook) call dr_hook('b2o_convert_reo3:convert_subset', 0, hook_handle)
+
   iobs = iobs + 1
 
   statid = ' '
@@ -79,10 +118,9 @@ subset_loop: do while (b2o_next_subset(handle))
   if (.not.b2o_get_datetime(handle, date, time) .or. &
     & .not.b2o_get_location(handle, lat, lon)) then
     status = B2O_SKIP_MESSAGE
-    exit subset_loop
   end if
 
-  hdr(iobs, i_retrtype) = 0
+  hdr(iobs,i_retrtype) = 0
   hdr(iobs,i_date) = date
   hdr(iobs,i_time) = time
   hdr(iobs,i_statid) = transfer(statid,to_double)
@@ -91,7 +129,7 @@ subset_loop: do while (b2o_next_subset(handle))
   hdr(iobs,i_numlev) = n_layers
   hdr(iobs,i_sensor) = satinst
 
-  if (handle%subtype == 206) then
+  if (handle%subtype == 206) then ! FIXME: this condition is not needed once subtype=205 is deprecated [COPE-42]
     hdr(iobs,i_instrument_type) = satinst
   end if
 
@@ -128,11 +166,9 @@ subset_loop: do while (b2o_next_subset(handle))
   sat(iobs,k_satid) = satid
   sat(iobs,k_satinst) = satinst
 
-end do subset_loop
+  if (lhook) call dr_hook('b2o_convert_reo3:convert_subset', 1, hook_handle)
 
-if (lhook) call dr_hook('b2o_convert_reo3',1,zhook_handle)
-
-contains
+end subroutine
 
 subroutine convert_if_present(handle, descriptor, varno)
 

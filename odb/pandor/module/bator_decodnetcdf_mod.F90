@@ -12,7 +12,7 @@ MODULE BATOR_DECODNETCDF_MOD
 !              seviri
 !**************************************************************************************************
 
-USE PARKIND1, ONLY       : jpim , jprb, jpib
+USE PARKIND1, ONLY       : jpim , jprd, jpib
 USE YOMHOOK , ONLY       : lhook, Dr_Hook
 USE BATOR_MODULE, ONLY   : batout, rabsi, zent, nciotp, ncirfl, ncioch, clsid, &
                          & ncialt, ncilon, ncidat, zentsup, zwagon, ncietm, &
@@ -34,10 +34,10 @@ TYPE var
   INTEGER(KIND=jpim)                                   :: VarId   = -1
   INTEGER(KIND=jpim)                                   :: NDims   = 0
   INTEGER, DIMENSION(nf90_max_var_dims)                :: DimIds  = 0
-  REAL(KIND=jprb)                                      :: scale   = 1._jprb
-  REAL(KIND=jprb)                                      :: offset  = 0._jprb
-  REAL(KIND=jprb)                                      :: missing = 0._jprb
-  REAL(KIND=jprb), DIMENSION(:,:), POINTER             :: values => NULL()
+  REAL(KIND=jprd)                                      :: scale   = 1._jprd
+  REAL(KIND=jprd)                                      :: offset  = 0._jprd
+  REAL(KIND=jprd)                                      :: missing = 0._jprd
+  REAL(KIND=jprd), DIMENSION(:,:), POINTER             :: values => NULL()
 END TYPE var
 
 CONTAINS
@@ -68,7 +68,7 @@ subroutine ExpandNetcdfFile(filename,kobs,kw,kfic,err)
   INTEGER(KIND=jpib),INTENT(INOUT) :: kw
   INTEGER(KIND=jpim)               :: iret, ncid, kerrtype, NoConfig
   INTEGER(KIND=jpim),DIMENSION(50) :: iterr
-  REAL(KIND=jprb)                  :: zhook_handle
+  REAL(KIND=jprd)                  :: zhook_handle
 
   NoConfig     = 1
   err          = 0
@@ -116,7 +116,7 @@ SUBROUTINE PrintMessages(sensor,iterr,kerrtype)
   CHARACTER(LEN=16),                 INTENT(IN) :: sensor
   INTEGER(KIND=jpim), DIMENSION(50), INTENT(IN) :: iterr
   INTEGER(KIND=jpim), INTENT(IN)                :: kerrtype
-  REAL(KIND=jprb)                               :: zhook_handle
+  REAL(KIND=jprd)                               :: zhook_handle
 
   IF (lhook) CALL dr_hook('PrintMessages',0,zhook_handle)
 
@@ -152,7 +152,7 @@ SUBROUTINE Print_Satsel(struct,sid,iret)
   INTEGER(KIND=jpim),INTENT(INOUT) :: iret
   INTEGER(KIND=jpim),INTENT(IN)    :: sid
   integer(kind=jpim)               :: i
-  REAL(KIND=jprb)                  :: zhook_handle
+  REAL(KIND=jprd)                  :: zhook_handle
 
   IF (lhook) CALL Dr_Hook('Print_Satsel',0,zhook_handle)
 
@@ -205,7 +205,7 @@ FUNCTION SelChannels(Channel,Struct)
   LOGICAL                       :: SelChannels
   INTEGER(KIND=jpim),INTENT(IN) :: Channel
   TYPE(nf_satobssel),INTENT(IN) :: Struct
-  REAL(KIND=jprb)               :: zhook_handle
+  REAL(KIND=jprd)               :: zhook_handle
 
   IF (lhook) CALL Dr_Hook('SelChannels',0,zhook_handle)
 
@@ -237,8 +237,8 @@ SUBROUTINE Get_Variable_Att(ncid,variable,typef)
   TYPE(var),INTENT(INOUT)          :: variable
   INTEGER(KIND=jpim),INTENT(IN)    :: typef,ncid
   INTEGER(KIND=jpim)               :: iret
-  REAL(KIND=jprb)                  :: tampon
-  REAL(KIND=jprb)                  :: zhook_handle
+  REAL(KIND=jprd)                  :: tampon
+  REAL(KIND=jprd)                  :: zhook_handle
 
   IF (lhook) CALL Dr_Hook('Get_Variable_Att',0,zhook_handle)
 
@@ -300,9 +300,9 @@ SUBROUTINE Seviri(kobs,kw,ncid,netconfig,iterr)
   INTEGER(kind=jpim)                                     :: iret, iretalloc, ForceExit
   INTEGER(KIND=jpim) ,DIMENSION(6)                       :: t_date
   INTEGER, DIMENSION(nf90_max_var_dims)                  :: Length
-  REAL(KIND=jprb)                                        :: DateOffset, tampon
+  REAL(KIND=jprd)                                        :: DateOffset, tampon
   TYPE(TDATE)                                            :: ObsDate
-  REAL(KIND=jprb)                                        :: zhook_handle
+  REAL(KIND=jprd)                                        :: zhook_handle
   LOGICAL                                                :: VarOK = .FALSE., ChanOK = .FALSE., GattOK = .FALSE.
   LOGICAL                                                :: DatOK = .FALSE.
   
@@ -443,14 +443,14 @@ SUBROUTINE Seviri(kobs,kw,ncid,netconfig,iterr)
       scl : DO j= NFTS_SEVIRI(sid)%saut, Length(2), NFTS_SEVIRI(sid)%saut        !ny
 
 ! --- controle lat/lon
-        IF (ABS(lat%values(i,j)) > 90._jprb .OR. ABS(lon%values(i,j)) > 180._jprb) THEN
+        IF (ABS(lat%values(i,j)) > 90._jprd .OR. ABS(lon%values(i,j)) > 180._jprd) THEN
           iterr(5) = iterr(5) + 1
           CYCLE scl
         ENDIF
 ! --- controle valeur 
         DO k=1, SIZE(channels)
           IF (ASSOCIATED(channels(k)%p) .AND. SelChannels(k,NFTS_SEVIRI(sid))) THEN
-            IF (channels(k)%p%values(i,j) < 100._jprb .OR. channels(k)%p%values(i,j) > 500._jprb) THEN
+            IF (channels(k)%p%values(i,j) < 100._jprd .OR. channels(k)%p%values(i,j) > 500._jprd) THEN
               iterr(6) = iterr(6) + 1
               CYCLE scl
             ENDIF

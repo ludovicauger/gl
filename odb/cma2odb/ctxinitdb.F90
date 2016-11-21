@@ -3,7 +3,7 @@ SUBROUTINE ctxinitdb(cdname, cdretr, kversion, knmxupd, knmxenkf, knmxenda, knmx
 !*AF            for forecast diagnostics (for Gabor Radnoti)
 !*AF Not used yet...
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE odbmp
@@ -55,7 +55,7 @@ character(len=5) ssa_retr(2)
 logical ssa_putdb(size(ssa_retr))
 
 CHARACTER(len=4) :: strj
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 #include "inumtdef.h"
 
@@ -302,15 +302,14 @@ if (LLdbifs) then
   enddo
 endif
 
-!== Retrieval "ECSET"
 
-if (LLdbifs) then
-  CALL next_context('ECSET')
-  do it=1,inumt_actual
-    ctx(idctx,it)%view(1)%name = 'ecset'
-    ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
-  enddo
-endif
+!== Retrieval "NON_REPROD_SEQNO"
+
+CALL next_context('NON_REPROD_SEQNO',version=0)
+do it=1,inumt_actual
+    ctx(idctx,it)%view(1)%name = 'non_reprod_seqno'
+    ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
+enddo
 
 !== Retrieval "OBATABS"
 
@@ -828,7 +827,7 @@ endif
 !== Reproducible sequence numbers
 
 if (LLtranslator .and. (LLECMA .or. LLECMASCR)) then
-  do j=1,4
+  do j=1,5
     CALL next_context('REPROD_SEQNO', version=j)
     do it=1,inumt_actual
       ctx(idctx,it)%replicate_PE = -1
@@ -1268,12 +1267,25 @@ if (LLtranslator .and. (LLECMA .or. LLECMASCR)) then
   enddo
 endif
 
+if (LLtranslator .and. (LLECMA .or. LLECMASCR)) then
+  CALL next_context('OBSORT', version=2, nviews=2)
+  do it=1,inumt_actual
+    ctx(idctx,it)%view(1)%name = 'robhdr_obsort'
+    ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
+    ctx(idctx,it)%view(2)%name = 'mobhdr_obsort'
+    ctx(idctx,it)%view(2)%ncase = JPCASE_ROBSU
+    ctx(idctx,it)%view(2)%nghost = 2 ! Two ghost columns for integer (lat,lon) in OBSORT-routines
+  enddo
+endif
+
+
 !== "OBSORT_" -retrievals (only ECMA & ECMASCR involved)
 
 if (LLtranslator .and. (LLECMA .or. LLECMASCR)) then
   do j=1,size(tables)
     if (.not.tables(j)%obsort_mask) cycle
     if (tables(j)%hdr2body_view /= ' ') then
+      ! Load-balanced shuffle
       CALL next_context(obsort_//trim(tables(j)%name), version=tables(j)%version, nviews=2)
       do it=1,inumt_actual
         ctx(idctx,it)%PEvar     = '$pe'
@@ -1286,7 +1298,22 @@ if (LLtranslator .and. (LLECMA .or. LLECMASCR)) then
         endif
         ctx(idctx,it)%view(1:2)%putdb = .FALSE.
       enddo
+
+      ! Non-load-balanced shuffle
+      CALL next_context('GETACTIVE_'//trim(tables(j)%name), version=tables(j)%version, nviews=2)
+      do it=1,inumt_actual
+        ctx(idctx,it)%view(1)%name  = 'getactive_'//trim(tables(j)%viewname)
+        ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
+        ctx(idctx,it)%view(2)%name  = 'getactive_'//trim(tables(j)%hdr2body_view)
+        ctx(idctx,it)%view(2)%ncase = JPCASE_SATHDR
+        if (tables(j)%name /= 'HDR') then
+          ctx(idctx,it)%view(2)%addview_abort = .FALSE. ! Be resilient to missing (satellite specific) SQLs
+        endif
+        ctx(idctx,it)%view(1:2)%putdb = .FALSE.
+      enddo
+
     else
+      ! Load-balanced shuffle
       CALL next_context(obsort_//trim(tables(j)%name), version=tables(j)%version)
       do it=1,inumt_actual
         ctx(idctx,it)%PEvar     = '$pe'
@@ -1295,6 +1322,16 @@ if (LLtranslator .and. (LLECMA .or. LLECMASCR)) then
         ctx(idctx,it)%view(1)%ncase  = JPCASE_ROBSU
         ctx(idctx,it)%view(1)%putdb = .FALSE.
       enddo
+
+      ! Non-load balanced shuffle
+      CALL next_context('GETACTIVE_'//trim(tables(j)%name), version=tables(j)%version)
+      do it=1,inumt_actual
+        ctx(idctx,it)%view(1)%name = 'getactive_'//trim(tables(j)%viewname)
+        CALL tolower(ctx(idctx,it)%view(1)%name)
+        ctx(idctx,it)%view(1)%ncase  = JPCASE_ROBSU
+        ctx(idctx,it)%view(1)%putdb = .FALSE.
+      enddo
+
     endif
   enddo
   CALL next_context('POOLRAD',version=0)
@@ -1303,6 +1340,9 @@ if (LLtranslator .and. (LLECMA .or. LLECMASCR)) then
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
   enddo
 endif
+
+
+
 if (LLtranslator .and. LLCCMA) then
   CALL next_context('SATRAD',version=0)
   do it=1,inumt_actual
@@ -1506,7 +1546,7 @@ SUBROUTINE init_views()
 !-- Initialize the retrieval view elements into reasonable defaults
 implicit none
 INTEGER(KIND=JPIM) :: jj
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('INIT_VIEWS',0,ZHOOK_HANDLE)
 do it=1,inumt
   allocate(ctx(idctx,it)%view(ctx(idctx,it)%numview))
@@ -1555,7 +1595,7 @@ implicit none
 character(len=*), intent(in) :: retrieval
 INTEGER(KIND=JPIM)       , intent(in), OPTIONAL :: version, nviews
 INTEGER(KIND=JPIM) :: rc, iversion, icurctx, ifailmsg
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('NEXT_CONTEXT',0,ZHOOK_HANDLE)
 if (present(version)) then
@@ -1643,7 +1683,7 @@ INTEGER(KIND=JPIM), parameter :: scat_nviews(1) = (/4/)
 INTEGER(KIND=JPIM), parameter :: ozone_nviews(1) = (/4/)
 INTEGER(KIND=JPIM), parameter :: ascatsm_nviews(1) = (/2/)
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('DELAYED_INIT',0,ZHOOK_HANDLE)
 if (ODBMP_myproc == 1) then

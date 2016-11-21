@@ -62,9 +62,9 @@ USE YOMPHY2  , ONLY : YRPHY2
 
 IMPLICIT NONE
 
-TYPE(TVAB) , INTENT(INOUT) :: YDVAB
-TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
-INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
+TYPE(TVAB)        , INTENT(IN) :: YDVAB
+TYPE(TDIMV)       , INTENT(IN) :: YDDIMV
+INTEGER(KIND=JPIM), INTENT(IN) :: KULOUT 
 
 !     ------------------------------------------------------------------
 

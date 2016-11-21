@@ -4,7 +4,7 @@
 
 MODULE odbprint
 
-USE PARKIND1  ,ONLY : JPIM,JPIB,JPRB
+USE PARKIND1  ,ONLY : JPIM, JPIB, JPRD
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 
 USE odbshared
@@ -43,15 +43,15 @@ INTEGER(KIND=JPIM), intent(in)           :: handle
 character(len=*), intent(in)  :: dtname
 character(len=*), intent(in), optional :: file
 character(len=*), intent(in), optional :: setvars(:)
-REAL(KIND=JPRB) , intent(in), optional :: values(:)
-REAL(KIND=JPRB) , intent(inout), optional :: stat(:,:) ! size= (>=6 x ncols) to be meaningful
+REAL(KIND=JPRD) , intent(in), optional :: values(:)
+REAL(KIND=JPRD) , intent(inout), optional :: stat(:,:) ! size= (>=6 x ncols) to be meaningful
 INTEGER(KIND=JPIM), intent(in), optional :: poolno, replicate_PE, maxpoolno
 INTEGER(KIND=JPIM), intent(out), optional :: got
 logical, intent(in), optional :: show_DB_index, inform_progress
 logical, intent(in), optional :: open_file, close_file, append_mode
 logical, intent(in), optional :: select_query, cancel_query
 logical, intent(in), optional :: print_title, print_timingstat, print_summary
-REAL(KIND=JPRB), POINTER, optional :: latitude(:), longitude(:), color(:)
+REAL(KIND=JPRD), POINTER, optional :: latitude(:), longitude(:), color(:)
 INTEGER(KIND=JPIM), intent(in), optional :: llc_idx(:), start, limit
 character(len=*), intent(in), optional :: PEvar
 
@@ -64,7 +64,7 @@ INTEGER(KIND=JPIM) :: nglb_rows(ODBMP_nproc)
 logical is_table, LLopen_file, LLclose_file, LLappend_mode, LLstdout
 logical LLselect, LLcancel, LLprthdr, LLprttimingstat, LLprtsummary, LLprtunderline
 logical LLinform_progress
-REAL(KIND=JPRB), allocatable :: d(:,:)
+REAL(KIND=JPRD), allocatable :: d(:,:)
 INTEGER(KIND=JPIM), allocatable, save :: itype(:), inclen(:)
 character(len=maxvarlen), allocatable, save :: names(:)
 character(len=maxvarlen), allocatable :: types(:), ftntypes(:)
@@ -75,18 +75,18 @@ character(len=80) :: clprtfmt, clprtfile
 INTEGER(KIND=JPIM) iprtfmt_len, iprtfmt, iat, iprtfile_len
 INTEGER(KIND=JPIM) :: icache, imaxpoolno
 INTEGER(KIND=JPIM), parameter :: allowed_cache_size_in_bytes = 262144 ! bytes
-REAL(KIND=JPRB) :: zwall(2)
-REAL(KIND=JPRB), external :: util_walltime  ! from ifsaux/support/drhook.c
-REAL(KIND=JPRB) :: RAD2DEG, x
-REAL(KIND=JPRB) :: RPI, RADIANS, RDEGREE
+REAL(KIND=JPRD) :: zwall(2)
+REAL(KIND=JPRD), external :: util_walltime  ! from ifsaux/support/drhook.c
+REAL(KIND=JPRD) :: RAD2DEG, x
+REAL(KIND=JPRD) :: RPI, RADIANS, RDEGREE
 RAD2DEG(x) = RDEGREE * x
-REAL(KIND=JPRB) ZHOOK_HANDLE
+REAL(KIND=JPRD) ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ODBPRINT:ODB_PRINT',0,ZHOOK_HANDLE)
 
 !-- Consistent with obsproc/control/sunumc.F90
-RPI    =2.0_JPRB*ASIN(1.0_JPRB)
-RADIANS=RPI/180._JPRB
-RDEGREE=180._JPRB/RPI
+RPI    =2.0_JPRD*ASIN(1.0_JPRD)
+RADIANS=RPI/180._JPRD
+RDEGREE=180._JPRD/RPI
 
 is_table = .FALSE.
 if (len(dtname) >= 1) then
@@ -529,12 +529,12 @@ INTEGER(KIND=JPIM), intent(in)          :: handle, nrows, ncols, ilow, inilen
 INTEGER(KIND=JPIM), intent(in)          :: ilen, poolno, iprtfmt, ncache
 INTEGER(KIND=JPIM), intent(in)          :: itype(ilow:), kinc(ilow:), target
 character(len=*), intent(in) :: dtname, filename, names(ilow:)
-REAL(KIND=JPRB), intent(in)             :: d(:,0:), deltaw
+REAL(KIND=JPRD), intent(in)             :: d(:,0:), deltaw
 INTEGER(KIND=JPIM), intent(in)          :: nglb_rows(:), istatlen
 logical, intent(in)                     :: print_title, print_timingstat, print_summary, print_underline
 
 character(len=maxvarlen) buf
-REAL(KIND=JPRB) :: dtmp(ilow:ncols, ncache), dd
+REAL(KIND=JPRD) :: dtmp(ilow:ncols, ncache), dd
 INTEGER(KIND=JPIM), parameter :: idata_col_def = 7 ! Bits == 111
 INTEGER(KIND=JPIM) :: idata_col
 INTEGER(KIND=JPIM), parameter :: rootPE = 1
@@ -561,8 +561,11 @@ character(len=*), parameter :: newline = char(10)
 character(len=1) colon_char
 INTEGER(KIND=JPIM) :: icolon_len
 INTEGER(KIND=JPIM), parameter :: jpfirst = 6
-!!character(len=ilen) cline(jpfirst+nrows+1)
+#if __GNUC__ == 5
+character(len=ilen) cline(jpfirst+nrows+1) ! workaround for regression in GNU 5.x (see ODB-231)
+#else
 character(len=ilen), allocatable :: cline(:)
+#endif
 INTEGER(KIND=JPIM) :: nlines, trace_info(6), len_statbuf, size_statbuf
 logical, allocatable :: LLskip_this(:)
 INTEGER(KIND=JPIM), parameter :: iprint_mdi_def = 1 ! print NULL=1 (def), print the value itself=0
@@ -570,7 +573,7 @@ INTEGER(KIND=JPIM), parameter :: iprint_pdt_def = 0 ! pretty date/time=1, the us
 INTEGER(KIND=JPIM) iprint_mdi, iprint_pdt, iprtimm, imod, ilim
 INTEGER(KIND=JPIM), allocatable :: poolnos(:), rownums(:)
 logical LLprint_mdi, LLprint_pdt, LLprint_imm
-REAL(KIND=JPRB) ZHOOK_HANDLE
+REAL(KIND=JPRD) ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('ODBPRINT:PRTDATA',0,ZHOOK_HANDLE)
 
@@ -616,11 +619,13 @@ iprtimm = 0
 if (ODBMP_nproc == 1) iprtimm = 1
 LLprint_imm = (iprtimm == 1)
 
+#if __GNUC__ != 5
 if (LLprint_imm) then
   allocate(cline(jpfirst+1))
 else
   allocate(cline(jpfirst+nrows+1))
 endif
+#endif
 
 if (.not. LLfill) goto 9999
 
@@ -989,7 +994,9 @@ if (LLio .and. .not.LLprint_imm) then
 endif
 
 if (allocated(LLskip_this)) deallocate(LLskip_this)
+#if __GNUC__ != 5
 if (allocated(cline)) deallocate(cline)
+#endif
 if (allocated(poolnos)) deallocate(poolnos)
 if (allocated(rownums)) deallocate(rownums)
 

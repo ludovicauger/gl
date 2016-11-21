@@ -159,6 +159,7 @@ SUBROUTINE CUCALLN2 &
 !        A. Geer       10-01-2008  LDRAIN1D name change to reflect usage
 !        F. Vana       18-May-2012 Cleaning
 !        F. Vana       Oct-2013    Bug fix maintaining symetry with the NL scheme
+!        P. Lopez      10-05-2016  Changed tendency computations to match full scheme
 
 !-------------------------------------------------------------------------
 
@@ -256,11 +257,7 @@ REAL(KIND=JPRB) :: ZCP1(KLON,KLEV,KTRAC)
 
 !-----------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZQEA(KLON,KLEV)&
- & ,  ZTEA(KLON,KLEV)&
- & ,  ZVEA(KLON,KLEV)&
- & ,  ZUEA(KLON,KLEV)&
- & ,  ZENTHD(KLON,KLEV),ZENTHS(KLON,KLEV)  
+REAL(KIND=JPRB) :: ZENTHD(KLON,KLEV),ZENTHS(KLON,KLEV)  
 REAL(KIND=JPRB) :: ZCONDFLL(KLON),ZCONDFLN(KLON)
 
 INTEGER(KIND=JPIM) :: IFLAG, JK, JL, JN
@@ -298,15 +295,6 @@ DO JK=1,KLEV
     PTENT(JL,JK)=PTTENT(JL,JK)
     PTENV(JL,JK)=PTTENV(JL,JK)
     PTENU(JL,JK)=PTTENU(JL,JK)
-  ENDDO
-ENDDO
-
-DO JK=1,KLEV
-  DO JL=KIDIA,KFDIA
-    ZQEA(JL,JK)=PTENQ(JL,JK)
-    ZTEA(JL,JK)=PTENT(JL,JK)
-    ZVEA(JL,JK)=PTENV(JL,JK)
-    ZUEA(JL,JK)=PTENU(JL,JK)
     ZENTHD(JL,JK)=0.0_JPRB
     ZENTHS(JL,JK)=0.0_JPRB
   ENDDO
@@ -412,14 +400,13 @@ CALL CUCCDIA &
 ! SECTION 4 IS ONLY REQUIRED IF THE DIAGNOSTIC CLOUD SCHEME IS USED :
 ! I.E., LEPCLD=.FALSE.
 
+!*    4.0          CALL 'CUSTRAT' FOR PARAMETERIZATION OF PBL-CLOUDS
+!                  -------------------------------------------------
+
 LLTEST = (.NOT.LEPCLD.AND..NOT.LENCLD2).OR.(LPHYLIN.AND..NOT.LENCLD2) &
        & .AND..NOT.LDRAIN1D
 
 IF (LLTEST) THEN
-!---------------------------------------------------------------------
-
-!*    4.0          CALL 'CUSTRAT' FOR PARAMETERIZATION OF PBL-CLOUDS
-!                  -------------------------------------------------
 
   CALL CUSTRAT &
    & (  KIDIA,    KFDIA,    KLON,   KLEV,&
@@ -429,6 +416,18 @@ IF (LLTEST) THEN
    & PTENT,    PTENQ)  
 
 ENDIF
+
+!---------------------------------------------------------------------
+
+! Extraction of tendencies
+DO JK=1,KLEV
+  DO JL=KIDIA,KFDIA
+    PTENQ(JL,JK)=PTENQ(JL,JK)-PTTENQ(JL,JK)
+    PTENT(JL,JK)=PTENT(JL,JK)-PTTENT(JL,JK)
+    PTENV(JL,JK)=PTENV(JL,JK)-PTTENV(JL,JK)
+    PTENU(JL,JK)=PTENU(JL,JK)-PTTENU(JL,JK)
+  ENDDO
+ENDDO
 
 !-----------------------------------------------------------------------
 
@@ -458,13 +457,12 @@ DO JK=1,KLEV
     ZGDPH   = -RG/(      PAPHM1(JL,JK+1)-PAPHM1(JL,JK) )
 !...increment in dry static energy is converted to flux of d.s.e.
     ZCP=RCPD*(1+RVTMP2*ZQP1(JL,JK))
-    PDIFCS(JL,JK+1)=(PTENT(JL,JK)-ZTEA(JL,JK))/ZGDPH*ZCP+ PDIFCS(JL,JK)
-!...increments in U,V
-    PSTRCU(JL,JK+1)=(PTENU(JL,JK)-ZUEA(JL,JK))/ZGDPH + PSTRCU(JL,JK)
-    PSTRCV(JL,JK+1)=(PTENV(JL,JK)-ZVEA(JL,JK))/ZGDPH + PSTRCV(JL,JK)
-
+    PDIFCS(JL,JK+1)=PTENT(JL,JK)/ZGDPH*ZCP+ PDIFCS(JL,JK)
 !...increment in Q
-    PDIFCQ(JL,JK+1)=(PTENQ(JL,JK)-ZQEA(JL,JK))/ZGDPH + PDIFCQ(JL,JK)
+    PDIFCQ(JL,JK+1)=PTENQ(JL,JK)/ZGDPH + PDIFCQ(JL,JK)
+!...increments in U,V
+    PSTRCU(JL,JK+1)=PTENU(JL,JK)/ZGDPH + PSTRCU(JL,JK)
+    PSTRCV(JL,JK+1)=PTENV(JL,JK)/ZGDPH + PSTRCV(JL,JK)
 
   ENDDO
 ENDDO
@@ -490,16 +488,6 @@ DO JK=1,KLEV
      & - ZCONDFLL(JL) - ZCONDFLN(JL)  
     PFCQLF(JL,JK+1)=ZCONDFLL(JL)
     PFCQIF(JL,JK+1)=ZCONDFLN(JL)
-  ENDDO
-ENDDO
-
-! Extraction of tendencies
-DO JK=1,KLEV
-  DO JL=KIDIA,KFDIA
-    PTENQ(JL,JK)=PTENQ(JL,JK)-PTTENQ(JL,JK)
-    PTENT(JL,JK)=PTENT(JL,JK)-PTTENT(JL,JK)
-    PTENV(JL,JK)=PTENV(JL,JK)-PTTENV(JL,JK)
-    PTENU(JL,JK)=PTENU(JL,JK)-PTTENU(JL,JK)
   ENDDO
 ENDDO
 

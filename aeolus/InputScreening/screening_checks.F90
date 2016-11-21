@@ -9,6 +9,7 @@ module screening_checks
   !                        screening_l1b_data.F90
   ! 13-Nov-2014 M. Rennie  Added new checks ThresholdCheck_Int{Aul,Aus}
   !                        for use with AMD screening
+  ! 06-Nov-2014 J. de Kloe change log type into log_science_warn
   !
   !  #]
   !  #[ Modules used:
@@ -25,7 +26,8 @@ module screening_checks
   !                            IntAuc
   USE Numerics, only: missing_real !,r8_
   USE ErrorHandler, only: no_error!, error_programming
-  USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
+  USE Logging, only: logmsg, log_debug, log_info, log_progress, log_warn,&
+       log_error, log_science_warn
   !  #]
   !  #[ Parameter/Variable/Type declarations
 
@@ -64,24 +66,24 @@ contains
   end subroutine InitCheckResult
     !  #]
   !-----------------------------
-  function ThresholdCheck_IntAl(value,string_param,screening_type,&
+  function ThresholdCheck_IntAl(int_value,string_param,screening_type,&
                                 upper_thr,lower_thr,&
                                 AllowMissing) result(CheckResult)
     !
     !  #[
     !  Description:
-    !          Check if parameter value is missing. If not check if the 
-    !          value fits the lower and upper threshold limits.
+    !          Check if parameter int_value is missing. If not check if the 
+    !          int_value fits the lower and upper threshold limits.
     !          The function output is a struct CheckResult containing the
     !          boolean CheckOK, which is set to:
-    !            -true if the value passes all checks and 
+    !            -true if the int_value passes all checks and 
     !            -false if not all checks are passed.
     !          this struct also contains the usual error_flag
     !          to allow signalling a major problem after which the 
     !          program should be aborted
     
     ! interface
-    integer(IntAl),        intent(in)  :: value          ! input
+    integer(IntAl),        intent(in)  :: int_value      ! input
     character(len=*),      intent(in)  :: string_param   ! input
     character(len=*),      intent(in)  :: screening_type ! input
     integer(IntAl),        intent(in)  :: upper_thr      ! input
@@ -90,12 +92,12 @@ contains
     logical,     optional, intent(in)   :: AllowMissing   ! optional input    
 
     ! local variables
-    character(maxlen_IntAl)     :: txt_value,txt_upper_thr,txt_lower_thr
+    character(maxlen_IntAl)     :: txt_value, txt_upper_thr, txt_lower_thr
     
     ! Initiate threshold check
     call InitCheckResult(CheckResult)
     
-    IF (value .eq. missing_indicator_IntAl) THEN
+    IF (int_value .eq. missing_indicator_IntAl) THEN
 
        ! a missing value should not be further processed, so set the flag
        CheckResult%CheckOK = .false.
@@ -111,19 +113,21 @@ contains
        ! For elements that are not supposed to use a missing indicator
        ! print the next warning, and set the CheckOK flag to false
        IF (.not. Silent) THEN
-          call logmsg(log_warn,"Warning in "//trim(screening_type)//": "//&
+          call logmsg(log_science_warn, &
+               "Warning in "//trim(screening_type)//": "//&
                trim(string_param)//" is missing! "//&
                "threshold not applied")
        END IF
     ELSE
        !
-       IF (value .gt. upper_thr) THEN
+       IF (int_value .gt. upper_thr) THEN
           IF (.not. Silent) THEN
-             call SetIntAl(value,    txt_value,    CheckResult%error_flag)
+             call SetIntAl(int_value, txt_value,     CheckResult%error_flag)
              IF (CheckResult%error_flag .ne. no_error) return
-             call SetIntAl(upper_thr,txt_upper_thr,CheckResult%error_flag)
+             call SetIntAl(upper_thr, txt_upper_thr, CheckResult%error_flag)
              IF (CheckResult%error_flag .ne. no_error) return
-             call logmsg(log_warn,"Warning in "//trim(screening_type)//": "//&
+             call logmsg(log_science_warn, &
+                  "Warning in "//trim(screening_type)//": "//&
                   "Threshold failed for "//&
                   trim(string_param)//": val= "//trim(txt_value)//&
                   " upper threshold= "//trim(txt_upper_thr))
@@ -131,42 +135,43 @@ contains
           CheckResult%CheckOK = .false.
        ENDIF
        
-       IF (value .lt. lower_thr) THEN
+       IF (int_value .lt. lower_thr) THEN
           IF (.not. Silent) THEN
-             call SetIntAl(value,    txt_value,    CheckResult%error_flag)
+             call SetIntAl(int_value, txt_value,     CheckResult%error_flag)
              IF (CheckResult%error_flag .ne. no_error) return
-             call SetIntAl(lower_thr,txt_lower_thr,CheckResult%error_flag)
+             call SetIntAl(lower_thr, txt_lower_thr, CheckResult%error_flag)
              IF (CheckResult%error_flag .ne. no_error) return
-             call logmsg(log_warn,"Warning in "//trim(screening_type)//": "//&
+             call logmsg(log_science_warn, &
+                  "Warning in "//trim(screening_type)//": "//&
                   "Threshold failed for "//&
                   trim(string_param)//": val= "//trim(txt_value)//&
                   " lower threshold= "//trim(txt_lower_thr))
           END IF
           CheckResult%CheckOK = .false.
        ENDIF
-    ENDIF ! value .eq. missing_indicator_IntAl
+    ENDIF ! int_value .eq. missing_indicator_IntAl
 
   end function ThresholdCheck_IntAl
   !  #]
   !-----------------------------
-  function ThresholdCheck_IntAus(value,string_param,screening_type,&
+  function ThresholdCheck_IntAus(int_value,string_param,screening_type,&
                                 upper_thr,lower_thr,&
                                 AllowMissing) result(CheckResult)
     !
     !  #[
     !  Description:
-    !          Check if parameter value is missing. If not check if the 
-    !          value fits the lower and upper threshold limits.
+    !          Check if parameter int_value is missing. If not check if the 
+    !          int_value fits the lower and upper threshold limits.
     !          The function output is a struct CheckResult containing the
     !          boolean CheckOK, which is set to:
-    !            -true if the value passes all checks and 
+    !            -true if the int_value passes all checks and 
     !            -false if not all checks are passed.
     !          this struct also contains the usual error_flag
     !          to allow signalling a major problem after which the 
     !          program should be aborted
     
     ! interface
-    integer(IntAus),        intent(in)  :: value          ! input
+    integer(IntAus),        intent(in)  :: int_value      ! input
     character(len=*),       intent(in)  :: string_param   ! input
     character(len=*),       intent(in)  :: screening_type ! input
     integer(IntAus),        intent(in)  :: upper_thr      ! input
@@ -180,7 +185,7 @@ contains
     ! Initiate threshold check
     call InitCheckResult(CheckResult)
     
-    IF (value .eq. missing_indicator_IntAus) THEN
+    IF (int_value .eq. missing_indicator_IntAus) THEN
 
        ! a missing value should not be further processed, so set the flag
        CheckResult%CheckOK = .false.
@@ -196,19 +201,21 @@ contains
        ! For elements that are not supposed to use a missing indicator
        ! print the next warning, and set the CheckOK flag to false
        IF (.not. Silent) THEN
-          call logmsg(log_warn,"Warning in "//trim(screening_type)//": "//&
+          call logmsg(log_science_warn, &
+               "Warning in "//trim(screening_type)//": "//&
                trim(string_param)//" is missing! "//&
                "threshold not applied")
        END IF
     ELSE
        !
-       IF (value .gt. upper_thr) THEN
+       IF (int_value .gt. upper_thr) THEN
           IF (.not. Silent) THEN
-             call SetIntAus(value,    txt_value,    CheckResult%error_flag)
+             call SetIntAus(int_value, txt_value,     CheckResult%error_flag)
              IF (CheckResult%error_flag .ne. no_error) return
-             call SetIntAus(upper_thr,txt_upper_thr,CheckResult%error_flag)
+             call SetIntAus(upper_thr, txt_upper_thr, CheckResult%error_flag)
              IF (CheckResult%error_flag .ne. no_error) return
-             call logmsg(log_warn,"Warning in "//trim(screening_type)//": "//&
+             call logmsg(log_science_warn, &
+                  "Warning in "//trim(screening_type)//": "//&
                   "Threshold failed for "//&
                   trim(string_param)//": val= "//trim(txt_value)//&
                   " upper threshold= "//trim(txt_upper_thr))
@@ -216,47 +223,48 @@ contains
           CheckResult%CheckOK = .false.
        ENDIF
        
-       IF (value .lt. lower_thr) THEN
+       IF (int_value .lt. lower_thr) THEN
           IF (.not. Silent) THEN
-             call SetIntAus(value,    txt_value,    CheckResult%error_flag)
+             call SetIntAus(int_value, txt_value,     CheckResult%error_flag)
              IF (CheckResult%error_flag .ne. no_error) return
-             call SetIntAus(lower_thr,txt_lower_thr,CheckResult%error_flag)
+             call SetIntAus(lower_thr, txt_lower_thr, CheckResult%error_flag)
              IF (CheckResult%error_flag .ne. no_error) return
-             call logmsg(log_warn,"Warning in "//trim(screening_type)//": "//&
+             call logmsg(log_science_warn, &
+                  "Warning in "//trim(screening_type)//": "//&
                   "Threshold failed for "//&
                   trim(string_param)//": val= "//trim(txt_value)//&
                   " lower threshold= "//trim(txt_lower_thr))
           END IF
           CheckResult%CheckOK = .false.
        ENDIF
-    ENDIF ! value .eq. missing_indicator_IntAus
+    ENDIF ! int_value .eq. missing_indicator_IntAus
 
   end function ThresholdCheck_IntAus
   !  #]
   !-----------------------------
-  function ThresholdCheck_IntAul(value,string_param,screening_type,&
+  function ThresholdCheck_IntAul(int_value,string_param,screening_type,&
                                 upper_thr,lower_thr,&
                                 AllowMissing) result(CheckResult)
     !
     !  #[
     !  Description:
-    !          Check if parameter value is missing. If not check if the 
-    !          value fits the lower and upper threshold limits.
+    !          Check if parameter int_value is missing. If not check if the 
+    !          int_value fits the lower and upper threshold limits.
     !          The function output is a struct CheckResult containing the
     !          boolean CheckOK, which is set to:
-    !            -true if the value passes all checks and 
+    !            -true if the int_value passes all checks and 
     !            -false if not all checks are passed.
     !          this struct also contains the usual error_flag
     !          to allow signalling a major problem after which the 
     !          program should be aborted
     
     ! interface
-    integer(IntAul),        intent(in)  :: value          ! input
+    integer(IntAul),        intent(in)  :: int_value      ! input
     character(len=*),       intent(in)  :: string_param   ! input
     character(len=*),       intent(in)  :: screening_type ! input
     integer(IntAul),        intent(in)  :: upper_thr      ! input
     integer(IntAul),        intent(in)  :: lower_thr      ! input
-    type(CheckResultType)              :: CheckResult    ! output
+    type(CheckResultType)               :: CheckResult    ! output
     logical,     optional, intent(in)   :: AllowMissing   ! optional input    
 
     ! local variables
@@ -265,7 +273,7 @@ contains
     ! Initiate threshold check
     call InitCheckResult(CheckResult)
     
-    IF (value .eq. missing_indicator_IntAul) THEN
+    IF (int_value .eq. missing_indicator_IntAul) THEN
 
        ! a missing value should not be further processed, so set the flag
        CheckResult%CheckOK = .false.
@@ -281,19 +289,21 @@ contains
        ! For elements that are not supposed to use a missing indicator
        ! print the next warning, and set the CheckOK flag to false
        IF (.not. Silent) THEN
-          call logmsg(log_warn,"Warning in "//trim(screening_type)//": "//&
+          call logmsg(log_science_warn, &
+               "Warning in "//trim(screening_type)//": "//&
                trim(string_param)//" is missing! "//&
                "threshold not applied")
        END IF
     ELSE
        !
-       IF (value .gt. upper_thr) THEN
+       IF (int_value .gt. upper_thr) THEN
           IF (.not. Silent) THEN
-             call SetIntAul(value,    txt_value,    CheckResult%error_flag)
+             call SetIntAul(int_value, txt_value,     CheckResult%error_flag)
              IF (CheckResult%error_flag .ne. no_error) return
-             call SetIntAul(upper_thr,txt_upper_thr,CheckResult%error_flag)
+             call SetIntAul(upper_thr, txt_upper_thr, CheckResult%error_flag)
              IF (CheckResult%error_flag .ne. no_error) return
-             call logmsg(log_warn,"Warning in "//trim(screening_type)//": "//&
+             call logmsg(log_science_warn, &
+                  "Warning in "//trim(screening_type)//": "//&
                   "Threshold failed for "//&
                   trim(string_param)//": val= "//trim(txt_value)//&
                   " upper threshold= "//trim(txt_upper_thr))
@@ -301,34 +311,35 @@ contains
           CheckResult%CheckOK = .false.
        ENDIF
        
-       IF (value .lt. lower_thr) THEN
+       IF (int_value .lt. lower_thr) THEN
           IF (.not. Silent) THEN
-             call SetIntAul(value,    txt_value,    CheckResult%error_flag)
+             call SetIntAul(int_value, txt_value,     CheckResult%error_flag)
              IF (CheckResult%error_flag .ne. no_error) return
-             call SetIntAul(lower_thr,txt_lower_thr,CheckResult%error_flag)
+             call SetIntAul(lower_thr, txt_lower_thr, CheckResult%error_flag)
              IF (CheckResult%error_flag .ne. no_error) return
-             call logmsg(log_warn,"Warning in "//trim(screening_type)//": "//&
+             call logmsg(log_science_warn, &
+                  "Warning in "//trim(screening_type)//": "//&
                   "Threshold failed for "//&
                   trim(string_param)//": val= "//trim(txt_value)//&
                   " lower threshold= "//trim(txt_lower_thr))
           END IF
           CheckResult%CheckOK = .false.
        ENDIF
-    ENDIF ! value .eq. missing_indicator_IntAus
+    ENDIF ! int_value .eq. missing_indicator_IntAus
 
   end function ThresholdCheck_IntAul  
     !  #]
-  function ThresholdCheck_FAdoxy(value,string_param,screening_type,&
+  function ThresholdCheck_FAdoxy(real_value,string_param,screening_type,&
                                  upper_thr,lower_thr,&
                                  AllowMissing)  result(CheckResult)
     !
     !  #[
     !  Description:
-    !          Check if parameter value is missing. If not check if the 
-    !          value fits the lower and upper threshold limits.
+    !          Check if parameter real_value is missing. If not check if the 
+    !          real_value fits the lower and upper threshold limits.
     !          The function output is a struct CheckResult containing the
     !          boolean CheckOK, which is set to:
-    !            -true if the value passes all checks and 
+    !            -true if the real_value passes all checks and 
     !            -false if not all checks are passed.
     !          this struct also contains the usual error_flag
     !          to allow signalling a major problem after which the 
@@ -336,7 +347,7 @@ contains
     !
     
     ! interface
-    real(FAdoxy),          intent(in) :: value          ! input
+    real(FAdoxy),          intent(in) :: real_value     ! input
     character(len=*),      intent(in) :: string_param   ! input
     character(len=*),      intent(in) :: screening_type ! input
     real(FAdoxy),          intent(in) :: upper_thr      ! input
@@ -350,7 +361,7 @@ contains
     ! Initiate threshold check
     call InitCheckResult(CheckResult)
 
-    IF (missing_real(value)) THEN
+    IF (missing_real(real_value)) THEN
 
        ! a missing value should not be further processed, so set the flag
        CheckResult%CheckOK = .false.
@@ -366,19 +377,23 @@ contains
        ! For elements that are not supposed to use a missing indicator
        ! print the next warning, and set the CheckOK flag to false
        IF (.not.Silent) THEN
-          call logmsg(log_warn,"Warning in "//trim(screening_type)//": "//&
+          call logmsg(log_science_warn, &
+               "Warning in "//trim(screening_type)//": "//&
                trim(string_param)//" is missing! "//&
                "threshold not applied")
        END IF
     ELSE
        !
-       IF (value .gt. upper_thr) THEN
+       IF (real_value .gt. upper_thr) THEN
           IF (.not.Silent) THEN
-             call SetFAdoFull_or_Missing(value,    txt_value,    CheckResult%error_flag)
+             call SetFAdoFull_or_Missing(real_value, txt_value,    &
+                                         CheckResult%error_flag)
              IF (CheckResult%error_flag .ne. no_error) return
-             call SetFAdoFull_or_Missing(upper_thr,txt_upper_thr,CheckResult%error_flag)
+             call SetFAdoFull_or_Missing(upper_thr,  txt_upper_thr,&
+                                         CheckResult%error_flag)
              IF (CheckResult%error_flag .ne. no_error) return
-             call logmsg(log_warn,"Warning in "//trim(screening_type)//": "//&
+             call logmsg(log_science_warn, &
+                  "Warning in "//trim(screening_type)//": "//&
                   "Threshold failed for "//&
                   trim(string_param)//": val= "//trim(txt_value)//&
                   " upper threshold= "//trim(txt_upper_thr),realacc_on=.true.)
@@ -386,20 +401,23 @@ contains
           CheckResult%CheckOK = .false.
        ENDIF
        
-       IF (value .lt. lower_thr) THEN
+       IF (real_value .lt. lower_thr) THEN
           IF (.not.Silent) THEN
-             call SetFAdoFull_or_Missing(value,    txt_value,    CheckResult%error_flag)
+             call SetFAdoFull_or_Missing(real_value, txt_value,    &
+                                         CheckResult%error_flag)
              IF (CheckResult%error_flag .ne. no_error) return
-             call SetFAdoFull_or_Missing(lower_thr,txt_lower_thr,CheckResult%error_flag)
+             call SetFAdoFull_or_Missing(lower_thr,  txt_lower_thr,&
+                                         CheckResult%error_flag)
              IF (CheckResult%error_flag .ne. no_error) return
-             call logmsg(log_warn,"Warning in "//trim(screening_type)//": "//&
+             call logmsg(log_science_warn, &
+                  "Warning in "//trim(screening_type)//": "//&
                   "Threshold failed for "//&
                   trim(string_param)//": val= "//trim(txt_value)//&
                   " lower threshold= "//trim(txt_lower_thr),realacc_on=.true.)
           END IF
           CheckResult%CheckOK = .false.
        ENDIF
-    ENDIF ! value .eq. missing_indicator_FAdoxy
+    ENDIF ! real_value .eq. missing_indicator_FAdoxy
 
   end function ThresholdCheck_FAdoxy
     !  #]

@@ -1,10 +1,9 @@
 SUBROUTINE AEROSOL_DETECT (&
 &    K__SENSOR,     &
 &    K__NCHANS,     &
-&    K__CHANID,     &
-&    P__MODELBTS,   &    
-&    P__OBSBTS,     &
-&    LD__AEROSOLPRESENT)
+&    K__CHANID,     &  
+&    P__OBSBTs,     &
+&    K__AER_FLAG)
 
 !**** Aerosol Detection
 !        A. Collard  ECMWF 17/05/06   
@@ -15,7 +14,7 @@ SUBROUTINE AEROSOL_DETECT (&
 
 !**   INTERFACE
 !     ---------
-!        aerosol_detect is called from cloud_detect
+!        aerosol_detect is called from hretr
 
 !     METHOD
 !     ------
@@ -29,49 +28,41 @@ SUBROUTINE AEROSOL_DETECT (&
 !     -------------
 !     17/05/06  Original code.     A. Collard
 !     21/01/15  Change code for IASI  J. Letertre-Danczak
+!     06/10/15  Code change for all IR J. Letertre-Danczak 
 
 USE PARKIND1,  ONLY : JPIM     ,JPRB
 USE YOMHOOK,   ONLY : LHOOK,   DR_HOOK
-USE YOMCLDDET, ONLY : S__CLOUD_DETECT_SETUP
+USE YOMAERDET, ONLY : S__Aerosol_Detect_Setup
 USE YOMLUN,    ONLY : NULOUT   
-USE RTTOV_CONST,ONLY : INST_ID_IASI
 
 
 IMPLICIT NONE
 
 ! Subroutine arguments
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: K__SENSOR ! sensor
-INTEGER(KIND=JPIM),INTENT(IN)    :: K__NCHANS ! no. of channels 
+INTEGER(KIND=JPIM),INTENT(IN)    :: K__SENSOR             ! sensor
+INTEGER(KIND=JPIM),INTENT(IN)    :: K__NCHANS             ! no. of channels 
 INTEGER(KIND=JPIM),INTENT(IN)    :: K__CHANID(K__NCHANS)  ! Channel IDs
-REAL(KIND=JPRB)   ,INTENT(IN)    :: P__MODELBTS(K__NCHANS)! Model clear 
-                                                          ! radiance estimates
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P__OBSBTS(K__NCHANS)  ! Observed radiances
-LOGICAL           ,INTENT(OUT)   :: LD__AEROSOLPRESENT
+INTEGER(KIND=JPIM),INTENT(OUT)   :: K__AER_FLAG           ! aerosol flags
 
 ! Local variables
 
-INTEGER(KIND=JPIM)           :: J, J__M, I__TB, I__K, I__TEST
-INTEGER(KIND=JPIM)           :: I__MAXCHANS
-INTEGER(KIND=JPIM)           :: I__NUM_AEROSOL_CHANS
-INTEGER(KIND=JPIM)           :: I__NUMFOUNDCHANS
-INTEGER(KIND=JPIM)           :: I__AEROSOL, I__CLOUD
+INTEGER(KIND=JPIM)           :: J, I__TB, I__K, I__Test
+INTEGER(KIND=JPIM)           :: I__MaxChans
+INTEGER(KIND=JPIM)           :: I__Num_Aerosol_Chans
+INTEGER(KIND=JPIM)           :: I__Aerosol
 
-INTEGER(KIND=JPIM), POINTER  :: I__AEROSOL_CHANS(:)
+INTEGER(KIND=JPIM), POINTER  :: I__Aerosol_Chans(:)
 INTEGER(KIND=JPIM)           :: I__M
+INTEGER(KIND=JPIM)           :: I__Mean_Aerosol_Chans
 
-REAL(KIND=JPRB),POINTER      :: Z__AEROSOL_ABSCISSAE(:)
-REAL(KIND=JPRB)              :: Z__AEROSOL_THRESHOLD
-REAL(KIND=JPRB)              :: Z__AEROSOLMINNORM
-
-REAL(KIND=JPRB), ALLOCATABLE :: Z__X(:), Z__Y(:)
-REAL(KIND=JPRB)              :: Z__SUMX, Z__SUMY, Z__SUMXX, Z__SUMXY, Z__DET
-REAL(KIND=JPRB)              :: Z__GRADIENT
-REAL(KIND=JPRB)              :: Z__NORM
-
-REAL(KIND=JPRB)                  :: Z_DIFF_AEROSOL1, Z_DIFF_AEROSOL2, Z_DIFF_AEROSOL3
+REAL(KIND=JPRB)              :: Z_DIFF_Aerosol
+REAL(KIND=JPRB), POINTER     :: Z__TBD(:)
 REAL(KIND=JPRB), ALLOCATABLE :: Z_TBM(:)
-INTEGER(KIND=JPIM), ALLOCATABLE :: I__NUMFOUNDCHANS_1(:)
+
+INTEGER(KIND=JPIM), ALLOCATABLE :: I__NumFoundChans_1(:)
+INTEGER(KIND=JPIM)              :: I__Mean2_Aerosol_Chans
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -81,127 +72,65 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('AEROSOL_DETECT',0,ZHOOK_HANDLE)
 
-LD__AEROSOLPRESENT = .FALSE.
-
-I__MAXCHANS = &
-&      MAXVAL(S__CLOUD_DETECT_SETUP(K__SENSOR) % N__NUM_AEROSOL_CHANS(:))
-ALLOCATE(Z__X(I__MAXCHANS))
-ALLOCATE(Z__Y(I__MAXCHANS))
+I__MaxChans = &
+&      MAXVAL(S__Aerosol_Detect_Setup(K__SENSOR) % N__Num_Aerosol_Chans(:))
 
 !-----------------------------------
 ! Loop through tests
 !-----------------------------------
+ALLOCATE(Z_TBM(I__MaxChans))
+ALLOCATE(I__NumFoundChans_1(I__MaxChans))
+I__Aerosol=0
 
-IF (K__SENSOR/=INST_ID_IASI) THEN
+TestLoop : DO I__Test = &
+&                1, S__Aerosol_Detect_Setup(K__SENSOR) % N__Num_Aerosol_Tests
 
-TESTLOOP : DO I__TEST = &
-&                1, S__CLOUD_DETECT_SETUP(K__SENSOR) % N__NUM_AEROSOL_TESTS
+   I__Num_Aerosol_Chans = &
+&        S__Aerosol_Detect_Setup(K__SENSOR) % N__Num_Aerosol_Chans(I__Test)
+   I__Aerosol_Chans => S__Aerosol_Detect_Setup(K__SENSOR) % &
+&        N__Aerosol_Chans(I__Test,1:I__Num_Aerosol_Chans) 
+   Z__TBD => S__Aerosol_Detect_Setup(K__SENSOR) % &
+&        R__Aerosol_TBD(I__Test,1:I__Num_Aerosol_Chans)
+   I__Mean_Aerosol_Chans = S__Aerosol_Detect_Setup(K__SENSOR) % &
+&        N__Mean_Aerosol_Chans 
+   I__Mean2_Aerosol_Chans = int(I__Mean_Aerosol_Chans/2)+1
 
-   I__NUM_AEROSOL_CHANS = &
-&        S__CLOUD_DETECT_SETUP(K__SENSOR) % N__NUM_AEROSOL_CHANS(I__TEST)
-   I__AEROSOL_CHANS => S__CLOUD_DETECT_SETUP(K__SENSOR) % &
-&        N__AEROSOL_CHANS(1:I__NUM_AEROSOL_CHANS,I__TEST)
-   Z__AEROSOL_ABSCISSAE => S__CLOUD_DETECT_SETUP(K__SENSOR) % &
-&        R__AEROSOL_ABSCISSAE(1:I__NUM_AEROSOL_CHANS,I__TEST)
-   Z__AEROSOL_THRESHOLD = &
-&        S__CLOUD_DETECT_SETUP(K__SENSOR) % R__AEROSOL_THRESHOLD(I__TEST)
-   Z__AEROSOLMINNORM = &
-&        S__CLOUD_DETECT_SETUP(K__SENSOR) % R__AEROSOLMINNORM(I__TEST)
-
-   ! Get appropriate first guess departures.
-   I__NUMFOUNDCHANS = 0
-   DO J=1,I__NUM_AEROSOL_CHANS
-      DO I__K=1,K__NCHANS
-         IF (K__CHANID(I__K) == I__AEROSOL_CHANS(J)) THEN
-            IF (P__OBSBTS(I__K) < 0. .OR. P__MODELBTS(I__K) < 0.) CYCLE
-            I__NUMFOUNDCHANS = I__NUMFOUNDCHANS + 1
-            Z__Y(I__NUMFOUNDCHANS) = P__OBSBTS(I__K)-P__MODELBTS(I__K)
-            Z__X(I__NUMFOUNDCHANS) = Z__AEROSOL_ABSCISSAE(J)
-         ENDIF
-      ENDDO
-   ENDDO
-!      IF ( I__NumFoundChans == 0 ) THEN
-   IF ( I__NUMFOUNDCHANS < 3 ) THEN
-      WRITE(NULOUT,*) &
-&       '**AEROSOL_DETECT - WARNING: CHANNELS NOT FOUND CYCLING TEST: **', &
-           &          I__Test
-      CYCLE TESTLOOP
-   ENDIF
-
-   ! Normalise and do least squares fit to get gradient
-
-   Z__NORM = MAX(SUM(ABS(Z__Y(1:I__NUMFOUNDCHANS)))/I__NUMFOUNDCHANS, &
-&                  Z__AEROSOLMINNORM)
-   Z__Y(1:I__NUMFOUNDCHANS) = Z__Y(1:I__NUMFOUNDCHANS)/Z__NORM 
-   Z__SUMX = SUM(Z__X(1:I__NUMFOUNDCHANS))
-   Z__SUMY = SUM(Z__Y(1:I__NUMFOUNDCHANS))
-   Z__SUMXX = SUM(Z__X(1:I__NUMFOUNDCHANS)*Z__X(1:I__NUMFOUNDCHANS))
-   Z__SUMXY = SUM(Z__X(1:I__NUMFOUNDCHANS)*Z__Y(1:I__NUMFOUNDCHANS))
-   Z__DET   = I__NUMFOUNDCHANS*Z__SUMXX - (Z__SUMX)**2
-   ! Gradient is -ve as we are looking for -ve FG departures
-   Z__GRADIENT = -(I__NUMFOUNDCHANS*Z__SUMXY - Z__SUMX*Z__SUMY)/Z__DET
-
-   ! Compare to pre-determined threshold
-   IF (Z__GRADIENT > Z__AEROSOL_THRESHOLD) THEN 
-      LD__AEROSOLPRESENT = .TRUE.
-      EXIT TESTLOOP
-   ENDIF
-
-ENDDO TESTLOOP
-
-ELSE IF (K__SENSOR==INST_ID_IASI) THEN
-
-TESTLOOP2 : DO I__TEST = &
-&                1, S__CLOUD_DETECT_SETUP(K__SENSOR) % N__NUM_AEROSOL_TESTS
-
-   I__NUM_AEROSOL_CHANS = &
-&        S__CLOUD_DETECT_SETUP(K__SENSOR) % N__NUM_AEROSOL_CHANS(I__TEST)
-   I__AEROSOL_CHANS => S__CLOUD_DETECT_SETUP(K__SENSOR) % &
-&        N__AEROSOL_CHANS(1:I__NUM_AEROSOL_CHANS,I__TEST)
-   ALLOCATE(Z_TBM(I__NUM_AEROSOL_CHANS))
-   ALLOCATE(I__NUMFOUNDCHANS_1(I__NUM_AEROSOL_CHANS))
-
-   DO I__TB=1, I__NUM_AEROSOL_CHANS
-      I__NUMFOUNDCHANS_1(I__TB)=0
+   DO I__TB=1, I__Num_Aerosol_Chans
+      I__NumFoundChans_1(I__TB)=0
       Z_TBM(I__TB)=0
    ENDDO
 
    DO I__K=1,K__NCHANS
       IF (P__OBSBTS(I__K) <= 0.) CYCLE
-      DO J=1, 11
-         DO I__TB=1, I__NUM_AEROSOL_CHANS
-            I__M = I__AEROSOL_CHANS(I__TB)-6+J
+      DO I__TB=1, I__Num_Aerosol_Chans
+         DO J=1, I__Mean_Aerosol_Chans
+            I__M = I__Aerosol_Chans(I__TB)-I__Mean2_Aerosol_Chans+J
             IF (I__M == K__CHANID(I__K)) THEN
                Z_TBM(I__TB) = Z_TBM(I__TB)+P__OBSBTS(I__K)
-               I__NUMFOUNDCHANS_1(I__TB) = I__NUMFOUNDCHANS_1(I__TB)+1
+               I__NumFoundChans_1(I__TB) = I__NumFoundChans_1(I__TB)+1
             ENDIF
          ENDDO
       ENDDO
    ENDDO
    
-   DO I__TB=1, I__NUM_AEROSOL_CHANS
-      IF(I__NUMFOUNDCHANS_1(I__TB)==0) CYCLE TESTLOOP2
-      Z_TBM(I__TB) = Z_TBM(I__TB)/I__NUMFOUNDCHANS_1(I__TB)
+   DO I__TB=1, I__Num_Aerosol_Chans
+      IF(I__NumFoundChans_1(I__TB)==0) CYCLE TestLoop
+      Z_TBM(I__TB) = Z_TBM(I__TB)/I__NumFoundChans_1(I__TB)
    ENDDO
 
-   Z_DIFF_AEROSOL1=Z_TBM(1)-Z_TBM(3)
-   Z_DIFF_AEROSOL2=Z_TBM(2)-Z_TBM(4)
-   Z_DIFF_AEROSOL3=Z_TBM(5)-Z_TBM(4)
+   Z_DIFF_Aerosol=Z_TBM(1)-Z_TBM(2)
+   IF (Z_DIFF_Aerosol <= Z__TBD(1)) I__Aerosol=I__Aerosol+1
+   Z_DIFF_Aerosol=Z_TBM(3)-Z_TBM(4)
+   IF (Z_DIFF_Aerosol <= Z__TBD(2)) I__Aerosol=I__Aerosol+1
 
-   I__AEROSOL=0
-   I__CLOUD=0
-   IF (Z_DIFF_AEROSOL1 <= 0.2) I__AEROSOL=I__AEROSOL+1
-   IF (Z_DIFF_AEROSOL2 <= -1.7) I__AEROSOL=I__AEROSOL+1
+ENDDO TestLoop
       
-   IF (I__AEROSOL==2)  LD__AEROSOLPRESENT= .TRUE.
+IF (I__Aerosol==2)  K__AER_FLAG=1
 
-END DO TESTLOOP2
-END IF
 
-DEALLOCATE(Z__X)
-DEALLOCATE(Z__Y)
-NULLIFY(I__AEROSOL_CHANS)
-NULLIFY(Z__AEROSOL_ABSCISSAE)
+DEALLOCATE(Z_TBM,I__NumFoundChans_1)
+NULLIFY(I__Aerosol_Chans)
+NULLIFY(Z__TBD)
 
 IF (LHOOK) CALL DR_HOOK('AEROSOL_DETECT',1,ZHOOK_HANDLE)
 

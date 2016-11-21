@@ -1,6 +1,6 @@
 SUBROUTINE lnkdb(kparent, kpa, kchild, kch, klink, kret)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 implicit none
@@ -13,7 +13,7 @@ INTEGER(KIND=JPIM), intent(out) :: klink(kpa+1), kret
 INTEGER(KIND=JPIM) :: actlen(kpa) ! automatic array
 INTEGER(KIND=JPIM) :: jpa, icount, target
 INTEGER(KIND=JPIM) :: jchstart, jchend, jch
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('LNKDB',0,ZHOOK_HANDLE)
 kret = 0

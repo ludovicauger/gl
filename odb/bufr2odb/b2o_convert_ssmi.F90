@@ -78,7 +78,6 @@ subset_loop: do while (b2o_next_subset(handle))
 
   sat(iobs,k_satid) = satid
   sat(iobs,k_satinst) = 906  ! SSMI/T-1   Mission sensor microwave temperature sounder
-  sat(iobs,k_azimuth) = b2o_get_real(handle, 008003)
 
   rad(iobs,idx_rad%r_orbit) = b2o_get_int(handle, 005040)
   rad(iobs,idx_rad%r_scanline) = b2o_get_int(handle, 005041)

@@ -1,5 +1,5 @@
 SUBROUTINE setactivedb(cdname, LDall)
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE yomdb
 implicit none
@@ -8,7 +8,7 @@ character(len=*), intent(in) :: cdname
 logical, intent(in), OPTIONAL :: LDall
 INTEGER(KIND=JPIM) :: j
 logical :: LLall
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 #include "activedb.h"
 #include "itdef.h"
 IF (LHOOK) CALL DR_HOOK('SETACTIVEDB',0,ZHOOK_HANDLE)

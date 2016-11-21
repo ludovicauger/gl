@@ -22,7 +22,7 @@ SUBROUTINE ctxgetdb(khandle, kctxid, cdhook, &
 use f90_unix_io, only: flush
 #endif
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPIB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD     ,JPIB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE oml_mod
 USE yomdb
@@ -48,14 +48,14 @@ INTEGER(KIND=JPIM), intent(in)  :: khdr_min, khdr_max, kall, kpes
 INTEGER(KIND=JPIM), intent(out) :: kretcode
 INTEGER(KIND=JPIM), intent(in),OPTIONAL :: kset_v(:), ktslot_v(:), kpoolno_v(:), kobstype_v(:), kcodetype_v(:), ksensor_v(:)
 INTEGER(KIND=JPIM), intent(in),OPTIONAL :: ksonde_type
-REAL(KIND=JPRB), intent(in),OPTIONAL :: kang_min, kang_max
+REAL(KIND=JPRD), intent(in),OPTIONAL :: kang_min, kang_max
 
 INTEGER(KIND=JPIM) :: j, jloop, jref, imaxview, ireplicate_PE, ich, imaster, ighost
 INTEGER(KIND=JPIM) :: inumview, irows, icols,icase, ira, iret, ipa, istart_col
 INTEGER(KIND=JPIM), parameter :: jpnumvar = 8 + JPMAX_IN_VECTOR + 1 ! JPMAX_IN_VECTOR --> see module/context.F90
 INTEGER(KIND=JPIM) :: inumvar, ioff
 character(len=maxvarlen), save :: CL_setvars(jpnumvar)
-REAL(KIND=JPRB) :: zvalues(jpnumvar)
+REAL(KIND=JPRD) :: zvalues(jpnumvar)
 INTEGER(KIND=JPIM) :: idxvar(jpnumvar)
 logical :: LLempty, LLcreate_mbodyjobs
 character(len=32) ::  cldbname
@@ -76,7 +76,7 @@ INTEGER(KIND=JPIB) :: iskipidx, iskiplen
 #ifndef SGI
 INTEGER(KIND=JPIB), external :: loc_addr
 #endif
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 #include "activedb.h"
 #include "openmp_obs.h"
@@ -711,11 +711,11 @@ CONTAINS
 SUBROUTINE dget(dump_name, array, NROWS_array, NCOLS_array)
 implicit none
 character(len=*), intent(in) :: dump_name
-REAL(KIND=JPRB), intent(inout)     :: array(:,0:)
+REAL(KIND=JPRD), intent(inout)     :: array(:,0:)
 INTEGER(KIND=JPIM), intent(out)    :: NROWS_array, NCOLS_array
 INTEGER(KIND=JPIM) :: jcol, flag(0), count_inf, count_tiny, count_nan
 logical :: LLabort
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DGET>'//cdhook,0,ZHOOK_HANDLE)
 NROWS_array = ctx(kctxid,it)%view(j)%nrows
 NCOLS_array = ctx(kctxid,it)%view(j)%ncols
@@ -765,7 +765,7 @@ END SUBROUTINE dget
 SUBROUTINE check_colget()
 implicit none
 INTEGER(KIND=JPIM) :: incols
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('CHECK_COLGET>'//cdhook,0,ZHOOK_HANDLE)
 if (.not.associated(ctx(kctxid,it)%view(j)%colget)) then
   incols = ctx(kctxid,it)%view(j)%ncols
@@ -778,7 +778,7 @@ END SUBROUTINE check_colget
 SUBROUTINE check_colput()
 implicit none
 INTEGER(KIND=JPIM) :: jj, kk, incols
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('CHECK_COLPUT>'//cdhook,0,ZHOOK_HANDLE)
 if (.not.associated(ctx(kctxid,it)%view(j)%colput)) then
   incols = ctx(kctxid,it)%view(j)%ncols
@@ -828,7 +828,7 @@ END SUBROUTINE kancel
 SUBROUTINE kolnames()
 implicit none
 INTEGER(KIND=JPIM) :: iirows, iicols, jj
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('KOLNAMES>'//cdhook,0,ZHOOK_HANDLE)
 if (.not.associated(ctx(kctxid,it)%view(j)%colnames)) then
   iret = ODB_getsize(khandle, &

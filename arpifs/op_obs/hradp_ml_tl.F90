@@ -1,6 +1,5 @@
 SUBROUTINE HRADP_ML_TL(YDGP5,YDGP_TL,ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, &
-                     & KDLEN,KSET,KOBSTYPE,KGROUP,&
-                     & PNVANG,PZEANG,KCOEF,&
+                     & KDLEN,KSET,KOBSTYPE,KGROUP,KCOEF,&
                      & PPS ,PTS ,PT2M ,PQ2M ,PCTOP,PCAMT,&
                      & PPS5,PTS5,PT2M5,PQ2M5,PCTOP5,PCAMT5,&
  & PO3F,PO3F5)  
@@ -18,13 +17,8 @@ SUBROUTINE HRADP_ML_TL(YDGP5,YDGP_TL,ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, &
 !**   INTERFACE
 !     ---------
 
-!        CALL HRADP_ML_TL(...)
-
 !        Where KDLEN   = First dimension (Number of observations)
-!              KDLEN    = Actual number of observations
 !              KSET    = Number (numero) of the obs set to be treated
-!              PNVANG  = Nadir viewing angle
-!              PZEANG  = Zenith angle
 !              KCOEF   = Location of rttov transmittance coeffs, for this sat
 !              PPRESF5 = Full-level pressures
 !              PPRESH5 = Half-level pressures
@@ -34,14 +28,6 @@ SUBROUTINE HRADP_ML_TL(YDGP5,YDGP_TL,ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, &
 !              PTS5    = Surface skin temperature
 !              PT2M5   = Two-metre temperature, for rttov
 !              PQ2M5   = Two-metre spec. humidity, for rttov
-
-!        HRADP_ML_TL IS CALLED FROM HOPTL
-
-!**   METHOD
-!     ------
-
-!**   EXTERNALS
-!     ---------
 
 !**   AUTHOR
 !     -------
@@ -62,32 +48,28 @@ SUBROUTINE HRADP_ML_TL(YDGP5,YDGP_TL,ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, &
 !     LF Meunier  28-Avr-2014 : Remove GOTO
 !     LF Meunier  9-May-2014  : Add Full-level pressure and move away O3 interp.
 !     A. Geer     27-Oct-2015  Remove access to global model variables like YGFL
+!     A. Geer     04-Aug-2016  Cleaning in context of OOPS refactoring
 !     ------------------------------------------------------------------
 
-USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE GOM_MOD  , ONLY : GOM_MISSING_VALUE
 USE YOMCT0   , ONLY : LECMWF
 USE YOMSATS  , ONLY : SATGRP_TABLE, TOVSCVX, TOVSCVX5, O3CLRT
 USE YOMVAR   , ONLY : LTOVSCV, LCLDSINK, NUPTRA, NSIM4D, NSIM4DL
 USE YOMCMA   , ONLY : NRESUPD
-USE YOMCOCTP , ONLY : NGTHRB, NSATEM   
-USE YOM_YGFL , ONLY : YGFL
-USE TESTVAR_MIX, ONLY : LTESTADJH,LTESTANY
-USE ODB_INTERFACE, ONLY: AVIEW
+USE YOMCOCTP , ONLY : NGTHRB
+USE TESTVAR_MIX, ONLY : LTESTANY
+USE DBASE_VIEW_MOD, ONLY: DBASE_VIEW
 USE GOM_PLUS , ONLY : TYPE_GOM_PLUS, IH
 
 IMPLICIT NONE
 
 TYPE (TYPE_GOM_PLUS),INTENT(IN)  :: YDGP5
 TYPE (TYPE_GOM_PLUS),INTENT(IN)  :: YDGP_TL
-TYPE(AVIEW), INTENT(INOUT)       :: ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU 
+TYPE(DBASE_VIEW), INTENT(INOUT)  :: ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSET 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KOBSTYPE,KGROUP
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PNVANG(KDLEN) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZEANG(KDLEN) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KCOEF 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PPS(KDLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTS(KDLEN),PCTOP(KDLEN),PCAMT(KDLEN) 
@@ -109,7 +91,6 @@ LOGICAL :: LLRAD1C
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
-#include "hsatang.intfb.h"
 #include "hradp_ml_o3clrt.intfb.h"
 
 
@@ -135,10 +116,6 @@ IF (KSET >= 0) THEN
   KCOEF       = SATGRP_TABLE(KGROUP)%RTCOEF_POS
 
   LLRAD1C= ICDTYP_TOVS == NGTHRB
-
-!*          1.1   Compute satellite nadir and viewing angles.
-  CALL HSATANG(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, & 
-             & KDLEN,KDLEN,KOBSTYPE,ISERIES,ICDTYP_TOVS,KGROUP,PNVANG,PZEANG)
 
 !*          1.2   TOVS control variable, Skin temperature.
   IF(LTOVSCV .AND. LLRAD1C) THEN
@@ -176,13 +153,13 @@ ENDIF
 
 !*          1.3   Replace ozone with climatology, if not avalable as
 !                 model field.
-IF(ANY(PO3F5(:,1) == GOM_MISSING_VALUE) .AND..NOT.LLGO3) THEN
+IF(ANY(PO3F5(:,1) == YDGP5%MISSING_VALUE) .AND..NOT.LLGO3) THEN
   IF (LECMWF) THEN
     CALL ABOR1('HRADP_ML_TL: No ozone and internal RTTOV interpolation not implemented')
   ELSE
     CALL HRADP_ML_O3CLRT(KDLEN, YDGP5%NFLEVG, YDGP5%PRESF(1:KDLEN,1:YDGP5%NFLEVG,IH), &
                        & PO3F5(1:KDLEN,1:YDGP5%NFLEVG))
-    !PO3F5(:,0) = O3CLRT(1)
+!   PO3F5(:,0) = O3CLRT(1)
     PO3F = 0.0_JPRB
   ENDIF
 ENDIF

@@ -30,7 +30,9 @@
 #    23-Jun-2014 J. de Kloe  enable the 3 tests in L2C_construction    #
 #    25-Jun-2014 J. de Kloe  start using $(MAKE)                       #
 #    27-Jun-2014 J. de Kloe  add a simple progress indicator           #
-#                                                                      #
+#    09-Jun-2016 J. de Kloe  ensure main tests are run before          #
+#                            the tests for BUFR_file_handling          #
+#                            and add Scripts2 to be run as last test   #
 #----------------------------------------------------------------------#
 
 SHELL   = /bin/sh
@@ -56,9 +58,9 @@ include ../Systemsettings
 
 # Potential TODO: shell variable to control exclusion of BUFR_* directories
 
-SUBDIRS1 = `ls -F -1 | egrep "./" | grep -v Scripts | grep -v support | grep -v Tools | grep -v BUFR_tables | grep -v FeedbackDir | grep -v main | grep -v Match_AMD | grep -v L2B_WindResultExtraction | cut -d/ -f1`
+SUBDIRS1 = `ls -F -1 | egrep "./" | grep -v Scripts | grep -v Scripts2 | grep -v support | grep -v Tools | grep -v BUFR_file_handling | grep -v BUFR_tables | grep -v FeedbackDir | grep -v main | grep -v Match_AMD | grep -v L2B_WindResultExtraction | cut -d/ -f1`
 
-SUBDIRS2 = Scripts support Tools $(SUBDIRS1) main Match_AMD L2B_WindResultExtraction
+SUBDIRS2 = Scripts support Tools $(SUBDIRS1) main BUFR_file_handling Match_AMD L2B_WindResultExtraction Scripts2
 
 all:    ../Tools/testfile_longlines2.txt
 	\rm -f testcount.current

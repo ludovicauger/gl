@@ -1,6 +1,5 @@
 SUBROUTINE SU0YOMA(YDGEOMETRY,YDSURF)
 
-
 !**** *SU0YOMA*  - INITIALIZE LEVEL 0 COMMONS AND SOME HIGHER (PART 1)
 
 !     PURPOSE.
@@ -66,6 +65,7 @@ SUBROUTINE SU0YOMA(YDGEOMETRY,YDSURF)
 !      W. Deconinck (Feb 2015): Introduce Atlas framework
 !      R. El Khatib : 01-Dec-2014 move up sutim
 !      K. Yessad (Oct 2015): move SU0PHY+SUTRAJP+SUNUD just after SUGEOMETRY.
+!      M. Janiskova 11-Apr-2016: Call TL/AD diagnostic setup
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -83,9 +83,7 @@ USE MPL_MODULE,ONLY : MPL_COMM
 USE ELBC0A_MOD,ONLY : SUELBC0A
 USE INTDYN_MOD,ONLY : SUINTDYN
 #ifdef WITH_ATLAS
-USE ATLAS_MODULE, ONLY : ATLAS_INIT, ATLAS_MPI_SET_COMM, ATLAS_LOG,&
-                       & ATLAS_VERSION, ATLAS_GIT_SHA1_ABBREV,&
-                       & ECKIT_VERSION, ECKIT_GIT_SHA1_ABBREV
+USE ATLAS_MODULE, ONLY : ATLAS_INIT, ATLAS_INFO
 #endif
 
 !     ------------------------------------------------------------------
@@ -140,6 +138,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "su_surf_flds.intfb.h"
 
 #include "sucst_ifsaux.h"
+#include "suetldiag.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -169,46 +168,8 @@ CALL SUTIM(NULOUT)
 WRITE(NULOUT,*) ! blank line
 
 !*     Initialize Atlas
-CALL ATLAS_INIT()
-
-!*     Set Atlas MPI communicator to the current MPL communicator
-CALL ATLAS_MPI_SET_COMM( MPL_COMM )
-
-!*     Configure Atlas logging
-
-!*          - Disable std::cout and std::err
-CALL ATLAS_LOG%DISCONNECT_STDOUT()
-CALL ATLAS_LOG%DISCONNECT_STDERR()
-
-!*          - Instead use fortran logical unites
-CALL ATLAS_LOG%CONNECT_FORTRAN_UNIT( NULOUT )
-CALL ATLAS_LOG%CHANNEL_ERROR%CONNECT_FORTRAN_UNIT( NULERR )
-
-!*          - Set Atlas logger prefix for logchannels
-
-! Error channel for printing errors
-CALL ATLAS_LOG%CHANNEL_ERROR%  SET_PREFIX_FORTRAN_UNIT( NULERR, "[%P] (%Y-%m-%d T %H:%M:%S) (E) -- " )
-CALL ATLAS_LOG%CHANNEL_ERROR%  SET_PREFIX_FORTRAN_UNIT( NULOUT, "[%P] (%Y-%m-%d T %H:%M:%S) (E) -- " )
-
-! Warning channel for printing warnings
-CALL ATLAS_LOG%CHANNEL_WARNING%SET_PREFIX_FORTRAN_UNIT( NULOUT, "[%P] (%Y-%m-%d T %H:%M:%S) (W) -- " )
-
-! Info channel for printing regular information
-CALL ATLAS_LOG%CHANNEL_INFO%   SET_PREFIX_FORTRAN_UNIT( NULOUT, "[%P] (%Y-%m-%d T %H:%M:%S) (I) -- " )
-
-! Debug channel for printing debug information. Its log-level can be configured
-CALL ATLAS_LOG%CHANNEL_DEBUG%  SET_PREFIX_FORTRAN_UNIT( NULOUT, "[%P] (%Y-%m-%d T %H:%M:%S) (D) -- " )
-
-! Stats channel for printing values to compare between runs. This stream can be grepped easily,
-! and will not show the time-stamp.
-CALL ATLAS_LOG%CHANNEL_STATS%  SET_PREFIX_FORTRAN_UNIT( NULOUT, "[%P] (S) -- " ) 
-
-!*     Write Atlas Version information
-CALL ATLAS_LOG%INFO("Atlas initialized")
-CALL ATLAS_LOG%INFO("    atlas version ("//TRIM(ATLAS_VERSION())//") "//&
-    & "git-sha1 "//TRIM(ATLAS_GIT_SHA1_ABBREV(13)))
-CALL ATLAS_LOG%INFO("    eckit version ("//TRIM(ECKIT_VERSION())//") "//&
-    & "git-sha1 "//TRIM(ECKIT_GIT_SHA1_ABBREV(13)))
+CALL ATLAS_INIT( COMM=MPL_COMM, OUTPUT_UNIT=NULOUT )
+CALL ATLAS_INFO()
 
 #endif
 
@@ -221,6 +182,9 @@ CALL SUMSC(NULOUT)
 
 !*   (Start) Initialize Universal constants
 CALL SUCST_IFSAUX
+
+!*    Initialize control of different TL/AD diagnostics
+CALL SUETLDIAG
 
 !*    Get command line arguments
 WRITE(NULOUT,*) '--- Set up command line arguments ---',CLINE

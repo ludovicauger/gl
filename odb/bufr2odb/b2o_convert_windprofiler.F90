@@ -157,16 +157,13 @@ subroutine convert(handle, descriptor, varno)
     integer(kind=b2o_int), intent(in) :: descriptor
     integer(kind=b2o_int), intent(in) :: varno
     integer(kind=b2o_int) :: m
-    real(kind=b2o_double) :: obsvalue
     real(kind=b2o_double) :: datum_qcflag
 
     jobs = jobs + 1
 
-    obsvalue = -nvind
     datum_qcflag = 0
 
     if (descriptor /= 0) then
-        obsvalue = b2o_get_real(handle, descriptor, rank=k)
         m = 2 * (k-1) + 1
         if (b2o_is_present(handle, 031021, rank=m)) then
             datum_qcflag = b2o_get_int(handle, 031021, rank=m, offset=1)
@@ -175,8 +172,8 @@ subroutine convert(handle, descriptor, varno)
 
     body(jobs,j_varno) = varno
     body(jobs,j_vertco_type) = g_gpheight
-    body(jobs,j_press) = height
-    body(jobs,j_obsvalue) = obsvalue
+    body(jobs,j_press) = height ! from outer scope
+    body(jobs,j_obsvalue) = b2o_get_real(handle, descriptor, rank=k)
     conv_body(jobs,idx_conv_body%n_datum_qcflag) = datum_qcflag
 
 end subroutine

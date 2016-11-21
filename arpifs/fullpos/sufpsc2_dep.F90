@@ -75,7 +75,8 @@ USE MPL_MODULE, ONLY : MPL_BROADCAST
 IMPLICIT NONE
 
 ! Rows lengths for each processor
-TYPE(TDIM) , INTENT(INOUT) :: YDDIM
+TYPE(TDIM) , INTENT(IN) :: YDDIM
+
 INTEGER(KIND=JPIM) :: ILENROWS(NPROC)
 ! Number of active/idle proc. for pp. work
 INTEGER(KIND=JPIM) :: IACTIVG(1), IIDLEG(1)

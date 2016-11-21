@@ -521,7 +521,8 @@ ZDT2=PDT*PDT
                ZPH2O2=PRR(JL,KHO2HO2)*PY(JL,IHO2)*PY(JL,IHO2) &
                ! VH - accoring to Emmons et al., GMD 2011, include H2O2, but
                ! VH - according to Mao et al, ACP 2013 don't include H2O2 formation
-               ! VH &     +0.5_JPRB*PRR(JL,kho2_aer)*PY(JL,iho2)
+               ! VH - for now include it again 
+                   &  +0.5_JPRB*PRR(JL,kho2_aer)*PY(JL,iho2)&
                !VH but do include contribution from cloud
                    &  +0.5_JPRB*PRR(JL,KHO2L)*PY(JL,IHO2)
                ZXLH2O2=PRJ(JL,JH2O2)+PRR(JL,KHPOH)*PY(JL,IOH)

@@ -4,11 +4,11 @@ SUBROUTINE print_split_odb(log_io,&
  & split_box, number_of_obs_per_box,&
  & box_weight) 
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPIM, JPRD
+USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 
 USE PARCONST , ONLY : MAXFILENAME_LEN,ONE_MILLION
-USE YOMPARALLEL, ONLY : MYPROC   ,NPROC
+USE YOMPARALLEL, ONLY : MYPROC, NPROC
 USE YOMSTDIN , ONLY : WRITE_MAP,MAP_FILE ,PS_MACROS
 USE YOMKEYS  , ONLY : JP_KEY_LAT,JP_KEY_LON,JP_KEY_OBSTYPE
 USE str, only : expand_string
@@ -19,10 +19,10 @@ IMPLICIT NONE
 character(len=*),intent(in):: message
 INTEGER(KIND=JPIM), intent(in) :: log_io,timeslot
 INTEGER(KIND=JPIM), intent(in) :: number_of_obs
-REAL(KIND=JPRB), intent(in)    :: obs(:,0:)
+REAL(KIND=JPRD), intent(in)    :: obs(:,0:)
 INTEGER(KIND=JPIM), intent(in) :: split_box(4, vnprocA, vnprocB)
 INTEGER(KIND=JPIM), intent(in) :: number_of_obs_per_box(vnprocA, vnprocB)
-REAL(KIND=JPRB), intent(in)    :: box_weight(vnprocA, vnprocB)
+REAL(KIND=JPRD), intent(in)    :: box_weight(vnprocA, vnprocB)
 
 
 ! === END OF INTERFACE BLOCK ===
@@ -37,9 +37,9 @@ character :: ch_i*4, ch_j*4, ch_w*11
 character :: ch_box_nobs*7, ch_timeslot*11
 INTEGER(KIND=JPIM) :: page, page_offset, last_page
 CHARACTER (LEN = 80) ::  headers(2 + vnprocA*vnprocB)
-REAL(KIND=JPRB) :: latswap, arg
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-latswap(arg) = 180._JPRB*one_million - arg
+REAL(KIND=JPRD) :: latswap, arg
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
+latswap(arg) = 180._JPRD*one_million - arg
 
 IF (LHOOK) CALL DR_HOOK('PRINT_SPLIT_ODB',0,ZHOOK_HANDLE)
 write(log_io,9009) message, timeslot,&
@@ -53,9 +53,9 @@ do j=1,vnprocB
     dest_proc = (j-1)*vnprocA + i
     write(log_io,9010)&
      & dest_proc,i,j,&
-     & 90._JPRB*one_million - dble(split_box(1,i,j)),  &! LatStart
+     & 90._JPRD*one_million - dble(split_box(1,i,j)),  &! LatStart
      & dble(split_box(2,i,j)),                    &! LonStart
-     & 90._JPRB*one_million - dble(split_box(3,i,j)),  &! LatEnd
+     & 90._JPRD*one_million - dble(split_box(3,i,j)),  &! LatEnd
      & dble(split_box(4,i,j)),                    &! LonEnd
      & box_weight(i,j), number_of_obs_per_box(i,j) 
     9010 format(' Proc#',i4,'=(',i4,',',i4,') :  ',-6p,4f9.3,'  ',0p,f15.2, &
@@ -189,7 +189,7 @@ do page=1,2+vnprocA*vnprocB
     write(ch_w,'(i11)') int(box_weight(i,j))
     write(ch_box_nobs,'(i7)') number_of_obs_per_box(i,j)
     write(ps_iounit,9003)&
-     & 200._JPRB*one_million, 160._JPRB*one_million,&
+     & 200._JPRD*one_million, 160._JPRD*one_million,&
      & trim(adjustl(ch_i)), trim(adjustl(ch_j)),&
      & trim(adjustl(ch_w)), trim(adjustl(ch_box_nobs)) 
 

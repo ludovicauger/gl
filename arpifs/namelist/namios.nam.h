@@ -1,5 +1,5 @@
 !     ------------------------------------------------------------------
-NAMELIST/NAMIOS/CIOISPRF,CFRCF,CIOSPRF
+NAMELIST/NAMIOS/CIOISPRF,CFRCF,CIOSPRF,LRCFTIME
 
 !     ------------------------------------------------------------------
 

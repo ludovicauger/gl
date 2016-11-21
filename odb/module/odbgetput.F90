@@ -1,6 +1,6 @@
 MODULE odbgetput
 
-USE PARKIND1  ,ONLY : JPIM,JPIB,JPRB
+USE PARKIND1  ,ONLY : JPIM,JPIB,JPRD
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 USE OML_MOD    ,ONLY : OML_IN_PARALLEL
 
@@ -60,7 +60,7 @@ INTEGER(KIND=JPIM), intent(out), optional:: nra
 INTEGER(KIND=JPIM), intent(in), optional :: poolno, using
 INTEGER(KIND=JPIM), intent(out), optional:: ncols_aux, colaux(:)
 INTEGER(KIND=JPIM) :: rc, ipoolno, info(6), irecur, using_it, idummy(0), icols_aux, iret, icols
-REAL(KIND=JPRB) ZHOOK_HANDLE
+REAL(KIND=JPRD) ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ODB:ODB_GETSIZE',0,ZHOOK_HANDLE)
 
 rc = 0
@@ -121,7 +121,7 @@ INTEGER(KIND=JPIM), intent(in), OPTIONAL :: using
 INTEGER(KIND=JPIM) :: rc, using_it
 logical LLaddview, LLabort
 !-- can't have Dr.Hook yet in (potentially) recursive routines
-!REAL(KIND=JPRB) ZHOOK_HANDLE
+!REAL(KIND=JPRD) ZHOOK_HANDLE
 !IF (LHOOK) CALL DR_HOOK('ODB:ODB_GETHANDLE',0,ZHOOK_HANDLE)
 rc = 0
 if (odbHcheck(handle, 'ODB_gethandle')) then
@@ -170,7 +170,7 @@ character(len=maxstrlen) CL_uniqueby, CL_set
 character(len=maxstrlen) CL_query, CL_from
 character(len=maxvarlen) dbname
 !-- can't have Dr.Hook yet in (potentially) recursive routines
-!REAL(KIND=JPRB) ZHOOK_HANDLE
+!REAL(KIND=JPRD) ZHOOK_HANDLE
 !IF (LHOOK) CALL DR_HOOK('ODB:ODB_ADDVIEW',0,ZHOOK_HANDLE)
 
 rc = 0

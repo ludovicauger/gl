@@ -208,7 +208,8 @@ do idd=1,dataDateSize
       end do 
 
       if (countT == 1 .and. countQ == 1) then
-        write(6,'(A,i8,A,i4,A,i4,A,i4)') "Temperature Lapse Rate : date = ", dataDates(idd),",  time = ", dataTimes(itt),",  step = ", step(iff)
+        write(6,'(A,i8,A,i4,A,i4,A,i4)') "Temperature Lapse Rate : date = ", dataDates(idd),",  time = ", dataTimes(itt), &
+          & ",  step = ", step(iff)
 
         !------------------------------------------
         ! Read Log Surface Pressure

@@ -9,6 +9,7 @@
 #  15-Jan-2014 J. de Kloe  adapted to new L1B filenames               #
 #  25-Feb-2014 J. de Kloe  use symlinks to prevent fails for ifort    #
 #  10-Jun-2015 J. de Kloe  add -h option to testcase 1                #
+#  03-Aug-2015 J. de Kloe  suppress unwanted error message on stdout  #
 #                                                                     #
 #---------------------------------------------------------------------#
 
@@ -86,9 +87,17 @@ $(TESTOUTPUT_1): $(EXECUTABLE1)
 	@-../simplify_logging_lines $(TESTOUTPUT_1).tmp $(TESTOUTPUT_1)
 
 # test with only the L1B filename as input
+# note: added this trick with extra brackets "()" and a touch command
+#       to force the command to run in a subshell, followed by a touch
+#       command that does not normally fail.
+#       This suppresses the annoying
+#           "recipe for target 'testoutput_2.Extract_Geolocation' failed"
+#       message that is normally issued here by the make tool on the stdout
+#       stream in stead of the stderr stream.
 $(TESTOUTPUT_2): $(EXECUTABLE2) $(DATAFILE_DBL) $(DATAFILE_HDR)
 	@echo "==>an error is expected at this position"
-	@-./$(EXECUTABLE1) $(TESTOPTIONS_2) > $(TESTOUTPUT_2).tmp
+	@-(./$(EXECUTABLE1) $(TESTOPTIONS_2) > $(TESTOUTPUT_2).tmp ; \
+           touch $(TESTOUTPUT_2).tmp ; );
 	@-../simplify_logging_lines $(TESTOUTPUT_2).tmp $(TESTOUTPUT_2)
 
 # test with correct inputs

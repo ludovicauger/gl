@@ -16,7 +16,7 @@ CREATE VIEW global_enkf_body_30 AS
     biascorr_fg,  //body
     biascorr,  //body
     obs_error,  //errstat
-    final_obs_error, //errstat
+    final_obs_error  UPDATED, //errstat
     qc_a,  //body
     qc_l,  //body
     qc_pge  UPDATED,  //body

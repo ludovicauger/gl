@@ -1,0 +1,1 @@
+../ddl/getactive_gnssro_body.sql

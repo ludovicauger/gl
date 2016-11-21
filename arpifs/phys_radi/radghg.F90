@@ -47,6 +47,7 @@ SUBROUTINE RADGHG ( KIDIA, KFDIA, KLON, KLEV, &
 !      M.Hamrud    ECMWF 2003-10-01  CY28 Cleaning
 !      JJMorcrette ECMWF 20090217    vertical interpolation from 91 lev climatol.
 !      K. Yessad (July 2014): Move some variables.
+!      R. Hogan  (Aug  2016): Correct result if pressure >= 1100 hPa
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM ,   JPRB
@@ -89,7 +90,7 @@ REAL(KIND=JPRB) :: ZVICO2(KLON,0:KLEV), ZVICH4(KLON,0:KLEV), &
   & ZVIC12(KLON,0:KLEV), ZVIOZO(KLON,0:KLEV), ZVIC22(KLON,0:KLEV), ZVICL4(KLON,0:KLEV)
 REAL(KIND=JPRB) :: ZSINLAT(KLON)
 
-INTEGER(KIND=JPIM) :: IL, INLA, JC, JI, JK, JL
+INTEGER(KIND=JPIM) :: IL, INLA, JC, JI, JK, JL, IC
 
 REAL(KIND=JPRB) :: ZDP, ZINT, ZSIN
 
@@ -201,20 +202,27 @@ DO JK=1,KLEV
   IL=KSHIFT
   DO JL=KIDIA,KFDIA,KRINT
     IL=IL+1
+    IC = 90 ! Default in rare case that pressure is off the scale
+            ! (RCLPR(91)=110000 Pa), in which case we extrapolate the
+            ! vertically integrated mass, equivalent to setting the
+            ! mixing rate equal to the last value in the look-up table
     DO JC=0,90
       IF( PAPRS(JL,JK) >= RCLPR(JC) .AND. PAPRS(JL,JK) < RCLPR(JC+1)) THEN
-        ZINT=(PAPRS(JL,JK)-RCLPR(JC))/(RCLPR(JC+1)-RCLPR(JC)) 
-        ZVICO2(IL,JK) = ZCO2VI(JL,JC) + ZINT * (ZCO2VI(JL,JC+1)-ZCO2VI(JL,JC))
-        ZVICH4(IL,JK) = ZCH4VI(JL,JC) + ZINT * (ZCH4VI(JL,JC+1)-ZCH4VI(JL,JC))
-        ZVIN2O(IL,JK) = ZN2OVI(JL,JC) + ZINT * (ZN2OVI(JL,JC+1)-ZN2OVI(JL,JC))
-        ZVINO2(IL,JK) = ZNO2VI(JL,JC) + ZINT * (ZNO2VI(JL,JC+1)-ZNO2VI(JL,JC))
-        ZVIC11(IL,JK) = ZC11VI(JL,JC) + ZINT * (ZC11VI(JL,JC+1)-ZC11VI(JL,JC))
-        ZVIC12(IL,JK) = ZC12VI(JL,JC) + ZINT * (ZC12VI(JL,JC+1)-ZC12VI(JL,JC))
-        ZVIOZO(IL,JK) = ZOZOVI(JL,JC) + ZINT * (ZOZOVI(JL,JC+1)-ZOZOVI(JL,JC))
-        ZVIC22(IL,JK) = ZC22VI(JL,JC) + ZINT * (ZC22VI(JL,JC+1)-ZC22VI(JL,JC))
-        ZVICL4(IL,JK) = ZCL4VI(JL,JC) + ZINT * (ZCL4VI(JL,JC+1)-ZCL4VI(JL,JC))
+        IC = JC
+        EXIT
       ENDIF
     ENDDO
+    ZINT=(PAPRS(JL,JK)-RCLPR(IC))/(RCLPR(IC+1)-RCLPR(IC)) 
+    ZVICO2(IL,JK) = ZCO2VI(JL,IC) + ZINT * (ZCO2VI(JL,IC+1)-ZCO2VI(JL,IC))
+    ZVICH4(IL,JK) = ZCH4VI(JL,IC) + ZINT * (ZCH4VI(JL,IC+1)-ZCH4VI(JL,IC))
+    ZVIN2O(IL,JK) = ZN2OVI(JL,IC) + ZINT * (ZN2OVI(JL,IC+1)-ZN2OVI(JL,IC))
+    ZVINO2(IL,JK) = ZNO2VI(JL,IC) + ZINT * (ZNO2VI(JL,IC+1)-ZNO2VI(JL,IC))
+    ZVIC11(IL,JK) = ZC11VI(JL,IC) + ZINT * (ZC11VI(JL,IC+1)-ZC11VI(JL,IC))
+    ZVIC12(IL,JK) = ZC12VI(JL,IC) + ZINT * (ZC12VI(JL,IC+1)-ZC12VI(JL,IC))
+    ZVIOZO(IL,JK) = ZOZOVI(JL,IC) + ZINT * (ZOZOVI(JL,IC+1)-ZOZOVI(JL,IC))
+    ZVIC22(IL,JK) = ZC22VI(JL,IC) + ZINT * (ZC22VI(JL,IC+1)-ZC22VI(JL,IC))
+    ZVICL4(IL,JK) = ZCL4VI(JL,IC) + ZINT * (ZCL4VI(JL,IC+1)-ZCL4VI(JL,IC))
+
   ENDDO
 ENDDO
 

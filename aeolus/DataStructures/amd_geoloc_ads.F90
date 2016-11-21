@@ -44,7 +44,7 @@ module AMD_Geoloc_ADS
        write_IntAl_to_bin_file,  read_IntAl_from_bin_file,  &
        FAdoxy,                           c_bytelen_FAdoxy, &
        DateTimeType, InitDateTime, maxlen_DateTime_XML, &
-       c_bytelen_DateTime, Construct_XML_DateTime, Construct_KVT_DateTime, &
+       c_bytelen_DateTime, Construct_KVT_DateTime, &
        write_DateTime_to_bin_file, read_DateTime_from_bin_file, &
        maxlen_DateTime_KVT,DateTimeMissing, missing_indicator_IntAl
   USE DirectBinaryIO, only: DirectBinaryIO_fileunit_type, &

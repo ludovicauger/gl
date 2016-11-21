@@ -55,7 +55,6 @@ USE YOMGRIB  , ONLY : NGRBSTL1, NGRBSWVL1, NGRBSD, NGRBSDOR ,&
  & NGRBCVH, NGRBSLT, NGRBCI, NGRBUCUR, NGRBVCUR, NGRBFSR
 USE YOETHF   , ONLY : RHOH2O
 USE YOEVDF   , ONLY : NVTYPES
-USE YOMDYNCORE,ONLY : LDYNCORE
 USE YOEPHY   , ONLY : YREPHY
 USE YOMMCC   , ONLY : YRMCC
 
@@ -65,7 +64,7 @@ IMPLICIT NONE
 
 #include "abor1.intfb.h"
 
-TYPE(TGEM) , INTENT(INOUT) :: YDGEM
+TYPE(TGEM)        ,INTENT(IN)    :: YDGEM
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELDS 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KPAR(:) 
@@ -291,26 +290,7 @@ DO JROF=1,NGPTOT
 ENDDO
 !$OMP END PARALLEL DO
 CALL GSTATS(1404,1)
-
-!           if you run the dynamical core only, all initial sfc data
-!           read from a file will be overwritten by zero
-IF (LDYNCORE) THEN
-  WRITE (NULOUT,*) 'DYNAMICAL CORE, ',&
-   &'GG fields are set to 0. (subroutine subgridg/modgrin), '
-  DO JFLD=1,KFIELDS
-    IPARAM=KPAR(JFLD)
-    IF    (IPARAM == NGRBLSM  ) THEN
-      DO JROF=1,NGPTOT
-        PFPDGG(JROF,JFLD)=0.02_JPRB
-      ENDDO
-    ELSE
-      DO JROF=1,NGPTOT
-        PFPDGG(JROF,JFLD)=0._JPRB
-      ENDDO
-    ENDIF
-  ENDDO
-ENDIF
-  
+! 
 !     ------------------------------------------------------------------
 
 END ASSOCIATE

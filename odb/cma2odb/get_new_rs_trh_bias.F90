@@ -40,7 +40,7 @@ SUBROUTINE GET_NEW_RS_TRH_BIAS
 !     MODIFICATIONS
 !     -------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 
 USE ODB_MODULE
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -51,14 +51,14 @@ USE YOMMKODB , ONLY : L_T_REF_SONDE_BIAS_ADJUST,  C_T_REF_SONDE_NAME,  N_T_REF_S
 USE YOMLUN   , ONLY : NULOUT
 IMPLICIT NONE
 
-REAL(KIND=JPRB)      ,    ALLOCATABLE :: ZRSTRHBIAS_HDR    (:,:  ),ZRSTRHBIAS_BODY (:,:  )
+REAL(KIND=JPRD)      ,    ALLOCATABLE :: ZRSTRHBIAS_HDR    (:,:  ),ZRSTRHBIAS_BODY (:,:  )
 INTEGER(KIND=JPIM)   ,    ALLOCATABLE :: ILNKBH2BB         (:    ),IRSTRHBIAS_HDR  (:    )
 
 CHARACTER(LEN=20 )     :: CLODBNAME
 CHARACTER(LEN=30 )     :: CLVIEW1               ,CLVIEW2
 
-REAL(KIND=JPRB)        :: X, XM, B, YM
-REAL(KIND=JPRB)        :: ZHOOK_HANDLE
+REAL(KIND=JPRD)        :: X, XM, B, YM
+REAL(KIND=JPRD)        :: ZHOOK_HANDLE
 INTEGER(KIND=JPIM)     :: INO_HEADER_ROWS       ,INO_HEADER_COLS
 INTEGER(KIND=JPIM)     :: INO_BODY_ROWS         ,INO_BODY_COLS
 INTEGER(KIND=JPIM)     :: IC    , IH    , ISTART_COL, IPOOLS, IPOOL, ILEVEL
@@ -255,7 +255,7 @@ CALL FLUSH(NULOUT)
           WRITE(NULOUT,'('' '',F8.1,1X,5(F8.2,1X),4x,5(F8.2,1X))') &
                       & R_COUNTRY_LEV               (       jpr,JCOUNTRY),&
                       &(T_COUNTRY_COR_vs_all_mean   (JBCORP,Jpr,JCOUNTRY)          ,JBCORP=1,NO_TRH_BIAS_CORRS),&
-                      &(RH_COUNTRY_COR_vs_all_mean  (JBCORP,Jpr,JCOUNTRY)*100._JPRB,JBCORP=1,NO_TRH_BIAS_CORRS)
+                      &(RH_COUNTRY_COR_vs_all_mean  (JBCORP,Jpr,JCOUNTRY)*100._JPRD,JBCORP=1,NO_TRH_BIAS_CORRS)
         enddo
         CALL FLUSH(NULOUT)
         WRITE(NULOUT,'('' T and RH BIAS vs night mean '')')
@@ -264,7 +264,7 @@ CALL FLUSH(NULOUT)
           WRITE(NULOUT,'('' '',F8.1,1X,5(F8.2,1X),4x,5(F8.2,1X))') &
                       & R_COUNTRY_LEV               (       jpr,JCOUNTRY),&
                       &(T_COUNTRY_COR_vs_night_mean (JBCORP,jpr,JCOUNTRY)          ,JBCORP=1,NO_TRH_BIAS_CORRS),&
-                      &(RH_COUNTRY_COR_vs_night_mean(JBCORP,jpr,JCOUNTRY)*100._JPRB,JBCORP=1,NO_TRH_BIAS_CORRS)
+                      &(RH_COUNTRY_COR_vs_night_mean(JBCORP,jpr,JCOUNTRY)*100._JPRD,JBCORP=1,NO_TRH_BIAS_CORRS)
         enddo
         CALL FLUSH(NULOUT)
         WRITE(NULOUT,'('' T and RH BIAS vs day mean '')')
@@ -273,7 +273,7 @@ CALL FLUSH(NULOUT)
           WRITE(NULOUT,'('' '',F8.1,1X,5(F8.2,1X),4x,5(F8.2,1X))') &
                       & R_COUNTRY_LEV               (       Jpr,JCOUNTRY),&
                       &(T_COUNTRY_COR_vs_day_mean   (JBCORP,Jpr,JCOUNTRY)          ,JBCORP=1,NO_TRH_BIAS_CORRS),&
-                      &(RH_COUNTRY_COR_vs_day_mean  (JBCORP,Jpr,JCOUNTRY)*100._JPRB,JBCORP=1,NO_TRH_BIAS_CORRS)
+                      &(RH_COUNTRY_COR_vs_day_mean  (JBCORP,Jpr,JCOUNTRY)*100._JPRD,JBCORP=1,NO_TRH_BIAS_CORRS)
         enddo
         CALL FLUSH(NULOUT)
       ENDIF
@@ -303,27 +303,27 @@ COUNTRY_CHANGE_LOOP: DO JCOUNTRY = 1 ,  NO_TRH_BIAS_COUNTRIES
     COUNTRY_CORRECTION_CHANGE_LOOP: DO JBCOR = 1, NO_TRH_BIAS_CORRS
 
       IF(T_COUNTRY_COR_vs_all_mean   (JBCOR,jlevel,JCOUNTRY) == rmdi) THEN
-        T_COUNTRY_COR_vs_all_mean   (JBCOR,jlevel,JCOUNTRY) = 0._JPRB
+        T_COUNTRY_COR_vs_all_mean   (JBCOR,jlevel,JCOUNTRY) = 0._JPRD
       endif
 
       IF(T_COUNTRY_COR_vs_night_mean (JBCOR,jlevel,JCOUNTRY) == rmdi) THEN
-        T_COUNTRY_COR_vs_night_mean (JBCOR,jlevel,JCOUNTRY) = 0._JPRB
+        T_COUNTRY_COR_vs_night_mean (JBCOR,jlevel,JCOUNTRY) = 0._JPRD
       endif
 
       IF(T_COUNTRY_COR_vs_day_mean   (JBCOR,jlevel,JCOUNTRY) == rmdi) THEN
-        T_COUNTRY_COR_vs_day_mean   (JBCOR,jlevel,JCOUNTRY) = 0._JPRB
+        T_COUNTRY_COR_vs_day_mean   (JBCOR,jlevel,JCOUNTRY) = 0._JPRD
       endif
 
       IF(RH_COUNTRY_COR_vs_all_mean  (JBCOR,jlevel,JCOUNTRY) == rmdi) THEN
-        RH_COUNTRY_COR_vs_all_mean  (JBCOR,jlevel,JCOUNTRY) = 0._JPRB
+        RH_COUNTRY_COR_vs_all_mean  (JBCOR,jlevel,JCOUNTRY) = 0._JPRD
       endif
 
       IF(RH_COUNTRY_COR_vs_night_mean(JBCOR,jlevel,JCOUNTRY) == rmdi) THEN
-        RH_COUNTRY_COR_vs_night_mean(JBCOR,jlevel,JCOUNTRY) = 0._JPRB
+        RH_COUNTRY_COR_vs_night_mean(JBCOR,jlevel,JCOUNTRY) = 0._JPRD
       endif
 
       IF(RH_COUNTRY_COR_vs_day_mean  (JBCOR,jlevel,JCOUNTRY) == rmdi) THEN
-        RH_COUNTRY_COR_vs_day_mean  (JBCOR,jlevel,JCOUNTRY) = 0._JPRB
+        RH_COUNTRY_COR_vs_day_mean  (JBCOR,jlevel,JCOUNTRY) = 0._JPRD
       endif
 
     ENDDO COUNTRY_CORRECTION_CHANGE_LOOP
@@ -520,7 +520,7 @@ CALL FLUSH(NULOUT)
         WRITE(NULOUT,'('' '',F8.1,1X,5(F8.2,1X),4x,5(F8.2,1X))') &
                     & R_SONDE_LEV               (       jpr,JSONDE),&
                     &(T_SONDE_COR_vs_all_mean   (JBCORP,jpr,JSONDE)          ,JBCORP=1,NO_TRH_BIAS_CORRS),&
-                    &(RH_SONDE_COR_vs_all_mean  (JBCORP,jpr,JSONDE)*100._JPRB,JBCORP=1,NO_TRH_BIAS_CORRS)
+                    &(RH_SONDE_COR_vs_all_mean  (JBCORP,jpr,JSONDE)*100._JPRD,JBCORP=1,NO_TRH_BIAS_CORRS)
       enddo
       WRITE(NULOUT,'('' ORIGINAL T and RH BIAS vs night mean '')')
       WRITE(NULOUT,'(''    P                           T                                               RH(%)'')')
@@ -528,7 +528,7 @@ CALL FLUSH(NULOUT)
         WRITE(NULOUT,'('' '',F8.1,1X,5(F8.2,1X),4x,5(F8.2,1X))') &
                     & R_SONDE_LEV               (       jpr,JSONDE),&
                     &(T_SONDE_COR_vs_night_mean (JBCORP,jpr,JSONDE)          ,JBCORP=1,NO_TRH_BIAS_CORRS),&
-                    &(RH_SONDE_COR_vs_night_mean(JBCORP,jpr,JSONDE)*100._JPRB,JBCORP=1,NO_TRH_BIAS_CORRS)
+                    &(RH_SONDE_COR_vs_night_mean(JBCORP,jpr,JSONDE)*100._JPRD,JBCORP=1,NO_TRH_BIAS_CORRS)
       enddo
       WRITE(NULOUT,'('' ORIGINAL T and RH BIAS vs day mean '')')
       WRITE(NULOUT,'(''    P                           T                                               RH(%)'')')
@@ -536,7 +536,7 @@ CALL FLUSH(NULOUT)
         WRITE(NULOUT,'('' '',F8.1,1X,5(F8.2,1X),4x,5(F8.2,1X))') &
                     & R_SONDE_LEV               (       jpr,JSONDE),&
                     &(T_SONDE_COR_vs_day_mean   (JBCORP,jpr,JSONDE)          ,JBCORP=1,NO_TRH_BIAS_CORRS),&
-                    &(RH_SONDE_COR_vs_day_mean  (JBCORP,jpr,JSONDE)*100._JPRB,JBCORP=1,NO_TRH_BIAS_CORRS)
+                    &(RH_SONDE_COR_vs_day_mean  (JBCORP,jpr,JSONDE)*100._JPRD,JBCORP=1,NO_TRH_BIAS_CORRS)
       enddo
       CALL FLUSH(NULOUT)
     ENDIF
@@ -681,7 +681,7 @@ IF(L_T_REF_SONDE_BIAS_ADJUST .OR. L_RH_REF_SONDE_BIAS_ADJUST ) THEN
         WRITE(NULOUT,'('' '',F8.1,1X,5(F8.2,1X),4x,5(F8.2,1X))') &
                     & R_SONDE_LEV               (       jpr,JSONDE),&
                     &(T_SONDE_COR_vs_all_mean   (JBCORP,jpr,JSONDE)          ,JBCORP=1,NO_TRH_BIAS_CORRS),&
-                    &(RH_SONDE_COR_vs_all_mean  (JBCORP,jpr,JSONDE)*100._JPRB,JBCORP=1,NO_TRH_BIAS_CORRS)
+                    &(RH_SONDE_COR_vs_all_mean  (JBCORP,jpr,JSONDE)*100._JPRD,JBCORP=1,NO_TRH_BIAS_CORRS)
       enddo
       WRITE(NULOUT,'('' ADJUSTED T and RH BIAS vs night mean '')')
       WRITE(NULOUT,'(''    P                           T                                               RH(%)'')')
@@ -689,7 +689,7 @@ IF(L_T_REF_SONDE_BIAS_ADJUST .OR. L_RH_REF_SONDE_BIAS_ADJUST ) THEN
         WRITE(NULOUT,'('' '',F8.1,1X,5(F8.2,1X),4x,5(F8.2,1X))') &
                     & R_SONDE_LEV               (       jpr,JSONDE),&
                     &(T_SONDE_COR_vs_night_mean (JBCORP,jpr,JSONDE)          ,JBCORP=1,NO_TRH_BIAS_CORRS),&
-                    &(RH_SONDE_COR_vs_night_mean(JBCORP,jpr,JSONDE)*100._JPRB,JBCORP=1,NO_TRH_BIAS_CORRS)
+                    &(RH_SONDE_COR_vs_night_mean(JBCORP,jpr,JSONDE)*100._JPRD,JBCORP=1,NO_TRH_BIAS_CORRS)
       enddo
       WRITE(NULOUT,'('' ADJUSTED T and RH BIAS vs day mean '')')
       WRITE(NULOUT,'(''    P                           T                                               RH(%)'')')
@@ -697,7 +697,7 @@ IF(L_T_REF_SONDE_BIAS_ADJUST .OR. L_RH_REF_SONDE_BIAS_ADJUST ) THEN
         WRITE(NULOUT,'('' '',F8.1,1X,5(F8.2,1X),4x,5(F8.2,1X))') &
                     & R_SONDE_LEV               (       jpr,JSONDE),&
                     &(T_SONDE_COR_vs_day_mean   (JBCORP,jpr,JSONDE)          ,JBCORP=1,NO_TRH_BIAS_CORRS),&
-                    &(RH_SONDE_COR_vs_day_mean  (JBCORP,jpr,JSONDE)*100._JPRB,JBCORP=1,NO_TRH_BIAS_CORRS)
+                    &(RH_SONDE_COR_vs_day_mean  (JBCORP,jpr,JSONDE)*100._JPRD,JBCORP=1,NO_TRH_BIAS_CORRS)
       enddo
       CALL FLUSH(NULOUT)
     ENDIF
@@ -713,27 +713,27 @@ SONDE_CHANGE_LOOP: DO JSONDE = 1 ,  NO_TRH_BIAS_SONDES
     CORRECTION_CHANGE_LOOP: DO JBCOR = 1, NO_TRH_BIAS_CORRS
 
       IF(T_SONDE_COR_vs_all_mean   (JBCOR,jlevel,JSONDE) == rmdi) THEN
-        T_SONDE_COR_vs_all_mean   (JBCOR,jlevel,JSONDE) = 0._JPRB
+        T_SONDE_COR_vs_all_mean   (JBCOR,jlevel,JSONDE) = 0._JPRD
       endif
 
       IF(T_SONDE_COR_vs_night_mean (JBCOR,jlevel,JSONDE) == rmdi) THEN
-        T_SONDE_COR_vs_night_mean (JBCOR,jlevel,JSONDE) = 0._JPRB
+        T_SONDE_COR_vs_night_mean (JBCOR,jlevel,JSONDE) = 0._JPRD
       endif
 
       IF(T_SONDE_COR_vs_day_mean   (JBCOR,jlevel,JSONDE) == rmdi) THEN
-        T_SONDE_COR_vs_day_mean   (JBCOR,jlevel,JSONDE) = 0._JPRB
+        T_SONDE_COR_vs_day_mean   (JBCOR,jlevel,JSONDE) = 0._JPRD
       endif
 
       IF(RH_SONDE_COR_vs_all_mean  (JBCOR,jlevel,JSONDE) == rmdi) THEN
-        RH_SONDE_COR_vs_all_mean  (JBCOR,jlevel,JSONDE) = 0._JPRB
+        RH_SONDE_COR_vs_all_mean  (JBCOR,jlevel,JSONDE) = 0._JPRD
       endif
 
       IF(RH_SONDE_COR_vs_night_mean(JBCOR,jlevel,JSONDE) == rmdi) THEN
-        RH_SONDE_COR_vs_night_mean(JBCOR,jlevel,JSONDE) = 0._JPRB
+        RH_SONDE_COR_vs_night_mean(JBCOR,jlevel,JSONDE) = 0._JPRD
       endif
 
       IF(RH_SONDE_COR_vs_day_mean  (JBCOR,jlevel,JSONDE) == rmdi) THEN
-        RH_SONDE_COR_vs_day_mean  (JBCOR,jlevel,JSONDE) = 0._JPRB
+        RH_SONDE_COR_vs_day_mean  (JBCOR,jlevel,JSONDE) = 0._JPRD
       endif
 
     ENDDO CORRECTION_CHANGE_LOOP

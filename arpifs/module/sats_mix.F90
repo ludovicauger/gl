@@ -32,6 +32,7 @@ MODULE SATS_MIX
 !  K. Yessad (July 2014): Move some variables.
 !  19-Nove-2014  C. Lupu        Updates to sensors and platform lists from rttov_consts
 !  M.Hamrud (Feb 2015) : LRTCALC_HRETR to true for MWHS (need Jacobian peak calc.)
+!  J. Letertre-Danczak (Oct 2015) : Activate AHI
 !-----------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -83,7 +84,7 @@ LOGICAL :: LRTCALC_HRETR(0:NINST-1)= &
  &   .TRUE.,.TRUE.,.FALSE.,.FALSE.,.FALSE. ,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
- &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .TRUE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE./)

@@ -128,7 +128,8 @@ IF (LHOOK) CALL DR_HOOK('READ_IASICHANS',0,ZHOOK_HANDLE)
   M__NUMIASICHANS = I__NUMBER_OF_CHANNELS
   IASICHAN(:) = I__CHANNELS(1:I__NUMBER_OF_CHANNELS)
   LIASICHAN(:) = LL__CHANNELS(1:I__NUMBER_OF_CHANNELS)
-  WRITE(NULOUT,*) 'READ_IASICHANS: ', Count(LIASICHAN), ' all-sky channels out of ', I__number_of_channels, ' in all-sky mask namelist file'
+  WRITE(NULOUT,*) 'READ_IASICHANS: ', Count(LIASICHAN), ' all-sky channels out of ', I__number_of_channels, &
+    & ' in all-sky mask namelist file'
   MSENSOR_CHANCOUNT(INST_ID_IASI) = M__NUMIASICHANS
 
 IF (LHOOK) CALL DR_HOOK('READ_IASICHANS',1,ZHOOK_HANDLE)

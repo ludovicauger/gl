@@ -87,6 +87,7 @@ SUBROUTINE LARCINBTL(YDGEOMETRY,YDGMV,KST,KPROF,KASLB1,LD2TLFF1,KL0,KLH0,&
 !      K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
 !      G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !      F. Vana  13-Feb-2014  Distinguish between heat and mometum SLHD
+!      M. Diamantakis (Feb 2016): Introduce call to LAITRE_GFL_TL for GFL vars 
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -104,8 +105,8 @@ USE INTDYNSL_MOD,ONLY : YYTRSCAW, YYTLSCAW
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
-TYPE(TGMV) , INTENT(INOUT) :: YDGMV
+TYPE(GEOMETRY)    ,INTENT(IN)    :: YDGEOMETRY
+TYPE(TGMV)        ,INTENT(INOUT) :: YDGMV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KASLB1
@@ -135,7 +136,7 @@ REAL(KIND=JPRB) :: ZDUM5(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
 
 INTEGER(KIND=JPIM) :: JLEV, JROF,JGFL
 
-LOGICAL         :: LLADV5, LLSLHD_P, LLSLHD_GFL, LLMOM
+LOGICAL         :: LLADV5, LLSLHD_P, LLMOM
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -144,6 +145,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "laidditl.intfb.h"
 #include "laitlitl.intfb.h"
 #include "laitre_gmv_tl.intfb.h"
+#include "laitre_gfl_tl.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -284,12 +286,9 @@ DO JGFL=1,NUMFLDS
     ELSE
       LLMOM=.FALSE. .OR. (.NOT.LSLHDHEAT)
     ENDIF
-    ! --- part of the RHS requiring a "high order" interpolation:
-    !     (LAITRE_GFL_TL = LAITRE_GMV_TL for the time being)
     LLADV5=YCOMP(JGFL)%LADV5
-    LLSLHD_GFL=( YCOMP(JGFL)%CSLINT == 'LAITRI(SLD) ' )
-    CALL LAITRE_GMV_TL(KASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN, &
-     & LLSLHD_GFL,LLMOM,LLADV5,KL0,PLSCAW,PRSCAW,PLSCAW5,PRSCAW5, &
+    CALL LAITRE_GFL_TL(KASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN, &
+     & YCOMP(JGFL)%CSLINT,LLMOM,LLADV5,KL0,PLSCAW,PRSCAW,PLSCAW5,PRSCAW5, &
      & PB1(1,MSLB1GFL9+(YCOMP(JGFL)%MP_SL1-1)*(NFLEN-NFLSA+1)), &
      & PB15(1,MSLB1GFL95+(YCOMP(JGFL)%MP_SL1-1)*(NFLEN-NFLSA+1)),&
      & PGFLF(1,1,JGFL),ZDUM5)  

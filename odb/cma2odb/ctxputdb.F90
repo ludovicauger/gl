@@ -7,7 +7,7 @@ SUBROUTINE ctxputdb(khandle, kctxid, cdhook, kretcode)
 use f90_unix_io, only: flush
 #endif
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPIB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD     ,JPIB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE oml_mod
 USE yomdb
@@ -38,7 +38,7 @@ INTEGER(KIND=JPIB), external :: loc_addr
 #endif
 integer, parameter :: IU_dump = 6
 logical, save :: LLdump = .FALSE.
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 #include "openmp_obs.h"
 
@@ -329,11 +329,11 @@ CONTAINS
 SUBROUTINE dput(dump_name, array, NROWS_array, NCOLS_array)
 implicit none
 character(len=*), intent(in) :: dump_name
-REAL(KIND=JPRB), intent(inout)     :: array(:,0:)
+REAL(KIND=JPRD), intent(inout)     :: array(:,0:)
 INTEGER(KIND=JPIM), intent(inout)  :: NROWS_array, NCOLS_array
 INTEGER(KIND=JPIM) :: jcol, flag(0), count_inf, count_tiny, count_nan
 logical :: LLabort
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DPUT>'//cdhook,0,ZHOOK_HANDLE)
 if (really_put .AND. ctx(kctxid,it)%view(j)%putdb) then
   if (ANY(ctx(kctxid,it)%view(j)%colput)) then

@@ -41,7 +41,6 @@ SUBROUTINE ESTSIG(YDGEOMETRY)
 !-----------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
-USE FIELDS_MOD , ONLY : FIELDS
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE PARDIM   , ONLY : JPMXLE, JPMXGL
@@ -60,10 +59,11 @@ USE YOMGRIB  , ONLY : NGRBLNSP, NGRBSP, NGRBT, NGRBU, NGRBVO, NGRBGH, NGRBQ,&
  & NGRBBTMP, NGRBO3, NGRBTCWV, NGRBR, NGRB10U, NGRBTCO3, NGRB2T, NGRBGHG,&
  & NGRBAERLG, NGRBAERSM, NGRBCHEM
 USE YOM_YGFL , ONLY : YGFL, JPGHG, JPCHEM_ASSIM
+USE YOMSPJB  , ONLY : SPA7
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT)  :: YDGEOMETRY
+TYPE(GEOMETRY), INTENT(IN)  :: YDGEOMETRY
 
 CHARACTER (16) :: CLIMFILE='stdev_of_climate'
 INTEGER(KIND=JPIM) :: INROWS, INVARS
@@ -108,7 +108,7 @@ INTEGER(KIND=JPIM) :: IGHG, JGHG, IAERO, ICHEM, JPCODES, JCHEM
 #include "gphpre.intfb.h"
 #include "sc2rdg.intfb.h"
 #include "sc2wrg.intfb.h"
-!#include "speree.intfb.h"
+#include "speree.intfb.h"
 #include "suhifce.intfb.h"
 #include "suvifce.intfb.h"
 
@@ -311,8 +311,7 @@ ELSE
 
 !--- transform background surface pressure to gridpoint space
 
-  CALL ABOR1('THIS OPTION IS BROKEN BECAUSE SPA7 NO LONGER EXISTS')
-!!  CALL SPEREE(1,1,BACKGROUND%SP%SP,ZPFIELD)
+  CALL SPEREE(YDGEOMETRY,1,1,SPA7%SP,ZPFIELD)
 ENDIF
 
 !--- apply error growth model to standard deviations of analysis error

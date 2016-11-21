@@ -79,9 +79,9 @@ USE YOMRIP   , ONLY : YRRIP
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT)    :: YDGEOMETRY
-INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT
-LOGICAL,INTENT(IN)               :: LDEB
+TYPE(GEOMETRY)    ,INTENT(IN)  :: YDGEOMETRY
+INTEGER(KIND=JPIM),INTENT(IN)  :: KULOUT
+LOGICAL           ,INTENT(IN)  :: LDEB
 
 !     ------------------------------------------------------------------
 

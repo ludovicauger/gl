@@ -47,7 +47,7 @@ real(kind=b2o_double) :: ZHOOK_HANDLE
 
 if (lhook) call dr_hook('b2o_convert_gch4',0,zhook_handle)
 
-n_levels=b2o_get_real(handle, 010040)
+n_levels = b2o_get_int(handle, 010040)
 
 call b2o_reserve(handle, n_levels)
 
@@ -86,7 +86,7 @@ subset_loop: do while (b2o_next_subset(handle))
   hdr(iobs,i_numlev) = n_levels
   hdr(iobs,i_sensor) = b2o_get_real(handle, 002019)
 
-  number_of_ak_levels = b2o_get_real(handle, 015043)
+  number_of_ak_levels = b2o_get_int(handle, 015043)
 
   if (number_of_ak_levels .gt. MAX_AK_LEVELS) then
      write(s_ak_levels, "(i2.2)") number_of_ak_levels
@@ -99,7 +99,7 @@ subset_loop: do while (b2o_next_subset(handle))
   end if
 
   ! Set varno depending on chemical species
-  species = b2o_get_real(handle, 008043)
+  species = b2o_get_int(handle, 008043)
   select case (species)
   case(3) ; varno = g_ghg1 ! Carbon dioxide
   case(2) ; varno = g_ghg2 ! Methane
@@ -126,13 +126,13 @@ subset_loop: do while (b2o_next_subset(handle))
     body(jobs,j_press) = b2o_get_real(handle, 007004, rank=2*(k-1)+1)
     body(jobs,j_press_rl) = b2o_get_real(handle, 007004, rank=2*(k-1)+2)
     body(jobs,j_obsvalue) = b2o_get_real(handle, 015008, rank=m) &
-          & * (10.0_JPRB ** b2o_get_real(handle, 015008, rank=m, offset=-1))
+          & * (10.0_JPRD ** b2o_get_real(handle, 015008, rank=m, offset=-1))
     body(jobs,j_nlayer) = k
 
     errstat(jobs, m_obs_error) = b2o_get_real(handle, 015008, rank=m, group=2) &
-      & * (10.0_JPRB**b2o_get_real(handle, 015008, offset=-1, rank=m, group=2))
+      & * (10.0_JPRD**b2o_get_real(handle, 015008, offset=-1, rank=m, group=2))
     errstat(jobs, m_obs_ak_error) = b2o_get_real(handle, 015008, rank=m, group=3) &
-      & * (10.0_JPRB**b2o_get_real(handle, 015008, offset=-1, rank=m, group=3))
+      & * (10.0_JPRD**b2o_get_real(handle, 015008, offset=-1, rank=m, group=3))
 
     if (number_of_ak_levels .ne. b2o_get_real(handle, 015043)) then
        call b2o_log(handle, B2O_ERROR, &
@@ -147,11 +147,11 @@ subset_loop: do while (b2o_next_subset(handle))
       ak_value = b2o_get_real(handle, 015044, rank=iak)
       ak_pressure = b2o_get_real(handle, 015044, rank=iak, offset=-1)
       ap_ak_value = b2o_get_real(handle, 015008, rank=iak)
-      ap_ak_scale = b2o_get_real(handle, 008090, rank=2*(iak-1)+1)
+      ap_ak_scale = b2o_get_int(handle, 008090, rank=2*(iak-1)+1)
 
       resat_ak(jobs,idx_resat_ak%m_pak(iak)) = ak_pressure
       resat_ak(jobs,idx_resat_ak%m_wak(iak)) = ak_value
-      resat_ak(jobs,idx_resat_ak%m_apak(iak)) = ap_ak_value * (10.0_JPRB ** ap_ak_scale)
+      resat_ak(jobs,idx_resat_ak%m_apak(iak)) = ap_ak_value * (10.0_JPRD ** ap_ak_scale)
     end do
 
   end do level_loop

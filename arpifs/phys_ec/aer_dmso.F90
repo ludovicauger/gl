@@ -33,6 +33,8 @@ SUBROUTINE AER_DMSO &
 !     LISS & MERLIVAT (The Role of Air-Sea Exchange in Geochemical Cycling
 !     P. Buat-Menart, Ed., 113-127     
 
+
+
 !     MODIFICATIONS.
 !     --------------
 !      K. Yessad (July 2014): Move some variables.
@@ -41,10 +43,7 @@ SUBROUTINE AER_DMSO &
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCST    ,ONLY : RTT  , RNAVO
-USE YOMRIP    ,ONLY : YRRIP
-USE YOMCT3    ,ONLY : NSTEP
-USE YOMLUN    ,ONLY : NULOUT
+USE YOMCST    ,ONLY : RTT 
 USE YOEAERSRC ,ONLY : YREAERSRC
 
 !-----------------------------------------------------------------------
@@ -110,10 +109,10 @@ DO JL=KIDIA,KFDIA
         ZLISS = ZLISS*Z1SCHMDT**0.66667_JPRB
       ELSEIF (PWND(JL) <= 13.0_JPRB) THEN
         ZLISS = 2.85_JPRB *PWND(JL) - 9.65_JPRB
-        ZLISS = ZLISS*SQRT(Z1SCHMDT)
+        ZLISS = ZLISS*SQRT(MAX(0._JPRB,Z1SCHMDT))
       ELSE
         ZLISS = 5.9_JPRB*PWND(JL) - 49.3_JPRB
-        ZLISS = ZLISS*SQRT(Z1SCHMDT)
+        ZLISS = ZLISS*SQRT(MAX(0._JPRB,Z1SCHMDT))
       ENDIF
 
     ELSEIF (NPIST == 2) THEN                        ! Wanninkhof, 1992

@@ -84,7 +84,7 @@ SUBROUTINE GP_KAPPA(&
 ! End Modifications
 !     ------------------------------------------------------------------
 
-USE YOMVERT  , ONLY : TVAB, TVETA, TVFE
+USE YOMVERT  , ONLY : TVAB
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 

@@ -1,5 +1,5 @@
 SUBROUTINE maketimeslot_index(KPOOLNO, KNUMTSL, ktsl)
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMNUMC   ,ONLY : NMDI
 
@@ -16,13 +16,12 @@ INTEGER(KIND=JPIM), INTENT(IN)  :: KPOOLNO, KNUMTSL
 INTEGER(KIND=JPIM), INTENT(IN)  :: ktsl(0:KNUMTSL,2)
 
 INTEGER(KIND=JPIM) :: iret, info(2), jts
-REAL(KIND=JPRB) :: zinfo(0)
 INTEGER(KIND=JPIM), allocatable :: icounts(:), itsl(:,:) ! 1 for timeslot, 2 for enddate, 3 for endtime
 INTEGER(KIND=JPIM) :: ihandle, ilen
 INTEGER(KIND=JPIM),parameter :: timesort_index_default = 1 ! == yes ; see putatdb.F90 for consistency
 INTEGER(KIND=JPIM),save      :: timesort_index = timesort_index_default
 logical, save :: first_time = .TRUE.
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 #include "openmp_obs.h"
 
@@ -36,8 +35,7 @@ endif
 
 !-- Obtain tslot@index
 ilen=0
-CALL GETDB('TSLOT', 0, iret, info, 0, ZINFO, 0, &
- & MDIDB, MDIDB, KPOOLNO, MDIDB, MDIDB, MDIDB) !-- data goes to ROBSU 
+CALL GETDB('TSLOT', 0, iret, info, 0, MDIDB, MDIDB, KPOOLNO, MDIDB, MDIDB, MDIDB)
 
 if (iret /= 0) then
   if (timesort_index /= 0) then
@@ -63,7 +61,7 @@ if (iret /= 0) then
   endif
 endif
 
-CALL PUTDB('TSLOT', 0, iret, info, 0, ZINFO, 0)
+CALL PUTDB('TSLOT', 0, iret, info, 0)
 
 !-- Timeslot_index for faster/direct access to timeslotted data
 iret = ODB_remove(ihandle, '@timeslot_index', poolno=KPOOLNO)

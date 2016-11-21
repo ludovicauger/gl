@@ -1,6 +1,6 @@
 MODULE odbshared
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 
 USE odbmp ! The message passing module
 USE str, only : toupper, tolower, sadjustl, sadjustr
@@ -60,7 +60,7 @@ INTEGER(KIND=JPIM), parameter :: maxstrlen = 32767 ! 65536
 INTEGER(KIND=JPIM), parameter :: maxvarlen = 512
 INTEGER(KIND=JPIM), parameter :: maxfilen  = 512
 INTEGER(KIND=JPIM), parameter :: dbnamelen = 80
-REAL(KIND=JPRB),    parameter :: rmaxint = 2147483647.0_JPRB
+REAL(KIND=JPRD),    parameter :: rmaxint = 2147483647.0_JPRD
 
 !-- Note: UNDEFDB brought over from /cc/rd/ifs/module/yomdb.F90 on 20-Mar-2002 by SS
 #ifdef RS6K
@@ -75,7 +75,7 @@ INTEGER(KIND=JPIM), parameter :: UNDEFDB = -1953789045 ! "ODB_UNDEF" ; the same 
 INTEGER(KIND=JPIM) :: UNDEFDB_actual = UNDEFDB
 
 INTEGER(KIND=JPIM), parameter :: ODB_NMDI =  2147483647
-REAL(KIND=JPRB),    parameter :: ODB_RMDI = -2147483647.0_JPRB
+REAL(KIND=JPRD),    parameter :: ODB_RMDI = -2147483647.0_JPRD
 
 INTEGER(KIND=JPIM), parameter :: ODB_HDR_ALIGNED = 1
 INTEGER(KIND=JPIM), parameter :: ODB_BODY_ALIGNED = 2
@@ -135,14 +135,14 @@ INTEGER(KIND=JPIM) :: naid  ! 0 or 5 for io_method=4
 INTEGER(KIND=JPIM) :: nfileblocks ! ... of nested iomap-files
 INTEGER(KIND=JPIM) :: CreationDT(0:1)
 INTEGER(KIND=JPIM) :: AnalysisDT(0:1)
-REAL(KIND=JPRB) :: Version_Major, Version_Minor
+REAL(KIND=JPRD) :: Version_Major, Version_Minor
 character(len=dbnamelen) :: name
 INTEGER(KIND=JPIM), pointer :: poolidx(:)
 INTEGER(KIND=JPIM), pointer :: ioaid(:,:,:) ! glbNpools x ntables x naid
 INTEGER(KIND=JPIM), pointer :: grpsize(:)   ! IO_GRPSIZE per each ciomap-file ; maxsize <= glbNpools
 character(len=maxvarlen), pointer :: ctables(:) ! cached tablenames; size=ntables
 character(len=maxfilen) , pointer :: ciomap(:) ! Aux. FBLOCK I/O-map files; maxsize <= glbNpools
-REAL(KIND=JPRB), pointer :: io_volume(:)  ! used with IO_OPENMP=1 upon write; size=ntables
+REAL(KIND=JPRD), pointer :: io_volume(:)  ! used with IO_OPENMP=1 upon write; size=ntables
 INTEGER(KIND=JPIM) :: nvmap ! 0 = no mapping, >0 : mapping active, <0 : mapping [temporarely] passive
 INTEGER(KIND=JPIM), pointer :: vpoolmap(:) ! Virtual pool map vpoolmap(poolno) --> virtual poolno
 INTEGER(KIND=JPIM), pointer :: vpoolmap_idx(:) ! Indexing to make ODB_vpool2pool() fast

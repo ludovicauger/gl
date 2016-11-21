@@ -84,9 +84,10 @@ SUBROUTINE PRE_THINNER(KLEN,KBOXNO,PBOXSZ,CD_MODE,&
 !     19/11/14    C. Lupu  Updates to sensors and platform lists from rttov_const
 !     17/09/15    P. Chambon Add GMI
 !     23/09/15    V. GUidard Add AHI
+!     12/10/15    J. Letertre-Danczak Add AHI
 !     ------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM, JPRB
+USE PARKIND1 , ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT, NULERR
 USE YOMANA   , ONLY : NANDAT, NANTIM
@@ -519,6 +520,9 @@ ELSEIF(CD_MODE == 'GEOS') THEN
       ZKEY(JACTIVE,ibx) = IBOX(IOBS)
       ZKEY(JACTIVE,itm) = 1000._JPRB - ZWINTB      ! max window channel TB
     ELSEIF(ISENSOR == INST_ID_VISSR) THEN       ! FY-2
+      ZKEY(JACTIVE,IBX) = IBOX(IOBS)
+      ZKEY(JACTIVE,ITM) = 1000._JPRB - ZWINTB      ! max window channel TB
+    ELSEIF(ISENSOR == INST_ID_AHI)   THEN       ! AHI
       ZKEY(JACTIVE,IBX) = IBOX(IOBS)
       ZKEY(JACTIVE,ITM) = 1000._JPRB - ZWINTB      ! max window channel TB
     ENDIF

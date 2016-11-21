@@ -73,9 +73,9 @@ USE IOFLDDESC_MOD, ONLY : IOFLDDESC
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
-TYPE(TSURF), INTENT(INOUT) :: YDSURF
-INTEGER(KIND=JPIM), INTENT(IN) :: KFILE 
+TYPE(GEOMETRY)    , INTENT(IN)    :: YDGEOMETRY
+TYPE(TSURF)       , INTENT(INOUT) :: YDSURF
+INTEGER(KIND=JPIM), INTENT(IN)    :: KFILE 
 !     ------------------------------------------------------------------
 #include "rdfa2gp.intfb.h"
 #include "sugrida_fixup.intfb.h"
@@ -137,7 +137,8 @@ USE YOMMP0, ONLY: NPROC, NSTRIN
 #include "openfa.intfb.h"
 #include "sumpioh.intfb.h"
 
-TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
+TYPE(GEOMETRY), INTENT(IN) :: YDGEOMETRY
+
 CHARACTER(LEN=16)   :: CLIDEN
 INTEGER (KIND=JPIM) :: IREP
 LOGICAL             :: LLISIO

@@ -4,7 +4,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE PARFPOS, ONLY : JPOS2DF  ,JPOS3DF  ,JPOS3H   ,JPOS3P   ,JPOS3PV  , &
  & JPOS3S   ,JPOS3TH  ,JPOSCFU  ,JPOSDIR  ,JPOSLEN  ,JPOSDOM  , &
- & JPOSSGP  ,JPOSXFU  ,JPOS3I   ,JPOS3F
+ & JPOSSGP  ,JPOSXFU  ,JPOS3I   ,JPOS3F   ,JPOSSAT
 
 IMPLICIT NONE
 
@@ -51,8 +51,9 @@ SAVE
 !     RFP3H  : post-processing height (above orography) levels
 !     RFP3TH : post-processing potential temperature levels
 !     RFP3PV : post-processing potential vorticity levels
-!     RFP3I : post-processing temperature levels
+!     RFP3I  : post-processing temperature levels
 !     RFP3F  : post-processing height (above sea) levels
+!     MFPSAT : Satellite/channel for simulated satellite images
 !     NRFP3S : post-processing eta levels (CONF. 927 only)
 
 !     LFPCNT : control varying output variables according to time step
@@ -80,6 +81,7 @@ SAVE
 !     NFP3H  : useful dimension of RFP3H
 !     NFP3I  : useful dimension of RFP3I
 !     NFP3F  : useful dimension of RFP3F
+!     NFPSAT : useful dimension of MFPSAT 
 !     NFP3TH : useful dimension of RFP3TH
 !     NFP3PV : useful dimension of RFP3PV
 !     NFP3S  : useful dimension of NRFP3S
@@ -251,6 +253,7 @@ REAL(KIND=JPRB) :: RFP3TH(JPOS3TH)
 REAL(KIND=JPRB) :: RFP3PV(JPOS3PV)
 REAL(KIND=JPRB) :: RFP3I(JPOS3I)
 REAL(KIND=JPRB) :: RFP3F(JPOS3F)
+INTEGER(KIND=JPIM) :: MFPSAT(JPOSSAT)
 INTEGER(KIND=JPIM) :: NRFP3S(JPOS3S)
 
 INTEGER(KIND=JPIM) :: NFPDOM
@@ -273,6 +276,7 @@ INTEGER(KIND=JPIM) :: NFP3PV
 INTEGER(KIND=JPIM) :: NFP3I
 INTEGER(KIND=JPIM) :: NFP3S
 INTEGER(KIND=JPIM) :: NFP3F
+INTEGER(KIND=JPIM) :: NFPSAT
 INTEGER(KIND=JPIM) :: NFPGRIB
 INTEGER(KIND=JPIM) :: NFPCLI
 INTEGER(KIND=JPIM) :: NFPINDYN

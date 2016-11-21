@@ -385,6 +385,7 @@ def CheckMakefile(DirName,DirDependencies,RecursiveDirDependencies,
 DirInfo = []
 #DirList=["./support","./simple_xml"]
 DirList = ConstructDirList(StartDir)
+DirList.sort()
 #  #]
 #  #[ inspecting directories
 print "Inspecting directories ..."

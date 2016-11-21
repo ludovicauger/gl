@@ -30,7 +30,7 @@
       SUBROUTINE SPCVRT_SW &
              & (KLAYERS, KSTART, KEND, KCPR, KDELM, &
              & PAVEL, PTAVEL, PZ, PTZ, PTBOUND, PALBD, PALBP, &
-             & PCLFR, PTAUC, PASYC, POMGC, PTAUCORIG, &
+             & PCLFR, PCLEAR, PTAUC, PASYC, POMGC, PTAUCORIG, &
              & PTAUR, PTAUA, PASYA, POMGA, PRMU0, PTAUG, PADJFLUX, &
              & PBBFD, PBBFU, PBBCD, PBBCU, &
              & PBBFDDIR, PBBCDDIR)
@@ -99,6 +99,7 @@
       REAL(KIND=JPRB), INTENT(IN) :: PRMU0                       ! cosine of solar zenith angle
       REAL(KIND=JPRB), INTENT(IN) :: PCLFR(:)                    ! cloud fraction
                                                                !   Dimensions: (klayers)
+      REAL(KIND=JPRB), INTENT(IN) :: PCLEAR                    ! 1-total_cloud_cover
       REAL(KIND=JPRB), INTENT(IN) :: PTAUC(:)                  ! cloud optical depth
                                                                !   Dimensions: (klayers,nbndsw)
       REAL(KIND=JPRB), INTENT(IN) :: PASYC(:)                  ! cloud asymmetry parameter
@@ -153,7 +154,7 @@
       LOGICAL :: LLRTCHKCLR(KLAYERS),LLRTCHKCLD(KLAYERS)
 
       INTEGER(KIND=JPIM)  :: ILEV
-      INTEGER(KIND=JPIM) :: IB1, IB2, IBM, IGT, IKL
+      INTEGER(KIND=JPIM) :: IB1, IB2, IGT, IKL
       INTEGER(KIND=JPIM) :: IW, JB, JG, JK
 !      integer(kind=jpim), parameter :: nuv = ?? 
       INTEGER(KIND=JPIM), PARAMETER ::  IGPTSW=1 
@@ -354,7 +355,7 @@
                ZOMCC(JK) = ZOMCC(JK) / ZTAUC(JK)
 
 ! Pre-delta-scaling clear and cloudy direct beam transmittance (must use 'orig', unscaled cloud OD)       
-!   \/\/\/ This block of code is only needed for unscaled direct beam calculation
+! \/\/ This block of code is only needed for unscaled direct beam calculation - NOT USED IN UV COMPUTATIONS
                IF (KDELM == 0) THEN
 !     
                   ZCLEAR = 1.0_JPRB - PCLFR(IKL)
@@ -394,7 +395,7 @@
                   ZTDBT_NODEL(JK+1) = ZDBT_NODEL(JK) * ZTDBT_NODEL(JK)
 
                ENDIF
-!   /\/\/\ Above code only needed for unscaled direct beam calculation
+! /\/\ Above code only needed for unscaled direct beam calculation - NOT USED IN UV COMPUTATIONS
 
 
 ! Delta scaling - clear   
@@ -451,8 +452,18 @@
 
 ! Combine clear and cloudy contributions for total sky
                IKL = JK !ilev+1-jk again, no need to reverse cloud cover
-               ZCLEAR = 1.0_JPRB - PCLFR(IKL)
-               ZCLOUD = PCLFR(IKL)
+
+! AB here clear and cloud fractions are recomputed taking into account
+! the total cloud cover computed with one of the methods in the driver uvradi
+               IF (PCLEAR < 1.0_JPRB) THEN
+                  ZCLOUD = PCLFR(IKL)/(1._JPRB-PCLEAR)
+                  ZCLEAR = 1._JPRB-PCLFR(IKL)/(1._JPRB-PCLEAR)
+               ELSE
+                  ZCLOUD = 0.0_JPRB
+                  ZCLEAR = 1.0_JPRB
+               ENDIF
+               ZCLOUD = MAX(0.0_JPRB,MIN(1.0_JPRB,ZCLOUD))
+               ZCLEAR = MAX(0.0_JPRB,MIN(1.0_JPRB,ZCLEAR))
 
                ZREF(JK) = ZCLEAR*ZREFC(JK) + ZCLOUD*ZREFO(JK)
                ZREFD(JK)= ZCLEAR*ZREFDC(JK) + ZCLOUD*ZREFDO(JK)
@@ -518,16 +529,6 @@
             DO JK=1,ILEV+1
                IKL=ILEV+2-JK 
 
-
-
-! Accumulate spectral fluxes over bands - inactive
-!               zbbfu(ikl) = zbbfu(ikl) + zincflx*zfu(jk,iw)  
-!               zbbfd(ikl) = zbbfd(ikl) + zincflx(iw)*zfd(jk,iw)
-!               zbbcu(ikl) = zbbcu(ikl) + zincflx(iw)*zcu(jk,iw)
-!               zbbcd(ikl) = zbbcd(ikl) + zincflx(iw)*zcd(jk,iw)
-!               zbbfddir(ikl) = zbbfddir(ikl) + zincflx(iw)*ztdbt_nodel(jk)
-!               zbbcddir(ikl) = zbbcddir(ikl) + zincflx(iw)*ztdbtc_nodel(jk)
-
 ! Accumulate spectral fluxes over whole spectrum  
                PBBFU(IKL) = PBBFU(IKL) + ZINCFLX*ZFU(JK,IW)
                PBBFD(IKL) = PBBFD(IKL) + ZINCFLX*ZFD(JK,IW)
@@ -540,31 +541,11 @@
                   PBBFDDIR(IKL) = PBBFDDIR(IKL) + ZINCFLX*ZTDBT(JK)
                   PBBCDDIR(IKL) = PBBCDDIR(IKL) + ZINCFLX*ZTDBTC(JK)
                ENDIF
-
-! Accumulate direct fluxes for UV/visible bands
-               IF (IBM >= 10 .AND. IBM <= 13) THEN
-                  ZUVCD(IKL) = ZUVCD(IKL) + ZINCFLX*ZCD(JK,IW)
-                  ZUVFD(IKL) = ZUVFD(IKL) + ZINCFLX*ZFD(JK,IW)
-                  IF (KDELM == 0) THEN 
-                     ZUVFDDIR(IKL) = ZUVFDDIR(IKL) + ZINCFLX*ZTDBT_NODEL(JK)
-                     ZUVCDDIR(IKL) = ZUVCDDIR(IKL) + ZINCFLX*ZTDBTC_NODEL(JK)
-                  ELSEIF (KDELM == 1) THEN
-                     ZUVFDDIR(IKL) = ZUVFDDIR(IKL) + ZINCFLX*ZTDBT(JK)
-                     ZUVCDDIR(IKL) = ZUVCDDIR(IKL) + ZINCFLX*ZTDBTC(JK)
-                  ENDIF
-! Accumulate direct fluxes for near-IR bands
-               ELSEIF (IBM == 14 .OR. IBM <= 9) THEN  
-                  ZNICD(IKL) = ZNICD(IKL) + ZINCFLX*ZCD(JK,IW)
-                  ZNIFD(IKL) = ZNIFD(IKL) + ZINCFLX*ZFD(JK,IW)
-                  IF (KDELM == 0) THEN 
-                     ZNIFDDIR(IKL) = ZNIFDDIR(IKL) + ZINCFLX*ZTDBT_NODEL(JK)
-                     ZNICDDIR(IKL) = ZNICDDIR(IKL) + ZINCFLX*ZTDBTC_NODEL(JK)
-                  ELSEIF (KDELM == 1) THEN
-                     ZNIFDDIR(IKL) = ZNIFDDIR(IKL) + ZINCFLX*ZTDBT(JK)
-                     ZNICDDIR(IKL) = ZNICDDIR(IKL) + ZINCFLX*ZTDBTC(JK)
-                  ENDIF
-               ENDIF
-
+               
+               PBBFDDIR(IKL) = PBBFDDIR(IKL)*(1._JPRB-PCLEAR) &
+                    & + PBBCDDIR(IKL)*PCLEAR
+               PBBFU(IKL) = PBBFU(IKL)*(1._JPRB-PCLEAR) + PBBCU(IKL)*PCLEAR
+               PBBFD(IKL) = PBBFD(IKL)*(1._JPRB-PCLEAR) + PBBCD(IKL)*PCLEAR
             ENDDO
 
 ! End loop on jg, g-point interval

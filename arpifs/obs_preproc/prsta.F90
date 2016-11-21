@@ -44,7 +44,7 @@ SUBROUTINE PRSTA(KSLOT,LDLAST,KLEN)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     --------------------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM, JPRB
+USE PARKIND1 , ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOMANCS  , ONLY : RMDI     

@@ -3,7 +3,7 @@ SUBROUTINE create_iomap(khandle, kfirst_call, kmaxpools, &
  & ktblno, cdtbl, &
  & kpoolno, kfileno, koffset, klength, krows, kcols, &
  & kret) 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 use odb_module
 implicit none
@@ -17,7 +17,7 @@ INTEGER(KIND=JPIM) :: itblno, ipoolno, ntables, jt, j, naid
 logical :: has_at, LL_first
 character(len=maxvarlen), POINTER :: cltable(:)
 INTEGER(KIND=JPIM), POINTER :: ioaid(:,:,:) ! Shorthand
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('CREATE_IOMAP',0,ZHOOK_HANDLE)
 kret = 0

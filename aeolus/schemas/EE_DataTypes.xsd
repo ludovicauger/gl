@@ -29,6 +29,7 @@
       J. de Kloe  06-Mar-2015 add a missing value for the DateTime type
                               to be used in the MPH for missing 
                               Sensing_Start/Stop entries in AUX_PAR files
+      J. de Kloe  13-Jul-2016 adapt to updated AUX_RBC file format
 
 ==========================================================================-->
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" 
@@ -205,6 +206,36 @@
     </xs:simpleContent>
   </xs:complexType>
 
+  <!-- IntAus simple type with 10-2K unit attribute -->
+  <xs:complexType name="IntAus_10_2K">
+    <xs:simpleContent>
+      <xs:extension base="IntAus">
+        <xs:attribute name="unit" use="required">
+          <xs:simpleType>
+            <xs:restriction base="xs:string">
+              <xs:pattern value="10-2K"/>
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:attribute>
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+
+  <!-- IntAus simple type with MHz unit attribute -->
+  <xs:complexType name="IntAus_MHz">
+    <xs:simpleContent>
+      <xs:extension base="IntAus">
+        <xs:attribute name="unit" use="required">
+          <xs:simpleType>
+            <xs:restriction base="xs:string">
+              <xs:pattern value="MHz"/>
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:attribute>
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+  
   <!-- IntAs simple type with PixelLevel unit attribute -->
   <xs:complexType name="IntAs_PixelLevel">
     <xs:simpleContent>
@@ -273,6 +304,21 @@
           <xs:simpleType>
             <xs:restriction base="xs:string">
               <xs:pattern value="A.U."/>
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:attribute>
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+
+  <!-- IntAul simple type with Pa unit attribute -->
+  <xs:complexType name="IntAul_Pa">
+    <xs:simpleContent>
+      <xs:extension base="IntAul">
+        <xs:attribute name="unit" use="required">
+          <xs:simpleType>
+            <xs:restriction base="xs:string">
+              <xs:pattern value="Pa"/>
             </xs:restriction>
           </xs:simpleType>
         </xs:attribute>
@@ -354,7 +400,22 @@
       </xs:extension>
     </xs:simpleContent>
   </xs:complexType>
-
+  
+  <!-- FAdoxy simple type with MHz unit attribute -->
+  <xs:complexType name="FAdoxy_MHz">
+    <xs:simpleContent>
+      <xs:extension base="FAdoxy">
+        <xs:attribute name="unit" use="required">
+          <xs:simpleType>
+            <xs:restriction base="xs:string">
+              <xs:pattern value="MHz"/>
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:attribute>
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+  
   <!-- FAdoxy simple type with m unit attribute -->
   <xs:complexType name="FAdoxy_m">
     <xs:simpleContent>

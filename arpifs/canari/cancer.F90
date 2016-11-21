@@ -1,4 +1,4 @@
-SUBROUTINE CANCER
+SUBROUTINE CANCER(YDGOM5)
 !-----------------------------------------------------------------------
 !   CANCER : Verification des residus et ecriture des flags
 !   ------
@@ -37,9 +37,12 @@ USE QAKEKI   , ONLY : NCQFCO   ,NCQFPC   ,NCQFPI   ,NCQFIN   ,&
 USE QAVARA   , ONLY : NVXINV   ,NVMXINV
 USE QACTEX   , ONLY : LVERAL
 USE VARNO_MODULE, ONLY : VARNO
-USE GOM_MOD , ONLY : GOM, GOM_GET, GID
+USE SUPERGOM_CLASS, ONLY : CLASS_SUPERGOM
+USE GOM_MOD, ONLY : GID
 
 IMPLICIT NONE
+
+TYPE(CLASS_SUPERGOM), INTENT(IN) :: YDGOM5
 
 INTEGER(KIND=JPIM) :: INBCLL(JPMXVAR,JPNOTP,0:25), ICUMCL(JPMXVAR,JPNOTP,0:22)
 INTEGER(KIND=JPIM) :: INBCLG(JPMXVAR,JPNOTP,0:25)
@@ -63,7 +66,7 @@ INTEGER(KIND=JPIM) :: IADW, IADWB, IADWEC, IBAD, IBODY, INBODY, IBPCEBA, IRET, I
 TYPE(TYPE_QACOST)  :: YLCOST
 
 REAL(KIND=JPRB) :: ZALT, ZCORVE, ZDEN2, ZEPS, ZKZ, ZLAT, ZPRB, ZPRES, &
- & ZPRESB, ZPRH, ZPRM(1), ZRES, ZRG, ZSIGG, ZSIGO, ZALTDIF, ZINFO(1), ZOROG(1), ZLSM(1)
+ & ZPRESB, ZPRH, ZPRM(1), ZRES, ZRG, ZSIGG, ZSIGO, ZALTDIF, ZOROG(1), ZLSM(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "qastat.func.h"
@@ -124,7 +127,7 @@ LLTYP(:) = .FALSE.
 ! on n'est pas en multi-taches, donc ITASK doit valoir 1.
 ITASK = 1
 
-CALL GETDB('CANCER', 0, IRET, INFO, 0, ZINFO, 0, -1, -1, -1, -1, -1, -1)
+CALL GETDB('CANCER', 0, IRET, INFO, 0, -1, -1, -1, -1, -1, -1)
 
 IF (IRET /= NOBTOT) THEN
   WRITE(NULERR,'('' ** INCONSISTENT NO. OF OBSERVATIONS FROM GETDB'')')
@@ -153,7 +156,9 @@ ICODW(:,:) = 0
 !        --------------------------------------------
 
 !  - 2.1 -  Boucle sur les obs.
-
+! AJGDB: this should ideally be a loop over observation sets just like in taskob and hop, in which the observation
+! information is passed in using the gom_plus structure. Use of the supergom method SINGLE_MODEL_PROFILE_1D
+! is not encouraged and should ideally be removed.
 DO JOBS = 1 , NOBTOT
 
   IF ( LELAM .AND. ROBHDR(JOBS,MDBTLA) == RMDI ) CYCLE
@@ -165,7 +170,7 @@ DO JOBS = 1 , NOBTOT
   IOT       = ROBHDR(JOBS,MDB_CODETYPE_AT_HDR)
   INOW      = 0
   IPOSM     = ROBHDR(JOBS,MDB_MAPOMM_AT_INDEX)
-  LLGOT_OROG = GOM_GET(GOM, IPOSM, GID%OROG, ZOROG(:), LD_NO_MULTIPOINT=.TRUE.)
+  LLGOT_OROG = YDGOM5%SINGLE_MODEL_PROFILE_1D(IPOSM, GID%OROG, ZOROG(:))
   IF (ZALT /= RMDI) THEN
     ZALTDIF = ABS(ZALT-ZOROG(1)/RG)
   ELSE
@@ -173,7 +178,7 @@ DO JOBS = 1 , NOBTOT
   ENDIF
   ROBHDR(JOBS,MDB_OROGRAPHY) = ZOROG(1)/RG
 
-  LLGOT_LSM = GOM_GET(GOM, IPOSM, GID%VF_LSM, ZLSM(:), LD_NO_MULTIPOINT=.TRUE.)
+  LLGOT_LSM = YDGOM5%SINGLE_MODEL_PROFILE_1D(IPOSM, GID%VF_LSM, ZLSM(:))
   ROBHDR(JOBS,MDB_LSM) = ZLSM(1)
 
   LLAND= ITY(JOBS)==NSYNOP .AND. (IOT==NSRSCD.OR.IOT==NATSCD.OR.IOT==NSYRCD.OR.IOT==NRADOH)
@@ -497,7 +502,7 @@ DEALLOCATE(ICODW)
 !  - 5 - Mise a jour ODB.
 !        ---------------
 
-CALL PUTDB('CANCER', 0, IRET, INFO, 0, ZINFO, 0)
+CALL PUTDB('CANCER', 0, IRET, INFO, 0)
 
 !-----------------------------------------------------------------------
 !  - 6 - Formats.
