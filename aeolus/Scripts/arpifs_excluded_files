@@ -2,6 +2,7 @@ RayleighBrillouinProcessing/Test_correction.F90
 RayleighBrillouinProcessing/calib_tenti.F90
 support/ee_lib_wrapper.c
 RayleighBrillouinProcessing/calib_grid.F90
+AMD_file_handling/Convert_E2S_xml_profile_to_AMD.F90
 AMD_file_handling/ConvertKnmiAscToAMD.F90
 AMD_file_handling/TestReadAMDdata.F90
 AMD_file_handling/TestWriteAMDdata.F90
@@ -9,6 +10,8 @@ Application_Client_Example/application_client_example.F90
 AuxClim_file_handling/TestWriteAuxClimData.F90
 auxiliary/TestAuxiliaryModule.F90
 auxiliary/TestDummyAuxiliaryModule.F90
+BUFR_file_handling/l2b_bufr_and_odb.F90
+BUFR_file_handling/L2B_bufr2odb.F90
 BUFR_file_handling/L1B_ee2bufr.F90
 BUFR_file_handling/TestL1B_ee2bufr.F90
 Classification/TestClassification.F90

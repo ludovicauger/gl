@@ -162,7 +162,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "putdb.h"
 
 #include "abor1.intfb.h"
-#include "gphpre.intfb.h"
+!#include "gphpre.intfb.h"
 #include "ngedsta.intfb.h"
 #include "suhifce.intfb.h"
 #include "suvifce.intfb.h"

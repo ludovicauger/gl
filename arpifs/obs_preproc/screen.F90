@@ -94,8 +94,8 @@ REAL(KIND=JPRB) :: ZHOOK_TS_LOOP
 #include "blinit.intfb.h"
 #include "btemdup.intfb.h"
 #include "dealmod.intfb.h"
-#include "dealscr.intfb.h"
-#include "decis.intfb.h"
+!#include "dealscr.intfb.h"
+!#include "decis.intfb.h"
 #include "post_prsta.intfb.h"
 #include "pre_prsta_init.intfb.h"
 #include "sufglim.intfb.h"
@@ -275,7 +275,7 @@ ENDIF
 CALL GSTATS(1789,1)
 
 ! Sets are automatically deallocated by Fortran automatic "finalise" except for: 
-#if defined (__GFORTRAN__)
+#ifdef __GFORTRAN__
 CALL YOBSET%DESTROY
 #endif
 

@@ -111,7 +111,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cain.intfb.h"
 #include "cnt2.intfb.h"
 #include "ewreini.intfb.h"
-#include "grtest.intfb.h"
+!#include "grtest.intfb.h"
 #include "scaas.intfb.h"
 #include "sim4d.intfb.h"
 #include "stepo.intfb.h"

@@ -188,7 +188,7 @@ REAL(KIND=JPRB),  INTENT(IN), OPTIONAL :: PPERT(KLON, YSPP%N2DRAD)
 TYPE(single_level_type)   :: single_level
 TYPE(thermodynamics_type) :: thermodynamics
 TYPE(gas_type)            :: gas
-TYPE(cloud_type)          :: cloud
+TYPE(cloud_type)          :: ylcloud
 TYPE(aerosol_type)        :: aerosol
 TYPE(flux_type)           :: flux
 
@@ -240,7 +240,7 @@ CALL single_level%allocate(KLON, YRERAD%NSW, 2, &
      &                     use_sw_albedo_direct=.TRUE.)
 CALL thermodynamics%allocate(KLON, KLEV, use_h2o_sat=.true.)
 CALL gas%allocate(KLON, KLEV)
-CALL cloud%allocate(KLON, KLEV)
+CALL ylcloud%allocate(KLON, KLEV)
 IF (YREAERATM%LAERCCN .OR. YREAERATM%LAERRRTM .OR. YRERAD%NAERMACC == 1) THEN
   CALL aerosol%allocate(KLON, 1, KLEV, KAEROSOL) ! MACC aerosols
 ELSE
@@ -320,21 +320,21 @@ DO JLON = KIDIA, KFDIA
 ENDDO
 
 ! Set cloud fields
-cloud%q_liq(KIDIA:KFDIA,:)    = PQ_LIQUID(KIDIA:KFDIA,:)
-cloud%q_ice(KIDIA:KFDIA,:)    = PQ_ICE(KIDIA:KFDIA,:) + PQ_SNOW(KIDIA:KFDIA,:)
-cloud%fraction(KIDIA:KFDIA,:) = PCLOUD_FRAC(KIDIA:KFDIA,:)
+ylcloud%q_liq(KIDIA:KFDIA,:)    = PQ_LIQUID(KIDIA:KFDIA,:)
+ylcloud%q_ice(KIDIA:KFDIA,:)    = PQ_ICE(KIDIA:KFDIA,:) + PQ_SNOW(KIDIA:KFDIA,:)
+ylcloud%fraction(KIDIA:KFDIA,:) = PCLOUD_FRAC(KIDIA:KFDIA,:)
 
 ! Compute effective radii and convert to metres
 CALL LIQUID_EFFECTIVE_RADIUS(KIDIA, KFDIA, KLON, KLEV, &
      &  PPRESSURE, PTEMPERATURE, PCLOUD_FRAC, PQ_LIQUID, PQ_RAIN, &
      &  PLAND_SEA_MASK, PCCN_LAND, PCCN_SEA, &
      &  ZRE_LIQUID_UM, PPERT)
-cloud%re_liq(KIDIA:KFDIA,:) = ZRE_LIQUID_UM(KIDIA:KFDIA,:) * 1.0e-6_JPRB
+ylcloud%re_liq(KIDIA:KFDIA,:) = ZRE_LIQUID_UM(KIDIA:KFDIA,:) * 1.0e-6_JPRB
 
 CALL ICE_EFFECTIVE_RADIUS(KIDIA, KFDIA, KLON, KLEV, &
      &  PPRESSURE, PTEMPERATURE, PCLOUD_FRAC, PQ_ICE, PQ_SNOW, PGEMU, &
      &  ZRE_ICE_UM, PPERT)
-cloud%re_ice(KIDIA:KFDIA,:) = ZRE_ICE_UM(KIDIA:KFDIA,:) * 1.0e-6_JPRB
+ylcloud%re_ice(KIDIA:KFDIA,:) = ZRE_ICE_UM(KIDIA:KFDIA,:) * 1.0e-6_JPRB
 
 ! Get the cloud overlap decorrelation length (for cloud boundaries),
 ! in km, according to the parameterization specified by NDECOLAT,
@@ -360,7 +360,7 @@ ENDIF
 ! Compute cloud overlap parameter from decorrelation length
 rad_config%cloud_inhom_decorr_scaling = ZDECORR_LEN_RATIO
 DO JLON = KIDIA,KFDIA
-  CALL cloud%set_overlap_param(thermodynamics, &
+  CALL ylcloud%set_overlap_param(thermodynamics, &
        &                       ZDECORR_LEN_KM(JLON)*1000.0_JPRB, &
        &                       istartcol=JLON, iendcol=JLON)
 ENDDO
@@ -368,7 +368,7 @@ ENDDO
 ! Cloud water content fractional standard deviation is configurable
 ! from namelist NAERAD but must be globally constant. Before it was
 ! hard coded at 1.0.
-CALL cloud%create_fractional_std(KLON, KLEV, YRERAD%RCLOUD_FRAC_STD)
+CALL ylcloud%create_fractional_std(KLON, KLEV, YRERAD%RCLOUD_FRAC_STD)
 
 ! Apply SPP perturbations
 IF (YSPP_CONFIG%LSPP.AND.YSPP_CONFIG%LPERT_ZSIGQCW) THEN
@@ -380,18 +380,18 @@ IF (YSPP_CONFIG%LSPP.AND.YSPP_CONFIG%LPERT_ZSIGQCW) THEN
   DO JLON = KIDIA,KFDIA
     ZFACTOR = EXP(ZMU_ZSIGQCW + YSPP_CONFIG%CMPERT_ZSIGQCW*PPERT(JLON,YSPP%MPZSIGQCWRAD))
     DO JLEV = 1,KLEV
-      cloud%fractional_std(JLON,JLEV) = cloud%fractional_std(JLON,JLEV)*ZFACTOR
+      ylcloud%fractional_std(JLON,JLEV) = ylcloud%fractional_std(JLON,JLEV)*ZFACTOR
     ENDDO
   ENDDO
 ENDIF
 
 ! By default mid and high cloud effective size is 10 km
-CALL cloud%create_inv_cloud_effective_size(KLON,KLEV,1.0_JPRB/10000.0_JPRB)
+CALL ylcloud%create_inv_cloud_effective_size(KLON,KLEV,1.0_JPRB/10000.0_JPRB)
 ! But for boundary clouds (eta > 0.8) we set it to 1 km
 DO JLEV = 1,KLEV
   DO JLON = KIDIA,KFDIA
     IF (PPRESSURE(JLON,JLEV) > 0.8_JPRB * PPRESSURE_H(JLON,KLEV+1)) THEN
-      cloud%inv_cloud_effective_size(JLON,JLEV) = 1.0e-3_JPRB
+      ylcloud%inv_cloud_effective_size(JLON,JLEV) = 1.0e-3_JPRB
     ENDIF
   ENDDO
 ENDDO
@@ -473,7 +473,7 @@ call set_gas_units(rad_config, gas)
 
 ! Call radiation scheme
 CALL radiation(KLON, KLEV, KIDIA, KFDIA, rad_config, &
-     &  single_level, thermodynamics, gas, cloud, aerosol, flux)
+     &  single_level, thermodynamics, gas, ylcloud, aerosol, flux)
 
 ! If there is a problem, save the inputs for further investigation
 !if (any(flux%sw_up(KIDIA:KFDIA,KLEV+1) < 0.0_jprb)) then
@@ -558,7 +558,7 @@ ENDIF
 CALL single_level%deallocate
 CALL thermodynamics%deallocate
 CALL gas%deallocate
-CALL cloud%deallocate
+CALL ylcloud%deallocate
 CALL aerosol%deallocate
 CALL flux%deallocate
 

@@ -103,7 +103,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "obsop_varno_subset.intfb.h"
 #include "abor1.intfb.h"
 #include "fcobs.func.h"
-#include "map_varno_to_nvar.intfb.h"
+!#include "map_varno_to_nvar.intfb.h"
 #include "aer_lidsimop.intfb.h"
 #include "aer_lidsimtl.intfb.h"
 #include "aer_lidsimad.intfb.h"

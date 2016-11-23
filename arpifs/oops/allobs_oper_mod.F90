@@ -234,7 +234,7 @@ INTEGER(KIND=JPIM) :: INSETOT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "hop.intfb.h"
-#include "sugoms.intfb.h"
+!#include "sugoms.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('ALLOBS_OPER_MOD:OBS_EQUIV_AD',0,ZHOOK_HANDLE)
 NCONF=131

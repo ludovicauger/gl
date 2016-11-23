@@ -1053,7 +1053,7 @@ contains
         class(odb1_dbase), intent(inout)          :: this
         class(dbase_view), intent(inout)          :: view
         integer(kind=jpin), intent(in),optional   :: poolno
-        character(len=*),intent(in),optional      :: root
+        character(len=strlen),intent(in),optional :: root
         integer(kind=jpin)                        :: rc
         integer(kind=jpin)                        :: ipoolno
         class(tree_node),pointer                  :: tree
