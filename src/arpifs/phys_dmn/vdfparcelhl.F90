@@ -460,7 +460,7 @@ DO IITER=1,INITER
 
 !*         3.4  Updraft microphysics                *experimental* RN 
 !*
-
+     IF ( .NOT. LLDONE_ITER(JL,KD,IITER) ) THEN
       !  Critical updraft condensate [kg/kg] in Sundqvist precipitation generation
        IF(LLCRIT)THEN
         ZTEMPLCL = PTUH(JL,KPLCL(JL,IPARCEL),KD)
@@ -495,6 +495,7 @@ DO IITER=1,INITER
         PSLGUH(JL,JK,KD) = PSLGUH(JL,JK,KD) + ZDZ * &
            & (RLVTT * PUPGENL(JL,JK+1,KD) + RLSTT * PUPGENN(JL,JK+1,KD) )
 
+       ENDIF
       ENDIF
 
 
