@@ -128,8 +128,7 @@ REAL(KIND=JPRB), &
  & DIMENSION(JPMAX_NAM_LEN)  :: ZPRED_MAX     ! Max pred value to use  
 !INTEGER(KIND=JPIM)           :: ivarno        ! varno ID for which thinning is valid
 REAL(KIND=JPRB)              :: ZMIND         ! size of first thinning box in degrees    
-REAL(KIND=JPRB)              :: ZFIND         ! size of 2nd thinning box in degrees    
-REAL(KIND=JPRB)              :: ZINFO(1)
+REAL(KIND=JPRB)              :: ZFIND         ! size of 2nd thinning box in degrees
 REAL(KIND=JPRB)              :: ZHOOK_HANDLE
 !                                                for bcor
 
@@ -166,8 +165,7 @@ NSATREO3GRP=0
 !           satid, codetype, sensor, varno, and retrtype for obstype=satem.
 
 CALL GSTATS(1796,0)
-CALL GETDB('GETSATID_RESAT', 0, IRET, INFO, 0, ZINFO,0,&
- & -1, -1, -1, -1, -1, -1)  
+CALL GETDB('GETSATID_RESAT', 0, IRET, INFO, 0, -1, -1, -1, -1, -1, -1)  
 CALL GSTATS(1796,1)
 
 
@@ -201,7 +199,7 @@ DO J=1,NSATREO3GRP
 ENDDO
 
 CALL GSTATS(1796,0)
-CALL PUTDB('GETSATID_RESAT', 0, IRET, INFO, 0, ZINFO, 0)
+CALL PUTDB('GETSATID_RESAT', 0, IRET, INFO, 0)
 CALL GSTATS(1796,1)
 
 ! ===========================

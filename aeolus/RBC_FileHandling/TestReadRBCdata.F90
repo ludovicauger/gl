@@ -12,7 +12,9 @@ program TestReadRBCdata
   !     27-Nov-2013 M. Rennie    Include debugging output option
   !     15-Jan-2014 J. de Kloe   remove some illegal return statements
   !     27-Feb-2015 J. de Kloe   add an error check
-  !
+  !     06-Aug-2015 M. Rennie    A bit more output for debugging
+  !     18-Jan-2016 M. Rennie    A bit more output for debugging
+  !  
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -36,7 +38,7 @@ program TestReadRBCdata
 
   ! a debug switch
   logical, parameter :: debug = .false.
-  integer :: nfreq,nP,nT,nfr,nRR,nfd,j
+  integer :: nfreq,nP,nT,nfr,nRR,nfd,j,k,l
   character(len=maxlen_IntAs) :: str_IntAs
   integer(IntAs)              :: value_IntAs
 
@@ -112,6 +114,13 @@ program TestReadRBCdata
     call GetIntAs(str_IntAs,value_IntAs,error_flag)
     IF (error_flag .ne. no_error) stop 1
     nfd=INT(value_IntAs)
+
+    print *, 'RBC%SPH%Num_P',nP
+    print *, 'RBC%SPH%Num_T', nT
+    print *, 'RBC%SPH%Num_F', nfr
+    print *, 'RBC%SPH%Num_FP', nfreq
+    print *, 'RBC%SPH%Num_RR',nRR
+    print *, 'RBC%SPH%Num_fd',nfd
  
     DO j=1,nT 
       IF (j .EQ. 1) THEN
@@ -192,15 +201,34 @@ program TestReadRBCdata
         print *,RBC%RBC_DS%F_Gridtmp(j),', $'  ! in Hz
       END IF
     END DO
+    
+    !DO j=1,nRR
+    !   IF (j .EQ. 1) THEN
+    !      print *,'example_FcalibR=[',RBC%RBC_DS%Fcalib_PTR(1)%Fcalib_TR(1)%Fcalib_R(j),', $'
+    !   ELSE IF (j .EQ. nRR) THEN
+    !      print *,RBC%RBC_DS%Fcalib_PTR(1)%Fcalib_TR(1)%Fcalib_R(j),']'
+    !   ELSE
+    !      print *,RBC%RBC_DS%Fcalib_PTR(1)%Fcalib_TR(1)%Fcalib_R(j),', $'
+    !   END IF
+    !END DO
+    
+    print *, 'nP=',nP
+    print *, 'nT=',nT
+    print *, 'nRR=',nRR
+    print *, 'FcalibR=DBLARR(nP, nT,nRR)'
 
-    DO j=1,nRR
-      IF (j .EQ. 1) THEN
-        print *,'example_FcalibR=[',RBC%RBC_DS%Fcalib_PTR(1)%Fcalib_TR(1)%Fcalib_R(j),', $'
-      ELSE IF (j .EQ. nRR) THEN
-        print *,RBC%RBC_DS%Fcalib_PTR(1)%Fcalib_TR(1)%Fcalib_R(j),']'
-      ELSE
-        print *,RBC%RBC_DS%Fcalib_PTR(1)%Fcalib_TR(1)%Fcalib_R(j),', $'
-      END IF
+    DO k=1,nT
+      DO l=1,nP
+        DO j=1,nRR
+          IF (j .EQ. 1) THEN
+            print *,'FcalibR[',l-1,',',k-1,',0:nRR-1]=[',RBC%RBC_DS%Fcalib_PTR(l)%Fcalib_TR(k)%Fcalib_R(j),', $'
+          ELSE IF (j .EQ. nRR) THEN
+            print *,RBC%RBC_DS%Fcalib_PTR(l)%Fcalib_TR(k)%Fcalib_R(j),']'
+          ELSE
+            print *,RBC%RBC_DS%Fcalib_PTR(l)%Fcalib_TR(k)%Fcalib_R(j),', $'
+          END IF
+        END DO
+      END DO
     END DO
 
     DO j=1,nRR

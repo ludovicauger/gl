@@ -13,8 +13,9 @@ J. de Kloe         24-Mar-2010   changed to match the new test 0103 in
 J. de Kloe         15-Dec-2010   added unit attributes
 J. de Kloe         22-Sep-2011   added BRC_Grouping_Params
 J. de Kloe         28-Nov-2012   Increase xmlns and ref_doc to 02.00
+J. de Kloe         06-Jun-2016   Increase version to 02.30
 =========================================================================-->
-<Earth_Explorer_File xmlns="http://www.esa.int/schemas/ae/AUX_PAR_2B" schemaversion="02.20">
+<Earth_Explorer_File xmlns="http://www.esa.int/schemas/ae/AUX_PAR_2B" schemaversion="02.30">
   <Earth_Explorer_Header>
     <Fixed_Header>
       <File_Name>AE_TEST_AUX_PAR_2B_20050101T000000_20110101T000000_0103</File_Name>
@@ -24,36 +25,52 @@ J. de Kloe         28-Nov-2012   Increase xmlns and ref_doc to 02.00
       <File_Class>TEST</File_Class>
       <File_Type>AUX_PAR_2B</File_Type>
       <Validity_Period>
-        <Validity_Start>UTC=2005-03-31T00:00:00</Validity_Start>
-        <Validity_Stop>UTC=2011-12-31T00:00:00</Validity_Stop>
+        <Validity_Start>UTC=2005-01-01T00:00:00</Validity_Start>
+	<!-- this stop value indicates "End-of-Mission" -->
+        <Validity_Stop>UTC=9999-12-31T23:59:59</Validity_Stop>
       </Validity_Period>
       <File_Version>0001</File_Version>
       <Source>
         <System>LOCAL</System>
         <Creator>Aeolus L2BP</Creator>
-        <Creator_Version>01.00</Creator_Version>
-        <Creation_Date>UTC=2005-03-25T11:15:00</Creation_Date>
+        <Creator_Version>02.30</Creator_Version>
+        <Creation_Date>UTC=2015-02-19T13:45:00</Creation_Date>
       </Source>
     </Fixed_Header>
     <Variable_Header>
       <Main_Product_Header>
-        <Product>AE_TEST_AUX_PAR_2B_20050101T000000_20110101T000000_0103</Product>
+	<!--
+	    PLEASE NOTE that this complete MPH section is a DUMMY section
+	    for this file. Its values are not used in any way. The section
+	    is only kept because it allows for common header reading routines
+	    in the software for all EE formatted xml files (which saves
+	    a lot of programming time).
+	-->
+        <Product>AE_TEST_AUX_PAR_2B_20050101T000000_99991231T235959_0000</Product>
         <Proc_Stage>N</Proc_Stage>
-        <Ref_Doc>L2B/L2C IODD Iss. 02.00</Ref_Doc>
+        <Ref_Doc>L2B/L2C IODD Iss. 02.30</Ref_Doc>
         <Spare_1></Spare_1>
         <Acquisition_Station></Acquisition_Station>
         <Proc_Center>LOCAL</Proc_Center>
-        <Proc_Time>UTC=2007-10-09T11:39:53.000000</Proc_Time>
-        <Software_Ver>ADM_L2BP/1.00</Software_Ver>
+        <Proc_Time>UTC=2015-02-19T13:45:00.000000</Proc_Time>
+        <Software_Ver>02.30</Software_Ver>
         <Baseline>0001</Baseline>
-        <Sensing_Start></Sensing_Start>
-        <Sensing_Stop></Sensing_Stop>
+	<!--
+	    PLEASE NOTE that these Sensing_Start and Sensing_Stop
+	    values are DUMMY values only. These result from the ESA/PDGS
+	    requirement that sensing start/stop should be set to the
+	    same value as validity start/stop as defined in the
+	    fixed header above. There is no logical explanation for this
+	    except for the fact that is seems easier for ESA PDGS processing.
+	-->
+        <Sensing_Start>UTC=2005-01-01T00:00:00.000000</Sensing_Start>
+        <Sensing_Stop>UTC=9999-12-31T23:59:59.999999</Sensing_Stop>
         <Spare_3></Spare_3>
         <Phase>X</Phase>
         <Cycle>+000</Cycle>
         <Rel_Orbit>+00000</Rel_Orbit>
         <Abs_Orbit>+00000</Abs_Orbit>
-        <State_Vector_Time></State_Vector_Time>
+        <State_Vector_Time>UTC=1970-01-01T00:00:00.000000</State_Vector_Time>
         <Delta_UT1 unit="s">+.000000</Delta_UT1>
         <X_Position unit="m">+0000000.000</X_Position>
         <Y_Position unit="m">+0000000.000</Y_Position>
@@ -63,11 +80,11 @@ J. de Kloe         28-Nov-2012   Increase xmlns and ref_doc to 02.00
         <Z_Velocity unit="m/s">+0000.000000</Z_Velocity>
         <Vector_Source></Vector_Source>
         <Spare_4></Spare_4>
-        <Utc_Sbt_Time></Utc_Sbt_Time>
+        <Utc_Sbt_Time>UTC=1970-01-01T00:00:00.000000</Utc_Sbt_Time>
         <Sat_Binary_Time>+0000000000</Sat_Binary_Time>
         <Clock_Step unit="ps">+0000000000</Clock_Step>
         <Spare_5></Spare_5>
-        <Leap_Utc></Leap_Utc>
+        <Leap_Utc>UTC=1970-01-01T00:00:00.000000</Leap_Utc>
         <Leap_Sign>+000</Leap_Sign>
         <Leap_Err>false</Leap_Err>
         <Spare_6></Spare_6>
@@ -144,33 +161,55 @@ TODO: adapt my Validate.py script, to check whether the root tag contains a sche
         <Classification_Params>
           <Classification_Type_Mie>Class_Backscat_Ratio</Classification_Type_Mie>
           <Classification_Type_Rayleigh>Class_Backscat_Ratio</Classification_Type_Rayleigh>
-          <List_of_BackscatterRatio_Thresholds count="2">
-            <BackscatterRatio_Threshold>
-              <Threshold_Value>2.0</Threshold_Value>
+          <List_of_Mie_BackscatterRatio_Thresholds count="2">
+            <Mie_BackscatterRatio_Threshold>
+              <Threshold_Value>1.15</Threshold_Value>
               <Altitude unit="km">0.0</Altitude>
-            </BackscatterRatio_Threshold>
-            <BackscatterRatio_Threshold>
-              <Threshold_Value>2.0</Threshold_Value>
+            </Mie_BackscatterRatio_Threshold>
+            <Mie_BackscatterRatio_Threshold>
+              <Threshold_Value>1.15</Threshold_Value>
               <Altitude unit="km">30.0</Altitude>
-            </BackscatterRatio_Threshold>
-          </List_of_BackscatterRatio_Thresholds>
-          <List_of_Extinction_Thresholds count="2">
-            <Extinction_Threshold>
+            </Mie_BackscatterRatio_Threshold>
+          </List_of_Mie_BackscatterRatio_Thresholds>
+          <List_of_Rayleigh_BackscatterRatio_Thresholds count="2">
+            <Rayleigh_BackscatterRatio_Threshold>
+              <Threshold_Value>1.15</Threshold_Value>
+              <Altitude unit="km">0.0</Altitude>
+            </Rayleigh_BackscatterRatio_Threshold>
+            <Rayleigh_BackscatterRatio_Threshold>
+              <Threshold_Value>1.15</Threshold_Value>
+              <Altitude unit="km">30.0</Altitude>
+            </Rayleigh_BackscatterRatio_Threshold>
+          </List_of_Rayleigh_BackscatterRatio_Thresholds>
+          <List_of_Mie_Extinction_Thresholds count="2">
+            <Mie_Extinction_Threshold>
               <Threshold_Value unit="m-1">0.1</Threshold_Value>
               <Altitude unit="km">0.0</Altitude>
-            </Extinction_Threshold>
-            <Extinction_Threshold>
+            </Mie_Extinction_Threshold>
+            <Mie_Extinction_Threshold>
               <Threshold_Value unit="m-1">0.11</Threshold_Value>
               <Altitude unit="km">30.0</Altitude>
-            </Extinction_Threshold>
-          </List_of_Extinction_Thresholds>
+            </Mie_Extinction_Threshold>
+          </List_of_Mie_Extinction_Thresholds>
+          <List_of_Rayleigh_Extinction_Thresholds count="2">
+            <Rayleigh_Extinction_Threshold>
+              <Threshold_Value unit="m-1">0.1</Threshold_Value>
+              <Altitude unit="km">0.0</Altitude>
+            </Rayleigh_Extinction_Threshold>
+            <Rayleigh_Extinction_Threshold>
+              <Threshold_Value unit="m-1">0.11</Threshold_Value>
+              <Altitude unit="km">30.0</Altitude>
+            </Rayleigh_Extinction_Threshold>
+          </List_of_Rayleigh_Extinction_Thresholds>
         </Classification_Params>
         <Optical_Properties_Params>
-          <ScatRatio_Method>Scat_Ratio_from_L1B</ScatRatio_Method>
+          <ScatRatio_Method>Scat_Ratio_from_L1B_Mie</ScatRatio_Method>
           <ScatRatio_Method2>Scat_Ratio_Dont_Use</ScatRatio_Method2>
           <PartExt_Method>PartExt_Method_Old</PartExt_Method>
           <MolExt_Method>MolExt_Method_Proper</MolExt_Method>
           <Minimum_Altitude_for_Assuming_Rho_1 unit="km">10.0</Minimum_Altitude_for_Assuming_Rho_1>
+	  <k_power>0.5</k_power>
+	  <FP_Xtalk_factor>-1.0</FP_Xtalk_factor>
         </Optical_Properties_Params>
         <Error_Quantifier_Params>
           <ErrorQuantMethod_Mie>ErrorQuantMethod_Mie_1Bweighted</ErrorQuantMethod_Mie>
@@ -246,8 +285,9 @@ TODO: adapt my Validate.py script, to check whether the root tag contains a sche
         </RBC_Algorithm_Params>
         <AMD_Matchup_Params>
           <Matchup_Method>Nearest_Neighbour</Matchup_Method>
-          <Max_Allowed_Time_Diff unit="s">915360000</Max_Allowed_Time_Diff>
-          <Max_Allowed_Distance unit="km">40000</Max_Allowed_Distance>
+          <Max_Allowed_Time_Diff unit="s">6</Max_Allowed_Time_Diff>
+          <Max_Allowed_Distance unit="km">200</Max_Allowed_Distance>
+	  <Max_Analysis_Time_Diff unit="s">0</Max_Analysis_Time_Diff>
         </AMD_Matchup_Params>
         <CLM_Matchup_Params>
           <Matchup_Method>Nearest_Neighbour</Matchup_Method>

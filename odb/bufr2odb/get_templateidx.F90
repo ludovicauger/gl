@@ -1,5 +1,5 @@
 subroutine get_templateidx(ksubtype,ktdlen,ktdlst,kdlen,kdata,ktemplate,ktemplateidx)
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 
@@ -69,7 +69,7 @@ character(len=64), dimension(kelem):: cnames
 character(len=24), dimension(kelem):: cunits
 INTEGER(KIND=JPIM)               :: kerr
 INTEGER(KIND=JPIM)               :: ktdexl
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('GET_TEMPLATEIDX',0,ZHOOK_HANDLE)
 kerr=0

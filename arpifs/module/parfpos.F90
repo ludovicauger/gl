@@ -46,7 +46,9 @@ SAVE
 !     JPOSNOGW  : Maximum number of post-processable noro gwd scheme fields
 !     JPOSUVP : Maximum number of post-processable fields from UV processor
 !     JPOSAEROUT: Maximum number of post-processable output aerosol fields
+!     JPOSSAT   : Maximum number of post-processable simulated satellite fields
 !     JPOSSFX   : Maximum number of PREP fields
+!     JPOSEZDIAG: Maximum number of post-processable diag fields (EZDIAG)
 
 !     JPFPWIDE : minimum width of halos for horizontal interpolations
 
@@ -74,33 +76,35 @@ INTEGER(KIND=JPIM), PARAMETER :: JPOSGHGFLX=6
 INTEGER(KIND=JPIM), PARAMETER :: JPOSTRAC=10
 INTEGER(KIND=JPIM), PARAMETER :: JPOSTRACFLX=10
 INTEGER(KIND=JPIM), PARAMETER :: JPOSCHEM=66
-INTEGER(KIND=JPIM), PARAMETER :: JPOSAERO=16
+INTEGER(KIND=JPIM), PARAMETER :: JPOSAERO=19
 INTEGER(KIND=JPIM), PARAMETER :: JPOSAERO2=2*JPOSAERO
 INTEGER(KIND=JPIM), PARAMETER :: JPOSAEROUT=17
-INTEGER(KIND=JPIM), PARAMETER :: JPOSAOD=8
+INTEGER(KIND=JPIM), PARAMETER :: JPOSSAT=20
+INTEGER(KIND=JPIM), PARAMETER :: JPOSAOD=12
 INTEGER(KIND=JPIM), PARAMETER :: JPOSPM=3
 INTEGER(KIND=JPIM), PARAMETER :: JPOSUVP=2
 INTEGER(KIND=JPIM), PARAMETER :: JPOSVX2=70
+INTEGER(KIND=JPIM), PARAMETER :: JPOSEZDIAG=20
 ! 15 + 1 (Soiltype) +2 (lai) +2(runoff)
 ! + 2 (Non-Hydro) + 4 (Modis-Albedo) + 3 (ocean T)
 ! 14 = 5 + 2 Anton + 5 Philippe + 2 (direct SW)
 ! + 5 for Tomas + 6 for land carbon
-! + 3 for convective diagnostics
-! + 2 for Maike, downward clearsky SWand LW radiation at sfc
+! + 7 for convective diagnostics
+! + 3 downward clearsky SWand LW and direct beam radiation at sfc
 ! + 9 lakes (7 prognostics, 2 ancillary, GpB)
 ! + 15 acc precips3/6hr, inst:precip,ptype,pfrac,gust potevap,totcolSLW(RForbes)
-! + 2 GPP/REC flux adjustment coefficients
+! + 2 GPP/REC flux adjustment coefficients + 4 lightning (Lopez)
 INTEGER(KIND=JPIM), PARAMETER :: JPOSFSU=28
 INTEGER(KIND=JPIM), PARAMETER :: JPOSSFX=1000
 INTEGER(KIND=JPIM), PARAMETER :: &
- & JPOSSGP=172+JPOSVX2+JPOSFSU+JPOSGHGFLX+JPOSTRACFLX+JPOSCHEM+ &
- & JPOSAOD+JPOSPM+10+5+2+2+3+2+5+6+3+2+1+9+16+2 
+ & JPOSSGP=177+JPOSVX2+JPOSFSU+JPOSGHGFLX+JPOSTRACFLX+JPOSCHEM+JPOSAERO+ &
+ & JPOSAOD+JPOSPM+JPOSUVP+10+5+2+2+3+2+5+6+7+3+1+9+16+2+4 
 INTEGER(KIND=JPIM), PARAMETER :: JPOSPHY=JPOSSGP+JPOSCFU+JPOSXFU+JPOSSFX
 INTEGER(KIND=JPIM), PARAMETER :: &
  & JPOS3DF=101+JPOSSCVA+JPOSVX2+JPOSAERO+JPOSGHG+JPOSTRAC+JPOSERA40+JPOSNOGW &
  &+JPOSUVP+JPOSAEROUT
 INTEGER(KIND=JPIM), PARAMETER :: JPOS2DF=100+JPOSFSU+JPOSAERO2
-INTEGER(KIND=JPIM), PARAMETER :: JPOSDYN=JPOS3DF+JPOS2DF
+INTEGER(KIND=JPIM), PARAMETER :: JPOSDYN=JPOS3DF+JPOS2DF+JPOSEZDIAG
 
 !     ------------------------------------------------------------------
 END MODULE PARFPOS

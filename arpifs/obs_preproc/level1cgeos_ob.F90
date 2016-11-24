@@ -34,7 +34,7 @@ SUBROUTINE LEVEL1CGEOS_OB (KTSLOT, KPOOLNO)
 !     23/03/05 M. Szyndel Added FY-2 and MTSAT.
 !     19/11/14 C. Lupu    Updates to sensors and platform lists from rttov_consts
 !     23/09/15 V. GUidard Add AHI
-
+!     12/10/15 J. Letertre-Danczak add AHI
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -59,7 +59,6 @@ INTEGER(KIND=JPIM) ::  JOBS, ISENSOR
 
 LOGICAL :: LLMESAGE, LLTAKEN
 
-REAL(KIND=JPRB) :: ZINFO(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -84,8 +83,7 @@ IF (LHOOK) CALL DR_HOOK('LEVEL1CGEOS_OB',0,ZHOOK_HANDLE)
 !*          1.1   INITIALIZE DB (LOCALL; ALL LEVEL1C/GEOS REPs)
 
 IRET = 0
-CALL GETDB('LEVEL1CGEOS',1,IRET,INFO,0,ZINFO,0,&
- & -1, KTSLOT, KPOOLNO, -1, -1, -1)  
+CALL GETDB('LEVEL1CGEOS',1,IRET,INFO,0, -1, KTSLOT, KPOOLNO, -1, -1, -1)  
 IF(IRET == 0) THEN
   WRITE(NULOUT,'(''     NO REPORTS (LEVEL1C/GEOS) AVAILABLE '')')
 ELSE
@@ -146,7 +144,7 @@ ENDDO OBS_LOOP
 
 !           1.3   PUT THE DB AWAY
 
-CALL PUTDB('LEVEL1CGEOS',1,IRET,INFO,0,ZINFO,0)
+CALL PUTDB('LEVEL1CGEOS',1,IRET,INFO,0)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('LEVEL1CGEOS_OB',1,ZHOOK_HANDLE)

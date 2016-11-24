@@ -1,12 +1,12 @@
 INTERFACE
-SUBROUTINE SURFBC    (YDSURF,KIDIA,KFDIA,KLON,KTILES,&
+SUBROUTINE SURFBC    (YDSURF,KIDIA,KFDIA,KLON,KTILES,KLEVSN,&
  & PTVL   ,PTVH   ,PSOTY  ,PSDOR,PCVLC  ,PCVHC,&
  & PLAILC  ,PLAIHC, PLAILI, PLAIHI,&
  & PLSM   ,PCI    ,PCLAKE ,PHLICE,&
  & PGEMU  ,PSNM1M ,PWLM1M ,PRSNM1M,&  
  & LDLAND ,LDSICE ,LDLAKE ,LDNH, LDOCN_KPP,&
  & KTVL   ,KTVH   ,KSOTY,&
- & PCVL   ,PCVH, PLAIL, PLAIH,  PWLMX  ,PFRTI)  
+ & PCVL   ,PCVH, PLAIL, PLAIH,  PWLMX  ,PFRTI)
 
 !     ------------------------------------------------------------------
 !**   *SURFBC* - CREATES BOUNDARY CONDITIONS CHARACTERIZING THE SURFACE
@@ -24,6 +24,7 @@ SUBROUTINE SURFBC    (YDSURF,KIDIA,KFDIA,KLON,KTILES,&
 !     *KFDIA*        END POINT
 !     *KLON*         NUMBER OF GRID POINTS PER PACKET
 !     *KTILES*       TILE INDEX
+!     *KLEVSN*       NUMBER OF SNOW LAYERS
 !     *PTVL*         LOW VEGETATION TYPE (REAL)
 !     *PTVH*         HIGH VEGETATION TYPE (REAL)
 !     *PSOTY*        SOIL TYPE (REAL)                               (1-7)
@@ -34,10 +35,6 @@ SUBROUTINE SURFBC    (YDSURF,KIDIA,KFDIA,KLON,KTILES,&
 !     *PCVHC*        HIGH VEGETATION COVER (CLIMATE)                (0-1)
 !     *PLAILC*        LOW LAI (CLIMATE)                             m2/m2
 !     *PLAIHC*        HIGH LAI (CLIMATE)                            m2/m2
-!     *PLAILI*        LOW LAI (Interactive)                             m2/m2
-!     *PLAIHI*        HIGH LAI (Interactive)                            m2/m2
-
-
 !     *PLSM*         LAND-SEA MASK                                  (0-1)
 !     *PCI*          SEA-ICE FRACTION                               (0-1)
 !     *PCLAKE*       LAKE FRACTION                                  (0-1)
@@ -89,6 +86,7 @@ SUBROUTINE SURFBC    (YDSURF,KIDIA,KFDIA,KLON,KTILES,&
 USE PARKIND1, ONLY : JPIM, JPRB
 USE, INTRINSIC :: ISO_C_BINDING
 
+
 IMPLICIT NONE
 
 ! Declaration of arguments
@@ -98,6 +96,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTILES 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEVSN
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTVL(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTVH(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSOTY(:) 
@@ -111,9 +110,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAIHI(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSM(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCI(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(:) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSNM1M(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSNM1M(:,:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWLM1M(:) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRSNM1M(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRSNM1M(:,:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLAKE(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PHLICE(:)
 LOGICAL           ,INTENT(OUT)   :: LDLAND(:) 
@@ -130,7 +129,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLAIL(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLAIH(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWLMX(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRTI(:,:) 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
 
 !     ------------------------------------------------------------------
 

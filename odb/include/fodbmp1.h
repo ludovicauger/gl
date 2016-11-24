@@ -7,7 +7,7 @@
 
 #elif REAL_VERSION == 8
 
-#define GEN_TYPE          REAL(KIND=JPRB)
+#define GEN_TYPE          REAL(KIND=JPRD)
 #define GEN_MSGTYPE       8
 #define GEN_XCHANGE1       ODBMP_dexchange1
 #define GEN_XCHANGE1_NAME 'ODBMP:ODBMP_DEXCHANGE1'
@@ -42,7 +42,7 @@ INTEGER(KIND=JPIM) :: ireq(1+ncols), nreq
 INTEGER(KIND=JPIM) :: ireq_zerodata(1+ncols), nreq_zerodata
 GEN_TYPE :: zerodata(0)
 logical LLsuppress_send, LLsuppress_recv
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK(GEN_XCHANGE1_NAME,0,ZHOOK_HANDLE)
 
 nreq=0

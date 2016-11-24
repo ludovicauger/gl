@@ -25,6 +25,8 @@ program TestReadAMDdata
   !     27-Feb-2014 J. de Kloe adapt to changes in DirectBinary module
   !     03-Jun-2015 J. de Kloe add several commandline switches to allow
   !                            use of new AsciiWrite feature.
+  !     15-Sep-2015 M. Rennie  For AsciiWrite: commandline switches for
+  !                            nadir/offnadir, start/end date-time
   !
   !  #]
   !  #[ Modules used
@@ -40,7 +42,9 @@ program TestReadAMDdata
        error_writing_file, error_opening_file, request_program_to_stop
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
   USE Logging, only: Init_Logging,logmsg,log_error,program_abort
-  USE EE_CFI_Datatypes, only: IntAus, GetIntAus, IntAl, GetIntAl
+  USE EE_CFI_Datatypes, only: IntAus, GetIntAus, IntAl, GetIntAl, &
+                              maxlen_DateTime_KVT, Convert_KVT_to_Num_DateTime, &
+                              DateTimeType, DateTime_1_after_or_eq_2
   USE LunManager, only: get_lun, free_lun, fileunit_stdout
   !  #]
   !  #[ variables
@@ -68,6 +72,12 @@ program TestReadAMDdata
   logical         :: do_Write_AMD_Text_Product
   logical         :: PrintHeaders
   logical         :: PrintAll
+  logical         :: nadir_only, offnadir_only  
+  character(len=maxlen_DateTime_KVT) :: datetime_start
+  character(len=maxlen_DateTime_KVT) :: datetime_stop
+  type(DateTimeType) :: datetime_start_num
+  type(DateTimeType) :: datetime_stop_num
+
   !  #]
   !  #[ program code
 
@@ -79,7 +89,13 @@ program TestReadAMDdata
   dsr_start = -1
   dsr_stop  = -1
   PrintHeaders = .true.
-  
+  nadir_only = .false.
+  offnadir_only =.false. 
+  datetime_start='01-JAN-1900 01:01:01.999816'  ! very early default
+  datetime_start_num = Convert_KVT_to_Num_DateTime(datetime_start)
+  datetime_stop='01-JAN-2099 00:00:01.999816'  ! very late default
+  datetime_stop_num = Convert_KVT_to_Num_DateTime(datetime_stop)
+
   ! initialise the logging system
   call Init_Logging(Stdout_Log_Level_txt="DEBUG",&
                     Stderr_Log_Level_txt="NOOP",&
@@ -220,6 +236,46 @@ program TestReadAMDdata
            !  #[
            print *,"not printing headers"
            PrintHeaders = .false.
+           !  #]
+        CASE ("-nadir_only")
+           !  #[
+           print *,"only printing nadir profiles"
+           nadir_only = .true.
+           !  #]
+        CASE ("-offnadir_only")
+           !  #[
+           print *,"only printing off-nadir profiles"
+           offnadir_only = .true.
+           !  #]
+        CASE ("-datetime_start")
+           !  #[
+           print *,"handling -datetime_start option"
+           current_argument_nr = current_argument_nr+1
+           IF (current_argument_nr .gt. nr_of_arguments) THEN
+              print *,"datetime start string is missing "//&
+                   "after -datetime_start option !!!"
+              call Prnt_Usage_Reader_Cmdl_Options
+              call program_abort(error_cmdline_options,trim(executable_name))
+           END IF
+           call getarg_aeolus(current_argument_nr,datetime_start)
+           ! should be in KVT datetime format
+           print *,"using datetime_start: ",datetime_start
+           datetime_start_num = Convert_KVT_to_Num_DateTime(datetime_start)
+           !  #]
+        CASE ("-datetime_stop")
+           !  #[
+           print *,"handling -datetime_stop option"
+           current_argument_nr = current_argument_nr+1
+           IF (current_argument_nr .gt. nr_of_arguments) THEN
+              print *,"datetime stop string is missing "//&
+                   "after -datetime_stop option !!!"
+              call Prnt_Usage_Reader_Cmdl_Options
+              call program_abort(error_cmdline_options,trim(executable_name))
+           END IF
+           call getarg_aeolus(current_argument_nr,datetime_stop)
+           ! should be in KVT datetime format
+           print *,"using datetime_stop: ",datetime_stop
+           datetime_stop_num = Convert_KVT_to_Num_DateTime(datetime_stop)
            !  #]
         CASE ("-printall")
            !  #[
@@ -404,19 +460,25 @@ program TestReadAMDdata
         IF (error_flag .ne. no_error) &
              call program_abort(error_flag,"ReadAMDfile off-nadir")
 
-        IF (do_Write_AMD_Text_Product) THEN
-           write(str_cntr,"(i4.4)",err=998) iDSR
-           call AsciiWrite_AMD_BRC_DataStruct(AMD, fileunit, &
-                   prefix="AMD("//trim(str_cntr)//")", &
-                   PrintAll         = PrintAll,        &
-                   WriteGeoloc_offnadir = .true.,   &
-                   WriteGeoloc_nadir    = .false.,  &
-                   WriteMet_offnadir    = .true.,   &
-                   WriteMet_nadir       = .false.,  &
-                   error_flag           = error_flag)
+        ! check time is within (possibly) selected range
+        IF (do_Write_AMD_Text_Product .AND. &
+            DateTime_1_after_or_eq_2(AMD%Geoloc_ADS_off_nadir%DateTime,datetime_start_num) .AND. &
+            DateTime_1_after_or_eq_2(datetime_stop_num,AMD%Geoloc_ADS_off_nadir%DateTime) .AND.& 
+            ( .NOT. nadir_only)) THEN
+
+
+          write(str_cntr,"(i4.4)",err=998) iDSR
+          call AsciiWrite_AMD_BRC_DataStruct(AMD, fileunit, &
+                     prefix="AMD("//trim(str_cntr)//")", &
+                     PrintAll         = PrintAll,        &
+                     WriteGeoloc_offnadir = .true.,   &
+                     WriteGeoloc_nadir    = .false.,  &
+                     WriteMet_offnadir    = .true.,   &
+                     WriteMet_nadir       = .false.,  &
+                     error_flag           = error_flag)
                    
-           IF (error_flag .ne. no_error) &
-                call program_abort(error_flag,"AsciiWrite_AMD_BRC_DataStruct")
+          IF (error_flag .ne. no_error) &
+               call program_abort(error_flag,"AsciiWrite_AMD_BRC_DataStruct")       
         END IF
         
      END IF
@@ -424,7 +486,7 @@ program TestReadAMDdata
      ! read this AMD DSR from nadir provided within range
      IF ( iDSR .le. num_AMD_DSR2 ) THEN
         print *,"Reading AMD file, nadir data, iDSR = ",iDSR
-        call ReadAMDfile(AMD_Headers, filename, error_flag, &
+        call ReadAMDfile(AMD_Headers, trim(path_and_filename), error_flag, &
              AMD = AMD, &
              Which_DSR = iDSR,  &
              ReadHeaders=.false.,         &
@@ -435,19 +497,24 @@ program TestReadAMDdata
         IF (error_flag .ne. no_error) &
              call program_abort(error_flag,"ReadAMDfile nadir")
 
-        IF (do_Write_AMD_Text_Product) THEN
-           write(str_cntr,"(i4.4)",err=998) iDSR
-           call AsciiWrite_AMD_BRC_DataStruct(AMD, fileunit, &
-                   prefix="AMD("//trim(str_cntr)//")", &
-                   PrintAll         = PrintAll,        &
-                   WriteGeoloc_offnadir = .false.,   &
-                   WriteGeoloc_nadir    = .true.,  &
-                   WriteMet_offnadir    = .false.,   &
-                   WriteMet_nadir       = .true.,  &
-                   error_flag           = error_flag)
+        ! check time is within (possibly) selected range
+        IF (do_Write_AMD_Text_Product .AND. &
+            DateTime_1_after_or_eq_2(AMD%Geoloc_ADS_nadir%DateTime,datetime_start_num) .AND. &
+            DateTime_1_after_or_eq_2(datetime_stop_num,AMD%Geoloc_ADS_nadir%DateTime) .AND.&
+            ( .NOT. offnadir_only)) THEN
+
+          write(str_cntr,"(i4.4)",err=998) iDSR
+          call AsciiWrite_AMD_BRC_DataStruct(AMD, fileunit, &
+                       prefix="AMD("//trim(str_cntr)//")", &
+                       PrintAll         = PrintAll,        &
+                       WriteGeoloc_offnadir = .false.,   &
+                       WriteGeoloc_nadir    = .true.,  &
+                       WriteMet_offnadir    = .false.,   &
+                       WriteMet_nadir       = .true.,  &
+                       error_flag           = error_flag)
                    
-           IF (error_flag .ne. no_error) &
-                call program_abort(error_flag,"AsciiWrite_AMD_BRC_DataStruct")
+          IF (error_flag .ne. no_error) &
+                    call program_abort(error_flag,"AsciiWrite_AMD_BRC_DataStruct")
         END IF
   
         print *,"Deleting AMD binary datasets for this DSR..."
@@ -500,6 +567,10 @@ contains
     print *,"       [-dsr_stop  <which_dataset_record>]"
     print *,"       [-noheaders]"
     print *,"       [-printall <true|false>]"
+    print *,"       [-nadir_only]"
+    print *,"       [-offnadir_only]"
+    print *,"       [-datetime_start 'KVT date time' e.g. '01-JAN-1900 01:01:01.999816']"
+    print *,"       [-datetime_stop 'KVT date time' e.g. '01-JAN-1900 01:01:01.999816']"     
     print *,"       [-help]"
     print *,""
     print *,"============================================"

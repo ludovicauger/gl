@@ -10,12 +10,20 @@
 #   09-Mar-2015 update expected outputs
 #   09-Jun-2015 some new tests and update expected outputs
 #   08-Jul-2015 cleanup the note.txt file
+#   07-Aug-2015 update expected outputs
+#   18-Jan-2016 update expected outputs
+#   18-Mar-2016 update expected outputs
+#   03-Jun-2016 new format for L2B_AUXPAR and update expected outputs
+#   17-Jun-2016 updated to use L1B v6.06 products
+#   18-Jul-2016 updated to use latest RBC and CAL files
+#               from Alains CAL-30-JUN-2016.tar.gz delivery
+#   10-Aug-2016 upgrade ECMWF BUFR library to bufrdc_000409
 
 # it is assumed that this script is called from within the
 # L2BP software root, so no cd .. will be done here.
 
-datapackname=L2BP_Release_2_20_datapack_20150707.tar.gz
-# old        L2BP_Release_2_20_datapack_20150609.tar.gz
+datapackname=L2BP_Release_2_30_datapack_20160810.tar.gz
+# old        L2BP_Release_2_30_datapack_20160718.tar.gz
 
 
 # include Systemsettings that have access to the PYTHON_AVAILABLE variable

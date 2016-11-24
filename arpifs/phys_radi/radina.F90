@@ -102,7 +102,7 @@ USE YOM_YGFL , ONLY : YGFL
 
 IMPLICIT NONE
 
-TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
+TYPE(TDIMV)       ,INTENT(IN)    :: YDDIMV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
@@ -396,8 +396,13 @@ ENDDO
 
 DO JL=KIDIA,KFDIA
   PTRSOD(JL)=ZFRSOD(JL)/(ZRII0*ZAMU0(JL))
+!direct beam in Sun's direction. 
+!computation of sunshine duration
+!(direct beam >120 W/m2) This is
+!done in radheatn when radiation is called via radintg
+!as in operational code!!!
   PDSRP(JL) =ZSUDU(JL)
-  PSUDU(JL) =ZSUDU(JL)/(ZRII0*ZAMU0(JL))
+  PSUDU(JL) =ZSUDU(JL)
   IF (PDSRP(JL) >= RSUNDUR) THEN
     PSDUR(JL)=1.0_JPRB
   ELSE

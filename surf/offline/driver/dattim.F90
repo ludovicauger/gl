@@ -1,5 +1,5 @@
 SUBROUTINE DATTIM(PJUL,KYMD,KHM)
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRB , JPRD
 
 !**** *DATTIM*  - Gives time of the model in the format yyyymmdd and hhmm
 
@@ -70,7 +70,7 @@ INTEGER(KIND=JPIM) :: ISS,IHH,IMM,IYY,IDAY
 !*       1.   TIME OF THE MODEL.
 !             ------------------
 
-ZTIME=REAL(NSTEP)*TSTEP
+ZTIME=REAL(NSTEP,KIND=JPRD)*TSTEP
 ISS=MOD(INT(ZTIME)+NSSSSS,86400)
 IHH=ISS/3600
 IMM=MOD(ISS,3600)/60

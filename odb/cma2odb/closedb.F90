@@ -2,7 +2,7 @@ SUBROUTINE closedb(ldsave)
 #ifdef NAG
 use f90_unix_io, only: flush
 #endif
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE yomdb
 USE odb_module
@@ -13,7 +13,7 @@ implicit none
 #include "update_desc.h"
 logical         , intent(in)    :: ldsave
 INTEGER(KIND=JPIM) :: j, iret, ihandle
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 #include "activedb.h"
 #include "itdef.h"

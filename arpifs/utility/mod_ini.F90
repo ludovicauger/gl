@@ -46,11 +46,13 @@ SUBROUTINE MOD_INI(KUDATE,KUSSSS,KSTEP,KUCONF,KUSTOP,&
 !        M.Fisher : 2004-08-18 Increment date correctly when KSTEPINI>=48
 !        M.Hamrud      01-May-2006 Generalized IO scheme
 !        Carla Cardinali    13 January 2009 KUDATE not update for 801
+!        M.Janiskova   11-Apr-2016 Update for TL/AD diag.run as 4D-var
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LECMWF
+USE YOETLDIAG, ONLY : LTL4DREP
 !USE YOMCST   , ONLY : RDAY
 
 IMPLICIT NONE
@@ -92,7 +94,8 @@ ISHOUR=3600
 
 !*        2. Update the current date and time with forecast time
 
-IF(KUCONF == 302 .OR. KUCONF == 2.OR. (KUCONF/100) == 1) THEN
+IF(KUCONF == 302 .OR. KUCONF == 2.OR. (KUCONF/100) == 1 &
+ & .OR. ((KUCONF == 401 .OR. KUCONF == 501) .AND. LTL4DREP)) THEN
   IYYYY=NCCAA(KUDATE)
   IMM=NMM(KUDATE)
   IDD=NDD(KUDATE)

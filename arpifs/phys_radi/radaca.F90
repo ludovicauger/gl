@@ -11,8 +11,7 @@ SUBROUTINE RADACA ( KIDIA , KFDIA , KLON , KLEV,&
 !**** *RADACA  - COMPUTES DISTRIBUTION OF AEROSOLS AND OZONE
 !                >>> FOR ASSIMILATION AND UV-DIAGNOSTIC PURPOSES <<
 
-!     PURPOSE.
-!     --------
+!     PURPOSE.!     --------
 
 !**   INTERFACE.
 !     ----------
@@ -419,7 +418,7 @@ IF (LNEWAER .AND. NAERMACC == 1) THEN
       ZSILAT(JL)=(ZSIN(JL)-ZSINR(INLA-1))/(ZSINR(INLA)-ZSINR(INLA-1))
     ENDIF    
     IF (INLA == 0) THEN 
-      CALL ABOR1(' Problem with lat. interpolation in radact!')
+      CALL ABOR1(' Problem with lat. interpolation in radaca!')
     ENDIF
    
   ENDDO  
@@ -449,7 +448,7 @@ IF (LNEWAER .AND. NAERMACC == 1) THEN
  
   DO JL=KIDIA,KFDIA       
     IF (IINLO1(JL) == 0 .OR. IINLO2(JL) == 0) THEN 
-      CALL ABOR1(' Problem with long. interpolation in radact!')
+      CALL ABOR1(' Problem with long. interpolation in radaca!')
     ENDIF
     ZLON(JL)=(PGELAM(JL)-ZNLO1(JL))/(ZNLO2(JL)-ZNLO1(JL))
     INLO1=IINLO1(JL)

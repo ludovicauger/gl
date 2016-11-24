@@ -1,6 +1,6 @@
 MODULE SRFWNG_MOD
 CONTAINS
-SUBROUTINE SRFWNG(KIDIA,KFDIA,KLON,PTMST,KSOTY,&
+SUBROUTINE SRFWNG(KIDIA,KFDIA,KLEVS,PTMST,KSOTY,&
  & PWL,PWLMX,PWSA,&
  & YDSOIL,&
  & PROS,PROD,PWFSD,&
@@ -29,7 +29,7 @@ USE YOS_SOIL  , ONLY : TSOIL
 !     INPUT PARAMETERS (INTEGER):
 !    *KIDIA*      START POINT
 !    *KFDIA*      END POINT
-!    *KLON*       NUMBER OF GRID POINTS PER PACKET
+!    *KLEVS*      NUMBER OF SOIL LAYERS
 !    *KSOTY*      SOIL TYPE                                     (1-7)
 
 !     INPUT PARAMETERS (REAL):
@@ -71,7 +71,8 @@ USE YOS_SOIL  , ONLY : TSOIL
 !     Modified    P.VITERBO    99-03-26     Tiling of the land surface
 !     Modified    J.F. Estrade *ECMWF* 03-10-01 move in surf vob
 !     P. Viterbo    24-05-2004      Change surface units
-!     G. Balsamo    03-07-2004      Add soil type
+!     G. Balsamo    03-07-2006      Add soil type
+!     G. Balsamo    18-08-2015      Rewritten for soil multi-layer 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -80,7 +81,7 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM), INTENT(IN)   :: KIDIA
 INTEGER(KIND=JPIM), INTENT(IN)   :: KFDIA
-INTEGER(KIND=JPIM), INTENT(IN)   :: KLON
+INTEGER(KIND=JPIM), INTENT(IN)   :: KLEVS
 INTEGER(KIND=JPIM), INTENT(IN)   :: KSOTY(:)
 
 REAL(KIND=JPRB),    INTENT(IN)   :: PTMST
@@ -99,11 +100,10 @@ REAL(KIND=JPRB),    INTENT(OUT)  :: PROD(:)
 !*         0.2    DECLARATION OF LOCAL VARIABLES.
 !                 ----------- -- ----- ----------
 
-INTEGER(KIND=JPIM) :: JL, JS
+INTEGER(KIND=JPIM) :: JL, JK, JS
 
-REAL(KIND=JPRB) :: ZD1, ZD2, ZD3, ZD4, ZDWC1, ZDWC2, ZDWD, ZDZWL,&
- & ZROG, ZRRR2, ZRRR3, ZRRR4, ZWSAT,ZTMST,ZDWS  
-REAL(KIND=JPRB) :: ZID1,ZID2,ZID3,ZID4,ZHOH2O
+REAL(KIND=JPRB) :: ZDI(KLEVS), ZIDI(KLEVS), ZRRRI(KLEVS)
+REAL(KIND=JPRB) :: ZDWD, ZDZWL,ZWSAT,ZTMST,ZHOH2O
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -118,21 +118,17 @@ ASSOCIATE(LEVGEN=>YDSOIL%LEVGEN, RDAW=>YDSOIL%RDAW, RWSAT=>YDSOIL%RWSAT, &
  & RWSATM=>YDSOIL%RWSATM)
 
 ZTMST=1.0_JPRB/PTMST
-ZD1=RDAW(1)
-ZID1=1.0_JPRB/ZD1
-ZD2=RDAW(2)
-ZID2=1.0_JPRB/ZD2
-ZD3=RDAW(3)
-ZID3=1.0_JPRB/ZD3
-ZD4=RDAW(4)
-ZID4=1.0_JPRB/ZD4
-ZHOH2O=1./RHOH2O
+ZHOH2O=1.0_JPRB/RHOH2O
+DO JK=1,KLEVS
+  ZDI(JK)= RDAW(JK)
+  ZIDI(JK)= 1.0_JPRB/RDAW(JK)
+ENDDO
 
 !     ------------------------------------------------------------------
 !*         2. WATER CORRECTIONS AND VEGETATION RATIO UPDATE.
 !             ----- ----------- --- ---------- ----- -------
 DO JL=KIDIA,KFDIA
-
+  
   IF (LDLAND(JL)) THEN
 
     IF (LEVGEN) THEN
@@ -141,69 +137,43 @@ DO JL=KIDIA,KFDIA
     ELSE
       ZWSAT=RWSAT
     ENDIF
+    PROD(JL) = 0._JPRB ! initialize sub-surface runoff to zero 
+!          LIMIT PW1,...,PW(n)       0. < PWD < WSAT
+    DO JK=1,KLEVS
+      IF ( JK == 1_JPIM ) THEN
 !          LIMIT PWL        PWL < ZWLMX
-    ZDZWL=MAX(0.0_JPRB,PWL(JL)-PWLMX(JL))
-    PWL(JL)=PWL(JL)-ZDZWL
-    PWSA(JL,1)=PWSA(JL,1)+ZDZWL*ZHOH2O*ZID1
-
-!          LIMIT PW1       0. < PWS < WSAT
-    ZDWS=MIN(PWSA(JL,1),0.0_JPRB)
-    PWSA(JL,1)=PWSA(JL,1)-ZDWS
-    PWSA(JL,2)=PWSA(JL,2)+ZDWS*ZD1*ZID2
-    ZROG=MAX(0.0_JPRB,PWSA(JL,1)-ZWSAT)
-    PROS(JL)=PROS(JL)+ZROG*RHOH2O*ZD1
-    PWSA(JL,1)=PWSA(JL,1)-ZROG
-    PWFSD(JL)=PWFSD(JL)+ZDWS*RHOH2O*ZD1*ZTMST
-
-! DDH diagnostics (runoff)
-    IF (SIZE(PDHWLS) > 0) THEN
-!    (negative values mean water lost by the layer)
-      PDHWLS(JL,1,6)=PDHWLS(JL,1,6)-(RHOH2O*ZTMST)*ZD1*(ZDWS+ZROG)
-      PDHWLS(JL,2,6)=PDHWLS(JL,2,6)+(RHOH2O*ZTMST)*ZD1*ZDWS
-    ENDIF
-
-!          LIMIT PW2       0. < PWD < WSAT
-
-    ZDWD=MIN(PWSA(JL,2),0.0_JPRB)
-    PWSA(JL,2)=PWSA(JL,2)-ZDWD
-    PWSA(JL,3)=PWSA(JL,3)+ZDWD*ZD2*ZID3
-    ZRRR2=MAX(0.0_JPRB,PWSA(JL,2)-ZWSAT)
-    PROD(JL)=ZD2*RHOH2O*ZRRR2
-    PWSA(JL,2)=PWSA(JL,2)-ZRRR2
-! DDH diagnostics (runoff)
-    IF (SIZE(PDHWLS) > 0) THEN
-!    (negative values mean water lost by the layer)
-      PDHWLS(JL,2,6)=PDHWLS(JL,2,6)-(RHOH2O*ZTMST)*ZD2*(ZDWD+ZRRR2)
-      PDHWLS(JL,3,6)=PDHWLS(JL,3,6)+(RHOH2O*ZTMST)*ZD2*(ZDWD)
-    ENDIF
-
-!          LIMIT PW3      0. < PWC1 < WSAT
-
-    ZDWC1=MIN(PWSA(JL,3),0.0_JPRB)
-    PWSA(JL,3)=PWSA(JL,3)-ZDWC1
-    PWSA(JL,4)=PWSA(JL,4)+ZDWC1*ZD3*ZID4
-    ZRRR3=MAX(0.0_JPRB,PWSA(JL,3)-ZWSAT)
-    PWSA(JL,3)=PWSA(JL,3)-ZRRR3
-    PROD(JL)=PROD(JL)+ZD3*RHOH2O*ZRRR3
-! DDH diagnostics (runoff)
-    IF (SIZE(PDHWLS) > 0) THEN
-!    (negative values mean water lost by the layer)
-      PDHWLS(JL,3,6)=PDHWLS(JL,3,6)-(RHOH2O*ZTMST)*ZD3*(ZDWC1+ZRRR3)
-      PDHWLS(JL,4,6)=PDHWLS(JL,4,6)+(RHOH2O*ZTMST)*ZD3*(ZDWC1)
-    ENDIF
-
-!          LIMIT PW4      0. < PWC2 < WSAT
-
-    ZDWC2=MIN(PWSA(JL,4),0.0_JPRB)
-    PWSA(JL,4)=PWSA(JL,4)-ZDWC2
-    ZRRR4=MAX(0.0_JPRB,PWSA(JL,4)-ZWSAT)
-    PWSA(JL,4)=PWSA(JL,4)-ZRRR4
-    PROD(JL)=PROD(JL)+ZD4*RHOH2O*ZRRR4
-! DDH diagnostics (runoff)
-    IF (SIZE(PDHWLS) > 0) THEN
-!    (negative values mean water lost by the layer)
-      PDHWLS(JL,4,6)=PDHWLS(JL,4,6)-(RHOH2O*ZTMST)*ZD4*(ZDWC2+ZRRR4)
-    ENDIF
+        ZDZWL=MAX(0.0_JPRB,PWL(JL)-PWLMX(JL))
+        PWL(JL)=PWL(JL)-ZDZWL
+        PWSA(JL,JK)=PWSA(JL,JK)+ZDZWL*ZHOH2O*ZIDI(JK)
+      ENDIF
+!          LIMIT PW(i)       0. < PW(i) < WSAT
+      ZDWD=MIN(PWSA(JL,JK),0.0_JPRB)
+      PWSA(JL,JK)=PWSA(JL,JK)-ZDWD
+      IF (JK < KLEVS) THEN
+!          ACCOUNT for water correction on next level
+        PWSA(JL,JK+1)=PWSA(JL,JK+1)+ZDWD*ZDI(JK)*ZIDI(JK+1)
+      ENDIF
+      ZRRRI(JK)=MAX(0.0_JPRB,PWSA(JL,JK)-ZWSAT)
+      
+      IF ( JK == 1_JPIM ) THEN
+!       TOP LAYER RUNOFF AND WATER TRANSFER TO DEEPER LAYER
+        PROS(JL)=PROS(JL)+ZDI(JK)*RHOH2O*ZRRRI(JK)
+        PWFSD(JL)=PWFSD(JL)+ZDWD*RHOH2O*ZDI(JK)*ZTMST
+      ELSE
+        ! Sub-surface runoff 
+        PROD(JL)=PROD(JL)+ZDI(JK)*RHOH2O*ZRRRI(JK)
+      ENDIF  
+      
+      PWSA(JL,JK)=PWSA(JL,JK)-ZRRRI(JK)
+!     DDH diagnostics (runoff)
+      IF (SIZE(PDHWLS) > 0) THEN
+!      (negative values mean water lost by the layer)
+        PDHWLS(JL,JK,6)=PDHWLS(JL,JK,6)-(RHOH2O*ZTMST)*ZDI(JK)*(ZDWD+ZRRRI(JK))
+        IF (JK < KLEVS) THEN
+          PDHWLS(JL,JK+1,6)=PDHWLS(JL,JK+1,6)+(RHOH2O*ZTMST)*ZDI(JK)*(ZDWD)
+        ENDIF
+      ENDIF
+    ENDDO
   ELSE
 !          SEA POINTS
     PROD(JL)=0.0_JPRB

@@ -18,7 +18,7 @@ PROGRAM fcqodb
 !---------------------  INITIALISATIONS  -----------------------------
 
 !  - 0 -  Declaration et initialisation des variables
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE FCQODB_MODULE 
 USE YOMDB
@@ -33,7 +33,7 @@ implicit none
 ! definitions odb
 character(len=4)   :: nombase = '    '
 INTEGER(KIND=JPIM) :: info(32), ierr
-REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+REAL(KIND=JPRD)    :: ZHOOK_HANDLE
 CHARACTER(LEN=8)   :: nomexp
 
 #include "openmp_obs.h"

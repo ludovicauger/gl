@@ -52,7 +52,7 @@ USE YOMSPT7  , ONLY : SPA3T7, SPA2T7, SPA1T7
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT)   :: YDGEOMETRY
+TYPE(GEOMETRY), INTENT(IN)   :: YDGEOMETRY
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------

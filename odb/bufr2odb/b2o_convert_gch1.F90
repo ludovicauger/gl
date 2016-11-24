@@ -96,10 +96,10 @@ subset_loop: do while (b2o_next_subset(handle))
     body(jobs,j_press) = b2o_get_real(handle, 007004, rank=2*(k-1)+1)
     body(jobs,j_press_rl) = b2o_get_real(handle, 007004, rank=2*(k-1)+2)
     body(jobs,j_obsvalue) = b2o_get_real(handle, 015021, rank=k) &
-          & * (10.0_JPRB ** b2o_get_real(handle, 008090, rank=k))
+          & * (10.0_JPRD ** b2o_get_real(handle, 008090, rank=k))
     body(jobs,j_nlayer) = k
     errstat(jobs,m_obs_error) = b2o_get_real(handle, 015021, rank=k, group=2) &
-              & * (10.0_JPRB ** b2o_get_real(handle, 008090, rank=k, group=2))
+              & * (10.0_JPRD ** b2o_get_real(handle, 008090, rank=k, group=2))
 
   end do level_loop
 

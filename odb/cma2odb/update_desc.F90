@@ -4,7 +4,7 @@ SUBROUTINE update_desc(kpoolno, &
 
 !== Update modification time information
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE yomdb
@@ -22,9 +22,8 @@ INTEGER(KIND=JPIM) :: j, iret, ilen
 INTEGER(KIND=JPIM) :: ipoolno, iversion, info(0)
 INTEGER(KIND=JPIM) :: ModificationDate, ModificationTime
 CHARACTER(LEN=8)  :: CLENV
-REAL(KIND=JPRB) :: zinfo(0)
 logical :: LLtranslator
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 #include "openmp_obs.h"
 
@@ -40,9 +39,7 @@ LLtranslator = (NUPTRA == -9999)
 ipoolno = kpoolno
 iversion = 2
 iret = 0
-CALL getdb('UPDATE_DESC', iversion, iret, &
- & info, 0, zinfo, 0, &
- & -1, -1, ipoolno, -1, -1, -1) !-- Get dada into ROBSU 
+CALL getdb('UPDATE_DESC', iversion, iret, info, 0, -1, -1, ipoolno, -1, -1, -1)
 
 if (NROWS_ROBSU > 0) then
   call util_cgetenv('OWNER',' ',CLENV,ilen)
@@ -61,7 +58,7 @@ if (NROWS_ROBSU > 0) then
   enddo
 endif
 
-CALL putdb('UPDATE_DESC', iversion, iret, info, 0, zinfo, 0)
+CALL putdb('UPDATE_DESC', iversion, iret, info, 0)
 IF (LHOOK) CALL DR_HOOK('UPDATE_DESC',1,ZHOOK_HANDLE)
 
 #include "openmp_obs_undef.h"

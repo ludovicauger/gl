@@ -13,6 +13,6 @@ NAMELIST/NAEAER/&
   & RVSEDSS  , RVSEDDU  , RVSEDOM  , RVSEDBC  , RVSEDSU  , &
   & RVDEPSS  , RVDEPDU  , RVDEPOM  , RVDEPBC  , RVDEPSU	 , &
   & RWDEPSS  , RWDEPDU  , RWDEPOM  , RWDEPBC  , RWDEPSU	 , RSUCV1   , RSUCV2 ,   &
-  & LAERSCAV_CHEM   
+  & LAERSCAV_CHEM , LAERSOA_CHEM, LAERNITRATE, LDRYDEPVEL_DYN
 !     -----------------------------------------------------------------
 

@@ -7,7 +7,7 @@ SUBROUTINE wtfunc(&
      &kerror_code)
 
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 
 USE PARCONST , ONLY : TEN_THOUSAND,JP_BIGNUM,MAXWT
 USE YOMWT    , ONLY : CWTLABEL ,NWTMETHOD,NWTPARAM ,NWT,&
@@ -23,8 +23,8 @@ INTEGER(KIND=JPIM), intent(in)  :: klog_io
 character*(*), intent(in)  :: CD_CWTLABEL
 INTEGER(KIND=JPIM), intent(in)  :: KWTMETHOD, KWTPARAM, KWT
 INTEGER(KIND=JPIM), intent(in)  :: KWTLIST_LEN
-REAL(KIND=JPRB),    intent(in)  :: PWTLIST(KWTLIST_LEN)
-REAL(KIND=JPRB),    intent(in)  :: PWTSCALING
+REAL(KIND=JPRD),    intent(in)  :: PWTLIST(KWTLIST_LEN)
+REAL(KIND=JPRD),    intent(in)  :: PWTSCALING
 INTEGER(KIND=JPIM), intent(out) :: kerror_code
 
 

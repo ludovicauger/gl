@@ -1,5 +1,5 @@
 module odbstat
-USE PARKIND1  ,ONLY : JPIM,JPIB,JPRB
+USE PARKIND1  ,ONLY : JPIM,JPIB,JPRD
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 USE odbutil, only : odb_getnames
 USE odbshared, only : ODB_NMDI
@@ -32,13 +32,13 @@ subroutine odb_collectstat(handle, dtname, d, nrows, ncols, stat)
 implicit none
 INTEGER(KIND=JPIM), intent(in) :: handle, nrows, ncols
 character(len=*), intent(in)   :: dtname
-REAL(KIND=JPRB), intent(in)    :: d(:,:)
-REAL(KIND=JPRB), intent(inout), optional :: stat(:,:)
+REAL(KIND=JPRD), intent(in)    :: d(:,:)
+REAL(KIND=JPRD), intent(inout), optional :: stat(:,:)
 INTEGER(KIND=JPIM) ndtypes, j
 character(len=64) CLdtypes(ncols)
 logical LLmask
 INTEGER(KIND=JPIM) jc, nrows_out, ncols_out
-REAL(KIND=JPRB) ZHOOK_HANDLE
+REAL(KIND=JPRD) ZHOOK_HANDLE
 if (.not.present(stat)) return
 if (size(stat) == 0) return
 IF (LHOOK) CALL DR_HOOK('ODBSTAT:ODB_COLLECTSTAT',0,ZHOOK_HANDLE)
@@ -79,11 +79,11 @@ end subroutine odb_collectstat
 subroutine odb_makestat(final_stat, nrows, ncols, stat)
 implicit none
 INTEGER(KIND=JPIM), intent(in) :: nrows, ncols
-REAL(KIND=JPRB), intent(out)   :: final_stat(:,:)
-REAL(KIND=JPRB), intent(in)    :: stat(:,:)
-REAL(KIND=JPRB) rnn, avg
+REAL(KIND=JPRD), intent(out)   :: final_stat(:,:)
+REAL(KIND=JPRD), intent(in)    :: stat(:,:)
+REAL(KIND=JPRD) rnn, avg
 INTEGER(KIND=JPIM) jc, nrows_out, ncols_out
-REAL(KIND=JPRB) ZHOOK_HANDLE
+REAL(KIND=JPRD) ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ODBSTAT:ODB_MAKESTAT',0,ZHOOK_HANDLE)
 nrows_out = min(nrows, size(final_stat,dim=1), size(stat,dim=1))
 ncols_out = min(ncols, size(final_stat,dim=2), size(stat,dim=2))

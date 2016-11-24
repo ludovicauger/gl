@@ -63,7 +63,9 @@ SUBROUTINE SRTM_REFTRA&
 !        D.Salmond  31-Oct-2007 Vector version in the style of RRTM from Meteo France & NEC
 !        JJMorcrette/MJIacono 20080724 Look-up table replacing exponential
 !        ABozzo 19Mar2014 fixed bug in the comptutation of ZDEND (removed the ZBETA variable)
-!      F. Vana  05-Mar-2015  Support for single precision
+!        F. Vana  05-Mar-2015  Support for single precision
+!        R. Hogan 25-Apr-2015  Remove ZEP1 and ZEP2 to avoid problems in single precision
+!        R. Hogan 07-Jun-2016  Increased ZWCRIT from 0.9995 to 0.9999995
 
 !     ------------------------------------------------------------------
 
@@ -78,15 +80,15 @@ USE YOESRTAB , ONLY : BPADE, TRANS, RODLOW, RTBLINT
 
 IMPLICIT NONE
 
-TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
-INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA, KFDIA
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KMODTS 
-LOGICAL           ,INTENT(IN)    :: LDRTCHK(KIDIA:KFDIA,YDDIMV%NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGG(KIDIA:KFDIA,YDDIMV%NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRMUZ(KIDIA:KFDIA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTAU(KIDIA:KFDIA,YDDIMV%NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PW(KIDIA:KFDIA,YDDIMV%NFLEVG) 
+TYPE(TDIMV)       ,INTENT(IN)      :: YDDIMV
+INTEGER(KIND=JPIM),INTENT(IN)      :: KIDIA, KFDIA
+INTEGER(KIND=JPIM),INTENT(IN)      :: KLEV 
+INTEGER(KIND=JPIM),INTENT(OUT)     :: KMODTS 
+LOGICAL           ,INTENT(IN)      :: LDRTCHK(KIDIA:KFDIA,YDDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)      :: PGG(KIDIA:KFDIA,YDDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)      :: PRMUZ(KIDIA:KFDIA) 
+REAL(KIND=JPRB)   ,INTENT(IN)      :: PTAU(KIDIA:KFDIA,YDDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)      :: PW(KIDIA:KFDIA,YDDIMV%NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PREF(KIDIA:KFDIA,YDDIMV%NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PREFD(KIDIA:KFDIA,YDDIMV%NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PTRA(KIDIA:KFDIA,YDDIMV%NFLEVG) 
@@ -96,30 +98,30 @@ REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PTRAD(KIDIA:KFDIA,YDDIMV%NFLEVG)
 INTEGER(KIND=JPIM) :: JK, JL, IC, INDEX(KIDIA:KFDIA), ICOUNT, ITIND
 
 REAL(KIND=JPRB) :: ZA, ZA1, ZA2
-REAL(KIND=JPRB) :: ZDEND, ZDENR, ZDENT
-REAL(KIND=JPRB) :: ZE1, ZE2, ZEM1, ZEM2, ZEMM, ZEP1, ZEP2
+REAL(KIND=JPRB) :: ZDEND, ZDEN
+REAL(KIND=JPRB) :: ZE1, ZE2, ZEM1, ZEM2, ZEMM
 REAL(KIND=JPRB) :: ZG, ZG3, ZGAMMA1, ZGAMMA2, ZGAMMA3, ZGAMMA4, ZGT
 REAL(KIND=JPRB) :: ZR1, ZR2, ZR3, ZR4, ZR5, ZRK, ZRK2, ZRKG, ZRM1, ZRP, ZRP1, ZRPP
-REAL(KIND=JPRB) :: ZSR3, ZT1, ZT2, ZT3, ZT4, ZT5, ZTO1, ZTBLIND
+REAL(KIND=JPRB) :: ZSR3, ZT1, ZT2, ZT3, ZTO1, ZTBLIND
 REAL(KIND=JPRB) :: ZW, ZWCRIT,ZTEMP,ZSQRT_REPLOG,ZZZ
-REAL(KIND=JPRB) :: ZEPSILON
 !!!REAL(KIND=JPRB) :: ZWO, ZEXP500,ZEXPM500,ZEXP500R
-REAL(KIND=JPRB), PARAMETER :: EPS = 1.E-08_JPRB
+
+! The following has been reduced from 1.e-8 as it is applied to a
+! quantity that has now been multiplied by ZEM1
+! (FV: It doesn't seem to make any harm in single precision either.)
+REAL(KIND=JPRB), PARAMETER :: ZEPS = 1.E-16_JPRB
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SRTM_REFTRA',0,ZHOOK_HANDLE)
-ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG)
 
 !!!ZEXP500=EXP(500.0_JPRB)
 !!!ZEXP500R=1.0_JPRB/ZEXP500
 !!!ZEXPM500=EXP(-500.0_JPRB)
 
-ZEPSILON=100._JPRB*TINY(ZEPSILON)
-
 ZSR3=SQRT(3._JPRB)
-ZWCRIT=0.9995_JPRB
+ZWCRIT=0.9999995_JPRB
 KMODTS=2
 
 ZSQRT_REPLOG = SQRT(REPLOG)
@@ -132,10 +134,7 @@ DO JL = KIDIA, KFDIA
   ENDIF
 ENDDO
 ICOUNT=IC
-IF(ICOUNT==0)THEN
-  IF (LHOOK) CALL DR_HOOK('SRTM_REFTRA',1,ZHOOK_HANDLE)
-  RETURN
-ENDIF
+IF (ICOUNT > 0) THEN
 
 DO JK=1,KLEV
   DO IC=1,ICOUNT
@@ -196,8 +195,8 @@ DO JK=1,KLEV
 !          ZE2 = ZEXPM500
 !        ENDIF
 
-!-- Use exponential look-up table for transmittance, or expansion of exponential for 
-!   low optical thickness
+!-- Use exponential look-up table for transmittance, or expansion of
+!   exponential for low optical thickness
         ZE1 = MIN ( ZTO1 / PRMUZ(JL) , 500._JPRB)
         IF (ZE1 <= RODLOW) THEN
           ZE2 = 1._JPRB - ZE1 + 0.5_JPRB*ZE1*ZE1
@@ -246,9 +245,6 @@ DO JK=1,KLEV
         ZT1  = ZRP1 * (ZA1 + ZRK * ZGAMMA4)
         ZT2  = ZRM1 * (ZA1 - ZRK * ZGAMMA4)
         ZT3  = ZRK2 * (ZGAMMA4 + ZA1 * PRMUZ(JL) )
-        ZT4  = ZR4
-        ZT5  = ZR5
-        
 
         !-- Homogeneous reflectance and transmittance
 
@@ -278,54 +274,60 @@ DO JK=1,KLEV
 !          ZEM2=1.0_JPRB/ZEP2
 !        ENDIF
 
-!-- Use exponential look-up table for transmittance, or expansion of exponential for 
-!   low optical thickness
+!-- Use exponential look-up table for transmittance, or expansion of
+!   exponential for low optical thickness
         ZE1 = MIN ( ZRK * ZTO1 , 500._JPRB)
         ZE2 = MIN ( ZTO1 / PRMUZ(JL) , 500._JPRB)
         IF (ZE1 <= RODLOW) THEN
           ZEM1 = 1._JPRB - ZE1 + 0.5_JPRB*ZE1*ZE1
-          ZEP1 = 1._JPRB / ZEM1
         ELSE
           ZTBLIND = ZE1 / (BPADE + ZE1)
           ITIND = RTBLINT * ZTBLIND + 0.5_JPRB
           ZEM1 = TRANS(ITIND)
-          ZEP1 = 1._JPRB / SIGN(MAX(ABS(ZEM1),ZEPSILON),ZEM1)
         ENDIF
 
         IF (ZE2 <= RODLOW) THEN
           ZEM2 = 1._JPRB - ZE2 + 0.5_JPRB*ZE2*ZE2
-          ZEP2 = 1._JPRB / ZEM2
         ELSE
           ZTBLIND = ZE2 / (BPADE + ZE2)
           ITIND = RTBLINT * ZTBLIND + 0.5_JPRB
           ZEM2 = TRANS(ITIND)
-          ZEP2 = 1._JPRB / SIGN(MAX(ABS(ZEM2),ZEPSILON),ZEM2)
         ENDIF
 !---
 
         ! collimated beam
 
-        ZDENR = ZR4*ZEP1 + ZR5*ZEM1
-        ZDENT = ZT4*ZEP1 + ZT5*ZEM1
-        !- bug noticed by Mike Iacono
-        !      PREF(JK) = ZWO * (ZR1*ZEP1 - ZR2*ZEM1 - ZR3*ZEM2) / ZDENR
-        !      PREF(JL,JK) = ZW  * (ZR1*ZEP1 - ZR2*ZEM1 - ZR3*ZEM2) / ZDENR
-        !      PTRA(JK) = ZEM2 * (1._JPRB - ZWO * (ZT1*ZEP1 - ZT2*ZEM1 - ZT3*ZEP2) / ZDENT)
-        !      PTRA(JL,JK) = ZEM2 * (1._JPRB - ZW  * (ZT1*ZEP1 - ZT2*ZEM1 - ZT3*ZEP2) / ZDENT)
-        IF ((ZDENR > -EPS .AND. ZDENR < EPS)) THEN 
-            PREF(JL,JK) = EPS
-            PTRA(JL,JK) = ZEM2
+        ZEMM = ZEM1*ZEM1
+        ! Original code:
+        !        ZDENR = ZR4*ZEP1 + ZR5*ZEM1
+        !        ZDENT = ZT4*ZEP1 + ZT5*ZEM1
+        ! Now multiply by ZEM1 to cancel ZEP1, but note also that both
+        ! terms are the same so represent as a single denominator
+        ! variable
+        ZDEN = ZR4 + ZR5*ZEMM
+
+        IF ((ZDEN > -ZEPS .AND. ZDEN < ZEPS)) THEN 
+          PREF(JL,JK) = ZEPS
+          PTRA(JL,JK) = ZEM2
         ELSE
-            PREF(JL,JK) = ZW  * (ZR1*ZEP1 - ZR2*ZEM1 - ZR3*ZEM2) / ZDENR
-            PTRA(JL,JK) = ZEM2 * (1._JPRB - ZW  * (ZT1*ZEP1 - ZT2*ZEM1 - ZT3*ZEP2) / &
-             & SIGN(MAX(ABS(ZDENT),ZEPSILON),ZDENT))
+          ! Original code:
+          !  PREF(JL,JK) = ZW  * (ZR1*ZEP1 - ZR2*ZEM1 - ZR3*ZEM2) / ZDENR
+          ! Now multiply through by ZEM1 so that ZEM1*ZEP1=1
+          ! (denominator already multiplied by ZEM1)
+          PREF(JL,JK) = ZW * (ZR1 - ZR2*ZEMM - ZR3*ZEM1*ZEM2) / ZDEN
+
+          ! Original code:
+          !  PTRA(JL,JK) = ZEM2 * (1._JPRB - ZW  * (ZT1*ZEP1 - ZT2*ZEM1 - ZT3*ZEP2) / &
+          !  & SIGN(MAX(ABS(ZDENT),ZEPSILON),ZDENT))
+          ! Now multiply through ZEM2 so that ZEM2*ZEP2=1 and multiply
+          ! through by ZEM1 (denominator already multiplied by
+          ! ZEM1). 
+          PTRA(JL,JK) = ZEM2 - ZW * (ZT1*ZEM2 - ZT2*ZEMM*ZEM2 - ZT3*ZEM1) &
+               & / ZDEN
         ENDIF
 
+        ! Diffuse beam
 
-
-        ! diffuse beam
-
-        ZEMM = ZEM1*ZEM1
         ZDEND =  1._JPRB / (ZRKG + (ZRK - ZGAMMA1)*ZEMM)
         !ZDEND = 1._JPRB / ( (1._JPRB - ZBETA*ZEMM ) * ZRKG) !ZBETA was -ZR5/ZR4. Potentially caused 0/0
         PREFD(JL,JK) =  ZGAMMA2 * (1._JPRB - ZEMM) * ZDEND
@@ -338,7 +340,8 @@ DO JK=1,KLEV
   ENDDO
 ENDDO
 
+ENDIF
+
 !     ------------------------------------------------------------------
-END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SRTM_REFTRA',1,ZHOOK_HANDLE)
 END SUBROUTINE SRTM_REFTRA

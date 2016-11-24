@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <Earth_Explorer_Header xmlns="http://www.esa.int/schemas/ae/AUX_RBC_L2"
-		       schemaversion="02.30">
+		       schemaversion="3.2.0">
   <Fixed_Header>
     <File_Name>AE_TEST_AUX_RBC_L2_20010312T123456_20020312T123456_0001</File_Name>
     <File_Description>RBC look-up table file</File_Description>
@@ -84,12 +84,15 @@ additional remarks</Notes>
       <Num_RR>101</Num_RR>
       <Spare_2>
 </Spare_2>
-      <P_min>1013</P_min>
-      <P_max>1013</P_max>
-      <T_min>27300</T_min>
-      <T_max>27300</T_max>
-      <Laser_Freq_Offset_Start>0.000000</Laser_Freq_Offset_Start>
-      <Laser_Freq_Offset_Stop>0.000000</Laser_Freq_Offset_Stop>
+      <P_min unit="Pa">1013</P_min>
+      <P_max unit="Pa">1013</P_max>
+      <T_min unit="10-2K">27300</T_min>
+      <T_max unit="10-2K">27300</T_max>
+      <FSR unit="GHz">10.938</FSR>
+      <USR unit="MHz">1594</USR>
+      <df unit="MHz">25</df>
+      <Laser_Freq_Offset_Start unit="MHz">0.000000</Laser_Freq_Offset_Start>
+      <Laser_Freq_Offset_Stop unit="MHz">0.000000</Laser_Freq_Offset_Stop>
       <Total_Num_of_Observations>0</Total_Num_of_Observations>
       <Total_Num_of_Measurements>0</Total_Num_of_Measurements>
       <Total_Num_of_Reference_Pulses>0</Total_Num_of_Reference_Pulses>

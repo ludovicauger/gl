@@ -38,7 +38,13 @@ real(kind=b2o_double) :: DATASTREAM
 
 if (lhook) call dr_hook('b2o_convert_atovs',0,zhook_handle)
 
-satinst = b2o_get_int(handle, 002048) 
+if (.not.b2o_is_missing(handle, 002048)) then
+  satinst = b2o_get_int(handle, 002048)
+elseif (.not.b2o_is_missing(handle, 002019)) then
+  satinst = b2o_get_int(handle, 002019)
+else
+  satinst=-1
+endif
 
 select case (satinst)
 case (0)    ; n_channels=20 ! HIRS
@@ -49,6 +55,7 @@ case (4,11) ; n_channels=5  ! AMSU-B/MHS
 case (5)    ; n_channels=5  ! AVHRR
 case (6)    ; n_channels=7  ! SSMI/BT
 case (7,8)  ; n_channels=8  ! VTPR
+case (941)  ; n_channels=6  ! SAPHIR
 case default
   write(message, "(a,i0)") "Unexpected satellite sensor: ", satinst
   call b2o_log(handle, B2O_ERROR, message)
@@ -56,12 +63,7 @@ case default
 end select
 
 lallsky = handle%allsky
-if (lallsky .and. satinst == 3) then
-  ! All-sky performance saving - ignore all but 6 AMSU-A channels
-  n_entries = 8
-else
-  n_entries = n_channels
-end if
+n_entries = n_channels
 
 call b2o_reserve(handle, n_entries)
 
@@ -94,7 +96,7 @@ subset_loop: do while (b2o_next_subset(handle))
   if (lallsky) then ! AMSU-A all-sky
     hdr(iobs,i_distribtype) = 2 ! call grid_nearest but not redistribte on model grid
   else
-    hdr(iobs,i_distribtype) = 0   
+    hdr(iobs,i_distribtype) = 0
   end if
   hdr(iobs,i_date) = date
   hdr(iobs,i_time) = time
@@ -107,6 +109,8 @@ subset_loop: do while (b2o_next_subset(handle))
   hdr(iobs,i_sensor) = satinst
   if (satinst == 11) then
     hdr(iobs,i_sensor) = 15 ! MHS RTTOV ID
+  elseif (satinst == 941) then
+    hdr(iobs,i_sensor) = 34 ! SAPHIR RTTOV ID
   end if
 
   channel_loop: do k = 1, n_channels
@@ -119,15 +123,12 @@ subset_loop: do while (b2o_next_subset(handle))
 
       ! Brightness temperature
 
-      ! All-sky performance saving - ignore all but 8 AMSU-A channels
-      if (lallsky .and. satinst == 3 .and. (k>7) .and. (k/=15)) cycle channel_loop
-
       jobs = jobs + 1
 
       body(jobs,j_varno) = g_rawbt
       body(jobs,j_vertco_type) = g_tovs_cha
       body(jobs,j_obsvalue) = b2o_get_real(handle, 012063, rank=k)
-      if (satinst == 3 .or. (satinst == 11 .and. lallsky)) then ! AMSU-A or MHS in allsky
+      if (satinst == 3 .or. (satinst == 11 .and. lallsky) .or. satinst == 941) then ! SAPHIR, AMSU-A or MHS in allsky
         body(jobs,j_press) = k
       else if (.not.b2o_is_missing(handle, 002150, rank=k)) then
         body(jobs,j_press) = b2o_get_real(handle, 002150, rank=k)
@@ -171,8 +172,21 @@ subset_loop: do while (b2o_next_subset(handle))
    &   sat(iobs,k_gen_centre),sat(iobs,k_gen_subcentre),&
    &   sat(iobs,k_satid))
 
-  sat(iobs,k_zenith) = b2o_get_real(handle, 007024)
-  sat(iobs,k_azimuth) = b2o_get_real(handle, 005021)
+  if (.not.b2o_is_missing(handle, 007024)) then
+    sat(iobs,k_zenith) = b2o_get_real(handle, 007024)
+  elseif (.not.b2o_is_missing(handle, 025081)) then
+    sat(iobs,k_zenith) = b2o_get_real(handle, 025081)
+  else
+    satinst=-1
+  endif
+
+  if(satinst/=941) then
+    sat(iobs,k_azimuth) = b2o_get_real(handle, 005021)
+  else
+    ! SAPHIR quick workaround for lack of azimuth angle (it doesn't matter
+    ! too much because even channel 6 is essentially insensitive to the surface)
+    sat(iobs,k_azimuth) = 0.0
+  endif
 
   if (b2o_is_missing(handle, 007025)) then
     call b2o_solar_zenith(hdr(iobs,i_date), hdr(iobs,i_time), lat, lon, sat(iobs,k_solar_zenith))
@@ -185,6 +199,25 @@ subset_loop: do while (b2o_next_subset(handle))
   else
     sat(iobs,k_solar_azimuth) = b2o_get_real(handle, 005022)
   end if
+
+  sat(iobs,k_zenith) = b2o_get_real(handle, 007024)
+
+  ! Handle cases of strange azimuth angles
+  ! All global NOAA data and the non-AAPP EARS/RARS stations provide
+  ! "relative azimuth" angle
+  if (   (satid > 205 .and. satid < 224 .and. sat(iobs,k_datastream) == 0) &
+   & .or.(sat(iobs,k_datastream) > 0 &
+   &      .and. (     sat(iobs,k_gen_subcentre) == 70 & ! Monterey
+   &             .or. sat(iobs,k_gen_subcentre) == 80 & ! Wallops
+   &             .or. sat(iobs,k_gen_subcentre) == 90 & ! Gilmore Creek
+   &             .or. sat(iobs,k_gen_subcentre) == 120& ! Ewa Beach
+   &             .or. sat(iobs,k_gen_subcentre) == 130)))then ! Miami
+    sat(iobs,k_azimuth) = b2o_get_real(handle, 005021) + sat(iobs,k_solar_azimuth)
+    if(sat(iobs,k_azimuth) > 360.0) sat(iobs,k_azimuth) = sat(iobs,k_azimuth) -  360.0
+  else
+    sat(iobs,k_azimuth) = b2o_get_real(handle, 005021)
+  endif
+
 
   rad(iobs,idx_rad%r_scanline) = b2o_get_int(handle, 005041)
   rad(iobs,idx_rad%r_scanpos) = b2o_get_int(handle, 005043)

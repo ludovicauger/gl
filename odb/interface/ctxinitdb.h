@@ -1,6 +1,6 @@
 INTERFACE
 SUBROUTINE ctxinitdb(cdname, cdretr, kversion, knmxupd, knmxenkf, knmxenda, knmxfcdiag)
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM
 implicit none
 character(len=*), intent(in) :: cdname, cdretr
 INTEGER(KIND=JPIM), intent(in) :: kversion, knmxupd, knmxenkf, knmxenda, knmxfcdiag

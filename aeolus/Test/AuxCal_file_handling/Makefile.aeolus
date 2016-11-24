@@ -4,7 +4,7 @@
 #                                                          #
 #    Written by:  Jos de Kloe/David Tan                    #
 #    created:     08-Jul-2011                              #
-#    last change: 10-Mar-2015                              #
+#    last change: 18-Jul-2016                              #
 #----------------------------------------------------------#
 
 # implemented tests:
@@ -44,7 +44,7 @@ EXPECTEDTESTOUTPUT2 = $(TESTOUTPUT2).expected
 EXPECTEDTESTOUTPUT3 = $(TESTOUTPUT3).expected
 
 DATADIR3      = ../../input_data/aux_cal
-DATAFILE3     = AE_TEST_AUX_CAL_L2_20071002T000000_20171002T000000_0001
+DATAFILE3     = AE_TEST_AUX_CAL_L2_20101002T000000_20101002T002912_0001
 DATAFILE3_HDR = $(DATAFILE3).HDR
 DATAFILE3_DBL = $(DATAFILE3).DBL
 
@@ -54,10 +54,7 @@ TEST3 = test3.done
 TEST4 = test4.done
 TEST5 = test5.done
 
-all: $(TEST1) $(TEST2) $(TEST4) $(TEST5)
-# skip this test, since the sample AuxCal file in ../../input_data/aux_cal
-# is not compatible with the IODD at the moment.
-# $(TEST3)
+all: $(TEST1) $(TEST2) $(TEST3) $(TEST4) $(TEST5)
 
 #--------------------------------------------------------------------
 # compare the new testresult with the expected testresult
@@ -144,4 +141,5 @@ clean:
 	@$(RM) $(RMFLAGS) $(TEST1) $(TEST2) $(TEST3) $(TEST4) $(TEST5) 
 	@$(RM) $(RMFLAGS) $(EXECUTABLE1) $(EXECUTABLE2)
 	@$(RM) $(RMFLAGS) *.tmp *.hexdump
+	@$(RM) $(RMFLAGS) $(EXPECTEDOUTPUTFILE1HDR) $(EXPECTEDOUTPUTFILE1DBL)
 #--------------------------------------------------------------------

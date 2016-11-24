@@ -1,4 +1,0 @@
-SUBROUTINE SUMPEXTRA
-! Obsolete; to be removed
-END SUBROUTINE SUMPEXTRA
-

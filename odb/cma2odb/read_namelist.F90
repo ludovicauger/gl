@@ -36,7 +36,7 @@ SUBROUTINE read_namelist(log_io, nml_in, whatlist)
 !-----------------------------------------------------------------------
 
 
-USE PARKIND1,   ONLY : JPIM, JPRB
+USE PARKIND1,   ONLY : JPIM
 USE YOMSTDIN
 USE YOMPARALLEL, ONLY : COLLECT_NODE, NPROCA, NPROCB, &
  & MAX_MSGLEN, MAX_MSGLAG, NTREE, LBARRIER, LMERGE

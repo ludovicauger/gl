@@ -1,6 +1,6 @@
 SUBROUTINE TURBULENCE_LAYER(YDSURF, &
  ! Input quantities
-  & KDIM, PAUX, STATE, TENDENCY, PRAD, &
+  & KDIM, PAUX, STATE, TENDENCY, PRAD, PPERT, &
  ! Input/Output quantities
   & AUXL, GEMSL, PSURF, SURFL, FLUX, PDIAG, PERTL, LLKEYS, PDDHS,  &
  ! Output tendencies
@@ -22,6 +22,7 @@ SUBROUTINE TURBULENCE_LAYER(YDSURF, &
 ! state    : Derived variable for model state
 ! tendency : D. V. for model tendencies (entering convection) from processes before 
 ! PRAD     : Derived variable for radiative quantites
+! PPERT    : Derived variable for incoming perturbations etc... 
 
 !     ==== Input/output ====
 ! AUXL     : Derived variable for local auxiliary quantities
@@ -58,6 +59,8 @@ SUBROUTINE TURBULENCE_LAYER(YDSURF, &
 !     MODIFICATIONS.
 !     --------------
 !      A. Agusti-Panareda 2015-06-10 GPP/REC flux adjustment coefficients
+!      M. Leutbecher & S.-J. Lock (Jan 2016) Introduced SPP scheme (LSPP)
+!      E. Dutra 11-Oct-2016: Add support of snow multi-layer fields from here downwards
 !-----------------------------------------------------------------------
 
 USE SURFACE_FIELDS_MIX , ONLY : TSURF
@@ -66,13 +69,14 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMPHYDER, ONLY : DIMENSION_TYPE, STATE_TYPE, AUX_TYPE, &
    & AUX_DIAG_LOCAL_TYPE, SURF_AND_MORE_TYPE, SURF_AND_MORE_LOCAL_TYPE, &
    & FLUX_TYPE, GEMS_LOCAL_TYPE, AUX_DIAG_TYPE,PERTURB_LOCAL_TYPE, &
-   & KEYS_LOCAL_TYPE, DDH_SURF_TYPE, AUX_RAD_TYPE
+   & KEYS_LOCAL_TYPE, DDH_SURF_TYPE, AUX_RAD_TYPE, PERTURB_IN_TYPE
 USE YOMPHY2  , ONLY : YRPHY2
-USE YOECLDP  , ONLY : YRECLDP, NCLDQI, NCLDQL
+USE YOECLDP  , ONLY : NCLDQI, NCLDQL
 USE YOMCTESSELDIM, ONLY: IKVTYPES,IKDHVCO2S,IKDHFCO2S,IKDHVVEGS,IKDHFVEGS
 USE YOEPHY   , ONLY : YREPHY
 USE YOMCST   , ONLY :  RCPD
 USE YOMMCC   , ONLY : YRMCC
+USE SPP_MOD  , ONLY :  YSPP
 
 !-----------------------------------------------------------------------
 
@@ -84,6 +88,7 @@ TYPE (AUX_TYPE)                , INTENT (IN)   :: PAUX
 TYPE (STATE_TYPE)              , INTENT (IN)   :: STATE
 TYPE (STATE_TYPE)              , INTENT (IN)   :: TENDENCY
 TYPE (AUX_RAD_TYPE)            , INTENT (IN)   :: PRAD
+TYPE (PERTURB_IN_TYPE)         , INTENT (IN)   :: PPERT
 TYPE (AUX_DIAG_LOCAL_TYPE)     , INTENT(INOUT) :: AUXL
 TYPE (GEMS_LOCAL_TYPE)         , INTENT(INOUT) :: GEMSL
 TYPE (SURF_AND_MORE_TYPE)      , INTENT(INOUT) :: PSURF
@@ -95,7 +100,7 @@ TYPE (KEYS_LOCAL_TYPE)         , INTENT(INOUT) :: LLKEYS
 TYPE (DDH_SURF_TYPE)           , INTENT(INOUT) :: PDDHS
 TYPE (STATE_TYPE)              , INTENT(INOUT) :: TENDENCY_LOC
 !-----------------------------------------------------------------------
-INTEGER(KIND=JPIM) :: IDUMVDF, JL
+INTEGER(KIND=JPIM) :: IDUMVDF, JL, JARP
 CHARACTER(LEN=1)  :: CLCONF
 REAL(KIND=JPRB) :: ZRCPD
 REAL(KIND=JPRB) :: ZVAR(KDIM%KLON,KDIM%KLEV), ZZINV(KDIM%KLON), ZR0VT(KDIM%KLON), ZEVAPMU(KDIM%KLON)
@@ -103,6 +108,8 @@ REAL(KIND=JPRB) :: ZAN(KDIM%KLON)                                    !CTESSEL
 REAL(KIND=JPRB) :: ZRD(KDIM%KLON)                                    !CTESSEL
 REAL(KIND=JPRB) :: ZRSOIL_STR(KDIM%KLON)                             !CTESSEL
 REAL(KIND=JPRB) :: ZDHCO2S(KDIM%KLON,IKVTYPES,IKDHVCO2S+IKDHFCO2S)   !CTESSEL
+REAL(KIND=JPRB) :: ZGP2DSPP(KDIM%KLON, YSPP%N2D)          !SPP pattern
+REAL(KIND=JPRB) :: ZSNM(KDIM%KLON,1),ZRSN(KDIM%KLON,1),ZTSN(KDIM%KLON,1)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -128,29 +135,47 @@ CLCONF='F'  !  Not needed. It just has to be anything else from 'T', so why not 
 IDUMVDF=0
 ZRCPD=1.0_JPRB/RCPD
 
+!   Stochastic variable with 0. mean and sd 1. (for the moment set to 0; 
+!   has to be in the argument list and provided by CALLPAR)
+
+DO JARP=1, YSPP%N2D
+  DO JL=KDIM%KIDIA,KDIM%KFDIA
+    ZGP2DSPP(JL,JARP)=PPERT%PGP2DSPP(JL,1,JARP)
+  ENDDO
+ENDDO
+
+! Temporary 2D snow fields for multi-layer support 
+! This should be removed once PSP_SG contains the snow multi-layer information 
+! For now it's hardcoded to only 1 layer 
+DO JL=KDIM%KIDIA,KDIM%KFDIA 
+  ZSNM(JL,1) = PSURF%PSP_SG(JL,YSP_SG%YF%MP9)
+  ZRSN(JL,1) = PSURF%PSP_SG(JL,YSP_SG%YR%MP9)
+  ZTSN(JL,1) = PSURF%PSP_SG(JL,YSP_SG%YT%MP9)
+ENDDO
+
 !*         1.     UNROLL THE DERIVED STRUCTURES AND CALL VDFMAINS
 
   CALL VDFOUTER (CLCONF,&
     & KDIM%KIDIA  , KDIM%KFDIA  , KDIM%KLON   , KDIM%KLEV   , KDIM%KLEVS  , KDIM%KTILES , IKVTYPES, &
     & GEMSL%ITRAC  , KDIM%KLEVSN , KDIM%KLEVI  , KDIM%KDHVTLS, KDIM%KDHFTLS, KDIM%KDHVTSS, KDIM%KDHFTSS, &
     & KDIM%KDHVTTS, KDIM%KDHFTTS, KDIM%KDHVTIS, KDIM%KDHFTIS, &
-    & IKDHVCO2S,IKDHFCO2S,IKDHVVEGS,IKDHFVEGS,&
+    & IKDHVCO2S,IKDHFCO2S,IKDHVVEGS,IKDHFVEGS, YSPP%N2D,&
     & TSPHY  , PSURF%ITVL   , PSURF%ITVH   , IDUMVDF, PSURF%PCVL   , PSURF%PCVH   , &
-    & PSURF%PLAIL  , PSURF%PLAIH  , PSURF%PSP_SG(:,YSP_SG%YF%MP9),PSURF%PSP_SG(:,YSP_SG%YR%MP9), PAUX%PMU0 , SURFL%ZHSDFOR, &
+    & PSURF%PLAIL  , PSURF%PLAIH  , ZSNM(:,:),ZRSN(:,:), PAUX%PMU0 , SURFL%ZHSDFOR, &
     !  & ZR0VT  , &
     & state%u     , state%v     , state%T     , state%q     , &
     & state%cld(:,:,NCLDQL) , state%cld(:,:,NCLDQI) , state%a , GEMSL%ZCEN   , &
     & PAUX%PAPRS  , PAUX%PAPRSF , PAUX%PGEOM1 , PAUX%PGEOMH , PAUX%PGELAT , PSURF%PSP_RR(:,YSP_RR%YT%MP9) , &
     & PSURF%PSP_SB(:,:,YSP_SB%YT%MP9) , PSURF%PSP_SB(:,:,YSP_SB%YQ%MP9)   , &
     & FLUX%PFRSO(:,KDIM%KLEV)   , FLUX%PFRTH(:,KDIM%KLEV)   , PSURF%PEMIS  , PRAD%PHRLW  , PRAD%PHRSW  , &
-    & PSURF%PSP_SG(:,YSP_SG%YT%MP9)    , PSURF%PSP_SB(:,:,YSP_SB%YTL%MP9) , &
+    & ZTSN(:,:)    , PSURF%PSP_SB(:,:,YSP_SB%YTL%MP9) , &
     & PSURF%PSP_SL(:,YSP_SL%YLICD%MP9) , PSURF%PSP_SL(:,YSP_SL%YLICT%MP9) , &
     & PSURF%PSP_SL(:,YSP_SL%YLMLT%MP9) , &
     & PSURF%PSD_VF(:,YSD_VF%YSST%MP)   , PSURF%ISOTY  , SURFL%ZFRTI  , SURFL%ZALBTI , SURFL%ZWLMX  , &
     & PSURF%PSD_WS(:,YSD_WS%YCHAR%MP)  , PSURF%PSD_VF(:,YSD_VF%YUCUR%MP), PSURF%PSD_VF(:,YSD_VF%YVCUR%MP), &
     & PSURF%PSD_WS(:,YSD_WS%YUSTOKES%MP),PSURF%PSD_WS(:,YSD_WS%YVSTOKES%MP), &
-    & AUXL%ZTSKRAD, GEMSL%ZCFLX  , AUXL%ZSOTEU , AUXL%ZSOTEV , AUXL%ZSOBETA, &
-    & SURFL%ZTHKICE, SURFL%ZSNTICE, &
+    & AUXL%ZTSKRAD, GEMSL%ZCFLX , GEMSL%ZDDVLC, AUXL%ZSOTEU , AUXL%ZSOTEV , AUXL%ZSOBETA, &
+    & SURFL%ZTHKICE, SURFL%ZSNTICE, ZGP2DSPP, &
     & LNEMOLIMTHK, &
     ! OUTPUT
     & GEMSL%ZAZ0M  , GEMSL%ZAZ0H  , &
@@ -175,7 +200,7 @@ ZRCPD=1.0_JPRB/RCPD
     & FLUX%PDIFTS , FLUX%PDIFTQ , FLUX%PDIFTL , FLUX%PDIFTI , FLUX%PSTRTU , FLUX%PSTRTV , FLUX%PTOFDU , FLUX%PTOFDV , &
     & FLUX%PSTRDU , FLUX%PSTRDV , PDIAG%Pkh_vdf, &
     & ZAN    , PSURF%PSD_VD(:,YSD_VD%YIGPP%MP)    , ZRD    , ZRSOIL_STR    , &
-    & PSURF%PSD_VD(:,YSD_VD%YIREC%MP), PSURF%PSD_VD(:,YSD_VD%YINEE%MP), & 
+    & PSURF%PSD_VD(:,YSD_VD%YIREC%MP), PSURF%PSD_VD(:,YSD_VD%YINEE%MP), GEMSL%ZCFLXO, & 
     ! DDH OUTPUTS
     & PDDHS%PDHTLS , PDDHS%PDHTSS , PDDHS%PDHTTS , PDDHS%PDHTIS, &
     & ZDHCO2S, SURFL%ZDHVEGS, &

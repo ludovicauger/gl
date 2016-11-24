@@ -92,10 +92,14 @@ int main(int argc, char **argv)
       printf("\nError parsing file %s\n", xmlFile);
       closeup (error);
    }
-	
+
+   /* duration is not always reproducible, so we need an ignore here
+      for the difftool */
    duration = ((long)stop-(long)start)/1000;
+   printf("\nDIFFTOOLIGNORE\n");
    printf("\nFile %s loaded OK: %d ms\n", xmlFile, duration);
-   
+   printf("\nDIFFTOOLENDIGNORE\n");
+     
    /* Reading first element as string  */
    /* -------------------------------- */
    printf ( "\n*** Reading element as string ***" );

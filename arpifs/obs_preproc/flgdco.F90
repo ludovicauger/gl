@@ -37,7 +37,7 @@ SUBROUTINE FLGDCO(KOBS,KBODY,KRDBMX,KFLAGS)
 !        R. E. Kathib 28 Aug 2009 : Optimization (Inlining of NFLGDSE: keyword=first and depar)
 !     ------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM, JPRB
+USE PARKIND1 , ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT, NULERR
 USE YOMANCS  , ONLY : RDEGREES

@@ -1,0 +1,1 @@
+../ddl/getactive_hdr2scatt_body.sql

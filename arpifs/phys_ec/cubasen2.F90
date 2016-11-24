@@ -5,7 +5,7 @@ SUBROUTINE CUBASEN2 &
  & PQHFL,    PAHFS,&
  & PTEN,     PQEN,     PQSEN,    PGEO,&
  & PTU,      PQU,      PLU,&
- & PBUOH,    PWUBASE,  PLGLAC,   PQPRCV,&
+ & PBUOH,    PWUBASE,  PLGLAC,   PQPRCV,  PCAPE,&
  & KTYPE,    KLAB,     LDCUM,    LDSC,&
  & KCBOT,    KBOTSC,   KCTOP,    KSTUP,&
  & PTU5,     PQU5,     PLU5,&
@@ -14,7 +14,7 @@ SUBROUTINE CUBASEN2 &
  & PFACT35,  PFACT45,  PFACT55,  PWS5,&   
  & PKHVFL5,  PUST5,    PWUBASE5, PWORK15,  PWORK15T,&  
  & KCBOT5,   KLAB5,    LDCUM5,   LDTEST15,&
- & LDGO_ON5, LDMIDTEST5 )  
+ & LDGO_ON5, LDMIDTEST5, LDCAPETEST5 )  
 
 !          THIS ROUTINE CALCULATES CLOUD BASE FIELDS
 !          CLOUD BASE HEIGHT AND CLOUD TOP HEIGHT
@@ -103,6 +103,7 @@ SUBROUTINE CUBASEN2 &
 !    *PBUOH*       BUOYANCY ON HALF LEVELS                       M/S2
 !    *PLGLAC*      FROZEN CLOUD WATER CONTENT                   KG/KG 
 !    *PQPRCV*      CONVECTIVE PRECIPITATION CONTENT             KG/KG 
+!    *PCAPE*       CONVECTIVE AVAILABLE POTENTIAL ENERGY        J/KG 
 
 !          EXTERNALS
 !          ---------
@@ -115,6 +116,7 @@ SUBROUTINE CUBASEN2 &
 !          P.Lopez      11-Apr-2007 Optimization (LDCVOPT)
 !          P.Lopez      19-Oct-2007 Revised version to improve match to Tiedtke scheme
 !          A.Geer       01-OCt-2008 LDRAIN1D name change to reflect usage
+!          P.Lopez      15-Oct-2015 Added CAPE computation (excl. liquid water loading)
 
 !----------------------------------------------------------------------
 
@@ -151,6 +153,7 @@ REAL(KIND=JPRB)    ,INTENT(OUT)   :: PBUOH(KLON,KLEV)
 REAL(KIND=JPRB)    ,INTENT(OUT)   :: PWUBASE(KLON) 
 REAL(KIND=JPRB)    ,INTENT(OUT)   :: PLGLAC(KLON,KLEV) 
 REAL(KIND=JPRB)    ,INTENT(OUT)   :: PQPRCV(KLON,KLEV) 
+REAL(KIND=JPRB)    ,INTENT(OUT)   :: PCAPE(KLON) 
 INTEGER(KIND=JPIM) ,INTENT(OUT)   :: KTYPE(KLON) 
 INTEGER(KIND=JPIM) ,INTENT(OUT)   :: KLAB(KLON,KLEV) 
 LOGICAL            ,INTENT(OUT)   :: LDCUM(KLON) 
@@ -186,6 +189,7 @@ LOGICAL            ,INTENT(OUT)   :: LDCUM5 (KLON)
 LOGICAL            ,INTENT(OUT)   :: LDTEST15(KLON,KLEV)
 LOGICAL            ,INTENT(OUT)   :: LDGO_ON5(KLON,KLEV)
 LOGICAL            ,INTENT(OUT)   :: LDMIDTEST5(KLON,KLEV)
+LOGICAL            ,INTENT(OUT)   :: LDCAPETEST5(KLON,KLEV)
 
 !             LOCAL STORAGE
 !             ----- -------
@@ -194,6 +198,7 @@ LOGICAL ::   LLGO_ON(KLON),  LLMID(KLON)
 
 INTEGER(KIND=JPIM) :: IKSTART, JK, JL, IKB, JKK, JKT1
 
+REAL(KIND=JPRB)    :: ZCAPE(KLON)
 REAL(KIND=JPRB)    :: ZSENH(KLON,KLEV+1),  ZSUH(KLON,KLEV),&
                     & ZWU2H(KLON,KLEV)  
 
@@ -228,7 +233,7 @@ REAL(KIND=JPRB) :: ZTVENH    ! ENVIRONMENT VIRTUAL TEMPERATURE AT HALF LEVELS (K
 REAL(KIND=JPRB) :: ZTVUH     ! UPDRAFT VIRTUAL TEMPERATURE AT HALF LEVELS     (K)
 REAL(KIND=JPRB) :: ZWORK1, ZWORK2, ZRCPD, ZFACT3, ZFACT4, ZFACT5
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-LOGICAL         :: LLTEST1
+LOGICAL         :: LLTEST1, LLTEST2
 
 #include "cupdra.intfb.h"
 
@@ -251,6 +256,7 @@ ENDDO
  
 DO JL=KIDIA,KFDIA
   PWUBASE(JL)=0.0_JPRB
+  PCAPE(JL)=0.0_JPRB
 ENDDO
 
 DO JK=1,KLEV
@@ -284,6 +290,7 @@ IF (LDCVOPT) THEN
       LDTEST15(JL,JK)=.FALSE.
       LDMIDTEST5(JL,JK)=.FALSE.
       LDGO_ON5(JL,JK)=.FALSE.
+      LDCAPETEST5(JL,JK)=.FALSE.
     ENDDO
   ENDDO
   DO JL=KIDIA,KFDIA
@@ -499,7 +506,7 @@ DO JK=KLEV-1,JKT1,-1
      & PQENH,    PGEOH,    PAPH,     PQSEN,&
      & ZTU,      ZQU,      ZLU,&
      & ZSENH,    ZZWU2H,   ZZSUH,&
-     & ZBUOH,    ZLGLAC,   ZQPRCV,&
+     & ZBUOH,    ZLGLAC,   ZQPRCV,   ZCAPE,&
      & ILAB,     LLCUM,    LLSC,     ICBOT,&
      & IBOTSC,   ICTOP,    ISTUP  )  
 
@@ -530,6 +537,16 @@ DO JK=KLEV-1,JKT1,-1
           KSTUP(JL)=ISTUP(JL)
           IF (IKSTART < KLEV-1) LLFOUND_CV(JL)=.TRUE.         
         ENDIF
+      ENDIF
+    ENDDO
+
+! Update CAPE as maximum over all departure levels.
+    DO JL=KIDIA,KFDIA
+      LLTEST2=(LLCUM(JL) .AND. ZCAPE(JL) > PCAPE(JL))
+! Store trajectory for adjoint (to save time in CUBASEN2AD)
+      IF (LDCVOPT) LDCAPETEST5(JL,JK)=LLTEST2
+      IF (LLTEST2) THEN
+        PCAPE(JL) = ZCAPE(JL)
       ENDIF
     ENDDO
 

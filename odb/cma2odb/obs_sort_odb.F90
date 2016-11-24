@@ -1,7 +1,7 @@
 SUBROUTINE obs_sort_odb(log_io, knumtsl)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPIM, JPRD
+USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 USE PARKIND2  ,ONLY : JPRH
 #include "yomdb_defs.h"
 
@@ -44,7 +44,7 @@ INTEGER(KIND=JPIM) :: owner_proc, dest_proc, obstype
 INTEGER(KIND=JPIM) :: jj, kupdated, proc_entry, nn
 INTEGER(KIND=JPIM) :: split_box(4,vnprocA,vnprocB,knumtsl)
 INTEGER(KIND=JPIM) :: number_of_obs_per_box(vnprocA,vnprocB,knumtsl)
-REAL(KIND=JPRB)    :: box_weight(vnprocA,vnprocB,knumtsl)
+REAL(KIND=JPRD)    :: box_weight(vnprocA,vnprocB,knumtsl)
 
 INTEGER(KIND=JPIM) :: iper_tslot(knumtsl)
 INTEGER(KIND=JPIM) :: iper_tslot_obstype(JPMXOTP,knumtsl)
@@ -61,8 +61,8 @@ INTEGER(KIND=JPIM) :: init_ref_time, obs_ref_time, tmp_time
 INTEGER(KIND=JPIM) :: mkey(2)
 !--INTEGER(KIND=JPIM) :: local_number_of_obs_per_box(vnprocA,vnprocB,knumtsl,JPMXOTP+igrps)
 INTEGER(KIND=JPIM), allocatable :: local_number_of_obs_per_box(:,:,:,:)
-!--REAL(KIND=JPRB) ::    local_box_weight(vnprocA,vnprocB,knumtsl,JPMXOTP+igrps)
-REAL(KIND=JPRB), allocatable ::    local_box_weight(:,:,:,:)
+!--REAL(KIND=JPRD) ::    local_box_weight(vnprocA,vnprocB,knumtsl,JPMXOTP+igrps)
+REAL(KIND=JPRD), allocatable ::    local_box_weight(:,:,:,:)
 character(len=1) ::  CLobs_distribution_info
 logical :: LLprint_obs_distribution_info, LLrememba
 INTEGER(KIND=JPIM) :: psj, psjj, ps_grps
@@ -72,7 +72,7 @@ INTEGER(KIND=JPIM) :: it, iwtmethod, ix, iy
 INTEGER(KIND=JPIM), allocatable :: unique_idx(:), thegrp(:)
 INTEGER(KIND=JPIM) :: igrps, jgrp, irefval
 INTEGER(KIND=JPIM) :: k1,k2,k3,k4,k5,k6,k7,k8
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 #include "timerdefs.func.h"
 

@@ -21,4 +21,5 @@ CREATE VIEW obsort_hdr2radiance_body AS
      AND (radiance_body.len@radiance > 0)
      AND ((obstype = $satem OR obstype = $allsky)
            AND (codetype = $ssmi OR codetype = $atovs))
+     ORDERBY seqno
 ;

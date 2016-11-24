@@ -1,6 +1,6 @@
 SUBROUTINE memory_usage(log_io, label, nitems, bytes_per_item)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM
 
 IMPLICIT NONE
 

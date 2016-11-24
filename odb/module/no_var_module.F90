@@ -1,5 +1,5 @@
  MODULE no_var_module
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM
 
   implicit none
 

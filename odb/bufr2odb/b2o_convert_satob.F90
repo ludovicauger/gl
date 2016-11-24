@@ -250,17 +250,12 @@ subroutine set_variable(handle, descriptor, varno, obsvalue)
     integer(kind=4) :: vertco_type
     integer(kind=4) :: vertco_desc
     integer(kind=4) :: rdbflag
-    real(kind=8) :: press
     real(kind=8) :: obsvalue_
     real(kind=8) :: hook_handle
 
     if (lhook) call dr_hook("b2o_convert_satob:set_variable", 0, hook_handle)
 
     jobs = jobs + 1
-
-    rdbflag = 0
-    press = 0.0_b2o_double
-    obsvalue_ = -nvind
 
     if (b2o_is_present(handle, 007002)) then
         vertco_type = g_gpheight
@@ -276,15 +271,14 @@ subroutine set_variable(handle, descriptor, varno, obsvalue)
         call b2o_exit(2)
     end if
 
+    rdbflag = 0
     call b2o_get_rdbflag(handle, vertco_desc, 27, rdbflag)
+    call b2o_get_rdbflag(handle, descriptor, 12, rdbflag)
 
-    if (descriptor /= 0) then
-        call b2o_get_rdbflag(handle, descriptor, 12, rdbflag)
-        if (present(obsvalue)) then
-            obsvalue_ = obsvalue
-        else
-            obsvalue_ = b2o_get_real(handle, descriptor)
-        end if
+    if (present(obsvalue)) then
+        obsvalue_ = obsvalue
+    else
+        obsvalue_ = b2o_get_real(handle, descriptor)
     end if
 
     body(jobs,j_varno) = varno

@@ -1,7 +1,7 @@
 !OPTIONS NOOPT
 SUBROUTINE allocate_msg(log_io,array_name,its_bytelen,its_size,its_shape)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM
 
 USE YOMPARALLEL, ONLY : MYPROC
 USE YOMSTDIN , ONLY : NULOUT

@@ -96,4 +96,39 @@ integer :: days_since_beginning_of_the_year(13)=(/0,31, 59, 90, 120, 151, 181,21
 
 end subroutine date_year
 
+subroutine solar_elevation(udate,utime,zlon,zlat,zsun_elevation)
+
+integer, intent(inout) :: utime, udate
+real, intent(out)   :: zsun_elevation
+integer             :: idays_per_yy
+integer :: stime
+
+real, intent(inout)    :: zlat, zlon
+real :: hour_angle
+real :: zsun_decl, zd
+real :: rpi=3.14159265358979
+
+  call utc_to_solartime(udate,utime,zlon,stime)
+
+  hour_angle=15*(stime-12)
+
+  call date_year(udate, idays_per_yy)
+
+  !zd=(idays_per_yy-81)*360./365.
+  !zd=asin(sind(23.45)*sind(zd))
+  !zsun_decl=zd*180/rpi
+
+  !zsun_elevation=asin(sind(zsun_decl)*sind(zlat)+cosd(zsun_decl)*&
+  !      &cosd(zlat)*cosd(hour_angle))
+
+  zd=(idays_per_yy-81)*360./365.
+  zd=asin(sin(0.4092)*sin(zd*rpi/180.))
+
+  zsun_elevation=asin(sin(zsun_decl)*sin(zlat*rpi/180.)+cos(zsun_decl)*&
+        &cos(zlat*rpi/180)*cos(hour_angle*rpi/180.))
+  zsun_elevation=zsun_elevation*180./rpi
+
+
+end subroutine solar_elevation
+
 end module obstat_funcs

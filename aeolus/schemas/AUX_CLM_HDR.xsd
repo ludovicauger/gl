@@ -6,12 +6,13 @@
     Modifications:
       J. de Kloe  22-Sep-2008 initial version (copy of AUX_RBC_HDR.xsd)
       J. de Kloe  06-Mar-2015 add schema versioning
-
+      J. de Kloe  09-Jun-2016 Increase xmlns to 02.30                           
+      
 ==========================================================================-->
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" 
            xmlns:clmhdr="http://www.esa.int/schemas/ae/AUX_CLM_L2"
            targetNamespace="http://www.esa.int/schemas/ae/AUX_CLM_L2"
-	   version="02.20"
+	   version="02.30"
            elementFormDefault="qualified" attributeFormDefault="unqualified">
 
 <!-- include the schema definition for the standard Earth Explorer types -->

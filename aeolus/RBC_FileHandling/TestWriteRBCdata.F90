@@ -20,6 +20,7 @@ program TestWriteRBCdata
   !     06-Jul-2011  J. de Kloe  phase out verbosity module
   !     14-Nov-2012  J. de Kloe  remove unused use imports
   !     27-Feb-2014  J. de Kloe  adapt to changes in DirectBinary module
+  !     08-Jan-2015  M. Rennie   Adapt to AUX_RBC v3.2
   !
   !  #]
   !  #[ Modules used
@@ -35,7 +36,7 @@ program TestWriteRBCdata
   USE Logging, only: program_abort
   USE Numerics, only: r8_
   USE EE_CFI_Datatypes, only: IntAs, PrintDateTime, SetDateTime, &
-                              IntAl, &
+                              IntAl, IntAus, &
                               FAdoxy, &
                               DateTimeType,Construct_KVT_DateTime, &
                               maxlen_datetime_kvt, IncrementDateTime
@@ -69,6 +70,9 @@ program TestWriteRBCdata
   real(r8_)        :: T_min  ! in [K]
   real(r8_)        :: T_max  ! in [K]
   !
+  real(FAdoxy)     :: FSR
+  integer(IntAus)  :: USR
+  integer(IntAus)  :: df  
   real(FAdoxy)     :: Laser_Freq_Offset_Start
   real(FAdoxy)     :: Laser_Freq_Offset_Stop
   integer(IntAl)   :: Total_Num_of_Observations
@@ -149,6 +153,9 @@ program TestWriteRBCdata
   T_min          =  273._r8_! in [K]
   T_max          =  273._r8_! in [K]
   !
+  FSR            =  10.938  ! in [GHz]
+  USR            =  1594    ! in [MHz]
+  df             =  25      ! in [MHz]
   Laser_Freq_Offset_Start       = 0._r8_ ! in [Mhz]
   Laser_Freq_Offset_Stop        = 0._r8_ ! in [Mhz]
   Total_Num_of_Observations     = 0
@@ -173,6 +180,7 @@ program TestWriteRBCdata
        proc_stage, proc_center, product_err, &             ! MPH inputs
        Num_P, Num_T, Num_F, Num_FP, Num_fd, Num_RR, &      ! SPH inputs
        P_min, P_max, T_min, T_max, &                       ! SPH inputs
+       FSR, USR, df, &                                     ! SPH inputs
        Laser_Freq_Offset_Start, Laser_Freq_Offset_Stop,&   ! Ditto
        Total_Num_of_Observations,&
        Total_Num_of_Measurements,&

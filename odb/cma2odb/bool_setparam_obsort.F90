@@ -2,7 +2,7 @@ SUBROUTINE bool_setparam_obsort(&
      &log_io, symbol_name, boolean_value, error_code)
 
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM
 
 USE YOMSTDIN , ONLY : VERIFY_RUN,DUPLICATE_CHECK,TIMERANGE_CHECK,&
             &CLUSTER_CHECK,TIMECLUSTER_CHECK,OUT_OF_CORE_ECMA,&

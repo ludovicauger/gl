@@ -4,7 +4,7 @@ SUBROUTINE DISTRIBUTE_ODB(log_io, dbase, &
                        kandat, kantim, knmxupd, &
                        ktbmar, ktfmar, &
                        num_time_slots)
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM
 
 implicit none
 

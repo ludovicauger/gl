@@ -16,6 +16,7 @@ program TestBufrWrapper
   ! 02-Nov-2012 J. de Kloe remove unused use imports
   ! 01-Apr-2014 J. de Kloe add call to preload subroutine
   ! 11-Jun-2015 J. de Kloe adapt to some renamed descriptors
+  ! 12-Aug-2015 J. de Kloe adapt to changed interface
   !
   !  #]
   !  #[ modules used
@@ -224,7 +225,7 @@ program TestBufrWrapper
            BOBSTYPE,&
            BSUBTYPE_L1B,&
            BTABLE_LOCAL_VERSION,&
-           year,month,day,hour,minute,&
+           year,month,day,hour,minute,second,&
            BTABLE_MASTER,&
            BTABLE_MASTER_VERSION,&
            BCODE_SUBCENTRE,&

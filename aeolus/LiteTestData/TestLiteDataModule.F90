@@ -17,12 +17,15 @@ program TestLiteDataModule
   !     04-Jan-2012 J. de Kloe   adapted to changes in workingdata
   !     26-Jan-2012 J. de Kloe   adapted to changes in workingdata
   !     02-Nov-2012 J. de Kloe   remove unused use imports
+  !     06-Nov-2015 J. de Kloe   add some test code to test the new
+  !                              Fill_WorkingData_With_LIPASdata routine
   !
   !  #]
   !  #[ Modules used:
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE LiteDataModule, only: Fill_WorkingData_with_Lite_Data,&
-                            Get_Nr_available_BRCs, AddDummyLatLonData
+  USE LiteDataModule, only: Fill_WorkingData_With_Lite_old, &
+       Fill_WorkingData_With_LIPASdata, &
+       get_dimensions, AddDummyLatLonData, Check_is_LIPAS
   USE MolScat, only: InitMolScatModule, get_ref_mol_scat
   ! a routine to define the globally used L2B data struct
   USE Working_DataStructure, only: WorkingDataType, &
@@ -47,9 +50,11 @@ program TestLiteDataModule
   integer            :: m, r
   real(r8_)          :: alt_mid, beta_m
   character(len=maxlen_DateTime_KVT) :: txt_DateTime_KVT
-
-  integer, parameter :: N_Meas             = 67
-
+  logical            :: is_LIPAS
+  integer            :: nr_of_BRCs_in_file
+  integer            :: nr_of_measurements_in_file
+  integer            :: nr_of_range_gates_in_file
+  
   ! a struct to hold all necessary data for the processor
   TYPE(WorkingDataType), save :: WorkingData
 
@@ -57,32 +62,49 @@ program TestLiteDataModule
   !  #[ program code
   print *,"running testprogram: TestLiteDataModule"
 
+  filename = "backscatterdata.dat"
+
+  call Check_is_LIPAS(filename, is_LIPAS, error_flag)
+  IF (error_flag .ne. no_error) &
+       call program_abort(error_flag,"Check_is_LIPAS")
+  print *,"is_LIPAS = ", is_LIPAS
+  
+  print *,"testing subroutine: get_dimensions"
+  call get_dimensions(filename, nr_of_BRCs_in_file, &
+       nr_of_measurements_in_file, nr_of_range_gates_in_file, error_flag)
+  IF (error_flag .ne. no_error) &
+       call program_abort(error_flag,"get_dimensions")
+  print *,"nr_of_BRCs_in_file = ", nr_of_BRCs_in_file
+  print *,"nr_of_measurements_in_file = ", nr_of_measurements_in_file
+  print *,"nr_of_range_gates_in_file = ", nr_of_range_gates_in_file
+
   ! initialise the modules used by the program
   call InitWorkingData(WorkingData)
 
-  call AllocateMeasLevelData(WorkingData, N_meas, error_flag)
+  call AllocateMeasLevelData(WorkingData, nr_of_measurements_in_file, &
+                             error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"AllocateMeasLevelData")
 
   call InitMolScatModule()
 
-  filename = "backscatterdata.dat"
-
-  print *,"testing subroutine: Get_Nr_available_BRCs"
-  call Get_Nr_available_BRCs(filename,nr_BRCs_available,error_flag)
-  IF (error_flag .ne. no_error) &
-       call program_abort(error_flag,"Get_Nr_available_BRCs")
-  print *,"nr_BRCs_available = ",nr_BRCs_available
-
   ! loop over all BRCs in the file
   print *,"testing subroutine: Fill_WorkingData_With_Lite_Data"
   read_which_BRC = 1
-  call Fill_WorkingData_With_Lite_Data(WorkingData, filename, read_which_BRC, &
-                                       nr_BRCs_available, error_flag)
-  IF (error_flag .ne. no_error) &
-       call program_abort(error_flag,"Fill_WorkingData_With_Lite_Data")
 
-  print *,"Lite data was successfully read"
+  if (is_LIPAS) then
+     call Fill_WorkingData_With_LIPASdata(WorkingData, filename, &
+                 read_which_BRC, nr_BRCs_available, error_flag)
+     IF (error_flag .ne. no_error) &
+          call program_abort(error_flag,"Fill_WorkingData_With_LIPASdata")
+     print *,"LIPAS generated Lite data was successfully read"
+  else
+     call Fill_WorkingData_With_Lite_old(WorkingData, filename, &
+                 read_which_BRC, nr_BRCs_available, error_flag)
+     IF (error_flag .ne. no_error) &
+          call program_abort(error_flag,"Fill_WorkingData_With_Lite_old")
+     print *,"Old Lite data was successfully read"
+  end if
 
   call AddDummyLatLonData(WorkingData)
   print *,"Dummy latlon and datetime added"
@@ -139,7 +161,9 @@ program TestLiteDataModule
   print *,"ENDREALACC"
 
   ! free allocated memory when done
-  call DeleteWorkingData(WorkingData)
+  call DeleteWorkingData(WorkingData, error_flag)
+   IF (error_flag .ne. no_error) &
+        call program_abort(error_flag,"DeleteWorkingData")
 
   !  #]
 end program TestLiteDataModule

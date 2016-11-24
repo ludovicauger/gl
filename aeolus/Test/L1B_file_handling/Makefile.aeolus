@@ -1,21 +1,23 @@
-#---------------------------------------------------------------------#
-#    makefile to run the tests on the ReadL1Bdata                     #
-#    module for the ADM L2B processor                                 #
-#                                                                     #
-#    Written by:  Jos de Kloe/David Tan                               #
-#    created:     28-Jul-2005                                         #
-#                                                                     #
-#    Modifications:                                                   #
-#    17-Mar-2011 J. de Kloe  updated to new L1B v5.07 test files      #
-#    12-Apr-2011 J. de Kloe  added tests for TestWriteL1Bdata,        #
-#                            and Write_L1B_Text_Product               #
-#    13-Apr-2011 J. de Kloe  added test for TestReadAndWriteL1Bdata   #
-#    10-Nov-2011 J. de Kloe  adapted to new L1B filenames             #
-#    24-Aug-2012 J. de Kloe  adapted to new L1B filename for test C   #
-#    15-Jan-2014 J. de Kloe  adapted to new L1B filenames             #
-#    03-Mar-2015 J. de Kloe  adapted to new L1B filenames             #
-#                                                                     #
-#---------------------------------------------------------------------#
+#----------------------------------------------------------------------#
+#    makefile to run the tests on the ReadL1Bdata                      #
+#    module for the ADM L2B processor                                  #
+#                                                                      #
+#    Written by:  Jos de Kloe/David Tan                                #
+#    created:     28-Jul-2005                                          #
+#                                                                      #
+#    Modifications:                                                    #
+#    17-Mar-2011 J. de Kloe  updated to new L1B v5.07 test files       #
+#    12-Apr-2011 J. de Kloe  added tests for TestWriteL1Bdata,         #
+#                            and Write_L1B_Text_Product                #
+#    13-Apr-2011 J. de Kloe  added test for TestReadAndWriteL1Bdata    #
+#    10-Nov-2011 J. de Kloe  adapted to new L1B filenames              #
+#    24-Aug-2012 J. de Kloe  adapted to new L1B filename for test C    #
+#    15-Jan-2014 J. de Kloe  adapted to new L1B filenames              #
+#    03-Mar-2015 J. de Kloe  adapted to new L1B filenames              #
+#    03-Aug-2015 J. de Kloe  suppress unwanted error message on stdout #
+#    17-Jun-2016 J. de Kloe  adapted to new L1B filenames              #
+#                                                                      #
+#----------------------------------------------------------------------#
 
 # implemented tests:
 # run the TestReadL1Bdata program with these input test datasets:
@@ -68,7 +70,7 @@ DATAFILE_B_HDR = $(DATAFILE_B).HDR
 
 # N=30, NumBRC=104, taken from the L1B installtest dataset
 DATADIR_C  = ../../input_data/l1b_current_install_test_file/
-DATAFILE_C = AE_OPER_ALD_U_N_1B_20141002T002412059_003384000_039821_0001
+DATAFILE_C = AE_OPER_ALD_U_N_1B_20141002T001612059_003864000_039821_0001
 DATAFILE_C_DBL = $(DATAFILE_C).DBL
 DATAFILE_C_HDR = $(DATAFILE_C).HDR
 
@@ -191,9 +193,17 @@ $(TEST_RW3): $(DATAFILE_RW_TXT) $(DATAFILE_D_TXT)
 # execute the executable to be tested
 #--------------------------------------------------------------------
 # test without datafile
+# note: added this trick with extra brackets "()" and a touch command
+#       to force the command to run in a subshell, followed by a touch
+#       command that does not normally fail.
+#       This suppresses the annoying
+#           "recipe for target 'testoutput_nf.TestReadL1Bdata' failed"
+#       message that is normally issued here by the make tool on the stdout
+#       stream in stead of the stderr stream.
 $(TESTOUTPUT_NF): $(EXECUTABLE1)
 	@echo "==>an error is expected at this position"
-	@-./$(EXECUTABLE1) > $(TESTOUTPUT_NF).tmp
+	@-(./$(EXECUTABLE1) > $(TESTOUTPUT_NF).tmp ; \
+           touch $(TESTOUTPUT_NF).tmp ; );
 	@-../simplify_logging_lines $(TESTOUTPUT_NF).tmp \
                                     $(TESTOUTPUT_NF) > /dev/null
 

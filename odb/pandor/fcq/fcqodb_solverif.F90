@@ -7,7 +7,7 @@ SUBROUTINE fcqodb_solverif(CD_NOMBASE)
 
 !  - 0 -  Declaration des variables
 !----------------------------------
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDB
 USE FCQODB_MODULE
@@ -22,16 +22,16 @@ implicit none
 CHARACTER(LEN=4), INTENT(IN)     :: CD_NOMBASE 
 INTEGER(KIND=JPIM)               :: icq(30), ilela(30)
 INTEGER(KIND=jpim),DIMENSION(30) :: i_varno
-REAL(KIND=JPRB),DIMENSION(30)    :: r_obsvalue
+REAL(KIND=JPRD),DIMENSION(30)    :: r_obsvalue
 INTEGER(KIND=JPIM)               :: info(2), I_NBOBS, jobs, jw, ip, idecod, ictyp(6), jdata
 INTEGER(KIND=JPIM)               :: idatobs, iheurobs, ipass, i
 INTEGER(KIND=JPIM)               :: ivnm, iflg, idsta, idev1, icln, icql, icu 
 INTEGER(KIND=jpim)               :: SiteDep, Pmer
-REAL(KIND=JPRB)                  :: zinfo(0), zlat, zlon, Alti
+REAL(KIND=JPRD)                  :: zlat, zlon, Alti
 CHARACTER(LEN=74)                :: CL_CENTETE
 CHARACTER(LEN=8)                 :: clindic
 CHARACTER(LEN=20)                :: cdata(6)
-REAL(KIND=JPRB)                  :: ZHOOK_HANDLE
+REAL(KIND=JPRD)                  :: ZHOOK_HANDLE
 
 #include "fcqodb_fonction.func.h"
 #include "openmp_obs.h"
@@ -52,7 +52,7 @@ cdata(6) = 'SOLVERIF            ' ; ictyp(6) = 24
 boucle_data : do jdata=1,6
   info(:) = 0
   I_NBOBS = 0
-  call getdb('FCQ',0,I_NBOBS,info,0,zinfo,0,-1,-1,-1,1,ictyp(jdata),-1)  
+  call getdb('FCQ',0,I_NBOBS,info,0,-1,-1,-1,1,ictyp(jdata),-1)  
   if(I_NBOBS == 0) GOTO 100
 
   write (6,201) cdata(jdata), CLDATE, CLHEUR(1:6), I_NBOBS 
@@ -69,7 +69,7 @@ boucle_data : do jdata=1,6
     zlat       = ROBHDR(jobs,MDBLAT) * RADDEG
     zlon       = ROBHDR(jobs,MDBLON) * RADDEG
     Alti       = ROBHDR(jobs,MDBALT)
-    IF (Alti == rmdi) Alti = 99999.9_jprb
+    IF (Alti == rmdi) Alti = 99999.9_jprd
     SiteDep    = NINT(ROBHDR(jobs,MDBSTD))
     i_varno    = 0
     r_obsvalue = rmdi
@@ -177,7 +177,7 @@ boucle_data : do jdata=1,6
 
   enddo boucle_obs
 100 continue
-  call putdb('FCQ',0,I_NBOBS,info,0,zinfo,0)
+  call putdb('FCQ',0,I_NBOBS,info,0)
 enddo boucle_data
 
 IF (LHOOK) CALL DR_HOOK('FCQODB_SOLVERIF',1,ZHOOK_HANDLE)

@@ -1,5 +1,5 @@
 subroutine get_varindex(handle, h)
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 
@@ -62,9 +62,8 @@ type(b2o_handle_t), intent(inout) :: handle
 INTEGER(KIND=JPIM), intent(in)  :: h
 
 INTEGER(KIND=JPIM)              :: i
-INTEGER(KIND=JPIM)              :: rc
 CHARACTER(LEN=4)                :: c_up_no
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 !   !-- Get ODBtable components indices for hdr
 
@@ -266,12 +265,14 @@ radbodyname(1)='csr_pclear'
 radbodyname(2)='cold_nedt'
 radbodyname(3)='warm_nedt'
 radbodyname(4)='channel_qc'
+radbodyname(5)='zenith_by_channel'
 call b2o_varindex(handle, h, '@radiance_body', radbodyname(1:radbodylen), radbodyidx(1:radbodylen))
 
 idx_radbody%r_csr_pclear =radbodyidx(1)
 idx_radbody%r_cold_nedt  =radbodyidx(2)
 idx_radbody%r_warm_nedt  =radbodyidx(3)
 idx_radbody%r_channel_qc =radbodyidx(4)
+idx_radbody%r_zenith_by_channel =radbodyidx(5)
 
 !   Get ODBtable component indices for collocated imager information
 

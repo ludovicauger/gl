@@ -15,6 +15,7 @@ real(kind=b2o_double), pointer :: body(:,:)
 real(kind=b2o_double), pointer :: errstat(:,:)
 real(kind=b2o_double), pointer :: sat(:,:)
 real(kind=b2o_double), pointer :: rad(:,:)
+real(kind=b2o_double), pointer :: rad_body(:,:)
 
 real(kind=b2o_double) :: lat, lon
 
@@ -42,6 +43,7 @@ hdr => b2o_use_table(handle, "hdr")
 sat => b2o_use_table(handle, "sat")
 rad => b2o_use_table(handle, "radiance")
 body => b2o_use_table(handle, "body")
+rad_body => b2o_use_table(handle, "radiance_body")
 errstat => b2o_use_table(handle, "errstat")
 
 iobs = 0
@@ -73,7 +75,7 @@ subset_loop: do while (b2o_next_subset(handle))
   hdr(iobs,i_numlev) = n_channels
   hdr(iobs,i_sensor) = 71
 
-  chan = b2o_get_real(handle, 005042)
+  chan = b2o_get_int(handle, 005042)
   if (chan <= 9) then ! This subset contains data for channels 1-9
 
     channel_loop: do channel=1,9
@@ -83,9 +85,10 @@ subset_loop: do while (b2o_next_subset(handle))
         body(jobs,j_vertco_type) = g_tovs_cha
         body(jobs,j_press) = channel
         body(jobs,j_obsvalue) = b2o_get_real(handle, 012063, rank=channel)
-        
+        rad_body(jobs,idx_radbody%r_zenith_by_channel) = b2o_get_real(handle, 007024, rank=channel)
+
     end do channel_loop
-    
+
     ! Fill in rows for high frequency channels with missing data
     empty_channel_loop: do channel=10,13
 
@@ -115,7 +118,11 @@ subset_loop: do while (b2o_next_subset(handle))
         body(jobs,j_varno) = g_rawbt
         body(jobs,j_vertco_type) = g_tovs_cha
         body(jobs,j_press) = channel
-        body(jobs,j_obsvalue) = b2o_get_real(handle, 012063, rank=k)
+        !body(jobs,j_obsvalue) = b2o_get_real(handle, 012063, rank=k)
+        !rad_body(jobs,idx_radbody%r_zenith_by_channel) = b2o_get_real(handle, 007024, rank=k)
+        ! AJGDB correct a bug in HDF to BUFR processing by "unrotating" the channels
+        body(jobs,j_obsvalue) = b2o_get_real(handle, 012063, rank=1+modulo(k-2,4))
+        rad_body(jobs,idx_radbody%r_zenith_by_channel) = b2o_get_real(handle, 007024, rank=1+modulo(k-2,4))
         channel = channel + 1
 
     end do channel_loop2

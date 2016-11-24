@@ -71,6 +71,9 @@ MODULE Logging
   ! 26-Feb-2015 J. de Kloe report exit code of the program in a log message
   !                        during program_abort, before stopping the program
   ! 24-Jun-2015 J. de Kloe add an extra exception in logmsg()
+  ! 06-Oct-2015 J. de Kloe add another extra exception in logmsg()
+  ! 06-Nov-2015 J. de Kloe implement the custom log_science_warn type
+  ! 19-Nov-2015 J. de Kloe change log levels as suggested by PDGS
   !
   !---------------------------------------------------
   !  #]
@@ -100,6 +103,15 @@ MODULE Logging
   character(len=1), parameter :: log_warn     = "W"
   character(len=1), parameter :: log_error    = "E"
 
+  ! a custom warning type for science warnings.
+  ! this is not part of the ESA interface, but purely for science use.
+  ! It translates to log_info and prepends the text "Science Warning"
+  ! to the log message.
+  ! (this is according to what was agreed between Jos de Kloe, and
+  !  Fabio Buscaglione in a discussion following the L2B PM35
+  !  on 28-Oct-2015 at ESRIN/Frascati.)
+  character(len=1), parameter :: log_science_warn = "S"
+  
   ! possible log levels
   integer, parameter :: Log_Level_Debug    = 1
   integer, parameter :: Log_Level_Info     = 2
@@ -109,6 +121,7 @@ MODULE Logging
   integer, parameter :: Log_Level_Noop     = 99
   integer, parameter :: Log_Level_Default  = Log_Level_Debug
 
+  ! defaults
   integer, save :: Stdout_Log_Level   = Log_Level_Info
   integer, save :: Stderr_Log_Level   = Log_Level_Noop
   
@@ -288,7 +301,7 @@ contains
        error_flag = error_programming
        return
     end select
-    call logmsg(log_info,"In Init_Logging():"//&
+    call logmsg(log_progress, "In Init_Logging():"//&
              " Stdout log level set to: "//trim(Stdout_Log_Level_txt))
 
     select case (trim(Stderr_Log_Level_txt))
@@ -313,7 +326,7 @@ contains
        error_flag = error_programming
        return
     end select
-    call logmsg(log_info,"In Init_Logging():"//&
+    call logmsg(log_progress, "In Init_Logging():"//&
              " Stderr log level set to: "//&
              trim(Stderr_Log_Level_txt))
 
@@ -423,10 +436,12 @@ contains
 
     ! copy the type, to be able to switch it to "error"
     ! in case something goes wrong inside this routine
+    ! or to info in case of science warnings
     msg_type_copy = msg_type
 
     ! copy the msg_text to be able to add some text to it in case
     ! something goes wrong inside this routine
+    ! or in case of science warnings
     msg_text_copy = msg_text
 
     tmp_txt = to_lowercase(msg_text)
@@ -446,6 +461,9 @@ contains
        if (exc_pos .gt. 0) exception_found = .true.
        exc_pos = index(tmp_txt,"errorquantray")
        if (exc_pos .gt. 0) exception_found = .true.
+       exc_pos = index(tmp_txt,"error estimate of")
+       if (exc_pos .gt. 0) exception_found = .true.
+
        ! 'Stdout log level set to: ERROR' is logged in case a user only
        ! wants to see error messages in the log.
        exc_pos = index(tmp_txt,"log level set to")
@@ -461,7 +479,8 @@ contains
 
     ! sanity check: warn if the string "warn" occurs in log msgs
     ! that are not of type log_warn:
-    if (msg_type .ne. log_warn) then
+    if ( (msg_type .ne. log_warn)        .and. &
+         (msg_type .ne. log_science_warn)      ) then
        pos = index(tmp_txt,"warn")
        if (pos .gt. 0) then
           msg_text_copy = trim(msg_text_copy)//" ADDITIONAL WARNING: "//&
@@ -475,6 +494,11 @@ contains
        end if
     end if
 
+    if (msg_type .eq. log_science_warn) then
+       msg_text_copy = "Science Warning: "//trim(msg_text_copy)
+       msg_type_copy = log_info
+    end if
+    
     ! get the current date and time and construct a DateTimeString from them
     ! remark: the used stringformat for datetime is yet a little different
     ! from the already defined XML adn KVT formats, so I can't reuse 
@@ -540,11 +564,21 @@ contains
     END IF
 
     ! verify that msg_type is one of the allowed types:
-    pos = verify(msg_type,"DIPWE")
+    pos = verify(msg_type,"DIPWES")
     IF (pos .ne. 0) THEN
-       msg_text_copy = trim(msg_text)//" ERROR in logmsg(): "//&
-            "msg_type ["//msg_type//"] is not one of the allowed types "//&
-            "[DIPWE], this is a programming error ..."
+       msg_text_copy = trim(msg_text_copy)//" ERROR in logmsg(): "//&
+            "msg_type ["//msg_type//"] is not one of the allowed "//&
+            "types [DIPWES], this is a programming error ..."
+       msg_type_copy = log_error
+    END IF
+
+    ! msg_type_copy may have been altered by one of the above checks
+    ! so also checl the copied variable msg_type_copy
+    pos = verify(msg_type_copy,"DIPWES")
+    IF (pos .ne. 0) THEN
+       msg_text_copy = trim(msg_text_copy)//" ERROR in logmsg(): "//&
+            "msg_type ["//msg_type_copy//"] is not one of the allowed "//&
+            "types [DIPWES], this is a programming error ..."
        msg_type_copy = log_error
     END IF
 

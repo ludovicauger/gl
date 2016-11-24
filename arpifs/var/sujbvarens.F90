@@ -42,7 +42,7 @@ USE GEOMETRY_MOD, ONLY : GEOMETRY
 !-----------------------------------------------------------------------
 IMPLICIT NONE
 !-----------------------------------------------------------------------
-TYPE(GEOMETRY),INTENT(INOUT) :: YDGEOMETRY
+TYPE(GEOMETRY),INTENT(IN) :: YDGEOMETRY
 !-----------------------------------------------------------------------
 INTEGER(KIND=JPIM) :: IGPBLKS, I3D, I2D
 INTEGER(KIND=JPIM),ALLOCATABLE :: IGRB3(:), IGRB2(:)

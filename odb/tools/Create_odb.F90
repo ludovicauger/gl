@@ -1,5 +1,5 @@
 program create_odb
- USE PARKIND1  ,ONLY : JPIM, JPRB
+ USE PARKIND1  ,ONLY : JPIM, JPRD
  use odb_module
  USE MPL_MODULE
  implicit none
@@ -8,7 +8,7 @@ INTEGER(KIND=JPIM) :: iargs
 INTEGER(KIND=JPIM) :: h, rc, npools, nrows, ncols, jp
 INTEGER(KIND=JPIM) :: nproc, myproc
 character(len=255) :: CL_dbname, CL_npools
-real(kind=JPRB), dimension(:,:), allocatable :: x
+real(kind=JPRD), dimension(:,:), allocatable :: x
 
 CALL MPL_init(LDINFO=.FALSE.)
 nproc  = MPL_NPROC()

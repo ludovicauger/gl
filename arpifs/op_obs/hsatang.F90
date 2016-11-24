@@ -1,5 +1,4 @@
-SUBROUTINE HSATANG(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, & 
-                 & KDLEN,KLEN,KOBSTYPE,KSERIES,KCDTYP,KSATGRP,PNVANG,PZEANG,KFOVOB)
+SUBROUTINE HSATANG(SATHDR,KLEN,KOBSTYPE,KSATGRP,PNVANG,PZEANG,KFOVOB)
 
 !**** *HSATANG* - Set viewing angle and zenith angle
 
@@ -12,23 +11,13 @@ SUBROUTINE HSATANG(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, &
 
 !**   INTERFACE
 !     ---------
-!     *CALL* *HSATANG(KDLEN,KLEN,KSERIES,KCDTYP,KSATGRP,PNVANG,PZEANG)
-!     WHERE KDLEN   = First dimension, observations
 !           KLEN    = Actual number of observations
 !           KOBSTYPE= Observation type
-!           KSERIES = Series
-!           KCDTYP  = Code type
+!           ISERIES = Series
 !           KSATGRP = Satellite data group
 !           PNVANG  = Nadir viewing angle
 !           PZEANG  = Zenith angle
 !           KFOVOB  = (optional) - supply FOV for all-sky/mwave 
-
-!        HSATANG is called from HRADP/tl/ad and from mwave_obsop
-
-!**   METHOD
-!     ------
-!**   EXTERNALS
-!     ---------
 
 !**   MODIFICATIONS
 !     -------------
@@ -48,6 +37,8 @@ SUBROUTINE HSATANG(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, &
 !     LF Meunier, P Chambon 21/11/2013 :  Add SAPHIR
 !     P. Lean         29/05/14 : Add GMI
 !     C. Lupu         19/11/14 Updates to sensors and platform lists from rttov_consts
+!     N. Bormann      01/02/16 Remove re-calculation of zenith angle for HIRS
+!     A. Geer         04/08/16 Cleaning in context of OOPS refactoring
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -64,22 +55,19 @@ USE RTTOV_CONST, ONLY :INST_ID_HIRS, INST_ID_MSU, INST_ID_SSU, &
  & INST_ID_WINDSAT, INST_ID_MWTS2, INST_ID_MWHS2, NINST, &
  & PLATFORM_ID_TRMM, PLATFORM_ID_NOAA, PLATFORM_ID_DMSP, PLATFORM_ID_EOS, PLATFORM_ID_FY3, &
  & PLATFORM_ID_JPSS, PLATFORM_ID_METOP, PLATFORM_ID_CORIOLIS, PLATFORM_ID_GCOMW, PLATFORM_ID_MEGHATR, PLATFORM_ID_GPM
-USE ODB_INTERFACE, ONLY: AVIEW
+USE DBASE_VIEW_MOD, ONLY: DBASE_VIEW
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(AVIEW), INTENT(INOUT)       :: ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN
+TYPE(DBASE_VIEW), INTENT(INOUT)  :: SATHDR 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KOBSTYPE 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSERIES 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KCDTYP 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSATGRP 
-INTEGER(KIND=JPIM),INTENT(IN),OPTIONAL :: KFOVOB(KDLEN)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PNVANG(KDLEN) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZEANG(KDLEN) 
+INTEGER(KIND=JPIM),INTENT(IN),OPTIONAL :: KFOVOB(KLEN)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PNVANG(KLEN) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZEANG(KLEN) 
 
 !     ------------------------------------------------------------------
 
@@ -88,6 +76,7 @@ REAL(KIND=JPRB) :: ZRATOE
 REAL(KIND=JPRB) :: ZSWATH_WIDTH(0:NINST-1)
 REAL(KIND=JPRB) :: ZFOV_SPACING(0:NINST-1)
 INTEGER(KIND=JPIM) :: ISENSOR,JOBS,INADIRFOV
+INTEGER(KIND=JPIM) :: ICDTYP, ISERIES 
 INTEGER(KIND=JPIM) :: JFOVOB(KLEN)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -100,12 +89,12 @@ IF (LHOOK) CALL DR_HOOK('HSATANG',0,ZHOOK_HANDLE)
 ZRATOE=(ZPSATALT+RA)/RA
 
 IF( KOBSTYPE == NSATOB) THEN
+  CALL ABOR1('THIS ROUTINE SHOULD NEVER BE CALLED FOR SATOBS')
+ENDIF
 
-  !* SATOBS
-  PZEANG(1:KLEN) = SATHDR%DATA(1:KLEN,SATHDR%ZENITH_AT_SAT)
-  PNVANG(1:KLEN) = RMDI
-
-ELSE
+ICDTYP=SATGRP_TABLE(KSATGRP)%CODETYPE
+ISENSOR=SATGRP_TABLE(KSATGRP)%SENSOR
+ISERIES=SATGRP_TABLE(KSATGRP)%RTSERIES
 
   ! Get zenith angle and scan position 
   IF( PRESENT(KFOVOB) ) THEN
@@ -114,7 +103,7 @@ ELSE
     JFOVOB(1:KLEN) = KFOVOB(1:KLEN)
   ELSE
     ! From ODB
-    IF(KCDTYP == NGTHRB .OR. KCDTYP == NSSMI)THEN
+    IF(ICDTYP == NGTHRB .OR. ICDTYP == NSSMI)THEN
       PZEANG(1:KLEN) =      SATHDR%DATA(1:KLEN,SATHDR%ZENITH_AT_SAT)
       JFOVOB(1:KLEN) = NINT(SATHDR%DATA(1:KLEN,SATHDR%SCANPOS_AT_RADIANCE))   
     ELSE
@@ -122,8 +111,6 @@ ELSE
       JFOVOB(1:KLEN) = 0
     ENDIF
   ENDIF
-
-  ISENSOR=SATGRP_TABLE(KSATGRP)%SENSOR
 
   ! Microwave imager zenith angles (where not available in BUFR data)
   SELECT CASE(ISENSOR)
@@ -136,11 +123,11 @@ ELSE
   END SELECT
 
   ! Compute instrument viewing angle
-  SELECT CASE(KSERIES)
+  SELECT CASE(ISERIES)
   CASE(PLATFORM_ID_NOAA,PLATFORM_ID_DMSP,PLATFORM_ID_EOS,PLATFORM_ID_METOP,PLATFORM_ID_TRMM,&
     &  PLATFORM_ID_CORIOLIS,PLATFORM_ID_FY3,PLATFORM_ID_JPSS, PLATFORM_ID_MEGHATR, PLATFORM_ID_GCOMW, PLATFORM_ID_GPM)
 
-    IF(KCDTYP == NGTHRB .OR. KCDTYP == NSSMI) THEN
+    IF(ICDTYP == NGTHRB .OR. ICDTYP == NSSMI) THEN
 
       IF (ISENSOR == INST_ID_IASI .OR. ISENSOR == INST_ID_CRIS) THEN
 
@@ -237,19 +224,13 @@ ELSE
        & .AND. ISENSOR /= INST_ID_CRIS) THEN
 
         ! Fix for HIRS (by elimination ..?) that computes zenith angle from viewing angle 
-        IF( (KSERIES == PLATFORM_ID_NOAA .AND. SATGRP_TABLE(KSATGRP)%RTID < 16) .OR. &
-            &  KSERIES == PLATFORM_ID_METOP .OR. KSERIES == PLATFORM_ID_MEGHATR .OR. &
-            &  KSERIES == PLATFORM_ID_FY3) THEN  
+        IF( (ISERIES == PLATFORM_ID_NOAA .AND. SATGRP_TABLE(KSATGRP)%RTID < 16) .OR. &
+            &  ISERIES == PLATFORM_ID_FY3 . OR. &
+            &  ISERIES == PLATFORM_ID_MEGHATR) THEN  
           DO JOBS = 1,KLEN
             PZEANG(JOBS) = ABS(ASIN(SIN(PNVANG(JOBS)*RADIANS)*ZRATOE))*RDEGREES
           ENDDO
         ENDIF  
-
-        ! This possibility was present in the previous code but probably never used. This
-        ! if block can be deleted at cycle 38 if it never gets called.
-        IF( KSERIES == PLATFORM_ID_EOS .AND. ISENSOR /= INST_ID_AIRS .AND. ISENSOR /= INST_ID_AMSRE .AND. ISENSOR /= INST_ID_AMSR2) THEN  
-          CALL ABOR1('This HSATANG code should never be called. Contact A. Geer for more info.')
-        ENDIF
 
       ENDIF
 
@@ -262,7 +243,6 @@ ELSE
     PNVANG(1:KLEN) = RMDI
   END SELECT
 
-ENDIF
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('HSATANG',1,ZHOOK_HANDLE)

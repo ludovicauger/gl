@@ -1,7 +1,7 @@
 INTERFACE
 SUBROUTINE read_namelist(log_io, nml_in, whatlist)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM
 
 IMPLICIT NONE
 

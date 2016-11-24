@@ -49,7 +49,8 @@ USE SRFROOTFR_MOD
 !     I. Sandu                    May 2010   modify momentum and heat roughness length tables 
 !     S. Boussetta/G.Balsamo June 2011 Add LEAGS for modularity of CO2&Evap
 !     I. Sandu                    March 2013   strength of coupling in unstable cond for high veg 
-!      I. Sandu    24-02-2014  Lambda skin values by vegetation type instead of tile
+!     I. Sandu    24-02-2014  Lambda skin values by vegetation type instead of tile
+!     G. Balsamo/I. Sandu    February 2016    reduced coupling over forests
 !     ------------------------------------------------------------------
 
 
@@ -159,10 +160,10 @@ RLHAEROS=10._JPRB
 IF(.NOT.ALLOCATED(YDVEG%RVLAMSK)) ALLOCATE(YDVEG%RVLAMSK(0:IVTYPES))
 YDVEG%RVLAMSK(1)=10._JPRB    ! Crops, Mixed Farming
 YDVEG%RVLAMSK(2)=10._JPRB    ! Short Grass
-YDVEG%RVLAMSK(3)=40._JPRB    ! Evergreen Needleleaf Trees
-YDVEG%RVLAMSK(4)=40._JPRB    ! Deciduous Needleleaf Trees
-YDVEG%RVLAMSK(5)=40._JPRB    ! Deciduous Broadleaf Trees
-YDVEG%RVLAMSK(6)=40._JPRB    ! Evergreen Broadleaf Trees
+YDVEG%RVLAMSK(3)=10._JPRB    ! Evergreen Needleleaf Trees
+YDVEG%RVLAMSK(4)=10._JPRB    ! Deciduous Needleleaf Trees
+YDVEG%RVLAMSK(5)=10._JPRB    ! Deciduous Broadleaf Trees
+YDVEG%RVLAMSK(6)=10._JPRB    ! Evergreen Broadleaf Trees
 YDVEG%RVLAMSK(7)=10._JPRB    ! Tall Grass
 YDVEG%RVLAMSK(8)=15._JPRB    ! Desert
 YDVEG%RVLAMSK(9)=10._JPRB     ! Tundra
@@ -174,20 +175,19 @@ YDVEG%RVLAMSK(14)=ZLARGE      ! Inland Water
 YDVEG%RVLAMSK(15)=ZLARGE      ! Ocean
 YDVEG%RVLAMSK(16)=10._JPRB   ! Evergreen Shrubs
 YDVEG%RVLAMSK(17)=10._JPRB   ! Deciduous Shrubs
-YDVEG%RVLAMSK(18)=40._JPRB   ! Mixed Forest/woodland
-YDVEG%RVLAMSK(19)=40._JPRB   ! Interrupted Forest
+YDVEG%RVLAMSK(18)=10._JPRB   ! Mixed Forest/woodland
+YDVEG%RVLAMSK(19)=10._JPRB   ! Interrupted Forest
 YDVEG%RVLAMSK(20)=ZLARGE   ! Water and Land Mixtures
 YDVEG%RVLAMSK(0)=YDVEG%RVLAMSK(8)
-
 
 ! Stable skin layer conductivity
 IF(.NOT.ALLOCATED(YDVEG%RVLAMSKS)) ALLOCATE(YDVEG%RVLAMSKS(0:IVTYPES))
 YDVEG%RVLAMSKS(1)=10._JPRB    ! Crops, Mixed Farming
 YDVEG%RVLAMSKS(2)=10._JPRB    ! Short Grass
-YDVEG%RVLAMSKS(3)=15._JPRB    ! Evergreen Needleleaf Trees
-YDVEG%RVLAMSKS(4)=15._JPRB    ! Deciduous Needleleaf Trees
-YDVEG%RVLAMSKS(5)=15._JPRB    ! Deciduous Broadleaf Trees
-YDVEG%RVLAMSKS(6)=15._JPRB    ! Evergreen Broadleaf Trees
+YDVEG%RVLAMSKS(3)=10._JPRB    ! Evergreen Needleleaf Trees
+YDVEG%RVLAMSKS(4)=10._JPRB    ! Deciduous Needleleaf Trees
+YDVEG%RVLAMSKS(5)=10._JPRB    ! Deciduous Broadleaf Trees
+YDVEG%RVLAMSKS(6)=10._JPRB    ! Evergreen Broadleaf Trees
 YDVEG%RVLAMSKS(7)=10._JPRB    ! Tall Grass
 YDVEG%RVLAMSKS(8)=15._JPRB    ! Desert
 YDVEG%RVLAMSKS(9)=10._JPRB     ! Tundra
@@ -199,11 +199,10 @@ YDVEG%RVLAMSKS(14)=ZLARGE      ! Inland Water
 YDVEG%RVLAMSKS(15)=ZLARGE      ! Ocean
 YDVEG%RVLAMSKS(16)=10._JPRB   ! Evergreen Shrubs
 YDVEG%RVLAMSKS(17)=10._JPRB   ! Deciduous Shrubs
-YDVEG%RVLAMSKS(18)=15._JPRB   ! Mixed Forest/woodland
-YDVEG%RVLAMSKS(19)=15._JPRB   ! Interrupted Forest
+YDVEG%RVLAMSKS(18)=10._JPRB   ! Mixed Forest/woodland
+YDVEG%RVLAMSKS(19)=10._JPRB   ! Interrupted Forest
 YDVEG%RVLAMSKS(20)=ZLARGE   ! Water and Land Mixtures
 YDVEG%RVLAMSKS(0)=YDVEG%RVLAMSKS(8)
-
 
 ! Transmission of net solar rad. through vegetation
 IF(.NOT.ALLOCATED(YDVEG%RVTRSR)) ALLOCATE(YDVEG%RVTRSR(0:IVTYPES))

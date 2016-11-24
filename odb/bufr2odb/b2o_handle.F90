@@ -216,7 +216,6 @@ subroutine b2o_handle_finalize(handle)
 
     implicit none
     type(b2o_handle_t), intent(inout) :: handle
-    type(b2o_table_t), pointer :: table, next_table
     type(b2o_link_t), pointer :: link, next_link
     real(kind=b2o_double) :: hook_handle
     character(len=*), parameter :: hook_label = "b2o_handle_finalize"
@@ -323,8 +322,7 @@ function b2o_use_table(handle, name, table_ptr) result(data)
     type(b2o_table_t), pointer, optional :: table_ptr
     real(kind=b2o_double), dimension(:,:), pointer :: data
     type(b2o_table_t), pointer :: table
-    integer(kind=b2o_int) :: i, j, rows
-    logical :: found
+    integer(kind=b2o_int) :: rows
     real(kind=b2o_double) :: hook_handle
     character(len=*), parameter :: hook_label = "b2o_use_table"
 
@@ -384,3 +382,32 @@ subroutine b2o_handle_add_table(handle, table_name, column_names, column_types)
     if (lhook) call dr_hook(hook_label, 1, hook_handle)
     
 end subroutine
+
+function b2o_pack(handle, mask) result(rows)
+
+    use b2o_internal, ignore => b2o_pack
+
+    type(b2o_handle_t), intent(inout) :: handle
+    logical, intent(in), dimension(handle%entries) :: mask
+    integer(b2o_int) :: rows, j
+    type(b2o_table_t), pointer :: table
+
+    if (all(mask)) then
+        rows = handle%entries
+        return
+    end if
+
+    rows = count(mask)
+
+    table => handle%tables
+    do while (associated(table))
+        if (table%is_used .and. table%kind == B2O_KIND_BODY) then
+            call b2o_table_pack(table, mask, rows)
+        end if
+        table => table%next
+    end do
+
+    handle%entries = rows
+    handle%total_entries = handle%subsets * handle%entries
+
+end function

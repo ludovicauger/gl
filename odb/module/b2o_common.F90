@@ -3,15 +3,15 @@
 module b2o_common
 
 #ifdef B2O_HAVE_IFSAUX
-use parkind1, only : JPIM, JPRB
+use parkind1, only : JPIM, JPRD
 #endif
 
 implicit none
 
 #ifdef B2O_HAVE_IFSAUX
-private :: JPIM, JPRB
+private :: JPIM, JPRD
 integer, parameter :: B2O_INT = JPIM
-integer, parameter :: B2O_DOUBLE = JPRB
+integer, parameter :: B2O_DOUBLE = JPRD
 #else
 integer, parameter :: B2O_INT = selected_int_kind(9)
 integer, parameter :: B2O_DOUBLE = selected_real_kind(13, 300)
@@ -103,6 +103,8 @@ type b2o_options_t
     real(kind=b2o_double) :: height_error_tolerance = 5.d0
     logical :: allsky = .false.
     logical :: verbose = .false.
+    logical :: macc = .false.
+    logical :: macc_206 = .false.
     character(len=512) :: code_mappings_file = ""
     character(len=512) :: schema_file = ""
 end type

@@ -1,0 +1,87 @@
+#-------------------------------------------------------#
+#   makefile to run the tests on the Scriptss directory #
+#                                                       # 
+#    Written by:  Jos de Kloe                           #
+#    created:     09-Jun-2016                           #
+#    last change: 08-Jun-2016                           #
+#-------------------------------------------------------#
+
+# this makefile runs test #6 from ../Scripts again
+# this is usefull because we have a lot of generated
+# files now, written by several tools, or constructed
+# using templates.
+# These also need to be checked for proper version
+# number usage.
+
+# implemented tests
+# 1: run the script CheckVersionNumbers.py
+
+# remark: the @ makes the commands silent
+#         the - makes the makefile continue, also in case of errors
+
+# General settings and compiler options
+include  ../../Makeoptions
+
+# This file enables/disables the python tests
+include Make_Targets_Python
+
+RESULTFILE = ../testresults.accumulated
+
+# directory in which the module to be tested can be found
+TESTINGDIR  = ../../Scripts/
+ROOTDIR = ../../
+
+# executable to be used for testing
+SCRIPT1  = CheckVersionNumbers.py
+
+TESTOUTPUT1         = testoutput1.$(SCRIPT1)
+EXPECTEDTESTOUTPUT1 = $(TESTOUTPUT1).expected
+
+TEST1               = test1.done
+
+# REMARK:
+# the variable $(PYTHON_TESTS2) contains now references to 
+# test 1 only in case python is installed, or a reference
+# to dummy if python is not installed.
+
+all: $(PYTHON_TESTS)
+
+#--------------------------------------------------------------------
+# compare the new testresult with the expected testresult
+#--------------------------------------------------------------------
+$(TEST1): $(TESTOUTPUT1)
+	@-../compare_result $(TESTOUTPUT1) \
+                  $(EXPECTEDTESTOUTPUT1) 1; touch $(TEST1)
+
+#--------------------------------------------------------------------
+# execute the scripts to be tested 
+#--------------------------------------------------------------------
+
+$(TESTOUTPUT1): $(SCRIPT1)
+	@-./$(SCRIPT1)  > $(TESTOUTPUT1)
+
+#--------------------------------------------------------------------
+# make symlinks to the executables and datafiles
+#--------------------------------------------------------------------
+
+$(SCRIPT1): $(TESTINGDIR)/$(SCRIPT1)
+	@$(LN) $(LNFLAGS) $(TESTINGDIR)/$(SCRIPT1) .
+
+#--------------------------------------------------------------------
+# dummy code, to enable skipping the tests
+#--------------------------------------------------------------------
+dummy:
+	@echo "TEST 1 SKIPPED in directory ${PWD}"
+	@echo "TEST 1 SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@touch dummy
+
+#--------------------------------------------------------------------
+# some code to clean up 
+#--------------------------------------------------------------------
+.PHONY : clean
+clean:
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT1)
+	@$(RM) $(RMFLAGS) $(TEST1)
+	@$(RM) $(RMFLAGS) $(SCRIPT1)
+	@$(RM) $(RMFLAGS) dummy
+#--------------------------------------------------------------------

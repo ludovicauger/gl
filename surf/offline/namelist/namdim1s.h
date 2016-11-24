@@ -1,3 +1,3 @@
 !*    -----------------------------------------------------------------
-NAMELIST/NAMDIM/ NLON,NLAT,NDFORC,NSLAB,NCOOR,NPROMA
+NAMELIST/NAMDIM/ NLON,NLAT,NDFORC,NSLAB,NCOOR,NPROMA,NCSNEC,NCSS
 !     -----------------------------------------------------------------

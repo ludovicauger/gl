@@ -35,7 +35,7 @@ SUBROUTINE SETBUFRF(KOUT)
 !-----------------------------------------------------------------------
 
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM
 
 USE COMSUP   , ONLY : NSP001   ,NSP002   ,NSP003   ,NSP004   ,&
             &NSP005   ,NSP006   ,NSP007   ,NSP008   ,NSP009

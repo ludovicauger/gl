@@ -1,6 +1,6 @@
 !OPTIONS XOPT(HSFUN)
 SUBROUTINE RADHEATN &
- & (  KIDIA  , KFDIA  , KLON   , KLEV,&
+ & (  KIDIA  , KFDIA  , KLON   , KLEV, KSPPN2D,&
  & PAPHM1 ,&
  & PEMIS  , PEMTD, PMU0, PMU0M, &
  & PQM1,&
@@ -11,7 +11,8 @@ SUBROUTINE RADHEATN &
  & PSUDU  , PSDUR  , PDSRP,&
  & PUVDFI , PPARFI , PPARCFI, PTINCFI, PFDIRI, PCDIRI,& 
  & PUVDF  , PPARF  , PPARCF , PTINCF , PFDIR , PCDIR,  &
- & PLWDERIVATIVE)  
+ & PLWDERIVATIVE, &
+ & PNEB   , PAP    , PGP2DSPP )  
 
 !**** *RADHEATN* - COMPUTES TEMPERATURE CHANGES DUE TO RADIATION.
 
@@ -79,6 +80,11 @@ SUBROUTINE RADHEATN &
 !      N.Semane+P.Bechtold     04-10-2012 Add RPLDARE factor for small planet
 !      R J Hogan        May/June 2014  Approximate update to LW net fluxes; added comments
 !      R J Hogan        24 Oct 2014 Correction for solar zenith angle using Manners et al. (2009)
+!      R J Hogan        15 Apr 2015 Use LMANNERSSWUPDATE rather than LAPPROXSWUPDATE
+!      A Bozzo          Nov 2015 Computation of sunshine duration using the direct beam SW flux
+!                       witch corrected path-length
+!      F. Vana          17-Dec-2015  Support for single precision
+!      M.Leutbecher&S.-J.Lock Jan 2016  Introduced SPP scheme (LSPP)
 !-----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -88,13 +94,15 @@ USE YOMPHY3  , ONLY : YRPHY3
 USE YOMCST   , ONLY : RG, RSIGMA, RCPD
 USE YOETHF   , ONLY : RVTMP2
 USE YOERDI   , ONLY : YRERDI
-USE YOMDYNCORE,ONLY : LAQUA, RPLDARE
+USE YOMDYNCORE,ONLY : LAPE, RPLDARE
 USE YOERAD   , ONLY : YRERAD
+USE SPP_MOD  , ONLY : YSPP_CONFIG, YSPP
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSPPN2D   ! Number of 2D patterns in SPP
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
 
@@ -134,9 +142,9 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PINCSR(KLON)   ! SW TOA flux accounting for 
 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSUDU(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSDUR(KLON) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDSRP(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDSRP(KLON)    ! Output surface direct beam shortwave flux (orthogonal to Sun's direction) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUVDFI(KLON) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PPARFI(KLON)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PPARFI(KLON)   ! Input photosynthetically active radiation
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PPARCFI(KLON), PTINCFI(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUVDF(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PPARF(KLON) 
@@ -147,6 +155,9 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFDIR (KLON), PCDIR (KLON) ! Output surface 
 ! Partial derivatives of upwelling longwave to the surface value; note
 ! that original dimensioning was (KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLWDERIVATIVE(KLON,KLEV+1)
+REAL(KIND=JPRB)   ,INTENT(IN),OPTIONAL    :: PNEB(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN),OPTIONAL    :: PAP(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN),OPTIONAL    :: PGP2DSPP(KLON, KSPPN2D)
 !-----------------------------------------------------------------------
 
 REAL(KIND=JPRB) ::&
@@ -156,6 +167,7 @@ REAL(KIND=JPRB) ::&
  & ,  ZI0(KLON)
 
 INTEGER(KIND=JPIM) :: ILONS, JK, JL
+INTEGER(KIND=JPIM) :: IPPHRLW, IPPHRSW
 
 REAL(KIND=JPRB) :: ZBUD, ZCONS1, ZCONS3, ZRII0, ZTMST
 
@@ -194,15 +206,21 @@ REAL(KIND=JPRB) :: ZSWDIRECTTRANS
 
 ! Change to net shortwave flux (W m-2) at all model levels due to
 ! correction for path length associated with changed solar zenith
-! angle
-REAL(KIND=JPRB) :: ZSWNETDIFF(KLON)
+! angle (and clear-sky value)
+REAL(KIND=JPRB) :: ZSWNETDIFF(KLON), ZSWNETDIFFC(KLON)
 ! Scaling to be applied to surface total (net or downward) and direct
 ! downwelling fluxes associated with correcting the path length due to
-! the changed solar zenith angle
-REAL(KIND=JPRB) :: ZSWSURFSCALING(KLON), ZSWDIRECTSCALING(KLON)
+! the changed solar zenith angle (and clear-sky values)
+REAL(KIND=JPRB) :: ZSWSURFSCALING(KLON),  ZSWDIRECTSCALING(KLON)
+REAL(KIND=JPRB) :: ZSWSURFSCALINGC(KLON), ZSWDIRECTSCALINGC(KLON)
 
 ! Factor associated with Earth curvature correction
 REAL(KIND=JPRB) :: ZCRAE
+
+! Aux variables for SPP
+REAL(KIND=JPRB) :: ZMU_LW, ZMU_SW, ZMPERT_PHRLW, ZMPERT_PHRSW, ZPRESS
+LOGICAL :: LLPERT_PHR
+REAL(KIND=JPRB) :: ZEPSILON, ZEPSILON1
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -213,7 +231,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('RADHEATN',0,ZHOOK_HANDLE)
 ASSOCIATE(LAPPROXLWUPDATE=>YRERAD%LAPPROXLWUPDATE, &
- & LAPPROXSWUPDATE=>YRERAD%LAPPROXSWUPDATE, &
+ & LMANNERSSWUPDATE=>YRERAD%LMANNERSSWUPDATE, &
  & RRAE=>YRERDI%RRAE, RSUNDUR=>YRERDI%RSUNDUR, &
  & TSPHY=>YRPHY2%TSPHY, RII0=>YRPHY3%RII0)
 
@@ -224,6 +242,16 @@ ILONS=KFDIA-KIDIA+1
 ZBUD = 1.0_JPRB
 ZRII0=RII0
 
+!-- Prepare SPP heating rate perturbation settings
+LLPERT_PHR = YSPP_CONFIG%LSPP.AND.YSPP_CONFIG%LPERT_PHR
+IF (LLPERT_PHR) THEN
+  IPPHRLW=YSPP%MPPHRLW
+  IPPHRSW=YSPP%MPPHRSW
+  ZMU_LW=0._JPRB
+  ZMU_SW=0._JPRB
+ENDIF
+ZEPSILON=100._JPRB*EPSILON(ZEPSILON)
+ZEPSILON1=10000._JPRB*EPSILON(ZEPSILON)  ! Bit stronger criterion
 !     ------------------------------------------------------------------
 
 !*         1.     SECURITIES.
@@ -239,15 +267,17 @@ ZRII0=RII0
 ! sun-earth distance) multiplied by the cosine of the solar zenith
 ! angle.  Here ZI0 is calculated.
 DO JL=KIDIA,KFDIA
-  IF (PMU0(JL) >= 1.E-10_JPRB) THEN
-    IF( LAQUA ) THEN
+  IF (PMU0(JL) >= ZEPSILON) THEN
+    IF( LAPE ) THEN
       ZI0(JL)=ZRII0*PMU0(JL)
     ELSE
 !!      ZI0(JL)=RRAE/(SQRT(PMU0(JL)**2+ZCONS1)-PMU0(JL)) * ZRII0
       ZI0(JL)=ZRII0*PMU0(JL)
     ENDIF
+  PDSRP(JL)=1.0_JPRB
   ELSE
     ZI0(JL)=0.0_JPRB
+    PDSRP(JL)=0.0_JPRB
   ENDIF
   PINCSR(JL)=ZI0(JL)
 ENDDO
@@ -333,18 +363,18 @@ ENDIF
 ! 135, 457-468), we compute the change to direct-beam solar radiation
 ! and assume that any excess is scattered half to the surface and half
 ! to space.
-IF (LAPPROXSWUPDATE) THEN
+IF (LMANNERSSWUPDATE) THEN
   ! Factor to use in accounting for Earth curvature
   ZCRAE=RRAE*(RRAE+2.0_JPRB)
 
   DO JL=KIDIA,KFDIA
     ! Account for Earth curvature in same way as in RADINTG
-    IF (PMU0(JL) >= 1.E-10_JPRB) THEN
+    IF (PMU0(JL) >= ZEPSILON1) THEN
       ZMU0CURV = RRAE / (SQRT(PMU0(JL)**2 + ZCRAE) - PMU0(JL))
     ELSE
       ZMU0CURV = RRAE / SQRT(ZCRAE)
     ENDIF
-    IF (PMU0M(JL) >= 1.E-10_JPRB) THEN
+    IF (PMU0M(JL) >= ZEPSILON1) THEN
       ZMU0MCURV = RRAE / (SQRT(PMU0M(JL)**2 + ZCRAE) - PMU0M(JL))
     ELSE
       ZMU0MCURV = RRAE / SQRT(ZCRAE)
@@ -354,30 +384,48 @@ IF (LAPPROXSWUPDATE) THEN
 
     ! PFDIRI is the input direct-beam transmissivity,
     ! i.e. exp(-opt_depth/MU0).
-    IF (PMU0(JL) >= 1.E-10_JPRB .AND. PFDIRI(JL) >= 1.E-10_JPRB &
-         & .AND. PTRSOD(JL) >= 1.0E-10_JPRB) THEN
+    IF (PMU0(JL) >= ZEPSILON1 .AND. PFDIRI(JL) >= ZEPSILON1 &
+         & .AND. PTRSOD(JL) >= ZEPSILON1) THEN
       ZSWDIRECTTRANS = PFDIRI(JL)**ZMU0RATIO
-
-      ! The first line provides the change to downwelling flux, while
-      ! the second line then scales this with the ratio of net to
-      ! downwelling (equal to 1 - albedo) to get the change to net
-      ! flux
+      ! The first line of the following statement provides the change
+      ! to downwelling flux, while the second line then scales this
+      ! with the ratio of net to downwelling (equal to 1 - albedo) to
+      ! get the change to net flux
       ZSWNETDIFF(JL) = 0.5_JPRB * ZI0(JL) * (ZSWDIRECTTRANS - PFDIRI(JL)) &
            & * PTRSOL(JL,KLEV+1) / PTRSOD(JL)
+
       ZSWDIRECTSCALING(JL) = ZSWDIRECTTRANS / PFDIRI(JL)
       ZSWSURFSCALING(JL) = 1.0_JPRB &
            & + 0.5_JPRB*(ZSWDIRECTTRANS - PFDIRI(JL)) / PTRSOD(JL)
     ELSE
       ZSWNETDIFF(JL)        = 0.0_JPRB
-      ZSWDIRECTSCALING(JL) = 1.0_JPRB
+      ZSWDIRECTSCALING(JL)  = 1.0_JPRB
       ZSWSURFSCALING(JL)    = 1.0_JPRB
+    ENDIF
+
+    ! Now clear-sky equivalent
+    IF (PMU0(JL) >= ZEPSILON1 .AND. PCDIRI(JL) >= ZEPSILON1 &
+         & .AND. PTRSODC(JL) >= ZEPSILON1) THEN
+      ZSWDIRECTTRANS = PCDIRI(JL)**ZMU0RATIO
+      ZSWNETDIFFC(JL) = 0.5_JPRB * ZI0(JL) * (ZSWDIRECTTRANS - PCDIRI(JL)) &
+           & * PTRSOC(JL,KLEV+1) / PTRSODC(JL)
+      ZSWDIRECTSCALINGC(JL) = ZSWDIRECTTRANS / PCDIRI(JL)
+      ZSWSURFSCALINGC(JL) = 1.0_JPRB &
+           & + 0.5_JPRB*(ZSWDIRECTTRANS - PCDIRI(JL)) / PTRSODC(JL)
+    ELSE
+      ZSWNETDIFFC(JL)       = 0.0_JPRB
+      ZSWDIRECTSCALINGC(JL) = 1.0_JPRB
+      ZSWSURFSCALINGC(JL)   = 1.0_JPRB
     ENDIF
   ENDDO
 ELSE
   ! No correction for solar zenith angle is requested
   ZSWNETDIFF        = 0.0_JPRB
   ZSWSURFSCALING    = 1.0_JPRB
-  ZSWDIRECTSCALING = 1.0_JPRB
+  ZSWDIRECTSCALING  = 1.0_JPRB
+  ZSWNETDIFFC       = 0.0_JPRB
+  ZSWSURFSCALINGC   = 1.0_JPRB
+  ZSWDIRECTSCALINGC = 1.0_JPRB
 ENDIF
 
 
@@ -386,20 +434,23 @@ ENDIF
 ! Copy inputs to outputs but multiplying by TOA incoming flux
 DO JK=1,KLEV+1
   DO JL=KIDIA,KFDIA
-    PFRSO(JL,JK) = ZI0(JL)*PTRSOL(JL,JK) + ZSWNETDIFF(JL) ! Net flux at all levels
+    PFRSO(JL,JK) = ZI0(JL)*PTRSOL(JL,JK)   + ZSWNETDIFF(JL)  ! Net flux at all levels
+    PFRSOC(JL,1) = ZI0(JL)*PTRSOC(JL,1)    + ZSWNETDIFFC(JL) ! ...clear-sky TOA
+    PFRSOC(JL,2) = ZI0(JL)*PTRSOC(JL,KLEV+1)+ZSWNETDIFFC(JL) ! ...clear-sky surface
   ENDDO
 ENDDO
 
 DO JL=KIDIA,KFDIA
-  PFRSOD(JL)   = ZI0(JL)*PTRSOD(JL)*ZSWSURFSCALING(JL) ! Surface downwelling
+  PFRSOD(JL)  = ZI0(JL)*PTRSOD(JL) *ZSWSURFSCALING(JL)  ! Surface downwelling
+  PFRSODC(JL) = ZI0(JL)*PTRSODC(JL)*ZSWSURFSCALINGC(JL) ! ...clear-sky value
 ENDDO
 
 
 ! Set surface solar flux to minimum value for stability in vertical
 ! diffusion
 DO JL=KIDIA,KFDIA
-  IF (PFRSO(JL,KLEV+1) < 1.E-15_JPRB) THEN
-    PFRSO(JL,KLEV+1)   = 1.E-15_JPRB
+  IF (PFRSO(JL,KLEV+1) < ZEPSILON) THEN
+    PFRSO(JL,KLEV+1)   = ZEPSILON
   ENDIF
 ENDDO
 
@@ -412,10 +463,13 @@ DO JL=KIDIA,KFDIA
   ZFLWT(JL) = ZFTE(JL)           ! Net longwave at top of layer
   ZFLT(JL)  = ZFSO(JL)+ZFTE(JL)  ! Net radiation (SW+LW) at top of layer
 
-!-- clear-sky quantities           
-  ZFSWTC(JL)   = ZI0(JL)*PTRSOC(JL,1)
+  ! Clear-sky equivalent quantities           
+
+  ! The following is unmodified by ZSwNetDiffC but since net flux is
+  ! shifted by a constant, the clear-sky heating rate is unchanged
+  ZFSWTC(JL)   = ZI0(JL) * PTRSOC(JL,1)
+
   ZFLWTC(JL)   = PEMTEC(JL,1)
-  PFRSOC(JL,1) = ZI0(JL)*PTRSOC(JL,1)
   PFRTHC(JL,1) = PEMTEC(JL,1)
 ENDDO
 
@@ -437,7 +491,29 @@ DO JK=1,KLEV
     PHRSW(JL,JK) = ZFLUXTOHEATINGRATE*(ZFSWB(JL)-ZFSWT(JL)) ! SW heating rate
     PHRLW(JL,JK) = ZFLUXTOHEATINGRATE*(ZFLWB(JL)-ZFLWT(JL)) ! LW heating rate
 
-!-- clear-sky quantities           
+    !-- SPP perturbations applied to heating rates:
+    IF (LLPERT_PHR) THEN
+      IF (PNEB(JL,JK) .LT. 0.01_JPRB) THEN   !applied in clear-skies only
+        ZPRESS=PAP(JL,JK)
+        IF (ZPRESS < YSPP_CONFIG%XPRESS_PHR_ST) THEN
+          ZMPERT_PHRLW=YSPP_CONFIG%CMPERT_PHRLW_ST
+          ZMPERT_PHRSW=YSPP_CONFIG%CMPERT_PHRSW_ST
+        ELSE
+          ZMPERT_PHRLW=YSPP_CONFIG%CMPERT_PHRLW_TR
+          ZMPERT_PHRSW=YSPP_CONFIG%CMPERT_PHRSW_TR
+        ENDIF
+        IF (YSPP_CONFIG%LLNN_MEAN1.OR.YSPP_CONFIG%LLNN_MEAN1_PHRLW) THEN
+          ZMU_LW= -0.5_JPRB * (ZMPERT_PHRLW * YSPP_CONFIG%SDEV)**2
+        ENDIF
+        IF (YSPP_CONFIG%LLNN_MEAN1.OR.YSPP_CONFIG%LLNN_MEAN1_PHRSW) THEN
+          ZMU_SW= -0.5_JPRB * (ZMPERT_PHRSW * YSPP_CONFIG%SDEV)**2
+        ENDIF
+        PHRLW(JL,JK)=PHRLW(JL,JK)*EXP(ZMU_LW+ZMPERT_PHRLW*PGP2DSPP(JL,IPPHRLW))
+        PHRSW(JL,JK)=PHRSW(JL,JK)*EXP(ZMU_SW+ZMPERT_PHRSW*PGP2DSPP(JL,IPPHRSW))
+      ENDIF
+    ENDIF
+
+    ! Clear-sky quantities
     ZFSWBC(JL)   = ZI0(JL) * PTRSOC(JL,JK+1)
     ZFLWBC(JL)   = PEMTEC(JL,JK+1)
     PHRSC(JL,JK) = ZFLUXTOHEATINGRATE * (ZFSWBC(JL)-ZFSWTC(JL))
@@ -451,7 +527,7 @@ DO JK=1,KLEV
     ZFLT(JL)   = ZFLB(JL)
     ZFSWT(JL)  = ZFSWB(JL)
     ZFLWT(JL)  = ZFLWB(JL)
-!-- clear-sky quantities           
+    ! Clear-sky quantities           
     ZFSWTC(JL) = ZFSWBC(JL)
     ZFLWTC(JL) = ZFLWBC(JL)
   ENDDO
@@ -460,23 +536,23 @@ ENDDO
 !***
 
 DO JL=KIDIA,KFDIA
-  PFRSOC(JL,2)=ZI0(JL)*PTRSOC(JL,KLEV+1)
   PFRTHC(JL,2)=PEMTEC(JL,KLEV+1)
 ENDDO
 
 !*         4.5     SOLAR AND TERRESTRIAL DOWNWARD FLUXES AT SURFACE
 
 DO JL=KIDIA,KFDIA
-  PFRSODC(JL)=ZI0(JL)*PTRSODC(JL)
-  PFRTHDC(JL)=PTRTHDC(JL)        
-  PUVDF (JL)=ZI0(JL)*PUVDFI(JL)*ZSWSURFSCALING(JL)
-  PPARF (JL)=ZI0(JL)*PPARFI(JL)*ZSWSURFSCALING(JL)
-  PPARCF(JL)=ZI0(JL)*PPARCFI(JL)
-  PTINCF(JL)=ZI0(JL)*PTINCFI(JL)
-  PFDIR (JL)=ZI0(JL)*PFDIRI(JL)*ZSWDIRECTSCALING(JL)
-  PCDIR (JL)=ZI0(JL)*PCDIRI(JL)
-
-  PDSRP(JL)=ZI0(JL)*PSUDU(JL)
+  PFRTHDC(JL)= PTRTHDC(JL)        
+  PUVDF (JL) = ZI0(JL) * PUVDFI(JL) * ZSWSURFSCALING(JL)
+  PPARF (JL) = ZI0(JL) * PPARFI(JL) * ZSWSURFSCALING(JL)
+  PPARCF(JL) = ZI0(JL) * PPARCFI(JL)* ZSWSURFSCALINGC(JL)
+  PTINCF(JL) = ZI0(JL) * PTINCFI(JL)
+  PFDIR (JL) = ZI0(JL) * PFDIRI(JL) * ZSWDIRECTSCALING(JL)
+  PCDIR (JL) = ZI0(JL) * PCDIRI(JL) * ZSWDIRECTSCALINGC(JL)
+  PDSRP (JL)=PDSRP(JL)*ZRII0*PFDIRI(JL)*ZSWDIRECTSCALING(JL)
+  
+  !computation of the sunshine duration uses now the SW direct beam 
+  !with the corrected path-length
   IF (PDSRP(JL) >= RSUNDUR) THEN
     PSDUR(JL)=1.0_JPRB
   ELSE

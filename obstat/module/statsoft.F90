@@ -145,6 +145,7 @@ type strucstatsoft
   integer :: nbsurf    ! number of surface types to be considered
   integer, dimension(:), pointer :: surfs  ! list of surface types to be considered
   integer :: surf_idx_all       ! index de surface type "All"
+  integer :: expendedfrom=-1
   integer :: lstime=-99
   integer :: orbitmode=1
   logical :: lhres=.false.
@@ -153,6 +154,8 @@ type strucstatsoft
   logical :: lfov=.false.
   logical :: lscat=.false.
   logical :: lloc=.false.
+  logical :: lldata=.false.
+  logical :: lexpended=.false.
 end type strucstatsoft
 
 ! main softstat storage

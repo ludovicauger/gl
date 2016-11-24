@@ -1,4 +1,4 @@
-SUBROUTINE BLACK(YDSTA,KSET,KLEN)
+SUBROUTINE BLACK(YDGP5,YDSETINFO,KLEN)
 
 !**** SUBROUTINE BLACK - INTERFACE TO PERFORM BLACKLISTING
 
@@ -72,18 +72,19 @@ SUBROUTINE BLACK(YDSTA,KSET,KLEN)
 !  25-May-2012  P. Poli: Add source@hdr and collection_identifier@conv
 !  08-Feb-2013  E. Di Tomaso, N. Bormann: Add second QC channel for MHS/AMSU-B
 !  19-Jul-2013  A. Geer: Tidied SQLs and code to make things slightly less dangerous
-!     T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !  21-Nov-2013  LF Meunier, P Chambon: Add SAPHIR
 !  27-Nov-2013  LF Meunier: Cleaning for the SPECIFC variable
 !  19-Nov-2014  C. Lupu     Updates to sensors and platform lists from rttov_consts
 !  17-Sept-2015 P. Chambon: Add GMI
 !  23-Sep-2015  V. GUidard: Add AHI
 !  12-Fev-2015  F Suzat: Add MWHS2
+!  12-Oct-2015  J. Letertre-Danczak : add AHI
+!  29-Mar-2016  A. Geer     Use Gom plus to access model data
 ! -----------------------------------------------------------------------------------
 
 USE YOMSTA   , ONLY : TSTA
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPIM , JPRB, JPRD
+USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT, NULERR
 USE YOMCST   , ONLY : RG
 USE YOMCOCTP , ONLY : NSYNOP, NSATOB, NSTB87, NTEMP, NPILOT, NSATEM, NGTHRB,&
@@ -104,18 +105,20 @@ USE RTTOV_CONST, ONLY : INST_ID_HIRS, INST_ID_MSU,&
  & INST_ID_ATMS, INST_ID_CRIS, INST_ID_SAPHIR, INST_ID_GMI, &
  & INST_ID_AHI, INST_ID_MWHS2, NINST
 USE YOMDB
-USE GOM_MOD   , ONLY : GOM, GOM_GET, GID
 USE YOMOBS, ONLY : LSLRW10, LSOE
 USE YOMCMBDY, ONLY : NCMABFOC, NCMABFBP
 USE YOMSCREE , ONLY : NDFLMX, NDFLMN, NFLLIM
 USE YOMDB ! only robody and mdbflg of yomdb_vars.h
 USE VARNO_MODULE, ONLY : VARNO
 USE VARBC_SETUP, ONLY : L_NOCYCLINGRUN ! AJGDB needs OOPS
+USE GOM_PLUS,  ONLY : TYPE_GOM_PLUS, IH
+USE OBSOP_SETS, ONLY : TYPE_SET_INFO
 
 IMPLICIT NONE
 
-TYPE(TSTA) , INTENT(INOUT) :: YDSTA
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSET, KLEN
+TYPE(TYPE_GOM_PLUS) , INTENT(IN) :: YDGP5
+TYPE(TYPE_SET_INFO),INTENT(IN) :: YDSETINFO
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN
 REAL(KIND=JPRB) :: ZDATA(NBDATA)
 INTEGER(KIND=JPIM) :: IFEEDBACK(0:NFEEDBACK)
 
@@ -144,6 +147,8 @@ REAL(KIND=JPRB) :: ZCCC, ZPPP, ZPPP1,&
 REAL(KIND=JPRB) :: Z_PRED_SST, ZVR_CH791, ZVR_CH1285, ZVR_CH1301
 INTEGER(KIND=JPIM) :: ICMFLG
 LOGICAL :: LLGOT, LLGOT2, LRAD, LSAT
+INTEGER(KIND=JPIM) :: IGOM
+LOGICAL :: LLFOUND
 REAL(KIND=JPRB) :: ZLSM(1), ZTSKIN(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -161,7 +166,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('BLACK',0,ZHOOK_HANDLE)
-ASSOCIATE(STPRE=>YDSTA%STPRE)
+
 !        1.       INITIALIZE
 !                 ----------
 
@@ -169,7 +174,7 @@ IVNM=-1
 
 !*          1.0   INFORM
 
-IF(KSET == 1)WRITE(NULOUT,'('' *** BLACKLISTING '')')
+IF(YDSETINFO%ID == 1)WRITE(NULOUT,'('' *** BLACKLISTING '')')
 
 !*          1.2   ENABLE/DISABLE DEBUG PRINTING
 
@@ -250,9 +255,19 @@ REPORT_LOOP: DO JOBS = 1,KLEN
 
   ZDATA(:) = RMDI
 
-!*          2.2   FIND OUT OBSERVATION POINTERS AND ETC.
-
+  ! Find the position in the GOMs. AJGDB to use findloc when F2008 is allowed
+  ! AJGDB this would be unnecessary (i.e. IGOM=JOBS) if the ecset.sql and black*.sql 
+  ! could return observations in a set in consistent order. The problem is solved with 
+  ! "orderby seqno" under hop but in screening that would not be reproducible with before.
   IMAPOMM = ROBHDR(JOBS,MDB_MAPOMM_AT_INDEX)
+  LLFOUND=.FALSE.
+  DO IGOM=1,YDSETINFO%LNSET
+    IF(IMAPOMM == YDSETINFO%MAPOMM(IGOM)) THEN
+      LLFOUND=.TRUE.
+      EXIT
+    ENDIF
+  ENDDO
+  IF(.NOT.LLFOUND) CALL ABOR1('BLACK: GOM ID MISMATCH')
 
 !*
 !     ------------------------------------------------------------------
@@ -525,41 +540,26 @@ REPORT_LOOP: DO JOBS = 1,KLEN
 
 !           3.16  LAND/SEA MASK (INTEGER)
 !           3.17  LAND/SEA MASK (REAL)
-
-  LLGOT = GOM_GET(GOM, IMAPOMM, GID%VF_LSM, ZDATA(17:17), LD_NO_MULTIPOINT=.TRUE.)
-  IF(LLGOT) THEN
-    ZDATA(16) = NINT(ZDATA(17))
-  ELSE
-    CALL ABOR1('GOM does not contain VF_LSM')
-  ENDIF
+  ZDATA(16)=NINT(YDGP5%LS(IGOM,IH))
+  ZDATA(17)=YDGP5%LS(IGOM,IH)
 
 !           3.18  MODEL SURFACE PRESSURE (IN HECTOPASCALS)
-
-  LLGOT = GOM_GET(GOM, IMAPOMM, GID%SP, ZMODPS, LD_NO_MULTIPOINT=.TRUE.)
-  IF(LLGOT) THEN
-    ZDATA(18) = EXP(ZMODPS(1))*0.01_JPRB
-  ELSE
-    CALL ABOR1('GOM does not contain SP')
-  ENDIF
+  ZDATA(18) = YDGP5%PRESH(IGOM,YDGP5%NFLEVG,IH)*0.01_JPRB
 
 !           3.19  MODEL SURFACE TEMPERATURE
-  LLGOT = GOM_GET(GOM, IMAPOMM, GID%RR_T, ZDATA(19:19), LD_NO_MULTIPOINT=.TRUE.)
-  IF(.NOT.LLGOT) THEN
-    CALL ABOR1('GOM does not contain RR_T')
-  ENDIF
+  ZDATA(19) = YDGP5%TS(IGOM,IH)
+
 !           3.20  MODEL 2 METRE TEMPERATURE
 
   ZDATA(20) = RMDI
 
 !           3.21  MODEL TOP LEVEL PRESSURE (IN HECTOPASCALS)
 
-  ZDATA(21) = 0.01_JPRB*STPRE(1)
+  ZDATA(21) = 0.01_JPRB*YDGP5%PRESF(IGOM,1,IH)
 
 !           3.22  MODEL SEA ICE FRACTION (FROM 0 TO 1)
-  LLGOT = GOM_GET(GOM, IMAPOMM, GID%VF_CI, ZDATA(34:34), LD_NO_MULTIPOINT=.TRUE.)
-  IF(LECMWF .AND. .NOT.LLGOT) THEN
-    CALL ABOR1('GOM does not contain VF_CI')
-  ENDIF
+  ZDATA(34) = YDGP5%CI(IGOM,IH)
+
 !           3.23  GENERATING CENTRE
 
   IF(LSAT) THEN      ! ASCAT
@@ -853,7 +853,7 @@ ENDDO REPORT_LOOP
 
 !        7.       RETURN
 !                 ------
-END ASSOCIATE
+
 IF (LHOOK) CALL DR_HOOK('BLACK',1,ZHOOK_HANDLE)
 
 #include "openmp_obs_undef.h"

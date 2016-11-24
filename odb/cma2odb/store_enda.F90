@@ -1,6 +1,6 @@
 SUBROUTINE store_enda
 
-USE PARKIND1  ,ONLY  : JPIM     ,JPRB
+USE PARKIND1  ,ONLY  : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY  : LHOOK,   DR_HOOK
 
 USE YOMDB
@@ -23,9 +23,8 @@ implicit none
 
 INTEGER(KIND=JPIM)              :: ioffset, ihandle, ipoolno,  nmypools, jpool
 INTEGER(KIND=JPIM)              :: ihdr, icols, irows_body, iret, info(2), jobs, jenda
-REAL(KIND=JPRB)                 :: ZINFO(0)
-REAL(KIND=JPRB)                 :: ZHOOK_HANDLE
-REAL(KIND=JPRB), ALLOCATABLE    :: storecols(:,:) 
+REAL(KIND=JPRD)                 :: ZHOOK_HANDLE
+REAL(KIND=JPRD), ALLOCATABLE    :: storecols(:,:) 
 INTEGER(KIND=JPIM), allocatable :: mypools(:)
 character(len=128)              :: tblname
 
@@ -49,8 +48,7 @@ IF (LECMWF) THEN
       
 ! Update ensemble links in hdr table
       iret = 0
-      CALL GETDB('STORE_ENDA', 1, iret, info, 0, ZINFO, 0, &
-           & -1, -1, ipoolno, -1, -1, -1)
+      CALL GETDB('STORE_ENDA', 1, iret, info, 0, -1, -1, ipoolno, -1, -1, -1)
       ioffset = 0
       ALLOCATE(storecols(iret, NCOLS_ROBHDR))
       DO jobs=1, iret
@@ -61,7 +59,7 @@ IF (LECMWF) THEN
          storecols(jobs,2) = ROBHDR(jobs, MLNK_HDR2BODY(2))
          ioffset = ioffset + 1
       ENDDO
-      CALL PUTDB('STORE_ENDA', 1, iret, info, 0, ZINFO, 0)
+      CALL PUTDB('STORE_ENDA', 1, iret, info, 0)
       ! we just update links in ensemble table
       iret = ODB_getsize(ihandle, '@hdr', ihdr, icols, poolno=ipoolno)
       iret = ODB_remove(ihandle, '@ensemble', poolno=IPOOLNO)
@@ -87,8 +85,7 @@ IF (LECMWF) THEN
       if (NENSFNB > 0) then
 ! for ensemble we need to keep some ODB columns in the ENDA table
          iret = 0
-         CALL GETDB('STORE_ENDA', 0, iret, info, 0, ZINFO, 0, &
-              & -1, -1, ipoolno, -1, -1, -1)
+         CALL GETDB('STORE_ENDA', 0, iret, info, 0, -1, -1, ipoolno, -1, -1, -1)
          
          if (iret  > 0 ) then
             irows_body = NROWS_ROBODY
@@ -109,7 +106,7 @@ IF (LECMWF) THEN
                storecols(jobs, 13) = ROBODY(jobs,MDBFOE) 
                storecols(jobs, 14) = ROBODY(jobs,MDBFGE) 
             ENDDO
-            CALL PUTDB('STORE_ENDA', 0, iret, info, 0, ZINFO, 0)
+            CALL PUTDB('STORE_ENDA', 0, iret, info, 0)
             CALL append_num(tblname, '@enda_', NENSFNB)
 
             iret = ODB_remove(ihandle, tblname, poolno=IPOOLNO)

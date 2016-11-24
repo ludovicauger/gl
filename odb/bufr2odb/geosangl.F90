@@ -7,26 +7,26 @@ SUBROUTINE geosangl(lat,lon,satlon,satlat,satalt,zenith)
 ! Initial version:
 !	F. Chevallier  	February 2000
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 
 IMPLICIT NONE
 
 !
 ! Arguments
 !
-REAL(KIND=JPRB) :: lat    ! grid point latitude      (deg)
-REAL(KIND=JPRB) :: lon    ! grid point longitude     (deg)
-REAL(KIND=JPRB) :: satlon ! satellite longitude       (deg)
-REAL(KIND=JPRB) :: satlat ! satellite latitude        (deg)
-REAL(KIND=JPRB) :: satalt ! satellite altitude       (km)
-REAL(KIND=JPRB) :: zenith ! zenith angle             (deg)
+REAL(KIND=JPRD) :: lat    ! grid point latitude      (deg)
+REAL(KIND=JPRD) :: lon    ! grid point longitude     (deg)
+REAL(KIND=JPRD) :: satlon ! satellite longitude       (deg)
+REAL(KIND=JPRD) :: satlat ! satellite latitude        (deg)
+REAL(KIND=JPRD) :: satalt ! satellite altitude       (km)
+REAL(KIND=JPRD) :: zenith ! zenith angle             (deg)
 !
 ! Local variables
 !
-REAL(KIND=JPRB), parameter :: rearth = 6378.170   ! earth equatorial radius (km)
-REAL(KIND=JPRB) :: pi
-REAL(KIND=JPRB) :: rlat, rlon, rsatlon, rsatlat    ! angles in radians
-REAL(KIND=JPRB) :: ds, a , rm, rl, tb, b, z        ! for trigonometry
+REAL(KIND=JPRD), parameter :: rearth = 6378.170   ! earth equatorial radius (km)
+REAL(KIND=JPRD) :: pi
+REAL(KIND=JPRD) :: rlat, rlon, rsatlon, rsatlat    ! angles in radians
+REAL(KIND=JPRD) :: ds, a , rm, rl, tb, b, z        ! for trigonometry
 !
 
 pi  = acos(-1.)

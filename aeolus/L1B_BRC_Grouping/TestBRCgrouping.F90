@@ -321,7 +321,9 @@ program TestBRCgrouping
   call delete_group_definitions_Mie()
   call delete_group_definitions_Rayl()
 
-  call DeleteWorkingData(WorkingData)
+  call DeleteWorkingData(WorkingData, error_flag)
+  IF (error_flag .ne. no_error) &
+       call program_abort(error_flag,"DeleteWorkingData")
 
   call Close_Logging()
 

@@ -62,7 +62,6 @@ INTEGER(KIND=JPIM) :: ISATID, ISENSOR  ! Counter variables
 INTEGER(KIND=JPIM) :: IU
 INTEGER(KIND=JPIM) :: JISERIES, JISATID
 
-REAL(KIND=JPRB) :: ZINFO(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -95,8 +94,7 @@ JOT(NLIMB)%SIZE=0
 !           satid, codetype and sensor, for obstype=limb.
 
 CALL GSTATS(1797,0)
-CALL GETDB('GETLIMBID', 0, IRET, INFO, 0, ZINFO,0,&
- & -1, -1, -1, -1, -1, -1)  
+CALL GETDB('GETLIMBID', 0, IRET, INFO, 0, -1, -1, -1, -1, -1, -1)  
 CALL GSTATS(1797,1)
 
 !     1.2   The ROBSU-array may contain duplicates; one per PE
@@ -329,7 +327,7 @@ IF( NLIMBGRP > 0 ) THEN
 ENDIF
 
 CALL GSTATS(1797,0)
-CALL PUTDB('GETLIMBID', 0, IRET, INFO, 0, ZINFO, 0)
+CALL PUTDB('GETLIMBID', 0, IRET, INFO, 0)
 CALL GSTATS(1797,1)
 
 !     1.6 PRINT the Y_LIMBGRP_TABLE

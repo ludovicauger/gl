@@ -2,7 +2,7 @@ SUBROUTINE intcoldb(khandle, cdview, kintcol, ldbad)
 !-- Returns highest column rank number that has integer types.
 !   Warns if mixture of non-integers and integers were found
 !   prior (and including) that column (i.e. LDBAD=.true.)
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE odbutil, only : ODB_getnames
 implicit none
@@ -14,7 +14,7 @@ logical      , intent(out)   :: ldbad
 INTEGER(KIND=JPIM) :: itypes, j, iret
 character(len=64), allocatable :: types(:)
 logical,   allocatable :: LLint(:)
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('INTCOLDB',0,ZHOOK_HANDLE)
 kintcol = 0

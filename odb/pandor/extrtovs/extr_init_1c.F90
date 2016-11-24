@@ -29,13 +29,13 @@ SUBROUTINE extr_init_1c_0
 
 !  - 0 -  Declaration et initialisation des variables
 !-------------------------------------------------------
-USE PARKIND1  ,ONLY : JPIM, JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRD
 USE EXTR_MODULE_1C
 USE YOMCOCTP, ONLY : NSATEM
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 implicit none
   INTEGER(KIND=JPIM) :: j
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 !  - 1 -  initialisation "common" CONST
 
@@ -46,8 +46,8 @@ implicit none
   NULTOVS = 10
   NULARCH = 12
   NMDI = 2147483647 
-  RMDI = -2147483647_JPRB
-  PI = 3.141592654_JPRB
+  RMDI = -2147483647_JPRD
+  PI = 3.141592654_JPRD
 
 !  - 2 -  Initialisation de la namelist NAARG 
 !      contient tous les satellites utilisables
@@ -88,14 +88,14 @@ SUBROUTINE extr_init_1c_1
 
 !  - 0 -  Declaration et initialisation des variables
 !-------------------------------------------------------
-USE PARKIND1  ,ONLY : JPIM, JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRD
 USE EXTR_MODULE_1C, ONLY : NDATRESO, NHRESO, NULOUT
 USE YOMDB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 implicit none
 
   INTEGER(KIND=JPIM) :: info(2)
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 #include "openmp_obs.h"
 
@@ -130,7 +130,7 @@ SUBROUTINE extr_init_1c_2
 
 !  - 0 -  Declaration et initialisation des variables
 !-------------------------------------------------------
-USE PARKIND1  ,ONLY : JPIM, JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRD
 USE EXTR_MODULE_1C, ONLY : NBSAT, NTSAT, NBMOCMA, INBOBS, &
   &  NDATRESO, NHRESO, NTNBOBSAT, NULOUT
 USE YOMDB
@@ -138,7 +138,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 implicit none
 
   INTEGER(KIND=JPIM) :: jobs, jsa, isatid, inbo, iseq
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 #include "openmp_obs.h"
   IF (LHOOK) CALL DR_HOOK('EXTR_INIT_1C_2',0,ZHOOK_HANDLE)
@@ -194,14 +194,14 @@ SUBROUTINE extr_init_1c_3(KNBMOCMA,KVALSUTI,ROBUTI)
 !====================================================================
 
 !  - 0 -  Declaration et initialisation des variables
-USE PARKIND1, ONLY : JPRB
+USE PARKIND1, ONLY : JPRD
 USE EXTR_MODULE_1C, ONLY : RMDI
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
   IMPLICIT NONE
   INTEGER :: KNBMOCMA,KVALSUTI
   REAL ROBUTI(KNBMOCMA,KVALSUTI)
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 !  - 1 -  Initialisation des tableaux
 

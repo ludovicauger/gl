@@ -60,9 +60,9 @@ USE EINT_MOD , ONLY : YRSL, SL_STRUCT
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
-TYPE(TGMV) , INTENT(INOUT) :: YDGMV
-INTEGER(KIND=JPIM),INTENT(IN)   :: KSTEP ! model time step
+TYPE(GEOMETRY)    ,INTENT(IN)    :: YDGEOMETRY
+TYPE(TGMV)        ,INTENT(INOUT) :: YDGMV
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP ! model time step
 !     ------------------------------------------------------------------
 INTEGER(KIND=JPIM)              :: IT, ISPINUP
 INTEGER(KIND=JPIM)              :: JROF, JK

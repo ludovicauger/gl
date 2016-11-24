@@ -7,45 +7,51 @@
 !
 ! 29-05-2014  Peter Lean    Extracted azimuth calculation into separate function calc_azimuth.F90
 ! 21-10-2014  Alan  Geer    Return code error code (and reject data) for failed computations
+! 24-09-2015  Alan  Geer    Epsilon is too small for SSM/I (presumably because only 64 scan pos)
+!                           so allow it to be relaxed (for ERA-5, but ops monitoring F15 will benefit)
 !
-subroutine obs_az_ang_cal_conic(latdeg,londeg,azm,scannum,error)
-  USE PARKIND1  ,ONLY : JPIM     ,JPRB
+subroutine obs_az_ang_cal_conic(latdeg,londeg,azm,scannum,error,user_epsilon)
+  USE PARKIND1  ,ONLY : JPIM     ,JPRD
   implicit none
 
   integer(JPIM),intent(in) :: scannum
-  real(JPRB),intent(in)  :: latdeg(scannum)
-  real(JPRB),intent(in)  :: londeg(scannum)
-  real(JPRB),intent(out) :: azm(scannum) ! satellite azimuth angle (deg)
+  real(JPRD),intent(in)  :: latdeg(scannum)
+  real(JPRD),intent(in)  :: londeg(scannum)
+  real(JPRD),intent(out) :: azm(scannum) ! satellite azimuth angle (deg)
   integer(JPIM),intent(out) :: error ! 0 = all OK ; Not 0 = failed to compute azimuth
-
-  REAL     (KIND=JPRB)  :: PI_R8=3.14159265359
-!  real(JPRB),parameter :: deg2rad = pi_r8 / 180.d0
-  real(JPRB) :: deg2rad
-  real(JPRB) :: lat(scannum), lon(scannum) ! radian
-  real(JPRB) :: latM, lonM ! midpoint of scan edge
-  real(JPRB) :: latB, lonB ! midpoint of observation
-  real(JPRB) :: latS, lonS ! satellite position
-  real(JPRB) :: dlon
-  real(JPRB) :: distBM, distBS
-  real(JPRB) :: distOS(2)
-  real(JPRB) :: sinNMS, cosNMS
+  real(JPRD),intent(in),optional :: user_epsilon ! allow reduced-accuracy (for SSM/I)
+  
+  REAL     (KIND=JPRD)  :: PI_R8=3.14159265359
+!  real(JPRD),parameter :: deg2rad = pi_r8 / 180.d0
+  real(JPRD) :: deg2rad
+  real(JPRD) :: lat(scannum), lon(scannum) ! radian
+  real(JPRD) :: latM, lonM ! midpoint of scan edge
+  real(JPRD) :: latB, lonB ! midpoint of observation
+  real(JPRD) :: latS, lonS ! satellite position
+  real(JPRD) :: dlon
+  real(JPRD) :: distBM, distBS
+  real(JPRD) :: distOS(2)
+  real(JPRD) :: sinNMS, cosNMS
   integer(JPIM) :: iscan
 
   ! for secant method
   integer(JPIM) :: iold, inow, inew, loop
-  real(JPRB),dimension(3) :: func, distMS ! old,now,new
+  real(JPRD),dimension(3) :: func, distMS ! old,now,new
   ! tuning parameter
   integer(JPIM),parameter :: loopmax=10
-  real(JPRB),parameter :: epsilon = 1.d-6
+  real(JPRD) :: epsilon = 1.d-6
   logical,parameter :: lradians=.true.
 
 #include "satmidpoint.h"
 #include "distance_between.h"
 #include "calc_azimuth.h"
 
+  ! Mainly to allow coarser accuracy for SSM/I
+  if (present(user_epsilon)) epsilon=user_epsilon
+
   deg2rad = pi_r8 / 180.d0
 
-  azm(:) = 0.0_JPRB
+  azm(:) = 0.0_JPRD
 
   error = 0
   if ( scannum <= 2 ) then

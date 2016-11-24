@@ -51,9 +51,10 @@ SUBROUTINE FGCHK(KOBS,KBODY,KGRP)
 !     23-09-11 R. Dragani - More strict FG check for O3 using a max FGdep of 30DU 
 !     14-01-13 A. Inness  - Introduce CHEM fields
 !     05-02-13 P.Marguinaud - Move allocation of ZFGERR in fgchk_setup.F90
+!     15-09-16 S. Healy - tighten the GPS-RO FG-CHECK
 !     -------------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM, JPRB
+USE PARKIND1 , ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT, NULERR
 USE YOMCOCTP , ONLY : NGTHRB, NSTRESAT, NSSMI, NTEMP, NPILOT
@@ -163,9 +164,9 @@ IF(ICDTYP == NSTRESAT .AND. ICMVNM == VARNO%PWC) THEN
   ZFGE = 0.50_JPRB*ZFG            ! FIRST GUESS ERROR 
 ENDIF
 
-!           2.2.5   FOR GPSRO set fg-error = 2*obs-error
+!           2.2.5   FOR GPSRO set fg-error = 0.75*obs-error
 IF(ICMVNM == VARNO%BEND_ANGLE .AND. LECMWF) THEN
-  ZFGE = 2.0_JPRB*ZFOE            ! FIRST GUESS ERROR sbh
+  ZFGE = 0.75_JPRB*ZFOE            ! FIRST GUESS ERROR sbh
 ENDIF
 
 !           2.2.6   FOR limb radiances set fg-error = 2.0*obs-error

@@ -32,8 +32,13 @@ module TentiSpectrum
   ! 27-Feb-2014  J. de Kloe   adapt to changes in DirectBinary module
   ! 08-Apr-2014  J. de Kloe   update cmplx handling to Fortran90 standard
   ! 10-Apr-2014  M. Rennie    Pass df/dR_int_ref for error calculation
-  ! 11-Dec-2014  M. Rennie    Print some output if scientif_debug
-  ! 06-Feb-2015  M .Rennie    Use frequency to wind factor
+  ! 11-Dec-2014  M. Rennie    Print some output if scientific_debug
+  ! 06-Feb-2015  M. Rennie    Use frequency to wind factor
+  ! 06-Aug-2015  M. Rennie    Use resampled TA, TB in Mie cross-talk correction
+  !                           to ensure matching frequency grids (AR-233)
+  ! 07-Aug-2015  J. de Kloe   bug fix in table writing routines in case
+  !                           default integer is 8 bytes
+  ! 11-Jan-2016  M. Rennie    Use AUX_RBC provided (v3.2) values of FSR and df
   !
   !  #]
   !  #[ modules used
@@ -49,12 +54,13 @@ module TentiSpectrum
   USE UnformattedIO,   only: read_unf_int4arr, read_unf_real8arr, &
                              read_unf_real8arr3D, read_unf_int4
   USE RBC_DataStructure, only: RBC_DataType
-  USE EE_CFI_Datatypes, only: GetIntAs, maxlen_IntAs, IntAs, FAdoxy
+  USE EE_CFI_Datatypes, only: GetIntAs, GetIntAus, maxlen_IntAs, IntAs, &
+                              IntAus, FAdoxy, GetFAdoxy
 
   USE Numerics, only: i4_, r8_, missing_indicator_real_r8, missing_real
   USE AeolusConstants, only: M,kb,lambda,pi,c
-  USE RBC_Table_Dimensions, only: df
-  USE Arraytools, only: farray1,fsign,fcumprod_c,fdiff_r,almost_zero
+  USE Arraytools, only: farray1,fsign,fcumprod_c,fdiff_r,almost_zero, &
+                        FCENTRED_ARRAY,FCENTRED_ARRAY_NUM, vector_almost_zero
   USE Arraytools, only: finvert => finvert_simple
   USE LunManager, only: get_lun, free_lun
   USE Interp1, only: finterp1,hunt_nearest
@@ -63,7 +69,7 @@ module TentiSpectrum
                              error_reading_file, error_writing_file, &
                              error_allocate
   USE L2B_proc_settings, only: scientific_debug
-  USE Logging, only: logmsg, log_error
+  USE Logging, only: logmsg, log_error, log_debug, log_warn
 
   !  #]
   !  #[ variables, parameters
@@ -163,6 +169,18 @@ contains
     integer(IntAs)              :: value_IntAs
     logical                     :: flag_apply_baseline_algo=.FALSE.
 
+    ! for resampling TA and TB
+    real(r8_)                             :: df_RBC, dfreq
+    real(r8_), dimension(:), pointer      :: freq_re
+    real(r8_), dimension(:), allocatable  :: ff, TA_re, TB_re
+    integer                               :: nfreq_re
+    logical,   dimension(:), allocatable  :: mask_freqtmp
+    real(r8_), dimension(:), allocatable  :: freqtmp_select
+    logical                               :: resample_needed
+    integer(IntAus)                       :: value_df
+    real(FAdoxy)                          :: value_FSR
+    real(r8_)                             :: local_FSR, local_df
+
     error_flag = no_error
    
     str_IntAs = RBC%SPH%Num_P
@@ -189,6 +207,16 @@ contains
     call GetIntAs(str_IntAs,value_IntAs,error_flag)
     IF (error_flag .ne. no_error) return
     nfd=INT(value_IntAs)
+
+    ! Get RBC SPH values of RBC generator applied df and FSR
+    call GetIntAus(RBC%SPH%df,value_df,error_flag)
+    if (error_flag .ne. no_error) return
+
+    call GetFAdoxy(RBC%SPH%FSR,value_FSR,error_flag)
+    if (error_flag .ne. no_error) return
+
+    local_FSR=value_FSR*1.e9_r8_  ! convert from [GHz] to [Hz]
+    local_df=real(value_df,r8_)*1.e6_r8_ ! convert from [MHz] to [Hz]
 
     IF (scientific_debug) THEN
       print '(A,6I6)','correction: nP,nT,nfr,nfreq,nRR,nfd',nP,nT,nfr,nfreq,nRR,nfd
@@ -224,7 +252,7 @@ contains
              freqtmp(nfr),spec_grid_f_givenPT(nfr), &
              stat=AllocStatus)
     IF (AllocStatus .ne. 0) THEN
-       print *,"Allocation failure in subroutine CORRECTION (part 1)"
+       call logmsg(log_error,"Allocation failure in subroutine CORRECTION (part 1)")
        error_flag = error_allocate
        return
     END IF
@@ -233,7 +261,7 @@ contains
                NaMRB(nfd),NbMRB(nfd),RRMRB(nfd),fMRB(n),error(n), &
                stat=AllocStatus)
       IF (AllocStatus .ne. 0) THEN
-         print *,"Allocation failure in subroutine CORRECTION (part 2)"
+         call logmsg(log_error,"Allocation failure in subroutine CORRECTION (part 2)")
          error_flag = error_allocate
          return
       END IF
@@ -252,6 +280,11 @@ contains
     freqtmp=REAL(RBC%RBC_DS%F_Gridtmp,r8_)   ! in Hz
     !print intermediate arrays -- TODO according to VerbosityLevel
 
+    ! frequency step apparently used by the RBC generator
+    df_RBC = freqtmp(2)-freqtmp(1)
+    ! frequency step for input TA, TB arrays
+    dfreq = freq(2)-freq(1)
+ 
     IF (scientific_debug) THEN
       print '(A,2G20.12)','Pgrid  :',minval(Pgrid),maxval(Pgrid) 
       print '(A,2G20.12)','Tgrid  :',minval(Tgrid),maxval(Tgrid) 
@@ -259,11 +292,172 @@ contains
       print '(A,2G20.12)','TA     :',minval(TA),maxval(TA) 
       print '(A,2G20.12)','TB     :',minval(TB),maxval(TB) 
       print '(A,2G20.12)','freq   :',minval(freq),maxval(freq) 
+      print '(A,G20.12)', 'dfreq  :', dfreq
       print '(A,2G20.12)','fd     :',minval(fd),maxval(fd) 
       print '(A,2G20.12)','freqtmp:',minval(freqtmp),maxval(freqtmp)
+      print '(A,G20.12)', 'dfreqtmp:', df_RBC
     END IF
 
+    ! Check if re-sampling of TA, TB is needed
+    !-----------------------------------------
+    !  MR: The code is more flexible wrt different freq. stepsize df in the RBC. 
+    !  The code will re-sample the TA, TB functions onto the same frequency grid as the RB 
+    !  spectra now if a mismatch is detected.
+
+
+    ! Check to see if RBC SPH FSR value seems correct
+    if ((maxval(freq) .gt. local_FSR).or.(minval(freq) .lt. -local_FSR)) then
+      call logmsg(log_warn,"The array freq is expected"//  &
+          & " to be in the range [-FSR,+FSR]"// &
+          & " yet it exceeds the RBC SPH FSR value."// &
+          & " this will cause problems if resampling is necessary.")
+    end if
+
+    allocate(mask_freqtmp(nfr),stat=AllocStatus)
+    if (AllocStatus .ne. 0) then
+      call logmsg(log_error,"Allocation failure for mask_freqtmp")
+       error_flag = error_allocate
+      return
+    end if    
+        
+    resample_needed=.false.  !default
+    ! selection of freqtmp values within range of freq (should be [-FSR,+FSR])
+    mask_freqtmp=((freqtmp .le. maxval(freq)).and.(freqtmp .ge. minval(freq)))
+    ! should be same number of elements in the range if OK
+    if (count(mask_freqtmp) .ne. nfreq) resample_needed=.true.
+    
+    if (.not. resample_needed) then
+      ! OK to proceed with checking the two arrays are equivalent on element by element basis
+      allocate (freqtmp_select(count(mask_freqtmp)))
+      freqtmp_select = PACK(freqtmp, mask=mask_freqtmp)
+      ! check if the whole selected array is ~same as freq
+      if (.not. vector_almost_zero(freqtmp_select-freq,eps)) resample_needed=.true.
+  
+    end if
+  
+    if (.not. resample_needed) then       
+      ! No resampling is needed, since freq has same frequency step as freqtmp
+
+      call logmsg(log_debug,"Resampling of TA, TB"//  &
+              & " is NOT needed.")
+
+      ! just copy the original TA, TB, freq to re-sampled equivalents
+      nullify(freq_re)
+      allocate(freq_re(nfreq),stat=AllocStatus)
+      if (AllocStatus .ne. 0) then
+        call logmsg(log_error,"Allocation failure for freq_re")
+        error_flag = error_allocate
+        return
+      end if
+      
+      freq_re=freq
+      nfreq_re=nfreq
+
+      allocate(TA_re(nfreq),TB_re(nfreq),stat=AllocStatus)
+      if (AllocStatus .ne. 0) then
+        call logmsg(log_error,"Allocation failure for TA_re, TB_re")
+        error_flag = error_allocate
+        return
+      end if
+
+      TA_re=TA
+      TB_re=TB
+    else
+      !Resample is needed
+      call logmsg(log_debug,"Resampling of TA, TB"//  &
+              & " IS needed.")
+
+      ! MR: Resample the TA and TB (as function of freq) onto same grid as freqtmp 
+      ! (but restricted to range -FSR to FSR)
+      ! N.B.  This relies on local_df being the same as used for generating freqtmp
+      ! in the RBC generator
+
+      ! Ensure the frequency spacing of freqtmp matches local_df
+      if (.not. almost_zero(df_RBC - local_df,eps)) then 
+        call logmsg(log_error,"RBC generator df value and"//  &
+              & " df value from the RBC SPH do not agree."// &
+              & " Such a mismatch will cause problems.")
+        error_flag=error_programming
+        return
+      end if
+
+      ! create frequency grid centred on zero
+      nfreq_re=FCENTRED_ARRAY_NUM(local_df,local_FSR)
+      nullify(freq_re)
+      allocate(freq_re(nfreq_re),ff(nfreq_re),stat=AllocStatus)
+      if (AllocStatus .ne. 0) then
+        call logmsg(log_error,"Allocation failure for freq_re or ff")
+        error_flag = error_allocate
+        return
+      end if
+
+      freq_re=>FCENTRED_ARRAY(local_df,local_FSR)
+      ! maps the frequency between [-FSR/2, +FSR/2], enough to capture one period
+      ! of the periodic transmission function.  Replicates the code
+      ! of section 5.4 of RBC generator DPM
+      ff=freq_re - local_FSR*floor(freq_re/local_FSR+0.5_r8_)
+
+      allocate(TA_re(nfreq_re),TB_re(nfreq_re),stat=AllocStatus)
+      if (AllocStatus .ne. 0) then
+        call logmsg(log_error,"Allocation failure for TA_re, TB_re")
+        error_flag = error_allocate
+        return
+      end if
+
+      ! spline interpolation to new frequency grid
+      ! Note this may not work well with noisy TA, TB
+      ! todo: check interpolation is OK on real data
+      TA_re=finterp1(freq,TA,ff,flag_extrapolate=.TRUE.)
+      TB_re=finterp1(freq,TB,ff,flag_extrapolate=.TRUE.)
+
+      if (scientific_debug) then
+        print *, 'Resampling of TA, TB:'
+        print *, 'nfreq_re',nfreq_re
+        do i=1,nfreq_re
+          if (i .eq. 1) then
+            print *,'freq_re=[',freq_re(i),', $'
+          else if (i .eq. nfreq_re) then
+            print *,freq_re(i),']'
+          else
+            print *,freq_re(i),', $'  ! Hz
+          end if
+        end do
+
+        do i=1,nfreq_re
+          if (i .eq. 1) then
+            print *,'TA_re=[',TA_re(i),', $'
+          else if (i .eq. nfreq_re) then
+            print *,TA_re(i),']'
+          else
+            print *,TA_re(i),', $'  ! LSB
+          end if
+        end do
+
+        do i=1,nfreq_re
+          if (i .eq. 1) then
+            print *,'TB_re=[',TB_re(i),', $'
+          else if (i .eq. nfreq_re) then
+            print *,TB_re(i),']'
+          else
+            print *,TB_re(i),', $'  ! LSB
+          end if
+        end do
+      end if
+
+    end if
+
+    ! sanity check
+    if (nfreq_re .ge. nfr) then  
+      call logmsg(log_error,"Dimension of resampled frequency"// &
+           & " (nfreq_re) is greater than or equal to nfr,"// &
+            & "this should not happen.")
+      error_flag=error_programming
+      return
+    end if
+    
+    ! Prepare a Mie spectrum
     Mie=1._r8_/(ctemie*sqrt(pi))*exp(-freqtmp*freqtmp/(ctemie*ctemie))
+
     !K=reshape(farray1(1._r8_,1._r8_,nfd),shape(K))
     !inctab=reshape(farray1(0._r8_,1._r8_,nfreq),shape(inctab))
     !onetab(:,:)=1._r8_
@@ -429,14 +623,23 @@ contains
 !       NaRAY1=reshape(matmul(SPECtmp1,reshape(TA,(/nfreq,1/))),shape(NaRAY1))*df
 !       NbRAY1=reshape(matmul(SPECtmp1,reshape(TB,(/nfreq,1/))),shape(NbRAY1))*df
 
-       !calculation is faster without explicitly storing the matrix
+       ! MR: calculation is faster without explicitly storing the matrix
        do i=1,nfd
-         NaRAY1(i)=DOT_PRODUCT(spec_grid_f_givenPT(i:nfreq+i-1),TA)*df
-         NbRAY1(i)=DOT_PRODUCT(spec_grid_f_givenPT(i:nfreq+i-1),TB)*df     
+         !NaRAY1(i)=DOT_PRODUCT(spec_grid_f_givenPT(i:nfreq+i-1),TA)*df
+         !NbRAY1(i)=DOT_PRODUCT(spec_grid_f_givenPT(i:nfreq+i-1),TB)*df     
+
+         !MR: try to use resampled TA, TB so that on the same frequency-spaced grid as the spectra
+         NaRAY1(i)=DOT_PRODUCT(spec_grid_f_givenPT(i:nfreq_re+i-1),TA_re)*local_df
+         NbRAY1(i)=DOT_PRODUCT(spec_grid_f_givenPT(i:nfreq_re+i-1),TB_re)*local_df
 
          !including Mie spectrum
-         NaRAY2(i)=DOT_PRODUCT(spec_grid_f_givenPT(i:nfreq+i-1) + tmp_rho*Mie(i:nfreq+i-1),TA)*df
-         NbRAY2(i)=DOT_PRODUCT(spec_grid_f_givenPT(i:nfreq+i-1) + tmp_rho*Mie(i:nfreq+i-1),TB)*df
+         !NaRAY2(i)=DOT_PRODUCT(spec_grid_f_givenPT(i:nfreq+i-1) + tmp_rho*Mie(i:nfreq+i-1),TA)*df
+         !NbRAY2(i)=DOT_PRODUCT(spec_grid_f_givenPT(i:nfreq+i-1) + tmp_rho*Mie(i:nfreq+i-1),TB)*df
+
+         !MR: try to use resampled TA, TB so that on the same frequency-spaced grid as the spectra
+         NaRAY2(i)=DOT_PRODUCT(spec_grid_f_givenPT(i:nfreq_re+i-1) + tmp_rho*Mie(i:nfreq_re+i-1),TA_re)*local_df
+         NbRAY2(i)=DOT_PRODUCT(spec_grid_f_givenPT(i:nfreq_re+i-1) + tmp_rho*Mie(i:nfreq_re+i-1),TB_re)*local_df
+
        enddo
 
        RRRAY1=(NaRAY1-NbRAY1)/(NaRAY1+NbRAY1)
@@ -444,10 +647,14 @@ contains
        tab1=finterp1(RRRAY1,fd(invmask),(/RRmes(tpr)/),flag_extrapolate=.TRUE.)
        fRAY1=tab1(1)
        
-       tab1=finterp1(freq,TA,(/fRAY1/),flag_extrapolate=.TRUE.)
+       !tab1=finterp1(freq,TA,(/fRAY1/),flag_extrapolate=.TRUE.)
+       !MR: try to use resampled TA, TB so that on the same frequency-spaced grid as the spectra
+       tab1=finterp1(freq_re,TA_re,(/fRAY1/),flag_extrapolate=.TRUE.)
        TAtemp1=tab1(1)
        
-       tab1=finterp1(freq,TB,(/fRAY1/),flag_extrapolate=.TRUE.)
+       !tab1=finterp1(freq,TB,(/fRAY1/),flag_extrapolate=.TRUE.)
+       !MR: try to use resampled TA, TB so that on the same frequency-spaced grid as the spectra
+       tab1=finterp1(freq_re,TB_re,(/fRAY1/),flag_extrapolate=.TRUE.)
        TBtemp1=tab1(1)
        
        !NaRAY2=reshape(matmul(SPECtmp2,reshape(TA,(/nfreq,1/))),shape(NaRAY2))*df
@@ -523,9 +730,9 @@ contains
     
     allocate(fmodele(n),stat=AllocStatus)
     IF (AllocStatus .ne. 0) THEN
-       print *,"Allocation failure in subroutine CORRECTION"
-       error_flag = error_allocate
-       return
+      call logmsg(log_error,"Allocation failure in subroutine CORRECTION for fmodele")
+      error_flag = error_allocate
+      return
     END IF
     
     fmodele=fmod+(1._r8_-rho)*dfdrho2
@@ -585,7 +792,9 @@ contains
       deallocate(SPECtmp3,SPECtmp4,SPECMRB,NaMRB,NbMRB,RRMRB,fMRB)
       deallocate(error)
     endif
-    
+    deallocate(freq_re, TA_re, TB_re)
+    if (allocated(ff)) deallocate(ff)   
+ 
   END SUBROUTINE CORRECTION
     !  #] 
   SUBROUTINE FPLASMA(z,w0,error_flag)
@@ -1105,6 +1314,7 @@ contains
     
     integer            :: iunit
     character(len=100) :: ficname
+    integer(i4_)       :: nP_tmp,nT_tmp,nfr_tmp
 
     error_flag = no_error
 
@@ -1118,10 +1328,19 @@ contains
     ELSE
        ficname='TENTI_SPECTRUM.dat'
     ENDIF
+
+    ! force the array sizes to be 4 byte integers
+    ! this is needed because the reader uses these 3 integers
+    ! to check the 4-byte header of the binary file
+    ! (which has given us trouble in the past since some gfortran
+    !  versions used 8 bytes in stead)
+    nP_tmp  = int(nP, i4_)
+    nT_tmp  = int(nT, i4_)
+    nfr_tmp = int(nfr, i4_)
     
     open (iunit,FILE=ficname,STATUS='NEW', &
          FORM='UNFORMATTED',ACCESS='SEQUENTIAL',err=999)
-    write (iunit,err=998) nP,nT,nfr
+    write (iunit,err=998) nP_tmp,nT_tmp,nfr_tmp
     write (iunit,err=998) Pgrid
     write (iunit,err=998) Tgrid
     write (iunit,err=998) freqtmp
@@ -1299,7 +1518,6 @@ contains
              call read_unf_real8arr(iunit,headtailsize_this_file,&
                                     nfr,freqtmp,error_flag)
              if (error_flag .ne. no_error) goto 998
-
              ! WARNING: especially this call is VERY slow (38 seconds on my
              !          workstation) since it does 3469711 function calls 
              !          to read_real8_from_bin_file()
@@ -1763,6 +1981,7 @@ contains
     
     integer            :: iunit
     character(len=100) :: ficname
+    integer(i4_)       :: nP_tmp,nT_tmp,nRR_tmp,nfd_tmp,nfreq_tmp
     
     error_flag = no_error
 
@@ -1773,10 +1992,22 @@ contains
     ELSE
        ficname='CALIB_GRID.dat'
     ENDIF
+
+    ! force the array sizes to be 4 byte integers
+    ! this is needed because the reader uses these 5 integers
+    ! to check the 4-byte header of the binary file
+    ! (which has given us trouble in the past since some gfortran
+    !  versions used 8 bytes in stead)
+
+    nP_tmp    = int(nP, i4_)
+    nT_tmp    = int(nT, i4_)
+    nRR_tmp   = int(nRR, i4_)
+    nfd_tmp   = int(nfd, i4_)
+    nfreq_tmp = int(nfreq, i4_)
     
     open (iunit,FILE=ficname,STATUS='NEW', &
          FORM='UNFORMATTED',err=999)
-    write (iunit,err=998) nP,nT,nRR,nfd,nfreq
+    write (iunit,err=998) nP_tmp,nT_tmp,nRR_tmp,nfd_tmp,nfreq_tmp
     write (iunit,err=998) Pgrid
     write (iunit,err=998) Tgrid
     write (iunit,err=998) RR0

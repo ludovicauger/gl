@@ -1,4 +1,4 @@
-program L2C_processor
+program L2C_Processor
   !  #[ Documentation
   !     A L2C processor that reads an ODB-2 file (aeolus_l2c.odb in 
   !     the current directory) and a L2B product file
@@ -25,7 +25,7 @@ program L2C_processor
   !  19-Apr-2012 J. de Kloe    adapt to changed L2BC_SPH definition
   !  04-May-2012 J. de Kloe    bugfix in optional arguments of ReadL2BCfile
   !  10-May-2012 J. de Kloe    adapt to changed interfaces
-  !  17-May-2012 M. Rennie     make it a working L2C_processor via interfacing 
+  !  17-May-2012 M. Rennie     make it a working L2C_Processor via interfacing 
   !                            to ODB-2 file
   !  31-May-2012 M. Rennie     put ODB-2 in wrapper module    
   !  14-Nov-2012 J. de Kloe    remove unused use imports
@@ -42,10 +42,18 @@ program L2C_processor
   !  13-Nov-2014 M. Rennie     Default log mode for Dummy, some tidying
   !  25-Nov-2014 M. Rennie     Fill in SPH properly for L2C
   !  05-mar-2015 J. de Kloe    add a missing catch_error call
+  !  03-Feb-2016 M. Rennie     Include checks on the time and distance
+  !                            diff when filling L2C.  To help in cases
+  !                            where wind id in aeolus_l2c.odb is not unique
+  !  03-Mar-2016 M. Rennie     Pass ODB-2 filename as second argument
+  !  11-Apr-2016 M. Rennie     Ensure can handle 9 digit retrtype@hdr and
+  !                            use same baseline as input L2B file
+  !  03-Jun-2016 J. de Kloe    capital P for all L2C_Processor occurrences
   !
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
+  USE AeolusConstants, only: pi
   USE L2BC_DataStructure, only: L2BC_HDR_DataType, &
                                 L2BC_BRC_DataType, &
                                 Init_L2BC_HDR_DataStructure, &
@@ -61,13 +69,13 @@ program L2C_processor
   !USE L2BC_Sph, only: AsciiWrite_L2BC_SPH
   USE DataSetDescriptor, only: get_nr_of_dataset_records
   USE FixedHeader, only: file_type_L2C_N, Fill_FH_items, Print_FH
-  USE MainProductHeader, only: Fill_MPH_items, Print_MPH, maxlen_Baseline
+  USE MainProductHeader, only: Fill_MPH_items, Print_MPH
   USE ReadL2BCdata, only: InitReadL2BCfileModule, ReadL2BCfile
   USE WriteL2BCdata, only: InitWriteL2BCfileModule, WriteL2BCfile
   USE StringTools, only: Split_path_and_filename
   USE ErrorHandler, only: no_error, error_cmdline_options, &
                           error_allocate, error_writing_file, &
-                          error_reading_file
+                          error_reading_file, error_no_data_selected
   USE Logging, only: logmsg, catch_error, program_abort, &
                      log_error, log_progress, Init_Logging, &
                      log_warn,log_info
@@ -77,7 +85,11 @@ program L2C_processor
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
   USE EE_CFI_Datatypes, only: IntAs, IntAuc, IntAus, IntAl, IntAul, IntAd, &
                               DateTimeType, Convert_XML_to_Num_DateTime, &
-                              Convert_KVT_to_Num_DateTime, maxval_IntAus
+                              Convert_KVT_to_Num_DateTime, maxval_IntAus, &
+                              get_time_difference, SetDateTime
+  USE DateTimeMod, only: date_type, time_type, convert_int_to_date, &
+        convert_HHMMSS_to_time
+  USE LatLon_Handling, only: get_distance, ensure_lon_range_180_180
   USE LunManager, only: get_lun, free_lun !, fileunit_stdout
   USE AeolusConstants, only: software_version, Ref_Doc_L2BC, &
                              Mie_Channel, Rayleigh_Channel ! N_range_gates, 
@@ -97,7 +109,6 @@ program L2C_processor
   integer             :: Num_Mie_Winds
   integer             :: Num_Rayleigh_Winds
   integer             :: iwind
-  integer             :: file_number_in
   integer(IntAul)     :: Num_Valid_Clear_Winds_L2C_Mie
   integer(IntAul)     :: Num_Valid_Clear_Winds_L2C_Ray
   integer(IntAul)     :: Num_Valid_Cloud_Winds_L2C_Mie
@@ -109,7 +120,7 @@ program L2C_processor
 
   character(len=256)  :: L2B_Path_and_FileName ! without extension
   character(len=256)  :: L2B_FileName          ! without extension
-  character(len=256)  :: Path
+  character(len=256)  :: L2B_Path
   character(len=4)    :: extension
   character(len=6)    :: str_cntr
   character(len=256)  :: Dummy_L2C_Proc_Params_File
@@ -119,7 +130,6 @@ program L2C_processor
   character(len=256)  :: tmp_filename_CLM
   character(len=256)  :: tmp_filename_CAL
   character(len=256)  :: tmp_filename_L2B_PAR
-  character(len=256)  :: txt_count
   TYPE(L2BC_HDR_DataType) :: L2BC_Headers
   TYPE(L2BC_BRC_DataType) :: L2BC
   type(DateTimeType) :: DateTimeStart
@@ -129,8 +139,22 @@ program L2C_processor
   character(len=256) :: exe_path
   character(len=256) :: arg0
   logical            :: dummy_mode
-  character(len=maxlen_Baseline) :: Baseline
 
+  ! Variables related to time/distance comparison
+  ! for matching L2B data with ODB-2 results
+  TYPE(date_type)    :: date_odb
+  TYPE(time_type)    :: time_odb
+  TYPE(DateTimeType) :: datetime_odb, L2B_datetime
+  real(r8_)          :: time_diff, distance, odb_lat, odb_lon
+  real(r8_)          :: L2B_lat, L2B_lon
+  real(r8_), parameter :: dist_thresh = 0.01_r8_ ! [km]
+  real(r8_), parameter :: time_thresh = 1._r8_   ! [s]
+  logical            :: odb_ob_found 
+  integer            :: ct_not_found
+  character(len=256) :: ODB_Path_and_FileName ! without extension
+  character(len=256) :: ODB_FileName          ! without extension
+  character(len=256) :: ODB_Path
+ 
   !-----------------------
   ! ODB-2 declarations
   !-----------------------
@@ -145,7 +169,6 @@ program L2C_processor
 
   !  #[ initialisations
   error_flag = no_error
-  baseline = '0001'
   
   ! init the datastructure
   ! note: allocation is done inside ReadL2BCfile
@@ -164,18 +187,19 @@ program L2C_processor
   ! read the filename without extension as 1st commandline parameter:
   nr_of_arguments = iargc_aeolus()
   dummy_mode = .false.
-  IF (executable_name == "Dummy_L2C_processor") THEN
-    IF (nr_of_arguments /= 1) THEN
+  IF (executable_name == "Dummy_L2C_Processor") THEN
+     dummy_mode = .true.
+
+     IF (nr_of_arguments /= 1) THEN
       call Print_Usage_Cmdl_Options
       call program_abort(error_cmdline_options, executable_name)
     END IF
-    dummy_mode = .true.
 
     call getarg_aeolus(1,L2B_Path_and_FileName)
-    call Split_path_and_filename(L2B_Path_and_FileName,Path,L2B_FileName)
+    call Split_path_and_filename(L2B_Path_and_FileName,L2B_Path,L2B_FileName)
 
     call logmsg(log_info,"L2B_Path_and_FileName = "//trim(L2B_Path_and_FileName))
-    call logmsg(log_info,"Path                  = "//trim(Path))
+    call logmsg(log_info,"L2B_Path              = "//trim(L2B_Path))
     call logmsg(log_info,"L2B_FileName          = "//trim(L2B_FileName))    
 
     !stick to defaults in dummy mode
@@ -192,18 +216,24 @@ program L2C_processor
 
     ! first argument is filename
     call getarg_aeolus(1,L2B_Path_and_FileName)
-    call Split_path_and_filename(L2B_Path_and_FileName,Path,L2B_FileName)
+    call Split_path_and_filename(L2B_Path_and_FileName,L2B_Path,L2B_FileName)
 
     call logmsg(log_info,"L2B_Path_and_FileName = "//trim(L2B_Path_and_FileName))
-    call logmsg(log_info,"Path                  = "//trim(Path))
+    call logmsg(log_info,"L2B_Path              = "//trim(L2B_Path))
     call logmsg(log_info,"L2B_FileName          = "//trim(L2B_FileName))
 
-    ! get the file number, 2nd argument
-    call getarg_aeolus(2,txt_count)
-    read(txt_count,"(i6)",err=998) file_number_in
+    ! second argument is filename
+    call getarg_aeolus(2,ODB_Path_and_FileName)
+    call Split_path_and_filename(ODB_Path_and_FileName,ODB_Path,ODB_FileName)
+
+    call logmsg(log_info,"ODB_Path_and_FileName = "//trim(ODB_Path_and_FileName))
+    call logmsg(log_info,"ODB_Path              = "//trim(ODB_Path))
+    call logmsg(log_info,"ODB_FileName          = "//trim(ODB_FileName))
 
     ! avoid lots of output in operational processor
     call Init_Logging("PROGRESS","NOOP",error_flag)
+    !call Init_Logging("INFO","NOOP",error_flag)
+
     call catch_error(error_flag,"Init_Logging")
 
     call logmsg(log_progress,"Running L2C processor in operational mode")
@@ -213,12 +243,12 @@ program L2C_processor
     print *,"to decide what it should do !"
     print *,"current name seems to be: ",trim(executable_name)
     print *,"allowed names are:"
-    print *,"   Dummy_L2C_processor"
+    print *,"   Dummy_L2C_Processor"
     print *,"   L2C_Processor"
     call program_abort(error_cmdline_options,trim(arg0))
   END IF
 
-  ! extra sanity check
+  ! extra sanity checks
   extension = L2B_FileName(len_trim(L2B_FileName)-3:len_trim(L2B_FileName))
   IF ((extension .eq. ".DBL") .or. (extension .eq. ".HDR")) THEN
      print *,"ERROR in " // trim(executable_name) // ": could not load file"
@@ -230,13 +260,24 @@ program L2C_processor
      call program_abort(error_cmdline_options, executable_name)     
   END IF
 
+  extension = ODB_FileName(len_trim(ODB_FileName)-3:len_trim(ODB_FileName))
+  IF (extension .eq. ".odb") THEN
+     print *,"ERROR in " // trim(executable_name) // ": could not load file"
+     print *,"filename seems to end with an extension: "//extension
+     print *,"file: "//trim(ODB_FileName)
+     print *,"but this tool requires the filename to be specified"
+     print *,"without extension ....."
+     call Print_Usage_Cmdl_Options
+     call program_abort(error_cmdline_options, executable_name)
+  END IF
+
   !  #] end of commandline handling
   !  #[ set-up ODB-2 reading
 
   !------------------------------------------
   ! ODB-2 read and put into profiles structure
   !------------------------------------------
-  ODB_settings%filename="aeolus_l2c"
+  ODB_settings%filename=trim(ODB_FileName)
   call ODB2_read_setup(ODB_settings, odb_error)
 
   ! The expected order of columns in the odb:
@@ -244,7 +285,8 @@ program L2C_processor
   ! 1= lat@hdr, 2= lon@hdr, 3= retrtype@hdr, 4= hlos_ob_err@aeolus_l2c, 5= hlos_fg@aeolus_l2c, 
   ! 6= u_fg@aeolus_l2c, 7= u_fg_err@aeolus_l2c, 8= v_fg@aeolus_l2c,9= v_fg_err@aeolus_l2c,
   ! 10= hlos_fg_err@aeolus_l2c,11= hlos_an@aeolus_l2c, 12= hlos_an_err@aeolus_l2c, 
-  ! 13= u_an@aeolus_l2c, 14= v_an@aeolus_l2c, 15 = final_obs_error@errstat, 16 = datum_status@body
+  ! 13= u_an@aeolus_l2c, 14= v_an@aeolus_l2c, 15 = final_obs_error@errstat, 16 = datum_status@body,
+  ! 17=date@hdr, 18=time@hdr
 
   !  #] end set-up of ODB-2 reading
   !  #[ reading L2B file and add dummy L2C datasets
@@ -318,7 +360,6 @@ program L2C_processor
                trim(adjustl(str_cntr)))
 
 
-
   ! initialise the L2C Rayleigh datasets
   wind_loop2: DO iwind=1,Num_Rayleigh_Winds
      !  #[ loop
@@ -352,7 +393,7 @@ program L2C_processor
 !                  L2BC_Headers%FH%Validity_Period%Validity_Stop//".000000")
   call Fill_FH_items(L2BC_Headers%FH, &
        file_description    = "Level 2C Product", &
-       notes               = "L2C_processor, version: "//&
+       notes               = "L2C_Processor, version: "//&
        software_version, &
        file_class          = L2BC_Headers%FH%file_class, &
        file_type           = file_type_L2C_N, &
@@ -382,6 +423,8 @@ program L2C_processor
   ! Modify the Product name AE_cccc_ALD_U_N_2B -> AE_cccc_ALD_U_N_2C
   L2BC_Headers%MPH%Product(18:18)='C'
 
+  ! Make sure the same baseline of the L2B is passed to L2C file
+
   call Fill_MPH_items(L2BC_Headers%MPH, &
        product           = L2BC_Headers%MPH%Product,&
        proc_stage        = L2BC_Headers%MPH%Proc_Stage, &
@@ -389,7 +432,7 @@ program L2C_processor
        !ref_doc           = L2BC_Headers%MPH%Ref_Doc, &
        proc_center       = L2BC_Headers%MPH%Proc_Center, &
        software_version  = software_version, &
-       baseline          = baseline, &
+       baseline          = L2BC_Headers%MPH%Baseline, &
        product_err       = SwitchProductError, &
        tot_size          = 0_IntAd,& ! filled by WriteL2BCfile below
        sph_size          = 0_IntAl,& ! filled by WriteL2BCfile below
@@ -421,12 +464,16 @@ program L2C_processor
   if (.not. dummy_mode) then
 
     call logmsg(log_progress, "Starting adding L2C data from ODB-2 file")
-    
-    iodb = 1
+
+    ! initialise counters    
+    iodb = 0
+    ct_not_found = 0
 
     odb_loop: do
       !  #[ ODB loop
 
+      !initialise
+      odb_ob_found=.false.
       ! Read next row of ODB
       call ODB2_read_row(ODB_settings, odb_error)
  
@@ -435,30 +482,82 @@ program L2C_processor
                     "Could be the last row (which is normal behaviour).")
         exit
       end if
+      iodb=iodb + 1 ! count odb rows
 
+      !print *, 'iodb',iodb
+      !print *, 'retrtype@hdr',ODB_settings%one_row(3)
       ! Extract variables from hashed variable retrtype@hdr,
       ! in particular the wind_id
-      obstype=INT(ODB_settings%one_row(3))/10000000
-      new_retrtype=INT(ODB_settings%one_row(3)) - obstype*10000000
-      channel_type=new_retrtype/1000000
-      new_retrtype=new_retrtype - channel_type*1000000
+      obstype=INT(ODB_settings%one_row(3))/100000000
+      new_retrtype=INT(ODB_settings%one_row(3)) - obstype*100000000
+      channel_type=new_retrtype/10000000
+      new_retrtype=new_retrtype - channel_type*10000000
       file_number=new_retrtype/100000
       wind_id_odb=new_retrtype - file_number*100000
-    
+
+      ! ODB Geolocation info
+      odb_lat=ODB_settings%one_row(1)*(180.0_r8_/pi)  !degrees
+      odb_lon=ODB_settings%one_row(2)*(180.0_r8_/pi)  !degrees -180->180 deg E   
+
+      !ODB Time information
+      date_odb=convert_int_to_date(INT(ODB_settings%one_row(17)))
+      time_odb=convert_HHMMSS_to_time(real(ODB_settings%one_row(18),r8_))
+
+      !print *, 'ODB date',ODB_settings%one_row(17)
+      !print *, 'ODB time',ODB_settings%one_row(18)
+      !print *, 'obstype',obstype
+      !print *, 'channel_type', channel_type
+      !print *, 'file_number', file_number
+      !print *, 'wind_id_odb',wind_id_odb
+
+      call SetDateTime(datetime_odb,&
+                       date_odb%year,date_odb%month,date_odb%day,&
+                       time_odb%hour,time_odb%minute,time_odb%second)
+ 
       write(str_cntr,"(i6)",err=999) wind_id_odb
       call logmsg(log_info,&
                  "ODB wind id = "//&
                  trim(adjustl(str_cntr)))
         
-      ! only proceed if the odb file number matches the input L2B file
-      if (file_number .eq. file_number_in) then 
-        ! Fill in structures if channel and wind_ids match    
-        if (channel_type .eq. Mie_Channel) then 
-          ! loop over Mie wind results
-          do iwind=1,Num_Mie_Winds
-              !  #[ loop
-            if (L2BC%Mie_Wind_MDS(iwind)%wind_result_id .eq. wind_id_odb) then 
-              call logmsg(log_info,"Found Mie match.")
+      ! Fill in structures if channel and wind_ids match    
+      if (channel_type .eq. Mie_Channel) then 
+        !print *, 'Got past channel check'
+        ! loop over Mie wind results of the L2B file
+        do iwind=1,Num_Mie_Winds
+          !  #[ loop
+          ! first criteria is to have a matching wind id number
+          !print *, 'wind_id_odb',wind_id_odb
+          !print *, 'L2BC%Mie_Wind_MDS(iwind)%wind_result_id',L2BC%Mie_Wind_MDS(iwind)%wind_result_id
+          if (L2BC%Mie_Wind_MDS(iwind)%wind_result_id .eq. wind_id_odb) then
+            !print *, 'Got past wind id check'
+            call logmsg(log_info,"Have a wind id match for Mie.")
+ 
+            ! Check the wind result is within a certain distance and time
+            
+            ! calculate the time difference in [s] between
+            ! the ODB ob and this L2B ob
+            L2B_datetime = L2BC%Mie_Geoloc_ADS(iwind)%WindResult_Geolocation%Datetime_COG
+            time_diff = get_time_difference(datetime_odb,L2B_datetime)
+            !print *, 'datetime_odb, L2B_datetime',datetime_odb,L2B_datetime
+            !print *, 'time_diff', time_diff
+
+            ! calculate the distance in [km] between the ODB ob and this L2B ob
+            L2B_lat=L2BC%Mie_Geoloc_ADS(iwind)%WindResult_Geolocation%Latitude_COG * &
+                          1.e-6_r8_ ! [convert 10^-6 degN to degN] 
+            L2B_lon=ensure_lon_range_180_180(L2BC%Mie_Geoloc_ADS(iwind)%WindResult_Geolocation%Longitude_COG * &
+                          1.e-6_r8_) ! [convert 10^-6 degE to degE]
+
+            !print *, 'L2B_lat, odb_lat',L2B_lat, odb_lat
+            !print *, 'L2B_lon, odb_lon', L2B_lon, odb_lon
+
+            distance = get_distance(odb_lat,odb_lon,L2B_lat,L2B_lon)            
+            !print *, 'distance', distance
+        
+            if ((time_diff .le. time_thresh).and.(distance .le. dist_thresh)) then                         
+
+             call logmsg(log_info,"Found Mie match.")
+              odb_ob_found=.true.
+
               ! Fill Mie L2C elements
                             
               ! Mie_Assim_PCD_ADS
@@ -490,7 +589,7 @@ program L2C_processor
                 else
                   !not rejected
                   Num_Valid_Cloud_Winds_L2C_Mie=Num_Valid_Cloud_Winds_L2C_Mie + 1_IntAul 
-                 
+                
                 end if 
 
               else if (int(obstype, IntAuc) .EQ. Obs_Type_clear_returns) then
@@ -583,17 +682,47 @@ program L2C_processor
               Height_Bin_VecWind%Analysis_Meridional_WindVeloc &
               = NINT(100.0_r8_*ODB_settings%one_row(14),IntAs) ! [cm/s] integer
 
-            end if 
-              !  #]
-          end do      
-        end if
+            end if ! test on time and distance
+          end if   ! test on wind id
+            !  #]
+        end do  ! loop over Mie winds    
+      end if  ! test on Mie channel
 
-        if (channel_type .eq. Rayleigh_Channel) then 
-          ! loop over Rayleigh wind results
-          do iwind=1,Num_Rayleigh_Winds
-            !  #[ loop
-            if (L2BC%Rayleigh_Wind_MDS(iwind)%wind_result_id .eq. wind_id_odb) then 
+      if (channel_type .eq. Rayleigh_Channel) then 
+        ! loop over Rayleigh wind results of the L2B file
+        do iwind=1,Num_Rayleigh_Winds
+          !  #[ loop
+          ! first criteria is to have a matching wind id number
+          if (L2BC%Rayleigh_Wind_MDS(iwind)%wind_result_id .eq. wind_id_odb) then 
+          
+            call logmsg(log_info,"Have a wind id match for Rayleigh.")
+
+            ! Check the wind result is within a certain distance and time
+            
+            ! calculate the time difference in [s] between
+            ! the ODB ob and this L2B ob
+            L2B_datetime = L2BC%Rayleigh_Geoloc_ADS(iwind)%WindResult_Geolocation%Datetime_COG
+            time_diff = get_time_difference(datetime_odb,L2B_datetime)
+            !print *, 'datetime_odb, L2B_datetime',datetime_odb,L2B_datetime
+            !print *, 'time_diff', time_diff
+
+            ! calculate the distance in [km] between the ODB ob and this L2B ob
+            L2B_lat=L2BC%Rayleigh_Geoloc_ADS(iwind)%WindResult_Geolocation%Latitude_COG * &
+                          1.e-6_r8_ ! [convert 10^-6 degN to degN] 
+            L2B_lon=ensure_lon_range_180_180(L2BC%Rayleigh_Geoloc_ADS(iwind)%WindResult_Geolocation%Longitude_COG * &
+                          1.e-6_r8_) ! [convert 10^-6 degE to degE]
+
+            !print *, 'L2B_lat, odb_lat',L2B_lat, odb_lat
+            !print *, 'L2B_lon, odb_lon', L2B_lon, odb_lon
+
+            distance = get_distance(odb_lat,odb_lon,L2B_lat,L2B_lon)            
+            !print *, 'distance', distance
+        
+            if ((time_diff .le. time_thresh).and.(distance .le. dist_thresh)) then                     
+          
               call logmsg(log_info,"Found Rayleigh match.")
+              odb_ob_found=.true.
+
               ! Fill Mie L2C elements
 
               ! Rayleigh_Assim_PCD_ADS
@@ -709,14 +838,20 @@ program L2C_processor
               L2BC%Rayleigh_VecWind_MDS(iwind)% &
               Height_Bin_VecWind%Analysis_Meridional_WindVeloc &
               = NINT(100.0_r8_*ODB_settings%one_row(14),IntAs) ! [cm/s] integer
-            end if
-              !  #]
-          end do
-        end if
+            end if  ! test of time and distance 
+            
+          end if  ! test on wind id
+            !  #]
+        end do  ! loop over Rayleigh winds
+      end if  ! test on Rayleigh channel
 
-      end if !file number check
-
-      iodb=iodb + 1 ! count odb rows
+      if (.not. odb_ob_found) then
+        write(str_cntr,"(i6)",err=999) iodb
+        call logmsg(log_info,"Could not find a matching L2B observation for row "// &
+                  trim(str_cntr) // " of the aeolus_l2c.odb file")
+        ct_not_found = ct_not_found + 1  ! count up number of rows where a matching L2B ob
+                                         ! was not found
+      end if
       !  #]
     end do odb_loop
 
@@ -724,6 +859,18 @@ program L2C_processor
     ! Finish ODB-2 stage
     call logmsg(log_progress, "Closing ODB-2 file, after reading " // &
                                trim(str_cntr) // " rows")
+
+    write(str_cntr,"(i6)",err=999) ct_not_found
+    call logmsg(log_progress, trim(str_cntr) //" ODB rows could not find a match within this L2B file")
+
+
+    if (ct_not_found .eq. iodb) then
+      call logmsg(log_error,"Could not find any matches between ODB obs and L2B obs!!" //&  
+                  " Something must be wrong.")
+      error_flag=error_no_data_selected
+      call program_abort (error_flag, "No matches found")
+
+    endif
 
     call ODB2_read_close(ODB_settings, odb_error)
 
@@ -827,17 +974,17 @@ program L2C_processor
   !  #] end of the main program
   goto 111
   !  #[ exception/error handlers
-!997 print *,"ERROR  in: Dummy_L2C_processor"
+!997 print *,"ERROR  in: Dummy_L2C_Processor"
 !    print *,"could not open outputfile: ",trim(filename_txt)
-!    call program_abort(error_opening_file,"Dummy_L2C_processor")
+!    call program_abort(error_opening_file,"Dummy_L2C_Processor")
 
-!998 print *,"conversion error in: Dummy_L2C_processor"
+!998 print *,"conversion error in: Dummy_L2C_Processor"
 !    print *,"could not convert the counter iBRC = ",iBRC," to a string .."
-!    call program_abort(error_writing_file,"Dummy_L2C_processor")    
+!    call program_abort(error_writing_file,"Dummy_L2C_Processor")    
 
-998 print *,"ERROR: could not convert argument: "//trim(txt_count)
-    print *,"to an integer ..."
-    call program_abort(error_cmdline_options,executable_name)
+!998 print *,"ERROR: could not convert argument: "//trim(txt_count)
+!    print *,"to an integer ..."
+!    call program_abort(error_cmdline_options,executable_name)
 
 999 print *,"ERROR: could not convert iBRC into a string!"
   call program_abort(error_writing_file, executable_name)
@@ -853,9 +1000,9 @@ contains ! a helper subroutine
     print *,""
     print *,"Usage: "
     if (dummy_mode) then
-      print *,"Dummy_L2C_processor <L2B_filename[without extension]>"
+      print *,"Dummy_L2C_Processor <L2B_filename[without extension]>"
     else
-      print *,"L2C_Processor <L2B_filename[without extension]> <file_number>"
+      print *,"L2C_Processor <L2B_filename[without extension]> <ODB_filename[without extension]>"
     endif
     print *,""
     print *,"============================================"
@@ -863,4 +1010,4 @@ contains ! a helper subroutine
   end subroutine Print_Usage_Cmdl_Options
     !  #]
   !--------------------
-end program L2C_processor
+end program L2C_Processor

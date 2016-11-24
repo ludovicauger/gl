@@ -31,7 +31,7 @@ SUBROUTINE GRID_NEAREST(YDGEOMETRY, LDTRANSFORM)
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
-  USE PARKIND1 , ONLY : JPIM, JPRB
+  USE PARKIND1 , ONLY : JPIM, JPRD
   USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
   USE YOMDB
   USE YOMOBS
@@ -50,20 +50,20 @@ TYPE(GEOMETRY), INTENT(IN)     :: YDGEOMETRY
 #include "getdb.h"
 #include "putdb.h"
   
-  REAL(KIND=JPRB),    PARAMETER   :: ZMAX_DIST = 9999999.0_JPRB
+  REAL(KIND=JPRD),    PARAMETER   :: ZMAX_DIST = 9999999.0_JPRD
   
   INTEGER(KIND=JPIM)              :: NB_ROWS
-  REAL(KIND=JPRB),    ALLOCATABLE :: PLATOBS(:)
-  REAL(KIND=JPRB),    ALLOCATABLE :: PLONOBS(:)
-  REAL(KIND=JPRB),    ALLOCATABLE :: KSEQNO(:)
-  REAL(KIND=JPRB),    ALLOCATABLE :: POB_DIST_TO_GP(:)
+  REAL(KIND=JPRD),    ALLOCATABLE :: PLATOBS(:)
+  REAL(KIND=JPRD),    ALLOCATABLE :: PLONOBS(:)
+  REAL(KIND=JPRD),    ALLOCATABLE :: KSEQNO(:)
+  REAL(KIND=JPRD),    ALLOCATABLE :: POB_DIST_TO_GP(:)
     
-  REAL(KIND=JPRB)                 :: ZLAT,ZLON,ZD,ZDPISNL
+  REAL(KIND=JPRD)                 :: ZLAT,ZLON,ZD,ZDPISNL
   INTEGER(KIND=JPIM)              :: IGPTOT(NPROC)
   INTEGER(KIND=JPIM)              :: OB_COUNT(NPROC)
-  REAL(KIND=JPRB)                 :: ZDLON, ZDLAT, ZA, ZC
-  REAL(KIND=JPRB)                 :: ZLAT_DIST(SIZE(YDGEOMETRY%YRCSGLEG%RLATIG))
-  REAL(KIND=JPRB), ALLOCATABLE    :: ZOB_DIST(:,:)
+  REAL(KIND=JPRD)                 :: ZDLON, ZDLAT, ZA, ZC
+  REAL(KIND=JPRD)                 :: ZLAT_DIST(SIZE(YDGEOMETRY%YRCSGLEG%RLATIG))
+  REAL(KIND=JPRD), ALLOCATABLE    :: ZOB_DIST(:,:)
   INTEGER(KIND=JPIM), ALLOCATABLE :: IOB_TO(:,:),IOB_JROF(:,:)
   INTEGER(KIND=JPIM), ALLOCATABLE :: IOB_SEQ(:,:)
   
@@ -73,14 +73,14 @@ TYPE(GEOMETRY), INTENT(IN)     :: YDGEOMETRY
   INTEGER(KIND=JPIM)              :: IPROC, JPROC, ITAG, JOBS
   INTEGER(KIND=JPIM)              :: IOBTOTG,IOB_COUNT_DIM,IGPTOTG
   INTEGER(KIND=JPIM)              :: J1,J2,II,JCLOSE
-  REAL(KIND=JPRB)                 :: ZHOOK_HANDLE, ZINFO(0)
+  REAL(KIND=JPRD)                 :: ZHOOK_HANDLE
   LOGICAL                         :: LL_FOUND, LTOP, LBOT
   INTEGER(KIND=JPIM)              :: INFO(0)
   INTEGER(KIND=JPIM)              :: IRET
-  REAL(KIND=JPRB)                 :: ZARG
+  REAL(KIND=JPRD)                 :: ZARG
   
   !**   From radians to degrees & degrees to radians
-  REAL(KIND=JPRB) :: RAD2DEG, DEG2RAD
+  REAL(KIND=JPRD) :: RAD2DEG, DEG2RAD
 
   DEG2RAD(ZARG) = RADIANS * ZARG
   RAD2DEG(ZARG) = RDEGREE * ZARG
@@ -92,8 +92,7 @@ ASSOCIATE(NLOENG=>YDGEOMETRY%YRGEM%NLOENG, NGPTOT=>YDGEOMETRY%YRGEM%NGPTOT, &
  & NFRSTLAT=>YDGEOMETRY%YRMP%NFRSTLAT, NLSTLAT=>YDGEOMETRY%YRMP%NLSTLAT, &
  & NPTRFRSTLAT=>YDGEOMETRY%YRMP%NPTRFRSTLAT, NSTA=>YDGEOMETRY%YRMP%NSTA, NONL=>YDGEOMETRY%YRMP%NONL)
    
-  CALL GETDB('GRID_DISTRIBUTE',0, NB_ROWS, INFO, 0, ZINFO, 0, &
-       & -1, -1, -1, -1, -1, -1)
+  CALL GETDB('GRID_DISTRIBUTE',0, NB_ROWS, INFO, 0, -1, -1, -1, -1, -1, -1)
   
   IF (NB_ROWS > 0 ) THEN
      ALLOCATE(PLATOBS(NB_ROWS))
@@ -203,27 +202,27 @@ ASSOCIATE(NLOENG=>YDGEOMETRY%YRGEM%NLOENG, NGPTOT=>YDGEOMETRY%YRGEM%NGPTOT, &
                     JLAT  = JLATL+NFRSTLAT(JA)-1
                     ZLAT = YDGEOMETRY%YRCSGLEG%RLATIG(JLAT)
                     !*AFwrite(0,*) 'JLAT = ', JLAT, ' NLOENG(JLAT) = ', NLOENG(JLAT)
-                    ZDPISNL = 2.0_JPRB*RPI/REAL(NLOENG(JLAT),JPRB)
+                    ZDPISNL = 2.0_JPRD*RPI/REAL(NLOENG(JLAT),JPRD)
                     
                     J1=NSTA(IGLOFF+JLATL,JB)
                     J2=NSTA(IGLOFF+JLATL,JB)+NONL(IGLOFF+JLATL,JB)-1
                     
                     ! Find closest longitude
-                    JLON = 1 + MODULO(NINT( (2.0_JPRB*RPI + PLONOBS(JOBS)) / ZDPISNL ), NLOENG(JLAT))
+                    JLON = 1 + MODULO(NINT( (2.0_JPRD*RPI + PLONOBS(JOBS)) / ZDPISNL ), NLOENG(JLAT))
                     !*AFwrite(0,*) 'ZDPISNL = ', ZDPISNL, ' J1= ', J1, ' J2= ', J2, ' JLON = ', JLON
                     !*AFwrite(0,*) 'ZLON = ', ZLON, ' ZDPISNL = ', ZDPISNL
                     IF( JLON >= J1 .AND. JLON <= J2 ) THEN
                        
                        JROF = SUM(NONL(IGLOFF+1:IGLOFF+JLATL-1,JB)) + JLON - J1 +1
-                       ZLON = ZDPISNL*REAL(JLON-1,JPRB)
+                       ZLON = ZDPISNL*REAL(JLON-1,JPRD)
                        
                        ! Haversine formula for distance on a sphere. Accurate for
                        ! small displacements. See also satrad/pre_screen/distance_between.F90
                        ZDLON = PLONOBS(JOBS) - ZLON
                        ZDLAT = PLATOBS(JOBS) - ZLAT
-                       ZA = (SIN(ZDLAT/2.0_JPRB))**2 &
-                            & + COS(PLATOBS(JOBS)) * COS(ZLAT) * (SIN(ZDLON/2.0_JPRB))**2
-                       ZC = 2.0_JPRB * ASIN( MIN(1.0_JPRB,SQRT(ZA)) ) ! angular distance in radians
+                       ZA = (SIN(ZDLAT/2.0_JPRD))**2 &
+                            & + COS(PLATOBS(JOBS)) * COS(ZLAT) * (SIN(ZDLON/2.0_JPRD))**2
+                       ZC = 2.0_JPRD * ASIN( MIN(1.0_JPRD,SQRT(ZA)) ) ! angular distance in radians
                        ZD = RA * ZC                    ! in metres
                        
                        !*AFwrite(0,*) 'ZD in grid_nearest ', ZD, ZOB_DIST(JOBS,MYPROC), &
@@ -259,7 +258,7 @@ ASSOCIATE(NLOENG=>YDGEOMETRY%YRGEM%NLOENG, NGPTOT=>YDGEOMETRY%YRGEM%NGPTOT, &
      DEALLOCATE(PLONOBS)
      DEALLOCATE(KSEQNO)
      DEALLOCATE(POB_DIST_TO_GP)
-     CALL PUTDB('GRID_DISTRIBUTE', 0, IRET, INFO, 0, ZINFO, 0)
+     CALL PUTDB('GRID_DISTRIBUTE', 0, IRET, INFO, 0)
   END IF
   !write(0,*) nb_rows,'myproc  distribid, gp_dist, gp_number, distribtype'
   !do JOBS=1, nb_rows

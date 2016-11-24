@@ -30,11 +30,12 @@ function b2o_is_missing(handle, descriptor, offset, rank, group) result(missing)
     logical :: missing
 end function
 
-function b2o_any_missing(handle, descriptors) result(any_missing)
+function b2o_any_missing(handle, descriptors, rank) result(any_missing)
     use b2o_common
     implicit none
     type(b2o_handle_t), intent(in) :: handle
     integer(kind=b2o_int), dimension(:), intent(in) :: descriptors
+    integer(kind=b2o_int), intent(in), optional :: rank
     logical :: any_missing
 end function
 
@@ -129,12 +130,13 @@ function b2o_find_group(handle, operator, index, value, last) result(group)
     integer(kind=b2o_int) :: group
 end function
 
-function b2o_get_datetime(handle, date, time) result(success)
+function b2o_get_datetime(handle, date, time, rank) result(success)
     use b2o_common
     implicit none
     type(b2o_handle_t), intent(in) :: handle
     integer(kind=b2o_int), intent(out) :: date
     integer(kind=b2o_int), intent(out) :: time
+    integer(kind=b2o_int), intent(in), optional :: rank
     logical :: success
 end function
 
@@ -347,6 +349,13 @@ subroutine b2o_reserve(handle, entries, subsets)
     integer(kind=b2o_int), intent(in), optional :: subsets
 end subroutine
 
+function b2o_pack(handle, mask) result(rows)
+    use b2o_common
+    type(b2o_handle_t), intent(inout) :: handle
+    logical, intent(in), dimension(handle%entries) :: mask
+    integer(b2o_int) :: rows
+end function
+
 ! b2o_options
 
 subroutine b2o_set_all_sky(options, onoff)
@@ -447,6 +456,13 @@ subroutine b2o_table_resize(table, rows, init)
     logical, intent(in), optional :: init
 end subroutine
 
+subroutine b2o_table_pack(table, mask, count_hint)
+    use b2o_common
+    type(b2o_table_t), intent(inout) :: table
+    logical, intent(in), dimension(table%rows) :: mask
+    integer(b2o_int), intent(in), optional :: count_hint
+end subroutine
+
 subroutine b2o_table_unuse_all(tables)
     use b2o_common
     implicit none
@@ -476,6 +492,14 @@ subroutine b2o_set_bits(dest, source, skip, width)
     integer(kind=4), intent(in) :: skip
     integer(kind=4), intent(in) :: width
 end subroutine
+
+function b2o_any_bits(bitfield, skip, width)
+    implicit none
+    integer(kind=4), intent(in) :: bitfield
+    integer(kind=4), intent(in) :: skip
+    integer(kind=4), intent(in) :: width
+    logical :: b2o_any_bits
+end function
 
 function b2o_get_sounding_level(handle, rank) result(level)
     use b2o_common
@@ -791,7 +815,6 @@ subroutine b2o_load_schema(h, handle, pool_number)
     integer(kind=b2o_int), intent(in) :: h
     type(b2o_handle_t), intent(inout), target :: handle
     integer(kind=b2o_int), intent(in) :: pool_number
-    character(len=64) :: name
     integer(kind=b2o_int) :: i, status
     type(b2o_options_t), pointer :: options
     type(b2o_context_t), pointer :: context
@@ -805,12 +828,12 @@ subroutine b2o_load_schema(h, handle, pool_number)
     context => handle%context
 
     call b2o_assert(len_trim(options%schema_file) > 0)
-    call b2o_log(context, B2O_INFO, "Using schema file: " // trim(options%schema_file))
+    call b2o_log(context, B2O_INFO, "Opening schema file: " // trim(options%schema_file))
 
     unit = b2o_find_free_unit()
     open(unit=unit, file=options%schema_file, status="old", iostat=status)
     if (status /= 0) then
-        call b2o_log(context, B2O_ERROR, "Could not open schema file")
+        call b2o_log(context, B2O_ERROR, "Could not open schema file: " // trim(options%schema_file))
         call b2o_exit(B2O_IO_ERROR)
     end if
 

@@ -39,7 +39,7 @@ USE YOMDYNCORE,ONLY : RPLRG
 
 IMPLICIT NONE
 
-TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
+TYPE(TDIMV)       ,INTENT(IN)    :: YDDIMV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON! Number of atmospheres (longitudes) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV! Number of atmospheric layers 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA, KFDIA 
@@ -248,14 +248,16 @@ ENDDO
 
 !- If prognostic aerosols with proper RRTM optical properties, 
 !  or alternatively if MACC-aerosol climatology is to be used, 
-!  fill the RRTM aerosol arrays without or with stratospheric 
-!  aerosol contributions.
+!  fill the RRTM aerosol arrays without. Stratospheric/tropospheric
+!  background types are added in aer_rrtm when LAERCSRT=F. If 
+!  LAERCSRT=T, only the climatological stratospheric background
+!  is consedered and this is added to the sullphates type in
+!  radlswr.
 !  AB added multiplication by (1-omega) to PAERTAUL 
 !  to compute the absorption optical thickness
 !  (otherwise the extinction is used)
 
 IF (LAERRRTM .OR. LAERADCLI) THEN
-  IF (LAERCSTR) THEN
     DO JLW=1,16
       DO JK=1,KLEV
         IKL=KLEV-JK+1
@@ -264,24 +266,6 @@ IF (LAERRRTM .OR. LAERADCLI) THEN
           ENDDO
       ENDDO
     ENDDO
-
-  ELSEIF (.NOT.LAERCSTR .OR. NAERMACC == 1) THEN
-    DO JLW=1,16
-      DO JK=1,KLEV
-        IKL=KLEV-JK+1
-        DO JL=KIDIA,KFDIA
-          PTAUAERL(JL,JK,JLW)=PAERTAUL(JL,IKL,JLW)*(1.0_JPRB-PAEROMGL(JL,IKL,JLW)) &
- &                           +RAER(NSPMAPL(JLW),6)*PAER(JL,6,IKL) &
- &                           +RAER(NSPMAPL(JLW),1)*PAER(JL,1,IKL) !tropospheric background
-!here for the BC climatology Tegen is used
-!          PTAUAERL(JL,JK,JLW)=PAERTAUL(JL,IKL,JLW)*(1.0_JPRB-PAEROMGL(JL,IKL,JLW)) &
-! &                           +RAER(NSPMAPL(JLW),6)*PAER(JL,6,IKL) &
-! &                           +RAER(NSPMAPL(JLW),1)*PAER(JL,1,IKL) & !tropospheric background
-! &                           +RAER(NSPMAPL(JLW),4)*PAER(JL,4,IKL) !BC
-        ENDDO
-      ENDDO
-    ENDDO
-  ENDIF
 
 ELSEIF (.NOT.LAERRRTM .AND. .NOT.LAERADCLI) THEN
 

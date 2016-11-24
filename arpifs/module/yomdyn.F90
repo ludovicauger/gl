@@ -110,6 +110,13 @@ REAL(KIND=JPRB),ALLOCATABLE :: RSETTLF(:)
 ! HDTIME_STRHD: TDT (if not, the main horizontal diffusion operator
 !            used for stretched ARPEGE is recomputed).
 
+! LTOP_VOR : optional sponge for vorticity at model top 
+!            introduced to remove "solitons" where LLMESO kills the DIV
+! NTOP_VOR_TRUNC : cut-off wavenumber for 4th order VOR sponge 
+                ! (KMAX in formulae)
+! NTOP_VOR_BOT : bottom level of extra sponge for VOR 
+                ! (extra sponge linear between NTOP_VOR_BOT and 1) 
+
 REAL(KIND=JPRB) :: HDIRVOR
 REAL(KIND=JPRB) :: HDIRDIV
 REAL(KIND=JPRB) :: HDIRT
@@ -159,6 +166,10 @@ REAL(KIND=JPRB),ALLOCATABLE:: RDISP(:)
 REAL(KIND=JPRB),ALLOCATABLE:: RDHI(:,:,:)
 LOGICAL :: LSTRHD
 REAL(KIND=JPRB) :: HDTIME_STRHD
+
+LOGICAL :: LTOP_VOR
+INTEGER(KIND=JPIM) :: NTOP_VOR_TRUNC
+INTEGER(KIND=JPIM) :: NTOP_VOR_BOT
 
 !====== SEMI-LAGRANGIAN HORIZONTAL DIFFUSION SCHEME (SLHD) ====================
 

@@ -76,8 +76,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PPRESF(KDLEN,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSIGMA ! Sigma of Gaussian [Pa]
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PW5(KDLEN,KLEV) ! Weights
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PW(KDLEN,KLEV) ! Weights
-! Local parameters 
-REAL(KIND=JPRB)       :: ZMXNSIGMA = 3._JPRB
 
 ! Local variables
 REAL(KIND=JPRB)       :: ZPDELTA5, ZPDELTA

@@ -42,6 +42,7 @@ SUBROUTINE WRMLPP(YDGEOMETRY,YDGFL,YDGFL5,YDSURF,CDCONF,YDSPEC,PTRAJEC)
 !      M.Hamrud      01-DEC-2003 CY28R1 Cleaning
 !      R. El Khatib : 01-Mar-2012 LFPOS => LECFPOS
 !      F. Vana  28-Nov-2013 : Redesigned trajectory handling
+!      P. Lopez: Dec 2015  Write output fields in TL evolution test even if LECFPOS=T
 !      R. El Khatib : 23-Aug-2016 lgrbop <=> larpegef
 !     ------------------------------------------------------------------
 
@@ -53,17 +54,18 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LARPEGEF, LECFPOS
 USE YOMTRAJ  , ONLY : TRAJ_TYPE
 USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
+USE YOEPHLI  , ONLY : YREPHLI
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY),            INTENT(INOUT) :: YDGEOMETRY
-TYPE(TGFL),                INTENT(INOUT) :: YDGFL
-TYPE(TGFL),                INTENT(INOUT) :: YDGFL5
-TYPE(TSURF),               INTENT(INOUT) :: YDSURF
-CHARACTER(LEN=1),          INTENT(IN)    :: CDCONF 
-TYPE(SPECTRAL_FIELD),      INTENT(INOUT) :: YDSPEC
+TYPE(GEOMETRY)      ,INTENT(IN)    :: YDGEOMETRY  !! INOUT may be needed for call to WRMLPPA
+TYPE(TGFL)          ,INTENT(INOUT) :: YDGFL
+TYPE(TGFL)          ,INTENT(INOUT) :: YDGFL5
+TYPE(TSURF)         ,INTENT(INOUT) :: YDSURF
+CHARACTER(LEN=1)    ,INTENT(IN)    :: CDCONF 
+TYPE(SPECTRAL_FIELD),INTENT(INOUT) :: YDSPEC
 TYPE(TRAJ_TYPE), OPTIONAL, INTENT(IN)    :: PTRAJEC
 !     ------------------------------------------------------------------
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -76,25 +78,27 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('WRMLPP',0,ZHOOK_HANDLE)
+ASSOCIATE(LTLEVOL=>YREPHLI%LTLEVOL)
 
 !     ------------------------------------------------------------------
 
 !*       1.    CALL APPROPRIATE OUTPUT ROUTINE
 !              -------------------------------
 
-IF (LARPEGEF) THEN
+IF(LGRBOP.AND.(.NOT.LECFPOS.OR.(LECFPOS.AND.LTLEVOL))) THEN
 
-!*       1.1   ARPEGE FILE OUTPUT
-
-  CALL WRMLPPA(YDGEOMETRY,YDGFL,YDGFL5,YDSURF,CDCONF)
-
-ELSEIF (.NOT.LECFPOS) THEN
-
-!*       1.2   GRIB OUTPUT
+  !*       1.1   GRIB OUTPUT
 
   CALL WRMLPPG(YDGEOMETRY,YDGFL,YDGFL5,YDSURF,YDSPEC, PTRAJEC=PTRAJEC)
 
+ELSEIF (.NOT.LGRBOP) THEN
+
+  !*       1.2   ARPEGE FILE OUTPUT
+
+  CALL WRMLPPA(YDGEOMETRY,YDGFL,YDGFL5,YDSURF,CDCONF)
+
 ENDIF
+
 
 !     ------------------------------------------------------------------
 

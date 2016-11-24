@@ -1,4 +1,4 @@
-SUBROUTINE READOBA(YDGEOMETRY)
+SUBROUTINE READOBA(YDGEOMETRY,YDODB)
 
 !*    ROUTINE TO READ AND EXTRACT OBSERVATIONS FROM OBS. (CMA) ARRAY
 !     FILE
@@ -28,6 +28,7 @@ SUBROUTINE READOBA(YDGEOMETRY)
 !        P.Marguinaud  07/11/12 : Fix uninitialized variable
 !        T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !        K. Yessad (July 2014): Move some variables.
+!        P.Lean        17/09/16 : Add ifsobs dbase object
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -45,12 +46,14 @@ USE YOMMP0   , ONLY : NPRINTLEV, MYPROC, NPROC
 USE YOMOBS   , ONLY : LMKCMARPL, LRPLSWAPOUT
 USE YOMVAR   , ONLY : LMONITOR_OBSTATFC
 USE YOMGRIB  , ONLY : NENSFNB
+USE DBASE_MOD, ONLY : DBASE
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
+TYPE(GEOMETRY), INTENT(IN)  :: YDGEOMETRY
+CLASS(DBASE), INTENT(INOUT) :: YDODB
 REAL(KIND=JPRB) :: ZDDRS (NLENCD1+NLENCD2)
 INTEGER(KIND=JPIM) :: INFO(2)
 LOGICAL :: LLP, LLSCREEN
@@ -59,7 +62,6 @@ INTEGER(KIND=JPIM) :: IU
 INTEGER(KIND=JPIM) :: J
 CHARACTER(LEN=20) ::  CL_DBNAME, CL_DBMODE
 CHARACTER(LEN=200) ::  CL_MEMBER
-REAL(KIND=JPRB) :: ZINFO(0)
 CHARACTER(LEN=1) ::  CL_PRINT_DDRS
 INTEGER(KIND=JPIM) :: IMXUPD, INANTIM, INANDAT
 INTEGER(KIND=JPIM) :: ITSLOTS, ILEFT_MARGIN, IRIGHT_MARGIN
@@ -71,6 +73,7 @@ INTEGER(KIND=JPIM) :: II, IOBSTYPE, ICODETYPE, INMXUPD
 LOGICAL :: LLDUMMY
 LOGICAL :: LL_ECMWF
 LOGICAL :: LLFINTRAJ_ECMA, LLSINK
+INTEGER(KIND=JPIM) :: I_HANDLE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -79,8 +82,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "putdb.h"
 #include "abortdb.h"
 #include "opendb.h"
-!*AF To be commented out for debugging purpose only closedb
 #include "closedb.h"
+#include "getactivedb.h"
 #include "shuffle_odb.h"
 #include "matchupdb.h"
 #include "grid_nearest.h"
@@ -126,6 +129,14 @@ IF (CL_DBNAME /= ' ') THEN
      & ' LECFIO=',LECFIO  
   ENDIF
 
+  ! Attach dbase object to existing ODB handle:
+  !  until ifsobs rollout is complete and OPENDB can be replaced with ifsobs %OPEN()
+  I_HANDLE = GETACTIVEDB()
+  YDODB%HANDLE = I_HANDLE
+  YDODB%FILENAME = TRIM(CL_DBNAME)
+  YDODB%READONLY = .FALSE.
+  YDODB%INUSE    = .TRUE.
+
   INMXUPD = INFO(2)
 !  write(0,*) 'READOBA LECMWF = ', LECMWF, ' LLSCREEN = ', LLSCREEN, ' CL_dbname = ', trim(CL_dbname), LMONITOR_OBSTATFC
   IF (LECMWF .AND. .NOT. LLSCREEN .AND. CL_DBNAME == 'CCMA' .OR. LMONITOR_OBSTATFC) THEN
@@ -138,16 +149,16 @@ IF (CL_DBNAME /= ' ') THEN
     IRET=0
 !*AF BEGIN CHANGES 13/04/2010
     CALL GSTATS(1791,0)
-    CALL GETDB('TIME_INFO',0,IRET,INFO,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
+    CALL GETDB('TIME_INFO',0,IRET,INFO,0,-1,-1,-1,-1,-1,-1)
     INANDAT = INT(ROBDDR(1, MDB_ANDATE_AT_DESC))  ! because andate@desc is the same for all rows
     INANTIM = INT(ROBDDR(1, MDB_ANTIME_AT_DESC))
     I_DATE=INT(ROBDDR(1, MDB_INIDATE_AT_DESC))
     I_TIME=INT(ROBDDR(1, MDB_INITIME_AT_DESC))
     ITSLOTS=INT(ROBDDR(1,MDB_NUMTSL_AT_DESC))
-    CALL PUTDB('TIME_INFO',0,IRET,INFO,0,ZINFO,0)
+    CALL PUTDB('TIME_INFO',0,IRET,INFO,0)
     CALL GSTATS(1791,1)
     IRET=0
-    CALL GETDB('TIME_INFO',1,IRET,INFO,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
+    CALL GETDB('TIME_INFO',1,IRET,INFO,0,-1,-1,-1,-1,-1,-1)
     IF (IRET > 0) THEN
       CALL REF_TIME(INANDAT,INANTIM,IREF0)
       CALL REF_TIME(I_DATE,I_TIME,IREF)
@@ -158,7 +169,7 @@ IF (CL_DBNAME /= ' ') THEN
       CALL REF_TIME(I_DATE,I_TIME,IREF)
       IRIGHT_MARGIN = IREF - IREF0
       CALL GSTATS(1791,0)
-      CALL PUTDB('TIME_INFO',1,IRET,INFO,0,ZINFO,0)
+      CALL PUTDB('TIME_INFO',1,IRET,INFO,0)
       CALL GSTATS(1791,1)
     ENDIF
   
@@ -237,16 +248,16 @@ IF (CL_DBNAME /= ' ') THEN
       ELSE  ! meteo-france lecture directe sur la base
         IRET=0
         CALL GSTATS(1791,0)
-        CALL GETDB('TIME_INFO',0,IRET,INFO,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
+        CALL GETDB('TIME_INFO',0,IRET,INFO,0,-1,-1,-1,-1,-1,-1)
         INANDAT = INT(ROBDDR(1, MDB_ANDATE_AT_DESC))  ! because andate@desc is the same for all rows
         INANTIM = INT(ROBDDR(1, MDB_ANTIME_AT_DESC))
         I_DATE=INT(ROBDDR(1, MDB_INIDATE_AT_DESC))
         I_TIME=INT(ROBDDR(1, MDB_INITIME_AT_DESC))
         ITSLOTS= INT(ROBDDR(1,MDB_NUMTSL_AT_DESC))
-        CALL PUTDB('TIME_INFO',0,IRET,INFO,0,ZINFO,0)
+        CALL PUTDB('TIME_INFO',0,IRET,INFO,0)
         CALL GSTATS(1791,1)
         IRET=0
-        CALL GETDB('TIME_INFO',1,IRET,INFO,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
+        CALL GETDB('TIME_INFO',1,IRET,INFO,0,-1,-1,-1,-1,-1,-1)
         IF (IRET > 0) THEN
           IF (ILEFT_MARGIN == 0) THEN
             CALL REF_TIME(INANDAT,INANTIM,IREF0)
@@ -260,7 +271,7 @@ IF (CL_DBNAME /= ' ') THEN
           ENDIF
         ENDIF
         CALL GSTATS(1791,0)
-        CALL PUTDB('TIME_INFO',1,IRET,INFO,0,ZINFO,0)
+        CALL PUTDB('TIME_INFO',1,IRET,INFO,0)
         CALL GSTATS(1791,1)
       ENDIF
 
@@ -272,7 +283,7 @@ IF (CL_DBNAME /= ' ') THEN
 
       !-- Run incore MERGEODB on already opened ECMA-database
       !   (compare with ../var/writeoba.F90 for CCMA direct creation procedure)
-      CALL SHUFFLE_ODB(YDGEOMETRY,NULOUT, 'ECMA', 'ECMA',&
+      CALL SHUFFLE_ODB(YDODB,YDGEOMETRY,NULOUT, 'ECMA', 'ECMA',&
        & LLSAVE, LLSWAPOUT,&
        & INANDAT, INANTIM, IMXUPD,&
        & ILEFT_MARGIN, IRIGHT_MARGIN,&
@@ -298,8 +309,7 @@ ELSE
   ZDDRS(NCD1NUP) = 0
 ENDIF
 
-CALL GETDB('EXP_INFO', 1, IRET, INFO, 0, ZINFO, 0,&
-         & -1, -1, -1, -1, -1, -1)  
+CALL GETDB('EXP_INFO', 1, IRET, INFO, 0, -1, -1, -1, -1, -1, -1)  
 
 IF (IRET > 0) THEN
   ZDDRS(NCD1OD)   = ROBHDR(1, MDB_ANDATE_AT_DESC)
@@ -311,11 +321,10 @@ IF (IRET > 0) THEN
     ZDDRS(NCD1NPU)  = INMXUPD   ! for CCMA max number of update from ODB was used
   ENDIF
   IRET=0
-  CALL PUTDB('EXP_INFO', 1, IRET, INFO, 0, ZINFO, 0)
+  CALL PUTDB('EXP_INFO', 1, IRET, INFO, 0)
 ENDIF
 
-CALL GETDB('STAT_OBS', 1, IRET, INFO, 0, ZINFO, 0,&
-         & -1, -1, -1, -1, -1, -1)  
+CALL GETDB('STAT_OBS', 1, IRET, INFO, 0, -1, -1, -1, -1, -1, -1)  
 
 IF (IRET > 0) THEN
   
@@ -353,7 +362,7 @@ IF (IRET > 0) THEN
 ENDIF
 
 IRET=0
-CALL PUTDB('STAT_OBS', 1, IRET, INFO, 0, ZINFO, 0)
+CALL PUTDB('STAT_OBS', 1, IRET, INFO, 0)
 
 IF(.NOT.ALLOCATED(MOBDD1)) THEN
   ALLOCATE(MOBDD1(NLEND1I))

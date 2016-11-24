@@ -2,7 +2,7 @@ SUBROUTINE LACDYNSHWAD(YDGEM,CDCONF,KPROMA,KSTART,KPROF,PDT,&
  & PUT9,PVT9,&
  & PUT0,PVT0,PSPT0,PDIVT0,PSPT0L,PSPT0M,&
  & PSPT5,PDIVT5,&
- & YDGSGEOM,YDOROG,&
+ & YDGSGEOM,POROG,POROGL,POROGM,&
  & PSPNLT9,&
  & PUL9,PVL9,PSPL9,PUL0,PVL0,PSPL0,PSPT1,&
  & PURL0,PVRL0,PUSI,PVSI,PURL,PVRL)  
@@ -15,8 +15,6 @@ USE YOMCT3   , ONLY : NSTEP
 USE YOMDYNA  , ONLY : LELTRA, LSETTLS, LSETTLST
 USE YOMDYN   , ONLY : YRDYN
 USE YOMGSGEOM, ONLY : TGSGEOM
-USE YOMOROG  , ONLY : TOROG
-
 
 !**** *LACDYNSHWAD* - Semi-Lagrangian scheme. - 2-D shallow-water model.
 !                     Computation of the t and t-dt useful quantities
@@ -55,7 +53,9 @@ USE YOMOROG  , ONLY : TOROG
 !          PDIVT5  - divergence at t.
 !     -------------------------------------------------------------
 !          YDGSGEOM- Grid point geometry.
-!          YDOROG  - Orography arrays.
+!          POROG   - grid-point surface orography
+!          POROGL  - zonal component of the orography semi-reduced gradient
+!          POROGM  - merid component of the orography semi-reduced gradient
 
 !        INPUT/OUTPUT MATCHING WITH INPUT/OUTPUT OR OUTPUT IN THE TL CODE:
 !          PSPNLT9 - nonlinear term in continuity equation at t-dt.
@@ -119,14 +119,14 @@ USE YOMOROG  , ONLY : TOROG
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !      K. Yessad Nov 2008: rationalisation of dummy argument interfaces
-!      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM and TOROG
+!      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(TGEM) , INTENT(INOUT) :: YDGEM
+TYPE(TGEM)        ,INTENT(IN)    :: YDGEM
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
@@ -143,7 +143,9 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPT0M(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT5(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIVT5(KPROMA) 
 TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
-TYPE(TOROG)       ,INTENT(IN)    :: YDOROG
+REAL(KIND=JPRB)   , INTENT(IN)   :: POROG(KPROMA)
+REAL(KIND=JPRB)   , INTENT(IN)   :: POROGL(KPROMA)
+REAL(KIND=JPRB)   , INTENT(IN)   :: POROGM(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPNLT9(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUL9(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVL9(KPROMA) 
@@ -275,14 +277,14 @@ IF (LTWOTL) THEN
   ENDIF
   PDIVT0(KSTART:KPROF)=&
    & PDIVT0(KSTART:KPROF)+ZBDT(KSTART:KPROF)*ZSPSI(KSTART:KPROF)&
-   & -ZDTS2*(PSPT5(KSTART:KPROF)-YDOROG%OROG(KSTART:KPROF))&
+   & -ZDTS2*(PSPT5(KSTART:KPROF)-POROG(KSTART:KPROF))&
    & *ZMOY1SP(KSTART:KPROF)  
   PSPT0(KSTART:KPROF)=PSPT0(KSTART:KPROF)&
    & -ZDTS2*PDIVT5(KSTART:KPROF)*ZMOY1SP(KSTART:KPROF)  
   PUT0(KSTART:KPROF)=PUT0(KSTART:KPROF)&
-   & +ZDTS2*ZCMSLP*YDOROG%OROGL(KSTART:KPROF)*ZMOY1SP(KSTART:KPROF)  
+   & +ZDTS2*ZCMSLP*POROGL(KSTART:KPROF)*ZMOY1SP(KSTART:KPROF)  
   PVT0(KSTART:KPROF)=PVT0(KSTART:KPROF)&
-   & +ZDTS2*ZCMSLP*YDOROG%OROGM(KSTART:KPROF)*ZMOY1SP(KSTART:KPROF)  
+   & +ZDTS2*ZCMSLP*POROGM(KSTART:KPROF)*ZMOY1SP(KSTART:KPROF)  
 
 ELSE    !!! AD not done yet !!!
 

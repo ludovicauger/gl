@@ -6,7 +6,7 @@ SUBROUTINE msgpass_storeobs(khandle, kret)
 ! P. Marguinaud : 10-10-2013 : Nullify pointers
 ! P. Lean       : 25-11-2014 : Code refactor to allow greater parallelism in io for improved scalability.
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD,   JPIB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE oml_mod   ,only : oml_set_lock, oml_unset_lock, oml_my_thread
 USE odb_module
@@ -49,24 +49,25 @@ INTEGER(KIND=JPIM)              :: nactive_tables, jtact
 INTEGER(KIND=JPIM)              :: i_write
 INTEGER(KIND=JPIM), pointer     :: incore(:)
 INTEGER(KIND=JPIM), pointer     :: jncore(:)
-INTEGER(KIND=JPIM)              :: msgoff, nsent, nfileno
+INTEGER(KIND=JPIB)              :: msgoff    ! use JPIB to avoid integer overflow
+INTEGER(KIND=JPIM)              :: nsent, nfileno
 INTEGER(KIND=JPIM), allocatable :: jsendreq(:)
 INTEGER(KIND=JPIM), allocatable :: active_table_id(:)
 INTEGER(KIND=JPIM), save        :: hc32(0:1) = (/0,0/) ! "HC32" & its reverse/byteswap (to be filled) 
 INTEGER(KIND=JPIM), pointer     :: ioaid(:,:,:) ! A shorthand notation
-REAL(KIND=JPRB), allocatable    :: data_bytes(:) ! nactive_tables
-REAL(KIND=JPRB)                 :: datavolume(0:ODBMP_nproc), waltim(2)
+REAL(KIND=JPRD), allocatable    :: data_bytes(:) ! nactive_tables
+REAL(KIND=JPRD)                 :: datavolume(0:ODBMP_nproc), waltim(2)
 INTEGER(KIND=JPIM)              :: nfiles
 INTEGER(KIND=JPIM), allocatable :: global_pool_offset(:)
 INTEGER(KIND=JPIM)              :: fast_physproc, xfast, n_messages_required
 INTEGER(KIND=JPIM)              :: imp_type
-REAL(KIND=JPRB)                 :: ZHOOK_HANDLE
+REAL(KIND=JPRD)                 :: ZHOOK_HANDLE
 
-REAL(KIND=JPRB)                 :: timef,ttab,ttloop
-REAL(KIND=JPRB)                 :: tprebar,tpostbar
-REAL(KIND=JPRB), allocatable    :: ttwrite(:),ttsend(:),ttrecv(:),ttwait(:),ttclose(:)
-REAL(KIND=JPRB), allocatable    :: tbar(:), ttable(:), ttcomm(:)
-REAL(KIND=JPRB), allocatable    :: sendmb(:),recvmb(:)
+REAL(KIND=JPRD)                 :: timef,ttab,ttloop
+REAL(KIND=JPRD)                 :: tprebar,tpostbar
+REAL(KIND=JPRD), allocatable    :: ttwrite(:),ttsend(:),ttrecv(:),ttwait(:),ttclose(:)
+REAL(KIND=JPRD), allocatable    :: tbar(:), ttable(:), ttcomm(:)
+REAL(KIND=JPRD), allocatable    :: sendmb(:),recvmb(:)
 INTEGER(kind=JPIM), allocatable :: sendcnt(:),recvcnt(:)
 INTEGER(kind=JPIM)              :: JWRITE=0
 

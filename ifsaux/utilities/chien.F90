@@ -1,5 +1,5 @@
 SUBROUTINE CHIEN(CDNAMC,KTYPTR,PSLAPO,PLOCEN,&
- & PCODIL,KTRONC,KDGL,KNXLON,KNLOPA,KNOZPA,PSINLA,&
+ & PCODIL,KTRONC,KDGL,KNXLON,KNLOPA,KNOZPA,&
  & KHTYP,KFLEV,PREF,PVALH,PVBH,KQUAD,KINF,&
  & KDGSA,KDGEN,PEPS,LDFICP,KULOUT)  
 
@@ -15,14 +15,14 @@ SUBROUTINE CHIEN(CDNAMC,KTYPTR,PSLAPO,PLOCEN,&
 !**   Interface.
 !     ----------
 !        *CALL* *CHIEN(CDNAMC,KTYPTR,PSLAPO,PLOCEN,
-!    &           PCODIL,KTRONC,KDGL,KNXLON,KNLOPA,KNOZPA,PSINLA,
+!    &           PCODIL,KTRONC,KDGL,KNXLON,KNLOPA,KNOZPA,
 !    &           KHTYP,KFLEV,PREF,PVALH,PVBH,KQUAD,KINF,
 !    &           KDGSA,KDGEN,PEPS,LDFICP,KULOUT)
 
 !        Explicit arguments :
 !        --------------------
 
-!        Input - Output(if KINF = 1):
+!        Input (Output case is now done in *RIEN*) :
 !        ----------------------------
 
 !        CDNAMC        ...   Name of the cadre
@@ -67,11 +67,6 @@ SUBROUTINE CHIEN(CDNAMC,KTYPTR,PSLAPO,PLOCEN,&
 !        KULOUT        ...   Output file unit
 !   -----------------------------------------------------------------
 
-!        Output:
-!        ----------------------------
-
-!        PSINLA        ...   Sinus of latitudes
-
 !   -----------------------------------------------------------------
 
 !        Implicit arguments :
@@ -115,6 +110,8 @@ SUBROUTINE CHIEN(CDNAMC,KTYPTR,PSLAPO,PLOCEN,&
 !        R El Khatib : 99-09-02  (KNOZPA NOW tested again when KINF=-1)
 !        M.Hamrud    : 01-Oct-2003 CY28 Cleaning
 !        R El Khatib : 05-03-01  Cleanups
+!        O. Marsden  : May 2016  Moved the KINF==1 case to a new routine (RIEN) 
+!                                and changed argument intents to IN wherever possible
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -124,29 +121,28 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KFLEV 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDGSA 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDGEN 
-CHARACTER(LEN=16) ,INTENT(IN)    :: CDNAMC
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KTYPTR 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSLAPO 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLOCEN 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCODIL 
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KTRONC 
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KDGL 
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KNXLON 
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KNLOPA(KDGSA:KDGEN) 
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KNOZPA(KDGSA:KDGEN) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSINLA(KDGSA:KDGEN) 
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KHTYP 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PREF 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVALH(0:KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVBH(0:KFLEV) 
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KQUAD 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KINF 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PEPS 
-LOGICAL           ,INTENT(OUT)   :: LDFICP 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
+INTEGER(KIND=JPIM),INTENT(IN)  :: KFLEV 
+INTEGER(KIND=JPIM),INTENT(IN)  :: KDGSA 
+INTEGER(KIND=JPIM),INTENT(IN)  :: KDGEN 
+CHARACTER(LEN=16) ,INTENT(IN)  :: CDNAMC
+INTEGER(KIND=JPIM),INTENT(IN)  :: KTYPTR 
+REAL(KIND=JPRB)   ,INTENT(IN)  :: PSLAPO 
+REAL(KIND=JPRB)   ,INTENT(IN)  :: PLOCEN 
+REAL(KIND=JPRB)   ,INTENT(IN)  :: PCODIL 
+INTEGER(KIND=JPIM),INTENT(IN)  :: KTRONC 
+INTEGER(KIND=JPIM),INTENT(IN)  :: KDGL 
+INTEGER(KIND=JPIM),INTENT(IN)  :: KNXLON 
+INTEGER(KIND=JPIM),INTENT(IN)  :: KNLOPA(KDGSA:KDGEN) 
+INTEGER(KIND=JPIM),INTENT(IN)  :: KNOZPA(KDGSA:KDGEN) 
+INTEGER(KIND=JPIM),INTENT(IN)  :: KHTYP 
+REAL(KIND=JPRB)   ,INTENT(IN)  :: PREF 
+REAL(KIND=JPRB)   ,INTENT(IN)  :: PVALH(0:KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)  :: PVBH(0:KFLEV) 
+INTEGER(KIND=JPIM),INTENT(IN)  :: KQUAD 
+INTEGER(KIND=JPIM),INTENT(IN)  :: KINF 
+REAL(KIND=JPRB)   ,INTENT(IN)  :: PEPS 
+LOGICAL           ,INTENT(OUT) :: LDFICP 
+INTEGER(KIND=JPIM),INTENT(IN)  :: KULOUT 
 
 !     ------------------------------------------------------------------
 
@@ -413,62 +409,8 @@ IF ((KINF == 0).OR.(KINF == -1)) THEN
 
 ELSEIF(KINF == 1) THEN
 
-!*       4.    Bring back information from file
-
-!*      4.1  Pole of dilatation, stretching, truncation, coef. A, B
-
-  KHTYP  = IHTYP
-  KQUAD  = IQUADF
-  KTYPTR = ITYPTR
-  PCODIL = ZCODIL
-  PSLAPO = ZSLAPO
-  PLOCEN = SIGN(1.0_JPRB,ZSLOPO)*ACOS(ZCLOPO)
-  KTRONC = ITRONC
-  KFLEV  = INIVER
-  PREF   = ZREF
-  DO JLEV = 0,KFLEV
-    PVALH(JLEV) = ZVALH(JLEV)
-    PVBH(JLEV)  = ZVBH(JLEV)
-  ENDDO
-
-!*      4.2  Latitudes and longitudes.
-
-  KNXLON = INXLON
-  IF(LDFICP) THEN
-    KDGL = IDGL
-    DO JL= 0, IDGNH
-      PSINLA(JL) = ZSINLA(JL+1)
-      KNLOPA(JL) = INLOPA(JL+1)
-      KNOZPA(JL) = INOZPA(JL+1)
-    ENDDO
-    DO JL=0, IDGNH
-      PSINLA(KDGL+1 - JL) =  - ZSINLA(JL+1)
-      KNLOPA(KDGL+1 - JL) = INLOPA(JL+1)
-      KNOZPA(KDGL+1 - JL) = INOZPA(JL+1)
-    ENDDO
-  ELSE
-    KDGL = IDGL
-    DO JL= 1, IDGNH
-      PSINLA(JL) = ZSINLA(JL)
-      KNLOPA(JL) = INLOPA(JL)
-      KNOZPA(JL) = INOZPA(JL)
-    ENDDO
-    DO JL=1, IDGNH
-      PSINLA(KDGL - JL + 1) =  - ZSINLA(JL)
-      KNLOPA(KDGL - JL + 1) = INLOPA(JL)
-      KNOZPA(KDGL - JL + 1) = INOZPA(JL)
-    ENDDO
-    IF (KDGSA < 1) THEN
-      PSINLA(0) = 1.0_JPRB
-      KNLOPA(0) = INLOPA(1)
-      KNOZPA(0) = INOZPA(1)
-    ENDIF
-    IF (KDGEN > KDGL) THEN
-      PSINLA(KDGL+1) =  - 1.0_JPRB
-      KNLOPA(KDGL+1) = INLOPA(1)
-      KNOZPA(KDGL+1) = INOZPA(1)
-    ENDIF
-  ENDIF
+  WRITE(KULOUT,*) 'CHIEN ERROR : CHIEN(..., KINF=1,...) HAS BEEN REPLACED BY RIEN(...)'
+  CALL ABOR1('CHIEN: ABOR1 CALLED 4.1')
 
 ELSE
   WRITE(KULOUT,*) 'INTERNAL ERROR : KINF=',KINF

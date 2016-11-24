@@ -16,6 +16,7 @@ module Read_L2B_AuxPar_data
   !     20-Feb-2015 M. Rennie  split schema namespace and version
   !                            as required by AE-IPF-191
   !     08-Jul-2015 J. de Kloe add cross_check_fh_mph_datetimes
+  !     19-Nov-2015 J. de Kloe change log levels as suggested by PDGS
   !
   !  #]
   !  #[ Modules used:
@@ -43,7 +44,8 @@ module Read_L2B_AuxPar_data
 
 !  USE EE_CFI_Datatypes, only: GetIntAuc, GetIntAus, IntAuc, IntAus, IntAs
 
-  USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
+  USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,&
+       log_error, log_science_warn
   USE ErrorHandler, only: no_error, error_xml, error_programming, &
                           error_opening_file, error_reading_file,&
                           error_allocate
@@ -139,11 +141,7 @@ contains
     ! check whether this namespace is really present in the input file
     call xml_tree_get_namespace(xml_tree,xml_namespace_uri,error_flag)
     if (error_flag .ne. no_error) then
-       ! allow this attribute to be missing for now, to allow use
-       ! of outdated files.
-       ! TODO: remove this exception
-       error_flag = no_error
-       call logmsg(log_warn,"WARNING in Read_L2B_AuxPar_file: "//&
+       call logmsg(log_error,"ERROR in Read_L2B_AuxPar_file: "//&
                    "could not find xmlns attribute in the root tag "//&
                    "of file: "//trim(filename))
        return
@@ -217,7 +215,7 @@ contains
     !------------------------------
     ! copying the FH XML elements
     !------------------------------
-    call logmsg(log_info,"copying items to the FH datastructure")
+    call logmsg(log_info, "copying items to the FH datastructure")
     path = "/"//ee_root_name//"/"//ee_h_name
     call Get_FH_from_xml_tree(xml_tree, path, L2B_AuxPar%FH, error_flag)
     IF (error_flag .ne. no_error) return
@@ -237,7 +235,7 @@ contains
     !------------------------------
     ! copying the MPH XML elements
     !------------------------------
-    call logmsg(log_info,"copying items to the MPH datastructure")
+    call logmsg(log_info, "copying items to the MPH datastructure")
     path = "/"//ee_root_name//"/"//ee_h_name
     call Get_MPH_from_xml_tree(xml_tree, path, L2B_AuxPar%MPH, error_flag)
     IF (error_flag .ne. no_error) return
@@ -256,7 +254,7 @@ contains
     !------------------------------
     ! copying the L2B_AuxPar_Data XML elements
     !------------------------------
-    call logmsg(log_info,"copying items to the Data datastructure")
+    call logmsg(log_progress,"copying xml items to the Data datastructure")
     call Get_L2BAuxParData_from_xml_tree(xml_tree,&
          "/Earth_Explorer_File/Data_Block/Level_2B_Proc_Params",&
          L2B_AuxPar%Data,error_flag)

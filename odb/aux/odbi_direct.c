@@ -1,6 +1,7 @@
 
 /* odbi_direct.c */
 
+#include <stdbool.h>
 #include "privpub.h"
 #include "odb.h"
 #define ODBI_DIRECT 1

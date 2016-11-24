@@ -1,11 +1,11 @@
 SUBROUTINE prtarraydb(kio)
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE odbmp, only : ODBMP_myproc
 USE yomdb
 implicit none
 INTEGER(KIND=JPIM),        intent(in) :: kio
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 #include "openmp_obs.h"
 1000 format(i4,a,8i12)
 IF (LHOOK) CALL DR_HOOK('PRTARRAYDB',0,ZHOOK_HANDLE)

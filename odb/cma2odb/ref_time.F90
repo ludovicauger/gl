@@ -1,6 +1,6 @@
 SUBROUTINE ref_time(iodate, iotime, reftime)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM
 
 USE YOMSTDIN , ONLY : MIN_YEAR
 

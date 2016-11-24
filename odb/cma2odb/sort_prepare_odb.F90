@@ -1,6 +1,6 @@
 SUBROUTINE sort_prepare_odb(log_io, LDtransform)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 !== This routine assumes that ROBHDR & ROBSU (formerly mobhdr) are present
@@ -29,11 +29,11 @@ INTEGER(KIND=JPIM) :: j, number_of_obs, nbodies1, nbodies2
 INTEGER(KIND=JPIM) :: iodate, iotime, obs_type, code_type
 INTEGER(KIND=JPIM) :: latitude, longitude, isensor
 INTEGER(KIND=JPIM) :: i_reftime, init_ref_time, itmp1, itmp2
-REAL(KIND=JPRB)    :: rlat, rlon
+REAL(KIND=JPRD)    :: rlat, rlon
 
 !**   From radians to degrees & degrees to radians
-REAL(KIND=JPRB) :: RAD2DEG, DEG2RAD, ZARG
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: RAD2DEG, DEG2RAD, ZARG
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 DEG2RAD(ZARG) = RADIANS * ZARG
 RAD2DEG(ZARG) = RDEGREE * ZARG
 
@@ -139,7 +139,7 @@ implicit none
 character(len=*),intent(in) :: msg
 INTEGER(KIND=JPIM), intent(in) :: maxcol
 character(len=80) ::  fmt
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DBG_PRINT',0,ZHOOK_HANDLE)
 write(log_io,*)'Start SORT_PREPARE_ODB(DBG_PRINT) : '//msg
 fmt=' '

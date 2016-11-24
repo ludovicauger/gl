@@ -27,7 +27,7 @@ USE YOS_EXC    ,ONLY : TEXC
 !                                   (based on vdfppcfl)
 !                H. Hersbach ECMWF 04/12/2009 Add 10m neutral wind and friction velocity
 !     N.Semane+P.Bechtold 04-10-2012 Add PRPLRG factor for small planet
-!      F. Vana  05-Mar-2015  Support for single precision
+!     F. Vana  05-Mar-2015  Support for single precision
 
 !     PURPOSE
 !     -------
@@ -156,12 +156,12 @@ ZHTQ=Z2M*RG
 
 DO JL=KIDIA,KFDIA
   ZNLEV=PGEOMLEV(JL)/RG+PZ0MM(JL)
-  ZDL=PZDL(JL)
-  ZL=ZNLEV/SIGN(MAX(ABS(PZDL(JL)),ZEPSILON),PZDL(JL))
+  ZDL=SIGN(MAX(ABS(PZDL(JL)),ZEPSILON),PZDL(JL))
+  ZL=ZNLEV/ZDL
 
-  IF (PZDL(JL)  >  RCHBHDL) THEN
+  IF (ZDL  >  RCHBHDL) THEN
     ZNLEV=RCHBHDL*ZL+MAX(PZ0MM(JL),PZ0HM(JL))
-    ZDL=ZNLEV/ZL
+    ZDL=ZNLEV*ZDL/(PGEOMLEV(JL)/RG+PZ0MM(JL))
   ENDIF
 
   Z2MP =Z2M+PZ0MM(JL)
@@ -225,7 +225,7 @@ DO JL=KIDIA,KFDIA
 
 !     2M TEMPERATURE AND 2M SPECIFIC HUMIDITY
 
-  ZZQM1=MAX(1.E-12_JPRB,PQMLEV(JL))
+  ZZQM1=MAX(ZEPSILON,PQMLEV(JL))
   ZCPT2M=PCPTS(JL)+ (PCPTGZLEV(JL)-PCPTS(JL))&
    & *(LOG(Z2MP /PZ0HM(JL))-ZPRH2+ZPRH0)&
    & /(LOG(ZNLEV/PZ0HM(JL))-ZPRH1+ZPRH0)  
@@ -244,7 +244,7 @@ ENDDO
 !             ------------------------------
 
 DO JL=KIDIA,KFDIA
-  ZZQM1=MAX(1.E-12_JPRB,PQMLEV(JL))
+  ZZQM1=MAX(ZEPSILON,PQMLEV(JL))
   ZAPH2M=PAPHMS(JL)*(1.0_JPRB-ZHTQ/(RD*PT2(JL)*(1.0_JPRB+RETV*ZZQM1)))
 ! Note the use ofs saturation with respect to WATER only, in conformity to
 !   WMO observation reporting standards

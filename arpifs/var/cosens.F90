@@ -37,8 +37,9 @@ SUBROUTINE COSENS(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
 !     Modifications.
 !     --------------
 !       ORIGINAL : 97-07
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      A. Geer      27-Jul-2015   VarBC is now an object passed by argument, for OOPS
+!        M.Hamrud     01-Oct-2003 CY28 Cleaning
+!        A. Geer      27-Jul-2015  VarBC is now an object passed by argument, for OOPS
+!        O. Marsden      Aug 2016  Removed use of SPA3
 
 !     ------------------------------------------------------------------
 
@@ -52,7 +53,6 @@ USE YOMDYN   , ONLY : YRDYN
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCOSJR , ONLY : FSPALT
 USE YOMCST   , ONLY : RG
-USE YOMSP    , ONLY : SPA3
 USE YOMSP5   , ONLY : SPA5
 USE YOMLCZ   , ONLY : LOCNORM
 USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
@@ -61,10 +61,10 @@ USE VARBC_CLASS, ONLY : CLASS_VARBC
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT)   :: YDGEOMETRY
-TYPE(FIELDS), INTENT(INOUT)  :: YDFIELDS
-TYPE(MTRAJ), INTENT(INOUT)   :: YDMTRAJ
-TYPE(CLASS_VARBC), INTENT(INOUT) :: YDVARBC
+TYPE(GEOMETRY)   ,INTENT(INOUT) :: YDGEOMETRY  !! INOUT needed for STEPOAD call
+TYPE(FIELDS)     ,INTENT(INOUT) :: YDFIELDS
+TYPE(MTRAJ)      ,INTENT(INOUT) :: YDMTRAJ
+TYPE(CLASS_VARBC),INTENT(INOUT) :: YDVARBC
 
 REAL(KIND=JPRB) :: ZSDOM,ZSGLOB,ZVERT
 REAL(KIND=JPRB) :: ZFSPALT(YDGEOMETRY%YRDIMV%NFLEVL,YRDIMF%NF3D)
@@ -125,19 +125,19 @@ ENDIF
 !         2.1 Initialisation des tableaux spectraux par le resultat de  
 !             l'integration directe (trajectoire)    
 
-SPA3%VOR(:,:)=SPA5%VOR(:,:)
-SPA3%DIV(:,:)=SPA5%DIV(:,:)
-SPA3%T(:,:)=SPA5%T(:,:)
-SPA3%Q(:,:)=SPA5%Q(:,:)
+YDFIELDS%YRSPEC%VOR(:,:)=SPA5%VOR(:,:)  !! were all SPA3
+YDFIELDS%YRSPEC%DIV(:,:)=SPA5%DIV(:,:)
+YDFIELDS%YRSPEC%T(:,:)=SPA5%T(:,:)
+YDFIELDS%YRSPEC%Q(:,:)=SPA5%Q(:,:)
 IF (NPSP == 1) THEN
-  SPA3%SP(:)=SPA5%SP(:)
+  YDFIELDS%YRSPEC%SP(:)=SPA5%SP(:)
 ENDIF
 
 !              2.2 Mask        
 
 IF(LOCNORM) THEN
-  CALL   STEPO(YDGEOMETRY,YDFIELDS,YDMTRAJ,'0K0000000', SPA3,YDVARBC)
-  CALL STEPOTL(YDGEOMETRY,YDFIELDS,YDMTRAJ,'0GB0L0AA0', SPA3)
+  CALL   STEPO(YDGEOMETRY,YDFIELDS,YDMTRAJ,'0K0000000', YDVARBC)
+  CALL STEPOTL(YDGEOMETRY,YDFIELDS,YDMTRAJ,'0GB0L0AA0')
 ENDIF
 
 !      2.3 calcul de la fonction cout par niveau 
@@ -156,25 +156,25 @@ DO JMLOC=1,NUMP
 ! traitement VOR
 
         ZVOR=0.5_JPRB*(ZSGLOB/ZSDOM)*(SIDELP(ILEV)/RG)
-        Z=ZMET*ZVOR*(SPA3%VOR(JLEV,INM))**2
+        Z=ZMET*ZVOR*(YDFIELDS%YRSPEC%VOR(JLEV,INM))**2  !! was SPA3
         ZFSPALT(JLEV,1)=ZFSPALT(JLEV,1)+Z
 ! dJ/dVor       
-        SPA3%VOR(JLEV,INM)=ZVOR*SPA3%VOR(JLEV,INM)*2.0_JPRB
+        YDFIELDS%YRSPEC%VOR(JLEV,INM)=ZVOR*YDFIELDS%YRSPEC%VOR(JLEV,INM)*2.0_JPRB  !! were SPA3
 ! J(Vor)
         IWAVE0=1
         FSPALT(JLEV,1,IWAVE0)=ZFSPALT(JLEV,1)
 
 ! mise a zero des autres variables 3D (dJ/dX=0)
 
-        SPA3%DIV(JLEV,INM)=0.0_JPRB
-        SPA3%T(JLEV,INM)=0.0_JPRB
-        SPA3%Q(JLEV,INM)=0
+        YDFIELDS%YRSPEC%DIV(JLEV,INM)=0.0_JPRB  !! were SPA3
+        YDFIELDS%YRSPEC%T(JLEV,INM)=0.0_JPRB
+        YDFIELDS%YRSPEC%Q(JLEV,INM)=0
       ENDDO
 
 ! mise a zero des autres variables 2D (dJ/dX=0)
 
       IF (NPSP == 1) THEN
-        SPA3%SP(INM)=0.0_JPRB
+        YDFIELDS%YRSPEC%SP(INM)=0.0_JPRB
       ENDIF
 
     ENDDO
@@ -184,7 +184,7 @@ ENDDO
 !           2.5 Adjoint Mask 
 
 IF(LOCNORM) THEN
-  CALL STEPOAD(YDGEOMETRY,YDFIELDS,YDMTRAJ,'0GB0L0AA0', SPA3,YDVARBC)
+  CALL STEPOAD(YDGEOMETRY,YDFIELDS,YDMTRAJ,'0GB0L0AA0', YDVARBC)
 ENDIF
 
 !      --------------------------------------------------------------

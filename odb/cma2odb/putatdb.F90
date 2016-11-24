@@ -1,5 +1,5 @@
 SUBROUTINE putatdb(cdretr, kset, kinfo, kinfolen)
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE oml_mod
 use odb_module
@@ -29,7 +29,7 @@ INTEGER(KIND=JPIM)      ,save           :: timesort_index = timesort_index_defau
 logical                 , save          :: first_time = .TRUE.
 character(len=len(cdretr)+20)           :: clhook
 INTEGER(KIND=JPIM) :: ilen_clhook
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 #include "activedb.h"
 #include "openmp_obs.h"
@@ -704,11 +704,11 @@ USE odbgetput, ONLY : ODB_gethandle
 implicit none
 character(len=*), intent(in) :: clinktable
 INTEGER(KIND=JPIM),          intent(in) :: klink(:)
-REAL(KIND=JPRB),          intent(inout) :: parray(:,0:)
+REAL(KIND=JPRD),          intent(inout) :: parray(:,0:)
 logical,intent(in), optional :: ldskip
 INTEGER(KIND=JPIM) :: j, ioffset, idummy, itmp
 logical :: llskip
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('PUTATDB:RLINKS',0,ZHOOK_HANDLE)
 

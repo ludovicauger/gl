@@ -1,4 +1,4 @@
-SUBROUTINE SUGRIDA (YDGEOMETRY, YDSURF, KFILE)
+SUBROUTINE SUGRIDA(YDGEOMETRY,YDSURF,KFILE)
 
 !**** *SUGRIDA*  - Initialize the gridpoint fields from *FA*
 
@@ -75,9 +75,9 @@ USE IOFLDPTR_MOD, ONLY : IOFLDPTR
 
 IMPLICIT NONE
 
-TYPE (GEOMETRY),     INTENT (INOUT) :: YDGEOMETRY
-TYPE (TSURF),        INTENT (INOUT) :: YDSURF
-INTEGER (KIND=JPIM), INTENT (IN)    :: KFILE 
+TYPE(GEOMETRY)    , INTENT(IN)    :: YDGEOMETRY
+TYPE(TSURF)       , INTENT(INOUT) :: YDSURF
+INTEGER(KIND=JPIM), INTENT(IN)    :: KFILE 
 !     ------------------------------------------------------------------
 #include "rdfa2gp.intfb.h"
 #include "sugrida_fixup.intfb.h"

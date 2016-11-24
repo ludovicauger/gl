@@ -1,5 +1,5 @@
 SUBROUTINE RADFLUX_LAYER(YDSURF, &
-  & KDIM,PAUX,STATE,PSURF, PRAD,AUXL,FLUX,TENDENCY_LOC)
+  & KDIM,PAUX,STATE,PSURF, PRAD,AUXL,FLUX,TENDENCY_LOC, PPERT)
 
 !**** *RADFLUX_LAYER* - Layer routine calling radiative fluxes computation
 
@@ -48,6 +48,7 @@ SUBROUTINE RADFLUX_LAYER(YDSURF, &
 !     --------------
 !      R J Hogan  May-Oct 2014: Pass through surface dn LW, partial derivative,
 !                 albedo and PMU0M (cosine of sun angle at last radiation call)
+!      M. Leutbecher & S.-J. Lock (Jan 2016) Introduced SPP scheme (LSPP)
 !-----------------------------------------------------------------------
 
 USE SURFACE_FIELDS_MIX , ONLY : TSURF
@@ -55,7 +56,8 @@ USE PARKIND1  ,ONLY : JPIM ,   JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHYDER ,ONLY : DIMENSION_TYPE, STATE_TYPE, AUX_RAD_TYPE, AUX_TYPE, &
-   & AUX_DIAG_LOCAL_TYPE, SURF_AND_MORE_TYPE, FLUX_TYPE
+   & AUX_DIAG_LOCAL_TYPE, SURF_AND_MORE_TYPE, FLUX_TYPE, PERTURB_IN_TYPE
+USE SPP_MOD  , ONLY : YSPP
 
 !-----------------------------------------------------------------------
 
@@ -70,9 +72,11 @@ TYPE (AUX_RAD_TYPE)            , INTENT(INOUT) :: PRAD
 TYPE (AUX_DIAG_LOCAL_TYPE)     , INTENT(INOUT) :: AUXL
 TYPE (FLUX_TYPE)               , INTENT(INOUT) :: FLUX
 TYPE (STATE_TYPE)              , INTENT(OUT)   :: TENDENCY_LOC
+TYPE (PERTURB_IN_TYPE)         , INTENT (IN)   :: PPERT
 !-----------------------------------------------------------------------
-INTEGER(KIND=JPIM) :: JL
+INTEGER(KIND=JPIM) :: JL, JARP
 
+REAL(KIND=JPRB)    :: ZGP2DSPP(KDIM%KLON, YSPP%N2D)      !SPP: for local 2D random patterns
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
@@ -110,8 +114,15 @@ ASSOCIATE(YSP_RR=>YDSURF%YSP_RR)
 
 TENDENCY_LOC%T(:,:) = 0._JPRB
 
+!SPP: unpack random pattern fields
+DO JARP=1, YSPP%N2D
+  DO JL=KDIM%KIDIA,KDIM%KFDIA
+    ZGP2DSPP(JL,JARP)=PPERT%PGP2DSPP(JL,1,JARP)
+  ENDDO
+ENDDO
+
 CALL RADHEATN &
- & (  KDIM%KIDIA  , KDIM%KFDIA  , KDIM%KLON   , KDIM%KLEV,&
+ & (  KDIM%KIDIA  , KDIM%KFDIA  , KDIM%KLON   , KDIM%KLEV, YSPP%N2D,&
  & PAUX%PAPRS  ,&
  & PSURF%PEMIS  , PRAD%PEMTD, PAUX%PMU0, PAUX%PMU0M,&
  & STATE%Q,&
@@ -120,10 +131,11 @@ CALL RADHEATN &
  & PRAD%PHRSW  , PRAD%PHRLW  , PRAD%PHRSC  , PRAD%PHRLC  ,&
  & FLUX%PFRSO  , FLUX%PFRTH  , FLUX%PFRSOD , FLUX%PFRSODC, FLUX%PFRTHD, FLUX%PFRTHDC,&
  & PRAD%PEMTC  , PRAD%PTRSC  , FLUX%PFRSOC , FLUX%PFRTHC , PRAD%PINCSR,&
- & AUXL%ZSUDU  , PRAD%PISUND , AUXL%ZDSRP,&
+ & AUXL%ZSUDU  , PRAD%PISUND , PRAD%PDSRP,&
  & PRAD%PSRSWUVB  , PRAD%PSRSWPAR  , PRAD%PSRSWPARC , PRAD%PSRSWTINC , PRAD%PSRFDIR , PRAD%PSRCDIR, &
  & FLUX%PUVDF  , FLUX%PPARF  , FLUX%PPARCF , PRAD%PTINCF , PRAD%PFDIR  , PRAD%PCDIR,  &
- & PRAD%DERIVATIVELW)  
+ & PRAD%DERIVATIVELW,  &
+ & PRAD%PNEB   , PAUX%PRSF1  , ZGP2DSPP)  
 
 !       Clear sky fluxes at top and surface
 DO JL=KDIM%KIDIA,KDIM%KFDIA

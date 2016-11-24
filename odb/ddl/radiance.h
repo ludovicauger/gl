@@ -48,6 +48,6 @@ CREATE TABLE radiance_body AS(
   channel_qc      pk1int,       //  Channel quality 12 bits
   nobs_averaged   pk1int,       // number of obs. used for averaging obsvalues (mask can be 2x2, 3x3, etc.)
   stdev_averaged  pk9real,      // Standard deviation of averaged values
-
+  zenith_by_channel pk9real,      // Satellite zenith angle (if variable by channel, rarely, some microwave imagers, e.g. GMI)
 );
 

@@ -1,5 +1,5 @@
 SUBROUTINE create_averaged_values(myproc, kobs_averaged)
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK,   ONLY : LHOOK, DR_HOOK
 USE odb_module
 USE mpl_module
@@ -23,13 +23,13 @@ type mask_type
 end type mask_type
 
 type list_columns
-  real(kind=jprb) :: obsvalue
-  real(kind=jprb) :: lat
-  real(kind=jprb) :: lon
+  real(kind=jprd) :: obsvalue
+  real(kind=jprd) :: lat
+  real(kind=jprd) :: lon
   integer(kind=jpim) :: time
-  real(kind=jprb) :: zenith
-  real(kind=jprb) :: azimuth
-  real(kind=jprb) :: scanpos
+  real(kind=jprd) :: zenith
+  real(kind=jprd) :: azimuth
+  real(kind=jprd) :: scanpos
   integer(kind=jpim) :: channel_qc
   logical         :: done
 end type list_columns
@@ -47,24 +47,23 @@ INTEGER(KIND=JPIM)              :: npools
 INTEGER(KIND=JPIM)              :: j, jpool, isatid, ichannel, nmypools, ipoolno, jr, jf
 INTEGER(KIND=JPIM)              :: ncols, nra
 INTEGER(KIND=JPIM)              :: nb_maxvalues
-REAL(kind=JPRB)                 :: oldvalue, current_satid
+REAL(kind=JPRD)                 :: oldvalue, current_satid
 INTEGER(KIND=JPIM)              :: h   ! ODB handle
 INTEGER(KIND=JPIM)              :: info(2)
-REAL(KIND=JPRB)                 :: ZINFO(0)
 integer(kind=jpim)              :: isopendb
 integer(kind=jpim)              :: ios
 integer(kind=jpim)              :: pred_date, pred_time, pred_scanpos, j_time
 INTEGER(KIND=JPIM), allocatable :: mypools(:)
 
-REAL(kind=JPRB), ALLOCATABLE    :: max_values(:,:) ! to get max(scanpos) and max(vertco_reference_1) i.e. channels
-REAL(kind=JPRB), ALLOCATABLE    :: satid(:,:)      ! contains satellite identifier per pool
+REAL(kind=JPRD), ALLOCATABLE    :: max_values(:,:) ! to get max(scanpos) and max(vertco_reference_1) i.e. channels
+REAL(kind=JPRD), ALLOCATABLE    :: satid(:,:)      ! contains satellite identifier per pool
 INTEGER(kind=JPIM), ALLOCATABLE :: averaging_method(:)     ! contains the list of averaging method to be used per channels
 ! 0 no averaging
 ! 1 simple mean
 LOGICAL                         :: mask_file_closed
-REAL(kind=JPRB), ALLOCATABLE    :: x(:,:)          
-REAL(KIND=JPRB)                 :: ref_tdiff       ! expected time difference between two scanlines (8 s for AMSUA)
-REAL(KIND=JPRB)                 :: tdiff           ! time difference between two rows
+REAL(kind=JPRD), ALLOCATABLE    :: x(:,:)          
+REAL(KIND=JPRD)                 :: ref_tdiff       ! expected time difference between two scanlines (8 s for AMSUA)
+REAL(KIND=JPRD)                 :: tdiff           ! time difference between two rows
 INTEGER(KIND=JPIM)              :: incr_diff       ! time increment for j_time
 INTEGER(KIND=JPIM)              :: incr_diff2      ! time increment for j_time : after gap remapping
 INTEGER(KIND=JPIM)              :: ich, iavg
@@ -75,7 +74,7 @@ type(list_columns), ALLOCATABLE    :: reshaped_values(:,:)
 integer(kind=jpim), allocatable :: index_row(:,:)
 
 
-REAL(KIND=JPRB)                 :: ZHOOK_HANDLE
+REAL(KIND=JPRD)                 :: ZHOOK_HANDLE
 
 #include "openmp_obs.h"
 
@@ -284,24 +283,24 @@ contains
     integer(kind=jpim)                            :: jp, jr, js, jss, jpp
     INTEGER(kind=jpim)                            :: nb_elem
     INTEGER(kind=jpim)                            :: newchannel_qc
-    REAL(kind=JPRB)                               :: newvalue, newvalue2, newlat, newlon
-    REAL(kind=JPRB)                               :: newlats(kobs_averaged*kobs_averaged)
-    REAL(kind=JPRB)                               :: newlons(kobs_averaged*kobs_averaged)
-    REAL(kind=JPRB)                               :: newazimuth, newzenith, newscanpos
-    REAL(kind=JPRB)                               :: variance
+    REAL(kind=JPRD)                               :: newvalue, newvalue2, newlat, newlon
+    REAL(kind=JPRD)                               :: newlats(kobs_averaged*kobs_averaged)
+    REAL(kind=JPRD)                               :: newlons(kobs_averaged*kobs_averaged)
+    REAL(kind=JPRD)                               :: newazimuth, newzenith, newscanpos
+    REAL(kind=JPRD)                               :: variance
 
     ! AF: write(0,*) 'KTIME= ', ktime, m%size_mask, ' KSCANPOS = ', kscanpos
     do js=1, ktime, m%size_mask
       do jp=1, kscanpos, m%size_mask
         nb_elem = 0
-        newvalue = 0.0_JPRB
-        newvalue2 = 0.0_JPRB
-        newlat = 0.0_JPRB
-        newlon = 0.0_JPRB
-        newlats = 0.0_JPRB
-        newlons = 0.0_JPRB
-        newazimuth = 0.0_JPRB
-        newzenith = 0.0_JPRB
+        newvalue = 0.0_JPRD
+        newvalue2 = 0.0_JPRD
+        newlat = 0.0_JPRD
+        newlon = 0.0_JPRD
+        newlats = 0.0_JPRD
+        newlons = 0.0_JPRD
+        newazimuth = 0.0_JPRD
+        newzenith = 0.0_JPRD
         newscanpos = 0
         newchannel_qc = 0
         do jss=0, m%size_mask-1
@@ -362,9 +361,9 @@ contains
               variance = nb_elem/(nb_elem-1)*(newvalue2/nb_elem - & 
                &          x(index_row(js+m%center_y-1, jp+m%center_x-1), ii_obsvalue)**2)
               x(index_row(js+m%center_y-1, jp+m%center_x-1), ii_stdev_averaged) &
-               &                 = sqrt(max(0.0_JPRB,variance))
+               &                 = sqrt(max(0.0_JPRD,variance))
             else
-              x(index_row(js+m%center_y-1, jp+m%center_x-1), ii_stdev_averaged) = 0.0_JPRB
+              x(index_row(js+m%center_y-1, jp+m%center_x-1), ii_stdev_averaged) = 0.0_JPRD
             endif
           else
             x(index_row(js+m%center_y-1, jp+m%center_x-1), ii_obsvalue) = RMDI
@@ -406,28 +405,28 @@ USE YOMCT0,   ONLY : LECMWF
 
 Implicit none
 
-real(kind=jprb), dimension(ntotal_size), intent(in) :: lats ! Input latitudes
-real(kind=jprb), dimension(ntotal_size), intent(in) :: lons ! Input longitude
-Real(kind=jprb), intent(out)              :: avlat,avlon    ! Average latitude/longitude
+real(kind=jprd), dimension(ntotal_size), intent(in) :: lats ! Input latitudes
+real(kind=jprd), dimension(ntotal_size), intent(in) :: lons ! Input longitude
+Real(kind=jprd), intent(out)              :: avlat,avlon    ! Average latitude/longitude
 
-Real(kind=jprb)                           :: zpi
-Real(kind=jprb)                           :: zdeg2rad
+Real(kind=jprd)                           :: zpi
+Real(kind=jprd)                           :: zdeg2rad
 
 Integer(kind=jpim), intent(in)            :: ntotal_size 
-real(kind=jprb), dimension(ntotal_size)   :: radlats          ! Input latitudes (radians)
-real(kind=jprb), dimension(ntotal_size)   :: radlons          ! Input longitude (radians)
+real(kind=jprd), dimension(ntotal_size)   :: radlats          ! Input latitudes (radians)
+real(kind=jprd), dimension(ntotal_size)   :: radlons          ! Input longitude (radians)
 
-Real(kind=jprb)                           :: xs(ntotal_size)     ! Cartesian coordinates of lat/lon
-Real(kind=jprb)                           :: ys(ntotal_size)
-Real(kind=jprb)                           :: zs(ntotal_size)
+Real(kind=jprd)                           :: xs(ntotal_size)     ! Cartesian coordinates of lat/lon
+Real(kind=jprd)                           :: ys(ntotal_size)
+Real(kind=jprd)                           :: zs(ntotal_size)
 
-Real(kind=jprb)                           :: x,y,z            ! Mean cartesian coordinates
-Real(kind=jprb)                           :: norm             ! Norm of mean cartesian coordinates
+Real(kind=jprd)                           :: x,y,z            ! Mean cartesian coordinates
+Real(kind=jprd)                           :: norm             ! Norm of mean cartesian coordinates
 
 !===============================
 
-zpi = 2.0_jprb * asin(1.0_jprb)
-zdeg2rad = zpi / 180.0_jprb
+zpi = 2.0_jprd * asin(1.0_jprd)
+zdeg2rad = zpi / 180.0_jprd
 
 ! Degrees to Radians conversion (if needed)
 if (LECMWF) then
@@ -460,10 +459,10 @@ z = z/norm
 
 ! Convert to latitude/longitude
 
-avlat = Asin(Min(1.0_jprb,Max(-1.0_jprb,z)))
+avlat = Asin(Min(1.0_jprd,Max(-1.0_jprd,z)))
 
-If(z == 1.0_jprb)Then
-  avlon = 0.0_jprb
+If(z == 1.0_jprd)Then
+  avlon = 0.0_jprd
 Else
   if (x == 0) Then
     if (y > 0) Then
@@ -476,13 +475,13 @@ Else
   endif
 EndIf
 
-! If(Cos(avlat) == 0.0_jprb)Then
-  ! avlon = 0.0_jprb
+! If(Cos(avlat) == 0.0_jprd)Then
+  ! avlon = 0.0_jprd
 ! Else
-  ! If( x / Cos(avlat) >= 0.0_jprb )Then
-    ! avlon = Asin(Min(1.0_jprb,Max(-1.0_jprb,y / Cos(avlat))))
+  ! If( x / Cos(avlat) >= 0.0_jprd )Then
+    ! avlon = Asin(Min(1.0_jprd,Max(-1.0_jprd,y / Cos(avlat))))
   ! Else
-    ! avlon = pi - Asin(Min(1.0_jprb,Max(-1.0_jprb,y / Cos(avlat))))
+    ! avlon = pi - Asin(Min(1.0_jprd,Max(-1.0_jprd,y / Cos(avlat))))
   ! EndIf
 ! EndIf
 ! If(avlon > pi) avlon = avlon - 2 * pi

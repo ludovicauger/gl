@@ -95,7 +95,8 @@ SUBROUTINE RADCFG(YDGEOMETRY,YDSURF,KST,KEND,&
 !      K. Yessad (Jan 2011): remove useless overdimension.
 !      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
 !      K. Yessad (July 2014): Move some variables.
-!      R Hogan      (Nov 2014): Removed computation of ZMU0 - not used
+!      R. Hogan     (Nov 2014): Removed computation of ZMU0 - not used
+!      R. Hogan     (Apr 2015): Solar zenith angle calculated in cos_sza
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -106,7 +107,6 @@ USE YOMCT0   , ONLY : LTWOTL
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDYNA  , ONLY : LRWSDLR
 USE YOMRIP   , ONLY : YRRIP
-USE YOERIP   , ONLY : YRERIP
 USE YOERAD   , ONLY : YRERAD
 USE PTRSLB2  , ONLY : YRPTRSLB2
 USE YOM_YGFL , ONLY : YGFL
@@ -116,8 +116,8 @@ USE INTDYN_MOD,ONLY : YYTXYB
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
-TYPE(TSURF), INTENT(INOUT) :: YDSURF
+TYPE(GEOMETRY)    ,INTENT(IN)    :: YDGEOMETRY
+TYPE(TSURF)       ,INTENT(INOUT) :: YDSURF
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDS 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
@@ -170,10 +170,6 @@ REAL(KIND=JPRB) :: ZXYB9  (YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG,YYTX
 
 REAL(KIND=JPRB) :: ZR9(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG),ZCP9(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
 
-! ZMU0  : (NPROMA)            ; SOLAR ANGLE
-
-!REAL(KIND=JPRB) :: ZMU0(YRDIM%NPROMA)
-
 REAL(KIND=JPRB),ALLOCATABLE :: ZSPD9(:,:)
 
 INTEGER(KIND=JPIM) ::  IEND, IENDC,  IST, ISTC, JAER, JK, JL, JROF
@@ -189,6 +185,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gphpre.intfb.h"
 #include "gprcp.intfb.h"
 #include "radpar.intfb.h"
+#include "cos_sza.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -205,8 +202,6 @@ ASSOCIATE(NAERO=>YGFL%NAERO, NDIM=>YGFL%NDIM, YA=>YGFL%YA, YAERO=>YGFL%YAERO, &
  & NFLEVG=>YDDIMV%NFLEVG, &
  & NTSW=>YRERAD%NTSW, &
  & MSLB2VVEL=>YRPTRSLB2%MSLB2VVEL, &
- & RCODECM=>YRERIP%RCODECM, RSIDECM=>YRERIP%RSIDECM, RCOVSRM=>YRERIP%RCOVSRM, &
- & RSIVSRM=>YRERIP%RSIVSRM, &
  & NSTART=>YRRIP%NSTART, TDT=>YRRIP%TDT, &
  & YSD_VD=>YDSURF%YSD_VD, YSD_VDD=>YDSURF%YSD_VDD, YSD_VF=>YDSURF%YSD_VF, &
  & YSD_VFD=>YDSURF%YSD_VFD, YSD_VN=>YDSURF%YSD_VN, YSD_VND=>YDSURF%YSD_VND, &
@@ -280,24 +275,11 @@ IF (LRWSDLR) THEN
 ENDIF
 
 !*       3.5   Astronomy.
-! Radiation calculation only performed with solar zenith angle for a
-! time half-way between calls to the radiation scheme, so the solar
-! zenith angle at the current time is not needed.
-!DO JROF=IST,IEND
-!  ZMU0(JROF)=MAX( YRRIP%RSIDEC*PGEMU(JROF)&
-!   & -YRRIP%RCODEC*YRRIP%RCOVSR*SQRT(1.0_JPRB-PGEMU(JROF)**2)*COS(PGELAM(JROF))&
-!   & +YRRIP%RCODEC*YRRIP%RSIVSR*SQRT(1.0_JPRB-PGEMU(JROF)**2)*SIN(PGELAM(JROF))&
-!   & ,0.0_JPRB)  
-!ENDDO
 
 ! Compute solar zenith angle for a time half-way between calls to the
-! radiation scheme
-DO JROF=IST,IEND
-  PMU0M(JROF)=MAX( RSIDECM*PGEMU(JROF)&
-   & -RCODECM*RCOVSRM*SQRT(1.0_JPRB-PGEMU(JROF)**2)*COS(PGELAM(JROF))&
-   & +RCODECM*RSIVSRM*SQRT(1.0_JPRB-PGEMU(JROF)**2)*SIN(PGELAM(JROF))&
-   & ,0.0_JPRB)  
-ENDDO
+! radiation scheme, or as an average for the entire radiation timestep
+CALL COS_SZA(IST, IEND, NPROMA, PGEMU, PGELAM, .TRUE., PMU0M)
+
 
 !*       3.7  ADIABATIC TENDENCIES AS INPUT FOR PHYSICS
 !             (SLB2T1 ETC. TEMPORALY USED FOR TENDENCIES)

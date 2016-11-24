@@ -42,7 +42,7 @@ SUBROUTINE SETBSSHI(KOUT)
 !-----------------------------------------------------------------------
 
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM
 
 USE COMBUFR  , ONLY : NBUFRLN  ,NBUFRQC  ,NBYEAPOS ,NBMONPOS ,&
             &NBDAYPOS ,NBHOUPOS ,NBMINPOS ,NBSECPOS ,NBLATPOS ,&

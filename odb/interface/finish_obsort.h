@@ -4,7 +4,7 @@ SUBROUTINE finish_obsort(&
     &LD_close_logfile, LD_lib_option, LD_parallel_proc,&
     &kerror_code)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM
 
 IMPLICIT NONE
 

@@ -46,6 +46,14 @@ module L2B_AuxPar_DataStructure
   ! 15-Aug-2013 M. Rennie  Add new option for Mie error quantifier
   ! 10-Feb-2014 J. de Kloe adapt case statements to F90 standard
   ! 02-Jul-2015 J. de Kloe add Max_Analysis_Time_Diff parameter
+  ! 19-Nov-2015 J. de Kloe update PrintProfile calls   
+  ! 09-Dec-2015 J. de Kloe added Dont_Use methods
+  ! 11-Dec-2015 J. de Kloe make explicit that L1B scat_ratio is from Mie channel
+  ! 17-Mar-2016 J. de Kloe add new rayleigh height ass. methods
+  ! 18-Mar-2016 J. de Kloe add new parameters for the optical properties
+  !                        algorithm (k_power, FP_Xtalk_factor)
+  ! 21-Mar-2016 J. de Kloe add new constant Class_Layer_Detected
+  ! 02-Jun-2016 J. de Kloe define separate threshold profiles for Mie/Rayl.
   !
   !  #]
   !  #[ modules used
@@ -91,8 +99,9 @@ module L2B_AuxPar_DataStructure
                         xml_node_get_string, &
                         check_length_xml_item, xml_tree_read_string_attribute
   USE StringTools, only: to_lowercase
-  USE ProfileInterpolate, only: profile_type, init_profile, print_profile, &
+  USE ProfileInterpolate, only: profile_type, init_profile, &
                                 interp_type_linear, extrap_type_linear
+  !                              PrintProfile
   !  #]
   !  #[ Parameter and data type definitions
   implicit none
@@ -154,8 +163,10 @@ module L2B_AuxPar_DataStructure
   TYPE Classification_Params_type
      integer(IntAuc) :: Classification_Type_Mie
      integer(IntAuc) :: Classification_Type_Rayleigh
-     TYPE(Threshold_Type), dimension(:), pointer :: Threshold_BackscatterRatio
-     TYPE(Threshold_Type), dimension(:), pointer :: Threshold_Extinction
+     TYPE(Threshold_Type), dimension(:), pointer :: Threshold_SR_Mie
+     TYPE(Threshold_Type), dimension(:), pointer :: Threshold_SR_Rayl
+     TYPE(Threshold_Type), dimension(:), pointer :: Threshold_Ext_Mie
+     TYPE(Threshold_Type), dimension(:), pointer :: Threshold_Ext_Rayl
   END TYPE Classification_Params_type
 
   ! allowed enum values for Classification_Type_Mie/Rayleigh
@@ -181,7 +192,11 @@ module L2B_AuxPar_DataStructure
   ! set a threshold on the backscatter ratio
   integer(IntAuc), parameter :: Class_Adjacent_Mie_Backscatter  = 8
   integer(IntAuc), parameter :: Class_Adjacent_Rayl_Backscatter = 9
+  ! set a threshold on transmission
   integer(IntAuc), parameter :: Class_Tau               = 10
+  ! trust the new Optical Properties algorithm if it finds a
+  ! cloud/aerosol layer
+  integer(IntAuc), parameter :: Class_Layer_Detected    = 11
   ! two possible other types (see email David Tan 11-11-2005)
   ! without need for an extinction value
   ! ==>using the ratio (and not the difference) of backscatter in 
@@ -193,17 +208,19 @@ module L2B_AuxPar_DataStructure
      integer(IntAuc) :: PartExt_Method
      integer(IntAuc) :: MolExt_Method
      real(FAdoxy)    :: Min_Altitude_for_Assuming_Rho_1 ! [km]
+     real(FAdoxy)    :: k_power
+     real(FAdoxy)    :: FP_Xtalk_factor
   END TYPE Optical_Properties_Params_type
 
   ! allowed enum values for ScatRatio_Method and ScatRatio_Method2
   ! missing_indicator, used for initialisation
   integer(IntAuc), parameter :: Scat_Ratio_Undefined        = 0
   ! get the value from the L1B input file (available for Mie rangebins only)
-  integer(IntAuc), parameter :: Scat_Ratio_from_L1B         = 1
+  integer(IntAuc), parameter :: Scat_Ratio_from_L1B_Mie     = 1
   ! get the value from the L1B input file (available for Mie rangebins only)
   ! use refined scattering_ratio if available, if not use 
   ! normal scattering_ratio (if available)
-  integer(IntAuc), parameter :: Scat_Ratio_from_L1B_refined = 2
+  integer(IntAuc), parameter :: Scat_Ratio_from_L1B_Mie_refined = 2
   ! calc. the value by comparing Mie and Rayleigh US
   integer(IntAuc), parameter :: Scat_Ratio_from_MieRayl     = 3
   ! calc. the value by assuming a backscatter to extinction ratio for aerosols
@@ -217,12 +234,14 @@ module L2B_AuxPar_DataStructure
   integer(IntAuc), parameter :: PartExt_Method_Undefined   = 0
   integer(IntAuc), parameter :: PartExt_Method_Old         = 1
   integer(IntAuc), parameter :: PartExt_Method_Iterative   = 2
+  integer(IntAuc), parameter :: PartExt_Method_Dont_Use    = 3
 
   ! posible sources for extinction by molecules (and also backscatter
   ! which only has the added factor 8*pi/3)
   integer(IntAuc), parameter :: MolExt_Method_Undefined    = 0
   integer(IntAuc), parameter :: MolExt_Method_Parametrised = 1
   integer(IntAuc), parameter :: MolExt_Method_Proper       = 2
+  integer(IntAuc), parameter :: MolExt_Method_Dont_Use     = 3
 
   TYPE Error_Quantifier_Params_type
      integer(IntAuc) :: ErrorQuantMethod_Mie
@@ -345,7 +364,13 @@ module L2B_AuxPar_DataStructure
   !                             1234567890123456789012345678901
   integer(IntAuc), parameter :: Rayl_HghtAssMeth_Undefined      = 0
   integer(IntAuc), parameter :: Rayl_HghtAssMeth_UseFixedWeight = 1
+  ! the next 2 methods are based on the article:
+  ! "The performance of Aeolus in heterogeneous atmospheric conditions"
+  ! by" X.J. Sun et al, Atmos. Meas. Tech., 7, 2695-2717, 2014
+  ! (et al. includes G. J. Marseille)
+  ! and assume no particles are present
   integer(IntAuc), parameter :: Rayl_HghtAssMeth_Calc_From_P_T  = 2
+  integer(IntAuc), parameter :: Rayl_HghtAssMeth_Climatological = 3
 
   TYPE AMD_Matchup_Params_type
      integer(IntAuc) :: Matchup_Method
@@ -1220,8 +1245,10 @@ contains
     
     Classification_Params%Classification_Type_Mie      = Class_undefined
     Classification_Params%Classification_Type_Rayleigh = Class_undefined
-    nullify(Classification_Params%Threshold_BackscatterRatio)
-    nullify(Classification_Params%Threshold_Extinction)
+    nullify(Classification_Params%Threshold_SR_Mie)
+    nullify(Classification_Params%Threshold_SR_Rayl)
+    nullify(Classification_Params%Threshold_Ext_Mie)
+    nullify(Classification_Params%Threshold_Ext_Rayl)
 
   end subroutine Init_Classification_Params
     !  #]
@@ -1229,10 +1256,14 @@ contains
     !  #[
     TYPE(Classification_Params_type), intent(inout) :: Classification_Params
     
-    IF (associated(Classification_Params%Threshold_BackscatterRatio)) &
-         deallocate(Classification_Params%Threshold_BackscatterRatio)
-    IF (associated(Classification_Params%Threshold_Extinction)) &
-         deallocate(Classification_Params%Threshold_Extinction)
+    IF (associated(Classification_Params%Threshold_SR_Mie)) &
+         deallocate(Classification_Params%Threshold_SR_Mie)
+    IF (associated(Classification_Params%Threshold_SR_Rayl)) &
+         deallocate(Classification_Params%Threshold_SR_Rayl)
+    IF (associated(Classification_Params%Threshold_Ext_Mie)) &
+         deallocate(Classification_Params%Threshold_Ext_Mie)
+    IF (associated(Classification_Params%Threshold_Ext_Rayl)) &
+         deallocate(Classification_Params%Threshold_Ext_Rayl)
 
   end subroutine Delete_Classification_Params
     !  #]
@@ -1268,6 +1299,8 @@ contains
        Class_Text = "Class_Adjacent_Rayl_Backscatter"
     case(Class_Tau)
        Class_Text = "Class_Tau"
+    case(Class_Layer_Detected)
+       Class_Text = "Class_Layer_Detected"
     case default
        call logmsg(log_error,"ERROR in Get_Class_Type_Text "//&
                    "unknown enum value for Classification_Type")
@@ -1317,6 +1350,8 @@ contains
        Class_Type = Class_Adjacent_Rayl_Backscatter
     case("Class_Tau")
        Class_Type = Class_Tau
+    case("Class_Layer_Detected")
+       Class_Type = Class_Layer_Detected
     case default
        call logmsg(log_error,"ERROR in Get_Class_Type_Code: "//&
             "invalid setting for Classification_Type: ["//&
@@ -1327,6 +1362,72 @@ contains
 
   end subroutine Get_Class_Type_Code
     !  #]
+  subroutine AsciiWrite_threshold_profile(Threshold_Profile, fileunit, &
+                                          prefix, error_flag, unit)
+    !  #[
+    TYPE(Threshold_Type), dimension(:), &
+                      pointer     :: Threshold_Profile ! input
+    integer,          intent(in)  :: fileunit
+    character(len=*), intent(in)  :: prefix
+    integer,          intent(out) :: error_flag
+    character(len=*), optional, intent(in) :: unit
+    
+    ! local variables
+    character(len=2)   :: str_cntr
+    !character(len=256) :: txt
+    character(len=maxlen_FAdoxy_full) :: str_FAdoxy
+    integer :: i
+    
+    error_flag = no_error
+
+    IF (.not. associated(Threshold_Profile)) THEN
+       write(fileunit,"(a)",err=999) trim(prefix)//"(:) [is not associated]"
+       return
+    END IF
+    
+    DO i=1, size(Threshold_Profile)
+       write(str_cntr,"(i2.2)",err=998) i
+       
+       call SetFAdoFull_or_Missing(Threshold_Profile(i)%Threshold_Value,&
+                                   str_FAdoxy,error_flag)
+       if (error_flag .ne. no_error) return
+       
+       if (present(unit)) then
+          write(fileunit,"(a)",err=999) &
+               trim(prefix)//"("//trim(str_cntr)//")%Threshold_Value = "//&
+               trim(str_FAdoxy)//" ["//trim(unit)//"]"
+       else
+          write(fileunit,"(a)",err=999) &
+               trim(prefix)//"("//trim(str_cntr)//")%Threshold_Value = "//&
+               trim(str_FAdoxy)
+       end if
+
+       call SetFAdoFull_or_Missing(Threshold_Profile(i)%Altitude,&
+                                   str_FAdoxy,error_flag)
+       if (error_flag .ne. no_error) return
+
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//"("//trim(str_cntr)//")%Altitude        = "//&
+            trim(str_FAdoxy)//" ["//unit_Altitude//"]"
+    END DO
+
+    return
+
+998 call logmsg(log_error,"ERROR in AsciiWrite_threshold_profile "//&
+         "could not convert the counter i  to a string"//&
+         "(maybe the format is too small?)")
+    error_flag = error_writing_file
+    return
+
+999 call logmsg(log_error,"ERROR in AsciiWrite_threshold_profile "//&
+                          "error while writing to outputfile")
+    error_flag = error_writing_file
+    return
+
+
+  end subroutine AsciiWrite_threshold_profile
+    !  #]
+  
   subroutine AsciiWrite_Classific_Params(Classification_Params,fileunit,&
                                          prefix, error_flag)
     !  #[
@@ -1336,13 +1437,10 @@ contains
     integer,                          intent(out) :: error_flag
 
     ! local variables
-    integer            :: s,i
-    character(len=2)   :: str_cntr
     character(len=256) :: txt
-    character(len=maxlen_FAdoxy_full) :: str_FAdoxy
 
     error_flag = no_error
-
+  
     call Get_Class_Type_Text(&
          Classification_Params%Classification_Type_Mie,txt,error_flag)
     if (error_flag .ne. no_error) return
@@ -1357,73 +1455,30 @@ contains
 
     write(fileunit,"(a)",err=999) "REALACC(12)"
 
-    IF (associated(Classification_Params%Threshold_BackscatterRatio)) THEN
-       s = size(Classification_Params%Threshold_BackscatterRatio)
-       DO i=1,s
-          write(str_cntr,"(i2.2)",err=998) i
+    call AsciiWrite_threshold_profile( &
+            Classification_Params%Threshold_SR_Mie, &
+            fileunit, trim(prefix)//"%Threshold_SR_Mie", error_flag)
+    if (error_flag .ne. no_error) return
 
-          call SetFAdoFull_or_Missing(Classification_Params%&
-               Threshold_BackscatterRatio(i)%Threshold_Value,&
-               str_FAdoxy,error_flag)
-          if (error_flag .ne. no_error) return
+    call AsciiWrite_threshold_profile( &
+            Classification_Params%Threshold_SR_Rayl, &
+            fileunit, trim(prefix)//"%Threshold_SR_Rayl", error_flag)
+    if (error_flag .ne. no_error) return
 
-          write(fileunit,"(a)",err=999) &
-               trim(prefix)//"%Threshold_BackscatterRatio("//&
-               trim(str_cntr)//")%Threshold_Value = "//trim(str_FAdoxy)
+    call AsciiWrite_threshold_profile( &
+            Classification_Params%Threshold_Ext_Mie, &
+            fileunit, trim(prefix)//"%Threshold_Ext_Mie", &
+            error_flag, unit="m-1")
+    if (error_flag .ne. no_error) return
 
-          call SetFAdoFull_or_Missing(Classification_Params%&
-               Threshold_BackscatterRatio(i)%Altitude,&
-               str_FAdoxy,error_flag)
-          if (error_flag .ne. no_error) return
-
-          write(fileunit,"(a)",err=999) &
-               trim(prefix)//"%Threshold_BackscatterRatio("//&
-               trim(str_cntr)//")%Altitude        = "//&
-               trim(str_FAdoxy)//" ["//unit_Altitude//"]"
-       END DO
-    ELSE
-       write(fileunit,"(a)",err=999) &
-            trim(prefix)//"%Threshold_BackscatterRatio(:) [is not associated]"
-    END IF
-
-    IF (associated(Classification_Params%Threshold_Extinction)) THEN
-       s = size(Classification_Params%Threshold_Extinction)
-       DO i=1,s
-          write(str_cntr,"(i2.2)",err=998) i
-
-          call SetFAdoFull_or_Missing(Classification_Params%&
-               Threshold_Extinction(i)%Threshold_Value,&
-               str_FAdoxy,error_flag)
-          if (error_flag .ne. no_error) return
-
-          write(fileunit,"(a)",err=999) &
-               trim(prefix)//"%Threshold_Extinction("//&
-               trim(str_cntr)//")%Threshold_Value = "//&
-               trim(str_FAdoxy)//" ["//unit_Thresh_Value_Extinction//"]"
-
-          call SetFAdoFull_or_Missing(Classification_Params%&
-               Threshold_Extinction(i)%Altitude,&
-               str_FAdoxy,error_flag)
-          if (error_flag .ne. no_error) return
-
-          write(fileunit,"(a)",err=999) &
-               trim(prefix)//"%Threshold_Extinction("//&
-               trim(str_cntr)//")%Altitude        = "//&
-               trim(str_FAdoxy)//" ["//unit_Altitude//"]"
-       END DO
-    ELSE
-       write(fileunit,"(a)",err=999) &
-            trim(prefix)//"%Threshold_Extinction(:) [is not associated]"
-    END IF
+    call AsciiWrite_threshold_profile( &
+            Classification_Params%Threshold_Ext_Rayl, &
+            fileunit, trim(prefix)//"%Threshold_Ext_Rayl", &
+            error_flag, unit="m-1")
+    if (error_flag .ne. no_error) return
 
     write(fileunit,"(a)",err=999) "ENDREALACC"
 
-    return
-
-998 call logmsg(log_error,"ERROR in AsciiWrite_Classific_Params "//&
-         "could not convert the counter i  to a string"//&
-         "(maybe the format is too small?)")
-    error_flag = error_writing_file
     return
 
 999 call logmsg(log_error,"ERROR in AsciiWrite_Classific_Params "//&
@@ -1432,6 +1487,79 @@ contains
     return
 
   end subroutine AsciiWrite_Classific_Params
+    !  #]
+
+  subroutine get_thresh_prof_from_xml_tree(xml_tree, xml_path, name, &
+                    Threshold_Profile, error_flag)
+    !  #[
+    TYPE(xml_node_type), pointer     :: xml_tree
+    character(len=*),    intent(in)  :: xml_path
+    character(len=*),    intent(in)  :: name
+    TYPE(Threshold_Type), dimension(:), &
+                         pointer     :: Threshold_Profile ! input/output
+    integer,             intent(out) :: error_flag
+
+    ! local variables
+    character(len=max_str_len) :: path
+    character(len=max_str_len) :: attr_value
+    character(len=3)           :: str_cntr
+    integer                    :: i, count, ios, AllocStatus
+    
+    ! get the nr of points in the Threshold profile
+    path = trim(xml_path)//"/List_of_"//trim(name)//"s"
+    call xml_tree_read_string_attribute(xml_tree,path,"count",attr_value,&
+                                        error_flag)
+    IF (error_flag .ne. no_error) return
+    
+    read(attr_value,*,iostat=ios) count
+    IF (ios .ne. 0) goto 999
+
+    ! allocate the needed array for storing the Thresholds
+    ! but deallocate it first in case the array was already allocated
+    IF (associated(Threshold_Profile)) deallocate(Threshold_Profile)
+    allocate(Threshold_Profile(count), stat=AllocStatus)
+    IF (AllocStatus .ne. 0) THEN
+       call logmsg(log_error,"ERROR in get_thresh_prof_from_xml_tree():"//&
+            " memory allocation failed")
+       error_flag = error_allocate
+       return
+    END IF
+
+    DO i=1,count
+       write(str_cntr,"(i3)",err=998) i
+
+       path = trim(xml_path)//"/List_of_"//trim(name)//"s"//&
+            "/"//trim(name)//"["//trim(adjustl(str_cntr))//"]"//&
+            "/Threshold_Value"
+       call GetFAdoxy_from_xml_tree(xml_tree, path, &
+            Threshold_Profile(i)%Threshold_Value, error_flag)
+       IF (error_flag .ne. no_error) return
+
+       path = trim(xml_path)//"/List_of_"//trim(name)//"s"//&
+            "/"//trim(name)//"["//trim(adjustl(str_cntr))//"]"//&
+            "/Altitude"
+       call GetFAdoxy_from_xml_tree(xml_tree, path, &
+            Threshold_Profile(i)%Altitude, error_flag,&
+            unit=unit_Altitude)
+       IF (error_flag .ne. no_error) return
+
+    END DO
+
+    return
+
+998 call logmsg(log_error,"ERROR in get_thresh_prof_from_xml_tree():"//&
+         " could not convert counter i to a proper counter string ")
+    error_flag = error_writing_file
+    return
+
+
+999 call logmsg(log_error,"ERROR in get_thresh_prof_from_xml_tree():"//&
+         " could not convert the count attribute string ["//trim(attr_value)//&
+         " to a value for item ["//trim(path)//"]")
+    error_flag = error_reading_file
+    return
+    
+  end subroutine get_thresh_prof_from_xml_tree
     !  #]
   subroutine Get_Class_Params_from_xml_tree(xml_tree, xml_path, &
                                             Classification_Params, error_flag)
@@ -1444,9 +1572,6 @@ contains
     ! local variables
     character(len=max_str_len) :: path
     character(len=max_str_len) :: text
-    character(len=max_str_len) :: attr_value
-    character(len=3)           :: str_cntr
-    integer                    :: i, count, ios, AllocStatus
 
     ! init
     error_flag = no_error
@@ -1476,93 +1601,30 @@ contains
          Classification_Params%Classification_Type_Rayleigh,error_flag)
     IF (error_flag .ne. no_error) return
 
-    path = trim(xml_path)//"/List_of_BackscatterRatio_Thresholds"
-    ! get the nr of points in the Threshold profile
-    call xml_tree_read_string_attribute(xml_tree,path,"count",attr_value,&
-                                        error_flag)
+    call get_thresh_prof_from_xml_tree(xml_tree, xml_path, &
+         "Mie_BackscatterRatio_Threshold", &
+         Classification_Params%Threshold_SR_Mie, &
+         error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call get_thresh_prof_from_xml_tree(xml_tree, xml_path, &
+         "Rayleigh_BackscatterRatio_Threshold", &
+         Classification_Params%Threshold_SR_Rayl, &
+         error_flag)
     IF (error_flag .ne. no_error) return
     
-    read(attr_value,*,iostat=ios) count
-    IF (ios .ne. 0) goto 999
+    call get_thresh_prof_from_xml_tree(xml_tree, xml_path, &
+         "Mie_Extinction_Threshold", &
+         Classification_Params%Threshold_Ext_Mie, &
+         error_flag)
+    IF (error_flag .ne. no_error) return
 
-    ! allocate the needed array for storing the Thresholds
-    ! but deallocate it first in case the array was already allocated
-    IF (associated(Classification_Params%Threshold_BackscatterRatio)) &
-         deallocate(Classification_Params%Threshold_BackscatterRatio)
-    allocate(Classification_Params%Threshold_BackscatterRatio(count),&
-             stat=AllocStatus)
-    IF (AllocStatus .ne. 0) THEN
-       call logmsg(log_error,"ERROR in Get_Class_Params_from_xml_tree():"//&
-            " memory allocation failed")
-       error_flag = error_allocate
-       return
-    END IF
-
-    DO i=1,count
-       write(str_cntr,"(i3)",err=998) i
-
-       path = trim(xml_path)//"/List_of_BackscatterRatio_Thresholds"//&
-            "/BackscatterRatio_Threshold["//trim(adjustl(str_cntr))//"]"//&
-            "/Threshold_Value"
-       call GetFAdoxy_from_xml_tree(xml_tree,path,Classification_Params%&
-            Threshold_BackscatterRatio(i)%Threshold_Value,error_flag)
-       IF (error_flag .ne. no_error) return
-
-       path = trim(xml_path)//"/List_of_BackscatterRatio_Thresholds"//&
-            "/BackscatterRatio_Threshold["//trim(adjustl(str_cntr))//"]"//&
-            "/Altitude"
-       call GetFAdoxy_from_xml_tree(xml_tree,path,Classification_Params%&
-            Threshold_BackscatterRatio(i)%Altitude,error_flag,&
-            unit=unit_Altitude)
-       IF (error_flag .ne. no_error) return
-
-    END DO
-
-    ! allocate the needed array for storing the Thresholds
-    ! but deallocate it first in case the array was already allocated
-    IF (associated(Classification_Params%Threshold_Extinction)) &
-         deallocate(Classification_Params%Threshold_Extinction)
-    allocate(Classification_Params%Threshold_Extinction(count),&
-             stat=AllocStatus)
-    IF (AllocStatus .ne. 0) THEN
-       call logmsg(log_error,"ERROR in Get_Class_Params_from_xml_tree():"//&
-            " memory allocation failed")
-       error_flag = error_allocate
-       return
-    END IF
-
-    DO i=1,count
-       write(str_cntr,"(i3)",err=998) i
-
-       path = trim(xml_path)//"/List_of_Extinction_Thresholds"//&
-            "/Extinction_Threshold["//trim(adjustl(str_cntr))//"]"//&
-            "/Threshold_Value"
-       call GetFAdoxy_from_xml_tree(xml_tree,path,Classification_Params%&
-            Threshold_Extinction(i)%Threshold_Value,error_flag,&
-            unit=unit_Thresh_Value_Extinction)
-       IF (error_flag .ne. no_error) return
-
-       path = trim(xml_path)//"/List_of_Extinction_Thresholds"//&
-            "/Extinction_Threshold["//trim(adjustl(str_cntr))//"]"//&
-            "/Altitude"
-       call GetFAdoxy_from_xml_tree(xml_tree,path,Classification_Params%&
-            Threshold_Extinction(i)%Altitude,error_flag,&
-            unit=unit_Altitude)
-       IF (error_flag .ne. no_error) return
-
-    END DO
-
-    return
-
-998 call logmsg(log_error,"ERROR in Get_Class_Params_from_xml_tree():"//&
-         " could not convert counter i to a proper counter string ")
-    error_flag = error_writing_file
-    return
-
-999 call logmsg(log_error,"ERROR in Get_Class_Params_from_xml_tree():"//&
-         " could not convert the count attribute string ["//trim(attr_value)//&
-         " to a value for item ["//trim(path)//"]")
-    error_flag = error_reading_file
+    call get_thresh_prof_from_xml_tree(xml_tree, xml_path, &
+         "Rayleigh_Extinction_Threshold", &
+         Classification_Params%Threshold_Ext_Rayl, &
+         error_flag)
+    IF (error_flag .ne. no_error) return
+    
     return
 
   end subroutine Get_Class_Params_from_xml_tree
@@ -1579,7 +1641,9 @@ contains
     Optical_Properties_Params%MolExt_Method     = MolExt_Method_Undefined
     Optical_Properties_Params%Min_Altitude_for_Assuming_Rho_1 = &
          missing_indicator_FAdoxy
-
+    Optical_Properties_Params%k_power         = missing_indicator_FAdoxy
+    Optical_Properties_Params%FP_Xtalk_factor = missing_indicator_FAdoxy
+    
   end subroutine Init_Optical_Properties_Params
     !  #]
   subroutine Get_Scat_Ratio_Method_Text(Scat_Ratio_Method,&
@@ -1595,10 +1659,10 @@ contains
     select case(Scat_Ratio_Method)
     case(Scat_Ratio_Undefined)
        Scat_Ratio_Method_Text = "Scat_Ratio_Undefined"
-    case(Scat_Ratio_from_L1B)
-       Scat_Ratio_Method_Text = "Scat_Ratio_from_L1B"
-    case(Scat_Ratio_from_L1B_refined)
-       Scat_Ratio_Method_Text = "Scat_Ratio_from_L1B_refined"
+    case(Scat_Ratio_from_L1B_Mie)
+       Scat_Ratio_Method_Text = "Scat_Ratio_from_L1B_Mie"
+    case(Scat_Ratio_from_L1B_Mie_refined)
+       Scat_Ratio_Method_Text = "Scat_Ratio_from_L1B_Mie_refined"
     case(Scat_Ratio_from_MieRayl)
        Scat_Ratio_Method_Text = "Scat_Ratio_from_MieRayl"
     case(Scat_Ratio_from_RaylOnly)
@@ -1637,10 +1701,10 @@ contains
          " in the L2B_Aux_Par input file!")
        error_flag = error_reading_file
        return
-    case("Scat_Ratio_from_L1B")
-       Scat_Ratio_Method = Scat_Ratio_from_L1B
-    case("Scat_Ratio_from_L1B_refined")
-       Scat_Ratio_Method = Scat_Ratio_from_L1B_refined
+    case("Scat_Ratio_from_L1B_Mie")
+       Scat_Ratio_Method = Scat_Ratio_from_L1B_Mie
+    case("Scat_Ratio_from_L1B_Mie_refined")
+       Scat_Ratio_Method = Scat_Ratio_from_L1B_Mie_refined
     case("Scat_Ratio_from_MieRayl")
        Scat_Ratio_Method = Scat_Ratio_from_MieRayl
     case("Scat_Ratio_from_RaylOnly")
@@ -1677,6 +1741,8 @@ contains
        PartExt_Method_Text = "PartExt_Method_Old"
     case(PartExt_Method_Iterative)
        PartExt_Method_Text = "PartExt_Method_Iterative"
+    case(PartExt_Method_Dont_Use)
+       PartExt_Method_Text = "PartExt_Method_Dont_Use"
     case default
        call logmsg(log_error,"ERROR in Get_PartExt_Method_Text "//&
                    "unknown enum value for PartExt_Method")
@@ -1711,6 +1777,8 @@ contains
        PartExt_Method = PartExt_Method_Old
     case("PartExt_Method_Iterative")
        PartExt_Method = PartExt_Method_Iterative
+    case("PartExt_Method_Dont_Use")
+       PartExt_Method = PartExt_Method_Dont_Use
     case default
        call logmsg(log_error,"ERROR in Get_PartExt_Method_Code: "//&
             "invalid setting for PartExt_Method: ["//&
@@ -1739,6 +1807,8 @@ contains
        MolExt_Method_Text = "MolExt_Method_Parametrised"
     case(MolExt_Method_Proper)
        MolExt_Method_Text = "MolExt_Method_Proper"
+    case(MolExt_Method_Dont_Use)
+       MolExt_Method_Text = "MolExt_Method_Dont_Use"
     case default
        call logmsg(log_error,"ERROR in Get_MolExt_Method_Text "//&
                    "unknown enum value for MolExt_Method")
@@ -1773,6 +1843,8 @@ contains
        MolExt_Method = MolExt_Method_Parametrised
     case("MolExt_Method_Proper")
        MolExt_Method = MolExt_Method_Proper
+    case("MolExt_Method_Dont_Use")
+       MolExt_Method = MolExt_Method_Dont_Use
     case default
        call logmsg(log_error,"ERROR in Get_MolExt_Method_Code: "//&
             "invalid setting for MolExt_Method: ["//&
@@ -1833,6 +1905,22 @@ contains
          trim(prefix)//"%Min_Altitude_for_Assuming_Rho_1 = "//&
          trim(str_FAdoxy)//" [km]"
 
+    call SetFAdoFull_or_Missing(&
+         Optical_Properties_Params%k_power,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%k_power                         = "//&
+         trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(&
+         Optical_Properties_Params%FP_Xtalk_factor,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%FP_Xtalk_factor                 = "//&
+         trim(str_FAdoxy)
+    
     write(fileunit,"(a)",err=999) "ENDREALACC"
 
     return
@@ -1902,6 +1990,16 @@ contains
     path = trim(xml_path)//"/Minimum_Altitude_for_Assuming_Rho_1"
     call GetFAdoxy_from_xml_tree(xml_tree,path,&
          Optical_Properties_Params%Min_Altitude_for_Assuming_Rho_1,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/k_power "
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+         Optical_Properties_Params%k_power,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/FP_Xtalk_factor "
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+         Optical_Properties_Params%FP_Xtalk_factor,error_flag)
     IF (error_flag .ne. no_error) return
 
     return
@@ -3199,6 +3297,8 @@ contains
        txt = "use_fixed_weight"
     case(Rayl_HghtAssMeth_Calc_From_P_T)
        txt = "calculate_from_pressure_and_temperature"
+    case(Rayl_HghtAssMeth_Climatological)
+       txt = "calculate_from_climatological_beta_m"
     case default
        call logmsg(log_error,"ERROR in Get_Rayl_HeightAssignm_Meth_Txt "//&
             "unknown enum value for Rayl_Height_Assignment_Method")
@@ -3223,11 +3323,17 @@ contains
        Rayl_Height_Assignment_Method = Rayl_HghtAssMeth_Undefined
     case("use_fixed_weight")
        Rayl_Height_Assignment_Method = Rayl_HghtAssMeth_UseFixedWeight
+    case("calculate_from_pressure_and_temperature")
+       Rayl_Height_Assignment_Method = Rayl_HghtAssMeth_Calc_From_P_T
+    case("calculate_from_climatological_beta_m")
+       Rayl_Height_Assignment_Method = Rayl_HghtAssMeth_Climatological
     case default
        call logmsg(log_error,"ERROR in Get_Rayl_HeightAssignmMeth_Code "//&
             "unknown text value for Rayl_Height_Assignment_Method. "//&
             "Allowed values are: [use_fixed_height|"//&
-            "calculate_from_pressure_and_temperature|undefined]")
+            "calculate_from_pressure_and_temperature|"//&
+            "calculate_from_climatological_beta_m|"//&
+            "undefined]")
        error_flag = error_reading_file
        return
     end select
@@ -6624,75 +6730,129 @@ contains
   end subroutine AsciiWrite_L2B_AuxPar
     !  #]
   !-----------------------------------------------------
-  subroutine Get_BackscRatio_Thresh_Profile(Classification_Params,&
-                                            BackscRatio_Thresh_Profile,&
-                                            error_flag)
+  subroutine Get_Threshold_Profile_SR_Mie(Classification_Params,&
+                 Threshold_Profile_SR_Mie, error_flag)
     !  #[
     TYPE(Classification_Params_Type), &
-                        intent(in)  :: Classification_Params      ! input
-    TYPE(profile_type), intent(out) :: BackscRatio_Thresh_Profile ! result
-    integer,            intent(out) :: error_flag                 ! output
+                        intent(in)  :: Classification_Params    ! input
+    TYPE(profile_type), intent(out) :: Threshold_Profile_SR_Mie ! result
+    integer,            intent(out) :: error_flag               ! output
     
     error_flag = no_error
 
-    IF (.not. associated(Classification_Params%Threshold_BackscatterRatio)) THEN
-       call logmsg(log_error,"ERROR in Get_BackscRatio_Thresh_Profile: "//&
-            "Classification_Params%Threshold_BackscatterRatio(:) "//&
+    IF (.not. associated(Classification_Params%Threshold_SR_Mie)) THEN
+       call logmsg(log_error,"ERROR in Get_Threshold_Profile_SR_Mie: "//&
+            "Classification_Params%Threshold_SR_mie(:) "//&
             "seems not associated")
        error_flag = error_programming
        return
     END IF
 
     ! init the profile and convert altitude from [km] to [m]
-    call init_profile(BackscRatio_Thresh_Profile,&
-         Classification_Params%Threshold_BackscatterRatio(:)%Altitude*1.e3_r8_,&
-         Classification_Params%Threshold_BackscatterRatio(:)%Threshold_Value,&
-         size(Classification_Params%Threshold_BackscatterRatio),&
-         "BackscRatio_Thresh_Profile", error_flag, &
+    call init_profile(Threshold_Profile_SR_Mie,&
+         Classification_Params%Threshold_SR_Mie(:)%Altitude*1.e3_r8_,&
+         Classification_Params%Threshold_SR_Mie(:)%Threshold_Value,&
+         size(Classification_Params%Threshold_SR_Mie),&
+         "Threshold_Profile_SR_mie", error_flag, &
          interpolation_type      = interp_type_linear,&
          extrapolation_type_down = extrap_type_linear,&
          extrapolation_type_up   = extrap_type_linear)
     IF (error_flag .ne. no_error) return
 
-    !print *,"testjos: BackscRatio_Thresh_Profile"
-    !call print_profile(BackscRatio_Thresh_Profile)
-
-  end subroutine Get_BackscRatio_Thresh_Profile
+  end subroutine Get_Threshold_Profile_SR_Mie
     !  #]
-  subroutine Get_Extinction_Thresh_Profile(Classification_Params,&
-                                           Extinction_Thresh_Profile,&
-                                           error_flag)
+  subroutine Get_Threshold_Profile_SR_Rayl(Classification_Params,&
+                 Threshold_Profile_SR_Rayl, error_flag)
     !  #[
     TYPE(Classification_Params_Type), &
                         intent(in)  :: Classification_Params     ! input
-    TYPE(profile_type), intent(out) :: Extinction_Thresh_Profile ! result
+    TYPE(profile_type), intent(out) :: Threshold_Profile_SR_Rayl ! result
     integer,            intent(out) :: error_flag                ! output
     
     error_flag = no_error
 
-    IF (.not. associated(Classification_Params%Threshold_Extinction)) THEN
-       call logmsg(log_error,"ERROR in Get_Extinction_Thresh_Profile: "//&
-            "Classification_Params%Threshold_Extinction(:) "//&
+    IF (.not. associated(Classification_Params%Threshold_SR_Rayl)) THEN
+       call logmsg(log_error,"ERROR in Get_Threshold_Profile_SR_Rayl: "//&
+            "Classification_Params%Threshold_SR_Rayl(:) "//&
             "seems not associated")
        error_flag = error_programming
        return
     END IF
 
     ! init the profile and convert altitude from [km] to [m]
-    call init_profile(Extinction_Thresh_Profile,&
-         Classification_Params%Threshold_Extinction(:)%Altitude*1.e3_r8_,&
-         Classification_Params%Threshold_Extinction(:)%Threshold_Value,&
-         size(Classification_Params%Threshold_Extinction),&
-         "Extinction_Thresh_Profile", error_flag, &
+    call init_profile(Threshold_Profile_SR_Rayl,&
+         Classification_Params%Threshold_SR_Rayl(:)%Altitude*1.e3_r8_,&
+         Classification_Params%Threshold_SR_Rayl(:)%Threshold_Value,&
+         size(Classification_Params%Threshold_SR_Rayl),&
+         "Threshold_Profile_SR_Rayl", error_flag, &
          interpolation_type      = interp_type_linear,&
          extrapolation_type_down = extrap_type_linear,&
          extrapolation_type_up   = extrap_type_linear)
     IF (error_flag .ne. no_error) return
 
-    !print *,"testjos: Extinction_Thresh_Profile"
-    !call print_profile(Extinction_Thresh_Profile)
+  end subroutine Get_Threshold_Profile_SR_Rayl
+    !  #]
+  subroutine Get_Threshold_Profile_Ext_Mie(Classification_Params,&
+                 Threshold_Profile_Ext_Mie, error_flag)
+    !  #[
+    TYPE(Classification_Params_Type), &
+                        intent(in)  :: Classification_Params     ! input
+    TYPE(profile_type), intent(out) :: Threshold_Profile_Ext_Mie ! result
+    integer,            intent(out) :: error_flag                ! output
+    
+    error_flag = no_error
 
-  end subroutine Get_Extinction_Thresh_Profile
+    IF (.not. associated(Classification_Params%Threshold_Ext_Mie)) THEN
+       call logmsg(log_error,"ERROR in Get_Threshold_Profile_Ext_Mie: "//&
+            "Classification_Params%Threshold_Ext_mie(:) "//&
+            "seems not associated")
+       error_flag = error_programming
+       return
+    END IF
+
+    ! init the profile and convert altitude from [km] to [m]
+    call init_profile(Threshold_Profile_Ext_Mie,&
+         Classification_Params%Threshold_Ext_Mie(:)%Altitude*1.e3_r8_,&
+         Classification_Params%Threshold_Ext_Mie(:)%Threshold_Value,&
+         size(Classification_Params%Threshold_Ext_Mie),&
+         "Threshold_Profile_Ext_mie", error_flag, &
+         interpolation_type      = interp_type_linear,&
+         extrapolation_type_down = extrap_type_linear,&
+         extrapolation_type_up   = extrap_type_linear)
+    IF (error_flag .ne. no_error) return
+    
+  end subroutine Get_Threshold_Profile_Ext_Mie
+    !  #]
+  subroutine Get_Threshold_Profile_Ext_Rayl(Classification_Params,&
+                 Threshold_Profile_Ext_Rayl, error_flag)
+    !  #[
+    TYPE(Classification_Params_Type), &
+                        intent(in)  :: Classification_Params      ! input
+    TYPE(profile_type), intent(out) :: Threshold_Profile_Ext_Rayl ! result
+    integer,            intent(out) :: error_flag                 ! output
+    
+    error_flag = no_error
+
+    IF (.not. associated(Classification_Params%Threshold_Ext_Rayl)) THEN
+       call logmsg(log_error,"ERROR in Get_Threshold_Profile_Ext_Rayl: "//&
+            "Classification_Params%Threshold_Ext_Rayl(:) "//&
+            "seems not associated")
+       error_flag = error_programming
+       return
+    END IF
+
+    ! init the profile and convert altitude from [km] to [m]
+    call init_profile(Threshold_Profile_Ext_Rayl,&
+         Classification_Params%Threshold_Ext_Rayl(:)%Altitude*1.e3_r8_,&
+         Classification_Params%Threshold_Ext_Rayl(:)%Threshold_Value,&
+         size(Classification_Params%Threshold_Ext_Rayl),&
+         "Threshold_Profile_Ext_Rayl", error_flag, &
+         interpolation_type      = interp_type_linear,&
+         extrapolation_type_down = extrap_type_linear,&
+         extrapolation_type_up   = extrap_type_linear)
+    IF (error_flag .ne. no_error) return
+
+  end subroutine Get_Threshold_Profile_Ext_Rayl
     !  #]
   !-----------------------------------------------------
 end module L2B_AuxPar_DataStructure

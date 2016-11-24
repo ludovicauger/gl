@@ -9,7 +9,7 @@ program odbless
 !   Pools controlled via ODB_PERMANENT_POOLMASK_<dbname> or ODB_PERMANENT_POOLMASK
 !
 
-USE PARKIND1  ,ONLY : JPIM,JPRB,JPIB
+USE PARKIND1  ,ONLY : JPIM,JPRD,JPIB
 use odb_module
 use mpl_module
 implicit none
@@ -29,7 +29,7 @@ logical LLprthdr, LLprttimingstat, LLalloc, LLsummary, LLdebug, LLevery, LLaggr
 !-- stat: see module file odb/module/odbstat.F90 for more; currently:
 !   1=counts (non-MDIs), 2=counts (MDIs), 3=min, 4=max, 5=sum->avg, 6=sumsqr->stdev, 7=sumsqr->rms
 INTEGER(KIND=JPIM), parameter :: nstat = odb_statlen
-REAL(KIND=JPRB), allocatable :: stat(:,:)
+REAL(KIND=JPRD), allocatable :: stat(:,:)
 INTEGER(KIND=JPIM), allocatable :: mypools(:)
 INTEGER(KIND=JPIM) :: my_first_pool(1)
 

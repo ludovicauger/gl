@@ -49,7 +49,7 @@ SUBROUTINE SETBUFRD(KOUT)
 !-----------------------------------------------------------------------
 
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM
 
 USE COMBUFR  , ONLY : NMXBOT   ,NMXBST   ,NMXBUEL  ,NBUFRLN  ,&
             &NBUFRQC  ,NBYEAPOS ,NBMONPOS ,NBDAYPOS ,NBHOUPOS ,&

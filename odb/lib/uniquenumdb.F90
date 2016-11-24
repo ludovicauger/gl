@@ -3,17 +3,17 @@
 #endif
 SUBROUTINE uniquenumdb(p, kldim, kvals, klen, keff)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 implicit none
 INTEGER(KIND=JPIM), intent(in)  :: klen, kldim, kvals
-REAL(KIND=JPRB),    intent(in)  :: p(kldim, klen)
+REAL(KIND=JPRD),    intent(in)  :: p(kldim, klen)
 INTEGER(KIND=JPIM), intent(out) :: keff
 INTEGER(KIND=JPIM), parameter :: UI_RATIO = 2 ! sizeof(real(8)) / sizeof(integer(4))
 INTEGER(KIND=JPIM) :: hash(klen)
 INTEGER(KIND=JPIM) :: i, itag, is_unique, ihash
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('UNIQUENUMDB',0,ZHOOK_HANDLE)
 keff = 0

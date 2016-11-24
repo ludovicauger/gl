@@ -9,19 +9,19 @@
 ! 21-10-2014  Alan  Geer    Return code error code (and reject data) for failed computations
 !
 subroutine SatMidpoint(latA,lonA,latC,lonC,latM,lonM)
-  USE PARKIND1  ,ONLY : JPIM     ,JPRB
+  USE PARKIND1  ,ONLY : JPIM     ,JPRD
   implicit none
 
-  real(JPRB),intent(in)  :: latA, lonA ! radian
-  real(JPRB),intent(in)  :: latC, lonC
-  real(JPRB),intent(out) :: latM, lonM ! midpoint
+  real(JPRD),intent(in)  :: latA, lonA ! radian
+  real(JPRD),intent(in)  :: latC, lonC
+  real(JPRD),intent(out) :: latM, lonM ! midpoint
 
-  REAL     (KIND=JPRB)  :: PI_R8=3.14159265359
-  real(JPRB),parameter :: minimum_diff = 1.d-8
-  real(JPRB) :: tanlonM, coslonM, coslatM
-  real(JPRB) :: tanlonM_denomi
-  real(JPRB) :: dist
-  real(JPRB) :: lonM1, lonM2
+  REAL     (KIND=JPRD)  :: PI_R8=3.14159265359
+  real(JPRD),parameter :: minimum_diff = 1.d-8
+  real(JPRD) :: tanlonM, coslonM, coslatM
+  real(JPRD) :: tanlonM_denomi
+  real(JPRD) :: dist
+  real(JPRD) :: lonM1, lonM2
   logical,parameter :: lradians=.true.
 
 #include "distance_between.h"

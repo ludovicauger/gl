@@ -16,6 +16,9 @@ MODULE Compiler_Features
   !    16-Jan-2008 J. de Kloe phase out integer kind i_ 
   !    29-Apr-2009 J. de Kloe added getenv_aeolus
   !    14-Dec-2010 J. de Kloe added exit_aeolus
+  !    07-Sep-2015 J. de Kloe revert MF change for getenv since it
+  !                           does not work for the old g95 compiler
+  !
   !---------------------------------------------------
 
   !  #]
@@ -105,7 +108,7 @@ CONTAINS
     ! Returns the value of the environment variable
     character(len=*), intent(in)  :: name
     character(len=*), intent(out) :: value
-    !  #[ Interfaces
+    !  #[ Interfaces (no longer needed)
     ! specify explicit interface for the fortran extension getenv()
     interface
       subroutine getenv(name, value) !  system fortran routine
@@ -115,8 +118,12 @@ CONTAINS
     end interface
     !  #]
 
-    call get_environment_variable(name,value)
-
+    call getenv(name,value)
+    
+    ! Meteo France suggested to replace this by:
+    ! call get_environment_variable(name,value)
+    ! but this is not available in g95
+    
   end subroutine getenv_aeolus
     !  #]
   !--------------------------------
@@ -127,7 +134,7 @@ CONTAINS
     ! NOTE: we found that the action by the STOP command is not fully
     ! compatible between the different Fortran90 compilers, and especially
     ! the Portland pgf90 compiler seems not to set the status environment
-    ! variable when a STOP command is issued followrd by a non-zero integer.
+    ! variable when a STOP command is issued followed by a non-zero integer.
     ! See this discussion: http://www.pgroup.com/userforum/viewtopic.php?p=8870
     ! It also seems this behaviour is not part of the Fortran90 standard,
     ! so we have to handle the exception ourselves.

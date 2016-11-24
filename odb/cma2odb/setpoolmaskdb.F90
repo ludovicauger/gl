@@ -3,7 +3,7 @@ SUBROUTINE setpoolmaskdb(khandle, kctxid, kversion, &
  & ktslot, kobstype, kcodetype, ksensor, &
  & ksubtype, kbufrtype, ksatinst) 
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE oml_mod  ! Needed by the OpenMP
@@ -18,7 +18,7 @@ INTEGER(KIND=JPIM), intent(in) :: ktslot, kobstype, kcodetype, ksensor
 INTEGER(KIND=JPIM), intent(in) :: ksubtype, kbufrtype, ksatinst
 
 INTEGER(KIND=JPIM) :: iversion
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 #include "openmp_obs.h"
 

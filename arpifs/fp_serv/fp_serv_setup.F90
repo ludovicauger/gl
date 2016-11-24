@@ -1,3 +1,0 @@
-SUBROUTINE FP_SERV_SETUP 
-! Obsolete; to be removed
-END SUBROUTINE FP_SERV_SETUP

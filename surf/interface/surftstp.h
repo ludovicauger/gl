@@ -1,5 +1,5 @@
 INTERFACE
-SUBROUTINE SURFTSTP(YDSURF , KIDIA , KFDIA , KLON  , KLEVS , KTILES,&
+SUBROUTINE SURFTSTP    (YDSURF, KIDIA , KFDIA , KLON  , KLEVS , KTILES,&
  & KLEVSN, KLEVO , KLEVI ,  KSTART , KSTEP,&
  & KDHVTSS , KDHFTSS,&
  & KDHVTTS , KDHFTTS,&
@@ -7,7 +7,7 @@ SUBROUTINE SURFTSTP(YDSURF , KIDIA , KFDIA , KLON  , KLEVS , KTILES,&
  & KDHVSSS , KDHFSSS,&
  & KDHVIIS , KDHFIIS,&
  & KDHVWLS , KDHFWLS,&
- & KDHVBIOS, KDHFBIOS, KDHVVEGS, KDHFVEGS,&                                            !CTESSEL
+ & KDHVBIOS, KDHFBIOS, KDHVVEGS, KDHFVEGS,&                  !CTESSEL
  & KTVL , KTVH , KVEG , KSOTY,&
  & PTSPHY , PSDOR , PFRTI,&
  & PSST, PUSTRTI , PVSTRTI,&
@@ -16,7 +16,7 @@ SUBROUTINE SURFTSTP(YDSURF , KIDIA , KFDIA , KLON  , KLEVS , KTILES,&
  & PCVT, PLAIVT, PLAIL, PLAIH,&                              !CTESSEL
  & PLAILC,  PLAIHC,&
  & LDLAND, LDSICE, LDSI, LDNH, LDOCN_KPP,&
- & PSNM1M  ,PTSNM1M,PASNM1M,PRSNM1M,&
+ & PSNM1M  ,PTSNM1M,PASNM1M,PRSNM1M,PWSNM1M,&
  & PTSKM1M ,PTSAM1M,PTIAM1M,&
  & PWLM1M  ,PWSAM1M,&
  & PTLICEM1M,PTLMNWM1M,PTLWMLM1M,PTLBOTM1M,PTLSFM1M,& 
@@ -41,7 +41,7 @@ SUBROUTINE SURFTSTP(YDSURF , KIDIA , KFDIA , KLON  , KLEVS , KTILES,&
  & PLAI    , PBIOM , PBLOSS, PBGAIN, PBIOMSTR, PBIOMSTR2, &  !CTESSEL
 !-TENDENCIES OUTPUT
  & PSNE1   , PTSNE1 , PASNE1,&
- & PRSNE1  , PTSAE1 , PTIAE1,&
+ & PRSNE1  , PWSNE1 , PTSAE1 , PTIAE1,&
  & PWLE1   , PWSAE1,&
  & PTLICEE1,PTLMNWE1,PTLWMLE1,&        
  & PTLBOTE1,PTLSFE1,PHLICEE1,PHLMLE1,&  
@@ -53,7 +53,8 @@ SUBROUTINE SURFTSTP(YDSURF , KIDIA , KFDIA , KLON  , KLEVS , KTILES,&
  & PDHBIOS , PDHVEGS)                                        !CTESSEL
 
 USE PARKIND1, ONLY : JPIM, JPRB
-USE, INTRINSIC :: ISO_C_BINDING
+USE ISO_C_BINDING
+
 
 !     ------------------------------------------------------------------
 !**** *SURFTSTP* - UPDATES LAND VALUES OF TEMPERATURE, MOISTURE AND SNOW.
@@ -95,7 +96,7 @@ USE, INTRINSIC :: ISO_C_BINDING
 !    *KTVL*       VEGETATION TYPE FOR LOW VEGETATION FRACTION
 !    *KTVH*       VEGETATION TYPE FOR HIGH VEGETATION FRACTION
 !    *KSOTY*      SOIL TYPE                                   (1-7)
-!    *KLEVSN*     Number of snow layers (diagnostics) 
+!    *KLEVSN*     Number of snow layers  
 !    *KLEVI*      Number of sea ice layers (diagnostics)
 !    *KLEVO*      NUMBER OF LAYERS OF OCEAN MIXED LAYER MODEL       
 !    *KSTART*     FIRST TIMESTEP                                    
@@ -116,7 +117,7 @@ USE, INTRINSIC :: ISO_C_BINDING
 !    *PSSRFLTI*   NET SHORTWAVE RADIATION FLUX AT SURFACE, FOR
 !                 EACH TILE                                    W/M2
 !    *PSLRFLTI*   NET LONGWAVE  RADIATION AT THE SURFACE, FOR
-!                 EACH TILE                                W/M**
+!                 EACH TILE                                W/M**2
 !    *PUO0*       HORIZONTAL VELOCITY OF OCEAN MIXED LAYER MODEL  
 !    *PVO0*       HORIZONTAL VELOCITY OF OCEAN MIXED LAYER MODEL  
 !    *PTO0*       TEMPERATURE OF OCEAN MIXED LAYER MODEL          
@@ -142,6 +143,7 @@ USE, INTRINSIC :: ISO_C_BINDING
 
 !     INPUT PARAMETERS AT T-1 OR CONSTANT IN TIME (REAL):
 !    *PSNM1M*     SNOW MASS (per unit area)                      kg/m**2
+!    *PWSNM1M*    SNOW LIQUID WATER CONTENT (per unit area)      kg/m**2
 !    *PTSAM1M*    SOIL TEMPERATURE                               K
 !    *PTIAM1M*    SEA-ICE TEMPERATURE                            K
 !          (NB: REPRESENTS THE FRACTION OF ICE ONLY, NOT THE GRID-BOX)
@@ -176,6 +178,7 @@ USE, INTRINSIC :: ISO_C_BINDING
 !    *PDO*          VERTICAL LAYER FOR OCEAN MIXED LAYER MODEL (m)  
 !     OUTPUT PARAMETERS (TENDENCIES):
 !    *PSNE1*      SNOW MASS (per unit area) TENDENCY           kg/m**2/S
+!    *PWSNE1*     SNOW LIQUD WATER CONTENT (per unit area) TENDENCY      kg/m**2/S
 !    *PTSNE1*     SNOW TEMPERATURE                              K/S
 !    *PASNE1*     SNOW ALBEDO                                   -/S
 !    *PRSNE1*     SNOW DENSITY                                KG/M**3/S
@@ -255,7 +258,7 @@ USE, INTRINSIC :: ISO_C_BINDING
 !     E. Dutra/G. Balsamo  08-06-08 Add revised snow
 !     Y. Takaya    *ECMWF* 08-10-07 Implement an ocean mixed layer model
 !     E. Dutra             09-11-16 snow 2009 cleaning 
-!     E. Dutra             10-10-14 net longwave tiled
+!     E. Dutra             10/10/2014      net longwave tiled 
 
 IMPLICIT NONE
 
@@ -339,10 +342,11 @@ LOGICAL           ,INTENT(IN)    :: LDNH(:)
 LOGICAL           ,INTENT(IN)    :: LDLAKE(:)  
 LOGICAL           ,INTENT(IN)    :: LDOCN_KPP(:)  
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLAKE(:)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSNM1M(:) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSNM1M(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSNM1M(:,:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSNM1M(:,:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PASNM1M(:) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRSNM1M(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRSNM1M(:,:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PWSNM1M(:,:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSAM1M(:,:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTIAM1M(:,:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWLM1M(:) 
@@ -366,10 +370,11 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWFSD(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMELT(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFWEV(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PENES(:,:)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSNE1(:) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTSNE1(:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSNE1(:,:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTSNE1(:,:) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PASNE1(:) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRSNE1(:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRSNE1(:,:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PWSNE1(:,:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTSAE1(:,:) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTIAE1(:,:) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PWLE1(:) 
@@ -429,6 +434,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PPHIAW(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTAUOC(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMEAN(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFMEAN(:)
+
 
 !     ------------------------------------------------------------------
 

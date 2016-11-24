@@ -25,7 +25,7 @@ MODULE BATOR_UTIL_MOD
 !           26/09/2012 C. Payan     : map_mfids added (mf map_reportype obverse)
 !**************************************************************************************************
 
-USE PARKIND1, ONLY           : JPIM, JPRB, JPIB
+USE PARKIND1, ONLY           : JPIM, JPRD, JPIB
 USE YOMHOOK, ONLY            : LHOOK, DR_HOOK
 USE BATOR_MODULE, ONLY       :  &
                              & batout, nmxsur, radians, idatdeb, idatfin, inbobs, zent, ncizon, nciotp, &
@@ -41,12 +41,12 @@ IMPLICIT NONE
 CONTAINS
 
 FUNCTION FSIGDZ(PETZS,PETZI,PS,PI,PKZ)  ! bator_yomfonc
-  REAL(KIND=JPRB) :: FSIGDZ
-  REAL(KIND=JPRB) :: PETZS, PETZI, PS, PI, PKZ
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  REAL(KIND=JPRD) :: FSIGDZ
+  REAL(KIND=JPRD) :: PETZS, PETZI, PS, PI, PKZ
+  REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
   IF (LHOOK) CALL DR_HOOK('FSIGDZ',0,ZHOOK_HANDLE)
-  FSIGDZ = SQRT( PETZS**2 + PETZI**2 - 2. *PETZS*PETZI/(1.0_JPRB + PKZ * ((PI-PS) * (PI-PS))) )  
+  FSIGDZ = SQRT( PETZS**2 + PETZI**2 - 2. *PETZS*PETZI/(1.0_JPRD + PKZ * ((PI-PS) * (PI-PS))) )  
 
   IF (LHOOK) CALL DR_HOOK('FSIGDZ',1,ZHOOK_HANDLE)
 END FUNCTION FSIGDZ
@@ -55,11 +55,11 @@ END FUNCTION FSIGDZ
 
 SUBROUTINE DDFF(zuu,zvv,zdd,zff)
 
-  REAL(KIND=JPRB), INTENT(IN) :: zuu, zvv
-  REAL(KIND=JPRB), INTENT(OUT) :: zdd, zff
-  REAL(KIND=JPRB) :: RAD2DEG, zdir
-  RAD2DEG(zdir) = 57.295779513082323_JPRB * zdir
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  REAL(KIND=JPRD), INTENT(IN) :: zuu, zvv
+  REAL(KIND=JPRD), INTENT(OUT) :: zdd, zff
+  REAL(KIND=JPRD) :: RAD2DEG, zdir
+  RAD2DEG(zdir) = 57.295779513082323_JPRD * zdir
+  REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
   IF (LHOOK) CALL DR_HOOK('DDFF',0,ZHOOK_HANDLE)
   zff = SQRT(zuu*zuu + zvv*zvv)
@@ -77,9 +77,9 @@ END SUBROUTINE DDFF
 
 SUBROUTINE UVCOM(zdd,zff,zuu,zvv)
 
-  REAL(KIND=JPRB), INTENT(IN) :: zdd, zff
-  REAL(KIND=JPRB), INTENT(OUT) :: zuu, zvv
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  REAL(KIND=JPRD), INTENT(IN) :: zdd, zff
+  REAL(KIND=JPRD), INTENT(OUT) :: zuu, zvv
+  REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
   IF (LHOOK) CALL DR_HOOK('UVCOM',0,ZHOOK_HANDLE)
 
@@ -182,13 +182,13 @@ SUBROUTINE bator_lamflag
   TYPE (XY)                     :: YL_OBS0_XY, YL_OBS_XY
   TYPE (PARAM_PROJ)             :: YL_P_PJ
 
-  REAL(KIND=JPRB)               :: ZEXTX, ZEXTY, ZX, ZY, ZX1, ZX2, ZY1, ZY2, ZXL1, ZXL2,&
+  REAL(KIND=JPRD)               :: ZEXTX, ZEXTY, ZX, ZY, ZX1, ZX2, ZY1, ZY2, ZXL1, ZXL2,&
                                  & ZYL1, ZYL2, ZLATLIM, ZD2R, ZTPI, ZRT, ZRMDI, ZXHALF, ZYHALF  
-  REAL(KIND=JPRB)               :: EFLON0, EFLAT0, EFLONC, EFLATC, EFLON1, EFLAT1, EFDELX, EFDELY
-  REAL(KIND=JPRB)               :: Z_CANZONE, REDZONE, REDZONE_N, REDZONE_S, REDZONE_W, REDZONE_E
-  REAL(KIND=JPRB)               :: Z_ORIGIN_LAT_IN_RAD
-  REAL(KIND=JPRB)               :: ZEPS
-  REAL(KIND=JPRB)               :: ZHOOK_HANDLE
+  REAL(KIND=JPRD)               :: EFLON0, EFLAT0, EFLONC, EFLATC, EFLON1, EFLAT1, EFDELX, EFDELY
+  REAL(KIND=JPRD)               :: Z_CANZONE, REDZONE, REDZONE_N, REDZONE_S, REDZONE_W, REDZONE_E
+  REAL(KIND=JPRD)               :: Z_ORIGIN_LAT_IN_RAD
+  REAL(KIND=JPRD)               :: ZEPS
+  REAL(KIND=JPRD)               :: ZHOOK_HANDLE
 
 
   NAMELIST /NAMFCNT/LOBSONLY
@@ -208,12 +208,12 @@ SUBROUTINE bator_lamflag
 
 ! Default namelist values
 !-------------------------------------------
-  ZEPS      = EPSILON(1.0_JPRB)*100.0_JPRB
-  REDZONE   = 0.0_JPRB
-  REDZONE_N = 3.1415927_JPRB
-  REDZONE_S = 3.1415927_JPRB
-  REDZONE_W = 3.1415927_JPRB
-  REDZONE_E = 3.1415927_JPRB
+  ZEPS      = EPSILON(1.0_JPRD)*100.0_JPRD
+  REDZONE   = 0.0_JPRD
+  REDZONE_N = 3.1415927_JPRD
+  REDZONE_S = 3.1415927_JPRD
+  REDZONE_W = 3.1415927_JPRD
+  REDZONE_E = 3.1415927_JPRD
 
   LOBSONLY  = .FALSE.
   LSYNOP    = .TRUE.
@@ -260,17 +260,17 @@ SUBROUTINE bator_lamflag
   LLOBSCHK(14) = LOBT14
   LLOBSCHK(15) = LOBT15
  
-  ZEXTX = 1000.0_JPRB*Z_CANZONE/EFDELX
-  ZEXTY = 1000.0_JPRB*Z_CANZONE/EFDELY 
+  ZEXTX = 1000.0_JPRD*Z_CANZONE/EFDELX
+  ZEXTY = 1000.0_JPRD*Z_CANZONE/EFDELY 
 
-  IF (.NOT.LVAR) REDZONE = 0.0_JPRB
+  IF (.NOT.LVAR) REDZONE = 0.0_JPRD
  
 ! Either actual values were read from namelist, or we reset defaults to redzone
 !--------------------------------------------
-  IF (REDZONE_S == 3.1415927_JPRB) REDZONE_S = REDZONE
-  IF (REDZONE_N == 3.1415927_JPRB) REDZONE_N = REDZONE
-  IF (REDZONE_W == 3.1415927_JPRB) REDZONE_W = REDZONE
-  IF (REDZONE_E == 3.1415927_JPRB) REDZONE_E = REDZONE
+  IF (REDZONE_S == 3.1415927_JPRD) REDZONE_S = REDZONE
+  IF (REDZONE_N == 3.1415927_JPRD) REDZONE_N = REDZONE
+  IF (REDZONE_W == 3.1415927_JPRD) REDZONE_W = REDZONE
+  IF (REDZONE_E == 3.1415927_JPRD) REDZONE_E = REDZONE
 
 !   1 - Prepare geographical selection
 !------------------------------------------
@@ -278,11 +278,11 @@ SUBROUTINE bator_lamflag
   
    ! 1.1 -  Define fundamental constants
    !------------------------------------------
-    ZTPI = 2.0_JPRB*ASIN(1.0_JPRB)
-    ZRT  = 6371229._JPRB
+    ZTPI = 2.0_JPRD*ASIN(1.0_JPRD)
+    ZRT  = 6371229._JPRD
     ZRMDI = -2147483647
-    ZD2R = ZTPI/180._JPRB
-    ZLATLIM = ZTPI/4.0_JPRB
+    ZD2R = ZTPI/180._JPRD
+    ZLATLIM = ZTPI/4.0_JPRD
 
    ! 1.2 -  Creation of structure definition projection type
    !-----------------------------------------------------------
@@ -319,26 +319,26 @@ SUBROUTINE bator_lamflag
    ! 1.4 - Compute the limits of C+I domain in the working grid
    !------------------------------------------------------------------------    
     IF ( LNEWGEOM ) THEN
-      ZX1 = - REAL(NFDLUX-NFDLUN)/2._JPRB
-      ZX2 =   REAL(NFDLUX-NFDLUN)/2._JPRB
-      ZY1 = - REAL(NFDGUX-NFDGUN)/2._JPRB
-      ZY2 =   REAL(NFDGUX-NFDGUN)/2._JPRB
+      ZX1 = - REAL(NFDLUX-NFDLUN)/2._JPRD
+      ZX2 =   REAL(NFDLUX-NFDLUN)/2._JPRD
+      ZY1 = - REAL(NFDGUX-NFDGUN)/2._JPRD
+      ZY2 =   REAL(NFDGUX-NFDGUN)/2._JPRD
     ELSE 
       ZX1 = REAL(NFDLUN-1)
       ZX2 = REAL(NFDLUX-1)
       ZY1 = REAL(NFDGUN-1)
       ZY2 = REAL(NFDGUX-1)
-      ZXHALF=REAL(NFDLUX-NFDLUN)/2._JPRB
-      ZYHALF=REAL(NFDGUX-NFDGUN)/2._JPRB
+      ZXHALF=REAL(NFDLUX-NFDLUN)/2._JPRD
+      ZYHALF=REAL(NFDGUX-NFDGUN)/2._JPRD
     ENDIF 
 
     WRITE(BATOUT,*) ' Limits of C+I before reduction of zone '
     WRITE(BATOUT,*) 'ZX1=',ZX1,' ZX2=',ZX2,' ZY1=',ZY1,' ZY2=',ZY2
 
-    ZX1 = ZX1 + 1000.0_JPRB*REDZONE_S/EFDELX
-    ZX2 = ZX2 - 1000.0_JPRB*REDZONE_N/EFDELX
-    ZY1 = ZY1 + 1000.0_JPRB*REDZONE_W/EFDELY
-    ZY2 = ZY2 - 1000.0_JPRB*REDZONE_E/EFDELY
+    ZX1 = ZX1 + 1000.0_JPRD*REDZONE_S/EFDELX
+    ZX2 = ZX2 - 1000.0_JPRD*REDZONE_N/EFDELX
+    ZY1 = ZY1 + 1000.0_JPRD*REDZONE_W/EFDELY
+    ZY2 = ZY2 - 1000.0_JPRD*REDZONE_E/EFDELY
 
     WRITE(BATOUT,*) ' Limits of C+I after reduction of zone '
     WRITE(BATOUT,*) 'ZX1=',ZX1,' ZX2=',ZX2,' ZY1=',ZY1,' ZY2=',ZY2
@@ -520,17 +520,17 @@ SUBROUTINE BATOR_FILTER_RADAR(cvar,ztent,ztwag,kbw,klw,i_elev,nb_elev,NLIN,NCOL)
   INTEGER(KIND=JPIM), INTENT(IN) :: klw, i_elev, nb_elev
   INTEGER(KIND=JPIB), INTENT(IN) :: kbw
   INTEGER(KIND=JPIM), INTENT(IN) :: NLIN, NCOL
-  REAL(KIND=JPRB), INTENT(INOUT) :: ztent(NLIN*NCOL,NCILET)
-  REAL(KIND=JPRB), INTENT(INOUT) :: ztwag(kbw,klw)
+  REAL(KIND=JPRD), INTENT(INOUT) :: ztent(NLIN*NCOL,NCILET)
+  REAL(KIND=JPRD), INTENT(INOUT) :: ztwag(kbw,klw)
   CHARACTER(len=4), INTENT(IN)   :: cvar
 
-  REAL(KIND=JPRB), PARAMETER     :: ZVRMAX     = 60.
+  REAL(KIND=JPRD), PARAMETER     :: ZVRMAX     = 60.
   INTEGER(KIND=JPIM), PARAMETER  :: DX         = 2
   INTEGER(KIND=JPIM), PARAMETER  :: DY         = 2
   INTEGER(KIND=JPIM), PARAMETER  :: COEFMEDIAN = 50
-  REAL(KIND=JPRB), ALLOCATABLE   :: PTAB_FILTRE(:,:)
-  REAL(KIND=JPRB), ALLOCATABLE   :: PTAB_LOC(:), PSORT_TAB_LOC(:)
-  REAL(KIND=JPRB)                :: ZHOOK_HANDLE
+  REAL(KIND=JPRD), ALLOCATABLE   :: PTAB_FILTRE(:,:)
+  REAL(KIND=JPRD), ALLOCATABLE   :: PTAB_LOC(:), PSORT_TAB_LOC(:)
+  REAL(KIND=JPRD)                :: ZHOOK_HANDLE
   INTEGER(KIND=JPIM),ALLOCATABLE :: NBWAG(:,:)
   INTEGER(KIND=JPIM)             :: NELT, II, JJ, KI, KJ, KK, IMIN, IMAX, JMIN, JMAX
   INTEGER(KIND=JPIM)             :: ICOUNT, iobs, iw, ioff, iret, iretalloc
@@ -666,7 +666,7 @@ SUBROUTINE BATOR_RADAR_WIND_CLEANER(cvar,ztent,ztwag,kbw,klw,i_elev,nb_elev,NLIN
 ! Declarations
 !--------------
   TYPE error
-    REAL(KIND=JPRB)    :: ERR
+    REAL(KIND=JPRD)    :: ERR
     INTEGER(KIND=JPIM) :: IX, JY
   END TYPE error
 
@@ -676,8 +676,8 @@ SUBROUTINE BATOR_RADAR_WIND_CLEANER(cvar,ztent,ztwag,kbw,klw,i_elev,nb_elev,NLIN
   INTEGER(KIND=JPIM), INTENT(IN) :: klw,i_elev,nb_elev
   INTEGER(KIND=JPIB), INTENT(IN) :: kbw
   INTEGER(KIND=JPIM), INTENT(IN) :: NLIN,NCOL
-  REAL(KIND=JPRB), INTENT(INOUT) :: ztent(NLIN*NCOL,NCILET)
-  REAL(KIND=JPRB), INTENT(INOUT) :: ztwag(kbw,klw)
+  REAL(KIND=JPRD), INTENT(INOUT) :: ztent(NLIN*NCOL,NCILET)
+  REAL(KIND=JPRD), INTENT(INOUT) :: ztwag(kbw,klw)
   INTEGER(KIND=JPIM)   :: DX, DY
   CHARACTER(len=4), INTENT(IN)   :: cvar
   LOGICAL :: filter        ! .TRUE. analyse des elevations  --> MEAN_VAL=5
@@ -685,13 +685,13 @@ SUBROUTINE BATOR_RADAR_WIND_CLEANER(cvar,ztent,ztwag,kbw,klw,i_elev,nb_elev,NLIN
   LOGICAL   :: EMPTY       ! .FALSE. = doppler radar ---> wind available
 
   INTEGER(KIND=JPIM), PARAMETER :: COEFMEDIAN=5
-  REAL(KIND=JPRB)   ,ALLOCATABLE  :: PTAB(:,:)
-  REAL(KIND=JPRB) ::  MEAN_ERR , MEAN_VAL, THRESHOLD
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  REAL(KIND=JPRD)   ,ALLOCATABLE  :: PTAB(:,:)
+  REAL(KIND=JPRD) ::  MEAN_ERR , MEAN_VAL, THRESHOLD
+  REAL(KIND=JPRD) :: ZHOOK_HANDLE
   INTEGER(KIND=JPIM),ALLOCATABLE   :: NBWAG(:,:)
   INTEGER(KIND=JPIM) ::  II,JJ,KI,KJ,KK
   INTEGER(KIND=JPIM) ::  ptab_obs_init, ptab_obs_final
-  REAL(KIND=jprb)    ::  ptab_obs_ratio
+  REAL(KIND=jprd)    ::  ptab_obs_ratio
   INTEGER(KIND=JPIM) ::  icount, iobs, iw, iretalloc
 !-----------------------------------------
   IF (LHOOK) CALL DR_HOOK('BATOR_RADAR_WIND_CLEANER',0,ZHOOK_HANDLE)
@@ -733,7 +733,7 @@ SUBROUTINE BATOR_RADAR_WIND_CLEANER(cvar,ztent,ztwag,kbw,klw,i_elev,nb_elev,NLIN
   ENDIF
 
 
-  ptab_obs_init= COUNT (ABS(PTAB) <= 60._JPRB)
+  ptab_obs_init= COUNT (ABS(PTAB) <= 60._JPRD)
   WRITE(BATOUT,*)'   Begin of Cleaner. N of obs :', ptab_obs_init
 
   DO JJ=1,NLIN
@@ -918,7 +918,7 @@ integer(kind=JPIM), intent(out)  :: groupid
 integer(kind=JPIM), intent(in)   :: sensor, satid
 integer(kind=JPIM), intent(in)   :: obstype, codetype
 integer(kind=JPIM), intent(out)  :: reportype, satinst
-real(kind=JPRB) :: ZHOOK_HANDLE
+real(kind=JPRD) :: ZHOOK_HANDLE
 
 ! LHOOK set
 !--------------

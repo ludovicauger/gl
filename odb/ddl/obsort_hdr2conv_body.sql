@@ -20,4 +20,5 @@ CREATE VIEW obsort_hdr2conv_body AS
      AND (#conv_body >= 1)
      AND (conv_body.len@conv > 0)
      AND  paral($pe, target)
+     ORDERBY seqno
 ;

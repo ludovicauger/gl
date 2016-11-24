@@ -2,6 +2,7 @@ MODULE YOMSATS
 
 USE PARKIND1, ONLY : JPIM, JPRB
 USE RTTOV_CONST, ONLY: NINST
+USE YOMDYNCORE,ONLY : RPLRADI
 
 IMPLICIT NONE
 
@@ -114,7 +115,7 @@ CHARACTER(LEN=9), PARAMETER :: CHAMV_VC(0:MXAMV_VC,0:1) = RESHAPE(&
   & (/'METOP    ','JAPAN-POL','NOAA     ','METEOR   ','INDIA-POL','FY-POLAR ',&
   &   'METOP    ','MODIS    ','POL-undef','Reserved ','dual-MTOP',&
   &   'METEOSAT ','HIMAWARI ','GOES     ','ELECTRO  ','INSAT    ','FY-GEO   ',&
-  &   'METEOSAT ','GOES     ','GEO-undef','Reserved ','Undefined'/),&
+  &   'METEOSAT ','GOES     ','COMS     ','Reserved ','Undefined'/),&
   &   (/MXAMV_VC+1,2/))
 
 ! Diagnostic logical: T - RTSETUP has been called
@@ -214,6 +215,11 @@ INTEGER(KIND=JPIM)         :: IOBSERR_IX               ! index for observation e
 END TYPE SATGRP_T
 TYPE(SATGRP_T), ALLOCATABLE :: SATGRP_TABLE(:)         ! Sat data group admin table
 INTEGER(KIND=JPIM) :: NSATGRP                          ! Size of SATGRP_TABLE
+
+!   Horizontal extent of plane used for slant-path calculations [m]
+
+REAL(KIND=JPRB), PARAMETER:: RDXMAX_SLANT = 160000._JPRB
+
 
 ! Define table for administration of SATOB sat-ID, codetype...
 TYPE SATOBGRP_T

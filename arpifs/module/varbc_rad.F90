@@ -25,8 +25,10 @@ MODULE VARBC_RAD
 !   25/04/2014   LF Meunier  New predictors for all sensors for low model top (bugfix)
 !   01/09/2014   LF Meunier  Add llincr (incremental solution for VarBC params)
 !   19/11/2014  C. Lupu       Updates to sensors and platform lists from rttov_consts
+!   04/08/2015   J. Letertre-Danczak add AHI
 !   17/09/2015   P Chambon Add GMI
 !   23/09/2015   V. GUidard  Add AHI
+!   01/08/2016   N. Bormann  CVarBC
 !   12/02/2016   F Suzat Add MWHS2
 !------------------------------------------------------------------------
 USE PARKIND1, ONLY : JPIM, JPRB
@@ -45,7 +47,7 @@ USE RTTOV_CONST, ONLY : INST_ID_HIRS, INST_ID_MSU, INST_ID_SSU, &
                    & INST_ID_MVIRI, INST_ID_GOESIM, INST_ID_AIRS, &
                    & INST_ID_MTSATIM, INST_ID_SEVIRI, INST_ID_VISSR, &
                    & INST_ID_SSMIS, INST_ID_AMSRE, INST_ID_AMSR2, INST_ID_TMI, &
-                   & INST_ID_IASI, INST_ID_CRIS, INST_ID_WINDSAT, INST_ID_ATMS,  &
+                   & INST_ID_IASI, INST_ID_CRIS, INST_ID_WINDSAT, INST_ID_ATMS, &
                    & INST_ID_SAPHIR, INST_ID_MWTS2, INST_ID_GMI, INST_ID_MWHS2, &
                    & INST_ID_AHI, NINST
 USE VARBC_PRED, ONLY: JPMXNPARAM
@@ -117,6 +119,10 @@ TYPE :: TYPE_CONFIG
   LOGICAL            :: LLINCR            ! flag for incremental solution
   LOGICAL            :: LLMASKRS          ! flag for radiosonde masking
   LOGICAL            :: LLMASKCLD         ! flag for AIRS VISNIR cloud-cover masking
+  LOGICAL            :: LCVARBC           ! flag for constrained VarBC
+  REAL(KIND=JPRB)    :: BIASCOR_CON ! prescribed bias value for CVarBC
+  REAL(KIND=JPRB)    :: BIASERR_CON ! error for the size of the bias correction
+  REAL(KIND=JPRB)    :: ALPHA_CON   ! tuning factor for the CVARBC cost function
 END TYPE TYPE_CONFIG
 
 !-----------------------------------------------------------------------
@@ -223,6 +229,10 @@ DO IS = 0, NINST-1
     YCONFIG(IS,IC)%LLINCR     = .FALSE. 
     YCONFIG(IS,IC)%LLMASKRS   = .FALSE. 
     YCONFIG(IS,IC)%LLMASKCLD  = .FALSE.
+    YCONFIG(IS,IC)%LCVARBC    = .false.
+    YCONFIG(IS,IC)%BIASCOR_CON = 0.0_JPRB
+    YCONFIG(IS,IC)%BIASERR_CON = 1.0e7
+    YCONFIG(IS,IC)%ALPHA_CON   = 1.0_JPRB
   ENDDO
 ENDDO
 
@@ -736,6 +746,7 @@ LBC_GMI      = .TRUE.
 LBC_AHI      = .TRUE.
 LBC_RAD      = .TRUE.
 LBC_MWHS2    = .TRUE.
+LBC_AHI      = .TRUE.
 
 ! Force coldstart: (should only be activated occasionally, via namelist)
 !----------------
@@ -1056,7 +1067,8 @@ END SUBROUTINE FIND_GROUPS
 !-----------------------------------------------------------------------------
 
 SUBROUTINE GET_MIN ( CDKEY, KNPARAM, &
-                   & LDCONST, KBGSTDV, LDMASKRS, LDINCR, PDFGDEP, LDMASKLD )
+                   & LDCONST, KBGSTDV, LDMASKRS, LDINCR, PDFGDEP, LDMASKLD,&
+                   & LDCVARBC, PDBIASCOR_CON, PDBIASERR_CON, PDALPHA_CON )
 
 !-----------------------------------------------------------------------
 !   get_min - Return parameters used in the minimisation for a particular 
@@ -1076,6 +1088,9 @@ INTEGER(KIND=JPIM), INTENT(IN)  :: KNPARAM
 INTEGER(KIND=JPIM), INTENT(OUT) :: KBGSTDV
 LOGICAL           , INTENT(OUT) :: LDCONST(KNPARAM), LDMASKRS, LDINCR, LDMASKLD
 REAL(KIND=JPRB)   , INTENT(OUT) :: PDFGDEP
+LOGICAL           , INTENT(OUT) :: LDCVARBC
+REAL(KIND=JPRB)   , INTENT(OUT) :: PDBIASCOR_CON 
+REAL(KIND=JPRB)   , INTENT(OUT) :: PDBIASERR_CON, PDALPHA_CON
 
 INTEGER(KIND=JPIM) :: IBUFRID, ISENSOR, ICHANNL
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
@@ -1100,6 +1115,10 @@ LDINCR     = YCONFIG(ISENSOR,ICHANNL)%LLINCR
 PDFGDEP    = YCONFIG(ISENSOR,ICHANNL)%DFGDEP
 LDMASKRS   = YCONFIG(ISENSOR,ICHANNL)%LLMASKRS
 LDMASKLD   = YCONFIG(ISENSOR,ICHANNL)%LLMASKCLD
+LDCVARBC   = YCONFIG(ISENSOR,ICHANNL)%LCVARBC
+PDBIASCOR_CON = YCONFIG(ISENSOR,ICHANNL)%BIASCOR_CON
+PDBIASERR_CON = YCONFIG(ISENSOR,ICHANNL)%BIASERR_CON
+PDALPHA_CON   =  YCONFIG(ISENSOR,ICHANNL)%ALPHA_CON
 
 IF (LHOOK) CALL DR_HOOK('VarBC_rad:get_min',1,ZHOOK_HANDLE)
 
@@ -1114,7 +1133,6 @@ INTEGER(KIND=JPIM), INTENT(OUT) :: KNS
 
 INTEGER(KIND=JPIM) :: IBUFRID, ISENSOR
 INTEGER(KIND=JPIM) :: IRET, INFO(1), IC, J
-REAL(KIND=JPRB)    :: ZINFO(0)
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
 CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (find_sensors)'
@@ -1127,8 +1145,7 @@ IF (LHOOK) CALL DR_HOOK('VarBC_rad:find_sensors',0,ZHOOK_HANDLE)
 WRITE(NULOUT,'(a)') &
  &   MYNAME//': Checking ODB for available bufrid/sensor combinations'
 
-CALL GETDB('GETSATID', 0, IRET, INFO, 0, ZINFO, 0, &
-          & -1, -1, -1, -1, -1, -1)  
+CALL GETDB('GETSATID', 0, IRET, INFO, 0, -1, -1, -1, -1, -1, -1)  
 
 ! ROBSU(:,MDB_SATID_AT_SAT   ) contains bufrid
 ! ROBSU(:,MDBSSIA            ) contains sensor
@@ -1152,7 +1169,7 @@ DO ISENSOR = 0, NINST-1 ! For each sensor, ..
 ENDDO
 KNS = IC
 
-CALL PUTDB('GETSATID', 0, IRET, INFO, 0, ZINFO, 0)
+CALL PUTDB('GETSATID', 0, IRET, INFO, 0)
 
 IF (LHOOK) CALL DR_HOOK('VarBC_rad:find_sensors',1,ZHOOK_HANDLE)
 
@@ -1162,7 +1179,8 @@ END SUBROUTINE FIND_SENSORS
 !-----------------------------------------------------------------------------
 
 SUBROUTINE GET_PREDICTORS ( CDKEY, KNPARAM, &
-                          & KPREDCS, PPARAMS, LDRESET, KCSTART, PDFGDEP, PQCPARMS)
+                          & KPREDCS, PPARAMS, LDRESET, KCSTART, PDFGDEP, PQCPARMS,&
+                          & LDCVARBC, PDBIASCOR_CON, PDBIASERR_CON, PDALPHA_CON)
 
 ! Return list of predictors, a-priori parameter values, ..
  
@@ -1173,6 +1191,10 @@ INTEGER(KIND=JPIM), INTENT(OUT) :: KPREDCS(JPMXNPARAM)
 REAL(KIND=JPRB)   , INTENT(OUT) :: PPARAMS(JPMXNPARAM)
 REAL(KIND=JPRB)   , INTENT(OUT) :: PDFGDEP
 REAL(KIND=JPRB)   , INTENT(OUT) :: PQCPARMS(JPMXNQCPARMS)
+LOGICAL           , INTENT(OUT) :: LDCVARBC
+REAL(KIND=JPRB)   , INTENT(OUT) :: PDBIASCOR_CON
+REAL(KIND=JPRB)   , INTENT(OUT) :: PDBIASERR_CON
+REAL(KIND=JPRB)   , INTENT(OUT) :: PDALPHA_CON
 
 CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (get_predictors)'
 
@@ -1195,6 +1217,11 @@ IF ( (ISENSOR>=0 .AND. ISENSOR<=NINST-1) .AND. &
   LDRESET = YCONFIG(ISENSOR,ICHANNL)%LRESET
   PDFGDEP = YCONFIG(ISENSOR,ICHANNL)%DFGDEP
   PQCPARMS(1:JPMXNQCPARMS)= YCONFIG(ISENSOR,ICHANNL)%QCPARMS(1:JPMXNQCPARMS)
+
+  LDCVARBC      = YCONFIG(ISENSOR,ICHANNL)%LCVARBC
+  PDBIASCOR_CON = YCONFIG(ISENSOR,ICHANNL)%BIASCOR_CON
+  PDBIASERR_CON = YCONFIG(ISENSOR,ICHANNL)%BIASERR_CON
+  PDALPHA_CON   = YCONFIG(ISENSOR,ICHANNL)%ALPHA_CON
 
 ELSE
 
@@ -1228,7 +1255,7 @@ CHARACTER(LEN=*)  , INTENT(IN) :: CDKEYS(KNG)
 
 INTEGER(KIND=JPIM) :: IRET, ILEN, JG, INFO(1), JOBS, ILEV, JLEV
 INTEGER(KIND=JPIM) :: IBUFRID, ISENSOR, ICHANNL
-REAL(KIND=JPRB)    :: ZINFO(0), ZHOOK_HANDLE
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
 CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (set_varbcix)'
 
@@ -1239,7 +1266,7 @@ IF (LHOOK) CALL DR_HOOK('VarBC_rad:set_varbcix',0,ZHOOK_HANDLE)
 
 WRITE (NULOUT,'(/,a)') MYNAME//': Setting VarBC group indices (varbc_ix@body) in ODB'
 
-CALL GETDB('VARBC_RAD',0,iret,info,0,zinfo,0, -1, -1, -1, -1, -1, -1)  
+CALL GETDB('VARBC_RAD',0,iret,info,0, -1, -1, -1, -1, -1, -1)  
 
 ILEN = IRET
 DO JG = 1, KNG
@@ -1264,7 +1291,7 @@ DO JG = 1, KNG
   
 ENDDO
 
-CALL PUTDB('VARBC_RAD',0,iret,info,0,zinfo,0)
+CALL PUTDB('VARBC_RAD',0,iret,info,0)
 
 IF (LHOOK) CALL DR_HOOK('VarBC_rad:set_varbcix',1,ZHOOK_HANDLE)
 

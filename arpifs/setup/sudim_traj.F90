@@ -51,7 +51,8 @@ USE YOMTRAJ, ONLY: NSMAX_TRAJ, NSMAX_BACKGR00, NSMAX_BACKGR01, NSMAX_BACKGR02, N
 
 IMPLICIT NONE
 
-TYPE(TDIM) , INTENT(INOUT) :: YDDIM
+TYPE(TDIM) , INTENT(IN) :: YDDIM
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------

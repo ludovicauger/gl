@@ -97,30 +97,42 @@ module OpticalProperties
   !   17-Mar-2014 J. de Kloe clean-up to prevent lots of gfortran warnings
   !   16-Apr-2014 J. de Kloe adapt to rename satRange=>satRange_bottom
   !   29-Apr-2014 J. de Kloe rename IncAngle to IncAngle_bottom
-  !
+  !   02-Sep-2015 G.J. Marseille Update routine Extinction_Iterative with new
+  !                          algorithms for feature detection and the
+  !                          calculation of atmosphere optical properties.
+  !   19-Nov-2015 J. de Kloe change log levels as suggested by PDGS
+  !   20-Jan-2016 J. de Kloe add some REALACC statements
+  !   17-Mar-2016 J. de Kloe remove unused subroutines
+  !   21-Mar-2016 J. de Kloe export results of new iterative algorithm to
+  !                          workingdata, add Copy_Iter_Layer_Results_to_Mie()
+  !   24-Mar-2016 J. de Kloe prevent divisions by zero, and some debug prints
+  !   09-Jun-2016 J. de Kloe ensure printed numbers are surrounded by
+  !                          whitespace, otherwise the difftool may fail
+  !                          and add a REALACC statement in a warning
+  !                          in Feature_Detect_and_Properties
   !  #]
   !  #[ Modules used:
 
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE L2B_AuxPar_DataStructure, only: Scat_Ratio_Undefined, &
-                               Scat_Ratio_from_L1B, &
-                               Scat_Ratio_from_L1B_refined, &
-                               Scat_Ratio_from_MieRayl,&
-                               Scat_Ratio_from_RaylOnly, &
-                               Scat_Ratio_Dont_Use, &
-                               Scat_Ratio_One_If_No_Mie,&
-                               PartExt_Method_Undefined, &
-                               PartExt_Method_Old, PartExt_Method_Iterative, &
-                               MolExt_Method_Undefined,&
-                               MolExt_Method_Parametrised, &
-                               MolExt_Method_Proper, Get_Scat_Ratio_Method_Text
+  USE L2B_AuxPar_DataStructure, only: &
+       Scat_Ratio_Undefined, Scat_Ratio_from_L1B_Mie, &
+       Scat_Ratio_from_L1B_Mie_refined, Scat_Ratio_from_MieRayl,&
+       Scat_Ratio_from_RaylOnly, Scat_Ratio_Dont_Use, &
+       Scat_Ratio_One_If_No_Mie,&
+       PartExt_Method_Undefined, &
+       PartExt_Method_Old, PartExt_Method_Iterative, &
+       PartExt_Method_Dont_Use,&
+       MolExt_Method_Undefined, MolExt_Method_Parametrised, &
+       MolExt_Method_Proper, MolExt_Method_Dont_Use, &
+       Get_Scat_Ratio_Method_Text
   USE Working_DataStructure, only: WorkingDataType,&
-                           WD_MieRangeGateType      => MieRangeGateType,&
-                           WD_RayleighRangeGateType => RayleighRangeGateType
+       WD_MieRangeGateType      => MieRangeGateType,&
+       WD_RayleighRangeGateType => RayleighRangeGateType, &
+       PrintRayleighRangeGate, PrintMieRangeGate
 
   !support modules 
-  USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
-  USE AeolusConstants, only: lambda,pi
+  USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,&
+       log_science_warn,log_error
   USE LunManager, only: get_lun, free_lun
   USE Numerics, only: r8_, real2int, &
                       missing_int, missing_real, &
@@ -131,16 +143,14 @@ module OpticalProperties
   USE MolScat,  only: InitMolScatModule,calc_molecular_extinction, &
                       calc_molecular_backscatter, get_ref_mol_scat
         
-!  USE LUT_RayCalib_handling, only: Load_LUT_RayCalib, Unload_LUT_RayCalib
-!  USE LUT_RayCalib_handling, only: LUT_RayCalib_Intpol
-  USE LUT_RayCalib_handling, only: copy_RBC_AB_data, Unload_RBC_AB_data
-  USE LUT_RayCalib_handling, only: LUT_RBC_Intpol
+!  USE LUT_RayCalib_handling, only: copy_RBC_AB_data, Unload_RBC_AB_data
+!  USE LUT_RayCalib_handling, only: LUT_RBC_Intpol
   USE EE_CFI_Datatypes, only: IntAuc, IntAs, maxlen_FAdoxy_full, &
-                              SetFAdoFull_or_Missing, FAdoxy
+       maxlen_IntAs, SetIntAs_or_missing, &
+       SetFAdoFull_or_Missing, FAdoxy
   USE rbc_datastructure, only: RBC_DataType
   USE AeolusConstants, only: N_range_gates
-  USE L2B_Proc_Settings, only: scientific_debug
-
+  USE AeolusConstants, only: lambda,pi
   !  #]
   !  #[ Parameter/Variable/Type declarations
 
@@ -156,7 +166,7 @@ module OpticalProperties
 contains
   !------------------------------------------
   function near_zero(x) result(almost_zero)
-    !  #[
+    !  #[ allow a tiny margin (eps)
     real(r8_), intent(in) :: x
     logical :: almost_zero ! result
 
@@ -165,47 +175,47 @@ contains
 
   end function near_zero
     !  #]
-  subroutine InitOpticalProperties(PartExt_Method, error_flag, RBC)
+  function almost_equal(x, y) result(equal)
+    !  #[ allow a tiny margin (eps)
+    real(r8_), intent(in) :: x, y
+    logical :: equal ! result
+
+    equal = near_zero(x-y)
+    
+  end function almost_equal
+    !  #]
+  subroutine InitOpticalProperties() !PartExt_Method, error_flag, RBC)
     !  #[
-    integer(IntAuc),    intent(in)  :: PartExt_Method   ! input
-    integer,            intent(out) :: error_flag       ! output
-    TYPE(RBC_DataType), optional, intent(in)  :: RBC    ! optional input
+    !integer(IntAuc),    intent(in)  :: PartExt_Method   ! input
+    !integer,            intent(out) :: error_flag       ! output
+    !TYPE(RBC_DataType), optional, intent(in)  :: RBC    ! optional input
 
     ! init
-    error_flag = no_error
+!    error_flag = no_error
 
     call InitMolScatModule()
 
     ! only load this LUT when the algorithm needs it
-    IF (PartExt_Method .eq. PartExt_Method_Iterative) THEN
-       ! this loads the C1 calibration LUT, needed to calculate the
-       ! expected FP signal from p and T
-       !call Load_LUT_RayCalib(error_flag)
-       !if (error_flag .ne. no_error) return
-
-       ! replaced by use of the RBC table
-       IF (present(RBC)) THEN
-          call copy_RBC_AB_data(RBC,error_flag)
-          if (error_flag .ne. no_error) return
-       ELSE
-          call logmsg(log_error,"ERROR in InitOpticalProperties: "//&
-               "the optional RBC parameter should be supplied when "//&
-               "PartExt_Method_Iterative is used")
-          error_flag = error_programming
-          return
-       END IF
-    END IF
+!    IF (PartExt_Method .eq. PartExt_Method_Iterative) THEN
+!       IF (present(RBC)) THEN
+!          call copy_RBC_AB_data(RBC,error_flag)
+!          if (error_flag .ne. no_error) return
+!       ELSE
+!          call logmsg(log_error,"ERROR in InitOpticalProperties: "//&
+!               "the optional RBC parameter should be supplied when "//&
+!               "PartExt_Method_Iterative is used")
+!          error_flag = error_programming
+!          return
+!       END IF
+!    END IF
 
   end subroutine InitOpticalProperties
       !  #]
-  subroutine CloseOpticalProperties
+!  subroutine CloseOpticalProperties
     !  #[
-!    ! free the memory used by the C1 calibration LUT
-!    call Unload_LUT_RayCalib
-
-    call Unload_RBC_AB_data
-
-  end subroutine CloseOpticalProperties
+!    call Unload_RBC_AB_data
+!
+!  end subroutine CloseOpticalProperties
     !  #]
   subroutine Match_Mie_And_Rayleigh_Bins(WorkingData, m, error_flag)
     !  #[
@@ -225,11 +235,15 @@ contains
     integer     :: bin1, bin2
     logical     :: both_tests_should_pass, test1_passed, test2_passed, &
                    tests_passed
-
+    character(len=maxlen_FAdoxy_full) :: str1_FAdoxy, str2_FAdoxy
+    character(len=maxlen_FAdoxy_full) :: str3_FAdoxy, str4_FAdoxy
+    character(len=maxlen_IntAs) :: str1_value, str2_value
+    
     ! limit the amount of error/warning prints in case of trouble
     integer,     parameter :: Max_Num_Printed_Errors = 25
     integer,     save      :: Num_Printed_Errors = 0
-
+    logical :: bins_are_aligned
+    
     error_flag = no_error
     eps = 1._r8_ ! allow for 1 [m] inaccuracy in rangebin definition
     
@@ -403,56 +417,70 @@ contains
        IF (bin1 .gt. 0) &
             Mie_alt_top   = WorkingData%Meas_Level_Data(m)%&
                                MieMeas%RangeGate(bin1)%alt_top_from_geoid
+
+       ! assume all is right
+       bins_are_aligned = .true.
        
        IF (.not. missing_real(Mie_alt_bottom)) THEN
           IF ( abs(Rayleigh_alt_bottom - Mie_alt_bottom) .gt. eps) THEN
-             IF (Num_Printed_Errors .lt. Max_Num_Printed_Errors) THEN
-                Num_Printed_Errors = Num_Printed_Errors+1
-                IF (scientific_debug) THEN
-                  print *,"ERROR: rangebins seem not aligned !!!"
-                  print *,"REALACC(6)"
-                  print *,"Rayleigh_alt_bottom=",Rayleigh_alt_bottom,&
-                     " Rayleigh_alt_top=",Rayleigh_alt_top
-                  print *,"first_mie_rangebin = ",&
-                     WD_RayleighRangeGate%first_mie_rangebin,&
-                     " last_mie_rangebin = ",&
-                     WD_RayleighRangeGate%last_mie_rangebin
-                  print *,"Mie_alt_bottom = ",Mie_alt_bottom,&
-                        " Mie_alt_top = ",Mie_alt_top
-                  print *,"ENDREALACC"
-                
-                ! our L1B testfile seems to fail this test, so disable it
-                  print *,"ignoring this problem for now ..."
-                END IF
-                !error_flag = error_reading_file
-                !return
-             END IF
+             bins_are_aligned = .false.
+          END IF
+       END IF
+
+       IF (.not. missing_real(Mie_alt_top)) THEN
+          IF ( abs(Rayleigh_alt_top - Mie_alt_top) .gt. eps) THEN
+             bins_are_aligned = .false.
           END IF
        END IF
        
-       IF (.not. missing_real(Mie_alt_top)) THEN
-          IF ( abs(Rayleigh_alt_top - Mie_alt_top) .gt. eps) THEN
-             IF (Num_Printed_Errors .lt. Max_Num_Printed_Errors) THEN
-                Num_Printed_Errors = Num_Printed_Errors+1
-                IF (scientific_debug) THEN
-                  print *,"ERROR: rangebins seem not aligned !!!"
-                  print *,"REALACC(6)"
-                  print *,"Rayleigh_alt_bottom=",Rayleigh_alt_bottom,&
-                     " Rayleigh_alt_top=",Rayleigh_alt_top
-                  print *,"first_mie_rangebin = ",&
-                     WD_RayleighRangeGate%first_mie_rangebin,&
-                     " last_mie_rangebin = ",&
-                     WD_RayleighRangeGate%last_mie_rangebin
-                  print *,"Mie_alt_bottom = ",Mie_alt_bottom,&
-                        " Mie_alt_top = ",Mie_alt_top
-                  print *,"ENDREALACC"
-                
-                  ! our L1B testfile seems to fail this test, so disable it
-                  print *,"ignoring this problem for now ..."
-                END IF
-                !error_flag = error_reading_file
-                !return
-             END IF
+       IF (.not. bins_are_aligned) THEN
+          IF (Num_Printed_Errors .lt. Max_Num_Printed_Errors) THEN
+             Num_Printed_Errors = Num_Printed_Errors+1
+             
+             call SetFAdoFull_or_Missing(Rayleigh_alt_bottom, &
+                                         str1_FAdoxy,error_flag)
+             if (error_flag .ne. no_error) return
+             call SetFAdoFull_or_Missing(Rayleigh_alt_top, &
+                                         str2_FAdoxy,error_flag)
+             if (error_flag .ne. no_error) return
+             call SetFAdoFull_or_Missing(Mie_alt_bottom, &
+                                         str3_FAdoxy,error_flag)
+             if (error_flag .ne. no_error) return
+             call SetFAdoFull_or_Missing(Mie_alt_top, &
+                                         str4_FAdoxy,error_flag)
+             if (error_flag .ne. no_error) return
+             call SetIntAs_or_missing( &
+                  WD_RayleighRangeGate%first_mie_rangebin, &
+                  str1_value,error_flag)
+             if (error_flag .ne. no_error) return
+             call SetIntAs_or_missing( &
+                  WD_RayleighRangeGate%last_mie_rangebin, &
+                  str2_value,error_flag)
+             if (error_flag .ne. no_error) return
+
+             ! note: the spaces are essential for the REALACC checks
+             ! by the difftool, since it will only split words on whitespace
+             ! and not on the equals sign
+             call logmsg(log_science_warn, &
+                  "WARNING: rangebins seem not aligned !!!"//&
+             !call logmsg(log_error, &
+             !     "ERROR: rangebins seem not aligned !!!"//&
+                  " Rayleigh_alt_bottom = "//trim(adjustl(str1_FAdoxy))//&
+                  " Rayleigh_alt_top = "//trim(adjustl(str2_FAdoxy))//&
+                  " first_mie_rangebin = "//trim(adjustl(str1_value))//&
+                  " last_mie_rangebin = "//trim(adjustl(str2_value))//&
+                  " Mie_alt_bottom = "//trim(adjustl(str3_FAdoxy))//&
+                  " Mie_alt_top = "//trim(adjustl(str4_FAdoxy)), &
+                  realacc_precision=6)                
+             ! our L1B testfile as used in our testcase #106 in Test/main
+             ! seems to fail this test, so disable it
+             call logmsg(log_science_warn, &
+                  "WARNING: The L2B processor algorithms may not "//&
+                  "function correct with this case!")
+             call logmsg(log_science_warn, &
+                  "WARNING: ignoring this problem for now ...")
+             !error_flag = error_reading_file
+             !return
           END IF
        END IF
        
@@ -528,24 +556,51 @@ contains
        IF (.not. tests_passed) THEN
           IF (Num_Printed_Errors .lt. Max_Num_Printed_Errors) THEN
              Num_Printed_Errors = Num_Printed_Errors+1
-             IF (scientific_debug) THEN
-               print *,"ERROR: rangebins seem not aligned !!!"
-               print *,"REALACC(6)"
-               print *,"Mie_alt_bottom = ",Mie_alt_bottom,&
-                     " Mie_alt_top = ",Mie_alt_top
-               print *,"first_rayleigh_rangebin = ",&
-                  WD_MieRangeGate%first_rayleigh_rangebin,&
-                  " last_rayleigh_rangebin = ",&
-                  WD_MieRangeGate%last_rayleigh_rangebin
-               print *,"Rayleigh_alt_bottom=",Rayleigh_alt_bottom,&
-                  " Rayleigh_alt_top=",Rayleigh_alt_top
-               print *,"ENDREALACC"
-             
-               ! our L1B testfile seems to fail this test, so disable it
-               print *,"ignoring this problem for now ..."
-             END IF
+
+             call SetFAdoFull_or_Missing(Mie_alt_bottom, &
+                                         str1_FAdoxy,error_flag)
+             if (error_flag .ne. no_error) return
+             call SetFAdoFull_or_Missing(Mie_alt_top, &
+                                         str2_FAdoxy,error_flag)
+             if (error_flag .ne. no_error) return
+             call SetFAdoFull_or_Missing(Rayleigh_alt_bottom, &
+                                         str3_FAdoxy,error_flag)
+             if (error_flag .ne. no_error) return
+             call SetFAdoFull_or_Missing(Rayleigh_alt_top, &
+                                         str4_FAdoxy,error_flag)
+             if (error_flag .ne. no_error) return
+             call SetIntAs_or_missing( &
+                  WD_MieRangeGate%first_rayleigh_rangebin, &
+                  str1_value,error_flag)
+             if (error_flag .ne. no_error) return
+             call SetIntAs_or_missing( &
+                  WD_MieRangeGate%last_rayleigh_rangebin, &
+                  str2_value,error_flag)
+             if (error_flag .ne. no_error) return
+
+             ! note: the spaces are essential for the REALACC checks
+             ! by the difftool, since it will only split words on whitespace
+             ! and not on the equals sign
+             call logmsg(log_science_warn, &
+                  "WARNING: rangebins seem not aligned !!!"//&
+             !call logmsg(log_error, &
+             !     "ERROR: rangebins seem not aligned !!!"//&
+                  " Mie_alt_bottom = "//trim(adjustl(str1_FAdoxy))//&
+                  " Mie_alt_top = "//trim(adjustl(str2_FAdoxy))//&
+                  " first_rayleigh_rangebin = "//trim(adjustl(str1_value))//&
+                  " last_rayleigh_rangebin = "//trim(adjustl(str2_value))//&
+                  " Rayleigh_alt_bottom = "//trim(adjustl(str3_FAdoxy))//&
+                  " Rayleigh_alt_top = "//trim(adjustl(str4_FAdoxy)), &
+                  realacc_precision=6)                
+             ! our L1B testfile as used in our testcase #106 in Test/main
+             ! seems to fail this test, so disable it
+             call logmsg(log_science_warn, &
+                  "WARNING: The L2B processor algorithms may not "//&
+                  "function correct with this case!")
+             call logmsg(log_science_warn, &
+                  "WARNING: ignoring this problem for now ...")
              !error_flag = error_reading_file
-             !return
+             !return             
           END IF
        END IF
        
@@ -554,6 +609,60 @@ contains
           
   end subroutine Match_Mie_And_Rayleigh_Bins
   !  #]
+  subroutine calc_vert_rangegate_size(WorkingData, m, r, &
+                                      rangegate_size, error_flag)
+    !  #[ takes inc. angle into account
+    TYPE(WorkingDataType), intent(in)  :: WorkingData ! input
+    integer,               intent(in)  :: m           ! input
+    integer,               intent(in)  :: r           ! input
+    real(r8_),             intent(out) :: rangegate_size ! output/result
+    integer,               intent(out) :: error_flag     ! output
+
+    ! local variables
+    real(r8_) :: rangeGateTop,rangeGateBot
+    real(r8_) :: incAngle,cos_incidence_angle
+
+    error_flag = no_error
+    rangegate_size = missing_indicator_real
+    
+    ! ====  Range gate definition
+    rangeGateTop = WorkingData%Meas_Level_Data(m)%&
+                          RayleighMeas%RangeGate(r)%alt_top_from_geoid
+    rangeGateBot = WorkingData%Meas_Level_Data(m)%&
+                          RayleighMeas%RangeGate(r)%alt_bottom_from_geoid
+       
+    ! Incidence angle (in degrees) needed for bin size
+    incAngle = WorkingData%Meas_Level_Data(m)%&
+                      RayleighMeas%RangeGate(r)%IncAngle_bottom
+
+    ! old workaround for missing incAngle, no longer needed
+    !if (near_zero(incAngle)) then
+    !   !print*,'Assuming incidence angle of 37.56 degrees'
+    !   incAngle = 37.56_r8_
+    !endif
+
+    if (missing_real(incAngle)) then
+       return ! with missing result
+    else
+       ! GJM 3/10/2007. IncAngle is in degrees. Always convert to radians
+       ! TODO; GJM, Check validaty of incAngle value between 0 and 90 degrees
+       !       to prevent negative rangegate_size
+       incAngle = incAngle*pi/180._r8_
+       cos_incidence_angle = cos(incAngle)
+    end if
+    
+    rangegate_size = (rangeGateTop - rangeGateBot)/cos_incidence_angle
+
+    IF (rangegate_size .le. 0._r8_) THEN
+       call logmsg(log_error, "ERROR in Get_expected_mol_bin_signal(): "//&
+            "invalid negative value for rangegate_size")
+       !rangegate_size = missing_indicator_real
+       error_flag = error_programming
+       return
+    END IF
+    
+  end subroutine calc_vert_rangegate_size
+    !  #]
   !------------------------------------------
   ! calculation from p,T
   !beta_m = calc_molecular_backscatter(pressure(z),temperature(z))
@@ -563,25 +672,23 @@ contains
                              MolExt_Method, PartExt_Method, error_flag, &
                              calibr_on_upper_bin, &
                              calibration_and_solid_angle)
-    !  #[
+    !  #[ choose which algorithm to run
     TYPE(WorkingDataType),intent(inout) :: WorkingData        ! input/output
     integer,              intent(in)    :: m                  ! input
     integer(IntAuc),      intent(in)    :: MolExt_Method      ! input
     integer(IntAuc),      intent(in)    :: PartExt_Method     ! input
     integer,              intent(out)   :: error_flag         ! output
     logical,     intent(in)    :: calibr_on_upper_bin         ! input
-    real(r8_),   intent(in)    :: calibration_and_solid_angle ! input
+    real(r8_),   intent(inout)    :: calibration_and_solid_angle ! input
 
     ! init
     error_flag = no_error
 
     select case(PartExt_Method)
     case(PartExt_Method_Undefined)
-       IF (scientific_debug) THEN
-         print *,"WARNING: the Method for determining particle extinction"
-         print *,"WARNING: is still set to undefined !"
-         print *,"WARNING: this probably points to a programming error !!!"
-       END IF
+       call logmsg(log_error,"ERROR: the Method for determining particle "//&
+            "extinction is still set to undefined ! This probably points "//&
+            "to a programming error !!!")
        error_flag = error_programming
        return
     case(PartExt_Method_Old)
@@ -596,17 +703,38 @@ contains
     case(PartExt_Method_Iterative)
        ! use Gert-Jan's new iterative algorithm
        call Calc_Extinction_Iterative(WorkingData, m, error_flag, &
-                               MolExt_Method, calibr_on_upper_bin, &
+                               MolExt_Method, &
                                calibration_and_solid_angle) 
        IF (error_flag .ne. no_error) return
 
+       ! copy extinction_iterative to extinction field in workingdata
+       ! for the Rayleigh bins
+       ! and copy extinction from Rayleigh to Mie channel
        call Copy_Ext_From_Iterative_Method(WorkingData, m, error_flag)
+
+       ! copy layer results in workingdata from Rayleigh to Mie channel
+       call Copy_Iter_Layer_Results_to_Mie(WorkingData, m, error_flag)
+
+       !if ( WorkingData%Meas_Level_Data(m)%RayleighMeas%&
+       !     RangeGate(22)%layer_nbins .gt. 0 ) then
+       !   call PrintRayleighRangeGate( &
+       !        WorkingData%Meas_Level_Data(m)%RayleighMeas%RangeGate(22), &
+       !        'RRG', error_flag)
+       !   call PrintMieRangeGate( &
+       !        WorkingData%Meas_Level_Data(m)%MieMeas%RangeGate(20), &
+       !        .false.,'MRG', error_flag)
+       !   stop
+       !end if
+       
+    case(PartExt_Method_Dont_Use)
+       ! don't calculate it
+       ! Note that classification cannot be based on extenction
+       ! if you choose this setting!
+       return
     case default
-       IF (scientific_debug) THEN
-         print *,"WARNING: this Method for determining particle extinction"
-         print *,"WARNING: is not defined !"
-         print *,"WARNING: this probably points to a programming error !!!"
-       END IF
+       call logmsg(log_error,"ERROR: this Method for determining "//&
+            "particle extinction is not defined ! This probably points "//&
+            "to a programming error !!!")
        error_flag = error_programming
        return
     end select
@@ -614,222 +742,308 @@ contains
   end subroutine Calc_Extinction
     !  #]
   subroutine Calc_Extinction_Iterative(WorkingData, m, error_flag, &
-                                       MolExt_Method, calibr_on_upper_bin, &
-                                       calibration_and_solid_angle)
+                                MolExt_Method, calibration_and_solid_angle)
     !  #[
+
+    ! PURPOSE
+    ! =======
+    !   Compute particle atmospheric transmission from the Fabry-Perot (FP)
+    !   signal only.
+    !   In addition calculate an estimate of the cross-talk factor
+    !
+    ! METHOD
+    ! ======
+    !   1. Determine the FP signal for a particle free atmosphere
+    !      (routine calc_FP_Molecules_Only)
+    !   2. ???to check???? Currently cross-talk information is obtained from an
+    !          input ascii file
+    !   3. Get aerosol transmission from the quotient of the measured and
+    !      expected FP signal (routine Trans_Aerosol_FP_Only).
+    !      This includes the k-power method to reduce oscillations in
+    !      the retrieval.
+    !   4. Retrieved aerosol transmission (step 3 above) is used to detect
+    !      particle layers. For detected layers the optical properties are
+    !      computed, and the cross-talk factor (and potentially the lidar
+    !      ratio) in addition. (routine Feature_Detect_and_Properties)
+    !
+    ! ASSUMPTION
+    ! ==========
+    !   Calibration on the upper Aeolus bin was successful from
+    !   routine Calibration_FP_On_Upper_Bin.
+    !
+    ! NOTE
+    ! ====
+    !   The cross-talk factor, is the fraction of the aerosol backscatter
+    !   in the FP signal (factor C2 in calibration document AE-TN-MFG-L2A-CAL 
+    !   version 1.0 from 27/3/2006 of Alain Dabas.
+    !   This factor is a function of Doppler shift and may be available from 
+    !   the RBC tables?
+    !   If not, then this factor can be computed from measured FP signals for 
+    !   particle layers (cloud /aerosol) that cover at least 3 Aeolus bins and
+    !   the total layer transmission can be computed from the FP signal..
+    !
+    ! MODIFICATIONS 
+    ! =============
+    !   03-Dec-2007 G.J. Marseille, initial version
+    !   21-Jul-2011 J. de Kloe, remove code related to the warmup effect
+    !   17-Jul-2015 G.J. Marseille. Update FP signal as sum of photon counts
+    !               on A and B channels
+    !
+    ! =============================================================
 
     TYPE(WorkingDataType), intent(inout) :: WorkingData      ! input/output
     integer,            intent(in)    :: m                   ! input
     integer,            intent(out)   :: error_flag          ! output
     integer(IntAuc),    intent(in)    :: MolExt_Method       ! input
-    logical,            intent(in)    :: calibr_on_upper_bin ! input
-    real(r8_),          intent(in)    :: calibration_and_solid_angle ! input
+    real(r8_),          intent(inout) :: calibration_and_solid_angle ! input
 
     ! local variables
     integer,  dimension(24)   :: Xtalk_detect
     real(r8_),dimension(24)   :: tau_particle_rangegate,tau_aerosol_rangegate
+    real(r8_),dimension(24)   :: layer_size
+    real(r8_),dimension(24)   :: FP_Xtalk_factor_Estim
     real(r8_),dimension(24)   :: FP_Molecules_Only
-    real(r8_),dimension(24)   :: tau_part_total_and_Xtalk
+    real(r8_),dimension(24)   :: FP_Measured
+    real(r8_),dimension(24)   :: Molec_BackScat
+    !real(r8_),dimension(24)   :: tau_part_total_and_Xtalk ! not used
     real(r8_),dimension(24)   :: part_extinc,part_scat,lidar_Ratio,scatratio
     real(r8_),dimension(24,2) :: Layer_loc
+    integer  ,dimension(24,3) :: Flag
     integer   :: r
     integer   :: fileunit1
+    integer   :: xtalk
     real(r8_) :: rangeGateTop,rangeGateBot
     real(r8_) :: scatratio_L1B
     real(r8_) :: tau_thisbin,mol_beta
     real(r8_) :: FP_Xtalk_factor
+    !real(r8_) :: lidar_ratio_val ! not used
+    real(r8_) :: rangegate_size
+    logical   :: Valid_Xtalk_Factor, write_ascii_output
 
+    logical, parameter :: debug_output = .false.
+    logical :: at_least_one_layer_found ! for debugging prints
+    
     ! ==========================================================
 
+    call logmsg(log_debug, "starting Calc_Extinction_Iterative")
+
     ! ====  0.  Initialize
+
+    ! detected Aeolus bins containing substantial particles
+    ! (cloud/aerosol layer)
+    Xtalk_detect(:) = 0
     
     error_flag = no_error
-
-    ! open ASCII file to save intermediate results
-    fileunit1 = get_lun()
-    open(unit=fileunit1,file='optProp.dat',status="unknown",&
-         action="write",position="append")
-    !write(fileunit1,"(A88)") &
-    !     "r  bin_Top bin_Bot  tau_p   extinc_p  SR_L2B  beta_p        "//&
-    !     "S     Lay_top Lay_bot SR_L1B"
-
-
-    ! =======  2. Initiate atmosphere optical properties
+    write_ascii_output = .false.
     
-    ! init to missing, to take care of the possibility that the
-    ! Rangegateloop1 below stops halfway the profile due to missing data
-    ! particles are used for isolated particle (cloud/large aerosol) layers
-    ! Aerosol refers to background aerosol.
+    ! for now I set the value default to false, until a strategy is found
+    ! (e.g. monitoring)
+    ! to potentially provide a solid estimate for the corss-talk factor
+    Valid_Xtalk_Factor = .false.
+
+    if (write_ascii_output) then
+       ! open ASCII file to save results for plotting
+       fileunit1 = get_lun()
+       open(unit=fileunit1,file='optProp.dat',status="unknown",&
+            action="write",position="append")
+       !write(fileunit1,"(A88)") &
+       !     "r  bin_Top bin_Bot  tau_p   extinc_p  SR_L2B  beta_p        "//&
+       !     "S     Lay_top Lay_bot SR_L1B"
+    end if
+
+    ! =======  1. Initiate atmosphere optical properties
+    
+    ! init to missing
     tau_particle_rangegate(:) = missing_indicator_real ! GJM TODO commentaar
     tau_aerosol_rangegate (:) = missing_indicator_real
-    Layer_loc             (:,:) = missing_indicator_real 
+    Layer_loc           (:,:) = missing_indicator_real 
     part_extinc           (:) = missing_indicator_real
     part_scat             (:) = missing_indicator_real
     lidar_Ratio           (:) = missing_indicator_real
     scatratio             (:) = missing_indicator_real
+    layer_size            (:) = missing_indicator_real
+    FP_Xtalk_factor_Estim (:) = missing_indicator_real
+    Flag                (:,:) = -1 
+    at_least_one_layer_found = .false.
     
-    ! =======  3. FP signal assuming molecules-only atmosphere
+    ! set lidar ratio. Assume cirrus above 10 km, aerosols below 10 km.
+    ! These values are for now hardcoded.
+    ! A later improvement may be to load them from the AUX_CLM file
+    Rangegateloop1: DO r=1,N_range_gates
+       rangeGateBot = WorkingData%Meas_Level_Data(m)%&
+                           RayleighMeas%RangeGate(r)%alt_bottom_from_geoid
+       IF ( (.not. missing_real(rangeGateBot)) .AND. &
+            (rangeGateBot .gt. 10000._r8_ ) ) THEN
+          ! very simply discrimination between cloud and aerosol:
+          ! detected particles at high altitudes are probably from cirrus cloud.
+          lidar_Ratio(r) = 20._r8_
+       ELSE
+          lidar_Ratio(r) = 50._r8_
+       ENDIF
+    END DO Rangegateloop1
     
-    !print*,'m = ',m
-    !if (m.eq.8) stop
+
+    ! =======  2. Fabry-Perot signal assuming molecules-only atmosphere
     
     ! Calculate the expected Fabry-Perot signal for an atmosphere with 
     ! molecules only. Resulting profile is in FP_Molecules_Only
     call calc_FP_Molecules_Only( &
-         WorkingData, error_flag, m, &
-         calibration_and_solid_angle,&
-         FP_Molecules_Only,MolExt_Method)
-                    
+         WorkingData, error_flag, m, calibration_and_solid_angle, &
+         FP_Molecules_Only, MolExt_Method, Molec_BackScat)
     IF (error_flag .ne. no_error) return
-    
+
     IF (calibration_and_solid_angle .le. 0._r8_) THEN
-       IF (scientific_debug) THEN
-         print *,"error in Calc_Extinction():"
-         print *,"invalid value for calibration_and_solid_angle: ",&
-            calibration_and_solid_angle
-       END IF
+       call logmsg(log_error, "Error in Calc_Extinction_Iterative(): "//&
+            "invalid negative or zero value for calibration_and_solid_angle")
+       error_flag = error_programming
+       return
+    END IF
+    
+    if (missing_real(calibration_and_solid_angle)) then
+       call logmsg(log_error, "Error in Calc_Extinction_Iterative(): "//&
+            "value for calibration_and_solid_angle is missing")
        error_flag = error_programming
        return
     END IF
     
     !print *,"result of calc_FP_Molecules_Only:"
     !print *,"FP_Molecules_Only = ",FP_Molecules_Only
+
+    ! =======  3. Cross-talk settings
     
-    ! =======  4. Detect particle layers in FP signal
-    !          and compute its transmission
-    
-    ! Detect particle (aerosol/cloud) features in FP measurement profile and
-    ! compute its transmission 
-    call Feature_Detect_FP_Only(WorkingData,FP_Molecules_Only,m, &
-!                                calibration_and_solid_angle, &
-                                tau_particle_rangegate, &
-                                tau_part_total_and_Xtalk, &
-                                Xtalk_detect,error_flag)
-    
-    !print *,"detected cross-talk:"
-    !print *,"Xtalk_detect = ",Xtalk_detect
-    IF (scientific_debug) THEN
-      print *,"result of Feature_Detect_FP_Only:"
-      print *,"tau_particle_rangegate = ",tau_particle_rangegate
-    END IF
-    ! =======  5. Compute aerosol transmission in remaining (non-feature) bins
-    
-    ! Determine aerosol (non(-detected)-features) transmission
-    ! in the remaining bins of the FP measurement profile
-    call Trans_Aerosol_FP_Only(WorkingData,FP_Molecules_Only,m, &
-                               tau_particle_rangegate,Xtalk_detect, &
-                               tau_aerosol_rangegate,error_flag)
-    
-    !print *,"aerosol transmission:"
-    !print *,"tau_aerosol_rangegate = ",tau_aerosol_rangegate
-    
-    ! =======  6. Determine remaining atmosphere optical properties parameters
-    !
-    ! This includes
-    !  * particle/aerosol backscatter and extinction
-    !  * backscatter ratio
-    !  * lidar ratio
-    !
-    ! Currently, there are two options, a simple version assuming that the 
-    ! partcile layer is completely distributed over the range bins and an 
-    ! advanced version aiming to localize the top and bottom of the particle
-    ! layer.
-    ! Both versions need the cross-talk calibration factor as input.
-    
-    ! The cross-talk factor, is the fraction of the aerosol backscatter
-    ! in the FP signal (factor C2 in calibration document AE-TN-MFG-L2A-CAL 
-    ! version 1.0 from 27/3/2006 of Alain Dabas.
-    ! This factor is a function of Doppler shift and may be available from 
-    ! the RBC tables?
-    ! If not, then this factor can be computed from measured FP signals for 
-    ! a particle (cloud layer) in case that the backscatter ratio is known 
-    ! (overlapping Mie and Rayleigh bins) and the cloud transmission is known.
-    ! 
-    ! For now, I estimated this factor from noiseless FP data of a cloud layer.
-    FP_Xtalk_factor = 0.5487_r8_ !0.1348_r8_
-    
+    ! Get information on cross talk from an input ascii file
+    ! Only usefull for simulation runs by LIPAS.
+    ! Parameter xtalk states if cross-talk was simulated by LIPAS (value 1)
+    ! or not (value 0).
+    ! Parameter FP_Xtalk_factor gives an a priori estimate, e.g. from Alain's
+    ! calibration files: AUX_CAL
+    !open(unit=21,file="xtalk.dat",status="old",action="read",form="FORMATTED")
+    !read(21,*) xtalk
+    !read(21,*) FP_Xtalk_factor
+    !close(21)
+
+    ! for now hardcoded
+    ! TODO: JOS: move these 2 into L2B_AUXPAR
+    xtalk           = 1
+    FP_Xtalk_factor = -1
+
+    ! check validity of user supplied xtalk factor
     IF (FP_Xtalk_factor .lt. 0._r8_) THEN
        ! This is physically not realistic
-       IF (scientific_debug) THEN
-         print *,"ERROR in Calc_Extinction_Iterative:"
-         print *,"Negative cross-talk calibration factor!"
-         print *,"reset this calibration value"
-       END IF
-       error_flag = error_programming
+       Valid_Xtalk_Factor = .false.
+       FP_Xtalk_factor = missing_indicator_real
     ELSE IF (near_zero(FP_Xtalk_factor)) THEN
-       ! No cross-talk: The FP signal is not contaminated with signals from
-       ! particles Particle transmission in the layer bins can be determined
-       ! directly from the lidar equation.
-       ! This situation is already covered by routine Trans_Aerosol_FP_Only()
-       !
-       ! NOTE: this routine has not been tested yet, since simulated E2S FP
-       !       data always contain cross-talk
-       
-       call Atmos_OptProp_FP_Only_No_Xtalk( &
-                  WorkingData,FP_Molecules_Only,m, &
-                  tau_aerosol_rangegate,part_extinc,Layer_loc,error_flag)       
+       Valid_Xtalk_Factor = .true.
+       FP_Xtalk_factor = 0._r8_
     ELSE
-       ! Simple version
-       call Atmos_OptProp_FP_Only(WorkingData,FP_Molecules_Only,m, &
-                         FP_Xtalk_factor,tau_particle_rangegate, &
-                         tau_aerosol_rangegate, &
-                         part_extinc,scatratio,part_scat,lidar_Ratio, &
-                         error_flag)   
-       
-       !goto 21
-       
-       ! Advanced version.
-       ! More advanced computation of atmosphere optical properties within
-       ! detected particle layers
-       call Atmos_OptProp_FP_Only_Advanced(WorkingData,m, &
-                         calibration_and_solid_angle,FP_Xtalk_factor, &
-                         tau_part_total_and_Xtalk,tau_particle_rangegate, &
-                         Xtalk_detect,&
-                         !tau_aerosol_rangegate,   
-                         part_extinc, &
-                         part_scat,lidar_Ratio,scatratio,Layer_loc,error_flag)
-
-                         
-!21        continue ! not used currently
-    END IF
+       Valid_Xtalk_Factor = .true.
+    ENDIF 
     
+    ! =======  4. Get initial estimate of particle transmission, 
+    !             initially naively assuming no Xtalk in the FP signals.
+
+    call Trans_Aerosol_FP_Only(WorkingData,FP_Molecules_Only,FP_Measured,m, &
+                               tau_particle_rangegate,Xtalk_detect, &
+                               tau_aerosol_rangegate,error_flag)
+    if (error_flag .ne. no_error) return
+
+    !print *,"DEBUG: FP_Molecules_Only = ", FP_Molecules_Only
+    !! allways missing
+    !!print *,"DEBUG: tau_particle_rangegate = ", tau_particle_rangegate
+    !print *,"DEBUG: Xtalk_detect = ", Xtalk_detect
+    !print *,"DEBUG: tau_aerosol_rangegate = ", tau_aerosol_rangegate
+    !print *,"DEBUG: FP_Measured = ", FP_Measured
+    
+    ! =======  5. Detect particle layers from the FP signal and estimate
+    !             the layer optical properties.
+    !             
+    ! For geometric thick layers (covering at least 3 Aeolus bins), compute
+    ! the Xtalk factor in addition.
+    !
+    ! The layer optical properties to be estimated include:
+    !   * particle backscatter and extinction
+    !   * layer thickness (and location)
+    !   * lidar ratio
+    !   * scattering ratio
+
+    call Feature_Detect_and_Properties(tau_aerosol_rangegate, layer_size, &
+         part_scat, Layer_Loc,FP_Xtalk_factor_Estim,WorkingData, &
+         FP_Molecules_Only,FP_Measured, Molec_BackScat,m,Xtalk_detect, &
+         FP_Xtalk_factor,lidar_Ratio, Valid_Xtalk_Factor,Flag,error_flag)
+    if (error_flag .ne. no_error) return
+
+    !print *,"detected cross-talk:"
+    !print *,"Xtalk_detect = ",Xtalk_detect
+    !print *,"aerosol transmission:"
+    !print *,"tau_aerosol_rangegate = ",tau_aerosol_rangegate
+
+    ! =======  6. Compute additional optical properties
+    !
+    ! These include:
+    !   * particle extinction for all bins
+    !   * particle backscatter (also for the bins not capturing detected
+    !     particle layers)
+    !   * scattering ratio
+
+    Rangegateloop2: DO r=1,N_range_gates
+       call calc_vert_rangegate_size(WorkingData, m, r, &
+                                     rangegate_size, error_flag)
+       if (error_flag .ne. no_error) return
+       
+       ! ====  Particle extinction
+       tau_thisbin = tau_aerosol_rangegate(r)
+       IF ( (.not. missing_real(tau_thisbin)) .AND. &
+            (tau_thisbin .gt. 0._r8_) ) &
+            part_extinc(r) = -log(tau_thisbin)/rangegate_size
+       mol_beta = Molec_BackScat(r)
+       IF ( (.not. missing_real(part_extinc(r))) .AND. &
+            (.not. missing_real(mol_beta)) ) THEN
+             part_scat(r) = part_extinc(r)/lidar_Ratio(r)
+             scatratio(r) = 1._r8_ + part_scat(r)/mol_beta
+       ELSE
+          part_extinc(r) = missing_indicator_real !-1._r8_
+          part_scat(r) = missing_indicator_real !-1._r8_
+          scatratio(r) = missing_indicator_real !-1._r8_
+       END IF
+       !print*,'GJM ',r,part_extinc(r),lidar_Ratio(r),part_scat(r), &
+       !       mol_beta,scatratio(r)
+    END DO Rangegateloop2
+
+    ! =======  7. save parameters in data structure
+
     ! Save particle extinction in data structure
     ! Save scattering ratio in data structure
-    Rangegateloop1: DO r=1,N_range_gates
-       IF ( calibr_on_upper_bin .and. (r .eq. 1) ) THEN
-          ! the upper rangebin was used for calibration, 
-          ! so no usefull extinction can be derived from it
-          WorkingData%Meas_Level_Data(m)%&
-               RayleighMeas%RangeGate(r)%extinction_iterative = &
-               missing_indicator_real
-          WorkingData%Meas_Level_Data(m)%&
-               RayleighMeas%RangeGate(r)%&
-               scattering_ratio_iterative = missing_indicator_real
-          WorkingData%Meas_Level_Data(m)%&
-               RayleighMeas%RangeGate(r)%Xtalk_detected = .false.
-       ELSE
-          WorkingData%Meas_Level_Data(m)%&
+    if (debug_output) then
+       write(*,*) "r,rgTop,  rgBot,  "//&
+            "FP_Meas, FP_Mol, tau,  Xtalk,       "//&
+            "partscat,   mol,        rho,  layer,  lidar, Xtalk, "// &
+            "Layer,  Layer,   Flag"
+       write(*,*) "                  "//&
+            "         Only    bin      partext   "//&
+            "            beta,             size,   ratio, Estim, "// &
+            "loc-1   loc-2   1  2  3"
+    end if
+    
+    Rangegateloop3: DO r=1,N_range_gates
+       WorkingData%Meas_Level_Data(m)%&
                RayleighMeas%RangeGate(r)%extinction_iterative = &
                part_extinc(r)
-          WorkingData%Meas_Level_Data(m)%&
+       WorkingData%Meas_Level_Data(m)%&
                RayleighMeas%RangeGate(r)%&
                scattering_ratio_iterative = scatratio(r)
-          WorkingData%Meas_Level_Data(m)%&
+       WorkingData%Meas_Level_Data(m)%&
                RayleighMeas%RangeGate(r)%Xtalk_detected = &
                (Xtalk_detect(r) .eq. 1)
-       END IF
-    END DO Rangegateloop1
     
-    !print*,'tau_particle_rangegate ',tau_particle_rangegate
-    !print*,'tau_aerosol_rangegate ',tau_aerosol_rangegate
-    
-    ! Write result to screen and file
-    Rangegateloop2: DO r=1,N_range_gates
+       ! Write result to screen and file
+
        rangeGateTop = WorkingData%Meas_Level_Data(m)%&
                              RayleighMeas%RangeGate(r)%alt_top_from_geoid
        rangeGateBot = WorkingData%Meas_Level_Data(m)%&
                              RayleighMeas%RangeGate(r)%alt_bottom_from_geoid
-       
+
+       ! GJM. At this moment only the third option below is used, i.e., 
+       ! tau_particle_rangegate is always missing    
        tau_thisbin = missing_indicator_real
        IF ( (.not. missing_real(tau_particle_rangegate(r))) .AND. & 
             (.not. missing_real(tau_aerosol_rangegate(r))) ) THEN 
@@ -850,27 +1064,74 @@ contains
                RayleighMeas%RangeGate(r)%selected_scattering_ratio
        END IF
        
-       !Press = WorkingData%RayleighMeas(m)%RangeGate(r)%P
-       !    Temp  = WorkingData%RayleighMeas(m)%RangeGate(r)%T       
-       !    IF (.not. missing_real(Press)) THEN
-       !       ! Convert pressure from Pa -> hPa
-       !       PresshPa=Press/100._r8_
-       !    ELSE
-       !       PresshPa = missing_indicator_real
-       !    END IF
-       !    IF ( (.not. missing_real(PresshPa)) .AND. &
-       !         (.not. missing_real(Temp)) ) THEN
-       mol_beta = calc_molecular_backscatter( &
-                       WorkingData%Meas_Level_Data(m)%&
-                           RayleighMeas%RangeGate(r)%P/100._r8_ , &
-                       WorkingData%Meas_Level_Data(m)%&
-                           RayleighMeas%RangeGate(r)%T)
+       mol_beta = Molec_BackScat(r)
+
+       if (Flag(r,1) .gt. 0) at_least_one_layer_found = .true.
        
-       write(*,"(I2,2(1X,F7.1),1X,F6.4,1X,E10.4,1X,"//&
-            "F6.4,2(1X,E10.4),2(1X,F7.1))") &
-            r,rangeGateTop,rangeGateBot,tau_thisbin,part_extinc(r), &
-            scatratio(r),part_scat(r),lidar_Ratio(r), &
-            Layer_loc(r,1),Layer_loc(r,2)
+       ! copy relevant results to working data
+
+       ! note: this first one only contains particle extinction, which
+       ! may be confusing. Maybe it is better to calculate the total
+       ! extinction here and report it?
+       WorkingData%Meas_Level_Data(m)%&
+            RayleighMeas%RangeGate(r)%extinction_iterative = part_extinc(r)
+
+       WorkingData%Meas_Level_Data(m)%&
+            RayleighMeas%RangeGate(r)%scattering_ratio_iterative = scatratio(r)
+       WorkingData%Meas_Level_Data(m)%&
+            RayleighMeas%RangeGate(r)%scattering_ratio_iterative = scatratio(r)
+
+       WorkingData%Meas_Level_Data(m)%&
+            RayleighMeas%RangeGate(r)%Xtalk_detected = .false.
+       if (Xtalk_detect(r) .gt. 0) then
+          WorkingData%Meas_Level_Data(m)%&
+               RayleighMeas%RangeGate(r)%Xtalk_detected = .true.
+       end if
+
+       WorkingData%Meas_Level_Data(m)%&
+            RayleighMeas%RangeGate(r)%layer_top = Layer_Loc(r,1)
+       WorkingData%Meas_Level_Data(m)%&
+            RayleighMeas%RangeGate(r)%layer_bottom = Layer_Loc(r,2)
+       WorkingData%Meas_Level_Data(m)%&
+            RayleighMeas%RangeGate(r)%layer_nbins = Flag(r,1)
+       WorkingData%Meas_Level_Data(m)%&
+            RayleighMeas%RangeGate(r)%layer_method = Flag(r,2)
+
+       ! these are not yet exported to workingdata:
+       ! (if needed, feel free to add them later)
+       != tau_particle_rangegate(r) ! not used for now
+       != tau_aerosol_rangegate(r) ! same as tau_thisbin for now
+       != FP_Measured(r) ! signal level (this is an input)
+       != FP_Molecules_Only(r) ! expected signal level
+       != tau_thisbin ! = tau_aerosol_rangegate(r)
+       != part_scat(r)
+       != mol_beta
+       != layer_size(r) ! redundant, can be calculated from top/bottom
+       != lidar_Ratio(r) ! this is an input at the moment
+       != FP_Xtalk_factor_Estim(r)
+       != Flag(r,3)
+       if (debug_output) then
+          write(*,"(I2,2(1X,F7.1),2(1X,F7.1),1X,F6.4,1X,I1,3(1X,E10.4),"//&
+               "F8.3,1X,F7.1,1X,F5.1,1X,F6.3,2(1X,F7.1),3(1X,I2))") &
+               r,rangeGateTop,rangeGateBot, &
+               FP_Measured(r),FP_Molecules_Only(r),tau_thisbin,Xtalk_detect(r),&
+               part_extinc(r), &
+               part_scat(r),mol_beta,scatratio(r),layer_size(r),lidar_Ratio(r),&
+               FP_Xtalk_factor_Estim(r), &
+               Layer_loc(r,1),Layer_loc(r,2),Flag(r,1),Flag(r,2),Flag(r,3)
+          ! NOTE
+          ! this code prints "*******" for layer results if no layers are found
+          ! (because the missing code does not fit into the write format)
+          ! If we decide to use this output in our testsuite, a full
+          ! default print like this would be required:
+          !write(*,*) &
+          !   r,rangeGateTop,rangeGateBot, &
+          !   FP_Measured(r),FP_Molecules_Only(r),tau_thisbin,Xtalk_detect(r),&
+          !   part_extinc(r), &
+          !   part_scat(r),mol_beta,scatratio(r),layer_size(r),lidar_Ratio(r),&
+          !   FP_Xtalk_factor_Estim(r), &
+          !   Layer_loc(r,1),Layer_loc(r,2),Flag(r,1),Flag(r,2),Flag(r,3)
+       end if
        
        IF (missing_real(Layer_loc(r,1))) THEN
           Layer_loc(r,1) = -1._r8_
@@ -887,23 +1148,297 @@ contains
        IF (ABS(scatratio_L1B-missing_indicator_real)/missing_indicator_real .lt. 0.001_r8_) THEN
           scatratio_L1B = -1._r8_
        END IF
-       write(fileunit1,"(I2,2(1X,F7.1),1X,F7.4,1X,"//&
-            "E10.4,1X,F8.4,3(1X,E10.4),2(1X,F7.1),1X,F7.4)") &
-            r,rangeGateTop,rangeGateBot,tau_thisbin,part_extinc(r), &
-            scatratio(r),part_scat(r),mol_beta,lidar_Ratio(r), &
-            Layer_loc(r,1),Layer_loc(r,2),scatratio_L1B
+       if (write_ascii_output) then
+          write(fileunit1,"(I2,2(1X,F7.1),2(1X,F7.1),1X,F6.4,1X,I1,3(1X,E10.4),"//&
+               "F8.3,1X,F7.1,1X,F5.1,1X,F6.3,2(1X,F7.1),3(1X,I2),1X,F7.4)") &
+               r,rangeGateTop,rangeGateBot, &
+               FP_Measured(r),FP_Molecules_Only(r),tau_thisbin, &
+               Xtalk_detect(r),part_extinc(r), &
+               part_scat(r),mol_beta,scatratio(r),layer_size(r), &
+               lidar_Ratio(r),FP_Xtalk_factor_Estim(r), &
+               Layer_loc(r,1),Layer_loc(r,2),Flag(r,1),Flag(r,2), &
+               Flag(r,3),scatratio_L1B
+       end if
+    END DO Rangegateloop3
+
+    if (write_ascii_output) then
+       close(fileunit1)
+       call free_lun(fileunit1)
+    end if
+
+    call logmsg(log_debug, "Calc_Extinction_Iterative finished")
+
+    !if (debug_output) then
+    !   if (at_least_one_layer_found) stop
+    !end if
        
-    END DO Rangegateloop2
-
-    close(fileunit1)
-    call free_lun(fileunit1)
-
   end subroutine Calc_Extinction_Iterative
     !  #]
     
+  subroutine Get_RayCal(RayCal, WorkingData, m, r, error_flag)
+    !  #[
+    real(r8_),             intent(out) :: RayCal      ! result
+    TYPE(WorkingDataType), intent(in)  :: WorkingData ! input
+    integer              , intent(in)  :: m           ! input
+    integer              , intent(in)  :: r           ! input
+    integer              , intent(out) :: error_flag  ! output
+    
+    ! local variables
+    real(r8_) :: incAngle,aziAngle
+    real(r8_) :: cos_incidence_angle,sin_incidence_angle
+    real(r8_) :: freq_wind
+    real(r8_) :: uwind,vwind,wwind,hlos_wind,los_wind
+    real(r8_) :: Temp,Press
+    real(r8_) :: PresshPa
+
+    error_flag = no_error
+    
+    incAngle = WorkingData%Meas_Level_Data(m)%&
+                      RayleighMeas%RangeGate(r)%IncAngle_bottom
+
+    Press = WorkingData%Meas_Level_Data(m)%RayleighMeas%RangeGate(r)%P
+    Temp  = WorkingData%Meas_Level_Data(m)%RayleighMeas%RangeGate(r)%T
+    
+    IF (.not. missing_real(Press)) THEN
+       ! Convert pressure from Pa -> hPa
+       PresshPa=Press/100._r8_
+    ELSE
+       PresshPa = missing_indicator_real
+    END IF
+    !
+    ! GJM 26/4/2006
+    ! Current L1B contains zeros for incidence and azimuth angles
+    ! so assume a value to be able to continue
+    ! JK 10-Dec-2015: this is no longer a problem
+    !
+    ! Check the input value
+    !if (near_zero(incAngle)) then
+    !   !print*,'Assuming incidence angle of 37.56 degrees'
+    !   incAngle = 37.56_r8_
+    !endif
+    
+    ! GJM 3/10/2007. IncAngle is in degrees. Always convert to radians
+    ! TODO; GJM, Check validaty of incAngle value between 0 and 90 degrees
+    !       to prevent negative cosinus ange rangegate_size further on.
+    incAngle = incAngle*pi/180._r8_
+    cos_incidence_angle = cos(incAngle)
+    sin_incidence_angle = sin(incAngle)
+    
+    ! Check the input value
+    if (missing_real(aziAngle)) then
+       aziAngle = missing_indicator_real
+    else
+       ! GJM 3/10/2007. aziAngle is in degrees. Always convert to radians
+       aziAngle = aziAngle*pi/180._r8_
+    endif
+    
+    !! HLOS wind and Doppler shifted frequency
+    !! to be calculated from NWP u,v,w windcomponents
+    !! and the known measurement geometry
+    uwind = WorkingData%Meas_Level_Data(m)%&
+         RayleighMeas%RangeGate(r)%u    ! (m/s) zonal wind
+    vwind = WorkingData%Meas_Level_Data(m)%&
+         RayleighMeas%RangeGate(r)%v    ! (m/s) meridional wind
+    
+    !! vertical wind available from AUX_MET? For now, set equal to zero.
+    wwind = 0._r8_       ! (m/s) vertical wind
+    ! Check for missing vwind in KNMI database
+    if ( ABS(vwind) .gt. 100._r8_) then
+       hlos_wind=uwind*sin(aziAngle)
+    else
+       hlos_wind=-uwind*sin(aziAngle)-vwind*cos(aziAngle)
+    end if
+    los_wind = hlos_wind*sin_incidence_angle+wwind*cos_incidence_angle
+    freq_wind=((2._r8_*los_wind)/lambda) ! (Hz)
+    
+    ! Interpolate lookup table to actual T,P,Doppler shift to get
+    ! Rayleigh channel calibration value.
+    IF (       .not. missing_real(PresshPa)  &
+         .and. .not. missing_real(freq_wind) &
+         .and. .not. missing_real(Temp)       ) THEN
+       !call LUT_RayCalib_Intpol(Temp,PresshPa,freq_wind,RayCal,error_flag)
+       ! GJM 8/7/2015. In principle, the number of photon count on the FP can
+       ! be estimated from AUX_MET temperature, pressure and Doppler shift.
+       ! Apperently in the past this was done through a Lookup table from
+       ! Alain Dabas. This is no longer available. For now this step is skipped.
+       ! In the future this could be implemented from the LIPAS code.
+       
+       !call LUT_RBC_Intpol(Temp,PresshPa,freq_wind,RayCal,error_flag)
+       ! GJM 3/11/2015. Rayleigh channel calibration is done already in
+       ! routine Calibration_FP_On_Upper_Bin
+       ! Further calibration seems not needed. I do not know yet the
+       ! additional value of routines
+       ! LUT_RayCalib_Intpol and LUT_RBC_Intpol, so let RayCal in for now
+       ! and set its value to 1.
+
+       ! JK 10-Dec-2015: this was a first stub to see if we could use
+       ! the L2A AUX CAL calibration results to get this factor.
+       ! We never reached the point that this could be used though,
+       ! so maybe this Get_RayCal routine should be removed altogether?
+       
+       RayCal = 1._r8_
+       if (error_flag .ne. no_error) return
+    ELSE
+       RayCal = missing_indicator_real
+    END IF
+    
+  end subroutine Get_RayCal
+    !  #]
+  subroutine Get_expected_mol_bin_signal( &
+       FP_exp_signal_level, tau_this_rangegate_mol, mol_beta, &
+       WorkingData, m, r, MolExt_Method, error_flag)
+    !  #[
+    real(r8_), intent(out) :: FP_exp_signal_level    ! output
+    real(r8_), intent(out) :: tau_this_rangegate_mol ! output
+    real(r8_), intent(out) :: mol_beta               ! output
+    TYPE(WorkingDataType) , intent(in) :: WorkingData   ! input
+    integer(IntAuc)       , intent(in) :: MolExt_Method ! input
+    integer, intent(in)  :: m, r       ! input
+    integer, intent(out) :: error_flag ! output
+    
+    ! local variables
+    real(r8_) :: Temp, Press, mol_sigma
+    real(r8_) :: PresshPa
+    real(r8_) :: rangeGateTop,rangeGateBot,rangeGateCenter
+    real(r8_) :: rangegate_size
+    real(r8_) :: satRange
+    real(r8_) :: RayCal
+
+    ! JK: to be decided if this needs to be an input or not for the L2BP
+    ! (for operational processing we always assumed that model wind
+    !  should not be one of the inputs for the L2BP)
+    logical, parameter :: use_model_wind = .false.
+    
+    ! init outputs
+    error_flag = no_error
+    FP_exp_signal_level    = missing_indicator_real
+    tau_this_rangegate_mol = missing_indicator_real
+    mol_beta               = missing_indicator_real
+    
+    ! other inits
+    rangegate_size         = missing_indicator_real
+    
+    ! ===== 3.2 atmosphere temperature and pressure
+    Press = WorkingData%Meas_Level_Data(m)%RayleighMeas%RangeGate(r)%P
+    Temp  = WorkingData%Meas_Level_Data(m)%RayleighMeas%RangeGate(r)%T
+    !print*,'r,Press,Temp: ',r,Press,Temp   
+
+    ! remind that not all methods below depend on pressure and temperature,
+    ! so one of them being missing is not a sufficient condition
+    ! to abort processing the rest of the rangebins. JK.
+    ! Maybe we could consider automatically switching to 
+    ! the MolExt_Method_Parametrised method in case the AuxMetData 
+    ! is missing ? JK
+    ! GJM - AuxMetData is missing in the bin that contains the ground return
+    !       Then we could use the MolExt_Method_Parametrised method
+
+    IF (.not. missing_real(Press)) THEN
+       ! Convert pressure from Pa -> hPa
+       PresshPa=Press/100._r8_
+    ELSE
+       PresshPa = missing_indicator_real
+    END IF
+    
+
+    ! ===== 3.3 molecular backscatter and extinction
+
+    select case (MolExt_Method)
+    case(MolExt_Method_Undefined)
+       call logmsg(log_error, "ERROR in Get_expected_mol_bin_signal: "//&
+            "MolExt_Method is still set to MolExt_Method_Undefined! "//&
+            "don't know what to do .....")
+       error_flag = error_programming
+       return
+    case(MolExt_Method_Parametrised)
+       ! If no AUX. MET. Data available, or if you don't wish to use it,
+       ! then you may get the molecular 
+       ! scattering and extinction from (climatological) parameterization
+       rangeGateTop    = WorkingData%Meas_Level_Data(m)%&
+                                RayleighMeas%RangeGate(r)%alt_top_from_geoid
+       rangeGateBot    = WorkingData%Meas_Level_Data(m)%&
+                                RayleighMeas%RangeGate(r)%alt_bottom_from_geoid
+       rangeGateCenter = (rangeGateTop+rangeGateBot)/2._r8_
+
+       mol_beta  = get_ref_mol_scat(rangeGateCenter)
+       mol_sigma = mol_beta*(8._r8_*pi)/3._r8_
+
+       ! should we in this case also fill PresshPa and Temp
+       ! with a climatological profile to be able to run
+       ! LUT_RayCalib_Intpol() anyway ?
+    case(MolExt_Method_Proper)
+       IF (       .not. missing_real(PresshPa) &
+            .and. .not. missing_real(Temp)   ) THEN
+          ! Compute molecular backscatter (1/m.sr) and extinction (1/m).
+          mol_beta  = calc_molecular_backscatter(PresshPa,Temp)
+          mol_sigma = calc_molecular_extinction(PresshPa,Temp)
+       ELSE
+          mol_beta  = missing_indicator_real
+          mol_sigma = missing_indicator_real
+       END IF
+    case default
+       call logmsg(log_error, "ERROR in Get_expected_mol_bin_signal: "//&
+            "MolExt_Method is set to an unknown type!!! "//&
+            "please update the Get_expected_mol_bin_signal if you just "//&
+            "added a new way of calculation molecular extinction. "//&
+            "If you didn't add a new algorithm this points to "//&
+            "a programming error .....")
+       error_flag = error_programming
+       return
+    end select
+
+    !print*,'GJM2: mol_beta,mol_sigma ', mol_beta, mol_sigma
+
+    call calc_vert_rangegate_size(WorkingData, m, r, &
+                                     rangegate_size, error_flag)
+    if (error_flag .ne. no_error) return
+
+    ! this may happen for bins below the surface because we have
+    ! not atmospheric information (p, T) for those bins
+    IF (missing_real(mol_sigma)) return
+    IF (missing_real(mol_beta))  return
+
+    ! ===== 3.4 calibration value (C1) from lookup-table
+    
+    ! Temperature, pressure and frequency dependence of the fraction
+    ! of the atmospheric signal detected by FP is implemented through
+    ! parameter RayCal.
+
+    if (use_model_wind) then
+       call get_RayCal(RayCal, WorkingData, m, r, error_flag)
+       if (error_flag .ne. no_error) return
+    else
+       RayCal = 1._r8_
+    end if
+    IF (missing_real(RayCal)) THEN
+       call logmsg(log_science_warn, "WARNING: RayCal seems missing!")
+       return
+    END IF
+
+    ! one-way molecular transmission
+    tau_this_rangegate_mol = exp(-mol_sigma*rangegate_size)
+
+    satRange = WorkingData%Meas_Level_Data(m)%&
+                         RayleighMeas%RangeGate(r)%satRange_bottom
+    
+    ! Expected Rayleigh channel signal, excluding transmission
+    FP_exp_signal_level  = &
+         (RayCal*mol_beta*rangegate_size)/satRange**2
+    
+    ! An extra sanity check.
+    IF (FP_exp_signal_level .le. 0._r8_) THEN
+       call logmsg(log_error, "ERROR in Get_expected_mol_bin_signal(): "//&
+            "invalid negative value for FP_exp_signal_level")
+       error_flag = error_programming
+       return
+    END IF
+
+  end subroutine Get_expected_mol_bin_signal
+    !  #]
   subroutine Calibration_FP_On_Upper_Bin( &
-                   WorkingData,MolExt_Method, &
+                   WorkingData, first_meas, last_meas, &
+                   MolExt_Method, &
                    calibration_and_solid_angle, &
+                   FP_obs_signal_mean,FP_obs_signal_stdv, &
                    error_flag)
     !  #[
 
@@ -932,36 +1467,38 @@ contains
     ! =============
     !   03-Dec-2007 G.J. Marseille, initial version
     !   21-Jul-2011 J. de Kloe, remove code related to the warmup effect
+    !   17-Jul-2015 G.J. Marseille. Update FP signal as sum of photon counts
+    !               on A and B channels
     !
     ! =============================================================
 
-! currently not used    
-!    TYPE(L1B_BRC_DataType), intent(in)    :: L1B                 ! input
-
-    integer(IntAuc)       , intent(in)    :: MolExt_Method       ! input
-    TYPE(WorkingDataType) , intent(inout) :: WorkingData         ! input/output
-    integer               , intent(out)   :: error_flag          ! output
-    real(r8_)             , intent(out)   :: &
-         calibration_and_solid_angle                             ! output
-         
+    integer(IntAuc)       , intent(in)  :: MolExt_Method       ! input
+    TYPE(WorkingDataType) , intent(in)  :: WorkingData         ! input
+    integer               , intent(in)  :: first_meas, last_meas ! input
+    integer               , intent(out) :: error_flag          ! output
+    real(r8_)             , intent(out) :: &
+         calibration_and_solid_angle                           ! output
+    real(r8_)             , intent(out) :: FP_obs_signal_mean  ! output
+    real(r8_)             , intent(out) :: FP_obs_signal_stdv  ! output
+    
     ! local variables
     integer   :: nr_of_measurements,mc,m
-    integer   :: fileunit1
+    !integer   :: fileunit1 ! not used
     real(r8_) :: attenuation_above
-    real(r8_) :: FP_obs_signal_mean,FP_obs_signal_level
+    real(r8_) :: FP_obs_signal_level
     real(r8_) :: FP_exp_signal_level
-    real(r8_) :: rangeGateTop,rangeGateBot,rangeGateCenter
-    real(r8_) :: cos_incidence_angle,sin_incidence_angle
-    real(r8_) :: rangegate_size
-    real(r8_) :: Temp,Press,mol_sigma,mol_beta
-    real(r8_) :: PresshPa
-    real(r8_) :: uwind,vwind,wwind,hlos_wind,los_wind
-    real(r8_) :: freq_wind
-    real(r8_) :: RayCal
-    real(r8_) :: satRange
     real(r8_) :: tau_this_rangegate_mol
-    real(r8_) :: incAngle,aziAngle
+    real(r8_) :: FP_sigA,FP_sigB, mol_beta
+    character(len=25) :: txt_m
+    character(len=25) :: txt_num_valid_meas
+    character(len=25) :: txt_min_num_valid_meas
+    integer :: num_valid_meas
+    character(len=maxlen_FAdoxy_full) :: str_FAdoxy
     
+    ! defines how many measurements must be valid for a
+    ! calibration result to be valid
+    integer, parameter :: min_num_valid_meas = 0
+
     ! ===============================================================
     
     ! ====  1. Initialize
@@ -974,230 +1511,142 @@ contains
     attenuation_above = 1._r8_
        
     nr_of_measurements = size(WorkingData%Meas_Level_Data)
+    !print *,"inside Calibration_FP_On_Upper_Bin: nr_of_measurements = ", &
+    !     nr_of_measurements
     
-    ! ===== 2. mean of upper bin measured signals in BRC
+    ! ===== 2. mean and standard deviation of upper bin measured signals in BRC
     
-    ! open ASCII file to save intermediate results
-    fileunit1 = get_lun()
-    open(unit=fileunit1,file='FP_useful_from_L1B.dat')
+    !! open ASCII file to save intermediate results
+    !fileunit1 = get_lun()
+    !open(unit=fileunit1,file='FP_useful_from_L1B.dat')
+    ! 
+    !!m=... ???
+    !DO mc=1,N_range_gates
+    !   write(*,"(20(F6.1,1X))") &
+    !   (WorkingData%Meas_Level_Data(m)%&
+    !                RayleighMeas%RangeGate(mc)%obs_signal_level,m=1,20)
+    !   write(fileunit1,"(20(F8.1,1X))") &
+    !   (WorkingData%Meas_Level_Data(m)%&
+    !                RayleighMeas%RangeGate(mc)%obs_signal_level,m=1,20)
+    !END DO
+    !close(fileunit1)
+    !call free_lun(fileunit1)
+    !!stop
 
-    !m=... ???
-    DO mc=1,N_range_gates
-       write(*,"(20(F6.1,1X))") &
-       (WorkingData%Meas_Level_Data(m)%&
-                    RayleighMeas%RangeGate(mc)%obs_signal_level,m=1,20)
-       write(fileunit1,"(20(F8.1,1X))") &
-       (WorkingData%Meas_Level_Data(m)%&
-                    RayleighMeas%RangeGate(mc)%obs_signal_level,m=1,20)
-    END DO
-    close(fileunit1)
-    call free_lun(fileunit1)
-    !stop
+    ! Calculate mean and standard deviation of the FP upper bin signal
     
     FP_obs_signal_mean = 0._r8_
-    measloop1: DO m=1,nr_of_measurements
+    num_valid_meas = 0
+    measloop1: DO m=first_meas,last_meas
        ! Measured signal in upper bin
-       FP_obs_signal_level = &
-          WorkingData%Meas_Level_Data(m)%&
-                 RayleighMeas%RangeGate(1)%obs_signal_level
+       !FP_obs_signal_level = &
+       !   WorkingData%Meas_Level_Data(m)%&
+       !          RayleighMeas%RangeGate(1)%obs_signal_level
+       FP_sigA = WorkingData%Meas_Level_Data(m)%&
+                    RayleighMeas%RangeGate(1)%Useful_Signal_Channel_A
+       FP_sigB = WorkingData%Meas_Level_Data(m)%&
+                    RayleighMeas%RangeGate(1)%Useful_Signal_Channel_B
+
+       IF ( (missing_real(FP_sigA)) .OR. (missing_real(FP_sigB)) ) THEN
+          FP_obs_signal_level = missing_indicator_real
+       ELSE
+          FP_obs_signal_level = FP_sigA + FP_sigB
+       ENDIF
           
        IF (missing_real(FP_obs_signal_level)) THEN
-          IF (scientific_debug) THEN
-            print*,'Warning: Calibration_FP_On_Upper_Bin'
-            print*,'Missing upper bin FP signal in measurement ',m
-            print*,'Calibration computation not possible'
-          END IF
-          GOTO 100
+          write(txt_m, *) m
+          call logmsg(log_science_warn, &
+                  'Warning: Calibration_FP_On_Upper_Bin '//&
+                  'Missing upper bin FP signal in measurement '//&
+                  trim(adjustl(txt_m))//&
+                  'Calibration computation not possible')
+          ! JK: don't give up if a single measurement is missing,
+          !     just try to use the remaining ones.
+          !GOTO 100
+       ELSE
+          FP_obs_signal_mean = FP_obs_signal_mean + FP_obs_signal_level
+          num_valid_meas = num_valid_meas + 1
        END IF
-       FP_obs_signal_mean = FP_obs_signal_mean + FP_obs_signal_level
     END DO measloop1
-    FP_obs_signal_mean = FP_obs_signal_mean/nr_of_measurements
+
+    if (num_valid_meas .gt. min_num_valid_meas) then
+       FP_obs_signal_mean = FP_obs_signal_mean/num_valid_meas
+    else
+       write(txt_num_valid_meas, *) num_valid_meas
+       write(txt_min_num_valid_meas, *) min_num_valid_meas
+       call logmsg(log_science_warn, &
+            "Warning: calibration not possible for this BRC since there "//&
+            "are too few measurements with valid Rayleigh signal (current "//&
+            "settings require "//&
+            trim(adjustl(txt_min_num_valid_meas))//&
+            " but actual number of valid measurements is "//&
+            trim(adjustl(txt_num_valid_meas))//")")
+       FP_obs_signal_mean = missing_indicator_real
+    end if
+
+    call SetFAdoFull_or_Missing(FP_obs_signal_mean,str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    call logmsg(log_debug, 'FP_obs_signal_mean = '//trim(adjustl(str_FAdoxy)), &
+                realacc_precision=12)
+
+    FP_obs_signal_stdv = 0._r8_
+    num_valid_meas = 0
+    measloop2: DO m=1,nr_of_measurements
+       ! Measured signal in upper bin
+       !FP_obs_signal_level = &
+       !   WorkingData%Meas_Level_Data(m)%&
+       !          RayleighMeas%RangeGate(1)%obs_signal_level
+       FP_sigA = WorkingData%Meas_Level_Data(m)%&
+                    RayleighMeas%RangeGate(1)%Useful_Signal_Channel_A
+       FP_sigB = WorkingData%Meas_Level_Data(m)%&
+                    RayleighMeas%RangeGate(1)%Useful_Signal_Channel_B
+
+       IF ( (missing_real(FP_sigA)) .OR. (missing_real(FP_sigB)) ) THEN
+          FP_obs_signal_level = missing_indicator_real
+       ELSE
+          FP_obs_signal_level = FP_sigA + FP_sigB
+       ENDIF
+          
+       IF (missing_real(FP_obs_signal_level)) THEN
+          ! no debug print needed here, since the test is identical
+          ! to the test performed in the averaging loop above (measloop1)
+          !
+          ! JK: don't give up if a single measurement is missing,
+          !     just try to use the remaining ones.
+          !GOTO 100
+       ELSE
+          FP_obs_signal_stdv = FP_obs_signal_stdv + &
+                               (FP_obs_signal_level - FP_obs_signal_mean)**2
+          num_valid_meas = num_valid_meas + 1
+       END IF
+    END DO measloop2
+
+    if (num_valid_meas .gt. min_num_valid_meas) then
+       FP_obs_signal_stdv = SQRT(FP_obs_signal_stdv/nr_of_measurements)
+    else
+       ! no debug print needed here, since the test is identical
+       ! to the test performed in the averaging loop above (measloop1)
+       
+       FP_obs_signal_stdv = missing_indicator_real
+    end if
+
+    call SetFAdoFull_or_Missing(FP_obs_signal_stdv,str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    call logmsg(log_debug, 'FP_obs_signal_stdv = '//trim(adjustl(str_FAdoxy)), &
+                realacc_precision=12)
     
     ! ===== 3. expected upper bin signal at the center of the BRC
     
     ! center measurement
     mc = nr_of_measurements/2
     
-    ! Estimate p and T from simple model given range gate center altitude
-    ! Next, determine molecular backscatter and extinction
-    
-    ! ===== 3.1 range gate
-     
-    rangeGateTop    = WorkingData%Meas_Level_Data(mc)%&
-                             RayleighMeas%RangeGate(1)%alt_top_from_geoid
-    rangeGateBot    = WorkingData%Meas_Level_Data(mc)%&
-                             RayleighMeas%RangeGate(1)%alt_bottom_from_geoid
-    rangeGateCenter = (rangeGateTop+rangeGateBot)/2._r8_
-
-    satRange = WorkingData%Meas_Level_Data(mc)%&
-                           RayleighMeas%RangeGate(1)%satRange_bottom
-    incAngle = WorkingData%Meas_Level_Data(mc)%&
-                           RayleighMeas%RangeGate(1)%IncAngle_bottom
-    aziAngle = WorkingData%Meas_Level_Data(mc)%&
-                           RayleighMeas%RangeGate(1)%AziAngle
-    
-    ! GJM 26/4/2006
-    ! Current L1B contains zeros for incidence and azimuth angles
-    ! so assume a value to be able to continue
-
-    ! Check the input value
-    if (near_zero(incAngle)) then
-       !print*,'Assuming incidence angle of 37.56 degrees'
-       incAngle = 37.56_r8_    
-    endif
-    ! GJM 3/10/2007. IncAngle is in degrees. Always convert to radial
-    ! TODO; GJM, Check validaty of incAngle value between 0 and 90 degrees
-    !       to prevent negative cosinus ange rangegate_size further on.
-    incAngle = incAngle*pi/180._r8_
-    cos_incidence_angle = cos(incAngle)
-    sin_incidence_angle = sin(incAngle)
-       
-    ! Check the input value
-    if (near_zero(aziAngle)) then
-       !print*,'Assuming azimuth angle of 90 degrees'
-       aziAngle = 90._r8_
-    endif
-    ! GJM 3/10/2007. aziAngle is in degrees. Always convert to radial
-    aziAngle = aziAngle*pi/180._r8_
-    
-    ! ===== 3.2 atmosphere temperature and pressure
-
-    Press = WorkingData%Meas_Level_Data(m)%RayleighMeas%RangeGate(1)%P
-    Temp  = WorkingData%Meas_Level_Data(m)%RayleighMeas%RangeGate(1)%T
-    !print*,'r,Press,Temp: ',r,Press,Temp   
-
-    ! remind that not all methods below depend on pressure and temperature,
-    ! so one of them being missing is not a sufficient condition
-    ! to abort processing the rest of the rangebins. JK.
-    ! Maybe we could consider automatically switching to 
-    ! the MolExt_Method_Parametrised method in case the AuxMetData 
-    ! is missing ? JK
-    IF (.not. missing_real(Press)) THEN
-       ! Convert pressure from Pa -> hPa
-       PresshPa=Press/100._r8_
-    ELSE
-       PresshPa = missing_indicator_real
-    END IF
-    
-    ! ===== 3.3 molecular backscatter and extinction
-
-    select case (MolExt_Method)
-    case(MolExt_Method_Undefined)
-       IF (scientific_debug) THEN
-         print *,"ERROR in calc_FP_Molecules_Only:"
-         print *,"MolExt_Method is still set to MolExt_Method_Undefined!"
-         print *,"don't know what to do ....."
-       END IF
-       error_flag = error_programming
-       return
-    case(MolExt_Method_Parametrised)
-       ! If no AUX. MET. Data available, or if you don't wish to use it,
-       ! then you may get the molecular 
-       ! scattering and extinction from (climatological) parameterization
-       mol_beta  = get_ref_mol_scat(rangeGateCenter)
-       mol_sigma = mol_beta*(8._r8_*pi)/3._r8_
-
-       ! should we in this case also fill PresshPa and Temp
-       ! with a climatological profile to be able to run
-       ! LUT_RayCalib_Intpol() anyway ?
-    case(MolExt_Method_Proper)
-       IF (       .not. missing_real(PresshPa) &
-            .and. .not. missing_real(Temp)   ) THEN
-          ! Compute molecular backscatter (1/m.sr) and extinction (1/m).
-          mol_beta  = calc_molecular_backscatter(PresshPa,Temp)
-          mol_sigma = calc_molecular_extinction(PresshPa,Temp)
-       ELSE
-          mol_beta  = missing_indicator_real
-          mol_sigma = missing_indicator_real
-       END IF
-    case default
-       IF (scientific_debug) THEN
-         print *,"ERROR in calc_FP_Molecules_Only:"
-         print *,"MolExt_Method is set to an unknown type!!!"
-         print *,"please update the calc_FP_Molecules_Only if you just"
-         print *,"added a new way of calculation molecular extinction."
-         print *,"If you didn't add a new algorithm this points to"
-         print *,"a programming error ....."
-       END IF
-       error_flag = error_programming
-       return
-    end select
-    
-    ! ===== 3.4 calibration value (C1) from lookup-table
-    
-    ! Temperature, pressure and frequency dependence of the fraction
-    ! of the atmospheric signal detected by FP is implemented through
-    ! parameter RayCal.
-    
-    ! HLOS wind and Doppler shifted frequency
-    ! to be calculated from NWP u,v,w windcomponents
-    ! and the known measurement geometry
-    uwind=0._r8_
-    ! = WorkingData%RayleighMeas(mc)%RangeGate(1)%u  ! (m/s) zonal wind
-    vwind=0._r8_
-    ! = WorkingData%RayleighMeas(mc)%RangeGate(1)%v  ! (m/s) meridional wind
-    ! vertical wind needs to be done
-    wwind=0._r8_ !0.1_r8_     ! (m/s) vertical wind, not available in AMD
-    ! Check if vwind is set to missing in KNMI database
-    ! (and subsequently AUX MET)
-    if ( ABS(vwind) .gt. 100._r8_) then
-       hlos_wind=-uwind*sin(aziAngle)
-    else   
-       hlos_wind=-uwind*sin(aziAngle)-vwind*cos(aziAngle)
-    end if   
-    los_wind =hlos_wind*sin_incidence_angle+wwind*cos_incidence_angle
-    freq_wind=((2._r8_*los_wind)/lambda) ! (Hz)
-
-    ! Interpolate lookup table to actual T,P,Doppler shift to get
-    ! Rayleigh channel calibration value.
-    IF (       .not. missing_real(PresshPa)  &
-         .and. .not. missing_real(freq_wind) &
-         .and. .not. missing_real(Temp)       ) THEN
-       !call LUT_RayCalib_Intpol(Temp,PresshPa,freq_wind,RayCal,error_flag)
-       call LUT_RBC_Intpol(Temp,PresshPa,freq_wind,RayCal,error_flag)
-       if (error_flag .ne. no_error) return
-    ELSE
-       RayCal = missing_indicator_real
-    END IF
-
     ! ===== 3.5 generate expected signal
 
-    rangegate_size = (WorkingData%Meas_Level_Data(mc)%&
-                         RayleighMeas%RangeGate(1)%alt_top_from_geoid - &
-                      WorkingData%Meas_Level_Data(mc)%&
-                         RayleighMeas%RangeGate(1)%alt_bottom_from_geoid)/&
-                         cos_incidence_angle
-                      
-    IF (missing_real(mol_sigma)) GOTO 100
-    IF (missing_real(mol_beta))  GOTO 100
-    IF (missing_real(RayCal))    GOTO 100      
-    
-    ! one-way molecular transmission
-    tau_this_rangegate_mol = exp(-mol_sigma*rangegate_size)
-
-    ! Expected Rayleigh channel signal, excluding transmission
-    FP_exp_signal_level  = &
-         (RayCal*mol_beta*rangegate_size)/satRange**2
-
-    ! Some extra sanity checks.
-    IF (FP_exp_signal_level .le. 0._r8_) THEN
-       IF (scientific_debug) THEN
-         print *,"error in Calibration_FP_On_Upper_Bin():"
-         print *,"invalid value for FP_exp_signal_level: ",&
-            FP_exp_signal_level
-       END IF
-       error_flag = error_programming
-       return
-    END IF
-
-    IF (rangegate_size .le. 0._r8_) THEN
-       IF (scientific_debug) THEN
-         print *,"error in Calibration_FP_On_Upper_Bin():"
-         print *,"invalid value for rangegate_size: ",rangegate_size
-       END IF
-       error_flag = error_programming
-       return
-    END IF
+    ! determine tau_this_rangegate_mol and tau_this_rangegate_mol
+    call Get_expected_mol_bin_signal( &
+         FP_exp_signal_level, tau_this_rangegate_mol, mol_beta, &
+         WorkingData, mc, 1, MolExt_Method, error_flag)
+    if (error_flag .ne. no_error) return
     
     ! ===== 3.6 calculate calibration factor
     
@@ -1208,24 +1657,21 @@ contains
 
     ! Sanity check          
     IF (calibration_and_solid_angle .le. 0._r8_) THEN
-       IF (scientific_debug) THEN
-         print *,"error in Calibration_FP_On_Upper_Bin():"
-         print *,"invalid value for calibration_and_solid_angle: ",&
-                calibration_and_solid_angle
-       END IF
+       call logmsg(log_error, "Error in Calibration_FP_On_Upper_Bin(): "//&
+            "invalid negative or zero value for calibration_and_solid_angle")
        error_flag = error_programming
        return
     END IF
 
     ! jump point for termination of this subroutine
-100 CONTINUE
+!100 CONTINUE ! no longer used
     
   end subroutine Calibration_FP_On_Upper_Bin
     !  #]
   subroutine calc_FP_Molecules_Only( &
                   WorkingData, error_flag, m, &
                   calibration_and_solid_angle, &
-                  FP_Molecules_Only,MolExt_Method)
+                  FP_Molecules_Only,MolExt_Method,Molec_BackScat)
     !  #[ 
 
     ! Description:
@@ -1240,7 +1686,7 @@ contains
     !          WorkingData%RayleighMeas(m)%RangeGate(r)%attenuation_above
     !          WorkingData%RayleighMeas(m)%RangeGate(r)%attenuation_this_bin
     !     Note: GJM 03/12/2007. The construction through the workingdata fields
-    !                           is more difficult than needed, but leave it for now.
+    !                       is more difficult than needed, but leave it for now.
     !
     ! created: 23-06-2006
     !
@@ -1250,38 +1696,27 @@ contains
     !                              subroutine Calibration_FP_On_Upper_Bin()
     !
 
-    USE AeolusConstants, only: lambda,pi
-!    USE MolScat, only: get_ref_mol_scat
-    
-! currently not used
-!    TYPE(L1B_BRC_DataType) , intent(in)    :: L1B                 ! input
-
     TYPE(WorkingDataType)  , intent(inout) :: WorkingData         ! input/output
     integer                , intent(in)    :: m                   ! input
-    real(r8_)              , intent(in)    :: &
+    real(r8_)              , intent(inout) :: &
          calibration_and_solid_angle                              ! input
     integer(IntAuc)        , intent(in)    :: MolExt_Method       ! input
     real(r8_),dimension(24), intent(out)   :: FP_Molecules_Only   ! output
+    real(r8_),dimension(24), intent(out)   :: Molec_BackScat      ! output
     integer                , intent(out)   :: error_flag          ! output
 
     ! local variables
     integer   :: r
     real(r8_) :: FP_exp_signal_level ! FP expected value
-    real(r8_) :: cos_incidence_angle,sin_incidence_angle
-    real(r8_) :: rangegate_size
     real(r8_) :: attenuation_above,attenuation_above_upper_bin
     real(r8_) :: tau_this_rangegate
-    real(r8_) :: Temp,Press,mol_sigma,mol_beta
-    real(r8_) :: PresshPa
-    real(r8_) :: rangeGateTop,rangeGateBot,rangeGateCenter
-    real(r8_) :: uwind,vwind,wwind,hlos_wind,los_wind
-    real(r8_) :: freq_wind
-    real(r8_) :: RayCal
-    real(r8_) :: satRange
+    real(r8_) :: mol_beta
     real(r8_) :: tau_this_rangegate_mol
-    real(r8_) :: incAngle,aziAngle
-    
+    !real(r8_) :: FP_exp_signal_level_nocalib,FP_sigA,FP_sigB ! not used
+
     ! ========================================================
+
+    call logmsg(log_debug, "starting calc_FP_Molecules_Only")
 
     ! ==== 1.  Initialize
     
@@ -1291,30 +1726,22 @@ contains
     ! Signal attenuation from the atmosphere above the upper FP bin, 
     ! e.g. due to ozon or PSC.
     attenuation_above_upper_bin = 1._r8_
-    
+
     ! ==== 2.  Check input
-    
+
     IF (missing_real(calibration_and_solid_angle)) THEN
-       IF (scientific_debug) THEN
-         print *,"ERROR in calc_FP_Molecules_Only:"
-         print *,"Missing FP calibration factor calibration_and_solid_angle!"
-         print *,"This factor should have determined in Calibration_FP_On_Upper_Bin()"
-         print *,"stop"
-       END IF
+       call logmsg(log_error, "ERROR in calc_FP_Molecules_Only: "//&
+            "Missing FP calibration factor calibration_and_solid_angle! "//&
+            "This factor should have determined in "//&
+            "Calibration_FP_On_Upper_Bin()")
        error_flag = error_programming
+       return
     END IF
-    
-    !IF (missing_real(RayCal)) THEN
-    !   print *,"ERROR in calc_FP_Molecules_Only:"
-    !   print *,"Missing FP calibration factor RayCal!"
-    !   print *,"This factor should have determined in Calibration_FP_On_Upper_Bin()"
-    !   print *,"stop"
-    !   error_flag = error_programming
-    !END IF   
     
     Rangegateloop1: DO r=1, N_range_gates
        ! init on the rangegate level
        FP_Molecules_Only(r) = missing_indicator_real
+       Molec_BackScat(r) = missing_indicator_real
        WorkingData%Meas_Level_Data(m)%&
             RayleighMeas%RangeGate(r)%attenuation_above    = &
             missing_indicator_real
@@ -1326,181 +1753,13 @@ contains
     Rangegateloop2: DO r=1, N_range_gates
        !  #[ calculate the extinction for the Rayleigh rangebins
 
-       ! Estimate p and T from simple model given range gate center altitude
-       ! Next, determine molecular backscatter and extinction
-       !          WorkingData%Meas_Level_Data(m)%&
-       !               RayleighMeas%RangeGate(r)%calc_mol_backscatter = &
-       !               WorkingData%Meas_Level_Data(m)%&
-       !               RayleighMeas%RangeGate(r)%temp_mol_backscatter
-        
-       rangeGateTop    = WorkingData%Meas_Level_Data(m)%&
-                                RayleighMeas%RangeGate(r)%alt_top_from_geoid
-       rangeGateBot    = WorkingData%Meas_Level_Data(m)%&
-                                RayleighMeas%RangeGate(r)%alt_bottom_from_geoid
-       rangeGateCenter = (rangeGateTop+rangeGateBot)/2._r8_
-   
-       satRange = WorkingData%Meas_Level_Data(m)%&
-                         RayleighMeas%RangeGate(r)%satRange_bottom
-       incAngle = WorkingData%Meas_Level_Data(m)%&
-                         RayleighMeas%RangeGate(r)%IncAngle_bottom
-       aziAngle = WorkingData%Meas_Level_Data(m)%&
-                         RayleighMeas%RangeGate(r)%AziAngle
-       
-       !
-       ! GJM 26/4/2006
-       ! Current L1B contains zeros for incidence and azimuth angles
-       ! so assume a value to be able to continue
+       call Get_expected_mol_bin_signal( &
+            FP_exp_signal_level, tau_this_rangegate_mol, mol_beta, &
+            WorkingData, m, r, MolExt_Method, error_flag)
+       if (error_flag .ne. no_error) return
 
-       ! Check the input value
-       if (near_zero(incAngle)) then
-          !print*,'Assuming incidence angle of 37.56 degrees'
-          incAngle = 37.56_r8_
-       endif
-       ! GJM 3/10/2007. IncAngle is in degrees. Always convert to radial
-       ! TODO; GJM, Check validaty of incAngle value between 0 and 90 degrees
-       !       tp prevent negative cosinus ange rangegate_size further on.
-       incAngle = incAngle*pi/180._r8_
-       cos_incidence_angle = cos(incAngle)
-       sin_incidence_angle = sin(incAngle)
-          
-       ! Check the input value
-       if (near_zero(aziAngle)) then
-          !print*,'Assuming azimuth angle of 90 degrees'
-          aziAngle = 90._r8_
-       endif
-       ! GJM 3/10/2007. aziAngle is in degrees. Always convert to radial
-       aziAngle = aziAngle*pi/180._r8_
-   
-       Press = WorkingData%Meas_Level_Data(m)%RayleighMeas%RangeGate(r)%P
-       Temp  = WorkingData%Meas_Level_Data(m)%RayleighMeas%RangeGate(r)%T  
-
-       ! remind that not all methods below depend on pressure and temperature,
-       ! so one of them being  missing is not a sufficient condition
-       ! to abort processing the rest of the rangebins. JK.
-       ! Maybe we could consider automatically switching to 
-       ! the MolExt_Method_Parametrised method in case the AuxMetData 
-       ! is missing ? JK
-       ! GJM - AuxMetData is missing in the bin that contains the ground return
-       !       Then we could use the MolExt_Method_Parametrised method
-       !       Take care. RayCal needs P,T!
-       IF (.not. missing_real(Press)) THEN
-          ! Convert pressure from Pa -> hPa
-          PresshPa=Press/100._r8_
-       ELSE
-          PresshPa = missing_indicator_real
-       END IF
-
-       select case (MolExt_Method)
-       case(MolExt_Method_Undefined)
-          IF (scientific_debug) THEN
-            print *,"ERROR in calc_FP_Molecules_Only:"
-            print *,"MolExt_Method is still set to MolExt_Method_Undefined!"
-            print *,"don't know what to do ....."
-          END IF
-          error_flag = error_programming
-          return
-       case(MolExt_Method_Parametrised)
-          ! If no AUX. MET. Data available, or if you don't wish to use it,
-          ! then you may get the molecular 
-          ! scattering and extinction from (climatological) parameterization
-          mol_beta  = get_ref_mol_scat(rangeGateCenter)
-          mol_sigma = mol_beta*(8._r8_*pi)/3._r8_
-
-          ! should we in this case also fill PresshPa and Temp
-          ! with a climatological profile to be able to run
-          ! LUT_RayCalib_Intpol() anyway ?
-       case(MolExt_Method_Proper)
-          IF (       .not. missing_real(PresshPa) &
-               .and. .not. missing_real(Temp)   ) THEN
-             ! Compute molecular backscatter (1/m.sr) and extinction (1/m).
-             mol_beta  = calc_molecular_backscatter(PresshPa,Temp)
-             mol_sigma = calc_molecular_extinction(PresshPa,Temp)
-          ELSE
-             ! from MolExt_Method_Parametrised method e.g. no P,T below surface:
-             !mol_beta  = get_ref_mol_scat(rangeGateCenter)
-             !mol_sigma = mol_beta*(8._r8_*pi)/3._r8_
-             !PresshPa=1000.
-             !Temp=273.
-             mol_beta  = missing_indicator_real
-             mol_sigma = missing_indicator_real
-          END IF
-       case default
-          IF (scientific_debug) THEN
-            print *,"ERROR in calc_FP_Molecules_Only:"
-            print *,"MolExt_Method is set to an unknown type!!!"
-            print *,"please update the calc_FP_Molecules_Only if you just"
-            print *,"added a new way of calculation molecular extinction."
-            print *,"If you didn't add a new algorithm this points to"
-            print *,"a programming error ....."
-          END IF
-          error_flag = error_programming
-          return
-       end select
-       
-       !! HLOS wind and Doppler shifted frequency
-       !! to be calculated from NWP u,v,w windcomponents
-       !! and the known measurement geometry
-       uwind=0._r8_ !WorkingData%RayleighMeas(m)%RangeGate(r)%u  ! (m/s) zonal wind
-       vwind=0._r8_ !WorkingData%RayleighMeas(m)%RangeGate(r)%v  ! (m/s) meridional wind
-       !! vertical wind needs to be done
-       wwind=0._r8_ !0.1_r8_     ! (m/s) vertical wind, not available in AMD
-       ! Check for missing vwind in KNMI database
-       if ( ABS(vwind) .gt. 100._r8_) then
-          hlos_wind=uwind*sin(aziAngle)
-       else
-          hlos_wind=-uwind*sin(aziAngle)-vwind*cos(aziAngle)
-       end if
-       los_wind =hlos_wind*sin_incidence_angle+wwind*cos_incidence_angle
-       freq_wind=((2._r8_*los_wind)/lambda) ! (Hz)
-   
-       ! Interpolate lookup table to actual T,P,Doppler shift to get
-       ! Rayleigh channel calibration value.
-       IF (       .not. missing_real(PresshPa)  &
-            .and. .not. missing_real(freq_wind) &
-            .and. .not. missing_real(Temp)       ) THEN
-          !call LUT_RayCalib_Intpol(Temp,PresshPa,freq_wind,RayCal,error_flag)
-          call LUT_RBC_Intpol(Temp,PresshPa,freq_wind,RayCal,error_flag)
-          if (error_flag .ne. no_error) return
-       ELSE
-          RayCal = missing_indicator_real
-       END IF
-
-       rangegate_size = (WorkingData%Meas_Level_Data(m)%&
-                           RayleighMeas%RangeGate(r)%alt_top_from_geoid - &
-                         WorkingData%Meas_Level_Data(m)%&
-                           RayleighMeas%RangeGate(r)%alt_bottom_from_geoid)/&
-                         cos_incidence_angle
-
-       IF (missing_real(mol_sigma)) cycle Rangegateloop2
-       IF (missing_real(mol_beta))  cycle Rangegateloop2
-       IF (missing_real(RayCal))    cycle Rangegateloop2       
-       
-       ! one-way molecular transmission
-       tau_this_rangegate_mol = exp(-mol_sigma*rangegate_size)
-
-       ! Expected Rayleigh channel signal, excluding transmission
-       FP_exp_signal_level  = &
-            (RayCal*mol_beta*rangegate_size)/satRange**2
-
-       ! Some extra sanity checks.
-       IF (FP_exp_signal_level .le. 0._r8_) THEN
-          IF (scientific_debug) THEN
-            print *,"error in calc_FP_Molecules_Only():"
-            print *,"invalid value for FP_exp_signal_level: ",&
-               FP_exp_signal_level
-          END IF
-          error_flag = error_programming
-          return
-       END IF
-
-       IF (rangegate_size .le. 0._r8_) THEN
-          IF (scientific_debug) THEN
-            print *,"error in calc_FP_Molecules_Only():"
-            print *,"invalid value for rangegate_size: ",rangegate_size
-          END IF
-          error_flag = error_programming
-          return
-       END IF
+       if (missing_real(FP_exp_signal_level))    cycle Rangegateloop2
+       if (missing_real(tau_this_rangegate_mol)) cycle Rangegateloop2
 
        IF (r .eq. 1) THEN
           attenuation_above = attenuation_above_upper_bin
@@ -1519,21 +1778,33 @@ contains
        
        ! catch div by zero errors
        ! probably not needed, but you never know ...
-       IF (attenuation_above .lt. 0._r8_) THEN
-          IF (scientific_debug) THEN
-            print *,"error in Calc_Extinction():"
-            print *,"invalid value for attenuation_above: ",&
-               attenuation_above
-          END IF
+       IF (attenuation_above .le. 0._r8_) THEN
+          call logmsg(log_error, "Error in calc_FP_Molecules_Only(): "//&
+               "invalid negative value for attenuation_above")
           error_flag = error_programming
           return
        END IF
+
+       ! Possible alternative if Calibration_FP_On_Upper_Bin() did not
+       ! provide a useful calibration value.
+       ! if no calibration value is available at observation level then 
+       ! calculate the FP calibration value at mesurement level
+       !IF ( missing_real(calibration_and_solid_angle) .and. (r .eq. 1) ) THEN
+       !   ! expected FP signal without calibration
+       !   FP_exp_signal_level_nocalib  = &
+       !     (RayCal*mol_beta*rangegate_size)/satRange**2 * &
+       !     (attenuation_above**2 * tau_this_rangegate_mol)
+       !   FP_sigA = WorkingData%Meas_Level_Data(m)%&
+       !             RayleighMeas%RangeGate(r)%Useful_Signal_Channel_A
+       !   FP_sigB = WorkingData%Meas_Level_Data(m)%&
+       !             RayleighMeas%RangeGate(r)%Useful_Signal_Channel_B
+       !   calibration_and_solid_angle = &
+       !             (FP_sigA+FP_sigB)/FP_exp_signal_level_nocalib
+       !END IF
+
        IF (calibration_and_solid_angle .le. 0._r8_) THEN
-          IF (scientific_debug) THEN
-            print *,"error in Calc_Extinction():"
-            print *,"invalid value for calibration_and_solid_angle: ",&
-               calibration_and_solid_angle
-          END IF
+          call logmsg(log_error, "Error in calc_FP_Molecules_Only(): "//&
+               "invalid negative value for calibration_and_solid_angle")
           error_flag = error_programming
           return
        END IF
@@ -1544,18 +1815,17 @@ contains
        FP_exp_signal_level = &
             FP_exp_signal_level * calibration_and_solid_angle * &
             attenuation_above**2 * tau_this_rangegate_mol
-       
+
        FP_Molecules_Only(r) = FP_exp_signal_level
+       Molec_BackScat(r) = mol_beta
               
        ! Save one-way molecular transmission
        IF (attenuation_above .gt. 0._r8_) THEN
           tau_this_rangegate = tau_this_rangegate_mol  
        ELSE
-          IF (scientific_debug) THEN
-            print *,"warning in calc_FP_Molecules_Only()"
-            print *,"attenuation_above seems 0, i.e. no signal left here ...."
-            print *,"so no information available on this rangegate"
-          END IF
+          call logmsg(log_science_warn, "Warning in calc_FP_Molecules_Only()"//&
+               "attenuation_above seems 0, i.e. no signal left here .... "//&
+               "so no information available on this rangegate")
           tau_this_rangegate = missing_indicator_real
        END IF
        
@@ -1577,1061 +1847,30 @@ contains
           !  #]
     END DO Rangegateloop2
 
+    call logmsg(log_debug, "calc_FP_Molecules_Only finished")
+    
   end subroutine calc_FP_Molecules_Only
     !  #]
-  subroutine Feature_Detect_FP_Only(WorkingData,FP_Molecules_Only,m, &
-!                                    calibration_and_solid_angle, &
-                                    tau_particle_rangegate, &
-                                    tau_part_total_and_Xtalk, &
-                                    Xtalk_detect,error_flag)
+  subroutine Trans_Aerosol_FP_Only(WorkingData, FP_Molecules_Only, &
+                   FP_Measured,m, tau_particle_rangegate,Xtalk_detect, &
+                   tau_aerosol_rangegate,error_flag)
     !  #[
 
     ! PURPOSE
     ! =======
-    !   Detect particle features (layers) from the Fabry-Perot (FP) measurement profile
-    !   and determine the layer transmission
+    !   Determine aerosol transmission from the Fabry-Perot (FP)
+    !   measurement profile for bins with negligible cross-talk 
     !
     ! METHOD
     ! ======
-    !   There are two indicators to detect particles
-    !   1) cross-talk in the FP signal, giving a larger signal than expected 
-    !      when assuming a particle-free layer
-    !   2) loss of signal below particle layers due to particle extinction.
-    !
-    ! IMPLEMENTATION
-    ! ==============
-    !   1) Given temperature and pressure information from the auxiliary 
-    !      meteorological data, the expected FP signal is determined in
-    !      subroutine calc_FP_Molecules_Only.
-    !   2) The Molecules_Only signal is compared with the measured signal and 
-    !      their quotient is determined:
-    !
-    !             s(i) = measured(i)/expected(i)
-    !
-    !      a) In case of an atmosphere with no particles at all, the s profile 
-    !         contains only ones.
-    !      b) In case of a particle layer and no aerosols elsewhere in the 
-    !         profile, then values for s deviate from 1 (above 1 high in the
-    !         layer due to cross-talk, below 1, lower in the layer due to
-    !         particle extinction). Below the layer values for s are constant
-    !         and equal the 2-way particle layer transmission.
-    !      c) In case of particles also elsewhere in the profile the values
-    !         of s are decreasing with altitude due to particle extinction
-    !
-    !   There are two ways to detect a particle layer in the FP signal
-    !
-    !    1) Cross-talk; particle backscatter results into cross-talk on the 
-    !       Fabry-Perot channels.
-    !       A cross-talk check on the FP signal is applied by comparing the
-    !       measured, fp_meas, and expected (assuming an atmosphere with 
-    !       molecules only), fp_exp, FP signal. 
-    !       If fp_meas > f1*fp_exp, for a given threshold factor f1>1,
-    !       cross-talk is detected. The factor f1 should be tuned taking
-    !       into account measurement noise.
-    !
-    !       Similarly, Cross-talk is detected when s is exceeding a pre-defined
-    !       threshold value. However, for particle layers below other particles 
-    !       layer this threshold may not be exceeded because of extinction 
-    !       in the above layers. The remedy is to define a q-profile that is defined 
-    !       through
-    !
-    !             q(i) = s(i)/s(i-1)
-    !
-    !       Particle layers below other particle layers may then still be detected
-    !       if the q-value exceeds the pre-defined threshold.
-    !       Inside the particle layer, values of q deviate from 1. When the laser 
-    !       beam is below the particle layer, values of q are getting close to 1
-    !       again. This property is used to find the layer bottom.
-    !
-    !    2) Signal loss; if the measured signal is far enough below the
-    !       expected signal, fp_meas < f2*fp_exp for a threshold factor f2<1, then 
-    !       the signal loss is most probably due to particles aloft.
-    !
-    !       Note that the signal loss may be detected without detecting cross-talk, 
-    !       e.g. because the cross-talk threshold was not exceeded, e.g. in case
-    !       of an optically thin partical layer.
-    !
-    !   Once a particle layer is detected, the top and bottom of the layer 
-    !   are determined. Next the particle-free range below the detected layer
-    !   is determined. For isolated layers the 2-way transmission is obtained
-    !   from the quotient of the measured and expected signal below the
-    !   particle layer.
-    !
-    !   The 2-way layer transmission then follows from the quotient of the 
-    !   means signal (or s) below the layer and the mean signal (or s) above
-    !   the particle layer.
-    !
-    !  ASSUMPTIONS
-    !  ===========
-    !   1) assume a homogeneous particle layer and equally transmission 
-    !      over the detected particle bins.
-    !
-    ! ==========================================================================
- 
-! currently not used 
-!    TYPE(L1B_BRC_DataType) , intent(in)    :: L1B                       ! input
-
-    real(r8_),dimension(24), intent(in)    :: FP_Molecules_Only         ! input
-    integer                , intent(in)    :: m   ! measurement number  ! input
-! never used
-!    real(r8_)              , intent(in)    :: &
-!         calibration_and_solid_angle                                    ! input
-    TYPE(WorkingDataType)  , intent(inout) :: WorkingData               ! input/output
-    real(r8_),dimension(24), intent(inout) :: tau_particle_rangegate    ! input/output
-    real(r8_),dimension(24), intent(inout) :: tau_part_total_and_Xtalk  ! input/output
-    integer,  dimension(24), intent(out)   :: Xtalk_detect              ! output
-    integer                , intent(out)   :: error_flag                ! output
-
-    ! local variables
-    logical   :: cross_talk,cross_talk_extinction
-    integer   :: r
-    integer   :: particle_free_bins_max
-    real(r8_),dimension(24)   :: tau_part_bin_and_Xtalk
-    real(r8_) :: FP_molOnly_exp_signal_level ! FP (mol-only)expected value
-    real(r8_) :: FP_obs_signal_level ! FP observed value
-    real(r8_) :: cross_talk_margin_factor,sign_loss_margin_factor
-    real(r8_) :: particle_loss_factor
-    real(r8_) :: trans_part_layers_aboveADM
-    real(r8_) :: incAngle,cos_incidence_angle
-    real(r8_) :: rangegate_size
-    !
-    ! ========================================================= 
-       
-    ! ====  1. Parameter settings
-    
-    ! Maximum number of bins that are free of particles. For particle layer transmission
-    ! calculation 
-    particle_free_bins_max = 3
-    
-    ! Threshold factors
-    cross_talk_margin_factor = 1.30_r8_ ! should be greater than 1 ; noise dependent
-    sign_loss_margin_factor  = 0.90_r8_ ! should be less than 1    ; noise dependent
-    particle_loss_factor     = 0.80_r8_ ! should be less than 1    ; noise dependent
-     
-    ! ====  2. Initialize
-    
-    tau_part_total_and_Xtalk(:) = missing_indicator_real
-    tau_part_bin_and_Xtalk(:)   = missing_indicator_real
-    
-    ! Initiate total 1-way transmission of particle above the ADM vertical sampling
-    trans_part_layers_aboveADM = 1._r8_
-   
-    Rangegateloop1: DO r=1,N_range_gates
-       Xtalk_detect(r) = 0    ! cross-talk binary table, initiated as no cross-talk
-    END DO Rangegateloop1
-    
-    ! Initiate no cross-talk
-    cross_talk  = .false.
-
-    ! ===  3.  Generate the s-profile and q-profile (see comments above)  
-      
-    Rangegateloop2: DO r=1,N_range_gates
-    
-       ! Incidence angle (in degrees) needed for bin size
-       incAngle = WorkingData%Meas_Level_Data(m)%&
-                         RayleighMeas%RangeGate(r)%IncAngle_bottom
-       if (near_zero(incAngle)) then
-          !print*,'Assuming incidence angle of 37.56 degrees'
-          incAngle = 37.56_r8_  
-       endif
-       incAngle = incAngle*pi/180._r8_
-       cos_incidence_angle = cos(incAngle)  
-
-       rangegate_size = (WorkingData%Meas_Level_Data(m)%&
-                            RayleighMeas%RangeGate(r)%alt_top_from_geoid - &
-                         WorkingData%Meas_Level_Data(m)%&
-                            RayleighMeas%RangeGate(r)%alt_bottom_from_geoid)/&
-                         cos_incidence_angle  
-   
-       ! Fabry-Perot measured signal (sum of channels A and B from L1B)
-       FP_obs_signal_level = &
-               WorkingData%Meas_Level_Data(m)%&
-                  RayleighMeas%RangeGate(r)%obs_signal_level
-       
-       IF (missing_real(FP_obs_signal_level)) THEN
-          cycle Rangegateloop2
-       ELSE
-          ! Fabry-Perot measured signal (in m^-1)
-          FP_obs_signal_level = FP_obs_signal_level / rangegate_size
-       END IF       
-
-       !  Fabry-Perot expected signal.
-       !  this was determined by calling calc_FP_Molecules_Only()
-       FP_molOnly_exp_signal_level = FP_Molecules_Only(r)
-       
-       IF (missing_real(FP_molOnly_exp_signal_level)) THEN
-          cycle Rangegateloop2
-       ELSE
-          ! FP expected signal in (m^-1)
-          FP_molOnly_exp_signal_level = FP_molOnly_exp_signal_level &
-                                        / rangegate_size
-       END IF
-       
-       IF (FP_molOnly_exp_signal_level .le. 0._r8_) THEN
-           IF (scientific_debug) THEN
-             print *,"error in opticalproperties -> Feature_Detect_FP_Only():"
-             print *,"invalid negative value for FP_molOnly_exp_signal_level: ",&
-                  FP_molOnly_exp_signal_level
-           END IF
-           error_flag = error_programming
-           return
-       END IF      
-
-       ! tau_part_total_and_Xtalk is the quotient of the measured and expected
-       ! signal (s-profile in the comments). The values represent both cross-talk
-       ! and total (from all layers above) particle transmission.
-       ! tau_part_bin_and_Xtalk is the quotient of subsequent values in
-       ! tau_part_total_and_Xtalk (q-profile in the comments). It represents both 
-       ! cross-talk and particle transmission in the current bin.
-
-       tau_part_total_and_Xtalk(r) = FP_obs_signal_level &
-                                   / FP_molOnly_exp_signal_level
-       IF (r .ne. 1) THEN
-          tau_part_bin_and_Xtalk(r) = tau_part_total_and_Xtalk(r) &
-                                     /tau_part_total_and_Xtalk(r-1)
-       ELSE
-          tau_part_bin_and_Xtalk(r) = 1._r8_
-       END IF
-      
-       IF (scientific_debug) THEN 
-         print*,'X-talk criterium ',r,tau_part_total_and_Xtalk(r) &
-                                 ,tau_part_bin_and_Xtalk(r) &
-                                 ,cross_talk_margin_factor,FP_molOnly_exp_signal_level &
-                                 ,FP_obs_signal_level
-       END IF
-      
-       ! ====  4.  Cross-talk detection
-      
-       IF ( (tau_part_total_and_Xtalk(r) .gt. cross_talk_margin_factor) .OR. &
-            (tau_part_bin_and_Xtalk(r)   .gt. cross_talk_margin_factor) ) THEN  
-          Xtalk_detect(r) = 1
-          cross_talk = .true.
-       END IF
-        
-    END DO Rangegateloop2
-    
-    !
-    ! === 2nd stage of cross-talk detection:
-    !
-    !     Detect layers based on cross-talk threshold
-    !
-    !       In case the threshold value was not exceeded in the first stage
-    !       cross-talk may still be present in subsequent bins for particle
-    !       layers extending over more than one bin.
-    !       These bins were not detected in the first stage because of
-    !       signal loss in bins aloft in the particle layer.
-    
-    IF (cross_talk) THEN
-       call Detect_Xtalk_IntoLayer(Xtalk_detect,error_flag &
-                                  ,tau_part_bin_and_Xtalk &
-                                  ,sign_loss_margin_factor)
-    END IF
-
-    !
-    ! === 3rd stage of cross-talk detection:
-    !
-    !       In case the cross-talk threshold value was not exceeded
-    !       in the first two stages, a particle layer may still be present 
-    !       and can be detected by considering signal loss through 
-    !       particle extinction.
-    !       Detect substantial signal loss, potentially marking a particle layer,
-    !       and subsequently determine the particle layer top.
-    !
-    
-    IF (scientific_debug) print *,'Xtalk_detect ',Xtalk_detect(:)
-    
-    cross_talk_extinction = .false.
-    call Layer_Top_Detect(Xtalk_detect,cross_talk_extinction,error_flag &
-                          ,tau_part_total_and_Xtalk &
-                          ,sign_loss_margin_factor &
-                          ,tau_part_bin_and_Xtalk,particle_loss_factor)
-
-    IF (cross_talk_extinction) THEN
-       call Detect_Xtalk_IntoLayer(Xtalk_detect,error_flag &
-                                   ,tau_part_bin_and_Xtalk &
-                                   ,sign_loss_margin_factor)
-    END IF
-    IF (scientific_debug) THEN 
-      print *,'cross_talk '
-      print *,'====  Feature detection binary table'
-    END IF
-    Rangegateloop3: DO r=1,N_range_gates
-       IF (scientific_debug) THEN
-         write(*,"(I4,I2,2(1X,F5.2))") r,Xtalk_detect(r), &
-                                     tau_part_total_and_Xtalk(r), &
-                                     tau_part_bin_and_Xtalk(r)
-       END IF
-    END DO Rangegateloop3
-    
-    !
-    ! === Particle layer transmission 
-    !
-    
-    IF (cross_talk .or. cross_talk_extinction) THEN
-       call Layer_Transmission(tau_particle_rangegate &
-                              ,Xtalk_detect,tau_part_total_and_Xtalk &
-                              ,trans_part_layers_aboveADM,particle_free_bins_max &
-                              ,error_flag)
-    END IF   
-
-    IF (scientific_debug) print*,'detected X-talk ',Xtalk_detect
-  
-  end subroutine Feature_Detect_FP_Only
-
-    !  #]
-  subroutine Layer_Transmission(tau_particle &
-                               ,feature_detect,q_profile &
-                               ,trans_part_aboveADM,free_bins_max &
-                               ,error_flag)
-    !  #[
-    ! PURPOSE
-    ! =======
-    !   Determine the particle layer transmission and the transmission
-    !   in the bins containing the layer. The layer is assumed
-    !   homogeneously distributed over the layer bins. 
-    !
-    ! METHOD
-    ! =======
-    !   Search the binary array for a particle layer.
-    !   If particle layer found then determine
-    !
-    !   1) layer top
-    !   2) layer bottom
-    !   3) particle-free range above the layer
-    !      -> mean signal above the layer; S_ab
-    !   4) particle-free range below the layer
-    !      -> mean signal below the layer; S_be
-    !   5) layer 2-way transmission: S_be/S_ab
-    !
-    ! INPUT
-    ! =====
-    !   feature_detect  : binary array saving feature detected bins
-    !   q_profile       : profile containing the quotient of the measured
-    !                     and expected (molecules-only) Fabry-Perot signal
-    !   trans_part_aboveADM : 2-way transmission of atmospheric particles
-    !                         from above the highest ADM bin.
-    !   free_bins_max   : maximum number of bins below and above the
-    !                     particle layer, used for particle layer transmission
-    ! calculation 
-    !
-    ! OUTPUT
-    ! ======
-    !   tau_particle    : 1-way particle transmission
-    !
-    ! ======================================================
-
-    integer                , intent(in)    :: free_bins_max         ! input
-    real(r8_)              , intent(in)    :: trans_part_aboveADM   ! input
-    integer,  dimension(24), intent(inout) :: feature_detect        ! input/output
-    real(r8_),dimension(24), intent(in)    :: q_profile             ! input
-    real(r8_),dimension(24), intent(inout) :: tau_particle          ! input/output
-    integer                , intent(out)   :: error_flag            ! output
-
-    ! local variables
-    integer :: r
-    integer :: layer_top_bin,layer_bot_bin
-    integer :: free_top_bin_ab,free_bot_bin_ab
-    integer :: free_top_bin_be,free_bot_bin_be
-    integer :: nuo_particle_free_bins
-    integer :: free_range,nbins_layer
-    
-    real(r8_)   :: sign_quot_ab,sign_quot_be
-    real(r8_)   :: trans_particle_layer_1way,trans_particle_layer_2way
-    real(r8_)   :: trans_particle_bin
-    
-    ! =========================================================
-    
-    !  =====  1. Parameter settings
-    
-    ! Initiate
-    free_top_bin_ab = missing_indicator_integer
-    
-    !  =====  2. Particle-free range above layer and layer top
-    
-    free_top_bin_ab=1
-    
-    r=free_top_bin_ab
-10  continue  
-
-    free_bot_bin_ab = missing_indicator_integer
-    free_top_bin_be = missing_indicator_integer
-    free_bot_bin_be = missing_indicator_integer
-    layer_top_bin   = missing_indicator_integer
-    layer_bot_bin   = missing_indicator_integer
-    
-    IF (r .gt. N_range_gates) THEN
-       ! All bins until the surface have been checked.
-       ! No new isolated particle layer is found.
-       goto 100   ! => end of particle layer transmission
-    END IF
-        
-    IF (feature_detect(r) .eq. 0) THEN
-       r=r+1
-       goto 10
-    END IF
-    free_bot_bin_ab = r-1
-    layer_top_bin   = r
-
-    !  =====  3. Particle layer bottom and top of particle-free range
-    !            below the particle layer.
-    
-    r=layer_top_bin
-20  continue
-    IF (r .gt. N_range_gates) THEN
-       ! All bins until the surface have been checked.
-       ! No new isolated particle layer is found.
-       goto 100   ! => end of particle layer transmission
-    END IF
-    
-    IF (feature_detect(r) .eq. 1) THEN
-       r=r+1
-       goto 20
-    END IF
-    layer_bot_bin   = r-1
-    free_top_bin_be = r
-    
-    !  =====  4. Particle-free range below detected particle layer
-    
-    r=free_top_bin_be
-30  continue
-    IF (r .gt. N_range_gates) THEN
-       ! All bins until the surface have been checked.
-       ! Particle-free range extends until surface.
-       goto 50   ! => end of profile reached
-    END IF
-    
-    IF (feature_detect(r) .eq. 0) THEN       
-       IF (missing_real(q_profile(r))) THEN
-          ! q_profile may be missing if part of the bottom bin 
-          ! is below the surface.
-          r=r+1
-          goto 30
-       ELSE
-          r=r+1
-       END IF 
-    END IF
-50  continue    
-    free_bot_bin_be = r-1   
-
-    IF (scientific_debug) THEN
-      print*,'free_top_bin_ab,free_bot_bin_ab  ',free_top_bin_ab,free_bot_bin_ab
-      print*,'layer_top_bin,layer_bot_bin ',layer_top_bin,layer_bot_bin
-      print*,'free_top_bin_be,free_bot_bin_be  ',free_top_bin_be,free_bot_bin_be
-    END IF    
-
-    IF ( (layer_top_bin .eq. missing_indicator_integer) .OR. &
-         (layer_bot_bin .eq. missing_indicator_integer) .OR. &
-         (free_top_bin_ab  .eq. missing_indicator_integer) .OR. &
-         (free_bot_bin_ab  .eq. missing_indicator_integer) .OR. &
-         (free_top_bin_be  .eq. missing_indicator_integer) .OR. &
-         (free_bot_bin_be  .eq. missing_indicator_integer) ) THEN
-
-       IF (scientific_debug) THEN
-         print *,"error in Layer_Transmission():"
-         print *,"missing layer top or bottom : "
-       ENDIF
-       error_flag = error_programming
-       return
-    END IF
-
-    !  =====  5. Mean signal above the layer  
-       
-    !  =====  5.1 number of bins in free range above the layer
-    
-    free_range = free_bot_bin_ab - free_top_bin_ab + 1
-    
-    IF (free_range .lt. 1) THEN
-       IF (free_bot_bin_ab .le. 0) THEN
-          ! Particles detected in topmost bin
-          ! set mean signal above the layer to 1.
-          sign_quot_ab = trans_part_aboveADM
-       ELSE
-          ! No particle transmission computation possible
-          ! Go to next bin and try to find the next layer  
-          free_top_bin_ab = MAX(free_top_bin_ab,free_bot_bin_ab) + 1
-          r=free_top_bin_ab
-          goto 10
-       END IF
-    ELSE
-    
-       ! for a sufficiently long particle-free range the bottom and/or top
-       ! bins of the particle-free ranges are not used, because there is 
-       ! a possibility that they contain particles, although not detected.
-    
-       ! =====  5.2  particle-free range above the layer      
-    
-       IF (free_range .gt. 2) THEN
-          ! Adapt bottom of particle-free layer to avoid possible
-          ! particles in the layer just above the detected layer
-          free_bot_bin_ab = free_bot_bin_ab - 1
-          free_range = free_bot_bin_ab - free_top_bin_ab + 1
-          IF (free_range .gt. 2) THEN
-             ! Adapt top of particle-free layer to avoid possible
-             ! particles in the layer just below the previous detected layer
-             free_top_bin_ab = free_top_bin_ab + 1
-             free_range = free_bot_bin_ab - free_top_bin_ab + 1
-          END IF
-       END IF
-       nuo_particle_free_bins = MIN(free_range,free_bins_max)
-       free_top_bin_ab = free_bot_bin_ab - nuo_particle_free_bins + 1
-
-       !  =====  5.3 mean signal in particle-free layer above the layer
-    
-       sign_quot_ab = 0._r8_
-       FreeRangeLoop1: DO r=free_top_bin_ab,free_bot_bin_ab
-          IF (missing_real(q_profile(r))) THEN
-             ! Invalid value, layer transmission cannot be determined.
-             goto 90
-          ELSE   
-             sign_quot_ab = sign_quot_ab + q_profile(r)
-          END IF
-       END DO FreeRangeLoop1
-       sign_quot_ab = sign_quot_ab/nuo_particle_free_bins
-    END IF
-    
-    !  =====  6. Mean signal below the layer  
-       
-    !  =====  6.1 number of bins in free range below the layer
-
-    free_range = free_bot_bin_be - free_top_bin_be + 1
-    
-    IF (free_range .lt. 1) THEN
-       ! No particle transmission computation possible
-       ! Go to next bin and try to find the next layer  
-       free_top_bin_ab = MAX(free_top_bin_be,free_bot_bin_be) + 1
-       r=free_top_bin_ab
-       goto 10
-    END IF
-    
-    ! for a sufficiently long particle-free range the bottom and/or top
-    ! bins of the particle-free ranges are not used, because there is 
-    ! a possibility that they contain particles, although not detected.
-
-    ! === 6.2  particle-free range below the layer
-    
-    IF (free_range .gt. 2) THEN
-       ! Adapt top of particle-free layer to avoid possible
-       ! particles in the layer just below the detected layer
-       free_top_bin_be = free_top_bin_be + 1
-       free_range = free_bot_bin_be - free_top_bin_be + 1
-       IF (free_range .gt. 2) THEN
-          ! Adapt bottom of particle-free layer to avoid possible
-          ! particles in the layer just above the next detected layer
-          free_bot_bin_be = free_bot_bin_be - 1
-          free_range = free_bot_bin_be - free_top_bin_be + 1
-       END IF
-    END IF  
-    nuo_particle_free_bins = MIN(free_range,free_bins_max)
-    free_bot_bin_be = free_top_bin_be + nuo_particle_free_bins - 1
-    
-    !  =====  6.3 mean signal in particle-free layer below the layer
-    
-    sign_quot_be = 0._r8_
-    FreeRangeLoop2: DO r=free_top_bin_be,free_bot_bin_be
-        IF (missing_real(q_profile(r))) THEN
-           ! Invalid value, layer transmission cannot be determined.
-           goto 90
-        ELSE
-           sign_quot_be = sign_quot_be + q_profile(r)
-        END IF
-    END DO FreeRangeLoop2
-    sign_quot_be = sign_quot_be/nuo_particle_free_bins
-
-    !  =====  7. Particle layer transmission (2-way)
-
-    trans_particle_layer_2way = sign_quot_be/sign_quot_ab
-
-    ! Check
-    IF ( (trans_particle_layer_2way .lt. 0._r8_) .OR. &
-         (trans_particle_layer_2way .gt. 1._r8_) ) THEN
-       ! invalid transmission
-       goto 90      ! => layer bin transmission is not determined.
-    END IF
-   
-    IF (scientific_debug) THEN 
-      print *,'free_top_bin_ab,free_bot_bin_ab update ',free_top_bin_ab,free_bot_bin_ab
-      print *,'layer_top_bin,layer_bot_bin update ',layer_top_bin,layer_bot_bin
-      print *,'free_top_bin_be,free_bot_bin_be update ',free_top_bin_be,free_bot_bin_be
-      print *,'2-way layer transmission: ',trans_particle_layer_2way
-    END IF
-    !  =====  8. 1-way particle transmission for bins in particle layer
-    !
-    !            trans_particle_layer_1way is the one-way particle  
-    !            transmission in the detected particle layer.
-    !            Since the exact location of the layer is unknown, we 
-    !            assume a homogeneous particle distribution and
-    !            distribute the particle layer equally over
-    !            the range bins that cover the particle layer.
-
-
-    trans_particle_layer_1way = SQRT(trans_particle_layer_2way)
-
-    ! number of range bins that cover the particle layer
-    nbins_layer = layer_bot_bin-layer_top_bin+1
-
-    ! Validity check
-    if (nbins_layer .lt. 1) then
-       IF (scientific_debug) THEN
-         print *,"error in Layer_Transmission():"
-         print *,"invalid number of particle layers : ",nbins_layer
-       END IF
-       error_flag = error_programming
-       return
-    endif
-         
-    ! one-way particle transmission in each bin of the particle layer
-    trans_particle_bin=trans_particle_layer_1way**(1._r8_/nbins_layer)
-            
-    Layerloop1: DO r=layer_top_bin,layer_bot_bin
-       tau_particle(r) = trans_particle_bin
-    END DO Layerloop1
-!    goto 90
-!    
-!80  continue
-!    ! Reset detected layer to non-detected.
-!    ! Then the aerosol subroutine can still determine the extinction
-!    Layerloop2: DO r=layer_top_bin,layer_bot_bin
-!       feature_detect(r) = 0
-!    END DO Layerloop2
-
-90  continue
-    free_top_bin_ab = layer_bot_bin + 1
-    goto 10
-    
-100 continue
-
-  end subroutine Layer_Transmission
-    !  #]
-  subroutine Detect_Xtalk_IntoLayer(feature_detect,error_flag &
-                                   ,q_profile,q_threshold)
-    !  #[
-    ! PURPOSE
-    ! =======
-    !   In case the cross-talk threshold value was not exceeded in the first
-    !   cycle, cross-talk may still be present in subsequent bins for particle
-    !   layers extending over more than one bin.
-    !   These bins were not detected in the first cycle because of
-    !   signal loss in bins aloft in the particle layer.
-    !
-    ! METHOD
-    ! ======
-    !   1. Start at the top of the profile and work downwards.
-    !   2. Search for bins where particles have been detected.
-    !   3. The top and bottom of the particle layer are determined
-    !
-    !   Binary table update feature_detect is updated
-    !
-    ! INPUT
-    ! =====
-    !   feature_detect  : binary array saving feature detected bins
-    !   q_profile       : profile containing quotients of the profile of 
-    !                     the quotient of the measured
-    !                     and expected (molecules-only) Fabry-Perot signal
-    !   q_threshold     : threshold for values in q_profile
-    !
-    ! OUTPUT
-    ! ======
-    !   feature_detect  : binary table update
-    !
-    ! ======================================================
-
-    real(r8_)              , intent(in)   :: q_threshold    ! input
-    real(r8_),dimension(24), intent(in)   :: q_profile      ! input
-    integer,  dimension(24), intent(inout):: feature_detect ! input/output
-    integer                , intent(out)  :: error_flag     ! output
-
-    ! local variables
-    integer :: r,layer_top_bin,layer_bot_bin
-    
-    ! =========================================================
-    
-    ! Initialize top and bottom of layer as not detected.    
-    layer_top_bin = missing_indicator_integer
-    layer_bot_bin = missing_indicator_integer
-       
-    r=1
-10  continue
-    IF (r .gt. N_range_gates) THEN
-       ! end of profile reached
-       goto 50 ! => end of cross-talk detection
-    END IF
-    IF (feature_detect(r) .eq. 0) THEN
-       r=r+1
-       goto 10
-    END IF
-       
-    !  =====  1) Particle layer top
- 
-    ! layer top is in first bin where cross-talk has been detected
-    layer_top_bin = r
-    
-    !  =====  2) Particle layer bottom
-    
-    call Layer_Bottom_Detect(layer_bot_bin &
-                            ,layer_top_bin,feature_detect &
-                            ,q_profile,q_threshold &
-                            ,error_flag)
-    
-    IF (layer_bot_bin .eq. missing_indicator_integer) THEN
-       r=r+1
-    ELSE
-       r=layer_bot_bin+1
-    ENDIF      
-    goto 10
-50  continue
-  
-  end subroutine Detect_Xtalk_IntoLayer
-    !  #]
-  subroutine Layer_Top_Detect(feature_detect,cross_talk,error_flag &
-                             ,s_profile,s_threshold &
-                             ,q_profile,q_threshold)
-    !  #[
-    ! PURPOSE
-    ! =======
-    !   Determine the bin containing the top of a particle layer 
-    !
-    ! METHOD
-    ! ======
-    !   1. Start at the top of the profile and work downwards, 
-    !      ignoring bins that have been assigned particles already
-    !      in previous steps.
-    !   2. Check if the signal value in the bin is below a threshold value
-    !   3. If found, then move upward into the profile, starting at bin found
-    !      in step 2 until the value in the q_profile exceeds 1.
-    !      Then go further up until the value decreases again.
-    !
-    ! INPUT
-    ! =====
-    !   feature_detect  : binary array saving feature detected bins
-    !   s_profile       : profile containing the quotient of the measured
-    !                     and expected (molecules-only) Fabry-Perot signal
-    !   q_profile       : profile containing the quotient of s_profile values
-    !   s_threshold     : threshold for values in s_profile
-    !   q_threshold     : threshold for values in q_profile
-    !
-    ! OUTPUT
-    ! ======
-    !   cross_talk      : logical to decide if cross-talk has been detected
-    !   feature_detect  : binary table update
-    !
-    ! ======================================================
-
-    real(r8_)              , intent(in)   :: q_threshold    ! input
-    real(r8_)              , intent(in)   :: s_threshold    ! input
-    real(r8_),dimension(24), intent(in)   :: q_profile      ! input
-    real(r8_),dimension(24), intent(in)   :: s_profile      ! input
-    integer,  dimension(24), intent(inout):: feature_detect ! input/output
-    logical                , intent(out)  :: cross_talk     ! input/output
-    integer                , intent(out)  :: error_flag     ! output
-
-    ! local variables
-    integer   :: r,rr,layer_top_bin
-    real(r8_) :: qMx
-    
-    ! =========================================================
-    
-    ! Initiate
-    error_flag = no_error
-    cross_talk = .false.
-    
-    r=2 ! first bin is used for calibration only
-10  continue
-    IF (r .gt. N_range_gates) THEN
-       ! end of profile reached
-       goto 100 ! => end of particle detection
-    END IF
-    
-    IF ( missing_real(s_profile(r)) .OR. &
-         missing_real(q_profile(r))       ) THEN
-       ! We can do nothing anymore
-       goto 100
-    END IF
-    
-    IF ( (r .gt. 1)                      .AND. &
-         (feature_detect(r) .eq. 0)      .AND. &
-         (feature_detect(r-1) .eq. 0)    .AND. &
-         (s_profile(r) .lt. s_threshold) .AND. &
-         (q_profile(r) .lt. q_threshold) ) THEN
-
-       ! This bin might be below a particle layer, while no
-       ! cross-talk was detected in bins above.
-
-       ! ====  1) Find first bin with potential cross-talk, i.e.
-       !          profile value exceeding 1.
-       rr=r-1
-       IF ( (rr .lt. 1) .OR. (feature_detect(rr) .eq. 1)) THEN
-          ! End of profile reached or bottom of previous detected layer found.
-          ! No layer can be detected here.
-          ! Move further down in the profile to find the next potential layer
-          r=r+1
-          goto 10
-       END IF
-20     continue
-       IF (q_profile(rr) .lt. 1._r8_) THEN
-          rr=rr-1
-          IF ( (rr .lt. 1) .OR. (feature_detect(rr) .eq. 1)) THEN
-             ! End of profile reached or bottom of previous detected layer found.
-             ! No layer can be detected here.
-             ! Move further down in the profile to find the next potential layer
-             r=r+1
-             goto 10
-          END IF
-          goto 20
-       END IF
-       
-       ! ====  2) Find bin with maximum cross-talk
-
-       qMx = q_profile(rr)
-       rr=rr-1
-       IF ( (rr .lt. 1) .OR. (feature_detect(rr) .eq. 1)) THEN
-          ! End of profile reached or bottom of previous detected layer found.
-          ! No layer can be detected here.
-          ! Move further down in the profile to find the next potential layer
-          r=r+1
-          goto 10
-       END IF
-30     continue
-       IF (q_profile(rr) .gt. qMx) THEN
-          qMx = q_profile(rr)
-          rr=rr-1
-          IF ( (rr .lt. 1) .OR. (feature_detect(rr) .eq. 1)) THEN
-             ! End of profile reached or bottom of previous detected layer found.
-             ! No layer can be detected here.
-             ! Move further down in the profile to find the next potential layer
-             r=r+1
-             goto 10
-          END IF
-          goto 30
-       END IF
-       
-       ! ====  3) Top of layer found
-       
-       layer_top_bin = rr+1
-       feature_detect(layer_top_bin) = 1
-       cross_talk = .true.
-   
-    END IF    
-    r=r+1
-    goto 10
-100 continue
-
-  end subroutine Layer_Top_Detect
-    !  #]
-  subroutine Layer_Bottom_Detect(layer_bot_bin &
-                               ,layer_top_bin,feature_detect &
-                               ,q_profile,q_threshold,error_flag)
-    !  #[
-    ! PURPOSE
-    ! =======
-    !   Determine the bin containing the bottom of a particle layer 
-    !
-    ! METHOD
-    ! ======
-    !   1. Start with the bin containing the layer top.
-    !   2. Check if cross-talk is detected in next bin (stage 1)
-    !   3. If the value in q_profile is close to 1 and cross-talk 
-    !      has been detected in the previous bin, then the current bin
-    !      is also inside the particle layer (stage 2).
-    !   4. As long as bin values in the q_profile are below a threshold value
-    !      these bins are inside the particle layer.
-    !   5. If the criterium in 4 is no longer valid then the layer bottom
-    !      has reached.
-    !
-    ! INPUT
-    ! =====
-    !   layer_top_bin   : bin number of layer top
-    !   feature_detect  : binary array saving feature detected bins
-    !   q_profile       : profile containing the quotients of the quotient
-    !                     of the measured and expected (molecules-only)
-    !                     Fabry-Perot signal
-    !   q_threshold     : threshold for values in q_profile
-    !
-    ! OUTPUT
-    ! ======
-    !   layer_bot_bin   : bin number of layer bottom
-    !   feature_detect  : binary table update
-    !
-    ! ======================================================
-
-    integer                , intent(in)    :: layer_top_bin  ! input
-    real(r8_)              , intent(in)    :: q_threshold    ! input
-    real(r8_),dimension(24), intent(in)    :: q_profile      ! input
-    integer                , intent(inout) :: layer_bot_bin  ! input/output
-    integer,  dimension(24), intent(inout) :: feature_detect ! input/output
-    integer                , intent(out)   :: error_flag     ! output
-
-    ! local variables
-    integer :: r,rMx
-    
-    ! =========================================================
-    
-    ! JK: added missing initialisation
-    ! from the code it is not clear at all to me what the meaning is of
-    ! this variable, and why you can be sure it is filled
-    ! if layer_top_bin and layer_bot_bin are not missing ...
-    rMx = -1
-
-    ! Check input
-    IF ( (layer_top_bin .eq. missing_indicator_integer) .OR. &
-         (layer_top_bin .lt. 1) ) THEN
-       ! Top of layer is not known
-       ! Stop looking for layer bottom
-       feature_detect(layer_top_bin) = 0
-       goto 200   ! => end of subroutine
-    END IF   
-    
-    ! Initiate
-    layer_bot_bin = missing_indicator_integer
-    
-    !  =====  1) Particle layer bottom - first stage
-       
-    ! find layer bottom by checking detected cross-talk in feature_detect
-    r = layer_top_bin+1
-10  continue
-    IF (r .gt. N_range_gates) THEN
-       ! All bins until the surface contain particles.
-       ! No bottom of the particle layer is found, so no layer transmission
-       ! computation possible
-       layer_bot_bin = missing_indicator_integer
-       goto 100   ! => end of feature detection
-    END IF
-       
-    IF (feature_detect(r) .eq. 1) THEN
-       rMx=r
-       r=r+1
-       goto 10
-    END IF
-
-    ! First estimate of bin with layer bottom.
-    layer_bot_bin = r-1
-    IF (layer_bot_bin .le. 0) THEN
-       IF (scientific_debug) THEN
-         print *,"error in opticalproperties -> Layer_Bottom_Detect():"
-         print *,"invalid index: ",layer_bot_bin
-       END IF
-       error_flag = error_programming
-       return
-    END IF
-       
-    ! The particle layer may extend further down in the profile, due 
-    ! to transmission loss in upper particle layer bins. 
-    
-    !  =====  2) Particle layer bottom - second stage
-    !            (bin value close to cross-talk threshold value, not very often)
-    
-    r = layer_bot_bin+1       
-20  continue
-    IF (r .gt. N_range_gates) THEN
-       ! All bins until the surface contain particles.
-       ! No bottom of the particle layer is found, so no layer transmission
-       ! computation possible
-       layer_bot_bin = missing_indicator_integer
-       goto 100   ! => end of feature detection
-    END IF
-    
-    IF (.not. missing_real(q_profile(r))) THEN
-       ! We can do nothing anymore
-       goto 200
-    END IF
-    
-    IF ( (q_profile(r) .ge. q_threshold) .AND. &
-         (feature_detect(r-1) .eq. 1) ) THEN
-       ! profile value very close to threshold value
-       feature_detect(r) = 1
-       rMx=r
-       r=r+1
-       goto 20
-    END IF
-    
-    ! Second estimate of bin with layer bottom.
-    layer_bot_bin = r-1
-    IF (layer_bot_bin .le. 0) THEN
-       IF (scientific_debug) THEN
-         print *,"error in opticalproperties -> Layer_Bottom_Detect():"
-         print *,"invalid index: ",layer_bot_bin
-       END IF
-       error_flag = error_programming
-       return
-    END IF
-    
-    !  =====  3) Particle layer bottom - third stage
-    !            (Inside the particle layer, more common)
-    
-    r = layer_bot_bin+1    
-30  continue
-    IF (r .gt. N_range_gates) THEN
-       ! All bins until the surface contain particles.
-       ! No bottom of the particle layer is found, so no layer transmission
-       ! computation possible
-       layer_bot_bin = missing_indicator_integer
-       goto 100   ! => end of feature detection
-    END IF
-    
-    IF (missing_real(q_profile(r))) THEN
-       ! We can do nothing anymore
-       goto 200
-    END IF
-    
-    IF (q_profile(r) .lt. q_threshold) THEN
-       ! we are inside the particle layer
-       feature_detect(r) = 1
-       rMx=r
-       r=r+1
-       goto 30
-    END IF
-    
-    ! Third estimate of bin with layer bottom.
-    layer_bot_bin = r-2
-    IF (layer_bot_bin .le. 0) THEN
-       ! No valid layer bottom found
-       layer_bot_bin = missing_indicator_integer
-    END IF
-    feature_detect(r-1) = 0
-    
-    ! Check
-    IF (layer_bot_bin .lt. layer_top_bin) THEN
-       ! No valid layer bottom found
-       layer_bot_bin = missing_indicator_integer
-    END IF
-100 continue
-
-    ! If either the layer top or bottom is missing, then
-    ! no valid layer has been detected
-    IF ( (layer_top_bin .eq. missing_indicator_integer) .OR. &
-         (layer_bot_bin .eq. missing_indicator_integer) ) THEN
-
-       ! set all modified values in binary table back to zero
-       Layerloop1: DO r=layer_top_bin,rMx
-          feature_detect(r) = 0
-       END DO Layerloop1
-    END IF
-
-200 continue
-
-  end subroutine Layer_Bottom_Detect
-    !  #]
-  subroutine Trans_Aerosol_FP_Only(WorkingData,FP_Molecules_Only,m, &
-                                   tau_particle_rangegate,Xtalk_detect, &
-                                   tau_aerosol_rangegate,error_flag)
-    !  #[
-
-    ! PURPOSE
-    ! =======
-    !   Determine aerosol transmission from the Fabry-Perot (FP) measurement profile
-    !   for bins with negligible cross-talk 
-    !
-    ! METHOD
-    ! ======
-    !   The quotient of the measured and expected signal (assuming no particles in the
-    !   current bin) is related to the transmission of aerosols.
+    !   The quotient of the measured and expected signal (assuming no
+    !   particles in the current bin) is related to the transmission of
+    !   aerosols.
     !   A "k-power filter" has been implemented to reduce noise effects.
     !
     ! IMPLEMENTATION
     ! ==============
     
-! currently not used    
-!    TYPE(L1B_BRC_DataType) , intent(in)    :: L1B                      ! input
-
     real(r8_),dimension(24), intent(in)    :: FP_Molecules_Only        ! input
     integer                , intent(in)    :: m   ! measurement number ! input
     real(r8_),dimension(24), intent(in)    :: tau_particle_rangegate   ! input
@@ -2639,6 +1878,7 @@ contains
     TYPE(WorkingDataType)  , intent(in)    :: WorkingData              ! input
     real(r8_),dimension(24), intent(inout) :: tau_aerosol_rangegate    ! input/output
     integer                , intent(out)   :: error_flag               ! output
+    real(r8_),dimension(24), intent(out)   :: FP_Measured              ! output
 
     ! local variables
     integer   :: r
@@ -2648,6 +1888,7 @@ contains
     real(r8_) :: trans_part_layers_above,trans_part_layers_aboveADM
     real(r8_) :: trans_aer_above,trans_aer_thisbin
     real(r8_) :: kPow
+    real(r8_) :: FP_sigA,FP_sigB
     !
     ! =========================================================
     
@@ -2655,10 +1896,22 @@ contains
     
     ! Power used in the aerosol transmission retrieval scheme:
     ! 0 < kPow < 1
-    kPow=0.5_r8_
+    !kPow=1.0_r8_   !0.5_r8_
+    ! TODO: JOS:. This parameter should be passed through AUX_PAR
+    !open(unit=21,file="kpower.dat",status="old",&
+    !     action="read",form="FORMATTED")
+    !read(21,*) kPow
+    !close(21)
+
+    ! for now hardcoded
+    ! TODO: move this one into L2B_AUXPAR
+    kPow = 0.5
     
-    ! Initiate total 1-way transmission of particle above the ADM vertical sampling
+    ! Initiate total 1-way transmission of particles above the ADM
+    ! vertical sampling
     trans_part_layers_aboveADM = 1._r8_
+
+    trans_part_layers_above = missing_indicator_real
             
     Rangegateloop1: DO r=1,N_range_gates
           
@@ -2669,11 +1922,17 @@ contains
           trans_aer_above = 1._r8_
           trans_part_layers_above = trans_part_layers_aboveADM
        ELSE
-          ! 1-way transmission from top of atmosphere 
-          ! to the top of the current bin from earlier detected particle layers.
+          ! 1-way transmission from top of atmosphere to the top
+          ! of the current bin from earlier detected particle layers.
           IF (.not. missing_real(tau_particle_rangegate(r-1))) &
                trans_part_layers_above = trans_part_layers_above &
                                          * tau_particle_rangegate(r-1)
+          ! JK: NOTE: at the moment tau_particle_rangegate(r-1) is allways
+          ! missing, so the above calculation of trans_part_layers_above
+          ! is not functional here
+          !print *,"DEBUG: tau_particle_rangegate(r-1) = ",&
+          !     tau_particle_rangegate(r-1)
+          
           ! 1-way aerosol transmission from top of atmosphere 
           ! to the top of the current bin.
           IF (.not. missing_real(tau_aerosol_rangegate(r-1))) &
@@ -2686,9 +1945,10 @@ contains
 
        ! Range gates containing substantial cross-talk are omitted.
        ! Cross-talk has been detected in this range gate with subroutine 
-       ! Feature_Detect_FP_Only(). Particle transmission has also been determined
-       ! in this subroutine. This aerosol-only optical properties retrieval
-       ! does not allow substantial cross-talk in the measured signal.
+       ! Feature_Detect_FP_Only(). Particle transmission has also been
+       ! determined in this subroutine. This aerosol-only optical
+       ! properties retrieval does not allow substantial cross-talk
+       ! in the measured signal.
        !
        ! However, in case that cross-talk has been detected but no particle
        ! transmission could be determined, e.g. because no particle-free range
@@ -2696,36 +1956,40 @@ contains
        ! then the aerosol optical properties should be determined here.
        IF ( (Xtalk_detect(r) .eq. 1) .AND. &
             (.not. missing_real(tau_particle_rangegate(r))) ) &
-            goto 100
+            ! nothing more can be done for this rangegate
+            cycle Rangegateloop1
 
        ! ====  2.1 Determine the FP expected signal assuming no particles 
-       !           this bin and taking into account signal loss due to particles
-       !           in layers above.
+       !           this bin and taking into account signal loss due to
+       !           particles in layers above.
        !
        ! ====  2.1.1 Fabry-Perot expected signal assuming molecules only
        !
        !  this was determined by calling calc_FP_Molecules_Only()
        FP_molOnly_exp_signal_level = FP_Molecules_Only(r)
        IF (FP_molOnly_exp_signal_level .le. 0._r8_) THEN
-           IF (scientific_debug) THEN
-             print *,"error in Calc_Extinction():"
-             print *,"invalid value for FP_molOnly_exp_signal_level: ",&
-                FP_molOnly_exp_signal_level
-           END IF
-           error_flag = error_programming
-           return
+          call logmsg(log_error, "error in Trans_Aerosol_FP_Only(): "//&
+               "invalid negative value for FP_molOnly_exp_signal_level")
+          error_flag = error_programming
+          return
        END IF
    
-       ! ====  2.1.2 Fabry-Perot measured signal (sum of channels A and B from L1B)
+       ! ====  2.1.2 Fabry-Perot measured signal
+       !             (sum of channels A and B from L1B)
        !
-       FP_obs_signal_level = &
-            WorkingData%Meas_Level_Data(m)%&
-            RayleighMeas%RangeGate(r)%obs_signal_level
+       FP_sigA = WorkingData%Meas_Level_Data(m)%&
+                 RayleighMeas%RangeGate(r)%Useful_Signal_Channel_A
+       FP_sigB = WorkingData%Meas_Level_Data(m)%&
+                 RayleighMeas%RangeGate(r)%Useful_Signal_Channel_B
+       FP_obs_signal_level = FP_sigA + FP_sigB
+       FP_Measured(r) = FP_obs_signal_level
 
        IF (missing_real(FP_obs_signal_level)) &
-            goto 100 ! cycle Rangegateloop1
+            ! nothing more can be done for this rangegate
+            cycle Rangegateloop1
        IF (missing_real(FP_molOnly_exp_signal_level)) &
-            goto 100 ! cycle Rangegateloop1
+            ! nothing more can be done for this rangegate
+            cycle Rangegateloop1
 
        ! =====================================================
        !
@@ -2741,14 +2005,15 @@ contains
        ! with trans_aer_above(r-1) the one-way aerosol transmission 
        ! between the satellite and the bottom of bin r-1.
        !
-       ! Range bins containing particle layers have been detected in subroutine 
-       ! Feature_Detect_FP_Only and their transmission computed.
-       ! What remains is to compute the transmission of aerosols in the remaining bins.
+       ! Range bins containing particle layers have been detected in
+       ! subroutine Feature_Detect_FP_Only and their transmission computed.
+       ! What remains is to compute the transmission of aerosols in the
+       ! remaining bins.
        !
        ! An estimate of aerosol transmission in bin r, trans_aer_thisbin, is 
        ! obtained from (see TN 2.3, section 7)
        !
-       !                            fp_meas(r) k
+       !                            fp_meas(r)  k
        !    trans_aer_thisbin(r) = [---------- ]
        !                            fp_exp(r)
        !
@@ -2782,1571 +2047,877 @@ contains
           tau_aerosol_rangegate(r) = missing_indicator_real
        END IF ! trans_aer_above .gt. 0._r8_
 
-100    continue
     END DO Rangegateloop1
     
   end subroutine Trans_Aerosol_FP_Only
 
     !  #]
-  subroutine Atmos_OptProp_FP_Only(WorkingData,FP_Molecules_Only,m, &
-                           FP_Xtalk_factor,tau_particle_rangegate, &
-                           tau_aerosol_rangegate, &
-                           part_extinc,scatratio,part_scat,lidar_Ratio, &
-                           error_flag)
+  subroutine Feature_Detect_and_Properties(tau_aerosol_rangegate, layer_size, &
+       backscat_Particle, Layer_Loc,FP_Xtalk_factor_Estim,WorkingData, &
+       FP_Molecules_Only,FP_Measured, Molec_BackScat,m,Xtalk_detect, &
+       FP_Xtalk_factor,lidar_Ratio, Valid_Xtalk_Factor,Flag,error_flag)
     !  #[
+  
+    !
     ! PURPOSE
     ! =======
-    !   Atmosphere optical properties computation within a particle layer from 
-    !   the Fabry-Perot channel signal only.
-    !
-    !
-    ! ASSUMPTIONS
-    ! ===========
-    !   1. Particles within a layer are distributed homogeneously.
-    !   2. The particle layer is distributed over the bins, covering the layer, completely
-    !   3. The cross-talk calibration factor is known
-    !
-    !   Based on these assumptions, this routine can not determine the
-    !   distribution of the particle layer over the bins (layer location).
-    !   It is assumed that the layer is distributed over the complete bin.
-    !
-    !   The following optical parameters are determined
-    !   for each bin in the particle layer:
-    !
-    !   (1) Mean particle extinction (m^-1sr^-1) in the layer bins
-    !   (2) Scattering ratio in the layer bins
-    !   (3) Mean backscatter (m^-1sr^-1) in the layer bins
-    !   (4) An estimate of the lidar ratio (sr)
-    !
-    !   NOTE:
-    !   =====
-    !   The exact top and bottom of the layer can not be determined from the FP
-    !   signal only. Additional knowledge/assumption is required,
-    !   see Atmos_OptProp_FP_Only_Advanced()
+    !   Detect particle layers and calculate its properties.
+    !   Two options for retrieval are implemented:
+    !      a. assuming a priori unknown X-talk factor
+    !      b. assuming a priori known X-talk factor
+    !   The following parameters are estimated for both above options:
+    !      1. Aeolus bins capturing the particle layer
+    !      2. total particle layer transmission
+    !      3. the fraction of Aeolus bins covered with particles
+    !      4. an estimate of particle backscatter inside the layer
+    !      For option (a):
+    !         5a. an estimate of the X-talk factor
+    !      For option (b):
+    !         5b. an estimate of the lidar ratio
     !
     ! METHOD
     ! ======
-    !   1. Particle extinction, sigma(i) in bin i is obtained from the input
-    !      particle transmission, tau_part(i):
-    !
-    !          sigma(i) = -log(tau_part(i))/R
-    !
-    !      with R the length of the laser beam through the atmosphere, i.e.
-    !      the bin size divided through the cosine of the local incidence angle.
-    !
-    !
-    !   2. The scattering ratio, rho, in bin i follows from the quotient of the measured 
-    !      FP signal in bin i, S(i), and the expected signal, S1(i), when assuming
-    !      no particles in bin i:
-    !
-    !                       S(i)         1
-    !         rho(i) = 1+ [ ----- * ----------- - 1 ] / X
-    !                       S1(i)   tau_part(i)
-    !
-    !      with tau_part(i) the one-way particle transmission in bin i and X the 
-    !      cross-talk calibration factor.
-    !
-    ! =================================================
- 
-! currently not used   
-!    TYPE(L1B_BRC_DataType) , intent(in)    :: L1B                      ! input
-
-    integer                , intent(in)    :: m   ! measurement number ! input
-    real(r8_)              , intent(in)    :: FP_Xtalk_factor          ! input
-    TYPE(WorkingDataType)  , intent(in)    :: WorkingData              ! input
-    real(r8_),dimension(24), intent(in)    :: FP_Molecules_Only        ! input
-    real(r8_),dimension(24), intent(in)    :: tau_particle_rangegate   ! input
-    real(r8_),dimension(24), intent(in)    :: tau_aerosol_rangegate    ! input
-    real(r8_),dimension(24), intent(inout) :: part_extinc              ! input/output
-    real(r8_),dimension(24), intent(inout) :: part_scat                ! input/output
-    real(r8_),dimension(24), intent(inout) :: lidar_Ratio              ! input/output
-    real(r8_),dimension(24), intent(inout) :: scatratio                ! input/output
-    integer                , intent(out)   :: error_flag               ! output
-    
-    ! local variables
-    integer   :: r
-    real(r8_) :: rangeGateTop,rangeGateBot,rangegate_size
-    real(r8_) :: incAngle,cos_incidence_angle
-    real(r8_) :: tau_thisbin,tau_prevbin
-    real(r8_) :: tau_aer_above,trans_part_layers_aboveADM
-    real(r8_) :: tau_layer,tau_aerosol
-    real(r8_) :: FP_molOnly_exp_signal_level
-    real(r8_) :: FP_obs_signal_level !,FP_exp_signal_level ! not used anymore
-    real(r8_) :: Press,PresshPa,Temp,mol_beta
-    real(r8_) :: lidar_ratio_default
-
-    ! =========================================================
-    
-    ! ====  1. Parameter settings
-    
-    ! default value for aersol lidar ratio (sr)
-    lidar_ratio_default = 40._r8_
-
-    ! =========================================================
-    
-    ! ====  2. Initiate
-    
-    ! Initiate total 1-way transmission of particle above the ADM vertical sampling
-    trans_part_layers_aboveADM = 1._r8_
-
-    ! init these prevent compilers to complain on uninitialized variables
-    tau_prevbin   = 0._r8_ 
-    tau_aer_above = 0._r8_ 
-
-    ! Loop over the range gates
-    Rangegateloop1: DO r=1,N_range_gates
-    
-       ! ====  1. Range gate definition
-    
-       rangeGateTop = WorkingData%Meas_Level_Data(m)%&
-                          RayleighMeas%RangeGate(r)%alt_top_from_geoid
-       rangeGateBot = WorkingData%Meas_Level_Data(m)%&
-                          RayleighMeas%RangeGate(r)%alt_bottom_from_geoid
-       
-       ! Incidence angle (in degrees) needed for bin size
-       incAngle = WorkingData%Meas_Level_Data(m)%&
-                      RayleighMeas%RangeGate(r)%IncAngle_bottom
-       if (near_zero(incAngle)) then
-          !print*,'Assuming incidence angle of 37.56 degrees'
-          incAngle = 37.56_r8_
-       endif
-       incAngle = incAngle*pi/180._r8_
-       cos_incidence_angle = cos(incAngle)  
-
-       rangegate_size = (rangeGateTop - rangeGateBot)/cos_incidence_angle
-       
-       ! ====  2. Check input particle transmission
-       
-       tau_layer   = tau_particle_rangegate(r)
-       tau_aerosol = tau_aerosol_rangegate(r)
-       tau_thisbin = missing_indicator_real
-       IF ( (.not. missing_real(tau_particle_rangegate(r))) .AND. & 
-            (.not. missing_real(tau_aerosol_rangegate(r))) ) THEN 
-          tau_thisbin = tau_layer*tau_aerosol
-       ELSE IF ( (.not. missing_real(tau_particle_rangegate(r))) .AND. & 
-                 (      missing_real(tau_aerosol_rangegate(r))) ) THEN 
-          tau_thisbin = tau_layer
-       ELSE IF ( (      missing_real(tau_particle_rangegate(r))) .AND. & 
-                 (.not. missing_real(tau_aerosol_rangegate(r))) ) THEN 
-          tau_thisbin = tau_aerosol  
-       END IF
-       
-       IF ( (.not. missing_real(tau_thisbin)) .AND. &
-            (tau_thisbin .gt. 0._r8_) ) THEN
-
-          ! ====  2. Particle extinction
-          part_extinc(r) = -log(tau_thisbin)/rangegate_size
-       END IF
-       
-       ! Remaining atmosphere optical properties can be determined only if
-       ! the cross-talk calibration factor is known and has a positive 
-       ! value (and thus not equal to zero).
-       IF ( (missing_real(FP_Xtalk_factor)) .OR. &
-            (FP_Xtalk_factor .le. 0._r8_) ) goto 100
-
-       ! total 1-way particle transmission from all layers above 
-       IF (r .eq. 1) THEN
-          tau_aer_above = trans_part_layers_aboveADM
-       ELSE          
-          tau_aer_above = tau_aer_above * tau_prevbin
-       END IF
-
-       IF (tau_aer_above .gt. 0._r8_) THEN
-
-          ! ====  3. Fabry-Perot expected signal assuming molecules only
-          !
-          !  this was determined by calling calc_FP_Molecules_Only()
-          FP_molOnly_exp_signal_level = FP_Molecules_Only(r)
-
-          IF (missing_real(FP_molOnly_exp_signal_level)) &
-               cycle Rangegateloop1
-
-          IF (FP_molOnly_exp_signal_level .le. 0._r8_) THEN
-             IF (scientific_debug) THEN
-               print *,"error in Calc_Extinction():"
-               print *,"invalid value for FP_molOnly_exp_signal_level: ",&
-                      FP_molOnly_exp_signal_level
-             END IF
-             error_flag = error_programming
-             return
-          END IF
-   
-          ! ====  4. Fabry-Perot measured signal (sum of channels A and B from L1B)
-          !
-          FP_obs_signal_level = &
-             WorkingData%Meas_Level_Data(m)%&
-                 RayleighMeas%RangeGate(r)%obs_signal_level
-
-          IF (missing_real(FP_obs_signal_level)) &
-              cycle Rangegateloop1
-       
-          ! Expected signal on Fabry-Perot, given aerosol 
-          ! and particle (cloud) layer transmission aloft and assuming no 
-          ! aerosol transmission in the current layer.
-       
-          ! JK: this result seems no longer used
-          !FP_exp_signal_level = FP_molOnly_exp_signal_level &
-          !                      * tau_aer_above**2
-
-          IF (.not. missing_real(tau_thisbin)) THEN
-
-             ! ====  5. compute backscatter ratio
-
-             ! GJM 22/1/2008; I am not sure if this is correct
-             !scatratio(r) = 1._r8_ + &
-             !               ( (FP_obs_signal_level/FP_exp_signal_level) & 
-             !                /tau_thisbin - 1._r8_) / FP_Xtalk_factor
-
-             ! CHECK. Value less than 1 is invalid.
-             !IF (scatratio(r) .lt. 1._r8_) &
-             !    scatratio(r) = missing_indicator_real
-
-             ! ====  6. particle backscatter
-             !
-             ! Particle backscatter is determined from the scattering ratio
-             ! and estimated molecular backscatter from atmosphere pressure 
-             ! and temperature
-     
-             ! == 6.1 Molecular backscatter from pressure and temperature  
-             Press = WorkingData%Meas_Level_Data(m)%&
-                            RayleighMeas%RangeGate(r)%P
-             Temp  = WorkingData%Meas_Level_Data(m)%&
-                            RayleighMeas%RangeGate(r)%T       
-             IF (.not. missing_real(Press)) THEN
-                ! Convert pressure from Pa -> hPa
-                PresshPa=Press/100._r8_
-             ELSE
-                PresshPa = missing_indicator_real
-             END IF
-             IF ( (.not. missing_real(PresshPa)) .AND. &
-                  (.not. missing_real(Temp)) ) THEN
-                mol_beta = calc_molecular_backscatter(PresshPa,Temp)
-             ELSE
-                mol_beta = missing_indicator_real
-             END IF
-
-             !IF ( (.not. missing_real(scatratio(r))) .AND. &
-             !     (.not. missing_real(mol_beta)) ) &
-             IF ( (.not. missing_real(part_extinc(r))) .AND. &
-                  (.not. missing_real(mol_beta)) ) THEN
-                !part_scat(r) = (scatratio(r)-1._r8_)*mol_beta
-                part_scat(r) = part_extinc(r)/lidar_ratio_default
-                scatratio(r) = 1._r8_ + part_scat(r)/mol_beta
-             END IF
-
-             ! Set physically unrealistic negative particle backscatter to missing
-             !IF (part_scat(r) .lt. 0._r8_) part_scat(r) = missing_indicator_real
-
-             ! ====  5. backscatter-to-extinction ratio
-
-             IF ( (.not. missing_real(part_extinc(r))) .AND. &
-                  (.not. missing_real(part_scat(r))) ) THEN
-                !IF (part_scat(r) .gt. 1.E-13_r8_) &
-                    lidar_Ratio(r) = part_extinc(r)/part_scat(r)
-                ! Set physically unrealistic negative backscatter-to-extinction 
-                ! ratios to missing
-                IF (lidar_Ratio(r) .lt. 0._r8_) &
-                     lidar_Ratio(r) = missing_indicator_real
-             END IF
-          END IF    !  .not. missing_real(tau_thisbin)       
-       END IF       !  tau_aer_above .gt. 0._r8_       
-       tau_prevbin = tau_thisbin
-       
-100    continue       
- 
-    END DO Rangegateloop1
-    
-  end subroutine Atmos_OptProp_FP_Only
-    !  #]
-  subroutine Atmos_OptProp_FP_Only_Advanced(WorkingData,m, &
-                           calibration_and_solid_angle,FP_Xtalk_factor, &
-                           tau_part_total_and_Xtalk,tau_particle_rangegate,Xtalk_detect, &
-!                           tau_aerosol_rangegate,&
-                           part_extinc,part_scat, &
-                           lidar_Ratio,scatratio,Layer_loc,error_flag)
-    !  #[
-    ! PURPOSE
-    ! =======
-    !   More advanced atmosphere optical properties computation from the 
-    !   Fabry-Perot (FP) channel signal than in Feature_Detect_FP_Only()
-    !   and Atmos_OptProp_FP_Only().
-    !   In the latter, it was assumed that particles are distributed homogeneously 
-    !   over the complete bin(s). However, in case that the particle layers extends
-    !   over two bins or more, an estimate of the layer top and bottom is
-    !   obtained.
-    !   is known, the measured FP signal gives additional information on the 
-    !   distribution of the particle (cloud) layer over the bins.
-    !   In addition, the mean particle backscatter in the bins in the particle
-    !   layer and the lidar ratio (sr) can be determined.
-    !
-    ! ASUMPTIONS
-    ! ==========
-    !   1. Particles within a layer are homogeneously distributed.
-    !   2. The cross-talk calibration factor is known
-    !      If this factor is not known it can be determined from co-located
-    !      Mie and Rayleigh bins!
-    !
-    !   Based on these assumptions, this routine determines
-    !
-    !   (1) Relative distribution of the particle layer over the bins 
-    !       containing the layer.
-    !   (2) The layer top and bottom
-    !   (2) Particle transmission in the layer bins
-    !   (3) Mean backscatter (m^-1sr^-1) in the layer bins
-    !   (4) Scattering ratio in the layer bins using (3)
-    !   (5) The lidar ratio (sr)
-    !
-    !
-    ! METHOD
-    ! ======
-    !   1. Find the particle layers from the binary array, Xtalk_detect, containing 
-    !      ones in bins where cross-talk has been detected in the FP signal.
-    !      see routine Feature_Detect_FP_Only()
-    !   2. If a layer is found, step into subroutine OptProp_FP_Only().
-    !
-    !
-    ! =================================================
-
-! currently not used    
-!    TYPE(L1B_BRC_DataType) , intent(in)    :: L1B                       ! input
-
-    integer                , intent(in)    :: m   ! measurement number  ! input
-    real(r8_)              , intent(in)    ::calibration_and_solid_angle! input
-    real(r8_)              , intent(in)    :: FP_Xtalk_factor           ! input
-    real(r8_),dimension(24), intent(in)    :: tau_part_total_and_Xtalk  ! input
-    real(r8_),dimension(24), intent(inout) :: tau_particle_rangegate    ! input/output
-    integer,  dimension(24), intent(in)    :: Xtalk_detect              ! input
-    TYPE(WorkingDataType)  , intent(in)    :: WorkingData               ! input
-! never used
-!    real(r8_),dimension(24), intent(in)    :: tau_aerosol_rangegate     ! input
-    real(r8_),dimension(24), intent(inout) :: part_extinc               ! input/output
-    real(r8_),dimension(24), intent(inout) :: part_scat                 ! input/output
-    real(r8_),dimension(24), intent(inout) :: lidar_Ratio               ! input/output
-    real(r8_),dimension(24), intent(inout) :: scatratio                 ! input/output
-    real(r8_),dimension(24,2), intent(inout) :: Layer_loc               ! input/output
-    integer                , intent(out)   :: error_flag                ! output
-    
-    ! local variables
-    logical :: Layer_found
-    integer :: r
-    integer :: bin1,bin2,nuo_bins
-
-    ! =========================================================
-    
-    ! ====  1. Parameter settings
-    
-    ! =========================================================
-    
-    ! ====  2. Initiate
-    
-    Layer_found = .false.
-    
-    ! ====  3. Find particle layers and determine their optical properties
-    !
-    ! NOTE. The particle layer optical properties can be determined only if
-    !       the layer transmission is known. 
-       
-    ! Loop over the range gates
-    Rangegateloop1: DO r=1,N_range_gates
-    
-       IF ( (Xtalk_detect(r) .eq. 1) .AND. &
-            (.not. missing_real(tau_particle_rangegate(r))) ) THEN
-          IF (.not. Layer_found) THEN
-             ! bin containing layer top found
-             Layer_found = .true.
-             bin1 = r
-          END IF
-       ELSE
-         IF (Layer_found) THEN
-            ! bin containing layer bottom found
-            bin2 = r-1
-            nuo_bins = bin2-bin1+1
-            IF (nuo_bins .gt. 0) THEN
-               call OptProp_FP_Only(WorkingData,m, &
-                           calibration_and_solid_angle, &
-                           tau_particle_rangegate, & !tau_aerosol_rangegate, &
-                           tau_part_total_and_Xtalk,FP_Xtalk_factor,bin1,bin2, &
-                           part_extinc,part_scat,scatratio,lidar_Ratio, &
-                           Layer_Loc,error_flag)
-            END IF
-            Layer_found = .false.
-         END IF
-      END IF
- 
-    END DO Rangegateloop1
-    
-  end subroutine Atmos_OptProp_FP_Only_Advanced
-    !  #]
-  subroutine Atmos_OptProp_FP_Only_No_Xtalk(WorkingData,FP_Molecules_Only,m, &
-                tau_aerosol_rangegate,part_extinc,Layer_loc,error_flag)
-    !  #[
-    ! PURPOSE
-    ! =======
-    !   Atmosphere particle optical properties computation in case of no
-    !   cross-talk in the Fabry-Perot channel.
-    !
-    !
-    ! ASSUMPTIONS
-    ! ===========
-    !   1. Particles within a layer are distributed homogeneously.
-    !   2. Assumptions have to be made, depending on the number of bins in the 
-    !      particle layer
-    !      2a) Layer extends over one bin: particles are distributed homogeneously
-    !          over the complete bin
-    !      2b) Layer extends over 2 bins. The relative distribution of the layer over
-    !          the bins can be determined. It is assumed that the bin with largest
-    !          signal loss is fully covered with particles.
-    !      2c) Layer extends over more than 2 bins. The top and bottom bin are 
-    !          treated as in 3b). Intermediate bins are fully covered with particles
-    !          and have equal transmission.
-    !
-    !
-    !   Based on these assumptions, the following optical parameters are determined
-    !   for each bin in the particle layer:
-    !
-    !   (1) Mean particle extinction (m^-1sr^-1) in the layer bins
-    !   (2) particle top and bottom
-    !
-    !   NOTE
-    !   ====
-    !   Without additional assumptions, particle backscatter, the scattering ratio
-    !   and the lidar ratio can not be determined.
-    !
-    !
-    ! METHOD
-    ! ======
-    !   1. Run routine Trans_Aerosol_FP_Only() to determine particle transmission
-    !   2. Detect particle layers through a threshold on particle transmission
-    !   3. Depending on the number of bins covering the particle layer, the
-    !      particle top and bottom can be determined 
-    !
-    !   4. Particle extinction, sigma(i) in bin i is obtained from the input
-    !      particle transmission, tau_part(i):
-    !
-    !      sigma(i) = -log(tau_part(i))/R
-    !
-    !      with R the length of the laser beam through the atmosphere, i.e.
-    !      the bin size divided through the cosine of the local incidence angle.
-    !
-    !
-    !
-    ! =================================================
- 
-! currently not used   
-!    TYPE(L1B_BRC_DataType) , intent(in)    :: L1B                       ! input
-
-    integer                , intent(in)    :: m   ! measurement number  ! input
-    TYPE(WorkingDataType)  , intent(in)    :: WorkingData               ! input
-    real(r8_),dimension(24), intent(in)    :: FP_Molecules_Only         ! input
-    real(r8_),dimension(24), intent(inout) :: tau_aerosol_rangegate     ! input/output
-    real(r8_),dimension(24), intent(inout) :: part_extinc               ! input/output
-    real(r8_),dimension(24,2), intent(inout) :: Layer_loc               ! input/output
-    integer                , intent(out)   :: error_flag                ! output
-    
-    ! local variables
-    logical   :: Layer_found
-    integer   :: r
-    integer   :: bin1,bin2,nuo_bins,bin1_1,bin2_1
-    real(r8_),dimension(24)   :: tau_particle_rangegate
-    integer,  dimension(24) :: Xtalk_detect
-    real(r8_) :: rangeGateTop,rangeGateBot,rangegate_size
-    real(r8_) :: incAngle,cos_incidence_angle
-    real(r8_) :: tau_thisbin
-    real(r8_) :: rangegate_size1,rangegate_size2
-    real(r8_) :: tau_part_thresh,Xtalk_thresh,fraction_quotient
-    real(r8_) :: f_bin1,f_bin2
-    real(r8_) :: layer_top,layer_bottom
-
-    ! =========================================================
-    
-    ! ====  1. Parameter settings
-
-    ! init to prevent compilers from complaining about uninitialized variables
-    rangegate_size1 = 0._r8_
-    layer_top       = 0._r8_
-    layer_bottom    = 0._r8_
-
-    ! Particle transmission threshold
-    ! Just a choice (noise dependent).
-    tau_part_thresh = 0.95_r8_
-    
-    ! Particle transmission threshold exceeding the value of 1, suggesting
-    ! cross-talk in FP signal
-    ! Just a choice (noise dependent).
-    Xtalk_thresh = 1.1_r8_
-    
-    ! ====  2. Initiate
-    
-    !part_extinc(:) = missing_indicator_real
-
-    ! =========================================================
-    
-    ! ====  3. Determine particle transmission
-    
-    ! Assume no earlier detected particle layers
-    tau_particle_rangegate(:) = missing_indicator_real
-    
-    Rangegateloop1: DO r=1,N_range_gates
-       Xtalk_detect(r) = 0
-    END DO Rangegateloop1
-    
-    ! May be kPow should be 1 in Trans_Aerosol_FP_Only ??
-    ! Check this later
-    call Trans_Aerosol_FP_Only(WorkingData,FP_Molecules_Only,m, &
-                               tau_particle_rangegate,Xtalk_detect, &
-                               tau_aerosol_rangegate,error_flag)
-    
-    ! ====  4. Find particle layers and determine its optical properties
-    
-    Layer_found = .false.
-    bin1 = -1 ! JK: added missing initialisation
-    bin2 = -1 ! JK: added missing initialisation
-
-    ! Loop over the range gates
-    Rangegateloop2: DO r=1,N_range_gates
-    
-       tau_thisbin = tau_aerosol_rangegate(r)
-       
-       IF (tau_thisbin .gt. Xtalk_thresh) THEN
-          ! Cross-talk detected but not expected!!
-          ! Stop further processing
-          IF (scientific_debug) THEN
-            print *,"warning in Atmos_OptProp_FP_Only_No_Xtalk():"
-            print *,"Cross-talk detected but not expected "
-          END IF
-          goto 100
-       END IF
-    
-       ! ====  5. Range gate definition
-    
-       rangeGateTop = WorkingData%Meas_Level_Data(m)%&
-                          RayleighMeas%RangeGate(r)%alt_top_from_geoid
-       rangeGateBot = WorkingData%Meas_Level_Data(m)%&
-                          RayleighMeas%RangeGate(r)%alt_bottom_from_geoid
-       
-       ! Incidence angle (in degrees) needed for bin size
-       incAngle = WorkingData%Meas_Level_Data(m)%&
-                         RayleighMeas%RangeGate(r)%IncAngle_bottom
-       if (near_zero(incAngle)) then
-          !print*,'Assuming incidence angle of 37.56 degrees'
-          incAngle = 37.56_r8_
-       endif
-       incAngle = incAngle*pi/180._r8_
-       cos_incidence_angle = cos(incAngle)
-
-       rangegate_size = (rangeGateTop - rangeGateBot)/cos_incidence_angle
-       
-       ! ====  6. Particle extinction
-    
-       IF ( (.not. missing_real(tau_thisbin)) .AND. &
-            (tau_thisbin .gt. 0._r8_) ) &
-            part_extinc(r) = -log(tau_thisbin)/rangegate_size
-       
-       ! ====  7. Layer detection
-       IF (tau_thisbin .le. tau_part_thresh) THEN
-          IF (.not. Layer_found) THEN
-             ! bin containing layer top found
-             Layer_found = .true.
-             bin1 = r
-             rangegate_size1 = rangegate_size
-          END IF
-       ELSE
-         IF (Layer_found) THEN
-            ! bin containing layer bottom found
-            bin2 = r-1
-            rangegate_size2 = rangegate_size
-
-            nuo_bins = bin2-bin1+1
-
-            IF (nuo_bins .le. 0) THEN
-               IF (scientific_debug) THEN
-                 print *,"error in Atmos_OptProp_FP_Only_No_Xtalk():"
-                 print *,"programming error, nuo_bins le 0 ",nuo_bins
-               END IF
-               error_flag = error_programming
-               return
-            ELSE IF (nuo_bins .eq. 1) THEN
-               ! Location of particle layer can not be determined
-               ! Assume that layer is distributed over complete bin
-
-               ! ===  Layer location    
-               layer_top = WorkingData%Meas_Level_Data(m)%&
-                           RayleighMeas%RangeGate(bin1)%alt_bottom_from_geoid
-               layer_bottom = WorkingData%Meas_Level_Data(m)%&
-                              RayleighMeas%RangeGate(bin2)%alt_top_from_geoid
-            ELSE IF (nuo_bins .eq. 2) THEN
-               fraction_quotient = (log(tau_aerosol_rangegate(bin1)) &
-                                 /  log(tau_aerosol_rangegate(bin2)) ) &
-                                 * (rangegate_size2/rangegate_size1)
-
-               IF (fraction_quotient .lt. 1._r8_) THEN
-                  ! most particles in lower bin
-                  f_bin2 = 1._r8_
-                  f_bin1 = f_bin2 * fraction_quotient
-               ELSE
-                  ! most particles in lower bin
-                  f_bin1 = 1._r8_
-                  f_bin2 = f_bin1/fraction_quotient
-               END IF
-               layer_top = WorkingData%Meas_Level_Data(m)%&
-                    RayleighMeas%RangeGate(bin1)%alt_bottom_from_geoid &
-                    + f_bin1 * (WorkingData%Meas_Level_Data(m)%&
-                           RayleighMeas%RangeGate(bin1)%alt_top_from_geoid &
-                    - WorkingData%Meas_Level_Data(m)%&
-                    RayleighMeas%RangeGate(bin1)%alt_bottom_from_geoid)
-   
-               layer_bottom = WorkingData%Meas_Level_Data(m)%&
-                    RayleighMeas%RangeGate(bin2)%alt_top_from_geoid &
-                    - f_bin2 * (WorkingData%Meas_Level_Data(m)%&
-                    RayleighMeas%RangeGate(bin2)%alt_top_from_geoid &
-                    - WorkingData%Meas_Level_Data(m)%&
-                    RayleighMeas%RangeGate(bin2)%alt_bottom_from_geoid)
-
-            ELSE
-               ! ===  Range of bin next after bin1
-               bin1_1 = bin1+1
-               rangeGateTop = WorkingData%Meas_Level_Data(m)%&
-                    RayleighMeas%RangeGate(bin1_1)%alt_top_from_geoid
-               rangeGateBot = WorkingData%Meas_Level_Data(m)%&
-                    RayleighMeas%RangeGate(bin1_1)%alt_bottom_from_geoid
-       
-               ! Incidence angle (in degrees) needed for bin size
-               incAngle = WorkingData%Meas_Level_Data(m)%&
-                             RayleighMeas%RangeGate(bin1_1)%IncAngle_bottom
-               if (near_zero(incAngle)) then
-                  !print*,'Assuming incidence angle of 37.56 degrees'
-                  incAngle = 37.56_r8_
-               endif
-               incAngle = incAngle*pi/180._r8_
-               cos_incidence_angle = cos(incAngle)
-
-               rangegate_size = (rangeGateTop - rangeGateBot)/cos_incidence_angle
-
-               fraction_quotient = (log(tau_aerosol_rangegate(bin1)) &
-                                  / log(tau_aerosol_rangegate(bin1_1)) ) &
-                                  * (rangegate_size/rangegate_size1)
-
-               layer_top = WorkingData%Meas_Level_Data(m)%&
-                    RayleighMeas%RangeGate(bin1)%alt_bottom_from_geoid &
-                    + fraction_quotient &
-                    * (WorkingData%Meas_Level_Data(m)%&
-                    RayleighMeas%RangeGate(bin1)%alt_top_from_geoid  &
-                    - WorkingData%Meas_Level_Data(m)%&
-                    RayleighMeas%RangeGate(bin1)%alt_bottom_from_geoid)
-
-               ! ===  Range of bin before bin2
-               bin2_1 = bin2-1
-               rangeGateTop = WorkingData%Meas_Level_Data(m)%&
-                    RayleighMeas%RangeGate(bin2_1)%alt_top_from_geoid 
-               rangeGateBot = WorkingData%Meas_Level_Data(m)%&
-                    RayleighMeas%RangeGate(bin2_1)%alt_bottom_from_geoid 
-       
-               ! Incidence angle (in degrees) needed for bin size
-               incAngle = WorkingData%Meas_Level_Data(m)%&
-                             RayleighMeas%RangeGate(bin2_1)%IncAngle_bottom
-               if (near_zero(incAngle)) then
-                  !print*,'Assuming incidence angle of 37.56 degrees'
-                  incAngle = 37.56_r8_
-               endif
-               incAngle = incAngle*pi/180._r8_
-               cos_incidence_angle = cos(incAngle)
-
-               rangegate_size = (rangeGateTop - rangeGateBot)/cos_incidence_angle
-
-               fraction_quotient = (log(tau_aerosol_rangegate(bin2)) &
-                                  / log(tau_aerosol_rangegate(bin2_1)) ) &
-                                  * (rangegate_size/rangegate_size2)
-
-               layer_bottom = WorkingData%Meas_Level_Data(m)%&
-                    RayleighMeas%RangeGate(bin2)%alt_top_from_geoid  &
-                    - fraction_quotient &
-                    * (WorkingData%Meas_Level_Data(m)%&
-                    RayleighMeas%RangeGate(bin2)%alt_top_from_geoid  &
-                    - WorkingData%Meas_Level_Data(m)%&
-                    RayleighMeas%RangeGate(bin2)%alt_bottom_from_geoid )
-            
-            END IF ! nuo_bins
-            Layer_Loc(bin1,1) = layer_top
-            Layer_Loc(bin2,1) = layer_bottom
-            Layer_found = .false.
-         END IF ! Layer_found  
-       END IF ! tau_aerosol_rangegate threshold
-    END DO Rangegateloop2
-    
-100 continue
-
-  end subroutine Atmos_OptProp_FP_Only_No_Xtalk
-    !  #]
-  subroutine OptProp_FP_Only(WorkingData,m, &
-                           calibration_and_solid_angle, &
-                           tau_particle_rangegate,&!tau_aerosol_rangegate, &
-                           s_profile,FP_Xtalk_factor,bin1,bin2, &
-                           part_extinc,part_scat,scatratio,lidar_Ratio, &
-                           Layer_Loc,error_flag)
-    !  #[
-    ! PURPOSE
-    ! =======
-    !   Estimate the top and bottom of detected particle layers, if any,
-    !   and the particle optical properties inside the layer, using the
-    !   particle layer transmission as input. The transmission of the particle
-    !   layer is obtained from routine Feature_Detect_FP_Only()
-    !
-    ! BACKGROUND
-    ! ==========
-    !   In case of an isolated particle layer (e.g. cirrus or aerosol layer) 
-    !   that is extending over more than one range bin, the altitudes of the
-    !   layer top and bottom can determined from the FP signal when assuming a 
-    !   homogeneous cloud backscatter throughout the cloud. The particle
-    !   layer should extend over at least two range bins. If the layer is within
-    !   one range bin, the layer top and bottom cannot be obtained rom the FP signal.
-    !
-    !   Suppose, a cirrus layer extends over two bins. The cirrus covers only
-    !   part of both bins, i.e. the lower part of the top bin and the upper part 
-    !   of the bottom bin.
-    !   Cross talk is detected in both bins. The homogeneity assumption states
-    !   that particle backscatter and transmission are constant throughout the 
-    !   particle layer.
-    !   However, different amplitudes of the measured FP signals in both bins indicates
-    !   a difference in the amount of particles in both bins. Because the the layer is
-    !   homogeneous this means that the layer fraction in both bins differ.
-    !   Different amplitudes of the measured signals (corrected for transmission loss)
-    !   provide information on the layer location within the two bins.
-    !
-    ! ASSUMPTIONS
-    ! ===========
-    !   1. Particles within a layer are homogeneously distributed.
-    !   2. The cross-talk calibration factor is known
-    !      If this factor is not known it can be determined from co-located
-    !      Mie and Rayleigh bins!  
-    !
-    !
-    ! METHOD
-    ! ======
-    !   Solving the lidar equation, including the cross calibration factor in the
-    !   FP signal.
-    !
-    !   Depending on the number of bins covering the layer:
-    !
-    !     * 1 bin
-    !     Layer top and bottom can not be determined. It is assumed that the
-    !     layer extends over the complete bin
-    !
-    !     * 2 bins
-    !     The relative fraction of the layer in both bins can be determined by
-    !     solving the lidar equation, including the cross calibration factor in the
-    !     FP signal.
-    !
-    !     * 3 bins
-    !     The layer top and bottom can be determined explicitly by solving 3
-    !     equations with 3 unknowns. The solution is obtained through an 
-    !     exhaustive search.
-    !
-    !     * 4 bins or more
-    !     The layer top and bottom can be determined explicitly by solving 
-    !     Nbins (>=4) equations with 3 unknowns. Aleast squares solution may reduce
-    !     noise in the parameter estimates. Currently, this is not implemented.
-    !     Instead, the solution is obtained through an exhaustive search.
-    !
-    !   In addition to the layer top and bottom the following parameters are obtained
-    !
-    !   1) mean particle backscatter in the layer bin(s)
-    !   2) particle extinction
-    !   3) mean scattering ratio in the layer bins 
-    !   4) lidar ratio
-    !
+    !   [to be described]
     !
     ! IMPLEMENTATION
     ! ==============
-    !   See documentation
+    !   1) detect particle layers in the profile
+    !   2) if detected, calculate the particle layer properties.
     !
-    ! =================================================
- 
-!never used   
-!    TYPE(L1B_BRC_DataType) , intent(in)    :: L1B                         ! input
+    ! INPUT
+    ! =====
+    !   retrieved aerosol transmission profile from assuming no X-talk
+    !   (routine Trans_Aerosol_FP_Only)
+    !
+    ! ======================================================
 
-    integer                , intent(in)    :: m   ! measurement number    ! input
-    real(r8_)              , intent(in)    :: calibration_and_solid_angle ! input
-    TYPE(WorkingDataType)  , intent(in)    :: WorkingData                 ! input
-! currently not used
-!    real(r8_),dimension(24), intent(in)    :: tau_aerosol_rangegate       ! input
-    real(r8_),dimension(24), intent(in)    :: s_profile                   ! input
-    real(r8_),dimension(24), intent(inout) :: tau_particle_rangegate      ! input/output
-    real(r8_),dimension(24,2), intent(inout) :: Layer_Loc                 ! input/output
-    real(r8_),dimension(24), intent(inout) :: part_extinc                 ! input/output
-    real(r8_),dimension(24), intent(inout) :: part_scat                   ! input/output
-    real(r8_),dimension(24), intent(inout) :: lidar_Ratio                 ! input/output
-    real(r8_),dimension(24), intent(inout) :: scatratio                   ! input/output
-    real(r8_)              , intent(in)    :: FP_Xtalk_factor             ! input
-    integer                , intent(in)    :: bin1                        ! input
-    integer                , intent(in)    :: bin2                        ! input
-    integer                , intent(out)   :: error_flag                  ! output
-    
+    real(r8_),dimension(24), intent(inout) :: tau_aerosol_rangegate     ! input/output
+    integer,  dimension(24), intent(inout) :: Xtalk_detect              ! input/output
+    real(r8_),dimension(24), intent(inout) :: layer_size                ! input/output
+    real(r8_),dimension(24), intent(inout) :: backscat_Particle        ! input/output
+    real(r8_),dimension(24), intent(inout) :: FP_Xtalk_factor_Estim    ! input/output
+    real(r8_),dimension(24), intent(inout) :: lidar_Ratio              ! input/output
+    real(r8_),dimension(24,2), intent(out) :: Layer_Loc                ! output
+    integer  ,dimension(24,3), intent(out) :: Flag                     ! output
+    real(r8_),dimension(24), intent(in)    :: Molec_BackScat           ! input
+    real(r8_),dimension(24), intent(in)    :: FP_Molecules_Only        ! input
+    integer                , intent(in)    :: m   ! measurement number ! input
+    TYPE(WorkingDataType)  , intent(in)    :: WorkingData              ! input
+    integer                , intent(out)   :: error_flag               ! output
+    real(r8_),dimension(24), intent(out)   :: FP_Measured              ! output
+    real(r8_)              , intent(inout) :: FP_Xtalk_factor          ! input/output
+    logical                , intent(inout) :: Valid_Xtalk_Factor       ! input/output
+
     ! local variables
-    integer   :: r,fr1,fr2
-    integer   :: nuo_bins
-    integer   :: nuo_frac_steps1,nuo_frac_steps2
-    real(r8_),dimension(24) :: S_FP_conv,RangeSize,MolBeta,TauMolBin
-    real(r8_) :: rangeGateTop,rangeGateBot,rangegate_size
-    real(r8_) :: incAngle,cos_incidence_angle
-    real(r8_) :: tau_thisbin
-    real(r8_) :: tau_aer_above,tau_above,trans_part_layers_aboveADM
-    real(r8_) :: tau_mol_layer_above,tau_top_bin,tau,tau_estimate
-    real(r8_) :: tau_layer,tau_aerosol,tau_prev
-    real(r8_) :: Press,PresshPa,Temp,mol_beta
-    real(r8_) :: FP_obs_signal_level
-    real(r8_) :: f1,f2,f3,f1_opt,f2_opt,f3_opt,f_wiggle,f_hat
-    real(r8_) :: S,S_i,S_i1,S_i2,S_i3
-    real(r8_) :: bs,bs_range,bs_layer,bs_Xtalk
-    real(r8_) :: tau_i1,tau_i2,tau_i3
-    real(r8_) :: mol_sigma,tau_mol_bin
-    real(r8_) :: lidarRatio
-    real(r8_) :: tau_mol_above,tau_layer_above
-    real(r8_) :: err,err_Mn
-    real(r8_) :: satRange,RayCal,calib_bin
-    real(r8_) :: layer_top,layer_bottom
-    real(r8_) :: frac1_Mn,frac1_Mx,frac2_Mn,frac2_Mx,frac_step
-    real(r8_) :: dRange,dRange_intermed
-    
+    logical   :: detect,Known_Lidar_Ratio
+    integer   :: r,r1,first_bin,last_bin
+    real(r8_) :: cross_talk_margin
+    real(r8_) :: tau_layer
+    real(r8_) :: tau_above,FP_exp_signal_level
+    real(r8_) :: rangegate_size,part_scat
+    real(r8_) :: cross_talk_min_tau, cross_talk_max_tau
+    character(len=25) :: txt_first_bin, txt_last_bin
+    character(len=50) :: txt_tau_layer
+
     !
     ! =========================================================
-    
-    ! ====  1. Initiate
-    
-    ! init to prevent compilers from complaining about uninitialized variables
-    tau_mol_above = 0._r8_
-    tau_layer = 0._r8_
-    f1_opt = 0._r8_
-    f2_opt = 0._r8_
 
-    S_FP_conv(:) = missing_indicator_real
-    RangeSize(:) = missing_indicator_real
-    MolBeta(:)   = missing_indicator_real
-    
-    ! Initiate total 1-way transmission of particle above the ADM vertical sampling
-    trans_part_layers_aboveADM = 1._r8_
-    
-    ! Initiate particle transmission above the current layer
-    tau_aer_above = trans_part_layers_aboveADM   
-    
-    ! ====  2. Parameter settings
-    
-    ! The cross-talk calibration factor
-    ! If this value is missing, then it could be computed from a collocated
-    ! Mie-FP signal. This is TBD. For now we stop further processing and 
-    ! jump to the end of the routine.
-    IF ( missing_real(FP_Xtalk_factor)) goto 500
-    
-    ! number of bins covering the particle layer
-    nuo_bins = bin2-bin1+1
-    
-    ! Check bin1. It's value should be larger than 1
-    IF (bin1 .le. 1) goto 500
-    
-  
-    ! ====  3. One-way particle and molecular transmission
-    !          above the particle layer
-    
-    ! First loop over the bins above the top of the detected layer
-    Rangegateloop1: DO r=1,bin1-1
-    
-       ! ====  3.1 Length of laser beam through atmosphere
-    
-       incAngle = WorkingData%Meas_Level_Data(m)%&
-                      RayleighMeas%RangeGate(r)%IncAngle_bottom
-       IF ( missing_real(incAngle)) goto 500
+    ! ===== 0. Initiate
 
-       incAngle = incAngle*pi/180._r8_
-       cos_incidence_angle = cos(incAngle)
-    
-       rangeGateTop = WorkingData%Meas_Level_Data(m)%&
-                          RayleighMeas%RangeGate(r)%alt_top_from_geoid 
-       rangeGateBot = WorkingData%Meas_Level_Data(m)%&
-                          RayleighMeas%RangeGate(r)%alt_bottom_from_geoid 
+    Rangegateloop0: DO r=1,N_range_gates
+       layer_size(r)            = missing_indicator_real
+       backscat_Particle(r)     = missing_indicator_real
+       FP_Xtalk_factor_Estim(r) = FP_Xtalk_factor
+    END DO Rangegateloop0
 
-       IF ( (missing_real(rangeGateTop)) .OR. & 
-            (missing_real(rangeGateBot)) ) goto 500
-    
-       rangegate_size = (rangeGateTop - rangeGateBot) &
-                      /  cos_incidence_angle
+    Flag(:,:) = -1
 
-       ! ====  3.2 Atmosphere pressure and temperature
+    ! The lidar ratio is known only for known aerosol/cloud type.
+    ! So far we have no a priori information on cloud and aerosol type.
+    Known_Lidar_Ratio = .false.
        
-       Press = WorkingData%Meas_Level_Data(m)%RayleighMeas%RangeGate(r)%P
-       Temp  = WorkingData%Meas_Level_Data(m)%RayleighMeas%RangeGate(r)%T    
-       IF (.not. missing_real(Press)) THEN
-          ! Convert pressure from Pa -> hPa
-          PresshPa=Press/100._r8_
-       ELSE
-          PresshPa = missing_indicator_real
-       END IF
-       
-       ! Stop if missing temperature and/or pressure
-       IF (missing_real(PresshPa)) goto 500
-       IF (missing_real(Temp))     goto 500
-       
-       ! ====  3.3 Molecular backscatter and transmission
-       
-       mol_beta  = calc_molecular_backscatter(PresshPa,Temp)
-       mol_sigma = calc_molecular_extinction(PresshPa,Temp)
-       ! one-way molecular transmission in current bin
-       tau_mol_bin = exp(-mol_sigma*rangegate_size)
-       
-       ! ====  3.4 One-way particle and molecular transmission
-          
-       ! ====  3.4.1  particle transmission
-       
-       ! If there are no particles outside the particle layers then 
-       ! the total particle transmission equals that of the
-       ! layer transmission.
-       ! If there is substantial aerosol outside the layers then
-       ! this should also be taken into account and then it is better
-       ! to use s_profile than tau_particle_rangegate
- 
-       tau_layer_above = tau_particle_rangegate(r)
-       ! Aerosol transmission is contaminated with noise. For now
-       ! ignore the aerosol transmission outside particle layers.
-       tau_aerosol = 1._r8_ ! tau_aerosol_rangegate(r)
-       tau_thisbin = missing_indicator_real
-       IF ( (.not. missing_real(tau_layer_above)) .AND. & 
-            (.not. missing_real(tau_aerosol)) ) THEN 
-          tau_thisbin = tau_layer_above*tau_aerosol
-       ELSE IF ( (.not. missing_real(tau_layer_above)) .AND. & 
-                 (      missing_real(tau_aerosol)) ) THEN 
-          tau_thisbin = tau_layer_above
-       ELSE IF ( (      missing_real(tau_layer_above)) .AND. & 
-                 (.not. missing_real(tau_aerosol)) ) THEN 
-          tau_thisbin = tau_aerosol  
-       END IF
-       
-       IF (.not. missing_real(tau_thisbin)) &
-            tau_aer_above = tau_aer_above * tau_thisbin
-       
-       ! ====  3.4.2  molecular transmission         
-       
-       ! molecular transmission in layers above the current particle layer
-       IF (r .eq. 1) THEN
-          tau_mol_above = tau_mol_bin
-       ELSE
-          tau_mol_above = tau_mol_above * tau_mol_bin
-       END IF
-   
+    ! ====  1. Parameter settings
+
+    ! TODO: JOS: see if this needs to be moved into the L2B AUXPAR file
+    
+    ! Threshold factors
+    cross_talk_margin = 0.03_r8_ ! deviation from 1 (no particles)
+    ! ( noise dependent )
+     
+    ! ===  2.  Detect potential features  
+    cross_talk_min_tau = 1._r8_ - cross_talk_margin
+    cross_talk_max_tau = 1._r8_ + cross_talk_margin
+    
+    Rangegateloop1: DO r=1,N_range_gates
+       if (.not. missing_real(tau_aerosol_rangegate(r))) then
+          if ( (tau_aerosol_rangegate(r) .gt. cross_talk_max_tau) .or. &
+               (tau_aerosol_rangegate(r) .lt. cross_talk_min_tau)     ) then
+             Xtalk_detect(r) = 1
+          endif
+       endif
     END DO Rangegateloop1
-    
-    ! If there is substantial aerosol outside the layers then
-    ! this should also be taken into account and then it is better
-    ! to use s_signal than tau_particle_rangegate
-    ! For testing s_profile is used below 10 km (bin 12 for default
-    ! vertical sampling scenario).
-    
-    IF (bin1 .gt. 12) THEN
-       tau_aer_above = 0._r8_
-       Loop1: DO r=bin1-2,bin1-1
-           tau_aer_above = tau_aer_above + s_profile(r)
-       END DO Loop1
-       tau_aer_above = tau_aer_above/2._r8_
-    END IF   
-    
-    ! Total one-way transmission from particles and molecules
-    ! above the particle layer
-    tau_above = tau_aer_above * tau_mol_above
-    
-    ! ...... NOW ENTERING THE PARTICLE LAYER
-    
-    ! Initiate molecular transmission inside the detected layer 
-    ! and above the current bin
-    tau_mol_layer_above = 1._r8_
-    
-    ! Next, loop over the bins covering the detected layer
-    Rangegateloop2: DO r=bin1,bin2
-    
-       ! ====  3.1 Length of laser beam through atmosphere
-    
-       incAngle = WorkingData%Meas_Level_Data(m)%&
-                        RayleighMeas%RangeGate(r)%IncAngle_bottom
-       IF ( missing_real(incAngle)) goto 500
 
-       incAngle = incAngle*pi/180._r8_
-       cos_incidence_angle = cos(incAngle)
-    
-       rangeGateTop = WorkingData%Meas_Level_Data(m)%&
-                          RayleighMeas%RangeGate(r)%alt_top_from_geoid 
-       rangeGateBot = WorkingData%Meas_Level_Data(m)%&
-                          RayleighMeas%RangeGate(r)%alt_bottom_from_geoid 
+    ! ===  3.  Detect particle layers and calculate total layer transmission  
 
-       IF ( (missing_real(rangeGateTop)) .OR. & 
-            (missing_real(rangeGateBot)) ) goto 500
-    
-       rangegate_size = (rangeGateTop - rangeGateBot) &
-                      /  cos_incidence_angle
+    first_bin = -1
+    last_bin  = -1
+    detect = .false. 
+    Rangegateloop2: DO r=1,N_range_gates
+       if (Xtalk_detect(r) .eq. 1) then
+          ! It is assumed that a layer with a substantial amount of particles 
+          ! will always start with an initially estimated aerosol transmission
+          ! (routine Trans_Aerosol_FP_Only) value > 1 because of cross-talk.
+          ! This check was not implemented after reconsideration, because for 
+          ! strongly attenuating aerosols, extinction may be stronger than
+          ! cross-talk
+          if ( (.not. detect) .and. &
+               (tau_aerosol_rangegate(r) .gt. 1._r8_) ) then
+          !if (.not. detect) then
+             first_bin = r
+             last_bin = r
+             detect = .true.
+          else
+             last_bin = r
+          endif
+       else
+          if ( detect .and. (last_bin .ne. first_bin) .and. &
+             (first_bin .ne. -1) .and. (last_bin .ne. -1) )  then
+             ! particle layer detected, calculate the layer transmission
+             tau_layer = 1._r8_
+             ! Note. The last detected bin must be used in the layer
+             ! transmission calculation too, to compensate for the
+             ! overestimation due to initially ignored X-talk.
+             ! However, this bin is most probably already below the actual
+             ! feature.
+             Rangegateloop3: DO r1=first_bin,last_bin,1
+                tau_layer = tau_layer*tau_aerosol_rangegate(r1)
+             END DO Rangegateloop3
 
-       ! ====  3.2 Atmosphere pressure and temperature
-       
-       Press = WorkingData%Meas_Level_Data(m)%&
-                   RayleighMeas%RangeGate(r)%P
-       Temp  = WorkingData%Meas_Level_Data(m)%&
-                   RayleighMeas%RangeGate(r)%T    
-       IF (.not. missing_real(Press)) THEN
-          ! Convert pressure from Pa -> hPa
-          PresshPa=Press/100._r8_
-       ELSE
-          PresshPa = missing_indicator_real
-       END IF
-       
-       ! Stop if missing temperature and/or pressure
-       IF (missing_real(PresshPa)) goto 500
-       IF (missing_real(Temp))     goto 500
-       
-       ! ====  3.3 Molecular backscatter and transmission
-       
-       mol_beta  = calc_molecular_backscatter(PresshPa,Temp)
-       mol_sigma = calc_molecular_extinction(PresshPa,Temp)
-       ! one-way molecular transmission in current bin
-       tau_mol_bin = exp(-mol_sigma*rangegate_size)
-       
-       ! ====  3.4  particle transmission within layer
-
-       IF (r .eq. bin1) THEN
-          tau_layer = tau_particle_rangegate(r)
-       ELSE IF (r .gt. bin1) THEN
-          tau_layer = tau_layer * tau_particle_rangegate(r)
-       END IF
-    
-       ! ====  4. Fabry-Perot measured signal (sum of channels A and B from L1B)
-    
-       FP_obs_signal_level = &
-             WorkingData%Meas_Level_Data(m)%&
-                 RayleighMeas%RangeGate(r)%obs_signal_level
-       IF (missing_real(FP_obs_signal_level)) goto 500
-
-       ! ====  5. Determine the calibration factor
-       
-       satRange = WorkingData%Meas_Level_Data(m)%&
-                      RayleighMeas%RangeGate(r)%satRange_bottom
-       call LUT_RBC_Intpol(Temp,PresshPa,0._r8_,RayCal,error_flag)
-       calib_bin = calibration_and_solid_angle * RayCal & 
-                   * rangegate_size/satRange**2
-
-       ! ====  6. Conversion of the measured signal
-
-       S_FP_conv(r) = FP_obs_signal_level &
-                     / (calib_bin * tau_above**2 &
-                     *  tau_mol_layer_above**2 * tau_mol_bin)
-
-       ! Save some values for later use
-       RangeSize(r) = rangegate_size
-       MolBeta(r)   = mol_beta
-       TauMolBin(r) = tau_mol_bin
-
-       tau_mol_layer_above = tau_mol_layer_above * tau_mol_bin
-
+             ! check if estimated layer transmission is below 1.
+             ! Otherwise do nothing.
+             if (tau_layer .lt. 1._r8_) then
+                ! the last detected bin in the layer is most probably below
+                ! the actual layer and should be removed, but only if the
+                ! value is below 1 (to compensate for the overestimation
+                ! in above layers through cross-talk)
+                if (tau_aerosol_rangegate(last_bin) .lt. 1.0_r8_) then
+                   Xtalk_detect(last_bin) = 0
+                   tau_aerosol_rangegate(last_bin) = 1.0_r8_
+                   last_bin = last_bin-1
+                endif
+                
+                ! ===  4.  Determine particle layer properties
+                !
+                ! The layer properties determined depend on the availability
+                ! of a valid estimate of the cross-talk factor (Mie signal
+                ! leaking into the Fabry-Perot signal)
+                call Layer_Properties(tau_aerosol_rangegate, &
+                           layer_size,backscat_Particle,Layer_Loc,&
+                           FP_Xtalk_factor_Estim, &
+                           Valid_Xtalk_Factor,FP_Xtalk_factor, &
+                           first_bin,last_bin,tau_layer,WorkingData, &
+                           FP_Molecules_Only,FP_Measured,Molec_BackScat,m, &
+                           lidar_Ratio,Flag,error_flag)
+             else
+                write(txt_first_bin, *) first_bin
+                write(txt_last_bin, *) last_bin
+                write(txt_tau_layer, *) tau_layer
+                call logmsg(log_science_warn, &
+                     "WARNING in Feature_Detect_and_Properties: "//&
+                     " transmission of detected layer > 1:"//&
+                     " first_bin = "//trim(adjustl(txt_first_bin))//&
+                     " last_bin = "//trim(adjustl(txt_last_bin))//&
+                     " tau = "//trim(adjustl(txt_tau_layer)), &
+                     realacc_precision=12)
+                ! nothing is further done
+             endif
+          endif
+          detect = .false.
+       endif     
     END DO Rangegateloop2
-       
 
-    ! ====  7. Exhaustive search to determine particle properties 
-    !          for layer bins        
-    
-    ! Double loop over the fractions of the layer in the top 
-    ! and bottom layer bins to determine
+    ! ===  4. Process remaining detected bins with aerosol transmission
+    !         exceeding the value of 1.
     !
-    !          1) mean particle backscatter multiplied with cross_talk
-    !             calibration factor
-    !          2) (relative) fraction of the particle layer in the
-    !             top and bottom bins
-    
-    ! Necessary parameters for inside the loop
-    IF ( nuo_bins .ge. 3) THEN
-       dRange_intermed = 0._r8_
-       MidLayerloop1: DO r=bin1+1,bin2-1
-          dRange_intermed = dRange_intermed + RangeSize(r)
-       END DO MidLayerloop1
-       dRange_intermed = dRange_intermed/RangeSize(bin1)
-    ELSE
-       dRange_intermed = 0._r8_
-    END IF   
-    
-    dRange = RangeSize(bin2)/RangeSize(bin1)
-    
-    IF (nuo_bins .eq. 1) THEN
-    
-       ! ================================================================
-       !
-       !        7.1   Particle layer within 1 range bin
-       !
-       ! ================================================================
-    
-       ! mean particle backscatter (m^-1sr^-1), including cross-talk factor
-       bs_Xtalk = S_FP_conv(bin1)/tau_layer - MolBeta(bin1)
-       bs = bs_Xtalk/FP_Xtalk_factor
+    ! This requires the solution of the equation discussued in my AMT paper
+    ! of 2011 (atmospheric database). To solve this equation a priori
+    ! information on the Xtalk correction factor and the lidar ratio is needed.
+    ! After reconsideration, a better solution would be to solve the
+    ! Fabry-Perot (FP) equations for aerosol layers near the surface.
+    ! For such layers the total layer transmission (tau_layer) is unknown,
+    ! so slightly different approach then in routine Layer_Properties must be 
+    ! adopted. A promising approach might be to solve the FP equations for 
+    ! bins near the surface by a brute force approach for a range of values
+    ! for the lidar ratio and assuming the bins completely filled with aerosol.
+    ! The number of unknowns equals the number of FP equations plus 1, i.e,
+    ! aerosol backscatter in each bin and the lidar ratio value.
+    ! It is assumed that the Xtalk factor is known.
+    ! So one unknown more than the number of equations. The range of valid
+    ! values for the lidar ratio will be limited to ensure a solution of the
+    ! AMT_function for all bins. An additional criterion must be found to
+    ! select the proper value for the lidar ratio.
+    ! This option needs further research. The implemented code below is too
+    ! simplified since it ignores signal loss from above bins in the aerosol
+    ! layer near the surface.
+
+    if (Valid_Xtalk_Factor .and. Known_Lidar_Ratio) then
+       tau_above = 1._r8_
+       Rangegateloop4: DO r=1,N_range_gates
+
+          if (r .gt. 1) then
+             if (tau_aerosol_rangegate(r-1) .le. 1._r8_) then
+                tau_above = tau_above * tau_aerosol_rangegate(r-1)
+             endif
+          endif
+
+          if (tau_aerosol_rangegate(r) .gt. 1) then
+             FP_exp_signal_level = FP_Molecules_Only(r) * tau_above**2
+
+             call calc_vert_rangegate_size(WorkingData, m, r, &
+                                           rangegate_size, error_flag)
+             if (error_flag .ne. no_error) return
              
-       ! Lidar ratio (sr)
-       lidarRatio = -log(tau_layer)/(bs*RangeSize(bin1))
+             call AMT_function(part_scat,FP_Measured(r),FP_exp_signal_level,&
+                               Molec_BackScat(r),&
+                               FP_Xtalk_factor,Lidar_Ratio(r),rangegate_size)
+             tau_aerosol_rangegate(r) = exp(-(part_scat*lidar_Ratio(r))*&
+                                             rangegate_size)
+          endif
+       END DO Rangegateloop4
+    endif
+    
+  end subroutine Feature_Detect_and_Properties
+
+    !  #]
+  subroutine Layer_Properties(tau_aerosol_rangegate,layer_size, &
+                           backscat_Particle,Layer_Loc,FP_Xtalk_factor_Estim, &
+                           Valid_Xtalk_Factor,FP_Xtalk_factor, &
+                           layer_first_bin,layer_last_bin,tau_layer, &
+                           WorkingData,FP_Molecules_Only,FP_Measured, &
+                           Molec_BackScat,m,lidar_Ratio, &
+                           Flag,error_flag)
+    !  #[
+
+    ! NOTE
+    ! ====
+    !   
+    !
+    ! PURPOSE
+    ! =======
+    !   Calculate the properties of the detected particle layer. In this routine it is assumed
+    !   that the X-talk factor is unknown a priori. The following parameters are estimated: 
+    !   1. the fraction of the detected Aeolus bins covered with particles
+    !   2. an estimate of particle backscatter of the layer
+    !   3. an estimate of the X-talk factor
+    !
+    ! METHOD
+    ! ======
+    !   Solving the Fabry-Perot equations (including the X-talk term) analytically is non-trivial.
+    !   Alternatively a function minimization approach could be implemented.
+    !   For now, a more simple brute force approach has been adopted.
+    !
+    ! INPUT
+    ! =====
+    !   detected Aeolus first and last bin capturing the particle layer
+    !
+    ! ==========================================================
+
+    real(r8_),dimension(24), intent(inout) :: tau_aerosol_rangegate    ! input/output
+    real(r8_),dimension(24), intent(inout) :: layer_size               ! input/output
+    real(r8_),dimension(24), intent(inout) :: backscat_Particle        ! input/output
+    real(r8_),dimension(24), intent(inout) :: lidar_Ratio              ! input/output
+    real(r8_),dimension(24), intent(inout) :: FP_Xtalk_factor_Estim    ! input/output
+    real(r8_),dimension(24,2), intent(out) :: Layer_Loc                ! output
+    integer  ,dimension(24,3), intent(out) :: Flag                     ! output
+    real(r8_),dimension(24), intent(in)    :: Molec_BackScat           ! input
+    real(r8_),dimension(24), intent(in)    :: FP_Molecules_Only        ! input
+    real(r8_),dimension(24), intent(in)    :: FP_Measured              ! input
+    integer                , intent(in)    :: m   ! measurement number ! input
+    TYPE(WorkingDataType)  , intent(in)    :: WorkingData              ! input
+    integer                , intent(out)   :: error_flag               ! output
+    real(r8_)              , intent(inout) :: FP_Xtalk_factor          ! input/output
+    real(r8_)              , intent(in)    :: tau_layer                ! input
+    integer                , intent(in)    :: layer_first_bin          ! input
+    integer                , intent(in)    :: layer_last_bin           ! input
+    logical                , intent(in)    :: Valid_Xtalk_Factor       ! input
+
+    ! local variables
+    real(r8_),dimension(24) :: rangegate_size
+    real(r8_),dimension(24) :: Molec_BackScat_Layer
+    real(r8_),dimension(24) :: Layer_Bin_Fraction
+    real(r8_),dimension(24) :: rhs
+    real(r8_),dimension(24) :: tau_bin
+    real(r8_),dimension(2)  :: fraction_mn,fraction_mx
+    integer   :: r,nbins,i,nuo_decimals,nd
+    integer   :: Flag_Method,Flag_Cost
+    real(r8_) :: trans_part_layers_above
+    real(r8_) :: incAngle,cos_incidence_angle
+    ! real(r8_) :: total_layer_size ! not used
+    real(r8_) :: AerosolBackScat,lidar_Ratio_layer
+    real(r8_) :: fraction_step,Cost_Value,FP_estim,p1
+    real(r8_) :: layer_top,layer_bottom
+    real(r8_) :: bin_top,bin_bottom,bin_center
+    real(r8_) :: tau_above
+    logical   :: valid_solution
+
+    !
+    ! =========================================================
+
+    error_flag = no_error
+    
+    ! number of Aeolus bins capturing the particle layer
+    nbins = layer_last_bin - layer_first_bin + 1
+    if (nbins .lt. 1) then
+       print*,'WARNING Layer_Properties; number of layer bins smaller than expected: ',nbins
+       goto 200
+    endif
+
+    ! ===== 0. Initiate
+
+    Flag_Method = -1
+    Flag_Cost = -1
+
+    Rangegateloop0: DO r=layer_first_bin,layer_last_bin
+       layer_size(r)            = missing_indicator_real
+       backscat_Particle(r)     = missing_indicator_real
+       FP_Xtalk_factor_Estim(r) = FP_Xtalk_factor
+    END DO Rangegateloop0
+
+    ! ===== 1. Calculate total particle transmission above the detected layer
+    !
+    ! Initiate total 1-way transmission of particle above the ADM vertical sampling
+    trans_part_layers_above = 1._r8_
+
+    if (layer_first_bin .gt. 1) then
+       Rangegateloop1: DO r=1,layer_first_bin-1
+          trans_part_layers_above = trans_part_layers_above * tau_aerosol_rangegate(r)
+       END DO Rangegateloop1
+    endif
+
+    ! ===== 2. prepare the calculations
+
+    i=0
+    lidar_Ratio_layer = 0._r8_
+    Rangegateloop2: DO r=layer_first_bin,layer_last_bin
+       i=i+1
+       call calc_vert_rangegate_size(WorkingData, m, r, &
+                                     rangegate_size(i), error_flag)
+       if (error_flag .ne. no_error) return
        
-       ! NOTE: The location of the layer inside the bin can not be determined
-       !       This requires independent knowledge of the particle backscatter
-       !       inside the bin, rather than obtained from the formula above:
-       !       bs_Xtalk = S_FP_conv(bin1)/tau_layer - MolBeta(bin1)
-       !       A computation based on this formula will always result in the
-       !       same optimal solution: distributing the partciles over the 
-       !       complete bin.
-       !       Independent information is obtained e.g. from the L1B scattering 
-       !       ratio.
-       !       This is not implemented so for now ignore the computation
-       !       of the layer location in the bin below and inside assume
-       !       the distribution of particles over the complete bin.
-       
-       ! ===   Determine remaining optical properties and save results
-    
-       ! particle backscatter
-       part_scat(bin1) = bs
-    
-       ! scattering ratio
-       scatratio(bin1) = 1._r8_ + part_scat(bin1)/MolBeta(bin1)
-    
-       ! lidar ratio (sr)  
-       lidar_Ratio(bin1) = lidarRatio
+       rhs(i) = FP_Measured(r) / &
+                (FP_Molecules_Only(r)*&
+                  (trans_part_layers_above**2)/Molec_BackScat(r) )
+       Molec_BackScat_Layer(i) = Molec_BackScat(r)
+       lidar_Ratio_layer = lidar_Ratio_layer + lidar_Ratio(r)
+    END DO Rangegateloop2
+    lidar_Ratio_layer = lidar_Ratio_layer/(layer_last_bin-layer_first_bin+1)
 
-       ! particle transmission    
-       tau_particle_rangegate(bin1) = exp(-part_scat(bin1) &
-                                    * lidarRatio*RangeSize(bin1))
+    ! ===== 3. Brute force approach
 
-       ! particle extinction
-       part_extinc(bin1) = -log(tau_particle_rangegate(bin1)) &
-                         / RangeSize(bin1)
+    ! (N+1) equations for 2*(N+1)+1 unknowns with N the number of detected consecutive 
+    ! Aeolus bins capturing the particle layer.
+    ! The (N+1) equations: N for the FP signals and 1 for layer transmission
+    ! The 2*(N+1)+1 unknowns:
+    !    1. aerosol backscatter in N bins
+    !    2. layer thickness of 2 bins (bin containing layer top and bottom)
+    !    3. Xtalk factor
+    !    4. lidar ratio for N bins
+    ! Assumptions to solve the equations:
+    !    A1. homogeneous layer => constant particle backscatter inside the layer
+    !    A2. constant lidar ratio, known a priori
+    !
+    ! Find least-squares solution through brute force approach
+    ! More nice to find an analytical solution (not found so far) or through function 
+    ! minimization, but this takes time to develop
+    !
+    ! Part of the top and bottom detected Aeolus bins capture the particle layer
+    ! Loop over possible bin fractions
+    ! NOTE 1. Je kunt ook op grotere fracties dan 1 zoeken! Als dit leidt tot een optimale oplossing dan 
+    !         betekent dit dat de resulterende optimale bin size dan groter is
+    !         actuele bin size. Wellicht een indicatie dat de aanname van homogeniteit geen opgeld doet. 
+    !         Dit is op te lossen door de aerosol backscatter te verhogen en de geschatte bin size 
+    !         weer terug te brengen naar bijv. de actuele binsize, z.d.d. ba*dH niet verandert (de totale layer
+    !         transmissie in de bin mag na correctie niet veranderen).
+    ! NOTE 2. In case of a particle layer located in a single Aeolus bin, there are 3 unknowns 
+    !         (backscatter,Xtalk factor and layer height) for 2 equations (1 FP and total layer 
+    !         transmission). A fixed layer height is then assumed. A useful estimate for the Xtalk 
+    !         factor can not be obtained (because depending on the layer height assumption).
+    ! NOTE 3. In case of a particle layer located in 2 Aeolus bins, there are 4 unknowns 
+    !         (backscatter,Xtalk factor and layer height in 2 bins) for 3 equations (2 FP and total layer 
+    !         transmission). There is no unique solution and thus a useful estimate for the Xtalk 
+    !         factor can not be obtained.
+    !
+    ! Accuracy of the calculated particle layer bin fraction (in decimals)
+    Flag_Method = 1
+    if (nbins .eq. 1) then
+       nuo_decimals = 1
+       fraction_mn(1) = 0.5_r8_
+       fraction_mx(1) = 0.5_r8_
+       Flag_Method = 2
+    else
+       nuo_decimals = 5
+       fraction_mn(1) = 0._r8_
+       fraction_mx(1) = 5._r8_
+       fraction_mn(2) = 0._r8_
+       fraction_mx(2) = 5._r8_
+       fraction_step  = 0.1_r8_
+    endif
+    Rangegateloop3: DO nd=1,nuo_decimals
+       call brute_force(layer_first_bin,layer_last_bin,tau_layer, &
+                           rangegate_size,rhs,Molec_BackScat_Layer, &
+                           fraction_mn,fraction_mx,fraction_step,Layer_Bin_fraction, &
+                           FP_Xtalk_factor,Valid_Xtalk_Factor, &
+                           AerosolBackScat,lidar_Ratio_layer,valid_solution)
+
+       if (.not. valid_solution) goto 100
+       ! als Layer_Bin_fraction waarde gelijk is aan fraction_mx dan waarschijnlijk geen
+       ! optimale oplossing gevonden => flag
+
+       fraction_mn(1) = Layer_Bin_fraction(1)-fraction_step
+       fraction_mx(1) = Layer_Bin_fraction(1)+fraction_step
+       fraction_mn(2) = Layer_Bin_fraction(nbins)-fraction_step
+       fraction_mx(2) = Layer_Bin_fraction(nbins)+fraction_step
+       fraction_step = fraction_step/10._r8_
+    END DO Rangegateloop3
+100 continue
+
+    if (.not. valid_solution) then
+       ! use the more simple option through assuming 
+       !   1. particles completely filling the detected bins
+       !   2. homogeneous particle layer
+       Flag_Method = 2
+       fraction_mn(1) = 1._r8_
+       fraction_mx(1) = 1._r8_
+       fraction_mn(2) = 1._r8_
+       fraction_mx(2) = 1._r8_
+       fraction_step  = 0.1_r8_
+       ! with the above settings only a single option, see (1) above, is considered.
+       call brute_force(layer_first_bin,layer_last_bin,tau_layer, &
+                           rangegate_size,rhs,Molec_BackScat_Layer, &
+                           fraction_mn,fraction_mx,fraction_step,Layer_Bin_fraction, &
+                           FP_Xtalk_factor,Valid_Xtalk_Factor, &
+                           AerosolBackScat,lidar_Ratio_layer,valid_solution)
+    endif
+    if (valid_solution) then
+       ! Save the calculated layer optical properties
+       ! NOTE. The calculated AerosolBackScat is the retrieved backscatter inside the particle layer.
+       !       Saved backscat_Particle must be the MEAN particle backscatter in the Aeolus bin
+       i=0
+       Cost_Value = 0._r8_
+       tau_above = 1._r8_
+       Rangegateloop4: DO r=layer_first_bin,layer_last_bin
+          i=i+1
+          incAngle = WorkingData%Meas_Level_Data(m)%&
+               RayleighMeas%RangeGate(r)%IncAngle_bottom
+          incAngle = incAngle*pi/180._r8_
+          cos_incidence_angle = cos(incAngle)
+
+          if (Layer_Bin_fraction(i) .gt. 1._r8_) then
+             layer_size(r) = rangegate_size(i)*cos_incidence_angle
+             backscat_Particle(r) = AerosolBackScat*Layer_Bin_fraction(i)
+             Layer_Bin_fraction(i) = 1._r8_
+          else
+             layer_size(r) = Layer_Bin_fraction(i)*rangegate_size(i)*cos_incidence_angle
+             backscat_Particle(r) = Layer_Bin_fraction(i)*AerosolBackScat
+          endif
+          lidar_Ratio(r) = lidar_Ratio_layer
+          tau_aerosol_rangegate(r) = exp(-lidar_Ratio(r)*backscat_Particle(r)*rangegate_size(i))
+          FP_Xtalk_factor_Estim(r) = FP_Xtalk_factor
+
+          ! Calculate the cost function value in "Fabry-Perot signal space". The result is a measure
+          ! of the fit of the calculated layer optical properties to the measured Fabry-Perot signals.
+          tau_bin(i) = exp(-lidar_Ratio(r)*backscat_Particle(r)*rangegate_size(i))
+          if (i .gt. 1) then
+             tau_above = tau_above * tau_bin(i-1)
+          endif
+          p1 = FP_Molecules_Only(r)*(trans_part_layers_above**2)/Molec_BackScat(r)
+          FP_estim = p1*(Molec_BackScat(r)+FP_Xtalk_factor_Estim(r)*backscat_Particle(r)) &
+                   * (tau_above**2)*tau_bin(i)
+          Cost_Value = Cost_Value + (FP_estim-FP_Measured(r))**2
+
+          ! determine layer location
+          if (layer_last_bin .eq. layer_first_bin) then
+             ! particle layer is inside a single a Aeolus bin. Take layer center location
+             ! at bin center
+             bin_top = WorkingData%Meas_Level_Data(m)%&
+                           RayleighMeas%RangeGate(r)%alt_top_from_geoid
+             bin_bottom = WorkingData%Meas_Level_Data(m)%&
+                           RayleighMeas%RangeGate(r)%alt_bottom_from_geoid
+             bin_center = (bin_top+bin_bottom)/2._r8_
+             layer_top = bin_center + 0.5_r8_*layer_size(r)
+             layer_bottom = bin_center - 0.5_r8_*layer_size(r)
+          else
+             if (r .eq. layer_first_bin) then
+                layer_top = WorkingData%Meas_Level_Data(m)%&
+                    RayleighMeas%RangeGate(r)%alt_bottom_from_geoid &
+                    + Layer_Bin_fraction(i) &
+                    * (WorkingData%Meas_Level_Data(m)%&
+                    RayleighMeas%RangeGate(r)%alt_top_from_geoid  &
+                    - WorkingData%Meas_Level_Data(m)%&
+                    RayleighMeas%RangeGate(r)%alt_bottom_from_geoid)
+             else
+                layer_top = WorkingData%Meas_Level_Data(m)%&
+                    RayleighMeas%RangeGate(r)%alt_top_from_geoid
+             endif
+             if (r .eq. layer_last_bin) then
+                layer_bottom = WorkingData%Meas_Level_Data(m)%&
+                    RayleighMeas%RangeGate(r)%alt_bottom_from_geoid  &
+                    + (1._r8_-Layer_Bin_fraction(i)) &
+                    * (WorkingData%Meas_Level_Data(m)%&
+                    RayleighMeas%RangeGate(r)%alt_top_from_geoid  &
+                    - WorkingData%Meas_Level_Data(m)%&
+                    RayleighMeas%RangeGate(r)%alt_bottom_from_geoid )
+             else
+                layer_bottom = WorkingData%Meas_Level_Data(m)%&
+                    RayleighMeas%RangeGate(r)%alt_bottom_from_geoid
+             endif
+          endif
+          Layer_Loc(r,1) = layer_top
+          Layer_Loc(r,2) = layer_bottom
+          Flag(r,1) = nbins
+          Flag(r,2) = Flag_Method
+       END DO Rangegateloop4
+       Cost_Value = sqrt(Cost_Value/nbins)
+       Flag_Cost = min(nint(Cost_Value),99)
+       Rangegateloop5: DO r=layer_first_bin,layer_last_bin
+          Flag(r,3) = Flag_Cost
+       END DO Rangegateloop5
+    else
+       Rangegateloop6: DO r=layer_first_bin,layer_last_bin
+          Flag(r,1) = nbins
+          Flag(r,2) = -1
+          Flag(r,3) = 99
+       END DO Rangegateloop6
+    endif
+
+200 continue
     
-       ! layer location
-       layer_top    = WorkingData%Meas_Level_Data(m)%&
-                          RayleighMeas%RangeGate(bin1)%alt_top_from_geoid  
-       layer_bottom = WorkingData%Meas_Level_Data(m)%&
-                          RayleighMeas%RangeGate(bin1)%alt_bottom_from_geoid 
-       
-       Layer_Loc(bin1,1) = layer_top
-       Layer_Loc(bin1,2) = layer_bottom
-       
-       
-       ! ===  Start computation of the layer location
-       !
-       !  Ignored for now, see NOTE above
-       goto 250
-       !
-       !    START EXHAUSTIVE SEARCH ..........
+  end subroutine Layer_Properties
+
+    !  #]
+  subroutine brute_force(layer_first_bin,layer_last_bin,tau_layer, &
+                        rangegate_size,rhs,Molec_BackScat, &
+                        fraction_mn,fraction_mx,fraction_step,fraction_opt, &
+                        Xtalk_Factor,Valid_Xtalk_Factor, &
+                        AerosolBackScat,lidar_Ratio,valid_solution)
+    !  #[
+    ! PURPOSE
+    ! =======
+    !   A particle layer has been detected in consecutive Aeolus bins. For each Aeolus bin, 
+    !   determine the fraction that constains the particle layer and subsequently determine
+    !   the backscatter inside the layer and either the Xtalk factor or lidar ratio. The latter
+    !   is calculated only if the Xtalk factor is known a priori. 
+    !
+    ! METHOD
+    ! ======
+    !   It is assumed that the cloud is compact, i.e., without holes. Then, from the detected 
+    !   consecutive Aeolus bins only the top and bottom bin are partly filled with the particle 
+    !   layer. The remaining bins in between are completely filled.
+    !
+    ! IMPLEMENTATION
+    ! ==============
+    !   Solving the Fabry-Perot equations (including the X-talk term) analytically is non-trivial.
+    !   Alternatively a function minimization approach could be implemented.
+    !   For now, a more simple brute force approach is adopted by looping over the optional
+    !   top and bottom bin fractions:
+    !   1. given the fraction of the top and bottom Aeolus bin covered with the particle layer
+    !      determines the total layer size
+    !   2. particle transmission is then easily obtained for each bin 
+    !   3. the Fabry-Perot (FP) equations (the total number of eqns equals to the number of  
+    !      detected bins that capture the particle layer) then only contain one unknown
+    !      parameter: Xtalk times particle backscatter. Its estimate
+    !      is obtained from a least squares solution. A cost function value determines the distance
+    !      from the FP eqns.
+    !   4. Particle backscatter inside the layer is obtained from the input total layer transmission
+    !      and total layer size.
+    !   5. The Xtalk factor is obtained from the quotient of (3) and (4)
+    !   Steps (1)-(5) are repeated for a range of top and bottom bin fractions. The selection that
+    !   minimizes the cost function yields the unique solution of the FP equations.
+    !
+    !   Note 1. This method provides the option to leave the assumption of layer homogeneity, by
+    !         searching for solutions with layer sizes exceeding the actual bin size. If this 
+    !         is the case then it suggests that this particular bin has higher aerosol density than
+    !         could be obtained from assuming homogeneity. It is then assumed that the bin is 
+    !         fully covered with particles and the particle backscatter adapted such that
+    !         the calculated bin transmission is not altered.
+    !   Note 2. For the particle layer positioned in a single Aeolus bin, there is no unique solution
+    !         (3 unknowns for 2 equations) so the layer height is prescribed (to halve the bin size). 
+    !         As a consequence, no useful estimate is obtained for the Xtalk factor.
+    !   Note 3. For the particle layer positioned in 2 Aeolus bins, there is no unique solution
+    !         (4 unknowns for 3 equations). As a consequence, no useful 
+    !         estimate is obtained for the Xtalk factor.
+    !
+    ! INPUT
+    ! =====
+    !   particle layer location in Aeolus bins
     
-       ! The parameter space is searched for the optimal solution iteratively.
-       ! In each iteration, the search space is tightened and the
-       ! step size decreased.
-       !
-       !
-       ! Loop over possible layer locations and layer size and compare
-       ! measured signal with estimated signal.
-       ! for simplicity I assume molecular backscatter and extinction constant
-       ! over the whole bin. Better is to interpolate.
-       
-       ! Molecular transmission in bin i
-       tau_mol_bin = TauMolBin(bin1)
-       
-       ! Scaled measured signal in bin i
-       S_i = S_FP_conv(bin1) * tau_mol_bin
-       
-       frac_step = 0.1_r8_
-       frac1_Mn  = 0.0_r8_
-       frac1_Mx  = 1._r8_
-       nuo_frac_steps1 = NINT((frac1_Mx-frac1_Mn)/frac_step) + 1
-       
-       ! Parameter range 
-       !df1 = frac1_Mx-frac1_Mn
-       
-       err_Mn = 1.E+10_r8_
-       Fractionloop1: DO fr1=1,nuo_frac_steps1
-          f1 = frac1_Mn+(fr1-1)*frac_step
-          ! fraction of top (particle-free) layer in bin
-          !dZ1 = f1/df1
-          ! One-way molecular transmission in top part of bin
-          tau_i1 = tau_mol_bin**f1
-          ! Signal from top part of bin
-          S_i1 = f1 * MolBeta(bin1) * tau_i1
-          
-          frac2_Mn  = 0.0_r8_
-          frac2_Mx  = frac1_Mx - f1
-          nuo_frac_steps2 = NINT((frac2_Mx-frac2_Mn)/frac_step) + 1
+    real(r8_),dimension(24), intent(in)    :: rangegate_size         ! input
+    real(r8_),dimension(24), intent(in)    :: rhs                    ! input
+    real(r8_),dimension(24), intent(in)    :: Molec_BackScat         ! input
+    real(r8_),dimension(24), intent(out)   :: fraction_opt           ! output
+    real(r8_)              , intent(inout) :: Xtalk_Factor           ! input/output
+    real(r8_)              , intent(out)   :: AerosolBackScat        ! output
+    real(r8_)              , intent(in)    :: tau_layer              ! input
+    integer                , intent(in)    :: layer_first_bin        ! input
+    integer                , intent(in)    :: layer_last_bin         ! input
+    real(r8_),dimension(2) , intent(in)    :: fraction_mn            ! input
+    real(r8_),dimension(2) , intent(in)    :: fraction_mx            ! input
+    real(r8_)              , intent(in)    :: fraction_step          ! input
+    real(r8_)              , intent(inout) :: lidar_Ratio            ! input/output
+    logical                , intent(in)    :: Valid_Xtalk_Factor     ! input
+    logical                , intent(out)   :: valid_solution         ! output
 
-          Fractionloop2: DO fr2=1,nuo_frac_steps2
-             f2 = frac2_Mn+(fr2-1)*frac_step
-             ! One-way molecular transmission in layer part of bin
-             tau_i2 = tau_mol_bin**f2
-             ! Particle backscatter inside particle layer
-             IF (near_zero(f2)) THEN
-                bs_layer = 0._r8_
-             ELSE
-                bs_layer = bs_Xtalk/f2
-             END IF
-             ! Signal from top part of bin
-             S_i2 = f2 * (MolBeta(bin1) + bs_layer) &
-                       * tau_i1**2 * tau_i2 * tau_layer
+    ! local variables
+    !integer   :: r ! not used
+    integer   :: nbins,i,j,k,nsteps1,nsteps2
+    real(r8_) :: total_layer_size,tau_above
+    real(r8_) :: cost,cost_mn,ata,atb
+    real(r8_) :: Xtalk_times_AerosolBackScat
+    real(r8_),dimension(24) :: tau_bin,y,f
 
-             ! Layer below particle layer in same bin i
+    ! ================================================
 
-             f3 = 1._r8_ - (f1+f2)
-             ! CHECK
-             IF (f3 .lt. -1.E-8_r8_) THEN
-                IF (scientific_debug) THEN
-                  print *,"error in OptProp_FP_Only():"
-                  print *,"f3: ", f3
-                END IF
-                error_flag = error_programming
-             END IF
-             IF ( ABS(f1+f2+f3-1._r8_) .gt. 1.E-4_r8_) THEN
-                IF (scientific_debug) THEN
-                  print *,"error in OptProp_FP_Only():"
-                  print *,"f1+f2+f3: ", f1+f2+f3
-                END IF
-                error_flag = error_programming
-             END IF
+    ! ===  1. Initiate
+    f(:) = 1._r8_
+    fraction_opt(:) = -1._r8_
+    AerosolBackScat = -1._r8_
+    if (.not. Valid_Xtalk_Factor) then
+       Xtalk_Factor = -1._r8_
+    else
+       lidar_Ratio = -1._r8_
+    endif
+    cost_mn = 100000._r8_
+    valid_solution = .false.
 
-             ! One-way molecular transmission below layer part of bin
-             tau_i3 = tau_mol_bin**f3
-             ! Signal from top bottom part of bin
-             S_i3 = f3 * MolBeta(bin1) &
-                       * tau_i1**2 * tau_i2**2 * tau_i3 * tau_layer**2
+    nbins = layer_last_bin - layer_first_bin + 1
+    if (nbins .le. 0) then
+       print*,'WARNING brute_force; unexpected number of layer bins: ',nbins
+       goto 200
+    endif
+    if (nbins .eq. 1) then
+       fraction_opt(1) = 0.5_r8_
+       total_layer_size = fraction_opt(1)*rangegate_size(1)
+       Xtalk_times_AerosolBackScat = (rhs(1)/tau_layer-Molec_BackScat(1))/fraction_opt(1)
+       if (.not. Valid_Xtalk_Factor) then
+          AerosolBackScat = -log(tau_layer)/(lidar_Ratio*total_layer_size)
+          Xtalk_Factor = Xtalk_times_AerosolBackScat/AerosolBackScat
+       else
+          ! valid Xtalk factor already available, then estimate the lidar ratio
+          AerosolBackScat = Xtalk_times_AerosolBackScat/Xtalk_Factor
+          lidar_Ratio = -log(tau_layer)/(AerosolBackScat*total_layer_size)
+       endif
+    else
+       ! to check if this needs to be int or nint or floor
+       nsteps1 = int((fraction_mx(1)-fraction_mn(1))/fraction_step+1)
+       nsteps2 = int((fraction_mx(2)-fraction_mn(2))/fraction_step+1)
 
-             ! error between measure and expected signal
-             err = ABS(S_i - (S_i1+S_i2+S_i3))
-             IF (scientific_debug) write(*,"(3(F3.1,1X),5(E10.4,1X))") f1,f2,f3,S_i,S_i1,S_i2,S_i3,err
-             IF (err .lt. err_Mn) THEN
-                err_Mn = err
-                f1_opt = f1
-                f2_opt = f2
-                f3_opt = f3
-             END IF
+       ! === 2. loop over bin fractions
 
-          END DO Fractionloop2
+       Rangegateloop1: DO i=1,nsteps1
+          f(1) = fraction_mn(1) + (i-1)*fraction_step
+          Rangegateloop2: DO j=1,nsteps2
+             f(nbins) = fraction_mn(2) + (j-1)*fraction_step
 
-          IF (scientific_debug) print *,'f1_opt,f2_opt,f3_opt,err_Mn ',f1_opt,f2_opt,f3_opt,err_Mn
-       END DO Fractionloop1
-       
-       !  ....... END OF EXHAUSTIVE SEARCH
-       
-       IF (scientific_debug) print*,'f1_opt,f2_opt,f3_opt,err_Mn ',f1_opt,f2_opt,f3_opt,err_Mn
+             ! total distance that the beam has to pass through the layer
+             total_layer_size = 0._r8_
+             Rangegateloop3: DO k=1,nbins
+                total_layer_size = total_layer_size + f(k)*rangegate_size(k)
+             END DO Rangegateloop3
 
-250    continue
+             ! get particle transmission through the bins
+             tau_above = 1._r8_
+             ata = 0._r8_
+             atb = 0._r8_
+             Rangegateloop4: DO k=1,nbins
+                ! JK: prevent dividing by zero
+                if (total_layer_size .gt. 0._r8_) then
+                   tau_bin(k) = &
+                        tau_layer**(f(k)*rangegate_size(k)/total_layer_size)
+                else
+                   ! JK: not sure what this should be
+                   tau_bin(k) =1._r8_
+                end if
+                
+                if (k .gt. 1) then
+                   tau_above = tau_above * tau_bin(k-1)
+                endif
+                ! prepare for least squares solution for parameter Xtalk_times_AerosolBackScat
+                y(k) = rhs(k)/(tau_bin(k)*tau_above**2)-Molec_BackScat(k)
+                ata = ata + f(k)**2
+                atb = atb + f(k)*y(k)
+             END DO Rangegateloop4
+
+             ! least squares solution for parameter Xtalk_times_AerosolBackScat
+             ! JK: prevent dividing by zero
+             if (ata .gt. 0._r8_) then
+                Xtalk_times_AerosolBackScat = atb/ata
+             else
+                ! JK: not sure what this should be
+                Xtalk_times_AerosolBackScat = 0._r8_
+             end if
+
+             ! calculate cost function
+             cost = 0._r8_
+             Rangegateloop5: DO k=1,nbins
+                cost = cost + (f(k)*Xtalk_times_AerosolBackScat-y(k))**2
+             END DO Rangegateloop5
+
+             ! check on cost function minimum
+             if (cost .lt. cost_mn) then
+                cost_mn = cost
+                ! store the optimal result
+                Rangegateloop6: DO k=1,nbins
+                   fraction_opt(k) = f(k)
+                END DO Rangegateloop6
+                if (.not. Valid_Xtalk_Factor) then
+                   ! no valid Xtalk factor available, so estimate it
+                   ! JK: prevent dividing by zero
+                   if (lidar_Ratio*total_layer_size .gt. 0._r8_) then
+                      AerosolBackScat = -log(tau_layer)/&
+                                        (lidar_Ratio*total_layer_size)
+                   else
+                      ! JK: not sure what this should be
+                      AerosolBackScat = 0._r8_
+                   end if
+
+                   ! JK: prevent dividing by zero
+                   if (AerosolBackScat .gt. 0._r8_) then
+                      Xtalk_Factor = Xtalk_times_AerosolBackScat/AerosolBackScat
+                   else
+                      ! JK: not sure what this should be
+                      Xtalk_Factor = 0._r8_
+                   end if
+                else
+                   ! valid Xtalk factor already available, then estimate the lidar ratio
+                   AerosolBackScat = Xtalk_times_AerosolBackScat/Xtalk_Factor
+                   lidar_Ratio = -log(tau_bin(1))/(AerosolBackScat*fraction_opt(1)*rangegate_size(1))
+                endif
+             endif
+          END DO Rangegateloop2
+       END DO Rangegateloop1
+    endif
+
+    if (.not. Valid_Xtalk_Factor) then
+       if ( (.not. almost_equal(fraction_opt(1),     -1._r8_)) .and. &
+            (.not. almost_equal(fraction_opt(nbins), -1._r8_)) .and. &
+            (.not. almost_equal(AerosolBackScat,     -1._r8_)) .and. &
+            (.not. almost_equal(Xtalk_Factor,        -1._r8_))       ) then
+          valid_solution = .true.
+       endif
+    else
+       if ( (.not. almost_equal(fraction_opt(1),    -1._r8_)) .and. &
+            (.not. almost_equal(fraction_opt(nbins),-1._r8_)) .and. &
+            (.not. almost_equal(AerosolBackScat,    -1._r8_)) .and. &
+            (.not. almost_equal(lidar_ratio,        -1._r8_))       ) then
+          valid_solution = .true.
+       endif
+    endif
+200 continue
+
+  end subroutine brute_force
+
+    !  #]
+
+  subroutine AMT_function(part_scat,FP_obs_signal_level,FP_exp_signal_level,mol_beta,&
+                          FP_Xtalk_factor,lidar_Ratio,rangegate_size)
+    !  #[
+
+    ! PURPOSE
+    ! =======
+    !   Retrieve aerosol backscatter in case of substrantial X-talk using AMT paper function:
+    !
+    !      f(x) = (m+x)exp(-phi*x)-c; find f(x) = 0
+    !
+    ! METHOD
+    ! ======
+    !   
+    !
+    ! IMPLEMENTATION
+    ! ==============
+
+    real(r8_), intent(out)   :: part_scat                     ! output
+    real(r8_), intent(in)    :: FP_obs_signal_level           ! input
+    real(r8_), intent(in)    :: FP_exp_signal_level           ! input
+    real(r8_), intent(in)    :: mol_beta                      ! input
+    real(r8_), intent(in)    :: FP_Xtalk_factor               ! input
+    real(r8_), intent(in)    :: lidar_Ratio                   ! input
+    real(r8_), intent(in)    :: rangegate_size                ! input
+
+    ! local variables
+    real(r8_) :: c,phi,f_mx,eps,x,crit
+    integer   :: iter,maxiter
+ 
+    !
+    ! === set values
+    maxiter = 20
+    crit = 1.e-10
+
+    !print*,'AMT function: ',FP_obs_signal_level,FP_exp_signal_level,mol_beta,&
+    !                        lidar_Ratio,rangegate_size,FP_Xtalk_factor
+
+    c = FP_obs_signal_level/(FP_exp_signal_level/mol_beta)
+    phi = (lidar_Ratio*rangegate_size )/FP_Xtalk_factor
+    ! function maximum should be larger than zero for a valid particle backscatter solution
+    f_mx = (1._r8_/phi)*exp(-(1._r8_-phi*mol_beta)) - c
+    if (f_mx .lt. 0._r8_) then
+       print*,'WARNING: AMT_function; no valid solution: f_mx=',f_mx
+       print*,'AMT function: ',c,phi,mol_beta
+       ! adapting the X-talk factor and/or the lidar ratio may help.
+    else
+       ! apply Newton-Raphson scheme to solve for x
+       call NewRaph(x,eps,iter,mol_beta,phi,c,crit,maxiter)
+       part_scat = x/FP_Xtalk_factor
+       print*,'Newton-Raphson: ',x,eps,iter
+    endif
     
-    ELSE
-    
-       ! ==================================================================
-       !
-       !        7.2   Particle layer extending over more than 1 range bin
-       !
-       ! ==================================================================
-       
-       !    START EXHAUSTIVE SEARCH ..........
-    
-       ! The parameter space is searched for the optimal solution iteratively.
-       ! In each iteration, the search space is tightened and the
-       ! step size decreased.
-       
-       frac_step = 0.1_r8_
-       frac1_Mn  = 0.1_r8_
-       frac1_Mx  =  1._r8_
-       frac2_Mn  = 0.1_r8_
-       frac2_Mx  =  1._r8_
-350    continue
-       nuo_frac_steps1 = INT((frac1_Mx-frac1_Mn)/frac_step) + 1
-       nuo_frac_steps2 = INT((frac2_Mx-frac2_Mn)/frac_step) + 1
-    
-       ! Double loop over a range of fraction values
-       err_Mn = 1.E+10_r8_
-       err = err_Mn
-       Fractionloop3: DO fr1=1,nuo_frac_steps1
-          Fractionloop4: DO fr2=1,nuo_frac_steps2
-             f1 = frac1_Mn+(fr1-1)*frac_step
-             f2 = frac2_Mn+(fr2-1)*frac_step
-          
-             ! principal parameters of the algorithm 
-             f_wiggle = 1._r8_ + (1._r8_/f1)*dRange_intermed
-             f_hat = f2/f1
+  end subroutine AMT_function
 
-             ! particle transmission in the top bin of the layer
-             tau_top_bin = tau_layer**(1._r8_/(f_wiggle+f_hat*dRange))
+    !  #]
+  subroutine NewRaph(x,eps,iter,m,phi,c,crit,maxiter)
+    !  #[
 
-             !if (bin1 .gt. 12) then
-             !print*,bin1,bin2,RangeSize(bin2),RangeSize(bin1)
-             !print*,fr1,nuo_frac_steps1,fr2,nuo_frac_steps2, &
-             !       f_wiggle,dRange,f_hat,tau_layer,tau_top_bin
-             !       stop
-             !end if
+    ! PURPOSE
+    ! =======
+    !   Solve f(x) = 0 for f(x) = (m+x)exp(-phi*x)-c
+    !
+    ! METHOD
+    ! ======
+    !   Newton-Rapshon iterative scheme: x(n+1) = x(n) - f(x(n))/f'(x(n))
+    !
+    ! IMPLEMENTATION
+    ! ==============
 
-             ! Here a least-squares approach should be implemented.
-             ! This is to be done. Instead a simpler approach has been
-             ! implemented instead for now. The bs_Xtalk (particle backscatter
-             ! including cross-talk factor) parameter is determined directly 
-             ! from the measured signal in the top laye bin. The result 
-             ! is used in the model equations of the other bins in the particle
-             ! layer and the estimated value is compared to the measured value
-             ! and the error computed.
+    real(r8_), intent(out)   :: x           ! output
+    real(r8_), intent(out)   :: eps         ! output
+    integer  , intent(out)   :: iter        ! output
+    real(r8_), intent(in)    :: m           ! input
+    real(r8_), intent(in)    :: phi         ! input
+    real(r8_), intent(in)    :: c           ! input
+    real(r8_), intent(in)    :: crit        ! input
+    integer  , intent(in)    :: maxiter     ! input
 
-             ! Determine backscatter including cross-talk from signal 
-             ! in the top bin of the layer
-             bs_Xtalk = (S_FP_conv(bin1) &
-                      / tau_top_bin - MolBeta(bin1))*f_hat
-                      
-             !if (bin1 .gt. 12) then
-             !   print*,bs_Xtalk,f1,f2,f_hat,bin1,S_FP_conv(bin1),tau_top_bin,MolBeta(bin1)
-             !   !stop
-             !endif
-              
-             IF (bs_Xtalk .lt. 0._r8_) THEN
-                 ! Invalid value for backscatter including cross-talk
-                 ! Probably due to noise effects. Skip this invalid solution
-                 GOTO 400
-             END IF
 
-             ! Fill the values for f_wiggle, f_hat and bs_Xtalk in the
-             ! signal equations of the other bins inside the layer
-             ! and determine the error with the measured signals
-             err = 0._r8_
+    ! local variables
+    real(r8_)  :: f_x,f_prime_x,dx
 
-             ! First for intermediate bins if present
-             tau_prev = tau_top_bin
-             IF ( nuo_bins .ge. 3) THEN
-                MidLayerloop2: DO r=bin1+1,bin2-1
-                   ! total particle transmission from above bins in the particle
-                   ! layer and this bin.
-                   tau = tau_top_bin**(RangeSize(r)/(f1*RangeSize(bin1)))
-                   ! Estimated signal based on lidar equation
-                   S = (MolBeta(r) + bs_Xtalk/(f1*f_hat)) * tau_prev**2 * tau
-                   ! Error between modelled and measured signal
-                   err = err + ((S-S_FP_conv(r))/S_FP_conv(r))**2
-                   tau_prev = tau_prev * tau
-                END DO MidLayerloop2
-             END IF
-
-             ! Finally, for the last bin  
-             tau = tau_top_bin**(f_hat*RangeSize(bin2)/RangeSize(bin1))
-             S = (MolBeta(bin2) + bs_Xtalk) * tau_prev**2 * tau
-             err = err + ((S-S_FP_conv(bin2))/S_FP_conv(bin2))**2
-             err = sqrt(err)
-
-             !if (bin1 .gt. 12) then
-             !   print*,fr1,fr2,err,tau_prev,tau
-             !end if
-
-             !write(*,"(A25,4(1X,F6.3),1X,E10.4)"), &
-             !     'f1,f2,f_wiggle,f_hat,err ',f1,f2,f_wiggle,f_hat,err
-
-             IF (err .lt. err_Mn) THEN
-                err_Mn = err
-                f1_opt = f1
-                f2_opt = f2
-             END IF
-             
-400          CONTINUE
-
-          END DO Fractionloop4
-       END DO Fractionloop3
-       
-       ! Sanity check
-       IF (near_zero(err-err_Mn)) THEN
-          ! No valid solution found. There is something wrong.
-          ! Take the safe solution, i.e. assume the complete bin
-          ! covererd with particles
-          f1_opt = 1._r8_
-          f2_opt = 1._r8_
-          !print *,"error in exhaustive search of OptProp_FP_Only():"
-          !print *,"No valid solution found"
-          !error_flag = error_programming
-       ELSE   
-       
-          ! ===  Prepare for next loop.
-          ! Tighten the parameter space that captures the optimal solution
-          ! and reduce the step size
-          IF (frac_step .gt. 0.001_r8_) THEN
-             IF (f1_opt .gt. frac1_Mn) THEN
-                IF (f1_opt .lt. frac1_Mx) THEN
-                   frac1_Mn = f1_opt-frac_step
-                   frac1_Mx = f1_opt+frac_step
-                ELSE
-                   frac1_Mn = frac1_Mx-frac_step
-                END IF
-             ELSE
-                frac1_Mx = frac1_Mn+frac_step
-                frac1_Mn = frac_step/10._r8_
-             END IF
-             IF (f2_opt .gt. frac2_Mn) THEN
-                IF (f2_opt .lt. frac2_Mx) THEN
-                   frac2_Mn = f2_opt-frac_step
-                   frac2_Mx = f2_opt+frac_step
-                ELSE
-                   frac2_Mn = frac2_Mx-frac_step
-                END IF
-             ELSE
-                frac2_Mx = frac2_Mn
-                frac2_Mn = frac_step/10._r8_
-             END IF
-             frac_step = frac_step/10._r8_
-             goto 350
-          END IF
-       END IF
-       
-       !  ....... END OF EXHAUSTIVE SEARCH
-    
-       ! ==== 8.  Collect the result and save to arrays
-    
-       f_wiggle = 1._r8_ + (1._r8_/f1_opt)*dRange_intermed
-       f_hat = f2_opt/f1_opt
-    
-       tau_top_bin = tau_layer**(1._r8_/(f_wiggle+f_hat*dRange))
-
-       ! Determine backscatter including cross-talk from signal 
-       ! in the top bin of the layer
-       bs_Xtalk = (S_FP_conv(bin1) &
-                / tau_top_bin - MolBeta(bin1))*f_hat
-              
-       IF (bs_Xtalk .lt. 0._r8_) THEN
-          ! Estimation based on s_signal:
-          bs_Xtalk = 0._r8_
-          DO r=bin1,bin2
-             bs_Xtalk = bs_Xtalk + s_profile(r)
-          END DO
-          bs_Xtalk = bs_Xtalk/(bin2+bin1-1)
-          bs_Xtalk = ((bs_Xtalk*f_hat)/tau_aer_above - 1._r8_)*MolBeta(bin1)
-          ! If still negative, than dummy value
-          IF (bs_Xtalk .lt. 0._r8_) bs_Xtalk = 0.01_r8_
-          !print *,"error in OptProp_FP_Only():"
-          !print *,"bs_Xtalk < 0: ",bs_Xtalk
-          !error_flag = error_programming
-       END IF
-    
-       IF (scientific_debug) print *,'f1_opt,f2_opt,bs_Xtalk,err_Mn ',f1_opt,f2_opt,bs_Xtalk,err_Mn
-    
-       ! ===  8.1  Determine remaining optical properties
-    
-       ! particle backscatter
-       part_scat(bin1) = bs_Xtalk/(FP_Xtalk_factor*f_hat)
-       part_scat(bin2) = bs_Xtalk/FP_Xtalk_factor
-    
-       ! scattering ratio
-       scatratio(bin1) = 1._r8_ + part_scat(bin1)/MolBeta(bin1)
-       scatratio(bin2) = 1._r8_ + part_scat(bin2)/MolBeta(bin2)
-    
-       IF ( nuo_bins .ge. 3) THEN
-          MidLayerloop3: DO r=bin1+1,bin2-1
-             part_scat(r) = bs_Xtalk/(FP_Xtalk_factor*f1_opt*f_hat)
-             scatratio(r) = 1._r8_ + part_scat(r)/MolBeta(r)
-          END DO MidLayerloop3
-       END IF      
-    
-       ! lidar ratio (sr)
-       bs_range = 0._r8_
-       Layerloop1: DO r=bin1,bin2
-          bs_range = bs_range + part_scat(r) * RangeSize(r)
-       END DO  Layerloop1
-       lidarRatio = -log(tau_layer)/bs_range
-    
-       lidar_Ratio(bin1) = lidarRatio
-       lidar_Ratio(bin2) = lidarRatio
-
-       ! particle transmission    
-       tau_particle_rangegate(bin1) = exp(-part_scat(bin1) &
-                                    * lidarRatio*RangeSize(bin1))
-       tau_particle_rangegate(bin2) = exp(-part_scat(bin2) &
-                                    * lidarRatio*RangeSize(bin2))
-
-       ! particle extinction
-       part_extinc(bin1) = -log(tau_particle_rangegate(bin1)) &
-                         / RangeSize(bin1)
-       part_extinc(bin2) = -log(tau_particle_rangegate(bin2)) &
-                         / RangeSize(bin2)
-    
-       tau_estimate = 1._r8_
-       IF ( nuo_bins .ge. 3) THEN
-          MidLayerloop4: DO r=bin1+1,bin2-1
-             lidar_Ratio(r) = lidarRatio
-             tau_particle_rangegate(r) = exp(-part_scat(r) &
-                                       * lidarRatio*RangeSize(r))
-
-             part_extinc(r) = -log(tau_particle_rangegate(r)) &
-                            / RangeSize(r)
-
-             tau_estimate = tau_estimate * tau_particle_rangegate(r)
-             Layer_Loc(r,1) = WorkingData%Meas_Level_Data(m)%&
-                              RayleighMeas%RangeGate(r)%alt_top_from_geoid 
-             Layer_Loc(r,2) = WorkingData%Meas_Level_Data(m)%&
-                              RayleighMeas%RangeGate(r)%alt_bottom_from_geoid 
-          END DO MidLayerloop4
-       END IF
-       tau_estimate = tau_estimate * tau_particle_rangegate(bin1) &
-                    * tau_particle_rangegate(bin2)
-    
-       ! CHECK
-       IF ( ABS(tau_estimate - tau_layer)/tau_layer .gt. 1.E-4_r8_) THEN
-           IF (scientific_debug) THEN
-             print *,"error in OptProp_FP_Only():"
-             print *,"tau_estimate,tau_layer: " &
-                  , tau_estimate,tau_layer
-           END IF
-           error_flag = error_programming
-       END IF
-    
-       ! ===  8.2  Layer location
-    
-       ! DOES NOT WORK FOR 2 bin layer, see below
-    
-       layer_top = WorkingData%Meas_Level_Data(m)%&
-            RayleighMeas%RangeGate(bin1)%alt_bottom_from_geoid  &
-            + f1_opt * (WorkingData%Meas_Level_Data(m)%&
-            RayleighMeas%RangeGate(bin1)%alt_top_from_geoid  &
-            -  WorkingData%Meas_Level_Data(m)%&
-            RayleighMeas%RangeGate(bin1)%alt_bottom_from_geoid )
-   
-       layer_bottom = WorkingData%Meas_Level_Data(m)%&
-            RayleighMeas%RangeGate(bin2)%alt_top_from_geoid  &
-            - f2_opt * (WorkingData%Meas_Level_Data(m)%&
-            RayleighMeas%RangeGate(bin2)%alt_top_from_geoid  &
-            -  WorkingData%Meas_Level_Data(m)%&
-            RayleighMeas%RangeGate(bin2)%alt_bottom_from_geoid )
-       
-    ! ===  2 bin layer
-    
-!    f_opt -> f_hat
-!    
-    ! This can not be determined, unless some assumption is made on the 
-    ! distribution of aerosol in one of the bins.
-    ! Here, I assume that for the bin that contains most particles, the 
-    ! particles are homogeneously distributed over the complete bin
-    
-!    IF (f_opt .lt. 1._r8_) THEN
-       ! most particles in lower bin
-       ! TODO - GJM
-       ! I have to check this computation in case the range bins are not equidistant!!
-!       f_bin2 = 1._r8_ ! test value: 0.647_r8_
-!       f_bin1 = f_opt * f_bin2     
-!    ELSE
-       ! most particles in lower bin
-!       f_bin1 = 1._r8_
-!       f_bin2 = f_bin1/f_opt      
-!    END IF
-!    layer_top = WorkingData%RayleighMeas(m)%RangeGate(bin1)%alt_bottom_from_geoid  &
-!              + f_bin1 * (WorkingData%RayleighMeas(m)%RangeGate(bin1)%alt_top_from_geoid  &
-!                       -  WorkingData%RayleighMeas(m)%RangeGate(bin1)%alt_bottom_from_geoid )
-!   
-!    layer_bottom = WorkingData%RayleighMeas(m)%RangeGate(bin2)%alt_top_from_geoid  &
-!                 - f_bin2 * (WorkingData%RayleighMeas(m)%RangeGate(bin2)%alt_top_from_geoid  &
-!                          -  WorkingData%RayleighMeas(m)%RangeGate(bin2)%alt_bottom_from_geoid )    
-    
-
-       Layer_Loc(bin1,1) = layer_top
-       Layer_Loc(bin1,2) = WorkingData%Meas_Level_Data(m)%&
-                           RayleighMeas%RangeGate(bin1)%alt_bottom_from_geoid 
-       Layer_Loc(bin2,1) = WorkingData%Meas_Level_Data(m)%&
-                           RayleighMeas%RangeGate(bin2)%alt_top_from_geoid 
-       Layer_Loc(bin2,2) = layer_bottom
-       IF (scientific_debug) print*,'layer_top,layer_bottom ',layer_top,layer_bottom
-    
-    END IF ! nuo_bins
-
-    
-    ! end of subroutine
-500 continue
+    x=0._r8_
+    iter=0
+    eps = 10._r8_*crit
+100 continue
+    if ((iter .le. maxiter) .and. (eps .gt. crit)) then
+       f_x = (m+x)*exp(-phi*x)-c
+       f_prime_x = (1._r8_-phi*(m+x))*exp(-phi*x)
+       dx = f_x/f_prime_x
+       x = x - dx
+       eps = abs(dx)
+       if (eps .lt. crit) goto 200
+       iter=iter+1
+       goto 100
+    endif
+200 continue
   
-  end subroutine OptProp_FP_Only
+  end subroutine NewRaph
+
     !  #]
   subroutine Copy_Extinction_Rayl_to_Mie(WorkingData, m)
     !  #[
@@ -4622,7 +3193,8 @@ contains
     real(r8_) :: attenuation_above
     real(r8_) :: tau_this_rangegate
     real(r8_) :: sigma, alt_mid
-
+    character(len=maxlen_FAdoxy_full) :: str_FAdoxy
+    
     ! this should be imported from the calibration datasets
     ! but for now calculate it in here
     real(r8_) :: calibration_and_solid_angle
@@ -4673,13 +3245,10 @@ contains
        IF (missing_real(WorkingData%Meas_Level_Data(m)%&
                             RayleighMeas%RangeGate(r)%alt_top_from_geoid )) &
             cycle Rangegateloop1
-       
-       rangegate_size = &
-            (WorkingData%Meas_Level_Data(m)%&
-                RayleighMeas%RangeGate(r)%alt_top_from_geoid  - &
-            WorkingData%Meas_Level_Data(m)%&
-                RayleighMeas%RangeGate(r)%alt_bottom_from_geoid )/&
-            cos_incidence_angle
+
+       call calc_vert_rangegate_size(WorkingData, m, r, &
+                                     rangegate_size, error_flag)
+       if (error_flag .ne. no_error) return
        
        !  calculate the expected signal level
        Rayleigh_exp_signal_level  = &
@@ -4712,19 +3281,22 @@ contains
           !  #[ catch div by zero errors
           ! probably not needed, but you never know ...
           IF (Rayleigh_exp_signal_level .le. 0._r8_) THEN
-             IF (scientific_debug) THEN
-               print *,"error in Calc_Extinction():"
-               print *,"invalid value for Rayleigh_exp_signal_level: ",&
-                  Rayleigh_exp_signal_level
-             END IF
+             call SetFAdoFull_or_Missing(Rayleigh_exp_signal_level, &
+                                         str_FAdoxy,error_flag)
+             if (error_flag .ne. no_error) return
+             call logmsg(log_error, "error in Calc_Extinction(): "//&
+                  "invalid value for Rayleigh_exp_signal_level: "//&
+                  trim(adjustl(str_FAdoxy)), realacc_precision=12)
              error_flag = error_programming
              return
           END IF
           IF (rangegate_size .le. 0._r8_) THEN
-             IF (scientific_debug) THEN
-               print *,"error in Calc_Extinction():"
-               print *,"invalid value for rangegate_size: ",rangegate_size
-             END IF
+             call SetFAdoFull_or_Missing(rangegate_size, &
+                                         str_FAdoxy,error_flag)
+             if (error_flag .ne. no_error) return
+             call logmsg(log_error,"Error in Calc_Extinction(): "//&
+                  "invalid value for rangegate_size: "//&
+                  trim(adjustl(str_FAdoxy)))
              error_flag = error_programming
              return
           END IF
@@ -4763,20 +3335,22 @@ contains
           !  #[ catch div by zero errors
           ! probably not needed, but you never know ...
           IF (attenuation_above .lt. 0._r8_) THEN
-             IF (scientific_debug) THEN
-               print *,"error in Calc_Extinction():"
-               print *,"invalid value for attenuation_above: ",&
-                  attenuation_above
-             END IF
+             call SetFAdoFull_or_Missing(attenuation_above, &
+                                         str_FAdoxy,error_flag)
+             if (error_flag .ne. no_error) return
+             call logmsg(log_error,"Error in Calc_Extinction(): "//&
+                  "invalid value for attenuation_above: "//&
+                  trim(adjustl(str_FAdoxy)))
              error_flag = error_programming
              return
           END IF
           IF (calibration_and_solid_angle .le. 0._r8_) THEN
-             IF (scientific_debug) THEN
-               print *,"error in Calc_Extinction():"
-               print *,"invalid value for calibration_and_solid_angle: ",&
-                  calibration_and_solid_angle
-             END IF
+             call SetFAdoFull_or_Missing(calibration_and_solid_angle, &
+                                         str_FAdoxy,error_flag)
+             if (error_flag .ne. no_error) return
+             call logmsg(log_error,"Error in Calc_Extinction(): "//&
+                  "invalid value for calibration_and_solid_angle: "//&
+                  trim(adjustl(str_FAdoxy)))
              error_flag = error_programming
              return
           END IF
@@ -4864,14 +3438,13 @@ contains
 
     select case(Method)
     case(Scat_Ratio_Undefined)
-       IF (scientific_debug) THEN
-         print *,"WARNING: the Method for determining BackscatterRatio"
-         print *,"WARNING: is still set to undefined !"
-         print *,"WARNING: this probably points to a programming error !!!"
-       END IF
+       call logmsg(log_error, "ERROR in Calc_BackscatterRatio: "//&
+            "the Method for determining BackscatterRatio "//&
+            "is still set to undefined ! "//&
+            "This probably points to a programming error !!!")
        error_flag = error_programming
        return
-    case(Scat_Ratio_from_L1B,Scat_Ratio_from_L1B_refined)
+    case(Scat_Ratio_from_L1B_Mie, Scat_Ratio_from_L1B_Mie_refined)
        ! get the value from the L1B file
        call Copy_Mie_BackscRatio_from_L1B(WorkingData, &
                      meas_nr, Method, error_flag)
@@ -4889,20 +3462,17 @@ contains
                                           meas_nr, error_flag)
        if (error_flag .ne. no_error) return
     case(Scat_Ratio_One_If_No_Mie)
-       IF (scientific_debug) THEN
-         print *,"WARNING: this Method for determining BackscatterRatio"
-         print *,"WARNING: is only allowed as backup method !!!"
-       END IF
+       call logmsg(log_error,"Error in Calc_BackscatterRatio(): "//&
+            "this Method for determining BackscatterRatio "//&
+            "is only allowed as backup method !!!")
        error_flag = error_reading_file
        return
     case(Scat_Ratio_Dont_Use)
        ! do nothing
     case default
-       IF (scientific_debug) THEN
-         print *,"WARNING: this Method for determining BackscatterRatio"
-         print *,"WARNING: is not defined !"
-         print *,"WARNING: this probably points to a programming error !!!"
-       END IF
+       call logmsg(log_error,"Error in Calc_BackscatterRatio(): "//&
+            "this Method for determining BackscatterRatio is not "//&
+            "defined ! this probably points to a programming error !!!")
        error_flag = error_programming
        return
     end select
@@ -4912,30 +3482,27 @@ contains
     !         (i.e. which are still set to missing at this point).
     !         This may occur for example for Rayleigh rangebins without
     !         corresponding Mie rangebin, if the above method is set
-    !         to Scat_Ratio_from_L1B.
+    !         to Scat_Ratio_from_L1B_Mie(_refined).
 
     ! sanity check
     IF (Method .eq. FallbackMethod) THEN
-       IF (scientific_debug) THEN
-         print *,"WARNING: Method and FallbackMethod are both set to the"
-         print *,"WARNING: same value. This is not usefull to fill missing"
-         print *,"WARNING: values, so skipping the FallbackMethod to"
-         print *,"WARNING: to prevent double calculations"
-       END IF
+       call logmsg(log_error,"Error in Calc_BackscatterRatio(): "//&
+            "Method and FallbackMethod are both set to the "//&
+            "same value. This is not usefull to fill missing "//&
+            "values")
        error_flag = error_reading_file
        return
     END IF
 
     select case(FallbackMethod)
     case(Scat_Ratio_Undefined)
-       IF (scientific_debug) THEN
-         print *,"WARNING: the FallbackMethod for determining BackscatterRatio"
-         print *,"WARNING: is still set to undefined !"
-         print *,"WARNING: this probably points to a programming error !!!"
-       END IF
+       call logmsg(log_error,"Error in Calc_BackscatterRatio(): "//&
+            "the FallbackMethod for determining BackscatterRatio "//&
+            "is still set to undefined ! "//&
+            "this probably points to a programming error !!!")
        error_flag = error_programming
        return
-    case(Scat_Ratio_from_L1B,Scat_Ratio_from_L1B_refined)
+    case(Scat_Ratio_from_L1B_Mie, Scat_Ratio_from_L1B_Mie_refined)
        ! get the value from the L1B file
        call Copy_Mie_BackscRatio_from_L1B(WorkingData, &
                  meas_nr, FallbackMethod, &
@@ -4955,18 +3522,33 @@ contains
        if (error_flag .ne. no_error) return
     case(Scat_Ratio_One_If_No_Mie) 
        ! assume 1 if we have no Mie rangebin for this Rayleigh rangebin
-       ! This one is only allowed as backup method.
-       call SetScatRatio_to_1_if_no_Mie(WorkingData, meas_nr, &
-                         Min_Altitude_for_Assuming_Rho_1, error_flag)
-       if (error_flag .ne. no_error) return
+       ! This one is only allowed as backup method, and it is only
+       ! usefull if the primary method is Scat_Ratio_from_L1B_Mie
+       ! or Scat_Ratio_from_L1B_Mie_refined or Scat_Ratio_from_MieRayl
+       if ( (Method .eq. Scat_Ratio_from_L1B_Mie)         .or. &
+            (Method .eq. Scat_Ratio_from_L1B_Mie_refined) .or. &
+            (Method .eq. Scat_Ratio_from_MieRayl)              )then
+          call SetScatRatio_to_1_if_no_Mie(WorkingData, meas_nr, &
+               Min_Altitude_for_Assuming_Rho_1, error_flag)
+          if (error_flag .ne. no_error) return
+       else
+          call logmsg(log_error,"Error in Calc_BackscatterRatio(): "//&
+               "using FallbackMethod Scat_Ratio_One_If_No_Mie for "//&
+               "determining BackscatterRatio is not usefull unless the "//&
+               "primary method is Scat_Ratio_from_L1B_Mie "//&
+               "or Scat_Ratio_from_L1B_Mie_refined "//&
+               "or Scat_Ratio_from_MieRayl! "//&
+               "This probably points to a programming error !!!")
+          error_flag = error_program_usage
+          return
+       end if
     case(Scat_Ratio_Dont_Use)
        ! do nothing
     case default
-       IF (scientific_debug) THEN
-         print *,"WARNING: this FallbackMethod for determining BackscatterRatio"
-         print *,"WARNING: is not defined !"
-         print *,"WARNING: this probably points to a programming error !!!"
-       END IF
+       call logmsg(log_error,"Error in Calc_BackscatterRatio(): "//&
+            "this FallbackMethod for determining BackscatterRatio "//&
+            "is not defined ! "//&
+            "This probably points to a programming error !!!")
        error_flag = error_programming
        return
     end select
@@ -5135,7 +3717,7 @@ contains
           END IF
        END IF
 
-       if (method .eq. Scat_Ratio_from_L1B_refined) then
+       if (method .eq. Scat_Ratio_from_L1B_Mie_refined) then
           if (.not. missing_real(WorkingData%Meas_Level_Data(meas_nr)%&
                MieMeas%RangeGate(r)%refined_scattering_ratio)) then
              WorkingData%Meas_Level_Data(meas_nr)%MieMeas%&
@@ -5143,7 +3725,7 @@ contains
                   WorkingData%Meas_Level_Data(meas_nr)%&
                   MieMeas%RangeGate(r)%refined_scattering_ratio
              WorkingData%Meas_Level_Data(meas_nr)%MieMeas%RangeGate(r)%&
-                  Applied_ScatRatio_Method = Scat_Ratio_from_L1B_refined
+                  Applied_ScatRatio_Method = Scat_Ratio_from_L1B_Mie_refined
           end if
        end if
        
@@ -5158,7 +3740,7 @@ contains
                RangeGate(r)%scattering_ratio
 
           WorkingData%Meas_Level_Data(meas_nr)%MieMeas%RangeGate(r)%&
-               Applied_ScatRatio_Method = Scat_Ratio_from_L1B
+               Applied_ScatRatio_Method = Scat_Ratio_from_L1B_Mie
        END IF
        !  #]
     END DO Rangegateloop
@@ -5173,6 +3755,18 @@ contains
   subroutine SetScatRatio_to_1_if_no_Mie(WorkingData, m, &
                          Min_Altitude_for_Assuming_Rho_1, error_flag)
     !  #[ assume 1 if we have no Mie rangebin for this Rayleigh rangebin
+    !
+    ! this routine only fills the Rayleigh variables:
+    !    WD_RaylRangeGateType%selected_scattering_ratio
+    !    WD_RaylRangeGateType%Applied_ScatRatio_Method
+    !
+    ! results are not copied over tro the Mie channel for now!
+    !
+    ! (that would make no sense, because if no SR can be calculated
+    !  from the Mie signal, then the signal level is so low that it is
+    !  probably not usefull to include it in the wind retrieval
+    !  accumulation)
+    !
     TYPE(WorkingDataType), intent(inout) :: WorkingData ! input/output
     integer,               intent(in)    :: m           ! input
     integer,               intent(out)   :: error_flag  ! output
@@ -5236,6 +3830,16 @@ contains
                 ! multiple Mie bins overlap with this Rayleigh bin,
                 ! and all seem to have missing scattering ratio
                 assume_scattering_ratio_one = .true.
+             !ELSE
+                ! this case should not occur.
+                ! The Copy_Backsc_Ratio_Mie_to_Rayl() subroutine has already
+                ! been called as primary Method, before we end up here,
+                ! and this one takes an average of all valid matching Mie
+                ! bins and copies it over to the corresponding Rayleigh bin.
+                ! So if one or more Mie SR results are present,
+                ! the Rayleigh SR is filled and the all_results_are_missing
+                ! variable can safely be set to .false. to skip the code
+                ! below that assumes a value of one.
              END IF
           END IF matching_rangebins1
        END IF
@@ -5342,6 +3946,88 @@ contains
 
   end subroutine Copy_Ext_From_Iterative_Method
     !  #]
+  subroutine Copy_Iter_Layer_Results_to_Mie(WorkingData, m, error_flag)
+    !  #[ copy layer results in workingdata from Rayleigh to Mie channel
+    TYPE(WorkingDataType), intent(inout) :: WorkingData ! input/output
+    integer,               intent(in)    :: m           ! input
+    integer,               intent(out)   :: error_flag  ! output
+    
+    ! local variables
+    integer :: r
+    integer   :: rrb1, rrb2
+    type(WD_MieRangeGateType), pointer :: MieRangeGate
+    type(WD_RayleighRangeGateType), pointer :: RayleighRangeGate
+    
+    error_flag = no_error
+    MieRangegateloop: DO r=1, N_range_gates
+       ! set a pointer for shorter notation
+       MieRangeGate => WorkingData%Meas_Level_Data(m)%MieMeas%RangeGate(r)
+       
+       rrb1 = MieRangeGate%first_rayleigh_rangebin
+       rrb2 = MieRangeGate%last_rayleigh_rangebin
+       
+       OnlyMie: IF ( (rrb1 .eq. -1) .or. (rrb2 .eq. -1) ) THEN
+          ! we don't have a Rayleigh rangebin corresponding to this 
+          ! Mie rangebin. So nothing to do/copy, the Mie value will
+          ! remain missing
+       ELSE
+          matching_rangebins1: IF (rrb1 .eq. rrb2) THEN 
+             ! This Mie range bin overlaps with just 1 Rayleigh range bin,
+             ! and might be just part of it.
+             
+             ! set a pointer for shorter notation
+             RayleighRangeGate => WorkingData%Meas_Level_Data(m)%&
+                                           RayleighMeas%RangeGate(rrb1)
+             IF (RayleighRangeGate%layer_nbins .gt. 0) THEN
+                ! ok, we have a layer
+                
+                !MieRangeGate%alt_top_from_geoid
+                !MieRangeGate%alt_bottom_from_geoid
+                !RayleighRangeGate%layer_top
+                !RayleighRangeGate%layer_bottom
+                !RayleighRangeGate%layer_nbins
+                
+                MieRangeGate%Layer_present = .false.
+                
+                if ( MieRangeGate%alt_bottom_from_geoid .lt. &
+                     RayleighRangeGate%layer_top) then
+                   if (MieRangeGate%alt_top_from_geoid .gt. &
+                        RayleighRangeGate%layer_bottom) then
+                      MieRangeGate%Layer_present = .true.
+                   end if
+                end if
+                
+                if (MieRangeGate%Layer_present) then
+                   MieRangeGate%layer_bottom = RayleighRangeGate%layer_bottom
+                   if ( MieRangeGate%layer_bottom .lt. &
+                        MieRangeGate%alt_bottom_from_geoid) then
+                      MieRangeGate%layer_bottom = &
+                           MieRangeGate%alt_bottom_from_geoid
+                   end if
+                   
+                   MieRangeGate%layer_top = RayleighRangeGate%layer_top
+                   if ( MieRangeGate%layer_top .ge. &
+                        MieRangeGate%alt_top_from_geoid) then
+                      MieRangeGate%layer_top = &
+                           MieRangeGate%alt_top_from_geoid
+                   end if
+                END IF
+             END IF
+          ELSE
+             ! we have several Rayleigh rangegates for this Mie Rangegate
+             ! this situation is not present in the rangebin definitions 
+             ! that we expect to see.
+             call logmsg(log_science_warn, "Multiple Rayleigh bins seems "//&
+                  "present in this Mie bin. This case is not yet "//&
+                  "implemented in subroutine: "//&
+                  "Copy_Iter_Layer_Results_to_Mie()")
+          END IF Matching_Rangebins1
+          
+       END IF OnlyMie
+    END DO MieRangegateloop
+    
+  end subroutine Copy_Iter_Layer_Results_to_Mie
+    !  #]
   subroutine Copy_Backsc_Ratio_Rayl_to_Mie(WorkingData, m, error_flag)
     !  #[
     ! copy the backscatter ratio from Rayleigh to Mie rangebins
@@ -5438,7 +4124,7 @@ contains
                               method2_txt,error_flag)
                       if (error_flag .ne. no_error) return
                       
-                      call logmsg(log_warn,&
+                      call logmsg(log_science_warn,&
                            "Warning from Copy_Backsc_Ratio_Rayl_to_Mie: "//&
                            "it seems scattering_ratio values determined by "//&
                            "different methods are being averaged here. "//&
@@ -5579,7 +4265,7 @@ contains
                                                          method2_txt,error_flag)
                          if (error_flag .ne. no_error) return
                          
-                         call logmsg(log_warn,&
+                         call logmsg(log_science_warn,&
                               "Warning from Copy_Backsc_Ratio_Mie_to_Rayl: "//&
                               "it seems scattering_ratio values determined "//&
                               "by different methods are being averaged here."//&
@@ -5834,10 +4520,10 @@ contains
     end do
 
     ! make sure the headers fit into the column
-    if (width_real_ext .lt. len_trim("extinction")) &
-         width_real_ext = len_trim("extinction")
-    if (width_real_bsc .lt. len_trim("backsc_r")) &
-         width_real_bsc = len_trim("backsc_r")
+    if (width_real_ext .le. len_trim("extinction")) &
+         width_real_ext = len_trim("extinction")+1
+    if (width_real_bsc .le. len_trim("backsc_r")) &
+         width_real_bsc = len_trim("backsc_r")+1
 
     ! determine amount of dots to be used in header to get nice formatting
     write(spaces_ray_txt,*) 18+width_real_ext+&

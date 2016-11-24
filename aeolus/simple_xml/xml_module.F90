@@ -72,6 +72,10 @@ module XML_module
   ! 20-Mar-2014 J. de Kloe  add some logmsg calls
   ! 02-Dec-2014 J. de Kloe  implement xml_tree_set_schema_version
   ! 02-Jul-2015 J. de Kloe  introduce proper logging on errors
+  ! 11-Jan-2016 M. Rennie   Cater for tag_names smaller than 3 characters
+  ! 15-Jan-2016 J. de Kloe  merge with some fixes from my side
+  ! 09-Aug-2016 J. de Kloe  implement workaround_long_path
+  !                         in get_xml_node and xml_node_get_string
   !
   !  #]
   !  #[ Known problems/limitations:
@@ -188,6 +192,7 @@ module XML_module
   ! debug output or not
   ! for now, this one is decoupled from the DEBUG setting in the logging module
   logical, save :: debug = .false.
+  !logical, save :: debug = .true.
 
   !  #]
   !  #[ Module interface
@@ -536,7 +541,8 @@ contains
 
     !  #]
   subroutine xml_tree_read_string_attribute(xml_tree,path,attr_name,&
-                                            attr_value,error_flag,silent)
+                                            attr_value,error_flag,silent,&
+                                            workaround_long_path)
     !  #[ read an attribute value
     ! Reading attributes is not yet fully implemented in this module.
     !  especially extending the path with @attr_name
@@ -548,6 +554,7 @@ contains
     character(len=*),    intent(out) :: attr_value
     integer,             intent(out) :: error_flag
     logical, optional,   intent(in)  :: silent
+    logical, optional,   intent(in)  :: workaround_long_path
 
     ! local variables
     type(xml_node_type), pointer :: xml_node
@@ -566,7 +573,8 @@ contains
        return
     end if
 
-    xml_node => get_xml_node(xml_tree, path)
+    xml_node => get_xml_node(xml_tree, path, &
+                             workaround_long_path=workaround_long_path)
     if (CheckIfFatalErrorOccurred()) then
        error_flag = GetFatalError()
        return
@@ -585,13 +593,15 @@ contains
     !  #]
   !----------------------------------------
   ! read a given element
-  subroutine xml_node_get_string(xml_tree,path,node_value,error_flag)
+  subroutine xml_node_get_string(xml_tree,path,node_value,error_flag, &
+                                 workaround_long_path)
     !  #[
 
     type(xml_node_type), pointer     :: xml_tree   ! input
     character(len=*),    intent(in)  :: path       ! input
     character(len=*),    intent(out) :: node_value ! result
     integer,             intent(out) :: error_flag ! result
+    logical,   optional, intent(in)  :: workaround_long_path
     
     ! local variables
     type(xml_node_type), pointer :: xml_node
@@ -610,7 +620,8 @@ contains
        return
     end if
 
-    xml_node => get_xml_node(xml_tree, path)
+    xml_node => get_xml_node(xml_tree, path, &
+                             workaround_long_path=workaround_long_path)
     if (CheckIfFatalErrorOccurred()) then
        error_flag = GetFatalError()
        return
@@ -2673,79 +2684,112 @@ contains
     
   end subroutine step_to_parent
     !  #]
-  recursive function get_xml_node(xml_node, path, fail_silently) &
+  recursive function get_xml_node(xml_node, path, fail_silently, &
+                                  workaround_long_path) &
        result(found_xml_node)
     !  #[
     ! find the node belonging to the first element of the path
     type(xml_node_type), pointer :: xml_node       ! input
     character(len=*) :: path                       ! input
     type(xml_node_type), pointer :: found_xml_node ! result
-
+    
     logical, optional, intent(in) :: fail_silently
-
+    logical, optional, intent(in) :: workaround_long_path
+    
     ! local variables
     integer :: n1, n2, i, n, count, num_matching_tags, ios
     character(len=max_str_len) :: tag
-    logical :: final_tag, do_fail_silently
+    logical :: final_tag, do_fail_silently, test_1, test_2, test_3
     type(xml_node_type), pointer :: this_node
     type(xml_node_type), pointer :: root_node
     character(len=50) :: txt_max_path_len
     character(len=50) :: txt_len_path
+    logical :: allow_long_path
     
     do_fail_silently = .false.
     if (present(fail_silently)) do_fail_silently = fail_silently
 
-    nullify(found_xml_node)
+      nullify(found_xml_node, this_node, root_node)
     
     if (.not. associated(xml_node)) then
        call logmsg(log_error,"ERROR in get_xml_node: "//&
-            "input node seems not associated !!!")
+                   "input node seems not associated !!!")
        nullify(found_xml_node)
        return
     end if
 
-    ! check for the ee_cfi imposed maximum
-    if (len_trim(path) .gt. max_path_len) then
-       write(txt_max_path_len,*,err=997) max_path_len
-       write(txt_len_path,*,err=998) len_trim(path)
-       call logmsg(log_error,"Error in get_xml_node: "//&
-            "path names should not be larger than "//&
-            trim(adjustl(txt_max_path_len))//&
-            " characters (this is an ee_cfi constraint!) "//&
-            "The current path is: ["//trim(path)//"] "//&
-            "and seems to have "//trim(adjustl(txt_len_path))//&
-            " characters ...")
-       nullify(found_xml_node)
-       return
+    ! include/explorer_file_handling.h
+    ! contains this hardcoded constant:
+    ! /* Maximum number of characters in a path */
+    ! #define XF_MAX_PATH_LENGTH  256
+    
+    ! so check for this ee_cfi imposed maximum for requested path
+    allow_long_path = .false.
+    if (present(workaround_long_path)) then
+       if (workaround_long_path) allow_long_path = .true.
     end if
-
-    ! go to the root of the tree
-    root_node => xml_node%root_node
-
-    ! if first char of the path is a slash, check if it is the root
-    n1 = 1
-    if (path(1:1) .eq. '/') then
-       if (debug) print *,"path seems to start with a slash !"
-       n1 = 2
-       if (.not. xml_node%is_root_node) then
-          call logmsg(log_error,"ERROR in get_xml_node: "//&
-               "path starts with a slash "//&
-               "buth the given xml_node is not root !!!")
+    
+    if (.not. allow_long_path) then
+       if (len_trim(path) .gt. max_path_len) then
+          write(txt_max_path_len,*,err=997) max_path_len
+          write(txt_len_path,*,err=998) len_trim(path)
+          call logmsg(log_error,"Error in get_xml_node: "//&
+                      "path names should not be larger than "//&
+                      trim(adjustl(txt_max_path_len))//&
+                      " characters (this is an ee_cfi constraint!) "//&
+                      "The current path is: ["//trim(path)//"] "//&
+                      "and seems to have "//trim(adjustl(txt_len_path))//&
+                      " characters ...")
           nullify(found_xml_node)
           return
        end if
     end if
 
+    ! go to the root of the tree
+    root_node => xml_node%root_node
+
+    ! default
+    test_1=.false.
+    test_2=.false.
+    test_3=.false.
+
+    ! ensure tests don't run into problems for short tag_names
+    if (len_trim(path) .ge. 1) then
+       if (path(1:1) .eq. "/") test_1=.true.
+    end if
+
+    if (len_trim(path) .ge. 2) then
+       if (path(1:2) .eq. "./") test_2=.true.
+    end if
+
+    if (len_trim(path) .ge. 3) then
+       if (path(1:3) .eq. "../") test_3=.true.
+    end if
+
+    ! if first char of the path is a slash, check if it is the root
+    n1 = 1
+    if (test_1) then
+       if (debug) print *,"path seems to start with a slash !"
+       n1 = 2
+       if (.not. xml_node%is_root_node) then
+          call logmsg(log_error,"ERROR in get_xml_node: "//&
+                      "path starts with a slash "//&
+                      "buth the given xml_node is not root !!!")
+          nullify(found_xml_node)
+          return
+       end if
+    end if
+    
     ! if the first 2 chars of the path are "./" then dont use the given
     ! xml_node, but get the last used node, and work relative from it
-    if (path(1:2) .eq. "./" ) n1 = 3
+    if (test_2) n1 = 3
 
     ! if the first 3 chars of the path are "../" then dont use the given
     ! xml_node, but get the last used node, and go to its parent node,
     ! and work relative from it.
     ! (this is done below just before the sibling_loop)
     ! before entering the recursion
-    if (path(1:3) .eq. "../") n1 = 4
+    if (test_3) n1 = 4    
 
     ! find the next slash in the path name
     n2 = -1
@@ -2769,16 +2813,16 @@ contains
 
     if (n2 .le. n1) then 
        ! ok, we are done
-       if (path(1:3) .eq. "../") then
+       if (test_3) then
           if (debug) &
                print *,"using parent of last used node [1], n1=",n1," n2=",n2
           this_node => root_node%last_visited_node
           if (debug) &
                print *,"last visited node [1] = ", &
-                        trim(get_node_name(this_node))
+                       trim(get_node_name(this_node))
           if (.not. associated(this_node)) then
              call logmsg(log_error,"ERROR in get_xml_node: "//&
-                  "root_node%last_visited_node was not yet defined!")
+                         "root_node%last_visited_node was not yet defined!")
              nullify(found_xml_node)
              return
           end if
@@ -2791,23 +2835,19 @@ contains
           ! remember the pointer to this node as the last visited one
           root_node%last_visited_node => found_xml_node
           return
-       ELSE
-          if (path(1:2) .eq. "./") then
-             if (debug) &
-                  print *,"using last used node [2], n1=",n1," n2=",n2
-             this_node => root_node%last_visited_node
-             if (debug) &
-                  print *,"last visited node [2] = ", &
-                          trim(get_node_name(this_node))
-             found_xml_node => this_node
-             return
-          ELSE
-             call logmsg(log_error,"ERROR in get_xml_node: "//&
-                  "this code should never be reached ...")
-             nullify(found_xml_node)
-             return
-          end if
        end if
+
+       if (test_2) then
+          if (debug) &
+               print *,"using last used node [2], n1=",n1," n2=",n2
+          this_node => root_node%last_visited_node
+          if (debug) &
+               print *,"last visited node [2] = ", &
+                       trim(get_node_name(this_node))
+          found_xml_node => this_node
+          return
+       end if
+       
     end if
 
     tag = path(n1:n2)
@@ -2842,7 +2882,7 @@ contains
 
     ! if the first 3 chars of the path are "../" then go to the parent node
     ! before entering the recursion
-    if (path(1:3) .eq. "../") then
+    if (test_3) then
        if (debug) &
             print *,"using parent of last used node [3], n1=",n1," n2=",n2
        this_node => root_node%last_visited_node
@@ -2851,7 +2891,7 @@ contains
                     trim(get_node_name(this_node))
        if (.not. associated(this_node)) then
           call logmsg(log_error,"ERROR in get_xml_node: "//&
-               "root_node%last_visited_node was not yet defined!")
+                      "root_node%last_visited_node was not yet defined!")
           nullify(found_xml_node)
           return
        end if
@@ -2863,32 +2903,37 @@ contains
        ! pass the remainder of the path (without the leading ../)
        ! on in the recursive call to this subroutine
        found_xml_node => get_xml_node(this_node%first_child,&
-                                      path(4:len_trim(path)))
+                                      path(4:len_trim(path)), &
+                                      fail_silently=fail_silently, &
+                                      workaround_long_path=workaround_long_path)
        return
-    ELSE
-       if (path(1:2) .eq. "./") then
-          if (debug) &
-               print *,"using last used node [4], n1=",n1," n2=",n2
-          this_node => root_node%last_visited_node
-          if (debug) &
-               print *,"last visited node [4] = ", &
-                       trim(get_node_name(this_node))
-          if (.not. associated(this_node)) then
-             call logmsg(log_error,"ERROR in get_xml_node: "//&
-                  "root_node%last_visited_node was not yet defined!")
-             nullify(found_xml_node)
-             return
-          end if
-
-          ! pass the remainder of the path (without the leading ./)
-          ! on in the recursive call to this subroutine
-          found_xml_node => get_xml_node(this_node%first_child,&
-                                         path(3:len_trim(path)))
-          return
-       ELSE
-          this_node => xml_node
-       end if
     end if
+
+    if (test_2) then
+       if (debug) &
+            print *,"using last used node [4], n1=",n1," n2=",n2
+       this_node => root_node%last_visited_node
+       if (debug) &
+            print *,"last visited node [4] = ", &
+                    trim(get_node_name(this_node))
+       if (.not. associated(this_node)) then
+          call logmsg(log_error,"ERROR in get_xml_node: "//&
+               "root_node%last_visited_node was not yet defined!")
+          nullify(found_xml_node)
+          return
+       end if
+       
+       ! pass the remainder of the path (without the leading ./)
+       ! on in the recursive call to this subroutine
+       found_xml_node => get_xml_node(this_node%first_child,&
+                                      path(3:len_trim(path)), &
+                                      fail_silently=fail_silently, &
+                                      workaround_long_path=workaround_long_path)
+       return
+    end if
+
+    ! no special cases with ./ or ../ found
+    this_node => xml_node
 
     if (debug) then
        print *,"entering sibling loop"
@@ -2967,7 +3012,9 @@ contains
        ! pass the remainder of the path (without the leading slash)
        ! on in the recursive call to this subroutine
        found_xml_node => get_xml_node(this_node%first_child,&
-                                      path(n2+2:len_trim(path)))
+                                      path(n2+2:len_trim(path)), &
+                                      fail_silently=fail_silently, &
+                                      workaround_long_path=workaround_long_path)
     end if
 
     return
@@ -2975,11 +3022,13 @@ contains
 997 call logmsg(log_error,"ERROR in get_xml_node: "//&
          "could not convert integer max_path_len to string", &
          SignalFatalError=.true.,FatalError=error_xml)
+    nullify(found_xml_node)
     return
     
 998 call logmsg(log_error,"ERROR in get_xml_node: "//&
          "could not convert integer len_trim(path) to string", &
          SignalFatalError=.true.,FatalError=error_xml)
+    nullify(found_xml_node)
     return
     
 999 call logmsg(log_error,"ERROR in get_xml_node: "//&

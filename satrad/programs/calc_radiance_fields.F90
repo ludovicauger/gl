@@ -122,6 +122,7 @@ Real(Kind=jprb), Dimension(:), Allocatable:: tbobs  ! Dummy
 Real(Kind=jprb), Dimension(:,:), Allocatable:: varout ! Dummy
 Real(Kind=jprb), Dimension(:), Allocatable:: emissivity
 Real(Kind=jprb), Dimension(:), Allocatable:: freq
+Real(Kind=jprb), Dimension(:,:), Allocatable:: zcwn
 
 Real(Kind=jprb), Dimension(maxprof) :: zt2m
 Real(Kind=jprb), Dimension(maxprof) :: zq2m
@@ -411,6 +412,7 @@ Deallocate(modlevel)
 !----------------------------------------------------------------------
 
 Allocate(valchans(maxchans,ninst))
+Allocate(zcwn(maxchans,ninst))
 Allocate(ierr(ninst))
 nproc = 1
 myproc = 1
@@ -423,7 +425,7 @@ Call rttvi(nproc,myproc,ierr,                                          &
  & ninst,nrtlev,maxchans,                              &
  & req(1:ninst)%rtidx,                                                 &
  & req(1:ninst)%platformid,req(1:ninst)%satno,req(1:ninst)%sensor,     &
- & req(1:ninst)%ntotchan, valchans,                                    &
+ & req(1:ninst)%ntotchan, valchans, zcwn,                              &
  & req(1:ninst)%ntoplevs,                                      &
  & zlevs,req(1:ninst)%laerosol,req(1:ninst)%lcloud, ltelsem)
 

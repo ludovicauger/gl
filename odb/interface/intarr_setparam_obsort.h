@@ -3,7 +3,7 @@ SUBROUTINE intarr_setparam_obsort(&
     &intarr_value, arrlen,&
     &error_code)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM
 
 IMPLICIT NONE
 

@@ -20,8 +20,8 @@ SUBROUTINE RAINGG_PUT(YDGEM, PRAINGG_RR_BUF, KRAINGG_BUF)
 !     -----------------------------------------------------------------------
 
 USE YOMGEM    , ONLY : TGEM
-USE PARKIND1  , ONLY : JPIM     ,JPRB
-USE YOMHOOK   , ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  , ONLY : JPIM, JPRB, JPRD
+USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
 USE YOMDB
 USE YOMNMEV   , ONLY : NR1EVENT
 USE YOMECTAB  , ONLY : NTSLVSTST
@@ -31,11 +31,11 @@ USE YOMCT3    , ONLY : NSTEP
 USE YOMDIMO   , ONLY : NACTIM
 USE YOMCT0    , ONLY : LSCREEN
 USE VARNO_MODULE, ONLY : VARNO
-USE YOMVAR    , ONLY : NSIM4D
+USE YOMVAR    , ONLY : NSIM4D, LMONITOR_OBSTATFC
 
 IMPLICIT NONE
 
-TYPE(TGEM) , INTENT(INOUT) :: YDGEM
+TYPE(TGEM)        ,INTENT(IN) :: YDGEM
 REAL(KIND=JPRB)   ,INTENT(IN) :: PRAINGG_RR_BUF (YDGEM%NGPTOT,NACCLX)
 INTEGER(KIND=JPIM),INTENT(IN) :: KRAINGG_BUF    (YDGEM%NGPTOT,NACCLX)
 
@@ -44,7 +44,7 @@ INTEGER(KIND=JPIM) :: JOBS
 INTEGER(KIND=JPIM) :: IRET, IVNM, ITS, IITS, ILEN, JBODY, IBODY, JROF
 INTEGER(KIND=JPIM) :: INFO(2)
 INTEGER(KIND=JPIM) :: ICMBDY, IACCL
-REAL(KIND=JPRB) :: ZINFO(0), ZOBSERR, ZREPERR
+REAL(KIND=JPRB) :: ZOBSERR, ZREPERR
 REAL(KIND=JPRB) :: ZCOEFF(3,NACCLX), ZMEANRR
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -85,8 +85,7 @@ IF (ITS /= -1) THEN
     INFO(1)=ITS
     INFO(2)=KREPTYP(IACCL)
 
-    CALL GETDB('RAINGG_PUT_RR',0, ILEN, INFO, 2, ZINFO, 0, &
-             & -1, ITS, -1, -1, -1, -1)
+    CALL GETDB('RAINGG_PUT_RR',0, ILEN, INFO, 2, -1, ITS, -1, -1, -1, -1)
 
     IF (NSIM4D == 0) THEN
       WRITE(NULOUT,*) 'RAINGG_PUT: TIME STEP ',NSTEP,' LINKED TO TIME SLOT ',ITS, &
@@ -130,18 +129,20 @@ IF (ITS /= -1) THEN
               ! Average precip between obs and first-guess (in log(RR+1) space)
               ZMEANRR = 0.5_JPRB*(ROBODY (IBODY,MDBVAR) + PRAINGG_RR_BUF (JROF,IACCL))
               ! Bias correction (polynomial fit) in log(RR+1) space
+              IF (.NOT. LMONITOR_OBSTATFC) THEN
               ROBODY (IBODY,MDBTORB)= ZCOEFF(1,IACCL) * ZMEANRR &
                                   & + ZCOEFF(2,IACCL) * ZMEANRR**2 &
                                   & + ZCOEFF(3,IACCL) * ZMEANRR**3
 !LLL Test with no bias correction (other than for wind-induced bias)
 !LLL           ROBODY (IBODY,MDBTORB)= 0.0_JPRB
+              ENDIF
             ENDIF
           ENDIF
         ENDIF
       ENDDO
     ENDDO
 
-    CALL PUTDB('RAINGG_PUT_RR', 0, IRET, INFO, 0, ZINFO, 0)
+    CALL PUTDB('RAINGG_PUT_RR', 0, IRET, INFO, 0)
 
   ! Loop over possible accumulation lengths
   ENDDO

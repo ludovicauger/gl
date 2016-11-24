@@ -1,6 +1,6 @@
 INTERFACE
 SUBROUTINE setactivedb(cdname, LDall)
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM
 implicit none
 character(len=*), intent(in) :: cdname
 logical, intent(in), OPTIONAL :: LDall

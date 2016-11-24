@@ -23,6 +23,7 @@
  */
  
 // 2-Sep-2015   Alan Geer (ECMWF)   Allow discontinuous streams of data 
+// 5-Aug-2016   Alan Geer (ECMWF)   Fix undersized integers that allowed infinite loop
 
 #include <stdint.h>
 #include <stdio.h>
@@ -43,12 +44,12 @@ void sha256_hash(const uint8_t *message, uint64_t len, uint32_t hash[8],
  *   2 - Continue processing incomplete message
  *   3 - Complete processing 
  */
-	uint32_t istart;  
-  int64_t rem;
-	uint32_t i;
-        
+  uint64_t istart;
+  uint64_t rem;
+  uint64_t i;
+
   if (action <= 1) {
-  
+
     // Initialise the hash
     hash[0] = UINT32_C(0x6A09E667);
     hash[1] = UINT32_C(0xBB67AE85);
@@ -61,63 +62,63 @@ void sha256_hash(const uint8_t *message, uint64_t len, uint32_t hash[8],
     istart = 0;
     *len_block = 0;
     rem = len;
-    
+
   } else {
-  
+
     istart = 64 - *len_block;
     rem = len - istart;
     if( rem >= 0) {
-    
+
       // We now have a full block to be hashed
       memcpy(block+*len_block, message, istart);
       sha256_compress(hash, block);
       *len_block = 0;
-      
+
     } else {
-    
+
       // Only a partial block is available as yet
       memcpy(block+*len_block, message, len);
       *len_block += len;
-      
+
     }
-    
+
   }
-  
+
   if(rem > 0) {
-  
+
     // All complete blocks in the message
-	  for (i = istart; len - i >= 64; i += 64)
-		  sha256_compress(hash, message + i);
-	
+    for (i = istart; len - i >= 64; i += 64)
+      sha256_compress(hash, message + i);
+
     // Remaining bit of message
-    rem = len - i;    
+    rem = len - i;
     memcpy(block, message + i, rem);
     *len_block = rem;
-    
+
   } else {
- 
+
     rem = *len_block;
-    
+
   }
-      
+
   if (action==0 || action==3) {
 
     // Hash padding and completion
     block[rem] = 0x80;
     rem++;
     if (64 - rem >= 8)
-	    memset(block + rem, 0, 56 - rem);
+      memset(block + rem, 0, 56 - rem);
     else {
-	    memset(block + rem, 0, 64 - rem);
-	    sha256_compress(hash, block);
-	    memset(block, 0, 56);
+      memset(block + rem, 0, 64 - rem);
+      sha256_compress(hash, block);
+      memset(block, 0, 56);
     }
 
     uint64_t longLen = ((uint64_t)len) << 3;
     for (i = 0; i < 8; i++)
-	    block[64 - 1 - i] = (uint8_t)(longLen >> (i * 8));
+      block[64 - 1 - i] = (uint8_t)(longLen >> (i * 8));
     sha256_compress(hash, block);
-    
+
   }
 }
 

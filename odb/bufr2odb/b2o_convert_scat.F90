@@ -107,22 +107,15 @@ subroutine convert(handle, descriptor, varno)
     type(b2o_handle_t), intent(inout) :: handle
     integer(kind=b2o_int), intent(in) :: descriptor
     integer(kind=b2o_int), intent(in) :: varno
-    real(kind=b2o_double) :: obsvalue
     real(kind=b2o_double) :: hook_handle
 
     if (lhook) call dr_hook("b2o_convert_scat:convert", 0, hook_handle)
 
-    obsvalue = -nvind
-
     jobs = jobs + 1
-
-    if (descriptor /= 0) then
-        obsvalue = b2o_get_real(handle, descriptor)
-    end if
 
     body(jobs,j_varno) = varno
     body(jobs,j_vertco_type) = g_scat_cha
-    body(jobs,j_obsvalue) = obsvalue
+    body(jobs,j_obsvalue) = b2o_get_real(handle, descriptor)
 
     if (lhook) call dr_hook("b2o_convert_scat:convert", 1, hook_handle)
 

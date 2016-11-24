@@ -35,7 +35,7 @@ namelist/namobstat/ctitle,cexpver,cclass,cstream, &
          lgeogrib_norm,lgrib_chan_split,lgenopt,lalarm,lupdsoft,&
          lscaling,lminute,lwrsoftdefk8,&
          gpsvertbin,hsris_plot,hsris_band_split,lnanqcheck,period_4d,&
-         window_length_4d,window_offset_4d
+         window_length_4d,window_offset_4d,lnetcdf
 
 ztiny=sqrt(tiny(zzz))  ! globvar constant initialization (smallest real)
 zhuge=sqrt(huge(zzz))  ! globvar constant initialization (big real)
@@ -126,6 +126,7 @@ lgenopt=.true.
 lalarm=.false.
 lminute=.false.
 lwrsoftdefk8=.false.
+lnetcdf=.false.
 gpsvertbin=1000
 nstar=60
 humminlev=70.

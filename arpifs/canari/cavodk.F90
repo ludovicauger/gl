@@ -57,7 +57,6 @@ INTEGER(KIND=JPIM) :: ITYP(NOBTOT)
 INTEGER(KIND=JPIM) :: INDSIZ(3)
 INTEGER(KIND=JPIM) :: IRET,INFO(1),IPRE,IWAG,JOBS
 
-REAL(KIND=JPRB) :: ZINFO(1) 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "getdb.h"
@@ -89,7 +88,7 @@ ENDIF
 !**  - 2 -  RECUPERATION DES OBS DE MON PROCESSEUR
 !**         --------------------------------------
 
-CALL GETDB('CAVODK', 0, IRET, INFO, 0, ZINFO, 0, -1, -1, -1, -1, -1, -1)
+CALL GETDB('CAVODK', 0, IRET, INFO, 0, -1, -1, -1, -1, -1, -1)
 
 IF (IRET == 0) THEN ! empty pool (implies that NOBTOT has to be 0 -- not checked)
   INDSIZ(1)=0
@@ -135,7 +134,7 @@ DO JOBS = 1 , NOBTOT
   ITYP(JOBS)=ROBHDR(JOBS,MDBOTP)
 ENDDO
   
-CALL PUTDB('CAVODK', 0, IRET, INFO, 0, ZINFO, 0)
+CALL PUTDB('CAVODK', 0, IRET, INFO, 0)
 
 !**---------------------------------------------------------------------
 !**  - 3 - CONTROLE DE QUALITE
@@ -150,14 +149,14 @@ DEALLOCATE(ZOBHDR)
 !**  - 4 - MISE A JOUR BASE DE DONNEES
 !**        ---------------------------
 
-CALL GETDB('CAVODK', 1, IRET, INFO, 0, ZINFO, 0, -1, -1, -1, -1, -1, -1)
+CALL GETDB('CAVODK', 1, IRET, INFO, 0, -1, -1, -1, -1, -1, -1)
 
 IF (IRET > 0) THEN
   ROBODY(:,MDB_QC_L)=ZOBODY(:,8)
   ROBODY(:,MDBFLG)=IOBODY(:,2)
 ENDIF
 
-CALL PUTDB('CAVODK', 1, IRET, INFO, 0, ZINFO, 0)
+CALL PUTDB('CAVODK', 1, IRET, INFO, 0)
 
 DEALLOCATE(IOBODY)
 DEALLOCATE(ZOBODY)

@@ -34,16 +34,16 @@ USE YOMCST   , ONLY : RHOUR
 
 IMPLICIT NONE
 
-TYPE(TSTA) , INTENT(INOUT) :: YDSTA
-TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
-INTEGER(KIND=JPIM),INTENT(IN):: KSMAX ! horizontal (spectral) resolution of host model
+TYPE(TSTA)        ,INTENT(IN) :: YDSTA
+TYPE(TDIMV)       ,INTENT(IN) :: YDDIMV
+INTEGER(KIND=JPIM),INTENT(IN) :: KSMAX ! horizontal (spectral) resolution of host model
 
 ! internal
 INTEGER(KIND=JPIM) :: JK,IL
 INTEGER(KIND=JPIM),PARAMETER :: ILN=3
 REAL(KIND=JPRB)    :: ZLAUNCHP(ILN)   ! launch height of gw spectrum in Pa
 REAL(KIND=JPRB)    :: ZFLUXLAUN(ILN)  ! launch flux before adjustment for height
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE, zscal
 
 !--------------------------------------------------------------------------------
 
@@ -91,9 +91,10 @@ LGINDL     => YREGWWMS%LGINDL
 NLAUNCHLEV=1   ! number of launch levels (maximum 3)
 
 GFLUXLAUN=3.75E-3_JPRB  !total launch momentum flux in each azimuth (rho_o x F_o)
-! resolution scaling for wavenumber>700
-!GFLUXLAUN=GFLUXLAUN*(1.0_JPRB-MIN(1.0_JPRB,(MAX(KSMAX,700)-700)/REAL(6000-700)))
-GFLUXLAUN=GFLUXLAUN*(1.0_JPRB-MIN(1.0_JPRB,ATAN((MAX(KSMAX,700)-700)/REAL(6000-700))))
+! resolution scaling for wavenumber>700 now done for octahedral grid in gwdrag_wms.F90
+!ZSCAL=(1.0_JPRB-MIN(1.0_JPRB,ATAN((MAX(KSMAX,700)-700)/REAL(6000-700))))
+!write(nulout,*)'GWDSETUP SCAL=',zscal
+GFLUXLAUN=GFLUXLAUN !*zscal
 
 GFLUXLAUNL(1)=GFLUXLAUN 
 GFLUXLAUNL(2)=0.0_JPRB

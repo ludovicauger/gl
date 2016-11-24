@@ -119,6 +119,16 @@ MODULE RTTOV_CONST
   ! Gravity from NIST 9.80665 ms-1 (exact)
   REAL(KIND=JPRB), PARAMETER :: GRAVITY = 9.80665_JPRB
 
+  ! Fundamental constants taken from http://physics.nist.gov/cuu/index.html
+  ! Barry N. Taylor (Fundamental Constants Data Center of NIST) and Peter J.
+  ! Mohr (Atomic Physics Division of NIST). Values as of 01/12/2010.
+  ! c1 = 2hc**2; c2 = hc/k; units are consistent with those used within RTTOV.
+  ! NB Planck fn constant values (c1, c2) in core code are still taken from coef files.
+  !    Newer values are available from NIST: we will update in a future version.
+  Real(KIND=JPRB), Parameter :: c1 = .00001191042722_jprb   ! * mW/(m2 sr cm-4)
+  Real(KIND=JPRB), Parameter :: c2 = 1.4387752_jprb         ! cm K
+  Real(KIND=JPRB), Parameter :: speedl = 29979245800.0_jprb ! Speed of light cm s-1
+
   !
   ! Kaye & Laby latest library edition is 16e 1995, and gives
   ! * standard value  g = 9.80665 ms-1 exactly (p.191)

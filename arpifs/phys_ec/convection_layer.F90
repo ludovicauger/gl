@@ -1,6 +1,6 @@
 SUBROUTINE CONVECTION_LAYER(YDSURF, &
  ! Input quantities
-  & KDIM, LDSLPHY, STATE, TENDENCY_CML, TENDENCY_TMP, PAUX, &
+  & KDIM, LDSLPHY, STATE, TENDENCY_CML, TENDENCY_TMP, PAUX, PPERT, &
  ! Input/Output quantities
   & LLKEYS, PDIAG, AUXL, PERTL, FLUX, PSURF, GEMSL, &
  ! Output tendencies
@@ -23,6 +23,7 @@ SUBROUTINE CONVECTION_LAYER(YDSURF, &
 ! tendency_cml : D. V. for stored model tendencies from processes before 
 ! tendency_tmp : D. V. for model tendencies (entering convection) from processes before 
 ! PAUX     : Derived variables for general auxiliary quantities
+! PPERT    : Derived variable for incoming perturbations etc... 
 
 !     ==== Input/output ====
 ! LLKEYS       : Derived variable with keys
@@ -55,18 +56,21 @@ SUBROUTINE CONVECTION_LAYER(YDSURF, &
 !      Original : 2012-11-22  F. VANA (c) ECMWF
 
 !     MODIFICATIONS.
+!     M. Leutbecher & S.-J. Lock (Jan 2016) Introduced SPP scheme (LSPP)
 !     --------------
 
 !-----------------------------------------------------------------------
 
 USE SURFACE_FIELDS_MIX , ONLY : TSURF
-USE PARKIND1  ,ONLY : JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHYDER ,ONLY : DIMENSION_TYPE, STATE_TYPE, AUX_TYPE, &
    & AUX_DIAG_TYPE, AUX_DIAG_LOCAL_TYPE, SURF_AND_MORE_TYPE, &
-   & KEYS_LOCAL_TYPE, PERTURB_LOCAL_TYPE, FLUX_TYPE, GEMS_LOCAL_TYPE
+   & KEYS_LOCAL_TYPE, PERTURB_LOCAL_TYPE, FLUX_TYPE, GEMS_LOCAL_TYPE, &
+   & PERTURB_IN_TYPE
 USE YOMPHY2  , ONLY : YRPHY2
+USE SPP_MOD  , ONLY : YSPP
 
 !-----------------------------------------------------------------------
 
@@ -79,6 +83,7 @@ TYPE (STATE_TYPE)              , INTENT (IN)   :: STATE
 TYPE (STATE_TYPE)              , INTENT (IN)   :: TENDENCY_CML
 TYPE (STATE_TYPE)              , INTENT (IN)   :: TENDENCY_TMP
 TYPE (AUX_TYPE)                , INTENT (IN)   :: PAUX
+TYPE (PERTURB_IN_TYPE)         , INTENT (IN)   :: PPERT
 TYPE (KEYS_LOCAL_TYPE)         , INTENT(INOUT) :: LLKEYS
 TYPE (AUX_DIAG_TYPE)           , INTENT(INOUT) :: PDIAG
 TYPE (AUX_DIAG_LOCAL_TYPE)     , INTENT(INOUT) :: AUXL
@@ -88,6 +93,9 @@ TYPE (SURF_AND_MORE_TYPE)      , INTENT(INOUT) :: PSURF
 TYPE (GEMS_LOCAL_TYPE)         , INTENT(INOUT) :: GEMSL
 TYPE (STATE_TYPE)              , INTENT(INOUT) :: TENDENCY_LOC
 !-----------------------------------------------------------------------
+INTEGER(KIND=JPIM) :: JARP, JL
+REAL(KIND=JPRB)    :: ZGP2DSPP(KDIM%KLON, YSPP%N2D)          !SPP pattern
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
@@ -104,14 +112,20 @@ ASSOCIATE(TSPHY=>YRPHY2%TSPHY, &
 
 !*         1.     UNROLL THE DERIVED STRUCTURES AND CALL CUCALLN
 
+DO JARP=1, YSPP%N2D
+  DO JL=KDIM%KIDIA,KDIM%KFDIA
+    ZGP2DSPP(JL,JARP)=PPERT%PGP2DSPP(JL,1,JARP)
+  ENDDO
+ENDDO
+
 CALL CUCALLN &
-  & ( KDIM%KIDIA  , KDIM%KFDIA , KDIM%KLON  , KDIM%KSMAX  , KDIM%KLEV,&
+  & ( KDIM%KIDIA  , KDIM%KFDIA , KDIM%KLON  , KDIM%KSMAX  , KDIM%KLEV, YSPP%N2D, &
   & LLKEYS%LLLAND, LDSLPHY,&
   & TSPHY,&
   & STATE%T    , STATE%Q   , STATE%U   , STATE%V,   AUXL%ZLISUM,&
   & PAUX%PVERVEL, FLUX%PDIFTQ, FLUX%PDIFTS,  PAUX%PAPRS,&
   & PAUX%PRSF1  , PAUX%PRS1  , PAUX%PGEOM1, PAUX%PGEOMH, PAUX%PGAW,&
-  & PERTL%ZCUCONVCA,&
+  & PERTL%ZCUCONVCA, ZGP2DSPP, &
   & TENDENCY_CML, TENDENCY_TMP, TENDENCY_LOC, & 
   & PSURF%PSD_VN(:,YSD_VN%YACPR%MP),&
   & AUXL%ITOPC  , AUXL%IBASC , PDIAG%ITYPE, &

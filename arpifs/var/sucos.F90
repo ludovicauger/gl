@@ -28,6 +28,7 @@ SUBROUTINE SUCOS(YDMP)
 !      V. Guidard and C. Fischer 05-11-03: introduction of LEJK
 !      Y.Tremolet    29-May-2008 Print Jo table by bins
 !      A. Geer       22-Nov-2010 Event summary table 
+!      N. Bormann    01-Aug-2016 CVarBC
 !     ------------------------------------------------------------------
 
 USE YOMMP    , ONLY : TMP
@@ -35,13 +36,14 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : NCONF    ,LSIMOB
 USE YOMCOSJB , ONLY : FJBCOST
-USE YOMCOSJO , ONLY : JOT      ,FJOS
+USE YOMCOSJO , ONLY : JOT      ,FJOS, FJCVARBC
 USE YOMCMA   , ONLY : NMXOTP
 USE YOMJQ    , ONLY : FJQCOST
 USE YEMJK   , ONLY : LEJK
 
 IMPLICIT NONE
-TYPE(TMP)  , INTENT(INOUT) :: YDMP
+TYPE(TMP)  , INTENT(IN) :: YDMP
+
 INTEGER(KIND=JPIM) :: JOTP,JCTP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -60,6 +62,7 @@ FJBCOST=0.0_JPRB
 !*       3.    SETUP OF JO
 IF(.NOT.LSIMOB) THEN
   FJOS(:) = 0.0_JPRB
+  FJCVARBC = 0.0_JPRB
 
   DO JOTP=1,NMXOTP
     DO JCTP=1,JOT(JOTP)%SIZE

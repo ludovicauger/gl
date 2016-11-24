@@ -3,7 +3,7 @@ SUBROUTINE crack_bufr_hdr(&
        &BUFR_LEN, BUFR_PTR, BUFR_ARRAY,&
        &obs_type, obs_subtype, nbodies)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM
 
 IMPLICIT NONE
 

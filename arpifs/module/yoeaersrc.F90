@@ -13,8 +13,8 @@ SAVE
 TYPE :: TEAERSRC
 INTEGER(KIND=JPIM) :: NMAXTAER
 INTEGER(KIND=JPIM) :: NTAER
-INTEGER(KIND=JPIM) :: NINDAER(15), NTYP(15), NBIN(15)
-INTEGER(KIND=JPIM) :: NTYPAER(8)
+INTEGER(KIND=JPIM) :: NINDAER(18), NTYP(18), NBIN(18)
+INTEGER(KIND=JPIM) :: NTYPAER(9)
 INTEGER(KIND=JPIM) :: NDDUST, NSSALT, NAERWND, NDMSO, NPIST
 
 LOGICAL :: LEPAERO, LAEROMIN, LOCNDMS
@@ -42,9 +42,10 @@ TYPE(TEAERSRC), POINTER :: YREAERSRC => NULL()
 !        (3) :         2 FOR ORGANIC MATTERS
 !        (4) :         2 FOR BLACK CARBON
 !        (5) :         2 FOR SO2/SO4 (ESSENTIALLY TROPOSPHERIC)
-!        (6) :         1 FOR FLY ASH
-!        (7) :         2 FOR SO2/SO4 OF VOLCANIC ORIGIN
-!        (8) :         0 AT PRESENT NOT DEFINED
+!        (6) :         2 FOR NITRATES
+!        (7) :         1 FOR AMMONIUM
+!        (8) :         1 FOR FLY ASH
+!        (9) :         2 FOR SO2/SO4 OF VOLCANIC ORIGIN
 
 ! RSSFLX     : sea salt flux for (9)3-size bins (in mg m-2 s-1) for a 1 m s-1
 !              wind speed, at 10 m height and 80% RH 

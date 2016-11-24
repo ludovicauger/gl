@@ -1,6 +1,6 @@
 MODULE odbiomap
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM
 
 USE odbshared
 USE odbmp

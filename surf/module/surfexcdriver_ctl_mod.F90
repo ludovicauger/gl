@@ -4,14 +4,14 @@ SUBROUTINE SURFEXCDRIVER_CTL(CDCONF &
  & , KIDIA, KFDIA, KLON, KLEVS, KTILES, KVTYPES, KSTEP &
  & , KLEVSN, KLEVI, KDHVTLS, KDHFTLS, KDHVTSS, KDHFTSS &
  & , KDHVTTS, KDHFTTS, KDHVTIS, KDHFTIS, K_VMASS &
- & , PTSTEP &
+ & , PTSTEP,PTSTEPF &
 ! input data, non-tiled
  & , KTVL, KTVH, PCVL, PCVH &
  & , PLAIL, PLAIH &
- & , PMSN , PDSN &
+ & , PSNM , PRSN &
  & , PMU0 , PCARDI &
  & , PUMLEV, PVMLEV, PTMLEV, PQMLEV, PAPHMS, PGEOMLEV, PCPTGZLEV &
- & , PSST, PTSKM1M, PCHAR, PSSRFL, PSLRFL, PEMIS, PTICE, PTSNOW &
+ & , PSST, PTSKM1M, PCHAR, PSSRFL, PSLRFL, PEMIS, PTICE, PTSN &
  & , PHLICE,PTLICE,PTLWML &   
  & , PTHKICE, PSNTICE &
  & , PWLMX, PUCURR, PVCURR, PI10FGCV &
@@ -26,7 +26,7 @@ SUBROUTINE SURFEXCDRIVER_CTL(CDCONF &
  & , PZ0M, PZ0H &
 ! output data, tiled
  & , PSSRFLTI, PQSTI, PDQSTI, PCPTSTI, PCFHTI, PCFQTI, PCSATTI, PCAIRTI &
- & , PCPTSTIU,PCSATTIU, PCAIRTIU &
+ & , PCPTSTIU,PCSATTIU, PCAIRTIU,PTSRF,PLAMSK &
 ! output data, non-tiled
  & , PKHLEV, PCFMLEV, PKMFL, PKHFL, PKQFL, PEVAPSNW &
  & , PZ0MW, PZ0HW, PZ0QW, PBLENDPP, PCPTSPP, PQSAPP, PBUOMPP, PZDLPP &
@@ -57,6 +57,7 @@ USE VEVAP_MOD
 USE SURFSEB_CTL_MOD
 USE SRFCOTWO_MOD
 USE VSFLX_MOD
+USE VLAMSK_MOD 
 
 
 !------------------------------------------------------------------------
@@ -121,7 +122,8 @@ USE VSFLX_MOD
 !      KSOTY    :    SOIL TYPE                                        (1-6)
 
 !    Reals (In):
-!      PTSTEP   :    Timestep
+!      PTSTEP   :    Timestep 
+!      PTSTEPF  :    Full actual model timestep (PTSTEP can be a sub-step)
 
 !    Reals with tile index (In): 
 !      PFRTI    :    TILE FRACTIONS                                   (0-1)
@@ -137,8 +139,8 @@ USE VSFLX_MOD
 !      PLAIL    :    LOW VEGETATION LAI                              m2/m2
 !      PLAIH    :    HIGH VEGETATION LAI                             m2/m2
 
-!     PMSN      :       SNOW MASS (per unit area)                      kg/m**2
-!     PDSN      :      SNOW DENSITY                                   kg/m**3
+!     PSNM      :       SNOW MASS (per unit area)                      kg/m**2
+!     PRSN      :      SNOW DENSITY                                   kg/m**3
 
 !      PMU0     : COS SOLAR
 !      PCARDI   : CONCENTRATION ATMOSPHERIC CO2
@@ -162,7 +164,7 @@ USE VSFLX_MOD
 !      PTSAM1M  :    SURFACE TEMPERATURE                              K
 !      PWSAM1M  :    SOIL MOISTURE ALL LAYERS                         m**3/m**3
 !      PTICE    :    Ice temperature, top slab                        K
-!      PTSNOW   :    Snow temperature                                 K
+!      PTSN     :    Snow temperature                                 K
 !      PHLICE   :    Lake ice thickness                               m
 !      PTLICE   :    Lake ice temperature                             K
 !      PTLWML   :    Lake mean water temperature                      K
@@ -203,6 +205,9 @@ USE VSFLX_MOD
 !      PCPTSTIU :    AS PCPTSTI FOR UNSTRESSED LOW VEGETATION         J/kg
 !      PCSATTIU :    AS PCSATTI FOR UNSTRESSED LOW VEGETATION         -
 !      PCAIRTIU :    AS PCAIRTI FOR UNSTRESSED LOW VEGETATION         -
+!      PTSRF    :    Tiled surface temperature for each tile 
+!                    Boundary condition in surfseb                    K
+!      PLAMSK   :    Tiled skin layer conductivity                    W m-2 K-1
 
 !    Reals independent of tiles (Out):
 !      PKHLEV   :    Scaled transfer Coeff. heat         Ch*U         m/s
@@ -277,6 +282,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KDHVTIS
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDHFTIS 
 INTEGER(KIND=JPIM),INTENT(IN)    :: K_VMASS
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSTEP
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSTEPF
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTVL(:) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTVH(:) 
@@ -286,8 +292,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVH(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAIL(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAIH(:)
 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PMSN(:)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDSN(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSNM(:,:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRSN(:,:)
 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMU0(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCARDI
@@ -310,7 +316,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSSRFL(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLRFL(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMIS(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTICE(:) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSNOW(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSN(:,:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWLMX(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUCURR(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCURR(:)
@@ -339,6 +345,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCAIRTI(:,:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCPTSTIU(:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCSATTIU(:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCAIRTIU(:,:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTSRF(:,:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLAMSK(:,:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKHLEV(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCFMLEV(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKMFL(:)
@@ -367,7 +375,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHCO2S(:,:,:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTLS(:,:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTSS(:,:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTTS(:,:,:) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTIS(:,:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTIS(:,:,:)
+
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPLRG
 
 LOGICAL           ,INTENT(IN)    :: LNEMOLIMTHK                          
@@ -394,11 +403,10 @@ REAL(KIND=JPRB) :: ZZ0MTI(KLON,KTILES) , ZZ0HTI(KLON,KTILES) ,&
                  & ZJS(KLON,KTILES)    , ZJQ(KLON,KTILES)    ,&
                  & ZSSK(KLON,KTILES)   , ZTSK(KLON,KTILES)   ,&
                  & ZSSH(KLON,KTILES)   , ZSLH(KLON,KTILES)   ,&
-                 & ZSTR(KLON,KTILES)   , ZG0(KLON,KTILES)    ,&
-                 & ZTSRF(KLON,KTILES)
+                 & ZSTR(KLON,KTILES)   , ZG0(KLON,KTILES)    
 
 REAL(KIND=JPRB) :: ZANTI(KLON,KTILES)  , ZAGTI(KLON,KTILES),&
-                 & ZRDTI(KLON,KTILES)
+                 & ZRDTI(KLON,KTILES)  , ZLAMSK(KLON,KTILES)
 
 REAL(KIND=JPRB) :: ZLAIVT(KLON,2+1),& ! number vegetation tiles
                    ZCVT(KLON,2+1)
@@ -414,7 +422,7 @@ REAL(KIND=JPRB) :: ZFRMAX(KLON)   , ZFRLMAX(KLON)  , ZALB(KLON)     , &
                  & ZCBLENDM(KLON) , ZCBLENDH(KLON) , ZSL(KLON)      , &
                  & ZQL(KLON)      , ZASL(KLON)     , ZBSL(KLON)     , &
                  & ZAQL(KLON)     , ZBQL(KLON)     , ZRHO(KLON)     , &
-                 & ZWETLU(KLON)
+                 & ZWETLU(KLON)   , ZDSN(KLON)     
 
 
 INTEGER(KIND=JPIM) :: JL, JTILE, IITT,JK
@@ -470,6 +478,8 @@ ZCVT(KIDIA:KFDIA,:)=0.0_JPRB
 ZCVT(KIDIA:KFDIA,1)=PCVL(KIDIA:KFDIA)
 ZCVT(KIDIA:KFDIA,2)=PCVH(KIDIA:KFDIA)
 
+! Total snow depth (m) 
+ZDSN(KIDIA:KFDIA) = SUM( PSNM(KIDIA:KFDIA,:) / PRSN(KIDIA:KFDIA,:),DIM=2) 
 
 !*         1.1  ESTIMATE SURF.FL. FOR STEP 0
 !*              (ASSUME NEUTRAL STRATIFICATION)
@@ -491,7 +501,7 @@ ENDIF
 
 CALL VUPDZ0(KIDIA,KFDIA,KLON,KTILES,KSTEP,CDCONF,&
    & KTVL,KTVH,PCVL,PCVH,PUMLEV,PVMLEV,&
-   & PTMLEV,PQMLEV,PAPHMS,PGEOMLEV,PMSN,PDSN,&
+   & PTMLEV,PQMLEV,PAPHMS,PGEOMLEV,ZDSN,&
    & PUSTRTI,PVSTRTI,PAHFSTI,PEVAPTI,&
    & PHLICE,& 
    & PTSKTI,PCHAR,PFRTI,PUCURR,PVCURR,&
@@ -516,8 +526,12 @@ DO JTILE=2,KTILES
       JTILE.NE.6 .AND. JTILE.NE.7) THEN
       ZFRLMAX(JL)=PFRTI(JL,JTILE)
       IFRLMAX(JL)=JTILE
-!* for tile wet-skin(s) attribute low-vegetation(4)
-      IF (JTILE.EQ.3) IFRLMAX(JL)=JTILE+1
+      IF (JTILE.EQ.3.OR.JTILE.EQ.9) THEN
+!* for tiles wet-skin or lakes attribute if present
+!* low-vegetation (4) if present or bare soil (8) 
+        IF (PFRTI(JL,8).GT.0.0_JPRB) IFRLMAX(JL)=8
+        IF (PFRTI(JL,4).GT.0.0_JPRB) IFRLMAX(JL)=4
+      ENDIF
     ENDIF
   ENDDO
 ENDDO
@@ -673,7 +687,7 @@ ENDDO
    & ZCVT,PFRTI,ZLAIVT,PWLIQ,&
 !for respiration the soil temperature of the second layer is used 
    & PWSAM1M(:,:),PTSAM1M(:,:),&
-   & PMSN,PDSN, &
+     & ZDSN, &
    & ZANTI,ZAGTI,ZRDTI,&
    & YDCST,YDVEG,YDSOIL,YDAGS,&
    & PANDAYVT,PANFMVT,&
@@ -683,6 +697,48 @@ ENDDO
 
       ENDIF
     ENDIF
+
+
+!*          3.3x Surface temperature and Skin conductivity 
+!               -------------------------
+
+IF (LEOCWA .OR. LEOCCO) THEN
+  PTSRF(KIDIA:KFDIA,1)=PTSKTI(KIDIA:KFDIA,1)
+ELSE
+  PTSRF(KIDIA:KFDIA,1)=PSST(KIDIA:KFDIA)
+ENDIF
+PTSRF(KIDIA:KFDIA,2)=PTICE(KIDIA:KFDIA)
+PTSRF(KIDIA:KFDIA,3)=PTSAM1M(KIDIA:KFDIA,1)
+PTSRF(KIDIA:KFDIA,4)=PTSAM1M(KIDIA:KFDIA,1)
+PTSRF(KIDIA:KFDIA,5)=PTSN(KIDIA:KFDIA,1)
+PTSRF(KIDIA:KFDIA,6)=PTSAM1M(KIDIA:KFDIA,1)
+PTSRF(KIDIA:KFDIA,7)=PTSN(KIDIA:KFDIA,1)
+PTSRF(KIDIA:KFDIA,8)=PTSAM1M(KIDIA:KFDIA,1)
+IF (KTILES>=9) THEN
+  WHERE(PHLICE(KIDIA:KFDIA) > RH_ICE_MIN_FLK )
+    PTSRF(KIDIA:KFDIA,9) = PTLICE(KIDIA:KFDIA)
+  ELSEWHERE
+    PTSRF(KIDIA:KFDIA,9) = PTLWML(KIDIA:KFDIA)
+  ENDWHERE
+ENDIF
+
+!! PLAMSK with Full time-step (this is wrong but should is kept for now 
+!! to allow bit identical results 
+CALL VLAMSK(KIDIA,KFDIA,KLON,KTILES,KTVL,KTVH,&
+            PTSTEPF,PTSKTI,PTSRF,&
+            PSNM,PRSN,PSNTICE,&
+            PWSAM1M,KSOTY,&
+            YDCST,YDVEG,YDSOIL,LNEMOLIMTHK,&
+            PLAMSK)
+
+!! PLAMSK with actual VDF* time-step 
+CALL VLAMSK(KIDIA,KFDIA,KLON,KTILES,KTVL,KTVH,&
+            PTSTEP,PTSKTI,PTSRF,&
+            PSNM,PRSN,PSNTICE,&
+            PWSAM1M,KSOTY,&
+            YDCST,YDVEG,YDSOIL,LNEMOLIMTHK,&
+            ZLAMSK)
+
 
 ! DDH diagnostics
 
@@ -729,7 +785,7 @@ DO JTILE=1,KTILES
   ELSEIF (JTILE == 2) THEN
     ZTSA(KIDIA:KFDIA)=PTICE(KIDIA:KFDIA)
   ELSEIF (JTILE == 5 .OR. JTILE == 7) THEN
-    ZTSA(KIDIA:KFDIA)=PTSNOW(KIDIA:KFDIA)
+    ZTSA(KIDIA:KFDIA)=PTSN(KIDIA:KFDIA,1)
 
   ELSEIF (JTILE == 9) THEN
     DO JL=KIDIA,KFDIA
@@ -761,7 +817,7 @@ DO JL=KIDIA,KFDIA
   IF (PFRTI(JL,7) > 0.0_JPRB) THEN
     !Only compute snow evap. when there is a snow cover under trees 
     !(just to skip funct computation)
-    ZQSSN=FOEEW(PTSNOW(JL))/PAPHMS(JL)
+    ZQSSN=FOEEW(PTSN(JL,1))/PAPHMS(JL)
     ZCOR=1.0_JPRB/(1.0_JPRB-RETV  *ZQSSN)
     ZQSSN=ZQSSN*ZCOR
     PEVAPSNW(JL)=PCFQTI(JL,7)*ZCSNW(JL)*(PQMLEV(JL)-ZQSSN)
@@ -790,27 +846,7 @@ ENDDO
 
 IF (KSTEP == 0) THEN 
 
-  IF (LEOCWA .OR. LEOCCO) THEN
-    ZTSRF(KIDIA:KFDIA,1)=PTSKTI(KIDIA:KFDIA,1)
-  ELSE
-    ZTSRF(KIDIA:KFDIA,1)=PSST(KIDIA:KFDIA)
-  ENDIF
-  ZTSRF(KIDIA:KFDIA,2)=PTICE(KIDIA:KFDIA)
-  ZTSRF(KIDIA:KFDIA,3)=PTSAM1M(KIDIA:KFDIA,1)
-  ZTSRF(KIDIA:KFDIA,4)=PTSAM1M(KIDIA:KFDIA,1)
-  ZTSRF(KIDIA:KFDIA,5)=PTSNOW(KIDIA:KFDIA)
-  ZTSRF(KIDIA:KFDIA,6)=PTSAM1M(KIDIA:KFDIA,1)
-  ZTSRF(KIDIA:KFDIA,7)=PTSNOW(KIDIA:KFDIA)
-  ZTSRF(KIDIA:KFDIA,8)=PTSAM1M(KIDIA:KFDIA,1)
-  IF (LEFLAKE) THEN
-    DO JL=KIDIA,KFDIA
-      IF(PHLICE(JL) > RH_ICE_MIN_FLK ) THEN
-        ZTSRF(JL,9)=PTLICE(JL)
-      ELSE
-        ZTSRF(JL,9)=PTLWML(JL)
-      ENDIF
-    ENDDO
-  ENDIF
+  
 
   ZASL(KIDIA:KFDIA)=0.0_JPRB
   ZBSL(KIDIA:KFDIA)=PCPTGZLEV(KIDIA:KFDIA)
@@ -824,8 +860,8 @@ IF (KSTEP == 0) THEN
    & PTSTEP,PCPTSTI,PTSKTI,PQSTI,&
    & PDQSTI,PCFHTI,PCFQTI,&
    & PCAIRTI,PCSATTI,&
-   & PSSRFLTI,PFRTI,ZTSRF,&
-   & PMSN,PDSN,PHLICE,&
+   & PSSRFLTI,PFRTI,PTSRF,ZLAMSK,&
+   & PSNM(:,1),PRSN(:,1),PHLICE,&
    & PSLRFL,PTSKM1M,PEMIS,&
    & ZASL,ZBSL,ZAQL,ZBQL,&
    & PTHKICE, PSNTICE, &
@@ -926,7 +962,7 @@ DO JTILE=1,KTILES
   IF (JTILE == 6 .OR. JTILE == 7) THEN
     ZRVTRSR=YDVEG%RVTRSR(3)
   ENDIF
-
+!   ZRVTRSR=0._JPRB  !! Added E.Dutra 1/4/2016 to allow snow EB check in offline using tiled output 
   PDHTLS(KIDIA:KFDIA,JTILE,4)=PFRTI(KIDIA:KFDIA,JTILE)*&
    & (1.-ZRVTRSR)*PSSRFL(KIDIA:KFDIA)/(1.0_JPRB-ZALB(KIDIA:KFDIA))
   PDHTLS(KIDIA:KFDIA,JTILE,5)=PFRTI(KIDIA:KFDIA,JTILE)*&
@@ -943,6 +979,7 @@ ENDDO
 PDHTLS(KIDIA:KFDIA,:,1)=PFRTI(KIDIA:KFDIA,:)
 PDHTLS(KIDIA:KFDIA,:,2)=PTSKTI(KIDIA:KFDIA,:)
 PDHTLS(KIDIA:KFDIA,:,3)=PALBTI(KIDIA:KFDIA,:)
+PDHTLS(KIDIA:KFDIA,:,12)=PLAMSK(KIDIA:KFDIA,:)
 ! snow radiative fluxes (7-10) and albedo (6) 
 PDHTSS(KIDIA:KFDIA,1,7)=(PFRTI(KIDIA:KFDIA,5)+PFRTI(KIDIA:KFDIA,7))*&
  & PSSRFL(KIDIA:KFDIA)/(1.0_JPRB-ZALB(KIDIA:KFDIA))  

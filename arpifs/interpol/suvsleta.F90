@@ -48,7 +48,6 @@ SUBROUTINE SUVSLETA(YDGEOMETRY,LDVERBOSE)
 !-------------------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
-USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 
@@ -60,8 +59,8 @@ USE YOMDYNA  , ONLY : LSLHD, LSLHDQUAD, SLHDEPSV, LSLHDVER
 !-------------------------------------------------------------------------------
 
 IMPLICIT NONE 
-TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
-LOGICAL,INTENT(IN) :: LDVERBOSE
+TYPE(GEOMETRY),INTENT(INOUT) :: YDGEOMETRY
+LOGICAL       ,INTENT(IN)    :: LDVERBOSE
 
 !-------------------------------------------------------------------------------
 

@@ -1,7 +1,7 @@
 INTERFACE
 SUBROUTINE ref_time(iodate, iotime, reftime)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM
 
 IMPLICIT NONE
 

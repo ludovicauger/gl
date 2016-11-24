@@ -2,7 +2,7 @@ SUBROUTINE update_ddr_odb(log_io, cdname_in, cdname_out, &
  & kandat, kantim, kpoolno, knmxupd, &
  & LDtransform, LDddr_init, LDmake_tslotindex) 
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARCMA   , ONLY : JPMXOTP
@@ -34,8 +34,8 @@ INTEGER(KIND=JPIM) :: tsl(0:NUM_TIME_SLOTS,2)
 INTEGER(KIND=JPIM) :: lenddr, jpool, ipoolno, numpools, glob_numpools
 INTEGER(KIND=JPIM), allocatable :: mypools(:)
 INTEGER(KIND=JPIM) :: mypools0(0)
-REAL(KIND=JPRB) :: zddr(NLENCD1+NLENCD2)
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: zddr(NLENCD1+NLENCD2)
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 #include "openmp_obs.h"
 

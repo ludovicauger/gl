@@ -1,4 +1,4 @@
-SUBROUTINE CARCFO(YDGEOMETRY)
+SUBROUTINE CARCFO(YDODB,YDGEOMETRY)
 !-----------------------------------------------------------------------
 !   CARCFO : Mise a jour finale des observations a l'issue de CANARI
 !   ------
@@ -22,13 +22,13 @@ USE YOMDB
 USE YOMLUN   , ONLY : NULOUT
 USE VARNO_MODULE, ONLY : VARNO
 USE YOMANCS  , ONLY : RMDI
+USE DBASE_MOD, ONLY : DBASE
 
 IMPLICIT NONE
-
-TYPE(GEOMETRY), INTENT(INOUT)   :: YDGEOMETRY
+CLASS(DBASE), INTENT(INOUT)  :: YDODB
+TYPE(GEOMETRY), INTENT(IN)   :: YDGEOMETRY
 INTEGER(KIND=JPIM) :: INWAG, INFO(1), IRET, IVNM, JW
 
-REAL(KIND=JPRB) :: ZINFO(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "getdb.h"
@@ -45,7 +45,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('CARCFO',0,ZHOOK_HANDLE)
 WRITE (NULOUT,101)
 
-CALL GETDB('CARCFO',0, IRET, INFO, 0, ZINFO, 0, -1, -1, -1, -1, -1, -1)
+CALL GETDB('CARCFO',0, IRET, INFO, 0, -1, -1, -1, -1, -1, -1)
 
 101 FORMAT(/,6X,23('*'),/,6X,'*   Debut de CARCFO   *',/,6X,23('*'))
 
@@ -71,7 +71,7 @@ ENDDO
 !  - 3 -  Sauvegarde des pressions des observations.
 !         -----------------------------------------
 
-CALL PUTDB('CARCFO', 0, IRET, INFO, 0, ZINFO, 0)
+CALL PUTDB('CARCFO', 0, IRET, INFO, 0)
 
 WRITE (NULOUT,301) INWAG
 
@@ -81,7 +81,7 @@ WRITE (NULOUT,301) INWAG
 !  - 4 -  Mise a jour definitive de la base des observations.
 !         --------------------------------------------------
 
-CALL WRITEOBA(YDGEOMETRY)
+CALL WRITEOBA(YDODB,YDGEOMETRY)
 WRITE (NULOUT,402)
 
 402 FORMAT(/,6X,21('*'),/,6X,'*  Fin de CARCFO  *',/,6X,21('*'),//)

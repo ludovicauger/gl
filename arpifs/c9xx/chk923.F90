@@ -42,8 +42,8 @@ USE YOMCLI   , ONLY : SVEG
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT)     :: YDGEOMETRY
-INTEGER(KIND=JPIM),INTENT(IN)  :: KNUM
+TYPE(GEOMETRY)    ,INTENT(IN)    :: YDGEOMETRY
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNUM
 
 ! JPTYVE : number of land-use types, at least 3 :
 !   1 -> sea , 2 -> ice , 3 -> desert or low vegetation

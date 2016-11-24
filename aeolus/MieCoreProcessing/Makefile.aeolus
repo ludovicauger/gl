@@ -4,7 +4,7 @@
 #                                           #
 #    Written by:  Jos de Kloe/David Tan     #
 #    created:     25-Apr-2006               #
-#    last change: 19-Feb-2014               #
+#    last change: 03-Aug-2015               #
 #-------------------------------------------#
 
 # General settings and compiler options
@@ -44,10 +44,6 @@ MYLINKFLAGS = $(MYF90FLAGS)
 
 # executables to be made by this script
 EXECUTABLE1 = TestMieResponse
-EXECUTABLE2 = GenerateTestAccdCounts
-EXECUTABLE3 = MieCoreScan
-EXECUTABLE4 = PlotMieCoreAtmDBScanResult
-EXECUTABLE5 = Test_Mie_Spectral_Shape
 
 # objects needed by the executables
 DEP_OBJECTS1 = $(OBJECTS_SUPPORT) \
@@ -57,18 +53,9 @@ DEP_OBJECTS1 = $(OBJECTS_SUPPORT) \
                $(OBJECTS_DIRECTBINARYIO)
 
 OBJECTS1    = mieresponse.o $(DEP_OBJECTS1)
-#OBJECTS2    = $(DEP_OBJECTS1) random_gaussian.o \
-#              gaussian_module.o
-#OBJECTS3    = $(OBJECTS1) random_gaussian.o \
-#              gaussian_module.o lorentzian_module.o
-#OBJECTS4    = $(OBJECTS_SUPPORT)
-#OBJECTS5    = $(OBJECTS_SUPPORT) \
-#              gaussian_module.o lorentzian_module.o
 
 # make all test programs when make is used without options
 all: $(EXECUTABLE1)
-#     $(EXECUTABLE2) $(EXECUTABLE3) \
-#     $(EXECUTABLE4) $(EXECUTABLE5)
 
 # link the first executable
 $(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1)
@@ -76,49 +63,11 @@ $(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1)
 	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE1) \
                 $(EXECUTABLE1).o $(OBJECTS1) $(LIBS_DIR) $(LIBS)
 
-# link the second executable
-$(EXECUTABLE2): $(EXECUTABLE2).o $(OBJECTS2)
-	@echo linking the program
-	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE2) \
-                $(EXECUTABLE2).o $(OBJECTS2) $(LIBS_DIR) $(LIBS)
-
-# link the 3rd executable
-$(EXECUTABLE3): $(EXECUTABLE3).o $(OBJECTS3)
-	@echo linking the program
-	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE3) \
-                $(EXECUTABLE3).o $(OBJECTS3) $(LIBS_DIR) $(LIBS)
-
-# link the 4rd executable
-$(EXECUTABLE4): $(EXECUTABLE4).o $(OBJECTS4)
-	@echo linking the program
-	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE4) \
-                $(EXECUTABLE4).o $(OBJECTS4) $(LIBS_DIR) $(LIBS)
-
-# link the 5th executable
-$(EXECUTABLE5): $(EXECUTABLE5).o $(OBJECTS5)
-	@echo linking the program
-	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE5) \
-                $(EXECUTABLE5).o $(OBJECTS5) $(LIBS_DIR) $(LIBS)
-
 # make all needed object files
 $(EXECUTABLE1).o: $(EXECUTABLE1).F90 $(OBJECTS1)
 
-$(EXECUTABLE2).o: $(EXECUTABLE2).F90 $(OBJECTS2)
-
-$(EXECUTABLE3).o: $(EXECUTABLE3).F90 $(OBJECTS3)
-
-$(EXECUTABLE4).o: $(EXECUTABLE4).F90 $(OBJECTS4)
-
-$(EXECUTABLE5).o: $(EXECUTABLE5).F90 $(OBJECTS5)
-
 # make the MieResponse module
 mieresponse.o: mieresponse.F90 $(DEP_OBJECTS1)
-
-random_gaussian.o: random_gaussian.F90 $(DEP_OBJECTS1)
-
-gaussian_module.o: gaussian_module.F90 $(DEP_OBJECTS1)
-
-lorentzian_module.o: lorentzian_module.F90 $(DEP_OBJECTS1)
 
 # make the support modules. if needed
 $(OBJECTS_SUPPORT):
@@ -157,11 +106,8 @@ again:
 .PHONY : clean
 clean:
 	$(RM) $(RMFLAGS) *.mod
-	$(RM) $(RMFLAGS) *.o *.so *.png
+	$(RM) $(RMFLAGS) *.o
 	$(RM) $(RMFLAGS) *~
-	$(RM) $(RMFLAGS)  MieCore*Result.dat
-	$(RM) $(RMFLAGS) $(EXECUTABLE1) $(EXECUTABLE2)
-	$(RM) $(RMFLAGS) $(EXECUTABLE3) $(EXECUTABLE4)
-	$(RM) $(RMFLAGS) $(EXECUTABLE5)
-	$(RM) $(RMFLAGS) python_interface_helper.F90
+	$(RM) $(RMFLAGS) MieCore*Result.dat
+	$(RM) $(RMFLAGS) $(EXECUTABLE1)
 #--------------------------------------------------------------------

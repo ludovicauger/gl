@@ -42,6 +42,7 @@ SUBROUTINE DRESDDH(YDDIMV,PRESULT,KTID,KMASK)
 !                                  values of Free Style variables
 !      G. Mozdzynski 11-May-2009 scalability optimisation for high task counts
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      P.Towers      Nov-2015  Remove barrier from end of routine at ECMWF
 !      R. El Khatib 12-Aug-2016 optimization
 !     ------------------------------------------------------------------
 
@@ -52,13 +53,14 @@ USE YOMMP0   , ONLY : NPRCIDS, MYPROC, NPROC
 USE YOMTAG   , ONLY : MTAGDDH4
 USE YOMMDDH  , ONLY : YRMDDH
 USE YOMPADDH , ONLY : YRPADDH
+USE YOMCT0   , ONLY : LECMWF
 USE MPL_MODULE
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
+TYPE(TDIMV)    ,INTENT(IN)    :: YDDIMV
 REAL(KIND=JPRB),INTENT(INOUT) :: PRESULT((YDDIMV%NFLEVG+1)*(YRMDDH%NDHCVSU+YRMDDH%NDHVV) &
  & +YRMDDH%NDHCSSU+YRMDDH%NDHVS+YRMDDH%NDHVFS+1)
 INTEGER(KIND=JPIM),INTENT(IN) :: KTID 
@@ -233,10 +235,12 @@ IF (MYPROC == 1) THEN
   CALL GSTATS(1140,1)
 ENDIF
 
-IF( NPROC > 1 )THEN
-  CALL GSTATS(794,0)
-  CALL MPL_BARRIER(CDSTRING='DRESDDH:')
-  CALL GSTATS(794,1)
+IF(.NOT.LECMWF) THEN
+  IF( NPROC > 1 )THEN
+    CALL GSTATS(794,0)
+    CALL MPL_BARRIER(CDSTRING='DRESDDH:')
+    CALL GSTATS(794,1)
+  ENDIF
 ENDIF
 
 !     ------------------------------------------------------------------

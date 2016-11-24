@@ -39,8 +39,8 @@ SUBROUTINE SETQCCMA(KDIM1,KDIM2,KDIM3,&
 !      R. El Kathib: 09/08/28 - Optimizations. Inlining of NFLGDSE (keyword = VARQC)
 !-----------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
+USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULERR 
 USE YOMCT0   , ONLY : NCONF    ,LOBSREF  ,LOBSC1
 USE YOMVAR   , ONLY : NSIM4D   ,NSIM4DL  ,NUPTRA

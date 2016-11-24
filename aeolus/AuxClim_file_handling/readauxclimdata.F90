@@ -16,6 +16,7 @@ module ReadAuxClimData
   ! 04-Dec-2014 J. de Kloe  split schema namespace and version
   !                         as required by AE-IPF-191
   ! 08-Jul-2015 J. de Kloe  add cross_check_fh_mph_datetimes
+  ! 19-Nov-2015 J. de Kloe  change log levels as suggested by PDGS
   !
   !  #]
   !  #[ Modules used:
@@ -143,7 +144,7 @@ contains
        return
     END IF
 
-    call logmsg(log_info,"Reading AuxClim input file: "//trim(filename))
+    call logmsg(log_progress, "Reading AuxClim input file: "//trim(filename))
 
     ! allocate a datastructure to hold the xml data
     ! get a pointer to it, and fill it with the xml root tag pair:
@@ -187,9 +188,10 @@ contains
     ! retrieve the schemaversion attribute
     call xml_tree_get_schema_version(xml_tree, schemaversion, error_flag)
     if (error_flag .ne. no_error) then
-       call logmsg(log_warn,"ERROR in ReadAuxClimFile: "//&
+       call logmsg(log_error, "ERROR in ReadAuxClimFile: "//&
                    "could not find schemaversion attribute in the root tag "//&
                    "of file: "//trim(filename_hdr))
+       error_flag = error_reading_file
        return
     end if
     
@@ -204,8 +206,8 @@ contains
     end if
     
 
-    call logmsg(log_debug,"ReadAuxClimFile: the xml file was "//&
-                          "successfully read")
+    call logmsg(log_progress, "ReadAuxClimFile: the xml file was "//&
+                "successfully read")
     
     allocate(AuxClim%FH, AuxClim%MPH, AuxClim%SPH, STAT=AllocStatus)
     IF (AllocStatus .ne. 0) THEN
@@ -241,7 +243,7 @@ contains
 
     ! Read the DBL file including MPH, SPH, and data
     call ReadAuxClimFromBinaryFile(AuxClim,filename_dbl,error_flag)
-    call logmsg(log_info,"done reading AuxClim input file")
+    call logmsg(log_progress, "done reading AuxClim input file")
 
   end subroutine ReadAuxClimFile
     !  #]

@@ -9,7 +9,8 @@ SUBROUTINE RADLSWR&
  &PTH  , PT    , PTS  ,&
  &PEMIT, PFCT  , PFLT , PFCS , PFLS  , PFRSOD, PFRTED, PFRSODC, PFRTEDC ,&
  &PSUDU, PUVDF , PPARF, PPARCF, PTINCF,&
- &PFDIR, PFDIF , PCDIR, PLWDERIVATIVE, PSWDIFFUSEBAND, PSWDIRECTBAND)
+ &PFDIR, PFDIF,PCDIR , PLWDERIVATIVE, PSWDIFFUSEBAND, &
+ &PSWDIRECTBAND , PPERT)
 
 !**** *RADLSWR* - INTERFACE TO ECMWF McICA LW AND SW RADIATION SCHEMES 
 
@@ -55,6 +56,7 @@ SUBROUTINE RADLSWR&
 ! PTH    : (KLON,KLEV+1)     ; HALF LEVEL TEMPERATURE
 ! PT     : (KLON,KLEV)       ; FULL LEVEL TEMPERATURE
 ! PTS    : (KLON)            ; SURFACE TEMPERATURE
+! PPERT  : (KLON,YSPP%N2DRAD); random patterns from SPP
 !     ==== OUTPUTS ===
 ! PEMIT  : (KLON)            ; SURFACE TOTAL LONGWAVE EMISSIVITY (weighted average across the spectrum)
 ! PFCT   : (KLON,KLEV+1)     ; CLEAR-SKY LW NET FLUXES
@@ -120,6 +122,12 @@ SUBROUTINE RADLSWR&
 !      JJMorcrette+ABozzo 20130805/201411 MACC-derived aerosol climatology
 !      RJHogan  20 May 2014 Added partial derivatives and total-sky surface LW down outputs
 !      RJHogan  29 June 2014 Pass through PSw*Band
+!      RJHogan  12 February 2016 Call cloud_overlap_decorr_len
+!      RJHogan  21 June 2016 Correct ice single-scattering albedo
+!      M. Leutbecher & S.-J. Lock (Jan 2016) Introduced SPP scheme (LSPP)
+!      RJHogan  30 June 2016 Cloud fractional standard deviation configurable
+!      RJHogan  15 Sept 2016 Added Dr Hook profiling for aerosol and cloud optics
+!      RJHogan  29 Sept 2016 SPP applied to ice effective radius when NRADIP==3 (default)
 !      Y. Bouteloup 21 October 2016 : Add new output flux PFDIF as PFDIR : Solar Downward diffuse
 !-----------------------------------------------------------------------
 
@@ -156,12 +164,13 @@ USE YOEAEROP , ONLY : ALF_SU
 USE YOM_YGFL , ONLY : YGFL
 USE YOMDYNCORE,ONLY : RPLRG
 USE YOMLUN   , ONLY : NULOUT
+USE SPP_MOD  , ONLY : YSPP_CONFIG, YSPP
 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
+TYPE(TDIMV)       ,INTENT(IN)    :: YDDIMV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA
@@ -228,6 +237,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLWDERIVATIVE(KLON,KLEV+1)
 ! accounting for high-resolution albedo information
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSWDIFFUSEBAND(KLON,YRERAD%NSW)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSWDIRECTBAND(KLON,YRERAD%NSW)
+REAL(KIND=JPRB)   ,INTENT(IN),OPTIONAL    :: PPERT(KLON, YSPP%N2DRAD)
 
 !     -----------------------------------------------------------------
 
@@ -291,7 +301,7 @@ INTEGER(KIND=JPIM) :: ICOLS, IJK, IPRINT(KLON,KLEV), JCOLS, ICLW, ICSW, JCLW, JC
 REAL(KIND=JPRB)    :: ZCLFR(KLON,KLEV) , ZQIWP(KLON,KLEV) , ZQSWP(KLON,KLEV) 
 REAL(KIND=JPRB)    :: ZQLWP(KLON,KLEV) , ZQRWP(KLON,KLEV) , ZETA(KLON,KLEV)
 REAL(KIND=JPRB)    :: ZGLAT(KLON)      , ZGLON(KLON)
-REAL(KIND=JPRB)    :: ZLC_CF(KLON,KLEV), ZLC_CW(KLON,KLEV), ZSIGQCW(KLON,KLEV), ZPS(KLON)
+REAL(KIND=JPRB)    :: ZLC_CF(KLON,KLEV), ZLC_CW(KLON,KLEV), ZSIGQCW(KLON,KLEV)
 REAL(KIND=JPRB)    :: ZQI_SL(KLON,KLEV,JPGLW), ZQL_SL(KLON,KLEV,JPGLW)
 REAL(KIND=JPRB)    :: ZQI_SS(KLON,KLEV,JPGSW), ZQL_SS(KLON,KLEV,JPGSW)
 REAL(KIND=JPRB)    :: ZQS_SL(KLON,KLEV,JPGLW), ZQS_SS(KLON,KLEV,JPGSW)
@@ -333,8 +343,12 @@ REAL(KIND=JPRB)    :: ZAERTAUS(KLON,KLEV,14), ZAEROMGS(KLON,KLEV,14), ZAERASYS(K
 
 INTEGER(KIND=JPIM) :: IHWMCH
 
-!* Decorrelation as a function of latitude
-REAL(KIND=JPRB)    :: ZCLAT(KLON), ZDECORR_CF(KLON), ZDECORR_CW(KLON),ZLAT(KLON)
+!* Cloud overlap decorrelation lengths, in km, as a function of
+!* latitude
+REAL(KIND=JPRB)    :: ZDECORR_CF(KLON), ZDECORR_CW(KLON)
+
+!* Cosine of latitude
+REAL(KIND=JPRB)    :: ZCLAT(KLON)
 
 !* Arrays linked to minimum ice particle size
 REAL(KIND=JPRB)    :: ZMINICE(KLON)
@@ -349,11 +363,21 @@ REAL(KIND=JPRB)    :: ZMINICE(KLON)
 
 LOGICAL :: LLCONST_RE, LLMAXRAN, LLPPH, LLPRINT
 
+!Local switches to activate SPP perturbations
+LOGICAL :: LLZDECORR, LLZSIGQCW, LLZRADEFF
+
+!Local SPP parameters and array integers
+REAL(KIND=JPRB)    :: ZFACT
+REAL(KIND=JPRB)    :: ZFACT1(KLON)
+REAL(KIND=JPRB)    :: ZMU_ZDECORR, ZMU_ZSIGQCW, ZMU_ZRADEFFLP, ZMU_ZRADEFFIP
+INTEGER(KIND=JPIM) :: IPZDECORR, IPZSIGQCW, IPZRADEFFLP, IPZRADEFFIP
+
+
 INTEGER(KIND=JPIM) :: IDBUG
 
 !-- end of McICA specific -----------------------
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE, ZHOOK_HANDLE_AEROSOL, ZHOOK_HANDLE_CLOUD
 
 !     -----------------------------------------------------------------
 
@@ -362,6 +386,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "aer_rrtm.intfb.h"
 #include "rrtm_rrtm_140gp.intfb.h"
 #include "srtm_srtm_224gp.intfb.h"
+#include "cloud_overlap_decorr_len.intfb.h"
 
 !-- McICA specific -----------------------
 #include "mcica_cld_gen.intfb.h"
@@ -393,6 +418,8 @@ LLPRINT=.FALSE.
 
 IDBUG=0
 IDBUG=IDBUG+1
+
+IF (LHOOK) CALL DR_HOOK('RADLSWR:AEROSOL',0,ZHOOK_HANDLE_AEROSOL)
 
 !*         1.     PREPARATORY CALCULATIONS RELATED TO AEROSOLS
 !                 --------------------------------------------
@@ -449,6 +476,43 @@ IF (LAERCCN .OR. LAERRRTM .OR. NAERMACC == 1) THEN
   ENDDO
 ENDIF
 
+IF (LHOOK) CALL DR_HOOK('RADLSWR:AEROSOL',1,ZHOOK_HANDLE_AEROSOL)
+
+! SPP: Assign mean of perturbation distributions, ZMU_* (see
+! spp_mod.F90 / get_spp_conf.F90)
+LLZDECORR=YSPP_CONFIG%LSPP.AND.YSPP_CONFIG%LPERT_ZDECORR
+IF (LLZDECORR) THEN
+  IPZDECORR=YSPP%MPZDECORRRAD
+  IF (YSPP_CONFIG%LLNN_MEAN1.OR.YSPP_CONFIG%LLNN_MEAN1_ZDECORR) THEN
+    ZMU_ZDECORR= -0.5_JPRB * (YSPP_CONFIG%CMPERT_ZDECORR * YSPP_CONFIG%SDEV)**2  
+  ELSE
+    ZMU_ZDECORR= 0._JPRB
+  ENDIF
+ENDIF
+LLZSIGQCW=YSPP_CONFIG%LSPP.AND.YSPP_CONFIG%LPERT_ZSIGQCW
+IF (LLZSIGQCW) THEN
+  IPZSIGQCW=YSPP%MPZSIGQCWRAD
+  IF (YSPP_CONFIG%LLNN_MEAN1.OR.YSPP_CONFIG%LLNN_MEAN1_ZSIGQCW) THEN
+    ZMU_ZSIGQCW= -0.5_JPRB * (YSPP_CONFIG%CMPERT_ZSIGQCW * YSPP_CONFIG%SDEV)**2  
+  ELSE
+    ZMU_ZSIGQCW= 0._JPRB
+  ENDIF
+ENDIF
+LLZRADEFF=YSPP_CONFIG%LSPP.AND.YSPP_CONFIG%LPERT_ZRADEFF
+IF (LLZRADEFF) THEN
+  IPZRADEFFLP=YSPP%MPZRADEFFLPRAD
+  IPZRADEFFIP=YSPP%MPZRADEFFIPRAD
+  IF (YSPP_CONFIG%LLNN_MEAN1.OR.YSPP_CONFIG%LLNN_MEAN1_ZRADEFFLP) THEN
+    ZMU_ZRADEFFLP= -0.5_JPRB * (YSPP_CONFIG%CMPERT_ZRADEFFLP * YSPP_CONFIG%SDEV)**2  
+  ELSE
+    ZMU_ZRADEFFLP= 0._JPRB
+  ENDIF
+  IF (YSPP_CONFIG%LLNN_MEAN1.OR.YSPP_CONFIG%LLNN_MEAN1_ZRADEFFIP) THEN
+    ZMU_ZRADEFFIP= -0.5_JPRB * (YSPP_CONFIG%CMPERT_ZRADEFFIP * YSPP_CONFIG%SDEV)**2  
+  ELSE
+    ZMU_ZRADEFFIP= 0._JPRB
+  ENDIF
+ENDIF
 
 !          1.1    INITIALISATION OF FLUXES AND DIAGNOSTIC OUTPUT FIELDS 
 !                 -----------------------------------------------------
@@ -543,25 +607,27 @@ DO JK=1,KLEV
   ENDDO
 ENDDO
 
+! Reciprocal of pi
 ZRPI=1.0_JPRB/RPI
-DO JL=KIDIA,KFDIA
-  ZPS(JL)=PAPH(JL,KLEV+1)
-  ZLAT(JL) = ASIN(PGEMU(JL))
-  ZGLAT(JL)= ZLAT(JL) * 180._JPRB*ZRPI
-  ZCLAT(JL)= COS(ZLAT(JL))
-  IF (NDECOLAT == 0) THEN
-    ZDECORR_CF(JL)=RDECORR_CF
-    ZDECORR_CW(JL)=RDECORR_CW
-  ELSEIF (NDECOLAT == 1) THEN
-    ZDECORR_CF(JL)=2.899_JPRB-0.02759_JPRB*ABS(ZGLAT(JL))
-    ZDECORR_CW(JL)=ZDECORR_CF(JL)*0.5_JPRB
-  ELSEIF (NDECOLAT == 2) THEN
-    ZDECORR_CF(JL)=0.75_JPRB + 2.149_JPRB*ZCLAT(JL)*ZCLAT(JL)
-    ZDECORR_CW(JL)=ZDECORR_CF(JL)*0.5_JPRB
-  ENDIF 
-ENDDO
 
+
+! Compute the cloud overlap decorrelation lengths, in km, for cloud
+! boundaries and cloud water content according to the parameterization
+! specified by NDECOLAT
+CALL CLOUD_OVERLAP_DECORR_LEN(KIDIA, KFDIA, KLON, PGEMU, NDECOLAT, &
+     &                        ZDECORR_CF, ZDECORR_CW)
+!SPP: perturb vertical decorrelation lengths if LLZDECORR=T
+IF (LLZDECORR) THEN
+  DO JL=KIDIA,KFDIA
+    ZFACT=EXP(ZMU_ZDECORR+YSPP_CONFIG%CMPERT_ZDECORR*PPERT(JL,IPZDECORR))
+    ZDECORR_CF(JL)=ZDECORR_CF(JL)*ZFACT
+    ZDECORR_CW(JL)=ZDECORR_CW(JL)*ZFACT
+  ENDDO
+ENDIF
+ 
 IRADLP=NRADLP
+
+IF (LHOOK) CALL DR_HOOK('RADLSWR:AEROSOL',0,ZHOOK_HANDLE_AEROSOL)
 
 !-- otherwise, use the prognostic aerosols for computing the effective size 
 !   of cloud particles and/or in the computation of aerosol optical thickness
@@ -647,8 +713,7 @@ IF (IACTAERO >= 12 .AND. (LAERRRTM .OR. LAERADCLI)) THEN
 !   Inversion is performed around 0.5 um.
 
 !   For LAERCSTR=F, the climatological stratospheric optical thickness is 
-!   added up to the relevant sulphate optical thickness within the relevant 
-!   RRTM and SRTM routines.
+!   added up in aer_rrtm with their own optical properties.
 
   IF (LAERCSTR) THEN 
     ZINVFC0=RG/(1.E+03_JPRB*ALF_SU(6,7))
@@ -663,10 +728,10 @@ IF (IACTAERO >= 12 .AND. (LAERRRTM .OR. LAERADCLI)) THEN
   ENDIF
 
 !-- computes the LW and SW optical properties for the GEMS/MACC prognostic aerosols
-
+!-- also adds the AOD for stratospheric and tropospheric aerosols, passed via PAER
   CALL AER_RRTM&
     & ( KIDIA   , KFDIA   , KLON    , KLEV    , IACTAERO, NSTART  , NSTEP, ICLIM,&
-    & PAPH    , ZAERO   , ZRHCL   ,&
+    & PAPH    , ZAERO   , ZAER, ZRHCL   ,&
     & ZAERTAUL, ZAERASYL, ZAEROMGL, ZAERTAUS, ZAERASYS, ZAEROMGS,&
     &   ZAERTAULJ,ZAERTAUSJ)
 
@@ -678,6 +743,9 @@ IF (IACTAERO >= 12 .AND. (LAERRRTM .OR. LAERADCLI)) THEN
 
 ENDIF
 
+IF (LHOOK) CALL DR_HOOK('RADLSWR:AEROSOL',1,ZHOOK_HANDLE_AEROSOL)
+
+IF (LHOOK) CALL DR_HOOK('RADLSWR:CLOUD_EFFECTIVE_RADIUS',0,ZHOOK_HANDLE_CLOUD)
 
 !     -------------------------------------------------------------------------
 
@@ -688,6 +756,7 @@ ZREFDE = RRE2DE
 ZDEFRE = 1.0_JPRB / ZREFDE
 
 DO JL=KIDIA,KFDIA
+  ZCLAT(JL) = COS(ASIN(PGEMU(JL)))
   IF (NMINICE == 0) THEN
     ! Constant ice effective radius
     ZMINICE(JL) = RMINICE
@@ -755,6 +824,11 @@ DO JK=1,KLEV
 
       ENDIF
 
+      !SPP: perturb effective radius if LLZRADEFF=T
+      IF (LLZRADEFF) THEN
+        ZNTOT=ZNTOT*EXP(ZMU_ZRADEFFLP+YSPP_CONFIG%CMPERT_ZRADEFFLP*PPERT(JL,IPZRADEFFLP))
+      ENDIF
+
       ZNUM  = 3.0_JPRB*(ZLWC(JL,JK)+ZRWC(JL,JK))
       ZDEN  = 4.0_JPRB*RPI*ZNTOT*ZK ! *density of water 1000 kg m-3
       ZTEMP = 1.0_JPRB/ZDEN
@@ -795,6 +869,7 @@ DO JK=1,KLEV
       ZRADLP(JL)=MAX(ZRADLP(JL), 2.0_JPRB)
       ZRADLP(JL)=MIN(ZRADLP(JL),24.0_JPRB)
     ENDIF  
+
     ZRADLI(JL,JK)=ZRADLP(JL)    
   ENDDO
 
@@ -840,6 +915,12 @@ DO JK=1,KLEV
         ZAIWC = 45.8966_JPRB * (ZIWC(JL,JK)+ZSWC(JL,JK))**0.2214_JPRB
         ZBIWC = 0.7957_JPRB * (ZIWC(JL,JK)+ZSWC(JL,JK))**0.2535_JPRB
         ZDESR(JL) = ZFSR * (ZAIWC + ZBIWC*ZTEMPC)
+
+        !SPP: perturb effective radius if LLZRADEFF=T
+        IF (LLZRADEFF) THEN
+          ZDESR(JL)=ZDESR(JL)*EXP(ZMU_ZRADEFFIP+YSPP_CONFIG%CMPERT_ZRADEFFIP*PPERT(JL,IPZRADEFFIP))
+        ENDIF
+
         ZDESR(JL) = MIN ( MAX( ZDESR(JL), ZMINICE(JL)), 155.0_JPRB)
         ZRADIP(JL)= ZREFDE * ZDESR(JL)
       ELSE
@@ -847,11 +928,15 @@ DO JK=1,KLEV
         ZRADIP(JL)= ZREFDE * ZDESR(JL)
       ENDIF  
     ENDIF  
+
+    ZDESR(JL) = ZRADIP(JL) / ZREFDE
     
     ZRADIC(JL,JK)=ZRADIP(JL)
     ZDESIC(JL,JK)=ZDESR(JL)
   ENDDO
 ENDDO
+
+IF (LHOOK) CALL DR_HOOK('RADLSWR:CLOUD_EFFECTIVE_RADIUS',1,ZHOOK_HANDLE_CLOUD)
 
 !     -------------------------------------------------------------------------
 
@@ -873,6 +958,8 @@ ENDDO
 ! ZTOSW(:,:,:)=0._JPRB
 ! ZASSW(:,:,:)=0._JPRB
 ! ZOMSW(:,:,:)=0._JPRB
+
+IF (LHOOK) CALL DR_HOOK('RADLSWR:CLOUD_GENERATOR',0,ZHOOK_HANDLE_CLOUD)
 
 IF (NMCICA /= 0) THEN 
   DO JL=KIDIA,KFDIA  ! Already defined above
@@ -911,12 +998,22 @@ IF (NMCICA /= 0) THEN
     LLCONST_RE= .TRUE.
     LLMAXRAN  = .FALSE.
     LLPPH     = .FALSE.
+    IF (LLZSIGQCW) THEN
+      DO JL=KIDIA,KFDIA
+        ZFACT1(JL)=EXP(ZMU_ZSIGQCW+YSPP_CONFIG%CMPERT_ZSIGQCW*PPERT(JL,IPZSIGQCW))
+      ENDDO
+    ENDIF
 
     DO JK=1,KLEV
       DO JL=KIDIA,KFDIA
         ZLC_CF(JL,JK) = ZDECORR_CF(JL) ! decorrelation depth for cloud fraction
         ZLC_CW(JL,JK) = ZDECORR_CW(JL) ! decorrelation depth for condensate
-        ZSIGQCW(JL,JK)= 1._JPRB
+        ZSIGQCW(JL,JK)= YRERAD%RCLOUD_FRAC_STD ! Formerly was 1, now configurable
+        !SPP: perturb fractional stdev of cloud water disctribution if
+        !LLZSIGQCW=T
+        IF (LLZSIGQCW) THEN
+          ZSIGQCW(JL,JK)= ZFACT1(JL)*ZSIGQCW(JL,JK)
+        ENDIF
 !        ZDROPS(JK) = 0.0_JPRB! droplet concentration (cm^-3)
 !        ZNUEFF(JK) = 0.0_JPRB! effective variance of drop size dist'n
 !        ZRELW0(JK)  = 10.0_JPRB! droplet effective radius
@@ -1061,6 +1158,8 @@ ELSE
   ENDDO
 ENDIF
 
+IF (LHOOK) CALL DR_HOOK('RADLSWR:CLOUD_GENERATOR',1,ZHOOK_HANDLE_CLOUD)
+
 LLPRINT=.FALSE.
 !     -----------------------------------------------------------------
 
@@ -1109,10 +1208,11 @@ DO JL=KIDIA,KFDIA
   ZPMB(JL,KLEV+1) = PAPH(JL,1)*0.01_JPRB
 ENDDO
 
-!     ------------------------------------------------------------------
 
+!     ------------------------------------------------------------------
 !*         4.     CLOUD AND AEROSOL PARAMETERS FOR REGULAR VERSIONS OF RT CODES
 !                 ---------------------------- --------------------------------
+IF (LHOOK) CALL DR_HOOK('RADLSWR:CLOUD_OPTICS',0,ZHOOK_HANDLE_CLOUD)
 
 IF (NMCICA == 0) THEN 
 
@@ -1285,8 +1385,13 @@ IF (NMCICA == 0) THEN
             ZRSAIG = RFUETC(JRTM,1) +ZDESIC(JL,JK)*( RFUETC(JRTM,2) +ZDESIC(JL,JK)*&
              & ( RFUETC(JRTM,3) +ZDESIC(JL,JK)* RFUETC(JRTM,4))) 
             ZRSAIG = MIN(MAX(ZRSAIG,-1.0_JPRB),1.0_JPRB)
-            ZRSAIO = ZRSAIA/ZRSAIE !like this it's wrong!! correct form is 1.0_JPRB - ZRSAIA/ZRSAIE 
-                                   ! Left the bug as I found it because more testing is needed 
+            IF (YRERAD%LFU_LW_ICE_OPTICS_BUG) THEN
+              ! Incorrect form
+              ZRSAIO = ZRSAIA/ZRSAIE
+            ELSE
+              ZRSAIO = 1.0_JPRB - ZRSAIA/ZRSAIE
+            ENDIF
+
             ZRSAIO = MIN(MAX(ZRSAIO,0.0_JPRB),1.0_JPRB)
             ZRSAIF = 0.5_JPRB + ZRSAIG*( 0.3738_JPRB + ZRSAIG*( 0.0076_JPRB + ZRSAIG*0.1186_JPRB ) )
             ZRSAID = (1.0_JPRB - ZRSAIO * ZRSAIF) * ZRSAIE
@@ -1575,8 +1680,13 @@ ELSE
             ZRSAIG = RFUETC(JRTM,1) +ZDESIC(JL,JK)*( RFUETC(JRTM,2) +ZDESIC(JL,JK)*&
              & ( RFUETC(JRTM,3) +ZDESIC(JL,JK)* RFUETC(JRTM,4))) 
             ZRSAIG = MIN(MAX(ZRSAIG,-1.0_JPRB),1.0_JPRB)
-            ZRSAIO = ZRSAIA/ZRSAIE !like this it's wrong!! correct form is 1.0_JPRB - ZRSAIA/ZRSAIE
-                                   ! Left the bug as I found it because more testing is needed  
+            IF (YRERAD%LFU_LW_ICE_OPTICS_BUG) THEN
+              ! Incorrect form
+              ZRSAIO = ZRSAIA/ZRSAIE
+            ELSE
+              ZRSAIO = 1.0_JPRB - ZRSAIA/ZRSAIE
+            ENDIF
+
             ZRSAIO = MIN(MAX(ZRSAIO,0.0_JPRB),1.0_JPRB)
             ZRSAIF = 0.5_JPRB + ZRSAIG*( 0.3738_JPRB + ZRSAIG*( 0.0076_JPRB + ZRSAIG*0.1186_JPRB ) )
             ZRSAID = (1.0_JPRB - ZRSAIO * ZRSAIF) * ZRSAIE
@@ -1599,6 +1709,8 @@ ELSE
   ENDDO
 
 ENDIF
+
+IF (LHOOK) CALL DR_HOOK('RADLSWR:CLOUD_OPTICS',1,ZHOOK_HANDLE_CLOUD)
 
 NUAER = NUA
 NTRAER = NTRA

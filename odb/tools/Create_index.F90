@@ -1,5 +1,5 @@
 program create_index
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRD
 use odb_module
 use mpl_module
 implicit none
@@ -10,8 +10,8 @@ INTEGER(KIND=JPIM), parameter :: iparam_end = 5
 character(len=64) dbname, idxname, table, arg, clratio
 character(len=1) cactive(2)
 character(len=64), allocatable :: cols(:)
-REAL(KIND=JPRB), allocatable :: a(:,:), aa(:,:), colbuf(:)
-REAL(KIND=JPRB) ratio, ratio_limit
+REAL(KIND=JPRD), allocatable :: a(:,:), aa(:,:), colbuf(:)
+REAL(KIND=JPRD) ratio, ratio_limit
 INTEGER(KIND=JPIM), allocatable :: colidx(:), unique_idx(:), idx(:), bitmap(:), sortidx(:)
 logical, allocatable :: colget(:), idxfound(:)
 character(len=maxstrlen) colnames

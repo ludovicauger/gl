@@ -76,6 +76,16 @@
 # 15-Apr-2014 J. de Kloe  updated expected number of tests to 309
 # 23-Jun-2014 J. de Kloe  updated expected number of tests to 312
 # 10-Jun-2015 J. de Kloe  updated expected number of tests to 320
+# 02-Nov-2015 J. de Kloe  updated expected number of tests to 327
+# 03-Dec-2015 J. de Kloe  updated expected number of tests to 331
+# 11-Dec-2015 J. de Kloe  updated expected number of tests to 334
+# 17-Feb-2016 J. de Kloe  updated expected number of tests to 337
+# 21-Mar-2016 J. de Kloe  updated expected number of tests to 344
+# 10-Jun-2016 J. de Kloe  updated expected number of tests to 346
+# 13-Jun-2016 J. de Kloe  updated expected number of tests to 347
+# 13-Jul-2016 J. de Kloe  updated expected number of tests to 350
+# 18-Jul-2016 J. de Kloe  updated expected number of tests to 351
+# 09-Aug-2016 J. de Kloe  updated expected number of tests to 354
 #
 #  #]
 #  #[ imported modules
@@ -91,7 +101,7 @@ if (not os.path.exists(Destination)):
 from retrieve_compiler_versions import *
 #  #]
 #  #[ settings
-expected_nr_of_testresults = 320
+expected_nr_of_testresults = 354
 contact_info = "kloedej@knmi.nl, or Michael.Rennie@ecmwf.int"
 Tmpfiles     = "../Scripts/TmpFiles"
 TestDirName  = "Test"

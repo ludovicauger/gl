@@ -126,6 +126,7 @@ SUBROUTINE CUASCN2AD &
 !        P.Lopez       01-Oct-2005 Changed entrainment/detrainment
 !        P.Lopez       19-Feb-2007 Added LREGCV switch
 !        P.Lopez       19-Oct-2007 Revised version to improve match to Tiedtke scheme
+!        P.Lopez       10-May-2016 Revised precipitation glaciation
 
 !----------------------------------------------------------------------
 
@@ -261,7 +262,7 @@ REAL(KIND=JPRB) :: ZDMIX5
 
 ! Constants
 REAL(KIND=JPRB) :: ZAW, ZBW, ZRCPD, Z_CPRC2, ZPRCDGW, ZRG, ZFAC
-REAL(KIND=JPRB) :: ZQCMAX, Z_CLCRIT
+REAL(KIND=JPRB) :: ZQCMAX, Z_CLCRIT, ZGLAC
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -276,7 +277,7 @@ IF (LHOOK) CALL DR_HOOK('CUASCN2AD',0,ZHOOK_HANDLE)
 ASSOCIATE(LREGCV=>YRCUMFS%LREGCV, &
  & DETRPEN2=>YRECUMF2%DETRPEN2, ENTRORG2=>YRECUMF2%ENTRORG2, &
  & ENTSHALP2=>YRECUMF2%ENTSHALP2, NJKT22=>YRECUMF2%NJKT22, &
- & RPRCON2=>YRECUMF2%RPRCON2)
+ & RPRCON2=>YRECUMF2%RPRCON2, LMFGLAC2=>YRECUMF2%LMFGLAC2)
 
 !*    1.           SPECIFY PARAMETERS
 !                  ------------------
@@ -291,6 +292,12 @@ Z_CPRC2=0.5_JPRB
 ZRCPD=1.0_JPRB/RCPD
 
 JKT2=NJKT22
+
+IF(LMFGLAC2) THEN
+  ZGLAC=1.0_JPRB
+ELSE
+  ZGLAC=0.0_JPRB
+ENDIF
 
 ZTU15(:,:)=PTU5(:,:)
 ZQU15(:,:)=PQU5(:,:)
@@ -481,6 +488,12 @@ DO JK=KLEV-1,JKT2,-1
       PLGLAC5(JL,JK)= ZCOND5(JL,JK)*((1.0_JPRB-FOEALFCU(PTU5(JL,JK))) &
                   & -                (1.0_JPRB-FOEALFCU(PTU5(JL,JK+1))))  
                   
+! add glaciation of rain
+
+      IF (RTT > PTEN5(JL,JK)) THEN
+        PLGLAC5(JL,JK) = PLGLAC5(JL,JK) + ZGLAC*FOEALFCU(PTEN5(JL,JK))*PQPRCV5(JL,JK)
+      ENDIF
+                
 ! update dry static energy after condensation + freezing
 
       ZSUH5(JL,JK) = RCPD*(PTU5(JL,JK)+RALFDCP*PLGLAC5(JL,JK))+PGEOH5(JL,JK)
@@ -925,6 +938,13 @@ DO JK=JKT2,KLEV-1
       PGEOH(JL,JK) = PGEOH(JL,JK)  + ZSUH(JL,JK)
       ZSUH(JL,JK)=0.0_JPRB
 
+! add glaciation of rain
+
+      IF (RTT > PTEN5(JL,JK)) THEN
+        PQPRCV(JL,JK) = PQPRCV(JL,JK) + ZGLAC*FOEALFCU(PTEN5(JL,JK))*PLGLAC(JL,JK) 
+        PTEN(JL,JK) = PTEN(JL,JK) + ZGLAC*PQPRCV5(JL,JK)*FOEALFCUAD(PLGLAC(JL,JK),PTEN5(JL,JK))   
+      ENDIF
+ 
 ! frozen water
 
       PTU(JL,JK)=PTU(JL,JK)-ZCOND5(JL,JK) &

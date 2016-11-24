@@ -1,7 +1,7 @@
 SUBROUTINE makedesc(KPOOLNO, KANDAT, KANTIM, KNMXUPD, &
       & KLATLON_RAD)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMSTDIN , ONLY : NUM_TIME_SLOTS, TIME_INIT_YYYYMMDD, TIME_INIT_HHMMSS  ! to store inidate@desc and initime@desc
 
@@ -21,7 +21,7 @@ CHARACTER(LEN=8) :: CLENV
 INTEGER(KIND=JPIM) :: ihandle, rc, idummy, ilen, info(2),imxup_traj, iclass, itype, istream
 INTEGER(KIND=JPIM) :: len_timeslot_index
 INTEGER(KIND=JPIM) :: CreationDate, CreationTime
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 #include "openmp_obs.h"
 

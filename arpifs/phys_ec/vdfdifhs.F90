@@ -104,6 +104,8 @@ SUBROUTINE VDFDIFHS (KIDIA, KFDIA, KLON, KLEV, KTOP,KTILES,&
 !      L. Magnusson 28-09-2010 For NEMO-LIM
 !      I. Sandu    24-02-2014  Lambda skin values by vegetation type instead of tile
 !      G. Balsamo   14-08-2013 For lakes
+!      E. Dutra 11-10-2016 : Replaace surfseb by surfsebs to accomudate interface changes in surfseb 
+!                            not replicated in surfsebs. 
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -117,7 +119,7 @@ USE YOEPHY   , ONLY : YREPHY
 
 IMPLICIT NONE
 
-#include "surfseb.h"
+#include "surfsebs.h"
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
@@ -286,7 +288,7 @@ ENDDO
 !*         3.2     CALL TO SURFACE ENERGY BALANCE ROUTINE
 !                  REMEMBER: OUTPUT IS EXTRAPOLATED IN TIME
 
-CALL SURFSEB(YDSURF=YSURF,KIDIA=KIDIA,KFDIA=KFDIA,KLON=KLON,&
+CALL SURFSEBS(YDSURF=YSURF,KIDIA=KIDIA,KFDIA=KFDIA,KLON=KLON,&
            &KTILES=KTILES,KTVL=KTVL,KTVH=KTVH,&
            &PTMST=TSTEP,PSSKM1M=PCPTSTI,PTSKM1M=PTSKTI,PQSKM1M=PQSTI,&
            &PDQSDT=PDQSTI,PRHOCHU=ZRHOCHU,PRHOCQU=ZRHOCQU,&

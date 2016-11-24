@@ -14,6 +14,7 @@
 # 19-Jan-2012 J. de Kloe  rename  Test_L2B_Wind_Profiles     test program   #
 #                         to      Test_L2B_Wind_Profiles_MDS                #
 # 20-Mar-2012 J. de Kloe  adapt to the new L2B product format               #
+# 09-Aug-2016 J. de Kloe  add 2 new tests for new aux_mrc data structure    #
 #                                                                           #
 #---------------------------------------------------------------------------#
 
@@ -88,7 +89,9 @@ LISTOFEXECUTABLES = 1:Test_L1B_DataStructure:  \
                     43:Test_L1B_MieCorePars_ADS:  \
                     44:Test_AuxCal_SPH:           \
                     45:Test_AuxCal_DataStructure: \
-                    46:Test_L2B_Wind_Profiles_MDS:
+                    46:Test_L2B_Wind_Profiles_MDS: \
+		    47:Test_AUX_MRC_SPH: \
+		    48:Test_AUX_MRC_DataStructure:
 
 
 # the command `echo $$name|cut -d: -f1` below expands inside

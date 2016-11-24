@@ -1,6 +1,6 @@
 MODULE BATOR_LECTURES_MOD
 
-USE PARKIND1,ONLY  : JPIM, JPRB, JPIB
+USE PARKIND1,ONLY  : JPIM, JPRD, JPIB
 USE YOMHOOK,ONLY   : LHOOK, DR_HOOK
 USE YOMCOCTP, ONLY : NSATOB, NGTHRB, NSCATT, NSTB87, NSSMI, NSATEM
 USE BUFR_MODULE
@@ -57,12 +57,12 @@ SUBROUTINE bator_lecobsoul(kfic,nomfic,kobs,kw,TabSlots)
   INTEGER(KIND=JPIB)                :: kw0
   INTEGER(KIND=JPIM)                :: iret, ierr, iretalloc
   INTEGER(KIND=JPIM),DIMENSION(6)   :: itdate
-  REAL(KIND=JPRB), ALLOCATABLE      :: ztempo(:,:) 
-  REAL(KIND=JPRB)                   :: ZHOOK_HANDLE
+  REAL(KIND=JPRD), ALLOCATABLE      :: ztempo(:,:) 
+  REAL(KIND=JPRD)                   :: ZHOOK_HANDLE
   CHARACTER(LEN=*),intent(in)                 :: nomfic
   CHARACTER(LEN=256)                :: cl_error
 !FGFG
-  REAL(KIND=JPRB)                   :: rtrash
+  REAL(KIND=JPRD)                   :: rtrash
 
 ! - 1 - initialisations
 !--------------------------------------
@@ -256,9 +256,9 @@ SUBROUTINE bator_lecobsoul0(kfic)
   CHARACTER(LEN=8)                  :: cval
   CHARACTER(LEN=17)                 :: nomfic
   CHARACTER(LEN=256)                :: cl_error
-  REAL(KIND=JPRB)                   :: zval
-  REAL(KIND=JPRB), ALLOCATABLE      :: ztval(:)
-  REAL(KIND=JPRB)                   :: ZHOOK_HANDLE
+  REAL(KIND=JPRD)                   :: zval
+  REAL(KIND=JPRD), ALLOCATABLE      :: ztval(:)
+  REAL(KIND=JPRD)                   :: ZHOOK_HANDLE
 
 ! - 1 - ouverture du fichier issu de l'extraction
 !       lecture initiale pour determiner le nb de donnees
@@ -346,7 +346,7 @@ SUBROUTINE bator_lecbufr0(kfic)
 
   INTEGER(KIND=JPIM), INTENT(IN) :: kfic
   INTEGER(KIND=JPIM)             :: iret, iword, inbloc, nulbufr
-  REAL(KIND=JPRB)                :: ZHOOK_HANDLE
+  REAL(KIND=JPRD)                :: ZHOOK_HANDLE
   CHARACTER(LEN=17)              :: nomfic
   CHARACTER(LEN=256)             :: cl_error
 
@@ -418,7 +418,7 @@ SUBROUTINE bator_lecgrib(kfic,nomfic,kobs,kw,AnalysisDate)
   INTEGER(KIND=JPIB), INTENT(INOUT) :: kw
   CHARACTER(LEN=256)                :: cl_error
   CHARACTER(LEN=*),intent(in)              :: nomfic
-  REAL(KIND=JPRB)                   :: ZHOOK_HANDLE
+  REAL(KIND=JPRD)                   :: ZHOOK_HANDLE
 
   IF (LHOOK) CALL DR_HOOK('BATOR_LECGRIB',0,ZHOOK_HANDLE)
  
@@ -453,7 +453,7 @@ SUBROUTINE bator_lecgrib0(kfic)
   INTEGER(KIND=JPIM)             :: iret, i1, nb1, i2, nb2, inbsaut, inbloc
   CHARACTER(LEN=12)              :: cgrid
   CHARACTER(LEN=256)             :: cl_error
-  REAL(KIND=JPRB)                :: ZHOOK_HANDLE
+  REAL(KIND=JPRD)                :: ZHOOK_HANDLE
 
   IF (LHOOK) CALL DR_HOOK('BATOR_LECGRIB0',0,ZHOOK_HANDLE)
 
@@ -527,7 +527,7 @@ SUBROUTINE bator_lecnetcdf0(kfic)
   CHARACTER(LEN=12)              :: cgrid
   CHARACTER(LEN=256)             :: cl_error
   CHARACTER(LEN=17)              :: nomfic
-  REAL(KIND=JPRB)                :: ZHOOK_HANDLE
+  REAL(KIND=JPRD)                :: ZHOOK_HANDLE
 
   IF (LHOOK) CALL DR_HOOK('BATOR_LECNETCDF0',0,ZHOOK_HANDLE)
 
@@ -616,7 +616,7 @@ SUBROUTINE bator_leclndiap
   INTEGER(KIND=JPIM) :: ivg, j, il, iversion
   CHARACTER(LEN=180) :: chaine
   CHARACTER(LEN=250) :: chain0
-  REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+  REAL(KIND=JPRD)    :: ZHOOK_HANDLE
 
   IF (LHOOK) CALL DR_HOOK('BATOR_LECLNDIAP',0,ZHOOK_HANDLE)
   NBLNDIAP(:)        = 0
@@ -711,7 +711,7 @@ SUBROUTINE bator_leclloc
   CHARACTER(LEN=3)   :: cvarno
   CHARACTER(LEN=250) :: chain0
   INTEGER(KIND=JPIM) :: il,ivg,j,iversion
-  REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+  REAL(KIND=JPRD)    :: ZHOOK_HANDLE
  
   IF (LHOOK) CALL DR_HOOK('BATOR_LECLLOC',0,ZHOOK_HANDLE)
   LELIM            = .FALSE.
@@ -798,7 +798,7 @@ SUBROUTINE bator_leclnchaine(chaine,kl,ktype)
   INTEGER(KIND=JPIM)        :: kl,ktype
   INTEGER(KIND=JPIM)        :: i0,in,ireso,iheure, inbcode
   TYPE(TAB_LN),DIMENSION(1) :: YL_TAB_LOC
-  REAL(KIND=JPRB)           :: ZHOOK_HANDLE
+  REAL(KIND=JPRD)           :: ZHOOK_HANDLE
  
   IF (LHOOK) CALL DR_HOOK('BATOR_LECLNCHAINE',0,ZHOOK_HANDLE)
   IF (ktype == 0) THEN
@@ -877,7 +877,7 @@ SUBROUTINE ReadBatormap(inbfic)
   INTEGER(KIND=jpim)               :: iret
   CHARACTER(LEN=8)                 :: poub
   CHARACTER(LEN=256)               :: cl_error
-  REAL(KIND=jprb)                  :: ZHOOK_HANDLE
+  REAL(KIND=jprd)                  :: ZHOOK_HANDLE
 
   IF (LHOOK) CALL DR_HOOK('BATOR_ReadBatormap',0,ZHOOK_HANDLE)
   inbfic = 0
@@ -925,8 +925,8 @@ SUBROUTINE bator_elim
   INTEGER(KIND=JPIM),DIMENSION(NBLOCMAX) :: itlnloc
   INTEGER(KIND=JPIM)                     :: ilnlocw, ivref, iovnm, ioecr
   INTEGER(KIND=JPIB)                     :: iwecr, iw0, jw
-  REAL(KIND=JPRB)                        :: vppp
-  REAL(KIND=JPRB)                        :: ZHOOK_HANDLE
+  REAL(KIND=JPRD)                        :: vppp
+  REAL(KIND=JPRD)                        :: ZHOOK_HANDLE
 
   IF (LHOOK) CALL DR_HOOK('BATOR_ELIM',0,ZHOOK_HANDLE)
 
@@ -1020,7 +1020,7 @@ END SUBROUTINE bator_elim
 !**************************************************************************************************
 SUBROUTINE ReadNetcfdConfig()
 
-  REAL(KIND=jprb)                               :: zhook_handle
+  REAL(KIND=jprd)                               :: zhook_handle
   INTEGER(KIND=jpim)                            :: i_Bloc
   INTEGER(KIND=jpim),PARAMETER                  :: iunitficfg = 15
   INTEGER(KIND=jpim)                            :: iret, iretalloc, i
@@ -1160,7 +1160,7 @@ SUBROUTINE ReadBufrConfig()
   INTEGER(KIND=jpim)                            :: ictrlnbcheck , ictrlnboffset, ictrlnbval, ictrlnbctrl
   INTEGER(KIND=jpim)                            :: idimctrlcodage, idimcheck, idimoffset, idimindice, idimtab
   INTEGER(KIND=jpim),DIMENSION(:,:),ALLOCATABLE :: itab
-  REAL(KIND=jprb)                               :: zhook_handle
+  REAL(KIND=jprd)                               :: zhook_handle
 
   IF (lhook) CALL Dr_Hook('ReadBufrConfig',0,zhook_handle)
 
@@ -1304,7 +1304,7 @@ SUBROUTINE ReadGpssolWhiteList(INbAllowedGpssol,TS_Gpssol,GpssolMethod)
   INTEGER(KIND=jpim)                            :: iret, iretalloc
   INTEGER(KIND=jpim)                            :: i
   TYPE(T_Gpssol)                                :: TS_tampon
-  REAL(KIND=jprb)                               :: zhook_handle
+  REAL(KIND=jprd)                               :: zhook_handle
   CHARACTER(LEN=256)                            :: cl_error
   CHARACTER(LEN=4),INTENT(IN)                   :: GpssolMethod
 

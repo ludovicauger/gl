@@ -19,7 +19,6 @@ real(kind=b2o_double) :: lat, lon
 real(kind=b2o_double) :: sat_long,sat_lat,satalt,zangl
 integer(kind=b2o_int) :: satid
 integer(kind=b2o_int) :: date, time
-integer(kind=b2o_int) :: isatinst
 integer(kind=b2o_int) :: i_std
 integer(kind=b2o_int) :: variables
 integer(kind=b2o_int) :: iobs, jobs, k, r
@@ -74,6 +73,12 @@ subset_loop: do while (b2o_next_subset(handle))
   else if (satid == 57) then
     sat_lat=0
     sat_long=0
+  else if (satid == 70 .and. date < 20151201) then
+    sat_lat=0
+    sat_long=-3.4
+  else if (satid == 55 .and. date > 20161020) then
+    sat_lat=0
+    sat_long=41.5
   else
     call b2o_log(handle, B2O_ERROR, "Unexpected satellite identifier: " // trim(statid))
     call b2o_exit(2)
@@ -82,24 +87,28 @@ subset_loop: do while (b2o_next_subset(handle))
   zangl = 0._B2O_DOUBLE
   satalt = 6610839 * 1.E-6_B2O_DOUBLE * 6378.170_B2O_DOUBLE - 6378.170_B2O_DOUBLE
 
-  if (b2o_all_present(handle, (/005001, 006001/))) then
-    call geosangl(b2o_get_real(handle, 005001), &
-        & b2o_get_real(handle, 006001), sat_long, sat_lat, satalt, zangl)
-  else if (b2o_all_present(handle, (/005002, 006002/))) then
-    call geosangl(b2o_get_real(handle, 005002), &
-        & b2o_get_real(handle, 006002), sat_long, sat_lat, satalt, zangl)
-  end if
-
-  if (satid == 57 .and. (zangl > 75._B2O_DOUBLE .or. zangl < 0._B2O_DOUBLE)) then
-    write(message, "(a,f0.3)") "Found wrong zenith angle: ", zangl
-    call b2o_log(handle, B2O_WARNING, message)
-    status = B2O_SKIP_MESSAGE
-    exit subset_loop
-  end if
-
   iobs = iobs + 1
+  sat(iobs,k_zenith) = b2o_get_real(handle, 007024)
+  if (sat(iobs,k_zenith) < 0 .OR. sat(iobs,k_zenith) > 90) then
+     if (b2o_all_present(handle, (/005001, 006001/))) then
+        call geosangl(b2o_get_real(handle, 005001), &
+             & b2o_get_real(handle, 006001), sat_long, sat_lat, satalt, zangl)
+     else if (b2o_all_present(handle, (/005002, 006002/))) then
+        call geosangl(b2o_get_real(handle, 005002), &
+             & b2o_get_real(handle, 006002), sat_long, sat_lat, satalt, zangl)
+     end if
+     if ((satid == 57 .or. satid == 70) .and. zangl < 0._B2O_DOUBLE) then
+        write(message, "(a,f0.3)") "Found wrong zenith angle: ", zangl
+        call b2o_log(handle, B2O_WARNING, message)
+        status = B2O_SKIP_MESSAGE
+        exit subset_loop
+     end if
+     sat(iobs,k_zenith) = zangl
+  end if
 
-  sat(iobs,k_zenith) = zangl
+  if ((satid == 57 .or. satid == 70) .and. sat(iobs,k_zenith) > 75._B2O_DOUBLE) then
+     sat(iobs,k_zenith)=75._B2O_DOUBLE
+  end if
 
   hdr(iobs,i_date) = date
   hdr(iobs,i_time) = time

@@ -16,4 +16,5 @@ CREATE VIEW obsort_modsurf AS
 	  OR ($all = 0 AND report_status.active = 1) )
      AND  modsurf.len == 1
      AND  paral($pe, target)
+     ORDERBY seqno
 ;

@@ -1,6 +1,6 @@
 SUBROUTINE DTFORC
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRB , JPRD
 USE YOMFORC1S, ONLY : UFI      ,VFI      ,TFI      ,QFI      ,&
             &PSFI     ,SRFFI    ,TRFFI    ,R30FI    ,S30FI    ,&
             &R30FI_C  ,S30FI_C  ,&
@@ -129,10 +129,10 @@ ENDIF
 
 
 ! ztimcur is the seconds ate the beginning of the time step 
-ztimcur=RTIMST+real(NSTEP)*TSTEP
+ztimcur=RTIMST+real(NSTEP,KIND=JPRD)*TSTEP
 IF=(ztimcur-RTSTFC)/DTIMFC+1
 IFP1=IF+1
-ZW=1._JPRB-(ztimcur-RTSTFC-REAL(IF-1)*DTIMFC)/DTIMFC
+ZW=1._JPRB-(ztimcur-RTSTFC-REAL(IF-1,KIND=JPRD)*DTIMFC)/DTIMFC
 ZWP1=1._JPRB-ZW
 IF (IFP1 == NSTPFC+1) THEN
    IFP1=IF
@@ -150,7 +150,7 @@ IF (NACCTYPE.eq.0) THEN
 
    !! Linear interpolation for SWdown and LWdown
    IFF=(rtimtr-RTSTFC)/DTIMFC+1
-   ZWf=1._JPRB-(rtimtr-RTSTFC-REAL(IFF-1)*DTIMFC)/DTIMFC
+   ZWf=1._JPRB-(rtimtr-RTSTFC-REAL(IFF-1,KIND=JPRD)*DTIMFC)/DTIMFC
    IFFP1=IFF+1
    ZWfP1=1._JPRB-ZWf
 
@@ -187,7 +187,7 @@ IF (NACCTYPE.eq.2) THEN
    
    ! FLX Interpolation
    IFF=(rtimtr-RTSTFC+DTIMFC/2)/DTIMFC+1
-   ZWf=1._JPRB-(rtimtr-RTSTFC+DTIMFC/2-REAL(IFF-1)*DTIMFC)/DTIMFC
+   ZWf=1._JPRB-(rtimtr-RTSTFC+DTIMFC/2-REAL(IFF-1,KIND=JPRD)*DTIMFC)/DTIMFC
    ! NO flx INTERPOLATION 
    IF (.NOT. LFLXINT) THEN
       IFF=IF
@@ -211,7 +211,7 @@ IF (NACCTYPE.eq.2) THEN
 
         ! Determine which of the NFORC FRACTIONS is the ACTUAL ONE in the forecast period
         JK=1
-        DO WHILE ( (ZT1+REAL((JK)*TSTEP)) .LT. ZTIMCUR+TSTEP)
+        DO WHILE ( (ZT1+REAL((JK)*TSTEP,KIND=JPRD)) .LT. ZTIMCUR+TSTEP)
             JK=JK+1
         ENDDO
         STACT=JK
@@ -229,7 +229,7 @@ IF (NACCTYPE.eq.2) THEN
             ZANG(:)=0._JPRB
             DO JKK=1,4
         !         ZT=ZT1+REAL((JK)*TSTEP)
-                ZT=ZT1+REAL((JK-1)*TSTEP+(JKK-1)*TSTEP/3)
+                ZT=ZT1+REAL((JK-1)*TSTEP+(JKK-1)*TSTEP/3,KIND=JPRD)
                 ZTETA=RTETA(ZT)
                 ZDECLIM=RDS(ZTETA)
                 ZCODECM=COS(ZDECLIM)
@@ -242,7 +242,7 @@ IF (NACCTYPE.eq.2) THEN
 !                ZZT=MOD(NINT(ABS(RTSTFC)+(IFFF-1)*DTIMFC+(JK-1)*TSTEP+(JKK-1)*TSTEP/3),NINT(RDAY))
 !                 WRITE(NULOUT,"('ZT=',F14.2,' ZTT=',F14.2,' jk',I6,' jkk=',I6)") ZT,ZZT,JK,JKK
 !                 print *,"ZT=", ZT,"ZZT=",ZZT,JK,JKK
-                ZHGMT=REAL(ZZT)
+                ZHGMT=REAL(ZZT,KIND=JPRD)
                 ZEQTIMM=RET(ZTETA)
                 ZSOVRM =ZEQTIMM+ZHGMT                                 
                 ZWSOVRM=ZSOVRM*2._JPRB*Z_PI/RDAY
@@ -538,14 +538,18 @@ ENDIF
 
 IFP=(ztimcur+TSTEP-RTSTFC)/DTIMFC+1
 IFPP1=IFP+1
-ZWP=1._JPRB-(ztimcur+TSTEP-RTSTFC-REAL(IFP-1)*DTIMFC)/DTIMFC
+ZWP=1._JPRB-(ztimcur+TSTEP-RTSTFC-REAL(IFP-1,KIND=JPRD)*DTIMFC)/DTIMFC
 ZWPP1=1._JPRB-ZWP
-IF (IFPP1 > NSTPFC) THEN
-  IFPP1=IFP
+IF (IFP == NSTPFC + 1 .OR. IFPP1 == NSTPFC + 1 ) THEN
+  ! LAST interpolation for future timesetep
+  IFP=NSTPFC
   ZWP=1._JPRB
+  IFPP1=NSTPFC
   ZWPP1=0._JPRB
+ELSEIF(IFP > NSTPFC + 1 ) THEN
+  WRITE(*,*) 'out of bounds IFP',IFP,NSTPFC+1
+  CALL ABORT()
 ENDIF
-!PV
 
 
 IF (LDBGS1) THEN
@@ -572,7 +576,7 @@ IF ( IDBGS1 > 1 ) THEN
   IF ( LSWINT ) THEN
       WRITE(NULOUT,"('dtfor:SOL(t/t+1)=Z1*SWdown(t1),Z1=',F5.2,' t1=',I6)") (DTIMFC/TSTEP)*ZWS(1),IFSOLAR
   ENDIF 
-  WRITE(NULOUT,"('dtfor:PRE(t/t+1)=Rainf(t1),t1=',I6)") IFPREC
+  WRITE(NULOUT,"('dtfor:PRE(t/t+1)=Rainf(t1),t1=',I6,' NSTPFC=',I6)") IFPREC,NSTPFC
   WRITE(NULOUT,"('dtfor:UVTQ(t+1) =Z1*U(t1)+Z2*U(t2),Z1=',F5.2,' Z2=',F5.2,' t1=',I6,' t2=',I6)") ZWP,ZWPP1,IFP,IFPP1
 ENDIF
 UNLEV0(:)=ZW*UFI(:,IF)+ZWP1*UFI(:,IFP1)

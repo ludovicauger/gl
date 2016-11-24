@@ -37,14 +37,14 @@ SUBROUTINE MW_CLEARSKY_SCREEN_MFDECIS(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, &
 !     P. Chambon 17-Sept-2015 Add GMI
 !     F. Suzat   12-Fev-2016 Add MWHS2
 !----------------------------------------------------------------------
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
+USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 USE YOMANCS  , ONLY : RMDI
 USE YOMEMIS  , ONLY : RTSTH_ICE, RISTH, RLSTH_EMIS
 USE YOMNMEV  , ONLY : ND1EVENT
 USE RTTOV_CONST, ONLY: INST_ID_ATMS, INST_ID_AMSUA, INST_ID_AMSUB, INST_ID_MHS, &
                     & INST_ID_SSMIS, INST_ID_SAPHIR, INST_ID_GMI, INST_ID_MWHS2
-USE ODB_INTERFACE, ONLY: AVIEW
+USE DBASE_VIEW_MOD, ONLY: DBASE_VIEW
 USE YOMSCC   , ONLY : BC_QCSAPHIR
 !----------------------------------------------------------------------
 
@@ -52,7 +52,7 @@ IMPLICIT NONE
 
 ! Arguments
 
-TYPE(AVIEW), INTENT(INOUT)     :: ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU 
+TYPE(DBASE_VIEW), INTENT(INOUT) :: ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU 
 INTEGER(KIND=JPIM), INTENT(IN) :: KOBS     ! Observation index
 INTEGER(KIND=JPIM), INTENT(IN) :: KSENSOR  ! Sensor ID
 REAL(KIND=JPRB), INTENT(IN)    :: PLAT     ! Latitude (degrees)
@@ -119,13 +119,13 @@ SELECT CASE (KSENSOR)
     CALL FLAG_WINCH(IREJECT, PFGDEP, IWIN1_CH, ZWIN1_T, &
                   & (/ 1, 2, 3, 4, 5, 6, 7, 15 /))
     ! Reject if LWP is too large (over open sea)
-    CALL FLAG_LWP(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, & 
+    CALL FLAG_LWP(SATHDR, & 
                 & IREJECT, KOBS, PLS5, PCI5, PTS5, ZLWP_T1, ZLWP_T2, &
                 & (/ 1, 2, 3, 4, 5, 6, 7, 15 /))
     ! Idem for ch8 but only in the Tropics
     IF (ABS(PLAT) <= 30.) THEN
       CALL FLAG_WINCH(IREJECT, PFGDEP, IWIN1_CH, ZWIN1_T, (/ 8 /))
-      CALL FLAG_LWP(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, & 
+      CALL FLAG_LWP(SATHDR, & 
                   & IREJECT, KOBS, PLS5, PCI5, PTS5, ZLWP_T1, ZLWP_T2, &
                   & (/ 8 /))
     ENDIF
@@ -197,24 +197,24 @@ SELECT CASE (KSENSOR)
                   & (/ 16, 17, 18, 19, 20, 21, 22 /), KSOFT=(/ 16, 17 /))
 
     ! Reject if LWP is too large (over open sea)
-    CALL FLAG_LWP(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, & 
+    CALL FLAG_LWP(SATHDR, & 
                 & IREJECT, KOBS, PLS5, PCI5, PTS5, ZLWP_T1, ZLWP_T2, &
                 & (/ 1, 2, 3, 4, 5, 6, 7, 16, 17, 18 /))
-    CALL FLAG_LWP(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, & 
+    CALL FLAG_LWP(SATHDR, & 
                 & IREJECT, KOBS, PLS5, PCI5, PTS5, ZLWP_T1B, ZLWP_T2, &
                 & (/ 8, 19, 20 /))
 
     ! Reject if scatter index is too large 
     IF(OPENSEA(PLS5, PCI5, PTS5)) THEN
       ! Over open-sea
-      CALL FLAG_SCATTIDX(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, & 
+      CALL FLAG_SCATTIDX(SATHDR, & 
                        & IREJECT, KOBS, SATHDR%SCATTERINDEX_89_157_AT_RADIANCE, ZSCATT_SEA, &
                        & (/ 16, 17, 18, 19, 20, 21, 22 /))
     ELSE
       ! Over land or sea-ice
       ! CALL FLAG_SCATTIDX(IREJECT, KOBS, SATHDR%SCATTERINDEX_89_157_AT_RADIANCE, ZSCATT_LAND, &
                        ! & (/ 1, 2, 3, 4, 5, 6, 7, 8, 16, 17, 18, 19, 20, 21, 22 /))
-      CALL FLAG_SCATTIDX(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, & 
+      CALL FLAG_SCATTIDX(SATHDR, & 
                        & IREJECT, KOBS, SATHDR%SCATTERINDEX_89_157_AT_RADIANCE, ZSCATT_LAND, &
                        & (/ 6, 7, 8, 16, 17, 18, 19, 20, 21, 22 /))
     ENDIF
@@ -255,13 +255,13 @@ SELECT CASE (KSENSOR)
     CALL FLAG_WINCH_B(IREJECT, PFGDEP, PBIAS, IWIN2_CH, ZWIN2_TQC, (/ 8 /))
 
     ! Reject if LWP is too large (over open sea)
-    CALL FLAG_LWP(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, & 
+    CALL FLAG_LWP(SATHDR, & 
                 & IREJECT, KOBS, PLS5, PCI5, PTS5, ZLWP_T1B, ZLWP_T2, &
                 & (/ 1, 2, 3, 4, 5 /))
-    CALL FLAG_LWP(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, & 
+    CALL FLAG_LWP(SATHDR, & 
                 & IREJECT, KOBS, PLS5, PCI5, PTS5, ZLWP_T1C, ZLWP_T2, &
                 & (/ 8, 9, 10, 11 /))
-    CALL FLAG_LWP(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, & 
+    CALL FLAG_LWP(SATHDR, & 
                 & IREJECT, KOBS, PLS5, PCI5, PTS5, ZLWP_T1, ZLWP_T2, &
                 & (/ 12, 13, 14, 15, 16, 17, 18 /))
 
@@ -378,11 +378,11 @@ CONTAINS
   ! Flag KCHANNELS :
   !   Could flag if lwp > PLWP1
   !   Rain  flag if lwp > PLWP2
-  SUBROUTINE FLAG_LWP(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, & 
+  SUBROUTINE FLAG_LWP(SATHDR, & 
                     & KREJECT, KOBS, PLS5, PCI5, PTS5, PLWP1, PLWP2, KCHANNELS, &
                     & KSOFT)
   ! !!! DO NOT ADD A DR_HOOK CALL HERE: IT WOULD PREVENT INLINING !!!
-    TYPE(AVIEW), INTENT(INOUT)                :: ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU 
+    TYPE(DBASE_VIEW), INTENT(INOUT)           :: SATHDR 
     INTEGER(KIND=JPIM), INTENT(INOUT)         :: KREJECT(:)
     INTEGER(KIND=JPIM), INTENT(IN)            :: KOBS
     REAL(KIND=JPRB), INTENT(IN)               :: PLS5, PCI5, PTS5, PLWP1, PLWP2
@@ -420,10 +420,10 @@ CONTAINS
   ! Flag KCHANNELS :
   !   Could flag if scatt_index > PIDX_TH
   !   (The index to look for is given by KMDBID
-  SUBROUTINE FLAG_SCATTIDX(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, & 
+  SUBROUTINE FLAG_SCATTIDX(SATHDR, & 
                          & KREJECT, KOBS, KMDBID, PIDX_TH, KCHANNELS, KSOFT)
   ! !!! DO NOT ADD A DR_HOOK CALL HERE: IT WOULD PREVENT INLINING !!!
-    TYPE(AVIEW), INTENT(INOUT)                :: ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU 
+    TYPE(DBASE_VIEW), INTENT(INOUT)           :: SATHDR 
     INTEGER(KIND=JPIM), INTENT(INOUT)         :: KREJECT(:)
     INTEGER(KIND=JPIM), INTENT(IN)            :: KOBS, KMDBID
     REAL(KIND=JPRB), INTENT(IN)               :: PIDX_TH

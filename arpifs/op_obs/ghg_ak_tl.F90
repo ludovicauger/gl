@@ -21,7 +21,7 @@ SUBROUTINE GHG_AK_TL(KFLEVG,KDLEN,KLEN,KDCOUNT,KGRIBC,KCOUNT,&
 !           KLEN    : ACTUAL NUMBER OF OBSERVATIONS             (INPUT)
 !           KDCOUNT : SECOND DIMENSION (Data/bodies per observation),
 !                     =1 for total columns, > 1 for partial columns (INPUT)
-!           CDPAR   : PARAMETER FOR POST-PROCESSING             (INPUT)
+!           KGRIBC  : PARAMETER FOR POST-PROCESSING             (INPUT)
 !           KCOUNT  : COUNTER FOR THE PARTICULAR OBS. PARAMETER (INPUT)
 !           KAK     : Number of averaging kernel elements       (INPUT)
 !           PWAK    : Weights for averaging kernels             (INPUT)
@@ -49,7 +49,6 @@ SUBROUTINE GHG_AK_TL(KFLEVG,KDLEN,KLEN,KDCOUNT,KGRIBC,KCOUNT,&
 !                              using TCCON-like vertical integration
 
 !**   MODIFICATIONS
-!O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     A. Geer     29-Dec-2015    OOPS cleaning: remove GEMSPROF and GFL references
 
 !     -------------
@@ -91,24 +90,26 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZGEMS_Q5(:)
 INTEGER(KIND=JPIM)            :: JGEMS,JLEN
 INTEGER(KIND=JPIM)            :: IMXCNT,INPP,IAK
 INTEGER(KIND=JPIM)            :: JLEVP
+LOGICAL, DIMENSION(KDLEN)     :: LLAPAK
 
 REAL(KIND=JPRB)               :: ZRGI, ZMMR2VMR
 REAL(KIND=JPRB)               :: ZHOOK_HANDLE
 
 REAL(KIND=JPRB), ALLOCATABLE :: ZDP(:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZWEIGHT(:) 
+REAL(KIND=JPRB), ALLOCATABLE :: ZWAK(:) 
 REAL(KIND=JPRB), ALLOCATABLE :: ZWAK_MOD(:,:) 
 REAL(KIND=JPRB), ALLOCATABLE :: ZGEMSMODELH(:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZGEMSMODELF(:)
 
 INTEGER(KIND=JPIM)            :: IMXKAK
-REAL(KIND=JPRB)               :: PMXPAK, SLOPE, OFFSET
-CHARACTER(LEN=1), PARAMETER   :: LLVINT='L' 
+REAL(KIND=JPRB)               :: ZMXPAK, ZSLOPE, ZOFFSET
+CHARACTER(LEN=1), PARAMETER   :: CLVINT='L' 
 ! 'C' for constant vertical interpolation
 ! 'L' for logarithmic vertical interpolation
+CHARACTER(LEN=1), PARAMETER   :: CLVER_IASI_CH4='8.3' 
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('GHG_AK_TL',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -145,40 +146,66 @@ ENDIF
 
 !*    1.3 INTERPOLATION OF PWAK AND PAPAK ON MODEL LEVELS
 
+LLAPAK(:)=.TRUE.
+ALLOCATE(ZWAK(JPMX_AK))
 ALLOCATE(ZWAK_MOD(KDLEN,KFLEVG))
+ZWAK(:)=0.0_JPRB
 ZWAK_MOD(:,:)=0.0_JPRB
 
 DO JLEN=1,KLEN
   IMXKAK = KAK(JLEN,1)
-  PMXPAK = PRESO(JLEN,1,IMXKAK)
+  ZMXPAK = PRESO(JLEN,1,IMXKAK)
+  ! Check if the data have an apriori profile
+  IF ( MAXVAL(PAPAK(JLEN,1,1:IMXKAK)) == 0.0_JPRB ) LLAPAK(JLEN)=.FALSE.    
+  IF (CLVER_IASI_CH4 == '8.2' .AND. .NOT. LLAPAK(JLEN) .AND. KGRIBC == 210062 ) THEN
+    ! IASI weights have to be transformed (only version 8.2 for CH4)
+    ALLOCATE(ZDP(0:IMXKAK+1))     
+    ZDP(0) = 5._JPRB 
+    ZDP(IMXKAK+1) = 101325._JPRB 
+    DO IAK=1, IMXKAK
+      ZDP(IAK) = 2 * (PRESO(JLEN,1,IAK) - ZDP(IAK-1)) 
+      IF (PRESO(JLEN,1,IAK) > 1000_JPRB) THEN 
+        ZWAK(IAK) = PWAK(JLEN,1,IAK) &
+        &  * ZDP(IMXKAK+1) / ZDP(IAK)
+      ELSE 
+        ZWAK(IAK) = 0_JPRB
+      ENDIF
+      ZDP(IAK)  = 2 * PRESO(JLEN,1,IAK) - ZDP(IAK-1)
+    ENDDO
+    ZWAK(1:IMXKAK) = ZWAK(1:IMXKAK) / SUM(ZWAK(1:IMXKAK))
+    DEALLOCATE(ZDP)     
+  ELSE 
+    ZWAK(:) = PWAK(JLEN,1,:)
+  ENDIF
   IF (IMXKAK > 0 ) THEN 
     IAK = 1 
     ! Constant value between the levels
-    IF (LLVINT=='C' ) THEN 
+    IF (CLVINT=='C' ) THEN 
       DO JLEVP=1, KFLEVG
         IF (PRESF5(JLEN,JLEVP) > PRESO(JLEN,1,IAK)) IAK = IAK + 1
         IF (IAK > KAK(JLEN,1)) IAK = KAK(JLEN,1)
-        ZWAK_MOD(JLEN,JLEVP) = PWAK(JLEN,1,IAK)
+        ZWAK_MOD(JLEN,JLEVP) = ZWAK(IAK)
       ENDDO
     ! logarithmic interpolation
-    ELSEIF (LLVINT=='L' ) THEN 
+    ELSEIF (CLVINT=='L' ) THEN 
       DO JLEVP=1, KFLEVG
         IF (PRESF5(JLEN,JLEVP) > PRESO(JLEN,1,IAK)) IAK = IAK + 1
         IF (IAK > IMXKAK) IAK = IMXKAK
         IF (IAK == 1 ) THEN 
-          ZWAK_MOD(JLEN,JLEVP) = PWAK(JLEN,1,IAK)
-        ELSEIF (PRESF5(JLEN,JLEVP) > PMXPAK) THEN 
-          ZWAK_MOD(JLEN,JLEVP) = PWAK(JLEN,1,IMXKAK)
+          ZWAK_MOD(JLEN,JLEVP) = ZWAK(IAK)
+        ELSEIF (PRESF5(JLEN,JLEVP) > ZMXPAK) THEN 
+          ZWAK_MOD(JLEN,JLEVP) = ZWAK(IMXKAK)
         ELSE
-          SLOPE = (PWAK(JLEN,1,IAK) - PWAK(JLEN,1,IAK-1)) &
-            & / (LOG(PRESO(JLEN,1,IAK)) - LOG(PRESO(JLEN,1,IAK-1)))
-          OFFSET = PWAK(JLEN,1,IAK) - SLOPE * LOG(PRESO(JLEN,1,IAK))
-          ZWAK_MOD(JLEN,JLEVP) = SLOPE * LOG(PRESF5(JLEN,JLEVP)) + OFFSET
-        ENDIF	
+          ZSLOPE = (ZWAK(IAK) - ZWAK(IAK-1)) &
+          & / (LOG(PRESO(JLEN,1,IAK)) - LOG(PRESO(JLEN,1,IAK-1)))
+          ZOFFSET = ZWAK(IAK) - ZSLOPE * LOG(PRESO(JLEN,1,IAK))
+          ZWAK_MOD(JLEN,JLEVP) = ZSLOPE * LOG(PRESF5(JLEN,JLEVP)) + ZOFFSET
+        ENDIF  
       ENDDO
     ENDIF
   ENDIF
 ENDDO
+DEALLOCATE(ZWAK)
 
 !*    2. GHG variables:
 !        Interpolate model values to averaging kernel  pressures 
@@ -187,19 +214,19 @@ ENDDO
 
 PXGEMS(:,:,:)=0.0_JPRB
 
+!*    2.1. Preparation (memory allocation)      
+
+ALLOCATE(ZGEMSMODELF(KFLEVG))
+ALLOCATE(ZGEMS_Q5(KFLEVG))
+ALLOCATE(ZWEIGHT(0:KFLEVG))
+ALLOCATE(ZDP(0:KFLEVG))
+ALLOCATE(ZGEMSMODELH(0:KFLEVG))
+
 DO JGEMS=1,YDGP5%NGEMS
   IF(YDGP5%GEMS_IGRIB(JGEMS)==KGRIBC) THEN
 
       IF(INPP+1 > KDPP) CALL ABOR1('GHG_AK_TL: KDPP EXCEEDED, GHG')
       INPP=INPP+1
-
-!*    2.1. Preparation (memory allocation)      
-
-      ALLOCATE(ZGEMSMODELF(KFLEVG))
-      ALLOCATE(ZGEMS_Q5(KFLEVG))
-      ALLOCATE(ZWEIGHT(0:KFLEVG))
-      ALLOCATE(ZDP(0:KFLEVG))
-      ALLOCATE(ZGEMSMODELH(0:KFLEVG))
 
 !*    2.3. Preparation (compute the layer weight)      
 
@@ -219,48 +246,63 @@ DO JGEMS=1,YDGP5%NGEMS
           ZDP(0) = PRESF5(JLEN,1)
           ZDP(KFLEVG) = PRESH5(JLEN,KFLEVG) - PRESF5(JLEN,KFLEVG)
 
+          ! Weight with or without a priori information
+
+          IF (LLAPAK(JLEN)) THEN   
+
           ! 1-Q at half levels (average)
 
-          ZWEIGHT(1:KFLEVG) = 1.0_JPRB - ZGEMS_Q5(1:KFLEVG)
-          ZWEIGHT(1:KFLEVG-1) = 0.5_JPRB * &
-            & (ZWEIGHT(1:KFLEVG-1) + ZWEIGHT(2:KFLEVG))
-          ZWEIGHT(0) = 1.0_JPRB - 0.5_JPRB * ZGEMS_Q5(1) 
-          ZWEIGHT(KFLEVG) = 1.0_JPRB - ZGEMS_Q5(KFLEVG)
+            ZWEIGHT(1:KFLEVG) = 1.0_JPRB - ZGEMS_Q5(1:KFLEVG) 
+            ZWEIGHT(1:KFLEVG-1) = 0.5_JPRB * &
+              & (ZWEIGHT(1:KFLEVG-1) + ZWEIGHT(2:KFLEVG)) 
+            ZWEIGHT(0) = 1.0_JPRB - 0.5_JPRB * ZGEMS_Q5(1) 
+            ZWEIGHT(KFLEVG) = 1.0_JPRB - ZGEMS_Q5(KFLEVG) 
 
-          ! Multiplication by delta P and normalisation
+            ! Multiplication by delta P and normalisation
 
-          ZWEIGHT(0:KFLEVG) = ZWEIGHT(0:KFLEVG) * ZDP(0:KFLEVG)
-          ZWEIGHT(0:KFLEVG) = ZWEIGHT(0:KFLEVG) / SUM(ZWEIGHT(0:KFLEVG))
+            ZWEIGHT(0:KFLEVG) = ZWEIGHT(0:KFLEVG) * ZDP(0:KFLEVG)
+            ZWEIGHT(0:KFLEVG) = ZWEIGHT(0:KFLEVG) / SUM(ZWEIGHT(0:KFLEVG))
+
+          ELSE 
+
+            ZWEIGHT(1:KFLEVG) = ZDP(1:KFLEVG) * ZWAK_MOD(JLEN,1:KFLEVG)
+            ZWEIGHT(0) = ZDP(0) * ZWAK_MOD(JLEN,1)
+            ZWEIGHT(0:KFLEVG) = ZWEIGHT(0:KFLEVG) / SUM(ZWEIGHT(0:KFLEVG))
+    
+          ENDIF
 
           ! Intergration of the weighted model profile 
 
-          ZGEMSMODELH(1:KFLEVG-1) = &
-            & 0.5_JPRB * (ZGEMSMODELF(1:KFLEVG-1) *  ZWAK_MOD(JLEN,1:KFLEVG-1) &
-            &           + ZGEMSMODELF(2:KFLEVG) *  ZWAK_MOD(JLEN,2:KFLEVG))
-          ZGEMSMODELH(0) = 0.5_JPRB * ZGEMSMODELF(1) *  ZWAK_MOD(JLEN,1)
-          ZGEMSMODELH(KFLEVG) = ZGEMSMODELF(KFLEVG) *  ZWAK_MOD(JLEN,KFLEVG)
+          IF (LLAPAK(JLEN)) THEN   
+            ZGEMSMODELH(1:KFLEVG-1) = &
+              & 0.5_JPRB * (ZGEMSMODELF(1:KFLEVG-1) *  ZWAK_MOD(JLEN,1:KFLEVG-1) &
+              &           + ZGEMSMODELF(2:KFLEVG) *  ZWAK_MOD(JLEN,2:KFLEVG))
+            ZGEMSMODELH(0) = 0.5_JPRB * ZGEMSMODELF(1) *  ZWAK_MOD(JLEN,1)
+            ZGEMSMODELH(KFLEVG) = ZGEMSMODELF(KFLEVG) *  ZWAK_MOD(JLEN,KFLEVG)
+          ELSE
+            ZGEMSMODELH(1:KFLEVG-1) = &
+              & 0.5_JPRB * (ZGEMSMODELF(1:KFLEVG-1) + ZGEMSMODELF(2:KFLEVG))
+            ZGEMSMODELH(0) = 0.5_JPRB * ZGEMSMODELF(1) 
+            ZGEMSMODELH(KFLEVG) = ZGEMSMODELF(KFLEVG)
+          ENDIF
 
           PXGEMS(JLEN,1,INPP) = &
             & SUM(ZGEMSMODELH(0:KFLEVG)*ZWEIGHT(0:KFLEVG))
 
-       ENDIF
+          ENDIF  
 
       ENDDO
-
-!*    2.5. Free memory
-
-      DEALLOCATE(ZDP)      
-      DEALLOCATE(ZGEMS_Q5)
-      DEALLOCATE(ZGEMSMODELH)
-      DEALLOCATE(ZGEMSMODELF)
-      DEALLOCATE(ZWEIGHT)
-
 
   ENDIF
 ENDDO
 
-!*    3. End
+!*    3. Free memory
 
+DEALLOCATE(ZDP)      
+DEALLOCATE(ZGEMS_Q5)
+DEALLOCATE(ZGEMSMODELH)
+DEALLOCATE(ZGEMSMODELF)
+DEALLOCATE(ZWEIGHT)
 DEALLOCATE(ZWAK_MOD)
 
 !     ------------------------------------------------------------------

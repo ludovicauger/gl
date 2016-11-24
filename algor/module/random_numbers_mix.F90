@@ -2,8 +2,9 @@
 @PROCESS HOT(NOVECTOR) NOSTRICT
 #endif
 MODULE RANDOM_NUMBERS_MIX
-USE PARKIND1, ONLY : JPRB
+USE PARKIND1, ONLY : JPIM, JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+USE BYTES_IO_MOD, ONLY : BYTES_IO_OPEN, BYTES_IO_CLOSE, BYTES_IO_READ, BYTES_IO_WRITE
 
 !**** *RANDOM_NUMBERS_MIX*  - Portable Random Number Generator
 
@@ -102,9 +103,8 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !        Made parallel friendly: 2003-08-11 Robert Pincus
 !        M Leutbecher: 2004-05-10 restart capability
 !        M Fisher:     2005-03-30 replaced LCG initialization with shift register
+!        F. Vana:      2015-12-17 single precision version 
 !     ------------------------------------------------------------------
-
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -317,6 +317,7 @@ SUBROUTINE GAUSSIAN_DISTRIBUTION (PX, YD_STREAM)
   INTEGER(KIND=JPIM) :: ILEN, J
   REAL(KIND=JPRB) :: ZFAC, ZTWOPI
   REAL(KIND=JPRB) :: ZX(SIZE(PX)+1)
+  REAL(KIND=JPRB) :: ZEPSILON
   
   !--------------------------------------------------------------------------------
   ! Generate uniform random points in the range [0,1)
@@ -324,6 +325,8 @@ SUBROUTINE GAUSSIAN_DISTRIBUTION (PX, YD_STREAM)
 
     REAL(KIND=JPRB) :: ZHOOK_HANDLE
     IF (LHOOK) CALL DR_HOOK('RANDOM_NUMBERS_MIX:GAUSSIAN_DISTRIBUTION',0,ZHOOK_HANDLE)
+    
+    ZEPSILON=100._JPRB*EPSILON(ZEPSILON)
     CALL UNIFORM_DISTRIBUTION (ZX, YD_STREAM)
 
   !--------------------------------------------------------------------------------
@@ -334,7 +337,7 @@ SUBROUTINE GAUSSIAN_DISTRIBUTION (PX, YD_STREAM)
   ILEN=SIZE(PX)
   
   DO J=1,ILEN-1,2
-    ZFAC = SQRT(-2.0_JPRB*LOG(1.0_JPRB-ZX(J)))
+    ZFAC = SQRT(-2.0_JPRB*LOG(MAX(1.0_JPRB-ZX(J),ZEPSILON)))
     PX(J  ) = ZFAC*COS(ZTWOPI*ZX(J+1))
     PX(J+1) = ZFAC*SIN(ZTWOPI*ZX(J+1))
   ENDDO
@@ -344,7 +347,7 @@ SUBROUTINE GAUSSIAN_DISTRIBUTION (PX, YD_STREAM)
   !--------------------------------------------------------------------------------
   
   IF (MOD(ILEN,2) /= 0) THEN
-    ZFAC = SQRT(-2.0_JPRB*LOG(1.0_JPRB-ZX(ILEN)))
+    ZFAC = SQRT(-2.0_JPRB*LOG(MAX(1.0_JPRB-ZX(ILEN),ZEPSILON)))
     PX(ILEN) = ZFAC*COS(ZTWOPI*ZX(ILEN+1))
   ENDIF
   
@@ -372,42 +375,43 @@ IF (IBYTES_IN_JPIM /= 4) THEN
   CALL ABOR1('random_number_restartfile: number of bytes for JPIM is not 4 ')        
 ENDIF
 
-CALL PBOPEN(IUNIT, CDFNAME, CDACTION, IRET)
+CALL BYTES_IO_OPEN(IUNIT, CDFNAME, CDACTION, IRET)
 IF (IRET /= 0) THEN
-  CALL ABOR1('random_number_restartfile: PBOPEN FAILED opening '//CDFNAME)    
+  CALL ABOR1('random_number_restartfile: BYTES_IO_OPEN FAILED opening '//CDFNAME)    
 ENDIF
 
 
 IF (CDACTION=='r' .OR. CDACTION=='R') THEN
-  CALL PBREAD(IUNIT, YD_STREAM%IX,    IBYTES_IN_JPIM*JPQ, IRET)
+  CALL BYTES_IO_READ(IUNIT, YD_STREAM%IX,    IBYTES_IN_JPIM*JPQ, IRET)
   IF (IRET < 0) THEN
-    CALL ABOR1('random_number_restartfile: PBREAD could not read ix from '//CDFNAME)    
+    CALL ABOR1('random_number_restartfile: BYTES_IO_READ could not read ix from '//CDFNAME)    
   ENDIF
-  CALL PBREAD(IUNIT, YD_STREAM%IUSED, IBYTES_IN_JPIM    , IRET)
+  CALL BYTES_IO_READ(IUNIT, YD_STREAM%IUSED, IBYTES_IN_JPIM    , IRET)
   IF (IRET < 0) THEN
-    CALL ABOR1('random_number_restartfile: PBREAD could not read iused from '//CDFNAME)    
+    CALL ABOR1('random_number_restartfile: BYTES_IO_READ could not read iused from '//CDFNAME)    
   ENDIF
 
 !  l_initialized = .TRUE.
+
   YD_STREAM%INITTEST = INITVALUE
   YD_STREAM%ZRM=1.0_JPRB/REAL(JPM,JPRB)
 ELSEIF(CDACTION=='w' .OR. CDACTION=='W') THEN
-  CALL PBWRITE(IUNIT, YD_STREAM%IX, IBYTES_IN_JPIM*JPQ, IRET)
+  CALL BYTES_IO_WRITE(IUNIT, YD_STREAM%IX, IBYTES_IN_JPIM*JPQ, IRET)
   IF (IRET < 0) THEN
-    CALL ABOR1('random_number_restartfile: PBWRITE could not write ix on '//CDFNAME)    
+    CALL ABOR1('random_number_restartfile: BYTES_IO_WRITE could not write ix on '//CDFNAME)    
   ENDIF
-  CALL PBWRITE(IUNIT, YD_STREAM%IUSED, IBYTES_IN_JPIM , IRET)
+  CALL BYTES_IO_WRITE(IUNIT, YD_STREAM%IUSED, IBYTES_IN_JPIM , IRET)
   IF (IRET < 0) THEN
-    CALL ABOR1('random_number_restartfile: PBWRITE could not write iused on '//CDFNAME)    
+    CALL ABOR1('random_number_restartfile: BYTES_IO_WRITE could not write iused on '//CDFNAME)    
   ENDIF
 
 ELSE
   CALL ABOR1 ('random_number_restartfile: cdaction = '//CDACTION//' is undefined.')
 ENDIF
 
-CALL PBCLOSE(IUNIT, IRET)
+CALL BYTES_IO_CLOSE(IUNIT, IRET)
 IF (IRET /= 0) THEN
-  CALL ABOR1('random_number_restartfile: PBCLOSE FAILED closing '//CDFNAME)    
+  CALL ABOR1('random_number_restartfile: BYTES_IO_CLOSE FAILED closing '//CDFNAME)    
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('RANDOM_NUMBERS_MIX:RANDOM_NUMBER_RESTARTFILE',1,ZHOOK_HANDLE)

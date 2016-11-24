@@ -1,6 +1,6 @@
 MODULE YOMLUN1S
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRB, JPRD,JPRM
 IMPLICIT NONE
 SAVE
 
@@ -130,8 +130,9 @@ INTEGER(KIND=JPIM) :: NPOSFOR
 INTEGER(KIND=JPIM) :: NPOSD2M
 
 
-REAL*8 :: RMISS  ! missing value - double 
-REAL*4 :: ZMISS  ! missing value - real 
+REAL(KIND=JPRB) :: RMISS  ! missing value - single/double
+REAL(KIND=JPRD) :: DMISS  ! real double missing values 
+REAL(KIND=JPRM) :: ZMISS  ! missing value - real 
 INTEGER*4 :: IMISS ! missing value - integer 
 
 CHARACTER(LEN=100)     :: CTUNITS  !! time information for netcdf file 

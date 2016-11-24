@@ -67,6 +67,7 @@ IMPLICIT NONE
 #include "wrtres.intfb.h"
 #include "wrtd1s.intfb.h"
 #include "cpg1s.intfb.h"
+#include "wrtd2cdf.intfb.h"
 
 INTEGER(KIND=JPIM) :: IA,J
 REAL(KIND=JPRB) :: ZFAC
@@ -176,6 +177,25 @@ ENDIF
 CALL CPG1S
 
 !     ------------------------------------------------------------------
+
+!*      5.    Write out diagnostics 
+!              ------------------------
+IA=MOD(NSTEP-NSTART,NFRPOS)
+IF (IA == 0) THEN
+  IF (.NOT. LACCUMW) THEN
+    IF (CFOUT=='netcdf') THEN
+      CALL WRTDCDF
+    ELSE
+      CALL WRTD1S
+    ENDIF
+  ENDIF
+  ! write t2m, d2m, special case for inst. data
+  IF(NSTEP /= NSTART .AND. CFOUT=='netcdf' ) THEN 
+    CALL WRTD2CDF
+  ENDIF
+ENDIF
+
+
 
 RETURN
 END SUBROUTINE STEPO1S

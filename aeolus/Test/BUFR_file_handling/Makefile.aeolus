@@ -6,18 +6,20 @@
 #    created:     07-Dec-2005                                          #
 #                                                                      #
 # Modifications:                                                       #
-# J. de Kloe  17-Mar-2011 moved to new L1B v5.07 fileformat            #
+# 17-Mar-2011 J. de Kloe  moved to new L1B v5.07 fileformat            #
 #                         and completely reorganised                   #
-# J. de Kloe  10-Nov-2011 cleanup, and change L1B filenames            #
-# J. de Kloe  22-Mar-2012 split stdoutput from our own fortran         #
+# 10-Nov-2011 J. de Kloe  cleanup, and change L1B filenames            #
+# 22-Mar-2012 J. de Kloe  split stdoutput from our own fortran         #
 #                         from stdout produced by the fortran          #
 #                         inside the BUFR library                      #
-# J. de Kloe  24-Aug-2012 adapted to new L1B filename for test C       #
-# J. de Kloe  07-Dec-2012 adapt to run on older unix machines,         #
+# 24-Aug-2012 J. de Kloe  adapted to new L1B filename for test C       #
+# 07-Dec-2012 J. de Kloe  adapt to run on older unix machines,         #
 #                         following NEC modification suggested         #
 #                         by C.Payan 11-Sep-2012                       #
-# J. de Kloe  31-Mar-2014 updated to CM and new L2B_ee2bufr testcase   #
-# J. de Kloe  14-Apr-2014 added Regexp test case                       #
+# 31-Mar-2014 J. de Kloe  updated to CM and new L2B_ee2bufr testcase   #
+# 14-Apr-2014 J. de Kloe  added Regexp test case                       #
+# 03-Aug-2015 J. de Kloe  suppress unwanted error message on stdout    #
+# 21-Jun-2016 J. de Kloe  change L1B filenames for test C              #
 #                                                                      #
 #----------------------------------------------------------------------#
 
@@ -110,7 +112,7 @@ BUFRFILE_B = $(DATAFILE_B).B.BUFR
 
 # case C: N=30, NumBRC=104 (from the L1B installtest)
 DATADIR_C  = ../../input_data/l1b_current_install_test_file/
-DATAFILE_C = AE_OPER_ALD_U_N_1B_20141002T002412059_003384000_039821_0001
+DATAFILE_C = AE_OPER_ALD_U_N_1B_20141002T001612059_003864000_039821_0001
 DATAFILE_C_DBL = $(DATAFILE_C).DBL
 DATAFILE_C_HDR = $(DATAFILE_C).HDR
 BUFRFILE_C = $(DATAFILE_C).C.BUFR
@@ -244,9 +246,9 @@ TEST_C_DEC_BUFR2EE  = test_C_dec_bufr2ee.done
 
 TEST_TESTWRAPPER = test_testwrapper.done
 
-TEST_D_ENC_L2B_EE2BUFR = test_D_enc_l1b_ee2bufr.done
+TEST_D_ENC_L2B_EE2BUFR = test_D_enc_l2b_ee2bufr.done
 
-TEST_E_ENC_L2B_EE2BUFR = test_E_enc_l1b_ee2bufr.done
+TEST_E_ENC_L2B_EE2BUFR = test_E_enc_l2b_ee2bufr.done
 
 all: $(TEST_NF_ENC_L1B_EE2BUFR) $(TEST_NF_DEC_PRINT) $(TEST_NF_DEC_BUFR2EE) \
      $(TEST_A_ENC_L1B_EE2BUFR)  $(TEST_A_DEC_PRINT)  $(TEST_A_DEC_BUFR2EE) \
@@ -366,11 +368,21 @@ $(TEST_E_ENC_L2B_EE2BUFR): $(TESTOUTPUT_E_ENC_L2B_EE2BUFR) $(STDOUT_E_ENC_L2B_EE
 # execute the executable to be tested
 #--------------------------------------------------------------------
 # --- test L1B ENcoding; robustness test without datafile
-$(TESTOUTPUT_NF_ENC_L1B_EE2BUFR) $(STDOUT_NF_ENC_L1B_EE2BUFR): $(EXECUTABLE_ENC_L1B_EE2BUFR)
+# note: added this trick with extra brackets "()" and a touch command
+#       to force the command to run in a subshell, followed by a touch
+#       command that does not normally fail.
+#       This suppresses the annoying
+#           "recipe for target 'testoutput_nf.L1B_ee2bufr' failed"
+#       message that is normally issued here by the make tool on the stdout
+#       stream in stead of the stderr stream.
+$(TESTOUTPUT_NF_ENC_L1B_EE2BUFR) \
+     $(STDOUT_NF_ENC_L1B_EE2BUFR): $(EXECUTABLE_ENC_L1B_EE2BUFR)
 	@echo "==>an error is expected at this position"
 	@echo executing ./$(EXECUTABLE_ENC_L1B_EE2BUFR)
-	@-$(DEFINE_ENVIRONMENT); \
-          ./$(EXECUTABLE_ENC_L1B_EE2BUFR) > $(TESTOUTPUT_NF_ENC_L1B_EE2BUFR).tmp
+	@-($(DEFINE_ENVIRONMENT); \
+          ./$(EXECUTABLE_ENC_L1B_EE2BUFR) > \
+          $(TESTOUTPUT_NF_ENC_L1B_EE2BUFR).tmp ; \
+          touch $(TESTOUTPUT_NF_ENC_L1B_EE2BUFR).tmp ; );
 	@-../simplify_logging_lines $(TESTOUTPUT_NF_ENC_L1B_EE2BUFR).tmp \
                                     $(TESTOUTPUT_NF_ENC_L1B_EE2BUFR) > /dev/null
 	@-touch fort.$(STDOUT_FILEUNIT)
@@ -438,11 +450,20 @@ $(TESTOUTPUT_C_ENC_L1B_EE2BUFR) $(BUFRFILE_C) \
 	@-mv fort.$(STDOUT_FILEUNIT) $(STDOUT_C_ENC_L1B_EE2BUFR) 
 
 # --- test L1B DEcoding; robustness test without input file
+# note: added this trick with extra brackets "()" and a touch command
+#       to force the command to run in a subshell, followed by a touch
+#       command that does not normally fail.
+#       This suppresses the annoying
+#           "recipe for target 'testoutput_nf.TestL1B_ee2bufr' failed"
+#       message that is normally issued here by the make tool on the stdout
+#       stream in stead of the stderr stream.
 $(TESTOUTPUT_NF_DEC_PRINT) $(STDOUT_NF_DEC_PRINT): $(EXECUTABLE_DEC_PRINT)
+	@echo "==>an error is expected at this position"
 	@echo executing command: ./$(EXECUTABLE_DEC_PRINT) nonexistingfile 1 1
-	@-$(DEFINE_ENVIRONMENT); \
+	@-($(DEFINE_ENVIRONMENT); \
           ./$(EXECUTABLE_DEC_PRINT) nonexistingfile 1 1 > \
-          $(TESTOUTPUT_NF_DEC_PRINT).tmp
+          $(TESTOUTPUT_NF_DEC_PRINT).tmp ; \
+          touch $(TESTOUTPUT_NF_DEC_PRINT).tmp ; ) ;
 	@-../simplify_logging_lines $(TESTOUTPUT_NF_DEC_PRINT).tmp \
                                     $(TESTOUTPUT_NF_DEC_PRINT) > /dev/null
 	@-touch fort.$(STDOUT_FILEUNIT)
@@ -491,11 +512,21 @@ $(TESTOUTPUT_C_DEC_PRINT) \
 	@-mv fort.$(STDOUT_FILEUNIT) $(STDOUT_C_DEC_PRINT) 
 
 # --- test converting L1B BUFR 2 EE; robustness test without input file
+# note: added this trick with extra brackets "()" and a touch command
+#       to force the command to run in a subshell, followed by a touch
+#       command that does not normally fail.
+#       This suppresses the annoying
+#           "recipe for target 'testoutput_nf.L1B_bufr2ee' failed"
+#       message that is normally issued here by the make tool on the stdout
+#       stream in stead of the stderr stream.
 $(TESTOUTPUT_NF_DEC_BUFR2EE) \
    $(STDOUT_NF_DEC_BUFR2EE) : $(EXECUTABLE_DEC_BUFR2EE)
+	@echo "==>an error is expected at this position"
 	@echo executing command: ./$(EXECUTABLE_DEC_BUFR2EE) $(DATAFILE_F)
-	@-$(DEFINE_ENVIRONMENT); \
-          ./$(EXECUTABLE_DEC_BUFR2EE) > $(TESTOUTPUT_NF_DEC_BUFR2EE).tmp
+	@-($(DEFINE_ENVIRONMENT); \
+          ./$(EXECUTABLE_DEC_BUFR2EE) > \
+          $(TESTOUTPUT_NF_DEC_BUFR2EE).tmp ; \
+          touch $(TESTOUTPUT_NF_DEC_BUFR2EE).tmp ; );
 	@-../simplify_logging_lines $(TESTOUTPUT_NF_DEC_BUFR2EE).tmp \
                                     $(TESTOUTPUT_NF_DEC_BUFR2EE) > /dev/null
 	@-touch fort.$(STDOUT_FILEUNIT)

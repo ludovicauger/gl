@@ -234,3 +234,26 @@ subroutine b2o_table_resize(table, rows, init)
     if (lhook) call dr_hook(hook_label, 1, hook_handle)
 
 end subroutine
+
+subroutine b2o_table_pack(table, mask, count_hint)
+
+    use b2o_internal, ignore => b2o_table_pack
+
+    type(b2o_table_t), intent(inout) :: table
+    logical, intent(in), dimension(table%rows) :: mask
+    integer(b2o_int), intent(in), optional :: count_hint
+    integer(b2o_int) :: n, j
+
+    if (present(count_hint)) then
+        n = count_hint
+    else
+        n = count(mask)
+    end if
+
+    do j = 1, table%columns
+        table%data(1:n,j) = pack(table%data(1:table%rows,j), mask)
+    end do
+
+    table%rows = n
+
+end subroutine

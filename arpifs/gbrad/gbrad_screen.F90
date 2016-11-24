@@ -60,7 +60,7 @@ DO I = KSTART, KEND
   IF (YD_GBRAD_PHYS (I) % LSM < 0.5_JPRB) &
     & YD_GBRAD_RR (I) % SCREEN = IBSET (YD_GBRAD_RR (I) % SCREEN, GBRAD_SEA)
 
-  !* Reject points where ground snowfall is likely to occur (T2m < +1 deg C)
+  !* Identify points where ground snowfall is likely to occur (T2m < +1 deg C)
   IF (YD_GBRAD_PHYS (I) % T2M < (RTT + 1.0_JPRB)) &
     & YD_GBRAD_RR (I) % SCREEN = IBSET (YD_GBRAD_RR (I) % SCREEN, GBRAD_SNOW)
 

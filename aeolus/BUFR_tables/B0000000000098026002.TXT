@@ -1,0 +1,32 @@
+ 001007 SATELLITE IDENTIFIER                                             CODE TABLE 001007          0            0  10
+ 001033 IDENTIFICATION OF ORIGINATING/GENERATING CENTRE                  CODE TABLE 001033          0            0   8
+ 001034 IDENTIFICATION OF ORIGINATING/GENERATING SUB-CENTRE              CODE TABLE 001034          0            0   8
+ 002019 SATELLITE INSTRUMENT                                             CODE TABLE 002019          0            0  11
+ 004001 YEAR                                                             YEAR                       0            0  12
+ 004002 MONTH                                                            MONTH                      0            0   4
+ 004003 DAY                                                              DAY                        0            0   6
+ 004004 HOUR                                                             HOUR                       0            0   5
+ 004005 MINUTE                                                           MINUTE                     0            0   6
+ 004007 SECONDS WITHIN A MINUTE (MICROSECOND ACCURACY)                   SECOND                     6            0  26
+ 004016 TIME INCREMENT                                                   SECOND                     0        -4096  13
+ 005001 LATITUDE (HIGH ACCURACY)                                         DEGREE                     5     -9000000  25
+ 005021 BEARING OR AZIMUTH                                               DEGREE TRUE                2            0  16
+ 005068 PROFILE ID NUMBER                                                NUMERIC                    0            0  16
+ 005069 ADM RECEIVER CHANNEL                                             CODE TABLE 005069          0            0   2
+ 005070 OBSERVATION IDENTIFIER                                           NUMERIC                    0            0  30
+ 006001 LONGITUDE (HIGH ACCURACY)                                        DEGREE                     5    -18000000  26
+ 007021 ELEVATION (SEE NOTE 2)                                           DEGREE                     2        -9000  15
+ 007071 HEIGHT (HIGH RESOLUTION)                                         M                          3    -10000000  26
+ 008091 COORDINATES SIGNIFICANCE                                         CODE TABLE 008091          0            0   8
+ 010004 PRESSURE                                                         PA                        -1            0  14
+ 012001 TEMPERATURE                                                      K                          1            0  12
+ 025187 CONFIDENCE FLAG                                                  CODE TABLE 025187          0            0   4
+ 040029 HORIZONTAL OBSERVATION INTEGRATION LENGTH                        M                          0            0  26
+ 040030 HORIZONTAL LINE OF SIGHT WIND                                    M/S                        2       -32767  16
+ 040031 ERROR ESTIMATE OF HORIZONTAL LINE OF SIGHT WIND                  M/S                        2            0  15
+ 040032 DERIVATIVE WIND TO PRESSURE                                      M/S/PA                     3      -100000  18
+ 040033 DERIVATIVE WIND TO TEMPERATURE                                   M/S/K                      3      -100000  18
+ 040034 DERIVATIVE WIND TO BACKSCATTER RATIO                             M/S                        3      -200000  19
+ 040035 SATELLITE RANGE                                                  M                          0       380000  18
+ 040036 LIDAR L2B CLASSIFICATION TYPE                                    CODE TABLE 040036          0            0   4
+ 040037 BACKSCATTER RATIO                                                UNITLESS                   3          500  20

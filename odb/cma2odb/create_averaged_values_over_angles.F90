@@ -1,5 +1,5 @@
 SUBROUTINE create_averaged_values_over_angles
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK,   ONLY : LHOOK, DR_HOOK
 USE odb_module
 USE mpl_module
@@ -16,12 +16,11 @@ integer(kind=jpim), parameter      :: NMDI = 2147483647
 
 INTEGER(KIND=JPIM)                 :: h   ! ODB handle
 INTEGER(KIND=JPIM)                 :: info(2)
-REAL(KIND=JPRB)                    :: ZINFO(0)
 integer(kind=jpim)                 :: isopendb
 integer(kind=jpim)                 :: ios
 INTEGER(KIND=JPIM), allocatable    :: mypools(:)
 
-REAL(kind=JPRB), ALLOCATABLE       :: x(:,:)          
+REAL(kind=JPRD), ALLOCATABLE       :: x(:,:)          
 
 integer(kind=jpim), allocatable    :: index_row(:,:)
 integer(kind=jpim)                 :: ii_lat=3, ii_lon=4, ii_date=5, ii_time=6
@@ -31,9 +30,9 @@ integer(kind=jpim)                 :: ii_obsvalue=7, ii_incidence_angle= 8, ii_n
 
 CHARACTER*100                      :: CRQFILE='smos_obs_defconfig'
 INTEGER(KIND=JPIM)                 :: NO_ANGLES
-REAL   (KIND=JPRB)                 :: DELTA
+REAL   (KIND=JPRD)                 :: DELTA
 INTEGER(KIND=JPIM), DIMENSION(  4) :: POLARISATION
-REAL   (KIND=JPRB), DIMENSION(160) :: INCIDENCE_ANGLE
+REAL   (KIND=JPRD), DIMENSION(160) :: INCIDENCE_ANGLE
 INTEGER(KIND=JPIM)                 :: WATER_FRACTION
 INTEGER(KIND=JPIM)                 :: SMOS_IF         ! smos info flag 025174 flag table entry
 LOGICAL                            :: LSMOSIDS
@@ -41,25 +40,25 @@ INTEGER(KIND=JPIM)                 :: IO_STATUS
 INTEGER(KIND=JPIM)                 :: rc
 INTEGER(KIND=JPIM)                 :: nmypools, ipoolno, jpool
 INTEGER(KIND=JPIM)                 :: nra, ncols
-REAL(KIND=JPRB)                    :: old_hdr_min, old_hdr_max, hdr_min,hdr_max
-REAL(KIND=JPRB)                    :: old_polarisation
+REAL(KIND=JPRD)                    :: old_hdr_min, old_hdr_max, hdr_min,hdr_max
+REAL(KIND=JPRD)                    :: old_polarisation
 INTEGER(KIND=JPIM)                 :: jangle
 INTEGER(KIND=JPIM)                 :: nb_averaged
 integer(kind=jpim)                 :: jobs, start_jobs
-REAL(KIND=JPRB)                    :: lat_ref,lon_ref
+REAL(KIND=JPRD)                    :: lat_ref,lon_ref
 integer(kind=jpim)                 :: pred_date, pred_time
-REAL(KIND=JPRB)                    :: ref_tdiff=1200       ! expected time difference 
-REAL(KIND=JPRB)                    :: tdiff           ! time difference between two rows
-REAL(KIND=JPRB)                    :: avg_obsvalue
-REAL(KIND=JPRB)                    :: new_obsvalue
-REAL(KIND=JPRB)                    :: avg_incidence_angle
-REAL(KIND=JPRB)                    :: avg_rad_acc_pure, avg_faradey_rot_angle, avg_pixel_rot_angle
-REAL(KIND=JPRB)                    :: variance
+REAL(KIND=JPRD)                    :: ref_tdiff=1200       ! expected time difference 
+REAL(KIND=JPRD)                    :: tdiff           ! time difference between two rows
+REAL(KIND=JPRD)                    :: avg_obsvalue
+REAL(KIND=JPRD)                    :: new_obsvalue
+REAL(KIND=JPRD)                    :: avg_incidence_angle
+REAL(KIND=JPRD)                    :: avg_rad_acc_pure, avg_faradey_rot_angle, avg_pixel_rot_angle
+REAL(KIND=JPRD)                    :: variance
 integer(kind=jpim)                 :: jpol
 
 integer(kind=jpim)                 :: nb_values
 
-REAL(KIND=JPRB)                    :: ZHOOK_HANDLE
+REAL(KIND=JPRD)                    :: ZHOOK_HANDLE
 
 NAMELIST/CONFIG_OBS_SMOS/ NO_ANGLES,DELTA,POLARISATION,INCIDENCE_ANGLE,WATER_FRACTION,SMOS_IF,LSMOSIDS
 
@@ -121,12 +120,12 @@ do jangle=1, NO_ANGLES
         pred_date=x(jobs,ii_date)
         pred_time=x(jobs,ii_time)
         start_jobs=jobs
-        avg_obsvalue=0.0_JPRB
-        new_obsvalue=0.0_JPRB
-        avg_incidence_angle=0.0_JPRB
-        avg_rad_acc_pure=0.0_JPRB
-        avg_faradey_rot_angle=0.0_JPRB
-        avg_pixel_rot_angle=0.0_JPRB
+        avg_obsvalue=0.0_JPRD
+        new_obsvalue=0.0_JPRD
+        avg_incidence_angle=0.0_JPRD
+        avg_rad_acc_pure=0.0_JPRD
+        avg_faradey_rot_angle=0.0_JPRD
+        avg_pixel_rot_angle=0.0_JPRD
         do while (jobs <= nb_values)
           tdiff = abs(ODB_tdiff(int(x(jobs,ii_date)),int(x(jobs, ii_time)),int(pred_date), int(pred_time)))
           if (lat_ref /= x(jobs,ii_lat) .or. lon_ref /= x(jobs,ii_lon) .or. tdiff > ref_tdiff) exit
@@ -148,7 +147,7 @@ do jangle=1, NO_ANGLES
           x(start_jobs, ii_pixel_rot_angle) = avg_pixel_rot_angle/nb_averaged
           x(start_jobs, ii_nobs_averaged) = nb_averaged
           variance = nb_averaged/(nb_averaged-1)*(new_obsvalue/nb_averaged - (avg_obsvalue/nb_averaged)**2)
-          x(start_jobs, ii_std_averaged) = sqrt(max(0.0_JPRB,variance))
+          x(start_jobs, ii_std_averaged) = sqrt(max(0.0_JPRD,variance))
         endif
       enddo
     endif

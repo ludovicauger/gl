@@ -36,9 +36,9 @@ USE YOMLUN   , ONLY : NULOUT   ,NULERR
 
 IMPLICIT NONE
 
-TYPE(TGEM) , INTENT(INOUT) :: YDGEM
+TYPE(TGEM) , INTENT(IN) :: YDGEM
+
 INTEGER(KIND=JPIM) :: INFO(1), IRET
-REAL(KIND=JPRB) :: ZINFO(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "getdb.h"
@@ -65,7 +65,7 @@ CALL CABIYO
 
 !  - 2.1 -  recuperation des observations en memoire
 
-CALL GETDB('CAMELO',0,IRET,INFO,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
+CALL GETDB('CAMELO',0,IRET,INFO,0,-1,-1,-1,-1,-1,-1)
 !ssIF (IRET==0) THEN
 !ss  IF (LHOOK) CALL DR_HOOK('CAMELO',1,ZHOOK_HANDLE)
 !ss  RETURN
@@ -86,7 +86,7 @@ CALL CALICO
 
 !  - 2.4 -  mise a jour base de donnees
 
-CALL PUTDB('CAMELO',0,IRET,INFO,0,ZINFO,0)
+CALL PUTDB('CAMELO',0,IRET,INFO,0)
 
 !--------------------------------------------------------------------
 !  - 3 -  Impressions recapitulatives

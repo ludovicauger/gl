@@ -184,6 +184,14 @@ module HLOS_retrieval
   ! 13-May=2015 M. Rennie   Include radiometric gain in Mie error estimates
   ! 25-Jun-2015 J. de Kloe  change some prints into logmsg calls and
   !                         make some logmsg calls less verbose
+  ! 07-Oct-2015 J. de Kloe  correct Integration_Length calculation
+  ! 08-Oct-2015 J. de Kloe  reshuffle code to move height assignment
+  !                         algorithm in its own function
+  ! 19-Nov-2015 J. de Kloe  change log levels as suggested by PDGS
+  ! 17-Mar-2016 J. de Kloe  implement new Rayleigh height assignment method
+  !                         as agreed in ccn6 wp2550, item 1;
+  !                         and activate AuxPar switches
+  ! 24-Mar-2016 J. de Kloe  prevent division by zero
   !
   !  #]
   !  #[ Modules used:
@@ -203,12 +211,17 @@ module HLOS_retrieval
        ZWC_scheme_copy_L1B_settings, &
        ZWC_scheme_use_L2B_settings, &
        ZWC_Params_Type, Altitude_Reference_Geoid, &
-       Altitude_Reference_DEM
+       Altitude_Reference_DEM, &
+       Rayl_HghtAssMeth_UseFixedWeight, &
+       Rayl_HghtAssMeth_Calc_From_P_T, &
+       Rayl_HghtAssMeth_Climatological
   USE RayleighBrillouinProcessing, only: Rayl_Brill_Proc_Single, &
                                          RRmes_threshold_min, &
                                          RRmes_threshold_max
   USE MieResponse, only: ComputeMieResponse, numACCDCols, numUsefulACCDCols, &
                          spectrometer_index_offset
+  USE MolScat, only: get_ref_mol_scat, calc_molecular_backscatter3
+  !    calc_molecular_backscatter, calc_molecular_backscatter2, 
   USE Working_DataStructure, only: WorkingDataType, &
        WD_MieWindResultType      => MieWindResultType, &
        WD_RayleighWindResultType => RayleighWindResultType, &
@@ -239,7 +252,7 @@ module HLOS_retrieval
   !USE Interp1,           only: hunt_nearest
   USE StringTools, only :  to_lowercase, chararray2string, string2chararray
   USE Logging, only: logmsg, log_warn, log_error, log_info, &
-                     log_debug, log_progress
+                     log_debug, log_progress, log_science_warn
   USE L1B_Meas_ADS, only: Mie_spectrometer_count_type
   USE L1B_US_MDS,   only: Rangebin_US_Rayleigh_type
   USE L1B_PCD_ADS,  only: Meas_Alt_Bin_PCD_type
@@ -578,7 +591,7 @@ contains
        ! Method not known, should have been intercepted when
        ! parsing processing options
        ! return missing_indicator_real as set above
-       call logmsg(log_warn,"WARNING in bin_RayErrQuant: "//&
+       call logmsg(log_science_warn,"WARNING in bin_RayErrQuant: "//&
                    "unknown method, returning with missing_indicator_real")
     end select
 
@@ -834,7 +847,8 @@ contains
 
       ! print *,'debug: Mie_core_hlos_error =', hlos_error
     ELSE
-      call logmsg(log_warn,"in ErrorQuantMie_core: lid_term is negative, "//&
+       call logmsg(log_science_warn, &
+                   "in ErrorQuantMie_core: lid_term is negative, "//&
                    "returning a missing value for hlos_error")
       ! Initialization of hlos_error to missing_indicator_real_r8 done above
     ENDIF
@@ -892,7 +906,8 @@ contains
     weighted_fit=.false. 
     
     IF (ANY(accd(3:18) .lt. 1.0_r8_)) THEN
-      call logmsg(log_warn,"in ErrorQuantMie_core2: Useful ACCD has values <1, "//&
+       call logmsg(log_science_warn, &
+                   "in ErrorQuantMie_core2: Useful ACCD has values <1, "//&
                    "returning a missing value for hlos_error")
     ELSE
       !
@@ -970,8 +985,9 @@ contains
         IF (ANY(sol_matrix .ge. missing_indicator_real_r8*0.99_r8_)) THEN
           !do not trust matrix inversion result
           hlos_error=missing_indicator_real_r8
-          call logmsg(log_warn,"in ErrorQuantMie_core2 (1): Matrix inversion failed, "//&
-                     "returning a missing value for hlos_error")
+          call logmsg(log_science_warn, &
+                      "in ErrorQuantMie_core2 (1): Matrix inversion failed, "//&
+                      "returning a missing value for hlos_error")
         ELSE
           !convert pixel variance to frequency variance delta_f^2=(df/dp)^2 * delta_p^2
           freq_var=sol_matrix(1,1)*(1.0_r8_/mie_response_slope_alt_bin)**2.0_r8_  !Hz^2
@@ -989,7 +1005,8 @@ contains
         IF (ANY(tmp2 .ge. missing_indicator_real_r8*0.99_r8_)) THEN
            !do not trust matrix inversion result
            hlos_error=missing_indicator_real_r8
-           call logmsg(log_warn,"in ErrorQuantMie_core2 (2): Matrix inversion failed, "//&
+           call logmsg(log_science_warn, &
+                      "in ErrorQuantMie_core2 (2): Matrix inversion failed, "//&
                       "returning a missing value for hlos_error")
          ELSE
            tmp3=MATMUL(H_matrix,MATMUL(O_matrix,transpose(H_matrix)))
@@ -1177,7 +1194,7 @@ contains
     ! like input arrays of different size ...
     IF (nr_elements .ne. size(weights)) THEN
        call logmsg(log_error,"programming problem in sum_with_weights(): "//&
-            "array sizes differ!")
+            "array sizes differ! This is a programming problem !" )
        weighted_sum = missing_indicator_real_r8
        return
     END IF
@@ -1341,7 +1358,8 @@ contains
     response_correction = interpolate(correction_data,raw_response)
 
     if (missing_real(response_correction)) then
-       call logmsg(log_warn,"in spectral_nonlinear_correction: response correction "//&
+       call logmsg(log_science_warn, &
+                   "in spectral_nonlinear_correction: response correction "//&
                    "returned a missing value ")
        corrected_response = missing_indicator_FAdoxy
        return
@@ -1513,7 +1531,8 @@ contains
 
     ! init
     error_flag = no_error
-
+    m_in_group = -1
+    
     N_Meas_in_Group = &
          WorkingData%Rayleigh_Group_Results(rayl_group_nr)%last_Meas - &
          WorkingData%Rayleigh_Group_Results(rayl_group_nr)%first_Meas + 1
@@ -1685,6 +1704,7 @@ contains
              !  #[
              m_in_group = WorkingData%Rayleigh_Group_Results(rayl_group_nr)%&
                                    first_meas + meas_index_start - 1
+
              ! NOTE: m_in_group may be different from 
              ! WorkingData%Rayleigh_Group_Results(rayl_group_nr)%first_meas
              ! in case the first meas. is not selected for this obs. !
@@ -1724,11 +1744,16 @@ contains
                      missing_int(meas_index_start)     ) ) then
              ! calculate the integration lengthin [km] from the start/stop
              ! lat,lon values determined above 
+             ! For a correct result one measurement length must
+             ! be added to the start/stop calculation performed
+             ! by the get_distance_grcircle function
              WD_RayleighWindResult%Integration_Length = &
                   get_distance_grcircle(WD_RayleighWindResult%lat_start,&
                                         WD_RayleighWindResult%lon_start,&
                                         WD_RayleighWindResult%lat_stop, &
-                                        WD_RayleighWindResult%lon_stop)
+                                        WD_RayleighWindResult%lon_stop) + &
+                  WorkingData%Meas_Level_Data(m_in_group)%&
+                              copied_BRC_level_data%Measurement_Length
           end if
 
           ! Determine the L1B measurement index for the centre-of-gravity
@@ -1927,7 +1952,7 @@ contains
              ! we had no Rayleigh signal in one or both channels
              ! so nothing to do, except logging it
              ! this is a valid condition and can occur below clouds
-             call logmsg(log_info,"no Rayleigh signal available")
+             call logmsg(log_science_warn, "no Rayleigh signal available")
 
              ! flag this condition
              call ee_bit_set_IntAuc(WD_RayleighWindResult%flags1,6)
@@ -1935,8 +1960,8 @@ contains
              ! we had no Rayleigh signal in one or both channels
              ! so nothing to do, except logging it
              ! this is a valid condition and can occur below clouds
-             call logmsg(log_info,"no Rayleigh reference pulse signal "//&
-                  "available")
+             call logmsg(log_science_warn, &
+                         "no Rayleigh reference pulse signal available")
 
              ! flag this condition
              call ee_bit_set_IntAuc(WD_RayleighWindResult%flags1,7)
@@ -2019,7 +2044,7 @@ contains
                       if (error_flag .ne. no_error) return
                       call SetFAdoFull_or_Missing(corr0,value_str,error_flag)
                       if (error_flag .ne. no_error) return
-                      call logmsg(log_warn,&
+                      call logmsg(log_science_warn,&
                            "NO results for Rayleigh wind id nr. "//&
                            trim(adjustl(id_str))//" rangebin "//&
                            trim(adjustl(rangebin_str))//&
@@ -2047,7 +2072,7 @@ contains
                       if (error_flag .ne. no_error) return
                       call SetFAdoFull_or_Missing(corr0dR,value_str,error_flag)
                       if (error_flag .ne. no_error) return
-                      call logmsg(log_warn,&
+                      call logmsg(log_science_warn,&
                            "NO results for Rayleigh wind id nr. "//&
                            trim(adjustl(id_str))//" rangebin "//&
                            trim(adjustl(rangebin_str))//&
@@ -2075,7 +2100,7 @@ contains
                       if (error_flag .ne. no_error) return
                       call SetFAdoFull_or_Missing(corr0dR_RefPulse,value_str,error_flag)
                       if (error_flag .ne. no_error) return
-                      call logmsg(log_warn,&
+                      call logmsg(log_science_warn,&
                            "NO results for Rayleigh wind id nr. "//&
                            trim(adjustl(id_str))//" rangebin "//&
                            trim(adjustl(rangebin_str))//&
@@ -2103,7 +2128,7 @@ contains
                       if (error_flag .ne. no_error) return
                       call SetFAdoFull_or_Missing(corr0dT,value_str,error_flag)
                       if (error_flag .ne. no_error) return
-                      call logmsg(log_warn,&
+                      call logmsg(log_science_warn,&
                            "NO results for Rayleigh wind id nr. "//&
                            trim(adjustl(id_str))//" rangebin "//&
                            trim(adjustl(rangebin_str))//&
@@ -2131,7 +2156,7 @@ contains
                       if (error_flag .ne. no_error) return
                       call SetFAdoFull_or_Missing(corr0dP,value_str,error_flag)
                       if (error_flag .ne. no_error) return
-                      call logmsg(log_warn,&
+                      call logmsg(log_science_warn,&
                            "NO results for Rayleigh id nr. "//&
                            trim(adjustl(id_str))//" rangebin "//&
                            trim(adjustl(rangebin_str))//&
@@ -2160,7 +2185,7 @@ contains
                       call SetFAdoFull_or_Missing(corr0drho,value_str,&
                                                   error_flag)
                       if (error_flag .ne. no_error) return
-                      call logmsg(log_warn,&
+                      call logmsg(log_science_warn,&
                            "NO results for Rayleigh wind id nr. "//&
                            trim(adjustl(id_str))//" rangebin "//&
                            trim(adjustl(rangebin_str))//&
@@ -2192,7 +2217,7 @@ contains
                       call SetFAdoFull_or_Missing(corr0_RefPulse,value_str,&
                                                   error_flag)
                       if (error_flag .ne. no_error) return
-                      call logmsg(log_warn,&
+                      call logmsg(log_science_warn,&
                            "NO results for Rayleigh wind id nr. "//&
                            trim(adjustl(id_str))//" rangebin "//&
                            trim(adjustl(rangebin_str))//&
@@ -2368,7 +2393,7 @@ contains
                                                rho_weighted_str,error_flag)
                    if (error_flag .ne. no_error) return
                    
-                   call logmsg(log_warn,&
+                   call logmsg(log_science_warn,&
                         'WARNING: Rayleigh calculation failed due to '//&
                         'missing p_ref and/or T_ref, and/or rho_weighted: '//&
                         " WD_RayleighWindResult%p_ref = "//&
@@ -2430,7 +2455,7 @@ contains
                 call convert_arr_to_str(weights, weights_str, error_flag)
                 if (error_flag .ne. no_error) return
 
-                call logmsg(log_warn,&
+                call logmsg(log_science_warn,&
                      'WARNING: Rayleigh response out of range. '//&
                      'RRmes_weighted = '//trim(adjustl(RRmes_weighted_str))//&
                      ' useful_signal_weighted_A = '//&
@@ -2636,6 +2661,7 @@ contains
     
     ! init
     error_flag = no_error
+    m_in_group = -1
     nullify(WD_MieWindResult)
 
     N_Meas_in_Group = &
@@ -2784,11 +2810,16 @@ contains
                      missing_int(meas_index_start)     ) ) then
              ! calculate the integration length in [km] from the start/stop
              ! lat,lon values determined above
+             ! For a correct result one measurement length must
+             ! be added to the start/stop calculation performed
+             ! by the get_distance_grcircle function
              WD_MieWindResult%Integration_Length = &
                   get_distance_grcircle(WD_MieWindResult%lat_start,&
                                         WD_MieWindResult%lon_start,&
                                         WD_MieWindResult%lat_stop, &
-                                        WD_MieWindResult%lon_stop)
+                                        WD_MieWindResult%lon_stop) + &
+                  WorkingData%Meas_Level_Data(m_in_group)%&
+                              copied_BRC_level_data%Measurement_Length
           end if
 
           ! Determine the L1B measurement index for the centre-of-gravity
@@ -3488,6 +3519,136 @@ contains
     
   end subroutine Process_Mie_Observations
     !  #]
+
+  function calc_rayl_height_assignment(Rangegate, L2B_AuxPar) &
+       result(assigned_altitude)
+    !  #[
+    TYPE(L2B_AuxPar_Type), intent(in)    :: L2B_AuxPar  ! input
+    type(RayleighRangeGateType), pointer :: Rangegate
+    real(FAdoxy) :: assigned_altitude ! result
+
+    ! local variables
+    real(FAdoxy) :: weight_upper, weight_lower
+    integer :: height_assignment_method_rayl
+    real(FAdoxy) :: beta_m, bin_size, D1, dz_to_dist, inc_angle
+    real(FAdoxy) :: k, w_m, z_avg, z_mol
+    
+    height_assignment_method_rayl = &
+         L2B_AuxPar%Data%WVM_Params%&
+             RBC_Algorithm_Params%Rayleigh_Height_Assignm_Method
+    
+    select case (height_assignment_method_rayl)
+    case(Rayl_HghtAssMeth_UseFixedWeight)
+       ! for method: fixed_position
+       weight_upper = &
+            L2B_AuxPar%Data%WVM_Params%RBC_Algorithm_Params%&
+            Rayleigh_Height_Weight_Upper ! = 0.4
+       weight_lower = 1.0_FAdoxy - weight_upper ! = 0.6
+       
+       assigned_altitude = &
+            weight_lower * Rangegate%alt_bottom_from_geoid + &
+            weight_upper * Rangegate%alt_top_from_geoid
+    case(Rayl_HghtAssMeth_Calc_From_P_T, &
+         Rayl_HghtAssMeth_Climatological)
+       ! for these equations see this paper:
+       ! "The performance of Aeolus in heterogeneous atmospheric conditions"
+       ! by" X.J. Sun et al, Atmos. Meas. Tech., 7, 2695-2717, 2014
+       ! (et al. includes G. J. Marseille)
+       
+       z_avg =  (Rangegate%alt_bottom_from_geoid + Rangegate%alt_top_from_geoid)/2
+       bin_size = Rangegate%alt_top_from_geoid - Rangegate%alt_bottom_from_geoid
+
+       ! note that this function uses the hardcoded laser wevelength from 
+       ! aeolusconstants but this is of no concern at all for this calulation
+       if ( height_assignment_method_rayl .eq. &
+            Rayl_HghtAssMeth_Climatological    ) then
+          beta_m = get_ref_mol_scat(z_avg)
+       else
+          ! use the calculated value based on p,T
+          ! note: InitMolScatModule() must be called before using
+          ! calc_molecular_extinction. Currently this is done in
+          ! InitOpticalProperties, so for now we trust that init will run
+          ! before this routine is called
+          ! NOTE: input pressure must be converted from Pa to hPa
+          !print *,'z_avg = ', z_avg, &
+          !     'p = ', Rangegate%p*1.e-2_r8_, &
+          !     'T = ', Rangegate%T
+          !beta_m = get_ref_mol_scat(z_avg)
+          !print *,'case 0: ', beta_m
+          !beta_m = calc_molecular_backscatter(Rangegate%p*1.e-2_r8_, &
+          !                                    Rangegate%T)
+          !print *,'case 1: ', beta_m
+          !beta_m = calc_molecular_backscatter2(Rangegate%p*1.e-2_r8_, &
+          !                                     Rangegate%T)
+          !print *,'case 2: ', beta_m
+          beta_m = calc_molecular_backscatter3(Rangegate%p*1.e-2_r8_, &
+                                               Rangegate%T)
+          !print *,'case 3: ', beta_m
+       end if
+
+       if (missing_real(beta_m))then
+          assigned_altitude = missing_indicator_FAdoxy
+          return
+       end if
+       
+       inc_angle = (Rangegate%IncAngle_top + Rangegate%IncAngle_bottom)/2
+       dz_to_dist = 1._FAdoxy / sin(pi*(90._FAdoxy-inc_angle)/180._FAdoxy)
+       z_mol = 8000.0_FAdoxy
+
+       ! note: this constant dz_to_dist takes incidence angle into account.
+       !       this is never mentioned in the article by Sun et al. but
+       !       must be added, otherwise I cannot reproduce their results!!!
+       k = dz_to_dist * 16 * pi * z_mol / 3
+       D1 = -beta_m * exp(-k*beta_m) * (1-k*beta_m) / z_mol
+       w_m = beta_m * exp(-k*beta_m)
+       assigned_altitude = z_avg + D1*bin_size**2/(12*w_m)
+    case default
+       call logmsg(log_science_warn, &
+                   "Unknown Rayleigh height assignment method! "//&
+                   "Assuming mid of Rayleigh rangebin...")
+       assigned_altitude = (Rangegate%alt_bottom_from_geoid + &
+                            Rangegate%alt_top_from_geoid       )/2
+    end select
+    
+  end function calc_rayl_height_assignment
+    !  #]  
+  function calc_mie_height_assignment(Rangegate, L2B_AuxPar) &
+       result(assigned_altitude)
+    !  #[
+    TYPE(L2B_AuxPar_Type), intent(in)    :: L2B_AuxPar  ! input
+    type(MieRangeGateType), pointer :: Rangegate
+    real(FAdoxy) :: assigned_altitude ! result
+
+    ! local variables
+    real(FAdoxy) :: weight_upper, weight_lower
+    integer :: height_assignment_method_mie
+
+     ! todo: move this one into the L2B_AuxPar
+    integer, parameter :: height_ass_method_fixed_pos = 1
+    
+    height_assignment_method_mie = height_ass_method_fixed_pos
+
+    select case (height_assignment_method_mie)
+    case(height_ass_method_fixed_pos)
+       ! for method: fixed_position
+       weight_upper = &
+            L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params%&
+            Mie_Height_Weight_Upper ! = 0.5
+       weight_lower = 1.0_FAdoxy - weight_upper ! = 0.5
+       
+       assigned_altitude = &
+            weight_lower * Rangegate%alt_bottom_from_geoid + &
+            weight_upper * Rangegate%alt_top_from_geoid
+    case default
+       call logmsg(log_science_warn, &
+                   "Unknown Mie height assignment method! "//&
+                   "Assuming mid of Mie rangebin...")
+       assigned_altitude = (Rangegate%alt_bottom_from_geoid + &
+                            Rangegate%alt_top_from_geoid       )/2
+    end select
+    
+  end function calc_mie_height_assignment
+    !  #]  
   subroutine determine_vcog(WorkingData, L2B_AuxPar, error_flag)
     !  #[  to be refined later (this is just a first try)
     !
@@ -3520,79 +3681,64 @@ contains
     integer :: i_meas, i_rangegate
     real(FAdoxy) :: rayl_height_weight_upper, rayl_height_weight_lower
     real(FAdoxy) :: mie_height_weight_upper, mie_height_weight_lower
-
+    real(FAdoxy) :: assigned_altitude_rayl, assigned_altitude_mie
+    type(RayleighRangeGateType), pointer :: WD_Rayl_Rangegate
+    type(MieRangeGateType),      pointer :: WD_Mie_Rangegate
+    
     error_flag = no_error
-
-    rayl_height_weight_upper = &
-         L2B_AuxPar%Data%WVM_Params%RBC_Algorithm_Params%&
-         Rayleigh_Height_Weight_Upper ! = 0.4
-    rayl_height_weight_lower = &
-         1.0_FAdoxy - rayl_height_weight_upper ! = 0.6
-
-    mie_height_weight_upper = &
-         L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params%&
-         Mie_Height_Weight_Upper ! 0.5
-    mie_height_weight_lower = &
-         1.0_FAdoxy - mie_height_weight_upper ! 0.5
 
     measloop: DO i_meas = 1,size(WorkingData%Meas_Level_Data)
     
        rangegateloop: DO i_rangegate=1, N_range_gates
           !  #[ vcog calculation for Rayleigh bins
-          WorkingData%Meas_Level_Data(i_meas)%&
-               RayleighMeas%Rangegate(i_rangegate)%alt_vcog_from_geoid = &
-               rayl_height_weight_lower*&
-               WorkingData%Meas_Level_Data(i_meas)%&
-                  RayleighMeas%Rangegate(i_rangegate)%alt_bottom_from_geoid+&
-               rayl_height_weight_upper*&
-               WorkingData%Meas_Level_Data(i_meas)%&
-                  RayleighMeas%Rangegate(i_rangegate)%alt_top_from_geoid
-          
-          WorkingData%Meas_Level_Data(i_meas)%&
-               RayleighMeas%Rangegate(i_rangegate)%satrange_vcog = &
-               rayl_height_weight_lower*&
-               WorkingData%Meas_Level_Data(i_meas)%&
-                  RayleighMeas%Rangegate(i_rangegate)%SatRange_bottom+&
-               rayl_height_weight_upper*&
-               WorkingData%Meas_Level_Data(i_meas)%&
-                  RayleighMeas%Rangegate(i_rangegate)%SatRange_top
+          WD_Rayl_Rangegate => WorkingData%Meas_Level_Data(i_meas)%&
+                                   RayleighMeas%Rangegate(i_rangegate)
 
-          WorkingData%Meas_Level_Data(i_meas)%&
-               RayleighMeas%Rangegate(i_rangegate)%IncAngle_vcog = &
-               rayl_height_weight_lower*&
-               WorkingData%Meas_Level_Data(i_meas)%&
-                  RayleighMeas%Rangegate(i_rangegate)%IncAngle_bottom+&
-               rayl_height_weight_upper*&
-               WorkingData%Meas_Level_Data(i_meas)%&
-                  RayleighMeas%Rangegate(i_rangegate)%IncAngle_top
+          assigned_altitude_rayl = calc_rayl_height_assignment(WD_Rayl_Rangegate, L2B_AuxPar)
+          
+          rayl_height_weight_lower = &
+               (WD_Rayl_Rangegate%alt_top_from_geoid-assigned_altitude_rayl)/&
+               (WD_Rayl_Rangegate%alt_top_from_geoid-WD_Rayl_Rangegate%alt_bottom_from_geoid) ! = 0.6
+          
+          rayl_height_weight_upper = &
+               1.0_FAdoxy - rayl_height_weight_lower ! = 0.4
+          
+          WD_Rayl_Rangegate%alt_vcog_from_geoid = &
+             rayl_height_weight_lower*WD_Rayl_Rangegate%alt_bottom_from_geoid+&
+             rayl_height_weight_upper*WD_Rayl_Rangegate%alt_top_from_geoid
+          
+          WD_Rayl_Rangegate%satrange_vcog = &
+               rayl_height_weight_lower*WD_Rayl_Rangegate%SatRange_bottom+&
+               rayl_height_weight_upper*WD_Rayl_Rangegate%SatRange_top
+
+          WD_Rayl_Rangegate%IncAngle_vcog = &
+               rayl_height_weight_lower*WD_Rayl_Rangegate%IncAngle_bottom+&
+               rayl_height_weight_upper*WD_Rayl_Rangegate%IncAngle_top
           !  #]
           !  #[ vcog calculation for Mie bins
-          WorkingData%Meas_Level_Data(i_meas)%&
-               MieMeas%Rangegate(i_rangegate)%alt_vcog_from_geoid = &
-               mie_height_weight_lower*&
-               WorkingData%Meas_Level_Data(i_meas)%&
-                  MieMeas%Rangegate(i_rangegate)%alt_bottom_from_geoid+&
-               mie_height_weight_upper*&
-               WorkingData%Meas_Level_Data(i_meas)%&
-                  MieMeas%Rangegate(i_rangegate)%alt_top_from_geoid
+          WD_Mie_Rangegate => WorkingData%Meas_Level_Data(i_meas)%&
+                                   MieMeas%Rangegate(i_rangegate)
 
-          WorkingData%Meas_Level_Data(i_meas)%&
-               MieMeas%Rangegate(i_rangegate)%satrange_vcog = &
-               mie_height_weight_lower*&
-               WorkingData%Meas_Level_Data(i_meas)%&
-                  MieMeas%Rangegate(i_rangegate)%SatRange_bottom+&
-               mie_height_weight_upper*&
-               WorkingData%Meas_Level_Data(i_meas)%&
-                  MieMeas%Rangegate(i_rangegate)%SatRange_top
+          assigned_altitude_mie  = calc_mie_height_assignment(WD_Mie_Rangegate, L2B_AuxPar)
+          
+          mie_height_weight_lower = &
+               (WD_Mie_Rangegate%alt_top_from_geoid-assigned_altitude_mie)/&
+               (WD_Mie_Rangegate%alt_top_from_geoid-WD_Mie_Rangegate%alt_bottom_from_geoid) ! = 0.5
+          
+          mie_height_weight_upper = &
+               1.0_FAdoxy - mie_height_weight_lower ! = 0.5
+          
+          WD_Mie_Rangegate%alt_vcog_from_geoid = &
+               mie_height_weight_lower*WD_Mie_Rangegate%alt_bottom_from_geoid+&
+               mie_height_weight_upper*WD_Mie_Rangegate%alt_top_from_geoid
 
-          WorkingData%Meas_Level_Data(i_meas)%&
-               MieMeas%Rangegate(i_rangegate)%IncAngle_vcog = &
-               mie_height_weight_lower*&
-               WorkingData%Meas_Level_Data(i_meas)%&
-                  MieMeas%Rangegate(i_rangegate)%IncAngle_bottom+&
-               mie_height_weight_upper*&
-               WorkingData%Meas_Level_Data(i_meas)%&
-                  MieMeas%Rangegate(i_rangegate)%IncAngle_top
+          WD_Mie_Rangegate%satrange_vcog = &
+               mie_height_weight_lower*WD_Mie_Rangegate%SatRange_bottom+&
+               mie_height_weight_upper*WD_Mie_Rangegate%SatRange_top
+
+          WD_Mie_Rangegate%IncAngle_vcog = &
+               mie_height_weight_lower*WD_Mie_Rangegate%IncAngle_bottom+&
+               mie_height_weight_upper*WD_Mie_Rangegate%IncAngle_top
           !  #]
        END DO rangegateloop
     END DO measloop

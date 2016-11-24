@@ -103,6 +103,17 @@ module EE_CFI_Datatypes
   !  10-Jun-2015 J. de Kloe adapt to end-of-mission date handling
   !  08-Jul-2015 J. de Kloe update some datetime constants
   !  09-Jul-2015 J. de Kloe implement function Compare_DateTimes
+  !  12-Oct-2015 J. de Kloe add fix for DateTime2String in case
+  !                         microseconds are exactly zero
+  !  08-Jan-2016 M. Rennie  Add FAdo23 for benefit of AUX_RBC version 3.2
+  !  17-Feb_2016 J. de Kloe small bugfix in get_time_difference
+  !  21-Jun-2016 J. de Kloe print missing in full for SetIntAul_or_missing
+  !  13-Jul-2016 J. de Kloe implement do_range_check for integers
+  !                         and NaN/Inf checks when reading/writing FAdoxy
+  !  22-Jul-2016 J. de Kloe implement workaround_allow_capitals
+  !                         in subroutine GetBoolXML
+  !  09-Aug-2016 J. de Kloe add optional workaround_long_path switch in
+  !                         GetIntAuc_from_xml_tree and GetFAdoxy_from_xml_tree
   !
   !  #]
   !  #[ Modules used
@@ -132,8 +143,10 @@ module EE_CFI_Datatypes
        read_IntAuc_from_bin_file => read_uns_int1_from_bin_file, &
        read_IntAus_from_bin_file => read_uns_int2_from_bin_file, &
        read_IntAul_from_bin_file => read_uns_int4_from_bin_file, &
-       write_FAdoxy_to_bin_file  => write_real8_to_bin_file,     &
-       read_FAdoxy_from_bin_file => read_real8_from_bin_file,    &
+       !write_FAdoxy_to_bin_file  => write_real8_to_bin_file,     &
+       !read_FAdoxy_from_bin_file => read_real8_from_bin_file,    &
+       write_real8_to_bin_file,     &
+       read_real8_from_bin_file,    &
        BufferedFile_type, &
        read_IntAus_from_buffbin_file => read_uns_int2_from_buffbin_file, &
        read_IntAul_from_buffbin_file => read_uns_int4_from_buffbin_file, &
@@ -157,7 +170,8 @@ module EE_CFI_Datatypes
   USE ErrorHandler, only: no_error, error_reading_file, error_writing_file, &
                           error_programming, error_xml, &
                           error_numerics_NaN_detected, &
-                          error_numerics_Inf_detected
+                          error_numerics_Inf_detected, &
+                          error_out_of_valid_range
   USE DateTimeMod, only: date_type, init_date, print_date, set_date, &
                          time_type, init_time, print_time, set_time, &
                          convert_int_to_date, convert_date_to_int,&
@@ -353,6 +367,7 @@ module EE_CFI_Datatypes
   integer, parameter :: maxlen_FAdo06  = 8  !        +.123456
   integer, parameter :: maxlen_FAdo14  = 7  !       +3.4567
   integer, parameter :: maxlen_FAdo22  = 6  !      +23.45
+  integer, parameter :: maxlen_FAdo23  = 7  !      +23.451
   integer, parameter :: maxlen_FAdo31  = 6  !     +123.4
   integer, parameter :: maxlen_FAdo32  = 7  !     +123.45
   integer, parameter :: maxlen_FAdo36  = 11 !     +123.456789
@@ -379,6 +394,9 @@ module EE_CFI_Datatypes
   !
   real(r8_), parameter :: minval_FAdo22  =  -99.99_r8_
   real(r8_), parameter :: maxval_FAdo22  =   99.99_r8_
+  !
+  real(r8_), parameter :: minval_FAdo23  =  -99.999_r8_
+  real(r8_), parameter :: maxval_FAdo23  =   99.999_r8_
   !
   real(r8_), parameter :: minval_FAdo31  = -999.9_r8_
   real(r8_), parameter :: maxval_FAdo31  =  999.9_r8_
@@ -414,6 +432,7 @@ module EE_CFI_Datatypes
   real(FAdoxy), parameter :: missing_indicator_FAdo06 = maxval_FAdo06
   real(FAdoxy), parameter :: missing_indicator_FAdo14 = maxval_FAdo14
   real(FAdoxy), parameter :: missing_indicator_FAdo22 = maxval_FAdo22
+  real(FAdoxy), parameter :: missing_indicator_FAdo23 = maxval_FAdo23
   real(FAdoxy), parameter :: missing_indicator_FAdo31 = maxval_FAdo31
   real(FAdoxy), parameter :: missing_indicator_FAdo32 = maxval_FAdo32
   real(FAdoxy), parameter :: missing_indicator_FAdo36 = maxval_FAdo36
@@ -426,6 +445,7 @@ module EE_CFI_Datatypes
   character(len=*), parameter :: format_FAdo06 = "(f8.6)"
   character(len=*), parameter :: format_FAdo14 = "(f7.4)"
   character(len=*), parameter :: format_FAdo22 = "(f6.2)"
+  character(len=*), parameter :: format_FAdo23 = "(f7.3)"
   character(len=*), parameter :: format_FAdo31 = "(f6.1)"
   character(len=*), parameter :: format_FAdo32 = "(f7.2)"
   character(len=*), parameter :: format_FAdo36 = "(f11.6)"
@@ -559,20 +579,122 @@ contains
   end function ee_bit_test_IntAus
     !  #]
   !---------------------------------------
-  subroutine GetBoolXML(str_value,value_bool,error_flag)
+  subroutine do_range_check(int_value, var_name, int_type, error_flag)
+    !  #[ check if the given number fits in the integer type
+    integer, intent(in) :: int_value
+    character(len=*), intent(in) :: var_name
+    character(len=*), intent(in) :: int_type
+    integer, intent(out) :: error_flag
+
+    ! local variables
+    logical :: problem_found
+    character(len=maxlen_IntAd) :: txt_int_value
+    
+    error_flag = no_error
+
+    problem_found = .false.
+    select case(int_type)
+    case('IntAuc')
+       if (int_value .lt. minval_IntAuc) problem_found = .true.
+       if (int_value .gt. maxval_IntAuc) problem_found = .true.
+    case('IntAc')
+       if (int_value .lt. minval_IntAc) problem_found = .true.
+       if (int_value .gt. maxval_IntAc) problem_found = .true.
+    case('IntAus')
+       if (int_value .lt. minval_IntAus) problem_found = .true.
+       if (int_value .gt. maxval_IntAus) problem_found = .true.
+    case('IntAs')
+       if (int_value .lt. minval_IntAs) problem_found = .true.
+       if (int_value .gt. maxval_IntAs) problem_found = .true.
+    case('IntAul')
+       if (int_value .lt. minval_IntAul) problem_found = .true.
+       ! this check is a bit silly, since default integers cannot hold this
+       ! max value, but then it doesn't hurt and you never know if defaults
+       ! will change in the future
+       if (int_value .gt. maxval_IntAul) problem_found = .true.
+    case('IntAl')
+       ! these 2 checks are a bit silly, since default integers are identical
+       ! to our IntAl type at the moment,
+       ! but then it doesn't hurt and you never know if defaults
+       ! will change in the future
+       if (int_value .lt. minval_IntAl) problem_found = .true.
+       if (int_value .gt. maxval_IntAl) problem_found = .true.
+    case('IntAd')
+       ! these 2 checks are a bit silly, since default integers cannot hold
+       ! these min and max values,
+       ! but then it doesn't hurt and you never know if defaults
+       ! will change in the future
+       if (int_value .lt. minval_IntAd) problem_found = .true.
+       if (int_value .gt. maxval_IntAd) problem_found = .true.
+    case default
+       call logmsg(log_error, 'ERROR in do_range_check: '//&
+            'range checking is only implemented for these integer types: '//&
+            'IntAuc, IntAc, IntAus, IntAs, IntAul, IntAl, IntAd. '//&
+            ' Requested integer kind is ['//trim(int_type)//'].'//&
+            ' Maybe you forgot the capital I or A?')
+       error_flag = error_programming
+       return
+    end select
+
+    if (problem_found) then
+       write(txt_int_value, *, err=999) int_value
+       call logmsg(log_error, 'ERROR in do_range_check: '//&
+            'cannot store the given integer '//trim(adjustl(txt_int_value))//&
+            ' in the given integer field of type '//trim(int_type)//&
+            ' for variable: '//trim(var_name))
+       error_flag = error_out_of_valid_range
+       return
+    end if
+
+    return
+
+999 call logmsg(log_error, 'ERROR in do_range_check: '//&
+         'could not convert integer int_value to a text variable.')
+    error_flag = error_programming
+    return
+    
+  end subroutine do_range_check
+    !  #]
+  !---------------------------------------
+  subroutine GetBoolXML(str_value,value_bool,error_flag, &
+                        workaround_allow_capitals)
     !  #[
     character(len=maxlen_BoolXML), intent(in)  :: str_value
     logical,                       intent(out) :: value_bool
     integer,                       intent(out) :: error_flag
+    ! a workaround needed for the AUX_MRC file
+    logical, optional, intent(in) :: workaround_allow_capitals
 
+    ! local variable
+    logical :: good_format
+    
     error_flag = no_error
-
+    good_format = .false.
+    
     select case(str_value)
-    case("False")
+    case("False") 
        value_bool = .false.
+       good_format = .true.
     case("True")
        value_bool = .true.
-    case default
+       good_format = .true.
+    case("FALSE")
+       if (present(workaround_allow_capitals)) then
+          if (workaround_allow_capitals) then
+             value_bool = .false.
+             good_format = .true.
+          end if
+       end if
+    case("TRUE")
+       if (present(workaround_allow_capitals)) then
+          if (workaround_allow_capitals) then
+             value_bool = .true.
+             good_format = .true.
+          end if
+       end if
+    end select
+
+    if (.not. good_format) then
        call logmsg(log_error,"ERROR in GetBoolXML: "//&
             "Conversion from string to type Boolean failed "//&
             "for string: ["//trim(str_value)//&
@@ -580,7 +702,7 @@ contains
              SignalFatalError = .true.,FatalError=error_reading_file)
        value_bool = .false.
        return
-    end select
+    end if
 
   end subroutine GetBoolXML
     !  #]
@@ -1280,7 +1402,7 @@ contains
     ! here, since for the fortran compier IntAul and IntAd are identical
     ! since they are both mapped onto the i8_ 8 byte integer type.
     IF (value_IntAul .eq. missing_indicator_IntAul) THEN
-       str_value = "[miss]"
+       str_value = "[missing]"
     ELSE
        call SetIntAul(value_IntAul,str_value,error_flag)
        if (error_flag .ne. no_error) return
@@ -1401,7 +1523,7 @@ contains
 
   end subroutine SetIntAusFlags
     !  #]
-
+  !---------------------------------------
   subroutine Do_NaN_Inf_Check(value_FAdoxy,error_flag)
     !  #[
     real(FAdoxy), intent(in)  :: value_FAdoxy
@@ -1424,6 +1546,57 @@ contains
 
   end subroutine Do_NaN_Inf_Check
     !  #]
+  subroutine write_FAdoxy_to_bin_file(fileunit, inp_value, error_flag)
+    !  #[ write a FAdoxy to file
+    TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
+    real(r8_),                          intent(in)  :: inp_value
+    integer,                            intent(out) :: error_flag
+
+    error_flag = no_error
+    
+    call Do_NaN_Inf_Check(inp_value, error_flag)
+    if (error_flag .ne. no_error) then
+       call logmsg(log_error, "ERROR in write_FAdoxy_to_bin_file: "//&
+            "writing NaN or Inf values is not supported. "//&
+            "Their occurrence probably indicates a bug elsewhere "//&
+            "in the L2BC software. "//&
+            "Please report this problem to the L2B development team.")
+       return
+    end if
+    
+    call write_real8_to_bin_file(fileunit, inp_value, error_flag)
+    
+  end subroutine write_FAdoxy_to_bin_file
+    !  #]
+  subroutine read_FAdoxy_from_bin_file(fileunit, outp_value, error_flag)
+    !  #[ read a FAdoxy from file
+    TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
+    real(r8_),                          intent(out) :: outp_value
+    integer,                            intent(out) :: error_flag
+
+    error_flag = no_error
+
+    call read_real8_from_bin_file(fileunit, outp_value, error_flag)
+    if (error_flag .ne. no_error) return
+    
+    call Do_NaN_Inf_Check(outp_value, error_flag)
+    if (error_flag .ne. no_error) then
+       call logmsg(log_error, "ERROR in read_FAdoxy_from_bin_file: "//&
+            "a NaN or Inf value has been detected while reading a FAdoxy "//&
+            "field from an input file. NaN and Inf values are not "//&
+            "supported by the L2BP software, and are not expected to be "//&
+            "present in the input files to the L2BP. "//&
+            "Their occurrence probably indicates a bug "//&
+            "in the software that produced this input file. "//&
+            "Please report this problem to the L2B development team, "//&
+            "together with a copy of the problematic input file and a "//&
+            "description how this input file was generated or obtained.")
+       return
+    end if
+    
+  end subroutine read_FAdoxy_from_bin_file
+    !  #]
+  !---------------------------------------
   subroutine SetFAdoxy(value_FAdoxy,x,y,str_value,error_flag)
     !  #[
     real(FAdoxy),     intent(in)  :: value_FAdoxy
@@ -2569,6 +2742,7 @@ contains
          DateTimeMissing(datetime2)      ) then
        ! set to missing and return
        time_step = missing_indicator_real_r8
+       return
     end if
 
     ! calc. how many seconds should be added to datetime1 to get datetime2
@@ -2595,7 +2769,11 @@ contains
     if (present(delta)) delta_value = delta
 
     time_difference = get_time_difference(datetime1,datetime2)
-
+    if (missing_real(time_difference)) then
+       equal=.false.
+       return
+    end if
+    
     equal = .true.
     if (abs(time_difference) .gt. delta_value) equal=.false.
     
@@ -2788,18 +2966,30 @@ contains
     date = Get_Date_from_DateTime(DateTime)
     time = Get_Time_from_DateTime(DateTime)
 
-    ! round downwards to whole seconds (needed for FH%Validity_Period fields)
-    if (present(round_floor)) then
-       if (round_floor) then
-          time%second = floor(time%second)
+    if (DateTime%microseconds .eq. 0) then
+       ! note that rounding may give a wrong result for round_floor or
+       ! round_ceil if the input microseconds count is already exactly
+       ! zero, because of numerical inprecision in the underlying
+       ! 8 byte real used by the time_type that results from
+       ! the Get_Time_from_DateTime() call.
+       ! So for this case, bypass the Get_Time_from_DateTime() call
+       ! and directly convert the seconds field in DateTime
+       ! to a time variable.
+       time = convert_real_to_time(real(DateTime%seconds,r8_))
+    else
+       ! round downwards to whole seconds (needed for FH%Validity_Period fields)
+       if (present(round_floor)) then
+          if (round_floor) then
+             time%second = floor(time%second)
+          end if
        end if
-    end if
-
-    ! round upwards to whole seconds (needed for FH%Validity_Period fields)
-    if (present(round_ceil)) then
-       if (round_ceil) then
-          call increment_datetime(date,time,1._r8_)
-          time%second = floor(time%second)
+       
+       ! round upwards to whole seconds (needed for FH%Validity_Period fields)
+       if (present(round_ceil)) then
+          if (round_ceil) then
+             call increment_datetime(date,time,1._r8_)
+             time%second = floor(time%second)
+          end if
        end if
     end if
 
@@ -3513,12 +3703,15 @@ contains
   !---------------------------------------
   ! some helper routines for conversion and checking
   !-----------------------------------------------------
-  subroutine GetBoolean_from_xml_tree(xml_tree,xml_path,b,error_flag)
+  subroutine GetBoolean_from_xml_tree(xml_tree,xml_path,b,error_flag, &
+                                      workaround_allow_capitals)
     !  #[
     TYPE(xml_node_type),        pointer     :: xml_tree
     character(len=*),           intent(in)  :: xml_path
     logical,                    intent(out) :: b
     integer,                    intent(out) :: error_flag
+    ! a workaround needed for the AUX_MRC file
+    logical, optional, intent(in) :: workaround_allow_capitals
 
     ! local variables
     character(len=max_str_len)  :: text
@@ -3541,18 +3734,20 @@ contains
     end if
 
     ! get the boolean value from the string
-    call GetBoolXml(text,b,error_flag)
+    call GetBoolXml(text,b,error_flag,workaround_allow_capitals)
     IF (error_flag .ne. no_error) return
 
   end subroutine GetBoolean_from_xml_tree
     !  #]
-  subroutine GetIntAuc_from_xml_tree(xml_tree,xml_path,i,error_flag,unit)
+  subroutine GetIntAuc_from_xml_tree(xml_tree,xml_path,i,error_flag,unit,&
+                                     workaround_long_path)
     !  #[
     TYPE(xml_node_type),        pointer     :: xml_tree
     character(len=*),           intent(in)  :: xml_path
     integer(IntAuc),            intent(out) :: i
     integer,                    intent(out) :: error_flag
     character(len=*), optional, intent(in)  :: unit
+    logical,          optional, intent(in)  :: workaround_long_path
 
     ! local variables
     character(len=max_str_len)  :: text
@@ -3562,7 +3757,8 @@ contains
     i = missing_indicator_IntAuc
 
     ! get the string value from the xml_tree
-    call xml_node_get_string(xml_tree,xml_path,text,error_flag)
+    call xml_node_get_string(xml_tree,xml_path,text,error_flag, &
+                             workaround_long_path=workaround_long_path)
     IF (error_flag .ne. no_error) return
     text = check_length_xml_item(text,xml_path,&
                                  maxlen_IntAuc,"GetIntAuc_from_xml_tree")
@@ -3580,7 +3776,8 @@ contains
 
     IF (present(unit)) THEN
        ! check if we have the expected physical "unit" 
-       call Check_Unit_from_xml_tree(xml_tree,xml_path,unit,error_flag)
+       call Check_Unit_from_xml_tree(xml_tree,xml_path,unit,error_flag,&
+                                     workaround_long_path=workaround_long_path)
        IF (error_flag .ne. no_error) return
     END IF
 
@@ -3746,14 +3943,16 @@ contains
 
   end subroutine GetIntAul_from_xml_tree
     !  #]
-  subroutine GetFAdoxy_from_xml_tree(xml_tree,xml_path,x,error_flag,unit)
+  subroutine GetFAdoxy_from_xml_tree(xml_tree, xml_path, x, error_flag, &
+                                     unit, workaround_long_path)
     !  #[
     TYPE(xml_node_type),        pointer     :: xml_tree
     character(len=*),           intent(in)  :: xml_path
     real(FAdoxy),               intent(out) :: x
     integer,                    intent(out) :: error_flag
     character(len=*), optional, intent(in)  :: unit
-
+    logical,          optional, intent(in)  :: workaround_long_path
+    
     ! local variables
     character(len=max_str_len)  :: text
 
@@ -3762,7 +3961,8 @@ contains
     x = missing_indicator_FAdoxy
 
     ! get the string value from the xml_tree
-    call xml_node_get_string(xml_tree,xml_path,text,error_flag)
+    call xml_node_get_string(xml_tree,xml_path,text,error_flag, &
+                             workaround_long_path=workaround_long_path)
     IF (error_flag .ne. no_error) return
     text = check_length_xml_item(text,xml_path,&
                                  maxlen_FAdoxy,"GetFAdoxy_from_xml_tree")
@@ -3780,7 +3980,8 @@ contains
 
     IF (present(unit)) THEN
        ! check if we have the expected physical "unit" 
-       call Check_Unit_from_xml_tree(xml_tree,xml_path,unit,error_flag)
+       call Check_Unit_from_xml_tree(xml_tree,xml_path,unit,error_flag, &
+                                     workaround_long_path=workaround_long_path)
        IF (error_flag .ne. no_error) return
     END IF
 
@@ -3788,14 +3989,15 @@ contains
     !  #]
   subroutine Check_Unit_from_xml_tree(xml_tree,xml_path,&
                                       expected_unit, error_flag, &
-                                      warn_only)
+                                      warn_only, workaround_long_path)
     !  #[
     TYPE(xml_node_type), pointer     :: xml_tree
     character(len=*),    intent(in)  :: xml_path
     character(len=*),    intent(in)  :: expected_unit
     integer,             intent(out) :: error_flag
     logical, optional,   intent(in)  :: warn_only
-
+    logical, optional,   intent(in)  :: workaround_long_path
+    
     ! local variables
     character(len=max_str_len)  :: attr_value
     logical :: do_warn_only
@@ -3807,8 +4009,8 @@ contains
 
     ! check if we have the expected physical "unit" 
     call xml_tree_read_string_attribute(xml_tree,xml_path,"unit",&
-                                        attr_value,error_flag, &
-                                        silent=.true.)
+                       attr_value,error_flag, silent=.true., &
+                       workaround_long_path=workaround_long_path)
     if (error_flag .ne. no_error) then
        if (do_warn_only) then
           ! ignore this error, only warn about it

@@ -41,7 +41,7 @@ character(LEN=15), intent(in)  :: mode
 character(LEN=3), intent(in)   :: cpress
 
 character(LEN=80)              :: optfile
-character(LEN=2000)            :: cdummy
+character(LEN=3000)            :: cdummy
 character(LEN=3)               :: citm, ciitm
 character(LEN=20)              :: cuser_flags(5), ckey
 
@@ -205,12 +205,12 @@ logical                        :: llairs, lliasi, llcris
 
     write(cdummy,*) nlevs
     write(30,*)   "NSELECT=",trim(ADJUSTL(cdummy))
-    write(cdummy,'(400(I4,1X))') (levels(il), il=1,nlevs)
+    write(cdummy,'(500(I4,1X))') (levels(il), il=1,nlevs)
     write(30,'('' ISEL_CHAN='',3A)') "'",trim(ADJUSTL(cdummy)),"'"
     if (trim(cpress)=="yes") then
-      write(cdummy,'(400(I6,1X))') (int(pres_top(il)),il=1,sta(idx)%nbbin)
+      write(cdummy,'(500(I6,1X))') (int(pres_top(il)),il=1,sta(idx)%nbbin)
       write(30,'('' set -A PRES_T '',A)') trim(ADJUSTL(cdummy))
-      write(cdummy,'(400(I6,1X))') (int(pres_bot(il)),il=1,sta(idx)%nbbin)
+      write(cdummy,'(500(I6,1X))') (int(pres_bot(il)),il=1,sta(idx)%nbbin)
       write(30,'('' set -A PRES_B '',A)') trim(ADJUSTL(cdummy))
     endif
 

@@ -1,6 +1,6 @@
 SUBROUTINE tslotindex(KPOOLNO,KANDAT,KANTIM,KNUMTSL,KTSL)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE yomdb
@@ -21,19 +21,16 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: IDATOB(:), ITIMOB(:), ITSLOT(:)
 logical           , ALLOCATABLE :: flag60sec(:) ! Sigh ...!
 INTEGER(KIND=JPIM)              :: IREP, INFO(4), J
 INTEGER(KIND=JPIM)              :: IHH, IMM, ISS, ilen, irows, icols
-REAL(KIND=JPRB)                 :: ZINFO(0)
 INTEGER(KIND=JPIM)              :: iret, ihandle, rc
 logical                         :: LLhas_index = .FALSE.
-REAL(KIND=JPRB)                 :: ZHOOK_HANDLE
+REAL(KIND=JPRD)                 :: ZHOOK_HANDLE
 
 #include "openmp_obs.h"
 
 !-- Get time and date records from already stored HDR-table
 IF (LHOOK) CALL DR_HOOK('TSLOTINDEX',0,ZHOOK_HANDLE)
 IREP = 0
-CALL GETDB('DATE_AND_TIME', 0, IREP, &
- & INFO, 0, ZINFO, 0, &
- & -1, -1, KPOOLNO, MDIDB, MDIDB, MDIDB) 
+CALL GETDB('DATE_AND_TIME', 0, IREP, INFO, 0, -1, -1, KPOOLNO, MDIDB, MDIDB, MDIDB) 
 !*AFwrite(0,*) 'IREP-1 = ', IREP
  if (IREP > 0 ) then
 ALLOCATE(IDATOB(IREP))
@@ -46,8 +43,7 @@ DO J=1,IREP
   ITSLOT(J) = 0
   flag60sec(J) = .FALSE.
 ENDDO
-CALL PUTDB('DATE_AND_TIME', 0, IREP, &
- & INFO, 0, ZINFO, 0) 
+CALL PUTDB('DATE_AND_TIME', 0, IREP, INFO, 0) 
 !*AFwrite(0,*) 'IREP-2 = ', IREP
 
 !-- Fix a known problem, when seconds have value of 60 sec (valid range : 0..59)

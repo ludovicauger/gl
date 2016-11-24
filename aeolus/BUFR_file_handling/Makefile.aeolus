@@ -15,6 +15,7 @@
 # 20-Mar-2014 J. de Kloe  add thinlayer dependency and rename                #
 #                         L2BC_bufr2ee to L2B_bufr2ee                        #
 # 31-Mar-2014 J. de Kloe  remove obsolete files                              #
+# 03-Aug-2015 J. de Kloe  check if verify dir exists before cleaning it      #
 #                                                                            #
 #----------------------------------------------------------------------------#
 
@@ -91,7 +92,7 @@ DEP_OBJECTS = $(OBJECTS_SUPPORT) \
               $(OBJECTS_KVT_MODULE) \
               $(OBJECTS_DIRECTBINARYIO)
 
-OBJECTS1    = L1B_BufrUtil.o bufrwrapper.o \
+OBJECTS1    = l1b_bufrutil.o bufrwrapper.o \
               adm_bufr_descr_codes.o $(DEP_OBJECTS) \
               bufr_ee_code_tables.o \
               verify_bufr_interface.o
@@ -160,7 +161,7 @@ $(EXECUTABLE4).o: $(EXECUTABLE4).F90 $(OBJECTS4)
 
 $(EXECUTABLE5).o: $(EXECUTABLE5).F90 $(OBJECTS5)
 
-L1B_BufrUtil.o: L1B_BufrUtil.F90 adm_bufr_descr_codes.o \
+l1b_bufrutil.o: l1b_bufrutil.F90 adm_bufr_descr_codes.o \
                 bufrwrapper.o bufr_ee_code_tables.o $(DEP_OBJECTS)
 
 bufr_ee_hdr.o: bufr_ee_hdr.F90 bufrwrapper.o adm_bufr_descr_codes.o \
@@ -241,7 +242,7 @@ clean:
 	@$(RM) $(RMFLAGS)  *~
 	@$(RM) $(RMFLAGS)  config options
 	@$(RM) $(RMFLAGS)  verify/*
-	@rmdir verify
+	@-if [ -e verify ] ; then ( rmdir verify; ); fi
 	@$(RM) $(RMFLAGS) $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3)
 	@$(RM) $(RMFLAGS) $(EXECUTABLE4) $(EXECUTABLE5)
 # $(EXECUTABLE6)

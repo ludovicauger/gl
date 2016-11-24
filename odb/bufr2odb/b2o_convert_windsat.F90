@@ -13,12 +13,13 @@ real(kind=b2o_double), pointer :: body(:,:)
 real(kind=b2o_double), pointer :: errstat(:,:)
 real(kind=b2o_double), pointer :: sat(:,:)
 real(kind=b2o_double), pointer :: rad(:,:)
+real(kind=b2o_double), pointer :: rad_body(:,:)
 
 real(kind=b2o_double) :: lat, lon
 integer(kind=b2o_int) :: satid
 integer(kind=b2o_int) :: date, time
 integer(kind=b2o_int), parameter :: channels = 16
-integer(kind=b2o_int) :: iobs, jobs, k
+integer(kind=b2o_int) :: iobs, jobs, k, k_band
 character(len=16) :: statid
 
 real(kind=b2o_double) :: ZHOOK_HANDLE
@@ -33,6 +34,7 @@ hdr => b2o_use_table(handle, "hdr")
 sat => b2o_use_table(handle, "sat")
 rad => b2o_use_table(handle, "radiance")
 body => b2o_use_table(handle, "body")
+rad_body => b2o_use_table(handle, "radiance_body")
 errstat => b2o_use_table(handle, "errstat")
 
 iobs = 0
@@ -63,6 +65,7 @@ subset_loop: do while (b2o_next_subset(handle))
   hdr(iobs,i_numlev) = channels
   hdr(iobs,i_sensor) = 30 ! RTTOV id for windsat
 
+  k_band = 0
   channel_loop: do k = 1, channels
 
     jobs = jobs + 1
@@ -71,6 +74,16 @@ subset_loop: do while (b2o_next_subset(handle))
     body(jobs,j_vertco_type) = g_tovs_cha
     body(jobs,j_press) = b2o_get_real(handle, 005042, rank=k)
     body(jobs,j_obsvalue) = b2o_get_real(handle, 012201, rank=k) ! brightness temperature
+
+    if(mod(k,2) == 1) then
+      ! Nasty compact logic to map windsat channels to frequency band:
+      if(k /= 5 .and. k /= 9 .and. k /= 15) then
+        k_band=k_band+1
+      endif
+    endif
+
+    ! Zenith angle, per frequency band.
+    rad_body(jobs,idx_radbody%r_zenith_by_channel) = b2o_get_real(handle, 025081, rank=k_band)
 
   end do channel_loop
 

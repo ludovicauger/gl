@@ -21,12 +21,15 @@ J. de Kloe         11-Nov-2011   Updated L1B filename
 J. de Kloe         16-Apr-2014   Software_version 02.10
 J. de Kloe         03-Nov-2014   Add Baseline parameter
 M. Rennie          19-Feb-2015   Software_version 02.20
+J. de Kloe         19-Feb-2015   Software_version 02.30
+J. de Kloe         08-Jun-2016   Updated AUX_MET filename
+J. de Kloe         18-Jul-2016   Updated AUX_CAL filename
 
 ==========================================================================-->
 <Ipf_Job_Order xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="JobOrder.xsd">
    <Ipf_Conf>
       <Processor_Name>AE_L1B_L2B_WIND</Processor_Name>
-      <Version>02.20</Version>
+      <Version>02.30</Version>
       <Order_Type>RPRO</Order_Type>
       <Stdout_Log_Level>DEBUG</Stdout_Log_Level>
       <Stderr_Log_Level>NOOP</Stderr_Log_Level> <!-- Warning: non-standard level to prevent duplicate log messages on the console while testing -->
@@ -49,7 +52,7 @@ M. Rennie          19-Feb-2015   Software_version 02.20
    <List_of_Ipf_Procs count="2">
       <Ipf_Proc> <!-- Level 2B Processor Task -->
          <Task_Name>IPF2B_L1B_L2B</Task_Name>
-         <Task_Version>02.20</Task_Version>
+         <Task_Version>02.30</Task_Version>
          <Breakpoint>
             <List_of_Brk_Files count="0"></List_of_Brk_Files>
          </Breakpoint>
@@ -86,13 +89,13 @@ M. Rennie          19-Feb-2015   Software_version 02.20
                <File_Type>AUX_MET_12</File_Type>
                <File_Name_Type>Stem</File_Name_Type>
                <List_of_File_Names count="1">
-                  <File_Name>../../input_data/l1b_current_version/Test_TN3_1_0105/AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001</File_Name>
+                  <File_Name>../../input_data/l1b_current_version/Test_TN3_1_0105/AE_OPER_AUX_MET_12_20041201T000000_20041201T003000_0001</File_Name>
                </List_of_File_Names>
                <List_of_Time_Intervals count="1">
                   <Time_Interval>
                      <Start>20011002_000000000000</Start>
                      <Stop>20021002_000441000000</Stop>
-                     <File_Name>../../input_data/l1b_current_version/Test_TN3_1_0105/AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001</File_Name>
+                     <File_Name>../../input_data/l1b_current_version/Test_TN3_1_0105/AE_OPER_AUX_MET_12_20041201T000000_20041201T003000_0001</File_Name>
                   </Time_Interval>
                </List_of_Time_Intervals>
             </Input>
@@ -128,13 +131,13 @@ M. Rennie          19-Feb-2015   Software_version 02.20
                <File_Type>AUX_CAL_L2</File_Type>
                <File_Name_Type>Stem</File_Name_Type>
                <List_of_File_Names count="1">
-                  <File_Name>../../input_data/aux_cal/AE_TEST_AUX_CAL_L2_20071002T000000_20171002T000000_0001</File_Name>
+                  <File_Name>../../input_data/aux_cal/AE_TEST_AUX_CAL_L2_20101002T000000_20101002T002912_0001</File_Name>
                </List_of_File_Names>
                <List_of_Time_Intervals count="1">
                   <Time_Interval>
                      <Start>20011002_000000000000</Start>
-                     <Stop>20021002_000441000000</Stop>
-                     <File_Name>../../input_data/aux_cal/AE_TEST_AUX_CAL_L2_20071002T000000_20171002T000000_0001</File_Name>
+                     <Stop>20221002_000441000000</Stop>
+                     <File_Name>../../input_data/aux_cal/AE_TEST_AUX_CAL_L2_20101002T000000_20101002T002912_0001</File_Name>
                   </Time_Interval>
                </List_of_Time_Intervals>
             </Input>

@@ -27,7 +27,6 @@ integer(kind=b2o_int) :: n_variables
 integer(kind=b2o_int) :: rdbflag
 integer(kind=b2o_int) :: iobs, jobs
 integer(kind=b2o_int) :: d_t2m, d_td2m, d_tsts, d_dd, d_ff
-logical :: has_bias
 character(len=16) :: statid
 
 real(kind=b2o_double) :: ZHOOK_HANDLE
@@ -222,14 +221,13 @@ subroutine set_variable(handle, descriptor, varno, obsvalue, ppcode, bias, offse
     ppcode_ = 0
     offset_ = 0
     rdbflag = 0
-    obsvalue_ = -nvind
 
     if (present(ppcode)) ppcode_ = ppcode
+    if (present(offset)) offset_ = offset
 
     if (present(obsvalue)) then
         obsvalue_ = obsvalue
-    else if (descriptor /= 0) then
-        if (present(offset)) offset_ = offset
+    else
         call b2o_get_rdbflag(handle, descriptor, 12, rdbflag, offset_)
         obsvalue_ = b2o_get_real(handle, descriptor, offset_)
     end if

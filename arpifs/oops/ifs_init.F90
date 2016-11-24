@@ -55,11 +55,11 @@ CLINE='----------------------------------'
 
 CNMEXP = CDEXPV
 
-NPROC=MPL_NPROC()
-MYPROC = MPL_MYRANK()
-
 !*    Determine if message passing or shared memory version is used
 CALL SUMPINI
+
+NPROC=MPL_NPROC()
+MYPROC=MPL_MYRANK()
 
 !*    Initialize YOMLUN (sets up NULOUT and other constatns)
 CALL SULUN

@@ -333,38 +333,49 @@ IF (KTILE  ==  4) THEN
       ZQWEVAP=RQWEVAP
     ENDIF
 
-    ZF2LP1  =  ZQWEVAP*ZWROOTL
-    ZF2LP15 = (ZWROOTL5-ZWPWP)*ZQWEVAP
-    IF (ZF2LP15 < 1.0_JPRB) THEN
-      ZF2LP2  = ZF2LP1
-      ZF2LP25 = ZF2LP15
+    IF (PTSAM1M5(JL,1) <= RTT ) THEN
+!   if first soil layer temperature is freezing then shutdown transpiration
+
+      ZF2L=0.0_JPRB
+      ZF2L5=RCEPSW
+
+      ZF2H=0.0_JPRB
+      ZF2H5=RCEPSW
     ELSE
-      ZF2LP2  = 0.0_JPRB
-      ZF2LP25 = 1.0_JPRB
+      ZF2LP1  =  ZQWEVAP*ZWROOTL
+      ZF2LP15 = (ZWROOTL5-ZWPWP)*ZQWEVAP
+      IF (ZF2LP15 < 1.0_JPRB) THEN
+        ZF2LP2  = ZF2LP1
+        ZF2LP25 = ZF2LP15
+      ELSE
+        ZF2LP2  = 0.0_JPRB
+        ZF2LP25 = 1.0_JPRB
+      ENDIF
+      IF (ZF2LP25 > RCEPSW) THEN
+        ZF2L  = ZF2LP2
+        ZF2L5 = ZF2LP25
+      ELSE
+        ZF2L  = 0.0_JPRB
+        ZF2L5 = RCEPSW
+      ENDIF
+      ZF2HP1  =  ZQWEVAP*ZWROOTH
+      ZF2HP15 = (ZWROOTH5-ZWPWP)*ZQWEVAP
+      IF (ZF2HP15 < 1.0_JPRB) THEN
+        ZF2HP2  = ZF2HP1
+        ZF2HP25 = ZF2HP15
+      ELSE
+        ZF2HP2  = 0.0_JPRB
+        ZF2HP25 = 1.0_JPRB
+      ENDIF
+      IF (ZF2HP25 > RCEPSW) THEN
+        ZF2H  = ZF2HP2
+        ZF2H5 = ZF2HP25
+      ELSE
+        ZF2H  = 0.0_JPRB
+        ZF2H5 = RCEPSW
+      ENDIF
     ENDIF
-    IF (ZF2LP25 > RCEPSW) THEN
-      ZF2L  = ZF2LP2
-      ZF2L5 = ZF2LP25
-    ELSE
-      ZF2L  = 0.0_JPRB
-      ZF2L5 = RCEPSW
-    ENDIF
-    ZF2HP1  =  ZQWEVAP*ZWROOTH
-    ZF2HP15 = (ZWROOTH5-ZWPWP)*ZQWEVAP
-    IF (ZF2HP15 < 1.0_JPRB) THEN
-      ZF2HP2  = ZF2HP1
-      ZF2HP25 = ZF2HP15
-    ELSE
-      ZF2HP2  = 0.0_JPRB
-      ZF2HP25 = 1.0_JPRB
-    ENDIF
-    IF (ZF2HP25 > RCEPSW) THEN
-      ZF2H  = ZF2HP2
-      ZF2H5 = ZF2HP25
-    ELSE
-      ZF2H  = 0.0_JPRB
-      ZF2H5 = RCEPSW
-    ENDIF
+
     ZF2BP1  = ZLIQ(JL,1)*ZQWEVAP
     ZF2BP15 = (ZLIQ5(JL,1)-ZWPWP)*ZQWEVAP
     IF (ZF2BP15 < 1.0_JPRB) THEN

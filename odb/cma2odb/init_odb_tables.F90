@@ -1,6 +1,6 @@
 SUBROUTINE INIT_ODB_TABLES(YDDIMV)
 USE YOMDIMV, ONLY :  TDIMV
-USE PARKIND1 , ONLY : JPIM, JPRB
+USE PARKIND1 , ONLY : JPIM, JPRD
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMVAR   , ONLY : LCLDSINK, LMONITOR_OBSTATFC
 USE YOMCOCTP , ONLY : NSSMI, NGTHRB, NGBRAD, NDWLPCD, NLIDAR, NRAINGG
@@ -18,16 +18,15 @@ TYPE(TDIMV), INTENT(IN)         :: YDDIMV
 INTEGER(KIND=JPIM)              :: IHANDLE, NMYPOOLS, JPOOL, IPOOLNO, J, JUP
 INTEGER(KIND=JPIM)              :: IRET, IVERSION
 INTEGER(KIND=JPIM)              :: INFO(4)
-REAL(KIND=JPRB)                 :: ZINFO(0)
 INTEGER(KIND=JPIM), ALLOCATABLE :: MYPOOLS(:)
-REAL(KIND=JPRB)                 :: ZHOOK_HANDLE
+REAL(KIND=JPRD)                 :: ZHOOK_HANDLE
 CHARACTER(LEN=1)                :: CLAUX
 CHARACTER(LEN=20)               :: CLENV
 INTEGER(KIND=JPIM)              :: ISIZE, IOFFSET, ILEN, RC, IROWS, ICOLS, IRAD, IAEOLUS_HDR, IHDR, IBODY, IMXUPD, IDESC
 LOGICAL                         :: LLAUXILIARY_PRESENT, LLTABLE_PRESENT, LLGBRAD, LLSSMI, LLNGTHRB, LLRAINGG
 CHARACTER(LEN=64)               :: CLTBLNAME
 INTEGER(KIND=JPIM)              :: NMXFCDIAG, IFCDIAG
-REAL(KIND=JPRB), ALLOCATABLE    :: BODY_LINKS(:,:)
+REAL(KIND=JPRD), ALLOCATABLE    :: BODY_LINKS(:,:)
 CHARACTER(LEN=64)               :: COLNAME(2)
 INTEGER(KIND=JPIM)              :: COLIDX(2), IDX_LEN_BODY, IDX_OFFSET_BODY
 INTEGER                         :: NLEV
@@ -61,8 +60,7 @@ DO JPOOL=1,NMYPOOLS  ! each MPI processor owns several pools in the merged ECMA 
 ! We update aeolus_hdr links
     IRET = 0
     IVERSION=3
-    CALL GETDB('INIT_TABLES', IVERSION, IAEOLUS_HDR, INFO, 0, ZINFO, 0, &
-            & -1, -1, IPOOLNO, -1, -1, -1)
+    CALL GETDB('INIT_TABLES', IVERSION, IAEOLUS_HDR, INFO, 0, -1, -1, IPOOLNO, -1, -1, -1)
     IF (IAEOLUS_HDR>0) THEN
 ! We assume we have aeolus_hdr and we just update the links
       IOFFSET=0
@@ -71,7 +69,7 @@ DO JPOOL=1,NMYPOOLS  ! each MPI processor owns several pools in the merged ECMA 
         ROBHDR(J, MLNK_AEOLUS_HDR2AEOLUS_L2C(2)) =  1 ! length
         IOFFSET = IOFFSET +  1 
       ENDDO
-      CALL PUTDB('INIT_TABLES', IVERSION, IRET, INFO, 0, ZINFO, 0)
+      CALL PUTDB('INIT_TABLES', IVERSION, IRET, INFO, 0)
      
 ! we create aeolus_l2c table (aeolus_hdr-like table)
       RC = ODB_GETSIZE(IHANDLE, '@aeolus_l2c', IROWS, ICOLS, POOLNO=IPOOLNO)
@@ -87,8 +85,7 @@ DO JPOOL=1,NMYPOOLS  ! each MPI processor owns several pools in the merged ECMA 
 ! Only need the aeolus_auxmet table to be added
     IRET = 0
     IVERSION=3
-    CALL GETDB('INIT_TABLES', IVERSION, IAEOLUS_HDR, INFO, 0, ZINFO, 0, &
-            & -1, -1, IPOOLNO, -1, -1, -1)
+    CALL GETDB('INIT_TABLES', IVERSION, IAEOLUS_HDR, INFO, 0, -1, -1, IPOOLNO, -1, -1, -1)
     IF (IAEOLUS_HDR>0) THEN
 ! We assume we have aeolus_hdr and we just update the links
       IOFFSET=0
@@ -97,7 +94,7 @@ DO JPOOL=1,NMYPOOLS  ! each MPI processor owns several pools in the merged ECMA 
         ROBHDR(J, MLNK_AEOLUS_HDR2AEOLUS_AUXMET(2)) = NFLEVG + 1 ! length
         IOFFSET = IOFFSET + NFLEVG + 1 ! + 1 for the surface
       ENDDO
-      CALL PUTDB('INIT_TABLES', IVERSION, IRET, INFO, 0, ZINFO, 0)
+      CALL PUTDB('INIT_TABLES', IVERSION, IRET, INFO, 0)
 
 ! We create aeolus_auxmet table to be filled later
       RC = ODB_GETSIZE(IHANDLE, '@aeolus_auxmet', IROWS, ICOLS, POOLNO=IPOOLNO)
@@ -128,8 +125,7 @@ DO JPOOL=1,NMYPOOLS  ! each MPI processor owns several pools in the merged ECMA 
 ! For codetype=NGTHRB (210)
   IRET = 0
   IVERSION = 1
-  CALL GETDB('INIT_TABLES', IVERSION, IRET, INFO, 0, ZINFO, 0, &
-            & -1, -1, IPOOLNO, -1, NGTHRB, -1)
+  CALL GETDB('INIT_TABLES', IVERSION, IRET, INFO, 0, -1, -1, IPOOLNO, -1, NGTHRB, -1)
 
   LLNGTHRB = (IRET > 0)
 
@@ -142,13 +138,12 @@ DO JPOOL=1,NMYPOOLS  ! each MPI processor owns several pools in the merged ECMA 
       ROBHDR(J, MLNK_RADIANCE2CLOUD_SINK(2)) = ROBSU(J, MLNK_HDR2SAT(2)) ! length
     ENDIF
   ENDDO
-  CALL PUTDB('INIT_TABLES', IVERSION, IRET, INFO, 0, ZINFO, 0)
+  CALL PUTDB('INIT_TABLES', IVERSION, IRET, INFO, 0)
 
 ! For codetype=NSSMI (215)
   IRET = 0
   IVERSION = 1
-  CALL GETDB('INIT_TABLES', IVERSION, IRET, INFO, 0, ZINFO, 0, &
-            & -1, -1, IPOOLNO, -1, NSSMI, -1)
+  CALL GETDB('INIT_TABLES', IVERSION, IRET, INFO, 0, -1, -1, IPOOLNO, -1, NSSMI, -1)
 
   LLSSMI = (IRET > 0)
 
@@ -161,7 +156,7 @@ DO JPOOL=1,NMYPOOLS  ! each MPI processor owns several pools in the merged ECMA 
 
   ENDDO
 
-  CALL PUTDB('INIT_TABLES', IVERSION, IRET, INFO, 0, ZINFO, 0)
+  CALL PUTDB('INIT_TABLES', IVERSION, IRET, INFO, 0)
 
 !--- Body part i.e. version 2
 
@@ -196,8 +191,7 @@ DO JPOOL=1,NMYPOOLS  ! each MPI processor owns several pools in the merged ECMA 
 ! For codetype=NSSMI (215)
   IRET = 0
   IVERSION = 2
-  CALL GETDB('INIT_TABLES', IVERSION, IRET, INFO, 0, ZINFO, 0, &
-            & -1, -1, IPOOLNO, -1, NSSMI, -1)
+  CALL GETDB('INIT_TABLES', IVERSION, IRET, INFO, 0, -1, -1, IPOOLNO, -1, NSSMI, -1)
 
   DO J=1, IRET
 
@@ -206,7 +200,7 @@ DO JPOOL=1,NMYPOOLS  ! each MPI processor owns several pools in the merged ECMA 
 
   ENDDO
 
-  CALL PUTDB('INIT_TABLES', IVERSION, IRET, INFO, 0, ZINFO, 0)
+  CALL PUTDB('INIT_TABLES', IVERSION, IRET, INFO, 0)
 
 !-- Create body-like tables i.e. allsky_body
 
@@ -238,8 +232,7 @@ DO JPOOL=1,NMYPOOLS  ! each MPI processor owns several pools in the merged ECMA 
 !-- Create modsurf tables
  IRET = 0
  IVERSION = 1
- CALL GETDB('INIT_MODSURF', IVERSION, IRET, INFO, 0, ZINFO, 0, &
-         & -1, -1, IPOOLNO, -1, -1, -1)
+ CALL GETDB('INIT_MODSURF', IVERSION, IRET, INFO, 0, -1, -1, IPOOLNO, -1, -1, -1)
  IROWS = IRET
  IOFFSET=0
  DO J=1, IRET
@@ -247,7 +240,7 @@ DO JPOOL=1,NMYPOOLS  ! each MPI processor owns several pools in the merged ECMA 
    ROBSU(J, MLNK_HDR2MODSURF(2)) = 1 ! length
    IOFFSET = IOFFSET + 1
  ENDDO
- CALL PUTDB('INIT_MODSURF', IVERSION, IRET, INFO, 0, ZINFO, 0)
+ CALL PUTDB('INIT_MODSURF', IVERSION, IRET, INFO, 0)
 
  RC = ODB_REMOVE(IHANDLE, '@modsurf', POOLNO=IPOOLNO)
  INFO(1) = IROWS
@@ -261,8 +254,7 @@ DO JPOOL=1,NMYPOOLS  ! each MPI processor owns several pools in the merged ECMA 
   IRET = 0
   IVERSION = 1
   RC = ODB_GETSIZE(IHANDLE, '@gbrad', ISIZE, ICOLS, POOLNO=IPOOLNO)
-  CALL GETDB('INIT_GBRAD', IVERSION, IRET, INFO, 0, ZINFO, 0, &
-            & -1, -1, IPOOLNO, -1, -1, -1)
+  CALL GETDB('INIT_GBRAD', IVERSION, IRET, INFO, 0, -1, -1, IPOOLNO, -1, -1, -1)
   LLGBRAD = (IRET > 0)
   IF (LLGBRAD) THEN
     IROWS = IRET
@@ -272,7 +264,7 @@ DO JPOOL=1,NMYPOOLS  ! each MPI processor owns several pools in the merged ECMA 
       ROBSU(J, MLNK_HDR2GBRAD(2)) = 1 ! length
       IOFFSET = IOFFSET + 1
     ENDDO
-    CALL PUTDB('INIT_GBRAD', IVERSION, IRET, INFO, 0, ZINFO, 0)
+    CALL PUTDB('INIT_GBRAD', IVERSION, IRET, INFO, 0)
 
     IF (ISIZE <=0) THEN
 
@@ -287,13 +279,12 @@ DO JPOOL=1,NMYPOOLS  ! each MPI processor owns several pools in the merged ECMA 
 ! gbrad body part
     IRET = 0
     IVERSION = 2
-    CALL GETDB('INIT_GBRAD', IVERSION, IRET, INFO, 0, ZINFO, 0, &
-            & -1, -1, IPOOLNO, -1, -1, -1)
+    CALL GETDB('INIT_GBRAD', IVERSION, IRET, INFO, 0, -1, -1, IPOOLNO, -1, -1, -1)
     DO J=1, IRET
       ROBSU(J, MLNK_GBRAD2GBRAD_BODY(1)) = ROBSU(J, MLNK_HDR2BODY(1)) ! offset
       ROBSU(J, MLNK_GBRAD2GBRAD_BODY(2)) = ROBSU(J, MLNK_HDR2BODY(2))
     ENDDO
-    CALL PUTDB('INIT_GBRAD', IVERSION, IRET, INFO, 0, ZINFO, 0)
+    CALL PUTDB('INIT_GBRAD', IVERSION, IRET, INFO, 0)
 
     RC = ODB_REMOVE(IHANDLE, '@gbrad_body', POOLNO=IPOOLNO)
     INFO(1) = IBODY
@@ -307,8 +298,7 @@ DO JPOOL=1,NMYPOOLS  ! each MPI processor owns several pools in the merged ECMA 
 ! For obstype=NRAINGG (17)
   IRET = 0
   IVERSION = 1
-  CALL GETDB('INIT_RAINGG', IVERSION, IRET, INFO, 0, ZINFO, 0, &
-            & -1, -1, IPOOLNO, -1, -1, -1)
+  CALL GETDB('INIT_RAINGG', IVERSION, IRET, INFO, 0, -1, -1, IPOOLNO, -1, -1, -1)
   LLRAINGG = (IRET > 0)
 !*AF  if (LLRAINGG .and. LERAINGG) THEN
   IF (LLRAINGG) THEN
@@ -319,7 +309,7 @@ DO JPOOL=1,NMYPOOLS  ! each MPI processor owns several pools in the merged ECMA 
       ROBSU(J, MLNK_HDR2RAINGG(2)) = 1 ! length
       IOFFSET = IOFFSET + 1
     ENDDO
-    CALL PUTDB('INIT_RAINGG', IVERSION, IRET, INFO, 0, ZINFO, 0)
+    CALL PUTDB('INIT_RAINGG', IVERSION, IRET, INFO, 0)
 
     RC = ODB_REMOVE(IHANDLE, '@raingg', POOLNO=IPOOLNO)
     INFO(1) = IROWS
@@ -331,13 +321,12 @@ DO JPOOL=1,NMYPOOLS  ! each MPI processor owns several pools in the merged ECMA 
 ! raingg body part
     IRET = 0
     IVERSION = 2
-    CALL GETDB('INIT_RAINGG', IVERSION, IRET, INFO, 0, ZINFO, 0, &
-            & -1, -1, IPOOLNO, -1, -1, -1)
+    CALL GETDB('INIT_RAINGG', IVERSION, IRET, INFO, 0, -1, -1, IPOOLNO, -1, -1, -1)
     DO J=1, IRET
       ROBSU(J, MLNK_RAINGG2RAINGG_BODY(1)) = ROBSU(J, MLNK_HDR2BODY(1)) ! offset
       ROBSU(J, MLNK_RAINGG2RAINGG_BODY(2)) = ROBSU(J, MLNK_HDR2BODY(2))
     ENDDO
-    CALL PUTDB('INIT_RAINGG', IVERSION, IRET, INFO, 0, ZINFO, 0)
+    CALL PUTDB('INIT_RAINGG', IVERSION, IRET, INFO, 0)
 
     RC = ODB_REMOVE(IHANDLE, '@raingg_body', POOLNO=IPOOLNO)
     INFO(1) = IBODY
@@ -353,8 +342,7 @@ DO JPOOL=1,NMYPOOLS  ! each MPI processor owns several pools in the merged ECMA 
   IF (LLAUXILIARY_PRESENT) THEN
     IRET = 0
     IVERSION = 1
-    CALL GETDB('INIT_AUXILIARY', IVERSION, IRET, INFO, 0, ZINFO, 0, &
-            & -1, -1, IPOOLNO, -1, -1, -1)
+    CALL GETDB('INIT_AUXILIARY', IVERSION, IRET, INFO, 0, -1, -1, IPOOLNO, -1, -1, -1)
     IROWS = IRET
     IOFFSET=0
     DO J=1, IRET
@@ -362,7 +350,7 @@ DO JPOOL=1,NMYPOOLS  ! each MPI processor owns several pools in the merged ECMA 
       ROBSU(J, MLNK_HDR2AUXILIARY(2)) = 1 ! length
       IOFFSET = IOFFSET + 1
     ENDDO
-    CALL PUTDB('INIT_AUXILIARY', IVERSION, IRET, INFO, 0, ZINFO, 0)
+    CALL PUTDB('INIT_AUXILIARY', IVERSION, IRET, INFO, 0)
     
     RC = ODB_REMOVE(IHANDLE, '@auxiliary', POOLNO=IPOOLNO)
     INFO(1) = IROWS
@@ -374,13 +362,12 @@ DO JPOOL=1,NMYPOOLS  ! each MPI processor owns several pools in the merged ECMA 
 ! Body part
     IRET = 0
     IVERSION = 2
-    CALL GETDB('INIT_AUXILIARY', IVERSION, IRET, INFO, 0, ZINFO, 0, &
-            & -1, -1, IPOOLNO, -1, -1, -1)
+    CALL GETDB('INIT_AUXILIARY', IVERSION, IRET, INFO, 0, -1, -1, IPOOLNO, -1, -1, -1)
     DO J=1, IRET
       ROBSU(J, MLNK_AUXILIARY2AUXILIARY_BODY(1)) = ROBSU(J, MLNK_HDR2BODY(1)) ! offset
       ROBSU(J, MLNK_AUXILIARY2AUXILIARY_BODY(2)) = ROBSU(J, MLNK_HDR2BODY(2))
     ENDDO
-    CALL PUTDB('INIT_AUXILIARY', IVERSION, IRET, INFO, 0, ZINFO, 0)
+    CALL PUTDB('INIT_AUXILIARY', IVERSION, IRET, INFO, 0)
 
     RC = ODB_REMOVE(IHANDLE, '@auxiliary_body', POOLNO=IPOOLNO)
     INFO(1) = IBODY
@@ -396,14 +383,13 @@ DO JPOOL=1,NMYPOOLS  ! each MPI processor owns several pools in the merged ECMA 
   DO JUP=1, IMXUPD ! hardcoded value of max. number of updates
     IRET = 0
     IVERSION = JUP
-    CALL GETDB('INIT_UPDATE', IVERSION, IRET, INFO, 0, ZINFO, 0, &
-            & -1, -1, IPOOLNO, -1, -1, -1)
+    CALL GETDB('INIT_UPDATE', IVERSION, IRET, INFO, 0, -1, -1, IPOOLNO, -1, -1, -1)
     IROWS = IRET
     DO J=1, IRET
       ROBSU(J, MLNK_HDR2UPDATE(1, JUP)) = ROBSU(J, MLNK_HDR2BODY(1)) ! offset
       ROBSU(J, MLNK_HDR2UPDATE(2, JUP)) = ROBSU(J, MLNK_HDR2BODY(2)) ! length
     ENDDO
-    CALL PUTDB('INIT_UPDATE', IVERSION, IRET, INFO, 0, ZINFO, 0)
+    CALL PUTDB('INIT_UPDATE', IVERSION, IRET, INFO, 0)
     
     CALL APPEND_NUM(CLTBLNAME, '@update_', JUP)
     RC = ODB_REMOVE(IHANDLE, CLTBLNAME, POOLNO=IPOOLNO)

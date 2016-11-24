@@ -24,8 +24,6 @@ TYPE TOROG
   REAL(KIND=JPRB), ALLOCATABLE :: OROGLM(:)
 END TYPE TOROG
 
-TYPE(TOROG), POINTER :: YROROG(:) => NULL()
-
 ! ------------------------------------------------------------------
 
 END MODULE YOMOROG

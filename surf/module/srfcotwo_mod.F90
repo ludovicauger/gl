@@ -6,7 +6,7 @@ SUBROUTINE SRFCOTWO(KIDIA,KFDIA,KLON,KLEVS,KTILES,&
  & PTMLEV,PQMLEV,PAPHMS,&
  & PCVT,PFRTI,PLAIVT,PWLIQ ,&
  & PWSOIL,PTSOIL,&
- & PMSN,PDSN, &
+ & PDSN, &
  & PANTI,PAGTI,PRDTI,&
  & YDCST,YDVEG,YDSOIL,YDAGS,&
  & PANDAYVT,PANFMVT,&
@@ -61,8 +61,7 @@ SUBROUTINE SRFCOTWO(KIDIA,KFDIA,KLON,KLEVS,KTILES,&
 !     *PWSOIL*       SOIL MOISTURE OF LAYER X (SEE CALL FROM VDFMAIN)
 !     *PTSOIL*       SOIL TEMPERATURE OF LAYER X (SEE CALL FROM VDFMAIN) 
 
-!     *PMSN*         SNOW MASS (per unit area)                 KG/M**2
-!     *PDSN*         SNOW DENSITY                              KG/M**3
+!     *PDSN*         Total Snow depth (m) 
 
 !     *PANTI*        NET CO2 ASSIMILATION OVER CANOPY          KG_CO2/M2/S
 !                    positive downwards, to be changed for diagnostic output
@@ -123,7 +122,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PFRTI(:,:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAIVT(:,:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWSOIL(:,:)
 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PMSN(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDSN(:)
 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSOIL(:,:)
@@ -161,7 +159,6 @@ REAL(KIND=JPRB)    :: ZAGVT(KLON,YDVEG%NVTILES),ZRDVT(KLON,YDVEG%NVTILES),&
  &                    ZANVT(KLON,YDVEG%NVTILES),ZRSOIL_STRVT(KLON,YDVEG%NVTILES),&
  &                    ZRECOVT(KLON,YDVEG%NVTILES),ZCO2FLUXVT(KLON,YDVEG%NVTILES)
 REAL(KIND=JPRB)    :: ZTSOIL,ZWSOIL,ZRSWC,ZS
-REAL(KIND=JPRB)    :: ZSNDEP(KLON) 
 REAL(KIND=JPRB)    :: ZFSN(KLON)
 REAL(KIND=JPRB)    :: ZOMEGASN(KLON)
 REAL(KIND=JPRB)    :: ZFITAUSN(KLON)
@@ -238,7 +235,6 @@ ASSOCIATE(RQ10=>YDAGS%RQ10, RVR0VT=>YDAGS%RVR0VT, &
 ! initialization of local variables
 
     ZFSN(KIDIA:KFDIA)=1._JPRB
-    ZSNDEP(KIDIA:KFDIA)=0._JPRB
     ZFWCO2(KIDIA:KFDIA)=0._JPRB
     ZWROOT(KIDIA:KFDIA)=0._JPRB
     ZAGVT(KIDIA:KFDIA,:)=0._JPRB
@@ -362,9 +358,7 @@ DO JL=KIDIA,KFDIA
      ZCVS=MIN(ZCVS,1._JPRB)
 
 !Cold season respiration
-!* calculation of snow depth
-ZSNDEP(JL)=PMSN(JL)/PDSN(JL)
-ZSNDEP(JL)=MAX(ZSNDEP(JL),0._JPRB)
+
 !* Respiration attenuation function for Snow pack
 !FSN=1-fsn*(1-exp(ws*z))
 !z=snow depth, ws=snow attenuation factor=2 10^4*(1-Fi*tau)*Dco2*rho(Mco2,STP)
@@ -377,7 +371,7 @@ ZSNDEP(JL)=MAX(ZSNDEP(JL),0._JPRB)
 
 !ZFSN(JL)=1._JPRB-ZCVS*(1._JPRB-exp(ZOMEGASN(JL)*ZSNDEP(JL)))
 !for simplicity ZOMEGASN(JL)=-2
-ZFSN(JL)=1._JPRB-ZCVS*(1._JPRB-exp(-2._JPRB*ZSNDEP(JL)))
+ZFSN(JL)=1._JPRB-ZCVS*(1._JPRB-exp(-2._JPRB*MAX(PDSN(JL),0._JPRB)))
 
 !For respiration Q10 is computed after (McGuire et al., Global Biochemical cycles vol6 n 2, 101-124, June 1992)
 ! to take into account Q10 temperature dependency esspecially for low values  

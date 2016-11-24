@@ -57,7 +57,8 @@ USE YOMCST   , ONLY : RHOUR
 
 IMPLICIT NONE
 
-TYPE(TDIM) , INTENT(INOUT) :: YDDIM
+TYPE(TDIM) , INTENT(IN) :: YDDIM
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      ----------------------------------------------------------------

@@ -20,20 +20,20 @@ INTEGER(KIND=JPIM) :: ncols_robsu
 INTEGER(KIND=JPIM) :: nrows_robddr
 INTEGER(KIND=JPIM) :: ncols_robddr
 !***  observational arrays
-REAL(KIND=JPRB)   , pointer :: robhdr(:,:)
-REAL(KIND=JPRB)   , pointer :: satpred(:,:)
-REAL(KIND=JPRB)   , pointer :: satbody(:,:)
-REAL(KIND=JPRB)   , pointer :: sathdr(:,:) ! sometimes TARGET
-REAL(KIND=JPRB)   , pointer :: robody(:,:)
+REAL(KIND=JPRD)   , pointer :: robhdr(:,:)
+REAL(KIND=JPRD)   , pointer :: satpred(:,:)
+REAL(KIND=JPRD)   , pointer :: satbody(:,:)
+REAL(KIND=JPRD)   , pointer :: sathdr(:,:) ! sometimes TARGET
+REAL(KIND=JPRD)   , pointer :: robody(:,:)
 !***  for obs-setup retrievals obs_boxes, obatabs, mkglobstab, suobarea, ecset, smtov
-REAL(KIND=JPRB),    pointer :: robsu(:,:)
+REAL(KIND=JPRD),    pointer :: robsu(:,:)
 !***  link between header & body (the length is normally NROWS_ROBHDR + 1)
 INTEGER(KIND=JPIM), pointer :: mlnkh2b(:)
 !***  The "JOBS" of the given "JBODY" (the length is normally NROWS_ROBODY)
 INTEGER(KIND=JPIM), pointer :: mbodyjobs(:)
 
 !***  ddrs
-REAL(KIND=JPRB), pointer :: robddr(:,:)
+REAL(KIND=JPRD), pointer :: robddr(:,:)
 
 !*** auxiliary ROBAUX<n>, up to JPMAX_AUX_CASES
 INTEGER(KIND=JPIM) :: nrows_robaux(JPMAX_AUX_CASES)
@@ -330,6 +330,7 @@ INTEGER(KIND=JPIM) :: mdbper ! 'pers_error@errstat'
 INTEGER(KIND=JPIM) :: mdbfge ! 'fg_error@errstat'
 INTEGER(KIND=JPIM) :: mdb_eda_spread ! 'eda_spread@errstat'
 INTEGER(KIND=JPIM) :: mdb_actual_depar ! 'actual_depar@body'
+INTEGER(KIND=JPIM) :: mdb_actual_ndbiascorr ! 'actual_ndbiascorr@body'
 INTEGER(KIND=JPIM) :: mdb_obscorev_at_errstat(jp_numev) ! 'obs_corr_ev[$NUMEV]@errstat'
 INTEGER(KIND=JPIM) :: mdb_obscormask_at_errstat ! 'obs_corr_mask@errstat'
 INTEGER(KIND=JPIM) :: mdb_qc_a! 'qc_a@body'
@@ -670,6 +671,7 @@ INTEGER(KIND=JPIM) :: mdb_zenith_at_sat          ! zenith@sat
 INTEGER(KIND=JPIM) :: mdb_azimuth_at_sat         ! azimuth@sat
 INTEGER(KIND=JPIM) :: mdb_solar_zenith_at_sat    ! solar_zenith@sat
 INTEGER(KIND=JPIM) :: mdb_solar_azimuth_at_sat   ! solar_azimuth@sat
+INTEGER(KIND=JPIM) :: mdb_zenith_by_channel      ! zenith_by_channel@radiance_body
 !*** AF [07/04/2010]  New entries in allsky
 INTEGER(KIND=JPIM) :: mdb_fg_rain_rate          ! fg_rain_rate@allsky
 INTEGER(KIND=JPIM) :: mdb_fg_snow_rate          ! fg_snow_rate@allsky

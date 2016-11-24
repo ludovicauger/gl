@@ -30,6 +30,7 @@ SAVE
 !        C.Payan       06-Mar-2012 37t1_bf.04/38_main LSCATT_UPWDFLAG added
 !        C. Lupu       19-Nov-2014  Updates to sensors and platform lists from rttov_consts
 !        C.Payan       27-Apr-2015 Hscat and Rscat handling
+!        N. Bormann     1-Aug-2916 CVarBC
 
 !*
 
@@ -330,6 +331,7 @@ REAL(KIND=JPRB),ALLOCATABLE:: RTCLQC(:)
 !     JOT is for diagnostics only.
 
 REAL(KIND=JPRB), ALLOCATABLE :: FJOS(:)
+REAL(KIND=JPRB), ALLOCATABLE :: FJCVARBC(:) ! Contribution to the CVARBC cost function per hdr-entry
 REAL(KIND=JPRB), ALLOCATABLE :: FJOADJ(:)
 REAL(KIND=JPRB), ALLOCATABLE :: TIMEADJ(:)
 

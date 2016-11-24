@@ -1,6 +1,6 @@
       PROGRAM BUFR_SCREEN_NEXRAD        
       
-      USE PARKIND1  ,ONLY : JPIM     ,JPRB
+      USE PARKIND1  ,ONLY : JPIM     ,JPRD
 !      USE YOMLUN    ,ONLY : NULOUT, NULERR
       USE BUFR_MODULE
       USE GRIB_API
@@ -34,7 +34,9 @@
 ! 
 !     P. Lopez, ECMWF, July 2010  : New version with GRIB_API and tighter checks on times.
 !     P. Lopez, ECMWF, March 2011 : Use Julian time for time slot identification.
-!     A. Geer,  ECMWF, Oct 2013   : Missing data checks
+!     A. Geer,  ECMWF, Oct 2013   : Missing data checks.
+!     P. Lopez, ECMWF, July 2016  : Rewritten grid matching algorithm to account for the fact that
+!                                   input BUFR data may no longer be properly ordered on the grid.
 !
 ! ----------------------------------------------------------------------------------------
 !
@@ -43,6 +45,8 @@
 ! Precipitation accumulation length (should be a multiple of 3600 seconds, up to 43200)
       INTEGER (KIND=JPIM) :: NPRACCL
       
+      INTEGER(KIND=JPIM), PARAMETER :: NXMIN=-13500, NXMAX=-5900, NYMIN=1900, NYMAX=5800
+
       INTEGER (KIND=JPIM) :: IUNIT, IUNIT2, I_MESSAGE, I_SUBSET, IEL, IK, IC, NFILES
       INTEGER (KIND=JPIM) :: IRET, IERR, JERR, KDLENG
       INTEGER (KIND=JPIM) :: ICHAN, II, JJ, JFOUND, JX, JY, IE, II0, ISPAN, J 
@@ -52,35 +56,37 @@
       INTEGER (KIND=JPIM)              :: I_GRID_PTR, JLON, JLAT, &
       	                                & KLEN_ONE_FIELD, NPTGG, KP, KLONGG
 
-      REAL (KIND=JPRB) ,ALLOCATABLE :: ZALAT(:), ZARESOL(:), Z1DX(:)
-      REAL (KIND=JPRB) ,ALLOCATABLE :: ZLATLON(:,:), ZDLAT(:) 
-      REAL (KIND=JPRB)              :: ZPI, ZPI180, ZRDTODG, ZZLON, ZMISSING
+      REAL (KIND=JPRD) ,ALLOCATABLE :: ZALAT(:), ZARESOL(:), Z1DX(:)
+      REAL (KIND=JPRD) ,ALLOCATABLE :: ZLATLON(:,:), ZDLAT(:) 
+      REAL (KIND=JPRD)              :: ZPI, ZPI180, ZRDTODG, ZZLON, ZMISSING
 
       INTEGER(KIND=JPIM)            :: NX0, NY0, NX, NY, ITRBYT, JGR, NRADOBS
       INTEGER(KIND=JPIM)            :: I, INEW, NPT0, NPT1, ILON, ILAT, NRADTOT
       INTEGER(KIND=JPIM), PARAMETER :: KSPAN1=1, KSPAN2=7
       INTEGER(KIND=JPIM)            :: IGRIB, IGRBCODE
 
-      INTEGER(KIND=JPIM), ALLOCATABLE :: NPTOK(:), NPTBOX(:), IGLOB(:)
+      INTEGER(KIND=JPIM), ALLOCATABLE :: NPTOK(:), NPTBOX(:), IGLOB(:,:)
       INTEGER(KIND=JPIM), ALLOCATABLE :: IYEAR(:), IMONTH(:), IDAY(:), IHOUR(:), NPT2(:)
-      INTEGER(KIND=JPIM), ALLOCATABLE :: NOBSACC(:)
-      REAL(KIND=JPRB), ALLOCATABLE    :: ZRAIN(:), ZRAIN_SIG(:)
-      REAL(KIND=JPRB), ALLOCATABLE    :: ZRAINOBSA(:), ZRAINOBSA_SIG(:)
-      REAL(KIND=JPRB), ALLOCATABLE    :: ZRAINOBS(:), ZRAINOBS_SIG(:)
-      REAL(KIND=JPRB), ALLOCATABLE    :: ZLONX(:), ZLATX(:)
-      REAL(KIND=JPRB), ALLOCATABLE    :: ZLONRADG(:), ZLATRADG(:), ZLSM_NXRD(:)
-      REAL(KIND=JPRB), ALLOCATABLE    :: ZLONRAD(:,:), ZLATRAD(:,:) ,ZRAININ(:,:)
-      REAL(KIND=JPRB), ALLOCATABLE    :: ZOROG(:), ZOROG_STDV(:), ZRAIN_NEW(:), ZRAIN_ING(:)
-      REAL(KIND=JPRB)                 :: ZRAINTMP, ZRAIN_SIG_TMP
-      REAL(KIND=JPRB)                 :: ALAT1,ALON1,ALONV
-      REAL(KIND=JPRB)                 :: ZLAT1, ZLAT2, ZLAT3, ZCONV, ZLON
-      REAL(KIND=JPRB)                 :: ZTOT2(KSPAN2), ZTOTR(KSPAN2)
-      REAL(KIND=JPRB)                 :: ZRAIN2(KSPAN2), ZRAINX(KSPAN2)
-      REAL(KIND=JPRB)                 :: ZTIMEO, ZTIME1, ZTIME2, ZSOURCE, ZSTAT
+      INTEGER(KIND=JPIM), ALLOCATABLE :: NOBSACC(:), ILONRAD(:), ILATRAD(:)
+      REAL(KIND=JPRD), ALLOCATABLE    :: ZRAIN(:), ZRAIN_SIG(:)
+      REAL(KIND=JPRD), ALLOCATABLE    :: ZRAINOBSA(:), ZRAINOBSA_SIG(:)
+      REAL(KIND=JPRD), ALLOCATABLE    :: ZRAINOBS(:), ZRAINOBS_SIG(:)
+      REAL(KIND=JPRD), ALLOCATABLE    :: ZLONX(:), ZLATX(:)
+      REAL(KIND=JPRD), ALLOCATABLE    :: ZLONRADG(:), ZLATRADG(:), ZLSM_NXRD(:)
+      REAL(KIND=JPRD), ALLOCATABLE    :: ZLONRADG2(:,:), ZLATRADG2(:,:)
+      REAL(KIND=JPRD), ALLOCATABLE    :: ZLONRAD(:,:), ZLATRAD(:,:) ,ZRAININ(:,:)
+      REAL(KIND=JPRD), ALLOCATABLE    :: ZOROG(:), ZOROG_STDV(:), ZRAIN_NEW(:), ZRAIN_ING(:)
+      REAL(KIND=JPRD)                 :: ZRAINTMP, ZRAIN_SIG_TMP, ZZRAIN
+      REAL(KIND=JPRD)                 :: ALAT1,ALON1,ALONV
+      REAL(KIND=JPRD)                 :: ZLAT1, ZLAT2, ZLAT3, ZCONV, ZLON
+      REAL(KIND=JPRD)                 :: ZTOT2(KSPAN2), ZTOTR(KSPAN2)
+      REAL(KIND=JPRD)                 :: ZRAIN2(KSPAN2), ZRAINX(KSPAN2)
+      REAL(KIND=JPRD)                 :: ZTIMEO, ZTIME1, ZTIME2, ZSOURCE, ZSTAT
       INTEGER(KIND=JPIM)              :: IIYEAR,IIMONTH,IIDAY,IIHOUR,IPT
       INTEGER(KIND=JPIM)              :: JCOUNT,KDATES,IDATE
       INTEGER(KIND=JPIM)              :: KDATE1,KDATE2,KSEC,KYYYYMMDD
       INTEGER(KIND=JPIM)              :: NSUBS,NPACK,KERR,ILEN,IMESSAGE
+      INTEGER(KIND=JPIM)              :: ILON0, ILAT0
       INTEGER(KIND=JPIM)              :: IORIG,IPTYP
       LOGICAL, ALLOCATABLE            :: LDOMUS(:), LLTEST(:)
       LOGICAL  LREMOV0, LREMOV2, LNOMISS, LBULL
@@ -88,7 +94,7 @@
       
 ! Time functions (Julian day and time)
       INTEGER(KIND=JPIM) :: NDD,NMM,NCCAA,NAA,NAMD,NZZAA,NZZMM
-      REAL(KIND=JPRB)    :: RJUDAT,RTIME,RINCDAY
+      REAL(KIND=JPRD)    :: RJUDAT,RTIME,RINCDAY
       INTEGER(KIND=JPIM) :: KGRDAT,KAAAA,KMM,KDD,KSS
       INTEGER(KIND=JPIM) :: KCENT,KYEARC,KMONTH,KDAY
       
@@ -99,24 +105,24 @@
       NAMD(KGRDAT)=MOD(KGRDAT,1000000)
       NZZAA(KAAAA,KMM)=KAAAA-( (1-SIGN(1,KMM-3))/2 )
       NZZMM(KMM)=KMM+6*(1-SIGN(1,KMM-3))
-      RJUDAT(KAAAA,KMM,KDD)=1720994.5_JPRB + REAL(&
+      RJUDAT(KAAAA,KMM,KDD)=1720994.5_JPRD + REAL(&
         &2-NZZAA(KAAAA,KMM)/100 + (NZZAA(KAAAA,KMM)/100)/4 &
-      &+ INT(365.25_JPRB*REAL(NZZAA(KAAAA,KMM),JPRB))&
-      &+ INT(30.601_JPRB*REAL(NZZMM(KMM)+1,JPRB))&
-      &+ KDD,JPRB)
-      RTIME(KAAAA,KMM,KDD,KSS,RINCDAY)=(RJUDAT(KAAAA,KMM,KDD)-2451545._JPRB)&
-          &*RINCDAY+REAL(KSS,JPRB)
+      &+ INT(365.25_JPRD*REAL(NZZAA(KAAAA,KMM),JPRD))&
+      &+ INT(30.601_JPRD*REAL(NZZMM(KMM)+1,JPRD))&
+      &+ KDD,JPRD)
+      RTIME(KAAAA,KMM,KDD,KSS,RINCDAY)=(RJUDAT(KAAAA,KMM,KDD)-2451545._JPRD)&
+          &*RINCDAY+REAL(KSS,JPRD)
 
 !=============================================================================
 ! Constants
       CALL BUFR_ALLOC
-      ZPI = 4.0_JPRB*ATAN(1.0_JPRB)
-      ZPI180 = ZPI / 180._JPRB
-      ZRDTODG = 180._JPRB/ ZPI
-      ZMISSING = -999._JPRB
+      ZPI = 4.0_JPRD*ATAN(1.0_JPRD)
+      ZPI180 = ZPI / 180._JPRD
+      ZRDTODG = 180._JPRD/ ZPI
+      ZMISSING = -999._JPRD
 
 ! Precipitation conversion factor from m/s to mm/h
-      ZCONV=3600._JPRB*1000._JPRB
+      ZCONV=3600._JPRD*1000._JPRD
 
       READ(5,*) NFILES, NPRACCL, KDATE1, KDATE2
       PRINT*,'Number of BUFR files to be read =',NFILES
@@ -125,10 +131,10 @@
 ! Convert input range of dates to Julian times
       KYYYYMMDD = KDATE1/100
       KSEC=MOD(KDATE1,100)*3600
-      ZTIME1 = RTIME(NCCAA(KYYYYMMDD),NMM(KYYYYMMDD),NDD(KYYYYMMDD),KSEC,86400._JPRB)
+      ZTIME1 = RTIME(NCCAA(KYYYYMMDD),NMM(KYYYYMMDD),NDD(KYYYYMMDD),KSEC,86400._JPRD)
       KYYYYMMDD = KDATE2/100
       KSEC=MOD(KDATE2,100)*3600
-      ZTIME2 = RTIME(NCCAA(KYYYYMMDD),NMM(KYYYYMMDD),NDD(KYYYYMMDD),KSEC,86400._JPRB)
+      ZTIME2 = RTIME(NCCAA(KYYYYMMDD),NMM(KYYYYMMDD),NDD(KYYYYMMDD),KSEC,86400._JPRD)
 
 ! Total number of hourly NEXRAD time slots to be treated
       NDATES=NFILES*6
@@ -146,6 +152,13 @@
 
 ! -----------------------------------------------------------------------------
 !* read NEXRAD GRIB Land/Sea mask (4-km polar-stereographic grid)
+
+      ALLOCATE(IGLOB(NXMIN:NXMAX,NYMIN:NYMAX))
+      ALLOCATE(ZLATRADG2(NXMIN:NXMAX,NYMIN:NYMAX))
+      ALLOCATE(ZLONRADG2(NXMIN:NXMAX,NYMIN:NYMAX))
+      IGLOB(:,:)=-1
+      ZLATRADG2(:,:)=-999.
+      ZLONRADG2(:,:)=-999.
 
       IFILE=8
       JCOUNT=0
@@ -173,7 +186,7 @@
 
           PRINT*,'Number of points in NEXRAD LSM field =',NPT0
 
-          IF (ALONV < 0.0_JPRB) ALONV = 360._JPRB + ALONV
+          IF (ALONV < 0.0_JPRD) ALONV = 360._JPRD + ALONV
           PRINT*,ALAT1,ALON1,ALONV
 
           ALLOCATE(ZLSM_NXRD(NPT0))        
@@ -185,6 +198,19 @@
 ! Compute longitude and latitude on original 4-km polar-stereographic grid
           CALL NXLONLAT(NPT0,ALAT1,ALON1,ALONV,NX0,NY0,&
                       & ZLONRADG,ZLATRADG)
+
+          ! Global index on full original grid as a function of Lon, Lat indices (hundredths of degree).
+          DO J=1,NPT0
+            ILON = NINT(ZLONRADG(J)*100)
+            ILAT = NINT(ZLATRADG(J)*100)
+            IGLOB(ILON,ILAT) = J
+            ZLONRADG2(ILON,ILAT) = ZLONRADG(J)
+            ZLATRADG2(ILON,ILAT) = ZLATRADG(J)
+          ENDDO
+          PRINT*,'IGLOB index Min/Max=',MINVAL(IGLOB),MAXVAL(IGLOB)
+
+          DEALLOCATE(ZLONRADG, ZLATRADG)  
+
         ENDIF
 
         CALL GRIB_RELEASE(IGRIB)
@@ -245,7 +271,6 @@
       ALLOCATE(ZRAIN_NEW(NPT0))
       ALLOCATE(ZRAIN_ING(NPT0))
       ALLOCATE(LDOMUS(NPT0))
-      ALLOCATE(IGLOB(NPT0))
 
 !--------------------------------------------------------------------------
 ! Read template GRIB file to get Gaussian Grid information
@@ -320,8 +345,8 @@
           CALL GAULAT(ZALAT(1:IDGL),IDGL)   
           ZALAT(1:IDGL) = ASIN(ZALAT(1:IDGL)) * ZRDTODG
              
-          ZALAT(0)      =   180._JPRB - ZALAT(1)
-          ZALAT(IDGL+1) = -(180._JPRB + ZALAT(IDGL))
+          ZALAT(0)      =   180._JPRD - ZALAT(1)
+          ZALAT(IDGL+1) = -(180._JPRD + ZALAT(IDGL))
         
           DO JLAT = 1,IDGL
             I_GRID_PTR = ILAT_PTR(JLAT)
@@ -329,10 +354,10 @@
               J = I_GRID_PTR + JLON - 1
               ZLATLON(1, J) = ZALAT(JLAT)
               ZLON = (JLON-1)*ZARESOL(JLAT)
-              IF (ZLON > 180.0_JPRB) ZLON = ZLON - 360._JPRB
+              IF (ZLON > 180.0_JPRD) ZLON = ZLON - 360._JPRD
               ZLATLON(2, J) = ZLON
             ENDDO
-            Z1DX(JLAT) = FLOAT(ILOEN(JLAT))/360._JPRB
+            Z1DX(JLAT) = FLOAT(ILOEN(JLAT))/360._JPRD
           ENDDO
 
           DO JLAT=1,IDGL-1
@@ -376,9 +401,10 @@
       ALLOCATE(NPT2  (NDATES))
 
 ! Initializations
-      ZRAININ(:,:)=-99._JPRB
+      ZRAININ(:,:)=-99._JPRD
       NPT2(:)=0
       IDATE=0
+      KDATES=0
 
 ! Loop over input BUFR files
       DO 300 IFILE = 1, NFILES
@@ -438,9 +464,10 @@
                   IIDAY   = VALUES ((IK-1)*IEL + 7)
                   IIHOUR  = VALUES ((IK-1)*IEL + 8)
                   KSEC=IIHOUR*3600
-                  ZTIMEO = RTIME(IIYEAR,IIMONTH,IIDAY,KSEC,86400._JPRB)
+                  ZTIMEO = RTIME(IIYEAR,IIMONTH,IIDAY,KSEC,86400._JPRD)
                   IF ( ZTIMEO >= ZTIME1 .AND. ZTIMEO <= ZTIME2 ) THEN
                     IDATE = NINT((ZTIMEO-ZTIME1)/3600) + 1
+                    KDATES = MAX(KDATES,IDATE)
                     IYEAR  (IDATE) = IIYEAR
                     IMONTH (IDATE) = IIMONTH
                     IDAY   (IDATE) = IIDAY
@@ -464,13 +491,14 @@
  300  CONTINUE
 
 ! Number of hourly accumulations read from input file(s)
-      KDATES=IDATE
       WRITE (*,*) 'Number of hourly accumulations in BUFR file(s)=',KDATES
       WRITE (*,*) 'Finished reading NEXRAD input BUFR file(s)'
-      WRITE (*,*) 'Min/Max number of points over all hourly accumulations=',&
-                 & MINVAL(NPT2(1:KDATES)),MAXVAL(NPT2(1:KDATES))
-      WRITE (*,*) 'Min/Max rain rates (mm/h)=',&
-                 & MINVAL(ZRAININ(1:NPT0,1:KDATES)),MAXVAL(ZRAININ(1:NPT0,1:KDATES))
+      IF (KDATES > 0) THEN
+        DO IDATE=1,KDATES
+          WRITE (*,*) 'Min/Max rain rates (mm/h) and number of points =',&
+                     & MINVAL(ZRAININ(1:NPT0,IDATE)),MAXVAL(ZRAININ(1:NPT0,IDATE)),NPT2(IDATE)
+        ENDDO
+      ENDIF
 
 ! ======================================================================
 ! MAIN LOOP OVER DATES
@@ -480,9 +508,9 @@
       IMESSAGE=0
 
       ALLOCATE(ZRAINOBSA(ILENP))
-      ZRAINOBSA(:)=0.0_JPRB
+      ZRAINOBSA(:)=0.0_JPRD
 !      ALLOCATE(ZRAINOBSA_SIG(ILENP))
-!      ZRAINOBSA_SIG(:)=0.0_JPRB
+!      ZRAINOBSA_SIG(:)=0.0_JPRD
       ALLOCATE(NOBSACC(ILENP))
       NOBSACC(:)=0
 
@@ -490,115 +518,132 @@
 
       WRITE(*,*) IYEAR(IDATE),IMONTH(IDATE),IDAY(IDATE),IHOUR(IDATE)
 
-! Mapping of input NEXRAD points onto original polar-stereographic grid
-! (in case all points are not present in input NEXRAD BUFR file)
-      IGLOB(:)=-1
-      J=1
+      ALLOCATE(ILONRAD(NPT2(IDATE)))        
+      ALLOCATE(ILATRAD(NPT2(IDATE))) 
+       
+      ! Lon, lat indices of each observation point.
       DO I=1,NPT2(IDATE)
-        DO WHILE (ABS(ZLONRAD(I,IDATE)-ZLONRADG(J)) >= 0.005_JPRB .OR. &
-                & ABS(ZLATRAD(I,IDATE)-ZLATRADG(J)) >= 0.005_JPRB) 
-          J=J+1
-          IF (J > NPT0) EXIT
-        ENDDO
-        IGLOB(I) = J
-        J=J+1
+        ILON0 = NINT(ZLONRAD(I,IDATE)*100)
+        ILAT0 = NINT(ZLATRAD(I,IDATE)*100)
+        ! Account for occasional mismatch between BUFR data and original coordinates (due to difference in precision).
+        IF (IGLOB(ILON0,ILAT0) == -1) THEN
+          DO ILAT=MAX(ILAT0-1,NYMIN),MIN(ILAT0+1,NYMAX)
+            DO ILON=MAX(ILON0-1,NXMIN),MIN(ILON0+1,NXMAX)
+              IF (ABS(ZLONRAD(I,IDATE) - ZLONRADG2(ILON,ILAT)) < 0.005 .AND. &
+                & ABS(ZLATRAD(I,IDATE) - ZLATRADG2(ILON,ILAT)) < 0.005) THEN
+                ILON0 = ILON
+                ILAT0 = ILAT
+                EXIT
+              ENDIF
+            ENDDO
+          ENDDO
+        ENDIF
+        ILONRAD(I) = ILON0
+        ILATRAD(I) = ILAT0
       ENDDO
-      PRINT*,'IGLOB index Min/Max=',MINVAL(IGLOB(1:NPT2(IDATE))),MAXVAL(IGLOB(1:NPT2(IDATE)))
+      PRINT*,'ILONRAD index Min/Max=',MINVAL(ILONRAD),MAXVAL(ILONRAD)
+      PRINT*,'ILATRAD index Min/Max=',MINVAL(ILATRAD),MAXVAL(ILATRAD)
 
 ! Geographical mask over mainland U.S.A.
       LDOMUS(:)=.FALSE.
 
       DO I=1,NPT2(IDATE)
-        ZLAT1=23._JPRB-9._JPRB*(ZLONRAD(I,IDATE)+93._JPRB)/34._JPRB
-        ZLAT2=43._JPRB-6._JPRB*(ZLONRAD(I,IDATE)+80._JPRB)/13._JPRB
-        ZLAT3=49._JPRB+6._JPRB*(ZLONRAD(I,IDATE)+65._JPRB)/15._JPRB
-        LDOMUS(IGLOB(I))=&
-              &    ( ((ZLONRAD(I,IDATE) >= -127.0_JPRB .AND. ZLONRAD(I,IDATE) <= -93.0_JPRB .AND. &
-              &        ZLATRAD(I,IDATE) <=   49.0_JPRB .AND. ZLATRAD(I,IDATE) >=  ZLAT1)    .OR.  &
-              &       (ZLONRAD(I,IDATE) >   -93.0_JPRB .AND. ZLONRAD(I,IDATE) <= -80.0_JPRB .AND. &
-              &        ZLATRAD(I,IDATE) >=   23.0_JPRB .AND. ZLATRAD(I,IDATE) <=  ZLAT2)    .OR.  &
-              &       (ZLONRAD(I,IDATE) >   -80.0_JPRB .AND. ZLONRAD(I,IDATE) <= -65.0_JPRB .AND. &
-              &        ZLATRAD(I,IDATE) >=   23.0_JPRB .AND. ZLATRAD(I,IDATE) <=  ZLAT3))   .AND. &
+        ZLAT1=23._JPRD-9._JPRD*(ZLONRAD(I,IDATE)+93._JPRD)/34._JPRD
+        ZLAT2=43._JPRD-6._JPRD*(ZLONRAD(I,IDATE)+80._JPRD)/13._JPRD
+        ZLAT3=49._JPRD+6._JPRD*(ZLONRAD(I,IDATE)+65._JPRD)/15._JPRD
+        ILON = ILONRAD(I)
+        ILAT = ILATRAD(I)
+        LDOMUS(IGLOB(ILON,ILAT))=&
+              &    ( ((ZLONRAD(I,IDATE) >= -127.0_JPRD .AND. ZLONRAD(I,IDATE) <= -93.0_JPRD .AND. &
+              &        ZLATRAD(I,IDATE) <=   49.0_JPRD .AND. ZLATRAD(I,IDATE) >=  ZLAT1)    .OR.  &
+              &       (ZLONRAD(I,IDATE) >   -93.0_JPRD .AND. ZLONRAD(I,IDATE) <= -80.0_JPRD .AND. &
+              &        ZLATRAD(I,IDATE) >=   23.0_JPRD .AND. ZLATRAD(I,IDATE) <=  ZLAT2)    .OR.  &
+              &       (ZLONRAD(I,IDATE) >   -80.0_JPRD .AND. ZLONRAD(I,IDATE) <= -65.0_JPRD .AND. &
+              &        ZLATRAD(I,IDATE) >=   23.0_JPRD .AND. ZLATRAD(I,IDATE) <=  ZLAT3))   .AND. &
 ! East of Rocky Mountains only
-              &       ZLONRAD(I,IDATE) >= -105.0_JPRB .AND. &
-              &       ZLSM_NXRD(IGLOB(I)) > 0.5_JPRB )
+              &       ZLONRAD(I,IDATE) >= -105.0_JPRD .AND. &
+              &       ZLSM_NXRD(IGLOB(ILON,ILAT)) > 0.5_JPRD )
       ENDDO
 
 ! ======================================================================
 ! SCREENING OF 4-KM RAIN DATA
 ! ===========================
 
-! Create full arrays from BUFR points
-      ZRAIN_NEW(1:NPT0)=-99._JPRB 
+! Fill full arrays with BUFR observations
+      ZRAIN_NEW(1:NPT0)=-99._JPRD 
       DO I=1,NPT2(IDATE)
-        ZRAIN_NEW(IGLOB(I))=ZRAININ(I,IDATE)
-        ZRAIN_ING(IGLOB(I))=ZRAININ(I,IDATE)
+        ILON = ILONRAD(I)
+        ILAT = ILATRAD(I)
+        ZRAIN_NEW(IGLOB(ILON,ILAT))=ZRAININ(I,IDATE)
+        ZRAIN_ING(IGLOB(ILON,ILAT))=ZRAININ(I,IDATE)
       ENDDO
 
       DO IPT=1,NPT2(IDATE)
-        II0=IGLOB(IPT)
+        ILON = ILONRAD(IPT)
+        ILAT = ILATRAD(IPT)
+        II0 = IGLOB(ILON,ILAT)
         J = (II0-1)/NX0 + 1
         I = II0 - (J-1)*NX0
 ! Treat points inside domain only
         IF (LDOMUS(II0)) THEN
 ! Remove points over high or rugged orography
-          IF (ZOROG(II0) > 1500._JPRB .OR. ZOROG_STDV(II0) > 100._JPRB) THEN
+          IF (ZOROG(II0) > 1500._JPRD .OR. ZOROG_STDV(II0) > 100._JPRD) THEN
             LREMOV0=.TRUE.
-            ZRAIN_NEW(II0)=-99._JPRB
+            ZRAIN_NEW(II0)=-99._JPRD
           ELSE
             LREMOV0=.FALSE.
           ENDIF
-          IF (ZRAIN_ING(II0) > 0.0_JPRB .AND. ZRAIN_NEW(II0) /= -99._JPRB &
+          IF (ZRAIN_ING(II0) > 0.0_JPRD .AND. ZRAIN_NEW(II0) /= -99._JPRD &
             & .AND. .NOT.LREMOV0) THEN
-! Remove bull's-eyes (isolated rain gauges)
-            ZRAIN2(:)=0._JPRB
-            ZRAINX(:)=0._JPRB
-            ZTOT2(:)=0._JPRB
-            ZTOTR(:)=0._JPRB
+! Remove bullseyes (isolated rain gauges)
+            ZRAIN2(:)=0._JPRD
+            ZRAINX(:)=0._JPRD
+            ZTOT2(:)=0._JPRD
+            ZTOTR(:)=0._JPRD
             LNOMISS=.TRUE.
             LREMOV2=.FALSE.
             DO ISPAN=1,KSPAN2
               DO JX=MAX(I-ISPAN,1),MIN(I+ISPAN,NX0) 
                 JY=J-ISPAN
                 II=JX+(JY-1)*NX0
-                IF (JY >= 1 .AND. ZRAIN_ING(II) >= 0.0_JPRB) THEN
+                IF (JY >= 1 .AND. ZRAIN_ING(II) >= 0.0_JPRD) THEN
                   ZRAIN2(ISPAN) = ZRAIN2(ISPAN) + ZRAIN_ING(II)
                   ZTOT2 (ISPAN) = ZTOT2 (ISPAN) + 1.
-                  IF (ZRAIN_ING(II) > 0.0_JPRB) ZTOTR(ISPAN) = ZTOTR(ISPAN) + 1.0_JPRB
+                  IF (ZRAIN_ING(II) > 0.0_JPRD) ZTOTR(ISPAN) = ZTOTR(ISPAN) + 1.0_JPRD
                 ENDIF
               ENDDO
               DO JX=MAX(I-ISPAN,1),MIN(I+ISPAN,NX0) 
                 JY=J+ISPAN
                 II=JX+(JY-1)*NX0
-                IF (JY <= NY0 .AND. ZRAIN_ING(II) >= 0.0_JPRB) THEN
+                IF (JY <= NY0 .AND. ZRAIN_ING(II) >= 0.0_JPRD) THEN
                   ZRAIN2(ISPAN) = ZRAIN2(ISPAN) + ZRAIN_ING(II)
                   ZTOT2 (ISPAN) = ZTOT2 (ISPAN) + 1.
-                  IF (ZRAIN_ING(II) > 0.0_JPRB) ZTOTR(ISPAN) = ZTOTR(ISPAN) + 1.0_JPRB
+                  IF (ZRAIN_ING(II) > 0.0_JPRD) ZTOTR(ISPAN) = ZTOTR(ISPAN) + 1.0_JPRD
                 ENDIF
               ENDDO
               DO JY=MAX(J-ISPAN+1,1),MIN(J+ISPAN-1,NY0) 
                 JX=I-ISPAN
                 II=JX+(JY-1)*NX0
-                IF (JX >= 1 .AND. ZRAIN_ING(II) >= 0.0_JPRB) THEN
+                IF (JX >= 1 .AND. ZRAIN_ING(II) >= 0.0_JPRD) THEN
                   ZRAIN2(ISPAN) = ZRAIN2(ISPAN) + ZRAIN_ING(II)
                   ZTOT2 (ISPAN) = ZTOT2 (ISPAN) + 1.
-                  IF (ZRAIN_ING(II) > 0.0_JPRB) ZTOTR(ISPAN) = ZTOTR(ISPAN) + 1.0_JPRB
+                  IF (ZRAIN_ING(II) > 0.0_JPRD) ZTOTR(ISPAN) = ZTOTR(ISPAN) + 1.0_JPRD
                 ENDIF
               ENDDO
               DO JY=MAX(J-ISPAN+1,1),MIN(J+ISPAN-1,NY0) 
                 JX=I+ISPAN
                 II=JX+(JY-1)*NX0
-                IF (JX <= NX0 .AND. ZRAIN_ING(II) >= 0.0_JPRB) THEN
+                IF (JX <= NX0 .AND. ZRAIN_ING(II) >= 0.0_JPRD) THEN
                   ZRAIN2(ISPAN) = ZRAIN2(ISPAN) + ZRAIN_ING(II)
                   ZRAINX(ISPAN) = MAX(ZRAINX(ISPAN),ZRAIN_ING(II))
                   ZTOT2 (ISPAN) = ZTOT2 (ISPAN) + 1.
-                  IF (ZRAIN_ING(II) > 0.0_JPRB) ZTOTR(ISPAN) = ZTOTR(ISPAN) + 1.0_JPRB
+                  IF (ZRAIN_ING(II) > 0.0_JPRD) ZTOTR(ISPAN) = ZTOTR(ISPAN) + 1.0_JPRD
                 ENDIF
               ENDDO
 ! Fraction of rainy points in current ring
-              ZTOTR(ISPAN) = ZTOTR(ISPAN) / (8.0_JPRB*ISPAN)
+              ZTOTR(ISPAN) = ZTOTR(ISPAN) / (8.0_JPRD*ISPAN)
 ! Check whether there are missing data points inside the ring
-              IF (ZTOT2(ISPAN) == 8.0_JPRB*ISPAN) THEN
+              IF (ZTOT2(ISPAN) == 8.0_JPRD*ISPAN) THEN
                 ZRAIN2(ISPAN) = ZRAIN2(ISPAN) / ZTOT2(ISPAN)
               ELSE
                 LNOMISS=.FALSE.
@@ -613,8 +658,8 @@
 ! and on quasi-circular shape of bullseye.
               IF (ZRAIN_ING(II0) > ZRAINX(1) .AND. ZRAINX(1) >= ZRAINX(2) .AND. &
                 & ZRAINX(2) >= ZRAINX(3) .AND. &
-                & MINVAL(ZTOTR(1:2)) == 1. .AND. ZTOTR(3) >= 0.8_JPRB .AND. &
-                & (ZTOTR(6) <= 0.1_JPRB .OR. ZTOTR(7) <= 0.1_JPRB) .AND. LNOMISS) THEN
+                & MINVAL(ZTOTR(1:2)) == 1. .AND. ZTOTR(3) >= 0.8_JPRD .AND. &
+                & (ZTOTR(6) <= 0.1_JPRD .OR. ZTOTR(7) <= 0.1_JPRD) .AND. LNOMISS) THEN
                 LREMOV2=.TRUE.
               ENDIF
             ENDIF
@@ -623,15 +668,15 @@
              DO JX=MAX(I-KSPAN2,1),MIN(I+KSPAN2,NX0) 
                 DO JY=MAX(J-KSPAN2,1),MIN(J+KSPAN2,NY0)
                   II=JX+(JY-1)*NX0
-                  ZRAIN_NEW(II)=-99._JPRB 
+                  ZRAIN_NEW(II)=-99._JPRD 
                ENDDO
               ENDDO
             ENDIF
-          ELSEIF (ZRAIN_ING(II0) < 0.0_JPRB) THEN
-            ZRAIN_NEW(II0)=-99._JPRB
+          ELSEIF (ZRAIN_ING(II0) < 0.0_JPRD) THEN
+            ZRAIN_NEW(II0)=-99._JPRD
           ENDIF
         ELSE
-          ZRAIN_NEW(II0)=-99._JPRB
+          ZRAIN_NEW(II0)=-99._JPRD
         ENDIF
       ENDDO
       
@@ -640,8 +685,8 @@
 ! Computation of Gaussian gridbox averaged NEXRAD precipitation.
 ! Loop over NEXRAD pixels. 
 
-      ZRAIN(:)=0.0_JPRB
-!      ZRAIN_SIG(:)=0.0_JPRB
+      ZRAIN(:)=0.0_JPRD
+!      ZRAIN_SIG(:)=0.0_JPRD
       NPTOK(:)=0
       NPTBOX(:)=0
 
@@ -653,10 +698,10 @@
           GOTO 400
         ENDIF
         DO J=2,IDGL-1
-          IF (((ZLATRAD(I,IDATE)-ZALAT(J)) >= 0.0_JPRB .AND. &
-          &    (ZLATRAD(I,IDATE)-ZALAT(J)) <= 0.5_JPRB*ZDLAT(J-1)) .OR. &
-          &   ((ZLATRAD(I,IDATE)-ZALAT(J)) <  0.0_JPRB .AND. &
-          &    (ZALAT(J)-ZLATRAD(I,IDATE)) <  0.5_JPRB*ZDLAT(J  )) &
+          IF (((ZLATRAD(I,IDATE)-ZALAT(J)) >= 0.0_JPRD .AND. &
+          &    (ZLATRAD(I,IDATE)-ZALAT(J)) <= 0.5_JPRD*ZDLAT(J-1)) .OR. &
+          &   ((ZLATRAD(I,IDATE)-ZALAT(J)) <  0.0_JPRD .AND. &
+          &    (ZALAT(J)-ZLATRAD(I,IDATE)) <  0.5_JPRD*ZDLAT(J  )) &
           &  ) THEN
             ILAT = J
             GOTO 400
@@ -666,22 +711,25 @@
 400       CONTINUE
         IF (ILAT >= 1 .AND. ILAT <= IDGL) THEN
           ZZLON = ZLONRAD(I,IDATE)
-          IF (ZZLON < 0.0_JPRB) ZZLON = 360._JPRB + ZZLON    
+          IF (ZZLON < 0.0_JPRD) ZZLON = 360._JPRD + ZZLON    
           ILON = NINT(ZZLON*Z1DX(ILAT)) + 1
           INEW = ILAT_PTR(ILAT) + ILON - 1
-          IF (ZRAIN_NEW(IGLOB(I)) >= 0.0_JPRB) THEN
-            ZRAIN(INEW) = ZRAIN(INEW) + ZRAIN_NEW(IGLOB(I))
-!            ZRAIN_SIG(INEW) = ZRAIN_SIG(INEW) + ZRAIN_NEW(IGLOB(I))**2
+          ZZRAIN = ZRAIN_NEW(IGLOB(ILONRAD(I),ILATRAD(I)))
+          IF (ZZRAIN >= 0.0_JPRD) THEN
+            ZRAIN(INEW) = ZRAIN(INEW) + ZZRAIN
+!            ZRAIN_SIG(INEW) = ZRAIN_SIG(INEW) + ZZRAIN**2
             NPTOK(INEW) = NPTOK(INEW) + 1
           ENDIF
           NPTBOX(INEW) = NPTBOX(INEW) + 1
         ENDIF
       ENDDO 
 
+      DEALLOCATE(ILONRAD, ILATRAD)
+
       DO I=1,ILENP
-        IF (NPTBOX(I) > 0 .AND. NPTOK(I) > NINT(0.90_JPRB*NPTBOX(I))) THEN
+        IF (NPTBOX(I) > 0 .AND. NPTOK(I) > NINT(0.90_JPRD*NPTBOX(I))) THEN
           ZRAINTMP=ZRAIN(I)/FLOAT(NPTOK(I))
-!          ZRAIN_SIG_TMP=SQRT(MAX(0.0_JPRB,ZRAIN_SIG(I)/FLOAT(NPTOK(I))-ZRAINTMP**2))
+!          ZRAIN_SIG_TMP=SQRT(MAX(0.0_JPRD,ZRAIN_SIG(I)/FLOAT(NPTOK(I))-ZRAINTMP**2))
           ZRAINOBSA(I) = ZRAINOBSA(I) + ZRAINTMP
 !          ZRAINOBSA_SIG(I) = ZRAINOBSA_SIG(I) + ZRAIN_SIG_TMP
           NOBSACC(I) = NOBSACC(I) + 1
@@ -701,7 +749,7 @@
         LLTEST(:)=.FALSE.
         II=0
         DO I=1,ILENP
-          LLTEST(I)=(NOBSACC(I)*3600._JPRB > 0.80_JPRB*NPRACCL)
+          LLTEST(I)=(NOBSACC(I)*3600._JPRD > 0.80_JPRD*NPRACCL)
           IF (LLTEST(I)) II=II+1
         ENDDO
         NRADOBS=II
@@ -726,8 +774,8 @@
         PRINT*,'Min/Max ZRAINOBS :',MINVAL(ZRAINOBS),MAXVAL(ZRAINOBS)
 
 ! Reset accumulations to zero for next accumulation period
-        ZRAINOBSA(:)=0.0_JPRB
-!        ZRAINOBSA_SIG(:)=0.0_JPRB
+        ZRAINOBSA(:)=0.0_JPRD
+!        ZRAINOBSA_SIG(:)=0.0_JPRD
         NOBSACC(:)=0
 
 ! Write NEXRAD averaged precipitation to output BUFR file.
@@ -736,6 +784,15 @@
         NSUBS=0
         IEL=KVALS/NPACK
 
+! BUFR section 1 updates.
+! -----------------------
+! Set proper date and time.
+        KSEC1( 9) = MOD(IYEAR(IDATE),100)
+        KSEC1(10) = IMONTH(IDATE)
+        KSEC1(11) = IDAY  (IDATE)
+        KSEC1(12) = IHOUR (IDATE)
+        KSEC1(13) = 0
+
         ! Bufr header check (issue warning)
         IF (IORIG < 0) THEN
           PRINT*,'Warning: Erroneous IORIG in BUFR header:', IORIG
@@ -743,7 +800,7 @@
         IF (IPTYP < 0) THEN
           PRINT*,'Warning: Erroneous IPTYP in BUFR header:', IPTYP
         ENDIF
-        IF (ZSTAT > 1.E+10_JPRB) THEN
+        IF (ZSTAT > 1.E+10_JPRD) THEN
           PRINT*,'Warning: Erroneous ZSTAT in BUFR header:', ZSTAT
         ENDIF
 
@@ -763,7 +820,7 @@
           VALUES(10+II)=ZLATX(I)
           VALUES(11+II)=ZLONX(I)
           VALUES(12+II)=0
-          IF(ZRAINOBS(I) < 0.0_JPRB) THEN
+          IF(ZRAINOBS(I) < 0.0_JPRD) THEN
             VALUES(13+II)=RVIND
           ELSE
             NRADTOT=NRADTOT+1
@@ -851,8 +908,8 @@
 
       DEALLOCATE(ZLONRAD)
       DEALLOCATE(ZLATRAD)
-      DEALLOCATE(ZLONRADG)
-      DEALLOCATE(ZLATRADG)
+      DEALLOCATE(ZLONRADG2)
+      DEALLOCATE(ZLATRADG2)
       DEALLOCATE(ZRAIN_NEW)
       DEALLOCATE(ZRAIN_ING)
       DEALLOCATE(IGLOB)

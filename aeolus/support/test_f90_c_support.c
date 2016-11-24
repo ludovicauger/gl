@@ -6,6 +6,7 @@
    Modifications:
    11-Apr-2014 J. de Kloe  initial version
    11-Mar-2015 J. de Kloe  include f90_c_support.h
+   17-Feb-2016 J. de Kloe  ensure literal dot is expected in regexp
 */    
 
 #include <stdio.h>
@@ -101,7 +102,7 @@ int main()
   
   /* choose the pattern to just print one result, to prevent sorting problems
      in the test suite (dir listings have no predefined order!) */
-  strncpy( pattern, ".*String.*.o$",MAXLEN - 1);
+  strncpy( pattern, ".*String.*\\.o$",MAXLEN - 1);
   
   strncpy( dirname, "../../support     ",
 	   MAXLEN - 1);

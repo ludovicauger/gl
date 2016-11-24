@@ -11,7 +11,8 @@
 # 13-Feb-2009 J. de Kloe  move the .PHONY target below the all: target to  #
 #                         trouble at ecgate.                               #
 # 13-Jan-2010 J. de Kloe  remove unneeded dependency on Preproc_module     #
-# 25-Aug-2011 J. de Kloe  add dependency on the new BrcGrouping module
+# 25-Aug-2011 J. de Kloe  add dependency on the new BrcGrouping module     #
+# 16-Jun-2016 J. de Kloe  remove unneeded dependencies                     #
 #--------------------------------------------------------------------------#
 
 #--------------------------------------------------------------------------#
@@ -48,17 +49,11 @@ include ../RayleighBrillouinProcessing/Objects.txt
 # Definition of the objects for Classification
 include ../Classification/Objects.txt
 
-# Definition of the objects for Meas_Selection_Weighting
-include ../Meas_Selection_Weighting/Objects.txt
-
 # Definition of the objects for OpticalProperties
 include ../OpticalProperties/Objects.txt
 
 # include MolScat
 include ../MolScat/Objects.txt
-
-# Definition of the objects for LiteTestData
-include ../LiteTestData/Objects.txt
 
 # include a little file defining which xml objects to use
 # this file defines the library switches: XML_LIBS_DIR and XML_LIBS
@@ -113,10 +108,8 @@ MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT) \
               $(MODINCFLAG)$(DEP_RAYLEIGHBRILLOUINPROCESSING) \
               $(MODINCFLAG)$(DEP_XML) \
               $(MODINCFLAG)$(DEP_CLASSIFICATION) \
-              $(MODINCFLAG)$(DEP_SELANDWEIGHMEASUREMENTS) \
               $(MODINCFLAG)$(DEP_OPTICALPROPERTIES) \
               $(MODINCFLAG)$(DEP_MOLSCAT_MODULE) \
-              $(MODINCFLAG)$(DEP_LITETESTDATA) \
 	      $(MODINCFLAG)$(DEP_L1B_FILE_HANDLING) \
 	      $(MODINCFLAG)$(DEP_L2BC_FILE_HANDLING) \
 	      $(MODINCFLAG)$(DEP_RBC_FILE_HANDLING) \
@@ -140,10 +133,8 @@ DEP_OBJECTS = $(OBJECTS_SUPPORT) \
               $(OBJECTS_RAYLEIGHBRILLOUINPROCESSING) \
               $(OBJECTS_XML) \
               $(OBJECTS_CLASSIFICATION) \
-              $(OBJECTS_SELANDWEIGHMEASUREMENTS) \
               $(OBJECTS_OPTICALPROPERTIES) \
               $(OBJECTS_MOLSCAT_MODULE) \
-              $(OBJECTS_LITETESTDATA) \
               $(OBJECTS_MATCH_AMD) \
               $(OBJECTS_DIRECTBINARYIO) \
               $(OBJECTS_AUXILIARY) \
@@ -230,9 +221,6 @@ $(OBJECTS_MOLSCAT_MODULE):
 $(OBJECTS_CLASSIFICATION):
 	cd $(DEP_CLASSIFICATION); $(MAKE) -f Makefile.aeolus
 
-$(OBJECTS_SELANDWEIGHMEASUREMENTS):
-	cd $(DEP_SELANDWEIGHMEASUREMENTS); $(MAKE) -f Makefile.aeolus
-
 # make the modules for HLOS retrieval, if needed
 $(OBJECTS_HLOS_RETRIEVAL):
 	cd $(DEP_HLOS_RETRIEVAL); $(MAKE) -f Makefile.aeolus
@@ -240,9 +228,6 @@ $(OBJECTS_HLOS_RETRIEVAL):
 # make the modules for Mie Core processing, if needed
 $(OBJECTS_MIECOREPROCESSING):
 	cd $(DEP_MIECOREPROCESSING); $(MAKE) -f Makefile.aeolus
-
-$(OBJECTS_LITETESTDATA):
-	cd $(DEP_LITETESTDATA); $(MAKE) -f Makefile.aeolus
 
 $(OBJECTS_MATCH_AMD):
 	cd $(DEP_MATCH_AMD); $(MAKE) -f Makefile.aeolus

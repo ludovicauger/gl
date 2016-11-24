@@ -9,10 +9,6 @@ use odb_module
 use obsdata
 use globvar
 integer, intent(out) :: khandle
-integer rc,nrows
-real zinfo
-
-integer handle
 
 !  Load the ODB data into a big array
 

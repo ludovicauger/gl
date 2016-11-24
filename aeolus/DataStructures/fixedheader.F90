@@ -67,6 +67,7 @@ module FixedHeader
   !                          Fill_FH_items subroutine
   !   22-Jun-2011 J. de Kloe added subroutine Change_File_Type
   !   08-Jul-2015 J. de Kloe added Convert_FH_XML_to_Num_DateTime
+  !   22-Jul-2016 J. de Kloe added file_type_AUX_MRC
   !
   !  #] 
   !  #[ Modules used
@@ -139,6 +140,9 @@ module FixedHeader
   character(len=10), parameter :: file_type_AuxClim = "AUX_CLM_L2"
   character(len=10), parameter :: file_type_AuxCal  = "AUX_CAL_L2"
 
+  ! for the optional auxiliary files
+  character(len=10), parameter :: file_type_AUX_MRC = "AUX_MRC_1B"
+  
   ! max length for systemstr is 12 characters
   ! changed to values mentioned in SPR 28
   character(len=6), parameter :: systemstr_ECMWF_IFS      = "L2PF"

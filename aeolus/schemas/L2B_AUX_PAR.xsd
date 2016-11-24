@@ -22,12 +22,13 @@
       J. de Kloe  28-Nov-2012 Increase xmlns and ref_doc to 02.00
       M. Rennie   19-Feb-2015 Increase xmlns and ref_doc to 02.20
       J. de Kloe  06-Mar-2015 add schema versioning
-
+      J. de Kloe  08-Jun-2016 add changes in L2B_AuxPar file format
+      
 ==========================================================================-->
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" 
            xmlns:l2bauxpar="http://www.esa.int/schemas/ae/AUX_PAR_2B"
            targetNamespace="http://www.esa.int/schemas/ae/AUX_PAR_2B"
-	   version="02.20"
+	   version="02.30"
            elementFormDefault="qualified" attributeFormDefault="unqualified">
 
 <!-- include the schema definition for the standard Earth Explorer types -->
@@ -200,22 +201,24 @@
     <xs:sequence>
       <xs:element name="Classification_Type_Mie"             type="l2bauxpar:Class_type"          />
       <xs:element name="Classification_Type_Rayleigh"        type="l2bauxpar:Class_type"          />  
-      <xs:element name="List_of_BackscatterRatio_Thresholds" type="l2bauxpar:BackscThreshListType"/>
-      <xs:element name="List_of_Extinction_Thresholds"       type="l2bauxpar:ExtThreshListType"   />
+      <xs:element name="List_of_Mie_BackscatterRatio_Thresholds"      type="l2bauxpar:MieBackscThreshListType"/>
+      <xs:element name="List_of_Rayleigh_BackscatterRatio_Thresholds" type="l2bauxpar:RayleighBackscThreshListType"/>
+      <xs:element name="List_of_Mie_Extinction_Thresholds"       type="l2bauxpar:MieExtThreshListType"   />
+      <xs:element name="List_of_Rayleigh_Extinction_Thresholds"  type="l2bauxpar:RayleighExtThreshListType"   />
     </xs:sequence>
   </xs:complexType>
 </xs:element>
 
 <xs:simpleType name="Class_type">
   <xs:restriction base="xs:string">
-    <xs:pattern value="Class_No_Clouds|Class_Backscat_Ratio|Class_Ext_Threshold"/>
+    <xs:pattern value="Class_No_Clouds|Class_Backscat_Ratio|Class_Ext_Threshold|Class_Layer_Detected"/>
     <xs:whiteSpace value="collapse"/>
   </xs:restriction>
 </xs:simpleType>
 
-<xs:complexType name="BackscThreshListType">
+<xs:complexType name="MieBackscThreshListType">
   <xs:sequence>
-    <xs:element name="BackscatterRatio_Threshold" minOccurs="2" maxOccurs="999">
+    <xs:element name="Mie_BackscatterRatio_Threshold" minOccurs="2" maxOccurs="999">
       <xs:complexType>
         <xs:sequence>
           <xs:element name="Threshold_Value" type="l2bauxpar:FAdoxy"   />
@@ -227,9 +230,37 @@
   <xs:attribute name="count" use="required" type="l2bauxpar:IntAul"/>
 </xs:complexType>
 
-<xs:complexType name="ExtThreshListType">
+<xs:complexType name="RayleighBackscThreshListType">
   <xs:sequence>
-    <xs:element name="Extinction_Threshold" minOccurs="2" maxOccurs="999">
+    <xs:element name="Rayleigh_BackscatterRatio_Threshold" minOccurs="2" maxOccurs="999">
+      <xs:complexType>
+        <xs:sequence>
+          <xs:element name="Threshold_Value" type="l2bauxpar:FAdoxy"   />
+          <xs:element name="Altitude"        type="l2bauxpar:FAdoxy_km" />
+        </xs:sequence>
+      </xs:complexType>
+    </xs:element>
+  </xs:sequence>
+  <xs:attribute name="count" use="required" type="l2bauxpar:IntAul"/>
+</xs:complexType>
+
+<xs:complexType name="MieExtThreshListType">
+  <xs:sequence>
+    <xs:element name="Mie_Extinction_Threshold" minOccurs="2" maxOccurs="999">
+      <xs:complexType>
+        <xs:sequence>
+          <xs:element name="Threshold_Value" type="l2bauxpar:FAdoxy_m_1" />
+          <xs:element name="Altitude"        type="l2bauxpar:FAdoxy_km"  />
+        </xs:sequence>
+      </xs:complexType>
+    </xs:element>
+  </xs:sequence>
+  <xs:attribute name="count" use="required" type="l2bauxpar:IntAul"/>
+</xs:complexType>
+
+<xs:complexType name="RayleighExtThreshListType">
+  <xs:sequence>
+    <xs:element name="Rayleigh_Extinction_Threshold" minOccurs="2" maxOccurs="999">
       <xs:complexType>
         <xs:sequence>
           <xs:element name="Threshold_Value" type="l2bauxpar:FAdoxy_m_1" />
@@ -249,13 +280,15 @@
       <xs:element name="PartExt_Method"                      type="l2bauxpar:PartExt_type"  />  
       <xs:element name="MolExt_Method"                       type="l2bauxpar:MolExt_type"  />  
       <xs:element name="Minimum_Altitude_for_Assuming_Rho_1" type="l2bauxpar:FAdoxy_km"  />  
+      <xs:element name="k_power"                             type="l2bauxpar:FAdoxy"  />  
+      <xs:element name="FP_Xtalk_factor"                     type="l2bauxpar:FAdoxy"  />  
     </xs:sequence>
   </xs:complexType>
 </xs:element>
 
 <xs:simpleType name="ScatRatio_type">
   <xs:restriction base="xs:string">
-    <xs:pattern value="Scat_Ratio_from_L1B_refined|Scat_Ratio_from_L1B|Scat_Ratio_from_MieRayl|Scat_Ratio_from_RaylOnly|Scat_Ratio_One_If_No_Mie|Scat_Ratio_Dont_Use"/>
+    <xs:pattern value="Scat_Ratio_from_L1B_Mie_refined|Scat_Ratio_from_L1B_Mie|Scat_Ratio_from_MieRayl|Scat_Ratio_from_RaylOnly|Scat_Ratio_One_If_No_Mie|Scat_Ratio_Dont_Use"/>
     <xs:whiteSpace value="collapse"/>
   </xs:restriction>
 </xs:simpleType>
@@ -402,7 +435,7 @@
 
 <xs:simpleType name="rayleighheightassignment_type">
   <xs:restriction base="xs:string">
-    <xs:pattern value="use_fixed_weight|calculate_from_pressure_and_temperature"/>
+    <xs:pattern value="use_fixed_weight|calculate_from_pressure_and_temperature|calculate_from_climatological_beta_m"/>
     <xs:whiteSpace value="collapse"/>
   </xs:restriction>
 </xs:simpleType>
@@ -410,9 +443,10 @@
 <xs:element name="AMD_Matchup_Params">
   <xs:complexType>
     <xs:sequence>
-      <xs:element name="Matchup_Method"        type="l2bauxpar:Matchup_type"/>
-      <xs:element name="Max_Allowed_Time_Diff" type="l2bauxpar:IntAul_s"    />
-      <xs:element name="Max_Allowed_Distance"  type="l2bauxpar:IntAul_km"   />
+      <xs:element name="Matchup_Method"         type="l2bauxpar:Matchup_type"/>
+      <xs:element name="Max_Allowed_Time_Diff"  type="l2bauxpar:IntAul_s"    />
+      <xs:element name="Max_Allowed_Distance"   type="l2bauxpar:IntAul_km"   />
+      <xs:element name="Max_Analysis_Time_Diff" type="l2bauxpar:IntAul_s"   />
     </xs:sequence>
   </xs:complexType>
 </xs:element>

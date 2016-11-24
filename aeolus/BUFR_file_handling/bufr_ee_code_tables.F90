@@ -14,6 +14,7 @@ module bufr_ee_code_tables
   ! 06-Aug-2009 J. de Kloe  Initial version
   ! 11-Aug-2009 J. de Kloe  Added some L2B specific flag tables
   ! 11-Jun-2015 J. de Kloe  update to changed template
+  ! 06-Aug-2015 J. de Kloe  update to changed template
   !
   !  #]
   !  #[ Parameter definitions (code tables)
@@ -85,11 +86,12 @@ module bufr_ee_code_tables
   ! items used from this table (only 1 out of 178 possibilities):
   integer, parameter :: ORIG_SUBCENTRE_KNMI  = 33
   
-  ! ADM L2B bin classification flag [CODE TABLE 040214]
+  ! ADM L2B bin classification flag [CODE TABLE 040036]
   ! (we may decide to only use clear/cloud from this one)
   integer, parameter :: L2B_CLASS_CLEAR             =   0 ! no bits set
-  integer, parameter :: L2B_CLASS_CLOUD_ABOVE       =   1 ! bit 0 set
-  integer, parameter :: L2B_CLASS_CLOUD             =   2 ! bit 1 set
+  integer, parameter :: L2B_CLASS_CLOUD             =   1 ! bit 0 set
+  ! the next definitions are not (yet) part of our WMO template proposal
+  integer, parameter :: L2B_CLASS_CLOUD_ABOVE       =   2 ! bit 1 set
   integer, parameter :: L2B_CLASS_MAYBE_CLOUD       =   4 ! bit 2 set
   integer, parameter :: L2B_CLASS_AEROSOL           =   8 ! bit 3 set
   integer, parameter :: L2B_CLASS_PRECIPITATION     =  16 ! bit 4 set
@@ -97,7 +99,7 @@ module bufr_ee_code_tables
   integer, parameter :: L2B_CLASS_UNKNOWN_SCATTERER =  64 ! bit 6 set
   integer, parameter :: L2B_CLASS_BROKEN_CLOUDS     = 128 ! bit 7 set
 
-  ! ADM L2B wind validity code [CODE TABLE 017124]
+  ! ADM L2B wind validity code [CODE TABLE 025187]
   integer, parameter :: L2B_WIND_VALID      = 0
   integer, parameter :: L2B_WIND_INVALID    = 1
 
@@ -105,17 +107,17 @@ module bufr_ee_code_tables
   !integer, parameter :: L2B_NO_BACKGROUND   = 0 ! no bits set
   !integer, parameter :: L2B_HIGH_BACKGROUND = 1 ! bit 0 set
 
-  ! ADM L2B Coordinate significance [CODE TABLE 008201]
+  ! ADM L2B Coordinate significance [CODE TABLE 008091]
   integer, parameter :: L2B_COORD_SAT_COORD     = 0 !  Satellite coordinates
   integer, parameter :: L2B_COORD_OBS_COORD     = 1 !  Observations coordinates
   integer, parameter :: L2B_COORD_START_OF_OBS  = 2 !  Start of observation
   integer, parameter :: L2B_COORD_END_OF_OBS    = 3 !  End of observation
   integer, parameter :: L2B_COORD_HCOG_OF_OBS   = 4 !  Centre of gravity of obs.
-  integer, parameter :: L2B_COORD_TOP_OF_OBS    = 5 !  Top of the observation
-  integer, parameter :: L2B_COORD_BOTTOM_OF_OBS = 6 !  Bottom of the observation
-  integer, parameter :: L2B_COORD_VCOG_OF_OBS   = 7 !  Vertical CoG of obs.
-  ! 8-14    Reserved
-  integer, parameter :: L2B_COORD_Missing       = 15 ! Missing value
+  integer, parameter :: L2B_COORD_VCOG_OF_OBS   = 5 !  Vertical CoG of obs.
+  integer, parameter :: L2B_COORD_TOP_OF_OBS    = 6 !  Top of the observation
+  integer, parameter :: L2B_COORD_BOTTOM_OF_OBS = 7 !  Bottom of the observation
+  ! 8-254    Reserved
+  integer, parameter :: L2B_COORD_Missing       = 255 ! Missing value
   
   !  #]
 end module bufr_ee_code_tables

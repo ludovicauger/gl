@@ -183,7 +183,7 @@ endif
          lcoverage_used=.true.
          coverage_obstype=7
   elseif ( icodetype == 210 .and. (IGsensor == 20 .or. IGsensor == 21 .or. IGsensor == 22 &
-          .or. IGsensor == 24) ) then
+          .or. IGsensor == 24 .or. IGsensor == 56) ) then
          coverage_type="GRAD"
          lcoverage_used=.true.
          coverage_obstype=7

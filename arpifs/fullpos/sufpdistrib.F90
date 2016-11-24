@@ -75,7 +75,7 @@ IMPLICIT NONE
 !     ------------------------------------------------------------------
 !     ZFPxxx : fields computed on the global output grid(s)
 
-TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
+TYPE(GEOMETRY), INTENT(IN) :: YDGEOMETRY
 INTEGER(KIND=JPIM), INTENT(OUT) :: KFPWIDE
 REAL(KIND=JPRB) :: ZFPLA_DEP(NFPRGPG_DEP), ZFPLO_DEP(NFPRGPG_DEP)
 REAL(KIND=JPRB) :: ZFPNORX_DEP(NFPRGPG_DEP), ZFPNORY_DEP(NFPRGPG_DEP)

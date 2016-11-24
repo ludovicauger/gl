@@ -30,8 +30,8 @@ SUBROUTINE NGEDEVE(KDEVEN1,KEVENT,KLIST)
 !     -------------
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
+USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 
 USE PARCMA   , ONLY : JPMXDE1
 

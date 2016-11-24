@@ -5,7 +5,7 @@ SUBROUTINE xchangedatadistdb(cdwhat, cdtable, cdview,             &
                            & kpools, kpoolids,                    &
                            & kpes, khdr_min) 
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE oml_mod
 USE context, only   : ctx
@@ -50,8 +50,7 @@ INTEGER(KIND=JPIM)              :: nrows, nra, ncols, icount, ime, isum
 INTEGER(KIND=JPIM)              :: itgtidx, iwinidx, ksetidx, mapommidx, abnobidx, tslotidx
 INTEGER(KIND=JPIM)              :: ifailmsg, idctx, imxupd, imxenkf, imxenda, imxfcdiag, iexecv
 INTEGER(KIND=JPIM)              :: iobstype, icodetype, isensor
-REAL(KIND=JPRB)                 :: ZINFO(0)
-REAL(KIND=JPRB)                 :: ZHOOK_HANDLE
+REAL(KIND=JPRD)                 :: ZHOOK_HANDLE
 character(len=9)                :: obsdist_
 integer(kind=JPIM)              :: rc
 integer(kind=JPIM)              :: iwindow_offset
@@ -165,8 +164,7 @@ else
 endif
 !write(0,*) 'window_offset ', info(8), kwindow_offset(kidx)
 
-CALL GETDB(clview, itype, iret, info(6), 3, ZINFO, 0, &
-         & -1, -1, -1, iobstype, icodetype, isensor) 
+CALL GETDB(clview, itype, iret, info(6), 3, -1, -1, -1, iobstype, icodetype, isensor) 
 !YT write(0,*) 'clview = ', clview, ' number of rows ', iret, ' window_offset ', info(8), &
 !YT            & MINVAL(ROBSU(:,MDBONM)), MAXVAL(ROBSU(:,MDBONM))
 
@@ -313,9 +311,9 @@ CONTAINS
 
 SUBROUTINE fillin(array)
 implicit none
-REAL(KIND=JPRB), intent(out) :: array(:,0:)
+REAL(KIND=JPRD), intent(out) :: array(:,0:)
 INTEGER(KIND=JPIM) :: idx_jcol
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('FILLIN',0,ZHOOK_HANDLE)
 array(:,:) = 0
 do jcol=1,ncols

@@ -119,11 +119,12 @@ REAL(KIND=JPRB) :: SLHDEPSV
 ! LRFRIC     : .T. = Rayleigh friction in horizontal (zonal) wind.
 ! LRFRICISOTR: isotropic Rayleigh friction (acts on zonal and meridian horizontal wind).
 ! LGRADSP    : special switch for de-aliasing the pressure gradient term
+! LGRADGP    : use grid-point hor. derivatives
 
 LOGICAL :: LRFRIC
 LOGICAL :: LRFRICISOTR
 LOGICAL :: LGRADSP
-
+LOGICAL :: LGRADGP
 ! ------ Deep-layer equations: White and Bromley formulation ---------
 
 ! LVERCOR   : .T. deep layer formulation switched on.

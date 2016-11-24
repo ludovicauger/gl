@@ -43,6 +43,7 @@
 #   26-Feb-2015 J. de Kloe  remove check for aux_cfg file
 #   09-Mar-2015 J. de Kloe  adapt to new namespace versioning scheme
 #   09-Jul-2015 J. de Kloe  add reading the Processor_Configuration file
+#   02-Nov-2015 J. de Kloe  adapt to changed report generator script
 #
 #  #]
 #  #[ imported modules
@@ -83,7 +84,7 @@ TestFile4 = "support/aeolusconstants.F90"
 TestFile5 = "Scripts/L2B_ReportGenerator.py"
 TestFile6 = "Scripts/install_binary_datapack.sc"
 TestFile7 = "Scripts/install_installtest.sc"
-TestFile8 = "ThinLayer/Processor_Configuration.xml"
+TestFile8 = "ThinLayer/Processor_Configuration_IPF2B_L1B_L2B.xml"
 #  #]
 #  #[ helper functions
 def RemoveXmlNsTag(XmlText):
@@ -439,7 +440,7 @@ print "iodd_version_AuxPar                   = ["+\
 File = os.path.join(RootDir,TestFile5)
 print "testing file: "+File
 
-Command = "grep ScriptVersion "+File+\
+Command = "grep script_version "+File+\
           " | grep CheckVersionTag | cut -d\'\"\' -f 2 > version.txt"
 os.system(Command)
 

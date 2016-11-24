@@ -55,9 +55,11 @@ INTEGER(KIND=JPIM) :: NREDGLW
 INTEGER(KIND=JPIM) :: NREDGSW
 INTEGER(KIND=JPIM) :: NAERMACC, NMCLAT, NMCLON, NMCLEV, NMCVAR
 INTEGER(KIND=JPIM) :: NSPMAPL(16), NSPMAPS(14)
+INTEGER(KIND=JPIM) :: NLWSCATTERING
+INTEGER(KIND=JPIM) :: NSWSOLVER, NLWSOLVER
 INTEGER(KIND=JPIM) :: KMODTS
-
-
+REAL(KIND=JPRB)    :: RCLOUD_FRAC_STD
+LOGICAL :: LFU_LW_ICE_OPTICS_BUG
 
 LOGICAL :: LERAD1H
 LOGICAL :: LEPO3RA
@@ -88,6 +90,8 @@ LOGICAL :: LMANNERSSWUPDATE
 LOGICAL :: LCENTREDTIMESZA
 LOGICAL :: LAVERAGESZA
 LOGICAL :: LECOMPGRID
+LOGICAL :: LUSEPRE2017RAD
+LOGICAL :: LDUSEASON
 
 LOGICAL :: LCCNL
 LOGICAL :: LCCNO
@@ -103,7 +107,7 @@ REAL(KIND=JPRB) :: RVOLCSPEC(3)
 REAL(KIND=JPRB) :: RNS, RSIGAIR
 
 REAL(KIND=JPRB) :: RAESHSS, RAESHDU, RAESHOM, RAESHBC, RAESHSU
-REAL(KIND=JPRB) :: LTRBKG
+REAL(KIND=JPRB) :: TRBKG
 
 REAL(KIND=JPRB),ALLOCATABLE:: CVDAESS(:)
 REAL(KIND=JPRB),ALLOCATABLE:: CVDAEDU(:)
@@ -125,6 +129,8 @@ TYPE(TERAD), POINTER :: YRERAD => NULL()
 !    R J Hogan 19 Nov  2014: Added LCentredTimeSZA
 !    R J Hogan 15 Apr  2015: Added LMannersSwUpdate
 !    R J Hogan 24 Apr  2015: Added LAverageSZA
+!    R J Hogan 18 Sept 2015: Added LUsePre2017Rad (was LUsePre2015Rad)
+!    R J Hogan 1  Mar  2016: Added NLwSolver, NSwSolver, NLwScattering
 
 !  NAME     TYPE     PURPOSE
 !  ----  :  ----   : ---------------------------------------------------
@@ -163,14 +169,31 @@ TYPE(TERAD), POINTER :: YRERAD => NULL()
 !                   :         by negative NRPROMA in namelist)
 
 ! NRADIP : INTEGER : INDEX FOR DIAGNOSIS OF ICE CLOUD EFFECTIVE RADIUS
-!          0=EbCu/SmSh  1=EbCu/EbCu  2=FuLi/FuLi  3=Fu/Fu&al
+!          0 = fixed at 40 microns
+!          1 = Liou & Ou (1994) capped between 40-130 microns
+!          2 = Liou & Ou but capped between 30 and 60 microns
+!          3 = Sun & Rikus (1999) revised by Sun (2001)
 ! NRADLP : INTEGER : INDEX FOR DIAGNOSIS OF LIQ. CLOUD EFFECTIVE RADIUS
-!          0=YF/SmSh    1=ASl/HSa    2=ASl/LiLi
+!          0 = ERA-15 function of pressure
+!          1 = 10 microns over land, 13 microns over sea
+!          2 = Martin_et_al (1994) in terms of land-sea number conc
+!          3 = Linked to prognostic aerosols
 ! NICEOPT: INTEGER : INDEX FOR ICE CLOUD OPTICAL PROPERTIES
-!          0=40u        1=40-130     2=30-60      3=Sun'01
+!          0 = SW Ebert-Curry, LW Smith & Shi (1992)
+!          1 = SW Ebert-Curry, LW Ebert-Curry (1992)
+!          2 = SW & LW Fu-Liou (1993)
+!          3 = SW Fu (1996) LW Fu et al. (1998) + Chou et al. (1999) LW scatt approx
+!   the following only available in newer modular radiation scheme:
+!          4 = SW/LW Baran data fitted versus ice mixing ratio
 ! NLIQOPT: INTEGER : INDEX FOR LIQUID WATER CLOUD OPTICAL PROPERTIES
-!          0=f(P)       1=10/13      2=Martin_et_al
-
+!          0 = SW Fouquart (1991) LW Smith-Shi (1992) YF/SmSh 
+!          1 = SW Slingo (1989) LW Savijarvi (1997)
+!          2 = SW Slingo (1989) LW Lindner-Li (2000)
+!   the following only available in RADLSW, not RADLSWR:
+!          3 = SW Nielsen       LW Smith-Shi
+!   the following only available in newer modular radiation scheme:
+!          4 = SW/LW SOCRATES scheme
+!
 ! LONEWSW: LOGICAL : .T. IF NEW SW CODE IS ACTIVE
 ! LECSRAD: LOGICAL : .T. IF CLEAR-SKY RADIATION IS ARCHIVED AS PEXTR2
 ! NCSRADF: INTEGER : 1 IF ACCUMULATED, 2 IF INSTANTANEOUS
@@ -239,10 +262,10 @@ TYPE(TERAD), POINTER :: YRERAD => NULL()
 ! RVOLCSPEC: REAL    : Specified volcanic aerosol (total optical depth) in NH/Tropics/SH
 ! RNs                : derived from Avogadro
 ! RSIGAIR: invariant terms in expression of Rayleigh scattering cross-section
-! NREDGSW  : LOGICAL : 0 full resolution for RRTM_SW (224)
+! NREDGSW  : INTEGER : 0 full resolution for RRTM_SW (224)
 !                      1 ECMWF High resolution model configuration (_SW: 112)
 !                      2 ECMWF EPS configuration (_SW: 56)
-! NREDGLW  : LOGICAL : 0 full resolution for RRTM_LW (256)
+! NREDGLW  : INTEGER : 0 full resolution for RRTM_LW (256)
 !                      1 ECMWF High resolution model configuration (_LW: 140)
 !                      2 ECMWF EPS configuration (_LW: 70)
 ! LDIAGFORCING : LOGICAL : T Write input ozone, ghg and aerosol forcing to 3D fields 
@@ -272,6 +295,26 @@ TYPE(TERAD), POINTER :: YRERAD => NULL()
 !                             (either a model timestep or a radiation
 !                             timestep). Should be used with 
 !                             LCentredTimeSZA=TRUE.
+! LUsePre2017Rad  : LOGICAL : Use the pre-2017 radiation scheme, rather 
+!                             than the modular scheme contained in the
+!                             separate "radiation" library.  Note that
+!                             the radiation library may make use of the
+!                             pre-2017 RRTM-G gas optics.
+! RCloud_Frac_Std : REAL    : Cloud water content horizontal fractional
+!                             standard deviation in a gridbox
+! LFU_LW_ICE_OPTICS_BUG : LOGICAL : Continue to use bug in Fu LW ice
+!                             optics whereby single scattering albedo is
+!                             one minus what it should be
+! ------------------------------------------------------------------
+! THE FOLLOWING ARE ONLY USED IF LUsePre2017Rad = .TRUE.
+! NLwScattering   : INTEGER : 0: No longwave scattering
+!                             1: Longwave scattering by clouds only
+!                             2: Longwave scattering by clouds and aerosols
+! NSwSolver       : INTEGER :
+! NLwSolver       : INTEGER : 0: McICA
+!                             1: SPARTACUS 1D
+!                             2: SPARTACUS 3D
+!                             3: TripleClouds
 ! ------------------------------------------------------------------
 ! KMODTS : INTEGER   : switch for different radiative transfer schemes for UV 
 !                       = 0 Fouquart&Bonnel adapted by Morcrette and Arola
@@ -279,6 +322,10 @@ TYPE(TERAD), POINTER :: YRERAD => NULL()
 !                       = 2 pifm (zdunkowski et al., 1980)
 !                       = 3 discrete ordinates (liou, 1973)
 !     ------------------------------------------------------------------
-! LTRBKG : INTEGER tropospheric background OD@550nm for aerosol climatology.
-!                  default 0.03
+! TRBKG : INTEGER tropospheric background OD@550nm for aerosol climatology.
+!                  default for Tegen climatology was 0.03
+!     ------------------------------------------------------------------
+! LDUSEASON : LOGICAL enables a monthly-varying scale height for the 
+!                     dust aerosol climatology
+
 END MODULE YOERAD

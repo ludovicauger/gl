@@ -65,7 +65,7 @@ USE DIWRGRID_MOD, ONLY : DIWRGRID_SEND, DIWRGRID_RECV
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT)       :: YDGEOMETRY
+TYPE(GEOMETRY)    ,INTENT(IN)    :: YDGEOMETRY
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGUESS
 
 !****------------------------------------------------------------------------

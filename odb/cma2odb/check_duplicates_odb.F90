@@ -4,7 +4,7 @@ SUBROUTINE check_duplicates_odb(log_io,&
  & duplicates_exist) 
 
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPARALLEL, ONLY : MYPROC
@@ -15,11 +15,11 @@ INTEGER(KIND=JPIM), intent(in) :: log_io
 character(len=*), intent(in) :: name
 INTEGER(KIND=JPIM), intent(in) :: key
 INTEGER(KIND=JPIM), intent(in) :: number_of_obs
-REAL(KIND=JPRB), intent(in)    :: obs(:,0:)
+REAL(KIND=JPRD), intent(in)    :: obs(:,0:)
 logical , intent(out) :: duplicates_exist
 ! === END OF INTERFACE BLOCK ===
 INTEGER(KIND=JPIM) :: n_duplicates, k
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('CHECK_DUPLICATES_ODB',0,ZHOOK_HANDLE)
 duplicates_exist = .FALSE.

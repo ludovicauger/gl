@@ -1,6 +1,6 @@
 INTERFACE
 SUBROUTINE putatdb(cdretr, kset, kinfo, kinfolen)
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM
 implicit none
 character(len=*), intent(in) :: cdretr
 INTEGER(KIND=JPIM)         , intent(in) :: kset, kinfolen

@@ -22,7 +22,7 @@ integer(kind=b2o_int) :: date, time
 integer(kind=b2o_int) :: isatinst
 integer(kind=b2o_int) :: i_std
 integer(kind=b2o_int) :: iobs, jobs, k
-integer(kind=b2o_int), parameter :: channels = 8
+integer(kind=b2o_int), parameter :: channels = 10
 
 character(len=16) :: statid
 
@@ -80,6 +80,9 @@ subset_loop: do while(b2o_next_subset(handle))
   case (171,172) ! MTSAT-1R Imager (Japanese)
     hdr(iobs,i_sensor) = 24
     isatinst=294
+  case (173) ! AHI (Japanese)
+    hdr(iobs,i_sensor) = 56
+    isatinst=297
   case default
     call b2o_log(handle, B2O_ERROR, "Unexpected satellite identifier" // trim(statid))
     status = B2O_SKIP_MESSAGE

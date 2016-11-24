@@ -1,6 +1,6 @@
 PROGRAM BUFR_SCREEN_CRIS
 
-   USE PARKIND1  ,ONLY : JPIM     ,JPRB
+   USE PARKIND1  ,ONLY : JPIM     ,JPRD
    USE BUFR_MODULE ,ONLY : RVIND
 
    IMPLICIT NONE
@@ -55,7 +55,7 @@ PROGRAM BUFR_SCREEN_CRIS
    INTEGER(KIND=JPIM),TARGET :: KSUP(JSUP)  ,KSEC0(JSEC0),KSEC1(JSEC1)
    INTEGER(KIND=JPIM),TARGET :: KSEC2(JSEC2),KSEC3(JSEC3),KSEC4(JSEC4)
 
-   REAL(KIND=JPRB) :: VALUES(KVALS),VALUES2(KVALS),XVALUES(KVALS)
+   REAL(KIND=JPRD) :: VALUES(KVALS),VALUES2(KVALS),XVALUES(KVALS)
 
    INTEGER(KIND=JPIM) :: KTDLST(KELEM),KTDEXP(KELEM),KRQ(KELEM)
    INTEGER(KIND=JPIM) :: KDATA(KDLEN),KBOXR(KVALS)
@@ -76,10 +76,10 @@ PROGRAM BUFR_SCREEN_CRIS
    INTEGER(KIND=JPIM),POINTER :: Number_of_Subsets3
    INTEGER(KIND=JPIM) :: Number_of_Subsets_Target
 
-   REAL(KIND=JPRB) :: Input_Subset(KELEM)
-   REAL(KIND=JPRB) :: Radiance(Max_Subsets)
-   REAL(KIND=JPRB) :: Radiance_FOR_Mean, Radiance_FOR_Sdev
-   REAL(KIND=JPRB) :: Latitude, Longitude, Zenith_Angle
+   REAL(KIND=JPRD) :: Input_Subset(KELEM)
+   REAL(KIND=JPRD) :: Radiance(Max_Subsets)
+   REAL(KIND=JPRD) :: Radiance_FOR_Mean, Radiance_FOR_Sdev
+   REAL(KIND=JPRD) :: Latitude, Longitude, Zenith_Angle
 
    INTEGER(KIND=JPIM) :: UsedFOVs(Max_Subsets), U_FOV(1), &
 &                        FOVTAB(Max_Subsets), FORTAB(Max_Subsets)
@@ -220,7 +220,7 @@ PROGRAM BUFR_SCREEN_CRIS
       ENDIF
 
       KEL=MIN((KVALS/Number_of_Subsets_Target),KELEM)
-      VALUES(:)=0.0_JPRB
+      VALUES(:)=0.0_JPRD
       CALL BUFREX(KBUFL,KBUFF,KSUP,KSEC0 ,KSEC1,KSEC2 ,KSEC3 ,KSEC4,&
 &                 KEL,CNAMES,CUNITS,KVALS,VALUES,CVALS,IERR)
 
@@ -292,9 +292,9 @@ PROGRAM BUFR_SCREEN_CRIS
 
          IF (L__IgnoreFOV(FOV(I))) L__Useful(I)=.FALSE.
 
-         IF ( ABS(Latitude)>90.0_JPRB) L__Useful(I)=.FALSE.
-         IF ( ABS(Longitude)>360.0_JPRB) L__Useful(I)=.FALSE.
-         IF ( Zenith_Angle>84.0_JPRB .OR. Zenith_Angle<0.0_JPRB ) L__Useful(I)=.FALSE.
+         IF ( ABS(Latitude)>90.0_JPRD) L__Useful(I)=.FALSE.
+         IF ( ABS(Longitude)>360.0_JPRD) L__Useful(I)=.FALSE.
+         IF ( Zenith_Angle>84.0_JPRD .OR. Zenith_Angle<0.0_JPRD ) L__Useful(I)=.FALSE.
 
 !        Flag useless if at least one non-positive radiance is found in
 !        first 1146 channels or if all radiances in the LW band are missing
@@ -306,20 +306,20 @@ PROGRAM BUFR_SCREEN_CRIS
          ENDIF
 
          IF (.NOT. L__Useful(I)) THEN
-            Radiance(I)=1.0E21_JPRB
+            Radiance(I)=1.0E21_JPRD
          ELSE IF (I__ChooseFOV==-1) THEN
             Radiance(I) = SUM(Values(KEL*(I-1) + 57 + 2*WindowChannels(:)))
          ELSE IF (I__ChooseFOV==-2) THEN
             Radiance(I) = -SUM(Values(KEL*(I-1) + 57 + 2*WindowChannels(:)))
          ELSE IF (FOV(I)==I__ChooseFOV) THEN
-            Radiance(I) = 1.0_JPRB
+            Radiance(I) = 1.0_JPRD
          ELSE
-            Radiance(I) = 0.0_JPRB
+            Radiance(I) = 0.0_JPRD
          ENDIF
 
 ! Missing data values are being used so filter out with RVIND
 
-         IF(Radiance(I) == RVIND)Radiance(I) = 0.0_JPRB
+         IF(Radiance(I) == RVIND)Radiance(I) = 0.0_JPRD
 
          IF (L__Useful(I)) THEN
            I_Useful_Count=I_Useful_Count+1
@@ -335,7 +335,7 @@ PROGRAM BUFR_SCREEN_CRIS
 
       IF (I_Useful_Count>1) THEN
         Radiance_FOR_Sdev=Radiance_FOR_Sdev-Radiance_FOR_Mean**2/I_Useful_Count
-        IF(Radiance_FOR_Sdev >= 0.0_JPRB)THEN
+        IF(Radiance_FOR_Sdev >= 0.0_JPRD)THEN
           Radiance_FOR_Sdev=SQRT(Radiance_FOR_Sdev/(I_Useful_Count-1))
         ELSE
           write(0,*)'Bad values for Radiance_FOR_Sdev,Radiance_FOR_Mean',Radiance_FOR_Sdev,Radiance_FOR_Mean
@@ -357,7 +357,7 @@ PROGRAM BUFR_SCREEN_CRIS
       IF (I__ChooseFOV>=-2 .AND. I__ChooseFOV<=9 .AND. I__ChooseFOV/=0) THEN
 
          U_FOV=MAXLOC(Radiance(Subset1:Subset2), &
-&                 MASK=(Radiance(Subset1:Subset2)<1.0E20_JPRB))
+&                 MASK=(Radiance(Subset1:Subset2)<1.0E20_JPRD))
 
       ELSE
 
@@ -428,7 +428,7 @@ PROGRAM BUFR_SCREEN_CRIS
          IF(IWLEN == 0) IWLEN=3
 
          DO I=1,KVALS
-           IF(XVALUES(I) > 1.0E9_JPRB)THEN
+           IF(XVALUES(I) > 1.0E9_JPRD)THEN
              IF(XVALUES(I) /= RVIND) THEN
                 write(0,*)'Strange large values reset to missing data',I,XVALUES(I)
                 XVALUES(I)=RVIND
@@ -436,6 +436,7 @@ PROGRAM BUFR_SCREEN_CRIS
            ENDIF
          ENDDO
 
+         KSEC3(4) = 192 ! override data compression flag (see COPE-50)
          CALL BUFREN( KSEC0,KSEC1,KSEC2,KSEC3,KSEC4,&
                       KTDLEN,KTDLST,&
                       IWLEN,KDATA,KEL,&
@@ -515,7 +516,7 @@ PROGRAM BUFR_SCREEN_CRIS
                   CYCLE
                ENDIF
 
-               VALUES2(:)=0.0_JPRB
+               VALUES2(:)=0.0_JPRD
                CALL BUFREX(KBUFL,KBUFF,KSUP,KSEC0,KSEC1,KSEC2,KSEC3,KSEC4, &
 &                          KEL,CNAMES,CUNITS,KVALS,VALUES2,CVALS,IERR)
 

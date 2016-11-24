@@ -2,41 +2,41 @@ SUBROUTINE SUGP1S(NCID)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMGP1S0 , ONLY : GP0      ,TSLNU0   ,QLINU0   ,TILNU0   ,&
-                      &FSNNU0   ,TSNNU0   ,ASNNU0   ,RSNNU0   ,&
+                      &FSNNU0   ,TSNNU0   ,ASNNU0   ,RSNNU0   ,WSNNU0,&
                       &TRENU0   ,WRENU0,&
-                      &TLICENU0,TLMNWNU0,TLWMLNU0,TLBOTNU0,TLSFNU0,& !FLAKE
-                      &HLICENU0,HLMLNU0,&                            !FLAKE 
-                      &UONU0   ,VONU0     ,TONU0    ,SONU0,&           !KPP
-                      &LAINU0, BSTRNU0, BSTR2NU0            !CTESSEL
+                      &TLICENU0,TLMNWNU0,TLWMLNU0,TLBOTNU0,TLSFNU0,& 
+                      &HLICENU0,HLMLNU0,&                            
+                      &UONU0   ,VONU0     ,TONU0    ,SONU0,&           
+                      &LAINU0, BSTRNU0, BSTR2NU0            
 
 USE YOMGP1SA , ONLY : GPA      ,TSLNUA   ,QLINUA   ,TILNUA   ,&
-                      &FSNNUA   ,TSNNUA   ,ASNNUA   ,RSNNUA   ,&
+                      &FSNNUA   ,TSNNUA   ,ASNNUA   ,RSNNUA   ,WSNNUA,&
                       &TRENUA   ,WRENUA   ,QLQNUA,&
-                      &TLICENUA,TLMNWNUA,TLWMLNUA,TLBOTNUA,TLSFNUA,& !FLAKE
-                      &HLICENUA,HLMLNUA,&                            !FLAKE 
-                      &UONUA   ,VONUA     ,TONUA    ,SONUA ,&          !KPP
-                      &LAINUA , BSTRNUA, BSTR2NUA             !CTESSEL
+                      &TLICENUA,TLMNWNUA,TLWMLNUA,TLBOTNUA,TLSFNUA,& 
+                      &HLICENUA,HLMLNUA,&                            
+                      &UONUA   ,VONUA     ,TONUA    ,SONUA ,&          
+                      &LAINUA , BSTRNUA, BSTR2NUA             
 
 USE YOMGP1S1 , ONLY : GP1      ,TSLNU1   ,QLINU1   ,TILNU1   ,&
                       &FSNNU1   ,TSNNU1   ,ASNNU1   ,RSNNU1   ,&
                       &TRENU1   ,WRENU1,&
-                      &TLICENU1,TLMNWNU1,TLWMLNU1,TLBOTNU1,TLSFNU1,& !FLAKE
-                      &HLICENU1,HLMLNU1,&                            !FLAKE 
-                      &UONU1   ,VONU1     ,TONU1    ,SONU1,&          !KPP
-                      &LAINU1, BSTRNU1, BSTR2NU1                     !CTESSEL
+                      &TLICENU1,TLMNWNU1,TLWMLNU1,TLBOTNU1,TLSFNU1,WSNNU1,& 
+                      &HLICENU1,HLMLNU1,&                            
+                      &UONU1   ,VONU1     ,TONU1    ,SONU1,&         
+                      &LAINU1, BSTRNU1, BSTR2NU1                     
 
 USE PTRGP1S  , ONLY : MTSLNU   ,MQLINU   ,MTILNU   ,MFSNNU   ,&
-                      &MTSNNU   ,MASNNU   ,MRSNNU   ,&
+                      &MTSNNU   ,MASNNU   ,MRSNNU   ,MWSNNU,&
                       &MTRENU   ,MWRENU   ,MQLQNU, & 
-                      &MTLICENU,MTLMNWNU,MTLWMLNU,MTLBOTNU,MTLSFNU,& !FLAKE
-                      &MHLICENU,MHLMLNU,&                            !FLAKE 
-                      &MUONU   ,MVONU     ,MTONU    ,MSONU,&           !KPP
+                      &MTLICENU,MTLMNWNU,MTLWMLNU,MTLBOTNU,MTLSFNU,& 
+                      &MHLICENU,MHLMLNU,&                            
+                      &MUONU   ,MVONU     ,MTONU    ,MSONU,&         
                       &MLAINU , MBSTRNU, MBSTR2NU 
 
 USE YOMLUN1S , ONLY : NULNAM   ,NULGP0, NULOUT
 USE YOMLOG1S , ONLY : CFINIT
 USE YOMDPHY  , ONLY : NCSS     ,NGPP     ,NPOI ,NGPA ,ISLAB, NVHILO,&
-                      &NCOM    ,NVELO    ,NSCLRO                     !KPP 
+                      &NCOM    ,NVELO    ,NSCLRO,NCSNEC
 
 
 #ifdef DOC
@@ -133,16 +133,17 @@ MTSLNU=1
 MQLINU=MTSLNU+NCSS
 MTILNU=MQLINU+NCSS
 MFSNNU=MTILNU+NCSS
-MTSNNU=MFSNNU+1
-MASNNU=MTSNNU+1
-MRSNNU=MASNNU+1
-MTRENU=MRSNNU+1
+MTSNNU=MFSNNU+NCSNEC
+MWSNNU=MTSNNU+NCSNEC
+MRSNNU=MWSNNU+NCSNEC
+MASNNU=MRSNNU+NCSNEC
+MTRENU=MASNNU+1
 MWRENU=MTRENU+1
-MUONU=MWRENU+1                  !KPP
-MVONU=MUONU+(NCOM+1)            !KPP
-MTONU=MVONU+(NCOM+1)            !KPP
-MSONU=MTONU+(NCOM+1)            !KPP
-MTLICENU=MSONU+(NCOM+1)         !KPP
+MUONU=MWRENU+1                  
+MVONU=MUONU+(NCOM+1)            
+MTONU=MVONU+(NCOM+1)            
+MSONU=MTONU+(NCOM+1)            
+MTLICENU=MSONU+(NCOM+1)         
 MTLMNWNU=MTLICENU+1
 MTLWMLNU=MTLMNWNU+1
 MTLBOTNU=MTLWMLNU+1
@@ -169,10 +170,11 @@ ENDIF
 TSLNU0 => GP0(:,MTSLNU:MTSLNU+NCSS-1)
 QLINU0 => GP0(:,MQLINU:MQLINU+NCSS-1)
 TILNU0 => GP0(:,MTILNU:MTILNU+NCSS-1)
-FSNNU0 => GP0(:,MFSNNU)
-TSNNU0 => GP0(:,MTSNNU)
+FSNNU0 => GP0(:,MFSNNU:MFSNNU+NCSNEC-1)
+TSNNU0 => GP0(:,MTSNNU:MTSNNU+NCSNEC-1)
+RSNNU0 => GP0(:,MRSNNU:MRSNNU+NCSNEC-1)
+WSNNU0 => GP0(:,MWSNNU:MWSNNU+NCSNEC-1)
 ASNNU0 => GP0(:,MASNNU)
-RSNNU0 => GP0(:,MRSNNU)
 TRENU0 => GP0(:,MTRENU)
 WRENU0 => GP0(:,MWRENU)
 
@@ -202,10 +204,11 @@ ALLOCATE (GP1(NPOI,NGPP))
 TSLNU1 => GP1(:,MTSLNU:MTSLNU+NCSS-1)
 QLINU1 => GP1(:,MQLINU:MQLINU+NCSS-1)
 TILNU1 => GP1(:,MTILNU:MTILNU+NCSS-1)
-FSNNU1 => GP1(:,MFSNNU)
-TSNNU1 => GP1(:,MTSNNU)
+FSNNU1 => GP1(:,MFSNNU:MFSNNU+NCSNEC-1)
+TSNNU1 => GP1(:,MTSNNU:MTSNNU+NCSNEC-1)
+RSNNU1 => GP1(:,MRSNNU:MRSNNU+NCSNEC-1)
+WSNNU1 => GP1(:,MWSNNU:MWSNNU+NCSNEC-1)
 ASNNU1 => GP1(:,MASNNU)
-RSNNU1 => GP1(:,MRSNNU)
 TRENU1 => GP1(:,MTRENU)
 WRENU1 => GP1(:,MWRENU)
 
@@ -248,10 +251,11 @@ ALLOCATE (GPA(NPOI,NGPA))
 TSLNUA => GPA(:,MTSLNU:MTSLNU+NCSS-1)
 QLINUA => GPA(:,MQLINU:MQLINU+NCSS-1)
 TILNUA => GPA(:,MTILNU:MTILNU+NCSS-1)
-FSNNUA => GPA(:,MFSNNU)
-TSNNUA => GPA(:,MTSNNU)
+FSNNUA => GPA(:,MFSNNU:MFSNNU+NCSNEC-1)
+TSNNUA => GPA(:,MTSNNU:MTSNNU+NCSNEC-1)
+RSNNUA => GPA(:,MRSNNU:MRSNNU+NCSNEC-1)
+WSNNUA => GPA(:,MWSNNU:MWSNNU+NCSNEC-1)
 ASNNUA => GPA(:,MASNNU)
-RSNNUA => GPA(:,MRSNNU)
 TRENUA => GPA(:,MTRENU)
 WRENUA => GPA(:,MWRENU)
 QLQNUA => GPA(:,MQLQNU:MQLQNU+NCSS-1)
@@ -304,10 +308,10 @@ ELSE
   TSLNU0(1,1:NCSS)=TSLNU(1:NCSS)
   QLINU0(1,1:NCSS)=QLINU(1:NCSS)
   TILNU0(1,1:NCSS)=TILNU(1:NCSS)
-  FSNNU0(1)=FSNNU
-  TSNNU0(1)=TSNNU
+  FSNNU0(1,1)=FSNNU
+  TSNNU0(1,1)=TSNNU
   ASNNU0(1)=ASNNU
-  RSNNU0(1)=RSNNU
+  RSNNU0(1,1)=RSNNU
   TRENU0(1)=TRENU
   WRENU0(1)=WRENU
 
@@ -340,10 +344,10 @@ ELSE
   WRITE(UNIT=KULOUT,FMT=*) ' TSLNU0   =  ',(TSLNU0(1,J),J=1,NCSS)
   WRITE(UNIT=KULOUT,FMT=*) ' QLINU0   =  ',(QLINU0(1,J),J=1,NCSS)
   WRITE(UNIT=KULOUT,FMT=*) ' TILNU0   =  ',(TILNU0(1,J),J=1,NCSS)
-  WRITE(UNIT=KULOUT,FMT=*) ' FSNNU0   =  ',FSNNU0(1)
-  WRITE(UNIT=KULOUT,FMT=*) ' TSNNU0   =  ',TSNNU0(1)
+  WRITE(UNIT=KULOUT,FMT=*) ' FSNNU0   =  ',FSNNU0(1,1)
+  WRITE(UNIT=KULOUT,FMT=*) ' TSNNU0   =  ',TSNNU0(1,1)
   WRITE(UNIT=KULOUT,FMT=*) ' ASNNU0   =  ',ASNNU0(1)
-  WRITE(UNIT=KULOUT,FMT=*) ' RSNNU0   =  ',RSNNU0(1)
+  WRITE(UNIT=KULOUT,FMT=*) ' RSNNU0   =  ',RSNNU0(1,1)
   WRITE(UNIT=KULOUT,FMT=*) ' TRENU0   =  ',TRENU0(1)
   WRITE(UNIT=KULOUT,FMT=*) ' WRENU0   =  ',WRENU0(1)
   

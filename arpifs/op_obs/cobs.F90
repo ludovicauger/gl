@@ -1,6 +1,6 @@
-SUBROUTINE COBS(YDGEOMETRY,YDGMV,YDSURF,KSTART,KPROF,KDIMGMV,YDSL,KSTGLO,YDGSGEOM,YDOROG, &
+SUBROUTINE COBS(YDGEOMETRY,YDGMV,YDSURF,KSTART,KPROF,KDIMGMV,YDSL,KSTGLO,KBL,&
  & PGMV,PGMVS,PGFL,&
- & YDGOM,LDGP_DONE,LDAFTER_GP_MODEL,&
+ & YDGOM,LDGP_DONE,LDUPD_DONE,&
  & PSP_SB,PSP_SG,PSP_RR,PSP_CL,PSP_X2,PSP_CI,&
  & PSD_VF,PSD_VV,PSD_VD,PSD_WS,PSD_VX,&
  & PESIG)
@@ -21,8 +21,7 @@ SUBROUTINE COBS(YDGEOMETRY,YDGMV,YDSURF,KSTART,KPROF,KDIMGMV,YDSL,KSTGLO,YDGSGEO
 !         KDIMGMV : Number of GMV variables                                   (IN)
 !         YDSL    : SL_STRUCT definition                                      (INOUT)
 !         KSTGLO  : global offset into nproma buffer                          (IN)
-!         YDGSGEOM: Grid point geometry                                       (IN)
-!         YDOROG  : Orography arrays                                          (IN)
+!         KBL     : block number                                              (IN)
 !         PESIG   : contains model errors                                     (IN)
 !         PGMV    : GMV variables                                             (IN)
 !         PGMVS   : GMVS variables                                            (IN)
@@ -39,7 +38,6 @@ SUBROUTINE COBS(YDGEOMETRY,YDGMV,YDSURF,KSTART,KPROF,KDIMGMV,YDSL,KSTGLO,YDGSGEO
 !         PSD_WS  : Waves diagnostic surface variables                        (IN)
 !         PSD_VX  : Vclix diagnostic surface variables                        (IN)
 !         PB1     : fields buffer for horiz interpolation at obs points       (OUT)
-!         LDAFTER_GP_MODEL : to gather GFL inputs both before and after GP model (IN)
 !         LDGP_DONE: Indicates whether the GP_MODEL has run in this timestep   (IN)
 
 !     Author.
@@ -61,7 +59,6 @@ SUBROUTINE COBS(YDGEOMETRY,YDGMV,YDSURF,KSTART,KPROF,KDIMGMV,YDSL,KSTGLO,YDGSGEO
 !     H.Hersbach    04-Dec-2009 add 10-m neutral wind
 !     H.Hersbach    04-Dec-2009 replace climate with forecast surf. roughness
 !     G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
-!     G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM and TOROG
 !     J.Hague       21-Mar-2011 YDGOM Derived type added
 !     J.Hague       12-Aug-2011 YDOBB1 arguement added
 !     J.Hague       20-Sep-2011 Call to COBSALL moved from SCAN2MTL to SCAN2M
@@ -69,6 +66,7 @@ SUBROUTINE COBS(YDGEOMETRY,YDGMV,YDSURF,KSTART,KPROF,KDIMGMV,YDSL,KSTGLO,YDGSGEO
 !     A.Geer        22-Mar-2012 GOM rewrite
 !     A.Inness      09-Jan-2013 Introduce CHEM fields
 !     T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!     A.Geer        06-Aug-2013 Called only once now, after GP_MODEL
 !    -------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -82,8 +80,6 @@ USE YOM_YGFL , ONLY : YGFL, JPPHYS
 USE GOM_MOD  , ONLY : TYPE_GOM, GID, GOM_MODEL_SET, GOM_PRE_ON
 USE QALBAR   , ONLY : NRESECR
 USE EINT_MOD , ONLY : SL_STRUCT
-USE YOMGSGEOM, ONLY : TGSGEOM
-USE YOMOROG  , ONLY : TOROG
 USE YOMVRTL  , ONLY : LOBSTL 
 USE YOMANCS  , ONLY : RMDI
 
@@ -91,21 +87,20 @@ USE YOMANCS  , ONLY : RMDI
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
-TYPE(TGMV) , INTENT(INOUT) :: YDGMV
-TYPE(TSURF), INTENT(INOUT) :: YDSURF
+TYPE(GEOMETRY)    ,INTENT(IN)    :: YDGEOMETRY
+TYPE(TGMV)        ,INTENT(INOUT) :: YDGMV
+TYPE(TSURF)       ,INTENT(INOUT) :: YDSURF
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDIMGMV 
-TYPE(SL_STRUCT),   INTENT(INOUT) :: YDSL
+TYPE(SL_STRUCT)   ,INTENT(INOUT) :: YDSL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
-TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
-TYPE(TOROG)       ,INTENT(IN)    :: YDOROG
+INTEGER(KIND=JPIM),INTENT(IN)    :: KBL 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMV(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG,KDIMGMV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMVS(YDGEOMETRY%YRDIM%NPROMA,YDGMV%NDIMGMVS) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG,YGFL%NDIM) 
 TYPE(TYPE_GOM)    ,INTENT(INOUT) :: YDGOM
-LOGICAL           ,INTENT(IN)    :: LDAFTER_GP_MODEL
+LOGICAL           ,INTENT(IN)    :: LDUPD_DONE
 LOGICAL           ,INTENT(IN)    :: LDGP_DONE
 REAL(KIND=JPRB)   ,INTENT(IN), OPTIONAL :: PSP_SB(YDGEOMETRY%YRDIM%NPROMA,YDSURF%YSP_SBD%NLEVS,YDSURF%YSP_SBD%NDIM)
 REAL(KIND=JPRB)   ,INTENT(IN), OPTIONAL :: PSP_SG(YDGEOMETRY%YRDIM%NPROMA,YDSURF%YSP_SGD%NDIM)
@@ -119,6 +114,7 @@ REAL(KIND=JPRB)   ,INTENT(IN), OPTIONAL :: PSD_VD(YDGEOMETRY%YRDIM%NPROMA,YDSURF
 REAL(KIND=JPRB)   ,INTENT(IN), OPTIONAL :: PSD_WS(YDGEOMETRY%YRDIM%NPROMA,YDSURF%YSD_WSD%NDIM)
 REAL(KIND=JPRB)   ,INTENT(IN), OPTIONAL :: PSD_VX(YDGEOMETRY%YRDIM%NPROMA,YDSURF%YSD_VXD%NDIM)
 REAL(KIND=JPRB)   ,INTENT(IN), OPTIONAL    :: PESIG(2*YDGEOMETRY%YRDIMV%NFLEVG+5,YDGEOMETRY%YRDIM%NPROMA) 
+
 !    -------------------------------------------------------------------
 LOGICAL :: LL5
 
@@ -133,7 +129,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('COBS',0,ZHOOK_HANDLE)
-ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, &
+ & YDGSGEOM=>YDGEOMETRY%YRGSGEOM(KBL),YDOROG=>YDGEOMETRY%YROROG(KBL))
 ASSOCIATE(NPROMA=>YDDIM%NPROMA, &
  & YT0=>YDGMV%YT0, &
  & YI=>YGFL%YI, YAERO=>YGFL%YAERO, YL=>YGFL%YL, &
@@ -175,8 +172,6 @@ ENDDO
 ! segmentation faults). 
 DO JROF=IST,IEND
   IROF=ISLCORE(JROF)
-
-  IF (.NOT. LDAFTER_GP_MODEL) THEN
 
     !*       3.1.1 GMV
     IF (GOM_PRE_ON(YDGOM,GID%U)) &
@@ -327,7 +322,7 @@ DO JROF=IST,IEND
         & CALL GOM_MODEL_SET(YDGOM, IROF, GID%WS_CHAR, PSD_WS(JROF,YSD_WS%YCHAR%MP))
 
     ! * Surface variables (group VD=VDIAG):
-    IF (YDUPD%L_OK) THEN
+    IF (LDUPD_DONE) THEN
       ZUPD=1.0_JPRB
     ELSE
       ZUPD=0.0_JPRB
@@ -359,9 +354,7 @@ DO JROF=IST,IEND
       IF (GOM_PRE_ON(YDGOM,GID%EV1)) CALL GOM_MODEL_SET(YDGOM, IROF, GID%EV1, PESIG(2*NFLEVG+5,JROF))
     ENDIF
 
-  ELSE
-
-    ! Get diagnostic fields AFTER the grid point model has run
+    ! Get diagnostic fields (only possible AFTER the grid point model has run)
     IF (GOM_PRE_ON(YDGOM,GID%PHYS)) THEN
       DO IMP=1,JPPHYS 
         IF (LDGP_DONE) THEN
@@ -373,7 +366,6 @@ DO JROF=IST,IEND
       ENDDO
     ENDIF
 
-  ENDIF
 ENDDO
 
 !    -------------------------------------------------------------------

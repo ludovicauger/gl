@@ -2,7 +2,7 @@ SUBROUTINE COND_LAYER( &
  ! Input quantities
  &  KDIM, KEYMASK, PAUX, state, tendency, &
  ! Input/Output quantities
- &  FLUX, & 
+ &  FLUX, PDIAG, & 
  ! Output tendencies
  &  tendency_loc)
 
@@ -24,7 +24,8 @@ SUBROUTINE COND_LAYER( &
 ! PAUX     : Derived variables for general auxiliary quantities
 
 !     ==== Input/output ====
-! FLUX         : Derived variable for fluxes
+! FLUX     : Derived variable for fluxes
+! PDIAG    : Derived variable for diagnostics
 
 !    ==== Output tendencies from convection ====
 ! tendency_loc :  Output process tendencies
@@ -49,6 +50,7 @@ SUBROUTINE COND_LAYER( &
 
 !     MODIFICATIONS.
 !     --------------
+!      F. Vana  08-Apr-2016  Small fix
 
 !-----------------------------------------------------------------------
 
@@ -56,7 +58,7 @@ USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHYDER ,ONLY : DIMENSION_TYPE, STATE_TYPE, AUX_TYPE, &
-  &  FLUX_TYPE, MASK_GFL_TYPE
+  &  FLUX_TYPE, MASK_GFL_TYPE, AUX_DIAG_TYPE
 USE YOMPHY2  , ONLY : YRPHY2
 USE YOECLDP  , ONLY : YRECLDP, NCLDQR, NCLDQS, NCLDQI, NCLDQL
 
@@ -70,6 +72,7 @@ TYPE (AUX_TYPE)                , INTENT (IN)   :: PAUX
 TYPE (STATE_TYPE)              , INTENT (IN)   :: STATE
 TYPE (STATE_TYPE)              , INTENT (IN)   :: TENDENCY
 TYPE (FLUX_TYPE)               , INTENT(INOUT) :: FLUX
+TYPE (AUX_DIAG_TYPE)           , INTENT(INOUT) :: PDIAG
 TYPE (STATE_TYPE)              , INTENT (OUT)  :: TENDENCY_LOC
 
 !-----------------------------------------------------------------------
@@ -103,6 +106,8 @@ IF (KEYMASK%QI) TENDENCY_LOC%CLD(:,:,NCLDQI)=0.0_JPRB
 IF (KEYMASK%QR) TENDENCY_LOC%CLD(:,:,NCLDQR)=0.0_JPRB
 IF (KEYMASK%QS) TENDENCY_LOC%CLD(:,:,NCLDQS)=0.0_JPRB
 
+PDIAG%PPRECTYPE(KDIM%KIDIA:KDIM%KFDIA) = 0._JPRB
+PDIAG%PFZRA    (KDIM%KIDIA:KDIM%KFDIA) = 0._JPRB
 !     ------------------------------------------------------------------
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('COND_LAYER',1,ZHOOK_HANDLE)

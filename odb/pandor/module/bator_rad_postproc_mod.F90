@@ -24,7 +24,7 @@ MODULE BATOR_RAD_POSTPROC_MOD
 !   LF Meunier    29-01-2015  V2 of averaging files (averaging can be performed on a rectangle)
 !**************************************************************************************************
 
-USE PARKIND1, ONLY            : JPIM, JPRB, JPIB
+USE PARKIND1, ONLY            : JPIM, JPRD, JPIB
 USE YOMHOOK, ONLY             : LHOOK, DR_HOOK
 USE BATOR_MODULE, ONLY        : BATOUT, ZENT, ZENTSUP, ZWAGON, CLSID, &
                               & NCIOCH, NCIDAT, NCIETM, NCINLV, NCILON, NCILAT, &
@@ -38,7 +38,7 @@ TYPE AvgMaskDef
   ! Version of the mask file
   INTEGER(KIND=JPIM)          :: version
   ! Time difference between two scanlines
-  REAL(KIND=JPRB)             :: ref_tdiff
+  REAL(KIND=JPRD)             :: ref_tdiff
   ! Averaging mask (and its size)
   ! Example : 1 1 1 0
   !           1 1 1 0
@@ -62,7 +62,7 @@ END TYPE
 
 TYPE DataBundle
   ! Holds data that will eventually replace the current observation arrays
-  REAL(KIND=JPRB), POINTER    :: ZENT(:,:), ZENTSUP(:,:), ZWAGON(:,:)
+  REAL(KIND=JPRD), POINTER    :: ZENT(:,:), ZENTSUP(:,:), ZWAGON(:,:)
   CHARACTER(LEN=8), POINTER   :: CLSID(:)
   INTEGER(KIND=JPIM)          :: IOBS, IOBS_MAX
   INTEGER(KIND=JPIB)          :: IW, IW_MAX
@@ -86,7 +86,7 @@ SUBROUTINE PrintAvgMask(MASK)
 !**************************************************************************************************
   TYPE(AvgMaskDef), INTENT(IN)  :: MASK
 
-  REAL(KIND=JPRB)               :: ZHOOK_HANDLE
+  REAL(KIND=JPRD)               :: ZHOOK_HANDLE
   INTEGER(KIND=JPIM)            :: JITEM, JITEM2
 
   IF (LHOOK) CALL DR_HOOK('PrintAvgMask',0,ZHOOK_HANDLE)
@@ -134,7 +134,7 @@ FUNCTION ReadAvgMask(CDBASE)
   CHARACTER(LEN=*), INTENT(IN)  :: CDBASE
   TYPE(AvgMaskDef)              :: ReadAvgMask
   
-  REAL(KIND=JPRB)               :: ZHOOK_HANDLE
+  REAL(KIND=JPRD)               :: ZHOOK_HANDLE
   CHARACTER(LEN=LEN(CDBASE)+6)  :: CLMASK_FILE
   CHARACTER(LEN=256)            :: CLTMP
   INTEGER(KIND=JPIM)            :: IOS, ICH, IAVG
@@ -235,7 +235,7 @@ SUBROUTINE FreeAvgMask(MASK)
 !**************************************************************************************************
   TYPE(AvgMaskDef), INTENT(INOUT)  :: MASK
 
-  REAL(KIND=JPRB)               :: ZHOOK_HANDLE
+  REAL(KIND=JPRD)               :: ZHOOK_HANDLE
 
   IF (LHOOK) CALL DR_HOOK('FreeAvgMask',0,ZHOOK_HANDLE)
 
@@ -265,7 +265,7 @@ FUNCTION SetupDataBundle(KOBS_MAX, KW_MAX)
   INTEGER(JPIM), INTENT(IN)       :: KOBS_MAX
   INTEGER(JPIB), INTENT(IN)       :: KW_MAX
 
-  REAL(KIND=JPRB)               :: ZHOOK_HANDLE
+  REAL(KIND=JPRD)               :: ZHOOK_HANDLE
   INTEGER(JPIM)                   :: IGSIZE
 
   IF (LHOOK) CALL DR_HOOK('SetupDataBundle',0,ZHOOK_HANDLE)
@@ -303,7 +303,7 @@ SUBROUTINE FreeDataBundle(BUNDLE)
 !**************************************************************************************************
   TYPE(DataBundle), INTENT(INOUT) :: BUNDLE
 
-  REAL(KIND=JPRB)                 :: ZHOOK_HANDLE
+  REAL(KIND=JPRD)                 :: ZHOOK_HANDLE
 
   IF (LHOOK) CALL DR_HOOK('FreeDataBundle',0,ZHOOK_HANDLE)
 
@@ -340,7 +340,7 @@ SUBROUTINE AppendToDataBundle(BUNDLE, KIN_IDX, KWAGON_IDX)
   INTEGER(KIND=JPIM), INTENT(IN)    :: KIN_IDX
   INTEGER(KIND=JPIB), INTENT(IN)    :: KWAGON_IDX(:)
 
-  REAL(KIND=JPRB)                   :: ZHOOK_HANDLE
+  REAL(KIND=JPRD)                   :: ZHOOK_HANDLE
   INTEGER(KIND=JPIM)                :: INLV
 
   IF (LHOOK) CALL DR_HOOK('AppendToDataBundle',0,ZHOOK_HANDLE)
@@ -390,7 +390,7 @@ SUBROUTINE TransferDataBundle(BUNDLE, KPREVOBS, KPREVW, KOBS, KW)
   INTEGER(KIND=JPIM), INTENT(INOUT) :: KOBS
   INTEGER(KIND=JPIB), INTENT(INOUT) :: KW
 
-  REAL(KIND=JPRB)                   :: ZHOOK_HANDLE
+  REAL(KIND=JPRD)                   :: ZHOOK_HANDLE
 
   IF (LHOOK) CALL DR_HOOK('TransferDataBundle',0,ZHOOK_HANDLE)
 
@@ -451,7 +451,7 @@ FUNCTION NaturalMergeSort(KOBS, KHDRVECTOR)
   INTEGER(KIND=JPIM), INTENT(IN)                  :: KOBS
   INTEGER(KIND=JPIM), POINTER, INTENT(INOUT)      :: KHDRVECTOR(:,:)
 
-  REAL(KIND=JPRB)                                 :: ZHOOK_HANDLE
+  REAL(KIND=JPRD)                                 :: ZHOOK_HANDLE
   INTEGER(KIND=JPIM), POINTER                     :: IWINDOWS_IDX(:)
   INTEGER(KIND=JPIM), POINTER                     :: IHDRTMP(:,:)
   INTEGER(KIND=JPIM)                              :: IWINDOWS_N
@@ -530,7 +530,7 @@ FUNCTION NaturalMergeSort(KOBS, KHDRVECTOR)
       INTEGER(KIND=JPIM), POINTER, INTENT(INOUT)      :: WINDOWS_IDX(:)
       INTEGER(KIND=JPIM), INTENT(OUT)                 :: WINDOWS_N
 
-      REAL(KIND=JPRB)                                 :: ZHOOK_HANDLE
+      REAL(KIND=JPRD)                                 :: ZHOOK_HANDLE
       INTEGER(KIND=JPIM)                              :: JHDR, ILEN
 
       IF (LHOOK) CALL DR_HOOK('RadNaturalMergeSortSetup',0,ZHOOK_HANDLE)
@@ -565,7 +565,7 @@ FUNCTION NaturalMergeSort(KOBS, KHDRVECTOR)
       INTEGER(KIND=JPIM), POINTER, INTENT(INOUT)      :: KHDRTEMP(:,:)
       INTEGER(KIND=JPIM), INTENT(IN)                  :: K0, KMID, KEND
 
-      REAL(KIND=JPRB)                                 :: ZHOOK_HANDLE
+      REAL(KIND=JPRD)                                 :: ZHOOK_HANDLE
       INTEGER(KIND=JPIM)                              :: JELT, J0, J1, ILEN
 
       IF (LHOOK) CALL DR_HOOK('RadBottomUpMerge',0,ZHOOK_HANDLE)
@@ -622,14 +622,14 @@ SUBROUTINE RadSortHdr(KPREVOBS, KPREVW, KOBS, KW, KSCANLINEIDX, KSCANPOSIDX)
   INTEGER(KIND=JPIB), INTENT(INOUT)               :: KW
   INTEGER(KIND=JPIM), INTENT(IN)                  :: KSCANLINEIDX, KSCANPOSIDX
 
-  REAL(KIND=JPRB)                                 :: ZHOOK_HANDLE
+  REAL(KIND=JPRD)                                 :: ZHOOK_HANDLE
   INTEGER(KIND=JPIM), POINTER                     :: IHDRVECTOR(:,:)
   INTEGER(KIND=JPIM)                              :: JHDR, JKW, JNEW
   INTEGER(KIND=JPIM)                              :: INEWOBS, ISAT, IOLD_IDX, IWAGON_LEN
   INTEGER(KIND=JPIB), ALLOCATABLE                 :: IWAGON_IDX(:)
-  REAL(KIND=JPRB), ALLOCATABLE                    :: ZENT_TMP(:,:)
-  REAL(KIND=JPRB), ALLOCATABLE                    :: ZENTSUP_TMP(:,:)
-  REAL(KIND=JPRB), ALLOCATABLE                    :: ZWAGON_TMP(:,:)
+  REAL(KIND=JPRD), ALLOCATABLE                    :: ZENT_TMP(:,:)
+  REAL(KIND=JPRD), ALLOCATABLE                    :: ZENTSUP_TMP(:,:)
+  REAL(KIND=JPRD), ALLOCATABLE                    :: ZWAGON_TMP(:,:)
   CHARACTER(LEN=8), ALLOCATABLE                   :: CLSID_TMP(:)
 
   IF (LHOOK) CALL DR_HOOK('RadSortHdr',0,ZHOOK_HANDLE)
@@ -755,14 +755,14 @@ SUBROUTINE RadAvgBodies(KPREVOBS, KPREVW, KOBS, KW, AVGDEF, KSCANLINEIDX, KSCANP
   INTEGER(KIND=JPIM), INTENT(IN)        :: KSCANLINEIDX, KSCANPOSIDX, KSATZENIDX, KSATAZIIDX
   INTEGER(KIND=JPIM), INTENT(IN)        :: KCHIDX, KTBIDX, KSTDEVIDX, KNAVGIDX
 
-  REAL(KIND=JPRB)                       :: ZHOOK_HANDLE
+  REAL(KIND=JPRD)                       :: ZHOOK_HANDLE
   INTEGER(KIND=JPIM)                    :: JHDR, JNEW, JX, JY, IMAPLINE
   INTEGER(KIND=JPIM)                    :: IMIN_SCAN, IMAX_SCAN, INEWOBS
   INTEGER(KIND=JPIB)                    :: IDATE, IPREDDATE
   INTEGER(KIND=JPIM), ALLOCATABLE       :: IMAP(:,:)
   INTEGER(KIND=JPIM)                    :: IPREDSAT, IPREDGEN, IPREDSCAN, ISAT
   INTEGER(KIND=JPIB), ALLOCATABLE       :: IWAGON_IDX(:), IDATE_TS(:)
-  REAL(KIND=JPRB)                       :: ZTDIFF
+  REAL(KIND=JPRD)                       :: ZTDIFF
   LOGICAL                               :: LLRESET
   TYPE(DataBundle)                      :: OUTDATA
 
@@ -880,13 +880,13 @@ SUBROUTINE RadAvgBodies(KPREVOBS, KPREVW, KOBS, KW, AVGDEF, KSCANLINEIDX, KSCANP
 
     FUNCTION FAST_DATE_TIMESTAMP(KDATE, KTIME)
       ! Calculate the EPOCH time (seconds since 01/01/1970)
-      REAL(KIND=JPRB), INTENT(IN) :: KDATE(:)
-      REAL(KIND=JPRB), INTENT(IN) :: KTIME(:)
+      REAL(KIND=JPRD), INTENT(IN) :: KDATE(:)
+      REAL(KIND=JPRD), INTENT(IN) :: KTIME(:)
       INTEGER(KIND=JPIB)          :: FAST_DATE_TIMESTAMP(SIZE(KDATE))
 
       INTEGER(KIND=JPIM)          :: JHDR
       INTEGER(KIND=JPIM)          :: IYY, IMM, IDD, IHH, IMI, ISS, IA, IY, IM, IJD
-      REAL(KIND=JPRB)             :: ZHOOK_HANDLE
+      REAL(KIND=JPRD)             :: ZHOOK_HANDLE
 
       IF (LHOOK) CALL DR_HOOK('RadAvgBodies:FAST_DATE_TIMESTAMP',0,ZHOOK_HANDLE)
 
@@ -920,12 +920,12 @@ SUBROUTINE RadAvgBodies(KPREVOBS, KPREVW, KOBS, KW, AVGDEF, KSCANLINEIDX, KSCANP
       INTEGER(KIND=JPIM), INTENT(IN)  :: KSCANPOSIDX, KSATZENIDX, KSATAZIIDX
       INTEGER(KIND=JPIM), INTENT(IN)  :: KCHIDX, KTBIDX, KSTDEVIDX, KNAVGIDX
 
-      REAL(KIND=JPRB)                 :: ZNEWVALUE(AVGDEF%n_channels)
-      REAL(KIND=JPRB)                 :: ZNEWVALUE2(AVGDEF%n_channels)
-      REAL(KIND=JPRB)                 :: ZNEWZEN, ZNEWAZI, ZNEWSCAN
-      REAL(KIND=JPRB)                 :: ZNEWLAT(AVGDEF%n_active)
-      REAL(KIND=JPRB)                 :: ZNEWLON(AVGDEF%n_active)
-      REAL(KIND=JPRB)                 :: ZWAGONSTACK(AVGDEF%n_channels, SIZE(ZWAGON,2))
+      REAL(KIND=JPRD)                 :: ZNEWVALUE(AVGDEF%n_channels)
+      REAL(KIND=JPRD)                 :: ZNEWVALUE2(AVGDEF%n_channels)
+      REAL(KIND=JPRD)                 :: ZNEWZEN, ZNEWAZI, ZNEWSCAN
+      REAL(KIND=JPRD)                 :: ZNEWLAT(AVGDEF%n_active)
+      REAL(KIND=JPRD)                 :: ZNEWLON(AVGDEF%n_active)
+      REAL(KIND=JPRD)                 :: ZWAGONSTACK(AVGDEF%n_channels, SIZE(ZWAGON,2))
       INTEGER(KIND=JPIM)              :: JBLOCK, JX, JY, JCH, IIDX, ICENTER
       INTEGER(KIND=JPIB)              :: JBODY, IINDIR
       INTEGER(KIND=JPIM)              :: INEWBODIES_N
@@ -940,11 +940,11 @@ SUBROUTINE RadAvgBodies(KPREVOBS, KPREVW, KOBS, KW, AVGDEF, KSCANLINEIDX, KSCANP
         IF (ICENTER > 0) THEN ! Check if the reference pixel exists, if not do nothing...
           IACTIVEHDR = 0
           IACTIVEBODY(:) = 0
-          ZNEWZEN = 0._JPRB
-          ZNEWAZI = 0._JPRB
-          ZNEWSCAN = 0._JPRB
-          ZNEWVALUE(:) = 0._JPRB
-          ZNEWVALUE2(:) = 0._JPRB
+          ZNEWZEN = 0._JPRD
+          ZNEWAZI = 0._JPRD
+          ZNEWSCAN = 0._JPRD
+          ZNEWVALUE(:) = 0._JPRD
+          ZNEWVALUE2(:) = 0._JPRD
           ! Accumulate values for the final average
           DO JX=(JBLOCK - 1)  * AVGDEF%size_mask_x + 1, JBLOCK * AVGDEF%size_mask_x
             DO JY=1, AVGDEF%size_mask_y
@@ -1032,16 +1032,16 @@ SUBROUTINE RadAvgBodies(KPREVOBS, KPREVW, KOBS, KW, AVGDEF, KSCANLINEIDX, KSCANP
     ! Uses spherical geometry.
     SUBROUTINE AVERAGE_LONLAT(AVGDEF, PNEWLONS, PNEWLATS, PLON, PLAT)
       TYPE(AvgMaskDef), INTENT(IN)    :: AVGDEF
-      REAL(KIND=JPRB), INTENT(IN)     :: PNEWLONS(AVGDEF%n_active)
-      REAL(KIND=JPRB), INTENT(IN)     :: PNEWLATS(AVGDEF%n_active)
-      REAL(KIND=JPRB), INTENT(OUT)    :: PLON, PLAT
+      REAL(KIND=JPRD), INTENT(IN)     :: PNEWLONS(AVGDEF%n_active)
+      REAL(KIND=JPRD), INTENT(IN)     :: PNEWLATS(AVGDEF%n_active)
+      REAL(KIND=JPRD), INTENT(OUT)    :: PLON, PLAT
  
-      REAL(KIND=JPRB)                 :: RADLONS(AVGDEF%n_active)
-      REAL(KIND=JPRB)                 :: RADLATS(AVGDEF%n_active)
-      REAL(KIND=JPRB)                 :: ZXS(AVGDEF%n_active)
-      REAL(KIND=JPRB)                 :: ZYS(AVGDEF%n_active)
-      REAL(KIND=JPRB)                 :: ZZS(AVGDEF%n_active)
-      REAL(KIND=JPRB)                 :: ZX, ZY, ZZ, ZNORM
+      REAL(KIND=JPRD)                 :: RADLONS(AVGDEF%n_active)
+      REAL(KIND=JPRD)                 :: RADLATS(AVGDEF%n_active)
+      REAL(KIND=JPRD)                 :: ZXS(AVGDEF%n_active)
+      REAL(KIND=JPRD)                 :: ZYS(AVGDEF%n_active)
+      REAL(KIND=JPRD)                 :: ZZS(AVGDEF%n_active)
+      REAL(KIND=JPRD)                 :: ZX, ZY, ZZ, ZNORM
 
       ! Please, no DrHook here: this routine is called quite a lot.
 
@@ -1065,10 +1065,10 @@ SUBROUTINE RadAvgBodies(KPREVOBS, KPREVW, KOBS, KW, AVGDEF, KSCANLINEIDX, KSCANP
       ZZ = ZZ / ZNORM
 
       ! Convert back to latitude/longitude
-      PLAT = ASIN(MIN(1.0_JPRB,MAX(-1.0_JPRB,ZZ)))
+      PLAT = ASIN(MIN(1.0_JPRD,MAX(-1.0_JPRD,ZZ)))
 
-      IF (ZZ == 1.0_JPRB) THEN
-        PLON = 0.0_JPRB
+      IF (ZZ == 1.0_JPRD) THEN
+        PLON = 0.0_JPRD
       ELSE
         IF (ZX == 0) THEN
           IF (ZY > 0) THEN
@@ -1107,13 +1107,13 @@ SUBROUTINE CalcSolarZenith(KOBS,KOUTIDX)
   INTEGER(KIND=JPIM), INTENT(INOUT)     :: KOBS 
   INTEGER(KIND=JPIM), INTENT(IN)        :: KOUTIDX
 
-  REAL(KIND=JPRB)                       :: ZHOOK_HANDLE
+  REAL(KIND=JPRD)                       :: ZHOOK_HANDLE
   INTEGER(KIND=JPIM)                    :: IDATE(6)
   TYPE(TDate)                           :: YLDATE, TNEWYEAR, TNEWYEAREVE
   INTEGER(KIND=JPIM)                    :: JHDR
   INTEGER(KIND=JPIM)                    :: ICURYEAR, IYEARDURATION
-  REAL(KIND=JPRB)                       :: ZFRACYEAR(KOBS), ZDAYMIN(KOBS)
-  REAL(KIND=JPRB)                       :: ZTST(KOBS), ZDECLIN(KOBS)
+  REAL(KIND=JPRD)                       :: ZFRACYEAR(KOBS), ZDAYMIN(KOBS)
+  REAL(KIND=JPRD)                       :: ZTST(KOBS), ZDECLIN(KOBS)
 
   IF (LHOOK) CALL DR_HOOK('CalcSolarZenith',0,ZHOOK_HANDLE)
 
@@ -1137,34 +1137,34 @@ SUBROUTINE CalcSolarZenith(KOBS,KOUTIDX)
         IYEARDURATION = DiffDate(TNEWYEAREVE, TNEWYEAR)
       ENDIF
       ! Fractional year ?
-      ZFRACYEAR(JHDR) = 2 * RPI *  REAL(DiffDate(YLDATE, TNEWYEAR), JPRB) & 
-                      & / REAL(IYEARDURATION, JPRB)
+      ZFRACYEAR(JHDR) = 2 * RPI *  REAL(Diff_Date(YLDATE, TNEWYEAR), JPRD) & 
+                      & / REAL(IYEARDURATION, JPRD)
       ! Number of minutes since the day started ?
-      ZDAYMIN(JHDR) = REAL(IDATE(4), JPRB) * 60._JPRB + &
-                    & REAL(IDATE(5), JPRB) + &
-                    & REAL(IDATE(6), JPRB) / 60._JPRB
+      ZDAYMIN(JHDR) = REAL(IDATE(4), JPRD) * 60._JPRD + &
+                    & REAL(IDATE(5), JPRD) + &
+                    & REAL(IDATE(6), JPRD) / 60._JPRD
     ENDDO
 
     ! Compute the solar angle (probably more efficient)
     DO JHDR = 1, KOBS
       ! Equation of time (minutes)
-      ZTST(JHDR) = 229.18_JPRB * (0.0000075_JPRB + &
-                &                 0.001868_JPRB * COS(ZFRACYEAR(JHDR)) - &
-                &                 0.032077_JPRB * SIN(ZFRACYEAR(JHDR)) - &
-                &                 0.014615_JPRB * COS(2 * ZFRACYEAR(JHDR)) - &
-                &                 0.040849_JPRB * SIN(2 * ZFRACYEAR(JHDR)) &
+      ZTST(JHDR) = 229.18_JPRD * (0.0000075_JPRD + &
+                &                 0.001868_JPRD * COS(ZFRACYEAR(JHDR)) - &
+                &                 0.032077_JPRD * SIN(ZFRACYEAR(JHDR)) - &
+                &                 0.014615_JPRD * COS(2 * ZFRACYEAR(JHDR)) - &
+                &                 0.040849_JPRD * SIN(2 * ZFRACYEAR(JHDR)) &
                 &                )
       ! True solar time (minutes) (Note: here longitude is in degrees)
       ZTST(JHDR) = ZDAYMIN(JHDR) + ZTST(JHDR) + 4 * ZENT(JHDR, NCILON)
       ! True solar time (radians)
-      ZTST(JHDR) = 2 * RPI * ZTST(JHDR) / 1440._JPRB - RPI
+      ZTST(JHDR) = 2 * RPI * ZTST(JHDR) / 1440._JPRD - RPI
       ! Solar declination (radians)
-      ZDECLIN(JHDR) = 0.006918_JPRB - 0.399912_JPRB * COS(ZFRACYEAR(JHDR)) + &
-                    & 0.070257_JPRB * SIN(ZFRACYEAR(JHDR)) - &
-                    & 0.006758_JPRB * COS(2 * ZFRACYEAR(JHDR)) + &
-                    & 0.000907_JPRB * SIN(2 * ZFRACYEAR(JHDR)) - &
-                    & 0.002697_JPRB * COS(3 * ZFRACYEAR(JHDR)) + &
-                    & 0.001480_JPRB * SIN(3 * ZFRACYEAR(JHDR))
+      ZDECLIN(JHDR) = 0.006918_JPRD - 0.399912_JPRD * COS(ZFRACYEAR(JHDR)) + &
+                    & 0.070257_JPRD * SIN(ZFRACYEAR(JHDR)) - &
+                    & 0.006758_JPRD * COS(2 * ZFRACYEAR(JHDR)) + &
+                    & 0.000907_JPRD * SIN(2 * ZFRACYEAR(JHDR)) - &
+                    & 0.002697_JPRD * COS(3 * ZFRACYEAR(JHDR)) + &
+                    & 0.001480_JPRD * SIN(3 * ZFRACYEAR(JHDR))
       ! Solar zenith angle
       ZENTSUP(JHDR, KOUTIDX) = ACOS( &
         &   SIN(ZENT(JHDR, NCILAT) * RADIANS) * SIN(ZDECLIN(JHDR)) + &

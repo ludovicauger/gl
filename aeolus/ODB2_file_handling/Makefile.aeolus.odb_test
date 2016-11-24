@@ -39,9 +39,18 @@ include ../library_definition
 ODBFLAGS1  = ${ODB_FORTRAN_INCLUDE}
 ODBFLAGS2  = ${ODB_FORTRAN_LIB}
 
-MYF90FLAGS  = $(ODBFLAGS1) \
-              $(ODBFLAGS2) \
-              $(MODINCFLAG)$(DEP_SUPPORT)
+ifeq ($(F90), gfortran)
+  # special settings if gfortran and want to use ODB-2 library
+  MYF90FLAGS  = -std=f2003 \
+                $(ODBFLAGS1) \
+                $(ODBFLAGS2) \
+                $(MODINCFLAG)$(DEP_SUPPORT)
+
+else
+  MYF90FLAGS  = $(ODBFLAGS1) \
+                $(ODBFLAGS2) \
+                $(MODINCFLAG)$(DEP_SUPPORT)
+endif
 
 MYLINKFLAGS = $(MYF90FLAGS)
 

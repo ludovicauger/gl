@@ -60,6 +60,8 @@ module ReadL2BCdata
   !                           as required by AE-IPF-191
   !   05-Mar-2015 J. de Kloe  bug fix in error_flag handling
   !   08-Jul-2015 J. de Kloe  add cross_check_fh_mph_datetimes
+  !   19-Nov-2015 J. de Kloe  change log levels as suggested by PDGS
+  !   12-Jul-2016 M. Rennie   Change NumMeasurements to IntAul
   !
   !  #]
   !  #[ Modules used:
@@ -313,7 +315,7 @@ contains
        return
     END IF
 
-    call logmsg(log_debug,"ReadL2BCfile_HDR: Reading "//trim(L2BC_string)//&
+    call logmsg(log_progress,"ReadL2BCfile_HDR: Reading "//trim(L2BC_string)//&
                           " header file...")
 
     call xml_load_file(filename_hdr, xml_tree, error_flag)
@@ -373,13 +375,13 @@ contains
                    "not be compatible with the current software!")
     end if
 
-    call logmsg(log_debug,"ReadL2BCfile_HDR: the xml file was "//&
+    call logmsg(log_progress,"ReadL2BCfile_HDR: the xml file was "//&
                           "successfully read")
 
     !------------------------------
     ! copying the FH XML elements
     !------------------------------
-    call logmsg(log_debug,"copying items to the FH datastructure")
+    call logmsg(log_info,"copying items to the FH datastructure")
     IF (.not. associated(L2BC_Headers%FH)) THEN
        call logmsg(log_error,"Error in ReadL2BCfile_DBL: "//&
             "L2BC_Headers%FH seems not associated ! "//&
@@ -394,7 +396,7 @@ contains
     !------------------------------
     ! copying the MPH XML elements
     !------------------------------
-    call logmsg(log_debug,"copying items to the MPH datastructure")
+    call logmsg(log_info,"copying items to the MPH datastructure")
 
     IF (.not. associated(L2BC_Headers%MPH)) THEN
        call logmsg(log_error,"Error in ReadL2BCfile_DBL: "//&
@@ -414,7 +416,7 @@ contains
     !------------------------------
     ! copying the SPH XML elements (with DSD's)
     !------------------------------
-    call logmsg(log_debug,"copying items to the L2BC SPH datastructure")
+    call logmsg(log_info,"copying items to the L2BC SPH datastructure")
 
     IF (.not. associated(L2BC_Headers%SPH)) THEN
        call logmsg(log_error,"Error in ReadL2BCfile_DBL: "//&
@@ -436,7 +438,7 @@ contains
     call delete_xml_tree(xml_tree, error_flag)
     IF (error_flag .ne. no_error) return
 
-    call logmsg(log_info,"done with reading "//&
+    call logmsg(log_progress,"done with reading "//&
          trim(L2BC_string)//" header file")
 
     return
@@ -795,9 +797,9 @@ contains
        ! extract array dimensions needed for allocation of the L2B
        ! datastructure, prior to reading the binary data
 
-       call Get_NumMeasurements(L2BC_Headers%SPH, tmp_IntAus, error_flag)
+       call Get_NumMeasurements(L2BC_Headers%SPH, tmp_IntAul, error_flag)
        IF (error_flag .ne. no_error) return
-       NumMeasurements = int(tmp_IntAus)
+       NumMeasurements = int(tmp_IntAul)
 
        call Get_NumMieGroups(L2BC_Headers%SPH, tmp_IntAus, error_flag)
        IF (error_flag .ne. no_error) return
@@ -842,7 +844,7 @@ contains
 
     IF (do_ReadMeasMap) THEN
        !  #[ DS 1
-       call logmsg(log_debug,"start reading L2BC%Meas_Map_ADS(:)")
+       call logmsg(log_info,"start reading L2BC%Meas_Map_ADS(:)")
 
        IF (associated(L2BC%Meas_Map_ADS)) THEN
           call logmsg(log_error,"Error in ReadL2BCfile_DBL: "//&
@@ -902,7 +904,7 @@ contains
 
     IF (do_ReadMieGrouping) THEN
        !  #[ DS 2
-       call logmsg(log_debug,"start reading L2BC%Mie_Grouping_ADS(:)")
+       call logmsg(log_info,"start reading L2BC%Mie_Grouping_ADS(:)")
 
        IF (associated(L2BC%Mie_Grouping_ADS)) THEN
           call logmsg(log_error,"Error in ReadL2BCfile_DBL: "//&
@@ -963,7 +965,7 @@ contains
 
     IF (do_ReadRayleighGrouping) THEN
        !  #[ DS 3
-       call logmsg(log_debug,"start reading L2BC%Rayleigh_Grouping_ADS(:)")
+       call logmsg(log_info,"start reading L2BC%Rayleigh_Grouping_ADS(:)")
 
        IF (associated(L2BC%Rayleigh_Grouping_ADS)) THEN
           call logmsg(log_error,"Error in ReadL2BCfile_DBL: "//&
@@ -1025,7 +1027,7 @@ contains
 
     IF (do_ReadMieGeoloc) THEN
        !  #[ DS 4
-       call logmsg(log_debug,"start reading L2BC%Mie_Geoloc_ADS(:)")
+       call logmsg(log_info,"start reading L2BC%Mie_Geoloc_ADS(:)")
 
        IF (associated(L2BC%Mie_Geoloc_ADS)) THEN
           call logmsg(log_error,"Error in ReadL2BCfile_DBL: "//&
@@ -1084,7 +1086,7 @@ contains
 
     IF (do_ReadRayleighGeoloc) THEN
        !  #[ DS 5
-       call logmsg(log_debug,"start reading L2BC%Rayleigh_Geoloc_ADS(:)")
+       call logmsg(log_info,"start reading L2BC%Rayleigh_Geoloc_ADS(:)")
 
        IF (associated(L2BC%Rayleigh_Geoloc_ADS)) THEN
           call logmsg(log_error,"Error in ReadL2BCfile_DBL: "//&
@@ -1148,7 +1150,7 @@ contains
 
     IF (do_ReadAMDPCD) THEN
        !  #[ DS 6
-       call logmsg(log_debug,"start reading L2BC%AMD_PCD_ADS(:)")
+       call logmsg(log_info,"start reading L2BC%AMD_PCD_ADS(:)")
 
        IF (associated(L2BC%AMD_PCD_ADS)) THEN
           call logmsg(log_error,"Error in ReadL2BCfile_DBL: "//&
@@ -1207,7 +1209,7 @@ contains
     
     IF (do_ReadMeasPCD) THEN
        !  #[ DS 7
-       call logmsg(log_debug,"start reading L2BC%Meas_PCD_ADS(:)")
+       call logmsg(log_info,"start reading L2BC%Meas_PCD_ADS(:)")
 
        IF (associated(L2BC%Meas_PCD_ADS)) THEN
           call logmsg(log_error,"Error in ReadL2BCfile_DBL: "//&
@@ -1266,7 +1268,7 @@ contains
     
     IF (do_ReadMieWindPCD) THEN
        !  #[ DS 8
-       call logmsg(log_debug,"start reading L2BC%Mie_Wind_PCD_ADS")
+       call logmsg(log_info,"start reading L2BC%Mie_Wind_PCD_ADS")
 
        IF (associated(L2BC%Mie_Wind_PCD_ADS)) THEN
           call logmsg(log_error,"Error in ReadL2BCfile_DBL: "//&
@@ -1326,7 +1328,7 @@ contains
     
     IF (do_ReadRayleighWindPCD) THEN
        !  #[ DS 9
-       call logmsg(log_debug,"start reading L2BC%Rayleigh_Wind_PCD_ADS")
+       call logmsg(log_info,"start reading L2BC%Rayleigh_Wind_PCD_ADS")
 
        IF (associated(L2BC%Rayleigh_Wind_PCD_ADS)) THEN
           call logmsg(log_error,"Error in ReadL2BCfile_DBL: "//&
@@ -1388,7 +1390,7 @@ contains
     
     IF (do_ReadMieWind) THEN
        !  #[ DS 10
-       call logmsg(log_debug,"start reading L2BC%Mie_Wind_MDS")
+       call logmsg(log_info,"start reading L2BC%Mie_Wind_MDS")
 
        IF (associated(L2BC%Mie_Wind_MDS)) THEN
           call logmsg(log_error,"Error in ReadL2BCfile_DBL: "//&
@@ -1448,7 +1450,7 @@ contains
     
     IF (do_ReadRayleighWind) THEN
        !  #[ DS 11
-       call logmsg(log_debug,"start reading L2BC%Rayleigh_Wind_MDS")
+       call logmsg(log_info,"start reading L2BC%Rayleigh_Wind_MDS")
 
        IF (associated(L2BC%Rayleigh_Wind_MDS)) THEN
           call logmsg(log_error,"Error in ReadL2BCfile_DBL: "//&
@@ -1511,7 +1513,7 @@ contains
 
     IF (do_ReadMieWindProfile) THEN
        !  #[ DS 12
-       call logmsg(log_debug,"start reading L2BC%Mie_Wind_Profile_MDS")
+       call logmsg(log_info,"start reading L2BC%Mie_Wind_Profile_MDS")
 
        IF (associated(L2BC%Mie_Wind_Profile_MDS)) THEN
           call logmsg(log_error,"Error in ReadL2BCfile_DBL: "//&
@@ -1574,7 +1576,7 @@ contains
     
     IF (do_ReadRayleighWindProfile) THEN
        !  #[ DS 13
-       call logmsg(log_debug,"start reading L2BC%Rayleigh_Wind_Profile_MDS")
+       call logmsg(log_info,"start reading L2BC%Rayleigh_Wind_Profile_MDS")
 
        IF (associated(L2BC%Rayleigh_Wind_Profile_MDS)) THEN
           call logmsg(log_error,"Error in ReadL2BCfile_DBL: "//&
@@ -1640,7 +1642,7 @@ contains
 
     IF (do_ReadMieAssimPCD) THEN
        !  #[ DS 14
-       call logmsg(log_debug,"start reading L2BC%Mie_Assim_PCD_ADS")
+       call logmsg(log_info,"start reading L2BC%Mie_Assim_PCD_ADS")
 
        IF (associated(L2BC%Mie_Assim_PCD_ADS)) THEN
           call logmsg(log_error,"Error in ReadL2BCfile_DBL: "//&
@@ -1702,7 +1704,7 @@ contains
 
     IF (do_ReadRayleighAssimPCD) THEN
        !  #[ DS 15
-       call logmsg(log_debug,"start reading L2BC%Rayleigh_Assim_PCD_ADS")
+       call logmsg(log_info,"start reading L2BC%Rayleigh_Assim_PCD_ADS")
 
        IF (associated(L2BC%Rayleigh_Assim_PCD_ADS)) THEN
           call logmsg(log_error,"Error in ReadL2BCfile_DBL: "//&
@@ -1766,7 +1768,7 @@ contains
 
     IF (do_ReadMieVecWind) THEN
        !  #[ DS 16
-       call logmsg(log_debug,"start reading L2BC%Mie_VecWind_MDS")
+       call logmsg(log_info,"start reading L2BC%Mie_VecWind_MDS")
 
        IF (associated(L2BC%Mie_VecWind_MDS)) THEN
           call logmsg(log_error,"Error in ReadL2BCfile_DBL: "//&
@@ -1827,7 +1829,7 @@ contains
 
     IF (do_ReadRaylvecWind) THEN
        !  #[ DS 17
-       call logmsg(log_debug,"start reading L2BC%Rayleigh_VecWind_MDS")
+       call logmsg(log_info,"start reading L2BC%Rayleigh_VecWind_MDS")
 
        IF (associated(L2BC%Rayleigh_VecWind_MDS)) THEN
           call logmsg(log_error,"Error in ReadL2BCfile_DBL: "//&

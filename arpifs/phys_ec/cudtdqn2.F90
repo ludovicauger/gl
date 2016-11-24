@@ -79,6 +79,7 @@ SUBROUTINE CUDTDQN2 &
 !      11-01-2007  : Modified use of LDRAIN switch (1D-Var rain)   P. LOPEZ
 !      22-10-2007  : Implicit version added   P. LOPEZ
 !      01-10-2008  : LDRAIN1D name change to reflect usage  A. GEER
+!      P. Lopez     10-05-2016  Revised tendencies to match full scheme
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -158,7 +159,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !                  ------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CUDTDQN2',0,ZHOOK_HANDLE)
-ASSOCIATE(RMFSOLTQ2=>YRECUMF2%RMFSOLTQ2, &
+ASSOCIATE(RMFSOLTQ2=>YRECUMF2%RMFSOLTQ2, RMFSOLRHS2=>YRECUMF2%RMFSOLRHS2, &
  & LPHYLIN=>YREPHLI%LPHYLIN, RLPTRC=>YREPHLI%RLPTRC, &
  & LEPCLD=>YREPHY%LEPCLD, &
  & LENCLD2=>YRPHNC%LENCLD2)
@@ -347,8 +348,8 @@ ELSE
         IF(LLCUMBAS(JL,JK)) THEN
           ZZP=RMFSOLTQ2*ZGDP(JL,JK)*PTSPHY
           ZMFUS(JL,JK)=-ZZP*(PMFU(JL,JK)+PMFD(JL,JK))
-          ZDTDT(JL,JK) = ZDTDT(JL,JK)*PTSPHY + PTEN(JL,JK)
-          ZDQDT(JL,JK) = ZDQDT(JL,JK)*PTSPHY + PQEN(JL,JK)
+          ZDTDT(JL,JK) = (ZDTDT(JL,JK)+PTENT(JL,JK)*RMFSOLRHS2)*PTSPHY+PTEN(JL,JK)
+          ZDQDT(JL,JK) = (ZDQDT(JL,JK)+PTENQ(JL,JK)*RMFSOLRHS2)*PTSPHY+PQEN(JL,JK)
           IF(JK < KLEV) THEN
             ZB(JL,JK)=1.0_JPRB+ZZP*(PMFU(JL,IK)+PMFD(JL,IK))
           ELSE
@@ -373,8 +374,8 @@ ELSE
    DO JK=KTOPM2,KLEV
       DO JL=KIDIA,KFDIA
         IF(LLCUMBAS(JL,JK)) THEN
-          PTENT(JL,JK)=PTENT(JL,JK)+(ZR1(JL,JK)-PTEN(JL,JK))*ZTSPHY
-          PTENQ(JL,JK)=PTENQ(JL,JK)+(ZR2(JL,JK)-PQEN(JL,JK))*ZTSPHY
+          PTENT(JL,JK)=PTENT(JL,JK)*(1.0_JPRB-RMFSOLRHS2)+(ZR1(JL,JK)-PTEN(JL,JK))*ZTSPHY
+          PTENQ(JL,JK)=PTENQ(JL,JK)*(1.0_JPRB-RMFSOLRHS2)+(ZR2(JL,JK)-PQEN(JL,JK))*ZTSPHY
           PENTH(JL,JK)=(ZR1(JL,JK)-PTEN(JL,JK))*ZTSPHY
         ENDIF
       ENDDO

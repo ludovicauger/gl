@@ -1,4 +1,4 @@
-SUBROUTINE FSPGLH(YDCSGLEG,YDMP,KM,KMLOC,KSL,KDGL,KFIELDS,PFIELD,&
+SUBROUTINE FSPGLH(KM,KMLOC,KSL,KDGL,KFLEVL,KFIELDS,PR1MU2,KMYLEVS,PFIELD,&
  & KPTRVOR,KPTRDIV,KPTRU,KPTRV,KPTRSC,KPTRNSD,KFLDUV,KFLDSC,KFLDNSD,&
  & KFLDPTRUV,KFLDPTRSC)  
 
@@ -20,6 +20,8 @@ SUBROUTINE FSPGLH(YDCSGLEG,YDMP,KM,KMLOC,KSL,KDGL,KFIELDS,PFIELD,&
 !!       KSL - first latitude for given KM
 !        KDGL - number of Gaussian latitudes
 !        KFIELDS - number of fields in PFIELD
+!        PR1MU2 - gaussian grid geometry  1.-MU*MU  , cos(theta)**2
+!        KMYLEVS - list of vertical levels handled by this processor/PE
 !        PFIELD - fourier data
 !        KPTRVOR - pointer to first vort.field in PFIELD
 !        KPTRDIV - pointer to first div. field in PFIELD
@@ -52,10 +54,9 @@ SUBROUTINE FSPGLH(YDCSGLEG,YDMP,KM,KMLOC,KSL,KDGL,KFIELDS,PFIELD,&
 !        P. Bechtold 26-Oct-2008  non-oro GWD (LEGWWMS)
 !        G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TCSGLEG
 !        K. Yessad (July 2014): Move some variables.
+!        O. Marsden (Aug 2016): Pass R1MU2 and MYLEVS explicitly to routine as arguments
 !     ------------------------------------------------------------------
 
-USE YOMLEG   , ONLY : TCSGLEG
-USE YOMMP    , ONLY : TMP
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : LSLAG
@@ -68,24 +69,25 @@ USE YOMRIP   , ONLY : YRRIP
 
 IMPLICIT NONE
 
-TYPE(TCSGLEG), INTENT(INOUT) :: YDCSGLEG
-TYPE(TMP)  , INTENT(INOUT) :: YDMP
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDGL 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELDS 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDUV 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDSC 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KM 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSL 
-REAL(KIND=JPRB)   ,TARGET,INTENT(INOUT) :: PFIELD(2*KFIELDS,0:KDGL+1) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPTRU 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDPTRUV(KFLDUV) 
 INTEGER(KIND=JPIM)               :: KMLOC ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSL 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDGL 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEVL
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PR1MU2(KDGL)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMYLEVS(KFLEVL)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELDS 
+REAL(KIND=JPRB)   ,TARGET,INTENT(INOUT) :: PFIELD(2*KFIELDS,0:KDGL+1) 
 INTEGER(KIND=JPIM)               :: KPTRVOR ! Argument NOT used
 INTEGER(KIND=JPIM)               :: KPTRDIV ! Argument NOT used 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPTRU 
 INTEGER(KIND=JPIM)               :: KPTRV   ! Argument NOT used
 INTEGER(KIND=JPIM)               :: KPTRSC  ! Argument NOT used
 INTEGER(KIND=JPIM)               :: KPTRNSD ! Argument NOT used
 INTEGER(KIND=JPIM)               :: KFLDNSD ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDUV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDSC 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDPTRUV(KFLDUV) 
 INTEGER(KIND=JPIM)               :: KFLDPTRSC(KFLDSC) ! Argument NOT used
 
 !     ------------------------------------------------------------------
@@ -99,7 +101,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('FSPGLH',0,ZHOOK_HANDLE)
 ASSOCIATE(RKRF=>YRDYN%RKRF, &
  & LEGWWMS=>YREPHY%LEGWWMS, &
- & MYLEVS=>YDMP%MYLEVS, &
  & TSTEP=>YRRIP%TSTEP)
 !     ------------------------------------------------------------------
 
@@ -109,10 +110,10 @@ IF (LEGWWMS) THEN
   IF(LRFRIC .AND. LSLAG) THEN
     IF(KM == 0) THEN
       DO JGL=KSL,KDGL-KSL+1
-        ZCOS2 = YDCSGLEG%R1MU2(JGL)**6
+        ZCOS2 = PR1MU2(JGL)**6
         DO JLEV=1,KFLDUV
           IR = KPTRU+2*JLEV-2
-          ILEV = MYLEVS(KFLDPTRUV(JLEV))
+          ILEV = KMYLEVS(KFLDPTRUV(JLEV))
   !       IF(PFIELD(IR,JGL) > 0.0_JPRB ) THEN
             PFIELD(IR,JGL) = PFIELD(IR,JGL)/(1.0_JPRB+RKRF(ILEV)*ZCOS2*TSTEP)
   !       ENDIF

@@ -1,6 +1,6 @@
       PROGRAM BUFR_SCREEN_SYNOP_RAIN_GAUGES        
       
-      USE PARKIND1  ,ONLY : JPIM     ,JPRB
+      USE PARKIND1  ,ONLY : JPIM     ,JPRD
 !      USE YOMLUN    ,ONLY : NULOUT, NULERR
       USE BUFR_MODULE
       USE GRIB_API
@@ -81,32 +81,32 @@
       	                                & KLEN_ONE_FIELD, NPTGG, KP
       INTEGER(KIND=JPIM)               :: IGRIB, IGRBCODE
 
-      REAL (KIND=JPRB) ,ALLOCATABLE  :: ZALAT(:), ZARESOL(:), Z1DX(:)
-      REAL (KIND=JPRB) ,ALLOCATABLE  :: ZLATLON(:,:), ZDLAT(:) 
-      REAL (KIND=JPRB)               :: ZPI, ZPI180, ZPIS2, ZRDTODG, ZZLON, ZCONV
-      REAL (KIND=JPRB)               :: ZMISSING, ZLON, ZG, ZREARTH
-      REAL (KIND=JPRB)               :: ZB, ZC, ZHEMIS, ZSIG0, ZDIST, ZFACT
-      REAL (KIND=JPRB)               :: ZWSRG, ZHRG, ZA1, ZA2, Z0, ZRRMEAN, ZRRINT
-      REAL (KIND=JPRB)               :: RSH1, RSH2
-      REAL (KIND=JPRB)               :: Z1, Z2, Z3, Z4, ZLONI, ZLATI, ZLONJ, ZLATJ
-      REAL (KIND=JPRB)               :: ZDISTX_MIN, ZDISTY_MIN, ZDXSBOX, ZDYSBOX
+      REAL (KIND=JPRD) ,ALLOCATABLE  :: ZALAT(:), ZARESOL(:), Z1DX(:)
+      REAL (KIND=JPRD) ,ALLOCATABLE  :: ZLATLON(:,:), ZDLAT(:) 
+      REAL (KIND=JPRD)               :: ZPI, ZPI180, ZPIS2, ZRDTODG, ZZLON, ZCONV
+      REAL (KIND=JPRD)               :: ZMISSING, ZLON, ZG, ZREARTH
+      REAL (KIND=JPRD)               :: ZB, ZC, ZHEMIS, ZSIG0, ZDIST, ZFACT
+      REAL (KIND=JPRD)               :: ZWSRG, ZHRG, ZA1, ZA2, Z0, ZRRMEAN, ZRRINT
+      REAL (KIND=JPRD)               :: RSH1, RSH2
+      REAL (KIND=JPRD)               :: Z1, Z2, Z3, Z4, ZLONI, ZLATI, ZLONJ, ZLATJ
+      REAL (KIND=JPRD)               :: ZDISTX_MIN, ZDISTY_MIN, ZDXSBOX, ZDYSBOX
 
-      REAL (KIND=JPRB), DIMENSION(2,NACCL) :: RSIG0, RDSIG
-      REAL (KIND=JPRB), DIMENSION(2,NACCL) :: RB0, RDB, RDMB, RMB
-      REAL (KIND=JPRB), DIMENSION(2,NACCL) :: RC0, RDC, RDMC, RMC
-      REAL (KIND=JPRB), DIMENSION(3)       :: RA11, RA12, RA21, RA22
-      REAL (KIND=JPRB), DIMENSION(NACCL)   :: RALPHAI, RBETAI
+      REAL (KIND=JPRD), DIMENSION(2,NACCL) :: RSIG0, RDSIG
+      REAL (KIND=JPRD), DIMENSION(2,NACCL) :: RB0, RDB, RDMB, RMB
+      REAL (KIND=JPRD), DIMENSION(2,NACCL) :: RC0, RDC, RDMC, RMC
+      REAL (KIND=JPRD), DIMENSION(3)       :: RA11, RA12, RA21, RA22
+      REAL (KIND=JPRD), DIMENSION(NACCL)   :: RALPHAI, RBETAI
 
-      REAL (KIND=JPRB), ALLOCATABLE  :: ZRAIN6(:), ZHOUR6(:), ZRAINOUT(:), ZRAINOUT_UNC(:), ZOROG(:)
-      REAL (KIND=JPRB), ALLOCATABLE  :: ZRAIN12(:), ZHOUR12(:)
-      REAL (KIND=JPRB), ALLOCATABLE  :: ZLATIN(:), ZLONIN(:), ZRAININ(:), ZALTIN(:)
-      REAL (KIND=JPRB), ALLOCATABLE  :: ZT2M(:), ZWS10M(:), ZWDBSIN(:)
-      REAL (KIND=JPRB), ALLOCATABLE  :: ZLATIN_TMP(:,:), ZLONIN_TMP(:,:)
-      REAL (KIND=JPRB), ALLOCATABLE  :: ZRAININ_TMP(:,:), ZALTIN_TMP(:,:)
-      REAL (KIND=JPRB), ALLOCATABLE  :: ZT2M_TMP(:,:), ZWS10M_TMP(:,:)
-      REAL (KIND=JPRB), ALLOCATABLE  :: ZLATX(:), ZLONX(:), ZALTX(:), ZRAINOBS(:)
-      REAL (KIND=JPRB), ALLOCATABLE  :: ZRPERR(:), ZRAINUNC(:)
-      REAL (KIND=JPRB), ALLOCATABLE  :: ZCORREL(:,:), ZDELTA(:)
+      REAL (KIND=JPRD), ALLOCATABLE  :: ZRAIN6(:), ZHOUR6(:), ZRAINOUT(:), ZRAINOUT_UNC(:), ZOROG(:)
+      REAL (KIND=JPRD), ALLOCATABLE  :: ZRAIN12(:), ZHOUR12(:)
+      REAL (KIND=JPRD), ALLOCATABLE  :: ZLATIN(:), ZLONIN(:), ZRAININ(:), ZALTIN(:)
+      REAL (KIND=JPRD), ALLOCATABLE  :: ZT2M(:), ZWS10M(:), ZWDBSIN(:)
+      REAL (KIND=JPRD), ALLOCATABLE  :: ZLATIN_TMP(:,:), ZLONIN_TMP(:,:)
+      REAL (KIND=JPRD), ALLOCATABLE  :: ZRAININ_TMP(:,:), ZALTIN_TMP(:,:)
+      REAL (KIND=JPRD), ALLOCATABLE  :: ZT2M_TMP(:,:), ZWS10M_TMP(:,:)
+      REAL (KIND=JPRD), ALLOCATABLE  :: ZLATX(:), ZLONX(:), ZALTX(:), ZRAINOBS(:)
+      REAL (KIND=JPRD), ALLOCATABLE  :: ZRPERR(:), ZRAINUNC(:)
+      REAL (KIND=JPRD), ALLOCATABLE  :: ZCORREL(:,:), ZDELTA(:)
 
       INTEGER(KIND=JPIM) :: NRGOBS, NFILES, NSLOTS, NRGOUT, NDAYS_OF_MONTH(12), IACCL, NSMAX
       INTEGER(KIND=JPIM) :: IREG, IOBS, IIOBS, JOBS, JJOBS, IBOX, JBOX, IX, IY, JX, JY, II0
@@ -137,79 +137,79 @@
 ! ---------------------------------------------------------------------------------
 ! Revised formulation independent of model resolution (single point variance).
 ! Values for 6, 12 and 24h accumulations (extratropics and tropics).
-      DATA RSIG0 / 0.220_JPRB,  0.310_JPRB, &   !  6h accum.
-                 & 0.200_JPRB,  0.290_JPRB, &   ! 12h accum.
-                 & 0.170_JPRB,  0.250_JPRB/     ! 24h accum.
+      DATA RSIG0 / 0.220_JPRD,  0.310_JPRD, &   !  6h accum.
+                 & 0.200_JPRD,  0.290_JPRD, &   ! 12h accum.
+                 & 0.170_JPRD,  0.250_JPRD/     ! 24h accum.
 
-      DATA RDSIG / 0.060_JPRB,  0.000_JPRB, &   !  6h accum.
-                 & 0.055_JPRB,  0.000_JPRB, &   ! 12h accum.
-                 & 0.050_JPRB,  0.000_JPRB/     ! 24h accum.
+      DATA RDSIG / 0.060_JPRD,  0.000_JPRD, &   !  6h accum.
+                 & 0.055_JPRD,  0.000_JPRD, &   ! 12h accum.
+                 & 0.050_JPRD,  0.000_JPRD/     ! 24h accum.
 
 ! Spatial correlation function parameters.
 ! ----------------------------------------
 ! B-parameters in spatial correlation parametrization (Mid-lat. and tropics)
-      DATA RB0   / -0.056_JPRB, -0.164_JPRB, &   !  6h accum.
-                 & -0.067_JPRB, -0.173_JPRB, &   ! 12h accum.
-                 & -0.081_JPRB, -0.171_JPRB /    ! 24h accum.
+      DATA RB0   / -0.056_JPRD, -0.164_JPRD, &   !  6h accum.
+                 & -0.067_JPRD, -0.173_JPRD, &   ! 12h accum.
+                 & -0.081_JPRD, -0.171_JPRD /    ! 24h accum.
 
-      DATA RDB   / -0.036_JPRB,  0.000_JPRB, &   !  6h accum.
-                 & -0.049_JPRB,  0.000_JPRB, &   ! 12h accum.
-                 & -0.066_JPRB,  0.000_JPRB /    ! 24h accum.
+      DATA RDB   / -0.036_JPRD,  0.000_JPRD, &   !  6h accum.
+                 & -0.049_JPRD,  0.000_JPRD, &   ! 12h accum.
+                 & -0.066_JPRD,  0.000_JPRD /    ! 24h accum.
 
-      DATA RMB   /  4.803_JPRB,  4.803_JPRB, &   !  6h accum.
-                 &  4.729_JPRB,  4.729_JPRB, &   ! 12h accum.
-                 &  4.771_JPRB,  4.771_JPRB /    ! 24h accum.
+      DATA RMB   /  4.803_JPRD,  4.803_JPRD, &   !  6h accum.
+                 &  4.729_JPRD,  4.729_JPRD, &   ! 12h accum.
+                 &  4.771_JPRD,  4.771_JPRD /    ! 24h accum.
 
-      DATA RDMB  /  2.481_JPRB,  2.481_JPRB, &   !  6h accum.
-                 &  2.526_JPRB,  2.526_JPRB, &   ! 12h accum. 
-                 &  2.508_JPRB,  2.508_JPRB /    ! 24h accum. 
+      DATA RDMB  /  2.481_JPRD,  2.481_JPRD, &   !  6h accum.
+                 &  2.526_JPRD,  2.526_JPRD, &   ! 12h accum. 
+                 &  2.508_JPRD,  2.508_JPRD /    ! 24h accum. 
  
 ! C-parameters in spatial correlation parametrization (Mid-lat. and tropics)
-      DATA RC0   / 0.672_JPRB,  0.623_JPRB, &   !  6h accum.
-                 & 0.634_JPRB,  0.599_JPRB, &   ! 12h accum.
-                 & 0.602_JPRB,  0.596_JPRB /    ! 24h accum.
+      DATA RC0   / 0.672_JPRD,  0.623_JPRD, &   !  6h accum.
+                 & 0.634_JPRD,  0.599_JPRD, &   ! 12h accum.
+                 & 0.602_JPRD,  0.596_JPRD /    ! 24h accum.
 
-      DATA RDC   / -0.078_JPRB,  0.000_JPRB, &   !  6h accum.
-                 & -0.094_JPRB,  0.000_JPRB, &   ! 12h accum.
-                 & -0.110_JPRB,  0.000_JPRB /    ! 24h accum.
+      DATA RDC   / -0.078_JPRD,  0.000_JPRD, &   !  6h accum.
+                 & -0.094_JPRD,  0.000_JPRD, &   ! 12h accum.
+                 & -0.110_JPRD,  0.000_JPRD /    ! 24h accum.
 
-      DATA RMC   /  4.711_JPRB,  4.711_JPRB, &   !  6h accum.
-                 &  4.578_JPRB,  4.578_JPRB, &   ! 12h accum.
-                 &  4.585_JPRB,  4.585_JPRB /    ! 24h accum.
+      DATA RMC   /  4.711_JPRD,  4.711_JPRD, &   !  6h accum.
+                 &  4.578_JPRD,  4.578_JPRD, &   ! 12h accum.
+                 &  4.585_JPRD,  4.585_JPRD /    ! 24h accum.
 
-      DATA RDMC  /  2.548_JPRB,  2.548_JPRB, &   !  6h accum.
-                 &  2.536_JPRB,  2.536_JPRB, &   ! 12h accum. 
-                 &  2.613_JPRB,  2.613_JPRB /    ! 24h accum. 
+      DATA RDMC  /  2.548_JPRD,  2.548_JPRD, &   !  6h accum.
+                 &  2.536_JPRD,  2.536_JPRD, &   ! 12h accum. 
+                 &  2.613_JPRD,  2.613_JPRD /    ! 24h accum. 
 
 ! Coefficients for fit of wind-induced relative error to rain rate and wind speed
 ! for three rain gauge types: Mk2 (UK), Hellmann (Germany) and ASTA (Switzerland).
 ! --------------------------------------------------------------------------------
-      DATA RA11  /-0.031_JPRB, -0.030_JPRB, -0.039_JPRB/
-      DATA RA12  / 0.547_JPRB,  0.733_JPRB,  0.720_JPRB/
-      DATA RA21  /-0.640_JPRB, -0.631_JPRB, -0.618_JPRB/
-      DATA RA22  /-0.085_JPRB, -0.091_JPRB, -0.065_JPRB/
+      DATA RA11  /-0.031_JPRD, -0.030_JPRD, -0.039_JPRD/
+      DATA RA12  / 0.547_JPRD,  0.733_JPRD,  0.720_JPRD/
+      DATA RA21  /-0.640_JPRD, -0.631_JPRD, -0.618_JPRD/
+      DATA RA22  /-0.085_JPRD, -0.091_JPRD, -0.065_JPRD/
 
 ! Coefficients for shielding influence on wind-induced error bias.
-      DATA RSH1, RSH2 /0.9631_JPRB, 0.7784_JPRB/ 
+      DATA RSH1, RSH2 /0.9631_JPRD, 0.7784_JPRD/ 
 
 ! Coefficients for estimation of actual precipitation intensity from mean intensity 
 ! over accumulation period (to be used in wind-induced error bias correction).
 ! Various accumulation lengths are considered.
 ! ---------------------------------------------------------------------------------
-      DATA RALPHAI / 0.569_JPRB, 0.622_JPRB, 0.566_JPRB /   ! 6, 12 and 24h accum.
-      DATA RBETAI  / 0.171_JPRB, 0.378_JPRB, 0.434_JPRB /   ! 6, 12 and 24h accum.
+      DATA RALPHAI / 0.569_JPRD, 0.622_JPRD, 0.566_JPRD /   ! 6, 12 and 24h accum.
+      DATA RBETAI  / 0.171_JPRD, 0.378_JPRD, 0.434_JPRD /   ! 6, 12 and 24h accum.
 
 !====================================================================================
       CALL BUFR_ALLOC
 
 ! Constants
-      ZPI      = 4.0_JPRB * ATAN(1.0_JPRB)
-      ZPIS2    = ZPI * 0.5_JPRB
-      ZPI180   = ZPI / 180._JPRB
-      ZRDTODG  = 180._JPRB / ZPI
-      ZMISSING = -999._JPRB
-      ZG       = 9.80665_JPRB
-      ZREARTH  = 6371229._JPRB
+      ZPI      = 4.0_JPRD * ATAN(1.0_JPRD)
+      ZPIS2    = ZPI * 0.5_JPRD
+      ZPI180   = ZPI / 180._JPRD
+      ZRDTODG  = 180._JPRD / ZPI
+      ZMISSING = -999._JPRD
+      ZG       = 9.80665_JPRD
+      ZREARTH  = 6371229._JPRD
 
       NDAYS_OF_MONTH = (/31,28,31,30,31,30,31,31,30,31,30,31/)
 
@@ -226,7 +226,7 @@
       READ(5,*) NFILES, NSLOTS, KDATE0, KDATE1, KDATE2, NHOURS, NSMAX
 
 ! Maximum number of rain gauges per model grid box (function of spectral resolution).
-      NRGMAX = NINT(10 * 511._JPRB / REAL(NSMAX,JPRB))
+      NRGMAX = NINT(10 * 511._JPRD / REAL(NSMAX,JPRD))
       PRINT*,'Maximum number of rain gauges allowed in a model grid box:',NRGMAX
 
       PRINT*,'Number of input BUFR files per time slot:',NFILES
@@ -393,7 +393,7 @@
     
                     ! Current obs date
                     KDATEC = VALUES(IYEAR)*1000000 + VALUES(IMONTH)*10000 + VALUES(IDAY)*100 &
-                         & + MOD(NINT((VALUES(IHOUR)*60._JPRB + VALUES(IMINUT))/60._JPRB),24)
+                         & + MOD(NINT((VALUES(IHOUR)*60._JPRD + VALUES(IMINUT))/60._JPRD),24)
 
                     ! Pre-screening of SYNOP data (altitude, 2m temperature and 10m wind OK 
                     ! and at least one type of rain gauge accumulation available).
@@ -407,16 +407,16 @@
                      &   (ANY(MOD(NINT(VALUES(IHOUR)),6) == (/1,4,5/)) .AND. ANY(VALUES(IWMOBK) == (/94,95/))) ) &
                      & ) THEN
 
-                      IF (VALUES(IALT)  >= -500._JPRB .AND. VALUES(IALT)  <= 9000.0_JPRB .AND. &
-                       &  VALUES(IT2M)  >=  175._JPRB .AND. VALUES(IT2M)  <= 340.0_JPRB  .AND. &
-                       &  VALUES(IW10M) >=  0.0_JPRB  .AND. VALUES(IW10M) <= 20.0_JPRB) THEN
+                      IF (VALUES(IALT)  >= -500._JPRD .AND. VALUES(IALT)  <= 9000.0_JPRD .AND. &
+                       &  VALUES(IT2M)  >=  175._JPRD .AND. VALUES(IT2M)  <= 340.0_JPRD  .AND. &
+                       &  VALUES(IW10M) >=  0.0_JPRD  .AND. VALUES(IW10M) <= 20.0_JPRD) THEN
 
                         IF (IFILE == 1) THEN
     
                           IF (IRR6 /= -1) THEN
                           ! 6h precip is present in t-6h file (to be subtracted from 12h accumulation
                           ! in order to retrieve 6h rainfall info over some regions, e.g. Europe).
-                            IF (VALUES(IRR6) < 300._JPRB .AND. VALUES(IRR6) >= 0.0_JPRB) THEN
+                            IF (VALUES(IRR6) < 300._JPRD .AND. VALUES(IRR6) >= 0.0_JPRD) THEN
                               ZRAIN6 (IPT) = VALUES (IRR6)
                               ZHOUR6 (IPT) = VALUES (IHOUR)
                             ENDIF
@@ -424,7 +424,7 @@
                           ELSEIF (IRR12 /= -1) THEN
                           ! 12h precip is present in t-6h file (to be subtracted from 24h accumulation
                           ! in order to retrieve 6h rainfall info over some regions, e.g. Australia).
-                            IF (VALUES(IRR12) < 300._JPRB .AND. VALUES(IRR12) >= 0.0_JPRB) THEN
+                            IF (VALUES(IRR12) < 300._JPRD .AND. VALUES(IRR12) >= 0.0_JPRD) THEN
                               ZRAIN12 (IPT) = VALUES (IRR12)
                               ZHOUR12 (IPT) = VALUES (IHOUR)
                             ENDIF
@@ -442,7 +442,7 @@
 
                           IF (IRR6 /= -1) THEN
                              ! 6h precip is present.
-                            IF (VALUES(IRR6) < 300._JPRB .AND. VALUES(IRR6) >= 0.0_JPRB .AND. &
+                            IF (VALUES(IRR6) < 300._JPRD .AND. VALUES(IRR6) >= 0.0_JPRD .AND. &
                               & KDATEC >= KDATEMIN(1) .AND. LLDATE_OK) THEN
                               ZRAININ_TMP (IPT,ISLOT) = VALUES (IRR6)
                               IACCLEN_TMP (IPT,ISLOT) = 6
@@ -451,7 +451,7 @@
 
                           ELSEIF (IRR12 /= -1 .AND. IRR6 == -1) THEN
                             ! 12h precip is present, but not 6h precip.
-                            IF (VALUES(IRR12) < 300._JPRB .AND. VALUES(IRR12) >= 0.0_JPRB) THEN
+                            IF (VALUES(IRR12) < 300._JPRD .AND. VALUES(IRR12) >= 0.0_JPRD) THEN
                               IF (ZRAIN6(IPT) /= ZMISSING .AND. VALUES(IRR12) >= ZRAIN6(IPT) .AND. &
                                 & MOD(INT(VALUES(IHOUR)-ZHOUR6(IPT)),6) == 0 .AND. &
                                 & KDATEC >= KDATEMIN(1) .AND. LLDATE_OK) THEN
@@ -472,7 +472,7 @@
 
                           ELSEIF (IRR24 /= -1 .AND. IRR6 == -1 .AND. IRR12 == -1) THEN
                             ! 24h precip is present, but neither 12h nor 6h precip.
-                            IF (VALUES(IRR24) < 300._JPRB .AND. VALUES(IRR24) >= 0.0_JPRB) THEN
+                            IF (VALUES(IRR24) < 300._JPRD .AND. VALUES(IRR24) >= 0.0_JPRD) THEN
                               IF (ZRAIN12(IPT) /= ZMISSING .AND. VALUES(IRR24) >= ZRAIN12(IPT) .AND. &
                                 & MOD(INT(VALUES(IHOUR)-ZHOUR12(IPT)),12) == 0 .AND. &
                                 & KDATEC >= KDATEMIN(2) .AND. LLDATE_OK) THEN
@@ -503,8 +503,8 @@
                             KMONTH_TMP (IPT,ISLOT) = VALUES (IMONTH)
                             KDAY_TMP   (IPT,ISLOT) = VALUES (IDAY)
                             ! Compute round hour from actual hour and minutes
-                            KHOUR_TMP  (IPT,ISLOT) = MOD(NINT((VALUES(IHOUR)*60._JPRB &
-                                                 & + VALUES(IMINUT))/60._JPRB),24)
+                            KHOUR_TMP  (IPT,ISLOT) = MOD(NINT((VALUES(IHOUR)*60._JPRD &
+                                                 & + VALUES(IMINUT))/60._JPRD),24)
                           ENDIF
 
                         ENDIF
@@ -545,7 +545,7 @@
         DO J = 1, NSLOTS
           DO JJ = 1, NPTX
             IF ( (KYEAR_TMP(JJ,J)*1000000 + KMONTH_TMP(JJ,J)*10000 + KDAY_TMP(JJ,J)*100 + KHOUR_TMP(JJ,J)) &
-               &  == IDUM .AND. ZRAININ_TMP(JJ,J) >= 0.0_JPRB ) II=II+1
+               &  == IDUM .AND. ZRAININ_TMP(JJ,J) >= 0.0_JPRD ) II=II+1
           ENDDO
         ENDDO
         PRINT*,'DATE ',IDUM,'  N=',II
@@ -579,7 +579,7 @@
             KDATEC = KYEAR_TMP(IPT,ISLOT)*1000000 + KMONTH_TMP(IPT,ISLOT)*10000 &
                  & + KDAY_TMP(IPT,ISLOT)*100 + KHOUR_TMP(IPT,ISLOT)
 
-            IF (ZRAININ_TMP(IPT,ISLOT) >= 0.0_JPRB) THEN
+            IF (ZRAININ_TMP(IPT,ISLOT) >= 0.0_JPRD) THEN
               ! Limit date to detect overlapping of accumulations in time.
               CALL DATEINCR (KDATEOLD, IACCLEN_TMP(IPT,ISLOT), 1, KDATELIM)
               IF (KDATEC >= KDATELIM) THEN
@@ -651,10 +651,10 @@
         ZWDBSIN(:)=ZMISSING
 
         ! Specify typical roughness length around gauge (short grass; in m)
-        Z0=0.02_JPRB
+        Z0=0.02_JPRD
 
         DO I=1,NRGOBS
-          IF (ZWS10M(I) > 0.0_JPRB .AND. ZRAININ(I) > 0.0_JPRB) THEN
+          IF (ZWS10M(I) > 0.0_JPRD .AND. ZRAININ(I) > 0.0_JPRD) THEN
             SELECT CASE (IACCLEN(I))
               CASE (6)
                 IACCL = 1
@@ -676,20 +676,20 @@
               IRGTYP=2
             ENDIF
             ! Wind speed at level of gauge orifice (m/s)
-            ZWSRG = ZWS10M(I) * LOG(ZHRG/Z0) / LOG(10.0_JPRB/Z0)
+            ZWSRG = ZWS10M(I) * LOG(ZHRG/Z0) / LOG(10.0_JPRD/Z0)
             ZA1 = RA11(IRGTYP) * ZWSRG**RA12(IRGTYP)
             ZA2 = RA21(IRGTYP) * ZWSRG**RA22(IRGTYP)
             ! Actual rain intensity estimated from mean rain intensity over accumulation period
             ! (all expressed in units mm/h).
-            ZRRMEAN = MAX( 0.001_JPRB, ZRAININ(I)/FLOAT(IACCLEN(I)) )
-            ZRRINT = 10._JPRB**( RALPHAI(IACCL) * LOG10(ZRRMEAN) + RBETAI(IACCL) )
+            ZRRMEAN = MAX( 0.001_JPRD, ZRAININ(I)/FLOAT(IACCLEN(I)) )
+            ZRRINT = 10._JPRD**( RALPHAI(IACCL) * LOG10(ZRRMEAN) + RBETAI(IACCL) )
             ZRRINT = MAX(ZRRINT, ZRRMEAN)
             ! Wind-induced relative error bias (Note: rain is first converted to mm/h).
-            ZWDBSIN(I) = 1.0_JPRB - ZA1 * ZRRINT**ZA2
+            ZWDBSIN(I) = 1.0_JPRD - ZA1 * ZRRINT**ZA2
             ! Reduction of wind-induced error when gauge is equipped with shield.
-            ZWDBSIN(I) = ZWDBSIN(I) * MAX(1.0_JPRB, (1.0_JPRB-RSH1)/ZPIS2*ATAN(RSH2/ZWS10M(I)) + RSH1)
+            ZWDBSIN(I) = ZWDBSIN(I) * MAX(1.0_JPRD, (1.0_JPRD-RSH1)/ZPIS2*ATAN(RSH2/ZWS10M(I)) + RSH1)
           ELSE
-            ZWDBSIN(I) = 1.0_JPRB
+            ZWDBSIN(I) = 1.0_JPRD
           ENDIF
         ENDDO
 
@@ -762,8 +762,8 @@
               CALL GAULAT(ZALAT(1:IDGL),IDGL)   
               ZALAT(1:IDGL) = ASIN(ZALAT(1:IDGL)) * ZRDTODG
                  
-              ZALAT(0)      =   180._JPRB - ZALAT(1)
-              ZALAT(IDGL+1) = -(180._JPRB + ZALAT(IDGL))
+              ZALAT(0)      =   180._JPRD - ZALAT(1)
+              ZALAT(IDGL+1) = -(180._JPRD + ZALAT(IDGL))
             
               DO JLAT = 1,IDGL
                 I_GRID_PTR = ILAT_PTR(JLAT)
@@ -771,10 +771,10 @@
                   J = I_GRID_PTR + JLON - 1
                   ZLATLON(1, J) = ZALAT(JLAT)
                   ZLON = (JLON-1)*ZARESOL(JLAT)
-                  IF (ZLON > 180.0_JPRB) ZLON = ZLON - 360._JPRB
+                  IF (ZLON > 180.0_JPRD) ZLON = ZLON - 360._JPRD
                   ZLATLON(2, J) = ZLON
                 ENDDO
-                Z1DX(JLAT) = FLOAT(ILOEN(JLAT))/360._JPRB
+                Z1DX(JLAT) = FLOAT(ILOEN(JLAT))/360._JPRD
               ENDDO
 
               DO JLAT=1,IDGL-1
@@ -860,8 +860,8 @@
 ! Loop over possible obs times given current accumulation length.
           LOOP_ITIME: DO ITIME = 1, NHOURS - KACCL(IACCL) + 1
 
-            ZRAINOUT_UNC(:)=0.0_JPRB
-            ZRAINOUT(:)=0.0_JPRB
+            ZRAINOUT_UNC(:)=0.0_JPRD
+            ZRAINOUT(:)=0.0_JPRD
             NPTOK(:)=0
             IWMOOUT(:)=-1
             IRGMAP(:,:)=-1
@@ -876,8 +876,8 @@
               !             * temperature above +2 deg C (no snowfall),
               !             * and valid wind-induced error bias correction.
               IF (.NOT.LUSED(I) .AND. KDATE(I) == KDATEC &
-                & .AND. ZRAININ(I) >= 0.0_JPRB .AND. IACCLEN(I) == KACCL(IACCL) &
-                & .AND. ZT2M(I) > 275.16_JPRB  .AND. ZWDBSIN(I) /= ZMISSING) THEN
+                & .AND. ZRAININ(I) >= 0.0_JPRD .AND. IACCLEN(I) == KACCL(IACCL) &
+                & .AND. ZT2M(I) > 275.16_JPRD  .AND. ZWDBSIN(I) /= ZMISSING) THEN
                 ! Determine closest Gaussian latitude (ILAT) that matches latitude of obs point.
                 ILAT=-1
                 IF (ZLATIN(I) > ZALAT(1)) THEN
@@ -885,10 +885,10 @@
                   GOTO 400
                 ENDIF
                 DO J=2,IDGL-1
-                  IF (((ZLATIN(I)-ZALAT(J)) >= 0.0_JPRB .AND. &
-                  &    (ZLATIN(I)-ZALAT(J)) <= 0.5_JPRB*ZDLAT(J-1)) .OR. &
-                  &   ((ZLATIN(I)-ZALAT(J)) <  0.0_JPRB .AND. &
-                  &    (ZALAT(J)-ZLATIN(I)) <  0.5_JPRB*ZDLAT(J  )) &
+                  IF (((ZLATIN(I)-ZALAT(J)) >= 0.0_JPRD .AND. &
+                  &    (ZLATIN(I)-ZALAT(J)) <= 0.5_JPRD*ZDLAT(J-1)) .OR. &
+                  &   ((ZLATIN(I)-ZALAT(J)) <  0.0_JPRD .AND. &
+                  &    (ZALAT(J)-ZLATIN(I)) <  0.5_JPRD*ZDLAT(J  )) &
                   &  ) THEN
                     ILAT = J
                     GOTO 400
@@ -898,11 +898,11 @@
 400             CONTINUE
                 IF (ILAT >= 1 .AND. ILAT <= IDGL) THEN
                   ZZLON = ZLONIN(I)
-                  IF (ZZLON < 0.0_JPRB) ZZLON = 360._JPRB + ZZLON    
+                  IF (ZZLON < 0.0_JPRD) ZZLON = 360._JPRD + ZZLON    
                   ILON = NINT(ZZLON*Z1DX(ILAT)) + 1
                   INEW = ILAT_PTR(ILAT) + ILON - 1
                   ! Only retain precipitation obs that are close enough to model in the vertical.
-                  IF (ABS(ZOROG(INEW)-ZALTIN(I)) < 300._JPRB) THEN
+                  IF (ABS(ZOROG(INEW)-ZALTIN(I)) < 300._JPRD) THEN
                     ! Accumulate uncorrected rain obs.
                     ZRAINOUT_UNC(INEW) = ZRAINOUT_UNC(INEW) + ZRAININ(I)
                     ! Accumulate wind bias-corrected rain obs.
@@ -931,7 +931,7 @@
             II_BEG = II
             II_LOC = 0
             DO I=1,ILENP
-              IF (NPTOK(I) > 0 .AND. ZRAINOUT(I) >= 0.0_JPRB) THEN
+              IF (NPTOK(I) > 0 .AND. ZRAINOUT(I) >= 0.0_JPRD) THEN
                 II = II + 1
                 II_LOC = II_LOC + 1
                 ZLATX    (II) = ZLATLON (1,I)
@@ -970,28 +970,28 @@
 
               ! Loop over model grid boxes.
               DO I = 1,ILENP
-                IF (NPTOK(I) > 0 .AND. ZRAINOUT(I) >= 0.0_JPRB) THEN
+                IF (NPTOK(I) > 0 .AND. ZRAINOUT(I) >= 0.0_JPRD) THEN
                   II = II + 1
                   II_LOC = II_LOC + 1
                   ! Tropics or mid-latitudes?
-                  IF (ABS(ZLATLON(1,I)) <= 25.0_JPRB) THEN
+                  IF (ABS(ZLATLON(1,I)) <= 25.0_JPRD) THEN
                     IREG = 2
                   ELSE
                     IREG = 1
                   ENDIF
                   ! Northern or southern hemisphere?
-                  IF (ZLATLON(1,I) >= 0.0_JPRB) THEN
-                    ZHEMIS = 0.0_JPRB
+                  IF (ZLATLON(1,I) >= 0.0_JPRD) THEN
+                    ZHEMIS = 0.0_JPRD
                   ELSE
-                    ZHEMIS = 1.0_JPRB
+                    ZHEMIS = 1.0_JPRD
                   ENDIF
                   ! Individual rain gauge representativity error (in ln[RR+1] space)
-                  ZSIG0 = RSIG0(IREG,IACCL) + RDSIG(IREG,IACCL) * SIN( ZPIS2*(FLOAT(KDOY-112)/91._JPRB) + ZHEMIS*ZPI )
+                  ZSIG0 = RSIG0(IREG,IACCL) + RDSIG(IREG,IACCL) * SIN( ZPIS2*(FLOAT(KDOY-112)/91._JPRD) + ZHEMIS*ZPI )
 
                   ! Compute minimum distance in latitude and longitude between rain gauges
                   ! to ensure that each subbox contains only 0 or 1 gauge.
-                  ZDISTX_MIN = 1.E+10_JPRB
-                  ZDISTY_MIN = 1.E+10_JPRB
+                  ZDISTX_MIN = 1.E+10_JPRD
+                  ZDISTY_MIN = 1.E+10_JPRD
                   DO IOBS = 1,NPTOK(I)-1
                     IIOBS=IRGMAP(I,IOBS)
                     DO JOBS = IOBS+1,NPTOK(I)
@@ -1003,17 +1003,17 @@
 
                   ! Define lattice over current model grid box
                   DO JLAT = 1,IDGL
-                    IF (ABS(ZLATLON(1,I)-ZALAT(JLAT)) < 1.E-10_JPRB) EXIT
+                    IF (ABS(ZLATLON(1,I)-ZALAT(JLAT)) < 1.E-10_JPRD) EXIT
                   ENDDO
-                  NXSBOX = MIN(MAX(INT(1.0_JPRB/(Z1DX(JLAT)*ZDISTX_MIN))+1, NSBOXMIN),NSBOXMAX)
+                  NXSBOX = MIN(MAX(INT(1.0_JPRD/(Z1DX(JLAT)*ZDISTX_MIN))+1, NSBOXMIN),NSBOXMAX)
                   NYSBOX = MIN(MAX(INT(ZDLAT(JLAT)/ZDISTY_MIN)+1, NSBOXMIN),NSBOXMAX)
                   NSBOX = NXSBOX * NYSBOX
-                  ZDXSBOX = 1.0_JPRB / (Z1DX(JLAT) * FLOAT(NXSBOX))
+                  ZDXSBOX = 1.0_JPRD / (Z1DX(JLAT) * FLOAT(NXSBOX))
                   ZDYSBOX = ZDLAT(JLAT) / FLOAT(NYSBOX)
 
                   ! Reset correlations and delta to zero for this model grid box
-                  ZCORREL(:,:)=0.0_JPRB
-                  ZDELTA(:)=0.0_JPRB
+                  ZCORREL(:,:)=0.0_JPRD
+                  ZDELTA(:)=0.0_JPRD
 
                   ! Compute spatial correlations for each pair of sub-boxes in the lattice
                   DO JY = 1,NYSBOX
@@ -1023,8 +1023,8 @@
                         PRINT*,'--> Increase 2nd dimension of ZCORREL, abort...'
                         STOP
                       ENDIF
-                      ZLONJ = ZLATLON(2,I) - 0.5_JPRB / Z1DX(JLAT)  + (JX - 0.5_JPRB) * ZDXSBOX
-                      ZLATJ = ZLATLON(1,I) - 0.5_JPRB * ZDLAT(JLAT) + (JY - 0.5_JPRB) * ZDYSBOX
+                      ZLONJ = ZLATLON(2,I) - 0.5_JPRD / Z1DX(JLAT)  + (JX - 0.5_JPRD) * ZDXSBOX
+                      ZLATJ = ZLATLON(1,I) - 0.5_JPRD * ZDLAT(JLAT) + (JY - 0.5_JPRD) * ZDYSBOX
                       DO IY = 1,NYSBOX
                         DO IX = 1,NXSBOX
                           IBOX=IX+(IY-1)*NXSBOX
@@ -1032,8 +1032,8 @@
                             PRINT*,'--> Increase 1st dimension of ZCORREL, abort...'
                             STOP
                           ENDIF
-                          ZLONI = ZLATLON(2,I) - 0.5_JPRB / Z1DX(JLAT)  + (IX - 0.5_JPRB) * ZDXSBOX
-                          ZLATI = ZLATLON(1,I) - 0.5_JPRB * ZDLAT(JLAT) + (IY - 0.5_JPRB) * ZDYSBOX
+                          ZLONI = ZLATLON(2,I) - 0.5_JPRD / Z1DX(JLAT)  + (IX - 0.5_JPRD) * ZDXSBOX
+                          ZLATI = ZLATLON(1,I) - 0.5_JPRD * ZDLAT(JLAT) + (IY - 0.5_JPRD) * ZDYSBOX
                           CALL DISTANCE (ZPI, ZPI180, ZREARTH, ZLATI, ZLONI, ZLATJ, ZLONJ, ZDIST)
                           ZB = RB0(IREG,IACCL) + RDB(IREG,IACCL) &
                            & * SIN( ZPIS2 * (KMONTH(1) - RMB(IREG,IACCL)) / RDMB(IREG,IACCL) + ZHEMIS*ZPI )
@@ -1045,8 +1045,8 @@
                       ! Set flag ZDELTA if rain gauge is present inside current sub-box
                       DO JOBS = 1,NPTOK(I)
                         JJOBS=IRGMAP(I,JOBS)
-                        IF (ABS(ZLONIN(JJOBS)-ZLONJ) <= ZDXSBOX*0.5_JPRB .AND. &
-                          & ABS(ZLATIN(JJOBS)-ZLATJ) <= ZDYSBOX*0.5_JPRB ) ZDELTA(JBOX)=1.0_JPRB
+                        IF (ABS(ZLONIN(JJOBS)-ZLONJ) <= ZDXSBOX*0.5_JPRD .AND. &
+                          & ABS(ZLATIN(JJOBS)-ZLATJ) <= ZDYSBOX*0.5_JPRD ) ZDELTA(JBOX)=1.0_JPRD
                       ENDDO
                     ENDDO
                   ENDDO
@@ -1055,8 +1055,8 @@
                   ! (Water Resour. Res., 1995)
 
                   ! First two terms.
-                  Z1=0.0_JPRB
-                  Z2=0.0_JPRB
+                  Z1=0.0_JPRD
+                  Z2=0.0_JPRD
                   DO JBOX = 1, NSBOX
                     DO IBOX = 1, NSBOX
                       Z1 = Z1 + ZCORREL(IBOX,JBOX) * ZDELTA(IBOX) * ZDELTA(JBOX)
@@ -1064,23 +1064,23 @@
                     ENDDO
                   ENDDO
                   Z1 = Z1 / FLOAT(NPTOK(I)**2)
-                  Z2 = -Z2 * 2.0_JPRB / FLOAT(NPTOK(I)*NSBOX)
+                  Z2 = -Z2 * 2.0_JPRD / FLOAT(NPTOK(I)*NSBOX)
 
                   ! Third term.
-                  Z3 = 1.0_JPRB/FLOAT(NSBOX)
+                  Z3 = 1.0_JPRD/FLOAT(NSBOX)
 
                   ! Fourth term.
-                  Z4=0.0_JPRB
+                  Z4=0.0_JPRD
                   DO IBOX = 1, NSBOX-1
                     DO JBOX = IBOX+1, NSBOX
                       Z4 = Z4 + ZCORREL(IBOX,JBOX)
                     ENDDO
                   ENDDO
-                  Z4 = Z4 * 2.0_JPRB / FLOAT(NSBOX**2)
+                  Z4 = Z4 * 2.0_JPRD / FLOAT(NSBOX**2)
 
                   ZFACT = Z1 + Z2 + Z3 + Z4
 
-                  IF (ZFACT > 1.0_JPRB .OR. ZFACT < 0.0_JPRB) THEN             
+                  IF (ZFACT > 1.0_JPRD .OR. ZFACT < 0.0_JPRD) THEN             
                     PRINT*,'Warning ZFACT value out of range:',ZFACT,&
                          & ' Lat=',ZLATLON(1,I),' Lon=',ZLATLON(2,I)
                   ENDIF
@@ -1217,7 +1217,7 @@
             IF (KDATEO (I) >  KDATE_SLOT_START (ISLOT) .AND. &
               & KDATEO (I) <= KDATE_SLOT_END (ISLOT)) THEN
 
-              ZCONV = 1.0_JPRB / (FLOAT(IOBSACCL(I)) * 3.6E+06_JPRB)
+              ZCONV = 1.0_JPRD / (FLOAT(IOBSACCL(I)) * 3.6E+06_JPRD)
 
               NSUBS=NSUBS+1
               II=(NSUBS-1)*IEL
@@ -1364,7 +1364,7 @@
 
       SUBROUTINE GET_META (KWMONUM, PHRG, CLTYPRG, LDSHIELD, LDGUESSH)
 
-      USE PARKIND1 ,ONLY : JPIM, JPRB
+      USE PARKIND1 ,ONLY : JPIM, JPRD
 
       IMPLICIT NONE
 
@@ -1395,7 +1395,7 @@
 !--------------------------------------------------------------------
 
       INTEGER (KIND=JPIM), INTENT(IN)  :: KWMONUM
-      REAL    (KIND=JPRB), INTENT(OUT) :: PHRG
+      REAL    (KIND=JPRD), INTENT(OUT) :: PHRG
       CHARACTER*7        , INTENT(OUT) :: CLTYPRG
       LOGICAL, INTENT(OUT) ::  LDSHIELD
       LOGICAL, INTENT(OUT) ::  LDGUESSH
@@ -1423,26 +1423,26 @@
         & (IWMOBLK == 40 .AND. IWMOSID >= 602 .AND. IWMOSID <= 691) .OR. &
         & (IWMOBLK == 41 .AND. IWMOSID >= 706 .AND. IWMOSID <= 785) .OR. &
         & (IWMOBLK == 47 .AND. IWMOSID >= 080 .AND. IWMOSID <= 192)) THEN
-        PHRG = 0.3_JPRB
+        PHRG = 0.3_JPRD
 ! Netherlands, Afghanistan.
       ELSEIF ((IWMOBLK == 06 .AND. IWMOSID >= 200 .AND. IWMOSID <= 399) .OR. &
         &     (IWMOBLK == 40 .AND. IWMOSID >= 904 .AND. IWMOSID <= 996)) THEN
-        PHRG = 0.4_JPRB
+        PHRG = 0.4_JPRD
 ! Japan.
       ELSEIF (IWMOBLK == 47 .AND. IWMOSID >= 401 .AND. IWMOSID <= 991) THEN
-        PHRG = 0.5_JPRB
+        PHRG = 0.5_JPRD
 ! Belgium, Kuwait, Syria.
       ELSEIF ((IWMOBLK == 06 .AND. IWMOSID >= 400 .AND. IWMOSID <= 496) .OR. &
         &     (IWMOBLK == 40 .AND. IWMOSID >= 001 .AND. IWMOSID <= 095) .OR. &
         &     (IWMOBLK == 40 .AND. IWMOSID >= 550 .AND. IWMOSID <= 596)) THEN
-        PHRG = 0.6_JPRB
+        PHRG = 0.6_JPRD
 ! China
       ELSEIF (IWMOBLK >= 50 .AND. IWMOBLK <= 59) THEN
-        PHRG = 0.7_JPRB
+        PHRG = 0.7_JPRD
 ! Bahamas, Egypt, Philippines.
       ELSEIF (IWMOBLK == 62 .OR. IWMOBLK == 98 .OR. &
         &    (IWMOBLK == 78 .AND. IWMOSID >= 061 .AND. IWMOSID <= 121)) THEN
-        PHRG = 0.8_JPRB
+        PHRG = 0.8_JPRD
 ! Austria, Bosnia, Bulgaria, Colombia, Croatia, Czech Rep., France, French Guiana, French Polynesia, 
 ! Germany, Hungary, Iran, Israel, Luxemburg, Mauritius, Mexico, Montenegro, Poland, Serbia, Slovakia, 
 ! Slovenia, Turkey.
@@ -1457,18 +1457,18 @@
             & (IWMOBLK == 80 .AND. IWMOSID >= 001 .AND. IWMOSID <= 399) .OR. &
             & (IWMOBLK == 81 .AND. IWMOSID >= 401 .AND. IWMOSID <= 415) .OR. &
             & (IWMOBLK == 91 .AND. IWMOSID >= 925 .AND. IWMOSID <= 958)) THEN
-        PHRG = 1.0_JPRB
+        PHRG = 1.0_JPRD
 ! U.S.A.
       ELSEIF (IWMOBLK == 70 .OR. IWMOBLK == 72 .OR. IWMOBLK == 74 .OR. &
            & (IWMOBLK == 91 .AND. IWMOSID >= 158 .AND. IWMOSID <= 294)) THEN
-        PHRG = 1.1_JPRB
+        PHRG = 1.1_JPRD
 ! Ecuador, Jordan.
       ELSEIF ((IWMOBLK == 84 .AND. IWMOSID >= 001 .AND. IWMOSID <= 279) .OR. &
         &     (IWMOBLK == 40 .AND. IWMOSID >= 250 .AND. IWMOSID <= 341 .AND. IWMOSID /= 290)) THEN
-        PHRG = 1.2_JPRB
+        PHRG = 1.2_JPRD
 ! Greece.
       ELSEIF (IWMOBLK == 16 .AND. IWMOSID >= 606 .AND. IWMOSID <= 765) THEN
-        PHRG = 1.3_JPRB
+        PHRG = 1.3_JPRD
 ! Albania, Argentina, Bolivia, Brazil, Chile, Costa Rica, Denmark, Dominican Rep., El Salvador,
 ! Finland, Guatemala, Guyana, Honduras, Iceland, Lebanon, Norway, Panama, Paraguay,  
 ! Portugal, Romania, Spain, Sweden, Switzerland, Uruguay.
@@ -1481,16 +1481,16 @@
            & (IWMOBLK == 40 .AND. IWMOSID >= 100 .AND. IWMOSID <= 110) .OR. &
            & (IWMOBLK == 78 .AND. IWMOSID >= 615 .AND. IWMOSID <= 774) .OR. &
            & (IWMOBLK == 81 .AND. IWMOSID >= 001 .AND. IWMOSID <= 100)) THEN
-        PHRG = 1.5_JPRB
+        PHRG = 1.5_JPRD
 ! Belarus, Estonia, Italy, Kazakhstan, Kyrgyzstan, Latvia, Lithuania, Moldova, Russia, Turkmenistan,
 ! Ukraine, Uzbekistan.
       ELSEIF ((IWMOBLK >= 20 .AND. IWMOBLK <= 37) .OR. &
            &  (IWMOBLK == 16 .AND. IWMOSID >= 008 .AND. IWMOSID <= 599)) THEN
-        PHRG = 2.0_JPRB
+        PHRG = 2.0_JPRD
 ! Guess value for other countries
       ELSE
         LDGUESSH=.TRUE.
-        PHRG = 1.0_JPRB
+        PHRG = 1.0_JPRD
       ENDIF
 
 ! ----------------------------------------------------------

@@ -13,7 +13,7 @@ module odbi
   type t_odbtable
     character(len=maxvarlen)                         :: tablename
     integer(kind=JPIM)                               :: table_kind
-    real(kind=JPRB), pointer                         :: data(:,:)
+    real(kind=JPRD), pointer                         :: data(:,:)
     character(len=MAX_STRING), dimension(:), pointer :: colnames
     integer(kind=JPIM), dimension(:), pointer        :: index
   end type t_odbtable
@@ -52,8 +52,8 @@ module odbi
      character(len=MAX_STRING), dimension(:), allocatable :: ODBtypename
      integer(kind=JPIM), dimension(:), allocatable        :: ODB2ODAindex
      integer(kind=JPIM)                                   :: ODAncols  ! if 0 it means this table is not present in ODA
-     real(kind=JPRB), dimension(:,:), allocatable         :: ODBrow
-     real(kind=JPRB), dimension(:), allocatable           :: ODBonerow
+     real(kind=JPRD), dimension(:,:), allocatable         :: ODBrow
+     real(kind=JPRD), dimension(:), allocatable           :: ODBonerow
      integer(kind=JPIM)                                   :: ODBnrows
      integer(kind=JPIM)                                   :: nchildren
      logical                                              :: cut ! true if we need to cut
@@ -77,7 +77,7 @@ module odbi
      integer(kind = JPIM)                       :: idx_seqno ! idx in ODA
      integer(kind = JPIM)                       :: ODAncols ! total number of columns in ODA; can be less or greater than the number of column in ODB
      character(len=MAX_STRING), dimension(:), allocatable :: ODAcolname
-     real(kind=JPRB)                            :: mdi
+     real(kind=JPRD)                            :: mdi
      integer(kind=JPIM)                         :: master       ! root table (desc)
      type(tableinfo), dimension(:), allocatable :: tables
   end type dbinfo
@@ -85,7 +85,7 @@ module odbi
 contains
 
 subroutine ODB_init_table(h, table_name, table_data)
-  USE PARKIND1, ONLY : JPIM, JPRB
+  USE PARKIND1, ONLY : JPIM, JPRD
   USE odb_module
   USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 
@@ -93,11 +93,11 @@ subroutine ODB_init_table(h, table_name, table_data)
 
   integer(kind=JPIM), intent(in) :: h
   character(len=*), intent(in) :: table_name
-  real(kind=JPRB), intent(out) :: table_data(1:,0:)
+  real(kind=JPRD), intent(out) :: table_data(1:,0:)
   integer(kind=JPIM) :: i, rc, ncols, nrows, pool
-  real(kind=JPRB), allocatable :: default_values(:)
+  real(kind=JPRD), allocatable :: default_values(:)
   character(len=maxvarlen), allocatable :: coltypes(:)
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
   IF (LHOOK) CALL DR_HOOK('ODB_INIT_TABLE',0,ZHOOK_HANDLE)
 
@@ -153,9 +153,9 @@ function get_coltype(khandle, colnames, types, ftntypes, one_colname, itype) RES
   integer(kind=C_INT), intent(out)      :: itype
 
   integer(kind=JPIM)                    :: idx_col, jc
-  real(kind=JPRB)                       :: mdi
+  real(kind=JPRD)                       :: mdi
 
-  REAL(KIND=JPRB)                       :: ZHOOK_HANDLE
+  REAL(KIND=JPRD)                       :: ZHOOK_HANDLE
 
   IF (LHOOK) CALL DR_HOOK('GET_COLTYPE',0,ZHOOK_HANDLE)
   mdi = abs(ODB_getval(khandle, '$mdi'))
@@ -195,7 +195,7 @@ integer(kind=jpim)                    :: nextnames, rc, jj, jg
 character(len=maxvarlen), allocatable :: extnames(:), exttypes(:)
 
 integer(kind=jpim)                    :: idx_at, idx_at_ext
-REAL(KIND=JPRB)                       :: ZHOOK_HANDLE
+REAL(KIND=JPRD)                       :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('ODB_BITFIELD_DEFINITION',0,ZHOOK_HANDLE)
 
@@ -253,7 +253,7 @@ implicit none
  character(len=maxvarlen)               :: full_colname
  character(len=maxvarlen), allocatable  :: types(:), ftntypes(:)
  character(len=maxvarlen), allocatable  :: colnames(:)
- REAL(KIND=JPRB)                        :: ZHOOK_HANDLE
+ REAL(KIND=JPRD)                        :: ZHOOK_HANDLE
 
 
   IF (LHOOK) CALL DR_HOOK('CREATE_HEADER_TABLE',0,ZHOOK_HANDLE)
@@ -305,8 +305,8 @@ implicit none
 
  integer(kind=JPIM)                          :: i
  character(len=8)                            :: csgn=""
- REAL(KIND=JPRB)                             :: str_real8
- real(kind=JPRB)                             :: mdi
+ REAL(KIND=JPRD)                             :: str_real8
+ real(kind=JPRD)                             :: mdi
 
 
  mdi = abs(ODB_getval(b2o_info%handle, '$mdi'))

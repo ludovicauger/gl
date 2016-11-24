@@ -6,7 +6,7 @@ SUBROUTINE setup_obsort(&
     &kmyproc, kproc, kcommunicator,&
     &kerror_code)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM
 
 IMPLICIT NONE
 

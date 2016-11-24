@@ -1,4 +1,4 @@
-SUBROUTINE WRSPECA (YDGEOMETRY, YDGFL, YDGFL5, YDSURF, YDFACTX)
+SUBROUTINE WRSPECA(YDGEOMETRY,YDGFL,YDGFL5,YDSURF,YDFACTX)
 
 !**** *WRSPECA*  - Write the spectral fields to FA (Arpege or Aladin)
 
@@ -83,7 +83,6 @@ USE IOSPECA_MOD, ONLY : IOSPECA_SELECTD,    &
                       & IOSPECA_VSETOFF,    &
                       & IOSPECA_CTX,        &
                       & NSPECACT_WRITE
-
 USE IOFLDDESC_MOD, ONLY : IOFLDDESC
 
 USE FACTX_MOD, ONLY : FACTX
@@ -94,12 +93,11 @@ USE YOMFP_SERV, ONLY : FP_SERV_C001
 
 IMPLICIT NONE
 
-TYPE (GEOMETRY), INTENT(IN)    :: YDGEOMETRY
-TYPE (TGFL),     INTENT(INOUT) :: YDGFL
-TYPE (TGFL),     INTENT(INOUT) :: YDGFL5
-TYPE (TSURF),    INTENT(INOUT) :: YDSURF
-TYPE (FACTX),    INTENT(INOUT) :: YDFACTX ! logical unit for file
-
+TYPE(GEOMETRY),INTENT(IN)    :: YDGEOMETRY  !! INOUT needed for call to WRGATHFLNM
+TYPE(TGFL)    ,INTENT(INOUT) :: YDGFL
+TYPE(TGFL)    ,INTENT(INOUT) :: YDGFL5
+TYPE(TSURF)   ,INTENT(INOUT) :: YDSURF
+TYPE (FACTX)  ,INTENT(INOUT) :: YDFACTX ! logical unit for file
 #include "wrspeca_gp.intfb.h"
 #include "wrspeca_fp.intfb.h"
 #include "wrsp2fa.intfb.h"

@@ -3,7 +3,7 @@ SUBROUTINE distribtype_ssmi_rain(klog_io, khandle, kpools, kmypools)
 !-- Set distribtype@index to 1 for SSMI-RAIN data
 !   Author: Anne Fouilloux, 24-Jul-2009
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDB
@@ -19,9 +19,8 @@ INTEGER(KIND=JPIM), intent(in) :: kpools, kmypools(kpools)
 
 INTEGER(KIND=JPIM)             :: jpool, nrows
 INTEGER(KIND=JPIM)             :: ipoolno, iret, info(0)
-REAL(KIND=JPRB)                :: zinfo(0)
 
-REAL(KIND=JPRB)                :: ZHOOK_HANDLE
+REAL(KIND=JPRD)                :: ZHOOK_HANDLE
 
 #include "openmp_obs.h"
 
@@ -39,8 +38,9 @@ POOL_LOOP: do jpool=1,kpools
 
 !-- Get going !!
 
-  CALL getdb('DISTRIBTYPE_SSMI_RAIN', 0, iret, info, 0, zinfo, 0, &
-            & MDIDB, -1, ipoolno, MDIDB, MDIDB, MDIDB) !-- Globally sorted ROBHDR is now available 
+  CALL getdb('DISTRIBTYPE_SSMI_RAIN', 0, iret, info, 0, MDIDB, -1, ipoolno, MDIDB, MDIDB, MDIDB) 
+
+!-- Globally sorted ROBHDR is now available 
 
   nrows = NROWS_ROBHDR
 
@@ -51,7 +51,7 @@ POOL_LOOP: do jpool=1,kpools
     ROBHDR(:, MDB_DISTRIBTYPE_AT_HDR) = 1
 
   endif
-  CALL putdb('DISTRIBTYPE_SSMI_RAIN', 0, iret, info, 0, zinfo, 0)
+  CALL putdb('DISTRIBTYPE_SSMI_RAIN', 0, iret, info, 0)
 
 enddo POOL_LOOP
 

@@ -5,7 +5,7 @@
 #                                          #
 #    Written by:  Jos de Kloe/David Tan    #
 #    created:     02-Feb-2006              #
-#    last change: 05-Sep-2013              #
+#    last change: 03-Aug-2015              #
 #------------------------------------------#
 
 # General settings and compiler options
@@ -160,6 +160,10 @@ $(OBJECTS_KNMI_ASCII_DATA_FILE_HANDLING):
 
 $(OBJECTS_MOLSCAT_MODULE):
 	cd $(DEP_MOLSCAT_MODULE); $(MAKE) -f Makefile.aeolus
+
+$(OBJECTS_ODB2_FILE_HANDLING):
+	cd $(DEP_ODB2_FILE_HANDLING); $(MAKE) -f Makefile.aeolus
+
 #--------------------------------------------------------------------
 # some code to clean up and build again
 #--------------------------------------------------------------------

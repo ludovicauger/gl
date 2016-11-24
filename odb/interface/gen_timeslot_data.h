@@ -1,6 +1,6 @@
 SUBROUTINE gen_timeslot_data(log_io)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM
 
 IMPLICIT NONE
 

@@ -27,6 +27,7 @@ USE YOERIP      , ONLY : TERIP
 USE YOMOZO      , ONLY : TOZO
 USE INTDYNSL_MOD, ONLY : TLSCAW, TRSCAW, TSCO, TCCO
 USE YOMCHEM     , ONLY : TCHEM
+USE YOMCOMPO    , ONLY : TCOMPO
 USE YOECLD      , ONLY : TECLD
 USE YOECND      , ONLY : TECND
 USE YOECUMF     , ONLY : TECUMF
@@ -131,6 +132,7 @@ TYPE, PUBLIC :: MODEL
   TYPE(TSCO)                     :: YYTSCO
   TYPE(TCCO)                     :: YYTCCO
   TYPE(TCHEM)                    :: YRCHEM
+  TYPE(TCOMPO)                   :: YRCOMPO
   TYPE(TECLD)                    :: YRECLD
   TYPE(TECND)                    :: YRECND
   TYPE(TECUMF)                   :: YRECUMF
@@ -240,6 +242,7 @@ USE YOERIP      , ONLY : YRERIP
 USE YOMOZO      , ONLY : YROZO
 USE INTDYNSL_MOD, ONLY : YYTLSCAW, YYTLSCAWH, YYTRSCAW, YYTRSCAWH, YYTSCO, YYTCCO
 USE YOMCHEM     , ONLY : YRCHEM
+USE YOMCOMPO    , ONLY : YRCOMPO
 USE YOECLD      , ONLY : YRECLD
 USE YOECND      , ONLY : YRECND
 USE YOECUMF     , ONLY : YRECUMF
@@ -349,6 +352,7 @@ YYTRSCAWH         => SELF%YYTRSCAWH
 YYTSCO            => SELF%YYTSCO
 YYTCCO            => SELF%YYTCCO
 YRCHEM            => SELF%YRCHEM
+YRCOMPO           => SELF%YRCOMPO
 YRECLD            => SELF%YRECLD
 YRECND            => SELF%YRECND
 YRECUMF           => SELF%YRECUMF
@@ -461,6 +465,7 @@ USE YOMSPHYHIST,ONLY: GPHIST
 !USE YOMOZO,    ONLY : YROZO
 !USE INTDYNSL_MOD, ONLY : YYTLSCAW, YYTLSCAWH, YYTRSCAW, YYTRSCAWH, YYTSCO, YYTCCO
 !USE YOMCHEM,   ONLY : YRCHEM
+!USE YOMCOMPO,  ONLY : YRCOMPO
 
 IMPLICIT NONE
 
@@ -492,7 +497,7 @@ SELF%GPHIST            => GPHIST
 !YT NULLIFY(YYTSCO)
 !YT NULLIFY(YYTCCO)
 !YT 
-!YT NULLIFY(YRCHEM)
+!YT NULLIFY(YRCOMPO)
 
 IF (LHOOK) CALL DR_HOOK('MODEL_MOD:MODEL_UNSET',1,ZHOOK_HANDLE)
 
@@ -541,7 +546,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sudyn.intfb.h"
 #include "sufdb.intfb.h"
 #include "sugfl.intfb.h"
-!#include "sugrib.intfb.h"
+#include "sugrib.intfb.h"
+#include "su_grib_api.intfb.h"
 #include "sumcc.intfb.h"
 #include "sumcclag.intfb.h"
 #include "suphy.intfb.h"
@@ -552,6 +558,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "susavtend.intfb.h"
 #include "susc2b.intfb.h"
 #include "suspvariables.intfb.h"
+#include "suvareps.intfb.h"
 #include "suxfu.intfb.h"
 
 ! TOWIL NAMARG HACK
@@ -651,6 +658,7 @@ CALL SUSPNG(YDGEOMETRY%YRDIMV%NFLEVG, YDGEOMETRY%YRSTA%STZ)
 WRITE(NULOUT,*) '---- Set up model physics -----------',CLINE
 CALL SUPHY(YDGEOMETRY,NULOUT)
 !*    Initialize special keys for the climate version 2nd part
+
 WRITE(NULOUT,*) '---- Set up MCC climate model keys (lagged part) --',CLINE
 CALL SUMCCLAG(YDGEOMETRY%YRGEM,NULOUT)
 
@@ -670,6 +678,12 @@ IF (NCONF /= 901) CALL SUSC2B(YDGEOMETRY)
 ! MODIF EA: YRESURF not initialised yet
 !WRITE(NULOUT,*) '---- Set suup files : GRIB parameters -',CLINE
 !CALL SUGRIB(YDGEOMETRY%YRDIM)
+
+!!** OLIVIER addition, to fill in NGRIB_HANDLE_XX variables
+CALL SUVAREPS
+CALL SUGRIB(YDGEOMETRY%YRDIM)
+CALL SU_GRIB_API(YDGEOMETRY)
+
 
 !*    Initialize Fields database (FDB)
 CALL SUFDB

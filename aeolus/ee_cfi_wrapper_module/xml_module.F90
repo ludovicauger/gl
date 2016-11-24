@@ -46,16 +46,23 @@ module XML_module
   !   17-Mar-2014 J. de Kloe phase out verbosity module
   !   02-Dec-2014 J. de Kloe implement xml_tree_set_schema_version
   !   24-Feb-2015 J. de Kloe implement reading of schemaversion attribute
-  !
+  !   04-Sep-2015 J. de kloe rearrange namespace handling
+  !   14-Sep-2015 J. de kloe some new workarounds to fix namespace
+  !                          reproducability issues
+  !   09-Aug-2016 J. de Kloe add an extra check on the new optional
+  !                          workaround_long_path parameter to the
+  !                          xml_node_get_string subroutine
   !  #]
   !  #[ Modules used:
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE ErrorHandler, only: no_error, error_xml, error_reading_file, &
                           error_programming, error_opening_file,&
-                          error_allocate, error_c_interface
+                          error_allocate, error_c_interface !, &
+!                          error_not_yet_implemented
   USE c_support, only: remove_file, get_process_id
   USE LunManager, only: get_lun, free_lun
   USE numerics, only: i2_, i4_, i8_,nbytes_i4_,nbytes_i8_
+  USE logging, only: logmsg, log_error
   !  #]
   !  #[ Parameter/Variable/Type declarations
   implicit none
@@ -92,6 +99,9 @@ module XML_module
   ! debug output or not
   logical, save :: debug = .false.
 
+  logical, save :: xmlns_tag_found_during_load = .false.
+  logical, save :: schemaversion_found_during_load = .false.
+  
   logical, save :: module_is_initialised = .false.
   !  #]
   !  #[ interface definitions of the external c library routines/functions
@@ -545,6 +555,35 @@ module XML_module
        integer(i8_) :: xf_change_schema_and_version ! result
      end function get_xf_change_schema_and_ver_c8
   end interface
+
+  interface
+     function get_xf_delete_all_c4() &
+          result(xf_delete_all)
+       USE numerics, only: i4_
+       integer(i4_) :: xf_delete_all ! result
+     end function get_xf_delete_all_c4
+     function get_xf_delete_all_c8() &
+          result(xf_delete_all)
+       USE numerics, only: i8_
+       integer(i8_) :: xf_delete_all ! result
+     end function get_xf_delete_all_c8
+  end interface
+
+  interface
+     subroutine xf_tree_remove_node_c4(xml_tree,name,c_error) 
+       USE numerics, only: i4_
+       integer(i4_),     intent(in)  :: xml_tree ! input
+       character(len=*), intent(in)  :: name     ! input
+       integer(i4_),     intent(out) :: c_error  ! result
+     end subroutine xf_tree_remove_node_c4
+     subroutine xf_tree_remove_node_c8(xml_tree,name,c_error) 
+       USE numerics, only: i8_
+       integer(i8_),     intent(in)  :: xml_tree ! input
+       character(len=*), intent(in)  :: name     ! input
+       integer(i8_),     intent(out) :: c_error  ! result
+     end subroutine xf_tree_remove_node_c8
+  end interface
+
   !  #]             
   !  #[ Module interface
   ! specify which routines are public, so are part of the interface
@@ -678,7 +717,7 @@ contains
     xml_tree%xml_schema_ref(:) = ' '
     xml_tree%xml_namespace_uri(:) = ' '
     xml_tree%schemaversion(:) = ' '
-    
+
   end subroutine create_xml_tree
     !  #]
   subroutine delete_xml_tree(xml_tree, error_flag)
@@ -726,6 +765,9 @@ contains
        return
     END IF
 
+    xmlns_tag_found_during_load = .false.
+    schemaversion_found_during_load = .false.
+    
     deallocate(xml_tree)
     IF (debug) print *,"xml_tree has been deleted"
 
@@ -1292,12 +1334,6 @@ contains
        return
     END IF
 
-    !print *,"testjos inside xml_tree_read_string_attribute:"
-    !print *,"testjos inside: path=",trim(path)
-    !print *,"testjos inside: attr_name=",trim(attr_name)
-    !print *,"testjos inside: trim(path)+/@+trim(attr_name) =",&
-    !        trim(path)//"/@"//trim(attr_name)
-
     c_error = xml_no_c_error ! init to be sure
     ! this code seems not to work with ee_cfi library 3.4
     ! this is a BUG in this library ! (still a problem for 3.7.1)
@@ -1337,93 +1373,26 @@ contains
   !------------------------------------------
   ! subroutines for namespace and schema handling
   !------------------------------------------
-  subroutine xml_tree_set_namespace(xml_tree, xml_namespace_uri, error_flag,&
-                                    xml_scope_name)
-    !  #[ ! set the xmlns attribute in the root element
+  subroutine xml_tree_set_namespace(xml_tree, xml_namespace_uri, error_flag)!,&
+!                                    xml_scope_name)
+    !  #[ ! define the xmlns attribute in the root element (user func)
     type(xml_node_type), pointer     :: xml_tree
     character(len=*),    intent(in)  :: xml_namespace_uri
     integer,             intent(out) :: error_flag
-    character(len=*),    intent(in), optional :: xml_scope_name
+!    character(len=*),    intent(in), optional :: xml_scope_name
 
     ! URI = uniform resource indicator
 
-    ! the scope may be missing, in which case the global
-    ! namespace xmlns="" will be set,
-    ! if present it should be for example a string like "xsi"
-    ! and the namespace xmlns:xsi="" will be set
-
-    ! local variables
-    integer(i2_) :: longsize
-    character(len=max_str_len) :: xml_root_name
-    character(len=max_str_len) :: attr_name
-    character(len=max_str_len) :: c_string_value
-    integer :: c_error
-    integer(i4_) :: c_error_c4
-    integer(i8_) :: c_error_c8
-    integer(i4_) :: x_node_c4
-    integer(i8_) :: x_node_c8
-
     ! init
     error_flag = no_error
-    longsize = get_size_of_long()
     
-    ! rewind the xml pointer to the root tag
-    c_error = xml_no_c_error ! init to be sure
-    if (longsize .eq. nbytes_i4_) then
-       x_node_c4 = int(xml_tree%x,i4_)
-       call xf_tree_rewind_c4(x_node_c4,c_error_c4)
-       c_error = int(c_error_c4)
-    else
-       x_node_c8 = int(xml_tree%x,i8_)
-       call xf_tree_rewind_c8(x_node_c8,c_error_c8)
-       c_error = int(c_error_c8)
-    end if
-    IF (c_error .lt. xml_no_c_error) THEN
-       print *,"ERROR in xml_tree_set_namespace: "
-       print *,"c_error = ",c_error
-       print *,"occurred when calling: xf_tree_rewind()"
-       call xml_print_error(c_error)
-       error_flag = error_xml
-       return
-    END IF
-
-    ! get the name of the root-tag 
-    c_error = xml_no_c_error ! init to be sure
-    if (longsize .eq. nbytes_i4_) then
-       x_node_c4 = int(xml_tree%x,i4_)
-       call xf_tree_get_curr_elem_name_c4(x_node_c4,c_string_value,c_error_c4)
-       c_error = int(c_error_c4)
-    else
-       x_node_c8 = int(xml_tree%x,i8_)
-       call xf_tree_get_curr_elem_name_c8(x_node_c8,c_string_value,c_error_c8)
-       c_error = int(c_error_c8)
-    end if
-    IF (c_error .lt. xml_no_c_error) THEN
-       print *,"ERROR in xml_tree_set_namespace: "
-       print *,"c_error = ",c_error
-       print *,"occurred when calling: xf_tree_get_curr_elem_name()"
-       call xml_print_error(c_error)
-       error_flag = error_xml
-       return
-    END IF
-
-    xml_root_name = "/"//trim(string_c_to_f90(c_string_value))
-    if (present(xml_scope_name))then
-       if (len_trim(xml_scope_name) .eq. 0) then
-          print *,"ERROR in xml_tree_set_namespace: "
-          print *,"xml_scope_name is present but seems empty!"
-          print *,"this is not allowed."
-          error_flag = error_xml
-          return
-       end if
-       ! REMARK: note that this does work for ee_cfi v3.4A
-       ! even though ESA has imposed the rule which disallows
-       ! the colon ':' in tag names. Clearly the current library does 
-       ! not test for this.
-       attr_name = "xmlns:"//trim(xml_scope_name)
-    else
-       attr_name = "xmlns"
-    end if
+!    if (present(xml_scope_name))then
+!       print *,'ERROR: xml_scope_name is not yet fully implemented in'
+!       print *,'subroutine xml_tree_set_namespace'
+!       print *,'ee_cfi_wrapper_module/xml_module.F90'
+!       error_flag = error_not_yet_implemented
+!       return
+!    end if
 
     if (len_trim(xml_namespace_uri) .eq. 0) then
        print *,"ERROR in xml_tree_set_namespace: "
@@ -1433,21 +1402,39 @@ contains
        return
     end if
 
-    call xml_tree_add_and_set_attribute(xml_tree,xml_root_name,&
-         attr_name,xml_namespace_uri,error_flag)
-    IF (error_flag .ne. no_error) return
-
     xml_tree%xml_namespace_uri = xml_namespace_uri
 
   end subroutine xml_tree_set_namespace
     !  #]
-  subroutine xml_tree_get_namespace(xml_tree,xml_namespace_uri,error_flag,&
-                                    xml_scope_name)
+  subroutine xml_tree_fill_namespace(xml_tree, error_flag)
+    !  #[ ! add the xmlns attribute to the root element (internal func)
+    type(xml_node_type), pointer     :: xml_tree
+    integer,             intent(out) :: error_flag
+
+    ! local variables
+    character(len=max_str_len) :: xml_root_name
+    character(len=max_str_len) :: attr_name
+
+    ! init
+    error_flag = no_error
+
+    call xml_tree_get_root_tagname(xml_tree, xml_root_name, error_flag)
+    if (error_flag .ne. no_error) return
+
+    attr_name = "xmlns"
+    call xml_tree_add_and_set_attribute(xml_tree,xml_root_name,&
+         attr_name,xml_tree%xml_namespace_uri,error_flag)
+    IF (error_flag .ne. no_error) return
+
+  end subroutine xml_tree_fill_namespace
+    !  #]
+  subroutine xml_tree_get_namespace(xml_tree,xml_namespace_uri,error_flag)!,&
+!                                    xml_scope_name)
     !  #[ ! return the xmlns attribute from the root element
     type(xml_node_type), pointer     :: xml_tree          ! input
     character(len=*),    intent(out) :: xml_namespace_uri ! result
     integer,             intent(out) :: error_flag        ! output
-    character(len=*),    intent(in), optional :: xml_scope_name ! input
+!    character(len=*),    intent(in), optional :: xml_scope_name ! input
 
     ! URI = uniform resource indicator
     ! this function returns the URI for the requested scope
@@ -1463,12 +1450,12 @@ contains
 ! so use this workaround:
     error_flag = no_error
 
-    if (present(xml_scope_name)) then
-       print *,"Usage of scope is not yet implemented in subroutine "//&
-               "xml_tree_get_namespace() ..."
-       error_flag = error_reading_file
-       return
-    end if
+!    if (present(xml_scope_name)) then
+!       print *,"Usage of scope is not yet implemented in subroutine "//&
+!               "xml_tree_get_namespace() ..."
+!       error_flag = error_reading_file
+!       return
+!    end if
 
     if (len_trim(xml_tree%xml_namespace_uri) .gt. 0) then
        xml_namespace_uri = xml_tree%xml_namespace_uri
@@ -1536,13 +1523,13 @@ contains
 ! have not yet been implemented. They are available for testing in the
 ! simple_xml module. When needed I will implement them here as well.
 
-  subroutine xml_tree_set_schema_version(xml_tree, schemaversion, error_flag,&
-                                         xml_scope_name)
-    !  #[ ! set the schemaversion attribute in the root element
+  subroutine xml_tree_set_schema_version(xml_tree, schemaversion, error_flag)!,&
+!                                         xml_scope_name)
+    !  #[ ! set the schemaversion attribute in the root element (user func)
     type(xml_node_type), pointer     :: xml_tree
     character(len=*),    intent(in)  :: schemaversion
     integer,             intent(out) :: error_flag
-    character(len=*),    intent(in), optional :: xml_scope_name
+!    character(len=*),    intent(in), optional :: xml_scope_name
 
     ! the scope may be missing, in which case the global
     ! namespace xmlns="" will be set,
@@ -1550,9 +1537,110 @@ contains
     ! and the namespace xmlns:xsi="" will be set
 
     ! local variables
-    integer(i2_) :: longsize
+!    character(len=max_str_len) :: attr_name
+
+    ! init
+    error_flag = no_error
+    
+!    if (present(xml_scope_name))then
+!       print *,'ERROR: xml_scope_name is not yet fully implemented in'
+!       print *,'subroutine xml_tree_set_schema_version in'
+!       print *,'ee_cfi_wrapper_module/xml_module.F90'
+!       error_flag = error_not_yet_implemented
+!       return
+!       if (len_trim(xml_scope_name) .eq. 0) then
+!          print *,"ERROR in xml_tree_set_schema_version: "
+!          print *,"xml_scope_name is present but seems empty!"
+!          print *,"this is not allowed."
+!          error_flag = error_xml
+!          return
+!       end if
+!       attr_name = trim(xml_scope_name)//":schemaversion"
+!    else
+!       attr_name = "schemaversion"
+!    end if
+
+    if (len_trim(schemaversion) .eq. 0) then
+       print *,"ERROR in xml_tree_set_schema_version: "
+       print *,"schemaversion seems empty!"
+       print *,"this is not allowed."
+       error_flag = error_xml
+       return
+    end if
+
+    xml_tree%schemaversion = schemaversion
+
+  end subroutine xml_tree_set_schema_version
+    !  #]
+  subroutine xml_tree_fill_schema_version(xml_tree, error_flag)
+    !  #[ ! set the schemaversion attr. in the root element (internal func)
+    type(xml_node_type), pointer     :: xml_tree
+    integer,             intent(out) :: error_flag
+
+    ! the scope may be missing, in which case the global
+    ! namespace xmlns="" will be set,
+    ! if present it should be for example a string like "xsi"
+    ! and the namespace xmlns:xsi="" will be set
+
+    ! local variables
     character(len=max_str_len) :: xml_root_name
     character(len=max_str_len) :: attr_name
+
+    ! init
+    error_flag = no_error
+
+    call xml_tree_get_root_tagname(xml_tree, xml_root_name, error_flag)
+    if (error_flag .ne. no_error) return
+
+    !if (present(xml_scope_name))then
+    !   attr_name = trim(xml_scope_name)//":schemaversion"
+    !else
+       attr_name = "schemaversion"
+    !end if
+
+    call xml_tree_add_and_set_attribute(xml_tree,xml_root_name,&
+         attr_name,xml_tree%schemaversion,error_flag)
+    IF (error_flag .ne. no_error) return
+
+  end subroutine xml_tree_fill_schema_version
+    !  #]
+  subroutine xml_tree_get_schema_version(xml_tree, schemaversion, error_flag)!,&
+!                                         xml_scope_name)
+    !  #[ ! return the xmlns attribute from the root element
+    type(xml_node_type), pointer     :: xml_tree          ! input
+    character(len=*),    intent(out) :: schemaversion     ! result
+    integer,             intent(out) :: error_flag        ! output
+!    character(len=*),    intent(in), optional :: xml_scope_name ! input
+
+    error_flag = no_error
+
+!    if (present(xml_scope_name)) then
+!       print *,"Usage of scope is not yet implemented in subroutine "//&
+!               "xml_tree_get_schema_version() ..."
+!       error_flag = error_reading_file
+!       return
+!    end if
+
+    if (len_trim(xml_tree%schemaversion) .gt. 0) then
+       schemaversion = xml_tree%schemaversion
+       return
+    else
+       ! no schemaversion tag seems present, so return an error
+       error_flag = error_reading_file
+       return
+    end if
+
+  end subroutine xml_tree_get_schema_version
+    !  #]
+
+  subroutine xml_tree_get_root_tagname(xml_tree, xml_root_name, error_flag)
+    !  #[ ! get the root element tagname (internal func)
+    type(xml_node_type),        pointer     :: xml_tree ! input
+    character(len=max_str_len), intent(out) :: xml_root_name
+    integer,                    intent(out) :: error_flag
+
+    ! local variables
+    integer(i2_) :: longsize
     character(len=max_str_len) :: c_string_value
     integer :: c_error
     integer(i4_) :: c_error_c4
@@ -1563,8 +1651,6 @@ contains
     ! init
     error_flag = no_error
     longsize = get_size_of_long()
-    c_string_value(:) = ' '
-    c_string_value(1:1) = achar(0)
     
     ! rewind the xml pointer to the root tag
     c_error = xml_no_c_error ! init to be sure
@@ -1578,7 +1664,7 @@ contains
        c_error = int(c_error_c8)
     end if
     IF (c_error .lt. xml_no_c_error) THEN
-       print *,"ERROR in xml_tree_set_schema_version: "
+       print *,"ERROR in xml_tree_set_namespace: "
        print *,"c_error = ",c_error
        print *,"occurred when calling: xf_tree_rewind()"
        call xml_print_error(c_error)
@@ -1597,8 +1683,9 @@ contains
        call xf_tree_get_curr_elem_name_c8(x_node_c8,c_string_value,c_error_c8)
        c_error = int(c_error_c8)
     end if
+
     IF (c_error .lt. xml_no_c_error) THEN
-       print *,"ERROR in xml_tree_set_schema_version: "
+       print *,"ERROR in xml_tree_set_namespace: "
        print *,"c_error = ",c_error
        print *,"occurred when calling: xf_tree_get_curr_elem_name()"
        call xml_print_error(c_error)
@@ -1607,64 +1694,71 @@ contains
     END IF
 
     xml_root_name = "/"//trim(string_c_to_f90(c_string_value))
-    if (present(xml_scope_name))then
-       if (len_trim(xml_scope_name) .eq. 0) then
-          print *,"ERROR in xml_tree_set_schema_version: "
-          print *,"xml_scope_name is present but seems empty!"
-          print *,"this is not allowed."
-          error_flag = error_xml
-          return
-       end if
-       attr_name = trim(xml_scope_name)//":schemaversion"
-    else
-       attr_name = "schemaversion"
-    end if
 
-    if (len_trim(schemaversion) .eq. 0) then
-       print *,"ERROR in xml_tree_set_schema_version: "
-       print *,"schemaversion seems empty!"
-       print *,"this is not allowed."
+  end subroutine xml_tree_get_root_tagname
+    !  #]
+
+
+  ! regrettably, this call does NOTHING AT ALL
+  ! so we still have to revert to our own workarounds here...
+  !
+  subroutine xml_file_fill_schema_version(xml_tree, xml_filename, error_flag)
+    !  #[ ! set the schemaversion attr. in the root element (internal func)
+    type(xml_node_type), pointer     :: xml_tree
+    character(len=*),    intent(in)  :: xml_filename
+    integer,             intent(out) :: error_flag
+
+    ! the scope may be missing, in which case the global
+    ! namespace xmlns="" will be set,
+    ! if present it should be for example a string like "xsi"
+    ! and the namespace xmlns:xsi="" will be set
+
+    ! local variables
+    integer(i2_) :: longsize
+    integer(i4_) :: action_c4
+    integer(i8_) :: action_c8
+    integer :: c_error
+    integer(i4_) :: c_error_c4
+    integer(i8_) :: c_error_c8
+
+    ! init
+    error_flag = no_error
+    longsize = get_size_of_long()
+
+    IF (.not. associated(xml_tree) ) THEN
+       print *,"problem: tree seems not associated ..."
+       error_flag=error_programming
+       return
+    END IF
+
+    
+    if (longsize .eq. nbytes_i4_) then
+       ! add a schema reference to the root tag
+       action_c4 = get_xf_change_schema_and_ver_c4()
+       call xf_set_schema_c4(string_f90_to_c(xml_filename), &
+                             string_f90_to_c(xml_tree%schemaversion), &
+                             action_c4, c_error_c4)
+       c_error = int(c_error_c4)
+    else
+       action_c8 = get_xf_change_schema_and_ver_c8()
+       call xf_set_schema_c8(string_f90_to_c(xml_filename),&
+                             string_f90_to_c(xml_tree%schemaversion),&
+                             action_c8, c_error_c8)
+       c_error = int(c_error_c8)
+    end if
+    
+    IF (c_error .lt. xml_no_c_error) THEN
+       print *,"c_error = ",c_error
+       print *,"occurred when calling: xf_set_schema()"
+       print *,"with filename:      ",trim(xml_filename)
+       print *,"and xml_schema_ref: ",trim(xml_tree%xml_schema_ref)
+       call xml_print_error(c_error)
        error_flag = error_xml
        return
-    end if
+    END IF
 
-    call xml_tree_add_and_set_attribute(xml_tree,xml_root_name,&
-         attr_name,schemaversion,error_flag)
-    IF (error_flag .ne. no_error) return
-
-    xml_tree%schemaversion = schemaversion
-
-  end subroutine xml_tree_set_schema_version
+  end subroutine xml_file_fill_schema_version
     !  #]
-  subroutine xml_tree_get_schema_version(xml_tree, schemaversion, error_flag,&
-                                         xml_scope_name)
-    !  #[ ! return the xmlns attribute from the root element
-    type(xml_node_type), pointer     :: xml_tree          ! input
-    character(len=*),    intent(out) :: schemaversion     ! result
-    integer,             intent(out) :: error_flag        ! output
-    character(len=*),    intent(in), optional :: xml_scope_name ! input
-
-    error_flag = no_error
-
-    if (present(xml_scope_name)) then
-       print *,"Usage of scope is not yet implemented in subroutine "//&
-               "xml_tree_get_schema_version() ..."
-       error_flag = error_reading_file
-       return
-    end if
-
-    if (len_trim(xml_tree%schemaversion) .gt. 0) then
-       schemaversion = xml_tree%schemaversion
-       return
-    else
-       ! no schemaversion tag seems present, so return an error
-       error_flag = error_reading_file
-       return
-    end if
-
-  end subroutine xml_tree_get_schema_version
-    !  #]
-
   !------------------------------------------
   subroutine xml_tree_set_string_node_value(xml_tree,path,text,error_flag)
     !  #[ add a text value to a node
@@ -1718,14 +1812,16 @@ contains
   end subroutine xml_tree_set_string_node_value
     !  #]
   !------------------------------------------
-  subroutine xml_node_get_string(xml_tree, path, text, error_flag)
+  subroutine xml_node_get_string(xml_tree, path, text, error_flag, &
+                                 workaround_long_path)
     !  #[
 
     TYPE(xml_node_type), pointer :: xml_tree
-    !integer,          intent(in)  :: xml_tree   ! input
-    character(len=*), intent(in)  :: path       ! input
-    character(len=*), intent(out) :: text       ! result
-    integer,          intent(out) :: error_flag ! result
+    !integer,           intent(in)  :: xml_tree   ! input
+    character(len=*),  intent(in)  :: path       ! input
+    character(len=*),  intent(out) :: text       ! result
+    integer,           intent(out) :: error_flag ! result
+    logical, optional, intent(in)  :: workaround_long_path
 
     ! local variables
     integer(i2_) :: longsize
@@ -1736,10 +1832,21 @@ contains
     integer(i8_) :: x_node_c8
     character(len=max_str_len) :: c_string_value
     integer :: exp_c_error
-
+    
     error_flag = no_error
     longsize = get_size_of_long()
 
+    if (present(workaround_long_path)) then
+       if (workaround_long_path) then
+          call logmsg(log_error,"ERROR in xml_get_node_string: "//&
+               "the optional parameter workaround_long_path is currently "//&
+               "not yet implemented for the ee_CFI based xml handling. "//&
+               "Please use the simple_xml module if you encounter this error.")
+          error_flag = error_reading_file
+          return
+       end if
+    end if
+    
     IF (.not. associated(xml_tree) ) THEN
        print *,"problem: tree seems not associated ..."
        error_flag=error_programming
@@ -1876,6 +1983,7 @@ contains
     character(len=256)         :: tmp_filename 
     character(len=10)          :: pid_str
 
+    !------------------------------------------
     ! WARNING: the xml_tree_write routine prints text using c-code.
     !          This will be bufferred separate from the fortran
     !          write/print output, and may be flushed to the
@@ -1888,6 +1996,18 @@ contains
     ! 
     ! This also has the advantage that the awkward ee_cfi way of specifying
     ! the schema attributes also shows up in the print results ....
+    !------------------------------------------
+    ! WARNING2: since the xmlns and schemaversion attributes of the root tag
+    ! of an xml file are treated specially and stored outside the
+    ! recursive xml_tree datastructure, they do not show up in the
+    ! output of the  xml_tree_write call below.
+    ! Using these 2 calls:
+    !   call xml_tree_fill_namespace(xml_tree, error_flag)
+    !   call xml_tree_fill_schema_version(xml_tree, error_flag)
+    ! to add them is not a good idea, since the xml_tree_write call below
+    ! also adds them, and you end up with double attributes!
+    ! If for whatever reason we need to add them here as well, we also
+    ! would need to remove them again after the printing is done...
     !------------------------------------------
 
     error_flag = no_error
@@ -1977,7 +2097,7 @@ contains
     integer(i8_) :: c_error_c8
     integer(i4_) :: x_node_c4
     integer(i8_) :: x_node_c8
-
+    
     error_flag = no_error
     longsize = get_size_of_long()
 
@@ -1987,6 +2107,23 @@ contains
        return
     END IF
 
+    ! define the actual root attributes here to make sure they
+    ! are in a predefined order (the call pattern is reversed to what
+    ! is implemented for simple_xml, and we don't want to introduce
+    ! large numbers of if statements in all file writing routines)
+    ! This is needed to get reproducible results for the testsuite,
+    ! it does not matter at all for the validity of the produced xml
+
+    if (.not. xmlns_tag_found_during_load) then
+       call xml_tree_fill_namespace(xml_tree, error_flag)
+       if (error_flag .ne. no_error) return
+    end if
+    
+    if (.not. schemaversion_found_during_load) then
+       call xml_tree_fill_schema_version(xml_tree, error_flag)
+       if (error_flag .ne. no_error) return
+    end if
+    
     c_error = xml_no_c_error ! init to be sure
     if (longsize .eq. nbytes_i4_) then
        x_node_c4 = int(xml_tree%x,i4_)
@@ -2049,7 +2186,10 @@ contains
     integer(i4_) :: c_error_c4
     integer(i8_) :: c_error_c8
     integer :: status
-
+    !integer(i4_) :: x_node_c4
+    !integer(i8_) :: x_node_c8
+    !character(len=max_str_len)  :: name
+    
     ! needed for the xmlns workaround
     integer :: fileunit, pos
     integer :: pos_xmlns
@@ -2057,7 +2197,8 @@ contains
     character(len=512) :: line
     character(len=512) :: line_xmlns
     character(len=512) :: line_schemaversion
-
+    !character(len=max_str_len) :: xml_root_name
+    
     logical :: attr_found_xmlns
     logical :: attr_found_schemaversion
     integer :: startquote_pos, endquote_pos
@@ -2079,10 +2220,18 @@ contains
        return
     end if
 
+    xml_tree%x                    = -1
+    xml_tree%xml_schema_ref(:)    = ' '
+    xml_tree%xml_namespace_uri(:) = ' '
+    xml_tree%schemaversion(:)     = ' '
+    
     ! workaround: 
     ! Currently it seems impossible to use the ee_cfi library to read
     ! the value of the xmlns attribute in the root tag of the xml
-    ! document, so use a simple fortran workaround for this
+    ! document, so use a simple fortran workaround for the xmlns and
+    ! schemaversion attributes.
+    ! Side effect is that these attributes will not show up in the
+    ! output of the default xml_tree_write call used by xml_tree_print.
 
     ! remark: opening a file from within fortran seems not always 
     !         possible after the c-code inside xf_tree_init_parser()
@@ -2149,6 +2298,9 @@ contains
 
     if (attr_found_xmlns) then
        !print *,"attribute: xmlns found"
+
+       xmlns_tag_found_during_load = .true.
+       
        startquote_pos = pos_xmlns+len("xmlns=")
        !print *,"test: "//trim(line(startquote_pos:))
        endquote_pos = -1
@@ -2180,6 +2332,9 @@ contains
 
     if (attr_found_schemaversion) then
        !print *,"attribute: schemaversion found"
+
+       schemaversion_found_during_load = .true.
+
        startquote_pos = pos_schemaversion+len("schemaversion=")
        !print *,"test: "//trim(line(startquote_pos:))
        endquote_pos = -1
@@ -2244,6 +2399,90 @@ contains
        return
     END IF
 
+    ! this does not help
+    ! rewind the xml pointer to the root tag
+    !c_error = xml_no_c_error ! init to be sure
+    !if (longsize .eq. nbytes_i4_) then
+    !   x_node_c4 = int(xml_tree%x,i4_)
+    !   call xf_tree_rewind_c4(x_node_c4,c_error_c4)
+    !   c_error = int(c_error_c4)
+    !else
+    !   x_node_c8 = int(xml_tree%x,i8_)
+    !   call xf_tree_rewind_c8(x_node_c8,c_error_c8)
+    !   c_error = int(c_error_c8)
+    !end if
+    !IF (c_error .lt. xml_no_c_error) THEN
+    !   print *,"ERROR in xml_load_file(): "
+    !   print *,"c_error = ",c_error
+    !   print *,"occurred when calling: xf_tree_rewind()"
+    !   call xml_print_error(c_error)
+    !   error_flag = error_xml
+    !   return
+    !END IF
+    
+    ! xml_tree%schemaversion(:)
+    ! xml_tree%xml_namespace_uri (:)
+    
+    ! workaround:
+    ! manually remove schemaversion and xmlns attributes in the root tag
+
+    !call xml_tree_get_root_tagname(xml_tree, xml_root_name, error_flag)
+    !if (error_flag .ne. no_error) return
+
+    ! this one crashes
+    !if (len_trim(xml_tree%xml_namespace_uri) .gt. 0) then
+    !   c_error = xml_no_c_error ! init to be sure
+    !   name = '@xmlns'
+    !   if (longsize .eq. nbytes_i4_) then
+    !      x_node_c4 = int(xml_tree%x,i4_)
+    !      call xf_tree_remove_node_c4(x_node_c4, string_f90_to_c(name), &
+    !                                  c_error_c4)
+    !      c_error = int(c_error_c8)
+    !   else
+    !      x_node_c8 = int(xml_tree%x,i8_)
+    !      call xf_tree_remove_node_c8(x_node_c8, string_f90_to_c(name), &
+    !                                  c_error_c8)
+    !      c_error = int(c_error_c8)
+    !   end if
+    !   IF (c_error .lt. xml_no_c_error) THEN
+    !      print *,"c_error = ",c_error
+    !      print *,"occurred when calling: "//&
+    !           "xf_tree_remove_node in xml_load_file()"
+    !      print *,"with filename: ",trim(filename)
+    !      print *,"Could not remove node: "//trim(name)
+    !      call xml_print_error(c_error)
+    !      error_flag = error_reading_file
+    !      return
+    !   END IF
+    !end if
+    !
+    ! this one seems to run
+    !if (len_trim(xml_tree%schemaversion) .gt. 0) then
+    !   c_error = xml_no_c_error ! init to be sure
+    !   name = "@schemaversion"
+    !   if (longsize .eq. nbytes_i4_) then
+    !      x_node_c4 = int(xml_tree%x,i4_)
+    !      call xf_tree_remove_node_c4(x_node_c4, string_f90_to_c(name), &
+    !                                  c_error_c4)
+    !      c_error = int(c_error_c8)
+    !   else
+    !      x_node_c8 = int(xml_tree%x,i8_)
+    !      call xf_tree_remove_node_c8(x_node_c8, string_f90_to_c(name), &
+    !                                  c_error_c8)
+    !      c_error = int(c_error_c8)
+    !   end if
+    !   IF (c_error .lt. xml_no_c_error) THEN
+    !      print *,"c_error = ",c_error
+    !      print *,"occurred when calling: "//&
+    !           "xf_tree_remove_node in xml_load_file()"
+    !      print *,"with filename: ",trim(filename)
+    !      print *,"Could not remove node: "//trim(name)
+    !      call xml_print_error(c_error)
+    !      error_flag = error_reading_file
+    !      return
+    !   END IF
+    !end if
+    
     return
 
 998  print *,"ERROR: unable to read from input file: ",trim(filename)

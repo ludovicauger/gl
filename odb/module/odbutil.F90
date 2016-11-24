@@ -3,7 +3,7 @@
 #endif
 MODULE odbutil
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRD
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 
 USE odbshared ! The shared (internal) stuff
@@ -493,10 +493,10 @@ END FUNCTION ODB_getprecision
 FUNCTION ODB_dsetval(handle, varname, newvalue, viewname, using)RESULT(oldvalue)
 INTEGER(KIND=JPIM), intent(in)           :: handle
 character(len=*), intent(in)  :: varname
-REAL(KIND=JPRB), intent(in)              :: newvalue
+REAL(KIND=JPRD), intent(in)              :: newvalue
 character(len=*), intent(in), optional :: viewname
 INTEGER(KIND=JPIM), intent(in), OPTIONAL :: using
-REAL(KIND=JPRB) :: oldvalue
+REAL(KIND=JPRD) :: oldvalue
 INTEGER(KIND=JPIM) :: rc, using_it
 oldvalue = 0
 if (odbHcheck(handle, 'ODB_dsetval')) then
@@ -523,7 +523,7 @@ character(len=*), intent(in)     :: varname
 INTEGER(KIND=JPIM), intent(in)            :: newvalue_in
 character(len=*), intent(in), optional :: viewname
 INTEGER(KIND=JPIM), intent(in), OPTIONAL :: using
-REAL(KIND=JPRB) :: newvalue
+REAL(KIND=JPRD) :: newvalue
 INTEGER(KIND=JPIM) :: oldvalue
 oldvalue = 0
 if (odbHcheck(handle, 'ODB_isetval')) then
@@ -539,7 +539,7 @@ INTEGER(KIND=JPIM), intent(in)         :: handle
 character(len=*), intent(in)  :: varname
 character(len=*), intent(in), optional :: viewname
 INTEGER(KIND=JPIM), intent(in), OPTIONAL :: using
-REAL(KIND=JPRB) :: value
+REAL(KIND=JPRD) :: value
 INTEGER(KIND=JPIM) :: rc, using_it
 value = 0
 if (odbHcheck(handle, 'ODB_getval')) then
@@ -560,7 +560,7 @@ FUNCTION ODB_varexist(handle, varname, viewname) RESULT(exist)
 INTEGER(KIND=JPIM), intent(in)           :: handle
 character(len=*), intent(in)  :: varname
 character(len=*), intent(in), optional :: viewname
-REAL(KIND=JPRB) :: oldvalue, tmpvalue, testvalue
+REAL(KIND=JPRD) :: oldvalue, tmpvalue, testvalue
 logical exist
 exist = .FALSE.
 if (odbHcheck(handle, 'ODB_varexist')) then
@@ -580,7 +580,7 @@ character(len=*), intent(in)  :: dtname
 logical, intent(out)          :: colput(:)
 INTEGER(KIND=JPIM) :: can_update(size(colput))
 INTEGER(KIND=JPIM) :: rc, ncols
-REAL(KIND=JPRB) ZHOOK_HANDLE
+REAL(KIND=JPRD) ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ODB:ODB_GET_UPDATE_INFO',0,ZHOOK_HANDLE)
 rc = 0
 colput(:) = .FALSE. ! be conservative on this
@@ -602,7 +602,7 @@ character(len=*), intent(in)  :: dtname
 INTEGER(KIND=JPIM), intent(out) :: aggr_func_flag(:), phase_id
 INTEGER(KIND=JPIM), intent(in), optional :: poolno, using
 INTEGER(KIND=JPIM) :: rc, ncols, ipoolno, using_it
-REAL(KIND=JPRB) ZHOOK_HANDLE
+REAL(KIND=JPRD) ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ODB:ODB_GET_AGGR_INFO',0,ZHOOK_HANDLE)
 rc = 0
 aggr_func_flag(:) = 0
@@ -634,7 +634,7 @@ INTEGER(KIND=JPIM), intent(in)  :: handle
 character(len=*), intent(in)    :: dtname
 INTEGER(KIND=JPIM),intent(out) , optional :: keys(:)
 INTEGER(KIND=JPIM) rc, idummy_arr(0), vhandle
-REAL(KIND=JPRB) ZHOOK_HANDLE
+REAL(KIND=JPRD) ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ODB:ODB_SORTKEYS',0,ZHOOK_HANDLE)
 rc = 0
 if (odbHcheck(handle, 'ODB_sortkeys',abort=.FALSE.)) then
@@ -654,7 +654,7 @@ END FUNCTION ODB_sortkeys
 FUNCTION ODB_io_method(handle) RESULT(rc)
 INTEGER(KIND=JPIM), intent(in)  :: handle
 INTEGER(KIND=JPIM) rc
-REAL(KIND=JPRB) ZHOOK_HANDLE
+REAL(KIND=JPRD) ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ODB:ODB_IO_METHOD',0,ZHOOK_HANDLE)
 rc = 1
 if (odbHcheck(handle, 'ODB_io_method',abort=.FALSE.)) then
@@ -670,7 +670,7 @@ character(len=*), intent(in)    :: dtname
 INTEGER(KIND=JPIM), intent(out), optional :: ncols
 logical has_select_distinct, is_table
 INTEGER(KIND=JPIM) view_info(1), nview_info, vhandle, icols
-REAL(KIND=JPRB) ZHOOK_HANDLE
+REAL(KIND=JPRD) ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ODB:ODB_HAS_SELECT_DISTINCT',0,ZHOOK_HANDLE)
 has_select_distinct = .FALSE.
 icols = 0
@@ -700,7 +700,7 @@ character(len=*), intent(in)    :: dtname
 INTEGER(KIND=JPIM), intent(out), optional :: ncols
 logical has_uniqueby, is_table
 INTEGER(KIND=JPIM) view_info(1), nview_info, vhandle, icols
-REAL(KIND=JPRB) ZHOOK_HANDLE
+REAL(KIND=JPRD) ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ODB:ODB_HAS_UNIQUEBY',0,ZHOOK_HANDLE)
 has_uniqueby = .FALSE.
 icols = 0
@@ -730,7 +730,7 @@ character(len=*), intent(in)    :: dtname
 INTEGER(KIND=JPIM), intent(out), optional :: ncols
 logical has_orderby, is_table
 INTEGER(KIND=JPIM) nkeys, vhandle, icols
-REAL(KIND=JPRB) ZHOOK_HANDLE
+REAL(KIND=JPRD) ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ODB:ODB_HAS_ORDERBY',0,ZHOOK_HANDLE)
 has_orderby = .FALSE.
 icols = 0
@@ -759,7 +759,7 @@ INTEGER(KIND=JPIM), intent(out), optional :: phase_id
 INTEGER(KIND=JPIM), intent(in), optional :: poolno, using
 logical has_aggrfuncs, is_table
 INTEGER(KIND=JPIM) vhandle, icols, idummy(0), iphase_id
-REAL(KIND=JPRB) ZHOOK_HANDLE
+REAL(KIND=JPRD) ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ODB:ODB_HAS_AGGRFUNCS',0,ZHOOK_HANDLE)
 has_aggrfuncs = .FALSE.
 icols = 0
@@ -782,11 +782,11 @@ END FUNCTION ODB_has_aggrfuncs
 
 
 FUNCTION ODB_control_word_info_vector(v,nrows,poolnos,rownums,noffset) RESULT(rc)
-REAL(KIND=JPRB), intent(in)               :: v(:)
+REAL(KIND=JPRD), intent(in)               :: v(:)
 INTEGER(KIND=JPIM), intent(in), optional  :: nrows, noffset
 INTEGER(KIND=JPIM), intent(out), optional :: poolnos(:), rownums(:)
 INTEGER(KIND=JPIM) rc, nrows_out, j, noffset_out
-REAL(KIND=JPRB) ZHOOK_HANDLE
+REAL(KIND=JPRD) ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ODB:ODB_CONTROL_WORD_INFO_VECTOR',0,ZHOOK_HANDLE)
 nrows_out = size(v)
 if (present(nrows))   nrows_out = min(nrows_out, nrows)
@@ -809,11 +809,11 @@ END FUNCTION ODB_control_word_info_vector
 
 
 FUNCTION ODB_control_word_info_matrix(d,nrows,poolnos,rownums,noffset) RESULT(rc)
-REAL(KIND=JPRB), intent(in)               :: d(:,0:)
+REAL(KIND=JPRD), intent(in)               :: d(:,0:)
 INTEGER(KIND=JPIM), intent(in), optional  :: nrows, noffset
 INTEGER(KIND=JPIM), intent(out), optional :: poolnos(:), rownums(:)
 INTEGER(KIND=JPIM) rc
-REAL(KIND=JPRB) ZHOOK_HANDLE
+REAL(KIND=JPRD) ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ODB:ODB_CONTROL_WORD_INFO_MATRIX',0,ZHOOK_HANDLE)
 rc = ODB_control_word_info_vector(d(:,0),nrows,poolnos,rownums,noffset)
 IF (LHOOK) CALL DR_HOOK('ODB:ODB_CONTROL_WORD_INFO_MATRIX',1,ZHOOK_HANDLE)

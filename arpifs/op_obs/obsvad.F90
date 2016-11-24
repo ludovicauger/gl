@@ -1,4 +1,4 @@
-SUBROUTINE OBSVAD(YDGEOMETRY,YDVARBC)
+SUBROUTINE OBSVAD(YDVARBC,YDGOM,YDGOM5,YDODB)
 !-----------------------------------------------------------------------
 !**** *OBSVAD* - VERTICAL PART OF THE OBSERVATION OPERATORS(adjoint).
 !**
@@ -20,25 +20,28 @@ SUBROUTINE OBSVAD(YDGEOMETRY,YDVARBC)
 !      K. Yessad (July 2014): Move some variables.
 !      A. Geer      27-Jul-2015   VarBC is now an object passed by argument, for OOPS
 !      A. Geer      12-Oct-2015   Encapsulate observation sets (but global data in TL/AD not yet fully solved)
+!      A. Geer      19-Feb-2015   Supergom encapsulates GOM; remove need for geometry
 !-----------------------------------------------------------------------
 
-USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMMP0   , ONLY : NPRINTLEV
 USE YOMCT0   , ONLY : LECMWF, NCONF
 USE YOMVAR   , ONLY : NSIM4D, NDIAG, NSIM4DL
-USE GOM_MOD  , ONLY : GOM, GOM5, GOM_PRINT_RMS
 USE YOMLUN   , ONLY : NULOUT 
 USE VARBC_CLASS, ONLY : CLASS_VARBC
 USE YOMOBSET, ONLY : YTLAD_SETS ! AJGDB needs to be improved for OOPS but currently this gets data to adjoint
+USE SUPERGOM_CLASS, ONLY : CLASS_SUPERGOM
+USE DBASE_MOD, ONLY : DBASE
 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
 TYPE(CLASS_VARBC), INTENT(INOUT) :: YDVARBC
+TYPE(CLASS_SUPERGOM), INTENT(INOUT) :: YDGOM
+TYPE(CLASS_SUPERGOM), INTENT(IN) :: YDGOM5
+CLASS(DBASE), INTENT(INOUT)      :: YDODB
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -62,7 +65,7 @@ IF(NCONF/100==1.AND. NDIAG/=0.AND. NSIM4D==0 ) THEN
 
     WRITE(NULOUT,*) '------------------------------------------------------'
     WRITE(NULOUT,*)' OBSERVATION POOL TRAJECTORY GOM ARRAYS, NSIM4D=',NSIM4D
-    CALL GOM_PRINT_RMS(GOM5)
+    CALL YDGOM5%PRINT_RMS
 
   ENDIF 
 ENDIF
@@ -73,7 +76,7 @@ ENDIF
 !     THIS IS DONE BACKWARDS, BECAUSE IN THAT WAY TOVS WILL BE DONE FIRST
 !     AND THE RELATIVELY INEXPENSIVE SCAT WILL BE DONE LAST
 
-CALL TASKOBAD(YDGEOMETRY,YTLAD_SETS,YDVARBC)
+CALL TASKOBAD(YTLAD_SETS,YDVARBC,YDGOM5,YDGOM,YDODB)
 
 !*    ------------------------------------------------------------------
 
@@ -97,7 +100,7 @@ IF(NCONF/100 == 1.AND. NDIAG /= 0.AND. (&
 
   WRITE(NULOUT,*) '------------------------------------------------------'
   WRITE(NULOUT,*) ' OBSERVATION POOL ADJOINT GOM ARRAYS, NSIM4D=',NSIM4D
-  CALL GOM_PRINT_RMS(GOM)
+  CALL YDGOM%PRINT_RMS
 
 ENDIF
 

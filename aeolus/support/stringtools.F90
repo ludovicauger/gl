@@ -19,6 +19,8 @@ module StringTools
   !                           is used in a way that makes older gfortran and
   !                           g95 versions crash
   !   30-Apr-2014 J. de Kloe  add a comment on transfer for the pgf90 compiler
+  !   20-Jul-2016 J. de Kloe  implement subroutine Split_on_first_space
+  !
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -248,6 +250,38 @@ contains
     return
 
   end function write_complex_number
+    !  #]
+  subroutine Split_on_first_space(text_in, part1, part2)
+    !  #[
+    character(len=*),   intent(in)  :: text_in
+    character(len=len(text_in)), intent(out) :: part1
+    character(len=len(text_in)), intent(out) :: part2
+    
+    ! local variables
+    integer :: i, space_pos, length
+
+    part1(:) = ' '
+    part2(:) = ' '
+    
+    ! find the first space
+    space_pos = -1
+    length = len_trim(text_in)
+    searchloop: do i=1,length
+       if (text_in(i:i) .eq. ' ') then
+          space_pos=i
+          exit searchloop
+       end if
+    end do searchloop
+    
+    if (space_pos .eq. -1) then
+       part1 = trim(adjustl(text_in))
+       return
+    else
+       part1 = trim(adjustl(text_in(1:space_pos)))
+       part2 = trim(adjustl(text_in(space_pos+1:length)))
+    end if
+    
+  end subroutine Split_on_first_space
     !  #]
   subroutine Split_path_and_filename(path_and_filename,path,filename)
     !  #[

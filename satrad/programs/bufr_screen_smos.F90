@@ -64,7 +64,7 @@
 !
 !-- BUFR variable
 
-      integer, parameter :: JPRB = selected_real_kind(13,300)
+      integer, parameter :: JPRD = selected_real_kind(13,300)
 
       integer, parameter :: jsup =   9
       integer, parameter :: jsec0=   3

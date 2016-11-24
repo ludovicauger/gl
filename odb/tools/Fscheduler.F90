@@ -206,7 +206,7 @@ call ec_exit(exit_code)
 CONTAINS
 
 SUBROUTINE increment_pbar(LDincr, cderrmsg)
-USE PARKIND1  ,ONLY : JPIM, JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRD
 implicit none
 CHARACTER(LEN=1),PARAMETER :: BACKSL='\\'
 logical, intent(in) :: LDincr
@@ -217,13 +217,13 @@ INTEGER(KIND=JPIM), parameter :: io = 6
 character(len=1), parameter :: cr = char(13)
 character(len=1) :: clast
 character(len=1), parameter :: cpropel(5) = (/'-', BACKSL, '|', '/', '+'/)
-REAL(KIND=JPRB) :: Telapsed, Tremains
+REAL(KIND=JPRD) :: Telapsed, Tremains
 character(len=10) :: nice(2)
 INTEGER(KIND=JPIM) :: ipc, x, j, idiv
 INTEGER(KIND=JPIM) :: percent_done
 logical, save :: LLdone = .false.
-REAL(KIND=JPRB) :: util_walltime
-percent_done(x) = nint((x * 100.0_JPRB)/pbar_max)
+REAL(KIND=JPRD) :: util_walltime
+percent_done(x) = nint((x * 100.0_JPRD)/pbar_max)
 if (present(cderrmsg)) then
    write(io,'(/a/)') cderrmsg
 else
@@ -252,7 +252,7 @@ else
       if (pbar_cur > 0) then
          Tremains = (Telapsed * (pbar_max - pbar_cur))/pbar_cur
       else
-         Tremains = 2147483647.0_JPRB
+         Tremains = 2147483647.0_JPRD
       endif
    endif
    nice(1) = nicetime(Telapsed)
@@ -274,10 +274,10 @@ endif
 END SUBROUTINE increment_pbar
 
 FUNCTION nicetime(t) RESULT(c)
-USE PARKIND1  ,ONLY : JPIM, JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRD
 implicit none
 character(len=10) c
-REAL(KIND=JPRB), intent(in) :: t
+REAL(KIND=JPRD), intent(in) :: t
 INTEGER(KIND=JPIM) :: tim, hh, mm, ss
 tim = int(t)
 ss = mod(tim,60)

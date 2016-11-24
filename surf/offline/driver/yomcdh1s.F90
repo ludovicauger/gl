@@ -6,8 +6,7 @@ SAVE
 
 !*    sizes of diagnostic arrays from the 28r3 cycle, used to store
 !     output from callpar1s
-
-!    *NLEVSN*       Number of snow layers (diagnostics) 
+ 
 !    *NLEVI*        Number of sea ice layers (diagnostics)
 !    *NDHVTLS*      Number of variables for individual tiles
 !    *NDHFTLS*      Number of fluxes for individual tiles
@@ -33,7 +32,6 @@ SAVE
 !    *NDHVVEGS*     Number of variables for vegetation
 !    *NDHFVEGS*     Number of fluxes for vegetation
 
-INTEGER(KIND=JPIM) :: NLEVSN
 INTEGER(KIND=JPIM) :: NLEVI
 INTEGER(KIND=JPIM) :: NDHVTLS
 INTEGER(KIND=JPIM) :: NDHFTLS

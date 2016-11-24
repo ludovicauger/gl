@@ -38,14 +38,15 @@ PROGRAM obstat_add_grib
 
   integer, parameter  :: &
        maxhours=1440    ,&    !(the minimum is 1 minute)
-       maxchan=384      
+       maxchan=500      
 
   integer :: nbrpts
   integer :: igrib, igrib2,ifile
   integer :: idate, ihour, iret  
   integer :: ik, il, ifield, ip, iparam, ii, jj, i, j
   integer :: yy,mm,dd,hh,imin
-  double precision :: date_lec, dd_deb(maxhours)=-1, dd_end(maxhours)=0 , hh_deb(maxhours), hh_end(maxhours)  
+  double precision :: date_lec
+  double precision, allocatable :: dd_deb(:,:,:,:,:), dd_end(:,:,:,:,:), hh_deb(:,:,:,:,:), hh_end(:,:,:,:,:)  
   integer :: maxch
 
 
@@ -67,6 +68,8 @@ PROGRAM obstat_add_grib
        idates_size
 
   integer :: grib_idx
+
+  integer :: count_idx
 
 
   real, allocatable :: array_num(:,:,:,:,:,:)  ,&
@@ -205,6 +208,15 @@ PROGRAM obstat_add_grib
   allocate(ifovs(ifovs_size))
   if (iret == 0 ) call grib_index_get(grib_idx,'scanPosition',ifovs)
 
+  allocate(dd_deb(ihours_size,iparams_size,iflags_size,ilevels1_size,ilevels2_size)) 
+  allocate(dd_end(ihours_size,iparams_size,iflags_size,ilevels1_size,ilevels2_size)) 
+  allocate(hh_deb(ihours_size,iparams_size,iflags_size,ilevels1_size,ilevels2_size)) 
+  allocate(hh_end(ihours_size,iparams_size,iflags_size,ilevels1_size,ilevels2_size)) 
+  dd_deb=-1
+  dd_end=0
+
+
+
   allocate(statH(isats_size,isurfs_size))
 
 
@@ -226,6 +238,7 @@ PROGRAM obstat_add_grib
         if ( iflags_size .gt. 1 ) call grib_index_select(grib_idx,'dataSelection',iflags(idim3))
         loopdim4: do idim4=1, iparams_size
          if ( iparams_size .gt. 1 ) call grib_index_select(grib_idx,'observationDiagnostic',iparams(idim4))
+         if (any(iparams(idim4)==(/197,198,199/))) count_idx=idim4
          loopdim5: do idim5=1, ifovs_size
           if ( ifovs_size .gt. 1 ) call grib_index_select(grib_idx,'scanPosition', ifovs(idim5))
           loopdim6: do idim6=1, ihours_size
@@ -255,16 +268,16 @@ PROGRAM obstat_add_grib
              if (lpress) call grib_get(igrib,'scaledValueOfSecondFixedSurface',ilevels2(ik))
              call grib_get(igrib,'scaledValueOfFirstFixedSurface',ilevels1(idim1))
 
-             if (dd_deb(idim6) == -1) then  
-              dd_deb(idim6)=idate  
-              hh_deb(idim6)=ihour 
-              dd_end(idim6)=yy*10000 + mm*100 + dd  
-              hh_end(idim6)=hh*100 + imin  
+             if (dd_deb(idim6,idim4,idim3,idim1,ik) == -1) then  
+              dd_deb(idim6,idim4,idim3,idim1,ik)=idate  
+              hh_deb(idim6,idim4,idim3,idim1,ik)=ihour 
+              dd_end(idim6,idim4,idim3,idim1,ik)=yy*10000 + mm*100 + dd  
+              hh_end(idim6,idim4,idim3,idim1,ik)=hh*100 + imin  
              endif  
-             if (ihour == hh_deb(idim6)) then  
-              if (idate < dd_deb(idim6)) dd_deb(idim6)=idate  
+             if (ihour == hh_deb(idim6,idim4,idim3,idim1,ik)) then  
+              if (idate < dd_deb(idim6,idim4,idim3,idim1,ik)) dd_deb(idim6,idim4,idim3,idim1,ik)=idate  
               idate=yy*10000 + mm*100 + dd  
-              if (idate > dd_end(idim6)) dd_end(idim6)=idate 
+              if (idate > dd_end(idim6,idim4,idim3,idim1,ik)) dd_end(idim6,idim4,idim3,idim1,ik)=idate 
              endif  
              if (mask_lev(idim1,ik)==-1) then
               mask_lev(idim1,ik)=nlevels
@@ -376,6 +389,7 @@ PROGRAM obstat_add_grib
                 do il=1, iparams_size
                   if (iparams(il) == ifield-1) ik=il
                 enddo
+                if (ifield == 255 .or. ifield == 256) cycle  !temporary
                 if (ik==-1)  STOP
                  statH(ii,jj)%array_data(idim6,idim5,idim4,idim3,idim2,ilev_idx,ip)=&
                   statH(ii,jj)%array_data(idim6,idim5,idim4,idim3,idim2,ilev_idx,ip)&
@@ -426,15 +440,24 @@ PROGRAM obstat_add_grib
          do idim4=1, iparams_size
           do idim5=1, ifovs_size
            do idim6=1, ihours_size
-            yy=dd_end(idim6)/10000  
-            mm=(dd_end(idim6) - yy*10000)/100  
-            dd=dd_end(idim6) - yy*10000 - mm*100  
-            hh=hh_end(idim6)/100  
-            imin=hh_end(idim6) - hh*100  
+            if (dd_deb(idim6,idim4,idim3,idim1,idim7)==-1 .or. dd_deb(idim6,idim4,idim3,idim1,idim7)==0.) then
+             dd_deb(idim6,idim4,idim3,idim1,idim7)=maxval(dd_deb(idim6,idim4,:,idim1,idim7))
+             hh_deb(idim6,idim4,idim3,idim1,idim7)=maxval(hh_deb(idim6,idim4,:,idim1,idim7))
+            endif
+            if (dd_end(idim6,idim4,idim3,idim1,idim7)==-1 .or. dd_end(idim6,idim4,idim3,idim1,idim7)==0.) then
+             dd_end(idim6,idim4,idim3,idim1,idim7)=maxval(dd_end(idim6,idim4,:,idim1,idim7))
+             hh_end(idim6,idim4,idim3,idim1,idim7)=maxval(hh_end(idim6,idim4,:,idim1,idim7))
+            endif
+            if (sum(statH(ii,jj)%array_data(idim6,idim5,count_idx,idim3,idim2,ilev_idx,:))/=0) then
+            yy=dd_end(idim6,idim4,idim3,idim1,idim7)/10000  
+            mm=(dd_end(idim6,idim4,idim3,idim1,idim7) - yy*10000)/100  
+            dd=dd_end(idim6,idim4,idim3,idim1,idim7) - yy*10000 - mm*100  
+            hh=hh_end(idim6,idim4,idim3,idim1,idim7)/100  
+            imin=hh_end(idim6,idim4,idim3,idim1,idim7) - hh*100  
             iparam=iparams(idim4)
             if (iparams(idim4)==198 .and. lnormalize) iparam=197  
-            call grib_set(igrib2,'dataDate', dd_deb(idim6))  
-            call grib_set(igrib2,'dataTime', hh_deb(idim6)) 
+            call grib_set(igrib2,'dataDate', dd_deb(idim6,idim4,idim3,idim1,idim7))  
+            call grib_set(igrib2,'dataTime', hh_deb(idim6,idim4,idim3,idim1,idim7)) 
             call grib_set(igrib2,'yearOfEndOfOverallTimeInterval',yy)  
             call grib_set(igrib2,'monthOfEndOfOverallTimeInterval',mm)  
             call grib_set(igrib2,'dayOfEndOfOverallTimeInterval',dd)  
@@ -446,7 +469,7 @@ PROGRAM obstat_add_grib
             if (lpress) call grib_set(igrib2,'scaledValueOfSecondFixedSurface', ilevels2(idim7))
             call grib_set(igrib2,'scaledValueOfFirstFixedSurface', ilevels1(idim1))
             call grib_set(igrib2,'dataSelection', iflags(idim3))
-            call grib_set(igrib2,'bitsPerValue', 24)
+            call grib_set(igrib2,'bitsPerValue', 32)
             call grib_set(igrib2,'scanPosition', ifovs(idim5))
             call grib_set(igrib2,'phase', iphases(idim2))
             call grib_set(igrib2,'values',statH(ii,jj)%array_data(idim6,idim5,idim4,idim3,idim2,ilev_idx,:))
@@ -454,6 +477,7 @@ PROGRAM obstat_add_grib
              call grib_write(igrib2,ifiles_out(ilev_idx))
             else
              call grib_write(igrib2,ifiles_out(1))
+            endif
             endif
            enddo  ! dim6
           enddo  ! fov
@@ -475,5 +499,7 @@ PROGRAM obstat_add_grib
   else
     call grib_close_file(ifiles_out(1))
   endif
+
+  deallocate(dd_deb,dd_end,hh_deb,hh_end)
 
 end PROGRAM obstat_add_grib

@@ -40,7 +40,7 @@ SUBROUTINE CLIMAER_LAYER(YDSURF, KDIM, PAUX, STATE, PSURF, GEMSL)
 
 !     MODIFICATIONS.
 !     --------------
-
+!     R Hogan  3 Oct 2016: Visibility for MACC aerosol climatology
 !-----------------------------------------------------------------------
 
 USE SURFACE_FIELDS_MIX , ONLY : TSURF
@@ -50,7 +50,11 @@ USE YOMPHYDER , ONLY : DIMENSION_TYPE, STATE_TYPE, AUX_TYPE, &
    & SURF_AND_MORE_TYPE, GEMS_LOCAL_TYPE
 USE YOMPHY2  , ONLY : YRPHY2
 USE YOERAD   , ONLY : YRERAD
+USE YOEAERATM, ONLY : YREAERATM
 USE YOECLDP  , ONLY : YRECLDP, NCLDQR, NCLDQS, NCLDQI, NCLDQL
+USE YOMCST   , ONLY : RG
+USE RADIATION_SETUP,          ONLY : RAD_CONFIG
+USE RADIATION_AEROSOL_OPTICS, ONLY : AEROSOL_SW_EXTINCTION
 
 !-----------------------------------------------------------------------
 
@@ -64,9 +68,15 @@ TYPE (SURF_AND_MORE_TYPE)      , INTENT(INOUT) :: PSURF
 TYPE (GEMS_LOCAL_TYPE)         , INTENT(INOUT) :: GEMSL
 !-----------------------------------------------------------------------
 INTEGER(KIND=JPIM) :: JL, JK, JAER
-REAL(KIND=JPRB) :: ZDUM(KDIM%KLON,KDIM%KLEV), ZDUMAER(KDIM%KLON,KDIM%KLEV,12)
-REAL(KIND=JPRB) :: ZTH(KDIM%KLON,KDIM%KLEV+1)
+REAL(KIND=JPRB) :: ZDUM(KDIM%KLON,KDIM%KLEV)
+REAL(KIND=JPRB) :: ZMACCAER(KDIM%KLON,KDIM%KLEV,12) ! MACC aerosol layer mass (kg/m2)
+REAL(KIND=JPRB) :: ZINV_LAYER_MASS(KDIM%KLON) ! Inverse of mass of air in a layer (m2/kg)
+REAL(KIND=JPRB) :: ZMACCAER_MMR(KDIM%KLON,12) ! MACC aerosol mixing ratio (g/kg)
+
+REAL(KIND=JPRB) :: ZTH(KDIM%KLON,KDIM%KLEV+1) ! Half level temperature (K)
 REAL(KIND=JPRB) :: ZQAER(KDIM%KLON,6,KDIM%KLEV), ZTAER(KDIM%KLON,6)
+REAL(KIND=JPRB) :: ZQSAT(KDIM%KLON,KDIM%KLEV) ! Saturation specific humidity (kg/kg)
+REAL(KIND=JPRB) :: ZRH(KDIM%KLON)             ! Relative humidity in lowest model level
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -74,6 +84,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "radaca.intfb.h"
 #include "claervis.intfb.h"
+#include "satur.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -103,18 +114,49 @@ ENDDO
 
 !*         1.     UNROLL THE DERIVED STRUCTURES AND CALL RADACA & CLAERVIS
 
+! RADACA does too much for its use here: we only really need aerosol
+! from one scheme at the surface yet it computes aerosols from all
+! schemes at all heights. Something to improve in future.
 CALL  RADACA ( KDIM%KIDIA, KDIM%KFDIA, KDIM%KLON, KDIM%KLEV, &
- & PAUX%PAPRS, PAUX%PGELAM, PAUX%PGEMU, &
- & PAUX%PCLON, PAUX%PSLON , ZTH  , &
- & ZQAER, ZDUMAER, ZDUM , GEMSL%ZCLAERS , &
- & PSURF%PSD_VD(:,YSD_VD%YODTO%MP), PSURF%PSD_VD(:,YSD_VD%YODSS%MP), PSURF%PSD_VD(:,YSD_VD%YODDU%MP),&
- & PSURF%PSD_VD(:,YSD_VD%YODOM%MP), PSURF%PSD_VD(:,YSD_VD%YODBC%MP), PSURF%PSD_VD(:,YSD_VD%YODSU%MP))
+   & PAUX%PAPRS, PAUX%PGELAM, PAUX%PGEMU, &
+   & PAUX%PCLON, PAUX%PSLON , ZTH  , &
+   & ZQAER, ZMACCAER, ZDUM , GEMSL%ZCLAERS , &
+   & PSURF%PSD_VD(:,YSD_VD%YODTO%MP), PSURF%PSD_VD(:,YSD_VD%YODSS%MP), PSURF%PSD_VD(:,YSD_VD%YODDU%MP),&
+   & PSURF%PSD_VD(:,YSD_VD%YODOM%MP), PSURF%PSD_VD(:,YSD_VD%YODBC%MP), PSURF%PSD_VD(:,YSD_VD%YODSU%MP))
 
+IF ((YREAERATM%LAERCCN .OR. YREAERATM%LAERRRTM .OR. YRERAD%NAERMACC == 1) &
+     &  .AND. .NOT. YRERAD%LUSEPRE2017RAD) THEN
+  ! We are using the MACC/CAMS aerosol climatology AND the newer
+  ! radiation scheme: overwrite the extinction coefficient in
+  ! GEMSL%ZCLAERS with the value for the MACC/CAMS aerosol climatology
+  CALL SATUR(KDIM%KIDIA, KDIM%KFDIA, KDIM%KLON, KDIM%KLEV, KDIM%KLEV, &
+       &  PAUX%PAPRSF, STATE%T, ZQSAT, 2)
+  DO JL=KDIM%KIDIA,KDIM%KFDIA
+    ZRH(JL) = STATE%Q(JL,KDIM%KLEV)/ZQSAT(JL,KDIM%KLEV)
+    ZINV_LAYER_MASS(JL) = RG / (PAUX%PAPRSF(JL,KDIM%KLEV)-PAUX%PAPRSF(JL,KDIM%KLEV-1))
+  ENDDO
+
+  ! Convert aerosol layer mass in kg/m2 to mass mixing ratio in g/kg
+  DO JAER = 1,12
+    DO JL = KDIM%KIDIA,KDIM%KFDIA
+      ZMACCAER_MMR(JL,JAER) = 1000.0_JPRB*ZMACCAER(JL,KDIM%KLEV,JAER)*ZINV_LAYER_MASS(JL)
+    ENDDO
+  ENDDO
+
+  ! Use new radiation scheme to compute extinction coefficient in the
+  ! 10th shortwave band, which includes 550 nm; by providing mass
+  ! mixing ratio in g/kg we get output in km-1, which is what CLAERVIS
+  ! expects. This non-SI stuff wastes everyone's time and should be
+  ! fixed!
+  CALL AEROSOL_SW_EXTINCTION(KDIM%KLON,KDIM%KIDIA,KDIM%KFDIA,RAD_CONFIG, &
+       &  10,ZMACCAER_MMR,ZRH,GEMSL%ZCLAERS)
+
+ENDIF
 
 CALL  CLAERVIS ( KDIM%KIDIA, KDIM%KFDIA, KDIM%KLON, KDIM%KLEV, &
- & GEMSL%ZCLAERS, STATE%A, STATE%CLD(:,:,NCLDQL), STATE%CLD(:,:,NCLDQI),&
- & STATE%CLD(:,:,NCLDQR),  STATE%CLD(:,:,NCLDQS), PAUX%PAPRSF, STATE%T, &
- & GEMSL%ZVISICL )     
+     & GEMSL%ZCLAERS, STATE%A, STATE%CLD(:,:,NCLDQL), STATE%CLD(:,:,NCLDQI),&
+     & STATE%CLD(:,:,NCLDQR),  STATE%CLD(:,:,NCLDQS), PAUX%PAPRSF, STATE%T, &
+     & GEMSL%ZVISICL )     
 
 !-- for diagnostics only: store the 2D distribution of climatological aerosols in EXTRA fields    
 IF (LECSRAD .AND. NCSRADF == 1 .AND. LAERCLIM) THEN

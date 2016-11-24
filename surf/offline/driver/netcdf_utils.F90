@@ -1,6 +1,7 @@
 MODULE NETCDF_UTILS
 USE PARKIND1  ,ONLY : JPIM,JPRB 
 USE NETCDF
+USE MPL_MODULE
 
 IMPLICIT NONE
 SAVE
@@ -15,6 +16,17 @@ TYPE TYPE_NCDF_VAR
   INTEGER(KIND=JPIM) :: IDLEVEL  ! Deflation LEVEL
   LOGICAL            :: LFILL     ! TRUE IF IT CAN BE MASKED
 END TYPE TYPE_NCDF_VAR
+
+TYPE TYPE_NCDF_DIMSID
+  INTEGER(KIND=JPIM) :: NLATID  ! Latitude ID
+  INTEGER(KIND=JPIM) :: NLONID  ! Longitude ID
+  INTEGER(KIND=JPIM) :: NLEVSID ! soil levels ID
+  INTEGER(KIND=JPIM) :: NTILID  ! tile ID
+  INTEGER(KIND=JPIM) :: NVTID   ! vegetation type ID
+  INTEGER(KIND=JPIM) :: NMONID  ! month id
+  INTEGER(KIND=JPIM) :: NTIMID  ! Time id
+  INTEGER(KIND=JPIM) :: NLEVSNID ! snow levels ID 
+END TYPE TYPE_NCDF_DIMSID 
   
 !       ----------------------------------------------------------------
 !*    ** *NETCDF_UTILS* - I/O NETCDF UTILITIES 
@@ -70,6 +82,11 @@ SELECT CASE(CNAME)
     IACCUR=NF90_DOUBLE
   CASE('nlevs')
     CLNAME='soil level '
+    CUNITS='level'
+    LFILL = .FALSE.
+    IACCUR=NF90_INT
+  CASE('nlevsn')
+    CLNAME='snow level '
     CUNITS='level'
     LFILL = .FALSE.
     IACCUR=NF90_INT
@@ -147,7 +164,13 @@ SELECT CASE(CNAME)
   CASE('SWE')
     CLNAME='snow water equivalent'
     CUNITS='kg m-2'
+  CASE('SWEML')
+    CLNAME='snow water equivalent'
+    CUNITS='kg m-2'
   CASE('SnowT')
+    CLNAME='snow temperature'
+    CUNITS='K'
+  CASE('SnowTML')
     CLNAME='snow temperature'
     CUNITS='K'
   CASE('SAlbedo')
@@ -156,9 +179,21 @@ SELECT CASE(CNAME)
   CASE('snowdens')
     CLNAME='Snow density'
     CUNITS='kg m-3'
+  CASE('snowdensML')
+    CLNAME='Snow density'
+    CUNITS='kg m-3'
+  CASE('slw')
+    CLNAME='snow liquid water'
+    CUNITS='kg m-2'
+  CASE('slwML')
+    CLNAME='snow liquid water'
+    CUNITS='kg m-2'
   CASE('AvgSurfT','SkinT')
     CLNAME='skin temperature'
     CUNITS='K'
+  CASE('SkinC')
+    CLNAME='skin thermal conductivity'
+    CUNITS='W m-2 k-1'
   CASE('TLICE')
     CLNAME='lake ice temperature'
     CUNITS='K'
@@ -252,8 +287,14 @@ SELECT CASE(CNAME)
   CASE('Qg')
     CLNAME='soil heat flux'
     CUNITS='W m-2'
+  CASE('Qgsn')
+    CLNAME='snow basal heat flux'
+    CUNITS='W m-2'
   CASE('Qf')
     CLNAME='soil fusion heat flux'
+    CUNITS='W m-2'
+  CASE('Qfsn')
+    CLNAME='snow fusion heat flux'
     CUNITS='W m-2'
   CASE('DelSoilHeat')
     CLNAME='soil heat content change'
@@ -275,6 +316,9 @@ SELECT CASE(CNAME)
     CUNITS='kg m-2 s-1'
   CASE('Rainf')
     CLNAME='rainfall rate'
+    CUNITS='kg m-2 s-1'
+  CASE('Intercept')
+    CLNAME='Interception of rainfall rate'
     CUNITS='kg m-2 s-1'
   CASE('Evap')
     CLNAME='total evapotranspiration'
@@ -425,7 +469,7 @@ SELECT CASE(CNAME)
     CUNITS='-'
   CASE DEFAULT
     WRITE(*,*) CNAME, ' Not defined in INIT_NCDF_VAR'
-    CALL ABORT()
+    CALL ABOR1('INIT_NCDF_VAR')
 
 END SELECT
 
@@ -448,7 +492,7 @@ TVOUT%COMMENT  =  COMMENT
 END SUBROUTINE INIT_NCDF_VAR
 
 SUBROUTINE NC_DEF_VAR(NPOS,TVAR,DIMIDS,VARID)
-USE YOMLUN1S , ONLY : RMISS,IMISS,ZMISS,NCTYPE
+USE YOMLUN1S , ONLY : RMISS,IMISS,ZMISS,NCTYPE,DMISS
 IMPLICIT NONE 
 
 !* -- define a netcdf variable 
@@ -487,7 +531,7 @@ ENDIF
 
 IF ( TVAR%LFILL ) THEN
   IF (TVAR%IACCUR == NF90_DOUBLE ) THEN 
-    CALL NCERROR( NF90_PUT_ATT(NPOS,VARID,'_FillValue',RMISS))
+    CALL NCERROR( NF90_PUT_ATT(NPOS,VARID,'_FillValue',DMISS))
   ELSEIF (TVAR%IACCUR == NF90_INT ) THEN 
     CALL NCERROR( NF90_PUT_ATT(NPOS,VARID,'_FillValue',IMISS))
   ELSE
@@ -497,21 +541,26 @@ ENDIF
 
 END SUBROUTINE NC_DEF_VAR
 
-SUBROUTINE DEF_NC_FILE(NPOS,NLATID,NLONID,NLEVSID,NTILID,NVTID,NMONID,NTIMID)
+SUBROUTINE DEF_NC_FILE(NPOS,TDIMSID)
 
-USE YOMDPHY  , ONLY : NCSS, NLAT,NLON,NTILES,NVHILO,NCLIMDAT
+USE YOMDPHY  , ONLY : NCSS, NLAT,NLON,NTILES,NVHILO,NCLIMDAT,NCSNEC
 USE YOMLOG1S , ONLY : CMODID   ,CVERID   ,NDIMCDF
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
 USE YOMLUN1S , ONLY : NPOSRES  ,CTUNITS,NPOSCLM
+USE YOEPHY   , ONLY : LESNML
 IMPLICIT NONE 
 
 !! General definition of netcdf files: dimensions and global attributes
 INTEGER(KIND=JPIM),INTENT(IN) :: NPOS ! netcdf unit
-INTEGER(KIND=JPIM),INTENT(OUT) :: NLATID,NLONID,NLEVSID,NTILID,NVTID,NMONID,NTIMID ! dimensions ids
+TYPE(TYPE_NCDF_DIMSID),INTENT(OUT) :: TDIMSID
 
 !* -- OTHERS
 TYPE(TYPE_NCDF_VAR)          :: YD_VARINFO
 INTEGER(KIND=JPIM)           :: VARID
+
+ASSOCIATE( NLATID=>TDIMSID%NLATID, NLONID=>TDIMSID%NLONID, NLEVSID=>TDIMSID%NLEVSID, &
+         & NTILID=>TDIMSID%NTILID, NVTID=>TDIMSID%NVTID  , NMONID=>TDIMSID%NMONID  , &
+         & NTIMID=>TDIMSID%NTIMID, NLEVSNID=>TDIMSID%NLEVSNID )
 
 !* -- 0 Initialize DIMIDS to -1
 NLATID=-1
@@ -539,6 +588,9 @@ IF ( NPOS == NPOSRES ) THEN
   CALL NCERROR( NF90_DEF_DIM(NPOS,'time',1,NTIMID))
 ELSEIF ( NPOS /= NPOSCLM ) THEN
   CALL NCERROR( NF90_DEF_DIM(NPOS,'time',NF90_UNLIMITED,NTIMID))
+ENDIF
+IF (LESNML) THEN
+  CALL NCERROR( NF90_DEF_DIM(NPOS,'nlevsn',NCSNEC,NLEVSNID))
 ENDIF
 
 !* -- 3 global attributes
@@ -591,6 +643,10 @@ IF ( NPOS == NPOSRES ) THEN
   CALL NC_DEF_VAR(NPOS,YD_VARINFO,(/NMONID/),VARID)
 ENDIF
 
+IF (LESNML) THEN
+  CALL INIT_NCDF_VAR(YD_VARINFO,'nlevsn')
+  CALL NC_DEF_VAR(NPOS,YD_VARINFO,(/NLEVSNID/),VARID)
+ENDIF
 
 ! !* --  Grid masks
 ! IF(NDIMCDF == 1) THEN
@@ -601,7 +657,7 @@ ENDIF
 !   CALL NC_DEF_VAR(NPOS,YD_VARINFO,(/NLONID/),VARID)
 ! ENDIF
 
-
+END ASSOCIATE
 END SUBROUTINE DEF_NC_FILE
 
 SUBROUTINE NCERROR(STATUS,STRING,LABORT)
@@ -621,9 +677,9 @@ IF ( STATUS /= 0 ) THEN
   PRINT*, TRIM(NF90_STRERROR(STATUS))
   IF( PRESENT(STRING) ) WRITE(*,*) TRIM(STRING)
   IF ( PRESENT(LABORT) ) THEN
-    IF (LABORT) CALL ABORT
+    IF (LABORT) CALL ABOR1('NCERROR:')
   ENDIF
-  CALL ABORT
+  CALL ABOR1('NCERROR:')
 
 ENDIF 
 

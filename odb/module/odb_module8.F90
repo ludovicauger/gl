@@ -5,7 +5,7 @@
 Module ODB_MODULE8
 #ifdef USE_8_BYTE_WORDS
 
-Use PARKIND1, Only : JPIM, JPRB, JPRM
+Use PARKIND1, Only : JPIM, JPRD, JPRM
 
 Implicit NONE
 
@@ -3385,8 +3385,8 @@ Integer(Kind=8) Function ODB_to_netcdf(handle, dtname, file, poolno, setvars, va
   character(len=*)  , intent(in), optional :: file
   INTEGER(KIND=8)   , intent(in), optional :: poolno
   character(len=*)  , intent(in), optional :: setvars(:)
-  REAL(KIND=JPRB)   , intent(in), optional :: values(:)
-  REAL(KIND=JPRB)   , intent(in), optional :: mdi
+  REAL(KIND=JPRD)   , intent(in), optional :: values(:)
+  REAL(KIND=JPRD)   , intent(in), optional :: mdi
 
   INTEGER(KIND=JPIM) :: handle4
   INTEGER(KIND=JPIM) :: poolno4
@@ -3610,7 +3610,7 @@ Integer(Kind=8) Function ODB_distribute_real8(s, target)
 
   implicit none
 
-  REAL(KIND=JPRB), intent(inout)        :: s
+  REAL(KIND=JPRD), intent(inout)        :: s
   INTEGER(KIND=8), intent(in), optional :: target
 
   INTEGER(KIND=JPIM) :: target4
@@ -3640,7 +3640,7 @@ Integer(Kind=8) Function ODB_distribute_vecreal8(s, target)
 
   implicit none
 
-  REAL(KIND=JPRB), intent(inout)        :: s(:)
+  REAL(KIND=JPRD), intent(inout)        :: s(:)
   INTEGER(KIND=8), intent(in), optional :: target
 
   INTEGER(KIND=JPIM) :: target4
@@ -3672,7 +3672,7 @@ Real(Kind=8) Function ODB_dsetval(handle, varname, newvalue, viewname)
 
   INTEGER(KIND=8), intent(in)            :: handle
   character(len=*), intent(in)           :: varname
-  REAL(KIND=JPRB), intent(in)            :: newvalue
+  REAL(KIND=JPRD), intent(in)            :: newvalue
   character(len=*), intent(in), optional :: viewname 
 
   INTEGER(KIND=JPIM) :: handle4
@@ -3736,7 +3736,7 @@ Integer(Kind=8) Function ODB_control_word_info_vector(v,nrows,poolnos,rownums,no
 
   implicit none
 
-  REAL(KIND=JPRB), intent(in)            :: v(:)
+  REAL(KIND=JPRD), intent(in)            :: v(:)
   INTEGER(KIND=8), intent(in), optional  :: nrows, noffset
   INTEGER(KIND=8), intent(out), optional :: poolnos(:), rownums(:)
 
@@ -3790,7 +3790,7 @@ Integer(Kind=8) Function ODB_control_word_info_matrix(d,nrows,poolnos,rownums,no
 
   implicit none
 
-  REAL(KIND=JPRB), intent(in)            :: d(:,0:)
+  REAL(KIND=JPRD), intent(in)            :: d(:,0:)
   INTEGER(KIND=8), intent(in), optional  :: nrows, noffset
   INTEGER(KIND=8), intent(out), optional :: poolnos(:), rownums(:)
 
@@ -3902,9 +3902,9 @@ Integer(Kind=8) Function ODB_dduplchk(a, nrows, ncols, npkcols, colidx, tol, dup
 
   INTEGER(KIND=8), intent(in)         :: nrows, ncols, npkcols
   INTEGER(KIND=8), intent(out)        :: dupl_with(:)
-  REAL(KIND=JPRB), intent(inout)      :: a(:,:)
+  REAL(KIND=JPRD), intent(inout)      :: a(:,:)
   INTEGER(KIND=8),  intent(in)        :: colidx(npkcols)
-  REAL(KIND=JPRB), intent(in)      :: tol(npkcols)
+  REAL(KIND=JPRD), intent(in)      :: tol(npkcols)
   INTEGER(KIND=8),intent(in),optional :: idx(:)
 
   INTEGER(KIND=JPIM) :: nrows4, ncols4, npkcols4
@@ -4033,10 +4033,10 @@ Integer(Kind=8) Function ODB_dgroupify(a, idx, off, cnt, grplist)
 
   implicit none
 
-  REAL(KIND=JPRB), intent(in)            :: a(:)
+  REAL(KIND=JPRD), intent(in)            :: a(:)
   INTEGER(KIND=8), intent(in) , optional :: idx(:)
   INTEGER(KIND=8), intent(out), optional :: off(:), cnt(:)
-  REAL(KIND=JPRB), intent(out), optional :: grplist(:)
+  REAL(KIND=JPRD), intent(out), optional :: grplist(:)
 
   INTEGER(KIND=JPIM), allocatable :: idx4(:)
   INTEGER(KIND=JPIM), allocatable :: off4(:), cnt4(:)
@@ -4155,7 +4155,7 @@ Integer(Kind=8) Function ODB_dtolsearch(tol, v, ksta, kend, index)
   implicit none
 
   INTEGER(KIND=8), intent(in)           :: ksta, kend
-  REAL(KIND=JPRB), intent(in)           :: tol, v(:)
+  REAL(KIND=JPRD), intent(in)           :: tol, v(:)
   INTEGER(KIND=8), intent(in), OPTIONAL :: index(:)
 
   INTEGER(KIND=JPIM)              :: ksta4, kend4
@@ -4257,7 +4257,7 @@ Integer(Kind=8) Function ODB_dbinsearch(refval, v, ksta, kend, index, cluster_st
   implicit none
 
   INTEGER(KIND=8), intent(in)            :: ksta, kend
-  REAL(KIND=JPRB), intent(in)            :: v(:), refval
+  REAL(KIND=JPRD), intent(in)            :: v(:), refval
   INTEGER(KIND=8), intent(in) , OPTIONAL :: index(:)
   INTEGER(KIND=8), intent(out), OPTIONAL :: cluster_start, cluster_end
 
@@ -4318,7 +4318,7 @@ Integer(Kind=8) Function ODB_iaggregate(oper, a, nrows, target, idx, group_by, g
   INTEGER(KIND=8) , intent(inout)         :: a(:,:)
   INTEGER(KIND=8) , intent(in) , optional :: group_by(:), idx(:)
   INTEGER(KIND=8) , intent(out), optional :: grplist(:,:)
-  REAL(KIND=JPRB) , intent(out), optional :: result(:)
+  REAL(KIND=JPRD) , intent(out), optional :: result(:)
 
   INTEGER(KIND=JPIM)               :: nrows4, target4
   INTEGER(KIND=JPIM), allocatable  :: a4(:,:)
@@ -4408,10 +4408,10 @@ Integer(Kind=8) Function ODB_daggregate(oper, a, nrows, target, idx, group_by, g
 
   CHARACTER(len=*), intent(in)            :: oper
   INTEGER(KIND=8) , intent(in)            :: nrows, target
-  REAL(KIND=JPRB) , intent(inout)         :: a(:,:)
+  REAL(KIND=JPRD) , intent(inout)         :: a(:,:)
   INTEGER(KIND=8) , intent(in) , optional :: group_by(:), idx(:)
-  REAL(KIND=JPRB) , intent(out), optional :: grplist(:,:)
-  REAL(KIND=JPRB) , intent(out), optional :: result(:)
+  REAL(KIND=JPRD) , intent(out), optional :: grplist(:,:)
+  REAL(KIND=JPRD) , intent(out), optional :: result(:)
 
   INTEGER(KIND=JPIM)               :: nrows4, target4
   INTEGER(KIND=JPIM), allocatable  :: group_by4(:), idx4(:)

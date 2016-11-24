@@ -12,7 +12,7 @@
 
 #elif REAL_VERSION == 8
 
-#define GEN_TYPE          REAL(KIND=JPRB)
+#define GEN_TYPE          REAL(KIND=JPRD)
 #define GEN_MSGTYPE       8
 #define GEN_GLOPER_SC     ODBMP_dglobal_scalar
 #define GEN_GLOPER        ODBMP_dglobal
@@ -152,7 +152,7 @@ INTEGER(KIND=JPIM), intent(in), optional :: root
 logical, intent(in), optional :: ldreprod
 GEN_TYPE tmp(size(v))
 logical LLcopy
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK(GEN_GLOPER_NAME,0,ZHOOK_HANDLE)
 if (ODBMP_nproc <= 1) goto 99999
 if (present(root)) then
@@ -183,7 +183,7 @@ INTEGER(KIND=JPIM), parameter :: msgtype = GEN_MSGTYPE
 INTEGER(KIND=JPIM), parameter :: msgtag = 1997
 INTEGER(KIND=JPIM) :: target, info(4)
 INTEGER(KIND=JPIM) :: recv_count, recv_from, recv_tag
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK(GEN_DISTRIBUTE_1D_NAME,0,ZHOOK_HANDLE)
 if (ODBMP_nproc > 1) then
   if (with == 0) then

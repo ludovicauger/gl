@@ -1,4 +1,4 @@
-SUBROUTINE MW_CLEARSKY_SCREEN_ECDECIS(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, & 
+SUBROUTINE MW_CLEARSKY_SCREEN_ECDECIS(SATHDR, & 
                                     & KOBS,KSENSOR,PLAT,PLS5,PCI5,PTS5, &
                                     & PFGDEP, POBS, KREJECT)
 
@@ -29,15 +29,16 @@ SUBROUTINE MW_CLEARSKY_SCREEN_ECDECIS(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, &
 !     LF. Meunier   26-Aug-2013 Derived from MW_CLEARSKY_SCREEN
 !     H. Lawrence   12-Feb-2014 ATMS over land
 !     C. Lupu      19-Nov-2011 Updates to sensors and platform lists from rttov_consts
+!     P. Weston     25-Oct-2016 Treat missing AMSU-A channels 1,2 or 15 properly
 !
 !----------------------------------------------------------------------
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
+USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 
 USE YOMANCS  , ONLY : RMDI
 USE YOMEMIS  , ONLY : RTSTH_ICE, RISTH, RLSTH_EMIS
 USE YOMNMEV  , ONLY : ND1EVENT
-USE ODB_INTERFACE, ONLY: AVIEW
+USE DBASE_VIEW_MOD, ONLY: DBASE_VIEW
 USE RTTOV_CONST  , ONLY : INST_ID_AMSUA, INST_ID_ATMS, INST_ID_AMSUB, INST_ID_MHS,&
  &                    INST_ID_MWHS, INST_ID_MWTS, INST_ID_MWTS2
 
@@ -47,7 +48,7 @@ IMPLICIT NONE
 
 ! Arguments
 
-TYPE(AVIEW), INTENT(INOUT)     :: ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU 
+TYPE(DBASE_VIEW), INTENT(INOUT) :: SATHDR 
 INTEGER(KIND=JPIM), INTENT(IN) :: KOBS     ! Observation index
 INTEGER(KIND=JPIM), INTENT(IN) :: KSENSOR  ! Sensor ID
 REAL(KIND=JPRB), INTENT(IN)    :: PLAT     ! Latitude (degrees)
@@ -152,13 +153,16 @@ SELECT CASE (KSENSOR)
       ! The following lines are adapted from the old surface classifications,
       ! and are intended to identify snow-free surfaces
       ! LFM                                    Bug here ? | should be POBS(15) ?
-      IF(POBS(1) /= RMDI .AND. POBS(2) /= RMDI .AND. POBS(3) /= RMDI &
-       &  .AND. ( POBS(1) - POBS(2) <= 1.0_JPRB .OR. POBS(15) >= 230.0_JPRB) &
+      IF(POBS(1) /= RMDI .AND. POBS(2) /= RMDI .AND. POBS(15) /= RMDI) THEN
+        IF(( POBS(1) - POBS(2) <= 1.0_JPRB .OR. POBS(15) >= 230.0_JPRB) &
       ! LFM       | I think there is a .OR. statement missing (see mw_clearsky_screen_mfdecis.F90)
        &  .AND. ( POBS(1) >= 258.0_JPRB) &
        &  .AND. SATHDR%DATA(KOBS,SATHDR%SCATTERINDEX_23_89_AT_RADIANCE) > 3.0_JPRB)THEN
-        KREJECT(1:6) = ND1EVENT%CONTAM_CLD_FLAG
-        KREJECT(15)  = ND1EVENT%CONTAM_CLD_FLAG
+          KREJECT(1:6) = ND1EVENT%CONTAM_CLD_FLAG
+          KREJECT(15)  = ND1EVENT%CONTAM_CLD_FLAG
+        ENDIF
+      ELSE
+        KREJECT(5:6)   = ND1EVENT%BAD_PRACTICE
       ENDIF
     ENDIF
 

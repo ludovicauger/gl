@@ -139,6 +139,7 @@ character (len=160), allocatable :: cval(:)  ! generic character array for i/o
 character (len=10) :: user_fb_form        ! form (binary && ascii) of user feedback data
 character (len=160):: user_fb_format      ! format of user feedback data
 logical lendfile             ! signals end of input file
+logical lnetcdf              ! produce gridded statistics in NetCDF format
 real ztfirst,ztprev          ! first & previous timer value
 real timhard,timsoft,timread,timdeco  ! total time spent in updhard,updsoft,
                                    !buread less buxtract,buxtract

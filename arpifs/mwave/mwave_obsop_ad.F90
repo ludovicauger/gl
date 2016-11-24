@@ -29,7 +29,9 @@ SUBROUTINE MWAVE_OBSOP_AD (ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, &
 !     20-Nov-2012     A. Geer   Bugfix: ignore adjoint when status is not OK
 !     13-Dec-2012     A. Geer   Use mass mixing ratio; remove snow rescaling
 !     10-Feb-2014     A. Geer   Optional M. Kazumori azimuth scheme
-!     28-Jul-2015    Alan Geer  Pre-OOPS cleaning: VarBC moved to hopad 
+!     13-Jan-2015     A. Geer   Variable zenith angles for Windsat and GMI
+!     13-Jan-2015     A. Geer   "Clear-sky in all-sky" option
+!     28-Jul-2015     A. Geer   Pre-OOPS cleaning: VarBC moved to hopad 
 
 !**** MODULES      
 
@@ -45,13 +47,13 @@ USE PARMWAVE,   ONLY: RMISSING_ANGLE, IMWAVE_CFRAC, RMOSTLY_OCEAN, RMOSTLY_LAND
 USE YOMCST  ,   ONLY: RG
 USE YOMANCS,    ONLY: RMDI
 USE YOMVAR,     ONLY: LREPRO4DVAR
-USE ODB_INTERFACE, ONLY: AVIEW
+USE DBASE_VIEW_MOD, ONLY: DBASE_VIEW
 USE YOMCOCTP,   ONLY: NSSMI
 
 IMPLICIT NONE
           
 !* Common variables
-TYPE(AVIEW), INTENT(INOUT)             :: ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU 
+TYPE(DBASE_VIEW), INTENT(INOUT)        :: ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU 
 INTEGER (KIND=JPIM), INTENT    (IN)    :: KOBS, KLEV, KMAXCHANNELS
 INTEGER (KIND=JPIM), INTENT    (IN)    :: KBL
 
@@ -72,7 +74,8 @@ REAL    (KIND=JPRB), DIMENSION (KOBS,KLEV)   :: ZPHYS_CWC_FW, ZPHYS_CIC_FW , ZPH
 REAL    (KIND=JPRB), DIMENSION (KOBS,KLEV)   :: ZPHYS_P_FW, ZPHYS_T_FW, ZPHYS_Z_FW, ZPHYS_Q_FW
 REAL    (KIND=JPRB), DIMENSION (KOBS)        :: ZPHYS_U10_FW, ZPHYS_V10_FW , ZPHYS_T2M_FW , ZPHYS_Q2M_FW
 REAL    (KIND=JPRB), DIMENSION (KOBS)        :: ZPHYS_LSM, ZPHYS_SIM, ZPHYS_TSFC_FW, ZPHYS_LAT, ZPHYS_ELEVATION
-REAL    (KIND=JPRB), DIMENSION (KOBS)        :: ZRAD_ZEN,ZRAD_AZI
+REAL    (KIND=JPRB), DIMENSION (KOBS)        :: ZRAD_AZI
+REAL    (KIND=JPRB), DIMENSION (KOBS,KMAXCHANNELS) :: ZRAD_ZEN
 
 REAL    (KIND=JPRB), DIMENSION (KOBS,KLEV+1) :: ZPHYS_PH_AD  
 REAL    (KIND=JPRB), DIMENSION (KOBS,KLEV)   :: ZPHYS_RAIN_AD, ZPHYS_SNOW_AD, ZPHYS_CRAIN_AD, ZPHYS_CSNOW_AD  
@@ -83,11 +86,11 @@ REAL    (KIND=JPRB), DIMENSION (KOBS)        :: ZPHYS_TSFC_AD
              
 REAL    (KIND=JPRB), DIMENSION (KOBS,KMAXCHANNELS) :: ZRAD_TB_FW
 REAL    (KIND=JPRB), DIMENSION (KOBS,KMAXCHANNELS) :: ZRAD_TB_AD
+REAL    (KIND=JPRB), DIMENSION (KOBS,KMAXCHANNELS) :: ZRAD_TB_AD_CLR
 REAL    (KIND=JPRB), DIMENSION (KOBS,KMAXCHANNELS) :: ZRAD_EE_FW
 
 REAL    (KIND=JPRB), DIMENSION (KOBS)              :: ZCFRAC_FW, ZCFRAC_AD
 
-REAL    (KIND=JPRB), DIMENSION (KOBS)              :: ZNV
 INTEGER (KIND=JPIM)                                :: ISCANPOS(1)
 REAL    (KIND=JPRB)                                :: ZZEANG(1), ZNVANG(1)
 
@@ -99,7 +102,7 @@ LOGICAL :: LLRTSIM(KOBS)
 REAL (KIND=JPRB) :: ZHOOK_HANDLE
     
 !* INTERFACES
-!#include "mwave_obsop_rttov_ad.intfb.h"
+#include "mwave_obsop_rttov_ad.intfb.h"
 #include "mwave_cpfrac.intfb.h"
 #include "mwave_flux_to_mmr.intfb.h"
 #include "hsatang.intfb.h"
@@ -149,12 +152,14 @@ DO I = 1, KOBS
 
   !* Get zenith (if not already known) and nadir viewing angles
   ISCANPOS = YD_MWAVE_RAD (I) % SCANPOS
-  CALL HSATANG(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, & 
-             &  1, 1, 0, MWAVE_ID(JSAT) % SATSERIES, NSSMI, &
-    & MWAVE_ID(JSAT) % SATGRP, ZNVANG, ZZEANG, ISCANPOS)
-  IF ( YD_MWAVE_RAD (I) % ZENITH == RMISSING_ANGLE ) THEN 
-    YD_MWAVE_RAD (I) % ZENITH = ZZEANG(1) ! Not in ODB for SSM/I, SSMIS, AMSR-E
-  ENDIF
+  CALL HSATANG(SATHDR, 1, 0, MWAVE_ID(JSAT) % SATGRP, ZNVANG, ZZEANG, ISCANPOS)
+
+  DO ICH = 1, INCHAN
+    IF ( YD_MWAVE_RAD (I) % ZENITH (ICH) == RMISSING_ANGLE ) THEN 
+      YD_MWAVE_RAD (I) % ZENITH (ICH) = ZZEANG(1) ! Not in ODB for SSM/I, SSMIS, AMSR-E
+    ENDIF
+  ENDDO
+
   YD_MWAVE_RAD (I) % NVANG = ZNVANG(1)
 
 ENDDO
@@ -164,6 +169,7 @@ INRT   = 0
 LLUSE_CHANNEL(:,:) = .FALSE.
 
 ZRAD_TB_AD (:,:) = 0.0_JPRB
+ZRAD_TB_AD_CLR (:,:) = 0.0_JPRB
 
 DO I = 1, KOBS
 
@@ -180,7 +186,7 @@ DO I = 1, KOBS
       IF (     (YD_MWAVE_RAD (IDUPLICATE) % JROF == YD_MWAVE_RAD (I) % JROF) &
        & .AND. (YD_MWAVE_RAD (IDUPLICATE) % PROC == YD_MWAVE_RAD (I) % PROC) ) THEN
         IF( (.NOT. LREPRO4DVAR) .AND. (MWAVE_ID(JSAT) % LGRIDPOINT  .OR. &
-         &  ABS(ZRAD_ZEN(JRT(JDUPLICATE)) - YD_MWAVE_RAD (I) % ZENITH) < 0.2_JPRB) ) THEN
+         &  ALL(ABS(ZRAD_ZEN(JRT(JDUPLICATE),1:INCHAN) - YD_MWAVE_RAD (I) % ZENITH(1:INCHAN)) < 0.2_JPRB)) ) THEN
 
           LLRTSIM(INPROC) = .FALSE. 
           EXIT
@@ -232,7 +238,7 @@ DO I = 1, KOBS
       ZPHYS_ELEVATION (INRT) = YD_MWAVE_PHYS_FW (I) % OROG / RG ! convert to metres
 
       ZCFRAC_FW (INRT) = YD_MWAVE_RAD (I) % DIAG (IMWAVE_CFRAC)
-      ZRAD_ZEN  (INRT) = YD_MWAVE_RAD (I) % ZENITH
+      ZRAD_ZEN  (INRT,1:INCHAN) = YD_MWAVE_RAD (I) % ZENITH (1:INCHAN)
       ZPHYS_LAT (INRT) = YD_MWAVE_RAD (I) % LAT 
 
       IF ( YD_MWAVE_RAD (I) % AZIMUTH /= RMISSING_ANGLE .AND. LDREVISED_AZIMUTH) THEN 
@@ -266,8 +272,15 @@ DO I = 1, KOBS
     !* Set input perturbations
     DO ICH = 1, INCHAN
       IF (MWAVE_OK( YD_MWAVE_RAD (I) % SCREEN (ICH))) THEN
-        ZRAD_TB_AD (JRT(INPROC),ICH) = ZRAD_TB_AD (JRT(INPROC),ICH) + &
-          & YD_MWAVE_RAD (I) % AD (ICH)
+        IF( .NOT. MWAVE_ID (JSAT) % LCLEAR (ICH) ) THEN
+          ! Normal all-sky approach
+          ZRAD_TB_AD (JRT(INPROC),ICH) = ZRAD_TB_AD (JRT(INPROC),ICH) + &
+            & YD_MWAVE_RAD (I) % AD (ICH)
+        ELSE
+          ! Optional clear-sky approach
+          ZRAD_TB_AD_CLR (JRT(INPROC),ICH) = ZRAD_TB_AD_CLR (JRT(INPROC),ICH) + &
+            & YD_MWAVE_RAD (I) % AD (ICH)
+        ENDIF
       ENDIF
     ENDDO
   ENDIF
@@ -321,7 +334,7 @@ IF (INRT > 0) THEN
     &  ZPHYS_LSM     (1:INRT)         , &  ! in: land fraction
     &  ZPHYS_LAT     (1:INRT)         , &  ! in: latitude (degrees)
     &  ZPHYS_ELEVATION (1:INRT)       , &  ! in: surface elevation (m)
-    &  ZRAD_ZEN      (1:INRT)         , &  ! in: satellite zenith angle
+    &  ZRAD_ZEN      (1:INRT,1:INCHAN), &  ! in: satellite zenith angle
     &  ZRAD_AZI      (1:INRT)         , &  ! in: satellite azimuth angle
     &  ZPHYS_P_AD    (1:INRT,:)       , &  ! inout: pressure, AD
     &  ZPHYS_PH_AD   (1:INRT,:)       , &  ! inout: pressure half levels, AD
@@ -342,7 +355,8 @@ IF (INRT > 0) THEN
     &  ZCFRAC_AD     (1:INRT)         , &  ! inout: cloud frac AD     
     &  ZRAD_EE_FW    (1:INRT,1:INCHAN), &  ! inout: emissivity  
     &  ZRAD_TB_FW    (1:INRT,1:INCHAN), &  ! out: TB's
-    &  ZRAD_TB_AD    (1:INRT,1:INCHAN))    ! in:  TB's, AD
+    &  ZRAD_TB_AD    (1:INRT,1:INCHAN), &  ! in:  TB's, AD - all-sky
+    &  ZRAD_TB_AD_CLR(1:INRT,1:INCHAN))    ! in:  TB's, AD - clear-sky
 
   !* Restore to kproma-array                     
   DO IPROF = 1, INPROC

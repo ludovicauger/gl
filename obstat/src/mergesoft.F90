@@ -83,7 +83,13 @@ sta1_loop: do js=1,insdef
       if (sta(js)%surfs(jj)/=sta2(js2)%surfs(jj)) cycle sta2_loop  ! mergesoft: param diff
     enddo
     do jj=1,sta(js)%nbins
-      if (sta(js)%reportype(jj) /= -1 .and. sta2(js2)%reportype(jj) /= -1) then
+      if (sta(js)%reportype(jj) == -1 .and. sta2(js2)%reportype(jj) /= -1) then
+        if (sta(js)%instrum(jj)/=sta2(js2)%instrum(jj)) &
+                                           cycle sta2_loop  ! mergesoft: instrum diff
+      elseif (sta(js)%reportype(jj) /= -1 .and. sta2(js2)%reportype(jj) == -1) then
+        if (sta(js)%instrum(jj)/=sta2(js2)%instrum(jj)) &
+                                           cycle sta2_loop  ! mergesoft: instrum diff
+      elseif (sta(js)%reportype(jj) /= -1 .and. sta2(js2)%reportype(jj) /= -1) then
         if (sta(js)%reportype(jj)/=sta2(js2)%reportype(jj)) &
                                            cycle sta2_loop  ! mergesoft: instrum diff
       else

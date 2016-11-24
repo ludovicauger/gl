@@ -40,7 +40,7 @@ PROGRAM BUFR_SCREEN
 !                                        channels, instead of a single radiance,
 !                                        for selection of the warmest FOV.
 
-      USE PARKIND1  ,ONLY : JPIM     ,JPRB
+      USE PARKIND1  ,ONLY : JPIM     ,JPRD
 
       IMPLICIT NONE
 
@@ -69,14 +69,14 @@ PROGRAM BUFR_SCREEN
       INTEGER(KIND=JPIM),POINTER :: Number_of_Subsets3
       INTEGER(KIND=JPIM) :: Number_of_Subsets_Nominal
 
-      REAL(KIND=JPRB),POINTER :: Input_Subset(:)
-      REAL(KIND=JPRB) :: Output_Subset(KELEM)
-      REAL(KIND=JPRB), TARGET :: VALUES(KVALS)
-      REAL(KIND=JPRB) :: VALUES2(KVALS), XVALUES(KVALS)
-      REAL(KIND=JPRB) :: Radiance(Max_Subsets), AVHRR_stddev_ir(Max_Subsets)
-      REAL(KIND=JPRB) :: cluster_fraction(Max_Clusters)
-      REAL(KIND=JPRB) :: avhrr_cl_mean(Max_Clusters), total_avhrr_mean, sumsq
-      REAL(KIND=JPRB) :: avhrr_cl_stddev(Max_Clusters), total_avhrr_stddev
+      REAL(KIND=JPRD),POINTER :: Input_Subset(:)
+      REAL(KIND=JPRD) :: Output_Subset(KELEM)
+      REAL(KIND=JPRD), TARGET :: VALUES(KVALS)
+      REAL(KIND=JPRD) :: VALUES2(KVALS), XVALUES(KVALS)
+      REAL(KIND=JPRD) :: Radiance(Max_Subsets), AVHRR_stddev_ir(Max_Subsets)
+      REAL(KIND=JPRD) :: cluster_fraction(Max_Clusters)
+      REAL(KIND=JPRD) :: avhrr_cl_mean(Max_Clusters), total_avhrr_mean, sumsq
+      REAL(KIND=JPRD) :: avhrr_cl_stddev(Max_Clusters), total_avhrr_stddev
 
       INTEGER(KIND=JPIM) :: KTDLST(KELEM),KTDEXP(KELEM), KDATA(KELEM)
       INTEGER(KIND=JPIM) :: UsedFOVs(Max_Subsets), U_FOV(1), &
@@ -376,7 +376,7 @@ PROGRAM BUFR_SCREEN
          IF (I__ChooseFOV==-1 .OR. I__ChooseFOV==-2) THEN
             Radiance(I) = SUM(Values(KEL*(I-1) + 57 + 2*WindowChannels(:)))
          ELSE
-            Radiance(I) = 0.0_JPRB
+            Radiance(I) = 0.0_JPRD
          ENDIF
 
          IF (I__ChooseFOV==-3) THEN
@@ -391,8 +391,8 @@ PROGRAM BUFR_SCREEN
             IF (ANY(ABS(avhrr_cl_mean(:))>1.e10) .OR. &
 &               ANY(ABS(avhrr_cl_stddev(:))>1.e10)) THEN
 
-               total_avhrr_mean = 0.0_JPRB
-               total_avhrr_stddev = 0.0_JPRB
+               total_avhrr_mean = 0.0_JPRD
+               total_avhrr_stddev = 0.0_JPRD
 
             ELSE
 
@@ -414,7 +414,7 @@ PROGRAM BUFR_SCREEN
 
          ELSE
 
-            AVHRR_stddev_ir(I)=0.0_JPRB
+            AVHRR_stddev_ir(I)=0.0_JPRD
 
          ENDIF
 
@@ -431,7 +431,7 @@ PROGRAM BUFR_SCREEN
          IF (I__ChooseFOV==-1) THEN        ! Select the warmest FOV
 
             U_FOV=MAXLOC(Radiance(Subset1:Subset2), &
-&                    MASK=(Radiance(Subset1:Subset2)<1.0E20_JPRB .AND. &
+&                    MASK=(Radiance(Subset1:Subset2)<1.0E20_JPRD .AND. &
 &                         (MOD(FOV(Subset1:Subset2),4)+1/=I__IgnoredPixel1) &
 &                   .AND. (MOD(FOV(Subset1:Subset2),4)+1/=I__IgnoredPixel2) &
 &                         ))+Subset1-1
@@ -439,7 +439,7 @@ PROGRAM BUFR_SCREEN
          ELSE IF (I__ChooseFOV==-2) THEN   ! Select the coldest FOV
 
             U_FOV=MINLOC(Radiance(Subset1:Subset2), &
-&                    MASK=(Radiance(Subset1:Subset2)>0.0_JPRB .AND. &
+&                    MASK=(Radiance(Subset1:Subset2)>0.0_JPRD .AND. &
 &                         (MOD(FOV(Subset1:Subset2),4)+1/=I__IgnoredPixel1) &
 &                   .AND. (MOD(FOV(Subset1:Subset2),4)+1/=I__IgnoredPixel2) &
 &                         ))+Subset1-1
@@ -447,7 +447,7 @@ PROGRAM BUFR_SCREEN
          ELSE IF (I__ChooseFOV==-3) THEN   ! Select the most homogeneous FOV
 
             U_FOV=MINLOC(AVHRR_stddev_ir(Subset1:Subset2), &
-&                    MASK=(AVHRR_stddev_ir(Subset1:Subset2)>0.0_JPRB .AND. &
+&                    MASK=(AVHRR_stddev_ir(Subset1:Subset2)>0.0_JPRD .AND. &
 &                         (MOD(FOV(Subset1:Subset2),4)+1/=I__IgnoredPixel1) &
 &                   .AND. (MOD(FOV(Subset1:Subset2),4)+1/=I__IgnoredPixel2) &
 &                         ))+Subset1-1

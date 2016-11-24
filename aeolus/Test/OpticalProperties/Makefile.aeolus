@@ -4,7 +4,7 @@
 #                                                      #
 #    Written by:  Jos de Kloe                          #
 #    created:     17-Jan-2006                          #
-#    last change: 03-Mar-2015                          #
+#    last change: 10-Dec-2015                          #
 #------------------------------------------------------#
 
 # General settings and compiler options
@@ -16,93 +16,202 @@ TESTINGDIR  = ../../OpticalProperties/
 # executable to be used for testing
 EXECUTABLE1 = TestOpticalProperties
 
-FLAGS_L1B      = -ScatteringRatio L1B     -ScatteringRatio2 DontUse
-FLAGS_Mie_Rayl = -ScatteringRatio MieRayl -ScatteringRatio2 DontUse
-FLAGS_Combine  = -ScatteringRatio L1B     -ScatteringRatio2 MieRayl
+# this makefile tests 4 different methods on 3 different input files
+# which makes a total of 12 tests
 
-TESTOUTPUT1         = testoutput1.$(EXECUTABLE1).L1B
-TESTOUTPUT2         = testoutput1.$(EXECUTABLE1).MieRayl
-TESTOUTPUT3         = testoutput1.$(EXECUTABLE1).Combine
-TESTOUTPUT4         = testoutput2.$(EXECUTABLE1).L1B
-TESTOUTPUT5         = testoutput2.$(EXECUTABLE1).MieRayl
-TESTOUTPUT6         = testoutput2.$(EXECUTABLE1).Combine
-EXPECTEDTESTOUTPUT1 = $(TESTOUTPUT1).expected
-EXPECTEDTESTOUTPUT2 = $(TESTOUTPUT2).expected
-EXPECTEDTESTOUTPUT3 = $(TESTOUTPUT3).expected
-EXPECTEDTESTOUTPUT4 = $(TESTOUTPUT4).expected
-EXPECTEDTESTOUTPUT5 = $(TESTOUTPUT5).expected
-EXPECTEDTESTOUTPUT6 = $(TESTOUTPUT6).expected
+# test cases
+FLAGS_A = -ScatteringRatio L1BMie -ScatteringRatio2 DontUse  -PartExt DontUse
+FLAGS_B = -ScatteringRatio RaylOnly -ScatteringRatio2 DontUse -PartExt Iterative
+FLAGS_C = -ScatteringRatio MieRayl -ScatteringRatio2 DontUse -PartExt DontUse
+FLAGS_D = -ScatteringRatio L1BMie -ScatteringRatio2 RaylOnly -PartExt Iterative
+
+TESTOUTPUT1A         = testoutput1A.$(EXECUTABLE1)
+TESTOUTPUT1B         = testoutput1B.$(EXECUTABLE1)
+TESTOUTPUT1C         = testoutput1C.$(EXECUTABLE1)
+TESTOUTPUT1D         = testoutput1D.$(EXECUTABLE1)
+
+TESTOUTPUT2A         = testoutput2A.$(EXECUTABLE1)
+TESTOUTPUT2B         = testoutput2B.$(EXECUTABLE1)
+TESTOUTPUT2C         = testoutput2C.$(EXECUTABLE1)
+TESTOUTPUT2D         = testoutput2D.$(EXECUTABLE1)
+
+TESTOUTPUT3A        = testoutput3A.$(EXECUTABLE1)
+TESTOUTPUT3B        = testoutput3B.$(EXECUTABLE1)
+TESTOUTPUT3C        = testoutput3C.$(EXECUTABLE1)
+TESTOUTPUT3D        = testoutput3D.$(EXECUTABLE1)
+
+EXPECTEDTESTOUTPUT1A = $(TESTOUTPUT1A).expected
+EXPECTEDTESTOUTPUT1B = $(TESTOUTPUT1B).expected
+EXPECTEDTESTOUTPUT1C = $(TESTOUTPUT1C).expected
+EXPECTEDTESTOUTPUT1D = $(TESTOUTPUT1D).expected
+
+EXPECTEDTESTOUTPUT2A = $(TESTOUTPUT2A).expected
+EXPECTEDTESTOUTPUT2B = $(TESTOUTPUT2B).expected
+EXPECTEDTESTOUTPUT2C = $(TESTOUTPUT2C).expected
+EXPECTEDTESTOUTPUT2D = $(TESTOUTPUT2D).expected
+
+EXPECTEDTESTOUTPUT3A = $(TESTOUTPUT3A).expected
+EXPECTEDTESTOUTPUT3B = $(TESTOUTPUT3B).expected
+EXPECTEDTESTOUTPUT3C = $(TESTOUTPUT3C).expected
+EXPECTEDTESTOUTPUT3D = $(TESTOUTPUT3D).expected
 
 DATADIR     = ../../input_rpt/
 DATAFILE    = backscatterdata.dat
 DATAFILE1   = backscatterdata_lowcloud_adapted_from_amd5_to_amd8.dat
 DATAFILE2   = backscatterdata_scene_C_convective_clouds.dat
+DATAFILE3   = instrumentdata_Lite_A_1_1_0.5.dat
 
-TEST1 = test1.done
-TEST2 = test2.done
-TEST3 = test3.done
-TEST4 = test4.done
-TEST5 = test5.done
-TEST6 = test6.done
+TEST1A = test1A.done
+TEST1B = test1B.done
+TEST1C = test1C.done
+TEST1D = test1D.done
 
-all: $(TEST1) $(TEST2) $(TEST3) $(TEST4) $(TEST5) $(TEST6)
+TEST2A = test2A.done
+TEST2B = test2B.done
+TEST2C = test2C.done
+TEST2D = test2D.done
+
+TEST3A = test3A.done
+TEST3B = test3B.done
+TEST3C = test3C.done
+TEST3D = test3D.done
+
+all: $(TEST1A) $(TEST1B) $(TEST1C) $(TEST1D) \
+     $(TEST2A) $(TEST2B) $(TEST2C) $(TEST2D) \
+     $(TEST3A) $(TEST3B) $(TEST3C) $(TEST3D)
 
 #--------------------------------------------------------------------
 # compare the new testresult with the expected testresult
 # and compare the generated outputfile with the expected outputfile
 #--------------------------------------------------------------------
-$(TEST1): $(TESTOUTPUT1)
-	@-../simplify_logging_lines $(TESTOUTPUT1) $(TESTOUTPUT1).tmp
-	@-../simplify_logging_lines $(EXPECTEDTESTOUTPUT1) $(EXPECTEDTESTOUTPUT1).tmp
-	@-../compare_result_reals $(TESTOUTPUT1).tmp $(EXPECTEDTESTOUTPUT1).tmp 1; \
-        touch $(TEST1)
-$(TEST2): $(TESTOUTPUT2)
-	@-../simplify_logging_lines $(TESTOUTPUT2) $(TESTOUTPUT2).tmp
-	@-../simplify_logging_lines $(EXPECTEDTESTOUTPUT2) $(EXPECTEDTESTOUTPUT2).tmp
-	@-../compare_result_reals $(TESTOUTPUT2).tmp $(EXPECTEDTESTOUTPUT2).tmp 2; \
-        touch $(TEST2)
-$(TEST3): $(TESTOUTPUT3)
-	@-../simplify_logging_lines $(TESTOUTPUT3) $(TESTOUTPUT3).tmp
-	@-../simplify_logging_lines $(EXPECTEDTESTOUTPUT3) $(EXPECTEDTESTOUTPUT3).tmp
-	@-../compare_result_reals $(TESTOUTPUT3).tmp $(EXPECTEDTESTOUTPUT3).tmp 3; \
-        touch $(TEST3)
-$(TEST4): $(TESTOUTPUT4)
-	@-../simplify_logging_lines $(TESTOUTPUT4) $(TESTOUTPUT4).tmp
-	@-../simplify_logging_lines $(EXPECTEDTESTOUTPUT4) $(EXPECTEDTESTOUTPUT4).tmp
-	@-../compare_result_reals $(TESTOUTPUT4).tmp $(EXPECTEDTESTOUTPUT4).tmp 4; \
-        touch $(TEST4)
-$(TEST5): $(TESTOUTPUT5)
-	@-../simplify_logging_lines $(TESTOUTPUT5) $(TESTOUTPUT5).tmp
-	@-../simplify_logging_lines $(EXPECTEDTESTOUTPUT5) $(EXPECTEDTESTOUTPUT5).tmp
-	@-../compare_result_reals $(TESTOUTPUT5).tmp $(EXPECTEDTESTOUTPUT5).tmp 5; \
-        touch $(TEST5)
-$(TEST6): $(TESTOUTPUT6)
-	@-../simplify_logging_lines $(TESTOUTPUT6) $(TESTOUTPUT6).tmp
-	@-../simplify_logging_lines $(EXPECTEDTESTOUTPUT6) $(EXPECTEDTESTOUTPUT6).tmp
-	@-../compare_result_reals $(TESTOUTPUT6).tmp $(EXPECTEDTESTOUTPUT6).tmp 6; \
-        touch $(TEST6)
+$(TEST1A): $(TESTOUTPUT1A)
+	@-../simplify_logging_lines $(TESTOUTPUT1A) $(TESTOUTPUT1A).tmp
+	@-../simplify_logging_lines $(EXPECTEDTESTOUTPUT1A) \
+                                    $(EXPECTEDTESTOUTPUT1A).tmp
+	@-../compare_result_reals $(TESTOUTPUT1A).tmp \
+                                  $(EXPECTEDTESTOUTPUT1A).tmp 1A
+	@-touch $(TEST1A)
+$(TEST1B): $(TESTOUTPUT1B)
+	@-../simplify_logging_lines $(TESTOUTPUT1B) $(TESTOUTPUT1B).tmp
+	@-../simplify_logging_lines $(EXPECTEDTESTOUTPUT1B) \
+                                    $(EXPECTEDTESTOUTPUT1B).tmp
+	@-../compare_result_reals $(TESTOUTPUT1B).tmp \
+                                  $(EXPECTEDTESTOUTPUT1B).tmp 1B
+	@-touch $(TEST1B)
+$(TEST1C): $(TESTOUTPUT1C)
+	@-../simplify_logging_lines $(TESTOUTPUT1C) $(TESTOUTPUT1C).tmp
+	@-../simplify_logging_lines $(EXPECTEDTESTOUTPUT1C) \
+                                    $(EXPECTEDTESTOUTPUT1C).tmp
+	@-../compare_result_reals $(TESTOUTPUT1C).tmp \
+                                  $(EXPECTEDTESTOUTPUT1C).tmp 1C
+	@-touch $(TEST1C)
+$(TEST1D): $(TESTOUTPUT1D)
+	@-../simplify_logging_lines $(TESTOUTPUT1D) $(TESTOUTPUT1D).tmp
+	@-../simplify_logging_lines $(EXPECTEDTESTOUTPUT1D) \
+                                    $(EXPECTEDTESTOUTPUT1D).tmp
+	@-../compare_result_reals $(TESTOUTPUT1D).tmp \
+                                  $(EXPECTEDTESTOUTPUT1D).tmp 1D
+	@-touch $(TEST1D)
+
+$(TEST2A): $(TESTOUTPUT2A)
+	@-../simplify_logging_lines $(TESTOUTPUT2A) $(TESTOUTPUT2A).tmp
+	@-../simplify_logging_lines $(EXPECTEDTESTOUTPUT2A) \
+                                    $(EXPECTEDTESTOUTPUT2A).tmp
+	@-../compare_result_reals $(TESTOUTPUT2A).tmp \
+                                  $(EXPECTEDTESTOUTPUT2A).tmp 2A
+	@-touch $(TEST2A)
+$(TEST2B): $(TESTOUTPUT2B)
+	@-../simplify_logging_lines $(TESTOUTPUT2B) $(TESTOUTPUT2B).tmp
+	@-../simplify_logging_lines $(EXPECTEDTESTOUTPUT2B) \
+                                    $(EXPECTEDTESTOUTPUT2B).tmp
+	@-../compare_result_reals $(TESTOUTPUT2B).tmp \
+                                  $(EXPECTEDTESTOUTPUT2B).tmp 2B
+	@-touch $(TEST2B)
+$(TEST2C): $(TESTOUTPUT2C)
+	@-../simplify_logging_lines $(TESTOUTPUT2C) $(TESTOUTPUT2C).tmp
+	@-../simplify_logging_lines $(EXPECTEDTESTOUTPUT2C) \
+                                    $(EXPECTEDTESTOUTPUT2C).tmp
+	@-../compare_result_reals $(TESTOUTPUT2C).tmp \
+                                  $(EXPECTEDTESTOUTPUT2C).tmp 2C
+	@-touch $(TEST2C)
+$(TEST2D): $(TESTOUTPUT2D)
+	@-../simplify_logging_lines $(TESTOUTPUT2D) $(TESTOUTPUT2D).tmp
+	@-../simplify_logging_lines $(EXPECTEDTESTOUTPUT2D) \
+                                    $(EXPECTEDTESTOUTPUT2D).tmp
+	@-../compare_result_reals $(TESTOUTPUT2D).tmp \
+                                  $(EXPECTEDTESTOUTPUT2D).tmp 2D
+	@-touch $(TEST2D)
+
+$(TEST3A): $(TESTOUTPUT3A)
+	@-../simplify_logging_lines $(TESTOUTPUT3A) $(TESTOUTPUT3A).tmp
+	@-../simplify_logging_lines $(EXPECTEDTESTOUTPUT3A) \
+                                    $(EXPECTEDTESTOUTPUT3A).tmp
+	@-../compare_result_reals $(TESTOUTPUT3A).tmp \
+                                  $(EXPECTEDTESTOUTPUT3A).tmp 3A
+	@-touch $(TEST3A)
+$(TEST3B): $(TESTOUTPUT3B)
+	@-../simplify_logging_lines $(TESTOUTPUT3B) $(TESTOUTPUT3B).tmp
+	@-../simplify_logging_lines $(EXPECTEDTESTOUTPUT3B) \
+                                    $(EXPECTEDTESTOUTPUT3B).tmp
+	@-../compare_result_reals $(TESTOUTPUT3B).tmp \
+                                  $(EXPECTEDTESTOUTPUT3B).tmp 3B
+	@-touch $(TEST3B)
+$(TEST3C): $(TESTOUTPUT3C)
+	@-../simplify_logging_lines $(TESTOUTPUT3C) $(TESTOUTPUT3C).tmp
+	@-../simplify_logging_lines $(EXPECTEDTESTOUTPUT3C) \
+                                    $(EXPECTEDTESTOUTPUT3C).tmp
+	@-../compare_result_reals $(TESTOUTPUT3C).tmp \
+                                  $(EXPECTEDTESTOUTPUT3C).tmp 3C
+	@-touch $(TEST3C)
+$(TEST3D): $(TESTOUTPUT3D)
+	@-../simplify_logging_lines $(TESTOUTPUT3D) $(TESTOUTPUT3D).tmp
+	@-../simplify_logging_lines $(EXPECTEDTESTOUTPUT3D) \
+                                    $(EXPECTEDTESTOUTPUT3D).tmp
+	@-../compare_result_reals $(TESTOUTPUT3D).tmp \
+                                  $(EXPECTEDTESTOUTPUT3D).tmp 3D
+	@-touch $(TEST3D)
 
 #--------------------------------------------------------------------
 # execute the executable to be tested
 #--------------------------------------------------------------------
-$(TESTOUTPUT1): $(EXECUTABLE1) $(DATAFILE1)
+$(TESTOUTPUT1A): $(EXECUTABLE1) $(DATAFILE1)
 	@$(LN) $(LNFLAGS) $(DATAFILE1) $(DATAFILE)
-	@-./$(EXECUTABLE1) $(FLAGS_L1B)      > $(TESTOUTPUT1)
-$(TESTOUTPUT2): $(EXECUTABLE1) $(DATAFILE1)
+	@-./$(EXECUTABLE1) $(FLAGS_A) > $(TESTOUTPUT1A)
+$(TESTOUTPUT1B): $(EXECUTABLE1) $(DATAFILE1)
 	@$(LN) $(LNFLAGS) $(DATAFILE1) $(DATAFILE)
-	@-./$(EXECUTABLE1) $(FLAGS_Mie_Rayl) > $(TESTOUTPUT2)
-$(TESTOUTPUT3): $(EXECUTABLE1) $(DATAFILE1)
+	@-./$(EXECUTABLE1) $(FLAGS_B) > $(TESTOUTPUT1B)
+$(TESTOUTPUT1C): $(EXECUTABLE1) $(DATAFILE1)
 	@$(LN) $(LNFLAGS) $(DATAFILE1) $(DATAFILE)
-	@-./$(EXECUTABLE1) $(FLAGS_Combine)  > $(TESTOUTPUT3)
-$(TESTOUTPUT4): $(EXECUTABLE1) $(DATAFILE2)
+	@-./$(EXECUTABLE1) $(FLAGS_C) > $(TESTOUTPUT1C)
+$(TESTOUTPUT1D): $(EXECUTABLE1) $(DATAFILE1)
+	@$(LN) $(LNFLAGS) $(DATAFILE1) $(DATAFILE)
+	@-./$(EXECUTABLE1) $(FLAGS_D) > $(TESTOUTPUT1D)
+
+$(TESTOUTPUT2A): $(EXECUTABLE1) $(DATAFILE2)
 	@$(LN) $(LNFLAGS) $(DATAFILE2) $(DATAFILE)
-	@-./$(EXECUTABLE1) $(FLAGS_L1B)      > $(TESTOUTPUT4)
-$(TESTOUTPUT5): $(EXECUTABLE1) $(DATAFILE2)
+	@-./$(EXECUTABLE1) $(FLAGS_A) > $(TESTOUTPUT2A)
+$(TESTOUTPUT2B): $(EXECUTABLE1) $(DATAFILE2)
 	@$(LN) $(LNFLAGS) $(DATAFILE2) $(DATAFILE)
-	@-./$(EXECUTABLE1) $(FLAGS_Mie_Rayl) > $(TESTOUTPUT5)
-$(TESTOUTPUT6): $(EXECUTABLE1) $(DATAFILE2)
+	@-./$(EXECUTABLE1) $(FLAGS_B) > $(TESTOUTPUT2B)
+$(TESTOUTPUT2C): $(EXECUTABLE1) $(DATAFILE2)
 	@$(LN) $(LNFLAGS) $(DATAFILE2) $(DATAFILE)
-	@-./$(EXECUTABLE1) $(FLAGS_Combine)  > $(TESTOUTPUT6)
+	@-./$(EXECUTABLE1) $(FLAGS_C) > $(TESTOUTPUT2C)
+$(TESTOUTPUT2D): $(EXECUTABLE1) $(DATAFILE2)
+	@$(LN) $(LNFLAGS) $(DATAFILE2) $(DATAFILE)
+	@-./$(EXECUTABLE1) $(FLAGS_D) > $(TESTOUTPUT2D)
+
+$(TESTOUTPUT3A): $(EXECUTABLE1) $(DATAFILE3)
+	@$(LN) $(LNFLAGS) $(DATAFILE3) $(DATAFILE)
+	@-./$(EXECUTABLE1) $(FLAGS_A) > $(TESTOUTPUT3A)
+$(TESTOUTPUT3B): $(EXECUTABLE1) $(DATAFILE3)
+	@$(LN) $(LNFLAGS) $(DATAFILE3) $(DATAFILE)
+	@-./$(EXECUTABLE1) $(FLAGS_B) > $(TESTOUTPUT3B)
+$(TESTOUTPUT3C): $(EXECUTABLE1) $(DATAFILE3)
+	@$(LN) $(LNFLAGS) $(DATAFILE3) $(DATAFILE)
+	@-./$(EXECUTABLE1) $(FLAGS_C) > $(TESTOUTPUT3C)
+$(TESTOUTPUT3D): $(EXECUTABLE1) $(DATAFILE3)
+	@$(LN) $(LNFLAGS) $(DATAFILE3) $(DATAFILE)
+	@-./$(EXECUTABLE1) $(FLAGS_D) > $(TESTOUTPUT3D)
 
 #--------------------------------------------------------------------
 # make a symlink to the executable and datafiles
@@ -116,18 +225,27 @@ $(DATAFILE1):
 $(DATAFILE2):
 	@-../check_datafile_exists $(DATADIR)$(DATAFILE2)
 	@$(LN) $(LNFLAGS) $(DATADIR)$(DATAFILE2) $(DATAFILE2)
+$(DATAFILE3):
+	@-../check_datafile_exists $(DATADIR)$(DATAFILE3)
+	@$(LN) $(LNFLAGS) $(DATADIR)$(DATAFILE3) $(DATAFILE3)
 
 #--------------------------------------------------------------------
 # some code to clean up 
 #--------------------------------------------------------------------
 .PHONY : clean
 clean:
-	@$(RM) $(RMFLAGS) $(TESTOUTPUT1)  $(TESTOUTPUT2)
-	@$(RM) $(RMFLAGS) $(TESTOUTPUT3)  $(TESTOUTPUT4)
-	@$(RM) $(RMFLAGS) $(TESTOUTPUT5)  $(TESTOUTPUT6)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT1A) $(TESTOUTPUT1B)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT1C) $(TESTOUTPUT1D)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT2A) $(TESTOUTPUT2B)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT2C) $(TESTOUTPUT2D)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT3A) $(TESTOUTPUT3B)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT3C) $(TESTOUTPUT3D)
 	@$(RM) $(RMFLAGS) $(DATAFILE)
-	@$(RM) $(RMFLAGS) $(DATAFILE1) $(DATAFILE2)
+	@$(RM) $(RMFLAGS) $(DATAFILE1) $(DATAFILE2) $(DATAFILE3)
 	@$(RM) $(RMFLAGS) $(EXECUTABLE1)
-	@$(RM) $(RMFLAGS) $(TEST1) $(TEST2) $(TEST3)
-	@$(RM) $(RMFLAGS) $(TEST4) $(TEST5) $(TEST6)
+	@$(RM) $(RMFLAGS) *.tmp
+	@$(RM) $(RMFLAGS) $(TEST1A) $(TEST1B) $(TEST1C) $(TEST1D)
+	@$(RM) $(RMFLAGS) $(TEST2A) $(TEST2B) $(TEST2C) $(TEST2D)
+	@$(RM) $(RMFLAGS) $(TEST3A) $(TEST3B) $(TEST3C) $(TEST3D)
+
 #--------------------------------------------------------------------

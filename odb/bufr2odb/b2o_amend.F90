@@ -46,12 +46,12 @@ subroutine b2o_amend_odb_codes(handle)
     opened = .false.
     do j = 1, rows
 
-        bufrtype = hdr(j,i_bufrtype)
-        subtype = hdr(j,i_subtype)
-        obstype = hdr(j,i_obstype)
-        codetype = hdr(j,i_codetype)
-        groupid = hdr(j,i_groupid)
-        reportype = hdr(j,i_reportype)
+        bufrtype = int(hdr(j,i_bufrtype))
+        subtype = int(hdr(j,i_subtype))
+        obstype = int(hdr(j,i_obstype))
+        codetype = int(hdr(j,i_codetype))
+        groupid = int(hdr(j,i_groupid))
+        reportype = int(hdr(j,i_reportype))
 
         if (bufrtype == ODB_MISSING_INT) bufrtype = handle%ksec1(6)
         if (subtype == ODB_MISSING_INT) subtype = handle%ksec1(7)
@@ -101,8 +101,8 @@ subroutine b2o_amend_odb_codes(handle)
         end if
 
         if (has_sat_table) then
-            sensor = hdr(j,i_sensor)
-            satid = sat(j,k_satid)
+            sensor = int(hdr(j,i_sensor))
+            satid = int(sat(j,k_satid))
         else
             sensor = ODB_MISSING_INT
             satid = ODB_MISSING_INT
@@ -181,7 +181,7 @@ subroutine b2o_amend_sequence_number(handle)
     type(b2o_handle_t), intent(inout), target :: handle
     type(b2o_context_t), pointer :: context
     type(b2o_table_t), pointer :: table
-    integer(kind=b2o_int) :: i, seqno, seqno_offset
+    integer(kind=b2o_int) :: i, seqno_offset
     real(kind=b2o_double) :: hook_handle
     character(len=*), parameter :: hook_label = "b2o_amend_sequence_number"
 
@@ -258,7 +258,6 @@ subroutine b2o_amend_subset_number(handle)
     implicit none
     type(b2o_handle_t), intent(inout) :: handle
     type(b2o_table_t), pointer :: table
-    integer(kind=b2o_int) :: subsetno
     integer(kind=b2o_int) :: i
     logical :: already_set
     real(kind=b2o_double) :: hook_handle

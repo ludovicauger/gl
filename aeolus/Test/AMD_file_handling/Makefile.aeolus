@@ -5,7 +5,7 @@
 #                                                      #
 #    Written by:  Jos de Kloe/David Tan                #
 #    created:     03-Feb-2006                          #
-#    last change: 09-Jun-2015                          #
+#    last change: 18-Jan-2016                          #
 #------------------------------------------------------#
 
 
@@ -60,16 +60,16 @@ INPUTDIR  = ../../input_rpt/
 # note that the new testprogram ConvertKnmiAscToAMD may generate outputfiles
 # with exactly the same names, so I will rename them to be
 # able to distinghuish between them
-OUTPUTFILE1 = AE_TEST_AUX_MET_12_20160306T210000_20160307T090000_0001
+OUTPUTFILE1 = AE_OPER_AUX_MET_12_20160306T210000_20160307T090000_0001
 OUTPUTFILE1HDR = $(OUTPUTFILE1).HDR
 OUTPUTFILE1DBL = $(OUTPUTFILE1).DBL
 # test 2 has no output files
-OUTPUTFILE3 = AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001
+OUTPUTFILE3 = AE_OPER_AUX_MET_12_20041201T000000_20041201T003000_0001
 OUTPUTFILE3HDR = $(OUTPUTFILE3).HDR
 OUTPUTFILE3DBL = $(OUTPUTFILE3).DBL
 OUTPUTFILE4 = knmi_file_test4.asc
 OUTPUTFILE5 = $(OUTPUTFILE1).TXT
-OUTPUTFILE6 = AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001
+OUTPUTFILE6 = AE_OPER_AUX_MET_12_20041201T000000_20041201T003000_0001
 OUTPUTFILE6HDR = $(OUTPUTFILE6).HDR
 OUTPUTFILE6DBL = $(OUTPUTFILE6).DBL
 OUTPUTFILE6TXT = $(OUTPUTFILE6).TXT
@@ -250,7 +250,7 @@ $(TEST5A): $(OUTPUTFILE5).test5
 	@cat $(EXPECTEDOUTPUTFILE5) | \
              grep -v Creation_Date | \
              grep -v Proc_Time > $(EXPECTEDOUTPUTFILE5).tmp
-	@../compare_result $(OUTPUTFILE5).tmp \
+	@../compare_result_reals $(OUTPUTFILE5).tmp \
             $(EXPECTEDOUTPUTFILE5).tmp 5A; touch $(TEST5A)
 
 # Testing for creation of EE file by running the ConvertKnmiAscToAMD tool
@@ -278,7 +278,7 @@ $(TEST6E): $(OUTPUTFILE6TXT).test6c
 	@cat $(EXPECTEDOUTPUTFILE6TXT).test6c | \
              grep -v Creation_Date | \
              grep -v Proc_Time > $(EXPECTEDOUTPUTFILE6TXT).tmp
-	@../compare_result $(OUTPUTFILE6TXT).tmp \
+	@../compare_result_reals $(OUTPUTFILE6TXT).tmp \
             $(EXPECTEDOUTPUTFILE6TXT).tmp 6E; touch $(TEST6E)
 
 # check the produced ascii TXT file
@@ -290,7 +290,7 @@ $(TEST6F): $(OUTPUTFILE6TXT).test6d
 	@cat $(EXPECTEDOUTPUTFILE6TXT).test6d | \
              grep -v Creation_Date | \
              grep -v Proc_Time > $(EXPECTEDOUTPUTFILE6TXT).tmp
-	@../compare_result $(OUTPUTFILE6TXT).tmp \
+	@../compare_result_reals $(OUTPUTFILE6TXT).tmp \
             $(EXPECTEDOUTPUTFILE6TXT).tmp 6F; touch $(TEST6F)
 
 #--------------------------------------------------------------------

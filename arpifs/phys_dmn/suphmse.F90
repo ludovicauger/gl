@@ -79,8 +79,8 @@ USE YOMMP0    ,ONLY : MYPROC
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT)   :: YDGEOMETRY
-INTEGER(KIND=JPIM),INTENT(IN)   :: KULOUT
+TYPE(GEOMETRY)    ,INTENT(IN)    :: YDGEOMETRY
+INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT
 
 !     ------------------------------------------------------------------
 

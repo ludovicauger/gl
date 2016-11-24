@@ -23,31 +23,39 @@ end type
 type AllMappings
     Type(Mapping), pointer :: Entries(:)
     integer :: mdi=-1
+  contains
+    procedure              :: print
 end type
 
 Type(AllMappings), save :: CodeMappings
 
 contains
 
+subroutine print(this)
+        implicit none
+   class(AllMappings), intent(in)  :: this
+   integer(kind=4)                 :: i
+
+   do i=1,size(this%Entries)
+      write(0,*) 'Entry: ',this%Entries(i)%reportype,this%Entries(i)%groupid, &
+                         & this%Entries(i)%satid,this%Entries(i)%bufrtype,    &
+                         & this%Entries(i)%subtype,this%Entries(i)%obstype,   &
+                         & this%Entries(i)%codetype,this%Entries(i)%sensor,   &
+                         & this%Entries(i)%satinst,this%Entries(i)%accumulation_length
+   enddo
+end subroutine print
+
+
 
 subroutine load_config_if_required() 
     implicit none
 
     character(len=128) :: config_filename
-    character(len=128) :: config_path
-    character(len=50) :: xdata
-    character(len=50) :: ifs_cycle
-    integer :: length, status
 
     ! Check if CodeMappings data structure has already been filled with data
     ! if CodeMappings not yet filled, then load data from the config file
     if (.not.associated(CodeMappings%Entries)) then
-        ! NOTE: This is a workaround for CRAY compiler which limits the length
-        ! of variable names to 15 characters.
-        call get_environment_variable("ODBCODEMAPPINGS", config_filename)
-        if (len_trim(config_filename) == 0) then 
-            call get_environment_variable("ODB_CODE_MAPPINGS", config_filename)
-        end if
+        call get_environment_variable("ODB_CODE_MAPPINGS", config_filename)
         call load_report_type_mappings_from_config(config_filename)
     end if
 
@@ -229,7 +237,6 @@ subroutine find_reportype(groupid, satid, bufrtype,subtype,obstype,&
     integer(kind=4) :: n_matches
     integer(kind=4) :: product_type
     integer(kind=4) :: accumulation_length
-    integer(kind=4) :: big_value
     logical :: satemKind = .False.
     logical :: satobKind = .False.
     logical :: conventionalKind = .False.
@@ -374,15 +381,16 @@ function count_lines_in_file(file_handle) result(n_lines)
     implicit none
 
     integer(kind=4), intent(in) :: file_handle
-    integer(kind=4) :: RetCode
-    integer(kind=4) :: n_lines
-
+    integer(kind=4)             :: RetCode
+    integer(kind=4)             :: n_lines
+    character(len=256)          :: line
     n_lines = 0
-    LineCount: do 
-        read(file_handle,*, iostat = RetCode)
+    do
+        read(file_handle,'(A)', iostat = RetCode) line
         if (RetCode < 0) exit
+        if (trim(line) == "") cycle
         n_lines = n_lines + 1
-    end do LineCount
+    end do
 
     rewind(file_handle)
 
@@ -394,27 +402,17 @@ subroutine load_report_type_mappings_from_config(config_filename)
 
     character(len=*), intent(in) :: config_filename
 
-    integer(kind=4) :: i
-    integer(kind=4) :: file_handle
-    integer(kind=4) :: n_mappings
-    integer(kind=4) :: n_lines
-    integer(kind=4) :: sensor
-    integer(kind=4) :: satid
-    integer(kind=4) :: bufrtype
-    integer(kind=4) :: subtype
-    integer(kind=4) :: obstype
-    integer(kind=4) :: codetype
-    integer(kind=4) :: accumulation_length
-    integer(kind=4) :: groupid
-    integer(kind=4) :: reportype
-    integer(kind=4) :: satinst
-    integer(kind=4) :: RetCode
-    integer(kind=4) :: default_value
-    real(kind=jprb) :: hook_handle
-    character(len=128), parameter :: hook_label = &
-        & "odbmap_reportype:load_repor_type_mappings_from_config"
-
-    if (lhook) call dr_hook(hook_label, 0, hook_handle)
+    integer(kind=4)    :: i
+    integer(kind=4)    :: file_handle
+    integer(kind=4)    :: n_mappings
+    integer(kind=4)    :: n_lines
+    integer(kind=4)    :: RetCode
+    integer(kind=4)    :: default_value
+    integer(kind=4)    :: inext,inext_a,inext_b
+    integer(kind=4)    :: jcol
+    integer(kind=4)    :: ncols
+    character(len=256) :: line
+    character(len=1)   :: delimiter_old,delimiter_new
 
     default_value = CodeMappings%mdi
 
@@ -433,36 +431,63 @@ subroutine load_report_type_mappings_from_config(config_filename)
 
     allocate(CodeMappings%Entries(n_mappings))
 
-    ReadLoop: do i = 0,n_mappings
+    do i = 0,n_mappings
+        ! Safety check
+        if(i > size(CodeMappings%Entries))then
+           write(0,*) 'ERROR : config file : ',trim(config_filename)
+           call abor1("Error: odbmap_reportype - something has gone wrong parsing the config file")
+        endif
+
         if (i==0) then
             ! Ignore the first line - contains column headings, no data.
             read(file_handle,*)
         else
 
-            ! Read columns from file
-            read(file_handle,*,iostat=RetCode) reportype, groupid, bufrtype, subtype, obstype,&
-                     & codetype, sensor, satinst, satid, accumulation_length
+            ! Read line from file
+            read(file_handle,'(A)',iostat=RetCode) line
 
-            if ( RetCode == -1) exit ReadLoop ! End of file
+            if ( RetCode == -1) exit ! Detect end of file
+            if (trim(line) == "") cycle ! Ignore empty lines
 
-            if ( RetCode == 0 ) then
-                CodeMappings%Entries(i)%sensor = sensor
-                CodeMappings%Entries(i)%satid = satid
-                CodeMappings%Entries(i)%bufrtype = bufrtype
-                CodeMappings%Entries(i)%subtype = subtype
-                CodeMappings%Entries(i)%obstype = obstype
-                CodeMappings%Entries(i)%codetype = codetype
-                CodeMappings%Entries(i)%accumulation_length = accumulation_length
-                CodeMappings%Entries(i)%groupid = groupid
-                CodeMappings%Entries(i)%reportype = reportype
-                CodeMappings%Entries(i)%satinst = satinst
-            end if
+            ! Extract delimited data
+            delimiter_old = ","
+            delimiter_new = ";"
+
+            ncols = 10
+            do jcol=1,ncols
+                inext_a = index(line,delimiter_old)
+                inext_b = index(line,delimiter_new)
+                inext = max(inext_a,inext_b)
+
+                select case(jcol)
+                    case(1)
+                        read(line(1:inext-1),'(i10)') CodeMappings%Entries(i)%reportype
+                    case(2)
+                        read(line(1:inext-1),'(i10)') CodeMappings%Entries(i)%groupid
+                    case(3)
+                        read(line(1:inext-1),'(i10)') CodeMappings%Entries(i)%bufrtype
+                    case(4)
+                        read(line(1:inext-1),'(i10)') CodeMappings%Entries(i)%subtype
+                    case(5)
+                        read(line(1:inext-1),'(i10)') CodeMappings%Entries(i)%obstype
+                    case(6)
+                        read(line(1:inext-1),'(i10)') CodeMappings%Entries(i)%codetype
+                    case(7)
+                        read(line(1:inext-1),'(i10)') CodeMappings%Entries(i)%sensor
+                    case(8)
+                        read(line(1:inext-1),'(i10)') CodeMappings%Entries(i)%satinst
+                    case(9)
+                        read(line(1:inext-1),'(i10)') CodeMappings%Entries(i)%satid
+                    case(10)
+                        if(inext == 0) inext = len_trim(line)+1
+                        read(line(1:inext-1),'(i10)') CodeMappings%Entries(i)%accumulation_length
+                end select
+                line = trim(line(inext+1:))
+            enddo
         end if
-    end do ReadLoop
-  
-    close(file_handle)
+    end do
 
-    if (lhook) call dr_hook(hook_label, 1, hook_handle)
+    close(file_handle)
 
 end subroutine load_report_type_mappings_from_config
 

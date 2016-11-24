@@ -18,4 +18,5 @@ CREATE VIEW obsort_conv_body AS
 	  OR ($all = 0 AND report_status.active@hdr = 1 AND datum_status.active@body = 1) )
      AND ( groupid = 17 OR obstype IN ($synop,$airep,$dribu,$temp,$pilot,$paob) ) //IFS OR AAA-H
      AND  paral($pe, target)
+     ORDERBY seqno
 ;

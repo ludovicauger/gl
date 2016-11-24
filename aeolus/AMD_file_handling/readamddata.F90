@@ -52,6 +52,7 @@ module ReadAMDdata
   !                         remove all testprints, since now a user
   !                         should use AsciiWrite in stead.
   ! 08-Jul-2015 J. de Kloe  add cross_check_fh_mph_datetimes
+  ! 19-Nov-2015 J. de Kloe  change log levels as suggested by PDGS
   !
   !  #]
   !  #[ Modules used:
@@ -166,6 +167,8 @@ contains
        IF (ReadAll) do_ReadHeaders = .true.
     END IF
 
+    call logmsg(log_progress,"reading AMD datafile: "//trim(filename))
+    
     IF (do_ReadHeaders) THEN
        ! needs to be called just once per set of HDR/DBL files
        call ReadAMDfile_HDR(AMD_Headers, filename_hdr, error_flag)
@@ -179,6 +182,9 @@ contains
          ReadGeoloc_offnadir, ReadGeoloc_nadir, &
          ReadMet_offnadir   , ReadMet_nadir )
     IF (error_flag .ne. no_error) return
+
+    call logmsg(log_progress,"done with reading AMD datafile: "//&
+                trim(filename))
 
     return
 
@@ -212,8 +218,6 @@ contains
        error_flag = error_programming
        return
     END IF
-
-    call logmsg(log_info,"reading data from AMD header file: "//trim(filename_hdr))
 
     nullify(xml_tree)
     call xml_load_file(filename_hdr, xml_tree, error_flag)
@@ -267,9 +271,6 @@ contains
                    trim(schemaversion)//". This input file may "//&
                    "not be compatible with the current software!")
     end if
-
-    call logmsg(log_debug,"ReadAMDfile_HDR: the xml file was "//&
-                          "successfully read")
 
     !------------------------------
     ! copying the FH XML elements
@@ -683,8 +684,8 @@ contains
           return
        END IF
 
-       call logmsg(log_info,&
-       "done reading AMD%Geoloc_ADS_off_nadir")
+       call logmsg(log_progress,&
+                   "done reading AMD%Geoloc_ADS_off_nadir")
 
        !  #]
     END IF ! do_ReadGeoloc_offnadir
@@ -740,7 +741,7 @@ contains
           return
        END IF
 
-       call logmsg(log_info,"done reading AMD%Geoloc_ADS_nadir")
+       call logmsg(log_progress, "done reading AMD%Geoloc_ADS_nadir")
 
        !  #]
     END IF ! do_ReadGeoloc_nadir
@@ -798,7 +799,7 @@ contains
           return
        END IF
 
-       call logmsg(log_info,"done reading AMD%Met_MDS_off_nadir")
+       call logmsg(log_progress, "done reading AMD%Met_MDS_off_nadir")
 
        !  #]
     END IF ! do_ReadMet_offnadir
@@ -858,15 +859,13 @@ contains
           return
        END IF
 
-       call logmsg(log_info,"done reading AMD%Met_MDS_nadir")
+       call logmsg(log_progress, "done reading AMD%Met_MDS_nadir")
 
        !  #]
     END IF ! do_ReadMet_nadir
 
     call CloseDirectBinaryFile(fileunit, error_flag)
     if (error_flag .ne. no_error) return
-
-    call logmsg(log_debug,"done with reading AMD datafile")
 
     return
 
@@ -890,9 +889,9 @@ contains
     integer(IntAl) :: num_AMD_DSR
     integer        :: Num_model_layers
 
-    call logmsg(log_info, &
-    "L2BP_primary: reading aux met data from EE(.hdr, .dbl): "// &
-    trim(NWPfilename))
+    call logmsg(log_progress, &
+                "L2BP_primary: reading aux met data from EE(.hdr, .dbl): "// &
+                trim(NWPfilename))
 
        !  #[ load a proper EE_CFI formatted AMD file
        

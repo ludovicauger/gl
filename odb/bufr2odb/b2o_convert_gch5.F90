@@ -125,13 +125,13 @@ subset_loop: do while (b2o_next_subset(handle))
     body(jobs,j_press) = b2o_get_real(handle, 007004, rank=2*(k-1)+1)
     body(jobs,j_press_rl) = b2o_get_real(handle, 007004, rank=2*(k-1)+2)
     body(jobs,j_obsvalue) = b2o_get_real(handle, 015021, rank=k) &
-          & * (10.0_JPRB ** b2o_get_real(handle, 015021, rank=k, offset=-1))
+          & * (10.0_JPRD ** b2o_get_real(handle, 015021, rank=k, offset=-1))
     body(jobs,j_nlayer) = k
 
     errstat(jobs, m_obs_error) = b2o_get_real(handle, 015021, rank=k, group=2) &
-      & * (10.0_JPRB**b2o_get_real(handle, 015021, offset=-1, rank=k, group=2))
+      & * (10.0_JPRD**b2o_get_real(handle, 015021, offset=-1, rank=k, group=2))
     errstat(jobs, m_obs_ak_error) = b2o_get_real(handle, 015021, rank=k, group=3) &
-      & * (10.0_JPRB**b2o_get_real(handle, 015021, offset=-1, rank=k, group=3))
+      & * (10.0_JPRD**b2o_get_real(handle, 015021, offset=-1, rank=k, group=3))
 
     if (n_ak_levels /= b2o_get_int(handle, 015043)) then
        call b2o_log(handle, B2O_WARNING, &
@@ -147,12 +147,18 @@ subset_loop: do while (b2o_next_subset(handle))
       ak_value = b2o_get_real(handle, 015044, rank=irank_ak)
       ak_pressure = b2o_get_real(handle, 015044, rank=irank_ak, offset=-1)
 
-      ap_ak_value = b2o_get_real(handle, 015008, rank=iak)
-      ap_ak_scale = b2o_get_real(handle, 015008, rank=iak, offset=-1)
+      if (iak == 1) then
+        ! NOTE: rank=1 values cannot be retrieved normaly (bug in buubox?)
+        ap_ak_value = b2o_get_real(handle, 015008, rank=iak+1, offset=-4)
+        ap_ak_scale = b2o_get_int(handle, 015008, rank=iak+1, offset=-1-4)
+      else
+        ap_ak_value = b2o_get_real(handle, 015008, rank=iak)
+        ap_ak_scale = b2o_get_int(handle, 015008, rank=iak, offset=-1)
+      endif
 
       resat_ak(jobs,idx_resat_ak%m_pak(iak)) = ak_pressure
       resat_ak(jobs,idx_resat_ak%m_wak(iak)) = ak_value
-      resat_ak(jobs,idx_resat_ak%m_apak(iak)) = ap_ak_value * (10.0_JPRB ** ap_ak_scale)
+      resat_ak(jobs,idx_resat_ak%m_apak(iak)) = ap_ak_value * (10.0_JPRD ** ap_ak_scale)
     end do
 
   end do level_loop

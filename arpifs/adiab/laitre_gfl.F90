@@ -60,6 +60,8 @@ SUBROUTINE LAITRE_GFL(YDGEOMETRY,KGFL,KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFL
 !   F. Vana   13-Feb-2014  Distinguish SLHD for momentum and heat variables.
 !   M. Diamantakis (Feb 2014): - introduce new QM interpol limiter
 !                              - make code independent on use of mass fixer type
+!   M. Diamantakis (Feb 2016): - introduce new LQML3D interpol limiter
+!                              - improve efficiency of LQM3D
 ! End Modifications
 !   -----------------------------------------------------------------------
 
@@ -72,7 +74,7 @@ USE INTDYNSL_MOD,ONLY : YYTRSCAW ,YYTLSCAW
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT)    :: YDGEOMETRY
+TYPE(GEOMETRY)    ,INTENT(IN)    :: YDGEOMETRY
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGFL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KASLB1
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
@@ -100,6 +102,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "laihvt.intfb.h"
 #include "laitvspcqm.intfb.h"
 #include "laitri.intfb.h"
+#include "laitriqm3d.intfb.h"
 #include "laqmlimiter.intfb.h"
 
 !   -----------------------------------------------------------------------
@@ -264,14 +267,21 @@ ELSEIF (CDINT == 'LAITVSPCQM  ') THEN
 
 ELSEIF (CDINT == 'LAITQM3D    ') THEN
 
-  ! Lagrange cubic polynomial, quasi-monotonic
-  CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX, 0,&
+  ! Lagrange cubic polynomial, quasi-monotonic, 3D Bermejo & Staniforth limiter
+  CALL LAITRIQM3D(YDGEOMETRY%YRVETA,KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX, 2,&
     & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PRSCAW(1,1,YYTRSCAW%M_WCLA(KWK)),&
     & PLSCAW(1,1,YYTLSCAW%M_WDLO),PRSCAW(1,1,YYTRSCAW%M_WCLO(KWK)),&
-    & KL0,PRSCAW(1,1,YYTRSCAW%M_WVINTW),&
+    & KL0,PRSCAW(1,1,YYTRSCAW%M_WVINTW),PLSCAW(1,1,YYTLSCAW%M_WDVER),&
     & PXSL,POUT)
 
-  CALL LAQMLIMITER(YDGEOMETRY%YRVETA,KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,KL0,PXSL,POUT)
+ELSEIF (CDINT == 'LAITQML3D   ') THEN
+
+  ! Lagrange cubic polynomial, quasi-monotonic, 3D linear interp limiter
+  CALL LAITRIQM3D(YDGEOMETRY%YRVETA,KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX, 1, &
+    & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PRSCAW(1,1,YYTRSCAW%M_WCLA(KWK)), &
+    & PLSCAW(1,1,YYTLSCAW%M_WDLO),PRSCAW(1,1,YYTRSCAW%M_WCLO(KWK)), &
+    & KL0,PRSCAW(1,1,YYTRSCAW%M_WVINTW),PLSCAW(1,1,YYTLSCAW%M_WDVER), &
+    & PXSL,POUT)
 
 ELSEIF (CDINT == 'LAITQM      ') THEN
 

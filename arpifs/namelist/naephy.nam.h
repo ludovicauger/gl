@@ -21,7 +21,7 @@ NAMELIST/NAEPHY/&
  &,     LEMWAVE, LECLIPQT0, LECLIPCLDT0, LDUCTDIA &
  &,     LEGBRAD, NPRACCL, LERAINGG, LESMOS &
  &,     RNORTHML,RSOUTHML,REASTML,RWESTML,INVML &
- &,     RCIMIN
+ &,     RCIMIN, LELIGHT, NLIMODE
 !     -----------------------------------------------------------------
 
 

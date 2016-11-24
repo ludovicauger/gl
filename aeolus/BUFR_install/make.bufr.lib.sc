@@ -30,7 +30,9 @@
 # 16-Apr-2014 J. de Kloe  assure files are writable before overwriting them   #
 # 22-Apr-2014 J. de Kloe  add check to ensure path contains no spaces         #
 # 03-Nov-2014 J. de Kloe  add 2 echo statements                               #
-#                                                                             #
+# 09-Aug-2016 J. de Kloe  disable 2 workarounds that where specific           #
+#                         for bufrdc_000400 and add a new workaround needed   #
+#                         to fix a bug in the bufrdc_000409/test.sh script    #
 #-----------------------------------------------------------------------------#
 
 . ../Systemsettings
@@ -110,18 +112,39 @@ find ${bufrlibdir} -type d -exec chmod a+x {} \;
 #\rm -rf ${bufrlibdir}/tables_tools
 
 #-----------------------------------------------------------------------------#
-# Patch a check script that points to /usr/bin/sh in stead of /bin/sh         #
+# Patch the test.sh script to point to the proer BUFR_TABLES dir
 #-----------------------------------------------------------------------------#
 
-scr_file=bufrdc_000400/tables_tools/check_tables.sh
+scr_file=bufrdc_000409/test.sh
 echo "Patching file: ${scr_file}"
 if test -s ${scr_file}.orig ; then
   chmod 755 ${scr_file}.orig
 fi
 mv ${scr_file} ${scr_file}.orig
-echo "#!/bin/sh" > ${scr_file}
-cat ${scr_file}.orig >> ${scr_file}
+cat ${scr_file}.orig | \
+    sed -e "s/BUFR_TABLES=\/var/#BUFR_TABLES=\/var/g" | \
+    sed -e "s/set -ex/#set -ex/g" > ${scr_file}
 chmod 755 ${scr_file}
+
+# NOTE: \ls bufrdc_000400/*/*.sh | xargs head -1
+# shows that there are also 2 ksh scripts that point to 
+# #!/usr/bin/ksh in stead of #!/bin/ksh
+# if these are also probl
+#-----------------------------------------------------------------------------#
+# Patch a check script that points to /usr/bin/sh in stead of /bin/sh         #
+#-----------------------------------------------------------------------------#
+
+# NO LONGER NEEDED WORKAROUND
+
+#scr_file=bufrdc_000400/tables_tools/check_tables.sh
+#echo "Patching file: ${scr_file}"
+#if test -s ${scr_file}.orig ; then
+#  chmod 755 ${scr_file}.orig
+#fi
+#mv ${scr_file} ${scr_file}.orig
+#echo "#!/bin/sh" > ${scr_file}
+#cat ${scr_file}.orig >> ${scr_file}
+#chmod 755 ${scr_file}
 
 # NOTE: \ls bufrdc_000400/*/*.sh | xargs head -1
 # shows that there are also 2 ksh scripts that point to 
@@ -132,17 +155,19 @@ chmod 755 ${scr_file}
 # Patch fortran synop2bufr code to remove an octal bug that triggers g95      #
 #-----------------------------------------------------------------------------#
 
+# NO LONGER NEEDED WORKAROUND
+
 # the sed expression searches for:   '[digits]'O
 # and replaces this with:            O'[digits]'
 
-f_file=bufrdc_000400/synop2bufr/synop2bufr.f
-echo "Patching file: ${f_file}"
-if test -s ${f_file}.orig ; then
-  chmod 755 ${f_file}.orig
-fi
-mv ${f_file} ${f_file}.orig
-cat ${f_file}.orig | \
-  sed -e "s/\('[0-7]*'\)\(O\)/\2\1/g" > ${f_file}
+#f_file=bufrdc_000400/synop2bufr/synop2bufr.f
+#echo "Patching file: ${f_file}"
+#if test -s ${f_file}.orig ; then
+#  chmod 755 ${f_file}.orig
+#fi
+#mv ${f_file} ${f_file}.orig
+#cat ${f_file}.orig | \
+#  sed -e "s/\('[0-7]*'\)\(O\)/\2\1/g" > ${f_file}
 
 #-----------------------------------------------------------------------------#
 # Find operating system. The tr command converts to uppercase (translate).    #

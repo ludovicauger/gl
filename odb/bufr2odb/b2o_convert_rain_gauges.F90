@@ -13,12 +13,7 @@ real(kind=b2o_double), pointer :: errstat(:,:)
 real(kind=b2o_double), pointer :: body(:,:)
 
 real(kind=b2o_double) :: lat, lon
-integer(kind=b2o_int) :: i,j
 integer(kind=b2o_int) :: date, time
-integer(kind=b2o_int) :: igroupid, isatid, &
-                                    & ibufrtype,isubtype,iobstype,icodetype, &
-                                    & isensor,ireportype,isatinst
-
 integer(kind=b2o_int) :: n_variables
 integer(kind=b2o_int) :: iobs, jobs
 character(len=16) :: statid
@@ -66,7 +61,7 @@ subset_loop: do while (b2o_next_subset(handle))
   if (b2o_is_present(handle, 007001)) then
     hdr(iobs,i_stalt) = b2o_get_real(handle, 007001)
   else
-    hdr(iobs,i_stalt) = 0.0_JPRB
+    hdr(iobs,i_stalt) = 0.0_JPRD
   end if
 
 !      Radar rain rates in m/s
@@ -80,7 +75,7 @@ subset_loop: do while (b2o_next_subset(handle))
   if (b2o_is_present(handle, 007001)) then
     body(jobs,j_press) = b2o_get_real(handle, 007001)
   else
-    body(jobs,j_press) = 0.0_JPRB
+    body(jobs,j_press) = 0.0_JPRD
   end if
 
   body(jobs,j_obsvalue) = b2o_get_real(handle, 021036)
@@ -95,18 +90,18 @@ subset_loop: do while (b2o_next_subset(handle))
   if (b2o_is_present(handle, 007001)) then
     body(jobs,j_press) = b2o_get_real(handle, 007001)
   else
-    body(jobs,j_press) = 0.0_JPRB
+    body(jobs,j_press) = 0.0_JPRD
   end if
 
   body(jobs,j_rdbflag) = 0
 
   if (.not.b2o_is_missing(handle, 021036)) then
-     body(jobs,j_obsvalue) = DLOG(b2o_get_real(handle, 021036) * 3.6_JPRB * 1.0e6_JPRB + 1.0_JPRB)
+     body(jobs,j_obsvalue) = DLOG(b2o_get_real(handle, 021036) * 3.6_JPRD * 1.0e6_JPRD + 1.0_JPRD)
   end if
      
 !   Rain gauge wind-induced bias correction (in RR space).
 !LOP    Unit is mm/h to avoid current encoding precision issue on Mars ODB.
-  body(jobs,j_wdeff_bcorr) = b2o_get_real(handle, 021036, +2) * 3.6_JPRB * 1.0_JPRB
+  body(jobs,j_wdeff_bcorr) = b2o_get_real(handle, 021036, +2) * 3.6_JPRD * 1.0_JPRD
 
 ! Rain gauge representativity error.
   errstat(jobs, m_repres_error) = b2o_get_real(handle, 021036, +1)

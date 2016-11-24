@@ -1,6 +1,6 @@
 SUBROUTINE distributedb(cdname_in, kall, kpes, knmxupd, kidx, kobstype, kcodetype, ksensor, kwindow_offset, lpoolno)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE odbmp     ,only : ODBMP_myproc
@@ -45,7 +45,7 @@ logical                          :: LLfound
 logical, allocatable             :: LLdone(:)
 INTEGER(KIND=JPIM), external     :: isopendb
 CHARACTER (LEN = 9)              :: obsdist_
-REAL(KIND=JPRB)                  :: ZHOOK_HANDLE
+REAL(KIND=JPRD)                  :: ZHOOK_HANDLE
 
 #include "openmp_obs.h"
 
@@ -513,7 +513,7 @@ implicit none
 character(len=*), intent(in) :: cdtable
 logical, intent(in) :: LDdone(:)
 INTEGER(KIND=JPIM) :: rc, jj
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('TABLE_LOOKUP',0,ZHOOK_HANDLE)
 rc = 0
 LYP: do jj=1,ntables

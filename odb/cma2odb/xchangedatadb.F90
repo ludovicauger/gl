@@ -1,9 +1,9 @@
 SUBROUTINE xchangedatadb(cdwhat, cdtable, cdview, &
  & cdname_in, cdname_out, &
  & khandle_in, khandle_out, &
- & kall, ktype, kpools, kpoolids, kpes) 
+ & kall, ktype, kpools, kpoolids, kpes, LL_loadbalance_outdb) 
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE oml_mod
 USE context, only : ctx
@@ -26,10 +26,11 @@ implicit none
 
 INTEGER(KIND=JPIM), intent(in) :: khandle_in, khandle_out, kall, ktype, kpools, kpes
 INTEGER(KIND=JPIM), intent(in) :: kpoolids(kpools)
-character(len=*), intent(in) :: cdwhat, cdtable, cdview, cdname_in, cdname_out
+character(len=*), intent(in)   :: cdwhat, cdtable, cdview, cdname_in, cdname_out
+LOGICAL, intent(in)            :: LL_loadbalance_outdb
 
 INTEGER(KIND=JPIM), parameter :: imult = 100 ! See shuffledb.F90 & itype : be consistent !!
-character(len=64) ::  clwhat, cltable, clview, cltrueview
+character(len=64) ::  clwhat, cltable, clview, clview_sql, cltrueview
 character(len=128) ::  clACTIVERETR
 character(len=64), allocatable :: cnames_in(:), cnames_out(:)
 INTEGER(KIND=JPIM) :: info(7), nidxin, nidxout
@@ -41,9 +42,8 @@ INTEGER(KIND=JPIM) :: jpool, j, jcol, jrow, jpoolid, iret, jup
 INTEGER(KIND=JPIM) :: nrows, nra, ncols, icount, ime, itgtidx, isum
 INTEGER(KIND=JPIM) :: ifailmsg, idctx, imxupd, imxenkf, imxenda, imxfcdiag, iexecv
 INTEGER(KIND=JPIM) :: iobstype, icodetype
-REAL(KIND=JPRB) :: ZINFO(0)
-character(len=9) ::  obsort_
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+character(len=12)  :: obsort_
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 #include "activedb.h"
 #include "openmp_obs.h"
@@ -87,12 +87,24 @@ info(7) = kpes
 obsort_='OBSORT_'
 if (L_canari) obsort_='OBSORTCA_'
 clview = trim(obsort_)//clwhat  ! Always shorter than (or equal) the length of cdview
+
+if (L_canari) then
+    clview = trim('OBSORTCA_')//clwhat  ! Always shorter than (or equal) the length of cdview
+else
+    if (LL_loadbalance_outdb)then
+        clview = trim('OBSORT_')//clwhat  ! Always shorter than (or equal) the length of cdview
+    else
+        clview = trim('GETACTIVE_')//clwhat  ! Always shorter than (or equal) the length of cdview
+    endif
+endif
+
 CALL toupper(clview)
+
+
 
 !-- More fault tolerancy: Bail out, if the SQL(s) under clview are not available
 
 LLret = .FALSE.
-
 !$ CALL OML_SET_LOCK
 
 !-- Get context id for the current (database,retrieval,version)-triplet
@@ -143,16 +155,17 @@ if (ktype > 0) then
   icodetype = ktype/imult
   if (icodetype == 0) icodetype = MDIDB
 endif
-CALL GETDB(clview, ktype, iret, info(4), 4, ZINFO, 0, &
- & MDIDB, MDIDB, -1, iobstype, icodetype, MDIDB) 
 
-!write(0,*) 'XCHANGEDATADB: GETDB of "'//trim(clview)//'" : iret=',iret
+CALL GETDB(clview, ktype, iret, info(4), 4, MDIDB, MDIDB, -1, iobstype, icodetype, MDIDB) 
+
+itgtidx = MDB_TARGET_AT_INDEX
+
 if (iret == 0) goto 99999
+!write(0,*) 'XCHANGEDATADB: GETDB of "'//trim(clview)//'" : iret=',iret
 
 CALL setactivedb(cdname_out)
 
 LUNMAPDB_DO = .false. ! Disable UNMAPDB() temporarely
-itgtidx = MDB_TARGET_AT_INDEX
 clACTIVERETR = CACTIVERETR
 if (clACTIVERETR(1:8) == '@UPDATE_') clACTIVERETR = '@UPDATE'
 if (clACTIVERETR(1:6) == '@ENKF_') clACTIVERETR = '@ENKF'
@@ -160,12 +173,12 @@ if (clACTIVERETR(1:6) == '@ENDA_') clACTIVERETR = '@ENDA'
 
 !== Prepare for the pool-loop
 
-clview = cdview
-CALL tolower(clview)
+clview_sql = cdview
+CALL tolower(clview_sql)
 
-nidxin = ODB_getnames(khandle_in, clview, 'name')
+nidxin = ODB_getnames(khandle_in, clview_sql, 'name')
 allocate(cnames_in(nidxin))
-nidxin = ODB_getnames(khandle_in, clview, 'name', cnames_in)
+nidxin = ODB_getnames(khandle_in, clview_sql, 'name', cnames_in)
 
 cltable  = cdtable
 CALL tolower(cltable)
@@ -215,13 +228,12 @@ do jpool=1,kpools
   jpoolid = kpoolids(jpool) ! Destination pool id
 
 !  write(0,*) ime, ':', jpoolid, '>', MDB_TARGET_AT_INDEX
-
   icount = 0
   do j=1,NROWS_ROBSU
     if (ROBSU(j,itgtidx) == jpoolid) icount = icount + 1    
   enddo
-
   isum = isum + icount
+
   nrows = icount
   nra   = ODB_lda(nrows)
 
@@ -274,26 +286,31 @@ do jpool=1,kpools
   CALL toupper(cltable)
   CACTIVERETR = clACTIVERETR  ! Needed for kpools > 1
   LACTIVERETR = .TRUE.
+  !if (.not.LL_loadbalance_outdb) CACTIVERETR = cltable
   if (jpool == kpools) LUNMAPDB_DO = LLtmp
   if (cltable(1:8) == '@UPDATE_') then
     read(cltable(9:),*) jup
+    !if (.not.LL_loadbalance_outdb) CACTIVERETR = cltable(1:7)
     CALL PUTATDB('@UPDATE', jup, info, 4)
   else if (cltable(1:6) == '@ENKF_') then
     read(cltable(9:),*) jup
+    !if (.not.LL_loadbalance_outdb) CACTIVERETR = cltable(1:5)
     CALL PUTATDB('@ENKF', jup, info, 4)
   else if (cltable(1:6) == '@ENDA_') then
     read(cltable(9:),*) jup
+    !if (.not.LL_loadbalance_outdb) CACTIVERETR = cltable(1:5)
     CALL PUTATDB('@ENDA', jup, info, 4)
   else
     CALL PUTATDB(trim(cltable), -1, info, 4)
   endif
 
+
 !  write(0,*) ime, ':', jpoolid, NROWS_ROBSU, ':', isum
 enddo
 
 if (isum /= NROWS_ROBSU) then
-  write(0,*) ime,':',ROBSU(1:NROWS_ROBSU,itgtidx)
-  CALL abortdb('XCHANGEDATADB', 'Not all rows found their destination pool', isum)
+    write(0,*) ime,':',ROBSU(1:NROWS_ROBSU,itgtidx),isum,NROWS_ROBSU
+    CALL abortdb('XCHANGEDATADB', 'Not all rows found their destination pool', isum)
 endif
 
 LUNMAPDB_DO = LLtmp
@@ -314,10 +331,11 @@ CONTAINS
 
 SUBROUTINE fillin(array)
 implicit none
-REAL(KIND=JPRB), intent(out) :: array(:,0:)
+REAL(KIND=JPRD), intent(out) :: array(:,0:)
 INTEGER(KIND=JPIM) :: idx_jcol
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('FILLIN',0,ZHOOK_HANDLE)
+
 do jcol=1,ncols
   idx_jcol = idx(jcol)
   jrow = 0

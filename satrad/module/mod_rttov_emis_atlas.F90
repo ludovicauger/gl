@@ -22,6 +22,7 @@ MODULE mod_rttov_emis_atlas
   ! Version   Date     Comment
   ! -------   ----     -------
   !  1.0      02/06/2010  Created (J. Hocking)
+  !  2.0      27/03/2015  Updated by Marco Matricardi
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -36,6 +37,8 @@ MODULE mod_rttov_emis_atlas
   ! Disable implicit typing
   IMPLICIT NONE
 
+  SAVE
+
   ! Atlas version is set up by rttov_atlas_setup 
   INTEGER(KIND=jpim) :: ir_atlas_version   ! Version of atlas for IR
 
@@ -44,5 +47,14 @@ MODULE mod_rttov_emis_atlas
   ! Flags to indicate whether atlases have been initialised
   LOGICAL(KIND=jplm) :: ir_atlas_init = .FALSE.
   LOGICAL(KIND=jplm) :: mw_atlas_init = .FALSE.
+
+  ! Flag to indicate if error (stdev) data for the IR atlas was read in
+  LOGICAL(KIND=jplm) :: ir_atlas_std_init = .FALSE.
+
+  ! Flag to indicate if IR atlas was initialised for a single instrument
+  LOGICAL(KIND=jplm) :: ir_atlas_single_inst = .FALSE.
+
+  ! Flag to indicate if angular correction should be applied in IR atlas
+  LOGICAL(KIND=jplm) :: ir_atlas_do_ang_corr = .FALSE.
   
 END MODULE  mod_rttov_emis_atlas

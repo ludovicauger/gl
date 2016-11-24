@@ -32,8 +32,6 @@ SUBROUTINE LIGHTNING_LAYER( &
 !     METHOD.
 !     -------
 !        SEE DOCUMENTATION
-!        This routine is not very active at the moment as most
-!        of the output quantities are not passed higher...
 
 !     EXTERNALS.
 !     ----------
@@ -48,6 +46,7 @@ SUBROUTINE LIGHTNING_LAYER( &
 
 !     MODIFICATIONS.
 !     --------------
+!     P. Lopez 08/10/2015 : Added separate routine for lightning NOx computations.
 
 !-----------------------------------------------------------------------
 
@@ -55,51 +54,70 @@ USE PARKIND1  ,ONLY : JPIM ,   JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHYDER ,ONLY : DIMENSION_TYPE, STATE_TYPE, AUX_TYPE, &
-  &  AUX_DIAG_TYPE, KEYS_LOCAL_TYPE, FLUX_TYPE
+                    & AUX_DIAG_TYPE, KEYS_LOCAL_TYPE, FLUX_TYPE
+USE YOMCHEM  , ONLY : YRCHEM
 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE (DIMENSION_TYPE)          , INTENT (IN)   :: KDIM
-TYPE (AUX_TYPE)                , INTENT (IN)   :: PAUX
-TYPE (KEYS_LOCAL_TYPE)         , INTENT (IN)   :: LLKEYS
-TYPE (STATE_TYPE)              , INTENT (IN)   :: STATE
-TYPE (AUX_DIAG_TYPE)           , INTENT (IN)   :: PDIAG
-TYPE (FLUX_TYPE)               , INTENT (IN)   :: FLUX
-REAL(KIND=JPRB)                , INTENT (OUT)  :: PNOEMI(KDIM%KLON,KDIM%KLEV)
+TYPE (DIMENSION_TYPE)          , INTENT (IN)    :: KDIM
+TYPE (AUX_TYPE)                , INTENT (IN)    :: PAUX
+TYPE (KEYS_LOCAL_TYPE)         , INTENT (IN)    :: LLKEYS
+TYPE (STATE_TYPE)              , INTENT (IN)    :: STATE
+TYPE (AUX_DIAG_TYPE)           , INTENT (INOUT) :: PDIAG
+TYPE (FLUX_TYPE)               , INTENT (IN)    :: FLUX
+REAL(KIND=JPRB)                , INTENT (OUT)   :: PNOEMI(KDIM%KLON,KDIM%KLEV)
 
 !-----------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: ILMODE  
-REAL(KIND=JPRB)    :: ZLIGH_TOT(KDIM%KLON), ZLIGH_CTG(KDIM%KLON), ZLIGH_EMI(KDIM%KLON), ZWMFU(KDIM%KLON)
-REAL(KIND=JPRB)    :: ZCTOPH(KDIM%KLON), ZPRECMX(KDIM%KLON), ZICETOT(KDIM%KLON), ZCDEPTH(KDIM%KLON)
+REAL(KIND=JPRB) :: ZLIGH_EMI(KDIM%KLON), ZWMFU(KDIM%KLON)
+REAL(KIND=JPRB) :: ZCTOPH(KDIM%KLON), ZPRECMX(KDIM%KLON), ZICETOT(KDIM%KLON), ZCDEPTH(KDIM%KLON)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+LOGICAL :: LLLINOX(KDIM%KLON)
 
 !-----------------------------------------------------------------------
 
 #include "culight.intfb.h"
+#include "culinox.intfb.h"
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('LIGHTNING_LAYER',0,ZHOOK_HANDLE)
+ASSOCIATE(LCHEM_LIGHT=>YRCHEM%LCHEM_LIGHT)
 
 !     ------------------------------------------------------------------
 
 !*         1.     UNROLL THE DERIVED STRUCTURES AND CALL CULIGHT
 
-ILMODE=4
+CALL CULIGHT ( KDIM%KIDIA, KDIM%KFDIA, KDIM%KLON, KDIM%KLEV, &
+  &    PAUX%PGAW,       PAUX%PGELAT,&
+  &    PAUX%PRSF1,      PAUX%PRS1,      PAUX%PAPHI,   PAUX%PAPHIF,  LLKEYS%LLLAND,&
+  &    STATE%T,         PDIAG%ZLU,      PDIAG%PMFU,   PDIAG%PCAPE,&
+  &    FLUX%PFPLCL,     FLUX%PFPLCN,&
+  &    LLKEYS%LLCUM,    PDIAG%ICBOT,    PDIAG%ICTOP,&
+  ! Outputs
+  &    LLLINOX,   PDIAG%PLIGH_TOT, PDIAG%PLIGH_CTG, ZCTOPH,&
+  &    ZPRECMX,   ZICETOT,   ZCDEPTH,  ZWMFU)
 
-CALL CULIGHT ( ILMODE, KDIM%KSMAX, &
-  &    KDIM%KIDIA,     KDIM%KFDIA,     KDIM%KLON,    KDIM%KLEV, PAUX%PGAW, PAUX%PGELAT,&
-  &    PAUX%PRSF1,     PAUX%PRS1,      PAUX%PAPHI,   PAUX%PAPHIF,  LLKEYS%LLLAND,&
-  &    STATE%T,        PDIAG%ZLU,      PDIAG%PMFU,&
-  &    FLUX%PFPLCL,    FLUX%PFPLCN,&
-  &    LLKEYS%LLCUM,   PDIAG%ICBOT,    PDIAG%ICTOP,&
-  &    ZLIGH_TOT, ZLIGH_CTG, ZCTOPH,&
-  &    ZPRECMX,   ZICETOT,   ZCDEPTH, ZWMFU, PNOEMI, ZLIGH_EMI)
+
+!*         2.     CALL CULINOX (LIGHTNING NOx COMPUTATIONS)
+
+IF (LCHEM_LIGHT) THEN 
+
+  CALL CULINOX ( KDIM%KIDIA, KDIM%KFDIA, KDIM%KLON, KDIM%KLEV, &
+    &    PAUX%PGELAT,     PAUX%PRS1,    PAUX%PAPHI,   PAUX%PAPHIF, &
+    &    LLKEYS%LLLAND,   LLLINOX, &
+    &    STATE%T,         PDIAG%ICTOP,&
+    &    PDIAG%PLIGH_TOT, PDIAG%PLIGH_CTG, &
+    ! Outputs.
+    &    PNOEMI, ZLIGH_EMI)
+
+ENDIF
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('LIGHTNING_LAYER',1,ZHOOK_HANDLE)
 END SUBROUTINE LIGHTNING_LAYER

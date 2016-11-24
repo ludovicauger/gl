@@ -17,6 +17,7 @@ module L2B_AuxPar_SPH
   !      07-Jun-2007  J. de Kloe   adapted to changed xml interface
   !      16-Jan-2008  J. de Kloe   phase out integer kind i_ 
   !      24-Mar-2011  J. de Kloe   phase out use of verbosity module
+  !      02-Jun-2016  J. de Kloe   activate DSD printing
   !
   !  #] 
   !  #[ Modules used
@@ -33,7 +34,7 @@ module L2B_AuxPar_SPH
                               IntAul, maxlen_IntAul, SetIntAul, &
                               IntAd, &
                               Remove_Plus_Sign
-  USE DataSetDescriptor, only: DSD_type, Init_DSD, &!AsciiWrite_DSD, &
+  USE DataSetDescriptor, only: DSD_type, Init_DSD, AsciiWrite_DSD, &
                                Read_DSD_from_KVT, Get_DSD_from_xml_tree
 !                               Add_DSD_to_xml_SPH
   ! support modules
@@ -129,14 +130,9 @@ contains
 
     ! Spare 1
 
-    write(fileunit,"(a)",err=999) &
-         "call to AsciiWrite_DSD has been temporarily disabled until the"
-    write(fileunit,"(a)",err=999) &
-         "branch is merged with a branch holding the AsciiWrite routines ..."
-    
-!    call AsciiWrite_DSD(L2B_AuxPar_SPH%AuxPar_DSD,fileunit,&
-!         trim(prefix)//"%AuxPar_DSD",error_flag)
-!    IF (error_flag .ne. no_error) return
+    call AsciiWrite_DSD(L2B_AuxPar_SPH%AuxPar_DSD,fileunit,&
+         trim(prefix)//"%AuxPar_DSD",error_flag)
+    IF (error_flag .ne. no_error) return
 
     return
 

@@ -11,7 +11,7 @@ SUBROUTINE fcqodb_TEMP(CD_NOMBASE)
 
 !  - 0 -  Declaration des variables
 !----------------------------------
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDB
 USE FCQODB_MODULE
@@ -26,13 +26,13 @@ INTEGER(KIND=JPIM)              :: icq(30), ilela(30)
 INTEGER(KIND=JPIM)              :: info(2), I_NBOBS, jobs, jw, ip, idecod, ictyp(4), jdata
 INTEGER(KIND=JPIM)              :: idatobs, iheurobs, iamend, I_NBM, inivt, inbniv
 INTEGER(KIND=JPIM)              :: ivnm, iflg, idsta, icln, icql, icu, ipass
-REAL(KIND=JPRB)                 :: zinfo(0), zlat, zlon, zprl, znivp
+REAL(KIND=JPRD)                 :: zlat, zlon, zprl, znivp
 CHARACTER(LEN=54)               :: CL_CENTETE
 CHARACTER(LEN=8)                :: clindic
 CHARACTER(LEN=20)               :: cdata(4)
  
 INTEGER(KIND=JPIM), allocatable :: itabniv (:,:,:)
-REAL(KIND=JPRB)                 :: ZHOOK_HANDLE
+REAL(KIND=JPRD)                 :: ZHOOK_HANDLE
 
 #include "fcqodb_fonction.func.h"
 #include "openmp_obs.h"
@@ -50,7 +50,7 @@ cdata(4) = 'TEMPMOBIL           ' ; ictyp(4) = 37
 boucle_data : do jdata=1,4 
   info(:) = 0
   I_NBOBS = 0
-  call getdb('FCQ',0,I_NBOBS,info,0,zinfo,0,-1,-1,-1,5,ictyp(jdata),-1)  ! version 0  choix obstype, codetype
+  call getdb('FCQ',0,I_NBOBS,info,0,-1,-1,-1,5,ictyp(jdata),-1)  ! version 0  choix obstype, codetype
   
   if (I_NBOBS == 0) goto 100
   allocate (itabniv(I_NBOBS,MLNKH2B(I_NBOBS+1),2))  ! nb et num de wagons de niv temp - Z
@@ -180,7 +180,7 @@ boucle_data : do jdata=1,4
   
   deallocate(itabniv)
   100 continue
-  call putdb('FCQ',0,I_NBOBS,info,0,zinfo,0)
+  call putdb('FCQ',0,I_NBOBS,info,0)
 enddo boucle_data
 
 IF (LHOOK) CALL DR_HOOK('FCQODB_TEMP',1,ZHOOK_HANDLE)

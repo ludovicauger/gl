@@ -66,7 +66,7 @@ SUBROUTINE NEW_THINNER(KLEN,KBOXNO,PBOXSZ,CD_MODE,&
 !     19/11/2014  C. Lupu  Updates to sensors and platform lists from rttov_consts
 !     ------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM, JPRB
+USE PARKIND1 , ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT, NULERR
 USE YOMANCS  , ONLY : RMDI

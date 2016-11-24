@@ -1,5 +1,5 @@
        PROGRAM Split_bufr_data
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 !
 !
 !**** *Split_bufr_data*
@@ -80,7 +80,7 @@ INTEGER(KIND=JPIM)                           :: pool_numsubsets
 INTEGER(KIND=JPIM)                           :: number_of_pools
 INTEGER(KIND=JPIM)                           :: new_numsubsets, total_numsubsets
 INTEGER, DIMENSION(nmax_stype)               :: subtypes_list
-REAL(KIND=JPRB)                              :: perpool_numsubsets
+REAL(KIND=JPRD)                              :: perpool_numsubsets
 character(len=1)                             :: write_mode
 
 INTEGER(KIND=JPIM)                           :: nummsgs, kbufl1

@@ -1,4 +1,4 @@
-SUBROUTINE SUOBS(YDGEOMETRY)
+SUBROUTINE SUOBS(YDGEOMETRY, YDODB)
 
 !**** SUBROUTINE SUOBS - SET-UP OBSERVATION PROCESSING
 
@@ -54,6 +54,7 @@ SUBROUTINE SUOBS(YDGEOMETRY)
 !     P. Lopez   17/08/2012 : Introduce call to RAINGG_SETUP (rain gauges).
 !     T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     Y.Tremolet 13/10/2014 : Split into SUOBS and SUOBSB
+!     P. Lean    17/08/2016 : Add ODB dbase object 
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -77,9 +78,12 @@ USE OML_MOD  , ONLY : OML_INIT_LOCK
 USE YOEPHY   , ONLY : YREPHY
 USE YOMRAINGG, ONLY : RACCPR3
 USE YOMDB
+USE DBASE_MOD, ONLY : DBASE
+
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT)   :: YDGEOMETRY
+TYPE(GEOMETRY), INTENT(IN)   :: YDGEOMETRY
+CLASS(DBASE), INTENT(INOUT)  :: YDODB
 INTEGER(KIND=JPIM), EXTERNAL :: IYMD2CD
 INTEGER(KIND=JPIM) :: IANCDY&
  & ,JTSLOT, JSLOT, ITSLOT,JPOOLNO, IPOOLNO  
@@ -320,8 +324,8 @@ IF (LECFIO) THEN
           WRITE(NULOUT,'('' * SAVE MAKECMA REPLACEMENT PRODUCTS '')')
           LSCREEN=.FALSE. ! prevents from accidental CCMA-creation
           LAVCGL=.FALSE.  ! keeps LLSAVE definitely .true. in WRITEOBA
-          CALL WRITEOBA(YDGEOMETRY)
-          IF (.NOT.LMKCMARPLO) CALL READOBA(YDGEOMETRY)
+          CALL WRITEOBA(YDODB,YDGEOMETRY)
+          IF (.NOT.LMKCMARPLO) CALL READOBA(YDGEOMETRY,YDODB)
         ENDIF
 
 !*          2.3.4    CLOSE DB
@@ -331,7 +335,7 @@ IF (LECFIO) THEN
           IF (.NOT.LRPLSWAPOUT) THEN
             LSCREEN=.FALSE. ! prevents from accidental CCMA-creation
             LAVCGL=.FALSE.  ! keeps LLSAVE definitely .true. in WRITEOBA
-            CALL WRITEOBA(YDGEOMETRY)
+            CALL WRITEOBA(YDODB,YDGEOMETRY)
           ENDIF
           WRITE(NULOUT,'('' * STOP '')')
           CALL MPL_END()

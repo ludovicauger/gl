@@ -1,6 +1,6 @@
 SUBROUTINE include_file(log_io,io,filename)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM
 
 IMPLICIT NONE
 

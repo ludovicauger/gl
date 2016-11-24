@@ -66,7 +66,6 @@ INTERFACE VARBC_TO3_MIN
   MODULE PROCEDURE GET_MIN
 END INTERFACE VARBC_TO3_MIN
 
-CHARACTER(LEN=*), PARAMETER :: MODNAME = 'VarBC_TO3'
 
 ! Table for available satellite/sensor/varno combinations 
 ! -------------------------------------------------------
@@ -220,11 +219,9 @@ SUBROUTINE CONFIG
 INTEGER(KIND=JPIM) :: IS
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
-CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (config)'
-
 IF (LHOOK) CALL DR_HOOK('VARBC_TO3:CONFIG',0,ZHOOK_HANDLE)
 
-WRITE(NULOUT,'(/,a)') myname//': Configuring ozone VarBC'
+WRITE(NULOUT,'(/,a)') 'VARBC_TO3:CONFIG: Configuring ozone VarBC'
 
 !********************** Predictor definitions: ********************** 
 ! p0 : 1 (constant)         
@@ -450,13 +447,13 @@ YCONFIG_OPER(14)%DFGDEP(1) = 1E-2_JPRB
 YCONFIG_OPER(15)%NAME    = 'OMPS'
 YCONFIG_OPER(15)%NSENSOR = 947
 YCONFIG_OPER(15)%NVARNO  = 206
-YCONFIG_OPER(15)%NLAYERS = 11
+YCONFIG_OPER(15)%NLAYERS = 12
 YCONFIG_OPER(15)%NPROD_TYPE = 11
-YCONFIG_OPER(15)%PRESS_TOP(1:11) = (/20.0_JPRB, 50._JPRB, 100.0_JPRB, 200.0_JPRB, 400.0_JPRB, &
+YCONFIG_OPER(15)%PRESS_TOP(1:12) = (/1.0_JPRB,20.0_JPRB, 50._JPRB, 100.0_JPRB, 200.0_JPRB, 400.0_JPRB, &
    &  790.0_JPRB, 1580.0_JPRB, 3170.0_JPRB, 6330.0_JPRB, 12700.0_JPRB, 25300.0_JPRB/)
-YCONFIG_OPER(15)%PRESS_TOP(1:11) = (/50._JPRB, 100.0_JPRB, 200.0_JPRB, 400.0_JPRB, &
+YCONFIG_OPER(15)%PRESS_BOTTOM(1:12) = (/20.0_JPRB,50._JPRB, 100.0_JPRB, 200.0_JPRB, 400.0_JPRB, &
    &  790.0_JPRB, 1580.0_JPRB, 3170.0_JPRB, 6330.0_JPRB, 12700.0_JPRB, 25300.0_JPRB, 101300.0_JPRB/)
-YCONFIG_OPER(15)%DFGDEP(1:11) = (/2E-4_JPRB, 2E-4_JPRB, 2E-4_JPRB, 5E-4_JPRB, &
+YCONFIG_OPER(15)%DFGDEP(1:12) = (/1E-4_JPRB,2E-4_JPRB, 2E-4_JPRB, 2E-4_JPRB, 5E-4_JPRB, &
   &  5E-4_JPRB, 5E-4_JPRB, 1E-3_JPRB, 1E-3_JPRB, 2E-3_JPRB, 2E-3_JPRB,  1E-2_JPRB/)
 
 
@@ -766,7 +763,7 @@ YCONFIG_MACC(27)%NPARAM    = 1
 YCONFIG_MACC(27)%NPREDCS(:)= 0  ! only p0 (global constant) as predictor (for now)
 
 YCONFIG_MACC(28)%NAME    = 'PMAP'
-YCONFIG_MACC(28)%NSENSOR = 202
+YCONFIG_MACC(28)%NSENSOR = 220
 YCONFIG_MACC(28)%NVARNO  = 174
 YCONFIG_MACC(28)%NLAYERS = 1
 YCONFIG_MACC(28)%NPROD_TYPE = 1
@@ -973,7 +970,7 @@ LCONST = .FALSE.
 ! ------------------
 NCSTART_TO3 = CSTART_MODE
 
-WRITE(NULOUT,'(a)') myname//': Reading namelist NAMVARBC_TO3, first iteration'
+WRITE(NULOUT,'(a)') 'VARBC_TO3:CONFIG: Reading namelist NAMVARBC_TO3, first iteration'
 CALL POSNAM(NULNAM,'NAMVARBC_TO3')
 READ(NULNAM,NAMVARBC_TO3)
       
@@ -1100,7 +1097,7 @@ ENDDO
 
 ! Override settings for individual layers/predictors:
 ! ---------------------------------------------------
-WRITE(NULOUT,'(a)') myname//': Reading namelist NAMVARBC_TO3, second iteration'
+WRITE(NULOUT,'(a)') 'VARBC_TO3:CONFIG: Reading namelist NAMVARBC_TO3, second iteration'
 CALL POSNAM(NULNAM,'NAMVARBC_TO3')
 READ(NULNAM,NAMVARBC_TO3)
 
@@ -1120,8 +1117,6 @@ CHARACTER(LEN=*)  , INTENT(OUT) :: CDKEY
 INTEGER(KIND=JPIM), INTENT(IN)  :: KBUFRID, KSENSOR, KLAYER, KVARNO, KPROD_TYPE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (encode_groupkey)'
 
 IF (LHOOK) CALL DR_HOOK('VARBC_TO3:ENCODE_GROUPKEY',0,ZHOOK_HANDLE)
 
@@ -1143,8 +1138,6 @@ CHARACTER(LEN=*)  , INTENT(IN)  :: CDKEY
 INTEGER(KIND=JPIM), INTENT(OUT) :: KBUFRID, KSENSOR, KLAYER, KVARNO, KPROD_TYPE, KERR
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (decode_groupkey)'
 
 IF (LHOOK) CALL DR_HOOK('VARBC_TO3:DECODE_GROUPKEY',0,ZHOOK_HANDLE)
 
@@ -1182,8 +1175,6 @@ CHARACTER(LEN=80)  :: CLDESC
 INTEGER(KIND=JPIM) :: IBUFRID, ISENSOR, ILAYER, IVARNO, IPROD_TYPE, IERR, J, ILEN
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
-CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (groupdescr)'
-
 IF (LHOOK) CALL DR_HOOK('VARBC_TO3:GROUPDESCR',0,ZHOOK_HANDLE)
 
 CALL DECODE_GROUPKEY (CDKEY, IBUFRID, ISENSOR, ILAYER, IVARNO, IPROD_TYPE, IERR)
@@ -1210,7 +1201,7 @@ DO J = 1, NSATREO3GRP
 ENDDO
 
 ILEN = LEN(TRIM(CLDESC))
-IF (LEN(CDESCR)<ILEN) CALL ABOR1(MYNAME//': Increase string length')
+IF (LEN(CDESCR)<ILEN) CALL ABOR1('VARBC_TO3:GROUPDESCR: Increase string length')
 
 CDESCR(1:ILEN) = CLDESC
 
@@ -1246,11 +1237,9 @@ INTEGER(KIND=JPIM) :: IBUFRID, ISENSOR, IVARNO, ILAYER, IPROD_TYPE
 INTEGER(KIND=JPIM) :: IS, JS, INS
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
-CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (find_groups)'
-
 IF (LHOOK) CALL DR_HOOK('VARBC_TO3:FIND_GROUPS',0,ZHOOK_HANDLE)
 
-WRITE(NULOUT,'(a)') myname//': Looking for ozone data groups..'
+WRITE(NULOUT,'(a)') 'VARBC_TO3:FIND_GROUPS: Looking for ozone data groups..'
 
 ! Find all satellite/sensor/varno combinations for this codetype 
 ! --------------------------------------------------------
@@ -1272,7 +1261,7 @@ IF (LBC_TO3 .AND. INS>0) THEN
        & .AND. YCONFIG(JS)%NPROD_TYPE==IPROD_TYPE .AND. YCONFIG(JS)%NPARAM>0) THEN 
         DO ILAYER = 1, YCONFIG(JS)%NLAYERS  ! Bias correction for each layer 
           KNG = KNG + 1
-          IF (KNG>SIZE(CDKEYS)) CALL ABOR1(MYNAME//': Insufficient allocation.')
+          IF (KNG>SIZE(CDKEYS)) CALL ABOR1('VARBC_TO3:FIND_GROUPS: Insufficient allocation.')
           CALL ENCODE_GROUPKEY (CDKEYS(KNG), IBUFRID, ISENSOR, ILAYER, IVARNO, IPROD_TYPE)
         ENDDO
       ENDIF
@@ -1280,7 +1269,7 @@ IF (LBC_TO3 .AND. INS>0) THEN
 
   ENDDO
 
-  WRITE(NULOUT,'(a,i3,a)') myname//': ', kng, ' ozone data groups for VarBC'
+  WRITE(NULOUT,'(a,i3,a)') 'VARBC_TO3:FIND_GROUPS: ', kng, ' ozone data groups for VarBC'
 
 ENDIF
 
@@ -1313,8 +1302,6 @@ INTEGER(KIND=JPIM) :: JS, JL, IBUFRID, ISENSOR, IVARNO, ILAYER, IPROD_TYPE, IERR
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 LOGICAL            :: LLMATCH
 
-CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (get_min)'
-
 IF (LHOOK) CALL DR_HOOK('VARBC_TO3:GET_MIN',0,ZHOOK_HANDLE)
 
 CALL DECODE_GROUPKEY (CDKEY, IBUFRID, ISENSOR, ILAYER, IVARNO, IPROD_TYPE, IERR)
@@ -1334,7 +1321,7 @@ DO JS = 1, SIZE(YCONFIG)
   ENDIF
 ENDDO
 
-IF (.NOT. LLMATCH) CALL ABOR1(MYNAME//': No match.')
+IF (.NOT. LLMATCH) CALL ABOR1('VARBC_TO3:GET_MIN: No match.')
 
 IF (LHOOK) CALL DR_HOOK('VARBC_TO3:GET_MIN',1,ZHOOK_HANDLE)
 
@@ -1347,21 +1334,16 @@ INTEGER(KIND=JPIM), INTENT(OUT) :: KNS
 
 INTEGER(KIND=JPIM) :: IBUFRID, IS, ISENSOR, IVARNO, IPROD_TYPE, IPT
 INTEGER(KIND=JPIM) :: IRET, INFO(1), IC, J
-REAL(KIND=JPRB)    :: ZINFO(0)
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
-
-CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (find_sensors)'
-
 
 #include "openmp_obs.h"
 
 IF (LHOOK) CALL DR_HOOK('VARBC_TO3:FIND_SENSORS',0,ZHOOK_HANDLE)
 
 WRITE(NULOUT,'(a)') &
- &   myname//': Checking ODB for available bufrid/sensor/varno combinations'
+ & 'VARBC_TO3:FIND_SENSORS: Checking ODB for available bufrid/sensor/varno combinations'
 
-CALL GETDB('GETSATID_RESAT', 0, IRET, INFO, 0, ZINFO, 0, &
-          & -1, -1, -1, -1, -1, -1)  
+CALL GETDB('GETSATID_RESAT', 0, IRET, INFO, 0, -1, -1, -1, -1, -1, -1)  
 ! ROBSU(:,MDB_SATID_AT_SAT   ) contains bufrid
 ! ROBSU(:,MDBSSIA            ) contains sensor
 ! ROBSU(:,MDBVNM             ) contains varno
@@ -1385,18 +1367,18 @@ DO IS = 1, SIZE(YCONFIG) ! For each sensor, ..
     IPROD_TYPE = ROBSU(J,MDBRESATPT)   
     IC = IC + 1
     IF (IC>JPMXNS) &
-      & CALL ABOR1(MYNAME//': Insufficient allocation - increase jpmxnsAT')
+      & CALL ABOR1('VARBC_TO3:FIND_SENSORS: Insufficient allocation - increase jpmxnsAT')
     YSENSORS(IC)%NBUFRID = IBUFRID
     YSENSORS(IC)%NSENSOR = ISENSOR
     YSENSORS(IC)%NVARNO  = IVARNO
     YSENSORS(IC)%NPROD_TYPE = IPROD_TYPE
-    WRITE(NULOUT,'(4(a,i0))') myname//': bufrid=', ibufrid, ' sensor=', isensor, &
+    WRITE(NULOUT,'(4(a,i0))') 'VARBC_TO3:FIND_SENSORS: bufrid=', ibufrid, ' sensor=', isensor, &
       & ' varno=', ivarno, ' prod_type=', iprod_type
   ENDDO
 ENDDO
 KNS = IC
 
-CALL PUTDB('GETSATID_RESAT', 0, IRET, INFO, 0, ZINFO, 0)
+CALL PUTDB('GETSATID_RESAT', 0, IRET, INFO, 0)
 
 IF (LHOOK) CALL DR_HOOK('VARBC_TO3:FIND_SENSORS',1,ZHOOK_HANDLE)
 
@@ -1417,8 +1399,6 @@ INTEGER(KIND=JPIM), INTENT(OUT) :: KPREDCS(JPMXNPARAM)
 REAL(KIND=JPRB)   , INTENT(OUT) :: PPARAMS(JPMXNPARAM)
 REAL(KIND=JPRB)   , INTENT(OUT) :: PDFGDEP
 REAL(KIND=JPRB)   , INTENT(OUT) :: PQCPARMS(JPMXNQCPARMS)
-
-CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (get_predictors)'
 
 LOGICAL            :: LLMATCH
 INTEGER(KIND=JPIM) :: IBUFRID, ISENSOR, ILAYER, IVARNO, IPROD_TYPE, IERR, JS, JL
@@ -1452,8 +1432,6 @@ ELSE
   KNPARAM = 0
 ENDIF
 
-!IF (.NOT. llmatch) CALL ABOR1(myname//': No match.')
-
 IF (LHOOK) CALL DR_HOOK('VARBC_TO3:GET_PREDICTORS',1,ZHOOK_HANDLE)
 
 END SUBROUTINE GET_PREDICTORS
@@ -1480,20 +1458,17 @@ CHARACTER(LEN=*)  , INTENT(IN) :: CDKEYS(KNG)
 
 INTEGER(KIND=JPIM) :: IRET, ILEN, JG, INFO(1), JOBS, JLEV, JINST, IINST
 INTEGER(KIND=JPIM) :: IBUFRID, ISENSOR, ILAYER, IVARNO, IPROD_TYPE, IERR
-REAL(KIND=JPRB)    :: ZINFO(0), ZHOOK_HANDLE
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 INTEGER(KIND=JPIM) :: IMINLOC_PTOP(JPMXNL), IMINLOC_PBOT(JPMXNL), IMINLOC
 INTEGER(KIND=JPIM) :: III(1)
-
-CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (set_varbcix)'
-
 
 #include "openmp_obs.h"
 
 IF (LHOOK) CALL DR_HOOK('VARBC_TO3:SET_VARBCIX',0,ZHOOK_HANDLE)
 
-WRITE (NULOUT,'(/,a)') myname//': Setting VarBC group indices (varbc_ix@body) in ODB'
+WRITE (NULOUT,'(/,a)') 'VARBC_TO3:SET_VARBCIX: Setting VarBC group indices (varbc_ix@body) in ODB'
 
-CALL GETDB('VARBC_TO3',0,iret,info,0,zinfo,0, -1, -1, -1, -1, -1, -1)  
+CALL GETDB('VARBC_TO3',0,iret,info,0, -1, -1, -1, -1, -1, -1)  
 
 ! ROBODY(:,MDBPPP           ) contains top pressure level (vertco_ref_1)
 ! ROBODY(:,MDBPRL           ) contains bottom pressure level (vertco_ref_2)
@@ -1598,14 +1573,11 @@ DO JG = 1, KNG
 
    ENDIF ! if on ivarno = 174 (AOD) or ivarno = 176 (RAO) or ivarno=222 (LBS)
 
-
   ENDDO
-  
-WRITE (NULOUT,'(/,a,i4,a,i4)') myname//': Found ', kix(jg), 'VarBC group indices (varbc_ix@body) in ODB ', jg
 
 ENDDO
 
-CALL PUTDB('VARBC_TO3',0,iret,info,0,zinfo,0)
+CALL PUTDB('VARBC_TO3',0,iret,info,0)
 
 IF (LHOOK) CALL DR_HOOK('VARBC_TO3:SET_VARBCIX',1,ZHOOK_HANDLE)
 

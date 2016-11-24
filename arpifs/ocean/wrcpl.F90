@@ -64,7 +64,7 @@ IMPLICIT NONE
 !   Experiment name in the field brick, if any
 !CHARACTER(len=3) CLJOBNAM_R
 !   infos in the field brick, if any
-TYPE(GEOMETRY), INTENT(INOUT)   :: YDGEOMETRY
+TYPE(GEOMETRY), INTENT(IN)   :: YDGEOMETRY
 INTEGER(KIND=JPIM), DIMENSION(3) :: INFOS
 !CLIM
 !MPI1

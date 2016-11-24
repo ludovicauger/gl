@@ -353,7 +353,7 @@ USE YOMNSV   , ONLY : NSV_CO2
 USE YOMXFU   , ONLY : YRXFU
 USE DDH_MIX, ONLY: ADD_FIELD_3D, NEW_ADD_FIELD_3D, TYP_DDH ! for new diag data flow
 USE YOMPHYDS , ONLY : YRPHYDS
-USE YOMSPSDT , ONLY : LSPSDT,YGPSDT
+USE YOMSPSDT , ONLY : YSPPT_CONFIG, YSPPT
 USE YOMLSFORC, ONLY : LMUSCLFA, NMUSCLFA, REMIS_FORC, RALB_FORC
 ! daand: radflex
 USE INTFLEX_MOD, ONLY : LINTFLEX, LRADFLEX,&
@@ -364,8 +364,8 @@ USE INTFLEX_MOD, ONLY : LINTFLEX, LRADFLEX,&
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
-TYPE(TSURF), INTENT(INOUT) :: YDSURF
+TYPE(GEOMETRY)    ,INTENT(IN)    :: YDGEOMETRY
+TYPE(TSURF)       ,INTENT(INOUT) :: YDSURF
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KBL 
@@ -397,7 +397,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAESOO(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAEDES(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAESUL(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAEVOL(KLON)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGP2DSDT(KLON,YGPSDT%NG2D)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGP2DSDT(KLON,YSPPT%YGPSDT(1)%NG2D,YSPPT%N2D)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHIM(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHIFM(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPRSM(KLON,0:KLEV) 
@@ -577,7 +577,7 @@ REAL(KIND=JPRB) :: ZQRM(KLON,KLEV), ZQSM(KLON,KLEV), ZQGM(KLON,KLEV)
 REAL(KIND=JPRB) :: ZCPM(KLON,KLEV), ZRHM(KLON,KLEV)
 REAL(KIND=JPRB) :: ZZI_APHIM(KLON,0:KLEV), ZZI_APHIFM(KLON,KLEV)
 ! Stochastic physics pattern & dummy tendencies for calling sppten
-REAL(KIND=JPRB) :: ZMULNOISE(KLON,KLEV)
+REAL(KIND=JPRB) :: ZMULNOISE(KLON,1)
 REAL(KIND=JPRB) :: ZDUMMY(KLON,KLEV)
 ! POUR GROUND 
 REAL(KIND=JPRB) :: ZZSFSWDIR(KLON,YRERAD%NSW), ZZSFSWDIF(KLON,YRERAD%NSW)
@@ -1479,7 +1479,7 @@ ENDIF
 
   !geopotentiel calculation
  
-  CALL GPGEO(KLON,KIDIA,KFDIA,KLEV,ZZI_APHIM,ZZI_APHIFM,ZTM,ZRHM,PLNPRM,PALPHM)
+  CALL GPGEO(KLON,KIDIA,KFDIA,KLEV,ZZI_APHIM,ZZI_APHIFM,ZTM,ZRHM,PLNPRM,PALPHM,YDGEOMETRY%YRVERT_GEOM)
    
   !calcul de l'altitude
   DO JLEV = 1, KLEV
@@ -3143,19 +3143,20 @@ ENDIF
 !     13 - STOCHASTIC PHYSICS : PERTURB TENDENCIES
 !     -----------------------------------------------------------------
 
-IF(LSPSDT) THEN
-  DO JLEV=1,KLEV
-    DO JLON=KIDIA,KFDIA
-      ZMULNOISE(JLON,JLEV)=PGP2DSDT(JLON,1)  ! Use a single 2D pattern for all levels
-      ZDUMMY(JLON,JLEV)=0.0_JPRB             ! Dummy nonphys tendency for compatibility with ecmwf stochphy
+IF(YSPPT_CONFIG%LSPSDT) THEN
+  DO JLON=KIDIA,KFDIA
+    ZMULNOISE(JLON,1)=PGP2DSDT(JLON,1,1)       ! Use a single 2D pattern for all levels
+    DO JLEV=1,KLEV
+      ZDUMMY(JLON,JLEV)=0.0_JPRB               ! Dummy nonphys tendency for compatibility with ecmwf stochphy
     ENDDO
   ENDDO
 
-  CALL SPPTEN (KIDIA,KFDIA,KLON,KLEV,PDT,&! In: block indices, physics timestep
-       & PTM, PQVM, PCLFS, PAPRSFM, PAPRSM,&! In: (T,Q,cloud) for supersatcheck, Pfull, Phalf
-       & ZDUMMY,ZDUMMY,ZDUMMY,ZDUMMY,&! In: dummy nonphys tendencies
-       & ZMULNOISE,&! In: stochphy 3D random multiplicative pattern (less one)
-       & PTENDU,PTENDV,PTENDT,PTENDR(:,:,1) )    ! Inout: (u,v,t,qv) tendencies to perturb
+  CALL SPPTEN (KIDIA,KFDIA,KLON,KLEV,1,PDT,   &  ! In: block indices, physics timestep
+       & PTM, PQVM, PCLFS, PAPRSFM, PAPRSM,   &  ! In: (T,Q,cloud) for supersatcheck, Pfull, Phalf
+       & ZDUMMY,ZDUMMY,ZDUMMY,ZDUMMY,         &  ! In: dummy nonphys tendencies
+       & PTENDU,PTENDV,PTENDT,PTENDR(:,:,1),  &  ! In: (u,v,t,qv) tendencies to perturb
+       & ZMULNOISE,                           &  ! In: stochphy 3D random multiplicative pattern (less one)
+       & PTENDU,PTENDV,PTENDT,PTENDR(:,:,1) )    ! Out: (u,v,t,qv) total perturbed tendencies
 ENDIF
 
 !    ------------------------------------------------------------------

@@ -82,6 +82,7 @@ SUBROUTINE CUASCN2 &
 !    *PMFUQ*        FLUX OF SPEC. HUMIDITY IN UPDRAFTS           KG/(M2*S)
 !    *PMFUL*        FLUX OF LIQUID WATER IN UPDRAFTS             KG/(M2*S)
 !    *PLUDE*        DETRAINED LIQUID WATER                       KG/(M2*S)
+!    *PLGLAC*       FROZEN CLOUD WATER/RAIN CONTENT              KG/KG
 !    *PDMFUP*       FLUX DIFFERENCE OF PRECIP. IN UPDRAFTS       KG/(M2*S)
 !    *PMFUDE_RATE*  UPDRAFT DETRAINMENT RATE                     KG/(M2*S)
 !    *PWMEAN*       MEAN UPDRAFT VELOCITY                         M/S
@@ -99,6 +100,7 @@ SUBROUTINE CUASCN2 &
 !        P.Lopez       01-Oct-2005 Changed entrainment/detrainment 
 !        P.Lopez       19-Oct-2007 Revised version to improve match to Tiedtke scheme
 !        A.Geer        01-Oct-2008 LDRAIN1D name change to reflect usage
+!        P.Lopez       10-May-2016 Revised precipitation glaciation
 
 !----------------------------------------------------------------------
 
@@ -176,7 +178,7 @@ REAL(KIND=JPRB) :: ZLCRIT, ZDFI, ZDT1, ZLCRITI, ZCBFI, ZEXP, ZSQRT
 REAL(KIND=JPRB) :: ZFACT2, ZFACT22, ZFACT3, ZFACT4, ZFACT7
 REAL(KIND=JPRB) :: ZD, ZCOND, ZINT, ZLNEW, ZCBF, ZWU, ZWU0, Z1ZD
 REAL(KIND=JPRB) :: ZQCMAX, ZLMAX, ZTVENH, ZTVUH, ZFAC, ZRHFACT
-REAL(KIND=JPRB) :: ZOCUDET, ZRATW, ZSQRATW, ZDETNEW
+REAL(KIND=JPRB) :: ZOCUDET, ZRATW, ZSQRATW, ZDETNEW, ZGLAC
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -189,7 +191,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('CUASCN2',0,ZHOOK_HANDLE)
 ASSOCIATE(DETRPEN2=>YRECUMF2%DETRPEN2, ENTRORG2=>YRECUMF2%ENTRORG2, &
  & ENTSHALP2=>YRECUMF2%ENTSHALP2, NJKT22=>YRECUMF2%NJKT22, &
- & RPRCON2=>YRECUMF2%RPRCON2, &
+ & RPRCON2=>YRECUMF2%RPRCON2, LMFGLAC2=>YRECUMF2%LMFGLAC2, &
  & LPHYLIN=>YREPHLI%LPHYLIN)
 
 !*    1.           SPECIFY PARAMETERS
@@ -206,6 +208,12 @@ ZRG=1.0_JPRB/RG
 ZCONS1=3.0_JPRB/1.5E+04_JPRB
 
 JKT2=NJKT22
+
+IF(LMFGLAC2) THEN
+  ZGLAC=1.0_JPRB
+ELSE
+  ZGLAC=0.0_JPRB
+ENDIF
 
 !----------------------------------------------------------------------
 
@@ -377,6 +385,12 @@ DO JK=KLEV-1,JKT2,-1
 
       PLGLAC(JL,JK)=ZCOND*((1.0_JPRB-FOEALFCU(PTU(JL,JK)))&
                  & -(1.0_JPRB-FOEALFCU(PTU(JL,JK+1))))   
+
+! add glaciation of rain
+
+      IF (RTT > PTEN(JL,JK)) THEN
+        PLGLAC(JL,JK) = PLGLAC(JL,JK) + ZGLAC*FOEALFCU(PTEN(JL,JK))*PQPRCV(JL,JK)
+      ENDIF
                 
 ! update dry static energy after condensation + freezing
 

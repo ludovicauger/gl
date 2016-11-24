@@ -33,7 +33,7 @@ INTEGER(KIND=JPIM), PARAMETER :: JPGHG=3
 INTEGER(KIND=JPIM), PARAMETER :: JPTRAC=10
 INTEGER(KIND=JPIM), PARAMETER :: JPCHEM=66
 INTEGER(KIND=JPIM), PARAMETER :: JPCHEM_ASSIM=5
-INTEGER(KIND=JPIM), PARAMETER :: JPAERO=16
+INTEGER(KIND=JPIM), PARAMETER :: JPAERO=19
 INTEGER(KIND=JPIM), PARAMETER :: JPFORC=1100
 INTEGER(KIND=JPIM), PARAMETER :: JPERA40=14
 INTEGER(KIND=JPIM), PARAMETER :: JPSLDIA=7
@@ -158,6 +158,7 @@ LOGICAL :: LHORTURB             ! Horizontal part affected by 3D turbulence
 LOGICAL :: LQM                  ! quasi-monotonous interpolation for field
 LOGICAL :: LQMH                 ! quasi-monotonous interpolation in horizontal for field
 LOGICAL :: LQM3D                ! quasi-monotone interpolation applied directly in 3 dimensions
+LOGICAL :: LQML3D               ! quasi-monotone cubi-linear hybrid interpolation
 LOGICAL :: LSLHD                ! Semi-lagrangian horizontal diffusion used for field
 LOGICAL :: LCOMAD               ! COMAD weights used for SL interpolation of field
 LOGICAL :: LHV                  ! Hermite vertical interpolation used for field (only ozone sofar)
@@ -246,13 +247,6 @@ INTEGER(KIND=JPIM) :: NSLDIA
 INTEGER(KIND=JPIM) :: NSLDIAGP
 INTEGER(KIND=JPIM) :: NGFL_PHYS
 INTEGER(KIND=JPIM) :: NCRM
-LOGICAL :: LCO2SFC
-LOGICAL :: LCH4SFC
-LOGICAL :: LAEROSFC
-LOGICAL :: LFIRE
-LOGICAL :: LINJ           ! Use of injection height for bb emissions of aerosols
-LOGICAL :: LINJ_CHEM      ! Use of injection height for bb emissions of GRG/GHG
-LOGICAL :: LAERODIU
 LOGICAL :: LTRCMFIX       ! Activates tracer mass fixer
 LOGICAL :: LTRCMFIX_PS    ! Adjust pressure to conserve dry mass in mass fixer calculations
 LOGICAL :: LAEROUT  = .FALSE.
@@ -345,6 +339,8 @@ TYPE(TYPE_GFL_COMP),POINTER  :: YAEROUT(:)  => NULL() ! Aerosol outputs
 TYPE(TYPE_GFL_COMP),POINTER  :: YUVP(:)     => NULL() ! UV-processor output
 TYPE(TYPE_GFL_COMP),POINTER  :: YPHYS(:)    => NULL() ! PHYS output
 
+TYPE(TYPE_GFL_COMP),POINTER  :: YRSPEC      => NULL() ! Specific gas constant
+
 
 TYPE(TYPE_GFL_COMP),POINTER  :: YSDSAT      => NULL() ! Standard Deviation of the
                                                       ! SATuration Depression (Sigma_s) 
@@ -415,6 +411,8 @@ TYPE(TYPE_GFL_NAML)  :: YRKTQV_NL             ! Rasch-Kristjansson Qv tendency
 TYPE(TYPE_GFL_NAML)  :: YRKTQC_NL             ! Rasch-Kristjansson Qc tendency
 TYPE(TYPE_GFL_NAML)  :: YPHYS_NL(JPPHYS)      ! PHYS outputs 
 TYPE(TYPE_GFL_NAML)  :: YCRM_NL(JPCRM)        ! CRM_Prognostics
+
+TYPE(TYPE_GFL_NAML)  :: YRSPEC_NL             ! Specific humidity
 
 ! Extra fields
 TYPE(TYPE_GFL_NAML)  :: YSDSAT_NL             ! Standard Deviation of the

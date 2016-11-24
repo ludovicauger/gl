@@ -5,8 +5,7 @@ SUBROUTINE WRPLFP(YDGEOMETRY,CDPREF)
 
 !     PURPOSE.
 !     --------
-!        CODE IN GRIB FORMAT AND WRITE OUT, EITHER TO THE FDB OR TO A
-!     FILE, THE PRESSURE LEVEL POST-PROCESSED FIELDS.
+!        CODE IN GRIB FORMAT AND WRITE OUT THE PRESSURE LEVEL POST-PROCESSED FIELDS.
 
 !**   INTERFACE.
 !     ----------
@@ -56,7 +55,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMMP0   , ONLY : LSPLITOUT,MYSETV   
-USE YOMCT0   , ONLY : LFDBOP    ,NFPOS
+USE YOMCT0   , ONLY : NFPOS
 USE YOMFPC   , ONLY : NFP3DFP  ,NFP3DFV,NFP3DFT,NFP2DF   ,NFITP,NFITV,NFITT
 USE YOMFPG   , ONLY : NFPRGPL
 USE YOMFP4L  , ONLY : NFPSPBL  ,NFPSPBG 
@@ -69,8 +68,8 @@ USE YOMIO_SERV, ONLY : IO_SERV_C001
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
-TYPE(GEOMETRY), INTENT(INOUT)        :: YDGEOMETRY
-CHARACTER(LEN=1),    INTENT (IN)  :: CDPREF
+TYPE(GEOMETRY)  ,INTENT(IN)    :: YDGEOMETRY
+CHARACTER(LEN=1),INTENT (IN)   :: CDPREF
 
 !     ------------------------------------------------------------------
 
@@ -91,7 +90,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "trans_inq.h"
 
-#include "prepfdb.intfb.h"
 #include "wroutgpgb.intfb.h"
 #include "wroutspgb.intfb.h"
 #include "wrplfp_io_serv.intfb.h"
@@ -116,10 +114,6 @@ CASE DEFAULT
   CALL ABOR1 ('IOSPECE_MOD:IOSPECE_PL_SELECTD: UNKNOWN LEVEL TYPE')
 END SELECT
 
-IF(LFDBOP) THEN
-  CALL PREPFDB
-ENDIF
-
 IF (IO_SERV_C001%NPROC_IO > 0) THEN
   CALL WRPLFP_IO_SERV(YDGEOMETRY,CDPREF) 
 ELSE
@@ -128,9 +122,6 @@ ELSE
 !              --------------
 
 CLMODE = 'w'
-
-!*       1.1 PREPARE FDB      
-
 
 !      -----------------------------------------------------------
 

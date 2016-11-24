@@ -1,3 +1,0 @@
-SUBROUTINE CPGRIDF
-! Obsolete; to be removed
-END SUBROUTINE CPGRIDF

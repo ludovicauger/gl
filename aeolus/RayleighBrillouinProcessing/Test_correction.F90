@@ -28,6 +28,7 @@ PROGRAM TEST_CORRECTION
   !     27-Feb-2014 J. de Kloe adapt to changes in DirectBinary module
   !     10-Apr-2014 M. Rennie  df/dR_int_ref included
   !     06-Feb-2015 M. Rennie  Test with freq_to_wind_fac
+  !     11-Jan-2016 M. Rennie  Adapt to AUX_RBC v3.2
   !
   !  #]
   !  #[ modules used
@@ -89,6 +90,9 @@ PROGRAM TEST_CORRECTION
   real(r8_)        :: T_min  ! in [K]
   real(r8_)        :: T_max  ! in [K]
   !
+  real(FAdoxy)     :: FSR    ! in [GHz]
+  integer(IntAus)  :: USR    ! in [MHz]
+  integer(IntAus)  :: df     ! in [MHz]
   real(FAdoxy)     :: Laser_Freq_Offset_Start
   real(FAdoxy)     :: Laser_Freq_Offset_Stop
   integer(IntAl)   :: Total_Num_of_Observations
@@ -300,6 +304,11 @@ PROGRAM TEST_CORRECTION
   Average_Error_FP_Response_A   = 0.
   Average_Error_FP_Response_B   = 0.
 
+  ! Fill some more values
+  FSR = 10.938 ! [GHz]
+  USR = 1594   ! [MHz]
+  df  = 25     ! [MHz]
+
   ! some test prints
   call PrintDateTime(validity_start_datetime)
   DateTimeString = Construct_KVT_DateTime(validity_start_datetime)
@@ -312,6 +321,7 @@ PROGRAM TEST_CORRECTION
        proc_stage, proc_center, product_err, &            ! MPH inputs
        Num_P, Num_T, Num_F, Num_FP, Num_fd, Num_RR, &     ! SPH inputs
        P_min, P_max, T_min, T_max, &                      ! SPH inputs
+       FSR, USR, df, &                                    ! SPH inputs
        Laser_Freq_Offset_Start, Laser_Freq_Offset_Stop,&  ! Ditto
        Total_Num_of_Observations,&
        Total_Num_of_Measurements,&

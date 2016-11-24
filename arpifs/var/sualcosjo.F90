@@ -14,6 +14,7 @@ SUBROUTINE SUALCOSJO
 !     A. Geer          22-Nov-2010 Event summary table 
 !     A. Geer          03-Jan-2012  New obstype for all-sky satellite radiances
 !     G. De Chiara     22-Feb-2012  Move JOT allocation for SCATT obs to suscat
+!     N. Bormann       01-Aug-2016  CVarBC
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -23,8 +24,7 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMCMA   , ONLY : NMXOTP
 USE YOMDIMO  , ONLY : NOBTOT
 USE YOMCT0   , ONLY : LOBS, LSCREEN
-USE YOMCOSJO , ONLY : JOT, NJOTTSZ, NJOTISZ, FJOS, NPRTBINS, JPST
-USE YOMCOSJC , ONLY : FJCCOST, RINCLJC
+USE YOMCOSJO , ONLY : JOT, NJOTTSZ, NJOTISZ, FJOS, FJCVARBC, NPRTBINS, JPST
 USE YOMCOCTP , ONLY : CCMOOTP, CCMOCTP, MNOCTP, NSATOB, NSATEM, NLIMB, NALLSKY, NSCATT  
 USE YOMNMEV  , ONLY : NODEV1
 USE YOMMODERR, ONLY : N_COUPLED_WINDOWS
@@ -49,8 +49,10 @@ IF (LHOOK) CALL DR_HOOK('SUALCOSJO',0,ZHOOK_HANDLE)
 WRITE(NULOUT,'('' SUALCOSJO PRINTOUTS '')')
 
 ALLOCATE(FJOS(NOBTOT))
+ALLOCATE(FJCVARBC(NOBTOT))
 WRITE(NULOUT,9) 'FJOS     ',SIZE(FJOS     ),SHAPE(FJOS     )
 FJOS(:)=0.0_JPRB
+FJCVARBC(:)=0.0_JPRB
 
 !*          1.1.1 Allocation for code types, for each observation type.
 

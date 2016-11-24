@@ -41,7 +41,8 @@ SUBROUTINE BALANCED_REDUCTION(YDGEOMETRY,YDFIELDS,YDMTRAJ,PKAPPA,KMAXIT,KMAXEVEC
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !        M.Hamrud      01-May-2006 Generalized IO scheme
 !        M.Fisher      15-Feb-2013 YSCALPSQRT, YRSCALPSQRT are now in SCALP_STRUCT
-!        A. Geer      27-Jul-2015   VarBC is now an object passed by argument, for OOPS
+!        A. Geer      27-Jul-2015  VarBC is now an object passed by argument, for OOPS
+!        O. Marsden   August 2016  Remove use of SPA3
 
 !-----------------------------------------------------------------------
 
@@ -59,14 +60,13 @@ USE YOMVAR   , ONLY : NSIM4D
 USE YOMMSC   , ONLY : N_DEFAULT_REAL_KIND, N_DOUBLE_KIND
 USE IOSTREAM_MIX , ONLY : SETUP_IOSTREAM, TYPE_IOSTREAM, CLOSE_IOSTREAM
 USE GFL_SUBS_MOD , ONLY : DEACT_CLOUD_GFL
-USE YOMSP    , ONLY : SPA3
 USE VARBC_CLASS, ONLY : CLASS_VARBC
 
 USE CONTROL_VECTORS
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY)    ,INTENT(INOUT) :: YDGEOMETRY
+TYPE(GEOMETRY)    ,INTENT(INOUT) :: YDGEOMETRY  !! INOUT needed for call to CNT3
 TYPE(FIELDS)      ,INTENT(INOUT) :: YDFIELDS
 TYPE(MTRAJ)       ,INTENT(INOUT) :: YDMTRAJ
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAPPA 
@@ -116,7 +116,7 @@ ENDIF
 !     1.4 Trajectory computation (if LECMWF else -> cun1 : TB)
 
 IF (LECMWF) THEN
-  CALL SPNORM(YDGEOMETRY,SPA3)
+  CALL SPNORM(YDGEOMETRY,YDFIELDS%YRSPEC)
   WRITE(NULOUT,'('' >> Sub CUN2 : COMPUTE TRAJECTORY'')')
   N1HIS=1
   CALL CNT3(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)

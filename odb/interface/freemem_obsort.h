@@ -1,7 +1,7 @@
 INTERFACE
 SUBROUTINE freemem_obsort(klog_io, cdtable_name)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM
 
 IMPLICIT NONE
 

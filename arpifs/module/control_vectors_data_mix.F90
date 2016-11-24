@@ -1,7 +1,4 @@
 MODULE CONTROL_VECTORS_DATA_MIX
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
-USE MPL_MODULE, ONLY : MPL_RANK
 
 !   Purpose.
 !   --------
@@ -18,7 +15,9 @@ USE MPL_MODULE, ONLY : MPL_RANK
 !     M. Fisher  15-Feb-2013 : Introduce structures (CTLVEC_STRUCT, etc.)
 ! ------------------------------------------------------------------
 
-USE PARKIND1, ONLY: JPIM
+USE PARKIND1, ONLY : JPIM, JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+USE MPL_MODULE, ONLY : MPL_RANK
 
 IMPLICIT NONE
 SAVE

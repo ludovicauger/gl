@@ -55,13 +55,12 @@ USE YOMGRIB  , ONLY : NGRBES   ,NGRBSMLT ,NGRBLSPF ,NGRBLSP  ,NGRBCP   ,&
                     & NGRBE    ,NGRBSUND ,NGRBLGWS ,NGRBMGWS ,NGRBGWD  ,&
                     & NGRBPEV  ,NGRBRO   ,NGRBTSRC ,NGRBTTRC ,NGRBSSRC ,&
                     & NGRBSTRC ,NGRBTP   ,NGRBCSF  ,NGRBLSF  ,&
-                    & NGRBSRO  ,NGRBSSRO ,NGRBFDIR ,NGRBCDIR ,&
+                    & NGRBSRO  ,NGRBSSRO ,NGRBFDIR ,NGRBCDIR , NGRBDSRP,&
                     & NGRBPARCS,NGRBUVB  ,NGRBPAR  ,NGRBTISR ,&
                     & NGRBVIMD ,NGRBSSRDC,NGRBSTRDC,&
-                    & NGRBNEE  ,NGRBGPP  ,NGRBREC
+                    & NGRBNEE  ,NGRBGPP  ,NGRBREC  ,NGRBLITOTA ,NGRBLICGA
 USE YOMRIP   , ONLY : YRRIP
 USE YOMFPC   , ONLY : MFPPHY, NFPPHY
-USE CONTROL_VECTORS
 
 !     -----------------------------------------------------------------
 
@@ -168,6 +167,9 @@ IF(LVAREPS) THEN
   IAFGC(44)=NGRBGPP
   IAFGC(45)=NGRBREC
   IAFGC(46)=NGRBFZRA
+  IAFGC(47)=NGRBDSRP
+  IAFGC(48)=NGRBLITOTA
+  IAFGC(49)=NGRBLICGA
 
 
 ! Check whether any of the post-processed surface fields is an accumulated one,

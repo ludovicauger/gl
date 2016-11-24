@@ -49,6 +49,11 @@ module gom_mod
 ! T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 ! 06-May-2015  Alan Geer         Transfer grib codes through the GOM, for OOPS
 ! 31-Aug-2015  Alan Geer         Check bit reprod using SHA256 hash (checksum)
+!  1-Feb-2016  Niels Bormann     Make latitude/longitude available
+! 03-Apr-2016  Alan Geer         Works under supergom now
+! 07-Apr-2016  Alan Geer         Self-checksum using SHA256 - defence against OOPS
+!                                passing us a duff pointer
+
 !----------------------------------------------------------------------------
 
 use parkind1 , only : jpim, jprb
@@ -60,7 +65,8 @@ use yomlun   , only : nulout
 use mpl_module,only : mpl_send, mpl_recv, mpl_wait, mpl_allreduce, &
  & jp_blocking_standard, jp_non_blocking_standard,mpl_comm_oml, &
  & mpl_gatherv
-
+use geometry_mod , only : geometry
+use yomlocs, only : tobslocs
 use ecsort_mix , only : keysort
 use iso_c_binding, only : c_loc, c_sizeof, c_int8_t, c_int64_t
 use sha256_wrapper, only : sha256_hash
@@ -91,7 +97,7 @@ interface gom_set
   module procedure gom_set_1d, gom_set_2d, gom_set_3d
 end interface
 
-public gid, ginterp, gom, gom5, type_gom, ngomvar, type_gom_interp, &
+public gid, ginterp, type_gom, ngomvar, type_gom_interp, &
   & type_gom_id, gom_missing_value, type_pre_interp_access
 public gom_initialise, gom_destroy, &
   & gom_make_pre_interp, gom_finish_pre_interp, &
@@ -105,9 +111,10 @@ public gom_initialise, gom_destroy, &
   & gom_pre_interp_access, gom_pre_on, &
   & gom_sendobs_number, gom_sendobs_details, & 
   & gom_sendobs_number_ad, gom_sendobs_details_ad, &
-  & gom_create_glob, gom_destroy_glob, &
   & gom_subvar_codes_set, gom_subvar_codes_get, &
-  & gom_subvar_number, gom_nflevg, gom_nhoriz
+  & gom_subvar_number, gom_nflevg, gom_nhoriz, &
+  & gom_rotate_uv, gom_rotate_uv_ad, &
+  & gom_self_checksum, nhash
 
 ! Interpolation strategy 
 type type_gom_interp
@@ -120,9 +127,11 @@ type type_gom_interp
   integer(kind=jpim) :: nearest_neighbour_lsm ! laidlic with LSM dependence   
   integer(kind=jpim) :: set_zero   
   integer(kind=jpim) :: set_one    
+  integer(kind=jpim) :: set_lat               ! Returns the latitude to interpolate to
+  integer(kind=jpim) :: set_lon               ! Returns the longitude to interpolate to     
 end type
 
-integer(kind=jpim), parameter :: ngomvar = 65 ! Number of GOM variables (GOM**1)
+integer(kind=jpim), parameter :: ngomvar = 67 ! Number of GOM variables (GOM**1)
  
 type type_gvar
   character(len=10)  :: var_name
@@ -150,11 +159,11 @@ type type_gom_store
   private
 
   ! Storage area for GOM observation-space data, and its size
-  real(kind=jprb),pointer :: storage(:)
+  real(kind=jprb),pointer :: storage(:) => null()
   integer(kind=jpim)      :: ilen_storage
 
   ! Per-observation details for the interpolation
-  type(type_gom_index),pointer :: index(:)  
+  type(type_gom_index),pointer :: index(:) => null()
 
 end type
 
@@ -163,8 +172,8 @@ type type_pre_interpolation
 
   private
 
-  real(kind=jprb),pointer :: storage(:,:) ! Storage area: (grid points , fields)
-  real(kind=jprb),pointer :: rparob1(:)   ! Parities for interpolation across pole (grid points) 
+  real(kind=jprb),pointer :: storage(:,:) => null() ! Storage area: (grid points , fields)
+  real(kind=jprb),pointer :: rparob1(:)   => null() ! Parities for interpolation across pole (grid points) 
   integer(kind=jpim)      :: ilen_storage ! Total fields (e.g. sum over variables and levels)
   logical                 :: on(ngomvar)  ! Is this variable required for interpolation?
 
@@ -179,8 +188,8 @@ end type
 ! Public access for slextpol in cobsall and rparob1 in slint..
 type type_pre_interp_access
 
-  real(kind=jprb),pointer :: storage(:,:) ! Storage area: (grid points , fields)
-  real(kind=jprb),pointer :: rparob1(:)   ! Parities for interpolation across pole (grid points) 
+  real(kind=jprb),pointer :: storage(:,:) => null() ! Storage area: (grid points , fields)
+  real(kind=jprb),pointer :: rparob1(:)   => null() ! Parities for interpolation across pole (grid points) 
   integer(kind=jpim)      :: ilen_storage ! Total fields (e.g. sum over variables and levels)
 
 end type
@@ -202,22 +211,22 @@ type type_gom
 
   ! Field sizes 
   integer(kind=jpim) :: inlevels           ! Number of vertical levels
-  integer(kind=jpim) :: ivar_nlev(ngomvar) ! =1 if it's a surface variable, else =inlevels                                     
+  integer(kind=jpim) :: ivar_nlev(ngomvar) ! =1 if it's a surface variable, else =inlevels
   integer(kind=jpim) :: insubvar(ngomvar)  ! Normally 1 but not for GHG, PHYS etc.
 
   ! GRIB codes of each sub-variable (only used for GEMS variables so far)
-  integer(kind=jpim),pointer :: isubvar_code(:,:)
+  integer(kind=jpim),pointer :: isubvar_code(:,:) => null()
 
   ! Mapping of the message passing (set up by mkglobstab)
-  type(tglobs), pointer :: glob => null()
+  type(tglobs),pointer :: glob => null()
 
 end type
 
-type(type_gom_interp), parameter :: ginterp=type_gom_interp(1,2,3,4,5,6,7,8,9)
+type(type_gom_interp), parameter :: ginterp=type_gom_interp(1,2,3,4,5,6,7,8,9,10,11)
 
 ! One ID name for each variable in the GOMS. (GOM**2)
 type type_gom_id
-  integer(kind=jpim) :: u, v, t, q, o3, l, i, a, ghg,  aero, phys, s, r, g,  &
+  integer(kind=jpim) :: lat, lon, u, v, t, q, o3, l, i, a, ghg,  aero, phys, s, r, g,  &
     & ul, vl, tl, ql, sp, orog, cori, gnordl, gnordm, sb_q, sg_f, rr_t, rr_w, rr_ic, cl_tcls, &
     & cl_hucls, x2_prwa, x2_prsn, vf_z0f, vf_albf, vf_emisf, vf_lsm, vf_veg, vf_cvl, &
     & vf_cvh, vf_tvl, vf_tvh, vf_ci, vf_ucur, vf_vcur, vv_arg, vv_sab, vv_hv, vv_z0h, &
@@ -229,11 +238,13 @@ end type
 ! in the type definition above, e.g. u=1, v=2 etc. which would be better)
 type(type_gom_id), parameter :: gid=type_gom_id(1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,&
   & 16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,&
-  & 43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65)
+  & 43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67)
 
 ! GOM**4 GOM names and number of dimensions
 ! NOTE: due to Fortran 90 rules, each string here must be padded to 10 characters.
 type(type_gvar), parameter :: gvar(ngomvar) = (/ &
+  & type_gvar('lat       ',1), & ! Latitude [deg]
+  & type_gvar('lon       ',1), & ! Longitude [deg]
   ! GMV
   & type_gvar('u         ',2), & ! Horizontal wind component
   & type_gvar('v         ',2), & ! Horizontal wind component
@@ -322,14 +333,9 @@ character(len=100) :: serr ! Used to construct informative error messages
 
 real(kind=jprb)    :: gom_missing_value ! Value supplied when GOM data is not available
 
-! The actual GOMs. AJGDB ideally defined and owned by caller, NOT this module (see oops)
-type(type_gom), target :: gom, gom5
-
-! The global message passing arrays. Only one version should exist.
-type(tglobs), pointer  :: yglob => null()
+integer(kind=jpim), parameter :: nhash = 8 ! AJGDB belongs somewhere else really
 
 #include "abor1.intfb.h"
-#include "mkglobstab_obs.intfb.h"
 #include "mkglobstab_model.intfb.h"
 #include "rmglobstab.intfb.h"
 
@@ -338,11 +344,11 @@ contains
 ! -------------------------------------------------------------
 ! Initialise the GOMs
 ! -------------------------------------------------------------
-subroutine gom_initialise(klev,kobstyp,kprofs,kfields3d,g)
+subroutine gom_initialise(ydgeometry,ydobslocs,klev,kfields3d,g)
 
+type(geometry), intent(in) :: ydgeometry
+type(tobslocs), intent(in) :: ydobslocs
 integer(kind=jpim), intent(in) :: klev       ! Number of vertical levels
-integer(kind=jpim), intent(in) :: kobstyp(:) ! Observation type (per observation)
-integer(kind=jpim), intent(in) :: kprofs(:)  ! Number of profiles (per observation)
 integer(kind=jpim), intent(in) :: kfields3d(:) ! Number of sub-variables in 3D variables
 type(type_gom),     intent(inout) :: g
 
@@ -351,12 +357,8 @@ real(kind=jprb)    :: zhook_handle
 
 if (lhook) call dr_hook('GOM_MOD:GOM_INITIALISE',0,zhook_handle)
 
-nullify(g%pre%storage)
-nullify(g%pre%rparob1)
-nullify(g%post%storage)
-nullify(g%post%index)
-
-g%glob => yglob
+allocate(g%glob)
+call mkglobstab_model(ydgeometry,ydobslocs,g%glob)
 
 ! -- Basic dimensions
 g%inlevels    = klev
@@ -375,9 +377,9 @@ enddo
 gom_missing_value = -huge(gom_missing_value)
 
 ! -- Initialise the pool buffer
-inobs_pool=size(kobstyp)
+inobs_pool=size(ydobslocs%iotp) ! YDOBSLOCS%IOTP = Observation type (per observation)
 allocate(g%pool%index(inobs_pool)) 
-call gom_construct_obs(kprofs, kobstyp, g, g%pool)
+call gom_construct_obs(ydobslocs%inprofs, ydobslocs%iotp, g, g%pool) ! YDOBSLOCS%INPROFS = Number of profiles (per observation)
 allocate(g%pool%storage(g%pool%ilen_storage))
 
 ! -- Initialise the invariant parts of the pre-interpolation buffer
@@ -388,7 +390,8 @@ g%pre%iend   = 0
 ! For the pre-buffer creation later, establish the complete 
 ! set of GOM variables in use, and their sizes, across all 
 ! processors. 
-g%pre%isize  = 0
+g%pre%isize   = 0
+g%pre%istride = 0
 do id=1,ngomvar
   if(any(g%pool%index(:)%linterp(id))) then
     g%pre%isize(id)   = g%ivar_nlev(id) * g%insubvar(id)
@@ -427,7 +430,8 @@ real(kind=jprb)    :: zhook_handle
 
 if (lhook) call dr_hook('GOM_MOD:GOM_DESTROY',0,zhook_handle)
 
-deallocate(g%pool%storage,g%pool%index)
+if (associated(g%pool%storage)) deallocate(g%pool%storage)
+if (associated(g%pool%index))   deallocate(g%pool%index)
 
 if (    associated(g%post%storage) .or. associated(g%post%index) &
  & .or. associated(g%pre%storage)  .or. associated(g%pre%rparob1) ) then
@@ -436,7 +440,12 @@ if (    associated(g%post%storage) .or. associated(g%post%index) &
   ! so whenever there is a "gom_make_pre/post.." there should be a matching "gom_finish_.."
 endif
 
-deallocate(g%isubvar_code)
+if(associated(g%isubvar_code)) deallocate(g%isubvar_code)
+
+if(associated(g%glob)) then
+  call rmglobstab(g%glob)
+  deallocate(g%glob)
+endif
 
 if (lhook) call dr_hook('GOM_MOD:GOM_DESTROY',1,zhook_handle)
 end subroutine gom_destroy
@@ -944,7 +953,10 @@ do id = kid_start,ngomvar
       ! buffer (this is a much neater solution than, say, initialising
       ! the buffer with unpleasant numbers and waiting for something 
       ! horrible to happen.) To test further still, use EC_FILL_NANS.
-      if (.not.g%pre%filled(id) .and. .not.llad) then
+      ! Exception: setting of latitude/longitudes, where no pre-interpolation 
+      ! buffer is needed.
+      if (.not.g%pre%filled(id) .and. .not.llad &
+       &  .and. kinterp_type /= ginterp%set_lat .and. kinterp_type /= ginterp%set_lon) then
         write(serr,'(I10)') id
         call abor1('Interpolation on variable '//trim(serr)//' but it has not been filled.')
       endif
@@ -1356,6 +1368,102 @@ enddo
 
 end subroutine gom_singlepoint_tofrom_multipoint
 
+! ---------------------------------------------------
+! Rotation of wind vectors onto the N-S grid, for LAM and 
+! other non-cartesian grids. It needs to be done after the
+! horizontal interpolation using the interpolated compass. 
+! It might be better done in the horizontal interpolation 
+! (slint) but for historical reasons it is most easily put 
+! here (using the gom_get and gom_set approach is easiest...)
+! AJGDB the "trajectory" gom is just needed for access to the 
+! interpolated compass in the TL/AD case. Hopefully this doesn't
+! cause oops problems - if so, we would have to pre-interpolate 
+! the compass for the adjoint operator, not trivial.
+! ---------------------------------------------------
+subroutine gom_rotate_uv(ktslot,g,g5)
+
+integer(kind=jpim), intent(in) :: ktslot ! Timeslot to be passed
+type(type_gom), intent(inout)  :: g
+type(type_gom), optional, intent(in) :: g5 ! Trajectory GOM, if in TL mode
+
+integer(kind=jpim) :: jroc,iobs_glob,iobs_pool(1)
+integer(kind=jpim) :: inprof
+integer(kind=jpim) :: istart_glob,iend_glob
+real(kind=jprb)    :: zhook_handle
+
+if (lhook) call dr_hook('GOM_MOD:GOM_ROTATE_UV',0,zhook_handle)
+
+! Typically we'd iterate through observation sets to access the 
+! GOM data at observation locations, but as those aren't defined here
+! we iterate through the observations in message passing order.
+
+!!$OMP PARALLEL DO PRIVATE(jroc,istart_glob,iend_glob,&
+!!$OMP&  iobs_glob,iobs_pool,inprof)
+do jroc = 1,nproc
+  if(g%glob%nobsrecv(jroc,ktslot) > 0) then
+    istart_glob = g%glob%nstarecv(jroc,ktslot) + 1
+    iend_glob   = istart_glob + g%glob%nobsrecv(jroc,ktslot) - 1
+    do iobs_glob = istart_glob, iend_glob
+
+      iobs_pool = g%glob%nlocrecv(iobs_glob) 
+      inprof    = g%pool%index(iobs_pool(1))%inprofiles
+
+      ! One obs can appear multiple times in this list if it is a "multipoint/2D" observation,
+      ! so deal with each observation only once, on the first of the multipoint profiles.
+      if(g%glob%nlocprof(iobs_glob) == 1) then
+
+        call set_rotate_uv(1,g%inlevels,inprof,iobs_pool,g,g5)
+
+      endif
+    enddo
+  endif
+enddo
+!!$OMP END PARALLEL DO
+
+if (lhook) call dr_hook('GOM_MOD:GOM_ROTATE_UV',1,zhook_handle)
+end subroutine gom_rotate_uv
+
+! ---------------------------------------------------
+! Rotation of wind vectors onto the N-S grid, for LAM and 
+! other non-cartesian grids. Adjoint version
+! ---------------------------------------------------
+subroutine gom_rotate_uv_ad(ktslot,g,g5)
+
+integer(kind=jpim), intent(in) :: ktslot ! Timeslot to be passed
+type(type_gom), intent(inout)  :: g
+type(type_gom), intent(in)     :: g5 ! Trajectory GOM
+
+integer(kind=jpim) :: jroc,iobs_glob,iobs_pool(1),iobs
+integer(kind=jpim) :: inprof
+real(kind=jprb)    :: zhook_handle
+
+if (lhook) call dr_hook('GOM_MOD:GOM_ROTATE_UV_AD',0,zhook_handle)
+
+!!$OMP PARALLEL DO PRIVATE(jroc,iobs,iobs_glob,iobs_pool,inprof)
+do jroc = 1,nproc
+  if(g%glob%nobssendad(jroc,ktslot) > 0) then
+    do iobs=1,g%glob%nobssendad(jroc,ktslot)
+
+      iobs_glob = g%glob%nstasendad(jroc,ktslot) + iobs
+      iobs_pool = g%glob%nlocsendad(iobs_glob) 
+      inprof    = g%pool%index(iobs_pool(1))%inprofiles
+
+      ! One obs can appear multiple times in this list if it is a "multipoint/2D" observation,
+      ! so deal with each observation only once, on the first of the multipoint profiles.
+      if(g%glob%nlocprofad(iobs_glob) == 1) then
+
+        call set_rotate_uv(1,g%inlevels,inprof,iobs_pool,g,g5,ld_ad=.true.)
+
+      endif
+    enddo
+  endif
+enddo
+!!$OMP END PARALLEL DO
+
+if (lhook) call dr_hook('GOM_MOD:GOM_ROTATE_UV_AD',1,zhook_handle)
+end subroutine gom_rotate_uv_ad
+
+
 ! ------------------------------------------------------
 ! Sets all GOM pool variables to a specified value
 ! ------------------------------------------------------
@@ -1427,17 +1535,16 @@ integer(kind=jpim) :: inobs_obtyp, iend, ipos
 
 ! Hash computation
 integer(kind=jpim) :: iproc, iaction
-integer(kind=jpim), parameter :: inhash = 8
 
-integer(kind=jpim) :: imyhash(inhash)
-integer(kind=jpim), target :: ihash_pe(inhash,nproc)
-integer(kind=jpim) :: iallhash(inhash), irecvct(nproc)
+integer(kind=jpim) :: imyhash(nhash)
+integer(kind=jpim), target :: ihash_pe(nhash,nproc)
+integer(kind=jpim) :: iallhash(nhash), irecvct(nproc)
 
 integer(c_int8_t) :: iblock(64,jpnotp,ngomvar)
 integer(kind=jpim) :: ilen_block(jpnotp,ngomvar)
-integer(kind=jpim), target :: imyhash_2d(inhash,jpnotp,ngomvar)
-integer(kind=jpim), target :: ihash_pe_2d(inhash,jpnotp,ngomvar,nproc)
-integer(kind=jpim) :: iallhash_2d(inhash,jpnotp,ngomvar)
+integer(kind=jpim), target :: imyhash_2d(nhash,jpnotp,ngomvar)
+integer(kind=jpim), target :: ihash_pe_2d(nhash,jpnotp,ngomvar,nproc)
+integer(kind=jpim) :: iallhash_2d(nhash,jpnotp,ngomvar)
 
 integer(c_int64_t) :: inbytes
 
@@ -1536,7 +1643,7 @@ enddo
 if(lgom_checksum) then
   imyhash_flat(1:size(imyhash_2d))=>imyhash_2d
   ihash_flat(1:size(ihash_pe_2d))=>ihash_pe_2d
-  irecvct(:)=inhash*jpnotp*ngomvar
+  irecvct(:)=nhash*jpnotp*ngomvar
   call mpl_gatherv(ksendbuf=imyhash_flat,krecvbuf=ihash_flat, &
     & krecvcounts=irecvct,cdstring='GOM_MOD 2D hashing')
   do ivar = 1, ngomvar
@@ -1569,7 +1676,7 @@ inbytes = size(s%storage)*JPRB
 inbytes = c_sizeof(s%storage)
 #endif
 call sha256_hash(c_loc(s%storage(1)),inbytes,imyhash,iblock(:,1,1),ilen_block(1,1),0)
-irecvct(:)=inhash
+irecvct(:)=nhash
 ihash_flat(1:size(ihash_pe))=>ihash_pe
 call mpl_gatherv(ksendbuf=imyhash,krecvbuf=ihash_flat, &
    & krecvcounts=irecvct,cdstring='GOM_MOD hashing')
@@ -1625,12 +1732,17 @@ subroutine gom_dotprod(g1, g2, prod)
 
 type(type_gom),target,  intent(in) :: g1, g2 ! GOM structure
 real(kind=jprb), intent(out) :: prod
+
 real(kind=jprb)    :: zhook_handle
 
 if (lhook) call dr_hook('GOM_MOD:GOM_DOTPROD',0,zhook_handle)
 
-call abor1('GOM_DOTPROD: is not implemented')
-prod = 0.0_JPRB
+! Reasonable but not exhaustive test of compatibility between the two GOMs
+if (g1%pool%ilen_storage /= g2%pool%ilen_storage) call abor1('GOM_DOTPROD: Incompatible GOMs')
+
+! Being able to implement this in 2 lines of code somewhat justifies all the work... (AJGDB 5/4/2016)
+prod = sum(g1%pool%storage * g2%pool%storage)
+call mpl_allreduce(prod,'SUM',ldreprod=.true.,cdstring='GOM_MOD:GOM_DOTPROD')
 
 if (lhook) call dr_hook('GOM_MOD:GOM_DOTPROD',1,zhook_handle)
 end subroutine gom_dotprod
@@ -2260,6 +2372,52 @@ enddo
 end subroutine gom_sendobs_details
 
 ! --------------------------------------------------------------
+! Returns a checksum across some (non-exhaustive) invariant 
+! information held by the GOM. Used by supergom to verify it has 
+! a genuine, uncorrupted GOM to work with - before we start 
+! overwriting memory!
+! --------------------------------------------------------------
+function gom_self_checksum(g)
+
+type(type_gom), intent(in) :: g    ! GOM structure 
+integer(kind=jpim)         :: gom_self_checksum(nhash)
+
+integer(c_int8_t)  :: iblock(64)
+integer(kind=jpim) :: ilen_block
+integer(c_int64_t) :: inbytes
+
+if(.not.associated(g%glob)) call abor1('GOM_SELF_CHECKSUM: globstab not associated')
+
+! AJGDB : won't work properly with gfortran, which needs to get with F2008 before it can do this...
+#if !defined (__GFORTRAN__)
+inbytes = c_sizeof(g%glob%nobssend)
+call sha256_hash(c_loc(g%glob%nobssend(1,1)),inbytes,gom_self_checksum,iblock,ilen_block,1)
+inbytes = c_sizeof(g%glob%nstasend)
+call sha256_hash(c_loc(g%glob%nstasend(1,1)),inbytes,gom_self_checksum,iblock,ilen_block,2)
+inbytes = c_sizeof(g%glob%nobsrecv)
+call sha256_hash(c_loc(g%glob%nobsrecv(1,1)),inbytes,gom_self_checksum,iblock,ilen_block,2)
+inbytes = c_sizeof(g%glob%nstarecv)
+call sha256_hash(c_loc(g%glob%nstarecv(1,1)),inbytes,gom_self_checksum,iblock,ilen_block,2)
+inbytes = c_sizeof(g%pre%istart)
+call sha256_hash(c_loc(g%pre%istart(1)),inbytes,gom_self_checksum,iblock,ilen_block,2)
+inbytes = c_sizeof(g%pre%iend)
+call sha256_hash(c_loc(g%pre%iend(1)),inbytes,gom_self_checksum,iblock,ilen_block,2)
+inbytes = c_sizeof(g%pre%istart)
+call sha256_hash(c_loc(g%pre%istart(1)),inbytes,gom_self_checksum,iblock,ilen_block,2)
+inbytes = c_sizeof(g%interp_type)
+call sha256_hash(c_loc(g%interp_type(1,1)),inbytes,gom_self_checksum,iblock,ilen_block,2)
+inbytes = c_sizeof(g%linterp)
+call sha256_hash(c_loc(g%linterp(1,1)),inbytes,gom_self_checksum,iblock,ilen_block,2)
+inbytes = c_sizeof(g%ivar_nlev)
+call sha256_hash(c_loc(g%ivar_nlev(1)),inbytes,gom_self_checksum,iblock,ilen_block,3)
+#else
+! ... inspired by classic bad passwords worldwide:
+gom_self_checksum=(/1,2,3,4,5,6,7,8/)
+#endif
+
+end function gom_self_checksum
+
+! --------------------------------------------------------------
 ! Returns information describing the observations to be sent in a 
 ! particular timeslot. Adjoint version.
 ! --------------------------------------------------------------
@@ -2286,41 +2444,133 @@ enddo
 
 end subroutine gom_sendobs_details_ad
 
-! -------------------------------------------------------------
-! Create global observation tables 
-! -------------------------------------------------------------
-subroutine gom_create_glob(ydgeometry)
-!     o. marsden: june 2015 cy42 yrgmv, yrgfl, yrsurf, yrgmv5, and yrgfl5 are now passed by argument
-use geometry_mod , only : geometry
-use yomdimo, only : nactim, nobprof, nobprofg
-use yomlocs, only : tlocs
+!**** rotate_uv, formerly:
 
-type(geometry), intent(inout)   :: ydgeometry
-integer(kind=jpim) :: istaprofs(nactim), itsltprof(nactim)
-type(tlocs), allocatable :: ylocs(:)
+! !****  PREINTUV/TL/AD - CONVERSION OF U,V FROM MODEL GRID AXES TO GEOGRAPHICAL AXES
+! !     A. MARY           2012/07/23       METEO-FRANCE
+!      after section 2.2 of OBSHOR, moved here.
+!        PREINTUV IS CALLED ONLY IF NSTTYP>1 OR LELAM
 
-if(.not.associated(yglob)) then
-  allocate(yglob)
-  allocate(ylocs(nobprof))
-  call mkglobstab_obs(ydgeometry,istaprofs,itsltprof,ylocs)
-  call mkglobstab_model(ydgeometry,nactim,nobprof,nobprofg,istaprofs,itsltprof,ylocs,yglob)
-  deallocate(ylocs)
-!else
-!  call abor1('GOM_MKGLOBSTAB: there can only be one GLOB table')
+! Note: The call to PREINTUV is only necessary when the model winds are not 
+! projected upon regular meridian and zonal directions (North,East).
+! This happen on stretched grids (NSTTYP>1) or LAM grids (Stereo-Polar, Lambert
+! or Rotated-Tilted-Mercator projections).
+
+! AJGDB also, rather than checking NSTTYP and LELAM we should ideally communicate the need
+! to rotate winds through the GOMs - ideally if, say, GNORDL and GNORDM were
+! only GOM_IS_INTERPOLATED true when they were actually needed. I.e. the check on NSTTYP and LELAM
+! were made at the model end, i.e. sugoms.F90 or cobs.F90
+
+!**   MODIFICATIONS
+!     -------------
+!     V. Guidard  24-Aug-2012  Adaptation to new GOM (after obshor)
+!     A. Mary     02-Oct-2012  Phasing cy39
+!     A. Geer     02-Jun-2015  Combined TL and direct code as they are near-identical
+!     ------------------------------------------------------------------
+subroutine set_rotate_uv(kdlen,kflevg,khoriz,kposm,g,g5,ld_ad)
+
+integer(kind=jpim),intent(in) :: kdlen
+integer(kind=jpim),intent(in) :: kflevg
+integer(kind=jpim),intent(in) :: khoriz
+integer(kind=jpim),intent(in) :: kposm(kdlen)
+type(type_gom),intent(inout)  :: g
+type(type_gom),optional,intent(in) :: g5
+logical,optional,intent(in) :: ld_ad
+
+integer(kind=jpim) :: jobs, jlev, jh
+real(kind=jprb) :: zeps
+
+real(kind=jprb) :: zray(khoriz), zdl2(khoriz), zdm2(khoriz)
+real(kind=jprb) :: zgnordl(khoriz), zgnordm(khoriz), zul(khoriz), zvl(khoriz)
+real(kind=jprb) :: zu(kflevg,khoriz), zv(kflevg,khoriz)
+logical         :: llgot_dl, llgot_dm, llgot_u, llgot_v
+logical         :: lltl, llad
+
+real(kind=jprb) :: zhook_handle
+
+!     ------------------------------------------------------------------
+if (lhook) call dr_hook('set_rotate_uv',0,zhook_handle)
+
+zeps=1.e-8_jprb
+
+lltl=.false.
+llad=.false.
+if(present(g5)) then
+  lltl = (.not. present(ld_ad)) ! true or false, ld_ad triggers adjoint mode
+  llad = .not. lltl
 endif
 
-end subroutine gom_create_glob
+! loop over obs
+do jobs = 1 , kdlen
 
-! --------------------------------------------------------------
-! Destroys the GLOB table
-! --------------------------------------------------------------
-subroutine gom_destroy_glob
+  if(.not.(lltl .or. llad)) then
+    llgot_dl = gom_get(g, kposm(jobs), gid%gnordl, zgnordl)
+    llgot_dm = gom_get(g, kposm(jobs), gid%gnordm, zgnordm)
+  else
+    llgot_dl = gom_get(g5, kposm(jobs), gid%gnordl, zgnordl)
+    llgot_dm = gom_get(g5, kposm(jobs), gid%gnordm, zgnordm)
+  endif
+  if (llgot_dl .and. llgot_dm) then
 
-if(associated(yglob)) then
-  call rmglobstab(yglob)
-  deallocate(yglob)
-endif
+    if(.not.(lltl .or. llad)) then
+      ! ensure enough precision on the norm of compas(dl,dm)
+      ! and that (dl**2+dm**2)=1
+      do jh = 1, khoriz
+        zray(jh)=sqrt(zgnordl(jh)**2 + zgnordm(jh)**2)
+        if (zray(jh) < zeps*sqrt(2.0_jprb)) then
+          zgnordl(jh) = sign(zeps,zgnordl(jh))
+          zgnordm(jh) = sign(zeps,zgnordm(jh))
+        endif
+        zray(jh)=max(zray(jh),zeps*sqrt(2.0_jprb))
+        zgnordl(jh) = zgnordl(jh) / zray(jh)
+        zgnordm(jh) = zgnordm(jh) / zray(jh)
+      enddo
+      llgot_dl = gom_set(g, kposm(jobs), gid%gnordl, zgnordl)
+      llgot_dm = gom_set(g, kposm(jobs), gid%gnordm, zgnordm)
+    endif
 
-end subroutine gom_destroy_glob
+    ! convert (rotate) ul,vl
+    llgot_u = gom_get(g, kposm(jobs), gid%ul, zul)
+    llgot_v = gom_get(g, kposm(jobs), gid%vl, zvl)
+    if (llgot_u .and. llgot_v) then
+      if(.not.llad) then
+        zdl2(:) = zul(:) * zgnordm(:) - zvl(:) * zgnordl(:)
+        zdm2(:) = zul(:) * zgnordl(:) + zvl(:) * zgnordm(:)
+      else
+        zdl2(:) = zul(:) * zgnordm(:) + zvl(:) * zgnordl(:)
+        zdm2(:) = - zul(:) * zgnordl(:) + zvl(:) * zgnordm(:)
+      endif
+      zul(:) = zdl2(:)
+      zvl(:) = zdm2(:)
+      llgot_u = gom_set(g, kposm(jobs), gid%ul, zul)
+      llgot_v = gom_set(g, kposm(jobs), gid%vl, zvl)
+    endif
+
+    ! convert (rotate) u,v
+    llgot_u = gom_get(g, kposm(jobs), gid%u, zu)
+    llgot_v = gom_get(g, kposm(jobs), gid%v, zv)
+    if (llgot_u .and. llgot_v) then
+      do jlev = 1 , kflevg
+        if(.not.llad) then
+          zdl2(:) = zu(jlev,:) * zgnordm(:) - zv(jlev,:) * zgnordl(:)
+          zdm2(:) = zu(jlev,:) * zgnordl(:) + zv(jlev,:) * zgnordm(:)
+        else
+          zdl2(:) = zu(jlev,:) * zgnordm(:) + zv(jlev,:) * zgnordl(:)
+          zdm2(:) = - zu(jlev,:) * zgnordl(:) + zv(jlev,:) * zgnordm(:)
+        endif
+        zu(jlev,:)=zdl2(:)
+        zv(jlev,:)=zdm2(:)
+      enddo
+      llgot_u = gom_set(g, kposm(jobs), gid%u, zu)
+      llgot_v = gom_set(g, kposm(jobs), gid%v, zv)
+    endif
+  else
+    call abor1('set_rotate_uv : gom compas(gnordl,gnordm) is not accessible !')
+  endif
+enddo
+
+if (lhook) call dr_hook('set_rotate_uv',1,zhook_handle)
+
+end subroutine set_rotate_uv
 
 end module gom_mod

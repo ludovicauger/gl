@@ -113,7 +113,7 @@ USE PARKIND1  ,ONLY : JPIM
 !   Radiance_body table
 !   ---------------
 
-    INTEGER(KIND=JPIM), parameter                     :: radbodylen=4
+    INTEGER(KIND=JPIM), parameter                     :: radbodylen=5
 
     character(len=64) , dimension(radbodylen)         :: radbodyname
     INTEGER(KIND=JPIM), dimension(radbodylen)         :: radbodyidx
@@ -123,6 +123,7 @@ USE PARKIND1  ,ONLY : JPIM
     INTEGER(KIND=JPIM)                                :: r_cold_nedt
     INTEGER(KIND=JPIM)                                :: r_warm_nedt
     INTEGER(KIND=JPIM)                                :: r_channel_qc
+    INTEGER(KIND=JPIM)                                :: r_zenith_by_channel
     end type radbody_t
 
     type (radbody_t)                                  :: idx_radbody

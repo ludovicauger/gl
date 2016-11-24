@@ -2,9 +2,9 @@
 !
 Subroutine RTTVI(                                                             &
      & knproc,kmyproc, kerr,                                                  &
-     & nrttovid, nlev, nmxchan,                                      &
+     & nrttovid, nlev, nmxchan,                                               &
      & satcoef, platform, satellite, instrument,                              &
-     & numchans, ivch,                                                        &
+     & numchans, ivch, pcwn,                                                  &
      & ntoplevels,                                                  &
      & preslev, laerosol, lcloud, ltelsem) 
   !
@@ -57,15 +57,15 @@ Subroutine RTTVI(                                                             &
   !        01/12/99  Roger Saunders - Added variable unit number KIU1
   !        04/01/00  Roger Saunders - Added AVHRRCF+GOESIMCF
   !        01/05/2000     F90 code 
-  !        10/08/2000  P. Brunel    - Added GOESSNDCF
-  !        21/03/2001  P, Brunel    - Unique coefficient file reading subroutine
-  !        26/03/2001  P, Brunel    - New RTTOV identification numbers
-  !        18/09/2001  A. Collard   - Allow a subset of channels to be initialised
-  !        20/09/2001  A. Collard   - Allow coeffs file to be opened externally
-  !        01/12/2002  P. Brunel    - Keep compatibility with RTTOV8 
-  !        08/08/2007  N. Bormann   - RTTOV9
-  !        08/10/2009  N. Bormann   - Allow mixed number of RT-levels if the RTTOV-interpolation is used
-  !        22/09/2010  A. Geer      - Unhack: Aqua AMSU-A is itself now, not "NOAA-20" 
+  !        10/08/2000 P. Brunel     -  Added GOESSNDCF
+  !        21/03/2001 P, Brunel     -  Unique coefficient file reading subroutine
+  !        26/03/2001 P, Brunel     - New RTTOV identification numbers
+  !        18/09/2001 A. Collard    - Allow a subset of channels to be initialised
+  !        20/09/2001 A. Collard    - Allow coeffs file to be opened externally
+  !        01/12/2002 P. Brunel     - Keep compatibility with RTTOV8 
+  !        08/08/2007 N. Bormann    - RTTOV9
+  !        08/10/2009 N. Bormann    - Allow mixed number of RT-levels if the RTTOV-interpolation is used
+  !        22/09/2010 A. Geer       - Unhack: Aqua AMSU-A is itself now, not "NOAA-20" 
   !        07/01/2011 T.Wilhelmsson - Distributed file IO for RTTOV-10
   !        08/03/2011  N. Bormann   - RTTOV-10
   !        21/07/2011  N. Bormann   - Correct single-processor case
@@ -75,6 +75,8 @@ Subroutine RTTVI(                                                             &
   !        26/01/2015  LF. Meunier  - Conditional switch for TELSEM emissivity atlas
   !        26/01/2015  LF. Meunier  - Break the loop on instruments in order to read coef files in parallel
   !        14/05/2015  A. Geer      - Pre-OOPS cleaning: remove route that avoids RTTOV internal interpolation
+  !        14/10/2015  M. Matricardi- Introduced IASI infrared emissivity atlas
+  !        27/10/2015 T.Wilhelmsson - Add central wave numver (pcwn) output
   !
   ! Code Description:
   !   Language:          Fortran 90.
@@ -111,7 +113,9 @@ use rttov_options_default_mod
        & ch4_mixratio_to_ppmv,   &
        & inst_id_ssmis,          &
        & platform_id_dmsp,       &
-       & sensor_id_mw
+       & sensor_id_mw,           &
+       & sensor_id_ir,           &
+       & sensor_id_hi
 
   Use mod_mwatlas, Only :     &
       & telsem_mw_atlas_version => mw_atlas_version 
@@ -173,6 +177,7 @@ use rttov_options_default_mod
   Integer(Kind=jpim), Intent(out) :: kerr(nrttovid) ! error flag, returns kerr /= 0 if error
   Real(Kind=jprb), Intent(out) ::    preslev(nlev)! 43 pressure levels  (Pa)
   Integer(Kind=jpim), Intent(inout) :: ivch(nmxchan,nrttovid)  ! array of valid channel numbers
+  Real(Kind=jprb), Intent(out) :: pcwn(nmxchan,nrttovid)  ! array of channel central wavenumbers (cm-1)
   Integer(Kind=jpim), Intent(inout) :: ntoplevels(nrttovid) ! Number of RTTOV levels 
   !           above IFS top: Used in rttov_ec to extend the input profile
   !           by ntoplevels levels with values taken from the reference profiles  
@@ -194,6 +199,7 @@ use rttov_options_default_mod
   Integer(Kind=jpim) :: ioproc(nrttovid)    ! io proc dedicated to the reading
   Integer(Kind=jpim) :: imonth, iyear      ! month to get emis atlas values
   Logical            :: lmwatlas_initialised ! Because the atlas doesn't like being initialised more than once
+  Logical            :: liratlas_initialised
   Integer(Kind=jpim) :: ithrmax
 
   Character (len=80) :: errMessage
@@ -238,6 +244,7 @@ use rttov_options_default_mod
   End If
   
   lmwatlas_initialised = .false.
+  liratlas_initialised = .false.
 
   !
   !*    1.2  Set up satellite-specific data for tovs/meteosat/goes
@@ -344,8 +351,10 @@ use rttov_options_default_mod
            If(coef(msat) % coef % ff_val_chn(ich) /= 0) Then
               ! LFM: Use the original channel number (instead of ich)
               ivch(ich,msat) =  coef(msat) % coef % ff_ori_chn(ich)
+              pcwn(ich,msat) =  coef(msat) % coef % ff_cwn(ich)
            Else
               ivch(ich,msat) =  0
+              pcwn(ich,msat) =  0.0_JPRB
            Endif
         Enddo
 
@@ -363,6 +372,7 @@ use rttov_options_default_mod
      ntoplevels(msat) = 0
 
      ! Emissivity Atlas Init from TELSEM for any microwave sensor
+     ! Emissivity Atlas Init for IASI
      If ( ltelsem .and. coef(msat) % coef % id_sensor == sensor_id_mw &
         & .and. .not. lmwatlas_initialised) then
 
@@ -371,13 +381,33 @@ use rttov_options_default_mod
         imonth = NANDAT/100 - iyear*100
 
         call rttov_atlas_setup(kerr(msat),               &! out
-                            &  imonth,                   &! in
-                            &  coef(msat) % coef,        &! in
-                            &  mw_atlas_ver=telsem_mw_atlas_version)   ! in, optional
+                             &  opts,                                           &! in
+                             &  imonth,                   &! in
+                             &  coef(msat) % coef,        &! in
+                             &  mw_atlas_ver=telsem_mw_atlas_version)   ! in, optional
 
         THROWM(kerr(msat) /= 0, "Cannot setup TELSEM ATLAS file")
 
         lmwatlas_initialised = .true.
+    
+     else if(coef(msat) % coef % id_sensor == sensor_id_hi .and. instrument(msat)==16 .and. .not. liratlas_initialised) then
+
+!      ! NANDAT: ANALYSIS DATE, IN FORM YYMMDD
+      iyear  = NANDAT/10000
+      imonth = NANDAT/100 - iyear*100
+
+      call rttov_atlas_setup(kerr(msat),                                     &! out
+                          &  opts,                                           &! in
+                          &  imonth,                                         &! in
+                          &  coef(msat) % coef,                              &! in
+                          &  ir_atlas_read_std = .FALSE.,                    &! in, optional
+                          &  ir_atlas_single_instrument = .FALSE.,            &! in, optional
+                          &  ir_atlas_ang_corr = .FALSE.)                      ! in, optional
+
+      THROWM(kerr(msat) /= 0, "Cannot setup UW ATLAS file")
+
+      liratlas_initialised = .true. 
+
 
      Endif
 

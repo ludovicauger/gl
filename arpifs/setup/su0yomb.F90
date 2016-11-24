@@ -1,4 +1,4 @@
-SUBROUTINE SU0YOMB(YDGEOMETRY,YDVARIABLES,YDFIELDS,YDMTRAJ,YDVARBC)
+SUBROUTINE SU0YOMB(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC,YDODB)
 
 !**** *SU0YOMB*  - INITIALIZE LEVEL 0 COMMONS AND SOME HIGHER (PART 2)
 
@@ -101,26 +101,31 @@ SUBROUTINE SU0YOMB(YDGEOMETRY,YDVARIABLES,YDFIELDS,YDMTRAJ,YDVARBC)
 !        R. El Khatib  04-Jul-2014 call sualspa1 before sualspa to facilitate the 
 !         subsequent allocation of the spectral structure by alloc_spec
 !        K. Yessad (july 2014): some reorganisation in set-up.
-!      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
-!      P. Marguinaud 10-Oct-2014 Add LGRIB_API
-!      R. El Khatib : 03-Dec-2014 skeleton of the configuration 903
-!      A. Geer      27-Jul-2015   VarBC is now an object, for OOPS
+!        R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
+!        P. Marguinaud 10-Oct-2014 Add LGRIB_API
+!        R. El Khatib : 03-Dec-2014 skeleton of the configuration 903
+!        A. Geer      27-Jul-2015   VarBC is now an object, for OOPS
+!        P. Lopez     Dec 2015   Skip Jb allocations for configuration 501 (TL test).
+!        M. Leutbecher & S.-J. Lock (Jan 2016) Introduced SPP scheme (LSPP)
+!        SJ Lock : Jan-2016  Cleaning SPPT routines
 !      R. El Khatib 17-Aug-2016 move suoph up to su0yoma
+!        O.Marsden Aug 2016  Removed use of SPA3
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
-USE VARIABLES_MOD, ONLY : VARIABLES
-USE FIELDS_MOD , ONLY : FIELDS
+USE VARIABLES_MOD, ONLY : VARIABLES, VARIABLES_CREATE, VARIABLES_DELETE
+USE FIELDS_MOD , ONLY : FIELDS, FIELDS_CREATE, FIELDS_DELETE, FIELDS_COPY
 USE MTRAJ_MOD  , ONLY : MTRAJ
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIMF  , ONLY : YRDIMF
+USE YOMFPC   , ONLY : NFPSAT
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LR2D ,NCONF, LBACKG, LSPBSBAL, LELAM,&
  & LRETCFOU, LWRTCFOU, LOBS, LOBSC1, LSCREEN, LIFSTRAJ, LIFSMIN, NFPOS,&
  & NFRCO, LGRIB_API
 USE YOMLDDH  , ONLY : YRLDDH
-USE YOMVAR   , ONLY : LMODERR , LVARBC, LJCDFI, LMONITOR_OBSTATFC,LBACKGERENORM
+USE YOMVAR   , ONLY : LMODERR , LVARBC, LJCDFI, LMONITOR_OBSTATFC,LBACKGERENORM,NUPTRA
 USE YOMJG    , ONLY : JB_STRUCT
 USE YOMJQ    , ONLY : LSTATMERR
 USE YOMSIMPHL, ONLY : YRSIMPHL
@@ -133,8 +138,7 @@ USE YOMGWDIAG, ONLY : SETUP_GWDIAG
 USE YEMJK    , ONLY : LEJK
 USE YOMCOAPHY, ONLY : YRCOAPHY
 USE YOMINI   , ONLY : LDFI
-USE STOPH_MIX, ONLY : YRSTOPH
-USE YOMSPSDT,  ONLY : LSPSDT
+USE YOMSPSDT,  ONLY : YSPPT_CONFIG, YSPPT
 USE YOE_CUCONVCA, ONLY : INI_CUCONVCA
 USE MODULE_RADTC_MIX, ONLY : YM_RADTC ,SUPTRTC
 USE YOMRCOEF , ONLY : YRRCOEF
@@ -148,23 +152,24 @@ USE SPNG_MOD  ,ONLY : SUSPNG
 USE CONTROL_VECTORS
 USE YOMTRAJ  , ONLY : LTRAJALLOC, TRAJEC
 USE YOMMP0   , ONLY : NPROC, NPRTRV
-USE YOMSP,     ONLY : SPA3
 USE SPECTRAL_FIELDS_MOD
 USE TESTVAR_MIX,ONLY: SETUP_TESTVAR
+USE SPP_MOD  , ONLY : YSPP_CONFIG, YSPP
 USE VARBC_CLASS, ONLY : CLASS_VARBC
 USE YOMSPJB  , ONLY : BACKGROUND, ALLOCATE_JB_REF_STATE
 USE MPL_MODULE, ONLY : MPL_END, MPL_BARRIER
 USE IOSTREAM_MIX,   ONLY : IOSTREAM_STATS
+USE DBASE_MOD,      ONLY : DBASE
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 TYPE(GEOMETRY),    INTENT(INOUT) :: YDGEOMETRY
-TYPE(VARIABLES),   INTENT(IN)    :: YDVARIABLES
 TYPE(FIELDS),      INTENT(INOUT) :: YDFIELDS
 TYPE(MTRAJ),       INTENT(INOUT) :: YDMTRAJ
 TYPE(CLASS_VARBC), INTENT(INOUT) :: YDVARBC
+CLASS(DBASE),      INTENT(OUT)   :: YDODB
 
 CHARACTER (LEN = 35) ::  CLINE
 CHARACTER(LEN=40) :: CLFILE
@@ -183,11 +188,15 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZGMV5S(:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZGFL5(:,:,:,:)
 
 TYPE(CONTROL_VECTOR) :: YLTEMP
+TYPE(VARIABLES)      :: YL_VARS, YNLVARS
+TYPE(FIELDS)         :: YL_TRAJ, YLINFCE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
+#include "get_spp_conf.intfb.h"
 #include "gstats_output_ifs.intfb.h"
+#include "ini_spp.intfb.h"
 #include "inifger.intfb.h"
 #include "sualcan.intfb.h"
 #include "sualcos.intfb.h"
@@ -201,7 +210,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suspvariables.intfb.h"
 #include "sualspa.intfb.h"
 #include "sualnud.intfb.h"
-#include "sualspajb.intfb.h"
 #include "suanebuf.intfb.h"
 #include "sualtdh.intfb.h"
 #include "sufpg.intfb.h"
@@ -254,6 +262,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sures.intfb.h"
 #include "surinc.intfb.h"
 #include "surlx.intfb.h"
+#include "susatsim.intfb.h"
 #include "susc2b.intfb.h"
 #include "susc2c.intfb.h"
 #include "suscal.intfb.h"
@@ -273,6 +282,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fp_serv_cpfpfilter.intfb.h"
 #include "allocate_empty_trajectory.intfb.h"
 #include "suintflex.intfb.h"
+#include "suallr.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -300,7 +310,6 @@ ASSOCIATE(NCHEM_ASSIM=>YGFL%NCHEM_ASSIM, NDIM5=>YGFL%NDIM5, YCOMP=>YGFL%YCOMP, &
  & NALLMS=>YDMP%NALLMS, NPTRLL=>YDMP%NPTRLL, NPTRMS=>YDMP%NPTRMS, &
  & NUMLL=>YDMP%NUMLL, &
  & LRCOEF=>YRRCOEF%LRCOEF, &
- & LSTOPH=>YRSTOPH%LSTOPH, &
  & LRAYSP=>YRSIMPHL%LRAYSP)
 
 
@@ -326,6 +335,12 @@ CALL SUIOS
 IF (NFPOS /= 0) THEN
   WRITE(NULOUT,*) '- Set up F-post processing, Horizontal geometry -',CLINE
   CALL SUFPG(YDGEOMETRY)
+ENDIF
+
+!*    Enable simulated satellite images in forecast mode only
+IF (NCONF == 1 .AND. .NOT. LOBSC1 .AND. NFPSAT > 0) THEN
+ WRITE(NULOUT,*) '---- Set up simulated satellite images ',CLINE
+ CALL SUSATSIM
 ENDIF
 
 !*    Initialize LFI files parameters
@@ -366,7 +381,7 @@ IF (LLDIMO) THEN ! OBSERVATION SETUP CAN BE SKIPPED WHEN COMPUTING JB
   WRITE(NULOUT,*) '---- Initialize dimensions for obs. processing...'
 
   !     Initialize dimensions for obs. processing, Jo and Jg related arrays
-  CALL SUDIMO(YDGEOMETRY,NULOUT)
+  CALL SUDIMO(YDGEOMETRY,NULOUT,YDODB)
 
   !     Setup observation array format
   IF (LOBS) THEN
@@ -395,8 +410,8 @@ IF(NCONF /= 901.AND.NCONF /= 923) THEN
   IGRIB(1:NS3D)=NGRBSP3(:)
   IGRIB(NS3D+1:NS3D+NS2D)=NGRBSP2(:)
   WRITE(NULOUT,*)'SU0YOMB: calling ALLOCATE_SPEC, ISURF = ',ISURF(:)
-  CALL ALLOCATE_SPEC(SPA3, NFLEVL, NFLEVG, NUMP, MYMS, NSMAX, NMSMAX, NALLMS,&
-                   & NPTRMS, NUMLL, NPTRLL, ISURF, NS3D, NS2D, IGRIB)
+  CALL ALLOCATE_SPEC(YDFIELDS%YRSPEC, NFLEVL, NFLEVG, NUMP, MYMS, NSMAX, NMSMAX, NALLMS,&
+                   & NPTRMS, NUMLL, NPTRLL, ISURF, NS3D, NS2D, IGRIB)  !! was SPA3
   CALL SUALSPA(YDGEOMETRY)
 ELSE
   WRITE(NULOUT,*) 'SU0YOMB: No call for SUALSPA1'
@@ -427,7 +442,8 @@ SETUP_JB: IF (LBACKG .OR. LOBSC1 .OR. NCONF == 401 .OR. NCONF == 501 .OR. NCONF 
     & (LTRAJHR .AND. LIFSTRAJ)) THEN
     ALLOCATE(BACKGROUND)
   ENDIF
-  CALL SUALSPAJB(YDGEOMETRY,JB_STRUCT%JB_DATA%SPJB,JB_STRUCT)
+  CALL ALLOCATE_SPEC(JB_STRUCT%JB_DATA%SPJB, YDGEOMETRY, JB_STRUCT%CONFIG%SPVARS)
+  IF(NCONF == 801)CALL SUALLR(YDGEOMETRY,JB_STRUCT)
 
 !     Setup dimensioning for wavelet Jb
   WRITE(NULOUT,*) '------ Setup Wavelet Jb dimensioning ---',CLINE
@@ -517,7 +533,7 @@ CALL SUDYN(YDGEOMETRY,NULOUT)
 
 !*    Initialize Relaxation
 WRITE(NULOUT,*) '------ Set up Relaxation ',CLINE
-CALL SURLX(YDDIMV,NULOUT)
+CALL SURLX(YDDIM,YDDIMV,NULOUT)
 
 !*    Initialize new sponge
 WRITE(NULOUT,*) '---- Set up new sponge ----------',CLINE
@@ -542,7 +558,7 @@ IF (.NOT.LR2D) THEN
   CALL SUPHY(YDGEOMETRY,NULOUT)
   !*    Initialize special keys for the climate version 2nd part
   WRITE(NULOUT,*) '---- Set up MCC climate model keys (lagged part) --',CLINE
-  CALL SUMCCLAG(YDGEM,NULOUT)
+  CALL SUMCCLAG(YDGEM,NULOUT,YDSURF=YDSURF)
 ENDIF
 
 !*    Initialize cumulated fluxes requests
@@ -574,7 +590,9 @@ ENDIF
 !*    Initialize buffers for gridpoint scanning, part C
 IF (NCONF /= 901) THEN
   WRITE(NULOUT,*) '---- Set up gridpoint scanning, part C ----',CLINE
-  CALL SUSC2C(YDGEOMETRY,YDVARIABLES,YDFIELDS%YRGFL,YDFIELDS%YRGMV,YDFIELDS%YRSURF)
+  CALL VARIABLES_CREATE(YNLVARS, .false., .false.)
+  CALL SUSC2C(YDGEOMETRY,YNLVARS,YDFIELDS%YRGFL,YDFIELDS%YRGMV,YDFIELDS%YRSURF)
+  CALL VARIABLES_DELETE(YNLVARS)
 ENDIF
 
 !*    Initialize forcing by coarser model: part C
@@ -676,7 +694,7 @@ IF(.NOT.(ICONF == 0.OR.ICONF == 2.OR.NCONF == 302.OR.NCONF == 903)) THEN
 ENDIF
 
 !*    Allocate the trajectory
-IF(NCONF/100 == 1.OR.NCONF == 801.OR.NCONF == 601) THEN
+IF(NCONF/100 == 1.OR.NCONF == 401.OR.NCONF == 501.OR.NCONF == 801.OR.NCONF == 601) THEN
   WRITE(NULOUT,*) '---- Allocate trajectory: SUALLT -------',CLINE
   CALL SUALLT(YDGEOMETRY,YDMTRAJ,YDFIELDS%YRGMV,YDFIELDS%YRSURF)
   LTRAJRESET=.TRUE.
@@ -730,7 +748,7 @@ IF(( NCHEM_ASSIM>0) .AND. NGRBNOXLOG> 0) THEN
 ENDIF
 
 !*    Allocate Jb linearisation state
-IF (NCONF==131 .OR. NCONF/100==5 .OR. NCONF/100==6 .OR. NCONF/100==8 .OR.&
+IF (NCONF==131 .OR. NCONF/100==6 .OR. NCONF/100==8 .OR.&
   & (LTRAJHR .AND. LIFSTRAJ)) THEN
 ! Not needed for NCONF=401?
   WRITE(NULOUT,*) '---- Allocate Jb linearisation state -------',CLINE
@@ -760,13 +778,23 @@ ENDIF
 
 IF (LBACKG) THEN
   WRITE(NULOUT,*) '---- Set up Jb error covariances --',CLINE
+
+!*   Copy trajectory into a FIELDS structure
+
+  CALL VARIABLES_CREATE(YL_VARS, .false., .true.)
+  CALL FIELDS_CREATE(YL_TRAJ,YDGEOMETRY,YL_VARS)
+  CALL VARIABLES_DELETE(YL_VARS)
+
+  CALL GET_TRAJ_GRID(YDGEOMETRY,TRAJEC(0),YDGMV,YDGMV5, &
+                   & YL_TRAJ%YRGMV%GMV,YL_TRAJ%YRGMV%GMVS,YL_TRAJ%YRGFL%GFL,NUPTRA)
+
   IF(LELAM) THEN
     IF (JB_STRUCT%WJBCONF%LJBWAVELET) THEN
       WRITE(NULOUT,*) 'Wavelet Jb in Aladin: good luck!'
       CALL SUEJBWAVELET_BMATRIX(YDDIMV)
     ELSE
-      ! CALL SUEJBCOV(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC,JB_STRUCT)
-      CALL SUEJBCOV(YDGEOMETRY,YDFIELDS,YDMTRAJ,JB_STRUCT)
+      ! CALL SUEJBCOV(YDGEOMETRY,YDFIELDS,YL_TRAJ,YDVARBC,JB_STRUCT)
+      CALL SUEJBCOV(YDGEOMETRY,YDFIELDS,YL_TRAJ,JB_STRUCT)
     ENDIF
   ELSE
     IF (JB_STRUCT%WJBCONF%LJBWAVELET) THEN
@@ -815,14 +843,14 @@ IF (LBACKG) THEN
       IF (.NOT.ASSOCIATED(BACKGROUND)) THEN
         CALL ABOR1 ('BACKGROUND HAS NOT BEEN ALLOCATED')
       ENDIF
-      CALL SUJBCOV(YDGEOMETRY,YDFIELDS,YDMTRAJ,JB_STRUCT)
+      CALL SUJBCOV(YDGEOMETRY,YDFIELDS,YL_TRAJ,JB_STRUCT)
       IF (NCONF==801.AND. .NOT.LBACKG) THEN
         CALL SUECGES(YDGEOMETRY,YDFIELDS,YDMTRAJ,BACKGROUND,YDVARBC,JB_STRUCT)
       ENDIF
       !     Test the correctness of Jb code (activate by hand)
       IF (JB_STRUCT%CONFIG%LJBTEST) THEN
         IF(.NOT.ASSOCIATED(CVA_STRUCT)) CALL ABOR1(' SU0YOMB: case where CVA_STRUCT is used, but is not yet set up')
-        CALL SUJBTEST(YDGEOMETRY,YDMTRAJ,YDFIELDS%YRGFL,YDFIELDS%YRGMV,&
+        CALL SUJBTEST(YDGEOMETRY,YDMTRAJ,YDFIELDS,&
                     & JB_STRUCT%CONFIG%NJBVERB,CVA_STRUCT%YVAZX,YDVARBC)
       ENDIF
     ENDIF
@@ -834,7 +862,7 @@ IF (LBACKG) THEN
       CALL SUELLJK(YDGEOMETRY,NULOUT)
       CALL SUEJKNORM(YDDIMV,JB_STRUCT)
       WRITE(NULOUT,*) '---- Set up Jk modulation wrt level and param --',CLINE
-      CALL SUEMODJK(YDGEOMETRY%YRSTA,YDDIMV)
+      CALL SUEMODJK(YDSTA,YDDIMV)
     ENDIF
   ENDIF
 
@@ -846,8 +874,14 @@ IF (LBACKG) THEN
     CALL SUECGES(YDGEOMETRY,YDFIELDS,YDMTRAJ,BACKGROUND,YDVARBC,JB_STRUCT)
 
      IF(.NOT.LELAM .OR. .NOT.JB_STRUCT%CONFIG%LSPFCE) THEN
+       CALL VARIABLES_CREATE(YL_VARS, .false., .false.)
+       CALL FIELDS_CREATE(YLINFCE,YDGEOMETRY,YL_VARS)
+       CALL VARIABLES_DELETE(YL_VARS)
+       CALL GET_TRAJ_GRID(YDGEOMETRY,BACKGROUND,YDGMV,YDGMV5,YLINFCE%YRGMV%GMV, &
+                        & YLINFCE%YRGMV%GMVS,YLINFCE%YRGFL%GFL,NUPTRA)
        WRITE(NULOUT,*) '---- Set up Jb gridpoint background error stdev --',CLINE
-       CALL SUINFCE(YDGEOMETRY,YDFIELDS%YRGMV,YDMTRAJ%YRGMV5,YDFIELDS%YRSURF,BACKGROUND,JB_STRUCT)
+       CALL SUINFCE(YDGEOMETRY, YLINFCE, JB_STRUCT)
+       CALL FIELDS_DELETE(YLINFCE)
      ENDIF
   ENDIF
 
@@ -856,6 +890,9 @@ IF (LBACKG) THEN
     WRITE(NULOUT,*) '---- Set up Jq error covariances --',CLINE
     CALL SUJQ(YDGEOMETRY)
   ENDIF
+
+!*    Delete temporary FIELDS-type trajectory structure
+  CALL FIELDS_DELETE(YL_TRAJ)
 
 ENDIF
 
@@ -889,21 +926,23 @@ IF (.NOT. LTRAJALLOC .AND. ((NCONF /= 401).AND.(NCONF /= 501).AND. (&
   CALL ALLOCATE_EMPTY_TRAJECTORY(YDDIM)
   ! ltrajalloc=.true.
 ENDIF
-!     Set up Stochastic Physics
+
 WRITE(NULOUT,'(A72)') '--- Set up stochastic physics, SPBS, CABS '//CLINE
 CALL INI_CUCONVCA(YDGEOMETRY)
 CALL SURAND1(YDGEOMETRY)
 !     Set up spectral stochastic diabatic tendencies
 WRITE(NULOUT,'(A72)') '--- Set up stochastically perturbed parametrization tendencies '//CLINE
 WRITE(NULOUT,*)       '      SPPT a.k.a. stochastic physics with spectral pattern'
-CALL SUSPSDT(YDGEOMETRY)
-IF (LSPSDT.AND.LSTOPH) THEN
-  CALL ABOR1('LSPSDT.AND.LSTOPH==T is not allowed!')
-ENDIF
+CALL SUSPSDT(YDGEOMETRY, YSPPT_CONFIG, YSPPT)
+!     Set up stochastically perturbed parameterisation scheme
 
-!*    Create io server file templates
+WRITE(NULOUT,*) '--- Set up stochastically perturbed parametrization scheme (SPP)  ',CLINE
+CALL GET_SPP_CONF(YSPP_CONFIG)
+CALL INI_SPP(YDGEOMETRY, YSPP_CONFIG, YSPP)
+
 !     provide optional GEOMETRY argument here, since these are MODEL processes rather than IO_SERV ones
-  WRITE(NULOUT,*) '---- Create io server file templates --',CLINE
+WRITE(NULOUT,*) '---- Create io server file templates --',CLINE
+CALL IO_SERV_SUIOSCTMPL(YDGEOMETRY = YDGEOMETRY, YDIOS = IO_SERV_C001)
   CALL IO_SERV_SUIOSCTMPL(IO_SERV_C001, YDGEOMETRY)
 
 

@@ -1,6 +1,6 @@
 SUBROUTINE init_odbtools()
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE yomvar, only : NUPTRA
@@ -9,7 +9,7 @@ USE YOMCT0, ONLY : LECMWF
 implicit none
 
 character(len=256) :: env
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 !-- Set NUPTRA to a large negative number to indicate that a translator
 !   is in concern.

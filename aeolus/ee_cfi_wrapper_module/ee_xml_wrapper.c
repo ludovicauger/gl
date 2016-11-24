@@ -254,6 +254,12 @@ long get_xf_change_schema_and_ver_c4_(void)
 
 long get_xf_change_schema_and_ver_c8_(void)
 { return 0L; }
+
 /* no longer available since ee_cfi version 3.5 !!! */
 /*{ return (long) XF_CHANGE_SCHEMA_AND_VERSION; }*/
 
+void xf_tree_remove_node_c4_(long *id, char *name, long *error)
+{ xf_tree_remove_node(id, name, error); };
+
+void xf_tree_remove_node_c8_(long *id, char *name, long *error)
+{ xf_tree_remove_node(id, name, error); };

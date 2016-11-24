@@ -1,7 +1,6 @@
-SUBROUTINE putdb(cdretr, kversion, kret, &
- & kinfo, kinfolen, pinfo, kpinfolen) 
+SUBROUTINE putdb(cdretr, kversion, kret, kinfo, kinfolen) 
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE oml_mod
 USE yomdb
@@ -18,9 +17,8 @@ implicit none
 character(len=*),   intent(in) :: cdretr
 INTEGER(KIND=JPIM)      ,    intent(in) :: kversion
 INTEGER(KIND=JPIM)      , intent(inout) :: kret
-INTEGER(KIND=JPIM)         , intent(in) :: kinfolen, kpinfolen
+INTEGER(KIND=JPIM)         , intent(in) :: kinfolen
 INTEGER(KIND=JPIM)      , intent(inout) :: kinfo(kinfolen)
-REAL(KIND=JPRB)         , intent(inout) :: pinfo(kpinfolen)
 
 character(len=80) ::  clinfo
 character(len=len(cdretr)+20) clhook
@@ -28,7 +26,7 @@ INTEGER(KIND=JPIM) :: ilen_clhook
 INTEGER(KIND=JPIM) :: ihandle
 INTEGER(KIND=JPIM) :: infotrace(10)
 INTEGER(KIND=JPIM) :: rc, idctx, ifailmsg
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 #include "activedb.h"
 #include "openmp_obs.h"

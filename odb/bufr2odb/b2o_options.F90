@@ -65,6 +65,62 @@ subroutine c_b2o_set_all_sky(c_options, onoff) bind(c, name="c_b2o_set_all_sky")
 
 end subroutine
 
+subroutine b2o_set_macc(options, onoff)
+
+    use b2o_common
+
+    implicit none
+    type(b2o_options_t), intent(inout) :: options
+    logical, intent(in) :: onoff
+
+    options%macc = onoff
+
+end subroutine
+
+subroutine c_b2o_set_macc(c_options, onoff) bind(c, name="c_b2o_set_macc")
+
+    use iso_c_binding
+    use b2o_common
+
+    implicit none
+    type(c_ptr) :: c_options
+    logical(kind=c_bool), value :: onoff
+    type(b2o_options_t), pointer :: options
+
+    call b2o_assert(c_associated(c_options))
+    call c_f_pointer(c_options, options)
+    options%macc = onoff
+
+end subroutine
+
+subroutine c_b2o_set_macc_206(c_options, onoff) bind(c, name="c_b2o_set_macc_206")
+
+    use iso_c_binding
+    use b2o_common
+
+    implicit none
+    type(c_ptr) :: c_options
+    logical(kind=c_bool), value :: onoff
+    type(b2o_options_t), pointer :: options
+
+    call b2o_assert(c_associated(c_options))
+    call c_f_pointer(c_options, options)
+    options%macc_206 = onoff
+
+end subroutine
+
+subroutine b2o_set_macc_206(options, onoff)
+
+    use b2o_common
+
+    implicit none
+    type(b2o_options_t), intent(inout) :: options
+    logical, intent(in) :: onoff
+
+    options%macc_206 = onoff
+
+end subroutine
+
 subroutine b2o_set_code_mappings_file(options, path)
 
     use b2o_common

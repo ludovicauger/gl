@@ -80,7 +80,8 @@ USE YOMFPTRANS,ONLY : NFPRESOL,NFPSPOFF
 
 IMPLICIT NONE
 
-TYPE(TMP)  , INTENT(INOUT) :: YDMP
+TYPE(TMP)  , INTENT(IN) :: YDMP
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------

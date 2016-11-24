@@ -18,6 +18,12 @@
 # J. de Kloe   25-Jun-2015 rename BUFR tables, reorganise the script,
 #                          add creation of EXAMPLE_TESTCASE_DIR
 # J. de Kloe   09-Jun-2015 add a basic config file
+# J. de Kloe   13-Aug-2015 rename BUFR tables again
+# J. de Kloe   11-Sep-2015 rename config file
+# J. de Kloe   24-Sep-2015 add a new example run script
+# J. de Kloe   20-Jan-2016 add LIST files to template system
+# J. de Kloe   08-Jun-2016 some minor clean-ups and renames
+# J. de Kloe   09-Aug-2016 adapt to new AUX_CAL file name
 #
 ##############################################################################
 
@@ -196,8 +202,8 @@ cd ${CURRENT_DIR}
 foreach TEST_FILE ( \
   BUFR_tables/B0000000000098015001.TXT \
   BUFR_tables/D0000000000098015001.TXT \
-  BUFR_tables/B0000000000098024002.TXT \
-  BUFR_tables/D0000000000098024002.TXT \
+  BUFR_tables/B0000000000098026002.TXT \
+  BUFR_tables/D0000000000098026002.TXT \
  ) \
 
   if (!(-e "${TEST_FILE}")) then
@@ -236,7 +242,7 @@ chmod a+r ${BUFR_TABLES_DIR}/*
 set L1BDIR     = input_data/l1b_current_version/Test_TN3_1_0105
 set AUXRBCDIR  = RayleighBrillouinProcessing
 set AUXCLMDIR  = AuxClim_file_handling
-set AUXCALDIR  = input_data/aux_cal_l2_20090626_L2AP_Runtime_2_05
+set AUXCALDIR  = input_data/aux_cal
 
 # Note that the provided RBC files are the TENTI ones
 # so when used to process E2S results, no decent results should be expected...
@@ -247,14 +253,14 @@ set AUXCALDIR  = input_data/aux_cal_l2_20090626_L2AP_Runtime_2_05
 foreach TEST_FILE ( \
   ${L1BDIR}/AE_TEST_ALD_U_N_1B_20101002T000000059_000084000_017071_0001.HDR \
   ${L1BDIR}/AE_TEST_ALD_U_N_1B_20101002T000000059_000084000_017071_0001.DBL \
-  ${L1BDIR}/AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001.HDR     \
-  ${L1BDIR}/AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001.DBL     \
+  ${L1BDIR}/AE_OPER_AUX_MET_12_20041201T000000_20041201T003000_0001.HDR     \
+  ${L1BDIR}/AE_OPER_AUX_MET_12_20041201T000000_20041201T003000_0001.DBL     \
   ${AUXRBCDIR}/AE_TEST_AUX_RBC_L2_20071003T123456_20081002T123456_0001.HDR  \
   ${AUXRBCDIR}/AE_TEST_AUX_RBC_L2_20071003T123456_20081002T123456_0001.DBL  \
   ${AUXCLMDIR}/AE_TEST_AUX_CLM_L2_20010312T123456_20110312T123456_0001.HDR \
   ${AUXCLMDIR}/AE_TEST_AUX_CLM_L2_20010312T123456_20110312T123456_0001.DBL \
-  ${AUXCALDIR}/AE_TEST_AUX_CAL_L2_20071002T000000_20171002T000000_0001.DBL \
-  ${AUXCALDIR}/AE_TEST_AUX_CAL_L2_20071002T000000_20171002T000000_0001.HDR \
+  ${AUXCALDIR}/AE_TEST_AUX_CAL_L2_20101002T000000_20101002T002912_0001.DBL \
+  ${AUXCALDIR}/AE_TEST_AUX_CAL_L2_20101002T000000_20101002T002912_0001.HDR \
   ThinLayer/AE_TEST_AUX_PAR_2B_20050101T000000_99991231T235959_0000.EEF \
   ThinLayer/order.5.xml                      \
   ThinLayer/JobOrder.90001.xml               \
@@ -285,13 +291,10 @@ foreach TEST_FILE ( \
 
 end
 
-#  ${L1BDIR}/AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001.HDR
-#  ${L1BDIR}/AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001.DBL
-
 # copy the AUX_MET files to a differen name, to allow the TLE to use them
 # since with the original date-time stamps they don't match with the date-time
 # stamps of the provided L1B files, and no L2B files will be generated.
-set AUX_MET_BASE1  = AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001
+set AUX_MET_BASE1  = AE_OPER_AUX_MET_12_20041201T000000_20041201T003000_0001
 set AUX_MET_BASE2  = AE_TEST_AUX_MET_12_20041201T000000_20171231T003000_0001
 
 cp -f ${TLE_TEST_DIR}/${AUX_MET_BASE1}.DBL ${TLE_TEST_DIR}/${AUX_MET_BASE2}.DBL
@@ -303,24 +306,33 @@ cp -f ${TLE_TEST_DIR}/${AUX_MET_BASE1}.DBL ${TLE_TEST_DIR}/${AUX_MET_BASE2}.DBL
 # so does not need to be adapted.
 set PATTERN = "<Validity_Stop>UTC=2004-12-01T00:30:00<\/Validity_Stop>"
 set REPLACE = "<Validity_Stop>UTC=2017-12-31T00:30:00<\/Validity_Stop>"
+
+if (-e "${TLE_TEST_DIR}/${AUX_MET_BASE2}.HDR") then
+   rm -f ${TLE_TEST_DIR}/${AUX_MET_BASE2}.HDR
+endif
 cat ${TLE_TEST_DIR}/${AUX_MET_BASE1}.HDR | \
    sed -e "s/${PATTERN}/${REPLACE}/g" > ${TLE_TEST_DIR}/${AUX_MET_BASE2}.HDR
 
 # ditto for the RBC files
-# ${AUXRBCDIR}/AE_TEST_AUX_RBC_L2_20071003T123456_20081002T123456_0001.HDR
-# ${AUXRBCDIR}/AE_TEST_AUX_RBC_L2_20071003T123456_20081002T123456_0001.DBL
 set AUX_RBC_BASE1  = AE_TEST_AUX_RBC_L2_20071003T123456_20081002T123456_0001
 set AUX_RBC_BASE2  = AE_TEST_AUX_RBC_L2_20071003T123456_20171002T123456_0001
 
+if (-e "${TLE_TEST_DIR}/${AUX_RBC_BASE2}.DBL") then
+   rm -f ${TLE_TEST_DIR}/${AUX_RBC_BASE2}.DBL
+endif
 cp -f ${TLE_TEST_DIR}/${AUX_RBC_BASE1}.DBL ${TLE_TEST_DIR}/${AUX_RBC_BASE2}.DBL
 #cp -f ${TLE_TEST_DIR}/${AUX_RBC_BASE1}.HDR ${TLE_TEST_DIR}/${AUX_RBC_BASE2}.HDR
 
-# adapt the Validity_Stop value of the AUX_MET HDR file
+# adapt the Validity_Stop value of the AUX_RBC HDR file
 # this is the value used by the TLE to determine the start/stop times for
 # this file in the JobOrder file it generates. The DBL file has no FH part
 # so does not need to be adapted.
 set PATTERN = "<Validity_Stop>UTC=2008-10-02T12:34:56<\/Validity_Stop>"
 set REPLACE = "<Validity_Stop>UTC=2017-10-02T12:34:56<\/Validity_Stop>"
+
+if (-e "${TLE_TEST_DIR}/${AUX_RBC_BASE2}.HDR") then
+   rm -f ${TLE_TEST_DIR}/${AUX_RBC_BASE2}.HDR
+endif
 cat ${TLE_TEST_DIR}/${AUX_RBC_BASE1}.HDR | \
    sed -e "s/${PATTERN}/${REPLACE}/g" > ${TLE_TEST_DIR}/${AUX_RBC_BASE2}.HDR
 
@@ -369,6 +381,7 @@ chmod a+r ${GAUS_RBC_DIR}/*
 # copy the JobOrder templates to the template dir
 cp templates/JobOrder.template_l2b_processor_only.xml ${TEMPLATE_DIR}
 cp templates/JobOrder.template_l2b_processor_and_repgen.xml ${TEMPLATE_DIR}
+cp templates/JobOrder.template_l2b_processor_and_l2b_ee2bufr_and_repgen.xml ${TEMPLATE_DIR}
 
 set CURRENT_DIR = `pwd`
 cd ${EXAMPLE_TESTCASE_DIR}
@@ -382,19 +395,27 @@ set VAL_STDERR_LOG_LEVEL   = NOOP
 set VAL_JO_STARTDATETIME   = 20011002_000000000000
 set VAL_JO_ENDDATETIME     = 20171002_000441000000
 set VAL_JO_L1BFILENAME     = AE_TEST_ALD_U_N_1B_20101002T000000059_000084000_017071_0001
-set VAL_JO_AUXMETFILE      = AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001
-set VAL_JO_AUXRBCFILE      = AE_TEST_AUX_RBC_L2_20071003T123456_20081002T123456_0001
+set VAL_JO_AUXMETFILE      = ${AUX_MET_BASE2}
+set VAL_JO_AUXRBCFILE      = ${AUX_RBC_BASE2}
 set VAL_JO_AUXCLMFILE      = AE_TEST_AUX_CLM_L2_20010312T123456_20110312T123456_0001
-set VAL_JO_AUXCALFILE      = AE_TEST_AUX_CAL_L2_20071002T000000_20171002T000000_0001
+set VAL_JO_AUXCALFILE      = AE_TEST_AUX_CAL_L2_20101002T000000_20101002T002912_0001
 set VAL_JO_L2BAUXPAR       = AE_TEST_AUX_PAR_2B_20050101T000000_99991231T235959_0000.EEF
 set VAL_JO_L2B_LOGFILENAME = l2b_logfile.log
+set VAL_JO_L2B_EE2BUFR_LOGFILENAME = l2b_ee2bufr_logfile.log
+set VAL_JO_L2B_PRODUCT_FILENAME = AE_TEST_ALD_U_N_2B_20101002T000000_20101002T000136_0001
 
 set TESTNAME_1 = 'run_l2b_processor_only'
 set TESTNAME_2 = 'run_l2b_processor_and_report_generator'
+set TESTNAME_3 = 'run_l2b_processor_l2b_ee2bufr_and_report_generator'
 set JOBORDERTEMPLATEFILE_1 = JobOrder.template_l2b_processor_only.xml
 set JOBORDERTEMPLATEFILE_2 = JobOrder.template_l2b_processor_and_repgen.xml
+set JOBORDERTEMPLATEFILE_3 = JobOrder.template_l2b_processor_and_l2b_ee2bufr_and_repgen.xml
 set JOBORDER_1           = JobOrder.${TESTNAME_1}.xml
 set JOBORDER_2           = JobOrder.${TESTNAME_2}.xml
+set JOBORDER_3           = JobOrder.${TESTNAME_3}.xml
+# not used: set VAL_JO_LISTNAME_1 = ${TESTNAME_1}.LIST
+set VAL_JO_LISTNAME_2 = ${TESTNAME_2}.LIST
+set VAL_JO_LISTNAME_3 = ${TESTNAME_3}.LIST
 
 # create symlinks to the needed datafiles
 foreach TEST_FILE ( \
@@ -451,31 +472,67 @@ cat ${TEMPLATE_DIR}/${JOBORDERTEMPLATEFILE_2} | \
       sed -e "s/JO_AUXRBCFILENAME/${VAL_JO_AUXRBCFILE}/g" | \
       sed -e "s/JO_AUXCLMFILENAME/${VAL_JO_AUXCLMFILE}/g" | \
       sed -e "s/JO_AUXCALFILENAME/${VAL_JO_AUXCALFILE}/g" | \
-      sed -e "s/JO_LOGFILENAME/${VAL_JO_L2B_LOGFILENAME}/g" > ${EXAMPLE_TESTCASE_DIR}/${JOBORDER_2}
+      sed -e "s/JO_LOGFILENAME/${VAL_JO_L2B_LOGFILENAME}/g"  | \
+      sed -e "s/JO_LISTNAME/${VAL_JO_LISTNAME_2}/g" > ${EXAMPLE_TESTCASE_DIR}/${JOBORDER_2}
 
+echo "Creating JobOrder file: ${EXAMPLE_TESTCASE_DIR}/${JOBORDER_3}"
+\rm -f ${EXAMPLE_TESTCASE_DIR}/${JOBORDER_3}
+
+cat ${TEMPLATE_DIR}/${JOBORDERTEMPLATEFILE_3} | \
+      sed -e "s/JO_STDOUT_LOG_LEVEL/${VAL_STDOUT_LOG_LEVEL}/g" | \
+      sed -e "s/JO_STDERR_LOG_LEVEL/${VAL_STDERR_LOG_LEVEL}/g" | \
+      sed -e "s/JO_STARTDATETIME/${VAL_JO_STARTDATETIME}/g"    | \
+      sed -e "s/JO_ENDDATETIME/${VAL_JO_ENDDATETIME}/g"        | \
+      sed -e "s/JO_L1BFILENAME/${VAL_JO_L1BFILENAME}/g"        | \
+      sed -e "s/JO_L2BAUXPARFILENAME/${VAL_JO_L2BAUXPAR}/g"    | \
+      sed -e "s/JO_AUXMETFILENAME/${VAL_JO_AUXMETFILE}/g" | \
+      sed -e "s/JO_AUXRBCFILENAME/${VAL_JO_AUXRBCFILE}/g" | \
+      sed -e "s/JO_AUXCLMFILENAME/${VAL_JO_AUXCLMFILE}/g" | \
+      sed -e "s/JO_AUXCALFILENAME/${VAL_JO_AUXCALFILE}/g" | \
+      sed -e "s/JO_L2B_PRODUCT_FILENAME/${VAL_JO_L2B_PRODUCT_FILENAME}/g" | \
+      sed -e "s/JO_LOGFILENAME/${VAL_JO_L2B_LOGFILENAME}/g"  | \
+      sed -e "s/JO_LISTNAME/${VAL_JO_LISTNAME_3}/g" > ${EXAMPLE_TESTCASE_DIR}/${JOBORDER_3}
+      
 # finally add a little shell script to launch each test
 set TESTSCRIPT_1 = ${EXAMPLE_TESTCASE_DIR}/run_test_1.sc
 set TESTSCRIPT_2 = ${EXAMPLE_TESTCASE_DIR}/run_test_2.sc
+set TESTSCRIPT_3 = ${EXAMPLE_TESTCASE_DIR}/run_test_3.sc
 
+# create a script to only run the L2BP
+echo "creating example runscript: ${TESTSCRIPT_1}"
 \rm -f ${TESTSCRIPT_1}
-echo "#\!/bin/csh" > ${TESTSCRIPT_1}
-echo "../../bin/L2B_processor JobOrder.run_l2b_processor_only.xml" >> ${TESTSCRIPT_1}
+echo "#\!/bin/bash" > ${TESTSCRIPT_1}
+echo "../../bin/L2B_processor ${JOBORDER_1}" >> ${TESTSCRIPT_1}
 echo "echo test 1 finished" >> ${TESTSCRIPT_1}
 chmod u+x ${TESTSCRIPT_1}
 
+# create a script that runs the L2BP and the report generator
+echo "creating example runscript: ${TESTSCRIPT_2}"
 \rm -f ${TESTSCRIPT_2}
-echo "#\!/bin/csh" > ${TESTSCRIPT_2}
-echo "../../bin/L2B_processor JobOrder.run_l2b_processor_and_report_generator.xml > ${VAL_JO_L2B_LOGFILENAME}" >> ${TESTSCRIPT_2}
-echo "../../bin/L2B_ReportGenerator.py JobOrder.run_l2b_processor_and_report_generator.xml" >> ${TESTSCRIPT_2}
+echo "#\!/bin/bash" > ${TESTSCRIPT_2}
+echo "../../bin/L2B_processor ${JOBORDER_2} > ${VAL_JO_L2B_LOGFILENAME}" >> ${TESTSCRIPT_2}
+echo "../../bin/L2B_ReportGenerator.py ${JOBORDER_2}" >> ${TESTSCRIPT_2}
 echo "echo test 2 finished" >> ${TESTSCRIPT_2}
 chmod u+x ${TESTSCRIPT_2}
+
+# create a script that runs the L2BP, the L2B_ee2bufr tool,
+# and the report generator
+echo "creating example runscript: ${TESTSCRIPT_3}"
+\rm -f ${TESTSCRIPT_3}
+echo "#\!/bin/bash" > ${TESTSCRIPT_3}
+echo "export BUFR_TABLES=../../BUFR_tables/" >> ${TESTSCRIPT_3}
+echo "../../bin/L2B_processor ${JOBORDER_3} > ${VAL_JO_L2B_LOGFILENAME}" >> ${TESTSCRIPT_3}
+echo "../../bin/L2B_ee2bufr ${JOBORDER_3} > ${VAL_JO_L2B_EE2BUFR_LOGFILENAME}" >> ${TESTSCRIPT_3}
+echo "../../bin/L2B_ReportGenerator.py ${JOBORDER_3}" >> ${TESTSCRIPT_3}
+echo "echo test 3 finished" >> ${TESTSCRIPT_3}
+chmod u+x ${TESTSCRIPT_3}
 
 ##############################################################################
 # 9. copy the Processor_Configuration.xml file to the config dir
 ##############################################################################
 
 foreach CONFIG_FILE ( \
-    ThinLayer/Processor_Configuration.xml \
+    ThinLayer/Processor_Configuration_IPF2B_L1B_L2B.xml \
     ) \
 
   if (!(-e "${CONFIG_FILE}")) then

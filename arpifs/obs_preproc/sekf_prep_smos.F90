@@ -49,7 +49,7 @@ SUBROUTINE SEKF_PREP_SMOS(YDDIM)
 !     ------------------------------------------------------------------
 
 USE YOMDIM  , ONLY : TDIM
-USE PARKIND1 ,ONLY : JPIM ,JPRB
+USE PARKIND1 ,ONLY : JPIM ,JPRB, JPRD
 USE YOMHOOK  ,ONLY : LHOOK,  DR_HOOK
 USE YOMRIP   ,ONLY : YRRIP
 USE YOMLUN   ,ONLY : NULOUT, NULERR
@@ -66,7 +66,8 @@ USE YOMSEKF  ,ONLY : NOBS_SMOS,&
 
 IMPLICIT NONE
 
-TYPE(TDIM) , INTENT(INOUT) :: YDDIM
+TYPE(TDIM) , INTENT(IN) :: YDDIM
+
 INTEGER(KIND=JPIM)              :: JBLOCK, JL, JOBS, IROF
 INTEGER(KIND=JPIM)              :: II, JJ, IND
 INTEGER(KIND=JPIM)              :: INFO(0), ILEN
@@ -76,9 +77,8 @@ INTEGER(KIND=JPIM)              :: IPOL, IANG, ISMOSPOL
 REAL(KIND=JPRB)                 :: ZSMOSANG
 REAL(KIND=JPRB)                 :: ZOBS_LAT, ZOBS_LON
 REAL(KIND=JPRB)                 :: ZHOOK_HANDLE
-REAL(KIND=JPRB)                 :: ZINFO(1)
 REAL(KIND=JPRB)                 :: ZOBSBC
-REAL(KIND=JPRB)                 :: KANG_MIN, KANG_MAX
+REAL(KIND=JPRD)                 :: KANG_MIN, KANG_MAX
 !REAL(KIND=JPRB)                 :: smos_min_ang, smos_max_ang
 
 !     ------------------------------------------------------------------
@@ -124,7 +124,7 @@ WRITE(NULOUT,*) 'START SEKF_PREP_SMOS'
     WRITE(NULOUT,*) "*****max angle for assimilation is=",KANG_MAX
     !old_smos_max = ODB_setval(h,'$smos_max_ang',smos_max_ang,viewname='robody_smos_sekf')
     
-    CALL GETDB('SMOS_SEKF',1, ILEN, INFO, 0, ZINFO, 0, &
+    CALL GETDB('SMOS_SEKF',1, ILEN, INFO, 0,  &
                & -1, -1, -1, -1, -1, -1, KANG_MIN=KANG_MIN, KANG_MAX=KANG_MAX)
 
      WRITE(NULERR,*) 'SMOS_SEKF: ILEN, NSTART, NSTOP=',ILEN, NSTART, NSTOP
@@ -212,7 +212,7 @@ WRITE(NULOUT,*) 'START SEKF_PREP_SMOS'
   DEALLOCATE(BSMOS)
  
   !Close database
-  CALL PUTDB('SMOS_SEKF', 1, IRET, INFO, 0, ZINFO, 0)
+  CALL PUTDB('SMOS_SEKF', 1, IRET, INFO, 0)
 
 
 CALL FLUSH(NULOUT)

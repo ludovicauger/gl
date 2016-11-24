@@ -1,6 +1,6 @@
 INTERFACE
 SUBROUTINE CREATE_STATID(CDSTATID,kstatid)
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM
 implicit none
 character(len=*), intent(in) :: CDSTATID
 INTEGER(KIND=JPIM), intent(out) :: kstatid

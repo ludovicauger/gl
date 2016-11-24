@@ -48,7 +48,7 @@ integer k1,k2,k3,jd,ityp,ipar,iins,istream,iitm,iitmloc,js,istatus,iflag,ifac
 integer jj,ibin,ibin2,ibinfv,ibin3,nbint,nbintsc,jp,ji,j2,ip
 integer ihhmm1,iyyyymmdd1,imin1,imin2,ihour1,ihour2,iday1,iday2,ihhmm,itime,ia,iflag_typ,iflag_pos
 integer imon1,imon2,iyear1,iyear2,imindiff,idatumevent
-integer ii,ij,jq,jt,jf,iairschan,iairsarraysize,imethod,iactive,ifgrej,ivarqcrej,iblacklist,iused,ivarqclev,ilayer
+integer ii,ij,jq,jt,jf,iairschan,iairsarraysize,imethod,iactive,ifgrej,ivarqcrej,iblacklist,iused,ivarqclev,ilayer, ilayer1
 integer iiasichan, iiasiarraysize
 integer icrischan, icrisarraysize
 integer iqclevel,iqcstatus,iret,ibufrtyp,itypwrite,ibufrpar,iodspre,iflagsel_local,iodspres
@@ -74,6 +74,7 @@ real zvitem2(nbfbk_real+nbfbk_int+1:nbfbk_real+nbfbk_int+nvirtual) !virtual item
 real zfgtemp,zantemp,zfghumi,zanhumi,zobrhum,zfgrhum,zanrhum,relhum,zeps,zfgval,zanval
 real zsolarelev, zqi1lim, zqi3lim, zpclear, zpercclear, zauxval
 real zbinx_min, zbiny_min, zbinx_max,zbiny_max,zx,zy,zx2,zy2
+real zsun_elevation
 real :: zdp
 real, save :: zodslat=-999., zodslon=-999.
 real, allocatable :: press_top(:), press_bot(:)
@@ -188,6 +189,9 @@ loopdata : do jd=1,nbdata
     cycle loopdata
   endif
   iins=mfbk(jd,irins)
+  llairs=(iins==78411 .or. iins==120010000)
+  lliasi=(iins==416 .or. iins==110010000 .or. iins==316 .or. iins==110020000)
+  llcris=(iins==22427 .or. iins==360010000)
   zlat=rfbk(jd,irlat)
   zlon=rfbk(jd,irlon)
   if (istid/=nindef) then
@@ -454,6 +458,22 @@ loopdata : do jd=1,nbdata
          if (.not.lfgrejected) cycle loopstat
        elseif (iflagsel_local==14) then    ! not blacklisted data
          if (lundef .or. lbklisted) cycle loopstat
+       elseif (iflagsel_local==51) then    ! Day time ozone data
+         if (lundef) cycle loopstat
+         if (isoe==nindef) then
+           call solar_elevation(mfbk(jd,idate),mfbk(jd,irtim),zlon,zlat,zsun_elevation)
+           if (zsun_elevation .lt. 5.) cycle loopstat
+         else
+           if (rfbk(jd,isoe) <= 0.) cycle loopstat
+         endif
+       elseif (iflagsel_local==52) then    ! Night time ozone data
+         if (lundef) cycle loopstat
+         if (isoe==nindef) then
+           call solar_elevation(mfbk(jd,idate),mfbk(jd,irtim),zlon,zlat,zsun_elevation)
+           if (zsun_elevation .gt. -5.) cycle loopstat
+         else
+           if (rfbk(jd,isoe) > 0.) cycle loopstat
+         endif
        elseif ( iflagsel_local .ge. 200 ) then    ! User defined data selection criteria
          call flags_check(jd,iflagsel_local,lselect,lextraflags)
          if (.not. lselect) cycle loopstat
@@ -743,7 +763,7 @@ loopdata : do jd=1,nbdata
 
     ! ihbhr=sqrt(HBH+R), i.e.   sqrt(sigma_b2 + sigma_o2)
     if (iober/=nindef) then
-     if (rfbk(jd,ifger)/=rindef.and.rfbk(jd,iober)/=rindef) then
+     if (rfbk(jd,ifger)/=rindef.and.rfbk(jd,iober)/=rindef.and.rfbk(jd,idval)/=rindef) then
       zvitem(ihbhr)=sqrt(rfbk(jd,ifger)**2+rfbk(jd,iober)**2)
       if (lwind) then
         zvitem2(ihbhr)=sqrt(rfbk(jd,ifger)**2+rfbk(jd,iober)**2)
@@ -965,8 +985,7 @@ loopdata : do jd=1,nbdata
       ibufrpar=ipar
     endif
 
-
-
+    sta(js)%lldata=.true.
 
     if (sta(js)%kind==1) then
 
@@ -993,7 +1012,6 @@ loopdata : do jd=1,nbdata
       else 
         if (sta(js)%coorditem==0) then  
           !the default bin index is the vertcoord itself i.e. the channel index
-          llairs=(iins==78411 .or. iins==120010000)   !test based on instrument composite code or reportype
           if (llairs) then
             iairschan=int(rfbk(jd,idpre))
             if (iairschan.lt.1 .or. iairschan.gt.iairsarraysize) then
@@ -1073,7 +1091,6 @@ loopdata : do jd=1,nbdata
       if (sta(js)%nbbin3/=0) then  
         if (sta(js)%coorditem3==0) then  
           !the default bin index is the vertcoord itself i.e. the channel index
-          llairs=(iins==78411 .or. iins==120010000)
           if (llairs) then
             iairschan=int(rfbk(jd,idpre))
             if (iairschan.lt.1 .or. iairschan.gt.iairsarraysize) then
@@ -1617,6 +1634,7 @@ loopdata : do jd=1,nbdata
          nlevs=inpress
       else
          nlevs=sta(js)%nbbin
+         if (llairs .or. lliasi .or. llcris) nlevs=500  ! avoid the resizing of the arrays in case a channel is not defined
       endif
       nbsurfs=sta(js)%nbsurf
 
@@ -1847,9 +1865,6 @@ loopdata : do jd=1,nbdata
         if (iverb>2) print*,'updsoft:data ',jd,' selected at p=',zrmspress(ibin)
       else 
         !the default bin index is the vertcoord itself i.e. the channel index
-        llairs=(iins==78411 .or. iins==120010000)
-        lliasi=(iins==416 .or. iins==110010000 .or. iins==316 .or. iins==110020000)
-        llcris=(iins==22427 .or. iins==360010000)
         if (llairs) then
           iairschan=int(rfbk(jd,idpre))
           if (iairschan.lt.1 .or. iairschan.gt.iairsarraysize) then
@@ -2015,41 +2030,60 @@ loopdata : do jd=1,nbdata
             ! If required for ozone we write layer number, not pressure value
             ! If no pressure binning is defined (by default) obstat 
             ! will define a default layer
-              if (.not.associated(sta(js)%pres_t)) then
-                 allocate(sta(js)%pres_t(sta(js)%nbbin))
-                 allocate(sta(js)%pres_b(sta(js)%nbbin))
-                 sta(js)%pres_t(:)=rindef
-                 sta(js)%pres_b(:)=rindef
-                 sta(js)%pres_t(1)=0.
-                 sta(js)%pres_b(1)=101325.0
-              endif
               ilayer=0   ! default
               iinstr=iins
               if (ireporttype /= nindef) iinstr=int(iinstr/10000)
-              satpidloop8: do jj=1,isatpnbids
-                if (iinstr==isatpinstrid(jj) .and. &
-                    zpre >= satplower(jj) .and. zpre < satpupper(jj) .and. &
-                    (isatpparam(jj)==ibufrpar .or. isatpparam(jj)==99999)) then
-                  ilayer=isatpbin(jj)
-                  if (ilayer .gt. sta(js)%nbbin .or. sta(js)%nbbin == 1) then
-                     if (.not.allocated(press_top)) allocate(press_top(sta(js)%nbbin))
-                     if (.not.allocated(press_bot)) allocate(press_bot(sta(js)%nbbin))
-                     press_top(:)=sta(js)%pres_t(:)
-                     press_bot(:)=sta(js)%pres_b(:)
-                     deallocate(sta(js)%pres_t,sta(js)%pres_b)
-                     allocate(sta(js)%pres_t(ilayer))
-                     allocate(sta(js)%pres_b(ilayer))
-                     sta(js)%pres_t(1:sta(js)%nbbin)=press_top(1:sta(js)%nbbin)
-                     sta(js)%pres_b(1:sta(js)%nbbin)=press_bot(1:sta(js)%nbbin)
-                     deallocate(press_top,press_bot)
-
-                     sta(js)%pres_t(sta(js)%nbbin+1:ilayer)=rindef
-                     sta(js)%pres_b(sta(js)%nbbin+1:ilayer)=rindef
-                  endif
-                  sta(js)%pres_t(ilayer)=satplower(jj)
-                  sta(js)%pres_b(ilayer)=satpupper(jj)
-                  if ( sta(js)%pres_t(ilayer) .gt. 101325.0 .or. sta(js)%pres_t(ilayer) .lt. 1. ) sta(js)%pres_t(ilayer)=0.
-                  if ( sta(js)%pres_b(ilayer) .lt. 1. .or. sta(js)%pres_b(ilayer) .gt. 101325.0 ) sta(js)%pres_b(ilayer)=101325.0
+              if (.not.associated(sta(js)%pres_t)) then
+                 do jj=1,isatpnbids
+                   if (iinstr==isatpinstrid(jj) .and. isatpparam(jj)==ibufrpar) then
+                     ilayer=max(ilayer,isatpbin(jj))
+                   endif
+                 enddo 
+                 if (ilayer .eq. 0 ) then
+                  do jj=1,isatpnbids
+                   if (iinstr==isatpinstrid(jj) .and. isatpparam(jj)==99999) then      
+                     ilayer=max(ilayer,isatpbin(jj))
+                   endif
+                  enddo 
+                 endif
+                 if (ilayer .gt. 0) then
+                   allocate(sta(js)%pres_t(ilayer))
+                   allocate(sta(js)%pres_b(ilayer))
+                   ilayer1=0
+                   do jj=1,isatpnbids
+                     if (iinstr==isatpinstrid(jj) .and. isatpparam(jj)==ibufrpar) then
+                      ilayer1=isatpbin(jj)
+                      sta(js)%pres_t(ilayer1)=satplower(jj)
+                      sta(js)%pres_b(ilayer1)=satpupper(jj)
+                      if ( sta(js)%pres_t(ilayer1) .gt. 101325.0 .or. sta(js)%pres_t(ilayer1) .lt. 1. ) sta(js)%pres_t(ilayer1)=0.
+                      if ( sta(js)%pres_b(ilayer1) .lt. 1. .or. sta(js)%pres_b(ilayer1) .gt. 101325.0 ) sta(js)%pres_b(ilayer1)=101325.0
+                     endif
+                   enddo
+                   if (ilayer1  .eq. 0 ) then
+                    do jj=1,isatpnbids
+                     if (iinstr==isatpinstrid(jj) .and. isatpparam(jj)==99999) then
+                      ilayer1=isatpbin(jj)
+                      sta(js)%pres_t(ilayer1)=satplower(jj)
+                      sta(js)%pres_b(ilayer1)=satpupper(jj)
+                      if ( sta(js)%pres_t(ilayer1) .gt. 101325.0 .or. sta(js)%pres_t(ilayer1) .lt. 1. ) sta(js)%pres_t(ilayer1)=0.
+                      if ( sta(js)%pres_b(ilayer1) .lt. 1. .or. sta(js)%pres_b(ilayer1) .gt. 101325.0 ) sta(js)%pres_b(ilayer1)=101325.0
+                     endif
+                    enddo
+                   endif
+                   call enlstatarray(js,ilayer1,nlevs,nparams,nbgrlat,nbgrlon,nbhrlat,nbhrlon,nblocrlat,nblocrlon)
+                   levels_update=.true.
+                 else
+                   allocate(sta(js)%pres_t(sta(js)%nbbin))
+                   allocate(sta(js)%pres_b(sta(js)%nbbin))
+                   sta(js)%pres_t(:)=rindef
+                   sta(js)%pres_b(:)=rindef
+                   sta(js)%pres_t(1)=0.
+                   sta(js)%pres_b(1)=101325.0
+                 endif
+              endif
+              satpidloop8: do jj=1,sta(js)%nbbin
+                if ( zpre >= sta(js)%pres_t(jj)  .and. zpre < sta(js)%pres_b(jj) ) then
+                  ilayer=jj
                   if (ldu) then                  ! for ozone only to compute column integrated ozone
                     if (press_pre(js)==rindef) press_pre(js)=sta(js)%pres_t(ilayer)
                     dp(ilayer)=1.
@@ -2064,7 +2098,7 @@ loopdata : do jd=1,nbdata
               enddo satpidloop8
               if (ldu) press_pre(js)=zpre
               ibin=ilayer
-            elseif (any(sta(js)%typ(1)==(/1,3,9,11,13,14,15,19,21,22,23,24,63,140,165,400,122,139,300,301,200,302/))) then
+            elseif (any(sta(js)%typ(1)==(/1,3,9,11,13,14,15,19,21,22,23,24,63,140,165,188,189,400,122,139,300,301,200,302/))) then
               ibin=1                                   ! for conventional observations
               if ((iins == 46018 .or. iins == 180010000) .and. mfbk(jd,ipolarisation) == 1) ibin=2  ! Special treatment for SMOS
             else
@@ -2386,6 +2420,15 @@ loopdata : do jd=1,nbdata
                    endif
                  endif
               end select
+              if (iflag_typ == 5 .and. ityp /= 206) then  !day and time flags
+                call solar_elevation(mfbk(jd,idate),mfbk(jd,irtim),zlon,zlat,zsun_elevation)
+                sta(js)%iobs_qi(ibin,:)=0
+                if (zsun_elevation .gt. 5.) then   !some toleranaces are allowed here as the solar elevation computation is not precise
+                  sta(js)%iobs_qi(ibin,2)=1
+                elseif (zsun_elevation .lt. -5.) then
+                  sta(js)%iobs_qi(ibin,3)=1
+                endif
+              endif
             endif
 
             do iff=maxflag, 1, -1

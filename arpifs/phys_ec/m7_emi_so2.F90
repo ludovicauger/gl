@@ -29,7 +29,7 @@ USE YO_AERO_M7,ONLY : NM7AER
 USE YO_AERO_TRAC,ONLY : IDT_SO2 
 USE YOMCST   , ONLY : RPI, RDAY
 USE YOMRIP   , ONLY : YRRIP
-USE YOM_YGFL , ONLY : YGFL
+USE YOMCOMPO , ONLY : YRCOMPO
 
 IMPLICIT NONE
 
@@ -61,7 +61,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('M7_EMI_SO2',0,ZHOOK_HANDLE)
-ASSOCIATE(LAERODIU=>YGFL%LAERODIU, &
+ASSOCIATE(LAERODIU=>YRCOMPO%LAERODIU, &
  & RHGMT=>YRRIP%RHGMT)
 !-----------------------------------------------------------------------
 

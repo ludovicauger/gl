@@ -1,5 +1,5 @@
 SUBROUTINE UVRADI &
-  &( KIDIA, KFDIA, KLON, KTDIA, KLEV , KAER , KSW  , KUV  , &
+  &( KIDIA, KFDIA, KLON, KLEV , KAER , KSW  , KUV  , &
   &  PAERO, PALBD, PALBP, PAPH, PAP  , PCCNL, PCCNO, PCLDF, &
   &  PGELAM,PCLON, PSLON, PDP , PGEMU, PMU0 , POZ  , PQ   , PQSAT , &
   &  PQICE, PQLI , PLSM, PT   , PTL  , PUVC , PUVT , &
@@ -82,6 +82,8 @@ SUBROUTINE UVRADI &
 !     N.Semane+P.Bechtold 04-10-2012 add RPLRG for small planet
 !     K. Yessad (July 2014): Move some variables.
 !     A.Bozzo (Oct 2014) revision based on RRTMG-SW v3.9
+!     A.Bozzo (Jun 2016) fixed bug in the aerosol optical properties for prognostic types
+!     A.Bozzo (Sep 2016) fixed bug in cloud overlap assumptions
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -102,6 +104,7 @@ USE YOE_UVRAD, ONLY : YREUVRAD
 USE YOM_YGFL , ONLY : YGFL
 USE YOMDYNCORE,ONLY : RPLRG
 USE RRTMG_SW_SPCVRT, ONLY: SPCVRT_SW
+USE YOMLUN   , ONLY : NULOUT
 
 !     ------------------------------------------------------------------
 
@@ -111,7 +114,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA
-INTEGER(KIND=JPIM),INTENT(IN)    :: KTDIA  
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KAER
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSW
@@ -158,10 +160,13 @@ REAL(KIND=JPRB) :: ZAKI(KLON,2) &
   &, ZCOZ(KLON)          , ZRAYL(KLON)      &
   &, ZUD(KLON,2,KLEV+1)  , ZUDAC(KLON,2)    &
   &, ZGAER(KLON,6,KLEV)  , ZOAER(KLON,6,KLEV)&
-  &, ZG340(KLON,KLEV)    , ZO340(KLON,KLEV) , ZDUM(KLON),ZTAUO3(KLON,KLEV), ZTRAY(KLON,KLEV) &
+  &, ZG340(KLON,KLEV)    , ZO340(KLON,KLEV) , ZDUM(KLON),ZTAUO3(KLON,KLEV) &
+  &, ZTRAY(KLON,KLEV), ZTAUAER(KLON,6,KLEV) &
   &, ZDUMAER(KLON,KLEV,12)
 
-REAL(KIND=JPRB) :: ZTCRAY(KLON,KUV),ZTCO3(KLON,KUV),ZTCAER(KLON,KUV),ZUVTSI(KLON)
+REAL(KIND=JPRB) :: ZTCRAY(KLON,KUV),ZTCO3(KLON,KUV),ZTCAER(KLON,KUV)
+REAL(KIND=JPRB) :: ZUVTSI(KLON),ZUVDDCTOT(KLON),ZUVDDTTOT(KLON)
+REAL(KIND=JPRB) :: ZUVDDC(KLON,KUV), ZUVDDT(KLON,KUV) 
 
 REAL(KIND=JPRB) :: Z1S, Z2S, Z3S, ZCRAE
 
@@ -180,7 +185,7 @@ REAL(KIND=JPRB) :: ZBBFD(KLON,KLEV+1,KUV), ZBBFU(KLON,KLEV+1,KUV), &
  & ZBBCD(KLON,KLEV+1,KUV), ZBBCU(KLON,KLEV+1,KUV), &
  & ZBBFDDIR(KLON,KLEV+1,KUV), ZBBCDDIR(KLON,KLEV+1,KUV) 
 
-INTEGER(KIND=JPIM) :: INWAVL, ITWAVL(19)
+INTEGER(KIND=JPIM) :: INWAVL, ITWAVL(19),IOVLP_UV
 INTEGER(KIND=JPIM) :: JAER, JAEUV, JALUV, JCLUV, JK, JL, JPUV, JUV
 
 REAL(KIND=JPRB) :: ZUVPOUT(KLON,KLEV), ZT340(KLON,KLEV)
@@ -189,10 +194,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "aer_tau.intfb.h"
 #include "aer_rad.intfb.h"
 #include "radaca.intfb.h"
-! #include "radozc.intfb.h"
 #include "uvflxa.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -230,6 +233,16 @@ ZUVPOUT(:,:)=0.0_JPRB
 !*         1.     USEFUL CLOUD-RELATED QUANTITIES
 !                 -------------------------------
 
+!cloud overlap assumption in the processor
+!0=only cloud fraction used
+!1=max-random 
+!2=maximum
+!3=random
+!4=exp-max-rand (coeffs defined only up to 60 levels?)
+IOVLP_UV=1  
+WRITE(UNIT=NULOUT,FMT='('' IOVLP_UV = '',I1)') IOVLP_UV
+
+
 ZCRAE=RRAE*(RRAE+2.0_JPRB)
 
 DO JL=KIDIA,KFDIA
@@ -253,20 +266,20 @@ DO JK = 1 , KLEV
     ZDSIG(JL,JK) = (ZSIGN(JL) - ZSIGO(JL))/PAPH(JL,KLEV+1)
     ZSIGO(JL) = ZSIGN(JL)
 
-    IF (NOVLP == 1) THEN
+    IF (IOVLP_UV == 1) THEN !max-ran
       ZCLEAR(JL)=ZCLEAR(JL)&
        & *(1.0_JPRB-MAX(PCLDF(JL,JK),ZCLOUD(JL)))&
        & /(1.0_JPRB-MIN(ZCLOUD(JL),1.0_JPRB-REPSEC))  
       ZC1J(JL,JK+1)= 1.0_JPRB - ZCLEAR(JL)
       ZCLOUD(JL) = PCLDF(JL,JK)
-    ELSEIF (NOVLP == 2) THEN
+    ELSEIF (IOVLP_UV == 2) THEN !maximum
       ZCLOUD(JL) = MAX(PCLDF(JL,JK),ZCLOUD(JL))
       ZC1J(JL,JK+1) = ZCLOUD(JL)
-    ELSEIF (NOVLP == 3) THEN
+    ELSEIF (IOVLP_UV == 3) THEN !random
       ZCLEAR(JL) = ZCLEAR(JL)*(1.0_JPRB-PCLDF(JL,JK))
       ZCLOUD(JL) = 1.0_JPRB - ZCLEAR(JL)
       ZC1J(JL,JK+1) = ZCLOUD(JL)
-    ELSEIF (NOVLP == 4) THEN
+    ELSEIF (IOVLP_UV == 4) THEN !exp-max-rand
 !** Hogan & Illingworth (2001)      
       ZCLEAR(JL)=ZCLEAR(JL)*( &
        & ZALPHA1*(1.0_JPRB-MAX(PCLDF(JL,JK),ZCLOUD(JL))) &
@@ -276,18 +289,14 @@ DO JK = 1 , KLEV
       ZCLOUD(JL) = PCLDF(JL,JK)
     ENDIF
   ENDDO
-!  JL=KIDIA
-!  IF(LUVDBG) print 8991,NOVLP,JK,ZCLEAR(JL),ZCLOUD(JL),ZC1J(JL,JK+1)
-8991 FORMAT(1X,2I3,3F8.4)
 ENDDO
 
 DO JL=KIDIA,KFDIA
   ZCLEAR(JL)=1.0_JPRB-ZC1J(JL,KLEV+1)
 !-- no fiddling -------------------------
-!  ZCLEAR(JL)=0._JPRB
+  IF (IOVLP_UV == 0) ZCLEAR(JL)=0._JPRB
 ENDDO
 JL=KIDIA
-!IF (LUVDBG) print *,'ZCLEAR ',ZCLEAR(JL) 
 DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
     IF (ZCLEAR(JL) < 1.0_JPRB) THEN
@@ -324,9 +333,6 @@ DO JL=KIDIA,KFDIA
   ZTH(JL,KLEV+1)= PTL(JL)
 ENDDO
 
-!print 8990,(PAPH(JL,KLEV+1),JL=KIDIA,KFDIA,5)
-8990 FORMAT(1X,'uvradi PAPH:',10E12.5)
-
 !-- diagnostic aerosols from climatologies by default
 
 CALL  RADACA ( KIDIA  , KFDIA, KLON , KLEV,&
@@ -352,11 +358,6 @@ IF (NACTAERO >= 12 .AND. LUVAERP) THEN
 
 ! -- profile of aerosol optical parameters at 340 nm
 
-  CALL AER_TAU ( &
-   & KIDIA, KFDIA, KLON, 1 , KLEV , NACTAERO, INWAVL, ITWAVL, NSTART, NSTEP, &
-   & PAP  , PAPH , PQ  , PT, PAERO, &
-   & ZT340, ZO340, ZG340 )
-
   ITWAVL(:)=0
   ITWAVL(1)=9
 
@@ -365,7 +366,28 @@ IF (NACTAERO >= 12 .AND. LUVAERP) THEN
   CALL AER_RAD ( &
    & KIDIA, KFDIA, KLON, 1 , KLEV , NACTAERO, INWAVL, ITWAVL, NSTART, NSTEP, &
    & PAP  , PAPH , PQ  , PT, PAERO, &
-   & ZQAER, ZOAER, ZGAER )
+   & ZTAUAER, ZOAER, ZGAER )
+
+  ! NB: ZTAUAER have SS, DD, OM, BC, SU, Strat in that order and have to be
+  !     redistributed over the old Tegen "radiative" aerosols
+  !     1 = land   = organic + sulphate
+  !     2 = sea    = sea salt
+  !     3 = desert = dust
+  !     4 = urban  = black carbon
+  !     5 = volcanic
+  !     6 = stratospheric background
+  !  In present configuration of prognostic aerosols, types 5 (volcanic =0.)
+  !     and 6 (stratospheric background) are still given by climatology.
+
+  DO JK=1,KLEV
+     DO JL=KIDIA,KFDIA
+        ZQAER(JL,1,JK)=ZTAUAER(JL,3,JK)+ZTAUAER(JL,5,JK) ! organic + sulphate
+        ZQAER(JL,2,JK)=ZTAUAER(JL,1,JK)                  !  sea salt
+        ZQAER(JL,3,JK)=ZTAUAER(JL,2,JK)                   ! desert dust
+        ZQAER(JL,4,JK)=ZTAUAER(JL,4,JK)                   ! black carbon
+     ENDDO
+  ENDDO
+
 ENDIF
 
 !-- NB: the UV processor uses the prognostic ozone POZ if it is active
@@ -377,6 +399,8 @@ DO JL=KIDIA,KFDIA
   ZCOZ(JL)=0._JPRB
 ENDDO
 !-- LEO3CH = .T. UV diagnostics from prognostic O3, .F. from climatological O3
+!depending from the choice in uvradi_layer this can come from the full chemistry
+!or the parametrized one
 IF (LEO3CH) THEN
   DO JK=1,KLEV
     DO JL=KIDIA,KFDIA
@@ -410,12 +434,6 @@ ELSE
     ENDDO
   ENDDO
 ENDIF
-!DO JK=1,KLEV
-!  JL=KIDIA
-!  IF (LUVDBG) print 9000,JK,ZQOZ(JL,JK),(ZQAER(JL,JAER,JK),JAER=1,6)
-  !print 9000,JK,ZQOZ(JL,JK),(ZQAER(JL,JAER,JK),JAER=1,6)
-9000 FORMAT(1X,'UVRAD_OZ AER:',I3,E13.6,1X,6E12.5)
-!ENDDO
 
 
 
@@ -574,24 +592,11 @@ DO JK=1,KLEV
     ENDIF  
     
   ENDDO
-!  JL=KIDIA
-!  IF (LUVDBG) print 9001,JK,ZRADLP(JL,JK),ZRADIP(JL,JK),ZDESR(JL,JK),ZFLWP(JL,JK),ZFIWP(JL,JK)
-9001 FORMAT(1X,'UVRAD_ReDe',I3,3F10.4,2E15.6)
 ENDDO
-!print *,'UVRAD_1 is finished'
 
 
 !*         3.3    UV-SW OPTICAL PROPERTIES: RAYLEIGH, CLOUDS AND AEROSOLS
 !                 -------------------------------------------------------
-
-!IF (LUVDBG) THEN
-!  DO JUV=1,4
-!    DO JAER=1,6
-!      print 9002,JUV,JAER,RTAUVA(JUV,JAER),RPIUVA(JUV,JAER),RCGUVA(JUV,JAER)
-9002   FORMAT(1X,'Aerosols Coeff: ',2I3,3E15.7)
-!    ENDDO
-!  ENDDO
-!ENDIF
 
 DO JPUV=1,KUV
   JUV  =IPUV(JPUV)
@@ -615,9 +620,6 @@ DO JPUV=1,KUV
     ZTCRAY(JL,JPUV)=ZRAYL(JL)
     ZTCAER(JL,JPUV)=0.0_JPRB
   ENDDO
-!  JL=KIDIA
-!  print 9003,JUV,JAEUV,JCLUV,JALUV,RAYUVB(JUV),ZRAYL(JL),ZCOZ(JL),ZFACT(JL)
-9003 FORMAT(1X,'RAD2:JUV,JAE,JCL,JAL:',2I3,2I2,' CRAY=',E9.3,' TCRAY=',E9.3,' TCO3=',E9.3,' TSI=',E9.3) 
 
   DO JK=1,KLEV
     DO JL=KIDIA,KFDIA
@@ -643,11 +645,6 @@ DO JPUV=1,KUV
         ZCGAZ(JL,JK) = ZCGAZ(JL,JK)+ZQAER(JL,JAER,JK)&
          & * RTAUVA(JAEUV,JAER)*RPIUVA(JAEUV,JAER)*RCGUVA(JAEUV,JAER)  
       ENDDO
-!      IF (JUV == 1 .AND. JK == 1) THEN
-!        JL=KIDIA
-!        print 9101,JUV,JK,JAER,ZQAER(JL,JAER,JK),ZTAUAZ(JL,JK),ZPIZAZ(JL,JK),ZCGAZ(JL,JK)
-9101    FORMAT(1X,'dbg1:',3I3,4E13.6)
-!      ENDIF
     ENDDO
     DO JL=KIDIA,KFDIA
       ZTCAER(JL,JPUV)=ZTCAER(JL,JPUV)+ZTAUAZ(JL,JK)
@@ -680,11 +677,6 @@ DO JPUV=1,KUV
         ZPIZAK(JL,JK) = 1.0_JPRB-REPSCT
       ENDIF
     ENDDO
-!!    IF (JUV == 1 .AND. JK == KLEV) THEN
-!      JL=KIDIA
-!      print 9102,JUV,JK,KAER,ZRAYL(JL)*ZDSIG(JL,JK),ZTAUAZ(JL,JK),ZPIZAZ(JL,JK),ZCGAZ(JL,JK)
-9102  FORMAT(1X,'dbg2:',3I3,4E13.6)
-!!    ENDIF
 
 
 !*         3.3.3  OPTICAL THICKNESS FOR CLOUDS LAYER-BY-LAYER
@@ -733,13 +725,7 @@ DO JPUV=1,KUV
         ZCG(JL,JK)   = ZASYMX
       ENDIF
     ENDDO
-!    JL=KIDIA
-!    IF(LUVDBG .AND. JK > 30) print 9004,JUV,JK,ZCLEAR(JL),ZCLD(JL,JK),ZTAU(JL,JK),ZOMEGA(JL,JK),ZCG(JL,JK), &
-!      &   ZTAUAK(JL,JK),ZPIZAK(JL,JK),ZCGAK(JL,JK), &
-!      &   ZRAYL(JL)*ZDSIG(JL,JK),ZQOZ(JL,JK) 
-9004 FORMAT(1X,'UVRAD_3',2I3,9F8.5,E12.5)
   ENDDO
-!  print *,'about to call UVFLX'
 
 
 !*         3.3.4  EFFECTIVE ABSORPTION COEFFICIENT FOR O3 AND NO2 INCLUDING TEMPERATURE EFFECT
@@ -813,14 +799,16 @@ IF (KMODTS == 0) THEN
 ELSEIF (KMODTS > 0) THEN
 !simplified version of RRTM-SW for monochromatic UV computations
 !see in reftra the other possible values of kmodts
-
+!If ZCLEAR=0 the cloud overlap is simply treated passing only PCLDF
+!If ZCLEAR is computed with one of the methods above, in SPCVRT the total
+!cloud cover is taken into account in an approximate manner weighting the 
+!final fluxes
 
   DO JL=KIDIA,KFDIA
-   
    CALL SPCVRT_SW &
    &         (KLEV, 1, 1, 0, 1, &
    &            PAP(JL,:), PT(JL,:), PAPH(JL,:), ZTH(JL,:), PTL(JL), ZALBD(JL), ZALBP(JL), &
-   &            ZCLD(JL,:), ZTAU(JL,:), ZCG(JL,:), ZOMEGA(JL,:), ZTAU(JL,:), &
+   &            PCLDF(JL,:), ZCLEAR(JL), ZTAU(JL,:), ZCG(JL,:), ZOMEGA(JL,:), ZTAU(JL,:), &
    &            ZTRAY(JL,:),ZTAUAK(JL,:), ZCGAK(JL,:), ZPIZAK(JL,:), ZRMU(JL), ZTAUO3(JL,:), ZFACT(JL), &
    &            ZBBFD(JL,:,JPUV), ZBBFU(JL,:,JPUV), ZBBCD(JL,:,JPUV), ZBBCU(JL,:,JPUV), &
    &            ZBBFDDIR(JL,:,JPUV), ZBBCDDIR(JL,:,JPUV))
@@ -837,9 +825,14 @@ ENDIF
     IF (KMODTS == 0) THEN
       PUVT(JL,JPUV) = ZFD(JL,JPUV,KLEV+1)
       PUVC(JL,JPUV) = MAX( ZCD(JL,JPUV,KLEV+1), 1.E-18_JPRB)
+!these are not defined for the old processor
+      ZUVDDT(JL,JPUV) = 1.E-18_JPRB 
+      ZUVDDC(JL,JPUV) = 1.E-18_JPRB
     ELSEIF (KMODTS > 0) THEN
       PUVT(JL,JPUV) = ZBBFD(JL,1,JPUV) !ARRAYS COME TOP-DOWN FROM RRTM-SW!!
       PUVC(JL,JPUV) = ZBBCD(JL,1,JPUV)
+      ZUVDDT(JL,JPUV) = ZBBFDDIR(JL,1,JPUV)
+      ZUVDDC(JL,JPUV) = ZBBCDDIR(JL,1,JPUV)
     ENDIF 
     ZTCO3(JL,JPUV)= ZUDAC(JL,1)
   ENDDO
@@ -848,39 +841,49 @@ ENDDO
 
 
 
-!JL=KIDIA
-!IF (LUVDBG) THEN
-!  DO JK=1,KLEV+1
-!    PRINT 9011,JK,(ZFD(JL,JUV,JK),JUV=1,KUV)
-9011 FORMAT(1X,'ZFD',I3,25F6.3)
-!  ENDDO
-!ENDIF
 
 
 DO JL=KIDIA,KFDIA
   PUVCTOT(JL)=0.0_JPRB
   PUVTTOT(JL)=0.0_JPRB
+  ZUVDDTTOT(JL)=0.0_JPRB
+  ZUVDDCTOT(JL)=0.0_JPRB
   ZUVTSI(JL) =0.0_JPRB
 ENDDO
 DO JUV=1,KUV
   DO JL=KIDIA,KFDIA
     PUVCTOT(JL)=PUVCTOT(JL)+PUVC(JL,JUV)*RCIEAS(JUV)
     PUVTTOT(JL)=PUVTTOT(JL)+PUVT(JL,JUV)*RCIEAS(JUV)
-    ZUVTSI(JL) =ZUVTSI(JL)+RSUVB(JUV)*PMU0(JL)
+!direct incoming and surface flux convluted with ery function
+!useful to interpolate hourly values to local noon
+    ZUVTSI(JL) =ZUVTSI(JL)+RSUVB(JUV)*PMU0(JL)*RCIEAS(JUV)
+    ZUVDDTTOT(JL)=ZUVDDTTOT(JL)+ZUVDDT(JL,JUV)*RCIEAS(JUV)
+    ZUVDDCTOT(JL)=ZUVDDCTOT(JL)+ZUVDDC(JL,JUV)*RCIEAS(JUV)
   ENDDO
 ENDDO
 DO JL=KIDIA,KFDIA
   IF (PMU0(JL) >= RMUZUV) THEN
+!solar zenith angle
     ZUVPOUT(JL,1)=PMU0(JL)
+!surface erythemal radiation total sky
     ZUVPOUT(JL,2)=PUVTTOT(JL)
+!surface erythemal radiation clear sky
     ZUVPOUT(JL,3)=PUVCTOT(JL)
+!surface direct erythemal radiation total sky
+    ZUVPOUT(JL,4)=ZUVDDTTOT(JL)
+!surface direct erythemal radiation clear sky
+    ZUVPOUT(JL,5)=ZUVDDCTOT(JL)
+!TOA erythemal radiation
+    ZUVPOUT(JL,6)=ZUVTSI(JL)
   ENDIF
 ENDDO
 IF(KUV == 24) THEN
   DO JUV=1,KUV
     DO JL=KIDIA,KFDIA
-      ZUVPOUT(JL,JUV+3    )= PUVT(JL,JUV)
-      ZUVPOUT(JL,JUV+3+KUV)= PUVC(JL,JUV)
+!surface spectral UV radiation total sky
+      ZUVPOUT(JL,JUV+6    )= PUVT(JL,JUV)
+!surface spectral UV radiation clear sky
+      ZUVPOUT(JL,JUV+6+KUV)= PUVC(JL,JUV)
     ENDDO
   ENDDO
 ENDIF
@@ -893,24 +896,8 @@ ENDIF
 
 IF(.NOT.LIFSMIN .AND. .NOT. LIFSTRAJ) THEN
   PGFL(:,:,YUVP(1)%MP) = ZUVPOUT(:,:)
-  PGFL(:,:,YUVP(2)%MP) = ZT340(:,:)
+!  PGFL(:,:,YUVP(2)%MP) = ZT340(:,:)
 ENDIF
-
-
-!-- for plots
-JL=KIDIA
-!print *,'  Wavl   TOAinc    CS-UV    TS_UV   RaylOT    O3_OT   Aer_OD   RatTS/CS'
-!print *,'   nm     W/m2      W/m2     W/m2    tau       tau     tau             '
-!DO JUV=1,KUV 
-!  ZRATIO=PUVT(JL,JUV)/PUVC(JL,JUV)
-!  print 9012,RUVLAM(JUV),RSUVB(JUV)*PMU0(JL),PUVC(JL,JUV),PUVT(JL,JUV),ZTCRAY(JL,JUV),ZTCO3(JL,JUV),ZTCAER(JL,JUV),ZRATIO
-9012 FORMAT(1X,F7.2,7F9.4)
-!ENDDO
-!JL=KIDIA
-!IF (ZCLEAR(JL) > 0.99_JPRB .AND. ZUVTSI(JL) > 1.E-06_JPRB) THEN
-!  print 9013,ZCLEAR(JL),ZUVTSI(JL),PUVCTOT(JL),PUVTTOT(JL)
-!ENDIF
-9013 FORMAT(1X,'end UVRADI:',6X,4F9.4)
 
 !     ------------------------------------------------------------------
 
