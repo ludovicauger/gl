@@ -59,9 +59,9 @@ INTEGER(KIND=jpim),  INTENT(IN), OPTIONAL :: instrument(3)
 #include "rttov_cmpuc.intfb.h"
 #include "rttov_findnextsection.intfb.h"
 
-!#ifdef _RTTOV_HDF
-!#include "rttov_hdf_load.intfb.h"
-!#endif
+#ifdef _RTTOV_HDF
+#include "rttov_hdf_load.intfb.h"
+#endif
 
   INTEGER(KIND=jpim) :: file_id_pccoef1
   CHARACTER(LEN=32)  :: form_pccoef1

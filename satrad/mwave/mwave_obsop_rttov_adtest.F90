@@ -66,17 +66,19 @@
 !     13-Jan-2015   Alan Geer   Possibility of multiple zenith angles (Windsat, GMI)
 
 !**** MODULES
+!INTF_OFF
     use yomlun     , only: nulout, nulerr      
-
-!* KIND     
-    use parkind1   , only: jpim, jprb, jplm
     use yomhook    , only: lhook,   dr_hook
 
 !* IFS
     use mwave_const, only: coef_rttov
     
     use rttov_types, only: rttov_coef          
-			 
+
+!* KIND     
+!INTF_ON
+    use parkind1   , only: jpim, jprb, jplm
+
     implicit none
          
 !**** VARIABLES
@@ -108,6 +110,7 @@
 
     real    (kind=jprb), intent    (in), dimension (kproma,kchannels)           :: prad_ee_fw  
     logical (kind=jplm), intent   (in)                                 :: lrevised_azimuth
+!INTF_END
   
 !* LOCAL       
     real    (kind=jprb), dimension (kproma,kflevg+1)  :: zphys_ph_ad
@@ -120,7 +123,6 @@
                                                       &  zphys_tsfc_ad, zcfrac_ad           
     real    (kind=jprb), dimension (kproma,kchannels) :: zrad_tb_fw, zrad_tb_tl, zrad_tb_ad
     real    (kind=jprb), dimension (kproma,kchannels) :: zrad_tb_tl_clr, zrad_tb_ad_clr
- 
 
 !* OTHER 
     real    (kind=jprb) :: zdelta1, zdelta2, zz

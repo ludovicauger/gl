@@ -100,9 +100,9 @@ Integer(Kind=jpim), Intent(in), Optional :: instrument(3)
 #include "rttov_nullify_coef_scatt_ir.intfb.h"
 #include "rttov_nullify_optpar_ir.intfb.h"
 
-!#ifdef _RTTOV_HDF
-!#include "rttov_hdf_load.intfb.h"
-!#endif
+#ifdef _RTTOV_HDF
+#include "rttov_hdf_load.intfb.h"
+#endif
 
 Integer(Kind=jpim) :: file_id_coef1
 Integer(Kind=jpim) :: file_id_scaer1

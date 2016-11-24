@@ -25,9 +25,9 @@ subroutine mwave_get_rtcoeff (knproc, kmyproc, kerror, kfile_id, &
 !     Alan Geer      02-May-2014    Issues with MHS (RTTOV mixes it up with an AMSU-B)
 !     Alan Geer      15-Jan-2015    Dealing with SSMIS F-16 50v / F-17-on 50h channel.
 !
+!INTF_OFF
 #include "throw.h"
 !* MODULES
-use parkind1   , only: jpim, jprb 
 use yomhook    , only: lhook,   dr_hook
       
 use yomlun     , only: nulout, nulerr
@@ -43,6 +43,9 @@ use rttov_distribute_mod, ONLY: rttov_distribute
 use rttov_options_default_mod
 #endif
                        
+!INTF_ON
+use parkind1   , only: jpim, jprb
+
 implicit none                       
       
 !* RTTOV/RTTOVSCATT 
@@ -66,7 +69,9 @@ integer (kind=jpim), intent (out), dimension (knsat) :: i91v
 integer (kind=jpim), intent (out), dimension (knsat) :: i91h
 integer (kind=jpim), intent (out), dimension (knsat) :: i150h
  
-real    (kind=jprb), intent (out), dimension (knsat,kmaxchan) :: ff_cwn  ! Central wavenumber (cm-1) of channel 
+real    (kind=jprb), intent (out), dimension (knsat,kmaxchan) :: ff_cwn  ! Central wavenumber (cm-1) of channel
+!INTF_END
+
 integer (kind=jpim) :: Err_Unit                                             ! Logical error unit (<0 for default)
 integer (kind=jpim) :: verbosity_level                                      ! (< 0 for default)            
 integer (kind=jpim) :: i_coef, errorstatus, ioproc, isat, err
