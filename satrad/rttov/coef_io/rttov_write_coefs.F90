@@ -86,9 +86,9 @@ Logical,            Intent(in), Optional :: compress
 #include "rttov_write_binary_scaercoef.intfb.h"
 #include "rttov_write_binary_sccldcoef.intfb.h"
 
-!#ifdef _RTTOV_HDF
-!#include "rttov_hdf_save.intfb.h"
-!#endif
+#ifdef _RTTOV_HDF
+#include "rttov_hdf_save.intfb.h"
+#endif
 
 Integer(Kind=jpim) :: file_id_coef1
 Integer(Kind=jpim) :: file_id_scaer1

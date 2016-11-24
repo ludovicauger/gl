@@ -62,15 +62,12 @@ SUBROUTINE mwave_emis_rttov (kflevg, kproma, kchannels, & ! in: levels, profiles
 !     13-Jan-2015   Alan Geer   Possibility of multiple zenith angles (Windsat, GMI)
 
 !**** MODULES
-use yomlun     , only: nulout, nulerr      
-
-!* KIND     
-use parkind1   , only: jpim, jprb, jplm
+!INTF_OFF
+use yomlun     , only: nulout, nulerr
 use yomhook    , only: lhook,   dr_hook
 use yomancs    , only: RMDI
 use yommwave   , only: mwave_id
 use rttov_const    , only: inst_id_ssmis
-
 
 !* IFS
 use mwave_const, only: fastem_ocean, fastem_land_coeff, &
@@ -92,6 +89,10 @@ use rttov_types, only: rttov_coefs         , &
                       & radiance_type , &
                       & transmission_type,&
                       & rttov_chanprof
+
+!* KIND
+!INTF_ON
+use parkind1   , only: jpim, jprb, jplm
 
 implicit none
       
@@ -121,6 +122,7 @@ real    (kind=jprb), intent   (out), dimension (kproma,kchannels) :: prad_ee_atl
 real    (kind=jprb), intent   (out), dimension (kproma,kchannels) :: prad_tausfc_clr
 logical (kind=jplm), intent   (in), dimension (kproma,kchannels)  :: llret_em
 logical (kind=jplm), intent   (in)                                :: lrevised_azimuth
+!INTF_END
 
 !* RTTOV/RTTOVSCATT   
 type (rttov_options)             :: opts

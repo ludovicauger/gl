@@ -61,10 +61,8 @@
 !     13-Jan-2015   Alan Geer   Possibility of multiple zenith angles (Windsat, GMI)
 
 !**** MODULES
+!INTF_OFF
     use yomlun     , only: nulout, nulerr      
-
-!* KIND     
-    use parkind1   , only: jpim, jprb, jplm
     use yomhook    , only: lhook,   dr_hook
     use yomancs    , only: RMDI
 
@@ -88,6 +86,10 @@
                          & transmission_type,&
                          & rttov_chanprof
   
+!* KIND     
+!INTF_ON
+    use parkind1   , only: jpim, jprb, jplm
+
     implicit none
          
 !**** VARIABLES
@@ -112,6 +114,7 @@
     real    (kind=jprb), intent   (in), dimension (kproma)             :: pcfrac_fw   
     real    (kind=jprb), intent   (out), dimension (kproma,kchannels,kflevg+1) :: ptau  
     logical (kind=jplm), intent   (in)                                 :: lrevised_azimuth
+!INTF_END
    
 !* RTTOV/RTTOVSCATT   
     type (rttov_options_scatt)       :: opts_scatt
