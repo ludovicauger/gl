@@ -42,7 +42,7 @@ USE GEOMETRY_MOD, ONLY : GEOMETRY
 !-----------------------------------------------------------------------
 IMPLICIT NONE
 !-----------------------------------------------------------------------
-TYPE(GEOMETRY),INTENT(INOUT) :: YDGEOMETRY
+TYPE(GEOMETRY),INTENT(IN) :: YDGEOMETRY
 INTEGER(KIND=JPIM),INTENT(IN) :: KMEMBERS
 INTEGER(KIND=JPIM),INTENT(IN) :: KITER
 REAL(KIND=JPRB),INTENT(INOUT) :: PGPVAR(:,:)

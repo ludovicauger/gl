@@ -134,7 +134,7 @@ INTEGER(KIND=JPIM) :: JFILE, INFCDIFFS, INFCDIFFSR, IN_BGDATESR, JLEV_HSTRATO
 #include "wavxform.intfb.h"
 #include "writetmp.intfb.h"
 #include "readtmp.intfb.h"
-#include "sualspajb.intfb.h"
+!#include "sualspajb.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -421,7 +421,7 @@ DO JDATE=1,IN_BGDATESR
 
     !Switch off balance in stratosphere
        IF (.NOT.YD_JB_STRUCT%CONFIG%LBALSTRATO) THEN
-         CALL SUALSPAJB(YDGEOMETRY,YLUNBAL,YD_JB_STRUCT)
+         !CALL SUALSPAJB(YDGEOMETRY,YLUNBAL,YD_JB_STRUCT)
  
          DO jl=1,NFLEVL
            il=MYLEVS(jl)

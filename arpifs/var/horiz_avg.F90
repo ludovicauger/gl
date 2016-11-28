@@ -36,7 +36,7 @@ USE GEOMETRY_MOD, ONLY : GEOMETRY
 !-----------------------------------------------------------------------
 IMPLICIT NONE
 !-----------------------------------------------------------------------
-TYPE(GEOMETRY),INTENT(INOUT) :: YDGEOMETRY
+TYPE(GEOMETRY),INTENT(IN)     :: YDGEOMETRY
 REAL(KIND=JPRB),INTENT(IN)    :: PGP(1:YDGEOMETRY%YRGEM%NGPTOT)
 REAL(KIND=JPRB),INTENT(OUT)   :: PSUM
 !-----------------------------------------------------------------------

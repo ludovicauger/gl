@@ -46,7 +46,7 @@ USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=)
 !-----------------------------------------------------------------------
 IMPLICIT NONE
 !-----------------------------------------------------------------------
-TYPE(GEOMETRY),INTENT(INOUT) :: YDGEOMETRY
+TYPE(GEOMETRY),INTENT(IN) :: YDGEOMETRY
 INTEGER(KIND=JPIM),INTENT(IN) :: K3D
 INTEGER(KIND=JPIM),INTENT(IN) :: K2D
 REAL(KIND=JPRB),INTENT(INOUT) :: PSP3MEAN(:,:,:)

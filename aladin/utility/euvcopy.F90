@@ -49,7 +49,7 @@ USE YOMSP    , ONLY : SPA3
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
-TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
+TYPE(TDIMV), INTENT(IN) :: YDDIMV
 LOGICAL           ,INTENT(IN)    :: LDREAD 
 
 !     ------------------------------------------------------------------

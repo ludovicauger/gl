@@ -46,7 +46,7 @@ USE GEOMETRY_MOD, ONLY : GEOMETRY
 !-----------------------------------------------------------------------
 IMPLICIT NONE
 !-----------------------------------------------------------------------
-TYPE(GEOMETRY),INTENT(INOUT) :: YDGEOMETRY
+TYPE(GEOMETRY),INTENT(IN) :: YDGEOMETRY
 INTEGER(KIND=JPIM),INTENT(IN) :: KGRB3(:)
 INTEGER(KIND=JPIM),INTENT(IN) :: KGRB2(:)
 CHARACTER(LEN=*),INTENT(IN)    :: CDFILE

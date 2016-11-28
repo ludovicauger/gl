@@ -108,7 +108,7 @@
                                                                       &  phys_tsfc_tl       
     real    (kind=jprb), intent    (in), dimension (kproma)           :: pcfrac_fw, pcfrac_tl
 
-    real    (kind=jprb), intent    (in), dimension (kproma,kchannels)           :: prad_ee_fw  
+    real    (kind=jprb), intent    (inout), dimension (kproma,kchannels)           :: prad_ee_fw  
     logical (kind=jplm), intent   (in)                                 :: lrevised_azimuth
 !INTF_END
   
@@ -134,8 +134,8 @@
     real (kind=jprb) :: zhook_handle
     
 !* INTERFACES
-!#include "mwave_obsop_rttov_tl.intfb.h"
-!#include "mwave_obsop_rttov_ad.intfb.h"
+#include "mwave_obsop_rttov_tl.intfb.h"
+#include "mwave_obsop_rttov_ad.intfb.h"
 
     if (lhook) call dr_hook ('MWAVE_OBSOP_RTTOV_ADTEST',0,zhook_handle)
  

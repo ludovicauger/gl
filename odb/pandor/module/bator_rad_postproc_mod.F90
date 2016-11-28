@@ -1137,7 +1137,7 @@ SUBROUTINE CalcSolarZenith(KOBS,KOUTIDX)
         IYEARDURATION = DiffDate(TNEWYEAREVE, TNEWYEAR)
       ENDIF
       ! Fractional year ?
-      ZFRACYEAR(JHDR) = 2 * RPI *  REAL(Diff_Date(YLDATE, TNEWYEAR), JPRD) & 
+      ZFRACYEAR(JHDR) = 2 * RPI *  REAL(DiffDate(YLDATE, TNEWYEAR), JPRD) & 
                       & / REAL(IYEARDURATION, JPRD)
       ! Number of minutes since the day started ?
       ZDAYMIN(JHDR) = REAL(IDATE(4), JPRD) * 60._JPRD + &

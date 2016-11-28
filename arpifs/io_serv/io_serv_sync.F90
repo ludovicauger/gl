@@ -30,7 +30,7 @@ USE YOMIO_SERV_HDR,  ONLY : IO_SERV_HDR1,          &
                           & NIO_SERV_HDR1_SIZE,    &
                           & IO_SERV_FREEZE_HDR1,   &
                           & NIO_SERV_HDR_TYPE_STO
-USE MPL_MPIF,        ONLY : MPI_REAL8
+USE MPL_MPIF,        ONLY : MPI_REAL4, MPI_REAL8
 USE MPL_SEND_MOD,    ONLY : MPL_SEND
 
 IMPLICIT NONE

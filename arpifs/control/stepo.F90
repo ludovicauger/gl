@@ -154,6 +154,7 @@ CHARACTER(LEN=256) :: CTEMP
 
 #include "abor1.intfb.h"
 #include "ecoupl1.intfb.h"
+#include "ecoupl2.intfb.h"
 #include "espcm.intfb.h"
 #include "etransdirh.intfb.h"
 #include "etransinvh.intfb.h"

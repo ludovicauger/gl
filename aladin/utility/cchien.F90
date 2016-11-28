@@ -62,7 +62,7 @@ INTEGER(KIND=JPIM), PARAMETER :: JPXPAH=8
 
 !-----------------------------------------------------------------------------
 
-TYPE(GEOMETRY),     INTENT(INOUT) :: YDGEOMETRY
+TYPE(GEOMETRY),     INTENT(IN)    :: YDGEOMETRY
 CHARACTER(LEN=*),   INTENT(IN)    :: CDNOMA
 INTEGER(KIND=JPIM), INTENT(IN)    :: KFILE
 INTEGER(KIND=JPIM), INTENT(INOUT) :: KINF 

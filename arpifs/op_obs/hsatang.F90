@@ -225,8 +225,7 @@ ISERIES=SATGRP_TABLE(KSATGRP)%RTSERIES
 
         ! Fix for HIRS (by elimination ..?) that computes zenith angle from viewing angle 
         IF( (ISERIES == PLATFORM_ID_NOAA .AND. SATGRP_TABLE(KSATGRP)%RTID < 16) .OR. &
-            &  ISERIES == PLATFORM_ID_FY3 . OR. &
-            &  ISERIES == PLATFORM_ID_MEGHATR) THEN  
+            &  ISERIES == PLATFORM_ID_FY3 .OR. ISERIES == PLATFORM_ID_MEGHATR) THEN  
           DO JOBS = 1,KLEN
             PZEANG(JOBS) = ABS(ASIN(SIN(PNVANG(JOBS)*RADIANS)*ZRATOE))*RDEGREES
           ENDDO

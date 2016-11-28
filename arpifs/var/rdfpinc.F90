@@ -470,9 +470,9 @@ ENDIF !On aerosols
 
     IF (LELAM) THEN
      ! Clear Vertical divergence and pressure departure                                                                                                                        
-     IF ( ASSOCIATED(YDSP%SP3D%SPD) .AND. ASSOCIATED(YDSP%SP3D%SVD) ) THEN
-      YDSP%SP3D%SPD(:,:) = 0.0_JPRB
-      YDSP%SP3D%SVD(:,:) = 0.0_JPRB
+     IF ( ASSOCIATED(YDSP%SPD) .AND. ASSOCIATED(YDSP%SVD) ) THEN
+      YDSP%SPD(:,:) = 0.0_JPRB
+      YDSP%SVD(:,:) = 0.0_JPRB
      ENDIF
     ! - spectral truncation                                                                                                                                                    
 
@@ -504,7 +504,7 @@ ENDIF !On aerosols
         IKSTAR=FKSTAR(IN,IM,NSMAX,NMSMAX)
         IF (IKSTAR>=KWTRMIN .AND. IKSTAR<=KWTRMAX) THEN
 !         SPA3(:,JNM,JF) = 0.0_JPRB
-         YDSP%SP3D%SP3D(:,JNM,JF)=0.0_JPRB
+         YDSP%SP3D(:,JNM,JF)=0.0_JPRB
         ENDIF
        ENDDO
       ENDDO
@@ -516,7 +516,7 @@ ENDIF !On aerosols
          IKSTAR=FKSTAR(IN,IM,NSMAX,NMSMAX)
          IF (IKSTAR>=KWTRMIN .AND. IKSTAR<=KWTRMAX) THEN
 !          SPA2(JNM,JF) = 0.0_JPRB
-         YDSP%SP3D%SP2D(JNM,JF)=0.0_JPRB
+         YDSP%SP2D(JNM,JF)=0.0_JPRB
          ENDIF
         ENDDO
        ENDDO

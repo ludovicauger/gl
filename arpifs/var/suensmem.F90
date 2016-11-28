@@ -40,7 +40,7 @@ USE GEOMETRY_MOD, ONLY : GEOMETRY
 !-----------------------------------------------------------------------
 IMPLICIT NONE
 !-----------------------------------------------------------------------
-TYPE(GEOMETRY),INTENT(INOUT) :: YDGEOMETRY
+TYPE(GEOMETRY),INTENT(IN)      :: YDGEOMETRY
 INTEGER(KIND=JPIM), INTENT(IN) :: KMEMBER
 REAL(KIND=JPRB),INTENT(INOUT) :: PSP3(:,:,:)
 REAL(KIND=JPRB),INTENT(INOUT) :: PSP2(:,:)

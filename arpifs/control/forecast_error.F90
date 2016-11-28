@@ -180,7 +180,7 @@ IF (LBACKG) THEN
         IF (LBACKGE) THEN
            WRITE(NULOUT,*) '--- Variational job : Diagnose background ',&
                 & 'error variance of full variables from ensemble vectors ---'
-           CALL BGEVECS(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC,YDGOM,YDGOM5)
+           CALL BGEVECS(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
            IF(LWRISIGB) THEN 
               CALL WRITESD(YDGEOMETRY,'sigmab_ens_fullv','eb')
               IF(LDIAG_LCT) THEN
