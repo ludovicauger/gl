@@ -1,6 +1,12 @@
 
 /* odbi_direct.c */
 
+#ifndef INTEL
+#ifdef __INTEL_COMPILER
+#define INTEL
+#endif
+#endif
+
 #include <stdbool.h>
 #include "privpub.h"
 #include "odb.h"
@@ -17,6 +23,10 @@
 
 #include "info.h"
 #include "result.h"
+
+#ifdef __INTEL_COMPILER
+#include <stdbool.h>
+#endif
 
 extern int fast_odbsql; /* =1, if -F was *not* supplied, otherwise =0 */
 
