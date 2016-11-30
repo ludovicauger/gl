@@ -101,7 +101,7 @@ Integer(Kind=jpim), Intent(in), Optional :: instrument(3)
 #include "rttov_nullify_optpar_ir.intfb.h"
 
 #ifdef _RTTOV_HDF
-#include "rttov_hdf_load.intfb.h"
+!#include "rttov_hdf_load.intfb.h"
 #endif
 
 Integer(Kind=jpim) :: file_id_coef1
@@ -160,7 +160,7 @@ else if (rttov_cmpuc(form_coef1,"hdf5")) then
     THROWM(err.ne.0,"Read HDF5 coefficient file does not allow channel selection with PCcoefs")
   endif
 
-  CALL RTTOV_HDF_LOAD( ERR, file_coef1, "/COEF", COEF=coefs%coef)
+  !CALL RTTOV_HDF_LOAD( ERR, file_coef1, "/COEF", COEF=coefs%coef)
   THROW(err.ne.0)
   ! Allow the use of the optional argument channels
   ! ONLY if that list is strictly the same as the full
@@ -224,9 +224,9 @@ if (opts%rt_ir%addaerosl .and. .not. opts%rt_ir%user_aer_opt_param) then
   err =errorstatus_fatal
   THROWM(err.ne.0,"This program is not compiled with HDF5 capability; use RTTOV_HDF=1 with Makefile.PL")
 #else
-    CALL RTTOV_HDF_LOAD( ERR, file_scaer1, "/SCAER", &
-              & SCAERCOEF = COEFS%COEF_SCATT_IR, &
-              & OPTP=COEFS%OPTP, COEF=COEFS%COEF)
+    !CALL RTTOV_HDF_LOAD( ERR, file_scaer1, "/SCAER", &
+    !          & SCAERCOEF = COEFS%COEF_SCATT_IR, &
+    !          & OPTP=COEFS%OPTP, COEF=COEFS%COEF)
     THROW(err.ne.0)
 #endif
   else
@@ -260,9 +260,9 @@ if (opts%rt_ir%addclouds .and. .not. opts%rt_ir%user_cld_opt_param) then
   err =errorstatus_fatal
   THROWM(err.ne.0,"This program is not compiled with HDF5 capability; use RTTOV_HDF=1 with Makefile.PL")
 #else
-    CALL RTTOV_HDF_LOAD( ERR, file_sccld1, "/SCCLD", &
-              & SCCLDCOEF = COEFS%COEF_SCATT_IR, &
-              & OPTP=COEFS%OPTP, COEF=COEFS%COEF)
+    !CALL RTTOV_HDF_LOAD( ERR, file_sccld1, "/SCCLD", &
+    !          & SCCLDCOEF = COEFS%COEF_SCATT_IR, &
+    !          & OPTP=COEFS%OPTP, COEF=COEFS%COEF)
       THROW(err.ne.0)
 #endif
   else
@@ -313,7 +313,7 @@ if (opts%rt_ir%pc%addpc) then
   err =errorstatus_fatal
   THROWM(err.ne.0,"This program is not compiled with HDF5 capability; use RTTOV_HDF=1 with Makefile.PL")
 #else
-    CALL RTTOV_HDF_LOAD( ERR, file_pccoef1, "/PC", PCCOEF = coefs%coef_pccomp, COEF=coefs%coef)
+    !CALL RTTOV_HDF_LOAD( ERR, file_pccoef1, "/PC", PCCOEF = coefs%coef_pccomp, COEF=coefs%coef)
     THROW(err.ne.0)
 #endif
   else
