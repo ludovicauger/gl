@@ -40,9 +40,9 @@ SUBROUTINE rttov_get_pc_predictindex( &
        & errorstatus_fatal  ! PGI v2013 complains if this is not explicitly USEd
   USE parkind1, ONLY : jprb, jplm
   USE rttov_coef_io_mod, ONLY : getlun, closelun
-!#ifdef _RTTOV_HDF
-!  USE RTTOV_HDF_MOD
-!#endif
+#ifdef _RTTOV_HDF
+  USE RTTOV_HDF_MOD
+#endif
 !INTF_ON
   IMPLICIT NONE
 INTEGER(KIND=jpim),  INTENT(OUT)          :: err

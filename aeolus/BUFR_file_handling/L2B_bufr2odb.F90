@@ -11,6 +11,8 @@ program L2B_bufr2odb
 ! 05-08-2015: M. Rennie, allow handling of multiple BUFR messages in 1 file
 ! 21-01-2016: M. Rennie  Allow reading of any filename
 
+#ifdef ODB_API_SUPPORT
+
 USE L2B_bufr_and_odb, only: read_l2b_bufr, L2B_BUFR_for_ODB_type, &
                         write_l2b_odb
 
@@ -214,5 +216,7 @@ contains ! helper subroutines
   end subroutine Print_Usage
     !  #]
   !------------------------
+
+#endif
 
 end program L2B_bufr2odb

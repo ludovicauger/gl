@@ -87,7 +87,7 @@ Logical,            Intent(in), Optional :: compress
 #include "rttov_write_binary_sccldcoef.intfb.h"
 
 #ifdef _RTTOV_HDF
-#include "rttov_hdf_save.intfb.h"
+!#include "rttov_hdf_save.intfb.h"
 #endif
 
 Integer(Kind=jpim) :: file_id_coef1
@@ -132,7 +132,7 @@ else if (rttov_cmpuc(form_coef1,"hdf5")) then
   err =errorstatus_fatal
   THROWM(err.ne.0,"This program is not compiled with HDF5 capability; use RTTOV_HDF=1 with Makefile.PL")
 #else
-  CALL RTTOV_HDF_SAVE( ERR, file_coef1, "/COEF", CREATE=.TRUE., COEF=coefs%coef, COMPRESS=compress)
+!  CALL RTTOV_HDF_SAVE( ERR, file_coef1, "/COEF", CREATE=.TRUE., COEF=coefs%coef, COMPRESS=compress)
   THROW(err.ne.0)
 #endif
 else
@@ -169,9 +169,9 @@ if(opts%rt_ir%addaerosl .and. .not. opts%rt_ir%user_aer_opt_param) then
     else
       CREATE=.TRUE.
     endif
-    CALL RTTOV_HDF_SAVE( ERR, file_scaer, "/SCAER", CREATE=CREATE, &
-              & SCAERCOEF = COEFS%COEF_SCATT_IR, &                            
-              & OPTP=COEFS%OPTP, COMPRESS=compress)
+!    CALL RTTOV_HDF_SAVE( ERR, file_scaer, "/SCAER", CREATE=CREATE, &
+!              & SCAERCOEF = COEFS%COEF_SCATT_IR, &                            
+!              & OPTP=COEFS%OPTP, COMPRESS=compress)
     THROW(err.ne.0)
 #endif
   else
@@ -208,9 +208,9 @@ else if (rttov_cmpuc(form_coef1,"hdf5")) then
     else
       CREATE=.TRUE.
     endif
-    CALL RTTOV_HDF_SAVE( ERR, file_sccld, "/SCCLD", CREATE=CREATE, &
-              & SCCLDCOEF = COEFS%COEF_SCATT_IR, &                            
-              & OPTP=COEFS%OPTP, COMPRESS=compress)
+!    CALL RTTOV_HDF_SAVE( ERR, file_sccld, "/SCCLD", CREATE=CREATE, &
+!              & SCCLDCOEF = COEFS%COEF_SCATT_IR, &                            
+!              & OPTP=COEFS%OPTP, COMPRESS=compress)
     THROW(err.ne.0)
 #endif                                                                                   
   else
@@ -244,8 +244,8 @@ if(opts%rt_ir%pc%addpc) then
     else
       CREATE=.TRUE.
     endif
-    CALL RTTOV_HDF_SAVE( ERR, file_pccoef, "/PC", CREATE=CREATE, &
-              & PCCOEF = COEFS%COEF_PCCOMP, COMPRESS=compress)
+!    CALL RTTOV_HDF_SAVE( ERR, file_pccoef, "/PC", CREATE=CREATE, &
+!              & PCCOEF = COEFS%COEF_PCCOMP, COMPRESS=compress)
     THROW(err.ne.0)
 #endif   
   else

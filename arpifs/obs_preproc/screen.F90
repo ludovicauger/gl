@@ -199,7 +199,7 @@ IF (NBTEMDUP > 0) THEN
     ENDIF
 
     DO JSET = 1, YOBSET%NUMBER_OF_SETS()
-      YSETINFO=YOBSET%INFO(JSET)
+      YSETINFO=YOBSET%INFORM(JSET)
       IF (YSETINFO%OBSTYPE == NTEMP .OR. YSETINFO%OBSTYPE == NPILOT) THEN
         CALL YDGOM5%MODEL_AT_OBS(YSETINFO,YGP5)
         CALL BLACKHAT(YGP5,ITSLOT,YSETINFO)
@@ -275,7 +275,7 @@ ENDIF
 CALL GSTATS(1789,1)
 
 ! Sets are automatically deallocated by Fortran automatic "finalise" except for: 
-#ifdef __GFORTRAN__
+#if defined (__GFORTRAN__)
 CALL YOBSET%DESTROY
 #endif
 

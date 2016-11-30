@@ -593,7 +593,7 @@ subroutine offline_dump(this,ydobset,cdtag,ydgom5)
 
   ! Write sets one-by-one
   do jset=1,ydobset%number_of_sets()
-    yset=ydobset%info(jset)
+    yset=ydobset%inform(jset)
     inquire(iu, pos=ipos_set(jset))
     write(iu) jset ! Acts as a kind of record header / cross-check
     if(present(ydgom5)) then

@@ -13,6 +13,8 @@ module L2B_bufr_and_odb
   ! 21-01-2016: M. Rennie  Allow reading of any filename
   ! 11-04-2016: M. Rennie  Allow for 9 digit retrtype@hdr and some tidying
  
+#ifdef ODB_API_SUPPORT
+
   USE eccodes,     only: codes_open_file, codes_bufr_new_from_file, &
                          CODES_END_OF_FILE, codes_set, codes_get, &
                          codes_release, codes_bufr_new_from_file, &
@@ -720,4 +722,6 @@ contains
   
   end subroutine write_l2b_odb
   
+#endif
+
 end module L2B_bufr_and_odb
