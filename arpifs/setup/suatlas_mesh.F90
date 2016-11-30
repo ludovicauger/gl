@@ -43,7 +43,7 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCST   , ONLY : RA
 USE YOM_ATLAS_IFS , ONLY : LATLAS_MESH
-USE ATLAS_MODULE
+#include "use_atlas.h"
 USE YOMLUN   , ONLY : NULNAM
 
 !     ------------------------------------------------------------------

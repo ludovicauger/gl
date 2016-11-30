@@ -70,7 +70,7 @@ type, public :: class_obsop_sets
   contains
 
   procedure :: make_sets
-  procedure :: info
+  procedure :: inform
   procedure :: number_of_sets
   procedure :: name
 
@@ -168,18 +168,18 @@ subroutine make_sets(this,ydodb,ktslotno,kobtot,kofftot,ldthsafe_replication)
 end subroutine make_sets
 
 !------------------------------------------------------------------------
-function info(this,kset)
+function inform(this,kset)
   class(class_obsop_sets), intent(in) :: this
   integer(kind=jpim), intent(in)   :: kset
-  type(type_set_info) :: info
+  type(type_set_info) :: inform
 
   real(kind=jprb) :: zhook_handle
   if (lhook) call dr_hook('info%class_obsop_sets',0,zhook_handle)
 
-  info = this%yset_info(kset)
+  inform = this%yset_info(kset)
 
   if (lhook) call dr_hook('info%class_obsop_sets',1,zhook_handle)
-end function info
+end function inform
 
 !------------------------------------------------------------------------
 pure function number_of_sets(this) 
@@ -209,9 +209,9 @@ function name(this,kset,cdbasename)
   integer(kind=jpim) :: isensor, icodetype, isatid, imethod
   real(kind=jprb) :: zhook_handle
 
-  associate(info=>this%yset_info(kset))
-
   if (lhook) call dr_hook('name%class_obsop_sets',0,zhook_handle)
+
+  associate(info=>this%yset_info(kset))
 
   if ((info%obstype == nsatem) .or. (info%obstype == nallsky)) then
 

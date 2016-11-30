@@ -40,9 +40,9 @@ SUBROUTINE rttov_get_pc_predictindex( &
        & errorstatus_fatal  ! PGI v2013 complains if this is not explicitly USEd
   USE parkind1, ONLY : jprb, jplm
   USE rttov_coef_io_mod, ONLY : getlun, closelun
-!#ifdef _RTTOV_HDF
-!  USE RTTOV_HDF_MOD
-!#endif
+#ifdef _RTTOV_HDF
+  USE RTTOV_HDF_MOD
+#endif
 !INTF_ON
   IMPLICIT NONE
 INTEGER(KIND=jpim),  INTENT(OUT)          :: err
@@ -59,9 +59,9 @@ INTEGER(KIND=jpim),  INTENT(IN), OPTIONAL :: instrument(3)
 #include "rttov_cmpuc.intfb.h"
 #include "rttov_findnextsection.intfb.h"
 
-!#ifdef _RTTOV_HDF
-!#include "rttov_hdf_load.intfb.h"
-!#endif
+#ifdef _RTTOV_HDF
+#include "rttov_hdf_load.intfb.h"
+#endif
 
   INTEGER(KIND=jpim) :: file_id_pccoef1
   CHARACTER(LEN=32)  :: form_pccoef1

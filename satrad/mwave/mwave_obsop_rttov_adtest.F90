@@ -1,4 +1,5 @@
-    SUBROUTINE mwave_obsop_rttov_adtest (kflevg, kproma, kchannels, & ! in: levels, profiles, max/ #channels        
+!
+Subroutine mwave_obsop_rttov_adtest (kflevg, kproma, kchannels, & ! in: levels, profiles, max/ #channels        
       &  luse_channel, &  ! in: which channels to do computations for
       &  lrevised_azimuth, & ! in: M. Kazumori revised rwd for FASTEM-5
       &  ksat,         &  ! in: satellite index
@@ -66,17 +67,18 @@
 !     13-Jan-2015   Alan Geer   Possibility of multiple zenith angles (Windsat, GMI)
 
 !**** MODULES
-    use yomlun     , only: nulout, nulerr      
-
 !* KIND     
     use parkind1   , only: jpim, jprb, jplm
+!INTF_OFF
     use yomhook    , only: lhook,   dr_hook
 
 !* IFS
     use mwave_const, only: coef_rttov
     
     use rttov_types, only: rttov_coef          
-			 
+ 
+    use yomlun     , only: nulout, nulerr      
+!INTF_ON
     implicit none
          
 !**** VARIABLES
@@ -109,6 +111,8 @@
     real    (kind=jprb), intent    (in), dimension (kproma,kchannels)           :: prad_ee_fw  
     logical (kind=jplm), intent   (in)                                 :: lrevised_azimuth
   
+!INTF_END
+
 !* LOCAL       
     real    (kind=jprb), dimension (kproma,kflevg+1)  :: zphys_ph_ad
     real    (kind=jprb), dimension (kproma,kflevg)    :: zphys_p_ad   , zphys_t_ad  , zphys_q_ad   , &

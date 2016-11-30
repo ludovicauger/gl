@@ -163,7 +163,6 @@ CHARACTER(LEN=256) :: CTEMP
 #include "gridpoint_norm.intfb.h"
 #include "iopack.intfb.h"
 #include "obsv.intfb.h"
-#include "obsvad.intfb.h"
 #include "opdis.intfb.h"
 #include "posddh.intfb.h"
 #include "scan2m.intfb.h"

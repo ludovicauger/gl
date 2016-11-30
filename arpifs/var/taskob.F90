@@ -109,11 +109,7 @@ INTEGER(KIND=JPIM) :: IU, ISETOT
 CHARACTER(LEN=100) :: CFILENAME
 
 #include "abor1.intfb.h"
-#include "hop.intfb.h"
 #include "taskob_thread.intfb.h"
-#include "departure_jo.intfb.h"
-#include "departure_jotl.intfb.h"
-#include "departure_joad.intfb.h"
 #include "hretr_aeolus.intfb.h"
 #include "obscor_sumup_scalp.intfb.h"
 

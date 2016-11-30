@@ -54,7 +54,6 @@ REAL(KIND=JPRB) :: ZPHIW,ZVPW,ZVP00
 
 !     ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
 #include "gphpre.intfb.h"
 #include "speree.intfb.h"
 #include "gpgeo.intfb.h"

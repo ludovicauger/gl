@@ -796,14 +796,14 @@ CONTAINS
 
     CALL RTTOV_HDF_LOAD(err, fn, "/EMIS", SNAME="MASK", PIT2=emis_x)
     THROWM(ERR.NE.0,"Cannot load Emissivity Covariance flag from "//TRIM(FN))
-    ALLOCATE(pack_cov(cv_lats,cv_lons))
+    ALLOCATE(pack_cov(atlasir%cv_lats,atlasir%cv_lons))
     pack_cov = emis_x
 
     ! Generate the look-up table into the covariance data
     atlasir%cov_emis_lut(:,:) = -1
     indexlut = 1
-    DO i = 1, cv_lons
-      DO j = 1, cv_lats
+    DO i = 1, atlasir%cv_lons
+      DO j = 1, atlasir%cv_lats
         IF (pack_cov(j,i) > 0) THEN
           atlasir%cov_emis_lut(j,i) = indexlut
           indexlut = indexlut + 1
@@ -811,7 +811,7 @@ CONTAINS
       ENDDO
     ENDDO
 
-    ALLOCATE(emis_cov(atlasir%numwave,cv_pack))
+    ALLOCATE(emis_cov(atlasir%numwave,atlasir%cv_pack))
     CALL rttov_hdf_load(err, fn, "/EMIS", SNAME="DIAGCOV", PR2=emis_x2)
     THROWM(ERR.NE.0,"Cannot get covariance values from "//TRIM(fn))
     emis_cov = REAL(emis_x2, KIND=jprm)
@@ -933,8 +933,8 @@ CONTAINS
     ! Generate the look-up table into the emissivity data
     atlasir%bfemis_lut(:,:) = -1_jpim
     indexlut = 1_jpim
-    DO i = 1, nb_lons
-      DO j = 1, nb_lats
+    DO i = 1, atlasir%nb_lons
+      DO j = 1, atlasir%nb_lats
         IF (atlasir%bfemis_flag(j,i) > 0) THEN
           atlasir%bfemis_lut(j,i) = indexlut
           indexlut = indexlut + 1_jpim
@@ -1013,7 +1013,7 @@ CONTAINS
     CALL rttov_hdf_load(err, fn, "/EMIS", SNAME="PC_SCORES", PR2=pcu_x)
     THROWM(ERR.NE.0,"Cannot load PC scores from "//TRIM(fn))
 
-    pcu = REAL(pcu_x(1:atlasir%numpcs,1:atlasir%numwave), KIND=jprm)
+    atlasir%pcu = REAL(pcu_x(1:atlasir%numpcs,1:atlasir%numwave), KIND=jprm)
 
     IF (ASSOCIATED(pcu_x)) DEALLOCATE(pcu_x)
     CATCH
@@ -1224,7 +1224,7 @@ CONTAINS
     CALL rttov_hdf_load(err, fn, "/EMIS", SNAME="IGBP", PIT2=igbp_x)
     THROWM(ERR.NE.0,"Cannot load IGBP data from "//TRIM(fn))
 
-    igbp = igbp_x
+    atlasir%igbp = igbp_x
 
     IF (ASSOCIATED(igbp_x)) DEALLOCATE(igbp_x)
     CATCH

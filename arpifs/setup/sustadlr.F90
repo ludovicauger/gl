@@ -74,7 +74,6 @@ REAL(KIND=JPRB) :: ZRDLR(1,0:YDGEOMETRY%YRDIMV%NFLEVG,JP_DIMR)
 
 #include "abor1.intfb.h"
 #include "susta_conv_prhs.intfb.h"
-#include "susta_conv_prhs_dyncore.intfb.h"
 
 ! -----------------------------------------------------------------------------
 

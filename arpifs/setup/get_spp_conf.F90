@@ -72,7 +72,6 @@ REAL(KIND=JPRB)    :: CMPERT_ZHS_VDAERO, CMPERT_DELTA_AERO
 REAL(KIND=JPRB)    :: XPRESS_PHR_ST, TAU, SDEV, XLCOR
 CHARACTER(LEN=23)  :: CLSIGN="+++++++++++++++++++++++"
 
-#include "abor1.intfb.h"
 #include "namspp.nam.h"
 #include "posnam.intfb.h"
 

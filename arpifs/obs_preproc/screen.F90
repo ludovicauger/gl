@@ -94,8 +94,6 @@ REAL(KIND=JPRB) :: ZHOOK_TS_LOOP
 #include "blinit.intfb.h"
 #include "btemdup.intfb.h"
 #include "dealmod.intfb.h"
-#include "dealscr.intfb.h"
-#include "decis.intfb.h"
 #include "post_prsta.intfb.h"
 #include "pre_prsta_init.intfb.h"
 #include "sufglim.intfb.h"
@@ -199,7 +197,7 @@ IF (NBTEMDUP > 0) THEN
     ENDIF
 
     DO JSET = 1, YOBSET%NUMBER_OF_SETS()
-      YSETINFO=YOBSET%INFO(JSET)
+      YSETINFO=YOBSET%INFORM(JSET)
       IF (YSETINFO%OBSTYPE == NTEMP .OR. YSETINFO%OBSTYPE == NPILOT) THEN
         CALL YDGOM5%MODEL_AT_OBS(YSETINFO,YGP5)
         CALL BLACKHAT(YGP5,ITSLOT,YSETINFO)

@@ -137,7 +137,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cnt2.intfb.h"
 #include "cnt3.intfb.h"
 #include "cnt3tl.intfb.h"
-#include "grtest.intfb.h"
 #include "nalan2.intfb.h"
 #include "rdtllcz.intfb.h"
 #include "scaas.intfb.h"

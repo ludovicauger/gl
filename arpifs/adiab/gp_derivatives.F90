@@ -44,7 +44,7 @@ USE YOMDYNA  , ONLY : LGRADGP
 USE YOMCT3   , ONLY : NSTEP
 #ifdef WITH_ATLAS
 USE YOM_ATLAS_IFS , ONLY : LATLAS_MESH
-USE ATLAS_MODULE
+#include "use_atlas.h"
 #endif
 
 !     ------------------------------------------------------------------
@@ -73,7 +73,6 @@ INTEGER(KIND=JPIM) :: IGRIB2D(2*YDGEOMETRY%YRDIMV%NFLEVG),ILEVS2D(2*YDGEOMETRY%Y
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 #include "fv_gradient.intfb.h"
-#include "gpnorm3.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('GP_DERIVATIVES',0,ZHOOK_HANDLE)
 

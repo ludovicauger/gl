@@ -22,6 +22,7 @@ Subroutine mwave_get_filename (ioerr, instrument, filename)
 !   Language:           Fortran 90.
 
 ! Imported Parameters:
+!INTF_OFF
 Use rttov_const, Only :   &
    & nplatforms          ,&
    & ninst               ,&
@@ -29,6 +30,7 @@ Use rttov_const, Only :   &
    & platform_name   
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 use yomlun, only : nulerr
+!INTF_ON
 Use parkind1, Only : jpim     ,jprb
 Implicit None
 
@@ -39,6 +41,8 @@ Integer(Kind=jpim), Intent (in) :: instrument(3)  ! (platform, sat_id, inst) num
 ! scalar arguments with intent(out):
 Integer(Kind=jpim), Intent (out)  :: ioerr    ! return code  (0=good, 1=bad)
 Character (len=256), Intent (out) :: filename ! filename of the coefficient file
+
+!INTF_END
 
 ! Local Scalars:
 Integer(Kind=jpim) :: platform

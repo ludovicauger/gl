@@ -162,7 +162,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "putdb.h"
 
 #include "abor1.intfb.h"
-#include "gphpre.intfb.h"
 #include "ngedsta.intfb.h"
 #include "suhifce.intfb.h"
 #include "suvifce.intfb.h"
@@ -289,7 +288,7 @@ IPREVSL = 0
 
 SET_LOOP: DO JSET = 1, YDOBSET%NUMBER_OF_SETS()
 
-  YSETINFO=YDOBSET%INFO(JSET)
+  YSETINFO=YDOBSET%INFORM(JSET)
 
   IOBTYP  = YSETINFO%OBSTYPE
   IGRP    = YSETINFO%GROUP

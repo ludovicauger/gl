@@ -90,7 +90,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------------
 
 #include "addpgr.intfb.h"
-#include "wrifdh.intfb.h"
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PPFIDHEC',0,ZHOOK_HANDLE)

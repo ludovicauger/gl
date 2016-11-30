@@ -41,7 +41,6 @@ REAL(KIND=JPRB) :: TIMEF, ZT
 REAL(KIND=JPRB), ALLOCATABLE :: ZHOFX(:,:), ZBIAS(:,:), ZNDBIAS(:,:) 
 CHARACTER(LEN=LEN_SET_NAME) :: CLOBSGRP
 
-#include "abor1.intfb.h"
 #include "hop.intfb.h"
 #include "departure_jo.intfb.h"
 #include "departure_jotl.intfb.h"

@@ -76,10 +76,11 @@
 !     13-Jan-2015   Alan Geer   Clear-sky TL/AD capability for "clear-in-allsky" channels
 
 !**** MODULES
-    use yomlun     , only: nulout, nulerr      
-
 !* KIND     
     use parkind1   , only: jpim, jprb, jplm
+
+!INTF_OFF
+
     use yomhook    , only: lhook,   dr_hook
     use yomancs    , only: RMDI
 
@@ -102,6 +103,10 @@
                          & radiance_type       , &
                          & transmission_type   , &
                          & rttov_chanprof
+
+    use yomlun     , only: nulout, nulerr      
+
+!INTF_ON
   
     implicit none
          
@@ -134,6 +139,8 @@
     real    (kind=jprb), intent   (out), dimension (kproma,kchannels) :: prad_tb_fw, prad_tb_tl, prad_tb_tl_clr 
     real    (kind=jprb), intent   (in), dimension (kproma)            :: pcfrac_fw, pcfrac_tl
     logical (kind=jplm), intent   (in)                                :: lrevised_azimuth 
+
+!INTF_END
 
 !* RTTOV/RTTOVSCATT   
     type (rttov_options_scatt) :: opts_scatt  

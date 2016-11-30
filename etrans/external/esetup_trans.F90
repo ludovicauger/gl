@@ -1,6 +1,6 @@
 SUBROUTINE ESETUP_TRANS(KMSMAX,KSMAX,KDGL,KDGUX,KLOEN,LDLINEAR_GRID,LDSPLIT,&
  & KTMAX,KRESOL,PEXWN,PEYWN,PTCDIS,PWEIGHT,LDGRIDONLY,KNOEXTZL,KNOEXTZG, &
- & LDUSEFFT992,LDUSEFFTW)
+ & LDUSEFFTW)
 !**** *ESETUP_TRANS* - Setup transform package for specific resolution
 
 !     Purpose.
@@ -31,7 +31,6 @@ SUBROUTINE ESETUP_TRANS(KMSMAX,KSMAX,KDGL,KDGUX,KLOEN,LDLINEAR_GRID,LDSPLIT,&
 !     LDSPLIT describe the distribution among processors of
 !     grid-point data and has no relevance if you are using a single processor
  
-!     LDUSEFFT992 - Use FF992 for FFTs (default)
 !     LDUSEFFTW   - Use FFTW for FFTs
 
 !     Method.
@@ -119,7 +118,6 @@ REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PTCDIS
 REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PWEIGHT(:)
 INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KNOEXTZL
 INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KNOEXTZG
-LOGICAL   ,OPTIONAL,INTENT(IN)            :: LDUSEFFT992
 LOGICAL   ,OPTIONAL,INTENT(IN)            :: LDUSEFFTW
 
 !ifndef INTERFACE
@@ -188,7 +186,6 @@ G%LREDUCED_GRID = .FALSE.
 G%LINEAR_GRID = .FALSE.
 D%LGRIDONLY = .FALSE.
 D%LSPLIT = .FALSE.
-T%LFFT992=.TRUE. ! Use FFT992 interface for FFTs
 TALD%LFFT992=.TRUE. ! Use FFT992 interface for FFTs
 #ifdef WITH_FFTW
 TW%LFFTW=.FALSE. ! Use FFTW interface for FFTs
@@ -271,17 +268,13 @@ ELSE
   R%NNOEXTZG=0
 ENDIF
 
-! Allow both FFT992 and FFTW initialisation for now,
-! could be useful for debugging purposes
-IF(PRESENT(LDUSEFFT992)) THEN
-  T%LFFT992=LDUSEFFT992
-  TALD%LFFT992=LDUSEFFT992
-ENDIF
 #ifdef WITH_FFTW
 IF(PRESENT(LDUSEFFTW)) THEN
   TW%LFFTW=LDUSEFFTW
 ENDIF
 #endif
+
+TALD%LFFT992=.NOT.LDUSEFFTW
 
 !     Setup resolution dependent structures
 !     -------------------------------------

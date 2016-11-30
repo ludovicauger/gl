@@ -47,7 +47,7 @@ USE YOMJG     ,ONLY : JB_STRUCT
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT)    :: YDGEOMETRY
+TYPE(GEOMETRY), INTENT(IN)    :: YDGEOMETRY
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGP2(:,:,:),PGP3(:,:,:)
 
 ! ----------------------------------------------------------------
