@@ -26,6 +26,7 @@ PROGRAM sat_normalize_geo
 !=====================================================================================
 
   USE mod_netcdf
+  USE mod_check_err , only : check_err
 
   IMPLICIT NONE
 
@@ -511,16 +512,3 @@ PROGRAM sat_normalize_geo
 
 !-------------------------------------------------------------------------------
 END PROGRAM sat_normalize_geo
-
-! Subroutine for errors
-!-------------------------------------------------------------------------------
-SUBROUTINE check_err(iret)
-  INTEGER iret
-  INCLUDE 'netcdf.inc'
-  IF (iret /= NF_NOERR) THEN
-    print *, nf_strerror(iret)
-    STOP
-  ENDIF
-RETURN
-!-------------------------------------------------------------------------------
-END SUBROUTINE check_err

@@ -67,6 +67,7 @@ MODULE mod_sat_create_netcdf
 !===============================================================================
 
 USE mod_netcdf
+USE mod_check_err, only : check_err
 
 IMPLICIT NONE
 
@@ -2124,23 +2125,6 @@ IMPLICIT NONE
 RETURN
 !-------------------------------------------------------------------------------
 END SUBROUTINE template_hist
-
-
-! Subroutine for errors
-!-------------------------------------------------------------------------------
-SUBROUTINE check_err(iret)
-!-------------------------------------------------------------------------------
-  INTEGER :: &
-    iret,ierr   ! error flags
-
-  IF (iret .ne. NF_NOERR) then
-    print *, nf_strerror(iret)
-    ierr=1
-    CALL EXIT(1)
-  ENDIF
-RETURN
-!-------------------------------------------------------------------------------
-END SUBROUTINE check_err
 
 END MODULE mod_sat_create_netcdf
 

@@ -802,16 +802,5 @@ SUBROUTINE obstat_read_grib(mode,ig,file_grib,ldata)
 END SUBROUTINE obstat_read_grib
 
 END MODULE mod_obstat_plot
-
-SUBROUTINE check_err(iret)
-  INTEGER iret
-  INCLUDE 'netcdf.inc'
-  IF (iret /= NF_NOERR) THEN
-    print *, nf_strerror(iret)
-    STOP
-  ENDIF
-RETURN
 !-------------------------------------------------------------------------------
-END SUBROUTINE check_err
-
 

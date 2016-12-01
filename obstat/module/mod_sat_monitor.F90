@@ -168,6 +168,7 @@ MODULE mod_sat_monitor
 USE mod_rad_bias_1c
 USE mod_netcdf
 USE mod_sat_common
+USE mod_check_err, only : check_err
 
 !-------------------------------------------------------------------------------
 ! Local declarations     ( variables needed by several module procedures )
@@ -12951,18 +12952,6 @@ IMPLICIT NONE
 RETURN
 !-------------------------------------------------------------------------------
 END SUBROUTINE out_hist_nc
-
-! Subroutine for netcdf errors
-!-------------------------------------------------------------------------------
-SUBROUTINE check_err(iret)
-  INTEGER iret
-  IF (iret /= NF_NOERR) THEN
-    print *, 'CHECK_ERR: ',nf_strerror(iret)
-    CALL EXIT(1)
-  ENDIF
-RETURN
-!-------------------------------------------------------------------------------
-END SUBROUTINE check_err
 
 SUBROUTINE set_lev_boundaries(mode,satellite,sensor   ,&
                       l_inter, isel_chan              ,&

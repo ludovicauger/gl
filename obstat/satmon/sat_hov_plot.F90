@@ -46,8 +46,9 @@ PROGRAM sat_hov_plot
 ! Module used:    
 !-------------------------------------------------------------------------------
 
-USE  mod_sat_common
-USE  mod_sat_plot                           ! for autoranging plots 
+USE mod_sat_common
+USE mod_sat_plot                           ! for autoranging plots
+USE mod_check_err , only : check_err
 
 ! Local parameters, scalars, arrays:
 !-------------------------------------------------------------------------------
@@ -1633,19 +1634,6 @@ PRINT*, "%%%%%%%%%%%%%%%%%%%%%%%%%%",ncid
 RETURN
 !---------------------------------------------------------------------------------
 END SUBROUTINE in_hov_nc
-
-! Subroutine for errors
-!-------------------------------------------------------------------------------
-SUBROUTINE check_err(iret)
-  INTEGER iret
-  INCLUDE 'netcdf.inc'
-  IF (iret /= NF_NOERR) THEN
-    print *, nf_strerror(iret)
-    STOP
-  ENDIF
-RETURN
-!-------------------------------------------------------------------------------
-END SUBROUTINE check_err
 
 SUBROUTINE mag_hov(mode,array,yval_plot,l_hov_lat,l_contour_list          ,&
                    cmin,cint,defo,ndates,nyvals,ncontours,contour ,&

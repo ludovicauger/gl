@@ -57,7 +57,8 @@ PROGRAM sat_add_geo
 ! Modules used:    
 !-------------------------------------------------------------------------------
 
-USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for one single measurement
+USE mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for one single measurement
+USE mod_check_err , ONLY : check_err
 
 ! Local parameters, scalars, arrays:
 !-------------------------------------------------------------------------------
@@ -1243,19 +1244,6 @@ SUBROUTINE out_update_geo_nc(file_nc,l_check                         ,&
 
 !-------------------------------------------------------------------------------
 END SUBROUTINE out_update_geo_nc
-
-! Subroutine for errors
-!-------------------------------------------------------------------------------
-SUBROUTINE check_err(iret)
-  INTEGER iret
-  INCLUDE 'netcdf.inc'
-  IF (iret /= NF_NOERR) THEN
-    print *, nf_strerror(iret)
-    STOP
-  ENDIF
-RETURN
-!-------------------------------------------------------------------------------
-END SUBROUTINE check_err
 
 SUBROUTINE init_sat_info(mode,class_sat,satellite,sensor,&
                          nchan,cname_sat,cname_instr)

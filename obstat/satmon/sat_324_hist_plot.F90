@@ -31,7 +31,8 @@ PROGRAM sat_324_hist_plot
 ! Module used:    
 !-------------------------------------------------------------------------------
 
-USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for one single measurement
+USE mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for one single measurement
+USE mod_check_err , ONLY : check_err
 
 ! Local parameters, scalars, arrays:
 !-------------------------------------------------------------------------------
@@ -1742,21 +1743,6 @@ SUBROUTINE in_hist_nc(file_nc                                            ,&
 RETURN
 !---------------------------------------------------------------------------------
 END SUBROUTINE in_hist_nc
-
-! Subroutine for errors
-!-------------------------------------------------------------------------------
-SUBROUTINE check_err(iret)
-  INTEGER iret
-  INCLUDE 'netcdf.inc'
-  IF (iret /= NF_NOERR) THEN
-    print *, nf_strerror(iret)
-    STOP
-  ENDIF
-RETURN
-!-------------------------------------------------------------------------------
-END SUBROUTINE check_err
-
-
 
 SUBROUTINE mag_hist_plot(MODE,ndates,nlines,npanels,array,clegend  ,&
                        cint,cmin,cmax,ncurves,ccolor,cstyle   ,&

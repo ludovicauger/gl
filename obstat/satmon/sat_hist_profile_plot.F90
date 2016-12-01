@@ -43,7 +43,8 @@ PROGRAM sat_hist_profile_plot
 ! Module used:    
 !-------------------------------------------------------------------------------
 
-USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for one single measurement
+USE mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for one single measurement
+USE mod_check_err , ONLY : check_err
 
 ! Local parameters, scalars, arrays:
 !-------------------------------------------------------------------------------
@@ -1414,19 +1415,6 @@ SUBROUTINE in_hist_profile_nc(file_nc                                           
 RETURN
 !---------------------------------------------------------------------------------
 END SUBROUTINE in_hist_profile_nc
-
-! Subroutine for errors
-!-------------------------------------------------------------------------------
-SUBROUTINE check_err(iret)
-  INTEGER iret
-  INCLUDE 'netcdf.inc'
-  IF (iret /= NF_NOERR) THEN
-    print *, nf_strerror(iret)
-    STOP
-  ENDIF
-RETURN
-!-------------------------------------------------------------------------------
-END SUBROUTINE check_err
 
 SUBROUTINE mag_profile_plot(nlines,array,numbers,pres,pres_b,nselect,ncurves    ,&
                        cint,cmin,cmax,ccolor,cstyle,clegend,mode      ,&

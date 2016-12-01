@@ -36,6 +36,7 @@ use general
 use msgpass
 use grib_api
 use obstat_def
+use mod_check_err , only : check_err
 
 
 implicit none

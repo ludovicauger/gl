@@ -42,8 +42,9 @@ PROGRAM sat_geo_plot
 ! Module used:    
 !-------------------------------------------------------------------------------
 
-USE  mod_sat_common, ONLY : maxchan,maxflag ! maximal number of channels/levels for one single measurement
-USE  mod_sat_plot                           ! for autoranging plots 
+USE mod_sat_common, ONLY : maxchan,maxflag ! maximal number of channels/levels for one single measurement
+USE mod_sat_plot                           ! for autoranging plots
+USE mod_check_err , ONLY : check_err
  
    IMPLICIT NONE
 
@@ -1507,18 +1508,5 @@ PRINT *,'geo_plot : plot section lon/lat:',anwlon,aselon,aselat,anwlat
       CALL PNEW('PAGE')
 
   END SUBROUTINE MAGPLT
-
-!---------------------------------------------------------------------------- ---
-  SUBROUTINE check_err(iret)
-    INTEGER iret
-    INCLUDE 'netcdf.inc'
-    IF (iret /= NF_NOERR) THEN
-      print *, nf_strerror(iret)
-      STOP
-    ENDIF
-  RETURN
-  END SUBROUTINE check_err
-
-!---------------------------------------------------------------------------- ---
 
 END PROGRAM sat_geo_plot
