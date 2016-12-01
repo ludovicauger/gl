@@ -210,11 +210,10 @@ $par_job{'ZHUGEPAGES'}    = 'export LOADHUGEPAGES="yes"' ;
                        'Wrapup','SaniDisk','obsmon_sync_stat');
 
 # Bacjground jobs on cca
-@backg_cca_list= ('Boundary_strategy','Prepare_cycle',
-                  'Makeup_configure');
+@backg_cca_list= ('Boundary_strategy','Prepare_cycle');
 
 # Serial batch jobs on cca
-@serial_cca_list = ('default','Soda_oi_main','Testbed_comp');
+@serial_cca_list = ('default','Soda_oi_main','Testbed_comp','Makeup_configure');
 
 @serial_cca_aprun_list = ('Listen','Listen4Makegrib',
                           'odb2ascii','Addsurf','gl_bd',
@@ -348,15 +347,16 @@ $job_list{'Build_rootpack'}{'ZNPROC'}        = 'export NPROC=8' ;
 $job_list{'Build_rootpack'}{'ZGMK_THREADS'}  = 'export GMK_THREADS=8' ;
 
 # Makeup_configure
-$job_list{'Makeup_configure'}{'TASK_PER_NODE'} = $submit_type.'-l EC_tasks_per_node=32' ;
-$job_list{'Makeup_configure'}{'TOTAL_TASKS'}   = $submit_type.'-l EC_total_tasks=32' ;
-$job_list{'Makeup_configure'}{'RESOURCES'}     = $submit_type.'-l EC_memory_per_task=1000MB' ;
+#$job_list{'Makeup_configure'}{'TASK_PER_NODE'} = $submit_type.'-l EC_tasks_per_node=8' ;
+#$job_list{'Makeup_configure'}{'TOTAL_TASKS'}   = $submit_type.'-l EC_total_tasks=16' ;
+#$job_list{'Makeup_configure'}{'RESOURCES'}     = $submit_type.'-l EC_memory_per_task=1000MB' ;
 
 # Makeup
-$job_list{'Makeup'}{'TASK_PER_NODE'} = $submit_type.'-l EC_tasks_per_node=8' ;
+$job_list{'Makeup'}{'TASK_PER_NODE'} = $submit_type.'-l EC_tasks_per_node=16' ;
 $job_list{'Makeup'}{'TOTAL_TASKS'}   = $submit_type.'-l EC_total_tasks=16' ;
 $job_list{'Makeup'}{'RESOURCES'}     = $submit_type.'-l EC_memory_per_task=1000MB' ;
 $job_list{'Makeup'}{'ZNPROC'}        = 'export NPROC=16' ;
+$job_list{'Makeup'}{'CLASS'}         = $submit_type.'-q nf' ;
 
 # Prep_ini_surfex
 #
