@@ -274,7 +274,11 @@ IF(PRESENT(LDUSEFFTW)) THEN
 ENDIF
 #endif
 
-TALD%LFFT992=.NOT.LDUSEFFTW
+IF(PRESENT(LDUSEFFTW)) THEN
+  TALD%LFFT992=.NOT.LDUSEFFTW
+ELSE
+  TALD%LFFT992=.TRUE.
+ENDIF
 
 !     Setup resolution dependent structures
 !     -------------------------------------

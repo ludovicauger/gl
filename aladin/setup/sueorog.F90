@@ -58,7 +58,7 @@ USE YOMMP0   , ONLY : MYSETV, NPRTRV
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY),    INTENT(IN)    :: YDGEOMETRY
+TYPE(GEOMETRY),    INTENT(INOUT)    :: YDGEOMETRY
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPOR(YDGEOMETRY%YRDIM%NSPEC2) 
 
 !     ------------------------------------------------------------------

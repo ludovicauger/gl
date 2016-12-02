@@ -509,8 +509,7 @@ PROGRAM sat_normalize_geo
   iret = nf_close(ncid)
   call check_err(iret)
 
-!-------------------------------------------------------------------------------
-END PROGRAM sat_normalize_geo
+CONTAINS
 
 ! Subroutine for errors
 !-------------------------------------------------------------------------------
@@ -524,3 +523,6 @@ SUBROUTINE check_err(iret)
 RETURN
 !-------------------------------------------------------------------------------
 END SUBROUTINE check_err
+
+!-------------------------------------------------------------------------------
+END PROGRAM sat_normalize_geo
