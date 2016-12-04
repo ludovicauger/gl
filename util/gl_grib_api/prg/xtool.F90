@@ -50,7 +50,8 @@ PROGRAM xtool
             ndate,ntime,       &
             nacc,nmiss,nid,    &
             aid,               &
-            nin,nfa
+            nin,nfa,           &
+            indsfx,indmin,indmax
 
  REAL(KIND=jprb)    :: insize,outsize,bias,rms,     &
                        mindiff,maxdiff,rescale_value
@@ -1285,7 +1286,7 @@ PROGRAM xtool
           lsame = .TRUE.
           DO i=1,nreadkey
 
-             IF ( luse(i) ) THEN
+            IF ( luse(i) ) THEN
         
              bias = SUM(allfld(:,:,i)) /                     &
                     FLOAT(outgeo%nlon*outgeo%nlat)
@@ -1295,24 +1296,32 @@ PROGRAM xtool
              mindiff = MINVAL(allfld(:,:,i))
              maxdiff = MAXVAL(allfld(:,:,i))
 
-               lsame = ( lsame .AND. ( ABS(mindiff)< zeps .AND. ABS(maxdiff)< zeps ) )
+             indsfx = INDEX(readkey(i)%faname,'SFX')
+             indmin = INDEX(readkey(i)%faname,'MIN')
+             indmax = INDEX(readkey(i)%faname,'MAX')
 
-             ELSE
+             IF (.NOT.((indsfx > 0 .AND. indmax > 0) .OR. &
+                       (indsfx > 0 .AND. indmin > 0))) THEN
+               lsame = ( lsame .AND. ( ABS(mindiff)< zeps .AND. &
+                                       ABS(maxdiff)< zeps ) )
+             ENDIF
+
+            ELSE
 
                bias    = missing_data
                rms     = missing_data
                mindiff = missing_data
                maxdiff = missing_data
 
-             ENDIF
+            ENDIF
 
-             CALL grib_text(readkey(i),arg,unit)
-             WRITE(6,'(A16,1X,A2,A10,I6.3,1X,A20,A40,4en14.3e3)')&
-             readkey(i)%faname,'| ',                   &
-             readkey(i)%shortname,                     &
-             readkey(i)%level,                         &
-             readkey(i)%levtype,                       &
-             TRIM(arg),bias,rms,mindiff,maxdiff
+            CALL grib_text(readkey(i),arg,unit)
+            WRITE(6,'(A16,1X,A2,A10,I6.3,1X,A20,A40,4en14.3e3)')&
+            readkey(i)%faname,'| ',                   &
+            readkey(i)%shortname,                     &
+            readkey(i)%level,                         &
+            readkey(i)%levtype,                       &
+            TRIM(arg),bias,rms,mindiff,maxdiff
 
           ENDDO
 
