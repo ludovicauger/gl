@@ -101,7 +101,7 @@ USE YOMCT0   , ONLY : JPNPST   ,NPOSTS   ,NHISTS   ,NGDITS   , &
  &                    NSPPR    ,NFRPOS   ,NFRHIS   ,N3DINI   , &
  &                    NFRGDI   ,NFRSDI   ,NCNTVAR  ,NFRDHFG  ,NFRDHFZ  , &
  &                    NFRDHFD  ,NFRDHP   ,NFRCO    , &
- &                    NFRMASSCON,N6BINS  ,LNF      ,LFDBOP   ,LGRBOP   , &
+ &                    NFRMASSCON,N6BINS  ,LNF      ,LFDBOP   , &
  &                    LARPEGEF ,LSMSSIG  ,CMETER   ,CEVENT   ,LSLAG    ,LTWOTL   , &
  &                    LARPEGEF_TRAJHR    ,LARPEGEF_TRAJBG,LVFE_REGETA  , &
  &                    NFPOS    ,LOPDIS   ,LREGETA  ,LSPRT    , &

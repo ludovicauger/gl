@@ -107,7 +107,7 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE PARDIM   , ONLY : JPMXGL
 USE YOESRTM  , ONLY : JPGPT
-USE YOMCT0   , ONLY : LECMWF, LALLOPR
+USE YOMCT0   , ONLY : LECMWF, LALLOPR, NCONF
 USE YOMRIP   , ONLY : YRRIP
 USE YOMLUN   , ONLY : NULNAM, NULRAD, NULOUT
 USE YOMCST   , ONLY : RPI, RI0, RNAVO , RDAY, RHOUR
@@ -520,7 +520,7 @@ LDIAGFORCING=.FALSE.
 
 ! Do we use the pre-2017 radiation scheme by default? The alternative
 ! is the newer modular scheme in the separate "radiation" project.
-LUSEPRE2017RAD=.FALSE.
+LUSEPRE2017RAD=.NOT.LECMWF.OR.(NCONF==903).OR.(NCONF==901)
 
 ! Default settings for the newer modular radiation scheme, ignored for
 ! the pre-2015 scheme.  First longwave scattering: at a little extra
@@ -648,7 +648,11 @@ CLISTSO4=""
 !- su_ghgclim.F90
 LETRACGMS=.TRUE.
 !- monthly climatology of aerosols (SS, DU, OM, BC, SO4) from MACC reanalyses
-NAERMACC=1    ! =0 inactive
+IF (LEPHYS.AND.NCONF/=903.AND.NCONF/=901) THEN
+  NAERMACC=1    ! =0 inactive
+ELSE
+  NAERMACC=0
+ENDIF
 
 NMCLAT=1
 NMCLON=1
