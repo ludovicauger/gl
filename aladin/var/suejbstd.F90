@@ -1,4 +1,4 @@
-SUBROUTINE SUEJBSTD(YDGEOMETRY,YDFIELDS,YDMTRAJ,CDJBTYPE,KPRT,PCOVTPS,PCOVP,PCOVD,PCOVQ,KLEV,KNUMB)
+SUBROUTINE SUEJBSTD(YDGEOMETRY,YDFIELDS,YD_TRAJ,CDJBTYPE,KPRT,PCOVTPS,PCOVP,PCOVD,PCOVQ,KLEV,KNUMB)
 
 !**** *SUEJBSTD* - Prepare gdpt standard errors for background constraint Jb
 
@@ -43,8 +43,7 @@ SUBROUTINE SUEJBSTD(YDGEOMETRY,YDFIELDS,YDMTRAJ,CDJBTYPE,KPRT,PCOVTPS,PCOVP,PCOV
 !      T. Montmerle: May 2011      oopsimization
 !      B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
 !                               and renamed function
-!                               O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!                               O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -68,7 +67,7 @@ IMPLICIT NONE
 
 TYPE(GEOMETRY), INTENT(IN)    :: YDGEOMETRY
 TYPE(FIELDS), INTENT(INOUT)      :: YDFIELDS
-TYPE(MTRAJ), INTENT(INOUT)       :: YDMTRAJ
+TYPE(FIELDS), INTENT(INOUT)       :: YD_TRAJ
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMB 
 CHARACTER(LEN=10) ,INTENT(IN)    :: CDJBTYPE 
