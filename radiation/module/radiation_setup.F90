@@ -163,7 +163,7 @@ CONTAINS
     ELSE
       WRITE(NULERR,'(a,i0)') 'Unavailable ice optics model in modular radiation scheme: NICEOPT=', &
            &  YRERAD%NICEOPT
-      CALL ABOR1('RADIATION_SETUP: error interpreting NICEOPT')   
+!!      CALL ABOR1('RADIATION_SETUP: error interpreting NICEOPT')   !db fix
     ENDIF
 
     ! For consistency with earlier versions of the IFS radiation

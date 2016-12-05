@@ -1,5 +1,5 @@
 !OCL NOEVAL
-SUBROUTINE ETRANSDIR_NHCONV(YDGEOMETRY,LDMODEL_TO_FILE,PSPD,PSVD,PSNHX)
+SUBROUTINE ETRANSDIR_NHCONV(YDGEOMETRY,LDMODEL_TO_FILE,PSPD,PSVD,PSNHX,YDSP)
 
 !* ETRANSDIR_NHCONV - Conversion of NH variables (model to file and vice-versa)
 !                     Direct spectral transforms (ALADIN)
@@ -41,8 +41,7 @@ USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMDYNA  , ONLY : LNHX
-USE YOMSP    , ONLY : SPA3
-
+USE SPECTRAL_FIELDS_DATA, ONLY: SPECTRAL_FIELD
 !------------------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -52,6 +51,7 @@ LOGICAL,INTENT(IN)         :: LDMODEL_TO_FILE
 REAL(KIND=JPRB),INTENT(IN) :: PSPD(YDGEOMETRY%YRGEM%NGPTOT,YDGEOMETRY%YRDIMV%NFLEVG)
 REAL(KIND=JPRB),INTENT(IN) :: PSVD(YDGEOMETRY%YRGEM%NGPTOT,YDGEOMETRY%YRDIMV%NFLEVG)
 REAL(KIND=JPRB),INTENT(IN) :: PSNHX(YDGEOMETRY%YRGEM%NGPTOT,YDGEOMETRY%YRDIMV%NFLEVG)
+TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDSP
 
 !------------------------------------------------------------------------------
 
@@ -74,16 +74,16 @@ ASSOCIATE( &
 !     ------------------------------------------
 
 ! * pressure departure variable
-CALL EREESPE(YDGEOMETRY,NFLSUR,NFLEVG,SPA3%SPD,PSPD)
+CALL EREESPE(YDGEOMETRY,NFLSUR,NFLEVG,YDSP%SPD,PSPD)
 
 ! * pseudo vertical divergence variable
-CALL EREESPE(YDGEOMETRY,NFLSUR,NFLEVG,SPA3%SVD,PSVD)
+CALL EREESPE(YDGEOMETRY,NFLSUR,NFLEVG,YDSP%SVD,PSVD)
  
 ! * transform only if transformation
 !   from file to model (to initialize NHX variable)
 IF ( LNHX.AND.(.NOT.LDMODEL_TO_FILE) ) THEN
   ! "X" part of the total divergence
-  CALL EREESPE(YDGEOMETRY,NFLSUR,NFLEVG,SPA3%NHX,PSNHX)
+  CALL EREESPE(YDGEOMETRY,NFLSUR,NFLEVG,YDSP%NHX,PSNHX)
 ENDIF
 
 !------------------------------------------------------------------------------

@@ -29,7 +29,7 @@ USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=),&
                               & ALLOCATE_SPEC, ALLOCATED_SPEC
 IMPLICIT NONE
 TYPE(TDIMV)         , INTENT(IN) :: YDDIMV
-TYPE(SPECTRAL_FIELD), INTENT(IN) :: YDSPEC
+TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDSPEC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "euvcopy.intfb.h"
@@ -50,7 +50,7 @@ SPASAVE = YDSPEC
 !              ---------------------
 
 IF (LELAM) THEN
-  CALL EUVCOPY(YDDIMV,.FALSE.)
+  CALL EUVCOPY(YDDIMV,.FALSE.,YDSPEC)
 ENDIF
 !     ------------------------------------------------------------------
 

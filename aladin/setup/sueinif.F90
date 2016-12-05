@@ -183,14 +183,14 @@ ENDIF
 !*    4. Convert PD,VD for NH runs
 !        -------------------------
 IF (LNHDYN) THEN
-  IF (LRWSDLR) CALL SPNH_CONV_PRHS(YDGEOMETRY,.FALSE.)
-  CALL SPNH_CONV_NHVAR(YDGEOMETRY,.FALSE.)
+  IF (LRWSDLR) CALL SPNH_CONV_PRHS(YDGEOMETRY,.FALSE.,YDSP)
+  CALL SPNH_CONV_NHVAR(YDGEOMETRY,.FALSE.,YDSP)
 ENDIF
 !*    5. Compute spectral coefficients of 'TV'
 !        -------------------------------------
 
 IF (LSPRT) THEN
-  CALL ESPECRT(YDGEOMETRY,YDGFL,YDGFL5,0,YDSP=YDSP)
+  CALL ESPECRT(YDGEOMETRY,YDGFL,YDGFL5,0,YDSP)
 ENDIF
 
 !----------------------------------------------------------------------
