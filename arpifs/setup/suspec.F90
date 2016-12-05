@@ -89,7 +89,6 @@ LOGICAL             ,OPTIONAL,INTENT(INOUT) :: LDSPOR
 !     ------------------------------------------------------------------
 
 LOGICAL :: LLDATA,LLINOR,LLSPOR,LLRDGRIDSP
-REAL(KIND=JPRB), ALLOCATABLE :: ZSPOROG(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -150,8 +149,7 @@ ELSE
   IF ((NGRIBFILE /= 1).AND.(N3DINI == 0)) THEN
 
 !*       2.1   INITIALIZE SPECTRAL FIELDS FROM *FA* FILE.
-    !am: (temporary?) fix 
-    ALLOCATE(ZSPOROG(NSPEC2))
+
     IF(LLRDGRIDSP) THEN
       ! fields are stored in grid-point on files.
       CALL SUSPECA_GP(YDGEOMETRY,YDGFL,YDGFL5,KFILE,LLDATA,&
@@ -249,11 +247,9 @@ IF(LECMWF) THEN
 ELSE
   IF(LLINOR) THEN
     WRITE(NULOUT,'(" OROGRAPHY INITIALISED FROM SPECTRAL INPUT")')
-    !CALL SUOROG(YDGEOMETRY,YDSP%OROG) am:
-    CALL SUOROG(YDGEOMETRY,ZSPOROG)
+    CALL SUOROG(YDGEOMETRY,YDSP%OROG)
   ENDIF
 ENDIF
-IF (ALLOCATED(ZSPOROG)) DEALLOCATE(ZSPOROG) !am:
 
 !     ------------------------------------------------------------------
 
