@@ -257,7 +257,7 @@ ENDIF
 !              ----------------------------------
 
 IF(CDCONF(1:1) /= '0')THEN
-  CALL IOPACK(YDGEOMETRY,YDFIELDS,YDGFL5,CDCONF(1:1), YDSPEC)
+  CALL IOPACK(YDGEOMETRY,YDFIELDS,YDGFL5,CDCONF(1:1))
 ENDIF
 
 !     ------------------------------------------------------------------

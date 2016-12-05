@@ -520,7 +520,8 @@ LDIAGFORCING=.FALSE.
 
 ! Do we use the pre-2017 radiation scheme by default? The alternative
 ! is the newer modular scheme in the separate "radiation" project.
-LUSEPRE2017RAD=.FALSE.
+!!LUSEPRE2017RAD=.FALSE. ! db fix
+LUSEPRE2017RAD=.TRUE.
 
 ! Default settings for the newer modular radiation scheme, ignored for
 ! the pre-2015 scheme.  First longwave scattering: at a little extra

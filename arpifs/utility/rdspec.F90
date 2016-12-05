@@ -63,7 +63,7 @@ IF (.NOT.LDKEEP) CALL DEALLOCATE_SPEC(SPASAVE)
 !              ---------------------
 
 IF (LELAM) THEN
-  CALL EUVCOPY(YDDIMV,.TRUE.)
+  CALL EUVCOPY(YDDIMV,.TRUE.,YDSPEC)
 ENDIF
 
 !     ------------------------------------------------------------------

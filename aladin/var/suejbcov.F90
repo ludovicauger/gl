@@ -55,7 +55,7 @@ IMPLICIT NONE
 
 !       Type of Jb setup (use it to maintain self-consistent options !)
 !       Shall depend only on namelist variables
-TYPE(GEOMETRY), INTENT(IN)   :: YDGEOMETRY
+TYPE(GEOMETRY), INTENT(INOUT)   :: YDGEOMETRY
 TYPE(FIELDS), INTENT(INOUT)  :: YDFIELDS
 TYPE(MTRAJ), INTENT(INOUT)   :: YDMTRAJ
 TYPE(TYPE_JB_STRUCT), INTENT(IN) :: YD_JB_STRUCT
