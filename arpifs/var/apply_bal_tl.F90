@@ -67,6 +67,7 @@ TYPE(SPECTRAL_FIELD) :: YLUNBAL
 #include "balomegatl.intfb.h"
 #include "balnonlintl.intfb.h"
 !#include "sualspajb.intfb.h"
+#include "inv_trans.h"
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('APPLY_BAL_TL',0,ZHOOK_HANDLE)
 ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDMP=>YDGEOMETRY%YRMP,  &
@@ -76,7 +77,7 @@ ASSOCIATE(NSPEC2=>YDDIM%NSPEC2, NSMAX=>YDDIM%NSMAX, &
  & NFLEVL=>YDDIMV%NFLEVL, NFLEVG=>YDDIMV%NFLEVG, &
  & NPSP=>YDMP%NPSP,MYLEVS=>YDMP%MYLEVS, &
  & NPROMA=>YDDIM%NPROMA, NGPTOT=>YDGEM%NGPTOT, &
- & NRESOL=>YDDIM%NRESOL NBSETLEV=>YDMP%NBSETLEV)
+ & NRESOL=>YDDIM%NRESOL, NBSETLEV=>YDMP%NBSETLEV)
 !-----------------------------------------------------------------------
 !* Allocation
 IF (JB_STRUCT%CONFIG%LJB_OMEGA_BALANCE) THEN
