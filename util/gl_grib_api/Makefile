@@ -30,7 +30,7 @@ LIBSOBSX  := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(OBSXLINK))
 LIBSXTOOL := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(XTOOLLINK))
 
 #default: gl fldextr obsextr domain_prop xtool
-default: gl_grib_api domain_prop_grib_api fldextr_grib_api xtool_grib_api obsextr hires_topog_gather_tiles_convert
+default: gl_grib_api domain_prop_grib_api fldextr_grib_api xtool_grib_api obsextr
 
 all: default htbextr
 
@@ -89,9 +89,6 @@ xtool_grib_api: $(GENLIBS) $(XTOOLLIBS) ./$(ARCH)/prg
 
 domain_prop_grib_api: $(GENLIBS) $(GLLIBS) ./$(ARCH)/prg
 	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSGL) $(FALIB) $(LIBSGL) $(FALIB) $(LIBSGL) $(GRIBLIB)" LD="$(LD)" DEPS="$+" $@
-
-hires_topog_gather_tiles_convert: ./$(ARCH)/prg
-	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="" LD="$(LD)" DEPS="$+" $@
 
 # MISC tasks
 ./$(ARCH):
