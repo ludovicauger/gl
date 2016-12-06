@@ -52,9 +52,14 @@ function set_MARS_param {
       STREAM=ENDA
       CLASS=OD
       TYPE=$TYPE
-   else
+   elif [ "$DTG" -le 2013111900 ]; then
       EXPVER=1
       STREAM=ENDA
+      CLASS=OD
+      TYPE=$TYPE
+   else
+      EXPVER=1
+      STREAM=ELDA
       CLASS=OD
       TYPE=$TYPE
    fi
@@ -69,6 +74,11 @@ function set_MARS_param {
     REPRES=GG
  elif [ $BDSTRATEGY == "era" ] ; then
     CLASS=EI
+    EXPVER=1
+    TYPE=$TYPE
+    STREAM=OPER
+elif [ $BDSTRATEGY == "e40" ] ; then
+    CLASS=E4
     EXPVER=1
     TYPE=$TYPE
     STREAM=OPER
@@ -103,6 +113,9 @@ case $CLASS in
      MARS_NLEV=60
     fi
    ;;
+   ENFO)
+     MARS_NLEV=91
+   ;;
    ENDA)
    # Ensemble data assimilation 
     if [ $DTG -ge 2013062506 ] ; then
@@ -135,10 +148,10 @@ case $CLASS in
 
  ;;
 
- EI)
-  # ERA interim
+ EI|E4)
+   # ERA interim / ERA40
     MARS_NLEV=60
-  ;;
+ ;;
 
  *)
   echo "Cannot handle NLEV settings for CLASS=$CLASS"
@@ -267,16 +280,32 @@ if [ "$COMMAND" == RETRIEVE ] ; then
    # Set output resolution depending on date
    #
 
-   if [ "${DATE}${HH}" -ge 2010012606 ]; then
+   case $BDSTRATEGY in
+    era)
+     DLON=0.75
+     DLAT=0.75
+    ;;
+    e40)
+     DLON=1.25
+     DLAT=1.25
+    ;;
+    *)
+     if [ "${DATE}${HH}" -ge 2016030800 ]; then
+      DLON=0.09
+      DLAT=0.09
+     elif [ "${DATE}${HH}" -ge 2010012606 ]; then
       DLON=0.15
       DLAT=0.15
-   elif [ "${DATE}${HH}" -ge 2006020106 ]; then
+     elif [ "${DATE}${HH}" -ge 2006020106 ]; then
       DLON=0.25
       DLAT=0.25
-   else
+     else
       DLON=0.50
       DLAT=0.50
-   fi
+     fi
+    ;;
+   esac
+   
 
    # Select upper air parameters
    PARAM_UPPER_AIR="T/U/V/LNSP"
