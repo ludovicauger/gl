@@ -251,6 +251,7 @@ cat << EOF > ./NAMELIST
    TS_IASI(4)%t_select%SclJump = 0,
    TS_IASI(4)%t_select%FovInterlace=.TRUE.,
    TS_IASI(4)%t_select%ChannelsList(:) = -1,
+   SIGMAO_COEF(1:18)=18*1.0,
  /
  &NAMSCEN
  /
