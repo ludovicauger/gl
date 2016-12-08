@@ -7,7 +7,6 @@ SUBROUTINE SUEHEG(YDGEOMETRY)
 !                 use of geographical divergence (LESIDG=.T.).
 !                 This code is valid only for elliptic truncation.
 !                 - Hydrostatic model
-!                 - Phi-gw NH model
 
 !**   Interface.
 !     ----------
@@ -41,6 +40,7 @@ SUBROUTINE SUEHEG(YDGEOMETRY)
 !      A.Bogatchev 15-04-2013 YRDIMV%NFLEVG => YOMDIMV, YRLAP in YOMLAP
 !      B. Bochenek (Apr 2015): Phasing: move some variables.
 !      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+!      K. Yessad (Dec 2016): Prune obsolete options.
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -48,7 +48,6 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : LNHDYN
-USE YOMDYNA  , ONLY : LNH_GEOGW
 USE YOMDYN   , ONLY : YRDYN
 USE YEMDYN   , ONLY : YREDYN
 USE YOMLUN   , ONLY : NULOUT
@@ -101,13 +100,6 @@ IF((.NOT.LNHDYN) .AND. (SITIME /= TDT))THEN
   WRITE(NULOUT,*) ' SUEHEG: COMPUTES HELMHOLTZ EQUATION OPERATOR'&
    & ,' IN CASE OF SEMI-IMPLICIT SCHEME IN NOT'&
    & ,' REDUCED DIVERGENCE (LESIDG=.T.): HYDROSTATIC MODEL'  
-ELSEIF (LNHDYN .AND. LNH_GEOGW) THEN
-  ! in this case SITIME has been already updated in the caller.
-  ! (cf. SUENHHEG).
-  LLCOMPSIHEG=.TRUE.
-  WRITE(NULOUT,*) ' SUEHEG: COMPUTES HELMHOLTZ EQUATION OPERATOR'&
-   & ,' IN CASE OF SEMI-IMPLICIT SCHEME IN NOT'&
-   & ,' REDUCED DIVERGENCE (LSIDG=.T.): Phi-gw NH MODEL'
 ELSE
   LLCOMPSIHEG=.FALSE.
 ENDIF

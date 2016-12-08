@@ -30,11 +30,15 @@
  /
  &NAERCLI
  /
+ &NAETLDIAG
+ /
  &NAEVOL
  /
  &NAIMPO
  /
  &NALORI
+ /
+ &NAMAERDET
  /
  &NAMAFN
  /
@@ -76,6 +80,8 @@
  /
  &NAMCOM
  /
+ &NAMCOMPO
+ /
  &NAMCOSJO
  /
  &NAMCT0
@@ -94,6 +100,7 @@
    NSPPR=0,
    LREGETA=cl_lregeta,
    LVFE_REGETA=cl_lvfe_regeta,
+   LGRIB_API=.FALSE.,
    LALLOPR=.FALSE.,
    NUNDEFLD=-99999999,
  /
@@ -121,8 +128,6 @@
    LVFE_Z_TERM=.FALSE.,
    LVFE_GWMPA=.FALSE.,
    LVFE_DELNHPRE=cl_lvfe_delnhpre,
-   LVFE_DBCS=.FALSE.,
-   LVFE_DBCT=.FALSE.,
    LVFE_DERIB=cl_lvfe_derib,
    LVFE_INTB=cl_lvfe_intb,
  /
@@ -350,6 +355,8 @@
  /
  &NAMMCUF
  /
+ &NAMMETHOX
+ /
  &NAMMKODB
  /
  &NAMMODERR
@@ -489,8 +496,6 @@
  /
  &NAMPHYDS
  /
- &NAMPONG
- /
  &NAMPPC
  /
  &NAMPPVI
@@ -532,6 +537,8 @@
  &NAMSIMPHL
  /
  &NAMSPNG
+ /
+ &NAMSPP
  /
  &NAMSPSDT
  /

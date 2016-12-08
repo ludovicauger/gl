@@ -30,11 +30,15 @@
  /
  &NAERCLI
  /
+ &NAETLDIAG
+ /
  &NAEVOL
  /
  &NAIMPO
  /
  &NALORI
+ /
+ &NAMAERDET
  /
  &NAMAFN
  /
@@ -88,6 +92,8 @@
  &NAMCOK
  /
  &NAMCOM
+ /
+ &NAMCOMPO
  /
  &NAMCOSJO
  /
@@ -153,6 +159,7 @@
    NGDITS(1)=0,
    CFPNCF='ECHFP',
    CNPPATH='.',
+   LGRIB_API=.FALSE.,
    NUNDEFLD=-99999999,
  /
  &NAMCT1
@@ -461,6 +468,8 @@
  /
  &NAMMCUF
  /
+ &NAMMETHOX
+ /
  &NAMMKODB
  /
  &NAMMODERR
@@ -601,8 +610,6 @@
  /
  &NAMPHYDS
  /
- &NAMPONG
- /
  &NAMPPC
  /
  &NAMPPVI
@@ -647,6 +654,8 @@
  &NAMSIMPHL
  /
  &NAMSPNG
+ /
+ &NAMSPP
  /
  &NAMSPSDT
  /

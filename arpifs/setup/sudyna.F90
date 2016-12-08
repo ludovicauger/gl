@@ -50,13 +50,6 @@ SUBROUTINE SUDYNA(KULOUT)
 
 ! Modifications
 ! -------------
-!   Modified 03-08-20 by F. Vana: option LSLHD
-!   Modified August 2003: option LRDBBC.
-!   01-Oct-2003 M. Hamrud  CY28 Cleaning
-!   05-Jun-2003 J. Masek   NH cleaning (NPDVAR, NVDVAR, LFULLIMP, LVSLWBC, LPC_NOTR)
-!   15-Feb-2005 F. Vana : Split of the global LSLHD key.
-!   20-Feb-2005 J. Vivoda  3TL Eul PC scheme, GWADV scheme for PC_FULL
-!   14-Feb-2005 K. Yessad  Update the aborts.
 !   N. Wedi and K. Yessad Nov-2007: ND4SYS=2 to stabilize NH model
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   30-Jun-2008 J. Masek   New SLHD interpolators.
@@ -70,6 +63,7 @@ SUBROUTINE SUDYNA(KULOUT)
 !   S. Malardel (Nov 2013): setup COMAD switches and tests
 !   K. Yessad (July 2014): Various setup and module refactoring.
 !   F. Vana 13-Feb-2014  LSLHDVER
+!   K. Yessad (Dec 2016): Prune obsolete options.
 ! End Modifications
 !------------------------------------------------------------------
 
@@ -77,19 +71,19 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMMP0   , ONLY : NPRINTLEV
 USE YOMCT0   , ONLY : LSLAG, LNHDYN, LTWOTL, LRPLANE, LELAM, LECMWF, LR2D, NCONF
-USE YOMCVER  , ONLY : PRT_CVER, SUCVER, LVERTFE, LRNHC1
+USE YOMCVER  , ONLY : PRT_CVER, SUCVER, LVERTFE
 USE YOMLUN , ONLY : NULNAM
 USE YOMDYNA, ONLY : LGWADV, LRDBBC, NPDVAR, NVDVAR, &
  & LSLHD, LSLHD_W, LSLHD_T, LSLHD_SPD, LSLHD_SVD, LSLHD_GFL, LSLHD_OLD, &
  & LSLHD_STATIC, LSLHDQUAD, SLHDKMIN, SLHDKMAX, SLHDEPSH, SLHDEPSV, LSLHDVER, &
- & ND4SYS, LNHX, LNHXDER, LNH_PDVD, LNH_GEOGW, LGWOPT1, &
+ & ND4SYS, LNHX, LNHXDER, LNH_PDVD, &
  & LVERCOR, LRWSDLW, LRWSDLR, LRWSDLR2, LRWSDLG, NGWADVSI, LSLDIA, L3DTURB, &
  & LRALTVDISP,LRPRSLTRJ,LCURVW,LRFRIC,LRFRICISOTR, &
  & LVSPLIP,LAPRXPK,NDLNPR,RHYDR0,NITPRHS,RC_PD1,LGRADSP,LGRADGP,LRUBC, &
  & LCOMAD,LCOMADH,LCOMADV,&
  & LCOMAD_W,LCOMAD_T,LCOMAD_SPD,LCOMAD_SVD,LCOMAD_SP,LCOMAD_GFL,&
  & LPC_FULL, LPC_CHEAP, LNESC, LNESCT, LNESCV, LSETTLST, LSETTLSV, LSETTLS, LELTRA, &
- & LSLINL, LSLINLC1, LSLINLC2
+ & LSLINL, LSLINLC2
 
 !------------------------------------------------------------------
 
@@ -123,7 +117,6 @@ LVSPLIP=.FALSE. ! Provisional value, may be modified via NAMGFL.
 
 LGWADV=.FALSE.
 NGWADVSI=1
-LGWOPT1=.FALSE.
 NPDVAR=2
 IF (LNHDYN) THEN
   NVDVAR=4
@@ -233,20 +226,9 @@ READ(NULNAM,NAMDYNA)
 !   divergence one or a Phi-gw one?
 IERR=0
 IF (LNHDYN) THEN
-  IF ((NPDVAR == 3 .OR. NPDVAR == 4).AND. (NVDVAR == 5 .OR. NVDVAR == 6)) THEN
-    ! this is a Phi-gw one.
-    LNH_GEOGW=.TRUE.
-    LNH_PDVD=.FALSE.
-    ! and in this case, (LGWADV,NGWADVSI,LRDBBC,ND4SYS) is always (F,1,F,1).
-    LGWADV=.FALSE.
-    NGWADVSI=1
-    LRDBBC=.FALSE.
-    ND4SYS=1
-  ELSEIF (NPDVAR == 2 .AND. (NVDVAR==3 .OR. NVDVAR==4)) THEN
+  IF (NPDVAR == 2 .AND. (NVDVAR==3 .OR. NVDVAR==4)) THEN
     ! this is a pressure departure and vertical divergence one.
-    LNH_GEOGW=.FALSE.
     LNH_PDVD=.TRUE.
-    LGWOPT1=.FALSE.
   ELSE
     ! such configuration does not exist.
     IERR=IERR+1
@@ -256,12 +238,11 @@ IF (LNHDYN) THEN
 ELSE
   ! hydrostatic model.
   ! and in this case,
-  !  * (LNH_PDVD,LNH_GEOGW) is always (F,F).
+  !  * LNH_PDVD is always F.
   !  * (LGWADV,NGWADVSI,LRDBBC,ND4SYS) is always (F,1,F,1).
   !  * (NPDVAR,NVDVAR) is always (2,3) for safety.
   !  * (LSLHD_SPD,LSLHD_SVD) is always (F,F).
   LNH_PDVD=.FALSE.
-  LNH_GEOGW=.FALSE.
   LGWADV=.FALSE.
   NGWADVSI=1
   LRDBBC=.FALSE.
@@ -270,7 +251,6 @@ ELSE
   LSLHD_SPD = .FALSE.
   LSLHD_SVD = .FALSE.
   ND4SYS=1
-  LGWOPT1=.FALSE.
 ENDIF
 
 ! * Switch off 'LVERCOR' deep layer model key when not relevant.
@@ -703,10 +683,9 @@ IF (LVERTFE) THEN
   WRITE(UNIT=KULOUT,FMT='('' SUDYNA: VFE => NDLNPR reset to 0 '')')
 ENDIF
 
-!*      2.9   LSLINL.. keys (after SUCVER because requires LRNHC1)
+!*      2.9   LSLINL.. keys
 
 ! Separate linear from other terms in continuity equation
-LSLINLC1=LNHDYN.AND.LNH_PDVD.AND.(LVERTFE.AND.LRNHC1)
 LSLINLC2=LNHDYN.AND.LNH_PDVD.AND.(LTWOTL.AND.LGWADV.AND.LSETTLS)
 ! Separate linear from other terms in other equations
 LSLINL=LNHDYN.AND.LNH_PDVD.AND.(LTWOTL.AND.LGWADV.AND.LSETTLS)
@@ -723,7 +702,6 @@ WRITE(UNIT=KULOUT,FMT='('' LRDBBC = '',L2)') LRDBBC
 WRITE(UNIT=KULOUT,FMT='('' NPDVAR = '',I2)') NPDVAR
 WRITE(UNIT=KULOUT,FMT='('' NVDVAR = '',I2)') NVDVAR
 WRITE(UNIT=KULOUT,FMT='('' LNH_PDVD = '',L2)') LNH_PDVD
-WRITE(UNIT=KULOUT,FMT='('' LNH_GEOGW = '',L2)') LNH_GEOGW
 WRITE(UNIT=KULOUT,FMT='('' LSLHD_W       = '',L2)') LSLHD_W
 WRITE(UNIT=KULOUT,FMT='('' LSLHD_T       = '',L2)') LSLHD_T
 WRITE(UNIT=KULOUT,FMT='('' LSLHD_SPD     = '',L2)') LSLHD_SPD
@@ -749,7 +727,6 @@ WRITE(UNIT=KULOUT,FMT='('' LCOMAD_GFL    = '',L2)') LCOMAD_GFL
 WRITE(UNIT=KULOUT,FMT='('' ND4SYS = '',I1)') ND4SYS
 WRITE(UNIT=KULOUT,FMT='('' LNHX = '',L2)') LNHX
 WRITE(UNIT=KULOUT,FMT='('' LNHXDER = '',L2)') LNHXDER
-WRITE(UNIT=KULOUT,FMT='('' LGWOPT1 = '',L2)') LGWOPT1
 WRITE(UNIT=KULOUT,FMT='('' LVERCOR = '',L2)') LVERCOR
 WRITE(UNIT=KULOUT,FMT='('' LRWSDLW = '',L2)') LRWSDLW
 WRITE(UNIT=KULOUT,FMT='('' LRWSDLR = '',L2)') LRWSDLR
@@ -777,7 +754,6 @@ WRITE(UNIT=KULOUT,FMT='('' LSETTLST = '',L2)') LSETTLST
 WRITE(UNIT=KULOUT,FMT='('' LSETTLSV = '',L2)') LSETTLSV
 WRITE(UNIT=KULOUT,FMT='('' LSETTLS = '',L2)') LSETTLS
 WRITE(UNIT=KULOUT,FMT='('' LELTRA = '',L2)') LELTRA
-WRITE(UNIT=KULOUT,FMT='('' LSLINLC1 = '',L2)') LSLINLC1
 WRITE(UNIT=KULOUT,FMT='('' LSLINLC2 = '',L2)') LSLINLC2
 WRITE(UNIT=KULOUT,FMT='('' LSLINL = '',L2)') LSLINL
 

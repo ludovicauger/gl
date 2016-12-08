@@ -55,17 +55,17 @@ SUBROUTINE TRANSINV_NHCONV(&
 
 ! Modifications
 ! -------------
-!   13-Oct-2005 K. Yessad       : B-level parallelisation.
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad (Dec 2009): bug corrections
 !   K. Yessad (Jan 2011): merge SPEREE and SPEREE_DER.
+!   K. Yessad (Dec 2016): Prune obsolete options.
 ! End Modifications
 !------------------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDYNA  , ONLY : NVDVAR, NPDVAR, LNH_PDVD, LNH_GEOGW, LRWSDLR
+USE YOMDYNA  , ONLY : NVDVAR, NPDVAR, LNH_PDVD, LRWSDLR
 USE YOMSP    , ONLY : SPA3
 USE YOM_YGFL , ONLY : YGFL
 USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
@@ -146,20 +146,6 @@ IF (LNH_PDVD) THEN
   ! * NH vertical divergence variable
   CALL SPEREE(YDGEOMETRY,NFLSUR,NFLEVG,SPA3%SVD,PSVD)
 
-ELSEIF (LNH_GEOGW) THEN
-
-  ! * vorticity, divergence, wind
-  CALL SPEUV(YDGEOMETRY,SPA3%VOR,SPA3%DIV,PU,PV,NFLSUR,NFLEVG,1)
-
-  ! * temperature
-  CALL SPEREE(YDGEOMETRY,NFLSUR,NFLEVG,SPA3%T,PT,PREELL=PTL,PREELM=PTM)
-
-  ! * NH pressure departure variable
-  CALL SPEREE(YDGEOMETRY,NFLSUR,NFLEVG,SPA3%SPD,PSPD,PREELL=PSPDL,PREELM=PSPDM)
-
-  ! * NH vertical divergence variable
-  CALL SPEREE(YDGEOMETRY,NFLSUR,NFLEVG,SPA3%SVD,PSVD)
-
 ENDIF
 
 
@@ -174,8 +160,6 @@ IF (LNH_PDVD) THEN
       CALL SPEREE(YDGEOMETRY,1,1,SPA3%SP,PSP)
     ENDIF
   ENDIF
-ELSEIF (LNH_GEOGW) THEN
-  CALL SPEREE(YDGEOMETRY,1,1,SPA3%SP,PSP,PREELL=PSPL,PREELM=PSPM)
 ENDIF
 
 
@@ -184,7 +168,7 @@ ENDIF
 ! remark: this part has to be rewritten in the future with
 !  "global treatment of GFL".
 
-IF ( (LNH_PDVD.AND.NVDVAR == 4).OR.LNH_GEOGW ) THEN
+IF ( LNH_PDVD.AND.NVDVAR == 4 ) THEN
 
   ! * specific humidity
   IF (YQ%LSP) THEN

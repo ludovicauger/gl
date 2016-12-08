@@ -53,23 +53,13 @@ SUBROUTINE LAVABO(YDGEOMETRY,KST,KPROF,LD2TLFF1,PB1)
 
 ! Modifications
 ! -------------
-!   Modified 01-06-22 by K. YESSAD:
-!    - relaxation of thin layer hypothesis.
-!   Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!   R. El Khatib : 01-08-07 Pruning options
-!   03 - 2002 J.Vivoda PC schemes for NH dynamics (LPC_XXXX keys)
-!   Modified 08-2002 C. Smith : use "w" as prognostic variable in the
-!    semi-lag advection of vertical divergence in the NH model.
-!   Modified 2003-03-16 M.Hamrud/M.Hortal - Revised data flow (GFL)
-!   01-Oct-2003 M. Hamrud  CY28 Cleaning
-!   10-Jun-2004 J. Masek   NH cleaning (LPC_NOTR)
-!   Modified 2004-Nov by F. Vana: update of YCOMP%CSLINT
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad Aug 2008: rationalisation of dummy argument interfaces
 !   F. Vana   15-Oct-2009 : option NSPLTHOI
 !   K. Yessad (Nov 2009): prune lpc_old.
 !   F. Vana   15-Oct-2009 : diffusion of phys. tendencies (NSPLTHOI=1)
 !   K. Yessad (July 2014): Rename some variables.
+!   K. Yessad (Dec 2016): Prune obsolete options.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -77,7 +67,7 @@ USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LNHDYN, LSLPHY
-USE YOMDYNA  , ONLY : LVERCOR, LRWSDLR, LRWSDLW, NVDVAR, LSLINL, LSLINLC1, LSLINLC2
+USE YOMDYNA  , ONLY : LVERCOR, LRWSDLR, LRWSDLW, NVDVAR, LSLINL, LSLINLC2
 USE YOMDYN   , ONLY : YRDYN
 USE PTRSLB1  , ONLY : YRPTRSLB1
 USE YOM_YGFL , ONLY : YGFL
@@ -216,8 +206,8 @@ ENDIF
 IF (NVLAG == 2.OR.NVLAG == 3) THEN
   PB1(KST:KPROF,MSLB1C9)=0.0_JPRB
   PB1(KST:KPROF,MSLB1C9+NFLEVG+1)=0.0_JPRB
-  IF (LSLINLC1.OR.LSLINLC2) PB1(KST:KPROF,MSLB1C9_SI)=0.0_JPRB
-  IF (LSLINLC1.OR.LSLINLC2) PB1(KST:KPROF,MSLB1C9_SI+NFLEVG+1)=0.0_JPRB
+  IF (LSLINLC2) PB1(KST:KPROF,MSLB1C9_SI)=0.0_JPRB
+  IF (LSLINLC2) PB1(KST:KPROF,MSLB1C9_SI+NFLEVG+1)=0.0_JPRB
 ENDIF
 
 ! * P[X]LP9 for [X]=U,V,T,advected GFL:

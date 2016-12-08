@@ -17,7 +17,6 @@ SUBROUTINE GNHPREH(&
 !    1/ LVERTFE=F: 
 !       For NVDVAR=2: the pressure departure prognostic variable at half
 !        levels is the average of those at full levels.
-!       For NVDVAR=3: not yet coded. 
 !    2/ LVERTFE=T: 
 !       the total pressure "pre" at half levels is computed from the full
 !       level total pressure depth "Delta pre" (first computed).
@@ -59,6 +58,7 @@ SUBROUTINE GNHPREH(&
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   P. Smolikova and J. Vivoda (Oct 2013): new options for VFE-NH
 !   T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!   K. Yessad (Dec 2016): Prune obsolete options.
 ! -----------------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -156,26 +156,6 @@ IF ( NPDVAR == 2 ) THEN
     ENDDO
   ENDIF
 
-ELSEIF ( NPDVAR == 3 .OR. NPDVAR == 4 ) THEN
-
-  ! * Top (the pressure departure "pre - prehyd" is assumed to be zero):
-  PNHPREH(KST:KEND,0)=PREH(KST:KEND,0)
-
-  ! * Half levels 1 to KFLEV-1 (treated like for NPDVAR=2):
-  DO JLEV=1,KFLEV-1
-    DO JROF=KST,KEND
-      ZSPDH=0.5_JPRB*(LOG(PNHPPI(JROF,JLEV))+LOG(PNHPPI(JROF,JLEV+1)))
-      PNHPREH(JROF,JLEV)=EXP(ZSPDH)*PREH(JROF,JLEV)
-    ENDDO
-  ENDDO
-
-  ! * Surface:
-  !   log(pre/prehyd) is assumed to be constant under the full level l=nflevg.
-  DO JROF=KST,KEND
-    ZSPDH=LOG(PNHPPI(JROF,KFLEV))
-    PNHPREH(JROF,KFLEV)=EXP(ZSPDH)*PREH(JROF,KFLEV)
-  ENDDO
-
 ENDIF
 
 ! * Computation of the total pressure depth "Delta pre" at full levels.
@@ -262,10 +242,6 @@ IF (LVERTFE.AND.LVFE_DELNHPRE) THEN
            & + PNHPRE(JROF,JLEV)*ZDX(JROF,JLEV)/YDGEOMETRY%YRVETA%VFE_RDETAH(JLEV)
         ENDDO
       ENDDO
-
-    ELSE
-
-      CALL ABOR1(' GNHPREH 2.2: case not implemented.')
 
     ENDIF
 

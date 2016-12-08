@@ -30,11 +30,15 @@
  /
  &NAERCLI
  /
+ &NAETLDIAG
+ /
  &NAEVOL
  /
  &NAIMPO
  /
  &NALORI
+ /
+ &NAMAERDET
  /
  &NAMAFN
    TFP_I%LLGP=.TRUE.,
@@ -92,6 +96,8 @@
  /
  &NAMCOM
  /
+ &NAMCOMPO
+ /
  &NAMCOSJO
  /
  &NAMCT0
@@ -128,6 +134,7 @@
    NGDITS(1)=0,
    NSPPR=0,
    LNHDYN=.TRUE.,
+   LGRIB_API=.FALSE.,
    LALLOPR=.FALSE.,
    NUNDEFLD=-99999999,
  /
@@ -356,6 +363,8 @@
  &NAMMCUF
    LMCUF=.TRUE.,
  /
+ &NAMMETHOX
+ /
  &NAMMKODB
  /
  &NAMMODERR
@@ -497,8 +506,6 @@
  /
  &NAMPHYDS
  /
- &NAMPONG
- /
  &NAMPPC
  /
  &NAMPPVI
@@ -540,6 +547,8 @@
  &NAMSIMPHL
  /
  &NAMSPNG
+ /
+ &NAMSPP
  /
  &NAMSPSDT
  /

@@ -17,14 +17,10 @@ SAVE
 
 ! NPDVAR : switch for type of variable used for pressure departure
 !         2: q_hat = ln(p/pi)
-!         3: Phi - B*Phi_surf
-!         4: Phi 
 
 ! NVDVAR : switch for type of variable used for pseudo vertical divergence
 !         3: d3 = -g (p/(m.Rd.T)) d_parc w/d_parc eta
 !         4: d4 = d3 + X = d3 + (p/m.R.T) nabla_phi d_parc V/d_parc eta
-!         5: gw-B*gw_s
-!         6: gw
 
 ! ND4SYS : switch for the way of treatment of term NHX in the NH d4 equation.
 !          ND4SYS=1: all contributions of D(NHX)/Dt are treated at the level
@@ -35,9 +31,6 @@ SAVE
 
 ! LNH_PDVD: NH model with NH variables based on pressure departure and
 !           vertical divergence (i.e currently NPDVAR=2, NVDVAR=3 or 4).
-
-! LNH_GEOGW: NH model with NH variables based on geopotential and vertical
-!            velocity (i.e. currently NPDVAR=3 or 4, NVDVAR=5 or 6).
 
 ! LNHX   : variable NHX (grid-point and spectral) is needed at t.
 ! LNHXDER: horizontal derivatives of variable NHX are needed at t.
@@ -60,22 +53,15 @@ SAVE
 ! LRDBBC: .T. if S.-L. diagnostic BBC active for NH (if LSLAG=.T. only)
 !         .F. if eulerian development of NH  BBC in LSLAG.
 
-! LGWOPT1: Case LNH_GEOGW=T only. Way to compute "dver" from "gw" in the RHS
-!          of temperature equation.
-!          .F. => vertical derivative applied to "gw".
-!          .T. => vertical derivative applied to pseudo NH departure of "gw".
-
 INTEGER(KIND=JPIM) :: NPDVAR
 INTEGER(KIND=JPIM) :: NVDVAR
 INTEGER(KIND=JPIM) :: ND4SYS
 LOGICAL :: LNH_PDVD
-LOGICAL :: LNH_GEOGW
 LOGICAL :: LNHX
 LOGICAL :: LNHXDER
 LOGICAL :: LGWADV
 INTEGER(KIND=JPIM) :: NGWADVSI
 LOGICAL :: LRDBBC
-LOGICAL :: LGWOPT1
 
 ! ------ SLHD diffusion ------------------------------------------------
 
@@ -196,7 +182,6 @@ LOGICAL :: LRPRSLTRJ
 ! LSETTLSV   : stable extrapolating vertical displacement in SL2TL.
 ! LSETTLS    : stable extrapolating RHS in SL2TL.
 ! LELTRA     : alternate ``elegant" calculation of horizontal and vertical displacement in SL2TL.
-! LSLINLC1   : separate linear terms from non-linear terms in continuity equation (case LRNHC1=T).
 ! LSLINLC2   : separate linear terms from non-linear terms in continuity equation (case (LGWADV,LSETTLS)=(T,T)).
 ! LSLINL     : separate linear terms from non-linear terms in other equations (case (LGWADV,LSETTLS)=(T,T)).
 
@@ -218,7 +203,6 @@ LOGICAL :: LSETTLST
 LOGICAL :: LSETTLSV
 LOGICAL :: LSETTLS
 LOGICAL :: LELTRA
-LOGICAL :: LSLINLC1
 LOGICAL :: LSLINLC2
 LOGICAL :: LSLINL
 

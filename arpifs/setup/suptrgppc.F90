@@ -1,6 +1,5 @@
 SUBROUTINE SUPTRGPPC(YDDIMV,KGPPC,&
- & KGPPCF_U ,KGPPCF_V,KGPPCF_T,KGPPCF_PD,KGPPCF_VD,KGPPCF_SP,&
- & KGPPCF_CP,KGPPCF_CPSI,&
+ & KGPPCF_U ,KGPPCF_V,KGPPCF_T,KGPPCF_PD,KGPPCF_VD,KGPPCF_SP,KGPPCF_CP,&
  & KGPPCF_NHX,KGPPCF_UP,KGPPCF_VP,KGPPCF_TP,KGPPCF_GFLP,KGPPCF_BBC,&
  & KFGPPC)
 
@@ -37,22 +36,19 @@ SUBROUTINE SUPTRGPPC(YDDIMV,KGPPC,&
 
 ! Modifications
 ! -------------
-!   01-Oct-2003 M. Hamrud  CY28 Cleaning
-!   10-Jun-2004 J. Masek   NH cleaning (LPC_NOTR)
-!   06-Jul-2004 K. Yessad  Becomes an ARP/ALD setup routine
-!                          (old name was ESTR_POINTERS).
 !   08-Jan-2008 N. Wedi and K. Yessad: different dev for NH model and PC scheme
 !   23-Sep-2008 K. Yessad: remove lpc_xidt
 !   K. Yessad (Nov 2009): prune lpc_old.
 !   T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !   K. Yessad (July 2014): Move some variables.
+!   K. Yessad (Dec 2016): Prune obsolete options.
 ! End Modifications
 !------------------------------------------------------------------------------
 
 USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMCT0   , ONLY : LNHDYN, NUNDEFLD, LSLPHY
-USE YOMDYNA  , ONLY : LRDBBC, LNHX, LPC_CHEAP, LSLINLC1
+USE YOMDYNA  , ONLY : LRDBBC, LNHX, LPC_CHEAP
 USE YOM_YGFL , ONLY : YGFL
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 
@@ -69,7 +65,6 @@ INTEGER(KIND=JPIM),INTENT(OUT)   :: KGPPCF_PD
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KGPPCF_VD
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KGPPCF_SP
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KGPPCF_CP
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KGPPCF_CPSI
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KGPPCF_NHX
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KGPPCF_UP
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KGPPCF_VP
@@ -103,7 +98,6 @@ KGPPCF_PD       = IDEFAULT
 KGPPCF_VD       = IDEFAULT
 KGPPCF_SP       = IDEFAULT
 KGPPCF_CP       = IDEFAULT
-KGPPCF_CPSI     = IDEFAULT
 KGPPCF_NHX      = IDEFAULT
 KGPPCF_UP       = IDEFAULT
 KGPPCF_VP       = IDEFAULT
@@ -125,10 +119,6 @@ IF( LPC_CHEAP ) THEN
   KGPPCF_SP= ITMP;    ITMP = ITMP + NFLEVG
   KGPPCF_CP= ITMP;    ITMP = ITMP + NFLEVG
   KFGPPC = KFGPPC+5*NFLEVG
-  IF (LSLINLC1) THEN
-    KGPPCF_CPSI= ITMP;    ITMP = ITMP + NFLEVG
-    KFGPPC = KFGPPC+NFLEVG
-  ENDIF
 
   IF( LSLPHY ) THEN
     ! GFL provisionally put here (to be put in GFL(PC) later).

@@ -30,11 +30,15 @@
  /
  &NAERCLI
  /
+ &NAETLDIAG
+ /
  &NAEVOL
  /
  &NAIMPO
  /
  &NALORI
+ /
+ &NAMAERDET
  /
  &NAMAFN
    GFP_CCP%IBITS=16,
@@ -160,6 +164,8 @@
  &NAMCOK
  /
  &NAMCOM
+ /
+ &NAMCOMPO
  /
  &NAMCOSJO
  /
@@ -298,6 +304,7 @@
    NPOSTS(31)=-96,
    NPOSTS(32)=-102,
    LNHDYN=.TRUE.,
+   LGRIB_API=.FALSE.,
    NUNDEFLD=-99999999,
  /
  &NAMCT1
@@ -761,6 +768,8 @@
    RMCUFI(1)=10800.,
    RMCUFI(2)=21600.,
  /
+ &NAMMETHOX
+ /
  &NAMMKODB
  /
  &NAMMODERR
@@ -901,8 +910,6 @@
  /
  &NAMPHYDS
  /
- &NAMPONG
- /
  &NAMPPC
  /
  &NAMPPVI
@@ -949,6 +956,8 @@
  &NAMSIMPHL
  /
  &NAMSPNG
+ /
+ &NAMSPP
  /
  &NAMSPSDT
  /

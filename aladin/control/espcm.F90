@@ -43,17 +43,6 @@ SUBROUTINE ESPCM(YDGEOMETRY,CDCONF,LDESPCL,LDIAU,KCPLSPEC2,KCPLSPEC2V,YDLAP,YDLE
 
 !     Modifications.
 !     --------------
-!        P. Smolikova 02-09-30 : variable d4 in NH
-!        R. El Khatib : 03-04-17 Harmonization espos/spos
-!        A. Bogatchev : 03-05-01 B-level - no modification
-!        A. Bogatchev : 03-09-24 Introducing GFL structure
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        A.Bogatchev   07-Oct-2004 removed "INTERFACE END INTEFACE" 
-!                                  for aladin routines
-!        K.Yessad     : Feb 2005: split ESPC into ESPCHOR,ESPCSI,ESPNHSI
-!        M.Janousek   : Sep 2005: replacement of ETRMTOS/ETRSTOM by TRMTOS/TRSTOM
-!        K. YESSAD: (Aug 2005). SI scheme in ALADIN done like in ARPEGE.
-!        F. Taillefer : Apr 2006: replacement of ESPOS by SPOS
 !        03-Dec-2007 K. Yessad     Phi-gw NH model.
 !        I. Santos, I. Martinez: (Mar 2010). Variable map factor for RTM.
 !        K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
@@ -68,6 +57,7 @@ SUBROUTINE ESPCM(YDGEOMETRY,CDCONF,LDESPCL,LDIAU,KCPLSPEC2,KCPLSPEC2V,YDLAP,YDLE
 !        P. Brousseau (Apr 2014) : IAU
 !        B. Bochenek (Apr 2015): Phasing: move some variables.
 !        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+!        K. Yessad (Dec 2016): Prune obsolete options.
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -77,7 +67,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : LR3D     ,LNHDYN
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDIMF  , ONLY : YRDIMF
-USE YOMDYNA  , ONLY : LNH_PDVD ,LNH_GEOGW, LGRADSP
+USE YOMDYNA  , ONLY : LNH_PDVD, LGRADSP
 USE YOMDYN   , ONLY : YRDYN
 USE YEMDYN   , ONLY : YREDYN
 USE YOMMP0   , ONLY : MYSETN, MYSETV
@@ -159,7 +149,6 @@ REAL(KIND=JPRB),POINTER :: SPNUDVOR, SPNUDDIV, SPNUDT, SPNUDQ, SPNUDSP, RNUTENC
 #include "espcsi.intfb.h"
 #include "espiau.intfb.h"
 #include "espnhsi.intfb.h"
-#include "espnhsi_geogw.intfb.h"
 #include "trmtos.intfb.h"
 #include "trstom.intfb.h"
 #include "espfilt.intfb.h"
@@ -256,9 +245,6 @@ IF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
             CALL ESPNHSI(YDGEOMETRY,YDLAP,YDLEP,IM,JMLOCF,ISTA,IEND,LLONEM,&
              & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPSPDG,ZSPSVDG,&
              & ZSPTNDSI_VORG,ZSPTNDSI_DIVG,ZSPTNDSI_TG,ZSPTNDSI_SPDG,ZSPTNDSI_SVDG)
-          ELSEIF (LNH_GEOGW) THEN
-            CALL ESPNHSI_GEOGW(YDGEOMETRY,YDLAP,YDLEP,IM,JMLOCF,ISTA,IEND,LLONEM,&
-             & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPSPDG,ZSPSVDG)
           ENDIF
         ELSE
           CALL ESPCSI(YDGEOMETRY,YDLAP,YDLEP,IM,JMLOCF,ISTA,IEND,LLONEM,ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,&
@@ -285,9 +271,6 @@ IF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
               CALL ESPNHSI(YDGEOMETRY,YDLAP,YDLEP,IM,IMLOC,JSTA,IEND,LLONEM,&
                & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPSPDG,ZSPSVDG,&
                & ZSPTNDSI_VORG,ZSPTNDSI_DIVG,ZSPTNDSI_TG,ZSPTNDSI_SPDG,ZSPTNDSI_SVDG)
-            ELSEIF (LNH_GEOGW) THEN
-              CALL ESPNHSI_GEOGW(YDGEOMETRY,YDLAP,YDLEP,IM,IMLOC,JSTA,IEND,LLONEM,&
-               & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPSPDG,ZSPSVDG)  
             ENDIF
           ELSE
             CALL ESPCSI(YDGEOMETRY,YDLAP,YDLEP,IM,IMLOC,JSTA,IEND,LLONEM,ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,&

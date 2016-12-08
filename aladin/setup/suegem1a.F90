@@ -36,25 +36,19 @@ SUBROUTINE SUEGEM1A(YDGEOMETRY)
 
 !     Modifications.
 !     --------------
-!      C. Fischer & J.D. Gril 02-04-16 : Improve new EGGX calls
-!      O.Spaniel    : 03-04-15 cleaning-a same named entity from modules
-!      R. El Khatib : 04-08-06 Initialize RNLGINC
-!      J-D Gril : 04-11-16  calls modif. for Mercator Rotated/tilted
-!      S. Ivatek-Sahdan : 04-12-03 Initialization of ERPK for LAT-LON e923
-!      F. Bouyssel 05-03-01: REFLRHC
-!      J-D Gril : 06-01-31 Initialization at 0,0 of ELAT0,ELON0 for latlon Clim Files
 !      K. Yessad (Dec 2011): renaming into SUEGEM1A; make it the mirror of SUGEM1A.
 !      D. Degrauwe  : Feb 2012 alternative extension zone (E')
 !      K. Yessad (July 2012): namelist variables in SUEGEM_NAML.
 !      B. Bochenek (Apr 2015): Phasing: move some variables.
 !      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+!      K. Yessad (Dec 2016): Prune obsolete options.
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : LALLOPR  ,LRETCFOU, LWRTCFOU
+USE YOMCT0   , ONLY : LALLOPR
 USE YOMMP0   , ONLY : LOUTPUT  ,NPRINTLEV
 USE YOMLUN   , ONLY : NULOUT
 
@@ -86,10 +80,6 @@ IISMAX = NMSMAX
 
 ALLOCATE(YDGEOMETRY%YRGEM%NMEN   (NDGSAG:NDGENG))
 IF(LLP)WRITE(NULOUT,9) 'NMEN     ',SIZE(YDGEOMETRY%YRGEM%NMEN     ),SHAPE(YDGEOMETRY%YRGEM%NMEN     )
-IF (LRETCFOU.OR.LWRTCFOU) THEN
-  ALLOCATE(YDGEOMETRY%YRGEM%NMENTC (NDGSAG:NDGENG))
-  IF(LLP)WRITE(NULOUT,9) 'NMENTC   ',SIZE(YDGEOMETRY%YRGEM%NMENTC   ),SHAPE(YDGEOMETRY%YRGEM%NMENTC   )
-ENDIF
 ALLOCATE(YDGEOMETRY%YRGEM%NMENG  (NDGSAG:NDGENG))
 IF(LLP)WRITE(NULOUT,9) 'NMENG    ',SIZE(YDGEOMETRY%YRGEM%NMENG    ),SHAPE(YDGEOMETRY%YRGEM%NMENG    )
 ALLOCATE(YDGEOMETRY%YRGEM%NDGLU  (0:IISMAX))

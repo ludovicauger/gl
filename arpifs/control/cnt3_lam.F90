@@ -11,6 +11,10 @@ SUBROUTINE CNT3_LAM (YDGEOMETRY, YDFIELDS, YDMTRAJ, YDVARBC)
 !      Philippe Marguinaud *METEO-FRANCE*
 !      Original : 15-04-2016
 
+!     Modifications. 
+!     --------------
+!      K. Yessad (Dec 2016): Prune obsolete options.
+!      -----------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE FIELDS_MOD , ONLY : FIELDS
@@ -36,11 +40,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "elsac.intfb.h"
 #include "sueqlimsat.intfb.h"
 #include "suiauinif.intfb.h"
-#include "supong.intfb.h"
 #include "swap73.intfb.h"
 
 !      -----------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CNT3_LAM',0,ZHOOK_HANDLE)
+!      -----------------------------------------------------------
 
 !*     3.2   LAM geometry
   
@@ -59,14 +63,9 @@ IF (NCONF/100 == 0.OR.NCONF/100 == 2.OR.NCONF == 801.OR.&
   IF(LTEST.AND.NCONF == 801) CALL SWAP73(YDGEOMETRY)
 ENDIF
 
-IF (LEQLIMSAT) CALL SUEQLIMSAT(YDGEOMETRY,YDFIELDS%YRGFL,YDMTRAJ%YRGFL5,&
-                              &YDFIELDS%YRSPEC)
+IF (LEQLIMSAT) CALL SUEQLIMSAT(YDGEOMETRY,YDFIELDS%YRGFL,YDMTRAJ%YRGFL5,YDFIELDS%YRSPEC)
   
-! * sponge setup:
-IF ( YDGEOMETRY%YRDIMV%NFLEVG > 1 ) THEN
-  CALL SUPONG (YDGEOMETRY)
-ENDIF
-  
+!      -----------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CNT3_LAM',1,ZHOOK_HANDLE)
 END SUBROUTINE CNT3_LAM
 

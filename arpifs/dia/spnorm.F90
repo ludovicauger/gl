@@ -32,15 +32,12 @@ SUBROUTINE SPNORM(YDGEOMETRY,YDSP)
 
 !     Modifications.
 !     --------------
-!   R. El Khatib : 03-05-19 Aladin B-level distribution
-!   M.Hamrud      01-Oct-2003 CY28 Cleaning
-!   L.Isaksen     01-Feb-2005 Make it work for SPA3JB/SPA2JB arrays
-!   K.Yessad : Apr 2005 Update the printings for NH model, + bugfix.
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad   : Sept 2010 : simplify modularisation.
 !   J.Hague     : Aug: 2013 : added YDSP for OOPS
 !   T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !   K. Yessad (July 2014): Move some variables.
+!   K. Yessad (Dec 2016): Prune obsolete options.
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -477,20 +474,12 @@ IF (MYPROC == IOMASTER) THEN
       CLSPD='  LOG(PRE/PREHYD)    '
     ELSEIF (NPDVAR == 2 .AND. LRWSDLR) THEN
       CLSPD='  LOG(PRE/PRESIM)    '
-    ELSEIF (NPDVAR == 3) THEN
-      CLSPD='  PHI - B PHIS       '
-    ELSEIF (NPDVAR == 4) THEN
-      CLSPD='  PHI                '
     ENDIF
 
     IF (NVDVAR == 3) THEN
       CLSVD='  VERT  DIVERGENCE   '
     ELSEIF (NVDVAR == 4) THEN
       CLSVD='  d4 = VERT DIV + X  '
-    ELSEIF (NVDVAR == 5) THEN
-      CLSVD='  gw - B gw_s        '
-    ELSEIF (NVDVAR == 6) THEN
-      CLSVD='  gw                 '
     ENDIF
 
     IF(LLPRTAV) THEN
@@ -748,10 +737,6 @@ IF (MYPROC == IOMASTER) THEN
           CLNSPD=' LOG(PRE/PREHYD) SPECTRUM     '
         ELSEIF (NPDVAR == 2 .AND. LRWSDLR) THEN
           CLNSPD=' LOG(PRE/PRESIM) SPECTRUM     '
-        ELSEIF (NPDVAR == 3) THEN
-          CLNSPD=' PHI-B*PHIS SPECTRUM '
-        ELSEIF (NPDVAR == 4) THEN
-          CLNSPD=' PHI SPECTRUM     '
         ENDIF
         WRITE(NULOUT,'(A)') CLNSPD
         CLVAR='NSPD'
@@ -761,10 +746,6 @@ IF (MYPROC == IOMASTER) THEN
           CLNSVD=' VERT DIVERGENCE SPECTRUM     '
         ELSEIF (NVDVAR == 4) THEN
           CLNSVD=' (d4 = VERT DIV + X) SPECTRUM '
-        ELSEIF (NVDVAR == 5) THEN
-          CLNSVD=' (gw - B*gw_s) SPECTRUM       '
-        ELSEIF (NVDVAR == 6) THEN
-          CLNSVD=' (gw) SPECTRUM                '
         ENDIF
         WRITE(NULOUT,'(A)') CLNSVD
         CLVAR='NSVD'
@@ -826,10 +807,6 @@ IF (MYPROC == IOMASTER) THEN
           CLNSPD=' LOG(PRE/PREHYD) SPECTRUM     '
         ELSEIF (NPDVAR == 2 .AND. LRWSDLR) THEN
           CLNSPD=' LOG(PRE/PRESIM) SPECTRUM     '
-        ELSEIF (NPDVAR == 3) THEN
-          CLNSPD=' PHI-B*PHIS SPECTRUM '
-        ELSEIF (NPDVAR == 4) THEN
-          CLNSPD=' PHI SPECTRUM     '
         ENDIF
         WRITE(NULOUT,'(A)') CLNSPD
         CLVAR='MSPD'
@@ -839,10 +816,6 @@ IF (MYPROC == IOMASTER) THEN
           CLNSVD=' VERT DIVERGENCE SPECTRUM     '
         ELSEIF (NVDVAR == 4) THEN
           CLNSVD=' (d4 = VERT DIV + X) SPECTRUM '
-        ELSEIF (NVDVAR == 5) THEN
-          CLNSVD=' (gw - B*gw_s) SPECTRUM       '
-        ELSEIF (NVDVAR == 6) THEN
-          CLNSVD=' (gw) SPECTRUM                '
         ENDIF
         WRITE(NULOUT,'(A)') CLNSVD
         CLVAR='MSVD'

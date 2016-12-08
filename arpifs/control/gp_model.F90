@@ -34,31 +34,6 @@ SUBROUTINE GP_MODEL(YDGEOMETRY,YDFIELDS,CDCONF,LD_DFISTEP,PTRAJEC,KL0,PLSCAW,PSL
 
 ! Modifications
 ! -------------
-!   J.Vivoda (03-2002) PC schemes for NH dynamics (LPC_XXXX keys)
-!   K. YESSAD (10-2002): option lwrtcfou=T: allow to store a temporal
-!    average of transmission coefficients + cleanings.
-!   P.Smolikova 02-09-30 : variable d4 in NH (GPPAUX etc.)
-!   R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
-!   Modified 02-10-01 G.Mozdzynski: support for radiation on-demand comms
-!   C. Fischer   03-07-16: gppaux -> gmv or zslbuf2aux and zgt1aux -> gmvt1
-!   K. YESSAD (04-2003): bug correction for CALL_SL.
-!   G. Hello (11-2003): initialization of ZSLBUF to zero.
-!   M. Tudor (10-2003): GFLPT
-!   01-Oct-2003 M. Hamrud  CY28 Cleaning
-!     Modified 04-01-21 C.Temperton: bugfixes for SWE.
-!     M.Hortal   01-12-2003  Introduce the possibility of extra-fields coming from the dynamics
-!     D.Salmond  02-Apr-2004 Rain Assimilation
-!   10-Jun-2004 J. Masek   NH cleaning (LPC_NOTR, LFULLIMP)
-!   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme.
-!   29-Jul-2004 R. El Khatib  Security with NRADFR
-!   06-Dec-2004 J. Hague  Load Balancing for Rain Assimilation
-!   17-Feb-2005 J. Hague  Multiple Helpers for Load balancing
-!   15-Feb-2006 R. Zaaboul  Remove call to SURFEXT
-!   22-Nov-2005 D.Salmond & M.Hortal   Mods for coarser/finer physics
-!   22-Nov-2005 J. Hague   Clean Load balancing
-!   03-03-2006  R.Brozkova set T1 arrays to zero for security (extension zone problem)
-!   05-04-2006  M. Jidane : CY31 Phasing
-!   01-08-2006  D. Salmond : 4D-Var rain assimilation
 !   06-Feb-2007 A.Geer   Call 1DVAR rain during final analysis trajectory to get TBs
 !   04-Jun-2007 M. Jidane  : Fix NSLCORE bug
 !   25-Apr-2008 A. Geer    : Mutilple sensor 4D-Var rain assimilation
@@ -93,6 +68,7 @@ SUBROUTINE GP_MODEL(YDGEOMETRY,YDFIELDS,CDCONF,LD_DFISTEP,PTRAJEC,KL0,PLSCAW,PSL
 !   T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !   2013-11, J. Masek: Passing intermittency arrays for ACRANEB2.
 !   K. Yessad (July 2014): Move some variables.
+!   K. Yessad (Dec 2016): Prune obsolete options.
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -101,7 +77,7 @@ USE FIELDS_MOD , ONLY : FIELDS
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMVAR   , ONLY : NUPTRA, MUPTRA
-USE YOMCT0   , ONLY : LSLAG, LRETCFOU, LWRTCFOU, NCONF, LR2D, LELAM, LSLPHY,&
+USE YOMCT0   , ONLY : LSLAG, NCONF, LR2D, LELAM, LSLPHY,&
  & LCANARI, LTWOTL, LSCREEN, LIFSTRAJ, LIFSMIN, LECMWF,&
  & NOPT_MEMORY
 USE YOMRIP   , ONLY : YRRIP
@@ -171,7 +147,7 @@ INTEGER(KIND=JPIM) :: IBL,ICEND,JKGLO,JROF,IGPCOMP
 INTEGER(KIND=JPIM) :: IVSEPC(YDGEOMETRY%YRDIM%NGPBLKS), IVSEPL(YDGEOMETRY%YRDIM%NGPBLKS)
 INTEGER(KIND=JPIM) :: IDUMARR(2)
 
-LOGICAL :: LLINC,LLRETCFOU,LLWRTCFOU0
+LOGICAL :: LLINC
 LOGICAL :: LL_CALLRADDRV
 LOGICAL :: LL_CALL_SL
 LOGICAL :: LLCONFX
@@ -309,13 +285,6 @@ ELSE
   IGPCOMP=MIN(NGPTOT,NGPTOT_CAP)
 ENDIF
 
-LLRETCFOU = (.NOT.LAGPHY).AND.(CDCONF(3:3) == 'A'.OR.CDCONF(2:2) == 'E')&
- & .AND.LRETCFOU
-LLWRTCFOU0 = (.NOT.LAGPHY).AND.(CDCONF(3:3) == 'A')&
- & .AND.(CDCONF(4:4) == 'A')&
- & .AND.(.NOT.(LPC_FULL.AND. NCURRENT_ITER > 0))&
- & .AND.(NSTEP >= 1 .AND. NSTEP <= NSTOP-1).AND.LWRTCFOU
-
 IF (CDCONF(3:3) == 'A'.OR.CDCONF(3:3) == 'B'.OR.CDCONF(3:3) == '1') THEN
   IF(NUMFLDS>0.AND..NOT.ALLOCATED(YDGFL%GFL)) THEN
     CALL ABOR1('GP_MODEL: GFL NOT ALLOCATED')
@@ -447,7 +416,7 @@ IF(.NOT.LECMWF .AND. LCUCONV_CA) CALL CUCONVCA(YDGEOMETRY,YDGMV,NSTEP)
 IF (.NOT.LR2D) THEN
 
   CALL CPG_DRV(YDGEOMETRY,YDGMV,YDSURF,&
-   & CDCONF(4:4),LD_DFISTEP,YRSL,LLRETCFOU,LLWRTCFOU0,&
+   & CDCONF(4:4),LD_DFISTEP,YRSL,&
    & IGPCOMP,GFLSLP,SAVTEND,GMVTNDHD_DDH,GFLTNDHD_DDH,YSPPT%YGPSDT(1)%GP2D,SD_PF,&
    & GMV,GMVS,GFL,GFLPC,GFLPT,&
    & SP_SB,SP_SG,SP_RR,SD_VF,SD_VP,SD_VV,SD_VH,SD_VK,SD_VA,SD_VC,&

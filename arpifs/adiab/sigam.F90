@@ -47,21 +47,20 @@ SUBROUTINE SIGAM(YDGEOMETRY,KLEV,KLON,PD,PT,PSP,KNLON,KFLEVG)
 
 !     Modifications.
 !     --------------
-!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      Modified : 09-Oct-2007 by K. YESSAD: possibility to have a specific
 !                 value of LVERTFE in the SI linear model.
 !      F. Vana + NEC 28-Apr-2009: OpenMP
 !      P. Smolikova and J. Vivoda (Oct 2013): new options for VFE-NH
 !      G. Mozdzynski Oct 2012: OpenMP optimization
+!      K. Yessad (Dec 2016): Prune obsolete options.
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : LNHDYN
 USE YOMCST   , ONLY : RD
 USE YOMDYN   , ONLY : YRDYN
-USE YOMCVER  , ONLY : LVERTFE, LRNHC1, LVFE_INTB
+USE YOMCVER  , ONLY : LVERTFE, LVFE_INTB
 
 !     ------------------------------------------------------------------
 
@@ -81,7 +80,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSP(KNLON)
 REAL(KIND=JPRB) :: ZSPHI(KNLON,0:KFLEVG), ZOUT(KNLON,0:KFLEVG)
 REAL(KIND=JPRB) :: ZIN  (KNLON,0:KFLEVG+1)
 REAL(KIND=JPRB) :: ZSPHIX(0:KFLEVG,KNLON)
-LOGICAL :: LLVFE
 INTEGER(KIND=JPIM) :: IDT, JLEV, JLON
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -104,13 +102,7 @@ ASSOCIATE(SIALPH=>YRDYN%SIALPH, SILNPR=>YRDYN%SILNPR, SIRPRG=>YRDYN%SIRPRG)
 !*       1.    SUM GEOPOTENTIAL, COMPUTES P AND PUT IT IN PD.
 !              ----------------------------------------------
 
-IF(LNHDYN.AND.LRNHC1) THEN
-  LLVFE=.FALSE.
-ELSE
-  LLVFE=LVERTFE
-ENDIF
-
-IF(LLVFE) THEN
+IF(LVERTFE) THEN
 
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JLEV,JLON,IDT)
   DO JLON=1,KNLON

@@ -31,15 +31,8 @@ SUBROUTINE SPNH_CONV_NHVAR(YDGEOMETRY,LDMODEL_TO_FILE,YDSP)
 
 ! Modifications
 ! -------------
-!   31-Mar-2002 P. Smolikova  option NVDVAR=4
-!   31-Jan-2003 P. Smolikova  cleaning, bf in GNHX calls
-!   19-Sep-2003 G. Hello      cleaning and use of pointers
-!   01-Oct-2003 M. Hamrud     CY28 Cleaning
-!   23-Mar-2004 G. Hello      Bug correction in file to model part
-!   03-Jun-2004 J. Masek      NH cleaning (NPDVAR, NVDVAR)
-!   25-Nov-2004 Y. Seity      new arguments to GNHX for R and CP calc.
-!   27-Jan-2005 K. Yessad     GNHPDVDCONV-> SPNH_CONV_NHVAR + modularisation
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   K. Yessad (Dec 2016): Prune obsolete options.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -48,7 +41,7 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LNHDYN, LELAM
 USE YOMDIMF  , ONLY : YRDIMF
-USE YOMDYNA  , ONLY : NVDVAR, LNH_PDVD, LNH_GEOGW
+USE YOMDYNA  , ONLY : NVDVAR, LNH_PDVD
 USE YOMLUN   , ONLY : NULOUT
 USE YOM_YGFL , ONLY : YGFL
 USE SPECTRAL_FIELDS_DATA, ONLY: SPECTRAL_FIELD
@@ -99,7 +92,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "etransdir_nhconv.intfb.h"
 #include "etransinv_nhconv.intfb.h"
 #include "gnh_conv_nhvar.intfb.h"
-#include "gnh_conv_nhvar_geogw.intfb.h"
 #include "transdir_nhconv.intfb.h"
 #include "transinv_nhconv.intfb.h"
 
@@ -155,9 +147,6 @@ IF (LNH_PDVD) THEN
   CALL GNH_CONV_NHVAR(YDGEOMETRY,LDMODEL_TO_FILE,&
    & ZU,ZV,ZT,ZTL,ZTM,ZPD,ZPDL,ZPDM,ZVD,ZSP,ZSPL,ZSPM,&
    & ZQ,ZQL,ZQM,ZL,ZLL,ZLM,ZI,ZIL,ZIM,ZR,ZS,ZG,ZNHX)
-ELSEIF (LNH_GEOGW) THEN
-  CALL GNH_CONV_NHVAR_GEOGW(YDGEOMETRY,LDMODEL_TO_FILE,&
-   & ZU,ZV,ZT,ZTL,ZTM,ZPD,ZVD,ZSP,ZQ,ZQL,ZQM,ZL,ZI,ZR,ZS,ZG)
 ENDIF
 
 !------------------------------------------------------------------------------

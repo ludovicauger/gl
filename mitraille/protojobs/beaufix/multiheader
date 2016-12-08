@@ -1,5 +1,5 @@
 #!/bin/bash
-#SBATCH -p normal32
+#SBATCH -p normal64
 #SBATCH -J jobnameseqn
 #SBATCH -N nb_nodes
 #SBATCH -n nb_procs

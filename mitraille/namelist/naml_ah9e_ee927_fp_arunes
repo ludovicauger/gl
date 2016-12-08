@@ -27,11 +27,15 @@
  /
  &NAERCLI
  /
+ &NAETLDIAG
+ /
  &NAEVOL
  /
  &NAIMPO
  /
  &NALORI
+ /
+ &NAMAERDET
  /
  &NAMAFN
    TFP_U%CLNAME='WIND.U.PHYS',
@@ -85,6 +89,8 @@
  /
  &NAMCOM
  /
+ &NAMCOMPO
+ /
  &NAMCOSJO
  /
  &NAMCT0
@@ -93,6 +99,7 @@
    NFPOS=2,
    LALLOPR=.FALSE.,
    LSPRT=.TRUE.,
+   LGRIB_API=.FALSE.,
    NUNDEFLD=-99999999,
  /
  &NAMCT1
@@ -447,6 +454,8 @@
  /
  &NAMMCUF
  /
+ &NAMMETHOX
+ /
  &NAMMKODB
  /
  &NAMMODERR
@@ -511,8 +520,6 @@
  /
  &NAMPHYDS
  /
- &NAMPONG
- /
  &NAMPPC
  /
  &NAMPPVI
@@ -561,6 +568,8 @@
  &NAMSIMPHL
  /
  &NAMSPNG
+ /
+ &NAMSPP
  /
  &NAMSPSDT
  /

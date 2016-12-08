@@ -58,12 +58,10 @@ SUBROUTINE GNHGW2SVD(&
 
 ! Modifications
 ! -------------
-!   01-Oct-2003 M. Hamrud  CY28 Cleaning
-!   03-Jun-2004 J. Masek   NH cleaning (NPDVAR, NVDVAR)
-!   25-Jan-2005 K. Yessad  Cleanings, more modularisation.
 !   09-Oct-2007 J. Vivoda and K. Yessad  VFE in NH model
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad (Dec 2011): Use GPHPRE.
+!   K. Yessad (Dec 2016): Prune obsolete options.
 ! End Modifications
 !------------------------------------------------------------------
 
@@ -71,7 +69,7 @@ USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCST   , ONLY : RD
-USE YOMDYNA  , ONLY : LNH_GEOGW, LRWSDLR2
+USE YOMDYNA  , ONLY : LRWSDLR2
 USE YOMCVER  , ONLY : LVERTFE, LVFE_GW, LVFE_DERIB
 USE INTDYN_MOD,ONLY : YYTXYB
 USE PAR_RDLR , ONLY : JP_RSAH, JP_RSAF, JP_DIMR
@@ -172,10 +170,6 @@ IF (PRESENT(PLNPR).AND.PRESENT(PDEP).AND.PRESENT(PREF)) THEN
 ELSE
 
   ! * Do calculations for ZXYB(.,.,YYTXYB%M_LNPR), ZPDEP, ZPREF:
-
-  IF (LNH_GEOGW) THEN
-    CALL ABOR1('GNHGW2SVD: Arg PLNPR,PDEP,PREF for Phi-gw NH model')
-  ENDIF
 
   ! convert ln(prehyds) to prehyds
   DO JROF=KST,KEND

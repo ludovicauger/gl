@@ -27,11 +27,15 @@
  /
  &NAERCLI
  /
+ &NAETLDIAG
+ /
  &NAEVOL
  /
  &NAIMPO
  /
  &NALORI
+ /
+ &NAMAERDET
  /
  &NAMAFN
  /
@@ -78,9 +82,12 @@
  /
  &NAMCOM
  /
+ &NAMCOMPO
+ /
  &NAMCOSJO
  /
  &NAMCT0
+   LGRIB_API=.FALSE.,
    NUNDEFLD=-99999999,
  /
  &NAMCT1
@@ -206,6 +213,8 @@
  /
  &NAMMCUF
  /
+ &NAMMETHOX
+ /
  &NAMMKODB
  /
  &NAMMODERR
@@ -259,8 +268,6 @@
  &NAMPHY3
  /
  &NAMPHYDS
- /
- &NAMPONG
  /
  &NAMPPC
  /
@@ -705,6 +712,8 @@
  &NAMSIMPHL
  /
  &NAMSPNG
+ /
+ &NAMSPP
  /
  &NAMSPSDT
  /

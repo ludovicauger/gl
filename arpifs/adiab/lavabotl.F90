@@ -49,15 +49,13 @@ SUBROUTINE LAVABOTL(YDGEOMETRY,KST,KPROF,LD2TLFF1,PB15,PB1)
 !     Author.
 !     -------
 !        C. Temperton (ECMWF)
+!        Original : 99/07/21
 
 !     Modifications.
 !     --------------
-!        Original : 99/07/21
-!        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!        R. El Khatib : 01-08-07 Pruning options
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K. Yessad Aug 2008: rationalisation of dummy argument interfaces
 !        F. Vana  09-Jan-2014 : commented out the LSLPHY code 
+!        K. Yessad (Dec 2016): Prune obsolete options.
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -161,7 +159,7 @@ ENDIF
 IF (NVLAG == 2.OR.NVLAG == 3) THEN
   PB15(KST:KPROF,MSLB1C95)=0.0_JPRB
   PB15(KST:KPROF,MSLB1C95+NFLEVG+1)=0.0_JPRB
-  ! case (LSLINLC1.OR.LSLINLC2): not yet coded.
+  ! case (LSLINLC2): not yet coded.
 ENDIF
 
 ! * P[X]LP95 for [X]=U,V,T,advected GFL: not yet coded.
@@ -220,7 +218,7 @@ ENDIF
 IF (NVLAG == 2.OR.NVLAG == 3) THEN
   PB1(KST:KPROF,MSLB1C9)=0.0_JPRB
   PB1(KST:KPROF,MSLB1C9+NFLEVG+1)=0.0_JPRB
-  ! case (LSLINLC1.OR.LSLINLC2): not yet coded.
+  ! case (LSLINLC2): not yet coded.
 ENDIF
 
 !! * P[X]LP9 for [X]=U,V,T,advected GFL:

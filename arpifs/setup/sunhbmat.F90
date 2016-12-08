@@ -82,16 +82,15 @@ SUBROUTINE SUNHBMAT(YDGEOMETRY)
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad (Feb 2012): use RBTS2.
 !   P. Smolikova (Nov 2013): bugfix to compute TTstar when constraint C2 is not matched.
+!   K. Yessad (Dec 2016): Prune obsolete options.
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
-USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDYNA  , ONLY : NDLNPR   ,LNH_PDVD
 USE YOMDYN   , ONLY : YRDYN
 USE YOMCST   , ONLY : RG, RD, RCPD, RCVD
-USE YOMCVER  , ONLY : LRNHC1
 USE YOMVERT  , ONLY : VP00,TOPPRES
 
 !     ------------------------------------------------------------------
@@ -241,7 +240,7 @@ ENDDO
 !*       4.    COMPUTES THE MATRIX SIB.
 !              ------------------------
 
-LLNH_NOC1C2=LNH_PDVD.AND.(.NOT.(NDLNPR == 1)).AND.(.NOT.LRNHC1)
+LLNH_NOC1C2=LNH_PDVD.AND.(.NOT.(NDLNPR == 1))
 
 ! * Calculation of TTstar:
 IF (LLNH_NOC1C2) THEN

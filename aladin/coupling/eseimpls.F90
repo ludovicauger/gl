@@ -38,9 +38,6 @@ SUBROUTINE ESEIMPLS(YDGEOMETRY,KDIM,PGM,PGT3GMV,PGT3GMVS)
 
 !     Modifications.
 !     --------------
-!      M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      J.Vivoda and K. Yessad 15-May-2006: bug correction + cleanings
-!      Y.Seity 26-Sept.-2006 : OMP from NEC
 !      K. Yessad (Aug 2009): cleaning
 !      I. Santos and I. Martinez (Mar 2010): RTM variable map factor.
 !      K. Yessad (May 2010): gather some non externalisable code.
@@ -50,6 +47,7 @@ SUBROUTINE ESEIMPLS(YDGEOMETRY,KDIM,PGM,PGT3GMV,PGT3GMVS)
 !      B. Bochenek (Apr 2015): Phasing: move some variables.
 !      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !      M. Hortal (Dec 2014): specify the first dimension of all fields.
+!      K. Yessad (Dec 2016): Prune obsolete options.
 !----------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -57,12 +55,11 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : LNHDYN
-USE YOMDYNA  , ONLY : LNH_PDVD ,LNH_GEOGW
+USE YOMDYNA  , ONLY : LNH_PDVD
 USE YOMDYN   , ONLY : YRDYN
 USE YOMCST   , ONLY : RG       ,RD
 USE YEMDYN   , ONLY : YREDYN
 USE ELBC0C_MOD,ONLY : YRELBC0C
-USE YEMGEOLBC, ONLY : YRGEOLBC
 USE YOMRIP   , ONLY : YRRIP
 
 !---------------------------------------------------------------------- 
@@ -101,7 +98,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !---------------------------------------------------------------------- 
 
-#include "abor1.intfb.h"
 #include "siseve.intfb.h"
 #include "sidd.intfb.h"
 #include "sigam.intfb.h"
@@ -179,12 +175,6 @@ IF(LNHDYN.AND.LNH_PDVD) THEN
   CALL SIDD(YDGEOMETRY,KDIM,1,ZSIDM(ISTART,1),ZSIVD(ISTART,1),&
    & ZSIPDM(ISTART,1),ZSITM(ISTART,1),ZSISPM(ISTART),IPROFS)
   CALL SISEVE(YDGEOMETRY,KDIM,1,ZSIPD9(ISTART,1),ZSIVD(ISTART,1),IPROFS)
-
-ELSEIF(LNHDYN.AND.LNH_GEOGW) THEN
-
-  ! not yet coded, must match parts 5.2 and 6.2 of CPEULDYN
-  ! (piece of code calling SITNU and SIVDERI).
-  CALL ABOR1(' ESEIMPLS: case LNHDYN.AND.LNH_GEOGW not coded.')
 
 ELSE
 

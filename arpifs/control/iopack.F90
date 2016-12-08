@@ -36,11 +36,6 @@ SUBROUTINE IOPACK(YDGEOMETRY,YDFIELDS,YDGFL5,CDCONF, PTRAJEC)
 
 !     Modifications.
 !     --------------
-!      K. YESSAD (10-2002): option lwrtcfou=T: allow to store a temporal
-!       average of transmission coefficients.
-!      R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
-!      R. El Khatib : 03-04-18 Move aladin fullpos computations into stepo.
-!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      Y.Seity      11-Jan-2008 add surfex output files (LLS)
 !      A.Alias      07-Aug-2009 modify LLA/LLR/LLS for surfex output files ('L'/'Q')
 !      K. Yessad: Sep 2010 : simplify organigramme.
@@ -51,6 +46,7 @@ SUBROUTINE IOPACK(YDGEOMETRY,YDFIELDS,YDGFL5,CDCONF, PTRAJEC)
 !      K. Yessad (July 2014): Move some variables.
 !      O. Marsden  Aug 2016 : Remove use of SPA3
 !      R. El Khatib : 23-Aug-2016 lgrbop <=> larpegef
+!      K. Yessad (Dec 2016): Prune obsolete options.
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -58,7 +54,7 @@ USE FIELDS_MOD , ONLY : FIELDS
 USE YOMGFL   , ONLY : TGFL
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : LARPEGEF, NCONF, LFDBOP, LELAM, LWRTCFOU, LECFPOS
+USE YOMCT0   , ONLY : LARPEGEF, NCONF, LFDBOP, LELAM, LECFPOS
 USE YOMRIP   , ONLY : YRRIP
 USE YOMCT3   , ONLY : NSTEP
 USE YOMVRTL  , ONLY : LTLINT
@@ -81,7 +77,7 @@ TYPE(TRAJ_TYPE), OPTIONAL, INTENT(IN)    :: PTRAJEC
 INTEGER(KIND=JPIM) :: IOUTTYPE
 
 LOGICAL :: LL801, LLA, LLB, LLFDBOP,&
- & LLI, LLJ, LLL, LLR, LLS, LLT, LLV, LLW 
+ & LLI, LLJ, LLL, LLR, LLS, LLT, LLV
 CHARACTER(LEN=9) :: CLIOPACK
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -99,7 +95,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "wrmlppa.intfb.h"
 #include "wrmlpplg.intfb.h"
 #include "wrresf.intfb.h"
-#include "wrtcfou.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('IOPACK',0,ZHOOK_HANDLE)
@@ -116,7 +111,8 @@ CALL GSTATS(11,0)
 
 ! 39r1 still unused letters: C,G,H,N,O,P,X
 ! 40r1 currently unused letters: C,E,G,H,K,M,N,O,P,U,X,Y,Z
-IF (.NOT. ANY(SPREAD(CDCONF,1,13)==(/'A','B','D','F','I','J','L','Q','R','S','T','V','W'/))) THEN
+! cy44: currently unused letters: C,E,G,H,K,M,N,O,P,U,W,X,Y,Z
+IF (.NOT. ANY(SPREAD(CDCONF,1,12)==(/'A','B','D','F','I','J','L','Q','R','S','T','V'/))) THEN
   WRITE(0,*) "IOPACK: CDCONF=",CDCONF
   CALL ABOR1(' IOPACK: wrong value for CDCONF ')
 ENDIF
@@ -130,7 +126,6 @@ LLS  = CDCONF == 'S'.OR.CDCONF == 'Q'.OR.CDCONF == 'L'
 LLT  = CDCONF == 'T'
 LLL  = CDCONF == 'L'
 LLV  = CDCONF == 'V'
-LLW  = CDCONF == 'W'
 LL801=NSTEP == NSTOP.AND.NCONF == 801.AND..NOT.LTLINT
 
 IF(NCONF/100 == 1) THEN
@@ -254,16 +249,6 @@ ENDIF
 IF(NCONF/100 == 1) THEN
   LFDBOP=LLFDBOP
   NOUTTYPE=IOUTTYPE
-ENDIF
-
-!     ------------------------------------------------------------------
-
-!*       10.  WRITE DATA FOR SIMPLIFIED RADIATION SCHEME
-
-! * storage in Fourier coefficients.
-IF (LWRTCFOU.AND.NSTEP == NSTOP.AND.LLW) THEN
-  CALL WRTCFOU(YDGEOMETRY)
-  LWRTCFOU=.FALSE.
 ENDIF
 
 CALL GSTATS(11,1)

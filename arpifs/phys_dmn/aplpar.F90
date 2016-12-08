@@ -671,70 +671,6 @@ SUBROUTINE APLPAR(YDGEOMETRY,YDSURF, KIDIA , KFDIA  , KLON      ,&
 
 !     Modifications.
 !     --------------
-!     2001-02-02, E. Bazile Modified input of ACDROV (PFEVI).
-!     2001-08-01, R. El Khatib LGWD => call ACCOEFK to compute B.-V. frequency
-!     2001-08-07  R. El Khatib : Pruning options
-!     2001-08, J.M. Piriou / J.F Geleyn
-!      - New definition and use of the thermal mixing length.
-!     2001-11-27, J.M. Piriou
-!      - add grid-scale precipitation into energy input to deep convection (LSRCONT).
-!     2002-06-25 F. Bouyssel Pseudo-historical variables (PFPLCH,PFPLSH,PZAUXH)
-!     2002-03-30  Y.Bouteloup add PVO3ABC and LO3ABC (clim. ozone profiles)
-!     2002-10-29  J.M. Piriou: change definition of PQLI and PQICE:
-!       they become grid-size values.
-!     2002-09-03 E. Bazile and V.S. and A.B. new snow scheme LVGSN.
-!     2002-10-23  K. YESSAD: option lwrtcfou=T: allow to store a temporal
-!       average of transmission coefficients.
-!     2002-12-10 D. Banciu - Change number of arguments in ACCOEFK call.
-!       (phasage Y. Bouteloup)
-!     2003-04, M. Bellus: splitting of pseudo-historical array PNEBH
-!               into PPCCH, PTCCH, PSCCH, PBCCH, PPBLH + change of
-!               arguments in ACHMT, ACNEBT, ACNEBR, ACRADIN, ACNEBC
-!               and ACDRAC callings + general cleaning
-!     2003-10-01  M.Hamrud:  CY28 Cleaning
-!     2003-09   M. Tudor removal of PPCCH, init. of pseudo hist. vars
-!       and cleaning
-!     2003-10   M. Tudor reintroduce LSOLV and init. of METEO heights
-!       (args in ACHMT)
-!     2003-12-02  J.M. Piriou: Externalize mixing lengths, use of Troen
-!       and Mahrt BLH to compute these lengths for ACCOEFK.
-!     2004-01-29 Y. Bouteloup
-!       - CALL ACRALU moon radiation in case of use of FMR or RRTM
-!     2004-03-08 E. Bazile
-!       - Mise en conformite du calcul de THETAV et possibilite d'activer la
-!         CLP d'Ayotte ou de Troen & Marht pour calculer la longueur de melange
-!     2004-03-05 Y.Bouteloup :
-!       - Snow, Rain and TKE in argument for who wants to use them
-!     2004-07-06 K. Yessad: use GFL ozone instead of obsolete pas. scalar one.
-!     2004-03-26 Y.Bouteloup : Introduction of MTS radiance
-!     2004-09-15 F.Bouyssel : Remove initialisation if done in INITAPLPAR
-!     2004-11-05 R.Brozkova : New computation of critical humidity
-!     2004-07-27 F.Bouyssel : Use 6 aerosols and introduce NSW
-!     2005-03-03 F.Bouyssel : Introduction of Lopez microphysics scheme
-!     2005-05-02 F.Bouyssel : Introduction of STPRE, STPREH, VP00
-!     2005-10    A. Alias   :  ACDNSHF added (JF Royer)
-!     2005-12-19 A. Alias   : Aerosols Modifications (sulfate and volcano added)
-!     2006-01-30 F. Vana    : pTKE scheme
-!     2006-01-25 F.Bouyssel : New PFPEVPL, PFPEVPN
-!     2006-01-25 F.Bouyssel : Change emissivity over sea if LRAYFM
-!     2006-04-11 E. Bazile & P. Marquet : TKE scheme from GMGEC (LECT).
-!     2006-03-03 R.Brozkova : bug correction when CGMIXLEN='AY'
-!     2006-02-06 A. Alias   : GMEGC/EAC modif.
-!                J.F. Gueremy : mass-flux deep convection scheme (ACCVIMPGY)
-!                               a new cloud-diffusion for conservative
-!                P. Marquet - Possible call to ACCVIMP_V3 (if LCVRAV3 for
-!                             Bougeault-V3)
-!                M. Deque   - Zenithal angle bugfix (ACOZONE)
-!                P. Simon   : Introduction du rappel sur l'humidite (ACDRME)
-!     2006-10-30 F.Bouyssel : New ACNEBSM arguments (PTS,PNEIJ,PLSM)
-!     2006-10-30 F.Bouyssel : Correction of CY31 phasing bug in ACPLUIZ arguments
-!     2006-08-29 R.Brozkova : pre-phasing of ALARO microphysics
-!     2006-10-01 M. Bellus  : ALARO-0 phasing - 3MT; consistent correction
-!                             of the negative values of water species (D. Banciu)
-!     2006-08-22 A. Alias   : List of arguments for ACPLUIS has been modified
-!     2006-09-19 A. Alias   : Change the test to call ACDNSHF
-!     2006-10-25 A. Alias   : Introduction of aerosols logical keys replacing
-!                             usage of the number of aerosols
 !     2007-02-01 M.Janousek : Introduction of 3MT routines
 !     2007-02-19 R.Brozkova : Cleaning obsolet features (LSRCON, LSRCONT, LNEBT,
 !                             pre-ISBA, modularisation and racionalisation.
@@ -822,6 +758,7 @@ SUBROUTINE APLPAR(YDGEOMETRY,YDSURF, KIDIA , KFDIA  , KLON      ,&
 !     2016-09, J. Masek: Proper diagnostics of sunshine duration in ACRANEB2.
 !     2016-09, M. Mokhtari & A. Ambar: preliminary calculation for passive scalar
 !     2016-10, P. Marguinaud : Port to single precision
+!     K. Yessad (Dec 2016): Prune obsolete options.
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -866,7 +803,7 @@ USE YOMPHY2  , ONLY : YRPHY2
 USE YOMPHY3  , ONLY : YRPHY3
 USE YOMTOPH  , ONLY : YRTOPH
 USE YOMCFU   , ONLY : YRCFU
-USE YOMCT0   , ONLY : LCALLSFX ,LWRTCFOU ,LSFORCS
+USE YOMCT0   , ONLY : LCALLSFX ,LSFORCS
 USE YOMSIMPHL, ONLY : YRSIMPHL
 USE YOMRCOEF , ONLY : YRRCOEF
 USE YOMDYNA  , ONLY : L3DTURB
@@ -3510,8 +3447,7 @@ IF(LMPHYS) THEN
 !     7.3.5 Computation of the equivalent coefficients for simplified
 !           radiation scheme
 
-  IF ( (LRAYSP .AND.(KSTEP == 1).AND.LRCOEF) .OR. (&
-     & LRAYSP .AND.(KSTEP >= 1 .AND. KSTEP <= NSTOP-1).AND.LWRTCFOU) ) THEN
+  IF ( LRAYSP .AND.(KSTEP == 1).AND.LRCOEF ) THEN
     DO JLEV=KTDIA,KLEV
       DO JLON=KIDIA,KFDIA
         ZZNEB(JLON,JLEV)=0.0_JPRB

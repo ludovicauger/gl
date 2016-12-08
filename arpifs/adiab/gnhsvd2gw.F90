@@ -42,17 +42,15 @@ SUBROUTINE GNHSVD2GW(&
 
 ! Modifications
 ! -------------
-!   01-Oct-2003 M. Hamrud  CY28 Cleaning
-!   03-Jun-2004 J. Masek   NH cleaning (NPDVAR, NVDVAR)
-!   25-Jan-2005 K. Yessad  Cleanings, more modularisation.
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad (Dec 2011): Use GPHPRE.
+!   K. Yessad (Dec 2016): Prune obsolete options.
 !------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDYNA  , ONLY : LNH_GEOGW, LRWSDLR
+USE YOMDYNA  , ONLY : LRWSDLR
 USE YOMCVER  , ONLY : LVERTFE, LVFE_GW
 USE INTDYN_MOD,ONLY : YYTXYB
 
@@ -113,9 +111,6 @@ ASSOCIATE(NPROMA=>YDDIM%NPROMA, &
 
 ! -----------------------------------------------------------------------------
 
-IF (LNH_GEOGW) THEN
-  CALL ABOR1('GNHSVD2GW: should not be called for Phi-gw NH model')
-ENDIF
 IF (LRWSDLR) THEN
   CALL ABOR1('GNHSVD2GW: LRWSDLR not yet coded')
 ENDIF

@@ -43,14 +43,6 @@ SUBROUTINE SUSLB(YDDIMV)
 
 ! Modifications
 ! -------------
-!   Modified 08-2003 by F. Vana: option LSLHD.
-!   Modified 08-2003: option LRDBBC.
-!   01-Oct-2003 M. Hamrud  CY28 Cleaning
-!   01-Dec-2003 M. Hortal Introduction of LSVTSM, stratospheric vertical velocity smoothing
-!   10-Jun-2004 J. Masek   NH cleaning (LPC_NOTR)
-!   04-Nov-2004 F. Vana : changing buffers for SLHD
-!   20-Feb-2005 J. Vivoda GWADV scheme for PC_FULL with d3 and d4
-!   18-Jul-2005 R. Brozkova cleaning old VDAUX structure => "X" term       
 !   K. Yessad 07-02-2007: Splitting alti/surf for (gw) in NH+LGWADV.
 !   K. Yessad 07-03-2007: Remove useless (gw)_surf interpolations in NH+LGWADV.
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
@@ -63,6 +55,7 @@ SUBROUTINE SUSLB(YDDIMV)
 !   T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !   S. Malardel Nov 2013: pointers STDDISx coef. for COMAD SL weight computation
 !   K. Yessad (July 2014): Move some variables.
+!   K. Yessad (Dec 2016): Prune obsolete options.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -73,7 +66,7 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMMP0   , ONLY : NPRINTLEV
 USE YOMCT0   , ONLY : LSLAG, LSPRT, LNHDYN, LALLOPR, NCONF, NUNDEFLD, LSLPHY
 USE YOMDYNA  , ONLY : LSLHD, LRDBBC, NVDVAR, LNH_PDVD, LGWADV, LVERCOR, LRWSDLW, LRWSDLR,&
- & L3DTURB, LCOMAD, LSLINL, LSLINLC1, LSLINLC2
+ & L3DTURB, LCOMAD, LSLINL, LSLINLC2
 USE YOMDYN   , ONLY : YRDYN
 USE YOEPHY   , ONLY : YREPHY
 USE YOMPHY   , ONLY : YRPHY
@@ -751,7 +744,7 @@ IF(LSLAG) THEN
     IF (LLP)WRITE(IU,'(1X,A14,2I4)') 'MSLB1C9     = ',IPTX,ILVP2
     IPTX     = IPTX + ILVP2
   ENDIF
-  IF (NVLAG == 3 .AND. (LSLINLC1.OR.LSLINLC2)) THEN
+  IF (NVLAG == 3 .AND. LSLINLC2) THEN
     MSLB1C9_SI= IPTX
     IF (LLP)WRITE(IU,'(1X,A14,2I4)') 'MSLB1C9_SI  = ',IPTX,ILVP2
     IPTX     = IPTX + ILVP2
@@ -1048,7 +1041,7 @@ ASSOCIATE(RPARSL1=>YRPTRSLB1%RPARSL1, RPARSL15=>YRPTRSLB15%RPARSL15)
       IC9=MSLB1C9-1
       RPARSL1(JF+IC9)=1.0_JPRB
     ENDIF
-    IF (NVLAG == 3.AND.(LSLINLC1.OR.LSLINLC2)) THEN
+    IF (NVLAG == 3.AND.LSLINLC2) THEN
       IC9_SI=MSLB1C9_SI-1
       RPARSL1(JF+IC9_SI)=1.0_JPRB
     ENDIF

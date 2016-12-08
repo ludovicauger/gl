@@ -4,7 +4,7 @@
 SUBROUTINE CPG_DRV(YDGEOMETRY,YDGMV,YDSURF,&
  !---------------------------------------------------------------------
  ! - INPUT .
- & CDCONF,LD_DFISTEP,YDSL,LDRETCFOU,LDWRTCFOU0,KGPCOMP,&
+ & CDCONF,LD_DFISTEP,YDSL,KGPCOMP,&
  & PGFLSLP,PSAVTEND,PGMVTNDHD_DDH,PGFLTNDHD_DDH,PGPSDT2D,PSD_PF,&
  !---------------------------------------------------------------------
  ! - INPUT/OUTPUT .
@@ -38,8 +38,6 @@ SUBROUTINE CPG_DRV(YDGEOMETRY,YDGMV,YDSURF,&
 !        CDCONF       : configuration of work
 !        LD_DFISTEP   : T if work - dfi
 !        YDSL         : SL_STRUCT definition
-!        LDRETCFOU    : .T. -> CPPFTTCINV is called under MF_PHYS.
-!        LDWRTCFOU0   : .T. -> CPPFTTCDIR is called under MF_PHYS.
 !        KGPCOMP      : total number of grid points:
 !                       ndglg*ndlon in global / ndguxg*ndlon in LAM
 !                       used for model computations.
@@ -126,11 +124,12 @@ SUBROUTINE CPG_DRV(YDGEOMETRY,YDGMV,YDSURF,&
 ! Modifications
 ! -------------
 !     T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
-!   2013-11, J. Masek: Passing intermittency arrays for ACRANEB2.
-!      F. Vana  28-Nov-2013 : Redesigned trajectory handling.
-!      M. Diamantakis Dec 13 Add code for LSETTLSVF=T option
-!      M. Ahlgrimm Apr 2014: Add lake variables and precip fraction to DDH oon to DDH output
+!     2013-11, J. Masek: Passing intermittency arrays for ACRANEB2.
+!     F. Vana  28-Nov-2013 : Redesigned trajectory handling.
+!     M. Diamantakis Dec 13 Add code for LSETTLSVF=T option
+!     M. Ahlgrimm Apr 2014: Add lake variables and precip fraction to DDH oon to DDH output
 !     K. Yessad (July 2014): Move some variables.
+!     K. Yessad (Dec 2016): Prune obsolete options.
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -172,8 +171,6 @@ TYPE(TSURF)       ,INTENT(INOUT) :: YDSURF
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 LOGICAL           ,INTENT(IN)    :: LD_DFISTEP
 TYPE(SL_STRUCT)   ,INTENT(IN)    :: YDSL
-LOGICAL           ,INTENT(IN)    :: LDRETCFOU 
-LOGICAL           ,INTENT(IN)    :: LDWRTCFOU0 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGPCOMP 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFLSLP(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG,YGFL%NDIMSLP,&
  & YDGEOMETRY%YRDIM%NGPBLKS)
@@ -354,7 +351,7 @@ DO JKGLO=1,KGPCOMP,NPROMA
   IBL=(JKGLO-1)/NPROMA+1
 
   CALL CPG(YDGEOMETRY,YDGMV,YDSURF, &
-    & LLCONFX,LD_DFISTEP,LDRETCFOU,LDWRTCFOU0,LLFSTEP,LLRESET,LLDIAB,LLSLPHY,LLUSEPB1,&
+    & LLCONFX,LD_DFISTEP,LLFSTEP,LLRESET,LLDIAB,LLSLPHY,LLUSEPB1,&
     & KGPCOMP,JKGLO,IBL,&
     & ZDT,ZDTPHY,ZTE,ZBETADT,YDSL,PGFLSLP(1,1,1,IBL),PSAVTEND(1,1,1,IBL),&
     & PGMVTNDHD_DDH(1,1,1,IBL),PGFLTNDHD_DDH(1,1,1,IBL),PGPSDT2D(1,1,IBL),PSD_PF(1,1,1,IBL),&

@@ -65,7 +65,6 @@ SUBROUTINE SPNHSI(&
 
 !     Modifications.
 !     --------------
-!   K. Yessad 15-May-2006: memory optimisations for stretched geometry
 !   K. Yessad Aug-2007: iterative algorithm to relax the C1 constraint
 !   K. Yessad Aug-2007: LIMPF in NH model.
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
@@ -75,6 +74,7 @@ SUBROUTINE SPNHSI(&
 !   T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !   K. Yessad (July 2014): Move some variables.
 !   O. Marsden (May 2016): Remove redundant geometry argument
+!   K. Yessad (Dec 2016): Prune obsolete options.
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -84,7 +84,6 @@ USE YOMCST   , ONLY : RD, RCPD, RCVD, RG, ROMEGA
 USE YOMMP0   , ONLY : MYSETV
 USE YOMDYN   , ONLY : YRDYN
 USE YOMDYNA  , ONLY : NDLNPR
-USE YOMCVER  , ONLY : LRNHC1
 USE YOMLDDH  , ONLY : YRLDDH
 USE YOMRIP   , ONLY : YRRIP
 
@@ -199,7 +198,7 @@ ASSOCIATE(NSMAX=>YDDIM%NSMAX, &
 !     ------------------------------------------------------------------
 
 ! * Case where the C1 constraint is not matched.
-LLNH_NOC1=(.NOT.(NDLNPR == 1)).AND.(.NOT.LRNHC1)
+LLNH_NOC1=.NOT.(NDLNPR == 1)
 IF (LLNH_NOC1) THEN
   I_NITERHELM=NITERHELM
 ELSE

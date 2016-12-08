@@ -116,25 +116,6 @@ SUBROUTINE LACDYN(YDGEOMETRY,YDGMV,&
 
 ! Modifications
 ! -------------
-!   J.Vivoda 03-2002 PC schemes for NH dynamics (LPC_XXXX keys)
-!   P.Smolikova 02-09-30 : variable d4 in NH
-!   Modified 08-2002 C. Smith : use "w" as prognostic variable in the
-!    semi-lag advection of vertical divergence in the NH model.
-!   P.Smolikova 03-01-31 : variable d4 in 2tl PC NH
-!   Modified 2003-03-16 M.Hamrud/M.Hortal - Revised data flow (GFL)
-!   F. Vana 03-08-25 : new vertical profile of diffusion.
-!   P.Smolikova 08-2003 : option LRDBBC.
-!   01-Oct-2003 M. Hamrud  CY28 Cleaning
-!   M.Hortal      01-Dec-2003 Extra-fields coming from the dynamics
-!   09-Jun-2004 J. Masek   NH cleaning (LPC_NOTR, LFULLIMP, LVSLWBC)
-!   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme.
-!   Y.Seity 11-2004 : New arguments in call LASSIE and LANHSI for GPRCP
-!   04-11-04 F. Vana: LATTE_DEF --> LATTE_KAPPA
-!   12-Jan-2005 K. Yessad: GNHPDVD replaced by GP./GNH. routines in CPG_GP.
-!   20-Feb-2005 J. Vivoda  GWADV scheme for PC_FULL (d3,d4)
-!   15-Jan-2005 M.Hamrud   Revised GPRCP
-!   11-Jul-2005 R. Brozkova cleaning d4 subvariants
-!   08-Jun-2006 F. Vana two new arguments to LATTE_KAPPA
 !   K. Yessad 07-02-2007: Splitting alti/surf for (Gw) in NH+LGWADV.
 !   K. Yessad 07-02-2007: Update some comments.
 !   K. Yessad 07-03-2007: Remove useless (Gw)_surf interpolations in NH+LGWADV.
@@ -150,6 +131,7 @@ SUBROUTINE LACDYN(YDGEOMETRY,YDGMV,&
 !   T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !   S. Malardel (Nov 2013): LATTE_STDDIS for COMAD corrections
 !   K. Yessad (July 2014): Move some variables.
+!   K. Yessad (Dec 2016): Prune obsolete options.
 ! End Modifications
 !------------------------------------------------------------------
 
@@ -158,7 +140,7 @@ USE YOMGMV   , ONLY : TGMV
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LNHDYN
-USE YOMDYNA  , ONLY : LGWADV, LRDBBC, LSLHD, LNH_PDVD, LNH_GEOGW,&
+USE YOMDYNA  , ONLY : LGWADV, LRDBBC, LSLHD, LNH_PDVD, &
                     & LCOMAD, LCOMADH, LCOMADV, LPC_FULL, LPC_CHEAP
 USE YOMDYN   , ONLY : YRDYN
 USE YOM_YGFL , ONLY : YGFL
@@ -237,7 +219,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "lanhsi.intfb.h"
-#include "lanhsi_geogw.intfb.h"
 #include "lanhsib.intfb.h"
 #include "lassie.intfb.h"
 #include "lasure.intfb.h"
@@ -293,10 +274,6 @@ IF (LNHDYN.AND.LNH_PDVD) THEN
   CALL LANHSI(YDGEOMETRY,YDGMV,KST,KPROF,LGWADV,YDGSGEOM%RCORI,ZREDIV,PGMV,PGMVS,PGFL,&
    & ZSDIV0,ZSDIV9,ZTOD0,ZTOD9,ZGAGT0L,ZGAGT0M,ZGAGT9L,ZGAGT9M,&
    & ZSPDS0,ZSPDS9,ZLPD0,ZLPD9,ZDPD0,ZDPD9)  
-ELSEIF (LNHDYN.AND.LNH_GEOGW) THEN
-  CALL LANHSI_GEOGW(YDGEOMETRY,YDGMV,KST,KPROF,YDGSGEOM%RCORI,ZREDIV,PGMV,PGMVS,PGFL,&
-   & ZSDIV0,ZSDIV9,ZTOD0,ZTOD9,ZGAGT0L,ZGAGT0M,ZGAGT9L,ZGAGT9M,&
-   & ZSPDS0,ZSPDS9,ZLPD0,ZLPD9)  
 ELSE
   CALL LASSIE(YDGEOMETRY,YDGMV,KST,KPROF,YDGSGEOM%RCORI,PGMV,PGMVS,PGFL,&
    & ZSDIV0,ZSDIV9,ZTOD0,ZTOD9,ZGAGT0L,ZGAGT0M,ZGAGT9L,ZGAGT9M)  

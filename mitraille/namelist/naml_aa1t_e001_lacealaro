@@ -27,11 +27,15 @@
  /
  &NAERCLI
  /
+ &NAETLDIAG
+ /
  &NAEVOL
  /
  &NAIMPO
  /
  &NALORI
+ /
+ &NAMAERDET
  /
  &NAMAFN
    GFP_TCC%IBITS=8,
@@ -136,6 +140,8 @@
  /
  &NAMCOM
  /
+ &NAMCOMPO
+ /
  &NAMCOSJO
  /
  &NAMCT0
@@ -157,6 +163,7 @@
    NDHFDTS(1:7)=-6,-12,-18,-24,-30,-36,-48,
    LFBDAP=.TRUE.,
    NSPPR=0,
+   LGRIB_API=.FALSE.,
    LALLOPR=.FALSE.,
    NUNDEFLD=-99999999,
  /
@@ -453,6 +460,8 @@
  /
  &NAMMCUF
  /
+ &NAMMETHOX
+ /
  &NAMMKODB
  /
  &NAMMODERR
@@ -612,8 +621,6 @@
  /
  &NAMPHYDS
  /
- &NAMPONG
- /
  &NAMPPC
  /
  &NAMPPVI
@@ -655,6 +662,8 @@
  &NAMSIMPHL
  /
  &NAMSPNG
+ /
+ &NAMSPP
  /
  &NAMSPSDT
  /

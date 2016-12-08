@@ -117,7 +117,6 @@ LOGICAL :: LOPTPROMA
 ! NSPEC  : number of complex spectral coefficients (local, i.e. on this PE)
 ! NSPEC2 = 2*NSPEC
 ! NSPEC2MX : maximun NSPEC2 among all PEs
-! NTCMAX : truncation order for transmission coefficients.
 ! NCMAX  : upper trunc. order for dilatation matrices (used in TRAGEO, fullpos)
 
 INTEGER(KIND=JPIM) :: NRESOL
@@ -130,7 +129,6 @@ INTEGER(KIND=JPIM) :: NSPEC2G
 INTEGER(KIND=JPIM) :: NSPEC
 INTEGER(KIND=JPIM) :: NSPEC2
 INTEGER(KIND=JPIM) :: NSPEC2MX
-INTEGER(KIND=JPIM) :: NTCMAX
 INTEGER(KIND=JPIM) :: NCMAX
 
 ! === DISTRIBUTED MEMORY DIMENSIONS ===========================================

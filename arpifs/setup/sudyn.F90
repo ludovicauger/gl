@@ -43,38 +43,6 @@ SUBROUTINE SUDYN(YDGEOMETRY,KULOUT)
 
 ! Modifications
 ! -------------
-!      Feb-2004 K. Yessad           Monotonic SL interpolations become defaults
-!   10-Jun-2004 J. Masek            NH cleaning (LPC_NOTR, LFULLIMP)
-!   07-Jul-2004 K. Yessad
-!    - Bound the increase of hor diffusion in the upper stratosphere.
-!    - LPC_XIDT now in YOMDYN/SUDYN, computed from XIDT.
-!    - LSLHD with monotonic interpolations.
-!   R. El Khatib : 04-09-30 : No SL features for YCPF/YSPF (diagnostic fields !)
-!   M.Hortal      01-Dec-2003 LSVTSM: Stratospheric vertical velocity smoothed
-!   March 2005 A. Untch : Aerosols in GFL 
-!   April 2005 J. Flemming : Aerosols replaced with reactive gases
-!   Y. SEITY : 04-11-16 Add new GFL for AROME (SRC)
-!   29-Nov-2004 F. Vana  - new setup for diffusions (SLHD and spec)
-!                        - new setup for GFL interpolation
-!   15-Feb-2005 F. Vana  - Split of the global LSLHD key + 2D spline interp.
-!   20-Feb-2005 J. Vivoda  3TL Eul PC scheme, GWADV scheme for PC_FULL
-!   15-Sep-2005 F. Vana  - defaults for SLHD
-!   K. Yessad (Aug 2005): computation of RKRF now in SURAYFRIC.
-!   K. Yessad (Aug 2005): computation of RCORDI... now in SURCORDI.
-!   K. Yessad (Aug 2005): SUELDYNB and SUEHDF now called in SUDYN.
-!   K. Yessad (Aug 2005): SUALDYNB and SUHDF called only if LELAM=F.
-!   12-Oct-2005 Y. Bouteloup : Initialisation of NCOMP_CVGQ
-!   K. Yessad (Jan 2006): Set default LREPHD to F (consistency with cy29t2_op2)
-!   M. Jidane 13-04-2006 : CY31 (add LDRY_ECMWF : R with or without q varaibles)
-!   JJMorcrette 20060512 GEMS variables in cy31
-!   B. Sass introduce HIRLAM field YQVA
-!   F. Vana 08-Jun-2006 - proper SLHD setup for stretched geometry
-!   20-Mar-2006 A. Alias - introduction of YSDSAT and YCVV
-!   K. Yessad 15-May-2006: memory optimisations for stretched geometry
-!   03-Jul-2006 S. Ivatek-Sahdan: set default LDRY_ECMWF=F for arp/ald
-!   F. Bouyssel, F. Vana 30-Oct-2006 - change SLHD setup for stretched geometry
-!   25-Jul-2006 A. Alias - bugfix in CSLINT setup of YSDSAT and YCVV
-!   29-Sep-2006 M. Bellus: Add prognostic convection variables (ALARO-0)
 !   31-Jan-2007 K. Yessad: Modularisation (GFL attributes) and big cleaning.
 !   07-Mar-2007 K. Yessad: Remove LREPHD and LVERAVE_HLUV.
 !   28-Aug-2007 F. Vana: Remove LRSPLINE_[x] and better setup for supp. diff.
@@ -110,6 +78,7 @@ SUBROUTINE SUDYN(YDGEOMETRY,KULOUT)
 !   K. Yessad (Oct 2013): use LSETTLSV instead of LSETTLST for vertical SL displacement.
 !   K. Yessad (July 2014): some reorganisation in the set-up.
 !   M. Diamantakis (Feb 2015): change NITMP defaults
+!   K. Yessad (Dec 2016): Prune obsolete options.
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -128,8 +97,7 @@ USE YOMDYN   , ONLY : YRDYN
 USE YOMCST   , ONLY : RD
 USE YOMVERT  , ONLY : VP00
 USE YOMINI   , ONLY : LDFI
-USE YOMCVER  , ONLY : LVERTFE, LRNHC1
-USE YOMPONG  , ONLY : NSPONGE
+USE YOMCVER  , ONLY : LVERTFE
 USE YOM_YGFL , ONLY : YGFL
 USE YOEWCOU  , ONLY : YREWCOU
 USE YOMLDDH  , ONLY : YRLDDH
@@ -914,8 +882,8 @@ IF (.NOT. LECMWF) THEN
    & (HDIRVD  /= ZNOTUSED).OR.(HDIRPD  /= ZNOTUSED)) THEN
     WRITE(KULOUT,*)&
      & 'SUDYN WARNING: The spectral diffusion in this case ',&
-     & 'is not any more driven by namelist parameters HDIR[x]&
-     & !!! ', 'Please remove them from your namelist and use new set-up.'
+     & 'is not any more driven by namelist parameters HDIR[x] !!! ',&
+     & 'Please remove them from your namelist and use new set-up.'
     CALL ABOR1('SUDYN: ABOR1 CALLED')
   ENDIF
 ENDIF
@@ -1031,8 +999,7 @@ IF (LSLHD) THEN
   ENDIF
   IF (.NOT.LELAM .AND. LSLHD_SVD .AND. (RDAMPVDS /= 0._JPRB)) THEN
     WRITE(KULOUT,*)&
-     & 'SUDYN WARNING&
-     & !: When LNHDYN and SLHD are TRUE on sphere','the supporting diffusion of SVD is not coded yet!'
+     & 'SUDYN WARNING!: When LNHDYN and SLHD are TRUE on sphere',' the supporting diffusion of SVD is not coded yet!'
   ENDIF
   IF (LSLHDHEAT .AND. LELAM) THEN
     WRITE(KULOUT,*)&
@@ -1338,11 +1305,6 @@ IF (LLCOMPUTE_CVGQ) THEN
   ENDIF
 ENDIF
 
-!*       3.16  Disable (old obsolescent) sponge in configurations not designed for that.
-
-IF (.NOT.LELAM) NSPONGE=0
-IF (LDFI) NSPONGE=0
-
 !*       3.17  3D turbulence.
 
 ! ky: this checking must go in SU0PHY.
@@ -1637,7 +1599,7 @@ IF (.NOT.LELAM) THEN
         CALL SUNHSI(YDGEOMETRY,KULOUT,.TRUE.)
 
         ! Test of convergence of the iterative Helmholtz solver if needed
-        LLNH_NOC1=LNH_PDVD.AND.(.NOT.(NDLNPR == 1)).AND.(.NOT.LRNHC1)
+        LLNH_NOC1=LNH_PDVD.AND.(.NOT.(NDLNPR == 1))
         IF (LLNH_NOC1 .AND. NFLEVG>1) THEN
           CALL SUNHSI_TESTCONV(YDGEOMETRY)
         ENDIF
@@ -1665,7 +1627,7 @@ ELSE
         CALL SUNHSI(YDGEOMETRY,KULOUT,.TRUE.)
 
         ! Test of convergence of the iterative Helmholtz solver if needed
-        LLNH_NOC1=LNH_PDVD.AND.(.NOT.(NDLNPR == 1)).AND.(.NOT.LRNHC1)
+        LLNH_NOC1=LNH_PDVD.AND.(.NOT.(NDLNPR == 1))
         IF (LLNH_NOC1 .AND. NFLEVG>1) THEN
           CALL SUNHSI_TESTCONV(YDGEOMETRY)
         ENDIF

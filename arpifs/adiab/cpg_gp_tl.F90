@@ -148,13 +148,10 @@ SUBROUTINE CPG_GP_TL(YDGEOMETRY,YDGMV,YDGMV5,&
 !     Author.
 !     -------
 !        K. Yessad, after CPGTL (old part 4 of CPGTL)
+!        Original     : 12 Jul 2004.
 
 ! Modifications
 ! -------------
-!   Original     : 12 Jul 2004.
-!   02-Dec-2004 : Y. Seity, add 3 dummy arguments to call GPRCPTL  
-!   M.Hamrud      15-Jan-2006  Revised GPRCP
-!   K.Yessad         Mar-2006 Update according to CPG_GP (new GPGRPTL).
 !   S. Ivatek-S   17-Apr-2007 Over dimensioning of PGPNH and PGPNH5 to
 !                NFGPNH+1, boundary checking problem if NFGPNH=0 bf
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
@@ -165,6 +162,7 @@ SUBROUTINE CPG_GP_TL(YDGEOMETRY,YDGMV,YDGMV5,&
 !   K. Yessad (Nov 2011): various contributions.
 !   K. Yessad (Nov 2012): simplify testings.
 !   T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!   K. Yessad (Dec 2016): Prune obsolete options.
 ! End Modifications
 !     ------------------------------------------------------------------
 
@@ -358,10 +356,6 @@ PGPPC(:,:)=0.0_JPRB
 !*       1.1  TENDENCY COUPLING FOR SURFACE PRESSURE.
 
 ! Not coded in the TL code (CALL GPTENCTL).
-
-!*       1.3  SPONGE AT THE TOP OF THE MODEL (ACADEMIC SIMULATIONS).
-
-! Not coded in the TL code (CALL GPSPNGTL).
 
 !*       1.4  PART 2 OF TIME FILTER.
 

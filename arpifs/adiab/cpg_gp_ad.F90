@@ -153,13 +153,10 @@ SUBROUTINE CPG_GP_AD(YDGEOMETRY,YDGMV,YDGMV5,&
 !     Author.
 !     -------
 !        K. Yessad, after CPGAD (old part 4 of CPGAD)
+!        Original     : 12 Jul 2004.
 
 ! Modifications
 ! -------------
-!   Original     : 12 Jul 2004.
-!   02-Dec-2004 : Y. Seity, add 3 dummy arguments to call GPRCPAD
-!   M.Hamrud      15-Jan-2006  Revised GPRCP
-!   K.Yessad         Mar-2006 Update according to CPG_GP (new GPGRPAD).
 !   S. Ivatek-S   17-Apr-2007 Over dimensioning of PGPNH and PGPNH5 to
 !                NFGPNH+1, boundary checking problem if NFGPNH=0 bf
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
@@ -170,6 +167,7 @@ SUBROUTINE CPG_GP_AD(YDGEOMETRY,YDGMV,YDGMV5,&
 !   K. Yessad (Nov 2011): various contributions.
 !   K. Yessad (Nov 2012): simplify testings.
 !   T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!   K. Yessad (Dec 2016): Prune obsolete options.
 ! End Modifications
 !     ------------------------------------------------------------------
 
@@ -766,10 +764,6 @@ IF(.NOT.LTWOTL .AND. NCURRENT_ITER == 0) THEN
    ! --- INPUT for P.T0.; INPUT/OUTPUT for P.T9. -----------------------
    & PGMV,PGMVS,PGFL)
 ENDIF
-
-!*       1.3  SPONGE AT THE TOP OF THE MODEL (ACADEMIC SIMULATIONS).
-
-! Not coded in the AD code (CALL GPSPNGAD).
 
 !*       1.1  TENDENCY COUPLING FOR SURFACE PRESSURE.
 

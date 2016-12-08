@@ -34,14 +34,6 @@ SUBROUTINE SUEMP(YDGEOMETRY)
 
 !     Modifications.
 !     --------------
-!      A. Bogatchev : 03-04-15 B-level paralelization after G.R.
-!      C. Fischer:03-04-01 Update Setup spectral fields for aladin variables
-!      M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      R. El Khatib : 04-08-05 use YEMDIM instead of calling ellips
-!      O.Spaniel     Oct-2004 phasing for AL29
-!      20-Feb-2005 J. Vivoda  GWADV scheme for PC_FULL (d3,d4)
-!      A.Bogatchev: May-2005 rm lsprt from call setup_spec
-!      A.Bogatchev: Oct-2006  Generalized IO scheme
 !      K. Yessad 07-03-2007: Remove useless (gw)_surf interpol. in NH+LGWADV.
 !      Y. Seity 05-04-2009 : Bf for B-level parallelisation
 !      K. Yessad (Jan 2010): remove useless variables.
@@ -61,6 +53,7 @@ SUBROUTINE SUEMP(YDGEOMETRY)
 !      P. Marguinaud (Oct 2014) : Initialize NPSURF to zero
 !      B. Bochenek (Apr 2015): Phasing: move some variables and add NGLOBALPROC
 !      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+!      K. Yessad (Dec 2016): Prune obsolete options.
 !     End Modifications
 !     ------------------------------------------------------------------
 
@@ -70,8 +63,8 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMMP0   , ONLY : LOUTPUT, NPRTRW, MYSETW, NPRTRNS, NPRTRV, MYSETV,&
  & MY_REGION_NS, MY_REGION_EW, N_REGIONS_NS, N_REGIONS_EW, N_REGIONS, NGPSET2PE,&
  & NPRINTLEV
-USE YOMLUN   , ONLY : NULOUT, NULERR
-USE YOMCT0   , ONLY : LNHDYN, LWRTCFOU, LELAM, NCONF
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : LNHDYN, LELAM, NCONF
 USE YOMDYNA  , ONLY : LNHX
 USE YOMGRIB  , ONLY : NGRBVO, NGRBD, NGRBT, NGRBQ, NGRBO3, NGRBLNSP, NGRBZ,&
                     & NGRBCLWC, NGRBCIWC, NGRB118, NGRB119
@@ -112,16 +105,7 @@ INTEGER(KIND=JPIM),POINTER :: NLATGPP(:,:)
 
 !     ------------------------------------------------------------------
 
-
-!     ------------------------------------------------------------------
-
-!*       0.    Preliminary calculations and allocations
-!              (identical to content of SUMP).
-
 IF (LHOOK) CALL DR_HOOK('SUEMP',0,ZHOOK_HANDLE)
-! * Allocate  arrays used in this routine
-
-CALL SUALMP1(YDGEOMETRY)
 
 ASSOCIATE( &
  & NISNAX=>YDGEOMETRY%YREDIM%NISNAX, &
@@ -148,6 +132,15 @@ ASSOCIATE( &
  & MYLEVS=>YDGEOMETRY%YRMP%MYLEVS, MYLATS=>YDGEOMETRY%YRMP%MYLATS, NGLOBALINDEX=>YDGEOMETRY%YRMP%NGLOBALINDEX, &
  & NGPTOTG=>YDGEOMETRY%YRGEM%NGPTOTG, NGPTOTL=>YDGEOMETRY%YRGEM%NGPTOTL, NGPTOT=>YDGEOMETRY%YRGEM%NGPTOT, &
  & NLOENG=>YDGEOMETRY%YRGEM%NLOENG, NGPTOTMX=>YDGEOMETRY%YRGEM%NGPTOTMX, NRESOL=>YDGEOMETRY%YRDIM%NRESOL)
+
+!     ------------------------------------------------------------------
+
+!*       0.    Preliminary calculations and allocations
+!              (identical to content of SUMP).
+
+! * Allocate  arrays used in this routine
+
+CALL SUALMP1(YDGEOMETRY)
 
 ! * Determine number of local levels for Fourier and Legendre calculations
 !   This is based on the supplied NFLEVG and NPRTRV
@@ -400,14 +393,6 @@ NGPBLKS=(NGPTOT-1)/NPROMA+1
 ! Allocation NLONGPP, NLATGPP
 ALLOCATE(YDGEOMETRY%YRMP%NLONGPP(NPROMA,NGPBLKS))
 ALLOCATE(YDGEOMETRY%YRMP%NLATGPP(NPROMA,NGPBLKS))
-
-! * Test that NPROMA=NGPTOTMX when using option LWRTCFOU with DM.
-IF (LWRTCFOU.AND.(NPROMA /= NGPTOTMX)) THEN
-  WRITE(NULERR,'(1X,A,A)') ' SUEMP: when LWRTCFOU=T ',&
-   & ' NPROMA must be equal to NGPTOTMX.'  
-  WRITE(NULERR,'(1X,A,I7)') '       Relaunch job with NPROMA=',NGPTOTMX
-  CALL ABOR1(' SUEMP: ABOR1 CALLED')
-ENDIF
 
 !  Allocate more pointer arrays that depend on distributed dimensions
 

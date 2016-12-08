@@ -20,10 +20,6 @@ SUBROUTINE GNH_TNDLAGADIAB_SPD(&
 
 !     For spd=Qcha, expression of this tendency is:
 !      [D (Qcha) / Dt]_adiab = - (cp/cv) D3 - omega/prehyd
-!     For spd=Phi, expression of this tendency is:
-!      [D (Phi) / Dt]_adiab = gw
-!     For spd=Phi-B*Phis, expression of this tendency is:
-!      [D (Phi-B*Phis) / Dt]_adiab = gw - B V*grad(phis) - etadot (dB/d eta) Phis
 
 !**   Interface.
 !     ----------
@@ -70,12 +66,13 @@ SUBROUTINE GNH_TNDLAGADIAB_SPD(&
 !     Author.
 !     -------
 !        K. YESSAD (after routine GNHPDVD).
+!        Original : 08-Dec-2004
 
 !     Modifications.
 !     --------------
-!   Original : 08-Dec-2004
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!   K. Yessad (Dec 2016): Prune obsolete options.
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -83,7 +80,7 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LSLAG
 USE YOMCVER  , ONLY : LVERTFE 
-USE YOMDYNA  , ONLY : NPDVAR, LRWSDLR, RC_PD1
+USE YOMDYNA  , ONLY : LRWSDLR, RC_PD1, NPDVAR
 
 !     ------------------------------------------------------------------
 
@@ -112,7 +109,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTNDPD(KPROMA,KFLEV)
 INTEGER(KIND=JPIM) :: JROF,JLEV
 REAL(KIND=JPRB) :: ZCPCV
 REAL(KIND=JPRB) :: ZWT0(KPROMA)
-REAL(KIND=JPRB) :: ZVBF(KFLEV)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -158,30 +154,6 @@ IF (NPDVAR==2) THEN
       ENDDO
     ENDDO
   ENDIF
-ELSEIF (NPDVAR==3) THEN
-  DO JLEV=1,KFLEV
-    IF(LVERTFE) THEN
-      DO JROF=KSTART,KPROF
-        ZWT0(JROF)=PEVEL(JROF,JLEV)*PRDELP(JROF,JLEV)
-      ENDDO
-      ZVBF(JLEV)=YDGEOMETRY%YRVAB%VBF(JLEV)
-    ELSE
-      DO JROF=KSTART,KPROF
-        ZWT0(JROF)=0.5_JPRB*(PEVEL(JROF,JLEV)&
-         & +PEVEL(JROF,JLEV-1))*PRDELP(JROF,JLEV)
-      ENDDO
-      ZVBF(JLEV)=0.5_JPRB*(YDGEOMETRY%YRVAB%VBH(JLEV)+YDGEOMETRY%YRVAB%VBH(JLEV-1))
-    ENDIF
-    ! Probably something to add later here for deep-layer equations.
-    DO JROF=KSTART,KPROF
-      PTNDPD(JROF,JLEV)=PGWF(JROF,JLEV)&
-       & -ZVBF(JLEV)*PU(JROF,JLEV)*POROGL(JROF)&
-       & -ZVBF(JLEV)*PV(JROF,JLEV)*POROGM(JROF)&
-       & -YDGEOMETRY%YRVAB%VDELB(JLEV)*ZWT0(JROF)*POROG(JROF)
-    ENDDO
-  ENDDO
-ELSEIF (NPDVAR==4) THEN
-  PTNDPD(KSTART:KPROF,1:KFLEV)=PGWF(KSTART:KPROF,1:KFLEV)
 ENDIF
 
 !     ------------------------------------------------------------------

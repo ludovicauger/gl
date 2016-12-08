@@ -85,6 +85,9 @@
                       jobl_ac4t_e401_sl2		\"30\"	\"30\"
 # ---     AR1T
                      jobl_ar1t_e001_oper		\"30\"	\"30\"
+                     jobl_ar1t_e001_oc10		\"120\"	\"120\"
+                     jobl_ar1t_e001_oc075		\"300\"	\"300\"
+                     jobl_ar1t_e001_oc05		\"600\"	\"600\"
 # ---     AXCX
                           jobl_axcx_e923		\"20\"	\"20\"
 # ---     AXSY

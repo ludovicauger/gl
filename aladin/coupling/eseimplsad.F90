@@ -39,7 +39,6 @@ SUBROUTINE ESEIMPLSAD(YDGEOMETRY,KDIM,PGM,PGT3GMV,PGT3GMVS)
 
 !     Modifications.
 !     --------------
-!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad (Aug 2009): cleaning
 !      K. Yessad (May 2010): gather some non externalisable code.
 !      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
@@ -48,6 +47,7 @@ SUBROUTINE ESEIMPLSAD(YDGEOMETRY,KDIM,PGM,PGT3GMV,PGT3GMVS)
 !      B. Bochenek (Apr 2015): Phasing: move some variables.
 !      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !      M. Hortal (Dec 2014): specify the first dimension of fields
+!      K. Yessad (Dec 2016): Prune obsolete options.
 !----------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -55,7 +55,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : LNHDYN
-USE YOMDYNA  , ONLY : LNH_PDVD ,LNH_GEOGW
+USE YOMDYNA  , ONLY : LNH_PDVD
 USE YOMDYN   , ONLY : YRDYN
 USE YOMCST   , ONLY : RG       ,RD
 USE YEMDYN   , ONLY : YREDYN
@@ -98,7 +98,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !---------------------------------------------------------------------- 
 
-#include "abor1.intfb.h"
 #include "sisevead.intfb.h"
 #include "siddad.intfb.h"
 #include "sigamad.intfb.h"
@@ -190,12 +189,6 @@ IF(LNHDYN.AND.LNH_PDVD) THEN
    & ZSIPDL(ISTART,1),ZSITL(ISTART,1),ZSISPL(ISTART),IPROFS)
   CALL SIPTPAD(YDGEOMETRY%YRVERT_GEOM,YDGEOMETRY%YRDIMV,KDIM,1,ZSID(ISTART,1),ZSIVD(ISTART,1),&
    & ZSIPD(ISTART,1),ZSIT(ISTART,1),ZSISP(ISTART),IPROFS)
-
-ELSEIF(LNHDYN.AND.LNH_GEOGW) THEN
-
-  ! not yet coded, must match parts 5.2 and 6.2 of CPEULDYNAD
-  ! (piece of code calling SITNUAD and SIVDERIAD).
-  CALL ABOR1(' ESEIMPLSAD: case LNHDYN.AND.LNH_GEOGW not coded.')
 
 ELSE
 

@@ -37,32 +37,6 @@ SUBROUTINE CNT4(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC,YDGOM5,YDODB)
 
 ! Modifications
 ! -------------
-!   R. El Khatib : 02-01-17 Fix to initialize E-zone in CFU buffers
-!   J.Vivoda (03-2002) PC schemes for NH dynamics (LPC_XXXX keys)
-!   V.Guidard&C.Fischer: 02-09-30 3dfgat coupling switched on
-!   P.Smolikova 02-09-30 : GPPAUX for d4 in NH
-!   A.Bogatchev 03-04-06 : Phasing to CY26
-!   R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
-!   R. El Khatib : 03-04-17 Fullpos improvments
-!   01-Oct-2003 M. Hamrud           CY28 Cleaning
-!   09-Jun-2004 J. Masek            NH cleaning (LPC_NOTR, LFULLIMP)
-!   30-Jun-2004 K. Yessad  Simplification of PC scheme.
-!   01-Sep-2004 P. Termonia call to SPMCUF
-!   T. Kovacic    04-03-01 Diagnostics on physical tendencies
-!   M.Hamrud      01-Oct-2003 CY28 Cleaning
-!   Y.Tremolet    18-Mar-2004 Model error changes
-!   R Buizza      09-Mar-2005 Add call to SUHDFVAREPS to run with variable hor-diff in VAREPS
-!   R. El Khatib : 05-02-21 specific frequency array to reset instant. fluxes
-!   V.Guidard & C.Fischer: 01-Apr-2004 Jk event: call to EVARJKINI 
-!   K. Yessad     08-Feb-2005 SI scheme for ARPEGE NH model
-!   K. Yessad     21-Apr-2005 cleanings for SPNORM-printings.
-!   G. Desroziers and K. Yessad (sept 2005):
-!    - split option LTRAJHR into LTRAJHR_ALTI and LTRAJHR_SURF.
-!    - adapt option LTRAJHR to METEO-FRANCE configurations.
-!   A. Alias     : Jul-2005 GMGEC/EAC modifs.
-!                Modification in coupling calls (NFRCPL instead of NFRCO)
-!   M. Deque 05-07   Introduction of CORMASS2
-!   J.Berner     07-09-2006 new stochastic physics update 
 !   M. Drusch     17-Jan-2007 introduce nconf = 302
 !   A. Alias     : Mar-2007 Mass Correction in ALADIN : CORMASS3B (M.Deque)
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
@@ -103,6 +77,7 @@ SUBROUTINE CNT4(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC,YDGOM5,YDODB)
 !   R. El Khatib : 10-Dec-2015 KSTEP to SIGPOST, GRIDFPOS, DYNFPOS
 !   R. El Khatib 07-Mar-2016 Pruning of ISP
 !   O. Marsden    August 2016 Removed use of SPA3
+!   K. Yessad (Dec 2016): Prune obsolete options.
 ! End Modifications
 !      ----------------------------------------------------------------
 
@@ -118,7 +93,7 @@ USE YOMCT0   , ONLY : LNHDYN   ,NCONF, N3DINI,&
  & NFRMASSCON,LFDBOP   ,&
  & LSMSSIG  , LTWOTL   ,NFPOS    ,LIFSMIN  ,&
  & LOBSC1   ,LOBSREF  ,LELAM    ,LNF      ,LR2D     ,&
- & LWRTCFOU ,LSLAG    ,LOBS    ,NFRCORM, LCALLSFX
+ & LSLAG    ,LOBS    ,NFRCORM, LCALLSFX
 USE YOMRIP   , ONLY : YRRIP
 USE YOMDYNA  , ONLY : LPC_FULL
 USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
@@ -1157,10 +1132,6 @@ DO
         CLCONF(7:9)='000'
       ENDIF
 
-      IF((NCONF == 1.OR.NCONF == 302) .AND. JSTEP == NSTOP .AND. LWRTCFOU) THEN
-        CLCONF(1:1)='W'
-        RESTART=CLCONF(1:1)
-      ENDIF
       IF (CLCONF=='T00000000') CLCONF(2:4)='AAA'
 
       IF(LPC_FULL)CALL SETUP_PH9_PRED(YT0,YT9,YPH9)

@@ -52,7 +52,6 @@ SAVE
 ! MTAGFREQ: tag for communications done in GATHERFREQ.
 ! MTAGEIGMD: tag for communications done in GATHEREIGMD.
 ! MTAGKE: tag for communications done in VMODEENERGY.
-! MTAGDISTFO: tag for communications done in DISFOU and DIWRFOU.
 
 !      YOMTAG
 
@@ -91,7 +90,6 @@ INTEGER(KIND=JPIM), PARAMETER :: MTAGDDH3              = 29000
 INTEGER(KIND=JPIM), PARAMETER :: MTAGDDH4              = 30000
 INTEGER(KIND=JPIM), PARAMETER :: MTAGGETV              = 30200
 INTEGER(KIND=JPIM), PARAMETER :: MT_DISTRIBUTED_VECTOR = 32000
-INTEGER(KIND=JPIM), PARAMETER :: MTAGDISTFO            = 32300
 
 
 ! Tags for MF IO; suffix is subroutine name

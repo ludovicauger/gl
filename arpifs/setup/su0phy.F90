@@ -41,50 +41,6 @@ SUBROUTINE SU0PHY(KULOUT)
 
 !     Modifications.
 !     --------------
-!      Modified by F. Bouyssel  : 2001-03-03 LRRMESSP
-!      Modified by J.M. Piriou  : 2001-11-27 LSRCONT
-!      Modified by J.M. Piriou  : 2002-11-15 LNEBNXR
-!      Modified by F. Bouyssel  : 2002-06-25 LCVPPLIS and LRRGUST
-!      R. El Khatib : 2001-08-07 Pruning options
-!      P. Marquet  : 02-02-14 YOMPHY
-!      P. Marquet  : 02-06-18 LBCCOND (Becht/Chab ACCOND)
-!      P. Marquet  : 02-08-30 LCVRAV3    (old ACCVIMP_V3)
-!      J.M. Piriou  : 2002-01-10 set default values to operational ones.
-!      Modified by A.Beljaars   : 2002-11-12 LECURR (Ocean current)
-!      Modified by Y. Bouteloup : 2002-03-05 LO3ABC
-!      Modified 08-2002 C. Smith : use "w" as prognostic variable in the
-!       semi-lag advection of vertical divergence in the NH model.
-!      Modified by F. Bouyssel  : 2002-12-18 Cleaning of LCVPPLIS
-!      Modified by E. Bazile      : 2003-02-13 LFPCOR
-!      Modified by E. Bazile      : 2003-02-18 LNOIAS
-!      Modified by M. Janiskova : 2003-05 set-up for ECMWF stat.cloud scheme
-!      M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      P. Viterbo   ECMWF   03-12-2004  Include user-defined RTHRFRTI
-!      Modified by Y Seity      : 2004-11-16 For AROME setup, default values
-!          for namarphy keys,read namarphy, switch off arp/ald physics keys
-!      Modified by R. Brozkova : 2004-11 modifs for Xu-Randall cloud. scheme
-!      P. Marquet and F. Bouyssel : 2004-08-18 (Lopez)
-!      G. Hello : 2005-04-25 Lground initialization (surfex and arome)
-!      Y. Seity : 2005-09-25 LRDUST, LORILAM and LUSECHEM initialisation for AROME
-!      T. Kovacic : 2006-03-17 LPHCDPI, NPHY, LBUFLUX; for DDH and BUDGET
-!      Modified by F. Bouyssel  : 2005-01-25 Change default of LNSMLIS
-!      D.Salmond     22-Nov-2005 Mods for coarser/finer physics
-!      P. Lopez      14-02-2006  Added switch LTRACLNPH for including
-!                                tracers in linearized physics
-!      R.Brozkova : pre ALARO 0 modset: mixing lengths computation
-!      Modified by GMGEC/EAC   : 2006-03 list of modif.
-!                   and new cloud model : 2006-03-03
-!      Modified by E. Bazile    : 2006-04-11 Add LPBLE in case of LECT
-!      Modified by E. Bazile    : 2006-04-20 Add LADJCLD,LCVPPKF, LECTFL
-!      JF. Gueremy : LZ0HSREL initialised (used in ACHMT)
-!      Modified by F. Bouyssel  : 2006-10-30 Add LAUTONEB, LSSD
-!      Modified by F. Vana     : 2006-01-30 LPTKE
-!      Modifed by D. Banciu    : 2006-08-31 LND2DIFF
-!      M. Bellus : 28-Sep-2006 ALARO-0 phasing: L3MT,LCVPRO,LCDDPRO,LSCMF,
-!                  LVOIGT,LVFULL,LPIL,LPHSPSH,LSMROT,LSMNIMBT,LSMTPS,
-!                  L1DRHCRI,LGWRHCRI,NSMTBOT,NSMDNEB,NPRAG,NPRAC,NPRRI,
-!                  LSTRAPRO,LNEWSTAT ; removed duplicity in LPBLE
-!      JJMorcrette 20060721 MODIS albedo
 !      G. Balsamo  20070115 New Hydrology (Van Genuchten+Orog. runoff)
 !      M. Drusch   20070925 Wave model re-initialization
 !      R. Brozkova: 20070219   : Cleaning cond./evap. switches.
@@ -151,6 +107,7 @@ SUBROUTINE SU0PHY(KULOUT)
 !      N. Gustafsson 13 Apr 2016: Add LOBSC1 to Minim and screening
 !             to enable surfex in trajectory run for 4D-Var
 !      2016-09, M. Mokhtari & A. Ambar: add the key LMDUST as LOGICAL POINTER
+!      K. Yessad (Dec 2016): Prune obsolete options.
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -166,7 +123,7 @@ USE YOEWCOU  , ONLY : YREWCOU
 USE YOECLDP  , ONLY : YRECLDP
 USE YOPHLC   , ONLY : YRPHLC
 USE YOMCT0   , ONLY : LECMWF    ,NCONF    ,LR3D     ,LR2D     ,&
- & LRETCFOU ,LWRTCFOU, LAROME,LOBSC1,LSCREEN,LSFXLSM ,LSLPHY
+ & LAROME,LOBSC1,LSCREEN,LSFXLSM ,LSLPHY
 USE YOMVRTL  , ONLY : L131TL
 USE YOPHNC   , ONLY : YRPHNC
 USE YOEPHLI  , ONLY : YREPHLI
@@ -1667,34 +1624,7 @@ CALL SUSCM(KULOUT)
 
 IERR=0
 
-! * Test that adequate physics is activated when at least one of the
-!   options LRETCFOU, LWRTCFOU, LRCOEF,is set to .TRUE.
-IF( LWRTCFOU .AND. ((.NOT.LMPHYS).OR.LEPHYS.OR.LAGPHY) ) THEN
-  IERR=IERR+1
-  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SU0PHY: ERROR NR ',IERR,' !!!'
-  WRITE(KULOUT,'(1X,A,A,A)') ' SU0PHY: options ',&
-   & 'LWRTC, LWRTCFOU ',&
-   & 'require the following options for physics:'
-  WRITE(KULOUT,'(1X,A)') '         - LMPHYS=.TRUE. '
-  WRITE(KULOUT,'(1X,A)') '         - LEPHYS=.FALSE. '
-  WRITE(KULOUT,'(1X,A)') '         - LAGPHY=.FALSE. '
-  IF(.NOT.LRAYSP) THEN
-    WRITE(KULOUT,'(1X,A,A,A)') ' SU0PHY: option ',&
-     & ' LWRTCFOU ',&
-     & 'require the following option for simplified physics:'
-    WRITE(KULOUT,'(1X,A)') '         - LRAYSP=.TRUE. '
-  ENDIF
-ENDIF
-IF( LRETCFOU .AND. ((.NOT.(LMPHYS.OR.LSIMPH)).OR.LEPHYS.OR.LAGPHY) ) THEN
-  IERR=IERR+1
-  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SU0PHY: ERROR NR ',IERR,' !!!'
-  WRITE(KULOUT,'(1X,A,A,A)') ' SU0PHY: option ',&
-   & ' LRETCFOU ',&
-   & 'require the following options for physics:'
-  WRITE(KULOUT,'(1X,A)') '         - LMPHYS=.TRUE. or LSIMPH=.TRUE.'
-  WRITE(KULOUT,'(1X,A)') '         - LEPHYS=.FALSE. '
-  WRITE(KULOUT,'(1X,A)') '         - LAGPHY=.FALSE. '
-ENDIF
+! * Test that adequate physics is activated when LRCOEF,is set to .TRUE.
 IF( LRCOEF .AND. ((.NOT.LMPHYS).OR.LEPHYS.OR.LAGPHY) ) THEN
   IERR=IERR+1
   WRITE(KULOUT,'(1X,A,I3,A)') ' ! SU0PHY: ERROR NR ',IERR,' !!!'
@@ -1710,18 +1640,6 @@ IF( LRCOEF .AND. ((.NOT.LMPHYS).OR.LEPHYS.OR.LAGPHY) ) THEN
      & 'require the following option for simplified physics:'
     WRITE(KULOUT,'(1X,A)') '         - LRAYSP=.TRUE. '
   ENDIF
-ENDIF
-
-! * Test that options LRETCFOU, LWRTCFOU are set to .FALSE.
-!   when at least LRCOEF=.TRUE.
-IF( (LRCOEF) .AND. (LRETCFOU.OR.LWRTCFOU) ) THEN
-  IERR=IERR+1
-  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SU0PHY: ERROR NR ',IERR,' !!!'
-  WRITE(KULOUT,'(1X,A,A,A)') ' SU0PHY: options ',&
-   & 'LRCOEF ',&
-   & 'require that:'
-  WRITE(KULOUT,'(1X,A)') '         - LRETCFOU=.FALSE. '
-  WRITE(KULOUT,'(1X,A)') '         - LWRTCFOU=.FALSE. '
 ENDIF
 
 ! * Use NDPSFI=1 when not available or inconsistent with some other options?

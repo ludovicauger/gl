@@ -46,21 +46,20 @@ SUBROUTINE SITNU(YDGEOMETRY,KLEV,KLON,PD,PT,PSP,KNLON)
 
 !     Modifications.
 !     --------------
-!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      Modified : 09-Oct-2007 by K. YESSAD: possibility to have a specific
 !                 value of LVERTFE in the SI NH linear model.
 !      F. Vana + NEC 28-Apr-2009: OpenMP + optimization
 !      P. Smolikova and J. Vivoda (Oct 2013): new options for VFE-NH
 !      G. Mozdzynski Oct 2012: OpenMP optimization
+!      K. Yessad (Dec 2016): Prune obsolete options.
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1     , ONLY : JPIM, JPRB
 USE YOMHOOK      , ONLY : LHOOK, DR_HOOK
-USE YOMCT0       , ONLY : LNHDYN
 USE YOMCST       , ONLY : RKAPPA
 USE YOMDYN       , ONLY : YRDYN
-USE YOMCVER      , ONLY : LVERTFE, LRNHC1, LVFE_INTB
+USE YOMCVER      , ONLY : LVERTFE, LVFE_INTB
 
 !     ------------------------------------------------------------------
 
@@ -79,7 +78,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSP(KNLON)
 REAL(KIND=JPRB) :: ZSDIV(KNLON,0:YDGEOMETRY%YRDIMV%NFLEVG), ZOUT(KNLON,0:YDGEOMETRY%YRDIMV%NFLEVG)
 REAL(KIND=JPRB) :: ZIN  (KNLON,0:YDGEOMETRY%YRDIMV%NFLEVG+1)
 REAL(KIND=JPRB) :: ZSDIVX(0:YDGEOMETRY%YRDIMV%NFLEVG,KNLON)
-LOGICAL :: LLVFE
 INTEGER(KIND=JPIM) :: IDT, JLEV, JLON
 REAL(KIND=JPRB) :: ZREC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -107,13 +105,7 @@ ASSOCIATE(NFLEVG=>YDGEOMETRY%YRDIMV%NFLEVG, &
 !*       1.    SUM DIVERGENCE AND COMPUTES TEMPERATURE.
 !              ----------------------------------------
 
-IF(LNHDYN.AND.LRNHC1) THEN
-  LLVFE=.FALSE.
-ELSE
-  LLVFE=LVERTFE
-ENDIF
-
-IF(LLVFE) THEN
+IF(LVERTFE) THEN
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JLEV,JLON,IDT)
   DO JLON=1,KNLON
     DO JLEV=1,NFLEVG

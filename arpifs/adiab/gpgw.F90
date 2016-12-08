@@ -87,13 +87,14 @@ SUBROUTINE GPGW(&
 ! Modifications
 ! -------------
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   K. Yessad (Dec 2016): Prune obsolete options.
 !------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMCT0   , ONLY : LNHDYN
 USE YOMCST   , ONLY : RD     
-USE YOMDYNA  , ONLY : NVDVAR, LRWSDLR2
+USE YOMDYNA  , ONLY : LRWSDLR2
 USE YOMCVER  , ONLY : LVERTFE, LVFE_GW, LVFE_INTB
 USE PAR_RDLR , ONLY : JP_ASRH, JP_ASRF, JP_RSAH, JP_DIMR
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
@@ -155,11 +156,7 @@ IF( PRESENT(LDVFE) ) THEN
   LLVFE=LDVFE
 ELSE
   IF (LNHDYN) THEN
-    IF (NVDVAR==3 .OR. NVDVAR==4) THEN
-      LLVFE=LVERTFE.AND.LVFE_GW
-    ELSEIF (NVDVAR==5 .OR. NVDVAR==6) THEN
-      LLVFE=LVERTFE
-    ENDIF
+    LLVFE=LVERTFE.AND.LVFE_GW
   ELSE
     LLVFE=LVERTFE
   ENDIF

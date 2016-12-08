@@ -1,7 +1,7 @@
 SUBROUTINE MF_PHYSTL(YDGEOMETRY,YDGMV,YDGMV5,YDSURF,&
  !----------------------------------------------------------------------------
  ! - INPUT .
- & KST,KEND,KGL3,KGL4,KOFF,KSTGLO,LDRETCFOU,PDTPHY,&
+ & KST,KEND,KSTGLO,PDTPHY,&
  & KIBL,&
  & PGMV,PGFL,PRCP0,PXYB0,PHI0,PHIF0,PRE0,PRE0F,PCTY0,&
  & PRCP9,PXYB9,PHI9,PHIF9,PRE9,PRE9F,&
@@ -35,11 +35,7 @@ SUBROUTINE MF_PHYSTL(YDGEOMETRY,YDGMV,YDGMV5,YDSURF,&
 !     ------
 !        KST       : first element of work.
 !        KEND      : last element of work.
-!        KGL3,KGL4 : DM-local first and last latitude of computations
-!                    - bounds NPROMA-packets for calculations.
-!        KOFF      : index offset between NPROMM-arrays and NGPTOT-arrays.
 !        KSTGLO    : global offset.
-!        LDRETCFOU : .T. -> CPPFTTCINV is called.
 !        PDTPHY    : timestep used in the physics.
 !        KIBL      : index into YRGSGEOM instance in YDGEOMETRY
 !        PGMV      : GMV at time t and t-dt.
@@ -111,10 +107,6 @@ SUBROUTINE MF_PHYSTL(YDGEOMETRY,YDGMV,YDGMV5,YDSURF,&
 !     Modifications.
 !     --------------
 !      Modified :
-!       M.Hamrud      01-Oct-2003 CY28 Cleaning
-!       K. YESSAD (Jan 2004): physics interpolated at O in the TL code.
-!       K. YESSAD (Jan 2004): make the code valid for any value of NFLSA.
-!       01-Jul-2006 M.Hamrud : Revised surface fields
 !       K. Yessad (Dec 2008): remove dummy CDLOCK + cleanings
 !       K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !       O.Riviere (Nov 09): adds additional arg in WRPHTRAJTM for LGWDSPNL
@@ -126,6 +118,7 @@ SUBROUTINE MF_PHYSTL(YDGEOMETRY,YDGMV,YDGMV5,YDSURF,&
 !       K. Yessad (Dec 2011): use YDOROG and YDGSGEOM.
 !       T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !       F. Vana  28-Nov-2013 : Redesigned trajectory handling
+!       K. Yessad (Dec 2016): Prune obsolete options.
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -139,8 +132,7 @@ USE YOMCT3   , ONLY : NSTEP
 USE YOMSIMPHL, ONLY : YRSIMPHL
 USE YOMRCOEF , ONLY : YRRCOEF
 USE YOMDPHY  , ONLY : YRDPHY
-USE YOMFFTTC , ONLY : RBASCOTC ,RBASSITC
-USE MODULE_RADTC_MIX, ONLY : YM_RADTC ,RFORADTC ,RFOAC
+USE MODULE_RADTC_MIX, ONLY : YM_RADTC
 USE PTRSLB1  , ONLY : YRPTRSLB1
 USE YOM_YGFL , ONLY : YGFL
 USE INTDYN_MOD,ONLY : YYTCTY5  ,YYTCTY0  ,YYTRCP5  ,YYTRCP95 ,&
@@ -157,11 +149,7 @@ TYPE(TGMV)                ,INTENT(INOUT) :: YDGMV5
 TYPE(TSURF)               ,INTENT(INOUT) :: YDSURF
 INTEGER(KIND=JPIM)        ,INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM)        ,INTENT(IN)    :: KEND 
-INTEGER(KIND=JPIM)        ,INTENT(IN)    :: KGL3 
-INTEGER(KIND=JPIM)        ,INTENT(IN)    :: KGL4 
-INTEGER(KIND=JPIM)        ,INTENT(IN)    :: KOFF 
 INTEGER(KIND=JPIM)        ,INTENT(IN)    :: KSTGLO 
-LOGICAL                   ,INTENT(IN)    :: LDRETCFOU
 REAL(KIND=JPRB)           ,INTENT(IN)    :: PDTPHY
 INTEGER(KIND=JPIM)        ,INTENT(IN)    :: KIBL
 REAL(KIND=JPRB)           ,INTENT(INOUT) :: PGMV(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG,YDGMV%NDIMGMV)
@@ -300,7 +288,7 @@ REAL(KIND=JPRB) :: ZAC(YDGEOMETRY%YRDIM%NPROMM,(YDGEOMETRY%YRDIMV%NFLEVG+1)*(YDG
 REAL(KIND=JPRB) :: ZAC_HC(YDGEOMETRY%YRDIMV%NFLEVG+1,YDGEOMETRY%YRDIMV%NFLEVG+1)           ! horizontally-constant field for ZAC.
 REAL(KIND=JPRB) :: ZRADTC(YDGEOMETRY%YRDIM%NPROMM,YDGEOMETRY%YRDIMV%NFLEVG,YM_RADTC%NDIM) ! others than Curtis matrix.
 
-INTEGER(KIND=JPIM) :: IFIELDSS, IJL, IPQ, JL1, JL2,IPL, IPI
+INTEGER(KIND=JPIM) :: IFIELDSS, IPQ, IPL, IPI
 INTEGER(KIND=JPIM) :: ISLB1U9, ISLB1V9, ISLB1T9, ISLB1GFL9
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -308,7 +296,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "aplparstl.intfb.h"
-#include "cppfttcinv.intfb.h"
 #include "cpphinptl.intfb.h"
 #include "cptendsmtl.intfb.h"
 #include "cputqystl.intfb.h"
@@ -347,22 +334,6 @@ CALL CPPHINPTL(YDGEOMETRY,KST,KEND,&
  & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PGFL(1,1,YQ%MP),PGFL(1,1,YQ%MPL),PGFL(1,1,YQ%MPM),&
  & PXYB0(1,1,YYTXYB0%M_RDELP),PCTY0(1,0,YYTCTY0%M_EVEL),&
  & ZMU0,ZCVGQ5,ZCVGQ)  
-
-! * transforms Fourier into grid-point transmission coefficients
-!   for simplified physics.
-
-IF (LDRETCFOU) THEN
-  CALL CPPFTTCINV(YDGEOMETRY,KGL3,KGL4,KOFF,RBASCOTC(1,KOFF),RBASSITC(1,KOFF),&
-   & RFORADTC(1,0,1,KGL3),RFOAC(1,0,KGL3),ZRADTC,ZAC)
-  ! * Simplified physics now reads a horizontally-constant field for ZAC:
-  !   take RFOAC(..,0,kgl3) to initialize ZAC_HC.
-  DO JL2=1,NFLEVG+1
-    DO JL1=1,NFLEVG+1
-      IJL=JL1+(JL2-1)*(NFLEVG+1)
-      ZAC_HC(JL2,JL1)=RFOAC(IJL,0,KGL3)
-    ENDDO
-  ENDDO
-ENDIF
 
 IF (LRAYSP.AND.LRCOEF) THEN
   IFIELDSS=NG3SR*NFLEVG

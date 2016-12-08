@@ -72,7 +72,6 @@ SUBROUTINE ESPNHSI(&
 
 !     Modifications.
 !     --------------
-!        K. YESSAD: (Aug 2005). SI scheme in ALADIN done like in ARPEGE.
 !        K. Yessad Aug-2007: update comments and LIMPF markers according
 !            to what is done in SPNHSI.
 !        K. Yessad Aug-2007: iterative algorithm to relax the C1 constraint
@@ -84,6 +83,7 @@ SUBROUTINE ESPNHSI(&
 !                               and renamed namelists and functions
 !        B. Bochenek (Apr 2015): Phasing: move some variables.
 !        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+!        K. Yessad (Dec 2016): Prune obsolete options.
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -97,7 +97,6 @@ USE YOMDYN   , ONLY : YRDYN
 USE YEMDYN   , ONLY : YREDYN
 USE YOMLAP   , ONLY : TLAP
 USE YEMLAP   , ONLY : TLEP
-USE YOMCVER  , ONLY : LRNHC1
 USE YOMLDDH  , ONLY : YRLDDH
 USE YOMRIP   , ONLY : YRRIP
 
@@ -218,7 +217,7 @@ ASSOCIATE( &
 !     ------------------------------------------------------------------
 
 ! * Case where the C1 constraint is not matched.
-LLNH_NOC1=(.NOT.(NDLNPR == 1)).AND.(.NOT.LRNHC1)
+LLNH_NOC1=.NOT.(NDLNPR == 1)
 IF (LLNH_NOC1) THEN
   I_NITERHELM=NITERHELM
 ELSE

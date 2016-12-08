@@ -19,7 +19,7 @@ SUBROUTINE SUNHSI(YDGEOMETRY,KULOUT,LDEB)
 !        * The eigenvectors of B are stored in array SIMO.
 !        * The inverse of SIMO is stored in array SIMI.
 !        * The inverse of B is stored in array SIBI.
-!        * The call to SUHEG or SUNHHEG fills the arrays SIHEG and SIHEG2.
+!        * The call to SUNHHEG fills the arrays SIHEG and SIHEG2.
 !        In the NH model, all these quantities depend on Delta t.
 
 !**   Interface.
@@ -61,17 +61,17 @@ SUBROUTINE SUNHSI(YDGEOMETRY,KULOUT,LDEB)
 !   P. Smolikova and J. Vivoda (Oct 2013): new options for VFE-NH
 !   K. Yessad (July 2014): Move some variables.
 !   K. Yessad (Sept 2014): Add printing of ZCOR2.
+!   K. Yessad (Dec 2016): Prune obsolete options.
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
 USE YOMMP0   , ONLY : NPRINTLEV
-USE YOMDYNA  , ONLY : NDLNPR   ,LNH_PDVD ,LNH_GEOGW
+USE YOMDYNA  , ONLY : NDLNPR   ,LNH_PDVD
 USE YOMDYN   , ONLY : YRDYN
 USE YEMDYN   , ONLY : YREDYN
 USE YOMCST   , ONLY : RD       ,RCVD     ,RCPD
-USE YOMCVER  , ONLY : LRNHC1
 USE INTDYN_MOD,ONLY : YYTXYB
 USE YOMRIP   , ONLY : YRRIP
 
@@ -97,7 +97,6 @@ REAL(KIND=JPRB) :: ZFI(YDGEOMETRY%YRDIMV%NFLEVG),ZMO(YDGEOMETRY%YRDIMV%NFLEVG,YD
 REAL(KIND=JPRB) :: ZFN(YDGEOMETRY%YRDIMV%NFLEVG)
 REAL(KIND=JPRB) :: ZID(YDGEOMETRY%YRDIMV%NFLEVG,YDGEOMETRY%YRDIMV%NFLEVG),&
  & ZCOR(YDGEOMETRY%YRDIMV%NFLEVG,YDGEOMETRY%YRDIMV%NFLEVG),ZCOR2(YDGEOMETRY%YRDIMV%NFLEVG,YDGEOMETRY%YRDIMV%NFLEVG)
-REAL(KIND=JPRB) :: ZDIAG(YDGEOMETRY%YRDIMV%NFLEVG,YDGEOMETRY%YRDIMV%NFLEVG)
 
 INTEGER(KIND=JPIM) :: IWO(YDGEOMETRY%YRDIMV%NFLEVG+1)
 INTEGER(KIND=JPIM) :: IER, ISIGN, JL1, JL2, JLEV, JLON, J
@@ -106,7 +105,6 @@ REAL(KIND=JPRB) :: ZDET, ZEPS, ZSUM, ZTES, ZTER
 REAL(KIND=JPRB) :: ZDIAG_AVG
 
 LOGICAL :: LLNH_NOC1C2
-LOGICAL :: LLSI
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -117,11 +115,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gphpre.intfb.h"
 #include "scordo.intfb.h"
 #include "si_cccor.intfb.h"
-#include "sueheg.intfb.h"
 #include "suenhheg.intfb.h" 
-#include "suheg.intfb.h"
 #include "sunhbmat.intfb.h"
-#include "sunhbmat_geogw.intfb.h"
 #include "sunhheg.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -155,8 +150,7 @@ IF (LDEB) THEN
     ZPRES(JLON,NFLEVG)=SIPR
   ENDDO
 
-  LLSI=.TRUE.
-  CALL GPHPRE(JPLL,NFLEVG,JPLL,JPLL,YDVAB,ZPRES,LDSI=LLSI,PXYB=ZXYB,PRESF=ZPRESF)
+  CALL GPHPRE(JPLL,NFLEVG,JPLL,JPLL,YDVAB,ZPRES,PXYB=ZXYB,PRESF=ZPRESF)
 
   DO JLEV=1,NFLEVG
     SIDELP(JLEV)=ZXYB(1,JLEV,YYTXYB%M_DELP)
@@ -180,7 +174,7 @@ IF (LDEB) THEN
   SITIME=-1.0_JPRB
 
   ! * Case where the C1 or C2 constraints are not matched.
-  LLNH_NOC1C2=LNH_PDVD.AND.(.NOT.(NDLNPR == 1)).AND.(.NOT.LRNHC1)
+  LLNH_NOC1C2=LNH_PDVD.AND.(.NOT.(NDLNPR == 1))
   IF (LLNH_NOC1C2) THEN
 
     ! * Compute COR * I = (C**2 * COR) * ( (1/C**2) * I )
@@ -245,52 +239,10 @@ IF(SITIME /= TDT)THEN
 
   !*       1.2   INITIALIZE MATRIX B (SIB)
 
-  IF (LNH_GEOGW) THEN
-    CALL SUNHBMAT_GEOGW(YDGEOMETRY,ZDIAG)
-  ELSEIF (LNH_PDVD) THEN
+  IF (LNH_PDVD) THEN
     CALL SUNHBMAT(YDGEOMETRY)
   ENDIF
 
-  ! For Phi-gw NH model, check that -BB1 and BB4**-1 BB2 BB3 - BB1
-  !  have real positive eigenvalues. This is a necessary (but not
-  !  sufficient) condition to be able to invert the Helmholtz
-  !  equation for a large range of values of BETADT and TSTEP.
-
-  IF (LNH_GEOGW) THEN
-
-    ! * Checkings on matrix -BB1.
-
-    WRITE(KULOUT,*)
-    WRITE(KULOUT,*) ' Checkings on matrix -BB1:'
-
-    IER=0
-    ZTES=0.0_JPRB
-
-    ZA(1:NFLEVG,1:NFLEVG)=ZDIAG(1:NFLEVG,1:NFLEVG)
-    CALL EIGSOL(NFLEVG,NFLEVG,ZA,ZFR,ZFI,1,ZMO,IWO,ZWO,IER)
-    IF(IER /= 0)THEN
-      CALL ABOR1('SUNHSI: ABORT 1.2a IN SUNHSI AFTER CALL TO RG')
-    ENDIF
-    CALL SCORDO(NFLEVG,ZFR,ZFI,ZMO,ZA)
-
-    ZTES=MAXVAL(ZFI)
-    WRITE(KULOUT,482) ZTES
-    IF (ZTES > 0.0_JPRB) THEN
-      WRITE(KULOUT,*) '  -BB1 has not real eigenvalues!! '
-    ENDIF
-
-    ZTES=MINVAL(ZFR)
-    IF (ZTES <= 0.0_JPRB) THEN
-      WRITE(KULOUT,*) '  -BB1 has some real eigenvalues < or = 0!! '
-    ENDIF
-
-    WRITE(UNIT=KULOUT,FMT='(''  -BB1: REAL PARTS OF EIGENVALUES'')')
-    WRITE(KULOUT,FMT='(7(1X,E9.3))')(ZFR(NFLEVG+1-J),J=1,NFLEVG)
-    WRITE(UNIT=KULOUT,FMT='(''  -BB1: IMAGINARY PARTS OF EIGENVALUES'')')
-    WRITE(KULOUT,FMT='(7(1X,E9.3))')(ZFI(NFLEVG+1-J),J=1,NFLEVG)
-
-  ENDIF
-  
   !*       1.3   SOLVE EIGEN PROBLEM
 
   IER=0
@@ -432,17 +384,13 @@ IF(SITIME /= TDT)THEN
   !*       1.8   SOLVE INVERSE HELMOLTZ EQUATION IF LSIDG=.T.
 
   IF (LSIDG) THEN
-    IF (LNH_GEOGW) THEN
-      CALL SUHEG(YDGEOMETRY)
-    ELSEIF (LNH_PDVD) THEN
+    IF (LNH_PDVD) THEN
       CALL SUNHHEG(YDGEOMETRY)
     ENDIF
   ENDIF
 
   IF (LESIDG) THEN
-    IF (LNH_GEOGW) THEN
-      CALL SUEHEG(YDGEOMETRY)
-    ELSEIF (LNH_PDVD) THEN
+    IF (LNH_PDVD) THEN
       CALL SUENHHEG(YDGEOMETRY)
     ENDIF
   ENDIF

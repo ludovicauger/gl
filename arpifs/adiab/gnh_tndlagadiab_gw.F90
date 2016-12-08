@@ -106,23 +106,23 @@ SUBROUTINE GNH_TNDLAGADIAB_GW(&
 !     Author.
 !     -------
 !        K. YESSAD (after routine GNHPDVD).
+!        Original : 08-Dec-2004
 
 !     Modifications.
 !     --------------
-!   Original : 08-Dec-2004
 !   J. Vivoda and K. Yessad (Oct 2007): VFE implementation
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad (Dec 2009): LRWSDLW,LRWSDLR,LRWSDLG=T,T,T in NH model for LGWADV=F.
 !   K. Yessad (Jan 2011): bug correction for (LRWSDLR,LGWADV)=(T,F).
 !   P. Smolikova and J. Vivoda (Oct 2013): new options for VFE-NH
+!   K. Yessad (Dec 2016): Prune obsolete options.
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCST   , ONLY : RG, RA
-USE YOMDYNA  , ONLY : LGWADV, LNH_PDVD, LNH_GEOGW, NVDVAR, LRWSDLW,&
- & LRWSDLR, LRWSDLR2, LRWSDLG
+USE YOMDYNA  , ONLY : LGWADV, LNH_PDVD, LRWSDLW, LRWSDLR, LRWSDLR2, LRWSDLG
 USE YOMCVER  , ONLY : LVERTFE, LVFE_GW, LVFE_LAPL, LVFE_LAPL_BC, LVFE_DELNHPRE, LVFE_DERIB, LVFE_INT_ECMWF
 USE PAR_RDLR , ONLY : JP_RSAF, JP_RSAH, JP_ASRF, JP_ASRH, JP_DIMR
 
@@ -185,7 +185,7 @@ IF (LHOOK) CALL DR_HOOK('GNH_TNDLAGADIAB_GW',0,ZHOOK_HANDLE)
 !*       1.    COMPUTATION OF [D [Gw]_surf / Dt]_adiab
 !              ---------------------------------------
 
-IF ( (LNH_PDVD.AND.(.NOT.LGWADV)) .OR. (LNH_GEOGW.AND.NVDVAR==5) ) THEN
+IF ( LNH_PDVD.AND.(.NOT.LGWADV) ) THEN
 
   IF (.NOT.(PRESENT(POROGL).AND.PRESENT(POROGM).AND.PRESENT(POROGLL) &
    & .AND.PRESENT(POROGMM).AND.PRESENT(POROGLM).AND.PRESENT(PUS) &
@@ -554,53 +554,6 @@ ELSEIF (LNH_PDVD.AND.LGWADV) THEN
     ENDIF
   ENDIF
 
-ELSEIF (LNH_GEOGW) THEN
-
-  IF (LVERTFE) THEN
-
-    ! ** Treatment of the Laplacian term (and of the 'B Gw_s' term).
-
-    IF (.NOT.(PRESENT(PDELNHPRE).AND.PRESENT(PDELP))) &
-     & CALL ABOR1(' GNH_TNDLAGADIAB_GW 2Ca: missing optional input arguments!')
-    IF (.NOT.(PRESENT(PTNDGWF_LAP).AND.PRESENT(PTNDGWF_OTH))) &
-     & CALL ABOR1(' GNH_TNDLAGADIAB_GW 2Cb: missing optional output arguments!')
-
-    DO JLEV=1,KFLEV
-      DO JROF=KSTART,KPROF
-        PTNDGWF_LAP(JROF,JLEV)=ZRG2* &
-         & (PDELNHPRE(JROF,JLEV)/PDELP(JROF,JLEV) - 1.0_JPRB)
-      ENDDO
-    ENDDO
-
-    IF (NVDVAR == 5) THEN
-      IF (.NOT.(PRESENT(PRDELP).AND.PRESENT(PEVEL))) &
-       & CALL ABOR1(' GNH_TNDLAGADIAB_GW 2Cc: missing optional input arguments!')
-      DO JLEV=1,KFLEV
-        DO JROF=KSTART,KPROF
-          ! ( - B [D [Gw]_surf / Dt]_adiab - Gw_s etadot DB/Deta )
-          ZGWS=PUS(JROF)*POROGL(JROF)+PVS(JROF)*POROGM(JROF)
-          PTNDGWF_OTH(JROF,JLEV)= - YDGEOMETRY%YRVAB%VBF(JLEV)*ZDBBC(JROF)&
-           & - YDGEOMETRY%YRVAB%VDELB(JLEV)*PEVEL(JROF,JLEV)*PRDELP(JROF,JLEV)*ZGWS
-        ENDDO
-      ENDDO
-    ELSEIF (NVDVAR == 6) THEN
-      PTNDGWF_OTH(KSTART:KPROF,1:KFLEV)=0.0_JPRB
-    ENDIF
-
-    ! ** Treatment of the DLW term.
-    IF (LRWSDLW) THEN
-      CALL ABOR1(' GNH_TNDLAGADIAB_GW 2Cf: LRWSDLW not coded in this case!')
-    ENDIF
-
-    ! ** Treatment of the DLR term.
-    IF (LRWSDLR) THEN
-      CALL ABOR1(' GNH_TNDLAGADIAB_GW 2Cg: LRWSDLR not coded in this case!')
-    ENDIF
-
-  ELSE
-    CALL ABOR1('GNH_TNDLAGADIAB_GW 2Cz: LVERTFE=F in Phi-Gw NH model not coded')
-  ENDIF
-
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -608,7 +561,7 @@ ENDIF
 !*       3.    FILL PDBBC
 !              ----------
 
-IF ( (LNH_PDVD.AND.(.NOT.LGWADV)) .OR. (LNH_GEOGW.AND.NVDVAR==5) ) THEN
+IF ( LNH_PDVD.AND.(.NOT.LGWADV) ) THEN
   IF (.NOT.(PRESENT(PDBBC))) &
    & CALL ABOR1(' GNH_TNDLAGADIAB_GW 3a: missing optional output arguments!')
   IF ((LNH_PDVD.AND.(.NOT.LGWADV)).AND.LRWSDLR.AND.LRWSDLR2) THEN

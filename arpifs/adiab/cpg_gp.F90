@@ -37,7 +37,6 @@ SUBROUTINE CPG_GP(YDGEOMETRY,YDGMV,YDSURF,&
 !           - multiply p-order horizontal derivatives by M**p.
 !           - second part of the temporal filter.
 !           - grid-point calculations for nudging.
-!           - grid-point calculations for NSPONGE > 0
 !           - calls some GP... routines to initialise some auxiliary variables.
 !           - sets-up and PB2.
 
@@ -170,42 +169,10 @@ SUBROUTINE CPG_GP(YDGEOMETRY,YDGMV,YDSURF,&
 !     Author.
 !     -------
 !        K. YESSAD, after parts 1, 2 and 3 of old CPG. 
+!        Original : 16-08-2001
 
 ! Modifications
 ! -------------
-!   Original : 01-08-16
-!   04 JAN 2002: K.YESSAD - pruning; thin layer hyp relaxation for SL.
-!   03-2002      J.Vivoda : - nonlinear model calculation organized according time
-!                           - PC schemes for NH dynamics (LPC_XXXX keys)
-!   02-04-22 : C. Fischer - add call to wrnhtrajm (moved from mf_phys)
-!   02-09-18 : C. Moussy  - add call gptenc (1.1) 
-!   02-07-09 : C. Fischer - add cdlock values to calls (gphluv,gphlwi,gnhgrp)
-!   02-09-30 : P. Smolikova - variable d4 in NH
-!   12-10-2002, J. Masek  - phasing of PC bugfix
-!                         - introducing new sponge (modified interface
-!                           to GPSPNG, LEPONGE replaced by NSPONGE)
-!   Modified 08-2002 C. Smith : use "w" as prognostic variable in the
-!    semi-lag advection of vertical divergence in the NH model.
-!   03-01-31 : P. Smolikova - variable d4 in 2tl PC NH
-!   Modified 2003-07-17 C. Fischer - psvdauxt0* come from pgmv
-!   03-05-01 : P. Termonia - change argument in call gptenc KEND -> KENDC
-!   01-Oct-2003 M. Hamrud  CY28 Cleaning
-!   10-Jan-2004 M. Hamrud  CY28R1 Cleaning
-!   Jan-2004 K. YESSAD  split GP_SPV into GP_SPV + GPMPFC_GMVS;
-!               remove PZSPT.. array and use PGMVS instead.
-!   03-Jun-2004 J. Masek  NH cleaning (NPDVAR, LFULLIMP, LPC_NOTR)
-!   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme.
-!   20-Feb-2005 J. Vivoda  3TL PC Eulerian scheme, GWADV scheme for PC_FULL 
-!   14-Nov-2004 Y. Seity : new arguments to GPRCP and GPSPNG 
-!       (rain, snow and graupel),read surface fields for AROME
-!       (via PGPAR and GPARBUF)
-!   06-Jan-2005 K. Yessad: clearer rewriting of the NH model.
-!   15-Jan-2006 M.Hamrud  Revised GPRCP
-!   25-Jan-2006 F. Bouyssel: add security on YS if LPROCLD
-!   01-Jul-2006 M.Hamrud : Revised surface fields
-!   06-Mar-2006 R. Zaaboul Add LMSE when reading PGPAR for Arome
-!   06-Jun-2006 S. Malardel: add vertical velocity forcing (CALL GPCTY_FORC)
-!   26-Oct-2006 A. Alias : Change in UPDSST arguments list
 !   17-Apr-2007 S.Ivatek-S: Over dimensioning of PGPAR to NGPAR+1 and PGPNH to
 !                NFGPNH+1, boundary checking problem if NGPAR=0 or NFGPNH=0 bf
 !   J. Vivoda and K. Yessad (Oct 2007): VFE for NH model. 
@@ -228,6 +195,7 @@ SUBROUTINE CPG_GP(YDGEOMETRY,YDGMV,YDSURF,&
 !   T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !   P. Smolikova and J. Vivoda (Oct 2013): new options for VFE-NH
 !   K. Yessad (July 2014): Move some variables.
+!   K. Yessad (Dec 2016): Prune obsolete options.
 ! End Modifications
 !     ------------------------------------------------------------------
 
@@ -241,8 +209,8 @@ USE YOMCT0   , ONLY : LSLAG, LTWOTL, LSPRT, LNHDYN, LRPLANE, LSFORC
 USE YOMCT3   , ONLY : NSTEP
 USE YOMCST   , ONLY : RD, RV, RG
 USE YOMDYN   , ONLY : YRDYN
-USE YOMDYNA  , ONLY : NPDVAR, NVDVAR, LGWADV, LRDBBC, ND4SYS, LPC_FULL,&
- & LNH_PDVD, LNH_GEOGW, LVERCOR, LRWSDLW, LRWSDLR, LRWSDLR2, LNHX, L3DTURB, LGRADSP, LRUBC
+USE YOMDYNA  , ONLY : NVDVAR, LGWADV, LRDBBC, ND4SYS, LPC_FULL,&
+ & LNH_PDVD, LVERCOR, LRWSDLW, LRWSDLR, LRWSDLR2, LNHX, L3DTURB, LGRADSP, LRUBC
 USE YOMGPPB  , ONLY : GPARBUF
 USE YOM_YGFL , ONLY : YGFL
 USE YOMNUD   , ONLY : NFNUDG, LNUDG
@@ -253,7 +221,6 @@ USE YOEPHY   , ONLY : YREPHY
 USE YOPHLC   , ONLY : YRPHLC
 USE YOMDPHY  , ONLY : YRDPHY
 USE YOMCVER  , ONLY : LVERTFE, LVFE_X_TERM, LVFE_Z_TERM, LVFE_GW
-USE YOMPONG  , ONLY : NSPONGE
 USE PTRSLB2  , ONLY : YRPTRSLB2
 USE YOMARPHY , ONLY : YRARPHY
 USE YOMPARAR , ONLY : YRPARAR
@@ -438,7 +405,7 @@ REAL(KIND=JPRB) :: ZTNDVS(YDGEOMETRY%YRDIM%NPROMNH)           ! V comp of [DV/Dt
 
 REAL(KIND=JPRB) :: ZATND_Q(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG)    ! 1D model adiab Lagr tendency for "q"
 
-REAL(KIND=JPRB) :: ZVAL(YDGEOMETRY%YRDIM%NPROMNH),ZMN,ZRCV
+REAL(KIND=JPRB) :: ZRCV
 
 REAL(KIND=JPRB) :: ZTNDGWH_LAP(YDGEOMETRY%YRDIM%NPROMNH,0:YDGEOMETRY%YRDIMV%NFLEVG)
 REAL(KIND=JPRB) :: ZTNDGWH_OTH(YDGEOMETRY%YRDIM%NPROMNH,0:YDGEOMETRY%YRDIMV%NFLEVG)
@@ -458,7 +425,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "cp_forcing.intfb.h"
-#include "cpg_gpb_nhgeogw.intfb.h"
 #include "etenc.intfb.h"
 #include "gnhd3.intfb.h"
 #include "gnhdlr.intfb.h"
@@ -488,7 +454,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gprcp.intfb.h"
 #include "gprt.intfb.h"
 #include "gpnspng.intfb.h"
-#include "gpspng.intfb.h"
 #include "gp_spv.intfb.h"
 #include "gptf2.intfb.h"
 #include "gpuvs.intfb.h"
@@ -567,25 +532,6 @@ ENDIF
 
 !*     1.3   SPONGE AT THE TOP OF THE MODEL (ACADEMIC SIMULATIONS).
 
-! old sponge (obsolescent) for 2D models.
-IF ( NSPONGE == 2 ) THEN
-  CALL GPSPNG(YDGEOMETRY,KST,KEND,&
-   & YDOROG%OROG,YDOROG%OROGL,YDOROG%OROGM,&
-   & PGMVS(1,YT0%MSP),PGMVS(1,YT0%MSPL),PGMVS(1,YT0%MSPM),&
-   & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MUL),PGMV(1,1,YT0%MV),PGMV(1,1,YT0%MVL),&
-   & PGMV(1,1,YT0%MDIV),PGMV(1,1,YT0%MVOR),&
-   & PGMV(1,1,YT0%MT),PGMV(1,1,YT0%MTL),PGMV(1,1,YT0%MTM),&
-   & PGFL(1,1,YQ%MP),PGFL(1,1,YQ%MPL),PGFL(1,1,YQ%MPM),&
-   & PGFL(1,1,YO3%MP),PGFL(1,1,YO3%MPL),PGFL(1,1,YO3%MPM),&
-   & PGFL(1,1,YL%MP),PGFL(1,1,YL%MPL),PGFL(1,1,YL%MPM),&
-   & PGFL(1,1,YI%MP),PGFL(1,1,YI%MPL),PGFL(1,1,YI%MPM),&
-   & PGFL(1,1,YR%MP),PGFL(1,1,YS%MP),PGFL(1,1,YG%MP),&
-   & PGFL(1,1,YA%MP),&
-   & PGMV(1,1,YT0%MSPD),PGMV(1,1,YT0%MSPDL),PGMV(1,1,YT0%MSPDM),&
-   & PGMV(1,1,YT0%MSVD),PGMV(1,1,YT0%MSVDL),PGMV(1,1,YT0%MSVDM),&
-   & PGMV(1,1,YT0%MNHX),PGMV(1,1,YT0%MNHXL),PGMV(1,1,YT0%MNHXM))
-ENDIF
-
 ! new sponge for 2D and 3D models (grid-point GFL only).
 IF (YRSPNG%LNSPONGE) CALL GPNSPNG(NPROMA,NFLEVG,KST,KEND,PGFL)
 
@@ -661,41 +607,6 @@ IF (NCURRENT_ITER == 0) THEN
      & PSD_VV(1,YSD_VV%YIVEG%MP))
   ENDIF
 
-ENDIF
-
-!*     1.10  TEST Phi(jlev-1) > Phi(jlev) in the Phi-Gw NH model.
-
-IF (LNH_GEOGW .AND. NPDVAR==3 .AND. LVERTFE) THEN
-  ! Phi should increase when "eta" decreases.
-  DO JLEV=2,NFLEVG
-    ZVAL(KST:KEND)=PGMV(KST:KEND,JLEV-1,YT0%MSPD)&
-     & -PGMV(KST:KEND,JLEV,YT0%MSPD)+(YDVAB%VBF(JLEV-1)-YDVAB%VBF(JLEV))*YDOROG%OROG(KST:KEND)
-    ZMN=MINVAL(ZVAL(KST:KEND))
-    IF (ZMN <= 0.0_JPRB) THEN
-      CALL ABOR1('CPG_GP: Phi(jlev-1) <= Phi(jlev) in the Phi-Gw NH model')
-    ENDIF
-  ENDDO
-  ! Phi(full level = nflevg) should be > surface orography.
-  ZVAL(KST:KEND)=PGMV(KST:KEND,NFLEVG,YT0%MSPD)&
-   & +(YDVAB%VBF(NFLEVG)-1.0_JPRB)*YDOROG%OROG(KST:KEND)
-  ZMN=MINVAL(ZVAL(KST:KEND))
-  IF (ZMN <= 0.0_JPRB) THEN
-    CALL ABOR1('CPG_GP: Phi(nflevg) <= Phi(surf) in the Phi-Gw NH model')
-  ENDIF
-ENDIF
-IF (LNH_GEOGW .AND. NPDVAR==4 .AND. LVERTFE) THEN
-  ! Phi should increase when "eta" decreases.
-  DO JLEV=2,NFLEVG
-    ZMN=MINVAL(PGMV(KST:KEND,JLEV-1,YT0%MSPD)-PGMV(KST:KEND,JLEV,YT0%MSPD))
-    IF (ZMN <= 0.0_JPRB) THEN
-      CALL ABOR1('CPG_GP: Phi(jlev-1) <= Phi(jlev) in the Phi-Gw NH model')
-    ENDIF
-  ENDDO
-  ! Phi(full level = nflevg) should be > surface orography.
-  ZMN=MINVAL(PGMV(KST:KEND,NFLEVG,YT0%MSPD)-YDOROG%OROG(KST:KEND))
-  IF (ZMN <= 0.0_JPRB) THEN
-    CALL ABOR1('CPG_GP: Phi(nflevg) <= Phi(surf) in the Phi-Gw NH model')
-  ENDIF
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -1166,14 +1077,6 @@ IF (.NOT.LNHDYN.OR.LNH_PDVD) THEN
          & PMUSH=ZWDLMUS0H,PRDLR=PRDLR0,&
          & PTNDGWH_LAP=ZTNDGWH_LAP,PTNDGWH_OTH=ZTNDGWH_OTH,PDBBC=PDBBC)
       ENDIF
-    ELSEIF (LNH_GEOGW) THEN
-      CALL GNH_TNDLAGADIAB_GW(YDGEOMETRY,NFLEVG,NPROMA,KST,KEND,&
-       & POROGL=POROGL,POROGM=POROGM,&
-       & POROGLM=ZOROGLM,POROGLL=ZOROGLL,POROGMM=ZOROGMM,&
-       & PUS=ZUS0,PVS=ZVS0,PTNDUS=ZTNDUS,PTNDVS=ZTNDVS,&
-       & PDEP=ZPDEP0,PREF=PRE0F,PREH=PRE0,&
-       & PTNDGWH_LAP=ZTNDGWH_LAP,PTNDGWH_OTH=ZTNDGWH_OTH,&
-       & PTNDGWF_OTH=ZTNDGWF_OTH,PDBBC=PDBBC)
     ENDIF
   ENDIF
 
@@ -1392,29 +1295,6 @@ IF ((.NOT.LNHDYN.OR.LNH_PDVD).AND. (&
     PGWS(KST:KEND)=ZGWHT9(KST:KEND,NFLEVG)
   ENDIF
 
-ENDIF
-
-!------------------------------------------------------------------
-!      3.3         TIME t0 AND t9 CALCULATIONS FOR Phi-Gw NH MODEL
-!------------------------------------------------------------------
-
-IF (LNH_GEOGW) THEN
-  CALL CPG_GPB_NHGEOGW(YDGEOMETRY,YDGMV,&
-   !---------------------------------------------------------------------
-   ! - INPUT .
-   & KST,KEND,LDLDIAB,&
-   & KIBL,YDOROG%OROG,POROGL,POROGM,ZOROGLL,ZOROGMM,ZOROGLM,&
-   !---------------------------------------------------------------------
-   ! - INPUT/OUTPUT .
-   & PGFL,PGMV,&
-   !---------------------------------------------------------------------
-   ! - OUTPUT .
-   & PRE0,PRE0L,PRE0M,PRE0F,PNHPRE0F,PNHPRE0H,PXYB0,&
-   & PHI0,PHIF0,PHI0FL,PHI0FM,PRCP0,PCTY0,PGWFT0,PKENE0,&
-   & PRT0L,PRT0M,&
-   & PRE9,PRE9F,PNHPRE9F,PNHPRE9H,PXYB9,PHI9,PHIF9,PRCP9,PGWFT9,&
-   & PATND,PDBBC,&
-   & PNHXT0,PNHXT9,PQCHA0L,PQCHA0M)
 ENDIF
 
 !     ------------------------------------------------------------------

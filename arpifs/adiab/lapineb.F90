@@ -100,26 +100,6 @@ SUBROUTINE LAPINEB(YDGEOMETRY,YDGMV,&
 
 ! Modifications
 ! -------------
-!   Modified 02-03-08 by K. YESSAD:
-!    - Relaxation of thin layer hypothesis for l2tlff=true.
-!   J.Vivoda 03-2002 PC schemes for NH dynamics (LPC_XXXX keys)
-!   Modified 08-2002 C. Smith : use "w" as prognostic variable in the
-!    semi-lag advection of vertical divergence in the NH model.
-!   Modified 02-09-30 by P. Smolikova : variable d4 in NH
-!   Modified 2003-03-16 M.Hamrud/M.Hortal - Revised data flow (GFL)
-!   Modified 03-2003 by J. Vivoda : bugfix for option LGWADV=T.
-!   Modified 08-2003 by F. Vana : option LSLHD.
-!   Modified 08-2003 by P. Smolikova : option LRDBBC.
-!   01-Oct-2003 M. Hamrud  CY28 Cleaning
-!   M.Hortal 01-Dec-2003 Extra-fields coming from the dynamics
-!   D.Salmond 22-Dec-2003 Karim's Larcin cleaning
-!   09-Jun-2004 J. Masek   NH cleaning (LPC_NOTR, LVSLWBC)
-!   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme.
-!   04-Nov-2004 F. Vana   : No more interpolation for SLHD coeff. + splines
-!   20-Feb-2005 J. Vivoda : 3TL Eul PC scheme, GWADV scheme for PC_FULL 
-!   11-Feb-2005 F. Vana : Clening
-!   07-Sep-2005 K. Yessad : directly calls LARCINHB.
-!   14-Oct-2005 Y. Bouteloup : Computation of CVGQ for French physics 
 !   K. Yessad 07-02-2007: Splitting alti/surf for (gw) in NH+LGWADV.
 !   K. Yessad 07-02-2007: Call GPUVS everywhere to compute (U,V)_surf.
 !   K. Yessad 07-02-2007: Cleaning (indentations).
@@ -139,6 +119,7 @@ SUBROUTINE LAPINEB(YDGEOMETRY,YDGMV,&
 !   M. Diamantakis (Feb 2013): Remove PCUB due to simplification of mass fixers
 !   T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !   K. Yessad (July 2014): Rename some variables.
+!   K. Yessad (Dec 2016): Prune obsolete options.
 ! End Modifications
 !     ------------------------------------------------------------------
 
@@ -152,7 +133,7 @@ USE YOMCT0   , ONLY : LNHDYN, LRPLANE
 USE YOMCVER  , ONLY : LVERTFE, LVFE_GW, LVFE_INTB
 USE YOMDIMF  , ONLY : YRDIMF
 USE YOMDYNA  , ONLY : LGWADV, NGWADVSI, LRDBBC, NVDVAR, LNH_PDVD,&
- & LVERCOR, LRWSDLR, LRWSDLR2, LRWSDLW, ND4SYS, LSLDIA, LPC_CHEAP, LSLINL, LSLINLC1, LSLINLC2
+ & LVERCOR, LRWSDLR, LRWSDLR2, LRWSDLW, ND4SYS, LSLDIA, LPC_CHEAP, LSLINL, LSLINLC2
 USE YOMDYN   , ONLY : YRDYN
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMPHY   , ONLY : YRPHY
@@ -321,7 +302,7 @@ ASSOCIATE(NDIM1=>YGFL%NDIM1, NDIMPC=>YGFL%NDIMPC, NUMFLDS=>YGFL%NUMFLDS, &
  & YGP=>YDGMV%YGP, YT1=>YDGMV%YT1, &
  & NDIMSIGMV=>YRMDDH%NDIMSIGMV, &
  & MGPPCF_BBC=>YRPTRGPPC%MGPPCF_BBC, MGPPCF_CP=>YRPTRGPPC%MGPPCF_CP, &
- & MGPPCF_CPSI=>YRPTRGPPC%MGPPCF_CPSI, MGPPCF_GFLP=>YRPTRGPPC%MGPPCF_GFLP, &
+ & MGPPCF_GFLP=>YRPTRGPPC%MGPPCF_GFLP, &
  & MGPPCF_NHX=>YRPTRGPPC%MGPPCF_NHX, MGPPCF_SP=>YRPTRGPPC%MGPPCF_SP, &
  & MGPPCF_SPD=>YRPTRGPPC%MGPPCF_SPD, MGPPCF_SVD=>YRPTRGPPC%MGPPCF_SVD, &
  & MGPPCF_T=>YRPTRGPPC%MGPPCF_T, MGPPCF_TP=>YRPTRGPPC%MGPPCF_TP, &
@@ -519,9 +500,6 @@ IF ( LPC_CHEAP.AND.(NCURRENT_ITER == 0) ) THEN
   ! Continuity equation:
   ZGPPC(KST:KPROF,MGPPCF_SP:MGPPCF_SP+NFLEVG-1)=ZDP9(KST:KPROF,1:NFLEVG)
   ZGPPC(KST:KPROF,MGPPCF_CP:MGPPCF_CP+NFLEVG-1)=ZC9(KST:KPROF,1:NFLEVG)
-  IF (LSLINLC1) THEN
-    ZGPPC(KST:KPROF,MGPPCF_CPSI:MGPPCF_CPSI+NFLEVG-1)=ZC9_SI(KST:KPROF,1:NFLEVG)
-  ENDIF
 
   ! GFL:
   IF( LDSLPHY ) THEN
@@ -591,9 +569,6 @@ IF ( LPC_CHEAP.AND.(NCURRENT_ITER > 0) ) THEN
   ! Continuity equation:
   ZDP9(KST:KPROF,1:NFLEVG)=ZGPPC(KST:KPROF,MGPPCF_SP:MGPPCF_SP+NFLEVG-1)
   ZC9(KST:KPROF,1:NFLEVG)=ZGPPC(KST:KPROF,MGPPCF_CP:MGPPCF_CP+NFLEVG-1)
-  IF (LSLINLC1) THEN
-    ZC9_SI(KST:KPROF,1:NFLEVG)=ZGPPC(KST:KPROF,MGPPCF_CPSI:MGPPCF_CPSI+NFLEVG-1)
-  ENDIF
 
   ! GFL:
   IF( LDSLPHY ) THEN
@@ -649,16 +624,6 @@ ELSEIF (NVLAG == 3) THEN
     ENDIF
     PGMVT1S(KST:KPROF,YT1%MSP)=PGMVT1S(KST:KPROF,YT1%MSP)&
      & +ZSPTO(KST:KPROF,NFLEVG+1)
-    IF (LSLINLC1.AND.(.NOT.LSLINLC2)) THEN
-      ! caution: for LSLINLC1.AND.LSLINLC2, PGMVT1S should not be incremented
-      !  with any linear term (in this case the linear term is added to PB2
-      !  (see below) and PB2 is added to the RHS of continuity equation in
-      !  GPENDTR).
-      DO JLEV=1,NFLEVG
-        PGMVT1S(KST:KPROF,YT1%MSP)=PGMVT1S(KST:KPROF,YT1%MSP)&
-         & +ZVWEI(KST:KPROF,JLEV)*ZC9_SI(KST:KPROF,JLEV)
-      ENDDO
-    ENDIF
   ELSE
     DO JLEV=1,NFLEVG
       PGMVT1S(KST:KPROF,YT1%MSP)=PGMVT1S(KST:KPROF,YT1%MSP)+&
@@ -667,7 +632,7 @@ ELSEIF (NVLAG == 3) THEN
   ENDIF
 
   LLSLINLC2=LSLINLC2.AND.NGWADVSI==1.AND.(NCURRENT_ITER == 0)
-  IF (LLSLINLC2.AND. .NOT.(LVERTFE.AND..NOT.LSLINLC1)) THEN
+  IF (LLSLINLC2.AND. .NOT.LVERTFE) THEN
     ! Add the linear term, FD vertically integrated, to PB2.
     DO JLEV=1,NFLEVG
       DO JROF=KST,KPROF
@@ -675,7 +640,7 @@ ELSEIF (NVLAG == 3) THEN
          & +ZVWEI(JROF,JLEV)*ZC9_SI(JROF,JLEV)
       ENDDO
     ENDDO
-  ELSEIF (LLSLINLC2.AND.(LVERTFE.AND..NOT.LSLINLC1)) THEN
+  ELSEIF (LLSLINLC2.AND.LVERTFE) THEN
     ! Add the linear term, VFE vertically integrated, to PB2.
     DO JLEV=1,NFLEVG
       ZSPT1(KST:KPROF,JLEV)=ZVWEI(KST:KPROF,JLEV)*YDVETA%VFE_RDETAH(JLEV)&
@@ -1348,7 +1313,7 @@ ENDIF
 
 ! * Continuity equation:
 IF (NVLAG == 3 .AND. NCURRENT_ITER == 0) THEN
-  IF (LSLINLC2.AND. .NOT.(LVERTFE.AND..NOT.LSLINLC1) .AND.NGWADVSI==2) THEN
+  IF (LSLINLC2.AND.(.NOT.LVERTFE).AND.NGWADVSI==2) THEN
     ! Add the linear term, FD vertically integrated, to PB2.
     DO JLEV=1,NFLEVG
       DO JROF=KST,KPROF
@@ -1356,7 +1321,7 @@ IF (NVLAG == 3 .AND. NCURRENT_ITER == 0) THEN
          & +ZVWEI(JROF,JLEV)*ZC9_SI(JROF,JLEV)
       ENDDO
     ENDDO
-  ELSEIF (LSLINLC2.AND.(LVERTFE.AND..NOT.LSLINLC1) .AND.NGWADVSI==2) THEN
+  ELSEIF (LSLINLC2.AND.LVERTFE.AND.NGWADVSI==2) THEN
     ! Add the linear term, VFE vertically integrated, to PB2.
     DO JLEV=1,NFLEVG
       ZSPT1(KST:KPROF,JLEV)=ZVWEI(KST:KPROF,JLEV)*YDVETA%VFE_RDETAH(JLEV)&

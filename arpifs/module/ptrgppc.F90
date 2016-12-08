@@ -27,7 +27,6 @@ SAVE
 !     (they are used to save interpolated quantities from the predictor
 !     to the corrector step).
 !  MGPPCF_CP    - pointer for continuity eqn (3D quantity).
-!  MGPPCF_CPSI  - pointer for continuity eqn (Linear terms).
 !  MGPPCF_NHX   - pointer for NHX.
 !  MGPPCF_UP    - pointer for split EC physics (U eqn).
 !  MGPPCF_VP    - pointer for split EC physics (V eqn).
@@ -50,7 +49,6 @@ INTEGER(KIND=JPIM) :: MGPPCF_SVD
 INTEGER(KIND=JPIM) :: MGPPCF_SP
 
 INTEGER(KIND=JPIM) :: MGPPCF_CP
-INTEGER(KIND=JPIM) :: MGPPCF_CPSI
 INTEGER(KIND=JPIM) :: MGPPCF_NHX
 INTEGER(KIND=JPIM) :: MGPPCF_UP
 INTEGER(KIND=JPIM) :: MGPPCF_VP

@@ -92,20 +92,6 @@ SAVE
 
 ! CSCRIPT_LAMRTC : absolute script name for Limited Area Model Real Time Coupling
 
-! ----- use of transmission coefficients stored in Fourier or spectral space:
-! LRETCFOU   : .T. = reading Fourier transmission coefficients on file
-!              for simplified physics.
-! LWRTCFOU   : .T. = writing Fourier transmission coefficients on file.
-! LRFOUTCNORM: activates diagnostics on Fourier transmission coefficients.
-!              - LRFOUTCNORM(1)=.T.: global statistics.
-!              - LRFOUTCNORM(2)=.T.: statistics per latitude.
-!              - LRFOUTCNORM(3)=.T.: statistics per layer.
-!              - LRFOUTCNORM(4)=.T.: statistics per wavenumber.
-! LRGPTCNORM : activates diagnostics on grid-point transmission coefficients.
-!              - LRGPTCNORM(1)=.T.: global statistics.
-!              - LRGPTCNORM(2)=.T.: statistics per latitude.
-!              - LRGPTCNORM(3)=.T.: statistics per layer.
-
 ! ----- other variables:
 ! LNF        : .T. = start, .F. = restart
 ! LSMSSIG    : .T. = send signals to SMS (ECMWF supervisor)
@@ -317,10 +303,6 @@ CHARACTER (LEN = 120) ::  CFDIRLST
 CHARACTER (LEN = 120) ::  CNPPATH
 CHARACTER (LEN = 120) ::  CSCRIPT_PPSERVER
 CHARACTER (LEN = 120) ::  CSCRIPT_LAMRTC
-LOGICAL :: LRETCFOU
-LOGICAL :: LWRTCFOU
-LOGICAL :: LRFOUTCNORM(4)
-LOGICAL :: LRGPTCNORM(3)
 LOGICAL :: LNF
 LOGICAL :: LSMSSIG
 CHARACTER (LEN = 25) :: CEVENT

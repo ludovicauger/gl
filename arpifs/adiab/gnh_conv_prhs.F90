@@ -7,8 +7,7 @@ SUBROUTINE GNH_CONV_PRHS(&
 !* GNH_CONV_PRHS 
 !  - Conversion of NH variables (model to file and vice-versa).
 !    Part of the conversion relevant if LRWSDLR=T, to convert quantities 
-!    based on "prehyd" towards quantities based on "presim" (or the reverse
-!    one).
+!    based on "prehyd" towards quantities based on "presim" (or the reverse one).
 !    Grid-point part.
 
 ! Purpose
@@ -19,22 +18,20 @@ SUBROUTINE GNH_CONV_PRHS(&
 !   Conversion also acts on derivatives, but it does not appear in this routine.
 
 !   Note that:
-!   - in theory, GPPREH+GPXYB+GPPREF can be used for "presim", not for "prehyd"
+!   - in theory, GPHPRE can be used for "presim", not for "prehyd"
 !     ("prehyd" no longer writes as prehyd=A+B*prehyds).
 !   - the conversion FILE to MODEL requires an iterative algorithm because
 !     we must compute both "r/a" and "presim", and we need to use "prehyd"
 !     to compute a first guess of "r/a".
 !   - the conversion MODEL to FILE is simpler: we can use routine GNHDLRA
 !     to compute "r/a", and then use "r/a" to convert from "presim" to "prehyd".
-!   - variables such as NPDVAR, NVDVAR, LNH_PDVD, LNH_GEOGW should never be
+!   - variables such as NPDVAR, NVDVAR, LNH_PDVD should never be
 !     used in this routine, because we simply modify quantities as they are
-!     stored on files, we never use the "prognostic-variable" format in this
-!     routine.
+!     stored on files, we never use the "prognostic-variable" format in this routine.
 !   - more generally, this routine exists because we don't want to make the
 !     file stored variables dependent on the dynamical options: even if the
 !     model discretisation is based on "presim", variables stored on files
-!     should always be based on "prehyd", and "presim" should never appear in
-!     files.
+!     should always be based on "prehyd", and "presim" should never appear in files.
 
 !   Model to file: the code has the following structure:
 !   - compute "a/r", and also "presim" at full levels,
@@ -100,6 +97,7 @@ SUBROUTINE GNH_CONV_PRHS(&
 ! -------------
 !  K. Yessad (March 2009): fix a bug for LRWSDLG=T
 !  T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!  K. Yessad (Dec 2016): Prune obsolete options.
 ! End Modifications
 !------------------------------------------------------------------------------
 

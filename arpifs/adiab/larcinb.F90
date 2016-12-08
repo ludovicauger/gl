@@ -94,30 +94,6 @@ SUBROUTINE LARCINB(YDGEOMETRY,YDGMV,&
 
 ! Modifications
 ! -------------
-!   Modified 01-06-26 by K. YESSAD:
-!    - cleanings (remove useless variables),
-!      update or correct some comments, especially in the context of the
-!      introduction of thin layer hypothesis relaxation ("(a/rs)*winds"
-!      are interpolated and no longer winds if lvercor=true).
-!    - Relaxation of thin layer hypothesis.
-!    - Restore options using Hermite vertical interpolations.
-!   Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!   D.Salmond (15-10-01) FULLIMP mods
-!   J.Vivoda 03-2002 PC schemes for NH dynamics (LPC_XXXX keys)
-!   Modified 02-09-30 by P. Smolikova : variable d4 in NH
-!   J.Vivoda 03-2002 PC schemes for NH dynamics (LPC_XXXX keys)
-!   Modified 08-2002 C. Smith : use "w" as prognostic variable in the
-!    semi-lag advection of vertical divergence in the NH model.
-!   Modified 2003-03-16 M.Hamrud/M.Hortal - Revised data flow (GFL)
-!   Modified 2003-08-19 by F. Vana: SL diffusion.
-!   01-Oct-2003 M. Hamrud  CY28 Cleaning
-!   D.Salmond     22-Dec-2003 Karim's Larcin cleaning
-!   09-Jun-2004 J. Masek   NH cleaning (LPC_NOTR, LFULLIMP)
-!   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme.
-!   07-Jul-2004 K. Yessad  LSLHD with monotonic interpolations.
-!   19-Nov-2004 F. Vana    introducing LAITRE_GMV and LAITRE_GFL
-!   14-Feb-2005 F. Vana    - Split of the global LSLHD key.
-!                          - 2D spline interpolations.
 !   28-Aug-2007 F. Vana  removing the 4-points splines.
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   30-Jun-2008 J. Masek   Dataflow for new SLHD interpolators.
@@ -135,6 +111,7 @@ SUBROUTINE LARCINB(YDGEOMETRY,YDGMV,&
 !   S. Malardel (Nov 2013): COMAD weights for SL interpolations
 !   K. Yessad (July 2014): Rename some variables.
 !   F. Vana  13-Feb-2014 Distinguish between momentum and heat variables in SLHD.
+!   K. Yessad (Dec 2016): Prune obsolete options.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -145,9 +122,9 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LNHDYN
 USE YOMCVER  , ONLY : LVFE_GW
 USE YOMDIMF  , ONLY : YRDIMF
-USE YOMDYNA  , ONLY : LGWADV, LRDBBC, NVDVAR, LNH_PDVD, LNH_GEOGW,&
+USE YOMDYNA  , ONLY : LGWADV, LRDBBC, NVDVAR, LNH_PDVD, &
  & LSLHD_W, LSLHD_T, LSLHD_SPD, LSLHD_SVD, LVERCOR, LRWSDLW, LRWSDLR, ND4SYS, L3DTURB,&
- & LCOMAD_W, LCOMAD_T, LCOMAD_SPD, LCOMAD_SVD, LCOMAD_SP, LSLINL, LSLINLC1, LSLINLC2
+ & LCOMAD_W, LCOMAD_T, LCOMAD_SPD, LCOMAD_SVD, LCOMAD_SP, LSLINL, LSLINLC2
 USE YOM_YGFL , ONLY : YGFL
 USE YOMDYN   , ONLY : YRDYN
 USE PTRSLB1  , ONLY : YRPTRSLB1
@@ -703,7 +680,6 @@ ENDIF
 !   Valid for:
 !   - LNH_PDVD=T: case LGWADV=F.
 !   - LNH_PDVD=T: case (LGWADV,LVFE_GW)=T,T.
-!   - LNH_GEOGW=T: case LVERTFE=T.
 
 IF (LNHDYN) THEN
 
@@ -713,7 +689,7 @@ IF (LNHDYN) THEN
   LL3=LNH_PDVD.AND.LGWADV.AND.(ND4SYS == 2).AND.(NCURRENT_ITER < NSITER)
 
   ! --- part of the RHS requiring a "high order" interpolation:
-  IF (LL1.OR.LL2.OR.LNH_GEOGW) THEN
+  IF (LL1.OR.LL2) THEN
     CALL LAITRE_GMV(KASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,IWKM,&
      & LCOMAD_SVD,LSLHD_SVD,LLMOM,LQMVD,LQMHVD,KL0,PLSCAW,PRSCAW,&
      & PB1(1,MSLB1VD9),PGMVF(1,1,YGP%MSVD))
@@ -766,7 +742,7 @@ IF (LNHDYN) THEN
   IF(NSVDLAG >= 3) THEN
 
     ! --- part of the RHS requiring a trilinear interpolation:
-    IF(LL1.OR.LL2.OR.LNH_GEOGW) THEN
+    IF(LL1.OR.LL2) THEN
       IF (LCOMAD_SVD) THEN
         CALL LAITLI(KASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
          & PLSCAW(1,1,YYTLSCAW%M_WDLAMAD),PLSCAW(1,1,YYTLSCAW%M_WDLOMAD+1),KL0(1,1,1),PLSCAW(1,1,YYTLSCAW%M_WDVERMAD),&
@@ -997,7 +973,7 @@ IF(NVLAG == 3) THEN
      & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PLSCAW(1,1,YYTLSCAW%M_WDLO+1),KL0(1,1,1),PLSCAW(1,1,YYTLSCAW%M_WDVER),&
      & PB1(1,MSLB1C9),PCF)
   ENDIF  
-  IF (LSLINLC1.OR.(LSLINLC2.AND. NCURRENT_ITER == 0)) THEN
+  IF (LSLINLC2.AND. NCURRENT_ITER == 0) THEN
     IF (LCOMAD_SP) THEN
       CALL LAITLI(KASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
        & PLSCAW(1,1,YYTLSCAW%M_WDLAMAD),PLSCAW(1,1,YYTLSCAW%M_WDLOMAD+1),KL0(1,1,1),PLSCAW(1,1,YYTLSCAW%M_WDVERMAD),&

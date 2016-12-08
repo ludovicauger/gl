@@ -49,17 +49,12 @@ SUBROUTINE SUSPEC(YDGEOMETRY,YDGFL,YDGFL5,YDSP,CDPATH,KFILE,LDRDGRIDSP,LDINOR,LD
 
 !     Modifications.
 !     --------------
-!      Modified 01-04-20 by R. El Khatib : LARPEGEF + N3DINI for tests
-!      Modified 02-09-30 by P.Smolikova : d4 in NH (interface to SUSPECA)
-!      M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!      M.Hamrud      01-Dec-2005 Generalized IO scheme
-!      K.Yessad      June 2006   Possibility to read purely gp ARPEGE files
 !      E.Holm        13-Nov-2008 (KFILE=12)
 !      K. Yessad (July 2014): Move some variables.
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !      P.Marguinaud  10-Oct-2014 Use SUSPECA_GP
 !      R. El Khatib 08-Dec-2015 Interoperability GRIB2 vs FA
+!      K. Yessad (Dec 2016): Prune obsolete options.
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -68,7 +63,7 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOMMP0   , ONLY : NPRINTLEV
-USE YOMCT0   , ONLY : LR2D, N3DINI, LRETCFOU, LECMWF
+USE YOMCT0   , ONLY : LR2D, N3DINI, LECMWF
 USE YOMARG   , ONLY : NGRIBFILE
 USE SPECTRAL_FIELDS_MOD, ONLY: SPECTRAL_FIELD, ASSIGNMENT(=)
 
@@ -96,7 +91,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "suspeca_gp.intfb.h"
 #include "suorog.intfb.h"
-#include "suspectcfou.intfb.h"
 #include "suspeca.intfb.h"
 #include "suspecb.intfb.h"
 #include "suspecg.intfb.h"
@@ -106,9 +100,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !      -----------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUSPEC',0,ZHOOK_HANDLE)
-ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
-ASSOCIATE(NSPEC2=>YDDIM%NSPEC2, &
- & NFLEVL=>YDDIMV%NFLEVL)
+ASSOCIATE(YDDIMV=>YDGEOMETRY%YRDIMV)
+ASSOCIATE(NFLEVL=>YDDIMV%NFLEVL)
 
 !     ------------------------------------------------------------------
 
@@ -221,14 +214,6 @@ ELSE
 
   YDSP%SP3D(NFLEVL+1:,:,:) = 0.0_JPRB
    
-ENDIF
-
-!*       2.6  INITIALIZE TRANSMISSION COEFFICIENTS FOR SIMPLIFIED
-!             RADIATION SCHEME
-
-! * storage in Fourier coefficients.
-IF (LRETCFOU) THEN
-  CALL SUSPECTCFOU(YDGEOMETRY)
 ENDIF
 
 !     ------------------------------------------------------------------

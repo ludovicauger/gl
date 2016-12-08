@@ -133,25 +133,6 @@ SUBROUTINE LATTEX(YDGEOMETRY,YDGMV,&
 
 ! Modifications
 ! -------------
-!   J.Vivoda (03-2002) - rationalization, PC schemes for NH dynamics (LPC_XXXX keys)
-!                      - introduction of LATTEX_DNT and LATTEX_TNT routines
-!   Modified 02-09-30 P. Smolikova : variable d4 in NH
-!   Modified 08-2002 C. Smith : use "w" as prognostic variable in the
-!    semi-lag advection of vertical divergence in the NH model.
-!   Modified 03-01-31 P. Smolikova : variable d4 in 2tl PC NH
-!   A. Untch 01-08-10: transforms to b-spline space for cubic spline 
-!                      interpolation in the vertical
-!   Modified 2003-03-16 M.Hamrud/M.Hortal - Revised data flow (GFL)
-!   01-Oct-2003 M. Hamrud  CY28 Cleaning
-!   M.Hortal 01-Dec-2003 Introduce the possibility of extra-fields coming
-!    from the dynamics
-!   09-Jun-2004 J. Masek   NH cleaning (LPC_NOTR, LFULLIMP)
-!   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme + optimization.
-!   A.Untch June 2005: Rayleigh friction
-!   12-Jan-2005 K. Yessad  Move calc. of (ZXM,ZX0,PNHXT9) from LACDYN to LATTEX
-!   23-Feb-2005 J. Vivoda  GWADV scheme for 2TL PC NESC scheme
-!   11-Jul-2005 R. Brozkova cleaning d4 subvariants
-!   14-Oct-2005 Y. Bouteloup SL computation of CVGQ for French physics
 !   K. Yessad 07-02-2007: Splitting alti/surf for (gw) in NH+LGWADV.
 !   K. Yessad 07-03-2007: Remove useless (gw)_surf interpolations in NH+LGWADV.
 !   K. Yessad 22-08-2007: Simplify data flux for NVDVAR=4
@@ -169,6 +150,7 @@ SUBROUTINE LATTEX(YDGEOMETRY,YDGMV,&
 !   T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !   K. Yessad (Oct 2013): allow NESC without ICI-PC scheme.
 !   K. Yessad (July 2014): Rename some variables, move some variables.
+!   K. Yessad (Dec 2016): Prune obsolete options.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -183,7 +165,7 @@ USE YOMCT3   , ONLY : NSTEP
 USE YOMCVER  , ONLY : LVERTFE
 USE YOMRIP   , ONLY : YRRIP
 USE YOMDYN   , ONLY : YRDYN
-USE YOMDYNA  , ONLY : LGWADV, NPDVAR, NVDVAR, ND4SYS, LNH_PDVD, LNH_GEOGW,&
+USE YOMDYNA  , ONLY : LGWADV, NVDVAR, ND4SYS, LNH_PDVD, &
  & LVERCOR, LRWSDLW, LRWSDLR, LPC_FULL, LPC_CHEAP, LNESC, LSETTLS
 USE YOM_YGFL , ONLY : YGFL
 USE PTRSLB1  , ONLY : YRPTRSLB1
@@ -247,8 +229,6 @@ REAL(KIND=JPRB) , ALLOCATABLE :: ZVSI9(:,:)
 REAL(KIND=JPRB) , ALLOCATABLE :: ZTSI9(:,:)
 REAL(KIND=JPRB) , ALLOCATABLE :: ZSPDSI9(:,:)
 REAL(KIND=JPRB) , ALLOCATABLE :: ZVWVSI9(:,:)
-REAL(KIND=JPRB)               :: ZMBF(YDGEOMETRY%YRDIMV%NFLEVG)
-REAL(KIND=JPRB)               :: ZMDELB(YDGEOMETRY%YRDIMV%NFLEVG)
 REAL(KIND=JPRB)               :: ZMOY1U(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
 REAL(KIND=JPRB)               :: ZMOY1V(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
 REAL(KIND=JPRB)               :: ZMOY1T(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
@@ -269,7 +249,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
 #include "lattex_dnt.intfb.h"
 #include "lattex_tnt.intfb.h"
 #include "vspltrans.intfb.h"
@@ -629,35 +608,6 @@ IF (LNHDYN) THEN
       ZMOY1SPD(JROF,JLEV)=PDTS2*PATND(JROF,JLEV,YYTTND%M_TNDPD)
     ENDDO
 
-    IF (LNH_GEOGW .AND. NPDVAR==4) THEN
-      ! Apply a Tanguay-Ritchie correction like we do for temperature
-      !  equation: advect (Phi - B Phi_surf) instead of Phi in order
-      !  to advect a variable less sensitive to orography.
-      IF(LVERTFE) THEN
-        DO JROF=KST,KPROF
-          ZWT0(JROF)=PEVEL(JROF,JLEV)*PRDELP(JROF,JLEV)
-        ENDDO
-        ZMBF(JLEV)=-YDVAB%VBF(JLEV)
-      ELSE
-        DO JROF=KST,KPROF
-          ZWT0(JROF)=0.5_JPRB*(PEVEL(JROF,JLEV)&
-           & +PEVEL(JROF,JLEV-1))*PRDELP(JROF,JLEV)
-        ENDDO
-        ZMBF(JLEV)=-0.5_JPRB*(YDVAB%VBH(JLEV)+YDVAB%VBH(JLEV-1))
-      ENDIF
-      ZMDELB(JLEV)=-YDVAB%VDELB(JLEV)
-      ! Probably something to add later here for deep-layer equations.
-      DO JROF=KST,KPROF
-        ZMOY1SPD(JROF,JLEV)=ZMOY1SPD(JROF,JLEV)+&
-         & PDTS2*ZCMSLP*ZMBF(JLEV)*PGMV(JROF,JLEV,YT0%MU)*POROGL(JROF)&
-         & +PDTS2*ZCMSLP*ZMBF(JLEV)*PGMV(JROF,JLEV,YT0%MV)*POROGM(JROF)
-      ENDDO
-      DO JROF=KST,KPROF
-        ZMOY1SPD(JROF,JLEV)=ZMOY1SPD(JROF,JLEV)&
-         & +PDTS2*ZCMSLP*ZMDELB(JLEV)*ZWT0(JROF)*YDOROG%OROG(JROF)
-      ENDDO
-    ENDIF
-
   ENDDO
 
   IF (LTWOTL) THEN
@@ -681,35 +631,12 @@ IF (LNHDYN) THEN
      & ZUSELESS,PGMVTNDSI(1,1,MSIDDH_PD0),PB1(1,MSLB1PD9_SI))
   ENDIF
 
-  IF (LNH_GEOGW .AND. NPDVAR==4) THEN
-    ! Tanguay-Ritchie correction (cont'd). 
-    DO JLEV=1,NFLEVG
-      DO JROF=KST,KPROF
-        PGMVT1(JROF,JLEV,YT1%MSPD)=PGMVT1(JROF,JLEV,YT1%MSPD)&
-         & -ZMBF(JLEV)*ZCMSLP*YDOROG%OROG(JROF)
-      ENDDO
-      IF (.NOT. LLCTC) THEN
-        DO JROF=KST,KPROF
-          PB1(JROF,MSLB1PD9+JLEV-NFLSA)=PB1(JROF,MSLB1PD9+JLEV-NFLSA)&
-           & +ZMBF(JLEV)*ZCMSLP*YDOROG%OROG(JROF)
-        ENDDO
-      ENDIF
-    ENDDO
-  ENDIF
-
 ENDIF
 
 !*       2.4a  Anhydrostatic variables equations:
 !              "vertical divergence" if LNH_PDVD.
-!              "gw" if LNH_GEOGW.
 
-IF (LNHDYN.AND.( (LNH_PDVD.AND.(.NOT.LGWADV)).OR.LNH_GEOGW )) THEN
-
-  IF ((NVDVAR==5 .OR.NVDVAR==6).AND.(.NOT.LVERTFE)) THEN
-    ! not coded (the following code only works if prognostic variable
-    ! is at full levels).
-    CALL ABOR1('LATTEX: NVDVAR==5 or 6 .AND. (.NOT.LVERTFE) not yet coded')
-  ENDIF
+IF (LNHDYN.AND. (LNH_PDVD.AND.(.NOT.LGWADV)) ) THEN
 
   DO JLEV=1,NFLEVG
     DO JROF=KST,KPROF

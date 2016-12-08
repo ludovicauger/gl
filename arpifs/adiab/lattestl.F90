@@ -96,13 +96,13 @@ SUBROUTINE LATTESTL(YDGEOMETRY,YDGMV,YDGMV5,KST,KPROF,PDTS2,PBDT,PESGP,PESGM,&
 
 !     Modifications.
 !     --------------
-!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad Aug 2008: rationalisation of dummy argument interfaces
 !      K. Yessad May 2009: rewrite to match the current direct code.
 !      K.Yessad (Aug 2009): remove NTRSLTYPE/=2 cases
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !      K. Yessad (Oct 2013): allow NESC without ICI-PC scheme.
 !      K. Yessad (July 2014): Move some variables, rename some variables.
+!      K. Yessad (Dec 2016): Prune obsolete options.
 ! End Modifications
 !     ------------------------------------------------------------------
 
@@ -113,7 +113,7 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCST   , ONLY : RD
 USE YOMSTA   , ONLY : RTSUR
 USE YOMCT0   , ONLY : LTWOTL
-USE YOMDYNA  , ONLY : LPC_FULL, LPC_CHEAP, LNESC, LSETTLS, LSLINLC1
+USE YOMDYNA  , ONLY : LPC_FULL, LPC_CHEAP, LNESC, LSETTLS
 USE YOMCT3   , ONLY : NSTEP
 USE YOMCVER  , ONLY : LVERTFE
 USE YOMDYN   , ONLY : YRDYN
@@ -150,8 +150,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMV5(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRD
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMV5S(YDGEOMETRY%YRDIM%NPROMA,YDGMV5%YT5%NDIMS)
 !     ------------------------------------------------------------------
 REAL(KIND=JPRB) :: ZMOY1SP(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
-REAL(KIND=JPRB) :: ZSPNLT0(YDGEOMETRY%YRDIM%NPROMA),ZSPNLT0_SI(YDGEOMETRY%YRDIM%NPROMA)
-!nyc-pc REAL(KIND=JPRB) :: ZSPNLT1(NPROMA),ZSPNLT1_SI(NPROMA)
+REAL(KIND=JPRB) :: ZSPNLT0(YDGEOMETRY%YRDIM%NPROMA)
+!nyc-pc REAL(KIND=JPRB) :: ZSPNLT1(NPROMA)
 REAL(KIND=JPRB) :: ZSPNLT_FE(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
 REAL(KIND=JPRB) :: ZSPTB(YDGEOMETRY%YRDIM%NPROMA)
 REAL(KIND=JPRB) :: ZSPT1(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG+1)
@@ -190,7 +190,7 @@ ASSOCIATE(NPROMA=>YDDIM%NPROMA, &
  & NDIMGMV=>YDGMV%NDIMGMV, NDIMGMVS=>YDGMV%NDIMGMVS, YT0=>YDGMV%YT0, &
  & YT1=>YDGMV%YT1, YT9=>YDGMV%YT9, &
  & YT5=>YDGMV5%YT5, &
- & MSLB1C9=>YRPTRSLB1%MSLB1C9, MSLB1C9_SI=>YRPTRSLB1%MSLB1C9_SI, &
+ & MSLB1C9=>YRPTRSLB1%MSLB1C9, &
  & MSLB1SP9=>YRPTRSLB1%MSLB1SP9, NFLDSLB1=>YRPTRSLB1%NFLDSLB1, &
  & MSLB2SPSI=>YRPTRSLB2%MSLB2SPSI, NFLDSLB2=>YRPTRSLB2%NFLDSLB2)
 
@@ -315,16 +315,9 @@ ELSEIF (LTWOTL.AND. .NOT.LLVERCOR) THEN
     DO JLEV=1,NFLEVG
 
       ! nonlinear residual time t
-      IF (LSLINLC1) THEN
-        DO JROF=KST,KPROF
-          ZSPNLT0(JROF)=ZMOY1SP(JROF,JLEV)
-          ZSPNLT0_SI(JROF)=ZXIDT0*PB2(JROF,MSLB2SPSI)
-        ENDDO
-      ELSE
-        DO JROF=KST,KPROF
-          ZSPNLT0(JROF)=ZMOY1SP(JROF,JLEV)+ZXIDT0*PB2(JROF,MSLB2SPSI)
-        ENDDO
-      ENDIF
+      DO JROF=KST,KPROF
+        ZSPNLT0(JROF)=ZMOY1SP(JROF,JLEV)+ZXIDT0*PB2(JROF,MSLB2SPSI)
+      ENDDO
 
       ! Fill PB1(.,MSLB1C9),PGMVT1S(.,YT1%MSP),ZSPNLT_FE:
       IF (NVLAG == 2 .OR. NVLAG == 3) THEN
@@ -340,12 +333,6 @@ ELSEIF (LTWOTL.AND. .NOT.LLVERCOR) THEN
               ZSPNLT_FE(JROF,JLEV)=ZSPNLT0(JROF) &
                & *YDVAB%VDELB(JLEV)*YDVETA%VFE_RDETAH(JLEV)*PESGP
             ENDDO
-            IF (LSLINLC1) THEN
-              DO JROF=KST,KPROF
-                PGMVT1S(JROF,YT1%MSP)=PGMVT1S(JROF,YT1%MSP) &
-                 & +PESGP*YDVAB%VDELB(JLEV)*ZSPNLT0_SI(JROF)
-              ENDDO
-            ENDIF
           ELSE
             DO JROF=KST,KPROF
               PGMVT1S(JROF,YT1%MSP)=PGMVT1S(JROF,YT1%MSP) &
@@ -355,32 +342,16 @@ ELSEIF (LTWOTL.AND. .NOT.LLVERCOR) THEN
 
         ELSEIF (LSETTLS) THEN
 
-          IF (LSLINLC1) THEN
-            DO JROF=KST,KPROF
-              PB1(JROF,MSLB1C9+JLEV-NFLSA)=PB1(JROF,MSLB1C9+JLEV-NFLSA) &
-               & +PESGM*ZMOY1SP(JROF,JLEV) &
-               & +(ZSPNLT0(JROF)-PGMV(JROF,JLEV,YT9%MSPNL))
-              PB1(JROF,MSLB1C9_SI+JLEV-NFLSA)=PB1(JROF,MSLB1C9_SI+JLEV-NFLSA) &
-               & +(ZSPNLT0_SI(JROF)-PGMV(JROF,JLEV,YT9%MSPNL_SI))
-            ENDDO
-          ELSE
-            DO JROF=KST,KPROF
-              PB1(JROF,MSLB1C9+JLEV-NFLSA)=PB1(JROF,MSLB1C9+JLEV-NFLSA) &
-               & +PESGM*ZMOY1SP(JROF,JLEV) &
-               & +(ZSPNLT0(JROF)-PGMV(JROF,JLEV,YT9%MSPNL))
-            ENDDO
-          ENDIF
+          DO JROF=KST,KPROF
+            PB1(JROF,MSLB1C9+JLEV-NFLSA)=PB1(JROF,MSLB1C9+JLEV-NFLSA) &
+             & +PESGM*ZMOY1SP(JROF,JLEV) &
+             & +(ZSPNLT0(JROF)-PGMV(JROF,JLEV,YT9%MSPNL))
+          ENDDO
           IF( LVERTFE )THEN
             DO JROF=KST,KPROF
               ZSPNLT_FE(JROF,JLEV)=&
                & ZSPNLT0(JROF)*PESGP*YDVAB%VDELB(JLEV)*YDVETA%VFE_RDETAH(JLEV)
             ENDDO
-            IF (LSLINLC1) THEN
-              DO JROF=KST,KPROF
-                PGMVT1S(JROF,YT1%MSP)=PGMVT1S(JROF,YT1%MSP) &
-                 & +PESGP*YDVAB%VDELB(JLEV)*ZSPNLT0_SI(JROF)
-              ENDDO
-            ENDIF
           ELSE
             DO JROF=KST,KPROF
               PGMVT1S(JROF,YT1%MSP)=PGMVT1S(JROF,YT1%MSP) &
@@ -391,34 +362,17 @@ ELSEIF (LTWOTL.AND. .NOT.LLVERCOR) THEN
         ELSE
 
           ! remaining case: ldsettls=false, lnesc=false.
-          IF (LSLINLC1) THEN
-            DO JROF=KST,KPROF
-              PB1(JROF,MSLB1C9+JLEV-NFLSA)=PB1(JROF,MSLB1C9+JLEV-NFLSA) &
-               & +PESGM*ZMOY1SP(JROF,JLEV) &
-               & +0.5_JPRB*PESGM*(ZSPNLT0(JROF)-PGMV(JROF,JLEV,YT9%MSPNL))
-              PB1(JROF,MSLB1C9_SI+JLEV-NFLSA)=PB1(JROF,MSLB1C9_SI+JLEV-NFLSA) &
-               & +0.5_JPRB*PESGM*(ZSPNLT0_SI(JROF)-PGMV(JROF,JLEV,YT9%MSPNL_SI))
-            ENDDO
-          ELSE
-            DO JROF=KST,KPROF
-              PB1(JROF,MSLB1C9+JLEV-NFLSA)=PB1(JROF,MSLB1C9+JLEV-NFLSA) &
-               & +PESGM*ZMOY1SP(JROF,JLEV) &
-               & +0.5_JPRB*PESGM*(ZSPNLT0(JROF)-PGMV(JROF,JLEV,YT9%MSPNL))
-            ENDDO
-          ENDIF
+          DO JROF=KST,KPROF
+            PB1(JROF,MSLB1C9+JLEV-NFLSA)=PB1(JROF,MSLB1C9+JLEV-NFLSA) &
+             & +PESGM*ZMOY1SP(JROF,JLEV) &
+             & +0.5_JPRB*PESGM*(ZSPNLT0(JROF)-PGMV(JROF,JLEV,YT9%MSPNL))
+          ENDDO
           IF (LVERTFE) THEN
             DO JROF=KST,KPROF
               ZSPNLT_FE(JROF,JLEV)= &
                & (1.5_JPRB*ZSPNLT0(JROF)-0.5_JPRB*PGMV(JROF,JLEV,YT9%MSPNL)) &
                & *YDVAB%VDELB(JLEV)*YDVETA%VFE_RDETAH(JLEV)*PESGP
             ENDDO
-            IF (LSLINLC1) THEN
-              DO JROF=KST,KPROF
-                PGMVT1S(JROF,YT1%MSP)=PGMVT1S(JROF,YT1%MSP) &
-                 & +PESGP*YDVAB%VDELB(JLEV)*(1.5_JPRB*ZSPNLT0_SI(JROF) &
-                 & -0.5_JPRB*PGMV(JROF,JLEV,YT9%MSPNL_SI))
-              ENDDO
-            ENDIF
           ELSE
             DO JROF=KST,KPROF
               PGMVT1S(JROF,YT1%MSP)=PGMVT1S(JROF,YT1%MSP) &
@@ -440,15 +394,9 @@ ELSEIF (LTWOTL.AND. .NOT.LLVERCOR) THEN
       IF( .NOT.LNESC )THEN
         ! save of nonlinear residual at time t
         ! to be used as nonlinear residual at time t-dt next time step
-        IF (LSLINLC1) THEN
-          PGMV(KST:KPROF,JLEV,YT9%MSPNL)=ZMOY1SP(KST:KPROF,JLEV)
-          PGMV(KST:KPROF,JLEV,YT9%MSPNL_SI)=ZXIDT9*PB2(KST:KPROF,MSLB2SPSI)
-        ELSE
-          DO JROF=KST,KPROF
-            PGMV(JROF,JLEV,YT9%MSPNL)=ZMOY1SP(JROF,JLEV) &
-             & +ZXIDT9*PB2(JROF,MSLB2SPSI)
-          ENDDO
-        ENDIF
+        DO JROF=KST,KPROF
+          PGMV(JROF,JLEV,YT9%MSPNL)=ZMOY1SP(JROF,JLEV)+ZXIDT9*PB2(JROF,MSLB2SPSI)
+        ENDDO
       ENDIF
 
     ENDDO
@@ -490,14 +438,9 @@ ELSEIF (LTWOTL.AND. .NOT.LLVERCOR) THEN
 
       !nyc-pc ! nonlinear residual time t
 
-      !nyc-pc IF (LSLINLC1) THEN
-      !nyc-pc   ZSPNLT1(KST:KPROF)=ZMOY1SP(KST:KPROF,JLEV)
-      !nyc-pc   ZSPNLT1_SI(KST:KPROF)=ZXIDT9*PB2(KST:KPROF,MSLB2SPSI)
-      !nyc-pc ELSE
-      !nyc-pc   DO JROF=KST,KPROF
-      !nyc-pc     ZSPNLT1(JROF)=ZMOY1SP(JROF,JLEV)+ZXIDT9*PB2(JROF,MSLB2SPSI)
-      !nyc-pc   ENDDO
-      !nyc-pc ENDIF
+      !nyc-pc DO JROF=KST,KPROF
+      !nyc-pc   ZSPNLT1(JROF)=ZMOY1SP(JROF,JLEV)+ZXIDT9*PB2(JROF,MSLB2SPSI)
+      !nyc-pc ENDDO
 
       !nyc-pc IF (.NOT.LLCTC) THEN
       !nyc-pc   DO JROF=KST,KPROF
@@ -510,12 +453,6 @@ ELSEIF (LTWOTL.AND. .NOT.LLVERCOR) THEN
       !nyc-pc     ZSPNLT_FE(JROF,JLEV)=ZSPNLT1(JROF) &
       !nyc-pc      & *YDVAB%VDELB(JLEV)*YDVETA%VFE_RDETAH(JLEV)*PESGP
       !nyc-pc   ENDDO
-      !nyc-pc   IF (LSLINLC1) THEN
-      !nyc-pc     DO JROF=KST,KPROF
-      !nyc-pc       PGMVT1S(JROF,YT1%MSP)=PGMVT1S(JROF,YT1%MSP) &
-      !nyc-pc        & +YDVAB%VDELB(JLEV)*ZSPNLT1_SI(JROF)*PESGP
-      !nyc-pc     ENDDO
-      !nyc-pc   ENDIF
       !nyc-pc ELSE
       !nyc-pc   DO JROF=KST,KPROF
       !nyc-pc     PGMVT1S(JROF,YT1%MSP)=PGMVT1S(JROF,YT1%MSP) &

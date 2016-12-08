@@ -4,7 +4,7 @@
 SUBROUTINE CPG(YDGEOMETRY,YDGMV,YDSURF,&
  !---------------------------------------------------------------------
  ! - INPUT .
- & LDCONFX,LD_DFISTEP,LDRETCFOU,LDWRTCFOU0,LDFSTEP,LDRESET,LDDIAB,LDSLPHY,LDUSEPB1,&
+ & LDCONFX,LD_DFISTEP,LDFSTEP,LDRESET,LDDIAB,LDSLPHY,LDUSEPB1,&
  & KGPCOMP,KSTGLO,KIBL,&
  & PDT,PDTPHY,PTE,PBETADT,YDSL,PGFLSLP,PSAVTEND,PGMVTNDHD_DDH,PGFLTNDHD_DDH,PGPSDT2D,PSD_PF,&
  !---------------------------------------------------------------------
@@ -39,8 +39,6 @@ SUBROUTINE CPG(YDGEOMETRY,YDGMV,YDSURF,&
 !        LDCONFX      : T if this call to CPG is done only to do some diagnostics like CFU,XFU
 !                       (LDCONFX=T <==> former CDCONF='X')
 !        LD_DFISTEP      : 'D' -> DFI computations
-!        LDRETCFOU    : .T. -> CPPFTTCINV is called under MF_PHYS.
-!        LDWRTCFOU0   : .T. -> CPPFTTCDIR is called under MF_PHYS.
 !        LDFSTEP      : .T. if first step.
 !        LDRESET      : .T. if we reset Tn, Tx, HUn, HUx calculation (cpxfu)
 !        LDDIAB       : .T. if complete physics is activated.
@@ -141,48 +139,6 @@ SUBROUTINE CPG(YDGEOMETRY,YDGMV,YDSURF,&
 
 ! Modifications
 ! -------------
-!   Modified 03-2002  J.Vivoda : PC schemes for NH dynamics (LPC_XXXX keys)
-!   Modified 10-2002  C.Moussy : Allocation under the key LTENC
-!   Modified 30-09-02  P.Smolikova : variable d4 in NH
-!   Modified 12-10-2002 J.Masek: PC bugfix, removed YOMPONG
-!   Modified 08-2002 C. Smith : use "w" as prognostic variable in the
-!    semi-lag advection of vertical divergence in the NH model.
-!   Modified 31-01-03  P.Smolikova : variable d4 in 2tl PC NH
-!   Modified 2003-02-16 J. Hague - Single Parallel Loop Option
-!   Modified 2003-03-16 M.Hamrud - Revised data flow (GFL)
-!   Modified 2003-07-16 C. Fischer - gppaux goes into gmv and pb2aux
-!   Modified 2003-08-25 F. Vana - SL diffusion
-!   Modified 2003-08    P. Smolikova - option LRDBBC
-!   Modified 2003-10-06 Y. Bouteloup - modifications for SCM extraction
-!    (call mf_phys)
-!   Modified 2003-10-17 M. Tudor - YCPF and YSPF from GFL
-!   Modified 2003-10-31 M. Tudor - GFLPT and call cpg_pt
-!   01-Oct-2003 M. Hamrud  CY28 Cleaning
-!   2003-11-25 M. Hortal - include extra-fields coming from the dynamics
-!   12-Dec-2003 F. Vinit   new input for cpg_dia: output of APLPAR: 
-!                          PALB, PGZ0, PGZ0H.
-!   12-Jan-2004 K. YESSAD  remove ZSPT0.., ZZSPT9.., use GMVS instead.
-!   09-Jun-2004 J. Masek   NH cleaning (LPC_NOTR, LFULLIMP)
-!   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme.
-!   06-Jul-2004 K. Yessad  Pointers of PTRGPPC are now computed in SUDIM2.
-!   26-Mar-2004 Y. Bouteloup  Introduction of MTS radiance
-!   28-Oct-2004 A. Trojakova phasing CY29 
-!   20-Feb-2005 J. Vivoda  3TL PC Eulerian scheme, GWADV scheme for PC_FULL 
-!   2004-11-19 Y. Seity - new argument for AROME physics. W computation.
-!   12-Jan-2005 K. Yessad: GNHPDVD replaced by GP./GNH. routines in CPG_GP.
-!   22-Nov-2005 D.Salmond & M.Hortal  Mods for coarser/finer physics
-!   28-Sep-2005 Y. Seity : add YEXT to mf_phys and cpg_pt
-!   05-APR-2006 T. Kovacic: added ZGPAR in CPG_DIA
-!   07-Mar-2006 R. Zaaboul: new arguments for MF_PHYS (IBL,IGPCOMP) for 
-!                           ARO_GROUND_PARAM
-!   05-Oct-2005 A. Alias : ZDRNSHF added (JF Royer)
-!   25-Jan-2006 F. Bouyssel: New ZFPEVPL/N Remove ZFPEVPP,ZFADVP,ZFHMLTS,ZFHEVPP
-!   01-Jun-2006 B. Sass:  New pseudo-prognostic field YQVA in GFL.
-!   08-Jun-2006 F. Vana two new arguments to CPG_DYN
-!   06-03-2006  A. Alias : YSDSAT and YCVV fields added in MF_PHYS (JF GUEREMY)
-!   04-Oct-2006 M. Bellus : added YDAL, YDOM, YUEN, YUAL, YUOM and
-!                           YUNEBH (for L.Gerard's MAC scheme)
-!   01-Jul-2006 M.Hamrud : Revised surface fields
 !   24-Feb-2007 R. Brozkova: autoconversion and prec. evaporation fluxes split
 !                            to resolved and convective contributions.
 !   04-Apr-2007 M.Janousek: OMP bf.
@@ -223,6 +179,7 @@ SUBROUTINE CPG(YDGEOMETRY,YDGMV,YDSURF,&
 !   2013-11, J. Masek: Passing intermittency arrays for ACRANEB2.
 !   K. Yessad (July 2014): Move some variables.
 !   O. Marsden (May 2016): Replace NPROMA9 by NPROMA for dimensions, as NPROMA9 not compatible with some routines called
+!   K. Yessad (Dec 2016): Prune obsolete options.
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -265,8 +222,6 @@ TYPE(TGMV) , INTENT(INOUT) :: YDGMV
 TYPE(TSURF), INTENT(INOUT) :: YDSURF
 LOGICAL           ,INTENT(IN)    :: LDCONFX
 LOGICAL           ,INTENT(IN)    :: LD_DFISTEP
-LOGICAL           ,INTENT(IN)    :: LDRETCFOU
-LOGICAL           ,INTENT(IN)    :: LDWRTCFOU0
 LOGICAL           ,INTENT(IN)    :: LDFSTEP
 LOGICAL           ,INTENT(IN)    :: LDRESET
 LOGICAL           ,INTENT(IN)    :: LDDIAB
@@ -553,7 +508,7 @@ INTEGER(KIND=JPIM) :: JROF, JFLD
 INTEGER(KIND=JPIM) :: IEND, IENDC, IST, ISTC
 INTEGER(KIND=JPIM) :: IBL
 INTEGER(KIND=JPIM) :: ICEND, ICENDE
-INTEGER(KIND=JPIM) :: IGL1, IGL2, IGL3, IGL4
+INTEGER(KIND=JPIM) :: IGL1, IGL2
 INTEGER(KIND=JPIM) :: IOFF
 INTEGER(KIND=JPIM) :: ISLB1GFL9,ISLB1T9,ISLB1V9,ISLB1U9,ISLB1VD9
 
@@ -577,7 +532,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CPG',0,ZHOOK_HANDLE)
-ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP,  &
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, &
  & YDVAB=>YDGEOMETRY%YRVAB, YDVETA=>YDGEOMETRY%YRVETA, YDVFE=>YDGEOMETRY%YRVFE, YDSTA=>YDGEOMETRY%YRSTA,  &
  & YDSTADLR=>YDGEOMETRY%YRSTADLR, YDLAP=>YDGEOMETRY%YRLAP, YDCSGLEG=>YDGEOMETRY%YRCSGLEG,  &
  & YDCSGEOM=>YDGEOMETRY%YRCSGEOM(KIBL), YDGSGEOM=>YDGEOMETRY%YRGSGEOM(KIBL), &
@@ -603,7 +558,6 @@ ASSOCIATE(NDIM=>YGFL%NDIM, NDIM1=>YGFL%NDIM1, NDIMPC=>YGFL%NDIMPC, &
  & YT1=>YDGMV%YT1, &
  & LSDDH=>YRLDDH%LSDDH, LFLEXDIA=>YRLDDH%LFLEXDIA, LDDH_OMP=>YRLDDH%LDDH_OMP, &
  & NDHCVSUN=>YRMDDH%NDHCVSUN, NDIMSIGMV=>YRMDDH%NDIMSIGMV, NDHIDH=>YRMDDH%NDHIDH, &
- & NFRSTLOFF=>YDMP%NFRSTLOFF, &
  & MSLB1GFLP9=>YRPTRSLB1%MSLB1GFLP9, MSLB1SP9=>YRPTRSLB1%MSLB1SP9, &
  & MSLB1TP9=>YRPTRSLB1%MSLB1TP9, MSLB1UP9=>YRPTRSLB1%MSLB1UP9, &
  & MSLB1VP9=>YRPTRSLB1%MSLB1VP9, NFLDSLB1=>YRPTRSLB1%NFLDSLB1, &
@@ -669,13 +623,6 @@ CALL CPG_GP(YDGEOMETRY,YDGMV,YDSURF,&
 
 !*       4.    PHYSICS + DIAGNOSTICS
 !              ---------------------
-
-! * IGL3: first DM-local lat index of the current NPROMA-packet.
-IGL3=NGPLAT(1)-NFRSTLOFF
-! * IGL4: last DM-local lat index of the current NPROMA-packet.
-IGL4=NGPLAT(ICEND)-NFRSTLOFF
-
-!     ------------------------------------------------------------------
 
 !*       4.1    Fill ZSLBUF1AU.
 
@@ -743,8 +690,8 @@ IF( (LMPHYS.OR.LSIMPH) .AND. (NCURRENT_ITER == 0) ) THEN
    & ZXYB0_PHY,ZXYB9_PHY)
 
   CALL MF_PHYS(YDGEOMETRY,YDGMV,YDSURF,&
-   & IBL,KGPCOMP,IST,IEND,IGL1,IGL2,IGL3,IGL4,IOFF,KSTGLO,&
-   & LDCONFX,LDRETCFOU,LDWRTCFOU0,PDTPHY,&
+   & IBL,KGPCOMP,IST,IEND,IGL1,IGL2,KSTGLO,&
+   & LDCONFX,PDTPHY,&
    & KIBL,ZOROGL,ZOROGM,&
    & ZCUCONVCA,ZNLCONVCA,&
    & PGMV,PGMVS,PGFL,&

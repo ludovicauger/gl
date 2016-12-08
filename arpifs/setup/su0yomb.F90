@@ -51,22 +51,6 @@ SUBROUTINE SU0YOMB(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC,YDODB)
 
 !     MODIFICATIONS.
 !     --------------
-!        C. Fischer    : 03-09-30 Remove call to suellr
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        E .Holm       : 03-12-08  Include humidity change of variable
-!                                  coefficient setup (SUJBCHVAR)
-!        M.Fisher      17-03-2004  Added calls to SUJBWAVET0 and SUJBWAVTRANS
-!        M.Leutbecher  07-05-2004  Added calls to SU_SUBSPACE
-!        C. Fischer    : 04-02-27  Merge Aladin into Arpege/IFS su0yomb:
-!                        - moved up call to susc2a (susc2 split for LAM)
-!                        - all sue* routines now in the IFS setup
-!                        - historical header of the file aladinized
-!        V.Guidard     : 04-04-01  Add Jk computation for ALADIN
-!        K. Yessad     : 04-07-06  Merge Aladin SUEIOS into Arpege/IFS SUIOS.
-!        P. Termonia   : 04-08-31  - add call to SUMCUF
-!        R. Buizza     : 09-03-05 Add call to SUVAREPS to initialize VAREPS
-!        C. Temperton  : 06-02-07  SUALCTV avoided for shallow water model
-!        S. Malardel   : 06-06-06 Add call to SULSFORC
 !        R. El Khatib  : 31-Aug-2007 Initialise uninitialised variable
 !        B. Strajnar   : 06-02-08 Allow call to SUINFCE for LSPFCE=.F.
 !        B. Chapnik    : 15-06-08 Add setup of Jk modulation wrt/ level and parameter
@@ -108,8 +92,9 @@ SUBROUTINE SU0YOMB(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC,YDODB)
 !        P. Lopez     Dec 2015   Skip Jb allocations for configuration 501 (TL test).
 !        M. Leutbecher & S.-J. Lock (Jan 2016) Introduced SPP scheme (LSPP)
 !        SJ Lock : Jan-2016  Cleaning SPPT routines
-!      R. El Khatib 17-Aug-2016 move suoph up to su0yoma
+!        R. El Khatib 17-Aug-2016 move suoph up to su0yoma
 !        O.Marsden Aug 2016  Removed use of SPA3
+!        K. Yessad (Dec 2016): Prune obsolete options.
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -122,7 +107,7 @@ USE YOMDIMF  , ONLY : YRDIMF
 USE YOMFPC   , ONLY : NFPSAT
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LR2D ,NCONF, LBACKG, LSPBSBAL, LELAM,&
- & LRETCFOU, LWRTCFOU, LOBS, LOBSC1, LSCREEN, LIFSTRAJ, LIFSMIN, NFPOS,&
+ & LOBS, LOBSC1, LSCREEN, LIFSTRAJ, LIFSMIN, NFPOS,&
  & NFRCO, LGRIB_API
 USE YOMLDDH  , ONLY : YRLDDH
 USE YOMVAR   , ONLY : LMODERR , LVARBC, LJCDFI, LMONITOR_OBSTATFC,LBACKGERENORM,NUPTRA
@@ -202,7 +187,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sualcos.intfb.h"
 #include "sualctv.intfb.h"
 #include "sualdyn_ddh.intfb.h"
-#include "sualfoutc.intfb.h"
 #include "sualgco.intfb.h"
 #include "sualges.intfb.h"
 #include "suallt.intfb.h"
@@ -258,7 +242,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "supp.intfb.h"
 #include "suppvi.intfb.h"
 #include "surand1.intfb.h"
-#include "surcoftc.intfb.h"
 #include "sures.intfb.h"
 #include "surinc.intfb.h"
 #include "surlx.intfb.h"
@@ -478,16 +461,10 @@ ENDIF SETUP_JB
 
 !     Define pointers for transmission coefficients (simp. radiation).
 WRITE(NULOUT,*) '-- Set up pointers for transmission coefficients-',CLINE
-IF (LRCOEF.OR.LRETCFOU.OR.LWRTCFOU) THEN
+IF (LRCOEF) THEN
   CALL SUPTRTC(.TRUE.,YM_RADTC)
 ELSE
   CALL SUPTRTC(.FALSE.,YM_RADTC)
-ENDIF
-
-!     Allocate Fourier arrays containing transmission coefficients.
-IF (LRETCFOU.OR.LWRTCFOU) THEN
-  WRITE(NULOUT,*) '-- Set up Fourier arrays allocation-',CLINE
-  CALL SUALFOUTC(YDGEOMETRY)
 ENDIF
 
 !*    Initialize geometry parameters for gridpoint
@@ -507,12 +484,6 @@ ENDIF
 IF(ICONF == 7) THEN
   WRITE(NULOUT,*) '------- Allocate CANARI arrays ----',CLINE
   CALL SUALCAN(YDGEOMETRY)
-ENDIF
-
-!*    Initialize basis of Fourier coefficients for 'TC' coefficients.
-IF (LRETCFOU.OR.LWRTCFOU) THEN
-  WRITE(NULOUT,*) '---- Set up basis of Fourier for TC -',CLINE
-  CALL SURCOFTC(YDGEOMETRY)
 ENDIF
 
 !*    Allocate YOMGCO arrays.

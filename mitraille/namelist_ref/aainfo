@@ -1,0 +1,300 @@
+ Version MITRAILLETTE: july 2016 (v072016)
+ physics cf. oper cy41t1_op1
+ Compliant with V8.0 of SURFEX
+
+===================================================================
+*** LAM model ***
+
+jobs with ALARO physics:
+ naml_aa1t_e001_lacealaro
+ naml_aa1t_e001_lacealaro_mix
+ naml_aa1t_e001_lacealaro_old
+
+jobs with HIRLAM physics:
+ naml_ai1t_e001_hl
+
+jobs with AROME physics:
+ naml_ah9e_e927_fp_aru ?
+ naml_ahme_e001_fp_lamars ?
+ naml_ar1t_e001_hyd
+ naml_ar1t_e001_hydmad
+ naml_ar1t_e001_pcc
+ naml_ar1t_e001_pccmad
+ naml_ar1t_e001_pccmadios
+ naml_ar1t_e001_pcf
+ naml_arut_e001_sl2 ?
+
+jobs with former ALADIN-FRANCE physics (upper air physics = ARPEGE one; surface one = SURFEX):
+ naml_ag1t_e001_fr_oper
+ naml_ahfe_e001_inl_fp
+
+other jobs with physics (no use of SURFEX for the time being):
+ naml_ac1t_e001_sl2
+ naml_ac1u_e001_nh_sl2
+ naml_agit_e001_idfi
+ naml_ahfe_e001_fp_ope2
+ naml_ahut_e001_sl2
+
+former NAMCHK content (provisionally removed because it does not always work):
+ naml_ag1t_e001_fr_oper:
+ &NAMCHK
+   LECHKEVO=.TRUE.,
+   LECHKTND=.TRUE.,
+   LECHKPS=.FALSE.,
+   NFLDCHK=6,
+   NNFCHK(1)=277,
+   NNFCHK(2)=46,
+   NNFCHK(3)=92,
+   NNFCHK(4)=138,
+   NNFCHK(5)=184,
+   NNFCHK(6)=230,
+   NGPCHK=2,
+   NXCHK(1)=50,
+   NYCHK(1)=50,
+   NXCHK(2)=250,
+   NYCHK(2)=250,
+ /
+ naml_aa1t_e001_lacealaro, naml_aa1t_e001_lacealaro_mix, naml_aa1t_e001_lacealaro_old:
+ &NAMCHK
+   LECHKEVO=.TRUE.,
+   LECHKTND=.TRUE.,
+   LECHKPS=.FALSE.,
+   NFLDCHK=6,
+   NNFCHK(1)=259,
+   NNFCHK(2)=43,
+   NNFCHK(3)=86,
+   NNFCHK(4)=129,
+   NNFCHK(5)=172,
+   NNFCHK(6)=215,
+   NGPCHK=2,
+   NXCHK(1)=50,
+   NYCHK(1)=50,
+   NXCHK(2)=250,
+   NYCHK(2)=250,
+ /
+
+other jobs with physics (no use of SURFEX for the time being):
+
+namelists with same elements as "vide" (all naml_..)
+
+ naml_aa1t_e001_lacealaro
+ naml_aa1t_e001_lacealaro_mix
+ naml_aa1t_e001_lacealaro_old
+ naml_ac1t_e001_sl2
+ naml_ac1u_e001_nh_sl2
+ naml_ag1t_e001_fr_oper
+ naml_agit_e001_idfi
+ naml_ah1e_e001_eul
+ naml_ah1s_e001_sl3
+ naml_ah1s_e001_sl3_slhd
+ naml_ah1t_e001_sl2
+ naml_ah1t_e001_sl2_slhd
+ naml_ah2s_e001_2dm_sl3
+ naml_ah2t_e001_2dm_sl2
+ naml_ah4e_e401_eul
+ naml_ah4t_e401_sl2
+ naml_ah5e_e501_eul
+ naml_ah5t_e501_sl2
+ naml_ah6e_e601_eul_physb
+ naml_ah6t_e601_sl2_physb
+ naml_ah9e_e927_fp_aru
+ naml_ah9e_e927_fp_cou
+ naml_ah9e_ee927_fp_arunes
+ naml_ahfe_e903_fp_gri1
+ naml_ahfe_e903_fp_gri2
+ naml_ahfe_e903_fp_lal
+ naml_ahfe_e903_fp_lam1
+ naml_ahfe_e903_fp_lam2
+ naml_ahfe_e903_fp_mod
+ naml_ahfe_e001_fp_ope2
+ naml_ahfe_e001_fp_opex
+ naml_ahfe_e001_inl_fp
+ naml_ahme_e001_fp_lamars
+ naml_ahut_e001_sl2
+ naml_ai1t_e001_hl
+ naml_an1e_e001_nhsad_d4_eul
+ naml_an1s_e001_nhsad_d4_sl3
+ naml_an1t_e001_nhsad_d4_sl2
+ naml_an2s_e001_nh2dm_d4_sl3
+ naml_an2t_e001_nh2dm_d4_sl2
+ naml_ar1t_e001_hyd
+ naml_ar1t_e001_hydmad
+ naml_ar1t_e001_pcc
+ naml_ar1t_e001_pccmad
+ naml_ar1t_e001_pccmad_adiab
+ naml_ar1t_e001_pccmadios
+ naml_ar1t_e001_pcf
+ naml_arut_e001_sl2
+ naml_axcx_e923_lalon_franx01
+ naml_axcx_e923_lelam_france_lin
+ naml_axcx_e923_lelam_france_quad
+ naml_axcx_e923_lelam_lace_quad
+ naml_axcx_e923_lelam_reunion_lin
+ naml_axcx_e923_lelam_reunion_quad
+ zfutur_naml_ahfe_e001_inl_fp
+
+===================================================================
+*** Global model ***
+
+namelists with same elements as "vide"
+
+ namg_4hex
+ namg_4hey
+ namg_4hlx
+ namg_4hly
+ namg_4hlz
+ namg_5hex
+ namg_5hey
+ namg_5hlx
+ namg_5hly
+ namg_5hlz
+ namg_6hex
+ namg_6hex_adiab
+ namg_6hlx
+ namg_6hlx_adiab
+ namg_ahea
+ namg_aheh
+ namg_ahla
+ namg_ahlh
+ namg_ahsa
+ namg_ahsh
+ namg_aney
+ namg_anly
+ namg_ansy
+ namg_c901
+ namg_c923_lin
+ namg_c923_quad
+ namg_fila
+ namg_filb
+ namg_fpfa
+ namg_fpfb
+ namg_fpga
+ namg_fpla
+ namg_fplb
+ namg_fpmb
+ namg_fpmc
+ namg_fpsa
+ namg_fpsu_fc
+ namg_fpsu_fp
+ namg_fpsu_fp_l03
+ namg_fpsu_fp_l15
+ namg_fpsv_addnhvar
+ namg_fpsv_addnhvar_l15
+ namg_fpsv_gpq
+ namg_fpsv_gpq_l15
+ namg_mheh
+ namg_mhlh
+ namg_mhli
+ namg_mhlj
+ namg_mhlk
+ namg_mhsh
+ namg_mney
+ namg_mnly
+ namg_mnsy
+
+namelists with physics
+ c = complete physics
+ s = simplified physics for c001
+ 4 = simplified physics for c401
+ 5 = simplified physics for c501
+ 6 = simplified physics for c601
+
+ namg_4hex                   4
+ namg_4hlx                   4
+
+ namg_5hex                   5
+ namg_5hlx                   5
+
+ namg_6hex                   6
+ namg_6hlx                   6
+
+ namg_8hex                   c
+ namg_8hlx                   c
+
+ all namg_fil.               c
+ all namg_fpla.              c
+ all namg_fplb.              c
+
+ namg_mhes                   s
+ namg_mhls                   s
+
+ namg_mheh                   c
+ namg_mhlh                   c
+ namg_mhli                   c
+ namg_mhlj                   c
+ namg_mhlk                   c
+ namg_mhsh                   c
+ namg_mney                   c
+ namg_mnly                   c
+ namg_mnsy                   c
+
+===================================================================
+
+Transform diabatic namelists into adiabatic ones:
+* For namelist elements which are present in "vv_adiab_physics":
+  fill them according to the content of vv_adiab_physics.
+* Additionally:
+  - LAROME=F
+  - No CFU
+  - No XFU
+  - No ISP
+  - No diabatic DDH
+  - No PHYSOL, CFU, XFU FULLPOS diagnostics.
+  - No reference to NSFXHISTS, N1SFXHIS.
+  - Adapt the list of GFL (generally, only Q is kept), adapt NAMGFL.
+    Check attributes LGP, LSP, LGPINGP, LCDERS, LQM, NREQIN, LSLHD, NCOUPLING.
+    Ex for adiabatic AROME:
+     &NAMGFL
+       YQ_NL%LGP=.TRUE.,
+       YQ_NL%LSP=.FALSE.,
+       YQ_NL%LGPINGP=.TRUE.,
+       YQ_NL%LCDERS=.FALSE.,
+       YQ_NL%LQM=.TRUE.,
+       YQ_NL%NREQIN=1,
+       YQ_NL%LSLHD=.FALSE.,
+       YQ_NL%NCOUPLING=1,
+     /
+  - Value of LSLHD_GFL must be checked (must be consistent with NAMGFL).
+    Ex for adiabatic AROME: LSLHD_GFL=.FALSE.
+
+===================================================================
+
+To use "alignnamelist":
+
+j=" (all these namelists) "
+for i in $j
+do
+  clear
+  echo " traitement de la namelist $i "
+  cp $i old_$i
+  alignnamelist vide $i
+  \mv ${i}.new $i
+done
+
+Check by vimdiff that namelists are correctly updated
+for i in $j
+do
+  vimdiff $i old_$i
+done
+
+Check by diff that namelists are correctly updated
+for i in $j
+do
+  clear
+  echo $i
+  diff $i old_$i
+  sleep 1
+done
+
+===================================================================
+
+Modifications since v012016:
+- Compliancy with V8.0 of SURFEX
+- Increase some values in file 'config'
+- Make 'config' cycle-dependent in order to allow change of versions for RRTM and ECOCLIMAP files.
+- Remove references to variable LRNHC1, and remove some obsolete or useless NH configurations.
+- Use conf 903 for some off-line FULLPOS configurations.
+- Run FPFA and FPFB with LSLAG=F.
+- Use a more recent file (Dx=1300m) for AHME and AR1T.
+
+===================================================================

@@ -91,21 +91,6 @@ SUBROUTINE CPGTL(YDGEOMETRY,YDGMV,YDGMV5,YDSURF,&
 
 ! Modifications
 ! -------------
-!   J.Vivoda 03-2002 interface to SC2...9 routines
-!   Modified 03-2002  J.Vivoda : PC schemes for NH dynamics (LPC_XXXX keys)
-!   Modified 02-07-09 by C. Fischer and K. Yessad (as supervisor):
-!          make code more modular and reorder operations (before splitting)
-!   Modified 03-2002  J.Vivoda : PC schemes for NH dynamics (LPC_XXXX keys)
-!   P.Smolikova 02-09-30 : interface to SC2...9 for d4 in NH
-!   01-Oct-2003 M. Hamrud  CY28 Cleaning
-!   10-Jan-2004 M. Hamrud  CY28R1 Cleaning
-!      Jan-2004 K. YESSAD  split GP_SPV into GP_SPV + GPMPFC_GMVS;
-!                          remove ZSPT.. arrays and use PGMVS instead.
-!      Jan-2004 K. YESSAD  make the code valid for any value of NFLSA.
-!   09-Jun-2004 J. Masek   NH cleaning (LPC_NOTR, LLFULLIMP)
-!   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme.
-!   06-Jul-2004 K. Yessad  Pointers of PTRGPPC are now computed in SUDIM2.
-!      Jul-2004 K. Yessad  Modularization of CPGTL according to CPG.
 !   17-Apr-2007 S. Ivatek-S Over dimensioning of ZGPNH and ZGPNH5 to NFGPNH+1,
 !                          boundary checking problem if NFGPNH=0 bf
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
@@ -121,6 +106,7 @@ SUBROUTINE CPGTL(YDGEOMETRY,YDGMV,YDGMV5,YDSURF,&
 !   F. Vana  28-Nov-2013 : Redesigned trajectory handling
 !   M. Diamantakis (Feb 2014): add code for LSETTLSVF option
 !   T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!   K. Yessad (Dec 2016): Prune obsolete options.
 ! End Modifications
 !     ------------------------------------------------------------------
 
@@ -130,7 +116,6 @@ USE YOMGMV   , ONLY : TGMV
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE PTRGPPC  , ONLY : YRPTRGPPC
-USE YOMCT0   , ONLY : LRETCFOU
 USE YOMDYN   , ONLY : YRDYN
 USE YOM_YGFL , ONLY : YGFL
 USE YOMSIMPHL, ONLY : YRSIMPHL
@@ -263,7 +248,6 @@ INTEGER(KIND=JPIM) :: IEND, IENDC, IST, ISTC
 INTEGER(KIND=JPIM) :: IBL
 INTEGER(KIND=JPIM) :: ICEND, ICENDE
 INTEGER(KIND=JPIM) :: IFLAG
-INTEGER(KIND=JPIM) :: IGL3, IGL4
 INTEGER(KIND=JPIM) :: IOFF
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -280,7 +264,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CPGTL',0,ZHOOK_HANDLE)
 ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, &
- & YDMP=>YDGEOMETRY%YRMP, YDGSGEOM=>YDGEOMETRY%YRGSGEOM(KIBL))
+ & YDGSGEOM=>YDGEOMETRY%YRGSGEOM(KIBL))
 ASSOCIATE(NDIM=>YGFL%NDIM, NDIM1=>YGFL%NDIM1, NDIM5=>YGFL%NDIM5, &
  & NPROMA=>YDDIM%NPROMA, NPROMM=>YDDIM%NPROMM, NPROMNH=>YDDIM%NPROMNH, &
  & NFLEVG=>YDDIMV%NFLEVG, &
@@ -290,7 +274,6 @@ ASSOCIATE(NDIM=>YGFL%NDIM, NDIM1=>YGFL%NDIM1, NDIM5=>YGFL%NDIM5, &
  & NDIMGMV=>YDGMV%NDIMGMV, NDIMGMVS=>YDGMV%NDIMGMVS, YT0=>YDGMV%YT0, &
  & YT1=>YDGMV%YT1, YT9=>YDGMV%YT9, &
  & YT5=>YDGMV5%YT5, LSIMPH=>YRSIMPHL%LSIMPH, &
- & NFRSTLOFF=>YDMP%NFRSTLOFF, &
  & NFGPPC=>YRPTRGPPC%NFGPPC, &
  & NFLDSLB1=>YRPTRSLB1%NFLDSLB1, &
  & NFLDSLB15=>YRPTRSLB15%NFLDSLB15, &
@@ -384,12 +367,6 @@ CALL CPG_GP_TL(YDGEOMETRY,YDGMV,YDGMV5,&
 !*       5.    Call physics.
 !              -------------
 
-! * IGL3: first DM-local lat index of the current NPROMA-packet.
-IGL3=NGPLAT(1)-NFRSTLOFF
-
-! * IGL4: last DM-local lat index of the current NPROMA-packet.
-IGL4=NGPLAT(ICEND)-NFRSTLOFF
-
 ! * Set ZSLBUF1AU and ZSLBUF1AU5 to zero.
 IF (LDUSEPB1) THEN
   DO JFLD=1,NFLDSLB1
@@ -414,7 +391,7 @@ ENDIF
 IF (LSIMPH.AND.(NCURRENT_ITER == 0)) THEN
 
   CALL MF_PHYSTL(YDGEOMETRY,YDGMV,YDGMV5,YDSURF,&
-   & IST,IEND,IGL3,IGL4,IOFF,KSTGLO,LRETCFOU,PDTPHY,&
+   & IST,IEND,KSTGLO,PDTPHY,&
    & KIBL,&
    & PGMV,PGFL,&
    & ZRCP0,ZXYB0,ZPHI0,ZPHIF0,ZPRE0,ZPRE0F,ZCTY0,&

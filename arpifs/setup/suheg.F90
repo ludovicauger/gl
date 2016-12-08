@@ -6,7 +6,6 @@ SUBROUTINE SUHEG(YDGEOMETRY)
 !     --------    in the semi-implicit, in case of stretching and
 !                 use of geographical divergence (LSIDG=.T.).
 !                 - Hydrostatic model
-!                 - Phi-gw NH model
 
 !**   Interface.
 !     ----------
@@ -35,18 +34,16 @@ SUBROUTINE SUHEG(YDGEOMETRY)
 
 !     Modifications.
 !     --------------
-!      M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      K. Yessad 15-May-2006: memory optimisations for stretched geometry
 !      N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !      K. Yessad and A. Mary (Feb 2012): new SPGEOM_MOD; optimisations.
 !      K. Yessad (July 2014): Move some variables.
+!      K. Yessad (Dec 2016): Prune obsolete options.
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LNHDYN
-USE YOMDYNA  , ONLY : LNH_GEOGW
 USE YOMDYN   , ONLY : YRDYN
 USE YOMLUN   , ONLY : NULOUT
 USE YOMRIP   , ONLY : YRRIP
@@ -78,7 +75,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('SUHEG',0,ZHOOK_HANDLE)
 ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM, &
-  & YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP, YDLAP=>YDGEOMETRY%YRLAP, YDSPGEOM=>YDGEOMETRY%YSPGEOM)
+  & YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP, &
+  & YDLAP=>YDGEOMETRY%YRLAP, YDSPGEOM=>YDGEOMETRY%YSPGEOM)
 ASSOCIATE(NSMAX=>YDDIM%NSMAX, NSPEC=>YDDIM%NSPEC, NUMP=>YDDIM%NUMP, &
  & NFLEVG=>YDDIMV%NFLEVG, &
  & LSIDG=>YRDYN%LSIDG, RBTS2=>YRDYN%RBTS2, SIHEG=>YRDYN%SIHEG, &
@@ -96,13 +94,6 @@ IF((.NOT.LNHDYN) .AND. (SITIME /= TDT))THEN
   WRITE(NULOUT,*) ' SUHEG: COMPUTES HELMHOLTZ EQUATION OPERATOR'&
    & ,' IN CASE OF SEMI-IMPLICIT SCHEME IN NOT'&
    & ,' REDUCED DIVERGENCE (LSIDG=.T.): HYDROSTATIC MODEL'  
-ELSEIF (LNHDYN .AND. LNH_GEOGW) THEN
-  ! in this case SITIME has been already updated in the caller.
-  ! (cf. SUNHHEG).
-  LLCOMPSIHEG=.TRUE.
-  WRITE(NULOUT,*) ' SUHEG: COMPUTES HELMHOLTZ EQUATION OPERATOR'&
-   & ,' IN CASE OF SEMI-IMPLICIT SCHEME IN NOT'&
-   & ,' REDUCED DIVERGENCE (LSIDG=.T.): Phi-gw NH MODEL'  
 ELSE
   LLCOMPSIHEG=.FALSE.
 ENDIF

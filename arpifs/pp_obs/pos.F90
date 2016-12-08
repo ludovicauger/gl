@@ -91,26 +91,7 @@ SUBROUTINE POS(YDGEOMETRY,YDSURF,&
 
 ! Modifications
 ! -------------
-!   R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
-!   F. Vana      : 02-07-03 Virtual potential temperature
-!   R. El Khatib : 02-09-04 Iso -10 Celsius
-!   R. El Khatib : 03-01-06 Computations savings and protections
-!   R. El Khatib : 03-08-12 gfl
-!   R. El Khatib : 03-04-17 Fullpos improvemnts
-!   01-Oct-2003 M. Hamrud  CY28 Cleaning
-!   20-Jun-2004 J. Masek   (NPDVAR, NVDVAR) = (2, 3)
-!   R. El Khatib : 04-04-14 Optimization
-!   14-Mar-2005 R. Engelen    Greenhouse Gase
-!   14-Mar-2005 A. Untch    Aerosols
-!   11-Apr-2005 J Flemming Aerosol replaced with reactive gases
-!   Y. Bouteloup : 28-Jan-2005 Add PR (precipitation)
-!   K. Yessad    : 04-01-24 EVERDIA renamed into GPVERDIA
-!   G. Hello     : 05-01-27 snow, rain, graupel, tke
-!   K. Yessad    : 04-01-25 obsolete EGPHI replaced by GPGRXYB+GPGRGEO
-!   R. El Ouaraini & Ryad El Khatib : 05-07-28 Full-pos CUF fields
-!   M. Bellus    : 29-Sep-2006 prognostic convection and MAC scheme (ALARO-0)
-!   S. Serrar    : 07-09-06 include tracers used for diagnostics only (GEMS)
-!   G. Hello     : 07-02 thetav
+!   G. Hello     : (Feb 2007) thetav
 !   S. Serrar    : 22-03-2007 post-process new GFL ERA40 fields
 !   S. Serrar    : 17-07-2007 two new GFL fields methane related
 !   K. Yessad    : 10-10-2007 (provisional) adaptations to VFE for NH variables
@@ -131,6 +112,7 @@ SUBROUTINE POS(YDGEOMETRY,YDSURF,&
 !   A. Geer        Dec 2015  Remove spurious 0:KFLEVG dimension in PP routines
 !   R. El Khatib 18-Feb-2015 Revert the change 0:KFLEVG for ZTT0 because PP2DINT
 !   is still awaiting for 0:KFLEVG arrays
+!   K. Yessad (Dec 2016): Prune obsolete options.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -141,7 +123,7 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE PARFPOS  , ONLY : JPOSFSU, JPOSVX2
 USE YOMDIMF  , ONLY : YRDIMF
 USE YOMCT0   , ONLY : LNHDYN, LSPRT, LSLAG
-USE YOMDYNA  , ONLY : NVDVAR, ND4SYS, LNH_GEOGW, LVERCOR, LRWSDLR, LRWSDLR2
+USE YOMDYNA  , ONLY : NVDVAR, ND4SYS, LVERCOR, LRWSDLR, LRWSDLR2
 USE YOMCST   , ONLY : RG, RATM, RD, RV, RCPD, RKAPPA, RTT  
 USE YOMSTA   , ONLY : NLEXTRAP,RDTDZ1
 USE YOMCVER  , ONLY : LVERTFE
@@ -701,7 +683,6 @@ ENDIF
 IF (LLQDER .AND. .NOT.(YDGFL%LLQL.AND.YDGFL%LLQM) .AND. .NOT.LSPRT) THEN
   CALL ABOR1 ('POS : NEEDS Q DERIVATIVES')
 ENDIF
-IF (LNH_GEOGW) CALL ABOR1('POS: lnh_geogw not yet coded')
 
 !*    1.2  ARRAYS INITIALIZATIONS
 

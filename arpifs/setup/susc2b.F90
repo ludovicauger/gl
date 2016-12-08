@@ -32,18 +32,6 @@ SUBROUTINE SUSC2B(YDGEOMETRY)
 
 !     Modifications.
 !     -------------
-!        G.Mozdzynski: 03-6-25 allow radiation interpolation when lslag=f
-!        M.Hamrud    : 03-08-01 GFL introduction
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Janiskova: 11-11-03 perturbation of skin temperature for lin.phys.
-!        M.Tudor       03-10-31 allocate GFLPT 
-!        R. El Khatib 04-05-24 Allocate MASK_SL1 anytime because it is argument of subroutine
-!        K. Yessad    04-07-06 Allocate GPNHBUF in susc2b instead of suesc2.
-!        K. Yessad    04-07-07 Compute NFGPNH and the pointers of PTRGPPC now in susc2b.
-!        20-Feb-2005 J. Vivoda 3TL Eul PC scheme (GFLPC)
-!        D.Salmond     22-Nov-2005 Mods for coarser/finer physics
-!        G. Desroziers 16-Mar-06 Reduced number of channels for sigmab random. if LECMWF=.F.
-!        G. Desroziers 02-June-06 Add SSMI channels for sigmab random. if LECMWF=.F.
 !        N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !        M. Janiskova  10-Apr-08 fields for the linearized LW radiation
 !        30-Jun-2008 J. Masek    Auxiliary quantities for SLHD interpolators.
@@ -70,6 +58,7 @@ SUBROUTINE SUSC2B(YDGEOMETRY)
 !        J. Masek, 2013-11: Allocation of ACRANEB2 intermittent storage.
 !        K. Yessad (July 2014): Move some variables.
 !        R. El Khatib 07-Mar-2016 Pruning of ISP
+!        K. Yessad (Dec 2016): Prune obsolete options.
 ! End Modifications
 !     ------------------------------------------------------------------
 
@@ -156,7 +145,7 @@ ASSOCIATE( &
  & LERADLW2=>YRPHNC%LERADLW2, LESURF2=>YRPHNC%LESURF2, LETRAJP=>YRPHNC%LETRAJP, &
  & MGPPC=>YRPTRGPPC%MGPPC, MGPPC5=>YRPTRGPPC%MGPPC5, &
  & MGPPCF_BBC=>YRPTRGPPC%MGPPCF_BBC, MGPPCF_CP=>YRPTRGPPC%MGPPCF_CP, &
- & MGPPCF_CPSI=>YRPTRGPPC%MGPPCF_CPSI, MGPPCF_GFLP=>YRPTRGPPC%MGPPCF_GFLP, &
+ & MGPPCF_GFLP=>YRPTRGPPC%MGPPCF_GFLP, &
  & MGPPCF_NHX=>YRPTRGPPC%MGPPCF_NHX, MGPPCF_SP=>YRPTRGPPC%MGPPCF_SP, &
  & MGPPCF_SP5=>YRPTRGPPC%MGPPCF_SP5, MGPPCF_SPD=>YRPTRGPPC%MGPPCF_SPD, &
  & MGPPCF_SPD5=>YRPTRGPPC%MGPPCF_SPD5, MGPPCF_SVD=>YRPTRGPPC%MGPPCF_SVD, &
@@ -510,8 +499,7 @@ ENDIF
 NFGPPC=0
 
 CALL SUPTRGPPC(YDGEOMETRY%YRDIMV,MGPPC,&
- & MGPPCF_U,MGPPCF_V,MGPPCF_T,MGPPCF_SPD,MGPPCF_SVD,MGPPCF_SP,&
- & MGPPCF_CP,MGPPCF_CPSI,&
+ & MGPPCF_U,MGPPCF_V,MGPPCF_T,MGPPCF_SPD,MGPPCF_SVD,MGPPCF_SP,MGPPCF_CP,&
  & MGPPCF_NHX,MGPPCF_UP,MGPPCF_VP,MGPPCF_TP,MGPPCF_GFLP,MGPPCF_BBC,&
  & INFGPPC)
 IF (NPRINTLEV >= 1) THEN
@@ -523,7 +511,6 @@ IF (NPRINTLEV >= 1) THEN
   WRITE(UNIT=IU,FMT='('' MGPPCF_SVD ='',I6)') MGPPCF_SVD
   WRITE(UNIT=IU,FMT='('' MGPPCF_SP ='',I6)') MGPPCF_SP
   WRITE(UNIT=IU,FMT='('' MGPPCF_CP ='',I6)') MGPPCF_CP
-  WRITE(UNIT=IU,FMT='('' MGPPCF_CPSI ='',I6)') MGPPCF_CPSI
   WRITE(UNIT=IU,FMT='('' MGPPCF_NHX ='',I6)') MGPPCF_NHX
   WRITE(UNIT=IU,FMT='('' MGPPCF_UP ='',I6)') MGPPCF_UP
   WRITE(UNIT=IU,FMT='('' MGPPCF_VP ='',I6)') MGPPCF_VP
@@ -538,7 +525,7 @@ IF( NCONF == 131 .OR. NCONF == 401 .OR. NCONF == 501 .OR.&
   CALL SUPTRGPPC(YDGEOMETRY%YRDIMV,MGPPC5,&
    & MGPPCF_U5,MGPPCF_V5,MGPPCF_T5,MGPPCF_SPD5,MGPPCF_SVD5,MGPPCF_SP5,&
    ! this line to be updated
-   & MGPPCF_CP,MGPPCF_CPSI,&
+   & MGPPCF_CP,&
    & MGPPCF_NHX,MGPPCF_UP,MGPPCF_VP,MGPPCF_TP,MGPPCF_GFLP,MGPPCF_BBC,&
    & INFGPPC5)
   IF (NPRINTLEV >= 1) THEN

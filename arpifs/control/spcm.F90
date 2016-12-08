@@ -30,14 +30,6 @@ SUBROUTINE SPCM(YDGEOMETRY,CDCONF,YDSP)
 
 ! Modifications
 ! -------------
-!   01-Oct-2003 M. Hamrud     CY28 Cleaning
-!   10-Jan-2004 M. Hamrud     CY28R1 Cleaning
-!   10-Jun-2004 J. Masek      NH cleaning (LFULLIMP)
-!   15-Nov-2004 K. Yessad     Update the enhanced diffusion
-!   08-Feb-2005 K. Yessad     SI scheme for ARPEGE NH model
-!   08-Feb-2005 K. Yessad     Mass correction moved in SPCMASCOR
-!   17-Jul-2005 R. Brozkova   Move old VDAUX to SPNHX structure ("X" term) 
-!   K. Yessad 15-May-2006: memory optimisations for stretched geometry
 !   08-Feb-2008 N.Wedi        call to SPCMASCOR changed
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   T.Wilhelmsson 09-09-25: Remove LFULLM requirement for LIMPF
@@ -50,6 +42,7 @@ SUBROUTINE SPCM(YDGEOMETRY,CDCONF,YDSP)
 !   J. Hague      (Aug 2013): add YDSL for OOPS
 !   T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !   O. Marsden       May-2016 Removed redundant geometry arguments
+!   K. Yessad (Dec 2016): Prune obsolete options.
 !------------------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -57,7 +50,7 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LR3D     ,LNHDYN
-USE YOMDYNA  , ONLY : LNH_PDVD, LNH_GEOGW,LGRADSP
+USE YOMDYNA  , ONLY : LNH_PDVD, LGRADSP
 USE YOMDYN   , ONLY : YRDYN
 USE YOMMP0   , ONLY : MYSETN, MYSETW
 USE YOMSP    , ONLY : SPVOR_FLT, SPDIV_FLT
@@ -105,7 +98,6 @@ REAL(KIND=JPRB) ::  Z, ZHOOK_HANDLE
 #include "spchor.intfb.h"
 #include "spcmascor.intfb.h"
 #include "spnhsi.intfb.h"
-#include "spnhsi_geogw.intfb.h"
 #include "trmtos.intfb.h"
 #include "trstom.intfb.h"
 #include "spfilt.intfb.h"
@@ -230,9 +222,6 @@ IF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
             CALL SPNHSI(YDGEOMETRY,IM,JMLOC,ISTA,IEND,LLONEM,&
              & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPSPDG,ZSPSVDG,&
              & ZSPTNDSI_VORG,ZSPTNDSI_DIVG,ZSPTNDSI_TG,ZSPTNDSI_SPDG,ZSPTNDSI_SVDG)
-          ELSEIF (LNH_GEOGW) THEN
-            CALL SPNHSI_GEOGW(YDGEOMETRY,IM,JMLOC,ISTA,IEND,LLONEM,&
-             & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPSPDG,ZSPSVDG)  
           ENDIF
         ELSE
           IF (LIMPF) THEN
@@ -260,9 +249,6 @@ IF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
             CALL SPNHSI(YDGEOMETRY,IM,IMLOC,1,NSPEC2V,LLONEM,&
              & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPSPDG,ZSPSVDG,&
              & ZSPTNDSI_VORG,ZSPTNDSI_DIVG,ZSPTNDSI_TG,ZSPTNDSI_SPDG,ZSPTNDSI_SVDG)
-          ELSEIF (LNH_GEOGW) THEN
-            CALL SPNHSI_GEOGW(YDGEOMETRY,IM,IMLOC,1,NSPEC2V,LLONEM,&
-             & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPSPDG,ZSPSVDG)  
           ENDIF
         ELSE
           IF (LIMPF) THEN

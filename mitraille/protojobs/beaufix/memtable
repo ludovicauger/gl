@@ -87,6 +87,9 @@
                       jobl_ac4t_e401_sl2 65000Mb	9999Mb	9999Mb	70000Mb
 # ---     AR1T (2 and 3 procs not yet updated):
                      jobl_ar1t_e001_oper 60000Mb	9999Mb	9999Mb	70000Mb
+                     jobl_ar1t_e001_oc10 60000Mb	9999Mb	9999Mb	70000Mb
+                     jobl_ar1t_e001_oc075 60000Mb	9999Mb	9999Mb	70000Mb
+                     jobl_ar1t_e001_oc05 60000Mb	9999Mb	9999Mb	70000Mb
 # ---     AXCX (2, 3 and 4 procs not yet updated):
                            jobl_axcx_e923 3000Mb	9999Mb	9999Mb	9999Mb
 # ---     AXSY (2, 3 and 4 procs not yet updated):

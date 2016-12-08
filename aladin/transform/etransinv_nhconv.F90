@@ -55,11 +55,11 @@ SUBROUTINE ETRANSINV_NHCONV(&
 
 ! Modifications
 ! -------------
-!   13-Oct-2005 K. Yessad       : B-level parallelisation.
 !   07-Dec-2007 K. Yessad       : Phi-gw NH model.
 !   K. Yessad (Dec 2009): bug correction.
 !   K. Yessad (Jan 2011): merge ESPEREE_DER and ESPEREE.
 !   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+!   K. Yessad (Dec 2016): Prune obsolete options.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -67,7 +67,7 @@ USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
-USE YOMDYNA  , ONLY : NVDVAR   ,NPDVAR   ,LNH_PDVD ,LNH_GEOGW,LRWSDLR
+USE YOMDYNA  , ONLY : NVDVAR   ,NPDVAR   ,LNH_PDVD ,LRWSDLR
 USE YOM_YGFL , ONLY : YGFL
 USE SPECTRAL_FIELDS_DATA, ONLY: SPECTRAL_FIELD
 
@@ -147,20 +147,6 @@ IF (LNH_PDVD) THEN
   ! * NH vertical divergence variable
   CALL ESPEREE(YDGEOMETRY,NFLSUR,NFLEVG,YDSP%SVD,PSVD)
 
-ELSEIF (LNH_GEOGW) THEN
-
-  ! * vorticity, divergence, wind
-  CALL ESPEUV(YDGEOMETRY,YDSP%VOR,YDSP%DIV,YDSP%UB,YDSP%VB,PU,PV,NFLSUR,NFLEVG,1)
-
-  ! * temperature
-  CALL ESPEREE(YDGEOMETRY,NFLSUR,NFLEVG,YDSP%T,PT,PREELL=PTL,PREELM=PTM)
-
-  ! * NH pressure departure variable
-  CALL ESPEREE(YDGEOMETRY,NFLSUR,NFLEVG,YDSP%SPD,PSPD,PREELL=PSPDL,PREELM=PSPDM)
-
-  ! * NH vertical divergence variable
-  CALL ESPEREE(YDGEOMETRY,NFLSUR,NFLEVG,YDSP%SVD,PSVD)
-
 ENDIF
 
 
@@ -175,8 +161,6 @@ IF (LNH_PDVD) THEN
       CALL ESPEREE(YDGEOMETRY,1,1,YDSP%SP,PSP)
     ENDIF
   ENDIF
-ELSEIF (LNH_GEOGW) THEN
-  CALL ESPEREE(YDGEOMETRY,1,1,YDSP%SP,PSP,PREELL=PSPL,PREELM=PSPM)
 ENDIF
 
 
@@ -185,7 +169,7 @@ ENDIF
 ! remark: this part has to be rewritten in the future with
 !  "global treatment of GFL".
 
-IF ( (LNH_PDVD.AND.NVDVAR == 4).OR.LNH_GEOGW ) THEN
+IF ( LNH_PDVD.AND.NVDVAR == 4 ) THEN
 
   ! * specific humidity
   IF (YQ%LSP) THEN

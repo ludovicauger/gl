@@ -1,12 +1,6 @@
 MODULE GMV_SUBS_MOD
 
 ! Modifications
-!   16-Jul-2003 C. Fischer   add Aladin NHS auxiliary array
-!   01-Oct-2003 M. Hamrud    CY28 Cleaning
-!   31-Oct-2003 M. Tudor     physics tendencies
-!   09-Jun-2004 J. Masek     NH cleaning (LPC_NOTR, LFULLIMP, LVSLWBC)
-!   26-Jan-2004 C. Temperton fixes for shallow water equations
-!   20-Feb-2005 J. Vivoda  3TL PC Eulerian scheme, GWADV scheme for PC_FULL 
 !   K. Yessad 07-02-2007: Splitting alti/surf for (gw) in NH+LGWADV.
 !   K. Yessad 07-03-2007: Remove useless (gw)_surf interpolations in NH+LGWADV.
 !   N. Wedi and K. Yessad (Nov 2007): NHX allocated also if (LGWADV+ND4SYS=2).
@@ -20,6 +14,7 @@ MODULE GMV_SUBS_MOD
 !   T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !   K. Yessad (July 2014): Move some variables, rename some variables.
 !   R. El Khatib 06-Mar-2015 optimization : SETUP_PH9 prints only if nprintlev >=2
+!   K. Yessad (Dec 2016): Prune obsolete options.
 !-------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -30,7 +25,7 @@ USE YOMCT0   , ONLY : LTWOTL, LNHDYN, NCONF, LSLAG, LRSHW,&
 USE YOMMP0   , ONLY : NPRINTLEV
 USE YOMDIMF  , ONLY : YRDIMF
 USE YOMDYNA  , ONLY : LGWADV, NVDVAR, LRDBBC, LNHX ,LNHXDER, LVERCOR, LRWSDLR, ND4SYS, LGRADSP,&
- & LPC_FULL, LNESC, LSLINL, LSLINLC1, LSLINLC2
+ & LPC_FULL, LNESC, LSLINL, LSLINLC2
 USE YOMGMV   , ONLY : TGMV
 USE YOMLUN   , ONLY : NULOUT
 USE YOMPHY   , ONLY : YRPHY
@@ -382,7 +377,7 @@ IF (NCONF /= 701) THEN
         ENDIF
         IPT = IPT+1
         YDT9%MSPNL = IPT
-        IF (LSLINLC1.OR.LSLINLC2) THEN
+        IF (LSLINLC2) THEN
           IPT = IPT+1
           YDT9%MSPNL_SI = IPT
         ENDIF
@@ -591,10 +586,6 @@ IF (NCONF /= 701) THEN
       ! ky: MSPNL,MSPNL_SI are in GMVS in EUL but in GMV in SL.
       IPTS    = IPTS+1
       YDT9%MSPNL  = IPTS           
-      IF (LSLINLC1) THEN
-        IPTS    = IPTS+1
-        YDT9%MSPNL_SI  = IPTS           
-      ENDIF
       IPTS    = IPTS+1
       YDT9%MCSPNL  = IPTS           
       IPTS    = IPTS+1

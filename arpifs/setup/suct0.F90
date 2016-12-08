@@ -38,19 +38,6 @@ SUBROUTINE SUCT0(KULOUT)
 
 ! Modifications
 ! -------------
-!   26-Feb-2004 C. Fischer  some extra default initialization for yemct0
-!   09-Jun-2004 J. Masek    NH cleaning (LPC_NOTR, LFULLIMP, LVSLWBC)
-!   07-Jul-2004 K. Yessad   LPC_XIDT has moved in YOMDYN/SUDYN.
-!   21-Jan-2004 C. Temperton Fix for SWE
-!   21-Dec-2004 S. Saarinen Introduced LSCREEN_OPENMP
-!   15-Mar-2005 R. El Khatib Setup N_VMASS moved to SUJFH
-!   25-Nov-2004 Y. Seity Init. LAROME key
-!   G. Desroziers and K. Yessad (sept 2005):
-!    - split option LTRAJHR into LTRAJHR_ALTI and LTRAJHR_SURF.
-!    - adapt option LTRAJHR to METEO-FRANCE configurations.
-!   16-Jan-2006 A. Alias Init. CLIMATE (NFRCORM)
-!   06-Jun-2006 M. Ko"hler  Single Column Model option (LSCMEC) 
-!   15-May-2006 K. Yessad: ABOR1 when LSPRT with EUL scheme.
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   23-Oct-2008 R. El Khatib CFPATH now a directory ending with a '/'
 !   K. Yessad (Sep 2008): prune conf 951.
@@ -80,9 +67,10 @@ SUBROUTINE SUCT0(KULOUT)
 !   P. Marguinaud : 10-Oct-2014 Add LGRIB_API
 !   R. El Khatib : 03-Dec-2014 skeleton of the configuration 903
 !   R. El Khatib : 06-Mar-2015 script name for pp server and real time LAM coupling in namelist
-!      R. El Khatib 08-Dec-2015 Interoperability GRIB2 vs FA
+!   R. El Khatib 08-Dec-2015 Interoperability GRIB2 vs FA
 !   R. El Khatib 07-Mar-2016 Pruning of ISP
-!      R. El Khatib : 23-Aug-2016 more interoperability
+!   R. El Khatib : 23-Aug-2016 more interoperability
+!   K. Yessad (Dec 2016): Prune obsolete options.
 ! End Modifications
 !      ----------------------------------------------------------------
 
@@ -111,8 +99,6 @@ USE YOMCT0   , ONLY : JPNPST   ,NPOSTS   ,NHISTS   ,NGDITS   , &
  &                    LMONITORING, CSCRIPT_PPSERVER,CSCRIPT_LAMRTC     , &
  &                    L_SCREEN_CALL, L_SPLIT_SCREEN,LINFLAT  ,LINFLP9  , &
  &                    LINFLF1  ,LALLOPR  ,LNOBGON  ,LREFGEN  , &
- &                    LRETCFOU ,LWRTCFOU ,           &
- &                    LRFOUTCNORM        ,LRGPTCNORM         , &
  &                    LIFSTRAJ ,LIFSMIN  , &
  &                    LAROME   ,LECFPOS  , &
  &                    NINTERPTRAJ, NINTERPINCR     ,LSCREEN_OPENMP,&
@@ -553,14 +539,7 @@ CFPNCF='ncf927'
 CFDIRLST=' '
 CNPPATH=' '
 
-!     1.4 Transmission coefficients treatment
-
-LRETCFOU=.FALSE.
-LWRTCFOU=.FALSE.
-LRFOUTCNORM=.FALSE.
-LRGPTCNORM=.FALSE.
-
-!     1.5 Script files
+!     1.4 Script files
 
 IF (NFPSERVER == 0) THEN
   CSCRIPT_PPSERVER='cnt3_wait'
@@ -751,15 +730,6 @@ ENDIF
 ! * Restricted usage of Fullpos by ECMWF :
 LECFPOS=LECMWF.AND.(NFPOS /= 0).AND..NOT.LARPEGEF
 
-!     3.4 Transmission coefficients treatment
-
-! * Use both LRETCFOU=T and LWRTCFOU=T?
-IF (LRETCFOU.AND.LWRTCFOU) THEN
-  IERR=IERR+1
-  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUCT0: ERROR NR ',IERR,' !!!'
-  WRITE (KULOUT,*) ' LRETCFOU and LWRTCFOU cannot be both to TRUE.'
-ENDIF
-
 IF (IERR >= 1) THEN
   CALL FLUSH(KULOUT)
   CALL ABOR1(' SUCT0: ABOR1 CALLED')
@@ -879,16 +849,6 @@ WRITE(UNIT=KULOUT,FMT='('' LSUSPECA_GP_UV = '',L2)') LSUSPECA_GP_UV
 WRITE(KULOUT,*) '* SUCT0: General FULL-POS keys.'
 WRITE(UNIT=KULOUT,FMT='('' NFPOS = '',I3, '' LECFPOS = '',L2)') NFPOS, LECFPOS
 WRITE(UNIT=KULOUT,FMT='('' CFPNCF = '',A6)') CFPNCF
-
-WRITE(KULOUT,*) '* SUCT0: Transmission coefficients treatment.'
-WRITE(UNIT=KULOUT,FMT='(A,L2,A,L2)') ' LRETCFOU = ',LRETCFOU,' ; LWRTCFOU = ',LWRTCFOU
-WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LRFOUTCNORM(1) = ',LRFOUTCNORM(1)
-WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LRFOUTCNORM(2) = ',LRFOUTCNORM(2)
-WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LRFOUTCNORM(3) = ',LRFOUTCNORM(3)
-WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LRFOUTCNORM(4) = ',LRFOUTCNORM(4)
-WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LRGPTCNORM(1) = ',LRGPTCNORM(1)
-WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LRGPTCNORM(2) = ',LRGPTCNORM(2)
-WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LRGPTCNORM(3) = ',LRGPTCNORM(3)
 
 WRITE(KULOUT,*) '* SUCT0: Script filenames.'
 WRITE(UNIT=KULOUT,FMT='('' CSCRIPT_LAMRTC  = '',A,'' CSCRIPT_PPSERVER = '',A)') TRIM(CSCRIPT_LAMRTC), TRIM(CSCRIPT_PPSERVER)

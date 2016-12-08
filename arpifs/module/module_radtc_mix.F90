@@ -69,12 +69,7 @@ END TYPE TYPE_RADTC
 
 !      2       VARIABLES DECLARATION
 
-! Contains Fourier representation of radiation transmission coefficients
-REAL(KIND=JPRB),ALLOCATABLE:: RFORADTC(:,:,:,:) ! RAB3C to COR
-REAL(KIND=JPRB),ALLOCATABLE:: RFOAC(:,:,:)      ! AC
-
-! Information to locate data in RFORADTC, and information about roots of
-! transmission coefficient names (required when reading/writing on files).
+! Information about roots of transmission coefficient names.
 TYPE(TYPE_RADTC) :: YM_RADTC
 
 ! -------------------------------------------------------------------------

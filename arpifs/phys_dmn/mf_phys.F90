@@ -4,8 +4,8 @@
 SUBROUTINE MF_PHYS(YDGEOMETRY,YDGMV,YDSURF,&
  !---------------------------------------------------------------------
  ! - INPUT and INOUT.
- & KBL,KGPCOMP,KST,KEND,KGL1,KGL2,KGL3,KGL4,KOFF,KSTGLO,&
- & LDCONFX,LDRETCFOU,LDWRTCFOU0,PDTPHY,&
+ & KBL,KGPCOMP,KST,KEND,KGL1,KGL2,KSTGLO,&
+ & LDCONFX,PDTPHY,&
  & KIBL,POROGL,POROGM,&
  & PCUCONVCA,PNLCONVCA,&
  & PGMV,PGMVS,PGFL,PWT0,PWT0L,PWT0M,&
@@ -66,13 +66,8 @@ SUBROUTINE MF_PHYS(YDGEOMETRY,YDGMV,YDSURF,&
 !        KEND      : last element of work.
 !        KGL1,KGL2 : first and last latitude of computations.
 !                    - bounds NGPTOT-packets for DM calculations.
-!        KGL3,KGL4 : DM-local first and last latitude of computations
-!                    - bounds NPROMA-packets for calculations.
-!        KOFF      : index offset between NPROMM-arrays and NGPTOT-arrays.
 !        KSTGLO    : global offset.
 !        LDCONFX   : (see in CPG)
-!        LDRETCFOU : .T. -> CPPFTTCINV is called.
-!        LDWRTCFOU0: .T. -> CPPFTTCDIR is called.
 !        PDTPHY    : timestep used in the physics.
 !        KIBL      : index into YRCSGEOM/YRGSGEOM types in YDGEOMETRY
 !        POROGL,POROGM: components of grad(orography).
@@ -265,49 +260,6 @@ SUBROUTINE MF_PHYS(YDGEOMETRY,YDGMV,YDSURF,&
 
 !     Modifications.
 !     --------------
-!       02-06-25 F. Bouyssel : new pseudo-historical variables (RRCV,RRST,CVPP)
-!       02-03-29 Y.Bouteloup : Climatological ozone profiles
-!       02-04-22 C. Fischer : remove call to wrnhtrajm
-!       02-09-03 E. Bazile : new fields for APLPAR (MVVALS, MVVALV)
-!       K. YESSAD (10-2002): option lwrtcfou=T: allow to store a temporal
-!        average of transmission coefficients.
-!       2003-04-20 M. Bellus: calling aplparint instead of aplpar (interface
-!                      for PNEBH splitting), changed arguments in aplpar
-!                      (aplparint) callings - removed 14 arguments
-!       2003-10-03 M. Tudor: MVNNEBH split into 2D arrays MVXCCH and MVPBLH
-!       2003-10-06 Y. Bouteloup : Extraction of SCM profile
-!       M.Hamrud      01-Oct-2003 CY28 Cleaning
-!       K. YESSAD (Jan 2004): physics interpolated at O in the TL and AD code.
-!       K. YESSAD (Jan 2004): make the code valid for any value of NFLSA.
-!       2003-10-17 M. Tudor: CPF and SPF in GFL, ZFPLXH, PFPLXH
-!       2003-12-10 F. Vinit : new fields in output (from APLPAR: PALBDG,PGZ0,PGZ0H).
-!       2004-03-05 Y.Bouteloup : Snow, Rain and TKE 
-!       2004-03-26 Y.Bouteloup : introduction of MTS radiance
-!       2004-03-01 T. Kovacic : diagnostics on physical tendencies
-!       2004-09-15 F.Bouyssel : introduction of INITAPLPAR
-!       2004-07-01 K. Yessad: cleaning (WRITEPHYSIO and tests for PC scheme).
-!       2004-07-06 K. Yessad: use GFL ozone instead of obsolete pas. scalar one
-!       2004-11-18 Y.Seity : AROME new arguments and calls
-!       2004-12-20 K. Yessad : Rewrite part 4 (AROME) and add case LGWADV=T.
-!       2005-04-21 K. Yessad and Y.Seity: reformulation of "delta m=1".
-!       2005-09-21 Y.Seity: add LDLADVEXT and PEXTT9 and PEXTT0 for AROME use
-!       2005-10-20 Y. Bouteloup: add facilies for CVGQ
-!       2005-10-26 A. Alias : GMGEC/EAC modifs
-!            M. Deque : grid point nudging
-!            Humidity Mesopheric flux (ZFRMQ) added
-!            JF. Royer : Derivative of non solar surface fluxes 'PDERNSHF' added
-!       2005-12-22 A. Alias : add sulfate and volcano aerosols
-!       2006-03-23 T. Kovacic: new arguments in APL_AROME; PFRTH AND PFRSO
-!       2006-02-15 R. Zaaboul: add arguments KBL and KGPCOMP for ARO_GROUND_PARAM
-!       2006-03-20 A. Alias : add SDSAT and CVV fields (JF Gueremy)
-!       2006-04-15 E. Bazile : TKE flux in CPTEND.
-!       2006-06-01 B.H. Sass : Call to HIRLAM physics and modified call of CPCHET
-!       2006-06-15 K. Yessad : Bug correction + some indentation cleanings
-!       M.Hamrud      01-Jul-2006 Revised surface fields
-!       2006-10-02 M. Bellus : ALARO-0 phasing (prognostic convection, p-TKE)
-!       2006-10-26 E. Bazile : Corrections of the surface fields for APLPAR.
-!       2006-10-25 A. Alias  : Call to APLPAR and CPNUDG modified following
-!                              introduction of surface fields 
 !       2007-05-07 Y. Seity  : Add graupel and hail precipitation fluxes
 !       2007-04-17 S.Ivatek-S: Over dimensioning of PGPAR to NGPAR+1, boundary
 !                              checking problem if NGPAR=0
@@ -369,6 +321,7 @@ SUBROUTINE MF_PHYS(YDGEOMETRY,YDGMV,YDSURF,&
 !       2016-09, M. Mokhtari & A. Ambar: replacement of ZEXT and ZEZDIAG by PGFL
 !                                        in aplpar.F90 argument.
 !       2016-10, P. Marguinaud : Port to single precision
+!       K. Yessad (Dec 2016): Prune obsolete options.
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -382,7 +335,7 @@ USE YOMCT0   , ONLY : LSLAG, LTWOTL, LNHDYN, LAROME, LSFORCS
 USE YOMRIP   , ONLY : YRRIP
 USE YOMCT3   , ONLY : NSTEP 
 USE YOMCVER  , ONLY : LVERTFE  ,LVFE_GWMPA 
-USE YOMDYNA  , ONLY : LGWADV   ,LNH_PDVD ,LNH_GEOGW,L3DTURB,LVERCOR
+USE YOMDYNA  , ONLY : LGWADV   ,LNH_PDVD ,L3DTURB,LVERCOR
 USE YOMNUD   , ONLY : NFNUDG   ,LNUDG 
 USE YOMSNU   , ONLY : XPNUDG
 USE YOEPHY   , ONLY : YREPHY
@@ -394,8 +347,7 @@ USE YOMDPHY  , ONLY : YRDPHY
 USE YOMTOPH  , ONLY : YRTOPH
 USE YOMLDDH  , ONLY : YRLDDH
 USE YOM_YGFL , ONLY : YGFL
-USE YOMFFTTC , ONLY : RBASCOTC ,RBASSITC
-USE MODULE_RADTC_MIX, ONLY : YM_RADTC ,RFORADTC ,RFOAC
+USE MODULE_RADTC_MIX, ONLY : YM_RADTC
 USE PTRSLB1  , ONLY : YRPTRSLB1
 USE PTRSLB2  , ONLY : YRPTRSLB2
 USE YOMSCM   , ONLY : LGSCM
@@ -426,13 +378,8 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KST
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGL1 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGL2 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KGL3 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KGL4 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KOFF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
 LOGICAL           ,INTENT(IN)    :: LDCONFX
-LOGICAL           ,INTENT(IN)    :: LDRETCFOU 
-LOGICAL           ,INTENT(IN)    :: LDWRTCFOU0 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDTPHY 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIBL
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGL(YDGEOMETRY%YRDIM%NPROMA)
@@ -632,18 +579,17 @@ TYPE (TRAJ_PHYS_TYPE), INTENT(INOUT) :: PTRAJ_PHYS
 TYPE(TYP_DDH)     ,INTENT(INOUT) :: YDDDH
 
 !     ------------------------------------------------------------------
-LOGICAL :: LL_CALL_CPPFTTCDIR       ! CPPFTTCDIR is called if .T.
 LOGICAL :: LLDIAB
 LOGICAL :: LL_SAVE_PHSURF
 LOGICAL :: LLXFUMSE
 
 INTEGER(KIND=JPIM) :: IFIELDSS
-INTEGER(KIND=JPIM) :: IJL,IBLK
+INTEGER(KIND=JPIM) :: IBLK
 INTEGER(KIND=JPIM) :: IPQ,IPO3,ITDIA,IPTREXT,IPTR_CONT,IEFB1,IEFB2,IEFB3
 INTEGER(KIND=JPIM) :: IPGFL(YGFL%NUMFLDS),IPTR(YGFL%NUMFLDS)
 
 INTEGER(KIND=JPIM) :: INSTEP_DEB,INSTEP_FIN
-INTEGER(KIND=JPIM) :: JL1, JL2, JLEV, JGFL
+INTEGER(KIND=JPIM) :: JLEV, JGFL
 INTEGER(KIND=JPIM) :: JROF
 INTEGER(KIND=JPIM) :: ISLB1U9  ,ISLB1V9  ,ISLB1T9  ,ISLB1GFL9, ISLB1VD9
 
@@ -802,8 +748,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cpmvvps.intfb.h"
 #include "cpnudg.intfb.h"
 #include "cpozo.intfb.h"
-#include "cppfttcdir.intfb.h"
-#include "cppfttcinv.intfb.h"
 #include "cpphinp.intfb.h"
 #include "cppsolan.intfb.h"
 #include "cpqsol.intfb.h"
@@ -899,14 +843,8 @@ IF (LINTFLEX) YLPROCSET=NEWINTPROCSET()
 IF (LSLAG) CALL CP_PTRSLB1(ISLB1U9,ISLB1V9,ISLB1T9,ISLB1VD9,ISLB1GFL9)
 
 IBLK=(KSTGLO-1)/NPROMA+1
-LL_CALL_CPPFTTCDIR=LDWRTCFOU0
-IF (LL_CALL_CPPFTTCDIR) THEN
-  INSTEP_DEB=1
-  INSTEP_FIN=NSTOP-1
-ELSE
-  INSTEP_DEB=1
-  INSTEP_FIN=1
-ENDIF
+INSTEP_DEB=1
+INSTEP_FIN=1
 
 ! initialisation for surfex if XFU
 LLXFUMSE=.FALSE.
@@ -1336,16 +1274,7 @@ ENDIF
 !        2.4  Stores radiation coefficients.
 !             ------------------------------
 
-! * transforms grid-point into Fourier transmission coefficients
-!   for simplified physics.
-
-IF (LL_CALL_CPPFTTCDIR) THEN
-  CALL CPPFTTCDIR(YDGEOMETRY,KGL3,KGL4,KOFF,RBASCOTC(1,KOFF),RBASSITC(1,KOFF),&
-   & ZRADTC,ZAC,RFORADTC(1,0,1,KGL3),RFOAC(1,0,KGL3))
-ENDIF
-
-! * writes grid-point transmission coefficients
-!   for simplified physics.
+! * writes grid-point transmission coefficients for simplified physics.
 
 IF (LRCOEF.AND.(NSTEP == 1).AND.LLDIAB.AND.(.NOT.LMPA)) THEN
   IFIELDSS=NG3SR*NFLEVG
@@ -1820,29 +1749,9 @@ ENDIF
 !        3.1  Preliminary calculations necessary for simplified physics.
 !             ----------------------------------------------------------
 
-! * transforms Fourier into grid-point transmission coefficients
-!   for simplified physics.
-!   Can be called even if lsimph=.false. for validation, but output
-!   of CPPFTTCINV is needed only if lsimph=.true.
-
-IF (LDRETCFOU) THEN
-  CALL CPPFTTCINV(YDGEOMETRY,KGL3,KGL4,KOFF,RBASCOTC(1,KOFF),RBASSITC(1,KOFF),&
-   & RFORADTC(1,0,1,KGL3),RFOAC(1,0,KGL3),ZRADTC,ZAC)  
-  ! * Simplified physics now reads a horizontally-constant field for ZAC:
-  !   take RFOAC(..,0,kgl3) to initialize ZAC_HC.
-  DO JL2=1,NFLEVG+1
-    DO JL1=1,NFLEVG+1
-      IJL=JL1+(JL2-1)*(NFLEVG+1)
-      ZAC_HC(JL2,JL1)=RFOAC(IJL,0,KGL3)
-    ENDDO
-  ENDDO
-ENDIF
-
 IF (LSIMPH) THEN
 
-  ! * read grid-point transmission coefficients
-  !   for simplified physics.
-
+  ! * read grid-point transmission coefficients for simplified physics.
   IF (LRAYSP.AND.LRCOEF.AND.(NSTEP > 1.OR.LTLADDIA)) THEN
     IFIELDSS=NG3SR*NFLEVG
     CALL RDRADCOEF(YDGEOMETRY,KST,KEND,KSTGLO,IFIELDSS,ZRADTC,ZAC_HC)  
@@ -2157,14 +2066,11 @@ IF (LMPA) THEN
   !           ------------------------------------------
 
 
-  IF ((.NOT.LNH_GEOGW).AND.LVERTFE.AND.LVFE_GWMPA) THEN
+  IF (LVERTFE.AND.LVFE_GWMPA) THEN
     ! * case LVFE_GWMPA not yet coded.
     !   (in this case ZGWT1 must be computed at full levels and
     !   not at half levels)
     CALL ABOR1(' MF_PHYS: case LVFE_GWMPA not yet coded if LMPA=T!')
-  ENDIF
-  IF (LNH_GEOGW.AND.(.NOT.LVERTFE)) THEN
-    CALL ABOR1(' MF_PHYS: case LNH_GEOGW.AND.(.NOT.LVERTFE) not yet coded!')
   ENDIF
 
   ZDT = PDTPHY
@@ -2199,17 +2105,12 @@ IF (LMPA) THEN
         ZGWT1(JROF,NFLEVG)=0.0_JPRB
         ZGWT1(JROF,0)=0.0_JPRB
       ENDDO
-    ELSEIF (LNH_GEOGW) THEN
-      ! Valid for LVERTFE=T only; ZGWT1 assumed to be full level values.
-      ! Surface value of ZTENDW is assumed to be 0.
-      ZGWT1(KST:KEND,1:NFLEVG)=RG*ZTENDW(KST:KEND,1:NFLEVG)
-      ZGWT1(KST:KEND,0)=0.0_JPRB
     ENDIF
   ENDIF
 
   ! * convert gw tendency in d tendency:
   IF(LNHDYN) THEN
-    IF ((LNH_PDVD.AND.LGWADV).OR.LNH_GEOGW) THEN
+    IF (LNH_PDVD.AND.LGWADV) THEN
       ZTENDD(KST:KEND,1:NFLEVG)=ZGWT1(KST:KEND,1:NFLEVG)
     ELSE
       IF (LSLAG.AND.LTWOTL) THEN
