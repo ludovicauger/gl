@@ -110,7 +110,7 @@ lamflag_namelist () {
     LSATOB=T
  fi
 
- if [ "$AMSUA_OBS" -eq 1 -o "$AMSUB_OBS" -eq 1 -o "$SEVIRI_OBS" -eq 1 -o "$ATMS_OBS" -eq 1 ] ; then
+ if [ "$AMSUA_OBS" -eq 1 -o "$AMSUB_OBS" -eq 1 -o "$SEVIRI_OBS" -eq 1 -o "$ATMS_OBS" -eq 1 -o "$IASI_OBS" -eq 1] ; then
     if [ "$1" = VAR ]; then
        LSATEM=T
     fi
