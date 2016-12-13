@@ -1,4 +1,4 @@
-SUBROUTINE SUENSMEM(YDGEOMETRY,KMEMBER,PSP3,PSP2,PU,PV)
+SUBROUTINE SUENSMEM(YDGEOMETRY,YDSP,KMEMBER,PSP3,PSP2,PU,PV)
 !-----------------------------------------------------------------------
 !*** *SUENSMEM* ***
 !
@@ -37,10 +37,12 @@ USE YOMCT0   , ONLY : LELAM
 USE YOM_YGFL , ONLY : YGFL
 USE YOMGFL   , ONLY : TGFL
 USE GEOMETRY_MOD, ONLY : GEOMETRY
+USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_FIELD
 !-----------------------------------------------------------------------
 IMPLICIT NONE
 !-----------------------------------------------------------------------
 TYPE(GEOMETRY),INTENT(IN)      :: YDGEOMETRY
+TYPE(SPECTRAL_FIELD),INTENT(INOUT) :: YDSP
 INTEGER(KIND=JPIM), INTENT(IN) :: KMEMBER
 REAL(KIND=JPRB),INTENT(INOUT) :: PSP3(:,:,:)
 REAL(KIND=JPRB),INTENT(INOUT) :: PSP2(:,:)
@@ -83,7 +85,7 @@ IF (LLDATA) WRITE(NULOUT,*) 'SUSPECA  LLDATA TRUE'
 
 !* Read grid-point fields
 IF ( YGFL%NUMGPFLDS>0 ) THEN
-  CALL SUGRIDU(YDGEOMETRY,YDGFL,IFILE)
+  CALL SUGRIDU(YDGEOMETRY,YDSP,YDGFL,IFILE)
 ENDIF
 
 !* Transform humidity in spectral space

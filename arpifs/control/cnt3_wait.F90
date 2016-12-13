@@ -1,4 +1,4 @@
-SUBROUTINE CNT3_WAIT (YDGEOMETRY, KCNT3)
+SUBROUTINE CNT3_WAIT (YDGEOMETRY, YDSPEC, KCNT3)
 
 !     Modifications.
 !     --------------
@@ -22,12 +22,12 @@ USE YOMGRIB , ONLY : NGRBSP3, NGRBSP2
 USE YOMDIMF , ONLY : YRDIMF
 USE YOMFPC  , ONLY : NFPCLI
 USE SPECTRAL_FIELDS_MOD
-USE YOMSP   , ONLY : SPA3
 
 
 IMPLICIT NONE
 
 TYPE (GEOMETRY),     INTENT (INOUT) :: YDGEOMETRY
+TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDSPEC
 INTEGER (KIND=JPIM), INTENT (INOUT) :: KCNT3
 
 #include "abor1.intfb.h"
@@ -93,13 +93,13 @@ IF (KCNT3 > 0) THEN
   NINDAT = NUDATE
   NSSSSS = NUSSSS
     
-  IF (.NOT. ALLOCATED_SPEC (SPA3)) THEN
+  IF (.NOT. ALLOCATED_SPEC (YDSPEC)) THEN
 
     ISURF                                         = 1_JPIM
     IGRIB (1:YRDIMF%NS3D)                         = NGRBSP3
     IGRIB (YRDIMF%NS3D+1:YRDIMF%NS3D+YRDIMF%NS2D) = NGRBSP2
 
-    CALL ALLOCATE_SPEC (SPA3,                                                                 &
+    CALL ALLOCATE_SPEC (YDSPEC,                                                               &
                       & KFLEVL = YDGEOMETRY%YRDIMV%NFLEVL, KFLEVG = YDGEOMETRY%YRDIMV%NFLEVG, &
                       & KNUMP  = YDGEOMETRY%YRDIM%NUMP,    KMYMS  = YDGEOMETRY%YRLAP%MYMS,    &
                       & KSMAX  = YDGEOMETRY%YRDIM%NSMAX,   KMSMAX = YDGEOMETRY%YRDIM%NMSMAX,  &

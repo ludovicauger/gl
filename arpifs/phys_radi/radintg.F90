@@ -1837,8 +1837,8 @@ DO JSTGLO=1,NGPTOT,NRPROMA
         ! The broadband albedo is the weighted average of the spectral
         ! diffuse and direct albedos, where the weighting is by the
         ! components of the diffuse and direct fluxes from each band
-        ZBROADBANDALBEDO = ( SUM(ZSWDIRECTBAND(JL,:) *PALBP(IBEG+JL-1,:))&
-             &             + SUM(ZSWDIFFUSEBAND(JL,:)*PALBD(IBEG+JL-1,:)) )&
+        ZBROADBANDALBEDO = ( SUM(ZSWDIRECTBAND(JL,1:NSW) *PALBP(IBEG+JL-1,1:NSW))&
+             &             + SUM(ZSWDIFFUSEBAND(JL,1:NSW)*PALBD(IBEG+JL-1,1:NSW)) )&
              &           / SIGN(MAX(ABS(ZFRSOD(JL)),ZEPSILON),ZFRSOD(JL))
 
         ! Local values of up and down surface and TOA fluxes

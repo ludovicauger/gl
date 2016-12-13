@@ -549,7 +549,7 @@ NDHFSD = 0
 IF (LECMWF) THEN
 
 !      number of fluxes in individual classes
-  NDHFTLS = 8 
+  NDHFTLS = 9 
   NDHFTSS = 9
   NDHFTTS = 11
   NDHFTIS = 9
