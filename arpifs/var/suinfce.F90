@@ -45,13 +45,11 @@ SUBROUTINE SUINFCE(YDGEOMETRY,YDBG,YD_JB_STRUCT)
 !      P.Marguinaud (Nov 2012): Fix uninitialized variable
 !      A.Inness      24-Jan-2013 Add CHEM fields
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
-!      V.Chabot      27-Jan-2015  Renormalisation coefficient for wavelet correlation matrix 
+!      V.Chabot      27-Jan-2015 Read and apply srenorm coeffs for wavelet correls
 !      E.Holm        23-Sep-2016 Read in RH errors into Q if LJB_EDARHERR=.T.
 !-----------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
-USE SURFACE_FIELDS_MIX , ONLY : TSURF
-USE YOMGMV   , ONLY : TGMV
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE PARDIM   , ONLY : JPMXLE, JPMXGL
@@ -67,7 +65,6 @@ USE IOSTREAM_MIX, ONLY : SETUP_IOSTREAM, SETUP_IOREQUEST, IO_GET,&
  & CLOSE_IOSTREAM, TYPE_IOSTREAM, TYPE_IOREQUEST, IO_INQUIRE, CLOSE_IOREQUEST
 USE YOMFGER  , ONLY : JPMAXVAR
 USE FIELDS_MOD , ONLY : FIELDS
-USE YOMTRAJ , ONLY : TRAJ_TYPE
 
 !     -----------------------------------------------------------------------
 
@@ -108,7 +105,7 @@ INTEGER(KIND=JPIM) :: IENDC, IFLDOFF,&
  & IVARQ, IVARO3, IVARSPU,&
  & IVARGHG(YGFL%NGHG), IVARAERO(YGFL%NAERO),&
  & IVARCHEM(YGFL%NCHEM_ASSIM), ICEND, IBL, IGHG,&
- & IAERO,ICHEM,IPTBG, ICHEM_ASSIM
+ & IAERO, ICHEM, ICHEM_ASSIM
 
 LOGICAL :: LLDIV, LLFIRST, LLLNSPU, LLO3,&
  & LLQ, LLR, LLTU, LLU, LLVORT, LLFILLED, LLCLWC, LLCIWC,&
@@ -117,12 +114,6 @@ LOGICAL :: LLDIV, LLFIRST, LLLNSPU, LLO3,&
 LOGICAL :: LLSET(YD_JB_STRUCT%CONFIG%N_SPJB_VARS)
 TYPE(TYPE_IOSTREAM) :: YL_IOSTREAM
 TYPE(TYPE_IOREQUEST) :: YL_IOREQUEST
-
-! [SM] quick and dirty fix...
-TYPE(TRAJ_TYPE) :: YLTRAJ
-TYPE(TGMV)      :: YLGMV5
-LOGICAL         :: LLOOPS = .FALSE.
-! [SM] end fix
 
 LOGICAL :: LLAER_POLE_CORR
 LOGICAL :: LLAER_REL_ERR
@@ -133,14 +124,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     -----------------------------------------------------------------------
 
-#include "inv_trans.h"
-#include "einv_trans.h"
-
 #include "abor1.intfb.h"
 #include "commfce2.intfb.h"
 #include "gphpre.intfb.h"
-!#include "speree.intfb.h"
-!#include "esperee.intfb.h"
 #include "suhifce.intfb.h"
 #include "sumdfce.intfb.h"
 #include "suprffce.intfb.h"
@@ -311,7 +297,7 @@ ALLOCATE (ZVALM (NPROMA,NFLEVG))
 ALLOCATE (ZPRSFO(NPROMA,NFLEVG))
 ALLOCATE (ZPRSHO(NPROMA,0:NFLEVG))
 
-!     3.7   Work out what is needed, and where to put it.
+!     3.5   Work out what is needed, and where to put it.
 
 CALL LOOKUP(NGRBVO,IFCEBVO)
 CALL LOOKUP(NGRBQ, IFCEBQ , IVARQ)
@@ -387,7 +373,6 @@ VARIABLE_LOOP : DO JVAR=1,INVARS
     IF(.NOT.LLFIRST) THEN
       IF(LLFILLED) THEN
         ZFCE = YD_JB_STRUCT%JB_DATA%FCEBUF (:, :, 1+(JKGLO-1)/YDGEOMETRY%YRDIM%NPROMA)
-
       ENDIF
     ELSE
       ZFCE(:,:) = 0.0_JPRB
@@ -665,7 +650,7 @@ IF (IFCEBQ/=HUGE(IVARQ).AND. .NOT. LLRHINQ) THEN
     ENDIF
   ENDIF
 
-  ! SUSHFCE is now also used if LRDQERR=.TRUE. for possible inflation and
+! SUSHFCE is now also used if LRDQERR=.TRUE. for possible inflation and
 ! for imposing low stratospheric values
 
   LLCLWC=YL%LACTIVE
@@ -715,13 +700,18 @@ DO JKGLO=1,NGPTOT,NPROMA
 ENDDO
 
 !* 10. Load and use renormalisation factors. 
+
 IF(LUSEWAVRENORM)THEN 
-!! Read the renormalisation and store it in fcerenbuf
-  CALL SUINRENORMFCE(YDGEOMETRY,YDBG%YRGMV,YLGMV5,YDBG%YRSURF,YLTRAJ,YD_JB_STRUCT,LLOOPS)
+
+! Read srenorm coeffs and store them in fcerenbuf
+  CALL SUINRENORMFCE(YDGEOMETRY,YDBG,YD_JB_STRUCT)
+
+! Apply srenorm coeffs to fce
   DO JKGLO=1,NGPTOT,NPROMA
     ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
     CALL SUSEPRENORMFCE(YDGEOMETRY,ICEND,JKGLO,YD_JB_STRUCT)
   ENDDO
+
 ENDIF 
 
 END ASSOCIATE
