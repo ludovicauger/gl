@@ -6,8 +6,8 @@ SUBROUTINE FACODEGA                                            &
 USE LFI_PRECISION
 IMPLICIT NONE
 ! Arguments
-REAL (KIND=JPDBLR)     PFDATA     (KLENF)                     ! IN   
 INTEGER (KIND=JPLIKB)  KLENF                                  ! IN   
+REAL (KIND=JPDBLR)     PFDATA     (KLENF)                     ! IN   
 INTEGER (KIND=JPLIKB)  KBITS                                  ! IN   
 INTEGER (KIND=JPLIKB)  KNBIT                                  ! IN   
 INTEGER (KIND=JPLIKB)  KB1PAR     (19)                        ! INOUT
