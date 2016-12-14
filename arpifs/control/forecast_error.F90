@@ -172,7 +172,7 @@ IF (LBACKG) THEN
   IF (LBACKGECV) THEN
     WRITE(NULOUT,*) '--- Variational job : Diagnose background ',&
      & 'error variance of control variables from ensemble vectors --'
-    CALL SUJBVARENS(YDGEOMETRY)
+    CALL SUJBVARENS(YDGEOMETRY,YDSP)
   ELSE
      IF (JB_STRUCT%CONFIG%LINFLATCALC .AND. LELAM) THEN
         CALL EINFLCALC(YDGEOMETRY,YDGFL,YDGFL5,YDSURF,YDSP)

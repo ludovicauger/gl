@@ -177,7 +177,7 @@ ENDIF
 !        -------------------------------
 
 IF ( YGFL%NUMGPFLDS>0 ) THEN
-  CALL SUGRIDU(YDGEOMETRY,YDGFL,IFILE)
+  CALL SUGRIDU(YDGEOMETRY,YDSP,YDGFL,IFILE)
 ENDIF
 
 !*    4. Convert PD,VD for NH runs
