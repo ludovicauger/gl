@@ -884,7 +884,7 @@ do
     for i in \
 	$($FIND . \( -name module -o -name mod $surfex_also \) -type d -print | fgrep -v '.svn' | sed 's|^\./||' | sort) \
 	$($FIND . -type d -print | fgrep -v '.svn' | fgrep -v './man' | sed 's|^\./||' |\
-	egrep -v "(${excl}build|svipc|include|interface|common)" |\
+	egrep -v "(${excl}build|svipc|include|^interface|common)" |\
 	egrep -v '(namelist|function|examples|compiler)' |\
 	egrep -v '(config|options|scripts|perl|prescreen|y2k.obsolete|bufrbase|preodb)' )
     do
