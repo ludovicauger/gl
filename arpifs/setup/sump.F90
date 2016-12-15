@@ -92,6 +92,15 @@ INTEGER(KIND=JPIM),POINTER :: NLATGPP(:,:)
 
 IF (LHOOK) CALL DR_HOOK('SUMP',0,ZHOOK_HANDLE)
 
+!     ------------------------------------------------------------------
+
+!*       0.    Preliminary calculations and allocations
+!              (identical to content of SUEMP).
+
+! * Allocate  arrays used in this routine
+
+CALL SUALMP1(YDGEOMETRY)
+
 ASSOCIATE(NCMAX=>YDGEOMETRY%YRDIM%NCMAX, NDGENL=>YDGEOMETRY%YRDIM%NDGENL, NDGLG=>YDGEOMETRY%YRDIM%NDGLG, &
  & NDGLL=>YDGEOMETRY%YRDIM%NDGLL, NDGSAL=>YDGEOMETRY%YRDIM%NDGSAL, NDGUNL=>YDGEOMETRY%YRDIM%NDGUNL, &
  & NDGUXG=>YDGEOMETRY%YRDIM%NDGUXG, NDGUXL=>YDGEOMETRY%YRDIM%NDGUXL, NDLON=>YDGEOMETRY%YRDIM%NDLON, &
@@ -116,15 +125,6 @@ ASSOCIATE(NCMAX=>YDGEOMETRY%YRDIM%NCMAX, NDGENL=>YDGEOMETRY%YRDIM%NDGENL, NDGLG=
  & NSPEC2VF=>YDGEOMETRY%YRMP%NSPEC2VF, NSPEC2V_NH=>YDGEOMETRY%YRMP%NSPEC2V_NH, &
  & NSPEC2V_NHX=>YDGEOMETRY%YRMP%NSPEC2V_NHX, NSPSTAF=>YDGEOMETRY%YRMP%NSPSTAF, NSTA=>YDGEOMETRY%YRMP%NSTA, &
  & NUMLL=>YDGEOMETRY%YRMP%NUMLL, NUMPP=>YDGEOMETRY%YRMP%NUMPP)
-
-!     ------------------------------------------------------------------
-
-!*       0.    Preliminary calculations and allocations
-!              (identical to content of SUEMP).
-
-! * Allocate  arrays used in this routine
-
-CALL SUALMP1(YDGEOMETRY)
 
 ! * Determine number of local levels for Fourier and Legendre calculations
 !   This is based on the supplied NFLEVG and NPRTRV

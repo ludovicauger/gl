@@ -106,6 +106,14 @@ INTEGER(KIND=JPIM),POINTER :: NLATGPP(:,:)
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUEMP',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
+!*       0.    Preliminary calculations and allocations
+!              (identical to content of SUMP).
+
+! * Allocate  arrays used in this routine
+
+CALL SUALMP1(YDGEOMETRY)
 
 ASSOCIATE( &
  & NISNAX=>YDGEOMETRY%YREDIM%NISNAX, &
@@ -132,15 +140,6 @@ ASSOCIATE( &
  & MYLEVS=>YDGEOMETRY%YRMP%MYLEVS, MYLATS=>YDGEOMETRY%YRMP%MYLATS, NGLOBALINDEX=>YDGEOMETRY%YRMP%NGLOBALINDEX, &
  & NGPTOTG=>YDGEOMETRY%YRGEM%NGPTOTG, NGPTOTL=>YDGEOMETRY%YRGEM%NGPTOTL, NGPTOT=>YDGEOMETRY%YRGEM%NGPTOT, &
  & NLOENG=>YDGEOMETRY%YRGEM%NLOENG, NGPTOTMX=>YDGEOMETRY%YRGEM%NGPTOTMX, NRESOL=>YDGEOMETRY%YRDIM%NRESOL)
-
-!     ------------------------------------------------------------------
-
-!*       0.    Preliminary calculations and allocations
-!              (identical to content of SUMP).
-
-! * Allocate  arrays used in this routine
-
-CALL SUALMP1(YDGEOMETRY)
 
 ! * Determine number of local levels for Fourier and Legendre calculations
 !   This is based on the supplied NFLEVG and NPRTRV
