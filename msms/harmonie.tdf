@@ -238,8 +238,8 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
          edit _mSMS_maxfailed $ENV{ENSMFAIL}
          family Mbr@EEE@
             trigger (  ../../../MakeCycleInput:YMD >  ../../../Date:YMD or \
-                     ( ../../../MakeCycleInput:YMD == ../../../Date:YMD and
-                     ( ../../../MakeCycleInput/Hour:HH >  ../../Hour:HH or
+                     ( ../../../MakeCycleInput:YMD == ../../../Date:YMD and \
+                     ( ../../../MakeCycleInput/Hour:HH >  ../../Hour:HH or \
                      ( ../../../MakeCycleInput/Hour:HH == ../../Hour:HH and \
                        ../../../MakeCycleInput/Hour/Cycle/Observations/Mbr@EEE@ == complete and \
       if( &Env('SURFACE','@EEE@') eq 'surfex' )
