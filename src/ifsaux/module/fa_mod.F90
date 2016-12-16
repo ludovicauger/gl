@@ -656,7 +656,7 @@ FA%JPXSUF = JPXSUF
 !
 !     Setup high resolution parameters 
 !
-FA%JPXTRO = 1280
+FA%JPXTRO = 2560
 FA%JPXLAT = 2560
 FA%JPXNIV = 200 
 !

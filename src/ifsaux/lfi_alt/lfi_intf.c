@@ -350,3 +350,20 @@ lfi_intf (lfiomg, LFIOMG)
 
 lfi_intf (lfifmd, LFIFMD)
 
+/* lfipro has to be coded explicitely, because it operates on unopened units */
+
+void lfipro_mt64_ (LFIPRO_ARGS_DECL)
+{
+  lfi_hndl_t * lfi, * lfi_head = lfi_hndl_list (LFI);
+  *LDOPEN = fort_FALSE;
+  for (lfi = lfi_head; lfi; lfi = lfi->next)
+    {
+      if (lfi->is_open (lfi, KNUMER))
+        {
+          *LDOPEN = fort_TRUE;
+          break;
+        }
+    }
+}
+
+
