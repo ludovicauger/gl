@@ -34,29 +34,29 @@ RMDIR   := rmdir
 # To compile without aladin functionality set ALADINFLAG empty
 #
 
-ALADINFLAG ?= -DNOALADIN
+ALADINFLAG ?= -DALADIN
 
 ifeq ($(ALADINFLAG),-DALADIN)
 
 ifeq ($(MAKEUP),yes)
+FAPATH     ?= /perm/ms/spsehlam/hlam/precompiled/harmonie_MUSC_cy40h1/makeup.ecgb/src
 FAINC_PATH ?= $(FAPATH)
-FALIB_PATH ?= $(FAPATH)/lib
+FALIB_PATH ?= $(FAPATH)
 EMOSLIB :=
 
-FAMOD   :=                      -I$(FAINC_PATH)/etrans/module \
-                                -I$(FAINC_PATH)/arpifs/module \
-                                -I$(FAINC_PATH)/trans/module \
-                                -I$(FAINC_PATH)/ifsaux/module \
-                                -I$(FAINC_PATH)/ifsaux/fa
+FAMOD   :=                      -I$(FAINC_PATH)/.modpath
 
 FAINC   :=                      -I$(FAINC_PATH)/etrans/interface \
                                 -I$(FAINC_PATH)/trans/interface \
                                 -I$(FAINC_PATH)/biper/interface \
                                 -I$(FAINC_PATH)/arpifs/namelist \
                                 -I$(FAINC_PATH)/odb/interface \
-                                -I$(FAINC_PATH)/.intfb/arp
+                                -I$(FAINC_PATH)/.intfb
 
-FALIB   := -L$(FALIB_PATH) -Wl,--start-group -lbiper -lifsaux -letrans -ltrans -lalgor -larpifs -lmpi_serial -lgribex -lbufr -lodb -Wl,--end-group
+FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbiper -lifsaux -letrans -ltrans -lalgor -larpifs -lmse -lmpi_serial -lgribex -lbufr -lodb -Xlinker -\)
+# EMOSLIB
+EMOSLIB := -L$(FAPATH) -lbufr
+
 
 else
 
@@ -99,7 +99,7 @@ endif
 
 GRIBLIB := $(GRIB_API_LIB) $(EMOSLIB)
 # Flags
-FCFLAGS := $(MYFCFLAGS) $(FAMOD) $(FAINC) -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod $(GRIB_API_INCLUDE)
+FCFLAGS := $(MYFCFLAGS) -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod $(GRIB_API_INCLUDE) $(FAMOD) $(FAINC)
 CPPFLAGS := $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC)  
 
 # depf90mod.x search extensions ( -f is default )
