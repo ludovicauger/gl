@@ -260,6 +260,7 @@ PROGRAM gl
 #ifdef USE_NETCDF
        WRITE(6,*)'-nc   : Convert a FA file to NetCDF output without extension zone'
        WRITE(6,*)'        (-f implicit )                                  '
+       WRITE(6,*)'-ufn  : Use the FA name as output name in NETCDF               '
 #endif
        WRITE(6,*)'-p    : Convert a FA file to grib output without extension zone'
        WRITE(6,*)'        (-c and -f implicit )                                  '
@@ -291,7 +292,6 @@ PROGRAM gl
        WRITE(6,*)'gl -n namelist_file : creates an empty domain according to     '
        WRITE(6,*)'                      specifications in namelist_file          '
        WRITE(6,*)'-igd  : Set lignore_duplicates=T                               '
-       WRITE(6,*)'-ufn  : Use full_name as output name                           '
        WRITE(6,*)
 
        STOP
