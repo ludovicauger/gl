@@ -35,7 +35,11 @@ while ( $#ARGV >=0 )  {
 die $usage unless ( $jobfile && -s $jobfile );
 
 # get the optional environment variables (possibly overridden by what is in the jobfile)
-require "$HM_DATA/_mSMS_env" or die "Could not load _mSMS_env\n";
+if ( $ENV{SCHEDULER} eq "ECFLOW" ) {
+   my $submitenv = "$HM_DATA/_ecFlow_submit_env";
+   require "$submitenv" or die "Could not load $submitenv\n";
+}
+
 $__mSMS__ = $ENV{__mSMS__};
 
 ## Set up trap handler
@@ -101,7 +105,7 @@ foreach $var ( qw/ HM_LIB COMPCENTRE / ) {
 use Cwd;
 
 $hm_lib = "$HM_LIB/scr";
-if ( $ENV{SCHEDULER} eq 'ECFLOW' ) { $SMSNAME=$ECF_NAME ; } ;
+if ( $ENV{SCHEDULER} eq 'ECFLOW' ) { $SMSNAME=$ECF_NAME ; }
 $submission = $ENV{SUBMISSION} || "$hm_lib/submission.db";
 unless ( do $submission ) {
    die "could not compile submission data: $@\n" if $@;

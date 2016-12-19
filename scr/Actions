@@ -164,26 +164,27 @@ case ${1?"no action specified"} in
       shift
       cd $HM_DATA
 
-      mSMS_env=./.mSMS_env_sh
-      if [ -s $mSMS_env ]; then
-	 echo "Sourcing environment of $SCHEDULER"
-         . $mSMS_env  1>/dev/null 2>&1
-      fi
       if [ "$SCHEDULER" == "ECFLOW" ]; then
           ## Recover original HARMONIE system environment
 	  if [ ! -s "$ENV_SYSTEM" ]; then
 	      echo "FATAL ERROR: HARMONIE system environment file '$ENV_SYSTEM' not found!"
 	      exit 1
 	  fi
+	  ecflowui=${ECFLOWUI:-ecflowview}
 	  . $ENV_SYSTEM 1>/dev/null 2>&1
-	  ps -u $USER | grep -q ecflowview
+	  ps -u $USER | grep -q $ecflowui
 	  if [ $? -ne 0 ]; then
-	      set -f; nohup ecflowview 1>../ecflowview.log 2>&1 &
-	      echo "ecflowview started in the background, output in $HM_DATA/../ecflowview.log";
+	      set -f; nohup $ecflowui 1>../$ecflowui.log 2>&1 &
+	      echo "$ecflowui started in the background, output in $HM_DATA/../$ecflowui.log";
 	  else
-	      echo "ecflowview seems to be running already ... ?"
+	      echo "$ecflowui seems to be running already ... ?"
 	  fi
       else
+	  mSMS_env=./.mSMS_env_sh
+	  if [ -s $mSMS_env ]; then
+	      echo "Sourcing environment of $SCHEDULER"
+              . $mSMS_env  1>/dev/null 2>&1
+	  fi
 	  set -f; nohup ${PERL_TK-perl} -S mXCdp.pl $* 1>mXCdp$$.log 2>&1 &
 	  echo "mXCdp.pl started in the background, output in $HM_DATA/mXCdp$$.log"
       fi

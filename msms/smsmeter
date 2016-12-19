@@ -27,11 +27,13 @@ set -e
 #|====================================================================|#
 
 # check environment
+if [ "$SCHEDULER" != "ECFLOW" ]; then 
 smsname=${SMSNAME?}
 smsnode=${SMSNODE?}
 smshost=${SMSHOST?}
 smshome=${SMSHOME?}
 smshome=${SMSFLAGDIRH1:-${SMSFLAGDIR:-$smshome}}
+fi
 
 # check command line arguments
 trap 'echo illegal command line arguments, usage: $0 name integer_value >&2; exit' 0
@@ -40,11 +42,9 @@ meter=$1
 perl -e 'exit ("'$2'" !~ /^[+-]?[0-9]+$/)'
 value="$2 $3 $4"
 
-
 if [ "$SCHEDULER" = "ECFLOW" ]; then
     value="$2"
-    [[ $# -ge 2 ]] && value="$4"
-    ecflow_client --meter progress $value
+    ecflow_client --meter=$meter $value
     trap - 0
     exit
 elif [ "$mSMS_SIGNAL_TRANSPORT" = "http" ]; then

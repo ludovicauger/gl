@@ -407,7 +407,7 @@ sub Prod{
 #   }
 # continuation? let the continuation file define the environment
    if ( $continue ) {
-      if ( -s $cont_file ) {
+      if ( $ENV{SCHEDULER} ne "ECFLOW" and -s $cont_file ) {
          undef %ENV;
          eval `cat $cont_file`;	# cannot use 'do' to allow exchange of lexicals
          die "$cont_file failed: $@" if $@;

@@ -184,13 +184,13 @@ export STDOUT_PREFIX=HM_   # So mini-XCdp can find the collected logs
 
 # Submit mSMS.pl to a batch queuing system if instructed so
 if [ "$SCHEDULER" = "ECFLOW" ]; then
-  cp $HM_LIB/scr/mSMS.job $HM_DATA
-  export ECF_LOGHOST=cca-log
+  export ECF_LOGHOST=localhost
+  [ "$COMPCENTRE" = "ECMWF" ] && ECF_LOGHOST=cca-log
   myuid=$(id -u)
   export ECF_LOGPORT=$((35000+myuid))
-  export_ENV.pl $HM_DATA/.mSMS_env_sh
+  export_ENV.pl -p $HM_DATA/_ecFlow_submit_env
   ${PERL_TK-perl} -S mSMS.pl $SMSOPTS --prepare $PLAYFILE --debug 0 > ECF.log 2>&1 
-  ./mSMS.job >> ECF.log 2>&1 &
+  $HM_LIB/scr/Start_ecFlow.sh >> ECF.log 2>&1 &
   echo "loggings and error messages go to $HM_DATA:"
   echo "   ECF.log contains log of ecflow"
   exit
@@ -200,7 +200,7 @@ elif [ "$SCHEDULER" = "MSMS" ]; then
    # no automatic monitor in this case
    #[ ${mSMS_WEBPORT-1} -eq 1 ] && export mSMS_WEBPORT=2
    export SMSOPTS
-   export_ENV.pl $HM_DATA/.mSMS_env_sh
+   export_ENV.pl -s $HM_DATA/.mSMS_env_sh
    echo "--prepare" > $HM_DATA/.msmsopts
    env __mSMS__=0 JOBOUTDIR=$HM_DATA perl -S $HM_LIB/scr/Submit.pl -d $HM_DATA $HM_DATA/mSMS.job
    echo "mSMS.pl submitted to batch queuing system,"
