@@ -16,7 +16,7 @@ INFILE=$1
 OUTFILE=$2
 
 # Link Ecoclimap cover files
-ln -sf "$HM_CLDATA"/PGD/*.bin .
+ln -sf $CLIMDIR/*.bin .
 
 
 ln -sf $CLIMDIR/../climate_2x/PGD.lfi .

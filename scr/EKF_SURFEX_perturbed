@@ -52,7 +52,7 @@ FGHH=$(printf "%.2d" "$FGHH")
 log="LISTING_SODA.txt"
 
 # Link Ecoclimap cover files
-ln -sf $HM_CLDATA/PGD/*.bin .
+ln -sf $CLIMDIR/*.bin .
 
 #
 # Get the SURFEX first initial values

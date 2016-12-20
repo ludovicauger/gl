@@ -27,7 +27,7 @@ LNSMAX=${4?"Give NSMAX in config_exp.h before running Climate"}
 LNMSMAX=${5?"Give NMSMAX in config_exp.h before running Climate"}
 
 ######################################
-# Set LCLIMDIR and HM_CLDATA
+# Set LCLIMDIR and E923_DATA_PATH
 ######################################
 
 [ -s $LCLIMDIR ] || $MKDIR $LCLIMDIR || exit
@@ -130,7 +130,7 @@ env | grep GRIB
 
 
 ######################################
-# No climate file found, check LCLIMDIR and HM_CLDATA
+# No climate file found, check LCLIMDIR and E923_DATA_PATH
 ######################################
 
 #
@@ -157,7 +157,8 @@ if [ "$MONTHS" = "" ] ; then
   exit
 fi
 
-[ -s $HM_CLDATA ] || { echo "Could not find climate database directory" ; exit 1 ; }
+echo E923_DATA_PATH=$E923_DATA_PATH
+[ -s $E923_DATA_PATH ] || { echo "Could not find climate database directory" ; exit 1 ; }
 
 ###############################################
 ###############################################
@@ -367,13 +368,13 @@ rm -f nam1
 #      * PATHS TO CLIMATE DATABASE * 
 #      *****************************
 
-cdb1=$HM_CLDATA"/GTOPT030"
-cdb2=$HM_CLDATA"/SURFACE_G"
-cdb3=$HM_CLDATA"/N108"
-cdb5=$HM_CLDATA"/SURFACE_L"
-cdb6=$HM_CLDATA"/CLIM_G/v2"
-cdb8=$HM_CLDATA"/abc_O3"
-cdb9=$HM_CLDATA"/aero_tegen"
+cdb1=$E923_DATA_PATH/GTOPT030
+cdb2=$E923_DATA_PATH/SURFACE_G
+cdb3=$E923_DATA_PATH/N108
+cdb5=$E923_DATA_PATH/SURFACE_L
+cdb6=$E923_DATA_PATH/CLIM_G/v2
+cdb8=$E923_DATA_PATH/abc_O3
+cdb9=$E923_DATA_PATH/aero_tegen
 
 #      ****************
 #      *  EXECUTABLE  *

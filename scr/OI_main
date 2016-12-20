@@ -53,7 +53,7 @@ function conv {
 log="LISTING_SODA.txt"
 
 # Link Ecoclimap cover files
-ln -sf $HM_CLDATA/PGD/*.bin .
+ln -sf $CLIMDIR/*.bin .
 
 # Fetch first_guess and result from CANARI
 ln -s $WRK/first_guess          FG_OI_MAIN

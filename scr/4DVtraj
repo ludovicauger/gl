@@ -183,7 +183,7 @@ if [ "$SURFACE" = surfex ] ; then
     ls -l "$WRK"/fc_start_sfx
   fi
 
-  ln -sf "$HM_CLDATA"/PGD/*.bin .
+  ln -sf $CLIMDIR/*.bin .
 
 fi
 

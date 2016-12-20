@@ -17,7 +17,7 @@ trap "Cat_logs $log ; Trapbody $WDIR " 0
 
 
 # Link Ecoclimap cover files
-ln -sf $HM_CLDATA/PGD/*.bin .
+ln -sf $CLIMATE/*.bin .
 
 # Fetch first_guess and result from CANARI
 ln -s $WRK/first_guess          FG_OI_MAIN

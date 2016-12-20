@@ -230,7 +230,7 @@ if [ "$SURFACE" = surfex ] ; then
     ln -sf $WRK/ELSCF${CNMEXP}_${res}x+${LLL}.sfx ICMSHMINIINIT.sfx
   fi
 
-  ln -sf $HM_CLDATA/PGD/*.bin .
+  ln -sf $CLIMDIR/*.bin .
 
 fi
 

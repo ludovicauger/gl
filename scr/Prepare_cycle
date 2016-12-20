@@ -3,6 +3,8 @@
 # Create and clean working directories
 #
 
+. header.sh
+
 #
 # Check directories
 #
@@ -18,3 +20,7 @@
 
 cd $WRK || exit
 rm -rf cli bd* fort.* ICMS* ELS* *.lfi BD*.gz fc* PF* Failed_* oulan odb*
+
+Create_param_bin
+
+trap 0

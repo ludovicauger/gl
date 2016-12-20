@@ -1,5 +1,4 @@
 #!/bin/bash
-
 #
 # Prepare GMTED2010 data to be used as input for PGD
 #
@@ -16,8 +15,8 @@ trap "error_exit" INT TERM
 
 lockfile.sh $LOCKFILE
 
-tiflist=$(ls $GMTED2010_INPUT_PATH/*.tif | wc -l)
-[ $tiflist -gt 0 ] || error_exit "No geotiff files in $GMTED2010_INPUT_PATH"
+tiflist=$(ls $GMTED2010_DATA_PATH/*.tif | wc -l)
+[ $tiflist -gt 0 ] || error_exit "No geotiff files in $GMTED2010_DATA_PATH"
 
 $MKDIR $CLIMDIR || error_exit "Unable to create $CLIMDIR"
 
@@ -63,7 +62,7 @@ done
 GMTED2010_INPUT_FILES=""
 for LAT in $GMTED2010_INPUT_LATS; do
   for LON in $GMTED2010_INPUT_LONS; do
-    GMTEDFILE=${GMTED2010_INPUT_PATH}/${LAT}${LON}*mea075.tif
+    GMTEDFILE=${GMTED2010_DATA_PATH}/${LAT}${LON}*mea075.tif
     GMTED2010_INPUT_FILES="$GMTED2010_INPUT_FILES $GMTEDFILE "
   done
 done

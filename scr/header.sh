@@ -68,3 +68,33 @@ function conv {
   # Diagnostics
   #$BINDIR/lfitools lfidiff --lfi-file-1 $FA --lfi-file-2 $LFI
 }
+
+function Create_param_bin {
+
+ #
+ # Check, convert if needed, and link the input data for ecoclimap covers parameters
+ #
+
+ ECOFILES="ecoclimapI_covers_param ecoclimapII_af_covers_param ecoclimapII_eu_covers_param"
+ ECODIR=${1-$CLIMDIR}
+ 
+ $MKDIR $ECODIR
+ LOCKFILE=$HM_DATA/lock.create_param
+ lockfile.sh $LOCKFILE
+
+ FOUND=1
+ for F in $ECOFILES ; do
+  [[ -s $ECODIR/$F.bin ]] || FOUND=0
+ done
+ 
+ if [ $FOUND -eq 0 ] ; then
+  for F in $ECOFILES ; do
+    FILE=$ECOCLIMAP_DATA_PATH/$F.dat
+    [[ -s $FILE ]] || { echo "Could not find $FILE" ; rm -f $LOCKFILE ; exit 1 ; }
+    cp $FILE .
+  done
+  $MPPGL $BINDIR/CONVERT_ECOCLIMAP_PARAM || exit
+  mv ecoclimap*.bin $ECODIR/. || exit
+ fi
+ rm -f $LOCKFILE
+}

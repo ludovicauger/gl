@@ -94,7 +94,7 @@ if [ $SURFACE = "surfex" ] ; then
  Cat_logs EXSEG1.nam
  ln -sf $WRK/MUSC.lfi    TEST.lfi
  ln -sf $WRK/PGD.lfi     PGD.lfi
- ln -sf $HM_CLDATA/PGD/*.bin .
+ ln -sf $CLIMDIR/*.bin . || exit 1
 
 fi
 

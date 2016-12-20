@@ -99,7 +99,7 @@ if [ $SURFACE = "surfex" ] ; then
     ln -sf $WRK/fc_start_sfx ICMSH${CNMEXP}INIT.sfx
   fi
 
-  ln -sf $HM_CLDATA/PGD/*.bin .
+  ln -sf $CLIMDIR/*.bin .
 fi
 
 # DFI namelist settings

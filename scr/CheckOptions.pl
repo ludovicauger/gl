@@ -38,6 +38,8 @@ foreach $var ( qw/ HM_LIB
                    SURFEX_OUTPUT_FORMAT SURFEX_LSELECT
                    SURFEX_DUMP_STATE_STEPS
                    HH_LIST LL_LIST
+                   ECOCLIMAP_DATA_PATH GMTED2010_DATA_PATH
+                   PGD_DATA_PATH E923_DATA_PATH
                    / ) {
    if ( exists $ENV{$var} ) {
       $$var=$ENV{$var};

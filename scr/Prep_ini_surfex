@@ -20,7 +20,7 @@ trap "Trapbody $WDIR ; exit 1" 0
 OUTFILE=$2
 
 # Link Ecoclimap cover files
-ln -sf "$HM_CLDATA"/PGD/*.bin .
+ln -sf $CLIMDIR/*.bin .
 
 # File for sea ice concentration
 CFILE_SIC=$( grep "000|" $WRK/bdstrategy | awk '{print substr($3,1)}' )

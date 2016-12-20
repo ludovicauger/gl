@@ -34,7 +34,7 @@ FGHH=$(printf "%.2d" "$FGHH")
 log="LISTING_SODA.txt"
 
 # Link Ecoclimap cover files
-ln -sf $HM_CLDATA/PGD/*.bin .
+ln -sf $CLIMDIR/*.bin .
 
 # Turn off MPI initialization in Dr.Hook
 export DR_HOOK_NOT_MPI=1
