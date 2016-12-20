@@ -1,6 +1,9 @@
 #!/usr/bin/perl
 # $Id: Submit.pl 4885 2007-01-24 19:13:26Z xiaohua $
 # Analyse the arguments
+
+$SCHEDULER = $ENV{SCHEDULER} || 'ECFLOW';
+
 while ( $#ARGV >=0 )  {
   $_ = $ARGV[0];
   if ( s/^-// ) {
@@ -35,7 +38,7 @@ while ( $#ARGV >=0 )  {
 die $usage unless ( $jobfile && -s $jobfile );
 
 # get the optional environment variables (possibly overridden by what is in the jobfile)
-if ( $ENV{SCHEDULER} eq "ECFLOW" ) {
+if ( $SCHEDULER eq "ECFLOW" ) {
    my $submitenv = "$HM_DATA/_ecFlow_submit_env";
    require "$submitenv" or die "Could not load $submitenv\n";
 }
@@ -47,7 +50,7 @@ $SIG{__DIE__} = sub {
    my($msg) = @_;
    chomp($msg);
    print STDERR "$msg\n" if ($msg); 
-   if ( $ENV{SCHEDULER} eq 'ECFLOW' ) {
+   if ( $SCHEDULER eq 'ECFLOW' ) {
      my $signal = $complete ? 'complete' : 'aborted';
      my $smsname = $ECF_NAME; $smsname =~ s~/~%~g;
      if ( open( JOBOUT, ">$jobout" ) ) {
@@ -99,13 +102,13 @@ foreach ( @job ) {
 # get the required environment variables
 
 foreach $var ( qw/ HM_LIB COMPCENTRE / ) {
-   $$var=$ENV{$var} || die "$var not in the environment\n";
+   $$var=$ENV{$var} || die "Submit.pl:$var not in the environment\n";
 }
 
 use Cwd;
 
 $hm_lib = "$HM_LIB/scr";
-if ( $ENV{SCHEDULER} eq 'ECFLOW' ) { $SMSNAME=$ECF_NAME ; }
+if ( $SCHEDULER eq 'ECFLOW' ) { $SMSNAME=$ECF_NAME ; }
 $submission = $ENV{SUBMISSION} || "$hm_lib/submission.db";
 unless ( do $submission ) {
    die "could not compile submission data: $@\n" if $@;
