@@ -41,8 +41,8 @@ LCLIMDIR=${5?"Give CLIMDIR in config_exp.h before running Prepare_pgd"}
 # Check if the climate file exist #
 ###################################
 
-CLARCH=$HM_EXP/$( basename $LCLIMDIR )
-[ ${ENSMBR--1} -ge 0 ] && CLARCH=$CLARCH/mbr$ENSMBR
+CLARCH=$HM_EXP/$( echo $LCLIMDIR |  perl -pe "s/(.*)\/($EXP)\/(.*)/\$3/" )
+
 if [[ -s ${LCLIMDIR}/${CPGDFILE}.$TYPE ]]
 then
  echo "Surfex climate file found... exit Prepare_pgd"
@@ -163,9 +163,8 @@ Cat_logs LISTING_PGD.txt
 
 # Archive
 if [ "$HM_EXP" ] ; then
-CC=$(  basename $LCLIMDIR ) 
- Access_lpfs -mkdir ${HM_EXP}/$CC
- Access_lpfs -to ${CPGDFILE}.$TYPE ${HM_EXP}/$CC/${CPGDFILE}.$TYPE || exit
+ Access_lpfs -mkdir $CLARCH
+ Access_lpfs -to ${CPGDFILE}.$TYPE $CLARCH/${CPGDFILE}.$TYPE || exit
 fi
 
 mv ${CPGDFILE}.$TYPE ${LCLIMDIR}/. 
