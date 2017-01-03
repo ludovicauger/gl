@@ -476,9 +476,11 @@ CALL radiation(KLON, KLEV, KIDIA, KFDIA, rad_config, &
      &  single_level, thermodynamics, gas, ylcloud, aerosol, flux)
 
 ! If there is a problem, save the inputs for further investigation
-!if (any(flux%sw_up(KIDIA:KFDIA,KLEV+1) < 0.0_jprb)) then
-!  WRITE(NULERR,*) 'RADIATION_SCHEME: NEGATIVE UPWELLING SHORTWAVE FLUXES: ', &
+!if (any(flux%sw_up(KIDIA:KFDIA,KLEV+1) < 0.0_jprb) &
+!     &  .or. any(flux%sw_dn_direct(KIDIA:KFDIA,KLEV+1) < 0.0_jprb)) then
+!  WRITE(NULERR,*) 'RADIATION_SCHEME: NEGATIVE SHORTWAVE FLUXES: flux up =', &
 !       &  flux%sw_up(KIDIA:KFDIA,KLEV+1)
+!  WRITE(NULERR,*) '  flux dn =', flux%sw_dn_direct(KIDIA:KFDIA,KLEV+1)
 !  WRITE(NULERR,*) 'WRITING /home/rd/parr/ifs_dump/bad_inputs.nc'
 !  call save_inputs('/home/rd/parr/ifs_dump/bad_inputs.nc', rad_config, single_level, &
 !       &  thermodynamics, gas, cloud, aerosol, 3)

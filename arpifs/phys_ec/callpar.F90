@@ -197,6 +197,7 @@ SUBROUTINE CALLPAR(YDGEOMETRY,YDGMV,YDSURF,KDIM,&
 !        F. Vana      28-Jun-2016  More consistend iSPPT tendencies
 !        R. Hogan     03-Oct-2016  Aerosol diagnostics only every hour
 !        SJ Lock      Oct-2016: SPPT option = leave clear-skies radiation UNperturbed
+!        F. Vana      19-Nov-2016  Removed useless zeroing of negative q pseudo-flux
 !-----------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -510,7 +511,7 @@ IF (NSTEP == NSTART) THEN
     !   clip negative humidity
     CALL QNEGAT (&
        & KDIM%KIDIA , KDIM%KFDIA , KDIM%KLON , KDIM%KLEV,&
-       & TSPHY, STATE_T0%Q , TENDENCY_LOC%Q, PAUX%PRS1,&
+       & TSPHY, STATE_T0%Q , TENDENCY_LOC%Q, PAUX%PAPRS,&
        ! FLUX OUTPUTS, N.B. not used presently
        & FLUX%PFCQNG )
 
@@ -1640,9 +1641,6 @@ IF( LEQNGT ) THEN
 
   CALL STATE_INCREMENT(KEYMASK,KDIM,TENDENCY_CML, PA_Q=TENDENCY_LOC%Q)
 
-ELSE
-  !*        17.2     NECESSARY COMPUTATIONS IF SUBROUTINE IS BY-PASSED.
-  FLUX%PFCQNG(KDIM%KIDIA:KDIM%KFDIA,0:KDIM%KLEV)=0.0_JPRB
 ENDIF
 
 ! Zeroing cloud scheme tendencies when cloud scheme is off

@@ -1,4 +1,4 @@
-#include "defs.h"
+#include "bldefs.h"
 
 /* Author: Sami Saarinen, ECMWF, 1995-96 */
 

@@ -44,6 +44,7 @@ SUBROUTINE PHYS_ARRAYS_INI(YDSURF,DIMS, PAUX, ZDDHS, ZDIAG, PSURF, PRAD, FLUX)
 !     --------------
 !     JJMorcrette 20131001 additional volcanic aerosol diagnostics 
 !     P. Lopez, ECMWF, July 2015 Added lightning fields in ZDIAG.
+!     F. Vana 19-Nov-2016  Negative q pseudo-flux must be initialized to 0 here.
 !-----------------------------------------------------------------------
 
 USE SURFACE_FIELDS_MIX , ONLY : TSURF
@@ -358,6 +359,7 @@ FLUX%PFPLCL(:,:) = 0.0_JPRB
 FLUX%PFPLCN(:,:) = 0.0_JPRB
 FLUX%PFPLSL(:,:) = 0.0_JPRB
 FLUX%PFPLSN(:,:) = 0.0_JPRB
+FLUX%PFCQNG(:,:) = 0.0_JPRB
 !     ------------------------------------------------------------------
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('PHYS_ARRAYS_INI',1,ZHOOK_HANDLE)

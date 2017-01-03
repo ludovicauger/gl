@@ -1,7 +1,7 @@
 
 /*  longjump.c  */
 
-#include "defs.h"
+#include "bldefs.h"
 #include <setjmp.h>
 
 PRIVATE jmp_buf BL_jump_here;

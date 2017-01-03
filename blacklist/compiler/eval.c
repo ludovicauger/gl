@@ -1,7 +1,7 @@
 
 /* eval.c */
 
-#include "defs.h"
+#include "bldefs.h"
 
 PRIVATE char msg[MAXLINE];
 #define SETMSG0(s) sprintf(msg,(s))

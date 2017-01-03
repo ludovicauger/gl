@@ -118,11 +118,8 @@ subset_loop: do while (b2o_next_subset(handle))
         body(jobs,j_varno) = g_rawbt
         body(jobs,j_vertco_type) = g_tovs_cha
         body(jobs,j_press) = channel
-        !body(jobs,j_obsvalue) = b2o_get_real(handle, 012063, rank=k)
-        !rad_body(jobs,idx_radbody%r_zenith_by_channel) = b2o_get_real(handle, 007024, rank=k)
-        ! AJGDB correct a bug in HDF to BUFR processing by "unrotating" the channels
-        body(jobs,j_obsvalue) = b2o_get_real(handle, 012063, rank=1+modulo(k-2,4))
-        rad_body(jobs,idx_radbody%r_zenith_by_channel) = b2o_get_real(handle, 007024, rank=1+modulo(k-2,4))
+        body(jobs,j_obsvalue) = b2o_get_real(handle, 012063, rank=k)
+        rad_body(jobs,idx_radbody%r_zenith_by_channel) = b2o_get_real(handle, 007024, rank=k)
         channel = channel + 1
 
     end do channel_loop2

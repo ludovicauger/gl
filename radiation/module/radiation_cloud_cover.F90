@@ -374,13 +374,18 @@ contains
         i_top_obj(nobj) = jlev;
         ! Find its maximum cloud fraction
         jlev = jlev + 1
-        do while (jlev <= nlev .and. frac(jlev) >= frac(jlev-1))
+        do while (jlev <= nlev) 
+          if (frac(jlev) < frac(jlev-1)) then
+            exit
+          end if
           jlev = jlev + 1
         end do
         i_max_obj(nobj) = jlev - 1
         ! Find its base
-        do while (jlev <= nlev .and. frac(jlev) <= frac(jlev-1) &
-             &                 .and. frac(jlev) > min_frac)
+        do while (jlev <= nlev)
+          if (frac(jlev) > frac(jlev-1) .or. frac(jlev) <= min_frac) then
+            exit
+          end if
           jlev = jlev + 1
         end do
         ! In the case of cloud fraction profile starting from the top
@@ -529,6 +534,11 @@ contains
         pair_cloud_cover(jlev) = max(pair_cloud_cover(jlev), &
              &     frac(jlev)+cum_cloud_cover(jlev+1)-cum_cloud_cover(jlev))
       end do
+
+      ! Sometimes round-off error can lead to cloud cover just above
+      ! one, which in turn can lead to direct shortwave fluxes just
+      ! below zero
+      cum_cloud_cover = min(cum_cloud_cover, 1.0_jprb)
 
     end if ! cloud is present in profile
 

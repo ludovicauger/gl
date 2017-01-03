@@ -2,7 +2,7 @@
 /* fail.h (used to be called ../compiler/fail.c) */
 
 #ifndef DONT_NEED_DEFS_H
-#include "defs.h"
+#include "bldefs.h"
 PUBLIC int    BL_last_reason = 0;
 PUBLIC double BL_last_seriousness = 0;
 

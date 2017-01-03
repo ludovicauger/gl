@@ -82,7 +82,7 @@ extern int ODB_fprintf(FILE *fp, const char *format, ...);
 #undef RNDUP
 #define RNDUP(i,n) ( RNDUP_DIV(i,n) * (n))
 
-#define STRLEN(x)  (((const char *)(x)) ? strlen(x) : 0)
+#define STRLEN(x)  (((const char *)(x)) ? (int)strlen(x) : (int)0)
 
 #define _POOLNO  "$pool#"
 #define _NPOOLS  "$npools#"
@@ -252,9 +252,9 @@ get_num_threads_(); /* From "ifsaux/utilities/get_num_threads.F90" */
 
 
 #ifdef __cplusplus
-    typedef bool Bool;
+typedef bool Bool;
 #else
-    typedef _Bool Bool;
+typedef _Bool Bool;
 #endif
 
 /* char : Normally occupies 1 byte */

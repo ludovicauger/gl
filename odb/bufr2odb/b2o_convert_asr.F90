@@ -97,7 +97,7 @@ subset_loop: do while (b2o_next_subset(handle))
         call geosangl(b2o_get_real(handle, 005002), &
              & b2o_get_real(handle, 006002), sat_long, sat_lat, satalt, zangl)
      end if
-     if ((satid == 57 .or. satid == 70) .and. zangl < 0._B2O_DOUBLE) then
+     if (zangl < 0._B2O_DOUBLE) then
         write(message, "(a,f0.3)") "Found wrong zenith angle: ", zangl
         call b2o_log(handle, B2O_WARNING, message)
         status = B2O_SKIP_MESSAGE
@@ -106,7 +106,7 @@ subset_loop: do while (b2o_next_subset(handle))
      sat(iobs,k_zenith) = zangl
   end if
 
-  if ((satid == 57 .or. satid == 70) .and. sat(iobs,k_zenith) > 75._B2O_DOUBLE) then
+  if (sat(iobs,k_zenith) > 75._B2O_DOUBLE) then
      sat(iobs,k_zenith)=75._B2O_DOUBLE
   end if
 

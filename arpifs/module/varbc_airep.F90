@@ -147,7 +147,7 @@ IF (LHOOK) CALL DR_HOOK('VARBC_AIREP:CONFIG',0,ZHOOK_HANDLE)
 WRITE(NULOUT,'(/,a)') myname//': Configuring AIREP VarBC'
 
 DO IS = 1, SIZE(YCONFIG,1)
-  YCONFIG(IS)%NPARAM       = 1  
+  YCONFIG(IS)%NPARAM       = 3  
   YCONFIG(IS)%NPREDCS(1:3) = (/0,25,26/)
   YCONFIG(IS)%ZPARAMS(:)   = 0.0_JPRB      ! a priori parameter estimates
   YCONFIG(IS)%LLCONST(:)   = .FALSE.       ! keep this parameter fixed

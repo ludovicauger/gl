@@ -36,7 +36,6 @@ use general
 use msgpass
 use grib_api
 use obstat_def
-use mod_check_err , only : check_err
 
 
 implicit none
@@ -630,6 +629,7 @@ subroutine create_obstat_netcdf(idx,filetype, mode, nlevels,IGsat,IGsensor,istre
   use obsdata
   use statsoft
   use globvar
+  use mod_check_err , only : check_err
 
   implicit none
 

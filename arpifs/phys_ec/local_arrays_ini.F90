@@ -281,6 +281,12 @@ ALLOCATE(GEMSL%ZTDMS(1:KDIM%KLON))
 ALLOCATE(GEMSL%ZDMSI(1:KDIM%KLON))
 ALLOCATE(GEMSL%ZODMS(1:KDIM%KLON))
 
+! Initialize these to zero since they are not calculated on every time step, but
+! find their way into AEROUT fields which are processed by GPNORMs which produces
+! SIGFPE if they are NaN.
+GEMSL%ZCLAERS(:) = 0.0_JPRB
+GEMSL%ZPRAERS(:) = 0.0_JPRB
+GEMSL%ZVISICL(:) = 0.0_JPRB
 
 ! Initialization + Allocation
 ! This code is being inherited from the past.  Some unifications with the other GEMS pointed would be desirable.

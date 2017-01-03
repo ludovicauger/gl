@@ -3383,7 +3383,7 @@ ENDIF ! on IEVAPSNOW
        ! ZBUDL(JL,18) - Freezing of rain to snow  
        ! ZBUDL(JL,19) - Freezing of liquid to ice                                       
       PEXTRA(JL,JK,IS+17) = ZBUDL(JL,20) ! - Evaporation of rain
-      PEXTRA(JL,JK,IS+18) = ZBUDL(JL,20) ! - Evaporation of rain
+      PEXTRA(JL,JK,IS+18) = ZBUDL(JL,21) ! - Riming of cloud liquid to snow
       PEXTRA(JL,JK,IS+19) = PVFL(JL,JK)  ! +- Vertical diffusion
       PEXTRA(JL,JK,IS+20) = PDYNL(JL,JK) ! +- Advection from dynamics
       PEXTRA(JL,JK,IS+21) = ZQXN(JL,NCLDQL)  ! Final condensate

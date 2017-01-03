@@ -96,6 +96,7 @@ SUBROUTINE CLDPP ( KIDIA  , KFDIA , KLON   , KLEV,&
 !        P.Bechtold    24-Apr-2012 Use correct general parameters RG, RD
 !        K. Yessad (July 2014): Move some variables.
 !        R.Hogan       09-Jun-2016 Call routines from new radiation scheme
+!        R.Hogan       24-Nov-2016 Compute sine of lat just for KIDIA-KFDIA
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM    ,JPRB
@@ -181,6 +182,7 @@ REAL(KIND=JPRB) :: ZRPI                  ! Reciprocal of Pi
 REAL(KIND=JPRB) :: ZGLAT(KLON)           ! Latitude in degrees
 !REAL(KIND=JPRB) :: ZGLON(KLON)           ! Longitude in degrees
 REAL(KIND=JPRB) :: ZCLAT(KLON)           ! Cosine(latitude)
+REAL(KIND=JPRB) :: ZSLAT(KLON)           ! Sine(latitude)
 REAL(KIND=JPRB) :: ZDECORR_CF(KLON)      ! Decorrelation length for cloud frac (km)
 
 ! Random number vectors
@@ -231,9 +233,13 @@ IF (LDCLDCOVER) THEN
 !      0.    Use new radiation scheme
 !
 !-----------------------------------------------------------------------
+    ! Compute sine of latitude
+    ZSLAT = 0.0_JPRB
+    ZSLAT(KIDIA:KFDIA) = SIN(PGELAT(KIDIA:KFDIA))
+
     ! Compute overlap decorrelation length in km using the scheme
     ! described by NDECOLAT
-    CALL CLOUD_OVERLAP_DECORR_LEN(KIDIA, KFDIA, KLON, SIN(PGELAT), &
+    CALL CLOUD_OVERLAP_DECORR_LEN(KIDIA, KFDIA, KLON, ZSLAT, &
          &    YRERAD%NDECOLAT, ZDECORR_CF)
     
     ! Compute the separation of adjacent layers in km

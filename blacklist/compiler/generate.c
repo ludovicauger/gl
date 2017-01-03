@@ -4,7 +4,7 @@
 /* after glibc reported error on LinuxPC & NEC TX leading to segmentation  */
 /* violation before C_blacklist_header.h is made */
 
-#include "defs.h"
+#include "bldefs.h"
 
 extern BL_Cmd_List *BL_start_cmd();
 extern BL_Symbol_Table *BL_start_symbol();

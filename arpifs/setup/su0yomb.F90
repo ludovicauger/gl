@@ -914,8 +914,6 @@ CALL INI_SPP(YDGEOMETRY, YSPP_CONFIG, YSPP)
 !     provide optional GEOMETRY argument here, since these are MODEL processes rather than IO_SERV ones
 WRITE(NULOUT,*) '---- Create io server file templates --',CLINE
 CALL IO_SERV_SUIOSCTMPL(YDGEOMETRY = YDGEOMETRY, YDIOS = IO_SERV_C001)
-  CALL IO_SERV_SUIOSCTMPL(IO_SERV_C001, YDGEOMETRY)
-
 
 ! Set up gravity wave diagnostics
 CALL SETUP_GWDIAG(YDDIM)

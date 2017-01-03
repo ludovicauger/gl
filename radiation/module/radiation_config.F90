@@ -739,7 +739,7 @@ contains
       end if
     else if (this%i_liq_model == ILiquidModelSOCRATES) then
       this%liq_optics_file_name &
-           &  = trim(this%directory_name) // "/es_droplet_scattering_rrtm.nc"
+           &  = trim(this%directory_name) // "/socrates_droplet_scattering_rrtm.nc"
     else if (this%i_liq_model == ILiquidModelSlingo) then
       this%liq_optics_file_name &
            &  = trim(this%directory_name) // "/slingo_droplet_scattering_rrtm.nc"

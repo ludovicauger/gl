@@ -5,6 +5,7 @@
 #define _PRIVPUB_H_
 
 #include <stdio.h>
+#include <stdbool.h>
 #include <string.h>
 #include <errno.h>
 #include <signal.h>
@@ -252,9 +253,9 @@ get_num_threads_(); /* From "ifsaux/utilities/get_num_threads.F90" */
 
 
 #ifdef __cplusplus
-    typedef bool Bool;
+typedef bool Bool;
 #else
-    typedef enum { false=0, true=1 } Bool;
+typedef _Bool Bool;
 #endif
 
 /* char : Normally occupies 1 byte */
