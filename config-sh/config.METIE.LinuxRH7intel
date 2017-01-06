@@ -24,6 +24,9 @@ export MAKE_OWN_PRECOMPILED=no
 export MAKEUP_BUILD_DIR=$HM_LIB
 export MAKEUP_BUILD_GRIB_API_FLAG=-A # Use system library
 
+export SCHEDULER=${SCHEDULER-ECFLOW}
+export ECFLOWUI=${ECFLOWUI-ecflowview}
+
 # Configuration identifier for makeup and gl_grib_api config files
 export HARMONIE_CONFIG=METIE.redhat7.intel
 
