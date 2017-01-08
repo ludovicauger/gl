@@ -150,6 +150,22 @@ if [ "$MONTHS" = "" ] ; then
     fi
   fi
   echo "Climate file(s) found... exit Climate"
+ 
+  # Check that the climate file is correct
+cat > fort.10 << EOF
+$NLON $NLAT
+$LONC $LATC
+$LON0 $LAT0
+$NMSMAX $NSMAX
+$EZONE $EZONE
+$GSIZE $GSIZE
+EOF
+
+  $MPPGL $BINDIR/domain_prop_grib_api -DOMAIN_CHECK $LCLIMDIR/m$M1 -f || \
+  { echo "Domain definition differs between config and exististing climate files" ; exit 1 ; }
+
+  rm -f fort.10
+
   cd ..
   rm -fr $WDIR
   trap - 0
@@ -175,6 +191,10 @@ case $GRID_TYPE in
        LSPSMORO=.FALSE.
        TRUNC=4
    ;;
+     "CUSTOM" )
+       LSPSMORO=.FALSE.
+       TRUNC=2.4
+   ;;
    *)
      echo "Wrong grid type"$GRID_TYPE
      exit 1
@@ -185,12 +205,12 @@ esac
 # if not given by user
 if [ $LNMSMAX -eq 0 ] ; then
   TMPVAR=`expr $LNLON - 2`
-  LNMSMAX=`expr ${TMPVAR} / $TRUNC `
+  LNMSMAX=`perl -e "print int( $TMPVAR / $TRUNC )"`
 fi
 
 if [ $LNSMAX -eq 0 ] ; then
   TMPVAR=`expr $LNLAT - 2`
-  LNSMAX=`expr ${TMPVAR} / $TRUNC `
+  LNSMAX=`perl -e "print int( $TMPVAR / $TRUNC )"`
 fi 
 
 

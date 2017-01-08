@@ -1,14 +1,1 @@
-%include <sms.h>
-%include <hosts.h>
-
-%manual
-obsmon statistics generation
-%end
-
-%ENVT% obsmon_stat %ODB_TYPE% %ARGS%
-
-%include <end.h>
-
-%comment
-$Id$
-%end
+obsmon_stat.sms

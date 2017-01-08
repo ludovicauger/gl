@@ -34,11 +34,12 @@ Access_lpfs -mkdir $EARK
 
 cd $ARCHIVE
 
+is_coldstart=$( cat $WRK/is_coldstart )
 
 if [ $THIS_ARCH == "main" ] ; then
 
  # Archive surface analysis
- if [ $ANASURF != none -a $DTG -gt $DTGBEG ] ; then
+ if [ $ANASURF != none -a $is_coldstart != "yes" ] ; then
    F=ICMSHANAL+0000
    Access_lpfs -to $F $EARK/$F
    if [ $ANAATMO = 4DVAR -a $ANASURF_MODE = both ] ; then
@@ -63,7 +64,7 @@ if [ $THIS_ARCH == "main" ] ; then
 
    # Archive 3DVAR analysis 
 
-   [ $DTG -gt $DTGBEG ] && {
+   [ $is_coldstart != "yes" ] && {
 
       if [ "${ARSTRATEGY-medium}" != minimum ]; then
          for F in MXMIN1999+0000 ANAB1999+0000 ; do
@@ -84,7 +85,7 @@ if [ $THIS_ARCH == "main" ] ; then
 
    # Archive 4DVAR analysis
 
-   [ $DTG -gt $DTGBEG ] && {
+   [ $is_coldstart != "yes" ] && {
 
       for F in an_begwin an ; do
          Access_lpfs -to $F $EARK/$F
@@ -102,7 +103,7 @@ if [ $THIS_ARCH == "main" ] ; then
  if [ $ANASURF != none -o $ANAATMO = 3DVAR -o $ANAATMO = 4DVAR ] ; then
 
    # Archive observations and feedback data
-   [ $DTG -gt $DTGBEG ] && {
+   [ $is_coldstart != "yes" ] && {
        for F in $( ls -1 | grep odb ) ; do
           LIST_OF_FILES="$LIST_OF_FILES bdstrategy $F"
        done

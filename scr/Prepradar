@@ -18,9 +18,8 @@ Workdir $WDIR
 
 trap "Trapbody $WDIR ; exit 1" 0
 
-[[ -d $WRK/radardata ]] && rm -rf $WRK/radardata
-$MKDIR $WRK/radardata
-RADARTMP=$WRK/radartmp
+RADARTMP=$WRK/radardata
+RecreateDir $RADARTMP
 
 # Extract time information
 DATE=$( mandtg -date $DTG )
@@ -42,7 +41,6 @@ for FORMAT in OPHDF5 ; do
 ##for COUNTRY in DK SE FI NO PL DE BE FR NL EE; do
 
       # Run the prepare script for thinning/superobbing and elevation separation check
-      $MKDIR $RADARTMP
       python $HM_LIB/scr/prepopera.py -d ${DATE}${HH} -i $RADARDIR -o $RADARTMP
       cd $WRK
 
@@ -106,8 +104,8 @@ for FORMAT in OPHDF5 ; do
             WMOID=(00000)
           ;;
           SE)
-            HDFID=(searl sease sehud sekir sekkr selek selul seosu seovi sevar sevil)
-            WMOID=(02451 02588 02334 02032 02666 02430 02092 02200 02262 02600 02570)
+            HDFID=(seang searl sease sehud sekir sekkr selek selul seosd seovi sevax sevil)
+            WMOID=(02606 02451 02588 02334 02032 02666 02430 02092 02200 02262 02600 02570)
           ;;
           SI)
             HDFID=(silis)
@@ -122,8 +120,13 @@ for FORMAT in OPHDF5 ; do
         NUMRAD=${#HDFID[@]}
 
         while [ ${INCRAD} -lt ${NUMRAD} ] ; do
-          if [ -f $RADARTMP/rr${HDFID[${INCRAD}]}_qcvol_${DATE}T${HH}00Z.h5 ] ; then
-            cp $RADARTMP/rr${HDFID[${INCRAD}]}_qcvol_${DATE}T${HH}00Z.h5 $WRK/radardata/${WMOID[${INCRAD}]}_zh.h5
+          INFILE=$RADARDIR/r${HDFID[${INCRAD}]}_qcvol_${DATE}T${HH}0000Z_*.h5
+          OUTFILE=$RADARTMP/${WMOID[${INCRAD}]}_zh.h5
+          if [ -f $INFILE ] ; then
+               cp $INFILE $OUTFILE
+               echo "Copied $INFILE to $OUTFILE"
+          else
+               echo "Missing expected inputfile $INFILE"
           fi
           INCRAD=$(( INCRAD + 1 ))
         done
@@ -134,22 +137,25 @@ for FORMAT in OPHDF5 ; do
    # Just copy the compressed files to the workdirectory since they are 
    # already converted to MF-BUFR. Uncopress them also
 
-   if [ -s $RADARDIR/*_${DATE}${HH}*.bfr.gz ] ; then
-     for RADARFILE in `ls $RADARDIR/*_${DATE}${HH}*.bfr.gz`; do 
+   nfiles=$( ls -1 $RADARDIR/*_${DATE}${HH}*.bfr.gz | wc -l )
+   if [ $nfiles -gt 0 ] ; then
+     for RADARFILE in `ls $RADARDIR/*_dbz_${DATE}${HH}*.bfr.gz`; do 
        # File is '01405_dbz_201403082208.bfr.gz'
        #      or '01405_vr_201403082208.bfr.gz'
        myDATATYPE=$( echo $(basename $RADARFILE) | cut -d "_" -f2 )
        myWMOID=$( echo $(basename $RADARFILE) | cut -d "_" -f1 )
        if [ x$myDATATYPE == x"vr" ]; then
-         cp $RADARFILE $WRK/radardata/${myWMOID}_vr.bfr.gz
+         OUTFILE=$RADARTMP/${myWMOID}_vr.bfr.gz
        elif [ x$myDATATYPE == x"dbz" ]; then
-         cp $RADARFILE $WRK/radardata/${myWMOID}_zh.bfr.gz
+         OUTFILE=$RADARTMP/${myWMOID}_zh.bfr.gz
        else
          echo "Unknown datatype: $myDATATYPE"
          exit 1
        fi
+       cp $RADARFILE $OUTFILE
+       echo "Copied $RADARFILE to $OUTFILE"
      done
-     gunzip $WRK/radardata/*.gz
+     gunzip $RADARTMP/*.gz
    fi
 #  done
    ;;

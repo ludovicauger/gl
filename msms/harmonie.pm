@@ -27,7 +27,7 @@
    'LSMIXBC'  => { 0 => 'yes' },
    'ANASURF'  => { 0 => 'CANARI_OI_MAIN' },
    'ENSCTL'   => [ '000' ],
-   'OBSMONITOR' => [ obstat ],
+   'OBSMONITOR' => [ 'obstat' ],
 # SLAFLAG: Forecast length to pick your perturbation end point from
 # SLAFDIFF: Hours difference to pick your perturbation start point from
 # SLAFLAG=24, SLAFDIFF=6 will use +24 - +18

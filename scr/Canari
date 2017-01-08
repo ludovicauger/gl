@@ -223,7 +223,8 @@ else
   LFAPGD=.TRUE.
 fi
 
-if [ "$DTG" != $DTGBEG -a "${INITCLOUDFRACTI-yes}" = yes -a $PHYSICS = "arome" ]; then
+is_coldstart=$( cat $WRK/is_coldstart )
+if [ $is_coldstart != "yes" -a "${INITCLOUDFRACTI-yes}" = yes -a $PHYSICS = "arome" ]; then
    ICLOUDFRACTI="1"
    LCLOUDFRACTI=".TRUE."
 else
@@ -313,6 +314,8 @@ if [ "$ANASURF" != "CANARI" ]; then
   fi
 
   if [ "$ANASURF" == "CANARI_OI_MAIN" ]; then
+
+    lpertsurf=.FALSE.
     NAMELIST=$WRK/$WDIR/namelist_sfx_oi_main
     Get_namelist sfx_oi_main $NAMELIST
 
@@ -321,10 +324,13 @@ if [ "$ANASURF" != "CANARI" ]; then
       -e "s/=LAESNM/=$LAESNM/" \
       -e "s/CFILE_SIC=CFILE_SIC/CFILE_SIC=\"CFILE_SIC\"/g"\
       -e "s/CFORECAST_GRIB=CFORECAST_GRIB/CFORECAST_GRIB=\"sst_sic_grib\"/g"\
+      -e "s/LPERTSURF=LPERTSURF/LPERTSURF=$lpertsurf/" \
+      -e "s/LPERTFLUX=LPERTSURF/LPERTFLUX=$lpertsurf/" \
       $NAMELIST > EXSEG1.nam
 
   elif [ "$ANASURF" == "CANARI_EKF_SURFEX" ]; then
 
+    lpertsurf=.FALSE.
     # Find the number of control variables
     INCVARS=`echo $INCV | sed -e 's/,/ /g'`
     EKF_NPERT=0
@@ -341,7 +347,7 @@ if [ "$ANASURF" != "CANARI" ]; then
 
     # Get and modify the namelist
     Get_namelist sfx_ekf_main $NAMELIST
-# Hard code LPERSURF to be .FALSE.
+# Hard code LPERTSURF to be .FALSE.
     lpertsurf=.FALSE.
     sed -e "s/IVAR=VV/IVAR=1/" \
       -e "s/NVAR=NV/NVAR=$EKF_NPERT/" \

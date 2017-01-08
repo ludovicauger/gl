@@ -19,7 +19,6 @@ SUBROUTINE read_musc_atm_ascii(nlon,nlat,inkey,fld)
  REAL(KIND=jprb),    INTENT(OUT  ) :: fld(nlon,nlat)
 
  ! Local
- INTEGER :: i
  CHARACTER(LEN=30) :: txt = ' '
 
  !-------------------------------------

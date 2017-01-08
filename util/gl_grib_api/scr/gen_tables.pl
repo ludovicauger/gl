@@ -8,6 +8,7 @@ use File::Path ;;
  # Set number if it should be used in paramId 
  eswi => '82' ,
  eidb => '233' ,
+ mcoop => '251' ,
 ) ;
 
 die "Usage: ./gen_table.pl harmonie_grib1_2_grib2 [ hirlam_grib_2_grib2 other_translations... ]\n" if ( scalar(@ARGV) == 0 ) ;

@@ -23,7 +23,7 @@
   REAL(KIND=jprb), PARAMETER :: rair      = 2.8704E2_jprb
   REAL(KIND=jprb), PARAMETER :: cpair     = 1.0046E3_jprb
   REAL(KIND=jprb), PARAMETER :: epsilo    = 0.622_jprb
-  REAL(KIND=jprb), PARAMETER :: tzero     = 273.15_jprb                 ! (K) Freezing point of water
+  REAL(KIND=jprb), PARAMETER :: tzero     = 273.16_jprb                 ! (K) Freezing point of water ( triple point )
   REAL(KIND=jprb), PARAMETER :: melt_heat = 3.34e5_jprb                 ! (J/Kg) latent heat of melting ice
 
   REAL(KIND=jprb)            :: pi        = 3.141593_jprb               ! PI
@@ -38,6 +38,10 @@
   REAL(KIND=jprb)            :: rd1       = 1.e-2_jprb                  ! First soil layer depth
 
   REAL(KIND=jprb)            :: tlapse    = 0.0065_jprb                 ! Adiabatic lapse rate
+
+  REAL(KIND=jprb), ALLOCATABLE, &                                       ! Pressure and thickness information
+                   TARGET    :: phalf(:,:,:),pfull(:,:,:), &
+                                ps(:,:),zz(:,:,:),zt(:,:,:)
 
   REAL(KIND=jprb)            :: RATM      = 100000._jprb
   REAL(KIND=jprb)            :: RV, RD, RETV,RCPD, RKAPPA

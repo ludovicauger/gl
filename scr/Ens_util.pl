@@ -6,9 +6,20 @@ require($ENV{HM_LIB}.'/msms/harmonie.pm');
 # variables in Harmonie
 # Ole Vignes, met.no, June 2011
 
+use Getopt::Std;
 use strict;
 
-my $var = shift || die "Usage: $0 ENSVAR [value]\n";
+our($opt_v,$opt_m);
+
+sub Usage {
+   die "Usage: $0 [-v VAR -m MBR] <ENSVAR> [value]\n";
+}
+
+unless( getopts('m:v:') ) {
+   &Usage;
+}
+
+my $var = shift || &Usage;
 my $value = shift;   #empty allowed
 
 if ($var eq 'ENSMSEL') {
@@ -56,6 +67,13 @@ if ($var eq 'ENSSIZE') {
    }
    print $llmax;
    exit 0;
+} elsif ($var eq 'ENVVAR') {
+   if ($opt_v ne '' and $opt_m ne '') {
+      my $result = &Env($opt_v,$opt_m);
+      print $result;
+   } else {
+      die "$0: ENVVAR needs -v VAR ('$opt_v') -m MBR ('$opt_m')!\n";
+   }
 } else {
    die "$0: Unrecognized variable '$var'\n";
 }

@@ -96,6 +96,7 @@ LUNBC=yes                               # Apply upper nested boundary condition
 CISBA="3-L"                             # Type of ISBA scheme in SURFEX. Options: "3-L" and "2-L"
 CROUGH="NONE"                           # SSO scheme used in SURFEX "NONE"|"'Z01D'"|"'BE04'"
 SURFEX_SEA_ICE="none"                   # Treatment of sea ice in surfex (none|sice)
+MODIFY_LAKES=F                          # Use Vanern/VAttern as Sea, requires new climate files
 MASS_FLUX_SCHEME=edmfm                  # Version of EDMF scheme (edkf|edmfm)
                                         # Only applicable if PHYSICS=arome
                                         # edkf is the AROME-MF version
@@ -157,6 +158,7 @@ HOST_SURFEX="no"                        # yes if the host model is run with SURF
 SURFEX_INPUT_FORMAT=lfi                 # Input format for host model run with surfex (lfi|fa)
 
 NBDMAX=12                               # Number of parallel interpolation tasks
+MULTITASK=no                            # Submit jobs through the multi task script
 BDLIB=ECMWF                             # Boundary experiment, set:
                                         # ECMWF to use MARS data
                                         # RCRa  to use RCRa data from ECFS
@@ -190,6 +192,7 @@ BDSTRATEGY=simulate_operational # Which boundary strategy to follow
                                 #                        Only meaningful with ENSMSEL non-empty, i.e., ENSSIZE > 0
 
 BDINT=1                         # Boundary interval in hours
+PERTDIA_BDINT=6                 # Perturbation diagnostics interval
 
 SURFEX_PREP="yes"               # Use offline surfex prep facility (Alt. gl + Fullpos + prep )
 
@@ -259,26 +262,35 @@ if [ -z "$ENSMSEL" ] ; then
   LL_LIST="12,3"                          # Forecast lengths for the cycles [h], replaces LL, LLMAIN
                                           # The LL_LIST list is wrapped around if necessary, to fit HH_LIST
   HWRITUPTIMES="00-21:3,24-60:6"          # History file output times
-  VERITIMES="00-60:1"                     # Verification output times, may change PWRITUPTIMES
-  SWRITUPTIMES="00-06:3"                  # Surfex ouput times
+  FULLFAFTIMES=$HWRITUPTIMES              # History FA file gather times
   PWRITUPTIMES="00-60:3"                  # Postprocessing times 
+  PFFULLWFTIMES=$PWRITUPTIMES             # Postprocessing FA file gathering times 
+  VERITIMES="00-60:1"                     # Verification output times, may change PWRITUPTIMES
+  SWRITUPTIMES=$HWRITUPTIMES              # Surfex output times
+  SFXWFTIMES=$SWRITUPTIMES                # SURFEX FA file gathering times 
+  SFXFULLTIMES="00-06:3"                  # Surfex model state output times
+                                          # Only meaningful if SURFEX_LSELECT=yes
+  SFXFWFTIMES=$SWRITUPTIMES               # SURFEX full FA file gathering times 
 else
   # EPS settings
   HH_LIST="00-18:6"                       # Which cycles to run, replaces FCINT
   LL_LIST="36"                            # Forecast lengths for the cycles [h], replaces LL, LLMAIN
   HWRITUPTIMES="00-06:3"                  # History file output times
+  FULLFAFTIMES=$HWRITUPTIMES              # History FA file gather times
+  PWRITUPTIMES="00-48:1"                  # Postprocessing times 
+  PFFULLWFTIMES=$PWRITUPTIMES              # Postprocessing FA file gathering times 
   VERITIMES="00-60:3"                     # Verification output times, may change PWRITUPTIMES
-  SWRITUPTIMES="00-06:3"                  # Surfex ouput times
-  PWRITUPTIMES="00-60:3"                  # Postprocessing times 
+  SWRITUPTIMES=$HWRITUPTIMES              # Surfex output times
+  SFXWFTIMES=$SWRITUPTIMES                 # SURFEX FA file gathering times 
+  SFXFULLTIMES="00-06:3"                  # Surfex model state output times
+                                          # Only meaningful if SURFEX_LSELECT=yes
+  SFXFWFTIMES=$SWRITUPTIMES                # SURFEX full FA file gathering times 
 fi
-
 
 SURFEX_OUTPUT_FORMAT=fa                 # Output format for surfex (fa|lfi)
 SURFEX_LSELECT="yes"                    # Only write selected fields in surfex outpute files. (yes|no)
                                         # Check nam/surfex_selected_output.pm for details. 
                                         # Not tested with lfi files.
-SURFEX_DUMP_STATE_STEPS=""              # Output steps for which we dump the full surfex model state
-                                        # Only meaningful if SURFEX_LSELECT=yes
 INT_SINI_FILE=$WRK/SURFXINI.$SURFEX_OUTPUT_FORMAT       # Surfex initial file name and location
 ARCHIVE_ECMWF=yes                       # Archive to $ECFSLOC at ECMWF (yes|no)
 
@@ -313,7 +325,6 @@ FLDEXTR_TASKS=1                         # Number of parallel tasks for field ext
 VFLDEXP=$EXP
 VER_SDATE=$DTGBEG                       # Start verification date in format ($DTGBEG|YYYYMMDDHH)
                                         # applicable if VERIFY=yes
-                                        # applicable if VERIFY=yes
 
 
 # *** Field verification ***
@@ -331,7 +342,7 @@ OBSMONITOR=obstat:plotlog               # Create Observation statistics plots
                                         # no: Nothing at all
                                         #
                                         # The assimilation related monitoring is
-                                        # Only active if ANAATMO != none
+                                        # only active if ANAATMO != none
 
 #  *** Monitoring maps for hirlam.org. ***
 #      Note that at ECMWF this is run on ecgb (grads is only there)
@@ -350,9 +361,11 @@ export GRID_TYPE
 export TFLAG POSTP RCR_POSTP CONVERTFA ARCHIVE_FORMAT MAKEGRIB_LISTENERS GRIB_TIME_UNIT
 export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM LSMIXBC CISBA INCV INCO CROUGH SURFEX_SEA_ICE TOPO_SOURCE
 export VERITIMES OBSEXTR FLDEXTR FLDEXTR_TASKS VFLDEXP VOBSDIR 
-export SURFEX_OUTPUT_FORMAT SURFEX_INPUT_FORMAT SURFEX_LSELECT SURFEX_DUMP_STATE_STEPS
+export SURFEX_OUTPUT_FORMAT SURFEX_INPUT_FORMAT SURFEX_LSELECT
 export BUILD CREATE_CLIMATE VERIFY REVISION BRANCH OPTION PROGRAM OTHER_PROGRAMS BUILD_ROOTPACK VERSION
-export HWRITUPTIMES SWRITUPTIMES PWRITUPTIMES FLDVER_HOURS FLDVER SURFEX_PREP HOST_SURFEX
+export HWRITUPTIMES SWRITUPTIMES PWRITUPTIMES FLDVER_HOURS FLDVER SURFEX_PREP HOST_SURFEX 
+export FULLFAFTIMES PFFULLWFTIMES
+export SFXFULLTIMES SFXWFTIMES SFXFWFTIMES
 export ANASURF_MODE EXT_BDDIR EXT_BDFILE EXT_ACCESS JB_INTERPOL SINGLEOBS
 export FIELDMONITOR MAPBIN
 
@@ -373,7 +386,9 @@ export USE_MSG MSG_PATH
 export VERT_DISC ALARO_VERSION NAMELIST_BASE
 
 export PERTATMO PERTSURF SLAFLAG SLAFK SLAFDIFF
+export MODIFY_LAKES
 export ENSMSEL ENSBDMBR ENSINIPERT ENSCTL ENSMFAIL ENSMDAFAIL FESTAT
+export PERTDIA_BDINT MULTITASK
 
 # Define your testbed list here
 # The definition of the different configurations can be found in scr/Harmonie_testbed.pl

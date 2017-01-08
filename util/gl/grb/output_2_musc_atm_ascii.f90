@@ -14,9 +14,9 @@ SUBROUTINE output_2_musc_atm_ascii( &
  USE glkind, ONLY: jpim,jprb
  USE typez,            ONLY : geometry,gribkey,trans
  USE namelist_control, ONLY : readkey,outgeo,printlev,gplat,gplon
- USE griblist,         ONLY : do_set_ksec,glist,soft_check_key,print_geo
+ USE griblist,         ONLY : glist,soft_check_key,print_geo
  USE fa_and_grib,      ONLY : find_grb
- USE interpol,         ONLY : lat,lon,clear_interpol,setup_interpol
+ USE interpol,         ONLY : clear_interpol,setup_interpol
 
  IMPLICIT NONE
 

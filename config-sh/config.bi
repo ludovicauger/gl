@@ -7,7 +7,7 @@
 export COMPCENTRE=SMHI
 
 # Configuration identifier for gmkpack and util config files
-export HARMONIE_CONFIG=bifrost
+export HARMONIE_CONFIG=bi
 
 # Experiment identifier and directories
 # EXP is defined when an experiment is started by "Harmonie start ..."
@@ -29,16 +29,19 @@ export MAKE_OWN_PRECOMPILED=no
 # Load misc modules
 source /usr/share/Modules/init/bash
 module load buildenv-intel/2015-1  
-module load hdf5/1.8.14-i1501
 module load netcdf/4.3.2-i1501-hdf5-1.8.14
+module load hdf5/1.8.14-i1501
+module load grib_api/1.12.3-i1501
+module load python/2.7.9-smhi-mkl-1
+module load gdal/2.1.0-i1501-netcdf-4.3.2-hdf5-1.8.14
 
 # Path to auxiliry libraries,. GRIB/BUFR/dummies
 if [ "$MAKEUP" == "yes" ] ; then
    # BUFR
    export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_405/bufrtables/	# directory with BUFR tables
    # GRIBEX
-   export LOCAL_DEFINITION_TEMPLATES=$HM_LIB/util/auxlibs/gribex_000370/gribtemplates
-   export ECMWF_LOCAL_TABLE_PATH=$HM_LIB/util/auxlibs/gribex_000370/gribtables/
+   export LOCAL_DEFINITION_TEMPLATES=$HM_LIB/util/auxlibs/gribex_370/gribtemplates
+   export ECMWF_LOCAL_TABLE_PATH=$HM_LIB/util/auxlibs/gribex_370/gribtables/
    # GRIB_API
    export GRIB_API=$HM_LIB/util/grib_api
    export GRIB_TEMPLATES_PATH=$GRIB_API/samples
@@ -77,13 +80,15 @@ export GMKROOT=$HM_LIB/util/gmkpack
 export GMKFILE=INTEL.$HARMONIE_CONFIG
 export GMKTMP=$HM_DATA/gmktmp
 
+export NPROMA=-32
 
 # Extract version of fortran compiler
 export LIBFRT=INTEL$(ifort -V 2>&1 | cut -s -d ',' -f 2 | cut -s -d ' ' -f 3 | sed 's/\./_/g')
 
 # Climate and satellite data location
 export HM_CLDATA=/nobackup/smhid9/sm_uandr/HARMONIE/data/harmonie_climate/40h1
-export GMTED2010_INPUT_PATH=$HM_CLDATA/GMTED            # Input data for GMTED topography
+export JBDIR=/home/harmonie/data
+export GMTED2010_INPUT_PATH=/nobackup/smhid9/sm_uandr/HARMONIE/data/harmonie_climate/GMTED
 export HM_SAT_CONST=/nobackup/smhid9/sm_uandr/HARMONIE/data/sat_const/38h1
 
 # Perl and location of Perl-Tk toolkit
@@ -94,12 +99,14 @@ export PERLTKDIR=
 export RSYNC_EXCLUDE='--exclude=.svn'
 export SVN=svn
 
+# Turn off DR HOOK FPE trapping on krypton
+#export DR_HOOK_IGNORE_SIGNALS=8
 #
 export DR_HOOK=${DR_HOOK-1}
 if [ $DR_HOOK -eq 1 ]; then
-  export DR_HOOK_OPT=-1
-  export DR_HOOK_SHOW_PROCESS_OPTIONS=-1
-  #export DR_HOOK_PROFILE=drhook.prof.%d
+##  export DR_HOOK_OPT=prof
+  export DR_HOOK_SHOW_PROCESS_OPTIONS=0
+##  export DR_HOOK_PROFILE=drhook.prof.%d
 else
   export DR_HOOK_INIT_SIGNALS=0
 fi
@@ -135,4 +142,6 @@ export RCP=scp
 export FULLSMS=no
 export SMSMETER=${SMSMETER-$HM_LIB/msms/smsmeter}
 export CDP=${CDP-$HM_LIB/msms/sms_cdp}
-export JOBOUTDIR=$HM_DATA/sms_logfiles
+export JOBOUTDIR=$HM_DATA
+export NPROMA=-30
+export BS01PATH=/nobackup/smhid10/sm_uandr/HARMONIE/data/HIROMB

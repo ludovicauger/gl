@@ -1,5 +1,7 @@
 #!/bin/bash
 
+set -x 
+
 . header.sh
 
 cd $WRK
@@ -49,12 +51,13 @@ else
 fi
 
 # Do not try to extract analysis vfld files if no analysis
+is_coldstart=$( cat $WRK/is_coldstart )
 if [ $ANAATMO != "none" -o $ANASURF != "none" ] ; then
-  if [ $DTG -eq $DTGBEG -a $N -eq 0 ] ; then
+  if [ $is_coldstart = "yes" -a $N -eq 0 ] ; then
     SHOULD_DO=0
   fi
   if [ -s $WRK/var_oper.dat -a $RUNNING_MODE == "operational" -a $N -eq 0 ] ; then
-    echo $( date +"%Y-%m-%d %T" ) >> $HM_DATA/severe_warnings.txt
+    echo $( date +"%Y-%m-%d %T" ) DTG=${DTG}: >> $HM_DATA/severe_warnings.txt
     echo "Not enough observations for assimilation. No file produced for Run_fldver!" >>  $HM_DATA/severe_warnings.txt
     SHOULD_DO=0
   fi
@@ -88,6 +91,7 @@ cat > fldextr.dat << EOF
   PRES_T = 925.,850.,700.,500.,400.,
            300.,200.,150.,100., 50.,
   LAND_LIMIT = -1.
+  INPUT_FORMAT = 'FA',
  /
 EOF
 
@@ -96,6 +100,7 @@ EOF
   ln -fs $HM_LIB/util/gl_grib_api/scr/alltemp.list   temp.list 
 
   II=`perl -e "printf('%4.4i', '$vv')"`
+  I3=`perl -e "printf('%3.3i', '$vv')"`
   if [ $N -eq 0 ] ; then
      # At step 0 we have several options
      if [ "$ANAATMO" == "none" -o "$ANAATMO" == "blending" ] && \
@@ -134,7 +139,22 @@ EOF
      elif [ -s $ARCHIVE/PF${CNMEXP}${DOMAIN}+$II ] ; then
        ln -sf $ARCHIVE/PF${CNMEXP}${DOMAIN}+$II fort.10
        MM=$( mandtg -month $DTG )
-       ln -sf $CLIMDIR/m$MM fort.11
+       ln -sf $CLIMDIR/m${MM} fort.11
+     elif [ -s $ARCHIVE/fc${DTG}+${I3}grib_fp ] ; then
+       ln -sf $ARCHIVE/fc${DTG}+${I3}grib_fp fort.10
+       MM=$( mandtg -month $DTG )
+       if [ ! -s $CLIMDIR/m${MM}.grib ] ; then
+        echo "Create climate grib file" 
+cat > namclimgl << EOF
+&naminterp
+  READKEY%NAME='SPECSURFGEOPOTEN','SURFIND.TERREMER',
+/
+EOF
+        $MPPGL $BINDIR/gl -n namclimgl -p $CLIMDIR/m${MM} -o $CLIMDIR/m${MM}.grib -igd 
+       fi
+       ln -sf $CLIMDIR/m${MM}.grib fort.11
+       cat fldextr.dat | sed "s/FA/GRIB/" > foo
+       mv foo fldextr.dat
      else
        echo "Could not find any verification file for this forecast length: $II"
        exit 1

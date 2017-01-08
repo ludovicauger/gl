@@ -68,8 +68,12 @@ case $GRID_TYPE in
   NFOST=6
   GRID_TYPE_LCQ=".TRUE."
 ;;
+  "CUSTOM" )
+  NFOST=6
+  GRID_TYPE_LCQ=".TRUE."
+;;
 *)
-  echo "Wrong grid type"$GRID_TYPE
+  echo "Wrong grid type $GRID_TYPE"
   exit 1
 ;;
 esac
@@ -80,12 +84,14 @@ echo ' TSTEP='$TSTEP
 #
 if [ $SURFACE = "surfex" ] ; then
 
-  NSTEP_DUMP_STATES="-1"
+  lpertsurf=.FALSE.
 
   # Copy namelist
   NAMELIST=$WRK/$WDIR/namelist_sfx_dfi
   Get_namelist sfx_dfi
-  sed -e "s/NSTEP_DUMP_STATE=NSTEP_DUMP_STATE/NSTEP_DUMP_STATE=$NSTEP_DUMP_STATES/" \
+  sed -e "s/NSTEP_DUMP_STATE=NSTEP_DUMP_STATE/NSTEP_DUMP_STATE=-1/" \
+      -e "s/LPERTSURF=LPERTSURF/LPERTSURF=$lpertsurf/" \
+      -e "s/LPERTFLUX=LPERTSURF/LPERTFLUX=$lpertsurf/" \
   sed -e "s/LPERTSURF=LPERTSURF/LPERTSURF=.FALSE./" \
   sed -e "s/LPERTFLUX=LPERTSURF/LPERTFLUX=.FALSE./" \
   "$NAMELIST" > EXSEG1.nam
@@ -232,13 +238,14 @@ else
    LINCR=.FALSE.
 fi
 
-if [ "$DTG" != $DTGBEG -a "${INITTKE-yes}" = yes ]; then
+is_coldstart=$( cat $WRK/is_coldstart )
+if [ $is_coldstart != "yes" -a "${INITTKE-yes}" = yes ]; then
    ITKE="1"
 else
    ITKE="-1"
 fi
 
-if [ "$DTG" != $DTGBEG -a "${INITCLOUDFRACTI-yes}" = yes -a $PHYSICS = "arome" ]; then
+if [ $is_coldstart != "yes" -a "${INITCLOUDFRACTI-yes}" = yes -a $PHYSICS = "arome" ]; then
    ICLOUDFRACTI="1"
    LCLOUDFRACTI=".TRUE."
 else

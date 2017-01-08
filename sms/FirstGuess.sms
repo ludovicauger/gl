@@ -5,10 +5,11 @@
 default.sms:  the default SMS container
 %end
 
- %TASK%
+ %ENVT% %TASK%
 
+ is_coldstart=$( cat $WRK/is_coldstart )
  SINGLEOBS=${SINGLEOBS-no}
- if [ $SINGLEOBS == "yes" -a $DTG -gt $DTGBEG ] ; then
+ if [ $SINGLEOBS == "yes" -a $is_coldstart != "yes" ] ; then
    # Extract a single obs
    Create_single_obs $WRK/oulan
  fi 

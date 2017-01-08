@@ -3,7 +3,7 @@ SUBROUTINE open_musc_atm_ascii (lunit,file)
  USE glkind, ONLY: jpim,jprb
  USE griblist
  USE namelist_control, ONLY : imisval,rmisval,nobits_default, &
-                              qgropen,maxkey,time_unit
+                              maxkey,time_unit
                
  !
  ! Open file and fill table of content
@@ -19,7 +19,6 @@ SUBROUTINE open_musc_atm_ascii (lunit,file)
 
  ! Local
  INTEGER(KIND=jpim) :: i,ierr,ival
- REAL(KIND=jprb) :: rval
  
  CHARACTER(LEN=16) :: cid
 

@@ -21,10 +21,11 @@ trap "Trapbody $WDIR ; exit 1" 0
  HH=`echo $DTG | awk '{print substr($1,9,2)}'`
 MLL=`echo $SMSPARENT | awk '{print substr($1,4,7)}'`
 
-# Input/output file names and location
+# Input file name
  INFILE=$( grep "000|" $WRK/bdstrategy | awk '{print substr($3,1)}' )
-OUTFILE=ECMWF_CANARI_SST_SIC
 
+# Output file name
+OUTFILE=ECMWF_CANARI_SST_SIC
 
 # Climate file
 ln -sf $CLIMDIR/m$MM climate_aladin

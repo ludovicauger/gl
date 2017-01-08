@@ -26,7 +26,6 @@ $RCP = $ENV{ RCP } || "rcp";
 $RSH = $ENV{ RSH } || "rsh";
 $RSYNC = $ENV{ RSYNC } || "rsync";
 
-$HM_CMODS = $ENV{ HM_CMODS };		# leave empty if empty!
 # Process info from HM_CLA (the user-supplied variable settings
 # on the Harmonie command line, should override everything else)
 
@@ -99,13 +98,10 @@ if ( ! -e "$HM_WD/experiment_is_locked" ) {
   # Extract src if we are going to build a rootpack
   System("$RSYNC -vau $RSYNC_EXCLUDE $HM_REV/src ./rep_src") if ( $BUILD_ROOTPACK eq 'yes' && $MAKEUP eq 'no') ;
 
-  # Extract common modifications
-  System("$RSYNC -vau $RSYNC_EXCLUDE $HM_CMODS/ .") if $HM_CMODS;
-
 } ;
 
 # Always rsync the private code
-System("$RSYNC -va  $RSYNC_EXCLUDE $HM_WD/ .") ;
+System("$RSYNC -va  $RSYNC_EXCLUDE $HM_WD/ .") unless ( $HM_WD eq $HM_REV );
 
 # Loop over remote hosts
 

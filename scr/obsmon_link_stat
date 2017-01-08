@@ -1,24 +1,32 @@
 #!/bin/bash
 
 . header.sh
-
-export OBSMON_SCR=$HM_LIB/util/monitor/scr/
+. include.ass
 
 [ -d $WRK ] || mkdir $WRK
 cd $WRK || exit 1
 WDIR=$WRK/obsmon
 
+set -x
 # Find the active observation types and bases
-conf="$OBSMON_SCR/monitor.inc"
-if [ -f $conf ]; then
-  . $conf || exit 1
-  set_bases
-  set_obtypes
-else
-  echo "Config file $conf not found."
-  exit 1
-fi
+bases=""
+[ "$ANASURF" != "none" ] && bases="ecma_sfc $bases"
+[ "$ANAATMO" != "none" -a "$ANAATMO" != "blending" ] && bases="ecma ccma $bases"
+obtypes=""
+[ "$SYNOP_OBS" -eq 1 -o "$BUOY_OBS" -eq 1 ] && obtypes="$obtypes synop ship dribu"
+[ "$AIRCRAFT_OBS" -eq 1 ] && obtypes="$obtypes aircraft"
+[ "$AMV_OBS"      -eq 1 ] && obtypes="$obtypes amv"
+[ "$TEMP_OBS"     -eq 1 ] && obtypes="$obtypes temp"
+[ "$PILOT_OBS"    -eq 1 ] && obtypes="$obtypes pilot"
+[ "$AMSUA_OBS"    -eq 1 ] && obtypes="$obtypes amsua"
+[ "$AMSUB_OBS"    -eq 1 ] && obtypes="$obtypes amsub mhs"
+[ "$IASI_OBS"     -eq 1 ] && obtypes="$obtypes iasi"
+[ "$PAOB_OBS"     -eq 1 ] && obtypes="$obtypes paob"
+[ "$SCATT_OBS"    -eq 1 ] && obtypes="$obtypes scatt"
+[ "$LIMB_OBS"     -eq 1 ] && obtypes="$obtypes limb"
+[ "$RADAR_OBS"    -eq 1 ] && obtypes="$obtypes radar"
 
+set -x
 # Extract paths
 [[ -s $EXTRARCH ]] || $MKDIR $EXTRARCH/$OBSMON_EXP
 cd $EXTRARCH/$OBSMON_EXP || exit
@@ -60,7 +68,7 @@ for base in $bases; do
     $BINDIR/sqlite3 -vfs unix-none $EXTRARCH/$OBSMON_EXP/$basedir/$DTG/${base}.db ".read ${base}.sql"
 
     # Create index on data base
-    time $BINDIR/sqlite3 -vfs unix-none $db "pragma temp_store=1; pragma temp_store_directory=\"$WDIR\"; create index obsmon_index on usage(DTG,obnumber,obname);"
+    time $BINDIR/sqlite3 -vfs unix-none $EXTRARCH/$OBSMON_EXP/$basedir/$DTG/${base}.db "pragma temp_store=1; pragma temp_store_directory=\"$WDIR\"; create index obsmon_index on usage(DTG,obnumber,obname);"
 
     # Now we can remove the sql file
     [ -f ${base}.sql ] && rm ${base}.sql

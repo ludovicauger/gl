@@ -18,9 +18,10 @@ for F in $( find . -name "vfld*" ) ; do
 done
 
 if [ $FOUND_VFLD -eq 1 ] ; then
-  tar cvf vfld$VFLDEXP$YMD$HH.tar $VFLD || exit
-  gzip vfld$VFLDEXP$YMD$HH.tar 
-  mv vfld$VFLDEXP$YMD$HH.tar.gz $EXTRARCH/.
+  tarfile=vfld$VFLDEXP$YMD$HH.tar
+  tar cvf $tarfile $VFLD || exit
+  gzip $tarfile 
+  mv ${tarfile}.gz $EXTRARCH/.
 fi
 
 

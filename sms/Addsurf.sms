@@ -12,7 +12,7 @@ default.sms:  the default SMS container
    BD_NR=$(( $LBCN + $BD_NR * $BDINT ))
  fi
 
- %TASK%
+ %ENVT% %TASK%
 
 %include <end.h>
 

@@ -250,20 +250,24 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'AROME_MUSC'}{'SURFEX_LSELECT'} = 'no' ;
 
  # HarmonEPS
- $test_defs{'HarmonEPS'}{'config'}     = 'AROME' ;
- $test_defs{'HarmonEPS'}{'description'}= 'Basic HARMONIE EPS forecast' ;
- $test_defs{'HarmonEPS'}{'ENSMSEL'}    = '0-3' ;
- $test_defs{'HarmonEPS'}{'ENSINIPERT'} = 'bnd' ;
- $test_defs{'HarmonEPS'}{'DFI'}        = 'none' ;
- $test_defs{'HarmonEPS'}{'LL_LIST'}    = '06' ;
- $test_defs{'HarmonEPS'}{'OBSMONITOR'} = 'no' ;
- $test_defs{'HarmonEPS'}{'HOST_MODEL'} = 'ifs' ;
- $test_defs{'HarmonEPS'}{'BDSTRATEGY'} = 'simulate_operational' ;
- $test_defs{'HarmonEPS'}{'PLAYFILE'}   = 'harmonie' ;
- $test_defs{'HarmonEPS'}{'CLIMDIR'}    = '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/EPS';
+ $test_defs{'HarmonEPS'}{'config'}         = 'AROME' ;
+ $test_defs{'HarmonEPS'}{'description'}    = 'Basic HARMONIE EPS forecast' ;
+ $test_defs{'HarmonEPS'}{'IO_SERVER'}      = 'yes' ;
+ $test_defs{'HarmonEPS'}{'IO_SERVER_BD'}   = 'yes' ;
+ $test_defs{'HarmonEPS'}{'ENSMSEL'}        = '0-3' ;
+ $test_defs{'HarmonEPS'}{'ENSINIPERT'}     = 'bnd' ;
+ $test_defs{'HarmonEPS'}{'DFI'}            = 'none' ;
+ $test_defs{'HarmonEPS'}{'LL_LIST'}        = '06' ;
+ $test_defs{'HarmonEPS'}{'OBSMONITOR'}     = 'no' ;
+ $test_defs{'HarmonEPS'}{'HOST_MODEL'}     = 'ifs' ;
+ $test_defs{'HarmonEPS'}{'BDSTRATEGY'}     = 'simulate_operational' ;
+ $test_defs{'HarmonEPS'}{'PLAYFILE'}       = 'harmonie' ;
+ $test_defs{'HarmonEPS'}{'CLIMDIR'}        = '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/EPS';
  $test_defs{'HarmonEPS'}{'INT_SINI_FILE'}  = '$WRK/SURFXINI.$SURFEX_OUTPUT_FORMAT';
  $test_defs{'HarmonEPS'}{'INT_BDFILE'}     = '$WRK/ELSCF${CNMEXP}ALBC@NNN@';
  $test_defs{'HarmonEPS'}{'USE_SMSTASKMAX'} =  $host_defs{$host}{'SMSTASKMAX'};
+ $test_defs{'HarmonEPS'}{'PFFULLWTIMES' }  = '00' ;
+ $test_defs{'HarmonEPS'}{'VERITIMES' }     = '00-60:1' ;
  
  my $bddir=$host_defs{$host}{'BDDIR'}.'/mbr000';
  my $obdir=$host_defs{$host}{'OBDIR'}.'/mbr000';
@@ -366,6 +370,7 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'AROME_1D'}{'config'}         = 'AROME' ;
  $test_defs{'AROME_1D'}{'DECOMPOSITION'}  = '1D' ;
  $test_defs{'AROME_1D'}{'IO_SERVER'}      = 'yes' ;
+ $test_defs{'AROME_1D'}{'IO_SERVER_BD'}   = 'yes' ;
 
  $test_defs{'AROME_2D'}{'config'}         = 'AROME' ;
  $test_defs{'AROME_2D'}{'DECOMPOSITION'}  = '2D' ;
@@ -677,7 +682,7 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  }else{
    $starter .= "$HM_LIB/config-sh/Harmonie start HM_REV=$HM_LIB ";
  }
- $starter .= "DTG=$test_defs{$config}{'DTG'} DTGEND=$test_defs{$config}{'DTGEND'} ";
+ $starter .= "DTG=$test_defs{$config}{'DTG'} DTGBEG=$test_defs{$config}{'DTG'} DTGEND=$test_defs{$config}{'DTGEND'} ";
  $starter .= "PLAYFILE=$test_defs{$config}{'PLAYFILE'} "; 
  $starter .= "AUTOEXIT=1 SCHEDULER=$ENV{SCHEDULER} CLEAN=true " ;
  # Set SMSTASKMAX if wanted

@@ -37,10 +37,11 @@ fi
 
 
 # AROME cloud variables
+is_coldstart=$( cat $WRK/is_coldstart )
 if [ "$PHYSICS" = arome ] ; then
    LAROME=T
    LOPEZ=F
-   if [ "$DTG" != $DTGBEG -a "${INITCLOUDFRACTI-yes}" = yes ]; then
+   if [ $is_coldstart != "yes" -a "${INITCLOUDFRACTI-yes}" = yes ]; then
      L_CLOUD_FRACTI=T
    else
      L_CLOUD_FRACTI=F

@@ -1,5 +1,7 @@
 SUBROUTINE READ_LIST_GPSSOL(fic_list_gpssol,nmaxs, &
-    ns,statids,lats,lons,alts,dts,bias,obserrs)
+    ns,statids,lats,lons,alts,dts,bias,obserrs, &
+    robserrs)
+
   USE parkind1, ONLY:JPRB,JPIM
   implicit none
 
@@ -10,6 +12,7 @@ SUBROUTINE READ_LIST_GPSSOL(fic_list_gpssol,nmaxs, &
   character(len=8), dimension(nmaxs), intent(out):: statids
   real(KIND=JPRB),  dimension(nmaxs), intent(out):: lats,lons,alts,dts, &
                                                     bias,obserrs
+  real(KIND=JPRB),    intent(in)   :: robserrs
 
   ! local variables
   integer(KIND=JPIM) :: iostatus
@@ -32,7 +35,10 @@ SUBROUTINE READ_LIST_GPSSOL(fic_list_gpssol,nmaxs, &
       dts(ns)=dts1
       IF (bias1 < -1.e6 .or. bias1 > 1.e6) bias1=0.
       bias(ns)=bias1
-      obserrs(ns)=obserrs1
+      ! Use observation error given by namelist
+      ! and not the one from the gpssol list
+      obserrs(ns)=robserrs
+      !obserrs(ns)=obserrs1
       statids(ns)=statids1
       IF (len_trim(statids1) /= 8) ns=ns-1
   900 cycle readloop

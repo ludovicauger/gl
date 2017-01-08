@@ -33,6 +33,7 @@ ifneq (,$(findstring obstat,$(OBSMONITOR)))
 FDEFS += -DODB_MONITOR
 SQLITE_LIB := $(HM_LIB)/util/sqlite3/flibs/libfsqlite.a $(HM_LIB)/util/sqlite3/sqlite-autoconf-3080002/lib/libsqlite3.a
 SQLITE_INC := -I$(HM_LIB)/util/sqlite3/flibs/
+BUILD_SQLITE3=yes
 endif
 
 # System-dependent libraries - ALWAYS LOADED - (absolute filename or short name) :
@@ -95,4 +96,6 @@ mpobseq_pack.o: FCFLAGS := $(subst -O3,-O0,$(FCFLAGS))
 mpobseqtl_pack.o: FCFLAGS := $(subst -O3,-O0,$(FCFLAGS))
 mpobseqad_unpck.o: FCFLAGS := $(subst -O3,-O0,$(FCFLAGS))
 suescal.o: FCFLAGS := $(subst -O3,-O0,$(FCFLAGS))
+bator_decodhdf5_mod.o: FCFLAGS := $(subst -O3,-O0,$(FCFLAGS))
+
 ##endif

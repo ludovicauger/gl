@@ -367,6 +367,17 @@ MODULE fa_and_grib
             EXIT 
         ENDIF
      ENDDO
+     IF (ii == -1 .AND. k%ttt == 105 ) THEN
+      DO i=istart,iend,order
+        IF (trans_tab(i)%tab == k%ggg .AND. &
+            trans_tab(i)%par == k%ppp .AND. &
+            trans_tab(i)%tri == k%tri .AND. &
+            trans_tab(i)%typ == k%ttt ) THEN
+            t = trans_tab(i)
+            RETURN
+        ENDIF
+      ENDDO
+     ENDIF
   ENDIF
 
   IF (ii == -1 ) THEN

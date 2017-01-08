@@ -133,18 +133,18 @@ if ( $ENV{IO_SERVER} eq "yes" ){
   $nproc_io=0;
 }
 $nproc = $nprocx * $nprocy ;
-$nproc_fc=$nproc+$nproc_io;
+$nproc_fc = $nproc + $nproc_io;
 $ompthr_fc = 1 ;
 $taskspn = 36 / $ompthr_fc;
 
 # Forecast and less memory consuming tasks
 $nodes_low = int(($nproc_fc-1) / $taskspn ) + 1 ;
-$tasks_low = $nproc_fc / $nodes_low ;
+$tasks_low = $taskspn;
 $memory_low = int(128000/$tasks_low)-50 ;
 
 # Assimilation and more memory consuming tasks
-$nodes_high = int(($nproc_fc-1) / 36) + 1 ;
-$tasks_high = int( $nproc_fc / $nodes_high ) ;
+$nodes_high = int(($nproc-1) / 36) + 1 ;
+$tasks_high = int( $nproc / $nodes_high ) ;
 $nproc_high =  $nodes_high * $tasks_high ;
 $memory_high = int(128000/$tasks_high)-50 ;
 $npools= $nproc_high ;
@@ -174,13 +174,13 @@ $par_job{'HOST'}          = 1 ;
 $par_job{'CLASS'}         = $submit_type.'-q np' ;
 $par_job{'TASK_PER_NODE'} = $submit_type.'-l EC_tasks_per_node='.$taskspn ;
 $par_job{'RESOURCES'}     = $submit_type.'-l EC_memory_per_task='.$memory_low.'MB' ;
-$par_job{'TOTAL_TASKS'}   = $submit_type.'-l EC_total_tasks='.$nproc_fc;
+$par_job{'TOTAL_TASKS'}   = $submit_type.'-l EC_total_tasks='.$nproc;
 $par_job{'THREADS_PER_TASK'} = $submit_type.'-l EC_threads_per_task=1' ;
 $par_job{'ZNPROC'}        = 'export NPROC='.$nproc;
 $par_job{'ZNPROCX'}       = 'export NPROCX='.$nprocx;
 $par_job{'ZNPROCY'}       = 'export NPROCY='.$nprocy;
 $par_job{'ZNPOOLS'}       = 'export NPOOLS='.$npools;
-$par_job{'ZMPPEXEC'}      = 'export MPPEXEC="aprun -n '.$nproc_fc.'"' ;
+$par_job{'ZMPPEXEC'}      = 'export MPPEXEC="aprun -n '.$nproc.'"' ;
 $par_job{'ZZOMP'}         = 'export OMP_NUM_THREADS=1' ;
 $par_job{'ZMPPGL'}        = 'export MPPGL="aprun -q -n 1"' ;
 $par_job{'ZHUGEPAGES'}    = 'export LOADHUGEPAGES="yes"' ;
@@ -310,19 +310,20 @@ $job_list{'Dfi'}{'ZZOMP'}         = 'export OMP_NUM_THREADS='.$ompthr_fc;
 $job_list{'Dfi'}{'ZZENV'}         = 'export XLSMPOPTS="STACK=134217728"';
 $job_list{'Dfi'}{'ZZMPI1'}        = 'export MP_TASK_AFFINITY=MCM';
 $job_list{'Dfi'}{'ZNPROC_IO'}     = 'export NPROC_IO='.$nproc_io;
+$job_list{'Dfi'}{'ZMPPEXEC'}      = 'export MPPEXEC=\'eval yt() { aprun -n 1 -N 1 $bind "$@" : -n '.($nproc_fc - 1).' $bind "$@"; }; yt\'' ;
 
 $job_list{'Forecast'}{'TASK_PER_NODE'} = $submit_type.'-l EC_tasks_per_node=1:'.$tasks_low ;
 $job_list{'Forecast'}{'TOTAL_TASKS'}   = $submit_type.'-l EC_total_tasks=1:'.$nproc_fc ;
 $job_list{'Forecast'}{'RESOURCES'}     = $submit_type.'-l EC_memory_per_task='.$memory_low.'MB' ;
 $job_list{'Forecast'}{'ENV'}           = $submit_type.'-v OMP_NUM_THREADS=1:'.$ompthr_fc ;
 if ( $ompthr_fc > 1 ){
-$job_list{'Forecast'}{'ZZOMPNES'}         = 'export OMP_NESTED=false';
-$job_list{'Forecast'}{'ZZOMPDYN'}         = 'export OMP_DYNAMIC=false';
-$job_list{'Forecast'}{'ZZOMPSTA'}         = 'export OMP_STACKSIZE=256m';
-$job_list{'Forecast'}{'ZZENVSTA'}         = 'export STACKSIZE=256m';
-$job_list{'Forecast'}{'ZZULIMST'}         = 'ulimit -s 256000';
-$job_list{'Forecast'}{'ZZTHRSAF'}         = 'export MPICH_MAX_THREAD_SAFETY=multiple';
-$bind='-cc cpu -ss';
+ $job_list{'Forecast'}{'ZZOMPNES'}         = 'export OMP_NESTED=false';
+ $job_list{'Forecast'}{'ZZOMPDYN'}         = 'export OMP_DYNAMIC=false';
+ $job_list{'Forecast'}{'ZZOMPSTA'}         = 'export OMP_STACKSIZE=256m';
+ $job_list{'Forecast'}{'ZZENVSTA'}         = 'export STACKSIZE=256m';
+ $job_list{'Forecast'}{'ZZULIMST'}         = 'ulimit -s 256000';
+ $job_list{'Forecast'}{'ZZTHRSAF'}         = 'export MPICH_MAX_THREAD_SAFETY=multiple';
+ $bind='-cc cpu -ss';
 }
 $job_list{'Forecast'}{'ZMPPEXEC'}      = 'export MPPEXEC=\'eval yt() { aprun -n 1 -N 1 $bind "$@" : -n '.($nproc_fc - 1).' $bind "$@"; }; yt\'' ;
 $job_list{'Forecast'}{'ZZOMP'}         = 'export OMP_NUM_THREADS='.$ompthr_fc;
@@ -371,7 +372,7 @@ for $task ( 'Prep_ini_surfex','4DVprolog_surfex'){
 }
 
 # gl_bd,Fldextr runs with OpenMP
-for $task ( 'gl_bd','Fldextr') {
+for $task ('Listen4Makegrib','gl_bd','Fldextr') {
   $job_list{$task}{'CLASS'}            = $submit_type.'-q nf';
   $job_list{$task}{'RESOURCES'}        = $submit_type.'-l EC_memory_per_task='. int(20000/$ompthr_gl) .'MB' ;
   $job_list{$task}{'ENV'}              = $submit_type.'-v OMP_NUM_THREADS='.$ompthr_gl;
@@ -381,6 +382,7 @@ for $task ( 'gl_bd','Fldextr') {
   $job_list{$task}{'ZOMP_NUM_THREADS'} = 'export OMP_NUM_THREADS='.$ompthr_gl;
   $job_list{$task}{'ZOMP_STACKSIZE'}   = 'export OMP_STACKSIZE=128m';
 }
+$job_list{'Listen4Makegrib'}{'ZLISTENER_MAXPIDS'}   = 'export LISTENER_MAXPIDS=2';
 
 
 # PGD

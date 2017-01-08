@@ -46,7 +46,7 @@ SUBROUTINE any2any(infile,outfile)
                               gplat,gplon,linterp_field,                &
                               lphys_area,printlev,lpp_2d,               &
                               write_gmt,ldemand_inside,lresample,       &
-                              rmisval,lcheck_misval
+                              rmisval,lcheck_misval,modify_lakes
 
  USE konstants, ONLY : gconv,rd1
 
@@ -147,7 +147,7 @@ SUBROUTINE any2any(infile,outfile)
 
  lwrap = .FALSE.
  CALL adjust_area(fid,outgeo,lwrap)
- CALL same_geo(ingeo,outgeo,geo_diff,rot_diff)
+ CALL same_geo(ingeo,outgeo,1.e-6_jprb,geo_diff,rot_diff)
 
  !
  ! We cannot yet write to rotated Mercator in GRIB
@@ -815,6 +815,11 @@ SUBROUTINE any2any(infile,outfile)
          inkey%faname='ZS'
          CALL soft_check_key_name(inkey,readkey,nreadkey)
          allfld(:,:,inkey%pos) = glist(memid)%fld(:,:,1)/gravit
+
+         ! Convert Vänern/Vättern to open sea
+         IF ( modify_lakes ) &
+         CALL modify_sea2lake(nreadkey,outgeo,readkey(1:nreadkey),allfld) 
+
        ENDIF
 
        CALL output_2_memory(fid,allfld,nreadkey,outgeo)

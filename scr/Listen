@@ -125,15 +125,17 @@ cd "$WRK"
 WDIR=$(hostname)$$
 Workdir "$WDIR"
 
-trap "echo ABORTED >> $WRK/listener.txt ; Trapbody $WDIR ; exit 1" 0
+listenfile="$WRK/listener.txt"
+
+trap "echo ABORTED >> $listenfile ; Trapbody $WDIR ; exit 1" 0
 
 #############
 # SETTINGS: #
 #############
 # Minimum file age before FAcat (for IO-server files)
-AGELIMIT=30
+AGELIMIT=15
 # Patience in seconds
-patience=16200
+patience=7200
 # Patience for a file that is supposed to exist
 maxwait=120
 # Sleep time between checks
@@ -166,6 +168,11 @@ if [ "$SURFACE" == surfex ] ; then
  FILETYPES="$FILETYPES sfx"
  LIST_SFX=$(perl -S Output_freq.pl SFXLIST)
  echo "SURFEX FILES expected:$LIST_SFX"
+ if [ "$SURFEX_LSELECT" = yes ] ; then 
+   FILETYPES="$FILETYPES sfxf"
+   LIST_SFXF=$(perl -S Output_freq.pl SFXFLIST)
+   echo "SURFEX FULL FILES expected:$LIST_SFXF"
+ fi
 fi
 LIST_FP=""
 if [ "$POSTP" == inline -o "$POSTP" == offline ] ; then
@@ -173,6 +180,9 @@ if [ "$POSTP" == inline -o "$POSTP" == offline ] ; then
  LIST_FP=$(perl -S Output_freq.pl POSTLIST)
  echo "FULLPOS FILES expected:$LIST_FP"
 fi
+
+regfile="$WRK/registry_listen"
+mregfile="$WRK/registry_makegrib"
 
 #########################################################
 #########################################################
@@ -197,7 +207,9 @@ fi
 $SMSMETER progress -1 -1 $listenhour
 FC_SMSMETER=-1
 
-[ -f "$WRK"/listener.txt ] && rm "$WRK"/listener.txt
+[ -f $listenfile ] && rm $listenfile
+rm -f $WRK/Makegrib_*_*
+rm -f $WRK/FAcat_*_*
 
 timelimit=$(( starttime + patience ))
 elapsedtime=$(date +%s)
@@ -208,21 +220,16 @@ check_sig_exist "$signalfiles_hi $signalfiles_fp"
 
 hourfound_fp=-1
 hourfound_sfx=-1
+hourfound_sfxf=-1
 hourfound_hi=-1
 
 FC_STEP_HI=$LLSET
 FC_STEP_SFX=$LLSET
+FC_STEP_SFXF=$LLSET
 FC_STEP_FP=$LLSET
 
 FOUND_HI=1
 FOUND_FP=1
-
-# SURFEX dump settings
-if [ $SIMULATION_TYPE = "nwp" ] ; then
- LLDUMP=$FCINT
-elif [ $SIMULATION_TYPE = "climate" ] ; then
- LLDUMP=$LL
-fi
 
 while [ $listenhour -gt 0 ] ; do
 
@@ -248,6 +255,12 @@ while [ $listenhour -gt 0 ] ; do
           hourfound=$hourfound_sfx
           FOUND=$FOUND_HI
           LIST=$LIST_SFX
+        ;;
+        "sfxf")
+          FC_STEP=$( echo $FC_STEP_HI | sed "s/ //g" )
+          hourfound=$hourfound_sfxf
+          FOUND=$FOUND_HI
+          LIST=$LIST_SFXF
         ;;
         "fp")
           FC_STEP=$( echo $FC_STEP_FP | sed "s/ //g" )
@@ -285,20 +298,27 @@ while [ $listenhour -gt 0 ] ; do
           done
         fi
 
-        FILEINSF=""
+        RUNFACAT=0
+        FILEINS=""
 
         case $TYPE in
           "his")
             if [ "$IO_SERVER" = yes ] ; then
-              FILEINS=""
-              IO_PROC=1
-              while [ "$IO_PROC" -le "$NPROC_IO" ]; do
+              FC_STEP3=$(perl -e "printf('%3.3i', '$FC_STEP_LOOP')")
+              check_match.pl $FULLFAFTIMES $FC_STEP3 && RUNFACAT=1
+              [[ "$POSTP" == "offline" ]] && RUNFACAT=1
+
+              while [ $( echo $FILEINS | wc | awk '{print substr($2,1)}' ) -eq 0 ] ; do
+               FILEINS=""
+               IO_PROC=1
+               while [ "$IO_PROC" -le "$NPROC_IO" ]; do
                 NIO_PROC=$(perl -e "printf('%6.6i',$IO_PROC)")
                 iosfile="$WRK/forecast/io_serv.${NIO_PROC}.d/ICMSH${CNMEXP}+$FC_STEP4"
-                FILESPEC=$( ls -1 $iosfile.speca.* 2>/dev/null ) || FILESPEC=""
+                FILESPEC=$( ls -1 $iosfile.speca.* 2>/dev/null | tr '\n' ' ' ) || FILESPEC=""
                 FILEGRID=$( ls -1 $iosfile.gridall 2>/dev/null ) || FILEGRID=""
                 FILEINS="$FILEINS $FILEGRID $FILESPEC"
                 IO_PROC=$(( IO_PROC + 1 ))
+               done
               done
               for FILE in $FILEINS ; do
                 waitfor $FILE
@@ -315,49 +335,65 @@ while [ $listenhour -gt 0 ] ; do
               FILEOUT=$FILEINS
             else
               if [ "$IO_SERVER" = yes ] ; then
-                FILEINS="$WRK/forecast/ICMSH${CNMEXP}+$FC_STEP4.sfx"
-                IO_PROC=1
-                while [ "$IO_PROC" -le "$NPROC_IO" ]; do
+                RUNFACAT=0
+                check_match.pl $SFXWFTIMES $FC_STEP3 && RUNFACAT=1
+                while [ $( echo $FILEINS | wc | awk '{print substr($2,1)}' ) -le 1 ] ; do
+                 FILEINS="$WRK/forecast/ICMSH${CNMEXP}+$FC_STEP4.sfx"
+                 IO_PROC=1
+                 while [ "$IO_PROC" -le "$NPROC_IO" ]; do
                   NIO_PROC=$(perl -e "printf('%6.6i',$IO_PROC)")
 		          iosfile="$WRK/forecast/io_serv.${NIO_PROC}.d/ICMSH${CNMEXP}+$FC_STEP4.sfx"
 		          waitfor $iosfile
                   FILEINS="$FILEINS $iosfile"
                   IO_PROC=$(( IO_PROC + 1 ))
+                 done
                 done
                 FILEOUT=$ARCHIVE/ICMSH${CNMEXP}+$FC_STEP4.sfx
-
-                if [ "$SURFEX_LSELECT" = yes -a $FCDUMP -eq $FC_STEP4 ] ; then 
-                 FILEINSF="$WRK/forecast/ICMSHFULL+$FC_STEP4"
-                 IO_PROC=1
-                 while [ "$IO_PROC" -le "$NPROC_IO" ]; do
-                  NIO_PROC=$(perl -e "printf('%6.6i',$IO_PROC)")
-		          iosfile="$WRK/forecast/io_serv.${NIO_PROC}.d/ICMSH${CNMEXP}+$FC_STEP4.sfxf"
-		          waitfor $iosfile
-                  FILEINSF="$FILEINSF $iosfile"
-                  IO_PROC=$(( IO_PROC + 1 ))
-                 done
-                 FILEOUTF=$ARCHIVE/ICMSHFULL+$FC_STEP4.sfx
-                fi
               else
                 FILEINS=$ARCHIVE/ICMSH${CNMEXP}+$FC_STEP4.sfx
                 FILEOUT=$FILEINS
-                if [ "$SURFEX_LSELECT" = yes -a $FC_STEP4 -eq $FCDUMP ] ; then 
-                    FILEINSF=$ARCHIVE/ICMSHFULL+$FC_STEP4.sfx
-                    FILEOUTF=$FILEINSF
-                fi
+              fi
+            fi
+          ;;
+          "sfxf")
+            if [ "$SURFEX_OUTPUT_FORMAT" == lfi ] ; then
+              echo "SURFEX_OUTPUT_FORMAT=lfi not handled for SURFEX_LSELECT=yes in Listen"
+              exit 1
+            else
+              if [ "$IO_SERVER" = yes ] ; then
+                 RUNFACAT=1
+                 check_match.pl $SFXFWFTIMES $FC_STEP3 && RUNFACAT=1
+                 while [ $( echo $FILEINS | wc | awk '{print substr($2,1)}' ) -le 1 ] ; do
+                  FILEINS="$WRK/forecast/ICMSHFULL+$FC_STEP4"
+                  IO_PROC=1
+                  while [ "$IO_PROC" -le "$NPROC_IO" ]; do
+                   NIO_PROC=$(perl -e "printf('%6.6i',$IO_PROC)")
+		          iosfile="$WRK/forecast/io_serv.${NIO_PROC}.d/ICMSH${CNMEXP}+$FC_STEP4.sfxf"
+		          waitfor $iosfile
+                   FILEINS="$FILEINS $iosfile"
+                   IO_PROC=$(( IO_PROC + 1 ))
+                  done
+                 done
+                 FILEOUT=$ARCHIVE/ICMSHFULL+$FC_STEP4.sfx
+              else
+                FILEINS=$ARCHIVE/ICMSHFULL+$FC_STEP4.sfx
+                FILEOUT=$FILEINS
               fi
             fi
           ;;
           "fp")
             if [ "$IO_SERVER" = yes ] ; then
-              FILEINS=""
-              IO_PROC=1
-              while [ "$IO_PROC" -le "$NPROC_IO" ]; do
+              check_match.pl $PFFULWFTIMES $FC_STEP3 && RUNFACAT=1
+              while [ $( echo $FILEINS | wc | awk '{print substr($2,1)}' ) -eq 0 ] ; do
+               FILEINS=""
+               IO_PROC=1
+               while [ "$IO_PROC" -le "$NPROC_IO" ]; do
                 NIO_PROC=$(perl -e "printf('%6.6i',$IO_PROC)")
 		        iosfile="$WRK/forecast/io_serv.${NIO_PROC}.d/PF${CNMEXP}${DOMAIN}+${FC_STEP4}.hfp"
 		        waitfor $iosfile
                 FILEINS="$FILEINS $iosfile"
                 IO_PROC=$(( IO_PROC + 1 ))
+               done
               done
               FILEOUT=$ARCHIVE/PF${CNMEXP}${DOMAIN}+${FC_STEP4}
             else
@@ -370,6 +406,11 @@ while [ $listenhour -gt 0 ] ; do
             exit 1
           ;;
         esac
+
+        # If we do not create GRIB files we gather all FA files
+        if [ "$CONVERTFA" == "no" -a "$IO_SERVER" == yes ] ; then
+          RUNFACAT=1
+        fi
 
         # Check registry file if the file has been processed before and listener is restarted
         regfile="$WRK/registry_listen"
@@ -387,7 +428,7 @@ while [ $listenhour -gt 0 ] ; do
          if [ "$IO_SERVER" = no -o "$SURFEX_OUTPUT_FORMAT" = lfi -a "$TYPE" = sfx ] ; then
           # When we write with IO server the triggering is done when next IO step starts
           # so there is no need for checking
-          for FILEIN in $FILEINS $FILEINSF ; do
+          for FILEIN in $FILEINS ; do
             wait_t=0
             while [ ! -s "$FILEIN" ] ; do
               sleep 5
@@ -415,29 +456,27 @@ while [ $listenhour -gt 0 ] ; do
           done
          fi
 
-         # Create a full FA File
-         if [ "$IO_SERVER" = yes ] ; then
-           if [ "$TYPE" = his -o "$TYPE" = fp -o "$TYPE" = sfx -a "$SURFEX_OUTPUT_FORMAT" = fa ] ; then
-             FAcat "$FILEINS" "$FILEOUT" || exit 1 
-             [[ $FILEINSF == "" ]] || { FAcat "$FILEINSF" "$FILEOUTF" || exit 1 ; }
-           fi
-         fi
-
          # Update registry
          echo "#${FILEOUT}#" >> "$regfile"
-         [[ $FILEINSF == "" ]] || { echo "#${FILEOUTF}#" >> "$regfile" ; }
 
          # Write the signal files
          case $TYPE in
             "his")
               # Historic files that should be converted to grib files
               if [ "$CONVERTFA" == "yes" -a "$ARCHIVE_FORMAT" == "grib" ]; then
-                [ -f "$WRK"/listener.txt ] || touch "$WRK"/listener.txt
+                [ -f $listenfile ] || touch $listenfile
                 # Check if this hour is in file
                 ret=0
-                grep "Makegrib $FC_STEP_LOOP his" "$WRK"/listener.txt > /dev/null || ret=1
-                if [ $ret -eq 1 ]; then
-                  echo "Makegrib $FC_STEP_LOOP his" >> "$WRK"/listener.txt
+                mret=0
+                grep "#Makegribr#${FC_STEP_LOOP}#${TYPE}#" $mregfile > /dev/null || mret=1
+                if [ $mret -eq 1 ]; then
+                 grep "Makegrib $FC_STEP_LOOP $TYPE" $listenfile > /dev/null || ret=1
+                 if [ $ret -eq 1 ]; then
+                  if [ "$IO_SERVER" = yes ] ; then
+                    [[ $FILEINS == "" ]] || { echo "$FILEINS" > $WRK/Makegrib_${FC_STEP4}_${TYPE} ; }
+                  fi  
+                  echo "Makegrib $FC_STEP_LOOP $TYPE" >> $listenfile
+                 fi
                 fi
               fi
               # Files that should be post-processed from the historic files
@@ -446,39 +485,34 @@ while [ $listenhour -gt 0 ] ; do
                 for POST_STEP_LOOP in $LIST_FP; do
                   # Only process this step if in POSTLIST
                   if [ "$POST_STEP_LOOP" -eq "$FC_STEP_LOOP" ]; then
-                    [ -f "$WRK"/listener.txt ] || touch "$WRK"/listener.txt
+                    [ -f $listenfile ] || touch $listenfile
                     # Check if this hour is in file
                     ret=0
-                    grep "Postpp $FC_STEP_LOOP fp" "$WRK"/listener.txt > /dev/null || ret=1
+                    grep "Postpp $FC_STEP_LOOP fp" $listenfile > /dev/null || ret=1
                     if [ $ret -eq 1 ]; then
-                      echo "Postpp $FC_STEP_LOOP fp" >> "$WRK"/listener.txt
+                      echo "Postpp $FC_STEP_LOOP fp" >> $listenfile
                     fi 
                     LIST_FP=$( echo " $LIST_FP " | sed "s/ ${FC_STEP_LOOP} / /" )
                   fi
                 done
               fi
             ;;
-            "sfx")
+            "sfx"|"sfxf"|"fp")
               # Historic surfex files that should be converted to grib files
               if [ "$CONVERTFA" == "yes" -a "$ARCHIVE_FORMAT" == "grib" ]; then
-                [ -f "$WRK"/listener.txt ] || touch "$WRK"/listener.txt
+                [ -f $listenfile ] || touch $listenfile
                 # Check if this hour is in file
                 ret=0
-                grep "Makegrib $FC_STEP_LOOP sfx" "$WRK"/listener.txt > /dev/null || ret=1
-                if [ "$ret" -eq "1" ]; then
-                  echo "Makegrib $FC_STEP_LOOP sfx" >> "$WRK"/listener.txt
-                fi
-              fi
-            ;;
-            "fp")
-              # Inline-fullpos files that should be converted to grib files
-              if [ "$CONVERTFA" == "yes" -a "$ARCHIVE_FORMAT" == "grib" ]; then
-                [ -f "$WRK"/listener.txt ] || touch "$WRK"/listener.txt
-                # Check if this hour is in file
-                ret=0
-                grep "Makegrib $FC_STEP_LOOP fp" "$WRK"/listener.txt > /dev/null || ret=1
-                if [ "$ret" -eq "1" ]; then
-                  echo "Makegrib $FC_STEP_LOOP fp" >> "$WRK"/listener.txt
+                mret=0
+                grep "#Makegrib#${FC_STEP_LOOP}#${TYPE}#" $mregfile > /dev/null || mret=1
+                if [ $mret -eq 1 ]; then
+                 grep "Makegrib $FC_STEP_LOOP $TYPE" $listenfile > /dev/null || ret=1
+                 if [ $ret -eq 1 ]; then
+                  if [ "$IO_SERVER" = yes ] ; then
+                    [[ $FILEINS == "" ]] || { echo "$FILEINS" > $WRK/Makegrib_${FC_STEP4}_${TYPE} ; }
+                  fi  
+                  echo "Makegrib $FC_STEP_LOOP $TYPE" >> $listenfile
+                 fi
                 fi
               fi
             ;;
@@ -487,6 +521,22 @@ while [ $listenhour -gt 0 ] ; do
               exit 1
             ;;
          esac
+
+         # Create a full FA File
+         if [ $RUNFACAT -eq 1 ] ; then
+           ret=0
+           mret=0
+           grep "#FAcat#${FC_STEP_LOOP}#${TYPE}#" $mregfile > /dev/null || mret=1
+           if [ $mret -eq 1 ]; then
+            # Delegate facat to sub-listeners, more efficient
+            grep "FAcat ${FC_STEP_LOOP} ${TYPE}" $listenfile > /dev/null || ret=1
+            if [ $ret -eq 1 ]; then
+	     echo "'FAcat delegated to sub-listener(s) at `date`"
+	     echo "FAcat $FC_STEP_LOOP $TYPE" >> $listenfile
+             echo "$FILEINS $FILEOUT" > $WRK/FAcat_${FC_STEP4}_${TYPE}
+            fi
+           fi
+         fi
 
         fi
 
@@ -506,32 +556,36 @@ while [ $listenhour -gt 0 ] ; do
           FOUND=$FOUND_SFX
           LIST_SFX=$LIST
         ;;
+        "sfxf")
+          hourfound_sfxf=$FC_STEP
+          FOUND=$FOUND_SFXF
+          LIST_SFXF=$LIST
+        ;;
         "fp")
           hourfound_fp=$FC_STEP
           LIST_FP=$LIST
         ;;
       esac
 
-#   else
-#
-#     # Remove this step from the list
-#     LIST=$( echo $LIST | sed "s/ ${FC_STEP_LOOP} / /" )
-#
     fi # if [ "$hourfound" -lt "$FC_STEP" -a $FOUND -eq $1]; then
 
   done
 
-  if [[ ! "$LIST_HI $LIST_FP $LIST_SFX" =~ [0-9]{1,} ]] && [ -s $WRK/fc_complete ] ; then
+  if [[ ! "$LIST_HI $LIST_FP $LIST_SFX $LIST_SFXF" =~ [0-9]{1,} ]] && [ -s $WRK/fc_complete ] ; then
     $SMSMETER progress $LL
-    echo "COMPLETE" >> "$WRK"/listener.txt   
+    echo "COMPLETE" >> $listenfile
     echo "Last forecast $hourtext $listenhour found at $(date). Listener ends..."
-    cat "$WRK"/listener.txt
+    echo "Content of listener.txt"
+    cat $listenfile
+    echo "Content of regfile:$regfile"
+    cat $regfile
     listenhour=-1
     break
   elif [ -s $WRK/fc_complete ] ; then
     # Forecast has ended, make a last search for files
     FC_STEP_HI=$LLSET
     FC_STEP_SFX=$LLSET
+    FC_STEP_SFXF=$LLSET
     FC_STEP_FP=$LLSET
     FOUND_HI=1
     FOUND_FP=1

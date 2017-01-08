@@ -36,7 +36,7 @@ foreach $var ( qw/ HM_LIB
                    HWRITUPTIMES SWRITUPTIMES
                    SURFEX_SEA_ICE
                    SURFEX_OUTPUT_FORMAT SURFEX_LSELECT
-                   SURFEX_DUMP_STATE_STEPS
+                   SFXFULLTIMES
                    HH_LIST LL_LIST
                    ECOCLIMAP_DATA_PATH GMTED2010_DATA_PATH
                    PGD_DATA_PATH E923_DATA_PATH
@@ -133,7 +133,7 @@ $ENV{FCINT} = $FCINT;
 #
 # Check IFS LBCs
 #
-$dtg = $ENV{DTGBEG} or $dtg = $ENV{DTG} ;
+$dtg = $ENV{DTG};
 $playfile = $ENV{PLAYFILE} or $playfile="harmonie";
 if ( ($BDINT lt 3) && ($HOST_MODEL eq "ifs")  && ($dtg lt 2011111512) &&
 ($playfile eq "harmonie")) {
@@ -438,19 +438,6 @@ if ( not $dry and $ensmbr < 0 ) {
      print CU 'LL=$( HH2LL.pl $HH $ENSMBR )'."\n";
   }
   print CU "export LL\n";
-
-  #
-  # Overwrite LL if we are within the warmup period
-  #
-  $warmup = $ENV{WARMUP_PERIOD} or $warmup = 0 ; 
-  $dtg    = $ENV{DTGBEG} or $dtg = $ENV{DTG} ;
-  if ( $warmup > 0 ) {
-    $warmup *= 24;
-    chomp($dew = qx(mandtg $dtg + $warmup));
-    print CU "if [ \$DTG -lt $dew ]; then\n";   
-    print CU "   LL=\$FCINT\n";
-    print CU "fi\n";
-  }
 
   # Set number of testbed cases
   $TESTBED_LIST =~ s/( ){1,}/ /g ;

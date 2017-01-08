@@ -45,7 +45,8 @@ SUBROUTINE any2any(infile,outfile)
                               gplat,gplon,linterp_field,                &
                               lphys_area,printlev,lpp_2d,               &
                               ldemand_inside,lresample,                 &
-                              rmisval,lcheck_misval,lpgdfile
+                              rmisval,lcheck_misval,lpgdfile,           &
+                              lclear_mem
 
  USE output_control, ONLY : setup_output
 
@@ -174,10 +175,11 @@ SUBROUTINE any2any(infile,outfile)
 
  has_surfex_winds = .FALSE.
  DO j=1,nreadkey
-   IF ( readkey(j)%name(5:10) == 'ZON10M' .OR. &
-        readkey(j)%name(5:10) == 'MER10M' .OR. &
-        readkey(j)%name(1:6 ) == 'ZON10M' .OR. &
-        readkey(j)%name(1:6 ) == 'MER10M' ) THEN
+   IF ( ( readkey(j)%name(5:10) == 'ZON10M'   .OR.  &
+          readkey(j)%name(5:10) == 'MER10M'   .OR.  &
+          readkey(j)%name(1:6 ) == 'ZON10M'   .OR.  &
+          readkey(j)%name(1:6 ) == 'MER10M' ) .AND. &
+        .NOT. output_format == 'MEMORY' ) THEN
         has_surfex_winds = .TRUE.
         EXIT
    ENDIF
@@ -295,9 +297,10 @@ SUBROUTINE any2any(infile,outfile)
  ! and interpolate or copy them
  !
 
- 
-  j=1
+ j=1
  READ_LOOP : DO 
+
+    IF ( j > nreadkey ) EXIT READ_LOOP
 
     ! Copy key information
     inkey     = readkey(j)
@@ -424,9 +427,10 @@ SUBROUTINE any2any(infile,outfile)
        ENDIF
 
        j = j + 1
-       IF ( j > nreadkey ) EXIT READ_LOOP
 
  ENDDO READ_LOOP
+
+ IF ( lclear_mem) CALL clear_gribhead(mem)
 
  IF ( low_mem ) THEN
 

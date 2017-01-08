@@ -63,7 +63,7 @@ fi
 
 
 #
-# Sync sources from HM_REV, HM_CMODS and HM_LIB
+# Sync sources from HM_REV and HM_LIB
 #
 
 cd $ROOTDIR/src/local || exit

@@ -122,6 +122,8 @@ MODULE namelist_control
  LOGICAL :: skipsurfex                     ! Skip conversion of the surfex
                                            ! fields in a combined FA file
 
+ LOGICAL :: modify_lakes = .FALSE.
+
  CHARACTER(LEN=50) :: climate_file = 'climate_aladin'     ! Name of climate file when creating LBC
  CHARACTER(LEN=20) :: input_format  = 'GRIB'              ! Format of input file
  CHARACTER(LEN=20) :: output_format = 'GRIB'              ! Format of output file
@@ -185,7 +187,8 @@ MODULE namelist_control
            yforcing_filetype,fstart,maxfl,         &
            force,iforce,                           &
            infile,outfile,                         &
-           plev,nplev,lfind_plev
+           plev,nplev,lfind_plev,                  &
+           modify_lakes
  
  ! --------------------------------------------------------
  ! --------------------------------------------------------
@@ -299,6 +302,8 @@ MODULE namelist_control
   plev(:) = -1 
   nplev = 0
   lfind_plev = .FALSE.
+
+  modify_lakes = .FALSE.
 
   RETURN
 

@@ -57,7 +57,11 @@ cp FILE1 FILE4
 if [ $PHYSICS = alaro ] ; then
    L_TKE=F
 else
+ if [ $( $BINDIR/domain_prop_grib_api -f -CHECK_FIELD S001TKE FILE1 ) -eq 1 ] ; then
    L_TKE=T
+ else
+   L_TKE=F
+ fi
 fi
 
 # Copy NH fields 
@@ -97,25 +101,6 @@ EOF
 export DR_HOOK_NOT_MPI=1
 
 $BINDIR/ADDPERT || exit 1
-
-# Calculate some diagnostics of the perturbation size
-cat > naminterp << EOF
-&naminterp
-READKEY%NAME='SNNNTEMPERATURE','SNNNHUMI.SPECIFI',
-             'SNNNWIND.U.PHYS','SNNNWIND.V.PHYS',
-             'SURFPRESSION',
-ISTOP=-$EZONE
-JSTOP=-$EZONE
-/
-EOF
-
-echo "Start check pertana perturbations for member $ENSMBR"
-echo " SLAFLAG=$SLAFLAG"
-echo " SLAFDIFF=$SLAFDIFF"
-echo " SLAFK=$SLAFK"
-$MPPGL $BINDIR/xtool -f -f1 FILE4 -f2 FILE1 -of SCREEN -s -n naminterp
-echo "End check pertana perturbations for member $ENSMBR"
-echo
 
 rm FILE1 FILE2 FILE3  #symbolic links or temporary copies
 

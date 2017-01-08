@@ -11,6 +11,7 @@ require($ENV{HM_LIB}.'/scr/utils.pm');
 # TFLAG        = output time described based on hours or minutes
 # HWRITUPTIMES = output for history files
 # SWRITUPTIMES = output for surfex files
+# SFXFULLTIMES = output for full surfex files
 # PWRITUPTIMES = output for postprocessed files
 # VERITIMES    = output for verification
 #
@@ -27,6 +28,7 @@ require($ENV{HM_LIB}.'/scr/utils.pm');
 # Output_freq.pl POSTLIST     = returns post-processing list ( hour | time steps )
 # Output_freq.pl TDF_POSTLIST = returns post-processing list for tdf file ( hour based )
 # Output_freq.pl SFXLIST      = returns surfex output list   ( hour | time steps )
+# Output_freq.pl SFXFLIST     = returns surfex full output list   ( hour | time steps )
 # Output_freq.pl PP N         = builds a list of valid output times 
 #                               for individual Postpp call. N=hour. Returns ( hour | minutes )
 # Output_freq.pl PP_TS N      = builds a list of valid output times 
@@ -60,7 +62,7 @@ $type="";
 $time="";
 $ll="";
 @valid_arguments = ("TEST", "NHISTS", "NSHISTS", "NPOSTS","NRAZTS",
-                    "VERILIST", "POSTLIST", "OUTLIST","SFXLIST",
+                    "VERILIST", "POSTLIST", "OUTLIST","SFXLIST","SFXFLIST",
                     "PP", "VL", "MG", "PP_TS", "VL_TS", "MG_TS",
                     "TDF_VERILIST","MIN_VERI_DIFF");
 
@@ -83,9 +85,10 @@ if ( ($type eq "TDF_OUTLIST" ) || ($type eq "TDF_POSTLIST" ) || ($type eq "TDF_V
 } ;
 
 # Check that necessary variables exist in environment
-foreach $var ( qw/ TFLAG TSTEP LL
+foreach $var ( qw/ TFLAG TSTEP LL FCINT
                    SIMULATION_TYPE
                    HWRITUPTIMES SWRITUPTIMES PWRITUPTIMES
+                   SFXFULLTIMES
                    VERITIMES VERIFY FREQ_RESET
                    / ) {
    if ( exists $ENV{$var} ) {
@@ -171,6 +174,20 @@ if ( $type eq "NRAZTS" ) {
 
   # Make sure we write the last surfex file
   if ( $ENV{SIMULATION_TYPE} eq "climate" ) { $sfxlist=$sfxlist." ".$fcll ; }
+
+# Surfex full files
+  # Create an uniqe list of surfex output times inside the forecast scope
+  # SURFEX output list based on SFXFULLTIMES 
+
+  @sfxflist=split(':',&gen_list($ENV{SFXFULLTIMES}));
+  $sfxflist=&arrange_list(@sfxflist) ;
+
+  # Make sure we write the last surfex file
+  if ( $ENV{SIMULATION_TYPE} eq "climate" ) { 
+   $sfxflist=$sfxflist." ".$fcll ; 
+  } else {
+   $sfxflist=$sfxflist." ".($FCINT, $fcll)[$FCINT > $fcll] ;
+  }
 
 # Verification files
   # Create an uniqe list of verification times inside the forecast scope
@@ -264,6 +281,13 @@ if (( $type eq "OUTLIST" ) || ( $type eq "TDF_OUTLIST" ) ){
 #
 if ( $type eq "SFXLIST" ) {
  print "$sfxlist\n";
+}
+
+#
+# Print SFXFLIST. The list of hours ( time steps if TFLAG=min) that should be written
+#
+if ( $type eq "SFXFLIST" ) {
+ print "$sfxflist\n";
 }
 
 #

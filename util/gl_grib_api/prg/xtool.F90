@@ -464,7 +464,7 @@ PROGRAM xtool
     IF ( outgeo%gridtype == '#' ) THEN
        outgeo = glist(aid)%geo
     ELSE
-       CALL same_geo(outgeo,glist(aid)%geo,do_interpol(1),rot_diff(1))
+       CALL same_geo(outgeo,glist(aid)%geo,1.e-6_jprb,do_interpol(1),rot_diff(1))
        IF ( do_interpol(1) .OR. rot_diff(1) ) THEN
           WRITE(6,*)'Accumulation and output geometry differ'
           CALL abort
@@ -643,13 +643,13 @@ PROGRAM xtool
  nfa = 0
  nin = 0
  DO id=1,nid
-    CALL same_geo(outgeo,glist(id)%geo,do_interpol(id),rot_diff(id))
+    CALL same_geo(outgeo,glist(id)%geo,1.e-6_jprb,do_interpol(id),rot_diff(id))
     IF ( TRIM(iform(id)) == 'FA' ) nfa = nfa + 1
     IF ( do_interpol(id)         ) nin = nin + 1
  ENDDO
 
  IF ( nfa >= 2 .AND. nin >= 1 ) THEN
-    CALL same_geo(glist(1)%geo,glist(2)%geo,ldum,ldum2)
+    CALL same_geo(glist(1)%geo,glist(2)%geo,1.e-6_jprb,ldum,ldum2)
     IF ( nfa == 2 .AND. nin == 2 .AND.  &
          .NOT. ( ldum .OR. ldum2 ) ) THEN
     ELSE

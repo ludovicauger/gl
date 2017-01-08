@@ -665,6 +665,16 @@ sub Harmonie_domains{
       'LAT0'   => '63.0',   
       'GSIZE'  => '2500.',  
    },
+   'METCOOP25S'=>{
+      'TSTEP'  => '90',  
+      'NLON'   => '100', 
+      'NLAT'   => '120', 
+      'LONC'   => '18.5',
+      'LATC'   => '60.0', 
+      'LON0'   => '18.5',  
+      'LAT0'   => '60.0',   
+      'GSIZE'  => '2500.',  
+   },
    'AROME_ARCTIC'=>{
       'TSTEP'  => '60',
       'NLON'   => '750',
@@ -747,6 +757,9 @@ sub Harmonie_domains{
      CUBIC => {
       trunc => 4 ,
      },
+     CUSTOM => {
+      trunc => 2.4 ,
+     }
   );
 
   my $tstep_type = 'TSTEP_'.$ENV{GRID_TYPE};

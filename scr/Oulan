@@ -247,6 +247,7 @@ cat > fort.4 <<EOF
 &namgpssol
 IMODEL=2,
 LSTATIC_BIAS=$LSTATIC_BIAS,
+ROBSERRS=0.012
 /
 EOF
 

@@ -96,7 +96,7 @@ SUBROUTINE prep_pert(gid,pid)
    WRITE(6,'(3A,I8,A1,I4.4,A1,I3.3)')'Open ',TRIM(fname), &
    ' valid at ',readkey(2)%date,'@',readkey(2)%time,'+',readkey(2)%endstep
 
-   CALL same_geo(geo,ingeo,geo_diff,rot_diff)
+   CALL same_geo(geo,ingeo,1.e-6_jprb,geo_diff,rot_diff)
    IF ( geo_diff ) THEN
      WRITE(6,*)'Input file and perturbation file is different'
      CALL print_geo(ingeo)
@@ -165,15 +165,15 @@ SUBROUTINE prep_pert(gid,pid)
 
       J_LOOP : DO j=1,nreadkey
 
-         IF ( readkey(j)%faname(5:) == 'WIND.U.PHYS' .AND.    &
-              readkey(j)%levtype    == 'hybrid'      .AND.    &
-              readkey(j)%level      <= geo%nlev ) THEN
+         IF ( TRIM(readkey(j)%shortname) == 'u'      .AND.    &
+              TRIM(readkey(j)%levtype)   == 'hybrid' .AND.    &
+              readkey(j)%level           <= geo%nlev ) THEN
 
             DO jj=1,nreadkey
 
-               IF ( readkey(jj)%faname(5:) == 'WIND.V.PHYS'      .AND.  &
-                    readkey(jj)%levtype    == readkey(j)%levtype .AND.  &
-                    readkey(jj)%level      == readkey(j)%level          ) THEN
+               IF ( TRIM(readkey(jj)%shortname) == 'v'                .AND.  &
+                    readkey(jj)%levtype         == readkey(j)%levtype .AND.  &
+                    readkey(jj)%level           == readkey(j)%level          ) THEN
 
                   CALL rotate_winds(geo,ingeo,               &
                        field(:,:, j,i), &

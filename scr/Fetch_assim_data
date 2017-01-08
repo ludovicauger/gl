@@ -25,6 +25,14 @@ function dlocvarbc () {
 
   dloc=$( ArchDir $ARCHIVE_ROOT $YY $MM $DD $HH )
 
+#OV begin
+  if [ ! -s "$dloc/VARBC.cycle" ]; then
+      dloc=$ARCHIVE_ROOT/VARBC_latest
+      [ ${ENSMBR--1} -ge 0 ] && dloc=$dloc/mbr$ENSMBR
+      echo "No file available for $YY $MM $DD $HH, switched to $dloc"
+  fi
+#OV end
+
  eval $__resultvar="'$dloc'"
 
 }
@@ -34,6 +42,7 @@ function fetch_varbc_file () {
  SEARCH_DTG=$1
  maxtries=$2
  local  __resultvar=$3
+ local hh=`mandtg -hour $1`
 
  ntries=1
 
@@ -53,9 +62,14 @@ function fetch_varbc_file () {
 		  } 
 		  ntries=$(( $maxtries + 1 ))
 	 else
-		  echo "$DLOCVARBC/VARBC.cycle not found"
-		  SEARCH_DTG=$( mandtg $SEARCH_DTG + -24 )
-		  ntries=$(( $ntries + 1 ))
+	     if [ -s "$DLOCVARBC/VARBC.cycle.$hh" ]; then
+		 # got it, no need to search backwards
+		 ntries=$(( $maxtries + 1 ))
+	     else
+		 echo "$DLOCVARBC/VARBC.cycle.$hh not found"
+		 SEARCH_DTG=$( mandtg $SEARCH_DTG + -24 )
+		 ntries=$(( $ntries + 1 ))
+	     fi
 	 fi
    else
 	 ntries=$(( $maxtries + 1 ))
@@ -165,8 +179,11 @@ if [ $LVARBC = "T" ]; then
      fetch_varbc_file $PREV_DATE $maxtries FINAL_DTG
      dlocvarbc $FINAL_DTG VARBC_dir0
 
-	 [[ -s $VARBC_dir0/VARBC.cycle ]] || \
-        { echo "You don't have a VARBC table in $VARBC_dir from an earlier run" ; exit 1 ; }
+     [ -s $VARBC_dir0/VARBC.cycle -o -s $VARBC_dir0/VARBC.cycle.$HH ] || \
+        { echo "You don't have a VARBC table in $VARBC_dir0 from an earlier run" ; exit 1 ; }
+
+     [ -s $VARBC_dir0/VARBC.cycle.$HH ] && VARBC_dir0_file=$VARBC_dir0/VARBC.cycle.$HH
+     [ -s $VARBC_dir0/VARBC.cycle ] && VARBC_dir0_file=$VARBC_dir0/VARBC.cycle
 
      if [ $GNSS_OBS -eq 1 -a $LVARBC_GNSS = "T" ] ; then
 
@@ -183,31 +200,48 @@ if [ $LVARBC = "T" ]; then
        dlocvarbc $PREV_CYC1 VARBC_dir1
        dlocvarbc $PREV_CYC2 VARBC_dir2
 
-       if [ -s $VARBC_dir1/VARBC.cycle -a -s $VARBC_dir2/VARBC.cycle ]; then
+       hh1=`mandtg -hour $FINAL_DTG1`
+       hh2=`mandtg -hour $FINAL_DTG2`
 
-         cp $VARBC_dir0/VARBC.cycle $WRK/VARBC.cycle.3
-         cp $VARBC_dir1/VARBC.cycle $WRK/VARBC.cycle.1
-         cp $VARBC_dir2/VARBC.cycle $WRK/VARBC.cycle.2
+       [ -s $VARBC_dir1/VARBC.cycle.$hh1 ] && VARBC_dir1_file=$VARBC_dir1/VARBC.cycle.$hh1
+       [ -s $VARBC_dir1/VARBC.cycle ] && VARBC_dir1_file=$VARBC_dir1/VARBC.cycle
 
-         cd $WRK
-         ln -sf ${HM_LIB}/nam/list.gpssol.11 whitelist.dat || exit 1
-         Merge_VARBC_GNSS || exit 1
-         mv VARBC.cycle.out VARBC.cycle
-         cd -
+       [ -s $VARBC_dir2/VARBC.cycle.$hh2 ] && VARBC_dir2_file=$VARBC_dir2/VARBC.cycle.$hh2
+       [ -s $VARBC_dir2/VARBC.cycle ] && VARBC_dir2_file=$VARBC_dir2/VARBC.cycle
 
-       else
+       [[ -s $VARBC_dir1_file ]] || \
+            { echo "You don't have a VARBC table in $VARBC_dir1_file from an earlier run" ; exit 1 ; }
+       [[ -s $VARBC_dir2_file ]] || \
+            { echo "You don't have a VARBC table in $VARBC_dir2_file from an earlier run" ; exit 1 ; }
 
-         [[ -s $VARBC_dir1/VARBC.cycle ]] || \
-            { echo "You don't have a VARBC table in $VARBC_dir1 from an earlier run" ; exit 1 ; }
-         [[ -s $VARBC_dir2/VARBC.cycle ]] || \
-            { echo "You don't have a VARBC table in $VARBC_dir2 from an earlier run" ; exit 1 ; }
-	  
-       fi
+       echo "Merging the following VARBC files for $DTG"
+       echo " As 24h old file $VARBC_dir0_file"
+       echo " As  3h old file $VARBC_dir1_file"
+       echo " As  6h old file $VARBC_dir2_file"
+
+       cp $VARBC_dir0_file $WRK/VARBC.cycle.3
+       cp $VARBC_dir1_file $WRK/VARBC.cycle.1
+       cp $VARBC_dir2_file $WRK/VARBC.cycle.2
+
+       # Store VARBC files for diagnostics
+       cp $VARBC_dir0_file $ARCHIVE/VARBC.cycle.3
+       cp $VARBC_dir1_file $ARCHIVE/VARBC.cycle.1
+       cp $VARBC_dir2_file $ARCHIVE/VARBC.cycle.2
+
+       cd $WRK
+       ln -sf ${HM_LIB}/nam/list.gpssol whitelist.dat || exit 1
+       Merge_VARBC_GNSS || exit 1
+       cp VARBC.cycle.out $ARCHIVE/.
+       mv VARBC.cycle.out VARBC.cycle
+       cd -
 
      else
-       cp $VARBC_dir0/VARBC.cycle $WRK/VARBC.cycle
+       if [ -s $VARBC_dir0/VARBC.cycle ]; then
+         cp $VARBC_dir0/VARBC.cycle $WRK/VARBC.cycle
+       else
+         cp $VARBC_dir0/VARBC.cycle.$HH $WRK/VARBC.cycle
+       fi
      fi
-
    fi 
 
 fi

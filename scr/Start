@@ -86,7 +86,7 @@ if [ "$CLEAN" != false ]; then
 #  create progress log files
    cat << EOD > $HM_WD/progress.log
 DTG=$DTG export DTG
-DTGBEG=$DTG
+DTGBEG=${DTGBEG-$DTG}
 EOD
 fi  # end if-test on CLEAN
 if [ "$CLEAN" != false -o ! -s $HM_WD/progressPP.log ]

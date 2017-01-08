@@ -22,6 +22,7 @@ NUMVAR=$( grep INBOBS log"${DAT}"_"${DATYPE}".dat | tail -1 | perl -pe 's/(.*)( 
 echo 'OBS:', "$NUMVAR", 'LIMOBS', $NLIM 
 
 if [ "$NUMVAR" -lt $NLIM ];then
-  echo "WARNING: no ${DATYPE} da, too few obs!"
+  echo "WARNING: no ${DATYPE} da, too few observations in Bator!"
   echo '1' > "$SFILE"
+  echo $( date +"%Y-%m-%d %T" ) DTG=${DTG}: no ${DATYPE} da, too few observations in Bator! >> $HM_DATA/severe_warnings.txt
 fi

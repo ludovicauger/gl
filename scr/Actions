@@ -25,6 +25,12 @@ case ${1?"no action specified"} in
          [ -r $HM_WD/progress.log ] || abort '"continue"' needs but cannot read $HM_WD/progress.log.
          . $HM_WD/progress.log
          CLEAN=false; export CLEAN
+	 # if DTG was given on command line it overrides that from progress.log
+	 if [ ${DTG_CLA-$DTG} -ne $DTG ]; then
+	     DTG=$DTG_CLA
+	     CLEAN=true    # make sure progress.log is recreated
+	     export DTGBEG=${DTGBEG-$DTG}   # should be kept
+	 fi
       fi
       say using $Start to start an experiment.
       if [ "$2" ]
@@ -42,7 +48,12 @@ case ${1?"no action specified"} in
       else
 
          if [ $1 = install ] || [ $1 = Install ] || [ $1 = testbed ] || [ $1 = mitraillette ]; then
-            DTG=2008061600
+            if [ -r $HM_WD/progress.log ] ; then
+              . $HM_WD/progress.log
+              CLEAN=false; export CLEAN
+            else
+              DTG=2008061600
+            fi 
 
             if [ $1 = testbed ] ; then
                # Run HARMONIE testbed

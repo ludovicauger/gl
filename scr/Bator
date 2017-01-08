@@ -9,7 +9,16 @@ Workdir "$WDIR"
 
 trap "Trapbody $WDIR ; exit 1" 0
 
+## In case of shared workload
+me=${1-1}
+num=${2-1}
+echo "I am number $me out of $num worker(s) for Bator"
+
+# Working directory Bator
 d_BATOR=$WRK/$WDIR
+
+#Input directory for radar data
+RADARTMP=$WRK/radardata
 
 
 #------------------------------------------------------------------
@@ -63,11 +72,11 @@ cp "${HM_LIB}"/nam/LISTE_LOC ./LISTE_LOC || \
 # White list for GPS
 ln -sf "${HM_LIB}"/nam/list.gpssol list_gpssol
 
-"$BINDIR"/domain_prop_grib_api "$CLIMDIR"/m"$MM" -f -LOW_LEFT > "$WRK"/foo$$ || exit
-export LON1=$( tail -2 "$WRK"/foo$$ | head -1 | sed 's/ //g' )
-export LAT1=$( tail -1 "$WRK"/foo$$ | head -1 | sed 's/ //g' )
-
-rm -f "$WRK"/foo$$
+tmp=$WRK/foo${me}_$$
+$BINDIR/domain_prop_grib_api $CLIMDIR/m$MM -f -LOW_LEFT > $tmp || exit
+export LON1=$( tail -2 $tmp | head -1 | sed 's/ //g' )
+export LAT1=$( tail -1 $tmp | head -1 | sed 's/ //g' )
+rm -f $tmp
 
 lamflag_namelist () {
 
@@ -266,7 +275,7 @@ EOF
 # Check if radar data is available
 if [ "$RADAR_OBS" = 1 ] ; then
   RADAR=''
-  for F in $( ls -1 "$WRK"/radardata/ ) ; do
+  for F in $( ls -1 "$RADARTMP" ) ; do
     R=$( echo "$F" | cut -d "_" -f1 ) 
     echo $RADAR | grep -q "$R" || RADAR="$RADAR $R"
   done
@@ -281,7 +290,7 @@ fi
 # Check bufrtables
 Link_bufrtables
 
-
+nbase=0
 if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
 
   #--- get args
@@ -290,10 +299,13 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
   echo "ODB Dir: $d_DB"
 
   #-- recreate top odb dir
-  RecreateDir "${d_DB}"
+###  RecreateDir "${d_DB}"
+  [ -d $d_DB ] || mkdir -p $d_DB
 
   #-- create ECMA ODB sub-bases with batodb
   for base in ${types_BASE}; do
+   if [ $(( nbase % num )) -eq $(( me - 1 )) ]; then
+    echo "-----> Worker $me doing VAR base '$base'"
     #--- ODB settings for batodb
     export ODB_CMA=ECMA
     export ODB_SRCPATH_ECMA=${d_DB}/ECMA.${base}
@@ -305,9 +317,9 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
     export BATOR_NBPOOL=${NPOOLS}
 
     #--- prepare db dir
-    RecreateDir "${d_DB}"/ECMA."${base}"   
+    RecreateDir "${d_DB}/ECMA.${base}"   
     #-- create IOASSIGN file for the given sub-base
-    cd "${d_DB}"/ECMA."${base}"
+    cd ${d_DB}/ECMA.${base}
     export ODB_IOASSIGN_MAXPROC=${NPOOLS}
     if [[ ${BATOR_NBPOOL} -lt 32 ]] || [[ $ODB_IO_METHOD -eq 4 ]] ; then
       IOBUF=8m
@@ -378,8 +390,9 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
         # Scatterometer
         if [ "$SCATT_OBS" -eq 1 ]; then
           echo "ascat    BUFR     ascat            ${YMD} ${HH}">>refdata
-          ln -sf "$WRK"/oulan/ascat ./BUFR.ascat
+          #ln -sf "$WRK"/oulan/ascat ./BUFR.ascat
           cp "${HM_LIB}"/nam/param_bator.cfg ./param.cfg
+          ln -sf $OBDIR/ascat$DTG ./BUFR.ascat
         fi
       elif [ "$base" = sevb ] ; then
        # Seviri                                                                                                                     
@@ -401,15 +414,17 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
         # AMSU-A
         if [ "$AMSUA_OBS" -eq 1 ]; then
           echo "amsua    BUFR     amsua            ${YMD} ${HH}">>refdata
-          ln -sf "$WRK"/oulan/amsua ./BUFR.amsua
+##          ln -sf "$WRK"/oulan/amsua ./BUFR.amsua
           cp "${HM_LIB}"/nam/param_bator.cfg.amsua."${ATOVS_SOURCE}" ./param.cfg
+          ln -sf $OBDIR/amsua$DTG ./BUFR.amsua
         fi
       elif [ "$base" = amsub ] ; then
         # AMSU-B
         if [ "$AMSUB_OBS" -eq 1 ]; then
           echo "amsub    BUFR     amsub            ${YMD} ${HH}">>refdata
-          ln -sf "$WRK"/oulan/amsub ./BUFR.amsub
+##          ln -sf "$WRK"/oulan/amsub ./BUFR.amsub
           cp "${HM_LIB}"/nam/param_bator.cfg.amsub."${ATOVS_SOURCE}" ./param.cfg
+          ln -sf $OBDIR/amsub$DTG ./BUFR.amsub
         fi
       elif [ $base = "atms" ] ; then
         # ATMS
@@ -422,19 +437,20 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
       elif [ "$base" = iasi  ] ; then
         if [ "$IASI_OBS" -eq 1 ]; then
           echo "iasi     BUFR     iasi             ${YMD} ${HH}">>refdata
-          ln -sf "$WRK"/oulan/iasi ./BUFR.iasi
+##          ln -sf "$WRK"/oulan/iasi ./BUFR.iasi
           ln -sf "${HM_SAT_CONST}"/iasichannels ./iasichannels
           cp "${HM_LIB}"/nam/param_bator.cfg."${IASI_SOURCE}" ./param.cfg
+          ln -sf $OBDIR/iasi$DTG ./BUFR.iasi
         fi
       elif [ "$base" = radarv  ] ; then
         if [ "$RADAR_OBS" -eq 1 ]; then
           cp "${HM_LIB}"/nam/param_bator.cfg.radarv ./param.cfg
           echo -e "\n\n\n Radar\n\n\n"
           for R in $RADAR ; do
-            FV=$( find "$WRK"/radardata -name "*${R}_vr.bfr" ) 
-            FR=$( find "$WRK"/radardata -name "*${R}_zh.bfr" ) 
-            H5V=$( find "$WRK"/radardata -name "*${R}_vr.h5" )  
-            H5R=$( find "$WRK"/radardata -name "*${R}_zh.h5" )  
+            FV=$( find "$RADARTMP" -name "*${R}_vr.bfr" ) 
+            FR=$( find "$RADARTMP" -name "*${R}_zh.bfr" ) 
+            H5V=$( find "$RADARTMP" -name "*${R}_vr.h5" )  
+            H5R=$( find "$RADARTMP" -name "*${R}_zh.h5" )  
             echo "Checking for $FV"
             if [ -e "$FV" ]; then
               echo "${R}vr  BUFR     radarv           ${YMD} ${HH}">>refdata
@@ -543,7 +559,8 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
     fi
 
     rm -f ficdate
-
+   fi
+   nbase=$(( nbase + 1 ))
   done
 
   if [ "$BATOR_LAMFLAG" -ne 1 ];then
@@ -582,10 +599,13 @@ if [ "$ANASURF" != "none" ] ; then
 
     #-- recreate top odb dir
     echo d_DB "$d_DB"
-    RecreateDir "${d_DB}"
+###    RecreateDir "${d_DB}"
+    [ -d $d_DB ] || mkdir -p $d_DB
 
     #-- create ECMA ODB sub-bases with batodb
     for base in ${types_BASE_can}; do
+     if [ $(( nbase % num )) -eq $(( me - 1 )) ]; then
+      echo "-----> Worker $me doing CAN base '$base'"
       #--- ODB settings for batodb
       export BATOR_NBSLOT=1
       export ODB_CMA=ECMA
@@ -614,9 +634,9 @@ if [ "$ANASURF" != "none" ] ; then
       export BATOR_NBPOOL=${NPOOLS_CANARI}
 
       #--- prepare db dir
-      RecreateDir "${d_DB}"/ECMA."${base}"   
+      RecreateDir "${d_DB}/ECMA.${base}"   
       #-- create IOASSIGN file for the given sub-base
-      cd "${d_DB}"/ECMA."${base}"
+      cd ${d_DB}/ECMA.${base}
       export ODB_IOASSIGN_MAXPROC=${NPOOLS_CANARI}
       if [[ ${BATOR_NBPOOL} -lt 32 ]] || [[ $ODB_IO_METHOD -eq 4 ]] ; then
         IOBUF=8m
@@ -697,6 +717,8 @@ if [ "$ANASURF" != "none" ] ; then
          Check_avail_obs "${YMD}${HH}" can "$NPOOLS_CANARI"
       fi
 
+     fi
+     nbase=$(( nbase + 1 ))
     done
   done
 fi 

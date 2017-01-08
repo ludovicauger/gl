@@ -36,6 +36,8 @@ edit DTGBEG $ENV{DTGBEG}
 edit DTGEND $ENV{DTGEND}
 edit FORCE_BUILD ""
 edit LBCN 0
+edit StartDate $ENV{StartDate}
+edit StartHour $ENV{StartHour}
 
 if ( $ENV{SCHEDULER} eq 'ECFLOW' )
  edit ECF_HOME $ENV{JOBOUTDIR}
@@ -61,7 +63,7 @@ endif
       trigger ( InitRun == complete )
 
       family Hour
-         repeat integer HH &Env('FirstHour','min') 23 &Env('FCINT','min') # but skip head and tail:
+         repeat enumerated HH &Env('HH_LIST','union')
          trigger ( ../Build == complete )
          complete ( ( ( ../MakeCycleInput:YMD <= $ENV{StartDate} ) and \
                                     ( Hour:HH <  $ENV{StartHour} ) ) or \
@@ -73,7 +75,6 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
   if( $ENV{ENSMSELX} =~ /@EEE@\b/ and '@EEE@' ne '-1' )
          family Mbr@EEE@
             trigger ( Prepare_cycle == complete )
-            complete ( (../../Hour:HH + 24 - $ENV{BeginHour}) % &Env('FCINT','@EEE@') )
             edit ENSMBR @EEE@
             task Prepare_cycle
          endfamily
@@ -86,31 +87,35 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
   if( $ENV{ENSMSELX} =~ /@EEE@\b/ )
     if( '@EEE@' ne '-1' )
             family Mbr@EEE@
-               complete ( (../../../Hour:HH + 24 - $ENV{BeginHour}) % &Env('FCINT','@EEE@') )
-endif
+    endif
                edit ENSMBR @EEE@
                family PGD
                   complete [ &Env('SURFACE','@EEE@') ne 'surfex' ]
-               task Prepare_pgd_lfi
-               task Prepare_pgd_fa
-            endfamily # PGD
-            task Climate
-               trigger ( PGD == complete )
-            task ExtractBDclim
+                  task Prepare_pgd_lfi
+                  task Prepare_pgd_fa
+ifeq($ENV{ANAATMO},4DVAR)
+                  task Prepare_pgd_lfi_Lowres
+                  task Prepare_pgd_fa_Lowres
+endif
+               endfamily # PGD
+               task Climate
+                  trigger ( PGD == complete )
+               task ExtractBDclim
                   complete [ $ENV{HOST_MODEL} eq 'hir' or $ENV{HOST_MODEL} eq 'ifs' or $ENV{COMPCENTRE} ne 'ECMWF' ]
     if( &Env('ANAATMO','@EEE@') eq '4DVAR' )
                task ClimateLowres
-endif
+                  trigger ( PGD == complete )
+    endif
     if( '@EEE@' ne '-1' )
             endfamily
-endif
-endif
+    endif
+  endif
 endloop
          endfamily # Climate
 
       endfamily # Cycle
 
-         task CollectLogs
+      task CollectLogs
          trigger ( Cycle == aborted or Cycle == complete )
          edit ENVT 'FROM=MakeCycleInput'
 
