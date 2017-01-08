@@ -79,6 +79,7 @@
 !
 !*      4.0  EXTRAPOLATION BELOW THE LOWEST MODEL LEVEL
 !
+!$omp parallel do private(jhor,tstar,zpfn,alsint,fisdvg,alfa,tzero,tplat,tzprim)
       DO JHOR=1,nlon*nlat
 !
 !*        4.1 EXTRACT SURFACE TEMPERATURE
@@ -126,11 +127,13 @@
          ENDIF
 !
       end do
+!$omp end parallel do
 !
 !-------------------------------------------------------------------
 !
 !       5.0 INTERPOLATION BETWEEN TWO MODEL LEVELS
 !
+!$omp parallel do private(jlev,jhor,zpfm,zpf0)
       DO JLEV=2,NLEV
 !
          DO JHOR=1,nlon*nlat
@@ -156,6 +159,7 @@
          end do
 !
       end do
+!$omp end parallel do
 !
 !---------------------------------------------------------------------
 !

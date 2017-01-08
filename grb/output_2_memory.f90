@@ -13,7 +13,8 @@ SUBROUTINE output_2_memory(allfld,nreadkey,outgeo)
  USE griblist, ONLY : glist,mem,clear_gribhead, &
                       allocate_gribhead,maxkey, &
                       print_gribkey,maxkey
- USE namelist_control, ONLY : readkey,output_type,maxfl
+ USE namelist_control, ONLY : readkey,output_type,& 
+                              maxfl,printlev
 
  IMPLICIT NONE
 
@@ -65,10 +66,12 @@ SUBROUTINE output_2_memory(allfld,nreadkey,outgeo)
    mem%key(i) = readkey(i+1-j)
    mem%key(i)%pos = i
  ENDDO
- DO i=1,k
+ IF ( printlev > 0 ) THEN
+  DO i=1,k
    txt = mem%key(i)%name // '>'
    CALL print_gribkey(txt,mem%key(i))
- ENDDO
+  ENDDO
+ ENDIF
 
  IF ( append ) THEN
 

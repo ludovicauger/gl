@@ -317,7 +317,7 @@ PROGRAM gl
          CALL init_naminterp
   
          n = n + 1
-         WRITE(6,*)'Read namelist number',n
+         IF ( printlev > 0 ) WRITE(6,*)'Read namelist number',n
          READ(nunit,naminterp,IOSTAT=iret)
          IF (iret /= 0 ) EXIT NAM_LOOP
 

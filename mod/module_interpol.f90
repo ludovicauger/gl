@@ -949,6 +949,7 @@ MODULE interpol
 
     inside => inside_0
 
+!$omp parallel do private(i,j)
     DO j=1,olat
        DO i=1,olon
           IF (inside(i,j)) THEN
@@ -958,6 +959,7 @@ MODULE interpol
           ENDIF
        ENDDO
     ENDDO
+!$omp end parallel do
 
  CASE(1)
 

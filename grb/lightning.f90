@@ -74,7 +74,6 @@ SUBROUTINE lightning(par_ind,nreadkey,readkey,geo,allfld)
  !
 
  ppp = 201
- write(*,*) "Lightning: column integral of ppp = ",ppp
  CALL get_column_integral(ppp,nreadkey,readkey,geo,allfld,vintg)
  
  DO jy = 1,geo%nlat

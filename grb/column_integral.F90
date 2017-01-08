@@ -11,7 +11,7 @@ SUBROUTINE column_integral(par_ind,nreadkey,readkey,geo,allfld)
  USE glkind, ONLY: jpim,jprb
  USE typez,            ONLY : geometry,gribkey
  USE griblist,         ONLY : glist,soft_check_key,maxkey
- USE konstants, ONLY : gravit
+ USE konstants, ONLY : gravit,ps
 
  IMPLICIT NONE
 
@@ -26,7 +26,7 @@ SUBROUTINE column_integral(par_ind,nreadkey,readkey,geo,allfld)
 
  REAL(KIND=jprb) :: dafull, dbfull
 
- REAL(KIND=jprb)    ::  ps(geo%nlon,geo%nlat),              &
+ REAL(KIND=jprb)    :: &
                      param(geo%nlon,geo%nlat,geo%nlev),     &
                          t(geo%nlon,geo%nlat,geo%nlev),     &
                         dp(geo%nlon,geo%nlat,geo%nlev),     &
@@ -56,17 +56,6 @@ SUBROUTINE column_integral(par_ind,nreadkey,readkey,geo,allfld)
     t(:,:,i) = allfld(:,:,key%pos)
 
  ENDDO
-
- !
- ! Copy surface pressure
- !
-
- key%ppp = 001
- key%lll = 000
- key%ttt = 105
-  
- CALL soft_check_key(key,readkey,nreadkey)
- ps = allfld(:,:,key%pos)
 
  do jk = 1,geo%nlev
     dafull = (glist%ahalf(jk+1) - glist%ahalf(jk))

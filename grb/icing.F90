@@ -12,8 +12,9 @@ SUBROUTINE icing(par_ind,nreadkey,readkey,geo,allfld)
 
  USE glkind, ONLY: jpim,jprb
  USE typez,            ONLY : geometry,gribkey
- USE griblist,         ONLY : glist,soft_check_key,maxkey
+ USE griblist,         ONLY : soft_check_key,maxkey
  USE namelist_control, ONLY : rmisval
+ USE konstants,        ONLY : pfull
 
  IMPLICIT NONE
 
@@ -26,9 +27,7 @@ SUBROUTINE icing(par_ind,nreadkey,readkey,geo,allfld)
  ! Local
  INTEGER(KIND=jpim) :: i,jx,jy,jk
 
- REAL(KIND=jprb) :: afull, bfull
-
- REAL(KIND=jprb)    ::  ps(geo%nlon,geo%nlat),              &
+ REAL(KIND=jprb)    :: &
                        lwc(geo%nlon,geo%nlat,geo%nlev),     &
                          t(geo%nlon,geo%nlat,geo%nlev),     &
                       fact(geo%nlon,geo%nlat,geo%nlev),     &
@@ -63,21 +62,9 @@ SUBROUTINE icing(par_ind,nreadkey,readkey,geo,allfld)
 
  ENDDO
 
- !
- ! Copy surface pressure
- !
-
- key%ppp = 001
- key%lll = 000
- key%ttt = 105
-  
- CALL soft_check_key(key,readkey,nreadkey)
- ps = allfld(:,:,key%pos)
 
  do jk = 1,geo%nlev
-    afull = (glist%ahalf(jk+1) + glist%ahalf(jk))/2._jprb
-    bfull = (glist%bhalf(jk+1) + glist%bhalf(jk))/2._jprb
-    rho(:,:,jk) = (afull+bfull*ps(:,:))/(t(:,:,jk) * 287._jprb)
+    rho(:,:,jk) = pfull(:,:,jk)/(t(:,:,jk) * 287._jprb)
  enddo
 
  lwc(:,:,:) = lwc(:,:,:) * rho(:,:,:) * 1000._jprb * fact(:,:,:)

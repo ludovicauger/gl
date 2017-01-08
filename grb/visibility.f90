@@ -6,7 +6,8 @@ SUBROUTINE prep_visibility(par_ind,nreadkey,readkey,geo,allfld)
 
  USE glkind, ONLY: jpim,jprb
  USE typez,            ONLY : geometry,gribkey
- USE griblist,         ONLY : glist,soft_check_key,maxkey
+ USE griblist,         ONLY : soft_check_key
+ USE konstants,        ONLY : pfull
 
  IMPLICIT NONE
 
@@ -16,8 +17,6 @@ SUBROUTINE prep_visibility(par_ind,nreadkey,readkey,geo,allfld)
  TYPE(geometry),     INTENT(IN   ) :: geo
  REAL(KIND=jprb),    TARGET,    INTENT(INOUT) :: allfld(geo%nlon,geo%nlat,nreadkey)
 
- INTEGER(KIND=jpim) :: jk
- REAL(KIND=jprb) :: afull, bfull
  TYPE(gribkey)  :: key
 
  REAL(KIND=jprb) ::  &
@@ -26,13 +25,10 @@ SUBROUTINE prep_visibility(par_ind,nreadkey,readkey,geo,allfld)
     rain(geo%nlon,geo%nlat), &
     snow(geo%nlon,geo%nlat), &
    graup(geo%nlon,geo%nlat), &
-       t(geo%nlon,geo%nlat), &
-     t2m(geo%nlon,geo%nlat), &
      rh2m(geo%nlon,geo%nlat), &
-  frland(geo%nlon,geo%nlat), &
-      pf(geo%nlon,geo%nlat), &
      vis(geo%nlon,geo%nlat)
 
+ REAL(KIND=jprb), POINTER :: t2m(:,:),frland(:,:),t(:,:)
  !
 
  write(*,*)'in to visibility, ppp= ',readkey(par_ind)%ppp
@@ -67,13 +63,13 @@ SUBROUTINE prep_visibility(par_ind,nreadkey,readkey,geo,allfld)
 
  key%ppp = 11
  CALL soft_check_key(key,readkey,nreadkey)
- t(:,:) = allfld(:,:,key%pos)
+ t => allfld(:,:,key%pos)
 
  key%ppp = 11
  key%ttt = 105
  key%lll = 2
  CALL soft_check_key(key,readkey,nreadkey)
- t2m(:,:) = allfld(:,:,key%pos)
+ t2m => allfld(:,:,key%pos)
 
  key%ppp = 52
  key%ttt = 105
@@ -85,30 +81,17 @@ SUBROUTINE prep_visibility(par_ind,nreadkey,readkey,geo,allfld)
  key%ttt = 105
  key%lll = 0
  CALL soft_check_key(key,readkey,nreadkey)
- frland(:,:) = allfld(:,:,key%pos)
-
- !
- ! Copy surface pressure
- !
-
- key%ppp = 001
- key%lll = 000
- key%ttt = 105
-  
- CALL soft_check_key(key,readkey,nreadkey)
- pf = allfld(:,:,key%pos)
-
- jk = geo%nlev
- afull = 0.5_jprb*(glist%ahalf(jk) + glist%ahalf(jk+1))
- bfull = 0.5_jprb*(glist%bhalf(jk) + glist%bhalf(jk+1))
- pf(:,:) = afull+bfull*pf(:,:)
+ frland => allfld(:,:,key%pos)
 
  CALL visibility(geo%projection,geo%nlon,geo%nlat,geo%west,geo%south,    &
                  geo%projlon,geo%projlat,geo%projlat2,geo%polon,geo%polat, &
                  geo%dlon,geo%dlat, &
-                 cw,ci,rain,snow,graup,t,t2m,rh2m,frland,pf,vis)
+                 cw,ci,rain,snow,graup,t,t2m,rh2m,frland, &
+                 pfull(:,:,geo%nlev),vis)
 
  IF(readkey(par_ind)%ppp == 20) allfld(:,:,par_ind) = vis(:,:)
+
+ NULLIFY(t,t2m,frland)
 
  RETURN
 
