@@ -159,6 +159,7 @@ TYPE TempOmm
 END TYPE TempOmm
 ! -- end of structures for TempOmm
 
+
 #include "sortscatidx.intfb.h"
 
 CONTAINS
@@ -202,7 +203,7 @@ SUBROUTINE ExpandBufrFile(filename,kobs,kw,kfic,err)
   INTEGER(KIND=jpim),INTENT(IN)    :: kfic
   INTEGER(KIND=jpib),INTENT(INOUT) :: kw
   INTEGER(KIND=jpim),DIMENSION(50) :: iterr
-  INTEGER(KIND=jpim)               :: kpreviousobs
+  INTEGER(KIND=jpim)               :: kpreviousobs,FicNumber
   INTEGER(KIND=jpib)               :: kpreviousw
   INTEGER(KIND=jpim)               :: iret, iword, nulbufr, kel, kerrcount, kerrtype, NoConfig
   REAL(KIND=jprb)                  :: zhook_handle
@@ -215,6 +216,7 @@ SUBROUTINE ExpandBufrFile(filename,kobs,kw,kfic,err)
   kpreviousobs = kobs
   kpreviousw   = kw
   NoConfig     = 1
+  FicNumber    = 0
 
   IF (lhook) CALL dr_hook('ExpandBufrFile',0,zhook_handle)
 
@@ -248,6 +250,7 @@ SUBROUTINE ExpandBufrFile(filename,kobs,kw,kfic,err)
                   & kel,cnames,cunits,jwork,values,cvals,iret)
         IF (iret == 0) THEN
           CALL busel(ktdlen,ktdlst,ktdexl,ktdexp,iret)
+          FicNumber = FicNumber + 1
           CALL ControlBufrType(NoConfig,iret)
           IF (iret == 0) THEN
             SELECT CASE (tconfig(NoConfig)%ssensor)
@@ -340,7 +343,6 @@ SUBROUTINE ExpandBufrFile(filename,kobs,kw,kfic,err)
             CASE ('temp')
               CALL temp(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
             CASE ('temptac')
-              WRITE(batout,'(">>>>>  INFO : Calling temptac")')
               CALL temptac(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
             CASE ('PilotPa')
               CALL PilotPa(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
@@ -355,7 +357,8 @@ SUBROUTINE ExpandBufrFile(filename,kobs,kw,kfic,err)
             END SELECT
           ELSE
             kerrtype = kerrtype + 1
-            print *,"     WARNING - template inconnu : ",ktdlst(1:ktdlen)
+            WRITE(batout,'("* WARNING - BATOR : template inconnu pour fichier N. ",I6)') FicNumber
+            print *, ktdlst(1:ktdlen)
           ENDIF
         ELSE
           kerrcount = kerrcount + 1
@@ -835,7 +838,7 @@ END FUNCTION Ew
 ! Author              | D. PUECH (CNRM/GMAP/OBS)
 ! Creation Date       | 01/06/2004
 !--------------------------------------------------------------------------------------------------
-! Description : ancienne routine de d�codage des AMSUA Aqua (couplage avec les AIRS)
+! Description : ancienne routine de decodage des AMSUA Aqua (couplage avec les AIRS)
 !--------------------------------------------------------------------------------------------------
 ! History :
 !           14/08/2009 F. Guillaume (CNRM/GMAP/OBS) : remise en forme de la subroutine
@@ -1478,7 +1481,7 @@ END SUBROUTINE amsua
 !--------------------------------------------------------------------------------------------------
 ! History :
 !           14/08/2009 F. Guillaume (CNRM/GMAP/OBS) : remise en forme de la subroutine et adaptation
-!                                                     du mode de s�lection des Foc et Scl.
+!                                                     du mode de selection des Foc et Scl.
 !           04/09/2013 LF. Meunier (CNRM/GMAP/OBS) : Ajout d'un controle sur l'altitude station
 !**************************************************************************************************
 SUBROUTINE Airs(kobs,kw,kel,kfic,tconfig,iterr)
@@ -1799,8 +1802,8 @@ END SUBROUTINE Geowind
 !                                                     et odb.
 !           01/04/2007 P. MOLL  (CNRM/GMAP/OBS)     : ajout controle angle zenithal et tb
 !           18/08/2009 F. Guillaume (CNRM/GMAP/OBS) : remise en forme de la subroutine.
-!           26/06/2012 F. Guillaume (CNRM/GMAP/OBS) : preparation pour les donn�es GOES.
-!           04/09/2013 LF. Meunier (CNRM/GMAP/OBS) : Ajout d'un controle sur l'altitude station
+!           26/06/2012 F. Guillaume (CNRM/GMAP/OBS) : preparation pour les donnees GOES.
+!           04/09/2013 LF. Meunier (CNRM/GMAP/OBS)  : Ajout d'un controle sur l'altitude station
 !**************************************************************************************************
 SUBROUTINE Sev(kobs,kw,kel,kfic,tconfig,iterr)
 
@@ -2315,7 +2318,7 @@ END SUBROUTINE Kuscat
 !           11/12/2007 P. POLI : Throw out profiles with confidence < 100%
 !           05/06/2008 P. POLI : Adaptations for METOP GRAS
 !           18/08/2009 F. Guillaume (CNRM/GMAP/OBS) : remise en forme de la subroutine.
-!           30/03/2010 N. SAINT-RAMOND : correctif dans le test de code qualit�
+!           30/03/2010 N. SAINT-RAMOND : correctif dans le test de code qualite
 !           28/11/2011 F. Guillaume : remise en forme + correctif sur la prise en compte des
 !                                     temperature + correctifs sur calculs dn/dz et d2n/dz2
 !**************************************************************************************************
@@ -3182,12 +3185,12 @@ END SUBROUTINE Ascat
 !--------------------------------------------------------------------------------------------------
 ! History :
 !           01/02/2007 T. MONTMERLE (CNRM/GMAP/OBS)
-!           01/05/2007 D. PUECH (CNRM/GMAP/OBS) : reecriture � la norme Bator
+!           01/05/2007 D. PUECH (CNRM/GMAP/OBS) : reecriture a la norme Bator
 !           01/07/2007 F. GUILLAUME : correctif
 !           01/10/2007 F. GUILLAUME : prise en compte des nouvelles tables BUFR de la DSO
 !           01/02/2008 C. FACCANI : ajout de l'azimuth dans ztwag
 !           01/06/2008 F. GUILLAUME : prise en compte du nouveau format BUFR (subset)
-!           20/08/2009 F. GUILLAUME : preparation � la remise en forme de la subroutine
+!           20/08/2009 F. GUILLAUME : preparation a la remise en forme de la subroutine
 !           25/05/2010 E. WATTRELOT : correctif sensibilite des radars
 !           18/06/2010 F. Guillaume : call to ABOR1() instead using STOP
 !           18/01/2011 R. EL KHATIB : Radar sampling controlled by namelist
@@ -6958,11 +6961,16 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
     IF (l_radome) i_cod = 16
     IF (l_ship) i_cod   = i_cod + 10
 
-! --- recuperation de l'altitude
+! --- recuperation de l'altitude (baro en priorite)
     valt = rabso
     IF (tconfig%iindice(007030) /= -1) THEN
       IF (values(j*kel+tconfig%iindice(007030)) /= rabsi) THEN
         valt = values(j*kel+tconfig%iindice(007030))
+      ENDIF
+    ENDIF
+    IF (tconfig%iindice(007031) /= -1) THEN
+      IF (values(j*kel+tconfig%iindice(007031)) /= rabsi) THEN
+        valt = values(j*kel+tconfig%iindice(007031))
       ENDIF
     ENDIF
 
@@ -7514,8 +7522,8 @@ SUBROUTINE amdar(kobs,kw,kel,kfic,tconfig,iterr)
 ! --- recuperation et controle de T et TD
     T2m = rabso
     Td  = rabso
-    IF (values(j*kel+tconfig%iindice(012192))/=rabsi) THEN
-      T2m = values(j*kel+tconfig%iindice(012192))
+    IF (values(j*kel+tconfig%iindice(012001))/=rabsi) THEN
+      T2m = values(j*kel+tconfig%iindice(012001))
       kw = kw + 1
       zwagon(kw,1) = 2
       zwagon(kw,2) = Pres
@@ -7527,7 +7535,7 @@ SUBROUTINE amdar(kobs,kw,kel,kfic,tconfig,iterr)
       Td  = values(j*kel+tconfig%iindice(012194))
     ENDIF
 !FGFG
-!print *, "T : ",j*kel+tconfig%iindice(012192)," = ",T2m
+!print *, "T : ",j*kel+tconfig%iindice(012001)," = ",T2m
 !print *, "Td : ",j*kel+tconfig%iindice(012194)," = ",Td
 !FGFG
 
@@ -7678,8 +7686,8 @@ SUBROUTINE airep(kobs,kw,kel,kfic,tconfig,iterr)
 
 ! --- recuperation et controle de T et TD
     T2m = rabso
-    IF (values(j*kel+tconfig%iindice(012192))/=rabsi) THEN
-      T2m = values(j*kel+tconfig%iindice(012192))
+    IF (values(j*kel+tconfig%iindice(012001))/=rabsi) THEN
+      T2m = values(j*kel+tconfig%iindice(012001))
       kw = kw + 1
       zwagon(kw,1) = 2
       zwagon(kw,2) = Pres
@@ -7693,7 +7701,7 @@ SUBROUTINE airep(kobs,kw,kel,kfic,tconfig,iterr)
       Td  = values(j*kel+tconfig%iindice(012194))
     ENDIF
 !FGFG
-!print *, "T : ",j*kel+tconfig%iindice(012192)," = ",T2m
+!print *, "T : ",j*kel+tconfig%iindice(012001)," = ",T2m
 !print *, "Td : ",j*kel+tconfig%iindice(012194)," = ",Td
 !FGFG
 
@@ -8841,7 +8849,7 @@ SUBROUTINE BuoyOmm(kobs,kw,kel,kfic,tconfig,iterr)
     ENDIF
 
 !FGFG
-!print *, "T : ",j*kel+tconfig%iindice(012192)," = ",T2m
+!print *, "T : ",j*kel+tconfig%iindice(012001)," = ",T2m
 !print *, "Td : ",j*kel+tconfig%iindice(012194)," = ",Td
 !FGFG
 ! --- calcul de l'humidite a 2m
@@ -9354,7 +9362,7 @@ SUBROUTINE Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,
       SELECT CASE (Ksec1(7))
       CASE (1,4,101,109)
         Message%Head%STypeMessage = SousTypeMessage(1)
-      CASE (2,5,111)
+      CASE (2,5,102,111)
         Message%Head%STypeMessage = SousTypeMessage(2)
       CASE (3,6)
         Message%Head%STypeMessage = SousTypeMessage(3)
@@ -10254,7 +10262,7 @@ SUBROUTINE Metar(kobs,kw,kel,kfic,tconfig,iterr)
 
 
 !FGFG
-!print *, "T : ",j*kel+tconfig%iindice(012192)," = ",T2m
+!print *, "T : ",j*kel+tconfig%iindice(012001)," = ",T2m
 !print *, "Td : ",j*kel+tconfig%iindice(012194)," = ",Td
 !FGFG
 ! --- calcul de l'humidite a 2m
@@ -10606,7 +10614,7 @@ SUBROUTINE Moored(kobs,kw,kel,kfic,tconfig,iterr)
     ENDIF
 
 !FGFG
-!print *, "T : ",j*kel+tconfig%iindice(012192)," = ",T2m
+!print *, "T : ",j*kel+tconfig%iindice(012001)," = ",T2m
 !print *, "Td : ",j*kel+tconfig%iindice(012194)," = ",Td
 !FGFG
 ! --- calcul de l'humidite a 2m
@@ -10782,7 +10790,7 @@ SUBROUTINE Buoytac(kobs,kw,kel,kfic,tconfig,iterr)
     ENDIF
 
 !FGFG
-!print *, "T : ",j*kel+tconfig%iindice(012192)," = ",T2m
+!print *, "T : ",j*kel+tconfig%iindice(012001)," = ",T2m
 !print *, "Td : ",j*kel+tconfig%iindice(012194)," = ",Td
 !FGFG
 ! --- calcul de l'humidite a 2m
