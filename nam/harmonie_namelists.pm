@@ -3015,7 +3015,7 @@ NADIRS=>{
    'LPILOT'      =>  '.TRUE.,',
    'LAMDAR'      =>  '.TRUE.,',
    'LAIREP'      =>  '.TRUE.,',
-   'LACAR'       =>  '.FALSE.,',
+   'LACAR'       =>  '.TRUE.,',
    'LEUROPROFIL' =>  '.FALSE.,',
    'LRH2Q'       =>  '.TRUE.,',
  },
