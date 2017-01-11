@@ -95,10 +95,19 @@ INTEGER                          :: INPTS
 INTEGER                          :: ISCAN          ! number of points to scan
 INTEGER, DIMENSION(:), ALLOCATABLE :: IINDEX       ! list of index to scan
 INTEGER                            :: IHALO        ! halo available
+!ek_beg
+INTEGER, PARAMETER :: NBOX=10 ! Number of boxes to divide the whole area
+INTEGER :: JBOX, JJBOX ! Loop indexes for boxes
+REAL :: ZXMIN, ZXMAX, ZYMIN, ZYMAX ! Boundaries of the area
+REAL :: ZDX, ZDY ! size of boxes
+REAL, DIMENSION(:), ALLOCATABLE :: ZXBOX, ZYBOX ! Boundaries of boxes
+REAL :: ZXBOXPLUS, ZXBOXMINUS, ZYBOXPLUS, ZYBOXMINUS ! Additional boundaries
+!ek_end
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
 IF (LHOOK) CALL DR_HOOK('INTERPOL_NPTS',0,ZHOOK_HANDLE)
+
 IL = SIZE(PFIELD,1)
 !
  CALL GET_INTERP_HALO(HPROGRAM,CGRID,IHALO)
@@ -117,7 +126,6 @@ IF (.NOT.ASSOCIATED(NNEAR)) THEN
 ENDIF
 !
 DO JL=1,IL
-
   IF (KCODE(JL)/=0) CYCLE
 
   ZNDIST (1:KNPTS) = 1.E20
@@ -177,16 +185,179 @@ DO JL=1,IL
   !
   PFIELD(JL,:) = 0.
   ZSUM(:) = 0.
-  DO JP = 1, INPTS
+  DO JP = 1, INPTS 
     PFIELD(JL,:) = PFIELD(JL,:) + ZNVAL(JP,:)/ZNDIST(JP)
     ZSUM(:) = ZSUM(:) + 1./ZNDIST(JP)
   ENDDO
   PFIELD(JL,:) = PFIELD(JL,:) / ZSUM(:)
-  !
 END DO
-!
+
 DEALLOCATE(IINDEX    )
+
+!ek_beg: If there is any data in the domain, use the nearest neighbour method 
+IF(MINVAL(KCODE).EQ.-4.AND.MAXVAL(KCODE).GT.0) THEN
+  
+  ALLOCATE(ZXBOX(NBOX+1))
+  ALLOCATE(ZYBOX(NBOX+1))
+
+  ZXMIN=MINVAL(PX)
+  ZXMAX=MAXVAL(PX)
+  ZDX=(ZXMAX-ZXMIN)/NBOX
+  ZYMIN=MINVAL(PY)
+  ZYMAX=MAXVAL(PY)
+  ZDY=(ZYMAX-ZYMIN)/NBOX
+
+  DO JJBOX=1,NBOX+1
+   ZXBOX(JJBOX)=ZXMIN+(JJBOX-1)*ZDX
+  END DO
+  DO JBOX=1,NBOX+1
+   ZYBOX(JBOX)=ZYMIN+(JBOX-1)*ZDY
+  END DO
+
+  DO JJBOX=1,NBOX
+    SELECT CASE(JJBOX)
+      CASE(1)
+        ZYBOXMINUS=ZYBOX(1)
+        ZYBOXPLUS=ZYBOX(2)+ZDY
+      CASE(NBOX)
+        ZYBOXMINUS=ZYBOX(NBOX)-ZDY
+        ZYBOXPLUS=ZYBOX(NBOX+1)
+      CASE DEFAULT
+        ZYBOXMINUS=ZYBOX(JJBOX)-ZDY
+        ZYBOXPLUS=ZYBOX(JJBOX+1)+ZDY
+    END SELECT
+    DO JBOX=1,NBOX
+      SELECT CASE(JBOX)
+        CASE(1)
+          ZXBOXMINUS=ZXBOX(1)
+          ZXBOXPLUS=ZXBOX(2)+ZDX
+        CASE(NBOX)
+          ZXBOXMINUS=ZXBOX(NBOX)-ZDX
+          ZXBOXPLUS=ZXBOX(NBOX+1)
+        CASE DEFAULT
+          ZXBOXMINUS=ZXBOX(JBOX)-ZDX
+          ZXBOXPLUS=ZXBOX(JBOX+1)+ZDX
+      END SELECT
+      CALL NEAREST_NEIGHBOUR(ZXBOX(JBOX),ZXBOX(JBOX+1),ZYBOX(JJBOX),ZYBOX(JJBOX+1), &
+                             ZXBOXPLUS, ZXBOXMINUS, ZYBOXPLUS,ZYBOXMINUS)
+    END DO
+  END DO
+  DEALLOCATE(ZXBOX)
+  DEALLOCATE(ZYBOX)
+
+! If some points were still missed because of being very far from others
+  CALL NEAREST_NEIGHBOUR(ZXMIN,ZXMAX,ZYMIN,ZYMAX,ZXMIN,ZXMAX,ZYMIN,ZYMAX)
+
+END IF
+!ek_end
+!
 IF (LHOOK) CALL DR_HOOK('INTERPOL_NPTS',1,ZHOOK_HANDLE)
-!-------------------------------------------------------------------------------
+
+!ek_beg
+CONTAINS
+!------------------------------------------------------------------------------
+!------------------------------------------------------------------------------
+
+SUBROUTINE NEAREST_NEIGHBOUR(PXBOXRIGHT,PXBOXLEFT,PYBOXRIGHT,PYBOXLEFT, &
+                             PXBOXPLUS, PXBOXMINUS, PYBOXPLUS,PYBOXMINUS)
+
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
+IMPLICIT NONE
+
+REAL, INTENT(IN) :: PXBOXRIGHT,PXBOXLEFT,PYBOXRIGHT,PYBOXLEFT ! Boundaries of the inner box
+REAL, INTENT(IN) :: PXBOXPLUS, PXBOXMINUS, PYBOXPLUS, PYBOXMINUS ! Boundaries of the outer box
+
+!------------------------------------------------------------------------------
+
+INTEGER :: NDATA ! Number of points with data
+INTEGER :: NNODATA ! Number of points with no data
+INTEGER, DIMENSION(:,:), ALLOCATABLE :: DINDEX, NINDEX ! Matrixes of indexes
+INTEGER, DIMENSION(1) :: JDISTMIN           ! Point number with a minimum distance
+INTEGER :: JJL, JJP ! Additional loop indexes
+REAL, DIMENSION(:,:), ALLOCATABLE   :: ZDDISTMATRIX ! Matrix of distances between points with data
+                                                    ! and without data
+REAL(KIND=JPRB) :: ZHOOK_HANDLE 
+
+!------------------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('NEAREST_NEIGHBOUR',0,ZHOOK_HANDLE)
+
+NNODATA=0
+DO JL=1,IL
+  IF(PX(JL).GE.PXBOXRIGHT.AND. &
+     PX(JL).LE.PXBOXLEFT.AND.  &
+     PY(JL).GE.PYBOXRIGHT.AND. &
+     PY(JL).LE.PYBOXLEFT) THEN
+     IF(KCODE(JL).EQ.-4) THEN
+       NNODATA=NNODATA+1
+     END IF
+  END IF
+END DO
+IF(NNODATA.EQ.0) THEN
+  IF (LHOOK) CALL DR_HOOK('NEAREST_NEIGHBOUR',1,ZHOOK_HANDLE)
+  RETURN
+END IF
+NDATA=0
+DO JL=1,IL
+  IF(PX(JL).GE.PXBOXMINUS.AND. &
+     PX(JL).LE.PXBOXPLUS.AND. &
+     PY(JL).GE.PYBOXMINUS.AND. &
+     PY(JL).LE.PYBOXPLUS) THEN
+     IF(KCODE(JL).GE.0) THEN
+       NDATA=NDATA+1
+     END IF
+  END IF 
+END DO
+IF(NDATA.EQ.0) THEN
+  IF (LHOOK) CALL DR_HOOK('NEAREST_NEIGHBOUR',1,ZHOOK_HANDLE)
+  RETURN
+END IF
+ALLOCATE (ZDDISTMATRIX(NNODATA,NDATA))
+ALLOCATE (DINDEX(NNODATA,NDATA))
+ALLOCATE (NINDEX(NNODATA,NDATA))
+JJP=0
+DO JJL=1,IL
+  IF(PX(JJL).GE.PXBOXMINUS.AND. &
+     PX(JJL).LE.PXBOXPLUS.AND. &
+     PY(JJL).GE.PYBOXMINUS.AND. &
+     PY(JJL).LE.PYBOXPLUS) THEN
+    IF(KCODE(JJL).GE.0) THEN
+      JJP=JJP+1
+      JP=0
+      DO JL=1,IL
+        IF(PX(JL).GE.PXBOXRIGHT.AND. &
+           PX(JL).LE.PXBOXLEFT.AND.  &
+           PY(JL).GE.PYBOXRIGHT.AND. &
+           PY(JL).LE.PYBOXLEFT) THEN
+           IF(KCODE(JL).EQ.-4) THEN
+             JP=JP+1
+             ZDDISTMATRIX(JP,JJP) = ( ( PX(JJL)-PX(JL) ) ** 2 ) + &
+                                    ( ( PY(JJL)-PY(JL) ) ** 2 ) 
+             DINDEX(JP,JJP) = JJL
+             NINDEX(JP,JJP) = JL   
+          END IF
+        END IF
+      END DO
+    END IF
+  END IF
+END DO
+DO JP=1,NNODATA
+  JDISTMIN=MINLOC(ZDDISTMATRIX(JP,:))
+  JJP=JDISTMIN(1)
+  PFIELD(NINDEX(JP,JJP),:) = PFIELD(DINDEX(JP,JJP),:)
+  KCODE(NINDEX(JP,JJP)) = 0
+END DO
+DEALLOCATE (ZDDISTMATRIX)
+DEALLOCATE (NINDEX)
+DEALLOCATE (DINDEX)
+
+IF (LHOOK) CALL DR_HOOK('NEAREST_NEIGHBOUR',1,ZHOOK_HANDLE)
+
+END SUBROUTINE NEAREST_NEIGHBOUR
+!ek_end
+!------------------------------------------------------------------------------
 !
 END SUBROUTINE INTERPOL_NPTS
