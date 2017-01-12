@@ -91,6 +91,7 @@ SUBROUTINE SUAFN2
 !      R. El Khatib 15-Mar-2013 Enable CUF post-processing in NFPOS=2
 !      R. El Khatib 17-Jul-2013 FABEC post-processing
 !      R. El Khatib 09-Aug-2013 Bugfix
+!      M. Derkova 13-04-16 bugfix for FP on isothermic levs after REK
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -214,7 +215,7 @@ CALL CTRL_TFP(TFP_PD,  I,'      ',LLSF,TFP_DYNDS,IMAX)
 CALL CTRL_TFP(TFP_VD,  I,'BVTHZFL',LLSF,TFP_DYNDS,IMAX)
 CALL CTRL_TFP(TFP_MG,  I,'BVSHZEFL',LLSF,TFP_DYNDS,IMAX)
 CALL CTRL_TFP(TFP_PTB, I,'BVT   ',LLSF,TFP_DYNDS,IMAX)
-CALL CTRL_TFP(TFP_HTB, I,'BVT   ',LLSF,TFP_DYNDS,IMAX)
+CALL CTRL_TFP(TFP_HTB, I,'BVTHZ ',LLSF,TFP_DYNDS,IMAX)
 CALL CTRL_TFP(TFP_RHO, I,'      ',LLSF,TFP_DYNDS,IMAX)
 CALL CTRL_TFP(TFP_QNH, I,'ZEL   ',LLSF,TFP_DYNDS,IMAX)
 ! Prognostic convection fields: provide them only on S levels 

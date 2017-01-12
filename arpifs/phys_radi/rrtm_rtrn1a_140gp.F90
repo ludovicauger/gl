@@ -28,6 +28,7 @@ SUBROUTINE RRTM_RTRN1A_140GP (KIDIA,KFDIA,KLEV,K_ISTART,K_IEND,K_ICLDLYR,P_CLDFR
 !      NEC/FC        05-Oct-2009 Optimisations
 !      P.Marguinaud  05-Jul-2011 Fix array bounds + Cleaning
 !     JJMorcrette 20110613 flexible number of g-points
+!      M.Derkova     14-04-2016 Bugfix out of bounds in radcode, after Ulf
 ! ---------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -441,9 +442,11 @@ DO JLEV = KLEV, 2, -1
           Z_RAT2(JLON) = 1.0_JPRB
         ENDIF
       ENDIF
-      Z_FACCMB1D(JLON,JLEV-1) = Z_FACCLR1D(JLON,JLEV-1) * Z_FACCLD2D(JLON,JLEV) *P_CLDFRAC(JLON,JLEV+1)
-      Z_FACCMB2D(JLON,JLEV-1) = Z_FACCLD1D(JLON,JLEV-1) * Z_FACCLR2D(JLON,JLEV) *&
-       & (1.0_JPRB - P_CLDFRAC(JLON,JLEV+1))  
+      IF(JLEV/=KLEV) THEN 
+        Z_FACCMB1D(JLON,JLEV-1) = Z_FACCLR1D(JLON,JLEV-1) * Z_FACCLD2D(JLON,JLEV) *P_CLDFRAC(JLON,JLEV+1)
+        Z_FACCMB2D(JLON,JLEV-1) = Z_FACCLD1D(JLON,JLEV-1) * Z_FACCLR2D(JLON,JLEV) *&
+        & (1.0_JPRB - P_CLDFRAC(JLON,JLEV+1))
+      ENDIF
     ELSE
       ISTCLDD(JLON,JLEV-1) = 1
     ENDIF

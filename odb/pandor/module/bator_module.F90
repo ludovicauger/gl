@@ -27,6 +27,7 @@ MODULE BATOR_MODULE
 !          02/10/2012 Guidard V.   : adding TS_CRIS declaration
 !          20/09/2012 Berre L. Desroziers G. : adding LPERTOBS, NMEMBER
 !          04/09/2013 Meunier LF.  : add threshold for satellite altitude SATMINALTI
+!          13/04/2016 M.Derkova    : correct date handlink (after F.Guillaume)
 !**************************************************************************************************
 
 USE PARKIND1, ONLY : JPIM, JPRB, JPIB
@@ -164,7 +165,7 @@ REAL(KIND=JPRB),DIMENSION(:,:),ALLOCATABLE :: ZDATALOC, ZDATAWAG  ! tableaux de 
 ! pointeurs, compteurs de donnees
 INTEGER(KIND=JPIM) :: INBOBS, INBWAG, INBSLOT, INBPOOL, NUMPOOL
 INTEGER(KIND=JPIB) :: INBWTOT  ! nb par proc   INBWAG par proc et par pool
-INTEGER(KIND=JPIM) :: IDATDEB, IDATFIN
+INTEGER(KIND=JPIB) :: IDATDEB, IDATFIN
 INTEGER(KIND=JPIM),DIMENSION(JPNOTP)          :: INBOTP        ! nb d'obs par type d'obs
 INTEGER(KIND=JPIM),DIMENSION(:),ALLOCATABLE   :: ITNBOPO
 INTEGER(KIND=JPIM),DIMENSION(:,:),ALLOCATABLE :: CenterSlots  ! 

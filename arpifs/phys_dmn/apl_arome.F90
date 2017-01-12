@@ -33,7 +33,7 @@ SUBROUTINE APL_AROME ( KBL, KGPCOMP, KIDIA , KFDIA , KLON ,&
  !  - INOUT for CFU XFU
  & PCLCH,PCLCL,PCLCM,PCLCT,PFPLSL,PFPLSN,PFPLSG,PFPLSH,PSTRTU,PSTRTV,PFCS,PFCLL,&
  & PFCLN,PUCLS,PVCLS,PTCLS,PQCLS,PHUCLS,PUGST,PVGST,PFEVL,PFEVN, PPBLH,PSPSG,&
- & PDIAGH, PSFORC, &
+ & PSDUR,PDIAGH,PSFORC,&
 ! daand: radflex
  & YDPROCSET )
 
@@ -180,8 +180,8 @@ SUBROUTINE APL_AROME ( KBL, KGPCOMP, KIDIA , KFDIA , KLON ,&
 ! PFRTH       : LONGWAVE DOWNWARD SURFACE RADIATIVE FLUX
 ! PFRSO       : SHORTWAVE DOWNWARD SURFACE RADIATIVE FLUX
 ! - 2D (0:1)
-! PFRSOC     : SHORTWAVE CLEAR SKY RADIATIVE FLUX
 ! PFRTHC     : LONGWAVE CLEAR SKY RADIATIVE FLUX
+! PFRSOC     : SHORTWAVE CLEAR SKY RADIATIVE FLUX
 
 
 ! variables used in input for radiation in case no surface scheme is used 
@@ -226,8 +226,8 @@ SUBROUTINE APL_AROME ( KBL, KGPCOMP, KIDIA , KFDIA , KLON ,&
 ! PFEVN      : WATER VAPOUR FLUX OVER SNOW (OR ICE) AND FROZEN SOIL.
 ! PPBLH      : PSEUDO-HISTORICAL ARRAY FOR PBL HEIGHT
 ! PSPSG      : SNOW COVER
+! PSDUR      : SUNSHINE DURATION [s]
 ! PDIAGH     : HAIL DIAGNOSTIC
-
 
 !-----------------------------------------------------------------------
 
@@ -305,6 +305,10 @@ SUBROUTINE APL_AROME ( KBL, KGPCOMP, KIDIA , KFDIA , KLON ,&
 !                           upper-air precipitation fluxes PFPR.
 !     2013-11, J. Masek: Inclusion of ACRANEB2 radiation scheme.
 !     S. Riette: 2013-11: subgrid precipitation
+!     2016-04, J. Masek: LRNUEXP cloud overlap option (COMPUTE_NEB replaced
+!                        by ACNPART), passing of sushine duration, fix of
+!                        E. Gleeson for ACRANEB2 with SURFEX.
+!     2016-12, J. Masek: Proper calculation of sunshine duration in ACRANEB2.
 ! End modifications
 !-------------------------------------------------------------------------------
 
@@ -336,18 +340,21 @@ USE YOMCST   , ONLY : RG       ,RCPD     ,RD       ,RATM     ,RTT      , &
 USE YOERAD   , ONLY : NAER     ,NMODE    ,NRADFR   ,NSW      ,NOZOCL
 USE YOERDI   , ONLY : RCARDI
 USE YOMPHY   , ONLY : LRAYFM   ,LO3ABC   ,LAEROSUL, LAEROVOL ,LRSTAER  , &
-   &        LRAY     ,NRAY     ,NSORAYFR
-USE YOMPHY0  , ONLY : XMINLM   ,XMAXLM   ,AERCS1   ,AERCS3   ,AERCS5
+   &                  LRAY     ,NRAY     ,NSORAYFR, LRNUEXP
+USE YOMPHY0  , ONLY : XMINLM   ,XMAXLM   ,AERCS1   ,AERCS3   ,AERCS5   , &
+   &                  RDECRD1  ,RDECRD2  ,RDECRD3  ,RDECRD4
 USE YOMPHY3  , ONLY : QCO2
 USE YOMLDDH  , ONLY : LFLEXDIA
 USE SURFACE_FIELDS_MIX     , ONLY : YSD_VAD
-USE YOMTOPH  , ONLY : NTQSAT   ,NTRADI
+USE YOMTOPH  , ONLY : NTQSAT   ,NTRADI   ,NTNEBU
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LTWOTL, LSFORCS
+USE YOMDYN   , ONLY : TSTEP
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMSTA   , ONLY : STPREH
 USE YOMVERT  , ONLY : YRVAB
-USE YOMRIP   , ONLY : NINDAT   ,RHGMT   ,RSOVR    ,RCODEC   ,RSIDEC, RSTATI
+USE YOMRIP   , ONLY : NINDAT   ,RHGMT    ,RSOVR    ,RDECLI   ,RCODEC   , &
+   &                  RSIDEC   ,RSTATI
 USE YOM_YGFL , ONLY : NGFL_EXT ,NGFL_EZDIAG, YIRAD, YLRAD
 USE YOMNSV   , ONLY : NSV_CO2
 USE YOMDIM   , ONLY : NPROMA,NDGUNG, NDGUXG, NDLUNG, NDLUXG
@@ -493,6 +500,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUGST(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVGST(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PPBLH(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSG(KLON) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSDUR(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIAGH(KLON) 
 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSFORC(KLON,NSFORC)
@@ -656,9 +664,11 @@ INTEGER(KIND=JPIM) :: ISURFEX
 REAL(KIND=JPRB) :: ZRHODREFM(KLON), ZTHETAS(KLON)
 LOGICAL         :: LLAROME
 
-! protected cloudiness for ACRANEB2
+! ACRANEB2 local variables
 REAL(KIND=JPRB) :: ZEPSNEB
-REAL(KIND=JPRB) :: ZNEB0(KLON,KLEV)
+REAL(KIND=JPRB) :: ZNEB0    (KLON,KLEV)  ! protected cloud fractions
+REAL(KIND=JPRB) :: ZCLCT_RAD(KLON)       ! total cloud cover for radiation
+REAL(KIND=JPRB) :: ZDECRD   (KLON)       ! decorrelation depth
 
 ! daand: radflex
 REAL(KIND=JPRB), POINTER :: ZFRSO(:,:), ZFRTH(:,:)
@@ -694,7 +704,7 @@ TYPE(TYPE_INTPROC), POINTER :: YLRADPROC
 #include "vdfhghthl.intfb.h"
 #include "aro_rainaero.h"
 #include "sppten.intfb.h"
-#include "compute_neb.intfb.h"
+#include "acnpart.intfb.h"
 
 ! daand: radflex
 #include "apl_arome2intflex.intfb.h"
@@ -928,6 +938,14 @@ DO JCHA = 1, 6
     ENDDO
   ENDDO
 ENDDO
+
+!        1.4 decorrelation depth for cloud overlaps
+IF ( LRNUEXP ) THEN
+  DO JLON=KIDIA,KFDIA
+    ZDECRD(JLON)=RDECRD1+RDECRD2* &
+     & EXP(-((ASIN(PGEMU(JLON))-RDECRD3*RDECLI)/RDECRD4)**2)
+  ENDDO
+ENDIF
 
 !    ------------------------------------------------------------------
 !     2 - CHANGEMENTS DE VARIABLES ET INVERSION DES NIVEAUX 
@@ -1755,6 +1773,11 @@ IF (LRAYFM) THEN
    & ZSUDU  , ZSDUR  , ZDSRP  , &
    & ZZSFSWDIR , ZZSFSWDIF )  
 
+  ! update sunshine duration [s]
+  DO JLON=KIDIA,KFDIA
+    PSDUR(JLON)=PSDUR(JLON)+ZSDUR(JLON)*TSTEP
+  ENDDO
+
   ! daand: radflex
   IF (LRADFLEX) THEN
     ! store for further calculations and diagnostics
@@ -1807,6 +1830,22 @@ IF (LRAYFM) THEN
   ENDIF
 
 ENDIF  ! LRAYFM
+
+!     ------------------------------------------------------------------
+!     NEBULOSITE (CONVECTIVE+STRATIFORME) A TROIS NIVEAUX.
+!     DIAGNOSTIC OF THREE LEVELS (CONVECTIVE+STRATIFORM) CLOUDINESS.
+
+! protect cloudiness from being 0 or 1 (needed for ACRANEB2 and ACNPART)
+DO JLEV=KTDIA,KLEV
+  DO JLON=KIDIA,KFDIA
+    ZNEB0(JLON,JLEV)=MAX(ZEPSNEB,MIN(1._JPRB-ZEPSNEB,PCLFS(JLON,JLEV)))
+  ENDDO
+ENDDO
+
+! calculate high, medium, low and total cloud cover
+CALL ACNPART(KIDIA,KFDIA,KLON,NTNEBU,KLEV,&
+ & PAPHIM,PAPRSFM,ZDECRD,ZNEB0,&
+ & PCLCH,PCLCM,PCLCL,PCLCT,ZCLCT_RAD)
 
 IF (LRAY.AND.NRAY == 2.AND.LRADFLEX) THEN
 
@@ -1977,11 +2016,11 @@ IF (LRAY.AND.NRAY == 2.AND.LRADFLEX) THEN
   IJN=KLON
   CALL ACRANEB2(KIDIA,KFDIA,KLON,NTRADI,KLEV,IJN,KSTEP,&
    & PAPRSM,PAPRSFM,PCPM,PRM,PDELPM,ZNEB0,&
-   & ZQV,ZQCO2,ZQICE,ZQLI,ZQO3,PTM,&
+   & ZQV,ZQCO2,ZQICE,ZQLI,ZQO3,PTM,ZDECRD,ZCLCT_RAD,&
    & ZALBD,ZALBP,ZEMIS,PGELAM,PGEMU,PMU0,PMU0LU,ZTSURF,&
    & PGDEOSI,PGUEOSI,PGMU0,PGMU0_MIN,PGMU0_MAX,&
    & PGDEOTI,PGDEOTI2,PGUEOTI,PGUEOTI2,PGEOLT,PGEOXT,&
-   & PGRPROX,PGMIXP,PGFLUXC,PGRSURF,&
+   & PGRPROX,PGMIXP,PGFLUXC,PGRSURF,PSDUR,&
    & ZFRSO,ZFRTH,&
    & ZFRSODS,ZFRSOPS,ZFRSOLU,PFRTHDS,ZAER)
 
@@ -1995,7 +2034,6 @@ IF (LRAY.AND.NRAY == 2.AND.LRADFLEX) THEN
     ZZSFSWDIR(JLON,1)=ZFRSOPS(JLON)    !           direct surface sw flux
     ZZSFSWDIF(JLON,1)=ZFRSODS(JLON)    ! downward diffuse surface sw flux
     PFRSODS(JLON)=ZFRSODS(JLON)+ZFRSOPS(JLON)  ! downward surface sw flux
-    PFRTHDS(JLON)=ZFRTHDS(JLON)                ! downward surface lw flux
   ENDDO
 
   IF (LFLEXDIA) THEN
@@ -2890,14 +2928,6 @@ IF(LLMSE.OR.LSFORCS) THEN
     ENDDO
   ENDDO
 ENDIF
-
-!     ------------------------------------------------------------------
-!     NEBULOSITE (CONVECTIVE+STRATIFORME) A TROIS NIVEAUX.
-!     DIAGNOSTIC OF THREE LEVELS (CONVECTIVE+STRATIFORM) CLOUDINESS.
-
-CALL COMPUTE_NEB(KIDIA,KFDIA,KTDIA,KLON,KLEV,PAPHIM,PCLFS,&
-                & PCLCH,PCLCL,PCLCM,PCLCT)
-
 
 IF (LMUSCLFA) CALL ECR1D(IMUSCLFA,'PCLCT_apl',PCLCT,1,KLON)
 

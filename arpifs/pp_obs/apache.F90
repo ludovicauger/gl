@@ -103,6 +103,7 @@ SUBROUTINE APACHE(KPROMA,KSTART,KPROF,KLEV,KOPLEV,KPPGFL,KPPM,YDKC,&
 !      K. Yessad (Aug 2009): rewrite vertical interpolator in post-processing.
 !      K. Yessad (Dec 2011): use GPHPRE.
 !      Y. Seity :01-2012 : add independant options per variable for LESCALE
+!      M. Derkova : 14-04-2016 : fix FP inconsistency for RH (after UAndrae)
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -428,7 +429,7 @@ IF(LESCALE) THEN
         ZES=FOEW(PT1(JROF,JLEV),ZDELTA)
         ZRELH=(PRES1F(JROF,JLEV)*PGFL1(JROF,JLEV,YDKC%IQ)*(RETV+1.0_JPRB))&
          & /((1.0_JPRB+RETV*PGFL1(JROF,JLEV,YDKC%IQ))*ZES)  
-        ZRH1(JROF,JLEV)=MAX(0.0_JPRB,MIN(ZRELH,1.0_JPRB))
+        ZRH1(JROF,JLEV)=MAX(PRHBNDS(1),MIN(ZRELH,PRHBNDS(2)))
       ENDDO
     ENDDO
 
@@ -748,7 +749,7 @@ IF(LESCALE) THEN
           ZES=FOEW(PT2(JROF,JLEV),ZDELTA)
           ZRELH=(PEPR2F(JROF,JLEV)*PGFL2(JROF,JLEV,YDKC%IQ)*(RETV+1.0_JPRB))&
            & /((1.0_JPRB+RETV*PGFL2(JROF,JLEV,YDKC%IQ))*ZES)
-          PRH2(JROF,JLEV)=MAX(0.0_JPRB,MIN(ZRELH,1.0_JPRB))
+          PRH2(JROF,JLEV)=MAX(PRHBNDS(1),MIN(ZRELH,PRHBNDS(2)))
         ENDDO 
       ENDDO
     ELSE

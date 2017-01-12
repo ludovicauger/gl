@@ -56,6 +56,7 @@ SUBROUTINE SUPPDATE(KDTIME,KEVENTTS,KEVENTTSMIN,KDIME,KFREVENT,K1EVENT,KPPDATE)
 !      R. El Khatib : 05-02-21 : bugfixes on this mess ...
 !      F. Taillefer : 21-03-2013 : add case 2 for KDTIME
 !      P. Marguinaud: 10-10-2013 : Avoid reading again input file
+!      M. Derkova   : 14-04-2016 : correct FA timstamp for subhourly outputs (after UAndrae)
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -173,7 +174,7 @@ IF (KDTIME < 2) THEN
   ISS_NOW = NINT (ZTT_NOW)
   IHH_NOW = NINT (ZTT_NOW / 3600._JPRB)
 
-  IF (IHH_NOW <= 0) THEN
+  IF (ISS_NOW <= 0) THEN
 
     IF (KDTIME == 0) THEN
       IDATEP (JD_TUN:JD_GR8) = (/ 1, 0, 0 /)

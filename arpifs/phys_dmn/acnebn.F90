@@ -119,6 +119,8 @@ SUBROUTINE ACNEBN ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !      2011-11, Diagnostic convective clouds with LNCVPGY - J.F. Gueremy
 !      2012-01, Cloudiness from PCMT convection scheme - J.M. Piriou.
 !      2012-02, Fully prognostic cloudiness ("stratiform class" + moist deep) - R. Brozkova
+!      2016-12, New tuning for the critical saturation deficit (radiative
+!      cloudiness) - R. Brozkova
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -133,7 +135,7 @@ USE YOMCST   , ONLY : RG       ,RV       ,RCPV     ,RETV     ,&
 USE YOMPHY0  , ONLY : QSNEBC   ,QSNEBS   ,QSSUSC   ,QSSUSS, &
  & QSSC     ,QSUSXC  ,QSUSXS   ,QSSUSV   ,RPHI0    , RPHIR    ,&
  & RDTFAC   ,RQLCV   ,RQICVMAX ,RQICVMIN ,RQICRT1  , RQICRT2  ,&
- & SXNBCO   ,QXRAL   ,QXRHX    ,QXRTGH   ,QSMODC
+ & SXNBCO   ,QXRAL   ,QXRHX    ,QXRTGH   ,QSMODC   , HUCREDRA
 USE YOMPHY2  , ONLY : TSPHY
 
 !-----------------------------------------------------------------------
@@ -250,7 +252,7 @@ ELSE
   ENDDO
 ENDIF
 
-IF (.NOT.(LCONDWT.AND.LPROCLD)) THEN
+IF (.NOT.(LCONDWT.AND.LPROCLD).AND.(.NOT.LNEB_FP)) THEN
 
 ! ENERGIE STATIQUE SECHE.
 
@@ -356,8 +358,8 @@ IF (.NOT.(LCONDWT.AND.LPROCLD)) THEN
            ZQTOT=PQ(JLON,JLEV2)
          ENDIF
          ZQSSTPP(JLON,JLEV)=ZQSSTPP(JLON,JLEV) &
-          & +MAX(0.0_JPRB,ZQTOT-PHUC(JLEV)*ZQSAT(JLON,JLEV)) &
-          & *ZDELTAP  
+          & +MAX(0.0_JPRB,ZQTOT-(PHUC(JLEV)+HUCREDRA)/(1.0_JPRB+HUCREDRA) &
+          & *ZQSAT(JLON,JLEV))*ZDELTAP
          ZSDELP(JLON,JLEV)=ZSDELP(JLON,JLEV)+ZDELTAP
        ENDDO
      ENDDO
@@ -562,21 +564,6 @@ ELSE
   ENDDO
 ENDIF
 
-IF(LNEB_FP.AND.L3MT) THEN
-  DO JLEV=KTDIA,KLEV
-    DO JLON=KIDIA,KFDIA
-      PNEBC(JLON,JLEV)=MAX(ZEPSNEB,MIN(1.0_JPRB-ZEPSNEB,&
-       & PUNEBH(JLON,JLEV)))
-      ZNEBS=MAX(PNEBS(JLON,JLEV),PNEB_CVPP(JLON,JLEV))
-      PNEB(JLON,JLEV)=ZNEBS+(1.0_JPRB-ZNEBS)*PNEBC(JLON,JLEV)
-      PNEB(JLON,JLEV)=MAX(ZEPSNEB,MIN(1.0_JPRB-ZEPSNEB,PNEB(JLON,JLEV)))
-      ZPLS=FONICE(PT(JLON,JLEV))
-      ZQLIS=PQLIS(JLON,JLEV)+PQLI_CVPP(JLON,JLEV)
-      PQLI(JLON,JLEV)=ZQLIS*(1.0_JPRB-ZPLS)
-      PQICE(JLON,JLEV)=ZQLIS*ZPLS
-    ENDDO
-  ENDDO
-ENDIF
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACNEBN',1,ZHOOK_HANDLE)
 END SUBROUTINE ACNEBN

@@ -216,6 +216,7 @@ SUBROUTINE CPG(&
 !   M. Ahlgrimm  31-Oct-2011 add rain, snow and PEXTRA to DDH output
 !   T. Wilhelmsson 29-Mar-2012 Remove LCPG_SPLIT option and move OpenMP loop to CPG_DRV
 !   2013-11, J. Masek: Passing intermittency arrays for ACRANEB2.
+!   M.Derkova 13-04-16: bugfix for SPPT after Ch.Wittmann
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -392,7 +393,6 @@ REAL(KIND=JPRB) :: ZQSOL(NPROMA)                     ! cf. PQSOL in MF_PHYS
 REAL(KIND=JPRB) :: ZDHSF(NPROMA)                     ! cf. PDHSF in CPG_DIA
 REAL(KIND=JPRB) :: ZDHCV(NPROMA,0:NFLEVG,NDHCVSUN)   ! cf. PDHCV in CPG_DIA
 REAL(KIND=JPRB) :: ZCLCT(NPROMA)                     ! cf. PCLCT in MF_PHYS
-REAL(KIND=JPRB) :: ZGPSDT2D(NPROMA,YGPSDT%NG2D)      ! stochastic physics patterns
 
 ! - quantities for physics (with dimension NPROMM, to be gathered in bigger structures later).
 REAL(KIND=JPRB) :: ZDIFCQ(NPROMM,0:NFLEVG)           ! cf. PDIFCQ in MF_PHYS
@@ -690,7 +690,7 @@ IF( (LMPHYS.OR.LSIMPH) .AND. (NCURRENT_ITER == 0) ) THEN
    & ZVCRS0(1,0,YYTVC0%M_VCASRSH), &
    & ZW9_PHY,ZRCP9,ZPHI9,ZPHIF9, &
    & ZPREHYD9_PHY,ZPREHYD9F_PHY,ZPRE9_PHY,ZPRE9F_PHY,ZXYB9_PHY, &
-   & ZKOZO,ZGPSDT2D, &
+   & ZKOZO,PGPSDT2D, &
    & ZCTY0, &
    & ZSLBUF1AU,PB2,&
    & PGMVT1,PGMVT1S,PGFLT1, &

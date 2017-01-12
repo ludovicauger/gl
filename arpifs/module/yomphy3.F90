@@ -190,15 +190,15 @@ SAVE
 !   RLAMB_SOLID - proportion of Lambertian scattering for solid surfaces
 !   RLAMB_WATER - proportion of Lambertian scattering for water
 
+! Bracketing parameters:
+!   RMIXD  - critical distance between EBL_min and EBL_max [W/m^2]
+!   RMIXP0 - clearsky weight when EBL_min = EBL_max        [1]
+
 ! number of spectral bands used in cloud model
 INTEGER(KIND=JPIM), PARAMETER :: N_SPBAND=2
 
 ! linearization temperature T0 used in Planck weights [K]
 REAL(KIND=JPRB),PARAMETER :: RTL=255.8_JPRB
-
-! parameters of filter for bracketing weights ZMIXP
-REAL(KIND=JPRB),PARAMETER :: RMIXP0=0.1_JPRB  ! weight when EBL_min = EBL_max
-REAL(KIND=JPRB),PARAMETER :: RDEBL0=2.0_JPRB  ! critical EBL distance [W/m^2]
 
 REAL(KIND=JPRB) :: BSFSA(6)
 REAL(KIND=JPRB) :: BSFSI
@@ -334,6 +334,8 @@ REAL(KIND=JPRB) :: FRS_P_CRIT
 REAL(KIND=JPRB) :: FRS_BETA
 REAL(KIND=JPRB) :: RLAMB_SOLID
 REAL(KIND=JPRB) :: RLAMB_WATER
+REAL(KIND=JPRB) :: RMIXD
+REAL(KIND=JPRB) :: RMIXP0
 
 !     ------------------------------------------------------------------
 END MODULE YOMPHY3

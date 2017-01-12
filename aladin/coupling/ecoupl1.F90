@@ -34,6 +34,7 @@ SUBROUTINE ECOUPL1(LD_DFISTEP)
 !      A.bogatchev 11-04-2013 phasing cy40, coherence with modified modules
 !                             and renamed namelists and functions
 !      B. Bochenek (Oct 2013): LDDFISTEP as an argument, EWB1,EWB2,LESWLS removed
+!      M.Derkova (Apr 2016) : fix errorneous pointer in Canari (after UAndrae)
 ! ----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -96,7 +97,7 @@ IF (LHOOK) CALL DR_HOOK('ECOUPL1',0,ZHOOK_HANDLE)
 IF (NCONF == 701) THEN
 
  ! Simple memory transfer, no temporal interpolation (horizontal derivatives are useless):
-  ISWAP=1
+  ISWAP=2
   ZGT3GMV(1:NEDLST,1:NFLEVG,1:YYTGMVCPL%NDIM)=GMVCPL(1:NEDLST,1:NFLEVG,1:YYTGMVCPL%NDIM,ISWAP)
   ZGT3GMVS(1:NEDLST,1:YYTGMVSCPL%NDIM)=GMVSCPL(1:NEDLST,1:YYTGMVSCPL%NDIM,ISWAP)
   ZGT3GFL(1:NEDLST,1:NFLEVG,1:NDIMCPL)=GFLCPL(1:NEDLST,1:NFLEVG,1:NDIMCPL,ISWAP)

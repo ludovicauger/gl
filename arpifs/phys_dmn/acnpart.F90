@@ -1,321 +1,391 @@
 !OPTIONS XOPT(NOEVAL)
-SUBROUTINE ACNPART ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
- !-----------------------------------------------------------------------
- ! - INPUT  2D .
- & PNEB,PNEBC,PAPHI,&
- ! - OUTPUT 1D .
- & PCLCC,PCLCH,PCLCL,PCLCM,PCLCT)
+SUBROUTINE ACNPART(KIDIA,KFDIA,KLON,KTDIA,KLEV,&
+ & PAPHI,PAPRSF,PDECRD,PNEB,&
+ & PCLCH,PCLCM,PCLCL,PCLCT,PCLCT_RAD,&
+ ! optional arguments (convective cloud cover)
+ & PCLCC,PNEBC)
 
-!**** *ACNPART * - CALCUL DES NEBULOSITES PARTIELLES.
+! Purpose:
+! --------
+!   ACNPART - computes high/medium/low, convective and total cloud cover.
+!   Several overlap options are implemented.
 
-!     Sujet.
-!     ------
-!     - ROUTINE DE CALCUL ACTIF .
-!       CALCUL DES NEBULOSITES PARTIELLES.
+! Interface:
+! ----------
+! INPUT:
+!   KIDIA     - initial index for horizontal loops
+!   KFDIA     - final index for horizontal loops
+!   KLON      - horizontal dimension of arrays
+!   KTDIA     - initial index for vertical loops (usually 1)
+!   KLEV      - vertical dimension of full level arrays
+!   PAPHI     - half level geopotential
+!   PAPRSF    - full level pressure
+!   PDECRD    - decorrelation depth for cloud overlaps [Pa]
+!   PNEB      - total cloud cover on levels (protected from 0 and 1)
 
-!**   Interface.
-!     ----------
-!        *CALL* *ACNPART*
+! OUTPUT:
+!   PCLCH     - high cloud cover
+!   PCLCM     - medium cloud cover
+!   PCLCL     - low cloud cover
+!   PCLCT     - total cloud cover
+!   PCLCT_RAD - total cloud cover for radiation
 
-!-----------------------------------------------------------------------
-! WARNING: THE ENGLISH VERSION OF VARIABLES' NAMES IS TO BE READ IN THE
-!          "APLPAR" CODE.
-!-----------------------------------------------------------------------
+! INPUT, OPTIONAL:
+!   PNEBC     - convective cloud cover on levels (protected from 0 and 1,
+!               missing in AROME)
 
-! -   ARGUMENTS D'ENTREE.
-!     -------------------
+! OUTPUT, OPTIONAL:
+!   PCLCC     - convective cloud cover (missing in AROME)
 
-! - NOM DES PARAMETRES DE DIMENSIONNEMENT DE LA PHYSIQUE.
+! Externals:
+! ----------
 
-! KIDIA      : INDICE DE DEPART DES BOUCLES VECTORISEES SUR L'HORIZONT..
-! KFDIA      : INDICE DE FIN DES BOUCLES VECTORISEES SUR L'HORIZONTALE.
-! KLON       : DIMENSION HORIZONTALE DES TABLEAUX.
-! KTDIA      : INDICE DE DEPART DES BOUCLES VERTICALES (1 EN GENERAL).
-! KLEV       : DIMENSION VERTICALE DES TABLEAUX "FULL LEVEL".
+! Method:
+! -------
 
-! - NOM DES VARIABLES DE LA PHYSIQUE (PAR ORDRE ALPHABETIQUE DANS CHAQUE
-!   CATEGORIE).
+! Reference:
+! ----------
 
-! - 2D (1:KLEV) .
-                                                                                
-! PNEB       : NEBULOSITE TOTALE
-! PNEBC      : NEBULOSITE CONVECTIVE
-                                                                                
+! Author:
+! -------
+!   2007-02, R. Brozkova
 
-!-----------------------------------------------------------------------
-
-! -   ARGUMENTS DE SORTIE.
-!     --------------------
-
-! - 1D (DIAGNOSTIQUE) .
-
-! PCLCC      : SORTIE DIAGNOSTIQUE DE LA NEBULOSITE CONVECTIVE.
-! PCLCH      : SORTIE DIAGNOSTIQUE DE LA NEBULOSITE HAUTE.
-! PCLCL      : SORTIE DIAGNOSTIQUE DE LA NEBULOSITE BASSE.
-! PCLCM      : SORTIE DIAGNOSTIQUE DE LA NEBULOSITE MOYENNE.
-! PCLCT      : SORTIE DIAGNOSTIQUE DE LA NEBULOSITE TOTALE.
-
-!-----------------------------------------------------------------------
-
-! -   ARGUMENTS IMPLICITES.
-!     ---------------------
-
-! COMMON/YOMPHY /
-! COMMON/YOMCST /
-! COMMON/YOMPHY0/
-! COMMON/YOMPHY2/
-
-!-----------------------------------------------------------------------
-
-!     Externes.
-!     ---------
-
-!     Methode.
-!     --------
-
-!     Auteur.
-!     -------
-!        07-02, R. Brozkova.
-!        09-03, C. Wittmann, Introduction of LACPANMX and WMXOV
-!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
-!        09-10, L. Bengtsson, Introduction of LWMOCLOUD
-!-----------------------------------------------------------------------
+! Modifications:
+! --------------
+!   2009-03, C. Wittmann
+!   Introduction of LACPANMX and WMXOV.
+!
+!   2009-07, K. Yessad
+!   Remove CDLOCK + some cleaning.
+!
+!   2009-10, L. Bengtsson
+!   Introduction of LWMOCLOUD.
+!
+!   2016-04, J. Masek
+!   Introduction of LRNUEXP (exponential-random overlap), fix for LWMOCLOUD,
+!   modularization, reordering of arguments, PCLCC optional (missing in AROME).
+!
+!   2016-12, J. Masek
+!   Introduction of radiative cloud cover PCLCT_RAD, needed for consistent
+!   calculation of sunshine duration.
+! End Modifications
+!-------------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
-USE YOMPHY   , ONLY : LRNUMX, LACPANMX
-USE YOMPHY0  , ONLY : WMXOV  
-USE YOMPHY2  , ONLY : NTSHM , NTSML, LWMOCLOUD, HWMOHIGH, HWMOLOW
+USE YOMPHY   , ONLY : LACPANMX ,LRNUMX   ,LRNUEXP
+USE YOMPHY0  , ONLY : RDECRDRED,WMXOV
+USE YOMPHY2  , ONLY : NTSHM    ,NTSML    ,LWMOCLOUD,HWMOHIGH ,HWMOLOW
 USE YOMCST   , ONLY : RG 
 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTDIA 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PNEB(KLON,KLEV)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PNEBC(KLON,KLEV)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHI(KLON,0:KLEV)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLCC(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPRSF(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDECRD(KLON)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PNEB(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLCH(KLON) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLCL(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLCM(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLCL(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLCT(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLCT_RAD(KLON)
+REAL(KIND=JPRB)   ,INTENT(OUT),OPTIONAL :: PCLCC(KLON)
+REAL(KIND=JPRB)   ,INTENT(IN), OPTIONAL :: PNEBC(KLON,KLEV)
 
 !-----------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: JLEV, JLON
-INTEGER(KIND=JPIM) :: ILM, IMH
-
-REAL(KIND=JPRB) :: ZB1, ZL, ZH
-
+REAL(KIND=JPRB) :: ZDECRDRED,ZWMXOV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACNPART',0,ZHOOK_HANDLE)
-!-----------------------------------------------------------------------
 
-!     ------------------------------------------------------------------
-!     NEBULOSITES PARTIELLES: LE CALCUL EST EFFECTUE POUR LE COMPLEMENT A UN.
-!     PARTIAL COUDINESSES: COMPUTATION IS DONE FOR COMPLEMENT TO ONE.
-
-DO JLON=KIDIA,KFDIA
-  PCLCH(JLON)=1.0_JPRB
-  PCLCM(JLON)=1.0_JPRB
-  PCLCL(JLON)=1.0_JPRB
-  PCLCC(JLON)=1.0_JPRB
-ENDDO
-
-!     ------------------------------------------------------------------
-!     NEBULOSITE (CONVECTIVE+STRATIFORME) A TROIS NIVEAUX.
-!     DIAGNOSTIC OF THREE LEVELS (CONVECTIVE+STRATIFORM) CLOUDINESS.
-
+! settings for diagnostic cloud cover
+ZDECRDRED=RDECRDRED
+ZWMXOV   =WMXOV
 
 IF ( LWMOCLOUD ) THEN
 
-  DO JLON=KIDIA,KFDIA
+  ! high/medium/low cloud cover according to WMO heights
+  CALL CLOUD_COVER_WMO(PNEB,PAPHI,PAPRSF,PCLCH,PCLCM,PCLCL)
 
-    ILM=KLEV
-    IMH=1
+ELSE
 
-    DO JLEV=KLEV,2,-1
-      ZL=(PAPHI(JLON,JLEV)-PAPHI(JLON,KLEV))/RG
-      ZH=(PAPHI(JLON,JLEV-1)-PAPHI(JLON,KLEV))/RG
-      IF( ZL < HWMOHIGH.AND.ZH > HWMOHIGH) IMH=JLEV
-      IF( ZL < HWMOLOW.AND.ZH > HWMOLOW) ILM=JLEV
-    ENDDO
+  ! high/medium/low cloud cover according to fixed model levels
+  CALL CLOUD_COVER(KTDIA  ,NTSHM,PNEB,PAPRSF,PCLCH)  ! high
+  CALL CLOUD_COVER(NTSHM+1,NTSML,PNEB,PAPRSF,PCLCM)  ! medium
+  CALL CLOUD_COVER(NTSML+1,KLEV ,PNEB,PAPRSF,PCLCL)  ! low
 
-!High clouds:
-    DO JLEV=KTDIA,IMH
-      IF (LRNUMX.AND. (.NOT. LACPANMX).AND.JLEV > KTDIA) THEN
-        ZB1=(1.0_JPRB-MAX(PNEB(JLON,JLEV),PNEB(JLON,JLEV-1)))/(1.0_JPRB &
-         & -PNEB(JLON,JLEV-1))
-      ELSEIF (LRNUMX.AND.LACPANMX.AND.JLEV > KTDIA) THEN
-        ZB1=(MIN(1.0_JPRB-PNEB(JLON,JLEV),1.0_JPRB-WMXOV*PNEB(JLON,JLEV-1)))/&
-         &(1.0_JPRB-WMXOV*PNEB(JLON,JLEV-1))
-      ELSE
-        ZB1=1.0_JPRB-PNEB(JLON,JLEV)
-      ENDIF
-      PCLCH(JLON)=PCLCH(JLON)*ZB1
-    ENDDO
+ENDIF
 
-!Medium clouds:
-    DO JLEV=IMH+1,ILM
-      IF (LRNUMX.AND. (.NOT. LACPANMX).AND.JLEV  > IMH+1) THEN
-        ZB1=(1.0_JPRB-MAX(PNEB(JLON,JLEV),PNEB(JLON,JLEV-1)))/(1.0_JPRB &
-         & -PNEB(JLON,JLEV-1))
-      ELSEIF (LRNUMX.AND.LACPANMX.AND.JLEV  > IMH+1) THEN
-        ZB1=(MIN(1.0_JPRB-PNEB(JLON,JLEV),1.0_JPRB-WMXOV*PNEB(JLON,JLEV-1)))/&
-         &(1.0_JPRB-WMXOV*PNEB(JLON,JLEV-1))
-      ELSE
-      ZB1=1.0_JPRB-PNEB(JLON,JLEV)
-      ENDIF
-      PCLCM(JLON)=PCLCM(JLON)*ZB1
-    ENDDO
+! total cloud cover
+CALL CLOUD_COVER(KTDIA,KLEV,PNEB ,PAPRSF,PCLCT)
 
-! Low clouds
-      DO JLEV=ILM+1,KLEV-1
-      IF (LRNUMX.AND. (.NOT. LACPANMX).AND.JLEV  > ILM+1) THEN
-        ZB1=(1.0_JPRB-MAX(PNEB(JLON,JLEV),PNEB(JLON,JLEV-1)))/(1.0_JPRB &
-         & -PNEB(JLON,JLEV-1))
-      ELSEIF (LRNUMX.AND.LACPANMX.AND.JLEV  > ILM+1) THEN
-        ZB1=(MIN(1.0_JPRB-PNEB(JLON,JLEV),1.0_JPRB-WMXOV*PNEB(JLON,JLEV-1)))/&
-         &(1.0_JPRB-WMXOV*PNEB(JLON,JLEV-1))
-      ELSE
-        ZB1=1.0_JPRB-PNEB(JLON,JLEV)
-      ENDIF
-      PCLCL(JLON)=PCLCL(JLON)*ZB1
-    ENDDO
+! total cloud cover for radiation
+IF ( LRNUMX.AND.(LACPANMX.OR.LRNUEXP) ) THEN
+  ZDECRDRED=1._JPRB  ! do not reduce decorrelation depth
+  ZWMXOV   =1._JPRB  ! ignore LACPANMX
+  CALL CLOUD_COVER(KTDIA,KLEV,PNEB ,PAPRSF,PCLCT_RAD)
+ELSE
+  PCLCT_RAD(:)=PCLCT(:)
+ENDIF
 
-  ENDDO ! Horizontal loop
+! convective cloud cover
+IF ( PRESENT(PCLCC) ) THEN
+  CALL CLOUD_COVER(KTDIA,KLEV,PNEBC,PAPRSF,PCLCC)
+ENDIF
 
-ELSE !NOT LWMOCLOUD
-
-  DO JLEV=KTDIA,NTSHM
-    DO JLON=KIDIA,KFDIA
-
-!             CALCULS OPTIONNELS SUIVANT LA GEOMETRIE NUAGEUSE CHOISIE.
-!             OPTIONAL COMPUTATIONS ACCORDING TO THE CHOSEN GEOMETRY.
-
-      IF (LRNUMX.AND. (.NOT. LACPANMX).AND.JLEV > KTDIA) THEN
-        ZB1=(1.0_JPRB-MAX(PNEB(JLON,JLEV),PNEB(JLON,JLEV-1)))/(1.0_JPRB &
-         & -PNEB(JLON,JLEV-1))
-      ELSEIF (LRNUMX.AND.LACPANMX.AND.JLEV > KTDIA) THEN
-        ZB1=(MIN(1.0_JPRB-PNEB(JLON,JLEV),1.0_JPRB-WMXOV*PNEB(JLON,JLEV-1)))/&
-         &(1.0_JPRB-WMXOV*PNEB(JLON,JLEV-1))   
-      ELSE
-        ZB1=1.0_JPRB-PNEB(JLON,JLEV)
-      ENDIF
-      PCLCH(JLON)=PCLCH(JLON)*ZB1
-    ENDDO
-  ENDDO
-  DO JLEV=NTSHM+1,NTSML
-    DO JLON=KIDIA,KFDIA
-
-!             CALCULS OPTIONNELS SUIVANT LA GEOMETRIE NUAGEUSE CHOISIE.
-!             OPTIONAL COMPUTATIONS ACCORDING TO THE CHOSEN GEOMETRY.
-
-      IF (LRNUMX.AND. (.NOT. LACPANMX).AND.JLEV > NTSHM+1) THEN
-        ZB1=(1.0_JPRB-MAX(PNEB(JLON,JLEV),PNEB(JLON,JLEV-1)))/(1.0_JPRB &
-         & -PNEB(JLON,JLEV-1))
-      ELSEIF (LRNUMX.AND.LACPANMX.AND.JLEV > NTSHM+1) THEN
-        ZB1=(MIN(1.0_JPRB-PNEB(JLON,JLEV),1.0_JPRB-WMXOV*PNEB(JLON,JLEV-1)))/&
-         &(1.0_JPRB-WMXOV*PNEB(JLON,JLEV-1)) 
-      ELSE
-      ZB1=1.0_JPRB-PNEB(JLON,JLEV)
-      ENDIF
-      PCLCM(JLON)=PCLCM(JLON)*ZB1
-    ENDDO
-  ENDDO
-  DO JLEV=NTSML+1,KLEV
-    DO JLON=KIDIA,KFDIA
-
-!             CALCULS OPTIONNELS SUIVANT LA GEOMETRIE NUAGEUSE CHOISIE.
-!             OPTIONAL COMPUTATIONS ACCORDING TO THE CHOSEN GEOMETRY.
-
-      IF (LRNUMX.AND. (.NOT. LACPANMX).AND.JLEV  > NTSML+1) THEN
-        ZB1=(1.0_JPRB-MAX(PNEB(JLON,JLEV),PNEB(JLON,JLEV-1)))/(1.0_JPRB &
-         & -PNEB(JLON,JLEV-1))
-      ELSEIF (LRNUMX.AND.LACPANMX.AND.JLEV  > NTSML+1) THEN
-        ZB1=(MIN(1.0_JPRB-PNEB(JLON,JLEV),1.0_JPRB-WMXOV*PNEB(JLON,JLEV-1)))/&
-         &(1.0_JPRB-WMXOV*PNEB(JLON,JLEV-1))     
-      ELSE
-        ZB1=1.0_JPRB-PNEB(JLON,JLEV)
-      ENDIF
-      PCLCL(JLON)=PCLCL(JLON)*ZB1
-    ENDDO
-  ENDDO
-
-ENDIF !LWMOCLOUD
-
-!     ------------------------------------------------------------------
-!     NEBULOSITE CONVECTIVE DE CONVECTION PROFONDE, INTEGREE SUR LA VERTICALE.
-!     DEEP CONVECTION CLOUDINESS, VERTICALLY INTEGRATED.
-
-DO JLEV=KTDIA,KLEV
-  DO JLON=KIDIA,KFDIA
-
-!             CALCULS OPTIONNELS SUIVANT LA GEOMETRIE NUAGEUSE CHOISIE.
-!             OPTIONAL COMPUTATIONS ACCORDING TO THE CHOSEN GEOMETRY.
-
-    IF (LRNUMX.AND. (.NOT. LACPANMX).AND.JLEV > KTDIA) THEN
-      ZB1=(1.0_JPRB-MAX(PNEBC(JLON,JLEV),PNEBC(JLON,JLEV-1)))/(1.0_JPRB &
-       & -PNEBC(JLON,JLEV-1))
-    ELSEIF (LRNUMX.AND.LACPANMX.AND.JLEV > KTDIA) THEN
-      ZB1=(MIN(1.0_JPRB-PNEBC(JLON,JLEV),1.0_JPRB-WMXOV*PNEBC(JLON,JLEV-1)))/&
-       &(1.0_JPRB-WMXOV*PNEBC(JLON,JLEV-1))   
-    ELSE
-      ZB1=1.0_JPRB-PNEBC(JLON,JLEV)
-    ENDIF
-    PCLCC(JLON)=PCLCC(JLON)*ZB1
-  ENDDO
-ENDDO
-
-!     ------------------------------------------------------------------
-!     ON VEUT EN SORTIE LA NEBULOSITE ET NON SON COMPLEMENT A UN.
-!     ONE NEEDS AS OUTPUT CLOUDINESS AND NOT ITS COMPLEMENT TO ONE.
-
-DO JLON=KIDIA,KFDIA
-  PCLCH(JLON)=1.0_JPRB-PCLCH(JLON)
-  PCLCM(JLON)=1.0_JPRB-PCLCM(JLON)
-  PCLCL(JLON)=1.0_JPRB-PCLCL(JLON)
-  PCLCC(JLON)=1.0_JPRB-PCLCC(JLON)
-ENDDO
-
-!     ------------------------------------------------------------------
-!     DIAGNOSTIC DE LA NEBULOSITE TOTALE.
-!     DIAGNOSTIC OF TOTAL CLOUDINESS.
-
-DO JLON=KIDIA,KFDIA
-  PCLCT(JLON)=1.0_JPRB
-ENDDO
-DO JLEV=KTDIA,KLEV
-  DO JLON=KIDIA,KFDIA
-
-!             CALCULS OPTIONNELS SUIVANT LA GEOMETRIE NUAGEUSE CHOISIE.
-!             OPTIONAL COMPUTATIONS ACCORDING TO THE CHOSEN GEOMETRY.
-
-    IF (LRNUMX.AND. (.NOT. LACPANMX).AND.JLEV > KTDIA) THEN
-      ZB1=(1.0_JPRB-MAX(PNEB(JLON,JLEV),PNEB(JLON,JLEV-1)))/(1.0_JPRB &
-       & -PNEB(JLON,JLEV-1))
-    ELSEIF (LRNUMX.AND.LACPANMX.AND.JLEV > KTDIA) THEN
-      ZB1=(MIN(1.0_JPRB-PNEB(JLON,JLEV),1.0_JPRB-WMXOV*PNEB(JLON,JLEV-1)))/&
-       &(1.0_JPRB-WMXOV*PNEB(JLON,JLEV-1)) 
-    ELSE
-      ZB1=1.0_JPRB-PNEB(JLON,JLEV)
-    ENDIF
-    PCLCT(JLON)=PCLCT(JLON)*ZB1
-  ENDDO
-ENDDO
-DO JLON=KIDIA,KFDIA
-  PCLCT(JLON)=1.0_JPRB-PCLCT(JLON)
-ENDDO
-
-!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACNPART',1,ZHOOK_HANDLE)
+
+! ------------------------------------------------------------------------------
+
+CONTAINS
+
+! Private subroutines/functions
+! -----------------------------
+
+! cloud cover between model levels KL1 and KL2
+SUBROUTINE CLOUD_COVER(KL1,KL2,PNEB,PAPRSF,PCLC)
+
+! Interface:
+! ----------
+! INPUT:
+!   KL1    - initial level
+!   KL2    - final level
+!   PNEB   - cloud cover on levels
+!   PAPRSF - full level pressure
+
+! OUTPUT:
+!   PCLC   - cloud cover between model levels KL1 and KL2
+
+INTEGER(KIND=JPIM),INTENT(IN) :: KL1
+INTEGER(KIND=JPIM),INTENT(IN) :: KL2
+
+REAL(KIND=JPRB),INTENT(IN)  :: PNEB  (KLON,KLEV)
+REAL(KIND=JPRB),INTENT(IN)  :: PAPRSF(KLON,KLEV)
+REAL(KIND=JPRB),INTENT(OUT) :: PCLC  (KLON)
+
+INTEGER(KIND=JPIM) :: JLON,JLEV
+
+REAL(KIND=JPRB) :: ZCLOV
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+REAL(KIND=JPRB) :: ZOVLP(KLON)
+
+IF (LHOOK) CALL DR_HOOK('ACNPART:CLOUD_COVER',0,ZHOOK_HANDLE)
+
+! initialize cloud cover or its complement
+IF (LRNUMX.AND.LACPANMX) THEN
+  DO JLON=KIDIA,KFDIA
+    PCLC(JLON)=1._JPRB-PNEB(JLON,KL1)
+  ENDDO
+ELSE
+  DO JLON=KIDIA,KFDIA
+    PCLC(JLON)=PNEB(JLON,KL1)
+  ENDDO
+ENDIF
+ 
+! compute cloud cover using actual overlap hypothesis
+DO JLEV=KL1+1,KL2
+
+  IF (LRNUMX.AND.LACPANMX) THEN
+
+    ! nearly maximum-random overlap
+    DO JLON=KIDIA,KFDIA
+      ZOVLP(JLON)=(MIN(1.0_JPRB-PNEB(JLON,JLEV),1.0_JPRB-ZWMXOV*     &
+       & PNEB(JLON,JLEV-1)))/(1.0_JPRB-ZWMXOV*PNEB(JLON,JLEV-1))
+    ENDDO
+
+  ELSEIF (LRNUMX.AND.LRNUEXP) THEN
+
+    ! exponential-random overlap
+    DO JLON=KIDIA,KFDIA
+      ZCLOV      =EXP((PAPRSF(JLON,JLEV-1)-PAPRSF(JLON,JLEV))/       &
+       & (ZDECRDRED*PDECRD(JLON)))
+      ZOVLP(JLON)=(1._JPRB-ZCLOV)*PNEB(JLON,JLEV)*PNEB(JLON,JLEV-1)+ &
+       & ZCLOV*MIN(PNEB(JLON,JLEV),PNEB(JLON,JLEV-1))
+    ENDDO
+
+  ELSEIF (LRNUMX) THEN
+
+    ! maximum-random overlap
+    DO JLON=KIDIA,KFDIA
+      ZOVLP(JLON)=MIN(PNEB(JLON,JLEV),PNEB(JLON,JLEV-1))
+    ENDDO
+
+  ELSE
+
+    ! random overlap
+    DO JLON=KIDIA,KFDIA
+      ZOVLP(JLON)=PNEB(JLON,JLEV)*PNEB(JLON,JLEV-1)
+    ENDDO
+
+  ENDIF
+
+  ! update cloud cover
+  IF (LRNUMX.AND.LACPANMX) THEN
+    DO JLON=KIDIA,KFDIA
+      PCLC(JLON)=PCLC(JLON)*ZOVLP(JLON)
+    ENDDO
+  ELSE
+    DO JLON=KIDIA,KFDIA
+      PCLC(JLON)=PCLC(JLON)+(PNEB(JLON,JLEV)-ZOVLP(JLON))* &
+       & (1._JPRB-PCLC(JLON))/(1._JPRB-PNEB(JLON,JLEV-1))
+    ENDDO
+  ENDIF
+
+ENDDO
+
+! convert complement of cloud cover to cloud cover
+IF (LRNUMX.AND.LACPANMX) THEN
+  DO JLON=KIDIA,KFDIA
+    PCLC(JLON)=1._JPRB-PCLC(JLON)
+  ENDDO
+ENDIF
+
+IF (LHOOK) CALL DR_HOOK('ACNPART:CLOUD_COVER',1,ZHOOK_HANDLE)
+
+END SUBROUTINE CLOUD_COVER
+
+! -----
+
+! high/medium/low cloud cover according to WMO heights
+SUBROUTINE CLOUD_COVER_WMO(PNEB,PAPHI,PAPRSF,PCLCH,PCLCM,PCLCL)
+
+! Interface:
+! ----------
+! INPUT:
+!   PNEB   - cloud cover on levels
+!   PAPHI  - half level geopotential
+!   PAPRSF - full level pressure
+
+! OUTPUT:
+!   PCLCH  - high cloud cover
+!   PCLCM  - medium cloud cover
+!   PCLCL  - low cloud cover
+
+REAL(KIND=JPRB),INTENT(IN)  :: PNEB  (KLON,  KLEV)
+REAL(KIND=JPRB),INTENT(IN)  :: PAPHI (KLON,0:KLEV)
+REAL(KIND=JPRB),INTENT(IN)  :: PAPRSF(KLON,  KLEV)
+REAL(KIND=JPRB),INTENT(OUT) :: PCLCH (KLON)
+REAL(KIND=JPRB),INTENT(OUT) :: PCLCM (KLON)
+REAL(KIND=JPRB),INTENT(OUT) :: PCLCL (KLON)
+
+INTEGER(KIND=JPIM) :: JLON,JLEV
+
+REAL(KIND=JPRB) :: ZCLOV,ZH,ZL
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+REAL(KIND=JPRB) :: ZOVLP(KLON)
+
+IF (LHOOK) CALL DR_HOOK('ACNPART:CLOUD_COVER_WMO',0,ZHOOK_HANDLE)
+
+! initialize high cloud cover or its complement
+IF (LRNUMX.AND.LACPANMX) THEN
+  DO JLON=KIDIA,KFDIA
+    PCLCH(JLON)=1._JPRB-PNEB(JLON,KTDIA)
+  ENDDO
+ELSE
+  DO JLON=KIDIA,KFDIA
+    PCLCH(JLON)=PNEB(JLON,KTDIA)
+  ENDDO
+ENDIF
+
+! compute cloud cover using actual overlap hypothesis
+DO JLEV=KTDIA+1,KLEV
+  IF (LRNUMX.AND.LACPANMX) THEN
+
+    ! nearly maximum-random overlap
+    DO JLON=KIDIA,KFDIA
+      ZOVLP(JLON)=(MIN(1.0_JPRB-PNEB(JLON,JLEV),1.0_JPRB-ZWMXOV*     &
+       & PNEB(JLON,JLEV-1)))/(1.0_JPRB-ZWMXOV*PNEB(JLON,JLEV-1))
+    ENDDO
+
+  ELSEIF (LRNUMX.AND.LRNUEXP) THEN
+
+    ! exponential-random overlap
+    DO JLON=KIDIA,KFDIA
+      ZCLOV      =EXP((PAPRSF(JLON,JLEV-1)-PAPRSF(JLON,JLEV))/       &
+       & (ZDECRDRED*PDECRD(JLON)))
+      ZOVLP(JLON)=(1._JPRB-ZCLOV)*PNEB(JLON,JLEV)*PNEB(JLON,JLEV-1)+ &
+       & ZCLOV*MIN(PNEB(JLON,JLEV),PNEB(JLON,JLEV-1))
+    ENDDO
+
+  ELSEIF (LRNUMX) THEN
+
+    ! maximum-random overlap
+    DO JLON=KIDIA,KFDIA
+      ZOVLP(JLON)=MIN(PNEB(JLON,JLEV),PNEB(JLON,JLEV-1))
+    ENDDO
+
+  ELSE
+
+    ! random overlap
+    DO JLON=KIDIA,KFDIA
+      ZOVLP(JLON)=PNEB(JLON,JLEV)*PNEB(JLON,JLEV-1)
+    ENDDO
+
+  ENDIF
+
+  ! update cloud cover
+  IF (LRNUMX.AND.LACPANMX) THEN
+    DO JLON=KIDIA,KFDIA
+      ZH=(PAPHI(JLON,JLEV-1)-PAPHI(JLON,KLEV))/RG
+      ZL=(PAPHI(JLON,JLEV  )-PAPHI(JLON,KLEV))/RG
+      IF (ZL >= HWMOHIGH) THEN
+        PCLCH(JLON)=PCLCH(JLON)*ZOVLP(JLON)
+      ELSEIF (ZH >= HWMOHIGH) THEN
+        PCLCM(JLON)=1._JPRB-PNEB(JLON,JLEV)  ! complement of high cloud cover
+      ELSEIF (ZL >= HWMOLOW) THEN
+        PCLCM(JLON)=PCLCM(JLON)*ZOVLP(JLON)
+      ELSEIF (ZH >= HWMOLOW) THEN
+        PCLCL(JLON)=1._JPRB-PNEB(JLON,JLEV)  ! complement of low cloud cover
+      ELSE
+        PCLCL(JLON)=PCLCL(JLON)*ZOVLP(JLON)
+      ENDIF
+    ENDDO
+  ELSE
+    DO JLON=KIDIA,KFDIA
+      ZH=(PAPHI(JLON,JLEV-1)-PAPHI(JLON,KLEV))/RG
+      ZL=(PAPHI(JLON,JLEV  )-PAPHI(JLON,KLEV))/RG
+      IF (ZL >= HWMOHIGH) THEN
+        PCLCH(JLON)=PCLCH(JLON)+(PNEB(JLON,JLEV)-ZOVLP(JLON))* &
+         & (1._JPRB-PCLCH(JLON))/(1._JPRB-PNEB(JLON,JLEV-1))
+      ELSEIF (ZH >= HWMOHIGH) THEN
+        PCLCM(JLON)=PNEB(JLON,JLEV)  ! initialize medium cloud cover
+      ELSEIF (ZL >= HWMOLOW) THEN
+        PCLCM(JLON)=PCLCM(JLON)+(PNEB(JLON,JLEV)-ZOVLP(JLON))* &
+         & (1._JPRB-PCLCM(JLON))/(1._JPRB-PNEB(JLON,JLEV-1))
+      ELSEIF (ZH >= HWMOLOW) THEN
+        PCLCL(JLON)=PNEB(JLON,JLEV)  ! initialize low cloud cover
+      ELSE
+        PCLCL(JLON)=PCLCL(JLON)+(PNEB(JLON,JLEV)-ZOVLP(JLON))* &
+         & (1._JPRB-PCLCL(JLON))/(1._JPRB-PNEB(JLON,JLEV-1))
+      ENDIF
+    ENDDO
+  ENDIF
+
+ENDDO
+
+! convert complement of cloud cover to cloud cover
+IF (LRNUMX.AND.LACPANMX) THEN
+  DO JLON=KIDIA,KFDIA
+    PCLCH(JLON)=1._JPRB-PCLCH(JLON)
+    PCLCM(JLON)=1._JPRB-PCLCM(JLON)
+    PCLCL(JLON)=1._JPRB-PCLCL(JLON)
+  ENDDO
+ENDIF
+
+IF (LHOOK) CALL DR_HOOK('ACNPART:CLOUD_COVER_WMO',1,ZHOOK_HANDLE)
+
+END SUBROUTINE CLOUD_COVER_WMO
+
 END SUBROUTINE ACNPART

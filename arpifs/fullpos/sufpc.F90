@@ -71,6 +71,7 @@ SUBROUTINE SUFPC(CDPATH)
 !      R. El Khatib 17-Jul-2013 FABEC post-processing
 !      R. El Khatib 27-Sep-2013 Flexible location of biperiodicization (temporary)
 !      R. El Khatib 27-Jun-2014 Disable LRAW_BIPER=.T. (does not work properly)
+!      M. Derkova : 13-04-16 correction of Boyd in FP after REK
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -488,6 +489,7 @@ ELSEIF (NFPOS==2) THEN
 ENDIF
 
 NFPBOYD=MAX(MIN(NFPBOYD,1),-1)
+IF (NFPBOYD==1) LRAW_BIPER=.TRUE.
 
 DO J=1, JPOSDOM
   IF (CFPDOM(J) == ' ') EXIT
