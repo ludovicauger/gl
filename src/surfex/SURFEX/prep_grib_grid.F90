@@ -288,7 +288,7 @@ SELECT CASE (HGRIDTYPE)
      !
      CASE ('ROTLATLON ')
      !
-     ! 4.2.5 Rotated lat/lon grid (HIRLAM)
+     ! 4.2.5 Rotated lat/lon grid (HIRLAM/ECMWF)
      !
        IF (ICENTER == 98 ) THEN
          CALL GRIB_GET(IGRIB,'iScansNegatively',ISCAN)
@@ -327,10 +327,8 @@ SELECT CASE (HGRIDTYPE)
        CALL GRIB_GET(IGRIB,'iDirectionIncrementInDegrees',XRDX)                 
        CALL GRIB_GET(IGRIB,'jDirectionIncrementInDegrees',XRDY)
 
-       WRITE(KLUOUT,*)'XRILA1,XRILO1',XRILA1,XRILO1
-       WRITE(KLUOUT,*)'XRILA2,XRILO2',XRILA2,XRILO2
-       WRITE(KLUOUT,*)'XRLAP,XRLOP',XRLAP,XRLOP
-       WRITE(KLUOUT,*)'XRDX,XRDY',XRDX,XRDY
+       IF ( XRILO1 > 180. ) XRILO1 = XRILO1 - 360.
+
      !
      CASE ('ROTGAUSS  ')
      ! 4.3 Stretched lat,lon grid (Arpege files)
