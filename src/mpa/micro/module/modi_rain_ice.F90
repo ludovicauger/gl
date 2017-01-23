@@ -3,7 +3,7 @@
 !      ####################
 !
 INTERFACE
-      SUBROUTINE RAIN_ICE ( OSEDIC, OCND2, HSEDIM, HSUBG_AUCV_RC, OWARM,          &
+      SUBROUTINE RAIN_ICE ( OSEDIC, OCND2, LKOGAN, HSEDIM, HSUBG_AUCV_RC, OWARM,  &
                             KKA, KKU, KKL,                                        &
                             KSPLITR, PTSTEP, KMI, KRR,                            &
                             PDZZ, PRHODJ, PRHODREF, PEXNREF, PPABST, PCIT, PCLDFR,&
@@ -18,6 +18,7 @@ INTERFACE
 !
 LOGICAL,                  INTENT(IN)    :: OSEDIC ! Switch for droplet sedim.
 LOGICAL                                 :: OCND2  ! Logical switch to separate liquid and ice
+LOGICAL                                 :: LKOGAN ! Logical switch for using Kogan autoconversion of liquid.
 CHARACTER(LEN=4),         INTENT(IN)    :: HSEDIM ! Sedimentation scheme
 CHARACTER(LEN=4),         INTENT(IN)    :: HSUBG_AUCV_RC ! Switch for rc->rr Subgrid autoconversion
                                         ! Kind of Subgrid autoconversion method
