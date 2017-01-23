@@ -21,7 +21,7 @@
                endfamily # AnSFC_prep
     endif
 
-    if( $ENV{HOST_MODEL} eq "ifs" and $ENV{SST} eq 'BOUNDARY' )
+    if( $ENV{HOST_MODEL} eq "ifs" )
                task Interpol_ec_sst
     endif
     if( &Env('ANAATMO','@EEE@') eq '4DVAR' )
@@ -30,14 +30,14 @@
                task Canari
     endif
     if( &Env('ANASURF','@EEE@') eq 'CANARI_EKF_SURFEX' )
-     if( $ENV{HOST_MODEL} eq "ifs" and $ENV{SST} eq 'BOUNDARY' )
+     if( $ENV{HOST_MODEL} eq "ifs" )
                  trigger ( Interpol_ec_sst == complete and \
                                 AnSFC_prep == complete )
      else
                  trigger ( AnSFC_prep == complete )
      endif
     else
-     if( $ENV{HOST_MODEL} eq "ifs" and $ENV{SST} eq 'BOUNDARY' )
+     if( $ENV{HOST_MODEL} eq "ifs" )
                  trigger ( Interpol_ec_sst == complete )
      endif
     endif

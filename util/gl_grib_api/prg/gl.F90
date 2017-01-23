@@ -38,7 +38,7 @@ PROGRAM gl
  ! Local
  !
 
- CHARACTER(LEN=200) :: arg    = ' '
+ CHARACTER(LEN=200) :: arg    = ' ', bs01file = ' '
  CHARACTER(LEN= 10) :: action = 'DEFAULT'
 
  INTEGER(KIND=jpim), PARAMETER :: nunit = 09
@@ -139,6 +139,9 @@ PROGRAM gl
        i = i+1
        CALL getarg(i,input_source)
 
+     CASE('-sst3')
+       action='MERGE_SST'
+       found_file = .TRUE.
 #else
     CASE('-d','-p','-c','-f','l','w','W','sst','-musc','-lbc','-nc')
 
@@ -299,6 +302,17 @@ PROGRAM gl
     WRITE(6,*)
 
     CALL ec2ald_sst(infile,outfile)
+
+ CASE('MERGE_SST')
+
+    !
+    ! Interpolation and merging of ECMWF SST and SIC with possibly more data sources using Land Sea Mask
+    !
+    WRITE(6,*)
+    WRITE(6,*)'Interpolation and merging of ECMWF SST and SIC with possibly more data sources using Land Sea Mask  '
+    WRITE(6,*)
+
+    CALL merge_ocean2harm(outfile)
 
 #endif
 

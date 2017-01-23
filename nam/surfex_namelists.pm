@@ -103,7 +103,7 @@
     NICE_LAYER             =>'4,',
  },
  NAM_PREP_SEAFLUX=>{
-    CFILE_SIC           =>'"CFILE_SIC",',
+    CFILE_SIC           =>'"INFILE",',
     CTYPE_SIC           =>'"GRIB  "',
  },
  NAM_SIMPLE_ICE=>{
@@ -230,8 +230,10 @@
    XRIMAX=>'0.0,',
  },
  NAM_DIAG_SURFn=>{
-   LSURF_BUDGET      => '.TRUE.,',
    N2M      =>'2,',
+   LSURF_BUDGET      => '.TRUE.,',
+   LCOEF             => '.TRUE.,',
+   LSURF_VARS        => '.TRUE.,',
  },
  NAM_DIAG_SURF_ATMn=>{
    LT2MMW            => '.TRUE.,',
@@ -275,6 +277,7 @@
     LSIC_FROM_FILE         =>'.TRUE.,',
     CSEA_ICE               =>'"SICE",',
     NICE_LAYER             =>'4,',
+    LMISSING_ICE_VARIABLES =>'.FALSE.,',
  },
  NAM_SIMPLE_ICE=>{
    LICE_HAS_SNOW       =>'.FALSE.,',
@@ -287,15 +290,7 @@
  
 },
  NAM_PREP_SEAFLUX=>{
-    CFILE_SIC          => 'CFILE_SIC,',
-    CTYPE_SIC          => '"GRIB  "',
     LSEA_SBL           => '.FALSE.',
- },
- NAM_PREP_SIMPLE_ICE=>{
-    LINIT_FROM_SST             =>'.TRUE.,',
-    LPREP_ONLY_NEW_ICE         =>'.TRUE.,',
-    LEXTRAPOLATE_FROM_FORECAST =>'.TRUE.,',
-    CFORECAST_GRIB             =>'CFORECAST_GRIB',
  },
 );
 

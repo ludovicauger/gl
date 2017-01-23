@@ -27,20 +27,126 @@ MODULE SIMPLE_ICE
          REAL, PRIVATE, POINTER          :: &
             HEAT_COND(:) => NULL() !< Pointer for providing information about ice heat 
                                    !! conductivity to snow model. (In the case of using '3-L' snow scheme.)
+         REAL, POINTER :: &
+            SHAPE(:),     & !< Ice shape
+            AGE  (:)        !< Ice age
       CONTAINS
         PROCEDURE :: CONSTRUCT        => CONSTRUCT_ICE !< Allocate model variables, initialize model grid.
         PROCEDURE :: RUN              => RUN_ICE
         PROCEDURE :: SURF_TEMPERATURE => SURF_ICE
         
         PROCEDURE :: PREP             => ICE_PREP
-        
+        PROCEDURE :: ASSIM            => ICE_ASSIM
+
         PROCEDURE :: SURF_ALB
         
         PROCEDURE, PASS :: RELEASE
         PROCEDURE, PASS :: GET_MODEL_FIELDS
+
+        PROCEDURE, PASS :: COMPUTE_SHAPE
     END TYPE TSIMPLE_ICE
     
   CONTAINS
+    SUBROUTINE ICE_ASSIM(ICE, HPROGRAM, PSIC_NEW)
+      USE MODD_SEAFLUX_N, ONLY: XSST, XSIC, LHANDLE_SIC
+      USE MODD_CSTS, ONLY: XTTSI
+      USE MODD_SURF_PAR,       ONLY: XUNDEF
+
+      USE MODI_LIN_SPACE
+      IMPLICIT NONE
+        CLASS(TSIMPLE_ICE) :: ICE
+        CHARACTER(LEN=6), INTENT(IN) :: HPROGRAM
+        REAL, INTENT(IN) :: PSIC_NEW(:)
+
+        INTEGER :: JI
+
+        REAL, ALLOCATABLE :: ZSDF(:), TMP(:)
+        REAL :: Z_T0, Z_TF, Z_H, Z_P1X, Z_P1Y
+        REAL :: Z_TI(ICE%NUM_LAYERS)
+        REAL :: Z_MIXED_TICE(ICE%NUM_POINTS), Z_W(ICE%NUM_POINTS)
+        LOGICAL :: GMISSING_OLD_ICE
+
+        IF(LHANDLE_SIC) THEN
+#ifdef ARO
+
+            ALLOCATE(ZSDF(ICE%NUM_POINTS))
+            ZSDF = 0.
+            Z_W = 0.
+
+            CALL ARO_PROPAGATE_ICE(ICE%NUM_POINTS, XSIC, PSIC_NEW, ICE%T(:,1), ICE%SHAPE, ZSDF, GMISSING_OLD_ICE)
+
+            IF(GMISSING_OLD_ICE) THEN
+                DO JI = 1, ICE%NUM_POINTS
+                    IF(PSIC_NEW(JI) > 0) ICE%T(JI,:) = XTTSI
+                END DO
+
+                CALL ICE%REM( .NOT. PSIC_NEW > 0. )
+                RETURN
+            END IF
+
+            WHERE(ZSDF > 0.)
+                Z_W(:) = EXP(-10*EXP(-(1.0 - 0.8*PSIC_NEW(:))*ZSDF(:)/2500.0))
+                Z_MIXED_TICE(:) = Z_W(:)*XTTSI + (1. - Z_W(:))*ICE%T(:,1)
+            ELSEWHERE
+                Z_MIXED_TICE(:) = ICE%T(:,1)
+            ENDWHERE
+            DEALLOCATE(ZSDF)
+
+#else
+            WHERE(PSIC_NEW(:) > 0. .AND. ICE%T(:,1) == XUNDEF)
+                ICE%T(:,1) = XTTSI
+                ICE%SHAPE(:) = XTTSI*ICE%Z(:,ICE%NUM_LAYERS)
+            END WHERE
+            Z_MIXED_TICE = ICE%T(:,1)
+#endif
+            DO JI = 1, ICE%NUM_POINTS
+                IF(.NOT. XSIC(JI) > 0 .AND. PSIC_NEW(JI) > 0. ) THEN
+                    Z_T0 = ICE%T(JI,1)
+                    Z_TF = XTTSI
+                    IF(Z_T0 == Z_TF) THEN
+                        ICE%T(JI,:) = Z_T0
+                        CYCLE
+                    ENDIF
+!                   Z_AY = ICE%Z(JI,1) - 0.5*ICE%DZ(JI,1)
+                    Z_H = ICE%Z(JI,ICE%NUM_LAYERS)
+                    Z_P1X = (6.*ICE%SHAPE(JI)/Z_H - Z_T0 - Z_TF)/4.
+                    IF( Z_P1X < Z_T0 ) Z_P1X = Z_T0
+                    IF( Z_P1X > Z_TF ) Z_P1X = Z_TF
+
+                    Z_P1Y = Z_H/(Z_T0 - Z_TF)*(Z_P1X - Z_TF)
+                    IF(Z_P1Y < 0.) Z_P1Y = 0.
+                    IF(Z_P1Y > Z_H) Z_P1Y = Z_H
+                    ! Adjust new profile specs to new faded Tsfc
+                    Z_T0 = Z_MIXED_TICE(JI)
+                    Z_P1X = Z_T0 + (Z_TF - Z_T0)/Z_H*(Z_H - Z_P1Y)
+
+                    IF(Z_H - 2.*Z_P1Y == 0.) THEN
+                        Z_TI = (ICE%Z(JI,:) - 0.5*ICE%DZ(JI,:))/Z_H
+                    ELSE
+                        Z_TI = (-Z_P1Y + SQRT(Z_P1Y**2 + (Z_H - 2.*Z_P1Y)*( ICE%Z(JI,:) - 0.5*ICE%DZ(JI,:) )))/(Z_H - 2.*Z_P1Y)
+                    ENDIF
+                    ICE%T(JI,:) = (1.0 - Z_TI)**2*Z_T0 + 2.0*Z_TI*(1.0 - Z_TI)*Z_P1X + Z_TI**2*Z_TF
+                END IF
+            END DO
+        ELSE
+            ALLOCATE(TMP(ICE%NUM_LAYERS + 2))
+            DO JI = 1, ICE%NUM_POINTS
+                IF(XSST(JI) < XTTSI .AND. ICE%T(JI,2) == XUNDEF) THEN
+                    CALL LIN_SPACE(                                   & 
+                      XSST(JI),                                       &
+                      XTTSI,                                          &
+                      [ICE%Z(JI,:) - .5*ICE%DZ(JI,:), ICE%Z(JI,ICE%NUM_LAYERS)], &
+                      TMP(:ICE%NUM_LAYERS + 1)                        )
+                    ICE%T(JI,:) = TMP(:ICE%NUM_LAYERS)
+                END IF
+            END DO
+            DEALLOCATE(TMP)
+        END IF
+
+        CALL ICE%REM( .NOT. PSIC_NEW > 0. )
+
+    END SUBROUTINE
+
     !===========================================================================
     ! Calculate initial fields for SIMPLE_ICE scheme. Currently only uniform
     ! prescribed profile supported.
@@ -214,13 +320,6 @@ MODULE SIMPLE_ICE
         !-----------------------------------------------------------------------
         ALLOCATE( XICE_TUNIF( M%NUM_LAYERS ), TMP( M%NUM_LAYERS + 2 ) )
         
-        WRITE(*,'(A)') REPEAT('-', LEN(HPROGRAM)     + &
-                                   LEN(HATMFILE)     + &
-                                   LEN(HATMFILETYPE) + &
-                                   LEN(HPGDFILE)     + &
-                                   LEN(HPGDFILETYPE) + 5 )
-        WRITE(*,'(5(A,"|"))')  HPROGRAM, HATMFILE, HATMFILETYPE, HPGDFILE, HPGDFILETYPE
-        
         XICE_TUNIF = XUNDEF
         
         IF( LFAKE_PREP ) THEN
@@ -229,18 +328,13 @@ MODULE SIMPLE_ICE
             RETURN
         END IF
 
-        IF( LINIT_FROM_SST .AND. LEXTRAPOLATE_FROM_FORECAST ) THEN
-            WRITE(*,*) 'Incompatible options: LINIT_FROM_SST and LEXTRAPOLATE_FROM_FORECAST...'
-            WRITE(*,*) 'Switching to LEXTRAPOLATE_FROM_FORECAST...'
-            LEXTRAPOLATE_FROM_FORECAST = .TRUE.
-            LINIT_FROM_SST             = .FALSE.
-            WRITE(*,*) 'Done'
+        IF( LEXTRAPOLATE_FROM_FORECAST ) THEN
+            WRITE(*,*) 'Obsolete option: LEXTRAPOLATE_FROM_FORECAST...'
+            WRITE(*,*) 'Switching to LINIT_FROM_SST...'
+            LEXTRAPOLATE_FROM_FORECAST = .FALSE.
+            LINIT_FROM_SST             = .TRUE.
         END IF
 
-        IF( LEXTRAPOLATE_FROM_FORECAST.AND.(.NOT.LHANDLE_SIC.OR..NOT.LSIC_FROM_FILE) ) THEN
-            CALL ABOR1_SFX( 'For use of LEXTRAPOLATE_FROM_FORECAST, option LSIC_FROM_FILE should be enabled' )
-        END IF
-        
         !-----------------------------------------------------------------------
         ! Perfrom ice fileds preparations
         FILL_BY_UNIFORM: IF( .NOT. ALL( XICE_TUNIF == XUNDEF) ) THEN
@@ -317,106 +411,8 @@ MODULE SIMPLE_ICE
                 END DO
             END IF INIT_FROM_SST
 
-            EXTRAPOLATE_FROM_FORECAST: IF( LEXTRAPOLATE_FROM_FORECAST .AND. .NOT. LMISSING_ICE_VARIABLES) THEN
-                !READ ICE TEMPERATURE AND SIC FROM PREVIOUS FORECAST
-                WRITE(*,*) 'Extrapolating ice temperatures from old ice border to new ice...'
-                CALL PREP_GRIB_GRID( CFORECAST_GRIB, ILUOUT, YINMODEL,CINGRID_TYPE,TZTIME_GRIB)
-                WRITE(*,*) 'Reading SIC from ' //TRIM( CFORECAST_GRIB )//'...'
-                cALL READ_FROM_GRIB( CFORECAST_GRIB, ILUOUT, YINMODEL, 720, Z_FC_SIC_RAW, Z_LATS_RAW, Z_LONS_RAW )
-                WRITE(*,*) 'Reading TICE from '//TRIM( CFORECAST_GRIB )//'...'
-                CALL READ_FROM_GRIB( CFORECAST_GRIB, ILUOUT, YINMODEL, 731, Z_FC_TICE_RAW )
-
-                WHERE( Z_FC_SIC_RAW > 1 .OR. Z_FC_SIC_RAW < 0. ) Z_FC_SIC_RAW = 0.
-
-                PRINT*,NX,NY, COUNT(Z_FC_SIC_RAW > 0.) 
-
-                HAVE_FORECASTED_ICE: IF( COUNT(Z_FC_SIC_RAW > 0.) == 0 ) THEN
-
-                    WRITE(*,*) 'Previous forecast has no sea ice...'
-                    WRITE(*,*) 'Setting temperature of new ice to freezing point...'
-
-                    N = 0
-                    DO I = 1, M%NUM_POINTS
-                        IF( XSIC(I) > 0. .AND. ( .NOT. LPREP_ONLY_NEW_ICE .OR. M%T(I,1) == XUNDEF ) ) THEN
-
-                            M%T(I,:) = XTTSI
-                            N = N + 1
-                        END IF
-                    END DO
-                ELSE HAVE_FORECASTED_ICE
-                    Z_FC_SIC ( 1:NX, 1:NY ) => Z_FC_SIC_RAW (:)
-                    Z_FC_TICE( 1:NX, 1:NY ) => Z_FC_TICE_RAW(:)
-                    Z_LATS   ( 1:NX, 1:NY ) => Z_LATS_RAW   (:)
-                    Z_LONS   ( 1:NX, 1:NY ) => Z_LONS_RAW   (:)
-
-
-
-                    ALLOCATE( Z_SDF( NX, NY ) )
-
-                    CALL SIGNED_DISTANCE_FIELD( Z_FC_SIC > 0, Z_SDF )
-                    
-                    DO N = 1, 5
-                        DO JL = 2, NY - 1
-                            DO IL = 2, NX - 1
-                                Z_SDF(IL,JL) =(Z_SDF(IL  ,JL  ) + &
-                                               Z_SDF(IL+1,JL  ) + &
-                                               Z_SDF(IL-1,JL  ) + &
-                                               Z_SDF(IL  ,JL+1) + &
-                                               Z_SDF(IL  ,JL-1) + &
-                                               Z_SDF(IL+1,JL+1) + &
-                                               Z_SDF(IL-1,JL-1) + &
-                                               Z_SDF(IL+1,JL-1) + &
-                                               Z_SDF(IL-1,JL+1) )/9.
-                            END DO
-                        END DO
-                    END DO
-        
-                    WHERE( Z_FC_TICE > 300 .OR. Z_FC_TICE < 150 ) Z_FC_TICE = XTTSI
-                    CALL NEAREST_NEIGHBOUR_EXTRAPOLATE( Z_FC_TICE_RAW, Z_LONS_RAW, Z_LATS_RAW, O_MASK = Z_FC_SIC_RAW > 0  )
-                    !---------------------------------------------------------------
-                    ! Interpolate to current model domain (or subdomain for parallel run)
-                    ALLOCATE( Z_INTERPOLATED_TICE(M%NUM_POINTS,1), &
-                              Z_INTERPOLATED_SIC (M%NUM_POINTS,1), &
-                              Z_INTERPOLATED_SDF (M%NUM_POINTS,1) )
-
-                    CALL PREP_OUTPUT_GRID(ILUOUT,CGRID_SEA,XGRID_PAR_SEA,XLAT_SEA,XLON_SEA)
-
-                    Z_FC_TICE( 1:NX*NY, 1:1 ) => Z_FC_TICE_RAW(:)
-                    Z_FC_SIC ( 1:NX*NY, 1:1 ) => Z_FC_SIC_RAW (:)
-                    
-
-                    CALL HOR_INTERPOL( ILUOUT, Z_FC_TICE, Z_INTERPOLATED_TICE )
-                    CALL HOR_INTERPOL( ILUOUT, Z_FC_SIC,  Z_INTERPOLATED_SIC  )
-
-                    CALL HOR_INTERPOL( ILUOUT, RESHAPE( Z_SDF, [NX*NY,1] ),  Z_INTERPOLATED_SDF  )
-                    WHERE( .NOT. Z_INTERPOLATED_SIC(:,1) > 0 ) &
-                        Z_INTERPOLATED_TICE(:,1) = Z_INTERPOLATED_TICE(:,1)*EXP(.1*(XSIC - 1.)*ABS(Z_INTERPOLATED_SDF(:,1))) + &
-                                                   XTTSI*(1. -              EXP(.1*(XSIC - 1.)*ABS(Z_INTERPOLATED_SDF(:,1))))
-
-                    CALL CLEAN_PREP_OUTPUT_GRID
-                    !---------------------------------------------------------------
-
-                    !---------------------------------------------------------------
-                    ! Calculate temperature of new ice 
-                    N = 0
-                    DO I = 1, M%NUM_POINTS
-                        IF( XSIC(I) > 0. .AND. ( .NOT. LPREP_ONLY_NEW_ICE .OR. M%T(I,1) == XUNDEF ) ) THEN
-                            CALL LIN_SPACE(                                     &
-                                Z_INTERPOLATED_TICE(I,1),                       &
-                                XTTSI,                                          &
-                                [M%Z(I,:) - .5*M%DZ(I,:), M%Z(I,M%NUM_LAYERS)], &
-                                TMP(:M%NUM_LAYERS + 1)                          )
-                            M%T(I,:) = TMP(:M%NUM_LAYERS)
-                            N = N + 1
-                        END IF
-                    END DO
-                    !---------------------------------------------------------------
-
-                    DEALLOCATE( Z_SDF, Z_INTERPOLATED_TICE, &
-                                       Z_INTERPOLATED_SIC,  &
-                                       Z_INTERPOLATED_SDF   )
-
-                END IF HAVE_FORECASTED_ICE
+            EXTRAPOLATE_FROM_FORECAST: IF( LEXTRAPOLATE_FROM_FORECAST ) THEN
+                CALL ABOR1_SFX('LEXTRAPOLATE_FROM_FORECAST -- OBSOLETE OPTION.')
             END IF EXTRAPOLATE_FROM_FORECAST
 
             WRITE(*,*) 'Done for', N, 'point(s) of', M%NUM_POINTS
@@ -424,6 +420,8 @@ MODULE SIMPLE_ICE
         !-----------------------------------------------------------------------
         
         DEALLOCATE( XICE_TUNIF, TMP )
+
+        CALL M%COMPUTE_SHAPE()
         
         IF ( ASSOCIATED(M%SNOW) ) THEN
             ALLOCATE( M%SNOW%MF( SIZE(M%MF) ) )
@@ -433,54 +431,6 @@ MODULE SIMPLE_ICE
         END IF
         
         IF( LHOOK ) CALL DR_HOOK( 'SIMPLE_ICE:PREP', 1, ZHOOK_HANDLE )
-      CONTAINS
-        SUBROUTINE READ_FROM_GRIB( HGRIB, KLUOUT, HINMODEL, NLEV, PFLD, PLATS, PLONS )
-          USE MODD_SURF_PAR,   ONLY: XUNDEF
-          USE MODD_PREP,       ONLY: CINGRID_TYPE
-          USE MODI_ABOR1_SFX
-
-          USE GRIB_API,        ONLY: KINDOFINT
-
-          USE MODE_READ_GRIB,  ONLY: READ_GRIB
-
-          IMPLICIT NONE
-!
-            CHARACTER( LEN = * ), INTENT(IN)  :: HGRIB     ! Grib file name
-            INTEGER,              INTENT(IN)  :: KLUOUT    ! logical unit of output listing
-            CHARACTER( LEN = 6 ), INTENT(IN)  :: HINMODEL  ! Grib originating model
-            INTEGER,              INTENT(IN)  :: NLEV
-            REAL, DIMENSION(:),   POINTER     :: PFLD
-            REAL, DIMENSION(:),   POINTER, OPTIONAL :: PLATS,     &
-                                                       PLONS      ! 
-
-            INTEGER                           :: IL, JL, NUNDEF
-            INTEGER(KIND=KINDOFINT)           :: IRET
-
-            INTEGER :: ILTYPE, ILEV1
-
-            CHARACTER( LEN = 4 ) :: CLEV
-            
-            REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-            !-------------------------------------------------------------------
-            IF (LHOOK) CALL DR_HOOK('SIMPLE_ICE:PREP:READ_FROM_GRIB',0,ZHOOK_HANDLE)
-            WRITE(CLEV,'(I3)') NLEV
-
-            IF (HINMODEL=='ALADIN') THEN
-                ILTYPE = 105
-                ILEV1  = NLEV
-                IF(PRESENT( PLATS ).AND.PRESENT( PLONS )) THEN
-                    CALL READ_GRIB(HGRIB,KLUOUT,11,IRET,PFLD, KLTYPE = ILTYPE, KLEV1=ILEV1, PLATS = PLATS, PLONS = PLONS)
-                ELSE
-                    CALL READ_GRIB(HGRIB,KLUOUT,11,IRET,PFLD, KLTYPE = ILTYPE, KLEV1=ILEV1                              )
-                END IF
-                IF (IRET /= 0) CALL ABOR1_SFX('SIMPLE_ICE:PREP:READ_FROM_GRIB: ' // CLEV //'FIELD MISSING ')
-            ELSE
-              CALL ABOR1_SFX('SIMPLE_ICE:PREP:READ_FROM_GRIB:OPTION NOT SUPPORTED '//HINMODEL)
-            END IF
-            !
-            IF (LHOOK) CALL DR_HOOK('SIMPLE_ICE:PREP:READ_FROM_GRIB',1,ZHOOK_HANDLE)
-        END SUBROUTINE READ_FROM_GRIB
     END SUBROUTINE ICE_PREP
     
     !===========================================================================
@@ -525,6 +475,9 @@ MODULE SIMPLE_ICE
                   THIS%Z_DIFF( NUM_POINTS, NICE_LAYER ),  &
                   THIS%T     ( NUM_POINTS, NICE_LAYER )   )
 
+        ALLOCATE( THIS%SHAPE ( NUM_POINTS             ),  &
+                  THIS%AGE   ( NUM_POINTS             )   )
+
         !-----------------------------------------------------------------------
         ! Snow scheme initialization
         NULLIFY( THIS%SNOW )
@@ -542,7 +495,7 @@ MODULE SIMPLE_ICE
                 !call this%snow%construct( this%num_points )
               CASE ('S-D') ! Default snow
                 !call this%bind_snow()
-                aLLOCATE( TTHEORETIC_SNOW :: THIS%SNOW ) 
+                ALLOCATE( TTHEORETIC_SNOW :: THIS%SNOW ) 
               CASE DEFAULT
                 CALL ABOR1_SFX( 'Not implemented: ' // CICE_SNOW )
             END SELECT 
@@ -557,7 +510,9 @@ MODULE SIMPLE_ICE
         END IF
                   
         THIS%T = XUNDEF
-      
+        THIS%SHAPE = XUNDEF
+        THIS%AGE = 0.
+
         !-----------------------------------------------------------------------
         !   Specification of ice layer depths
         IF ( NICE_LAYER < 3 ) THEN
@@ -896,7 +851,7 @@ MODULE SIMPLE_ICE
         
         Z_PEQ_A_SFC = - FORC%PPEQ_A_COEF*FORC%RHOA*Z_CH*Z_VMOD*Z_DQSAT/Z_TMP
         Z_PEQ_B_SFC = (FORC%PPEQ_B_COEF - FORC%PPEQ_A_COEF*FORC%RHOA*Z_CH*Z_VMOD*( Z_QSAT - Z_DQSAT*ICE%T(:M,1) ) )/Z_TMP
-           
+            
         WHERE( HAS_SNOW_POINTS(:M) )           
 
             ZTERM2 = ICE%Z_DIFF( :M, 2 )/( ZCT*ZICECOND(:,1)*FORC%TSTEP )
@@ -927,6 +882,7 @@ MODULE SIMPLE_ICE
             
             ZTERM1 = (Z_BETA + Z_GAMMA_T*Z_PET_B_SFC + Z_GAMMA_Q*Z_PEQ_B_SFC)/Z_TMP
             ZTERM2 = ZICECOND(:,1)/ICE%Z_DIFF(:M,1)/Z_TMP
+                
         END WHERE
 
         !correction flux
@@ -970,8 +926,14 @@ MODULE SIMPLE_ICE
             DIAG%PRESA  (:M) = Z_RESA
         END WHERE
         !-----------------------------------------------------------------------
+
+        CALL ICE%COMPUTE_SHAPE()
+
+        WHERE( ICE%AGE(:M) < 365*24*3600 )
+          ICE%AGE(:M) = ICE%AGE(:M) + FORC%TSTEP
+        END WHERE 
         
-        IF( LHOOK ) CALL DR_HOOK( 'SIMPLE_ICE:RUN', 1, ZHOOK_HANDLE ) 
+        IF( LHOOK ) CALL DR_HOOK( 'SIMPLE_ICE:RUN', 1, ZHOOK_HANDLE )
 
       CONTAINS
         ELEMENTAL SUBROUTINE THERMAL_PROPERTIES( P_T, P_S, P_C, P_K )
@@ -1109,7 +1071,22 @@ MODULE SIMPLE_ICE
         
         IF( LHOOK ) CALL DR_HOOK( 'SIMPLE_ICE:SURF_ALB', 1, ZHOOK_HANDLE )
     END SUBROUTINE SURF_ALB
-    
+
+    SUBROUTINE COMPUTE_SHAPE( ICE )
+      USE MODD_SURF_PAR ,ONLY: XUNDEF
+      IMPLICIT NONE
+        CLASS( TSIMPLE_ICE ) :: ICE
+
+        INTEGER :: I
+
+        ICE%SHAPE(:) = XUNDEF
+        DO I = 1, SIZE(ICE%T, DIM = 1)
+            IF( ICE%T(I,1) /= XUNDEF) THEN
+                ICE%SHAPE(I) = SUM( ICE%T(I,:)*ICE%DZ(I,:) )
+            END IF
+        END DO
+    END SUBROUTINE
+
     !===========================================================================
     ! Attach model fields to self-describing records for performing operations,
     ! affecting all fileds at once (such as IO or masking)
@@ -1130,7 +1107,7 @@ MODULE SIMPLE_ICE
         ELSE
             ALLOCATE( SNOW_FIELDS(0) )
         END IF
-        ALLOCATE( MF(4 + SIZE(SNOW_FIELDS)) )
+        ALLOCATE( MF(6 + SIZE(SNOW_FIELDS)) )
 
         MF(:) = [MODEL_FIELD(                      &
                    'TICE',                         &
@@ -1139,10 +1116,26 @@ MODULE SIMPLE_ICE
                    [M%NUM_POINTS, M%NUM_LAYERS, 0],&
                    P2 = M%T                        &
                             ),                     &
-                   MODEL_FIELD( N_CONFIG=[0,0,0], P2 = M%Z,      L_INTERNAL = .TRUE. ), &
-                   MODEL_FIELD( N_CONFIG=[0,0,0], P2 = M%DZ,     L_INTERNAL = .TRUE. ), &
-                   MODEL_FIELD( N_CONFIG=[0,0,0], P2 = M%Z_DIFF, L_INTERNAL = .TRUE. ), &
-                   SNOW_FIELDS]
+                 MODEL_FIELD(                      &
+                   'TICE_SHAPE',                   &
+                   'Shape factor of ice profile',  &
+                   'K*m',                          &
+                   [M%NUM_POINTS, 0, 0],           &
+                   L_DIAG = .FALSE.,               &
+                   P1 = M%SHAPE                    &
+                            ),                     &
+                 MODEL_FIELD(                      &
+                   'ICE_AGE',                      &
+                   'Ice age',                      &
+                   's',                            &
+                   [M%NUM_POINTS, 0, 0],           &
+                   P1 = M%AGE,                     &
+                   X_DEFAULT = 0.                  &
+                            ),                     &
+                 MODEL_FIELD( N_CONFIG=[0,0,0], P2 = M%Z,      L_INTERNAL = .TRUE. ), &
+                 MODEL_FIELD( N_CONFIG=[0,0,0], P2 = M%DZ,     L_INTERNAL = .TRUE. ), &
+                 MODEL_FIELD( N_CONFIG=[0,0,0], P2 = M%Z_DIFF, L_INTERNAL = .TRUE. ), &
+                 SNOW_FIELDS]
 
         DEALLOCATE( SNOW_FIELDS )
         IF( LHOOK ) CALL DR_HOOK( 'SIMPLE_ICE:GET_MODEL_FIELDS', 1, ZHOOK_HANDLE )

@@ -796,7 +796,7 @@ SUBROUTINE any2any(infile,outfile)
       ENDIF
 
 #endif
-#ifdef USE_NETCDF
+#ifdef NOT_YET_IMPLEMENTED
     CASE('NETCDF')
        write(6,*)'Before output2netcdf DEBUG'
        IF (LEN(TRIM(outfile)) == 0 ) outfile = TRIM(infile)//'.nc'

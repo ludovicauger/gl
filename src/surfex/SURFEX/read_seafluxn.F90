@@ -134,7 +134,8 @@ IF (LHANDLE_SIC.AND.LSIC_FROM_FILE) THEN
     WHERE( XSIC(:) < 0.001 ) XSIC(:) = 0.0
     WHERE( XSST(:) > 275.0 ) XSIC(:) = 0.0
   ENDWHERE
-END IF
+ENDIF
+
 !
 !* stochastic flux perturbation pattern
 !

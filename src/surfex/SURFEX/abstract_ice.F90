@@ -20,6 +20,7 @@ MODULE ABSTRACT_ICE
       CONTAINS
         PROCEDURE( RUN_MODEL    ), DEFERRED, PASS :: RUN                !< Perform model run for one time step for whole grid.
         PROCEDURE( GET_TEMP     ), DEFERRED, PASS :: SURF_TEMPERATURE   !< Extract surface temperature from ice model to explicit array.
+        PROCEDURE( ASSIM_ICE    ), DEFERRED, PASS :: ASSIM
         
         
         PROCEDURE(ALBEDO),DEFERRED,PASS :: SURF_ALB
@@ -33,6 +34,14 @@ MODULE ABSTRACT_ICE
             TYPE ( TFORCING      ), INTENT( IN     ) :: FORC
             TYPE ( TICE_DIAG     ), INTENT( IN OUT ) :: DIAG 
         END SUBROUTINE RUN_MODEL
+
+        SUBROUTINE ASSIM_ICE( ICE, HPROGRAM, PSIC_NEW )
+          IMPORT :: TABSTRACT_ICE
+          IMPLICIT NONE
+            CLASS(TABSTRACT_ICE) :: ICE
+            CHARACTER(LEN=6), INTENT(IN) :: HPROGRAM
+            REAL, INTENT(IN) :: PSIC_NEW(:)
+        END SUBROUTINE ASSIM_ICE
         
         SUBROUTINE GET_TEMP( ICE, TEMP )
           IMPORT :: TABSTRACT_ICE

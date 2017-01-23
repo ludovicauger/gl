@@ -120,9 +120,9 @@ INCO="1,1,0"                            # Active EKF observation types (Element 
 
 MAKEODB2=no                             # Conversion of ODB-1 to ODB-2 using odb_migrator
 
-SST=BOUNDARY                            # Which SST fields to be used in surface analysis
-                                        # BOUNDARY          : SST interpolated from the boundary file. ECMWF boundaries utilize a special method.
-                                        #                     HIRLAM and HARMONIE boundaries applies T0M which should be SST over sea. 
+SST_SOURCES="IFS"                       # List of external SST sources like IFS|HIROMB|NEMO|ROMS
+                                        # See util/gl_grib_api/ala/merge_ocean.F90 for more details
+
 LSMIXBC=no                              # Spectral mixing of LBC0 file before assimilation
 [ "$ANAATMO" = 3DVAR ] && LSMIXBC=yes
 JB_INTERPOL=no                          # Interpolation of structure functions from a pre-defined domain to your domain
@@ -369,7 +369,7 @@ export SFXFULLTIMES SFXWFTIMES SFXFWFTIMES
 export ANASURF_MODE EXT_BDDIR EXT_BDFILE EXT_ACCESS JB_INTERPOL SINGLEOBS
 export FIELDMONITOR MAPBIN
 
-export ANAATMO ANASURF VLEV VER_SDATE ARCHIVE_ECMWF FLDEXTR SST
+export ANAATMO ANASURF VLEV VER_SDATE ARCHIVE_ECMWF FLDEXTR SST_SOURCES
 export MAKEODB2
 export NOUTERLOOP ILRES TSTEP4D
 export OBDIR RADARDIR OBSMONITOR

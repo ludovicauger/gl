@@ -107,7 +107,7 @@ IF ( LL_SODA ) THEN
   ! PHU2M       = CLSHUMI.RELATIVE = SP_CI(:, YSP_CI%YCI( 5)%MP0,:)
   ! PSWE        = SURFRESERV.NEIGE = SP_SG(:, YSP_SG%YF%MP0,     :)
   ! PSST        = SEA.TEMPERA (EC) = SP_CI(:, YSP_CI%YCI( 8)%MP0,:))
-  ! PSIC        = Not used yet = 0.
+  ! PSIC        = SEA.ICECONC (EC) = SP_CI(:, YSP_CI%YCI(14)%MP0,:))
 
   ! Get data from the model and store it in NGPTOT arrays
   CALL NGPTOTIZE (Z__SURFTEMPERATURE,  SP_RR(:, YSP_RR%YT%MP,      :))
@@ -124,7 +124,7 @@ IF ( LL_SODA ) THEN
   CALL NGPTOTIZE (Z__CLSTEMPERATURE,   SP_CI(:, YSP_CI%YCI( 4)%MP0,:))
   CALL NGPTOTIZE (Z__CLSHUMI_RELATIVE, SP_CI(:, YSP_CI%YCI( 5)%MP0,:))
   CALL NGPTOTIZE (Z__SST,              SP_CI(:, YSP_CI%YCI( 8)%MP0,:))
-  Z__SIC=0._JPRB ! Not used yet
+  CALL NGPTOTIZE (Z__SIC,              SP_CI(:, YSP_CI%YCI(14)%MP0,:))
   CALL NGPTOTIZE (Z__SURFIND_TERREMER, SD_VF(:, YSD_VF%YLSM%MP,    :))
   CALL NGPTOTIZE (Z__SURFRESERV_NEIGE, SD_VX(:, YSD_VX%YSNO%MP,    :))
   CALL NGPTOTIZE (Z__PSWE,             SP_SG(:, YSP_SG%YF%MP0,     :))

@@ -28,7 +28,7 @@ SUBROUTINE ASSIM_SEA_n(YPROGRAM,KI,PTS_IN,PSST_IN,PSIC_IN,PITM,HTEST)
 USE MODD_ASSIM,          ONLY : NPRINTLEV,LAESST,LEXTRAP_SEA
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_SURF_ATM_n,     ONLY : CSEA,NR_SEA,XZS,XNATURE
-USE MODD_SEAFLUX_n,      ONLY : XSST, XICE, LHANDLE_SIC, LSIC_FROM_FILE
+USE MODD_SEAFLUX_n,      ONLY : XSST, XICE, LHANDLE_SIC, LSIC_FROM_FILE, XSIC
 USE MODD_SURF_ATM_GRID_n,ONLY : XLAT, XLON
 USE MODN_IO_OFFLINE,     ONLY : CPGDFILE,CPREPFILE
 USE YOMHOOK,             ONLY : LHOOK,DR_HOOK
@@ -37,19 +37,10 @@ USE PARKIND1,            ONLY : JPRB
 USE MODD_PREP_SEAFLUX,   ONLY : CFILE_SIC,CTYPE_SIC
 USE MODN_PREP_SURF_ATM,  ONLY : CFILE, CFILETYPE, CFILEPGD, CFILEPGDTYPE
 
-USE MODD_SEAFLUX_GRID_n, ONLY : CGRID_SEA     => CGRID,     &
-                                XGRID_PAR_SEA => XGRID_PAR, &
-                                XLAT_SEA      => XLAT,      &
-                                XLON_SEA      => XLON
-
 USE MODI_GET_LUOUT
-USE MODI_PREP_OUTPUT_GRID
-USE MODI_CLEAN_PREP_OUTPUT_GRID
 
 USE MODI_ABOR1_SFX
 USE MODI_OI_HOR_EXTRAPOL_SURF
-USE MODI_PREP_HOR_SEAFLUX_FIELD
-USE MODI_READ_NAM_PREP_SEAFLUX_n
 !
 IMPLICIT NONE
 !
@@ -77,7 +68,8 @@ REAL,               DIMENSION( KI )             :: ZT2INC, &
                                                    ZSST,   &
                                                    PSST,   &
                                                    PTS,    &
-                                                   ZSSTINC
+                                                   ZSSTINC,&
+                                                   ZSIC
 REAL,   ALLOCATABLE,DIMENSION( : )              :: PLON,   &
                                                    PLAT,   &
                                                    ZALT
@@ -189,24 +181,18 @@ WRITE(*,*) 'Mean SST increments over SEA   ',SUM(ZSSTINC)/KI
 ! Setting modified variables
 XSST=PSST
 
+write(*,*) 'Updating SEA ICE state.'
+ZSIC = PSIC_IN
+! Consistency check
+WHERE(XSST(:) > 273.15 .AND. ABS(ZSIC(:)) > 0)
+  WHERE( ZSIC(:) < 0.001 ) ZSIC(:) = 0.0
+  WHERE( XSST(:) > 275.0 ) ZSIC(:) = 0.0
+ENDWHERE
+CALL XICE%ASSIM(YPROGRAM, ZSIC)
+
 IF( LHANDLE_SIC .AND. LSIC_FROM_FILE ) THEN
-    WRITE(*,*) 'UPDATE SIC FIELDS...'
-    CFILE        = ''
-    CFILETYPE    = ''
-    CFILEPGD     = ''
-    CFILEPGDTYPE = ''
-    CALL READ_NAM_PREP_SEAFLUX_n( YPROGRAM )
-
-    CALL GET_LUOUT(YPROGRAM,ILUOUT)
-    CALL PREP_OUTPUT_GRID(ILUOUT,CGRID_SEA,XGRID_PAR_SEA,XLAT_SEA,XLON_SEA)
-
-    CALL PREP_HOR_SEAFLUX_FIELD( YPROGRAM,'SIC    ',CFILE_SIC,CTYPE_SIC,YPGDFILE,YPGDFILETYPE)
-
-    CALL CLEAN_PREP_OUTPUT_GRID
+  XSIC(:) = ZSIC(:)
 END IF
-!FIXME: Hack for updating ice surface temperature from SST
-WRITE(*,*) 'RePREP for SEA ICE scheme.'
-CALL XICE%PREP( YPROGRAM, '', '', '', '' )
 
 IF (LHOOK) CALL DR_HOOK('ASSIM_SEA_N',1,ZHOOK_HANDLE)
 !

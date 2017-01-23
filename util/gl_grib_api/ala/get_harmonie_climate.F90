@@ -17,9 +17,8 @@ SUBROUTINE get_harmonie_climate( &
  USE typez
  USE cadre
  USE grib_api_list
- USE konstants, ONLY : refpres
  USE spectral,  ONLY : sp_oro,nspec,do_spectral,setup_spectral,&
-   & espareord,spg,truncx
+   & espareord,spg
  USE fa_and_grib
 
  IMPLICIT NONE

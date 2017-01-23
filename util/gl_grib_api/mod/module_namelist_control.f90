@@ -124,6 +124,8 @@ MODULE namelist_control
 
  LOGICAL :: modify_lakes = .FALSE.
 
+ LOGICAL :: adjust_sst_under_ice
+
  CHARACTER(LEN=50) :: climate_file = 'climate_aladin'     ! Name of climate file when creating LBC
  CHARACTER(LEN=20) :: input_format  = 'GRIB'              ! Format of input file
  CHARACTER(LEN=20) :: output_format = 'GRIB'              ! Format of output file
@@ -131,6 +133,8 @@ MODULE namelist_control
  CHARACTER(LEN=10) :: operator = 'DIFF'                   ! Operation to perform in difference file
  CHARACTER(LEN=20) :: input_source = '#'                  ! Data source for LBC generation ( ECMWF/HIRLAM )
 
+ CHARACTER(LEN=1024),DIMENSION(5)  :: merge_ocean_files   ! File names of the ocean models to merge
+ CHARACTER(LEN=20),DIMENSION(5)    :: merge_ocean_models  ! Name of the ocean models to merge
  TYPE (geometry) :: outgeo ! Output geometry
 
  TYPE (grib_api_key)  :: readkey(maxkey)
@@ -188,7 +192,9 @@ MODULE namelist_control
            force,iforce,                           &
            infile,outfile,                         &
            plev,nplev,lfind_plev,                  &
-           modify_lakes
+           modify_lakes,                           &
+           merge_ocean_files, merge_ocean_models,  &
+           adjust_sst_under_ice
  
  ! --------------------------------------------------------
  ! --------------------------------------------------------
@@ -305,6 +311,10 @@ MODULE namelist_control
 
   modify_lakes = .FALSE.
 
+  adjust_sst_under_ice = .TRUE.
+
+  merge_ocean_files=(/"#","#","#","#","#"/)
+  merge_ocean_models=(/"#","#","#","#","#"/)
   RETURN
 
  END SUBROUTINE init_naminterp

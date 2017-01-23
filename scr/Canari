@@ -323,7 +323,6 @@ if [ "$ANASURF" != "CANARI" ]; then
       -e "s/=LECSST/=$LECSST/" \
       -e "s/=LAESNM/=$LAESNM/" \
       -e "s/CFILE_SIC=CFILE_SIC/CFILE_SIC=\"CFILE_SIC\"/g"\
-      -e "s/CFORECAST_GRIB=CFORECAST_GRIB/CFORECAST_GRIB=\"sst_sic_grib\"/g"\
       -e "s/LPERTSURF=LPERTSURF/LPERTSURF=$lpertsurf/" \
       -e "s/LPERTFLUX=LPERTSURF/LPERTFLUX=$lpertsurf/" \
       $NAMELIST > EXSEG1.nam
@@ -363,7 +362,6 @@ if [ "$ANASURF" != "CANARI" ]; then
       -e "s/=LECSST/=$LECSST/" \
       -e "s/=LAESNM/=$LAESNM/" \
       -e "s/CFILE_SIC=CFILE_SIC/CFILE_SIC=\"CFILE_SIC\"/g"\
-      -e "s/CFORECAST_GRIB=CFORECAST_GRIB/CFORECAST_GRIB=\"sst_sic_grib\"/g"\
        $NAMELIST > EXSEG1.nam
     
     for f in `ls -1 $ARCHIVE/BGROUNDout_ASSIM.*`; do
@@ -373,36 +371,6 @@ if [ "$ANASURF" != "CANARI" ]; then
     for f in `ls -1 LTM_del*_del*`; do
       [ -f $f ] && mv $f $WRK/${f}_$YY$MM$DD$HH.DAT
     done
-  fi
-
-  if [ $SURFEX_SEA_ICE == "sice" ] ; then
-
-    $BINDIR/gl -p $WRK/ECMWF_CANARI_SST_SIC -o $WRK/ECMWF_CANARI_SST_SIC.grb
-    ln -sf $WRK/ECMWF_CANARI_SST_SIC.grb CFILE_SIC
-
-    if grep "CSEA_ICE" EXSEG1.nam | awk -F'=' '{print $2}' | grep -qv 'NONE'; then
-      # Forecasts of SIC and TICE_01 to be used in extrapolation 
-      cat > namelist_makegrib_sfx << EOF
-&naminterp
- outkey%yy=$( mandtg -year  $DTG ),
- outkey%mm=$( mandtg -month $DTG ),
- outkey%dd=$( mandtg -day   $DTG ),
- outkey%hh=$( mandtg -hour  $DTG ),
- outkey%mn=00,
- outkey%ff=00,
- time_unit=00,
- readkey(1:2)%ppp =   11,11,
- readkey(1:2)%ttt =  105,105,
- readkey(1:2)%lll =  720,731,
- readkey(1:2)%tri =  0,0,
-/
-EOF
-      RUN="T" && grep "LMISSING_ICE_VARIABLES" EXSEG1.nam | awk -F'=' '{print $2}' | grep -q 'T' && RUN="F"
-      if [ $RUN == "T" ]; then
-        $BINDIR/gl -p $WRK/very_first_guess_sfx -o sst_sic_grib -c -n namelist_makegrib_sfx || exit
-      fi  
-    fi
-
   fi
 
   # Show namelist

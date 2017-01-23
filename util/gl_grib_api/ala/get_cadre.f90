@@ -4,7 +4,6 @@ SUBROUTINE get_cadre(geo,key)
   USE typez 
   USE cadre 
   USE konstants
-  USE grib_api_list, ONLY : glist
   USE namelist_control, ONLY : printlev
 
   IMPLICIT NONE
