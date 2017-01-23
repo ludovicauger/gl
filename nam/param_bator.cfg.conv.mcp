@@ -741,3 +741,94 @@ values      26  012003  DEW-POINT TEMPERATURE
 values      27  011001  WIND DIRECTION
 values      28  011002  WIND SPEED
 END temptac
+
+#20
+BEGIN pilottac
+22 0 1 14
+codage       1  301001
+codage       2  002011
+codage       3  002012
+codage       4  301011
+codage       5  301012
+codage       6  301022
+codage       7  105000
+codage       8  031001
+codage       9  007004
+codage      10  008001
+codage      11  010003
+codage      12  011001
+codage      13  011002
+codage      14  222000
+codage      15  101000
+codage      16  031002
+codage      17  031031
+codage      18  001031
+codage      19  001032
+codage      20  101000
+codage      21  031002
+codage      22  033007
+offset       1       5  nb of replicated B descriptors
+values       1  001001  WMO BLOCK NUMBER
+values       2  001002  WMO STATION NUMBER
+values       3  002011  RADIOSONDE TYPE
+values       4  002012  RADIOSONDE COMPUTATIONAL METHOD
+values       5  004001  YEAR
+values      10  005001  LATITUDE (HIGH ACCURACY)
+values      11  006001  LONGITUDE (HIGH ACCURACY)
+values      12  007001  HEIGHT OF STATION (SEE NOTE 1)
+values      13  031001  DELAYED DESCRIPTOR REPLICATION FACTOR
+values      14  007004  PRESSURE
+values      15  008001  VERTICAL SOUNDING SIGNIFICANCE
+values      16  010003  GEOPOTENTIAL
+values      17  011001  WIND DIRECTION
+values      18  011002  WIND SPEED
+END pilottac
+
+#21
+BEGIN pilottac
+29 0 1 14
+codage       1  301001
+codage       2  002011
+codage       3  002012
+codage       4  301011
+codage       5  301012
+codage       6  301022
+codage       7  105000
+codage       8  031001
+codage       9  007004
+codage      10  008001
+codage      11  010003
+codage      12  011001
+codage      13  011002
+codage      14  105000
+codage      15  031001
+codage      16  007004
+codage      17  008001
+codage      18  007003
+codage      19  011061
+codage      20  011062
+codage      21  222000
+codage      22  101000
+codage      23  031002
+codage      24  031031
+codage      25  001031
+codage      26  001032
+codage      27  101000
+codage      28  031002
+codage      29  033007
+offset       1       5  nb of replicated B descriptors
+values       1  001001  WMO BLOCK NUMBER
+values       2  001002  WMO STATION NUMBER
+values       3  002011  RADIOSONDE TYPE
+values       4  002012  RADIOSONDE COMPUTATIONAL METHOD
+values       5  004001  YEAR
+values      10  005001  LATITUDE (HIGH ACCURACY)
+values      11  006001  LONGITUDE (HIGH ACCURACY)
+values      12  007001  HEIGHT OF STATION (SEE NOTE 1)
+values      13  031001  DELAYED DESCRIPTOR REPLICATION FACTOR
+values      14  007004  PRESSURE
+values      15  008001  VERTICAL SOUNDING SIGNIFICANCE
+values      16  010003  GEOPOTENTIAL
+values      17  011001  WIND DIRECTION
+values      18  011002  WIND SPEED
+END pilottac
