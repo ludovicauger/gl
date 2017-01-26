@@ -368,7 +368,7 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
           echo "amdar    BUFR     amdar            ${YMD} ${HH}">> refdata
           echo "temp     BUFR     temp             ${YMD} ${HH}">> refdata
           echo "temps    BUFR     temp             ${YMD} ${HH}">> refdata
-#          echo "pilo     BUFR     pilo             ${YMD} ${HH}">> refdata
+          echo "pilo     BUFR     profil           ${YMD} ${HH}">> refdata
           ln -sf "$WRK"/oulan/synop ./BUFR.synop
           ln -sf "$WRK"/oulan/buoy  ./BUFR.buoy
           ln -sf "$WRK"/oulan/acars ./BUFR.acar
@@ -376,6 +376,7 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
           ln -sf "$WRK"/oulan/airep ./BUFR.airep
           ln -sf "$WRK"/oulan/temp  ./BUFR.temp 
           ln -sf "$WRK"/oulan/temps ./BUFR.temps
+          ln -sf "$WRK"/oulan/pilo  ./BUFR.pilo
           cp "${HM_LIB}"/nam/param_bator.cfg.conv.${CONV_SOURCE} ./param.cfg
       fi 
         fi

@@ -62,6 +62,7 @@ MODULE BATOR_DECODBUFR_MOD
 !              Temp                  --> temp template 309052
 !              Temptac               --> temp template 309007
 !              TempDrop              --> tempdrop template 309053 (to be validated with data)
+!              PilotTac              --> pilot template 301001
 !              PilotPa               --> pilot template 309050
 !              PilotM                --> pilot template 309051
 !              Radiosondage          --> common pretreatment code for Temp and Pilot
@@ -344,6 +345,8 @@ SUBROUTINE ExpandBufrFile(filename,kobs,kw,kfic,err)
               CALL temp(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
             CASE ('temptac')
               CALL temptac(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
+            CASE ('pilottac')
+              CALL pilottac(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
             CASE ('PilotPa')
               CALL PilotPa(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
             CASE ('PilotM')
@@ -508,6 +511,9 @@ SUBROUTINE PrintMessages(sensor,kobstot,kobscurrent,kwtot,kwcurrent,iterr,kerrco
     IF (iterr(10) > 0) WRITE(batout,'(5X,"WARNING - No levels : ",17X,I9)') iterr(10)
     IF (iterr(11) > 0) WRITE(batout,'(5X,"WARNING - level out : ",17X,I9)') iterr(11)
   CASE ('temptac')
+    IF (iterr(10) > 0) WRITE(batout,'(5X,"WARNING - No levels : ",17X,I9)') iterr(10)
+    IF (iterr(11) > 0) WRITE(batout,'(5X,"WARNING - level out : ",17X,I9)') iterr(11)
+  CASE ('pilottac')
     IF (iterr(10) > 0) WRITE(batout,'(5X,"WARNING - No levels : ",17X,I9)') iterr(10)
     IF (iterr(11) > 0) WRITE(batout,'(5X,"WARNING - level out : ",17X,I9)') iterr(11)
   CASE ('metar')
@@ -9236,6 +9242,44 @@ SUBROUTINE PilotM(kobs,kw,kel,kfic,tconfig,iterr)
 
 END SUBROUTINE PilotM
 
+!**************************************************************************************************
+! Subroutine/Function | PilotTac
+! Source Filename     | bator_decodbufr_mod.F90
+! Author              | E. Whelan (METIE)
+! Creation Date       | 10/01/2017
+!--------------------------------------------------------------------------------------------------
+! Description : Pilot TAC (301001)
+!--------------------------------------------------------------------------------------------------
+! History :
+!**************************************************************************************************
+SUBROUTINE PilotTac(kobs,kw,kel,kfic,tconfig,iterr)
+
+  INTEGER(KIND=jpim), INTENT(INOUT)                :: kobs
+  INTEGER(KIND=jpib), INTENT(INOUT)                :: kw
+  INTEGER(kind=jpim), INTENT(IN)                   :: kel, kfic
+  TYPE(bufrfileconfig), INTENT(IN)                 :: tconfig
+  INTEGER(KIND=jpim), DIMENSION(50), INTENT(INOUT) :: iterr
+  INTEGER(KIND=jpim), DIMENSION(3)                 :: SousTypeMessage
+  INTEGER(KIND=jpim)                               :: iobs0, IdRadiosonde, Vertical_Unit_Flag, TypeMessage
+  INTEGER(KIND=jpib)                               :: iw0
+  REAL(KIND=jprb)                                  :: zhook_handle
+
+  IF (lhook) CALL Dr_Hook('PilotTac',0,zhook_handle)
+
+  IdRadiosonde       = 15
+  TypeMessage        = 6
+  SousTypeMessage    = (/32,33,132/)
+  Vertical_Unit_Flag = 11
+
+! - remapage des descripteurs
+    tconfig%iindice(031002) = tconfig%iindice(031001)
+    tconfig%iindice(007030) = tconfig%iindice(007001)
+
+  CALL Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,SousTypeMessage,Vertical_Unit_Flag)
+
+  IF (lhook) CALL Dr_Hook('PilotTac',1,zhook_handle)
+
+END SUBROUTINE PilotTac
 
 !**************************************************************************************************
 ! Subroutine/Function | radiosondage
@@ -9360,9 +9404,9 @@ SUBROUTINE Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,
       END SELECT
     ELSE
       SELECT CASE (Ksec1(7))
-      CASE (1,4,101,109)
+      CASE (1,4,91,101,109)
         Message%Head%STypeMessage = SousTypeMessage(1)
-      CASE (2,5,102,111)
+      CASE (2,5,92,102,111)
         Message%Head%STypeMessage = SousTypeMessage(2)
       CASE (3,6)
         Message%Head%STypeMessage = SousTypeMessage(3)
