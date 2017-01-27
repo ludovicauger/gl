@@ -194,6 +194,7 @@ cat ./NAM_lamflag
 cat << EOF > ./NAMELIST
  &NADIRS
    ASCAT_XYGRID=12500.,
+   GPSSOLMETHOD="CENT",
    LMFBUFR=.FALSE.,
    TS_AMSUA(206)%t_select%ChannelsList(:) = -1,
    TS_AMSUA(206)%t_select%TabFov(:) = -1,
@@ -369,6 +370,7 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
           echo "temp     BUFR     temp             ${YMD} ${HH}">> refdata
           echo "temps    BUFR     temp             ${YMD} ${HH}">> refdata
           echo "pilo     BUFR     profil           ${YMD} ${HH}">> refdata
+          echo "gpsso    BUFR     gpssol           ${YMD} ${HH}">> refdata
           ln -sf "$WRK"/oulan/synop ./BUFR.synop
           ln -sf "$WRK"/oulan/buoy  ./BUFR.buoy
           ln -sf "$WRK"/oulan/acars ./BUFR.acar
@@ -377,6 +379,7 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
           ln -sf "$WRK"/oulan/temp  ./BUFR.temp 
           ln -sf "$WRK"/oulan/temps ./BUFR.temps
           ln -sf "$WRK"/oulan/pilo  ./BUFR.pilo
+          ln -sf "$WRK"/oulan/gpsso ./BUFR.gpsso
           cp "${HM_LIB}"/nam/param_bator.cfg.conv.${CONV_SOURCE} ./param.cfg
       fi 
         fi
