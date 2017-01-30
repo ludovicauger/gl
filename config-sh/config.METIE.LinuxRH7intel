@@ -41,9 +41,6 @@ module load intel/2015-u2
 # Load modules for external libs built with Intel 
 module load hdf5/intel/1.8.16
 module load netcdf/intel/4.1.3
-# Load modules to enable mars
-module load ecaccess/gnu/3.3.0
-module load mars/gnu/20110523
 
 # Check modules
 module list

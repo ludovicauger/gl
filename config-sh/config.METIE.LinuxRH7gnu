@@ -38,11 +38,6 @@ module purge
 
 # Load OpenMPI module
 module load mpi/openmpi-x86_64
-# Load modules to enable mars
-module load ecaccess/gnu/3.3.0
-module load mars/gnu/20110523
-# Load ODB-API
-module load odb_api/gnu/0.11.4
 
 # Check modules
 module list
