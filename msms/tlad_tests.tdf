@@ -61,13 +61,6 @@ endif
    family MakeCycleInput
       repeat date YMD $ENV{StartDate} $ENV{EndDate}
       trigger ( Build == complete )
-      family MARS
-         trigger ( ../InitRun == complete )
-         task MARS_stage_bd
-if( ( $ENV{COMPCENTRE} ne 'ECMWF' &&  $ENV{COMPCENTRE} ne 'SMHI' ) || $ENV{HOST_MODEL} =~ /a/ )
-            complete 1
-endif
-      endfamily # MARS
 
       family Hour
          repeat integer HH 0 23 $ENV{FCINT} # but skip head and tail:

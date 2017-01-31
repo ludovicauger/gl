@@ -63,16 +63,6 @@ endif
       complete [ $ENV{COMPLETE_FAMILY} =~ /:MakeCycleInput:/ ]
       trigger ( MakeCycleInput:YMD < ( Postprocessing:YMD + 3 ) and InitRun == complete)
 
-      family MARS
-         complete [ $ENV{RUNNING_MODE} eq 'operational' ]
-         task MARS_stage_obs
-            edit SMSTRIES 2
-            complete [ ( &Env('ANAATMO','all','none') and &Env('ANASURF','all','none') ) or $ENV{COMPCENTRE} ne 'ECMWF' ]
-         task MARS_stage_bd
-            edit SMSTRIES 2
-            complete [ $ENV{COMPCENTRE} ne 'ECMWF' or $ENV{HOST_MODEL} =~ /^a/ or $ENV{HOST_MODEL} eq 'hir' or $ENV{BDSTRATEGY} eq 'eps_ec' ]
-      endfamily # MARS
-
       family Hour
          repeat enumerated HH &Env('HH_LIST','union')
          trigger ( ../Build == complete )
@@ -127,8 +117,7 @@ endloop
          endfamily # Climate
 
          task Prefetch_boundaries
-            trigger ( ../../MARS/MARS_stage_bd == complete and \
-                      Prepare_cycle == complete )
+            trigger ( Prepare_cycle == complete )
             complete [ $ENV{COMPCENTRE} ne 'ECMWF' or $ENV{HOST_MODEL} =~ /^a/ or $ENV{HOST_MODEL} eq 'hir' ]
 
          family Boundaries
@@ -191,8 +180,7 @@ endloop # ENSMBR
 
          family Observations
             trigger ( Climate == complete and \
-                      Prepare_cycle == complete and \
-                      ../../MARS/MARS_stage_obs == complete )
+                      Prepare_cycle == complete )
 loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
   if( $ENV{ENSMSELX} =~ /@EEE@\b/ )
     if( '@EEE@' ne '-1' )
