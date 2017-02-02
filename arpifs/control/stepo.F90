@@ -73,9 +73,10 @@ SUBROUTINE STEPO(YDGEOMETRY,YDFIELDS,YDMTRAJ,CDCONF, YDVARBC, YDGOM5, YDODB)
 !   F. Vana  05-Mar-2015  Support for single precision
 !   A. Geer  27 Jul 2015 More OOPS cleaning: VARBC by argument
 !   M. Leutbecher & S.-J. Lock (Jan 2016) Introduced SPP scheme (LSPP)
-!   SJ Lock : Jan-2016    Enabled multiple perturbation patterns for SPPT
-!      R. El khatib 22-Feb-2016 NSTEP passed to opdis
-!   O. Marsden  Aug 2016  Removed explicit spectral argument, replaced by that in fields argument
+!   SJ Lock :   Jan-2016   Enabled multiple perturbation patterns for SPPT
+!   R. El khatib 22-Feb-2016 NSTEP passed to opdis
+!   O. Marsden  Aug 2016   Removed explicit spectral argument, replaced by that in fields argument 
+
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -93,7 +94,7 @@ USE YOMMP0   , ONLY : NPROC
 USE YOMDYNA  , ONLY : LRUBC
 USE YOMCT3   , ONLY : NSTEP
 USE YOMLDDH  , ONLY : YRLDDH
-USE YOMECTAB , ONLY : YECVAR
+USE YOMECTAB , ONLY : YECVAR, MTSLOTNO
 USE YOMVRTL  , ONLY : L131TL, LOBSTL
 USE YOMCOAPHY, ONLY : YRCOAPHY
 USE YOMSPSDT , ONLY : YSPPT_CONFIG, YSPPT
@@ -117,11 +118,11 @@ USE DBASE_MOD, ONLY : DBASE
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY)      ,INTENT(INOUT) :: YDGEOMETRY  !! INOUT needed for call to IOPACK
-TYPE(FIELDS)        ,INTENT(INOUT) :: YDFIELDS
-TYPE(MTRAJ)         ,INTENT(INOUT) :: YDMTRAJ
-CHARACTER(LEN=9)    ,INTENT(IN)    :: CDCONF 
-TYPE(CLASS_VARBC)   ,INTENT(INOUT) :: YDVARBC
+TYPE(GEOMETRY)      , INTENT(INOUT) :: YDGEOMETRY  !! INOUT needed for call to IOPACK
+TYPE(FIELDS)        , INTENT(INOUT) :: YDFIELDS
+TYPE(MTRAJ)         , INTENT(INOUT) :: YDMTRAJ
+CHARACTER(LEN=9)    , INTENT(IN)    :: CDCONF 
+TYPE(CLASS_VARBC)   , INTENT(INOUT), OPTIONAL :: YDVARBC
 TYPE(CLASS_SUPERGOM),INTENT(INOUT), OPTIONAL :: YDGOM5
 CLASS(DBASE)        ,INTENT(INOUT), OPTIONAL :: YDODB
 
@@ -133,7 +134,7 @@ INTEGER(KIND=JPIM) :: ISEED, ISEEDX
 INTEGER(KIND=JPIM) :: JKGLO,ICEND,IBL
 INTEGER(KIND=JPIM) :: JARP
 
-LOGICAL :: LLFGAT, LLCALL_POSDDH
+LOGICAL :: LLCALL_POSDDH
 LOGICAL :: LLESPCL      ! do spectral nudging in LAM models
 LOGICAL :: LLCPL        ! do coupling in LAM models
 LOGICAL :: LLIAU        ! do IAU
@@ -229,8 +230,6 @@ ENDIF
 IF (LOPDIS) THEN
   CALL OPDIS(CDCONF,'STEPO   ',ZCT,ZVT,ZWT,RSTART,RTIMEF,NSTEP)
 ENDIF
-
-LLFGAT=(NCONF == 1.OR.NCONF == 302).AND.(NSTOP <= 1).AND.(YECVAR%NTSLOTNO > 1).AND.LOBSC1
 
 !        0.1   Define configurations for coupling LBC in LAM
 
@@ -350,19 +349,18 @@ ENDIF
 IF(LOBS.AND.(CDCONF(6:6) == 'C'.OR.CDCONF(6:6) == 'V')&
    & .AND..NOT.(LOBSREF.AND.L131TL.AND.LOBSTL)&
    & .AND..NOT.((LOBSC1.OR.((NCONF == 131).AND.(LOBSREF))))) THEN  
-
+  IF(.NOT.PRESENT(YDVARBC)) CALL ABOR1('STEPO : YDVARBC MISSING')
   ! Decide on whether to do direct and/or adjoint Jo computations
   IF (LCANARI) THEN
-    CALL OBSV(YDVARBC,YDGOM5,YDODB,'DI')
+    CALL OBSV(YDVARBC,YDGOM5,YDODB,MTSLOTNO,'DI')
   ELSEIF (LOBSC1.OR.((NCONF == 131).AND.(LOBSREF))) THEN
-    CALL OBSV(YDVARBC,YDGOM5,YDODB,'DI')
+    CALL OBSV(YDVARBC,YDGOM5,YDODB,MTSLOTNO,'DI')
   ELSEIF ((NCONF == 131).AND..NOT.LOBSREF) THEN
     IF (L131TL) THEN
       CALL ABOR1('AJGDB: To reinstate this option, please pass in YDGOM by argument')
-      !CALL OBSVAD
     ELSE
       IF (.NOT.LOBSTL) THEN
-        CALL OBSV(YDVARBC,YDGOM5,YDODB,'DA')
+        CALL OBSV(YDVARBC,YDGOM5,YDODB,MTSLOTNO,'DA')
       ELSE
         CALL ABOR1('STEPO ERROR : TL OBS OPER NEEDS TL MODEL')
       ENDIF
@@ -372,7 +370,7 @@ IF(LOBS.AND.(CDCONF(6:6) == 'C'.OR.CDCONF(6:6) == 'V')&
   ENDIF
 
   IF(.NOT.LCANARI) THEN
-    CALL UPDOBS(YECVAR%NTSLOTNO)
+    CALL UPDOBS
   ENDIF
 ENDIF
 

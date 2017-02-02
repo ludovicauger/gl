@@ -584,6 +584,7 @@ NDECOLAT=2
 
 !- RRTM as LW scheme
 LRRTM  = LECMWF
+LECSRAD=.FALSE.
 !- SRTM as SW scheme
 LSRTM = .TRUE.     ! before 32R1 default was .FALSE.   
 !-- reduced number of g-points in both RRTM_LW and _SW 

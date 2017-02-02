@@ -13,6 +13,7 @@ SUBROUTINE SUOBSB(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
 
 !     Modifications.
 !      A. Geer       27 Jul 2015 More OOPS cleaning: VARBC encapsulated in an object
+!      O. Marsden       Aug 2016 Changed intent of YDMTRAJ to in
 
 !     --------------
 
@@ -33,7 +34,7 @@ IMPLICIT NONE
 
 TYPE(GEOMETRY)   ,INTENT(IN)    :: YDGEOMETRY
 TYPE(FIELDS)     ,INTENT(INOUT) :: YDFIELDS
-TYPE(MTRAJ)      ,INTENT(INOUT) :: YDMTRAJ
+TYPE(MTRAJ)      ,INTENT(IN)    :: YDMTRAJ
 TYPE(CLASS_VARBC),INTENT(INOUT) :: YDVARBC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 

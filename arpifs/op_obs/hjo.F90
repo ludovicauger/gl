@@ -18,7 +18,7 @@ SUBROUTINE HJO(ROBHDR,ROBODY, &
 
 !     WHERE KDOBS = First dimension
 !           KCMBDY= Number of data in each report
-!           KVNMRQ= Variable number from NVNUMB table
+!           KVNMRQ= Variable number 
 !           PHOFX = Normalized departure. (OBS-H(x))/OBS_ERROR
 !           POROG = Surface geopotential
 !           KSCAN= 1 or 2, second scan if LOBSCOR

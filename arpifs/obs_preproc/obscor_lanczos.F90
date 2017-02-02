@@ -26,6 +26,7 @@ SUBROUTINE OBSCOR_LANCZOS(YDFIELDS,YDMTRAJ,PEV,PRITZ,KRITZ,KLANMAX,YDSTREAM)
 
 !**   MODIFICATIONS
 !      K. Yessad (Sept 2008): adapt to interface of LANDR + cleanings.
+!      O. Marsden Aug  2016  This routine seems no longer used, but changed intent of YDMTRAJ
 !     -----------------------------------------------------------------------
 
 USE FIELDS_MOD , ONLY : FIELDS
@@ -43,9 +44,9 @@ USE YOMCOSJO , ONLY : OBS_ARR_GL2
 
 IMPLICIT NONE
 
-TYPE(FIELDS), INTENT(INOUT)      :: YDFIELDS
-TYPE(MTRAJ), INTENT(INOUT)       :: YDMTRAJ
-INTEGER(KIND=JPIM),  INTENT(IN)  :: KLANMAX
+TYPE(FIELDS)      , INTENT(INOUT) :: YDFIELDS
+TYPE(MTRAJ)       , INTENT(IN)    :: YDMTRAJ
+INTEGER(KIND=JPIM), INTENT(IN)    :: KLANMAX
 TYPE(RANDOMNUMBERSTREAM), INTENT(INOUT) :: YDSTREAM
 REAL(KIND=JPRB),  INTENT(OUT)    :: PEV(:,:)
 REAL(KIND=JPRB),  INTENT(OUT)    :: PRITZ(KLANMAX)

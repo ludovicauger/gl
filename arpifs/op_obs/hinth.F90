@@ -23,7 +23,7 @@ SUBROUTINE HINTH(ROBSU, &
 !           KOBSTYPE= Observation type
 !           PAPHIL5 = Height of lowest model level
 !           PINTHUV = Interpolation height (m2/s2)
-!           KVNMRQ  = Variable number from NVNUMB table
+!           KVNMRQ  = Variable number
 
 !        HINTH is called from HOP/TL/AD
 

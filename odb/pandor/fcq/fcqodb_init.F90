@@ -66,9 +66,6 @@ LBiasCorr   = .TRUE.     ! avec correction de biais si = .TRUE.
     CALL Abor1('fcqodb_init_0 : cannot open NAMELIST file')
   ENDIF
 
-! initialisation NVNUMB
-  call suvnmb(NULOUT)
-
   IF (LHOOK) CALL DR_HOOK('FCQODB_INIT_0',1,ZHOOK_HANDLE)
 
 END SUBROUTINE fcqodb_init_0

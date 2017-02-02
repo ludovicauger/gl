@@ -50,14 +50,12 @@ SUBROUTINE PRE_PRSTA(YDOBSET,KLEN)
 USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 
-USE PARCMA   , ONLY : JPMXVAR
 USE PARDIMO  , ONLY : JPXVAR
 USE YOMANCS  , ONLY : RMDI     
 USE YOMSCREE , ONLY :    NRDBRR   ,NRDBRD   ,&
  & NREVTOT  ,NDEVTOT  ,NDOBVA   ,NDEPEX   ,&
  & NDEPNE     
 USE YOMNMEV  , ONLY : NOREV1   ,NODEV1
-USE YOMVNMB  , ONLY : NVNUMB
 USE YOMCOCTP , ONLY : MSQBYCTP, NSATEM, NSATOB, NLIMB, NALLSKY
 USE YOMCOSJO , ONLY : JOT
 USE YOMDB
@@ -74,6 +72,8 @@ INTEGER(KIND=JPIM) :: ILIST(32),IRSTA(4),IDSTA(4)
 
 TYPE(TYPE_SET_INFO) :: YSETINFO
 
+CHARACTER(LEN=10) :: CLV
+
 INTEGER(KIND=JPIM) :: ICMVNM, ICOUNT,&
  & IEVENT, ILEV, IOBTYP, JNLV, JO, JOBS, & 
  & ICTPSQ, JVNM, IIVAR, JCDTYP
@@ -89,10 +89,6 @@ INTEGER(KIND=JPIM) :: &
     &   I_NDEPNE (SIZE(NDEPNE ,DIM=1),SIZE(NDEPNE ,DIM=2)), &
     &   I_NDEPEX (SIZE(NDEPEX ,DIM=1),SIZE(NDEPEX ,DIM=2))
 
-CHARACTER (LEN = 10) ::  CLV(JPMXVAR)
-REAL(KIND=JPRB) :: ZLAYL(JPMXVAR,2)
-INTEGER(KIND=JPIM) :: IVARL(JPMXVAR)
-
 REAL(KIND=JPRB) :: ZCMOMF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -100,23 +96,15 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ngedsta.intfb.h"
 #include "ngereve.intfb.h"
 #include "ngersta.intfb.h"
-#include "hvnmtlt.intfb.h"
+#include "map_varno_to_nvar.intfb.h"
 
 #include "fcobs.func.h"
 
 #include "openmp_obs.h"
 
-!*
-!     ------------------------------------------------------------------
-
-!*       1.      INITIALIZE
-!                ----------
-
-!*          1.1  INITIALIZE THE LOCAL ARRAYS
 
 IF (LHOOK) CALL DR_HOOK('PRE_PRSTA',0,ZHOOK_HANDLE)
 
-!*          1.2  INITIALIZE THE GLOBAL ARRAYS
 I_NRDBRR (:,:) = 0
 I_NREVTOT(:,:) = 0
 I_NRDBRD (:,:) = 0
@@ -124,14 +112,6 @@ I_NDEVTOT(:,:) = 0
 I_NDOBVA (:,:) = 0
 I_NDEPNE (:,:) = 0
 I_NDEPEX (:,:) = 0
-
-CALL HVNMTLT(JPMXVAR,CLV,IVARL,ZLAYL)
-
-!*
-!     ------------------------------------------------------------------
-
-!*       2.       COLLECT THE SCREENING INFORMATION
-!                 ---------------------------------
 
 !*          2.2   LOOP OVER THE OBSERVATIONS
 
@@ -194,7 +174,7 @@ OBS_LOOP: DO JOBS = 1, KLEN
 !*          3.4   COUNT FOR DATA IN OBSERVATION TYPES/VARIABLES
 
     ICMVNM = ROBODY(ILEV,MDBVNM)
-        
+
     I_NDOBVA(IOBTYP,ICMVNM) = I_NDOBVA(IOBTYP,ICMVNM) + 1
 
 !*             3.4.1   FIRST GUESS DEPARTURE EXIST/NONEXIST
@@ -233,10 +213,7 @@ OBS_LOOP: DO JOBS = 1, KLEN
       ICTPSQ = MSQBYCTP(JCDTYP)
     ENDIF
 
-    IIVAR = -1
-    DO JVNM=1,JPMXVAR
-      IF (ICMVNM == NVNUMB(JVNM)) IIVAR=IVARL(JVNM)
-    ENDDO
+    CALL MAP_VARNO_TO_NVAR(ICMVNM,CLV,IIVAR)
 
     IF ((IIVAR  >= 1) .AND. (IIVAR  <= JPXVAR)) THEN
 
@@ -256,17 +233,7 @@ OBS_LOOP: DO JOBS = 1, KLEN
 
     ENDIF
 
-!*
-!     ------------------------------------------------------------------
-
-!*       4.        CLOSE THE LOOP OVER ...
-!                  -----------------------
-!*
-!           4.1    ... THE REPORT
-
   ENDDO REP_LOOP
-!*
-!           4.2    ... THE OBSERVATION
 
 ENDDO OBS_LOOP
 
@@ -280,13 +247,6 @@ NDEPNE (:,:) = NDEPNE (:,:) + I_NDEPNE (:,:)
 NDEPEX (:,:) = NDEPEX (:,:) + I_NDEPEX (:,:)
 !$ CALL OML_UNSET_LOCK()
 
-!*
-!     ------------------------------------------------------------------
-
-!*       6.    RETURN
-!              ------
-
-6 CONTINUE
 IF (LHOOK) CALL DR_HOOK('PRE_PRSTA',1,ZHOOK_HANDLE)
 
 #include "openmp_obs_undef.h"

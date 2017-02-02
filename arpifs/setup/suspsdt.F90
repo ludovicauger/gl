@@ -133,7 +133,7 @@ ASSOCIATE(NSMAX=>YDDIM%NSMAX, &
 !     -----------------------------------------------------------------
 LSPSDT         = .FALSE.
 LSPPTGFIX      = .FALSE.
-LRADCLR_SDT    = .FALSE.
+LRADCLR_SDT    = .TRUE.
 LCLIP_SPEC_SDT = .TRUE.
 LCLIP_GRID_SDT = .TRUE.
 LQPERTLIMIT2   = .TRUE.

@@ -1448,7 +1448,7 @@ function make_external_modules {
     wcd module
     list_mod="pardimo parcma yomdb yomcoctp yomct0 yomct0b yomvar"
     list_mod="$list_mod yomlun yomobset yomcmddr yomcmhdr yomcmbdy yomoba"
-    list_mod="$list_mod yomvnmb yomcma yomdimo yomcosjo yomtvrad yomct0b"
+    list_mod="$list_mod yomcma yomdimo yomcosjo yomtvrad yomct0b"
     list_obj=$(postfix .o $list_mod)
     rm -f $list_obj || :
     list_f90=$(postfix .F90 $list_mod)

@@ -14,7 +14,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDB
 USE FCQODB_MODULE
 USE VARNO_MODULE, ONLY : VARNO
-USE YOMVNMB, ONLY   : NVNUMB
 implicit none
 #include "getdb.h"
 #include "putdb.h"

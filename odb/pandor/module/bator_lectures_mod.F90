@@ -596,7 +596,7 @@ SUBROUTINE bator_leclndiap
 !   champ 2 : code message format lettre simplifie : pas lu
 !   champ 3 : code message                         : LN_DIAP(x)%icodmes
 !   chanp 4  :format du message                    : LN_DIAP(x)%ifmt_mes
-!   champ 5 : numero de variable "NVNUMB"          : LN_DIAP(x)%ivarno
+!   champ 5 : numero de variable                   : LN_DIAP(x)%ivarno
 !   champ 6 : indicatif                            : LN_DIAP(x)%cident
 !   champ 7 : date - non utilise                   : pas lu
 ! facultatif

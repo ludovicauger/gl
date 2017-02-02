@@ -1,3 +1,4 @@
+SUBROUTINE IFS_INIT(CDEXPV)
 !
 ! Copyright 2011 ECMWF
 ! 
@@ -10,7 +11,6 @@
 ! on each copy made.
 !
 
-SUBROUTINE IFS_INIT(CDEXPV)
 
 USE PARKIND1,   ONLY : JPRB, JPIM
 USE YOMHOOK,    ONLY : LHOOK, DR_HOOK
@@ -116,7 +116,7 @@ LNUDG = .FALSE.
 
 !*    Initialize model time
 WRITE(NULOUT,*) '------ Set up model time (YOMRIP0) --',CLINE
-CALL SURIP0(NULOUT)
+CALL SURIP0(NULOUT)  ! all but LASTRF will be over-written
 
 !*    DISABLED: Initialize control of DFI
 LDFI = .FALSE.
@@ -125,7 +125,8 @@ LDFI = .FALSE.
 
 !*    Initialize constants
 WRITE(NULOUT,*) '------ Set up constants -------------',CLINE
-CALL SUCST(NULOUT,NINDAT,NSSSSS,NPRINTLEV)
+CALL SUCST(NULOUT,NINDAT,NSSSSS,NPRINTLEV)  ! Should not have anything time-related
+                                            ! Will be over-written anyway
 
 !*    Initialize file handling
 WRITE(NULOUT,*) '---- Set up files : names, FA --',CLINE

@@ -1,4 +1,4 @@
-SUBROUTINE WRSPECA_GP(YDGEOMETRY,YDSPEC,YDGFL,YDGFL5,YDSURF,YDFACTX)
+SUBROUTINE WRSPECA_GP(YDGEOMETRY,YDSPEC,YDGFL,YDSURF,YDFACTX)
 
 !**** *WRSPECA_GP*  - Write spectral fields in grid-point format
 
@@ -11,44 +11,41 @@ SUBROUTINE WRSPECA_GP(YDGEOMETRY,YDSPEC,YDGFL,YDGFL5,YDSURF,YDFACTX)
 !     --------------
 !      P. Marguinaud : 10-10-2013 : Use FACTX
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, and YRSURF are now passed by argument
+!      O. Marsden: Sept 2016 Removed use of SPA3, replaced by explicit spectral argument
 !-----------------------------------------------------------------------------
 
-USE GEOMETRY_MOD , ONLY : GEOMETRY
-USE SURFACE_FIELDS_MIX , ONLY : TSURF
-USE YOMGFL  , ONLY : TGFL
-USE PARKIND1, ONLY : JPRB, JPIM
-USE YOMHOOK, ONLY : LHOOK, DR_HOOK
-
-USE YOMLUN, ONLY : NULOUT
-USE YOMCT0, ONLY : LELAM, LWRSPECA_GP_UV
-USE YOMMP0, ONLY : MYSETV, NPRTRV
-USE YOMTAG, ONLY : MTAG_MFIO_WRSPECA_GP
+USE GEOMETRY_MOD,        ONLY : GEOMETRY
+USE SURFACE_FIELDS_MIX,  ONLY : TSURF
+USE YOMGFL,              ONLY : TGFL
+USE PARKIND1,            ONLY : JPRB, JPIM
+USE YOMHOOK,             ONLY : LHOOK, DR_HOOK
+USE YOMLUN,              ONLY : NULOUT
+USE YOMCT0,              ONLY : LELAM, LWRSPECA_GP_UV
+USE YOMMP0,              ONLY : MYSETV, NPRTRV
+USE YOMTAG,              ONLY : MTAG_MFIO_WRSPECA_GP
+USE IOSPECA_MOD,         ONLY :&
+                               & IOSPECA_SELECTD,&
+                               & IOSPECA_SELECTF,&
+                               & IOSPECA_CTX,&
+                               & IOSPECA_START,&
+                               & IOSPECA_COUNT,&
+                               & IOSPECA_FINISH,&
+                               & IOSPECA_VSETOFF,&
+                               & NSPECACT_WRITE_GP,&
+                               & IOSPECA_PFCF2UV_GP,&
+                               & IOSPECA_FLDDESC_SP2GP
+USE IOFLDDESC_MOD,       ONLY : IOFLDDESC
+USE FACTX_MOD,           ONLY : FACTX
 USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD
-USE IOSPECA_MOD, ONLY : &
-                        & IOSPECA_SELECTD,        &
-                        & IOSPECA_SELECTF,        &
-                        & IOSPECA_CTX,            &
-                        & IOSPECA_START,          &
-                        & IOSPECA_COUNT,          &
-                        & IOSPECA_FINISH,         &
-                        & IOSPECA_VSETOFF,        &
-                        & NSPECACT_WRITE_GP,      &
-                        & IOSPECA_PFCF2UV_GP,     &
-                        & IOSPECA_FLDDESC_SP2GP
-
-USE IOFLDDESC_MOD, ONLY : IOFLDDESC
-
-USE FACTX_MOD, ONLY : FACTX
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY),INTENT(IN)    :: YDGEOMETRY
-TYPE(SPECTRAL_FIELD),INTENT(INOUT) :: YDSPEC
-TYPE(TGFL)    ,INTENT(INOUT) :: YDGFL
-TYPE(TGFL)    ,INTENT(INOUT) :: YDGFL5
-TYPE(TSURF)   ,INTENT(INOUT) :: YDSURF
-TYPE (FACTX)  ,INTENT(INOUT) :: YDFACTX
+TYPE(GEOMETRY)      , INTENT(IN)    :: YDGEOMETRY
+TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDSPEC
+TYPE(TGFL)          , INTENT(INOUT) :: YDGFL
+TYPE(TSURF)         , INTENT(INOUT) :: YDSURF
+TYPE (FACTX)        , INTENT(INOUT) :: YDFACTX
 
 #include "inv_trans.h"
 #include "einv_trans_px.intfb.h"
@@ -82,7 +79,7 @@ ELSE
   LLUV = .FALSE.
 ENDIF
 
-CALL IOSPECA_START (YDGEOMETRY, YDGFL, YDGFL5, NSPECACT_WRITE_GP, YLIOSP)
+CALL IOSPECA_START (YDGEOMETRY, YDGFL, NSPECACT_WRITE_GP, YLIOSP, YDSPEC)
 
 CALL IOSPECA_COUNT (YDGEOMETRY, NSPECACT_WRITE_GP, IFLDSPG)
 
@@ -113,7 +110,7 @@ IF (IFLDSPG > 0) THEN
   ALLOCATE (ZSPBUFL (IFLDSPL, YDGEOMETRY%YRDIM%NSPEC2), ZGPBUFL (YDGEOMETRY%YRGEM%NGPTOT, IFLGPOFF + IFLDSPG, 1))
 
   CALL IOSPECA_SELECTF (YDGEOMETRY, NSPECACT_WRITE_GP, YLIOSP, IFLDSPL, &
-                      & IVSETOFF (MYSETV), 0_JPIM, YLFLDSC_SP, ZSPBUFL)
+                      & IVSETOFF (MYSETV), 0_JPIM, YLFLDSC_SP, ZSPBUFL, YDSPEC)
 
 ! Spectral to grid-point
 
@@ -156,7 +153,7 @@ IF (IFLDSPG > 0) THEN
 
 ENDIF
 
-CALL IOSPECA_FINISH (YDGEOMETRY, NSPECACT_WRITE_GP, YLIOSP)
+CALL IOSPECA_FINISH (YDGEOMETRY, NSPECACT_WRITE_GP, YLIOSP, YDSPEC)
 
 
 IF (LHOOK) CALL DR_HOOK ('WRSPECA_GP',1,ZHOOK_HANDLE)

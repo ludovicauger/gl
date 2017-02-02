@@ -143,6 +143,7 @@ PUBLIC :: TYPE_JB_STRUCT, TYPE_JB_CONFIG, TYPE_JB_CONFIG2, &
 !              their inverses and adjoints.
 
 !     NOFCEF : Number of fields on forecast error file
+!     NOMSPEC : Number of varaiables spectral in model space
 
 !     NSMAX_JB max meridian wave number for B stats.
 !     NMSMAX_JB max zonal wave number for B stats.
@@ -255,6 +256,8 @@ TYPE TYPE_JB_DATA
   LOGICAL :: LSUBBG
   INTEGER(KIND=JPIM) :: NOFCEF
   INTEGER(KIND=JPIM) :: NAEROCV
+  INTEGER(KIND=JPIM) :: NOMSPEC
+  INTEGER(KIND=JPIM),ALLOCATABLE :: ISPECFIDS(:)
 
   REAL(KIND=JPRB), POINTER :: REDINC(:)               => NULL()
   REAL(KIND=JPRB), POINTER :: FP2TPS(:,:,:)           => NULL()
@@ -299,6 +302,7 @@ TYPE TYPE_VCORS_STRUCT
 END TYPE TYPE_VCORS_STRUCT
 
 TYPE TYPE_SPJB_VARS_INFO_STRUCT
+  INTEGER(KIND=JPIM) :: IFID        ! Field identifier
   INTEGER(KIND=JPIM) :: IGRIBCODE     ! GRIB code for model field
   INTEGER(KIND=JPIM) :: IGRIBCODE_FCE ! GRIB code for background error
   INTEGER(KIND=JPIM) :: IPT         ! index into model (SPA3/SPA2/SPGFL/GLF)
@@ -309,6 +313,7 @@ TYPE TYPE_SPJB_VARS_INFO_STRUCT
   LOGICAL            :: L_IN_SPA2   ! .T. => maps to model SAP2 array
   LOGICAL            :: L_IN_SPGFL  ! .T. => maps to model SPGFL array
   LOGICAL            :: L_IN_GPGFL  ! .T. => maps to model GPGFL array
+  LOGICAL            :: L_SPEC_MODEL ! True if spectral field in model
   CHARACTER(LEN=40)  :: COR_STRING  ! Identifying string in ".cv" file
 END TYPE TYPE_SPJB_VARS_INFO_STRUCT
 

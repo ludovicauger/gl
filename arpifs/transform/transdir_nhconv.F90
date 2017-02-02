@@ -14,6 +14,9 @@ SUBROUTINE TRANSDIR_NHCONV(YDGEOMETRY,LDMODEL_TO_FILE,PSPD,PSVD,PSNHX,YDSP)
 !    PSPD            : NH pressure departure variable
 !    PSVD            : NH vertical divergence variable
 !    PSNHX           : NH "X" part of the total divergence.     
+!
+!  * OUTPUT: 
+!    YDSP            : spectral variable in which transformed information is written
 
 ! Externals
 ! ---------
@@ -33,6 +36,7 @@ SUBROUTINE TRANSDIR_NHCONV(YDGEOMETRY,LDMODEL_TO_FILE,PSPD,PSVD,PSNHX,YDSP)
 ! -------------
 !   18-Jul-2005 R. Brozkova: old VDAUX => "X" term         
 !   13-Oct-2005 K. Yessad  : B-level parallelisation.
+!      Aug 2016 O. Marsden : Removed use of SPA3, replaced by explicit spectral argument
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -46,11 +50,11 @@ USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY) ,INTENT(IN)    :: YDGEOMETRY
-LOGICAL        ,INTENT(IN)    :: LDMODEL_TO_FILE 
-REAL(KIND=JPRB),INTENT(IN)    :: PSPD(YDGEOMETRY%YRGEM%NGPTOT,YDGEOMETRY%YRDIMV%NFLEVG)
-REAL(KIND=JPRB),INTENT(IN)    :: PSVD(YDGEOMETRY%YRGEM%NGPTOT,YDGEOMETRY%YRDIMV%NFLEVG)
-REAL(KIND=JPRB),INTENT(IN)    :: PSNHX(YDGEOMETRY%YRGEM%NGPTOT,YDGEOMETRY%YRDIMV%NFLEVG)
+TYPE(GEOMETRY)      ,INTENT(IN)    :: YDGEOMETRY
+LOGICAL             ,INTENT(IN)    :: LDMODEL_TO_FILE 
+REAL(KIND=JPRB)     ,INTENT(IN)    :: PSPD(YDGEOMETRY%YRGEM%NGPTOT,YDGEOMETRY%YRDIMV%NFLEVG)
+REAL(KIND=JPRB)     ,INTENT(IN)    :: PSVD(YDGEOMETRY%YRGEM%NGPTOT,YDGEOMETRY%YRDIMV%NFLEVG)
+REAL(KIND=JPRB)     ,INTENT(IN)    :: PSNHX(YDGEOMETRY%YRGEM%NGPTOT,YDGEOMETRY%YRDIMV%NFLEVG)
 TYPE(SPECTRAL_FIELD),INTENT(INOUT) :: YDSP
 
 !------------------------------------------------------------------------------

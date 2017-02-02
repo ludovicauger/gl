@@ -1,7 +1,7 @@
 
 !     ----------------------------------------------------------------
 NAMELIST /NAMLCZ/ LANCZOS, LEVOLC, LSCALC, LOCNORM,&
-                 &LSPTRLC0, LSPTRLC1,LNEWNORMT0, LJACDAV,&
+                 &LSPTRLC0, LSPTRLC1,LNEWNORMT0, &
                  &NITERL, NWEIGL, NLANCOUNT, NLANTYPE, NLANNORM,&
                  &NEIGEVO, NINNER, NJDSTOP,N_DIM_SUBSPACE,&
                  &XKAPA, XMIN_RITZ, COEQTERM, COENEWQTERM,&
@@ -10,7 +10,7 @@ NAMELIST /NAMLCZ/ LANCZOS, LEVOLC, LSCALC, LOCNORM,&
                  &NWTRMIN0,NWTRMAX0,NWTRMIN1,NWTRMAX1,&
                  &MEMBFGS, GREDBFGS, LCHSYMEIG, LFORCE, LFORCEWR,&
                  &LRAIN, NRAINSTART, LSYMCHECK, L_SOS, L_EOFS, &
-                 &L_BALANCED_REDUCTION, L_USE_CONGRAD, L_UNPREDICTABLE_COMPONENTS ,&
+                 &L_BALANCED_REDUCTION, L_USE_CONGRAD, &
                  &L_SUBSPACE_SVS, &
                  &TSTEP_STATE_4D, LRENORMALIZE, LSMSSIG_SVINI
 !     ----------------------------------------------------------------

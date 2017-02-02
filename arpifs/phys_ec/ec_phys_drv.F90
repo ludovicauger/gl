@@ -83,6 +83,7 @@ SUBROUTINE EC_PHYS_DRV(YDGEOMETRY,YDGMV,YDSURF,CDCONF,PB2,PPBUP9, PPBVP9, PPBTP9
 !    F. Vana       17-Dec-2015 : Small fix in stoch. physics
 !    M. Leutbecher & S.-J. Lock 27-Jan-2016 : Introduced SPP scheme (LSPP)
 !    S. Lang       21-Jan-2016 : add constrain to SPPT perturbed tendencies (LSPPTGFIX)
+!    A. Geer       04-Jan-2017 : remove rainy 1D-Var code
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -96,15 +97,11 @@ USE YOM_YGFL , ONLY : YGFL
 USE YOMDPHY  , ONLY : YRDPHY
 USE YOMMDDH  , ONLY : YRMDDH
 USE YOMRADF  , ONLY : YRRADF
-USE OML_MOD  , ONLY : OML_MY_THREAD
 USE YOMLCZ   , ONLY : GPFORCEU, GPFORCEV, GPFORCET, GPFORCEQ
 USE STOPH_MIX, ONLY : YRSTOPH
 USE YOE_CUCONVCA, ONLY : YRECUCONVCA
-USE YOM_PTR_SSMI, ONLY : LERAIN_ACTIVE
-USE YOMONEDVAR,ONLY : LERAIN_LB
 USE YOMPHY2  , ONLY : YRPHY2
 USE YOMCOAPHY, ONLY : YRCOAPHY
-USE YOMRAIN_LB,ONLY : JPHLP
 USE YOMSLPHY , ONLY : YRSLPHY
 USE YOMSMOS  , ONLY : NPOL_MAX, NANG_MAX
 !USE YOM_PHYS_GRID ,ONLY : PHYS_GRID
@@ -185,10 +182,6 @@ INTEGER(KIND=JPIM),INTENT(INOUT) :: KRAINGG_BUF(YDGEOMETRY%YRGEM%NGPTOT)
 TYPE(TRAJ_TYPE)   ,INTENT(INOUT) :: PTRAJEC
 REAL(KIND=JPRB), DIMENSION(:,:,:,:,:), ALLOCATABLE, TARGET :: ZSPPTGFIX
 
-!     ------------------------------------------------------------------
-!------ Load Balancing Variables ----------------------
-INTEGER(KIND=JPIM) :: IHLPRDY(JPHLP+1),IT
-
 INTEGER(KIND=JPIM), TARGET :: IBL,ICEND,JKGLO
 INTEGER(KIND=JPIM)         :: IOFF,ICST
 INTEGER(KIND=JPIM)         :: JARP
@@ -216,9 +209,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE_BAR
 #include "ec_phys.intfb.h"
 #include "cpqtuv.intfb.h"
 #include "gpmktend.intfb.h"
-#include "onedvar_raintb_prb.intfb.h"
-#include "onedvar_raintb_hld.intfb.h"
-#include "onedvar_raintb_hlp.intfb.h"
 #include "heldsuarez.intfb.h"
 #include "phys_dim_ini.intfb.h"
 #include "spptgfix.intfb.h"
@@ -359,19 +349,13 @@ ELSE
     CALL GSTATS(1002,0)
   ENDIF
 
-!$OMP PARALLEL PRIVATE(JKGLO,ICST,ICEND,IBL,IOFF,IT,IHLPRDY,ZSURF,ZSLPHY9,ZPERT,ZPERT2,ZAUX,ZRAD,IDIMS,IDIMS_ARR)
-  IT=OML_MY_THREAD()
-  IHLPRDY(:)=0
+!$OMP PARALLEL PRIVATE(JKGLO,ICST,ICEND,IBL,IOFF,ZSURF,ZSLPHY9,ZPERT,ZPERT2,ZAUX,ZRAD,IDIMS,IDIMS_ARR)
 !$OMP DO SCHEDULE(DYNAMIC,1)
   DO JKGLO=1,NGPTOT,NPROMA
     ICST=1
     ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
     IBL=(JKGLO-1)/NPROMA+1
     IOFF=JKGLO
-
-      !--- Load Balancing ---
-    IF(LERAIN_LB) CALL ONEDVAR_RAINTB_PRB(IHLPRDY,IT)
-                  !--- MASTER: Probe for helpers
 
     IF( LHELDSUAREZ ) THEN
       CALL HELDSUAREZ(YDVAB,YDGEOMETRY%YRDIMV,YDSURF, ICST, ICEND, NPROMA, NFLEVG,&
@@ -620,7 +604,6 @@ ELSE
        & ZAUX, ZSURF, ZRAD,&
        & ZPERT, ZPERT2, ZSLPHY9,&
        & SAVTEND(1,1,1,IBL), PTRAJEC%PHYS(IBL),&
-       & LERAIN_LB, IHLPRDY, IT,&
        & PSMOS_OBS_BUF,PSMOS_TB_BUF,PSMOS_ANGLE,PSMOS_FARAD,PSMOS_GEOMET,&
        & KSMOS_BUF,&
        & PGBRAD_OBS_BUF(JKGLO),PGBRAD_RR_BUF(JKGLO),&
@@ -660,10 +643,6 @@ ELSE
   ENDDO
 !$OMP END DO
 
-!--- Load Balancing
-  IF(LERAIN_LB) CALL ONEDVAR_RAINTB_HLD(IHLPRDY,IT)
-          !--- MASTER: Hold until all Helper Signals Received
-
 !$OMP END PARALLEL 
 
   IF(.NOT.LLRADFR)THEN
@@ -679,17 +658,6 @@ ELSE
   ENDIF
 
 ENDIF
-
-IF(LERAIN_ACTIVE) THEN
-
-  !------ Load Balancing Start --------------------
-  IF(LERAIN_LB)CALL ONEDVAR_RAINTB_HLP(YDGEOMETRY)
-    !--- MASTER: Send Done Signal
-    !--- HELPER: Send Ready To Help Signal
-    !--- HELPER: Get and Do Work until Done
-  !------ Load Balancing End ----------------------
-
-ENDIF ! Rain Active
 
 IF (LHOOK) CALL DR_HOOK('EC_PHYS_DRV_BAR',0,ZHOOK_HANDLE_BAR)
 CALL GSTATS_BARRIER(730) 

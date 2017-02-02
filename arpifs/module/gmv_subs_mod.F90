@@ -14,6 +14,7 @@ MODULE GMV_SUBS_MOD
 !   T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !   K. Yessad (July 2014): Move some variables, rename some variables.
 !   R. El Khatib 06-Mar-2015 optimization : SETUP_PH9 prints only if nprintlev >=2
+!   O. Marsden   sept 2016 added call to setup_t0(yt5), to allow cleaning up use of YT5 
 !   K. Yessad (Dec 2016): Prune obsolete options.
 !-------------------------------------------------------------------------
 
@@ -51,13 +52,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('GMV_SUBS_MOD:SETUP_GMV',0,ZHOOK_HANDLE)
 ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
 ASSOCIATE(NDIMGMV=>YDGMV%NDIMGMV, NDIMGMVS=>YDGMV%NDIMGMVS, &
- & YT0=>YDGMV%YT0, YT1=>YDGMV%YT1, YT9=>YDGMV%YT9, YPH9=>YDGMV%YPH9, YGP=>YDGMV%YGP, &
+ & YT0=>YDGMV%YT0, YT1=>YDGMV%YT1, YT5=>YDGMV%YT5, YT9=>YDGMV%YT9, YPH9=>YDGMV%YPH9, YGP=>YDGMV%YGP, &
  & NPROMA=>YDDIM%NPROMA, NGPBLKS=>YDDIM%NGPBLKS, &
  & NFLEVG=>YDDIMV%NFLEVG)
 WRITE(NULOUT,*)
 WRITE(NULOUT,*) 'SETUP_GMV PRINTS'
 WRITE(NULOUT,*)' * SETUP_T0 : time t POINTERS (YT0)'
 CALL SETUP_T0(YT0)
+CALL SETUP_T0(YT5)
 CALL SETUP_T9(YT0,YT9)
 CALL SETUP_T1(YT1)
 CALL SETUP_PH9(YT0,YT9,YPH9)
@@ -333,6 +335,8 @@ YDT9%MSPM = NUNDEFLD
 YDT9%MCSPPT = NUNDEFLD
 YDT9%MDBBC = NUNDEFLD
 YDT9%MGWS = NUNDEFLD
+YDT9%MSPNL2 = NUNDEFLD
+YDT9%MCSPNL2 = NUNDEFLD
 
 IPT  = YDT0%NDIM
 IPTS = YDT0%NDIMS
@@ -584,10 +588,11 @@ IF (NCONF /= 701) THEN
     YDT9%MSPL = IPTS
     IF( LPC_FULL )THEN
       ! ky: MSPNL,MSPNL_SI are in GMVS in EUL but in GMV in SL.
+      ! mh : changed MSPNL and MCSPNL to MSPNL2 and MCSPNL2 to avoid confusion
       IPTS    = IPTS+1
-      YDT9%MSPNL  = IPTS           
+      YDT9%MSPNL2  = IPTS  
       IPTS    = IPTS+1
-      YDT9%MCSPNL  = IPTS           
+      YDT9%MCSPNL2  = IPTS           
       IPTS    = IPTS+1
       YDT9%MCSPRHS  = IPTS           
     ENDIF  

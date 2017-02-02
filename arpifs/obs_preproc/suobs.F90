@@ -20,7 +20,6 @@ SUBROUTINE SUOBS(YDGEOMETRY, YDODB)
 
 !        SUANCT        - ANALYSIS NUMERICAL CONSTANTS
 !        DEFRUN        - DEFINE RUN CONTROL PARAMETERS
-!        SUVNMB        - VARIABLES' NUMBERS
 !        SUSCRE0       - SET UP SCREENING
 !        SUOBSORT      - SET UP ROBSERVATION SORTING
 !        DEPERERR      - DEFINE OBS. PERSISTENCE ERRORS (COH-Lib)
@@ -55,6 +54,7 @@ SUBROUTINE SUOBS(YDGEOMETRY, YDODB)
 !     T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     Y.Tremolet 13/10/2014 : Split into SUOBS and SUOBSB
 !     P. Lean    17/08/2016 : Add ODB dbase object 
+!     A. Geer    28-Dec-2016  Standardised varnos; cleaned useless old CMA setups
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -110,7 +110,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "preamb.intfb.h"
 #include "readoba.intfb.h"
 #include "reini.intfb.h"
-#include "setcom.intfb.h"
 #include "suamv.intfb.h"
 #include "suanct.intfb.h"
 #include "su_errors.intfb.h"
@@ -122,9 +121,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suobsort.intfb.h"
 #include "surad.intfb.h"
 #include "sureo3.intfb.h"
-#include "susatret.intfb.h"
 #include "suscre0.intfb.h"
-#include "suvnmb.intfb.h"
 #include "writeoba.intfb.h"
 #include "ascatsm_cdfpar.intfb.h"
 #include "gbrad_setup.intfb.h"
@@ -150,15 +147,10 @@ CALL SUANCT
 
 CALL SULIM
 CALL SULEVLAY
-CALL SUSATRET
 
 !*       1.2   define run
 
 CALL DEFRUN(YDSTA,YDGEOMETRY%YRDIMV)
-
-!*       1.2.1  set-up obs. (cma) array variables' numbers
-
-CALL SUVNMB(NULOUT)
 
 !*       1.2.3  set-up observation flag constants
 
@@ -167,10 +159,6 @@ CALL SUSCRE0
 !*       1.2.4  initialize obs. sorting interface
 
 IF (.NOT.LCANARI) CALL SUOBSORT
-
-!*       1.2.5  initialize common obs. processing parameters
-
-CALL SETCOM
 
 !*       1.3   define obs. persistence errors
 

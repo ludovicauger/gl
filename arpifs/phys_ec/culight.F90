@@ -111,6 +111,8 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
                     & RTWAT_RTICE_R      ,RTWAT_RTICECU_R  
 USE YOMDYNCORE, ONLY : RPLRG
 USE YOEPHY    , ONLY : YREPHY
+USE YOM_YGFL , ONLY : YGFL
+USE YOMLUN   , ONLY : NULOUT
 
 
 IMPLICIT NONE
@@ -165,7 +167,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('CULIGHT',0,ZHOOK_HANDLE)
 
-ASSOCIATE(NLIMODE=>YREPHY%NLIMODE)
+ASSOCIATE(NLIMODE=>YREPHY%NLIMODE, NCHEM=>YGFL%NCHEM)
 
 !----------------------------------------------------------------------
 !     0.           INITIALIZE CONSTANTS AND FIELDS
@@ -199,6 +201,11 @@ ZAREA_REF=(20015.1_JPRB/90.0_JPRB)*(17333.6_JPRB/72.0_JPRB)
 !----------------------------------------------------------------------
 !     1.           CALCULATE LIGHTNING FLASH RATES
 !----------------------------------------------------------------------
+
+IF (NCHEM /= 0) THEN
+  NLIMODE = 4
+  WRITE(NULOUT,*) 'CAMS-SPECIFIC CONFIGURATION CHANGE: NLIMODE HAS BEEN SET TO 4'
+ENDIF
 
 DO JL=KIDIA,KFDIA
 

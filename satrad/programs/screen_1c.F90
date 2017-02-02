@@ -39,6 +39,7 @@ USE BUFR_MODULE, ONLY: RVIND, BUFR_VALID_DATA, BUFR_MISSING_DATA, BUFR_ROUND
 !          Niels Bormann    *ECMWF*       Feb   2013 unhack NOAA-18 MHS (was mapped to AMSU-B)
 !          Alan Geer        *ECMWF*       Oct   2013 more systematic way of finding missing BUFR data (Cray-safe)
 !          Peter Weston     *ECMWF*       Oct   2016 relax AMSU-A channel 15 missing value check
+!          Peter Weston     *ECMWF*       Dec   2016 relax AMSU-A channel 1 & 2 missing value checks
 !
       INTEGER(KIND=JPIM), PARAMETER :: JSUP =     9, &
                             JSEC0=     3, &
@@ -709,8 +710,6 @@ USE BUFR_MODULE, ONLY: RVIND, BUFR_VALID_DATA, BUFR_MISSING_DATA, BUFR_ROUND
                ENDIF
 
              ENDIF
-             IF( BUFR_MISSING_DATA(VALUES(IX)) .AND. I ==  1)IOK=1
-             IF( BUFR_MISSING_DATA(VALUES(IX)) .AND. I ==  2)IOK=1
              IF( BUFR_MISSING_DATA(VALUES(IX)) .AND. I ==  3)IOK=1
           ENDDO
 	  

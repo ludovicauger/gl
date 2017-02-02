@@ -18,7 +18,7 @@ SUBROUTINE HQSCATT(ROBODY, &
 !           KDBDY   = Second dimension, data
 !           KCMBDY  = Number of data in each report
 !           KOBSTYPE= Observation type
-!           KVNMRQ  = Variable number from NVNUMB table
+!           KVNMRQ  = Variable number 
 
 !        HQSCATT is called from HOP/TL/AD
 

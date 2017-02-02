@@ -35,7 +35,6 @@ if (.not. obsproc_init_done) then
   endif
 
   call SETCOMCM(ion)
-  call SUVNMB(ion)
 ! call SUCMOCTP(ion)
   call SUCMAF(+abs(MDIDB))
 

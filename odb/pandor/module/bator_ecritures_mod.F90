@@ -791,7 +791,6 @@ SUBROUTINE bator_ecrbody(kpool)
 ! partie fixe du wagon
       ROBODY(iwagon,MDBVNM) = iovnm                 ! pk5int:varno@body
       SELECT CASE (iovnm)    ! pk5int:vertco_type@body /1,2,3,4/=/p,h,rad,scat/
-    !VOIR : nvnumb, nscatt,... devrait etre parameter mais on ne va pas refaire le code
     !VOIR : sinon faire avec des elseif
       CASE (41,42,111,112,122,124,125)                ! scatt data
         SELECT CASE (iotp)

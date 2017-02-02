@@ -30,6 +30,7 @@ SUBROUTINE MW_CLEARSKY_SCREEN_ECDECIS(SATHDR, &
 !     H. Lawrence   12-Feb-2014 ATMS over land
 !     C. Lupu      19-Nov-2011 Updates to sensors and platform lists from rttov_consts
 !     P. Weston     25-Oct-2016 Treat missing AMSU-A channels 1,2 or 15 properly
+!     P. Weston     06-Dec-2016 Treat missing cloud lwp properly
 !
 !----------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
@@ -122,29 +123,30 @@ SELECT CASE (KSENSOR)
         ENDIF
 
       ELSE 
-       ! use old fg dep screening if no scatterindex or lwp
-      IF(ABS(PLAT) > 30.0_JPRB)THEN
-        IF(ABS(PFGDEP(3)) > 3.0_JPRB)THEN
-            KREJECT(6:7) = ND1EVENT%CONTAM_CLD_FLAG
+        ! use old fg dep screening if no scatterindex or lwp
+        IF(ABS(PLAT) > 30.0_JPRB)THEN
+          IF(ABS(PFGDEP(3)) > 3.0_JPRB)THEN
+              KREJECT(6:7) = ND1EVENT%CONTAM_CLD_FLAG
+          ENDIF
+        ELSE
+          IF(ABS(PFGDEP(3)) > 3.0_JPRB)THEN
+              KREJECT(6:8) = ND1EVENT%CONTAM_CLD_FLAG
+          ENDIF
+        ENDIF
+
+      ENDIF
+
+      ! Reject if LWP is too large (over open sea)
+
+      IF(SATHDR%DATA(KOBS,SATHDR%LWP_OBS_AT_RADIANCE) /= RMDI)THEN
+        IF(SATHDR%DATA(KOBS,SATHDR%LWP_OBS_AT_RADIANCE) > 0.3_JPRB )THEN
+          KREJECT(1:6) = ND1EVENT%CONTAM_CLD_FLAG
+          KREJECT(15)  = ND1EVENT%CONTAM_CLD_FLAG
         ENDIF
       ELSE
-        IF(ABS(PFGDEP(3)) > 3.0_JPRB)THEN
-            KREJECT(6:8) = ND1EVENT%CONTAM_CLD_FLAG
-        ENDIF
+        KREJECT(5:6)   = ND1EVENT%BAD_PRACTICE
       ENDIF
-
-    ENDIF
-
-
        
-    ENDIF
-    ! Reject if LWP is too large (over open sea)
-
-    IF(SATHDR%DATA(KOBS,SATHDR%LWP_OBS_AT_RADIANCE) /= RMDI)THEN
-      IF(SATHDR%DATA(KOBS,SATHDR%LWP_OBS_AT_RADIANCE) > 0.3_JPRB )THEN
-        KREJECT(1:6) = ND1EVENT%CONTAM_CLD_FLAG
-        KREJECT(15)  = ND1EVENT%CONTAM_CLD_FLAG
-      ENDIF
     ENDIF
 
     ! Reject if scatter index is too large (over snow-free land)    

@@ -15,7 +15,9 @@ SUBROUTINE SPNH_CONV_PRHS(YDGEOMETRY,LDMODEL_TO_FILE,YDSP)
 
 ! Interface
 ! ---------
+!   YDGEOMETRY      - self-explanatory, right?
 !   LDMODEL_TO_FILE - switch for model to file / file to model conversion
+!   YDSP            - spectral_field argument replacing previous use of SPA3 
 
 ! Externals
 ! ---------
@@ -37,6 +39,7 @@ SUBROUTINE SPNH_CONV_PRHS(YDGEOMETRY,LDMODEL_TO_FILE,YDSP)
 ! Modifications
 ! -------------
 !   K. Yessad (July 2014): Move some variables.
+!   O. Marsden August 2016 : Added explicit spectral argument, to replace use of SPA3 in routines called
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -48,15 +51,16 @@ USE YOMCT0   , ONLY : LELAM
 USE YOMDIMF  , ONLY : YRDIMF
 USE YOMDYNA  , ONLY : LRWSDLR 
 USE YOMLUN   , ONLY : NULOUT
-USE SPECTRAL_FIELDS_DATA, ONLY: SPECTRAL_FIELD
+USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD
 
 !------------------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY),INTENT(IN)    :: YDGEOMETRY
-LOGICAL,INTENT(IN)    :: LDMODEL_TO_FILE 
-TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDSP
+TYPE(GEOMETRY)      ,INTENT(IN)    :: YDGEOMETRY
+LOGICAL             ,INTENT(IN)    :: LDMODEL_TO_FILE 
+TYPE(SPECTRAL_FIELD),INTENT(INOUT) :: YDSP
+
 !------------------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZT     (YDGEOMETRY%YRGEM%NGPTOT,YDGEOMETRY%YRDIMV%NFLEVG)
@@ -117,7 +121,7 @@ ENDIF
 !     ---------------------------------------------
 
 IF (LELAM) THEN
-  CALL ETRANSINV_NHCONVPRHS(YDGEOMETRY,ZT,ZPD,ZSP,ZQ,ZL,ZI,ZR,ZS,ZG,YDSP)
+  CALL ETRANSINV_NHCONVPRHS(YDGEOMETRY,YDSP,ZT,ZPD,ZSP,ZQ,ZL,ZI,ZR,ZS,ZG)
 ELSE
   CALL TRANSINV_NHCONVPRHS(YDGEOMETRY,YDSP,ZT,ZPD,ZSP,ZQ,ZL,ZI,ZR,ZS,ZG)
 ENDIF
@@ -137,7 +141,7 @@ CALL GNH_CONV_PRHS(YDGEOMETRY,LDMODEL_TO_FILE,ZT,ZQ,ZL,ZI,ZR,ZS,ZG,ZPD,ZSP)
 IF (LELAM) THEN
   CALL ETRANSDIR_NHCONVPRHS(YDGEOMETRY,ZPD,ZSP,YDSP)
 ELSE
-  CALL TRANSDIR_NHCONVPRHS(YDGEOMETRY,YDSP,ZPD,ZSP)
+  CALL TRANSDIR_NHCONVPRHS(YDGEOMETRY,ZPD,ZSP,YDSP)
 ENDIF
 
 !------------------------------------------------------------------------------

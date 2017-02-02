@@ -1,3 +1,4 @@
+MODULE LOCALIZATION_MOD
 !
 ! Copyright 2011 ECMWF
 ! 
@@ -12,7 +13,6 @@
 
 !> Handle localization matrix for the IFS
 
-MODULE LOCALIZATION_MOD
 USE PARKIND1, ONLY : JPIM, JPRB
 IMPLICIT NONE
 PRIVATE

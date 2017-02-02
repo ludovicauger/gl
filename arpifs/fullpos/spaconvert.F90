@@ -1,4 +1,4 @@
-SUBROUTINE SPACONVERT(YDGEOMETRY,YDGFL,YDGFL5,LDMODEL_TO_FILE, YDSPEC)
+SUBROUTINE SPACONVERT(YDGEOMETRY,YDGFL,LDMODEL_TO_FILE, YDSPEC)
 
 !**** *SPACONVERT*  - Spectral array conversion
 
@@ -46,6 +46,7 @@ SUBROUTINE SPACONVERT(YDGEOMETRY,YDGFL,YDGFL5,LDMODEL_TO_FILE, YDSPEC)
 !   R. El Khatib   08-Dec-2004 upgrade NH fields conversion
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   R. El Khatib   04-Sep-2008 T-RT conversion
+!   O. Marsden     August 2016 Cleanups due to removal of SPA3
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -60,7 +61,6 @@ IMPLICIT NONE
 
 TYPE(GEOMETRY)      ,INTENT(IN)    :: YDGEOMETRY
 TYPE(TGFL)          ,INTENT(INOUT) :: YDGFL
-TYPE(TGFL)          ,INTENT(INOUT) :: YDGFL5
 LOGICAL             ,INTENT(IN)    :: LDMODEL_TO_FILE 
 TYPE(SPECTRAL_FIELD),INTENT(INOUT) :: YDSPEC
 
@@ -88,7 +88,7 @@ IF (LDMODEL_TO_FILE) THEN
   IF (LELAM) THEN
 !   Convert RT to T if relevent
     IF (LSPRT) THEN
-      CALL ESPECRT(YDGEOMETRY,YDGFL,YDGFL5,1,YDSPEC)
+      CALL ESPECRT(YDGEOMETRY,YDGFL,1,YDSPEC)
     ENDIF
 !   Scale NH variable AFTER RT->T conversion because it uses T not RT
     IF (LNHDYN) THEN
@@ -100,7 +100,7 @@ IF (LDMODEL_TO_FILE) THEN
   ELSE
 !   Convert RT to T if relevent
     IF (LSPRT) THEN
-      CALL SPECRT(YDGEOMETRY,YDGFL,YDGFL5,1,YDSPEC)
+      CALL SPECRT(YDGEOMETRY,YDGFL,1,YDSPEC)
     ENDIF
 !   Scale NH variable AFTER RT->T conversion because it uses T not RT
     IF (LNHDYN) THEN
@@ -123,7 +123,7 @@ ELSE
     ENDIF
 !   Convert T to RT if relevent
     IF (LSPRT) THEN
-      CALL ESPECRT(YDGEOMETRY,YDGFL,YDGFL5,0,YDSPEC)
+      CALL ESPECRT(YDGEOMETRY,YDGFL,0,YDSPEC)
     ENDIF
   ELSE
 !   Convert (psi,khi) to (vor,div) first
@@ -135,7 +135,7 @@ ELSE
     ENDIF
 !   Convert T to RT if relevent
     IF (LSPRT) THEN
-      CALL SPECRT(YDGEOMETRY,YDGFL,YDGFL5,0,YDSPEC)
+      CALL SPECRT(YDGEOMETRY,YDGFL,0,YDSPEC)
     ENDIF
   ENDIF
 ENDIF

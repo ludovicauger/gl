@@ -52,6 +52,7 @@ SUBROUTINE FGCHK(KOBS,KBODY,KGRP)
 !     14-01-13 A. Inness  - Introduce CHEM fields
 !     05-02-13 P.Marguinaud - Move allocation of ZFGERR in fgchk_setup.F90
 !     15-09-16 S. Healy - tighten the GPS-RO FG-CHECK
+!     29-Dec-2016  Alan Geer      Obs cleaning: Use varnos 
 !     -------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB, JPRD
@@ -60,7 +61,6 @@ USE YOMLUN   , ONLY : NULOUT, NULERR
 USE YOMCOCTP , ONLY : NGTHRB, NSTRESAT, NSSMI, NTEMP, NPILOT
 USE YOMCT0   , ONLY : LECMWF
 USE YOMANCS  , ONLY : RMDI, NMDI
-USE YOMVNMB  , ONLY : NVNUMB
 USE YOMNMEV  , ONLY : ND1EVENT
 USE YOMCOSJO , ONLY : RBGQC, RBGQC_RAD1C, NVAR_T, NVAR_Z, &
  & NVAR_PS, NVAR_DZ, NVAR_Q, NVAR_H, &
@@ -183,7 +183,7 @@ ENDIF
 !           2.2.8   FOR CHEM variables set fg-error = 0.2*fgvalue
 IF(NCHEM_ASSIM>0) THEN
   DO JCHEM=1,JPCHEM_ASSIM
-    IF(ICMVNM == NVNUMB(79+JCHEM)) THEN
+    IF(ICMVNM == 180+JCHEM) THEN
       ZFGE = 0.2_JPRB*ZFG            ! FIRST GUESS ERROR
   !    IF(ICMVNM == VARNO%CHEM3) ZFGE=0.10_JPRB*ZFG  !CO test
     ENDIF

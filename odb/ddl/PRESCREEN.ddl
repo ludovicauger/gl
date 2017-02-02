@@ -59,7 +59,7 @@ CREATE TABLE hdr AS (
 
 
 CREATE TABLE body AS (
-	varno		pk9int,		// Variable number (e.g. NVNUMB(50) = 119)
+	varno		pk9int,		// Variable number (e.g. varno%rad=119)
 	obsvalue	real4,		// Observed value (e.g. BRIGHTNESS TEMPERATURE)
 );
 

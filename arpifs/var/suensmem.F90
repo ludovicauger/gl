@@ -37,7 +37,7 @@ USE YOMCT0   , ONLY : LELAM
 USE YOM_YGFL , ONLY : YGFL
 USE YOMGFL   , ONLY : TGFL
 USE GEOMETRY_MOD, ONLY : GEOMETRY
-USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_FIELD
+USE SPECTRAL_FIELDS_MOD
 !-----------------------------------------------------------------------
 IMPLICIT NONE
 !-----------------------------------------------------------------------
@@ -50,11 +50,9 @@ REAL(KIND=JPRB),INTENT(INOUT) :: PU(:)
 REAL(KIND=JPRB),INTENT(INOUT) :: PV(:)
 !-----------------------------------------------------------------------
 INTEGER(KIND=JPIM) :: IFILE
-REAL(KIND=JPRB), ALLOCATABLE :: ZCPOR(:)
-REAL(KIND=JPRB), ALLOCATABLE :: ZCSPD(:,:), ZCSVD(:,:)
-REAL(KIND=JPRB), ALLOCATABLE :: ZCGFL(:,:,:)
 LOGICAL :: LLDATA,LLDINOR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+TYPE (SPECTRAL_FIELD) :: YLSP
 TYPE(TGFL) :: YDGFL,YDGFL5
 !-----------------------------------------------------------------------
 #include "suspeca.intfb.h"
@@ -69,18 +67,23 @@ ASSOCIATE(NSPEC2=>YDDIM%NSPEC2, NFLEVL=>YDDIMV%NFLEVL, &
  & NBSETLEV=>YDMP%NBSETLEV, YQ=>YGFL%YQ)
 !-----------------------------------------------------------------------
 !* Allocation
-ALLOCATE(ZCPOR(NSPEC2))
-ALLOCATE(ZCSPD(NFLEVL,NSPEC2))
-ALLOCATE(ZCSVD(NFLEVL,NSPEC2))
-ALLOCATE(ZCGFL(NFLEVL,NSPEC2,NUMSPFLDS))
+
+CALL ALLOCATE_SPEC (YLSP, YDSP)
 
 !* File index in OPENFAINFO
 IFILE=KMEMBER+100000
 
 !* Read spectral fields
 LLDINOR=.FALSE.
-CALL SUSPECA(YDGEOMETRY,YDGFL,YDGFL5,IFILE,LLDATA,PSP3(:,:,1),PSP3(:,:,2),PSP3(:,:,3), &
-   & ZCGFL,PSP2(:,1),ZCPOR,ZCSPD,ZCSVD,PU,PV,LDINOR=LLDINOR)
+CALL SUSPECA (YDGEOMETRY, YDGFL, YLSP, IFILE, LLDATA, LDINOR=LLDINOR)
+
+PSP3(:,:,1) = YLSP%VOR
+PSP3(:,:,2) = YLSP%DIV
+PSP3(:,:,3) = YLSP%T
+PSP2(:,1)   = YLSP%SP
+PU          = YLSP%UB
+PV          = YLSP%VB
+
 IF (LLDATA) WRITE(NULOUT,*) 'SUSPECA  LLDATA TRUE'
 
 !* Read grid-point fields
@@ -90,7 +93,7 @@ ENDIF
 
 !* Transform humidity in spectral space
 IF (YQ%LSP) THEN
-  PSP3(:,:,4)=ZCGFL(:,:,YQ%MPSP)
+  PSP3(:,:,4)=YLSP%GFL(:,:,YQ%MPSP)
 ENDIF
 IF (YQ%LGP) THEN
   IF (LELAM) THEN
@@ -100,8 +103,12 @@ IF (YQ%LGP) THEN
   ENDIF
 ENDIF
 !-----------------------------------------------------------------------
+
+CALL DEALLOCATE_SPEC (YLSP)
+
 END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUENSMEM',1,ZHOOK_HANDLE)
 !-----------------------------------------------------------------------
 END SUBROUTINE SUENSMEM
+

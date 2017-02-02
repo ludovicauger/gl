@@ -70,6 +70,7 @@ SUBROUTINE SUCT0(KULOUT)
 !   R. El Khatib 08-Dec-2015 Interoperability GRIB2 vs FA
 !   R. El Khatib 07-Mar-2016 Pruning of ISP
 !   R. El Khatib : 23-Aug-2016 more interoperability
+!   O. Marsden   :    Oct 2016 added L_OOPS(YOMCT0) setup
 !   K. Yessad (Dec 2016): Prune obsolete options.
 ! End Modifications
 !      ----------------------------------------------------------------
@@ -108,7 +109,7 @@ USE YOMCT0   , ONLY : JPNPST   ,NPOSTS   ,NHISTS   ,NGDITS   , &
  &                    LCALLSFX,LSFXLSM,LR3D,LR2D,LRSHW,LRVEQ,LIOLEVG,LECMWF,&
  &                    LWRSPECA_GP,LSUSPECA_GP,LWRSPECA_GP_UV,LSUSPECA_GP_UV,&
  &                    NHISTSMIN, NSFXHISTSMIN, NPOSTSMIN, LGRIB_API,&
- &                    NUNDEFLD, LCOUPLO4, LSLPHY, L4DVAR
+ &                    NUNDEFLD, LCOUPLO4, LSLPHY, L4DVAR, L_OOPS
 USE YOMIOPNH , ONLY : LTRAJNH
 USE YOMLUN   , ONLY : NULNAM   
 USE YOMMP0   , ONLY : NPROC, NPRGPEW, LSCMEC, NPRINTLEV
@@ -145,6 +146,9 @@ IF (LHOOK) CALL DR_HOOK('SUCT0',0,ZHOOK_HANDLE)
 
 IF (NCONF < 1) NCONF=1
 LSLAG=.TRUE.
+
+! called from OOPS
+L_OOPS=.FALSE.
 
 ! Forcing
 LSFORC=.FALSE.

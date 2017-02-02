@@ -41,7 +41,7 @@ satinst = b2o_get_int(handle, 002019)
 n_in_batch = 11
 
 select case (satinst)
-case (102,103,202,287) ! radio occultation
+case (102,103,202,287,958) ! radio occultation. (SBH: GNOS added 9.1.2017)
   n_levels = n_in_batch
   n_levels_1 = b2o_get_int(handle, 031002)
 case default

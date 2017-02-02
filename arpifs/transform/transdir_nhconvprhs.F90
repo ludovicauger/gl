@@ -1,5 +1,5 @@
 !OCL NOEVAL
-SUBROUTINE TRANSDIR_NHCONVPRHS(YDGEOMETRY,YDSP,PSPD,PSP)
+SUBROUTINE TRANSDIR_NHCONVPRHS(YDGEOMETRY,PSPD,PSP,YDSP)
 
 !* TRANSDIR_NHCONVPRHS
 !  - Conversion of NH variables (model to file and vice-versa)
@@ -16,6 +16,9 @@ SUBROUTINE TRANSDIR_NHCONVPRHS(YDGEOMETRY,YDSP,PSPD,PSP)
 !  * INPUT: 
 !    PSPD            : NH pressure departure variable
 !    PSP             : log(prehyds)
+!
+!  * OUTPUT :
+!    YDSP            : spectral field in which transformed information is written
 
 ! Externals
 ! ---------
@@ -36,6 +39,7 @@ SUBROUTINE TRANSDIR_NHCONVPRHS(YDGEOMETRY,YDSP,PSPD,PSP)
 
 ! Modifications
 ! -------------
+!   O. Marsden Aug 2016 : Removed use of SPA3, replaced by explicit spectral argument
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -48,10 +52,10 @@ USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY) ,INTENT(IN)    :: YDGEOMETRY
+TYPE(GEOMETRY)      ,INTENT(IN)    :: YDGEOMETRY
+REAL(KIND=JPRB)     ,INTENT(IN)    :: PSPD(YDGEOMETRY%YRGEM%NGPTOT,YDGEOMETRY%YRDIMV%NFLEVG)
+REAL(KIND=JPRB)     ,INTENT(IN)    :: PSP(YDGEOMETRY%YRGEM%NGPTOT)
 TYPE(SPECTRAL_FIELD),INTENT(INOUT) :: YDSP
-REAL(KIND=JPRB),INTENT(IN)    :: PSPD(YDGEOMETRY%YRGEM%NGPTOT,YDGEOMETRY%YRDIMV%NFLEVG)
-REAL(KIND=JPRB),INTENT(IN)    :: PSP(YDGEOMETRY%YRGEM%NGPTOT)
 
 !------------------------------------------------------------------------------
 

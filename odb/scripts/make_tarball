@@ -352,7 +352,6 @@ function libifs {
                "ifs/module/yomlun.F90" \
                "ifs/module/yomobset*.F90" \
                "ifs/module/yomvar.F90" \
-               "ifs/module/yomvnmb.F90" \
                "ifs/module/yomlim.F90" \
                "ifs/module/yomnmcod.F90" \
                "ifs/module/yomchcod.F90" \
@@ -373,7 +372,6 @@ function libifs {
                "ifs/setup/sucma.F90 ifs/setup/sucmad1.F90 ifs/setup/sucmad1p.F90" \
                "ifs/setup/sucmad2.F90 ifs/setup/sucmaf.F90" \
                "ifs/setup/sucmahfp.F90 ifs/setup/sucmahop.F90 ifs/setup/sucmbdfp.F90 ifs/setup/sucmbdtp.F90" \
-               "ifs/setup/suvnmb.F90" \
                "ifs/module/yomcst.F90 ifs/module/yomobs.F90 ifs/module/yomana.F90"
   do
     tarpipe $f

@@ -307,7 +307,6 @@ DO JVNM=1,NVNUMAX
   LL_HLS = JVNM==VARNO%LOS
 
   ! Identify and deal with layer quantities
-  ! AJGDB extracted from hvnmtlt.F90; may need tidying later:
   LL_LAYER = ( JVNM == VARNO%DZ    .OR. JVNM == VARNO%PWC .OR.&
              & JVNM == VARNO%RHLAY .OR. JVNM == VARNO%O3LAY )
   IF(LL_LAYER) THEN

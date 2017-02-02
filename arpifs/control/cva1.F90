@@ -59,7 +59,7 @@ USE YOMDIMO  , ONLY : NOBTOT, NACTIM, NOBPROF, NOBPROFG
 USE YOMRIP   , ONLY : YRRIP
 USE YOMCT1   , ONLY : N1POS    ,LRFILAF
 USE YOMLUN   , ONLY : NULOUT
-USE YOMECTAB , ONLY : YECVAR
+USE YOMECTAB , ONLY : YECVAR, MTSLOTNO
 USE YOMCMA   , ONLY : LECFIO
 USE YOEPHY   , ONLY : YREPHY
 USE YOPHLC   , ONLY : YRPHLC
@@ -160,7 +160,7 @@ WRITE(NULOUT,*) '--- Variational job : setup observations ',&
 
 !       Define time slot
 IF((NCONF == 131.AND.NSTOP == 0))    THEN
-  YECVAR%NTSLOTNO=1
+  MTSLOTNO=1
 ENDIF
 !        Initialise observation processing for Jo cost-function
 IF (LOBS) THEN

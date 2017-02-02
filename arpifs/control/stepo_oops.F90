@@ -1,4 +1,4 @@
-SUBROUTINE STEPO_OOPS(YDGEOMETRY,YDFIELDS,YDMTRAJ,CDCONF)
+SUBROUTINE STEPO_OOPS(YDGEOMETRY,YDFIELDS,YDMTRAJ,PTRAJEC_oops,CDCONF)
 
 !**** *STEPO_OOPS*  - Controls integration job at lowest level
 
@@ -51,45 +51,47 @@ SUBROUTINE STEPO_OOPS(YDGEOMETRY,YDFIELDS,YDMTRAJ,CDCONF)
 !------------------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
-USE FIELDS_MOD,ONLY : FIELDS
-USE MTRAJ_MOD ,ONLY : MTRAJ
-USE PARKIND1 , ONLY : JPRD, JPIM, JPRB
-USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDYN   , ONLY : YRDYN
-USE YOMLUN   , ONLY : NULOUT
-USE YOMTIM   , ONLY : RSTART, RVSTART, RTIMEF
-USE YOMCT0   , ONLY : NCONF, LR2D, LOPDIS, LOBS, LOBSC1, LOBSREF,&
-  & LELAM, NOPT_MEMORY
-USE YOMRIP   , ONLY : YRRIP
-USE YOMCT3   , ONLY : NSTEP
-USE YOMLDDH  , ONLY : YRLDDH
-USE YOMECTAB , ONLY : YECVAR
-USE YOMVRTL  , ONLY : L131TL, LOBSTL
-USE YOMCOAPHY, ONLY : YRCOAPHY
-USE YOMSPSDT , ONLY : YSPPT_CONFIG
-USE YOMMP0   , ONLY : NPROC
-USE YOMDIMF  , ONLY : YRDIMF
-USE SPNG_MOD , ONLY : YRSPNG
-USE YOMRLX   , ONLY : LRLXG
-USE YOM_YGFL , ONLY : YGFL
-USE YOMTRAJ  , ONLY : TRAJEC
+USE FIELDS_MOD   , ONLY : FIELDS
+USE MTRAJ_MOD    , ONLY : MTRAJ
+USE PARKIND1     , ONLY : JPRD, JPIM, JPRB
+USE YOMHOOK      , ONLY : LHOOK, DR_HOOK
+USE YOMDYN       , ONLY : YRDYN
+USE YOMLUN       , ONLY : NULOUT
+USE YOMTIM       , ONLY : RSTART, RVSTART, RTIMEF
+USE YOMCT0       , ONLY : NCONF, LR2D, LOPDIS, LOBS, LOBSC1, LOBSREF,&
+  & LELAM, NOPT_MEMORY, LSPRT
+USE YOMRIP       , ONLY : YRRIP
+USE YOMCT3       , ONLY : NSTEP
+USE YOMLDDH      , ONLY : YRLDDH
+USE YOMECTAB     , ONLY : YECVAR
+USE YOMVRTL      , ONLY : L131TL, LOBSTL
+USE YOMCOAPHY    , ONLY : YRCOAPHY
+USE YOMSPSDT     , ONLY : YSPPT_CONFIG
+USE YOMMP0       , ONLY : NPROC
+USE YOMDIMF      , ONLY : YRDIMF
+USE SPNG_MOD     , ONLY : YRSPNG
+USE YOMRLX       , ONLY : LRLXG
+USE YOM_YGFL     , ONLY : YGFL
+USE YOMTRAJ      , ONLY : TRAJEC
+USE YOMTRAJ_OOPS , ONLY : TRAJ_TYPE_oops
 USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=) ,SPECTRAL_FIELD
 
 !      -----------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY)  ,INTENT(IN)    :: YDGEOMETRY
-TYPE(FIELDS)    ,INTENT(INOUT) :: YDFIELDS
-TYPE(MTRAJ)     ,INTENT(INOUT) :: YDMTRAJ
-CHARACTER(LEN=9),INTENT(IN)    :: CDCONF 
+TYPE(GEOMETRY)      , INTENT(IN)    :: YDGEOMETRY
+TYPE(FIELDS)        , INTENT(INOUT) :: YDFIELDS
+TYPE(MTRAJ)         , INTENT(INOUT) :: YDMTRAJ
+TYPE(TRAJ_TYPE_oops), INTENT(INOUT) :: PTRAJEC_oops
+CHARACTER(LEN=9)    , INTENT(IN)    :: CDCONF
 
 !      -----------------------------------------------------------
 INTEGER(KIND=JPIM) :: IJUM
 INTEGER(KIND=JPIM) :: JKGLO,ICEND,IBL
 INTEGER(KIND=JPIM) :: IGPCOMP, JGFL
 
-LOGICAL :: LLFGAT, LLCALL_POSDDH
+LOGICAL :: LLCALL_POSDDH
 LOGICAL :: LLCPL        ! do coupling in LAM models
 LOGICAL :: LL_TST_GPGFL ! do timestepping on grid-point YDFIELDS%YRGFL%GFL
 
@@ -101,19 +103,22 @@ LOGICAL :: LL_DFISTEP=.FALSE. ! defined and set to .FALSE. for calls to SCAN2M
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+REAL(KIND=JPRB) :: NORM_VAR
+
+CHARACTER(LEN=1) :: CLCONF_TRANSDIR
 !      -----------------------------------------------------------
 
 #include "user_clock.h"
 
 #include "abor1.intfb.h"
 #include "opdis.intfb.h"
-#include "scan2m.intfb.h"
+#include "scan2m_oops.intfb.h"
 #include "relaxgp.intfb.h"
 #include "spcm.intfb.h"
 #include "spnorm.intfb.h"
 #include "ctvtot.intfb.h"
 #include "gp_model_stack.intfb.h"
-#include "gp_model_heap.intfb.h"
+#include "gp_model_heap_oops.intfb.h"
 #include "gpnorm_gfl.intfb.h"
 #include "transdirh.intfb.h"
 #include "transinvh.intfb.h"
@@ -145,26 +150,19 @@ ASSOCIATE(NUMFLDS=>YGFL%NUMFLDS, YCOMP=>YGFL%YCOMP, &
  & SP_CL=>YDSURF%SP_CL, SP_RR=>YDSURF%SP_RR, SP_SB=>YDSURF%SP_SB, &
  & SP_SG=>YDSURF%SP_SG, SP_X2=>YDSURF%SP_X2)
 !      -----------------------------------------------------------
- 
+
 WRITE(UNIT=NULOUT,FMT='('' NORMS AT NSTEP '',I4)')NSTEP
 CALL SPNORM(YDGEOMETRY,YDSPEC)
 CALL GPNORM_GFL(YDGEOMETRY,YDGFL)
-
-!--- set by updtim - called in propagate---- 
-! RTDT=TSTEP
-! TSPHY=MAX(RTDT,1.0_JPRB)
-! RDTSA=0.5_JPRB*TSTEP/RA
-! RDTSA2=RDTSA**2
-! RDTS22=RDTSA2/2.0_JPRB
-! RDTS62=RDTSA2/6._JPRB
-
-!J---End---
 
 !*       0.    VARIOUS INITIALIZATION
 !              ----------------------
 
 LL_TST_GPGFL=(CDCONF(7:8) /= '00')
 
+RSTART=0.0_JPRB
+RVSTART=0.0_JPRB
+RTIMEF=0.0_JPRB
 CALL USER_CLOCK(PELAPSED_TIME=ZWT,PTOTAL_CP=ZCT,PVECTOR_CP=ZVT)
 ZCT=ZCT-RSTART
 ZVT=ZVT-RVSTART
@@ -182,8 +180,6 @@ IF (LOPDIS) THEN
   CALL OPDIS(CDCONF,'STEPO   ',ZCT,ZVT,ZWT,RSTART,RTIMEF,NSTEP)
 ENDIF
 
-LLFGAT=(NCONF == 1.OR.NCONF == 302).AND.(NSTOP <= 1).AND.(YECVAR%NTSLOTNO > 1).AND.LOBSC1
-
 !        0.1   Define configurations for coupling LBC in LAM
 
 IF (LELAM) THEN
@@ -192,145 +188,85 @@ ELSE
   LLCPL=.FALSE.
 ENDIF
 
-!!! IF (NSTEP>0) THEN
-IF (NSTEP>0 .OR. CDCONF(4:4)=="0") THEN
-
 !     ------------------------------------------------------------------
-
-!*       1.    IO (TRAJECTORY,POST-PROC.,RESTART)
-!              ----------------------------------
-
-!     ------------------------------------------------------------------
-
-!*       2.    INVERSE TRANSFORMS.
-!              -------------------
-
-  IF(CDCONF(2:2) /= '0') THEN
-
-    CALL TRANSINVH(YDGEOMETRY,YDFIELDS%YRGFL,YDFIELDS%YRGMV,CDCONF,YDSPEC,YDMTRAJ=YDMTRAJ)
-
-    IF (LRLXG .AND. NSTEP > 1) THEN
-      CALL RELAXGP(YDGEOMETRY,YDGFL,YDGMV,YDSPEC)
-    ENDIF  
-
-    IF (YSPPT_CONFIG%LSPSDT.AND.(CDCONF(2:2)=='A')) THEN
-      CALL ABOR1("STEPO_OOPS NOT CODED FOR LSPSDT.AND.(CDCONF(2:2)==A")
-    ENDIF
-  
-  ENDIF ! CDCONF(2:2) /= '0'
-
-ENDIF ! NSTEP>0
-
-!     ------------------------------------------------------------------
-
 !*       3.   GRIDPOINT COMPUTATIONS.
 !             -----------------------
 
-IF(CDCONF(3:7) /= '00000') THEN
+IF (CDCONF(3:7) /= '00000') THEN
+!  IF (CDCONF(4:4) == '0') THEN
 
-  IF (CDCONF(4:4) == '0') THEN
+    CALL SCAN2M_OOPS(YDGEOMETRY,YDFIELDS, YDGMV5, CDCONF, LL_TST_GPGFL, LL_DFISTEP,&
+     & YDSPEC, PTRAJEC_oops)
 
-    CALL SCAN2M(YDGEOMETRY,YDFIELDS, YDGMV5, CDCONF, LL_TST_GPGFL, LL_DFISTEP,&
-     & YDSPEC, TRAJEC(NSTEP))
-  ELSE
-!J-------SCAN2M Replacement Start --------------------------------
-    IF (NSTEP>0)THEN
-      IF (CDCONF(3:3)=='A'.OR.CDCONF(3:3)=='B'.OR.CDCONF(3:3)=='1') THEN
-!$OMP PARALLEL DO SCHEDULE(STATIC,1) PRIVATE(JKGLO,ICEND,IBL)
-        DO JKGLO=1,NGPTOT,NPROMA
-          ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
-          IBL=(JKGLO-1)/NPROMA+1
-          CALL CTVTOT(YDGEOMETRY,1,ICEND,GMV(:,:,YT0%MT,IBL),GFL(:,:,:,IBL))
-        ENDDO
-!$OMP END PARALLEL DO
-      ENDIF
+ENDIF  ! CDCONF(4:4) /= '0'
 
-    ENDIF ! NSTEP>0
-
-    CALL GSTATS(8,0)
-    IF (NOPT_MEMORY == 0) THEN
-      CALL GP_MODEL_HEAP(YDGEOMETRY,YDFIELDS,CDCONF,LL_DFISTEP,TRAJEC(NSTEP))
-    ELSE
-      CALL GP_MODEL_STACK(YDGEOMETRY,YDFIELDS,CDCONF,LL_DFISTEP,TRAJEC(NSTEP))
-    ENDIF
-    CALL GSTATS(8,1)
-!J---End---
-
-    IGPCOMP=NGPTOT
-!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JKGLO,ICEND,IBL,JGFL)
-    DO JKGLO=1,IGPCOMP,NPROMA
-      IBL=(JKGLO-1)/NPROMA+1
-      ICEND=MIN(NPROMA,IGPCOMP-JKGLO+1)
-      DO JGFL=1,NUMFLDS
-        IF(YCOMP(JGFL)%LGP.AND.YCOMP(JGFL)%LT1) THEN
-          IF (YCOMP(JGFL)%NCOUPLING==0) THEN
-            GFL(1:ICEND,1:NFLEVG,YCOMP(JGFL)%MP,IBL) =&
-             & YDGFL%GFLT1(1:ICEND,1:NFLEVG,YCOMP(JGFL)%MP1,IBL)
-          ENDIF
-        ENDIF
-      ENDDO
-    ENDDO
-!$OMP END PARALLEL DO
-
-  ENDIF  ! CDCONF(4:4) /= '0'
-
-  IF (NPROC > 1) THEN
-    IF (LFINDVSEP) CALL ABOR1("STEPO_OOPS Not coded LFINDVSEP=T")
-  ENDIF
-
-ENDIF  ! CDCONF(3:7) /= '00000'
+IF (NPROC > 1) THEN
+  IF (LFINDVSEP) CALL ABOR1("STEPO_OOPS Not coded LFINDVSEP=T")
+ENDIF
 
 !     ------------------------------------------------------------------
-
 !*       4.    JO COMPUTATION
 !              --------------
 
-IF(LOBS.AND.(CDCONF(6:6) == 'C'.OR.CDCONF(6:6) == 'V')&
+IF (LOBS.AND.(CDCONF(6:6) == 'C'.OR.CDCONF(6:6) == 'V')&
    & .AND..NOT.(LOBSREF.AND.L131TL.AND.LOBSTL)&
-   & .AND..NOT.((LOBSC1.OR.((NCONF == 131).AND.(LOBSREF))))) THEN  
+   & .AND..NOT.((LOBSC1.OR.((NCONF == 131).AND.(LOBSREF))))) THEN
   CALL ABOR1("STEPO_OOPS not coded for JO Computation")
 ENDIF
 !     ------------------------------------------------------------------
-
-!*       5.    DIAGNOSTICS.
-!              ------------
-
-LLCALL_POSDDH=(NCONF == 1.OR.NCONF == 302)&
-& .AND.(CDCONF(4:4) /= '0').AND.(CDCONF(4:4) /= 'X')&
-& .AND.(LHDOUFG.OR.LHDOUFZ.OR.LHDOUFD.OR.LHDOUP)&
-& .AND.(NCURRENT_ITER == 0 .AND. NPHYINT == 0)
-IF (LLCALL_POSDDH) THEN
-! CALL ABOR1("STEPO_OOPS Not coded for LLCALL_POSDDH=T")
-! IF (LLCALL_POSDDH) CALL POSDDH
-ENDIF
-
-!     ------------------------------------------------------------------
-
 !*       8.    DIRECT TRANSFORMS.
 !              ------------------
 
-IF(CDCONF(8:8) /= '0')THEN
-  IF (LLCPL) THEN
-    CALL ABOR1("STEPO_OOPS Not coded for LLCPL=T")
-  ENDIF
-  CALL TRANSDIRH(YDGEOMETRY,YDFIELDS%YRGFL,YDFIELDS%YRGMV,CDCONF, YDSPEC)
+IF (CDCONF(8:8) /= '0')THEN
+  CLCONF_TRANSDIR=CDCONF(8:8)
+  IF (LLCPL) CALL ABOR1("STEPO_OOPS Not coded for LLCPL=T")
+  CALL TRANSDIRH(YDGEOMETRY,YDFIELDS%YRGFL,YDFIELDS%YRGMV,CLCONF_TRANSDIR, YDSPEC)
 ENDIF ! CDCONF(8:8) /= '0'
 
 !     ------------------------------------------------------------------
-
 !*       9.    SPECTRAL COMPUTATIONS.
 !              ----------------------
 
 IF (CDCONF(9:9) /= '0') THEN
-
-!J---Start---
    IF (LR2D) CALL ABOR1("STEPO_OOPS Not Coded for LR2D=T")
    IF (YRSPNG%LNSPONGE) CALL ABOR1("STEPO_OOPS NOT CODED FOR LNSPONGE=T")
    IF (YSPPT_CONFIG%LSPSDT) CALL ABOR1("STEPO_OOPS NOT CODED FOR LSPSDT=T")
 
    CALL SPCM(YDGEOMETRY,CDCONF(9:9),YDSPEC)
-!J---End---
+ENDIF
 
+!     ------------------------------------------------------------------
+!*       2.    INVERSE TRANSFORMS.
+!              -------------------
+
+IF (CDCONF(2:2) /= '0') THEN
+
+  CALL TRANSINVH(YDGEOMETRY,YDFIELDS%YRGFL,YDFIELDS%YRGMV,CDCONF,YDSPEC)
+
+  IF (LRLXG) THEN
+    CALL RELAXGP(YDGEOMETRY,YDGFL,YDGMV,YDSPEC)
+  ENDIF
+
+  IF (YSPPT_CONFIG%LSPSDT.AND.(CDCONF(2:2)=='A')) THEN
+    CALL ABOR1("STEPO_OOPS NOT CODED FOR LSPSDT.AND.(CDCONF(2:2)==A")
+  ENDIF
+
+ENDIF ! CDCONF(2:2) /= '0'
+
+!*       2.2 CONVERSION OF TTx ARRAY FROM 'TV' TO T
+
+IF (LSPRT) THEN
+  CALL GSTATS(1033,0)
+  IF (CDCONF(3:3)=='A'.OR.CDCONF(3:3)=='B'.OR.CDCONF(3:3)=='1') THEN
+!$OMP PARALLEL DO SCHEDULE(STATIC,1) PRIVATE(JKGLO,ICEND,IBL)
+    DO JKGLO=1,NGPTOT,NPROMA
+      ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+      IBL=(JKGLO-1)/NPROMA+1
+      CALL CTVTOT(YDGEOMETRY,1,ICEND,GMV(1,1,YT0%MT,IBL),GFL(1,1,1,IBL))
+    ENDDO
+!$OMP END PARALLEL DO
+  ENDIF
+  CALL GSTATS(1033,1)
 ENDIF
 
 !     ------------------------------------------------------------------

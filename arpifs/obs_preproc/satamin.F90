@@ -695,11 +695,6 @@ IF(LDMESAGE)           THEN
   WRITE(NULOUT,'('' LON.     :'',F10.2)') ZLON
   CALL FLUSH(NULOUT)
 ENDIF
-!*
-!-----------------------------------------------------------------------
-
-!        7.             RETURN
-!                       ------
 
 IF (LHOOK) CALL DR_HOOK('SATAMIN',1,ZHOOK_HANDLE)
 

@@ -40,7 +40,7 @@ MODULE SURFACE_FIELDS_MIX
 !        Modifications:
 !        K. Yessad (25 Oct 2006): rephase ALARO0 contribution.
 !        K. Yessad (26 Oct 2006): add missing comments.
-!        G. Balsamo (14 Mar 2007): add soil type pointer (SOTY).
+!        G. Balsamo (14 Mar 2007): add soil type allocatable (SOTY).
 !        Jean Bidlot (June 2007):  named pointer for fields to wave model.
 !        S. Serrar (17 Jul 2007) methane surface fields pointers
 !        Y. Takaya (?? Nov 2008): add ocean mixed layer model fields
@@ -2085,6 +2085,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('SURFACE_FIELDS_MIX:COPY_SURF',0,ZHOOK_HANDLE)
  
+IF(.FALSE.)THEN
+
 ! pronostic groups:
 IF (ALLOCATED(SELF%SP_SB) .AND. ALLOCATED(RHS%SP_SB)) THEN
   IF (ALL(SHAPE(SELF%SP_SB) == SHAPE(RHS%SP_SB))) THEN
@@ -2324,6 +2326,12 @@ IF (ALLOCATED(SELF%SD_PF) .AND. ALLOCATED(RHS%SD_PF)) THEN
   ELSE
     CALL ABOR1("SURFACE_FIELDS_MIX:COPY SD_PF different shapes")
   ENDIF
+ENDIF
+
+ELSE
+
+SELF=RHS
+
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('SURFACE_FIELDS_MIX:COPY_SURF',1,ZHOOK_HANDLE)

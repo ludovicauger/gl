@@ -1,4 +1,4 @@
-SUBROUTINE UPDOBS(KSLOT)
+SUBROUTINE UPDOBS
 
 !**** SUBROUTINE UPDOBS - UPDATE OBS. (CMA) DDR
 
@@ -41,12 +41,6 @@ USE YOMANCS  , ONLY : NMDI
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
-
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSLOT 
-
-!     ------------------------------------------------------------------
-
-INTEGER(KIND=JPIM) :: ISLOT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -55,13 +49,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('UPDOBS',0,ZHOOK_HANDLE)
-ASSOCIATE(NSTOP=>YRRIP%NSTOP)
 !     ------------------------------------------------------------------
 
 !        1.       FIRST DDR.
 !                 ----------
 
-ISLOT=KSLOT
 !*          1.1  NO. OF UPDATES 
 
 MOBDD1(NCD1NUP) = NUPTRA
@@ -76,7 +68,7 @@ MOBDD1(NCD1CON) = NCONF
 
 !*          1.4  NSTOP
 
-MOBDD1(NCD1NST) = NSTOP
+MOBDD1(NCD1NST) = YRRIP%NSTOP
 
 !     ------------------------------------------------------------------
 
@@ -96,7 +88,6 @@ IF(MOBDD2(NCD2NS) /= NMDI)                  THEN
 ENDIF
 
 !     ------------------------------------------------------------------
-END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('UPDOBS',1,ZHOOK_HANDLE)
 END SUBROUTINE UPDOBS
 

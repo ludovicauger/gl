@@ -109,7 +109,7 @@ use yomobs   , only : lcachmt, lvdftraj, lvdfmin
 use yomancs  , only : rmdi
 use intdyn_mod,only : yytxyb
 use yomsta   , only : nlextrap
-use yomct0   , only : lecmwf
+use yomct0   , only : lecmwf, l_oops
 use yoephy   , only : yrephy
 use yomdimf  , only : yrdimf
 use yoevdf   , only : nvtypes
@@ -538,6 +538,11 @@ do jobs = 1,gp%ndlen
   else
     llgot = gom_get(g, kposm(jobs), gid%vf_veg, gp%veg(jobs,:))
   endif
+
+! Fudge Veg COMPLETELY AND UTTERLY for OOPS and IFS without Physics 
+  if (l_oops .or. (.not.yrephy%lephys)) then
+      gp%veg(jobs,:)=0.0_JPRB
+  end if
 
   ! Canari land-surface variables from PPOBSAC (AJGDB) 
   llgot = gom_get(g, kposm(jobs), gid%vv_arg, gp%arg(jobs,:))

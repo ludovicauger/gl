@@ -618,7 +618,7 @@ DO JDATE=1,YD_JB_STRUCT%WJBCONF%N_BGDATES
 !      SPA7%SP3D(:,:,:) = YD_JB_STRUCT%JB_DATA%SPJB%SP3D(:,:,:)
 !      IF (NPSP==1) SPA7%SP2D(:,:) = YD_JB_STRUCT%JB_DATA%SPJB%SP2D(:,:)
       CALL ABOR1 ('SUJBWAVGEN: BROKEN: CONVERT JB VERT COORD TO USE SPA3JB/SPA2JB')
-!      CALL STEPO(YDFIELDS,YDMTRAJ,'0IB00H000', YDVARBC)
+!      CALL STEPO(YDFIELDS,YDMTRAJ,'0IB00H000')
     ENDIF
 
 !    ------------------------------------------------------------------
@@ -757,7 +757,7 @@ DO JDATE=1,YD_JB_STRUCT%WJBCONF%N_BGDATES
 !              --------------------------------------------------------
       IF (YD_JB_STRUCT%CONFIG%L_JBVCOORD) THEN
         CALL ABOR1 ('SUJBWAVGEN: BROKEN: CONVERT TO USE SPA3JB/SPA2JB')
-!        CALL STEPO(YDFIELDS,YDMTRAJ,'0AA00NAA0', YDVARBC)
+!        CALL STEPO(YDFIELDS,YDMTRAJ,'0AA00NAA0')
       ENDIF
 !              --------------------------------------------------------
 !              2.4.2.4 Save current background state
@@ -876,7 +876,7 @@ DO JDATE=1,YD_JB_STRUCT%WJBCONF%N_BGDATES
 !              --------------------------------------------------------
       IF (YD_JB_STRUCT%CONFIG%L_JBVCOORD) THEN
         CALL ABOR1 ('SUJBWAVGEN: BROKEN: CONVERT TO USE SPA3JB/SPA2JB')
-!        CALL STEPO(YDFIELDS,YDMTRAJ,'0AA00NAA0', YDVARBC)
+!        CALL STEPO(YDFIELDS,YDMTRAJ,'0AA00NAA0')
       ENDIF
     ENDIF
     CALL GSTATS(219,1)

@@ -21,16 +21,16 @@ SUBROUTINE SETCOMCM(KOUT)
 !**   METHOD
 !     ------
 !        K. Yessad (Jan 2010): remove useless variables.
+!        A. Geer   (Dec 2016): remove useless variables
 !-----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM
 USE PARCMA   , ONLY : JPMXVAR  ,JPMXOTP  ,JPMXOCT
 USE YOMCMA   , ONLY : NMXDEP   ,NMXUPD   ,&
             &NMXNVO   ,NMXVPL   ,NMXOTP   ,NMXOCT   ,&
-            &NMXTOCH  ,NMXATOCH ,NMXSSMCH ,NMXMSUCH ,&
-            &NMXSSUCH ,NMXAMSUCH,NMXASSUCH,NMXBEL   ,NMXBFL   ,&
+            &NMXBEL   ,NMXBFL   ,&
             &NMXBREL  ,NMXTDBL  ,NMXHEL   ,NMXFHL   ,NMXTDHL  ,&
-            &NMXCRL   ,NMXDDRS  ,NMXDCL   ,NMXTRMCH
+            &NMXCRL   ,NMXDDRS  ,NMXDCL   
 
 !-----------------------------------------------------------------------
 
@@ -73,44 +73,6 @@ NMXOCT  =  JPMXOCT
 
 !*          1.7   MAX. NO. TOVS/ATOVS(LEVEL 1C/GEOS)/SSMI/TRMM CHANNELS
 
-
-!*          1.7.1   TOVS CHANNELS
-
-
-!*          1.7.1.1 MAX. NO. TOVS CHANNELS
-
-NMXTOCH =       27
-
-!*          1.7.1.2 MAX. NO. OF MSU CHANNELS
-
-NMXMSUCH=        4
-
-!*          1.7.1.3 MAX. NO. OF SSU CHANNELS
-
-NMXSSUCH=        3
-
-!*          1.7.2   ATOVS (LEVEL 1C/GEOS) CHANNELS
-
-
-!*          1.7.2.1 MAX. NO. TOVS CHANNELS
-
-NMXATOCH =       27
-
-!*          1.7.2.2 MAX. NO. OF MSU CHANNELS
-
-NMXAMSUCH=        4
-
-!*          1.7.2.3 MAX. NO. OF SSU CHANNELS
-
-NMXASSUCH=        3
-
-!*          1.7.3   SSMI CHANNELS
-
-NMXSSMCH=        7
-
-!*          1.7.4   TRMM CHANNELS
-
-NMXTRMCH=        9
 
 !*          1.8   MAX. LENGTH OF CMA REPORT BODY ENTRY
 

@@ -62,11 +62,11 @@ SUBROUTINE CNT4TL(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC,YDGOM,YDGOM5,YDODB)
 !   F. Vana  28-Nov-2013 : Redesigned trajectory handling.
 !   R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !   K. Yessad (July 2014): Move some variables.
-!     F. Vana  05-Mar-2015  Support for single precision
-!   A. Geer    27 Jul 2015 More OOPS cleaning: VARBC encapsulated in an object
-!   A. Geer    05 Mar 2016 SuperGOM object for OOPS; protect against adjoint model test
+!   F. Vana  05-Mar-2015  Support for single precision
+!   A. Geer  27 Jul 2015 More OOPS cleaning: VARBC encapsulated in an object
+!   A. Geer  05 Mar 2016 SuperGOM object for OOPS; protect against adjoint model test
 !   M. Janiskova 14-Mar-2016 Post-processing increments
-!   O. Marsden Augst  2016 Removed use of SPA3
+!   O. Marsden  Aug 2016 Removed use of SPA3
 !   P. Lean    17 Aug 2016 ODB dbase object for OOPS
 !   R. El Khatib 07-Mar-2016 Pruning of ISP
 !      -----------------------------------------------------------------
@@ -88,7 +88,7 @@ USE YOMCT2   , ONLY : NSTAR2, NSTOP2
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : YRDYN
 USE YEMDYN   , ONLY : YREDYN
-USE YOMECTAB , ONLY : NTSLVSTST
+USE YOMECTAB , ONLY : NTSLVSTST, MTSLOTNO
 USE YOMLDDH  , ONLY : YRLDDH
 USE YOMCFU   , ONLY : YRCFU
 USE YOMXFU   , ONLY : YRXFU
@@ -121,8 +121,8 @@ IMPLICIT NONE
 TYPE(GEOMETRY)      ,INTENT(INOUT) :: YDGEOMETRY  !! INOUT needed for call to IOPACK
 TYPE(FIELDS)        ,INTENT(INOUT) :: YDFIELDS
 TYPE(MTRAJ)         ,INTENT(INOUT) :: YDMTRAJ
-TYPE(CLASS_VARBC)   ,INTENT(INOUT) :: YDVARBC
-TYPE(CLASS_SUPERGOM),INTENT(INOUT) :: YDGOM, YDGOM5
+TYPE(CLASS_VARBC)   ,INTENT(INOUT),OPTIONAL :: YDVARBC
+TYPE(CLASS_SUPERGOM),INTENT(INOUT),OPTIONAL :: YDGOM, YDGOM5
 CLASS(DBASE)        ,INTENT(INOUT) :: YDODB
 
 CHARACTER (LEN = 10) ::  CLTIMEOD,CLDAT(3)
@@ -610,7 +610,7 @@ TEMPORAL_LOOP: DO JSTEP=NSTAR2,ISTOP
           ALLOCATE (ZSPSP(SIZE(YDFIELDS%YRSPEC%SP)))
           ZSPSP(:)   = YDFIELDS%YRSPEC%SP(:)
         ENDIF
-        CALL LCNORTL(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
+        CALL LCNORTL(YDGEOMETRY,YDFIELDS,YDMTRAJ)
         CALL CAININ(YDGEOMETRY,YDFIELDS,YSTATE_VECTOR_4D(I),YDVARBC)
         YDFIELDS%YRSPEC%SP3D(:,:,:) = ZSPA3(:,:,:)
         DEALLOCATE (ZSPA3)
@@ -642,6 +642,8 @@ ENDDO TEMPORAL_LOOP
 ! Computations in observation space
 
 IF(LOBS .AND. NOBTOTG > 0 .AND. .NOT. LTESTADJM) THEN
+  IF(.NOT.(PRESENT(YDVARBC).AND.PRESENT(YDGOM5))) &
+   & CALL ABOR1('CN4TL - YDVARBC and YDGOM5 NEEDED')
   CALL USER_CLOCK(PELAPSED_TIME=ZWT,PVECTOR_CP=ZVT,PTOTAL_CP=ZCT)
   ZCT=ZCT-RSTART
   ZVT=ZVT-RVSTART
@@ -653,10 +655,10 @@ IF(LOBS .AND. NOBTOTG > 0 .AND. .NOT. LTESTADJM) THEN
    & NSTEP,CLCONF
   IF(NCONF == 131)THEN
     IF(LOBSTL)THEN
-      CALL OBSVTL(YDVARBC,YDGOM,YDGOM5,YDODB)
+      CALL OBSVTL(YDVARBC,YDGOM,YDGOM5,YDODB,MTSLOTNO)
     ENDIF
   ELSE
-    CALL OBSV(YDVARBC,YDGOM5,YDODB,'DI')
+    CALL OBSV(YDVARBC,YDGOM5,YDODB,MTSLOTNO,'DI')
   ENDIF
 ENDIF
 

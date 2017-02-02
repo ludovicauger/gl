@@ -194,7 +194,7 @@ subroutine model_in(this,&
   type(tgmv)           ,intent(inout) :: ydgmv
   type(tsurf)          ,intent(inout) :: ydsurf
   integer(kind=jpim)   ,intent(in)    :: kdimgmv
-  type(tecvar)         ,intent(inout)  :: ydecvar
+  type(tecvar)         ,intent(in)    :: ydecvar
   real(kind=jprb)      ,intent(in)    :: pgfl(ydgeometry%yrdim%nproma,ydgeometry%yrdimv%nflevg,ygfl%ndim,ydgeometry%yrdim%ngpblks) 
   real(kind=jprb)      ,intent(in)    :: pgmv(ydgeometry%yrdim%nproma,ydgeometry%yrdimv%nflevg,kdimgmv,ydgeometry%yrdim%ngpblks) 
   real(kind=jprb)      ,intent(in)    :: pgmvs(ydgeometry%yrdim%nproma,ydgmv%ndimgmvs,ydgeometry%yrdim%ngpblks) 
@@ -234,7 +234,7 @@ subroutine model_in_tl(this,&
   type(geometry)       , intent(in)          :: ydgeometry
   type(tgmv)           , intent(inout)       :: ydgmv
   type(tsurf)          , intent(inout)       :: ydsurf
-  type(tecvar)         , intent(inout)       :: ydecvar
+  type(tecvar)         , intent(in)          :: ydecvar
   real(kind=jprb)      , intent(inout)       :: pgfl(ydgeometry%yrdim%nproma,ydgeometry%yrdimv%nflevg,ygfl%ndim, &
                                                    & ydgeometry%yrdim%ngpblks)
   real(kind=jprb)      , intent(inout)       :: pgmv(ydgeometry%yrdim%nproma,ydgeometry%yrdimv%nflevg,ydgmv%ndimgmv, &
@@ -264,7 +264,7 @@ subroutine model_in_ad(this,&
   type(geometry)       , intent(in)          :: ydgeometry
   type(tgmv)           , intent(inout)       :: ydgmv
   type(tsurf)          , intent(inout)       :: ydsurf
-  type(tecvar)         , intent(inout)       :: ydecvar
+  type(tecvar)         , intent(in)          :: ydecvar
   real(kind=jprb)      , intent(inout)       :: pgfl(ydgeometry%yrdim%nproma,ydgeometry%yrdimv%nflevg,ygfl%ndim, &
                                                    & ydgeometry%yrdim%ngpblks)
   real(kind=jprb)      , intent(inout)       :: pgmv(ydgeometry%yrdim%nproma,ydgeometry%yrdimv%nflevg,ydgmv%ndimgmv, &

@@ -124,6 +124,7 @@ LOGICAL            :: LNEGFIX               ! Cut off negative values in sugridu
 LOGICAL            :: LCOMAD                ! COMAD interpolation for GFL component
 LOGICAL            :: LMASSFIX              ! Correct mass error of sl advection in gpmodel (if LTRCMFIX)
 REAL(KIND=JPRB)    :: BETAMFBC              ! beta parameters for BC mass fixer (if LMASSFIX)
+INTEGER(KIND=JPIM) :: IFID                  ! FIELD identifier
 TYPE(TYPE_GFL_COMP),POINTER :: PREVIOUS     ! Pointer to previously def. field
 
 END TYPE TYPE_GFL_COMP
@@ -137,51 +138,51 @@ INTEGER(KIND=JPIM) :: IGRBCODE  ! GRIB code
 INTEGER(KIND=JPIM) :: NREQIN    ! 1 if field required in input, 0 if not, -1 if initialised
                                 ! with a reference value REFVALI
 REAL(KIND=JPRB) :: REFVALI      ! Reference value for initialisation, used in case NREQIN==-1
-LOGICAL :: LREQOUT              ! T if field requiered in output
-LOGICAL :: LGPINGP              ! GP field input as GP
-LOGICAL :: LGP                  ! Field exists and of grid-point type
-LOGICAL :: LSP                  ! Field exists and of spectral type
-LOGICAL :: LCDERS               ! Derivatives required (spectral only)
-LOGICAL :: LT9                  ! Field in t-dt GFL
-LOGICAL :: LT1                  ! Field in t+dt GFL
-LOGICAL :: LT5                  ! Field in trajectory GFL
-LOGICAL :: LPHY                 ! Field with physics tendencies GFL
-LOGICAL :: LPT                  ! Field in PC physics tendency GFLPT
-LOGICAL :: LTRAJIO              ! Field written to and from trajectory structure
-LOGICAL :: LDIAG                ! Field is "diagnostic" at t; e.g. cloud fraction 
-LOGICAL :: LPC                  ! Field in predictor/corrector time stepping GFLPC
-LOGICAL :: LADV                 ! Field advected or not
-LOGICAL :: LADV5                ! Field advected without wind increments
-LOGICAL :: LINTLIN              ! Linear interpolation for field
-LOGICAL :: LTDIABLIN            ! Diabatic tendency is interpolated by linear int.
-LOGICAL :: LHORTURB             ! Horizontal part affected by 3D turbulence
-LOGICAL :: LQM                  ! quasi-monotonous interpolation for field
-LOGICAL :: LQMH                 ! quasi-monotonous interpolation in horizontal for field
-LOGICAL :: LQM3D                ! quasi-monotone interpolation applied directly in 3 dimensions
-LOGICAL :: LQML3D               ! quasi-monotone cubi-linear hybrid interpolation
-LOGICAL :: LSLHD                ! Semi-lagrangian horizontal diffusion used for field
-LOGICAL :: LCOMAD               ! COMAD weights used for SL interpolation of field
-LOGICAL :: LHV                  ! Hermite vertical interpolation used for field (only ozone sofar)
-LOGICAL :: LVSPLIP              ! vertical spline interpolation used for field (only ozone sofar)
+LOGICAL :: LREQOUT   = .FALSE.  ! T if field requiered in output
+LOGICAL :: LGPINGP   = .FALSE.  ! GP field input as GP
+LOGICAL :: LGP       = .FALSE.  ! Field exists and of grid-point type
+LOGICAL :: LSP       = .FALSE.  ! Field exists and of spectral type
+LOGICAL :: LCDERS    = .FALSE.  ! Derivatives required (spectral only)
+LOGICAL :: LT9       = .FALSE.  ! Field in t-dt GFL
+LOGICAL :: LT1       = .FALSE.  ! Field in t+dt GFL
+LOGICAL :: LT5       = .FALSE.  ! Field in trajectory GFL
+LOGICAL :: LPHY      = .FALSE.  ! Field with physics tendencies GFL
+LOGICAL :: LPT       = .FALSE.  ! Field in PC physics tendency GFLPT
+LOGICAL :: LTRAJIO   = .FALSE.  ! Field written to and from trajectory structure
+LOGICAL :: LDIAG     = .FALSE.  ! Field is "diagnostic" at t; e.g. cloud fraction 
+LOGICAL :: LPC       = .FALSE.  ! Field in predictor/corrector time stepping GFLPC
+LOGICAL :: LADV      = .FALSE.  ! Field advected or not
+LOGICAL :: LADV5     = .FALSE.  ! Field advected without wind increments
+LOGICAL :: LINTLIN   = .FALSE.  ! Linear interpolation for field
+LOGICAL :: LTDIABLIN = .FALSE.  ! Diabatic tendency is interpolated by linear int.
+LOGICAL :: LHORTURB  = .FALSE.  ! Horizontal part affected by 3D turbulence
+LOGICAL :: LQM       = .FALSE.  ! quasi-monotonous interpolation for field
+LOGICAL :: LQMH      = .FALSE.  ! quasi-monotonous interpolation in horizontal for field
+LOGICAL :: LQM3D     = .FALSE.  ! quasi-monotone interpolation applied directly in 3 dimensions
+LOGICAL :: LQML3D    = .FALSE.  ! quasi-monotone cubi-linear hybrid interpolation
+LOGICAL :: LSLHD     = .FALSE.  ! Semi-lagrangian horizontal diffusion used for field
+LOGICAL :: LCOMAD    = .FALSE.  ! COMAD weights used for SL interpolation of field
+LOGICAL :: LHV       = .FALSE.  ! Hermite vertical interpolation used for field (only ozone sofar)
+LOGICAL :: LVSPLIP   = .FALSE.  ! vertical spline interpolation used for field (only ozone sofar)
 INTEGER(KIND=JPIM) :: NCOUPLING ! 1 if field is coupled by Davies relaxation, 0 if not,
                                 ! -1 if coupled with reference value for coupling REFVALC
 REAL(KIND=JPRB) :: REFVALC      ! Reference value for coupling, used in case 
                                 ! NCOUPLING==-1
 ! gems nl ext
-INTEGER(KIND=JPIM)  :: NCOUPLO4 ! Coupled to CTM by OASIS4 intefrace =1 input,=2 in&output,=-1 none
-LOGICAL             :: LASSIM   ! use as Control Variable (either monitored or assimilated)
-INTEGER(KIND=JPIM)  :: IGRIBDV  ! GRIB code of deposition velocity 
-INTEGER(KIND=JPIM)  :: IGRIBTC  ! GRIB code of Total Column
-INTEGER(KIND=JPIM)  :: IGRIBSFC ! GRIB code of Surface Flux 
-LOGICAL             :: LDIFF    ! Diffusion  on
-LOGICAL             :: LCONV    ! Convection on
-LOGICAL             :: LNEGFIX  ! Cut off negative values in sugridug and callpar
-LOGICAL             :: LMASSFIX ! Correct mass error of sl advection in gpmodel (if LTRCMFIX)
-REAL(KIND=JPRB)     :: BETAMFBC ! beta parameters for BC mass fixer (if LMASSFIX)
-REAL(KIND=JPRB)     :: RMOLMASS ! Molar Mass 
-REAL(KIND=JPRB)     :: REFOLD   ! Efolding  decay time 
-REAL(KIND=JPRB)     :: HENRYA   ! Henry constant a 
-REAL(KIND=JPRB)     :: HENRYB   ! Henry constant b 
+INTEGER(KIND=JPIM)  :: NCOUPLO4          ! Coupled to CTM by OASIS4 intefrace =1 input,=2 in&output,=-1 none
+LOGICAL             :: LASSIM  = .FALSE. ! use as Control Variable (either monitored or assimilated)
+INTEGER(KIND=JPIM)  :: IGRIBDV           ! GRIB code of deposition velocity 
+INTEGER(KIND=JPIM)  :: IGRIBTC           ! GRIB code of Total Column
+INTEGER(KIND=JPIM)  :: IGRIBSFC          ! GRIB code of Surface Flux 
+LOGICAL             :: LDIFF   = .FALSE. ! Diffusion  on
+LOGICAL             :: LCONV   = .FALSE. ! Convection on
+LOGICAL             :: LNEGFIX = .FALSE. ! Cut off negative values in sugridug and callpar
+LOGICAL             :: LMASSFIX= .FALSE. ! Correct mass error of sl advection in gpmodel (if LTRCMFIX)
+REAL(KIND=JPRB)     :: BETAMFBC          ! beta parameters for BC mass fixer (if LMASSFIX)
+REAL(KIND=JPRB)     :: RMOLMASS          ! Molar Mass 
+REAL(KIND=JPRB)     :: REFOLD            ! Efolding  decay time 
+REAL(KIND=JPRB)     :: HENRYA            ! Henry constant a 
+REAL(KIND=JPRB)     :: HENRYB            ! Henry constant b 
 
 END TYPE TYPE_GFL_NAML
 
@@ -247,11 +248,11 @@ INTEGER(KIND=JPIM) :: NSLDIA
 INTEGER(KIND=JPIM) :: NSLDIAGP
 INTEGER(KIND=JPIM) :: NGFL_PHYS
 INTEGER(KIND=JPIM) :: NCRM
-LOGICAL :: LTRCMFIX       ! Activates tracer mass fixer
-LOGICAL :: LTRCMFIX_PS    ! Adjust pressure to conserve dry mass in mass fixer calculations
-LOGICAL :: LAEROUT  = .FALSE.
-LOGICAL :: LUVPOUT  = .FALSE.
-LOGICAL :: LCHEM
+LOGICAL :: LTRCMFIX    = .FALSE.   ! Activates tracer mass fixer
+LOGICAL :: LTRCMFIX_PS = .FALSE.   ! Adjust pressure to conserve dry mass in mass fixer calculations
+LOGICAL :: LAEROUT     = .FALSE.
+LOGICAL :: LUVPOUT     = .FALSE.
+LOGICAL :: LCHEM       = .FALSE.
 
 INTEGER(KIND=JPIM) :: NGEMS   ! The total number of "GEMS" fields.
 INTEGER(KIND=JPIM) :: NCHEM
@@ -268,18 +269,18 @@ INTEGER(KIND=JPIM) :: NNEGAFIX     ! Num of fields to apply -ve fixer
 INTEGER(KIND=JPIM) :: NOPTNEGFIX   ! 1: simple negative fixer (reset to 0)
                                    ! 2: reset to local minimum
 
-LOGICAL :: LQM3DCONS      ! Bermejo & Staniforth quasi-monotone limiter with improved
-                          ! conservation option. When true, applied to all GFL s.t. LQM3D=true
-LOGICAL :: LADVNEGFIX              ! Activates negative fixer for advection
-LOGICAL :: LTRCMFBC                ! Activate Bermejo & Conde mass fixer if true
-LOGICAL :: LTRCMFPR                ! Activate Priestley mass fixer if true
-LOGICAL :: LTRCMFMG                ! Activate Mac Gregor's mass fixer if true
-LOGICAL :: LTRCMFP                 ! Activate proportional mass fixer  
-LOGICAL :: LTRCMFA_DIF             ! Activate additive mass fixer based on t - t+1 diff 
-LOGICAL :: LTRCMFA_LAP             ! Activate additive mass fixer based on horizontal laplace 
-LOGICAL :: LTRCMFA_VER             ! Activate additive mass fixer based on vertical laplace
+LOGICAL :: LQM3DCONS    = .FALSE.  ! Bermejo & Staniforth quasi-monotone limiter with improved
+                                   ! conservation option. When true, applied to all GFL s.t. LQM3D=true
+LOGICAL :: LADVNEGFIX   = .FALSE.  ! Activates negative fixer for advection
+LOGICAL :: LTRCMFBC     = .FALSE.  ! Activate Bermejo & Conde mass fixer if true
+LOGICAL :: LTRCMFPR     = .FALSE.  ! Activate Priestley mass fixer if true
+LOGICAL :: LTRCMFMG     = .FALSE.  ! Activate Mac Gregor's mass fixer if true
+LOGICAL :: LTRCMFP      = .FALSE.  ! Activate proportional mass fixer  
+LOGICAL :: LTRCMFA_DIF  = .FALSE.  ! Activate additive mass fixer based on t - t+1 diff 
+LOGICAL :: LTRCMFA_LAP  = .FALSE.  ! Activate additive mass fixer based on horizontal laplace 
+LOGICAL :: LTRCMFA_VER  = .FALSE.  ! Activate additive mass fixer based on vertical laplace
 
-LOGICAL :: LEXTRADF                ! Extra diagnostics 
+LOGICAL :: LEXTRADF     = .FALSE.  ! Extra diagnostics 
 
 
 INTEGER(KIND=JPIM) :: NFLDSFIX     ! Number of fields to be fixed

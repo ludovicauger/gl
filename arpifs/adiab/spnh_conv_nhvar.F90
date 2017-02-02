@@ -13,7 +13,9 @@ SUBROUTINE SPNH_CONV_NHVAR(YDGEOMETRY,LDMODEL_TO_FILE,YDSP)
 
 ! Interface
 ! ---------
+!   YDGEOMETRY      - self-explanatory, right?
 !   LDMODEL_TO_FILE - switch for model to file / file to model conversion
+!   YDSP            - spectral_field argument replacing previous use of SPA3
 
 ! Externals
 ! ---------
@@ -32,27 +34,28 @@ SUBROUTINE SPNH_CONV_NHVAR(YDGEOMETRY,LDMODEL_TO_FILE,YDSP)
 ! Modifications
 ! -------------
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   O. Marsden   August 2016 : Added explicit spectral argument, to replace use of SPA3 in routines called
 !   K. Yessad (Dec 2016): Prune obsolete options.
 ! End Modifications
 !------------------------------------------------------------------------------
 
-USE GEOMETRY_MOD , ONLY : GEOMETRY
-USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : LNHDYN, LELAM
-USE YOMDIMF  , ONLY : YRDIMF
-USE YOMDYNA  , ONLY : NVDVAR, LNH_PDVD
-USE YOMLUN   , ONLY : NULOUT
-USE YOM_YGFL , ONLY : YGFL
-USE SPECTRAL_FIELDS_DATA, ONLY: SPECTRAL_FIELD
+USE GEOMETRY_MOD       , ONLY : GEOMETRY
+USE PARKIND1           , ONLY : JPIM, JPRB
+USE YOMHOOK            , ONLY : LHOOK, DR_HOOK
+USE YOMCT0             , ONLY : LNHDYN, LELAM
+USE YOMDIMF            , ONLY : YRDIMF
+USE YOMDYNA            , ONLY : NVDVAR, LNH_PDVD
+USE YOMLUN             , ONLY : NULOUT
+USE YOM_YGFL           , ONLY : YGFL
+USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD
 
 !------------------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY),INTENT(IN)    :: YDGEOMETRY
-LOGICAL,INTENT(IN)    :: LDMODEL_TO_FILE 
-TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDSP
+TYPE(GEOMETRY)      ,INTENT(IN)    :: YDGEOMETRY
+LOGICAL             ,INTENT(IN)    :: LDMODEL_TO_FILE 
+TYPE(SPECTRAL_FIELD),INTENT(INOUT) :: YDSP
 
 !------------------------------------------------------------------------------
 
@@ -128,13 +131,13 @@ ENDIF
 
 IF (LELAM) THEN
   CALL ETRANSINV_NHCONV(&
-   & YDGEOMETRY,ZU,ZV,ZT,ZTL,ZTM,ZPD,ZPDL,ZPDM,ZVD,ZSP,ZSPL,ZSPM,&
-   & ZQ,ZQL,ZQM,ZL,ZLL,ZLM,ZI,ZIL,ZIM,ZR,ZS,ZG,YDSP&
+   & YDGEOMETRY,YDSP,ZU,ZV,ZT,ZTL,ZTM,ZPD,ZPDL,ZPDM,ZVD,ZSP,ZSPL,ZSPM,&
+   & ZQ,ZQL,ZQM,ZL,ZLL,ZLM,ZI,ZIL,ZIM,ZR,ZS,ZG&
    &)
 ELSE
   CALL TRANSINV_NHCONV(&
-   & YDGEOMETRY,ZU,ZV,ZT,ZTL,ZTM,ZPD,ZPDL,ZPDM,ZVD,ZSP,ZSPL,ZSPM,&
-   & ZQ,ZQL,ZQM,ZL,ZLL,ZLM,ZI,ZIL,ZIM,ZR,ZS,ZG,YDSP&
+   & YDGEOMETRY,YDSP,ZU,ZV,ZT,ZTL,ZTM,ZPD,ZPDL,ZPDM,ZVD,ZSP,ZSPL,ZSPM,&
+   & ZQ,ZQL,ZQM,ZL,ZLL,ZLM,ZI,ZIL,ZIM,ZR,ZS,ZG&
    &)
 ENDIF
 

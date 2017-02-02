@@ -13,21 +13,28 @@
 !> Handle variables for the IFS model
 
 MODULE VARIABLES_MOD
+use parkind1, only : jpim
 
 IMPLICIT NONE
 PRIVATE
 
 PUBLIC :: VARIABLES, VARIABLES_CREATE, VARIABLES_DELETE, VARIABLES_CLONE, &
-        & HAS_SURFACE, HAS_FULLGFL, IS_LINEAR
+        & HAS_MODEL_FIELDS, HAS_OLD_FIELDS, IS_LINEAR
 
 ! ------------------------------------------------------------------------------
 
 TYPE :: VARIABLES
-  PRIVATE
-  LOGICAL :: LINIT  = .false.
-  LOGICAL :: LINEAR = .false.
-  LOGICAL :: LCTRLV = .false.
+  LOGICAL :: linit = .false.
+  LOGICAL :: lctrl = .false.
+  LOGICAL :: linear = .false.
+  integer(kind=jpim), pointer :: fieldids(:)=>null()
 END TYPE VARIABLES
+
+! ------------------------------------------------------------------------------
+
+interface variables_create
+  module procedure variables_create_old, variables_create_new
+end interface
 
 ! ------------------------------------------------------------------------------
 
@@ -37,14 +44,29 @@ END TYPE VARIABLES
 CONTAINS
 ! ------------------------------------------------------------------------------
 
-SUBROUTINE VARIABLES_CREATE(SELF, LDLIN, LDCTL)
+SUBROUTINE VARIABLES_CREATE_OLD(SELF, LDCTL, LDLIN)
 IMPLICIT NONE
 TYPE(VARIABLES), INTENT(INOUT) :: SELF
-LOGICAL, INTENT(IN) :: LDLIN, LDCTL
-SELF%LINEAR = LDLIN
-SELF%LCTRLV = LDCTL
+LOGICAL, INTENT(IN) :: LDCTL
+LOGICAL, OPTIONAL, INTENT(IN) :: LDLIN
+SELF%LCTRL = LDCTL
+IF (PRESENT(LDLIN)) SELF%LINEAR=LDLIN
 SELF%LINIT = .true.
-END SUBROUTINE VARIABLES_CREATE
+END SUBROUTINE VARIABLES_CREATE_OLD
+
+! ------------------------------------------------------------------------------
+
+SUBROUTINE VARIABLES_CREATE_NEW(SELF, KIDS)
+IMPLICIT NONE
+TYPE(VARIABLES), INTENT(INOUT) :: SELF
+integer(kind=jpim), intent(in) :: kids(:)
+
+allocate(self%fieldids(size(kids)))
+self%fieldids(:)=kids(:)
+
+self%lctrl = .true.
+self%linit = .true.
+END SUBROUTINE VARIABLES_CREATE_NEW
 
 ! ------------------------------------------------------------------------------
 
@@ -53,9 +75,13 @@ IMPLICIT NONE
 TYPE(VARIABLES), INTENT(INOUT) :: SELF
 TYPE(VARIABLES), INTENT(IN) :: OTHER
 IF (.not.other%linit) call abor1('VARIABLES_CLONE: input not initialized')
-SELF%LINIT  = OTHER%LINIT
-SELF%LINEAR = OTHER%LINEAR
-SELF%LCTRLV = OTHER%LCTRLV
+IF (ASSOCIATED(other%fieldids)) THEN
+  ALLOCATE(self%fieldids(size(other%fieldids)))
+  self%fieldids(:) = other%fieldids(:)
+ENDIF
+self%lctrl = other%lctrl
+self%linear = other%linear
+self%linit = .true.
 END SUBROUTINE VARIABLES_CLONE
 
 ! ------------------------------------------------------------------------------
@@ -63,39 +89,35 @@ END SUBROUTINE VARIABLES_CLONE
 SUBROUTINE VARIABLES_DELETE(SELF)
 IMPLICIT NONE
 TYPE(VARIABLES), INTENT(INOUT) :: SELF
-SELF%LINIT  = .false.
-SELF%LINEAR = .false.
-SELF%LCTRLV = .false.
+IF (ASSOCIATED(self%fieldids)) DEALLOCATE(self%fieldids)
+self%linit = .false.
 END SUBROUTINE VARIABLES_DELETE
 
 ! ------------------------------------------------------------------------------
 
-FUNCTION HAS_SURFACE(SELF)
+LOGICAL FUNCTION HAS_MODEL_FIELDS(SELF)
 IMPLICIT NONE
 TYPE(VARIABLES), INTENT(IN) :: SELF
-LOGICAL :: HAS_SURFACE
-IF (.not.self%linit) call abor1('VARIABLES:HAS_SURFACE: input not initialized')
-HAS_SURFACE = .NOT.SELF%LINEAR .AND. .NOT.SELF%LCTRLV
-END FUNCTION HAS_SURFACE
+IF (.not.self%linit) call abor1('VARIABLES:HAS_MODEL_FIELDS: input not initialized')
+HAS_MODEL_FIELDS = .NOT.self%lctrl
+END FUNCTION HAS_MODEL_FIELDS
 
 ! ------------------------------------------------------------------------------
 
-FUNCTION HAS_FULLGFL(SELF)
+LOGICAL FUNCTION HAS_OLD_FIELDS(SELF)
 IMPLICIT NONE
 TYPE(VARIABLES), INTENT(IN) :: SELF
-LOGICAL :: HAS_FULLGFL
-IF (.not.self%linit) call abor1('VARIABLES:HAS_FULLGFL: input not initialized')
-HAS_FULLGFL = .NOT.SELF%LINEAR .AND. .NOT.SELF%LCTRLV
-END FUNCTION HAS_FULLGFL
+IF (.not.self%linit) call abor1('VARIABLES:HAS_OLD_FIELDS: input not initialized')
+HAS_OLD_FIELDS = .NOT.ASSOCIATED(self%fieldids)
+END FUNCTION HAS_OLD_FIELDS
 
 ! ------------------------------------------------------------------------------
 
-FUNCTION IS_LINEAR(SELF)
+LOGICAL FUNCTION IS_LINEAR(SELF)
 IMPLICIT NONE
 TYPE(VARIABLES), INTENT(IN) :: SELF
-LOGICAL :: IS_LINEAR
 IF (.not.self%linit) call abor1('VARIABLES:IS_LINEAR: input not initialized')
-IS_LINEAR = SELF%LINEAR
+IS_LINEAR = self%linear
 END FUNCTION IS_LINEAR
 
 ! ------------------------------------------------------------------------------

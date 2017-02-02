@@ -1,5 +1,4 @@
-SUBROUTINE SUSPECA_GP (YDGEOMETRY, YDGFL,YDGFL5,KFILE, LDATA, PSPVOR, PSPDIV, PSPT, PSPGFL, PSPSP, &
-                     & PSPOR, PSPSPD, PSPSVD, PSPUB, PSPVB, LDINOR)
+SUBROUTINE SUSPECA_GP (YDGEOMETRY, YDGFL, YDSP, KFILE, LDATA, LDINOR)
 
 !**** *SUSPECA_GP*  - Read dynamic fields in grid-point format
 
@@ -13,7 +12,6 @@ SUBROUTINE SUSPECA_GP (YDGEOMETRY, YDGFL,YDGFL5,KFILE, LDATA, PSPVOR, PSPDIV, PS
 !      P. Marguinaud : 10-10-2013 : Cleaning
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      P. Marguinaud : 10-10-2014 : Use SUSPECA_FIXUP
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !------------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -37,6 +35,7 @@ USE IOSPECA_MOD, ONLY : IOSPECA_COUNT,          &
                       & IOSPECA_PFCF2UV_GP 
 
 USE IOFLDDESC_MOD, ONLY : IOFLDDESC
+USE SPECTRAL_FIELDS_MOD
 
 !------------------------------------------------------------------------
 
@@ -44,19 +43,9 @@ IMPLICIT NONE
 
 TYPE(GEOMETRY)    ,INTENT(IN)            :: YDGEOMETRY
 TYPE(TGFL)        ,INTENT(INOUT)         :: YDGFL
-TYPE(TGFL)        ,INTENT(INOUT)         :: YDGFL5
+TYPE(SPECTRAL_FIELD), INTENT(INOUT)      :: YDSP
 INTEGER(KIND=JPIM),INTENT(IN)            :: KFILE 
 LOGICAL           ,INTENT(OUT)           :: LDATA 
-REAL(KIND=JPRB)   ,INTENT(OUT)           :: PSPVOR(:,:) 
-REAL(KIND=JPRB)   ,INTENT(OUT)           :: PSPDIV(:,:) 
-REAL(KIND=JPRB)   ,INTENT(OUT)           :: PSPT(:,:) 
-REAL(KIND=JPRB)   ,INTENT(OUT)           :: PSPGFL(:,:,:) 
-REAL(KIND=JPRB)   ,INTENT(INOUT)         :: PSPSP(:) 
-REAL(KIND=JPRB)   ,INTENT(OUT)           :: PSPOR(:) 
-REAL(KIND=JPRB)   ,INTENT(OUT)           :: PSPSPD(:,:) 
-REAL(KIND=JPRB)   ,INTENT(OUT)           :: PSPSVD(:,:) 
-REAL(KIND=JPRB)   ,INTENT(OUT)           :: PSPUB(:) 
-REAL(KIND=JPRB)   ,INTENT(OUT)           :: PSPVB(:) 
 LOGICAL           ,INTENT(IN)            :: LDINOR 
 !------------------------------------------------------------------------
 #include "suspeca_fixup.intfb.h"
@@ -99,7 +88,7 @@ CALL IOSPECA_COUNT (YDGEOMETRY, NSPECACT_READ_GP, IFLDSPG, LDINOR=LDINOR, K3DINI
 
 IF (IFLDSPG > 0) THEN
 
-  CALL IOSPECA_START(YDGEOMETRY, YDGFL,YDGFL5,NSPECACT_READ_GP, YLIOSP)
+  CALL IOSPECA_START(YDGEOMETRY, YDGFL, NSPECACT_READ_GP, YLIOSP, YDSP)
 
   ALLOCATE (YLFLDSC_SP (IFLDSPG), YLFLDSC_GP (IFLDSPG))
 
@@ -151,9 +140,9 @@ IF (IFLDSPG > 0) THEN
 
   ELSEIF (LLUV) THEN
 
-    CALL DIR_TRANS (PSPVOR=PSPVOR, PSPDIV=PSPDIV, KVSETUV=YDGEOMETRY%YRMP%NBSETLEV, &
-                  & PSPSCALAR=ZSPBUFL, KVSETSC=YLFLDSC_SP%IVSET,                    &
-                  & KRESOL=YDGEOMETRY%YRDIM%NRESOL,                                 &
+    CALL DIR_TRANS (PSPVOR=YDSP%VOR, PSPDIV=YDSP%DIV, KVSETUV=YDGEOMETRY%YRMP%NBSETLEV, &
+                  & PSPSCALAR=ZSPBUFL, KVSETSC=YLFLDSC_SP%IVSET,                          &
+                  & KRESOL=YDGEOMETRY%YRDIM%NRESOL,                                       &
                   & KPROMA=YDGEOMETRY%YRGEM%NGPTOT, PGP=ZGPBUFL)
 
   ELSE
@@ -166,22 +155,17 @@ IF (IFLDSPG > 0) THEN
 
 ! Fill model variables
   CALL IOSPECA_SELECTF (YDGEOMETRY, NSPECACT_READ_GP, YLIOSP, IFLDSPL,   &
-                      & IVSETOFF (MYSETV), 0_JPIM, YLFLDSC_SP, ZSPBUFL,  &
-                      & PSPVOR=PSPVOR, PSPDIV=PSPDIV, PSPT=PSPT,         &
-                      & PSPGFL=PSPGFL, PSPSP=PSPSP, PSPOR=PSPOR,         &
-                      & PSPSPD=PSPSPD, PSPSVD=PSPSVD)
+                      & IVSETOFF (MYSETV), 0_JPIM, YLFLDSC_SP, ZSPBUFL, YDSP)
 
 
   DEALLOCATE (ZGPBUFL, ZSPBUFL, YLFLDSC_SP, YLFLDSC_GP)
 
 
-  CALL IOSPECA_FINISH (YDGEOMETRY, NSPECACT_READ_GP, YLIOSP, &
-                     & PSPVOR=PSPVOR, PSPDIV=PSPDIV,         &
-                     & PSPUB=PSPUB, PSPVB=PSPVB)
+  CALL IOSPECA_FINISH (YDGEOMETRY, NSPECACT_READ_GP, YLIOSP, YDSP)
 
 ENDIF
 
-CALL SUSPECA_FIXUP (YDGEOMETRY, KFILE, PSPGFL, PSPSP)
+CALL SUSPECA_FIXUP (YDGEOMETRY, KFILE, YDSP%GFL, YDSP%SP)
 
 
 IF (LHOOK) CALL DR_HOOK ('SUSPECA_GP',1,ZHOOK_HANDLE)

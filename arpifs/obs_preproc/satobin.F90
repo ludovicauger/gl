@@ -668,13 +668,7 @@ IF(LDMESAGE)           THEN
   WRITE(NULOUT,'('' LON.     :'',F10.2)') ZLON
   CALL FLUSH(NULOUT)
 ENDIF
-!*
-!-----------------------------------------------------------------------
 
-!        7.             RETURN
-!                       ------
-
-7 CONTINUE
 IF (LHOOK) CALL DR_HOOK('SATOBIN',1,ZHOOK_HANDLE)
 
 #include "openmp_obs_undef.h"
