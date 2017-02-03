@@ -284,8 +284,8 @@ export SURFINI_HOURS TEMPINI_HOURS PAR_PER_BLOCK
 EOF
 
 # Run the verification
-./Run_verobs_surface $WRK/Env_exp || exit
-./Run_verobs_temp    $WRK/Env_exp || exit
+./Run_verobs $WRK/Env_exp SURF || exit
+./Run_verobs $WRK/Env_exp TEMP|| exit
 
 # Fix softlinks
 $HM_LIB/util/monitor/scr/Link2file $EXTRARCH/WebgraF || exit
