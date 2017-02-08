@@ -297,7 +297,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
 
           CALL column_integral(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
 
-        ELSEIF  ( readkey(j)%ttt == 109 ) THEN
+        ELSEIF  ( readkey(j)%ttt == 109 .OR. readkey(j)%ttt == 125 ) THEN
 
           ! Just make a copy
 
