@@ -21,10 +21,20 @@ trap "Cat_logs NODE.* OUTPUT_LISTING; echo aborted > $WRK/fc_aborted ; Trapbody 
 
 # Consistency check
 NPROC_IO=${NPROC_IO:-0}
-if [ "$IO_SERVER" = yes -a "$NPROC_IO" -eq 0 ] ; then
- echo "IO server requestes, but without any IO procs. Set NPROC_IO in Env_submit"
- exit 1
-fi
+
+if [ "$IO_SERVER" = yes ] ; then
+ if [ "$NPROC_IO" -eq 0 ] ; then
+    echo "IO server requestes, but without any IO procs. Set NPROC_IO in Env_submit"
+    exit 1
+ fi
+
+ if [ "$IO_SERVER_BD" = yes ] ; then
+  COUPDIR=$WRK/coupling
+  $MKDIR $COUPDIR
+  export CIFDIR=\"$COUPDIR\"
+ fi
+
+fi   
 
 ########################
 CFPATH="ICMSH"
@@ -83,8 +93,9 @@ perl -S Output_freq.pl TEST || exit 1
 
 NRAZTSLIST=$( perl -S Output_freq.pl NRAZTS )
 HWRITELIST=$( perl -S Output_freq.pl NHISTS )
+  D1=`echo $HWRITELIST|tr -cd ,|awk '{ print length}'`
 SWRITELIST=$( perl -S Output_freq.pl NSHISTS )
-
+  D2=`echo $SWRITELIST|tr -cd ,|awk '{ print length}'`
 if [ "$IO_SERVER" == no ]; then
   # Create links for output files
   OUTLIST=$( perl -S Output_freq.pl OUTLIST )
@@ -182,8 +193,8 @@ NPOSTS=0
 if [ "$POSTP" = inline ]; then
   NFPOS=1
   NPOSTS=$( perl -S Output_freq.pl NPOSTS )
+  D3=`echo $NPOSTS|tr -cd ,|awk '{ print length}'`
 fi
-
 
 if [ "$DTG" != $DTGBEG -a "${INITTKE-yes}" = yes ]; then
    ITKE="1"
@@ -213,9 +224,9 @@ Get_namelist forecast "$NAMELIST"
 
 sed -e "s/BDINT/$LBDINT/" \
     -e "s/LLINC/$LLINC/" \
-    -e "s/WRITESLIST/$SWRITELIST/" \
+    -e "s/NSFXHISTS=WRITESLIST/NSFXHISTS(0:$D2)=$SWRITELIST/" \
     -e "s/N1SFXHIS=N1SFXHIS/N1SFXHIS=$N1SFXHIS/" \
-    -e "s/WRITELIST/$HWRITELIST/" \
+    -e "s/NHISTS=WRITELIST/NHISTS(0:$D1)=$HWRITELIST/" \
     -e "s/NRAZTSLIST/$NRAZTSLIST/" \
     -e "s/ZNEN1/$ZNEN1/g" \
     -e "s/ZNEN2/$ZNEN2/g" \
@@ -225,7 +236,7 @@ sed -e "s/BDINT/$LBDINT/" \
     -e "s/NBPROC/$NPROC/g" \
     -e "s/NPROCX/$NPROCX/g" \
     -e "s/NPROCY/$NPROCY/g" \
-    -e "s/NPOSTS=NPOSTS/NPOSTS=$NPOSTS/g" \
+    -e "s/NPOSTS=NPOSTS/NPOSTS(0:$D3)=$NPOSTS/g" \
     -e "s/NFPOS=NFPOS/NFPOS=$NFPOS/g" \
     -e "s/=LFMWRIT/=$LFMWRIT/g" \
     -e "s/=LFMREAD/=$LFMREAD/g" \
@@ -319,6 +330,12 @@ while [ $FF -le $BDLL ] ; do
   III=$( perl -e "printf('%3.3i', '$II')" )
   FILE=$( grep "${FFF}|" "$WRK"/bdstrategy | awk '{print substr($2,1)}' ) 
   ln -sf "$FILE" ELSCF"${CNMEXP}"ALBC"$III"
+  
+  if [ "$IO_SERVER_BD" = yes ] ; then
+    IIII=$( perl -e "printf('%4.4i', '$II')" )
+    ln -sf "$FILE" "${COUPDIR}"/ICMSH"${CNMEXP}"+"$IIII" 
+  fi
+  
   if [ "$LSPBDC" = yes ]; then
     ln -sf "${FILE}"_2 ELSCF"${CNMEXP}"ALBC"${III}"_2
   fi

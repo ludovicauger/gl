@@ -470,7 +470,10 @@ ls -l
 
 
 ln -sf ${cdb3}/N108_GL  N108_GL
-
+for MM in 01 02 03 04 05 06 07 08 09 10 11 12
+do
+  cp Const.Clim Const.Clim.${MM} 
+done
 cp nam923_3 fort.4
 Cat_logs fort.4
 

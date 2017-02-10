@@ -42,7 +42,6 @@ $NRFP3S =~ s/NRFP3S=//g;
 
 %namsats = (
   GENERAL => {
-    LRTTOV_INTERPOL => '.FALSE.',
   },
 );
 
