@@ -18,7 +18,7 @@
 !!
 !!    AUTHOR
 !!    ------
-!!      V. Masson    *Meteo France*
+!!	V. Masson    *Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------
@@ -34,6 +34,6 @@ IMPLICIT NONE
 INTEGER :: NNI ! total number of physical points
 !
  CHARACTER(LEN=28) :: CGRIB_FILE
-INTEGER(KIND=kindOfInt) :: NIDX
+INTEGER(KIND=kindOfInt) :: NIDX,NIDX2
 !
 END MODULE MODD_GRID_GRIB
