@@ -1,4 +1,4 @@
- # MY OPTION empty 
+# MY OPTION empty 
 %empty=(
 NAMVARBC_GBRAD=>{
 },
@@ -84,6 +84,8 @@ CLOUD_DETECT_COEFFS=>{
 },
  NAMDIM=>{
 },
+ NAMDIM_TRAJ=>{
+},
  NAMDIMO=>{
 },
  NAMDPHY=>{
@@ -138,9 +140,13 @@ CLOUD_DETECT_COEFFS=>{
 },
  NAMGWD=>{
 },
+ NAMGWDIAG=>{
+},
  NAMGWWMS=>{
 },
  NAMHLOPT=>{
+},
+ NAMIAU=>{
 },
  NAMINI=>{
 },
@@ -179,6 +185,8 @@ CLOUD_DETECT_COEFFS=>{
  NAMNUD=>{
 },
  NAMOBS=>{
+},
+ NAMOOPS=>{
 },
  NAMONEDVAR=>{
 },
@@ -222,6 +230,8 @@ CLOUD_DETECT_COEFFS=>{
 },
  NAMRIP=>{
 },
+ NAMRIP0=>{
+},
  NAMSATS=>{
 },
  NAMSCC=>{
@@ -256,6 +266,8 @@ CLOUD_DETECT_COEFFS=>{
 },
  NAMTRANS=>{
 },
+ NAMTRANS0=>{
+},
  NAMTS=>{
 },
  NAMVAR=>{
@@ -263,6 +275,8 @@ CLOUD_DETECT_COEFFS=>{
  NAMVARBC=>{
 },
  NAMVAREPS=>{
+},
+ NAMVDF=>{
 },
  NAMVDOZ=>{
 },

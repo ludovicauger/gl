@@ -98,9 +98,7 @@
 
 %sice_prep=(
  NAM_SEAFLUXn=>{
-    LHANDLE_SIC            =>'.TRUE.,',
     LSIC_FROM_FILE         =>'.TRUE.,',
-    CSEA_ICE               =>'"SICE",',
     NICE_LAYER             =>'4,',
  },
  NAM_PREP_SEAFLUX=>{
@@ -128,7 +126,6 @@
    LEXTRAP_WG    => '.TRUE.,',
    LEXTRAP_WGI   => '.TRUE.,',
    LEXTRAP_SN    => '.TRUE.,',
-   NDIM_EXTRAP   => '20,',
  },
  NAM_PREP_ISBA_SNOW=>{
    LSWEMAX       => '.TRUE.,',
@@ -174,10 +171,6 @@
  NAM_PREP_SEAFLUX=>{
    LSEA_SBL     => '.FALSE.,',
  },
- NAM_SEAFLUXn=>{
-    CSEA_ICE               =>'"NONE",',
-    LHANDLE_SIC            =>'.FALSE.,',
- },
 );
 
 ###########################################################
@@ -188,7 +181,6 @@
  NAM_SEAFLUXn=>{
     LHANDLE_SIC            =>'.TRUE.,',
     LSIC_FROM_FILE         =>'.TRUE.,',
-    CSEA_ICE               =>'"SICE",',
     NICE_LAYER             =>'4,',
  },
  NAM_SIMPLE_ICE=>{
@@ -245,12 +237,9 @@
    XFRACZ0  => '15.,',
  },
  NAM_SEAFLUXn=>{
-  CSEA_FLUX => '"ECUME",',
   LPWG      => '.FALSE.,',
   LPRECIP   => '.FALSE.,',
   LPWEBB    => '.FALSE.,',
-  CSEA_ICE    =>'"NONE",',
-  LHANDLE_SIC =>'.FALSE.,',
   LPERTFLUX   => 'LPERTSURF,',
  },
  NAM_ISBAn=>{

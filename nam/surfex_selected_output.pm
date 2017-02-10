@@ -1,6 +1,5 @@
 %surfex_output=(
  NAM_WRITE_DIAG_SURFn=>{
-   NSTEP_DUMP_STATE => 'NSTEP_DUMP_STATE,',
    LSELECT     => '.TRUE.,',
    CSELECT     => '
 "Z0",
