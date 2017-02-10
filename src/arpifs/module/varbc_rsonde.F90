@@ -118,6 +118,7 @@ SUBROUTINE CONFIG
 !   Modifications.
 !   --------------
 !   Original    2008/03/01
+!   F. Suzat(MF)2016/10/20  (LBC_RSONDE default --> .FALSE.)
 !-----------------------------------------------------------------------
 
   REAL(KIND=JPRB)             :: ZHOOK_HANDLE
@@ -129,7 +130,7 @@ SUBROUTINE CONFIG
 
 ! Default settings:
 ! -----------------
-  LBC_RSONDE        = .TRUE.          ! If false do not apply radiosonde bias correction
+  LBC_RSONDE        = .FALSE.         ! If false do not apply radiosonde bias correction
   NBG_NDAYS_RSONDE  =  10             ! Background constraint in number of days
   LCONST            = .FALSE.         ! If true  keep all VarBC parameters fixed
   LMODE             = .FALSE.         ! Correct mode rather than mean

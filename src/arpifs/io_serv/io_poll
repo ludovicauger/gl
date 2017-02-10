@@ -10,6 +10,7 @@ use Data::Dumper;
 use File::Spec;
 use threads;
 use Thread::Queue;
+use Cwd;
 
 my $lfitools;
 
@@ -29,15 +30,15 @@ sub lfitools
 
        if ($? == -1) 
          {
-           warn ("`@cmd' failed to execute: $!\n");
+           die ("`@cmd' failed to execute: $!\n");
          }
        elsif ($? & 127) 
          {
-           warn (sprintf ("`@cmd' was killed by signal %d\n", ($? & 127)));
+           die (sprintf ("`@cmd' was killed by signal %d\n", ($? & 127)));
          }
        else 
          {
-           warn (sprintf ("`@cmd' exited with value %d\n", $? >> 8));
+           die (sprintf ("`@cmd' exited with value %d\n", $? >> 8));
          }
 
       return 0;
@@ -53,7 +54,7 @@ sub slurp
 # First two characters of ECHFP are removed
 
   my $f = shift;
-  my $fh = 'FileHandle'->new ("<$f");
+  (my $fh = 'FileHandle'->new ("<$f")) or return '';
   my $text = <$fh>;
   return ''
     unless (chomp ($text));
@@ -104,7 +105,6 @@ if (! defined ($opts{nproc_io}))
 
 ($lfitools, my $nproc_io, my $prefix) = @opts{qw (lfitools nproc_io prefix)};
 
-$state->{"ECH_A_t.$prefix"} ||= 0;    # Min time of our ECHIS files last time they were polled
 $state->{"ECH_A_v.$prefix"} ||= '';   # Value of our ECHIS files last time they were polled
 
 # Pick up ECHIS|ECHFP depending on prefix (ICMSH|PF)
@@ -119,6 +119,10 @@ elsif ($prefix eq 'PF')
   {
     $termfile = 'ECHFP';
   }
+elsif ($prefix eq 'GRIBPF')
+  {
+    $termfile = 'ECHFP';
+  }
 else
   {
     &usage ();
@@ -129,14 +133,6 @@ else
 
 my @io_serv_d = $opts{nproc_io} ? (map { sprintf ('io_serv.%6.6d.d', $_) } (1 .. $opts{nproc_io})) : ('.');
 
-# modification time of ECHIS|ECHFP files
-
-my @ECH_B_t = map { my $st = stat ("$_/$termfile"); $st ? $st->mtime () : 0 } @io_serv_d;
-
-# One of ECHIS|ECHFP files was not updated; skip
-
-goto DONE
-  if (grep { $_ == $state->{"ECH_A_t.$prefix"} } @ECH_B_t);
 
 # Contents of ECHIS|ECHFP files
 
@@ -208,11 +204,11 @@ my $work = sub
       push @{ $G{$G} }, @$X;
   
     }
-  
+
   for my $G (sort keys (%G))
     {
       my $F = "$prefix$EXPID+$ECHIS$G";
-  
+
       if ($opts{nproc_io} == 0)
         {
   
@@ -227,6 +223,13 @@ my $work = sub
               chmod (0444, "$F.sfx");
               push @$done, "$F.sfx";
             }
+
+        }
+      elsif ($prefix eq 'GRIBPF')
+        {
+          my $PWD = &cwd ();
+          'FileHandle'->new (">$F")->print (map { "file://$PWD/$_\n" } @{ $G{$G} || [] });
+          push @$done, $F;
         }
       else
         {
@@ -331,7 +334,6 @@ print join ("\n", @done, '');
 # Save state for re-use
 
 $state->{"ECH_A_v.$prefix"} = $ECHIS[-1];
-$state->{"ECH_A_t.$prefix"} = &min (@ECH_B_t);
 $state->{nproc_io} = $nproc_io;
 
 

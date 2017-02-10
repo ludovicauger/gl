@@ -24,7 +24,7 @@ TYPE(LFICOM) :: LFI
 CHARACTER CDNOMA*(*), CLNOMA*(LFI%JPNCPN)
 !
 INTEGER (KIND=JPLIKB) KREP, KNUMER, KLONG
-INTEGER (KIND=JPDBLE)  KTAB (KLONG)
+INTEGER (KIND=JPLIKB)  KTAB (KLONG)
 INTEGER (KIND=JPLIKB) IRANG, IREP, ILCLNO, IDECBL 
 INTEGER (KIND=JPLIKB) IPOSBL, INBALO, INBPIR
 INTEGER (KIND=JPLIKB) IFACTM, ILARPH, INALPP, IRPIEX 
@@ -510,7 +510,7 @@ INTEGER (KIND=JPLIKB)  KREP                                   !   OUT
 INTEGER (KIND=JPLIKB)  KNUMER                                 ! IN   
 CHARACTER (LEN=*)      CDNOMA                                 ! IN   
 INTEGER (KIND=JPLIKB)  KLONG                                  ! IN   
-INTEGER (KIND=JPDBLE)  KTAB       (KLONG)                     ! IN   
+INTEGER (KIND=JPLIKB)  KTAB       (KLONG)                     ! IN   
 
 IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 
@@ -531,7 +531,7 @@ INTEGER (KIND=JPLIKM)  KREP                                   !   OUT
 INTEGER (KIND=JPLIKM)  KNUMER                                 ! IN   
 CHARACTER (LEN=*)      CDNOMA                                 ! IN   
 INTEGER (KIND=JPLIKM)  KLONG                                  ! IN   
-INTEGER (KIND=JPDBLE)  KTAB       (KLONG)                     ! IN   
+INTEGER (KIND=JPLIKB)  KTAB       (KLONG)                     ! IN   
 
 IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 
@@ -551,7 +551,7 @@ INTEGER (KIND=JPLIKM)  KREP                                   !   OUT
 INTEGER (KIND=JPLIKM)  KNUMER                                 ! IN   
 CHARACTER (LEN=*)      CDNOMA                                 ! IN   
 INTEGER (KIND=JPLIKM)  KLONG                                  ! IN   
-INTEGER (KIND=JPDBLE)  KTAB       (KLONG)                     ! IN   
+INTEGER (KIND=JPLIKB)  KTAB       (KLONG)                     ! IN   
 ! Local integers
 INTEGER (KIND=JPLIKB)  IREP                                   !   OUT
 INTEGER (KIND=JPLIKB)  INUMER                                 ! IN   
@@ -571,5 +571,5 @@ END SUBROUTINE LFIECR_MT
 !INTF KREP            OUT                                                              
 !INTF KNUMER        IN                                                                 
 !INTF CDNOMA        IN                                                                 
-!INTF KTAB          IN    DIMS=KLONG                     KIND=JPDBLE                   
+!INTF KTAB          IN    DIMS=KLONG                     KIND=JPLIKB                   
 !INTF KLONG         IN                                                                 

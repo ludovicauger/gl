@@ -191,19 +191,36 @@ SAVE
 !                  1 = Boyd's windowing method
 !
 ! Options to validate the move of the biperiodicization code :
-!     LRAW_BIPER : temporary key to decided whether the biperiodicization should be applied 
-!                  on raw data or on modified data.
-!                  Historically, the code has been developped as if LRAW_BIPER was .FALSE.
-!                  But from cycle 40t1 onwards this behaviour is changed to .TRUE. for nfpos /= 927
-!                  and for nconf /= 923.
-!                  This key is here for validation against the previous cycles for npos=1, 2 and 928.
-!     NFPSLWIDE  : Halo width for Fullpos
 !     NFPSFXINT  : 0 = 4 point interpolation for PREP fields, 1 = boxed average
 !     NFPSFXWRT  : 0 = Write PREP fields; 1 = write interpolated fields
 !     LFPPACKING : Enable/disable packing/unpacking of model fields before doing inline post-processing
 !     LWIDER_DOM : key in order to allow post-processing over wider arrival domains
 !                  than the departure domain. 
 !     RWIDOM
+
+! Options for Interoperability IFS+TESSEL -> ARPEGE/AROME+ISBA
+!     TSRESERV1  : Icing temperature for surface soil frost
+!     TSRESERV2  : Icing temperature for deep    soil frost
+!     TDELTA1    : Threshold of icing temperature for surface soil frost
+!     TDELTA2    : Threshold of icing temperature for deep    soil frost
+!     NFPSWI     : Soil water or frost interpolation method for interoperability (from TESSEL to ISBA)
+!                  0 = Interpolate relative soil water content
+!                      Interpolate frost from soil water, according to the following formula :
+!                      p = 3*Teta**2 + 2*Teta**3
+!                      where p denotes the proportion of frost inside the whole soil wetness
+!                      Teta  = (Tlue-T0)/(2*delta) - 0.5
+!                      Tlue  = temperature of the layer (surface or deep soil) 
+!                      T0    = Icing temperature of the layer (resp. TSRESERV1 or TSRESERV2)
+!                      delta = threshold of T0 (resp. TDELTA1 or TDELTA2)
+!                  1 = Interpolate Soil Wetness Index then scale following the so-called "OI trick"
+!                  2 = Interpolate Soil Wetness Index then scale with Leaf Area Index
+!                      Interpolate frost from Soil Wetness Index, according to the following formula :
+!                      p = (1-sin(Teta))/2
+!                      where p denotes the proportion of frost inside the whole soil wetness
+!                      Teta     = Pi * (Tlue-T0)/(2*delta)
+!                      Tlue  = temperature of the layer (surface or deep soil) 
+!                      T0    = Icing temperature of the layer (resp. TSRESERV1 or TSRESERV2)
+!                      delta = threshold of T0 (resp. TDELTA1 or TDELTA2)
 
 CHARACTER (LEN = JPOSDIR) ::  CFPDIR
 CHARACTER (LEN = 5) ::  CFPFMT
@@ -297,6 +314,7 @@ INTEGER(KIND=JPIM) :: NFITI
 INTEGER(KIND=JPIM) :: NFITF
 INTEGER(KIND=JPIM) :: NFITH
 INTEGER(KIND=JPIM) :: NFITS
+INTEGER(KIND=JPIM) :: NFPSWI
 LOGICAL :: LFITBETWEEN
 LOGICAL :: LSATURCAP
 LOGICAL :: LFPQ
@@ -319,10 +337,13 @@ LOGICAL :: LFPML_SEA
 LOGICAL :: LFPML_SFX
 LOGICAL :: LFPCLSTOGMV
 INTEGER(KIND=JPIM) :: NFPBOYD
-LOGICAL :: LRAW_BIPER
 LOGICAL :: LCRITSNOWTEMP
 LOGICAL            :: LWIDER_DOM
 REAL(KIND=JPRB)    :: RWIDOM
+REAL(KIND=JPRB) :: TSRESERV1
+REAL(KIND=JPRB) :: TSRESERV2
+REAL(KIND=JPRB) :: TDELTA1
+REAL(KIND=JPRB) :: TDELTA2
 REAL(KIND=JPRB) :: RFPCR_STD(2)
 REAL(KIND=JPRB) :: RFPCR_LAN(2)
 REAL(KIND=JPRB) :: RFPCR_SEA(2)
@@ -334,7 +355,6 @@ INTEGER(KIND=JPIM) :: NFPSURFEX
 INTEGER(KIND=JPIM) :: NFPMASK
 INTEGER(KIND=JPIM) :: NFPCHKDAT
 INTEGER(KIND=JPIM) :: NITERPV
-INTEGER(KIND=JPIM) :: NFPSLWIDE = 3
 INTEGER(KIND=JPIM) :: NFPSFXINT = 0
 INTEGER(KIND=JPIM) :: NFPSFXWRT = 0
 LOGICAL            :: LFPPACKING

@@ -21,18 +21,18 @@ USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 
 USE YOMIO_SERV_MAP_PLAN, ONLY : IO_SERV_SEND_PLAN
 
-USE IOFLDDESC_MOD, ONLY : IOFLDDESC,&
-                        & NIOFLDDESC_SIZE,&
+USE IOFLDDESC_MOD, ONLY : IOFLDDESC,        &
+                        & NIOFLDDESC_SIZE,  &
                         & IOFLDDESC_FREEZE
 
 USE YOMIO_SERV, ONLY : IO_SERV
 
 USE IOMULTIBUF_MOD, ONLY : IOMULTIBUF
 
-USE YOMIO_SERV_HDR, ONLY : NIO_SERV_HDRG_SIZE,&
-                         & NIO_SERV_HDR_IDOM_MDL,&
-                         & NIO_SERV_HDR_TYPE_WFL,&
-                         & IO_SERV_FREEZE_HDRG,&
+USE YOMIO_SERV_HDR, ONLY : NIO_SERV_HDRG_SIZE,     &
+                         & NIO_SERV_HDR_IDOM_MDL,  &
+                         & NIO_SERV_HDR_TYPE_WFL,  &
+                         & IO_SERV_FREEZE_HDRG,    &
                          & IO_SERV_HDRG
 
 USE YOMMP0, ONLY : NPRINTLEV, MYPROC
@@ -94,7 +94,7 @@ ENDIF
 
 ! Init header 1
 
-CALL IO_SERV_HDR1_INIT (YDIOS, YLHDR%YH1)
+CALL IO_SERV_HDR1_INIT (YDIOS, YLHDR%YH1, PTDEC=YDIOS%ZTDEC)
 
 IF (PRESENT (KDOM_TYPE)) THEN
   IDOM_TYPE = KDOM_TYPE

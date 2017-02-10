@@ -5,7 +5,7 @@ SUBROUTINE ACTKE ( KIDIA, KFDIA, KLON, KTDIAT, KTDIAN, KLEV,&
             & PQICE, PQLI, PECT, PPRODTH, PNLAB, PNLABCVP ,&
             & PKTROV, PKUROV, PXTROV, PXUROV, PNBVNO,&
             & PNEBS, PQCS, PNEBS0, PQCS0, PCOEFN , &
-            & PFECT , PECT1 , PTPRDY, PEDR, YDDDH)
+            & PFECT , PFECTI, PECT1 , PTPRDY, PEDR, YDDDH)
 
 !**** *ACTKE * - SCHEMA DE TURBULENCE TKE
 
@@ -36,6 +36,7 @@ SUBROUTINE ACTKE ( KIDIA, KFDIA, KLON, KTDIAT, KTDIAN, KLEV,&
 !      2011-10-01 E. Bazile : TKE fluxes for DDH and use of HL2FL and FL2HL
 !      2014-10-14 E. Bazile : EDR : Output similar to TKE dissipation (>0)
 !      2015-03-11 J.M Piriou: fix bug in case of LFLEXDIA=T: introduce ZDIAG array.
+!      2016-10-04 P. Marguinaud: Port to single precision
 !-----------------------------------------------------------------------
 
 
@@ -163,7 +164,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQS(KLON) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQICE(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQLI(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PECT(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PECT(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PPRODTH(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PNLAB(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PNLABCVP(KLON,KLEV) 
@@ -179,6 +180,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQCS0(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOEFN(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PECT1(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFECT(KLON,0:KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFECTI(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTPRDY(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEDR(KLON,KLEV) 
 TYPE(TYP_DDH)     ,INTENT(INOUT) :: YDDDH
@@ -214,10 +216,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "hl2fl.intfb.h"
 #include "fl2hl.intfb.h"
 #include "wrscmr.intfb.h"
+#include "aclender.intfb.h"
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACTKE',0,ZHOOK_HANDLE)
-ASSOCIATE(RPRTH=>YRPHY0%RPRTH, ECTMIN=>YRPHY0%ECTMIN, &
+ASSOCIATE(RPRTH=>YRPHY0%RPRTH, NLEND=>YRPHY%NLEND, ECTMIN=>YRPHY0%ECTMIN, &
  & TSPHY=>YRPHY2%TSPHY, &
  & LECTFL=>YRPHY%LECTFL, &
  & LFLEXDIA=>YRLDDH%LFLEXDIA,LDDH_OMP=>YRLDDH%LDDH_OMP)
@@ -298,11 +301,20 @@ ENDDO
 !       de la frequence de Brunt-Vaisala (PNBVNO)
 !- - - - - - - - - - - - - - - - - - - - - - - - - - - - -
      
-CALL ACBL89   ( KIDIA, KFDIA, KLON, KTDIAN, KLEV,&
+IF (NLEND == 0) THEN
+          CALL ACBL89   ( KIDIA, KFDIA, KLON, KTDIAN, KLEV,&
               & PAPHI, PAPHIF, PAPRS, PAPRSF, PT,&
               & ZECT, PQ, PQICE, PQLI, PNLAB, PNLABCVP,&
               & PGZ0, PTS,&
               & ZUSLE, ZLMECT, ZPHI3)
+
+ELSEIF (NLEND>0) THEN
+    CALL ACLENDER  ( KIDIA,  KFDIA,    KLON,   KTDIAN, KLEV,&
+                  & PAPHI,  PAPHIF,   PAPRS,  PAPRSF, PT,&
+                  & PQ,      PQICE,  PQLI, PNLAB, PNLABCVP,&
+                  & PLSCPE,  PU,     PV,   ZECT,  PGZ0,&
+                  & ZUSLE,ZLMECT,ZPHI3)
+ENDIF
 
 CALL ACTURB   ( KIDIA, KFDIA, KLON, KTDIAT, KTDIAN, KLEV,&
               & PAPHI, PAPHIF, PAPRS, PAPRSF, PR, PT,&
@@ -402,7 +414,7 @@ IF (LECTFL) THEN
             ZTDIFF(JLON,JLEV)=ZTDIFF(JLON,JLEV)*ZDELPSG(JLON,JLEV)
          ENDDO
          ENDDO
-         IF(LDDH_OMP) THEN
+         IF (LDDH_OMP) THEN
            CALL NEW_ADD_FIELD_3D(ZTPRTH,'TKEPRTH',YDDDH)
            CALL NEW_ADD_FIELD_3D(ZDIAG,'TKEPRDY',YDDDH)
            CALL NEW_ADD_FIELD_3D(ZTDISS,'TKEDISS',YDDDH)
@@ -412,7 +424,7 @@ IF (LECTFL) THEN
            CALL ADD_FIELD_3D(ZDIAG,'TKEPRDY','T','ARP',.TRUE.,.TRUE.)
            CALL ADD_FIELD_3D(ZTDISS,'TKEDISS','T','ARP',.TRUE.,.TRUE.)
            CALL ADD_FIELD_3D(ZTDIFF,'TKEDIFF','T','ARP',.TRUE.,.TRUE.)
-         ENDIF
+         ENDIF 
       ENDIF
    ENDIF
 ELSE
@@ -456,7 +468,7 @@ IF (LFLEXDIA) THEN
      CALL NEW_ADD_FIELD_3D(ZTABFL,'VKE',YDDDH)
     ELSE
      CALL ADD_FIELD_3D(ZTABFL,'VKE','V','ARP',.TRUE.,.TRUE.)
-  ENDIF
+   ENDIF
 ENDIF
 ! CALCUL DU FLUX PAR INTEGRATION DE LA TENDANCE DE HAUTS EN BAS
 !         LES FLUX SONT SUPPOSES NULS AU PREMIER NIVEAU (KTDIA) DE
@@ -465,6 +477,7 @@ DO JLEV = KTDIAT, KLEV
    DO JLON = KIDIA,KFDIA
       PFECT(JLON,JLEV)=PFECT(JLON,JLEV-1)- ZDET(JLON,JLEV) &
            & * ZDELPSG(JLON,JLEV)
+      PFECTI(JLON,JLEV)=ZDET(JLON,JLEV)
    ENDDO
 ENDDO
 !-----------------------------------------------------------------------

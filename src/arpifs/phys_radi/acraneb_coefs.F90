@@ -2,13 +2,13 @@
 SUBROUTINE ACRANEB_COEFS(KLON,KTDIA,KLEV,KJN,KIIDIA,KIFDIA,KAUCR,&
 ! - INPUT 2D
  & PAPRSF,PDELP,PQICE,PQLI,PDEOS,PEODSI,PEODSN,&
- & PEOSI,PEOSIDIR,PEOSN,PEOSNDIR,&
+ & PEOSI,PEOSIUN,PEOSN,PEOSNUN,&
  & PEO1SI,PEO1SN,PEO2SI,PEO2SN,PUEOS,PUSI,PUSN,&
- & PEOSA,PEOSADIR,PEO1SA,PEO2SA,PEO3SA,PEO4SA,&
+ & PEOSA,PEOSAUN,PEO1SA,PEO2SA,PEO3SA,PEO4SA,&
 ! - INPUT 1D
  & PMU0I,&
 ! - OUTPUT 2D
- & PA1C,PA1CDIR,PA2C,PA3C,PA4C,PA5C,PA1N,PA1NDIR,PA2N,PA3N,PA4N,PA5N)
+ & PA1C,PA1CUN,PA2C,PA3C,PA4C,PA5C,PA1N,PA1NUN,PA2N,PA3N,PA4N,PA5N)
 
 ! Purpose:
 ! --------
@@ -18,47 +18,47 @@ SUBROUTINE ACRANEB_COEFS(KLON,KTDIA,KLEV,KJN,KIIDIA,KIFDIA,KAUCR,&
 ! Interface:
 ! ----------
 ! INPUT:
-!   KLON     - horizontal dimension of arrays
-!   KTDIA    - initial index for vertical loops (usually 1)
-!   KLEV     - vertical dimension of full level arrays
-!   KJN      - dimension of arrays containing "daylight" intervals
-!   KIIDIA   - array of indices marking start of "daylight" intervals
-!   KIFDIA   - array of indices marking end of "daylight" intervals
-!   KAUCR    - number of "daylight" intervals
-!   PAPRSF   - pressure on full-levels
-!   PDELP    - pressure thickness of layers
-!   PQICE    - specific mass of cloud ice INSIDE CLOUD
-!   PQLI     - specific mass of cloud liquid INSIDE CLOUD
-!   PDEOS    - descending gaseous optical depth of layers (absorption only)
-!   PEODSI   - scattering coefficient for cloud ice
-!   PEODSN   - scattering coefficient for cloud liquid
-!   PEOSI    - extinction coefficient for cloud ice
-!   PEOSIDIR - extinction coefficient for cloud ice, not delta-scaled
-!   PEOSN    - extinction coefficient for cloud liquid
-!   PEOSNDIR - extinction coefficient for cloud liquid, not delta-scaled
-!   PEO1SI   - alpha1 for cloud ice
-!   PEO1SN   - alpha1 for cloud liquid
-!   PEO2SI   - alpha2 for cloud ice
-!   PEO2SN   - alpha2 for cloud liquid
-!   PUEOS    - ascending gaseous optical depth of layers (absorption only)
-!   PUSI     - upscatter fraction for cloud ice
-!   PUSN     - upscatter fraction for cloud liquid
-!   PEOSA    - aerosol optical depth of layers
-!   PEOSADIR - aerosol optical depth of layers, not delta-scaled
-!   PEO1SA   - alpha1 x optical depth for aerosols
-!   PEO2SA   - alpha2 x optical depth for aerosols
-!   PEO3SA   - alpha3 x optical depth for aerosols
-!   PEO4SA   - alpha4 x optical depth for aerosols
-!   PMU0I    - inverse of the modified cosine of the zenith angle
+!   KLON    - horizontal dimension of arrays
+!   KTDIA   - initial index for vertical loops (usually 1)
+!   KLEV    - vertical dimension of full level arrays
+!   KJN     - dimension of arrays containing "daylight" intervals
+!   KIIDIA  - array of indices marking start of "daylight" intervals
+!   KIFDIA  - array of indices marking end of "daylight" intervals
+!   KAUCR   - number of "daylight" intervals
+!   PAPRSF  - pressure on full-levels
+!   PDELP   - pressure thickness of layers
+!   PQICE   - specific mass of cloud ice INSIDE CLOUD
+!   PQLI    - specific mass of cloud liquid INSIDE CLOUD
+!   PDEOS   - descending gaseous optical depth of layers (absorption only)
+!   PEODSI  - scattering coefficient for cloud ice
+!   PEODSN  - scattering coefficient for cloud liquid
+!   PEOSI   - extinction coefficient for cloud ice
+!   PEOSIUN - extinction coefficient for cloud ice, delta-unscaled
+!   PEOSN   - extinction coefficient for cloud liquid
+!   PEOSNUN - extinction coefficient for cloud liquid, delta-unscaled
+!   PEO1SI  - alpha1 for cloud ice
+!   PEO1SN  - alpha1 for cloud liquid
+!   PEO2SI  - alpha2 for cloud ice
+!   PEO2SN  - alpha2 for cloud liquid
+!   PUEOS   - ascending gaseous optical depth of layers (absorption only)
+!   PUSI    - upscatter fraction for cloud ice
+!   PUSN    - upscatter fraction for cloud liquid
+!   PEOSA   - aerosol optical depth of layers
+!   PEOSAUN - aerosol optical depth of layers, delta-unscaled
+!   PEO1SA  - alpha1 x optical depth for aerosols
+!   PEO2SA  - alpha2 x optical depth for aerosols
+!   PEO3SA  - alpha3 x optical depth for aerosols
+!   PEO4SA  - alpha4 x optical depth for aerosols
+!   PMU0I   - inverse of the modified cosine of the zenith angle
 ! OUTPUT:
 !   PA1C    - clearsky parallel transmissivity
-!   PA1CDIR - clearsky parallel transmissivity, not delta-scaled
+!   PA1CUN  - clearsky parallel transmissivity, delta-unscaled
 !   PA2C    - clearsky parallel/diffuse transmissivity
 !   PA3C    - clearsky parallel/diffuse reflectivity
 !   PA4C    - clearsky diffuse transmissivity
 !   PA5C    - clearsky diffuse reflectivity
 !   PA1N    - cloudy parallel transmissivity
-!   PA1NDIR - cloudy parallel transmissivity, not delta-scaled
+!   PA1NUN  - cloudy parallel transmissivity, delta-unscaled
 !   PA2N    - cloudy parallel/diffuse transmissivity
 !   PA3N    - cloudy parallel/diffuse reflectivity
 !   PA4N    - cloudy diffuse transmissivity
@@ -88,6 +88,9 @@ SUBROUTINE ACRANEB_COEFS(KLON,KTDIA,KLEV,KJN,KIIDIA,KIFDIA,KAUCR,&
 
 !   2016-04, J. Masek
 !   Computation of true direct solar flux.
+
+!   2016-09, J. Masek
+!   Proper naming of variables containing delta-unscaled values.
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -113,9 +116,9 @@ REAL(KIND=JPRB),INTENT(IN)    :: PDEOS(KLON,0:KLEV)
 REAL(KIND=JPRB),INTENT(IN)    :: PEODSI(KLON,KLEV)
 REAL(KIND=JPRB),INTENT(IN)    :: PEODSN(KLON,KLEV)
 REAL(KIND=JPRB),INTENT(IN)    :: PEOSI(KLON,KLEV)
-REAL(KIND=JPRB),INTENT(IN)    :: PEOSIDIR(KLON,KLEV)
+REAL(KIND=JPRB),INTENT(IN)    :: PEOSIUN(KLON,KLEV)
 REAL(KIND=JPRB),INTENT(IN)    :: PEOSN(KLON,KLEV)
-REAL(KIND=JPRB),INTENT(IN)    :: PEOSNDIR(KLON,KLEV)
+REAL(KIND=JPRB),INTENT(IN)    :: PEOSNUN(KLON,KLEV)
 REAL(KIND=JPRB),INTENT(IN)    :: PEO1SI(KLON,KLEV)
 REAL(KIND=JPRB),INTENT(IN)    :: PEO1SN(KLON,KLEV)
 REAL(KIND=JPRB),INTENT(IN)    :: PEO2SI(KLON,KLEV)
@@ -124,20 +127,20 @@ REAL(KIND=JPRB),INTENT(IN)    :: PUEOS(KLON,0:KLEV)
 REAL(KIND=JPRB),INTENT(IN)    :: PUSI(KLON,KLEV)
 REAL(KIND=JPRB),INTENT(IN)    :: PUSN(KLON,KLEV)
 REAL(KIND=JPRB),INTENT(IN)    :: PEOSA(KLON,KLEV)
-REAL(KIND=JPRB),INTENT(IN)    :: PEOSADIR(KLON,KLEV)
+REAL(KIND=JPRB),INTENT(IN)    :: PEOSAUN(KLON,KLEV)
 REAL(KIND=JPRB),INTENT(IN)    :: PEO1SA(KLON,KLEV)
 REAL(KIND=JPRB),INTENT(IN)    :: PEO2SA(KLON,KLEV)
 REAL(KIND=JPRB),INTENT(IN)    :: PEO3SA(KLON,KLEV)
 REAL(KIND=JPRB),INTENT(IN)    :: PEO4SA(KLON,KLEV)
 REAL(KIND=JPRB),INTENT(IN)    :: PMU0I(KLON)
 REAL(KIND=JPRB),INTENT(OUT)   :: PA1C(KLON,KLEV)
-REAL(KIND=JPRB),INTENT(OUT)   :: PA1CDIR(KLON,KLEV)
+REAL(KIND=JPRB),INTENT(OUT)   :: PA1CUN(KLON,KLEV)
 REAL(KIND=JPRB),INTENT(OUT)   :: PA2C(KLON,KLEV)
 REAL(KIND=JPRB),INTENT(OUT)   :: PA3C(KLON,KLEV)
 REAL(KIND=JPRB),INTENT(OUT)   :: PA4C(KLON,KLEV)
 REAL(KIND=JPRB),INTENT(OUT)   :: PA5C(KLON,KLEV)
 REAL(KIND=JPRB),INTENT(OUT)   :: PA1N(KLON,KLEV)
-REAL(KIND=JPRB),INTENT(OUT)   :: PA1NDIR(KLON,KLEV)
+REAL(KIND=JPRB),INTENT(OUT)   :: PA1NUN(KLON,KLEV)
 REAL(KIND=JPRB),INTENT(OUT)   :: PA2N(KLON,KLEV)
 REAL(KIND=JPRB),INTENT(OUT)   :: PA3N(KLON,KLEV)
 REAL(KIND=JPRB),INTENT(OUT)   :: PA4N(KLON,KLEV)
@@ -175,15 +178,15 @@ DO JLEV=KTDIA,KLEV
       PA5C(JLON,JLEV)=ZRHO*(1._JPRB-ZTAU*ZTAU)&
        & /(1._JPRB-(ZRHO*ZRHO)*(ZTAU*ZTAU)+ZTRLI)
       ZEO   =0.5_JPRB*PDEOS(JLON,JLEV)+ZEORAY*PDELP(JLON,JLEV)
-      ZEODIR=ZEO+PEOSADIR(JLON,JLEV)
-      ZEO   =ZEO+PEOSA   (JLON,JLEV)
+      ZEODIR=ZEO+PEOSAUN(JLON,JLEV)
+      ZEO   =ZEO+PEOSA  (JLON,JLEV)
       ZMU0IC=(ZEPS/(ZEO+ZTRLI))+SIGN(MAX(ABS(PMU0I(JLON)-(ZEPS&
        & /(ZEO+ZTRLI))),ZEPS3),(PMU0I(JLON)-(ZEPS/(ZEO+ZTRLI))))
       ZEO3=(PEO3SA(JLON,JLEV)+(0.5_JPRB*(ZEORAY*PDELP(JLON,JLEV))))*ZMU0IC
       ZEO4=(PEO4SA(JLON,JLEV)+(0.5_JPRB*(ZEORAY*PDELP(JLON,JLEV))))*ZMU0IC
       ZEO5=ZEO*ZMU0IC
-      PA1C   (JLON,JLEV)=EXP(MAX(-ZEO5,ZARGLI))
-      PA1CDIR(JLON,JLEV)=EXP(MAX(-ZEODIR*PMU0I(JLON),ZARGLI))
+      PA1C  (JLON,JLEV)=EXP(MAX(-ZEO5,ZARGLI))
+      PA1CUN(JLON,JLEV)=EXP(MAX(-ZEODIR*PMU0I(JLON),ZARGLI))
       ZG1=(ZEO3*(ZEO5-ZEO1)-ZEO2*ZEO4)*(1._JPRB/(ZEO5*ZEO5-ZEPS*ZEPS+ZTRLI))
       ZG2=-(ZEO4*(ZEO5+ZEO1)+ZEO2*ZEO3)*(1._JPRB/(ZEO5*ZEO5-ZEPS*ZEPS+ZTRLI))
       PA2C(JLON,JLEV)=ZG2*(PA1C(JLON,JLEV)-PA4C(JLON,JLEV))&
@@ -203,8 +206,8 @@ DO JLEV=KTDIA,KLEV
        & /(1._JPRB-(ZRHO*ZRHO)*(ZTAU*ZTAU)+ZTRLI)
       ZEO=ZEO+PEOSN(JLON,JLEV)*(PDELP(JLON,JLEV)*PQLI(JLON,JLEV))&
        & +PEOSI(JLON,JLEV)*(PDELP(JLON,JLEV)*PQICE(JLON,JLEV))
-      ZEODIR=ZEODIR+PEOSNDIR(JLON,JLEV)*(PDELP(JLON,JLEV)*PQLI(JLON,JLEV))&
-       & +PEOSIDIR(JLON,JLEV)*(PDELP(JLON,JLEV)*PQICE(JLON,JLEV))
+      ZEODIR=ZEODIR+PEOSNUN(JLON,JLEV)*(PDELP(JLON,JLEV)*PQLI(JLON,JLEV))&
+       & +PEOSIUN(JLON,JLEV)*(PDELP(JLON,JLEV)*PQICE(JLON,JLEV))
       ZMU0IN=(ZEPS/(ZEO+ZTRLI))+SIGN(MAX(ABS(PMU0I(JLON)-(ZEPS&
        & /(ZEO+ZTRLI))),ZEPS3),(PMU0I(JLON)-(ZEPS/(ZEO+ZTRLI))))
       ZEO3=(ZEO3/ZMU0IC+PUSN(JLON,JLEV)*((PDELP(JLON,JLEV)&
@@ -216,8 +219,8 @@ DO JLEV=KTDIA,KLEV
        & +(1._JPRB-PUSI(JLON,JLEV))*((PDELP(JLON,JLEV)&
        & *PQICE(JLON,JLEV))*PEODSI(JLON,JLEV)))*ZMU0IN
       ZEO5=ZEO*ZMU0IN
-      PA1N   (JLON,JLEV)=EXP(MAX(-ZEO5,ZARGLI))
-      PA1NDIR(JLON,JLEV)=EXP(MAX(-ZEODIR*PMU0I(JLON),ZARGLI))
+      PA1N  (JLON,JLEV)=EXP(MAX(-ZEO5,ZARGLI))
+      PA1NUN(JLON,JLEV)=EXP(MAX(-ZEODIR*PMU0I(JLON),ZARGLI))
       ZG1=(ZEO3*(ZEO5-ZEO1)-ZEO2*ZEO4)*(1._JPRB/(ZEO5*ZEO5-ZEPS*ZEPS+ZTRLI))
       ZG2=-(ZEO4*(ZEO5+ZEO1)+ZEO2*ZEO3)*(1._JPRB/(ZEO5*ZEO5-ZEPS*ZEPS+ZTRLI))
       PA2N(JLON,JLEV)=ZG2*(PA1N(JLON,JLEV)-PA4N(JLON,JLEV))&

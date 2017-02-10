@@ -11,14 +11,14 @@ SUBROUTINE CANIFE(YDGEOMETRY)
 !       F. Taillefer : 04-08-04  on repasse en fichier points de grille
 !       R. El Khatib : 23-Apr-2010 use diwgrid_mod instead of diwgrid
 !       P. Marguinaud: 18-Jun-2012 fix array bounds
+!      R. El Khatib 17-Aug-2016 remove suarpio
 !****-----------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT, NULASS
-USE YOMMP0   , ONLY : MYPROC
-USE YOMOPH   , ONLY : NAGDIO
+USE YOMMP0   , ONLY : MYPROC, NSTROUT
 USE QAGPSF   , ONLY : RSGHUM, RSGPHI
 USE DIWRGRID_MOD, ONLY : DIWRGRID_SEND, DIWRGRID_RECV
 
@@ -30,10 +30,9 @@ INTEGER(KIND=JPIM) :: ILEV(2*YDGEOMETRY%YRDIMV%NFLEVG)
 REAL(KIND=JPRB) :: ZCH(YDGEOMETRY%YRGEM%NGPTOT,2*YDGEOMETRY%YRDIMV%NFLEVG),&
  & ZFIELD(YDGEOMETRY%YRGEM%NGPTOTG,2*YDGEOMETRY%YRDIMV%NFLEVG)
 
+INTEGER(KIND=JPIM) :: IAGDIO(2*YDGEOMETRY%YRDIMV%NFLEVG)
 INTEGER(KIND=JPIM) :: IND, IOPROC, IREP, JN, JPG
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-#include "suarpio.intfb.h"
 
 !**-------------------------------------------------------------------------
 !**   1.    Initialisations.
@@ -61,22 +60,24 @@ ENDDO
 
 IND=2*NFLEVG
 
-CALL SUARPIO(2)
+DO JN=1,IND
+  IAGDIO(JN)=MOD(JN-1,NSTROUT)+1
+ENDDO
 
 !**-------------------------------------------------------------------------
 !**   2.    Regroupement champs et ecriture dans le fichier.
 !**         -----------------------------------------------
 
 DO JN = 1,IND
-  IF (NAGDIO(1,JN) /= MYPROC) THEN
-    IOPROC=NAGDIO(1,JN)
+  IF (IAGDIO(JN) /= MYPROC) THEN
+    IOPROC=IAGDIO(JN)
     CALL DIWRGRID_SEND(YDGEOMETRY%YRGEM,IOPROC,1,ZCH(1,JN),JN)
   ENDIF
 ENDDO
 
 DO JN = 1,IND
-  IF (NAGDIO(1,JN) == MYPROC) THEN
-    IOPROC=NAGDIO(1,JN)
+  IF (IAGDIO(JN) == MYPROC) THEN
+    IOPROC=IAGDIO(JN)
     CALL DIWRGRID_RECV(YDGEOMETRY,1,ZCH(:,JN),JN,ZFIELD(:,JN))
     CALL FAIENC(IREP,NULASS,'S',ILEV(JN),CLTYP(JN),ZFIELD(1,JN),.FALSE.)
   ENDIF

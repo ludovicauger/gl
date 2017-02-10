@@ -7,7 +7,6 @@ SUBROUTINE SUFPWFPDS
 
 ! Interface :
 ! ---------
-!   None.
 
 ! Externals :
 ! ---------
@@ -31,8 +30,9 @@ SUBROUTINE SUFPWFPDS
 !   01-Oct-2003 M.Hamrud     Cleaning
 !   19-May-2005 R. El Khatib Substantial rewrite
 !   G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
-!      R. El Khatib 17-Jul-2013 FABEC post-processing
+!   R. El Khatib 17-Jul-2013 FABEC post-processing
 !   P.Marguinaud    01-Oct-2014 Compute indices for PREP fields interpolations
+!   R. El Khatib 27-Jul-2016 Move up SLWIDE
 ! End Modifications
 !-----------------------------------------------------------------------------
 
@@ -42,14 +42,13 @@ USE YOMHOOK    ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN    , ONLY : NULOUT
 USE YOMFPC    , ONLY : NFP2DF   ,NFPPHY   ,NFPCFU   ,NFPXFU   ,NFP3H    ,&
  & NFP3S    ,NFPINDYN ,NFPINPHY ,NFPLAKE  ,LTRACEFP ,NFPMASK  ,NFP3F    ,&
- & NFPSURFEX,NFPSLWIDE
+ & NFPSURFEX
 USE YOMFPG    , ONLY : LFPOSHOR, LFPOSBUF
 USE YOEPHY    , ONLY : YREPHY
 USE YOMPHY    , ONLY : YRPHY
 USE YOMWFPDS  , ONLY : LQUAD    ,LWSTD04  ,LWLAN04  ,LWSEA04  ,LWSFX04  &
                     &           ,LWSTD12  ,LWLAN12  ,LWSEA12            &
                     & ,LWIC     ,NPSLSFX  ,LPSLSFX
-USE EINT_MOD  , ONLY : YRFP
 
 IMPLICIT NONE
 
@@ -109,16 +108,6 @@ IF (LWSFX04) THEN
   ENDDO
 ENDIF
 
-
-! 3. Halo width
-!    ----------
-
-IF (LFPOSBUF) THEN
-  YRFP%NSLWIDE=NFPSLWIDE
-ELSE
-  YRFP%NSLWIDE=0
-ENDIF
-
 ! 4. Lake/Island index
 !    -----------------
 
@@ -143,8 +132,7 @@ IF(LTRACEFP) THEN
   & LWSTD04, LWLAN04, LWSEA04, LWSFX04
   WRITE(UNIT=NULOUT,FMT='('' LWSTD12 = '',L2,'' LWLAN12 = '',L2,'' LWSEA12 = '',L2)') &
   & LWSTD12, LWLAN12, LWSEA12
-  WRITE(UNIT=NULOUT,FMT='('' LQUAD = '',L2,'' LWIC = '',L2,'' YRFP%NSLWIDE = '', &
-   & I2)') LQUAD, LWIC, YRFP%NSLWIDE
+  WRITE(UNIT=NULOUT,FMT='('' LQUAD = '',L2,'' LWIC = '',L2)') LQUAD, LWIC
 ENDIF
 
 

@@ -306,6 +306,7 @@ SUBROUTINE CPDYDDH(YDVAB,YDGMV,&
 !   K. Yessad (July 2014): Move some variables.
 !   R. El Khatib 03-Sep-2014 vectorizations
 !   Y. Seity 25-Sep-2014 Bf if LAROME (missing fields)
+!   Y. Seity 11-Oct-2016 Bf if LAROME (VNT already written under apl_arome)
 !     ------------------------------------------------------------------
 
 USE YOMVERT  , ONLY : TVAB
@@ -909,9 +910,9 @@ IF ( LHDHKS ) THEN
             & ZDELPREV(KSTART:KPROF,1:KFLEV)*PGFL(KSTART:KPROF,1:KFLEV,IPTR_H)
             CALL NEW_ADD_FIELD_3D(ZTMPAF,'VQH',YDDDH)
           ENDIF
-          ZTMPAF(KSTART:KPROF,1:KFLEV)= &
-           & ZDELPREV(KSTART:KPROF,1:KFLEV)*PNEB(KSTART:KPROF,1:KFLEV)
-          CALL NEW_ADD_FIELD_3D(ZTMPAF,'VNT',YDDDH)
+          !ZTMPAF(KSTART:KPROF,1:KFLEV)= &
+          ! & ZDELPREV(KSTART:KPROF,1:KFLEV)*PNEB(KSTART:KPROF,1:KFLEV)
+          !CALL NEW_ADD_FIELD_3D(ZTMPAF,'VNT',YDDDH)
           ZTMPAF(KSTART:KPROF,1:KFLEV)= &
            & ZDELPREV(KSTART:KPROF,1:KFLEV)*POMEGA(KSTART:KPROF,1:KFLEV)
           CALL NEW_ADD_FIELD_3D(ZTMPAF,'VOM',YDDDH)

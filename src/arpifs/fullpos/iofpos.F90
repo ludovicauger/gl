@@ -1,4 +1,4 @@
-SUBROUTINE IOFPOS(YDGEOMETRY,YDSURF,CDW,KSTEP)
+SUBROUTINE IOFPOS(YDGEOMETRY,YDSURF,CDW,KDATEF,KSTEP)
 
 !**** *IOFPOS*  - Controls Fullpos I/Os
 
@@ -48,6 +48,7 @@ SUBROUTINE IOFPOS(YDGEOMETRY,YDSURF,CDW,KSTEP)
 !      R. El Khatib 20-Nov-2015 simplify configuration of work and move up espfp to stepo_fpos
 !      R. El Khatib 10-Dec-2015 KSTEP
 !      R. El Khatib 08-Mar-2016 call to ini3wrfp
+!      R. El Khatib : 23-Aug-2016 KDATEF in argument
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -61,7 +62,6 @@ USE PARFPOS  , ONLY : JPOSLEN, JPOSDIR
 USE YOMMP0   , ONLY : NOUTTYPE
 USE YOMCT0   , ONLY : LFDBOP   ,LARPEGEF ,NCONF, NFPOS
 USE YOMOPH0  , ONLY : LBCINC
-USE FA_MOD   , ONLY : JD_SIZ
 USE MPL_MODULE, ONLY: MPL_BARRIER
 
 !      -----------------------------------------------------------
@@ -71,12 +71,12 @@ IMPLICIT NONE
 TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
 TYPE(TSURF), INTENT(INOUT) :: YDSURF
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDW
+INTEGER(KIND=JPIM), INTENT(IN) :: KDATEF(:)
 INTEGER(KIND=JPIM), INTENT(IN), OPTIONAL :: KSTEP
 
 CHARACTER(LEN=(JPOSDIR+4+JPOSLEN+5)) :: CLFPFN(NFPDOM)
 LOGICAL :: LLFDBOP
 INTEGER(KIND=JPIM) :: IOUTTYPE, IDIGITS
-INTEGER(KIND=JPIM) :: IDATEF(JD_SIZ)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -87,7 +87,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "wrmlfp.intfb.h"
 #include "wrplfp.intfb.h"
 #include "sufpofname.intfb.h"
-#include "ini3wrfp.intfb.h"
 #include "abor1.intfb.h"
 
 !      -----------------------------------------------------------
@@ -106,11 +105,10 @@ IF (LARPEGEF) THEN
     IDIGITS=4
   ENDIF
   CALL SUFPOFNAME(CDFPFN=CLFPFN,KSTEP=KSTEP,KDIGITS=IDIGITS)
-  CALL INI3WRFP(IDATEF)
   IF (NFPOS==2) THEN
-    CALL WRSFP(YDGEOMETRY,CDW,CLFPFN,IDATEF)
+    CALL WRSFP(YDGEOMETRY,CDW,CLFPFN,KDATEF)
   ELSE
-    CALL WRHFP(YDGEOMETRY,CDW,CLFPFN,IDATEF)
+    CALL WRHFP(YDGEOMETRY,CDW,CLFPFN,KDATEF)
   ENDIF
 ELSE
   IF(NCONF/100 == 1) THEN

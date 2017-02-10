@@ -9,6 +9,8 @@ MODULE YOMFPSC2
 ! NFPROMA  : Size of working arrays for horizontal post-processing
 ! NFPBLOCS : Number of NFPROMA-sized blocks
 ! NFPBLOFF : Block offset
+! NFPSLWIDE: Halo width for Fullpos
+
 
 ! -- DM distribution for departure geometry
 ! NFPSORT_DEP  : Location of points in post-processing buffer
@@ -30,6 +32,7 @@ INTEGER(KIND=JPIM),ALLOCATABLE :: NFPEND(:)
 INTEGER(KIND=JPIM),ALLOCATABLE :: NFPBLOFF(:)
 
 INTEGER(KIND=JPIM) :: NFPROMA
+INTEGER(KIND=JPIM) :: NFPSLWIDE
 INTEGER(KIND=JPIM) :: NFPBLOCS
 
 INTEGER(KIND=JPIM),ALLOCATABLE :: NFPSORT_DEP(:,:)

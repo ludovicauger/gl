@@ -39,7 +39,7 @@ IMPLICIT NONE
 TYPE(FA_COM)   :: FA
 INTEGER (KIND=JPLIKB) KREP, KRANG, KLONGA, KNIVAU
 !
-INTEGER (KIND=JPDBLE), TARGET :: KVALCO(KLONGA)
+INTEGER (KIND=JPLIKB), TARGET :: KVALCO(KLONGA)
 REAL (KIND=JPDBLR) PCHAMP(*)
 !
 REAL (KIND=JPDBLR) PUNDF
@@ -300,7 +300,7 @@ END SUBROUTINE
 !INTF KREP            OUT                                                              
 !INTF KRANG         IN                                                                 
 !INTF CDNOMA        IN                                                                 
-!INTF KVALCO        IN    DIMS=*                         KIND=JPDBLE                   
+!INTF KVALCO        IN    DIMS=*                         KIND=JPLIKB                   
 !INTF KLONGA        IN                                                                 
 !INTF PCHAMP          OUT DIMS=*                                                       
 !INTF LDCOSP        IN                                                                 

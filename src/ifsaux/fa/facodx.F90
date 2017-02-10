@@ -42,7 +42,7 @@ TYPE(FA_COM)   :: FA
 TYPE(FAGR1TAB) :: YDGR1TAB
 INTEGER (KIND=JPLIKB) KREP, KRANG, KNIVAU, KLONGD
 !
-INTEGER (KIND=JPDBLE) KVALCO(*)
+INTEGER (KIND=JPLIKB) KVALCO(*)
 REAL (KIND=JPDBLR) PSEC4(*), PUNDF, ZUNDF
 !
 LOGICAL LDCOSP, LDUNDF, LLUNDF
@@ -52,7 +52,7 @@ CHARACTER CDPREF*(*), CDSUFF*(*)
 #include "fagribex.h"
 !
 REAL (KIND=JPDBLR), ALLOCATABLE :: ZSEC4(:)
-INTEGER (KIND=JPDBLE), ALLOCATABLE :: IVALCO(:)
+INTEGER (KIND=JPLIKB), ALLOCATABLE :: IVALCO(:)
 REAL (KIND=JPDBLR) :: ZMIN, ZA
 REAL (KIND=JPDBLR) :: ZSEC2(10+2*(FA%JPXNIV+1)), ZSEC3(2), ZPULAP
 !
@@ -430,7 +430,7 @@ ENDIF
 !
 ! ISEC0(1) = nb d'octets dans le message GRIB
 ! IWORD    = nb de mots de JBDBLE octets (64 bits) du message GRIB
-IWORD=1+(ISEC0(1)-1)/JPDBLE
+IWORD=1+(ISEC0(1)-1)/JPLIKB
 KLONGD=IDECAL+IWORD+IDIMNC
 IF (FA%LFAMOP) THEN
   WRITE (UNIT=FA%NULOUT,FMT=*)                                    &
@@ -602,7 +602,7 @@ END SUBROUTINE FACODX_MT64
 !INTF CDSUFF        IN                                                                 
 !INTF PSEC4         IN    DIMS=*                                                       
 !INTF LDCOSP        IN                                                                 
-!INTF KVALCO          OUT DIMS=*                         KIND=JPDBLE                   
+!INTF KVALCO          OUT DIMS=*                         KIND=JPLIKB                   
 !INTF KLONGD          OUT                                                              
 !INTF LDUNDF        IN                                                                 
 !INTF PUNDF         IN                                                                 

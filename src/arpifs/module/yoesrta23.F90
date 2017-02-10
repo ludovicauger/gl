@@ -21,7 +21,7 @@ REAL(KIND=JPRB) :: SFLUXREF(JPG)  ,RAYL(JPG)
 REAL(KIND=JPRB) :: GIVFAC
 INTEGER(KIND=JPIM) :: LAYREFFR
 
-REAL(KIND=JPRB) :: KAC(5,13,NG23)   ,ABSA(65,NG23)
+REAL(KIND=JPRB) :: KAC(5,13,NG23)   ,ABSA(200,NG23)
 REAL(KIND=JPRB) :: SELFREFC(10,NG23),FORREFC(3,NG23)
 REAL(KIND=JPRB) :: SFLUXREFC(NG23)  ,RAYLC(NG23)
 
@@ -33,6 +33,8 @@ EQUIVALENCE (KAC(1,1,1),ABSA(1,1))
 
 !     J.-J. MORCRETTE       E.C.M.W.F.      02/10/29
 !     M. J. IACONO          AER             12/09/03
+
+!     C. Labadie/Y.Bouteloup  10/11/2016 : Increased size of ABSA to avoid overflow
 
 !  NAME     TYPE     PURPOSE
 !  ----   : ----   : ---------------------------------------------------

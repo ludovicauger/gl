@@ -46,6 +46,7 @@ SUBROUTINE PKSURFA (YDSURF,CDNAME,PGP,LD2)
 !    P.Marguinaud : Initialize INBARI (avoid valgrind warning)
 !    T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !    R. El khatib 16-May-2014 Optimization of in-line/off-line post-processing reproducibility
+!    P.Marguinaud 04-Oct-2016 Port to single precision
 !     ------------------------------------------------------------------
 
 USE SURFACE_FIELDS_MIX , ONLY : TSURF
@@ -55,6 +56,7 @@ USE YOMLUN   , ONLY : NSCRTCH, NULOUT
 USE YOMOPH0  , ONLY : CNMCA
 USE YOMCT0   , ONLY : LELAM
 USE YOMMP0   , ONLY : NPROC, MYPROC
+USE FA_MOD   , ONLY : JPPRCM
 
 IMPLICIT NONE
 
@@ -145,7 +147,7 @@ IF (IFIELDS > 0) THEN
   IF (LLPRINT) WRITE(NULOUT,*) 'BEFORE/AFTER PACKING : MIN AVE MAX'
   ILEV=0
   CALL FASGRA (IREP, CNMCA, IPFAOVSZ)
-  ALLOCATE(ZVALCO(IGPTOTG+IPFAOVSZ))
+  ALLOCATE(ZVALCO(IGPTOTG+JPPRCM*IPFAOVSZ))
 ENDIF
 DO JF=1,IFIELDS
   IG=IFLDOFF(MYPROC)+JF

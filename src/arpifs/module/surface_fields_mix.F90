@@ -75,6 +75,7 @@ MODULE SURFACE_FIELDS_MIX
 !        S. Rémy, 23/1/2015, injection height for biomass burning aerosol emissions
 !        A. Agusti-Panareda (31 Oct 2013): add GPP/REC flux adjustment coefficient pointer (CGPP,CREC)
 !        L. Gerard (Mar 2016) add VK group for deep convection prognostic fields
+!        R. El Khatib 09-Sep-2016 Extend VCLIX
 !-------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -598,6 +599,10 @@ TYPE TYPE_SFL_VCLIX
   TYPE(TYPE_SURF_MTL_2D), POINTER :: YXD2    ! climatologic soil depth
   TYPE(TYPE_SURF_MTL_2D), POINTER :: YLSM    ! climatologic land sea mask
   TYPE(TYPE_SURF_MTL_2D), POINTER :: YIVEG   ! climatologic type of vegetation
+  TYPE(TYPE_SURF_MTL_2D), POINTER :: YARG    ! silt percentage within soil
+  TYPE(TYPE_SURF_MTL_2D), POINTER :: YRSMIN  ! climatologic stomatal minimum resistance
+  TYPE(TYPE_SURF_MTL_2D), POINTER :: YLAI    ! leaf area index
+  TYPE(TYPE_SURF_MTL_2D), POINTER :: YVEG    ! vegetation cover
   TYPE(TYPE_SURF_MTL_2D), POINTER :: YVX(:) => NULL()
 END TYPE TYPE_SFL_VCLIX
 

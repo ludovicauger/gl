@@ -4,7 +4,7 @@ USE YOMLAP   , ONLY : TLAP
 USE YOMDIM   , ONLY : TDIM
 USE YEMGEO   , ONLY : TEGEO
 USE YEMLAP   , ONLY : TLEP
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDFI   , ONLY : HWOPF    ,HWOPFA   ,NTPDFI   ,&
@@ -53,6 +53,7 @@ USE YOMVAR   , ONLY : LJCDFI
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      P. Termonia : 08-Dec-2008 modifs for SSDFI
 !      K. Yessad (Aug 2009): remove filters other than DOLFIL
+!      P. Marguinaud : 04-Oct-2016 Port to single precision
 !----------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -66,6 +67,7 @@ INTEGER(KIND=JPIM) :: J, JI
 LOGICAL :: LLADFIL, LLPRINT
 
 REAL(KIND=JPRB) :: ZS
+REAL(KIND=JPRB) :: ZEPS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !----------------------------------------------------------------------
@@ -81,6 +83,12 @@ ASSOCIATE(NSPEC2=>YDDIM%NSPEC2)
 
 ! More details about filters ...
 LLPRINT = NEDFI == 0
+
+IF (JPRB == JPRD) THEN
+  ZEPS = 1.E-10_JPRB
+ELSE
+  ZEPS = 1.E-06_JPRB
+ENDIF
 
 ! ALLOCATE THE ARRAYS OF THE WEIGHTS
 
@@ -127,15 +135,19 @@ ZS= 0._JPRB
 DO J=1,2*NSTDFI+1
   ZS= ZS + HWF0(J)
 ENDDO
-IF (ABS(ZS-1.0_JPRB) > 1.E-10_JPRB)&
- & CALL ABOR1(' SUFW : SUM OF WEIGHTS IS NOT 1 !')  
+IF (ABS(ZS-1.0_JPRB) > ZEPS) THEN
+  WRITE (NULOUT, *) ' SUFW : SUM OF WEIGHTS IS ', ZS, ' /= 1'
+  CALL ABOR1(' SUFW : SUM OF WEIGHTS IS NOT 1 !')  
+ENDIF
 DO JI=1,NSPEC2
   ZS= 0._JPRB
   DO J=1,2*NSTDFI+1
     ZS= ZS + HWOPF(JI,J)
   ENDDO
-  IF (ABS(ZS-1.0_JPRB) > 1.E-10_JPRB)&
-   & CALL ABOR1(' SUFW : SUM OF WEIGHTS IS NOT 1 !')
+  IF (ABS(ZS-1.0_JPRB) > ZEPS) THEN
+    WRITE (NULOUT, *) ' SUFW : SUM OF WEIGHTS IS ', ZS, ' /= 1'
+    CALL ABOR1(' SUFW : SUM OF WEIGHTS IS NOT 1 !')
+  ENDIF
 ENDDO
 
 ! Adiabatic steps
@@ -156,15 +168,19 @@ IF (LLADFIL) THEN
   DO J=1,2*NSTDFIA+1
     ZS= ZS + HWFA0(J)
   ENDDO
-  IF (ABS(ZS-1.0_JPRB) > 1.E-10_JPRB)&
-   & CALL ABOR1(' SUFW : SUM OF ADIAB. WEIGHTS IS NOT 1 !')  
+  IF (ABS(ZS-1.0_JPRB) > ZEPS) THEN
+    WRITE (NULOUT, *) ' SUFW : SUM OF WEIGHTS IS ', ZS, ' /= 1'
+    CALL ABOR1(' SUFW : SUM OF ADIAB. WEIGHTS IS NOT 1 !')  
+  ENDIF
   DO JI=1,NSPEC2
     ZS= 0._JPRB
     DO J=1,2*NSTDFIA+1
       ZS= ZS + HWOPFA(JI,J)
     ENDDO
-    IF (ABS(ZS-1.0_JPRB) > 1.E-10_JPRB)&
-     & CALL ABOR1(' SUFW : SUM OF ADIAB. WEIGHTS IS NOT 1 !')
+    IF (ABS(ZS-1.0_JPRB) > ZEPS) THEN
+      WRITE (NULOUT, *) ' SUFW : SUM OF WEIGHTS IS ', ZS, ' /= 1'
+      CALL ABOR1(' SUFW : SUM OF ADIAB. WEIGHTS IS NOT 1 !')
+    ENDIF
   ENDDO
 
 ELSE

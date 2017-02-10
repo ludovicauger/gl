@@ -1,6 +1,6 @@
 !ocl list_copy(32,YRFP%NSLOFF)
 !ocl list_copy(32,YRFP%NSLEXT)
-SUBROUTINE FPSCAW(KLEN,KSTART,KEND,KL0,KBLOCK)
+SUBROUTINE FPSCAW(KLEN,KSTART,KEND,KOFF,KL0)
 
 !**** *FPSCAW  -  FULL-POS:
 !                 Numbering of the points (I is the interpolation point):
@@ -43,7 +43,7 @@ SUBROUTINE FPSCAW(KLEN,KSTART,KEND,KL0,KBLOCK)
 !          KSTART     - first element of arrays where computations are 
 !                       performed.
 !          KEND       - depth of work.
-!          KBLOCK      - pp packet pointer
+!          KOFF      - pp packet offset
 
 !        OUTPUT:
 !          KL0        - index of the four western points
@@ -75,6 +75,7 @@ SUBROUTINE FPSCAW(KLEN,KSTART,KEND,KL0,KBLOCK)
 !      K. Yessad: 28-02-2007 DM-features optimisations in FULL-POS
 !      G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !      P.Marguinaud (Oct 2014): Allow a wider halo
+!      R. El Khatib 27-Jul-2016 interpolations over C+I+E
 !     ----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -82,8 +83,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 ! arp/ifs dependencies to be solved later.
 USE YOMWFPB   ,ONLY : YRMWFPB
-USE YOMFPSC2  ,ONLY : NFPBLOFF_DEP
 
+USE PARFPOS   , ONLY : JPFPWIDE
 USE EINT_MOD  ,ONLY : YRFP
 
 !     ----------------------------------------------------------------------
@@ -93,8 +94,8 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KOFF
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KL0(KLEN,YRFP%NSLWIDE+1) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KBLOCK
 
 !     ----------------------------------------------------------------------
 
@@ -125,39 +126,36 @@ IF (YRFP%NSLWIDE  == 0) THEN
   DO JLEN=KSTART,KEND
 
     ! * Block offset :
-    KL0(JLEN,1)=NFPBLOFF_DEP(KBLOCK) + JLEN
+    KL0(JLEN,1)=KOFF + JLEN
 
   ENDDO
 
-ELSEIF (YRFP%NSLWIDE  >= 3) THEN
+ELSEIF (YRFP%NSLWIDE  >= JPFPWIDE) THEN
 
   !      2.2  Pointer for 12 points interpolations and bilinear interpolation.
 
   DO JLEN=KSTART,KEND
 
     ! * Block offset :
-    ILOC=NFPBLOFF_DEP(KBLOCK) + JLEN
+    ILOC=KOFF + JLEN
 
     ! * Latitude of point 1:
     ILA1G=YRMWFPB%MLAT(ILOC)+YRFP%NFRSTLOFF
-    ILA1=MIN(MAX(ILA1G,YRFP%NDGUNG),YRFP%NDGUXG)-YRFP%NFRSTLOFF
-
+    ILA1=ILA1G-YRFP%NFRSTLOFF
     ! * Latitude of point 3:
     ILA2G =ILA1G+1
-    ILA2=MIN(MAX(ILA2G,YRFP%NDGUNG),YRFP%NDGUXG)-YRFP%NFRSTLOFF
-
+    ILA2=ILA2G-YRFP%NFRSTLOFF
     ! * Latitude of point 5:
     ILAG  =ILA1G-1
-    ILA0=MIN(MAX(ILAG,YRFP%NDGUNG),YRFP%NDGUXG)-YRFP%NFRSTLOFF
-
+    ILA0=ILAG-YRFP%NFRSTLOFF
     ! * Latitude of point 11:
     ILA3G =ILA2G+1
-    ILA3=MIN(MAX(ILA3G,YRFP%NDGUNG),YRFP%NDGUXG)-YRFP%NFRSTLOFF
+    ILA3=ILA3G-YRFP%NFRSTLOFF
 
-    ILO =MIN(MAX(YRMWFPB%MLONN(ILOC),YRFP%NDLUNG-1),YRFP%NDLUXG-1)
-    ILO1=MIN(MAX(YRMWFPB%MLON (ILOC),YRFP%NDLUNG-1),YRFP%NDLUXG-1)
-    ILO2=MIN(MAX(YRMWFPB%MLOS (ILOC),YRFP%NDLUNG-1),YRFP%NDLUXG-1)
-    ILO3=MIN(MAX(YRMWFPB%MLOSS(ILOC),YRFP%NDLUNG-1),YRFP%NDLUXG-1)
+    ILO =YRMWFPB%MLONN(ILOC)
+    ILO1=YRMWFPB%MLON (ILOC)
+    ILO2=YRMWFPB%MLOS (ILOC)
+    ILO3=YRMWFPB%MLOSS(ILOC)
 
     KL0(JLEN,1)=YRFP%NSLOFF(ILA0)+YRFP%NSLEXT(ILO ,ILA0)
     KL0(JLEN,2)=YRFP%NSLOFF(ILA1)+YRFP%NSLEXT(ILO1,ILA1)

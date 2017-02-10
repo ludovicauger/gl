@@ -1,7 +1,7 @@
       SUBROUTINE PACKGB ( PFDATA, KPACKD, PREFER, PSCALE, KLENG )
       USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
-      USE LFI_PRECISION, ONLY : JPDBLR, JP_SIMPLE_ENTIER
+      USE LFI_PRECISION
 !
 !********************************************************************
 !*
@@ -38,7 +38,7 @@
 !                defini comme un tableau d'entiers representes sur
 !                autant de bits que les reels.
 !
-      INTEGER(KIND=JPIM),PARAMETER :: JP_STRIDE=JPDBLR/JP_SIMPLE_ENTIER
+      INTEGER(KIND=JPIM),PARAMETER :: JP_STRIDE=JPDBLD/JP_SIMPLE_ENTIER
 !
 ! If integers are on 32 bits, don't be afraid by the number of bits of the
 ! real argument which is real and on 64 bits ... it's a trick : we pack
@@ -49,10 +49,10 @@
 !
       INTEGER(KIND=JPIM) :: KPACKD (JP_STRIDE*KLENG)
 !
-      REAL (KIND=JPDBLR) :: PREFER
-      REAL (KIND=JPDBLR) :: PSCALE
+      REAL (KIND=JPDBLD) :: PREFER
+      REAL (KIND=JPDBLD) :: PSCALE
 !
-      REAL (KIND=JPDBLR) :: PFDATA (KLENG)
+      REAL (KIND=JPDBLD) :: PFDATA (KLENG)
 !
       INTEGER(KIND=JPIM) :: J, II
       REAL(KIND=JPRB) :: ZHOOK_HANDLE

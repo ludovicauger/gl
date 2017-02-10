@@ -40,6 +40,7 @@ SUBROUTINE FP2SX1(YDGEOMETRY,CDFPFN,KDATEF,CDCLIMFILE)
 !   P.Marguinaud: 13-10-10 Use FACTX
 !   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !   R. El Khatib 10-Dec-2015 KDATEF, CDFPFN, CDCLIMFILE
+!   R. El Khatib 13-Jul-2016 Support for pp-server (deallocate YSURFEX_ARO_ALL)
 ! End Modifications
 !-----------------------------------------------------------------------------
 
@@ -301,6 +302,7 @@ CALL SURFEX_FIELD_BUF_NULLIFY (YLSCC)
 
 CALL FREEFACTX (YLFACTX (JDOM))
 
+DEALLOCATE (YSURFEX_ARO_ALL)
 
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('FP2SX1',1,ZHOOK_HANDLE)

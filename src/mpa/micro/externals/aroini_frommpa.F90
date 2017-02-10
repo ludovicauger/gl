@@ -33,6 +33,8 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     Modifications.
 !     --------------
 !        Original : 17-02-2011
+!       2016-09, M. Mokhtari & A. Ambar: initialisation of MSV_MSE and add NSV
+!       in the list of module MODD_NSV
 !     ------------------------------------------------------------------
 
 !surfex module
@@ -45,7 +47,7 @@ USE MODD_NSV,          ONLY : CSV, NSV_CHEMBEG, NSV_CHEMEND,&
                               NSV_AERBEG, NSV_AEREND, &
                               NSV_DSTBEG, NSV_DSTEND,       &
                               NSV_DSTDEPBEG, NSV_DSTDEPEND, &
-                              NSV_CO2
+                              NSV_CO2, NSV
 USE MODD_CH_AEROSOL,   ONLY : LORILAM
 USE MODD_CH_MNHC_n,    ONLY : LUSECHEM, LCH_SURFACE_FLUX
 
@@ -69,6 +71,7 @@ NSV_DSTEND_MSE=NSV_DSTEND
 NSV_DSTDEPBEG_MSE=NSV_DSTDEPBEG
 NSV_DSTDEPEND_MSE=NSV_DSTDEPEND
 NSV_CO2_MSE=NSV_CO2
+NSV_MSE=NSV
 LORILAM_MSE=LORILAM
 LUSECHEM_MSE=LUSECHEM
 LCH_SURFACE_FLUX_MSE=LCH_SURFACE_FLUX

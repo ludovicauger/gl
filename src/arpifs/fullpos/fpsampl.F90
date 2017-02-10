@@ -30,7 +30,7 @@ SUBROUTINE FPSAMPL(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF,PBUF,PROW,KL0,LDONE,&
 !         KGPEND   : last output point in row.
 !         PBUF     : buffer which contain the fields to interpolate.
 !         KL0      : indexes of the western points, from north to south :
-!                    4 points (nr13,7,9,15) if YRFP%NFPWIDE=3 ;
+!                    4 points (nr13,7,9,15) if YRFP%NFPWIDE=JPFPWIDE ;
 !         KFPROMA  : length of the output row.
 !         KFLDBUF  : number of fields in input buffer
 !         LDONE    : Logical mask : signal fields (.TRUE.) already computed

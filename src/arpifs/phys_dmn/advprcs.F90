@@ -3,6 +3,7 @@ SUBROUTINE ADVPRCS (KIDIA, KFDIA, KLON, KTDIA, KFLEV,&
  & PQR, PQS, PNEB, &
  & PCP, PR, PAPHI, PAPRSF, PDELP,&
  & PFPLSL, PFPLSN, PFPEVPL, PFPEVPN, PFPFPL, PFPFPN, PSEDIQL, PSEDIQN )  
+!DEC$ OPTIMIZE:3
 
 ! ========================================================
 
@@ -28,6 +29,7 @@ SUBROUTINE ADVPRCS (KIDIA, KFDIA, KLON, KTDIA, KFLEV,&
 !     2011-06-08, O. Riviere: Introduction of LSMOOTHMELT to smooth melting
 !     around 0°C
 !      R. El Khatib 22-Jul-2014 Vectorizations
+!      R. El Khatib 12-Aug-2016 optimization by directive
 ! ========================================================
 
 ! ---------------

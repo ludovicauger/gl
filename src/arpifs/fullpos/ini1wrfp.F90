@@ -58,6 +58,7 @@ SUBROUTINE INI1WRFP(CDCONF,LDCOSP,KFIELDS,KPTR,KREC,LDYN,KSIZEG,KSIZPK)
 !    P.Marguinaud : 11-09-2012 Make all output arguments optional
 !      R. El Khatib 31-Aug-2012 new E-zone management
 !    P.Marguinaud : 10-Oct-2013 Use JPFAOVSZ_
+!    P.Marguinaud : 04-Oct-2016 Port to single precision
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -70,6 +71,7 @@ USE PTRFP4   , ONLY : YRQGFP
 USE YOMFPDIM , ONLY : NFPBFOUT
 USE YOMFP4L  , ONLY : NDOMFPL  ,NINDFPL  ,NDYNFPL  ,NFPSPBG
 USE YOMFPTRANS, ONLY : NFPRESOL
+USE FA_MOD,    ONLY : JPPRCM
 
 IMPLICIT NONE
 
@@ -112,13 +114,13 @@ IF (LLCOSP) THEN
   ENDDO
   DO JD = 1, NFPDOM
     CALL FASGRA (IREP, CFPCA (JD), IPFAOVSZ)
-    ISIZPK (JD) = ISIZEG (JD) + IPFAOVSZ ! See FACOND for justification
+    ISIZPK (JD) = ISIZEG (JD) + JPPRCM * IPFAOVSZ ! See FACOND for justification
   ENDDO
 ELSE
   DO JD=1,NFPDOM
     ISIZEG(JD)=NFPSIZEG(JD)
     CALL FASGRA (IREP, CFPCA (JD), IPFAOVSZ)
-    ISIZPK(JD) = NFPSIZEG(JD) + IPFAOVSZ ! See FACOND for justification
+    ISIZPK(JD) = NFPSIZEG(JD) + JPPRCM * IPFAOVSZ ! See FACOND for justification
   ENDDO
 ENDIF
 

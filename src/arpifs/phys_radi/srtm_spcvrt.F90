@@ -11,8 +11,8 @@ SUBROUTINE SRTM_SPCVRT&
  & PFAC00  , PFAC01   , PFAC10  , PFAC11 ,&
  & KJP     , KJT      , KJT1 ,&
  !-- output arrays 
- & PBBFD   , PBBFU    , PBBCD   , PBBCU  , PSUDU , PSUDUC&
- & )  
+ &   PBBFD   , PBBFU    , PBBCD   , PBBCU  , PSUDU , PSUDUC, &
+ &   PBBFDIR , PBBCDIR )  
 
 !**** *SRTM_SPCVRT* - SPECTRAL LOOP TO COMPUTE THE SHORTWAVE RADIATION FLUXES.
 
@@ -57,6 +57,7 @@ SUBROUTINE SRTM_SPCVRT&
 !        JJMorcrette 20070614 bug-fix for solar duration
 !        D.Salmond  31-Oct-2007 Vector version in the style of RRTM from Meteo France & NEC
 !        JJMorcrette/MJIacono 20080724 Look-up table replacing exponential
+!        Y. Bouteloup 21 October 2016 : Add new output fluxes : Solar Downward 
 !     ------------------------------------------------------------------
 
 USE YOMDIMV  , ONLY : TDIMV
@@ -115,6 +116,8 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PBBFU(KIDIA:KFDIA,YDDIMV%NFLEVG+1)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PBBCD(KIDIA:KFDIA,YDDIMV%NFLEVG+1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PBBCU(KIDIA:KFDIA,YDDIMV%NFLEVG+1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSUDU(KIDIA:KFDIA), PSUDUC(KIDIA:KFDIA)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PBBFDIR(KIDIA:KFDIA,YDDIMV%NFLEVG+1)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PBBCDIR(KIDIA:KFDIA,YDDIMV%NFLEVG+1)
 !     ------------------------------------------------------------------
 
 !              ------------
@@ -554,6 +557,9 @@ DO JB = IB1, IB2
           PBBFD(JL,JK) = PBBFD(JL,JK) + ZINCFLX(JL,IW(JL))*ZFD(JL,JK,IW(JL))
           PBBCU(JL,JK) = PBBCU(JL,JK) + ZINCFLX(JL,IW(JL))*ZCU(JL,JK,IW(JL))
           PBBCD(JL,JK) = PBBCD(JL,JK) + ZINCFLX(JL,IW(JL))*ZCD(JL,JK,IW(JL))
+
+          PBBFDIR(JL,JK)=PBBFDIR(JL,JK)+ZINCFLX(JL,IW(JL))*ZTDBT (JL,JK)
+          PBBCDIR(JL,JK)=PBBCDIR(JL,JK)+ZINCFLX(JL,IW(JL))*ZTDBTC(JL,JK)
         ENDIF
       ENDDO
     ENDDO

@@ -1,7 +1,7 @@
       SUBROUTINE DECFP_MF (PFVAL,KEXP,KMANT)
-      USE PARKIND1, ONLY : JPIM, JPRB
+      USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
-      USE LFI_PRECISION, ONLY : JPDBLR
+      USE LFI_PRECISION
 !
 !********************************************************************
 !*
@@ -26,15 +26,15 @@
 !
       IMPLICIT NONE
 !
-      INTEGER(KIND=JPIM) :: KEXP
-      INTEGER(KIND=JPIM) :: KMANT
+      INTEGER (KIND=JPLIKM) :: KEXP
+      INTEGER (KIND=JPLIKM) :: KMANT
 !
-      REAL (KIND=JPDBLR) :: PFVAL
+      REAL (KIND=JPDBLD) :: PFVAL
 !
-      REAL (KIND=JPDBLR) :: ZC16
+      REAL (KIND=JPDBLD) :: ZC16
 !
       SAVE ZC16
-      DATA ZC16 / 16.0_JPDBLR /
+      DATA ZC16 / 16.0_JPDBLD /
 !
 !      Direct decoding, depending on sign bit, included in KEXP.
 !

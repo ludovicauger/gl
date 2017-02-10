@@ -41,6 +41,7 @@ SUBROUTINE WRBUDG(YDDIM)
 !      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      K. Yessad (July 2014): Move some variables.
+!      R. El Khatib : 23-Aug-2016 lgrbop <=> larpegef
 !     ------------------------------------------------------------------
 
 USE YOMDIM   , ONLY : TDIM
@@ -48,7 +49,7 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT, NULERR
 USE YOMMSC   , ONLY : NINTLEN
-USE YOMCT0   , ONLY : LFDBOP, LGRBOP    
+USE YOMCT0   , ONLY : LFDBOP, LARPEGEF
 USE YOMCT3   , ONLY : NSTEP
 USE YOMRIP   , ONLY : YRRIP
 USE YOMOPH0  , ONLY : LINC, NFDBREF, CFNGG
@@ -190,7 +191,7 @@ IF (MYPROC == 1) THEN
 !*       4.    WRITE OUT.
 !              ----------
 
-  IF(LGRBOP) THEN
+  IF(.NOT.LARPEGEF) THEN
     IF(LFDBOP) THEN
       WRITE(CLPAR,'(I3.3)') IGRIBCD
       ISTAT = ISETVALFDBSUBS(NFDBREF,'parameter',CLPAR)

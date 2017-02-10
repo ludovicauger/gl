@@ -48,6 +48,7 @@ SUBROUTINE PKGRIDA(YDGEOMETRY,PGP)
 !      P.Marguinaud : 11-09-2012 Initialize INBARI
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      R. El khatib 16-May-2014 Optimization of in-line/off-line post-processing reproducibility
+!      P.Marguinaud 04-Oct-2016 Port to single precision
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -58,6 +59,7 @@ USE YOMOPH0  , ONLY : CNMCA
 USE YOMMP0   , ONLY : NPROC    ,MYPROC
 USE DIWRGRID_MOD, ONLY : DIWRGRID_SEND, DIWRGRID_RECV
 USE DISGRID_MOD,  ONLY : DISGRID_SEND, DISGRID_RECV
+USE FA_MOD   , ONLY : JPPRCM
 
 IMPLICIT NONE
 
@@ -121,7 +123,7 @@ IF (IFIELDS > 0) THEN
  
   CALL FASGRA (IREP, CNMCA, IPFAOVSZ)
 
-  ALLOCATE (ZVALCO (YDGEM%NGPTOTG+IPFAOVSZ))
+  ALLOCATE (ZVALCO (YDGEM%NGPTOTG+JPPRCM*IPFAOVSZ))
   ALLOCATE (ZREALG (YDGEM%NGPTOTG,IFIELDS))
 
   IST=IFLDOFF(MYPROC)+1

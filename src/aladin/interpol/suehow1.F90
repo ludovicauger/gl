@@ -1,6 +1,6 @@
 SUBROUTINE SUEHOW1(KDGSA,KDGEN,KFRSTLOFF,KLEN,&
  & KBINL,LDML,PLAT,PLON,&
- & PDELX,PDELY,KDLUN,KDLUX,KDGUN,KDGUX,&
+ & PDELX,PDELY,KDLON,KDGLG,&
  & KLA,KLON,KLONN,KLOS,KLOSS,PDLAT,PDLO)  
 
 !**** *SUEHOW1* - Computes the coordinates of nearest points of an
@@ -53,10 +53,8 @@ SUBROUTINE SUEHOW1(KDGSA,KDGEN,KFRSTLOFF,KLEN,&
 !      PLON      : X-coordinates of output grid  (DM-local).
 !      PDELX     : ALADIN grid distance in x-direction (DM-global).
 !      PDELY     : ALADIN grid distance in y-direction (DM-global).
-!      KDLUN     : first column index of C+I zone (DM-global)
-!      KDLUX     : last column index of C+I zone (DM-global)
-!      KDGUN     : first row index of C+I zone (DM-global)
-!      KDGUX     : last row index of C+I zone (DM-global)
+!      KDLON     : last column index of C+I+E zone (DM-global)
+!      KDGLG     : last row index of C+I+E zone (DM-global)
 
 !     OUTPUT (all of them are DM-local):
 !      KLA       : Row index of the point numbered 1.
@@ -94,6 +92,7 @@ SUBROUTINE SUEHOW1(KDGSA,KDGEN,KFRSTLOFF,KLEN,&
 !     -------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad (oct 2010): multi-linear interpolations + cleanings.
+!      R. El Khatib 27-Jul-2016 free interpolations over C+I+E
 !     ---------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -113,10 +112,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAT(KLEN)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLON(KLEN)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELX
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELY
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDLUN
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDLUX
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDGUN
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDGUX
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDLON
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDGLG
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KLA(KLEN)
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KLON(KLEN)
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KLONN(KLEN)
@@ -146,7 +143,7 @@ IF (LHOOK) CALL DR_HOOK('SUEHOW1',0,ZHOOK_HANDLE)
 ZTHIRD=1.0_JPRB/3.0_JPRB
 
 DO JY = KDGSA,KDGEN
-  ZYIN(JY) = PDELY*REAL(JY+KFRSTLOFF-KDGUN,JPRB)
+  ZYIN(JY) = PDELY*REAL(JY+KFRSTLOFF-1,JPRB)
 ENDDO
 ZDLO_1 = 0.0_JPRB
 ZDLO_4 = 0.0_JPRB
@@ -160,7 +157,6 @@ ZDLO_4 = 0.0_JPRB
 
 DO JLEN = 1,KLEN
   ILAG = INT(PLAT(JLEN)/PDELY) + 1
-  ILAG = MIN(MAX(ILAG,KDGUN),KDGUX)
   ILA  = ILAG - KFRSTLOFF
   KLA(JLEN) = ILA
 
@@ -168,7 +164,7 @@ DO JLEN = 1,KLEN
   PDLAT(JLEN,1)=ZDLAT1
   IF (LDML) THEN
     ZDLAT4=ZTHIRD*(PLAT(JLEN)-ZYIN(KLA(JLEN)-1))
-    !! ky: or maybe this?: ZDLAT4=ZTHIRD*(PLAT(JLEN)-ZYIN(MAX(KLA(JLEN)-1,KDGUN)))
+    !! ky: or maybe this?: ZDLAT4=ZTHIRD*(PLAT(JLEN)-ZYIN(KLA(JLEN)-1))
     PDLAT(JLEN,2)=ZDLAT4
     PDLAT(JLEN,3)=ZDLAT1
     PDLAT(JLEN,4)=ZDLAT4
@@ -181,7 +177,6 @@ ENDDO
 DO JLEN = 1,KLEN
 
   ILO(JLEN)=INT(PLON(JLEN)/PDELX)+1
-  ILO(JLEN)=MIN(MAX(ILO(JLEN),KDLUN),KDLUX)
   KLONN(JLEN)=ILO(JLEN)-1
   KLON(JLEN)=ILO(JLEN)-1
   KLOS(JLEN)=ILO(JLEN)-1
@@ -195,7 +190,7 @@ DO JLEN = 1,KLEN
 
   IF (LDML) THEN 
     ZDLO_4=PLON(JLEN)/PDELX+ 1.0_JPRB-REAL(ILO(JLEN)-1,JPRB)
-    !! ky: or maybe this?: ZDLO_4=PLON(JLEN)/PDELX+ 1.0_JPRB-REAL(MAX(ILO(JLEN)-1,KDLUN),JPRB)
+    !! ky: or maybe this?: ZDLO_4=PLON(JLEN)/PDELX+ 1.0_JPRB-REAL(ILO(JLEN)-1,JPRB)
     PDLO(JLEN,1,2)=ZDLO_1
     PDLO(JLEN,2,2)=ZDLO_1
     PDLO(JLEN,1,3)=ZDLO_4

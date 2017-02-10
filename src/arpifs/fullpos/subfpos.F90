@@ -56,6 +56,7 @@ SUBROUTINE SUBFPOS(YDGEOMETRY,KMDLRESOL)
 !      R. El Khatib : 01-Mar-2012 LFPOS => NFPOS
 !      R. El Khatib  24-Jul-2012 move out geometry setup + modularization of distribution
 !      R. El Khatib  31-Jul-2012 Setup spectral transforms
+!      R. El Khatib 27-Jul-2016 dynamic computation of halo width for interpolations over C+I+E
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -73,6 +74,7 @@ TYPE(GEOMETRY), INTENT(INOUT)  :: YDGEOMETRY
 INTEGER(KIND=JPIM), INTENT(IN) :: KMDLRESOL
 
 CHARACTER (LEN = 35) ::  CLINE=' '
+INTEGER(KIND=JPIM) :: IFPWIDE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -124,7 +126,7 @@ CALL GSTATS(2001,0)
 !           -----------------------------------
 
   WRITE(NULOUT,*) ' == Full-Pos : setup horizontal distribution == ',CLINE
-  CALL SUFPDISTRIB(YDGEOMETRY)
+  CALL SUFPDISTRIB(YDGEOMETRY,IFPWIDE)
 
 
 !*       5. SETUP HORIZONTAL WEIGHTS (STD)
@@ -137,7 +139,7 @@ CALL GSTATS(2001,0)
 !           ----------------------
 
   WRITE(NULOUT,*) ' == Full-Pos : setup halo for horizontal interpolations == ',CLINE
-  CALL SUFPWIDE(YDGEOMETRY)
+  CALL SUFPWIDE(YDGEOMETRY,IFPWIDE)
 
 !*       7. INITIALIZE SPECTRAL FILTERS
 !           ---------------------------

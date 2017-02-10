@@ -1,6 +1,6 @@
 !     ######spl
-     SUBROUTINE SEDIM_DUST(KKL,PTHT,PDTMONITOR,&
-                       PRHODREF,PPABST,PDZZ,PSVT)
+     SUBROUTINE SEDIM_DUST(PTHT,PDTMONITOR,&
+                       PRHODREF,PPABST,PZZ,PSVT)
      USE PARKIND1, ONLY : JPRB
      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!   #######################################
@@ -19,6 +19,8 @@
 !!   MODIFICATIONS
 !!    -------------
 !!   Original
+!!    M. Mokhtari & A. Ambar 09/2016: return to the old version compatible with
+!!                                    arome and aladin version
 !!
 ! Entry variables:
 !
@@ -45,10 +47,9 @@ IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
 !
-INTEGER,INTENT(IN) :: KKL    ! 1: MNH vertical levels -1: ARPEGE levels
 REAL,  INTENT(IN) :: PDTMONITOR
 REAL,  DIMENSION(:,:,:,:),  INTENT(INOUT)    :: PSVT  !scalar variable 
-REAL,  DIMENSION(:,:,:),    INTENT(IN)    :: PTHT,PRHODREF, PDZZ
+REAL,  DIMENSION(:,:,:),    INTENT(IN)    :: PTHT,PRHODREF, PZZ
 REAL,  DIMENSION(:,:,:),    INTENT(IN)    :: PPABST
 !
 !*      0.2    declarations of local variables
@@ -62,7 +63,7 @@ REAL,    DIMENSION(NMODE_DST)   :: ZINIRADIUS
 REAL :: ZRGMIN, ZSIGMIN
 REAL,  DIMENSION(SIZE(PSVT,1),SIZE(PSVT,2),SIZE(PSVT,3),NMODE_DST)   :: ZRG, ZSIG
 REAL,  DIMENSION(SIZE(PSVT,1),SIZE(PSVT,2),SIZE(PSVT,3),3*NMODE_DST) :: ZPM, ZPMOLD
-REAL,  DIMENSION(SIZE(PSVT,1),SIZE(PSVT,2),0:SIZE(PSVT,3)+1,3*NMODE_DST) :: ZFLUXSED, ZFLUXMAX
+REAL,  DIMENSION(SIZE(PSVT,1),SIZE(PSVT,2),SIZE(PSVT,3)+1,3*NMODE_DST) :: ZFLUXSED, ZFLUXMAX
 REAL,  DIMENSION(SIZE(PSVT,1),SIZE(PSVT,2),SIZE(PSVT,3)) :: ZH,ZMU, ZW, ZVSNUMMAX
 REAL,  DIMENSION(SIZE(PSVT,1),SIZE(PSVT,2),SIZE(PSVT,3),3*NMODE_DST) :: ZVGK, ZDPK
 REAL,  DIMENSION(SIZE(PSVT,1),SIZE(PSVT,2),SIZE(PSVT,3),NMODE_DST)   :: ZVG
@@ -139,7 +140,7 @@ ZH=9999.
 ZVSNUMMAX(:,:,:)   = 0.
 
 DO JK=1,ILU
-   ZH(:,:,JK)=PDZZ(:,:,JK)
+   ZH(:,:,JK)=PZZ(:,:,JK+1)-PZZ(:,:,JK)
    ! Maximum velocity 
    ZVSNUMMAX(:,:,JK) = MIN(10. *ZH(:,:,JK) / PDTMONITOR,20.)
 ENDDO
@@ -166,14 +167,14 @@ DO JN=1,NMODE_DST*3
   DO JT=1,ISPLITA
     ZFLUXSED(:,:,1:ILU,JN)= ZVGK(:,:,1:ILU,JN)* ZPM(:,:,1:ILU,JN)
     DO JK=1,ILU
-      ZW(:,:,JK)  = ZTSPLITR /PDZZ(:,:,JK)
+      ZW(:,:,JK)  = ZTSPLITR /(PZZ(:,:,JK+1)-PZZ(:,:,JK))
     END DO
     !
     !
 !
     DO JK=1,ILU
       ZPM(:,:,JK,JN)= ZPM(:,:,JK,JN) + &
-                      ZW(:,:,JK)*(ZFLUXSED(:,:,JK+KKL,JN)- ZFLUXSED(:,:,JK,JN))
+                      ZW(:,:,JK)*(ZFLUXSED(:,:,JK+1,JN)- ZFLUXSED(:,:,JK,JN))
 
     END DO
   ENDDO

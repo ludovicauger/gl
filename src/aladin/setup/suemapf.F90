@@ -24,6 +24,7 @@ SUBROUTINE SUEMAPF(PGM,KRESOL)
 !       T. DALKILIC(TSMS)         27.08.2012 Externalized from SUEGEM2
 !       R. El Khatib 05-Sep-2012 Replace advection scheme criterion by the grid
 !       linearity criterion
+!       R. El Khatib 27-Jul-2016 Cleaning
 !      ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -79,13 +80,15 @@ IF (SIZE(PGM,1) /= IGPTOT) CALL ABOR1('SUEMAPF : ERROR SIZE(PGM) / IGPTOT')
 ALLOCATE(ICPL4M(0:IMSMAX))
 ALLOCATE(IESM0(0:IMSMAX))
 CALL ETRANS_INQ(KRESOL=IRESOL,KESM0=IESM0,KCPL4M=ICPL4M,LDLINEAR_GRID=LLINEAR)
-WRITE(20,*) IRESOL,LLINEAR,ISMAX,IMSMAX
 
 !      1.Original map factor
 !      ---------------------
 
 ALLOCATE(ZORIG(IGPTOT,1,1))
 ZORIG(:,1,1)=PGM(:)
+ZAVE(1)=0._JPRB
+ZMIN(1)=0._JPRB
+ZMAX(1)=0._JPRB
 CALL EGPNORM_TRANS(KRESOL=IRESOL,PGP=ZORIG,KPROMA=IGPTOT,PAVE=ZAVE,PMIN=ZMIN, &
  & PMAX=ZMAX,LDAVE_ONLY=.FALSE.,KFIELDS=1)
 WRITE (NULOUT,*) ' '

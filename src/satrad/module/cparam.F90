@@ -14,6 +14,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
   ! Version      Date        Comment
   ! 1            01/05/2000  Original code. .
   ! 2            21/08/2000  jpnssv increased from 1 to 6. Stephen English.
+  !              R. El Khatib 12-Aug-2016 cleaning
   !
   ! Code description:
   ! Language:              Fortran 90.
@@ -37,11 +38,6 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
   INTEGER(KIND=JPIM), PARAMETER :: jpnsav =  5       ! No. of surface air variables
   INTEGER(KIND=JPIM), PARAMETER :: jpnssv =  6       ! No. of skin variables
   INTEGER(KIND=JPIM), PARAMETER :: jpncv  =  2       ! No. of cloud variables
-#ifdef NECSX
-  INTEGER(KIND=JPIM), PARAMETER :: jppf   =  256     ! Max no. profiles
-#else
-  INTEGER(KIND=JPIM), PARAMETER :: jppf   =  8       ! Max no. profiles
-#endif
 ! INTEGER_M, PARAMETER :: jpch   = 47       ! Max. no. of tovs channels
   INTEGER(KIND=JPIM), PARAMETER :: jpch   = 8461     ! Max. no. of tovs channels
   INTEGER(KIND=JPIM), PARAMETER :: jphir  = 20       ! Max. no. of hirs channels
@@ -57,7 +53,6 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 ! INTEGER_M, PARAMETER :: jpchus = 228      ! Max. no. of channels used tovs
   INTEGER(KIND=JPIM), PARAMETER :: jpchus = 8461      ! Max. no. of channels used tovs
 ! INTEGER_M, PARAMETER :: jpchus = 47       ! Max. no. of channels used tovs
-  INTEGER(KIND=JPIM), PARAMETER :: jpchpf = jppf*jpchus ! Max no. of profs * chans used
   INTEGER(KIND=JPIM), PARAMETER :: jpcofm = 15       ! Mixed gas coeffs (max
   INTEGER(KIND=JPIM), PARAMETER :: jpcofw = 15       ! Water vapour coeffs (max
   INTEGER(KIND=JPIM), PARAMETER :: jpcofo = 15       ! Ozone coeffs
@@ -85,7 +80,6 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
   INTEGER(KIND=JPIM) :: njpnsav     ! No. of surface air variables
   INTEGER(KIND=JPIM) :: njpnssv     ! No. of skin variables
   INTEGER(KIND=JPIM) :: njpncv      ! No. of cloud variables
-  INTEGER(KIND=JPIM) :: njppf       ! Max no. profiles
   INTEGER(KIND=JPIM) :: njpch       ! Max. no. of tovs channels 
   INTEGER(KIND=JPIM) :: njphir      ! Max. no. of hirs channels
   INTEGER(KIND=JPIM) :: njpmsu      ! Max. no. of msu channels

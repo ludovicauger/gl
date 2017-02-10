@@ -78,7 +78,6 @@ USE PTRSLB1     , ONLY : TPTRSLB1
 USE PTRSLB2     , ONLY : TPTRSLB2
 USE PTRSLB15    , ONLY : TPTRSLB15
 USE YOMPRAD     , ONLY : RADIATION_GRID_STRUCT
-USE YOMCSGEOM   , ONLY : TCSGEOM
 USE YOMGSGEOM   , ONLY : TGSGEOM
 USE YOERDI      , ONLY : TERDI
 USE YOMCFU      , ONLY : TCFU
@@ -548,6 +547,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suphy.intfb.h"
 #include "surand1.intfb.h"
 #include "surip.intfb.h"
+#include "suoph.intfb.h"
+#include "sufa.intfb.h"
 #include "susavtend.intfb.h"
 #include "susc2b.intfb.h"
 #include "suspvariables.intfb.h"
@@ -594,6 +595,14 @@ CALL SU0PHY(NULOUT)
 !*    Initialize YOMRIP variables
 WRITE(NULOUT,*) '------ Set up YOMRIP variables ',CLINE
 CALL SURIP(YDGEOMETRY%YRDIM)
+
+!*    Initialize file handling
+WRITE(NULOUT,*) '---- Set up files handling, FA --',CLINE
+CALL SUOPH(YDGEOMETRY)
+
+!*    Initialize Arpege field names and GRIB packing options
+WRITE(NULOUT,*) '--- Set up GRIB packing options ---',CLINE
+CALL SUFA
 
 !*    Initialize number of fields dimensions (part 2)
 WRITE(NULOUT,*) '------ Set up number of fields dimensions, part 1  ------',CLINE
@@ -707,8 +716,6 @@ SUBROUTINE MODEL_DELETE(SELF)
 
 USE PARKIND1 , ONLY : JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCSGEOM, ONLY : DEALLO_TCSGEOM, DEALLO_TCSGEOM_NB
-USE YOMGSGEOM, ONLY : DEALLO_TGSGEOM, DEALLO_TGSGEOM_NB
 IMPLICIT NONE
 
 TYPE(MODEL), INTENT(INOUT) :: SELF

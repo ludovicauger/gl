@@ -502,6 +502,7 @@ END FUNCTION VEG_HEIGHT_FROM_LAI_2D
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    25/03/99
+!!      P. Marguinaud (Oct 2016) : Port to single precision
 !!      
 !-------------------------------------------------------------------------------
 !
@@ -543,9 +544,11 @@ IF (LHOOK) CALL DR_HOOK('MODI_VEG_HEIGHT_FROM_LAI:VEG_HEIGHT_FROM_LAI_PATCH',0,Z
 !
 PH_VEG(:) = XUNDEF
 !
+IF (ANY (PLAI(:)/= XUNDEF)) THEN
 WHERE (PLAI(:)/= XUNDEF)
   ZALLEN_H(:) = EXP((PLAI(:)-3.5)/(1.3))
 END WHERE
+ENDIF
 !
 !
 IF (PVEGTYPE(NVT_PARK)>0.) PH_VEG(NVT_PARK) = PLAI(NVT_PARK) / 6.          ! irr. grasslands

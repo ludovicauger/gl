@@ -66,6 +66,7 @@ SUBROUTINE SU0YOMA(YDGEOMETRY,YDSURF)
 !      W. Deconinck (Feb 2015): Introduce Atlas framework
 !      R. El Khatib : 01-Dec-2014 move up sutim
 !      K. Yessad (Oct 2015): move SU0PHY+SUTRAJP+SUNUD just after SUGEOMETRY.
+!      R. El Khatib 17-Aug-2016 move suoph up from su0yomb to su0yoma and move down sufa
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -139,6 +140,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sujfh.intfb.h"
 #include "su_surf_flds.intfb.h"
 #include "sucst_ifsaux.h"
+#include "suoph.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -256,10 +258,6 @@ CALL SUMP0(NULOUT,NULNAM)
 WRITE(NULOUT,*) '---- Set up variational assimilation ',CLINE
 CALL SUVAR(NULOUT)
 
-!*    Initialize GRIB packing options
-WRITE(NULOUT,*) '--- Set up GRIB packing options ---',CLINE
-CALL SUFA
-
 !*    Initialize model time (YOMRIP0)
 WRITE(NULOUT,*) '------ Set up model time (YOMRIP0) --',CLINE
 CALL SURIP0(NULOUT)
@@ -327,6 +325,14 @@ CALL SUDIM_TRAJ(YDGEOMETRY%YRDIM)
 WRITE(NULOUT,*) '------ Set up YOMRIP variables ',CLINE
 CALL SURIP(YDGEOMETRY%YRDIM)
 
+!*    Initialize file handling
+WRITE(NULOUT,*) '---- Set up files handling, FA --',CLINE
+CALL SUOPH(YDGEOMETRY)
+
+!*    Initialize Arpege field names and GRIB packing options
+WRITE(NULOUT,*) '--- Set up GRIB packing options ---',CLINE
+CALL SUFA
+
 !*    Initialize full post processing (scientif. and techn. options)
 WRITE(NULOUT,*) '------ Set up F-post processing options ',CLINE
 CALL SUFPC(YDGEOMETRY,' ')
@@ -347,7 +353,7 @@ CALL SUGFL(YDGEOMETRY%YRDIMV)
 WRITE(NULOUT,*) '---- Set up for surface grid-point fields ----',CLINE
 CALL SU_SURF_FLDS(YDGEOMETRY%YRDIMV,YDSURF)
 
-!*    Initialize Arpege field names and descriptors
+!*    Initialize Fullpos field names and descriptors
 WRITE(NULOUT,*) '--- Set up Arpege file descriptors ',CLINE
 CALL SUAFN(YDGEOMETRY%YRDIMV)
 

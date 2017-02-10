@@ -115,7 +115,7 @@ IOMASTER=1 ! notice : it is hard-coded to 1 inside (e)gpnorm_trans
 
 IFIELDS=SIZE(ZAVEG,DIM=2)
 
-IF (.FALSE.) THEN ! to be tested later
+IF (.FALSE.) THEN ! for tests
 CALL UPDTRANS(NFPRESOL(1),LLETRANS)
 LLAVE_ONLY=.FALSE.
 IF (LLETRANS) THEN

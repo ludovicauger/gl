@@ -82,6 +82,7 @@ SUBROUTINE SUCT0(KULOUT)
 !   R. El Khatib : 06-Mar-2015 script name for pp server and real time LAM coupling in namelist
 !      R. El Khatib 08-Dec-2015 Interoperability GRIB2 vs FA
 !   R. El Khatib 07-Mar-2016 Pruning of ISP
+!      R. El Khatib : 23-Aug-2016 more interoperability
 ! End Modifications
 !      ----------------------------------------------------------------
 
@@ -524,7 +525,6 @@ NUNDEFLD=-99999999
 
 IF (LECMWF) THEN
   LFDBOP=.TRUE.
-  LGRBOP=.TRUE.
   LFBDAP=.FALSE.
   LARPEGEF=.FALSE.
   LARPEGEF_TRAJHR=.FALSE.
@@ -534,7 +534,6 @@ IF (LECMWF) THEN
   LARPEGEF_RDGP_TRAJBG=.FALSE.
 ELSE
   LFDBOP=.FALSE.
-  LGRBOP=.FALSE.
   LFBDAP=.TRUE.
   LARPEGEF=.TRUE.
   LARPEGEF_TRAJHR=.TRUE.
@@ -616,7 +615,7 @@ IF (LOBSC1) LSIMOB=.FALSE.
 IF (LSIMOB) NCNTVAR=1
 IF (NCONF == 801 .AND. LBACKG) NCNTVAR=2
 IF (NPRINTLEV > 0) LOPDIS = .TRUE.
-IF (NCONF == 701 .OR. NCONF == 903) LSPRT = .FALSE.
+IF (NCONF == 701) LSPRT = .FALSE.
 
 IF (NCONF == 131) THEN
   LOBSREF = .TRUE.
@@ -723,10 +722,6 @@ IF (NCONF /= 131) L4DVAR=.FALSE.
 
 !     3.2 File kind or content
 
-IF (LFDBOP) THEN
-  LGRBOP=.TRUE.
-ENDIF
-
 IF (NGRIBFILE == 1) THEN
   LARPEGEF_TRAJHR=.FALSE.
   LARPEGEF_TRAJBG=.FALSE.
@@ -756,7 +751,7 @@ IF (.NOT.LECMWF.AND.NFPOS==0) THEN
 ENDIF
 
 ! * Restricted usage of Fullpos by ECMWF :
-LECFPOS=LECMWF.AND.(NFPOS /= 0)
+LECFPOS=LECMWF.AND.(NFPOS /= 0).AND..NOT.LARPEGEF
 
 !     3.4 Transmission coefficients treatment
 
@@ -870,7 +865,7 @@ WRITE(KULOUT,*) ' NDHFDTS = ',NDHFDTS(0),(NDHFDTS(J),J=1,ABS(NDHFDTS(0)))
 WRITE(KULOUT,*) ' NMASSCONS = ',NMASSCONS(0),(NMASSCONS(J),J=1,ABS(NMASSCONS(0)))  
 
 WRITE(KULOUT,*) '* SUCT0: File kind or content.'
-WRITE(UNIT=KULOUT,FMT='('' LFDBOP = '',L2,'' LGRBOP = '',L2,'' LFBDAP = '',L2)') LFDBOP,LGRBOP,LFBDAP  
+WRITE(UNIT=KULOUT,FMT='('' LFDBOP = '',L2,'' LFBDAP = '',L2)') LFDBOP,LFBDAP  
 WRITE(UNIT=KULOUT,FMT='('' LGRIB_API = '',L2)') LGRIB_API
 WRITE(UNIT=KULOUT,FMT='('' LARPEGEF = '',L2)') LARPEGEF
 WRITE(UNIT=KULOUT,FMT='('' LARPEGEF_TRAJHR = '',L2)') LARPEGEF_TRAJHR

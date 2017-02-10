@@ -11,15 +11,14 @@ SUBROUTINE DUSTFLUX_GET_MB(     &
        ,PSFDST                  &  !O [kg/m2/sec] Vertical dust flux
        ,KSIZE                   &  !I [nbr] number of points for calculation
        )
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 USE MODE_DSTMBLUTL                     !Dust mobilization subroutines
 USE MODD_DST_SURF, ONLY :  CVERMOD
 USE MODD_DSTMBL, ONLY : XFLX_MSS_FDG_FCTM, NTEX, NMODE, NDP, NBIN, XCST_SLT, &
                         XDMT_SLT_OPT
 USE MODD_CSTS, only: XPI
-!
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -254,4 +253,5 @@ DO IS = 1,NBIN
   ENDDO
 ENDDO
 !
+IF (LHOOK) CALL DR_HOOK('DUSTFLUX_GET_MB',1,ZHOOK_HANDLE)
 END SUBROUTINE DUSTFLUX_GET_MB 

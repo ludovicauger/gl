@@ -55,7 +55,7 @@ SUBROUTINE MTS_PHYS(YDDIMV,KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF
   !   K. Yessad (July 2014): Move some variables.
   !   12-Sep-2014   V. Guidard    Add GOES-13 & 15 & MTSAT-2 + bugfix
   !   C. Lupu (Nov 2014) : Error checking (no more hardcoding)
-
+  !   R. El Khatib 12-Aug-2016 optimization
   !-------------------------------------------------
   
   
@@ -417,9 +417,11 @@ ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG, &
         ENDDO
 
         IMXCHPF=ICHANMAX(JSERIES)*ILONLOC
+        IF (JJPACK == 1 .OR.(JJPACK == IPACK .AND. ILONFIN /= NJPPF)) THEN
         CALL RTTOV_EC_ALLOC(IFAIL, JSERIES, IMXCHPF, ILONLOC, IRT_LEVELS + JTOPLEVELS, &
          &    EC_OPTS, 1_JPIM)
         IF (IFAIL /= 0) CALL ABOR1('MTS_PHYS: PROBLEM IN RTTOV_EC_ALLOC 1')
+        ENDIF
 
 
         ! *    Temperature, WV and O3 and cloud properties
@@ -575,9 +577,12 @@ ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG, &
 
         ! *    Deallocate arrays
         ! *    ----------------------
+
+        IF (JJPACK == IPACK .OR.(JJPACK == IPACK-1 .AND. ILONFIN /= NJPPF)) THEN
         CALL RTTOV_EC_ALLOC(IFAIL, JSERIES, IMXCHPF, ILONLOC, IRT_LEVELS + JTOPLEVELS, &
           &    EC_OPTS, 0_JPIM)
         IF (IFAIL /= 0) CALL ABOR1('MTS_PHYS: PROBLEM IN RTTOV_EC_ALLOC 0')
+        ENDIF
 
         IDONE=IDONE+ILONLOC
 

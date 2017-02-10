@@ -30,7 +30,7 @@ IMPLICIT NONE
 TYPE(LFICOM) :: LFI
 INTEGER (KIND=JPLIKB) KREP, KRANG, KLONG, KRGPIM 
 INTEGER (KIND=JPLIKB) KPOSEX, KRETIN
-INTEGER (KIND=JPDBLE)  KTAB (KLONG), IFOURT (LFI%JPLARX)
+INTEGER (KIND=JPLIKB)  KTAB (KLONG), IFOURT (LFI%JPLARX)
 INTEGER (KIND=JPLIKB) INUCPL (LFI%JPNPDF), INAPHY 
 INTEGER (KIND=JPLIKB) INUMER, ILARPH 
 INTEGER (KIND=JPLIKB) IPODEB, IPOFIN
@@ -621,7 +621,7 @@ IMPLICIT NONE
 INTEGER (KIND=JPLIKB)  KREP                                   !   OUT
 INTEGER (KIND=JPLIKB)  KRANG                                  ! IN   
 INTEGER (KIND=JPLIKB)  KLONG                                  ! IN   
-INTEGER (KIND=JPDBLE)  KTAB       (KLONG)                     ! IN   
+INTEGER (KIND=JPLIKB)  KTAB       (KLONG)                     ! IN   
 INTEGER (KIND=JPLIKB)  KRGPIM                                 ! IN   
 INTEGER (KIND=JPLIKB)  KPOSEX                                 ! IN   
 INTEGER (KIND=JPLIKB)  KRETIN                                 !   OUT
@@ -645,7 +645,7 @@ IMPLICIT NONE
 INTEGER (KIND=JPLIKM)  KREP                                   !   OUT
 INTEGER (KIND=JPLIKM)  KRANG                                  ! IN   
 INTEGER (KIND=JPLIKM)  KLONG                                  ! IN   
-INTEGER (KIND=JPDBLE)  KTAB       (KLONG)                     ! IN   
+INTEGER (KIND=JPLIKB)  KTAB       (KLONG)                     ! IN   
 INTEGER (KIND=JPLIKM)  KRGPIM                                 ! IN   
 INTEGER (KIND=JPLIKM)  KPOSEX                                 ! IN   
 INTEGER (KIND=JPLIKM)  KRETIN                                 !   OUT
@@ -669,7 +669,7 @@ TYPE (LFICOM)          LFI                                    ! INOUT
 INTEGER (KIND=JPLIKM)  KREP                                   !   OUT
 INTEGER (KIND=JPLIKM)  KRANG                                  ! IN   
 INTEGER (KIND=JPLIKM)  KLONG                                  ! IN   
-INTEGER (KIND=JPDBLE)  KTAB       (KLONG)                     ! IN   
+INTEGER (KIND=JPLIKB)  KTAB       (KLONG)                     ! IN   
 INTEGER (KIND=JPLIKM)  KRGPIM                                 ! IN   
 INTEGER (KIND=JPLIKM)  KPOSEX                                 ! IN   
 INTEGER (KIND=JPLIKM)  KRETIN                                 !   OUT
@@ -698,7 +698,7 @@ END SUBROUTINE LFILED_MT
 
 !INTF KREP            OUT                                                              
 !INTF KRANG         IN                                                                 
-!INTF KTAB          IN    DIMS=KLONG                     KIND=JPDBLE                   
+!INTF KTAB          IN    DIMS=KLONG                     KIND=JPLIKB                   
 !INTF KLONG         IN                                                                 
 !INTF KRGPIM        IN                                                                 
 !INTF KPOSEX        IN                                                                 

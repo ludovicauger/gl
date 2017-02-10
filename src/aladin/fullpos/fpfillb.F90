@@ -46,6 +46,7 @@ SUBROUTINE FPFILLB(KST,KND,PGIN,KCOD,PCLI,PAUX,CDCONF,KFIELDS,POUT)
 !      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
 !      R. El Khatib 04-Nov-2015 Bugfix for Tx, Tn
+!      R. El Khatib 09-Sep-2016 Allow NFPCLI=2 again for interoperability
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -299,7 +300,7 @@ CASE ('G','P') ! Fill row with fields from physics
     ENDIF
 
     IF (IC == GFP_ST%ICOD .OR. IC == GFP_SST%ICOD) THEN
-      IF (IANO == 0 .OR. NFPCLI <= 1) THEN
+      IF (IANO == 0 .OR. NFPCLI <= 2) THEN
 !         Biperiodicization of Ts
         DO JI=KST,KND
           POUT(JI,JF)=PGIN(JI,JF)
@@ -320,7 +321,7 @@ CASE ('G','P') ! Fill row with fields from physics
         DO JI=KST,KND
           POUT(JI,JF)=PGIN(JI,JF)
         ENDDO
-      ELSEIF (NFPCLI <= 1) THEN
+      ELSEIF (NFPCLI <= 2) THEN
 !         Biperiodicization of Tp-Ts
         IF (LLTS0) THEN
           DO JI=KST,KND
@@ -359,7 +360,7 @@ CASE ('G','P') ! Fill row with fields from physics
         ELSE
           ZWSMX(KST:KND)=WSXI
         ENDIF
-        IF (NFPCLI <= 1) THEN
+        IF (NFPCLI <= 2) THEN
 !           Biperiodicization of Ws/Wsmax
           DO JI=KST,KND
             POUT(JI,JF)=PGIN(JI,JF)/ZWSMX(JI)
@@ -419,7 +420,7 @@ CASE ('G','P') ! Fill row with fields from physics
         ELSE
           ZWPMX(KST:KND)=WDXI
         ENDIF
-        IF (NFPCLI <= 1) THEN
+        IF (NFPCLI <= 2) THEN
 !           Biperiodicization of Wp/Wpmax
           DO JI=KST,KND
             POUT(JI,JF)=PGIN(JI,JF)/ZWPMX(JI)
@@ -460,7 +461,7 @@ CASE ('G','P') ! Fill row with fields from physics
         ENDDO
       ENDIF
     ELSEIF(IC == GFP_SD%ICOD) THEN
-      IF (IANO == 0 .OR. NFPCLI <= 1) THEN
+      IF (IANO == 0 .OR. NFPCLI <= 2) THEN
 !         Biperiodicization of absolute snow depth
         DO JI=KST,KND
           POUT(JI,JF)=PGIN(JI,JF)

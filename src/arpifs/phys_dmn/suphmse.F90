@@ -56,6 +56,8 @@ SUBROUTINE SUPHMSE(YDGEOMETRY,KULOUT)
 !        M. Jerczynski : Jun 2011 some cleaning to meet norms
 !        P. Marguinaud : Jul-2011 Fix KSURFEXCTL option and add more parameters to NAMPHMSE
 !        K. Yessad (July 2014): Move some variables.
+!        2016-09, M. Mokhtari & A. Ambar: call for the routine
+!                                         aroini_wet_dep.F90
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -96,6 +98,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "aroini_mnhc.h"
 #include "aroini_nsv.h"
 #include "suphmse_surface.h"
+#include "aroini_wet_dep.h"
+#include "aroini_frommpa.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUPHMSE',0,ZHOOK_HANDLE)

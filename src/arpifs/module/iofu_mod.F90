@@ -11,6 +11,7 @@ MODULE IOFU_MOD
 !  T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !  P.Marguinaud : 10/10/2013 : Cleaning
 !  P.Marguinaud : 10/10/2014 : Add read capability
+!  P.Marguinaud : 04-10-2016 : Port to single precision
 ! End Modifications
 ! ---------------------------------------------------------------------
 
@@ -110,6 +111,7 @@ USE YOMCT0   , ONLY : LRPLANE
 USE YOMGFUB  , ONLY : GFUBUF
 USE YOMOPH0  , ONLY : CNMCA
 USE YOMFA    , ONLY : NVGRIB, NBITPG
+USE FA_MOD   , ONLY : JPPRCM
 
 IMPLICIT NONE
 
@@ -149,7 +151,7 @@ DO JF=1,YRCFU%NTYPCFU
     IFLD = IFLD + 1
     IF (ASSOCIATED (YLFLDSC)) THEN
       YLFLDSC(IFCUR)%NFLSZ  = YDGEOMETRY%YRGEM%NGPTOTG
-      YLFLDSC(IFCUR)%NSIZPK = YDGEOMETRY%YRGEM%NGPTOTG+IPFAOVSZ
+      YLFLDSC(IFCUR)%NSIZPK = YDGEOMETRY%YRGEM%NGPTOTG + JPPRCM * IPFAOVSZ
       YLFLDSC(IFCUR)%CPREF  = YRCFU%TYPE_CFU(JF)%CLPREF(JL)
       YLFLDSC(IFCUR)%ILEVG  = YRCFU%TYPE_CFU(JF)%INUMLEV(JL)
       YLFLDSC(IFCUR)%CSUFF  = YRCFU%TYPE_CFU(JF)%CLSUFF

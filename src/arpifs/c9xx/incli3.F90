@@ -555,14 +555,7 @@ DEALLOCATE ( ZALB )
 !     5. WRITING.
 !        --------
 
-!     5.1 Duplication of the ARPEGE files.
-
-DO JMOIS=1,12
-  WRITE(UNIT=CLSHELL,FMT='(''cp Const.Clim Const.Clim.'',I2.2)') JMOIS
-  CALL SYSTEM (CLSHELL)
-ENDDO
-
-!     5.2 Name of records
+!     5.1 Name of records
 
 DO JCS=1,IPNF-3
   INIVL(JCS)=1
@@ -602,7 +595,7 @@ DO JCS=IPNF-2,IPNF
   INIVL(JCS)=0
 ENDDO
 
-!     5.3 Final writing on ARPEGE files as results.
+!     5.2 Final writing on ARPEGE files as results.
 
 !  Effective number of fields
 IF (LLTYP) THEN
@@ -649,3 +642,4 @@ END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('INCLI3',1,ZHOOK_HANDLE)
 END SUBROUTINE INCLI3
+

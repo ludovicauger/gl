@@ -58,14 +58,15 @@ SUBROUTINE FPOSHOR(PBUF1,CDCONF,PFP)
 !      R. El Khatib  24-Jul-2012 LFPDISTRIB replaced by NFPDISTRIB
 !      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
 !      P.Marguinaud 01-Oct-2014 PREP fields interpolations
+!      R. El Khatib 04-Aug-2016 protection for Boyd biperiodicization
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMFPSC2 , ONLY : NFPBLOCS_DEP,NFPROMA_DEP,NFPSTART_DEP,NFPEND_DEP
+USE YOMFPSC2 , ONLY : NFPBLOCS_DEP,NFPROMA_DEP,NFPSTART_DEP,NFPEND_DEP,NFPBLOFF_DEP
 USE YOMRFPDS , ONLY : NRFPOS
-USE YOMFPC   , ONLY : NFPCLI   ,NFPINPHY, NFPSFXINT
+USE YOMFPC   , ONLY : NFPCLI   ,NFPINPHY, NFPSFXINT, NFPBOYD
 USE PTRFPB2  , ONLY : NFPVT0
 USE YOMFPG   , ONLY : LFPOSHOR
 USE YOMFPDIM , ONLY : NFPBFIN  ,NFPBFOUT
@@ -165,7 +166,7 @@ DO JBLOC=1,NFPBLOCS_DEP
   IST =NFPSTART_DEP(JBLOC)
   IEND=NFPEND_DEP(JBLOC)
 
-  CALL FPSCAW(NFPROMA_DEP,IST,IEND,IL1,JBLOC)  
+  CALL FPSCAW(NFPROMA_DEP,IST,IEND,NFPBLOFF_DEP(JBLOC),IL1)  
   IF (NFPSFXINT > 0) THEN
     CALL FPSCAX(NFPROMA_DEP,IST,IEND,IS1,JBLOC)  
   ENDIF
@@ -183,6 +184,15 @@ DO JBLOC=1,NFPBLOCS_DEP
     ENDIF
 
   ELSE
+
+    IF (NFPBOYD /= 0) THEN
+      ! Initialize non-interpolated fields to avoid computation on NaN values during biperiodicization : 
+      DO JFLD=1,NFPBFOUT
+        IF (LLCLI(JFLD).OR.LLNIL(JFLD)) THEN
+          PFP(IST:IEND,JFLD,JBLOC)=0._JPRB
+        ENDIF
+      ENDDO
+    ENDIF
 
     ! Compute pronostic fields : 
     IF (LFPOSHOR) THEN

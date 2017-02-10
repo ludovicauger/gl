@@ -51,11 +51,12 @@ SUBROUTINE SUMP0(KULOUT,KULNAM)
 !      K. Yessad (July 2013): minor modifications in printings (printing and setup in the same routine).
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      K. Yessad (July 2014): Move some variables.
+!      R. El Khatib  15-Sep-2016 Setup of NOUTTYPE
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM , JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : NCONF, LFDBOP, LALLOPR, LWRTCFOU, LECMWF, LELAM
+USE YOMCT0   , ONLY : NCONF, LFDBOP, LALLOPR, LWRTCFOU, LECMWF, LELAM, LARPEGEF
 USE YOMMP0   , ONLY : NPROC, LSPLIT, LSPLITOUT, NWRTOUT, NSTRIN, NSTROUT, &
  & NFLDIN, NSLPAD, NOUTTYPE, LEQ_REGIONS, NCOMBFLEN, &
  & LSYNC_SLCOM, LSYNC_TRANS, M_BARRINC_DIWRGRID, L_GATHERV_WRGP, LSLDEBUG, &
@@ -122,7 +123,11 @@ ELSE
 ENDIF
 LPPTSF=.TRUE.
 NSLPAD=0
-NOUTTYPE=-1
+IF (LARPEGEF) THEN
+  NOUTTYPE=1
+ELSE
+  NOUTTYPE=-1
+ENDIF
 NFLDIN=0
 IF ( LECMWF ) THEN
   NSTRIN=1

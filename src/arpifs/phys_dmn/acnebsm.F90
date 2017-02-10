@@ -100,9 +100,10 @@ SUBROUTINE ACNEBSM ( KIDIA, KFDIA, KLON, KTDIA, KLEV,&
 !     2012-02-22, R. Brozkova : Cleaning obsolet options (LNSMLIS, LAUTONEB)
 !     2012-12-12, F. Bouyssel : Limitation on PNEBS as done before
 !     T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!     2016-10-04, P. Marguinaud : Port to single precision
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRB      ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST    , ONLY : RD   , RV   , RTT  , RDT  ,&
@@ -197,7 +198,11 @@ ENDIF
 !          COMPUTATION OF CONDENSATION - EVAPORATION AND CLOUDINESS
 !          FROM SMITH (QJRMS, 1990).
 
-ZEPS1=1.E-12_JPRB
+IF (JPRB == JPRD) THEN
+  ZEPS1=1.E-12_JPRB
+ELSE
+  ZEPS1=1.E-06_JPRB
+ENDIF
 ZSQRT6 = SQRT(6._JPRB)
 ZRDSRV = RD / RV
 

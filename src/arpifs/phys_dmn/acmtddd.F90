@@ -15,6 +15,7 @@ SUBROUTINE ACMTDDD( KIDIA,KFDIA,KLON,KTDIA,KLEV,KTRA,&
 &PBCC_CD_FULL,&
 ! - OUTPUT 1D .
 &KNLABD)
+!DEC$ OPTIMIZE:3
 
 !**** *ACCVIMPD * - SCHEMA DE COURANTS DESCENDANTS A FLUX DE MASSE.
 
@@ -153,7 +154,7 @@ SUBROUTINE ACMTDDD( KIDIA,KFDIA,KLON,KTDIA,KLEV,KTRA,&
 !        10-08, correction vit verticale conv - J.F. GUEREMY
 !        14-04, tracer transport - D. SAINT-MARTIN
 !        15-09, BUGFIX-J.F Guérémy
-
+!      R. El Khatib 12-Aug-2016 optimization by directive
 ! -----------------------------------------------------------------------
 
 USE PARKIND1, ONLY : JPIM, JPRB

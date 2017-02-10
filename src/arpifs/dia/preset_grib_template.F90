@@ -3,6 +3,7 @@ SUBROUTINE PRESET_GRIB_TEMPLATE(YDGEOMETRY,CDTYPE)
 ! No heading title ??
 !      R. El Khatib : 01-Mar-2012 LFPOS => NFPOS + NFPRESOL
 !      K. Yessad (July 2014): Move some variables.
+!      R. El Khatib : 23-Aug-2016 Interoperability
 ! ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -13,7 +14,7 @@ USE IOSTREAM_MIX, ONLY : NGRIB_HANDLE_SH, NGRIB_HANDLE_SH_ML,&
  & NGRIB_HANDLE_GG, NGRIB_HANDLE_GG2, NGRIB_HANDLE_GG_ML, NGRIB_HANDLE_BUDG
 USE GRIB_API_INTERFACE, ONLY : IGRIB_NEW_FROM_SAMPLES, IGRIB_SET_VALUE
 USE YOMCT0   , ONLY : CNMEXP, NFPOS, CFCLASS, NCYCLE,&
- & LOBSC1, CTYPE, NSTEPINI, NCONF, LECMWF
+ & LOBSC1, CTYPE, NSTEPINI, NCONF, LARPEGEF
 USE YOMCST   , ONLY : RPI
 USE YOMLUN   , ONLY : NULOUT
 USE YOMGRIB  , ONLY : NLOCGRB, NTOTENS, NENSFNB, NWINOFF, NJDIAG, NJDOMAI, NJITER, NSTREAM,&
@@ -97,7 +98,7 @@ END SELECT
 
 CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'type',CTYPE)
 
-IF(LECMWF .AND. NFPOS /= 0) THEN
+IF(.NOT.LARPEGEF .AND. NFPOS /= 0) THEN
 ! "overwrite" templates with fullpos variables.
 ! It supposes that pp data and historical data will not be written out in the
 ! same configuration, unless they are both of the same geometry.

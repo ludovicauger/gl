@@ -21,7 +21,8 @@ SAVE
 ! CFNINSH : pfn for spectral part of increment field during simulation 
 ! CFNINGG : pfn for grid point part of increment field during simulation
 ! CFNISH : pfn for initial spectral data file
-! CFNIGG : pfn for initial grid point data file
+! CFNIGG : pfn for initial surface grid point data file
+! CFNIUA : pfn for initial upper air grid point data file
 ! CFNGSH : pfn for initial point of the minimization spectral data file
 ! CFNGSHBDP : pfn for boundary pert in spectral space
 ! CFNGGG : pfn for initial point of the minimization grid point data file
@@ -72,6 +73,7 @@ CHARACTER(LEN=210):: CFNSH
 CHARACTER(LEN=16) :: CFNGG
 CHARACTER(LEN=16) :: CFNISH
 CHARACTER(LEN=16) :: CFNIGG
+CHARACTER(LEN=16) :: CFNIUA
 CHARACTER(LEN=16) :: CFNPL
 CHARACTER(LEN=16) :: CFNVAREPS
 CHARACTER(LEN=16) :: CNMCA

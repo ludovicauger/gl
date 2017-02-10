@@ -31,6 +31,7 @@
 !!
 !!    Original    09/2008
 !!    P. Samuelsson 10/2014 MEB
+!!    P. Marguinaud 10/2016 : Port to single precision
 !----------------------------------------------------------------------------
 !
 !*    0.     DECLARATION
@@ -67,6 +68,9 @@ TYPE(ISBA_GRID_t), INTENT(INOUT) :: IG
 TYPE(ISBA_t), INTENT(INOUT) :: I
 !
 INTEGER,             INTENT(IN)    :: KYEAR        ! new year
+
+INTEGER, SAVE :: IYEAR = 0
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !
@@ -82,13 +86,18 @@ INTEGER           :: ISIZE_LMEB_PATCH  ! Number of patches with MEB=true
 IF (LHOOK) CALL DR_HOOK('UPDATE_DATA_COVER',0,ZHOOK_HANDLE)
 IF (KYEAR /= DTCO%NYEAR) THEN
   DTCO%NYEAR = KYEAR
-  CALL ECOCLIMAP2_LAI(DTCO)
-  CALL INI_DATA_PARAM(DTCO%XDATA_VEGTYPE, PSURF=DTCO%XDATA_NATURE, PSURF2=DTCO%XDATA_GARDEN, &
-             PLAI=XDATA_LAI, PH_TREE=XDATA_H_TREE, PVEG_OUT=XDATA_VEG,        &
-             PGREEN=XDATA_GREEN, PZ0=XDATA_Z0, PEMIS_ECO=XDATA_EMIS_ECO,      &
-             PLAIMIN_OUT=XDATA_LAIMIN,                                        &
-             PLAIGV_OUT=XDATA_LAIGV, PZ0LITTER=XDATA_Z0LITTER,                &
-             PH_VEG=XDATA_H_VEG                                               )
+!$OMP CRITICAL
+  IF (IYEAR /= KYEAR) THEN
+    IYEAR = KYEAR
+    CALL ECOCLIMAP2_LAI(DTCO)
+    CALL INI_DATA_PARAM(DTCO%XDATA_VEGTYPE, PSURF=DTCO%XDATA_NATURE, PSURF2=DTCO%XDATA_GARDEN, &
+               PLAI=XDATA_LAI, PH_TREE=XDATA_H_TREE, PVEG_OUT=XDATA_VEG,        &
+               PGREEN=XDATA_GREEN, PZ0=XDATA_Z0, PEMIS_ECO=XDATA_EMIS_ECO,      &
+               PLAIMIN_OUT=XDATA_LAIMIN,                                        &
+               PLAIGV_OUT=XDATA_LAIGV, PZ0LITTER=XDATA_Z0LITTER,                &
+               PH_VEG=XDATA_H_VEG                                               )
+  ENDIF
+!$OMP END CRITICAL
 !
   IF (ASSOCIATED(I%LMEB_PATCH)) THEN
     ISIZE_LMEB_PATCH=COUNT(I%LMEB_PATCH(:))

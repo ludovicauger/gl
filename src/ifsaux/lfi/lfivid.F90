@@ -24,7 +24,7 @@ IMPLICIT NONE
 !
 TYPE(LFICOM) :: LFI
 INTEGER (KIND=JPLIKB) KREP, KRANG, KNUMPD, KRETIN
-INTEGER (KIND=JPDBLE)  KTAMPO (LFI%JPLARX)
+INTEGER (KIND=JPLIKB)  KTAMPO (LFI%JPLARX)
 INTEGER (KIND=JPLIKB) INUMER, ILONPD, INUMAE, IFACTM 
 INTEGER (KIND=JPLIKB) ILARPH, JD, INAPHY, IRETOU
 INTEGER (KIND=JPLIKB) INIMES, IRETIN
@@ -192,7 +192,7 @@ IMPLICIT NONE
 INTEGER (KIND=JPLIKB)  KREP                                   !   OUT
 INTEGER (KIND=JPLIKB)  KRANG                                  ! IN   
 INTEGER (KIND=JPLIKB)  KNUMPD                                 ! IN   
-INTEGER (KIND=JPDBLE)  KTAMPO     (LFI%JPLARX)                ! IN   
+INTEGER (KIND=JPLIKB)  KTAMPO     (LFI%JPLARX)                ! IN   
 INTEGER (KIND=JPLIKB)  KRETIN                                 !   OUT
 
 IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
@@ -213,7 +213,7 @@ IMPLICIT NONE
 INTEGER (KIND=JPLIKM)  KREP                                   !   OUT
 INTEGER (KIND=JPLIKM)  KRANG                                  ! IN   
 INTEGER (KIND=JPLIKM)  KNUMPD                                 ! IN   
-INTEGER (KIND=JPDBLE)  KTAMPO     (LFI%JPLARX)                ! IN   
+INTEGER (KIND=JPLIKB)  KTAMPO     (LFI%JPLARX)                ! IN   
 INTEGER (KIND=JPLIKM)  KRETIN                                 !   OUT
 
 IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
@@ -233,7 +233,7 @@ TYPE (LFICOM)          LFI                                    ! INOUT
 INTEGER (KIND=JPLIKM)  KREP                                   !   OUT
 INTEGER (KIND=JPLIKM)  KRANG                                  ! IN   
 INTEGER (KIND=JPLIKM)  KNUMPD                                 ! IN   
-INTEGER (KIND=JPDBLE)  KTAMPO     (LFI%JPLARX)                ! IN   
+INTEGER (KIND=JPLIKB)  KTAMPO     (LFI%JPLARX)                ! IN   
 INTEGER (KIND=JPLIKM)  KRETIN                                 !   OUT
 ! Local integers
 INTEGER (KIND=JPLIKB)  IREP                                   !   OUT
@@ -256,5 +256,5 @@ END SUBROUTINE LFIVID_MT
 !INTF KREP            OUT                                                              
 !INTF KRANG         IN                                                                 
 !INTF KNUMPD        IN                                                                 
-!INTF KTAMPO        IN    DIMS=LFI%JPLARX                KIND=JPDBLE                   
+!INTF KTAMPO        IN    DIMS=LFI%JPLARX                KIND=JPLIKB                   
 !INTF KRETIN          OUT                                                              

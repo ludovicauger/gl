@@ -26,7 +26,7 @@ SUBROUTINE UPDCLI_MSE(YDGEOMETRY,KGP)
 
 !     MODIFICATIONS.
 !     --------------
-
+!      R. El Khatib 17-Aug-2016 remove suarpio
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -34,8 +34,7 @@ USE PARKIND1  ,ONLY : JPIM,   JPRB
 USE YOMHOOK   ,ONLY : LHOOK,  DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOMRIP   , ONLY : YRRIP
-USE YOMMP0   , ONLY : MYPROC, NSTRIN
-USE YOMOPH   , ONLY : NAGDIO
+USE YOMMP0   , ONLY : MYPROC
 USE ELBC0B_MOD, ONLY : YRELBC0B
 USE DISGRID_MOD, ONLY : DISGRID_SEND, DISGRID_RECV
 !     ------------------------------------------------------------------
@@ -52,12 +51,11 @@ REAL(KIND=JPRB) ::    ZFIELDBUF(YDGEOMETRY%YRGEM%NGPTOTG)
 REAL(KIND=JPRB) ::    ZFIELD(YDGEOMETRY%YRGEM%NGPTOT,KGP)
 CHARACTER :: CLNOMC*16, CLSTTO*7, CLNOMF*20, CLCST(JPCCL)*20, CLSTTF*6 
 INTEGER(KIND=JPIM) :: IREP, INBARI, INDEX, IFIELD, INIMES, INBARP, INULCL1, IZFSST,&
- & IZCT1, IBC1, INUM, IINF, INULCL, JNULCL, IREG
+ & IZCT1, IBC1, IINF, INULCL, JNULCL, IREG
 LOGICAL :: LLERFA, LLIMST, LLNOMM, LLOP
 REAL(KIND=JPRB) :: ZEPS, ZHOOK_HANDLE 
 
 #include "fcttim.func.h"
-#include "suarpio.intfb.h"
 #include "aro_put_sst.h"
 
 !     ------------------------------------------------------------------
@@ -69,9 +67,6 @@ ASSOCIATE(NDGLG=>YDDIM%NDGLG, NDLON=>YDDIM%NDLON, &
  & RSTATI=>YRRIP%RSTATI)
 
 !     ------------------------------------------------------------------
-
-CALL SUARPIO(1)
-
 
 !*
 !     1. SETTING CONSTANT VALUES.
@@ -96,7 +91,7 @@ IZCT1=1
 !*    2. READING MONTHLY VALUES.
 !     --------------------------
 
-IF (MYPROC <= NSTRIN) THEN
+IF (MYPROC == 1) THEN
 
   !Update SST with LB file instead of clim file.
   IBC1=RSTATI/YRELBC0B%TEFRCL
@@ -117,7 +112,7 @@ IF (MYPROC <= NSTRIN) THEN
 
   IF ( MYPROC == 1 ) WRITE(NULOUT,*)' SUCESSFULLY OPENED ',TRIM(CLNOMF)
 
-ENDIF   ! MYPROC <= NSTRIN
+ENDIF
 
 !*    2.4 Indices for horizontal loops
 
@@ -126,16 +121,14 @@ INDEX=NLOENG(1)+1
 ! Reading and Sending fields
 
 IFIELD=0
-INUM=0
 
 !*       2.9 Reading SST
 
 INULCL=INULCL1
 IZCT1=IFIELD+IZCT1
 IFIELD=IFIELD+1
-INUM=INUM+1
 
-IF (MYPROC == NAGDIO(1,INUM)) THEN
+IF (MYPROC == 1) THEN
 
   CALL FACILE (IREP,INULCL,CLCST(1)(1:4),1,CLCST(1)(5:),&
    & ZREALG,.FALSE.)  
@@ -154,7 +147,7 @@ CALL FLUSH(NULOUT)
 CALL ARO_PUT_SST( NGPTOT, ZFIELD(:,IZCT1) )
 
 !* Close file
-IF (MYPROC <= NSTRIN) THEN
+IF (MYPROC == 1) THEN
   INQUIRE(UNIT=INULCL1,OPENED=LLOP)
     IF (LLOP) CALL FAIRME (IREG,INULCL1,CLSTTF)
 ENDIF

@@ -14,6 +14,7 @@ MODULE YOMIO_SERV
 !                                  tasks
 !      P.Marguinaud : 10-10-2014 : Cleaning
 !      R. El Khatib : 09-03-2015 : flexible directory for output xml files
+!      P.Marguinaud : 04-10-2016 : Port to single precision
 
 USE PARKIND1, ONLY : JPIM, JPRB, JPIB
 
@@ -126,7 +127,7 @@ END TYPE IO_SERV_ECGRIB
 TYPE IO_SERV_DMPARAM
   INTEGER (KIND=JPIM) :: ISZGPG = 0_JPIM  ! Size of a grid-point field
   INTEGER (KIND=JPIM) :: ISZSPG = 0_JPIM  ! Size of a spectral field  
-  INTEGER (KIND=JPIM) :: IADDPK = 0_JPIM  ! Extra 8-bit word for packing field
+  INTEGER (KIND=JPIM) :: IADDPK = 0_JPIM  ! Extra 8-byte words for packing field
                                           ! (the maximum size of a packed field
                                           ! is ISZSPG+IADDPK, or ISZGPG+IADDPK)
   CHARACTER (LEN=JPOSLEN) :: CFPDOM  = '' ! YOMFPC
@@ -331,6 +332,12 @@ TYPE IO_SERV
 ! For FP_SERV
 
   TYPE (FP_SERV_DINF) :: YGPFSDINF
+
+! Time offset for output files 
+! For instance, ZTDEC=3600 implies that the file written at t=+1h
+! will be named ICMSHFCST+0000
+
+  REAL (KIND=JPRB) :: ZTDEC = 0._JPRB
 
 END TYPE IO_SERV
 

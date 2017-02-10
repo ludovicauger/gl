@@ -25,7 +25,7 @@ IMPLICIT NONE
 !
 TYPE(LFICOM) :: LFI
 INTEGER (KIND=JPLIKB) KREP, KRANG, KLONG, KPOSEC, KRETIN
-INTEGER (KIND=JPDBLE)  KTAB (KLONG), IFOURT (LFI%JPLARX)
+INTEGER (KIND=JPLIKB)  KTAB (KLONG), IFOURT (LFI%JPLARX)
 INTEGER (KIND=JPLIKB) INUCPL (LFI%JPNPDF), INAPHY 
 INTEGER (KIND=JPLIKB) INUMER, ILARPH, IPODEB, IPOFIN
 INTEGER (KIND=JPLIKB) IARDEB, IARFIN, IDCDEB, IDCFIN 
@@ -512,7 +512,7 @@ IMPLICIT NONE
 INTEGER (KIND=JPLIKB)  KREP                                   !   OUT
 INTEGER (KIND=JPLIKB)  KRANG                                  ! IN   
 INTEGER (KIND=JPLIKB)  KLONG                                  ! IN   
-INTEGER (KIND=JPDBLE)  KTAB       (KLONG)                     ! IN   
+INTEGER (KIND=JPLIKB)  KTAB       (KLONG)                     ! IN   
 INTEGER (KIND=JPLIKB)  KPOSEC                                 ! IN   
 INTEGER (KIND=JPLIKB)  KRETIN                                 !   OUT
 
@@ -534,7 +534,7 @@ IMPLICIT NONE
 INTEGER (KIND=JPLIKM)  KREP                                   !   OUT
 INTEGER (KIND=JPLIKM)  KRANG                                  ! IN   
 INTEGER (KIND=JPLIKM)  KLONG                                  ! IN   
-INTEGER (KIND=JPDBLE)  KTAB       (KLONG)                     ! IN   
+INTEGER (KIND=JPLIKB)  KTAB       (KLONG)                     ! IN   
 INTEGER (KIND=JPLIKM)  KPOSEC                                 ! IN   
 INTEGER (KIND=JPLIKM)  KRETIN                                 !   OUT
 
@@ -555,7 +555,7 @@ TYPE (LFICOM)          LFI                                    ! INOUT
 INTEGER (KIND=JPLIKM)  KREP                                   !   OUT
 INTEGER (KIND=JPLIKM)  KRANG                                  ! IN   
 INTEGER (KIND=JPLIKM)  KLONG                                  ! IN   
-INTEGER (KIND=JPDBLE)  KTAB       (KLONG)                     ! IN   
+INTEGER (KIND=JPLIKB)  KTAB       (KLONG)                     ! IN   
 INTEGER (KIND=JPLIKM)  KPOSEC                                 ! IN   
 INTEGER (KIND=JPLIKM)  KRETIN                                 !   OUT
 ! Local integers
@@ -580,7 +580,7 @@ END SUBROUTINE LFIECD_MT
 
 !INTF KREP            OUT                                                              
 !INTF KRANG         IN                                                                 
-!INTF KTAB          IN    DIMS=KLONG                     KIND=JPDBLE                   
+!INTF KTAB          IN    DIMS=KLONG                     KIND=JPLIKB                   
 !INTF KLONG         IN                                                                 
 !INTF KPOSEC        IN                                                                 
 !INTF KRETIN          OUT                                                              

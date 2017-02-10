@@ -11,6 +11,7 @@ SUBROUTINE IO_SERV_WRITE (YDIOS, YDREQ, YDFLC, YDFLW)
 !      P.Marguinaud : 11-09-2012 : Set file indicator
 !      P.Marguinaud : 10-10-2013 : Re-write without pthreads & fifos
 !      P.Marguinaud : 10-10-2014 : Fix verbosity level
+!      P.Marguinaud : 04-10-2016 : Port to single precision
 
 
 USE PARKIND1,       ONLY : JPRB, JPIM
@@ -24,6 +25,7 @@ USE YOMIO_SERV_HDR, ONLY : IO_SERV_HDRG,          &
                          & NIO_SERV_HDR_IDOM_MDL
 USE IOCPTDESC_MOD,  ONLY : IOCPTDESC
 USE YOMIO_SERV_FALFI,  ONLY : IO_SERV_FALFI
+USE FA_MOD,         ONLY : JPPRCM
 
 IMPLICIT NONE
 
@@ -131,8 +133,8 @@ IF (YDIOS%NPROCESS_LEVEL >= NIO_SERV_PROCESS_WRIT) THEN
     YLCPDSC => YDREQ%YCPDSC (JFLD)
   
 ! Write compressed data
-    CALL FAISAN_MT (YDFLW%YFA, IERR, IUNIT, YLCPDSC%CNOMA,                       &
-                  & YDREQ%ZFLBU1 (IFLOFF (JFLD)+1:IFLOFF (JFLD)+YLCPDSC%ILONGD), &
+    CALL FAISAN_MT (YDFLW%YFA, IERR, IUNIT, YLCPDSC%CNOMA,                              &
+                  & YDREQ%ZFLBU1 (IFLOFF (JFLD)+1:IFLOFF (JFLD)+YLCPDSC%ILONGD*JPPRCM), &
                   & YLCPDSC%ILONGD)
   
   ENDDO

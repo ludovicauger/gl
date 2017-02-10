@@ -1,8 +1,8 @@
 ! Oct-2012 P. Marguinaud 64b LFI
 ! Jan-2011 P. Marguinaud Thread-safe FA
-SUBROUTINE FAVORI_MT64                                            &
+SUBROUTINE FAVORI_MT64                                              &
 &                     (FA,  KNGRIB, KNBPDG, KNBCSP, KSTRON, KPUILA, &
-&                    KDMOPL )
+&                      KDMOPL)
 USE FA_MOD, ONLY : FA_COM, JPNIIL
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK

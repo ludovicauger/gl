@@ -10,6 +10,7 @@ SUBROUTINE RTTOV_EC( &
      & ec_opts,                                                      &
      & ptbclr, pradclr, ptbtot, pradtot, pradcld, pradcldlev,        &
      & tau, tausfc, lretr_emis_tskin, pobs, pvarout, pcape)
+!DEC$ OPTIMIZE:3
 !
 !    This software was developed within the context of 
 !    the EUMETSAT Satellite Application Facility on 
@@ -67,6 +68,7 @@ SUBROUTINE RTTOV_EC( &
 !        07/11/2012  Nullify profiles (P.Marguinaud)
 !        27/06/2013  Interface improvements: options and PAV array (A. Geer)
 !        17/06/2014  Added check on minimum cloud fraction (S. Migliorini)
+!        R. El Khatib 12-Aug-2016 optimize with directive
 !
 ! Code Description:
 !   Language:          Fortran 90.

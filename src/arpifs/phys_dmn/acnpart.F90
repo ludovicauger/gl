@@ -1,7 +1,7 @@
 !OPTIONS XOPT(NOEVAL)
 SUBROUTINE ACNPART(KIDIA,KFDIA,KLON,KTDIA,KLEV,&
  & PAPHI,PAPRSF,PDECRD,PNEB,&
- & PCLCH,PCLCM,PCLCL,PCLCT,&
+ & PCLCH,PCLCM,PCLCL,PCLCT,PCLCT_RAD,&
  ! optional arguments (convective cloud cover)
  & PCLCC,PNEBC)
 
@@ -13,28 +13,29 @@ SUBROUTINE ACNPART(KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! Interface:
 ! ----------
 ! INPUT:
-!   KIDIA   - initial index for horizontal loops
-!   KFDIA   - final index for horizontal loops
-!   KLON    - horizontal dimension of arrays
-!   KTDIA   - initial index for vertical loops (usually 1)
-!   KLEV    - vertical dimension of full level arrays
-!   PAPHI   - half level geopotential
-!   PAPRSF  - full level pressure
-!   PDECRD  - decorrelation depth for cloud overlaps [Pa]
-!   PNEB    - total cloud cover on levels (protected from 0 and 1)
+!   KIDIA     - initial index for horizontal loops
+!   KFDIA     - final index for horizontal loops
+!   KLON      - horizontal dimension of arrays
+!   KTDIA     - initial index for vertical loops (usually 1)
+!   KLEV      - vertical dimension of full level arrays
+!   PAPHI     - half level geopotential
+!   PAPRSF    - full level pressure
+!   PDECRD    - decorrelation depth for cloud overlaps [Pa]
+!   PNEB      - total cloud cover on levels (protected from 0 and 1)
 
 ! OUTPUT:
-!   PCLCH   - high cloud cover
-!   PCLCM   - medium cloud cover
-!   PCLCL   - low cloud cover
-!   PCLCT   - total cloud cover
+!   PCLCH     - high cloud cover
+!   PCLCM     - medium cloud cover
+!   PCLCL     - low cloud cover
+!   PCLCT     - total cloud cover
+!   PCLCT_RAD - total cloud cover for radiation
 
 ! INPUT, OPTIONAL:
-!   PNEBC   - convective cloud cover on levels (protected from 0 and 1,
-!             missing in AROME)
+!   PNEBC     - convective cloud cover on levels (protected from 0 and 1,
+!               missing in AROME)
 
 ! OUTPUT, OPTIONAL:
-!   PCLCC   - convective cloud cover (missing in AROME)
+!   PCLCC     - convective cloud cover (missing in AROME)
 
 ! Externals:
 ! ----------
@@ -63,6 +64,10 @@ SUBROUTINE ACNPART(KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !   2016-04, J. Masek
 !   Introduction of LRNUEXP (exponential-random overlap), fix for LWMOCLOUD,
 !   modularization, reordering of arguments, PCLCC optional (missing in AROME).
+!
+!   2016-09, J. Masek
+!   Introduction of radiative cloud cover PCLCT_RAD, needed for consistent
+!   calculation of sunshine duration.
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -92,16 +97,28 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLCH(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLCM(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLCL(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLCT(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLCT_RAD(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT),OPTIONAL :: PCLCC(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN), OPTIONAL :: PNEBC(KLON,KLEV)
 
 !-----------------------------------------------------------------------
 
+REAL(KIND=JPRB) :: ZDECRDRED,ZWMXOV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('ACNPART',0,ZHOOK_HANDLE)
-ASSOCIATE(LWMOCLOUD=>YRPHY2%LWMOCLOUD, &
- & NTSML=>YRPHY2%NTSML, NTSHM=>YRPHY2%NTSHM)
+ASSOCIATE(LACPANMX =>YRPHY%LACPANMX,   &
+ &        LRNUMX   =>YRPHY%LRNUMX,     &
+ &        LRNUEXP  =>YRPHY%LRNUEXP,    &
+ &        RDECRDRED=>YRPHY0%RDECRDRED, &
+ &        WMXOV    =>YRPHY0%WMXOV,     &
+ &        LWMOCLOUD=>YRPHY2%LWMOCLOUD, &
+ &        NTSML    =>YRPHY2%NTSML,     &
+ &        NTSHM    =>YRPHY2%NTSHM)
+
+! settings for diagnostic cloud cover
+ZDECRDRED=RDECRDRED
+ZWMXOV   =WMXOV
 
 IF ( LWMOCLOUD ) THEN
 
@@ -119,6 +136,15 @@ ENDIF
 
 ! total cloud cover
 CALL CLOUD_COVER(KTDIA,KLEV,PNEB,PAPRSF,PCLCT)
+
+! total cloud cover for radiation
+IF ( LRNUMX.AND.(LACPANMX.OR.LRNUEXP) ) THEN
+  ZDECRDRED=1._JPRB  ! do not reduce decorrelation depth
+  ZWMXOV   =1._JPRB  ! ignore LACPANMX
+  CALL CLOUD_COVER(KTDIA,KLEV,PNEB ,PAPRSF,PCLCT_RAD)
+ELSE
+  PCLCT_RAD(:)=PCLCT(:)
+ENDIF
 
 ! convective cloud cover
 IF ( PRESENT(PCLCC) ) THEN
@@ -164,8 +190,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 REAL(KIND=JPRB) :: ZOVLP(KLON)
 
 IF (LHOOK) CALL DR_HOOK('ACNPART:CLOUD_COVER',0,ZHOOK_HANDLE)
-ASSOCIATE(WMXOV=>YRPHY0%WMXOV, &
- & LACPANMX=>YRPHY%LACPANMX, LRNUMX=>YRPHY%LRNUMX, LRNUEXP=>YRPHY%LRNUEXP)
+ASSOCIATE(LACPANMX=>YRPHY%LACPANMX, &
+ &        LRNUMX  =>YRPHY%LRNUMX,   &
+ &        LRNUEXP =>YRPHY%LRNUEXP)
 
 ! initialize cloud cover or its complement
 IF (LRNUMX.AND.LACPANMX) THEN
@@ -185,15 +212,16 @@ DO JLEV=KL1+1,KL2
 
     ! nearly maximum-random overlap
     DO JLON=KIDIA,KFDIA
-      ZOVLP(JLON)=(MIN(1.0_JPRB-PNEB(JLON,JLEV),1.0_JPRB-WMXOV* &
-       & PNEB(JLON,JLEV-1)))/(1.0_JPRB-WMXOV*PNEB(JLON,JLEV-1))
+      ZOVLP(JLON)=(MIN(1.0_JPRB-PNEB(JLON,JLEV),1.0_JPRB-ZWMXOV* &
+       & PNEB(JLON,JLEV-1)))/(1.0_JPRB-ZWMXOV*PNEB(JLON,JLEV-1))
     ENDDO
 
   ELSEIF (LRNUMX.AND.LRNUEXP) THEN
 
     ! exponential-random overlap
     DO JLON=KIDIA,KFDIA
-      ZCLOV      =EXP((PAPRSF(JLON,JLEV-1)-PAPRSF(JLON,JLEV))/PDECRD(JLON))
+      ZCLOV      =EXP((PAPRSF(JLON,JLEV-1)-PAPRSF(JLON,JLEV))/       &
+       & (ZDECRDRED*PDECRD(JLON)))
       ZOVLP(JLON)=(1._JPRB-ZCLOV)*PNEB(JLON,JLEV)*PNEB(JLON,JLEV-1)+ &
        & ZCLOV*MIN(PNEB(JLON,JLEV),PNEB(JLON,JLEV-1))
     ENDDO
@@ -272,9 +300,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 REAL(KIND=JPRB) :: ZOVLP(KLON)
 
 IF (LHOOK) CALL DR_HOOK('ACNPART:CLOUD_COVER_WMO',0,ZHOOK_HANDLE)
-ASSOCIATE(WMXOV=>YRPHY0%WMXOV, &
- & HWMOLOW=>YRPHY2%HWMOLOW, HWMOHIGH=>YRPHY2%HWMOHIGH, &
- & LACPANMX=>YRPHY%LACPANMX, LRNUMX=>YRPHY%LRNUMX, LRNUEXP=>YRPHY%LRNUEXP)
+ASSOCIATE(HWMOLOW =>YRPHY2%HWMOLOW,  &
+ &        HWMOHIGH=>YRPHY2%HWMOHIGH, &
+ &        LACPANMX=>YRPHY%LACPANMX,  &
+ &        LRNUMX  =>YRPHY%LRNUMX,    &
+ &        LRNUEXP =>YRPHY%LRNUEXP)
 
 ! initialize high cloud cover or its complement
 IF (LRNUMX.AND.LACPANMX) THEN
@@ -293,15 +323,16 @@ DO JLEV=KTDIA+1,KLEV
 
     ! nearly maximum-random overlap
     DO JLON=KIDIA,KFDIA
-      ZOVLP(JLON)=(MIN(1.0_JPRB-PNEB(JLON,JLEV),1.0_JPRB-WMXOV* &
-       & PNEB(JLON,JLEV-1)))/(1.0_JPRB-WMXOV*PNEB(JLON,JLEV-1))
+      ZOVLP(JLON)=(MIN(1.0_JPRB-PNEB(JLON,JLEV),1.0_JPRB-ZWMXOV* &
+       & PNEB(JLON,JLEV-1)))/(1.0_JPRB-ZWMXOV*PNEB(JLON,JLEV-1))
     ENDDO
 
   ELSEIF (LRNUMX.AND.LRNUEXP) THEN
 
     ! exponential-random overlap
     DO JLON=KIDIA,KFDIA
-      ZCLOV      =EXP((PAPRSF(JLON,JLEV-1)-PAPRSF(JLON,JLEV))/PDECRD(JLON))
+      ZCLOV      =EXP((PAPRSF(JLON,JLEV-1)-PAPRSF(JLON,JLEV))/       &
+       & (ZDECRDRED*PDECRD(JLON)))
       ZOVLP(JLON)=(1._JPRB-ZCLOV)*PNEB(JLON,JLEV)*PNEB(JLON,JLEV-1)+ &
        & ZCLOV*MIN(PNEB(JLON,JLEV),PNEB(JLON,JLEV-1))
     ENDDO
