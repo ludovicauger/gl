@@ -1,0 +1,175 @@
+#!/bin/bash
+# mur
+#===================================================================
+# This script creates user's MUSC experiment environment locally.
+# Copy it to $HOME/bin and check that this directory
+# is included in your $PATH
+#
+# usage: mur43 myexperimentname [ action version config option value ]
+# e.g.   mur43 test43 recompile 43h1 debian-FImpich.gfortran n 2
+#        would (re)compile test43 in cycle 43h1 for debian-FImpich.gfortran
+#        using 2 processors
+# modifications:
+# November 2011  Laura Rontu   original version
+# March    2012  Laura Rontu   minor tuning
+# January  2013  Laura Rontu   more minor tuning
+# June     2013  Laura Rontu   info about version
+# November 2013  Laura Rontu   rearrangements, grib_api library
+# February 2017  Laura Rontu   comments updated, default cy43h1
+#===================================================================
+set +x
+set +e
+####################Check directories!################
+scratch=$HOME/scratch
+uhome=$HOME
+hhome=/home/hirlam
+######################################################
+
+me=mur43
+EXP=${1-test43}; export EXP
+
+action=${2-linkref}
+# linkref | linkown | recompile | envonly
+
+versio=harmonie
+cy=${3-43t1}
+if [ $cy != 43t1 ] 
+then 
+cy=_cy${cy} 
+fi
+versio=${versio}-${cy}
+
+confi=${4-debian-FImpich.gfortran}
+confile=config.${confi}
+makedir=makeup.${confi}
+
+opt=${5-undef}
+if [ ${opt} = undef ]
+then
+ opt=
+ opt1=
+else
+ opt=-${opt}
+ opt1=${6}
+fi
+
+if [ -z "${MU_WD}" ] 
+then
+    export newshell=yes
+else
+    export newshell=no
+fi
+
+export refmusc=${hhome}/${versio}
+export refscr=${refmusc}/util/musc/scr
+export refbin=${refmusc}/util/musc/bin
+export testmusc=${refmusc}/util/musc/test
+export refuti=${refmusc}/util
+export basemusc=${uhome}/musc-${cy}
+export wrkmusc=${scratch}/musc-${cy}
+
+export MUSC_CONSTANTS=${refmusc}/const
+#export DDHI_LIST=${refuti}/ddhtoolbox/ddh_budget_lists/conversion_list
+#export DDHB_BPS=${refuti}/ddhtoolbox/ddh_budget_lists
+#export DDH_PLOT=dd2met
+
+export MU_WD=${basemusc}/EXP/$EXP
+export MU_WRK=${wrkmusc}/$EXP
+export MU_OUT=${MU_WRK}/OUTPUT
+export MU_IN=${MU_WRK}/muscin
+export ownscr=${basemusc}/scr
+export ownlib=${MU_WRK}/lib
+export ownbin=${MU_WRK}/bin
+export MYOWNEXE=${ownbin}/MASTER
+
+
+test -d ${MU_WD}   || mkdir -p ${MU_WD}
+test -d ${MU_WRK}  || mkdir -p ${MU_WRK}
+test -d ${MU_IN}   || mkdir -p ${MU_IN}
+test -d ${ownbin}  || mkdir -p ${ownbin}
+test -d ${ownlib}  || mkdir -p ${ownlib}
+test -d ${ownscr}  || { cp -r -p ${refscr} ${basemusc} ; echo  ; echo "Copied reference scripts to ${scrimusc} !!!" ; }
+
+
+compok=yes
+if [ $action = recompile ] ; then
+echo
+echo RECOMPILING $MYOWNEXE 
+echo from modifications in $MU_WD/src
+echo PLEASE WAIT WHILE SYNCHRONISING AND COMPILING
+echo
+sleep 3
+
+compok=yes
+test -e ${MYOWNEXE} && rm ${MYOWNEXE}
+test -e ${ownlib}/bin/MASTER && rm ${ownlib}/bin/MASTER
+cp -r -u ${refmusc}/util ${ownlib}
+cp -r -u ${refmusc}/src ${ownlib}
+cp -r -p ${MU_WD}/src ${ownlib}
+cp -r -p ${MU_WD}/util ${ownlib}
+cd ${MU_WRK}
+pwd
+
+${ownlib}/util/makeup/build ${opt} ${opt1} ${confile} 
+test -e ${ownlib}/bin/MASTERODB && ln -s ${ownlib}/bin/MASTERODB ${MYOWNEXE} || compok=no 
+export GRIB_API=${ownlib}/${makedir}/util/grib_api
+
+elif [ $action = linkref ] 
+then
+    rm -f ${MYOWNEXE}
+    ln -s ${refbin}/MASTERODB ${MYOWNEXE} || compok=no
+
+elif [ $action = linkown ]
+then
+    test -h ${MYOWNEXE} && rm ${MYOWNEXE}
+    ln -s ${ownlib}/bin/MASTERODB ${MYOWNEXE} || compok=no
+    export GRIB_API=${ownlib}/${makedir}/util/grib_api
+elif  [ $action = envonly ]
+then
+    test -e ${MYOWNEXE} || compok=no
+fi
+
+cd $MU_WD
+cp $HOME/.bashrc tool.path
+cat >> ./tool.path <<EOF
+export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:${GRIB_API}/fortran/.libs:${GRIB_API}/src/.libs
+PATH=.:${ownscr}:${refscr}:${ownlib}/bin:${refbin}:${refuti}:${refuti}/ddhtoolbox/tools/lfa:${refuti}/ddhtoolbox/tools:$PATH: ; export PATH
+echo
+echo "Your PATH is now: \$PATH" 
+echo
+EOF
+
+chmod 755 ./tool.path
+echo
+echo ============================================================
+echo Your executable MASTER is:
+ls -la $MYOWNEXE 
+
+if [ ${compok} = no -a ${action} = recompile ] 
+then 
+echo CORRECT ERRORS before starting your experiment
+echo 
+
+else 
+echo Start experiment with appropriate $MU_WD/Runmusc_xxx
+
+fi
+
+cat > ./mu_ver <<EOF
+Experiment $EXP of ${versio} using $confile
+Environment created by ${me} 
+EOF
+
+if [ ${newshell} = no ]
+then
+echo ============================================================
+
+else
+echo Created new shell with MUSC ENVIRONMENT in 
+echo $MU_WD and 
+echo $MU_WRK
+echo Please run '. ./tool.path' to setup utility paths
+echo ============================================================
+exec /bin/bash 
+fi
+exit
