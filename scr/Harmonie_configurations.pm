@@ -52,6 +52,31 @@ sub Harmonie_configurations{
       'SURFEX_LSELECT'  => 'no',
     },
 
+   # AROME Structure function derivation
+   'AROME_JB' => {
+      'description' => 'Derive structure functions for AROME 3DVAR',
+      'ECFSLOC'     => 'ec',
+      'PHYSICS'     => 'arome',
+      'DYNAMICS'    => 'nh',
+      'SURFACE'     => 'surfex',
+      'ANAATMO'     => 'none',
+      'ANASURF'     => 'none',
+      'DFI'         => 'none',
+      'HOST_MODEL'  => 'ifs',
+      'DOMAIN'      => 'DKCOEXP',
+      'VLEV'        => '65',
+      'BDINT'       => '1',
+      'FESTAT'      => 'yes',
+      'HH_LIST'     => '00,12',
+      'LL_LIST'     => '06',
+      'BDSTRATEGY'  => 'enda',
+      'ENSMSEL'     => '1,2,3,4',
+      'ENSINIPERT'  => 'bnd',
+      'OBSEXTR'     => 'none',
+      'FLDEXTR'     => 'no',
+      'OBSMONITOR'  => 'no',
+    },
+
     # Default ALARO with blending
     'ALARO' => { 
       'description' => 'Standard ALARO settings without upper air DA',

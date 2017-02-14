@@ -86,19 +86,33 @@
             print " Change $tmp[0] to $role=$config_defs{$config}{$role} \n";
             $tmp[0]="$role=$config_defs{$config}{$role}";
             $_=$tmp[0];
-            delete $config_defs{$config}{$role} ;
          } ;
       } ;
    };
    print CO "$_\n";
  };
 
- # Print extra settings
-
- for my $role ( sort keys %{ $config_defs{$config} } ) {
-   print " Add new settings $role=$config_defs{$config}{$role} \n";
-   print CO "export $role=$config_defs{$config}{$role}\n";
- } ;
+ #
+ # Read the input file again and find new settings
+ #
+ 
+ seek CI, 0, 0;   #   Move pointer back to start of file
+ while ( <CI> ) {
+   chomp ;
+   for my $role ( sort keys %{ $config_defs{$config} } ) {
+      if ( $_ =~ /$role=/ ) {
+         my @tmp = split(' #',$_) ;
+         my @subcheck = split('=',$tmp[0]);
+         $subcheck[0] =~ s/^\s+//;
+         if ( $role eq $subcheck[0] ) {
+           delete $config_defs{$config}{$role} ;
+         } else{
+           print " Add new settings $role=$config_defs{$config}{$role} \n";
+           print CO "export $role=$config_defs{$config}{$role}\n";
+         };
+      } ;
+   };
+ };
  
  close CI ;
  close CO ;

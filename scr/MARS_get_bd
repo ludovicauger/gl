@@ -116,7 +116,7 @@ case $CLASS in
    ENFO)
      MARS_NLEV=91
    ;;
-   ENDA)
+   ENDA|ELDA)
    # Ensemble data assimilation 
     if [ $DTG -ge 2013062506 ] ; then
      MARS_NLEV=137
