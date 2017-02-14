@@ -145,6 +145,7 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZALBICE(:),ZTHKICE(:),ZSNTICE(:),&
 REAL(KIND=JPRB) :: ZSPOR(YDGEOMETRY%YRDIM%NSPEC2)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+
 !     ------------------------------------------------------------------
 
 REAL(KIND=JPRB), POINTER  :: GMASS0, GMASSI 

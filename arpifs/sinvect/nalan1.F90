@@ -1,4 +1,4 @@
-SUBROUTINE NALAN1(YDGEOMETRY,YDFIELDS,YDMTRAJ,KDIM,KWRKDIM,KITER,KWEIG,PKAPA,PVATRA,KMTRA)
+SUBROUTINE NALAN1(YDGEOMETRY,YDFIELDS,YDMTRAJ,KDIM,KWRKDIM,KITER,KWEIG,PKAPA,PVATRA,KMTRA,YDVARBC)
 
 !**** *NALAN1* - Level 1 control for unstable modes computation
 
@@ -63,6 +63,7 @@ USE CONTROL_VECTORS_COMM_MOD
 USE CONTROL_VECTORS
 USE IOSTREAM_MIX , ONLY : SETUP_IOSTREAM, TYPE_IOSTREAM, CLOSE_IOSTREAM
 USE RANDOM_NUMBERS_MIX
+USE VARBC_CLASS,ONLY: CLASS_VARBC
 USE YOMSPJB , ONLY : BACKGROUND
 USE YOMTRAJ , ONLY : TRAJEC
 
@@ -78,6 +79,7 @@ INTEGER(KIND=JPIM),INTENT(INOUT) :: KITER
 INTEGER(KIND=JPIM),INTENT(IN)    :: KWEIG
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAPA
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVATRA(KMTRA)
+TYPE(CLASS_VARBC) ,INTENT(INOUT) :: YDVARBC
 
 
 !     -----------------------------------------------------------------
@@ -103,20 +105,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "cain.intfb.h"
 #include "cainin.intfb.h"
-#include "chavar.intfb.h"
-#include "chavarad.intfb.h"
-#include "chavarin.intfb.h"
 #include "chnorm.intfb.h"
 #include "cnt3tl.intfb.h"
 #include "congrad.intfb.h"
-#include "cvaru2i.intfb.h"
 #include "echnorm.intfb.h"
-#include "ecvaru2i.intfb.h"
-#include "ewrtllcz.intfb.h"
 #include "ewrtsv.intfb.h"
 !#include "landr.intfb.h"
-#include "lcztoald.intfb.h"
-#include "lcztoifs.intfb.h"
 !#include "loadev.intfb.h"
 #include "opk.intfb.h"
 #include "scaas.intfb.h"
@@ -205,7 +199,7 @@ IF (L_USE_CONGRAD) THEN
     ENDWHERE
     ZRNORM=1.0_JPRB / SQRT(DOT_PRODUCT(YL_ZLANCZOS,YL_ZLANCZOS))
     YL_ZWRK%DATA=YL_ZLANCZOS%DATA * ZRNORM
-    CALL OPK(YDGEOMETRY,YDFIELDS,YDMTRAJ,YL_ZWRK,YL_ZLANCZOS)  
+    CALL OPK(YDGEOMETRY,YDFIELDS,YDMTRAJ,YL_ZWRK,YL_ZLANCZOS,YDVARBC)  
     CALL DEALLOCATE_CTLVEC(YL_ZWRK)
   ELSE
     WRITE(NULOUT,*) 'NALAN1: OPK not applied to Lanczos start vector'
@@ -367,7 +361,7 @@ DO JEIG =1,IRITZREAD
 ! ecriture du SV numero jeig en fichier FA a t=0
 
     IF (LELAM) THEN
-      CALL EWRTSV(YDGEOMETRY,YDFIELDS,YDMTRAJ,YL_ZVEIG,JEIG)
+      CALL EWRTSV(YDGEOMETRY,YDFIELDS,YDMTRAJ,YL_ZVEIG,JEIG,YDVARBC)
     ELSE
       CALL WRTSV(YDGEOMETRY,YDFIELDS,YDMTRAJ,YL_ZVEIG,JEIG)
     ENDIF
@@ -393,7 +387,7 @@ DO JEIG =1,IRITZREAD
 
       CALL CAININ(YDGEOMETRY,YDFIELDS,YL_ZVEIG)
       IF (LELAM) THEN
-        CALL EWRTSV(YDGEOMETRY,YDFIELDS,YDMTRAJ,YL_ZVEIG,JEIG)
+        CALL EWRTSV(YDGEOMETRY,YDFIELDS,YDMTRAJ,YL_ZVEIG,JEIG,YDVARBC)
       ELSE
         CALL WRTSV(YDGEOMETRY,YDFIELDS,YDMTRAJ,YL_ZVEIG,JEIG)
       ENDIF

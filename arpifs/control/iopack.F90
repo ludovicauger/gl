@@ -197,7 +197,7 @@ ENDIF
 !              -----------------------
 
 IF (LLS) THEN
-   CALL ARO_SURF_DIAGH(YDGEOMETRY,YDFIELDS%YRGFL,YDFIELDS%YRSURF)
+   CALL ARO_SURF_DIAGH(YDGEOMETRY,YDFIELDS%YRGFL,YDGFL5,YDFIELDS%YRSURF,YDFIELDS%YRSPEC)
 ENDIF
 
 !     ------------------------------------------------------------------

@@ -82,7 +82,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "wrspec.intfb.h"
 #include "prespfpos.intfb.h"
 #include "stepo.intfb.h"
-#include "stepo_oops.intfb.h"
 
 !      -----------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PREDYNFPOS',0,ZHOOK_HANDLE)
