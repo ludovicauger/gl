@@ -1257,7 +1257,7 @@ END buoytac
 
 #28
 BEGIN amdar
-9  0 0  11
+9  0 0  12
 codage     1  311001
 codage     2  012003
 codage     3  222000
@@ -1268,6 +1268,7 @@ codage     7  001201
 codage     8  101004
 codage     9  033007
 values    -1  012194  Dew-point temperature
+values    -1  004006  Second
 values     1  001006  Aircraft flight number
 values     2  002061  Aircraft navigational system
 values     3  004001  Year
@@ -1423,7 +1424,7 @@ END acar
 
 #33
 BEGIN temptac
-10 0 1 21
+10 0 1 22
 codage       1  309007
 codage       2  222000
 codage       3  101000
@@ -1436,6 +1437,7 @@ codage       9  031002
 codage      10  033007
 offset       1       7  nb of replicated B descriptors
 values      -1  022043  Sea/water temperature
+values      -1  004006  Second
 values       1  001001  Wmo block number
 values       2  001002  Wmo station number
 values       3  002011  Radiosonde type
@@ -1460,7 +1462,7 @@ END temptac
 
 #34
 BEGIN pilottac
-22 0 1 14
+22 0 1 15
 codage       1  301001
 codage       2  002011
 codage       3  002012
@@ -1484,6 +1486,7 @@ codage      20  101000
 codage      21  031002
 codage      22  033007
 offset       1       5  nb of replicated B descriptors
+values      -1  004006  Second
 values       1  001001  WMO BLOCK NUMBER
 values       2  001002  WMO STATION NUMBER
 values       3  002011  RADIOSONDE TYPE

@@ -2400,6 +2400,8 @@ SUBROUTINE Gpsro(kobs,kw,kel,kfic,tconfig,iterr)
     t_date(:) = 0
     inddate = tconfig%iindice(004001)
     t_date(1:6) = values(j*kel+inddate:j*kel+inddate+5)
+    IF (t_date(6) == rabsi ) t_date(6) = 0._jprb
+    IF (tconfig%iindice(004006) == -1 ) t_date(6) = 0._jprb
     IF (ANY(t_date(1:6) == rabsi) .OR. &
         & .NOT.(VerifDate(INT(t_date(1:6))))) THEN
       iterr(3) = iterr(3) + 1
@@ -9342,12 +9344,14 @@ SUBROUTINE Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,
       Message%Head%NbLevels = NINT(values(j*kel+tconfig%iindice(031002)))
       ALLOCATE(Message%Bodies(Message%Head%NbLevels),STAT=iretalloc)
       IF (iretalloc /=0) CALL Abor1("** ERROR : Temp() cannot allocate Message%Bodies(:)")
+      print *, "*** NbLevels = ", Message%Head%NbLevels
 
 ! --- recuperation et controle de la date uniquement si = rabsi
       t_date(:) = 0
       inddate = tconfig%iindice(004001)
       t_date(1:6) = values(j*kel+inddate:j*kel+inddate+5)
       IF (t_date(6) == rabsi ) t_date(6) = 0._jprb
+      IF (tconfig%iindice(004006) == -1 ) t_date(6) = 0._jprb
       IF (ANY(t_date(1:6) == rabsi)) THEN
         iterr(3) = iterr(3) + 1
         DEALLOCATE(Message%Bodies,STAT=iretalloc)
@@ -9420,11 +9424,13 @@ SUBROUTINE Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,
         print *, "*** force au sous-type :",SousTypeMessage(1)
       END SELECT
     ENDIF
+    print *, "*** Type, subType = ", Message%Head%TypeMessage, Message%Head%STypeMessage
 
 ! --- informations necessaires pour fcqodb.F90
     FcqInfo = Message%Head%TypeMessage * 100000 + &
             & Message%Head%STypeMessage * 100 + &
             & Vertical_Unit_Flag
+    print *, "*** FcqInfo = ", FcqInfo
     SELECT CASE (FcqInfo)                        ! on ne doit pas rencontrer d'autres cas
     CASE (503511,503611,503711)
       Message%Head%FcqInfo = 52
@@ -9482,6 +9488,8 @@ SUBROUTINE Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,
     IF (values(j*kel+tconfig%iindice(007030)) /= rabsi) THEN
       Message%Head%altitude = values(j*kel+tconfig%iindice(007030))
     ENDIF
+    print *, "*** stIdent = ", Message%Head%identifiant
+    print *, "*** stAlt   = ", Message%Head%altitude
 
     Message%bodies(:)%T2m       = rabso
     Message%bodies(:)%Td        = rabso
@@ -9523,6 +9531,7 @@ SUBROUTINE Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,
       IF (values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(008001)) /= rabsi) THEN
         iflag_omm = NINT(values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(008001)))
         IF (iflag_omm /= 127) THEN
+          print *, "*** iflag = ", Message%bodies(i+1)%NivPress, iflag_omm
 !          iflag_odb = 0
           IF (IBITS(iflag_omm,6,1) == 1) iflag_odb = IBSET(iflag_odb,9) !surface
           IF (IBITS(iflag_omm,5,1) == 1) iflag_odb = IBSET(iflag_odb,8) !standard level
@@ -9615,6 +9624,7 @@ SUBROUTINE Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,
       ENDIF
     ENDDO
     Message%Head%NbLevels = NbValidLevel
+    print *, "*** NbValLevels = ", NbValidLevel
 
 !FGFG type de temp 0=TAC, 1=std, 2=HR
     IF (Message%Head%ammendement < 50 .AND. Message%Head%NbLevels > NbMinLevelHr) Message%Head%FcqInfo  = Message%Head%FcqInfo+200
@@ -9708,12 +9718,12 @@ SUBROUTINE Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,
         print *, ">>>>>>>>>>> on demande un profil avec decoupage"
         CALL Post_Radiosondage2(kobs,kw,Message,t_date,iterr)
       ELSE
-!        print *, ">>>>>>>>>>> on demande un profil simple"
+        print *, ">>>>>>>>>>> on demande un profil simple"
         CALL Post_Radiosondage1(kobs,kw,Message,t_date,iterr)
       ENDIF
     ELSE
       IF (force_profil == 0) THEN
-!        print *, ">>>>>>>>>>> on force un profil simple"
+        print *, ">>>>>>>>>>> on force un profil simple"
         CALL Post_Radiosondage1(kobs,kw,Message,t_date,iterr)
       ELSE
         print *, ">>>>>>>>>>> on demande une trajectoire"
@@ -9854,6 +9864,7 @@ SUBROUTINE Post_Radiosondage1(kobs,kw,Message,t_date,iterr)
         ELSE
           zwagon(kw,1) =  3
         ENDIF
+        print *, ">>> writing ", zwagon(kw,1:5)
         zwagon(kw,2) = Message%Bodies(i)%NivPress
         zwagon(kw,3) = Message%Bodies(i)%ff
         zwagon(kw,4) = Message%Bodies(i)%dd

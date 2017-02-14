@@ -410,7 +410,7 @@ values      29  020013  HEIGHT OF BASE OF CLOUD
 values      34  013013  TOTAL SNOW DEPTH
 END synop_8
 
-#9
+#10
 BEGIN synop_8
 10 1 0 22
 codage       1  307007
@@ -448,7 +448,7 @@ values      29  020013  HEIGHT OF BASE OF CLOUD
 values      34  013013  TOTAL SNOW DEPTH
 END synop_8
 
-#10
+#11
 BEGIN synop_8
 10 1 0 22
 codage       1  307007
@@ -486,7 +486,7 @@ values      29  020013  HEIGHT OF BASE OF CLOUD
 values      34  013013  TOTAL SNOW DEPTH
 END synop_8
 
-#11
+#12
 BEGIN synop_8
 10 1 0 22
 codage       1  307007
@@ -524,7 +524,7 @@ values      29  020013  HEIGHT OF BASE OF CLOUD
 values      34  013013  TOTAL SNOW DEPTH
 END synop_8
 
-#12
+#13
 BEGIN synop_8
 10 1 0 22
 codage       1  307007
@@ -562,7 +562,7 @@ values      29  020013  HEIGHT OF BASE OF CLOUD
 values      34  013013  TOTAL SNOW DEPTH
 END synop_8
 
-#13
+#14
 BEGIN synop_7
 10 1 0 23
 codage     1  308004
@@ -601,7 +601,7 @@ values    33  012005  Wet-bulb temperature at 2 m
 values    34  010197  Anemometer height
 END synop_7
 
-#14
+#15
 BEGIN buoytac
 9 0 0 18
 codage       1  308003
@@ -633,9 +633,9 @@ values      25  020010  CLOUD COVER (TOTAL)
 values      32  022042  SEA/WATER TEMPERATURE
 END buoytac
 
-#15
+#16
 BEGIN amdar
-8  0 0  11
+8  0 0  12
 codage     1  311001
 codage     2  222000
 codage     3  101018
@@ -645,32 +645,7 @@ codage     6  001032
 codage     7  101018
 codage     8  033007
 values    -1  012194  Dew-point temperature
-values     1  001006  Aircraft flight number
-values     2  002061  Aircraft navigational system
-values     3  004001  Year
-values     8  005001  Latitude
-values     9  006001  Longitude
-values    11  007002  Height or altitude
-values    12  012001  Temperature/dry-bulb temperature
-values    13  011001  Wind direction
-values    14  011002  Wind speed
-values    18  020041  Airframe icing
-END amdar
-
-#16
-BEGIN amdar
-10  0 0  11
-codage     1  311001
-codage     2  012103
-codage     3  013002
-codage     4  222000
-codage     5  101020
-codage     6  031031
-codage     7  001031
-codage     8  001201
-codage     9  101020
-codage    10  033007
-values    -1  012194  Dew-point temperature
+values    -1  004006  Second
 values     1  001006  Aircraft flight number
 values     2  002061  Aircraft navigational system
 values     3  004001  Year
@@ -684,6 +659,33 @@ values    18  020041  Airframe icing
 END amdar
 
 #17
+BEGIN amdar
+10  0 0  12
+codage     1  311001
+codage     2  012103
+codage     3  013002
+codage     4  222000
+codage     5  101020
+codage     6  031031
+codage     7  001031
+codage     8  001201
+codage     9  101020
+codage    10  033007
+values    -1  012194  Dew-point temperature
+values    -1  004006  Second
+values     1  001006  Aircraft flight number
+values     2  002061  Aircraft navigational system
+values     3  004001  Year
+values     8  005001  Latitude
+values     9  006001  Longitude
+values    11  007002  Height or altitude
+values    12  012001  Temperature/dry-bulb temperature
+values    13  011001  Wind direction
+values    14  011002  Wind speed
+values    18  020041  Airframe icing
+END amdar
+
+#18
 BEGIN airep
 8  0 0  15
 codage     1  311001
@@ -711,7 +713,7 @@ values    17  011033  Height of top of turbulence
 values    18  020041  Airframe icing
 END airep
 
-#18
+#19
 BEGIN acar
 35 0 0  12
 codage     1  001006
@@ -763,37 +765,6 @@ values    21  011002  Wind speed
 values    28  020041  Airframe icing
 END acar
 
-#19
-BEGIN temp
-4 0 1 21
-codage     1  309052
-codage     2  005001
-codage     3  006001
-codage     4  007001
-offset     1  10
-values     1  001001  WMO block number
-values     2  001002  WMO station number
-values     3  001011  station identifier
-values     4  002011  Radiosonde type
-values     9  004001  Year
-values    15  005001  Latitude (high accuracy)
-values    16  006001  Longitude (high accuracy)
-values    17  007030  Height of station ground above mean sea level
-values    19  007007  Height
-values    29  031002  Extended delayed descriptor replication factor
-values    28  022043  Sea/water temperature
-values    30  004086  Long time period or displacement
-values    31  008042  Extended vertical sounding significance
-values    32  007004  Pressure
-values    33  010009  Geopotential height
-values    34  005015  Latitude displacement (high accuracy)
-values    35  006015  Longitude displacement (high accuracy)
-values    36  012101  Temperature/dry-bulb temperature
-values    37  012103  Dew-point temperature
-values    38  011001  Wind direction
-values    39  011002  Wind speed
-END temp
-
 #20
 BEGIN temp
 4 0 1 21
@@ -826,8 +797,39 @@ values    39  011002  Wind speed
 END temp
 
 #21
+BEGIN temp
+4 0 1 21
+codage     1  309052
+codage     2  005001
+codage     3  006001
+codage     4  007001
+offset     1  10
+values     1  001001  WMO block number
+values     2  001002  WMO station number
+values     3  001011  station identifier
+values     4  002011  Radiosonde type
+values     9  004001  Year
+values    15  005001  Latitude (high accuracy)
+values    16  006001  Longitude (high accuracy)
+values    17  007030  Height of station ground above mean sea level
+values    19  007007  Height
+values    29  031002  Extended delayed descriptor replication factor
+values    28  022043  Sea/water temperature
+values    30  004086  Long time period or displacement
+values    31  008042  Extended vertical sounding significance
+values    32  007004  Pressure
+values    33  010009  Geopotential height
+values    34  005015  Latitude displacement (high accuracy)
+values    35  006015  Longitude displacement (high accuracy)
+values    36  012101  Temperature/dry-bulb temperature
+values    37  012103  Dew-point temperature
+values    38  011001  Wind direction
+values    39  011002  Wind speed
+END temp
+
+#22
 BEGIN temptac
-19 0 1 21
+19 0 1 22
 codage       1  309007
 codage       2  222000
 codage       3  101000
@@ -849,6 +851,7 @@ codage      18  031002
 codage      19  223255
 offset       1       7  nb of replicated B descriptors
 values      -1  022043  Sea/water temperature
+values      -1  004006  Second
 values       1  001001  Wmo block number
 values       2  001002  Wmo station number
 values       3  002011  Radiosonde type
@@ -871,9 +874,9 @@ values      26  011001  Wind direction
 values      27  011002  Wind speed
 END temptac
 
-#22
+#23
 BEGIN temptac
-10 0 1 21
+10 0 1 22
 codage       1  309007
 codage       2  222000
 codage       3  101000
@@ -886,6 +889,7 @@ codage       9  031002
 codage      10  033007
 offset       1       7  nb of replicated B descriptors
 values      -1  022043  Sea/water temperature
+values      -1  004006  Second
 values       1  001001  Wmo block number
 values       2  001002  Wmo station number
 values       3  002011  Radiosonde type
@@ -910,7 +914,7 @@ END temptac
 
 #24
 BEGIN temptac
-16 0 1 21
+16 0 1 22
 codage       1  309007
 codage       2  104000
 codage       3  031001       
@@ -929,6 +933,7 @@ codage      15  031002
 codage      16  033007
 offset       1       7  nb of replicated B descriptors
 values      -1  022043  Sea/water temperature
+values      -1  004006  Second
 values       1  001001  Wmo block number
 values       2  001002  Wmo station number
 values       3  002011  Radiosonde type
@@ -953,7 +958,7 @@ END temptac
 
 #25
 BEGIN temptac
-25 0 1 21
+25 0 1 22
 codage       1  309007
 codage       2  104000
 codage       3  031001       
@@ -981,6 +986,7 @@ codage      24  031002
 codage      25  223255
 offset       1       7  nb of replicated B descriptors
 values      -1  022043  Sea/water temperature
+values      -1  004006  Second
 values       1  001001  Wmo block number
 values       2  001002  Wmo station number
 values       3  002011  Radiosonde type
@@ -1003,8 +1009,9 @@ values      26  011001  Wind direction
 values      27  011002  Wind speed
 END temptac
 
+#26
 BEGIN temptac
-10 0 1 21
+10 0 1 22
 codage       1  309196
 codage       2  222000
 codage       3  101000
@@ -1016,6 +1023,7 @@ codage       8  101000
 codage       9  031002
 codage      10  033007
 offset       1       7  nb of replicated B descriptors
+values      -1  004006  Second
 values       1  001011  SHIP OR MOBILE LAND STATION IDENTIFIER
 values       2  001012  DIRECTION OF MOTION OF MOVING OBSERVING PLATFORM**
 values       3  001013  SPEED OF MOTION OF MOVING OBSERVING PLATFORM*
@@ -1039,9 +1047,9 @@ values      27  011001  WIND DIRECTION
 values      28  011002  WIND SPEED
 END temptac
 
-#26
+#27
 BEGIN pilottac
-22 0 1 14
+22 0 1 15
 codage       1  301001
 codage       2  002011
 codage       3  002012
@@ -1065,6 +1073,7 @@ codage      20  101000
 codage      21  031002
 codage      22  033007
 offset       1       5  nb of replicated B descriptors
+values      -1  004006  Second
 values       1  001001  WMO BLOCK NUMBER
 values       2  001002  WMO STATION NUMBER
 values       3  002011  RADIOSONDE TYPE
@@ -1081,9 +1090,9 @@ values      17  011001  WIND DIRECTION
 values      18  011002  WIND SPEED
 END pilottac
 
-#27
+#28
 BEGIN pilottac
-29 0 1 14
+29 0 1 15
 codage       1  301001
 codage       2  002011
 codage       3  002012
@@ -1114,6 +1123,7 @@ codage      27  101000
 codage      28  031002
 codage      29  033007
 offset       1       5  nb of replicated B descriptors
+values      -1  004006  Second
 values       1  001001  WMO BLOCK NUMBER
 values       2  001002  WMO STATION NUMBER
 values       3  002011  RADIOSONDE TYPE
