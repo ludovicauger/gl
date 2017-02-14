@@ -2,7 +2,7 @@
  ============================================================
  | HISTORY OF NAMELIST MODIFICATIONS FROM CY36 TO CY43T2R3  |
  |----------------------------------------------------------|
- | Last update of this file: 08 December 2016               |
+ | Last update of this file: 07 February 2017               |
  ============================================================
 
  This content gives information in order to adapt namelists to a new cycle.
@@ -1217,7 +1217,7 @@
 
  =======================================================================================================================
 
- NAMELIST MODIFICATIONS CY43T2 -> CY43T2R3 (V04)
+ NAMELIST MODIFICATIONS CY43T2 -> CY43T2R3 (V06)
 
 
  *** Elements modifies/modified elements:
@@ -1256,6 +1256,7 @@
 
   NAMCT0              : delvar: LGRBOP
                         delvar: LRETCFOU, LWRTCFOU, LRFOUTCNORM, LRGPTCNORM
+                        addvar: L_OOPS
 
   NAMCUMF             : addvar: RMFSOLRHS, RMFLIA, LMFWETB, LMFGLAC, LMFDUDV, RUVPER
 
@@ -1282,6 +1283,8 @@
 
   NAMIOS              : addvar: LRCFTIME
 
+  NAMLCZ              : delvar: LJACDAV, L_UNPREDICTABLE_COMPONENTS
+
   NAMMCC              : addvar: NSSTICEOP, LNEMOSSTFREEZ, LNEMOLIMTLVL
 
   NAMPPC              : addvar: NRSACCFRQ, NRSACCOFF
@@ -1307,6 +1310,7 @@
  *** Elements supprimes/removed elements:
 
   NAMPONG
+  NAMONEDVAR
 
  *** Elements renommes/renamed elements:
 

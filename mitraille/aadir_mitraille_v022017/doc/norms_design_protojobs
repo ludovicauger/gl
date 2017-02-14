@@ -1,0 +1,29 @@
+
+ NORMS ABOUT DESIGN OF PROTOJOBS.
+ 7 February 2017
+
+ ======================================================================================
+
+ Protojobs names start by L1, L2, L3, GM or GE, and end by appendix .pjob
+
+ L1_.. : LAM 1D model
+ L2_.. : LAM 2D model
+ L3_.. : LAM 3D model
+ GM_.. : Global model, LECMWF=F
+ GE_.. : Global model, LECMWF=T
+
+ More details about naming can be found in doc_mitraillette.pdf
+
+ ======================================================================================
+
+ Protojobs must be compliant with the following norms:
+
+ - Use double cotes ("), not simple cotes ('), in particuliar for statements 'sed', 'echo'.
+ - Comments and printings in English.
+ - No blank characters at the end of statements.
+ - Statements 'echo' are between 'set +x' and 'set -x'.
+ - Local copies: always $CP, never \cp or cp.
+ - Move, remove, cat, etc: always \mv, \rm, \cat, \ln, never mv, rm, cat, ln.
+ - Compressed files: now .gz files; use "gzip" vs "gzip -d" to compress/uncompress them.
+
+ ======================================================================================

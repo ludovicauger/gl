@@ -827,6 +827,12 @@ ENDIF
 !*       3.    Reset variables and test.
 !              -------------------------
 
+!*       3.01  Bound VETAON and VETAOX between 1.E-6 and 1.
+
+ZEPS=0.000001._JPRB
+VETAON=MAX(ZEPS,MIN(1._JPRB,VETAON))
+VETAOX=MAX(ZEPS,MIN(1._JPRB,VETAOX))
+
 !*       3.02  Stretched geometry specific features.
 
 ZEPS=100.0_JPRB*TINY(1.0_JPRB)

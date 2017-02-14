@@ -1,0 +1,78 @@
+
+PRESENTATION NORMS FOR NAMELISTS.
+7 February 2017
+
+======================================================================================
+
+To make easy the namelists comparison and the namelists update (for a new
+cycle or a new operational configuration), it is important that the namelists
+match with a minimal amount of norms. Some of these norms also ensure a good
+portability of namelists on different type of computers. The norms of namelists
+presentation can be summarized as follows:
+    * rule 1/
+      All the namelists elements should be in the alphabetical order (this is
+      the order obtained when applying the procedure "xpnam").
+    * rule 2/
+      For namelists read by the main project (ARPIFS),
+      all the existing elements should be referenced (that includes all NEM...
+      elements which are read only in ALADIN), even if they are not read in
+      the current configuration.
+    * rule 3/ Each referenced element appears only once.
+    * rule 4/ No obsolete element should appear.
+    * rule 5/
+      For logical variables, one always writes .TRUE. or .FALSE.; for example
+      one should write "LREGETA=.FALSE.,", but never "LREGETA=.false.,",
+      "LREGETA=.f.,", "LREGETA=.F.,", "LREGETA=F,".
+    * rule 6/
+      Only uppercase letters are allowed; for example one should write
+      "NRADFR=-1,", but never "nradfr=-1,".
+    * rule 7/ Each line should end by a comma.
+    * rule 8/ 
+      No blank character is allowed before or after the sign "=", and before
+      the final comma; for example one should write "NRADFR=-1,", but never
+      "NRADFR =-1,", "NRADFR= -1," or "NRADFR=-1 ,".
+    * rule 9/ In each element, there is one (and no more) variable per line.
+    * rule 10/ Each referenced variable appears only once.
+    * rule 11/ No obsolete variable should appear.
+    * rule 12/
+      Blank characters are allowed before the name of the variable,
+      but all variables should be aligned.
+      The current standard is one blank character before &NAM... and
+      "slash", three blank characters before each variable.
+      Tabulations are prohibited.
+    * rule 13/
+      For arrays, when elements are filled one by one,
+      (for example NFPRGRI), elements appear with order 1, 2, 3, 4
+      (increasing order): for example finding NFPRGRI(2) between NFPRGRI(29)
+      and NFPRGRI(30) is not allowed; finding another variable between NFPRGRI(29)
+      and NFPRGRI(30) is not allowed.
+    * rule 14/
+      For arrays, the following syntaxes are allowed:
+      - syntax 1
+       NARRAY=1,2,3,9,
+      - syntax 2
+       NARRAY(1:4)=1,2,3,9,
+      - syntax 3
+       NARRAY(1:2)=1,2,
+       NARRAY(3:4)=3,9,
+      - syntax 4
+       NARRAY(1)=1,
+       NARRAY(2)=2,
+       NARRAY(3)=3,
+       NARRAY(4)=9,
+      The following syntax is not allowed:
+       NARRAY=1,2,
+              3,9,
+    * rule 15/
+      Value given to a namelist variable must match the variable type.
+      For example, TSTEP is a real value, so one must write TSTEP=600.
+    * rule 16/
+      Real variables with decimals: decimals never stop with zero.
+      For example one writes 1. and not 1.00; 0. and not 0.000; 0.394 and not 0.394000, 3.14 and not 3.1400;
+      1.D+07 and not 1.00D+07; 4.07D+03 and not 4.070D+03.
+      For variables with a range far from 1. one must use exponential denotation.
+      One writes 7.4D+07 and not 74000000.; 1.D-09 and not 0.000000001.
+
+These rules are also listed in the two following documentations:
+ yk_gestion_namelists_[currentcycle] (in French)
+ ykarchi[currentcycle] (in English)

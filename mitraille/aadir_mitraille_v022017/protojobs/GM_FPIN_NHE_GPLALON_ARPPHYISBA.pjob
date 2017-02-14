@@ -1,0 +1,200 @@
+CNMEXPL=GM_FPIN_NHE_GPLALON_ARPPHYISBA
+
+TEMPLATE=$CNMEXPL
+echo TEMPLATE=$TEMPLATE
+
+echo "@@ `date`"
+
+# Move on a workspace.
+export TEMPORAIRE=$TMP_LOC
+cd $TEMPORAIRE || exit
+
+MYOWNBIN=my_own_bin
+GOUROUBIN='gourou_bin'
+CYCLE='v_cycle'
+CNMEXPS="ARPE"
+
+#------------------------------------------------------------------
+# In-line FULLPOS
+#  SPGAUSS towards GPLALON (CFPFMT='LALON')
+#  Upper air physics: cf. ARPEGE one.
+#  Surface physics: ISBA.
+#  Dynamical core: compressible thin-layer non-hydrostatic model.
+#------------------------------------------------------------------
+
+#       **********************************
+#       *  Get the namelist              *
+#       **********************************
+
+set +x
+echo ""
+echo " Get the namelist "
+echo ""
+set -x
+
+VERSION=`echo $CYCLE | tr [A-Z] [a-z]`
+echo $VERSION
+NAM_PATH=nam_path
+$CP ${NAM_PATH}/${CNMEXPL}.nam ${CNMEXPL}.nam
+
+sed \
+ -e "s/XNCOMBFLEN/$NCOMBFLEN/" \
+ -e "s/XMP_TYPE/$MP_TYPE/" \
+ -e "s/XLOPT_SCALAR/$LOPT_SCALAR/" \
+ -e "s/substr6/$MBX_SIZE/" \
+ -e "s/substrA/nb_proca/" -e "s/substrB/nb_procb/" -e "s/substrC/nb_proct/" \
+${CNMEXPL}.nam > namprovi
+
+\cat < namprovi
+
+$CP ${NAM_PATH}/${CNMEXPL}.selnam_fp_0 sel_0
+$CP ${NAM_PATH}/${CNMEXPL}.selnam_fp_3 sel_3
+$CP ${NAM_PATH}/${CNMEXPL}.selnam_fp_6 sel_6
+
+\ln -s sel_0 xxt00000000
+
+\ln -s sel_3 xxtdddd03mm
+\ln -s sel_3 xxtdddd09mm
+\ln -s sel_3 xxtdddd15mm
+\ln -s sel_3 xxtdddd21mm
+
+\ln -s sel_6 xxtdddd00mm
+\ln -s sel_6 xxtdddd06mm
+\ln -s sel_6 xxtdddd12mm
+\ln -s sel_6 xxtdddd18mm
+
+\cat < sel_0
+\cat < sel_3
+\cat < sel_6
+
+#      *****************************************************
+#      *  Get input files.                                 *
+#      *****************************************************
+
+set +x
+echo ""
+echo " Get input files "
+echo ""
+set -x
+
+# Initial conditions:
+$ECP ${FILE_PATH}/F7982010011800L.C024.L70bb.operassim.NH ICMSH${CNMEXPS}INIT
+
+# Constants for RRTM radiation scheme:
+$ECP ${FILE_PATH_RRTMCST}/* .
+
+# Constants for SRTM radiation scheme: not used currently
+##neu $ECP ${FILE_PATH_SRTMCST}/* .
+
+# Filtering matrices:
+$ECP ${FILE_PATH}/mat.filter.glob25.07 matrix.fil.GLOB25
+$ECP ${FILE_PATH}/mat.filter.glob15.07 matrix.fil.GLOB15
+$ECP ${FILE_PATH}/mat.filter.glob05.03 matrix.fil.GLOB05
+$ECP ${FILE_PATH}/mat.filter.euroc25.07 matrix.fil.EUROC25
+$ECP ${FILE_PATH}/mat.filter.eurat01.01 matrix.fil.EURAT01
+
+# Departure climatologies:
+$ECP ${FILE_PATH}/clim_arpege.tl798.01.m01 Const.Clim
+
+# Arrival climatologies:
+$ECP ${FILE_PATH}/clim_dap.glob25.07.m01 const.clim.GLOB25
+$ECP ${FILE_PATH}/clim_dap.glob15.07.m01 const.clim.GLOB15
+$ECP ${FILE_PATH}/clim_dap.glob05.07.m01 const.clim.GLOB05
+$ECP ${FILE_PATH}/clim_dap.euroc25.08.m01 const.clim.EUROC25
+$ECP ${FILE_PATH}/clim_dap.eurat01.01.m01 const.clim.EURAT01
+
+#      ***************
+#      *  Execution  *
+#      ***************
+
+set +x
+echo ""
+echo " Get the executable file "
+echo ""
+set -x
+if [ "$MYOWNBIN" != '' ] ; then
+  $CP $MYOWNBIN ARPEXE
+else
+  gget ${GOUROUBIN}
+  mv ${GOUROUBIN} ARPEXE
+fi
+
+set +x
+echo ""
+echo " Copy namelist on fort.4 "
+echo ""
+set -x
+$CP namprovi fort.4
+
+set +x
+echo ""
+echo " Job running "
+echo ""
+set -x
+
+$MPILAUNCH ./ARPEXE $ZOPT >lola 2>&1
+
+\rm fort.4
+ls -l
+
+set +x
+echo ""
+echo " Expand file lola"
+echo ""
+set -x
+\cat lola
+
+if [ -a NODE.001_01 ]
+then
+  for file in NODE*
+  do
+    set +x
+    echo ""
+    echo " Expand file $file "
+    echo ""
+    set -x
+    \cat $file
+  done
+fi
+
+set +x
+echo ""
+echo " Expand file ifs.stat "
+echo ""
+set -x
+\cat ifs.stat
+
+#      ***********************************
+#      *  Save model results             *
+#      ***********************************
+
+set +x
+echo ""
+echo " Save model results "
+echo ""
+set -x
+
+# Historic files:
+$CP ICMSH${CNMEXPS}+0006 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/${CNMEXPL}.S006
+
+# Post-processing files:
+$CP PF${CNMEXPS}GLOB25+0000 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/PF${CNMEXPS}GLOB25+0000
+$CP PF${CNMEXPS}GLOB15+0000 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/PF${CNMEXPS}GLOB15+0000
+$CP PF${CNMEXPS}GLOB05+0000 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/PF${CNMEXPS}GLOB05+0000
+$CP PF${CNMEXPS}EURAT01+0000 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/PF${CNMEXPS}EURAT01+0000
+$CP PF${CNMEXPS}EUROC25+0000 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/PF${CNMEXPS}EUROC25+0000
+
+set +x
+echo ""
+echo " Present files on the workdir $TEMPORAIRE "
+echo ""
+set -x
+ls -l
+
+\rm *
+
+#      Launch the following job
+
+cd $MITRA_HOME
+./test.xmitra_pid
+echo "@@ `date`"
