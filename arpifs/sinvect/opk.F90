@@ -1,4 +1,4 @@
-SUBROUTINE OPK(YDGEOMETRY,YDFIELDS,YDMTRAJ,YD_PVAZIN,YD_PVAZOUT)
+SUBROUTINE OPK(YDGEOMETRY,YDFIELDS,YDMTRAJ,YD_PVAZIN,YD_PVAZOUT,YDVARBC)
 
 !**** *OPK* - Computes resultant control vector for linear operator
 
@@ -76,6 +76,7 @@ USE YOMVRTL  , ONLY : L131TL   ,LOBSTL
 USE ELBC0A_MOD,ONLY : NECRIPL  ,NECOTL   ,NECOAD
 USE CONTROL_VECTORS
 USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
+USE VARBC_CLASS, ONLY : CLASS_VARBC
 USE YOMSPJB , ONLY : BACKGROUND
 USE YOMTRAJ , ONLY : TRAJEC
 
@@ -88,6 +89,7 @@ TYPE(FIELDS)        ,INTENT(INOUT) :: YDFIELDS
 TYPE(MTRAJ)         ,INTENT(INOUT) :: YDMTRAJ
 TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_PVAZIN
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PVAZOUT
+TYPE(CLASS_VARBC),    INTENT(INOUT) :: YDVARBC
 
 !     ------------------------------------------------------------------
 TYPE(CONTROL_VECTOR) :: YL_ZWEIGHTS, YL_ZZERO
@@ -107,25 +109,16 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cainad.intfb.h"
 #include "cainin.intfb.h"
 #include "caininad.intfb.h"
-#include "chavar.intfb.h"
-#include "chavarad.intfb.h"
-#include "chavarin.intfb.h"
-#include "chavarinad.intfb.h"
 #include "chnorm.intfb.h"
 #include "cnt3ad.intfb.h"
 #include "cnt3tl.intfb.h"
-#include "cvaru2i.intfb.h"
-#include "cvaru2iad.intfb.h"
 #include "echnorm.intfb.h"
 #include "eof_matrix.intfb.h"
 #include "esptrlcz.intfb.h"
 #include "lcnorad.intfb.h"
 #include "lcnortl.intfb.h"
-#include "lcztoifs.intfb.h"
 #include "scaas.intfb.h"
 #include "sptrlcz.intfb.h"
-#include "su2yom.intfb.h"
-#include "suscal.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('OPK',0,ZHOOK_HANDLE)

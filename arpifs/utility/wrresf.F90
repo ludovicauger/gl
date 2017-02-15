@@ -217,13 +217,13 @@ ELSE
   ENDIF
   WRITE(CTIME,'(''+'',I4.4,''   '')') IINC
 ENDIF
+
 IT=INDEX(CTIME,' ')-1
 
 !     ------------------------------------------------------------------
 
 !*       2.    WRITE SPECTRAL DATA
 !              -------------------
-
 I1=INDEX(CIOSPRF,' ')-1
 
 WRITE(CL_CMYPROC,'(A1,I4.4)')'.',MYPROC

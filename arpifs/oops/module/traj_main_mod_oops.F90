@@ -49,13 +49,11 @@ PUBLIC ALLOCATE_TRAJ_MAIN_oops, DEALLOCATE_TRAJ_MAIN_oops, STORE_TRAJ_MAIN_oops,
 
 #include "abor1.intfb.h"
 #include "copy_spa2spec.intfb.h"
-#include "copy_spec2spa.intfb.h"
 #include "read_spec.intfb.h"
 #include "read_spec_fromfa.intfb.h"
 #include "read_grid_traj.intfb.h"
 #include "write_grid_traj.intfb.h"
 #include "write_spec.intfb.h"
-#include "write_spec_traj.intfb.h"
 
 
 !-----------------------------------------------------------------------
