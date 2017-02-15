@@ -195,17 +195,17 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "capotx.intfb.h"
-#include "ctvtot.intfb.h"
+!#include "ctvtot.intfb.h"
 #include "gpnorm_gfl.intfb.h"
 #include "gpnorm3.intfb.h"
-#include "gp_model_stack.intfb.h"
+!#include "gp_model_stack.intfb.h"
 #include "gp_model_heap_oops.intfb.h"
 #include "gprcp.intfb.h"
 #include "save_test4dinc.intfb.h"
 #include "spnorm.intfb.h"
 #include "sujbvcoord.intfb.h"
-#include "cobsall.intfb.h"
-#include "write_grid_traj.intfb.h"
+!#include "cobsall.intfb.h"
+!#include "write_grid_traj.intfb.h"
 #include "gp_derivatives.intfb.h"
 
 !     ------------------------------------------------------------------

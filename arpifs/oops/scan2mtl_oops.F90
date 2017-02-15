@@ -99,14 +99,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !    -------------------------------------------------------------------
 
-#include "abor1.intfb.h"
-#include "cobsall.intfb.h"
-#include "cobsalltl.intfb.h"
+!#include "abor1.intfb.h"
+!#include "cobsall.intfb.h"
+!#include "cobsalltl.intfb.h"
 #include "gp_model_tl_oops.intfb.h"
 #include "reset_spert.intfb.h"
 #include "lcnorggtl.intfb.h"
 #include "save_test4dinc.intfb.h"
-#include "vec2gp.intfb.h"
+!#include "vec2gp.intfb.h"
 #include "vec2dergp.intfb.h"
 
 !    -------------------------------------------------------------------
