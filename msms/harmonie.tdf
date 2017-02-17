@@ -230,19 +230,21 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
     if( '@EEE@' ne '-1' )
          edit _mSMS_maxfailed $ENV{ENSMFAIL}
          family Mbr@EEE@
-            trigger (  ../../../MakeCycleInput:YMD >  ../../../Date:YMD or \
+            trigger ( ( ../../../MakeCycleInput == complete ) or \
+                    (  ../../../MakeCycleInput:YMD >  ../../../Date:YMD or \
                      ( ../../../MakeCycleInput:YMD == ../../../Date:YMD and \
                      ( ../../../MakeCycleInput/Hour:HH >  ../../Hour:HH or \
                      ( ../../../MakeCycleInput/Hour:HH == ../../Hour:HH and \
                        ../../../MakeCycleInput/Hour/Cycle/Observations/Mbr@EEE@ == complete and \
-                       ../../../MakeCycleInput/Hour/Cycle/Boundaries/Mbr@EEE@/LBC0 == complete ))))
+                       ../../../MakeCycleInput/Hour/Cycle/Boundaries/Mbr@EEE@/LBC0 == complete )))))
     else
-         trigger (  ../../MakeCycleInput:YMD >  ../../Date:YMD or \
+          trigger ( ( ../../MakeCycleInput == complete ) or \
+                  ( ../../MakeCycleInput:YMD >  ../../Date:YMD or \
                   ( ../../MakeCycleInput:YMD == ../../Date:YMD and \
                   ( ../../MakeCycleInput/Hour:HH >  ../Hour:HH or \
                   ( ../../MakeCycleInput/Hour:HH == ../Hour:HH and \
                     ../../MakeCycleInput/Hour/Cycle/Observations == complete and \
-                    ../../MakeCycleInput/Hour/Cycle/Boundaries/LBC0 == complete ))))
+                    ../../MakeCycleInput/Hour/Cycle/Boundaries/LBC0 == complete )))))
     endif
             edit ENSMBR @EEE@
          family StartData
@@ -384,18 +386,20 @@ endif
          family Forecasting
     if ( '@EEE@' ne '-1' )
                trigger ( StartData == complete and Analysis == complete and Perturbations == complete and \
+                       ( ( ../../../../MakeCycleInput == complete ) or \
                          ( ../../../../MakeCycleInput:YMD >  ../../../../Date:YMD or \
                          ( ../../../../MakeCycleInput:YMD == ../../../../Date:YMD and \
                          ( ../../../../MakeCycleInput/Hour:HH >  ../../../Hour:HH or \
                            ../../../../MakeCycleInput/Hour:HH == ../../../Hour:HH and \
-                           ../../../../MakeCycleInput/Hour/Cycle/Boundaries == complete ))))
+                           ../../../../MakeCycleInput/Hour/Cycle/Boundaries == complete )))))
     else
                trigger ( StartData == complete and Analysis == complete and \
+                       ( ( ../../../MakeCycleInput == complete ) or \
                          ( ../../../MakeCycleInput:YMD >  ../../../Date:YMD or \
                          ( ../../../MakeCycleInput:YMD == ../../../Date:YMD and \
                          ( ../../../MakeCycleInput/Hour:HH >  ../../Hour:HH or \
                            ../../../MakeCycleInput/Hour:HH == ../../Hour:HH and \
-                           ../../../MakeCycleInput/Hour/Cycle/Boundaries == complete ))))
+                           ../../../MakeCycleInput/Hour/Cycle/Boundaries == complete )))))
     endif
             task Dfi
                complete [ &Env('DFI','@EEE@') eq 'none' ]
@@ -467,19 +471,21 @@ endif
 loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
   if( $ENV{ENSMSELX} =~ /@EEE@\b/ )
     if ( '@EEE@' eq '-1' )
-         trigger (  ../../Date:YMD >  ../../Postprocessing:YMD  or \
+         trigger  ( ../../Date == complete or \
+                  ( ../../Date:YMD >  ../../Postprocessing:YMD  or \
                   ( ../../Date:YMD == ../../Postprocessing:YMD and \
                   ( ../../Date/Hour:HH >  ../Hour:HH  or \
                   ( ../../Date/Hour:HH == ../Hour:HH  and \
-                    ../../Date == complete ))))
+                    ../../Date == complete )))))
     else
          edit _mSMS_maxfailed $ENV{ENSMFAIL}
          family Mbr@EEE@
-            trigger (  ../../../Date:YMD >  ../../../Postprocessing:YMD or \
+            trigger  ( ../../../Date == complete or \
+                     ( ../../../Date:YMD >  ../../../Postprocessing:YMD or \
                      ( ../../../Date:YMD == ../../../Postprocessing:YMD and \
                      ( ../../../Date/Hour:HH >  ../../Hour:HH or \
                      ( ../../../Date/Hour:HH == ../../Hour:HH and \
-                       ../../../Date/Hour/Cycle/Mbr@EEE@ == complete ))))
+                       ../../../Date/Hour/Cycle/Mbr@EEE@ == complete )))))
     endif
             edit ENSMBR @EEE@
 
