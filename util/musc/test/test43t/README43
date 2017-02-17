@@ -11,9 +11,9 @@ system without working HARMONIE code enhancements like OCND2 or HARATU
 
 The code can be obtained by:
 
-svn co https://svn.hirlam.org/branches/harmonie_MUSC_cy43t1
+svn co https://svn.hirlam.org/branches/harmonie-43t1
 
-MUSC elements are in ./harmonie_MUSC_cy43t1/util/musc .
+MUSC elements are in ./harmonie-43t1/util/musc .
 
 
 0. Environment and compilation
