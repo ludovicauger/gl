@@ -1,0 +1,174 @@
+CNMEXPL=GM_C601_HYD_SL2_VFE_ADIAB
+
+TEMPLATE=$CNMEXPL
+echo TEMPLATE=$TEMPLATE
+
+echo "@@ `date`"
+
+# Move on a workspace.
+export TEMPORAIRE=$TMP_LOC
+cd $TEMPORAIRE || exit
+
+MYOWNBIN=my_own_bin
+GOUROUBIN='gourou_bin'
+CYCLE='v_cycle'
+CNMEXPS="ARPE"
+
+#------------------------------------------------------------
+# Configuration 601HYD (Computation of first singular vector)
+#  Adiabatic
+#  Dynamical core: thin-layer hydrostatic model.
+#  Advection: SL2TL
+#  Vertical discretisation: vertical finite elements (VFE)
+#  No initialisation
+#------------------------------------------------------------
+#  Resolution: TL31L15C1; 15 vertical levels.
+#  Start date: 15 Jul 2005 00TU.
+#  Timestep and range: see in namelist.
+#------------------------------------------------------------
+
+#       **********************************
+#       *  Get the namelist              *
+#       **********************************
+
+set +x
+echo ""
+echo " Get the namelist "
+echo ""
+set -x
+
+VERSION=`echo $CYCLE | tr [A-Z] [a-z]`
+echo $VERSION
+NAM_PATH=nam_path
+$CP ${NAM_PATH}/${CNMEXPL}.nam ${CNMEXPL}.nam
+
+sed \
+ -e "s/XNCOMBFLEN/$NCOMBFLEN/" \
+ -e "s/XMP_TYPE/$MP_TYPE/" \
+ -e "s/XLOPT_SCALAR/$LOPT_SCALAR/" \
+ -e "s/substr6/$MBX_SIZE/" \
+ -e "s/substrA/nb_proca/" -e "s/substrB/nb_procb/" -e "s/substrC/nb_proct/" \
+${CNMEXPL}.nam > namprovi
+
+\cat < namprovi
+
+#      *****************************************************
+#      *  Get input files.                                 *
+#      *****************************************************
+
+set +x
+echo ""
+echo " Get input files "
+echo ""
+set -x
+
+# Initial conditions:
+$ECP ${FILE_PATH}/B0312005071500L.C010.032l.L15 ICMSH${CNMEXPS}INIT
+$CP ICMSH${CNMEXPS}INIT ICMSH${CNMEXPS}IMIN
+
+# Constants for RRTM radiation scheme: none
+# Constants for SRTM radiation scheme: none
+
+#      ***************
+#      *  Execution  *
+#      ***************
+
+set +x
+echo ""
+echo " Get the executable file "
+echo ""
+set -x
+if [ "$MYOWNBIN" != '' ] ; then
+  $CP $MYOWNBIN ARPEXE
+else
+  gget ${GOUROUBIN}
+  mv ${GOUROUBIN} ARPEXE
+fi
+
+set +x
+echo ""
+echo " Copy namelist on fort.4 "
+echo ""
+set -x
+$CP namprovi fort.4
+
+set +x
+echo ""
+echo " Job running "
+echo ""
+set -x
+
+$MPILAUNCH ./ARPEXE $ZOPT >lola 2>&1
+
+\rm fort.4
+ls -l
+
+set +x
+echo ""
+echo " Expand file lola"
+echo ""
+set -x
+\cat lola
+
+if [ -a NODE.001_01 ]
+then
+  for file in NODE*
+  do
+    set +x
+    echo ""
+    echo " Expand file $file "
+    echo ""
+    set -x
+    \cat $file
+  done
+fi
+
+set +x
+echo ""
+echo " Expand file ifs.stat "
+echo ""
+set -x
+\cat ifs.stat
+
+#      ***********************************
+#      *  Save model results             *
+#      ***********************************
+
+set +x
+echo ""
+echo " Save model results "
+echo ""
+set -x
+
+nb=1
+SV_CAL_NSTOP=12
+SV_CAL_NBVECT=2
+
+while [ $nb -le ${SV_CAL_NBVECT} ]
+do
+  if [ $nb -le 9 ]
+  then
+    num="0$nb"
+  else
+    num=$nb
+  fi
+  $CP SVARPE0${num}+0000 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/SV0312005071500L.C010.S${SV_CAL_NSTOP}V${num}
+  ((nb=$nb+1))
+done
+
+$CP lczwrk001 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/LCZWRK0312005071500L.C010.S${SV_CAL_NSTOP}V001
+
+set +x
+echo ""
+echo " Present files on the workdir $TEMPORAIRE "
+echo ""
+set -x
+ls -l
+
+\rm *
+
+#      Launch the following job
+
+cd $MITRA_HOME
+./test.xmitra_pid
+echo "@@ `date`"

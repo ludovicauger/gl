@@ -1,12 +1,12 @@
 #!/bin/bash
 #SBATCH -p normal64
-#SBATCH -J jobnameseqn
+#SBATCH -J jobname
 #SBATCH -N nb_nodes
 #SBATCH -n nb_procs
 #SBATCH -c nb_thrd
-#SBATCH --time job_walltime
+#SBATCH --time "job_walltime"
 #SBATCH --exclusiv
-#SBATCH -o jobnameseqn.o%j
+#SBATCH -o jobname.o%j
 
 #
 # Number of nodes/mpi-tasks/omp-threads:

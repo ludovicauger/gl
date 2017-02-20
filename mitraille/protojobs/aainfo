@@ -1,178 +1,16 @@
- Protojobs for MITRAILLETTE validation from July 2016
- Basis: cy41t1_op1
+ Protojobs for MITRAILLETTE validation from February 2017 (v022017)
+ Operational suite basis: cy41t1_op1
  Compliant with V8.0 of SURFEX
- Designate to validate CY43T1, CY44
+ Designate to validate CY44
+ Enters GIT library CY44
 
- ===== LAM regular, with small files =====
+ ======================================================================================
 
- AH1E: 
-  jobl_ah1e_e001_eul
-
- AH1S:
-  jobl_ah1s_e001_sl3
-
- AH1T:
-  jobl_ah1t_e001_sl2
-
- AH5E:
-  jobl_ah5e_e501_eul
-
- AH5T:
-  jobl_ah5t_e501_sl2
-
- AH4E:
-  jobl_ah4e_e401_eul
-
- AH4T:
-  jobl_ah4t_e401_sl2
-
- AH6E:
-  jobl_ah6e_e601_eul_physb
-
- AH6T:
-  jobl_ah6t_e601_sl2_physb
-
- AN1E:
-  jobl_an1e_e001_nhsad_d4_eul
-
- AN1S:
-  jobl_an1s_e001_nhsad_d4_sl3
-
- AN1T:
-  jobl_an1t_e001_nhsad_d4_sl2
-
- AHUT:
-  jobl_ahut_e001_sl2
-
- ARUT:
-  jobl_arut_e001_sl2
-
- AH2S:
-  jobl_ah2s_e001_2dm_sl3
-
- AH2T:
-  jobl_ah2t_e001_2dm_sl2
-
- AN2S:
-  jobl_an2s_e001_nh2dm_d4_sl3
-
- AN2T:
-  jobl_an2t_e001_nh2dm_d4_sl2
-
- ===== LAM regular, with bigger files =====
-
- AH9E:
-  jobl_ah9e_e927_fp_cou
-  jobl_ah9e_e927_fp_aru
-  jobl_ah9e_ee927_fp_arunes
-
- AHFE:
-  jobl_ahfe_e903_fp_mod
-  jobl_ahfe_e903_fp_gri1
-  jobl_ahfe_e903_fp_gri2
-  jobl_ahfe_e903_fp_lal
-  jobl_ahfe_e903_fp_lam1
-  jobl_ahfe_e903_fp_lam2
-  jobl_ahfe_e001_fp_ope2
-  jobl_ahfe_e001_fp_opex
-  jobl_ahfe_e001_inl
-
- AHME:
-  jobl_ahme_e001_fp_lamars
-
- ===== LAM additional =====================
-
- AGIT:
-  jobl_agit_e001_idfi
-
- AG1T:
-  jobl_ag1t_e001_fr_oper
-
- AA1T:
-  jobl_aa1t_e001_lacealaro
-
- AC1T: (diabatic tilted Mercator GRANLMRT, range 12h)
-  jobl_ac1t_e001_sl2
-
- AC1U: (NH diabatic tilted Mercator GRANLMRT, range 12h)
-  jobl_ac1u_e001_sl2
-
- AR1T:
-  jobl_ar1t_e001_oper
-
- AXCX:
-  jobl_axcx_e923
-
- AXSY:
-  jobl_axsy_makepgd
-
- ===== LAM optional  =====================
-
- AI1T:
-  jobl_ai1t_e001_hl
-
- ===== Global model =====
-
- jobg_ahea
- jobg_ahsa
- jobg_ahla
-
- jobg_aheh
- jobg_ahsh
- jobg_ahlh
- jobg_mheh
- jobg_mhsh
- jobg_mhlh
-
- jobg_aney
- jobg_anly
- jobg_ansy
- jobg_mney
- jobg_mnly
- jobg_mnsy
-
- jobg_5hey
- jobg_5hly
- jobg_5hlz (SLHD version of 5hly)
-
- jobg_4hey
- jobg_4hly
- jobg_4hlz (SLHD version of 4hly)
-
- jobg_6hex
- jobg_6hlx
-
- jobg_5hex
- jobg_5hlx
-
- jobg_4hex
- jobg_4hlx
-
- jobg_fpfa
- jobg_fpfb
- jobg_fpsa
- jobg_fpga
- jobg_fpla
- jobg_fila
- jobg_fplb
- jobg_filb
-
- jobg_mhlj
- jobg_mhlk = mhlj with restart
- jobg_mhli = mhlj with io_server
-
- jobg_c923
-
- jobg_c901
-
- jobg_fpmb (make filtering matrices)
- jobg_fpmc (make filtering matrices)
-
- jobg_dila
- jobg_rgri
- jobg_fpsu
- jobg_fpsv_addnhvar
- jobg_fpsv_gpq
+ L1_.. : LAM 1D model
+ L2_.. : LAM 2D model
+ L3_.. : LAM 3D model
+ GM_.. : Global model, LECMWF=F
+ GE_.. : Global model, LECMWF=T
 
  ======================================================================================
 
@@ -180,16 +18,22 @@
 
  - Compressed files: now .gz files; use "gzip" vs "gzip -d" to compress/uncompress them.
  - There are no files left with appendix "_ieee". All files are "IEEE" compliant.
- - There are nb_proct=nb_proca*nb_procb processors.
+ - There are nb_proct processors (excluding IO_SERVER procs).
+ - There are nb_proca IO_SERVER processors.
+ - The total number of processors is nb_procs = nb_proct + nb_proca.
  - There are nb_nodes nodes.
  - There are nb_thrd threads.
- - nb_prsno is the ratio nb_proct/nb_nodes. nb_proct must be a multiple of nb_nodes.
+ - nb_prsno is the ratio nb_procs/nb_nodes. nb_procs must be a multiple of nb_nodes.
  - nb_proc should not appear any longer.
- - Monoproc tasks match nb_proct=1 and nb_nodes=1; but can use more than 1 thread for OpenMp.
- - Multiproc tasks match nb_proct>1, nb_nodes>=1, nb_thrd>=1.
+ - nb_procb is not used for the time being, kept for future evolutions.
+ - Monoproc tasks match nb_procs=1 and nb_nodes=1; but can use more than 1 thread for OpenMp.
+ - Multiproc tasks match nb_procs>1, nb_nodes>=1, nb_thrd>=1.
  - DR_HOOK statements are now in file "config".
  - There is no longer reference to file ifs.disp.
  - No final cleaning of the temporary directory is done.
+ - The former four-digit codes (AA1T, etc) have been removed.
+   Four-digit code used in definitions of CNMEXP and CNMEXPS is now always 'ARPE'.
+ - Local name of executable is now always ARPEXE for both global and LAM configurations.
 
  Protojobs must be compliant with the following norms:
 
@@ -202,24 +46,7 @@
 
  ======================================================================================
 
- Modifications since v012016:
- - Compliancy with V8.0 of SURFEX
- - Increase some values in file 'config'
- - Make 'config' cycle-dependent in order to allow change of versions for RRTM and ECOCLIMAP files.
- - Remove references to variable LRNHC1, and remove some obsolete or useless NH configurations.
- - Use conf 903 for some off-line FULLPOS configurations.
- - Run FPFA and FPFB with LSLAG=F.
- - Use a more recent file (Dx=1300m) for AHME and AR1T.
+ Modifications since v072016:
+ - Deep rewritting and simplifications.
 
  ======================================================================================
-
- Remaining cleaning work to do:
-  P0=high priority; P1=low priority.
-
- - P1: launch the following job: in job_trailer or scripts?
-
- - P1: reunify AS1T and AR1T into 1 script
- - P1: reunify FILA, FILB, FILC, FILD into 1 script
- - P1: reunify FPLA, FPLB into 1 script
- - P1: reunify FPFA, FPFB into 1 script
- - P1: diabatic jobs and their adiabatic counterparts could be in the same script (using 2 different namelists).
