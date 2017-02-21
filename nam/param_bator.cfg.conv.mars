@@ -716,7 +716,7 @@ END airep
 
 #19
 BEGIN acar
-35 0 0  12
+35 0 0  13
 codage     1  001006
 codage     2  001008
 codage     3  002061
@@ -752,6 +752,7 @@ codage    32  001031
 codage    33  001201
 codage    34  101028
 codage    35  033007
+values    -1  004006  Second
 values    15  005002  Latitude
 values    16  006002  Longitude
 values    10  004001  Year

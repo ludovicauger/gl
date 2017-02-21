@@ -7318,6 +7318,7 @@ SUBROUTINE Acar(kobs,kw,kel,kfic,tconfig,iterr)
     t_date(:) = 0
     inddate = tconfig%iindice(004001)
     IF (values(j*kel+inddate+5) /= RABSI) t_date(6) = values(j*kel+inddate+5)
+    IF (tconfig%iindice(004006) == -1 ) t_date(6) = 0._jprb
     t_date(1:5) = values(j*kel+inddate:j*kel+inddate+4)
     IF (ANY(t_date(1:5) == rabsi) .OR. &
         & .NOT.(VerifDate(INT(t_date(1:6))))) THEN
