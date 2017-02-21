@@ -687,7 +687,7 @@ END amdar
 
 #18
 BEGIN airep
-8  0 0  15
+8  0 0  16
 codage     1  311001
 codage     2  222000
 codage     3  101018
@@ -697,6 +697,7 @@ codage     6  001032
 codage     7  101018
 codage     8  033007
 values    -1  012194  Dew-point temperature
+values    -1  004006  Second
 values     1  001006  Aircraft flight number
 values     2  002061  Aircraft navigational system
 values     3  004001  Year
@@ -1010,8 +1011,8 @@ values      27  011002  Wind speed
 END temptac
 
 #26
-BEGIN temptac
-10 0 1 22
+BEGIN tempstac
+10 0 1 23
 codage       1  309196
 codage       2  222000
 codage       3  101000
@@ -1023,6 +1024,7 @@ codage       8  101000
 codage       9  031002
 codage      10  033007
 offset       1       7  nb of replicated B descriptors
+values      -1  001001  Wmo block
 values      -1  004006  Second
 values       1  001011  SHIP OR MOBILE LAND STATION IDENTIFIER
 values       2  001012  DIRECTION OF MOTION OF MOVING OBSERVING PLATFORM**
@@ -1045,7 +1047,7 @@ values      25  012001  TEMPERATURE/DRY-BULB TEMPERATURE
 values      26  012003  DEW-POINT TEMPERATURE
 values      27  011001  WIND DIRECTION
 values      28  011002  WIND SPEED
-END temptac
+END tempstac
 
 #27
 BEGIN pilottac

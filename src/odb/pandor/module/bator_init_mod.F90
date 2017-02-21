@@ -1108,7 +1108,7 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
       CASE ('drift')
         knbw = 4
         kilsup = 0
-      CASE ('temp','temptac')
+      CASE ('temp','temptac','tempstac')
         IF (TempSondOrTraj) THEN
           knbw = 6 * NbTempMaxLevels
           kilsup = 0

@@ -61,6 +61,7 @@ MODULE BATOR_DECODBUFR_MOD
 !              Atms
 !              Temp                  --> temp template 309052
 !              Temptac               --> temp template 309007
+!              Tempstac              --> temp template 309196
 !              TempDrop              --> tempdrop template 309053 (to be validated with data)
 !              PilotTac              --> pilot template 301001
 !              PilotPa               --> pilot template 309050
@@ -345,6 +346,8 @@ SUBROUTINE ExpandBufrFile(filename,kobs,kw,kfic,err)
               CALL temp(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
             CASE ('temptac')
               CALL temptac(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
+            CASE ('tempstac')
+              CALL tempstac(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
             CASE ('pilottac')
               CALL pilottac(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
             CASE ('PilotPa')
@@ -510,7 +513,7 @@ SUBROUTINE PrintMessages(sensor,kobstot,kobscurrent,kwtot,kwcurrent,iterr,kerrco
   CASE ('temp')
     IF (iterr(10) > 0) WRITE(batout,'(5X,"WARNING - No levels : ",17X,I9)') iterr(10)
     IF (iterr(11) > 0) WRITE(batout,'(5X,"WARNING - level out : ",17X,I9)') iterr(11)
-  CASE ('temptac')
+  CASE ('temptac','tempstac')
     IF (iterr(10) > 0) WRITE(batout,'(5X,"WARNING - No levels : ",17X,I9)') iterr(10)
     IF (iterr(11) > 0) WRITE(batout,'(5X,"WARNING - level out : ",17X,I9)') iterr(11)
   CASE ('pilottac')
@@ -9138,6 +9141,50 @@ END SUBROUTINE TempTac
 
 
 !**************************************************************************************************
+! Subroutine/Function | tempstac
+! Source Filename     | bator_decodbufr_mod.F90
+! Author              | E. Whelan (METIE)
+! Creation Date       | 05/05/2016
+!--------------------------------------------------------------------------------------------------
+! Description : temp (309196)
+!--------------------------------------------------------------------------------------------------
+! History :
+!**************************************************************************************************
+SUBROUTINE TempsTac(kobs,kw,kel,kfic,tconfig,iterr)
+
+  INTEGER(KIND=jpim), INTENT(INOUT)                :: kobs
+  INTEGER(KIND=jpib), INTENT(INOUT)                :: kw
+  INTEGER(kind=jpim), INTENT(IN)                   :: kel, kfic
+  TYPE(bufrfileconfig), INTENT(INOUT)              :: tconfig
+  INTEGER(KIND=jpim), DIMENSION(50), INTENT(INOUT) :: iterr
+  INTEGER(KIND=jpim), DIMENSION(3)                 :: SousTypeMessage
+  INTEGER(KIND=jpim)                               :: iobs0, IdRadiosonde, Vertical_Unit_Flag, TypeMessage
+  INTEGER(KIND=jpib)                               :: iw0
+  REAL(KIND=jprb)                                  :: zhook_handle
+
+  IF (lhook) CALL Dr_Hook('TempsTac',0,zhook_handle)
+
+  IdRadiosonde       = 255
+  TypeMessage        = 5
+  SousTypeMessage    = (/35,36,37/)
+  Vertical_Unit_Flag = 11
+
+! - remapage des descripteurs
+    tconfig%iindice(005001) = tconfig%iindice(005002)
+    tconfig%iindice(006001) = tconfig%iindice(006002)
+    tconfig%iindice(007030) = tconfig%iindice(007001)
+    tconfig%iindice(012101) = tconfig%iindice(012001)
+    tconfig%iindice(012103) = tconfig%iindice(012003)
+    tconfig%iindice(031002) = tconfig%iindice(031001)
+
+  CALL Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,SousTypeMessage,Vertical_Unit_Flag)
+
+  IF (lhook) CALL Dr_Hook('TempsTac',1,zhook_handle)
+
+END SUBROUTINE TempsTac
+
+
+!**************************************************************************************************
 ! Subroutine/Function | tempdrop
 ! Source Filename     | bator_decodbufr_mod.F90
 ! Author              | F. Guillaume (CNRM/GMAP/OBS)
@@ -9271,7 +9318,7 @@ SUBROUTINE PilotTac(kobs,kw,kel,kfic,tconfig,iterr)
   IdRadiosonde       = 15
   TypeMessage        = 6
   SousTypeMessage    = (/32,33,132/)
-  Vertical_Unit_Flag = 11
+  Vertical_Unit_Flag = 12
 
 ! - remapage des descripteurs
     tconfig%iindice(031002) = tconfig%iindice(031001)
@@ -9457,8 +9504,9 @@ SUBROUTINE Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,
         Message%Head%identifiant(1:MIN(LEN_TRIM(s_nom_brut),8)) = s_nom_brut(1:MIN(LEN_TRIM(s_nom_brut),8))
       ENDIF
     ELSE
-      IF (Message%Head%STypeMessage /= SousTypeMessage(1) .AND. (values(j*kel+tconfig%iindice(001001)) == rabsi .OR. &
-        & values(j*kel+tconfig%iindice(001002)) == rabsi)) THEN
+      IF (Message%Head%STypeMessage /= SousTypeMessage(1) .AND. &
+        & ((values(j*kel+tconfig%iindice(001001)) == rabsi .OR. values(j*kel+tconfig%iindice(001002)) == rabsi) .OR. &
+        & tconfig%iindice(001001) == -1 )) THEN
         s_nom_brut = ADJUSTL(CVALS(NINT(values(j*kel+tconfig%iindice(001011)))/1000))
         Pos_null = INDEX(s_nom_brut,ACHAR(0))
         IF (Pos_null > 1) THEN
@@ -9521,6 +9569,10 @@ SUBROUTINE Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,
           & values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(007009)) > 0._jprb) THEN
           Message%bodies(i+1)%NivPress = -(values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(007009)) * RG)
           iflag_odb = 0
+        ELSEIF (values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(010003)) /= rabsi .AND. &
+          & values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(010003)) > 0._jprb) THEN
+          Message%bodies(i+1)%NivPress = -(values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(010003)) )
+          iflag_odb = 0
         ELSE
           NbValidLevel = NbValidLevel - 1
           CYCLE
@@ -9531,7 +9583,6 @@ SUBROUTINE Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,
       IF (values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(008001)) /= rabsi) THEN
         iflag_omm = NINT(values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(008001)))
         IF (iflag_omm /= 127) THEN
-          print *, "*** iflag = ", Message%bodies(i+1)%NivPress, iflag_omm
 !          iflag_odb = 0
           IF (IBITS(iflag_omm,6,1) == 1) iflag_odb = IBSET(iflag_odb,9) !surface
           IF (IBITS(iflag_omm,5,1) == 1) iflag_odb = IBSET(iflag_odb,8) !standard level
@@ -9864,7 +9915,6 @@ SUBROUTINE Post_Radiosondage1(kobs,kw,Message,t_date,iterr)
         ELSE
           zwagon(kw,1) =  3
         ENDIF
-        print *, ">>> writing ", zwagon(kw,1:5)
         zwagon(kw,2) = Message%Bodies(i)%NivPress
         zwagon(kw,3) = Message%Bodies(i)%ff
         zwagon(kw,4) = Message%Bodies(i)%dd

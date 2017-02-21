@@ -541,7 +541,7 @@ values      27  011002  Wind speed
 END temptac
 
 #15
-BEGIN temptac
+BEGIN tempstac
 10 0 1 21
 codage       1  309196
 codage       2  222000
@@ -575,4 +575,4 @@ values      25  012001  TEMPERATURE/DRY-BULB TEMPERATURE
 values      26  012003  DEW-POINT TEMPERATURE
 values      27  011001  WIND DIRECTION
 values      28  011002  WIND SPEED
-END temptac
+END tempstac

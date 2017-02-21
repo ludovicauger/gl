@@ -429,7 +429,7 @@ END amdar
 
 #12
 BEGIN airep
-9 0 0 15
+9 0 0 17
 codage       1  311001
 codage       2  007004
 codage       3  222000
@@ -439,6 +439,8 @@ codage       6  001031
 codage       7  001032
 codage       8  101019
 codage       9  033007
+values      -1  012194  Dew-point temperature
+values      -1  004006  Second
 values       1  001006  AIRCRAFT FLIGHT NUMBER
 values       2  002061  AIRCRAFT NAVIGATIONAL SYSTEM
 values       3  004001  YEAR
@@ -666,7 +668,7 @@ values      27  011002  Wind speed
 END temptac
 
 #18
-BEGIN temptac
+BEGIN tempstac
 10 0 1 23
 codage       1  309196
 codage       2  222000
@@ -702,10 +704,10 @@ values      25  012001  TEMPERATURE/DRY-BULB TEMPERATURE
 values      26  012003  DEW-POINT TEMPERATURE
 values      27  011001  WIND DIRECTION
 values      28  011002  WIND SPEED
-END temptac
+END tempstac
 
 #19
-BEGIN temptac
+BEGIN tempstac
 16 0 1 23
 codage       1  309196
 codage       2  104000
@@ -747,7 +749,7 @@ values      25  012001  TEMPERATURE/DRY-BULB TEMPERATURE
 values      26  012003  DEW-POINT TEMPERATURE
 values      27  011001  WIND DIRECTION
 values      28  011002  WIND SPEED
-END temptac
+END tempstac
 
 #20
 BEGIN pilottac

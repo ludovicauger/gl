@@ -1283,7 +1283,7 @@ END amdar
 
 #29
 BEGIN airep
-9 0 0 15
+9 0 0 17
 codage       1  311001
 codage       2  012003
 codage       3  222000
@@ -1293,6 +1293,8 @@ codage       6  001031
 codage       7  001201
 codage       8  101003
 codage       9  033007
+values      -1  012194  Dew-point temperature
+values      -1  004006  Second
 values       1  001006  AIRCRAFT FLIGHT NUMBER
 values       2  002061  AIRCRAFT NAVIGATIONAL SYSTEM
 values       3  004001  YEAR
@@ -1312,7 +1314,7 @@ END airep
 
 #30
 BEGIN airep
-9 0 0 15
+9 0 0 17
 codage       1  311001
 codage       2  012003
 codage       3  222000
@@ -1322,6 +1324,8 @@ codage       6  001031
 codage       7  001201
 codage       8  101005
 codage       9  033007
+values      -1  012194  Dew-point temperature
+values      -1  004006  Second
 values       1  001006  AIRCRAFT FLIGHT NUMBER
 values       2  002061  AIRCRAFT NAVIGATIONAL SYSTEM
 values       3  004001  YEAR
@@ -1341,7 +1345,7 @@ END airep
 
 #31
 BEGIN airep
-9 0 0 15
+9 0 0 17
 codage       1  311001
 codage       2  012003
 codage       3  222000
@@ -1351,6 +1355,8 @@ codage       6  001031
 codage       7  001201
 codage       8  101006
 codage       9  033007
+values      -1  012194  Dew-point temperature
+values      -1  004006  Second
 values       1  001006  AIRCRAFT FLIGHT NUMBER
 values       2  002061  AIRCRAFT NAVIGATIONAL SYSTEM
 values       3  004001  YEAR
