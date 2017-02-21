@@ -1,3 +1,0 @@
-SUBROUTINE GP_TNDLAGADIAB_UV_GEOGW
-! ----- obsolete routine, to be deleted -----
-END SUBROUTINE GP_TNDLAGADIAB_UV_GEOGW

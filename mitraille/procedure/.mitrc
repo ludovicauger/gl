@@ -1,6 +1,0 @@
-# the next chain ID
-MITRA_PID=2355
-
-# do you rather want to have the chains IDs
-# given by the process id (like before)?
-MITRA_IDbyPID=false
