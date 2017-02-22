@@ -95,6 +95,8 @@ SUBROUTINE SU0YOMB(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC,YDODB)
 !        R. El Khatib 17-Aug-2016 move suoph up to su0yoma
 !        O.Marsden Aug 2016  Removed use of SPA3
 !        K. Yessad (Dec 2016): Prune obsolete options.
+!        B.Bochenek(Feb 2017): Fix for 601 - CALL SUSPSDT before SUSCAL/SUESCAL
+!        B.Bochenek(Feb 2017): Temporary fix for AROME in ALLOCATE_SPEC
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -166,6 +168,7 @@ LOGICAL :: LLIMST, LLDIMO, LL_ALLOC_RLANBUF
 
 INTEGER(KIND=JPIM) :: JGFL, ISTEP, JSTGLO, ICEND, IBL, ISIZEG
 INTEGER(KIND=JPIM) :: IGRIB(YRDIMF%NS3D+YRDIMF%NS2D)
+INTEGER(KIND=JPIM) :: ISURF(NPRTRV)
 LOGICAL :: LLASTRAJ
 REAL(KIND=JPRB), ALLOCATABLE :: ZGMV5(:,:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZGMV5S(:,:,:)
@@ -387,12 +390,15 @@ ENDIF
 !*     Allocate spectral arrays
 WRITE(NULOUT,*) '-- Set up spectral arrays allocation-',CLINE
 CALL SUSPVARIABLES
+! B.Bochenek: temporary fix for AROME - CALL ALLOCATE_SPEC from CY43T2
+! should be changed
 IF(NCONF /= 901.AND.NCONF /= 923) THEN
+  ISURF(:) = 1
   IGRIB(1:NS3D)=NGRBSP3(:)
   IGRIB(NS3D+1:NS3D+NS2D)=NGRBSP2(:)
   WRITE(NULOUT,*)'-- Calling ALLOCATE_SPEC ',IGRIB(1:NS3D+NS2D)
   CALL ALLOCATE_SPEC(YDFIELDS%YRSPEC, NFLEVL, NFLEVG, NUMP, MYMS, NSMAX, NMSMAX, NALLMS,&
-                   & NPTRMS, NUMLL, NPTRLL, YDMP%NPSURF, NS3D, NS2D, IGRIB)
+                   & NPTRMS, NUMLL, NPTRLL, ISURF, NS3D, NS2D, IGRIB)
   CALL SUALSPA(YDGEOMETRY)
 ELSE
   WRITE(NULOUT,*) 'SU0YOMB: No call for SUALSPA1'
@@ -870,6 +876,11 @@ IF (LBACKG) THEN
   CALL FIELDS_DELETE(YL_TRAJ)
 
 ENDIF
+!     Set up spectral stochastic diabatic tendencies
+WRITE(NULOUT,'(A72)') '--- Set up stochastically perturbed parametrization tendencies '//CLINE
+WRITE(NULOUT,*)       '      SPPT a.k.a. stochastic physics with spectral pattern'
+CALL SUSPSDT(YDGEOMETRY, YSPPT_CONFIG, YSPPT)
+
 
 !*    Initialize scalar product
 IF(.NOT.(NCONF == 1.OR.NCONF == 302.OR.ICONF == 2.OR.ICONF == 9.OR.ICONF == 7 )) THEN
@@ -905,10 +916,6 @@ ENDIF
 WRITE(NULOUT,'(A72)') '--- Set up stochastic physics, SPBS, CABS '//CLINE
 CALL INI_CUCONVCA(YDGEOMETRY)
 CALL SURAND1(YDGEOMETRY)
-!     Set up spectral stochastic diabatic tendencies
-WRITE(NULOUT,'(A72)') '--- Set up stochastically perturbed parametrization tendencies '//CLINE
-WRITE(NULOUT,*)       '      SPPT a.k.a. stochastic physics with spectral pattern'
-CALL SUSPSDT(YDGEOMETRY, YSPPT_CONFIG, YSPPT)
 !     Set up stochastically perturbed parameterisation scheme
 
 WRITE(NULOUT,*) '--- Set up stochastically perturbed parametrization scheme (SPP)  ',CLINE
