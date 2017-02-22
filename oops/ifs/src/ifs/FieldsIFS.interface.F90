@@ -1,0 +1,778 @@
+module fields_list_mod
+
+use fields_base_mod
+use fields_mod
+use pm_linked_list_mod
+!!#define LISTED_TYPE fields
+
+!> Linked list interface - defines registry_t type
+!!#include "linkedList.intf.F90"
+
+!> Global registry
+type(pm_linked_list) :: fields_list
+
+private
+public fields_list, swap_type
+
+! ------------------------------------------------------------------------------
+contains
+! ------------------------------------------------------------------------------
+
+!> Linked list implementation
+!!#include "linkedList.F90"
+
+! ------------------------------------------------------------------------------
+!> Interfaces to be called from C++ for Fortran handling of model fields
+! ------------------------------------------------------------------------------
+
+subroutine ifs_field_create_c(c_self,c_geom,c_vars) bind(c,name='ifs_field_create_f90')
+use iso_c_binding
+use geometry_mod
+use vars_list_mod, only : vars_list
+use variables_mod
+use yomlun   , only : nulout
+implicit none
+integer(kind=c_int), intent(inout) :: c_self
+type(c_ptr), intent(in)    :: c_geom !< Geometry
+integer(kind=c_int), intent(in) :: c_vars !< List of variables
+
+type(fields) :: template
+type(fields_base) :: base_template
+type(geometry),  pointer :: geom
+class(variables), pointer :: vars
+class(*),pointer :: this=>null()
+
+call vars_list%get(c_vars, vars)
+if(associated(vars%fieldids)) then
+  call fields_list%add(c_self,base_template)
+else
+  call fields_list%add(c_self,template)
+endif
+  
+call fields_list%get(c_self, this)
+
+call c_f_pointer(c_geom,geom)
+
+select type(self => this)
+type is (fields_base)
+  call self%fields_create(geom, vars)
+  write(nulout,*) 'ifs_field_create_c base ',c_self
+type is (fields)
+  call fields_create(self, geom, vars)
+  write(nulout,*) 'ifs_field_create_c state ',c_self
+class default
+  call abor1(' ifs_field_create_c: unexpected type ')
+end select
+
+end subroutine ifs_field_create_c
+
+! ------------------------------------------------------------------------------
+
+subroutine ifs_field_delete_c(c_self) bind(c,name='ifs_field_delete_f90')
+use iso_c_binding
+use fields_mod
+use yomlun   , only : nulout
+implicit none
+integer(kind=c_int), intent(inout) :: c_self
+class(*),pointer :: this=>null()
+
+call fields_list%get(c_self, this)
+select type(self => this)
+type is (fields_base)
+  call self%fields_delete()
+  write(nulout,*) 'ifs_field_delete_c base ',c_self
+type is (fields)
+  call fields_delete(self)
+  write(nulout,*) 'ifs_field_delete_c state ',c_self
+class default
+  call abor1(' ifs_field_delete_c: unexpected type ')
+end select
+call fields_list%remove(c_self)
+
+end subroutine ifs_field_delete_c
+
+! ------------------------------------------------------------------------------
+
+subroutine ifs_field_zero_c(c_self) bind(c,name='ifs_field_zero_f90')
+use iso_c_binding
+use fields_mod
+implicit none
+integer(kind=c_int), intent(in) :: c_self
+class(*),pointer :: this=>null()
+
+call fields_list%get(c_self, this)
+select type(self => this)
+type is (fields_base)
+  call self%fields_zeros()
+type is (fields)
+  call fields_zeros(self)
+class default
+  call abor1(' ifs_field_zero_c: unexpected type ')
+end select
+
+end subroutine ifs_field_zero_c
+
+! ------------------------------------------------------------------------------
+
+subroutine ifs_field_copy_c(c_self,c_rhs) bind(c,name='ifs_field_copy_f90')
+use iso_c_binding
+use fields_mod
+implicit none
+integer(kind=c_int), intent(in) :: c_self
+integer(kind=c_int), intent(in) :: c_rhs
+class(*),pointer :: this=>null()
+class(*),pointer :: this_rhs=>null()
+
+call fields_list%get(c_self,this)
+call fields_list%get(c_rhs ,this_rhs)
+
+select type(rhs => this_rhs)
+type is (fields_base)
+  select type(self => this)
+  type is (fields_base)
+    call self%fields_copy(rhs)
+  class default
+    call abor1(' ifs_field_copy_c: unexpected type 1')
+  end select
+type is (fields)
+  select type(self => this)
+  type is (fields)
+    call FIELDS_GPNORM(rhs,"field:copy rhs")
+    call fields_copy(self, rhs)
+    call FIELDS_GPNORM(self,"field:copy self")
+  class default
+    call abor1(' ifs_field_copy_c: unexpected type 2')
+  end select
+class default
+  call abor1(' ifs_field_copy_c: unexpected type 3')
+end select
+
+end subroutine ifs_field_copy_c
+
+! ------------------------------------------------------------------------------
+
+subroutine ifs_field_self_add_c(c_self,c_rhs) bind(c,name='ifs_field_self_add_f90')
+use iso_c_binding
+use fields_mod
+implicit none
+integer(kind=c_int), intent(in) :: c_self
+integer(kind=c_int), intent(in) :: c_rhs
+class(*),pointer :: this=>null()
+class(*),pointer :: this_rhs=>null()
+
+call fields_list%get(c_self,this)
+call fields_list%get(c_rhs ,this_rhs)
+
+select type(self => this)
+type is (fields_base)
+  select type(rhs => this_rhs)
+  type is (fields_base)
+    call self%fields_add(rhs)
+  class default
+    call abor1(' ifs_field_self_add_c: unexpected type 1')
+  end select
+type is (fields)
+  select type(rhs => this_rhs)
+  type is (fields)
+    call fields_add(self,rhs)
+  class default
+    call abor1('ifs_field_self_add_c : unexpected type 2')
+  end select
+class default
+  call abor1(' ifs_field_self_add_c : unexpected type 3')
+end select
+
+end subroutine ifs_field_self_add_c
+
+! ------------------------------------------------------------------------------
+
+subroutine ifs_field_self_sub_c(c_self,c_rhs) bind(c,name='ifs_field_self_sub_f90')
+use iso_c_binding
+use fields_mod
+implicit none
+integer(kind=c_int), intent(in) :: c_self
+integer(kind=c_int), intent(in) :: c_rhs
+
+class(*),pointer :: this=>null()
+class(*),pointer :: this_rhs=>null()
+call fields_list%get(c_self,this)
+call fields_list%get(c_rhs ,this_rhs)
+
+select type(self => this)
+type is (fields_base)
+  select type(rhs => this_rhs)
+  type is (fields_base)
+    call self%fields_sub(rhs)
+  class default
+    call abor1(' ifs_field_self_sub_c: unexpected type 1')
+  end select
+type is (fields)
+  select type(rhs => this_rhs)
+  type is (fields)
+    call fields_sub(self,rhs)
+  class default
+    call abor1('ifs_field_self_sub_c : unexpected type 2')
+  end select
+class default
+  call abor1(' ifs_field_self_sub_c : unexpected type 3')
+end select
+
+end subroutine ifs_field_self_sub_c
+
+! ------------------------------------------------------------------------------
+
+subroutine ifs_field_self_mul_c(c_self,c_zz) bind(c,name='ifs_field_self_mul_f90')
+use iso_c_binding
+use fields_mod
+use parkind1, only: jprb
+implicit none
+integer(kind=c_int), intent(in) :: c_self
+real(c_double), intent(in) :: c_zz
+class(*),pointer :: this=>null()
+real(kind=jprb) :: zz
+
+call fields_list%get(c_self,this)
+zz = c_zz
+
+select type(self => this)
+type is (fields_base)
+  call self%fields_mul(zz)
+type is (fields)
+  call fields_mul(self,zz)
+class default
+  call abor1(' ifs_field_self_mul_c : unexpected type ')
+end select
+
+end subroutine ifs_field_self_mul_c
+
+! ------------------------------------------------------------------------------
+
+subroutine ifs_field_axpy_c(c_self,c_zz,c_rhs) bind(c,name='ifs_field_axpy_f90')
+use iso_c_binding
+use fields_mod
+use parkind1, only: jprb
+implicit none
+integer(kind=c_int), intent(in) :: c_self
+real(c_double), intent(in) :: c_zz
+integer(kind=c_int), intent(in) :: c_rhs
+
+class(*),pointer :: this=>null()
+class(*),pointer :: this_rhs=>null()
+real(kind=jprb) :: zz
+
+call fields_list%get(c_self,this)
+call fields_list%get(c_rhs ,this_rhs)
+zz = c_zz
+
+select type(self => this)
+type is (fields_base)
+  select type(rhs => this_rhs)
+  type is (fields_base)
+    call self%fields_axpy(zz,rhs)
+  class default
+    call abor1('ifs_field_axpy_c : unexpected type 1')
+  end select
+type is (fields)
+  select type(rhs => this_rhs)
+  type is (fields)
+    call fields_axpy(self,zz,rhs)
+  class default
+    call abor1('ifs_field_axpy_c : unexpected type 2')
+  end select
+class default
+  call abor1(' ifs_field_axpy_c : unexpected type 3')
+end select
+
+end subroutine ifs_field_axpy_c
+
+! ------------------------------------------------------------------------------
+
+subroutine ifs_field_dot_prod_c(c_fld1,c_fld2,c_prod) bind(c,name='ifs_field_dot_prod_f90')
+use iso_c_binding
+use fields_mod
+use parkind1, only: jprb
+use yomlun   , only : nulout
+implicit none
+integer(kind=c_int), intent(in) :: c_fld1
+integer(kind=c_int), intent(in) :: c_fld2
+real(c_double), intent(out) :: c_prod
+real(kind=jprb) :: zz
+class(*),pointer :: this_fld1=>null()
+class(*),pointer :: this_fld2=>null()
+
+call fields_list%get(c_fld1,this_fld1)
+call fields_list%get(c_fld2,this_fld2)
+select type(fld1 => this_fld1)
+type is (fields_base)
+  select type(fld2 => this_fld2)
+  type is (fields_base)
+!    call FIELDS_GPNORM(fld1,"field:dot_prod fld1")
+!    call FIELDS_GPNORM(fld2,"field:dot_prod fld2")
+    if(c_fld1 == c_fld2) then
+      call fld1%fields_l2_norm(zz)
+    else
+      call fld1%fields_dot_prod(fld2,zz)
+    endif
+  class default
+    call abor1('ifs_field_dot_prod_c : unexpected type 1')
+  end select
+type is (fields)
+  select type(fld2 => this_fld2)
+  type is (fields)
+    call FIELDS_GPNORM(fld1,"field:dot_prod fld1")
+    call FIELDS_GPNORM(fld2,"field:dot_prod fld2")
+    
+    call fields_dot_prod(fld1,fld2,zz)
+  class default
+    call abor1('ifs_field_dot_prod_c : unexpected type 2')
+  end select
+class default
+  call abor1(' ifs_field_dot_prod_c : unexpected type 3')
+end select
+
+write(nulout,*)'field:dot_prod zz=',zz
+c_prod = zz
+select type(fld1 => this_fld1)
+class is (fields_base)
+  select type(fld2 => this_fld2)
+  class is (fields_base)
+    if(associated(fld1%vars%fieldids)) then
+      write(nulout,*) "ifs_field_dot_prod_c fld1 fids",fld1%vars%fieldids
+    else
+       write(nulout,*) "ifs_field_dot_prod_c fld1 no fids"
+     endif
+    if(associated(fld2%vars%fieldids)) then
+      write(nulout,*) "ifs_field_dot_prod_c fld2 fids",fld2%vars%fieldids
+    else
+       write(nulout,*) "ifs_field_dot_prod_c fld2 no fids"
+     endif
+    if(c_fld1 == c_fld2) then
+      call fld1%fields_l2_norm(zz)
+    else
+      call fld1%fields_dot_prod(fld2,zz)
+    endif
+    write(nulout,*)'field:dot_prod base zz=',zz
+  class default
+    call abor1('ifs_field_dot_prod_c : unexpected type 2')
+  end select
+class default
+  call abor1(' ifs_field_dot_prod_c : unexpected type 3')
+end select
+    
+end subroutine ifs_field_dot_prod_c
+
+! ------------------------------------------------------------------------------
+
+subroutine ifs_field_schur_prod_c(c_fld1,c_fld2) bind(c,name='ifs_field_schur_prod_f90')
+use iso_c_binding
+use fields_mod
+implicit none
+integer(kind=c_int), intent(in) :: c_fld1
+integer(kind=c_int), intent(in) :: c_fld2
+class(*),pointer :: this_fld1=>null()
+class(*),pointer :: this_fld2=>null()
+
+
+call fields_list%get(c_fld1,this_fld1)
+call fields_list%get(c_fld2,this_fld2)
+
+select type(fld1 => this_fld1)
+type is (fields_base)
+  select type(fld2 => this_fld2)
+  type is (fields_base)
+    call fld1%fields_schur_prod(fld2)
+  class default
+    call abor1('ifs_field_schur_prod_c : unexpected type 1')
+  end select
+type is (fields)
+  select type(fld2 => this_fld2)
+  type is (fields)
+    call fields_schur_prod(fld1,fld2)
+  class default
+    call abor1('ifs_field_schur_prod_c : unexpected type 2')
+  end select
+class default
+  call abor1(' ifs_field_schur_prod_c : unexpected type 3')
+end select
+
+end subroutine ifs_field_schur_prod_c
+
+! ------------------------------------------------------------------------------
+
+subroutine ifs_field_add_incr_c(c_self,c_rhs) bind(c,name='ifs_field_add_incr_f90')
+use iso_c_binding
+use fields_mod
+implicit none
+integer(kind=c_int), intent(in) :: c_self
+integer(kind=c_int), intent(in) :: c_rhs
+class(*),pointer :: this=>null()
+class(*),pointer :: this_rhs=>null()
+TYPE(FIELDS) :: rhs_tmp
+
+!!$INTERFACE
+!!$SUBROUTINE FIELDS_WRITE(FLD)
+!!$USE FIELDS_MOD, ONLY : FIELDS
+!!$TYPE(FIELDS), INTENT(INOUT) :: FLD
+!!$END SUBROUTINE FIELDS_WRITE
+!!$END INTERFACE
+
+call fields_list%get(c_self,this)
+call fields_list%get(c_rhs ,this_rhs)
+
+select type(self => this)
+class is (fields_base)
+  select type(rhs => this_rhs)
+  class is (fields_base)
+!    call swap_type(rhs,rhs_tmp)
+    call rhs%fields_write(cdfname='oops_increment')
+!    call fields_write(rhs_tmp)
+    call self%fields_add_incr(rhs)
+  class default
+    call abor1(' ifs_field_add_incr_c: unexpected type rhs')
+  end select
+class default
+  call abor1(' ifs_field_add_incr_c: unexpected type self')
+end select
+
+end subroutine ifs_field_add_incr_c
+
+! ------------------------------------------------------------------------------
+
+subroutine ifs_field_diff_incr_c(c_lhs,c_x1,c_x2) bind(c,name='ifs_field_diff_incr_f90')
+use iso_c_binding
+use fields_mod
+implicit none
+integer(kind=c_int), intent(in) :: c_lhs
+integer(kind=c_int), intent(in) :: c_x1
+integer(kind=c_int), intent(in) :: c_x2
+class(*),pointer :: this_lhs=>null()
+class(*),pointer :: this_x1=>null()
+class(*),pointer :: this_x2=>null()
+
+call fields_list%get(c_lhs,this_lhs)
+call fields_list%get(c_x1 ,this_x1)
+call fields_list%get(c_x2 ,this_x2)
+
+select type(lhs => this_lhs)
+class is (fields_base)
+  select type(x1 => this_x1)
+  class is (fields_base)
+    select type(x2 => this_x2)
+    class is (fields_base)
+      call lhs%fields_diff_incr(x1,x2)
+    class default
+      call abor1(' ifs_field_diff_incr_c: unexpected type 1')
+    end select
+  class default
+    call abor1(' ifs_field_diff_incr_c: unexpected type 2')
+  end select
+class default
+  call abor1(' ifs_field_diff_incr_c: unexpected type 3')
+end select
+
+end subroutine ifs_field_diff_incr_c
+
+! ------------------------------------------------------------------------------
+
+subroutine ifs_field_change_resol_c(c_fld,c_rhs) bind(c,name='ifs_field_change_resol_f90')
+use iso_c_binding
+use fields_mod
+implicit none
+integer(kind=c_int), intent(in) :: c_fld
+integer(kind=c_int), intent(in) :: c_rhs
+class(*),pointer :: this_fld=>null()
+class(*),pointer :: this_rhs=>null()
+
+call fields_list%get(c_fld,this_fld)
+call fields_list%get(c_rhs,this_rhs)
+
+select type(fld => this_fld)
+type is (fields)
+  select type(rhs => this_rhs)
+  type is (fields)
+    call fields_change_resol(fld,rhs)
+  class default
+    call abor1(' ifs_field_change_resol_c: unexpected type 1')
+  end select
+class default
+  call abor1(' ifs_field_change_resol_c: unexpected type 2')
+end select
+
+end subroutine ifs_field_change_resol_c
+
+! ------------------------------------------------------------------------------
+
+subroutine ifs_field_read_file_c(c_fld,c_conf,c_dt,cstep) bind(c,name='ifs_field_read_file_f90')
+use iso_c_binding
+use parkind1, only : jpim
+use config_mod
+use fields_mod
+use fields_io_mod
+use datetime_mod
+use datetime_tmp_mod
+
+implicit none
+integer(kind=c_int), intent(in) :: c_fld  !< Fields
+type(c_ptr), intent(in)    :: c_conf !< Configuration
+! The DateTime pointer is intent(in) but the DateTime value can change...
+type(c_ptr), intent(in)    :: c_dt   !< DateTime
+integer(kind=c_int64_t), intent(inout) :: cstep  !< Forecast step
+
+type(datetime) :: fdate
+type(datetime_tmp) :: dtime
+class(*),pointer :: this_fld=>null()
+logical :: lexp
+integer(kind=jpim) :: ifile, istep
+character(len=4) :: sexp
+character(len=21) :: cldate
+
+call fields_list%get(c_fld,this_fld)
+
+ifile = config_get_int(c_conf, "ifile")
+sexp = config_get_string(c_conf, len(sexp), "expver")
+
+!call c_f_datetime(c_dt, fdate)
+!call datetime_to_ifs(fdate, dtime%ndate, dtime%nsecs)
+dtime%ndate = 0
+dtime%nsecs = 0
+
+select type(fld => this_fld)
+type is (fields)
+  call read_fields(fld, ifile, dtime, istep, sexp)
+class default
+  call abor1(' ifs_field_read_file_c: unexpected type ')
+end select
+
+call c_f_datetime(c_dt, fdate)
+call datetime_from_ifs(fdate, dtime%ndate, dtime%nsecs)
+cstep = istep
+
+end subroutine ifs_field_read_file_c
+
+! ------------------------------------------------------------------------------
+
+subroutine ifs_field_write_file_c(c_fld,c_conf,c_dt,cstep) bind(c,name='ifs_field_write_file_f90')
+use iso_c_binding
+use parkind1, only : jpim
+use config_mod
+use fields_mod
+use fields_io_mod
+use datetime_mod
+use datetime_tmp_mod
+
+implicit none
+integer(kind=c_int), intent(in) :: c_fld  !< Fields
+type(c_ptr), intent(in) :: c_conf !< Configuration
+type(c_ptr), intent(in) :: c_dt   !< DateTime
+integer(kind=c_int64_t), intent(in) :: cstep  !< Forecast step
+
+class(*),pointer :: this_fld=>null()
+type(datetime) :: fdate
+type(datetime_tmp) :: dtime
+integer(kind=jpim) :: istep
+character(len=21) :: cldate
+
+call fields_list%get(c_fld,this_fld)
+call c_f_datetime(c_dt, fdate)
+call datetime_to_ifs(fdate, dtime%ndate, dtime%nsecs)
+istep = cstep
+
+select type(fld => this_fld)
+type is (fields)
+  call write_fields(fld, dtime, istep)
+class default
+  call abor1(' ifs_field_write_file_c: unexpected type ')
+end select
+
+end subroutine ifs_field_write_file_c
+
+! ------------------------------------------------------------------------------
+
+subroutine ifs_field_gpnorm_c(c_fld,cglen,cgrep) bind(c,name='ifs_field_gpnorm_f90')
+use iso_c_binding
+use parkind1, only: jprb
+use string_f_c_mod
+use fields_mod
+implicit none
+integer(kind=c_int), intent(in) :: c_fld
+integer(kind=c_int), intent(in) :: cglen
+character(kind=c_char, len=1), intent(in) :: cgrep(cglen)
+class(*),pointer :: this_fld=>null()
+integer, parameter :: max_string_length=100 ! Yuk!
+character(len=max_string_length) :: clgrep  !< Horrible
+real(kind=jprb) :: ZZ
+
+call c_f_string(cgrep,clgrep)
+call fields_list%get(c_fld,this_fld)
+
+select type(fld => this_fld)
+type is (fields_base)
+!  write(0,*) 'WARNING:gpnorm not implemented for fields_base'
+  call fld%FIELDS_NORM(trim(clgrep),zz)
+type is (fields)
+  call fields_gpnorm(fld,trim(clgrep))
+class default
+  call abor1(' ifs_field_gpnorm_c: unexpected type ')
+end select
+
+end subroutine ifs_field_gpnorm_c
+
+! ------------------------------------------------------------------------------
+
+subroutine ifs_field_interp_c(c_fld,c_locs,c_gom) bind(c,name='ifs_field_interp_f90')
+use iso_c_binding
+use fields_mod
+use fields_interp_mod
+use locations_mod
+use supergom_class
+use locs_list_mod, only : locs_list
+use gom_list_mod, only : gom_list
+use yomlun   , only : nulout
+implicit none
+integer(kind=c_int), intent(in) :: c_fld
+integer(kind=c_int), intent(in) :: c_locs
+integer(kind=c_int), intent(in) :: c_gom
+class(*),pointer :: this_fld=>null()
+class(locations), pointer :: locs
+class(class_supergom), pointer :: gom
+
+call fields_list%get(c_fld,this_fld)
+call locs_list%get(c_locs, locs)
+call gom_list%get(c_gom, gom)
+
+select type(fld => this_fld)
+type is (fields_base)
+  call abor1('ifs_field_interp_c: unexpected fields_base')
+type is (fields)
+  call FIELDS_GPNORM(fld,"field:interp in")
+  call fields_interp(fld, locs, gom)
+class default
+  call abor1('ifs_field_interp_c: unexpected type')
+end select
+
+!write(nulout,*)'field:interp gom out'
+!call gom%print_rms()
+
+end subroutine ifs_field_interp_c
+
+! ------------------------------------------------------------------------------
+
+subroutine ifs_field_interp_tl_c(c_fld,c_locs,c_gom) bind(c,name='ifs_field_interp_tl_f90')
+use iso_c_binding
+use fields_mod
+use fields_interp_mod
+use locations_mod
+use supergom_class
+use locs_list_mod, only : locs_list
+use gom_list_mod, only : gom_list
+use yomlun   , only : nulout
+implicit none
+integer(kind=c_int), intent(in) :: c_fld
+integer(kind=c_int), intent(in) :: c_locs
+integer(kind=c_int), intent(in) :: c_gom
+class(locations), pointer :: locs
+class(class_supergom), pointer :: gom
+class(*),pointer :: this_fld=>null()
+
+call fields_list%get(c_fld,this_fld)
+call locs_list%get(c_locs, locs)
+call gom_list%get(c_gom, gom)
+
+select type(fld => this_fld)
+type is (fields_base)
+  call abor1('ifs_field_interp_tl_c: unexpected fields_base')
+type is (fields)
+  call FIELDS_GPNORM(fld,"field:interp tl in")
+  call fields_interp_tl(fld, locs, gom)
+class default
+  call abor1('ifs_field_interp_tl_c: unexpected type')
+end select
+
+!write(nulout,*)'field:interp tl gom out'
+!call gom%print_rms()
+
+end subroutine ifs_field_interp_tl_c
+
+! ------------------------------------------------------------------------------
+
+subroutine ifs_field_interp_ad_c(c_fld,c_locs,c_gom) bind(c,name='ifs_field_interp_ad_f90')
+use iso_c_binding
+use fields_mod
+use fields_interp_mod
+use locations_mod
+use supergom_class
+use yomlun   , only : nulout
+use locs_list_mod, only : locs_list
+use gom_list_mod, only : gom_list
+implicit none
+integer(kind=c_int), intent(in) :: c_fld
+integer(kind=c_int), intent(in) :: c_locs
+integer(kind=c_int), intent(in) :: c_gom
+class(locations), pointer :: locs
+class(class_supergom), pointer :: gom
+class(*),pointer :: this_fld=>null()
+
+call fields_list%get(c_fld,this_fld)
+call locs_list%get(c_locs, locs)
+call gom_list%get(c_gom, gom)
+
+!write(nulout,*)'field_interp_ad gom in'
+!call gom%print_rms()
+
+select type(fld => this_fld)
+type is (fields_base)
+  call abor1('ifs_field_interp_ad_c: unexpected fields_base')
+type is (fields)
+  call fields_interp_ad(fld, locs, gom)
+  call FIELDS_GPNORM(fld,"field_interp_ad out")
+class default
+  call abor1('ifs_field_interp_ad_c: unexpected type')
+end select
+
+end subroutine ifs_field_interp_ad_c
+
+! ------------------------------------------------------------------------------
+
+subroutine swap_type(in_type,out_type)
+use yomlun   , only : nulout
+implicit none
+class(fields_base) :: in_type
+class(fields_base) :: out_type
+
+select type(xi=>in_type)
+type is (fields_base) 
+  select type (xo=>out_type)
+  type is (fields_base)
+    call xo%fields_copy(xi)
+!    call xi%delete_fields()
+  type is (fields)
+    WRITE(NULOUT,*) 'SWAP_TYPE - FIELD_BASE TO FIELD'
+    call fields_create(xo,xi%geom,xi%vars)
+    call fields_zeros(xo)
+    call xo%fields_copy(xi)
+    call FIELDS_GPNORM(xo,'IN SWAP_TYPE ')
+  class default
+    call abor1(' fields_swap: unexpected type 1')
+  end select
+type is (fields) 
+  select type (xo=>out_type)
+  type is (fields_base)
+    WRITE(NULOUT,*) 'SWAP_TYPE - FIELD TO FIELD_BASE'
+    call xo%fields_zeros()
+    call xo%fields_add(xi)
+!    call FIELDS_DELETE(xi)
+  type is (fields)
+    call fields_copy(xo,xi)
+!    call FIELDS_DELETE(xi)
+  class default
+    call abor1(' fields_swap: unexpected type 2')
+  end select
+class default
+  call abor1(' fields_swap: unexpected type 3')
+end select
+
+end subroutine swap_type
+
+! ------------------------------------------------------------------------------
+
+end module fields_list_mod

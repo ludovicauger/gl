@@ -1,0 +1,1 @@
+../ddl/psbias_compress_method_0.sql

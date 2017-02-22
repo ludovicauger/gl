@@ -115,7 +115,7 @@ DO J=1,NPCVECS
 ENDDO
 
 YDSPEC%SP3D(:,:,:) = 0.0_JPRB  !! was SPA3
-YDSPEC%SP2D(  :,1:NFD2D) = 0.0_JPRB
+IF(YDMP%NPSP==1)YDSPEC%SP2D(  :,1:NFD2D) = 0.0_JPRB
 
 !--- read vectors, apply change of variable and copy to work file
 
