@@ -202,7 +202,7 @@ IF (MYPROC == IOMASTER)  THEN
               WRITE (NULOUT, FMT='(1X,A16,''/'',A7,'' : '',3(E21.15,1X))') &
              & CLNOMA, CFPDOM(JDOM), ZAVEG(JD,JFL), ZMING(JD,JFL), ZMAXG(JD,JFL)
             ELSE
-              WRITE (NULOUT, FMT='(1X,I3.3,'' : '',3(E21.15,1X))')  &
+              WRITE (NULOUT, FMT='(1X,I6.6,'' : '',3(E21.15,1X))')  &
                & KGRIB(JFL),ZAVEG(JD,JFL), ZMING(JD,JFL), ZMAXG(JD,JFL)
             ENDIF
           ENDIF

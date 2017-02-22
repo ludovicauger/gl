@@ -663,15 +663,17 @@ ENDDO
   ENDDO
 !DIR$ LOOP_INFO EST_TRIPS(16)
   DO JL=KIDIA,KFDIA
-    IF ( I700(JL) > 1  .AND. &
-       & ABS(PAPM1(JL,I700(JL)-1)-70000.0_JPRB) <  &
-       & ABS(PAPM1(JL,I700(JL))  -70000.0_JPRB)   ) THEN  
-      I700(JL) = I700(JL)-1
+    IF ( I700(JL) > 1 ) THEN
+       IF ( ABS(PAPM1(JL,I700(JL)-1)-70000.0_JPRB) <  &
+          & ABS(PAPM1(JL,I700(JL))  -70000.0_JPRB)   ) THEN
+          I700(JL) = I700(JL)-1
+       ENDIF
     ENDIF
-    IF ( I850(JL) > 1  .AND. &
-       & ABS(PAPM1(JL,I850(JL)-1)-85000.0_JPRB) <  &
-       & ABS(PAPM1(JL,I850(JL))  -85000.0_JPRB)   ) THEN  
-      I850(JL) = I850(JL)-1
+    IF ( I850(JL) > 1 ) THEN
+       IF( ABS(PAPM1(JL,I850(JL)-1)-85000.0_JPRB) <  &
+         & ABS(PAPM1(JL,I850(JL))  -85000.0_JPRB)   ) THEN 
+          I850(JL) = I850(JL)-1
+       ENDIF
     ENDIF
     IF ( I700(JL) > 0 ) THEN
       ZSTABILITY(JL) = PTM1(JL,I700(JL)) * ( 1.0E5_JPRB/PAPM1(JL,I700(JL)) ) ** (RD/RCPD) &
