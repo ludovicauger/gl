@@ -12,22 +12,28 @@
 
 #include <omp.h>
 
-#include "logger/Logger.h"
-#include "mains/RunIFS.h"
-#include "model/IfsTraits.h"
-#include "model/instantiateCovarFactory.h"
-#include "model/instantiateObsErrorFactory.h"
+#include "ifs/IfsFortran.h"
+#include "ifs/IfsTraits.h"
+#include "ifs/RunIFS.h"
+#include "ifs/instantiateObsErrorFactory.h"
+#include "util/Logger.h"
 #include "oops/runs/Variational.h"
 
+using oops::Log;
+
 int main(int argc, char ** argv) {
-  ifs::instantiateCovarFactory();
+  ifs::mpi_init_f90();
+  
+  ifs::RunIFS run(argc, argv);
+
   ifs::instantiateObsErrorFactory();
-  ifs::RunIFS< oops::Variational<ifs::IfsTraits> > run(argc, argv);
+
+  oops::Variational<ifs::IfsTraits> var;
 
   int nt = omp_get_max_threads();
-  LOG(Info) << "Maximum number of OpenMP threads: " << nt;
+  Log::info() << "Maximum number of OpenMP threads: " << nt << std::endl;
 
-  int info = run.execute();
-  return info;
+  run.execute(var);
+  return 0;
 };
 

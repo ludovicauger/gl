@@ -10,13 +10,14 @@
 * on each copy made.
 */
 
-#include "mains/RunIFS.h"
-#include "model/IfsTraits.h"
+#include "ifs/IfsTraits.h"
+#include "ifs/RunIFS.h"
 #include "oops/runs/MakeObs.h"
 
 int main(int argc, char ** argv) {
-  ifs::RunIFS< oops::MakeObs<ifs::IfsTraits> > run(argc, argv);
-  int info = run.execute();
-  return info;
+  ifs::RunIFS run(argc, argv);
+  oops::MakeObs<ifs::IfsTraits> mkobs;
+  run.execute(mkobs);
+  return 0;
 };
 

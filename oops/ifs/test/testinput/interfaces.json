@@ -1,0 +1,71 @@
+{
+  "logging": {
+    "categories": "Info, Test, Trace, Error"
+  },
+  "expver": "xxxx",
+  "mode": "1",
+  "test_framework_runtime_config": "--log_level=test_suite",
+  "Geometry": {
+    "namelist": "fort.4",
+    "orogfile": "ICMSHxxxxINIT"
+  },
+  "Variables": {
+    "mode": "1"
+  },
+  "State": {
+    "expver": "xxxx",
+    "filename": "Data/truth.fc.2010-01-01T00:00:00Z.PT3H",
+    "date": "2010-01-01T03:00:00Z",
+    "mode": "1",
+    "ifile": "0",
+    "Variables": {
+      "mode": "1"
+    }
+  },
+  "StateTest":{
+    "date": "2010-01-01T03:00:00Z",
+    "norm": "8.026",
+    "tolerance": "0.005",
+    "mode": "1",
+    "Variables": {
+      "mode": "1"
+    }
+  },
+  "Model": {
+    "namelist": "fort.4",
+    "tstep": "PT1H",
+    "fclength": "PT12H",
+    "finalnorm": "7.938",
+    "tolerance": "0.005"
+  },
+  "ModelTest": {
+    "fclength": "PT12H",
+    "finalnorm": "7.938",
+    "tolerance": "0.005"
+  },
+  "LinearModelTest": {
+    "namelist": "fort.4",
+    "fclength": "PT24H"
+  },
+  "LinearModel": {
+    "namelist": "fort.4",
+    "tstep": "PT1H",
+    "trajectory": {
+      "namelist": "fort.4",
+      "tstep": "PT1H",
+      "f": "8.0"
+    }
+  },
+  "Trajectory": {
+    "namelist" : "fort.4"
+  },
+  "Covariance": {
+    "date": "2013-01-31T18:00:00Z",
+    "namelist": "fort.4",
+    "covariance": "IFSError"
+  },
+  "ModelBias": {
+    "bias": "0.0"
+  }
+}
+
