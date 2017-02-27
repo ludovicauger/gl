@@ -32,10 +32,10 @@
 
 if( NOT IFS_FOUND )
 
-  set( IFS_SEARCH_LIBRARIES ifs surf trans ecfftw wam odbport odb ECMA CCMA satrad algor ifsaux aeolus radiation )
+  set( IFS_SEARCH_LIBRARIES ifs surf trans odbport odb ECMA CCMA satrad ifsaux algor aeolus ifsio fdb emos )
   set( IFS_DUMMMY_LIBRARIES dummy odbdummy )
 
-  set( IFS_EXP_LIBRARY_SEARCH_PATHS  $ENV{IFS_SOURCE_DIR} $ENV{LIBS} ${IFS_EXP_LIBRARY_DIR} $ENV{IFS_EXP_LIBRARY_DIR} $ENV{XLIB} )
+  set( IFS_EXP_LIBRARY_SEARCH_PATHS  $ENV{LIBS} ${IFS_EXP_LIBRARY_DIR} $ENV{IFS_EXP_LIBRARY_DIR} $ENV{XLIB} )
   set( IFS_PRE_LIBRARY_SEARCH_PATHS  ${IFS_LIBRARY_DIR} $ENV{IFS_EXP_LIBRARY_DIR} /home/rd/rdx/lib/${IFS_CYCLE} /usr/local/lib )
 
   # Set include directory for IFS compiled units of an experiment
@@ -46,15 +46,16 @@ if( NOT IFS_FOUND )
       if( DEFINED ENV{Q2CLIENTROOT} )
         set( IFS_EXP_INCLUDE_DIR $ENV{Q2CLIENTROOT} )
       else()
-        message( WARNING "Setting IFS include directories for GIT branch : using IFS_SOURCE_DIR environment variable \n \n" )
-        set( IFS_EXP_INCLUDE_DIR $ENV{IFS_SOURCE_DIR} )
+        message( WARNING "Could not set experiment IFS include directories:\nIFS_EXP_INCLUDE_DIRS or Q2CLIENTROOT not found in environment variables.\n" )
       endif()
     endif()
   endif()
   if( DEFINED IFS_EXP_INCLUDE_DIR )
     set( IFS_EXP_INCLUDE_DIRS
           ${IFS_EXP_INCLUDE_DIR}/ifs/oops
-          ${IFS_EXP_INCLUDE_DIR}/_module )
+          ${IFS_EXP_INCLUDE_DIR}/ifs/module
+          ${IFS_EXP_INCLUDE_DIR}/ifsaux/module
+          ${IFS_EXP_INCLUDE_DIR}/odb/module )
   endif()
 
   foreach( _ifs_lib ${IFS_SEARCH_LIBRARIES} )
@@ -75,11 +76,10 @@ if( NOT IFS_FOUND )
 
 # Fix circular dependencies start
   if( IFS_LIBRARY_odb )
-    add_library(odb1 STATIC IMPORTED) 
-    set_target_properties( odb1 PROPERTIES 
-        IMPORTED_LOCATION ${IFS_LIBRARY_odb}
-        OUTPUT_NAME odb )
-    set( IFS_LIBRARIES "${IFS_LIBRARIES};odb1" )
+    add_library(odb STATIC IMPORTED) 
+    set_target_properties( odb PROPERTIES 
+        IMPORTED_LOCATION ${IFS_LIBRARY_odb} )
+    set( IFS_LIBRARIES "${IFS_LIBRARIES};odb" )
   endif()
 
   if( IFS_LIBRARY_ifs )

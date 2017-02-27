@@ -1,0 +1,38 @@
+<!-- Configuration for H(x) computation. -->
+
+<config>
+  <logging>
+    <categories>Info, Trace, Debug, Warning, Error, Fatal</categories>
+  </logging>
+
+  <model>
+    <tstep>PT10M</tstep>
+    <geometry>
+      <id>IFS</id>
+    </geometry>
+  </model>
+
+  <initial>
+    <ifile>1</ifile>
+  </initial>
+
+  <Observations>
+    <ntypes>1</ntypes>
+    <obstype indx="1">
+      <ObsType>AllObs</ObsType>
+      <ObsOperator>Cumulated</ObsOperator>
+      <ObsData>
+        <ObsHandler>ODB</ObsHandler>
+        <ObsFileIn>odb</ObsFileIn>
+        <ObsFileOut>odb</ObsFileOut>
+        <obsvalue>obsvalue</obsvalue>
+      </ObsData>
+      <Covariance>diagonal</Covariance>
+    </obstype>
+  </Observations>
+
+  <observer>
+    <window_length>PT6H</window_length>
+  </observer>
+</config>
+

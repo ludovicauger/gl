@@ -10,14 +10,13 @@
 * on each copy made.
 */
 
-#include "ifs/IfsTraits.h"
-#include "ifs/RunIFS.h"
+#include "mains/RunIFS.h"
+#include "model/IfsTraits.h"
 #include "oops/runs/HofX.h"
 
 int main(int argc, char ** argv) {
-  ifs::RunIFS run(argc, argv);
-  oops::HofX<ifs::IfsTraits> hofx;
-  run.execute(hofx);
-  return 0;
+  ifs::RunIFS< oops::HofX<ifs::IfsTraits> > run(argc, argv);
+  int info = run.execute();
+  return info;
 };
 
