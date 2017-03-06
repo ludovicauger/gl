@@ -43,7 +43,7 @@ AUTODBLSFX=$(AUTODBL)
 #LIBDISK=/dev/shm/$(USER)
 
 LD=$(FC)
-LDFLAGS=-dynamic -Wl,--as-needed -rdynamic -Wl,-M -Wl,-export-dynamic -fbacktrace -fconvert=big-endian -ffast-math
+LDFLAGS=-dynamic -Wl,--as-needed -rdynamic -Wl,-M -Wl,-export-dynamic -fbacktrace -fconvert=big-endian -ffast-math -fopenmp
 
 SYSLIBS=$(GRIB_API_LIB) 
 SYSLIBS += -L$(NETCDF_DIR)/lib -lnetcdff -lnetcdf
@@ -54,7 +54,7 @@ BUILD_BINUTILS=yes
 BINUTILS_ROOT=$(INSTALL_DIR)/gnu
 SYSLIBS += -L$(BINUTILS_ROOT)/bfd -lbfd
 SYSLIBS += -L$(BINUTILS_ROOT)/libiberty -liberty
-SYSLIBS += -lz
+SYSLIBS += -lz -lgfortran /opt/cray/lib64/libmpich_gnu_51.so.3
 
 #sqlite3
 SYSLIBS+= -L$(ROOT)/../util/sqlite3/flibs/ -lfsqlite \

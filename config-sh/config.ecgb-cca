@@ -39,6 +39,8 @@ HM_ARC=`perl -e '$_="'$HOME'"; s~^/.*/~/~; print $_, "/harmonie"'`
 export HM_CLDATA HM_SAT_CONST GMTED2010_INPUT_PATH
 HM_CLDATA=/project/hirlam/harmonie/climate/43h1         # Climate data directory
 GMTED2010_INPUT_PATH=$HM_CLDATA/GMTED # Hires DEM
+
+export HM_SAT_CONST
 HM_SAT_CONST=/project/hirlam/harmonie/sat_const/cy38h1.2  # Satellite const directory
 
 
@@ -50,6 +52,7 @@ export HARMONIE_CONFIG
 EXP=${EXP?"Give 'experiment' identifier EXP before running this script"}
 
 export SCHEDULER=${SCHEDULER-ECFLOW}
+export ECFLOWUI=${ECFLOWUI-ecflowview}
 
 export MAKEUP=${MAKEUP-yes}                    # Use makeup build?
 if [[ $HOST0 =~ ecgb ]] && [[ $SMSHOST =~ ecgb ]] ; then
@@ -57,20 +60,15 @@ if [[ $HOST0 =~ ecgb ]] && [[ $SMSHOST =~ ecgb ]] ; then
   # Load appropriate modules for ecgb
   source /usr/local/apps/module/init/bash
 
+  module purge
   module load version/3.2.10
-  module load slurm/2.5.4
-  module load ecfs
-  module load emos
-  module load ecmwf/1.0
   module load verbose/true
-  module load jasper/1.900.1
-  module load python/2.7.3-02
-  module load ecaccess/4.0.2
-  module load mode/64
-  module load perl/5.16.3-01
-  module load ecflow/4.0.6
+  module load ecmwf/1.0
+  module switch gnu/5.3.0
+  module load ecflow/4.1.0
   module load subversion/1.8.9
   module load gdal/1.11.1
+  module load netcdf4/4.4.1
 
   HM_DATA=$lvfshost0/hm_home/$EXP	# HM_DATA on main HARMONIE host
   HM_LIB=$HM_DATA/lib
