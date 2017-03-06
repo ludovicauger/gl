@@ -31,6 +31,7 @@ MODULE ELBC0B_MOD
 ! Original : December 2010
 ! Daan Degrauwe: Feb 2012 Boyd biperiodization         
 ! B. Bochenek (Oct 2013): Weights for LBC interpolation
+! J. Vivoda   (Mar 2017): Fixing bug in options LQCPL and LCCPL
 !-----------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -238,10 +239,11 @@ INTEGER(KIND=JPIM) :: IA, IGLG, IIA, IJA, IROF, ISUP, IW, IW_TENC, IDLST, ICPL, 
 INTEGER(KIND=JPIM) :: JFLD, JGFL, JK, JA, JIA, JJA, JLON, JGL, JGPBLKS, JROMA
 INTEGER(KIND=JPIM) :: IWS_TENC,INSTEP
 
-REAL(KIND=JPRB) :: ZA, ZE, ZO, ZRZONG, ZRZONL, ZT, ZXA, ZYA, ZDIV, ZREM
+REAL(KIND=JPRB) :: ZA, ZE, ZO, ZRZONG, ZRZONL, ZXA, ZYA, ZDIV, ZREM
 REAL(KIND=JPRB) :: ZEPS=1.E-4_JPRB
 REAL(KIND=JPRB) :: ZEPS2=1.E-10_JPRB
-INTEGER(KIND=JPIM) :: INEFRCLDFI, INEFRCLDFIA
+INTEGER(KIND=JPIM) :: INEFRCLDFI, INEFRCLDFIA, ISWP
+REAL(KIND=JPRB) :: ZT, ZT1, ZT2, ZT3, ZT4
 !--------------------------------------------------------------------------
 
 #include "abor1.intfb.h"
@@ -320,15 +322,16 @@ IF ((NSTOP/=0).AND.(NEFRCL/=0)) THEN
         EWB(INSTEP,1,9)=EWB(INSTEP,1,0)+1.0_JPRB/REAL(NEFRCL,JPRB)
         EWB(INSTEP,2,9)=EWB(INSTEP,2,0)-1.0_JPRB/REAL(NEFRCL,JPRB)
       ELSE
-        EWB(INSTEP,1,1)=REAL(MOD(INSTEP+1,NEFRCL),JPRB)*&
-         & REAL(MOD(INSTEP+1,NEFRCL)-NEFRCL,JPRB)/&
-         & REAL(-1*NEFRCL,JPRB)/REAL(-2*NEFRCL,JPRB)
-        EWB(INSTEP,2,1)=REAL(MOD(INSTEP+1,NEFRCL)+NEFRCL,JPRB)*&
-         & REAL(MOD(INSTEP+1,NEFRCL)-NEFRCL,JPRB)/&
-         & REAL(NEFRCL,JPRB)/REAL(-1*NEFRCL,JPRB)
-        EWB(INSTEP,3,1)=REAL(MOD(INSTEP+1,NEFRCL)+NEFRCL,JPRB)*&
-         & REAL(MOD(INSTEP+1,NEFRCL),JPRB)/&
-         & REAL(2*NEFRCL,JPRB)/REAL(NEFRCL,JPRB)
+        ISWP = MOD(INSTEP, NEFRCL) + 1
+
+        ZT  = REAL(    ISWP, JPRB)
+        ZT1 = REAL(-1*NEFRCL, JPRB)
+        ZT2 = REAL( 0*NEFRCL, JPRB)
+        ZT3 = REAL(+1*NEFRCL, JPRB)
+
+        EWB(INSTEP,1,1)=          (ZT-ZT2)*(ZT-ZT3) / (          (ZT1-ZT2)*(ZT1-ZT3))
+        EWB(INSTEP,2,1)= (ZT-ZT1)         *(ZT-ZT3) / ((ZT2-ZT1)          *(ZT2-ZT3))
+        EWB(INSTEP,3,1)= (ZT-ZT1)*(ZT-ZT2)          / ((ZT3-ZT1)*(ZT3-ZT2)          )
       ENDIF
     ENDDO
   ELSEIF (LCCPL) THEN
@@ -349,30 +352,49 @@ IF ((NSTOP/=0).AND.(NEFRCL/=0)) THEN
         EWB(INSTEP,1,9)=EWB(INSTEP,1,0)+1.0_JPRB/REAL(NEFRCL,JPRB)
         EWB(INSTEP,2,9)=EWB(INSTEP,2,0)-1.0_JPRB/REAL(NEFRCL,JPRB)
 
-      ELSEIF (INSTEP<(NSTOP-NEFRCL)) THEN
-        EWB(INSTEP,1,1)=REAL(MOD(INSTEP+1,NEFRCL)+NEFRCL,JPRB)*&
-         & REAL(MOD(INSTEP+1,NEFRCL),JPRB)*REAL(MOD(INSTEP+1,NEFRCL)-NEFRCL,JPRB)/&
-         & REAL(-1*NEFRCL,JPRB)/REAL(-2*NEFRCL,JPRB)/REAL(-3*NEFRCL,JPRB)
-        EWB(INSTEP,2,1)=REAL(MOD(INSTEP+1,NEFRCL)+2*NEFRCL,JPRB)*&
-         & REAL(MOD(INSTEP+1,NEFRCL),JPRB)*REAL(MOD(INSTEP+1,NEFRCL)-NEFRCL,JPRB)/&
-         & REAL(NEFRCL,JPRB)/REAL(-1*NEFRCL,JPRB)/REAL(-2*NEFRCL,JPRB)
-        EWB(INSTEP,3,1)=REAL(MOD(INSTEP+1,NEFRCL)+2*NEFRCL,JPRB)*&
-         & REAL(MOD(INSTEP+1,NEFRCL)+NEFRCL,JPRB)*REAL(MOD(INSTEP+1,NEFRCL)-NEFRCL,JPRB)/&
-         & REAL(2*NEFRCL,JPRB)/REAL(NEFRCL,JPRB)/REAL(-1*NEFRCL,JPRB)
-        EWB(INSTEP,4,1)=REAL(MOD(INSTEP+1,NEFRCL)+2*NEFRCL,JPRB)*&
-         & REAL(MOD(INSTEP+1,NEFRCL)+NEFRCL,JPRB)*REAL(MOD(INSTEP+1,NEFRCL),JPRB)/&
-         & REAL(3*NEFRCL,JPRB)/REAL(2*NEFRCL,JPRB)/REAL(NEFRCL,JPRB)
+      ELSEIF (INSTEP<(2*NEFRCL))THEN
+
+        ISWP = MOD(INSTEP, NEFRCL) + 1
+
+        ZT  = REAL(    ISWP, JPRB)
+        ZT1 = REAL(-1*NEFRCL, JPRB)
+        ZT2 = REAL( 0*NEFRCL, JPRB)
+        ZT3 = REAL(+1*NEFRCL, JPRB)
+
+        EWB(INSTEP,1,1)=          (ZT-ZT2)*(ZT-ZT3) / (          (ZT1-ZT2)*(ZT1-ZT3))
+        EWB(INSTEP,2,1)= (ZT-ZT1)         *(ZT-ZT3) / ((ZT2-ZT1)          *(ZT2-ZT3))
+        EWB(INSTEP,3,1)= (ZT-ZT1)*(ZT-ZT2)          / ((ZT3-ZT1)*(ZT3-ZT2)          )
+
       ELSE
-        EWB(INSTEP,1,1)=REAL(MOD(INSTEP+1,NEFRCL),JPRB)*&
-         & REAL(MOD(INSTEP+1,NEFRCL)-NEFRCL,JPRB)/&
-         & REAL(-1*NEFRCL,JPRB)/REAL(-2*NEFRCL,JPRB)
-        EWB(INSTEP,2,1)=REAL(MOD(INSTEP+1,NEFRCL)+NEFRCL,JPRB)*&
-         & REAL(MOD(INSTEP+1,NEFRCL)-NEFRCL,JPRB)/&
-         & REAL(NEFRCL,JPRB)/REAL(-1*NEFRCL,JPRB)
-        EWB(INSTEP,3,1)=REAL(MOD(INSTEP+1,NEFRCL)+NEFRCL,JPRB)*&
-         & REAL(MOD(INSTEP+1,NEFRCL),JPRB)/&
-         & REAL(2*NEFRCL,JPRB)/REAL(NEFRCL,JPRB)
-        EWB(INSTEP,4,:)=0.0_JPRB
+
+        ISWP = MOD(INSTEP, NEFRCL) + 1
+
+        ZT  = REAL(     ISWP, JPRB)
+
+        IF(INSTEP>=(NSTOP-NEFRCL))THEN
+
+            ZT1 = REAL(-1*NEFRCL, JPRB)
+            ZT2 = REAL( 0*NEFRCL, JPRB)
+            ZT3 = REAL(+1*NEFRCL, JPRB)
+
+            EWB(INSTEP,1,1)= 0.0_JPRB
+            EWB(INSTEP,2,1)=          (ZT-ZT2)*(ZT-ZT3) / (          (ZT1-ZT2)*(ZT1-ZT3))
+            EWB(INSTEP,3,1)= (ZT-ZT1)         *(ZT-ZT3) / ((ZT2-ZT1)          *(ZT2-ZT3))
+            EWB(INSTEP,4,1)= (ZT-ZT1)*(ZT-ZT2)          / ((ZT3-ZT1)*(ZT3-ZT2)          )
+
+        ELSE
+
+            ZT1 = REAL(-1*NEFRCL, JPRB)
+            ZT2 = REAL( 0*NEFRCL, JPRB)
+            ZT3 = REAL(+1*NEFRCL, JPRB)
+            ZT4 = REAL(+2*NEFRCL, JPRB)
+
+            EWB(INSTEP,1,1)=          (ZT-ZT2)*(ZT-ZT3)*(ZT-ZT4) / (          (ZT1-ZT2)*(ZT1-ZT3)*(ZT1-ZT4))
+            EWB(INSTEP,2,1)= (ZT-ZT1)         *(ZT-ZT3)*(ZT-ZT4) / ((ZT2-ZT1)          *(ZT2-ZT3)*(ZT2-ZT4))
+            EWB(INSTEP,3,1)= (ZT-ZT1)*(ZT-ZT2)         *(ZT-ZT4) / ((ZT3-ZT1)*(ZT3-ZT2)          *(ZT3-ZT4))
+            EWB(INSTEP,4,1)= (ZT-ZT1)*(ZT-ZT2)*(ZT-ZT3)          / ((ZT4-ZT1)*(ZT4-ZT2)*(ZT4-ZT3)          )
+        ENDIF
+
       ENDIF
     ENDDO
   ELSE
