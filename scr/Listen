@@ -290,6 +290,8 @@ while [ $listenhour -gt 0 ] ; do
         [[ 10#$FC_STEP_LOOP -gt 10#$FC_STEP ]] && break
 
         FC_STEP4=$(perl -e "printf('%4.4i', '$FC_STEP_LOOP')")
+        FC_STEP3=$(perl -e "printf('%3.3i', '$FC_STEP_LOOP')")
+
         echo "Process $TYPE for step $FC_STEP4"
         FCDUMP=-1
         if [ $SURFEX_LSELECT = "yes" ] ; then 
@@ -304,7 +306,6 @@ while [ $listenhour -gt 0 ] ; do
         case $TYPE in
           "his")
             if [ "$IO_SERVER" = yes ] ; then
-              FC_STEP3=$(perl -e "printf('%3.3i', '$FC_STEP_LOOP')")
               check_match.pl $FULLFAFTIMES $FC_STEP3 && RUNFACAT=1
               [[ "$POSTP" == "offline" ]] && RUNFACAT=1
 

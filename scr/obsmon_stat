@@ -370,7 +370,7 @@ else
       done
     done
   else
-    echo "No ODB exist for $BASE"
+    echo "No ODB $WRK/$baseroot/$BASE exist for $BASE"
     if [ "$RUNNING_MODE" == "operational" -a -f $oper_file ]; then
       echo "It seems no assimilation was done for $basedir/$BASE"
     else

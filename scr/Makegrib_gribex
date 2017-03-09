@@ -325,7 +325,7 @@ set -e
 
 regfile=${REGFILE:-"$WRK/registry_makegrib"}
 ret=0
-grep "#Makegrib#${MG}#${GTYPE}#" $regfile > /dev/null || ret=1
+grep "#Makegrib#${MG}#${GTYPE}#" $regfile > /dev/null 2>&1 || ret=1
 if [ $ret -eq 1 ]; then
 # Analysis files
 if [ $GTYPE = "ana" ] ; then
