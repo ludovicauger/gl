@@ -38,7 +38,7 @@ if [ "$SURFEX_PREP" == yes ]; then
     if [ "$SURFEX_INPUT_FORMAT" == fa ]; then
        cp "$INFILE" INFILE.fa
        INFILE=INFILE_converted.lfi
-       conv sfxfa2lfi INFILE.fa $INFILE
+       conv sfxfa2lfi INFILE.fa $INFILE || exit 1
     fi
 
     # Host model is a model having surfex output
@@ -245,7 +245,7 @@ else
   [ -f "$ARCHIVE"/SURFXINI.fa ] && rm "$ARCHIVE"/SURFXINI.fa
   MM_MAIN=$(mandtg -month "$DTG")
   ln -s "$CLIMDIR"/m"$MM_MAIN" m"$MM_MAIN"
-  conv sfxlfi2fa SURFXINI.fa SURFXINI.lfi m"$MM_MAIN"
+  conv sfxlfi2fa SURFXINI.fa SURFXINI.lfi m"$MM_MAIN" || exit 1
   mv SURFXINI.lfi "$ARCHIVE"/SURFXINI.lfi
   mv SURFXINI.fa  "$ARCHIVE"/SURFXINI.fa
   ln -sf "$ARCHIVE"/SURFXINI.fa "$OUTFILE"
