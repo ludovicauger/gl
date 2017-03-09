@@ -73,6 +73,10 @@ VLEV=65                                 # Vertical level definition.
                                         # BOUNDARIES = same number of levs as on boundary file.
                                         # See the other choices from scr/Vertical_levels.pl
 
+# **** Cycles to run, and their forecast length ****
+HH_LIST="00-21:3"                        # Which cycles to run, replaces FCINT
+LL_LIST="48,3,3,3"                            # Forecast lengths for the cycles [h], replaces LL, LLMAIN
+                                        # The LL_LIST list is wrapped around if necessary, to fit HH_LIST
 
 # **** High level forecast options ****
 NAMELIST_BASE="harmonie"                # Input for namelist generation (harmonie|alaro1)
@@ -103,7 +107,8 @@ MASS_FLUX_SCHEME=edmfm                  # Version of EDMF scheme (edkf|edmfm)
                                         # edmfm is the KNMI implementation of Eddy Diffusivity Mass Flux scheme for Meso-scale
 HARATU="yes"                            # Switch for HARATU turbulence scheme (no|yes)
 ALARO_VERSION=0                         # Alaro version (1|0)
-
+NPATCH=1                                # Number of patches over land in SURFEX (see also LISBA_CANOPY)
+LISBA_CANOPY=".TRUE."                   # Activates surface boundary multi layer scheme over land in SURFEX (must be .FALSE. for NPATCH>1)
 # **** Assimilation ****
 ANAATMO=3DVAR                           # Atmospheric analysis (3DVAR|4DVAR|blending|none)
 ANASURF=CANARI_OI_MAIN                  # Surface analysis (CANARI|CANARI_OI_MAIN|CANARI_EKF_SURFEX|none)
@@ -262,29 +267,29 @@ if [ -z "$ENSMSEL" ] ; then
   LL_LIST="12,3"                          # Forecast lengths for the cycles [h], replaces LL, LLMAIN
                                           # The LL_LIST list is wrapped around if necessary, to fit HH_LIST
   HWRITUPTIMES="00-21:3,24-60:6"          # History file output times
-  FULLFAFTIMES=$HWRITUPTIMES              # History FA file gather times
+  FULLFAFTIMES=$HWRITUPTIMES              # History FA file IO server gather times
   PWRITUPTIMES="00-60:3"                  # Postprocessing times 
-  PFFULLWFTIMES=$PWRITUPTIMES             # Postprocessing FA file gathering times 
+  PFFULLWFTIMES=$PWRITUPTIMES             # Postprocessing FA file IO server gathering times 
   VERITIMES="00-60:1"                     # Verification output times, may change PWRITUPTIMES
   SWRITUPTIMES=$HWRITUPTIMES              # Surfex output times
-  SFXWFTIMES=$SWRITUPTIMES                # SURFEX FA file gathering times 
+  SFXWFTIMES=$SWRITUPTIMES                # SURFEX FA file IO server gathering times 
   SFXFULLTIMES="00-06:3"                  # Surfex model state output times
                                           # Only meaningful if SURFEX_LSELECT=yes
-  SFXFWFTIMES=$SWRITUPTIMES               # SURFEX full FA file gathering times 
+  SFXFWFTIMES=$SWRITUPTIMES               # SURFEX full FA file IO server gathering times 
 else
   # EPS settings
   HH_LIST="00-18:6"                       # Which cycles to run, replaces FCINT
   LL_LIST="36"                            # Forecast lengths for the cycles [h], replaces LL, LLMAIN
   HWRITUPTIMES="00-06:3"                  # History file output times
-  FULLFAFTIMES=$HWRITUPTIMES              # History FA file gather times
+  FULLFAFTIMES=$HWRITUPTIMES              # History FA file IO server gather times
   PWRITUPTIMES="00-48:1"                  # Postprocessing times 
-  PFFULLWFTIMES=$PWRITUPTIMES              # Postprocessing FA file gathering times 
+  PFFULLWFTIMES=$PWRITUPTIMES              # Postprocessing FA file IO server gathering times 
   VERITIMES="00-60:3"                     # Verification output times, may change PWRITUPTIMES
   SWRITUPTIMES=$HWRITUPTIMES              # Surfex output times
-  SFXWFTIMES=$SWRITUPTIMES                 # SURFEX FA file gathering times 
-  SFXFULLTIMES="00-06:3"                  # Surfex model state output times
+  SFXWFTIMES=$SWRITUPTIMES                 # SURFEX FA file IO server gathering times 
+  SFXFULLTIMES="00-06:3"                  # Surfex full model state output times
                                           # Only meaningful if SURFEX_LSELECT=yes
-  SFXFWFTIMES=$SWRITUPTIMES                # SURFEX full FA file gathering times 
+  SFXFWFTIMES=$SWRITUPTIMES                # SURFEX full FA file IO server gathering times 
 fi
 
 SURFEX_OUTPUT_FORMAT=fa                 # Output format for surfex (fa|lfi)
@@ -308,6 +313,7 @@ FREQ_RESET=3                            # Reset frequency of max/min values in h
 # **** GRIB ****
 CONVERTFA=no                            # Conversion of FA file to grib/nc (yes|no)
 ARCHIVE_FORMAT=grib                     # Format of archive files (grib|nc). nc format yet only available in climate mode
+NCNAMES=nwp                             # Nameing of NetCDF files follows (climate|nwp) convention.
 RCR_POSTP=no                            # Produce a subset of fields from the history file for RCR monitoring
                                         # Only applicable if ARCHIVE_FORMAT=grib
 MAKEGRIB_LISTENERS=1                    # Number of parallel listeners for Makegrib
@@ -367,8 +373,9 @@ export HWRITUPTIMES SWRITUPTIMES PWRITUPTIMES FLDVER_HOURS FLDVER SURFEX_PREP HO
 export FULLFAFTIMES PFFULLWFTIMES
 export SFXFULLTIMES SFXWFTIMES SFXFWFTIMES
 export ANASURF_MODE EXT_BDDIR EXT_BDFILE EXT_ACCESS JB_INTERPOL SINGLEOBS
+export NPATCH LISBA_CANOPY
 export FIELDMONITOR MAPBIN
-
+export BDFILE NCNAMES
 export ANAATMO ANASURF VLEV VER_SDATE ARCHIVE_ECMWF FLDEXTR SST_SOURCES
 export MAKEODB2
 export NOUTERLOOP ILRES TSTEP4D
@@ -393,6 +400,7 @@ export PERTDIA_BDINT MULTITASK
 # Define your testbed list here
 # The definition of the different configurations can be found in scr/Harmonie_testbed.pl
 export TESTBED_LIST="AROME_3DVAR AROME_1D AROME AROME_MUSC \
+                     AROME_3DVAR_2P AROME_BD_ARO_2P \
                      ALARO_3DVAR ALARO_1D ALARO ALARO_MUSC \
                      AROME_BD_ARO AROME_BD_ALA \
                      AROME_EKF \

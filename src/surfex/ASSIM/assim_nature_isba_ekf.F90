@@ -22,7 +22,6 @@ SUBROUTINE ASSIM_NATURE_ISBA_EKF(HPROGRAM, KI,   &
  USE MODD_TYPE_DATE_SURF,ONLY : DATE_TIME
  USE MODD_ASSIM,         ONLY : LPRT,LSIM,LBEV,LBFIXED,NOBSTYPE,YERROBS,INCO,         &
                               & IVAR,NVAR,NVARMAX,INCV,SCALE_Q,NPRINTLEV,             &
-                              & XAT2M_ISBA,XAHU2M_ISBA,                               &
                               & NBOUTPUT, PTSTEP_OUTPUT,YF_PATCH,XF,XOBS,XVAR,TPRT,   &
                               & XSIGMA
  USE MODD_ISBA_n,        ONLY : XTG,XWG,XSAND,XCLAY,TTIME,NPATCH,XPATCH

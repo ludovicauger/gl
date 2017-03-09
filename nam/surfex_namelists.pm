@@ -28,6 +28,7 @@
  NAM_ISBA=>{
   CISBA          => '"3-L",',
   NGROUND_LAYER  => '3,',
+  NPATCH         => $ENV{NPATCH},
  },
 );
 
@@ -122,7 +123,7 @@
 
 %isba_prep=(
  NAM_PREP_ISBA=>{
-   LISBA_CANOPY  => '.TRUE.,',
+   LISBA_CANOPY  => $ENV{LISBA_CANOPY}.",",
    LEXTRAP_TG    => '.TRUE.,',
    LEXTRAP_WG    => '.TRUE.,',
    LEXTRAP_WGI   => '.TRUE.,',
@@ -232,6 +233,8 @@
  NAM_DIAG_SURFn=>{
    N2M      =>'2,',
    LSURF_BUDGET      => '.TRUE.,',
+   LSURF_BUDGETC     => '.TRUE.,',
+   LRESET_BUDGETC    => '.TRUE.,',
    LCOEF             => '.TRUE.,',
    LSURF_VARS        => '.TRUE.,',
  },
@@ -323,6 +326,15 @@
    LECSST              => 'LECSST,',
    LAROME              => 'LAROME,',
    NPRINTLEV           => '1,',
+ },
+ NAM_DIAG_SURFn=>{
+   N2M                 => '2,',
+ },
+ NAM_DIAG_SURF_ATMn=>{
+   LT2MMW              => '.TRUE.,',
+ },
+ NAM_DIAG_ISBAn=>{
+   LPATCH_BUDGET       => '.TRUE.,',
  },
 );
 

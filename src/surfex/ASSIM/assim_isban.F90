@@ -35,7 +35,7 @@ USE MODD_SURF_ATM_n,     ONLY : NR_NATURE
 USE MODD_SURF_ATM_GRID_n,ONLY : XLAT, XLON
 USE MODN_IO_OFFLINE,     ONLY : CPGDFILE,CPREPFILE
 USE MODD_SURF_PAR,       ONLY : XUNDEF
-USE MODD_ISBA_n,         ONLY : TSNOW,XWG,XWGI,XTG,XZS
+USE MODD_ISBA_n,         ONLY : TSNOW,XWG,XWGI,XTG,XZS,NPATCH
 USE YOMHOOK,             ONLY : LHOOK,   DR_HOOK
 USE PARKIND1,            ONLY : JPRB
 
@@ -88,17 +88,14 @@ REAL,    DIMENSION(:), ALLOCATABLE :: PSNA_EP,ZSNA_EP
 REAL,    DIMENSION(:), ALLOCATABLE :: ZALT
 REAL,    DIMENSION(KI)             :: ZSWE
 REAL,    DIMENSION(KI)             :: ZSWE_ORIG
-INTEGER                            :: I,NLAYER,NPATCH
+INTEGER                            :: I,NLAYER,JPATCH
 
 IF (LHOOK) CALL DR_HOOK('ASSIM_ISBA_N',0,ZHOOK_HANDLE)
 
+NLAYER=TSNOW%NLAYER
 IF (HTEST/='OK') THEN
   CALL ABOR1_SFX('ASSIM_ISBA_n: FATAL ERROR DURING ARGUMENT TRANSFER')
 END IF
-
-! Set snow layers and patches
-NPATCH=1
-NLAYER=1
 
 ZSWE=PSWE
 ! Soil assimilation
@@ -170,85 +167,89 @@ IF ( LEXTRAP_NATURE ) THEN
     PLAT(I)=XLAT(NR_NATURE(I))
   ENDDO
 
-  PWS_EP=XWG(:,1,NPATCH)
-  PWP_EP=XWG(:,2,NPATCH)
-  PTS_EP=XTG(:,1,NPATCH)
-  PTP_EP=XTG(:,2,NPATCH)
-  PT3_EP=XTG(:,3,NPATCH)
-  PTL_EP=XWGI(:,2,NPATCH)
-  PSWE_EP=TSNOW%WSNOW(:,NLAYER,NPATCH)
-  PSNR_EP=TSNOW%RHO(:,NLAYER,NPATCH)
-  PSNA_EP=TSNOW%ALB(:,NPATCH)
-  ! Search for the nearest grid point values for land surface fields
-  ! at locations where the CANARI land fraction is less than 50%
-  ! and therefore useless values MIGTH be given
+  IF ( NLAYER /= 1 ) CALL ABOR1_SFX ('Extrapolation of ISBA points can only be berformed for one layer snow schemes')
+  ! Loop all patches
+  DO JPATCH=1,NPATCH
+    PWS_EP=XWG(:,1,JPATCH)
+    PWP_EP=XWG(:,2,JPATCH)
+    PTS_EP=XTG(:,1,JPATCH)
+    PTP_EP=XTG(:,2,JPATCH)
+    PT3_EP=XTG(:,3,JPATCH)
+    PTL_EP=XWGI(:,2,JPATCH)
+    PSWE_EP=TSNOW%WSNOW(:,NLAYER,JPATCH)
+    PSNR_EP=TSNOW%RHO(:,NLAYER,JPATCH)
+    PSNA_EP=TSNOW%ALB(:,JPATCH)
+    ! Search for the nearest grid point values for land surface fields
+    ! at locations where the CANARI land fraction is less than 50%
+    ! and therefore useless values MIGTH be given
 
-  OINTERP_NATURE = .FALSE.
-  OINTERP_SN     = .FALSE.
+    OINTERP_NATURE = .FALSE.
+    OINTERP_SN     = .FALSE.
 
-  ! Snow albedo and density are also extrapolated in points 
-  ! which get initial snow in the snow analysis
-  WHERE ( PSWE_EP(:) < 1.0E-10 .AND. PSWE(:)>= 1.0E-10 )
-    OINTERP_SN(:) = .TRUE.
-    PSNA_EP(:)    = XUNDEF
-    PSNR_EP(:)    = XUNDEF
-  END WHERE
-  PSWE_EP(:)      = PSWE(:)
+    ! Snow albedo and density are also extrapolated in points 
+    ! which get initial snow in the snow analysis
+    WHERE ( PSWE_EP(:) < 1.0E-10 .AND. PSWE(:)>= 1.0E-10 )
+      OINTERP_SN(:) = .TRUE.
+      PSNA_EP(:)    = XUNDEF
+      PSNR_EP(:)    = XUNDEF
+    END WHERE
+    PSWE_EP(:)      = PSWE(:)
 
-  WHERE ( PLSM(:) < 0.5 )
-    OINTERP_NATURE(:) = .TRUE.
-    OINTERP_SN(:) = .TRUE.
-    PTS_EP(:)     = XUNDEF
-    PTP_EP(:)     = XUNDEF
-    PT3_EP(:)     = XUNDEF
-    PWS_EP(:)     = XUNDEF
-    PWP_EP(:)     = XUNDEF
-    PTL_EP(:)     = XUNDEF
-    PSWE_EP(:)    = XUNDEF
-    PSNA_EP(:)    = XUNDEF
-    PSNR_EP(:)    = XUNDEF
-  END WHERE
+    WHERE ( PLSM(:) < 0.5 )
+      OINTERP_NATURE(:) = .TRUE.
+      OINTERP_SN(:) = .TRUE.
+      PTS_EP(:)     = XUNDEF
+      PTP_EP(:)     = XUNDEF
+      PT3_EP(:)     = XUNDEF
+      PWS_EP(:)     = XUNDEF
+      PWP_EP(:)     = XUNDEF
+      PTL_EP(:)     = XUNDEF
+      PSWE_EP(:)    = XUNDEF
+      PSNA_EP(:)    = XUNDEF
+      PSNR_EP(:)    = XUNDEF
+    END WHERE
 
-  ZTS_EP(:) = PTS_EP(:)
-  CALL OI_HOR_EXTRAPOL_SURF(KI,PLAT,PLON,ZTS_EP,PLAT,PLON,PTS_EP,OINTERP_NATURE,ZALT)
-  ZTP_EP(:) = PTP_EP(:)
-  CALL OI_HOR_EXTRAPOL_SURF(KI,PLAT,PLON,ZTP_EP,PLAT,PLON,PTP_EP,OINTERP_NATURE,ZALT)
-  ZT3_EP(:) = PT3_EP(:)
-  CALL OI_HOR_EXTRAPOL_SURF(KI,PLAT,PLON,ZT3_EP,PLAT,PLON,PT3_EP,OINTERP_NATURE,ZALT)
-  ZWS_EP(:) = PWS_EP(:)
-  CALL OI_HOR_EXTRAPOL_SURF(KI,PLAT,PLON,ZWS_EP,PLAT,PLON,PWS_EP,OINTERP_NATURE)
-  ZWP_EP(:) = PWP_EP(:)
-  CALL OI_HOR_EXTRAPOL_SURF(KI,PLAT,PLON,ZWP_EP,PLAT,PLON,PWP_EP,OINTERP_NATURE)
-  ZTL_EP(:) = PTL_EP(:)
-  CALL OI_HOR_EXTRAPOL_SURF(KI,PLAT,PLON,ZTL_EP,PLAT,PLON,PTL_EP,OINTERP_NATURE)
-  ZSWE_EP(:) = PSWE_EP(:)
-  CALL OI_HOR_EXTRAPOL_SURF(KI,PLAT,PLON,ZSWE_EP,PLAT,PLON,PSWE_EP,OINTERP_NATURE)
-  ZSNA_EP(:) = PSNA_EP(:)
-  CALL OI_HOR_EXTRAPOL_SURF(KI,PLAT,PLON,ZSNA_EP,PLAT,PLON,PSNA_EP,OINTERP_SN)
-  ZSNR_EP(:) = PSNR_EP(:)
-  CALL OI_HOR_EXTRAPOL_SURF(KI,PLAT,PLON,ZSNR_EP,PLAT,PLON,PSNR_EP,OINTERP_SN)
+    ZTS_EP(:) = PTS_EP(:)
+    CALL OI_HOR_EXTRAPOL_SURF(KI,PLAT,PLON,ZTS_EP,PLAT,PLON,PTS_EP,OINTERP_NATURE,ZALT)
+    ZTP_EP(:) = PTP_EP(:)
+    CALL OI_HOR_EXTRAPOL_SURF(KI,PLAT,PLON,ZTP_EP,PLAT,PLON,PTP_EP,OINTERP_NATURE,ZALT)
+    ZT3_EP(:) = PT3_EP(:)
+    CALL OI_HOR_EXTRAPOL_SURF(KI,PLAT,PLON,ZT3_EP,PLAT,PLON,PT3_EP,OINTERP_NATURE,ZALT)
+    ZWS_EP(:) = PWS_EP(:)
+    CALL OI_HOR_EXTRAPOL_SURF(KI,PLAT,PLON,ZWS_EP,PLAT,PLON,PWS_EP,OINTERP_NATURE)
+    ZWP_EP(:) = PWP_EP(:)
+    CALL OI_HOR_EXTRAPOL_SURF(KI,PLAT,PLON,ZWP_EP,PLAT,PLON,PWP_EP,OINTERP_NATURE)
+    ZTL_EP(:) = PTL_EP(:)
+    CALL OI_HOR_EXTRAPOL_SURF(KI,PLAT,PLON,ZTL_EP,PLAT,PLON,PTL_EP,OINTERP_NATURE)
+    ZSWE_EP(:) = PSWE_EP(:)
+    CALL OI_HOR_EXTRAPOL_SURF(KI,PLAT,PLON,ZSWE_EP,PLAT,PLON,PSWE_EP,OINTERP_NATURE)
+    ZSNA_EP(:) = PSNA_EP(:)
+    CALL OI_HOR_EXTRAPOL_SURF(KI,PLAT,PLON,ZSNA_EP,PLAT,PLON,PSNA_EP,OINTERP_SN)
+    ZSNR_EP(:) = PSNR_EP(:)
+    CALL OI_HOR_EXTRAPOL_SURF(KI,PLAT,PLON,ZSNR_EP,PLAT,PLON,PSNR_EP,OINTERP_SN)
 
-  !
-  ! PRINT values produced by OI_HO_EXTRAPOL_SURF for TS
-  !
-  IF ( NPRINTLEV > 2 ) THEN
-    DO I=1,KI
-     IF (OINTERP_NATURE(I)) THEN
-       PRINT *,'Surface temperature set to ',PTS_EP(I),'from nearest neighbour at I=',NR_NATURE(I)
-     ENDIF
-    ENDDO
-  ENDIF
+    !
+    ! PRINT values produced by OI_HO_EXTRAPOL_SURF for TS
+    !
+    IF ( NPRINTLEV > 2 ) THEN
+      DO I=1,KI
+       IF (OINTERP_NATURE(I)) THEN
+         PRINT *,'Surface temperature set to ',PTS_EP(I),'from nearest neighbour at I=',NR_NATURE(I)
+       ENDIF
+      ENDDO
+    ENDIF
 
-  ! Set extrpolated fields to global
-  XWG(:,1,NPATCH)=PWS_EP
-  XWG(:,2,NPATCH)=PWP_EP
-  XTG(:,1,NPATCH)=PTS_EP
-  XTG(:,2,NPATCH)=PTP_EP
-  XTG(:,3,NPATCH)=PT3_EP
-  XWGI(:,2,NPATCH)=PTL_EP
-  TSNOW%WSNOW(:,NLAYER,NPATCH)=PSWE_EP
-  TSNOW%RHO(:,NLAYER,NPATCH)=PSNR_EP
-  TSNOW%ALB(:,NPATCH)=PSNA_EP
+    ! Set extrapolated fields to global
+    XWG(:,1,JPATCH)=PWS_EP
+    XWG(:,2,JPATCH)=PWP_EP
+    XTG(:,1,JPATCH)=PTS_EP
+    XTG(:,2,JPATCH)=PTP_EP
+    XTG(:,3,JPATCH)=PT3_EP
+    XWGI(:,2,JPATCH)=PTL_EP
+    TSNOW%WSNOW(:,NLAYER,JPATCH)=PSWE_EP
+    TSNOW%RHO(:,NLAYER,JPATCH)=PSNR_EP
+    TSNOW%ALB(:,JPATCH)=PSNA_EP
+  ENDDO
 
   DEALLOCATE(OINTERP_NATURE)
   DEALLOCATE(OINTERP_SN)
@@ -269,14 +270,18 @@ ENDIF
 ! Snow analysis/update security
 IF (LAESNM) THEN
 
-  ! removes very small values due to computation precision
-  WHERE(TSNOW%WSNOW(:,NLAYER,NPATCH) < 1.0E-10) TSNOW%WSNOW(:,NLAYER,NPATCH) = 0.0
+  ! Loop all patches
+  DO JPATCH=1,NPATCH
 
-  ! No SNOW
-  WHERE ( TSNOW%WSNOW(:,NLAYER,NPATCH) == 0.0 )
-    TSNOW%RHO(:,NLAYER,NPATCH) = XUNDEF
-    TSNOW%ALB(:,NPATCH)        = XUNDEF
-  END WHERE
+    ! removes very small values due to computation precision
+    WHERE(TSNOW%WSNOW(:,NLAYER,JPATCH) < 1.0E-10) TSNOW%WSNOW(:,NLAYER,JPATCH) = 0.0
+
+    ! No SNOW
+    WHERE ( TSNOW%WSNOW(:,NLAYER,JPATCH) == 0.0 )
+      TSNOW%RHO(:,NLAYER,JPATCH) = XUNDEF
+      TSNOW%ALB(:,JPATCH)        = XUNDEF
+    END WHERE
+  ENDDO
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('ASSIM_ISBA_N',1,ZHOOK_HANDLE)
