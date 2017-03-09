@@ -222,6 +222,31 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'AROME_CLIMSIM'}{'DTG'}     = '2012053100';
  $test_defs{'AROME_CLIMSIM'}{'DTGEND'}  = '2012060200';
 
+ # AROME SURFEX 2 patches
+ $test_defs{'AROME_3DVAR_2P'}{'config'}      = 'AROME_3DVAR' ;
+ $test_defs{'AROME_3DVAR_2P'}{'NPATCH'}      = '2' ;
+ $test_defs{'AROME_3DVAR_2P'}{'LISBA_CANOPY'} = '.FALSE.' ;
+ $test_defs{'AROME_3DVAR_2P'}{'CLIMDIR'}    = '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/2P';
+
+ # AROME -> AROME_BD_ARO 
+ $test_defs{'AROME_BD_ARO_2P'}{'config'}     = 'AROME_3DVAR' ;
+ $test_defs{'AROME_BD_ARO_2P'}{'NPATCH'}      = '2' ;
+ $test_defs{'AROME_BD_ARO_2P'}{'LISBA_CANOPY'} = '.FALSE.' ;
+ $test_defs{'AROME_BD_ARO_2P'}{'CLIMDIR'}    = '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/2P';
+ $test_defs{'AROME_BD_ARO_2P'}{'DOMAIN'}     = $NESTED_2WAY;
+ $test_defs{'AROME_BD_ARO_2P'}{'BDLIB'}      = 'AROME_3DVAR_2P' ;
+ $test_defs{'AROME_BD_ARO_2P'}{'HOST_MODEL'} = 'aro' ;
+ $test_defs{'AROME_BD_ARO_2P'}{'HOST_SURFEX'}= 'yes' ;
+ $test_defs{'AROME_BD_ARO_2P'}{'SURFEX_PREP'}= 'yes' ;
+ $test_defs{'AROME_BD_ARO_2P'}{'SURFEX_INPUT_FORMAT'}= 'fa' ;
+ $test_defs{'AROME_BD_ARO_2P'}{'BDINT'}      = '3' ;
+ $test_defs{'AROME_BD_ARO_2P'}{'BDCYCLE'}    = '3' ;
+ $test_defs{'AROME_BD_ARO_2P'}{'BDSTRATEGY'} = 'same_forecast' ;
+ $test_defs{'AROME_BD_ARO_2P'}{'ANAATMO'}    = 'none' ;
+ $test_defs{'AROME_BD_ARO_2P'}{'ANASURF'}    = 'none' ;
+ $test_defs{'AROME_BD_ARO_2P'}{'BDCLIM'}     = '$HM_DATA/../'.$EXP.'/climate/'.$NESTED_1WAY.'/2P/' ;
+ $test_defs{'AROME_BD_ARO_2P'}{'BDDIR'}      = '$HM_DATA/../'.$EXP.'/archive_AROME_3DVAR_2P/@YYYY@/@MM@/@DD@/@HH@/';
+
  # AROME 4DVAR
  $test_defs{'AROME_4DVAR'}{'config'}         = 'AROME_3DVAR' ;
  $test_defs{'AROME_4DVAR'}{'ANAATMO'}        = '4DVAR' ;

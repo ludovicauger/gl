@@ -127,13 +127,12 @@ for CONF in $TESTBED_LIST ; do
   ua=$( find archive_$CONF -name "*1999+*" )
   sfxi=$( find archive_$CONF -name "SURFXINI.fa" )
   fc=$( find archive_$CONF -name "ICMSH${CNMEXP}+????" )
-  fcs=$( find archive_$CONF -name "ICMSH*06.sfx" )
-  fcsi=$( find archive_$CONF -name "ICMSH*00.sfx" )
+  fcs=$( find archive_$CONF -name "ICMSH*.sfx" )
   fp6=$( find archive_$CONF -name "FP*6" )
   fp0=$( find archive_$CONF -name "FP*0" )
   
 
-  for F1 in $bd $sa $ua $sfxi $fc $fcs $fcsi $fp0 $fp6 ; do
+  for F1 in $bd $sa $ua $sfxi $fc $fcs $fp0 $fp6 ; do
 
     F2=$REFEXP/$F1
     F1=$HM_DATA/$F1
