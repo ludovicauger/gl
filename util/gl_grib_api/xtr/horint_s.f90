@@ -1,4 +1,4 @@
-      subroutine horint_s(nx,ny,                                        &
+      subroutine horint_s(nx,ny,mp,                                     &
      &                   pmsl,ntotal,vis,q2m,td2m,                      &
      &                   t2m,rh2m,u10m,v10m,accprt,                     &
      &                   fis,mask,                                      &
@@ -16,7 +16,7 @@
      &                   u10m_obs,v10m_obs,                             &
      &                   accprt_obs,fis_obs,                            &
 
-     &                   TX_obs,TM_obs,GU_obs,G6_obs,wx_obs,            &
+     &                   tx_obs,tm_obs,gu_obs,g6_obs,wx_obs,            &
 
      &                   t2m_up_max,t2m_up_min,                         &
      &                   w10m_up_max,w10m_up_min,                       &
@@ -41,23 +41,23 @@
 !
 !     Input and output parameters
 !
-      integer(kind=jpim) nx,ny,kobs,iexclude,n_s,                       &
-     &        scan_radius,search_radius
+      integer(kind=jpim) nx,ny,mp,kobs,iexclude,n_s,                    &
+     &        scan_radius,search_radius,i
       real(kind=jprb) pmsl(nx,ny),                                      &
      &      fis(nx,ny),                                                 &
-     &      t2m(nx,ny),                                                 &
-     &     td2m(nx,ny),                                                 &
-     &      q2m(nx,ny),                                                 &
-     &     rh2m(nx,ny),                                                 &
-     &     u10m(nx,ny),                                                 &
-     &     v10m(nx,ny),                                                 &
+     &      t2m(nx,ny,0:mp),                                            &
+     &     td2m(nx,ny,0:mp),                                            &
+     &      q2m(nx,ny,0:mp),                                            &
+     &     rh2m(nx,ny,0:mp),                                            &
+     &     u10m(nx,ny,0:mp),                                            &
+     &     v10m(nx,ny,0:mp),                                            &
+     &     tmin(nx,ny,0:mp),                                            &
+     &     tmax(nx,ny,0:mp),                                            &
      &     w10m(nx,ny),                                                 &
      &   accprt(nx,ny),                                                 &
      &      vis(nx,ny),                                                 &
      &   ntotal(nx,ny),                                                 &
      &   height_s(n_s),                                                 &
-     &     tmin(nx,ny),                                                 &
-     &     tmax(nx,ny),                                                 &
      &     gust(nx,ny),                                                 &
      &     gus6(nx,ny),                                                 &
      &     wmax(nx,ny)
@@ -68,12 +68,14 @@
       real(kind=jprb) llat(maxobs),llon(maxobs)
       real(kind=jprb)  fis_obs(maxobs),                                 &
      &     pmsl_obs(maxobs),                                            &
-     &      t2m_obs(maxobs),                                            &
-     &     td2m_obs(maxobs),                                            &
-     &      q2m_obs(maxobs),                                            &
-     &     rh2m_obs(maxobs),                                            &
-     &     u10m_obs(maxobs),                                            &
-     &     v10m_obs(maxobs),                                            &
+     &      t2m_obs(maxobs,0:mp),                                       &
+     &     td2m_obs(maxobs,0:mp),                                       &
+     &      q2m_obs(maxobs,0:mp),                                       &
+     &     rh2m_obs(maxobs,0:mp),                                       &
+     &     u10m_obs(maxobs,0:mp),                                       &
+     &     v10m_obs(maxobs,0:mp),                                       &
+     &       tx_obs(maxobs,0:mp),                                       &
+     &       tm_obs(maxobs,0:mp),                                       &
      &   accprt_obs(maxobs),                                            &
      &      vis_obs(maxobs),                                            &
      &   ntotal_obs(maxobs),                                            &
@@ -85,10 +87,8 @@
      &   prec_up_max(maxobs),                                           &
      &   prec_up_min(maxobs),                                           &
 
-     &     TX_obs(maxobs),                                              &
-     &     TM_obs(maxobs),                                              &
-     &     GU_obs(maxobs),                                              &
-     &     G6_obs(maxobs),                                              &
+     &     gu_obs(maxobs),                                              &
+     &     g6_obs(maxobs),                                              &
      &     wx_obs(maxobs)
 
       type(geometry) :: modgeo,obsgeo
@@ -106,7 +106,7 @@
 !
       do ii = 1, nx
       do jj = 1, ny
-         w10m(ii,jj) = sqrt((u10m(ii,jj)**2 + v10m(ii,jj)**2))
+         w10m(ii,jj) = sqrt((u10m(ii,jj,0)**2 + v10m(ii,jj,0)**2))
       end do
       end do
 !
@@ -157,37 +157,40 @@
      &     nobs,1,pmsl_obs(1:nobs))
       endif
 
+      DO i=0,mp
       CALL interpolate(order,                                           &
-     &     modgeo%nlon,modgeo%nlat,t2m,                                 &
-     &     nobs,1,t2m_obs(1:nobs))
+     &     modgeo%nlon,modgeo%nlat,t2m(:,:,i),                          &
+     &     nobs,1,t2m_obs(1:nobs,i))
 
       CALL interpolate(order,                                           &
-     &     modgeo%nlon,modgeo%nlat,td2m,                                &
-     &     nobs,1,td2m_obs(1:nobs))
+     &     modgeo%nlon,modgeo%nlat,td2m(:,:,i),                         &
+     &     nobs,1,td2m_obs(1:nobs,i))
 
       CALL interpolate(order,                                           &
-     &     modgeo%nlon,modgeo%nlat,rh2m,                                &
-     &     nobs,1,rh2m_obs(1:nobs))
+     &     modgeo%nlon,modgeo%nlat,rh2m(:,:,i),                         &
+     &     nobs,1,rh2m_obs(1:nobs,i))
 
       CALL interpolate(order,                                           &
-     &     modgeo%nlon,modgeo%nlat,q2m,                                 &
-     &     nobs,1,q2m_obs(1:nobs))
+     &     modgeo%nlon,modgeo%nlat,q2m(:,:,i),                          &
+     &     nobs,1,q2m_obs(1:nobs,i))
 
       CALL interpolate(order,                                           &
-     &     modgeo%nlon,modgeo%nlat,u10m,                                &
-     &     nobs,1,u10m_obs(1:nobs))
+     &     modgeo%nlon,modgeo%nlat,u10m(:,:,i),                         &
+     &     nobs,1,u10m_obs(1:nobs,i))
 
       CALL interpolate(order,                                           &
-     &     modgeo%nlon,modgeo%nlat,v10m,                                &
-     &     nobs,1,v10m_obs(1:nobs))
+     &     modgeo%nlon,modgeo%nlat,v10m(:,:,i),                         &
+     &     nobs,1,v10m_obs(1:nobs,i))
 
       CALL interpolate(order,                                           &
-     &     modgeo%nlon,modgeo%nlat,tmin,                                &
-     &     nobs,1,tm_obs(1:nobs))
+     &     modgeo%nlon,modgeo%nlat,tmin(:,:,i),                         &
+     &     nobs,1,tm_obs(1:nobs,i))
 
       CALL interpolate(order,                                           &
-     &     modgeo%nlon,modgeo%nlat,tmax,                                &
-     &     nobs,1,tx_obs(1:nobs))
+     &     modgeo%nlon,modgeo%nlat,tmax(:,:,i),                         &
+     &     nobs,1,tx_obs(1:nobs,i))
+
+      ENDDO
 
       !
       ! Do nearest gridpoint interpolation for the
@@ -232,7 +235,7 @@
 
       search_type = 'MAX'
       CALL interpolate(-2,                                              &
-     &     modgeo%nlon,modgeo%nlat,t2m,                                 &
+     &     modgeo%nlon,modgeo%nlat,t2m(:,:,0),                                 &
      &     nobs,1,t2m_up_max(1:nobs))
 
       CALL interpolate(-2,                                              &

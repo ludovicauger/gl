@@ -1,5 +1,6 @@
       subroutine q2td2rh(press,ps,t,q,rh,td,td2m,t2m,q2m,rh2m,          &
-     &   afull,bfull,nlon,nlat,nlev,toplev,found_any_plev)
+     &   afull,bfull,nlon,nlat,nlev,toplev,found_any_plev,              &
+         do_ua,do_sfc)
 !
 !     derive dew point temperature from ps and q using HIRLAM
 !     formulae and hence forth relative humidity and Q from td, t
@@ -10,7 +11,7 @@
       implicit none
 
       integer(kind=jpim) i,j,nlon,nlat,nlev,toplev
-      logical found_any_plev
+      logical found_any_plev,do_ua,do_sfc
       real(kind=jprb)    ps(nlon*nlat),                                 &
      &        t2m(nlon*nlat),                                           &
      &        td2m(nlon*nlat),                                          &
@@ -72,7 +73,7 @@
       call tabdef
 
 ! convert pressure level rh to q
-      IF ( found_any_plev ) THEN
+      IF ( do_ua .AND. found_any_plev ) THEN
          write(6,*) 'derive Q from RH'
 !$OMP PARALLEL DO PRIVATE(i,j)
          DO j=toplev,nlev
@@ -82,30 +83,26 @@
            end do
          end do
 !$OMP END PARALLEL DO
+      ENDIF
 
-!$OMP PARALLEL DO PRIVATE(i)
-         DO i=1,nlon*nlat
-            q2m(i) = 0.622_jprb*rh2m(i)*esat(t2m(i))/                   &
-     &           (ps(i) -0.378_jprb*rh2m(i)*esat(t2m(i)))
-         enddo
-!$OMP END PARALLEL DO
-      else
-         if ( q2m(1)<  0._jprb .and.                                    &
-     &        t2m(1)>  0._jprb .and.                                    &
-     &       rh2m(1)> -1._jprb ) then
+      IF ( do_sfc ) THEN
+         IF ( q2m(1)<  0._jprb .AND.                                    &
+     &        t2m(1)>  0._jprb .AND.                                    &
+     &       rh2m(1)> -1._jprb ) THEN
 !$OMP PARALLEL DO PRIVATE(i)
             DO i=1,nlon*nlat
                q2m(i) = 0.622_jprb*rh2m(i)*esat(t2m(i))/                &
      &              (ps(i) -  0.378_jprb*rh2m(i)*esat(t2m(i)))
-            enddo
+            ENDDO
 !$OMP END PARALLEL DO
-         end if
-      endif
+         ENDIF
+      ENDIF
 !
 !  COMPUTATION OF DEW POINT TEMPERATURE with reference HIRLAM scheme
 !
 !  DEFAULT VALUE T - 100
 !
+      IF ( do_ua ) THEN
 !$OMP PARALLEL DO PRIVATE(i,j,tdpre)
       DO j=toplev,nlev
       DO i=1,nlon*nlat
@@ -126,8 +123,10 @@
       ENDDO
       ENDDO
 !$OMP END PARALLEL DO
+      ENDIF
 
 
+      IF ( do_sfc ) THEN
 !$OMP PARALLEL DO PRIVATE(i)
       DO i=1,nlon*nlat
       IF(td2m(i) .lt. 0._jprb)then
@@ -142,11 +141,13 @@
       endif
       ENDDO
 !$OMP END PARALLEL DO
+      ENDIF
 
 !
 ! Calculate relative and specific humidities using water-only
 !    saturation table
 !
+      IF ( do_ua ) THEN
 !$OMP PARALLEL DO PRIVATE(i,j,tdpre)
       DO j=toplev,nlev
        DO i=1,nlon*nlat
@@ -164,7 +165,9 @@
        end do
       end do
 !$OMP END PARALLEL DO
+      ENDIF
 
+      IF ( do_sfc ) THEN
 !$OMP PARALLEL DO PRIVATE(i)
       DO i=1,nlon*nlat
          if(t2m(i) .gt. 0._jprb.and.td2m(i) .gt. 0._jprb) then
@@ -179,5 +182,6 @@
          end if
       end do
 !$OMP END PARALLEL DO
+      ENDIF
 
       end

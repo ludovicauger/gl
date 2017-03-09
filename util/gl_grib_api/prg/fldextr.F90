@@ -36,9 +36,10 @@
 
       real(kind=jprb),    parameter :: err_ind = -99._jprb
       integer(kind=jpim), parameter :: version_flag = 4
-      integer(kind=jpim), parameter :: maxsvar      = 20
+      integer(kind=jpim), parameter :: maxsvar      = 32
       integer(kind=jpim), parameter :: n_dim_s      = 20000
       integer(kind=jpim), parameter :: n_dim_t      = 2000
+      integer(kind=jpim), parameter :: maxpatch     = 2
 
       logical :: useful_sv(maxsvar)
 
@@ -53,20 +54,20 @@
      &       ps(:,:),                                                   &
      &       ts(:,:),                                                   &
      &     ts_t(:,:),                                                   &
-     &      t2m(:,:),                                                   &
-     &     td2m(:,:),                                                   &
-     &      q2m(:,:),                                                   &
-     &     u10m(:,:),                                                   &
-     &     v10m(:,:),                                                   &
+     &      t2m(:,:,:),                                                 &
+     &     td2m(:,:,:),                                                 &
+     &      q2m(:,:,:),                                                 &
+     &     u10m(:,:,:),                                                 &
+     &     v10m(:,:,:),                                                 &
+     &     rh2m(:,:,:),                                                 &
+     &     tmin(:,:,:),                                                 &
+     &     tmax(:,:,:),                                                 &
      &   accprt(:,:),                                                   &
      &     pmsl(:,:),                                                   &
      &   ntotal(:,:),                                                   &
      &      vis(:,:),                                                   &
-     &     rh2m(:,:),                                                   &
      &       qs(:,:),                                                   &
      &       sn(:,:),                                                   &
-     &     tmin(:,:),                                                   &
-     &     tmax(:,:),                                                   &
      &     gust(:,:),                                                   &
      &     gus6(:,:),                                                   &
      &     wmax(:,:),                                                   &
@@ -86,7 +87,7 @@
       integer(kind=jpim) :: lunarc, lunin=9, lun,gid
       logical lhave_rh,lfile, lmaxmin
 !
-      integer(kind=jpim) n_s,n_s_inside,n_v_useful
+      integer(kind=jpim) n_s,n_s_inside,n_v_useful,i
       integer(kind=jpim)     stnr_s(n_dim_s)
       real(kind=jprb)         lat_s(n_dim_s),                           &
      &             lon_s(n_dim_s),                                      &
@@ -94,7 +95,7 @@
       logical   inside_s(n_dim_s)
 !
       integer(kind=jpim) n_t,n_t_inside
-      character*20 nam_t(n_dim_t)
+      character(len=20) nam_t(n_dim_t)
       integer(kind=jpim)     stnr_t(n_dim_t)
       real(kind=jprb)         lat_t(n_dim_t),                           &
      &             lon_t(n_dim_t)
@@ -104,17 +105,17 @@
 
       real(kind=jprb), pointer ::                                       &
      &         nn_s(:),                                                 &
-     &         dd_s(:),                                                 &
-     &         ff_s(:),                                                 &
-     &         tt_s(:),                                                 &
-     &         rh_s(:),                                                 &
-     &         qq_s(:),                                                 &
+     &         dd_s(:),ddp1_s(:),ddp2_s(:),                             &
+     &         ff_s(:),ffp1_s(:),ffp2_s(:),                             &
+     &         tt_s(:),ttp1_s(:),ttp2_s(:),                             &
+     &         rh_s(:),rhp1_s(:),rhp2_s(:),                             &
+     &         qq_s(:),qqp1_s(:),qqp2_s(:),                             &
+     &         td_s(:),tdp1_s(:),tdp2_s(:),                             &
+     &         tm_s(:),tmp1_s(:),tmp2_s(:),                             &
+     &         tx_s(:),txp1_s(:),txp2_s(:),                             &
      &         pp_s(:),                                                 &
      &         fi_s(:),                                                 &
-     &         td_s(:),                                                 &
      &         rr_s(:),                                                 &
-     &         tx_s(:),                                                 &
-     &         tm_s(:),                                                 &
      &         gu_s(:),                                                 &
      &         g6_s(:),                                                 &
      &         wx_s(:),                                                 &
@@ -146,16 +147,18 @@
      &    fis_t(:)
 !
       real(kind=jprb)     pmsl_s(n_dim_s),                              &
-     &          t2m_s(n_dim_s),                                         &
-     &         td2m_s(n_dim_s),                                         &
-     &          q2m_s(n_dim_s),                                         &
-     &         rh2m_s(n_dim_s),                                         &
-     &         u10m_s(n_dim_s),                                         &
-     &         v10m_s(n_dim_s),                                         &
+     &          t2m_s(n_dim_s,0:maxpatch),                              &
+     &         td2m_s(n_dim_s,0:maxpatch),                              &
+     &          q2m_s(n_dim_s,0:maxpatch),                              &
+     &         rh2m_s(n_dim_s,0:maxpatch),                              &
+     &         u10m_s(n_dim_s,0:maxpatch),                              &
+     &         v10m_s(n_dim_s,0:maxpatch),                              &
+     &          tmp_s(n_dim_s,0:maxpatch),                              &
+     &          txp_s(n_dim_s,0:maxpatch),                              &
      &       ntotal_s(n_dim_s),                                         &
      &       accprt_s(n_dim_s),                                         &
-     &     u10m_reg_s(n_dim_s),                                         &
-     &     v10m_reg_s(n_dim_s),                                         &
+     &     u10m_reg_s(n_dim_s,0:maxpatch),                              &
+     &     v10m_reg_s(n_dim_s,0:maxpatch),                              &
      &    prec_up_max(n_dim_s),                                         &
      &    prec_up_min(n_dim_s),                                         &
      &    w10m_up_max(n_dim_s),                                         &
@@ -166,8 +169,8 @@
 
       integer(kind=jpim) j,jlev,k,kk,nlev_first,nfile
 !
-      character*100 filnam
-      character*7 filex
+      character(len=100) :: filnam
+      character(len=7) :: filex
 !
       real(kind=jprb) zdd
 
@@ -439,20 +442,20 @@
      &      qqp(modgeo%nlon,modgeo%nlat,nlev_t),                        &
      &       ts(modgeo%nlon,modgeo%nlat),                               &
      &     ts_t(modgeo%nlon,modgeo%nlat),                               &
-     &      t2m(modgeo%nlon,modgeo%nlat),                               &
-     &     td2m(modgeo%nlon,modgeo%nlat),                               &
-     &      q2m(modgeo%nlon,modgeo%nlat),                               &
-     &     u10m(modgeo%nlon,modgeo%nlat),                               &
-     &     v10m(modgeo%nlon,modgeo%nlat),                               &
+     &      t2m(modgeo%nlon,modgeo%nlat,0:maxpatch),                    &
+     &     td2m(modgeo%nlon,modgeo%nlat,0:maxpatch),                    &
+     &      q2m(modgeo%nlon,modgeo%nlat,0:maxpatch),                    &
+     &     u10m(modgeo%nlon,modgeo%nlat,0:maxpatch),                    &
+     &     v10m(modgeo%nlon,modgeo%nlat,0:maxpatch),                    &
+     &     rh2m(modgeo%nlon,modgeo%nlat,0:maxpatch),                    &
+     &     tmin(modgeo%nlon,modgeo%nlat,0:maxpatch),                    &
+     &     tmax(modgeo%nlon,modgeo%nlat,0:maxpatch),                    &
      &   accprt(modgeo%nlon,modgeo%nlat),                               &
      &     pmsl(modgeo%nlon,modgeo%nlat),                               &
      &   ntotal(modgeo%nlon,modgeo%nlat),                               &
      &      vis(modgeo%nlon,modgeo%nlat),                               &
-     &     rh2m(modgeo%nlon,modgeo%nlat),                               &
      &       qs(modgeo%nlon,modgeo%nlat),                               &
      &       sn(modgeo%nlon,modgeo%nlat),                               &
-     &     tmin(modgeo%nlon,modgeo%nlat),                               &
-     &     tmax(modgeo%nlon,modgeo%nlat),                               &
      &     gust(modgeo%nlon,modgeo%nlat),                               &
      &     gus6(modgeo%nlon,modgeo%nlat),                               &
      &     wmax(modgeo%nlon,modgeo%nlat))
@@ -499,7 +502,7 @@
 #ifdef ALADIN
       CASE(1,3)
 
-         call getfa(modgeo%nlev,modgeo%nlon,modgeo%nlat,                &
+         call getfa(modgeo%nlev,modgeo%nlon,modgeo%nlat,maxpatch,       &
      &            fis,ps,t,q,u,v,ts,                                    &
      &            t2m,rh2m,u10m,v10m,gus6,accprt,                       &
      &            vis,tmin,tmax,pmsl,                                   &
@@ -507,7 +510,7 @@
      &            fip,ttp,qqp,rhp,uup,vvp,                              &
      &            pres_t(1:nlev_t),nlev_t,                              &
      &            key,                                                  &
-     &            afull,bfull,ahalf,bhalf,                              &
+     &            afull,bfull,                                          &
      &            err_ind,found_lsm,                                    &
      &            gid,(model==3),                                       &
      &            found_any_plev,found_any_mlev,nfile)
@@ -548,12 +551,12 @@
           endif
           call q2td2rh(pres_t,ps,ttp,qqp,rhp,tdp,td2m,t2m,q2m,rh2m,     &
      &      afull,bfull,                                                &
-     &      modgeo%nlon,modgeo%nlat,nlev_t,1,found_any_plev)
+     &      modgeo%nlon,modgeo%nlat,nlev_t,1,found_any_plev,.TRUE.,.TRUE.)
         ELSE
           call q2td2rh(pres_t,ps,t,q,rh,td,td2m,t2m,q2m,rh2m,           &
      &      afull,bfull,                                                &
      &      modgeo%nlon,modgeo%nlat,modgeo%nlev,toplev,                 &
-     &      found_any_plev)
+     &      found_any_plev,.TRUE.,.TRUE.)
         ENDIF
 
         lhave_rh=.true.
@@ -586,7 +589,7 @@
 
          call q2td2rh(pres_t,ps,ttp,qqp,rhp,tdp,td2m,t2m,q2m,rh2m,      &
      &                afull,bfull,modgeo%nlon,modgeo%nlat,              &
-     &                nlev_t,toplev,found_any_plev)
+     &                nlev_t,toplev,found_any_plev,.TRUE.,.TRUE.)
 
          lhave_rh=.true.
 #endif
@@ -636,11 +639,16 @@
           ENDIF
           call q2td2rh(pres_t,ps,ttp,qqp,rhp,tdp,td2m,t2m,q2m,rh2m,     &
      &      afull,bfull,                                                &
-     &      modgeo%nlon,modgeo%nlat,nlev_t,toplev,found_any_plev)
+     &      modgeo%nlon,modgeo%nlat,nlev_t,toplev,found_any_plev,.TRUE.,.TRUE.)
        ELSE
-          call q2td2rh(pres_t,ps,t,q,rh,td,td2m,t2m,q2m,rh2m,           &
+          DO i=0,maxpatch
+          IF (ALL(ABS(t2m(:,:,i)-err_ind)>1.e-6_JPRB)) &
+          call q2td2rh(pres_t,ps,t,q,rh,td,                             &
+     &      td2m(:,:,i),t2m(:,:,i),q2m(:,:,i),rh2m(:,:,i),              &
      &      afull,bfull,                                                &
-     &      modgeo%nlon,modgeo%nlat,modgeo%nlev,toplev,found_any_plev)
+     &      modgeo%nlon,modgeo%nlat,modgeo%nlev,toplev,found_any_plev,  &
+            (i==0),.TRUE.)
+          ENDDO
        ENDIF
 
        lhave_rh=.true.
@@ -659,12 +667,12 @@
           ENDIF
           call q2td2rh(pres_t,ps,ttp,qqp,rhp,tdp,td2m,t2m,q2m,rh2m,     &
      &      afull,bfull,                                                &
-     &      modgeo%nlon,modgeo%nlat,nlev_t,1,found_any_plev)
+     &      modgeo%nlon,modgeo%nlat,nlev_t,1,found_any_plev,.TRUE.,.TRUE.)
        ELSE
           call q2td2rh(pres_t,ps,t,q,rh,td,td2m,t2m,q2m,rh2m,           &
      &      afull,bfull,                                                &
      &      modgeo%nlon,modgeo%nlat,modgeo%nlev,toplev,                 &
-     &      found_any_plev)
+     &      found_any_plev,.TRUE.,.TRUE.)
        ENDIF
 
        lhave_rh=.true.
@@ -792,6 +800,88 @@
       desc(j) = 'WX'
       acct(j) = 0
 
+      j=j+1
+      ttp1_s => allvar(j,:)
+      desc(j) = 'TTP1'
+      acct(j) = 0
+
+      j=j+1
+      ttp2_s => allvar(j,:)
+      desc(j) = 'TTP2'
+      acct(j) = 0
+
+      j=j+1
+      ddp1_s => allvar(j,:)
+      desc(j) = 'DDP1'
+      acct(j) = 0
+
+      j=j+1
+      ddp2_s => allvar(j,:)
+      desc(j) = 'DDP2'
+      acct(j) = 0
+
+      j=j+1
+      ffp1_s => allvar(j,:)
+      desc(j) = 'FFP1'
+      acct(j) = 0
+
+      j=j+1
+      ffp2_s => allvar(j,:)
+      desc(j) = 'FFP2'
+      acct(j) = 0
+
+      j=j+1
+      rhp1_s => allvar(j,:)
+      desc(j) = 'RHP1'
+      acct(j) = 0
+
+      j=j+1
+      rhp2_s => allvar(j,:)
+      desc(j) = 'RHP2'
+      acct(j) = 0
+
+      j=j+1
+      qqp1_s => allvar(j,:)
+      desc(j) = 'QQP1'
+      acct(j) = 0
+
+      j=j+1
+      qqp2_s => allvar(j,:)
+      desc(j) = 'QQP2'
+      acct(j) = 0
+
+      j=j+1
+      tdp1_s => allvar(j,:)
+      desc(j) = 'TDP1'
+      acct(j) = 0
+
+      j=j+1
+      tdp2_s => allvar(j,:)
+      desc(j) = 'TDP2'
+      acct(j) = 0
+
+      j=j+1
+      txp1_s => allvar(j,:)
+      desc(j) = 'TXP1'
+      acct(j) = 0
+
+      j=j+1
+      txp2_s => allvar(j,:)
+      desc(j) = 'TXP2'
+      acct(j) = 0
+
+      j=j+1
+      tmp1_s => allvar(j,:)
+      desc(j) = 'TNP1'
+      acct(j) = 0
+
+      j=j+1
+      tmp2_s => allvar(j,:)
+      desc(j) = 'TNP2'
+      acct(j) = 0
+
+
+      IF ( j > maxsvar ) CALL ABORT
 
       t2m_up_max = err_ind
       t2m_up_min = err_ind
@@ -861,7 +951,7 @@
       IF ( ALL( ABS( pmsl - err_ind) < 1.e-6_jprb) .AND.                &
      &     ALL( ABS( ps   - err_ind) > 1.e-6_jprb) ) THEN
 
-         call pmslcom(ps,fis,t2m,pmsl,                                  &
+         call pmslcom(ps,fis,t2m(:,:,0),pmsl,                           &
      &        modgeo%nlon,modgeo%nlat)
 
          ALLOCATE(ph(modgeo%nlon,modgeo%nlat,toplev:modgeo%nlev+1))
@@ -881,14 +971,17 @@
 
       ENDIF
 
-      IF ( ALL( ABS( q2m - err_ind) < 1.e-6_jprb) .AND.                 &
+      DO i=0,maxpatch
+      IF ( ALL( ABS( q2m(:,:,i) - err_ind) < 1.e-6_jprb) .AND.         &
      &     ALL( ABS( ps  - err_ind) > 1.e-6_jprb)      )then
-        call rh2m_to_q2m(t2m,q2m,ps,rh2m,                               &
-     &                 modgeo%nlon,modgeo%nlat)
+        call rh2m_to_q2m(t2m(:,:,i),q2m(:,:,i),                        &
+     &                   ps,rh2m(:,:,i),                               &
+     &                   modgeo%nlon,modgeo%nlat)
       endif
+      ENDDO
 
-      IF ( ALL( ABS( rh2m - err_ind) < 1.e-6_jprb) )then
-        call relhum2m(ts,t2m,q2m,ps,rh2m,                               &
+      IF ( ALL( ABS( rh2m(:,:,0) - err_ind) < 1.e-6_jprb) )then
+        call relhum2m(ts,t2m(:,:,0),q2m(:,:,0),ps,rh2m(:,:,0),         &
      &                modgeo%nlon,modgeo%nlat)
       endif
 
@@ -904,21 +997,19 @@
       prec_up_max = err_ind
       prec_up_min = err_ind
 
-      call horint_s(modgeo%nlon,modgeo%nlat,                            &
+      call horint_s(modgeo%nlon,modgeo%nlat,maxpatch,                   &
      &              pmsl,ntotal,vis,q2m,td2m,                           &
      &              t2m,rh2m,u10m,v10m,accprt,                          &
      &              fis,mask,                                           &
-     &                   tmin,                                          &
-     &                   tmax,                                          &
-     &                   gust,                                          &
-     &                   gus6,wmax,                                     &
+     &              tmin,tmax,                                          &
+     &              gust,gus6,wmax,                                     &
      &              n_dim_s,n_s,                                        &
      &              lat_s,lon_s,                                        &
      &              inside_s,                                           &
      &              pmsl_s,ntotal_s,vis_s,q2m_s,td2m_s,                 &
      &              t2m_s,rh2m_s,u10m_s,v10m_s,                         &
      &              accprt_s,fi_s,                                      &
-     &              TX_s,TM_s,GU_s,G6_s,wx_s,                           &
+     &              txp_s,tmp_s,gu_s,g6_s,wx_s,                         &
      &              t2m_up_max, t2m_up_min,                             &
      &              w10m_up_max, w10m_up_min,                           &
      &              prec_up_max, prec_up_min,                           &
@@ -926,23 +1017,28 @@
      &              n_s,height_s(1:n_s),lmrgp,                          &
      &              scan_radius,search_radius,err_ind)
 
-      DEALLOCATE(t2m,td2m,rh2m,q2m,u10m,v10m,accprt)
+      DEALLOCATE(t2m,td2m,rh2m,q2m,u10m,v10m,accprt,tmin,tmax)
 
 ! adiabatic height correction of station values
 ! T2M_corr=T2M+[(STATION_HEIGHT-MODEL_HEIGHT)*ADIABATIC_LAPSE_RATE]
 ! ex: STATION_HEIGHT = 400 masl; MODEL_HEIGHT = 500 masl T2M = 10
 !     T2M_corr=10+(400-500)*(-0.0065)=10+0.6=10.6
       IF ( lhcorr ) THEN
+        DO i=0,maxpatch
         DO j=1,n_s
-          IF( inside_s(j) ) THEN
-            IF ( ntotal_s(j) .ge. 0._jprb ) THEN
-              t2m_s(j)=t2m_s(j)+                                        &
+          IF( inside_s(j) .AND. ntotal_s(j) .ge. 0._jprb ) THEN
+              t2m_s(j,i)=t2m_s(j,i)+                                        &
      &        ((height_s(j)-(fi_s(j)/gravit))*(-tlapse))
+          ENDIF
+        ENDDO
+        ENDDO
+        i = 0
+        DO j=1,n_s
+          IF( inside_s(j) .AND. ntotal_s(j) .ge. 0._jprb ) THEN
               t2m_up_max(j)=t2m_up_max(j)+                              &
      &        ((height_s(j)-(fi_s(j)/gravit))*(-tlapse))
               t2m_up_min(j)=t2m_up_min(j)+                              &
      &        ((height_s(j)-(fi_s(j)/gravit))*(-tlapse))
-            ENDIF
           ENDIF
         ENDDO
       ENDIF
@@ -1037,13 +1133,75 @@
          rp_lat = lat_s(1:n_s)
          rp_lon = lon_s(1:n_s)
 
+         DO i=0,maxpatch
          CALL rotate_winds(modgeo,syngeo,                               &
-     &        u10m_s(1:n_s),    v10m_s(1:n_s),                          &
-     &        u10m_reg_s(1:n_s),v10m_reg_s(1:n_s))
-
+     &        u10m_s(1:n_s,i),    v10m_s(1:n_s,i),                          &
+     &        u10m_reg_s(1:n_s,i),v10m_reg_s(1:n_s,i))
+         ENDDO
          CALL clear_rotation
+
 !
 !
+       do j=1,n_s
+!
+         if( inside_s(j) ) then
+!
+            tt_s(j) = t2m_s(j,0)
+            td_s(j) = td2m_s(j,0)
+            qq_s(j) = q2m_s(j,0)
+            if (rh2m_s(j,0) .gt. 10) then
+               rh_s(j)=err_ind
+            else
+               rh_s(j) = rh2m_s(j,0)*100._jprb
+            endif
+            ff_s(j) = sqrt( u10m_reg_s(j,0)**2 +                          &
+     &                      v10m_reg_s(j,0)**2   )
+            zdd     = atan2(u10m_reg_s(j,0),v10m_reg_s(j,0))
+            dd_s(j) = zdd*180._jprb/pi + 180._jprb
+
+            tm_s(j) = tmp_s(j,0)
+            tx_s(j) = txp_s(j,0)
+
+           IF ( ASSOCIATED(tdp1_s) ) THEN
+            IF ( ABS(t2m_s(j,1)-err_ind)>1.e-6_jprb ) THEN
+            ttp1_s(j) = t2m_s(j,1)
+            tdp1_s(j) = td2m_s(j,1)
+            qqp1_s(j) = q2m_s(j,1)
+            if (rh2m_s(j,1) .gt. 10) then
+               rhp1_s(j)=err_ind
+            else
+               rhp1_s(j) = rh2m_s(j,1)*100._jprb
+            endif
+            ffp1_s(j) = sqrt( u10m_reg_s(j,1)**2 +                          &
+     &                      v10m_reg_s(j,1)**2   )
+            zdd     = atan2(u10m_reg_s(j,1),v10m_reg_s(j,1))
+            ddp1_s(j) = zdd*180._jprb/pi + 180._jprb
+            tmp1_s(j) = tmp_s(j,1)
+            txp1_s(j) = txp_s(j,1)
+            ENDIF
+
+            IF ( ABS(t2m_s(j,2)-err_ind)>1.e-6_jprb ) THEN
+            ttp2_s(j) = t2m_s(j,2)
+            tdp2_s(j) = td2m_s(j,2)
+            qqp2_s(j) = q2m_s(j,2)
+            if (rh2m_s(j,2) .gt. 10) then
+               rhp2_s(j)=err_ind
+            else
+               rhp2_s(j) = rh2m_s(j,2)*100._jprb
+            endif
+            ffp2_s(j) = sqrt( u10m_reg_s(j,2)**2 +                          &
+     &                      v10m_reg_s(j,2)**2   )
+            zdd     = atan2(u10m_reg_s(j,2),v10m_reg_s(j,2))
+            ddp2_s(j) = zdd*180._jprb/pi + 180._jprb
+            tmp2_s(j) = tmp_s(j,2)
+            txp2_s(j) = txp_s(j,2)
+            ENDIF
+           ENDIF
+!
+         end if
+!
+       end do
+
       do j=1,n_s
 !
          if( inside_s(j) ) then
@@ -1051,20 +1209,8 @@
             IF ( ntotal_s(j) .ge. 0._jprb )                             &
      &      nn_s(j) = float(nint(ntotal_s(j)*8._jprb))
 
-            tt_s(j) = t2m_s(j)
-            td_s(j) = td2m_s(j)
             pp_s(j) = pmsl_s(j)*0.01_jprb
-            qq_s(j) = q2m_s(j)
             rr_s(j) = accprt_s(j)
-            if (rh2m_s(j) .gt. 10) then
-               rh_s(j)=err_ind
-            else
-               rh_s(j) = rh2m_s(j)*100._jprb
-            endif
-            ff_s(j) = sqrt( u10m_reg_s(j)**2 +                          &
-     &                      v10m_reg_s(j)**2   )
-            zdd     = atan2(u10m_reg_s(j),v10m_reg_s(j))
-            dd_s(j) = zdd*180._jprb/pi + 180._jprb
             fi_s(j) = fi_s(j) / gravit
 !
          end if
@@ -1181,6 +1327,7 @@
       do j=1,n_s
         if (inside_s(j)) n_s_inside = n_s_inside + 1
       enddo
+
 
       n_t_inside = 0
       do j=1,n_t

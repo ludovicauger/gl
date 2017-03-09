@@ -24,7 +24,12 @@ SUBROUTINE print_grib_api_key(prefix,key)
  !----------------------------------------------------
 
  ! Write the basic information
- IF ( key%gv == 1 ) THEN
+ IF ( key%gv == 1 .AND. key%t2v == 0 .AND. key%faname /= '#' ) THEN
+    WRITE(wrk,'(A16,I8,A1,I4.4)') &
+    key%faname,          &
+    key%date,      '@',  &
+    key%time
+ ELSEIF ( key%gv == 1 ) THEN
     WRITE(wrk,'(I1,1X,I3.3,1X,A10,A1,I3.3,1X,I5.5,1X,A20,I8,A1,I4.4)') &
     key%gv,              &
     key%t2v,             &

@@ -1,11 +1,12 @@
- SUBROUTINE GETFA(NLEV,NX,NY,fis,PS,T,Q,u,v,ts, &
+ SUBROUTINE GETFA(NLEV,NX,NY,mp, &
+     &                 fis,PS,T,Q,u,v,ts, &
      &                 t2m,rh2m,u10m,v10m,gus6,accprt, &
      &                 vis,tmin,tmax,mslp, &
      &                 ntotal,mask,land_limit, &
      &                 fip,tp,qp,rhp,up,vp, &
      &                 pres_t,nlev_t, &
      &                 key, &
-     &                 afull,bfull,ahalf,bhalf, &
+     &                 afull,bfull, &
      &                 err_ind,found_lsm, &
      &                 fid,larome, &
      &                 found_any_plev,found_any_mlev,nfile)
@@ -21,17 +22,24 @@
       USE typez, ONLY : grib_api_key, geometry, trans
       USE grib_api_list
       USE spectral
-      USE namelist_control, ONLY: input_format
+      USE namelist_control, ONLY: input_format,rmisval
       USE fa_and_grib,      ONLY : fill_grib_info
       USE grib_api
 
       IMPLICIT NONE
 !
 !-------------------------------------------------------------------
+      CHARACTER(LEN=16), PARAMETER :: &
+      patch_name(6) = (/'X001T2M_P   ', &
+                      & 'X001HU2M_P  ', &
+                      & 'X001ZON10M_P', &
+                      & 'X001MER10M_P', &
+                      & 'X001T2MMIN_P', &
+                      & 'X001T2MMAX_P'/)
 !
 !    0.1  INPUT AND OUTPUT PARAMETERS
 !
-      INTEGER(KIND=jpim) NLEV,NX,NY,nfile,nlev_t
+      INTEGER(KIND=jpim) NLEV,NX,NY,mp,nfile,nlev_t,i,j,k
       LOGICAL LAROME,found_any_plev,found_any_mlev
       REAL(KIND=jprb) :: &
      &  accprt(nx,ny),     accprc(nx,ny), &
@@ -40,13 +48,13 @@
      &  pf(nx,ny)
      REAL(KIND=jprb), TARGET :: &
      &      ts(nx,ny), ntotal(nx,ny),&
-     &   tmin(nx,ny),     tmax(nx,ny), &
      &     fis(nx,ny),         PS(NX,NY), &
      &    mslp(nx,ny), &
      &       T(NX,NY,NLEV),     Q(NX,NY,NLEV), &
      &       u(NX,NY,NLEV),     v(NX,NY,NLEV), &
-     &     t2m(nx,ny),        rh2m(nx,ny), &
-     &    u10m(nx,ny),       v10m(nx,ny), &
+     &     t2m(nx,ny,0:mp),        rh2m(nx,ny,0:mp), &
+     &    u10m(nx,ny,0:mp),        v10m(nx,ny,0:mp), &
+     &    tmin(nx,ny,0:mp),        tmax(nx,ny,0:mp), &
      & fip(nx,ny,nlev_t), &
      & tp(nx,ny,nlev_t), &
      & qp(nx,ny,nlev_t), &
@@ -56,27 +64,32 @@
 
      REAL(KIND=jprb), SAVE, ALLOCATABLE :: hydro(:,:,:), frland(:,:)
 
+     REAL(KIND=jprb), SAVE, ALLOCATABLE, TARGET :: patches(:,:,:,:)
+
      REAL(KIND=jprb)   , INTENT(IN) :: pres_t(nlev_t)
 
      REAL(KIND=jprb), ALLOCATABLE :: fldwrk(:,:)
      REAL(KIND=jprb), ALLOCATABLE :: fldwrk1(:,:)
      REAL(KIND=jprb), POINTER :: fpoint(:,:) => NULL()
+     REAL(KIND=jprb), POINTER :: ppoint(:,:) => NULL()
 
       REAL(KIND=jprb)    afull(NLEV),bfull(NLEV), &
-     &        ahalf(nlev+1),bhalf(nlev+1),land_limit, &
+     &        land_limit, &
      &        err_ind
-      INTEGER(KIND=jpim) fid,gid,ipar
+      INTEGER(KIND=jpim) fid,gid,ipar,i1,i2
 
       LOGICAL :: mask(nx,ny),found_lsm
 
       INTEGER, SAVE :: ivisibility
+      LOGICAL, SAVE :: rotate_winds
 
-      TYPE(grib_api_key ) :: key,orgkey
+      TYPE(grib_api_key ) :: key,windkey(2),orgkey
       TYPE(geometry), POINTER :: geo => NULL()
 
       CHARACTER(LEN=12) :: &
       chydro(5) = (/'LIQUID_WATER','SOLID_WATER ','RAIN        ','SNOW        ','GRAUPEL     '/)
       CHARACTER(LEN=6) :: plev = ''
+      CHARACTER(LEN=3) :: cpatch
 
 !
 !-----------------------------------------------------------------------
@@ -86,6 +99,12 @@
       INTEGER(KIND=jpim) ILEV,IERR
 !
 !-------------------------------------------------------------------
+
+      IF ( nfile == 1 ) THEN
+        ALLOCATE(patches(nx,ny,6,mp))
+        patches = err_ind
+        rotate_winds=.TRUE.
+      ENDIF
 !
       key%tri = 0
       orgkey = key
@@ -151,7 +170,7 @@
      key%levtype = 'Pressure'
      DO ilev=1,nlev_t
 
-        key%level = pres_t(ilev)
+        key%level = NINT(pres_t(ilev))
         plev = 'P'
         SELECT CASE(key%level)
          CASE(:999)
@@ -312,21 +331,37 @@
     ! Screen level parameters
     !
 
-    DO ipar=1,4
+    DO ipar=1,16
 
      SELECT CASE(ipar)
       CASE(1)
        key%faname = 'CLSTEMPERATURE'
-       fpoint => t2m
+       fpoint => t2m(:,:,0)
       CASE(2)
        key%faname = 'CLSHUMI.RELATIVE'
-       fpoint => rh2m
+       fpoint => rh2m(:,:,0)
       CASE(3)
        key%faname = 'CLSVENT.ZONAL'
-       fpoint => u10m
+       fpoint => u10m(:,:,0)
       CASE(4)
        key%faname = 'CLSVENT.MERIDIEN'
-       fpoint => v10m
+       fpoint => v10m(:,:,0)
+      CASE(5:16)
+       j=MOD((ipar-5),2)+1
+       k=INT((ipar-5)/2)+1
+       key%faname = patch_name(k)
+       WRITE(key%faname(2:4),'(I3.3)')j
+       fpoint => patches(:,:,k,j)
+       IF ( ANY ( ABS (fpoint(:,:) - err_ind) < 1.e-6_jprb)) THEN
+        CALL fill_grib_info(gid,key)
+        CALL soft_check_key(key,glist(fid)%key,glist(fid)%nkey)
+        IF ( key%pos == -1 .AND. j == 1) THEN
+         i1=INDEX(key%faname,'X001')
+         i2=INDEX(key%faname,'_P')
+         key%faname ='SFX.'//key%faname(i1+4:i2-1)//'_ISBA'
+         WRITE(6,*)'Switch name to ',TRIM(key%faname)
+        ENDIF
+       ENDIF
      END SELECT
 
      IF ( ANY ( ABS (fpoint(:,:) - err_ind) < 1.e-6_jprb)) THEN
@@ -496,11 +531,11 @@
        fpoint => ntotal
       CASE(3)
        key%faname='CLSMINI.TEMPERAT'
-       fpoint => tmin
+       fpoint => tmin(:,:,0)
        key%tri = 2
       CASE(4)
        key%faname='CLSMAXI.TEMPERAT'
-       fpoint => tmax
+       fpoint => tmax(:,:,0)
        key%tri = 2
      END SELECT
 
@@ -575,12 +610,76 @@
      &       hydro(:,:,3), &
      &       hydro(:,:,4), &
      &       hydro(:,:,5), &
-     &       t(:,:,nlev),t2m,rh2m,frland,pf,vis)
+     &       t(:,:,nlev),t2m(:,:,0),&
+     &       rh2m(:,:,0),frland,pf,vis)
 
         DEALLOCATE(hydro,frland)
         ivisibility = 1
 
       ENDIF
+
+
+     DO i=1,mp
+   
+      IF ( ANY ( ABS (patches(:,:,3,i) - err_ind) > 1.e-6_jprb) .AND. &
+         & ANY ( ABS (patches(:,:,4,i) - err_ind) > 1.e-6_jprb) .AND. &
+           rotate_winds ) THEN
+
+       !
+       ! rotate surfex winds to model coordinates
+       !
+       CALL init_grib_api_key(2,windkey)
+       WRITE(cpatch,'(I3.3)')i
+       windkey(1)%faname = 'X'//cpatch//'U10M_P'
+       windkey(2)%faname = 'X'//cpatch//'V10M_P'
+       CALL rotate_surfex_winds(2,0,geo,windkey,patches(:,:,3:4,i))
+       rotate_winds=.FALSE.
+
+      ENDIF       
+
+     ENDDO
+
+
+!   Mix T2M and T2M patch 1 if available
+!
+
+     DO i=1,mp
+      DO ipar=1,6
+        SELECT CASE(ipar)
+         CASE(1)
+          fpoint => t2m(:,:,0)
+          ppoint => t2m(:,:,i)
+         CASE(2)
+          fpoint => rh2m(:,:,0)
+          ppoint => rh2m(:,:,i)
+         CASE(3)
+          fpoint => u10m(:,:,0)
+          ppoint => u10m(:,:,i)
+         CASE(4)
+          fpoint => v10m(:,:,0)
+          ppoint => v10m(:,:,i)
+         CASE(5)
+          fpoint => tmin(:,:,0)
+          ppoint => tmin(:,:,i)
+         CASE(6)
+          fpoint => tmax(:,:,0)
+          ppoint => tmax(:,:,i)
+        END SELECT
+        IF ( ANY ( ABS (patches(:,:,ipar,i) - err_ind) > 1.e-6_jprb) ) THEN
+          ppoint = patches(:,:,ipar,i)
+        ELSE
+          CYCLE
+        ENDIF
+        IF ( ANY ( ABS ( fpoint(:,:)        - err_ind) > 1.e-6_jprb) ) THEN
+         WHERE( ABS( patches(:,:,ipar,i)-rmisval ) > 1.e-6_jprb )
+          ppoint = patches(:,:,ipar,i)
+         ELSEWHERE
+          ppoint = fpoint
+         ENDWHERE
+        ENDIF
+      ENDDO
+     ENDDO
+
 
 !
 !-----------------------------------------------------------------------
@@ -589,6 +688,7 @@
       DEALLOCATE(fldwrk1)
 
       fpoint => NULL()
+      ppoint => NULL()
       geo    => NULL()
       CALL grib_release(gid)
 
