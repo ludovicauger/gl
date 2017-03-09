@@ -60,7 +60,8 @@ USE MODD_DIAG_ISBA_n, ONLY : N2M, LSURF_BUDGET, LCOEF, LSURF_VARS,            &
                                XAVG_LWUC, XAVG_FMUC, XAVG_FMVC, XTS, XAVG_TS, &
                                XTSRAD, XAVG_TSRAD,                            &
                                XAVG_HU2M_MIN, XAVG_HU2M_MAX, XAVG_WIND10M,    &
-                               XAVG_WIND10M_MAX, XWIND10M, XAVG_SFCO2  
+                               XAVG_WIND10M_MAX, XWIND10M, XAVG_SFCO2,        &  
+                               XT2M_MIN, XT2M_MAX
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -290,6 +291,11 @@ IF (N2M>=1) THEN
   XAVG_HU2M_MAX(:) = MAX(XAVG_HU2M_MAX(:),XAVG_HU2M(:))
 !
   XAVG_WIND10M_MAX(:) = MAX(XAVG_WIND10M_MAX(:),XAVG_WIND10M(:))
+!
+! min and max of XT2M
+!
+  XT2M_MIN(:,:) = MIN(XT2M_MIN(:,:),XT2M(:,:))
+  XT2M_MAX(:,:) = MAX(XT2M_MAX(:,:),XT2M(:,:))
 !
 END IF
 !
