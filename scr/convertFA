@@ -43,7 +43,11 @@ if [ "$POSTP" != "none" ] ; then
     for MLL in $FPOUTLIST ; do
         FFFF=`perl -e "printf('%4.4i', '$MLL')"`
         if [ "$ARCHIVE_FORMAT" = 'nc' ] ; then
+          if [ "$NCNAMES" = 'climate' ] ; then
             ${BINDIR}/gl -nc $ARCHIVE/PF${CNMEXP}${DOMAIN}+$FFFF -n def_nam -igd || exit 1
+          else
+            ${BINDIR}/gl -ufn -nc $ARCHIVE/PF${CNMEXP}${DOMAIN}+$FFFF -n def_nam -igd || exit 1
+          fi
         else
             ${BINDIR}/gl -p $ARCHIVE/PF${CNMEXP}${DOMAIN}+$FFFF -n def_nam -igd || exit 1
         fi
@@ -53,7 +57,11 @@ else
     for MLL in $OUTLIST ; do
         FFFF=`perl -e "printf('%4.4i', '$MLL')"`
         if [ "$ARCHIVE_FORMAT" = 'nc' ] ; then
+          if [ "$NCNAMES" = 'climate' ] ; then
             ${BINDIR}/gl -nc $ARCHIVE/ICMSH${CNMEXP}+$FFFF -n def_nam -igd || exit 1
+          else
+            ${BINDIR}/gl -ufn -nc $ARCHIVE/ICMSH${CNMEXP}+$FFFF -n def_nam -igd || exit 1
+          fi
         else
             ${BINDIR}/gl -p $ARCHIVE/ICMSH${CNMEXP}+$FFFF -n def_nam -igd || exit 1
         fi
@@ -75,7 +83,11 @@ EOF
     for MLL in $SFXLIST ; do
         FFFF=`perl -e "printf('%4.4i', '$MLL')"`
         if [ "$ARCHIVE_FORMAT" = 'nc' ] ; then
+          if [ "$NCNAMES" = 'climate' ] ; then
             ${BINDIR}/gl -nc $ARCHIVE/ICMSH${CNMEXP}+$FFFF.sfx -n def_nam_sfx -igd || exit 1
+          else
+            ${BINDIR}/gl -ufn -nc $ARCHIVE/ICMSH${CNMEXP}+$FFFF.sfx -n def_nam_sfx -igd || exit 1
+          fi
         else
             ${BINDIR}/gl -p $ARCHIVE/ICMSH${CNMEXP}+$FFFF.sfx -n def_nam_sfx -igd || exit 1
         fi
@@ -100,7 +112,11 @@ end_date = 20100102,
 /
 EOF
     
-    ${BINDIR}/gl -nc $WRK/fc_start_sfx -n nam_patch || exit 1
+    if [ "$NCNAMES" = 'climate' ] ; then
+      ${BINDIR}/gl -nc $WRK/fc_start_sfx -n nam_patch || exit 1
+    else
+      ${BINDIR}/gl -ufn -nc $WRK/fc_start_sfx -n nam_patch || exit 1
+    fi
     
     rmin=-1e+20
     rmax=1e+20
@@ -174,7 +190,7 @@ fi
 mv *.nc $ARCHIVE/.
 
 # Clean archive
-CLEAN_FA=${CLEAN_FA:-yes}
+CLEAN_FA=${CLEAN_FA:-no}
 
 if [ $CLEAN_FA = "yes" ] ; then
  if [ "$POSTP" != "none" ] ; then
