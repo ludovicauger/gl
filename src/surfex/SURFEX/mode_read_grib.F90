@@ -304,6 +304,11 @@ WRITE (KLUOUT,'(A)') 'MODE_READ_GRIB:READ_GRIB_LAND_MASK: | Reading land mask fr
 SELECT CASE (HINMODEL)
   CASE ('ECMWF ')
     CALL READ_GRIB(HGRIB,KLUOUT,172,IRET,PMASK) 
+    IF ( IRET /= 0 ) THEN
+      WRITE(KLUOUT,'(A)')' | param 172 not found, try with SHORTNAME=lsm instead '
+      CALL READ_GRIB(HGRIB,KLUOUT,172,IRET,PMASK, &
+           & SHORTNAME='lsm') 
+    ENDIF
   CASE ('ARPEGE','ALADIN','MOCAGE')
     CALL READ_GRIB(HGRIB,KLUOUT,81,IRET,PMASK)          
   CASE ('HIRLAM')        
