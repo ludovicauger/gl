@@ -570,6 +570,7 @@
   'CMF_CLOUD'   => '\'STAT\'',
   'LMIXUV'      => '.TRUE.',
   'LLCRIT'      => '.TRUE.',
+  'LTOTPREC'    => '.FALSE.',
   'LOLSMC' => '.TRUE.,',
   'LOTOWNC' => '.TRUE.,',
   'LOSEDIC' => '.TRUE.',

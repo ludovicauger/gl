@@ -54,6 +54,7 @@ LOGICAL :: LOTOWNC     ! Town mask for cloud droplet number conc.
 
 LOGICAL :: LOCND2      ! Separate solid and liquid phase
 LOGICAL :: LKOGAN      ! Use Kogan autocoversion of liquid
+LOGICAL :: LGRSN       ! Turn graupel to snow for high supersaturation wrt ice
 REAL(KIND=JPRB) :: RADGR,RADSN  ! Tuning of ice for radiation, TO BE REMOVED
 
 REAL(KIND=JPRB) :: VSIGQSAT ! coeff applied to qsat variance contribution
@@ -73,7 +74,9 @@ LOGICAL            :: LMIXUV    ! True if mixing of momentum
 
 LOGICAL            :: LLCRIT    ! True if temperature dependent 
                                 ! critical condensation in EDMFm 
-
+LOGICAL            :: LTOTPREC  ! True if precipitation tendencies
+                                ! from the sub-grid scheme are
+                                ! added to the total precip tendencies.
 ! Tuning variables for MF scheme 
 
 REAL(KIND=JPRB) :: XALP_PERT    ! coefficient for the perturbation of
