@@ -48,8 +48,6 @@ PUBLIC GET_TRAJECTORY_oops, STORE_TRAJECTORY_oops, ALLOCATE_TRAJECTORY_oops,  DE
  & LTRAJHR_SURF_oops, LTRAJGP_oops, LREADGPTRAJ_OOPS,LTRAJRESET_oops
 
 #include "abor1.intfb.h"
-!#include "read_surfgrid_traj.intfb.h"
-!#include "read_surfgrid_traj_fromfa.intfb.h"
 
 
 !-----------------------------------------------------------------------
