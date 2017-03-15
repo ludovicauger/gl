@@ -384,7 +384,7 @@ while [ $listenhour -gt 0 ] ; do
           ;;
           "fp")
             if [ "$IO_SERVER" = yes ] ; then
-              check_match.pl $PFFULWFTIMES $FC_STEP3 && RUNFACAT=1
+              check_match.pl $PFFULLWFTIMES $FC_STEP3 && RUNFACAT=1
               while [ $( echo $FILEINS | wc | awk '{print substr($2,1)}' ) -eq 0 ] ; do
                FILEINS=""
                IO_PROC=1
