@@ -169,7 +169,22 @@ elif [ $OFORMAT = "BUFR" ]; then
       echo "No MARS request exists. Please select some observation types!"
     fi
   fi 
-
+  if [ "$MODESEHS_OBS" -eq 1 ]; then
+    # cat EHS
+    if [ ! -f $OBDIR/ob$DTG.147 ]; then
+      CURDIR=`pwd`
+      cd $OBDIR
+      ZIPFILE=ob`echo $DTG|cut -c-8`-147.zip
+      if [ ! -f $ZIPFILE   ]; then
+       echo "MODE-S EHS not available. Contact mode-s@knmi.nl for information on data access" ; exit 1 ;
+      fi
+      unzip $ZIPFILE   ob$DTG.147
+      cd $CURDIR
+    fi
+    echo "using Mode-S EHS"
+    ls -l   $OBDIR/ob$DTG.147 
+    cat   $OBDIR/ob$DTG.147 >> ${BUFRFILE}
+  fi
   # Check bufrtables
   Link_bufrtables
 
@@ -214,6 +229,11 @@ elif [ $OFORMAT = "BUFR" ]; then
     else
       SLNEWTEMPBUFR=".FALSE."
     fi
+    if [ "$MODESEHS_OBS" -eq 1 ]; then
+      SEDMODES="s/nothingtodo/&/" # donot change namelist for Mode-S EHS
+    else
+      SEDMODES="s/NBMODES=.*/NBMODES=0,/"
+    fi
 
     sed -e "s/DDATE/$SDATE/"      \
       -e "s/HHOUR/$SHOUR/"      \
@@ -225,6 +245,7 @@ elif [ $OFORMAT = "BUFR" ]; then
       -e "s/SLNEWSHIPBUFR/$SLNEWSHIPBUFR/" \
       -e "s/SLNEWBUOYBUFR/$SLNEWBUOYBUFR/" \
       -e "s/SLNEWTEMPBUFR/$SLNEWTEMPBUFR/" \
+      -e "$SEDMODES" \
       $NAMELIST > NAMELIST ||   \
       { echo "No NAMELIST to run OULAN!" ; exit 1 ; }
 

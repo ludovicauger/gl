@@ -49,6 +49,7 @@
       NAMDAR   =  144
       NACARS   =  145
       NSIMAI   =  142
+      NMDEHS   =  147
       NSTBCD   =   88
       NSTB86   =   89
       NSST     =  188
@@ -330,6 +331,7 @@
       LCYCLONE        = .FALSE.
       LAIREP          = .FALSE.
       LAMDAR          = .FALSE.
+      LMODES          = .FALSE.
       LSATOB          = .FALSE.
       LSATGEO         = .FALSE.
       LGEOWIND        = .FALSE.

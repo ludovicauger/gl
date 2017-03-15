@@ -17,7 +17,7 @@
      &                   NWPPCD,NEWPCD,NMBPLT,NSTMCD,NSTOVS,NSTDWL,     &
      &                   NSTTOV,NGTSTB,NGTST1,NGTST2,NGTHRB,NGTHR1,     &
      &                   NGTHR2,NSSMI ,NPABCD,NTYPHO,NSCAT1,NSCAT2,     &
-     &                   NSCAT3,NRARA1,NPGPS
+     &                   NSCAT3,NRARA1,NPGPS ,NMDEHS
 !
       COMMON / YOMVCO  / NPRESVC,NHEIGVC,NTOVCVC,NSCACVC
 !

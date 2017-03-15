@@ -222,6 +222,7 @@ SUBROUTINE bator_imprdata (ktnbtot)
     WRITE(BATOUT,102) 'airep               ',ktnbtot(NAIREP,2)
     WRITE(BATOUT,102) 'amdar               ',ktnbtot(NAIREP,3)
     WRITE(BATOUT,102) 'acar                ',ktnbtot(NAIREP,4)
+    WRITE(BATOUT,102) 'Mode-S EHS          ',ktnbtot(NAIREP,5)
     WRITE(BATOUT,102) 'autres              ',ktnbtot(NAIREP,1)-SUM(ktnbtot(NAIREP,2:6))
   ENDIF
 ! impression satob

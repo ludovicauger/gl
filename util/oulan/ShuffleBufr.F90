@@ -37,6 +37,7 @@
 !     AMDAR                  -> amdar
 !     E-AMDAR (WIGOS)        -> eamda
 !     ACARS                  -> acars
+!     MODE-S EHS             -> modes
 !     SATOB/AMV              -> satob2,3,4,5,6,7  
 !     ATOVS                  -> amsua, amsub, mhs, atms
 !     IASI                   -> iasi
@@ -51,7 +52,7 @@
 
       INTEGER,PARAMETER :: IBLEN=300000
       INTEGER :: IRET, ILEN, IBUFF(IBLEN), ILOOP, NUMTOTAL
-      INTEGER,PARAMETER :: IBFLEN=4*IBLEN, MAXT=28
+      INTEGER,PARAMETER :: IBFLEN=4*IBLEN, MAXT=29
       INTEGER :: NINPUT, IUNIT1,NMESSIN,NMESSOUT
       INTEGER :: II,NTOTARGS,JJ,NTOTF,NSOPT,IUNIT2(MAXT)
       CHARACTER(len=200) :: CNINPUT, YARG, YARG2
@@ -81,7 +82,7 @@
     & NPIL,NPILAND,NPISHIP,NPILANDB,NPISHIPB,NBUOY,NBUOYB,NDRIBU,&
     & NSHIP,NSA,NSS,NAS,NSSR,NSR,NSAR,NSB,&
     & NDOCEAN,NBOCEAN,NTOCEAN,NGCSR,NSTORM,NTROPC,&
-    & NOTHER,NUOTHER,NAIR,NAMD,NEAMD,NACAR,NAIRCRAFT,&
+    & NOTHER,NUOTHER,NAIR,NAMD,NEAMD,NACAR,NMODES,NAIRCRAFT,&
     & NCODAR,NAIRC,NSOILTEMP,NOSTIA,&
     & NUSP,NEUROP,NSATOB,NSATO2,NSATO3,NSATO4,NSATO5,NSATO6,NSATO7,&
     & NATOVS,NAMSUA,NAMSUB,NATOTHER,NMHS,NIASI,NGPSSOL,NASCAT,NQSCAT,&
@@ -159,7 +160,8 @@
       NCODAR=0
       NAIRC=0
       NACAR=0
-
+      NMODES=0
+      
       NSATOB=0
       NSATO2=0
       NSATO3=0
@@ -270,7 +272,7 @@
 !---- DEFINE AND OPEN OUTPUT FILES
 !---- NTOTF is the actual number of output files
 
-      NTOTF=27
+      NTOTF=28
       COUTFILE(1)='synop'
       COUTFILE(2)='pilo'
       COUTFILE(3)='temp'
@@ -298,6 +300,7 @@
       COUTFILE(25)='atms'
       COUTFILE(26)='cris'
       COUTFILE(27)='eamda'
+      COUTFILE(28)='modes'
 
     IF(LSHIP) THEN
       IF (NSOPT.EQ.3) THEN
@@ -632,6 +635,12 @@
             NAIRCRAFT=NAIRCRAFT+1
             NEAMD=NEAMD+1
             KTYPE=27
+
+            CASE(4147)   !--- MODE-S EHS
+
+            NAIRCRAFT=NAIRCRAFT+1
+            NMODES=NMODES+1
+            KTYPE=28
 ! BJA:
 ! KTYPE=6 should also work I think (bja)
  
@@ -1087,6 +1096,7 @@
       WRITE(*,*) '      AMDAR                   :',  NAMD
       WRITE(*,*) '      E-AMDAR (WIGOS AMDAR)   :',  NEAMD
       WRITE(*,*) '      ACAR                    :',  NACAR
+      WRITE(*,*) '      MODE-S EHS              :',  NMODES
       WRITE(*,*) ' '
       WRITE(*,*) '----- '
       WRITE(*,*) ' '

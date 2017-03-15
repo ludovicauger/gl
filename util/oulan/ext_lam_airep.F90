@@ -220,7 +220,7 @@
      &        IPHVOL  = IPHASE(JO)
 
         IF ( input .eq. 'airep' .or. input .eq. 'amdar' .or.            &
-     &       input .eq. 'eamda') then
+     &       input .eq. 'eamda' .or. input .eq. 'modes' ) then
            ISYSNAV = 7
            IPOCV   = 13   ! AIREP/AMDAR : METERS
          IF ( ISYST(JO) .EQ. 0 .OR.                                     &

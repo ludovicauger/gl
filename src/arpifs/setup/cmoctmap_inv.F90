@@ -46,6 +46,7 @@ SUBROUTINE CMOCTMAP_INV(CDMAP  ,KOUT   ,KOBTYP ,KCDTYP ,KOTSQNO,KCDSQNO )
 !        M. Rennie      03/06/2011 Add obstype for LIDAR and move DWL
 !        A. Geer        03-Jan-2012 New obstype for all-sky satellite radiances
 !        P. Lopez       21-Aug-2012 New obstype for rain gauges
+!        S. de Haan     10-Jan-2017 New code type for Mode-S EHS
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -55,7 +56,7 @@ USE YOMCOCTP , ONLY : NSYNOP   ,NSYNOPSQ ,NSRSCD   ,NSRSCDSQ ,&
  & NATSCD   ,NATSCDSQ ,NADSCD   ,NADSCDSQ ,NSHSCD   ,NSHSCDSQ ,NABSCD   ,&
  & NABSCDSQ ,NSHRED   ,NSHREDSQ ,NATSHS   ,NATSHSSQ ,&
  & NAIREP   ,NAIREPSQ ,NAIRCD   ,NAIRCDSQ ,NCODAR   ,&
- & NCODARSQ ,NCOLBA   ,NCOLBASQ ,NAMDAR   ,NAMDARSQ ,&
+ & NCODARSQ ,NCOLBA   ,NCOLBASQ ,NAMDAR   ,NAMDARSQ , NMDEHS, NMDEHSSQ, &
  & NACARS   ,NACARSSQ ,NSIMAI   ,NSIMAISQ ,NSATOB   ,&
  & NSATOBSQ ,NSTBCD   ,NSTBCDSQ ,NSTB86   ,NSTB86SQ ,&
  & NSTB87   ,NSTB87SQ ,&
@@ -216,6 +217,11 @@ IF(CDMAP == 'SQTOCODE' )     THEN
 
     ELSEIF(KCDSQNO == NSIMAISQ)       THEN
       KCDTYP  = NSIMAI
+
+!*          3.2.7  MODE-S EHS OBSERVATION
+
+    ELSEIF(KCDSQNO == NMDEHSSQ)       THEN
+      KCDTYP  = NMDEHS
 
 !*          3.2.9  UNKNOWN CMA CODE TYPE SEQUENCE NUMBER
 

@@ -291,6 +291,10 @@ elif [ "$DOMAIN" == "TEST_2.5" ]; then
    JBDIR=${JBDIR-"ec:/tu1/jbdata"}
    f_JBCV=stabfiltn_TURKEY25L65_20060920_168.cv
    f_JBBAL=stabfiltn_TURKEY25L65_20060920_168.bal
+ elif [ "$DOMAIN" == "NETHERLANDS" ]; then
+     JBDIR=ec:/nkn/jbdata
+     f_JBCV=stabfiltn_NL800_cy38_FC06.cv
+     f_JBBAL=stabfiltn_NL800_cy38_FC06.bal
  elif [ $JB_INTERPOL == "no" ] ; then
 
    f_JBCV=undefined
@@ -456,6 +460,7 @@ export NBZONVAR_EW
 #---------------------------------------------------
 export SYNOP_OBS=1             # All SYNOP including SHIP
 export AIRCRAFT_OBS=1          # AMDAR, AIREP, ACARS
+export MODESEHS_OBS=0          # Mode-S EHS 
 export BUOY_OBS=1              # BUOY
 export TEMP_OBS=1              # TEMP, TEMPSHIP
 export PILOT_OBS=1             # Pilot, Europrofiler
@@ -481,6 +486,7 @@ export SCATT_OBS=0             # Scatterometer data not defined everywhere
 export LIMB_OBS=0              # LIMB observations, GPS Radio Occultations
 export RADAR_OBS=0             # Radar 
 export GNSS_OBS=0              # GNSS
+export SGNSS_OBS=0             # slant-GNSS
 
 #-- choice of ODB bases
 # 

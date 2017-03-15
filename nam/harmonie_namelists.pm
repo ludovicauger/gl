@@ -3022,7 +3022,8 @@ NADIRS=>{
    'LPILOT'      =>  '.TRUE.,',
    'LAMDAR'      =>  '.TRUE.,',
    'LAIREP'      =>  '.TRUE.,',
-   'LACAR'       =>  '.TRUE.,',
+   'LMODES'      =>  '.TRUE.,',
+   'LACAR'       =>  '.FALSE.,',
    'LEUROPROFIL' =>  '.FALSE.,',
    'LRH2Q'       =>  '.TRUE.,',
  },
@@ -3040,6 +3041,7 @@ NANBOB=>{
    'NBAMDAR'      => '750000,',
    'NBAIREP'      => '750000,',
    'NBACAR'       => '750000,',
+   'NBMODES'      => '750000,',
    'NBEUROPROFIL' => ' 15000,',
  },
 );
