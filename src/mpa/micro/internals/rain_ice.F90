@@ -1,5 +1,5 @@
 !     ######spl
-      SUBROUTINE RAIN_ICE ( OSEDIC, OCND2, LKOGAN, HSEDIM, HSUBG_AUCV, OWARM,KKA,KKU,KKL, &
+      SUBROUTINE RAIN_ICE ( OSEDIC, OCND2, LKOGAN, LMODICEDEP, HSEDIM, HSUBG_AUCV, OWARM,KKA,KKU,KKL, &
                             KSPLITR, PTSTEP, KMI, KRR,                            &
                             PDZZ, PRHODJ, PRHODREF, PEXNREF, PPABST, PCIT, PCLDFR, &
                             PRAINFR, PHLC_HCF, PHLC_LCF, PHLC_HRC, PHLC_LRC,      &
@@ -181,6 +181,7 @@ IMPLICIT NONE
 LOGICAL,                  INTENT(IN)    :: OSEDIC ! Switch for droplet sedim.
 LOGICAL,                  INTENT(IN)    :: OCND2  ! Logical switch to separate liquid and ice
 LOGICAL,                  INTENT(IN)    :: LKOGAN ! Logical switch for using Kogan autoconversion of liquid.
+LOGICAL,                  INTENT(IN)    :: LMODICEDEP ! Logical switch for alternative dep/evap of ice
 CHARACTER(LEN=4),         INTENT(IN)    :: HSEDIM ! Sedimentation scheme
 CHARACTER(LEN=4),         INTENT(IN)    :: HSUBG_AUCV
                                         ! Kind of Subgrid autoconversion method
@@ -475,6 +476,7 @@ ZINVTSTEP=1./PTSTEP
 ZXW2D = 10.       ! ratio of cloud ice water mixing ratio wet to dry
                   ! part of a gridbox
 ZXW2D13 = ZXW2D**0.333
+IF(LMODICEDEP)ZXW2D13 = ZXW2D**XLBEXI 
  
 ZCITRED = 0.1     ! ratio of ice crystal concentration wet to dry
                   ! part of a gridbox
@@ -493,7 +495,7 @@ ENDIF
 !
 !*       1.3    COMPUTE THE DROPLET NUMBER CONCENTRATION 
 !   	        ----------------------------------------
-!         (Do it alreay here, since also used with OCND2=T )
+!         (Do it already here, since also used with OCND2=T )
 
 IF (OSEDIC.OR.OCND2) THEN
    ZRAY(:,:,:)   = 0.
@@ -2571,7 +2573,9 @@ IMPLICIT NONE
 
     IF(LKOGAN)THEN
        WHERE( ZRCT(:) >  1.0E-8) ! Closely following Kogan autoconversion
-          ZZW(:) = 1350.0*XFRMIN(10)* ZCONCM(:)**(-1.79) * ZRCT(:)**2.47
+          ZZW(:) = 1350.0*XFRMIN(10)* ZCONCM(:)**(-1.79) * &
+         &  (ZRCT(:)/(MAX(XFRMIN(11),ZCF(:))))**2.47
+          ZZW(:) = ZZW(:)*MAX(XFRMIN(11),ZCF(:))
           ZZW(:) = MIN( ZRCS(:),ZZW(:))
           ZRCS(:) = ZRCS(:) - ZZW(:)
           ZRRS(:) = ZRRS(:) + ZZW(:)
@@ -3746,6 +3750,21 @@ IMPLICIT NONE
 
 
      ENDDO
+     IF(LMODICEDEP)THEN
+     WHERE( ZCIT(:)>0.0 )
+          ZZW(:)= X0DEPI/(XLBI*ZAI(:)) *(ZCIT(:)/ZRHODREF(:))**(1.+XLBEXI) * &
+             & (PTSTEP*ZRIS(:)*ZW2D(:))**(-XLBEXI)* ZW2D(:)
+          ZZW(:)=  MAX(-ZRIS(:), &
+         &  ZZW(:)* ( ZSSIO(:)* ZSIFRC(:)* ZXW2D + ZSSIU(:)* (1.-ZSIFRC(:))* ZXW2D13  ))
+
+          ZRIS(:) = ZRIS(:) + ZZW(:)
+          ZRVS(:) = ZRVS(:) - ZZW(:)  ! Budget here: ! cloud ice + vapor = const
+          ZTHS(:) = ZTHS(:) + ZZW(:)*ZLSFACT(:) ! f(L_f*(RCBERI))
+
+          ZRIS(:) = ZRIS(:) - MIN(ZRIS(:), ZCI2S(:)) ! Treat few large ice crystals as snow
+          ZRSS(:) = ZRSS(:) + MIN(ZRIS(:), ZCI2S(:))
+     END WHERE
+     ELSE
      WHERE( ZRIT(:)>XRTMIN(4) .AND. ZCIT(:)>0.0 .AND. ZESI(:) < ZPRES(:)*0.5)
         ZZWC(:)=ZCRYSHA(:)*0.878/ZAI(:)*(ZCIT(:)/ZRHODREF(:))**0.667 &
              &*(ZRIS(:)*PTSTEP*ZW2D(:))**0.333
@@ -3767,6 +3786,7 @@ IMPLICIT NONE
            ZTHS(:) = ZTHS(:) + ZZW(:)*ZLSFACT(:)*(1.-ZSIFRC(:))
         END WHERE
      END WHERE
+     ENDIF
   ELSE ! End OCND2
   WHERE( (ZRCS(:)>0.0) .AND. (ZSSI(:)>0.0) .AND. &
          (ZRIT(:)>XRTMIN(4)) .AND. (ZCIT(:)>0.0)       )

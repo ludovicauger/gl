@@ -1025,10 +1025,11 @@ END IF
          
 !          8.2.6 Constants for possible modifying some processes related to 
 !                graupeln in XFRMIN(1:8),  IN - concentration in XFRMIN(9) and Kogan 
-!                autoconversion in XFRMIN(10). May be used for e.g. ensemble spread
+!                autoconversion in XFRMIN(10:11). May be used for e.g. ensemble spread
   XFRMIN(1:6)=0.
   XFRMIN(7:9)=1.
   XFRMIN(10) =10.
+  XFRMIN(11) =1.
 !
 !
 !-------------------------------------------------------------------------------

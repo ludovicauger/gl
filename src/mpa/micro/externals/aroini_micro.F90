@@ -69,7 +69,7 @@ LOGICAL, INTENT (IN) :: LOCND2
 REAL, INTENT (IN) :: PCRIAUTI
 REAL, INTENT (IN) :: PT0CRIAUTI
 REAL, INTENT (IN) :: PCRIAUTC
-REAL, OPTIONAL, INTENT (IN) :: PFRMIN(10)
+REAL, OPTIONAL, INTENT (IN) :: PFRMIN(11)
 !-----------------------------------------------------------------------
 !    LOCAL VARIABLES
 REAL :: ZCRI0, ZTCRI0    
