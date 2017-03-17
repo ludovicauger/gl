@@ -23,6 +23,7 @@
 !     22.09.08 -- A.Storto: Better handling of TEMP subtypes
 !     25.09.12 -- E.Whelan: Better handling of BUFR types/subtypes 
 !     19.06.15 -- B.Amstrup: adding WIGOS AMDAR/E-AMDAR
+!     14.03.17 -- A.Hernandez: minor changes for SATOB/AMV, including bug fix affecting reports for AMVs from MARS
 !
 !
 !     SYNOP (land/auto)      -> synop
@@ -802,10 +803,16 @@
             NSATO6=NSATO6+1
             KTYPE=15
  
-            CASE(5087)    !--- High density unified format satellite winds
+            CASE(5087)    !--- High density unified format satellite winds (category / ECMWF local sub-category)
 
             NSATOB=NSATOB+1
-            NSATO6=NSATO7+1
+            NSATO7=NSATO7+1
+            KTYPE=16
+
+            CASE(5010)    !--- High density unified format satwind (category / EUMETSAT local sub-category)
+
+            NSATOB=NSATOB+1
+            NSATO7=NSATO7+1
             KTYPE=16
  
             CASE(5089)    !--- GEOSTATIONARY CLEAR SKY RADIANCES
@@ -826,12 +833,6 @@
             NTROPC= NTROPC+ 1
             SKIPTHISMES=.TRUE.
  
-            CASE(5010)    !--- High density unified format satwind
-
-            NSATOB=NSATOB+1
-            NSATO7=NSATO7+1
-            KTYPE=16
-
             CASE(3055)   !--- ATOVS data
 
             NATOVS=NATOVS+1
