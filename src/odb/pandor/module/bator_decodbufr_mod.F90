@@ -498,6 +498,7 @@ SUBROUTINE PrintMessages(sensor,kobstot,kobscurrent,kwtot,kwcurrent,iterr,kerrco
     IF (iterr(13) > 0) WRITE(batout,'(5X,"WARNING - Pression nulle : ",4X,I9)') iterr(13)
     IF (iterr(14) > 0) WRITE(batout,'(5X,"WARNING - rejet radomeh  : ",4X,I9)') iterr(14)
     IF (iterr(15) > 0) WRITE(batout,'(5X,"WARNING - rejet origine  : ",4X,I9)') iterr(15)
+    IF (iterr(16) > 0) WRITE(batout,'(5X,"WARNING - hauteur station nulle : ",4X,I9)') iterr(16)
   CASE ('acar','airep','amdar')
     IF (iterr(10) > 0) WRITE(batout,'(5X,"WARNING - vertical coordinate missing : ",X,I9)') iterr(10)
   CASE ('gpssol')
@@ -6959,6 +6960,25 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
     i_valid = 1
   ENDIF 
 
+! --- recuperation de l'altitude (baro en priorite)
+  valt = rabso
+  IF (tconfig%iindice(007030) /= -1) THEN
+    IF (values(j*kel+tconfig%iindice(007030)) /= rabsi) THEN
+        valt = values(j*kel+tconfig%iindice(007030))
+    ENDIF
+  ENDIF
+  IF (tconfig%iindice(007031) /= -1) THEN
+    IF (values(j*kel+tconfig%iindice(007031)) /= rabsi) THEN
+      valt = values(j*kel+tconfig%iindice(007031))
+    ENDIF
+  ENDIF
+  IF ( .NOT. l_ship ) THEN
+    IF (valt == rabso) THEN
+      iterr(16) = iterr(16) + 1
+      i_valid = 1
+    ENDIF
+  ENDIF
+
   IF (i_valid == 0) THEN
 
 ! --- recuperation du type de station
@@ -6971,19 +6991,6 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
     IF (l_synor) i_cod  = 15
     IF (l_radome) i_cod = 16
     IF (l_ship) i_cod   = i_cod + 10
-
-! --- recuperation de l'altitude (baro en priorite)
-    valt = rabso
-    IF (tconfig%iindice(007030) /= -1) THEN
-      IF (values(j*kel+tconfig%iindice(007030)) /= rabsi) THEN
-        valt = values(j*kel+tconfig%iindice(007030))
-      ENDIF
-    ENDIF
-    IF (tconfig%iindice(007031) /= -1) THEN
-      IF (values(j*kel+tconfig%iindice(007031)) /= rabsi) THEN
-        valt = values(j*kel+tconfig%iindice(007031))
-      ENDIF
-    ENDIF
 
 ! --- recuperation de l'ammendement
     i_ammend = ksec1(4)
@@ -9090,7 +9097,7 @@ SUBROUTINE Temp(kobs,kw,kel,kfic,tconfig,iterr)
 
   IdRadiosonde       = 255
   TypeMessage        = 5
-  SousTypeMessage    = (/35,36,37/)
+  SousTypeMessage    = (/109,111,37/)
   Vertical_Unit_Flag = 11
 
   CALL Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,SousTypeMessage,Vertical_Unit_Flag)
@@ -9480,7 +9487,7 @@ SUBROUTINE Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,
             & Vertical_Unit_Flag
     print *, "*** FcqInfo = ", FcqInfo
     SELECT CASE (FcqInfo)                        ! on ne doit pas rencontrer d'autres cas
-    CASE (503511,503611,503711)
+    CASE (503511,503611,503711,510911,511111)
       Message%Head%FcqInfo = 52
       ZLimit = 10000._jprb
     CASE (513511)
@@ -9644,17 +9651,18 @@ SUBROUTINE Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,
           & values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(012103)) > 0._jprb) THEN
           Message%bodies(i+1)%Td = values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(012103))
         ENDIF
-        IF (values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(010009)) /= rabsi .AND. &
-          & values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(010009)) > 0._jprb) THEN
-          Message%bodies(i+1)%Geopo = values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(010009)) * RG
-        ENDIF
-        IF ( (IBITS(iflag_odb,8,1) == 1) .AND. &
-          &  (values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(010003)) /= rabsi) .AND. &
-          &  (values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(010003)) > 0._jprb) ) THEN
-          Message%bodies(i+1)%Geopo = values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(010003))
-        ELSE
-          Message%bodies(i+1)%Geopo = rabso
-        ENDIF
+        SELECT CASE (Message%Head%TypeMessage)
+        CASE (35,36)
+          IF (values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(010003)) /= rabsi .AND. &
+           & values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(010003)) > 0._jprb ) THEN
+           Message%bodies(i+1)%Geopo = values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(010003))
+          ENDIF
+        CASE DEFAULT
+          IF (values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(010009)) /= rabsi .AND. &
+            & values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(010009)) > 0._jprb) THEN
+            Message%bodies(i+1)%Geopo = values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(010009)) * RG
+          ENDIF
+        END SELECT
       END SELECT
       IF (values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(005015)) /= rabsi) THEN
         Message%bodies(i+1)%DeltaLat = values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(005015))
