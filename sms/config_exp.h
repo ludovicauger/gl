@@ -73,11 +73,6 @@ VLEV=65                                 # Vertical level definition.
                                         # BOUNDARIES = same number of levs as on boundary file.
                                         # See the other choices from scr/Vertical_levels.pl
 
-# **** Cycles to run, and their forecast length ****
-HH_LIST="00-21:3"                        # Which cycles to run, replaces FCINT
-LL_LIST="48,3,3,3"                            # Forecast lengths for the cycles [h], replaces LL, LLMAIN
-                                        # The LL_LIST list is wrapped around if necessary, to fit HH_LIST
-
 # **** High level forecast options ****
 NAMELIST_BASE="harmonie"                # Input for namelist generation (harmonie|alaro1)
                                         #   harmonie : The default HARMONIE namelist base nam/harmonie_namelists.pm
