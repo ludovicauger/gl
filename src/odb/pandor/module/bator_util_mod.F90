@@ -109,7 +109,7 @@ FUNCTION VerifDate(kdate)
   IF (JulianDate(1) == 9999) THEN
     VerifDate = .FALSE.
   ELSE
-    idate = kdate(1)*100000000+kdate(2)*1000000+kdate(3)*10000+kdate(4)*100 + kdate(5)
+    idate = kdate(1)*100000000_JPIB+kdate(2)*1000000_JPIB+kdate(3)*10000_JPIB+kdate(4)*100_JPIB+kdate(5)
     IF ((idate < IDATDEB).OR.(idate > IDATFIN) .OR. ((idate == IDATFIN).AND.(kdate(6) > 0))) VerifDate = .FALSE.
   ENDIF
 
