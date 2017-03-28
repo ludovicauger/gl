@@ -3751,7 +3751,7 @@ IMPLICIT NONE
 
      ENDDO
      IF(LMODICEDEP)THEN
-     WHERE( ZCIT(:)>0.0 )
+      WHERE( ZCIT(:)>0.0 .AND. ZESI(:) < ZPRES(:)*0.5)
           ZZW(:)= X0DEPI/(XLBI*ZAI(:)) *(ZCIT(:)/ZRHODREF(:))**(1.+XLBEXI) * &
              & (PTSTEP*ZRIS(:)*ZW2D(:))**(-XLBEXI)* ZW2D(:)
           ZZW(:)=  MAX(-ZRIS(:), &

@@ -130,7 +130,7 @@ REAL :: ZRCOLD,ZTSP,ZRSP,  ZRSW, ZRFRAC,ZRSDIF ,ZRSB
 ! related to OCND2  ice cloud calulation :
 REAL :: ZDUM1,ZDUM2,ZDUM3,ZDUM4,ZPRIFACT
 REAL, DIMENSION(KIU,KJU,KKU) :: TCLD
-REAL :: ZDZ(KIB:KIE), ZARDUM(KIE-KIB+1)
+REAL :: ZDZ(KIB:KIE), ZARDUM(KIE-KIB+1),ZCLDUM(KIE-KIB+1)
 ! end OCND2
 
 !
@@ -169,7 +169,8 @@ IKTE=KKU-JPVEXT
 PCLDFR(:,:,:) = 0. ! Initialize values
 PSIGRC(:,:,:) = 0. ! Initialize values
 ZPRIFACT = 1.      ! Initialize value
-IF(OCND2) ZPRIFACT = 0.
+ZCLDUM=-1.         ! Initialize value
+IF(OCND2)ZPRIFACT = 0.
 !
 !
 !-------------------------------------------------------------------------------
@@ -239,7 +240,7 @@ DO JK=IKTB,IKTE
        ZDZ(KIB:KIE) = PZZ(KIB:KIE,JJ,JKP) - PZZ(KIB:KIE,JJ,JKP+1)
        CALL ICECLOUD(KIE-KIB+1,PPABS(KIB,JJ,JK),PZZ(KIB,JJ,JK),ZDZ(KIB), &
             & PT(KIB,JJ,JK),PRV(KIB,JJ,JK),1.,-1., &
-            & PCLDFR(KIB,JJ,JK),1.,TCLD(KIB,JJ,JK), &
+            & ZCLDUM,1.,TCLD(KIB,JJ,JK), &
             & ZARDUM,ZARDUM,ZARDUM,ZARDUM)
     ENDIF
     DO JI=KIB,KIE
@@ -342,7 +343,7 @@ DO JK=IKTB,IKTE
    
 !        This check is mainly for noise reduction :
 !        -------------------------
-         IF(ABS(ZRCOLD-PRC(JI,JJ,JK))>1.0E-12)THEN
+         IF(ABS(ZRCOLD-PRC(JI,JJ,JK))>1.0E-12 .AND. ESATW(ZTEMP) < PPABS(JI,JJ,JK)*0.5)THEN
             ZRCOLD=PRC(JI,JJ,JK)
             ZTSP= TIWMX_TAB(PPABS(JI,JJ,JK),PT(JI,JJ,JK),PRV(JI,JJ,JK),0.,ZRSP,ZRSW,0.1)
 
@@ -369,9 +370,7 @@ DO JK=IKTB,IKTE
 
          ZDUM1 = MIN(1.0,20.* PRC(JI,JJ,JK)*SQRT(ZZZ)/ZQSL) ! clould liquid water 
                                                         ! factor 
-         ZDUM2 = (0.8*PCLDFR(JI,JJ,JK)+0.2)*ZDUM1 ! water cloud, use 'statistical' cloud, 
-                                                  ! but reduce it in case of low liquid content
-
+ 
          ZDUM3 = MAX(0.,TCLD(JI,JJ,JK)-PCLDFR(JI,JJ,JK)) ! pure ice cloud part
 
          ZDUM4 = PRI(JI,JJ,JK) + PRS(JI,JJ,JK)*0.5 + PRG(JI,JJ,JK)*0.25 
@@ -379,6 +378,10 @@ DO JK=IKTB,IKTE
 
          ZDUM4 = MAX(0.,MIN(1.,1.5*ZDUM4*SQRT(ZZZ)/ZQSI)) ! clould ice+solid 
                                                             ! precip. water factor 
+
+         ZDUM2 = (0.8*PCLDFR(JI,JJ,JK)+0.2)*MIN(1.,ZDUM1 + ZDUM4*PCLDFR(JI,JJ,JK))
+         ! water cloud, use 'statistical' cloud, but reduce it in case of low liquid content
+
          PCLDFR(JI,JJ,JK) = MIN(1., ZDUM2 + (0.9*ZDUM3+0.1)*ZDUM4) ! Rad cloud
               ! Reduce ice cloud part in case of low ice water content
       ENDIF ! End OCND2 
