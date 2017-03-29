@@ -1656,6 +1656,7 @@ END SUBROUTINE Airs
 !--------------------------------------------------------------------------------------------------
 ! History :
 !           14/08/2009 F. Guillaume (CNRM/GMAP/OBS) : remise en forme de la subroutine
+!           22/03/2017 A. Hernandez (AEMET): added lines for ECMWF descriptors + minor (time) bug fix
 !**************************************************************************************************
 SUBROUTINE Geowind(kobs,kw,kel,kfic,tconfig,iterr)
 
@@ -1675,6 +1676,23 @@ SUBROUTINE Geowind(kobs,kw,kel,kfic,tconfig,iterr)
   nbwagons = 2_jpim
   iobs0    = kobs
 
+  ! This note AH, 22/03/2017
+  ! The following few lines are meant to allow to read the variables needed when AMVs
+  ! come from MARS. This routine contains, hardcoded, the WMO descriptors for the key
+  ! variables needed, but ECMWF uses local descriptors for some of these variables in
+  ! its current (March 2017) MSG AMV template. Fortunately, these local  descriptors are
+  ! are equivalent to the WMO descriptors hardcoded here, and therefore a simple way
+  ! around is to just copy their values.
+
+  if ( tconfig%iindice(002028) == -1 )  tconfig%iindice(002028) = tconfig%iindice(002221)
+  if ( tconfig%iindice(002029) == -1 )  tconfig%iindice(002029) = tconfig%iindice(002222)
+  if ( tconfig%iindice(002152) == -1 )  tconfig%iindice(002152) = tconfig%iindice(002252)
+  if ( tconfig%iindice(002153) == -1 )  tconfig%iindice(002153) = tconfig%iindice(002197)
+  if ( tconfig%iindice(002163) == -1 )  tconfig%iindice(002163) = tconfig%iindice(002231)
+  if ( tconfig%iindice(002164) == -1 )  tconfig%iindice(002164) = tconfig%iindice(002232)
+  if ( tconfig%iindice(012071) == -1 )  tconfig%iindice(012071) = tconfig%iindice(012193)
+
+
   subset : DO j=0,ksup(6)-1
     isatid   = NINT( MIN( MAX(0._jprb,values(j*kel+tconfig%iindice(001007))),REAL(NABSO,jprb) ) )
     iprod    = NINT( MIN( MAX(0._jprb,values(j*kel+tconfig%iindice(001031))),REAL(NABSO,jprb) ) )
@@ -1683,7 +1701,7 @@ SUBROUTINE Geowind(kobs,kw,kel,kfic,tconfig,iterr)
 
 ! - recuperation et controle de la date
     inddate = tconfig%iindice(004001)
-    IF (ANY(values(j*kel+inddate:j*kel+inddate+6) == rabsi) .OR. &
+    IF (ANY(values(j*kel+inddate:j*kel+inddate+5) == rabsi) .OR. &
         & .NOT.(VerifDate(INT(values(j*kel+inddate:j*kel+inddate+5))))) THEN
       iterr(3) = iterr(3) + 1
       CYCLE
