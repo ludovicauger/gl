@@ -182,7 +182,7 @@ if ( $SURFACE eq "surfex" && $SURFEX_LSELECT eq "yes"  && $SURFEX_OUTPUT_FORMAT 
 
 # SURFEX_SEA_ICE=sice has only been tested with HOST_MODEL=ifs
 if ( $SURFEX_SEA_ICE eq "sice" && $HOST_MODEL ne "ifs" ) {
-  $error .= " SURFEX_SEA_ICE=sice has only been tested with HOST_MODEL=ifs!\n";
+print STDERR " SURFEX_SEA_ICE=sice has only been tested with HOST_MODEL=ifs!\n";
 };
 
 #
