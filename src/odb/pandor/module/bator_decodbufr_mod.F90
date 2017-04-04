@@ -9605,7 +9605,9 @@ SUBROUTINE Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,
         ENDIF
       END SELECT
 
-! Vertical sounding significance (ECMWF TEMP BUFR)
+      SELECT CASE (Message%Head%STypeMessage)
+      CASE (32,33,35,36)
+! Vertical sounding significance (ECMWF OLD BUFR)
       IF (values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(008001)) /= rabsi) THEN
         iflag_omm = NINT(values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(008001)))
         IF (iflag_omm /= 127) THEN
@@ -9631,7 +9633,7 @@ SUBROUTINE Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,
           Message%Bodies(i+1)%Flag = iflag_odb
         ENDIF
       ENDIF
-
+      CASE DEFAULT
 ! Extended vertical sounding significance
       IF (values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(008042)) /= rabsi) THEN
         iflag_omm = NINT(values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(008042)))
@@ -9658,6 +9660,7 @@ SUBROUTINE Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,
           Message%Bodies(i+1)%Flag = iflag_odb
         ENDIF
       ENDIF
+      END SELECT
 
       SELECT CASE (Message%Head%TypeMessage)
       CASE (5)
@@ -9669,8 +9672,8 @@ SUBROUTINE Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,
           & values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(012103)) > 0._jprb) THEN
           Message%bodies(i+1)%Td = values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(012103))
         ENDIF
-        SELECT CASE (Message%Head%TypeMessage)
-        CASE (35,36)
+        SELECT CASE (Message%Head%STypeMessage)
+        CASE (32,33,35,36)
           IF (values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(010003)) /= rabsi .AND. &
            & values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(010003)) > 0._jprb ) THEN
            Message%bodies(i+1)%Geopo = values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(010003))
@@ -9680,20 +9683,20 @@ SUBROUTINE Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,
             & values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(010009)) > 0._jprb) THEN
             Message%bodies(i+1)%Geopo = values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(010009)) * RG
           ENDIF
+          IF (values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(005015)) /= rabsi) THEN
+            Message%bodies(i+1)%DeltaLat = values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(005015))
+            force_profil = 1 ! on autorise un traitement type 'avion'
+          ENDIF
+          IF (values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(006015)) /= rabsi) THEN
+            Message%bodies(i+1)%DeltaLon = values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(006015))
+            force_profil = 1 ! on autorise un traitement type 'avion'
+          ENDIF
+          IF (values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(004086)) /= rabsi) THEN
+            Message%bodies(i+1)%DeltaTime = values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(004086))
+            force_profil = 1 ! on autorise un traitement type 'avion'
+          ENDIF
         END SELECT
       END SELECT
-      IF (values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(005015)) /= rabsi) THEN
-        Message%bodies(i+1)%DeltaLat = values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(005015))
-        force_profil = 1 ! on autorise un traitement type 'avion'
-      ENDIF
-      IF (values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(006015)) /= rabsi) THEN
-        Message%bodies(i+1)%DeltaLon = values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(006015))
-        force_profil = 1 ! on autorise un traitement type 'avion'
-      ENDIF
-      IF (values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(004086)) /= rabsi) THEN
-        Message%bodies(i+1)%DeltaTime = values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(004086))
-        force_profil = 1 ! on autorise un traitement type 'avion'
-      ENDIF
       IF (values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(011001)) /= rabsi) THEN
         Message%bodies(i+1)%dd = values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(011001))
       ENDIF
@@ -9702,7 +9705,10 @@ SUBROUTINE Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,
       ENDIF
     ENDDO
     Message%Head%NbLevels = NbValidLevel
-    print *, "*** NbValLevels = ", NbValidLevel
+    print *, "*** NbValLevels    = ", NbValidLevel
+    print *, "*** NbMinLevelHr   = ", NbMinLevelHr
+    print *, "*** force_profil   = ", force_profil
+    print *, "*** TempSondOrTraj = ", TempSondOrTraj
 
 !FGFG type de temp 0=TAC, 1=std, 2=HR
     IF (Message%Head%ammendement < 50 .AND. Message%Head%NbLevels > NbMinLevelHr) Message%Head%FcqInfo  = Message%Head%FcqInfo+200

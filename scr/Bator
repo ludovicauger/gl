@@ -193,9 +193,16 @@ cat ./NAM_lamflag
 #--- Bator Namelist
 cat << EOF > ./NAMELIST
  &NADIRS
+   LMFBUFR=.FALSE.,
    ASCAT_XYGRID=12500.,
    GPSSOLMETHOD="CENT",
-   LMFBUFR=.FALSE.,
+   NbTempMaxLevels=6000,
+   TempSondOrTraj=.FALSE.,
+   TempSondSplit=.FALSE.,
+   ElimTemp0=.FALSE.,
+   ElimPilot0=.FALSE.,
+   NFREQVERT_TPHR=100,
+   NbMinLevelHr=300,
    TS_AMSUA(206)%t_select%ChannelsList(:) = -1,
    TS_AMSUA(206)%t_select%TabFov(:) = -1,
    TS_AMSUA(206)%t_select%TabFovInterlace(:) = -1,
@@ -370,7 +377,9 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
           echo "temp     BUFR     temp             ${YMD} ${HH}">> refdata
           echo "temps    BUFR     temp             ${YMD} ${HH}">> refdata
           echo "pilo     BUFR     profil           ${YMD} ${HH}">> refdata
-          echo "gpsso    BUFR     gpssol           ${YMD} ${HH}">> refdata
+          if [[ $GNSS_OBS -eq 1 ]]; then
+            echo "gpssol   BUFR     gpssol           ${YMD} ${HH}">> refdata
+          fi
           ln -sf "$WRK"/oulan/synop ./BUFR.synop
           ln -sf "$WRK"/oulan/buoy  ./BUFR.buoy
           ln -sf "$WRK"/oulan/acars ./BUFR.acar
@@ -379,7 +388,9 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
           ln -sf "$WRK"/oulan/temp  ./BUFR.temp 
           ln -sf "$WRK"/oulan/temps ./BUFR.temps
           ln -sf "$WRK"/oulan/pilo  ./BUFR.pilo
-          ln -sf "$WRK"/oulan/gpsso ./BUFR.gpsso
+          if [[ $GNSS_OBS -eq 1 ]]; then
+            ln -sf "$WRK"/oulan/gpsso ./BUFR.gpsso
+          fi
           cp "${HM_LIB}"/nam/param_bator.cfg.conv.${CONV_SOURCE} ./param.cfg
       fi 
         fi
