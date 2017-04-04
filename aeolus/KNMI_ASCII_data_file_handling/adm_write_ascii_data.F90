@@ -300,7 +300,7 @@ CONTAINS ! routines to handle the data in this module
 
     return
 
-  end subroutine 
+  end subroutine close_ascii_file
     !  #]
   !-------------------------------- item list related code
   subroutine init_list_item(item)

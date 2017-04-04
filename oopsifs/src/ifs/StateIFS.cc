@@ -5,6 +5,7 @@
 
 #include "eckit/config/LocalConfiguration.h"
 #include "util/Logger.h"
+
 #include "ifs/GeometryIFS.h"
 #include "ifs/GomsIFS.h"
 #include "ifs/IncrementIFS.h"
@@ -79,6 +80,13 @@ void StateIFS::interpolate(const LocationsIFS & locs, GomsIFS & cols) const {
   fields_->interpolate(locs, cols);
 }
 // -----------------------------------------------------------------------------
+/// Interpolate full fields             
+// -----------------------------------------------------------------------------
+void StateIFS::changeResolution(const StateIFS & other) {
+  fields_->changeResolution(*other.fields_);
+  Log::trace() << "StateIFS::changeResolution " << std::endl;
+}
+// -----------------------------------------------------------------------------
 /// Interactions with Increments
 // -----------------------------------------------------------------------------
 StateIFS & StateIFS::operator+=(const IncrementIFS & dx) {
@@ -101,8 +109,9 @@ void StateIFS::write(const eckit::Configuration & files) const {
 }
 // -----------------------------------------------------------------------------
 void StateIFS::print(std::ostream & os) const {
-  os << "StateIFS Valid time: " << time_;
-  os << *fields_;
+  // Changed to use logger, ignores os /MH
+  Log::info() << "StateIFS Valid time: " << time_ << std::endl  << *fields_ ;
+  //  os << *fields_;
 }
 // -----------------------------------------------------------------------------
 

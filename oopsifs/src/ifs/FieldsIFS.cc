@@ -128,9 +128,8 @@ void FieldsIFS::print(std::ostream & os) const {
 //YT Should pass the ostream to fortran, and fortran writes to that but
 //YT this requires iso_c_binding
   const std::string sgrep = "FieldsIFS";
-  ifs_field_gpnorm_f90(flds_, sgrep.size(), sgrep.c_str() );
-  os << "FieldsIFS::print not implemented yet.";
-  Log::warning() << "FieldsIFS::print not implemented yet." << std::endl;
+  Log::info() << "FieldsIFS::print calls GPNORM" << std::endl;
+  ifs_field_gpnorm_f90(flds_, sgrep.size()+1, sgrep.c_str() );
 }
 // -----------------------------------------------------------------------------
 }  // namespace ifs

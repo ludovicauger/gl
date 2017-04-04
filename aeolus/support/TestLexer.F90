@@ -27,7 +27,7 @@ unit = get_lun()
 open (unit, file="testinput.TestLexer", status="OLD", action="READ", iostat=ios)
 if (ios /= 0) then
   print *,"error opening input file; iostat:", ios
-  stop 1
+;  stop 1
 endif
 
 
@@ -141,7 +141,7 @@ subroutine parsing_error (s)
   print *,">> PARSE ERROR: "", trim(s%cval), &
    & "" at line", s%lineno, ", column", s%column
   stop 1
-end subroutine
+end subroutine parsing_error
 
 
 
@@ -159,7 +159,7 @@ subroutine gettoken(s)
     close(s%funit)
     stop 1
   endif
-end subroutine
+end subroutine gettoken
 
 
-end program
+end program testlexer

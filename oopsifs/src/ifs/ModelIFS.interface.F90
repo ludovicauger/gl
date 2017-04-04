@@ -40,14 +40,14 @@ call log%info(record)
 
 ! Create model
 ! for now we cheat and always return the same object
-if (models_list%count == 0) then
+!if (models_list%count == 0) then
   call models_list%add(c_self)
   call models_list%get(c_self, self)
 
   call model_create(self, geom, zdt, clnamelist)
-else
-  c_self = 1
-endif
+!else
+!  c_self = 1
+!endif
 
 end subroutine ifs_setup_c
 

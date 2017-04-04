@@ -1,5 +1,5 @@
 !OPTION! -pvctl noouterunroll -pvctl noouterstrip
-SUBROUTINE TASKOBAD(YDOBSET,YDVARBC,YDGOM5,YDGOM,YDODB)
+SUBROUTINE TASKOBAD(YDEPHY,YDDIMF,YDML_PHY_MF,YDOBSET,YDVARBC,YDGOM5,YDGOM,YDODB)
 !****-------------------------------------------------------------------
 !**** *TASKOBAD* - Task treating the first set of non correlated obs
 !**** which is available and repeating the action until no set left.
@@ -43,6 +43,9 @@ SUBROUTINE TASKOBAD(YDOBSET,YDVARBC,YDGOM5,YDGOM,YDODB)
 !    A. Geer           11-Feb-2016 Supergom object for model<->observation space interpolation
 !-----------------------------------------------------------------------
 
+USE MODEL_PHYSICS_MF_MOD , ONLY : MODEL_PHYSICS_MF_TYPE
+USE YOEPHY   , ONLY : TEPHY
+USE YOMDIMF  , ONLY : TDIMF
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIMO  , ONLY : L_TASKOBAD_USE_SORTED_TIMES
@@ -59,6 +62,9 @@ USE DBASE_MOD, ONLY : DBASE
 !-----------------------------------------------------------------------
 IMPLICIT NONE
 
+TYPE(TDIMF)            ,INTENT(INOUT):: YDDIMF
+TYPE(TEPHY)            ,INTENT(INOUT):: YDEPHY
+TYPE(MODEL_PHYSICS_MF_TYPE),INTENT(INOUT):: YDML_PHY_MF
 TYPE(CLASS_OBSOP_SETS), INTENT(IN) :: YDOBSET
 TYPE(CLASS_VARBC), INTENT(INOUT) :: YDVARBC
 TYPE(CLASS_SUPERGOM), INTENT(IN) :: YDGOM5
@@ -120,7 +126,7 @@ DO JSET=ISETOT,1,-1
     ICSET = JSET
   ENDIF
 
-  CALL TASKOBAD_THREAD(YDODB,YDOBSET,YDVARBC,YDGOM5,YDGOM,ICSET)
+  CALL TASKOBAD_THREAD(YDEPHY,YDDIMF,YDML_PHY_MF,YDODB,YDOBSET,YDVARBC,YDGOM5,YDGOM,ICSET)
 
   IF (ITHRMAX > 1 .AND. L_TASKOBAD_USE_SORTED_TIMES) THEN
     ZTIMER(JSET,2) = TIMEF() - ZT

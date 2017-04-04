@@ -1,4 +1,4 @@
-SUBROUTINE SIPTPAD(YDVERT_GEOM,YDDIMV,KLEV,KLON,PDH,PDV,PRNH,PT,PSP,KNLON)
+SUBROUTINE SIPTPAD(YDDYN,YDVERT_GEOM,YDDIMV,KLEV,KLON,PDH,PDV,PRNH,PT,PSP,KNLON)
 
 !**** *SIPTPAD* - Counterpart of SITNUAD in nonhydrostatic adjoint
 
@@ -59,12 +59,13 @@ USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCST   , ONLY : RD, RCPD, RCVD
-USE YOMDYN   , ONLY : YRDYN
+USE YOMDYN   , ONLY : TDYN
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TDYN)          ,INTENT(INOUT) :: YDDYN
 TYPE(TVERTICAL_GEOM),INTENT(IN)    :: YDVERT_GEOM
 TYPE(TDIMV)         ,INTENT(IN)    :: YDDIMV
 INTEGER(KIND=JPIM)  ,INTENT(IN)    :: KLEV 
@@ -91,7 +92,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('SIPTPAD',0,ZHOOK_HANDLE)
 ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG, &
- & SITR=>YRDYN%SITR)
+ & SITR=>YDDYN%SITR)
 !     ------------------------------------------------------------------
 
 ! ky: caution: this piece of code may not be properly updated
@@ -117,7 +118,7 @@ DO JLEV = NFLEVG,1,-1
   ENDDO
 ENDDO
 
-CALL SITNUAD(YDVERT_GEOM,YDDIMV,ILEV,ILON,PDH,PRNH,PSP,INLON)
+CALL SITNUAD(YDDYN,YDVERT_GEOM,YDDIMV,ILEV,ILON,PDH,PRNH,PSP,INLON)
 
 !     ------------------------------------------------------------------
 END ASSOCIATE

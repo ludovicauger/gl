@@ -1,4 +1,4 @@
-SUBROUTINE PHYS_TL (KLEV, KLON, &       
+SUBROUTINE PHYS_TL (YDERAD,YDML_PHY_SLIN,YDML_PHY_EC,YDRIP,KLEV, KLON, &       
                  &  PT5               , & 
                  &  PQ5               , &
                  &  PP5               , &
@@ -45,14 +45,21 @@ SUBROUTINE PHYS_TL (KLEV, KLON, &
 !      P. Lopez (Sep 2015) : Added CAPE variable in call to CUCALLN2TL.
 ! -----------------------------------------------------------------------
 
+USE MODEL_PHYSICS_ECMWF_MOD , ONLY : MODEL_PHYSICS_ECMWF_TYPE
+USE MODEL_PHYSICS_SIMPLINEAR_MOD , ONLY : MODEL_PHYSICS_SIMPLINEAR_TYPE
+USE YOERAD , ONLY : TERAD
 USE PARKIND1, ONLY: JPIM, JPRB
 USE YOMHOOK , ONLY: LHOOK,   DR_HOOK
-USE YOMRIP  , ONLY: YRRIP
+USE YOMRIP  , ONLY : TRIP
 
 ! -----------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TERAD)         ,INTENT(INOUT)                           :: YDERAD
+TYPE(MODEL_PHYSICS_ECMWF_TYPE),INTENT(INOUT)                 :: YDML_PHY_EC
+TYPE(MODEL_PHYSICS_SIMPLINEAR_TYPE),INTENT(INOUT)            :: YDML_PHY_SLIN
+TYPE(TRIP)          ,INTENT(INOUT)                           :: YDRIP
 INTEGER (KIND=JPIM), INTENT   ( IN)                          :: KLEV, KLON
 REAL    (KIND=JPRB), INTENT   ( IN), DIMENSION (KLON,KLEV+1) :: PPH5
 REAL    (KIND=JPRB), INTENT   ( IN), DIMENSION (KLON,KLEV)   :: PP5, PT5, PQ5
@@ -119,7 +126,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! -----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PHYS_TL',0,ZHOOK_HANDLE)
-ASSOCIATE(TSTEP=>YRRIP%TSTEP)
+ASSOCIATE(TSTEP=>YDRIP%TSTEP)
 ! -----------------------------------------------------------------------
 
 IIDIA  =    1
@@ -160,14 +167,14 @@ DO JK = KLEV, 1, -1
   ZDPH5   (:) = PPH5   (:,JK+1) - PPH5 (:,JK)
   ZFACT35 (:) = ZDPH5  (:) / PP5 (:,JK)
 
-  ZGEOMH5 (:,JK) = ZGEOMH5 (:,JK+1) &
-   & +  287.0_JPRB * PT5 (:,JK) * (1.0_JPRB + 0.608_JPRB * PQ5(:,JK)) / PP5 (:,JK) &
+  ZGEOMH5 (:,JK) = ZGEOMH5 (:,JK+1)&
+   & +  287.0_JPRB * PT5 (:,JK) * (1.0_JPRB + 0.608_JPRB * PQ5(:,JK)) / PP5 (:,JK)&
    & * (PPH5 (:,JK+1) - PPH5 (:,JK))
 
-  ZGEOMH  (:,JK) = ZGEOMH (:,JK+1) &
-   & + PT (:,JK) * ZFACT5 (:) * ZDPH5 (:) &
-   & + 287.0_JPRB * PT5 (:,JK) * 0.608_JPRB * PQ (:,JK) * ZFACT35 (:) &
-   & + ZFACT25 (:) * (PPH (:,JK+1) - PPH(:,JK)) &
+  ZGEOMH  (:,JK) = ZGEOMH (:,JK+1)&
+   & + PT (:,JK) * ZFACT5 (:) * ZDPH5 (:)&
+   & + 287.0_JPRB * PT5 (:,JK) * 0.608_JPRB * PQ (:,JK) * ZFACT35 (:)&
+   & + ZFACT25 (:) * (PPH (:,JK+1) - PPH(:,JK))&
    & - ZFACT25 (:) * ZFACT35 (:) * PP (:,JK)
 ENDDO               
 
@@ -183,34 +190,10 @@ DO JL = 1, KLON
   ZDIFTQ  (JL,KLEV+1) = PDIFTQ  (JL)
 ENDDO
 
-CALL SATURTL(IIDIA,IFDIA,KLON,ITDIA,KLEV,PP5, PT5, ZQSAT5, &
+CALL SATURTL(IIDIA,IFDIA,KLON,ITDIA,KLEV,PP5, PT5, ZQSAT5,&
                                       &  PP , PT , ZQSAT )
 ITRAC=0
-CALL CUCALLN2TL (IIDIA  , IFDIA  , KLON   , KLEV                     , &
-              &  LLLAND , LLRAIN1D                                   , &
-              &  ZTSPHY                                              , &
-              &  PT5    , PQ5,     ZU5,     ZV5                      , &
-              &  ZW5    , ZDIFTQ5, ZDIFTS5, PPH5                     , &
-              &  PP5    , PPH5   , ZGEOM15, ZGEOMH5,  ZGAW           , &
-              &  ZTPROC5,  PTENT5, ZQPROC5,  PTENQ5                  , &
-              &  ZUPROC5,  ZTENU5, ZVPROC5,  ZTENV5, ZARPRC5         , &
-              &  ITOPC  , IBASC  , JTYPE                             , &
-              &  JBASEC , JTOPC  , JBOTSC , LLCUM  , LLSC            , &
-              &  ZLU5   , ZLUDE5 , ZMFU5  , ZMFD5                    , &
-              &  ZDIFCQ5, ZDIFCS5, ZFHPCL5, ZFHPCN5                  , &
-              &  ZFPLCL5, ZFPLCN5, ZSTRCU5, ZSTRCV5, ZFCCQL5, ZFCCQN5, &
-              &  ZCAPE5 ,&
-              &  ITRAC  , ZCEN5  , ZTENC5 , ZSCAV5                   , &
-              &  PT     , PQ     , ZU ,     ZV                       , &
-              &  ZW     , ZDIFTQ , ZDIFTS , PPH                      , &
-              &  PP     , PPH    , ZGEOM1 , ZGEOMH                   , &
-              &  ZTPROC , PTENT  , ZQPROC , PTENQ                    , &
-              &  ZUPROC , ZTENU  , ZVPROC , ZTENV                    , &
-              &  ZLU    , ZLUDE  , ZMFU   , ZMFD                     , &
-              &  ZDIFCQ , ZDIFCS , ZFHPCL , ZFHPCN                   , &
-              &  ZFPLCL , ZFPLCN , ZSTRCU , ZSTRCV , ZFCCQL , ZFCCQN , &
-              &  ZCAPE  ,&
-              &  ZXEN5  , ZTENX5)
+CALL CUCALLN2TL(YDERAD,YDML_PHY_SLIN,YDML_PHY_EC%YRECLDP,YDML_PHY_EC%YREPHY,IIDIA,IFDIA,KLON,KLEV,LLLAND,LLRAIN1D,ZTSPHY,PT5,PQ5,ZU5,ZV5,ZW5,ZDIFTQ5,ZDIFTS5,PPH5,PP5,PPH5,ZGEOM15,ZGEOMH5,ZGAW,ZTPROC5,PTENT5,ZQPROC5,PTENQ5,ZUPROC5,ZTENU5,ZVPROC5,ZTENV5,ZARPRC5,ITOPC,IBASC,JTYPE,JBASEC,JTOPC,JBOTSC,LLCUM,LLSC,ZLU5,ZLUDE5,ZMFU5,ZMFD5,ZDIFCQ5,ZDIFCS5,ZFHPCL5,ZFHPCN5,ZFPLCL5,ZFPLCN5,ZSTRCU5,ZSTRCV5,ZFCCQL5,ZFCCQN5,ZCAPE5,ITRAC,ZCEN5,ZTENC5,ZSCAV5,PT,PQ,ZU,ZV,ZW,ZDIFTQ,ZDIFTS,PPH,PP,PPH,ZGEOM1,ZGEOMH,ZTPROC,PTENT,ZQPROC,PTENQ,ZUPROC,ZTENU,ZVPROC,ZTENV,ZLU,ZLUDE,ZMFU,ZMFD,ZDIFCQ,ZDIFCS,ZFHPCL,ZFHPCN,ZFPLCL,ZFPLCN,ZSTRCU,ZSTRCV,ZFCCQL,ZFCCQN,ZCAPE,ZXEN5,ZTENX5)
 PTENT (:,:) = PTENT (:,:) + ZTPROC (:,:)
 PTENQ (:,:) = PTENQ (:,:) + ZQPROC (:,:)
 ZTENU (:,:) = ZTENU (:,:) + ZUPROC (:,:)
@@ -221,20 +204,7 @@ ZTENU5(:,:) = ZTENU5(:,:) + ZUPROC5(:,:)
 ZTENV5(:,:) = ZTENV5(:,:) + ZVPROC5(:,:)
 
        
-CALL CLOUDSTTL (IIDIA  , IFDIA  , KLON   , ITDIA  , KLEV, &
-             &  LLRAIN1D, ZTSPHY                        , &
-             &  PPH5   , PP5    , PQ5    , ZQSAT5 , PT5 , &
-             &  ZLUDE5 , ZLU5                           , &
-             &  ZTPROC5, PTENT5 , ZQPROC5, PTENQ5       , &
-             &  PDCC5  , PDQI5  , PDQL5                 , &
-             &  ZFPLSL5, ZFPLSN5, ZFHPSL5, ZFHPSN5      , &
-             &  ZCOVPTOT5                               , &
-             &  PPH    , PP     , PQ     , ZQSAT  , PT  , &
-             &  ZLUDE  , ZLU                            , &
-             &  ZTPROC ,PTENT   , ZQPROC, PTENQ         , &
-             &  PDCC   , PDQI   , PDQL                  , &
-             &  ZFPLSL , ZFPLSN , ZFHPSL , ZFHPSN       , &
-             &  ZCOVPTOT )
+CALL CLOUDSTTL(YDML_PHY_SLIN,YDML_PHY_EC%YRECLD,YDML_PHY_EC%YRECLDP,IIDIA,IFDIA,KLON,ITDIA,KLEV,LLRAIN1D,ZTSPHY,PPH5,PP5,PQ5,ZQSAT5,PT5,ZLUDE5,ZLU5,ZTPROC5,PTENT5,ZQPROC5,PTENQ5,PDCC5,PDQI5,PDQL5,ZFPLSL5,ZFPLSN5,ZFHPSL5,ZFHPSN5,ZCOVPTOT5,PPH,PP,PQ,ZQSAT,PT,ZLUDE,ZLU,ZTPROC,PTENT,ZQPROC,PTENQ,PDCC,PDQI,PDQL,ZFPLSL,ZFPLSN,ZFHPSL,ZFHPSN,ZCOVPTOT)
 DO JK=1,KLEV
   DO JL=1,KLON
     PTENT (JL,JK) = PTENT (JL,JK) + ZTPROC (JL,JK)
@@ -253,14 +223,14 @@ DO JL = 1, KLON
 !      ZFPLSN5 (JL,JK) = MAX (0.0_JPRB, ZFPLSN5 (JL,JK))
 !   ENDDO
   DO JK = 1, KLEV
-     PRAIN3D5(JL,JK) = (ZFPLSL5(JL,JK  ) + ZFPLCL5(JL,JK  ) &
+     PRAIN3D5(JL,JK) = (ZFPLSL5(JL,JK  ) + ZFPLCL5(JL,JK  )&
                    & +  ZFPLSL5(JL,JK+1) + ZFPLCL5(JL,JK+1))*0.5_JPRB
-     PRAIN3D (JL,JK) = (ZFPLSL (JL,JK  ) + ZFPLCL (JL,JK  ) &
+     PRAIN3D (JL,JK) = (ZFPLSL (JL,JK  ) + ZFPLCL (JL,JK  )&
                    & +  ZFPLSL (JL,JK+1) + ZFPLCL (JL,JK+1))*0.5_JPRB
       
-     PSNOW3D5(JL,JK) = (ZFPLSN5(JL,JK  ) + ZFPLCN5(JL,JK  ) &
+     PSNOW3D5(JL,JK) = (ZFPLSN5(JL,JK  ) + ZFPLCN5(JL,JK  )&
                    & +  ZFPLSN5(JL,JK+1) + ZFPLCN5(JL,JK+1))*0.5_JPRB
-     PSNOW3D (JL,JK) = (ZFPLSN (JL,JK  ) + ZFPLCN (JL,JK  ) &
+     PSNOW3D (JL,JK) = (ZFPLSN (JL,JK  ) + ZFPLCN (JL,JK  )&
                    & +  ZFPLSN (JL,JK+1) + ZFPLCN (JL,JK+1))*0.5_JPRB
   ENDDO
   

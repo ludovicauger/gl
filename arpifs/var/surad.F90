@@ -1,4 +1,4 @@
-SUBROUTINE SURAD
+SUBROUTINE SURAD(YDEPHY,YDEAERLID)
 
 !**** *SURAD  - Set up all the logistic for TOVS/SATEM cost function
 !****           computation in the 3D VAR.
@@ -68,6 +68,7 @@ SUBROUTINE SURAD
 !     A Geer           05-Oct-2015 "Safe" SENSOR number moved from hop/tl/ad to here.
 !     ------------------------------------------------------------------
 
+USE YOEAERLID , ONLY : TEAERLID
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
@@ -84,12 +85,15 @@ USE YOMDB
 USE YOMCOSJO , ONLY : JOT      ,NJOTTSZ  ,NJOTISZ
 USE YOMCOCTP , ONLY : NSATEM   ,CCMOOTP  ,NGTHRB   ,NSTRESAT   ,NSSMI   , NTCWC, NALLSKY
 USE YOMANCS, ONLY  : NMDI
-USE YOEPHY   , ONLY : YREPHY
+USE YOEPHY   , ONLY : TEPHY
 USE SATS_MIX , ONLY : LRTCALC_HRETR,LCLD_RTCALC_ASSIM,LCLD_RTCALC_SCREEN
 USE MW_CLEARSKY_OBERROR_MOD,ONLY: MW_CLEARSKY_OBERROR_INIT
 
 IMPLICIT NONE
 
+TYPE(TEAERLID),INTENT(INOUT):: YDEAERLID
+TYPE(TEPHY),INTENT(INOUT):: YDEPHY
+EXTERNAL ISRCHEQ
 INTEGER(KIND=JPIM) :: IRET,INFO(1),ICDTYP,ICDTYP_LAST,IL
 INTEGER(KIND=JPIM) :: ISENSOR,ICH,JCH,ICH_COUNT
 INTEGER(KIND=JPIM) :: ISERIES   ! Satellite series number
@@ -100,7 +104,6 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: ISAT(:,:)
 LOGICAL :: LLABORT
 INTEGER(KIND=JPIM) :: I,ILEN,ISATID,IU,ISRCHEQ,IX,J,IS,ISATGRP_DIM
 
-EXTERNAL ISRCHEQ
 
 INTEGER(KIND=JPIM), PARAMETER :: JPNWMO=18
 INTEGER(KIND=JPIM) :: ISATWMO(JPNWMO,2)
@@ -133,8 +136,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "openmp_obs.h"
 
 IF (LHOOK) CALL DR_HOOK('SURAD',0,ZHOOK_HANDLE)
-ASSOCIATE(LESMOS=>YREPHY%LESMOS)
-
+ASSOCIATE(LESMOS=>YDEPHY%LESMOS)
 IU = NULOUT
 
 ISATWMO(:,1)=(/702,703,704,705,708,706,707,200,201,202,203,204,205,206,207,208,209,223/)
@@ -181,9 +183,9 @@ ENDIF
 DO J=2,IRET
   ICDTYP=ROBSU(J,MDB_CODETYPE_AT_HDR)
   IF (ICDTYP == NSTRESAT ) THEN
-    IF(ROBSU(J,MDB_SATID_AT_SAT) /= ROBSU(ILEN,MDB_SATID_AT_SAT) .OR. &
-       & ICDTYP                  /= ICDTYP_LAST .OR. &
-       & ROBSU(J,MDBSSIA)        /= ROBSU(ILEN,MDBSSIA) .OR. &
+    IF(ROBSU(J,MDB_SATID_AT_SAT) /= ROBSU(ILEN,MDB_SATID_AT_SAT) .OR.&
+       & ICDTYP                  /= ICDTYP_LAST .OR.&
+       & ROBSU(J,MDBSSIA)        /= ROBSU(ILEN,MDBSSIA) .OR.&
        & ROBSU(J,MDB_RETRTYPE_AT_HDR) /= ROBSU(ILEN,MDB_RETRTYPE_AT_HDR)) THEN
       ILEN=ILEN+1
       ROBSU(ILEN,MDB_SATID_AT_SAT)=ROBSU(J,MDB_SATID_AT_SAT)
@@ -193,8 +195,8 @@ DO J=2,IRET
       ICDTYP_LAST                 =ROBSU(ILEN,MDB_CODETYPE_AT_HDR)
     ENDIF
   ELSE
-    IF(ROBSU(J,MDB_SATID_AT_SAT) /= ROBSU(ILEN,MDB_SATID_AT_SAT) .OR. &
-       & ICDTYP                    /= ICDTYP_LAST .OR. &
+    IF(ROBSU(J,MDB_SATID_AT_SAT) /= ROBSU(ILEN,MDB_SATID_AT_SAT) .OR.&
+       & ICDTYP                    /= ICDTYP_LAST .OR.&
        & ROBSU(J,MDBSSIA)          /= ROBSU(ILEN,MDBSSIA) ) THEN
       ILEN=ILEN+1
       ROBSU(ILEN,MDB_SATID_AT_SAT)=ROBSU(J,MDB_SATID_AT_SAT)
@@ -268,11 +270,11 @@ DO J=1,ISATGRP_DIM
   ENDIF
   IF (ICDTYP == NSTRESAT) THEN
     SATGRP_TABLE(J)%RETRTYPE = ROBSU(J,MDB_RETRTYPE_AT_HDR)
-   WRITE(IU,*) ' SATID LIST: ',j,ISATID,ICDTYP,ISENSOR,&
-     & SATGRP_TABLE(J)%retrtype
+   WRITE(IU,*) ' SATID LIST: ',J,ISATID,ICDTYP,ISENSOR,&
+     & SATGRP_TABLE(J)%RETRTYPE
   ELSE
     SATGRP_TABLE(J)%RETRTYPE   = -9    
-    WRITE(IU,*) ' SATID LIST: ',j,ISATID,ICDTYP,ISENSOR
+    WRITE(IU,*) ' SATID LIST: ',J,ISATID,ICDTYP,ISENSOR
   ENDIF
 
   SATGRP_TABLE(J)%BUFRID   = ISATID
@@ -307,7 +309,7 @@ DO J=1,ISATGRP_DIM
     ELSE
       SATGRP_TABLE(J)%SENSOR_SAFE = ISENSOR 
     ENDIF
-    SATGRP_TABLE(J)%CLD_RTCALC_SCREEN=LRTCALC_HRETR(ISENSOR) .AND. &
+    SATGRP_TABLE(J)%CLD_RTCALC_SCREEN=LRTCALC_HRETR(ISENSOR) .AND.&
      &  (LCLD_RTCALC_SCREEN(ISENSOR) .OR. LCLD_RTCALC_ASSIM(ISENSOR))
     SATGRP_TABLE(J)%CLD_RTCALC_ASSIM=LCLD_RTCALC_ASSIM(ISENSOR)
   ENDIF
@@ -376,8 +378,8 @@ DO J=1,NSATGRP
     ELSEIF(SATGRP_TABLE(J)%SENSOR == 516) THEN
       JOT(NSATEM)%JOST(J)%SNAME(1:8)='GOSAT   '
       JOT(NSATEM)%JOST(J)%SNAME(18:32) = 'SENSOR=TANSO    '
-    ELSEIF(SATGRP_TABLE(J)%sensor == 432) THEN
-      JOT(NSATEM)%jost(J)%sname(18:32) = 'SENSOR=OCO2     '
+    ELSEIF(SATGRP_TABLE(J)%SENSOR == 432) THEN
+      JOT(NSATEM)%JOST(J)%SNAME(18:32) = 'SENSOR=OCO2     '
     ELSEIF(SATGRP_TABLE(J)%SENSOR == 207) THEN
       JOT(NSATEM)%JOST(J)%SNAME(18:32) = 'SENSOR=SEVIRI'
     ELSEIF(SATGRP_TABLE(J)%SENSOR == 221) THEN
@@ -419,7 +421,7 @@ CALL GETSATID(ILEN,ISATIDLIST,ISERIESIDS,ISATNOS)
 
             ! Construct Jo-table names for standard radiances
             JOT(NSATEM)%JOST(J)%SNAME(1:8)=PLATFORM_NAME(ISERIES)(1:8)
-            WRITE(JOT(NSATEM)%JOST(J)%SNAME(9:10),'(I2)') &
+            WRITE(JOT(NSATEM)%JOST(J)%SNAME(9:10),'(I2)')&
              & SATGRP_TABLE(J)%RTID  
             JOT(NSATEM)%JOST(J)%SNAME(18:24) = 'SENSOR='
             JOT(NSATEM)%JOST(J)%SNAME(25:32) = INST_NAME(ISENSOR)
@@ -559,22 +561,22 @@ CALL GSTATS(1784,1)
 
 DO J=1,NSATGRP
   WRITE(IU,'(1x,2A,9(/A,I7),2(/A,L1))')&
-   & ' JOT-sname: ',JOT(NSATEM)%jost(min(j,NSATGRP))%sname,&
-   & ' SATGRP_TABLE%satgroup: ',  SATGRP_TABLE(J)%satgroup,&
-   & '             %codetype: ',  SATGRP_TABLE(J)%codetype,&
-   & '             %bufrid: ',    SATGRP_TABLE(J)%bufrid,&
-   & '             %sensor: ',    SATGRP_TABLE(J)%sensor,&
-   & '             %rtseries: ',  SATGRP_TABLE(J)%rtseries,&
-   & '             %rtid: ',      SATGRP_TABLE(J)%rtid,&
-   & '             %rtcoef_pos: ',SATGRP_TABLE(J)%rtcoef_pos,&
-   & '             %iobserr_ix: ',SATGRP_TABLE(J)%iobserr_ix,&
-   & '             %ntoplevels: ',SATGRP_TABLE(J)%ntoplevels,&
-   & '             %cld_rtcalc_screen:',SATGRP_TABLE(J)%cld_rtcalc_screen,&
-   & '             %cld_rtcalc_assim:',SATGRP_TABLE(J)%cld_rtcalc_assim
+   & ' JOT-sname: ',JOT(NSATEM)%JOST(MIN(J,NSATGRP))%SNAME,&
+   & ' SATGRP_TABLE%satgroup: ',  SATGRP_TABLE(J)%SATGROUP,&
+   & '             %codetype: ',  SATGRP_TABLE(J)%CODETYPE,&
+   & '             %bufrid: ',    SATGRP_TABLE(J)%BUFRID,&
+   & '             %sensor: ',    SATGRP_TABLE(J)%SENSOR,&
+   & '             %rtseries: ',  SATGRP_TABLE(J)%RTSERIES,&
+   & '             %rtid: ',      SATGRP_TABLE(J)%RTID,&
+   & '             %rtcoef_pos: ',SATGRP_TABLE(J)%RTCOEF_POS,&
+   & '             %iobserr_ix: ',SATGRP_TABLE(J)%IOBSERR_IX,&
+   & '             %ntoplevels: ',SATGRP_TABLE(J)%NTOPLEVELS,&
+   & '             %cld_rtcalc_screen:',SATGRP_TABLE(J)%CLD_RTCALC_SCREEN,&
+   & '             %cld_rtcalc_assim:',SATGRP_TABLE(J)%CLD_RTCALC_ASSIM
   IF(SATGRP_TABLE(J)%NRTCHANNELS > 0 ) THEN
     WRITE(IU,'(1x,1(A,I7,/),A,15(30I5/))')&
-     & '            %nrtchannels: ',SATGRP_TABLE(J)%nrtchannels,&
-     & '             %rtchan_list: ',SATGRP_TABLE(J)%rtchan_list(:)  
+     & '            %nrtchannels: ',SATGRP_TABLE(J)%NRTCHANNELS,&
+     & '             %rtchan_list: ',SATGRP_TABLE(J)%RTCHAN_LIST(:)  
   ENDIF
 ENDDO
 
@@ -588,7 +590,7 @@ ENDDO
 
 ! BEN - call setup routine for lidar backscattering
 
-   CALL AERLID_SETUP
+   CALL AERLID_SETUP(YDEAERLID)
 !     ------------------------------------------------------------------
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)

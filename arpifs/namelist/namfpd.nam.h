@@ -1,7 +1,5 @@
 !     ------------------------------------------------------------------
 NAMELIST/NAMFPD/NLAT     ,NLON     ,RLONC    ,RLATC    ,RDELX    ,RDELY    ,&
-              & NFPLUX   ,NFPGUX   , &
-              & NFPBWX, NFPBLX, NFPBUX, NFPBEX,&
-              & NFPBWY, NFPBLY, NFPBUY, NFPBEY,RFPBSCAL,&
+              & NFPLUX   ,NFPGUX   ,NFPBWX   ,NFPBWY, &
               & NFPNOEXTZL, NFPNOEXTZG, NFPBZONL ,NFPBZONG
 !     ------------------------------------------------------------------

@@ -66,9 +66,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMMP0   , ONLY : NPROC
-USE YOMFPC   , ONLY : NFPDOM
-USE YOMFPD   , ONLY : NFPSIZEG
-USE YOMFPG   , ONLY : NFPRGPG
+USE YOMFPG   , ONLY : NFPRGPG, NFPSIZEG
 
 !-----------------------------------------------------------------------
 
@@ -95,7 +93,7 @@ IF (LHOOK) CALL DR_HOOK('SUPROCFP',0,ZHOOK_HANDLE)
 ! k.y.: this piece of code (currently commented)
 !       assumes that we don't split the different
 !       subdomains before distributing.
-!       (ex for NFPDOM=2, NPROC=3):
+!       (ex for IFPDOM=2, NPROC=3):
 !       ..................********* *********..................
 !       1st proc 1st proc 2nd proc  2nd proc 3rd proc 3rd proc
 !       dom1     dom1     dom1      dom2     dom2     dom2
@@ -120,13 +118,13 @@ IF (LHOOK) CALL DR_HOOK('SUPROCFP',0,ZHOOK_HANDLE)
 ! k.y.: alternative:
 !       split the different subdomains before distributing.
 !       Processor repartition for the NFPRGRG points:
-!       (ex for NFPDOM=2, NPROC=3):
+!       (ex for IFPDOM=2, NPROC=3):
 !       .........*********......... .........*********.........
 !       1st proc 2nd proc 3rd proc  1st proc 2nd proc 3rd proc
 !       dom1     dom1     dom1      dom2     dom2     dom2
 
 IOFF=0
-DO JDOM=1,NFPDOM
+DO JDOM=1,SIZE(NFPSIZEG)
 
   IR = NFPSIZEG(JDOM) - NPROC*(NFPSIZEG(JDOM)/NPROC)
   IRA = INT(NFPSIZEG(JDOM)/NPROC)

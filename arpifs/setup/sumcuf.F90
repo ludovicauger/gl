@@ -1,4 +1,4 @@
-SUBROUTINE SUMCUF(YDDIM)
+SUBROUTINE SUMCUF(YDDIM,YDRIP)
 
 ! Purpose:
 ! --------
@@ -38,7 +38,7 @@ SUBROUTINE SUMCUF(YDDIM)
 USE YOMDIM   , ONLY : TDIM
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
-USE YOMRIP   , ONLY : YRRIP
+USE YOMRIP   , ONLY : TRIP
 USE YOMMCUF   ,ONLY : JPMFNR   ,JPMFOR   ,NCUFNR   ,NCUFOR   ,&
  & RMCUFA   ,RMCUFB   ,RMCUFSP  ,RMCUFFP  ,LMCUF  ,LREACUF  ,RMCUFI
 USE YOMLUN    ,ONLY : NULOUT   ,NULNAM
@@ -49,6 +49,7 @@ USE YOMCST    ,ONLY : RPI
 IMPLICIT NONE
 
 TYPE(TDIM) , INTENT(IN) :: YDDIM
+TYPE(TRIP)  ,INTENT(INOUT):: YDRIP
 
 INTEGER(KIND=JPIM)              :: JOR      ,JNR      ,JA
 INTEGER(KIND=JPIM)              :: IN       ,ICI      ,ICII
@@ -66,12 +67,11 @@ LOGICAL                         :: LLCONT   ,LLJ
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 #include "nammcuf.nam.h"
-#include "sufpcuf.intfb.h"
 
 !------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUMCUF',0,ZHOOK_HANDLE)
 ASSOCIATE(NSPEC2=>YDDIM%NSPEC2, &
- & TSTEP=>YRRIP%TSTEP)
+ & TSTEP=>YDRIP%TSTEP)
 !------------------------------------------------------------------
 
 ! 1. Defaults and namelist:
@@ -96,8 +96,6 @@ IF (.NOT.LMCUF) THEN
 ! Reset number of filters to zero -REK-
   NCUFNR=0
 ENDIF
-
-CALL SUFPCUF
 
 WRITE(UNIT=NULOUT,FMT=*) 'NCUFNR=',NCUFNR,'NCUFOR=',NCUFOR,'LMCUF=',LMCUF,'LREACUF=',LREACUF
 WRITE(UNIT=NULOUT,FMT=*) 'LMCUF =',LMCUF,'LREACUF=',LREACUF

@@ -1,4 +1,4 @@
-SUBROUTINE SULSFORC(KULOUT)
+SUBROUTINE SULSFORC(YDML_GCONF,KULOUT)
 
 !**** *SULSFORC*   - Initialize forcing parameters
 
@@ -40,18 +40,18 @@ SUBROUTINE SULSFORC(KULOUT)
 !        E. Bazile (March 2016): variable nudging
 !     ------------------------------------------------------------------
 
+USE MODEL_GENERAL_CONF_MOD , ONLY : MODEL_GENERAL_CONF_TYPE
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULNAM
-USE YOM_YGFL , ONLY : YGFL
 USE YOMCT0   , ONLY : LSFORC
-USE YOMRIP   , ONLY : YRRIP
 USE YOMLSFORC
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(MODEL_GENERAL_CONF_TYPE),INTENT(INOUT):: YDML_GCONF
 INTEGER(KIND=JPIM),INTENT(IN)   :: KULOUT ! logical unit of output file
 
 !     ------------------------------------------------------------------
@@ -70,9 +70,8 @@ REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SULSFORC',0,ZHOOK_HANDLE)
-ASSOCIATE(NGFL_FORC=>YGFL%NGFL_FORC, &
- & NSTOP=>YRRIP%NSTOP, TSTEP=>YRRIP%TSTEP)
-
+ASSOCIATE(NGFL_FORC=>YDML_GCONF%YGFL%NGFL_FORC, &
+ & NSTOP=>YDML_GCONF%YRRIP%NSTOP, TSTEP=>YDML_GCONF%YRRIP%TSTEP)
 !     ------------------------------------------------------------------
 
 !         1. Set implicit default values for YOMLSFORC
@@ -169,8 +168,8 @@ ENDIF
 
 !         3. Check namelist values
 
-ITOT_FORC = NGEOST_U_NUM + NGEOST_V_NUM &
- & + NU_ADV_NUM + NV_ADV_NUM + NT_ADV_NUM + NQV_ADV_NUM &
+ITOT_FORC = NGEOST_U_NUM + NGEOST_V_NUM&
+ & + NU_ADV_NUM + NV_ADV_NUM + NT_ADV_NUM + NQV_ADV_NUM&
  & + MAX(NLSW_NUM,NLSOMEGA_NUM)
 IF (ITOT_FORC > NGFL_FORC) CALL ABOR1('Size of NGFL_FORC too small')
 
@@ -318,61 +317,61 @@ ENDIF
 !         5. Check print
 
 WRITE(UNIT=KULOUT,FMT='(&
- & ''LMUSCLFA = '',L5,''NMUSCLFA = '',I3, '' LGEOST_UV_FRC = '',L5,''RCORIO_FORC = '',E14.7          &
- & '' NGEOST_UV_FREQ = '',I5,'' NGEOST_UV_DEB = '',I3,'' NGEOST_UV_NUM = '',I3 )') &
+ & ''LMUSCLFA = '',L5,''NMUSCLFA = '',I3, '' LGEOST_UV_FRC = '',L5,''RCORIO_FORC = '',E14.7&
+ & '' NGEOST_UV_FREQ = '',I5,'' NGEOST_UV_DEB = '',I3,'' NGEOST_UV_NUM = '',I3 )')&
  & LMUSCLFA, NMUSCLFA, LGEOST_UV_FRC, RCORIO_FORC, NGEOST_UV_FREQ, NGEOST_U_DEB, NGEOST_U_NUM
 
-WRITE(UNIT=KULOUT,FMT='(''  LUV_ADV_FRC = '',L5,                           &
- & '' NUV_ADV_FREQ = '',I5,'' NU_ADV_DEB = '',I3,'' NU_ADV_NUM = '',I3, &
- & '' NV_ADV_DEB = '',I3,'' NV_ADV_NUM = '',I3 )') &
+WRITE(UNIT=KULOUT,FMT='(''  LUV_ADV_FRC = '',L5,&
+ & '' NUV_ADV_FREQ = '',I5,'' NU_ADV_DEB = '',I3,'' NU_ADV_NUM = '',I3,&
+ & '' NV_ADV_DEB = '',I3,'' NV_ADV_NUM = '',I3 )')&
  & LUV_ADV_FRC, NUV_ADV_FREQ, NU_ADV_DEB, NU_ADV_NUM, NV_ADV_DEB, NV_ADV_NUM
 
-WRITE(UNIT=KULOUT,FMT='(''  LT_ADV_FRC = '',L5,                           &
- & '' NT_ADV_FREQ = '',I5,'' NT_ADV_DEB = '',I3,'' NT_ADV_NUM = '',I3 )') &
+WRITE(UNIT=KULOUT,FMT='(''  LT_ADV_FRC = '',L5,&
+ & '' NT_ADV_FREQ = '',I5,'' NT_ADV_DEB = '',I3,'' NT_ADV_NUM = '',I3 )')&
  & LT_ADV_FRC, NT_ADV_FREQ, NT_ADV_DEB, NT_ADV_NUM
 
-WRITE(UNIT=KULOUT,FMT='(''  LQV_ADV_FRC = '',L5,                           &
- & '' NQV_ADV_FREQ = '',I5,'' NQV_ADV_DEB = '',I3,'' NQV_ADV_NUM = '',I3 )') &
+WRITE(UNIT=KULOUT,FMT='(''  LQV_ADV_FRC = '',L5,&
+ & '' NQV_ADV_FREQ = '',I5,'' NQV_ADV_DEB = '',I3,'' NQV_ADV_NUM = '',I3 )')&
  & LQV_ADV_FRC, NQV_ADV_FREQ, NQV_ADV_DEB, NQV_ADV_NUM
 
-WRITE(UNIT=KULOUT,FMT='(''  LSW_FRC = '',L5,                           &
- & '' NLSW_FREQ = '',I5,'' NLSW_DEB = '',I3,'' NLSW_NUM = '',I3 )') &
+WRITE(UNIT=KULOUT,FMT='(''  LSW_FRC = '',L5,&
+ & '' NLSW_FREQ = '',I5,'' NLSW_DEB = '',I3,'' NLSW_NUM = '',I3 )')&
  & LSW_FRC, NLSW_FREQ, NLSW_DEB, NLSW_NUM
 
-WRITE(UNIT=KULOUT,FMT='(''  LSOMEGA_FRC = '',L5,                           &
- & '' NLSOMEGA_FREQ = '',I5,'' NLSOMEGA_DEB = '',I3,'' NLSOMEGA_NUM = '',I3 )') &
+WRITE(UNIT=KULOUT,FMT='(''  LSOMEGA_FRC = '',L5,&
+ & '' NLSOMEGA_FREQ = '',I5,'' NLSOMEGA_DEB = '',I3,'' NLSOMEGA_NUM = '',I3 )')&
  & LSOMEGA_FRC, NLSOMEGA_FREQ, NLSOMEGA_DEB, NLSOMEGA_NUM
 
-WRITE(UNIT=KULOUT,FMT='(''  LT_NUDG = '',L5,                           &
- & '' NT_NUDG_DEB = '',I5,'' RELAX_TAUT = '',F8.1)') &
+WRITE(UNIT=KULOUT,FMT='(''  LT_NUDG = '',L5,&
+ & '' NT_NUDG_DEB = '',I5,'' RELAX_TAUT = '',F8.1)')&
  & LT_NUDG, NT_NUDG_DEB, RELAX_TAUT
 
-WRITE(UNIT=KULOUT,FMT='(''  LQV_NUDG = '',L5,                           &
- & '' NQV_NUDG_DEB = '',I5,'' RELAX_TAUQ = '',F8.1)') &
+WRITE(UNIT=KULOUT,FMT='(''  LQV_NUDG = '',L5,&
+ & '' NQV_NUDG_DEB = '',I5,'' RELAX_TAUQ = '',F8.1)')&
  & LQV_NUDG, NQV_NUDG_DEB, RELAX_TAUQ
 
-WRITE(UNIT=KULOUT,FMT='(''  LUV_NUDG = '',L5,                           &
- & '' NU_NUDG_DEB = '',I5,'' NV_NUDG_DEB = '',I5,'' RELAX_TAUU = '',F8.1)') &
+WRITE(UNIT=KULOUT,FMT='(''  LUV_NUDG = '',L5,&
+ & '' NU_NUDG_DEB = '',I5,'' NV_NUDG_DEB = '',I5,'' RELAX_TAUU = '',F8.1)')&
  & LUV_NUDG, NU_NUDG_DEB, NV_NUDG_DEB, RELAX_TAUU
 
-WRITE(UNIT=KULOUT,FMT='(''  Forcage Surface Sens. Heat  '',         &
- & '' NSH_FORC_DEB = '',I5,'' NSH_FORC_NUM = '',I5)') &
+WRITE(UNIT=KULOUT,FMT='(''  Forcage Surface Sens. Heat  '',&
+ & '' NSH_FORC_DEB = '',I5,'' NSH_FORC_NUM = '',I5)')&
  & NSH_FORC_DEB, NSH_FORC_NUM
 
-WRITE(UNIT=KULOUT,FMT='(''  Forcage Surface Lat. Heat  '', &
- & '' NLH_FORC_DEB = '',I5,'' NLH_FORC_NUM = '',I5)') &
+WRITE(UNIT=KULOUT,FMT='(''  Forcage Surface Lat. Heat  '',&
+ & '' NLH_FORC_DEB = '',I5,'' NLH_FORC_NUM = '',I5)')&
  & NLH_FORC_DEB, NLH_FORC_NUM
 
-WRITE(UNIT=KULOUT,FMT='(''  Ts  '',         &
- & '' NTS_FORC_DEB = '',I5,'' NTS_FORC_NUM = '',I5)') &
+WRITE(UNIT=KULOUT,FMT='(''  Ts  '',&
+ & '' NTS_FORC_DEB = '',I5,'' NTS_FORC_NUM = '',I5)')&
  & NTS_FORC_DEB, NLH_FORC_NUM
 
-WRITE(UNIT=KULOUT,FMT='(''  Ustar  '',         &
- & '' NUS_FORC_DEB = '',I5,'' NUS_FORC_NUM = '',I5)') &
+WRITE(UNIT=KULOUT,FMT='(''  Ustar  '',&
+ & '' NUS_FORC_DEB = '',I5,'' NUS_FORC_NUM = '',I5)')&
  & NUS_FORC_DEB, NUS_FORC_NUM
 
-WRITE(UNIT=KULOUT,FMT='(''  RZ0_FORC  '', E14.7, &
- & '' RALB_FORC = '',E14.7,'' REMIS_FORC  = '',E14.7)') &
+WRITE(UNIT=KULOUT,FMT='(''  RZ0_FORC  '', E14.7,&
+ & '' RALB_FORC = '',E14.7,'' REMIS_FORC  = '',E14.7)')&
  & RZ0_FORC, RALB_FORC, REMIS_FORC
 
 ! -----------------------------------------------------------------------

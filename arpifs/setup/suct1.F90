@@ -1,4 +1,4 @@
-SUBROUTINE SUCT1
+SUBROUTINE SUCT1(YDLDDH,YDARPHY)
 
 !**** *SUCT1*  - Initialize module yomct1
 
@@ -42,17 +42,19 @@ SUBROUTINE SUCT1
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT, NULNAM
-USE YOMARPHY , ONLY : YRARPHY
+USE YOMARPHY , ONLY : TARPHY
 USE YOMARG   , ONLY : NGRIBFILE
 USE YOMCT0   , ONLY : LARPEGEF
 USE YOMCT1   , ONLY : N1POS, N1HIS, N1GDI, N1SDI, N1DHP, N1RES, N1XFU, &
  & N1DHFG, N1DHFZ, N1DHFD, N1CFU, LRFILAF, N1SFXHIS, LWRSPEC
-USE YOMLDDH  , ONLY : YRLDDH
+USE YOMLDDH  , ONLY : TLDDH
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TARPHY),INTENT(INOUT):: YDARPHY
+TYPE(TLDDH),INTENT(INOUT):: YDLDDH
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -64,8 +66,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUCT1',0,ZHOOK_HANDLE)
-ASSOCIATE(LHDEFD=>YRLDDH%LHDEFD, LHDEFG=>YRLDDH%LHDEFG, LHDEFZ=>YRLDDH%LHDEFZ, &
- & LHDPR=>YRLDDH%LHDPR, LSDDH=>YRLDDH%LSDDH)
+ASSOCIATE(LHDEFD=>YDLDDH%LHDEFD, LHDEFG=>YDLDDH%LHDEFG, LHDEFZ=>YDLDDH%LHDEFZ, &
+ & LHDPR=>YDLDDH%LHDPR, LSDDH=>YDLDDH%LSDDH)
 !     ------------------------------------------------------------------
 
 !*       2.    Initialize YOMCT1.
@@ -111,7 +113,7 @@ LRFILAF=LRFILAF.AND.LARPEGEF
 
 !*       2.4.2    CONTROLE SORTIES SURFEX
 
-IF ( .NOT.YRARPHY%LMSE) N1SFXHIS=0
+IF ( .NOT.YDARPHY%LMSE) N1SFXHIS=0
 
 !*       2.5   PRINT VALUES
 
@@ -119,10 +121,10 @@ WRITE(UNIT=NULOUT,FMT='('' N1POS = '',I1,'' N1HIS = '',I1,&
  & '' N1GDI = '',I1,'' N1SDI = '',I1,'' N1DHP = '',I1,&
  & '' N1DHFG= '',I1,'' N1DHFZ= '',I1,'' N1DHFD= '',I1,&
  & '' N1CFU = '',I1,'' N1XFU = '',I1,&
- & '' N1RES = '',I1,'' N1SFXHIS = '',I1)') &
+ & '' N1RES = '',I1,'' N1SFXHIS = '',I1)')&
  & N1POS,N1HIS,N1GDI,N1SDI,N1DHP,N1DHFG,N1DHFZ,N1DHFD,N1CFU,N1XFU,&
  & N1RES,N1SFXHIS  
-WRITE(UNIT=NULOUT,FMT='('' LRFILAF = '',L2,'' LWRSPEC = '',L2)') & 
+WRITE(UNIT=NULOUT,FMT='('' LRFILAF = '',L2,'' LWRSPEC = '',L2)')&
  & LRFILAF, LWRSPEC
 
 !     ------------------------------------------------------------------

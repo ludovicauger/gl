@@ -34,9 +34,10 @@ LinearModelIFS::~LinearModelIFS() {
   Log::trace() << "LinearModelIFS destructed" << std::endl;
 }
 // -----------------------------------------------------------------------------
-void LinearModelIFS::setTrajectory(const StateIFS & xx, const ModelBias &) {
-  StateIFS xlr(resol_, xx);
-  traj_[xx.validTime()] = lrmodel_.getTrajectory(xlr);
+ void LinearModelIFS::setTrajectory(const StateIFS & xx, StateIFS & xlr, const ModelBias &) {
+   //StateIFS xlr(resol_, xx);
+   xlr.changeResolution(xx);
+   traj_[xx.validTime()] = lrmodel_.getTrajectory(xlr);
 }
 // -----------------------------------------------------------------------------
 void LinearModelIFS::initializeTL(IncrementIFS & dx) const {

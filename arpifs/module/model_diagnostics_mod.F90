@@ -1,0 +1,32 @@
+MODULE MODEL_DIAGNOSTICS_MOD
+  USE YOMCFU  , ONLY : TCFU
+  USE YOMXFU  , ONLY : TXFU
+  USE YOMCDDH , ONLY : TCDDH
+  USE YOMLDDH , ONLY : TLDDH
+  USE YOMMDDH , ONLY : TMDDH
+  USE YOMSDDH , ONLY : TSDDH
+  USE YOMTDDH , ONLY : TTDDH
+  USE YOMGPDDH, ONLY : TGPDDH
+  USE YOMPADDH, ONLY : TPADDH
+  USE YOMSPDDH, ONLY : TSPDDH
+  IMPLICIT NONE
+
+  TYPE MODEL_DIAGNOSTICS_TYPE
+
+  !! physics related diagnostics
+  TYPE(TCFU)                     :: YRCFU !! cumulated flux activation
+  TYPE(TXFU)                     :: YRXFU !! instantaneous flux activation
+
+!!  TYPE(GRIDPOINT_BUFFER)   :: GFUBUF, XFUBUF, GPPCBUF
+  TYPE(TCDDH)              :: YRCDDH
+  TYPE(TLDDH)              :: YRLDDH
+  TYPE(TMDDH)              :: YRMDDH
+  TYPE(TSDDH)              :: YRSDDH
+  TYPE(TTDDH)              :: YRTDDH
+  TYPE(TGPDDH)             :: YRGPDDH
+  TYPE(TPADDH)             :: YRPADDH
+  TYPE(TSPDDH)             :: YRSPDDH
+
+  END TYPE MODEL_DIAGNOSTICS_TYPE
+
+END MODULE MODEL_DIAGNOSTICS_MOD

@@ -1,4 +1,4 @@
-SUBROUTINE SUDEFO_TSTEP(YDDIM)
+SUBROUTINE SUDEFO_TSTEP(YDDIM,YDRIP)
 
 !------------------------------------------------------------------------------
 !**** *SUDEFO_TSTEP*   - Initialize default value for timestep
@@ -45,20 +45,21 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMARG   , ONLY : NSUPERSEDE,UTSTEP
 USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL
-USE YOMRIP   , ONLY : YRRIP
+USE YOMRIP   , ONLY : TRIP
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 TYPE(TDIM) , INTENT(IN) :: YDDIM
+TYPE(TRIP)  ,INTENT(INOUT):: YDRIP
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUDEFO_TSTEP',0,ZHOOK_HANDLE)
 ASSOCIATE(NSMAX=>YDDIM%NSMAX, &
- & TSTEP=>YRRIP%TSTEP)
+ & TSTEP=>YDRIP%TSTEP)
 !     ------------------------------------------------------------------
 
 IF (NSUPERSEDE>0 .AND. UTSTEP > 0) THEN

@@ -9,6 +9,8 @@ SAVE
 
 !     ------------------------------------------------------------------
 
+! NFPSIZEG : number of points in each complete subdomain.
+
 !*    Defining the output possibly transformed geometry
 !     When not precised variables are DM-global for distributed memory.
 !     Abbreviation DM-ARR stands for "DM distribution for arrival geometry"
@@ -133,6 +135,8 @@ INTEGER(KIND=JPIM) :: NFPGRID
 INTEGER(KIND=JPIM),ALLOCATABLE:: NFPNUMD_DEP(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NUMPROCFP(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NUMPROCFP_DEP(:)
+
+INTEGER(KIND=JPIM),ALLOCATABLE :: NFPSIZEG(:)
 
 !     ------------------------------------------------------------------
 END MODULE YOMFPG

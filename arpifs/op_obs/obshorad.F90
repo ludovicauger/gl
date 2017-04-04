@@ -1,4 +1,4 @@
-   SUBROUTINE OBSHORAD(YDGEOMETRY,YDSL,KPROMB,YDGOM,KTS)
+   SUBROUTINE OBSHORAD(YDGEOMETRY,YDDYN,YDSL,KPROMB,YDGOM,KTS)
 
 !     *OBSHORAD* - Horizontal interpolation of the model variables
 !                  from grid points to observation points (adjoint part)
@@ -41,6 +41,7 @@
 !     A.Geer       13-Nov-2012 GOMS more private: new access methods
 !    -------------------------------------------------------------------
 
+USE YOMDYN       , ONLY : TDYN
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
@@ -56,6 +57,7 @@ USE YOMTAG   , ONLY : MTAGGOMMPAD
 IMPLICIT NONE
 
 TYPE(GEOMETRY)    ,INTENT(IN)    :: YDGEOMETRY
+TYPE(TDYN)        ,INTENT(INOUT) :: YDDYN
 TYPE(SL_STRUCT)   ,INTENT(INOUT) :: YDSL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMB 
 TYPE(TYPE_GOM)    ,INTENT(INOUT) :: YDGOM
@@ -131,7 +133,7 @@ CALL GSTATS(44,3)
 !*      2.1   Interpolation
 
 IF(KPROMB > 0) THEN
-  CALL SLINTAD(YDGEOMETRY,KPROMB,KTS,YDSL,ZLAT,ZLON,YDGOM)  
+  CALL SLINTAD(YDGEOMETRY,YDDYN,KPROMB,KTS,YDSL,ZLAT,ZLON,YDGOM)
 ENDIF
 
 CALL GOM_FINISH_POST_INTERP(YDGOM)

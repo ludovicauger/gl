@@ -61,6 +61,6 @@ endif
 
 field_class => yfield_class
 
-end subroutine
+end subroutine get_field_class
 
-end module
+end module field_class

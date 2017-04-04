@@ -1,6 +1,6 @@
-SUBROUTINE M7 ( KIDIA, KFDIA,   KLON,   KLEV  , & ! ECMWF indices
-  &             PAPP1, PRELHUM, PTP1,   PDZ   , & !   "   thermodynamics
-  &             PSO4G, PSO2G,   PAERML, PAERNL, & !  M7   tracers
+SUBROUTINE M7 ( YDPHY2,KIDIA, KFDIA,   KLON,   KLEV  ,&! ECMWF indices
+  &             PAPP1, PRELHUM, PTP1,   PDZ   ,&!   "   thermodynamics
+  &             PSO4G, PSO2G,   PAERML, PAERNL,&!  M7   tracers
   &             PM6RP, PM6DRY,  PRHOP,  PWW     ) !   "   aerosol properties
   !
   !   ****m7* Aerosol model for the system so4,bc,oc,ss,dust in 7 modes.
@@ -49,6 +49,7 @@ SUBROUTINE M7 ( KIDIA, KFDIA,   KLON,   KLEV  , & ! ECMWF indices
   !
 
 
+USE YOMPHY2  , ONLY : TPHY2
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
@@ -85,6 +86,7 @@ USE YO_AERO_M7 ,ONLY : LSNUCL, LSCOAG, LSCOND,         &
 
   ! Parameters:
 
+TYPE(TPHY2)       ,INTENT(INOUT):: YDPHY2
 INTEGER(KIND=JPIM),INTENT(IN) :: KIDIA, KFDIA, KLON, KLEV
 
 REAL(KIND=JPRB),INTENT(IN) :: &
@@ -147,23 +149,23 @@ IF (LHOOK) CALL DR_HOOK('M7',0,ZHOOK_HANDLE)
   !
   !         Sulfate particles:
   !
-  CALL M7_EQUIZ(KIDIA  , KFDIA, KLON  , KLEV, &
-    &           PAPP1  , ZTTN , PTP1  , &
-    &           PRELHUM, PM6RP, PM6DRY, &
+  CALL M7_EQUIZ(KIDIA  , KFDIA, KLON  , KLEV,&
+    &           PAPP1  , ZTTN , PTP1  ,&
+    &           PRELHUM, PM6RP, PM6DRY,&
     &           PRHOP  , PWW  , PAERNL  )
   !         
   !         Mixed particles with sulfate, b/o carbon and dust: 
   !
-  CALL M7_EQUIMIX(KIDIA  , KFDIA, KLON  , KLEV, &
-    &             PAPP1  , ZTTN , PTP1  , &
-    &             PRELHUM, PM6RP, PM6DRY, &
+  CALL M7_EQUIMIX(KIDIA  , KFDIA, KLON  , KLEV,&
+    &             PAPP1  , ZTTN , PTP1  ,&
+    &             PRELHUM, PM6RP, PM6DRY,&
     &             PRHOP  , PWW  , PAERNL  )
   !
   !         Accumulation and coarse mode particles in presence of
   !         sea salt particles:
   !
-  CALL M7_EQUIL(KIDIA  , KFDIA , KLON  , KLEV, &
-    &           PRELHUM, PAERML, PAERNL, &
+  CALL M7_EQUIL(KIDIA  , KFDIA , KLON  , KLEV,&
+    &           PRELHUM, PAERML, PAERNL,&
     &           PM6RP  , PM6DRY, ZHPLUS, PWW , PRHOP  , PTP1 )
 
 
@@ -176,11 +178,7 @@ IF (LHOOK) CALL DR_HOOK('M7',0,ZHOOK_HANDLE)
   !       No change in particle mass/number relationships.
   !
 !!  IF (lscond) CALL m7_dgas(kidia , kfdia , klon  , klev, krow, &
-  IF (LSCOND) CALL M7_DGAS(KIDIA , KFDIA , KLON  , KLEV, &
-                &          PSO4G , PAERML, PAERNL, & 
-                &          PTP1  , PAPP1 , PM6RP , &
-                &          ZSO4_5, ZSO4_6, ZSO4_7, &
-                &          PDZ                     )
+  IF (LSCOND) CALL M7_DGAS(YDPHY2,KIDIA,KFDIA,KLON,KLEV,PSO4G,PAERML,PAERNL,PTP1,PAPP1,PM6RP,ZSO4_5,ZSO4_6,ZSO4_7,PDZ)
 
 
 
@@ -192,10 +190,7 @@ IF (LHOOK) CALL DR_HOOK('M7',0,ZHOOK_HANDLE)
   !       Change particle mass/number relationships.
   !
 !!  IF (lsnucl.OR.lscoag) CALL m7_dnum(kidia , kfdia  , klon  , klev , krow, &
-  IF (LSNUCL.OR.LSCOAG) CALL M7_DNUM(KIDIA , KFDIA  , KLON  , KLEV , &
-                          &          PSO4G , PAERML , PAERNL, PTP1 , &
-                          &          PAPP1 , PRELHUM, PM6RP , PRHOP, &
-                          &          ZSO4_5, ZSO4_6 , ZSO4_7, PDZ    )
+  IF (LSNUCL.OR.LSCOAG) CALL M7_DNUM(YDPHY2,KIDIA,KFDIA,KLON,KLEV,PSO4G,PAERML,PAERNL,PTP1,PAPP1,PRELHUM,PM6RP,PRHOP,ZSO4_5,ZSO4_6,ZSO4_7,PDZ)
 
 
 
@@ -214,23 +209,23 @@ IF (LHOOK) CALL DR_HOOK('M7',0,ZHOOK_HANDLE)
   !
   !         Sulfate particles:
   !
-  CALL M7_EQUIZ(KIDIA  , KFDIA, KLON  , KLEV, &
-    &           PAPP1  , ZTTN , PTP1  , &
-    &           PRELHUM, PM6RP, PM6DRY, &
+  CALL M7_EQUIZ(KIDIA  , KFDIA, KLON  , KLEV,&
+    &           PAPP1  , ZTTN , PTP1  ,&
+    &           PRELHUM, PM6RP, PM6DRY,&
     &           PRHOP  , PWW  , PAERNL  )
   !
   !         Mixed particles with sulfate, b/o carbon and dust:
   !
-  CALL M7_EQUIMIX(KIDIA  , KFDIA, KLON  , KLEV, &
-    &             PAPP1  , ZTTN , PTP1  , &
-    &             PRELHUM, PM6RP, PM6DRY, &
+  CALL M7_EQUIMIX(KIDIA  , KFDIA, KLON  , KLEV,&
+    &             PAPP1  , ZTTN , PTP1  ,&
+    &             PRELHUM, PM6RP, PM6DRY,&
     &             PRHOP  , PWW  , PAERNL  )
   !
   !         Accumulation and coarse mode particles in presence of
   !         sea salt particles:  
   ! 
-  CALL M7_EQUIL(KIDIA  , KFDIA , KLON  , KLEV, &
-    &           PRELHUM, PAERML, PAERNL, &
+  CALL M7_EQUIL(KIDIA  , KFDIA , KLON  , KLEV,&
+    &           PRELHUM, PAERML, PAERNL,&
     &           PM6RP  , PM6DRY, ZHPLUS, PWW , PRHOP  , PTP1 )
 
 
@@ -261,23 +256,23 @@ IF (LHOOK) CALL DR_HOOK('M7',0,ZHOOK_HANDLE)
   !
   !         Sulfate particles:
   !
-  CALL M7_EQUIZ(KIDIA  , KFDIA, KLON  , KLEV, &
-    &           PAPP1  , ZTTN , PTP1  , &
-    &           PRELHUM, PM6RP, PM6DRY, &
+  CALL M7_EQUIZ(KIDIA  , KFDIA, KLON  , KLEV,&
+    &           PAPP1  , ZTTN , PTP1  ,&
+    &           PRELHUM, PM6RP, PM6DRY,&
     &           PRHOP  , PWW  , PAERNL  )
   !
   !         Mixed particles with sulfate, b/o carbon and dust: 
   !
-  CALL M7_EQUIMIX(KIDIA  , KFDIA, KLON  , KLEV, &
-    &             PAPP1  , ZTTN , PTP1  , &
-    &             PRELHUM, PM6RP, PM6DRY, &
+  CALL M7_EQUIMIX(KIDIA  , KFDIA, KLON  , KLEV,&
+    &             PAPP1  , ZTTN , PTP1  ,&
+    &             PRELHUM, PM6RP, PM6DRY,&
     &             PRHOP  , PWW  , PAERNL  )
   !
   !         Accumulation and coarse mode particles in presence of
   !         sea salt particles:
   !
-  CALL M7_EQUIL(KIDIA  , KFDIA , KLON  , KLEV, &
-    &           PRELHUM, PAERML, PAERNL, &
+  CALL M7_EQUIL(KIDIA  , KFDIA , KLON  , KLEV,&
+    &           PRELHUM, PAERML, PAERNL,&
     &           PM6RP  , PM6DRY, ZHPLUS, PWW , PRHOP  , PTP1 )
   !
 

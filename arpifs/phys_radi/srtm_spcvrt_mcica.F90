@@ -2,7 +2,7 @@
 @PROCESS HOT(NOVECTOR) NOSTRICT
 #endif
 SUBROUTINE SRTM_SPCVRT_MCICA&
- & (YDDIMV, KIDIA   , KFDIA   , KLEV    , KSW    , KCOLS  , PONEMINUS,&
+ & (YDDIMV, YDERAD,YDERDI,KIDIA   , KFDIA   , KLEV    , KSW    , KCOLS  , PONEMINUS,&
  & PALBD   , PALBP,&
  & PFRCL   , PTAUC   , PASYC  , POMGC  , PTAUA    , PASYA   , POMGA , PRMU0,&
  & KLAYTROP,&
@@ -75,9 +75,9 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE PARSRTM  , ONLY : JPB1, JPB2
 USE YOESRTM  , ONLY : JPGPT
 USE YOESRTWN , ONLY : NGC, NMPSRTM
-USE YOERDI   , ONLY : YRERDI
+USE YOERDI   , ONLY : TERDI
 USE YOESRTAB , ONLY : BPADE, TRANS, RODLOW, RTBLINT
-USE YOERAD   , ONLY : YRERAD
+USE YOERAD   , ONLY : TERAD
 
 IMPLICIT NONE
 
@@ -87,6 +87,8 @@ IMPLICIT NONE
 !              ---------
 
 TYPE(TDIMV)       ,INTENT(IN)    :: YDDIMV
+TYPE(TERAD)       ,INTENT(INOUT) :: YDERAD
+TYPE(TERDI)       ,INTENT(INOUT) :: YDERDI
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSW
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCOLS
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA, KFDIA
@@ -135,8 +137,8 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PBBCDIR(KIDIA:KFDIA,YDDIMV%NFLEVG+1)
 ! Surface diffuse and direct downwelling shortwave flux in each
 ! shortwave albedo band, used in RADINTG to update the surface fluxes
 ! accounting for high-resolution albedo information
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSWDIFFUSEBAND(KIDIA:KFDIA,YRERAD%NSW)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSWDIRECTBAND(KIDIA:KFDIA,YRERAD%NSW)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSWDIFFUSEBAND(KIDIA:KFDIA,YDERAD%NSW)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSWDIRECTBAND(KIDIA:KFDIA,YDERAD%NSW)
 
 !     ------------------------------------------------------------------
 
@@ -231,9 +233,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SRTM_SPCVRT_MCICA',0,ZHOOK_HANDLE)
 ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG, &
- & LAPPROXSWUPDATE=>YRERAD%LAPPROXSWUPDATE, NSW=>YRERAD%NSW, &
- & REPCLC=>YRERDI%REPCLC)
-
+ & LAPPROXSWUPDATE=>YDERAD%LAPPROXSWUPDATE, NSW=>YDERAD%NSW, &
+ & REPCLC=>YDERDI%REPCLC)
 ZEPSILON=100._JPRB*TINY(ZEPSILON)
 
 !-- Two-stream model 1: Eddington, 2: PIFM, Zdunkowski et al., 3: discrete ordinates
@@ -688,9 +689,9 @@ DO JB = IB1, IB2
       ! Photosynthetically active radiation: weighted sum of bands
       ! 24-26
       IF ( JB >= 24 .AND. JB <= 26) THEN
-        PPARF(JL) = PPARF(JL)+ ZINCFLX(JL,IW(JL))*ZFD(JL,KLEV+1,IW(JL)) &
+        PPARF(JL) = PPARF(JL)+ ZINCFLX(JL,IW(JL))*ZFD(JL,KLEV+1,IW(JL))&
              &                 *ZPAR_WEIGHTS(JB)
-        PPARCF(JL)=PPARCF(JL)+ ZINCFLX(JL,IW(JL))*ZCD(JL,KLEV+1,IW(JL)) & 
+        PPARCF(JL)=PPARCF(JL)+ ZINCFLX(JL,IW(JL))*ZCD(JL,KLEV+1,IW(JL))&
              &                 *ZPAR_WEIGHTS(JB)
       ENDIF
 !-- like the following it'd be the same as PBBFDIR(JL,JKLEV+1)

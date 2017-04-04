@@ -1,10 +1,10 @@
-SUBROUTINE AERO_INIT( KDIM, GEMSL)
+SUBROUTINE AERO_INIT(YGFL,KDIM,GEMSL)
 
 !-----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOM_YGFL , ONLY : YGFL
+USE YOM_YGFL , ONLY : TYPE_GFLD
 USE YOMPHYDER, ONLY : DIMENSION_TYPE, GEMS_LOCAL_TYPE
 
 !-----------------------------------------------------------------------
@@ -21,6 +21,7 @@ USE YOMPHYDER, ONLY : DIMENSION_TYPE, GEMS_LOCAL_TYPE
 
 IMPLICIT NONE
 
+TYPE(TYPE_GFLD)                 ,INTENT(INOUT) :: YGFL
 TYPE (DIMENSION_TYPE)          , INTENT (IN)   :: KDIM
 TYPE (GEMS_LOCAL_TYPE)         , INTENT(INOUT) :: GEMSL
 

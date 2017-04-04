@@ -1,5 +1,5 @@
 !OPTIONS XOPT(NOEVAL)
-SUBROUTINE ACDIFSP (KIDIA,KFDIA,KLON,KTDIA,KLEV,&
+SUBROUTINE ACDIFSP (YDML_PHY_MF,KIDIA,KFDIA,KLON,KTDIA,KLEV,&
  !-----------------------------------------------------------------------
  ! - INPUT  2D .
  & PAPHI,PAPHIF,PDELP,PRDELP,PT,PQ,&
@@ -125,22 +125,21 @@ SUBROUTINE ACDIFSP (KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !-----------------------------------------------------------------------
 
+USE MODEL_PHYSICS_MF_MOD , ONLY : MODEL_PHYSICS_MF_TYPE
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMPHY   , ONLY : YRPHY
 USE YOMCST   , ONLY : RPI      ,RDAY     ,RG       ,RV       ,&
  & RCPD     ,RCPV     ,RETV     ,RCW      ,RCS      ,&
  & RLVTT    ,RLSTT    ,RTT      ,RALPW    ,RBETW    ,&
  & RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,RALPD    ,&
  & RBETD    ,RGAMD  
-USE YOMPHY1  , ONLY : YRPHY1
-USE YOMPHY2  , ONLY : YRPHY2
 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(MODEL_PHYSICS_MF_TYPE),INTENT(INOUT):: YDML_PHY_MF
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
@@ -205,9 +204,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACDIFSP',0,ZHOOK_HANDLE)
-ASSOCIATE(TMERGL=>YRPHY1%TMERGL, &
- & TSPHY=>YRPHY2%TSPHY, &
- & LNEIGE=>YRPHY%LNEIGE)
+ASSOCIATE(TMERGL=>YDML_PHY_MF%YRPHY1%TMERGL, &
+ & TSPHY=>YDML_PHY_MF%YRPHY2%TSPHY, &
+ & LNEIGE=>YDML_PHY_MF%YRPHY%LNEIGE)
 !-----------------------------------------------------------------------
 
 !*

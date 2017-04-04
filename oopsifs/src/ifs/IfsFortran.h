@@ -169,10 +169,10 @@ extern "C" {
   void ifs_obstraj_set_f90(const int &, const int &);
   void allobs_equiv_tl_f90(const F90obop * const *, const F90ODB * const *,
                            const int &, F90ovec * const *,
-                           const F90dob * const *, const int &);
+                           const F90obias * const *, const int &);
   void allobs_equiv_ad_f90(const F90obop * const *, const F90ODB * const *,
                            const int &, const F90ovec * const *,
-                           const F90dob * const *, const int &);
+                           const F90obias * const *, const int &);
 
 // ---------------------------------------------------------------------------
 //  Observation Vectors
@@ -212,6 +212,29 @@ extern "C" {
                       F90ovec * const *);
   void ifs_r_rmse_f90(const F90rmat * const *, double &);
   void ifs_r_randomize_f90(const F90rmat * const *, F90ovec * const *);
+
+//----------------------------------------------------------------------------
+//  Varbc 
+//----------------------------------------------------------------------------
+
+  void ifs_obs_bias_setup_f90(F90obias **);
+//  void ifs_obs_bias_increment_setup_f90(F90obias **);
+  void ifs_obs_bias_delete_f90(F90obias **);
+  void ifs_obs_bias_increment_clone_f90(const F90obias * const *, F90obias **);
+  void ifs_obs_bias_increment_assign_f90(F90obias * const *, const F90obias * const *);
+  void ifs_obs_bias_increment_zero_f90(F90obias * const *);
+  void ifs_obs_bias_increment_mul_scal_f90(F90obias * const *, const double &);
+  void ifs_obs_bias_increment_add_f90(F90obias * const *, const F90obias * const *);
+  void ifs_obs_bias_increment_sub_f90(F90obias * const *, const F90obias * const *);
+  void ifs_obs_bias_increment_mul_f90(F90obias * const *, const F90obias * const *);
+  void ifs_obs_bias_increment_div_f90(F90obias * const *, const F90obias * const *);
+  void ifs_obs_bias_increment_axpy_f90(F90obias * const *, const F90obias * const *, const double &);
+  void ifs_obs_bias_increment_dotprod_f90(const F90obias * const *, const F90obias * const *, double &);
+  void ifs_obs_bias_increment_print_f90(const F90obias * const *);
+ 
+  void ifs_error_covariance_param_mult_f90(const F90obias * const *, F90obias * const *);
+  void ifs_error_covariance_param_invmult_f90(const F90obias * const *, F90obias * const *);
+
 
 // ---------------------------------------------------------------------------
 //  System and other libraries

@@ -10,7 +10,8 @@ use supergom_class
 !> Global registry
 type(registry_t) :: gom_list
 
-public
+private
+public gom_list
 
 ! ------------------------------------------------------------------------------
 contains

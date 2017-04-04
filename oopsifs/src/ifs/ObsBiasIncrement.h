@@ -20,10 +20,10 @@ class ObsBiasIncrement {
   explicit ObsBiasIncrement(const eckit::Configuration &);
   ObsBiasIncrement(const ObsBiasIncrement &, const bool copy = true);
   ObsBiasIncrement(const ObsBiasIncrement &, const eckit::Configuration &);
-  ~ObsBiasIncrement() {}
+  ~ObsBiasIncrement(); 
 
 /// Linear algebra operators
-  void diff(const ObsBias &, const ObsBias &);
+  void diff(const ObsBias &, const ObsBias &) {};
   void zero();
   ObsBiasIncrement & operator=(const ObsBiasIncrement &);
   ObsBiasIncrement & operator+=(const ObsBiasIncrement &);
@@ -40,12 +40,12 @@ class ObsBiasIncrement {
     inc.print(os); return os;
   }
 
-  F90dob ** toFortran() {return &f90binc_;}
-  const F90dob * const * toFortran() const {return &f90binc_;}
+  F90obias ** toFortran() {return &f90binc_;}
+  const F90obias * const * toFortran() const {return &f90binc_;}
 
  private:
   void print(std::ostream &) const;
-  F90dob * f90binc_;
+  F90obias * f90binc_;
 };
 
 // -----------------------------------------------------------------------------

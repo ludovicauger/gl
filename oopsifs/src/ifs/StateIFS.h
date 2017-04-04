@@ -45,6 +45,9 @@ class StateIFS : private util::ObjectCounter<StateIFS> {
 /// Interpolate to observation location
   void interpolate(const LocationsIFS &, GomsIFS &) const;
 
+/// Interpolate full fields
+  void changeResolution(const StateIFS &);
+
 /// Interactions with Increment
   StateIFS & operator+=(const IncrementIFS &);
 

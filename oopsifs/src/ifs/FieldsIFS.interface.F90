@@ -591,18 +591,18 @@ end subroutine ifs_field_write_file_c
 subroutine ifs_field_gpnorm_c(c_fld,cglen,cgrep) bind(c,name='ifs_field_gpnorm_f90')
 use iso_c_binding
 use parkind1, only: jprb
-use string_f_c_mod
 use fields_mod
+use fckit_C_interop_module
 implicit none
 integer(kind=c_int), intent(in) :: c_fld
 integer(kind=c_int), intent(in) :: cglen
 character(kind=c_char, len=1), intent(in) :: cgrep(cglen)
 class(*),pointer :: this_fld=>null()
-integer, parameter :: max_string_length=100 ! Yuk!
-character(len=max_string_length) :: clgrep  !< Horrible
+character(len=:),allocatable :: clgrep
 real(kind=jprb) :: ZZ
 
-call c_f_string(cgrep,clgrep)
+!call c_f_string(cgrep,clgrep)
+clgrep=c_str_to_string(cgrep)
 call fields_list%get(c_fld,this_fld)
 
 select type(fld => this_fld)

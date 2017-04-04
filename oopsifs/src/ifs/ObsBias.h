@@ -26,7 +26,7 @@ class ObsBias : private boost::noncopyable,
 
   explicit ObsBias(const eckit::Configuration &);
   explicit ObsBias(const ObsBias &, const bool);
-  ~ObsBias() {}
+  ~ObsBias(); 
 
   ObsBias & operator+=(const ObsBiasIncrement &);
 

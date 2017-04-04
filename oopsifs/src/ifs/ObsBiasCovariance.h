@@ -5,6 +5,7 @@
 
 #include "eckit/config/LocalConfiguration.h"
 #include "util/ObjectCounter.h"
+#include "ifs/IfsFortran.h"
 
 namespace ifs {
   class ObsBias;
@@ -22,7 +23,7 @@ class ObsBiasCovariance : private boost::noncopyable,
   ~ObsBiasCovariance() {}
 
 /// Linear algebra operators
-  void linearize(const ObsBias &) {}
+  void linearize(const ObsBias &) { }; 
   void multiply(const ObsBiasIncrement &, ObsBiasIncrement &) const;
   void inverseMultiply(const ObsBiasIncrement &, ObsBiasIncrement &) const;
   void randomize(ObsBiasIncrement &) const;
@@ -36,6 +37,7 @@ class ObsBiasCovariance : private boost::noncopyable,
  private:
   void print(std::ostream &) const;
   const eckit::LocalConfiguration conf_;
+  //F90obias * ftnSelf_; 
 };
 
 // -----------------------------------------------------------------------------

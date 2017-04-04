@@ -1,4 +1,4 @@
-SUBROUTINE NOCLOUD(KDIM, KEYMASK, &
+SUBROUTINE NOCLOUD(YDECLDP,KDIM, KEYMASK, &
  ! Output quantities
  &  FLUX, PDIAG, tendency_loc)
 
@@ -46,16 +46,17 @@ SUBROUTINE NOCLOUD(KDIM, KEYMASK, &
 
 !-----------------------------------------------------------------------
 
+USE YOECLDP  , ONLY : TECLDP, NCLDQR, NCLDQS, NCLDQI, NCLDQL
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMPHYDER, ONLY : DIMENSION_TYPE, FLUX_TYPE, STATE_TYPE, MASK_GFL_TYPE, &
  &                    AUX_DIAG_TYPE
-USE YOECLDP  , ONLY : YRECLDP, NCLDQR, NCLDQS, NCLDQI, NCLDQL
 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TECLDP)                   , INTENT(INOUT) :: YDECLDP
 TYPE (DIMENSION_TYPE)          , INTENT (IN)   :: KDIM
 TYPE (MASK_GFL_TYPE)           , INTENT (IN)   :: KEYMASK
 TYPE (FLUX_TYPE)               , INTENT(INOUT) :: FLUX

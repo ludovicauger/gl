@@ -37,7 +37,7 @@ class LinearModelIFS : private boost::noncopyable,
   ~LinearModelIFS();
 
 /// Model trajectory computation
-  void setTrajectory(const StateIFS &, const ModelBias &);
+  void setTrajectory(const StateIFS &, StateIFS &, const ModelBias &);
 
 /// Run the TLM and its adjoint
   void initializeTL(IncrementIFS &) const;

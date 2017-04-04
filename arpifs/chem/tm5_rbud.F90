@@ -1,4 +1,4 @@
-SUBROUTINE TM5_RBUD(KIDIA, KFDIA, KLON, KLEV, KL, KNSTEP, PAIRD, PCR2, PCR3, &
+SUBROUTINE TM5_RBUD(YGFL,KIDIA, KFDIA, KLON, KLEV, KL, KNSTEP, PAIRD, PCR2, PCR3, &
   &  PBUDJ, PBUDR, PBUDX )
 
 
@@ -51,7 +51,7 @@ SUBROUTINE TM5_RBUD(KIDIA, KFDIA, KLON, KLEV, KL, KNSTEP, PAIRD, PCR2, PCR3, &
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOM_YGFL , ONLY : YGFL
+USE YOM_YGFL , ONLY : TYPE_GFLD
 USE TM5_CHEM_MODULE , ONLY : NREAC, IOH,  NRR, NRJ, NBUD_EXTRA, NBUD_EXTRA_CHEM,CHEM_BUDG 
 USE TM5_PHOTOLYSIS_NEW , ONLY : NPHOTO,JO2,JACH2O
 
@@ -61,6 +61,7 @@ IMPLICIT NONE
 !*       0.1  ARGUMENTS
 !             ---------
 
+TYPE(TYPE_GFLD)   ,INTENT(INOUT):: YGFL
 INTEGER(KIND=JPIM),INTENT(IN) :: KIDIA , KFDIA , KLON, KLEV, KL
 INTEGER(KIND=JPIM),INTENT(IN) :: KNSTEP
 REAL(KIND=JPRB),INTENT(IN)    :: PAIRD(KLON)
@@ -80,8 +81,6 @@ REAL(KIND=JPRB)    :: ZFAC
 
 IF (LHOOK) CALL DR_HOOK('TM5_RBUD',0,ZHOOK_HANDLE )
 ASSOCIATE(NCHEM=>YGFL%NCHEM, YCHEM=>YGFL%YCHEM)
-
-
       ! Fill reaction tendencies for reaction with OH and photolysis 
       ! arrays nrr and nrj are used to determine which species are
       ! involved in a reaction 
@@ -97,7 +96,7 @@ ASSOCIATE(NCHEM=>YGFL%NCHEM, YCHEM=>YGFL%YCHEM)
           ENDDO
           ! search for reactions of species JT with OH ...
           DO JR=1_JPIM,NREAC
-            IF   ((NRR(JR,1) == JT .AND. NRR(JR,2) == IOH) & 
+            IF   ((NRR(JR,1) == JT .AND. NRR(JR,2) == IOH)&
          &  .OR.  (NRR(JR,2) == JT .AND. NRR(JR,1) == IOH)) THEN
               PBUDR(JL,KL,JT)=PBUDR(JL,KL,JT)+ PCR3(JL,JR)*ZFAC  !units  kg/kg/s 
            ENDIF

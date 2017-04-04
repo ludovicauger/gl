@@ -54,7 +54,7 @@ if( NOT IFS_FOUND )
   if( DEFINED IFS_EXP_INCLUDE_DIR )
     set( IFS_EXP_INCLUDE_DIRS
           ${IFS_EXP_INCLUDE_DIR}/ifs/oops
-          ${IFS_EXP_INCLUDE_DIR}/_module )
+          ${IFS_EXP_INCLUDE_DIR}/_modules )
   endif()
 
   foreach( _ifs_lib ${IFS_SEARCH_LIBRARIES} )

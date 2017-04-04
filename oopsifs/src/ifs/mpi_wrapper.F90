@@ -28,6 +28,7 @@ implicit none
 !YT   write(0,*) "MPI_FINALIZE_F90: MPI Finalized"
 !YT ENDIF
 !YT 
+call mpl_barrier(CDSTRING='mpi_finalize_c')
 call mpl_end()
 end subroutine mpi_finalize_c
 

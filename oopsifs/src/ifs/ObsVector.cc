@@ -3,9 +3,12 @@
 #include <math.h>
 
 #include "eckit/exception/Exceptions.h"
+#include "util/Logger.h"
 #include "ifs/IfsFortran.h"
 #include "ifs/ObsVector.h"
 #include "ifs/ObsSpaceODB.h"
+
+using oops::Log;
 
 namespace ifs {
 // -----------------------------------------------------------------------------
@@ -122,13 +125,15 @@ void ObsVector::print(std::ostream & os) const {
   ifs_obsvec_minmaxavg_f90(&f90ovec_, zmin, zmax, zavg);
   os << " nobs= " << size() << " Min=" << zmin << ", Max=" << zmax << ", Average=" << zavg;
 }
-// -----------------------------------------------------------------------------
+// ----------------------------------------------------------------------------
 void ObsVector::read(const std::string & col) {
-  ifs_obsvec_read_f90(odb_.toFortran(), &f90ovec_, col.c_str(), col.size());
+  Log::info() << "ObsVector::read " << col.c_str() << " " <<  col.size()+1 << std::endl;
+  ifs_obsvec_read_f90(odb_.toFortran(), &f90ovec_, col.c_str(), col.size()+1);
 }
 // -----------------------------------------------------------------------------
 void ObsVector::save(const std::string & col) const {
-  ifs_obsvec_write_f90(odb_.toFortran(), &f90ovec_, col.c_str(), col.size());
+  ifs_obsvec_write_f90(odb_.toFortran(), &f90ovec_, col.c_str(), col.size()+1);
+  
 }
 // -----------------------------------------------------------------------------
 }  // namespace ifs

@@ -1,4 +1,4 @@
-SUBROUTINE SUREO3
+SUBROUTINE SUREO3(YGFL)
 !**** *SUREO3 - Sets up additional parameters for REO3 bias correction
 !               and thinning of REO3 data
 
@@ -84,7 +84,7 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMANA   , ONLY : NANDAT
 USE YOMVAR   , ONLY : LREO3_BCOR, LCH4_BCOR
 USE YOMOBS   , ONLY : LREO3THIN_NO_SQ
-USE YOM_YGFL , ONLY : YGFL
+USE YOM_YGFL , ONLY : TYPE_GFLD
 USE YOMDB
 USE YOMMP0   , ONLY : MYPROC
 USE MPL_MODULE , ONLY : MPL_BROADCAST
@@ -92,6 +92,7 @@ USE MPL_MODULE , ONLY : MPL_BROADCAST
 IMPLICIT NONE
 
 ! Local parameters
+TYPE(TYPE_GFLD),INTENT(INOUT)  :: YGFL
 INTEGER(KIND=JPIM), PARAMETER  :: IUTMP=77
 CHARACTER(LEN=9) :: CLREO3_BCOR='bcor_reo3',CLREO3_THIN='thin_reo3'
 CHARACTER(LEN=8) :: CLCH4_BCOR='bcor_ch4'
@@ -119,12 +120,12 @@ INTEGER(KIND=JPIM)           :: ISENSOR       ! SENSOR for which bcor is valid
 INTEGER(KIND=JPIM)           :: IVARNO        ! variable number
 INTEGER(KIND=JPIM)           :: ISAT_ID       ! SATID for which bcor is valid
 INTEGER(KIND=JPIM)           :: IPREDS        ! Number of predictors
-CHARACTER(LEN=JPMAX_NAM_LEN),       &
+CHARACTER(LEN=JPMAX_NAM_LEN),&
  & DIMENSION(JPMAX_NPREDS)   :: CLPRED_NAMES  ! Names of predictors  
 CHARACTER(LEN=JPMAX_NAM_LEN) :: CLBCOR_INST   ! Name of indep. instrument used 
-REAL(KIND=JPRB), &
+REAL(KIND=JPRB),&
  & DIMENSION(JPMAX_NAM_LEN)  :: ZPRED_MIN     ! Min pred value to use  
-REAL(KIND=JPRB), &
+REAL(KIND=JPRB),&
  & DIMENSION(JPMAX_NAM_LEN)  :: ZPRED_MAX     ! Max pred value to use  
 !INTEGER(KIND=JPIM)           :: ivarno        ! varno ID for which thinning is valid
 REAL(KIND=JPRB)              :: ZMIND         ! size of first thinning box in degrees    
@@ -155,7 +156,6 @@ NAMELIST  /CH4_BCOR_IN/  ISAT_ID,ISENSOR,IVARNO,IPREDS,CLPRED_NAMES, &
    
 IF (LHOOK) CALL DR_HOOK('SUREO3',0,ZHOOK_HANDLE)
 ASSOCIATE(NGHG=>YGFL%NGHG)
-
 ! ===========================
 !  Fill SATREO3GRP_TABLE: 
 IRET = 0
@@ -174,8 +174,8 @@ CALL GSTATS(1796,1)
 ILEN=0
 IF(IRET > 0) ILEN=1
 DO J=2,IRET
-    IF(ROBSU(J,MDB_SATID_AT_SAT) /= ROBSU(ILEN,MDB_SATID_AT_SAT) .OR. &
-       & ROBSU(J,MDBSSIA)        /= ROBSU(ILEN,MDBSSIA) .OR. &
+    IF(ROBSU(J,MDB_SATID_AT_SAT) /= ROBSU(ILEN,MDB_SATID_AT_SAT) .OR.&
+       & ROBSU(J,MDBSSIA)        /= ROBSU(ILEN,MDBSSIA) .OR.&
        & ROBSU(J,MDB_RETRTYPE_AT_HDR) /= ROBSU(ILEN,MDB_RETRTYPE_AT_HDR)) THEN
       ILEN=ILEN+1
       ROBSU(ILEN,MDB_SATID_AT_SAT)=ROBSU(J,MDB_SATID_AT_SAT)
@@ -219,7 +219,7 @@ IF(.NOT. LLFILEOK)THEN
   GO TO 2
 ELSE
   WRITE(NULOUT,*) 'INFO SUREO3: Opening '//TRIM(CLREO3_BCOR)
-  OPEN(IUTMP,FORM='FORMATTED',ACTION='READ',STATUS='OLD',   &
+  OPEN(IUTMP,FORM='FORMATTED',ACTION='READ',STATUS='OLD',&
    & FILE=TRIM(CLREO3_BCOR))  
 ENDIF
 
@@ -247,8 +247,8 @@ DO JCOR = 1,NBC_INFO
 
 !       1.2.2  Check that ozone data from this satellite actually exist
   
-  LLGOOD_REO3_INFO(JCOR) = ANY(SATGRP_TABLE%CODETYPE == NSTRESAT  .AND.  &
-   & SATGRP_TABLE%BUFRID   == ISAT_ID .AND.  &
+  LLGOOD_REO3_INFO(JCOR) = ANY(SATGRP_TABLE%CODETYPE == NSTRESAT  .AND.&
+   & SATGRP_TABLE%BUFRID   == ISAT_ID .AND.&
    & SATGRP_TABLE%SENSOR   == ISENSOR)   
 
 !       1.2.3 Store values
@@ -256,9 +256,9 @@ DO JCOR = 1,NBC_INFO
   YL_TMP_O3BC_INFO(JCOR)%SAT_ID      = ISAT_ID
   YL_TMP_O3BC_INFO(JCOR)%SENSOR      = ISENSOR
   IF( IPREDS > JPMAX_NPREDS ) THEN
-    WRITE(NULOUT,*) 'ERROR SUREO3: Too many predictors used: ipreds, max:', &
+    WRITE(NULOUT,*) 'ERROR SUREO3: Too many predictors used: ipreds, max:',&
      & IPREDS, JPMAX_NPREDS  
-    WRITE(NULOUT,*) 'No REO3 bias correction done for sensor, satid',  &
+    WRITE(NULOUT,*) 'No REO3 bias correction done for sensor, satid',&
      & ISENSOR,ISAT_ID  
     LLGOOD_REO3_INFO(JCOR) = .FALSE.
     CYCLE
@@ -276,7 +276,7 @@ DO JCOR = 1,NBC_INFO
       READ(UNIT = IUTMP,FMT='(A20)',IOSTAT = ISTAT) CLDUM
       IF(ISTAT < 0) THEN
         WRITE(NULOUT,*) 'ERROR SUREO3: Missing BEGIN REGRESSIONS.'
-        WRITE(NULOUT,*) 'No REO3 bias correction done for sensor, satid',  &
+        WRITE(NULOUT,*) 'No REO3 bias correction done for sensor, satid',&
          & ISENSOR,ISAT_ID        
         LLGOOD_REO3_INFO(JCOR) = .FALSE.
         EXIT
@@ -293,7 +293,7 @@ DO JCOR = 1,NBC_INFO
     ENDIF
     IF(ISTAT == 1) THEN
       WRITE(NULOUT,*) 'INFO SUREO3: END REGRESSIONS before BEGIN REGRESSIONS.'
-      WRITE(NULOUT,*) 'No REO3 bias correction done for isensor, satid',  &
+      WRITE(NULOUT,*) 'No REO3 bias correction done for isensor, satid',&
        & ISENSOR,ISAT_ID  
       LLGOOD_REO3_INFO(JCOR) = .FALSE.
       CYCLE
@@ -305,12 +305,12 @@ DO JCOR = 1,NBC_INFO
       READ(UNIT = IUTMP,FMT='(A256)',IOSTAT = ISTAT) CLDUM
       IF(TRIM(CLDUM) == 'END REGRESSIONS' .OR. ISTAT < 0) THEN
         WRITE(NULOUT,*) 'INFO SUREO3: No coefficients for ',NANDAT
-        WRITE(NULOUT,*) 'No REO3 bias correction done for sensor, satid',  &
+        WRITE(NULOUT,*) 'No REO3 bias correction done for sensor, satid',&
          & ISENSOR,ISAT_ID  
         LLGOOD_REO3_INFO(JCOR) = .FALSE.
         EXIT
       ENDIF
-      READ(CLDUM,FMT=*) IDATE_START, IDATE_END, &
+      READ(CLDUM,FMT=*) IDATE_START, IDATE_END,&
        & YL_TMP_O3BC_INFO(JCOR)%COEF(0:IPREDS)  
       IF( IDATE_START < NANDAT .AND. IDATE_END >= NANDAT)  EXIT
     ENDDO
@@ -347,9 +347,9 @@ DO JCOR=1,NBC_INFO
   WRITE(NULOUT,*) 'Name of indep. inst: ', O3BC_INFO(JCOR)%BCOR_INST
 
   IF(O3BC_INFO(JCOR)%NPREDS > 0)THEN
-    WRITE(NULOUT,FMT='(10(A12,1x))') ' Intercept',     &
+    WRITE(NULOUT,FMT='(10(A12,1x))') ' Intercept',&
      & ADJUSTR(O3BC_INFO(JCOR)%PRED_NAME(1:O3BC_INFO(JCOR)%NPREDS))  
-    WRITE(NULOUT,FMT='(10(F12.6,1x))') &
+    WRITE(NULOUT,FMT='(10(F12.6,1x))')&
      & O3BC_INFO(JCOR)%COEF(0:O3BC_INFO(JCOR)%NPREDS)  
   ENDIF
   WRITE(NULOUT,*) '-----------------------------------------------------'
@@ -384,7 +384,7 @@ IF(.NOT. LLFILEOK)THEN
 ELSE
   IF(MYPROC.EQ.1) THEN
     WRITE(NULOUT,*) 'INFO SUREO3: Opening '//TRIM(CLREO3_THIN)
-    OPEN(IUTMP,FORM='FORMATTED',ACTION='READ',STATUS='OLD',   &
+    OPEN(IUTMP,FORM='FORMATTED',ACTION='READ',STATUS='OLD',&
      & FILE=TRIM(CLREO3_THIN))  
   ENDIF
 ENDIF
@@ -419,7 +419,7 @@ DO JTHIN = 1,N_REO3_THIN_INFO
 
 !       2.2.2  Check that ozone data from this sensor actually exist
   
-  LLGOOD_O3THIN_INFO(JTHIN) = ANY(SATGRP_TABLE%CODETYPE == NSTRESAT  .AND.  &
+  LLGOOD_O3THIN_INFO(JTHIN) = ANY(SATGRP_TABLE%CODETYPE == NSTRESAT  .AND.&
    & SATGRP_TABLE%SENSOR   == ISENSOR)   
 
 !       2.2.3 Store values
@@ -490,7 +490,7 @@ IF(.NOT. LLFILEOK)THEN
   GO TO 3
 ELSE
   WRITE(NULOUT,*) 'INFO SUREO3: Opening '//TRIM(CLCH4_BCOR)
-  OPEN(IUTMP,FORM='FORMATTED',ACTION='READ',STATUS='OLD',   &
+  OPEN(IUTMP,FORM='FORMATTED',ACTION='READ',STATUS='OLD',&
    & FILE=TRIM(CLCH4_BCOR))  
 ENDIF
 
@@ -518,8 +518,8 @@ DO JCOR = 1,NCH4BC_INFO
 
 !       4.2.2  Check that methane data from this satellite actually exist
   
-  LLGOOD_CH4_INFO(JCOR) = ANY(SATGRP_TABLE%CODETYPE == NSTRESAT  .AND.  &
-   & SATGRP_TABLE%BUFRID   == ISAT_ID .AND.  &
+  LLGOOD_CH4_INFO(JCOR) = ANY(SATGRP_TABLE%CODETYPE == NSTRESAT  .AND.&
+   & SATGRP_TABLE%BUFRID   == ISAT_ID .AND.&
    & SATGRP_TABLE%SENSOR   == ISENSOR)   
 
 !       4.2.3 Store values
@@ -528,9 +528,9 @@ DO JCOR = 1,NCH4BC_INFO
   YL_TMP_CH4BC_INFO(JCOR)%SENSOR      = ISENSOR
   YL_TMP_CH4BC_INFO(JCOR)%VARNO       = IVARNO
   IF( IPREDS > JPMAX_NPREDS ) THEN
-    WRITE(NULOUT,*) 'ERROR SUREO3: Too many predictors used: ipreds, max:', &
+    WRITE(NULOUT,*) 'ERROR SUREO3: Too many predictors used: ipreds, max:',&
      & IPREDS, JPMAX_NPREDS  
-    WRITE(NULOUT,*) 'No CH4 bias correction done for sensor, satid',  &
+    WRITE(NULOUT,*) 'No CH4 bias correction done for sensor, satid',&
      & ISENSOR,ISAT_ID  
     LLGOOD_CH4_INFO(JCOR) = .FALSE.
     CYCLE
@@ -548,7 +548,7 @@ DO JCOR = 1,NCH4BC_INFO
       READ(UNIT = IUTMP,FMT='(A20)',IOSTAT = ISTAT) CLDUM
       IF(ISTAT < 0) THEN
         WRITE(NULOUT,*) 'ERROR SUREO3: Missing BEGIN REGRESSIONS.'
-        WRITE(NULOUT,*) 'No CH4 bias correction done for sensor, satid',  &
+        WRITE(NULOUT,*) 'No CH4 bias correction done for sensor, satid',&
          & ISENSOR,ISAT_ID        
         LLGOOD_CH4_INFO(JCOR) = .FALSE.
         EXIT
@@ -565,7 +565,7 @@ DO JCOR = 1,NCH4BC_INFO
     ENDIF
     IF(ISTAT == 1) THEN
       WRITE(NULOUT,*) 'INFO SUREO3: END REGRESSIONS before BEGIN REGRESSIONS.'
-      WRITE(NULOUT,*) 'No CH4 bias correction done for isensor, satid',  &
+      WRITE(NULOUT,*) 'No CH4 bias correction done for isensor, satid',&
        & ISENSOR,ISAT_ID  
       LLGOOD_CH4_INFO(JCOR) = .FALSE.
       CYCLE
@@ -577,12 +577,12 @@ DO JCOR = 1,NCH4BC_INFO
       READ(UNIT = IUTMP,FMT='(A256)',IOSTAT = ISTAT) CLDUM
       IF(TRIM(CLDUM) == 'END REGRESSIONS' .OR. ISTAT < 0) THEN
         WRITE(NULOUT,*) 'INFO SUREO3: No coefficients for ',NANDAT
-        WRITE(NULOUT,*) 'No CH4 bias correction done for sensor, satid',  &
+        WRITE(NULOUT,*) 'No CH4 bias correction done for sensor, satid',&
          & ISENSOR,ISAT_ID  
         LLGOOD_CH4_INFO(JCOR) = .FALSE.
         EXIT
       ENDIF
-      READ(CLDUM,FMT=*) IDATE_START, IDATE_END, &
+      READ(CLDUM,FMT=*) IDATE_START, IDATE_END,&
        & YL_TMP_CH4BC_INFO(JCOR)%COEF(0:IPREDS)  
       IF( IDATE_START < NANDAT .AND. IDATE_END >= NANDAT)  EXIT
     ENDDO
@@ -620,9 +620,9 @@ DO JCOR=1,NCH4BC_INFO
   WRITE(NULOUT,*) 'Name of indep. inst: ', CH4BC_INFO(JCOR)%BCOR_INST
 
   IF(CH4BC_INFO(JCOR)%NPREDS > 0)THEN
-    WRITE(NULOUT,FMT='(10(A12,1x))') ' Intercept',     &
+    WRITE(NULOUT,FMT='(10(A12,1x))') ' Intercept',&
      & ADJUSTR(CH4BC_INFO(JCOR)%PRED_NAME(1:CH4BC_INFO(JCOR)%NPREDS))  
-    WRITE(NULOUT,FMT='(10(F12.6,1x))') &
+    WRITE(NULOUT,FMT='(10(F12.6,1x))')&
      & CH4BC_INFO(JCOR)%COEF(0:CH4BC_INFO(JCOR)%NPREDS)  
   ENDIF
   WRITE(NULOUT,*) '-----------------------------------------------------'

@@ -1,4 +1,4 @@
-SUBROUTINE CARCLI(YDGEOMETRY,YDSURF)
+SUBROUTINE CARCLI(YDGEOMETRY,YDSURF,YDRIP)
 !****-------------------------------------------------------------------
 !****  CARCLI : Reactualisation des champs de constantes de surface 
 !****  ------    pour ISBA (cycle annuel)
@@ -10,13 +10,14 @@ SUBROUTINE CARCLI(YDGEOMETRY,YDSURF)
 !**               - disponiblite du fichier clim du mois courant
 !****-------------------------------------------------------------------
 
-USE GEOMETRY_MOD , ONLY : GEOMETRY
+USE GEOMETRY_MOD       , ONLY : GEOMETRY
 USE SURFACE_FIELDS_MIX , ONLY : TSURF
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMLUN   , ONLY : NULOUT   ,NULERR
-USE YOMCT0   , ONLY : CNMEXP
-USE YOMRIP0  , ONLY : NINDAT
+USE YOMRIP             , ONLY : TRIP
+USE PARKIND1           , ONLY : JPIM     ,JPRB
+USE YOMHOOK            , ONLY : LHOOK,   DR_HOOK
+USE YOMLUN             , ONLY : NULOUT   ,NULERR
+USE YOMCT0             , ONLY : CNMEXP
+USE YOMRIP0            , ONLY : NINDAT
 
 !-------------------------------------------------------------------
 
@@ -24,6 +25,7 @@ IMPLICIT NONE
 
 TYPE(GEOMETRY),INTENT(IN)    :: YDGEOMETRY
 TYPE(TSURF)   ,INTENT(INOUT) :: YDSURF
+TYPE(TRIP)    ,INTENT(INOUT) :: YDRIP
 CHARACTER (LEN = 13) ::  CLCLIM
 LOGICAL :: LLEX
 
@@ -51,7 +53,7 @@ IF (NDD(NINDAT) <= 1) THEN
     WRITE(UNIT=NULOUT,FMT='(&
      & '' MISE A JOUR DES CHAMPS DESCRIPTIFS DE LA VEGETATION'',/,&
      & '' ---------------------------------------------------'')')
-    CALL SUGRIDVA(YDGEOMETRY,YDSURF)
+    CALL SUGRIDVA(YDGEOMETRY,YDSURF,YDRIP)
     WRITE(UNIT=NULOUT,FMT='('' Mise a jour terminee '',/)')  
   ELSE
     WRITE(UNIT=NULOUT,FMT='(/,&

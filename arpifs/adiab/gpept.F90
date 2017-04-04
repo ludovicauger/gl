@@ -1,4 +1,4 @@
-SUBROUTINE GPEPT(KPROMA,KSTART,KPROF,KFLEV,PTETA,PTT0,PRPRESF,PTETAE)
+SUBROUTINE GPEPT(YDPHY,KPROMA,KSTART,KPROF,KFLEV,PTETA,PTT0,PRPRESF,PTETAE)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -7,7 +7,7 @@ USE YOMCST   , ONLY : RV       ,RCPD     ,RCPV     ,RETV     ,&
  & RCW      ,RCS      ,RLVTT    ,RLSTT    ,RTT      ,&
  & RALPW    ,RBETW    ,RGAMW    ,RALPS    ,RBETS    ,&
  & RGAMS    ,RALPD    ,RBETD    ,RGAMD  
-USE YOMPHY   , ONLY : YRPHY
+USE YOMPHY   , ONLY : TPHY
 
 !**** *GPEPT*    Compute the equivalent potential temperature on model levels
 
@@ -46,6 +46,7 @@ USE YOMPHY   , ONLY : YRPHY
 
 IMPLICIT NONE
 
+TYPE(TPHY)        ,INTENT(INOUT) :: YDPHY
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
@@ -69,8 +70,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GPEPT',0,ZHOOK_HANDLE)
-ASSOCIATE(LNEIGE=>YRPHY%LNEIGE)
-
+ASSOCIATE(LNEIGE=>YDPHY%LNEIGE)
 !     ------------------------------------------------------------------
 
 !*       1.COMPUTE POTENTIAL EQUIVALENT TEMPERATURE ON MODEL LEVELS

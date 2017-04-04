@@ -1,4 +1,4 @@
-SUBROUTINE SU0YOMA(YDGEOMETRY,YDSURF)
+SUBROUTINE SU0YOMA(YDGEOMETRY,YDSURF,YDMODEL)
 
 !**** *SU0YOMA*  - INITIALIZE LEVEL 0 COMMONS AND SOME HIGHER (PART 1)
 
@@ -69,6 +69,7 @@ SUBROUTINE SU0YOMA(YDGEOMETRY,YDSURF)
 !      R. El Khatib 17-Aug-2016 move suoph up from su0yomb to su0yoma and move down sufa
 !     ------------------------------------------------------------------
 
+USE TYPE_MODEL   , ONLY : MODEL
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1 , ONLY : JPRB
@@ -93,13 +94,13 @@ IMPLICIT NONE
 
 TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
 TYPE(TSURF), INTENT(INOUT) :: YDSURF
+TYPE(MODEL)    ,INTENT(INOUT) :: YDMODEL
 CHARACTER (LEN = 35) ::  CLINE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 #include "su0phy.intfb.h"
-#include "suafn.intfb.h"
 #include "suallo.intfb.h"
 #include "suarg.intfb.h"
 #include "suchet.intfb.h"
@@ -114,8 +115,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suini.intfb.h"
 #include "sufa.intfb.h"
 #include "sufpc.intfb.h"
-#include "sufp_ctl.intfb.h"
-#include "sufpd.intfb.h"
 #include "sugeometry.intfb.h"
 #include "sugfl.intfb.h"
 #include "suiomi.intfb.h"
@@ -265,20 +264,20 @@ CALL SUGEOMETRY(YDGEOMETRY)
 
 !*    Initialize control of physical parameterizations
 WRITE(NULOUT,*) '-- Set up physical parameterizations ',CLINE
-CALL SU0PHY(NULOUT)
+CALL SU0PHY(YDMODEL,NULOUT)
 
 !*    Initialize control of the adjoint physics
 WRITE(NULOUT,*) '------ Set up adjoint physics -------',CLINE
-CALL SUTRAJP
+CALL SUTRAJP(YDMODEL%YRML_PHY_SLIN%YRPHNC,YDMODEL%YRML_PHY_EC%YREPHY,YDMODEL%YRML_PHY_MF%YRSIMPHL)
 
 !*    Initialize nudging
 WRITE(NULOUT,*) '------ Set up nudging ',CLINE
-CALL SUNUD(NULOUT)
+CALL SUNUD(YDMODEL%YRML_PHY_MF%YRARPHY,NULOUT)
 
 !*    Initialize special keys for the climate version
 IF (.NOT.LR2D) THEN
   WRITE(NULOUT,*) '---- Set up MCC climate model keys --',CLINE
-  CALL SUMCC(NULOUT)
+  CALL SUMCC(YDMODEL%YRML_AOC%YRMCC,YDMODEL%YRML_PHY_EC%YREPHY,NULOUT)
 ENDIF
 
 !*    Initialize some dimensions for trajectory and background.
@@ -287,7 +286,7 @@ CALL SUDIM_TRAJ(YDGEOMETRY%YRDIM)
 
 !*    Initialize YOMRIP variables
 WRITE(NULOUT,*) '------ Set up YOMRIP variables ',CLINE
-CALL SURIP(YDGEOMETRY%YRDIM)
+CALL SURIP(YDGEOMETRY%YRDIM,YDMODEL%YRML_GCONF%YRRIP)
 
 !*    Initialize file handling
 WRITE(NULOUT,*) '---- Set up files handling, FA --',CLINE
@@ -299,39 +298,27 @@ CALL SUFA
 
 !*    Initialize full post processing (scientif. and techn. options)
 WRITE(NULOUT,*) '------ Set up F-post processing options ',CLINE
-CALL SUFPC(YDGEOMETRY,' ')
+CALL SUFPC(YDGEOMETRY,YDMODEL%YRML_PHY_MF%YRPHY)
 
 !*    Initialize number of fields dimensions (part 1)
 WRITE(NULOUT,*) '------ Set up number of fields dimensions, part 1  ------',CLINE
-CALL SUDIMF1
+CALL SUDIMF1(YDMODEL)
 
 !*    Initialize pointers to save ECMWF physical tendencies
 WRITE(NULOUT,*) '------ Set up pointers to save ECMWF physical tendencies ------',CLINE
-CALL SUSAVTEND
+CALL SUSAVTEND(YDMODEL%YRML_PHY_G%YRSLPHY)
 
 !*    Set up unified_treatment grid-point fields
 WRITE(NULOUT,*) '---- Set up unified_treatment grid-point fields -',CLINE
-CALL SUGFL(YDGEOMETRY%YRDIMV)
+CALL SUGFL(YDGEOMETRY%YRDIMV,YDMODEL)
 
 !*    Set up for surface grid-point fields
 WRITE(NULOUT,*) '---- Set up for surface grid-point fields ----',CLINE
-CALL SU_SURF_FLDS(YDGEOMETRY%YRDIMV,YDSURF)
-
-!*    Initialize Fullpos field names and descriptors
-WRITE(NULOUT,*) '--- Set up Arpege file descriptors ',CLINE
-CALL SUAFN(YDGEOMETRY%YRDIMV)
-
-!*    Control full post processing request with respect to the model setup
-WRITE(NULOUT,*) '------ Control F-post processing options ',CLINE
-CALL SUFP_CTL(YDGEOMETRY%YRDIMV)
+CALL SU_SURF_FLDS(YDGEOMETRY%YRDIMV,YDSURF,YDMODEL)
 
 !*    Initialize number of fields dimensions (part 2)
 WRITE(NULOUT,*) '------ Set up number of fields dimensions, part 2  ------',CLINE
-CALL SUDIMF2
-
-!*    Initialize full post processing (horizontal domains)
-WRITE(NULOUT,*) '------ Set up F-post processing domains ',CLINE
-CALL SUFPD(YDGEOMETRY%YRDIM,YDGEOMETRY%YREGEO)
+CALL SUDIMF2(YDMODEL%YRML_GCONF)
 
 !*    Initialize minimisation I/O scheme if necessary
 IF (LMINIM) THEN
@@ -341,7 +328,7 @@ ENDIF
 
 !*    Initialize gridpoint evolution diagnostics
 WRITE(NULOUT,*) '------ Set up gridpoint diagnostics ----',CLINE
-CALL SUECHK(YDGEOMETRY)
+CALL SUECHK(YDGEOMETRY,YDMODEL%YRML_GCONF%YRDIMF)
 
 !*    Initialize Satellites sensors
 IF (.NOT.LOBS) THEN
@@ -360,7 +347,7 @@ CALL SETUP_CLMICST
 
 !*    Allocate grid point and spectral arrays
 WRITE(NULOUT,*) '------ Set up : array allocations ------',CLINE
-CALL SUALLO(YDGEOMETRY)
+CALL SUALLO(YDGEOMETRY,YDMODEL)
 
 CALL GSTATS(1934,1)
 

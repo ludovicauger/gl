@@ -203,7 +203,7 @@ contains
                                 ! (default behavior is to ignore newlines)
 
     call ParseHeader (lex, err);  if (err) goto 999
-
+;
 
     write (*,'(A10)') "REALACC(4)"
 
@@ -213,7 +213,7 @@ contains
     do iwind = 1, standalone_nwinds
 
        call ParseBin (lex, subrt_bin, eof, err);
-       if (err) goto 999
+;       if (err) goto 999
        if (eof) goto 996
 
        ! todo: repair this if needed
@@ -258,13 +258,13 @@ contains
        if (get_distance_grcircle (lat1,lon1,lat2,lon2) > geoloc_maxdiff) then
           geoloc_consistent = .false.
           call SetFAdoFull_or_Missing(lat1,s1,error_flag);
-          if (error_flag .ne. no_error) goto 998
+;          if (error_flag .ne. no_error) goto 998
           call SetFAdoFull_or_Missing(lon1,s2,error_flag);
-          if (error_flag .ne. no_error) goto 998
+;          if (error_flag .ne. no_error) goto 998
           call SetFAdoFull_or_Missing(lat2,s3,error_flag);
-          if (error_flag .ne. no_error) goto 998
+;          if (error_flag .ne. no_error) goto 998
           call SetFAdoFull_or_Missing(lon2,s4,error_flag);
-          if (error_flag .ne. no_error) goto 998
+;          if (error_flag .ne. no_error) goto 998
           call PrintConsistencyError(iBRC,ibin,iobs, &
                "Inconsistent Mie lat/lon       : STAND:" // trim(s1(1:10)) //&
                "/" // trim(s2(1:10)) // ", SUBRT:" // trim(s3(1:10)) // "/"//&
@@ -278,9 +278,9 @@ contains
           if (abs(x1_FAdoxy - x2_FAdoxy) > azimuth_maxdiff) then
             geoloc_consistent = .false.
             call SetFAdoFull_or_Missing(x1_FAdoxy,s1,error_flag);
-            if (error_flag .ne. no_error) goto 998
+;            if (error_flag .ne. no_error) goto 998
             call SetFAdoFull_or_Missing(x2_FAdoxy,s2,error_flag);
-            if (error_flag .ne. no_error) goto 998
+;            if (error_flag .ne. no_error) goto 998
             call PrintConsistencyError(iBRC,ibin,iobs, &
                  "Inconsistent Mie LOS Azimuth   : STAND:" // trim(s1(1:10)) //&
                  ", SUBRT:" // trim(s2(1:10)))
@@ -303,10 +303,10 @@ contains
           if (x1_IntAs .ne. x2_intAs ) then
             numvals_consistent = .false.
             s1=" "; s2=" "
-            call SetIntAs_or_Missing(x1_IntAs,s1(1:maxlen_IntAs),error_flag);
-            if (error_flag .ne. no_error) goto 998
+;            call SetIntAs_or_Missing(x1_IntAs,s1(1:maxlen_IntAs),error_flag);
+;            if (error_flag .ne. no_error) goto 998
             call SetIntAs_or_Missing(x2_IntAs,s2(1:maxlen_IntAs),error_flag);
-            if (error_flag .ne. no_error) goto 998
+;            if (error_flag .ne. no_error) goto 998
             call PrintConsistencyError(iBRC,ibin,iobs, &
                  "Inconsistent Mie Wind          : STAND:" // trim(s1(1:10)) //&
                  ", SUBRT:" // trim(s2(1:10)))
@@ -326,10 +326,10 @@ contains
           if (abs(x1_FAdoxy - x2_FAdoxy) > hloserr_maxdiff) then
             numvals_consistent = .false.
             s1=" "; s2=" "
-            call SetFAdoFull_or_Missing(x1_FAdoxy,s1,error_flag);
-            if (error_flag .ne. no_error) goto 998
+;            call SetFAdoFull_or_Missing(x1_FAdoxy,s1,error_flag);
+;            if (error_flag .ne. no_error) goto 998
             call SetFAdoFull_or_Missing(x2_FAdoxy,s2,error_flag);
-            if (error_flag .ne. no_error) goto 998
+;            if (error_flag .ne. no_error) goto 998
             call PrintConsistencyError(iBRC,ibin,iobs, &
                  "Inconsistent Mie HLOS Wind Err : STAND:" // trim(s1(1:10)) //&
                  ", SUBRT:" // trim(s2(1:10)))
@@ -412,7 +412,7 @@ contains
       do ibin = 1, N_Range_Gates
 
         call ParseBin (lex, subrt_bin, eof, err);
-        if (err) goto 999
+;        if (err) goto 999
         if (eof) goto 996
 
         subrt_nobs = subrt_bin%nobs
@@ -512,7 +512,7 @@ contains
           if (abs(x1_IntAs - x2_IntAs) > hlos_maxdiff) then
             numvals_consistent = .false.
             s1=" "; s2=" "
-            call SetIntAs_or_Missing (x1_IntAs,s1(1:maxlen_IntAs),error_flag)
+;            call SetIntAs_or_Missing (x1_IntAs,s1(1:maxlen_IntAs),error_flag)
             if (error_flag .ne. no_error) goto 998
             call SetIntAs_or_Missing (x2_IntAs,s2(1:maxlen_IntAs),error_flag)
             if (error_flag .ne. no_error) goto 998
@@ -535,10 +535,10 @@ contains
           if (abs(x1_FAdoxy - x2_FAdoxy) > hloserr_maxdiff) then
             numvals_consistent = .false.
             s1=" "; s2=" "
-            call SetFAdoFull_or_Missing (x1_FAdoxy,s1,error_flag);
-            if (error_flag .ne. no_error) goto 998
+;            call SetFAdoFull_or_Missing (x1_FAdoxy,s1,error_flag);
+;            if (error_flag .ne. no_error) goto 998
             call SetFAdoFull_or_Missing (x2_FAdoxy,s2,error_flag);
-            if (error_flag .ne. no_error) goto 998
+;            if (error_flag .ne. no_error) goto 998
             call PrintConsistencyError (iBRC,ibin,iobs, &
                  "Inconsistent Rayleigh HLOS Wind Err : STAND:"//trim(s1(1:10))&
                  // ", SUBRT:" // trim(s2(1:10)))
@@ -623,7 +623,7 @@ contains
     ! check if there is any data left in ODB contents input file
 
     call ParseBin (lex, subrt_bin, eof, err);
-    if (err) goto 999
+;    if (err) goto 999
     if (.not.eof) then
       call logmsg (log_warn, "SUBRT input file contains more data than STAND!")
     endif
@@ -693,22 +693,22 @@ contains
     logical, intent(out) :: err
     err = .false.
     call ParseExpectedWord (lex, 'seqno', err);           if (err) goto 999
-    call ParseExpectedWord (lex, 'date', err);            if (err) goto 999
-    call ParseExpectedWord (lex, 'time', err);            if (err) goto 999
-    call ParseExpectedWord (lex, 'channel', err);         if (err) goto 999
-    call ParseExpectedWord (lex, 'lat_cog', err);         if (err) goto 999
-    call ParseExpectedWord (lex, 'lon_cog', err);         if (err) goto 999
-    call ParseExpectedWord (lex, 'los_azimuth', err);     if (err) goto 999
-    call ParseExpectedWord (lex, 'hlos', err);            if (err) goto 999
-    call ParseExpectedWord (lex, 'hlos_err', err);        if (err) goto 999
-    call ParseExpectedWord (lex, 'bin2b', err);           if (err) goto 999
-    call ParseExpectedWord (lex, 'hlos_method', err);     if (err) goto 999
-    call ParseExpectedWord (lex, 'bg_hlos', err);         if (err) goto 999
-    call ParseExpectedWord (lex, 'bg_hlos_error', err);   if (err) goto 999
-    call ParseExpectedWord (lex, 'an_hlos', err);         if (err) goto 999
-    call ParseNewline (lex, err);                         if (err) goto 999
-    999 return
-  end subroutine
+;    call ParseExpectedWord (lex, 'date', err);            if (err) goto 999
+;    call ParseExpectedWord (lex, 'time', err);            if (err) goto 999
+;    call ParseExpectedWord (lex, 'channel', err);         if (err) goto 999
+;    call ParseExpectedWord (lex, 'lat_cog', err);         if (err) goto 999
+;    call ParseExpectedWord (lex, 'lon_cog', err);         if (err) goto 999
+;    call ParseExpectedWord (lex, 'los_azimuth', err);     if (err) goto 999
+;    call ParseExpectedWord (lex, 'hlos', err);            if (err) goto 999
+;    call ParseExpectedWord (lex, 'hlos_err', err);        if (err) goto 999
+;    call ParseExpectedWord (lex, 'bin2b', err);           if (err) goto 999
+;    call ParseExpectedWord (lex, 'hlos_method', err);     if (err) goto 999
+;    call ParseExpectedWord (lex, 'bg_hlos', err);         if (err) goto 999
+;    call ParseExpectedWord (lex, 'bg_hlos_error', err);   if (err) goto 999
+;    call ParseExpectedWord (lex, 'an_hlos', err);         if (err) goto 999
+;    call ParseNewline (lex, err);                         if (err) goto 999
+;    999 return
+  end subroutine parseheader
     !  #]
 
   !---------------------------------------------------------
@@ -752,7 +752,7 @@ contains
       else
         ! read obs from input file
         call ParseObs (lex, obs, eof, err);
-        if (err) goto 999
+;        if (err) goto 999
         if (eof) then
           eof = .false.  !this is the last valid bin, do not return eof yet
           if (nrows == 0) then
@@ -827,7 +827,7 @@ contains
 
 
     call ParseInt  (lex, ival, err);
-    if (err) goto 999
+;    if (err) goto 999
     if (ival == inull .or. ival < 0) then
       call PrintParseError (lex, 'invalid seqno')
       goto 999
@@ -836,7 +836,7 @@ contains
 
 
     call ParseInt  (lex, ival, err);
-    if (err) goto 999
+;    if (err) goto 999
     if (ival < 19000101 .or. ival > 21000101) then
       call PrintParseError (lex, 'invalid date')
       goto 999
@@ -933,7 +933,7 @@ contains
 
 
     call ParseNewline (lex, err);
-    if (err) goto 999
+;    if (err) goto 999
 
     return
 
@@ -1052,7 +1052,7 @@ contains
     s2 = adjustl(s2)
     call logmsg(log_error, trim(lex%path) // ' line ' // trim(s1) // ' column '&
          // trim(s2) // ' token "' // trim(lex%cval) // '"; ' // trim(info))
-  end subroutine
+;  end subroutine printparseerror
     !  #]
   subroutine PrintObsMatchError (channel_name, iBRC, ibin, sibling_of_stand, &
                                  stand_nobs, sibling_of_subrt, subrt_nobs)
@@ -1186,7 +1186,7 @@ contains
     enddo
     deallocate(stats%bin)
     nullify(stats%bin)
-  end subroutine
+  end subroutine deletestats
     !  #]
   subroutine PrintStats(mie_stats, rayleigh_stats, err, path)
     !  #[
@@ -1443,4 +1443,4 @@ contains
   end function IntAl2FAdoxy
     !  #]
   !---------------------------------------------------------
-end module
+end module append_l2c

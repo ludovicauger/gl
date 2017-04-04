@@ -1,5 +1,5 @@
 SUBROUTINE CUSTRAT &
- & (  KIDIA,    KFDIA,    KLON,   KLEV,&
+ & (  YDEPHLI,KIDIA,    KFDIA,    KLON,   KLEV,&
  & LDCUM,    PTSPHY,&
  & PAP,      PAPH,     PGEO,&
  & PTEN,     PQEN,     PQSAT,    PENTH,&
@@ -82,6 +82,7 @@ SUBROUTINE CUSTRAT &
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !----------------------------------------------------------------------
 
+USE YOEPHLI  , ONLY : TEPHLI
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -90,6 +91,7 @@ USE YOEVDF   , ONLY : RVDIFTS
 
 IMPLICIT NONE
 
+TYPE(TEPHLI)      ,INTENT(INOUT) :: YDEPHLI
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
@@ -199,9 +201,7 @@ DO JK=KLEV-1,ILEVH,-1
 
   IK=JK
   ICALL=1
-  CALL CUADJTQ &
-   & ( KIDIA,    KFDIA,    KLON,     KLEV,     IK,&
-   &   ZPP,      ZTC,      ZQC,      LLFLAG,   ICALL)  
+  CALL CUADJTQ(YDEPHLI,KIDIA,KFDIA,KLON,KLEV,IK,ZPP,ZTC,ZQC,LLFLAG,ICALL)
 
   DO JL=KIDIA,KFDIA
     IF(LLBL(JL)) THEN

@@ -14,29 +14,30 @@ INTEGER(KIND=JPIM), PARAMETER :: JP_T9=1, JP_T0=2, JP_T1=3,&
  & JP_T9_DL=11, JP_T9_DM=12, JP_T0_DL=21, JP_T0_DM=22, &
  & JP_PC=4,JP_PT=5
 
-INTEGER(KIND=JPIM), PARAMETER :: JP_NAME_MAX_LEN = 10
-INTEGER(KIND=JPIM), PARAMETER :: JP_COMMENTS_MAX_LEN = 100
+INTEGER(KIND=JPIM), PARAMETER :: JP_NAME_MAX_LEN = 16
+INTEGER(KIND=JPIM), PARAMETER :: JP_COMMENTS_MAX_LEN = 128
 
 ! Stores most of the basic details of each variable, including
 ! attributes if we decide that is necessary.
 TYPE TYPE_FVAR
-  CHARACTER(LEN=JP_NAME_MAX_LEN)     :: NAME
-  CHARACTER(LEN=JP_COMMENTS_MAX_LEN) :: COMMENTS
-  INTEGER(KIND=JPIM) :: NDIMS  ! Number of dimensions
-  INTEGER(KIND=JPIM) :: D2TYPE ! Type of second dimension 
+  CHARACTER(LEN=JP_NAME_MAX_LEN)     :: NAME='XXX'
+  CHARACTER(LEN=JP_COMMENTS_MAX_LEN) :: COMMENTS='YYY'
+  INTEGER(KIND=JPIM) :: NDIMS=0  ! Number of dimensions
+  INTEGER(KIND=JPIM) :: D2TYPE=1 ! Type of second dimension 
   INTEGER(KIND=JPIM) :: NDIM3=1  ! Third dimension
   INTEGER(KIND=JPIM) :: IGRIBCODE = -999 ! GRIB code
   REAL(KIND=JPRB)    :: R         = 0.0_JPRB !Specific gas constant
   REAL(KIND=JPRB)    :: RCP       = 0.0_JPRB !vapour calorific capacity at constant pressure
-  INTEGER(KIND=JPIM) :: IGFLGMV ! Type of old storage (temporary)
-END TYPE
+  INTEGER(KIND=JPIM) :: IGFLGMV=-1 ! Type of old storage (temporary)
+  LOGICAL            :: LDEFINED=.FALSE.
+END TYPE TYPE_FVAR
 
 ! Used by the field access mechanism - every field_access type should have one
 ! "class / extends" approach may be preferred in a F2003 version, but if dynamic polym, maybe not.
 TYPE TYPE_CONTROL
   INTEGER(KIND=JPIM)          :: IACCESS_TOKEN 
   INTEGER(KIND=JPIM)          :: IBLOCK
-END TYPE
+END TYPE TYPE_CONTROL
 
 TYPE, ABSTRACT :: FIELD_METADATA_BASE
   CONTAINS
@@ -98,6 +99,7 @@ IF(KFID > SIZE(FVAR) .OR. KFID < 1) THEN
   CALL ABOR1('FIELD_DEFINITIONS_BASE:SET_FVAR - ID OUT OF RANGE:')
 ENDIF
 
+FVAR(KFID)%LDEFINED = .TRUE.
 ! Number of dimensions; type of vertical level
 FVAR(KFID)%NDIMS=KDIMS
 FVAR(KFID)%D2TYPE=KLEVEL_TYPE
@@ -128,6 +130,22 @@ ENDIF
 !WRITE(NULOUT,*) 'FVAR ',KFID,FVAR(KFID)%NAME,FVAR(KFID)%IGFLGMV,FVAR(KFID)%NDIMS,FVAR(KFID)%RCP
 
 END SUBROUTINE SET_FVAR
+!====================================================================================
+
+SUBROUTINE PRINT_NAMESPACE(FVAR)
+! Print field definition
+TYPE(TYPE_FVAR),    INTENT(IN) :: FVAR(:)
+INTEGER(KIND=JPIM) :: JFID
+
+WRITE(NULOUT,*) ' STANDARD FIELD DEFINITIONS ',SIZE(FVAR)
+DO JFID=1,SIZE(FVAR)
+  IF(FVAR(JFID)%LDEFINED) THEN
+    WRITE(NULOUT,'(1X,I4,1X,A8,1X,I3,1X,A)') JFID,FVAR(JFID)%NAME,FVAR(JFID)%NDIMS,TRIM(FVAR(JFID)%COMMENTS)
+  ENDIF
+ENDDO
+
+
+END SUBROUTINE PRINT_NAMESPACE
 
 !====================================================================================
 END MODULE FIELD_DEFINITIONS_BASE

@@ -13,8 +13,6 @@ IMPLICIT NONE
 
 PRIVATE
 PUBLIC :: TYPE_ITERATOR
-INTEGER(KIND=JPIM), PARAMETER :: JP_STORAGE_ARR  = 2 ! "3d" storage scheme preserving rank-conformance
-INTEGER(KIND=JPIM), PARAMETER :: JP_STORAGEOLD = 3 ! backward compatibility: use old gfl, gmvs etc.
 TYPE TYPE_FIELD_INDEX
   LOGICAL :: L_ON = .FALSE.
 END TYPE TYPE_FIELD_INDEX

@@ -43,10 +43,13 @@ list( APPEND ifs_model_files
     ModelIFS.list.F90
     ObsBias.cc
     ObsBias.h
+    ObsBias.interface.F90
     ObsBiasCovariance.cc
     ObsBiasCovariance.h
+    ObsBiasCovariance.interface.F90
     ObsBiasIncrement.cc
     ObsBiasIncrement.h
+    ObsBiasIncrement.interface.F90
     ObsSpaceODB.cc
     ObsSpaceODB.h
     ObsSpaceODB.interface.F90

@@ -40,6 +40,7 @@ SUBROUTINE FPTSA_INV(KRESOL,PSPBFP,PUMEANFP,PVMEANFP,PSCA,PVOR,PDIV,PUMEAN,PVMEA
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        R. El Khatib  20-Apr-2007 Optimisation.
 !        R. El Khatib 03-Aug-2012 Data arrays in arguments
+!        R. El Khatib 22-Dec-2016 Optimisation
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -59,7 +60,8 @@ REAL(KIND=JPRB) ,INTENT(OUT)   :: PDIV(:,:)
 REAL(KIND=JPRB) ,OPTIONAL,INTENT(OUT) :: PUMEAN(:) 
 REAL(KIND=JPRB) ,OPTIONAL,INTENT(OUT) :: PVMEAN(:) 
 INTEGER(KIND=JPIM) :: J, INC, IJ, JLEV, JS, JF, IFPSPB, ISPEC2, IFPSCA ,IFPVEC, IFPUVMN
-INTEGER(KIND=JPIM), ALLOCATABLE :: IARR(:), IFLDVOR(:), IFLDDIV(:), IFLDSCA(:)
+INTEGER(KIND=JPIM) :: IFLDVOR(SIZE(PVOR,1)), IFLDDIV(SIZE(PVOR,1))
+INTEGER(KIND=JPIM) :: IARR(SIZE(PSPBFP,1)), IFLDSCA(SIZE(PSCA,1))
 
 INTEGER(KIND=JPIM) :: IVOR     ! last pointer of vorticity fields in PVOR
 INTEGER(KIND=JPIM) :: IDIV     ! last pointer of divergence fields in PDIV
@@ -122,8 +124,6 @@ IF (ISPEC2 > 0) THEN
     CALL ABOR1('FPTSA_INV : INTERNAL ERROR ON SIZE(PSPBFP,PDIV)') 
   ENDIF
 ENDIF
-
-ALLOCATE(IARR(IFPSPB),IFLDVOR(IFPVEC),IFLDDIV(IFPVEC),IFLDSCA(IFPSCA))
 
 !      3. Set fields correspondences
 
@@ -197,37 +197,29 @@ ENDIF
 
 !      4. Fill spectral post-processing arrays
 
-DO J=1,IFPSPB
-  IF (IARR(J)==1) THEN
-    DO JF=1,IFPVEC
-      IF (J==IFLDVOR(JF)) THEN
-        DO JS=1,ISPEC2
-          PVOR(JF,JS)=PSPBFP(J,JS)
-        ENDDO
-      ENDIF
-    ENDDO
-  ELSEIF (IARR(J)==-1) THEN
-    DO JF=1,IFPVEC
-      IF (J==IFLDDIV(JF)) THEN
-        DO JS=1,ISPEC2
-          PDIV(JF,JS)=PSPBFP(J,JS)
-        ENDDO
-      ENDIF
-    ENDDO
-  ELSEIF (IARR(J)==0) THEN
-    DO JF=1,IFPSCA
-      IF (J==IFLDSCA(JF)) THEN
-        DO JS=1,ISPEC2
-          PSCA(JF,JS)=PSPBFP(J,JS)
-        ENDDO
-      ENDIF
-    ENDDO
-  ENDIF
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JF,JS)
+DO JS=1,ISPEC2
+!DIR$ NOINTERCHANGE
+  DO JF=1,IFPVEC
+    IF (IARR(IFLDVOR(JF))==1) THEN
+      PVOR(JF,JS)=PSPBFP(IFLDVOR(JF),JS)
+    ENDIF
+  ENDDO
+!DIR$ NOINTERCHANGE
+  DO JF=1,IFPVEC
+    IF (IARR(IFLDDIV(JF))==-1) THEN
+      PDIV(JF,JS)=PSPBFP(IFLDDIV(JF),JS)
+    ENDIF
+  ENDDO
+!DIR$ NOINTERCHANGE
+  DO JF=1,IFPSCA
+    IF (IARR(IFLDSCA(JF))==0) THEN
+      PSCA(JF,JS)=PSPBFP(IFLDSCA(JF),JS)
+    ENDIF
+  ENDDO
 ENDDO
 
 !     ------------------------------------------------------------------
-
-DEALLOCATE(IARR,IFLDVOR,IFLDDIV,IFLDSCA)
 
 IF (LHOOK) CALL DR_HOOK('FPTSA_INV',1,ZHOOK_HANDLE)
 

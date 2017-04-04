@@ -27,6 +27,10 @@ contains
 
     use radiation_config
 
+    !!*********************
+    !! HIGHLY TEMPORARY, should be removed post CY45
+    USE YOERDI, ONLY : YRERDI
+
     type(config_type), intent(inout), target :: config
     character(len=*), intent(in)     :: directory
 
@@ -66,7 +70,7 @@ contains
     ! the IFS these will have been set up already; otherwise set them
     ! up now.
     if (config%do_setup_ifsrrtm) then
-      call SURDI
+      call SURDI(YRERDI)
       call SURRTAB
       call SURRTPK
       call SURRTRF
