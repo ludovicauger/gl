@@ -5,51 +5,51 @@
 !
 !     Modified from HIRVDA code
 !
-!     Ulf Andrae, SMHI, 2005 - 2014
+!     Ulf Andrae, SMHI, 2005 - 2017
 !
 !     Added the possibility of reading several files
-!     fort.10 fort.11 fort.12 etc are handled if they exist
+!     fort.10 fort.11 fort.12 etc are handled IF they exist
 !     However they must have the same geometry. The multi-level
 !     data must be in fort.10
 !
-!     Recommended use for Hirlam:
+!     Recommended USE for Hirlam:
 !     fort.10    model level data (history file)
 !     fort.11    md-file from postprocessing
 !
 !
-      use glkind, only: jpim,jprb
-      use konstants,        only : pi,gravit,tlapse,refpres,            &
+      USE glkind, only: jpim,jprb
+      USE konstants,        only : pi,gravit,tlapse,refpres,            &
      &                             ini_constants
-      use typez,            only : geometry,grib_api_key
-      use rotations,        only : rotate_winds,do_prepare_rotation,    &
+      USE typez,            only : geometry,grib_api_key
+      USE rotations,        only : rotate_winds,do_prepare_rotation,    &
      &                             rotate_a_field,rp_lat,rp_lon,        &
      &                             clear_rotation
-      use grib_api_list,    only : glist,lgribprint,clear_grib_api_head
-      use namelist_control, only : printlev,polster_projlat,            &
-     &                             input_format,                        &
+      USE grib_api_list,    only : glist,lgribprint,clear_grib_api_head
+      USE namelist_control, only : printlev,polster_projlat,            &
+     &                             input_FORMAT,                        &
      &                             rmisval
 #ifdef ALADIN
-      use spectral,         only : clear_spectral
+      USE spectral,         only : clear_spectral
 #endif
 
       implicit none
 
-      real(kind=jprb),    parameter :: err_ind = -99._jprb
-      integer(kind=jpim), parameter :: version_flag = 4
-      integer(kind=jpim), parameter :: maxsvar      = 32
-      integer(kind=jpim), parameter :: n_dim_s      = 20000
-      integer(kind=jpim), parameter :: n_dim_t      = 2000
-      integer(kind=jpim), parameter :: maxpatch     = 2
+      REAL(kind=jprb),    parameter :: err_ind = -99._jprb
+      INTEGER(kind=jpim), parameter :: version_flag = 4
+      INTEGER(kind=jpim), parameter :: maxsvar      = 32
+      INTEGER(kind=jpim), parameter :: n_dim_s      = 20000
+      INTEGER(kind=jpim), parameter :: n_dim_t      = 2000
+      INTEGER(kind=jpim), parameter :: maxpatch     = 2
 
       logical :: useful_sv(maxsvar)
 
-      real(kind=jprb), allocatable :: wvar(:)
+      REAL(kind=jprb), allocatable :: wvar(:)
 
-      character(len=6)   :: desc(maxsvar)
-      integer(kind=jpim) :: acct(maxsvar)
-      character(len=40 ) :: cformat
+      CHARACTER(len=6)   :: desc(maxsvar)
+      INTEGER(kind=jpim) :: acct(maxsvar)
+      CHARACTER(len=40 ) :: cFORMAT
 
-      real(kind=jprb), allocatable ::                                   &
+      REAL(kind=jprb), allocatable ::                                   &
      &      fis(:,:),                                                   &
      &       ps(:,:),                                                   &
      &       ts(:,:),                                                   &
@@ -81,29 +81,29 @@
      &       ph(:,:,:),                                                 &
      &       pf(:,:,:)
 !
-      real(kind=jprb), allocatable :: afull(:),bfull(:),                &
+      REAL(kind=jprb), allocatable :: afull(:),bfull(:),                &
      &                     ahalf(:),bhalf(:)
 !
-      integer(kind=jpim) :: lunarc, lunin=9, lun,gid
+      INTEGER(kind=jpim) :: lunarc, lunin=9, lun,gid
       logical lhave_rh,lfile, lmaxmin
 !
-      integer(kind=jpim) n_s,n_s_inside,n_v_useful,i
-      integer(kind=jpim)     stnr_s(n_dim_s)
-      real(kind=jprb)         lat_s(n_dim_s),                           &
+      INTEGER(kind=jpim) n_s,n_s_inside,n_v_useful,i
+      INTEGER(kind=jpim)     stnr_s(n_dim_s)
+      REAL(kind=jprb)         lat_s(n_dim_s),                           &
      &             lon_s(n_dim_s),                                      &
      &          height_s(n_dim_s)
       logical   inside_s(n_dim_s)
 !
-      integer(kind=jpim) n_t,n_t_inside
-      character(len=20) nam_t(n_dim_t)
-      integer(kind=jpim)     stnr_t(n_dim_t)
-      real(kind=jprb)         lat_t(n_dim_t),                           &
+      INTEGER(kind=jpim) n_t,n_t_inside
+      CHARACTER(len=20) nam_t(n_dim_t)
+      INTEGER(kind=jpim)     stnr_t(n_dim_t)
+      REAL(kind=jprb)         lat_t(n_dim_t),                           &
      &             lon_t(n_dim_t)
       logical   inside_t(n_dim_t)
 !
-      real(kind=jprb), target :: allvar(maxsvar,n_dim_s)
+      REAL(kind=jprb), target :: allvar(maxsvar,n_dim_s)
 
-      real(kind=jprb), pointer ::                                       &
+      REAL(kind=jprb), pointer ::                                       &
      &         nn_s(:),                                                 &
      &         dd_s(:),ddp1_s(:),ddp2_s(:),                             &
      &         ff_s(:),ffp1_s(:),ffp2_s(:),                             &
@@ -122,10 +122,10 @@
      &         vis_s(:)
 !
 !
-      integer(kind=jpim), parameter :: nlev_t_max = 15
+      INTEGER(kind=jpim), parameter :: nlev_t_max = 15
 
 !
-      real(kind=jprb), ALLOCATABLE ::                                   &
+      REAL(kind=jprb), ALLOCATABLE ::                                   &
      &     fip(:,:,:),                                                  &
      &     ttp(:,:,:),                                                  &
      &     tdp(:,:,:),                                                  &
@@ -146,7 +146,7 @@
      &  v_reg_t(:,:),                                                   &
      &    fis_t(:)
 !
-      real(kind=jprb)     pmsl_s(n_dim_s),                              &
+      REAL(kind=jprb)     pmsl_s(n_dim_s),                              &
      &          t2m_s(n_dim_s,0:maxpatch),                              &
      &         td2m_s(n_dim_s,0:maxpatch),                              &
      &          q2m_s(n_dim_s,0:maxpatch),                              &
@@ -167,12 +167,12 @@
      &     t2m_up_min(n_dim_s)
 !
 
-      integer(kind=jpim) j,jlev,k,kk,nlev_first,nfile
+      INTEGER(kind=jpim) j,jlev,k,kk,nlev_first,nfile
 !
-      character(len=100) :: filnam
-      character(len=7) :: filex
+      CHARACTER(len=100) :: filnam
+      CHARACTER(len=7) :: filex
 !
-      real(kind=jprb) zdd
+      REAL(kind=jprb) zdd
 
       LOGICAL, ALLOCATABLE :: mask(:,:)
       LOGICAL :: found_any_plev = .FALSE.
@@ -193,16 +193,16 @@
 !     Namelist
 !
 
-      LOGICAL            :: lmrgp   = .false.
-      LOGICAL            :: laladin = .false.
-      LOGICAL            :: lnamex  = .false.
-      LOGICAL            :: lhcorr  = .false.
+      LOGICAL            :: lmrgp   = .FALSE.
+      LOGICAL            :: laladin = .FALSE.
+      LOGICAL            :: lnamex  = .FALSE.
+      LOGICAL            :: lhcorr  = .FALSE.
       CHARACTER(LEN=50)  :: exp   = 'EXP'
       CHARACTER(LEN=10)  :: cdate = 'YYYYMMDDHH'
       CHARACTER(LEN=20)  :: fldname = 'fldextr.dat'
       CHARACTER(LEN=3)   :: cff     = ''
-      real(kind=jprb)               :: pres_t(nlev_t_max)
-      real(kind=jprb)               :: land_limit
+      REAL(kind=jprb)               :: pres_t(nlev_t_max)
+      REAL(kind=jprb)               :: land_limit
       INTEGER(KIND=jpim)            :: nlev_t
       INTEGER(KIND=jpim)            :: toplev
       INTEGER(KIND=jpim)            :: model
@@ -220,19 +220,19 @@
       namelist/namfld/laladin,exp,nlev_t,pres_t,                        &
      &                model,iexclude,land_limit,lmrgp,                  &
      &                scan_radius,polster_projlat,lhcorr,               &
-     &                search_radius,input_format,toplev
+     &                search_radius,input_FORMAT,toplev
 
 !-------------------------------------------------------------------------------
 #ifdef ALADIN
-!     Make sure Dr Hook does not call MPI init
-      call c_drhook_not_mpi()
+!     Make sure Dr Hook does not CALL MPI init
+      CALL c_drhook_not_mpi()
 #endif
 
-      call ini_constants
+      CALL ini_constants
 !
 !     Define default output pressure levels
 !
-      lhave_rh=.false.
+      lhave_rh=.FALSE.
 
       nlev_t = 5
       toplev = 1
@@ -253,23 +253,23 @@
 !
       scan_radius   = 5
       search_radius = 0
-      lmaxmin       = .false.
-      input_format  = 'FA'
+      lmaxmin       = .FALSE.
+      input_FORMAT  = 'FA'
 
       rmisval = err_ind
 !
       inquire(file=fldname,exist=lnamex)
 !
-      if (lnamex) then
+      IF (lnamex) then
          open(3,file=fldname)
          read(3,namfld)
-         write(6,namfld)
+         WRITE(6,namfld)
          close(3)
-      endif
+      ENDIF
 
-      if ( search_radius .gt. 0 ) then
-         lmaxmin = .true.
-         do_temp = .false.
+      IF ( search_radius > 0 ) then
+         lmaxmin = .TRUE.
+         do_temp = .FALSE.
       end if
 
       IF ( laladin ) model = 1
@@ -293,14 +293,14 @@
 !
 !
 !     Input data is always GRIB unless we run HARMONIE
-      IF ( model /= 1 .AND. model /= 3 ) input_format ='GRIB'
+      IF ( model /= 1 .AND. model /= 3 ) input_FORMAT ='GRIB'
 !
 !
 !-------------------------------------------------------------------------------
 !
 !     Initialization of saturation pressure tables
 !
-      call tabdef
+      CALL tabdef
 !
 !-------------------------------------------------------------------------------
 !
@@ -315,16 +315,16 @@
       nfile = nfile + 1
       lunin = lunin + 1
       lunarc = lunin
-      write(filex,'(a5,i2.2)')'fort.',lunarc
-      write(6,*)' Trying next file: filex,lunarc ',filex,lunarc
+      WRITE(filex,'(a5,i2.2)')'fort.',lunarc
+      WRITE(6,*)' Trying next file: filex,lunarc ',filex,lunarc
       inquire(file=filex,exist=lfile)
-      if(.not.lfile) then
+      if(.NOT.lfile) then
          if(lunarc == 10) then
-            write(6,*)' NO FILE SPECIFIED: ABORT '
-            call abort
+            WRITE(6,*)' NO FILE SPECIFIED: abort '
+            CALL abort
          end if
 
-         write(6,*)' No more files, continue'
+         WRITE(6,*)' No more files, continue'
          EXIT FILE_LOOP
 
       end if
@@ -335,7 +335,7 @@
          ! HIRLAM/ECMWF
 
          lgribprint = .FALSE.
-         call gropen(gid,filex)
+         CALL gropen(gid,filex)
 
          if(first_file) then
             modgeo = glist(gid)%geo
@@ -358,7 +358,7 @@
            nlev_first = modgeo%nlev
          ENDIF
 
-         IF (TRIM(input_format) =='FA') THEN
+         IF (TRIM(input_FORMAT) =='FA') THEN
             !
             ! Use only the inner part of the model
             ! and to match with the surfex file.
@@ -376,7 +376,7 @@
 
          lunarc = 10
          lgribprint = .FALSE.
-         call gropen(lunarc,'fort.10')
+         CALL gropen(lunarc,'fort.10')
 
          modgeo = glist(gid)%geo
          key    = glist(gid)%key(2)
@@ -403,13 +403,13 @@
 !
 !        Check that geopotential has a monotonic increase
 !
-         do jlev=1,nlev_t-1
-          if ( pres_t(jlev) < pres_t(jlev+1) ) then
-           write(6,*)'Please give pressure as a monotonic list'
-           write(6,*)pres_t(1:nlev_t)
-           call abort
-          endif
-         end do
+         DO jlev=1,nlev_t-1
+          IF ( pres_t(jlev) < pres_t(jlev+1) ) then
+           WRITE(6,*)'Please give pressure as a monotonic list'
+           WRITE(6,*)pres_t(1:nlev_t)
+           CALL abort
+          ENDIF
+         ENDDO
 
          DO jlev=modgeo%nlev,1,-1
           zdd = ahalf(jlev) + bhalf(jlev) * refpres
@@ -492,7 +492,7 @@
 
       mask = .TRUE.
 
-      end if    ! End of first_file
+      end IF    ! End of first_file
       !
       ! Read model fields
       !
@@ -502,7 +502,7 @@
 #ifdef ALADIN
       CASE(1,3)
 
-         call getfa(modgeo%nlev,modgeo%nlon,modgeo%nlat,maxpatch,       &
+         CALL getfa(modgeo%nlev,modgeo%nlon,modgeo%nlat,maxpatch,       &
      &            fis,ps,t,q,u,v,ts,                                    &
      &            t2m,rh2m,u10m,v10m,gus6,accprt,                       &
      &            vis,tmin,tmax,pmsl,                                   &
@@ -541,62 +541,33 @@
 
          IF ( found_any_plev ) THEN
           IF(ALL( ABS( rh2m - err_ind) < 1.e-6_jprb) ) THEN
-             write(6,*)'p-file does not have rh2m!!!'
-          endif
+             WRITE(6,*)'p-file does not have rh2m!!!'
+          ENDIF
           IF(ALL( ABS( rhp - err_ind) < 1.e-6_jprb) ) THEN
-             write(6,*)'p-file does not have rhp!!!'
-          endif
+             WRITE(6,*)'p-file does not have rhp!!!'
+          ENDIF
           IF(ALL( ABS( t2m - err_ind) < 1.e-6_jprb) ) THEN
-             write(6,*)'p-file does not have t2m!!!'
-          endif
-          call q2td2rh(pres_t,ps,ttp,qqp,rhp,tdp,td2m,t2m,q2m,rh2m,     &
+             WRITE(6,*)'p-file does not have t2m!!!'
+          ENDIF
+          CALL q2td2rh(pres_t,ps,ttp,qqp,rhp,tdp,td2m,t2m,q2m,rh2m,     &
      &      afull,bfull,                                                &
      &      modgeo%nlon,modgeo%nlat,nlev_t,1,found_any_plev,.TRUE.,.TRUE.)
         ELSE
-          call q2td2rh(pres_t,ps,t,q,rh,td,td2m,t2m,q2m,rh2m,           &
+          CALL q2td2rh(pres_t,ps,t,q,rh,td,td2m,t2m,q2m,rh2m,           &
      &      afull,bfull,                                                &
      &      modgeo%nlon,modgeo%nlat,modgeo%nlev,toplev,                 &
      &      found_any_plev,.TRUE.,.TRUE.)
         ENDIF
 
-        lhave_rh=.true.
+        lhave_rh=.TRUE.
 
        ENDIF
 
-       first_file=.false.
-
-#ifdef FIXME
-      CASE(6)
-
-         CALL getgrblaps(lunarc,modgeo%nlon,modgeo%nlat,                &
-     &                   fis,ps,pmsl,                                   &
-     &                   ts,ts_t,t2m,q2m,rh2m,                          &
-     &                   u10m,v10m,                                     &
-     &                   accprt,ntotal,vis,                             &
-     &                   tmin,                                          &
-     &                   tmax,                                          &
-     &                   gust,                                          &
-     &                   gus6,wmax,                                     &
-     &                   mask,land_limit,                               &
-     &                   fip,ttp,qqp,rhp,uup,vvp,                       &
-     &                   pres_t(1:nlev_t),nlev_t,                       &
-     &                   err_ind,                                       &
-     &                   found_any_plev,found_any_mlev)
-
-         write(6,*) 'found_any_plev,found_any_mlev ',                   &
-     &         found_any_plev,found_any_mlev,first_file
-
-
-         call q2td2rh(pres_t,ps,ttp,qqp,rhp,tdp,td2m,t2m,q2m,rh2m,      &
-     &                afull,bfull,modgeo%nlon,modgeo%nlat,              &
-     &                nlev_t,toplev,found_any_plev,.TRUE.,.TRUE.)
-
-         lhave_rh=.true.
-#endif
+       first_file=.FALSE.
 
       CASE(5)
 
-         call getgrbec(gid,modgeo%nlev,toplev,                          &
+         CALL getgrbec(gid,modgeo%nlev,toplev,                          &
      &            modgeo%nlon,modgeo%nlat,                              &
      &            fis,ps,t,q,u,v,ts,                                    &
      &            t2m,td2m,rh2m,u10m,v10m,accprt,tmin,tmax,             &
@@ -624,7 +595,7 @@
 
 !
 #ifdef ALADIN
-      IF ( input_format == 'FA' ) CALL clear_spectral
+      IF ( input_FORMAT == 'FA' ) CALL clear_spectral
 #endif
 !
 !-------------------------------------------------------------------------------
@@ -637,13 +608,13 @@
             WRITE(6,*)'Missing p-level data in input, adjust namelist'
             CALL abort
           ENDIF
-          call q2td2rh(pres_t,ps,ttp,qqp,rhp,tdp,td2m,t2m,q2m,rh2m,     &
+          CALL q2td2rh(pres_t,ps,ttp,qqp,rhp,tdp,td2m,t2m,q2m,rh2m,     &
      &      afull,bfull,                                                &
      &      modgeo%nlon,modgeo%nlat,nlev_t,toplev,found_any_plev,.TRUE.,.TRUE.)
        ELSE
           DO i=0,maxpatch
           IF (ALL(ABS(t2m(:,:,i)-err_ind)>1.e-6_JPRB)) &
-          call q2td2rh(pres_t,ps,t,q,rh,td,                             &
+          CALL q2td2rh(pres_t,ps,t,q,rh,td,                             &
      &      td2m(:,:,i),t2m(:,:,i),q2m(:,:,i),rh2m(:,:,i),              &
      &      afull,bfull,                                                &
      &      modgeo%nlon,modgeo%nlat,modgeo%nlev,toplev,found_any_plev,  &
@@ -651,7 +622,7 @@
           ENDDO
        ENDIF
 
-       lhave_rh=.true.
+       lhave_rh=.TRUE.
 
       CASE(5)
 ! Special ECMWF treatment
@@ -665,17 +636,17 @@
           IF(ALL( ABS( rhp - err_ind) < 1.e-6_jprb) ) THEN
              WRITE(6,*)'p-file does not have rhp!!!'
           ENDIF
-          call q2td2rh(pres_t,ps,ttp,qqp,rhp,tdp,td2m,t2m,q2m,rh2m,     &
+          CALL q2td2rh(pres_t,ps,ttp,qqp,rhp,tdp,td2m,t2m,q2m,rh2m,     &
      &      afull,bfull,                                                &
      &      modgeo%nlon,modgeo%nlat,nlev_t,1,found_any_plev,.TRUE.,.TRUE.)
        ELSE
-          call q2td2rh(pres_t,ps,t,q,rh,td,td2m,t2m,q2m,rh2m,           &
+          CALL q2td2rh(pres_t,ps,t,q,rh,td,td2m,t2m,q2m,rh2m,           &
      &      afull,bfull,                                                &
      &      modgeo%nlon,modgeo%nlat,modgeo%nlev,toplev,                 &
      &      found_any_plev,.TRUE.,.TRUE.)
        ENDIF
 
-       lhave_rh=.true.
+       lhave_rh=.TRUE.
 
       END SELECT
 !
@@ -685,7 +656,7 @@
 !
       lun = 20
 !
-      call rdsynoplist(lun,n_dim_s,n_s,                                 &
+      CALL rdsynoplist(lun,n_dim_s,n_s,                                 &
      &                 stnr_s,lat_s,lon_s,height_s)
 
       syngeo%gridtype   = 'regular_ll'
@@ -700,7 +671,7 @@
 !
       lun = 20
 !
-      call rdtemplist(lun,n_dim_t,n_t,                                  &
+      CALL rdtemplist(lun,n_dim_t,n_t,                                  &
      &            nam_t,stnr_t,lat_t,lon_t)
 
       temgeo%gridtype   = 'regular_ll'
@@ -881,7 +852,7 @@
       acct(j) = 0
 
 
-      IF ( j > maxsvar ) CALL ABORT
+      IF ( j > maxsvar ) CALL abort
 
       t2m_up_max = err_ind
       t2m_up_min = err_ind
@@ -932,7 +903,7 @@
 
       IF (modgeo%arakawa /= temgeo%arakawa) THEN
 
-         do jlev=toplev,modgeo%nlev
+         DO jlev=toplev,modgeo%nlev
             CALL restag(u(:,:,jlev),                                    &
      &           modgeo%nlon,modgeo%nlat,                               &
      &           modgeo%arakawa,                                        &
@@ -942,7 +913,7 @@
      &           modgeo%nlon,modgeo%nlat,                               &
      &           modgeo%arakawa,                                        &
      &           temgeo%arakawa,'v')
-         end do
+         ENDDO
 
       ENDIF
 !-------------------------------------------------------------------------------
@@ -951,7 +922,7 @@
       IF ( ALL( ABS( pmsl - err_ind) < 1.e-6_jprb) .AND.                &
      &     ALL( ABS( ps   - err_ind) > 1.e-6_jprb) ) THEN
 
-         call pmslcom(ps,fis,t2m(:,:,0),pmsl,                           &
+         CALL pmslcom(ps,fis,t2m(:,:,0),pmsl,                           &
      &        modgeo%nlon,modgeo%nlat)
 
          ALLOCATE(ph(modgeo%nlon,modgeo%nlat,toplev:modgeo%nlev+1))
@@ -963,7 +934,7 @@
            pf(:,:,j) = afull(j) + bfull(j) * ps
          ENDDO
 
-         call mslphor(modgeo%nlon,modgeo%nlat,modgeo%nlev,              &
+         CALL mslphor(modgeo%nlon,modgeo%nlat,modgeo%nlev,              &
      &                toplev,                                           &
      &                fis,pf,ph,t,q,pmsl)
 
@@ -972,18 +943,19 @@
       ENDIF
 
       DO i=0,maxpatch
-      IF ( ALL( ABS( q2m(:,:,i) - err_ind) < 1.e-6_jprb) .AND.         &
-     &     ALL( ABS( ps  - err_ind) > 1.e-6_jprb)      )then
-        call rh2m_to_q2m(t2m(:,:,i),q2m(:,:,i),                        &
+       IF ( ALL( ABS(  q2m(:,:,i) - err_ind) < 1.e-6_jprb) .AND.         &
+            ALL( ABS( rh2m(:,:,i) - err_ind) > 1.e-6_jprb) .AND.         &
+     &      ALL( ABS(   ps(:,:)   - err_ind) > 1.e-6_jprb)      )then
+        CALL rh2m_to_q2m(t2m(:,:,i),q2m(:,:,i),                        &
      &                   ps,rh2m(:,:,i),                               &
      &                   modgeo%nlon,modgeo%nlat)
-      endif
+       ENDIF
       ENDDO
 
       IF ( ALL( ABS( rh2m(:,:,0) - err_ind) < 1.e-6_jprb) )then
-        call relhum2m(ts,t2m(:,:,0),q2m(:,:,0),ps,rh2m(:,:,0),         &
+        CALL relhum2m(ts,t2m(:,:,0),q2m(:,:,0),ps,rh2m(:,:,0),         &
      &                modgeo%nlon,modgeo%nlat)
-      endif
+      ENDIF
 
 !
 !-------------------------------------------------------------------------------
@@ -997,7 +969,7 @@
       prec_up_max = err_ind
       prec_up_min = err_ind
 
-      call horint_s(modgeo%nlon,modgeo%nlat,maxpatch,                   &
+      CALL horint_s(modgeo%nlon,modgeo%nlat,maxpatch,                   &
      &              pmsl,ntotal,vis,q2m,td2m,                           &
      &              t2m,rh2m,u10m,v10m,accprt,                          &
      &              fis,mask,                                           &
@@ -1043,9 +1015,9 @@
         ENDDO
       ENDIF
 
-      do_temp = .true.
+      do_temp = .TRUE.
       IF ( search_radius > 0 ) THEN
-         do_temp = .false.
+         do_temp = .FALSE.
       ENDIF
 
       IF ( do_temp .AND.                                                &
@@ -1065,7 +1037,7 @@
       IF ( found_any_plev ) THEN
 
 !        c
-!        c Calculate q from rh if needed
+!        c Calculate q from rh IF needed
 !        c
 
          DO j=1,nlev_t
@@ -1079,7 +1051,7 @@
 
       ELSEIF ( found_any_mlev ) THEN
 
-        call precal(modgeo%nlon,modgeo%nlat,                            &
+        CALL precal(modgeo%nlon,modgeo%nlat,                            &
      &              modgeo%nlev,toplev,                                 &
      &              nlev_t,                                             &
      &              fis,ps,ts_t,t,td,                                   &
@@ -1091,7 +1063,7 @@
 
       ELSE
 
-        write(6,*)                                                      &
+        WRITE(6,*)                                                      &
      &  'No model or pressure levels found, TEMP not considered'
         do_temp = .FALSE.
 
@@ -1103,10 +1075,10 @@
 !
 ! Horizontal interpolation for TEMP stations
 !
-!     Do not use the land sea mask for upper air fields
+!     Do not USE the land sea mask for upper air fields
 !
       mask = .TRUE.
-      call horint_t(modgeo%nlon,modgeo%nlat,nlev_t,                     &
+      CALL horint_t(modgeo%nlon,modgeo%nlat,nlev_t,                     &
      &              fip,ttp,tdp,rhp,uup,vvp,qqp,                        &
      &              fis,mask,                                           &
      &              n_dim_t,n_t,                                        &
@@ -1142,18 +1114,18 @@
 
 !
 !
-       do j=1,n_s
+       DO j=1,n_s
 !
          if( inside_s(j) ) then
 !
             tt_s(j) = t2m_s(j,0)
             td_s(j) = td2m_s(j,0)
             qq_s(j) = q2m_s(j,0)
-            if (rh2m_s(j,0) .gt. 10) then
+            IF (rh2m_s(j,0) .gt. 10) then
                rh_s(j)=err_ind
-            else
+            ELSE
                rh_s(j) = rh2m_s(j,0)*100._jprb
-            endif
+            ENDIF
             ff_s(j) = sqrt( u10m_reg_s(j,0)**2 +                          &
      &                      v10m_reg_s(j,0)**2   )
             zdd     = atan2(u10m_reg_s(j,0),v10m_reg_s(j,0))
@@ -1167,11 +1139,11 @@
             ttp1_s(j) = t2m_s(j,1)
             tdp1_s(j) = td2m_s(j,1)
             qqp1_s(j) = q2m_s(j,1)
-            if (rh2m_s(j,1) .gt. 10) then
+            IF (rh2m_s(j,1) .gt. 10) then
                rhp1_s(j)=err_ind
-            else
+            ELSE
                rhp1_s(j) = rh2m_s(j,1)*100._jprb
-            endif
+            ENDIF
             ffp1_s(j) = sqrt( u10m_reg_s(j,1)**2 +                          &
      &                      v10m_reg_s(j,1)**2   )
             zdd     = atan2(u10m_reg_s(j,1),v10m_reg_s(j,1))
@@ -1184,11 +1156,11 @@
             ttp2_s(j) = t2m_s(j,2)
             tdp2_s(j) = td2m_s(j,2)
             qqp2_s(j) = q2m_s(j,2)
-            if (rh2m_s(j,2) .gt. 10) then
+            IF (rh2m_s(j,2) .gt. 10) then
                rhp2_s(j)=err_ind
-            else
+            ELSE
                rhp2_s(j) = rh2m_s(j,2)*100._jprb
-            endif
+            ENDIF
             ffp2_s(j) = sqrt( u10m_reg_s(j,2)**2 +                          &
      &                      v10m_reg_s(j,2)**2   )
             zdd     = atan2(u10m_reg_s(j,2),v10m_reg_s(j,2))
@@ -1200,9 +1172,9 @@
 !
          end if
 !
-       end do
+       ENDDO
 
-      do j=1,n_s
+      DO j=1,n_s
 !
          if( inside_s(j) ) then
 !
@@ -1215,7 +1187,7 @@
 !
          end if
 !
-      end do
+      ENDDO
 !
 !-------------------------------------------------------------------------------
       IF ( do_temp ) then
@@ -1223,33 +1195,33 @@
 ! rotate TEMP winds and convert to direction and speed
 !
       do_prepare_rotation = .TRUE.
-      rotate_a_field      = .false.
+      rotate_a_field      = .FALSE.
 
       ALLOCATE(rp_lat(1:n_t),rp_lon(1:n_t))
 
       rp_lat = lat_t(1:n_t)
       rp_lon = lon_t(1:n_t)
 
-      do jlev=1,nlev_t
+      DO jlev=1,nlev_t
          CALL rotate_winds(modgeo,temgeo,                               &
      &        uu_t(1:n_t,jlev),vv_t(1:n_t,jlev),                        &
      &        u_reg_t(1:n_t,jlev),v_reg_t(1:n_t,jlev))
-      end do
+      ENDDO
 
       CALL clear_rotation
 !
-      do j=1,n_t
+      DO j=1,n_t
 !
          if( inside_t(j) ) then
 !
-            do jlev=1,nlev_t
+            DO jlev=1,nlev_t
 
-               if (  ABS(fi_t(j,jlev) - err_ind ) < 1.e-6_jprb  .OR.    &
+               IF (  ABS(fi_t(j,jlev) - err_ind ) < 1.e-6_jprb  .OR.    &
      &             ((ABS(fi_t(j,jlev) - err_ind ) > 1.e-6_jprb) .AND.   &
      &              fi_t(j,jlev) < fis_t(j)) ) THEN
 
                    !
-                   ! Do not use pressure levels below
+                   ! Do not USE pressure levels below
                    ! model topography
                    !
 
@@ -1261,15 +1233,15 @@
                    qq_t(j,jlev) = err_ind
                    td_t(j,jlev) = err_ind
 
-               else
+               ELSE
 !
-                  if ( ABS(fi_t(j,jlev) - err_ind ) > 1.e-6_jprb )      &
+                  IF ( ABS(fi_t(j,jlev) - err_ind ) > 1.e-6_jprb )      &
      &            fi_t(j,jlev)   =  fi_t(j,jlev)/gravit
 
-                  if ( ABS(rh_t(j,jlev) - err_ind ) > 1.e-6_jprb )      &
+                  IF ( ABS(rh_t(j,jlev) - err_ind ) > 1.e-6_jprb )      &
      &            rh_t(j,jlev)   =  rh_t(j,jlev)*100._jprb
 
-                  if (  ABS(uu_t(j,jlev) - err_ind ) > 1.e-6_jprb       &
+                  IF (  ABS(uu_t(j,jlev) - err_ind ) > 1.e-6_jprb       &
      &            .and. ABS(vv_t(j,jlev) - err_ind ) > 1.e-6_jprb ) then
 
                   ff_t(j,jlev)   = sqrt( u_reg_t(j,jlev)**2 +           &
@@ -1277,37 +1249,37 @@
                   zdd       = atan2(u_reg_t(j,jlev),v_reg_t(j,jlev))
                   dd_t(j,jlev) = zdd*180._jprb/pi + 180._jprb
 
-                  endif
+                  ENDIF
 
-               endif
+               ENDIF
 !
-            end do
+            ENDDO
 !
          end if
 !
          fis_t(j) = fis_t(j) / gravit
 !
-      end do
+      ENDDO
 
-      endif ! do_temp
+      ENDIF ! do_temp
 !
 !-------------------------------------------------------------------------------
 !
 ! output of extracted data
 !
-      write(cdate,'(i8,i2.2)')                                          &
+      WRITE(cdate,'(i8,i2.2)')                                          &
      &               key%date,                                          &
      &               key%time/100
-      if ( key%endstep > 99 ) then
-       write(cff,'(i3.3)')key%endstep
-      else
-       write(cff,'(i2.2,1x)')key%endstep
-      endif
+      IF ( key%endstep > 99 ) then
+       WRITE(cff,'(i3.3)')key%endstep
+      ELSE
+       WRITE(cff,'(i2.2,1x)')key%endstep
+      ENDIF
 
       filnam = ' '
-      if (lmaxmin ) then
+      IF (lmaxmin ) then
          filnam = 'vups'
-      else
+      ELSE
          filnam = 'vfld'//TRIM(exp)//TRIM(cdate)//TRIM(cff)
       end if
 
@@ -1316,100 +1288,100 @@
 !
 !     Check missing value indicator
 !
-      useful_sv = .false.
-      do j=1,maxsvar
+      useful_sv = .FALSE.
+      DO j=1,maxsvar
         useful_sv(j) =(ANY(ABS(allvar(j,:)-err_ind)>1.e-6_jprb))
-      end do
+      ENDDO
       n_v_useful = count(useful_sv)
       ALLOCATE(wvar(n_v_useful))
 !
       n_s_inside = 0
-      do j=1,n_s
-        if (inside_s(j)) n_s_inside = n_s_inside + 1
-      enddo
+      DO j=1,n_s
+        IF (inside_s(j)) n_s_inside = n_s_inside + 1
+      ENDDO
 
 
       n_t_inside = 0
-      do j=1,n_t
-        if (inside_t(j)) n_t_inside = n_t_inside + 1
-      enddo
+      DO j=1,n_t
+        IF (inside_t(j)) n_t_inside = n_t_inside + 1
+      ENDDO
 !
-      open(16,file=filnam,form='formatted',status='unknown')
+      open(16,file=filnam,form='FORMATted',status='unknown')
 !
-      if (lmaxmin ) then
+      IF (lmaxmin ) then
 
-         write(16,200)n_s_inside,version_flag
-         do j=1,n_s
-            if ( .not. inside_s(j)) cycle
-            write(16,201) stnr_s(j),lat_s(j),lon_s(j),fi_s(j),          &
+         WRITE(16,200)n_s_inside,version_flag
+         DO j=1,n_s
+            IF ( .NOT. inside_s(j)) cycle
+            WRITE(16,201) stnr_s(j),lat_s(j),lon_s(j),fi_s(j),          &
      &         tt_s(j),t2m_up_min(j), t2m_up_max(j),                    &
      &         ff_s(j),w10m_up_min(j), w10m_up_max(j),                  &
      &         rr_s(j),prec_up_min(j), prec_up_max(j)
-         end do
+         ENDDO
 
-      else
+      ELSE
 
-         cformat='(1x,i9.5,2f9.3,f8.1,XXen13.4e2)'
-         write(cformat(21:22),'(I2.2)')n_v_useful
+         cFORMAT='(1x,i9.5,2f9.3,f8.1,XXen13.4e2)'
+         WRITE(cFORMAT(21:22),'(I2.2)')n_v_useful
 
-         write(16,998)n_s_inside,n_t_inside,version_flag
-         write(16,*)n_v_useful
-         do j=1,maxsvar
-           if ( useful_sv(j) ) write(16,*)desc(j),acct(j)
-         enddo
+         WRITE(16,998)n_s_inside,n_t_inside,version_flag
+         WRITE(16,*)n_v_useful
+         DO j=1,maxsvar
+           IF ( useful_sv(j) ) WRITE(16,*)desc(j),acct(j)
+         ENDDO
 
-         do j=1,n_s
+         DO j=1,n_s
 
-           if ( .not. inside_s(j)) cycle
+           IF ( .NOT. inside_s(j)) cycle
 
            kk = 1
-           do k=1,maxsvar
-             if ( useful_sv(k) ) then
+           DO k=1,maxsvar
+             IF ( useful_sv(k) ) then
                wvar(kk) = allvar(k,j)
                kk = kk + 1
-             endif
-           enddo
+             ENDIF
+           ENDDO
 
-           write(16,cformat)stnr_s(j),                                  &
+           WRITE(16,cFORMAT)stnr_s(j),                                  &
      &       lat_s(j),lon_s(j),                                         &
      &       wvar
 
-         end do
+         ENDDO
 !
-         write(16,*)nlev_t
-         write(16,*)8
-         write(16,*)'PP',0
-         write(16,*)'FI',0
-         write(16,*)'TT',0
-         write(16,*)'RH',0
-         write(16,*)'DD',0
-         write(16,*)'FF',0
-         write(16,*)'QQ',0
-         write(16,*)'TD',0
+         WRITE(16,*)nlev_t
+         WRITE(16,*)8
+         WRITE(16,*)'PP',0
+         WRITE(16,*)'FI',0
+         WRITE(16,*)'TT',0
+         WRITE(16,*)'RH',0
+         WRITE(16,*)'DD',0
+         WRITE(16,*)'FF',0
+         WRITE(16,*)'QQ',0
+         WRITE(16,*)'TD',0
 
-         do j=1,n_t
+         DO j=1,n_t
 
-         if ( .not. inside_t(j)) cycle
+         IF ( .NOT. inside_t(j)) cycle
 
-         write(16,1000)stnr_t(j),lat_t(j),lon_t(j),fis_t(j)
-            do jlev=1,nlev_t
-               write(16,1001)pres_t(jlev),fi_t(j,jlev),                 &
+         WRITE(16,1000)stnr_t(j),lat_t(j),lon_t(j),fis_t(j)
+            DO jlev=1,nlev_t
+               WRITE(16,1001)pres_t(jlev),fi_t(j,jlev),                 &
      &                    tt_t(j,jlev),rh_t(j,jlev),                    &
      &                    dd_t(j,jlev),ff_t(j,jlev),                    &
      &                    qq_t(j,jlev),td_t(j,jlev)
-            end do
-         end do
+            ENDDO
+         ENDDO
 
-      endif
+      ENDIF
 !
       close(16)
 !
 
-  200 format(2i4)
-  201 format(1x,i9.5,2F9.3,F8.1,9f6.1)
-  998 format(1x,3i6)
- 1000 format(1x,i9.5,2F9.3,F9.1)
- 1001 format                                                            &
+  200 FORMAT(2i4)
+  201 FORMAT(1x,i9.5,2F9.3,F8.1,9f6.1)
+  998 FORMAT(1x,3i6)
+ 1000 FORMAT(1x,i9.5,2F9.3,F9.1)
+ 1001 FORMAT                                                            &
      &     (1x,f5.0,f7.0,f6.1,f6.1,f5.0,f5.0,en13.3e2,f6.1,5f8.1)
 !
-      end
+      END
