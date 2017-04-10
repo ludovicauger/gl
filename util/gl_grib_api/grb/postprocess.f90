@@ -9,7 +9,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
  !
 
  USE typez,            ONLY: grib_api_key,geometry
- USE konstants,        ONLY: radi,gconv,rd1
+ USE konstants,        ONLY: radi,gconv
  USE glkind,           ONLY: jpim,jprb
  USE grib_api_list,    ONLY: glist,soft_check_key
  USE namelist_control, ONLY: readkey,outgeo,rmisval, &
@@ -182,7 +182,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
         ! Calculate cloud base or cloud top
         !
 
-        CALL cloud_base_top(fid,j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
+        CALL prep_cloud_base_top(fid,j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
 
      CASE('msca')
 
@@ -190,7 +190,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
         ! Calculate mask of significant cloud amount
         !
 
-        CALL cloud_base_top(fid,j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
+        CALL prep_cloud_base_top(fid,j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
 
      CASE('tp','tpsolid')
 

@@ -1,5 +1,6 @@
       subroutine horint_s(nx,ny,mp,                                     &
      &                   pmsl,ntotal,vis,q2m,td2m,                      &
+     &                   cb,lc,n75,                                     &
      &                   t2m,rh2m,u10m,v10m,accprt,                     &
      &                   fis,mask,                                      &
 
@@ -12,6 +13,7 @@
      &                   llat,llon,                                     &
      &                   inside_obs,                                    &
      &                   pmsl_obs,ntotal_obs,vis_obs,q2m_obs,           &
+     &                   cb_obs,lc_obs,n75_obs,                         &
      &                   td2m_obs,t2m_obs,rh2m_obs,                     &
      &                   u10m_obs,v10m_obs,                             &
      &                   accprt_obs,fis_obs,                            &
@@ -56,6 +58,9 @@
      &     w10m(nx,ny),                                                 &
      &   accprt(nx,ny),                                                 &
      &      vis(nx,ny),                                                 &
+     &       cb(nx,ny),                                                 &
+     &       lc(nx,ny),                                                 &
+     &      n75(nx,ny),                                                 &
      &   ntotal(nx,ny),                                                 &
      &   height_s(n_s),                                                 &
      &     gust(nx,ny),                                                 &
@@ -78,6 +83,9 @@
      &       tm_obs(maxobs,0:mp),                                       &
      &   accprt_obs(maxobs),                                            &
      &      vis_obs(maxobs),                                            &
+     &       cb_obs(maxobs),                                            &
+     &       lc_obs(maxobs),                                            &
+     &      n75_obs(maxobs),                                            &
      &   ntotal_obs(maxobs),                                            &
 
      &   t2m_up_max(maxobs),                                            &
@@ -133,10 +141,12 @@
 !     Setup bi linear interpolation
       CALL setup_weights(1,obsgeo,modgeo,mask)
 
-!     Setup MIN/MAX scanning
-      sr = search_radius
-      ltrunk_search = .false.
-      CALL setup_weights(-2,obsgeo,modgeo,mask)
+      if ( search_radius > 0 ) then
+       ! Setup MIN/MAX scanning
+       sr = search_radius
+       ltrunk_search = .false.
+       CALL setup_weights(-2,obsgeo,modgeo,mask)
+      endif
 
 !     MostRepresentativeGridPoint interpolation
       IF ( lmrgp )                                                      &
@@ -212,6 +222,18 @@
      &     nobs,1,ntotal_obs(1:nobs))
 
       CALL interpolate(order,                                           &
+     &     modgeo%nlon,modgeo%nlat,cb,                                  &
+     &     nobs,1,cb_obs(1:nobs))
+
+      CALL interpolate(order,                                           &
+     &     modgeo%nlon,modgeo%nlat,lc,                                  &
+     &     nobs,1,lc_obs(1:nobs))
+
+      CALL interpolate(order,                                           &
+     &     modgeo%nlon,modgeo%nlat,n75,                                 &
+     &     nobs,1,n75_obs(1:nobs))
+
+      CALL interpolate(order,                                           &
      &     modgeo%nlon,modgeo%nlat,vis,                                 &
      &     nobs,1,vis_obs(1:nobs))
 
@@ -233,31 +255,35 @@
 
 !     MIN/MAX scanning
 
-      search_type = 'MAX'
-      CALL interpolate(-2,                                              &
+      IF ( search_radius > 0 ) THEN
+
+       search_type = 'MAX'
+       CALL interpolate(-2,                                              &
      &     modgeo%nlon,modgeo%nlat,t2m(:,:,0),                                 &
      &     nobs,1,t2m_up_max(1:nobs))
 
-      CALL interpolate(-2,                                              &
+       CALL interpolate(-2,                                              &
      &     modgeo%nlon,modgeo%nlat,w10m,                                &
      &     nobs,1,w10m_up_max(1:nobs))
 
-      CALL interpolate(-2,                                              &
+       CALL interpolate(-2,                                              &
      &     modgeo%nlon,modgeo%nlat,accprt,                              &
      &     nobs,1,prec_up_max(1:nobs))
 
-      search_type = 'MIN'
-      CALL interpolate(-2,                                              &
+       search_type = 'MIN'
+       CALL interpolate(-2,                                              &
      &     modgeo%nlon,modgeo%nlat,t2m,                                 &
      &     nobs,1,t2m_up_min(1:nobs))
 
-      CALL interpolate(-2,                                              &
+       CALL interpolate(-2,                                              &
      &     modgeo%nlon,modgeo%nlat,w10m,                                &
      &     nobs,1,w10m_up_min(1:nobs))
 
-      CALL interpolate(-2,                                              &
+       CALL interpolate(-2,                                              &
      &     modgeo%nlon,modgeo%nlat,accprt,                              &
      &     nobs,1,prec_up_min(1:nobs))
+
+      ENDIF
 
       inside_obs = .FALSE.
       inside_obs(1:nobs) = ( inside_0(:,1) .AND. inside_1(:,1) )

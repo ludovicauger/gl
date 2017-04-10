@@ -1,0 +1,116 @@
+SUBROUTINE prep_pressure(fid,nreadkey,allfld)
+ 
+ !
+ ! Extract 3D pressure and store it for later usage
+ ! 
+ ! Ulf Andrae, SMHI, June 2016
+ !
+
+ USE glkind,           ONLY: jpim,jprb
+ USE typez,            ONLY: grib_api_key
+ USE konstants,        ONLY: ps,pfull,phalf,zz,zt
+ USE grib_api_list,    ONLY: glist,soft_check_key
+ USE namelist_control, ONLY: readkey,outgeo
+
+ IMPLICIT NONE
+
+ ! Input
+
+ INTEGER(KIND=jpim), INTENT(IN   ) :: fid,nreadkey
+ REAL(KIND=jprb),    INTENT(INOUT) :: allfld(outgeo%nlon,outgeo%nlat,nreadkey)
+
+ ! Local variables
+
+ INTEGER(KIND=jpim) :: i
+ REAL(KIND=jprb) :: t(outgeo%nlon,outgeo%nlat,outgeo%nlev)
+ 
+ TYPE(grib_api_key) :: key
+ 
+ !------------------------------------------------------------------------------
+ !        
+ ! Loop over all postprocessing variables.
+ ! I.e. the ones that have been defined in the pppkey.
+ ! Restore the old nreadkey for usage further down
+ !
+ ALLOCATE(ps(outgeo%nlon,outgeo%nlat))
+
+ key%shortname = 'ps'
+ key%level     = 000
+ key%levtype   = 'heightAboveGround'
+ CALL soft_check_key(key,readkey,nreadkey)
+ IF ( key%pos == -1 ) THEN
+   WRITE(6,*)'Could not find PS'
+   CALL abort
+ ENDIF
+
+ ps(:,:) = allfld(:,:,key%pos)
+ IF ( MAXVAL(ps) < 100._jprb ) ps = EXP(ps)
+
+
+ ! Prepare pressure on model levels
+
+ IF ( outgeo%nlev > 0 ) THEN
+  IF ( .NOT. ALLOCATED(pfull) ) THEN
+
+   ALLOCATE(pfull(outgeo%nlon,outgeo%nlat,outgeo%nlev))
+   DO i=1,outgeo%nlev
+    pfull(:,:,i) = glist(fid)%afull(i) + glist(fid)%bfull(i) * ps(:,:)
+   ENDDO
+
+  ENDIF
+  IF ( .NOT. ALLOCATED(phalf) ) THEN
+
+   ALLOCATE(phalf(outgeo%nlon,outgeo%nlat,outgeo%nlev+1))
+   phalf(:,:,outgeo%nlev+1) = ps(:,:)
+   DO i=1,outgeo%nlev
+    phalf(:,:,i) = glist(fid)%ahalf(i) + glist(fid)%bhalf(i) * ps(:,:)
+   ENDDO
+
+  ENDIF
+
+  IF ( .NOT. ALLOCATED(zz) ) THEN
+
+   ALLOCATE(zz(outgeo%nlon,outgeo%nlat,outgeo%nlev), &
+            zt(outgeo%nlev,outgeo%nlon,outgeo%nlat))
+
+   key%shortname = 't'
+   key%levtype   = 'hybrid'
+   key%tri       = 000
+   key%faname    = '#'
+
+   DO i=1,outgeo%nlev
+
+    key%level = i
+
+    CALL soft_check_key(key,readkey,nreadkey)
+    t(:,:,i) = allfld(:,:,key%pos)
+
+   ENDDO
+
+   i = outgeo%nlev
+
+   CALL thicky(outgeo%nlon,outgeo%nlat, &
+         ps,t(:,:,i),   &
+         pfull(:,:,i),t(:,:,i), &
+         zz(:,:,i))
+
+         zt(i,:,:) = zz(:,:,i)
+
+   DO i = outgeo%nlev-1,1,-1
+
+       CALL thicky(outgeo%nlon,outgeo%nlat, &
+            pfull(:,:,i+1),t(:,:,i+1),    &
+            pfull(:,:,i),t(:,:,i),zz(:,:,i))
+
+       zt(i,:,:) = zz(:,:,i) + zt(i+1,:,:)
+       zz(:,:,i) = zz(:,:,i) + zz(:,:,i+1) 
+          
+   ENDDO
+
+  ENDIF
+
+ ENDIF
+
+ RETURN
+
+ END SUBROUTINE prep_pressure

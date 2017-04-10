@@ -17,39 +17,39 @@
 !     fort.11    md-file from postprocessing
 !
 !
-      USE glkind, only: jpim,jprb
-      USE konstants,        only : pi,gravit,tlapse,refpres,            &
+      USE glkind, ONLY: jpim,jprb
+      USE konstants,        ONLY : pi,gravit,tlapse,refpres,            &
      &                             ini_constants
-      USE typez,            only : geometry,grib_api_key
-      USE rotations,        only : rotate_winds,do_prepare_rotation,    &
+      USE typez,            ONLY : geometry,grib_api_key
+      USE rotations,        ONLY : rotate_winds,do_prepare_rotation,    &
      &                             rotate_a_field,rp_lat,rp_lon,        &
      &                             clear_rotation
-      USE grib_api_list,    only : glist,lgribprint,clear_grib_api_head
-      USE namelist_control, only : printlev,polster_projlat,            &
+      USE grib_api_list,    ONLY : glist,lgribprint,clear_grib_api_head
+      USE namelist_control, ONLY : printlev,polster_projlat,            &
      &                             input_FORMAT,                        &
      &                             rmisval
 #ifdef ALADIN
-      USE spectral,         only : clear_spectral
+      USE spectral,         ONLY : clear_spectral
 #endif
 
-      implicit none
+      IMPLICIT NONE
 
-      REAL(kind=jprb),    parameter :: err_ind = -99._jprb
-      INTEGER(kind=jpim), parameter :: version_flag = 4
-      INTEGER(kind=jpim), parameter :: maxsvar      = 32
-      INTEGER(kind=jpim), parameter :: n_dim_s      = 20000
-      INTEGER(kind=jpim), parameter :: n_dim_t      = 2000
-      INTEGER(kind=jpim), parameter :: maxpatch     = 2
+      REAL(KIND=jprb),    PARAMETER :: err_ind = -99._jprb
+      INTEGER(KIND=jpim), PARAMETER :: version_flag = 4
+      INTEGER(KIND=jpim), PARAMETER :: maxsvar      = 35
+      INTEGER(KIND=jpim), PARAMETER :: n_dim_s      = 20000
+      INTEGER(KIND=jpim), PARAMETER :: n_dim_t      = 2000
+      INTEGER(KIND=jpim), PARAMETER :: maxpatch     = 2
 
       logical :: useful_sv(maxsvar)
 
-      REAL(kind=jprb), allocatable :: wvar(:)
+      REAL(KIND=jprb), allocatable :: wvar(:)
 
       CHARACTER(len=6)   :: desc(maxsvar)
-      INTEGER(kind=jpim) :: acct(maxsvar)
-      CHARACTER(len=40 ) :: cFORMAT
+      INTEGER(KIND=jpim) :: acct(maxsvar)
+      CHARACTER(len=40 ) :: cformat
 
-      REAL(kind=jprb), allocatable ::                                   &
+      REAL(KIND=jprb), allocatable ::                                   &
      &      fis(:,:),                                                   &
      &       ps(:,:),                                                   &
      &       ts(:,:),                                                   &
@@ -65,6 +65,9 @@
      &   accprt(:,:),                                                   &
      &     pmsl(:,:),                                                   &
      &   ntotal(:,:),                                                   &
+     &       lc(:,:),                                                   &
+     &       cb(:,:),                                                   &
+     &      n75(:,:),                                                   &
      &      vis(:,:),                                                   &
      &       qs(:,:),                                                   &
      &       sn(:,:),                                                   &
@@ -81,29 +84,29 @@
      &       ph(:,:,:),                                                 &
      &       pf(:,:,:)
 !
-      REAL(kind=jprb), allocatable :: afull(:),bfull(:),                &
+      REAL(KIND=jprb), allocatable :: afull(:),bfull(:),                &
      &                     ahalf(:),bhalf(:)
 !
-      INTEGER(kind=jpim) :: lunarc, lunin=9, lun,gid
+      INTEGER(KIND=jpim) :: lunarc, lunin=9, lun,gid
       logical lhave_rh,lfile, lmaxmin
 !
-      INTEGER(kind=jpim) n_s,n_s_inside,n_v_useful,i
-      INTEGER(kind=jpim)     stnr_s(n_dim_s)
-      REAL(kind=jprb)         lat_s(n_dim_s),                           &
+      INTEGER(KIND=jpim) n_s,n_s_inside,n_v_useful,i
+      INTEGER(KIND=jpim)     stnr_s(n_dim_s)
+      REAL(KIND=jprb)         lat_s(n_dim_s),                           &
      &             lon_s(n_dim_s),                                      &
      &          height_s(n_dim_s)
       logical   inside_s(n_dim_s)
 !
-      INTEGER(kind=jpim) n_t,n_t_inside
+      INTEGER(KIND=jpim) n_t,n_t_inside
       CHARACTER(len=20) nam_t(n_dim_t)
-      INTEGER(kind=jpim)     stnr_t(n_dim_t)
-      REAL(kind=jprb)         lat_t(n_dim_t),                           &
+      INTEGER(KIND=jpim)     stnr_t(n_dim_t)
+      REAL(KIND=jprb)         lat_t(n_dim_t),                           &
      &             lon_t(n_dim_t)
       logical   inside_t(n_dim_t)
 !
-      REAL(kind=jprb), target :: allvar(maxsvar,n_dim_s)
+      REAL(KIND=jprb), target :: allvar(maxsvar,n_dim_s)
 
-      REAL(kind=jprb), pointer ::                                       &
+      REAL(KIND=jprb), pointer ::                                       &
      &         nn_s(:),                                                 &
      &         dd_s(:),ddp1_s(:),ddp2_s(:),                             &
      &         ff_s(:),ffp1_s(:),ffp2_s(:),                             &
@@ -119,13 +122,16 @@
      &         gu_s(:),                                                 &
      &         g6_s(:),                                                 &
      &         wx_s(:),                                                 &
+     &         cb_s(:),                                                 &
+     &         lc_s(:),                                                 &
+     &         n75_s(:),                                                &
      &         vis_s(:)
 !
 !
-      INTEGER(kind=jpim), parameter :: nlev_t_max = 15
+      INTEGER(KIND=jpim), PARAMETER :: nlev_t_max = 15
 
 !
-      REAL(kind=jprb), ALLOCATABLE ::                                   &
+      REAL(KIND=jprb), ALLOCATABLE ::                                   &
      &     fip(:,:,:),                                                  &
      &     ttp(:,:,:),                                                  &
      &     tdp(:,:,:),                                                  &
@@ -146,7 +152,7 @@
      &  v_reg_t(:,:),                                                   &
      &    fis_t(:)
 !
-      REAL(kind=jprb)     pmsl_s(n_dim_s),                              &
+      REAL(KIND=jprb)     pmsl_s(n_dim_s),                              &
      &          t2m_s(n_dim_s,0:maxpatch),                              &
      &         td2m_s(n_dim_s,0:maxpatch),                              &
      &          q2m_s(n_dim_s,0:maxpatch),                              &
@@ -167,12 +173,12 @@
      &     t2m_up_min(n_dim_s)
 !
 
-      INTEGER(kind=jpim) j,jlev,k,kk,nlev_first,nfile
+      INTEGER(KIND=jpim) j,jlev,k,kk,nlev_first,nfile
 !
       CHARACTER(len=100) :: filnam
       CHARACTER(len=7) :: filex
 !
-      REAL(kind=jprb) zdd
+      REAL(KIND=jprb) zdd
 
       LOGICAL, ALLOCATABLE :: mask(:,:)
       LOGICAL :: found_any_plev = .FALSE.
@@ -201,8 +207,8 @@
       CHARACTER(LEN=10)  :: cdate = 'YYYYMMDDHH'
       CHARACTER(LEN=20)  :: fldname = 'fldextr.dat'
       CHARACTER(LEN=3)   :: cff     = ''
-      REAL(kind=jprb)               :: pres_t(nlev_t_max)
-      REAL(kind=jprb)               :: land_limit
+      REAL(KIND=jprb)               :: pres_t(nlev_t_max)
+      REAL(KIND=jprb)               :: land_limit
       INTEGER(KIND=jpim)            :: nlev_t
       INTEGER(KIND=jpim)            :: toplev
       INTEGER(KIND=jpim)            :: model
@@ -454,6 +460,9 @@
      &     pmsl(modgeo%nlon,modgeo%nlat),                               &
      &   ntotal(modgeo%nlon,modgeo%nlat),                               &
      &      vis(modgeo%nlon,modgeo%nlat),                               &
+     &      n75(modgeo%nlon,modgeo%nlat),                               &
+     &       cb(modgeo%nlon,modgeo%nlat),                               &
+     &       lc(modgeo%nlon,modgeo%nlat),                               &
      &       qs(modgeo%nlon,modgeo%nlat),                               &
      &       sn(modgeo%nlon,modgeo%nlat),                               &
      &     gust(modgeo%nlon,modgeo%nlat),                               &
@@ -473,6 +482,9 @@
       td2m = err_ind
        fis = err_ind
        vis = err_ind
+       n75 = err_ind
+        cb = err_ind
+        lc = err_ind
         rh = err_ind
          q = err_ind
          t = err_ind
@@ -507,6 +519,7 @@
      &            t2m,rh2m,u10m,v10m,gus6,accprt,                       &
      &            vis,tmin,tmax,pmsl,                                   &
      &            ntotal,mask,land_limit,                               &
+     &            lc,cb,n75,                                            & 
      &            fip,ttp,qqp,rhp,uup,vvp,                              &
      &            pres_t(1:nlev_t),nlev_t,                              &
      &            key,                                                  &
@@ -531,6 +544,7 @@
      &                   gust,                                          &
      &                   gus6,wmax,                                     &
      &                   mask,land_limit,                               &
+     &                   lc,cb,n75,                                     & 
      &                   t,q,u,v,                                       &
      &                   fip,ttp,qqp,rhp,uup,vvp,                       &
      &                   pres_t(1:nlev_t),nlev_t,                       &
@@ -742,6 +756,21 @@
       acct(j) = 0
 
       j=j+1
+      n75_s => allvar(j,:)
+      desc(j) = 'N75'
+      acct(j) = 0
+
+      j=j+1
+      cb_s => allvar(j,:)
+      desc(j) = 'CH'
+      acct(j) = 0
+
+      j=j+1
+      lc_s => allvar(j,:)
+      desc(j) = 'LC'
+      acct(j) = 0
+
+      j=j+1
       td_s => allvar(j,:)
       desc(j) = 'TD'
       acct(j) = 0
@@ -851,7 +880,6 @@
       desc(j) = 'TNP2'
       acct(j) = 0
 
-
       IF ( j > maxsvar ) CALL abort
 
       t2m_up_max = err_ind
@@ -861,6 +889,15 @@
       prec_up_max = err_ind
       prec_up_min = err_ind
 
+      if (lmaxmin ) then
+        t2m_up_max = err_ind
+        t2m_up_min = err_ind
+        w10m_up_max = err_ind
+        w10m_up_min = err_ind
+        prec_up_max = err_ind
+        prec_up_min = err_ind
+      endif
+
       pmsl_s   = err_ind
       ntotal_s = err_ind
       q2m_s    = err_ind
@@ -869,8 +906,6 @@
       rh2m_s   = err_ind
       u10m_s   = err_ind
       v10m_s   = err_ind
-
-!
 
 !
       ALLOCATE(fis_t(n_dim_t),                                          &
@@ -962,15 +997,18 @@
 !
 ! horizontal interpolation for SYNOP stations
 !
-      t2m_up_max  = err_ind
-      t2m_up_min  = err_ind
-      w10m_up_max = err_ind
-      w10m_up_min = err_ind
-      prec_up_max = err_ind
-      prec_up_min = err_ind
+      if ( search_radius > 0 ) then
+       t2m_up_max  = err_ind
+       t2m_up_min  = err_ind
+       w10m_up_max = err_ind
+       w10m_up_min = err_ind
+       prec_up_max = err_ind
+       prec_up_min = err_ind
+      endif
 
       CALL horint_s(modgeo%nlon,modgeo%nlat,maxpatch,                   &
      &              pmsl,ntotal,vis,q2m,td2m,                           &
+     &              cb,lc,n75,                                          &
      &              t2m,rh2m,u10m,v10m,accprt,                          &
      &              fis,mask,                                           &
      &              tmin,tmax,                                          &
@@ -978,8 +1016,9 @@
      &              n_dim_s,n_s,                                        &
      &              lat_s,lon_s,                                        &
      &              inside_s,                                           &
-     &              pmsl_s,ntotal_s,vis_s,q2m_s,td2m_s,                 &
-     &              t2m_s,rh2m_s,u10m_s,v10m_s,                         &
+     &              pmsl_s,ntotal_s,vis_s,q2m_s,                        &
+     &              cb_s,lc_s,n75_s,                                    &
+     &              td2m_s,t2m_s,rh2m_s,u10m_s,v10m_s,                  &
      &              accprt_s,fi_s,                                      &
      &              txp_s,tmp_s,gu_s,g6_s,wx_s,                         &
      &              t2m_up_max, t2m_up_min,                             &
@@ -997,22 +1036,23 @@
 !     T2M_corr=10+(400-500)*(-0.0065)=10+0.6=10.6
       IF ( lhcorr ) THEN
         DO i=0,maxpatch
-        DO j=1,n_s
+         DO j=1,n_s
           IF( inside_s(j) .AND. ntotal_s(j) .ge. 0._jprb ) THEN
               t2m_s(j,i)=t2m_s(j,i)+                                        &
      &        ((height_s(j)-(fi_s(j)/gravit))*(-tlapse))
           ENDIF
+         ENDDO
         ENDDO
-        ENDDO
-        i = 0
-        DO j=1,n_s
+        if (lmaxmin ) then
+         DO j=1,n_s
           IF( inside_s(j) .AND. ntotal_s(j) .ge. 0._jprb ) THEN
               t2m_up_max(j)=t2m_up_max(j)+                              &
      &        ((height_s(j)-(fi_s(j)/gravit))*(-tlapse))
               t2m_up_min(j)=t2m_up_min(j)+                              &
      &        ((height_s(j)-(fi_s(j)/gravit))*(-tlapse))
           ENDIF
-        ENDDO
+         ENDDO
+        ENDIF
       ENDIF
 
       do_temp = .TRUE.
@@ -1178,6 +1218,9 @@
 !
          if( inside_s(j) ) then
 !
+            IF ( lc_s(j) .ge. 0._jprb )                             &
+     &      lc_s(j) = float(nint(lc_s(j)*8._jprb))
+
             IF ( ntotal_s(j) .ge. 0._jprb )                             &
      &      nn_s(j) = float(nint(ntotal_s(j)*8._jprb))
 
@@ -1321,8 +1364,8 @@
 
       ELSE
 
-         cFORMAT='(1x,i9.5,2f9.3,f8.1,XXen13.4e2)'
-         WRITE(cFORMAT(21:22),'(I2.2)')n_v_useful
+         cformat='(1x,i9.5,2f9.3,f8.1,XXen13.4e2)'
+         WRITE(cformat(21:22),'(I2.2)')n_v_useful
 
          WRITE(16,998)n_s_inside,n_t_inside,version_flag
          WRITE(16,*)n_v_useful
@@ -1342,7 +1385,7 @@
              ENDIF
            ENDDO
 
-           WRITE(16,cFORMAT)stnr_s(j),                                  &
+           WRITE(16,cformat)stnr_s(j),                                  &
      &       lat_s(j),lon_s(j),                                         &
      &       wvar
 

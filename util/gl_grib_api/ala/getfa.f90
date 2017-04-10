@@ -1,8 +1,9 @@
- SUBROUTINE GETFA(NLEV,NX,NY,mp, &
-     &                 fis,PS,T,Q,u,v,ts, &
+ SUBROUTINE GETFA(nlev,nx,ny,mp, &
+                       fis,PS,T,Q,u,v,ts, &
      &                 t2m,rh2m,u10m,v10m,gus6,accprt, &
      &                 vis,tmin,tmax,mslp, &
      &                 ntotal,mask,land_limit, &
+     &                 lc,cb,n75, &
      &                 fip,tp,qp,rhp,up,vp, &
      &                 pres_t,nlev_t, &
      &                 key, &
@@ -25,6 +26,7 @@
       USE namelist_control, ONLY: input_format,rmisval
       USE fa_and_grib,      ONLY : fill_grib_info
       USE grib_api
+      USE konstants, ONLY : zz,pfull
 
       IMPLICIT NONE
 !
@@ -45,13 +47,17 @@
      &  accprt(nx,ny),     accprc(nx,ny), &
      &    gus6(nx,ny), &
      &     vis(nx,ny), &
+     &     cb(nx,ny), &
+     &    n75(nx,ny), &
      &  pf(nx,ny)
      REAL(KIND=jprb), TARGET :: &
      &      ts(nx,ny), ntotal(nx,ny),&
-     &     fis(nx,ny),         PS(NX,NY), &
+     &     fis(nx,ny),         PS(nx,ny), &
      &    mslp(nx,ny), &
-     &       T(NX,NY,NLEV),     Q(NX,NY,NLEV), &
-     &       u(NX,NY,NLEV),     v(NX,NY,NLEV), &
+     &     lc(nx,ny), &
+     &     tcc(nx,ny,NLEV), &
+     &       T(nx,ny,NLEV),     Q(nx,ny,NLEV), &
+     &       u(nx,ny,NLEV),     v(nx,ny,NLEV), &
      &     t2m(nx,ny,0:mp),        rh2m(nx,ny,0:mp), &
      &    u10m(nx,ny,0:mp),        v10m(nx,ny,0:mp), &
      &    tmin(nx,ny,0:mp),        tmax(nx,ny,0:mp), &
@@ -80,11 +86,12 @@
 
       LOGICAL :: mask(nx,ny),found_lsm
 
-      INTEGER, SAVE :: ivisibility
+      INTEGER, SAVE :: ivisibility,icb,in75
       LOGICAL, SAVE :: rotate_winds
 
       TYPE(grib_api_key ) :: key,windkey(2),orgkey
       TYPE(geometry), POINTER :: geo => NULL()
+      TYPE(geometry) :: cbgeo
 
       CHARACTER(LEN=12) :: &
       chydro(5) = (/'LIQUID_WATER','SOLID_WATER ','RAIN        ','SNOW        ','GRAUPEL     '/)
@@ -106,6 +113,8 @@
         rotate_winds=.TRUE.
       ENDIF
 !
+
+      n75 = err_ind
       key%tri = 0
       orgkey = key
       geo => glist(fid)%geo
@@ -213,6 +222,7 @@
           CALL aread(fid,geo%nlon,geo%nlat,key,fldwrk)
           CALL print_grib_api_key('Found:',key)
           fpoint = fldwrk(1:nx,1:ny)
+          CALL print_grib_api_key('Found:',key)
        ENDIF
        found_any_plev = ( found_any_plev .OR. ( key%pos /= -1 ) )
 
@@ -233,7 +243,7 @@
 
         key%level = ilev
         WRITE(plev(1:4),'(A1,I3.3)')'S',ilev
-        DO ipar=1,4
+        DO ipar=1,5
 
          SELECT CASE(ipar)
           CASE(1)
@@ -248,6 +258,9 @@
           CASE(4)
            key%faname    = plev(1:4)//'WIND.V.PHYS'
            fpoint => v(:,:,ilev)
+          CASE(5)
+           key%faname    = plev(1:4)//'CLOUD_FRACTI'
+           fpoint => tcc(:,:,ilev)
          END SELECT
 
          CALL fill_grib_info(gid,key)
@@ -275,6 +288,8 @@
 
     IF ( nfile == 1 ) THEN
       ivisibility = -1
+      icb  = -1
+      in75 = -1
       ALLOCATE(hydro(nx,ny,5))
       hydro = err_ind
     ENDIF
@@ -325,6 +340,12 @@
      &    ALL(ps(:,:)       -err_ind>1.e-6)      .AND. &
      &    ALL(t(:,:,nlev)   -err_ind>1.e-6)) &
      &    ivisibility = 0
+    ENDIF
+    IF (ALL( ps(:,:)     -err_ind>1.e-6)      .AND. &
+     &  ALL(tcc(:,:,:)   -err_ind>1.e-6)      .AND. &
+     &  ALL(  t(:,:,:)   -err_ind>1.e-6)) THEN
+        icb = 0
+        in75 = 0
     ENDIF
 
     !
@@ -520,7 +541,7 @@
 
     ! Some surface fields
 
-    DO ipar=1,4
+    DO ipar=1,5
 
      SELECT CASE(ipar)
       CASE(1)
@@ -533,10 +554,16 @@
        key%faname='CLSMINI.TEMPERAT'
        fpoint => tmin(:,:,0)
        key%tri = 2
+       key%tri = 2
       CASE(4)
        key%faname='CLSMAXI.TEMPERAT'
        fpoint => tmax(:,:,0)
        key%tri = 2
+       key%tri = 2
+      CASE(5)
+       key%faname='SURFNEBUL.BASSE'
+       fpoint => lc
+       key%tri = 0
      END SELECT
 
      IF ( ANY ( ABS (fpoint(:,:) - err_ind) < 1.e-6_jprb)) THEN
@@ -640,6 +667,69 @@
      ENDDO
 
 
+!
+!*   Calculate cloud base if possible
+!
+ 
+     IF ( icb == 0 .AND. in75 == 0 .AND. .NOT. ALLOCATED(zz) ) THEN
+
+        cbgeo = geo
+        cbgeo%nlon = nx
+        cbgeo%nlat = ny
+        ALLOCATE(pfull(cbgeo%nlon,cbgeo%nlat,cbgeo%nlev))
+        DO i=1,cbgeo%nlev
+         pfull(:,:,i) = afull(i) + bfull(i) * ps(:,:)
+        ENDDO
+
+        ALLOCATE(zz(cbgeo%nlon,cbgeo%nlat,cbgeo%nlev))
+
+        i = cbgeo%nlev
+
+        CALL thicky(cbgeo%nlon,cbgeo%nlat, &
+         ps,t(:,:,i),   &
+         pfull(:,:,i),t(:,:,i), &
+         zz(:,:,i))
+
+        DO i = cbgeo%nlev-1,1,-1
+
+         CALL thicky(cbgeo%nlon,cbgeo%nlat, &
+            pfull(:,:,i+1),t(:,:,i+1),    &
+            pfull(:,:,i),t(:,:,i),zz(:,:,i))
+
+         zz(:,:,i) = zz(:,:,i) + zz(:,:,i+1) 
+          
+        ENDDO
+
+     ENDIF
+
+     IF ( icb == 0 .AND. &
+     &     ANY ( ABS ( cb(:,:) - err_ind) < 1.e-6_jprb)) THEN
+
+        
+        cbgeo = geo
+        cbgeo%nlon = nx
+        cbgeo%nlat = ny
+        CALL cloud_base_top(cbgeo,tcc,'cb',3,cb)
+        icb = 1
+
+        WRITE(6,*)'Cloud base calculated', MINVAL(cb),MAXVAL(cb)
+
+
+      ENDIF
+      IF ( in75 == 0 .AND. &
+     &     ANY ( ABS ( n75(:,:) - err_ind) < 1.e-6_jprb)) THEN
+
+        cbgeo = geo
+        cbgeo%nlon = nx
+        cbgeo%nlat = ny
+        CALL cloud_base_top(cbgeo,tcc,'n75',0,n75)
+
+        WRITE(6,*)'Automatic station cloud amount calculated', MINVAL(n75),MAXVAL(n75)
+
+
+     ENDIF
+
+!
 !   Mix T2M and T2M patch 1 if available
 !
 
@@ -686,6 +776,9 @@
 !
       DEALLOCATE(fldwrk)
       DEALLOCATE(fldwrk1)
+      IF ( icb == 0 .AND. in75 == 0 .AND. ALLOCATED(zz) ) THEN
+         DEALLOCATE(zz,pfull)
+      ENDIF
 
       fpoint => NULL()
       ppoint => NULL()
