@@ -115,6 +115,8 @@
 !
 
       n75 = err_ind
+      tcc = err_ind
+
       key%tri = 0
       orgkey = key
       geo => glist(fid)%geo
