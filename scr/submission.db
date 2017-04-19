@@ -107,7 +107,7 @@ if ( $ENV{SIMULATION_TYPE} eq 'climate' ) {
     $LL=`export DTG=$dtg ; Update_LL 2>&1`;
   }
 } else {
-  $LL = qx( HH2LL.pl $HH $ensmbr );
+  $LL = qx( DTG=$dtg; HH2LL.pl $HH $ensmbr );
 }
 chomp $LL;
 
