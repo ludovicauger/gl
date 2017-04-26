@@ -1218,7 +1218,10 @@
 !
          if( inside_s(j) ) then
 !
-            IF ( lc_s(j) .ge. 0._jprb )                             &
+            IF ( n75_s(j) .ge. 0._jprb )                                &
+     &      n75_s(j) = float(nint(n75_s(j)*8._jprb))
+
+            IF ( lc_s(j) .ge. 0._jprb )                                 &
      &      lc_s(j) = float(nint(lc_s(j)*8._jprb))
 
             IF ( ntotal_s(j) .ge. 0._jprb )                             &
