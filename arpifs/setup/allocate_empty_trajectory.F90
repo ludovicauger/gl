@@ -1,4 +1,4 @@
-SUBROUTINE ALLOCATE_EMPTY_TRAJECTORY(YDDIM,YDRIP)
+SUBROUTINE ALLOCATE_EMPTY_TRAJECTORY(YDDIM)
 
 !    Purpose:
 !    --------
@@ -17,7 +17,7 @@ USE YOMDIM  , ONLY : TDIM
 USE PARKIND1, ONLY : JPIM, JPRB
 USE YOMHOOK,  ONLY : LHOOK, DR_HOOK
 
-USE YOMRIP,   ONLY : TRIP
+USE YOMRIP,   ONLY : YRRIP
 USE YOMTRAJ,  ONLY : TRAJEC, MSTEPTRAJW, MSTEPTRAJR
 
 ! ----------------------------------------------------------------------------
@@ -25,7 +25,6 @@ USE YOMTRAJ,  ONLY : TRAJEC, MSTEPTRAJW, MSTEPTRAJR
 IMPLICIT NONE
 
 TYPE(TDIM) , INTENT(IN) :: YDDIM
-TYPE(TRIP)  ,INTENT(INOUT):: YDRIP
 
 INTEGER(KIND=JPIM) :: JT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -33,7 +32,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! ----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ALLOCATE_EMPTY_TRAJECTORY',0,ZHOOK_HANDLE)
 ASSOCIATE(NGPBLKS=>YDDIM%NGPBLKS, &
- & NSTART=>YDRIP%NSTART, NSTOP=>YDRIP%NSTOP)
+ & NSTART=>YRRIP%NSTART, NSTOP=>YRRIP%NSTOP)
 ! ----------------------------------------------------------------------------
 
 ! Allocate trajectory timers and initialize them

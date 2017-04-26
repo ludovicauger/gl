@@ -1,4 +1,4 @@
-SUBROUTINE SURF_IDEAL_FLUX(YDRIP,YDPHY0,YDPHYDS,LDAROME,KIDIA, KFDIA, KLON, PZ, PRHOA, PSFORC, &
+SUBROUTINE SURF_IDEAL_FLUX(LDAROME,KIDIA, KFDIA, KLON, PZ, PRHOA, PSFORC, &
           &       PTN,PTS, PLSM, PQS, PU, PV, PTHETAS, PSFTH, PSFTQ, PSFU, PSFV)
 
 !     ------------------------------------------------------------------
@@ -16,30 +16,27 @@ SUBROUTINE SURF_IDEAL_FLUX(YDRIP,YDPHY0,YDPHYDS,LDAROME,KIDIA, KFDIA, KLON, PZ, 
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
-USE YOMRIP   , ONLY : TRIP
+USE YOMRIP   , ONLY : YRRIP
 USE YOMLSFORC, ONLY : NT_SH_ADV_TIME,NSH_FORC_DEB,NSH_FORC_NUM, &
                     & NT_LH_ADV_TIME,NLH_FORC_DEB,NLH_FORC_NUM, &
                     & RZ0_FORC, &
                     & NT_US_ADV_TIME,NUS_FORC_DEB, NUS_FORC_NUM, &
                     & NT_TS_ADV_TIME,NTS_FORC_DEB, NTS_FORC_NUM, &
                     & LMUSCLFA,NMUSCLFA
-USE YOMPHYDS , ONLY : TPHYDS
+USE YOMPHYDS , ONLY : YRPHYDS
 
 USE YOMCST   , ONLY : RG, RD, RV, RPI, RCPD, RLVTT, RALPD, RALPS, RALPW, &
  &          RBETD, RBETS, RBETW, RCPV, RCS, RCW, RETV, RGAMD, RGAMS, RGAMW, &
  &          RLSTT, RTT
-USE YOMPHY0   ,ONLY : TPHY0
+USE YOMPHY0   ,ONLY : YRPHY0
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
-TYPE(TPHY0)       ,INTENT(INOUT) :: YDPHY0
-TYPE(TPHYDS)      ,INTENT(INOUT) :: YDPHYDS
-TYPE(TRIP)        ,INTENT(INOUT) :: YDRIP
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSFORC(KLON,YDPHYDS%NSFORC)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSFORC(KLON,YRPHYDS%NSFORC)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRHOA (KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PZ(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PU(KLON)
@@ -74,8 +71,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE,ZDELTA,ZUNDEF
 #include "fcttrm.func.h"
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SURF_IDEAL_FLUX',0,ZHOOK_HANDLE)
-ASSOCIATE(VKARMN=>YDPHY0%VKARMN, &
- & NSFORC=>YDPHYDS%NSFORC, RSTATI=>YDRIP%RSTATI)
+ASSOCIATE(VKARMN=>YRPHY0%VKARMN, &
+ & NSFORC=>YRPHYDS%NSFORC, RSTATI=>YRRIP%RSTATI)
 !     ------------------------------------------------------------------
 
 ! Lecture de la Ts prescrite utile pour calculer sigma*Ts**4
@@ -252,12 +249,12 @@ IF (NUS_FORC_NUM > 0 ) THEN
       ENDIF
    ENDDO
 ELSE
-   ZUSTAR(:) = USTAR(YDPHY0,ZWIND(:),ZZ(:),ZZ0(:),ZLMO(:))
+   ZUSTAR(:) = USTAR(ZWIND(:),ZZ(:),ZZ0(:),ZLMO(:))
    ZUSTAR(:) = MAX ( ZUSTAR(:), 0.01_JPRB )
 
    DO JITER=1,10
-      ZLMO  (:) = LMO  (YDPHY0,ZUSTAR(:),PTHETAS(:),ZRS(:),ZQ0(:),ZE0(:))
-      ZUSTAR(:) = USTAR(YDPHY0,ZWIND(:),ZZ(:),ZZ0(:),ZLMO(:))
+      ZLMO  (:) = LMO  (ZUSTAR(:),PTHETAS(:),ZRS(:),ZQ0(:),ZE0(:))
+      ZUSTAR(:) = USTAR(ZWIND(:),ZZ(:),ZZ0(:),ZLMO(:))
    ENDDO
    ZUSTAR(:) = MAX ( ZUSTAR(:), 0.01_JPRB )
 ENDIF !! Fin forcage ustar
@@ -332,20 +329,19 @@ END FUNCTION PAULSON_PSIM
 
 !-------------------------------------------------------------------------------
 
-FUNCTION LMO(YDPHY0,PUSTAR,PTHETA,PRV,PSFTH,PSFRV)
+FUNCTION LMO(PUSTAR,PTHETA,PRV,PSFTH,PSFRV)
 
   USE PARKIND1  ,ONLY : JPIM     ,JPRB
   USE YOMCST   , ONLY : RG, RD, RV
-  USE YOMPHY0   ,ONLY : TPHY0
+  USE YOMPHY0   ,ONLY : YRPHY0
   USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
   
-  TYPE(TPHY0)                  , INTENT(INOUT):: YDPHY0
-  REAL(KIND=JPRB), DIMENSION(:), INTENT(IN)   :: PUSTAR
-  REAL(KIND=JPRB), DIMENSION(:), INTENT(IN)   :: PTHETA
-  REAL(KIND=JPRB), DIMENSION(:), INTENT(IN)   :: PRV
-  REAL(KIND=JPRB), DIMENSION(:), INTENT(IN)   :: PSFTH
-  REAL(KIND=JPRB), DIMENSION(:), INTENT(IN)   :: PSFRV
-  REAL(KIND=JPRB), DIMENSION(SIZE(PUSTAR))    :: LMO
+  REAL(KIND=JPRB), DIMENSION(:), INTENT(IN)  :: PUSTAR
+  REAL(KIND=JPRB), DIMENSION(:), INTENT(IN)  :: PTHETA
+  REAL(KIND=JPRB), DIMENSION(:), INTENT(IN)  :: PRV
+  REAL(KIND=JPRB), DIMENSION(:), INTENT(IN)  :: PSFTH
+  REAL(KIND=JPRB), DIMENSION(:), INTENT(IN)  :: PSFRV
+  REAL(KIND=JPRB), DIMENSION(SIZE(PUSTAR))   :: LMO
 
   REAL(KIND=JPRB), DIMENSION(SIZE(PUSTAR))   :: ZTHETAV
   REAL(KIND=JPRB)                            :: ZEPS,ZUNDEF
@@ -353,16 +349,17 @@ FUNCTION LMO(YDPHY0,PUSTAR,PTHETA,PRV,PSFTH,PSFRV)
 
 
   IF (LHOOK) CALL DR_HOOK('SURF_IDEAL_FLUX:LMO',0,ZHOOK_HANDLE)
-  ASSOCIATE(VKARMN=>YDPHY0%VKARMN)
+  ASSOCIATE(VKARMN=>YRPHY0%VKARMN)
+
   ZEPS   = (RV-RD)/RD
   ZUNDEF = 1.E+20_JPRB
 
   ZTHETAV(:) = PTHETA(:) * ( 1._JPRB +ZEPS * PRV(:))
 
   LMO(:) = ZUNDEF
-  WHERE ( PSFTH(:)/ZTHETAV(:)+ZEPS*PSFRV(:)/=0._JPRB )&
-    & LMO(:) = - MAX(PUSTAR(:),1.E-6_JPRB)**3&
-    & / ( VKARMN * (  RG / ZTHETAV(:)    * PSFTH(:)&
+  WHERE ( PSFTH(:)/ZTHETAV(:)+ZEPS*PSFRV(:)/=0._JPRB )                  &
+    & LMO(:) = - MAX(PUSTAR(:),1.E-6_JPRB)**3                           &
+    &           / ( VKARMN * (  RG / ZTHETAV(:)    * PSFTH(:)           &
     &                         + RG * ZEPS * PSFRV(:) )  ) 
 
   WHERE(ABS(LMO)>10000._JPRB) LMO=ZUNDEF
@@ -373,27 +370,27 @@ END FUNCTION LMO
 
 !-------------------------------------------------------------------------------
 
-FUNCTION USTAR(YDPHY0,PWIND,PZ,PZ0,PLMO)
+FUNCTION USTAR(PWIND,PZ,PZ0,PLMO)
 
   USE PARKIND1  ,ONLY : JPIM     ,JPRB
-  USE YOMPHY0   ,ONLY : TPHY0
+  USE YOMPHY0   ,ONLY : YRPHY0
   USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
   
-  TYPE(TPHY0),INTENT(INOUT)                 :: YDPHY0
-  REAL(KIND=JPRB), DIMENSION(:), INTENT(IN) :: PWIND
-  REAL(KIND=JPRB), DIMENSION(:), INTENT(IN) :: PZ
-  REAL(KIND=JPRB), DIMENSION(:), INTENT(IN) :: PZ0
-  REAL(KIND=JPRB), DIMENSION(:), INTENT(IN) :: PLMO
-  REAL(KIND=JPRB), DIMENSION(SIZE(PZ))      :: USTAR
+  REAL(KIND=JPRB), DIMENSION(:), INTENT(IN)               :: PWIND
+  REAL(KIND=JPRB), DIMENSION(:), INTENT(IN)               :: PZ
+  REAL(KIND=JPRB), DIMENSION(:), INTENT(IN)               :: PZ0
+  REAL(KIND=JPRB), DIMENSION(:), INTENT(IN)               :: PLMO
+  REAL(KIND=JPRB), DIMENSION(SIZE(PZ))                    :: USTAR
 
-  REAL(KIND=JPRB), DIMENSION(SIZE(PZ))  :: ZZ_O_LMO
-  REAL(KIND=JPRB), DIMENSION(SIZE(PZ))  :: ZZ0_O_LMO
-  REAL(KIND=JPRB)                       :: ZUNDEF
+  REAL(KIND=JPRB), DIMENSION(SIZE(PZ))                    :: ZZ_O_LMO
+  REAL(KIND=JPRB), DIMENSION(SIZE(PZ))                    :: ZZ0_O_LMO
+  REAL(KIND=JPRB)                                         :: ZUNDEF
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !* purely unstable case
   IF (LHOOK) CALL DR_HOOK('SURF_IDEAL_FLUX:USTAR',0,ZHOOK_HANDLE)
-  ASSOCIATE(VKARMN=>YDPHY0%VKARMN)
+  ASSOCIATE(VKARMN=>YRPHY0%VKARMN)
+  
   ZUNDEF = 1.E+20_JPRB
   USTAR (:) = 0.
   ZZ_O_LMO (:) = ZUNDEF
@@ -403,16 +400,16 @@ FUNCTION USTAR(YDPHY0,PWIND,PZ,PZ0,PLMO)
   WHERE(ABS(PLMO) > 1.E-20 .AND. PLMO/=ZUNDEF)
     ZZ_O_LMO  = PZ(:)  / PLMO(:)
     ZZ0_O_LMO = PZ0(:) / PLMO(:)
-    USTAR(:) = PWIND&
-            &     * VKARMN / ( LOG(PZ(:)/PZ0(:))&
-            &     - PAULSON_PSIM(ZZ_O_LMO(:))&
+    USTAR(:) = PWIND                                        &
+            &     * VKARMN / ( LOG(PZ(:)/PZ0(:))            &
+            &                  - PAULSON_PSIM(ZZ_O_LMO(:))  &
             &                  + PAULSON_PSIM(ZZ0_O_LMO(:)) ) 
   ENDWHERE
 
 !* purely neutral case
   WHERE(PLMO==ZUNDEF)
     ZZ_O_LMO = 0.
-    USTAR(:) = PWIND&
+    USTAR(:) = PWIND     &
            &        * VKARMN / LOG(PZ(:)/PZ0(:)) 
   ENDWHERE
   

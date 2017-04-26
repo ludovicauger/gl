@@ -1,4 +1,4 @@
-SUBROUTINE CLDPP ( YDERAD,YDERDI,YDECLD,YDRIP,KIDIA  , KFDIA , KLON   , KLEV,&
+SUBROUTINE CLDPP ( KIDIA  , KFDIA , KLON   , KLEV,&
  & PAPHM1 , PAPM1 , PA     , PL     , PI     , PT , &
  & PGELAT , PGELAM , &
  & LDCLDCOVER     , PCC    , PCH   , PCL    , PCM    , PCT,&
@@ -97,22 +97,21 @@ SUBROUTINE CLDPP ( YDERAD,YDERDI,YDECLD,YDRIP,KIDIA  , KFDIA , KLON   , KLEV,&
 !        K. Yessad (July 2014): Move some variables.
 !        R.Hogan       09-Jun-2016 Call routines from new radiation scheme
 !        R.Hogan       24-Nov-2016 Compute sine of lat just for KIDIA-KFDIA
-!        R.Hogan       28-Mar-2017 Use YRADIATION object
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM    ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK   ,DR_HOOK
 USE YOMCT3    ,ONLY : NSTEP
 USE YOMRIP0   ,ONLY : NINDAT
-USE YOMRIP   , ONLY : TRIP
+USE YOMRIP   , ONLY : YRRIP
 USE YOMCST    ,ONLY : RPI, RG, RD
-USE YOECLD    ,ONLY : TECLD
-USE YOERDI    ,ONLY : TERDI
-USE YOERAD    ,ONLY : TERAD
+USE YOECLD    ,ONLY : YRECLD
+USE YOERDI    ,ONLY : YRERDI
+USE YOERAD    ,ONLY : YRERAD
 USE RANDOM_NUMBERS_MIX  , ONLY : RANDOMNUMBERSTREAM, UNIFORM_DISTRIBUTION
 
 ! Modules from new radiation scheme
-USE RADIATION_SETUP,       ONLY : YRADIATION
+USE RADIATION_SETUP,       ONLY : RAD_CONFIG
 USE RADIATION_CLOUD_COVER, ONLY : CLOUD_COVER
 
 
@@ -123,12 +122,8 @@ IMPLICIT NONE
 ! PARAMETER
 
 
-TYPE(TECLD)       ,INTENT(INOUT):: YDECLD
-TYPE(TERAD)       ,INTENT(INOUT):: YDERAD
-TYPE(TERDI)       ,INTENT(INOUT):: YDERDI
-TYPE(TRIP)        ,INTENT(INOUT):: YDRIP
-REAL(KIND=JPRB), PARAMETER ::&
- & ZM2KM  = 1.0_JPRB/1000.0_JPRB,&! Convert meters to kilometers
+REAL(KIND=JPRB), PARAMETER :: &
+ & ZM2KM  = 1.0_JPRB/1000.0_JPRB, & ! Convert meters to kilometers
  & ZCUT   = 0.001_JPRB              ! Cutoff for cloud amount    
  
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
@@ -217,11 +212,11 @@ INTEGER(KIND=JPIM) :: I_FIRST_MID, I_FIRST_LOW
 
 ! ----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CLDPP',0,ZHOOK_HANDLE)
-ASSOCIATE(RDECORR_CF=>YDECLD%RDECORR_CF, REPSEC=>YDECLD%REPSEC, &
- & RETAHB=>YDECLD%RETAHB, RETAMB=>YDECLD%RETAMB, &
- & NDECOLAT=>YDERAD%NDECOLAT, NMCICA=>YDERAD%NMCICA, &
- & REPCLC=>YDERDI%REPCLC, TSTEP=>YDRIP%TSTEP, &
- & I_OVERLAP_SCHEME=>YRADIATION%RAD_CONFIG%I_OVERLAP_SCHEME)
+ASSOCIATE(RDECORR_CF=>YRECLD%RDECORR_CF, REPSEC=>YRECLD%REPSEC, &
+ & RETAHB=>YRECLD%RETAHB, RETAMB=>YRECLD%RETAMB, &
+ & NDECOLAT=>YRERAD%NDECOLAT, NMCICA=>YRERAD%NMCICA, &
+ & REPCLC=>YRERDI%REPCLC, &
+ & TSTEP=>YRRIP%TSTEP)
 ! ----------------------------------------------------------------------
 
 ! Cloud overlap algorithm options:
@@ -232,7 +227,7 @@ ASSOCIATE(RDECORR_CF=>YDECLD%RDECORR_CF, REPSEC=>YDECLD%REPSEC, &
 
 IF (LDCLDCOVER) THEN
 
-  IF (.NOT. YDERAD%LUSEPRE2017RAD) THEN
+  IF (.NOT. YRERAD%LUSEPRE2017RAD) THEN
 !-----------------------------------------------------------------------
 !
 !      0.    Use new radiation scheme
@@ -244,7 +239,8 @@ IF (LDCLDCOVER) THEN
 
     ! Compute overlap decorrelation length in km using the scheme
     ! described by NDECOLAT
-    CALL CLOUD_OVERLAP_DECORR_LEN(YDECLD,KIDIA,KFDIA,KLON,ZSLAT,YDERAD%NDECOLAT,ZDECORR_CF)
+    CALL CLOUD_OVERLAP_DECORR_LEN(KIDIA, KFDIA, KLON, ZSLAT, &
+         &    YRERAD%NDECOLAT, ZDECORR_CF)
     
     ! Compute the separation of adjacent layers in km
     ZROG=RD/RG    
@@ -257,7 +253,7 @@ IF (LDCLDCOVER) THEN
 
     ! Convert to "alpha" overlap parameter 
     DO JK = 1, KLEV-1
-      ZALPHA(KIDIA:KFDIA,JK)&
+      ZALPHA(KIDIA:KFDIA,JK) &
            &  = EXP(-ZM(KIDIA:KFDIA,JK) / ZDECORR_CF(KIDIA:KFDIA))
     ENDDO
 
@@ -286,19 +282,19 @@ IF (LDCLDCOVER) THEN
       ZCLOUD_FRAC(:)=MIN(MAX(PA(JL,:),0.0_JPRB),1.0_JPRB)
 
       ! Compute total cloud cover
-      PCT(JL) = CLOUD_COVER(KLEV, I_OVERLAP_SCHEME,&
-           &                ZCLOUD_FRAC,&
+      PCT(JL) = CLOUD_COVER(KLEV, RAD_CONFIG%I_OVERLAP_SCHEME, &
+           &                ZCLOUD_FRAC, &
            &                ZALPHA(JL,1:KLEV-1))
       ! Compute the three sub cloud covers
-      PCH(JL) = CLOUD_COVER(I_FIRST_MID-1, I_OVERLAP_SCHEME,&
-           &                ZCLOUD_FRAC(1:I_FIRST_MID-1),&
+      PCH(JL) = CLOUD_COVER(I_FIRST_MID-1, RAD_CONFIG%I_OVERLAP_SCHEME, &
+           &                ZCLOUD_FRAC(1:I_FIRST_MID-1), &
            &                ZALPHA(JL,1:I_FIRST_MID-2))
-      PCM(JL) = CLOUD_COVER(I_FIRST_LOW-I_FIRST_MID,&
-           &                I_OVERLAP_SCHEME,&
-           &                ZCLOUD_FRAC(I_FIRST_MID:I_FIRST_LOW-1),&
+      PCM(JL) = CLOUD_COVER(I_FIRST_LOW-I_FIRST_MID, &
+           &                RAD_CONFIG%I_OVERLAP_SCHEME, &
+           &                ZCLOUD_FRAC(I_FIRST_MID:I_FIRST_LOW-1), &
            &                ZALPHA(JL,I_FIRST_MID:I_FIRST_LOW-2))
-      PCL(JL) = CLOUD_COVER(KLEV-I_FIRST_LOW+1, I_OVERLAP_SCHEME,&
-           &                ZCLOUD_FRAC(I_FIRST_LOW:KLEV),&
+      PCL(JL) = CLOUD_COVER(KLEV-I_FIRST_LOW+1, RAD_CONFIG%I_OVERLAP_SCHEME, &
+           &                ZCLOUD_FRAC(I_FIRST_LOW:KLEV), &
            &                ZALPHA(JL,I_FIRST_LOW:KLEV-1))
     ENDDO
 
@@ -335,19 +331,19 @@ IF (LDCLDCOVER) THEN
         LLM = ZZETA <= RETAMB.AND.ZZETA >= RETAHB
         LLH = ZZETA < RETAHB
         IF(PA(JL,JK-1) < 1.0_JPRB-REPSEC) THEN
-          PCT(JL)=PCT(JL)*(1.0_JPRB-MAX(PA(JL,JK),PA(JL,JK-1)))&
+          PCT(JL)=PCT(JL)*(1.0_JPRB-MAX(PA(JL,JK),PA(JL,JK-1)))    &
            & /(1.0_JPRB-MIN(PA(JL,JK-1),1.0_JPRB-REPSEC))  
   
           IF(LLH)&
-           & PCH(JL)=PCH(JL)*(1.0_JPRB-MAX(PA(JL,JK),PA(JL,JK-1)))&
+           & PCH(JL)=PCH(JL)*(1.0_JPRB-MAX(PA(JL,JK),PA(JL,JK-1))) &
            & /(1.0_JPRB-MIN(PA(JL,JK-1),1.0_JPRB-REPSEC))  
   
           IF(LLM)&
-           & PCM(JL)=PCM(JL)*(1.0_JPRB-MAX(PA(JL,JK),PA(JL,JK-1)))&
+           & PCM(JL)=PCM(JL)*(1.0_JPRB-MAX(PA(JL,JK),PA(JL,JK-1))) &
            & /(1.0_JPRB-MIN(PA(JL,JK-1),1.0_JPRB-REPSEC))  
   
           IF(LLL)&
-           & PCL(JL)=PCL(JL)*(1.0_JPRB-MAX(PA(JL,JK),PA(JL,JK-1)))&
+           & PCL(JL)=PCL(JL)*(1.0_JPRB-MAX(PA(JL,JK),PA(JL,JK-1))) &
            & /(1.0_JPRB-MIN(PA(JL,JK-1),1.0_JPRB-REPSEC))  
         ENDIF
       ENDDO

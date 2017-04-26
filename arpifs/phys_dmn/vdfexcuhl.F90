@@ -1,4 +1,4 @@
-SUBROUTINE VDFEXCUHL(YDEPHY,KIDIA  , KFDIA  , KLON   , KLEV   , PTMST  , &
+SUBROUTINE VDFEXCUHL(KIDIA  , KFDIA  , KLON   , KLEV   , PTMST  , &
                   &PUM1   , PVM1   , PTM1   , PQM1   , PLM1   , PIM1   , &
                   &PSLGM1 , PQTM1  ,  &
                   &PKMFL  , PKHFL  , PKQFL  ,  &
@@ -109,16 +109,16 @@ USE YOMCST   , ONLY : &  !setup/sucst.F90
    & RETV    , &  ! = RV/RD-1.0_JPRB = 0.6077667
    & RLVTT        
 
-USE YOEPHY   , ONLY : TEPHY
+USE YOEPHY   , ONLY : YREPHY
 
-USE YOETHF   , ONLY :&!source1c/suphec1c.F90, setup/sucst.F90
+USE YOETHF   , ONLY : & !source1c/suphec1c.F90, setup/sucst.F90
    & RVTMP2       ! = RCPV/RCPD-1.0_JPRB
                   !   RCPV=4._JPRB *RV = 1846.100
 
-USE YOEVDF   , ONLY :&!module/yoevdf.F90, phys_ec/suvdf.F90
-   & RLAM     ,&! = 150._JPRB     , ASYMPTOTIC MIXING LENGTH FOR MOMENTUM
-   & RKAP     ,&! = 0.4_JPRB      , VONKARMAN CONSTANT
-   & RVDIFTS  ,&! = 1.5_JPRB      , FACTOR FOR TIME STEP WEIGHTING IN *VDF....*
+USE YOEVDF   , ONLY : &  !module/yoevdf.F90, phys_ec/suvdf.F90
+   & RLAM     , & ! = 150._JPRB     , ASYMPTOTIC MIXING LENGTH FOR MOMENTUM
+   & RKAP     , & ! = 0.4_JPRB      , VONKARMAN CONSTANT
+   & RVDIFTS  , & ! = 1.5_JPRB      , FACTOR FOR TIME STEP WEIGHTING IN *VDF....*
    & REPDU2       ! = (0.1_JPRB)**2 , MINIMUM VELOCITY DIFFERENCE IN RI-NUMBER 
 
 
@@ -128,7 +128,6 @@ IMPLICIT NONE
 
 !*     0.1    GLOBAL VARIABLES 
 
-TYPE(TEPHY)       ,INTENT(INOUT):: YDEPHY
 INTEGER(KIND=JPIM),INTENT(IN) :: KFDIA
 INTEGER(KIND=JPIM),INTENT(IN) :: KIDIA
 INTEGER(KIND=JPIM),INTENT(IN) :: KLEV
@@ -186,29 +185,29 @@ REAL(KIND=JPRB)   ,INTENT(OUT) :: ZLENGTH_H(KLON,KLEV)
 !*            LOCAL STORAGE
 !             ----- -------
 
-REAL(KIND=JPRB) ::&
-           & ZDU2   (KLON) ,&! DELTA U^2 + DELTA V^2
-           & ZMGEOM (KLON) ,&! G DELTA HEIGHT
-           & ZUST   (KLON) ,&! FRICTION VELOCITY
-           & ZDSL          ,&! DELTA LIQUID STATIC ENERGY
-           & ZDQT          ,&! DELTA TOTAL SPECIFIC HUMIDITY 
-           & ZKHVFL (KLON) ,&! SURFACE WTHV FLUX
+REAL(KIND=JPRB) ::    & 
+           & ZDU2   (KLON) , & ! DELTA U^2 + DELTA V^2
+           & ZMGEOM (KLON) , & ! G DELTA HEIGHT
+           & ZUST   (KLON) , & ! FRICTION VELOCITY
+           & ZDSL          , & ! DELTA LIQUID STATIC ENERGY
+           & ZDQT          , & ! DELTA TOTAL SPECIFIC HUMIDITY 
+           & ZKHVFL (KLON) , & ! SURFACE WTHV FLUX
            & ZWS    (KLON)     ! CHARACTERISTIC TURBULENT VELOCITY SCALE W_TURB
 
 !     LOCAL INTEGER SCALARS
-INTEGER(KIND=JPIM) :: ILEVM1        ,&! HELP VARIABLE = KLEV -1       
-          &  JK            ,&! COUNTER FOR VERTICAL LEVELS
+INTEGER(KIND=JPIM) :: ILEVM1        , & ! HELP VARIABLE = KLEV -1       
+          &  JK            , & ! COUNTER FOR VERTICAL LEVELS
           &  JL                ! COUNTER FOR HORIZONTAL POSITION
 
 !     LOCAL REAL SCALARS
-REAL(KIND=JPRB) ::    Z2GEOMF       ,&! HELP VARIABLE TO INTERPOLATE GEOPOTENTIAL HEIGHT
-           & ZCFNC1        ,&! DIFFUSION COEFFICIENT
-           & ZRG           ,&! = 1.0_JPRB/RG
-           & ZCONS2        ,&! ZCONS2  = 0.5_JPRB * RKAP / RG
-           & ZCONS10       ,&! = ZTPFAC1 * PTMST * RG**2 / ( 0.5_JPRB * RD )
-           & ZCONS13       ,&! = 1/3, POWER IN TURB CHAR VEL SCALE
-           & ZCONS23       ,&! = 0.5_JPRB * RKAP * RLAM / RG 
-           & ZEPS          ,&! = 1.E-10_JPRB     !MINIMUM HEAT FLUX VALUE
+REAL(KIND=JPRB) ::    Z2GEOMF       , & ! HELP VARIABLE TO INTERPOLATE GEOPOTENTIAL HEIGHT
+           & ZCFNC1        , & ! DIFFUSION COEFFICIENT
+           & ZRG           , & ! = 1.0_JPRB/RG
+           & ZCONS2        , & ! ZCONS2  = 0.5_JPRB * RKAP / RG
+           & ZCONS10       , & ! = ZTPFAC1 * PTMST * RG**2 / ( 0.5_JPRB * RD )
+           & ZCONS13       , & ! = 1/3, POWER IN TURB CHAR VEL SCALE
+           & ZCONS23       , & ! = 0.5_JPRB * RKAP * RLAM / RG 
+           & ZEPS          , & ! = 1.E-10_JPRB     !MINIMUM HEAT FLUX VALUE
            & ZTPFAC1           !FACTOR FOR TIME STEP WEIGHTING IN *VDF....*
                                !phys_ec/suvdf.F90:RVDIFTS=1.5_JPRB
 
@@ -217,51 +216,51 @@ REAL(KIND=JPRB) ::    Z2GEOMF       ,&! HELP VARIABLE TO INTERPOLATE GEOPOTENTIA
 
 
 REAL(KIND=JPRB) ::      ZTKEVN (KLON,KLEV)   !UPDATED TKE BEFORE TKE DIFFUSION
-REAL(KIND=JPRB) ::      ZTKEOLD (KLON,KLEV)   !input tke
+REAL(KIND=JPRB) ::      ZTKEold (KLON,KLEV)   !input tke
 
 !Cgeert 20070802
 REAL(KIND=JPRB) ::      ZCORRI (KLON,KLEV)   !CORRECTION  FACTOR BEFORE RI used in integral length scale
 
 
  
-REAL(KIND=JPRB) ::  ZC_0    ,&! = 3.75 ,              C_0, EQ. (4)
-         & ZC_D    ,&! = 1.0_JPRB/(ZC_0**2),    DISSIPATION LENGTH SCALE , BELOW EQ. (5)
-         & ZC_N    ,&! = 1.0_JPRB/(ZC_0**0.5),  C_N = C_D^0.25 = 1/C_0^0.5, EQ. (A9), 
+REAL(KIND=JPRB) ::  ZC_0    , &    ! = 3.75 ,              C_0, EQ. (4)
+         & ZC_D    , &    ! = 1.0_JPRB/(ZC_0**2),    DISSIPATION LENGTH SCALE , BELOW EQ. (5)
+         & ZC_N    , &    ! = 1.0_JPRB/(ZC_0**0.5),  C_N = C_D^0.25 = 1/C_0^0.5, EQ. (A9), 
                           !                       SCALING NEUTRAL LENGTH SCALE AT SURFACE
-         & ZWSTF   ,&! = 0.2                 FACTOR IN EQ. (4)
-         & ZL_INF  ,&! = 75.                 L_INFINITY, EQ. (B.3)
-         & ZTKEMIN ,&! 1e-3                  MINIMUM THRESHOLD FOR TKE
+         & ZWSTF   , &    ! = 0.2                 FACTOR IN EQ. (4)
+         & ZL_INF  , &    ! = 75.                 L_INFINITY, EQ. (B.3)
+         & ZTKEMIN , &    ! 1e-3                  MINIMUM THRESHOLD FOR TKE
 !
-         & ZHEIGHT    ,&!      HEIGHT AT HALF LEVELS
-         & ZNBRUNT    ,&!      D/DZ (G/THV) THETAV = N_BV**2 , Brunt-Vaisala freq. squared
-         & ZTKESQ     ,&!      SQUARE ROOT TKE
+         & ZHEIGHT    , & !      HEIGHT AT HALF LEVELS
+         & ZNBRUNT    , & !      D/DZ (G/THV) THETAV = N_BV**2 , Brunt-Vaisala freq. squared
+         & ZTKESQ     , & !      SQUARE ROOT TKE
 !
-         & ZMIXCH  ,&!      SEE EQS (B1) and (B2)
-         & ZMIXCM  ,&!      SEE EQS (B1) and (B2)
-         & ZKTEST  ,&!      TEST IF TKE (T+1) > 0
-         & ZDISL   ,&!      MODIFIED DISSIPATION TO SOLVE TKE
+         & ZMIXCH  , &    !      SEE EQS (B1) and (B2)
+         & ZMIXCM  , &    !      SEE EQS (B1) and (B2)
+         & ZKTEST  , &    !      TEST IF TKE (T+1) > 0
+         & ZDISL   , &    !      MODIFIED DISSIPATION TO SOLVE TKE
 !
 !        next block, see Eqs. (2) and (3) LH04
 !
 !         & ZLENGTH_M (KLON,KLEV)   , & ! LENGTH SCALE FOR MOMENTUM, l_m 
 !         & ZLENGTH_H (KLON,KLEV)   , & ! LENGTH SCALE FOR HEAT, l_h
-         & ZBUOY     (KLON,KLEV)   ,&! VERTICAL GRADIENT: D/DZ (G/THV) THETAV
+         & ZBUOY     (KLON,KLEV)   , & ! VERTICAL GRADIENT: D/DZ (G/THV) THETAV
 ! Cgeert testing array
-         & ZBUOY2     (KLON,KLEV)   ,&! VERTICAL GRADIENT: D/DZ (G/THV) THETAV
-         & ZSHEAR    (KLON,KLEV)   ,&! VERTICAL GRADIENT: D/DZ^2 (U**2 + V**2)
-         & ZKH       (KLON,KLEV)   ,&! EDDY DIFFUSIVITY FOR HEAT, K_h
-         & ZKM       (KLON,KLEV)   ,&! EDDY DIFFUSIVITY FOR MOMENTUM, K_m
-         & ZCDUM     (KLON,KLEV)   ,&! MODIFIED EDDY DIFFUSIVITY FOR TKE, PROP to 2 * K_m
+         & ZBUOY2     (KLON,KLEV)   , & ! VERTICAL GRADIENT: D/DZ (G/THV) THETAV
+         & ZSHEAR    (KLON,KLEV)   , & ! VERTICAL GRADIENT: D/DZ^2 (U**2 + V**2)
+         & ZKH       (KLON,KLEV)   , & ! EDDY DIFFUSIVITY FOR HEAT, K_h
+         & ZKM       (KLON,KLEV)   , & ! EDDY DIFFUSIVITY FOR MOMENTUM, K_m
+         & ZCDUM     (KLON,KLEV)   , & ! MODIFIED EDDY DIFFUSIVITY FOR TKE, PROP to 2 * K_m
 !
-         & ZTHVM1    (KLON,KLEV)   ,&! VIRTUAL POTENTIAL TEMPERATURE AT T-1
-         & ZTVIRDIF                ,&!
-         & ZTVIRDIFCHECK(KLON,KLEV),&! bewaar voor check
-         & ZKAPPA                  ,&! !R_d/c_pd  , NEEDED FOR EXNER FUNCTION
-         & ZTVM1     (KLON,KLEV)   ,&! VIRTUAL TEMPERATURE
-         & ZHH       (KLON,KLEV)   ,&! HALF LEVEL HEIGHT
-         & ZRI2      (KLON,KLEV)   ,&! 
+         & ZTHVM1    (KLON,KLEV)   , & ! VIRTUAL POTENTIAL TEMPERATURE AT T-1
+         & ZTVIRDIF                , & !
+         & ZTVIRDIFcheck(KLON,KLEV), & ! bewaar voor check
+         & ZKAPPA                  , & ! !R_d/c_pd  , NEEDED FOR EXNER FUNCTION
+         & ZTVM1     (KLON,KLEV)   , & ! VIRTUAL TEMPERATURE
+         & ZHH       (KLON,KLEV)   , & ! HALF LEVEL HEIGHT
+         & ZRI2      (KLON,KLEV)   , & ! 
 !CGeert
-         & ZCLOUDTKE  (KLON,KLEV)  ,&
+         & ZCLOUDTKE  (KLON,KLEV)  , &
          & ZSTRESFAC (KLON) 
 
 REAL(KIND=JPRB) ::  ZMIXUPH   (KLON,KLEV) , ZMIXDWH   (KLON,KLEV) , ZMIXUPM   (KLON,KLEV) , & 
@@ -302,7 +301,8 @@ LOGICAL ::         LWINDADJ
 REAL(KIND=JPRB) :: ZREPUST,  ZCFHNEW
 REAL(KIND=JPRB) :: ZWECUTOP(KLON)
 
-ASSOCIATE(YSURF=>YDEPHY%YSURF)
+ASSOCIATE(YSURF=>YREPHY%YSURF)
+
 CALL SURF_INQ(YSURF,PREPUST=ZREPUST)
 
 
@@ -342,7 +342,7 @@ IF (LWINDADJ) THEN
 ENDIF
 
 ZWSTF   = 0.2_JPRB
-ZTKEMIN = 1E-3_JPRB
+ZTKEMIN = 1e-3_JPRB
 
 ZPRANDT = 0.6_JPRB                             ! see LH04 page 3411, from Cuxart et al. 2000, 
 PI2     = 2.0_JPRB * ATAN(1._JPRB)             ! 0.5 * pi
@@ -414,7 +414,7 @@ DO JL=KIDIA,KFDIA
     ZSHEAR    (JL,JK) = 0.0_JPRB
     ZLENGTH_M (JL,JK) = 0.0_JPRB
     ZLENGTH_H (JL,JK) = 0.0_JPRB
-    ZTKEOLD   (JL,JK) = PTKE(JL,JK)
+    ZTKEold   (JL,JK) = PTKE(JL,JK)
     ZMIXQUADM   (JL,JK) = 0.0_JPRB
     ZMIXQUADH   (JL,JK) = 0.0_JPRB
   ENDDO
@@ -481,7 +481,7 @@ ENDDO
 DO JK = KLEV - 1 , 1 , -1
   DO JL = KIDIA , KFDIA
 
-    ZDU2 (JL)  = MAX (REPDU2 , ( PUM1 (JL,JK) - PUM1 (JL,JK+1) )**2 +&
+    ZDU2 (JL)  = MAX (REPDU2 , ( PUM1 (JL,JK) - PUM1 (JL,JK+1) )**2 + &
                        &       ( PVM1 (JL,JK) - PVM1 (JL,JK+1) )**2 )
        
     ZMGEOM(JL) = PGEOM1 (JL,JK) - PGEOM1 (JL,JK+1)
@@ -493,8 +493,8 @@ DO JK = KLEV - 1 , 1 , -1
 !  Compute thermodynamic coefficients, neglect difference full/half levels
 !  See B. Stevens, Entrainment in stratocumulus mixed layers, QJRMS
 !
-    ZALFA_TM = ( 1.0_JPRB + (1.0_JPRB+RETV) * PQSVAR(JL,JK) - PQTM1(JL,JK)&
-         &    + (1.0_JPRB+RETV) * PTM1(JL,JK) * PDQSDTEMP(JL,JK)      )&
+    ZALFA_TM = ( 1.0_JPRB + (1.0_JPRB+RETV) * PQSVAR(JL,JK) - PQTM1(JL,JK)   &
+         &    + (1.0_JPRB+RETV) * PTM1(JL,JK) * PDQSDTEMP(JL,JK)      ) &
          & / ( 1.0_JPRB + RLVTT/RCPD * PDQSDTEMP(JL,JK) )
     ZALFA_QM = RLVTT * ZALFA_TM / (RCPD * PTM1(JL,JK)) - 1.0_JPRB 
 
@@ -509,7 +509,7 @@ DO JK = KLEV - 1 , 1 , -1
     ZALFA_Q = (ZALFA_QD * (1.0_JPRB - ZCFRAC) + ZCFRAC * ZALFA_QM) * PTM1(JL,JK)
 
     ZTVIRDIF       = ZALFA_T * ZDSL + ZALFA_Q * ZDQT
-    ZTVIRDIFCHECK(JL,JK)=ZTVIRDIF
+    ZTVIRDIFcheck(JL,JK)=ZTVIRDIF
     ZBUOY  (JL,JK) = 2.0_JPRB* ZTVIRDIF * RG / (ZTHVM1 (JL,JK) + ZTHVM1 (JL,JK+1))
     ZSHEAR (JL,JK) =  ZDU2 (JL) / (ZMGEOM(JL) / RG)**2
     ZRI2   (JL,JK) = ZBUOY (JL,JK) / ZSHEAR(JL,JK)  
@@ -529,7 +529,7 @@ DO JK = KLEV - 1 , 1 , -1
       Z2GEOMF = (PGEOM1 (JL,JK)-PGEOH(JL,KLEV)) + (PGEOM1 (JL,JK+1) - PGEOH(JL,KLEV))
       ZHEIGHT = Z2GEOMF / (RG * 2.0_JPRB)
       ZMIX2   = ZL_INF / (1.0_JPRB + ZL_INF / ( ZC_N * RKAP * ZHEIGHT))
-      ZRI2   (JL,JK) = ZBUOY2 (JL,JK) /&
+      ZRI2   (JL,JK) = ZBUOY2 (JL,JK) / &
      &    ( ZSHEAR(JL,JK)**2 + (ZWU(JL,JK)/RLAM)**4 + ZSTRESFAC(JL)*PTKE(JL,JK)**2/ZMIX2**4)**0.5_JPRB
  
     ENDIF
@@ -555,7 +555,7 @@ XAR = ZB * PI2 * ZC_N * RKAP  / (ZALPHA_C * ZPRANDT - ZALPHA_N)
 DO JK = KLEV-1, 2, -1             ! VERTICAL LOOP BOTTOM-UP
   DO JL=KIDIA,KFDIA   
 
-    RHO = 0.5_JPRB*(PAPHM1(JL,JK+1)+PAPHM1(JL,JK+2))&
+    RHO = 0.5_JPRB*(PAPHM1(JL,JK+1)+PAPHM1(JL,JK+2)) &
           &      /(RD*ZTVM1(JL,JK+1))
     DZ = (PAPHM1(JL,JK+2) - PAPHM1(JL,JK+1))/(RG*RHO)  !check half levels
                                    !preshalf array index differs from ptke in this routine 
@@ -593,8 +593,8 @@ ENDDO
 DO JK = 2, KLEV-1            ! VERTICAL LOOP TOP, DOWN
   DO JL = KIDIA,KFDIA     
 
-    RHO = 0.5_JPRB *(PAPHM1(JL,JK+1)+PAPHM1(JL,JK))&
-             &    /(RD*(ZTVM1(JL,JK)))
+    RHO = 0.5_JPRB *(PAPHM1(JL,JK+1)+PAPHM1(JL,JK)) &
+             &    /(RD*(ZTVM1(Jl,JK)))
     DZ = (PAPHM1(JL,JK+1) - PAPHM1(JL,JK))/(RG*RHO)
                    
     ZRI_FUL = 0.5_JPRB *(ZRI2(JL,JK) + ZRI2(JL,JK-1)) 
@@ -631,10 +631,10 @@ DO JK = 2, KLEV-1            ! VERTICAL LOOP TOP, DOWN
     ZAVE = 1.0_JPRB
 !cstep : prevent division by zero
 
-    ZLENGTHRH = 1.0_JPRB / ZMIXDWH(JL,JK)**ZAVE&
+    ZLENGTHRH = 1.0_JPRB / ZMIXDWH(JL,JK)**ZAVE &
           &      + 1.0_JPRB / ZMIXUPH(JL,JK)**ZAVE
     ZMIXQUADH(JL,JK) = 1.0_JPRB / ZLENGTHRH**(1.0_JPRB/ZAVE)
-    ZLENGTHRM = 1.0_JPRB / ZMIXDWM(JL,JK)**ZAVE&
+    ZLENGTHRM = 1.0_JPRB / ZMIXDWM(JL,JK)**ZAVE &
           &   + 1.0_JPRB / ZMIXUPM(JL,JK)**ZAVE
     ZMIXQUADM(JL,JK) = 1.0_JPRB / ZLENGTHRM**(1.0_JPRB/ZAVE)
 
@@ -666,9 +666,9 @@ DO JK = 1, KLEV-1
      ! do only for strong wind conditions, with hight u* ( 1- exp(-(u*/1.0)^4)
      
      ZC_M  = ZC_H * MAX(1.0_JPRB,MIN(1.0_JPRB +2.0_JPRB*ZRI2(JL,JK),ZC_M_MAX))    
-     ZDU2 (JL)  = MAX (REPDU2 , ( PUM1 (JL,KLEV-1) - PUM1 (JL,KLEV) )**2 +&
+     ZDU2 (JL)  = MAX (REPDU2 , ( PUM1 (JL,KLEV-1) - PUM1 (JL,KLEV) )**2 + &
                        &        ( PVM1 (JL,KLEV-1) - PVM1 (JL,KLEV) )**2 )
-     ZTMP = ZUST(JL)/MAX(ABS(ZBUOY(JL,KLEV-1)),0.00001_JPRB)*ZDU2(JL)**0.5/&
+     ZTMP = ZUST(JL)/MAX(ABS(ZBUOY(JL,KLEV-1)),0.00001_JPRB)*ZDU2(JL)**0.5/& 
                        &       ((PGEOM1 (JL,KLEV-1) - PGEOM1 (JL,KLEV))/RG)   
      ZTMP = MIN(MAX(ZTMP,1._JPRB),1000._JPRB)   
      ZHFAC = EXP(-ZHEIGHT/ZTMP)
@@ -722,12 +722,12 @@ DO JK=KLEV-1,1,-1
 ! but somehow this solver expects K/ZCFNC1 
  
 ! recompute these because vertical loop has been broken (needed for length scale)
-    ZDU2   (JL) = MAX (REPDU2, (PUM1(JL,JK) - PUM1(JL,JK+1))**2 +&
+    ZDU2   (JL) = MAX (REPDU2, (PUM1(JL,JK) - PUM1(JL,JK+1))**2 + &
                       &        (PVM1(JL,JK) - PVM1(JL,JK+1))**2 )
     ZMGEOM (JL) = PGEOM1 (JL,JK) - PGEOM1(JL,JK+1)
               
     ZCFNC1 = ZCONS10 * PAPHM1 (JL,JK+1)&
-       & / ( ZMGEOM(JL)&
+       & / ( ZMGEOM(JL) &
        & * ( ZTVM1 (JL,JK) + ZTVM1 (JL,JK+1)))
        
     ZTKESQ     = SQRT (MAX ( PTKE(JL,JK) , ZTKEMIN))
@@ -780,9 +780,9 @@ ENDDO
 
 DO JK=KLEV-1,1,-1  
   DO JL=KIDIA,KFDIA
-    ZTKESQ  = SQRT (MAX ( PTKE(JL,JK) , ZTKEMIN ))        
+    ZTKESQ  = sqrt (max ( PTKE(JL,JK) , ZTKEMIN ))        
     IF (EN_CASC) THEN
-       ZZB     = ZSHEAR(JL,JK)* ZLENGTH_M (JL,JK)  - ZBUOY(JL,JK) * ZLENGTH_H (JL,JK)&
+       ZZB     = ZSHEAR(JL,JK)* ZLENGTH_M (JL,JK)  - ZBUOY(JL,JK) * ZLENGTH_H (JL,JK) &
             & + ZEN_CASC(JL,JK)/ZTKESQ 
     ELSE
        ZZB     = ZSHEAR(JL,JK)* ZLENGTH_M (JL,JK)  - ZBUOY(JL,JK) * ZLENGTH_H (JL,JK)
@@ -839,9 +839,9 @@ DO JL=KIDIA,KFDIA
   ZQDP              = 1.0_JPRB / ( PAPM1(JL,KLEV) - PAPM1 (JL,KLEV-1) )
   ZFAC              = ZTCOE (JL) * ZQDP
   ZTCOE(JL)         = (ZCDUM (JL,KLEV) + ZCDUM (JL,KLEV-1) ) * 0.5_JPRB
-  ZDISC             = 1.0_JPRB / (1.0_JPRB + ZFAC * ( 1.0_JPRB - ZEBSM (JL,KLEV-2)) +&
+  ZDISC             = 1.0_JPRB / (1.0_JPRB + ZFAC * ( 1.0_JPRB - ZEBSM (JL,KLEV-2)) +  &
                     &     ZTCOE(JL) *ZQDP)
-  ZEDIF (JL,KLEV-1) = ZDISC * (ZTCOE (JL)&
+  ZEDIF (JL,KLEV-1) = ZDISC * (ZTCOE (JL) &
      &   * ZQDP * ZEDIF (JL,KLEV) + ZEDIF (JL,KLEV-1) + ZFAC * ZEDIF (JL,KLEV-2))
 ENDDO
  

@@ -1,4 +1,4 @@
-SUBROUTINE GBRAD_OBSOP_TL (YDEPHY,KSTART, KEND, KPROMA, KLEV, &       ! in    : dimensions       
+SUBROUTINE GBRAD_OBSOP_TL (KSTART, KEND, KPROMA, KLEV, &       ! in    : dimensions       
                          & yd_gbrad_phys_fw, yd_gbrad_phys_tl, &
                          & yd_gbrad_rr)                        ! in/out: 2d/3d fields, FW, TL
 
@@ -21,12 +21,11 @@ USE YOMHOOK , ONLY: LHOOK, DR_HOOK
 !* IFS
 USE YOMGBRAD, ONLY: GBRAD_PHYS_TYPE, GBRAD_RR_TYPE, &
                   & GBRAD_OK, REPSLOG
-USE YOEPHY  , ONLY : TEPHY
+USE YOEPHY  , ONLY: YREPHY
 
 IMPLICIT NONE
           
 !* Common variables
-TYPE(TEPHY)         ,INTENT(INOUT)     :: YDEPHY
 INTEGER (KIND=JPIM), INTENT    (IN)    :: KSTART, KEND, KPROMA, KLEV
 
 TYPE (GBRAD_PHYS_TYPE), INTENT (INOUT) :: YD_GBRAD_PHYS_FW (KPROMA)
@@ -45,7 +44,7 @@ REAL (KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK ('GBRAD_OBSOP_TL',0,ZHOOK_HANDLE)
   
 ! Conversion factor from mm over accumulation period to mm/h
-ZCONV=3600._JPRB/FLOAT(YDEPHY%NPRACCL)
+ZCONV=3600._JPRB/FLOAT(YREPHY%NPRACCL)
 
 !* Extract active profiles
 INPROF    = 0

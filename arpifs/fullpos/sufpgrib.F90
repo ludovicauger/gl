@@ -42,7 +42,8 @@ SUBROUTINE SUFPGRIB
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOM_GRIB_CODES,ONLY : NGRBMX2T,NGRBMN2T,NGRB10FG,NGRBMXTPR,NGRBMNTPR
-USE YOMGRIB  , ONLY : NSTEPLPP
+USE YOMGRIB  , ONLY : NSTEPLPP, MSMAXNP
+USE YOMFPG   , ONLY : NFPMAX  
 
 !     ------------------------------------------------------------------
 
@@ -57,6 +58,14 @@ IF (LHOOK) CALL DR_HOOK('SUFPGRIB',0,ZHOOK_HANDLE)
 
 !*       0.    READ NAMELIST
 !              -------------
+
+IF(NFPMAX(1) >= 213) THEN
+  MSMAXNP=20
+ELSE
+  MSMAXNP=MIN(10,NFPMAX(1))
+ENDIF
+
+MSMAXNP=MIN(MSMAXNP,NFPMAX(1))
 
 !     ------------------------------------------------------------------
 

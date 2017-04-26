@@ -1,4 +1,4 @@
-SUBROUTINE IO_SERV_RUN(YDRIP,YDIOS)
+SUBROUTINE IO_SERV_RUN (YDIOS)
 
 !**** *IO_SERV_RUN*  - Runs IO server
 
@@ -12,7 +12,6 @@ SUBROUTINE IO_SERV_RUN(YDRIP,YDIOS)
 !      P. Marguinaud : 10-10-2014 : Use IO_SERV_RECV_REQ
 
 
-USE YOMRIP        , ONLY : TRIP
 USE PARKIND1,       ONLY : JPRB, JPIM
 USE YOMHOOK,        ONLY : DR_HOOK, LHOOK
 USE YOMIO_SERV,     ONLY : IO_SERV
@@ -20,7 +19,6 @@ USE MPL_INIT_MOD,   ONLY : MPL_INIT
 
 IMPLICIT NONE
 
-TYPE(TRIP)     ,INTENT(INOUT)  :: YDRIP
 TYPE (IO_SERV), INTENT (INOUT) :: YDIOS
 
 #include "io_serv_recv_setup.intfb.h"
@@ -40,7 +38,7 @@ CALL MPL_INIT (KOUTPUT=1, LDENV=.FALSE.)
 ! Receive model parameters; the model call this very same routine when the setup 
 ! is finished (end of su0yomb)
 ! we call IO_SERV_SUIOSCTMPL without optional geometry argument, since IO_SERV_INIT_PART2 is called from MASTER
-CALL IO_SERV_SUIOSCTMPL(YDRIP,YDIOS)
+CALL IO_SERV_SUIOSCTMPL (YDIOS)
 
 
 CALL IO_SERV_RECV_SETUP (YDIOS)

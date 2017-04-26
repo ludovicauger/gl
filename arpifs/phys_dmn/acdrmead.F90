@@ -1,5 +1,5 @@
 !OPTIONS XOPT(NOEVAL)
-SUBROUTINE ACDRMEAD ( YDPHY2,KIDIA,KFDIA,KLON,KTDIA,KLEV,&
+SUBROUTINE ACDRMEAD ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
  !-----------------------------------------------------------------------
  ! - INPUT  2D .
  & PCP5,PDELP5,PT5,PU5,PV5,&
@@ -114,13 +114,12 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG
-USE YOMPHY2  , ONLY : TPHY2
+USE YOMPHY2  , ONLY : YRPHY2
 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(TPHY2)       ,INTENT(INOUT) :: YDPHY2
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
@@ -159,7 +158,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACDRMEAD',0,ZHOOK_HANDLE)
-ASSOCIATE(TSPHY=>YDPHY2%TSPHY)
+ASSOCIATE(TSPHY=>YRPHY2%TSPHY)
 !-----------------------------------------------------------------------
 
 !*

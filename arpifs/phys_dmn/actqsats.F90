@@ -1,5 +1,5 @@
 !OPTIONS XOPT(NOEVAL)
-SUBROUTINE ACTQSATS ( YDPHY,YDPHY0,KIDIA,KFDIA,KLON,KTDIA,KLEV,&
+SUBROUTINE ACTQSATS ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
  !-----------------------------------------------------------------------
  ! - INPUT  2D .
  & PAPRSF,PCP,PQ,PT,&
@@ -86,19 +86,17 @@ SUBROUTINE ACTQSATS ( YDPHY,YDPHY0,KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMPHY   , ONLY : TPHY
+USE YOMPHY   , ONLY : YRPHY
 USE YOMCST   , ONLY : RD       ,RV       ,RCPV     ,RETV     ,&
  & RCW      ,RCS      ,RLVTT    ,RLSTT    ,RTT      ,&
  & RALPW    ,RBETW    ,RGAMW    ,RALPS    ,RBETS    ,&
  & RGAMS    ,RALPD    ,RBETD    ,RGAMD    ,RDT       
-USE YOMPHY0  , ONLY : TPHY0
+USE YOMPHY0  , ONLY : YRPHY0
 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(TPHY)        ,INTENT(INOUT) :: YDPHY
-TYPE(TPHY0)       ,INTENT(INOUT) :: YDPHY0
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
@@ -132,8 +130,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACTQSATS',0,ZHOOK_HANDLE)
-ASSOCIATE(RDTFAC=>YDPHY0%RDTFAC, &
- & NBITER=>YDPHY%NBITER, LNEIGE=>YDPHY%LNEIGE)
+ASSOCIATE(RDTFAC=>YRPHY0%RDTFAC, &
+ & NBITER=>YRPHY%NBITER, LNEIGE=>YRPHY%LNEIGE)
 !-----------------------------------------------------------------------
 
 !*

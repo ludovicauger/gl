@@ -1,4 +1,4 @@
-SUBROUTINE GPVCTS(YDDYN,KPROMA,KD,KF,KFLEV,PRTGR,PREHYDF,PREHYDSL,PREHYDSM,PVCTSF)
+SUBROUTINE GPVCTS(KPROMA,KD,KF,KFLEV,PRTGR,PREHYDF,PREHYDSL,PREHYDSM,PVCTSF)
 
 !**** *GPVCTS* - Computes the reference profile of temperature Ts
 !                 used in the definition of the pseudo-radius
@@ -91,13 +91,12 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RD       ,RCPD
-USE YOMDYN   , ONLY : TDYN
+USE YOMDYN   , ONLY : YRDYN
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(TDYN)        ,INTENT(INOUT) :: YDDYN
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KD 
@@ -117,7 +116,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('GPVCTS',0,ZHOOK_HANDLE)
-ASSOCIATE(VCAK=>YDDYN%VCAK, VCPR=>YDDYN%VCPR, VCTR=>YDDYN%VCTR)
+ASSOCIATE(VCAK=>YRDYN%VCAK, VCPR=>YRDYN%VCPR, VCTR=>YRDYN%VCTR)
 !     ------------------------------------------------------------------
 
 ! * Preliminary initialisations:

@@ -1,6 +1,6 @@
-SUBROUTINE AER_CLOUD_LAYER(&
+SUBROUTINE AER_CLOUD_LAYER( &
  ! Input quantities
- &  YDMODEL,KDIM, PAUX, STATE, PDIAG, GEMSL,&
+ &  KDIM, PAUX, state, PDIAG, GEMSL, &
  ! Input/Output quantities
  &  AUXL)
 
@@ -47,18 +47,18 @@ SUBROUTINE AER_CLOUD_LAYER(&
 
 !-----------------------------------------------------------------------
 
-USE TYPE_MODEL , ONLY : MODEL
 USE PARKIND1 , ONLY : JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMPHYDER, ONLY : DIMENSION_TYPE, STATE_TYPE, AUX_TYPE, &
   &  AUX_DIAG_TYPE, AUX_DIAG_LOCAL_TYPE, GEMS_LOCAL_TYPE
+USE YOMPHY2  , ONLY : YRPHY2
+USE YOM_YGFL , ONLY : YGFL
 USE YOECLDP  , ONLY : NCLDQI, NCLDQL
 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(MODEL)                     ,INTENT(INOUT) :: YDMODEL
 TYPE (DIMENSION_TYPE)          , INTENT (IN)   :: KDIM
 TYPE (AUX_TYPE)                , INTENT (IN)   :: PAUX
 TYPE (STATE_TYPE)              , INTENT (IN)   :: STATE
@@ -78,9 +78,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('AER_CLOUD_LAYER',0,ZHOOK_HANDLE)
-ASSOCIATE(YGFL=>YDMODEL%YRML_GCONF%YGFL,YDPHY2=>YDMODEL%YRML_PHY_MF%YRPHY2)
-ASSOCIATE(TSPHY=>YDPHY2%TSPHY, &
+ASSOCIATE(TSPHY=>YRPHY2%TSPHY, &
  & NACTAERO=>YGFL%NACTAERO)
+
 !     ------------------------------------------------------------------
 
 !*         1.     UNROLL THE DERIVED STRUCTURES AND CALL APPROPRIATE SCHEME
@@ -88,17 +88,38 @@ ASSOCIATE(TSPHY=>YDPHY2%TSPHY, &
 IF (NACTAERO == 0) THEN
  
   ! the state used for this has to be consistent with qsat
-  CALL AER_CLCLD(YDMODEL,KDIM%KIDIA,KDIM%KFDIA,KDIM%KLON,KDIM%KLEV,TSPHY,STATE%T,STATE%Q,PDIAG%PQSAT,PAUX%PAPRS,PAUX%PAPRSF,PAUX%PGELAM,PAUX%PGEMU,PAUX%PCLON,PAUX%PSLON,STATE%CLD(:,:,NCLDQL),STATE%CLD(:,:,NCLDQI),STATE%A,AUXL%ZLCRIT_AER,AUXL%ZICRIT_AER,AUXL%ZRE_LIQ,AUXL%ZRE_ICE,AUXL%ZCCN,AUXL%ZNICE)
+  CALL AER_CLCLD( &
+    !      input
+    & KDIM%KIDIA,    KDIM%KFDIA,    KDIM%KLON,    KDIM%KLEV,&
+    & TSPHY,&
+    & state%T,  state%q,   PDIAG%PQSAT, &
+    & PAUX%PAPRS,    PAUX%PAPRSF,&
+    & PAUX%PGELAM,   PAUX%PGEMU,    PAUX%PCLON,   PAUX%PSLON,& 
+    & state%cld(:,:,NCLDQL), state%cld(:,:,NCLDQI),  state%a, &
+    !      output
+    & AUXL%ZLCRIT_AER,AUXL%ZICRIT_AER,&
+    & AUXL%ZRE_LIQ,  AUXL%ZRE_ICE,&
+    & AUXL%ZCCN,     AUXL%ZNICE )
     !      diagnostics
     !       & PSURF%PSD_XA,   KDIM%KFLDX)
 
 ELSE  ! NACTAERO /= 0
 
-  CALL AER_CLD(YDMODEL%YRML_PHY_EC%YRECLDP,KDIM%KIDIA,KDIM%KFDIA,KDIM%KLON,KDIM%KLEV,NACTAERO,GEMSL%ZAEROP,STATE%T,PAUX%PAPRSF,STATE%CLD(:,:,NCLDQL),STATE%CLD(:,:,NCLDQI),STATE%A,AUXL%ZLCRIT_AER,AUXL%ZICRIT_AER,AUXL%ZRE_LIQ,AUXL%ZRE_ICE,AUXL%ZCCN,AUXL%ZNICE)
+  CALL AER_CLD( &
+    !      input
+    & KDIM%KIDIA,    KDIM%KFDIA,    KDIM%KLON,    KDIM%KLEV,&
+    & NACTAERO, &
+    & GEMSL%ZAEROP,   state%T,&
+    & PAUX%PAPRSF,&
+    & state%cld(:,:,NCLDQL), state%cld(:,:,NCLDQI),  state%a, &
+    !      output
+    & AUXL%ZLCRIT_AER,AUXL%ZICRIT_AER,&
+    & AUXL%ZRE_LIQ,  AUXL%ZRE_ICE,&
+    & AUXL%ZCCN,     AUXL%ZNICE &
+    & )
 ENDIF
 
 !     ------------------------------------------------------------------
-END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('AER_CLOUD_LAYER',1,ZHOOK_HANDLE)
 END SUBROUTINE AER_CLOUD_LAYER

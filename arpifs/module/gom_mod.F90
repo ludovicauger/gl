@@ -1,4 +1,4 @@
-MODULE GOM_MOD
+module gom_mod
 !
 ! Purpose.
 ! --------
@@ -56,841 +56,839 @@ MODULE GOM_MOD
 
 !----------------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE PARDIMO  , ONLY : JPNOTP
-USE YOMGLOBS , ONLY : TGLOBS
-USE YOMMP0   , ONLY : NPRCIDS, MYPROC, NPROC
-USE YOMLUN   , ONLY : NULOUT 
-USE MPL_MODULE,ONLY : MPL_SEND, MPL_RECV, MPL_WAIT, MPL_ALLREDUCE, &
- & JP_BLOCKING_STANDARD, JP_NON_BLOCKING_STANDARD,MPL_COMM_OML, &
- & MPL_GATHERV
-USE GEOMETRY_MOD , ONLY : GEOMETRY
-USE YOMLOCS, ONLY : TOBSLOCS
-USE ECSORT_MIX , ONLY : KEYSORT
-USE ISO_C_BINDING, ONLY : C_LOC, C_SIZEOF, C_INT8_T, C_INT64_T
-USE SHA256_WRAPPER, ONLY : SHA256_HASH
-USE TESTVAR_MIX, ONLY : LGOM_CHECKSUM
+use parkind1 , only : jpim, jprb
+use yomhook  , only : lhook, dr_hook
+use pardimo  , only : jpnotp
+use yomglobs , only : tglobs
+use yommp0   , only : nprcids, myproc, nproc
+use yomlun   , only : nulout 
+use mpl_module,only : mpl_send, mpl_recv, mpl_wait, mpl_allreduce, &
+ & jp_blocking_standard, jp_non_blocking_standard,mpl_comm_oml, &
+ & mpl_gatherv
+use geometry_mod , only : geometry
+use yomlocs, only : tobslocs
+use ecsort_mix , only : keysort
+use iso_c_binding, only : c_loc, c_sizeof, c_int8_t, c_int64_t
+use sha256_wrapper, only : sha256_hash
+use testvar_mix, only : lgom_checksum
 
-IMPLICIT NONE
+implicit none
 
-SAVE
-PRIVATE
+save
+private
 
-INTERFACE GOM_MODEL_SET
-  MODULE PROCEDURE GOM_MODEL_SET_1D, GOM_MODEL_SET_2D, GOM_MODEL_SET_3D
-END INTERFACE
+interface gom_model_set
+  module procedure gom_model_set_1d, gom_model_set_2d, gom_model_set_3d
+end interface
 
-INTERFACE GOM_MODEL_GET
-  MODULE PROCEDURE GOM_MODEL_GET_1D, GOM_MODEL_GET_2D, GOM_MODEL_GET_3D
-END INTERFACE
+interface gom_model_get
+  module procedure gom_model_get_1d, gom_model_get_2d, gom_model_get_3d
+end interface
 
-INTERFACE GOM_ACCESS
-  MODULE PROCEDURE GOM_ACCESS_1D, GOM_ACCESS_2D, GOM_ACCESS_3D
-END INTERFACE
+interface gom_access
+  module procedure gom_access_1d, gom_access_2d, gom_access_3d
+end interface
 
-INTERFACE GOM_GET
-  MODULE PROCEDURE GOM_GET_1D, GOM_GET_2D, GOM_GET_3D
-END INTERFACE
+interface gom_get
+  module procedure gom_get_1d, gom_get_2d, gom_get_3d
+end interface
 
-INTERFACE GOM_SET
-  MODULE PROCEDURE GOM_SET_1D, GOM_SET_2D, GOM_SET_3D
-END INTERFACE
+interface gom_set
+  module procedure gom_set_1d, gom_set_2d, gom_set_3d
+end interface
 
-PUBLIC GID, GINTERP, TYPE_GOM, NGOMVAR, TYPE_GOM_INTERP, &
-  & TYPE_GOM_ID, GOM_MISSING_VALUE, TYPE_PRE_INTERP_ACCESS
-PUBLIC GOM_INITIALISE, GOM_DESTROY, &
-  & GOM_MAKE_PRE_INTERP, GOM_FINISH_PRE_INTERP, &
-  & GOM_MAKE_POST_INTERP, GOM_FINISH_POST_INTERP, &
-  & GOM_GET_INTERPOLATION_BUFFERS, GOM_GET_PRE_BUFFER, &
-  & GOM_MESSAGE_PASSING, GOM_MESSAGE_PASSING_AD, &
-  & GOM_MODEL_GET, GOM_MODEL_SET, &
-  & GOM_GET, GOM_SET, &
-  & GOM_SET_ALL, GOM_COPY, GOM_PRINT_RMS, GOM_DOTPROD, &
-  & GOM_IS_INTERPOLATED, GOM_SET_INTERPOLATED, GOM_SET_INTERP_TYPE, &
-  & GOM_PRE_INTERP_ACCESS, GOM_PRE_ON, &
-  & GOM_SENDOBS_NUMBER, GOM_SENDOBS_DETAILS, & 
-  & GOM_SENDOBS_NUMBER_AD, GOM_SENDOBS_DETAILS_AD, &
-  & GOM_SUBVAR_CODES_SET, GOM_SUBVAR_CODES_GET, &
-  & GOM_SUBVAR_NUMBER, GOM_NFLEVG, GOM_NHORIZ, &
-  & GOM_ROTATE_UV, GOM_ROTATE_UV_AD, &
-  & GOM_SELF_CHECKSUM, NHASH
+public gid, ginterp, type_gom, ngomvar, type_gom_interp, &
+  & type_gom_id, gom_missing_value, type_pre_interp_access
+public gom_initialise, gom_destroy, &
+  & gom_make_pre_interp, gom_finish_pre_interp, &
+  & gom_make_post_interp, gom_finish_post_interp, &
+  & gom_get_interpolation_buffers, gom_get_pre_buffer, &
+  & gom_message_passing, gom_message_passing_ad, &
+  & gom_model_get, gom_model_set, &
+  & gom_get, gom_set, &
+  & gom_set_all, gom_copy, gom_print_rms, gom_dotprod, &
+  & gom_is_interpolated, gom_set_interpolated, gom_set_interp_type, &
+  & gom_pre_interp_access, gom_pre_on, &
+  & gom_sendobs_number, gom_sendobs_details, & 
+  & gom_sendobs_number_ad, gom_sendobs_details_ad, &
+  & gom_subvar_codes_set, gom_subvar_codes_get, &
+  & gom_subvar_number, gom_nflevg, gom_nhoriz, &
+  & gom_rotate_uv, gom_rotate_uv_ad, &
+  & gom_self_checksum, nhash
 
 ! Interpolation strategy 
-TYPE TYPE_GOM_INTERP
-  INTEGER(KIND=JPIM) :: DEFAULT               ! One of the following two, according to obshor:  
-  INTEGER(KIND=JPIM) :: BILINEAR_4POINT       ! laidliobs (NOBSHOR=201)
-  INTEGER(KIND=JPIM) :: BIDIMENSIONAL_12POINT ! laiddiobs (NOBSHOR=203)
-  INTEGER(KIND=JPIM) :: BILINEAR_4POINT_LSM   ! LSM dependent mode for Canari
-  INTEGER(KIND=JPIM) :: BILINEAR_4POINT_OCEAN ! Ocean-only mode for Canari
-  INTEGER(KIND=JPIM) :: NEAREST_NEIGHBOUR     ! laidlic   
-  INTEGER(KIND=JPIM) :: NEAREST_NEIGHBOUR_LSM ! laidlic with LSM dependence   
-  INTEGER(KIND=JPIM) :: SET_ZERO   
-  INTEGER(KIND=JPIM) :: SET_ONE    
-  INTEGER(KIND=JPIM) :: SET_LAT               ! Returns the latitude to interpolate to
-  INTEGER(KIND=JPIM) :: SET_LON               ! Returns the longitude to interpolate to     
-END TYPE
+type type_gom_interp
+  integer(kind=jpim) :: default               ! One of the following two, according to obshor:  
+  integer(kind=jpim) :: bilinear_4point       ! laidliobs (NOBSHOR=201)
+  integer(kind=jpim) :: bidimensional_12point ! laiddiobs (NOBSHOR=203)
+  integer(kind=jpim) :: bilinear_4point_lsm   ! LSM dependent mode for Canari
+  integer(kind=jpim) :: bilinear_4point_ocean ! Ocean-only mode for Canari
+  integer(kind=jpim) :: nearest_neighbour     ! laidlic   
+  integer(kind=jpim) :: nearest_neighbour_lsm ! laidlic with LSM dependence   
+  integer(kind=jpim) :: set_zero   
+  integer(kind=jpim) :: set_one    
+  integer(kind=jpim) :: set_lat               ! Returns the latitude to interpolate to
+  integer(kind=jpim) :: set_lon               ! Returns the longitude to interpolate to     
+end type
 
-INTEGER(KIND=JPIM), PARAMETER :: NGOMVAR = 67 ! Number of GOM variables (GOM**1)
+integer(kind=jpim), parameter :: ngomvar = 67 ! Number of GOM variables (GOM**1)
  
-TYPE TYPE_GVAR
-  CHARACTER(LEN=10)  :: VAR_NAME
-  INTEGER(KIND=JPIM) :: NDIMS
-END TYPE
+type type_gvar
+  character(len=10)  :: var_name
+  integer(kind=jpim) :: ndims
+end type
 
-TYPE TYPE_GOM_INDEX
+type type_gom_index
 
-  PRIVATE
+  private
 
   ! For one observation: indexes in the storage area plus other configuration.
-  INTEGER(KIND=JPIM) :: ISTART_OBS           ! Start point of the observation record
-  INTEGER(KIND=JPIM) :: IEND_OBS             ! End point 
-  INTEGER(KIND=JPIM) :: ISTART(NGOMVAR)      ! Start point of a variable in the storage area
-  INTEGER(KIND=JPIM) :: IEND(NGOMVAR)        ! End point of a variable 
-  INTEGER(KIND=JPIM) :: INTERP_TYPE(NGOMVAR) ! Type of interpolation (see ginterp)
-  LOGICAL            :: LINTERP(NGOMVAR)     ! Is this variable required or not?
-  INTEGER(KIND=JPIM) :: INPROFILES           ! Size of dimensions: "multipoint" fields 
-  INTEGER(KIND=JPIM) :: IOBTYP               ! Obs type of this observation
+  integer(kind=jpim) :: istart_obs           ! Start point of the observation record
+  integer(kind=jpim) :: iend_obs             ! End point 
+  integer(kind=jpim) :: istart(ngomvar)      ! Start point of a variable in the storage area
+  integer(kind=jpim) :: iend(ngomvar)        ! End point of a variable 
+  integer(kind=jpim) :: interp_type(ngomvar) ! Type of interpolation (see ginterp)
+  logical            :: linterp(ngomvar)     ! Is this variable required or not?
+  integer(kind=jpim) :: inprofiles           ! Size of dimensions: "multipoint" fields 
+  integer(kind=jpim) :: iobtyp               ! Obs type of this observation
 
-END TYPE
+end type
 
-TYPE TYPE_GOM_STORE
+type type_gom_store
 
-  PRIVATE
+  private
 
   ! Storage area for GOM observation-space data, and its size
-  REAL(KIND=JPRB),POINTER :: STORAGE(:) => NULL()
-  INTEGER(KIND=JPIM)      :: ILEN_STORAGE
+  real(kind=jprb),pointer :: storage(:) => null()
+  integer(kind=jpim)      :: ilen_storage
 
   ! Per-observation details for the interpolation
-  TYPE(TYPE_GOM_INDEX),POINTER :: INDEX(:) => NULL()
+  type(type_gom_index),pointer :: index(:) => null()
 
-END TYPE
+end type
 
 ! Pre-interpolation buffer and its indexing 
-TYPE TYPE_PRE_INTERPOLATION
+type type_pre_interpolation
 
-  PRIVATE
+  private
 
-  REAL(KIND=JPRB),POINTER :: STORAGE(:,:) => NULL() ! Storage area: (grid points , fields)
-  REAL(KIND=JPRB),POINTER :: RPAROB1(:)   => NULL() ! Parities for interpolation across pole (grid points) 
-  INTEGER(KIND=JPIM)      :: ILEN_STORAGE ! Total fields (e.g. sum over variables and levels)
-  LOGICAL                 :: ON(NGOMVAR)  ! Is this variable required for interpolation?
+  real(kind=jprb),pointer :: storage(:,:) => null() ! Storage area: (grid points , fields)
+  real(kind=jprb),pointer :: rparob1(:)   => null() ! Parities for interpolation across pole (grid points) 
+  integer(kind=jpim)      :: ilen_storage ! Total fields (e.g. sum over variables and levels)
+  logical                 :: on(ngomvar)  ! Is this variable required for interpolation?
 
-  INTEGER(KIND=JPIM) :: ISIZE(NGOMVAR)   ! Number of fields for this variable (e.g. number of levels)
-  INTEGER(KIND=JPIM) :: ISTART(NGOMVAR)  ! Start point in the storage area for this variable
-  INTEGER(KIND=JPIM) :: IEND(NGOMVAR)    ! End point in the storage area for this variable
-  INTEGER(KIND=JPIM) :: ISTRIDE(NGOMVAR) ! For "3D" variables, e.g. GHG, PHYS, the size of each sub-field
-  LOGICAL            :: FILLED(NGOMVAR)  ! Has the user stored anything? 
+  integer(kind=jpim) :: isize(ngomvar)   ! Number of fields for this variable (e.g. number of levels)
+  integer(kind=jpim) :: istart(ngomvar)  ! Start point in the storage area for this variable
+  integer(kind=jpim) :: iend(ngomvar)    ! End point in the storage area for this variable
+  integer(kind=jpim) :: istride(ngomvar) ! For "3D" variables, e.g. GHG, PHYS, the size of each sub-field
+  logical            :: filled(ngomvar)  ! Has the user stored anything? 
 
-END TYPE
+end type
 
 ! Public access for slextpol in cobsall and rparob1 in slint..
-TYPE TYPE_PRE_INTERP_ACCESS
+type type_pre_interp_access
 
-  REAL(KIND=JPRB),POINTER :: STORAGE(:,:) => NULL() ! Storage area: (grid points , fields)
-  REAL(KIND=JPRB),POINTER :: RPAROB1(:)   => NULL() ! Parities for interpolation across pole (grid points) 
-  INTEGER(KIND=JPIM)      :: ILEN_STORAGE ! Total fields (e.g. sum over variables and levels)
+  real(kind=jprb),pointer :: storage(:,:) => null() ! Storage area: (grid points , fields)
+  real(kind=jprb),pointer :: rparob1(:)   => null() ! Parities for interpolation across pole (grid points) 
+  integer(kind=jpim)      :: ilen_storage ! Total fields (e.g. sum over variables and levels)
 
-END TYPE
+end type
 
-TYPE TYPE_GOM
+type type_gom
 
-  PRIVATE
+  private
 
   ! Pre interpolation buffer (model space)
-  TYPE(TYPE_PRE_INTERPOLATION)  :: PRE
+  type(type_pre_interpolation)  :: pre
 
   ! (observation space) GOM info  
-  TYPE(TYPE_GOM_STORE) :: POST ! After interpolation on my PE
-  TYPE(TYPE_GOM_STORE) :: POOL ! In observation space on my PE
+  type(type_gom_store) :: post ! After interpolation on my PE
+  type(type_gom_store) :: pool ! In observation space on my PE
 
   ! Interpolation settings on a per obstype, per variable basis
-  INTEGER(KIND=JPIM) :: INTERP_TYPE(JPNOTP,NGOMVAR)
-  LOGICAL            :: LINTERP(JPNOTP,NGOMVAR)
+  integer(kind=jpim) :: interp_type(jpnotp,ngomvar)
+  logical            :: linterp(jpnotp,ngomvar)
 
   ! Field sizes 
-  INTEGER(KIND=JPIM) :: INLEVELS           ! Number of vertical levels
-  INTEGER(KIND=JPIM) :: IVAR_NLEV(NGOMVAR) ! =1 if it's a surface variable, else =inlevels
-  INTEGER(KIND=JPIM) :: INSUBVAR(NGOMVAR)  ! Normally 1 but not for GHG, PHYS etc.
+  integer(kind=jpim) :: inlevels           ! Number of vertical levels
+  integer(kind=jpim) :: ivar_nlev(ngomvar) ! =1 if it's a surface variable, else =inlevels
+  integer(kind=jpim) :: insubvar(ngomvar)  ! Normally 1 but not for GHG, PHYS etc.
 
   ! GRIB codes of each sub-variable (only used for GEMS variables so far)
-  INTEGER(KIND=JPIM),POINTER :: ISUBVAR_CODE(:,:) => NULL()
+  integer(kind=jpim),pointer :: isubvar_code(:,:) => null()
 
   ! Mapping of the message passing (set up by mkglobstab)
-  TYPE(TGLOBS),POINTER :: GLOB => NULL()
+  type(tglobs),pointer :: glob => null()
 
-END TYPE
+end type
 
-TYPE(TYPE_GOM_INTERP), PARAMETER :: GINTERP=TYPE_GOM_INTERP(1,2,3,4,5,6,7,8,9,10,11)
+type(type_gom_interp), parameter :: ginterp=type_gom_interp(1,2,3,4,5,6,7,8,9,10,11)
 
 ! One ID name for each variable in the GOMS. (GOM**2)
-TYPE TYPE_GOM_ID
-  INTEGER(KIND=JPIM) :: LAT, LON, U, V, T, Q, O3, L, I, A, GHG,  AERO, PHYS, S, R, G,  &
-    & UL, VL, TL, QL, SP, OROG, CORI, GNORDL, GNORDM, SB_Q, SG_F, RR_T, RR_W, RR_IC, CL_TCLS, &
-    & CL_HUCLS, X2_PRWA, X2_PRSN, VF_Z0F, VF_ALBF, VF_EMISF, VF_LSM, VF_VEG, VF_CVL, &
-    & VF_CVH, VF_TVL, VF_TVH, VF_CI, VF_UCUR, VF_VCUR, VV_ARG, VV_SAB, VV_HV, VV_Z0H, &
-    & WS_CHAR, VD_10NU, VD_10NV, VD_UPD, VD_Z0F, VX_ORO, VX_TSC, VX_SNO, EST, ESN, ET2, EH2, &
-    & EV1, EZ, EH, RR_T_OCEAN, CHEM_ASSIM
-END TYPE
+type type_gom_id
+  integer(kind=jpim) :: lat, lon, u, v, t, q, o3, l, i, a, ghg,  aero, phys, s, r, g,  &
+    & ul, vl, tl, ql, sp, orog, cori, gnordl, gnordm, sb_q, sg_f, rr_t, rr_w, rr_ic, cl_tcls, &
+    & cl_hucls, x2_prwa, x2_prsn, vf_z0f, vf_albf, vf_emisf, vf_lsm, vf_veg, vf_cvl, &
+    & vf_cvh, vf_tvl, vf_tvh, vf_ci, vf_ucur, vf_vcur, vv_arg, vv_sab, vv_hv, vv_z0h, &
+    & ws_char, vd_10nu, vd_10nv, vd_upd, vd_z0f, vx_oro, vx_tsc, vx_sno, est, esn, et2, eh2, &
+    & ev1, ez, eh, rr_t_ocean, chem_assim
+end type
 
 ! (GOM**3) ID pointers for the GOM variables (F95 allows default initialisations
 ! in the type definition above, e.g. u=1, v=2 etc. which would be better)
-TYPE(TYPE_GOM_ID), PARAMETER :: GID=TYPE_GOM_ID(1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,&
+type(type_gom_id), parameter :: gid=type_gom_id(1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,&
   & 16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,&
   & 43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67)
 
 ! GOM**4 GOM names and number of dimensions
 ! NOTE: due to Fortran 90 rules, each string here must be padded to 10 characters.
-TYPE(TYPE_GVAR), PARAMETER :: GVAR(NGOMVAR) = (/&
-  & TYPE_GVAR('lat       ',1),&! Latitude [deg]
-  & TYPE_GVAR('lon       ',1),&! Longitude [deg]
+type(type_gvar), parameter :: gvar(ngomvar) = (/ &
+  & type_gvar('lat       ',1), & ! Latitude [deg]
+  & type_gvar('lon       ',1), & ! Longitude [deg]
   ! GMV
-  & TYPE_GVAR('u         ',2),&! Horizontal wind component
-  & TYPE_GVAR('v         ',2),&! Horizontal wind component
-  & TYPE_GVAR('t         ',2),&! Temperature
+  & type_gvar('u         ',2), & ! Horizontal wind component
+  & type_gvar('v         ',2), & ! Horizontal wind component
+  & type_gvar('t         ',2), & ! Temperature
   ! GFL
-  & TYPE_GVAR('q         ',2),&! Specific humidity
-  & TYPE_GVAR('o3        ',2),&! Ozone
-  & TYPE_GVAR('l         ',2),&! Cloud liquid water content
-  & TYPE_GVAR('i         ',2),&! Cloud ice content
-  & TYPE_GVAR('a         ',2),&! Cloud fraction
-  & TYPE_GVAR('ghg       ',3),&! Greenhouse gases
-  & TYPE_GVAR('aero      ',3),&! Aerosols
-  & TYPE_GVAR('phys      ',3),&! Diagnostic moist physics
-  & TYPE_GVAR('s         ',2),&! Snow water content
-  & TYPE_GVAR('r         ',2),&! Rain water content
-  & TYPE_GVAR('g         ',2),&! Graupel water content
+  & type_gvar('q         ',2), & ! Specific humidity
+  & type_gvar('o3        ',2), & ! Ozone
+  & type_gvar('l         ',2), & ! Cloud liquid water content
+  & type_gvar('i         ',2), & ! Cloud ice content
+  & type_gvar('a         ',2), & ! Cloud fraction
+  & type_gvar('ghg       ',3), & ! Greenhouse gases
+  & type_gvar('aero      ',3), & ! Aerosols
+  & type_gvar('phys      ',3), & ! Diagnostic moist physics
+  & type_gvar('s         ',2), & ! Snow water content
+  & type_gvar('r         ',2), & ! Rain water content
+  & type_gvar('g         ',2), & ! Graupel water content
   ! Lowest model level  
   ! (used by surface operators to save interpolating whole profile) 
-  & TYPE_GVAR('ul        ',1),&! Lowest model level U
-  & TYPE_GVAR('vl        ',1),&! Lowest model level V
-  & TYPE_GVAR('tl        ',1),&! Lowest model level T
-  & TYPE_GVAR('ql        ',1),&! Lowest model level Q
+  & type_gvar('ul        ',1), & ! Lowest model level U
+  & type_gvar('vl        ',1), & ! Lowest model level V
+  & type_gvar('tl        ',1), & ! Lowest model level T
+  & type_gvar('ql        ',1), & ! Lowest model level Q
   ! GMVS
-  & TYPE_GVAR('sp        ',1),&! Surface pressure (GMVS)
+  & type_gvar('sp        ',1), & ! Surface pressure (GMVS)
   ! Constants
-  & TYPE_GVAR('orog      ',1),&! Orography 
-  & TYPE_GVAR('cori      ',1),&! Coriolis parameter 
-  & TYPE_GVAR('gnordl    ',1),&! Zonal component of vector directed towards geographic North.
-  & TYPE_GVAR('gnordm    ',1),&! Meridional component       "  
+  & type_gvar('orog      ',1), & ! Orography 
+  & type_gvar('cori      ',1), & ! Coriolis parameter 
+  & type_gvar('gnordl    ',1), & ! Zonal component of vector directed towards geographic North.
+  & type_gvar('gnordm    ',1), & ! Meridional component       "  
   ! Surface
   ! Group SB
-  & TYPE_GVAR('sb_q      ',1),&! Liquid water content (group SB=SOILB)
+  & type_gvar('sb_q      ',1), & ! Liquid water content (group SB=SOILB)
   ! Group SG
-  & TYPE_GVAR('sg_f      ',1),&! Content of surface snow (group SG=SNOWG)
+  & type_gvar('sg_f      ',1), & ! Content of surface snow (group SG=SNOWG)
   ! Group RR
-  & TYPE_GVAR('rr_t      ',1),&! Skin temperature (Ts) (group RR=RESVR)
-  & TYPE_GVAR('rr_w      ',1),&! Superficial reservoir water content (Ws) (group RR=RESVR)
-  & TYPE_GVAR('rr_ic     ',1),&! Superficial reservoir ice (group RR=RESVR)
+  & type_gvar('rr_t      ',1), & ! Skin temperature (Ts) (group RR=RESVR)
+  & type_gvar('rr_w      ',1), & ! Superficial reservoir water content (Ws) (group RR=RESVR)
+  & type_gvar('rr_ic     ',1), & ! Superficial reservoir ice (group RR=RESVR)
   ! Group CL
-  & TYPE_GVAR('cl_tcls   ',1),&! 2m temperature (group CL=CLS)
-  & TYPE_GVAR('cl_hucls  ',1),&! 2m humidity (group CL=CLS)
+  & type_gvar('cl_tcls   ',1), & ! 2m temperature (group CL=CLS)
+  & type_gvar('cl_hucls  ',1), & ! 2m humidity (group CL=CLS)
   ! Group X2
-  & TYPE_GVAR('x2_prwa   ',1),&! Liquid precipitation fields in CANARI (group X2=XTRP2)
-  & TYPE_GVAR('x2_prsn   ',1),&! Solid precipitation fields in CANARI (group X2=XTRP2)
+  & type_gvar('x2_prwa   ',1), & ! Liquid precipitation fields in CANARI (group X2=XTRP2)
+  & type_gvar('x2_prsn   ',1), & ! Solid precipitation fields in CANARI (group X2=XTRP2)
   ! Group VF
-  & TYPE_GVAR('vf_z0f    ',1),&! Gravity times surface roughness length (group VF=VARSF)
-  & TYPE_GVAR('vf_albf   ',1),&! Surface shortwave albedo (group VF=VARSF)
-  & TYPE_GVAR('vf_emisf  ',1),&! Surface longwave emissivity (group VF=VARSF)
-  & TYPE_GVAR('vf_lsm    ',1),&! Land-sea mask (group VF=VARSF)
-  & TYPE_GVAR('vf_veg    ',1),&! Vegetation cover (group VF=VARSF)
-  & TYPE_GVAR('vf_cvl    ',1),&! Low vegetation cover (group VF=VARSF)
-  & TYPE_GVAR('vf_cvh    ',1),&! High vegetation cover (group VF=VARSF)
-  & TYPE_GVAR('vf_tvl    ',1),&! Low vegetation type (group VF=VARSF)
-  & TYPE_GVAR('vf_tvh    ',1),&! High vegetation type (group VF=VARSF)
-  & TYPE_GVAR('vf_ci     ',1),&! Sea ice fraction (group VF=VARSF)
-  & TYPE_GVAR('vf_ucur   ',1),&! U-component of the ocean current (group VF=VARSF)
-  & TYPE_GVAR('vf_vcur   ',1),&! V-component of the ocean current (group VF=VARSF)
+  & type_gvar('vf_z0f    ',1), & ! Gravity times surface roughness length (group VF=VARSF)
+  & type_gvar('vf_albf   ',1), & ! Surface shortwave albedo (group VF=VARSF)
+  & type_gvar('vf_emisf  ',1), & ! Surface longwave emissivity (group VF=VARSF)
+  & type_gvar('vf_lsm    ',1), & ! Land-sea mask (group VF=VARSF)
+  & type_gvar('vf_veg    ',1), & ! Vegetation cover (group VF=VARSF)
+  & type_gvar('vf_cvl    ',1), & ! Low vegetation cover (group VF=VARSF)
+  & type_gvar('vf_cvh    ',1), & ! High vegetation cover (group VF=VARSF)
+  & type_gvar('vf_tvl    ',1), & ! Low vegetation type (group VF=VARSF)
+  & type_gvar('vf_tvh    ',1), & ! High vegetation type (group VF=VARSF)
+  & type_gvar('vf_ci     ',1), & ! Sea ice fraction (group VF=VARSF)
+  & type_gvar('vf_ucur   ',1), & ! U-component of the ocean current (group VF=VARSF)
+  & type_gvar('vf_vcur   ',1), & ! V-component of the ocean current (group VF=VARSF)
   ! Group VV
-  & TYPE_GVAR('vv_arg    ',1),&! Silt percentage within soil (group VV=VCLIV)
-  & TYPE_GVAR('vv_sab    ',1),&! Percentage of sand within the soil (group VV=VCLIV)
-  & TYPE_GVAR('vv_hv     ',1),&! Resistance to evapotranspiration (group VV=VCLIV)
-  & TYPE_GVAR('vv_z0h    ',1),&! Gravity times roughness length for heat (group VV=VCLIV)
+  & type_gvar('vv_arg    ',1), & ! Silt percentage within soil (group VV=VCLIV)
+  & type_gvar('vv_sab    ',1), & ! Percentage of sand within the soil (group VV=VCLIV)
+  & type_gvar('vv_hv     ',1), & ! Resistance to evapotranspiration (group VV=VCLIV)
+  & type_gvar('vv_z0h    ',1), & ! Gravity times roughness length for heat (group VV=VCLIV)
   ! Group WS
-  & TYPE_GVAR('ws_char   ',1),&! Charnock parameter as modified by the wave model (group WS=WAVES)
-  & TYPE_GVAR('vd_10nu   ',1),&! 10m neutral U-wind (group VD=VDIAG)
-  & TYPE_GVAR('vd_10nv   ',1),&! 10m neutral V-wind (group VD=VDIAG)
-  & TYPE_GVAR('vd_upd    ',1),&! Indicates if model has run - neutral wind hack
-  & TYPE_GVAR('vd_z0f    ',1),&! Gravity times surface roughness length (group VD=VDIAG)
+  & type_gvar('ws_char   ',1), & ! Charnock parameter as modified by the wave model (group WS=WAVES)
+  & type_gvar('vd_10nu   ',1), & ! 10m neutral U-wind (group VD=VDIAG)
+  & type_gvar('vd_10nv   ',1), & ! 10m neutral V-wind (group VD=VDIAG)
+  & type_gvar('vd_upd    ',1), & ! Indicates if model has run - neutral wind hack
+  & type_gvar('vd_z0f    ',1), & ! Gravity times surface roughness length (group VD=VDIAG)
   ! Group VX
-  & TYPE_GVAR('vx_oro    ',1),&! Climatological surface geopotential (group VX=VCLIX)
-  & TYPE_GVAR('vx_tsc    ',1),&! Climatological surface temperature (group VX=VCLIX)
-  & TYPE_GVAR('vx_sno    ',1),&! Climatological snow cover (group VX=VCLIX)
+  & type_gvar('vx_oro    ',1), & ! Climatological surface geopotential (group VX=VCLIX)
+  & type_gvar('vx_tsc    ',1), & ! Climatological surface temperature (group VX=VCLIX)
+  & type_gvar('vx_sno    ',1), & ! Climatological snow cover (group VX=VCLIX)
   ! Canari 2D and 3D model errors
-  & TYPE_GVAR('est       ',1),&! 2D model errors statistics
-  & TYPE_GVAR('esn       ',1),&! 2D model errors statistics
-  & TYPE_GVAR('et2       ',1),&! 2D model errors statistics
-  & TYPE_GVAR('eh2       ',1),&! 2D model errors statistics
-  & TYPE_GVAR('ev1       ',1),&! 2D model errors statistics
-  & TYPE_GVAR('ez        ',2),&! 3D model errors statistics
-  & TYPE_GVAR('eh        ',2),&! 3D model errors statistics
+  & type_gvar('est       ',1), & ! 2D model errors statistics
+  & type_gvar('esn       ',1), & ! 2D model errors statistics
+  & type_gvar('et2       ',1), & ! 2D model errors statistics
+  & type_gvar('eh2       ',1), & ! 2D model errors statistics
+  & type_gvar('ev1       ',1), & ! 2D model errors statistics
+  & type_gvar('ez        ',2), & ! 3D model errors statistics
+  & type_gvar('eh        ',2), & ! 3D model errors statistics
   ! Special canari ocean-only skin temperature
-  & TYPE_GVAR('rr_t_ocean',1) ,&
-  & TYPE_GVAR('chem_assim',3) /) ! Chemistry fields
+  & type_gvar('rr_t_ocean',1) ,&
+  & type_gvar('chem_assim',3) /) ! Chemistry fields
 
-CHARACTER(LEN=100) :: SERR ! Used to construct informative error messages
+character(len=100) :: serr ! Used to construct informative error messages
 
-REAL(KIND=JPRB)    :: GOM_MISSING_VALUE ! Value supplied when GOM data is not available
+real(kind=jprb)    :: gom_missing_value ! Value supplied when GOM data is not available
 
-INTEGER(KIND=JPIM), PARAMETER :: NHASH = 8 ! AJGDB belongs somewhere else really
+integer(kind=jpim), parameter :: nhash = 8 ! AJGDB belongs somewhere else really
 
 #include "abor1.intfb.h"
 #include "mkglobstab_model.intfb.h"
 #include "rmglobstab.intfb.h"
 
-CONTAINS
+contains
 
 ! -------------------------------------------------------------
 ! Initialise the GOMs
 ! -------------------------------------------------------------
-SUBROUTINE GOM_INITIALISE(YDGEOMETRY,YDSLREP,YDOBSLOCS,KLEV,KFIELDS3D,G)
+subroutine gom_initialise(ydgeometry,ydobslocs,klev,kfields3d,g)
 
-USE YOMSLREP , ONLY : TSLREP
-TYPE(GEOMETRY), INTENT(IN) :: YDGEOMETRY
-TYPE(TSLREP)   ,INTENT(INOUT):: YDSLREP
-TYPE(TOBSLOCS), INTENT(IN) :: YDOBSLOCS
-INTEGER(KIND=JPIM), INTENT(IN) :: KLEV       ! Number of vertical levels
-INTEGER(KIND=JPIM), INTENT(IN) :: KFIELDS3D(:) ! Number of sub-variables in 3D variables
-TYPE(TYPE_GOM),     INTENT(INOUT) :: G
+type(geometry), intent(in) :: ydgeometry
+type(tobslocs), intent(in) :: ydobslocs
+integer(kind=jpim), intent(in) :: klev       ! Number of vertical levels
+integer(kind=jpim), intent(in) :: kfields3d(:) ! Number of sub-variables in 3D variables
+type(type_gom),     intent(inout) :: g
 
-INTEGER(KIND=JPIM) :: INOBS_POOL, ISIZE, ID
-REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+integer(kind=jpim) :: inobs_pool, isize, id
+real(kind=jprb)    :: zhook_handle
 
-IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_INITIALISE',0,ZHOOK_HANDLE)
+if (lhook) call dr_hook('GOM_MOD:GOM_INITIALISE',0,zhook_handle)
 
-ALLOCATE(G%GLOB)
-CALL MKGLOBSTAB_MODEL(YDGEOMETRY,YDSLREP,YDOBSLOCS,G%GLOB)
+allocate(g%glob)
+call mkglobstab_model(ydgeometry,ydobslocs,g%glob)
 
 ! -- Basic dimensions
-G%INLEVELS    = KLEV
-G%INSUBVAR(:) = KFIELDS3D(:)
-DO ID=1,NGOMVAR
+g%inlevels    = klev
+g%insubvar(:) = kfields3d(:)
+do id=1,ngomvar
   ! Does this variable need a vertical dimension?
-  IF (GVAR(ID)%NDIMS == 1) THEN
-    G%IVAR_NLEV(ID) = 1
-  ELSE
-    G%IVAR_NLEV(ID) = G%INLEVELS
-  ENDIF
-ENDDO
+  if (gvar(id)%ndims == 1) then
+    g%ivar_nlev(id) = 1
+  else
+    g%ivar_nlev(id) = g%inlevels
+  endif
+enddo
 
 ! GOM return value when data is not available 
 ! (intended to quickly trigger obvious bugs/NaNs if mistakenly used)
-GOM_MISSING_VALUE = -HUGE(GOM_MISSING_VALUE)
+gom_missing_value = -huge(gom_missing_value)
 
 ! -- Initialise the pool buffer
-INOBS_POOL=SIZE(YDOBSLOCS%IOTP) ! YDOBSLOCS%IOTP = Observation type (per observation)
-ALLOCATE(G%POOL%INDEX(INOBS_POOL)) 
-CALL GOM_CONSTRUCT_OBS(YDOBSLOCS%INPROFS, YDOBSLOCS%IOTP, G, G%POOL) ! YDOBSLOCS%INPROFS = Number of profiles (per observation)
-ALLOCATE(G%POOL%STORAGE(G%POOL%ILEN_STORAGE))
+inobs_pool=size(ydobslocs%iotp) ! YDOBSLOCS%IOTP = Observation type (per observation)
+allocate(g%pool%index(inobs_pool)) 
+call gom_construct_obs(ydobslocs%inprofs, ydobslocs%iotp, g, g%pool) ! YDOBSLOCS%INPROFS = Number of profiles (per observation)
+allocate(g%pool%storage(g%pool%ilen_storage))
 
 ! -- Initialise the invariant parts of the pre-interpolation buffer
-G%PRE%ON     = .FALSE.
-G%PRE%ISTART = 0
-G%PRE%IEND   = 0
+g%pre%on     = .false.
+g%pre%istart = 0
+g%pre%iend   = 0
 
 ! For the pre-buffer creation later, establish the complete 
 ! set of GOM variables in use, and their sizes, across all 
 ! processors. 
-G%PRE%ISIZE   = 0
-G%PRE%ISTRIDE = 0
-DO ID=1,NGOMVAR
-  IF(ANY(G%POOL%INDEX(:)%LINTERP(ID))) THEN
-    G%PRE%ISIZE(ID)   = G%IVAR_NLEV(ID) * G%INSUBVAR(ID)
-    G%PRE%ISTRIDE(ID) = G%IVAR_NLEV(ID) 
-  ENDIF
-ENDDO 
+g%pre%isize   = 0
+g%pre%istride = 0
+do id=1,ngomvar
+  if(any(g%pool%index(:)%linterp(id))) then
+    g%pre%isize(id)   = g%ivar_nlev(id) * g%insubvar(id)
+    g%pre%istride(id) = g%ivar_nlev(id) 
+  endif
+enddo 
 
-CALL MPL_ALLREDUCE(G%PRE%ISIZE,  'MAX',CDSTRING='GOM_MOD:GOM_INITIALISE:')
-CALL MPL_ALLREDUCE(G%PRE%ISTRIDE,'MAX',CDSTRING='GOM_MOD:GOM_INITIALISE:')
+call mpl_allreduce(g%pre%isize,  'MAX',cdstring='GOM_MOD:GOM_INITIALISE:')
+call mpl_allreduce(g%pre%istride,'MAX',cdstring='GOM_MOD:GOM_INITIALISE:')
 
-G%PRE%ILEN_STORAGE = 0
-DO ID=1,NGOMVAR
-  IF(G%PRE%ISIZE(ID) > 0) THEN
-    G%PRE%ON(ID)       = .TRUE.
-    G%PRE%ISTART(ID)   = G%PRE%ILEN_STORAGE + 1
-    G%PRE%IEND(ID)     = G%PRE%ILEN_STORAGE + G%PRE%ISIZE(ID) 
-    G%PRE%ILEN_STORAGE = G%PRE%IEND(ID) 
-  ENDIF    
-ENDDO
+g%pre%ilen_storage = 0
+do id=1,ngomvar
+  if(g%pre%isize(id) > 0) then
+    g%pre%on(id)       = .true.
+    g%pre%istart(id)   = g%pre%ilen_storage + 1
+    g%pre%iend(id)     = g%pre%ilen_storage + g%pre%isize(id) 
+    g%pre%ilen_storage = g%pre%iend(id) 
+  endif    
+enddo
 
 ! Space for the GRIB codes associated with chemistry sub-variables
-ALLOCATE(G%ISUBVAR_CODE(MAXVAL(G%INSUBVAR),NGOMVAR))
-G%ISUBVAR_CODE = -1
+allocate(g%isubvar_code(maxval(g%insubvar),ngomvar))
+g%isubvar_code = -1
 
-IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_INITIALISE',1,ZHOOK_HANDLE)
-END SUBROUTINE GOM_INITIALISE
+if (lhook) call dr_hook('GOM_MOD:GOM_INITIALISE',1,zhook_handle)
+end subroutine gom_initialise
 
 ! -------------------------------------------------------------
 ! Deallocate GOMS
 ! Not called in the IFS but will be useful to OOPS
 ! -------------------------------------------------------------
-SUBROUTINE GOM_DESTROY(G)
-TYPE(TYPE_GOM), INTENT(INOUT) :: G
+subroutine gom_destroy(g)
+type(type_gom), intent(inout) :: g
 
-REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+real(kind=jprb)    :: zhook_handle
 
-IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_DESTROY',0,ZHOOK_HANDLE)
+if (lhook) call dr_hook('GOM_MOD:GOM_DESTROY',0,zhook_handle)
 
-IF (ASSOCIATED(G%POOL%STORAGE)) DEALLOCATE(G%POOL%STORAGE)
-IF (ASSOCIATED(G%POOL%INDEX))   DEALLOCATE(G%POOL%INDEX)
+if (associated(g%pool%storage)) deallocate(g%pool%storage)
+if (associated(g%pool%index))   deallocate(g%pool%index)
 
-IF (    ASSOCIATED(G%POST%STORAGE) .OR. ASSOCIATED(G%POST%INDEX) &
- & .OR. ASSOCIATED(G%PRE%STORAGE)  .OR. ASSOCIATED(G%PRE%RPAROB1) ) THEN
-  CALL ABOR1('GOM: Should already have called gom_finish_pre/post_interp')
+if (    associated(g%post%storage) .or. associated(g%post%index) &
+ & .or. associated(g%pre%storage)  .or. associated(g%pre%rparob1) ) then
+  call abor1('GOM: Should already have called gom_finish_pre/post_interp')
   ! Why? because the pre and post interpolation storage is meant to be temporary
   ! so whenever there is a "gom_make_pre/post.." there should be a matching "gom_finish_.."
-ENDIF
+endif
 
-IF(ASSOCIATED(G%ISUBVAR_CODE)) DEALLOCATE(G%ISUBVAR_CODE)
+if(associated(g%isubvar_code)) deallocate(g%isubvar_code)
 
-IF(ASSOCIATED(G%GLOB)) THEN
-  CALL RMGLOBSTAB(G%GLOB)
-  DEALLOCATE(G%GLOB)
-ENDIF
+if(associated(g%glob)) then
+  call rmglobstab(g%glob)
+  deallocate(g%glob)
+endif
 
-IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_DESTROY',1,ZHOOK_HANDLE)
-END SUBROUTINE GOM_DESTROY
+if (lhook) call dr_hook('GOM_MOD:GOM_DESTROY',1,zhook_handle)
+end subroutine gom_destroy
 
 ! -------------------------------------------------------------
 ! Construct storage area and its index
 ! -------------------------------------------------------------
-SUBROUTINE GOM_CONSTRUCT_OBS(KPROF, KOBTYP, G, S)
+subroutine gom_construct_obs(kprof, kobtyp, g, s)
 
-INTEGER(KIND=JPIM), INTENT(IN) :: KPROF(:)  ! Number of profiles, per observation
-INTEGER(KIND=JPIM), INTENT(IN) :: KOBTYP(:) ! Observation type, per observation
-TYPE(TYPE_GOM), INTENT(INOUT)  :: G
-TYPE(TYPE_GOM_STORE), INTENT(INOUT) :: S ! Storage area (may be post-interp or pool)
+integer(kind=jpim), intent(in) :: kprof(:)  ! Number of profiles, per observation
+integer(kind=jpim), intent(in) :: kobtyp(:) ! Observation type, per observation
+type(type_gom), intent(inout)  :: g
+type(type_gom_store), intent(inout) :: s ! Storage area (may be post-interp or pool)
 
-INTEGER(KIND=JPIM) :: INOBS, JOBS, ID, IKID , ISIZE, ISIZE_OBS(SIZE(KOBTYP))
-REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+integer(kind=jpim) :: inobs, jobs, id, ikid , isize, isize_obs(size(kobtyp))
+real(kind=jprb)    :: zhook_handle
 
-IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_CONSTRUCT_OBS',0,ZHOOK_HANDLE)
+if (lhook) call dr_hook('GOM_MOD:GOM_CONSTRUCT_OBS',0,zhook_handle)
 
 ! Number of observations
-INOBS=SIZE(KOBTYP)
+inobs=size(kobtyp)
 
 ! Compute the basic sizes of each GOM variable on a per-observation basis
-ISIZE_OBS(:) = 0
-!$OMP PARALLEL DO PRIVATE(JOBS, IKID)
-DO JOBS=1,INOBS
+isize_obs(:) = 0
+!$OMP PARALLEL DO PRIVATE(jobs, ikid)
+do jobs=1,inobs
 
   ! Third dimension: used by the "2D" GOMs, but usually size 1. 
-  S%INDEX(JOBS)%INPROFILES=KPROF(JOBS)
+  s%index(jobs)%inprofiles=kprof(jobs)
 
-  DO IKID=1,NGOMVAR
-    IF(G%LINTERP(KOBTYP(JOBS),IKID)) THEN
+  do ikid=1,ngomvar
+    if(g%linterp(kobtyp(jobs),ikid)) then
 
-      ISIZE_OBS(JOBS) = ISIZE_OBS(JOBS) + &
-        & G%IVAR_NLEV(IKID) * G%INSUBVAR(IKID) * S%INDEX(JOBS)%INPROFILES
+      isize_obs(jobs) = isize_obs(jobs) + &
+        & g%ivar_nlev(ikid) * g%insubvar(ikid) * s%index(jobs)%inprofiles
 
-    ENDIF
-  ENDDO
-ENDDO
+    endif
+  enddo
+enddo
 !$OMP END PARALLEL DO
 
 ! Allocate a position in the storage area for each observation 
 ! (cannot be done in parallel)
-ISIZE=0
-DO JOBS=1,INOBS
-  S%INDEX(JOBS)%ISTART_OBS = ISIZE+1
-  S%INDEX(JOBS)%IEND_OBS   = ISIZE
-  ISIZE = ISIZE + ISIZE_OBS(JOBS)
-ENDDO
-S%ILEN_STORAGE = ISIZE
+isize=0
+do jobs=1,inobs
+  s%index(jobs)%istart_obs = isize+1
+  s%index(jobs)%iend_obs   = isize
+  isize = isize + isize_obs(jobs)
+enddo
+s%ilen_storage = isize
 
-CALL GSTATS(1136,0)
-!$OMP PARALLEL DO PRIVATE(JOBS,ID,ISIZE)
-DO JOBS=1,INOBS
+call gstats(1136,0)
+!$OMP PARALLEL DO PRIVATE(jobs,id,isize)
+do jobs=1,inobs
 
   ! Finish setting up the GOM indexes
-  DO ID=1,NGOMVAR
+  do id=1,ngomvar
 
     ! Observation type
-    S%INDEX(JOBS)%IOBTYP = KOBTYP(JOBS)
+    s%index(jobs)%iobtyp = kobtyp(jobs)
 
-    IF( G%LINTERP(KOBTYP(JOBS),ID) ) THEN
+    if( g%linterp(kobtyp(jobs),id) ) then
 
       ! How this field will be used
-      S%INDEX(JOBS)%LINTERP(ID)     = .TRUE.
-      S%INDEX(JOBS)%INTERP_TYPE(ID) = G%INTERP_TYPE(KOBTYP(JOBS),ID)
+      s%index(jobs)%linterp(id)     = .true.
+      s%index(jobs)%interp_type(id) = g%interp_type(kobtyp(jobs),id)
 
       ! Area of storage to be used for this GOM record
-      ISIZE = G%IVAR_NLEV(ID) * G%INSUBVAR(ID) * S%INDEX(JOBS)%INPROFILES
-      S%INDEX(JOBS)%ISTART(ID) = S%INDEX(JOBS)%IEND_OBS+1
-      S%INDEX(JOBS)%IEND(ID) = S%INDEX(JOBS)%IEND_OBS+ISIZE
-      S%INDEX(JOBS)%IEND_OBS = S%INDEX(JOBS)%IEND_OBS+ISIZE
+      isize = g%ivar_nlev(id) * g%insubvar(id) * s%index(jobs)%inprofiles
+      s%index(jobs)%istart(id) = s%index(jobs)%iend_obs+1
+      s%index(jobs)%iend(id) = s%index(jobs)%iend_obs+isize
+      s%index(jobs)%iend_obs = s%index(jobs)%iend_obs+isize
 
-    ELSE
+    else
 
       ! This GOM variable not used
-      S%INDEX(JOBS)%LINTERP(ID) = .FALSE.
-      S%INDEX(JOBS)%INTERP_TYPE(ID) = -1
-      S%INDEX(JOBS)%ISTART(ID) = 0
-      S%INDEX(JOBS)%IEND(ID) = 0
+      s%index(jobs)%linterp(id) = .false.
+      s%index(jobs)%interp_type(id) = -1
+      s%index(jobs)%istart(id) = 0
+      s%index(jobs)%iend(id) = 0
 
-    ENDIF
-  ENDDO
-ENDDO
+    endif
+  enddo
+enddo
 !$OMP END PARALLEL DO
-CALL GSTATS(1136,1)
+call gstats(1136,1)
 
-IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_CONSTRUCT_OBS',1,ZHOOK_HANDLE)
-END SUBROUTINE GOM_CONSTRUCT_OBS
+if (lhook) call dr_hook('GOM_MOD:GOM_CONSTRUCT_OBS',1,zhook_handle)
+end subroutine gom_construct_obs
 
 ! -------------------------------------------------
 ! Finalizes the structure of the pre-interpolation
 ! buffer and does allocation
 ! -------------------------------------------------
-SUBROUTINE GOM_MAKE_PRE_INTERP(KNPOINTS, G)
+subroutine gom_make_pre_interp(knpoints, g)
 
-INTEGER(KIND=JPIM), INTENT(IN) :: KNPOINTS
-TYPE(TYPE_GOM), INTENT(INOUT) :: G
+integer(kind=jpim), intent(in) :: knpoints
+type(type_gom), intent(inout) :: g
 
-INTEGER(KIND=JPIM) :: ID
-REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+integer(kind=jpim) :: id
+real(kind=jprb)    :: zhook_handle
 
-IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_MAKE_PRE_INTERP',0,ZHOOK_HANDLE)
+if (lhook) call dr_hook('GOM_MOD:GOM_MAKE_PRE_INTERP',0,zhook_handle)
 
-IF (ASSOCIATED(G%PRE%STORAGE).OR.ASSOCIATED(G%PRE%RPAROB1)) &
-  & CALL ABOR1( 'GOM: not allowed' )
+if (associated(g%pre%storage).or.associated(g%pre%rparob1)) &
+  & call abor1( 'GOM: not allowed' )
 
-ALLOCATE(G%PRE%STORAGE(KNPOINTS,G%PRE%ILEN_STORAGE))
-G%PRE%STORAGE(:,:) = 0.0_JPRB ! strictly only needed for adjoint
-ALLOCATE(G%PRE%RPAROB1(G%PRE%ILEN_STORAGE))
-G%PRE%FILLED=.FALSE.
+allocate(g%pre%storage(knpoints,g%pre%ilen_storage))
+g%pre%storage(:,:) = 0.0_JPRB ! strictly only needed for adjoint
+allocate(g%pre%rparob1(g%pre%ilen_storage))
+g%pre%filled=.false.
 
 ! Compute parities for extension over pole.
 ! Initial setting to 1:
-G%PRE%RPAROB1=1.0_JPRB
+g%pre%rparob1=1.0_JPRB
 
 ! U and V interpolation special cases (GOM**8)
 
 ! Change into -1 for U and V (GMV):
-IF (G%PRE%ON(GID%U)) G%PRE%RPAROB1(G%PRE%ISTART(GID%U):G%PRE%IEND(GID%U))=-1.0_JPRB
-IF (G%PRE%ON(GID%V)) G%PRE%RPAROB1(G%PRE%ISTART(GID%V):G%PRE%IEND(GID%V))=-1.0_JPRB
+if (g%pre%on(gid%u)) g%pre%rparob1(g%pre%istart(gid%u):g%pre%iend(gid%u))=-1.0_JPRB
+if (g%pre%on(gid%v)) g%pre%rparob1(g%pre%istart(gid%v):g%pre%iend(gid%v))=-1.0_JPRB
 
 ! Change into -1 for UL and VL (U/V option containing only the lowest model level):
-IF (G%PRE%ON(GID%UL)) G%PRE%RPAROB1(G%PRE%ISTART(GID%UL):G%PRE%IEND(GID%UL))=-1.0_JPRB
-IF (G%PRE%ON(GID%VL)) G%PRE%RPAROB1(G%PRE%ISTART(GID%VL):G%PRE%IEND(GID%VL))=-1.0_JPRB
+if (g%pre%on(gid%ul)) g%pre%rparob1(g%pre%istart(gid%ul):g%pre%iend(gid%ul))=-1.0_JPRB
+if (g%pre%on(gid%vl)) g%pre%rparob1(g%pre%istart(gid%vl):g%pre%iend(gid%vl))=-1.0_JPRB
 
 ! Change into -1 for UCUR and VCUR (VF=VARSF surface variables):
-IF (G%PRE%ON(GID%VF_UCUR)) G%PRE%RPAROB1(G%PRE%ISTART(GID%VF_UCUR):G%PRE%IEND(GID%VF_UCUR))=-1.0_JPRB
-IF (G%PRE%ON(GID%VF_VCUR)) G%PRE%RPAROB1(G%PRE%ISTART(GID%VF_VCUR):G%PRE%IEND(GID%VF_VCUR))=-1.0_JPRB
+if (g%pre%on(gid%vf_ucur)) g%pre%rparob1(g%pre%istart(gid%vf_ucur):g%pre%iend(gid%vf_ucur))=-1.0_JPRB
+if (g%pre%on(gid%vf_vcur)) g%pre%rparob1(g%pre%istart(gid%vf_vcur):g%pre%iend(gid%vf_vcur))=-1.0_JPRB
 
 ! Change into -1 for 10NU and 10NV (VD=VDIAG surface variables):
-IF (G%PRE%ON(GID%VD_10NU)) G%PRE%RPAROB1(G%PRE%ISTART(GID%VD_10NU):G%PRE%IEND(GID%VD_10NU))=-1.0_JPRB
-IF (G%PRE%ON(GID%VD_10NV)) G%PRE%RPAROB1(G%PRE%ISTART(GID%VD_10NV):G%PRE%IEND(GID%VD_10NV))=-1.0_JPRB
+if (g%pre%on(gid%vd_10nu)) g%pre%rparob1(g%pre%istart(gid%vd_10nu):g%pre%iend(gid%vd_10nu))=-1.0_jprb
+if (g%pre%on(gid%vd_10nv)) g%pre%rparob1(g%pre%istart(gid%vd_10nv):g%pre%iend(gid%vd_10nv))=-1.0_jprb
 
-IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_MAKE_PRE_INTERP',1,ZHOOK_HANDLE)
-END SUBROUTINE GOM_MAKE_PRE_INTERP
+if (lhook) call dr_hook('GOM_MOD:GOM_MAKE_PRE_INTERP',1,zhook_handle)
+end subroutine gom_make_pre_interp
 
 ! -------------------------------------------------
 ! Deallocates the pre-interpolation buffer
 ! -------------------------------------------------
-SUBROUTINE GOM_FINISH_PRE_INTERP(G)
+subroutine gom_finish_pre_interp(g)
 
-TYPE(TYPE_GOM), INTENT(INOUT) :: G
+type(type_gom), intent(inout) :: g
 
-REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+real(kind=jprb)    :: zhook_handle
 
-IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_FINISH_PRE_INTERP',0,ZHOOK_HANDLE)
+if (lhook) call dr_hook('GOM_MOD:GOM_FINISH_PRE_INTERP',0,zhook_handle)
 
-DEALLOCATE(G%PRE%STORAGE, G%PRE%RPAROB1)
+deallocate(g%pre%storage, g%pre%rparob1)
 
-IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_FINISH_PRE_INTERP',1,ZHOOK_HANDLE)
-END SUBROUTINE GOM_FINISH_PRE_INTERP
+if (lhook) call dr_hook('GOM_MOD:GOM_FINISH_PRE_INTERP',1,zhook_handle)
+end subroutine gom_finish_pre_interp
 
 ! -------------------------------------------------
 ! Makes the post-interpolation buffer
 ! -------------------------------------------------
-SUBROUTINE GOM_MAKE_POST_INTERP(KLEV,KTSLOT,G,LDAD)
+subroutine gom_make_post_interp(klev,ktslot,g,ldad)
 
-INTEGER(KIND=JPIM), INTENT(IN) :: KLEV       ! Number of vertical levels
-INTEGER(KIND=JPIM), INTENT(IN) :: KTSLOT     ! Timeslot 
-TYPE(TYPE_GOM),     INTENT(INOUT) :: G
-LOGICAL, OPTIONAL,  INTENT(IN) :: LDAD       ! If we are in the adjoint, ldad = true
+integer(kind=jpim), intent(in) :: klev       ! Number of vertical levels
+integer(kind=jpim), intent(in) :: ktslot     ! Timeslot 
+type(type_gom),     intent(inout) :: g
+logical, optional,  intent(in) :: ldad       ! If we are in the adjoint, ldad = true
 
-INTEGER(KIND=JPIM) :: INOBS_POST, IOBS, IOFFTS, IRET
-INTEGER(KIND=JPIM),ALLOCATABLE :: IPROFS(:)  ! Number of profiles per obs - always 1 here
-INTEGER(KIND=JPIM),ALLOCATABLE :: IOBSTYP(:) ! Observation type
-INTEGER(KIND=JPIM),ALLOCATABLE :: ISORT(:,:) ! Used in sorting ad entries
+integer(kind=jpim) :: inobs_post, iobs, ioffts, iret
+integer(kind=jpim),allocatable :: iprofs(:)  ! Number of profiles per obs - always 1 here
+integer(kind=jpim),allocatable :: iobstyp(:) ! Observation type
+integer(kind=jpim),allocatable :: isort(:,:) ! Used in sorting ad entries
 
-INTEGER(KIND=JPIM),POINTER :: IGLOB_NOBS(:,:), IGLOB_TYPE(:)
-INTEGER(KIND=JPIM)         :: ISIZE, JOBS
-LOGICAL                    :: LLAD
+integer(kind=jpim),pointer :: iglob_nobs(:,:), iglob_type(:)
+integer(kind=jpim)         :: isize, jobs
+logical                    :: llad
 
-REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+real(kind=jprb)    :: zhook_handle
 
-IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_MAKE_POST_INTERP',0,ZHOOK_HANDLE)
+if (lhook) call dr_hook('GOM_MOD:GOM_MAKE_POST_INTERP',0,zhook_handle)
 
-CALL GSTATS(2023,0)
+call gstats(2023,0)
 
-IF (ASSOCIATED(G%POST%INDEX).OR.ASSOCIATED(G%POST%STORAGE)) &
-  & CALL ABOR1('GOM: not allowed')
+if (associated(g%post%index).or.associated(g%post%storage)) &
+  & call abor1('GOM: not allowed')
 
 ! Decide if we are in adjoint or not, and then use the appropriate glob mapping
-IF (PRESENT(LDAD)) THEN
-  LLAD = LDAD
-ELSE
-  LLAD = .FALSE.
-ENDIF
-IF (LLAD) THEN
+if (present(ldad)) then
+  llad = ldad
+else
+  llad = .false.
+endif
+if (llad) then
 
-  IGLOB_NOBS  => G%GLOB%NOBSRECVAD(:,:)
-  IOFFTS      =  G%GLOB%NSTARECVAD(1,KTSLOT) 
-  IGLOB_TYPE  => G%GLOB%NTYPRECVAD(:)
+  iglob_nobs  => g%glob%nobsrecvad(:,:)
+  ioffts      =  g%glob%nstarecvad(1,ktslot) 
+  iglob_type  => g%glob%ntyprecvad(:)
 
-ELSE
+else
 
-  IGLOB_NOBS  => G%GLOB%NOBSSEND(:,:)
-  IOFFTS      =  G%GLOB%NSTASEND(1,KTSLOT)
-  IGLOB_TYPE  => G%GLOB%NTYPSEND(:)
+  iglob_nobs  => g%glob%nobssend(:,:)
+  ioffts      =  g%glob%nstasend(1,ktslot)
+  iglob_type  => g%glob%ntypsend(:)
 
-ENDIF
+endif
 
-INOBS_POST = SUM(IGLOB_NOBS(:,KTSLOT))
+inobs_post = sum(iglob_nobs(:,ktslot))
 
-ALLOCATE(G%POST%INDEX(INOBS_POST)) 
-ALLOCATE(IPROFS(INOBS_POST))
-ALLOCATE(IOBSTYP(INOBS_POST))
+allocate(g%post%index(inobs_post)) 
+allocate(iprofs(inobs_post))
+allocate(iobstyp(inobs_post))
 
 ! Observation details required to set up the storage area
-DO IOBS=1,INOBS_POST
-  IPROFS(IOBS)  = 1
-  IOBSTYP(IOBS) = MOD(IGLOB_TYPE(IOFFTS+IOBS),100)
-ENDDO
+do iobs=1,inobs_post
+  iprofs(iobs)  = 1
+  iobstyp(iobs) = mod(iglob_type(ioffts+iobs),100)
+enddo
 
-IF (LLAD) THEN
+if (llad) then
 
   ! For adjoint, we need to order the storage as specified by nglobkeyad
-  ALLOCATE(ISORT(INOBS_POST,3))
-  DO IOBS=1,INOBS_POST
-    ISORT(IOBS,1) = IPROFS(IOBS)                   ! To be sorted
-    ISORT(IOBS,2) = IOBSTYP(IOBS)                  ! To be sorted
-    ISORT(IOBS,3) = G%GLOB%NGLOBKEYAD(IOFFTS+IOBS) ! Sort by: adjoint index in post buffer
-  ENDDO
+  allocate(isort(inobs_post,3))
+  do iobs=1,inobs_post
+    isort(iobs,1) = iprofs(iobs)                   ! To be sorted
+    isort(iobs,2) = iobstyp(iobs)                  ! To be sorted
+    isort(iobs,3) = g%glob%nglobkeyad(ioffts+iobs) ! Sort by: adjoint index in post buffer
+  enddo
 
   ! Sort in place
-  CALL KEYSORT(IRET,ISORT,INOBS_POST,MULTIKEY=(/3/))
-  IF (IRET /= INOBS_POST) CALL ABOR1('GOM: adjoint sort failed')
+  call keysort(iret,isort,inobs_post,multikey=(/3/))
+  if (iret /= inobs_post) call abor1('GOM: adjoint sort failed')
   
   ! Use new ordering
-  IPROFS(:)  = ISORT(:,1)
-  IOBSTYP(:) = ISORT(:,2)
-  DEALLOCATE(ISORT)
+  iprofs(:)  = isort(:,1)
+  iobstyp(:) = isort(:,2)
+  deallocate(isort)
 
-ENDIF
+endif
 
-CALL GSTATS(2023,1)
+call gstats(2023,1)
 
 ! Construct the storage area and its index
-G%POST%INDEX%ISTART_OBS = 0
-CALL GOM_CONSTRUCT_OBS(IPROFS, IOBSTYP, G, G%POST)
-ALLOCATE(G%POST%STORAGE(G%POST%ILEN_STORAGE))
+g%post%index%istart_obs = 0
+call gom_construct_obs(iprofs, iobstyp, g, g%post)
+allocate(g%post%storage(g%post%ilen_storage))
 
-DEALLOCATE(IPROFS,IOBSTYP)
+deallocate(iprofs,iobstyp)
 
-IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_MAKE_POST_INTERP',1,ZHOOK_HANDLE)
-END SUBROUTINE GOM_MAKE_POST_INTERP
+if (lhook) call dr_hook('GOM_MOD:GOM_MAKE_POST_INTERP',1,zhook_handle)
+end subroutine gom_make_post_interp
 
 ! -------------------------------------------------
 ! Deallocates the post-interpolation buffer
 ! -------------------------------------------------
-SUBROUTINE GOM_FINISH_POST_INTERP(G)
+subroutine gom_finish_post_interp(g)
 
-TYPE(TYPE_GOM), INTENT(INOUT) :: G
+type(type_gom), intent(inout) :: g
 
-REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+real(kind=jprb)    :: zhook_handle
 
-IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_FINISH_POST_INTERP',0,ZHOOK_HANDLE)
+if (lhook) call dr_hook('GOM_MOD:GOM_FINISH_POST_INTERP',0,zhook_handle)
 
-DEALLOCATE(G%POST%INDEX, G%POST%STORAGE)
+deallocate(g%post%index, g%post%storage)
 
-IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_FINISH_POST_INTERP',1,ZHOOK_HANDLE)
-END SUBROUTINE GOM_FINISH_POST_INTERP
+if (lhook) call dr_hook('GOM_MOD:GOM_FINISH_POST_INTERP',1,zhook_handle)
+end subroutine gom_finish_post_interp
 
 ! ----------------------------------------------------------
 ! Store a variable in the pre-interpolation buffer (scalars)
 ! ----------------------------------------------------------
-SUBROUTINE GOM_MODEL_SET_1D(G,KROF,KID,PMODEL_FIELD)
+subroutine gom_model_set_1d(g,krof,kid,pmodel_field)
 
-INTEGER(KIND=JPIM), INTENT(IN) :: KID  ! GOM variable ID 
-INTEGER(KIND=JPIM), INTENT(IN) :: KROF ! Model grid point number
-REAL(KIND=JPRB), INTENT(IN)    :: PMODEL_FIELD
-TYPE(TYPE_GOM), INTENT(INOUT)  :: G
+integer(kind=jpim), intent(in) :: kid  ! GOM variable ID 
+integer(kind=jpim), intent(in) :: krof ! Model grid point number
+real(kind=jprb), intent(in)    :: pmodel_field
+type(type_gom), intent(inout)  :: g
 
-REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+real(kind=jprb)    :: zhook_handle
 
-IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_MODEL_SET_1D',0,ZHOOK_HANDLE)
+if (lhook) call dr_hook('GOM_MOD:GOM_MODEL_SET_1D',0,zhook_handle)
 
-IF (G%PRE%ON(KID)) THEN
+if (g%pre%on(kid)) then
 
-  IF (G%PRE%IEND(KID) /= G%PRE%ISTART(KID)) CALL ABOR1('GOM: not a scalar variable')  
-  G%PRE%STORAGE(KROF,G%PRE%ISTART(KID)) = PMODEL_FIELD
+  if (g%pre%iend(kid) /= g%pre%istart(kid)) call abor1('GOM: not a scalar variable')  
+  g%pre%storage(krof,g%pre%istart(kid)) = pmodel_field
 
   ! Record that the user has stored something in this variable. We do not know 
   ! whether it has been done properly for every single model point (because 
   ! some points are halo points that are filled by slcomm) but this is a good start.
 !!$OMP CRITICAL (GOM_MODEL_SET_1D_LOCK)
-  G%PRE%FILLED(KID) = .TRUE.
+  g%pre%filled(kid) = .true.
 !!$OMP END CRITICAL (GOM_MODEL_SET_1D_LOCK)
 
-ENDIF
+endif
 
-IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_MODEL_SET_1D',1,ZHOOK_HANDLE)
-END SUBROUTINE GOM_MODEL_SET_1D
+if (lhook) call dr_hook('GOM_MOD:GOM_MODEL_SET_1D',1,zhook_handle)
+end subroutine gom_model_set_1d
 
 ! ----------------------------------------------------------
 ! Store a variable in the pre-interpolation buffer (vectors)
 ! ----------------------------------------------------------
-SUBROUTINE GOM_MODEL_SET_2D(G,KROF,KID,PMODEL_FIELDS)
+subroutine gom_model_set_2d(g,krof,kid,pmodel_fields)
 
-INTEGER(KIND=JPIM), INTENT(IN) :: KID  ! GOM variable ID 
-INTEGER(KIND=JPIM), INTENT(IN) :: KROF ! Model grid point number
-REAL(KIND=JPRB), INTENT(IN)    :: PMODEL_FIELDS(:)
-TYPE(TYPE_GOM), INTENT(INOUT)  :: G
+integer(kind=jpim), intent(in) :: kid  ! GOM variable ID 
+integer(kind=jpim), intent(in) :: krof ! Model grid point number
+real(kind=jprb), intent(in)    :: pmodel_fields(:)
+type(type_gom), intent(inout)  :: g
 
-INTEGER(KIND=JPIM) :: ISTART, IEND
-REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+integer(kind=jpim) :: istart, iend
+real(kind=jprb)    :: zhook_handle
 
-IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_MODEL_SET_2D',0,ZHOOK_HANDLE)
+if (lhook) call dr_hook('GOM_MOD:GOM_MODEL_SET_2D',0,zhook_handle)
 
-IF (G%PRE%ON(KID)) THEN
+if (g%pre%on(kid)) then
 
-  IF ((G%PRE%IEND(KID)-G%PRE%ISTART(KID)+1)/=SIZE(PMODEL_FIELDS)) &
-    & CALL ABOR1('GOM: variable size mismatch') 
+  if ((g%pre%iend(kid)-g%pre%istart(kid)+1)/=size(pmodel_fields)) &
+    & call abor1('GOM: variable size mismatch') 
 
-  G%PRE%STORAGE(KROF,G%PRE%ISTART(KID):G%PRE%IEND(KID)) = PMODEL_FIELDS(:)
+  g%pre%storage(krof,g%pre%istart(kid):g%pre%iend(kid)) = pmodel_fields(:)
 
 !!$OMP CRITICAL (GOM_MODEL_SET_2D_LOCK)
-  G%PRE%FILLED(KID) = .TRUE.
+  g%pre%filled(kid) = .true.
 !!$OMP END CRITICAL (GOM_MODEL_SET_2D_LOCK)
 
-ENDIF
+endif
 
-IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_MODEL_SET_2D',1,ZHOOK_HANDLE)
-END SUBROUTINE GOM_MODEL_SET_2D
+if (lhook) call dr_hook('GOM_MOD:GOM_MODEL_SET_2D',1,zhook_handle)
+end subroutine gom_model_set_2d
 
 ! ----------------------------------------------------------
 ! Store a variable in the pre-interpolation buffer (vectors)
 ! ----------------------------------------------------------
-SUBROUTINE GOM_MODEL_SET_3D(G,KROF,KID,K3D,PMODEL_FIELDS)
+subroutine gom_model_set_3d(g,krof,kid,k3d,pmodel_fields)
 
-INTEGER(KIND=JPIM), INTENT(IN) :: KID  ! GOM variable ID 
-INTEGER(KIND=JPIM), INTENT(IN) :: KROF ! Model grid point number
-INTEGER(KIND=JPIM), INTENT(IN) :: K3D  ! Field number 
-REAL(KIND=JPRB), INTENT(IN)    :: PMODEL_FIELDS(:)
-TYPE(TYPE_GOM), INTENT(INOUT)  :: G
+integer(kind=jpim), intent(in) :: kid  ! GOM variable ID 
+integer(kind=jpim), intent(in) :: krof ! Model grid point number
+integer(kind=jpim), intent(in) :: k3d  ! Field number 
+real(kind=jprb), intent(in)    :: pmodel_fields(:)
+type(type_gom), intent(inout)  :: g
 
-INTEGER(KIND=JPIM) :: ISTART, IEND
-REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+integer(kind=jpim) :: istart, iend
+real(kind=jprb)    :: zhook_handle
 
-IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_MODEL_SET_3D',0,ZHOOK_HANDLE)
+if (lhook) call dr_hook('GOM_MOD:GOM_MODEL_SET_3D',0,zhook_handle)
 
-IF (G%PRE%ON(KID)) THEN
+if (g%pre%on(kid)) then
 
   ! Handle "3D" fields like GHG, PHYS in chunks
-  ISTART = G%PRE%ISTART(KID)+G%PRE%ISTRIDE(KID)*(K3D-1)
-  IEND   = G%PRE%ISTART(KID)+G%PRE%ISTRIDE(KID)*(K3D)-1
-  IF(IEND <= G%PRE%IEND(KID)) THEN
-    G%PRE%STORAGE(KROF,ISTART:IEND) = PMODEL_FIELDS(:)
-  ELSE
-    CALL ABOR1('GOM_MOD: incorrect mapping of sub-variables into 3D variable')
-  ENDIF
+  istart = g%pre%istart(kid)+g%pre%istride(kid)*(k3d-1)
+  iend   = g%pre%istart(kid)+g%pre%istride(kid)*(k3d)-1
+  if(iend <= g%pre%iend(kid)) then
+    g%pre%storage(krof,istart:iend) = pmodel_fields(:)
+  else
+    call abor1('GOM_MOD: incorrect mapping of sub-variables into 3D variable')
+  endif
 
 !!$OMP CRITICAL (GOM_MODEL_SET_3D_LOCK)
-  G%PRE%FILLED(KID) = .TRUE.
+  g%pre%filled(kid) = .true.
 !!$OMP END CRITICAL (GOM_MODEL_SET_3D_LOCK)
 
-ENDIF
+endif
 
-IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_MODEL_SET_3D',1,ZHOOK_HANDLE)
-END SUBROUTINE GOM_MODEL_SET_3D
+if (lhook) call dr_hook('GOM_MOD:GOM_MODEL_SET_3D',1,zhook_handle)
+end subroutine gom_model_set_3d
 
 ! ----------------------------------------------------------
 ! Get a variable from the pre-interpolation buffer (scalars)
 ! Used by the adjoint.
 ! ----------------------------------------------------------
-SUBROUTINE GOM_MODEL_GET_1D(G,KROF,KID,PMODEL_FIELD,PGC)
+subroutine gom_model_get_1d(g,krof,kid,pmodel_field,pgc)
 
-INTEGER(KIND=JPIM), INTENT(IN) :: KID  ! GOM variable ID 
-INTEGER(KIND=JPIM), INTENT(IN) :: KROF ! Model grid point number
-REAL(KIND=JPRB), INTENT(INOUT) :: PMODEL_FIELD
-TYPE(TYPE_GOM), INTENT(IN)     :: G    ! GOM "object"
-REAL(KIND=JPRB), INTENT(IN)    :: PGC  ! Multiplication factor (if not needed, set to 1)
+integer(kind=jpim), intent(in) :: kid  ! GOM variable ID 
+integer(kind=jpim), intent(in) :: krof ! Model grid point number
+real(kind=jprb), intent(inout) :: pmodel_field
+type(type_gom), intent(in)     :: g    ! GOM "object"
+real(kind=jprb), intent(in)    :: pgc  ! Multiplication factor (if not needed, set to 1)
 
-REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+real(kind=jprb)    :: zhook_handle
 
-IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_MODEL_GET_1D',0,ZHOOK_HANDLE)
+if (lhook) call dr_hook('GOM_MOD:GOM_MODEL_GET_1D',0,zhook_handle)
 
-IF (G%PRE%ON(KID)) THEN
-  IF (G%PRE%IEND(KID) /= G%PRE%ISTART(KID)) CALL ABOR1('GOM: not a scalar variable') 
-  PMODEL_FIELD = PMODEL_FIELD + G%PRE%STORAGE(KROF,G%PRE%ISTART(KID))*PGC
-ENDIF
+if (g%pre%on(kid)) then
+  if (g%pre%iend(kid) /= g%pre%istart(kid)) call abor1('GOM: not a scalar variable') 
+  pmodel_field = pmodel_field + g%pre%storage(krof,g%pre%istart(kid))*pgc
+endif
 
-IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_MODEL_GET_1D',1,ZHOOK_HANDLE)
-END SUBROUTINE GOM_MODEL_GET_1D
-
-! ----------------------------------------------------------
-! Get a variable from the pre-interpolation buffer (vectors)
-! Used by the adjoint.
-! ----------------------------------------------------------
-SUBROUTINE GOM_MODEL_GET_2D(G,KROF,KID,PMODEL_FIELDS,PGC)
-
-INTEGER(KIND=JPIM), INTENT(IN) :: KID  ! GOM variable ID 
-INTEGER(KIND=JPIM), INTENT(IN) :: KROF ! Model grid point number
-REAL(KIND=JPRB), INTENT(INOUT) :: PMODEL_FIELDS(:)
-TYPE(TYPE_GOM), INTENT(IN)     :: G    ! GOM "object"
-REAL(KIND=JPRB), INTENT(IN)    :: PGC  ! Multiplication factor (if not needed, set to 1)
-
-REAL(KIND=JPRB)    :: ZHOOK_HANDLE
-
-IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_MODEL_GET_2D',0,ZHOOK_HANDLE)
-
-IF (G%PRE%ON(KID)) THEN
-  IF ((G%PRE%IEND(KID)-G%PRE%ISTART(KID)+1)/=SIZE(PMODEL_FIELDS)) &
-    & CALL ABOR1('GOM: variable size mismatch') 
-  PMODEL_FIELDS(:) = PMODEL_FIELDS(:) &
-                 & + G%PRE%STORAGE(KROF,G%PRE%ISTART(KID):G%PRE%IEND(KID))*PGC
-ENDIF
-
-IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_MODEL_GET_2D',1,ZHOOK_HANDLE)
-END SUBROUTINE GOM_MODEL_GET_2D
+if (lhook) call dr_hook('GOM_MOD:GOM_MODEL_GET_1D',1,zhook_handle)
+end subroutine gom_model_get_1d
 
 ! ----------------------------------------------------------
 ! Get a variable from the pre-interpolation buffer (vectors)
 ! Used by the adjoint.
 ! ----------------------------------------------------------
-SUBROUTINE GOM_MODEL_GET_3D(G,KROF,KID,K3D,PMODEL_FIELDS,PGC)
+subroutine gom_model_get_2d(g,krof,kid,pmodel_fields,pgc)
 
-INTEGER(KIND=JPIM), INTENT(IN) :: KID  ! GOM variable ID 
-INTEGER(KIND=JPIM), INTENT(IN) :: KROF ! Model grid point number
-INTEGER(KIND=JPIM), INTENT(IN) :: K3D  ! Field number 
-REAL(KIND=JPRB), INTENT(INOUT) :: PMODEL_FIELDS(:)
-TYPE(TYPE_GOM), INTENT(IN)     :: G    ! GOM "object"
-REAL(KIND=JPRB), INTENT(IN)    :: PGC  ! Multiplication factor (if not needed, set to 1)
+integer(kind=jpim), intent(in) :: kid  ! GOM variable ID 
+integer(kind=jpim), intent(in) :: krof ! Model grid point number
+real(kind=jprb), intent(inout) :: pmodel_fields(:)
+type(type_gom), intent(in)     :: g    ! GOM "object"
+real(kind=jprb), intent(in)    :: pgc  ! Multiplication factor (if not needed, set to 1)
 
-INTEGER(KIND=JPIM) :: ISTART, IEND
-REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+real(kind=jprb)    :: zhook_handle
 
-IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_MODEL_GET_3D',0,ZHOOK_HANDLE)
+if (lhook) call dr_hook('GOM_MOD:GOM_MODEL_GET_2D',0,zhook_handle)
 
-IF (G%PRE%ON(KID)) THEN
+if (g%pre%on(kid)) then
+  if ((g%pre%iend(kid)-g%pre%istart(kid)+1)/=size(pmodel_fields)) &
+    & call abor1('GOM: variable size mismatch') 
+  pmodel_fields(:) = pmodel_fields(:) &
+                 & + g%pre%storage(krof,g%pre%istart(kid):g%pre%iend(kid))*pgc
+endif
+
+if (lhook) call dr_hook('GOM_MOD:GOM_MODEL_GET_2D',1,zhook_handle)
+end subroutine gom_model_get_2d
+
+! ----------------------------------------------------------
+! Get a variable from the pre-interpolation buffer (vectors)
+! Used by the adjoint.
+! ----------------------------------------------------------
+subroutine gom_model_get_3d(g,krof,kid,k3d,pmodel_fields,pgc)
+
+integer(kind=jpim), intent(in) :: kid  ! GOM variable ID 
+integer(kind=jpim), intent(in) :: krof ! Model grid point number
+integer(kind=jpim), intent(in) :: k3d  ! Field number 
+real(kind=jprb), intent(inout) :: pmodel_fields(:)
+type(type_gom), intent(in)     :: g    ! GOM "object"
+real(kind=jprb), intent(in)    :: pgc  ! Multiplication factor (if not needed, set to 1)
+
+integer(kind=jpim) :: istart, iend
+real(kind=jprb)    :: zhook_handle
+
+if (lhook) call dr_hook('GOM_MOD:GOM_MODEL_GET_3D',0,zhook_handle)
+
+if (g%pre%on(kid)) then
 
   ! Handle "3D" fields like GHG, PHYS in chunks
-  ISTART = G%PRE%ISTART(KID)+G%PRE%ISTRIDE(KID)*(K3D-1)
-  IEND   = G%PRE%ISTART(KID)+G%PRE%ISTRIDE(KID)*(K3D)-1
-  IF(IEND <= G%PRE%IEND(KID)) THEN
-    PMODEL_FIELDS(:) = PMODEL_FIELDS(:) + G%PRE%STORAGE(KROF,ISTART:IEND)*PGC
-  ELSE
-    CALL ABOR1('GOM_MOD: incorrect mapping of sub-variables into 3D variable')
-  ENDIF
+  istart = g%pre%istart(kid)+g%pre%istride(kid)*(k3d-1)
+  iend   = g%pre%istart(kid)+g%pre%istride(kid)*(k3d)-1
+  if(iend <= g%pre%iend(kid)) then
+    pmodel_fields(:) = pmodel_fields(:) + g%pre%storage(krof,istart:iend)*pgc
+  else
+    call abor1('GOM_MOD: incorrect mapping of sub-variables into 3D variable')
+  endif
 
-ENDIF
+endif
 
-IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_MODEL_GET_3D',1,ZHOOK_HANDLE)
-END SUBROUTINE GOM_MODEL_GET_3D
+if (lhook) call dr_hook('GOM_MOD:GOM_MODEL_GET_3D',1,zhook_handle)
+end subroutine gom_model_get_3d
 
 ! ------------------------------------------------------
 ! Gets contiguous runs of GOM variables using the same
@@ -904,52 +902,52 @@ END SUBROUTINE GOM_MODEL_GET_3D
 !   - a new pair of buffers (with linterp=true)
 !   - no more buffers are available (with linterp=false)
 ! -------------------------------------------------------
-SUBROUTINE GOM_GET_INTERPOLATION_BUFFERS(KOBS,G,KID_START,LINTERP,&
-  & KLEN,KINTERP_TYPE,PPRE,PPOST,LDAD)
+subroutine gom_get_interpolation_buffers(kobs,g,kid_start,linterp,&
+  & klen,kinterp_type,ppre,ppost,ldad)
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KOBS   ! Observation number
-TYPE(TYPE_GOM), INTENT(IN)       :: G
+integer(kind=jpim),intent(in)    :: kobs   ! Observation number
+type(type_gom), intent(in)       :: g
 
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KID_START ! GOM ID (updated internally: caller initialise to 1)
-LOGICAL, INTENT(OUT)             :: LINTERP   ! Signals a new run is ready to interpolate
+integer(kind=jpim),intent(inout) :: kid_start ! GOM ID (updated internally: caller initialise to 1)
+logical, intent(out)             :: linterp   ! Signals a new run is ready to interpolate
 
-INTEGER(KIND=JPIM),INTENT(OUT)      :: KLEN         ! Number of variables/levels
-INTEGER(KIND=JPIM),INTENT(OUT)      :: KINTERP_TYPE ! Interpolation type
-REAL(KIND=JPRB),POINTER             :: PPRE(:,:), PPOST(:) ! pointers to GOM storage areas 
+integer(kind=jpim),intent(out)      :: klen         ! Number of variables/levels
+integer(kind=jpim),intent(out)      :: kinterp_type ! Interpolation type
+real(kind=jprb),pointer             :: ppre(:,:), ppost(:) ! pointers to GOM storage areas 
 
-LOGICAL, OPTIONAL, INTENT(IN)       :: LDAD ! true if we are in adjoint
+logical, optional, intent(in)       :: ldad ! true if we are in adjoint
 
-INTEGER(KIND=JPIM) :: ISTART_MODEL, ISTART_OBS, IEND_MODEL, IEND_OBS, ID
-LOGICAL :: LLEND_OF_RUN, LLAD
-REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+integer(kind=jpim) :: istart_model, istart_obs, iend_model, iend_obs, id
+logical :: llend_of_run, llad
+real(kind=jprb)    :: zhook_handle
 
-IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_GET_INTERPOLATION_BUFFERS',0,ZHOOK_HANDLE)
+if (lhook) call dr_hook('GOM_MOD:GOM_GET_INTERPOLATION_BUFFERS',0,zhook_handle)
 
-IF (PRESENT(LDAD)) THEN
-  LLAD = LDAD
-ELSE
-  LLAD = .FALSE.
-ENDIF
+if (present(ldad)) then
+  llad = ldad
+else
+  llad = .false.
+endif
 
-LINTERP=.FALSE.
-LLEND_OF_RUN=.FALSE.
-DO ID = KID_START,NGOMVAR
+linterp=.false.
+llend_of_run=.false.
+do id = kid_start,ngomvar
 
-  IF (G%POST%INDEX(KOBS)%LINTERP(ID)) THEN
+  if (g%post%index(kobs)%linterp(id)) then
 
-    IF( .NOT. LINTERP ) THEN
-      ISTART_MODEL = G%PRE%ISTART(ID)  
-      ISTART_OBS   = G%POST%INDEX(KOBS)%ISTART(ID) 
-      KINTERP_TYPE = G%POST%INDEX(KOBS)%INTERP_TYPE(ID)
-      LINTERP      = .TRUE. 
-    ENDIF
+    if( .not. linterp ) then
+      istart_model = g%pre%istart(id)  
+      istart_obs   = g%post%index(kobs)%istart(id) 
+      kinterp_type = g%post%index(kobs)%interp_type(id)
+      linterp      = .true. 
+    endif
    
-    IF( G%POST%INDEX(KOBS)%INTERP_TYPE(ID) == KINTERP_TYPE ) THEN
+    if( g%post%index(kobs)%interp_type(id) == kinterp_type ) then
 
       ! Interpolation types are the same - we have a run.
-      IEND_MODEL   = G%PRE%IEND(ID)
-      IEND_OBS     = G%POST%INDEX(KOBS)%IEND(ID)  
-      KLEN         = IEND_MODEL - ISTART_MODEL + 1
+      iend_model   = g%pre%iend(id)
+      iend_obs     = g%post%index(kobs)%iend(id)  
+      klen         = iend_model - istart_model + 1
 
       ! Check that the user has at least tried to fill this pre-interpolation
       ! buffer (this is a much neater solution than, say, initialising
@@ -957,195 +955,195 @@ DO ID = KID_START,NGOMVAR
       ! horrible to happen.) To test further still, use EC_FILL_NANS.
       ! Exception: setting of latitude/longitudes, where no pre-interpolation 
       ! buffer is needed.
-      IF (.NOT.G%PRE%FILLED(ID) .AND. .NOT.LLAD &
-       &  .AND. KINTERP_TYPE /= GINTERP%SET_LAT .AND. KINTERP_TYPE /= GINTERP%SET_LON) THEN
-        WRITE(SERR,'(I10)') ID
-        CALL ABOR1('Interpolation on variable '//TRIM(SERR)//' but it has not been filled.')
-      ENDIF
+      if (.not.g%pre%filled(id) .and. .not.llad &
+       &  .and. kinterp_type /= ginterp%set_lat .and. kinterp_type /= ginterp%set_lon) then
+        write(serr,'(I10)') id
+        call abor1('Interpolation on variable '//trim(serr)//' but it has not been filled.')
+      endif
 
-    ELSE
+    else
       ! Interpolation types differ
-      LLEND_OF_RUN  = .TRUE.
-    ENDIF
+      llend_of_run  = .true.
+    endif
 
-  ELSE
-    IF(LINTERP .AND. G%PRE%ON(ID)) THEN
+  else
+    if(linterp .and. g%pre%on(id)) then
       ! The pre-interpolation buffer has a variable switched 
       ! on that is off in the post-interpolation buffer. Therefore 
       ! we have reached the end of the continuous data section
-      LLEND_OF_RUN  = .TRUE.
-    ENDIF
-  ENDIF
+      llend_of_run  = .true.
+    endif
+  endif
 
-  IF (LLEND_OF_RUN) EXIT   
-ENDDO
+  if (llend_of_run) exit   
+enddo
 
-IF(LINTERP) THEN
-  PPRE  => G%PRE%STORAGE(:,ISTART_MODEL:IEND_MODEL)
-  PPOST => G%POST%STORAGE(ISTART_OBS:IEND_OBS)
-  KID_START=ID ! Keep the current ID number for the next call
-ENDIF
+if(linterp) then
+  ppre  => g%pre%storage(:,istart_model:iend_model)
+  ppost => g%post%storage(istart_obs:iend_obs)
+  kid_start=id ! Keep the current ID number for the next call
+endif
 
-IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_GET_INTERPOLATION_BUFFERS',1,ZHOOK_HANDLE)
-END SUBROUTINE GOM_GET_INTERPOLATION_BUFFERS
+if (lhook) call dr_hook('GOM_MOD:GOM_GET_INTERPOLATION_BUFFERS',1,zhook_handle)
+end subroutine gom_get_interpolation_buffers
 
 ! --------------------------------------------------------------
 ! Given a GOM variable ID, returns a pointer to that variable
 ! in the pre-interpolation storage area. Used by slint_canari.
 ! Not intended for public use.
 ! --------------------------------------------------------------
-SUBROUTINE GOM_GET_PRE_BUFFER(G,KID,PPRE)
+subroutine gom_get_pre_buffer(g,kid,ppre)
 
-TYPE(TYPE_GOM),    INTENT(IN) :: G   ! 
-INTEGER(KIND=JPIM),INTENT(IN) :: KID ! GOM variable ID
-REAL(KIND=JPRB),POINTER       :: PPRE(:,:)  ! pointer into GOM storage area 
+type(type_gom),    intent(in) :: g   ! 
+integer(kind=jpim),intent(in) :: kid ! GOM variable ID
+real(kind=jprb),pointer       :: ppre(:,:)  ! pointer into GOM storage area 
 
-REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+real(kind=jprb)    :: zhook_handle
 
-IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_GET_PRE_BUFFER',0,ZHOOK_HANDLE)
+if (lhook) call dr_hook('GOM_MOD:GOM_GET_PRE_BUFFER',0,zhook_handle)
 
-IF (G%PRE%ON(KID)) THEN
-  PPRE => G%PRE%STORAGE(:,G%PRE%ISTART(KID):G%PRE%IEND(KID))
-ELSE
-  PPRE => NULL()
-ENDIF
+if (g%pre%on(kid)) then
+  ppre => g%pre%storage(:,g%pre%istart(kid):g%pre%iend(kid))
+else
+  ppre => null()
+endif
 
-IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_GET_PRE_BUFFER',1,ZHOOK_HANDLE)
-END SUBROUTINE GOM_GET_PRE_BUFFER
+if (lhook) call dr_hook('GOM_MOD:GOM_GET_PRE_BUFFER',1,zhook_handle)
+end subroutine gom_get_pre_buffer
 
 ! ---------------------------------------------------
 ! Does the message passing (formerly done by MPOBSEQ)
 ! ---------------------------------------------------
-SUBROUTINE GOM_MESSAGE_PASSING(KTSLOT,KTAG,G)
+subroutine gom_message_passing(ktslot,ktag,g)
 
-INTEGER(KIND=JPIM), INTENT(IN) :: KTSLOT ! Timeslot to be passed
-INTEGER(KIND=JPIM), INTENT(IN) :: KTAG   ! Tag ID to use in message passing
-TYPE(TYPE_GOM), INTENT(INOUT)  :: G
+integer(kind=jpim), intent(in) :: ktslot ! Timeslot to be passed
+integer(kind=jpim), intent(in) :: ktag   ! Tag ID to use in message passing
+type(type_gom), intent(inout)  :: g
 
-INTEGER(KIND=JPIM) :: ISTART_BUF,IEND_BUF,ISIZE_BUF,ISIZE_POST_OBS
-INTEGER(KIND=JPIM) :: ISEND,IRECV,JROC,ICOUNT,IOBS_GLOB,IOBS_POOL
-INTEGER(KIND=JPIM) :: INPROF,IVAR,ISTART_POST,IEND_POST
-INTEGER(KIND=JPIM) :: ISTART_GLOB,IEND_GLOB
-INTEGER(KIND=JPIM) :: ISENDREQ(NPROC),IRECV_BUF_START(NPROC),IRECV_BUF_END(NPROC)
-REAL(KIND=JPRB), ALLOCATABLE :: ZRECV_BUF(:)
-REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+integer(kind=jpim) :: istart_buf,iend_buf,isize_buf,isize_post_obs
+integer(kind=jpim) :: isend,irecv,jroc,icount,iobs_glob,iobs_pool
+integer(kind=jpim) :: inprof,ivar,istart_post,iend_post
+integer(kind=jpim) :: istart_glob,iend_glob
+integer(kind=jpim) :: isendreq(nproc),irecv_buf_start(nproc),irecv_buf_end(nproc)
+real(kind=jprb), allocatable :: zrecv_buf(:)
+real(kind=jprb)    :: zhook_handle
 
-IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_MESSAGE_PASSING',0,ZHOOK_HANDLE)
+if (lhook) call dr_hook('GOM_MOD:GOM_MESSAGE_PASSING',0,zhook_handle)
 
-CALL GSTATS_BARRIER(767)
-CALL GSTATS(513,0)
+call gstats_barrier(767)
+call gstats(513,0)
 
 ! No send buffer is required: send straight out of the "post" storage area
-DO JROC = 1,NPROC
-  ISEND = MOD(MYPROC+JROC-1,NPROC)+1
-  IF(G%GLOB%NOBSSEND(ISEND,KTSLOT) > 0) THEN
+do jroc = 1,nproc
+  isend = mod(myproc+jroc-1,nproc)+1
+  if(g%glob%nobssend(isend,ktslot) > 0) then
 
     ! start and end points in the gom post-interpolation storage buffer
-    ISTART_POST = G%GLOB%NSTASEND(ISEND,KTSLOT) - SUM(G%GLOB%NOBSSEND(:,1:KTSLOT-1)) + 1 
-    IEND_POST   = ISTART_POST + G%GLOB%NOBSSEND(ISEND,KTSLOT) - 1
-    ISTART_BUF  = G%POST%INDEX(ISTART_POST)%ISTART_OBS
-    IEND_BUF    = G%POST%INDEX(IEND_POST)%IEND_OBS
+    istart_post = g%glob%nstasend(isend,ktslot) - sum(g%glob%nobssend(:,1:ktslot-1)) + 1 
+    iend_post   = istart_post + g%glob%nobssend(isend,ktslot) - 1
+    istart_buf  = g%post%index(istart_post)%istart_obs
+    iend_buf    = g%post%index(iend_post)%iend_obs
 
-    CALL MPL_SEND(G%POST%STORAGE(ISTART_BUF:IEND_BUF),KDEST=NPRCIDS(ISEND),KTAG=KTAG, &
-      & KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=ISENDREQ(JROC), &
-      & CDSTRING='GOM_MOD:GOM_MESSAGE_PASSING:') 
+    call mpl_send(g%post%storage(istart_buf:iend_buf),kdest=nprcids(isend),ktag=ktag, &
+      & kmp_type=jp_non_blocking_standard,krequest=isendreq(jroc), &
+      & cdstring='GOM_MOD:GOM_MESSAGE_PASSING:') 
 
-  ENDIF
-ENDDO
+  endif
+enddo
 
 ! Set up the receive buffer: same size as the pool buffer, but observations are received
 ! in "glob" order and in the "multipoint" case, as separate points.
-ALLOCATE(ZRECV_BUF(G%POOL%ILEN_STORAGE))
+allocate(zrecv_buf(g%pool%ilen_storage))
 
 ! Compute pointers into the recieve buffer
-ISIZE_BUF=0
-DO JROC = 1,NPROC
-  IRECV = MOD(-JROC-1+MYPROC+NPROC,NPROC)+1
-  IF(G%GLOB%NOBSRECV(IRECV,KTSLOT) > 0) THEN
+isize_buf=0
+do jroc = 1,nproc
+  irecv = mod(-jroc-1+myproc+nproc,nproc)+1
+  if(g%glob%nobsrecv(irecv,ktslot) > 0) then
 
     ! start and end observation number in "globstab" ordering
-    ISTART_GLOB = G%GLOB%NSTARECV(IRECV,KTSLOT) + 1 
-    IEND_GLOB   = ISTART_GLOB + G%GLOB%NOBSRECV(IRECV,KTSLOT) - 1
+    istart_glob = g%glob%nstarecv(irecv,ktslot) + 1 
+    iend_glob   = istart_glob + g%glob%nobsrecv(irecv,ktslot) - 1
 
-    IRECV_BUF_START(IRECV) = ISIZE_BUF + 1
-    DO IOBS_GLOB = ISTART_GLOB, IEND_GLOB
-      IOBS_POOL  = G%GLOB%NLOCRECV(IOBS_GLOB)
+    irecv_buf_start(irecv) = isize_buf + 1
+    do iobs_glob = istart_glob, iend_glob
+      iobs_pool  = g%glob%nlocrecv(iobs_glob)
 
       ! size of storage of one point in the post buffer 
-      ISIZE_POST_OBS  = (G%POOL%INDEX(IOBS_POOL)%IEND_OBS - &
-        & G%POOL%INDEX(IOBS_POOL)%ISTART_OBS + 1) / G%POOL%INDEX(IOBS_POOL)%INPROFILES 
+      isize_post_obs  = (g%pool%index(iobs_pool)%iend_obs - &
+        & g%pool%index(iobs_pool)%istart_obs + 1) / g%pool%index(iobs_pool)%inprofiles 
 
-      ISIZE_BUF = ISIZE_BUF + ISIZE_POST_OBS
-    ENDDO
-    IRECV_BUF_END(IRECV) = ISIZE_BUF
+      isize_buf = isize_buf + isize_post_obs
+    enddo
+    irecv_buf_end(irecv) = isize_buf
 
-  ENDIF
-ENDDO
+  endif
+enddo
 
 !!$OMP PARALLEL DO PRIVATE(jroc,irecv,icount,isize_buf,istart_glob,iend_glob,&
 !!$OMP&  iobs_glob,iobs_pool,istart_buf,iend_buf,inprof,isize_post_obs)
-DO JROC = 1,NPROC
-  IRECV = MOD(-JROC-1+MYPROC+NPROC,NPROC)+1
-  IF(G%GLOB%NOBSRECV(IRECV,KTSLOT) > 0) THEN
+do jroc = 1,nproc
+  irecv = mod(-jroc-1+myproc+nproc,nproc)+1
+  if(g%glob%nobsrecv(irecv,ktslot) > 0) then
 
-    CALL MPL_RECV(ZRECV_BUF(IRECV_BUF_START(IRECV):IRECV_BUF_END(IRECV)), &
-    & KSOURCE=NPRCIDS(IRECV), KMP_TYPE=JP_BLOCKING_STANDARD, KTAG=KTAG, &
-    & KCOMM=MPL_COMM_OML(1), KOUNT=ICOUNT, CDSTRING='GOM_MOD:GOM_MESSAGE_PASSING:')  
+    call mpl_recv(zrecv_buf(irecv_buf_start(irecv):irecv_buf_end(irecv)), &
+    & ksource=nprcids(irecv), kmp_type=jp_blocking_standard, ktag=ktag, &
+    & kcomm=mpl_comm_oml(1), kount=icount, cdstring='GOM_MOD:GOM_MESSAGE_PASSING:')  
 
-    IF(ICOUNT /= IRECV_BUF_END(IRECV)-IRECV_BUF_START(IRECV)+1) THEN
-      WRITE(SERR,'(3i15)') ICOUNT, IRECV_BUF_START(IRECV), IRECV_BUF_END(IRECV)
-      CALL ABOR1('GOM_MESSAGE_PASSING: size of send or receive vector incorrect'//TRIM(SERR))
-    ENDIF
+    if(icount /= irecv_buf_end(irecv)-irecv_buf_start(irecv)+1) then
+      write(serr,'(3i15)') icount, irecv_buf_start(irecv), irecv_buf_end(irecv)
+      call abor1('GOM_MESSAGE_PASSING: size of send or receive vector incorrect'//trim(serr))
+    endif
 
     ! Copy received observations into the pool buffer
-    ISIZE_BUF=IRECV_BUF_START(IRECV)
-    ISTART_GLOB = G%GLOB%NSTARECV(IRECV,KTSLOT) + 1 
-    IEND_GLOB   = ISTART_GLOB + G%GLOB%NOBSRECV(IRECV,KTSLOT) - 1
-    DO IOBS_GLOB = ISTART_GLOB, IEND_GLOB
+    isize_buf=irecv_buf_start(irecv)
+    istart_glob = g%glob%nstarecv(irecv,ktslot) + 1 
+    iend_glob   = istart_glob + g%glob%nobsrecv(irecv,ktslot) - 1
+    do iobs_glob = istart_glob, iend_glob
 
-      IOBS_POOL  = G%GLOB%NLOCRECV(IOBS_GLOB) 
-      ISTART_BUF = G%POOL%INDEX(IOBS_POOL)%ISTART_OBS
-      IEND_BUF   = G%POOL%INDEX(IOBS_POOL)%IEND_OBS
-      INPROF     = G%POOL%INDEX(IOBS_POOL)%INPROFILES
-      ISIZE_POST_OBS = (IEND_BUF - ISTART_BUF + 1)/INPROF
-      IF(INPROF == 1) THEN
+      iobs_pool  = g%glob%nlocrecv(iobs_glob) 
+      istart_buf = g%pool%index(iobs_pool)%istart_obs
+      iend_buf   = g%pool%index(iobs_pool)%iend_obs
+      inprof     = g%pool%index(iobs_pool)%inprofiles
+      isize_post_obs = (iend_buf - istart_buf + 1)/inprof
+      if(inprof == 1) then
 
         ! Single point observation: easy
-        G%POOL%STORAGE(ISTART_BUF:IEND_BUF) = &
-         & ZRECV_BUF(ISIZE_BUF:ISIZE_BUF+ISIZE_POST_OBS-1)
+        g%pool%storage(istart_buf:iend_buf) = &
+         & zrecv_buf(isize_buf:isize_buf+isize_post_obs-1)
 
-      ELSE
+      else
 
         ! Multipoint observations: insert one point into a multipoint storage section       
-        CALL GOM_SINGLEPOINT_TOFROM_MULTIPOINT(G, ZRECV_BUF, &
-         & ISIZE_BUF, IOBS_POOL, G%GLOB%NLOCPROF(IOBS_GLOB), LDFORWARD=.TRUE.)
+        call gom_singlepoint_tofrom_multipoint(g, zrecv_buf, &
+         & isize_buf, iobs_pool, g%glob%nlocprof(iobs_glob), ldforward=.true.)
         
-      ENDIF
+      endif
 
-      ISIZE_BUF = ISIZE_BUF + ISIZE_POST_OBS
-    ENDDO
+      isize_buf = isize_buf + isize_post_obs
+    enddo
 
-  ENDIF
-ENDDO
+  endif
+enddo
 !!$OMP END PARALLEL DO
 
-DO JROC = 1,NPROC
-  ISEND = MOD(MYPROC+JROC-1,NPROC)+1
-  IF(G%GLOB%NOBSSEND(ISEND,KTSLOT) > 0) THEN
+do jroc = 1,nproc
+  isend = mod(myproc+jroc-1,nproc)+1
+  if(g%glob%nobssend(isend,ktslot) > 0) then
 
-    CALL MPL_WAIT(G%POST%STORAGE, KREQUEST=ISENDREQ(JROC), &
-    & CDSTRING='GOM_MOD:GOM_MESSAGE_PASSING: WAIT FOR SEND' )  
+    call mpl_wait(g%post%storage, krequest=isendreq(jroc), &
+    & cdstring='GOM_MOD:GOM_MESSAGE_PASSING: WAIT FOR SEND' )  
 
-  ENDIF
-ENDDO
+  endif
+enddo
 
-DEALLOCATE(ZRECV_BUF)
+deallocate(zrecv_buf)
 
-CALL GSTATS(513,1)
-CALL GSTATS_BARRIER2(767)
+call gstats(513,1)
+call gstats_barrier2(767)
 
-IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_MESSAGE_PASSING',1,ZHOOK_HANDLE)
-END SUBROUTINE GOM_MESSAGE_PASSING
+if (lhook) call dr_hook('GOM_MOD:GOM_MESSAGE_PASSING',1,zhook_handle)
+end subroutine gom_message_passing
 
 ! ----------------------------------------------------------------------
 ! Does the message passing for the adjoint (formerly done by MPOBSEQ_AD)
@@ -1154,221 +1152,221 @@ END SUBROUTINE GOM_MESSAGE_PASSING
 ! copy the observations. Assuming that message passing is much slower 
 ! than allocates and copies, this makes sense. 
 ! ----------------------------------------------------------------------
-SUBROUTINE GOM_MESSAGE_PASSING_AD(KTSLOT,KTAG,G)
+subroutine gom_message_passing_ad(ktslot,ktag,g)
 
-INTEGER(KIND=JPIM), INTENT(IN) :: KTSLOT ! Timeslot to be passed
-INTEGER(KIND=JPIM), INTENT(IN) :: KTAG    ! Tag ID to use in message passing
-TYPE(TYPE_GOM), INTENT(INOUT)  :: G
+integer(kind=jpim), intent(in) :: ktslot ! Timeslot to be passed
+integer(kind=jpim), intent(in) :: ktag    ! Tag ID to use in message passing
+type(type_gom), intent(inout)  :: g
 
-INTEGER(KIND=JPIM) :: IOBS,IBUFSIZE,IOBS_GLOB,IOBS_POOL,IOBS_POST,IOBSIZE
-INTEGER(KIND=JPIM) :: ISEND,IRECV,JROC,ICOUNT,INPROF,IVAR
-INTEGER(KIND=JPIM) :: ISENDREQ(NPROC)
-INTEGER(KIND=JPIM) :: IRECVREQ(NPROC)
-LOGICAL            :: LLAD
+integer(kind=jpim) :: iobs,ibufsize,iobs_glob,iobs_pool,iobs_post,iobsize
+integer(kind=jpim) :: isend,irecv,jroc,icount,inprof,ivar
+integer(kind=jpim) :: isendreq(nproc)
+integer(kind=jpim) :: irecvreq(nproc)
+logical            :: llad
 
-INTEGER(KIND=JPIM) :: JSNDSIZE(NPROC), JRCVSIZE(NPROC), JSNDOFF(NPROC), JRCVOFF(NPROC)
-INTEGER(KIND=JPIM) :: IOFF
+integer(kind=jpim) :: jsndsize(nproc), jrcvsize(nproc), jsndoff(nproc), jrcvoff(nproc)
+integer(kind=jpim) :: ioff
 
-REAL(KIND=JPRB),    ALLOCATABLE :: ZSEND_BUF(:), ZRECV_BUF(:)
+real(kind=jprb),    allocatable :: zsend_buf(:), zrecv_buf(:)
 
-REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+real(kind=jprb)    :: zhook_handle
 
-IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_MESSAGE_PASSING_AD',0,ZHOOK_HANDLE)
+if (lhook) call dr_hook('GOM_MOD:GOM_MESSAGE_PASSING_AD',0,zhook_handle)
 
-CALL GSTATS_BARRIER(768)
+call gstats_barrier(768)
 
 !-------Create send and recv buffers for all processors-------
-JSNDSIZE(:) = 0
-JRCVSIZE(:) = 0
-CALL GSTATS(1135,0)
-!$OMP PARALLEL DO PRIVATE(JROC,ISEND,IRECV,IOBS,IOBS_GLOB,IOBS_POOL,INPROF,IOBS_POST,IOBSIZE)
-DO JROC = 1,NPROC
-  ISEND = MOD(MYPROC+JROC-1,NPROC)+1
-  IF(G%GLOB%NOBSSENDAD(ISEND,KTSLOT) > 0) THEN
-    DO IOBS=1,G%GLOB%NOBSSENDAD(ISEND,KTSLOT)
-      IOBS_GLOB = G%GLOB%NSTASENDAD(ISEND,KTSLOT) + IOBS
-      IOBS_POOL = G%GLOB%NLOCSENDAD(IOBS_GLOB) ! i.e., "MAPOMM"
-      INPROF    = G%POOL%INDEX(IOBS_POOL)%INPROFILES
+jsndsize(:) = 0
+jrcvsize(:) = 0
+call gstats(1135,0)
+!$OMP PARALLEL DO PRIVATE(jroc,isend,irecv,iobs,iobs_glob,iobs_pool,inprof,iobs_post,iobsize)
+do jroc = 1,nproc
+  isend = mod(myproc+jroc-1,nproc)+1
+  if(g%glob%nobssendad(isend,ktslot) > 0) then
+    do iobs=1,g%glob%nobssendad(isend,ktslot)
+      iobs_glob = g%glob%nstasendad(isend,ktslot) + iobs
+      iobs_pool = g%glob%nlocsendad(iobs_glob) ! i.e., "MAPOMM"
+      inprof    = g%pool%index(iobs_pool)%inprofiles
       ! May need to break these obs down into individual points, if they are multipoint observations
-      IOBSIZE   = (G%POOL%INDEX(IOBS_POOL)%IEND_OBS - G%POOL%INDEX(IOBS_POOL)%ISTART_OBS + 1)/INPROF
-      JSNDSIZE(JROC) = JSNDSIZE(JROC) + IOBSIZE
-    ENDDO
-  ENDIF
-  IRECV = MOD(-JROC-1+MYPROC+NPROC,NPROC)+1
-  IF(G%GLOB%NOBSRECVAD(IRECV,KTSLOT) > 0) THEN
-    DO IOBS=1,G%GLOB%NOBSRECVAD(IRECV,KTSLOT)
-      IOBS_GLOB = G%GLOB%NSTARECVAD(IRECV,KTSLOT) + IOBS
-      IOBS_POST = G%GLOB%NGLOBKEYAD(IOBS_GLOB)
-      IOBSIZE   = G%POST%INDEX(IOBS_POST)%IEND_OBS - G%POST%INDEX(IOBS_POST)%ISTART_OBS + 1
-      JRCVSIZE(JROC)  = JRCVSIZE(JROC) + IOBSIZE
-    ENDDO
-  ENDIF
-ENDDO
+      iobsize   = (g%pool%index(iobs_pool)%iend_obs - g%pool%index(iobs_pool)%istart_obs + 1)/inprof
+      jsndsize(jroc) = jsndsize(jroc) + iobsize
+    enddo
+  endif
+  irecv = mod(-jroc-1+myproc+nproc,nproc)+1
+  if(g%glob%nobsrecvad(irecv,ktslot) > 0) then
+    do iobs=1,g%glob%nobsrecvad(irecv,ktslot)
+      iobs_glob = g%glob%nstarecvad(irecv,ktslot) + iobs
+      iobs_post = g%glob%nglobkeyad(iobs_glob)
+      iobsize   = g%post%index(iobs_post)%iend_obs - g%post%index(iobs_post)%istart_obs + 1
+      jrcvsize(jroc)  = jrcvsize(jroc) + iobsize
+    enddo
+  endif
+enddo
 !$OMP END PARALLEL DO
-CALL GSTATS(1135,1)
-IBUFSIZE=SUM(JSNDSIZE(:))
-ALLOCATE(ZSEND_BUF(IBUFSIZE))
-IBUFSIZE=SUM(JRCVSIZE(:))
-ALLOCATE(ZRECV_BUF(IBUFSIZE))
-JSNDOFF(1)=1
-JRCVOFF(1)=1
-DO JROC=2,NPROC
-  JSNDOFF(JROC)=JSNDOFF(JROC-1)+JSNDSIZE(JROC-1)
-  JRCVOFF(JROC)=JRCVOFF(JROC-1)+JRCVSIZE(JROC-1)
-ENDDO
+call gstats(1135,1)
+ibufsize=sum(jsndsize(:))
+allocate(zsend_buf(ibufsize))
+ibufsize=sum(jrcvsize(:))
+allocate(zrecv_buf(ibufsize))
+jsndoff(1)=1
+jrcvoff(1)=1
+do jroc=2,nproc
+  jsndoff(jroc)=jsndoff(jroc-1)+jsndsize(jroc-1)
+  jrcvoff(jroc)=jrcvoff(jroc-1)+jrcvsize(jroc-1)
+enddo
 
   !-------- Fill send buffer------------
-CALL GSTATS(1135,0)
-!$OMP PARALLEL DO PRIVATE(JROC,ISEND,IBUFSIZE,IOBS,IOBS_GLOB,IOBS_POOL,INPROF,IOBSIZE)
-DO JROC = 1,NPROC
-  ISEND = MOD(MYPROC+JROC-1,NPROC)+1
-  IF(G%GLOB%NOBSSENDAD(ISEND,KTSLOT) > 0) THEN
-    IBUFSIZE=0
-    DO IOBS=1,G%GLOB%NOBSSENDAD(ISEND,KTSLOT)
-      IOBS_GLOB = G%GLOB%NSTASENDAD(ISEND,KTSLOT) + IOBS
-      IOBS_POOL = G%GLOB%NLOCSENDAD(IOBS_GLOB)
-      INPROF    = G%POOL%INDEX(IOBS_POOL)%INPROFILES
-      IOBSIZE   = (G%POOL%INDEX(IOBS_POOL)%IEND_OBS - G%POOL%INDEX(IOBS_POOL)%ISTART_OBS + 1)/INPROF
-      IF(INPROF==1) THEN
+call gstats(1135,0)
+!$OMP PARALLEL DO PRIVATE(jroc,isend,ibufsize,iobs,iobs_glob,iobs_pool,inprof,iobsize)
+do jroc = 1,nproc
+  isend = mod(myproc+jroc-1,nproc)+1
+  if(g%glob%nobssendad(isend,ktslot) > 0) then
+    ibufsize=0
+    do iobs=1,g%glob%nobssendad(isend,ktslot)
+      iobs_glob = g%glob%nstasendad(isend,ktslot) + iobs
+      iobs_pool = g%glob%nlocsendad(iobs_glob)
+      inprof    = g%pool%index(iobs_pool)%inprofiles
+      iobsize   = (g%pool%index(iobs_pool)%iend_obs - g%pool%index(iobs_pool)%istart_obs + 1)/inprof
+      if(inprof==1) then
 
         ! Single point observation: the straightforward case
-        ZSEND_BUF(JSNDOFF(JROC)+IBUFSIZE:JSNDOFF(JROC)+IBUFSIZE+IOBSIZE-1) = &
-           & G%POOL%STORAGE(G%POOL%INDEX(IOBS_POOL)%ISTART_OBS:G%POOL%INDEX(IOBS_POOL)%IEND_OBS)
+        zsend_buf(jsndoff(jroc)+ibufsize:jsndoff(jroc)+ibufsize+iobsize-1) = &
+           & g%pool%storage(g%pool%index(iobs_pool)%istart_obs:g%pool%index(iobs_pool)%iend_obs)
 
-      ELSE
+      else
 
         ! Extract one point from a multi-point observation  
-        CALL GOM_SINGLEPOINT_TOFROM_MULTIPOINT(G, ZSEND_BUF, JSNDOFF(JROC)+IBUFSIZE, &
-         & IOBS_POOL, G%GLOB%NLOCPROFAD(IOBS_GLOB), LDFORWARD=.FALSE.)
+        call gom_singlepoint_tofrom_multipoint(g, zsend_buf, jsndoff(jroc)+ibufsize, &
+         & iobs_pool, g%glob%nlocprofad(iobs_glob), ldforward=.false.)
     
-      ENDIF
-      IBUFSIZE  = IBUFSIZE + IOBSIZE
-    ENDDO
-  ENDIF
-ENDDO
+      endif
+      ibufsize  = ibufsize + iobsize
+    enddo
+  endif
+enddo
 !$OMP END PARALLEL DO
-CALL GSTATS(1135,1)
+call gstats(1135,1)
 
 !---------Send/Recv-----
-CALL GSTATS(514,0)
-DO JROC = 1,NPROC
-  ISEND = MOD(MYPROC+JROC-1,NPROC)+1
-  IBUFSIZE=JSNDSIZE(JROC)
-  IF(G%GLOB%NOBSSENDAD(ISEND,KTSLOT) > 0) THEN
-    CALL MPL_SEND(ZSEND_BUF(JSNDOFF(JROC):JSNDOFF(JROC)+IBUFSIZE-1),&
-      &KDEST=NPRCIDS(ISEND),KTAG=KTAG, &
-      & KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=ISENDREQ(JROC), &
-      & CDSTRING='GOM_MOD:GOM_MESSAGE_PASSING_AD:')
-  ENDIF
-  IRECV = MOD(-JROC-1+MYPROC+NPROC,NPROC)+1
-  IBUFSIZE=JRCVSIZE(JROC)
-  IF(G%GLOB%NOBSRECVAD(IRECV,KTSLOT) > 0) THEN
-    CALL MPL_RECV(ZRECV_BUF(JRCVOFF(JROC):JRCVOFF(JROC)+IBUFSIZE-1), KSOURCE=NPRCIDS(IRECV), &
-    & KMP_TYPE=JP_NON_BLOCKING_STANDARD,KTAG=KTAG,&
-    & KREQUEST=IRECVREQ(JROC), &
-    & CDSTRING='GOM_MOD:GOM_MESSAGE_PASSING_AD:')
-  ENDIF
-ENDDO
+call gstats(514,0)
+do jroc = 1,nproc
+  isend = mod(myproc+jroc-1,nproc)+1
+  ibufsize=jsndsize(jroc)
+  if(g%glob%nobssendad(isend,ktslot) > 0) then
+    call mpl_send(zsend_buf(jsndoff(jroc):jsndoff(jroc)+ibufsize-1),&
+      &kdest=nprcids(isend),ktag=ktag, &
+      & kmp_type=jp_non_blocking_standard,krequest=isendreq(jroc), &
+      & cdstring='GOM_MOD:GOM_MESSAGE_PASSING_AD:')
+  endif
+  irecv = mod(-jroc-1+myproc+nproc,nproc)+1
+  ibufsize=jrcvsize(jroc)
+  if(g%glob%nobsrecvad(irecv,ktslot) > 0) then
+    call mpl_recv(zrecv_buf(jrcvoff(jroc):jrcvoff(jroc)+ibufsize-1), ksource=nprcids(irecv), &
+    & kmp_type=jp_non_blocking_standard,ktag=ktag,&
+    & krequest=irecvreq(jroc), &
+    & cdstring='GOM_MOD:GOM_MESSAGE_PASSING_AD:')
+  endif
+enddo
 !-------Wait---------
-DO JROC = 1,NPROC
-  ISEND = MOD(MYPROC+JROC-1,NPROC)+1
-  IF(G%GLOB%NOBSSENDAD(ISEND,KTSLOT) > 0) THEN
-    CALL MPL_WAIT(ZSEND_BUF, KREQUEST=ISENDREQ(JROC), &
-    & CDSTRING='GOM_MOD:GOM_MESSAGE_PASSING_AD:' )
-  ENDIF
-ENDDO
-DO JROC = 1,NPROC
-  IRECV = MOD(-JROC-1+MYPROC+NPROC,NPROC)+1
-  IF(G%GLOB%NOBSRECVAD(IRECV,KTSLOT) > 0) THEN
-    CALL MPL_WAIT(ZRECV_BUF, KREQUEST=IRECVREQ(JROC), &
-    & KOUNT=ICOUNT,CDSTRING='GOM_MOD:GOM_MESSAGE_PASSING_AD:' )
-    IF(ICOUNT /= JRCVSIZE(JROC)) THEN
-      WRITE(SERR,'(3i15)') ICOUNT, JRCVSIZE(JROC)
-      CALL ABOR1('GOM_MESSAGE_PASSING_AD: size of send or receive vector incorrect'//TRIM(SERR))
-    ENDIF
-  ENDIF
-ENDDO
-CALL GSTATS(514,1)
+do jroc = 1,nproc
+  isend = mod(myproc+jroc-1,nproc)+1
+  if(g%glob%nobssendad(isend,ktslot) > 0) then
+    call mpl_wait(zsend_buf, krequest=isendreq(jroc), &
+    & cdstring='GOM_MOD:GOM_MESSAGE_PASSING_AD:' )
+  endif
+enddo
+do jroc = 1,nproc
+  irecv = mod(-jroc-1+myproc+nproc,nproc)+1
+  if(g%glob%nobsrecvad(irecv,ktslot) > 0) then
+    call mpl_wait(zrecv_buf, krequest=irecvreq(jroc), &
+    & kount=icount,cdstring='GOM_MOD:GOM_MESSAGE_PASSING_AD:' )
+    if(icount /= jrcvsize(jroc)) then
+      write(serr,'(3i15)') icount, jrcvsize(jroc)
+      call abor1('GOM_MESSAGE_PASSING_AD: size of send or receive vector incorrect'//trim(serr))
+    endif
+  endif
+enddo
+call gstats(514,1)
 
 !---Copy observations into the post buffer, in the correct order---
 !---for the adjoint sums (i.e. to ensure bit reproducibility)------
-CALL GSTATS(1135,0)
-!$OMP PARALLEL DO PRIVATE(JROC,IRECV,IOFF,IBUFSIZE,IOBS,IOBS_GLOB,IOBS_POST,IOBSIZE)
-DO JROC = 1,NPROC
-  IRECV = MOD(-JROC-1+MYPROC+NPROC,NPROC)+1
-  IOFF=JRCVOFF(JROC)
-  IBUFSIZE = 0
-  DO IOBS=1,G%GLOB%NOBSRECVAD(IRECV,KTSLOT)
-    IOBS_GLOB = G%GLOB%NSTARECVAD(IRECV,KTSLOT) + IOBS
-    IOBS_POST = G%GLOB%NGLOBKEYAD(IOBS_GLOB)
-    IOBSIZE   = G%POST%INDEX(IOBS_POST)%IEND_OBS - G%POST%INDEX(IOBS_POST)%ISTART_OBS + 1
-    G%POST%STORAGE(G%POST%INDEX(IOBS_POST)%ISTART_OBS:G%POST%INDEX(IOBS_POST)%IEND_OBS) = &
-      & ZRECV_BUF(IOFF+IBUFSIZE:IOFF+IBUFSIZE+IOBSIZE-1)
-    IBUFSIZE  = IBUFSIZE + IOBSIZE
-  ENDDO
-ENDDO
+call gstats(1135,0)
+!$OMP PARALLEL DO PRIVATE(jroc,irecv,ioff,ibufsize,iobs,iobs_glob,iobs_post,iobsize)
+do jroc = 1,nproc
+  irecv = mod(-jroc-1+myproc+nproc,nproc)+1
+  ioff=jrcvoff(jroc)
+  ibufsize = 0
+  do iobs=1,g%glob%nobsrecvad(irecv,ktslot)
+    iobs_glob = g%glob%nstarecvad(irecv,ktslot) + iobs
+    iobs_post = g%glob%nglobkeyad(iobs_glob)
+    iobsize   = g%post%index(iobs_post)%iend_obs - g%post%index(iobs_post)%istart_obs + 1
+    g%post%storage(g%post%index(iobs_post)%istart_obs:g%post%index(iobs_post)%iend_obs) = &
+      & zrecv_buf(ioff+ibufsize:ioff+ibufsize+iobsize-1)
+    ibufsize  = ibufsize + iobsize
+  enddo
+enddo
 !$END PARALLEL DO
-CALL GSTATS(1135,1)
+call gstats(1135,1)
 
-DEALLOCATE(ZRECV_BUF)
-DEALLOCATE(ZSEND_BUF)
+deallocate(zrecv_buf)
+deallocate(zsend_buf)
 
-CALL GSTATS_BARRIER2(768)
+call gstats_barrier2(768)
 
-IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_MESSAGE_PASSING_AD',1,ZHOOK_HANDLE)
-END SUBROUTINE GOM_MESSAGE_PASSING_AD
+if (lhook) call dr_hook('GOM_MOD:GOM_MESSAGE_PASSING_AD',1,zhook_handle)
+end subroutine gom_message_passing_ad
 
 ! ------------------------------------------------------
 ! Moves data to/from the pool-side message passing buffer
 ! into the actual pool storage area, as required by our  
 ! "multipoint" approach. The dark heart of the GOMs. 
 ! ------------------------------------------------------
-SUBROUTINE GOM_SINGLEPOINT_TOFROM_MULTIPOINT(G,PBUFFER,KBUFFER,KOBS_POOL,KPROF_POOL,LDFORWARD)
+subroutine gom_singlepoint_tofrom_multipoint(g,pbuffer,kbuffer,kobs_pool,kprof_pool,ldforward)
 
-TYPE(TYPE_GOM),  INTENT(INOUT) :: G
-REAL(KIND=JPRB), INTENT(INOUT) :: PBUFFER(:)
-INTEGER(KIND=JPIM), INTENT(IN) :: KBUFFER    ! Start of the buffer section to be filled
-INTEGER(KIND=JPIM), INTENT(IN) :: KOBS_POOL  ! Observation number in the pool
-INTEGER(KIND=JPIM), INTENT(IN) :: KPROF_POOL ! Profile number within the multipoint observation
-LOGICAL,            INTENT(IN) :: LDFORWARD
+type(type_gom),  intent(inout) :: g
+real(kind=jprb), intent(inout) :: pbuffer(:)
+integer(kind=jpim), intent(in) :: kbuffer    ! Start of the buffer section to be filled
+integer(kind=jpim), intent(in) :: kobs_pool  ! Observation number in the pool
+integer(kind=jpim), intent(in) :: kprof_pool ! Profile number within the multipoint observation
+logical,            intent(in) :: ldforward
 
-INTEGER(KIND=JPIM) :: IVAR, IBUFFER, ISTART_VAR, ISTRIDE_VAR
-INTEGER(KIND=JPIM) :: IEND_VAR, ISTART_PT, IEND_PT, ISIZE_PT, INPROF
-INTEGER(KIND=JPIM) :: ISTART_BUF, IEND_BUF
+integer(kind=jpim) :: ivar, ibuffer, istart_var, istride_var
+integer(kind=jpim) :: iend_var, istart_pt, iend_pt, isize_pt, inprof
+integer(kind=jpim) :: istart_buf, iend_buf
 
-INPROF = G%POOL%INDEX(KOBS_POOL)%INPROFILES
+inprof = g%pool%index(kobs_pool)%inprofiles
 
-IBUFFER = 0 
-DO IVAR = 1,NGOMVAR
-  IF(G%POOL%INDEX(KOBS_POOL)%LINTERP(IVAR)) THEN
+ibuffer = 0 
+do ivar = 1,ngomvar
+  if(g%pool%index(kobs_pool)%linterp(ivar)) then
 
     ! Start and end points of a multipoint variable
-    ISTART_VAR = G%POOL%INDEX(KOBS_POOL)%ISTART(IVAR)
-    IEND_VAR   = G%POOL%INDEX(KOBS_POOL)%IEND(IVAR)
+    istart_var = g%pool%index(kobs_pool)%istart(ivar)
+    iend_var   = g%pool%index(kobs_pool)%iend(ivar)
 
     ! Its stride: 1D(nprofiles):1; 2D(nlevs,nprofiles):nlevs; 3D(nlevs,n3d,nprofiles):nlevs*n3d 
-    ISTRIDE_VAR = (IEND_VAR - ISTART_VAR + 1)/INPROF 
+    istride_var = (iend_var - istart_var + 1)/inprof 
 
     ! The array section for a single point
-    ISTART_PT   = ISTART_VAR+ISTRIDE_VAR*(KPROF_POOL-1)
-    IEND_PT     = ISTART_VAR+(ISTRIDE_VAR*KPROF_POOL)-1
-    ISIZE_PT    = IEND_PT - ISTART_PT + 1
+    istart_pt   = istart_var+istride_var*(kprof_pool-1)
+    iend_pt     = istart_var+(istride_var*kprof_pool)-1
+    isize_pt    = iend_pt - istart_pt + 1
 
     ! The equivalent section in the buffer
-    ISTART_BUF  = KBUFFER+IBUFFER
-    IEND_BUF    = KBUFFER+IBUFFER+ISIZE_PT-1
+    istart_buf  = kbuffer+ibuffer
+    iend_buf    = kbuffer+ibuffer+isize_pt-1
 
-    IF(LDFORWARD) THEN
-      G%POOL%STORAGE(ISTART_PT:IEND_PT) = PBUFFER(ISTART_BUF:IEND_BUF)
-    ELSE
-      PBUFFER(ISTART_BUF:IEND_BUF) = G%POOL%STORAGE(ISTART_PT:IEND_PT)
-    ENDIF
+    if(ldforward) then
+      g%pool%storage(istart_pt:iend_pt) = pbuffer(istart_buf:iend_buf)
+    else
+      pbuffer(istart_buf:iend_buf) = g%pool%storage(istart_pt:iend_pt)
+    endif
 
-    IBUFFER = IBUFFER + ISIZE_PT
-  ENDIF
-ENDDO
+    ibuffer = ibuffer + isize_pt
+  endif
+enddo
 
-END SUBROUTINE GOM_SINGLEPOINT_TOFROM_MULTIPOINT
+end subroutine gom_singlepoint_tofrom_multipoint
 
 ! ---------------------------------------------------
 ! Rotation of wind vectors onto the N-S grid, for LAM and 
@@ -1382,18 +1380,18 @@ END SUBROUTINE GOM_SINGLEPOINT_TOFROM_MULTIPOINT
 ! cause oops problems - if so, we would have to pre-interpolate 
 ! the compass for the adjoint operator, not trivial.
 ! ---------------------------------------------------
-SUBROUTINE GOM_ROTATE_UV(KTSLOT,G,G5)
+subroutine gom_rotate_uv(ktslot,g,g5)
 
-INTEGER(KIND=JPIM), INTENT(IN) :: KTSLOT ! Timeslot to be passed
-TYPE(TYPE_GOM), INTENT(INOUT)  :: G
-TYPE(TYPE_GOM), OPTIONAL, INTENT(IN) :: G5 ! Trajectory GOM, if in TL mode
+integer(kind=jpim), intent(in) :: ktslot ! Timeslot to be passed
+type(type_gom), intent(inout)  :: g
+type(type_gom), optional, intent(in) :: g5 ! Trajectory GOM, if in TL mode
 
-INTEGER(KIND=JPIM) :: JROC,IOBS_GLOB,IOBS_POOL(1)
-INTEGER(KIND=JPIM) :: INPROF
-INTEGER(KIND=JPIM) :: ISTART_GLOB,IEND_GLOB
-REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+integer(kind=jpim) :: jroc,iobs_glob,iobs_pool(1)
+integer(kind=jpim) :: inprof
+integer(kind=jpim) :: istart_glob,iend_glob
+real(kind=jprb)    :: zhook_handle
 
-IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_ROTATE_UV',0,ZHOOK_HANDLE)
+if (lhook) call dr_hook('GOM_MOD:GOM_ROTATE_UV',0,zhook_handle)
 
 ! Typically we'd iterate through observation sets to access the 
 ! GOM data at observation locations, but as those aren't defined here
@@ -1401,111 +1399,111 @@ IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_ROTATE_UV',0,ZHOOK_HANDLE)
 
 !!$OMP PARALLEL DO PRIVATE(jroc,istart_glob,iend_glob,&
 !!$OMP&  iobs_glob,iobs_pool,inprof)
-DO JROC = 1,NPROC
-  IF(G%GLOB%NOBSRECV(JROC,KTSLOT) > 0) THEN
-    ISTART_GLOB = G%GLOB%NSTARECV(JROC,KTSLOT) + 1
-    IEND_GLOB   = ISTART_GLOB + G%GLOB%NOBSRECV(JROC,KTSLOT) - 1
-    DO IOBS_GLOB = ISTART_GLOB, IEND_GLOB
+do jroc = 1,nproc
+  if(g%glob%nobsrecv(jroc,ktslot) > 0) then
+    istart_glob = g%glob%nstarecv(jroc,ktslot) + 1
+    iend_glob   = istart_glob + g%glob%nobsrecv(jroc,ktslot) - 1
+    do iobs_glob = istart_glob, iend_glob
 
-      IOBS_POOL = G%GLOB%NLOCRECV(IOBS_GLOB) 
-      INPROF    = G%POOL%INDEX(IOBS_POOL(1))%INPROFILES
+      iobs_pool = g%glob%nlocrecv(iobs_glob) 
+      inprof    = g%pool%index(iobs_pool(1))%inprofiles
 
       ! One obs can appear multiple times in this list if it is a "multipoint/2D" observation,
       ! so deal with each observation only once, on the first of the multipoint profiles.
-      IF(G%GLOB%NLOCPROF(IOBS_GLOB) == 1) THEN
+      if(g%glob%nlocprof(iobs_glob) == 1) then
 
-        CALL SET_ROTATE_UV(1,G%INLEVELS,INPROF,IOBS_POOL,G,G5)
+        call set_rotate_uv(1,g%inlevels,inprof,iobs_pool,g,g5)
 
-      ENDIF
-    ENDDO
-  ENDIF
-ENDDO
+      endif
+    enddo
+  endif
+enddo
 !!$OMP END PARALLEL DO
 
-IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_ROTATE_UV',1,ZHOOK_HANDLE)
-END SUBROUTINE GOM_ROTATE_UV
+if (lhook) call dr_hook('GOM_MOD:GOM_ROTATE_UV',1,zhook_handle)
+end subroutine gom_rotate_uv
 
 ! ---------------------------------------------------
 ! Rotation of wind vectors onto the N-S grid, for LAM and 
 ! other non-cartesian grids. Adjoint version
 ! ---------------------------------------------------
-SUBROUTINE GOM_ROTATE_UV_AD(KTSLOT,G,G5)
+subroutine gom_rotate_uv_ad(ktslot,g,g5)
 
-INTEGER(KIND=JPIM), INTENT(IN) :: KTSLOT ! Timeslot to be passed
-TYPE(TYPE_GOM), INTENT(INOUT)  :: G
-TYPE(TYPE_GOM), INTENT(IN)     :: G5 ! Trajectory GOM
+integer(kind=jpim), intent(in) :: ktslot ! Timeslot to be passed
+type(type_gom), intent(inout)  :: g
+type(type_gom), intent(in)     :: g5 ! Trajectory GOM
 
-INTEGER(KIND=JPIM) :: JROC,IOBS_GLOB,IOBS_POOL(1),IOBS
-INTEGER(KIND=JPIM) :: INPROF
-REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+integer(kind=jpim) :: jroc,iobs_glob,iobs_pool(1),iobs
+integer(kind=jpim) :: inprof
+real(kind=jprb)    :: zhook_handle
 
-IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_ROTATE_UV_AD',0,ZHOOK_HANDLE)
+if (lhook) call dr_hook('GOM_MOD:GOM_ROTATE_UV_AD',0,zhook_handle)
 
 !!$OMP PARALLEL DO PRIVATE(jroc,iobs,iobs_glob,iobs_pool,inprof)
-DO JROC = 1,NPROC
-  IF(G%GLOB%NOBSSENDAD(JROC,KTSLOT) > 0) THEN
-    DO IOBS=1,G%GLOB%NOBSSENDAD(JROC,KTSLOT)
+do jroc = 1,nproc
+  if(g%glob%nobssendad(jroc,ktslot) > 0) then
+    do iobs=1,g%glob%nobssendad(jroc,ktslot)
 
-      IOBS_GLOB = G%GLOB%NSTASENDAD(JROC,KTSLOT) + IOBS
-      IOBS_POOL = G%GLOB%NLOCSENDAD(IOBS_GLOB) 
-      INPROF    = G%POOL%INDEX(IOBS_POOL(1))%INPROFILES
+      iobs_glob = g%glob%nstasendad(jroc,ktslot) + iobs
+      iobs_pool = g%glob%nlocsendad(iobs_glob) 
+      inprof    = g%pool%index(iobs_pool(1))%inprofiles
 
       ! One obs can appear multiple times in this list if it is a "multipoint/2D" observation,
       ! so deal with each observation only once, on the first of the multipoint profiles.
-      IF(G%GLOB%NLOCPROFAD(IOBS_GLOB) == 1) THEN
+      if(g%glob%nlocprofad(iobs_glob) == 1) then
 
-        CALL SET_ROTATE_UV(1,G%INLEVELS,INPROF,IOBS_POOL,G,G5,LD_AD=.TRUE.)
+        call set_rotate_uv(1,g%inlevels,inprof,iobs_pool,g,g5,ld_ad=.true.)
 
-      ENDIF
-    ENDDO
-  ENDIF
-ENDDO
+      endif
+    enddo
+  endif
+enddo
 !!$OMP END PARALLEL DO
 
-IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_ROTATE_UV_AD',1,ZHOOK_HANDLE)
-END SUBROUTINE GOM_ROTATE_UV_AD
+if (lhook) call dr_hook('GOM_MOD:GOM_ROTATE_UV_AD',1,zhook_handle)
+end subroutine gom_rotate_uv_ad
 
 
 ! ------------------------------------------------------
 ! Sets all GOM pool variables to a specified value
 ! ------------------------------------------------------
-SUBROUTINE GOM_SET_ALL(G,PVAL)
+subroutine gom_set_all(g,pval)
 
-TYPE(TYPE_GOM),  INTENT(INOUT) :: G
-REAL(KIND=JPRB), INTENT(IN)    :: PVAL
+type(type_gom),  intent(inout) :: g
+real(kind=jprb), intent(in)    :: pval
 
-REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+real(kind=jprb)    :: zhook_handle
 
-IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_SET_ALL',0,ZHOOK_HANDLE)
+if (lhook) call dr_hook('GOM_MOD:GOM_SET_ALL',0,zhook_handle)
 
-G%POOL%STORAGE(:) = PVAL
+g%pool%storage(:) = pval
 
-IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_SET_ALL',1,ZHOOK_HANDLE)
-END SUBROUTINE GOM_SET_ALL
+if (lhook) call dr_hook('GOM_MOD:GOM_SET_ALL',1,zhook_handle)
+end subroutine gom_set_all
 
 ! --------------------------------------------------------
 ! Copies GOM pool variables from one structure to another
 ! --------------------------------------------------------
-SUBROUTINE GOM_COPY(GIN,GOUT)
+subroutine gom_copy(gin,gout)
 
-TYPE(TYPE_GOM),  INTENT(IN)  :: GIN
-TYPE(TYPE_GOM),  INTENT(INOUT) :: GOUT
+type(type_gom),  intent(in)  :: gin
+type(type_gom),  intent(inout) :: gout
 
-REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+real(kind=jprb)    :: zhook_handle
 
-IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_COPY',0,ZHOOK_HANDLE)
+if (lhook) call dr_hook('GOM_MOD:GOM_COPY',0,zhook_handle)
 
 
-IF (GOUT%POOL%ILEN_STORAGE == GIN%POOL%ILEN_STORAGE) THEN
-  GOUT%POOL%STORAGE(:) = GIN%POOL%STORAGE(:)
-ELSE
-  WRITE(0,*)'g%inlevels',GIN%INLEVELS,GOUT%INLEVELS
-  WRITE(0,*)'gom_copy',GOUT%POOL%ILEN_STORAGE,GIN%POOL%ILEN_STORAGE,GOUT%GLOB%MTOTSENDOBS,GIN%GLOB%MTOTSENDOBS
-  CALL ABOR1('GOM_COPY:GOM structures need to be identical')
-ENDIF
+if (gout%pool%ilen_storage == gin%pool%ilen_storage) then
+  gout%pool%storage(:) = gin%pool%storage(:)
+else
+  write(0,*)'g%inlevels',gin%inlevels,gout%inlevels
+  write(0,*)'gom_copy',gout%pool%ilen_storage,gin%pool%ilen_storage,gout%glob%MTOTSENDOBS,gin%glob%MTOTSENDOBS
+  call abor1('GOM_COPY:GOM structures need to be identical')
+endif
 
-IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_COPY',1,ZHOOK_HANDLE)
-END SUBROUTINE GOM_COPY
+if (lhook) call dr_hook('GOM_MOD:GOM_COPY',1,zhook_handle)
+end subroutine gom_copy
 
 ! ----------------------------------------------------------
 ! Computes the RMS of GOM variables for diagnostic printouts
@@ -1514,125 +1512,125 @@ END SUBROUTINE GOM_COPY
 !  - affected by FP instability due to very large values 
 !    in the square summation. 
 ! ----------------------------------------------------------
-SUBROUTINE GOM_PRINT_RMS(G)
+subroutine gom_print_rms(g)
 
-TYPE(TYPE_GOM),TARGET,  INTENT(IN) :: G ! GOM structure
+type(type_gom),target,  intent(in) :: g ! GOM structure
 
-TYPE(TYPE_GOM_STORE), POINTER :: S ! Storage area (may be post-interp or pool)
+type(type_gom_store), pointer :: s ! Storage area (may be post-interp or pool)
 
-REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+real(kind=jprb)    :: zhook_handle
 
 ! Elements of the RMS computation as a "pseudo-2D" (jpnotp, ngomvar) array 
 ! inside a 1D array to allow an MPL_ALLREDUCE operation
-REAL(KIND=JPRB)    :: ZSQUARE(JPNOTP * NGOMVAR) ! Sum of squares 
-INTEGER(KIND=JPIM) :: INPTS  (JPNOTP * NGOMVAR) ! Number of model points
-INTEGER(KIND=JPIM) :: INOBS  (JPNOTP * NGOMVAR) ! Number of observations
+real(kind=jprb)    :: zsquare(jpnotp * ngomvar) ! Sum of squares 
+integer(kind=jpim) :: inpts  (jpnotp * ngomvar) ! Number of model points
+integer(kind=jpim) :: inobs  (jpnotp * ngomvar) ! Number of observations
 
 ! Final values across all PEs, as real 2D arrays.
-REAL(KIND=JPRB)    :: ZRMS_GLOBAL (JPNOTP, NGOMVAR) ! RMS
-INTEGER(KIND=JPIM) :: INOBS_GLOBAL(JPNOTP, NGOMVAR) ! Number of observations 
+real(kind=jprb)    :: zrms_global (jpnotp, ngomvar) ! RMS
+integer(kind=jpim) :: inobs_global(jpnotp, ngomvar) ! Number of observations 
 
-INTEGER(KIND=JPIM) :: IOBS, IVAR, IOBTYP, ISTART
-INTEGER(KIND=JPIM) :: INOBS_OBTYP, IEND, IPOS
+integer(kind=jpim) :: iobs, ivar, iobtyp, istart
+integer(kind=jpim) :: inobs_obtyp, iend, ipos
 
 ! Hash computation
-INTEGER(KIND=JPIM) :: IPROC, IACTION
+integer(kind=jpim) :: iproc, iaction
 
-INTEGER(KIND=JPIM) :: IMYHASH(NHASH)
-INTEGER(KIND=JPIM), TARGET :: IHASH_PE(NHASH,NPROC)
-INTEGER(KIND=JPIM) :: IALLHASH(NHASH), IRECVCT(NPROC)
+integer(kind=jpim) :: imyhash(nhash)
+integer(kind=jpim), target :: ihash_pe(nhash,nproc)
+integer(kind=jpim) :: iallhash(nhash), irecvct(nproc)
 
-INTEGER(C_INT8_T) :: IBLOCK(64,JPNOTP,NGOMVAR)
-INTEGER(KIND=JPIM) :: ILEN_BLOCK(JPNOTP,NGOMVAR)
-INTEGER(KIND=JPIM), TARGET :: IMYHASH_2D(NHASH,JPNOTP,NGOMVAR)
-INTEGER(KIND=JPIM), TARGET :: IHASH_PE_2D(NHASH,JPNOTP,NGOMVAR,NPROC)
-INTEGER(KIND=JPIM) :: IALLHASH_2D(NHASH,JPNOTP,NGOMVAR)
+integer(c_int8_t) :: iblock(64,jpnotp,ngomvar)
+integer(kind=jpim) :: ilen_block(jpnotp,ngomvar)
+integer(kind=jpim), target :: imyhash_2d(nhash,jpnotp,ngomvar)
+integer(kind=jpim), target :: ihash_pe_2d(nhash,jpnotp,ngomvar,nproc)
+integer(kind=jpim) :: iallhash_2d(nhash,jpnotp,ngomvar)
 
-INTEGER(C_INT64_T) :: INBYTES
+integer(c_int64_t) :: inbytes
 
-INTEGER(KIND=JPIM),POINTER :: IHASH_FLAT(:), IMYHASH_FLAT(:)
+integer(kind=jpim),pointer :: ihash_flat(:), imyhash_flat(:)
 
 
-IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_PRINT_RMS',0,ZHOOK_HANDLE)
+if (lhook) call dr_hook('GOM_MOD:GOM_PRINT_RMS',0,zhook_handle)
 
-CALL GSTATS(1999,0)
+call gstats(1999,0)
 
 ! It would be equally easy to produce post-interpolation buffer 
 ! statistics in debugging scenarios by changing this pointer to 
 ! "s=>g%post" - and obviously you would need to add calls 
 ! to gom_print_rms in places where gom%post is actually in use.
-S => G%POOL
+s => g%pool
 
 ! Find local sum of squares
-ZSQUARE(:) = 0.0_JPRB
-INOBS  (:) = 0
-INPTS  (:) = 0
-DO IVAR = 1, NGOMVAR 
+zsquare(:) = 0.0_JPRB
+inobs  (:) = 0
+inpts  (:) = 0
+do ivar = 1, ngomvar 
 
   ! Initialise hashes
-  IF(LGOM_CHECKSUM) THEN
-    INBYTES = 0
-    DO IOBTYP = 1,JPNOTP
-      CALL SHA256_HASH(C_LOC(S%STORAGE(1)),INBYTES,IMYHASH_2D(:,IOBTYP,IVAR),IBLOCK(:,IOBTYP,IVAR),ILEN_BLOCK(IOBTYP,IVAR),1)
+  if(lgom_checksum) then
+    inbytes = 0
+    do iobtyp = 1,jpnotp
+      call sha256_hash(c_loc(s%storage(1)),inbytes,imyhash_2d(:,iobtyp,ivar),iblock(:,iobtyp,ivar),ilen_block(iobtyp,ivar),1)
 !Fix for gfortran 
 !rek      call sha256_hash(c_loc(s%storage),inbytes,imyhash_2d(:,iobtyp,ivar),iblock(:,iobtyp,ivar),ilen_block(iobtyp,ivar),1)
-    ENDDO
-  ENDIF
+    enddo
+  endif
 
-  DO IOBS = 1, SIZE(S%INDEX)
-    IF (S%INDEX(IOBS)%LINTERP(IVAR)) THEN 
+  do iobs = 1, size(s%index)
+    if (s%index(iobs)%linterp(ivar)) then 
 
-      IOBTYP = S%INDEX(IOBS)%IOBTYP  
-      ISTART = S%INDEX(IOBS)%ISTART(IVAR) ! Start and end point in GOM storage area
-      IEND   = S%INDEX(IOBS)%IEND(IVAR)
-      IPOS   = (IVAR-1) * JPNOTP + IOBTYP ! Index in pseudo-2D (obtype, gom variable) 
+      iobtyp = s%index(iobs)%iobtyp  
+      istart = s%index(iobs)%istart(ivar) ! Start and end point in GOM storage area
+      iend   = s%index(iobs)%iend(ivar)
+      ipos   = (ivar-1) * jpnotp + iobtyp ! Index in pseudo-2D (obtype, gom variable) 
 
-      ZSQUARE(IPOS) = ZSQUARE(IPOS) + SUM(S%STORAGE(ISTART:IEND)**2)
-      INPTS  (IPOS) = INPTS  (IPOS) + (IEND-ISTART+1)
-      INOBS  (IPOS) = INOBS  (IPOS) + 1
+      zsquare(ipos) = zsquare(ipos) + sum(s%storage(istart:iend)**2)
+      inpts  (ipos) = inpts  (ipos) + (iend-istart+1)
+      inobs  (ipos) = inobs  (ipos) + 1
 
       ! Build hash
 #if defined(__GFORTRAN__)
-INBYTES = (IEND-ISTART+1)*JPRB
+inbytes = (iend-istart+1)*JPRB
 #else
 ! c_sizeof is Fortran 2008
-INBYTES = C_SIZEOF(S%STORAGE(ISTART:IEND))
+inbytes = c_sizeof(s%storage(istart:iend))
 #endif
-      IF(LGOM_CHECKSUM) CALL SHA256_HASH(C_LOC(S%STORAGE(ISTART:IEND)),INBYTES,&
-        & IMYHASH_2D(:,IOBTYP,IVAR),IBLOCK(:,IOBTYP,IVAR),ILEN_BLOCK(IOBTYP,IVAR),2)
+      if(lgom_checksum) call sha256_hash(c_loc(s%storage(istart:iend)),inbytes,&
+        & imyhash_2d(:,iobtyp,ivar),iblock(:,iobtyp,ivar),ilen_block(iobtyp,ivar),2)
 
-    ENDIF
-  ENDDO
+    endif
+  enddo
 
   ! Complete hashes
-  IF(LGOM_CHECKSUM) THEN
-    INBYTES = 0
-    DO IOBTYP = 1,JPNOTP
-      CALL SHA256_HASH(C_LOC(S%STORAGE(1)),INBYTES,IMYHASH_2D(:,IOBTYP,IVAR),IBLOCK(:,IOBTYP,IVAR),ILEN_BLOCK(IOBTYP,IVAR),3)
-    ENDDO
-  ENDIF
+  if(lgom_checksum) then
+    inbytes = 0
+    do iobtyp = 1,jpnotp
+      call sha256_hash(c_loc(s%storage(1)),inbytes,imyhash_2d(:,iobtyp,ivar),iblock(:,iobtyp,ivar),ilen_block(iobtyp,ivar),3)
+    enddo
+  endif
 
-ENDDO
+enddo
 
 ! Sum over all processors
-CALL GSTATS(666,0)
-CALL MPL_ALLREDUCE(ZSQUARE,'SUM',LDREPROD=.TRUE.,CDSTRING='GOM_MOD:GOM_PRINT_RMS')
-CALL MPL_ALLREDUCE(INPTS  ,'SUM',CDSTRING='GOM_MOD:GOM_PRINT_RMS')
-CALL MPL_ALLREDUCE(INOBS  ,'SUM',CDSTRING='GOM_MOD:GOM_PRINT_RMS')
-CALL GSTATS(666,1)
+call gstats(666,0)
+call mpl_allreduce(zsquare,'SUM',ldreprod=.true.,cdstring='GOM_MOD:GOM_PRINT_RMS')
+call mpl_allreduce(inpts  ,'SUM',cdstring='GOM_MOD:GOM_PRINT_RMS')
+call mpl_allreduce(inobs  ,'SUM',cdstring='GOM_MOD:GOM_PRINT_RMS')
+call gstats(666,1)
 
 ! Compute RMS and escape from the pseudo-2D world
-DO IVAR = 1, NGOMVAR
-  DO IOBTYP = 1, JPNOTP
-    IPOS = (IVAR-1) * JPNOTP + IOBTYP ! Index in pseudo-2D
-    IF(INPTS(IPOS) > 0) THEN
-      ZRMS_GLOBAL(IOBTYP,IVAR) = SQRT(ZSQUARE(IPOS)/INPTS(IPOS))
-    ELSE
-      ZRMS_GLOBAL(IOBTYP,IVAR) = 0.0_JPRB
-    ENDIF
-    INOBS_GLOBAL(IOBTYP,IVAR) = INOBS(IPOS) 
-  ENDDO
-ENDDO
+do ivar = 1, ngomvar
+  do iobtyp = 1, jpnotp
+    ipos = (ivar-1) * jpnotp + iobtyp ! Index in pseudo-2D
+    if(inpts(ipos) > 0) then
+      zrms_global(iobtyp,ivar) = sqrt(zsquare(ipos)/inpts(ipos))
+    else
+      zrms_global(iobtyp,ivar) = 0.0_JPRB
+    endif
+    inobs_global(iobtyp,ivar) = inobs(ipos) 
+  enddo
+enddo
 
 ! Compute SHA256 hash - may sound like overkill but fast, well
 ! documented and supported. Plus obviously very good collision
@@ -1642,128 +1640,128 @@ ENDDO
 ! Hopefully not a bad thing to do.
 
 ! Collect hashes and compute "hash of hashes" (see also below)
-IF(LGOM_CHECKSUM) THEN
-  IMYHASH_FLAT(1:SIZE(IMYHASH_2D))=>IMYHASH_2D
-  IHASH_FLAT(1:SIZE(IHASH_PE_2D))=>IHASH_PE_2D
-  IRECVCT(:)=NHASH*JPNOTP*NGOMVAR
-  CALL MPL_GATHERV(KSENDBUF=IMYHASH_FLAT,KRECVBUF=IHASH_FLAT, &
-    & KRECVCOUNTS=IRECVCT,CDSTRING='GOM_MOD 2D hashing')
-  DO IVAR = 1, NGOMVAR
-    DO IOBTYP = 1, JPNOTP
-      IF(NPROC > 1) THEN
-        DO IPROC = 1,NPROC
-          IACTION = 2
-          IF (IPROC == 1) IACTION = 1
-          IF (IPROC == NPROC) IACTION = 3
+if(lgom_checksum) then
+  imyhash_flat(1:size(imyhash_2d))=>imyhash_2d
+  ihash_flat(1:size(ihash_pe_2d))=>ihash_pe_2d
+  irecvct(:)=nhash*jpnotp*ngomvar
+  call mpl_gatherv(ksendbuf=imyhash_flat,krecvbuf=ihash_flat, &
+    & krecvcounts=irecvct,cdstring='GOM_MOD 2D hashing')
+  do ivar = 1, ngomvar
+    do iobtyp = 1, jpnotp
+      if(nproc > 1) then
+        do iproc = 1,nproc
+          iaction = 2
+          if (iproc == 1) iaction = 1
+          if (iproc == nproc) iaction = 3
 #if defined(__GFORTRAN__)
-INBYTES = SIZE(IHASH_PE_2D,DIM=1)*JPIM
+inbytes = size(ihash_pe_2d,dim=1)*JPIM
 #else
-INBYTES = C_SIZEOF(IHASH_PE_2D(:,IOBTYP,IVAR,IPROC))
+inbytes = c_sizeof(ihash_pe_2d(:,iobtyp,ivar,iproc))
 #endif
-          CALL SHA256_HASH(C_LOC(IHASH_PE_2D(:,IOBTYP,IVAR,IPROC)),&
-            & INBYTES, IALLHASH_2D(:,IOBTYP,IVAR),&
-            & IBLOCK(:,IOBTYP,IVAR), ILEN_BLOCK(IOBTYP,IVAR), IACTION)
-        ENDDO
-      ELSE
-        IALLHASH_2D(:,IOBTYP,IVAR) = IHASH_PE_2D(:,IOBTYP,IVAR,1)
-      ENDIF
-    ENDDO
-  ENDDO
-ENDIF
+          call sha256_hash(c_loc(ihash_pe_2d(:,iobtyp,ivar,iproc)),&
+            & inbytes, iallhash_2d(:,iobtyp,ivar),&
+            & iblock(:,iobtyp,ivar), ilen_block(iobtyp,ivar), iaction)
+        enddo
+      else
+        iallhash_2d(:,iobtyp,ivar) = ihash_pe_2d(:,iobtyp,ivar,1)
+      endif
+    enddo
+  enddo
+endif
 
 ! Compulsory hash over the full GOM storage area (not broken down by variable)
 #if defined(__GFORTRAN__)
-INBYTES = SIZE(S%STORAGE)*JPRB
+inbytes = size(s%storage)*JPRB
 #else
-INBYTES = C_SIZEOF(S%STORAGE)
+inbytes = c_sizeof(s%storage)
 #endif
-CALL SHA256_HASH(C_LOC(S%STORAGE(1)),INBYTES,IMYHASH,IBLOCK(:,1,1),ILEN_BLOCK(1,1),0)
-IRECVCT(:)=NHASH
-IHASH_FLAT(1:SIZE(IHASH_PE))=>IHASH_PE
-CALL MPL_GATHERV(KSENDBUF=IMYHASH,KRECVBUF=IHASH_FLAT, &
-   & KRECVCOUNTS=IRECVCT,CDSTRING='GOM_MOD hashing')
+call sha256_hash(c_loc(s%storage(1)),inbytes,imyhash,iblock(:,1,1),ilen_block(1,1),0)
+irecvct(:)=nhash
+ihash_flat(1:size(ihash_pe))=>ihash_pe
+call mpl_gatherv(ksendbuf=imyhash,krecvbuf=ihash_flat, &
+   & krecvcounts=irecvct,cdstring='GOM_MOD hashing')
 #if defined(__GFORTRAN__)
-INBYTES = SIZE(IHASH_PE)*JPIM
+inbytes = size(ihash_pe)*JPIM
 #else
-INBYTES = C_SIZEOF(IHASH_PE)
+inbytes = c_sizeof(ihash_pe)
 #endif
-CALL SHA256_HASH(C_LOC(IHASH_PE(1,1)),INBYTES,IALLHASH(:),IBLOCK(:,1,1),ILEN_BLOCK(1,1),0)
+call sha256_hash(c_loc(ihash_pe(1,1)),inbytes,iallhash(:),iblock(:,1,1),ilen_block(1,1),0)
 
 ! Print
-WRITE(NULOUT,*) '-------------------------------------------------------'
-WRITE(NULOUT,*) 'Norm of interpolation operator (GOM) variables - start'
-WRITE(NULOUT,*) '(not reproducible with different numbers of processors)'
-WRITE(NULOUT,*) '-------------------------------------------------------'
+write(nulout,*) '-------------------------------------------------------'
+write(nulout,*) 'Norm of interpolation operator (GOM) variables - start'
+write(nulout,*) '(not reproducible with different numbers of processors)'
+write(nulout,*) '-------------------------------------------------------'
 
-WRITE(NULOUT,'("Checksum over all GOM variables: ",8Z8.8)') IALLHASH
+write(nulout,'("Checksum over all GOM variables: ",8Z8.8)') iallhash
 
-DO IOBTYP = 1,JPNOTP
-  INOBS_OBTYP = MAXVAL(INOBS_GLOBAL(IOBTYP,:))
-  IF (INOBS_OBTYP > 0) THEN
-    WRITE(NULOUT,*) 'Observation type:',IOBTYP,'Number of obs:',INOBS_OBTYP
-    IF(LGOM_CHECKSUM) THEN
-      WRITE(NULOUT,*) '  GOM variable                RMS                                Checksum'
-    ELSE
-      WRITE(NULOUT,*) '  GOM variable                RMS'
-    ENDIF
-    DO IVAR = 1, NGOMVAR
-      IF(INOBS_GLOBAL(IOBTYP,IVAR) > 0) THEN
-        IF(LGOM_CHECKSUM) THEN
-          WRITE(NULOUT,'(3x,a,e30.23,2x,8z8.8)') GVAR(IVAR)%VAR_NAME, ZRMS_GLOBAL(IOBTYP,IVAR), IALLHASH_2D(:,IOBTYP,IVAR)
-        ELSE
-          WRITE(NULOUT,'(3x,a,e30.23,2x,8z8.8)') GVAR(IVAR)%VAR_NAME, ZRMS_GLOBAL(IOBTYP,IVAR)
-        ENDIF
-      ENDIF
-    ENDDO
-    WRITE(NULOUT,*) '-------------------------------------------------------' 
-  ENDIF
-ENDDO
+do iobtyp = 1,jpnotp
+  inobs_obtyp = maxval(inobs_global(iobtyp,:))
+  if (inobs_obtyp > 0) then
+    write(nulout,*) 'Observation type:',iobtyp,'Number of obs:',inobs_obtyp
+    if(lgom_checksum) then
+      write(nulout,*) '  GOM variable                RMS                                Checksum'
+    else
+      write(nulout,*) '  GOM variable                RMS'
+    endif
+    do ivar = 1, ngomvar
+      if(inobs_global(iobtyp,ivar) > 0) then
+        if(lgom_checksum) then
+          write(nulout,'(3x,a,e30.23,2x,8z8.8)') gvar(ivar)%var_name, zrms_global(iobtyp,ivar), iallhash_2d(:,iobtyp,ivar)
+        else
+          write(nulout,'(3x,a,e30.23,2x,8z8.8)') gvar(ivar)%var_name, zrms_global(iobtyp,ivar)
+        endif
+      endif
+    enddo
+    write(nulout,*) '-------------------------------------------------------' 
+  endif
+enddo
 
-WRITE(NULOUT,*) 'Norm of interpolation operator (GOM) variables - end'
-WRITE(NULOUT,*) '-------------------------------------------------------'
+write(nulout,*) 'Norm of interpolation operator (GOM) variables - end'
+write(nulout,*) '-------------------------------------------------------'
 
-CALL GSTATS(1999,1)
+call gstats(1999,1)
 
-IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_PRINT_RMS',1,ZHOOK_HANDLE)
-END SUBROUTINE GOM_PRINT_RMS
+if (lhook) call dr_hook('GOM_MOD:GOM_PRINT_RMS',1,zhook_handle)
+end subroutine gom_print_rms
 
 ! -------------------------------------------------
 ! Compute dot product
 ! -------------------------------------------------
-SUBROUTINE GOM_DOTPROD(G1, G2, PROD)
+subroutine gom_dotprod(g1, g2, prod)
 
-TYPE(TYPE_GOM),TARGET,  INTENT(IN) :: G1, G2 ! GOM structure
-REAL(KIND=JPRB), INTENT(OUT) :: PROD
+type(type_gom),target,  intent(in) :: g1, g2 ! GOM structure
+real(kind=jprb), intent(out) :: prod
 
-REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+real(kind=jprb)    :: zhook_handle
 
-IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_DOTPROD',0,ZHOOK_HANDLE)
+if (lhook) call dr_hook('GOM_MOD:GOM_DOTPROD',0,zhook_handle)
 
 ! Reasonable but not exhaustive test of compatibility between the two GOMs
-IF (G1%POOL%ILEN_STORAGE /= G2%POOL%ILEN_STORAGE) CALL ABOR1('GOM_DOTPROD: Incompatible GOMs')
+if (g1%pool%ilen_storage /= g2%pool%ilen_storage) call abor1('GOM_DOTPROD: Incompatible GOMs')
 
 ! Being able to implement this in 2 lines of code somewhat justifies all the work... (AJGDB 5/4/2016)
-PROD = SUM(G1%POOL%STORAGE * G2%POOL%STORAGE)
-CALL MPL_ALLREDUCE(PROD,'SUM',LDREPROD=.TRUE.,CDSTRING='GOM_MOD:GOM_DOTPROD')
+prod = sum(g1%pool%storage * g2%pool%storage)
+call mpl_allreduce(prod,'SUM',ldreprod=.true.,cdstring='GOM_MOD:GOM_DOTPROD')
 
-IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_DOTPROD',1,ZHOOK_HANDLE)
-END SUBROUTINE GOM_DOTPROD
+if (lhook) call dr_hook('GOM_MOD:GOM_DOTPROD',1,zhook_handle)
+end subroutine gom_dotprod
 
 ! -------------------------------------------------
 ! Maps a field pointer to the correct part of the
 ! storage area: level fields
 ! -------------------------------------------------
-SUBROUTINE POINTER_ASSIGN_1D(KNDIM1,PSTORAGE_AREA,PGOM_COMPONENT)
+subroutine pointer_assign_1d(knDim1,pstorage_area,pgom_component)
 
-INTEGER(KIND=JPIM), INTENT(IN) :: KNDIM1
-REAL(KIND=JPRB), TARGET,  INTENT(IN)  :: PSTORAGE_AREA(KNDIM1)
-REAL(KIND=JPRB), POINTER              :: PGOM_COMPONENT(:)
+integer(kind=jpim), intent(in) :: knDim1
+real(kind=jprb), target,  intent(in)  :: pstorage_area(knDim1)
+real(kind=jprb), pointer              :: pgom_component(:)
 
 ! Do not add DR HOOK to this routine: it causes very poor performance
 
-PGOM_COMPONENT => PSTORAGE_AREA
+pgom_component => pstorage_area
 
-END SUBROUTINE POINTER_ASSIGN_1D
+end subroutine pointer_assign_1d
 
 ! ------------------------------------------------------
 ! Maps the field pointer to the correct part of the
@@ -1778,33 +1776,33 @@ END SUBROUTINE POINTER_ASSIGN_1D
 ! Note that this all assumes and requires a contiguous 
 ! memory allocation in the "storage" array.
 ! ------------------------------------------------------
-SUBROUTINE POINTER_ASSIGN_2D(KNDIM1,KNDIM2,PSTORAGE_AREA,PGOM_COMPONENT)
+subroutine pointer_assign_2d(knDim1,knDim2,pstorage_area,pgom_component)
 
-INTEGER(KIND=JPIM), INTENT(IN) :: KNDIM1,KNDIM2
-REAL(KIND=JPRB), TARGET,  INTENT(IN)  :: PSTORAGE_AREA(KNDIM1,KNDIM2)
-REAL(KIND=JPRB), POINTER              :: PGOM_COMPONENT(:,:)
+integer(kind=jpim), intent(in) :: knDim1,knDim2
+real(kind=jprb), target,  intent(in)  :: pstorage_area(knDim1,knDim2)
+real(kind=jprb), pointer              :: pgom_component(:,:)
 
 ! Do not add DR HOOK to this routine: it causes very poor performance
 
-PGOM_COMPONENT => PSTORAGE_AREA
+pgom_component => pstorage_area
 
-END SUBROUTINE POINTER_ASSIGN_2D
+end subroutine pointer_assign_2d
 
 ! ----------------------------------------------------
 ! Maps the field pointer to the correct part of the
 ! storage area: 3d fields. See comments to _2d version
 ! ----------------------------------------------------
-SUBROUTINE POINTER_ASSIGN_3D(KNDIM1,KNDIM2,KNDIM3,PSTORAGE_AREA,PGOM_COMPONENT)
+subroutine pointer_assign_3d(knDim1,knDim2,knDim3,pstorage_area,pgom_component)
 
-INTEGER(KIND=JPIM), INTENT(IN) :: KNDIM1,KNDIM2,KNDIM3
-REAL(KIND=JPRB), TARGET,  INTENT(IN)  :: PSTORAGE_AREA(KNDIM1,KNDIM2,KNDIM3)
-REAL(KIND=JPRB), POINTER              :: PGOM_COMPONENT(:,:,:)
+integer(kind=jpim), intent(in) :: knDim1,knDim2,knDim3
+real(kind=jprb), target,  intent(in)  :: pstorage_area(knDim1,knDim2,knDim3)
+real(kind=jprb), pointer              :: pgom_component(:,:,:)
 
 ! Do not add DR HOOK to this routine: it causes very poor performance
 
-PGOM_COMPONENT => PSTORAGE_AREA
+pgom_component => pstorage_area
 
-END SUBROUTINE POINTER_ASSIGN_3D
+end subroutine pointer_assign_3d
 
 ! ----------------------------------------------------------
 ! Direct access to the contents of the GOM storage area
@@ -1817,104 +1815,104 @@ END SUBROUTINE POINTER_ASSIGN_3D
 ! of dangling pointers) so it is not recommended for normal
 ! use. Use GOM_GET or GOM_SET by preference. 
 ! ----------------------------------------------------------
-LOGICAL FUNCTION GOM_ACCESS_1D(G, KOBS, KID, PVAR, LDPOST)
+logical function gom_access_1d(g, kobs, kid, pvar, ldpost)
 
-TYPE(TYPE_GOM),TARGET,  INTENT( IN)  :: G    ! GOM structure
-INTEGER(KIND=JPIM),     INTENT( IN)  :: KOBS ! Observation number within the GOM structure
-INTEGER(KIND=JPIM),     INTENT( IN)  :: KID  ! GOM variable ID
-REAL(KIND=JPRB),POINTER              :: PVAR(:)
-LOGICAL, OPTIONAL,      INTENT( IN)  :: LDPOST ! Accesses POST buffer instead of the default POOL buffer.
+type(type_gom),target,  intent( in)  :: g    ! GOM structure
+integer(kind=jpim),     intent( in)  :: kobs ! Observation number within the GOM structure
+integer(kind=jpim),     intent( in)  :: kid  ! GOM variable ID
+real(kind=jprb),pointer              :: pvar(:)
+logical, optional,      intent( in)  :: ldpost ! Accesses POST buffer instead of the default POOL buffer.
 
-TYPE(TYPE_GOM_STORE), POINTER :: S    ! GOM storage area
-REAL(KIND=JPRB),POINTER  :: ZNEW (:)  ! A temporary pointer which is necessary just make NEC compiler work on the correct way
+type(type_gom_store), pointer :: s    ! GOM storage area
+real(kind=jprb),pointer  :: znew (:)  ! A temporary pointer which is necessary just make NEC compiler work on the correct way
 
 ! Do not add DR HOOK to this routine: it causes poor performance
 
-IF (GVAR(KID)%NDIMS /= 1) THEN
-  CALL ABOR1('GOM_ACCESS_1D: '//GVAR(KID)%VAR_NAME//' is not a 1D variable')
-ENDIF
+if (gvar(kid)%ndims /= 1) then
+  call abor1('GOM_ACCESS_1D: '//gvar(kid)%var_name//' is not a 1D variable')
+endif
 
-S => G%POOL
-IF(PRESENT(LDPOST)) THEN
-  IF(LDPOST) S => G%POST
-ENDIF
+s => g%pool
+if(present(ldpost)) then
+  if(ldpost) s => g%post
+endif
 
-IF (S%INDEX(KOBS)%LINTERP(KID)) THEN 
-  ZNEW=>S%STORAGE(S%INDEX(KOBS)%ISTART(KID):S%INDEX(KOBS)%IEND(KID))
-  CALL POINTER_ASSIGN_1D( S%INDEX(KOBS)%INPROFILES, ZNEW, PVAR)
-  GOM_ACCESS_1D = .TRUE.
-ELSE
-  PVAR => NULL()
-  GOM_ACCESS_1D = .FALSE.
-ENDIF
+if (s%index(kobs)%linterp(kid)) then 
+  znew=>s%storage(s%index(kobs)%istart(kid):s%index(kobs)%iend(kid))
+  call pointer_assign_1d( s%index(kobs)%inprofiles, znew, pvar)
+  gom_access_1d = .true.
+else
+  pvar => null()
+  gom_access_1d = .false.
+endif
 
-END FUNCTION GOM_ACCESS_1D
+end function gom_access_1d
 ! ----------------------------------------------------------
-LOGICAL FUNCTION GOM_ACCESS_2D(G, KOBS, KID, PVAR, LDPOST)
+logical function gom_access_2d(g, kobs, kid, pvar, ldpost)
 
-TYPE(TYPE_GOM),TARGET,  INTENT( IN)  :: G    ! GOM structure
-INTEGER(KIND=JPIM),     INTENT( IN)  :: KOBS ! Observation number within the GOM structure
-INTEGER(KIND=JPIM),     INTENT( IN)  :: KID  ! GOM variable ID
-REAL(KIND=JPRB),POINTER              :: PVAR(:,:)
-LOGICAL, OPTIONAL,      INTENT( IN)  :: LDPOST ! Accesses POST buffer instead of the default POOL buffer.
+type(type_gom),target,  intent( in)  :: g    ! GOM structure
+integer(kind=jpim),     intent( in)  :: kobs ! Observation number within the GOM structure
+integer(kind=jpim),     intent( in)  :: kid  ! GOM variable ID
+real(kind=jprb),pointer              :: pvar(:,:)
+logical, optional,      intent( in)  :: ldpost ! Accesses POST buffer instead of the default POOL buffer.
 
-TYPE(TYPE_GOM_STORE), POINTER :: S    ! GOM storage area
-REAL(KIND=JPRB),POINTER  :: ZNEW (:)  ! A temporary pointer which is necessary just make NEC compiler work on the correct way
+type(type_gom_store), pointer :: s    ! GOM storage area
+real(kind=jprb),pointer  :: znew (:)  ! A temporary pointer which is necessary just make NEC compiler work on the correct way
 
 ! Do not add DR HOOK to this routine: it causes poor performance
 
-IF (GVAR(KID)%NDIMS /= 2) THEN
-  CALL ABOR1('GOM_ACCESS_2D: '//GVAR(KID)%VAR_NAME//' is not a 2D variable')
-ENDIF
+if (gvar(kid)%ndims /= 2) then
+  call abor1('GOM_ACCESS_2D: '//gvar(kid)%var_name//' is not a 2D variable')
+endif
 
-S => G%POOL
-IF(PRESENT(LDPOST)) THEN
-  IF(LDPOST) S => G%POST
-ENDIF
+s => g%pool
+if(present(ldpost)) then
+  if(ldpost) s => g%post
+endif
 
-IF (S%INDEX(KOBS)%LINTERP(KID)) THEN 
-  ZNEW=>S%STORAGE(S%INDEX(KOBS)%ISTART(KID):S%INDEX(KOBS)%IEND(KID))
-  CALL POINTER_ASSIGN_2D( G%INLEVELS, S%INDEX(KOBS)%INPROFILES, ZNEW, PVAR)
-  GOM_ACCESS_2D = .TRUE.
-ELSE
-  PVAR => NULL()
-  GOM_ACCESS_2D = .FALSE.
-ENDIF
+if (s%index(kobs)%linterp(kid)) then 
+  znew=>s%storage(s%index(kobs)%istart(kid):s%index(kobs)%iend(kid))
+  call pointer_assign_2d( g%inlevels, s%index(kobs)%inprofiles, znew, pvar)
+  gom_access_2d = .true.
+else
+  pvar => null()
+  gom_access_2d = .false.
+endif
 
-END FUNCTION GOM_ACCESS_2D
+end function gom_access_2d
 ! ----------------------------------------------------------
-LOGICAL FUNCTION GOM_ACCESS_3D(G, KOBS, KID, PVAR, LDPOST)
+logical function gom_access_3d(g, kobs, kid, pvar, ldpost)
 
-TYPE(TYPE_GOM), TARGET,  INTENT( IN) :: G    ! GOM structure
-INTEGER(KIND=JPIM),      INTENT( IN) :: KOBS ! Observation number within the GOM structure
-INTEGER(KIND=JPIM),      INTENT( IN) :: KID  ! GOM variable ID
-REAL(KIND=JPRB), POINTER             :: PVAR(:,:,:)
-LOGICAL, OPTIONAL,       INTENT( IN) :: LDPOST ! Accesses POST buffer instead of the default POOL buffer.
+type(type_gom), target,  intent( in) :: g    ! GOM structure
+integer(kind=jpim),      intent( in) :: kobs ! Observation number within the GOM structure
+integer(kind=jpim),      intent( in) :: kid  ! GOM variable ID
+real(kind=jprb), pointer             :: pvar(:,:,:)
+logical, optional,       intent( in) :: ldpost ! Accesses POST buffer instead of the default POOL buffer.
 
-TYPE(TYPE_GOM_STORE), POINTER :: S    ! GOM storage area
-REAL(KIND=JPRB),POINTER  :: ZNEW (:)  ! A temporary pointer which is necessary just make NEC compiler work on the correct way
+type(type_gom_store), pointer :: s    ! GOM storage area
+real(kind=jprb),pointer  :: znew (:)  ! A temporary pointer which is necessary just make NEC compiler work on the correct way
 
 ! Do not add DR HOOK to this routine: it causes poor performance
 
-IF (GVAR(KID)%NDIMS /= 3) THEN
-  CALL ABOR1('GOM_ACCESS_3D: '//GVAR(KID)%VAR_NAME//' is not a 3D variable')
-ENDIF
+if (gvar(kid)%ndims /= 3) then
+  call abor1('GOM_ACCESS_3D: '//gvar(kid)%var_name//' is not a 3D variable')
+endif
 
-S => G%POOL
-IF(PRESENT(LDPOST)) THEN
-  IF(LDPOST) S => G%POST
-ENDIF
+s => g%pool
+if(present(ldpost)) then
+  if(ldpost) s => g%post
+endif
 
-IF (S%INDEX(KOBS)%LINTERP(KID)) THEN 
-  ZNEW=>S%STORAGE(S%INDEX(KOBS)%ISTART(KID):S%INDEX(KOBS)%IEND(KID))
-  CALL POINTER_ASSIGN_3D( G%INLEVELS, G%INSUBVAR(KID), S%INDEX(KOBS)%INPROFILES, ZNEW, PVAR)
-  GOM_ACCESS_3D = .TRUE.
-ELSE
-  PVAR => NULL()
-  GOM_ACCESS_3D = .FALSE.
-ENDIF
+if (s%index(kobs)%linterp(kid)) then 
+  znew=>s%storage(s%index(kobs)%istart(kid):s%index(kobs)%iend(kid))
+  call pointer_assign_3d( g%inlevels, g%insubvar(kid), s%index(kobs)%inprofiles, znew, pvar)
+  gom_access_3d = .true.
+else
+  pvar => null()
+  gom_access_3d = .false.
+endif
 
-END FUNCTION GOM_ACCESS_3D
+end function gom_access_3d
 ! ----------------------------------------------------------
 
 ! ----------------------------------------------------------
@@ -1923,240 +1921,240 @@ END FUNCTION GOM_ACCESS_3D
 ! than the pointer method offered by gom_access.
 ! Returns TRUE if the variable is available, FALSE otherwise
 ! ----------------------------------------------------------
-LOGICAL FUNCTION GOM_GET_1D(G, KOBS, KID, PVAR, PSET_MISSING, LD_NO_MULTIPOINT)
+logical function gom_get_1d(g, kobs, kid, pvar, pset_missing, ld_no_multipoint)
 
-TYPE(TYPE_GOM),       INTENT( IN) :: G    ! GOM structure
-INTEGER(KIND=JPIM),   INTENT( IN) :: KOBS ! Observation number within the GOM structure
-INTEGER(KIND=JPIM),   INTENT( IN) :: KID  ! GOM variable ID
-REAL(KIND=JPRB),      INTENT(OUT) :: PVAR(:) ! Contents of the GOM variable 
-REAL(KIND=JPRB), OPTIONAL, INTENT(IN) :: PSET_MISSING ! Return value if GOM is not available (default HUGE)
-LOGICAL, OPTIONAL,    INTENT( IN) :: LD_NO_MULTIPOINT ! Where parts of the code are not "2D" enabled, 
+type(type_gom),       intent( in) :: g    ! GOM structure
+integer(kind=jpim),   intent( in) :: kobs ! Observation number within the GOM structure
+integer(kind=jpim),   intent( in) :: kid  ! GOM variable ID
+real(kind=jprb),      intent(out) :: pvar(:) ! Contents of the GOM variable 
+real(kind=jprb), optional, intent(in) :: pset_missing ! Return value if GOM is not available (default HUGE)
+logical, optional,    intent( in) :: ld_no_multipoint ! Where parts of the code are not "2D" enabled, 
                                                       ! this is a workaround
 
-REAL(KIND=JPRB), POINTER         :: ZACCESS(:)
+real(kind=jprb), pointer         :: zaccess(:)
 
 ! Do not add DR HOOK to this routine: it causes poor performance
 
-GOM_GET_1D = .FALSE.
-IF( GOM_ACCESS_1D(G, KOBS, KID, ZACCESS) ) THEN
-  IF(.NOT. PRESENT(LD_NO_MULTIPOINT)) THEN
-    IF( ALL(SHAPE(PVAR) == SHAPE(ZACCESS)) ) THEN
-      PVAR = ZACCESS 
-      GOM_GET_1D = .TRUE.
-    ELSE
-      CALL ABOR1('GOM_GET_1D: Mismatched variable size')
-    ENDIF
-  ELSE
+gom_get_1d = .false.
+if( gom_access_1d(g, kobs, kid, zaccess) ) then
+  if(.not. present(ld_no_multipoint)) then
+    if( all(shape(pvar) == shape(zaccess)) ) then
+      pvar = zaccess 
+      gom_get_1d = .true.
+    else
+      call abor1('GOM_GET_1D: Mismatched variable size')
+    endif
+  else
     ! A simple way of reducing multipoint variables
     ! in contexts where the arrays do not have the extra dimension.
     ! AJGDB ultimately, I would hope to remove this option
-    PVAR(1) = ZACCESS(1) 
-    GOM_GET_1D = .TRUE.
-  ENDIF
-ELSE
-  IF(PRESENT(PSET_MISSING)) THEN
-    PVAR = PSET_MISSING
-  ELSE
-    PVAR = GOM_MISSING_VALUE
-  ENDIF
-ENDIF
+    pvar(1) = zaccess(1) 
+    gom_get_1d = .true.
+  endif
+else
+  if(present(pset_missing)) then
+    pvar = pset_missing
+  else
+    pvar = gom_missing_value
+  endif
+endif
 
-END FUNCTION GOM_GET_1D
+end function gom_get_1d
 ! ----------------------------------------------------------
-LOGICAL FUNCTION GOM_GET_2D(G, KOBS, KID, PVAR, PSET_MISSING, LD_NO_MULTIPOINT)
+logical function gom_get_2d(g, kobs, kid, pvar, pset_missing, ld_no_multipoint)
 
-TYPE(TYPE_GOM),       INTENT( IN) :: G    ! GOM structure
-INTEGER(KIND=JPIM),   INTENT( IN) :: KOBS ! Observation number within the GOM structure
-INTEGER(KIND=JPIM),   INTENT( IN) :: KID  ! GOM variable ID
-REAL(KIND=JPRB),      INTENT(OUT) :: PVAR(:,:) ! Contents of the GOM variable 
-REAL(KIND=JPRB), OPTIONAL, INTENT(IN) :: PSET_MISSING ! Return value if GOM is not available (default HUGE)
-LOGICAL, OPTIONAL,    INTENT( IN) :: LD_NO_MULTIPOINT ! Workaround where parts of the code are not "2D"  
+type(type_gom),       intent( in) :: g    ! GOM structure
+integer(kind=jpim),   intent( in) :: kobs ! Observation number within the GOM structure
+integer(kind=jpim),   intent( in) :: kid  ! GOM variable ID
+real(kind=jprb),      intent(out) :: pvar(:,:) ! Contents of the GOM variable 
+real(kind=jprb), optional, intent(in) :: pset_missing ! Return value if GOM is not available (default HUGE)
+logical, optional,    intent( in) :: ld_no_multipoint ! Workaround where parts of the code are not "2D"  
 
-REAL(KIND=JPRB), POINTER         :: ZACCESS(:,:)
+real(kind=jprb), pointer         :: zaccess(:,:)
 
 ! Do not add DR HOOK to this routine: it causes poor performance
 
-GOM_GET_2D = .FALSE.
-IF( GOM_ACCESS_2D(G, KOBS, KID, ZACCESS) ) THEN
-  IF(.NOT. PRESENT(LD_NO_MULTIPOINT)) THEN
-    IF( ALL(SHAPE(PVAR) == SHAPE(ZACCESS)) ) THEN
-      PVAR = ZACCESS
-      GOM_GET_2D = .TRUE.
-    ELSE
-      CALL ABOR1('GOM_GET_2D: Mismatched variable size')
-    ENDIF
-  ELSE
+gom_get_2d = .false.
+if( gom_access_2d(g, kobs, kid, zaccess) ) then
+  if(.not. present(ld_no_multipoint)) then
+    if( all(shape(pvar) == shape(zaccess)) ) then
+      pvar = zaccess
+      gom_get_2d = .true.
+    else
+      call abor1('GOM_GET_2D: Mismatched variable size')
+    endif
+  else
     ! A simple way of reducing multipoint variables
-    PVAR(:,1) = ZACCESS(:,1) 
-    GOM_GET_2D = .TRUE.
-  ENDIF
-ELSE
-  IF(PRESENT(PSET_MISSING)) THEN
-    PVAR = PSET_MISSING
-  ELSE
-    PVAR = GOM_MISSING_VALUE
-  ENDIF
-ENDIF
+    pvar(:,1) = zaccess(:,1) 
+    gom_get_2d = .true.
+  endif
+else
+  if(present(pset_missing)) then
+    pvar = pset_missing
+  else
+    pvar = gom_missing_value
+  endif
+endif
 
-END FUNCTION GOM_GET_2D
+end function gom_get_2d
 ! ----------------------------------------------------------
-LOGICAL FUNCTION GOM_GET_3D(G, KOBS, KID, K3D, PVAR, PSET_MISSING)
+logical function gom_get_3d(g, kobs, kid, k3d, pvar, pset_missing)
 
-TYPE(TYPE_GOM),       INTENT( IN) :: G    ! GOM structure
-INTEGER(KIND=JPIM),   INTENT( IN) :: KOBS ! Observation number within the GOM structure
-INTEGER(KIND=JPIM),   INTENT( IN) :: KID  ! GOM variable ID
-INTEGER(KIND=JPIM),   INTENT( IN) :: K3D  ! GOM sub-variable ID
-REAL(KIND=JPRB),      INTENT(OUT) :: PVAR(:,:) ! Contents of the GOM variable 
-REAL(KIND=JPRB), OPTIONAL, INTENT(IN) :: PSET_MISSING ! Return value if GOM is not available (default HUGE)
+type(type_gom),       intent( in) :: g    ! GOM structure
+integer(kind=jpim),   intent( in) :: kobs ! Observation number within the GOM structure
+integer(kind=jpim),   intent( in) :: kid  ! GOM variable ID
+integer(kind=jpim),   intent( in) :: k3d  ! GOM sub-variable ID
+real(kind=jprb),      intent(out) :: pvar(:,:) ! Contents of the GOM variable 
+real(kind=jprb), optional, intent(in) :: pset_missing ! Return value if GOM is not available (default HUGE)
 
-REAL(KIND=JPRB), POINTER :: ZACCESS(:,:,:)
+real(kind=jprb), pointer :: zaccess(:,:,:)
 
 ! Do not add DR HOOK to this routine: it causes poor performance
 
-GOM_GET_3D = .FALSE.
-IF( GOM_ACCESS_3D(G, KOBS, KID, ZACCESS) ) THEN
-  IF( ALL(SHAPE(PVAR) == SHAPE(ZACCESS(:,K3D,:))) ) THEN
-    PVAR = ZACCESS(:,K3D,:) 
-    GOM_GET_3D = .TRUE.
-  ELSE
-    CALL ABOR1('GOM_GET_3D: Mismatched variable size')
-  ENDIF
-ELSE
-  IF(PRESENT(PSET_MISSING)) THEN
-    PVAR = PSET_MISSING
-  ELSE
-    PVAR = GOM_MISSING_VALUE
-  ENDIF
-ENDIF
+gom_get_3d = .false.
+if( gom_access_3d(g, kobs, kid, zaccess) ) then
+  if( all(shape(pvar) == shape(zaccess(:,k3d,:))) ) then
+    pvar = zaccess(:,k3d,:) 
+    gom_get_3d = .true.
+  else
+    call abor1('GOM_GET_3D: Mismatched variable size')
+  endif
+else
+  if(present(pset_missing)) then
+    pvar = pset_missing
+  else
+    pvar = gom_missing_value
+  endif
+endif
 
-END FUNCTION GOM_GET_3D
+end function gom_get_3d
 ! ----------------------------------------------------------
-LOGICAL FUNCTION GOM_SET_1D(G, KOBS, KID, PVAR, LDSUM, LD_NO_MULTIPOINT)
+logical function gom_set_1d(g, kobs, kid, pvar, ldsum, ld_no_multipoint)
 
-TYPE(TYPE_GOM),       INTENT(IN) :: G    ! GOM structure
-INTEGER(KIND=JPIM),   INTENT(IN) :: KOBS ! Observation number within the GOM structure
-INTEGER(KIND=JPIM),   INTENT(IN) :: KID  ! GOM variable ID
-REAL(KIND=JPRB),      INTENT(IN) :: PVAR(:) ! 
-LOGICAL, OPTIONAL,    INTENT(IN) :: LDSUM ! Triggers adjoint sum behaviour rather than overwrite
-LOGICAL, OPTIONAL,    INTENT(IN) :: LD_NO_MULTIPOINT ! Workaround where parts of the code are not "2D"  
+type(type_gom),       intent(in) :: g    ! GOM structure
+integer(kind=jpim),   intent(in) :: kobs ! Observation number within the GOM structure
+integer(kind=jpim),   intent(in) :: kid  ! GOM variable ID
+real(kind=jprb),      intent(in) :: pvar(:) ! 
+logical, optional,    intent(in) :: ldsum ! Triggers adjoint sum behaviour rather than overwrite
+logical, optional,    intent(in) :: ld_no_multipoint ! Workaround where parts of the code are not "2D"  
  
-REAL(KIND=JPRB), POINTER         :: ZACCESS(:)
-LOGICAL :: LLSUM
+real(kind=jprb), pointer         :: zaccess(:)
+logical :: llsum
 
 ! Do not add DR HOOK to this routine: it causes poor performance
 
-LLSUM = .FALSE.
-IF(PRESENT(LDSUM)) LLSUM = LDSUM
+llsum = .false.
+if(present(ldsum)) llsum = ldsum
 
-GOM_SET_1D = .FALSE.
-IF( GOM_ACCESS_1D(G, KOBS, KID, ZACCESS) ) THEN
-  IF(.NOT. PRESENT(LD_NO_MULTIPOINT)) THEN
-    IF( ALL(SHAPE(PVAR) == SHAPE(ZACCESS)) ) THEN
-      IF(LLSUM) THEN
-        ZACCESS(:) = ZACCESS(:) + PVAR(:)
-      ELSE
-        ZACCESS(:) = PVAR(:)  
-      ENDIF
-      GOM_SET_1D = .TRUE.
-    ELSE
-      CALL ABOR1('GOM_SET_1D: Mismatched variable size')
-    ENDIF
-  ELSE
+gom_set_1d = .false.
+if( gom_access_1d(g, kobs, kid, zaccess) ) then
+  if(.not. present(ld_no_multipoint)) then
+    if( all(shape(pvar) == shape(zaccess)) ) then
+      if(llsum) then
+        zaccess(:) = zaccess(:) + pvar(:)
+      else
+        zaccess(:) = pvar(:)  
+      endif
+      gom_set_1d = .true.
+    else
+      call abor1('GOM_SET_1D: Mismatched variable size')
+    endif
+  else
     ! A simple way of reducing multipoint variables
     ! AJGDB essentially a hack to get "2D" working until the 
     ! whole obs op is compatible (in its dimensions) with 2D
-    IF(LLSUM) THEN
-      ZACCESS(1) = ZACCESS(1) + PVAR(1)
-    ELSE
-      ZACCESS(1) = PVAR(1)  
-    ENDIF
-    GOM_SET_1D = .TRUE.
-  ENDIF
-ENDIF
+    if(llsum) then
+      zaccess(1) = zaccess(1) + pvar(1)
+    else
+      zaccess(1) = pvar(1)  
+    endif
+    gom_set_1d = .true.
+  endif
+endif
 
-END FUNCTION GOM_SET_1D
+end function gom_set_1d
 ! ----------------------------------------------------------
-LOGICAL FUNCTION GOM_SET_2D(G, KOBS, KID, PVAR, LDSUM)
+logical function gom_set_2d(g, kobs, kid, pvar, ldsum)
 
-TYPE(TYPE_GOM),       INTENT(IN) :: G    ! GOM structure
-INTEGER(KIND=JPIM),   INTENT(IN) :: KOBS ! Observation number within the GOM structure
-INTEGER(KIND=JPIM),   INTENT(IN) :: KID  ! GOM variable ID
-REAL(KIND=JPRB),      INTENT(IN) :: PVAR(:,:)
-LOGICAL, OPTIONAL,    INTENT(IN) :: LDSUM ! Triggers adjoint sum behaviour rather than overwrite
+type(type_gom),       intent(in) :: g    ! GOM structure
+integer(kind=jpim),   intent(in) :: kobs ! Observation number within the GOM structure
+integer(kind=jpim),   intent(in) :: kid  ! GOM variable ID
+real(kind=jprb),      intent(in) :: pvar(:,:)
+logical, optional,    intent(in) :: ldsum ! Triggers adjoint sum behaviour rather than overwrite
 
-REAL(KIND=JPRB), POINTER         :: ZACCESS(:,:)
-LOGICAL :: LLSUM
+real(kind=jprb), pointer         :: zaccess(:,:)
+logical :: llsum
 
 ! Do not add DR HOOK to this routine: it causes poor performance
 
-LLSUM = .FALSE.
-IF(PRESENT(LDSUM)) LLSUM = LDSUM
+llsum = .false.
+if(present(ldsum)) llsum = ldsum
 
-GOM_SET_2D = .FALSE.
-IF( GOM_ACCESS_2D(G, KOBS, KID, ZACCESS) ) THEN
-  IF( ALL(SHAPE(PVAR) == SHAPE(ZACCESS)) ) THEN
-    IF(LLSUM) THEN
-      ZACCESS(:,:) = ZACCESS(:,:) + PVAR(:,:)
-    ELSE
-      ZACCESS(:,:) = PVAR(:,:)  
-    ENDIF
-    GOM_SET_2D = .TRUE.
-  ELSE
-    CALL ABOR1('GOM_SET_2D: Mismatched variable size')
-  ENDIF
-ENDIF
+gom_set_2d = .false.
+if( gom_access_2d(g, kobs, kid, zaccess) ) then
+  if( all(shape(pvar) == shape(zaccess)) ) then
+    if(llsum) then
+      zaccess(:,:) = zaccess(:,:) + pvar(:,:)
+    else
+      zaccess(:,:) = pvar(:,:)  
+    endif
+    gom_set_2d = .true.
+  else
+    call abor1('GOM_SET_2D: Mismatched variable size')
+  endif
+endif
 
-END FUNCTION GOM_SET_2D
+end function gom_set_2d
 ! ----------------------------------------------------------
-LOGICAL FUNCTION GOM_SET_3D(G, KOBS, KID, K3D, PVAR, LDSUM)
+logical function gom_set_3d(g, kobs, kid, k3d, pvar, ldsum)
 
-TYPE(TYPE_GOM),       INTENT(IN) :: G    ! GOM structure
-INTEGER(KIND=JPIM),   INTENT(IN) :: KOBS ! Observation number within the GOM structure
-INTEGER(KIND=JPIM),   INTENT(IN) :: KID  ! GOM variable ID
-INTEGER(KIND=JPIM),   INTENT(IN) :: K3D  ! GOM sub-variable ID
-REAL(KIND=JPRB),      INTENT(IN) :: PVAR(:,:)  
-LOGICAL, OPTIONAL,    INTENT(IN) :: LDSUM  ! Triggers adjoint sum behaviour rather than overwrite
+type(type_gom),       intent(in) :: g    ! GOM structure
+integer(kind=jpim),   intent(in) :: kobs ! Observation number within the GOM structure
+integer(kind=jpim),   intent(in) :: kid  ! GOM variable ID
+integer(kind=jpim),   intent(in) :: k3d  ! GOM sub-variable ID
+real(kind=jprb),      intent(in) :: pvar(:,:)  
+logical, optional,    intent(in) :: ldsum  ! Triggers adjoint sum behaviour rather than overwrite
 
-REAL(KIND=JPRB), POINTER         :: ZACCESS(:,:,:)
-LOGICAL :: LLSUM
+real(kind=jprb), pointer         :: zaccess(:,:,:)
+logical :: llsum
 
 ! Do not add DR HOOK to this routine: it causes poor performance
 
-LLSUM = .FALSE.
-IF(PRESENT(LDSUM)) LLSUM = LDSUM
+llsum = .false.
+if(present(ldsum)) llsum = ldsum
 
-GOM_SET_3D = .FALSE.
-IF( GOM_ACCESS_3D(G, KOBS, KID, ZACCESS) ) THEN
-  IF( ALL(SHAPE(PVAR) == SHAPE(ZACCESS(:,K3D,:))) ) THEN
-    IF(LLSUM) THEN
-      ZACCESS(:,K3D,:) = ZACCESS(:,K3D,:) + PVAR(:,:)
-    ELSE
-      ZACCESS(:,K3D,:) = PVAR(:,:)  
-    ENDIF
-    GOM_SET_3D = .TRUE.
-  ELSE
-    CALL ABOR1('GOM_SET_3D: Mismatched variable size')
-  ENDIF
-ENDIF
+gom_set_3d = .false.
+if( gom_access_3d(g, kobs, kid, zaccess) ) then
+  if( all(shape(pvar) == shape(zaccess(:,k3d,:))) ) then
+    if(llsum) then
+      zaccess(:,k3d,:) = zaccess(:,k3d,:) + pvar(:,:)
+    else
+      zaccess(:,k3d,:) = pvar(:,:)  
+    endif
+    gom_set_3d = .true.
+  else
+    call abor1('GOM_SET_3D: Mismatched variable size')
+  endif
+endif
 
-END FUNCTION GOM_SET_3D
+end function gom_set_3d
 ! ----------------------------------------------------------
 
 ! --------------------------------------------------------------
 ! Checks to see if a GOM variable is supposed to be interpolated, 
 ! given the variable ID and the obtype
 ! --------------------------------------------------------------
-LOGICAL FUNCTION GOM_IS_INTERPOLATED(G, KID, KOBTYPE)
+logical function gom_is_interpolated(g, kid, kobtype)
 
-TYPE(TYPE_GOM),       INTENT(IN) :: G    ! GOM structure
-INTEGER(KIND=JPIM),   INTENT(IN) :: KID  ! GOM variable ID
-INTEGER(KIND=JPIM),   INTENT(IN) :: KOBTYPE ! Observation type
+type(type_gom),       intent(in) :: g    ! GOM structure
+integer(kind=jpim),   intent(in) :: kid  ! GOM variable ID
+integer(kind=jpim),   intent(in) :: kobtype ! Observation type
 
 ! Do not add DR HOOK to this routine: it causes poor performance
 
-GOM_IS_INTERPOLATED = G%LINTERP(KOBTYPE,KID)
+gom_is_interpolated = g%linterp(kobtype,kid)
 
-END FUNCTION GOM_IS_INTERPOLATED
+end function gom_is_interpolated
 
 ! -----------------------------------------------------------
 ! Sets the interpolation status of a GOM variable 
@@ -2164,214 +2162,214 @@ END FUNCTION GOM_IS_INTERPOLATED
 ! prevents us allowing direct public access to linterp in
 ! type_gom, which would be less clunky
 ! -----------------------------------------------------------
-SUBROUTINE GOM_SET_INTERPOLATED(G, KID, KOBTYPE, LDINTERP)
+subroutine gom_set_interpolated(g, kid, kobtype, ldinterp)
 
-TYPE(TYPE_GOM),               INTENT(INOUT) :: G    ! GOM structure
-INTEGER(KIND=JPIM), OPTIONAL, INTENT(IN)    :: KID     ! GOM variable ID
-INTEGER(KIND=JPIM), OPTIONAL, INTENT(IN)    :: KOBTYPE ! Observation type
-LOGICAL,                      INTENT(IN)    :: LDINTERP
+type(type_gom),               intent(inout) :: g    ! GOM structure
+integer(kind=jpim), optional, intent(in)    :: kid     ! GOM variable ID
+integer(kind=jpim), optional, intent(in)    :: kobtype ! Observation type
+logical,                      intent(in)    :: ldinterp
 
 ! Do not add DR HOOK to this routine: it causes poor performance
 
-IF( PRESENT(KOBTYPE) .AND. PRESENT(KID) ) THEN
+if( present(kobtype) .and. present(kid) ) then
 
-  G%LINTERP(KOBTYPE,KID) = LDINTERP 
+  g%linterp(kobtype,kid) = ldinterp 
 
-ELSEIF( PRESENT(KOBTYPE) ) THEN
+elseif( present(kobtype) ) then
 
-  G%LINTERP(KOBTYPE,:)   = LDINTERP
+  g%linterp(kobtype,:)   = ldinterp
 
-ELSEIF( PRESENT(KID) ) THEN
+elseif( present(kid) ) then
 
-  G%LINTERP(:,KID)       = LDINTERP
+  g%linterp(:,kid)       = ldinterp
 
-ELSE
-  G%LINTERP(:,:)         = LDINTERP
-ENDIF
+else
+  g%linterp(:,:)         = ldinterp
+endif
 
-END SUBROUTINE GOM_SET_INTERPOLATED
+end subroutine gom_set_interpolated
 
 ! -----------------------------------------------------------
 ! Sets the interpolation method for a GOM variable 
 ! -----------------------------------------------------------
-SUBROUTINE GOM_SET_INTERP_TYPE(G, KID, KOBTYPE, KINTERP_TYPE)
+subroutine gom_set_interp_type(g, kid, kobtype, kinterp_type)
 
-TYPE(TYPE_GOM),               INTENT(INOUT) :: G    ! GOM structure
-INTEGER(KIND=JPIM), OPTIONAL, INTENT(IN)    :: KID     ! GOM variable ID
-INTEGER(KIND=JPIM), OPTIONAL, INTENT(IN)    :: KOBTYPE ! Observation type
-INTEGER(KIND=JPIM),           INTENT(IN)    :: KINTERP_TYPE
+type(type_gom),               intent(inout) :: g    ! GOM structure
+integer(kind=jpim), optional, intent(in)    :: kid     ! GOM variable ID
+integer(kind=jpim), optional, intent(in)    :: kobtype ! Observation type
+integer(kind=jpim),           intent(in)    :: kinterp_type
 
 ! Do not add DR HOOK to this routine: it causes poor performance
 
-IF( PRESENT(KOBTYPE) .AND. PRESENT(KID) ) THEN
+if( present(kobtype) .and. present(kid) ) then
 
-  G%INTERP_TYPE(KOBTYPE,KID) = KINTERP_TYPE 
+  g%interp_type(kobtype,kid) = kinterp_type 
 
-ELSEIF( PRESENT(KOBTYPE) ) THEN
+elseif( present(kobtype) ) then
 
-  G%INTERP_TYPE(KOBTYPE,:)   = KINTERP_TYPE
+  g%interp_type(kobtype,:)   = kinterp_type
 
-ELSEIF( PRESENT(KID) ) THEN
+elseif( present(kid) ) then
 
-  G%INTERP_TYPE(:,KID)       = KINTERP_TYPE
+  g%interp_type(:,kid)       = kinterp_type
 
-ELSE
-  G%INTERP_TYPE(:,:)         = KINTERP_TYPE
-ENDIF
+else
+  g%interp_type(:,:)         = kinterp_type
+endif
 
-END SUBROUTINE GOM_SET_INTERP_TYPE
+end subroutine gom_set_interp_type
 
 ! --------------------------------------------------------------
 ! Gets access to the interpolation buffers used by slextpol etc.
 ! --------------------------------------------------------------
-SUBROUTINE GOM_PRE_INTERP_ACCESS(G, PRE)
+subroutine gom_pre_interp_access(g, pre)
 
-TYPE(TYPE_GOM),               INTENT(IN)  :: G   ! GOM structure
-TYPE(TYPE_PRE_INTERP_ACCESS), INTENT(OUT) :: PRE ! Access type
+type(type_gom),               intent(in)  :: g   ! GOM structure
+type(type_pre_interp_access), intent(out) :: pre ! Access type
 
-PRE%STORAGE      => G%PRE%STORAGE
-PRE%RPAROB1      => G%PRE%RPAROB1
-PRE%ILEN_STORAGE =  G%PRE%ILEN_STORAGE
+pre%storage      => g%pre%storage
+pre%rparob1      => g%pre%rparob1
+pre%ilen_storage =  g%pre%ilen_storage
 
-END SUBROUTINE GOM_PRE_INTERP_ACCESS
+end subroutine gom_pre_interp_access
 
 ! --------------------------------------------------------------
 ! Checks if a variable is on in the pre-interpolation buffer.
 ! This is not obtype dependent.
 ! --------------------------------------------------------------
-LOGICAL FUNCTION GOM_PRE_ON(G, KID)
+logical function gom_pre_on(g, kid)
 
-TYPE(TYPE_GOM),       INTENT(IN) :: G    ! GOM structure
-INTEGER(KIND=JPIM),   INTENT(IN) :: KID  ! GOM variable ID
+type(type_gom),       intent(in) :: g    ! GOM structure
+integer(kind=jpim),   intent(in) :: kid  ! GOM variable ID
 
 ! Do not add DR HOOK to this routine: it causes poor performance
 
-GOM_PRE_ON = G%PRE%ON(KID)
+gom_pre_on = g%pre%on(kid)
 
-END FUNCTION GOM_PRE_ON
+end function gom_pre_on
 
 ! -------------------------------------------------------------
 ! Set codes corresponding to sub variables that can be read 
 ! later in the observation world. 
 ! -------------------------------------------------------------
-SUBROUTINE GOM_SUBVAR_CODES_SET(G, KID, KSUBVAR_CODE)
+subroutine gom_subvar_codes_set(g, kid, ksubvar_code)
 
-TYPE(TYPE_GOM),       INTENT(IN) :: G    ! GOM structure
-INTEGER(KIND=JPIM),   INTENT(IN) :: KID  ! GOM variable ID
-INTEGER(KIND=JPIM),   INTENT(IN) :: KSUBVAR_CODE(:)  ! GRIB codes
+type(type_gom),       intent(in) :: g    ! GOM structure
+integer(kind=jpim),   intent(in) :: kid  ! GOM variable ID
+integer(kind=jpim),   intent(in) :: ksubvar_code(:)  ! GRIB codes
 
-IF( SIZE(G%ISUBVAR_CODE(1:G%INSUBVAR(KID),KID)) == SIZE(KSUBVAR_CODE) ) THEN
-  G%ISUBVAR_CODE(1:G%INSUBVAR(KID),KID) = KSUBVAR_CODE
-ELSE
-  CALL ABOR1('GOM_SUBVAR_CODES_SET: Unexpected number of subvar codes')
-ENDIF
+if( size(g%isubvar_code(1:g%insubvar(kid),kid)) == size(ksubvar_code) ) then
+  g%isubvar_code(1:g%insubvar(kid),kid) = ksubvar_code
+else
+  call abor1('GOM_SUBVAR_CODES_SET: Unexpected number of subvar codes')
+endif
 
-END SUBROUTINE GOM_SUBVAR_CODES_SET
+end subroutine gom_subvar_codes_set
 
 ! -------------------------------------------------------------
 ! Get subvar codes - used for distinguishing sub-fields (chem, ghg, aero) 
 ! -------------------------------------------------------------
-SUBROUTINE GOM_SUBVAR_CODES_GET(G, KID, KSUBVAR_CODE)
+subroutine gom_subvar_codes_get(g, kid, ksubvar_code)
 
-TYPE(TYPE_GOM),       INTENT(IN) :: G    ! GOM structure
-INTEGER(KIND=JPIM),   INTENT(IN) :: KID  ! GOM variable ID
-INTEGER(KIND=JPIM),   INTENT(OUT) :: KSUBVAR_CODE(:)  ! GRIB codes
+type(type_gom),       intent(in) :: g    ! GOM structure
+integer(kind=jpim),   intent(in) :: kid  ! GOM variable ID
+integer(kind=jpim),   intent(out) :: ksubvar_code(:)  ! GRIB codes
 
-IF( SIZE(G%ISUBVAR_CODE(1:G%INSUBVAR(KID),KID)) == SIZE(KSUBVAR_CODE) ) THEN
-  KSUBVAR_CODE = G%ISUBVAR_CODE(1:G%INSUBVAR(KID),KID) 
-ELSE
-  CALL ABOR1('GOM_SUBVAR_CODES_GET: Unexpected number of grib codes')
-ENDIF
+if( size(g%isubvar_code(1:g%insubvar(kid),kid)) == size(ksubvar_code) ) then
+  ksubvar_code = g%isubvar_code(1:g%insubvar(kid),kid) 
+else
+  call abor1('GOM_SUBVAR_CODES_GET: Unexpected number of grib codes')
+endif
 
-END SUBROUTINE GOM_SUBVAR_CODES_GET
+end subroutine gom_subvar_codes_get
 
 ! ------------------------------------
 ! Find size of the sub-variable dimension
 ! ------------------------------------
-INTEGER(KIND=JPIM) FUNCTION GOM_SUBVAR_NUMBER(G, KID)
+integer(kind=jpim) function gom_subvar_number(g, kid)
 
-TYPE(TYPE_GOM),       INTENT(IN) :: G    ! GOM structure
-INTEGER(KIND=JPIM),   INTENT(IN) :: KID  ! GOM variable ID
+type(type_gom),       intent(in) :: g    ! GOM structure
+integer(kind=jpim),   intent(in) :: kid  ! GOM variable ID
 
-GOM_SUBVAR_NUMBER = G%INSUBVAR(KID) 
+gom_subvar_number = g%insubvar(kid) 
 
-END FUNCTION GOM_SUBVAR_NUMBER
+end function gom_subvar_number
 
 ! ------------------------------------
 ! Find number of vertical levels
 ! ------------------------------------
-INTEGER(KIND=JPIM) FUNCTION GOM_NFLEVG(G)
+integer(kind=jpim) function gom_nflevg(g)
 
-TYPE(TYPE_GOM),       INTENT(IN) :: G    ! GOM structure
+type(type_gom),       intent(in) :: g    ! GOM structure
 
-GOM_NFLEVG = G%INLEVELS 
+gom_nflevg = g%inlevels 
 
-END FUNCTION GOM_NFLEVG
+end function gom_nflevg
 
 ! ------------------------------------
 ! Find number of horizontal points ("2D" GOMS)
 ! ------------------------------------
-INTEGER(KIND=JPIM) FUNCTION GOM_NHORIZ(G, KOBS)
+integer(kind=jpim) function gom_nhoriz(g, kobs)
 
-TYPE(TYPE_GOM),       INTENT(IN) :: G    ! GOM structure
-INTEGER(KIND=JPIM),   INTENT(IN) :: KOBS ! Observation number within the GOM structure
+type(type_gom),       intent(in) :: g    ! GOM structure
+integer(kind=jpim),   intent(in) :: kobs ! Observation number within the GOM structure
 
-GOM_NHORIZ = G%POOL%INDEX(KOBS)%INPROFILES
+gom_nhoriz = g%pool%index(kobs)%inprofiles
 
-END FUNCTION GOM_NHORIZ
+end function gom_nhoriz
 
 ! --------------------------------------------------------------
 ! Number of observations to be sent in a particular timeslot
 ! --------------------------------------------------------------
-INTEGER(KIND=JPIM) FUNCTION GOM_SENDOBS_NUMBER(G,KTS)
+integer(kind=jpim) function gom_sendobs_number(g,kts)
 
-TYPE(TYPE_GOM),       INTENT(IN) :: G    ! GOM structure
-INTEGER(KIND=JPIM),   INTENT(IN) :: KTS  ! Timeslot number
+type(type_gom),       intent(in) :: g    ! GOM structure
+integer(kind=jpim),   intent(in) :: kts  ! Timeslot number
 
-GOM_SENDOBS_NUMBER = G%GLOB%MAPSENDOBS(KTS)
+gom_sendobs_number = g%glob%mapsendobs(kts)
 
-END FUNCTION GOM_SENDOBS_NUMBER
+end function gom_sendobs_number
 
 ! --------------------------------------------------------------
 ! Number of observations to be sent in a particular timeslot.
 ! Adjoint version.
 ! --------------------------------------------------------------
-INTEGER FUNCTION GOM_SENDOBS_NUMBER_AD(G,KTS)
+integer function gom_sendobs_number_ad(g,kts)
 
-TYPE(TYPE_GOM),       INTENT(IN) :: G    ! GOM structure
-INTEGER(KIND=JPIM),   INTENT(IN) :: KTS  ! Timeslot number
+type(type_gom),       intent(in) :: g    ! GOM structure
+integer(kind=jpim),   intent(in) :: kts  ! Timeslot number
 
-GOM_SENDOBS_NUMBER_AD = G%GLOB%MAPRECVOBSAD(KTS)
+gom_sendobs_number_ad = g%glob%maprecvobsad(kts)
 
-END FUNCTION GOM_SENDOBS_NUMBER_AD
+end function gom_sendobs_number_ad
 
 ! --------------------------------------------------------------
 ! Returns information describing the observations to be sent in a 
 ! particular timeslot
 ! --------------------------------------------------------------
-SUBROUTINE GOM_SENDOBS_DETAILS(G,KTS,PLAT,PLON,KCDTYP,KCDRET,KOBTYP)
+subroutine gom_sendobs_details(g,kts,plat,plon,kcdtyp,kcdret,kobtyp)
 
-TYPE(TYPE_GOM),       INTENT(IN) :: G    ! GOM structure
-INTEGER(KIND=JPIM),   INTENT(IN) :: KTS  ! Timeslot number
-REAL(KIND=JPRB),      INTENT(OUT):: PLAT(:), PLON(:) ! latitude, longitude
-INTEGER(KIND=JPIM),   INTENT(OUT):: KCDTYP(:), KCDRET(:), KOBTYP(:) ! Codetype, ?, obstype
+type(type_gom),       intent(in) :: g    ! GOM structure
+integer(kind=jpim),   intent(in) :: kts  ! Timeslot number
+real(kind=jprb),      intent(out):: plat(:), plon(:) ! latitude, longitude
+integer(kind=jpim),   intent(out):: kcdtyp(:), kcdret(:), kobtyp(:) ! Codetype, ?, obstype
 
-INTEGER(KIND=JPIM) :: IOFFTS, IPROMB, JOBS
+integer(kind=jpim) :: ioffts, ipromb, jobs
 
-IOFFTS = G%GLOB%NSTASEND(1,KTS)
-IPROMB = G%GLOB%MAPSENDOBS(KTS)
+ioffts = g%glob%nstasend(1,kts)
+ipromb = g%glob%mapsendobs(kts)
 
-IF ( SIZE(PLAT) /= IPROMB ) CALL ABOR1("GOM_SENDOBS_DETAILS: incorrect array size")
+if ( size(plat) /= ipromb ) call abor1("GOM_SENDOBS_DETAILS: incorrect array size")
 
-DO JOBS = 1,IPROMB
-  PLAT(JOBS) = G%GLOB%RLATSEND(IOFFTS+JOBS)
-  PLON(JOBS) = G%GLOB%RLONSEND(IOFFTS+JOBS)
-  KCDTYP(JOBS) = G%GLOB%NCHSEND(IOFFTS+JOBS)
-  KCDRET(JOBS) = G%GLOB%NRETSEND(IOFFTS+JOBS)
-  KOBTYP(JOBS) = MOD(G%GLOB%NTYPSEND(IOFFTS+JOBS),100)
-ENDDO
+do jobs = 1,ipromb
+  plat(jobs) = g%glob%rlatsend(ioffts+jobs)
+  plon(jobs) = g%glob%rlonsend(ioffts+jobs)
+  kcdtyp(jobs) = g%glob%nchsend(ioffts+jobs)
+  kcdret(jobs) = g%glob%nretsend(ioffts+jobs)
+  kobtyp(jobs) = mod(g%glob%ntypsend(ioffts+jobs),100)
+enddo
 
-END SUBROUTINE GOM_SENDOBS_DETAILS
+end subroutine gom_sendobs_details
 
 ! --------------------------------------------------------------
 ! Returns a checksum across some (non-exhaustive) invariant 
@@ -2379,72 +2377,72 @@ END SUBROUTINE GOM_SENDOBS_DETAILS
 ! a genuine, uncorrupted GOM to work with - before we start 
 ! overwriting memory!
 ! --------------------------------------------------------------
-FUNCTION GOM_SELF_CHECKSUM(G)
+function gom_self_checksum(g)
 
-TYPE(TYPE_GOM), INTENT(IN) :: G    ! GOM structure 
-INTEGER(KIND=JPIM)         :: GOM_SELF_CHECKSUM(NHASH)
+type(type_gom), intent(in) :: g    ! GOM structure 
+integer(kind=jpim)         :: gom_self_checksum(nhash)
 
-INTEGER(C_INT8_T)  :: IBLOCK(64)
-INTEGER(KIND=JPIM) :: ILEN_BLOCK
-INTEGER(C_INT64_T) :: INBYTES
+integer(c_int8_t)  :: iblock(64)
+integer(kind=jpim) :: ilen_block
+integer(c_int64_t) :: inbytes
 
-IF(.NOT.ASSOCIATED(G%GLOB)) CALL ABOR1('GOM_SELF_CHECKSUM: globstab not associated')
+if(.not.associated(g%glob)) call abor1('GOM_SELF_CHECKSUM: globstab not associated')
 
 ! AJGDB : won't work properly with gfortran, which needs to get with F2008 before it can do this...
 #if !defined (__GFORTRAN__)
-INBYTES = C_SIZEOF(G%GLOB%NOBSSEND)
-CALL SHA256_HASH(C_LOC(G%GLOB%NOBSSEND(1,1)),INBYTES,GOM_SELF_CHECKSUM,IBLOCK,ILEN_BLOCK,1)
-INBYTES = C_SIZEOF(G%GLOB%NSTASEND)
-CALL SHA256_HASH(C_LOC(G%GLOB%NSTASEND(1,1)),INBYTES,GOM_SELF_CHECKSUM,IBLOCK,ILEN_BLOCK,2)
-INBYTES = C_SIZEOF(G%GLOB%NOBSRECV)
-CALL SHA256_HASH(C_LOC(G%GLOB%NOBSRECV(1,1)),INBYTES,GOM_SELF_CHECKSUM,IBLOCK,ILEN_BLOCK,2)
-INBYTES = C_SIZEOF(G%GLOB%NSTARECV)
-CALL SHA256_HASH(C_LOC(G%GLOB%NSTARECV(1,1)),INBYTES,GOM_SELF_CHECKSUM,IBLOCK,ILEN_BLOCK,2)
-INBYTES = C_SIZEOF(G%PRE%ISTART)
-CALL SHA256_HASH(C_LOC(G%PRE%ISTART(1)),INBYTES,GOM_SELF_CHECKSUM,IBLOCK,ILEN_BLOCK,2)
-INBYTES = C_SIZEOF(G%PRE%IEND)
-CALL SHA256_HASH(C_LOC(G%PRE%IEND(1)),INBYTES,GOM_SELF_CHECKSUM,IBLOCK,ILEN_BLOCK,2)
-INBYTES = C_SIZEOF(G%PRE%ISTART)
-CALL SHA256_HASH(C_LOC(G%PRE%ISTART(1)),INBYTES,GOM_SELF_CHECKSUM,IBLOCK,ILEN_BLOCK,2)
-INBYTES = C_SIZEOF(G%INTERP_TYPE)
-CALL SHA256_HASH(C_LOC(G%INTERP_TYPE(1,1)),INBYTES,GOM_SELF_CHECKSUM,IBLOCK,ILEN_BLOCK,2)
-INBYTES = C_SIZEOF(G%LINTERP)
-CALL SHA256_HASH(C_LOC(G%LINTERP(1,1)),INBYTES,GOM_SELF_CHECKSUM,IBLOCK,ILEN_BLOCK,2)
-INBYTES = C_SIZEOF(G%IVAR_NLEV)
-CALL SHA256_HASH(C_LOC(G%IVAR_NLEV(1)),INBYTES,GOM_SELF_CHECKSUM,IBLOCK,ILEN_BLOCK,3)
+inbytes = c_sizeof(g%glob%nobssend)
+call sha256_hash(c_loc(g%glob%nobssend(1,1)),inbytes,gom_self_checksum,iblock,ilen_block,1)
+inbytes = c_sizeof(g%glob%nstasend)
+call sha256_hash(c_loc(g%glob%nstasend(1,1)),inbytes,gom_self_checksum,iblock,ilen_block,2)
+inbytes = c_sizeof(g%glob%nobsrecv)
+call sha256_hash(c_loc(g%glob%nobsrecv(1,1)),inbytes,gom_self_checksum,iblock,ilen_block,2)
+inbytes = c_sizeof(g%glob%nstarecv)
+call sha256_hash(c_loc(g%glob%nstarecv(1,1)),inbytes,gom_self_checksum,iblock,ilen_block,2)
+inbytes = c_sizeof(g%pre%istart)
+call sha256_hash(c_loc(g%pre%istart(1)),inbytes,gom_self_checksum,iblock,ilen_block,2)
+inbytes = c_sizeof(g%pre%iend)
+call sha256_hash(c_loc(g%pre%iend(1)),inbytes,gom_self_checksum,iblock,ilen_block,2)
+inbytes = c_sizeof(g%pre%istart)
+call sha256_hash(c_loc(g%pre%istart(1)),inbytes,gom_self_checksum,iblock,ilen_block,2)
+inbytes = c_sizeof(g%interp_type)
+call sha256_hash(c_loc(g%interp_type(1,1)),inbytes,gom_self_checksum,iblock,ilen_block,2)
+inbytes = c_sizeof(g%linterp)
+call sha256_hash(c_loc(g%linterp(1,1)),inbytes,gom_self_checksum,iblock,ilen_block,2)
+inbytes = c_sizeof(g%ivar_nlev)
+call sha256_hash(c_loc(g%ivar_nlev(1)),inbytes,gom_self_checksum,iblock,ilen_block,3)
 #else
 ! ... inspired by classic bad passwords worldwide:
-GOM_SELF_CHECKSUM=(/1,2,3,4,5,6,7,8/)
+gom_self_checksum=(/1,2,3,4,5,6,7,8/)
 #endif
 
-END FUNCTION GOM_SELF_CHECKSUM
+end function gom_self_checksum
 
 ! --------------------------------------------------------------
 ! Returns information describing the observations to be sent in a 
 ! particular timeslot. Adjoint version.
 ! --------------------------------------------------------------
-SUBROUTINE GOM_SENDOBS_DETAILS_AD(G,KTS,PLAT,PLON,KOBTYP)
+subroutine gom_sendobs_details_ad(g,kts,plat,plon,kobtyp)
 
-TYPE(TYPE_GOM),       INTENT(IN) :: G    ! GOM structure
-INTEGER(KIND=JPIM),   INTENT(IN) :: KTS  ! Timeslot number
-REAL(KIND=JPRB),      INTENT(OUT):: PLAT(:), PLON(:) ! latitude, longitude
-INTEGER(KIND=JPIM),   INTENT(OUT):: KOBTYP(:) ! obstype
+type(type_gom),       intent(in) :: g    ! GOM structure
+integer(kind=jpim),   intent(in) :: kts  ! Timeslot number
+real(kind=jprb),      intent(out):: plat(:), plon(:) ! latitude, longitude
+integer(kind=jpim),   intent(out):: kobtyp(:) ! obstype
 
-INTEGER(KIND=JPIM) :: IOFFTS, IPROMB, JOBS, IOBS
+integer(kind=jpim) :: ioffts, ipromb, jobs, iobs
 
-IOFFTS = G%GLOB%NSTARECVAD(1,KTS)
-IPROMB = G%GLOB%MAPRECVOBSAD(KTS)
+ioffts = g%glob%nstarecvad(1,kts)
+ipromb = g%glob%maprecvobsad(kts)
 
-IF ( SIZE(PLAT) /= IPROMB ) CALL ABOR1("GOM_SENDOBS_DETAILS_AD: incorrect array size")
+if ( size(plat) /= ipromb ) call abor1("GOM_SENDOBS_DETAILS_AD: incorrect array size")
 
-DO JOBS=1,IPROMB
-  IOBS = G%GLOB%NGLOBKEYAD(IOFFTS+JOBS)
-  PLAT(IOBS) = G%GLOB%RLATRECVAD(IOFFTS+JOBS)
-  PLON(IOBS) = G%GLOB%RLONRECVAD(IOFFTS+JOBS)
-  KOBTYP(IOBS) = MOD(G%GLOB%NTYPRECVAD(IOFFTS+JOBS),100)
-ENDDO
+do jobs=1,ipromb
+  iobs = g%glob%nglobkeyad(ioffts+jobs)
+  plat(iobs) = g%glob%rlatrecvad(ioffts+jobs)
+  plon(iobs) = g%glob%rlonrecvad(ioffts+jobs)
+  kobtyp(iobs) = mod(g%glob%ntyprecvad(ioffts+jobs),100)
+enddo
 
-END SUBROUTINE GOM_SENDOBS_DETAILS_AD
+end subroutine gom_sendobs_details_ad
 
 !**** rotate_uv, formerly:
 
@@ -2469,110 +2467,110 @@ END SUBROUTINE GOM_SENDOBS_DETAILS_AD
 !     A. Mary     02-Oct-2012  Phasing cy39
 !     A. Geer     02-Jun-2015  Combined TL and direct code as they are near-identical
 !     ------------------------------------------------------------------
-SUBROUTINE SET_ROTATE_UV(KDLEN,KFLEVG,KHORIZ,KPOSM,G,G5,LD_AD)
+subroutine set_rotate_uv(kdlen,kflevg,khoriz,kposm,g,g5,ld_ad)
 
-INTEGER(KIND=JPIM),INTENT(IN) :: KDLEN
-INTEGER(KIND=JPIM),INTENT(IN) :: KFLEVG
-INTEGER(KIND=JPIM),INTENT(IN) :: KHORIZ
-INTEGER(KIND=JPIM),INTENT(IN) :: KPOSM(KDLEN)
-TYPE(TYPE_GOM),INTENT(INOUT)  :: G
-TYPE(TYPE_GOM),OPTIONAL,INTENT(IN) :: G5
-LOGICAL,OPTIONAL,INTENT(IN) :: LD_AD
+integer(kind=jpim),intent(in) :: kdlen
+integer(kind=jpim),intent(in) :: kflevg
+integer(kind=jpim),intent(in) :: khoriz
+integer(kind=jpim),intent(in) :: kposm(kdlen)
+type(type_gom),intent(inout)  :: g
+type(type_gom),optional,intent(in) :: g5
+logical,optional,intent(in) :: ld_ad
 
-INTEGER(KIND=JPIM) :: JOBS, JLEV, JH
-REAL(KIND=JPRB) :: ZEPS
+integer(kind=jpim) :: jobs, jlev, jh
+real(kind=jprb) :: zeps
 
-REAL(KIND=JPRB) :: ZRAY(KHORIZ), ZDL2(KHORIZ), ZDM2(KHORIZ)
-REAL(KIND=JPRB) :: ZGNORDL(KHORIZ), ZGNORDM(KHORIZ), ZUL(KHORIZ), ZVL(KHORIZ)
-REAL(KIND=JPRB) :: ZU(KFLEVG,KHORIZ), ZV(KFLEVG,KHORIZ)
-LOGICAL         :: LLGOT_DL, LLGOT_DM, LLGOT_U, LLGOT_V
-LOGICAL         :: LLTL, LLAD
+real(kind=jprb) :: zray(khoriz), zdl2(khoriz), zdm2(khoriz)
+real(kind=jprb) :: zgnordl(khoriz), zgnordm(khoriz), zul(khoriz), zvl(khoriz)
+real(kind=jprb) :: zu(kflevg,khoriz), zv(kflevg,khoriz)
+logical         :: llgot_dl, llgot_dm, llgot_u, llgot_v
+logical         :: lltl, llad
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+real(kind=jprb) :: zhook_handle
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('set_rotate_uv',0,ZHOOK_HANDLE)
+if (lhook) call dr_hook('set_rotate_uv',0,zhook_handle)
 
-ZEPS=1.E-8_JPRB
+zeps=1.e-8_jprb
 
-LLTL=.FALSE.
-LLAD=.FALSE.
-IF(PRESENT(G5)) THEN
-  LLTL = (.NOT. PRESENT(LD_AD)) ! true or false, ld_ad triggers adjoint mode
-  LLAD = .NOT. LLTL
-ENDIF
+lltl=.false.
+llad=.false.
+if(present(g5)) then
+  lltl = (.not. present(ld_ad)) ! true or false, ld_ad triggers adjoint mode
+  llad = .not. lltl
+endif
 
 ! loop over obs
-DO JOBS = 1 , KDLEN
+do jobs = 1 , kdlen
 
-  IF(.NOT.(LLTL .OR. LLAD)) THEN
-    LLGOT_DL = GOM_GET(G, KPOSM(JOBS), GID%GNORDL, ZGNORDL)
-    LLGOT_DM = GOM_GET(G, KPOSM(JOBS), GID%GNORDM, ZGNORDM)
-  ELSE
-    LLGOT_DL = GOM_GET(G5, KPOSM(JOBS), GID%GNORDL, ZGNORDL)
-    LLGOT_DM = GOM_GET(G5, KPOSM(JOBS), GID%GNORDM, ZGNORDM)
-  ENDIF
-  IF (LLGOT_DL .AND. LLGOT_DM) THEN
+  if(.not.(lltl .or. llad)) then
+    llgot_dl = gom_get(g, kposm(jobs), gid%gnordl, zgnordl)
+    llgot_dm = gom_get(g, kposm(jobs), gid%gnordm, zgnordm)
+  else
+    llgot_dl = gom_get(g5, kposm(jobs), gid%gnordl, zgnordl)
+    llgot_dm = gom_get(g5, kposm(jobs), gid%gnordm, zgnordm)
+  endif
+  if (llgot_dl .and. llgot_dm) then
 
-    IF(.NOT.(LLTL .OR. LLAD)) THEN
+    if(.not.(lltl .or. llad)) then
       ! ensure enough precision on the norm of compas(dl,dm)
       ! and that (dl**2+dm**2)=1
-      DO JH = 1, KHORIZ
-        ZRAY(JH)=SQRT(ZGNORDL(JH)**2 + ZGNORDM(JH)**2)
-        IF (ZRAY(JH) < ZEPS*SQRT(2.0_JPRB)) THEN
-          ZGNORDL(JH) = SIGN(ZEPS,ZGNORDL(JH))
-          ZGNORDM(JH) = SIGN(ZEPS,ZGNORDM(JH))
-        ENDIF
-        ZRAY(JH)=MAX(ZRAY(JH),ZEPS*SQRT(2.0_JPRB))
-        ZGNORDL(JH) = ZGNORDL(JH) / ZRAY(JH)
-        ZGNORDM(JH) = ZGNORDM(JH) / ZRAY(JH)
-      ENDDO
-      LLGOT_DL = GOM_SET(G, KPOSM(JOBS), GID%GNORDL, ZGNORDL)
-      LLGOT_DM = GOM_SET(G, KPOSM(JOBS), GID%GNORDM, ZGNORDM)
-    ENDIF
+      do jh = 1, khoriz
+        zray(jh)=sqrt(zgnordl(jh)**2 + zgnordm(jh)**2)
+        if (zray(jh) < zeps*sqrt(2.0_jprb)) then
+          zgnordl(jh) = sign(zeps,zgnordl(jh))
+          zgnordm(jh) = sign(zeps,zgnordm(jh))
+        endif
+        zray(jh)=max(zray(jh),zeps*sqrt(2.0_jprb))
+        zgnordl(jh) = zgnordl(jh) / zray(jh)
+        zgnordm(jh) = zgnordm(jh) / zray(jh)
+      enddo
+      llgot_dl = gom_set(g, kposm(jobs), gid%gnordl, zgnordl)
+      llgot_dm = gom_set(g, kposm(jobs), gid%gnordm, zgnordm)
+    endif
 
     ! convert (rotate) ul,vl
-    LLGOT_U = GOM_GET(G, KPOSM(JOBS), GID%UL, ZUL)
-    LLGOT_V = GOM_GET(G, KPOSM(JOBS), GID%VL, ZVL)
-    IF (LLGOT_U .AND. LLGOT_V) THEN
-      IF(.NOT.LLAD) THEN
-        ZDL2(:) = ZUL(:) * ZGNORDM(:) - ZVL(:) * ZGNORDL(:)
-        ZDM2(:) = ZUL(:) * ZGNORDL(:) + ZVL(:) * ZGNORDM(:)
-      ELSE
-        ZDL2(:) = ZUL(:) * ZGNORDM(:) + ZVL(:) * ZGNORDL(:)
-        ZDM2(:) = - ZUL(:) * ZGNORDL(:) + ZVL(:) * ZGNORDM(:)
-      ENDIF
-      ZUL(:) = ZDL2(:)
-      ZVL(:) = ZDM2(:)
-      LLGOT_U = GOM_SET(G, KPOSM(JOBS), GID%UL, ZUL)
-      LLGOT_V = GOM_SET(G, KPOSM(JOBS), GID%VL, ZVL)
-    ENDIF
+    llgot_u = gom_get(g, kposm(jobs), gid%ul, zul)
+    llgot_v = gom_get(g, kposm(jobs), gid%vl, zvl)
+    if (llgot_u .and. llgot_v) then
+      if(.not.llad) then
+        zdl2(:) = zul(:) * zgnordm(:) - zvl(:) * zgnordl(:)
+        zdm2(:) = zul(:) * zgnordl(:) + zvl(:) * zgnordm(:)
+      else
+        zdl2(:) = zul(:) * zgnordm(:) + zvl(:) * zgnordl(:)
+        zdm2(:) = - zul(:) * zgnordl(:) + zvl(:) * zgnordm(:)
+      endif
+      zul(:) = zdl2(:)
+      zvl(:) = zdm2(:)
+      llgot_u = gom_set(g, kposm(jobs), gid%ul, zul)
+      llgot_v = gom_set(g, kposm(jobs), gid%vl, zvl)
+    endif
 
     ! convert (rotate) u,v
-    LLGOT_U = GOM_GET(G, KPOSM(JOBS), GID%U, ZU)
-    LLGOT_V = GOM_GET(G, KPOSM(JOBS), GID%V, ZV)
-    IF (LLGOT_U .AND. LLGOT_V) THEN
-      DO JLEV = 1 , KFLEVG
-        IF(.NOT.LLAD) THEN
-          ZDL2(:) = ZU(JLEV,:) * ZGNORDM(:) - ZV(JLEV,:) * ZGNORDL(:)
-          ZDM2(:) = ZU(JLEV,:) * ZGNORDL(:) + ZV(JLEV,:) * ZGNORDM(:)
-        ELSE
-          ZDL2(:) = ZU(JLEV,:) * ZGNORDM(:) + ZV(JLEV,:) * ZGNORDL(:)
-          ZDM2(:) = - ZU(JLEV,:) * ZGNORDL(:) + ZV(JLEV,:) * ZGNORDM(:)
-        ENDIF
-        ZU(JLEV,:)=ZDL2(:)
-        ZV(JLEV,:)=ZDM2(:)
-      ENDDO
-      LLGOT_U = GOM_SET(G, KPOSM(JOBS), GID%U, ZU)
-      LLGOT_V = GOM_SET(G, KPOSM(JOBS), GID%V, ZV)
-    ENDIF
-  ELSE
-    CALL ABOR1('set_rotate_uv : gom compas(gnordl,gnordm) is not accessible !')
-  ENDIF
-ENDDO
+    llgot_u = gom_get(g, kposm(jobs), gid%u, zu)
+    llgot_v = gom_get(g, kposm(jobs), gid%v, zv)
+    if (llgot_u .and. llgot_v) then
+      do jlev = 1 , kflevg
+        if(.not.llad) then
+          zdl2(:) = zu(jlev,:) * zgnordm(:) - zv(jlev,:) * zgnordl(:)
+          zdm2(:) = zu(jlev,:) * zgnordl(:) + zv(jlev,:) * zgnordm(:)
+        else
+          zdl2(:) = zu(jlev,:) * zgnordm(:) + zv(jlev,:) * zgnordl(:)
+          zdm2(:) = - zu(jlev,:) * zgnordl(:) + zv(jlev,:) * zgnordm(:)
+        endif
+        zu(jlev,:)=zdl2(:)
+        zv(jlev,:)=zdm2(:)
+      enddo
+      llgot_u = gom_set(g, kposm(jobs), gid%u, zu)
+      llgot_v = gom_set(g, kposm(jobs), gid%v, zv)
+    endif
+  else
+    call abor1('set_rotate_uv : gom compas(gnordl,gnordm) is not accessible !')
+  endif
+enddo
 
-IF (LHOOK) CALL DR_HOOK('set_rotate_uv',1,ZHOOK_HANDLE)
+if (lhook) call dr_hook('set_rotate_uv',1,zhook_handle)
 
-END SUBROUTINE SET_ROTATE_UV
+end subroutine set_rotate_uv
 
-END MODULE GOM_MOD
+end module gom_mod

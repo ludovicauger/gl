@@ -98,11 +98,13 @@ END TYPE TRAJ_SRFC_TYPE_oops
 TYPE TRAJ_TYPE_oops
   TYPE(TRAJ_MAIN_TYPE_oops)    :: MAIN
   TYPE(TRAJ_SRFC_TYPE_oops)    :: SURFACE
-  TYPE(TRAJ_SLAG_TYPE),     ALLOCATABLE :: SLAG(:) 
-  TYPE(TRAJ_PHYS_TYPE),     ALLOCATABLE :: PHYS(:) 
+  TYPE(TRAJ_SLAG_TYPE), ALLOCATABLE :: SLAG(:) !! SEMILAG would be a nicer name !
+  TYPE(TRAJ_PHYS_TYPE), ALLOCATABLE :: PHYS(:) !! PHYSICS would be a nicer name !
+
+  !! temporary things from previous IFS trajectory, NEED TO BE REMOVED once rest is working
   TYPE(TRAJ_PHYS_TLAD_TYPE),ALLOCATABLE :: PHYS_TLAD(:)  
-  TYPE(TRAJ_SRFC_TYPE)     ,ALLOCATABLE :: SRFC(:)
-  TYPE(TRAJ_CST_TYPE)      ,ALLOCATABLE :: CST(:)
+  TYPE (TRAJ_SRFC_TYPE)    , POINTER :: SRFC(:)
+  TYPE (TRAJ_CST_TYPE)     , POINTER :: CST(:)
 END TYPE TRAJ_TYPE_oops
 
 

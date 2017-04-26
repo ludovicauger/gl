@@ -1,5 +1,5 @@
 SUBROUTINE M7_DELCOA &
-  & (YDPHY2,KIDIA   , KFDIA , KLON    , KLEV,   &
+  & (KIDIA   , KFDIA , KLON    , KLEV,   &
   &  PAERML  , PAERNL, PM6RP   , PA4DELT , PANEW,    &
   &  PA      , PB    , PBFRACT1, PBFRACT2, &
   &  PBFRACT5, PSO4_5, PSO4_6  , PSO4_7    )
@@ -49,7 +49,7 @@ SUBROUTINE M7_DELCOA &
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
-USE YOMPHY2   ,ONLY : TPHY2
+USE YOMPHY2   ,ONLY : YRPHY2
 USE YO_AERO_M7 ,ONLY : NMOD,    NSOL,    NAERMOD,             & 
   &                    IAITI,   IBCKI,   IOCKI,   IBCKS,      & 
   &                    IOCKS,   IBCAS,   IOCAS,   IBCCS,      &
@@ -100,7 +100,6 @@ USE YOMLUN    ,ONLY : NULOUT
 
   !--- Parameters:
 
-TYPE(TPHY2)       ,INTENT(INOUT):: YDPHY2
 INTEGER(KIND=JPIM),INTENT(IN) :: KIDIA, KFDIA, KLON, KLEV
  
 REAL(KIND=JPRB),INTENT(IN) :: &
@@ -157,7 +156,8 @@ REAL(KIND=JPRB) :: ZEPSNUM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !--------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('M7_DELCOA',0,ZHOOK_HANDLE)
-ASSOCIATE(TSPHY=>YDPHY2%TSPHY)
+ASSOCIATE(TSPHY=>YRPHY2%TSPHY)
+
   !--- 0) Initialisations: ------------------------------------------------ 
  
   ZTMST  = TSPHY
@@ -265,20 +265,20 @@ ASSOCIATE(TSPHY=>YDPHY2%TSPHY)
               !           of the particles coagulating with the nucleation mode 
               !           are done in m7_concoag):
  
-              PAERML(JL,JK,IBCKI)=( ZAERNT(JL,JK,IAITI) +&
-                &                   ZANSQ(JL,JK,IAITI)  +&
-                &                   PBFRACT5(JL,JK,1)*ZANLI(JL,JK,IAITI) ) *&
+              PAERML(JL,JK,IBCKI)=( ZAERNT(JL,JK,IAITI) +                    &
+                &                   ZANSQ(JL,JK,IAITI)  +                    &
+                &                   PBFRACT5(JL,JK,1)*ZANLI(JL,JK,IAITI) ) * & 
                 &                   ZBCAV5(JL,JK)*1.E6_JPRB 
 
-              PAERML(JL,JK,IOCKI)=( ZAERNT(JL,JK,IAITI) +&
-                &                   ZANSQ(JL,JK,IAITI)  +&
-                &                   PBFRACT5(JL,JK,1)*ZANLI(JL,JK,IAITI) ) *&
+              PAERML(JL,JK,IOCKI)=( ZAERNT(JL,JK,IAITI) +                    &
+                &                   ZANSQ(JL,JK,IAITI)  +                    &
+                &                   PBFRACT5(JL,JK,1)*ZANLI(JL,JK,IAITI) ) * & 
                 &                   ZOCAV5(JL,JK)*1.E6_JPRB 
               
               !--- 1.2.4) Change the numbers of the insoluble aitken mode due to 
               !           intra-modal coagulation:
  
-              PAERNL(JL,JK,IAITI)=ZAERNT(JL,JK,IAITI)   +&
+              PAERNL(JL,JK,IAITI)=ZAERNT(JL,JK,IAITI)   +                    &
                 &                 PBFRACT5(JL,JK,1)*ZANLI(JL,JK,IAITI)
  
               !--- 1.2.5) Store changes in masses of compounds in the insoluble 
@@ -509,13 +509,13 @@ ASSOCIATE(TSPHY=>YDPHY2%TSPHY)
                     ! between paernl(jl,jk,jmod) soluble particles and zaerni insouble of
                     ! the same dimensions
                     IF (ZAERNI  >  1.0_JPRB) THEN
-                       ZANYTNI=4.0_JPRB*ZAERNI/((2.0_JPRB+PA(JL,JK,JMOD)*ZTMST*ZTOTN)*&
+                       ZANYTNI=4.0_JPRB*ZAERNI/((2.0_JPRB+PA(JL,JK,JMOD)*ZTMST*ZTOTN)*         &
                          &                      (2.0_JPRB+PA(JL,JK,JMOD)*ZTMST*(ZTOTN-ZAERNI)))
                     ELSE
                       ZANYTNI = 0.0_JPRB
                     ENDIF
                     ZANYTNT=2.0_JPRB*ZTOTN/(2.0_JPRB+PA(JL,JK,JMOD)*ZTMST*ZTOTN)
-                    ZANYTNS=4.0_JPRB*ZAERNS/((2.0_JPRB+PA(JL,JK,JMOD)*ZTMST*ZTOTN)*&
+                    ZANYTNS=4.0_JPRB*ZAERNS/((2.0_JPRB+PA(JL,JK,JMOD)*ZTMST*ZTOTN)*            &
                       &                      (2.0_JPRB+PA(JL,JK,JMOD)*ZTMST*(ZTOTN-ZAERNS)))
                     ZANYTNM=ZANYTNT-(ZANYTNI+ZANYTNS)
                     ZANYTNM=MIN(ZANYTNM,ZAERNI)
@@ -548,7 +548,7 @@ ASSOCIATE(TSPHY=>YDPHY2%TSPHY)
                        IF(JKMOD>JMOD) THEN
                           PBFRACT1(JL,JK,JKMOD-JMOD)=PBFRACT1(JL,JK,JKMOD-JMOD)*ZBFOFAC
                           IF (JKMOD >= 5) THEN
-                             PBFRACT1(JL,JK,JKMOD-JMOD)=PBFRACT1(JL,JK,JKMOD-JMOD)+&
+                             PBFRACT1(JL,JK,JKMOD-JMOD)=PBFRACT1(JL,JK,JKMOD-JMOD)+                  &
                                &                        ZBFNFAC*PAERNL(JL,JK,JKMOD)/ZAERNI
                           ENDIF
                           ZBFTOT=ZBFTOT+PBFRACT1(JL,JK,JKMOD-JMOD)
@@ -626,33 +626,33 @@ ASSOCIATE(TSPHY=>YDPHY2%TSPHY)
                     ! Mass from 2 to 3: 
                      
                     PA4DELT(JL,JK,3)=PA4DELT(JL,JK,3)+PBFRACT2(JL,JK,2)*ZANLI(JL,JK,2)*ZA4AV 
-                    PA4DELT(JL,JK,IBCAS)=PA4DELT(JL,JK,IBCAS)+&
+                    PA4DELT(JL,JK,IBCAS)=PA4DELT(JL,JK,IBCAS)+                                & 
                       &                  PBFRACT2(JL,JK,2)*ZANLI(JL,JK,2)*ZBCAV2(JL,JK)*1.E6_JPRB 
-                    PA4DELT(JL,JK,IOCAS)=PA4DELT(JL,JK,IOCAS)+&
+                    PA4DELT(JL,JK,IOCAS)=PA4DELT(JL,JK,IOCAS)+                                & 
                       &                  PBFRACT2(JL,JK,2)*ZANLI(JL,JK,2)*ZOCAV2(JL,JK)*1.E6_JPRB 
  
                     ! Mass from 2 to 3 due to coag. with 6: 
  
                     PA4DELT(JL,JK,3)=PA4DELT(JL,JK,3)+PBFRACT2(JL,JK,5)*ZANLI(JL,JK,2)*ZA4AV 
-                    PA4DELT(JL,JK,IBCAS)=PA4DELT(JL,JK,IBCAS)+&
+                    PA4DELT(JL,JK,IBCAS)=PA4DELT(JL,JK,IBCAS)+                                & 
                       &                  PBFRACT2(JL,JK,5)*ZANLI(JL,JK,2)*ZBCAV2(JL,JK)*1.E6_JPRB 
-                    PA4DELT(JL,JK,IOCAS)=PA4DELT(JL,JK,IOCAS)+&
+                    PA4DELT(JL,JK,IOCAS)=PA4DELT(JL,JK,IOCAS)+                                & 
                       &                  PBFRACT2(JL,JK,5)*ZANLI(JL,JK,2)*ZOCAV2(JL,JK)*1.E6_JPRB 
 
                     ! Mass from 2 to 4: 
  
                     PA4DELT(JL,JK,4)=PA4DELT(JL,JK,4)+PBFRACT2(JL,JK,3)*ZANLI(JL,JK,2)*ZA4AV 
-                    PA4DELT(JL,JK,IBCCS)=PA4DELT(JL,JK,IBCCS)+&
+                    PA4DELT(JL,JK,IBCCS)=PA4DELT(JL,JK,IBCCS)+                                & 
                       &                  PBFRACT2(JL,JK,3)*ZANLI(JL,JK,2)*ZBCAV2(JL,JK)*1.E6_JPRB 
-                    PA4DELT(JL,JK,IOCCS)=PA4DELT(JL,JK,IOCCS)+&
+                    PA4DELT(JL,JK,IOCCS)=PA4DELT(JL,JK,IOCCS)+                                & 
                       &                  PBFRACT2(JL,JK,3)*ZANLI(JL,JK,2)*ZOCAV2(JL,JK)*1.E6_JPRB 
 
                     ! Mass from 2 to 4 due to coag. with 7: 
  
                     PA4DELT(JL,JK,4)=PA4DELT(JL,JK,4)+PBFRACT2(JL,JK,6)*ZANLI(JL,JK,2)*ZA4AV 
-                    PA4DELT(JL,JK,IBCCS)=PA4DELT(JL,JK,IBCCS)+&
+                    PA4DELT(JL,JK,IBCCS)=PA4DELT(JL,JK,IBCCS)+                                & 
                       &                  PBFRACT2(JL,JK,6)*ZANLI(JL,JK,2)*ZBCAV2(JL,JK)*1.E6_JPRB 
-                    PA4DELT(JL,JK,IOCCS)=PA4DELT(JL,JK,IOCCS)+&
+                    PA4DELT(JL,JK,IOCCS)=PA4DELT(JL,JK,IOCCS)+                                & 
                       &                  PBFRACT2(JL,JK,6)*ZANLI(JL,JK,2)*ZOCAV2(JL,JK)*1.E6_JPRB 
 
                     ! Mass from 2 due to coagulation of 2 with 5 remains in 2:
@@ -662,9 +662,9 @@ ASSOCIATE(TSPHY=>YDPHY2%TSPHY)
                     !@@@ and therefor the masses in 2 remain unchanged!)
 
                     PA4DELT(JL,JK,2)=PA4DELT(JL,JK,2)+PBFRACT2(JL,JK,4)*ZANLI(JL,JK,2)*ZA4AV
-                    PA4DELT(JL,JK,IBCKS)=PA4DELT(JL,JK,IBCKS)+&
+                    PA4DELT(JL,JK,IBCKS)=PA4DELT(JL,JK,IBCKS)+                                &
                       &                  PBFRACT2(JL,JK,4)*ZANLI(JL,JK,2)*ZBCAV2(JL,JK)*1.E6_JPRB
-                    PA4DELT(JL,JK,IOCKS)=PA4DELT(JL,JK,IOCKS)+&
+                    PA4DELT(JL,JK,IOCKS)=PA4DELT(JL,JK,IOCKS)+                                &
                       &                  PBFRACT2(JL,JK,4)*ZANLI(JL,JK,2)*ZOCAV2(JL,JK)*1.E6_JPRB
  
                  ENDIF
@@ -676,10 +676,10 @@ ASSOCIATE(TSPHY=>YDPHY2%TSPHY)
 
   !--- 3) Calculate transfer from the insoluble to the soluble modes: -------------------------
  
-  CALL M7_CONCOAG (KIDIA   , KFDIA , KLON  , KLEV   ,&
-    &              PAERML  , PAERNL, PM6RP , PA4DELT, ZANLI ,&
-    &              ZA4AV1  , ZA4AV2, ZBCAV5, ZOCAV5 , ZDUAV6,&
-    &              ZDUAV7  , PSO4_5, PSO4_6, PSO4_7 ,&
+  CALL M7_CONCOAG (KIDIA   , KFDIA , KLON  , KLEV   , &
+    &              PAERML  , PAERNL, PM6RP , PA4DELT, ZANLI , & 
+    &              ZA4AV1  , ZA4AV2, ZBCAV5, ZOCAV5 , ZDUAV6, & 
+    &              ZDUAV7  , PSO4_5, PSO4_6, PSO4_7 ,         &
     &              PBFRACT1, PBFRACT2                         )
  
  

@@ -1,6 +1,6 @@
 !OPTIONS XOPT(HSFUN)
 SUBROUTINE RADHEATN &
- & (  YDERAD,YDERDI,YDPHY2,YDPHY3,KIDIA  , KFDIA  , KLON   , KLEV, KSPPN2D,&
+ & (  KIDIA  , KFDIA  , KLON   , KLEV, KSPPN2D,&
  & PAPHM1 ,&
  & PEMIS  , PEMTD, PMU0, PMU0M, &
  & PQM1,&
@@ -89,21 +89,17 @@ SUBROUTINE RADHEATN &
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMPHY2  , ONLY : TPHY2
-USE YOMPHY3  , ONLY : TPHY3
+USE YOMPHY2  , ONLY : YRPHY2
+USE YOMPHY3  , ONLY : YRPHY3
 USE YOMCST   , ONLY : RG, RSIGMA, RCPD
 USE YOETHF   , ONLY : RVTMP2
-USE YOERDI   , ONLY : TERDI
+USE YOERDI   , ONLY : YRERDI
 USE YOMDYNCORE,ONLY : LAPE, RPLDARE
-USE YOERAD   , ONLY : TERAD
+USE YOERAD   , ONLY : YRERAD
 USE SPP_MOD  , ONLY : YSPP_CONFIG, YSPP
 
 IMPLICIT NONE
 
-TYPE(TERAD)       ,INTENT(INOUT) :: YDERAD
-TYPE(TERDI)       ,INTENT(INOUT) :: YDERDI
-TYPE(TPHY2)       ,INTENT(INOUT) :: YDPHY2
-TYPE(TPHY3)       ,INTENT(INOUT) :: YDPHY3
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSPPN2D   ! Number of 2D patterns in SPP
@@ -234,10 +230,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------- ----------
 
 IF (LHOOK) CALL DR_HOOK('RADHEATN',0,ZHOOK_HANDLE)
-ASSOCIATE(LAPPROXLWUPDATE=>YDERAD%LAPPROXLWUPDATE, &
- & LMANNERSSWUPDATE=>YDERAD%LMANNERSSWUPDATE, &
- & RRAE=>YDERDI%RRAE, RSUNDUR=>YDERDI%RSUNDUR, &
- & TSPHY=>YDPHY2%TSPHY, RII0=>YDPHY3%RII0)
+ASSOCIATE(LAPPROXLWUPDATE=>YRERAD%LAPPROXLWUPDATE, &
+ & LMANNERSSWUPDATE=>YRERAD%LMANNERSSWUPDATE, &
+ & RRAE=>YRERDI%RRAE, RSUNDUR=>YRERDI%RSUNDUR, &
+ & TSPHY=>YRPHY2%TSPHY, RII0=>YRPHY3%RII0)
+
 ZTMST=TSPHY
 ZCONS1=RRAE*(RRAE+2.0_JPRB)
 ZCONS3=(RG*RPLDARE)/RCPD
@@ -313,7 +310,7 @@ IF (LAPPROXLWUPDATE) THEN
     ! LwUp_now = emissivity*sigma*T^4 + (1-emissivity)*LwDn_rad
     ! LwUp_rad = - LwNet_rad + LwDn_rad
     ! Substituting in we get the following:
-    ZLWUPSURFDIFF(JL) = PEMTD(JL,KLEV+1)&
+    ZLWUPSURFDIFF(JL) = PEMTD(JL,KLEV+1) &
          & + PEMIS(JL)*(RSIGMA*PTSM1M(JL)**4 - PTRTHD(JL))
 
     ! Assume longwave downwelling responds in a fixed ratio to the
@@ -329,11 +326,11 @@ IF (LAPPROXLWUPDATE) THEN
        ! downwelling longwave has the same shape as the equivalent
        ! upwelling partial derivative, but must go to zero at the top
        ! of atmosphere.
-       ZLWDNDERIVATIVE = (PLWDERIVATIVE(JL,JK) - PLWDERIVATIVE(JL,1))&
+       ZLWDNDERIVATIVE = (PLWDERIVATIVE(JL,JK) - PLWDERIVATIVE(JL,1)) &
             &          / (1.0 - PLWDERIVATIVE(JL,1))
        ! Update net flux
-       PFRTH(JL,JK) = PEMTD(JL,JK)&
-            & + ZLWDNSURFDIFF(JL) * ZLWDNDERIVATIVE&
+       PFRTH(JL,JK) = PEMTD(JL,JK) &
+            & + ZLWDNSURFDIFF(JL) * ZLWDNDERIVATIVE &
             & - ZLWUPSURFDIFF(JL) * PLWDERIVATIVE(JL,JK)
 
        ! Alternatively we could assume net flux change is constant
@@ -387,18 +384,18 @@ IF (LMANNERSSWUPDATE) THEN
 
     ! PFDIRI is the input direct-beam transmissivity,
     ! i.e. exp(-opt_depth/MU0).
-    IF (PMU0(JL) >= ZEPSILON1 .AND. PFDIRI(JL) >= ZEPSILON1&
+    IF (PMU0(JL) >= ZEPSILON1 .AND. PFDIRI(JL) >= ZEPSILON1 &
          & .AND. PTRSOD(JL) >= ZEPSILON1) THEN
       ZSWDIRECTTRANS = PFDIRI(JL)**ZMU0RATIO
       ! The first line of the following statement provides the change
       ! to downwelling flux, while the second line then scales this
       ! with the ratio of net to downwelling (equal to 1 - albedo) to
       ! get the change to net flux
-      ZSWNETDIFF(JL) = 0.5_JPRB * ZI0(JL) * (ZSWDIRECTTRANS - PFDIRI(JL))&
+      ZSWNETDIFF(JL) = 0.5_JPRB * ZI0(JL) * (ZSWDIRECTTRANS - PFDIRI(JL)) &
            & * PTRSOL(JL,KLEV+1) / PTRSOD(JL)
 
       ZSWDIRECTSCALING(JL) = ZSWDIRECTTRANS / PFDIRI(JL)
-      ZSWSURFSCALING(JL) = 1.0_JPRB&
+      ZSWSURFSCALING(JL) = 1.0_JPRB &
            & + 0.5_JPRB*(ZSWDIRECTTRANS - PFDIRI(JL)) / PTRSOD(JL)
     ELSE
       ZSWNETDIFF(JL)        = 0.0_JPRB
@@ -407,13 +404,13 @@ IF (LMANNERSSWUPDATE) THEN
     ENDIF
 
     ! Now clear-sky equivalent
-    IF (PMU0(JL) >= ZEPSILON1 .AND. PCDIRI(JL) >= ZEPSILON1&
+    IF (PMU0(JL) >= ZEPSILON1 .AND. PCDIRI(JL) >= ZEPSILON1 &
          & .AND. PTRSODC(JL) >= ZEPSILON1) THEN
       ZSWDIRECTTRANS = PCDIRI(JL)**ZMU0RATIO
-      ZSWNETDIFFC(JL) = 0.5_JPRB * ZI0(JL) * (ZSWDIRECTTRANS - PCDIRI(JL))&
+      ZSWNETDIFFC(JL) = 0.5_JPRB * ZI0(JL) * (ZSWDIRECTTRANS - PCDIRI(JL)) &
            & * PTRSOC(JL,KLEV+1) / PTRSODC(JL)
       ZSWDIRECTSCALINGC(JL) = ZSWDIRECTTRANS / PCDIRI(JL)
-      ZSWSURFSCALINGC(JL) = 1.0_JPRB&
+      ZSWSURFSCALINGC(JL) = 1.0_JPRB &
            & + 0.5_JPRB*(ZSWDIRECTTRANS - PCDIRI(JL)) / PTRSODC(JL)
     ELSE
       ZSWNETDIFFC(JL)       = 0.0_JPRB

@@ -1,4 +1,4 @@
-SUBROUTINE IO_SERV_SYNC(YDRIP,YDIOS,KTYPE,CDNAME,LDSTOP)
+SUBROUTINE IO_SERV_SYNC(YDIOS,KTYPE,CDNAME,LDSTOP)
 
 !**** *IO_SERV_SYNC*  - Send a sync signal to the IO server
 
@@ -22,7 +22,6 @@ SUBROUTINE IO_SERV_SYNC(YDRIP,YDIOS,KTYPE,CDNAME,LDSTOP)
 !                                   (this caused the IO server to fail)
 !      F. Vana         17-Dec-2015: Support for single precision
 
-USE YOMRIP         , ONLY : TRIP
 USE PARKIND1,        ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK,         ONLY : LHOOK, DR_HOOK
 USE YOMIO_SERV,      ONLY : IO_SERV,               &
@@ -36,7 +35,6 @@ USE MPL_SEND_MOD,    ONLY : MPL_SEND
 
 IMPLICIT NONE
 
-TYPE(TRIP)          ,INTENT(INOUT)  :: YDRIP
 TYPE (IO_SERV),      INTENT (INOUT) :: YDIOS
 INTEGER (KIND=JPIM), INTENT (IN)    :: KTYPE
 CHARACTER (LEN=*),   INTENT (IN)    :: CDNAME
@@ -69,7 +67,7 @@ ELSE
   LLSTOP = KTYPE == NIO_SERV_HDR_TYPE_STO
 ENDIF
 
-CALL IO_SERV_HDR1_INIT(YDRIP,YDIOS,YLH1,LDSDAT=.NOT.LLSTOP)
+CALL IO_SERV_HDR1_INIT (YDIOS, YLH1, LDSDAT=.NOT. LLSTOP)
 
 YLH1%NTYPE  = KTYPE
 
@@ -86,18 +84,18 @@ IF (YDIOS%NPROCESS_LEVEL >= NIO_SERV_PROCESS_RECV) THEN
 ! send in synchronous mode with direct MPI
       IF (JPRB == JPRD) THEN
         ! Double precision
-        CALL MPI_SSEND (ZM, NIO_SERV_HDR1_SIZE, MPI_REAL8,&
-                    & YDIOS%MYPROCS_IO(IPROC)-1, ITAG,&
+        CALL MPI_SSEND (ZM, NIO_SERV_HDR1_SIZE, MPI_REAL8, &
+                    & YDIOS%MYPROCS_IO(IPROC)-1, ITAG,     &
                     & YDIOS%NCOMM_WRIO, IERR)
       ELSE
         ! Single precision
-        CALL MPI_SSEND (ZM, NIO_SERV_HDR1_SIZE, MPI_REAL4,&
-                    & YDIOS%MYPROCS_IO(IPROC)-1, ITAG,&
+        CALL MPI_SSEND (ZM, NIO_SERV_HDR1_SIZE, MPI_REAL4, &
+                    & YDIOS%MYPROCS_IO(IPROC)-1, ITAG,     &
                     & YDIOS%NCOMM_WRIO, IERR)
       ENDIF
     ELSE
-      CALL MPL_SEND (ZM, KCOMM=YDIOS%NCOMM_WRIO,&
-                   & KDEST=YDIOS%MYPROCS_IO(IPROC),&
+      CALL MPL_SEND (ZM, KCOMM=YDIOS%NCOMM_WRIO,        &
+                   & KDEST=YDIOS%MYPROCS_IO(IPROC),     &
                    & KTAG=ITAG, CDSTRING='IO_SERV_SYNC')
     ENDIF
 

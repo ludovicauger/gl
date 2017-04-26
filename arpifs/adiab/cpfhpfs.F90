@@ -1,4 +1,4 @@
-SUBROUTINE CPFHPFS( YDPHY,KPROMA, KSTART, KPROF, KFLEV,&
+SUBROUTINE CPFHPFS( KPROMA, KSTART, KPROF, KFLEV,&
  !  Variables 2D Input
  & PFCCQL,PFCCQN,PFCSQL,PFCSQN,&
  & PFPLCL,PFPLCN,PFPLSL,PFPLSN,&
@@ -78,13 +78,12 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RCPD     ,RCW      ,RCS      ,RLVZER   ,RLSZER    
-USE YOMPHY   , ONLY : TPHY
+USE YOMPHY   , ONLY : YRPHY
 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(TPHY)        ,INTENT(INOUT) :: YDPHY
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
@@ -125,7 +124,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CPFHPFS',0,ZHOOK_HANDLE)
-ASSOCIATE(LPHSPSH=>YDPHY%LPHSPSH)
+ASSOCIATE(LPHSPSH=>YRPHY%LPHSPSH)
+
 !-----------------------------------------------------------------------
 
 !*

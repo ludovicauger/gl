@@ -1,11 +1,11 @@
-SUBROUTINE SURRTMCF(YDERAD)
+SUBROUTINE SURRTMCF
 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOERAD    ,ONLY : TERAD
+USE YOERAD    ,ONLY : YRERAD
 !USE YOERRTM   ,ONLY : JPGPT, JPGLW, &
 !                    & NG1 , NG2 , NG3 , NG4 , NG5 , NG6 , NG7 , NG8 ,&
 !                    & NG9 , NG10, NG11, NG12, NG13, NG14, NG15, NG16,&
@@ -16,11 +16,11 @@ USE YOMLUN    ,ONLY : NULOUT
 
 IMPLICIT NONE
 
-TYPE(TERAD),INTENT(INOUT):: YDERAD
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SURRTMCF',0,ZHOOK_HANDLE)
-ASSOCIATE(NREDGLW=>YDERAD%NREDGLW)
+ASSOCIATE(NREDGLW=>YRERAD%NREDGLW)
+
 WRITE(NULOUT,FMT='("NREDGLW=",I2)') NREDGLW
 
 !-- configuration with 16 spectral intervals 

@@ -1,4 +1,4 @@
-SUBROUTINE SUSPE0(YDGEOMETRY,YDDIMF,YDSPEC)
+SUBROUTINE SUSPE0(YDGEOMETRY, YDSPEC)
 
 !**** *SUSPE0*  - Initialize the spectral fields to 0.
 
@@ -41,21 +41,20 @@ SUBROUTINE SUSPE0(YDGEOMETRY,YDDIMF,YDSPEC)
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIMF  , ONLY : TDIMF
+USE YOMDIMF  , ONLY : YRDIMF
 USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
 !      -----------------------------------------------------------------
 IMPLICIT NONE
 
 TYPE(GEOMETRY)      , INTENT(IN)    :: YDGEOMETRY
-TYPE(TDIMF)          ,INTENT(INOUT) :: YDDIMF
 TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDSPEC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      -----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUSPE0',0,ZHOOK_HANDLE)
 ASSOCIATE(YDMP=>YDGEOMETRY%YRMP)
-ASSOCIATE(NFD2D=>YDDIMF%NFD2D,NPSP=>YDMP%NPSP)
+ASSOCIATE(NFD2D=>YRDIMF%NFD2D,NPSP=>YDMP%NPSP)
 !      -----------------------------------------------------------------
 
 !*       1.    Initialize spectral fields

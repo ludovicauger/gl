@@ -1,7 +1,7 @@
 #ifdef RS6K
 @PROCESS NOSTRICT
 #endif
-SUBROUTINE VDFEXCU(YDEGWD,YDEPHY,KIDIA  , KFDIA  , KLON   , KLEV   , KSPPN2D, PZ0MM  , &
+SUBROUTINE VDFEXCU(KIDIA  , KFDIA  , KLON   , KLEV   , KSPPN2D, PZ0MM  , &
                   &PHRLW  , PHRSW  , PUM1   , PVM1   , PTM1   , PQM1   , &
                   &PAPHM1 , PGEOM1 , PGEOH  , PGELAT , PCPTGZ , &
                   &PKMFL  , PKHFL  , PKQFL  , PGP2DSPP,PCFM   , PCFH   , &
@@ -90,15 +90,13 @@ USE YOMCST   , ONLY : RG, RD, RCPD, RETV
 USE YOEVDF   , ONLY : RKAP, REPDU2, RLAM
 USE YOEVDFS  , ONLY : RCHBA, RCHBB, RCHBD, RCHB23A, RCHBBCD, RCHBCD, &
  & RCHETA, RCHETB, RCDHALF, RCDHPI2
-USE YOEGWD   , ONLY : TEGWD
-USE YOEPHY   , ONLY : TEPHY
+USE YOEGWD   , ONLY : YREGWD
+USE YOEPHY   , ONLY : YREPHY
 USE YOMDYNCORE,ONLY : RPLRG, RPLDARE
 USE SPP_MOD  , ONLY : YSPP_CONFIG, YSPP
 
 IMPLICIT NONE
 
-TYPE(TEGWD)       ,INTENT(INOUT) :: YDEGWD
-TYPE(TEPHY)       ,INTENT(INOUT) :: YDEPHY
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSPPN2D 
@@ -174,7 +172,7 @@ ZCB       = 5.0_JPRB
 ZEPS      = 1.E-10_JPRB
 ZRICRI   = 0.25_JPRB
 
-CALL SURF_INQ(YDEPHY%YSURF,PREPUST=ZREPUST)
+CALL SURF_INQ(YREPHY%YSURF,PREPUST=ZREPUST)
 
 ! optimization
 ZRG       = 1.0_JPRB/RG
@@ -304,7 +302,7 @@ DO JK = KLEV-1, 1, -1
 
     ZDRORO= 2.0_JPRB * (PCPTGZ(JL,JK)-PCPTGZ(JL,JK+1))&
      & / ( PCPTGZ(JL,JK)+PCPTGZ(JL,JK+1)&
-     & - PGEOM1(JL,JK)-PGEOM1(JL,JK+1))&
+     &   - PGEOM1(JL,JK)-PGEOM1(JL,JK+1))&
      & + RETV*(PQM1(JL,JK)-PQM1(JL,JK+1))
     ZDTV(JL)=( (PCPTGZ(JL,JK)-PCPTGZ(JL,JK+1))&
      & + RETV*0.5_JPRB * (PQM1(JL,JK)-PQM1(JL,JK+1))&
@@ -390,8 +388,8 @@ DO JK = KLEV-1, 1, -1
 
       IF ( KPBLTYPE(JL) == 2  .AND.  ZZ >= ZBASE  .AND.  ZZ <= PZINV(JL) ) THEN  
         ZVSC  = ( RG / PTM1(JL,JK) * ZML * ZDRADFLX(JL) ) ** ZCONS13 
-        ZKCLD = 0.85_JPRB * RKAP * ZVSC&
-            & * (ZZ-ZBASE) ** 2 / ZML&
+        ZKCLD = 0.85_JPRB * RKAP * ZVSC &
+            & * (ZZ-ZBASE) ** 2 / ZML &
             & * ( 1 - (ZZ-ZBASE) / ZML ) ** 0.5_JPRB  
         PCFH(JL,JK) = PCFH(JL,JK) + ZKCLD
         PCFM(JL,JK) = PCFM(JL,JK) + ZKCLD * 0.75_JPRB
@@ -430,8 +428,8 @@ DO JK = KLEV-1, 1, -1
     PCFM(JL,JK) = MIN( PCFM(JL,JK), 1000000.0_JPRB )
 
 
-    IF(YDEGWD%LRDIFF_STRATO) THEN
-      IF(YDEGWD%NDIFF_STRATO == 1) THEN
+    IF(YREGWD%LRDIFF_STRATO) THEN
+      IF(YREGWD%NDIFF_STRATO == 1) THEN
 ! Reduced diffusion in stratosphere just a function of pressure (quadratic from 80-120hPa)
         IF (ZRI(JL) > 0.25_JPRB) THEN
           IF(PAPHM1(JL,JK)>8000.0_JPRB) THEN
@@ -443,7 +441,7 @@ DO JK = KLEV-1, 1, -1
           PCFH(JL,JK) = PCFH(JL,JK)*ZRA
           PCFM(JL,JK) = PCFM(JL,JK)*ZRA
         ENDIF
-      ELSEIF(YDEGWD%NDIFF_STRATO == 2) THEN
+      ELSEIF(YREGWD%NDIFF_STRATO == 2) THEN
 ! Reduced diffusion in stratosphere only in tropical lower stratosphere
         IF(ABS(PGELAT(JL))<0.5_JPRB) THEN
         IF (ZRI(JL) > 0.25_JPRB) THEN
@@ -461,7 +459,7 @@ DO JK = KLEV-1, 1, -1
           PCFM(JL,JK) = PCFM(JL,JK)*ZRA
         ENDIF
         ENDIF
-      ELSEIF(YDEGWD%NDIFF_STRATO == 5) THEN
+      ELSEIF(YREGWD%NDIFF_STRATO == 5) THEN
 ! Reduced diffusion in tropical lower stratosphere, smooth function of latitude
         IF (ZRI(JL) > 0.25_JPRB) THEN
           IF(PAPHM1(JL,JK)>12000.0_JPRB) THEN
@@ -499,7 +497,7 @@ DO JK = KLEV-1, 1, -1
 
     ZCFNC1 = RG * PAPHM1(JL,JK)&
          & /( 0.5_JPRB*RD * ZMGEOM(JL)&
-         & *( PTM1(JL,JK  )*(1.0_JPRB+RETV*PQM1(JL,JK  ))&
+         &    *( PTM1(JL,JK  )*(1.0_JPRB+RETV*PQM1(JL,JK  ))&
          &    +  PTM1(JL,JK+1)*(1.0_JPRB+RETV*PQM1(JL,JK+1)))) 
     PCFH(JL,JK) = PCFH(JL,JK) * ZCFNC1 * RPLDARE
     PCFM(JL,JK) = PCFM(JL,JK) * ZCFNC1 * RPLDARE

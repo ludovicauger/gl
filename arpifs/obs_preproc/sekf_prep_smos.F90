@@ -1,4 +1,4 @@
-SUBROUTINE SEKF_PREP_SMOS(YDDIM,YDRIP)
+SUBROUTINE SEKF_PREP_SMOS(YDDIM)
 
 !**** *SEKF_PREP_SMOS*  - match SMOS soil moisture 'observations' with the corresponding model time step
 
@@ -51,7 +51,7 @@ SUBROUTINE SEKF_PREP_SMOS(YDDIM,YDRIP)
 USE YOMDIM  , ONLY : TDIM
 USE PARKIND1 ,ONLY : JPIM ,JPRB, JPRD
 USE YOMHOOK  ,ONLY : LHOOK,  DR_HOOK
-USE YOMRIP   ,ONLY : TRIP
+USE YOMRIP   ,ONLY : YRRIP
 USE YOMLUN   ,ONLY : NULOUT, NULERR
 USE YOMDB
 USE YOMANCS  ,ONLY : RMDI, NMDI, RADIANS, RDEGREES 
@@ -67,7 +67,6 @@ USE YOMSEKF  ,ONLY : NOBS_SMOS,&
 IMPLICIT NONE
 
 TYPE(TDIM) , INTENT(IN) :: YDDIM
-TYPE(TRIP)  ,INTENT(INOUT):: YDRIP
 
 INTEGER(KIND=JPIM)              :: JBLOCK, JL, JOBS, IROF
 INTEGER(KIND=JPIM)              :: II, JJ, IND
@@ -93,7 +92,7 @@ REAL(KIND=JPRD)                 :: KANG_MIN, KANG_MAX
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SEKF_PREP_SMOS',0,ZHOOK_HANDLE)
 ASSOCIATE(NGPBLKS=>YDDIM%NGPBLKS, NPROMA=>YDDIM%NPROMA, &
- & NSTART=>YDRIP%NSTART, NSTOP=>YDRIP%NSTOP)
+ & NSTART=>YRRIP%NSTART, NSTOP=>YRRIP%NSTOP)
 !     ------------------------------------------------------------------
 
 WRITE(NULOUT,*) 'START SEKF_PREP_SMOS'
@@ -125,7 +124,7 @@ WRITE(NULOUT,*) 'START SEKF_PREP_SMOS'
     WRITE(NULOUT,*) "*****max angle for assimilation is=",KANG_MAX
     !old_smos_max = ODB_setval(h,'$smos_max_ang',smos_max_ang,viewname='robody_smos_sekf')
     
-    CALL GETDB('SMOS_SEKF',1, ILEN, INFO, 0,&
+    CALL GETDB('SMOS_SEKF',1, ILEN, INFO, 0,  &
                & -1, -1, -1, -1, -1, -1, KANG_MIN=KANG_MIN, KANG_MAX=KANG_MAX)
 
      WRITE(NULERR,*) 'SMOS_SEKF: ILEN, NSTART, NSTOP=',ILEN, NSTART, NSTOP
@@ -178,14 +177,14 @@ WRITE(NULOUT,*) 'START SEKF_PREP_SMOS'
           DO IANG=1,NANG_MAX
             ISMOSPOL=ROBODY(JOBS,MDB_POLARISATION_AT_SMOS)
             ZSMOSANG=ROBODY(JOBS,MDB_TB_ANG_SMOS)
-            IF (ISMOSPOL==IPOL .AND. ((ZSMOSANG >= NSMOS_ANG(IANG)-DELTA_ANG) .AND.&
+            IF (ISMOSPOL==IPOL .AND. ((ZSMOSANG >= NSMOS_ANG(IANG)-DELTA_ANG) .AND. &
                                      & ZSMOSANG <= NSMOS_ANG(IANG)+DELTA_ANG)) THEN
                !
-               IF ((ASMOS(IND,IPOL,IANG) /= RMDI).AND.(BSMOS(IND,IPOL,IANG) /= RMDI) .AND.&
+               IF ((ASMOS(IND,IPOL,IANG) /= RMDI).AND.(BSMOS(IND,IPOL,IANG) /= RMDI) .AND. &
                                                  & (BSMOS(IND,IPOL,IANG) /= 0)) THEN
                   ZOBSBC=BSMOS(IND,IPOL,IANG)*ROBODY(JOBS,MDBVAR)+ASMOS(IND,IPOL,IANG)
                   ROBODY(JOBS,MDBTORB)=-ROBODY(JOBS,MDBVAR)+ZOBSBC
-                  WRITE(NULOUT,*) 'obsvalue,a,b,bias,mdbtorb=',ROBODY(JOBS,MDBVAR),ASMOS(IND,IPOL,IANG),&
+                  WRITE(NULOUT,*) 'obsvalue,a,b,bias,mdbtorb=',ROBODY(JOBS,MDBVAR),ASMOS(IND,IPOL,IANG),& 
                   & BSMOS(IND,IPOL,IANG), -ROBODY(JOBS,MDBVAR)+ZOBSBC,ROBODY(JOBS,MDBTORB),MDBTORB
                ENDIF
                !

@@ -1,5 +1,5 @@
 SUBROUTINE CUDUDVAD &
- & ( YDECUMF,KIDIA,    KFDIA,    KLON,     KLEV,&
+ & ( KIDIA,    KFDIA,    KLON,     KLEV,&
  & KTOPM2,   KTYPE,    KCBOT,    KCTOP,    LDCUM,    PTSPHY,&
  & PAPH5,    PUEN5,    PVEN5,    PMFU5,    PMFD5,&
  & PUU5,     PUD5,     PVU5,     PVD5,&
@@ -90,11 +90,10 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG
-USE YOECUMF  , ONLY : TECUMF
+USE YOECUMF  , ONLY : YRECUMF
 
 IMPLICIT NONE
 
-TYPE(TECUMF)      ,INTENT(INOUT) :: YDECUMF
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
@@ -153,7 +152,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CUDUDVAD',0,ZHOOK_HANDLE)
-ASSOCIATE(RMFSOLUV=>YDECUMF%RMFSOLUV)
+ASSOCIATE(RMFSOLUV=>YRECUMF%RMFSOLUV)
 ZIMP=1.0_JPRB-RMFSOLUV
 ZTSPHY=1.0_JPRB/PTSPHY
 
@@ -297,13 +296,13 @@ ENDDO
       ENDDO
      
       CALL CUBIDIAG&
-         &( KIDIA, KFDIA, KLON, KLEV,&
-         &KCTOP, LLCUMBAS,&
+         &( KIDIA, KFDIA, KLON, KLEV, &
+         &  KCTOP, LLCUMBAS, &
          &  ZA5,   ZB5,    ZDU15,   ZR15 )
      
       CALL CUBIDIAG&
-         &( KIDIA, KFDIA, KLON, KLEV,&
-         &KCTOP, LLCUMBAS,&
+         &( KIDIA, KFDIA, KLON, KLEV, &
+         &  KCTOP, LLCUMBAS, &
          &  ZA5,   ZB5,    ZDV15,   ZR25 )
 
     
@@ -396,16 +395,16 @@ ZDVDT(:,:) = 0.0_JPRB
       ENDDO
     ENDDO
     
-    CALL CUBIDIAGAD&
-       &( KIDIA, KFDIA, KLON, KLEV,&
-       &KCTOP, LLCUMBAS,&
-       &ZA5,   ZB5(:,:), ZDU15(:,:), ZR15,&
+    CALL CUBIDIAGAD &
+       &( KIDIA, KFDIA, KLON, KLEV, &
+       &  KCTOP, LLCUMBAS, &
+       &  ZA5,   ZB5(:,:), ZDU15(:,:), ZR15, &
        &  ZA,    ZB ,      ZDUDT(:,:),  ZR1  )
 
-    CALL CUBIDIAGAD&
-       &( KIDIA, KFDIA, KLON, KLEV,&
-       &KCTOP, LLCUMBAS,&
-       &ZA5,   ZB5(:,:), ZDV15(:,:), ZR25,&
+    CALL CUBIDIAGAD &
+       &( KIDIA, KFDIA, KLON, KLEV, &
+       &  KCTOP, LLCUMBAS, &
+       &  ZA5,   ZB5(:,:), ZDV15(:,:), ZR25, &
        &  ZA,    ZB ,      ZDVDT(:,:),  ZR2  )
        
     DO JK=KLEV,KTOPM2,-1
@@ -474,7 +473,7 @@ ZDVDT(:,:) = 0.0_JPRB
                      & (PDMFEN5(JL,JK)+PDMFDE5(JL,JK))*ZDUDT(JL,JK)
             ZDUDT(JL,JK)=0.0_JPRB  
           ELSEIF(JK>IKB) THEN
-            ZZP5=((PAPH5(JL,KLEV+1)-PAPH5(JL,JK))&
+            ZZP5=((PAPH5(JL,KLEV+1)-PAPH5(JL,JK)) &
              &  / (PAPH5(JL,KLEV+1)-PAPH5(JL,IKB)))
             ZDVDT(JL,IKB)=ZDVDT(JL,IKB)+ZZP5*ZDVDT(JL,JK)
             ZDVDT(JL,JK)=0.0_JPRB
@@ -497,7 +496,7 @@ ZDVDT(:,:) = 0.0_JPRB
         DO JL=KIDIA,KFDIA
           IF(LDCUM(JL).AND.JK > KCBOT(JL)) THEN
             IKB=KCBOT(JL)
-            ZZP5=((PAPH5(JL,KLEV+1)-PAPH5(JL,JK))&
+            ZZP5=((PAPH5(JL,KLEV+1)-PAPH5(JL,JK)) &
                & / (PAPH5(JL,KLEV+1)-PAPH5(JL,IKB)))
             ZMFDV(JL,IKB)=ZMFDV(JL,IKB)+ZZP5*ZMFDV(JL,JK)
             ZMFDV(JL,JK)=0.0_JPRB

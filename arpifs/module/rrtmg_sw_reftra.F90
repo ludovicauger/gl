@@ -25,7 +25,7 @@
       CONTAINS
 
 ! --------------------------------------------------------------------
-      SUBROUTINE REFTRA_SW(YDERAD,KLAYERS, LDRTCHK, PGG, PRMUZ, PTAU, PW, &
+      SUBROUTINE REFTRA_SW(KLAYERS, LDRTCHK, PGG, PRMUZ, PTAU, PW, &
                          &  PREF, PREFD, PTRA, PTRAD)
 ! --------------------------------------------------------------------
   
@@ -76,9 +76,7 @@
 ! ------- Declarations ------
 
 ! ------- Input -------
-USE YOERAD   , ONLY : TERAD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-  TYPE(TERAD)            ,INTENT(INOUT):: YDERAD
       INTEGER(KIND=JPIM), INTENT(IN) :: KLAYERS
 
       LOGICAL, INTENT(IN) :: LDRTCHK(:)                         ! Logical flag for reflectivity and

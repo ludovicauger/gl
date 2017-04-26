@@ -1,5 +1,5 @@
 SUBROUTINE CUBASEN &
- & ( YDEPHLI,YDECLDP,YDECUMF,KIDIA,    KFDIA,    KLON,     KLEV, KSPPN2D,   KINDEX,  LDMIXS,&
+ & ( KIDIA,    KFDIA,    KLON,     KLEV, KSPPN2D,   KINDEX,  LDMIXS,&
  & PTENH,    PQENH,    PGEOH,    PAPH,&
  & PQHFL,    PAHFS,    PGP2DSPP, PKMFL,&
  & PTEN,     PQEN,     PQSEN,    PGEO,&
@@ -112,13 +112,12 @@ SUBROUTINE CUBASEN &
 !      S.-J. Lock (01 Nov 2016) SPP bug fix for ENTRORG perturbations
 !----------------------------------------------------------------------
 
-USE YOEPHLI  , ONLY : TEPHLI
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCST   , ONLY : RCPD, RETV, RD, RG, RLVTT, RLSTT, RTT  
 USE YOEVDF   , ONLY : RKAP
-USE YOECUMF  , ONLY : TECUMF
-USE YOECLDP  , ONLY : TECLDP
+USE YOECUMF  , ONLY : YRECUMF
+USE YOECLDP  , ONLY : YRECLDP
 USE YOETHF   , ONLY : R2ES, R3LES, R3IES, R4LES, R4IES, R5LES, R5IES, &
  & R5ALVCP, R5ALSCP, RALVDCP, RALSDCP, RALFDCP, RTWAT, RTICE, RTICECU, &
  & RTWAT_RTICECU_R, RTWAT_RTICE_R  
@@ -127,9 +126,6 @@ USE SPP_MOD  , ONLY : YSPP_CONFIG, YSPP
 
 IMPLICIT NONE
 
-TYPE(TECLDP)      ,INTENT(INOUT) :: YDECLDP
-TYPE(TECUMF)      ,INTENT(INOUT) :: YDECUMF
-TYPE(TEPHLI)      ,INTENT(INOUT) :: YDEPHLI
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSPPN2D
@@ -212,9 +208,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CUBASEN',0,ZHOOK_HANDLE)
-ASSOCIATE(RLMIN=>YDECLDP%RLMIN, &
- & ENTRORG=>YDECUMF%ENTRORG, ENTSTPC1=>YDECUMF%ENTSTPC1, &
- & ENTSTPC2=>YDECUMF%ENTSTPC2, NJKT2=>YDECUMF%NJKT2, RDEPTHS=>YDECUMF%RDEPTHS)
+ASSOCIATE(RLMIN=>YRECLDP%RLMIN, &
+ & ENTRORG=>YRECUMF%ENTRORG, ENTSTPC1=>YRECUMF%ENTSTPC1, &
+ & ENTSTPC2=>YRECUMF%ENTSTPC2, NJKT2=>YRECUMF%NJKT2, RDEPTHS=>YRECUMF%RDEPTHS)
 ZAW    = 1.0_JPRB
 ZBW    = 1.0_JPRB
 
@@ -313,7 +309,7 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
         !
         !  determine buoyancy at lowest half level
         !
-            ZTVENH            = (1.0_JPRB+RETV*ZQENH(JL,JKK))&
+            ZTVENH            = (1.0_JPRB+RETV*ZQENH(JL,JKK)) &
              & *(ZSENH(JL,JKK)-PGEOH(JL,JKK))*ZRCPD  
             ZTVUH             = (1.0_JPRB+RETV*ZQU(JL,JKK))*ZTU(JL,JKK)
             ZBUOH(JL,JKK) = (ZTVUH-ZTVENH)*RG/ZTVENH
@@ -364,7 +360,7 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
       !
       !  determine buoyancy at lowest half level
       !
-          ZTVENH            = (1.0_JPRB+RETV*ZQENH(JL,JKK))&
+          ZTVENH            = (1.0_JPRB+RETV*ZQENH(JL,JKK)) &
            & *(ZSENH(JL,JKK)-PGEOH(JL,JKK))*ZRCPD  
           ZTVUH             = (1.0_JPRB+RETV*ZQU(JL,JKK))*ZTU(JL,JKK)
           ZBUOH(JL,JKK) = (ZTVUH-ZTVENH)*RG/ZTVENH
@@ -456,7 +452,9 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
     IK=JK
     ICALL=1
      
-    CALL CUADJTQ(YDEPHLI,KIDIA,KFDIA,KLON,KLEV,IK,ZPH,ZTU,ZQU,LLGO_ON,ICALL)
+    CALL CUADJTQ &
+     & ( KIDIA,    KFDIA,    KLON,    KLEV,      IK,&
+     &   ZPH,      ZTU,      ZQU,     LLGO_ON,   ICALL)  
    
    !DIR$ IVDEP
    !OCL NOVREC
@@ -487,7 +485,7 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
             
         ZTVUH           = (1.0_JPRB+RETV*ZQU(JL,JK)-ZLU(JL,JK))*ZTU(JL,JK)&
          & +RALFDCP*ZLGLAC  
-        ZTVENH          = (1.0_JPRB+RETV*ZQENH(JL,JK))&
+        ZTVENH          = (1.0_JPRB+RETV*ZQENH(JL,JK)) &
          & *(ZSENH(JL,JK)-PGEOH(JL,JK))*ZRCPD  
         ZBUOH(JL,JK)   = (ZTVUH-ZTVENH)*RG/ZTVENH
         ZBUOF          = (ZBUOH(JL,JK) + ZBUOH(JL,JK+1))*0.5_JPRB

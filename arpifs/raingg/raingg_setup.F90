@@ -1,4 +1,4 @@
-SUBROUTINE RAINGG_SETUP(YDDIM,YDRIP)
+SUBROUTINE RAINGG_SETUP(YDDIM)
 
 !**** Set up constants for rain gauge assimilation
 
@@ -23,7 +23,7 @@ USE YOMHOOK , ONLY : LHOOK,   DR_HOOK
 USE YOMRAINGG, ONLY : RLIMIT_SD, RR_MIN, REPSLOG,&
                    & NACCLX, KACCL, KACCLT, NACCP, NACCST, NACCEND, NACCTOT,&
                    & KREPTYP, RACCPR3
-USE YOMRIP  , ONLY : TRIP
+USE YOMRIP  , ONLY : YRRIP
 USE YOMLUN  , ONLY : NULOUT
 
 ! -------------------------------------------------------------------------
@@ -31,7 +31,6 @@ USE YOMLUN  , ONLY : NULOUT
 IMPLICIT NONE      
 
 TYPE(TDIM), INTENT(IN) :: YDDIM
-TYPE(TRIP) ,INTENT(INOUT):: YDRIP
 
 INTEGER (KIND=JPIM) :: IACC, IACCL, IACCP, ITCONV, IWINDOW_4D
 
@@ -61,7 +60,7 @@ KREPTYP = (/39003, 39004, 39005/)
 NACCTOT=0
 NACCP(:)=0
 ! Length of 4D-Var window (in hours)
-IWINDOW_4D = YDRIP%NSTOP * INT(YDRIP%TSTEP) / 3600
+IWINDOW_4D = YRRIP%NSTOP * INT(YRRIP%TSTEP) / 3600
 DO IACCL=1,NACCLX
   IF (KACCL(IACCL) <= IWINDOW_4D) THEN
     NACCP(IACCL) = KACCL(IACCL) * (IWINDOW_4D / KACCL(IACCL) - 1) + 1
@@ -76,7 +75,7 @@ ENDDO
 
 ! Determine first and last model time steps and length (in hours) 
 ! of each rain accumulation period.
-ITCONV=INT(3600._JPRB/YDRIP%TSTEP)
+ITCONV=INT(3600._JPRB/YRRIP%TSTEP)
 IACC=0
 WRITE (NULOUT,*) '      iacc    naccst   naccend    kacclt'
 IF (NACCTOT > 0) THEN

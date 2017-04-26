@@ -1,5 +1,5 @@
 SUBROUTINE MCICA_CLD_GENERATOR &
-  &( YDEMCICA,YDRIP,PZF    , PAVG_CF, PAVG_QLW, PAVG_QIW, PAVG_QSW, PGLAT, PGLON, &
+  &( PZF    , PAVG_CF, PAVG_QLW, PAVG_QIW, PAVG_QSW, PGLAT, PGLON, &
   &  PRLC_CF, PRLC_CW, PSIGMA_QCW, &
   &  KLON   , KIDIA   , KFDIA      , KLEV    , KNX_LOC , &
   &  LDPPH     , LDMAXRAN       , &
@@ -28,12 +28,12 @@ SUBROUTINE MCICA_CLD_GENERATOR &
 USE PARKIND1, ONLY : JPIM, JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
-USE YOE_MCICA,ONLY : TEMCICA
+USE YOE_MCICA,ONLY : YREMCICA
 
 !-- Mike Fisher's random number generator
 USE YOMCT3  , ONLY : NSTEP
 USE YOMRIP0 , ONLY : NINDAT
-USE YOMRIP  , ONLY : TRIP
+USE YOMRIP  , ONLY : YRRIP
 
 USE RANDOM_NUMBERS_MIX  , ONLY : RANDOMNUMBERSTREAM, UNIFORM_DISTRIBUTION
 
@@ -51,9 +51,7 @@ IMPLICIT NONE
 ! PARAMETERS
 
 
-TYPE(TEMCICA)      ,INTENT(INOUT):: YDEMCICA
-TYPE(TRIP)         ,INTENT(INOUT):: YDRIP
-REAL(KIND=JPRB), PARAMETER ::&
+REAL(KIND=JPRB), PARAMETER :: &
   & CUT = 0.001 ! Cutoff for cloud amount
 
 ! KNX_LOC, LDPPH, LDMAXRAN should be passed in somehow not defined as PARAMETERS
@@ -73,54 +71,54 @@ REAL(KIND=JPRB), PARAMETER ::&
 INTEGER(KIND=JPIM), INTENT(IN) :: KNX_LOC
 LOGICAL, INTENT(IN) :: LDPPH, LDMAXRAN
 
-INTEGER(KIND=JPIM), INTENT(IN) ::&! Counters and array sizes
-  & KLON,&! Length of latitude band
-  & KIDIA,&! Starting index for latitude
-  & KFDIA,&! Ending point for latitude
+INTEGER(KIND=JPIM), INTENT(IN) :: & ! Counters and array sizes
+  & KLON,                  & ! Length of latitude band
+  & KIDIA,                 & ! Starting index for latitude
+  & KFDIA,                 & ! Ending point for latitude
   & KLEV                     ! Number of layers
 
-REAL(KIND=JPRB), INTENT(IN) ::&
-  & PZF(KLON,KLEV),&! Layer depth                           (km)
-  & PAVG_CF(KLON,KLEV),&! Cloud fraction for each layer         (unitless)
-  & PAVG_QLW(KLON,KLEV),&! Cloud mean liquid water mixing ratio  (g/m^3)
-  & PAVG_QIW(KLON,KLEV),&! Cloud mean ice mixing ratio           (g/m^3)
-  & PAVG_QSW(KLON,KLEV),&! Cloud mean snow mixing ratio          (g/m^3)
-  & PSIGMA_QCW(KLON,KLEV),&! Normalized cloud condensate std. dev. (unitless) 
-  & PRLC_CF(KLON,KLEV),&! Cloud fraction decorrelation length   (km)
-  & PRLC_CW(KLON,KLEV),&! Cloud condensate decorrelation length (km)
-  & PGLAT(KLON),&! Latitude in degrees
+REAL(KIND=JPRB), INTENT(IN) :: &
+  & PZF(KLON,KLEV),        & ! Layer depth                           (km)
+  & PAVG_CF(KLON,KLEV),    & ! Cloud fraction for each layer         (unitless)
+  & PAVG_QLW(KLON,KLEV),   & ! Cloud mean liquid water mixing ratio  (g/m^3)
+  & PAVG_QIW(KLON,KLEV),   & ! Cloud mean ice mixing ratio           (g/m^3)
+  & PAVG_QSW(KLON,KLEV),   & ! Cloud mean snow mixing ratio          (g/m^3)
+  & PSIGMA_QCW(KLON,KLEV), & ! Normalized cloud condensate std. dev. (unitless) 
+  & PRLC_CF(KLON,KLEV),    & ! Cloud fraction decorrelation length   (km)
+  & PRLC_CW(KLON,KLEV),    & ! Cloud condensate decorrelation length (km)
+  & PGLAT(KLON),           & ! Latitude in degrees
   & PGLON(KLON)              ! Longitude in degrees
 
 ! OUTPUT DATA
 
 
-REAL(KIND=JPRB),INTENT(OUT) ::&
-  & PICEWCIN_S(KLON,KLEV,KNX_LOC),&! Column ice water mixing ratio profile    (g/m^3)
-  & PSNOWCIN_S(KLON,KLEV,KNX_LOC),&! Column snow water mixing ratio profile    (g/m^3)
+REAL(KIND=JPRB),INTENT(OUT) :: &
+  & PICEWCIN_S(KLON,KLEV,KNX_LOC), & ! Column ice water mixing ratio profile    (g/m^3)
+  & PSNOWCIN_S(KLON,KLEV,KNX_LOC), & ! Column snow water mixing ratio profile    (g/m^3)
   & PLIQWCIN_S(KLON,KLEV,KNX_LOC)    ! Column liquid water mixing ratio profile (g/m^3)
 
-INTEGER(KIND=JPIM), INTENT(OUT) ::&
+INTEGER(KIND=JPIM), INTENT(OUT) :: &
   & KNCLDY(KLON)                   ! Number of cloudy subcolumns
 
 
 ! LOCAL DATA
 
 
-INTEGER(KIND=JPIM) ::&
-  & IL,&! Counter over KLON GCM columns
-  & I,&! Counter
-  & JK,&! Counter over KLEV vertical layers
-  & I_TOP(KLON),&! Index of top most cloud layer
-  & I_BASE(KLON),&! Index of lowest cloud layer
-  & IND1,&! Index in variability calculation 
-  & IND2,&! Index in variability calculation
+INTEGER(KIND=JPIM) :: &
+  & IL,        & ! Counter over KLON GCM columns
+  & I,         & ! Counter
+  & JK,        & ! Counter over KLEV vertical layers
+  & I_TOP(KLON),     & ! Index of top most cloud layer
+  & I_BASE(KLON),    & ! Index of lowest cloud layer
+  & IND1,      & ! Index in variability calculation 
+  & IND2,      & ! Index in variability calculation
   & I_LOC(KLON)   ! Counter to place the new subcolumns into the arrays starting from the front
 
-REAL(KIND=JPRB) ::&
-  & ZALPHA(KLON,KLEV),&! Fraction of maximum/random cloud overlap
-  & ZRCORR(KLON,KLEV),&! Fraction of maximum/random cloud condensate overlap
-  & ZRIND1,&! Real index in variability calculation
-  & ZRIND2,&! Real index in variability calculation
+REAL(KIND=JPRB) :: &
+  & ZALPHA(KLON,KLEV), & ! Fraction of maximum/random cloud overlap
+  & ZRCORR(KLON,KLEV), & ! Fraction of maximum/random cloud condensate overlap
+  & ZRIND1,            & ! Real index in variability calculation
+  & ZRIND2,            & ! Real index in variability calculation
   & ZCW                  ! Ratio of cloud condensate mixing ratio for this cell to its layer cloud-mean value
 
 REAL(KIND=JPRB) :: & ! Random number vectors
@@ -156,8 +154,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! --------------------------------------------------------------------   
 IF (LHOOK) CALL DR_HOOK('MCICA_CLD_GENERATOR',0,ZHOOK_HANDLE)
-ASSOCIATE(NMCI1=>YDEMCICA%NMCI1, NMCI2=>YDEMCICA%NMCI2, XCW=>YDEMCICA%XCW, &
- & TSTEP=>YDRIP%TSTEP)
+ASSOCIATE(NMCI1=>YREMCICA%NMCI1, NMCI2=>YREMCICA%NMCI2, XCW=>YREMCICA%XCW, &
+ & TSTEP=>YRRIP%TSTEP)
 ! --------------------------------------------------------------------   
 
 ! Create the relevant seed from date and time
@@ -315,9 +313,9 @@ DO IL=KIDIA,KFDIA
           IND2  = MAX(1, MIN(INT(ZRIND2), NMCI2-1))
           ZRIND2 = ZRIND2 - IND2
 
-          ZCW = (1.0-ZRIND1) * (1.0_JPRB - ZRIND2) * XCW(IND1,IND2)&
-            &               + (1.0_JPRB - ZRIND1) * ZRIND2       * XCW(IND1,IND2+1)&
-            &               + ZRIND1 * (1.0_JPRB - ZRIND2)       * XCW(IND1+1,IND2)&
+          ZCW = (1.0-ZRIND1) * (1.0_JPRB - ZRIND2) * XCW(IND1,IND2) &
+            &               + (1.0_JPRB - ZRIND1) * ZRIND2       * XCW(IND1,IND2+1) &
+            &               + ZRIND1 * (1.0_JPRB - ZRIND2)       * XCW(IND1+1,IND2) &
             &               + ZRIND1 * ZRIND2             * XCW(IND1+1,IND2+1) 
         ENDIF
 

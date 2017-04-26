@@ -1,5 +1,5 @@
 !OPTIONS XOPT(NOEVAL)
-SUBROUTINE APLMINI ( YDML_PHY_MF,KIDIA,KFDIA,KLON,KTDIA,KLEV,&
+SUBROUTINE APLMINI ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
  !-----------------------------------------------------------------------
  ! - INPUT 2D .
  & PAPRS,PAPRSF,PCP,PQIMP,PQLMP,PR,PTMP,&
@@ -104,18 +104,18 @@ SUBROUTINE APLMINI ( YDML_PHY_MF,KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !                              decorrelation depth.
 !-----------------------------------------------------------------------
 
-USE MODEL_PHYSICS_MF_MOD , ONLY : MODEL_PHYSICS_MF_TYPE
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST    ,ONLY : RTT
 
+USE YOMPHY    ,ONLY : YRPHY
+USE YOMPHY0   ,ONLY : YRPHY0
 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(MODEL_PHYSICS_MF_TYPE),INTENT(INOUT):: YDML_PHY_MF
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
@@ -173,7 +173,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('APLMINI',0,ZHOOK_HANDLE)
-ASSOCIATE(REVAPN=>YDML_PHY_MF%YRPHY0%REVAPN, LAB12=>YDML_PHY_MF%YRPHY%LAB12)
+ASSOCIATE(REVAPN=>YRPHY0%REVAPN, LAB12=>YRPHY%LAB12)
 !-----------------------------------------------------------------------
 
 !*
@@ -320,7 +320,7 @@ DO JLEV=KTDIA,KLEV
     ZTS(JLON)=PTMP(JLON,KLEV)
   ENDDO
 
-  CALL ACACON(YDML_PHY_MF,KIDIA,KFDIA,KLON,&
+  CALL ACACON (KIDIA,KFDIA,KLON,&
 !   INPUT
     &           LLSIMP,&
     &           ZEXPN,ZLSCP,ZPART,ZLSM,ZNEIJ,ZTS,&
@@ -381,7 +381,7 @@ DO JLEV=KTDIA,KLEV
     ZSTAN3(JLON)=1.0_JPRB
   ENDDO
 
-  CALL ACEVMEL(YDML_PHY_MF,KIDIA,KFDIA,KLON,&
+  CALL ACEVMEL (KIDIA,KFDIA,KLON,&
 !   INPUT
     &            LLSIMP,&
     &            ZDQ,ZEXPN,ZHPLSL,ZHPLSN,ZIPB,ZIPBR,ZIPH,ZIPHR,ZIPOI,&

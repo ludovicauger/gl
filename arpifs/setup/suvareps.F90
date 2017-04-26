@@ -1,4 +1,4 @@
-SUBROUTINE SUVAREPS(YDRIP)
+SUBROUTINE SUVAREPS
 
 !**** *SUVAREPS*   - Routine to initialize variables that control 
 !                    VARiable Resolution EPS (VAREPS)
@@ -59,14 +59,13 @@ USE YOMGRIB  , ONLY : NGRBES   ,NGRBSMLT ,NGRBLSPF ,NGRBLSP  ,NGRBCP   ,&
                     & NGRBPARCS,NGRBUVB  ,NGRBPAR  ,NGRBTISR ,&
                     & NGRBVIMD ,NGRBSSRDC,NGRBSTRDC,&
                     & NGRBNEE  ,NGRBGPP  ,NGRBREC  ,NGRBLITOTA ,NGRBLICGA
-USE YOMRIP   , ONLY : TRIP
+USE YOMRIP   , ONLY : YRRIP
 USE YOMFPC   , ONLY : MFPPHY, NFPPHY
 
 !     -----------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(TRIP),INTENT(INOUT):: YDRIP
 INTEGER(KIND=JPIM) :: ISECS
 INTEGER(KIND=JPIM) :: JAF,JSFC,IAFAF,IAFGC(NAFVAREPSMAX)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -80,7 +79,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     -----------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUVAREPS',0,ZHOOK_HANDLE)
-ASSOCIATE(TSTEP=>YDRIP%TSTEP)
+ASSOCIATE(TSTEP=>YRRIP%TSTEP)
+
 !     -----------------------------------------------------------------
 
 !*    1. Set default values.

@@ -12,7 +12,6 @@ SAVE
 
 !*    Climatology and geometry fields used for post-processing
 
-! NFPMONTHLY : 0 => constant values ; 1 => monthly values
 ! MOFPTR : Field pointers (fixed dimension) for climatology fields
 ! MFPVSO : internal codes of climatology fields 
 ! NFPVSO : number of climatology fields
@@ -23,7 +22,6 @@ SAVE
 ! MFPGNXO: field pointer for output X-component of compass
 ! MFPGNYO: field pointer for output Y-component of compass
 
-INTEGER(KIND=JPIM) :: NFPMONTHLY
 INTEGER(KIND=JPIM) :: MOFPTR(JPOSPHY)
 
 INTEGER(KIND=JPIM), ALLOCATABLE :: MFPVSO(:)

@@ -1,4 +1,4 @@
-SUBROUTINE SUBFPOS(YDGEOMETRY,YDMODEL)
+SUBROUTINE SUBFPOS(YDGEOMETRY,KMDLRESOL)
 
 !**** *SUBFPOS*  - INITIALIZE FULL-POS (2nd part)
 
@@ -22,7 +22,7 @@ SUBROUTINE SUBFPOS(YDGEOMETRY,YDMODEL)
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
-!           YDGEOMETRY : model geometry
+!        KMDLRESOL : model spectral resolution indicator
 
 !        IMPLICIT ARGUMENTS
 !        --------------------
@@ -59,35 +59,27 @@ SUBROUTINE SUBFPOS(YDGEOMETRY,YDMODEL)
 !      R. El Khatib 27-Jul-2016 dynamic computation of halo width for interpolations over C+I+E
 !     ------------------------------------------------------------------
 
-USE TYPE_MODEL   , ONLY : MODEL
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1  ,ONLY : JPIM    ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK   ,DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NFPOS
-USE YOMFPFIELDS, ONLY : YFPFIELDS
-USE YOMFPUSERGEO, ONLY : YFPUSERGEO
-USE YOMFPC   , ONLY : CFPFMT, NFPDOM, CFPDOM
-USE YOMFPG   , ONLY : RFPGM, RFPNORX, RFPNORY, RFPLA, RFPLO
-                        
-IMPLICIT NONE           
-                        
-TYPE(GEOMETRY)    ,INTENT(IN) :: YDGEOMETRY
-TYPE(MODEL)       ,INTENT(INOUT):: YDMODEL
+USE YOMRFPDS , ONLY : NRFPOS
+
+!     ------------------------------------------------------------------
+
+IMPLICIT NONE
+
+TYPE(GEOMETRY)    ,INTENT(INOUT) :: YDGEOMETRY !! INOUT needed for call to SUFPWIDE 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMDLRESOL
 
 CHARACTER (LEN = 35) ::  CLINE=' '
-INTEGER(KIND=JPIM) :: IFPWIDE, IRFPOS, IFPVSO, J
+INTEGER(KIND=JPIM) :: IFPWIDE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "sufpfields.intfb.h"
-#include "sufpmodelgeo.intfb.h"
-#include "sufpusergeo.intfb.h"
-#include "suafn.intfb.h"
-#include "sufpd.intfb.h"
-#include "sufpg.intfb.h"
+#include "sualfpos.intfb.h"
 #include "sufpf.intfb.h"
 #include "sufptrans.intfb.h"
 #include "sufpios.intfb.h"
@@ -100,6 +92,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sufprfpbuf_clim.intfb.h"
 #include "sufprfpbuf_geom.intfb.h"
 #include "sufpwfpbuf.intfb.h"
+#include "fpiniphy.intfb.h"
 #include "sufpmapf.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -110,81 +103,62 @@ CALL GSTATS(2001,0)
 
 !     ------------------------------------------------------------------
 
-!*    Initialize Fullpos field names and descriptors
-WRITE(NULOUT,*) '--- Set up Fullpos fields list',CLINE
-CALL SUFPFIELDS(YFPFIELDS)
+!*       1. CONTROL REQUEST VS SETUP OF THE PHYSICS IN THE MODEL
+!           ----------------------------------------------------
 
-!*    Initialize Fullpos field names and descriptors
-WRITE(NULOUT,*) '--- Set up Fullpos fields descriptors ',CLINE
-CALL SUAFN(YDMODEL%YRML_PHY_SLIN%YRPHNC,YDMODEL%YRML_GCONF%YGFL,YDMODEL%YRML_PHY_MF%YRPHY,YDGEOMETRY%YRDIMV%NFLEVG, &
- & YFPFIELDS%NSFXPRE_CNT)
+  WRITE(NULOUT,*) ' == Full-Pos : control of surface fields pointers == ',CLINE
+  CALL FPINIPHY
 
-!*    Initialize full post processing (horizontal domains)
-WRITE(NULOUT,*) '------ Set up F-post processing domains ',CLINE
-CALL SUFPD(YDGEOMETRY%YRDIM,YDGEOMETRY%YREGEO)
-!*    Full Post-processing (horizontal part) after model geometry and before spectral transforms
-WRITE(NULOUT,*) '- Set up F-post processing, Horizontal geometry -',CLINE
-! for now, at least, after sufpfields because of the vertical geometry not well understood !
-CALL SUFPG(YDGEOMETRY,YFPFIELDS%NFP3S,YFPFIELDS%NRFP3S)
+!*       2. MISCELLANEOUS ALLOCATIONS
+!           -------------------------
 
-
-!*    Initialize Fullpos horizontal output geometry
-WRITE(NULOUT,*) '--- Set up Fullpos output horizontal geometries ',CLINE
-ALLOCATE(YFPUSERGEO(NFPDOM))
-DO J=1,SIZE(YFPUSERGEO)
-  WRITE(UNIT=NULOUT,FMT='('' CFPDOM('',I2,'') = '',A9)') J,CFPDOM(J)
-  IF (CFPFMT == 'MODEL') THEN
-    CALL SUFPMODELGEO(YDGEOMETRY,YFPUSERGEO(J))
-  ELSE
-    CALL SUFPUSERGEO(J,YFPUSERGEO(J))
-  ENDIF
-  WRITE(UNIT=NULOUT,FMT='('' '')')
-ENDDO
+  WRITE(NULOUT,*) ' == Full-Pos : allocate time-dependent arrays == ',CLINE
+  CALL SUALFPOS
 
 !*       3. SETUP OUTPUT SPECTRAL TRANSFORMS
 !           --------------------------------
 
   WRITE(NULOUT,*) ' == Full-Pos : setup output spectral transforms == ',CLINE
-  CALL SUFPTRANS(YFPUSERGEO,YDGEOMETRY%YRDIM%NRESOL)
+  CALL SUFPTRANS(KMDLRESOL)
 
 
 !*       4. INITIALIZE DISTRIBUTION AND SLICING
 !           -----------------------------------
 
   WRITE(NULOUT,*) ' == Full-Pos : setup horizontal distribution == ',CLINE
-  CALL SUFPDISTRIB(YFPUSERGEO,YDGEOMETRY,IFPWIDE)
+  CALL SUFPDISTRIB(YDGEOMETRY,IFPWIDE)
 
 
 !*       5. SETUP HORIZONTAL WEIGHTS (STD)
 !           ------------------------------
 
   WRITE(NULOUT,*) ' == Full-Pos : setup interpolation weights == ',CLINE
-  CALL SUFPWFPDS(YDMODEL%YRML_PHY_EC%YREPHY,YDMODEL%YRML_PHY_MF%YRPHY,YFPFIELDS)
+  CALL SUFPWFPDS
 
 !*       6. SETUP HORIZONTAL HALOS
 !           ----------------------
 
   WRITE(NULOUT,*) ' == Full-Pos : setup halo for horizontal interpolations == ',CLINE
-  CALL SUFPWIDE(YDGEOMETRY,YDMODEL%YRML_DYN%YRSLREP,IFPWIDE)
+  CALL SUFPWIDE(YDGEOMETRY,IFPWIDE)
 
 !*       7. INITIALIZE SPECTRAL FILTERS
 !           ---------------------------
 
   WRITE(NULOUT,*) ' == Full-Pos : setup spectral filters == ',CLINE
-  CALL SUFPF(YFPUSERGEO,YFPFIELDS,YDGEOMETRY%YRGEM%RSTRET,YDGEOMETRY%YRDIM%NRESOL)
+  CALL SUFPF(YDGEOMETRY%YRGEM,KMDLRESOL)
 
 !*       8. INITIALIZE OUTPUT FILES HANDLING
 !           --------------------------------
 
   WRITE(NULOUT,*) ' == Full-Pos : setup output files handling == ',CLINE
-  CALL SUFPOPH(YFPUSERGEO)
+  CALL SUFPOPH(YDGEOMETRY%YRGEM)
 
 !*       9. INITIALIZE MODULES YOMRFPDS, YOMWFDS, YOMFPTR2
 !           ----------------------------------------------
 
   WRITE(NULOUT,*) ' == Full-Pos : setup auxilary data == ',CLINE
-  CALL SUFPRFPDS(YDMODEL%YRML_PHY_EC%YREPHY,YDMODEL%YRML_PHY_MF%YRPHY,YFPFIELDS,IRFPOS,IFPVSO)
-  CALL SUFPTR2(YDMODEL%YRML_PHY_EC%YREPHY,YDMODEL%YRML_PHY_MF%YRPHY,YFPFIELDS)
+  CALL SUFPRFPDS
+  CALL SUFPTR2
 
 !*      10 . INITIALIZE MODULE YOMFPIOS
 !           ---------------------------
@@ -194,35 +168,20 @@ ENDDO
 
 !*      11 . MAP FACTOR 
 !           -----------
-
-IF (NFPOS==2) THEN
-  ! Spectral outputs need smoothed map factor
-  IF (SIGN(1._JPRB,YFPUSERGEO(1)%FPRPK) > 0._JPRB) THEN
-    ! Plane geometry
-    WRITE(NULOUT,*) ' == Full-Pos : setup map factor for LAM == ',CLINE
-    CALL SUFPMAPF
-  ENDIF
-ENDIF
+  WRITE(NULOUT,*) ' == Full-Pos : setup map factor for LAM == ',CLINE
+  CALL SUFPMAPF
 
 !*      12 . INITIALIZE MODULE BUFFER CONTROL ARRAYS
 !           ----------------------------------------
 
   WRITE(NULOUT,*) ' == Full-Pos : fill auxilary data arrays == ',CLINE
-  IF (IRFPOS > 0) THEN
+  IF (NRFPOS > 0) THEN
 !   _geom contains the allocation of the buffer. Should better make 2 buffer,
 !   one for each
     CALL SUFPRFPBUF_GEOM
-    IF (IFPVSO > 0) THEN
-      CALL SUFPRFPBUF_CLIM(YFPUSERGEO)
-    ENDIF
+    CALL SUFPRFPBUF_CLIM
   ENDIF
   CALL SUFPWFPBUF(YDGEOMETRY)
-
-IF (ALLOCATED(RFPGM)) DEALLOCATE(RFPGM)
-IF (ALLOCATED(RFPNORX)) DEALLOCATE(RFPNORX)
-IF (ALLOCATED(RFPNORY)) DEALLOCATE(RFPNORY)
-IF (ALLOCATED(RFPLA)) DEALLOCATE(RFPLA)
-IF (ALLOCATED(RFPLO)) DEALLOCATE(RFPLO)
 
 !     ------------------------------------------------------------------
 

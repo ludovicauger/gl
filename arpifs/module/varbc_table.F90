@@ -70,7 +70,6 @@ TYPE TYPE_VARBC
   REAL(KIND=JPRB),    ALLOCATABLE :: APREDXCOV_COMP(:,:,:) ! predictor covariance contributions
   REAL(KIND=JPRB),    ALLOCATABLE :: APARAMS_COMP(:,:) ! aparams partial sum 
   INTEGER(KIND=JPIM), ALLOCATABLE :: NPARAMS_COMP(:)   ! aparams number of terms
-
 END TYPE TYPE_VARBC
 
 END MODULE VARBC_TABLE

@@ -1,5 +1,5 @@
 !OPTIONS XOPT(NOEVAL)
-SUBROUTINE TRIDIFV1 ( YDPHY,YDPHY0,KIDIA,KFDIA,KLON,KTDIA,KLEV,&
+SUBROUTINE TRIDIFV1 ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
  !-----------------------------------------------------------------------
  ! - INPUT  2D .
  & PA,PB,PC,PF ,PDFDT,PIPOI,PY,&
@@ -72,8 +72,8 @@ SUBROUTINE TRIDIFV1 ( YDPHY,YDPHY0,KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMPHY   , ONLY : TPHY
-USE YOMPHY0  , ONLY : TPHY0
+USE YOMPHY   , ONLY : YRPHY
+USE YOMPHY0  , ONLY : YRPHY0
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 
@@ -81,8 +81,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
-TYPE(TPHY)        ,INTENT(INOUT) :: YDPHY
-TYPE(TPHY0)       ,INTENT(INOUT) :: YDPHY0
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
@@ -109,7 +107,7 @@ INTEGER(KIND=JPIM) :: JLEV, JLON
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('TRIDIFV1',0,ZHOOK_HANDLE)
-ASSOCIATE(LEDMFI=>YDPHY%LEDMFI, GCVIMPT=>YDPHY0%GCVIMPT)
+ASSOCIATE(LEDMFI=>YRPHY%LEDMFI, GCVIMPT=>YRPHY0%GCVIMPT)
 !-----------------------------------------------------------------------
 
 ! Construction of the right member of the linear system
@@ -117,29 +115,29 @@ ASSOCIATE(LEDMFI=>YDPHY%LEDMFI, GCVIMPT=>YDPHY0%GCVIMPT)
 
 IF (LEDMFI) THEN   ! <== Mass flux AND Eddy difusivity
    DO JLON=KIDIA,KFDIA
-      ZY(JLON,KTDIA) =  PY(JLON,KTDIA)&
-          &                           + PF(JLON,KTDIA-1)*PIPOI(JLON,KTDIA)&
-          &                           - PF(JLON,KTDIA  )*PIPOI(JLON,KTDIA)&
-          &                           -  PDFDT(JLON,KTDIA)*0.5_JPRB*GCVIMPT*PY(JLON,KTDIA  )*PIPOI(JLON,KTDIA)&
+      ZY(JLON,KTDIA) =  PY(JLON,KTDIA)          &
+          &                           + PF(JLON,KTDIA-1)*PIPOI(JLON,KTDIA)                         &
+          &                           - PF(JLON,KTDIA  )*PIPOI(JLON,KTDIA)                         &
+          &            -  PDFDT(JLON,KTDIA)*0.5_JPRB*GCVIMPT*PY(JLON,KTDIA  )*PIPOI(JLON,KTDIA)      &
           &            -  PDFDT(JLON,KTDIA)*0.5_JPRB*GCVIMPT*PY(JLON,KTDIA+1)*PIPOI(JLON,KTDIA)
    ENDDO                    
 
    DO JLEV=KTDIA+1,KLEV-1
      DO JLON=KIDIA,KFDIA
-       ZY(JLON,JLEV) =  PY(JLON,JLEV)&
-          &                          + PF(JLON,JLEV-1)*PIPOI(JLON,JLEV)&
-          &                          - PF(JLON,JLEV  )*PIPOI(JLON,JLEV)&
-          &                          +  PDFDT(JLON,JLEV-1)*0.5_JPRB*GCVIMPT*PY(JLON,JLEV-1)*PIPOI(JLON,JLEV)&
-          &                          +  PDFDT(JLON,JLEV-1)*0.5_JPRB*GCVIMPT*PY(JLON,JLEV  )*PIPOI(JLON,JLEV)&
-          &                          -  PDFDT(JLON,JLEV  )*0.5_JPRB*GCVIMPT*PY(JLON,JLEV  )*PIPOI(JLON,JLEV)&
+       ZY(JLON,JLEV) =  PY(JLON,JLEV)             &
+          &                          + PF(JLON,JLEV-1)*PIPOI(JLON,JLEV)                           &
+          &                          - PF(JLON,JLEV  )*PIPOI(JLON,JLEV)                           &
+          &           +  PDFDT(JLON,JLEV-1)*0.5_JPRB*GCVIMPT*PY(JLON,JLEV-1)*PIPOI(JLON,JLEV)       &
+          &           +  PDFDT(JLON,JLEV-1)*0.5_JPRB*GCVIMPT*PY(JLON,JLEV  )*PIPOI(JLON,JLEV)       &
+          &           -  PDFDT(JLON,JLEV  )*0.5_JPRB*GCVIMPT*PY(JLON,JLEV  )*PIPOI(JLON,JLEV)       &
           &           -  PDFDT(JLON,JLEV  )*0.5_JPRB*GCVIMPT*PY(JLON,JLEV+1)*PIPOI(JLON,JLEV)
      ENDDO                 
    ENDDO
 
    DO JLON=KIDIA,KFDIA
-      ZY(JLON,KLEV) =  PY(JLON,KLEV)&
-          &                         + PF(JLON,KLEV-1)*PIPOI(JLON,KLEV)&
-          &                         +  PDFDT(JLON,KLEV-1)*0.5_JPRB*GCVIMPT*PY(JLON,KLEV-1)*PIPOI(JLON,KLEV)&
+      ZY(JLON,KLEV) =  PY(JLON,KLEV)          &
+          &                         + PF(JLON,KLEV-1)*PIPOI(JLON,KLEV)                        &
+          &           +  PDFDT(JLON,KLEV-1)*0.5_JPRB*GCVIMPT*PY(JLON,KLEV-1)*PIPOI(JLON,KLEV)   &
           &           +  PDFDT(JLON,KLEV-1)*0.5_JPRB*GCVIMPT*PY(JLON,KLEV  )*PIPOI(JLON,KLEV)   
    ENDDO                   
 

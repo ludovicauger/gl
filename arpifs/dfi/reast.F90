@@ -1,4 +1,4 @@
-SUBROUTINE REAST(YDRIP,KDFI,KDIGLST,KDAT,KSSS,KDEC)
+SUBROUTINE REAST(KDFI,KDIGLST,KDAT,KSSS,KDEC)
 
 !**** *REAST * - Routine to adjust astronomy before each dfi session
 
@@ -49,13 +49,12 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RDAY
 USE YOMRIP0  , ONLY : NSSSSS   ,RTIMST
-USE YOMRIP   , ONLY : TRIP
+USE YOMRIP   , ONLY : YRRIP
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(TRIP)        ,INTENT(INOUT) :: YDRIP
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KDFI 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDIGLST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDAT 
@@ -75,7 +74,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fcttim.func.h"
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('REAST',0,ZHOOK_HANDLE)
-ASSOCIATE(RTIMTR=>YDRIP%RTIMTR, TSTEP=>YDRIP%TSTEP)
+ASSOCIATE(RTIMTR=>YRRIP%RTIMTR, TSTEP=>YRRIP%TSTEP)
 !     ------------------------------------------------------------------
 
 LLCHANGE=.FALSE.

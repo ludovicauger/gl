@@ -1,4 +1,4 @@
-SUBROUTINE LAITRI_INIT(YDSLREP,KPROMA,KPROMB,KSTART,KPROF,KFLEV,KL0,&
+SUBROUTINE LAITRI_INIT(KPROMA,KPROMB,KSTART,KPROF,KFLEV,KL0,&
  & KMAP,PSIGN )  
 
 !**** *LAITRI_INIT - semi-LAgrangian scheme:   (adjoint version)
@@ -62,13 +62,12 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 ! arp/ifs dependencies to be solved later.
-USE YOMSLREP , ONLY : TSLREP
+USE YOMSLREP , ONLY : YRSLREP
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(TSLREP)      ,INTENT(INOUT) :: YDSLREP
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMB 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
@@ -90,7 +89,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('LAITRI_INIT',0,ZHOOK_HANDLE)
-ASSOCIATE(NADMAP=>YDSLREP%NADMAP, RSASIGN=>YDSLREP%RSASIGN)
+ASSOCIATE(NADMAP=>YRSLREP%NADMAP, RSASIGN=>YRSLREP%RSASIGN)
+
 !     ------------------------------------------------------------------
 
 !*       1.    INTERPOLATIONS.

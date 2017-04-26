@@ -1,4 +1,4 @@
-SUBROUTINE SUCOM(YDCOM,KULOUT)
+SUBROUTINE SUCOM (KULOUT)
 
 !**** *SUCOM* * - ROUTINE TO INITIALIZE VARIABLES FOR THE COM COUPLING
 
@@ -40,14 +40,13 @@ SUBROUTINE SUCOM(YDCOM,KULOUT)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCOM, ONLY : TCOM
+USE YOMCOM, ONLY : YRCOM
 USE YOMLUN, ONLY : NULNAM
 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(TCOM),TARGET ,INTENT(INOUT) :: YDCOM
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
 
 !-----------------------------------------------------------------------
@@ -67,8 +66,8 @@ LOGICAL, POINTER :: LOMLDTH
 IF (LHOOK) CALL DR_HOOK('SUCOM',0,ZHOOK_HANDLE)
 
 ! Associate pointers for variables in namelist
-NVCOM   => YDCOM%NVCOM
-LOMLDTH => YDCOM%LOMLDTH
+NVCOM   => YRCOM%NVCOM
+LOMLDTH => YRCOM%LOMLDTH
 
 !-----------------------------------------------------------------------
 

@@ -1,5 +1,5 @@
 !OPTIONS XOPT(NOEVAL)
-SUBROUTINE ACDRME ( YDPHY2,YDTOPH,KIDIA,KFDIA,KLON,KTDIA,KLEV,&
+SUBROUTINE ACDRME ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
  !-----------------------------------------------------------------------
  ! - INPUT  2D .
  & PCP,PDELP,PT,PQ,PU,PV,&
@@ -128,15 +128,13 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG
-USE YOMPHY2  , ONLY : TPHY2
-USE YOMTOPH  , ONLY : TTOPH
+USE YOMPHY2  , ONLY : YRPHY2
+USE YOMTOPH  , ONLY : YRTOPH
 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(TPHY2)       ,INTENT(INOUT) :: YDPHY2
-TYPE(TTOPH)       ,INTENT(INOUT) :: YDTOPH
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
@@ -169,8 +167,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACDRME',0,ZHOOK_HANDLE)
-ASSOCIATE(TSPHY=>YDPHY2%TSPHY, &
- & RFMESOQ=>YDTOPH%RFMESOQ)
+ASSOCIATE(TSPHY=>YRPHY2%TSPHY, &
+ & RFMESOQ=>YRTOPH%RFMESOQ)
 !-----------------------------------------------------------------------
 
 !*

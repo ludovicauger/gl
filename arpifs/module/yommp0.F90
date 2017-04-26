@@ -68,7 +68,6 @@ SAVE
 !  lsync_slcom : true: activate a barrier in SL communications
 !  lsync_trans : true: activate a barrier in spectral transforms
 !  lsldebug    : true: diagnostics regarding use of SL halos is computed and printed
-!  lslondem    : .true. default value for sl on demand (used for model)
 !  ncombflen : Size of communication buffer. This is the maximum per
 !              processor buffer space (in words) that the IFS should use
 !              for one or more sends before receives are issued from
@@ -119,7 +118,6 @@ LOGICAL :: LSPLITOUT
 LOGICAL :: LSYNC_SLCOM
 LOGICAL :: LSYNC_TRANS
 LOGICAL :: LSLDEBUG
-LOGICAL :: LSLONDEM
 
 INTEGER(KIND=JPIM) :: MP_TYPE
 INTEGER(KIND=JPIM) :: MBX_SIZE

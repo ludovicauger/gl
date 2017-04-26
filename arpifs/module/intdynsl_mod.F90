@@ -36,7 +36,8 @@ MODULE INTDYNSL_MOD
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDYNA  , ONLY : LVSPLIP
-USE YOMDYN   , ONLY : JPSLDIMK
+USE YOM_YGFL , ONLY : YGFL
+USE YOMDYN   , ONLY : JPSLDIMK, YRDYN
 
 IMPLICIT NONE
 SAVE
@@ -134,7 +135,7 @@ CONTAINS
 
 !      3.00  General set-up.
 
-SUBROUTINE SUINTDYNSL(YDDYN,YGFL,YDTLSCAW,YDTLSCAWH,YDTRSCAW,YDTRSCAWH,YDTSCO,YDTCCO)
+SUBROUTINE SUINTDYNSL
 
 !--------------------------------------------------------------------------
 ! Sets-up internal dynamics structures used under CALL_SL
@@ -143,18 +144,6 @@ SUBROUTINE SUINTDYNSL(YDDYN,YGFL,YDTLSCAW,YDTLSCAWH,YDTRSCAW,YDTRSCAWH,YDTSCO,YD
 
 !--------------------------------------------------------------------------
 
-USE YOMDYN   , ONLY : TDYN
-USE YOM_YGFL , ONLY : TYPE_GFLD
-
-TYPE(TDYN)      , INTENT(INOUT) :: YDDYN
-TYPE(TYPE_GFLD) , INTENT(INOUT) :: YGFL
-TYPE(TLSCAW)    , INTENT(INOUT) :: YDTLSCAW   ! at full levels
-TYPE(TLSCAW)    , INTENT(INOUT) :: YDTLSCAWH  ! at half levels
-TYPE(TRSCAW)    , INTENT(INOUT) :: YDTRSCAW   ! at full levels
-TYPE(TRSCAW)    , INTENT(INOUT) :: YDTRSCAWH  ! at half levels
-TYPE(TSCO)      , INTENT(INOUT) :: YDTSCO 
-TYPE(TCCO)      , INTENT(INOUT) :: YDTCCO 
-
 LOGICAL :: LLHVI,LLVINTWS
 INTEGER(KIND=JPIM) :: JGFL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -162,12 +151,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !--------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('INTDYNSL_MOD:SUINTDYNSL',0,ZHOOK_HANDLE)
 ASSOCIATE(NUMFLDS=>YGFL%NUMFLDS, YCOMP=>YGFL%YCOMP, &
- & NSLDIMK=>YDDYN%NSLDIMK)
+ & NSLDIMK=>YRDYN%NSLDIMK)
 !--------------------------------------------------------------------------
 
 ! Types TLSCAW and TRSCAW:
-CALL SUPTR_TLSCAW(YDTLSCAW)
-CALL SUPTR_TLSCAW(YDTLSCAWH)
+CALL SUPTR_TLSCAW(YYTLSCAW)
+CALL SUPTR_TLSCAW(YYTLSCAWH)
 LLHVI=.FALSE.
 DO JGFL=1,NUMFLDS
   IF(YCOMP(JGFL)%CSLINT == 'LAIHVT      ' .OR. &
@@ -177,18 +166,17 @@ DO JGFL=1,NUMFLDS
   ENDIF
 ENDDO
 LLVINTWS=LVSPLIP
-CALL SUPTR_TRSCAW(YDDYN,NSLDIMK,LLVINTWS,LLHVI,YDTRSCAW)
-CALL SUPTR_TRSCAW(YDDYN,NSLDIMK,.FALSE.,.FALSE.,YDTRSCAWH)
+CALL SUPTR_TRSCAW(NSLDIMK,LLVINTWS,LLHVI,YYTRSCAW)
+CALL SUPTR_TRSCAW(NSLDIMK,.FALSE.,.FALSE.,YYTRSCAWH)
 
 ! Types TSCO and TCCO:
-CALL SUPTR_TSCO(YDTSCO)
-CALL SUPTR_TCCO(YDTCCO)
+CALL SUPTR_TSCO(YYTSCO)
+CALL SUPTR_TCCO(YYTCCO)
 
 !--------------------------------------------------------------------------
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('INTDYNSL_MOD:SUINTDYNSL',1,ZHOOK_HANDLE)
 END SUBROUTINE SUINTDYNSL
-
 
 !      3.11  Set-up for types TLSCAW and TRSCAW.
 
@@ -200,7 +188,7 @@ SUBROUTINE SUPTR_TLSCAW(YD)
 ! YD       : contains pointers.
 !--------------------------------------------------------------------------
 
-TYPE(TLSCAW),    INTENT(OUT)   :: YD
+TYPE(TLSCAW),               INTENT(OUT)   :: YD
 
 !--------------------------------------------------------------------------
 
@@ -231,7 +219,7 @@ YD%NDIM=INCR-1
 IF (LHOOK) CALL DR_HOOK('INTDYNSL_MOD:SUPTR_TLSCAW',1,ZHOOK_HANDLE)
 END SUBROUTINE SUPTR_TLSCAW
 
-SUBROUTINE SUPTR_TRSCAW(YDDYN,KSLDIMK,LDVINTWS,LDHVI,YD)
+SUBROUTINE SUPTR_TRSCAW(KSLDIMK,LDVINTWS,LDHVI,YD)
 
 !--------------------------------------------------------------------------
 ! Sets-up pointers for TRSCAW structure
@@ -242,12 +230,10 @@ SUBROUTINE SUPTR_TRSCAW(YDDYN,KSLDIMK,LDVINTWS,LDHVI,YD)
 ! YD       : contains pointers.
 !--------------------------------------------------------------------------
 
-USE YOMDYN , ONLY : TDYN
-TYPE(TDYN)        , INTENT(INOUT) :: YDDYN
-INTEGER(KIND=JPIM), INTENT(IN)    :: KSLDIMK
-LOGICAL,            INTENT(IN)    :: LDVINTWS
-LOGICAL,            INTENT(IN)    :: LDHVI
-TYPE(TRSCAW),       INTENT(OUT)   :: YD
+INTEGER(KIND=JPIM),         INTENT(IN)    :: KSLDIMK
+LOGICAL,                    INTENT(IN)    :: LDVINTWS
+LOGICAL,                    INTENT(IN)    :: LDHVI
+TYPE(TRSCAW),               INTENT(OUT)   :: YD
 
 !--------------------------------------------------------------------------
 
@@ -273,7 +259,7 @@ DO JS=1,KSLDIMK
   YD%M_WCLOSLD(JS)=INCR
   INCR=INCR+6
 ENDDO
-IF (YDDYN%LSLHDHEAT) THEN
+IF (YRDYN%LSLHDHEAT) THEN
   YD%M_WCLOSLT=INCR
   INCR=INCR+6
 ELSE
@@ -283,7 +269,7 @@ DO JS=1,KSLDIMK
   YD%M_WCLASLD(JS)=INCR
   INCR=INCR+3
 ENDDO
-IF (YDDYN%LSLHDHEAT) THEN
+IF (YRDYN%LSLHDHEAT) THEN
   YD%M_WCLASLT=INCR
   INCR=INCR+3
 ELSE
@@ -291,7 +277,7 @@ ELSE
 ENDIF
 YD%M_WVINTWSLD=INCR
 INCR=INCR+3
-IF(YDDYN%LSLHDHEAT) THEN
+IF(YRDYN%LSLHDHEAT) THEN
   YD%M_WVINTWSLT=INCR
   INCR=INCR+3
 ELSE
@@ -341,7 +327,7 @@ SUBROUTINE SUPTR_TSCO(YD)
 ! YD       : contains pointers.
 !--------------------------------------------------------------------------
 
-TYPE(TSCO),  INTENT(OUT)   :: YD
+TYPE(TSCO),                  INTENT(OUT)   :: YD
 
 !--------------------------------------------------------------------------
 
@@ -369,7 +355,7 @@ SUBROUTINE SUPTR_TCCO(YD)
 ! YD       : contains pointers.
 !--------------------------------------------------------------------------
 
-TYPE(TCCO), INTENT(OUT)   :: YD
+TYPE(TCCO),                  INTENT(OUT)   :: YD
 
 !--------------------------------------------------------------------------
 

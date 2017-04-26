@@ -1,4 +1,4 @@
-SUBROUTINE SURES(YDRIP,KULOUT)
+SUBROUTINE SURES(KULOUT)
 
 !**** *SURES*   - Routine to initialize restart control
 
@@ -48,7 +48,7 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULNAM
 USE YOMCT0   , ONLY : LSMSSIG, LECMWF
 USE YOMMP0   , ONLY : MYPROC
-USE YOMRIP   , ONLY : TRIP
+USE YOMRIP   , ONLY : YRRIP
 USE YOMRES   , ONLY : JPNWST, NRESTS, N1RFS, N2RFS, NFRRES, &
  & NFLSTOP, NFLREST, LSDHM, LDELRES
 
@@ -56,7 +56,6 @@ USE YOMRES   , ONLY : JPNWST, NRESTS, N1RFS, N2RFS, NFRRES, &
 
 IMPLICIT NONE
 
-TYPE(TRIP)        ,INTENT(INOUT) :: YDRIP
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
 
 !     ------------------------------------------------------------------
@@ -73,7 +72,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      ----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SURES',0,ZHOOK_HANDLE)
-ASSOCIATE(TSTEP=>YDRIP%TSTEP)
+ASSOCIATE(TSTEP=>YRRIP%TSTEP)
 !      ----------------------------------------------------------------
 
 !*       1.    SET DEFAULT VALUES.

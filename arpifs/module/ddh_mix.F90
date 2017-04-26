@@ -144,9 +144,7 @@ CONTAINS
 ! LDDH=TRUE if field to be stored into ddh files
 
 
-SUBROUTINE ADD_FIELD_3D(YDLDDH,PMAT,CDNAME,CDFLUX,CDMOD,LDINST,LDDH,LDSLFD)
-USE YOMLDDH , ONLY : TLDDH
-TYPE(TLDDH)                   ,INTENT(INOUT):: YDLDDH
+SUBROUTINE ADD_FIELD_3D(PMAT,CDNAME,CDFLUX,CDMOD,LDINST,LDDH,LDSLFD)
 REAL(KIND=JPRB),DIMENSION(:,:),INTENT(IN) :: PMAT
 CHARACTER(LEN=*),INTENT(IN)::CDNAME
 CHARACTER(LEN=1),INTENT(IN):: CDFLUX
@@ -298,9 +296,7 @@ END SUBROUTINE ADD_FIELD_3D
 ! LDDH=TRUE if field to be stored into ddh files
 
 
-SUBROUTINE ADD_FIELD_2D(YDLDDH,PMAT,CDNAME,CDFLUX,CDMOD,LDINST,LDDH)
-USE YOMLDDH , ONLY : TLDDH
-TYPE(TLDDH)                 ,INTENT(INOUT):: YDLDDH
+SUBROUTINE ADD_FIELD_2D(PMAT,CDNAME,CDFLUX,CDMOD,LDINST,LDDH)
 REAL(KIND=JPRB),DIMENSION(:),INTENT(IN) :: PMAT
 CHARACTER(LEN=*),INTENT(IN)::CDNAME
 CHARACTER(LEN=1),INTENT(IN):: CDFLUX
@@ -533,14 +529,12 @@ END SUBROUTINE SUDDHFLEX
 !====================================================================
 !====================================================================
 
-SUBROUTINE NEW_ADD_FIELD_3D(YDMDDH,PVAL,CDNAME,YDDDH,CDTYPE)
+SUBROUTINE NEW_ADD_FIELD_3D(PVAL,CDNAME,YDDDH,CDTYPE)
 
   ! routine to add a single field to the DDH superstructure
 
-USE YOMMDDH , ONLY : TMDDH
   IMPLICIT NONE
 
- TYPE(TMDDH)      ,INTENT(INOUT) :: YDMDDH
   REAL(KIND=JPRB), INTENT(IN)    :: PVAL(:,:)          ! numerical values
   CHARACTER(LEN=*), INTENT(IN)   :: CDNAME             ! name of the field
   TYPE(TYP_DDH), INTENT(INOUT)   :: YDDDH              ! DDH superstructure
@@ -578,7 +572,7 @@ USE YOMMDDH , ONLY : TMDDH
   ! set numerical data (average)
   YLFIELD%RVAL(:,:)=0.
   DO JROF=YDDDH%KST,YDDDH%KEND
-    YLFIELD%RVAL(1:SIZE(PVAL,2),YDDDH%NDDHI(JROF))=YLFIELD%RVAL(1:SIZE(PVAL,2),YDDDH%NDDHI(JROF))&
+    YLFIELD%RVAL(1:SIZE(PVAL,2),YDDDH%NDDHI(JROF))=YLFIELD%RVAL(1:SIZE(PVAL,2),YDDDH%NDDHI(JROF)) &
      & +PVAL(JROF,:)*YDDDH%WEIGHT(JROF)
   ENDDO
 
@@ -599,14 +593,12 @@ END SUBROUTINE NEW_ADD_FIELD_3D
 
 !====================================================================
 
-SUBROUTINE NEW_ADD_FIELD_2D(YDMDDH,PVAL,CDNAME,YDDDH,CDTYPE)
+SUBROUTINE NEW_ADD_FIELD_2D(PVAL,CDNAME,YDDDH,CDTYPE)
 
   ! routine to add a single field to the DDH superstructure
 
-USE YOMMDDH , ONLY : TMDDH
   IMPLICIT NONE
 
- TYPE(TMDDH)      ,INTENT(INOUT) :: YDMDDH
   REAL(KIND=JPRB), INTENT(IN)    :: PVAL(:)            ! numerical values
   CHARACTER(LEN=*), INTENT(IN)   :: CDNAME             ! name of the field
   TYPE(TYP_DDH), INTENT(INOUT)   :: YDDDH              ! DDH superstructure
@@ -643,7 +635,7 @@ USE YOMMDDH , ONLY : TMDDH
   ! set numerical data (average)
   YLFIELD%RVAL(:)=0.
   DO JROF=YDDDH%KST,YDDDH%KEND
-    YLFIELD%RVAL(YDDDH%NDDHI(JROF))=YLFIELD%RVAL(YDDDH%NDDHI(JROF))&
+    YLFIELD%RVAL(YDDDH%NDDHI(JROF))=YLFIELD%RVAL(YDDDH%NDDHI(JROF)) &
      & +PVAL(JROF)*YDDDH%WEIGHT(JROF)
   ENDDO
 
@@ -663,14 +655,12 @@ END SUBROUTINE NEW_ADD_FIELD_2D
 
 !====================================================================
 
-SUBROUTINE SETDDH(YDMDDH,YDDDH,KST,KEND,KPROMA,KLEV,PXW,KDDHI,PAUX3D,PAUX2D)
+SUBROUTINE SETDDH(YDDDH,KST,KEND,KPROMA,KLEV,PXW,KDDHI,PAUX3D, PAUX2D)
 
   ! initialize the DDH superstructure
 
-USE YOMMDDH , ONLY : TMDDH
   IMPLICIT NONE
 
- TYPE(TMDDH)    ,INTENT(INOUT)    :: YDMDDH
   TYPE(TYP_DDH), INTENT(INOUT)    :: YDDDH       ! DDH superstructure
   INTEGER(KIND=JPIM), INTENT(IN)  :: KST         ! index of first point in this NPROMA block
   INTEGER(KIND=JPIM), INTENT(IN)  :: KEND        ! index of first point in this NPROMA block
@@ -722,16 +712,12 @@ END SUBROUTINE SETDDH
 
 !====================================================================
 
-SUBROUTINE CLEANDDH(YDMDDH,YDTDDH,YDDDH,KSTG)
+SUBROUTINE CLEANDDH(YDDDH,KSTG)
 
   ! clean the DDH superstructure
 
-USE YOMMDDH , ONLY : TMDDH
-USE YOMTDDH , ONLY : TTDDH
   IMPLICIT NONE
 
- TYPE(TMDDH)    ,INTENT(INOUT) :: YDMDDH
- TYPE(TTDDH)    ,INTENT(INOUT) :: YDTDDH
   TYPE(TYP_DDH), INTENT(INOUT) :: YDDDH      ! DDH superstructure
   INTEGER(KIND=JPIM), INTENT(IN) :: KSTG     ! global index of first point
   INTEGER(KIND=JPIM)           :: JFLD, ITHREAD
@@ -780,17 +766,13 @@ END SUBROUTINE CLEANDDH
 
 !====================================================================
 
-SUBROUTINE STOREDDH(YDMDDH,YDTDDH,YDDDH)
+SUBROUTINE STOREDDH(YDDDH)
 
   ! store the constant features of the DDH superstructure in global variables
   ! WARNING: this routine should not be called inside an OpenMP parallel region!
 
-USE YOMMDDH , ONLY : TMDDH
-USE YOMTDDH , ONLY : TTDDH
   IMPLICIT NONE
 
- TYPE(TMDDH)    ,INTENT(INOUT) :: YDMDDH
- TYPE(TTDDH)    ,INTENT(INOUT) :: YDTDDH
   TYPE(TYP_DDH), INTENT(INOUT) :: YDDDH      ! DDH superstructure
   INTEGER(KIND=JPIM)           :: JFLD, IPLST, IPLEND
 

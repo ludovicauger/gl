@@ -1,6 +1,6 @@
 !OPTIONS XOPT(NOEVAL)
 SUBROUTINE HLRAD(                                                      &
-     &   YDPHY,YDPHY3,KSTEP,    KLON,    KLEV,   KIDIA,  KFDIA, PVETAF,  PVETAH,    &
+     &   KSTEP,    KLON,    KLEV,   KIDIA,  KFDIA, PVETAF,  PVETAH,    &
      &  PGELAM,   PGEMU,    PALB,   PEMIS,    PTS,     PT,      PQ,    &
      &     PQL,     PQI,  PAPRSF,   PAPRS,   PLSM,  PDELP,      PA,    &
      &    PMU0, PFRTHDS, PFRSOFS, PFRSODS,  PFRTH,  PFRSO,  PTENDT     &
@@ -119,9 +119,9 @@ SUBROUTINE HLRAD(                                                      &
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMPHY    ,ONLY : TPHY
+USE YOMPHY    ,ONLY : YRPHY
 ! Solar radiative flux on top of the atmosphere
-USE YOMPHY3   ,ONLY : TPHY3
+USE YOMPHY3   ,ONLY : YRPHY3
 
 USE YHLRAD    ,ONLY : COSMIN
 
@@ -130,8 +130,6 @@ IMPLICIT NONE
 
 ! INPUT/OUTPUT PARAMETERS
 
-TYPE(TPHY)        ,INTENT(INOUT) :: YDPHY
-TYPE(TPHY3)       ,INTENT(INOUT) :: YDPHY3
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
@@ -194,31 +192,32 @@ INTEGER(KIND=JPIM) :: JL,JK
 #include "hlradia.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('HLRAD',0,ZHOOK_HANDLE)
-ASSOCIATE(RII0=>YDPHY3%RII0, &
- & LCONDWT=>YDPHY%LCONDWT)
+ASSOCIATE(RII0=>YRPHY3%RII0, &
+ & LCONDWT=>YRPHY%LCONDWT)
+
 ! Prepare cloud liquid, cloud ice and total cloud
 ! cover information for the radiation scheme.
 ! -----------------------------------------------
 IF( KSTEP <= 2 ) THEN
 
-  CALL HLCLDIAG( KLON   , KLEV   , KIDIA  , KFDIA, PT,&
-       &         PQ     , ZCW    , PAPRSF , PDELP, PVETAF,&
-       &         .FALSE., .FALSE., .FALSE.,&
+  CALL HLCLDIAG( KLON   , KLEV   , KIDIA  , KFDIA, PT,     &
+       &         PQ     , ZCW    , PAPRSF , PDELP, PVETAF, &
+       &         .FALSE., .FALSE., .FALSE.,                &
 !   -- IN-/OUTPUT --
-       &         ZTOTCOV, ZCICE  ,&
+       &         ztotcov, zcice  ,                         &
 !      -- OUTPUT -- 
-       &         ZCLQ)
+       &         zclq)
 
 ELSE
 
   IF (.NOT.LCONDWT) THEN
-    CALL HLCLDIAG( KLON   , KLEV   , KIDIA  , KFDIA, PT,&
-     &             PQ     , ZCW    , PAPRSF , PDELP, PVETAF,&
-     &             LCONDWT, LCONDWT, LCONDWT,&
+    CALL HLCLDIAG( KLON   , KLEV   , KIDIA  , KFDIA, PT,     &
+     &             PQ     , ZCW    , PAPRSF , PDELP, PVETAF, &
+     &             LCONDWT, LCONDWT, LCONDWT,                &
 !   -- IN-/OUTPUT --
-     &             ZTOTCOV, ZCICE  ,&
+     &             ztotcov, zcice  ,                         &
 !    -- OUTPUT -- 
-     &             ZCLQ)
+     &             zclq)
   ELSE
     DO JK=1,KLEV
       DO JL=KIDIA,KFDIA
@@ -259,17 +258,17 @@ ENDDO
 
 ! Call subroutine HLRADIA
 
-CALL HLRADIA(  KLON    , KLEV    , KIDIA   , KFDIA  , PVETAF  ,&
-     &         PVETAH  , RII0    , PMU0    , PALB   , PEMIS   ,&
-     &         PLSM    , PTS     , PT      , PQ     , ZCLQ    ,&
-     &         ZCICE   , PAPRSF  , PAPRS   , PDELP  , ZTOTCOV ,&
-     &         LLSTAT  , ZSALBCOR,&
+CALL HLRADIA(  KLON    , KLEV    , KIDIA   , KFDIA  , PVETAF  ,  &
+     &         PVETAH  , RII0    , PMU0    , PALB   , PEMIS   ,  &
+     &         PLSM    , PTS     , PT      , PQ     , ZCLQ    ,  &
+     &         ZCICE   , PAPRSF  , PAPRS   , PDELP  , ZTOTCOV ,  &
+     &         LLSTAT  , ZSALBCOR,                               &
 !    -- INPUT/OUTPUT --
-     &         ZSTRAD  , ZSTDRAD , ZSTCLO  , ZSTDCLO, PFRTHDS ,&
+     &         zstrad  , zstdrad , zstclo  , zstdclo, PFRTHDS ,  &
 !    -- OUTPUT --
-     &         PFRSOFS ,&
-     &         PFRSODS , ZSLWNET , ZSSWNET , ZTSWDN , ZTLWNET ,&
-     &         ZTSWNET , PFRTH   , PFRSO   , ZDTDT )
+     &         PFRSOFS ,                                         &
+     &         PFRSODS , zslwnet , zsswnet , ztswdn , ztlwnet ,  &
+     &         ztswnet , PFRTH   , PFRSO   , zdtdt )
 
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('HLRAD',1,ZHOOK_HANDLE)

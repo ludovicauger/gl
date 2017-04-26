@@ -40,7 +40,6 @@ SUBROUTINE FPTSA_DIR(KRESOL,PSCA,PVOR,PDIV,PUMEAN,PVMEAN,PSPBFP,PUMEANFP,PVMEANF
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        R. El Khatib  20-Apr-2007 Optimisation.
 !        R. El Khatib 03-Aug-2012 Data arrays in arguments + fpuv2kp (from spos)
-!        R. El Khatib 22-Dec-2016 Optimisation
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -61,7 +60,7 @@ REAL(KIND=JPRB)   ,OPTIONAL,INTENT(OUT)    :: PUMEANFP(:)
 REAL(KIND=JPRB)   ,OPTIONAL,INTENT(OUT)    :: PVMEANFP(:) 
 
 INTEGER(KIND=JPIM) :: J, JF, INC, JLEV, IJ, JS, ISPEC2, IFPSCA ,IFPVEC ,IFPUVMN, IFPSPB
-INTEGER(KIND=JPIM) :: IFLD(SIZE(PSPBFP,1)), IARR(SIZE(PSPBFP,1))
+INTEGER(KIND=JPIM), ALLOCATABLE :: IFLD(:), IARR(:)
 
 INTEGER(KIND=JPIM) :: IVOR     ! last pointer of vorticity fields in PVOR
 INTEGER(KIND=JPIM) :: IDIV     ! last pointer of divergence fields in PDIV
@@ -127,6 +126,7 @@ IF (ISPEC2 > 0) THEN
   ENDIF
 ENDIF
 
+ALLOCATE(IFLD(IFPSPB),IARR(IFPSPB))
 
 !      3. Set fields correspondences
 
@@ -205,20 +205,49 @@ ENDIF
 
 !      4. Fill spectral post-processing arrays
 
-!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(J,JS)
-DO JS=1,ISPEC2
-!DIR$ NOINTERCHANGE
+!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JF,J,JS) COLLAPSE(2)
+DO JF=1,IFPSCA
   DO J=1,IFPSPB
     IF (IARR(J)==0) THEN
-      PSPBFP(J,JS)=PSCA(IFLD(J),JS)
-    ELSEIF (IARR(J)==1) THEN
-      PSPBFP(J,JS)=PVOR(IFLD(J),JS)
-    ELSEIF (IARR(J)==-1) THEN
-      PSPBFP(J,JS)=PDIV(IFLD(J),JS)
+      IF (JF==IFLD(J)) THEN
+        DO JS=1,ISPEC2
+          PSPBFP(J,JS)=PSCA(JF,JS)
+        ENDDO
+      ENDIF
     ENDIF 
   ENDDO
 ENDDO
 !$OMP END PARALLEL DO
+
+!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JF,J,JS) COLLAPSE(2)
+DO JF=1,IFPVEC
+  DO J=1,IFPSPB
+    IF (IARR(J)==1) THEN
+      IF (JF==IFLD(J)) THEN
+        DO JS=1,ISPEC2
+          PSPBFP(J,JS)=PVOR(JF,JS)
+        ENDDO
+      ENDIF
+    ENDIF
+  ENDDO
+ENDDO
+!$OMP END PARALLEL DO
+
+!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JF,J,JS) COLLAPSE(2)
+DO JF=1,IFPVEC
+  DO J=1,IFPSPB
+    IF (IARR(J)==-1) THEN
+      IF (JF==IFLD(J)) THEN
+        DO JS=1,ISPEC2
+          PSPBFP(J,JS)=PDIV(JF,JS)
+        ENDDO
+      ENDIF
+    ENDIF
+  ENDDO
+ENDDO
+!$OMP END PARALLEL DO
+
+DEALLOCATE(IFLD,IARR)
 
 !      5. Change U & V to khi & Psi
 

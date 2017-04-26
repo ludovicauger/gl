@@ -1,5 +1,5 @@
 SUBROUTINE CUCTRACERTL &
- & ( YDECUMF2,KIDIA,    KFDIA,    KLON,    KLEV,  KTRAC,&
+ & ( KIDIA,    KFDIA,    KLON,    KLEV,  KTRAC,&
  & KCTOP,    KDTOP,&
  & LDCUM,    LDDRAF,   PTSPHY,&
  & PAPH5,    PMFU5,    PMFD5,&
@@ -100,11 +100,10 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG
-USE YOECUMF2 , ONLY : TECUMF2
+USE YOECUMF2 , ONLY : YRECUMF2
 
 IMPLICIT NONE
 
-TYPE(TECUMF2)     ,INTENT(INOUT) :: YDECUMF2
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTRAC 
@@ -156,7 +155,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CUCTRACERTL',0,ZHOOK_HANDLE)
-ASSOCIATE(RMFCMIN2=>YDECUMF2%RMFCMIN2, RMFSOLCT2=>YDECUMF2%RMFSOLCT2)
+ASSOCIATE(RMFCMIN2=>YRECUMF2%RMFCMIN2, RMFSOLCT2=>YRECUMF2%RMFSOLCT2)
+
 ZRMFSOLCT=RMFSOLCT2
 ZRMFCMIN=RMFCMIN2
 
@@ -240,14 +240,14 @@ DO JN=1,KTRAC
           ENDIF
 
           IF ( JK>=KCTOP(JL) )  THEN
-             ZCU5(JL,JK,JN)=( PMFU5(JL,IK)*ZCU5(JL,IK,JN)+ZERATE5*PCEN5(JL,JK,JN)&
+             ZCU5(JL,JK,JN)=( PMFU5(JL,IK)*ZCU5(JL,IK,JN)+ZERATE5*PCEN5(JL,JK,JN) &
                    &       - (PUDRATE5(JL,JK)+PDMFUP5(JL,JK)*PSCAV5(JN))*ZCU5(JL,IK,JN) )*ZMFA5
 
-             ZCU(JL,JK,JN)= ZMFA*( PMFU5(JL,IK)*ZCU5(JL,IK,JN)+ZERATE5*PCEN5(JL,JK,JN)&
-                   &      - (PUDRATE5(JL,JK)+PDMFUP5(JL,JK)*PSCAV5(JN))*ZCU5(JL,IK,JN) )&
-                   &      + ( PMFU(JL,IK)*ZCU5(JL,IK,JN)&
-                   &      +  (PMFU5(JL,IK)-PUDRATE5(JL,JK))*ZCU(JL,IK,JN)&
-                   &      +  ZERATE*PCEN5(JL,JK,JN) + ZERATE5*PCEN(JL,JK,JN)&
+             ZCU(JL,JK,JN)= ZMFA*( PMFU5(JL,IK)*ZCU5(JL,IK,JN)+ZERATE5*PCEN5(JL,JK,JN) &
+                   &      - (PUDRATE5(JL,JK)+PDMFUP5(JL,JK)*PSCAV5(JN))*ZCU5(JL,IK,JN) ) & 
+                   &      + ( PMFU(JL,IK)*ZCU5(JL,IK,JN) &
+                   &      +  (PMFU5(JL,IK)-PUDRATE5(JL,JK))*ZCU(JL,IK,JN) &
+                   &      +  ZERATE*PCEN5(JL,JK,JN) + ZERATE5*PCEN(JL,JK,JN) &
                    &      -  (PUDRATE(JL,JK)+PDMFUP(JL,JK)*PSCAV5(JN))*ZCU5(JL,IK,JN) )*ZMFA5
           ENDIF
         ENDIF
@@ -277,13 +277,13 @@ DO JN=1,KTRAC
            ELSE
              ZMFA=0._JPRB
            ENDIF
-           ZCD5(JL,JK,JN)=( PMFD5(JL,IK)*ZCD5(JL,IK,JN)-ZERATE5*PCEN5(JL,IK,JN)&
+           ZCD5(JL,JK,JN)=( PMFD5(JL,IK)*ZCD5(JL,IK,JN)-ZERATE5*PCEN5(JL,IK,JN) &
                        & + (PDDRATE5(JL,JK)+PDMFDP5(JL,JK)*PSCAV5(JN))*ZCD5(JL,IK,JN) )*ZMFA5 
-           ZCD (JL,JK,JN)= ZMFA*( PMFD5(JL,IK)*ZCD5(JL,IK,JN)-ZERATE5*PCEN5(JL,IK,JN)&
-                  &      + (PDDRATE5(JL,JK)+PDMFDP5(JL,JK)*PSCAV5(JN))*ZCD5(JL,IK,JN) )&
-                  &      + ( PMFD (JL,IK)*ZCD5(JL,IK,JN)&
-                  &      +  (PMFD5(JL,IK)+PDDRATE5(JL,JK))*ZCD (JL,IK,JN)&
-                  &      -  ZERATE *PCEN5(JL,IK,JN) - ZERATE5*PCEN (JL,IK,JN)&
+           ZCD (JL,JK,JN)= ZMFA*( PMFD5(JL,IK)*ZCD5(JL,IK,JN)-ZERATE5*PCEN5(JL,IK,JN) &
+                  &      + (PDDRATE5(JL,JK)+PDMFDP5(JL,JK)*PSCAV5(JN))*ZCD5(JL,IK,JN) ) & 
+                  &      + ( PMFD (JL,IK)*ZCD5(JL,IK,JN) &
+                  &      +  (PMFD5(JL,IK)+PDDRATE5(JL,JK))*ZCD (JL,IK,JN) &
+                  &      -  ZERATE *PCEN5(JL,IK,JN) - ZERATE5*PCEN (JL,IK,JN) &
                   &      +  (PDDRATE(JL,JK)+PDMFDP(JL,JK)*PSCAV5(JN))*ZCD5(JL,IK,JN) )*ZMFA5
          ENDIF
        ENDDO
@@ -306,11 +306,11 @@ DO JN=1,KTRAC
         ZFACT=(PMFU5(JL,JK)+PMFD5(JL,JK))*PCEN5(JL,IK,JN)-PMFU5(JL,JK)*ZCU5(JL,JK,JN)&
                     &+PCEN5(JL,JK,JN)/(PTSPHY*ZDP5(JL,JK)) 
         ZCD5(JL,JK,JN)=ZFACT*ZMFA5
-        ZCD(JL,JK,JN)=ZMFA*ZFACT + (&
-          & (PMFU(JL,JK)+PMFD(JL,JK))*PCEN5(JL,IK,JN)&
+        ZCD(JL,JK,JN)=ZMFA*ZFACT + ( &
+          & (PMFU(JL,JK)+PMFD(JL,JK))*PCEN5(JL,IK,JN) &
           & +(PMFU5(JL,JK)+PMFD5(JL,JK))*PCEN(JL,IK,JN)&
           & -PMFU(JL,JK)*ZCU5(JL,JK,JN)-PMFU5(JL,JK)*ZCU(JL,JK,JN)&
-          & +PCEN(JL,JK,JN)/(PTSPHY*ZDP5(JL,JK))-PCEN5(JL,JK,JN)*ZDP(JL,JK)&
+          & +PCEN(JL,JK,JN)/(PTSPHY*ZDP5(JL,JK))-PCEN5(JL,JK,JN)*ZDP(JL,JK) &
           & /(PTSPHY*ZDP5(JL,JK)*ZDP5(JL,JK)) )*ZMFA5
      ENDIF
     ENDIF
@@ -337,8 +337,8 @@ ZMFC5(:,:,:)=0._JPRB
 
           ZMFC5(JL,JK,JN)=PMFU5(JL,JK)*ZCU5(JL,JK,JN)+PMFD5(JL,JK)*ZCD5(JL,JK,JN)&
                        & -ZIMP*ZMFA5*ZCEN5(JL,IK,JN) 
-          ZMFC(JL,JK,JN)=PMFU (JL,JK)*ZCU5(JL,JK,JN)+PMFU5(JL,JK)*ZCU (JL,JK,JN)&
-                      & +PMFD (JL,JK)*ZCD5(JL,JK,JN)+PMFD5(JL,JK)*ZCD (JL,JK,JN)&
+          ZMFC(JL,JK,JN)=PMFU (JL,JK)*ZCU5(JL,JK,JN)+PMFU5(JL,JK)*ZCU (JL,JK,JN) &
+                      & +PMFD (JL,JK)*ZCD5(JL,JK,JN)+PMFD5(JL,JK)*ZCD (JL,JK,JN) &
                       & -ZIMP*(ZMFA5*ZCEN(JL,IK,JN)+ZMFA*ZCEN5(JL,IK,JN)) 
 
         ENDIF
@@ -355,7 +355,7 @@ ZMFC5(:,:,:)=0._JPRB
        DO JL=KIDIA,KFDIA
          IF(LLCUMASK(JL,JK)) THEN
             ZTENC5(JL,JK,JN)=ZDP5(JL,JK)*(ZMFC5(JL,IK,JN)-ZMFC5(JL,JK,JN))
-            ZTENC (JL,JK,JN)=ZDP (JL,JK)*(ZMFC5(JL,IK,JN)-ZMFC5(JL,JK,JN))&
+            ZTENC (JL,JK,JN)=ZDP (JL,JK)*(ZMFC5(JL,IK,JN)-ZMFC5(JL,JK,JN)) &
                           & +ZDP5(JL,JK)*(ZMFC (JL,IK,JN)-ZMFC (JL,JK,JN))
          !  ZTENC5(JL,JK,JN)=ZTENC5(JL,JK,JN)-PSCAV5(JN)*ZDP5(JL,JK)*PDMFUP5(JL,JK)*ZCU5(JL,JK,JN)
          !  ZTENC (JL,JK,JN)=ZTENC (JL,JK,JN)-PSCAV5(JN)*(&
@@ -370,7 +370,7 @@ ZMFC5(:,:,:)=0._JPRB
        DO JL=KIDIA,KFDIA
          IF(LDCUM(JL)) THEN
             ZTENC5(JL,JK,JN)=-ZDP5(JL,JK)*ZMFC5(JL,JK,JN)
-            ZTENC (JL,JK,JN)=-ZDP5(JL,JK)*ZMFC (JL,JK,JN)&
+            ZTENC (JL,JK,JN)=-ZDP5(JL,JK)*ZMFC (JL,JK,JN) &
                            & -ZDP (JL,JK)*ZMFC5(JL,JK,JN)
          !  ZTENC5(JL,JK,JN)=ZTENC5(JL,JK,JN)-PSCAV5(JN)*ZDP5(JL,JK)*PDMFUP5(JL,JK)*ZCU5(JL,JK,JN)
          !  ZTENC (JL,JK,JN)=ZTENC (JL,JK,JN)-PSCAV5(JN)*(&
@@ -435,7 +435,7 @@ ZMFC5(:,:,:)=0._JPRB
            ZZP =ZRMFSOLCT*ZDP (JL,JK)*PTSPHY
 
            ZMFC5(JL,JK,JN)=-ZZP5*(PMFU5(JL,JK)+PMFD5(JL,JK))
-           ZMFC (JL,JK,JN)=-ZZP *(PMFU5(JL,JK)+PMFD5(JL,JK))&
+           ZMFC (JL,JK,JN)=-ZZP *(PMFU5(JL,JK)+PMFD5(JL,JK)) &
                         &  -ZZP5*(PMFU (JL,JK)+PMFD (JL,JK)) 
 
            ZTENC5(JL,JK,JN) = ZTENC5(JL,JK,JN)*PTSPHY+PCEN5(JL,JK,JN)
@@ -445,7 +445,7 @@ ZMFC5(:,:,:)=0._JPRB
 
            IF(JK<KLEV) THEN
              ZB5(JL,JK)=1._JPRB+ZZP5*(PMFU5(JL,IK)+PMFD5(JL,IK))
-             ZB(JL,JK)=ZZP5*(PMFU (JL,IK)+PMFD (JL,IK))&
+             ZB(JL,JK)=ZZP5*(PMFU (JL,IK)+PMFD (JL,IK)) &
                     & +ZZP *(PMFU5(JL,IK)+PMFD5(JL,IK))
            ELSE
              ZB5(JL,JK)=1._JPRB
@@ -456,9 +456,9 @@ ZMFC5(:,:,:)=0._JPRB
     ENDDO
  
     CALL CUBIDIAGTL&
-       &( KIDIA, KFDIA, KLON, KLEV,&
-       &KCTOP, LLCUMBAS,&
-       &ZMFC5(:,:,JN),  ZB5,   ZTENC5(:,:,JN),   ZR15,&
+       &( KIDIA, KFDIA, KLON, KLEV, &
+       &  KCTOP, LLCUMBAS, &
+       &  ZMFC5(:,:,JN),  ZB5,   ZTENC5(:,:,JN),   ZR15, &
        &  ZMFC (:,:,JN),  ZB ,   ZTENC (:,:,JN),   ZR1  )
  
      ! Compute tendencies

@@ -1,4 +1,4 @@
-SUBROUTINE SUPHY(YDGEOMETRY,YDMODEL,KULOUT)
+SUBROUTINE SUPHY(YDGEOMETRY,KULOUT)
 
 !**** *SUPHY*   - Calls physic specific set-up routines
 
@@ -44,17 +44,14 @@ SUBROUTINE SUPHY(YDGEOMETRY,YDMODEL,KULOUT)
 !      B.Sass        01-June-2006 (call setup for HIRLAM physics)
 !     ------------------------------------------------------------------
 
-USE TYPE_MODEL   , ONLY : MODEL
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LR2D
 
-
 IMPLICIT NONE
 
 TYPE(GEOMETRY), INTENT(INOUT)    :: YDGEOMETRY
-TYPE(MODEL)    ,INTENT(INOUT)    :: YDMODEL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -74,13 +71,13 @@ IF (LHOOK) CALL DR_HOOK('SUPHY',0,ZHOOK_HANDLE)
 !*       1.1   Meteo-France Physics
 !              --------------------
 
-CALL SUPHMF(YDGEOMETRY,YDMODEL%YRML_DIAG%YRLDDH,YDMODEL%YRML_PHY_EC%YREPHY,YDMODEL%YRML_GCONF,YDMODEL%YRML_PHY_MF,KULOUT)
+CALL SUPHMF(YDGEOMETRY,KULOUT)
 
 !*       1.2   ECMWF Physics
 !              -------------
 
 IF (.NOT.LR2D) THEN
-  CALL SUPHEC(YDGEOMETRY,YDMODEL,KULOUT)
+  CALL SUPHEC(YDGEOMETRY,KULOUT)
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -88,7 +85,7 @@ ENDIF
 !*       3.    Initialize "model to satellite" RTTOV parameters.
 !              ------------------------------------------------
 
-CALL SUMTS(YDMODEL%YRML_GCONF)
+CALL SUMTS
 
 !     ------------------------------------------------------------------
 

@@ -17,7 +17,7 @@ SAVE
 
 PRIVATE
 PUBLIC SL_STRUCT, DEALLO_SL_STRUCT, UNUSED_HALO_STATS, SLHALO_DEBUG, &
-       & YRSL, YRAD, YRFP, YRRI, YRRO, &
+       & YRSL, YRAD, YROB, YROA, YRFP, YRRI, YRRO, YRPI, YRPO, &
        & JPDUP
 
 TYPE SL_STRUCT
@@ -29,70 +29,72 @@ TYPE SL_STRUCT
   !             'OA': Observation (adjoint)
   !             'RI': Radiation input
   !             'RO': Radiation output
+  !             'PI': Physics input
+  !             'PO': Physics output
   CHARACTER(LEN=2) :: CVER='XX'
 
   ! NSLGROUP: flag to allow different coding
   INTEGER(KIND=JPIM) :: NSLGROUP=0
 
   ! NSLSTA: interpolation buffer start position of grid columns.
-  INTEGER(KIND=JPIM),ALLOCATABLE :: NSLSTA(:)   
+  INTEGER(KIND=JPIM),POINTER :: NSLSTA(:)     => NULL()
 
   ! NSLONL: interpolation buffer number of grid column on latitudes.
-  INTEGER(KIND=JPIM),ALLOCATABLE :: NSLONL(:)   
+  INTEGER(KIND=JPIM),POINTER :: NSLONL(:)     => NULL()
 
   ! NSLOFF: interpolation buffer offset to start of each row in.
-  INTEGER(KIND=JPIM),ALLOCATABLE :: NSLOFF(:)   
+  INTEGER(KIND=JPIM),POINTER :: NSLOFF(:)     => NULL()
 
   ! NSLPTSWEST: number of grid points on western side of core points
   !             only for LCOMPLAT=F
-  INTEGER(KIND=JPIM),ALLOCATABLE :: NSLPTSWEST(:)   
+  INTEGER(KIND=JPIM),POINTER :: NSLPTSWEST(:)     => NULL()
 
   ! NSLPTSEAST: number of grid points on esatern side of core points
   !             only for LCOMPLAT=F
-  INTEGER(KIND=JPIM),ALLOCATABLE :: NSLPTSEAST(:)   
+  INTEGER(KIND=JPIM),POINTER :: NSLPTSEAST(:)     => NULL()
 
   ! NSLEXT: pointer that makes sure addressing of points in the east-west
   !         extension zone is correct. It also handles the half latitude 
   !         shift of extension latitudes at the poles.
-  INTEGER(KIND=JPIM),ALLOCATABLE :: NSLEXT(:,:) 
+  INTEGER(KIND=JPIM),POINTER :: NSLEXT(:,:)   => NULL()
 
   ! LSLWHOLELAT: records whether complete latitude is present
-  LOGICAL,ALLOCATABLE :: LCOMPLAT(:) 
+  LOGICAL,POINTER :: LCOMPLAT(:)   => NULL()
 
   ! NLATGLO: global latitude
-  INTEGER(KIND=JPIM),ALLOCATABLE :: NLATGLO(:) 
+  INTEGER(KIND=JPIM),POINTER :: NLATGLO(:)   => NULL()
 
   ! DIST1GP: distance in kilometres of one grid point
-  REAL(KIND=JPRB),ALLOCATABLE :: DIST1GP(:) 
+  REAL(KIND=JPRB),POINTER :: DIST1GP(:)   => NULL()
 
   ! NSLSENDPOS: the addresses within the interpolation buffer of point
   !             sent from this PE (computed only if NPROC>1).
-  INTEGER(KIND=JPIM),ALLOCATABLE :: NSLSENDPOS(:)
+  INTEGER(KIND=JPIM),POINTER :: NSLSENDPOS(:) => NULL()
 
   ! NSLRECVPOS: the addresses within the interpolation buffer of point
   !             received on this PE (computed only if NPROC>1).
-  INTEGER(KIND=JPIM),ALLOCATABLE :: NSLRECVPOS(:)
+  INTEGER(KIND=JPIM),POINTER :: NSLRECVPOS(:) => NULL()
 
-  ! NSLSENDPTR: allocatable to the first point for each of the PE's that has
+  ! NSLSENDPTR: pointer to the first point for each of the PE's that has
   !             to receive interpolation halo-data from this.
   !             Used for addressing NSLSENDPOS(). 
   !             Computed only if NPROC > 1.
-  INTEGER(KIND=JPIM),ALLOCATABLE :: NSLSENDPTR(:)
+  INTEGER(KIND=JPIM),POINTER :: NSLSENDPTR(:) => NULL()
 
   ! NSLRECVPTR: pointer to the first point for each of the PE's that are
   !             sending interpolation halo-data to this PE.
   !             Used for addressing NSLRECVPOS(). 
   !             Computed only if NPROC > 1.
-  INTEGER(KIND=JPIM),ALLOCATABLE :: NSLRECVPTR(:)
+  INTEGER(KIND=JPIM),POINTER :: NSLRECVPTR(:) => NULL()
 
 
   ! NSLCOMM: list of the processors this processor has to communicate
   !          with (computed only if NPROC>1).
-  INTEGER(KIND=JPIM),ALLOCATABLE :: NSLCOMM(:)  
+  INTEGER(KIND=JPIM),POINTER :: NSLCOMM(:)    => NULL()
 
   ! LSLCOMM: flag indicating whether this processor needs to communicate 
   !          with a specific processor
-  LOGICAL           ,ALLOCATABLE :: LSLCOMM(:,:)
+  LOGICAL           ,POINTER :: LSLCOMM(:,:)  => NULL()
 
   ! NASLB1: local inner dimension of interpolation buffer.
   INTEGER(KIND=JPIM) :: NASLB1=0
@@ -123,12 +125,12 @@ TYPE SL_STRUCT
   REAL(KIND=JPRB) :: DISTUNUSEDHALO = 999999.0_JPRB
 
   ! MASKS for on-demand SL comms
-  INTEGER(KIND=JPIM),ALLOCATABLE :: MASK_SL1(:)   
-  INTEGER(KIND=JPIM),ALLOCATABLE :: MASK_SL2(:)   
-  INTEGER(KIND=JPIM),ALLOCATABLE :: MASK_SL2T(:,:)
+  INTEGER(KIND=JPIM),POINTER :: MASK_SL1(:)     => NULL()
+  INTEGER(KIND=JPIM),POINTER :: MASK_SL2(:)     => NULL()
+  INTEGER(KIND=JPIM),POINTER :: MASK_SL2T(:,:)  => NULL()
 
   ! MASK for SL debugging (LSLDEBUG=T)
-  INTEGER(KIND=JPIM),ALLOCATABLE :: MASK_SLD(:)   
+  INTEGER(KIND=JPIM),POINTER :: MASK_SLD(:)     => NULL()
 
   ! NSLPROCS: number of processors to communicate with.
   INTEGER(KIND=JPIM) :: NSLPROCS=0
@@ -152,18 +154,18 @@ TYPE SL_STRUCT
   INTEGER(KIND=JPIM) :: NSLWIDE=0
 
   ! NMAP: temporary data structure only for SL adjoint reproducibility
-  INTEGER(KIND=JPIM),ALLOCATABLE :: NSLMAP(:,:)     
+  INTEGER(KIND=JPIM),POINTER :: NSLMAP(:,:)       => NULL()
 
   ! NSLCORE: pointer to this processors core region points within the
   !          interpolation buffer.
-  INTEGER(KIND=JPIM),ALLOCATABLE :: NSLCORE(:)  
+  INTEGER(KIND=JPIM),POINTER :: NSLCORE(:)    => NULL()
 
   ! LSLCORE: T if NSLCORE point, F if not
-  LOGICAL,ALLOCATABLE            :: LSLCORE(:)  
+  LOGICAL,POINTER            :: LSLCORE(:)    => NULL()
 
   ! MASK_SLTOT: sum of sl buffer points used in trajectory calc.
   !             used to optimise ngptotad and thereby improve performance
-  INTEGER(KIND=JPIM),ALLOCATABLE :: MASK_SLTOT(:)
+  INTEGER(KIND=JPIM),POINTER :: MASK_SLTOT(:) => NULL()
 
   ! Copy of some variables to simplify the call tree for the SL interface
   INTEGER(KIND=JPIM) :: NDGLG=0
@@ -187,22 +189,30 @@ TYPE SL_STRUCT
   INTEGER(KIND=JPIM) :: NFRSTLOFF=0
   INTEGER(KIND=JPIM) :: MYFRSTACTLAT=0
   INTEGER(KIND=JPIM) :: MYLSTACTLAT=0
-  INTEGER(KIND=JPIM),ALLOCATABLE :: NLOENG(:)
+  INTEGER(KIND=JPIM),POINTER :: NLOENG(:) => NULL()
 
 END TYPE SL_STRUCT
 
 
 ! structures used to compute and fill halo for interpolations
 ! YRSL : semi-lagrangian advection
-TYPE(SL_STRUCT),POINTER :: YRSL
+TYPE(SL_STRUCT),TARGET :: YRSL
 ! YRAD : semi-lagrangian advection (adjoint)
-TYPE(SL_STRUCT),POINTER :: YRAD
+TYPE(SL_STRUCT),TARGET :: YRAD
 ! YRRI : model grid to radiation grid
-TYPE(SL_STRUCT),POINTER :: YRRI
+TYPE(SL_STRUCT),TARGET :: YRRI
 ! YRRO : radiation grid to model grid
-TYPE(SL_STRUCT),POINTER :: YRRO
+TYPE(SL_STRUCT),TARGET :: YRRO
+! YRPI : dynamics grid to physics grid
+TYPE(SL_STRUCT),TARGET :: YRPI
+! YRPO : physics grid to dynamics grid
+TYPE(SL_STRUCT),TARGET :: YRPO
 ! YRFP : required for fullpos
-TYPE(SL_STRUCT) :: YRFP
+TYPE(SL_STRUCT),TARGET :: YRFP
+! YROB : for observations
+TYPE(SL_STRUCT),TARGET :: YROB
+! YROB : for observations (adjoint)
+TYPE(SL_STRUCT),TARGET :: YROA
 
 ! -----------------------------------------------------------------------------
 
@@ -219,36 +229,36 @@ CONTAINS
 
 
 SUBROUTINE DEALLO_SL_STRUCT(YDSL)
-
+  USE DEALLOCATE_IF_ASSOCIATED_MOD, ONLY : DEALLOCATE_IF_ASSOCIATED
   USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
   TYPE(SL_STRUCT), INTENT(INOUT) :: YDSL
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
   IF (LHOOK) CALL DR_HOOK('EINT_MOD:DEALLO_SL_STRUCT',0,ZHOOK_HANDLE)
-  IF(ALLOCATED(YDSL%NSLSTA))     DEALLOCATE(YDSL%NSLSTA    )
-  IF(ALLOCATED(YDSL%NSLONL))     DEALLOCATE(YDSL%NSLONL    )
-  IF(ALLOCATED(YDSL%NSLOFF))     DEALLOCATE(YDSL%NSLOFF    )
-  IF(ALLOCATED(YDSL%NSLPTSWEST)) DEALLOCATE(YDSL%NSLPTSWEST)
-  IF(ALLOCATED(YDSL%NSLPTSEAST)) DEALLOCATE(YDSL%NSLPTSEAST)
-  IF(ALLOCATED(YDSL%NSLEXT))     DEALLOCATE(YDSL%NSLEXT    )
-  IF(ALLOCATED(YDSL%LCOMPLAT))   DEALLOCATE(YDSL%LCOMPLAT  )
-  IF(ALLOCATED(YDSL%NLATGLO))    DEALLOCATE(YDSL%NLATGLO   )
-  IF(ALLOCATED(YDSL%DIST1GP))    DEALLOCATE(YDSL%DIST1GP   )
-  IF(ALLOCATED(YDSL%NSLSENDPOS)) DEALLOCATE(YDSL%NSLSENDPOS)
-  IF(ALLOCATED(YDSL%NSLRECVPOS)) DEALLOCATE(YDSL%NSLRECVPOS)
-  IF(ALLOCATED(YDSL%NSLSENDPTR)) DEALLOCATE(YDSL%NSLSENDPTR)
-  IF(ALLOCATED(YDSL%NSLRECVPTR)) DEALLOCATE(YDSL%NSLRECVPTR)
-  IF(ALLOCATED(YDSL%NSLCORE))    DEALLOCATE(YDSL%NSLCORE   )
-  IF(ALLOCATED(YDSL%LSLCORE))    DEALLOCATE(YDSL%LSLCORE   )
-  IF(ALLOCATED(YDSL%NSLCOMM))    DEALLOCATE(YDSL%NSLCOMM   )
-  IF(ALLOCATED(YDSL%LSLCOMM))    DEALLOCATE(YDSL%LSLCOMM   )
-  IF(ALLOCATED(YDSL%MASK_SL1))   DEALLOCATE(YDSL%MASK_SL1  )
-  IF(ALLOCATED(YDSL%MASK_SL2))   DEALLOCATE(YDSL%MASK_SL2  )
-  IF(ALLOCATED(YDSL%MASK_SL2T))  DEALLOCATE(YDSL%MASK_SL2T )
-  IF(ALLOCATED(YDSL%MASK_SLD))   DEALLOCATE(YDSL%MASK_SLD  )
-  IF(ALLOCATED(YDSL%NSLMAP))    DEALLOCATE(YDSL%NSLMAP    )
-  IF(ALLOCATED(YDSL%NLOENG))     DEALLOCATE(YDSL%NLOENG    )
+  CALL DEALLOCATE_IF_ASSOCIATED(YDSL%NSLSTA    )
+  CALL DEALLOCATE_IF_ASSOCIATED(YDSL%NSLONL    )
+  CALL DEALLOCATE_IF_ASSOCIATED(YDSL%NSLOFF    )
+  CALL DEALLOCATE_IF_ASSOCIATED(YDSL%NSLPTSWEST)
+  CALL DEALLOCATE_IF_ASSOCIATED(YDSL%NSLPTSEAST)
+  CALL DEALLOCATE_IF_ASSOCIATED(YDSL%NSLEXT    )
+  CALL DEALLOCATE_IF_ASSOCIATED(YDSL%LCOMPLAT  )
+  CALL DEALLOCATE_IF_ASSOCIATED(YDSL%NLATGLO   )
+  CALL DEALLOCATE_IF_ASSOCIATED(YDSL%DIST1GP   )
+  CALL DEALLOCATE_IF_ASSOCIATED(YDSL%NSLSENDPOS)
+  CALL DEALLOCATE_IF_ASSOCIATED(YDSL%NSLRECVPOS)
+  CALL DEALLOCATE_IF_ASSOCIATED(YDSL%NSLSENDPTR)
+  CALL DEALLOCATE_IF_ASSOCIATED(YDSL%NSLRECVPTR)
+  CALL DEALLOCATE_IF_ASSOCIATED(YDSL%NSLCORE   )
+  CALL DEALLOCATE_IF_ASSOCIATED(YDSL%LSLCORE   )
+  CALL DEALLOCATE_IF_ASSOCIATED(YDSL%NSLCOMM   )
+  CALL DEALLOCATE_IF_ASSOCIATED(YDSL%LSLCOMM   )
+  CALL DEALLOCATE_IF_ASSOCIATED(YDSL%MASK_SL1  )
+  CALL DEALLOCATE_IF_ASSOCIATED(YDSL%MASK_SL2  )
+  CALL DEALLOCATE_IF_ASSOCIATED(YDSL%MASK_SL2T )
+  CALL DEALLOCATE_IF_ASSOCIATED(YDSL%MASK_SLD  )
+  CALL DEALLOCATE_IF_ASSOCIATED(YDSL%NSLMAP    )
+  CALL DEALLOCATE_IF_ASSOCIATED(YDSL%NLOENG    )
   IF (LHOOK) CALL DR_HOOK('EINT_MOD:DEALLO_SL_STRUCT',1,ZHOOK_HANDLE)
 END SUBROUTINE DEALLO_SL_STRUCT
 
@@ -267,9 +277,11 @@ CALL UNUSED_HALO_STATS1(YRSL)
 CALL UNUSED_HALO_STATS1(YRAD)
 CALL UNUSED_HALO_STATS1(YRRI)
 CALL UNUSED_HALO_STATS1(YRRO)
+CALL UNUSED_HALO_STATS1(YRPO)
+CALL UNUSED_HALO_STATS1(YRPI)
 CALL UNUSED_HALO_STATS1(YRFP)
-!CALL UNUSED_HALO_STATS1(YROB)
-!CALL UNUSED_HALO_STATS1(YROA)
+CALL UNUSED_HALO_STATS1(YROB)
+CALL UNUSED_HALO_STATS1(YROA)
 IF (LHOOK) CALL DR_HOOK('EINT_MOD:UNUSED_HALO_STATS',1,ZHOOK_HANDLE)
 END SUBROUTINE UNUSED_HALO_STATS
 

@@ -60,6 +60,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMFPDIM , ONLY : NFPSPD
 USE YOMFPF   , ONLY : LFPFIL   ,RFPFIL   ,LFPMAT   ,RFPMAT
 USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN ,NFPTRDYN ,MYSFSET
+USE YOMFPC   , ONLY : NFPDOM
 
 !     ------------------------------------------------------------------
 
@@ -204,7 +205,7 @@ IF (LFPMAT .AND. ANY(LFPFIL)) THEN
 
 !       Prevent unitialized values :
     ZSPB(:,:,2)=0.0_JPRB
-    DO JDOM=1,SIZE(LFPFIL)
+    DO JDOM=1,NFPDOM
       IF (LFPFIL(JDOM)) THEN
         CALL MXMAOP(RFPMAT(ISM,JDOM),1,ISRANGE,ZSPD,1,IDIM,ZSPB,1,IDIM,&
          & ISRANGE,ISRANGE,II*NFPSPD)  

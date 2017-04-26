@@ -1,5 +1,5 @@
 SUBROUTINE CULIGHTTL &
- & ( YDEPHY,KIDIA ,  KFDIA,   KLON,    KLEV,  PGAW, PGELAT, &
+ & ( KIDIA ,  KFDIA,   KLON,    KLEV,  PGAW, PGELAT, &
 ! Trajectory.
  &   PAP5,     PAPH5  ,  PAPHI5,   PAPHIF5,  LDLAND,&
  &   PT5    ,  PLU5   ,  PMFU5,    PCAPE5, &
@@ -137,12 +137,11 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
           & RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  ,&
           & RTWAT_RTICE_R      ,RTWAT_RTICECU_R  
 USE YOMDYNCORE, ONLY : RPLRG
-USE YOEPHY    , ONLY : TEPHY
+USE YOEPHY    , ONLY : YREPHY
 
 
 IMPLICIT NONE
 
-TYPE(TEPHY)       ,INTENT(INOUT) :: YDEPHY
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
@@ -220,7 +219,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('CULIGHTTL',0,ZHOOK_HANDLE)
 
-ASSOCIATE(NLIMODE=>YDEPHY%NLIMODE)
+ASSOCIATE(NLIMODE=>YREPHY%NLIMODE)
+
 !----------------------------------------------------------------------
 !     0.           INITIALIZE CONSTANTS AND FIELDS
 !----------------------------------------------------------------------
@@ -321,8 +321,8 @@ DO JL=KIDIA,KFDIA
             ZDEPTH =ZDEPTH +(PAPHI (JL,JK-1)-PAPHI (JL,JK))
             Z1RHO5 = 1.0_JPRB / ZRHO5
             PWMFU5(JL)=PWMFU5(JL)+PMFU5(JL,JK)*(PAPHI5(JL,JK-1)-PAPHI5(JL,JK))*Z1RHO5
-            PWMFU (JL)=PWMFU (JL)+PMFU (JL,JK)*(PAPHI5(JL,JK-1)-PAPHI5(JL,JK))*Z1RHO5&
-                    & +           PMFU5(JL,JK)*(PAPHI (JL,JK-1)-PAPHI (JL,JK))*Z1RHO5&
+            PWMFU (JL)=PWMFU (JL)+PMFU (JL,JK)*(PAPHI5(JL,JK-1)-PAPHI5(JL,JK))*Z1RHO5 &
+                    & +           PMFU5(JL,JK)*(PAPHI (JL,JK-1)-PAPHI (JL,JK))*Z1RHO5 &
                     & -           PMFU5(JL,JK)*(PAPHI5(JL,JK-1)-PAPHI5(JL,JK))*Z1RHO5**2 * ZRHO 
           ENDIF
         ENDDO
@@ -403,8 +403,8 @@ DO JL=KIDIA,KFDIA
           ENDIF
 
           ZCHARGE5(JL) = ZCHARGE5(JL) + ZQGRAUP5 * ZQL25 * (PAPH5(JL,JK)-PAPH5(JL,JK-1)) * Z1G
-          ZCHARGE (JL) = ZCHARGE (JL) + ( ZQGRAUP  * ZQL25 * (PAPH5(JL,JK)-PAPH5(JL,JK-1))&
-                                    & +   ZQGRAUP5 * ZQL2  * (PAPH5(JL,JK)-PAPH5(JL,JK-1))&
+          ZCHARGE (JL) = ZCHARGE (JL) + ( ZQGRAUP  * ZQL25 * (PAPH5(JL,JK)-PAPH5(JL,JK-1))  &
+                                    & +   ZQGRAUP5 * ZQL2  * (PAPH5(JL,JK)-PAPH5(JL,JK-1))  &
                                     & +   ZQGRAUP5 * ZQL25 * (PAPH (JL,JK)-PAPH (JL,JK-1)) ) * Z1G
         ENDDO
 
@@ -423,7 +423,7 @@ DO JL=KIDIA,KFDIA
 
       IF ( NLIMODE == 1 ) THEN
         ! PL seems TechMemo code.
-        IF (PCDEPTH5(JL) > 1.0_JPRB .AND. (PCTOPH5(JL)-PCDEPTH5(JL)) > 0.5_JPRB .AND.&
+        IF (PCDEPTH5(JL) > 1.0_JPRB .AND. (PCTOPH5(JL)-PCDEPTH5(JL)) > 0.5_JPRB .AND. &
           & PWMFU5(JL) > 0.0_JPRB) THEN
           IF (LDLAND(JL)) THEN
             ZA = 3.1E-01_JPRB
@@ -431,14 +431,14 @@ DO JL=KIDIA,KFDIA
             ZA = 1.3E-02_JPRB
           ENDIF
           PLIGH_TOT5(JL)=ZA*PICE5(JL)*PWMFU5(JL)*PCDEPTH5(JL)
-          PLIGH_TOT (JL)=ZA*(PICE (JL)*PWMFU5(JL)*PCDEPTH5(JL)&
-                      & +    PICE5(JL)*PWMFU (JL)*PCDEPTH5(JL)&
+          PLIGH_TOT (JL)=ZA*(PICE (JL)*PWMFU5(JL)*PCDEPTH5(JL) &
+                      & +    PICE5(JL)*PWMFU (JL)*PCDEPTH5(JL) &
                       & +    PICE5(JL)*PWMFU5(JL)*PCDEPTH (JL))
         ENDIF
 
       ELSEIF ( NLIMODE == 2 ) THEN
         ! PL was commented out. 
-        IF (PCDEPTH5(JL) > 1.0_JPRB .AND. (PCTOPH5(JL)-PCDEPTH5(JL)) > 0.7_JPRB .AND.&
+        IF (PCDEPTH5(JL) > 1.0_JPRB .AND. (PCTOPH5(JL)-PCDEPTH5(JL)) > 0.7_JPRB .AND. &
           & PCTOPH5(JL) > 5.0_JPRB .AND. PWMFU5(JL) > 0.05_JPRB) THEN
           IF (LDLAND(JL)) THEN
             ZA = 6.5E-01_JPRB
@@ -446,14 +446,14 @@ DO JL=KIDIA,KFDIA
             ZA = 8.0E-02_JPRB
           ENDIF
           PLIGH_TOT5(JL)=ZA*PICE5(JL)*PWMFU5(JL)*PCDEPTH5(JL)
-          PLIGH_TOT (JL)=ZA*(PICE (JL)*PWMFU5(JL)*PCDEPTH5(JL)&
-                      & +    PICE5(JL)*PWMFU (JL)*PCDEPTH5(JL)&
+          PLIGH_TOT (JL)=ZA*(PICE (JL)*PWMFU5(JL)*PCDEPTH5(JL) &
+                      & +    PICE5(JL)*PWMFU (JL)*PCDEPTH5(JL) &
                       & +    PICE5(JL)*PWMFU5(JL)*PCDEPTH (JL))
         ENDIF
 
       ELSEIF ( NLIMODE == 3 ) THEN
         ! PL version in code as is. 
-        IF (PCDEPTH5(JL) > 1.0_JPRB .AND. (PCTOPH5(JL)-PCDEPTH5(JL)) > 0.7_JPRB .AND.&
+        IF (PCDEPTH5(JL) > 1.0_JPRB .AND. (PCTOPH5(JL)-PCDEPTH5(JL)) > 0.7_JPRB .AND. &
           & PCTOPH5(JL) > 5.0_JPRB .AND. PWMFU5(JL) > 0.05_JPRB) THEN
           IF (LDLAND(JL)) THEN
             ZA = 4.5E-03_JPRB
@@ -461,8 +461,8 @@ DO JL=KIDIA,KFDIA
             ZA = 6.6E-04_JPRB
           ENDIF
           PLIGH_TOT5(JL)=ZA*(PICE5(JL)*PCDEPTH5(JL))**2.0_JPRB*PWMFU5(JL)**0.5_JPRB
-          PLIGH_TOT (JL)=ZA*( 2.0_JPRB*(PICE (JL)*PCDEPTH5(JL) + PICE5(JL)*PCDEPTH (JL))&
-                      & *     (PICE5(JL)*PCDEPTH5(JL))*PWMFU5(JL)**0.5_JPRB&
+          PLIGH_TOT (JL)=ZA*( 2.0_JPRB*(PICE (JL)*PCDEPTH5(JL) + PICE5(JL)*PCDEPTH (JL)) &
+                      & *     (PICE5(JL)*PCDEPTH5(JL))*PWMFU5(JL)**0.5_JPRB &
                       & +     0.5_JPRB*(PICE5(JL)*PCDEPTH5(JL))**2.0_JPRB*PWMFU (JL)/PWMFU5(JL)**0.5_JPRB )
         ENDIF
 
@@ -494,18 +494,18 @@ DO JL=KIDIA,KFDIA
 
       ELSEIF ( NLIMODE == 6 ) THEN
         ! New lightning parameterization (Ph. Lopez, 2015; flash/km2/day).
-        IF (ZCDEPTH5(JL) > 4.0_JPRB .AND. PCAPE5(JL) > 175._JPRB .AND. ZCBASEH5(JL) > 0.1_JPRB .AND.&
+        IF (ZCDEPTH5(JL) > 4.0_JPRB .AND. PCAPE5(JL) > 175._JPRB .AND. ZCBASEH5(JL) > 0.1_JPRB .AND. &
           & KCTOP(JL) < IFREEZ15 .AND. PCDEPTH5(JL) > 1.0_JPRB) THEN
           ZA = 32.4021_JPRB
           ZSQRT5 = SQRT(PCAPE5(JL)) 
           IF (ZCBASEH5(JL) < ZHBMAX) THEN
             PLIGH_TOT5(JL) = ZA * ZCHARGE5(JL) * ZSQRT5 * ZCBASEH5(JL)**2
-            PLIGH_TOT (JL) = ZA * ( ZCHARGE (JL) * ZSQRT5 * ZCBASEH5(JL)**2&
-                         & + ZCHARGE5(JL) * 0.5_JPRB / ZSQRT5 * ZCBASEH5(JL)**2 * PCAPE (JL)&
+            PLIGH_TOT (JL) = ZA * ( ZCHARGE (JL) * ZSQRT5 * ZCBASEH5(JL)**2 &
+                         & + ZCHARGE5(JL) * 0.5_JPRB / ZSQRT5 * ZCBASEH5(JL)**2 * PCAPE (JL)  &
                          & + ZCHARGE5(JL) * ZSQRT5 * 2.0_JPRB * ZCBASEH5(JL) * ZCBASEH (JL) )
           ELSE
             PLIGH_TOT5(JL) = ZA * ZCHARGE5(JL) * ZSQRT5 * ZHBMAX**2
-            PLIGH_TOT (JL) = ZA * ( ZCHARGE (JL) * ZSQRT5&
+            PLIGH_TOT (JL) = ZA * ( ZCHARGE (JL) * ZSQRT5 &
                          & + ZCHARGE5(JL) * 0.5_JPRB / ZSQRT5 * PCAPE (JL) ) * ZHBMAX**2
           ENDIF
         ENDIF
@@ -517,8 +517,8 @@ DO JL=KIDIA,KFDIA
           ZA = 1.54E-5_JPRB * (1440.0_JPRB / ZAREA(JL))
           ZSQRT5 = SQRT(PCTOPH5(JL) * 1000.0_JPRB)
           PLIGH_TOT5(JL)= ZA * (PWMFU5(JL) * ZSQRT5)**4.9_JPRB 
-          PLIGH_TOT (JL)= ZA * 4.9_JPRB * PWMFU5(JL)**3.9_JPRB * ZSQRT5**2.9_JPRB&
-                      & * ( PWMFU (JL) * (PCTOPH5(JL) * 1000.0_JPRB)&
+          PLIGH_TOT (JL)= ZA * 4.9_JPRB * PWMFU5(JL)**3.9_JPRB * ZSQRT5**2.9_JPRB &
+                      & * ( PWMFU (JL) * (PCTOPH5(JL) * 1000.0_JPRB) &
                       & +   0.5_JPRB * PWMFU5(JL) * (PCTOPH (JL) * 1000.0_JPRB) )
         ENDIF
 
@@ -527,16 +527,16 @@ DO JL=KIDIA,KFDIA
         ! Note: This parameterization actually computes cloud-to-ground lightning.
         IF ( ZPREC_CV5(JL) > 7.0_JPRB ) THEN
           IF (LDLAND(JL)) THEN
-            PLIGH_CTG5(JL) = 3.75E-2_JPRB - 4.76E-2_JPRB * ZPREC_CV5(JL) + 5.41E-3_JPRB * ZPREC_CV5(JL)**2&
+            PLIGH_CTG5(JL) = 3.75E-2_JPRB - 4.76E-2_JPRB * ZPREC_CV5(JL) + 5.41E-3_JPRB * ZPREC_CV5(JL)**2 &
                          & + 3.21E-4_JPRB * ZPREC_CV5(JL)**3 - 2.93E-6_JPRB * ZPREC_CV5(JL)**4 
-            PLIGH_CTG (JL) = ( -4.76E-2_JPRB + 5.41E-3_JPRB * 2.0_JPRB * ZPREC_CV5(JL)&
-                         & + 3.21E-4_JPRB * 3.0_JPRB * ZPREC_CV5(JL)**2 - 2.93E-6_JPRB * 4.0_JPRB * ZPREC_CV5(JL)**3 )&
+            PLIGH_CTG (JL) = ( -4.76E-2_JPRB + 5.41E-3_JPRB * 2.0_JPRB * ZPREC_CV5(JL) &
+                         & + 3.21E-4_JPRB * 3.0_JPRB * ZPREC_CV5(JL)**2 - 2.93E-6_JPRB * 4.0_JPRB * ZPREC_CV5(JL)**3 ) &
                          & * ZPREC_CV(JL)
           ELSE
-            PLIGH_CTG5(JL) = 5.23E-2_JPRB - 4.80E-2_JPRB * ZPREC_CV5(JL) + 5.45E-3_JPRB * ZPREC_CV5(JL)**2&
+            PLIGH_CTG5(JL) = 5.23E-2_JPRB - 4.80E-2_JPRB * ZPREC_CV5(JL) + 5.45E-3_JPRB * ZPREC_CV5(JL)**2 &
                          & + 3.68E-5_JPRB * ZPREC_CV5(JL)**3 - 2.42E-7_JPRB * ZPREC_CV5(JL)**4 
-            PLIGH_CTG (JL) = ( -4.80E-2_JPRB + 5.45E-3_JPRB * 2.0_JPRB * ZPREC_CV5(JL)&
-                         & + 3.68E-5_JPRB * 3.0_JPRB * ZPREC_CV5(JL)**2 - 2.42E-7_JPRB * 4.0_JPRB * ZPREC_CV5(JL)**3 )&
+            PLIGH_CTG (JL) = ( -4.80E-2_JPRB + 5.45E-3_JPRB * 2.0_JPRB * ZPREC_CV5(JL) &
+                         & + 3.68E-5_JPRB * 3.0_JPRB * ZPREC_CV5(JL)**2 - 2.42E-7_JPRB * 4.0_JPRB * ZPREC_CV5(JL)**3 ) &
                          & * ZPREC_CV(JL) 
           ENDIF
 
@@ -555,14 +555,14 @@ DO JL=KIDIA,KFDIA
             ZCOLDDPT = 0.0_JPRB
           ENDIF
           IF ( ZCOLDDPT5 < 14.0_JPRB ) THEN
-            ZFACT5 = 0.021_JPRB*(ZCOLDDPT5**4)&
-                &  - 0.648_JPRB*(ZCOLDDPT5**3)&
-                &  + 7.49_JPRB *(ZCOLDDPT5**2)&
-                &  - 36.54_JPRB* ZCOLDDPT5&
+            ZFACT5 = 0.021_JPRB*(ZCOLDDPT5**4) & 
+                &  - 0.648_JPRB*(ZCOLDDPT5**3) &
+                &  + 7.49_JPRB *(ZCOLDDPT5**2) &
+                &  - 36.54_JPRB* ZCOLDDPT5 &
                 &  + 64.09_JPRB
-            ZFACT  = (0.021_JPRB*4.0_JPRB*(ZCOLDDPT5**3)&
-                &  -  0.648_JPRB*3.0_JPRB*(ZCOLDDPT5**2)&
-                &  +  7.49_JPRB *2.0_JPRB* ZCOLDDPT5&
+            ZFACT  = (0.021_JPRB*4.0_JPRB*(ZCOLDDPT5**3) & 
+                &  -  0.648_JPRB*3.0_JPRB*(ZCOLDDPT5**2) &
+                &  +  7.49_JPRB *2.0_JPRB* ZCOLDDPT5     &
                 &  -  36.54_JPRB ) * ZCOLDDPT 
 
             ZPCTG5 = 1.0_JPRB / ZFACT5
@@ -577,7 +577,7 @@ DO JL=KIDIA,KFDIA
 
           ! Total flash rate in flashes/(day*km2).
           PLIGH_TOT5(JL) = PLIGH_CTG5(JL) / ZPCTG5
-          PLIGH_TOT (JL) = PLIGH_CTG (JL) / ZPCTG5&
+          PLIGH_TOT (JL) = PLIGH_CTG (JL) / ZPCTG5 &
                        & - PLIGH_CTG5(JL) / ZPCTG5**2 * ZPCTG
         ENDIF
       ENDIF 
@@ -588,14 +588,14 @@ DO JL=KIDIA,KFDIA
 
       IF ( NLIMODE /= 8 ) THEN
         IF ( PCDEPTH5(JL) > 5.5_JPRB .AND. PCDEPTH5(JL) < 14.0_JPRB ) THEN
-          ZFACT5 = 0.021_JPRB*(PCDEPTH5(JL)**4)&
-              &  - 0.648_JPRB*(PCDEPTH5(JL)**3)&
-              &  + 7.49_JPRB *(PCDEPTH5(JL)**2)&
-              &  - 36.54_JPRB* PCDEPTH5(JL)&
+          ZFACT5 = 0.021_JPRB*(PCDEPTH5(JL)**4) & 
+              &  - 0.648_JPRB*(PCDEPTH5(JL)**3) &
+              &  + 7.49_JPRB *(PCDEPTH5(JL)**2) &
+              &  - 36.54_JPRB* PCDEPTH5(JL) &
               &  + 64.09_JPRB
-          ZFACT  = (0.021_JPRB*4.0_JPRB*(PCDEPTH5(JL)**3)&
-              &  -  0.648_JPRB*3.0_JPRB*(PCDEPTH5(JL)**2)&
-              &  +  7.49_JPRB *2.0_JPRB* PCDEPTH5(JL)&
+          ZFACT  = (0.021_JPRB*4.0_JPRB*(PCDEPTH5(JL)**3) & 
+              &  -  0.648_JPRB*3.0_JPRB*(PCDEPTH5(JL)**2) &
+              &  +  7.49_JPRB *2.0_JPRB* PCDEPTH5(JL)     &
               &  -  36.54_JPRB ) * PCDEPTH (JL)
 
           ZPCTG5 = 1.0_JPRB / ZFACT5

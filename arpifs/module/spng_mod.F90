@@ -40,6 +40,7 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCST   , ONLY : RPI
 USE YOMCT0   , ONLY : LTWOTL
 USE YOMLUN   , ONLY : NULNAM, NULOUT
+USE YOMRIP   , ONLY : YRRIP
 
 IMPLICIT NONE
 SAVE
@@ -83,17 +84,14 @@ CONTAINS
 !      3.    ENCAPSULATED ROUTINES (SETUP, ALLOC, DEALLOC)
 !            ---------------------------------------------
 
-SUBROUTINE SUSPNG(YDSPNG,YDRIP,NFLEVG,PSTZ)
+SUBROUTINE SUSPNG(NFLEVG,PSTZ)
 
 !--------------------------------------------------------------------------
 ! Sets-up new sponge variables
 !--------------------------------------------------------------------------
 
-USE YOMRIP , ONLY : TRIP
-TYPE(TSPNG)       , INTENT(INOUT) :: YDSPNG
-TYPE(TRIP)        , INTENT(INOUT) :: YDRIP
-INTEGER(KIND=JPIM), INTENT(IN)    :: NFLEVG
-REAL(KIND=JPRB)   , INTENT(IN)    :: PSTZ(:)
+INTEGER(KIND=JPIM),INTENT(IN) :: NFLEVG
+REAL(KIND=JPRB),INTENT(IN)    :: PSTZ(:)
 CHARACTER(LEN = 80) :: CLFMT
 INTEGER(KIND=JPIM) :: JLEV,JJ
 REAL(KIND=JPRB) :: ZARG, ZTSTEP, ZTSTEP_REF, ZEXPO, ZRSPONGN
@@ -111,7 +109,7 @@ NAMELIST /NAMSPNG/ LNSPONGE,RSPONBT,RSPONTP,RSPONTAU,RSPONGN
 
 !--------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SPNG_MOD:SUSPNG',0,ZHOOK_HANDLE)
-ASSOCIATE(TSTEP=>YDRIP%TSTEP)
+ASSOCIATE( TSTEP=>YRRIP%TSTEP)
 ! Associate pointers for variables in namelist
 LNSPONGE => YRSPNG%LNSPONGE
 !--------------------------------------------------------------------------

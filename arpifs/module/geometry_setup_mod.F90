@@ -18,7 +18,6 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE TYPE_GEOMETRY, ONLY : GEOMETRY
 USE GEOMETRY_MOD
 USE YOMLUN   , ONLY : NULOUT
-USE YOMARG   , ONLY : NSUPERSEDE
 
 IMPLICIT NONE
 PRIVATE
@@ -38,6 +37,7 @@ USE YOMARG   , ONLY : CUNMEXP=>CNMEXP ! TOWIL HACK
 USE IOSTREAM_MIX, ONLY : SETUP_IOSTREAM, SETUP_IOREQUEST, IO_GET,&
  & CLOSE_IOSTREAM, CLOSE_IOREQUEST, TYPE_IOSTREAM, TYPE_IOREQUEST
 USE INTDYN_MOD,   ONLY : SUINTDYN
+USE GEOMETRY_MOD, ONLY : GEOMETRY_SET, GEOMETRY_UNSET
 
 IMPLICIT NONE
 
@@ -70,12 +70,11 @@ IF (IOS /= 0)&
   & CALL ABOR1("GEOMETRY_MOD:GEOMETRY_SETUP failed to open namelist "//TRIM(CDNAM))
 
 !*    SUARG  reads resolution from initial data
-!WRITE(NULOUT,*) '--- Set up command line arguments ------------'
-!CALL SUARG
+WRITE(NULOUT,*) '--- Set up command line arguments ------------'
+CALL SUARG
 
 ! TOWIL HACK: Reset CNMEXP from NAMARG for 2 resolution tests
-!CNMEXP = CUNMEXP
-NSUPERSEDE = 0
+CNMEXP = CUNMEXP
 
 !*    Initialize some structures used in the adiabatic model or some GP.. routines
 WRITE(NULOUT,*) '---- Set up some structures used in the adiabatic model -------'

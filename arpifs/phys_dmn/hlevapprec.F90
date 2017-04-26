@@ -1,5 +1,5 @@
 !OPTIONS XOPT(NOEVAL)
-SUBROUTINE HLEVAPPREC(YDPHY0,YDPHY2,K,PSNOWAB,PRAINAB,                & !INPUT
+SUBROUTINE HLEVAPPREC(K,PSNOWAB,PRAINAB,                & !INPUT
   & PPF,PT,PQS,                                            & 
   & PDPF,PQ,PCOV2D,                                        & 
   & PSNOWSHAPE,PRAINSHAPE,                                 & 
@@ -81,8 +81,8 @@ USE YOMCST   , ONLY : RG        ,RDT      ,&
  & RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
  & RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
  & RALPD    ,RBETD    ,RMD      ,RMV
-USE YOMPHY0  , ONLY : TPHY0
-USE YOMPHY2  , ONLY : TPHY2
+USE YOMPHY0  , ONLY : YRPHY0
+USE YOMPHY2  , ONLY : YRPHY2
 USE PARKIND1  ,ONLY : JPRB,JPIM
 
 !
@@ -90,8 +90,6 @@ USE PARKIND1  ,ONLY : JPRB,JPIM
 !  1.2 ARGUMENT DECLARATIONS
 IMPLICIT NONE 
 !  INPUT ARGUMENTS :
-TYPE(TPHY0)         ,INTENT(INOUT):: YDPHY0
-TYPE(TPHY2)         ,INTENT(INOUT):: YDPHY2
 INTEGER(KIND=JPIM),  INTENT(IN) ::   K
 REAL(KIND=JPRB) ,    INTENT(IN) ::   PSNOWAB,PRAINAB,PPF,&
 & PT,PQS,PDPF,PQ,PCOV2D,PSNOWSHAPE,PRAINSHAPE  
@@ -110,8 +108,9 @@ REAL(KIND=JPRB)                 :: ZHOOK_HANDLE
 #include "fcttrm.func.h"
 
 IF (LHOOK) CALL DR_HOOK('HLEVAPPREC',0,ZHOOK_HANDLE)
-ASSOCIATE(RDTFAC=>YDPHY0%RDTFAC, &
- & TSPHY=>YDPHY2%TSPHY)
+ASSOCIATE(RDTFAC=>YRPHY0%RDTFAC, &
+ & TSPHY=>YRPHY2%TSPHY)
+      
  PCEVAP  = 0._JPRB
  PEVAPR = 0._JPRB
  PEVAPS  = 0._JPRB
@@ -135,9 +134,9 @@ ASSOCIATE(RDTFAC=>YDPHY0%RDTFAC, &
             ZQSW = MIN(ZEPSILO*ZEW/(PPF - ZEW),1._JPRB)
             ZHVRAIN = ZHVRAIN*PRAINSHAPE + ZVDRIZ*(1._JPRB-PRAINSHAPE)
             ZFALLTIME = MIN(PDZ/ZHVRAIN,TSPHY)
-            PEVAPR = SQRT(ZRAINAB) -&
-     &        0.5_JPRB*ZKEVAP*(ZQSW-PQ)*&
-     &        SQRT(MAX(0.1_JPRB,PCOV2D)/ZHVRAIN)*&
+            PEVAPR = SQRT(ZRAINAB) -                          & 
+     &        0.5_JPRB*ZKEVAP*(ZQSW-PQ)*                     & 
+     &        SQRT(MAX(0.1_JPRB,PCOV2D)/ZHVRAIN)*     & 
      &        ZFALLTIME
 
             PEVAPR = MAX(0._JPRB,PEVAPR)**2
@@ -153,9 +152,9 @@ ASSOCIATE(RDTFAC=>YDPHY0%RDTFAC, &
             ZQSI = MIN(ZEPSILO*ZEI/(PPF - ZEI),1._JPRB)
             ZFALLTIME = MIN(PDZ/ZHVSNOW,TSPHY)
             ZHKEVAP_MIX = ZKEVAP*PSNOWSHAPE         
-            PEVAPS = SQRT(ZSNOWAB) -&
-     &        0.5_JPRB*ZHKEVAP_MIX*(ZQSI-PQ)*&
-     &        SQRT(MAX(0.1_JPRB,PCOV2D)/ZHVSNOW)*&
+            PEVAPS = SQRT(ZSNOWAB) -                                       & 
+     &        0.5_JPRB*ZHKEVAP_MIX*(ZQSI-PQ)*                             & 
+     &        SQRT(MAX(0.1_JPRB,PCOV2D)/ZHVSNOW)*                 & 
      &        ZFALLTIME
 
             PEVAPS = MAX(0._JPRB,PEVAPS)**2
@@ -173,7 +172,7 @@ ASSOCIATE(RDTFAC=>YDPHY0%RDTFAC, &
 !     deposition in the cloudy area
 
             IF(PT < RTT)THEN                                             
-               PCEVAP= SQRT(ZSNOWAB) - 0.5_JPRB*ZHKEVAP_MIX*(ZQSI-PQS)*&
+               PCEVAP= SQRT(ZSNOWAB) - 0.5_JPRB*ZHKEVAP_MIX*(ZQSI-PQS)*       & 
      &            SQRT(MAX(0.1_JPRB,PCOV2D)/ZHVSNOW)*ZFALLTIME
                PCEVAP = MAX(0._JPRB,PCEVAP)**2
                PCEVAP =MIN(0._JPRB,(ZSNOWAB - PCEVAP)*RG/PDPF)

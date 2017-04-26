@@ -1,7 +1,7 @@
 ! Library:phys $Id: suhlconst.F90 10309 2012-02-16 09:41:18Z uandrae $
 
 !options xopt(noeval)
-SUBROUTINE SUHLCONST(YDPHY0,KULOUT,KMYPE)
+SUBROUTINE SUHLCONST(KULOUT,KMYPE)
 
 !**** *suhlconst*   - Initialize yhlconst
 
@@ -52,7 +52,7 @@ USE YOMCST ,      ONLY : RPI,   RLVTT,    RD,       RCPD,    &
      &                   RCPV,   RMV,      RMD,      RG,     &
      &                   RTT,    RLSTT,    RI0,              &
      &                   RSIGMA, RA,       ROMEGA 
-USE YOMPHY0,      ONLY : TPHY0
+USE YOMPHY0,      ONLY : YRPHY0
 
 USE YHLCONST    , ONLY : PI,     LATVAP,   RAIR,     CPAIR,  &
      &                   CCPQ,   EPSILO,   GRAVIT,   TMELT,  &
@@ -61,7 +61,6 @@ USE YHLCONST    , ONLY : PI,     LATVAP,   RAIR,     CPAIR,  &
 
 IMPLICIT NONE
 
-TYPE(TPHY0)       ,INTENT(INOUT) :: YDPHY0
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT
 INTEGER(KIND=JPIM),INTENT(IN)    :: KMYPE
 
@@ -74,7 +73,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !        1.1 Set implicit default values
 
   IF (LHOOK) CALL DR_HOOK('suhlconst',0,ZHOOK_HANDLE)
-ASSOCIATE(VKARMN=>YDPHY0%VKARMN)
+ASSOCIATE(VKARMN=>YRPHY0%VKARMN)
+
   PI       = RPI
   LATVAP   = RLVTT
   RAIR     = RD
@@ -101,15 +101,15 @@ ASSOCIATE(VKARMN=>YDPHY0%VKARMN)
 !              -------------------
 IF( KMYPE == 0 ) THEN 
   WRITE(UNIT=KULOUT,FMT='('' MODULE yhlconst initialized '')')
-  WRITE(UNIT=KULOUT,FMT='('' PI= '',E10.4,'' LATVAP = '',E10.4&
- & ,'' RAIR = '',E10.4,'' CPAIR = '',E10.4,'' CCPQ = '',E10.4&
- & ,'' EPSILO = '',E10.4,'' GRAVIT = '',E10.4,'' TMELT = '',E10.4&
- & ,'' LATICE = '',E10.4&
- & ,'' RHOWATER = '',E10.4,'' SOLAR = '',E10.4,'' STEBOL = '',E10.4&
- & ,'' CARMAN = '',E10.4,'' REARTH = '',E10.4&
- & ,'' OMEGA = '',E10.4 , '' CPV = '',E10.4&
- & )')&
- & PI,LATVAP,RAIR,CPAIR,CCPQ,EPSILO,GRAVIT,TMELT,&
+  WRITE(UNIT=KULOUT,FMT='('' PI= '',E10.4,'' LATVAP = '',E10.4 &
+ & ,'' RAIR = '',E10.4,'' CPAIR = '',E10.4,'' CCPQ = '',E10.4 &
+ & ,'' EPSILO = '',E10.4,'' GRAVIT = '',E10.4,'' TMELT = '',E10.4 &
+ & ,'' LATICE = '',E10.4 &
+ & ,'' RHOWATER = '',E10.4,'' SOLAR = '',E10.4,'' STEBOL = '',E10.4 &
+ & ,'' CARMAN = '',E10.4,'' REARTH = '',E10.4 &
+ & ,'' OMEGA = '',E10.4 , '' CPV = '',E10.4 &
+ & )') &
+ & PI,LATVAP,RAIR,CPAIR,CCPQ,EPSILO,GRAVIT,TMELT, &
  & LATICE,RHOWATER,SOLAR,STEBOL,CARMAN,REARTH,OMEGA,CPV
 ENDIF 
 

@@ -1,4 +1,4 @@
-SUBROUTINE AERLID_SETUP(YDEAERLID)
+SUBROUTINE AERLID_SETUP
 
 !**** *AERLID_SETUP* - SET UPS PARAMETERS FOR AEROSOL LIDAR BACKSCATTERING ASSIMILATION
 
@@ -8,17 +8,16 @@ SUBROUTINE AERLID_SETUP(YDEAERLID)
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOEAERLID, ONLY : TEAERLID
+USE YOEAERLID, ONLY : YREAERLID
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(TEAERLID),INTENT(INOUT):: YDEAERLID
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('AERLID_SETUP',0,ZHOOK_HANDLE)
-ASSOCIATE(NAELID=>YDEAERLID%NAELID, RLIDDZ=>YDEAERLID%RLIDDZ)
+ASSOCIATE(NAELID=>YREAERLID%NAELID, RLIDDZ=>YREAERLID%RLIDDZ)
 !     ------------------------------------------------------------------
 ! For now - but will have to be read from ODB!!!
      NAELID = 335        ! number of vertical levels

@@ -1,4 +1,4 @@
-SUBROUTINE SUDIMO(YDGEOMETRY,YDRIP,KULOUT,YDODB)
+SUBROUTINE SUDIMO(YDGEOMETRY,KULOUT,YDODB)
 !****-------------------------------------------------------------------
 !**** *SUDIMO* - Setting up the dimensioning of the arrays related
 !****            to observations.
@@ -22,7 +22,6 @@ SUBROUTINE SUDIMO(YDGEOMETRY,YDRIP,KULOUT,YDODB)
 !      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
-USE YOMRIP       , ONLY : TRIP
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
@@ -46,7 +45,6 @@ USE DBASE_MOD, ONLY : DBASE
 IMPLICIT NONE
 
 TYPE(GEOMETRY)    ,INTENT(IN)    :: YDGEOMETRY
-TYPE(TRIP)        ,INTENT(INOUT) :: YDRIP
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT
 CLASS(DBASE)      ,INTENT(OUT)   :: YDODB 
 
@@ -142,7 +140,7 @@ ELSE
   NOBSLN   = 0
   NODEPT   = 0
   NRESUPD  = 0
-  CALL OBADAT(YDGEOMETRY,YDRIP,YDODB)
+  CALL OBADAT(YDGEOMETRY,YDODB)
 ENDIF
 
 !*    ------------------------------------------------------------------

@@ -1,4 +1,4 @@
-SUBROUTINE M7_DNUM(YDPHY2,KIDIA , KFDIA  , KLON  , KLEV , &
+SUBROUTINE M7_DNUM(KIDIA , KFDIA  , KLON  , KLEV , &
   &                PSO4G , PAERML , PAERNL, PTP1 , &
   &                PAPP1 , PRELHUM, PM6RP , PRHOP, &
   &                PSO4_5, PSO4_6 , PSO4_7, PDZ    )
@@ -52,7 +52,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
 USE YO_AERO_M7,ONLY : NAERMOD, NMOD,  LSNUCL, LSCOAG
-USE YOMPHY2   ,ONLY : TPHY2
+USE YOMPHY2   ,ONLY : YRPHY2
 
   IMPLICIT NONE
 
@@ -100,7 +100,6 @@ USE YOMPHY2   ,ONLY : TPHY2
   !--- Parameters:
 
 !!no_diag INTEGER(KIND=JPIM),INTENT(IN) :: kidia, kfdia, klon, klev, krow
-TYPE(TPHY2)       ,INTENT(INOUT):: YDPHY2
 INTEGER(KIND=JPIM),INTENT(IN) :: KIDIA, KFDIA, KLON, KLEV
 
 REAL(KIND=JPRB),INTENT(IN) :: PTP1(KLON ,KLEV),           &
@@ -136,7 +135,8 @@ REAL(KIND=JPRB) :: ZCOM(KLON ,KLEV,NMOD,NMOD)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !--------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('M7_DNUM',0,ZHOOK_HANDLE)
-ASSOCIATE(TSPHY=>YDPHY2%TSPHY)
+ASSOCIATE(TSPHY=>YRPHY2%TSPHY)
+
   !--- 0) Initialisations: ----------------------------------------------
 
   ZA4DELT(:,:,:) = 0._JPRB  ! Mode 1 changed by m7_nuck if lsnucl=TRUE .
@@ -145,15 +145,15 @@ ASSOCIATE(TSPHY=>YDPHY2%TSPHY)
 
   !--- 1) Calculate  coagulation coefficients: --------------------------
   !
-  IF (LSCOAG) CALL M7_COASET(KIDIA, KFDIA, KLON , KLEV, PAERNL, PTP1,&
+  IF (LSCOAG) CALL M7_COASET(KIDIA, KFDIA, KLON , KLEV, PAERNL, PTP1, &
                 &            PAPP1, PM6RP, PRHOP, ZCOM        )
   !
   !--- 2) Calculate nucleation rate, number of nucleated particles ------
   !       and changes in gas phase sulfate mass.
   !
 !!no_diag  IF (lsnucl) CALL m7_nuck(kidia  , kfdia, klon   , klev , krow,  &
-  IF (LSNUCL) CALL M7_NUCK(KIDIA  , KFDIA, KLON   , KLEV ,&
-                &          PSO4G  , PTP1 , PRELHUM, ZANEW,&
+  IF (LSNUCL) CALL M7_NUCK(KIDIA  , KFDIA, KLON   , KLEV , &
+                &          PSO4G  , PTP1 , PRELHUM, ZANEW, &
                 &          ZA4DELT, PDZ  , TSPHY           )
 
   !
@@ -207,8 +207,8 @@ ASSOCIATE(TSPHY=>YDPHY2%TSPHY)
            !
            !--- Sum of all particles that are moved from mode 1:
            !
-           ZB(JL,JK,1)=ZBFRACT1(JL,JK,1)+ZBFRACT1(JL,JK,2)+&
-             &         ZBFRACT1(JL,JK,3)+ZBFRACT1(JL,JK,4)+&
+           ZB(JL,JK,1)=ZBFRACT1(JL,JK,1)+ZBFRACT1(JL,JK,2)+            &
+             &         ZBFRACT1(JL,JK,3)+ZBFRACT1(JL,JK,4)+            &
              &         ZBFRACT1(JL,JK,5)+ZBFRACT1(JL,JK,6)
            !
            !--- Normalize number of particles by the total number of 
@@ -237,8 +237,8 @@ ASSOCIATE(TSPHY=>YDPHY2%TSPHY)
            
            !--- Sum of all particles that are moved from mode 2:
            
-           ZB(JL,JK,2)=ZBFRACT2(JL,JK,2)+ZBFRACT2(JL,JK,3)+&
-             &         ZBFRACT2(JL,JK,4)+ZBFRACT2(JL,JK,5)+&
+           ZB(JL,JK,2)=ZBFRACT2(JL,JK,2)+ZBFRACT2(JL,JK,3)+            &
+             &         ZBFRACT2(JL,JK,4)+ZBFRACT2(JL,JK,5)+            &
              &         ZBFRACT2(JL,JK,6)
 
            !--- Normalize particle numbers by the total number of 
@@ -350,7 +350,10 @@ ASSOCIATE(TSPHY=>YDPHY2%TSPHY)
   ENDIF !(lscoag)
   !
   !
-  CALL M7_DELCOA(YDPHY2,KIDIA,KFDIA,KLON,KLEV,PAERML,PAERNL,PM6RP,ZA4DELT,ZANEW,ZA,ZB,ZBFRACT1,ZBFRACT2,ZBFRACT5,PSO4_5,PSO4_6,PSO4_7)
+  CALL M7_DELCOA(KIDIA   , KFDIA , KLON    , KLEV    , PAERML,   &
+    &            PAERNL  , PM6RP , ZA4DELT , ZANEW   , &
+    &            ZA      , ZB    , ZBFRACT1, ZBFRACT2, &
+    &            ZBFRACT5, PSO4_5, PSO4_6  , PSO4_7    )
 
 !--------------------------------------------------------------------------
 END ASSOCIATE

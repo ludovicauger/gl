@@ -28,7 +28,7 @@
 
 ! ---------------------------------------------------------------------------
       SUBROUTINE SPCVRT_SW &
-             & (YDERAD,KLAYERS, KSTART, KEND, KCPR, KDELM, &
+             & (KLAYERS, KSTART, KEND, KCPR, KDELM, &
              & PAVEL, PTAVEL, PZ, PTZ, PTBOUND, PALBD, PALBP, &
              & PCLFR, PCLEAR, PTAUC, PASYC, POMGC, PTAUCORIG, &
              & PTAUR, PTAUA, PASYA, POMGA, PRMU0, PTAUG, PADJFLUX, &
@@ -70,8 +70,6 @@
 
 ! -------- Input -------
 
-USE YOERAD , ONLY : TERAD
-  TYPE(TERAD)            ,INTENT(INOUT):: YDERAD
       INTEGER(KIND=JPIM), INTENT(IN) :: KLAYERS
       INTEGER(KIND=JPIM), INTENT(IN) :: KSTART
       INTEGER(KIND=JPIM), INTENT(IN) :: KEND
@@ -412,7 +410,7 @@ USE YOERAD , ONLY : TERAD
                IF (KCPR >= 1) THEN
                   ZTAUO(JK) = ZTAUC(JK) + PTAUC(IKL)
                   ZOMCO(JK) = ZTAUC(JK) * ZOMCC(JK) + PTAUC(IKL) * POMGC(IKL) 
-                  ZGCO (JK) = (PTAUC(IKL) * POMGC(IKL) * PASYC(IKL) +&
+                  ZGCO (JK) = (PTAUC(IKL) * POMGC(IKL) * PASYC(IKL) + &
                               & ZTAUC(JK) * ZOMCC(JK) * ZGCC(JK)) / ZOMCO(JK)
                   ZOMCO(JK) = ZOMCO(JK) / ZTAUO(JK)
 
@@ -420,9 +418,9 @@ USE YOERAD , ONLY : TERAD
 !   Use this code if cloud properties are not derived in rrtmg_sw_cldprop       
                ELSEIF (KCPR == 0) THEN
                   ZTAUO(JK) = PTAUR(IKL) + PTAUG(IKL) + PTAUA(IKL) + PTAUC(IKL)
-                  ZOMCO(JK) = PTAUA(IKL) * POMGA(IKL) + PTAUC(IKL) * POMGC(IKL) +&
+                  ZOMCO(JK) = PTAUA(IKL) * POMGA(IKL) + PTAUC(IKL) * POMGC(IKL) + &
                               & PTAUR(IKL) * 1.0_JPRB
-                  ZGCO (JK) = (PTAUC(IKL) * POMGC(IKL) * PASYC(IKL) +&
+                  ZGCO (JK) = (PTAUC(IKL) * POMGC(IKL) * PASYC(IKL) + &
                               & PTAUA(IKL)*POMGA(IKL)*PASYA(IKL)) / ZOMCO(JK)
                   ZOMCO(JK) = ZOMCO(JK) / ZTAUO(JK)
 
@@ -440,10 +438,14 @@ USE YOERAD , ONLY : TERAD
 
 
 ! Clear sky reflectivities
-            CALL REFTRA_SW(YDERAD,ILEV,LLRTCHKCLR,ZGCC,PRMU0,ZTAUC,ZOMCC,ZREFC,ZREFDC,ZTRAC,ZTRADC)
+            CALL REFTRA_SW (ILEV, &
+                            & LLRTCHKCLR, ZGCC, PRMU0, ZTAUC, ZOMCC, &
+                            & ZREFC, ZREFDC, ZTRAC, ZTRADC)
 
 ! Total sky reflectivities      
-            CALL REFTRA_SW(YDERAD,ILEV,LLRTCHKCLD,ZGCO,PRMU0,ZTAUO,ZOMCO,ZREFO,ZREFDO,ZTRAO,ZTRADO)
+            CALL REFTRA_SW (ILEV, &
+                            & LLRTCHKCLD, ZGCO, PRMU0, ZTAUO, ZOMCO, &
+                            & ZREFO, ZREFDO, ZTRAO, ZTRADO)
 
 
             DO JK=1,ILEV
@@ -508,16 +510,16 @@ USE YOERAD , ONLY : TERAD
                  
 ! Vertical quadrature for clear-sky fluxes
 
-            CALL VRTQDR_SW (ILEV, IW,&
-                            & ZREFC, ZREFDC, ZTRAC, ZTRADC,&
-                            & ZDBTC, ZRDNDC, ZRUPC, ZRUPDC, ZTDBTC,&
+            CALL VRTQDR_SW (ILEV, IW, &
+                            & ZREFC, ZREFDC, ZTRAC, ZTRADC, &
+                            & ZDBTC, ZRDNDC, ZRUPC, ZRUPDC, ZTDBTC, &
                             & ZCD, ZCU)
       
 ! Vertical quadrature for cloudy fluxes
 
-            CALL VRTQDR_SW (ILEV, IW,&
-                            & ZREF, ZREFD, ZTRA, ZTRAD,&
-                            & ZDBT, ZRDND, ZRUP, ZRUPD, ZTDBT,&
+            CALL VRTQDR_SW (ILEV, IW, &
+                            & ZREF, ZREFD, ZTRA, ZTRAD, &
+                            & ZDBT, ZRDND, ZRUP, ZRUPD, ZTDBT, &
                             & ZFD, ZFU)
 
 ! Upwelling and downwelling fluxes at levels
@@ -540,7 +542,7 @@ USE YOERAD , ONLY : TERAD
                   PBBCDDIR(IKL) = PBBCDDIR(IKL) + ZINCFLX*ZTDBTC(JK)
                ENDIF
                
-               PBBFDDIR(IKL) = PBBFDDIR(IKL)*(1._JPRB-PCLEAR)&
+               PBBFDDIR(IKL) = PBBFDDIR(IKL)*(1._JPRB-PCLEAR) &
                     & + PBBCDDIR(IKL)*PCLEAR
                PBBFU(IKL) = PBBFU(IKL)*(1._JPRB-PCLEAR) + PBBCU(IKL)*PCLEAR
                PBBFD(IKL) = PBBFD(IKL)*(1._JPRB-PCLEAR) + PBBCD(IKL)*PCLEAR

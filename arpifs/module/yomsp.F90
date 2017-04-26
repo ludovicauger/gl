@@ -14,6 +14,7 @@ SAVE
 
 ! -   "EXTRA SPECTRAL ARRAYS FOR SAVING PURPOSES"
 
+TYPE(SPECTRAL_FIELD) :: SPASAVE
 TYPE(SPECTRAL_FIELD) :: SPAINI
 
 !     ------------------------------------------------------------------

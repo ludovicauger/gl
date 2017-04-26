@@ -1,4 +1,4 @@
-SUBROUTINE UPDOBS(YDRIP)
+SUBROUTINE UPDOBS
 
 !**** SUBROUTINE UPDOBS - UPDATE OBS. (CMA) DDR
 
@@ -32,7 +32,7 @@ USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 
 USE YOMCT0   , ONLY : CNMEXP   ,NCONF    ,LOBSC1   ,LOBSREF
-USE YOMRIP   , ONLY : TRIP
+USE YOMRIP   , ONLY : YRRIP
 USE YOMVAR   , ONLY : NSIM4D   ,NDIAG    ,NSIM4DL  ,NUPTRA
 USE YOMOBA   , ONLY : MOBDD1   ,MOBDD2   ,COBDD1
 USE YOMCMDDR , ONLY : NCD1NUP  ,NCD1CON  ,NCD1NST  ,NCD1EN1  ,NCD1EN16 ,NCD2NS  
@@ -41,7 +41,6 @@ USE YOMANCS  , ONLY : NMDI
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
-TYPE(TRIP),INTENT(INOUT):: YDRIP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -69,7 +68,7 @@ MOBDD1(NCD1CON) = NCONF
 
 !*          1.4  NSTOP
 
-MOBDD1(NCD1NST) = YDRIP%NSTOP
+MOBDD1(NCD1NST) = YRRIP%NSTOP
 
 !     ------------------------------------------------------------------
 
