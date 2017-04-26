@@ -84,6 +84,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     -----------------------------------------------------------------------------
 
+INTRINSIC INDEX
+
+!     -----------------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "sujbwavallo.intfb.h"
 #include "fcttim.func.h"

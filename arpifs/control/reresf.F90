@@ -147,7 +147,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-REAL(KIND=JPRB), POINTER  :: GMASS0, GMASSI 
+REAL(KIND=JPRB), POINTER  :: GMASS0, GMASSI
+
+!     ------------------------------------------------------------------
+
+INTRINSIC INDEX
+
+!     ------------------------------------------------------------------
 
 #include "namrcf.nam.h"
 

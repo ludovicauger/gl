@@ -266,8 +266,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "allocate_empty_trajectory.intfb.h"
 #include "suintflex.intfb.h"
 #include "suallr.intfb.h"
-#include "transinvh.intfb.h"
-#include "suinif.intfb.h"
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SU0YOMB',0,ZHOOK_HANDLE)

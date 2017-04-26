@@ -77,8 +77,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "cainad.intfb.h"
 #include "cvar2inad.intfb.h"
-#include "suinif.intfb.h"
-#include "transinvh.intfb.h"
 
 !     ------------------------------------------------------------------
 

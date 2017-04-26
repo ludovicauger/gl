@@ -38,7 +38,7 @@ TYPE (CLASS_VARBC), OPTIONAL, INTENT (INOUT) :: YDVARBC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "elsac.intfb.h"
-#include "sueqlimsat.intfb.h"
+!#include "sueqlimsat.intfb.h"
 #include "suiauinif.intfb.h"
 #include "swap73.intfb.h"
 

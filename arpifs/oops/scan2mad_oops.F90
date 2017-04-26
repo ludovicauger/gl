@@ -76,8 +76,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !    -------------------------------------------------------------------
 
-#include "abor1.intfb.h"
-#include "cobsallad.intfb.h"
 #include "gp_model_ad_oops.intfb.h"
 #include "reset_spert.intfb.h"
 #include "lcnorggad.intfb.h"
