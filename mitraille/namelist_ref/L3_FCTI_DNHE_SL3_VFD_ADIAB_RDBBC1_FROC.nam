@@ -27,11 +27,15 @@
  /
  &NAERCLI
  /
+ &NAETLDIAG
+ /
  &NAEVOL
  /
  &NAIMPO
  /
  &NALORI
+ /
+ &NAMAERDET
  /
  &NAMAFN
  /
@@ -73,13 +77,15 @@
  /
  &NAMCOM
  /
+ &NAMCOMPO
+ /
  &NAMCOSJO
  /
  &NAMCT0
    CNPPATH='.',
    NFRHIS=1,
    NHISTS(0)=-2,
-   NHISTS(1)=-0,
+   NHISTS(1)=0,
    NHISTS(2)=-3,
    NFRPOS=1,
    NPOSTS(0)=-1,
@@ -140,7 +146,7 @@
    VESL=0.1,
    VETAON=1.,
    VETAOX=1.,
-   XIDT=0.0,
+   XIDT=0.,
    RDAMPDIV=5.,
    RDAMPVD=5.,
    RDAMPVOR=5.,
@@ -251,6 +257,8 @@
  /
  &NAMMCUF
  /
+ &NAMMETHOX
+ /
  &NAMMKODB
  /
  &NAMMODERR
@@ -264,8 +272,6 @@
  &NAMNUD
  /
  &NAMOBS
- /
- &NAMONEDVAR
  /
  &NAMOOPS
  /
@@ -309,8 +315,6 @@
  /
  &NAMPHYDS
  /
- &NAMPONG
- /
  &NAMPPC
  /
  &NAMPPVI
@@ -352,6 +356,8 @@
  &NAMSIMPHL
  /
  &NAMSPNG
+ /
+ &NAMSPP
  /
  &NAMSPSDT
  /

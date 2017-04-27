@@ -27,11 +27,15 @@
  /
  &NAERCLI
  /
+ &NAETLDIAG
+ /
  &NAEVOL
  /
  &NAIMPO
  /
  &NALORI
+ /
+ &NAMAERDET
  /
  &NAMAFN
    TFP_Q%LLGP=.TRUE.,
@@ -78,6 +82,8 @@
  &NAMCOK
  /
  &NAMCOM
+ /
+ &NAMCOMPO
  /
  &NAMCOSJO
  /
@@ -223,6 +229,8 @@
  /
  &NAMMCUF
  /
+ &NAMMETHOX
+ /
  &NAMMKODB
  /
  &NAMMODERR
@@ -236,8 +244,6 @@
  &NAMNUD
  /
  &NAMOBS
- /
- &NAMONEDVAR
  /
  &NAMOOPS
  /
@@ -281,8 +287,6 @@
  /
  &NAMPHYDS
  /
- &NAMPONG
- /
  &NAMPPC
  /
  &NAMPPVI
@@ -324,6 +328,8 @@
  &NAMSIMPHL
  /
  &NAMSPNG
+ /
+ &NAMSPP
  /
  &NAMSPSDT
  /

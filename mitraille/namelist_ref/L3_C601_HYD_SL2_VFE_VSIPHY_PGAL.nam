@@ -27,11 +27,15 @@
  /
  &NAERCLI
  /
+ &NAETLDIAG
+ /
  &NAEVOL
  /
  &NAIMPO
  /
  &NALORI
+ /
+ &NAMAERDET
  /
  &NAMAFN
  /
@@ -72,6 +76,8 @@
  &NAMCOK
  /
  &NAMCOM
+ /
+ &NAMCOMPO
  /
  &NAMCOSJO
  /
@@ -250,6 +256,8 @@
  /
  &NAMMCUF
  /
+ &NAMMETHOX
+ /
  &NAMMKODB
  /
  &NAMMODERR
@@ -263,8 +271,6 @@
  &NAMNUD
  /
  &NAMOBS
- /
- &NAMONEDVAR
  /
  &NAMOOPS
  /
@@ -307,8 +313,6 @@
  /
  &NAMPHYDS
  /
- &NAMPONG
- /
  &NAMPPC
  /
  &NAMPPVI
@@ -350,6 +354,8 @@
  &NAMSIMPHL
  /
  &NAMSPNG
+ /
+ &NAMSPP
  /
  &NAMSPSDT
  /

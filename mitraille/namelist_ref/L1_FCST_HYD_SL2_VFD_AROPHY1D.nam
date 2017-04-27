@@ -30,11 +30,15 @@
  /
  &NAERCLI
  /
+ &NAETLDIAG
+ /
  &NAEVOL
  /
  &NAIMPO
  /
  &NALORI
+ /
+ &NAMAERDET
  /
  &NAMAFN
  /
@@ -85,6 +89,8 @@
  /
  &NAMCOM
  /
+ &NAMCOMPO
+ /
  &NAMCOSJO
  /
  &NAMCT0
@@ -102,7 +108,7 @@
    NFRPOS=1,
    NFRSDI=1,
    NHISTS(0)=-30,
-   NHISTS(1)=-0,
+   NHISTS(1)=0,
    NHISTS(2)=-1,
    NHISTS(3)=-2,
    NHISTS(4)=-3,
@@ -165,7 +171,7 @@
  /
  &NAMDYN
    NCOMP_CVGQ=1,
-   BETADT=1.0,
+   BETADT=1.,
    LADVF=.FALSE.,
    LIMPF=.FALSE.,
    LQMT=.FALSE.,
@@ -308,7 +314,7 @@
  &NAMLSFORC
    LMUSCLFA=.FALSE.,
    LGEOST_UV_FRC=.TRUE.,
-   RCORIO_FORC=0.850E-04,
+   RCORIO_FORC=0.000085,
    RZ0_FORC=0.035,
    NGEOST_U_DEB=1,
    NGEOST_U_NUM=1,
@@ -358,6 +364,8 @@
  /
  &NAMMCUF
  /
+ &NAMMETHOX
+ /
  &NAMMKODB
  /
  &NAMMODERR
@@ -371,8 +379,6 @@
  &NAMNUD
  /
  &NAMOBS
- /
- &NAMONEDVAR
  /
  &NAMOOPS
  /
@@ -428,8 +434,6 @@
  &NAMPHYDS
    NSFORC=14,
  /
- &NAMPONG
- /
  &NAMPPC
  /
  &NAMPPVI
@@ -472,6 +476,8 @@
  /
  &NAMSPNG
  /
+ &NAMSPP
+ /
  &NAMSPSDT
  /
  &NAMSTA
@@ -488,12 +494,12 @@
    ETCVIM=5000.,
    ETNEBU=5000.,
    ETPLUI=5000.,
-   XDRMTK=2.E-08,
+   XDRMTK=2.0D-8,
    XDRMTP=800.,
-   XDRMTX=4.E-07,
-   XDRMUK=1.E-07,
+   XDRMTX=4.0D-7,
+   XDRMUK=1.0D-7,
    XDRMUP=800.,
-   XDRMUX=2.E-06,
+   XDRMUX=0.000002,
  /
  &NAMTRAJP
  /

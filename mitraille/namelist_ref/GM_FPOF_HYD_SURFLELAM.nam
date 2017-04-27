@@ -27,11 +27,15 @@
  /
  &NAERCLI
  /
+ &NAETLDIAG
+ /
  &NAEVOL
  /
  &NAIMPO
  /
  &NALORI
+ /
+ &NAMAERDET
  /
  &NAMAFN
    TFP_I%LLGP=.TRUE.,
@@ -78,6 +82,8 @@
  &NAMCOK
  /
  &NAMCOM
+ /
+ &NAMCOMPO
  /
  &NAMCOSJO
  /
@@ -155,10 +161,10 @@
  &NAMFPD
    NLAT(1)=432,
    NLON(1)=320,
-   RLONC(1)=7.0000000000000,
-   RLATC(1)=45.0,
-   RDELX(1)=1300.0,
-   RDELY(1)=1300.0,
+   RLONC(1)=7.,
+   RLATC(1)=45.,
+   RDELX(1)=1300.,
+   RDELY(1)=1300.,
    NFPGUX=421,
    NFPLUX=309,
  /
@@ -181,8 +187,8 @@
  &NAMFPF
  /
  &NAMFPG
-   FPLAT0=45.0,
-   FPLON0=7.0,
+   FPLAT0=45.,
+   FPLON0=7.,
    NFPMAX=215,
    NMFPMAX=159,
    NFPDISTRIB=1,
@@ -243,6 +249,8 @@
  /
  &NAMMCUF
  /
+ &NAMMETHOX
+ /
  &NAMMKODB
  /
  &NAMMODERR
@@ -256,8 +264,6 @@
  &NAMNUD
  /
  &NAMOBS
- /
- &NAMONEDVAR
  /
  &NAMOOPS
  /
@@ -301,8 +307,6 @@
  /
  &NAMPHYDS
  /
- &NAMPONG
- /
  &NAMPPC
  /
  &NAMPPVI
@@ -344,6 +348,8 @@
  &NAMSIMPHL
  /
  &NAMSPNG
+ /
+ &NAMSPP
  /
  &NAMSPSDT
  /

@@ -27,11 +27,15 @@
  /
  &NAERCLI
  /
+ &NAETLDIAG
+ /
  &NAEVOL
  /
  &NAIMPO
  /
  &NALORI
+ /
+ &NAMAERDET
  /
  &NAMAFN
    TFP_I%LLGP=.TRUE.,
@@ -74,6 +78,8 @@
  &NAMCOK
  /
  &NAMCOM
+ /
+ &NAMCOMPO
  /
  &NAMCOSJO
  /
@@ -135,7 +141,7 @@
    CFPPHY='SURFTEMPERATURE','SURFGEOPOTENTIEL',
    RFP3P=50000.,85000.,
    RFP3H=20.,1500.,
-   RFP3PV=2.E-6,
+   RFP3PV=0.000002,
    RFP3TH=300.,
    NRFP3S=2,5,7,12,
    NFITT=0,
@@ -220,6 +226,8 @@
  /
  &NAMMCUF
  /
+ &NAMMETHOX
+ /
  &NAMMKODB
  /
  &NAMMODERR
@@ -233,8 +241,6 @@
  &NAMNUD
  /
  &NAMOBS
- /
- &NAMONEDVAR
  /
  &NAMOOPS
  /
@@ -273,8 +279,6 @@
  &NAMPHY3
  /
  &NAMPHYDS
- /
- &NAMPONG
  /
  &NAMPPC
  /
@@ -317,6 +321,8 @@
  &NAMSIMPHL
  /
  &NAMSPNG
+ /
+ &NAMSPP
  /
  &NAMSPSDT
  /

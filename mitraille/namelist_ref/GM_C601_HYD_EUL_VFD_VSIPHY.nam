@@ -30,11 +30,15 @@
  /
  &NAERCLI
  /
+ &NAETLDIAG
+ /
  &NAEVOL
  /
  &NAIMPO
  /
  &NALORI
+ /
+ &NAMAERDET
  /
  &NAMAFN
  /
@@ -75,6 +79,8 @@
  &NAMCOK
  /
  &NAMCOM
+ /
+ &NAMCOMPO
  /
  &NAMCOSJO
  /
@@ -313,6 +319,8 @@
  /
  &NAMMCUF
  /
+ &NAMMETHOX
+ /
  &NAMMKODB
  /
  &NAMMODERR
@@ -326,8 +334,6 @@
  &NAMNUD
  /
  &NAMOBS
- /
- &NAMONEDVAR
  /
  &NAMOOPS
  /
@@ -394,7 +400,7 @@
  &NAMPHY0
    EDD=1.,
    EDK=1.,
-   GCVNU=5.E-05,
+   GCVNU=0.00005,
    GCVPSI=1.,
    GCVPSIE=1.,
    GWDCD=5.4,
@@ -403,14 +409,14 @@
    QSNEBC=-1.,
    QSSUSC=5.,
    RCVEVAP=0.25,
-   REVASX=2.E-07,
+   REVASX=2.0D-7,
    RICRLM=0.5,
    TDDGP=0.6,
    TUDGP=0.6,
    USURIC=0.175,
    USURICL=1.,
    USURID=0.1,
-   VZ0CM=1.0E-4,
+   VZ0CM=0.0001,
    XBLM=8.5,
    XMAXLM=5000.,
    XMINLM=10.,
@@ -421,7 +427,7 @@
    RKFBTAU=7200.,
    RPRTH=1.,
    RQICRT2=0.,
-   RQICVMIN=1.E-5,
+   RQICVMIN=0.00001,
    SXNBCO=1.,
    ALMAVE=0.,
    RQCRNS=0.,
@@ -429,11 +435,11 @@
    TFVI=0.08,
    TFVL=0.02,
    TFVS=1.5,
-   GCVOMGE=1.0,
+   GCVOMGE=1.,
    ECTMAX=35.,
    AECLS4=3.,
    GDDEVA=0.2,
-   GCVOMGQ=-1.0,
+   GCVOMGQ=-1.,
    REFLKUO=5000.,
  /
  &NAMPHY1
@@ -447,13 +453,11 @@
    FACRAF=4.5,
    XMULAF=0.,
    LRAFTKE=.TRUE.,
-   HTKERAF=20.0,
+   HTKERAF=20.,
  /
  &NAMPHY3
  /
  &NAMPHYDS
- /
- &NAMPONG
  /
  &NAMPPC
  /
@@ -497,6 +501,8 @@
  /
  &NAMSPNG
  /
+ &NAMSPP
+ /
  &NAMSPSDT
  /
  &NAMSTA
@@ -513,9 +519,9 @@
    ETCVIM=5000.,
    ETNEBU=5000.,
    ETPLUI=5000.,
-   XDRMTK=6.E-08,
+   XDRMTK=6.0D-8,
    XDRMTP=800.,
-   XDRMUK=3.E-07,
+   XDRMUK=3.0D-7,
    XDRMUP=800.,
  /
  &NAMTRAJP

@@ -27,11 +27,15 @@
  /
  &NAERCLI
  /
+ &NAETLDIAG
+ /
  &NAEVOL
  /
  &NAIMPO
  /
  &NALORI
+ /
+ &NAMAERDET
  /
  &NAMAFN
    TFP_L%LLGP=.TRUE.,
@@ -77,6 +81,8 @@
  &NAMCOK
  /
  &NAMCOM
+ /
+ &NAMCOMPO
  /
  &NAMCOSJO
  /
@@ -213,17 +219,17 @@
  &NAMFPF
  /
  &NAMFPG
-   NFPRGRI(  1)= 20,
-   NFPRGRI(  2)= 30,
-   NFPRGRI(  3)= 40,
-   NFPRGRI(  4)= 48,
-   NFPRGRI(  5)= 54,
-   NFPRGRI(  6)= 64,
-   NFPRGRI(  7)= 72,
-   NFPRGRI(  8)= 80,
-   NFPRGRI(  9)= 90,
-   NFPRGRI( 10)= 90,
-   NFPRGRI( 11)= 96,
+   NFPRGRI(  1)=20,
+   NFPRGRI(  2)=30,
+   NFPRGRI(  3)=40,
+   NFPRGRI(  4)=48,
+   NFPRGRI(  5)=54,
+   NFPRGRI(  6)=64,
+   NFPRGRI(  7)=72,
+   NFPRGRI(  8)=80,
+   NFPRGRI(  9)=90,
+   NFPRGRI( 10)=90,
+   NFPRGRI( 11)=96,
    NFPRGRI( 12)=108,
    NFPRGRI( 13)=120,
    NFPRGRI( 14)=120,
@@ -369,6 +375,8 @@
  /
  &NAMMCUF
  /
+ &NAMMETHOX
+ /
  &NAMMKODB
  /
  &NAMMODERR
@@ -382,8 +390,6 @@
  &NAMNUD
  /
  &NAMOBS
- /
- &NAMONEDVAR
  /
  &NAMOOPS
  /
@@ -429,8 +435,6 @@
  /
  &NAMPHYDS
  /
- &NAMPONG
- /
  &NAMPPC
  /
  &NAMPPVI
@@ -472,6 +476,8 @@
  &NAMSIMPHL
  /
  &NAMSPNG
+ /
+ &NAMSPP
  /
  &NAMSPSDT
  /

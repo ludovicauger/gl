@@ -27,11 +27,15 @@
  /
  &NAERCLI
  /
+ &NAETLDIAG
+ /
  &NAEVOL
  /
  &NAIMPO
  /
  &NALORI
+ /
+ &NAMAERDET
  /
  &NAMAFN
  /
@@ -72,6 +76,8 @@
  &NAMCOK
  /
  &NAMCOM
+ /
+ &NAMCOMPO
  /
  &NAMCOSJO
  /
@@ -119,8 +125,6 @@
    LVFE_Z_TERM=.FALSE.,
    LVFE_GWMPA=.FALSE.,
    LVFE_DELNHPRE=.TRUE.,
-   LVFE_DBCS=.FALSE.,
-   LVFE_DBCT=.FALSE.,
    LVFE_DERIB=.TRUE.,
    LVFE_INTB=.TRUE.,
  /
@@ -335,6 +339,8 @@
  /
  &NAMMCUF
  /
+ &NAMMETHOX
+ /
  &NAMMKODB
  /
  &NAMMODERR
@@ -348,8 +354,6 @@
  &NAMNUD
  /
  &NAMOBS
- /
- &NAMONEDVAR
  /
  &NAMOOPS
  /
@@ -388,8 +392,6 @@
  &NAMPHY3
  /
  &NAMPHYDS
- /
- &NAMPONG
  /
  &NAMPPC
  /
@@ -432,6 +434,8 @@
  &NAMSIMPHL
  /
  &NAMSPNG
+ /
+ &NAMSPP
  /
  &NAMSPSDT
  /

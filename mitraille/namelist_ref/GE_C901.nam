@@ -29,11 +29,15 @@
  /
  &NAERCLI
  /
+ &NAETLDIAG
+ /
  &NAEVOL
  /
  &NAIMPO
  /
  &NALORI
+ /
+ &NAMAERDET
  /
  &NAMAFN
  /
@@ -75,13 +79,14 @@
  /
  &NAMCOM
  /
+ &NAMCOMPO
+ /
  &NAMCOSJO
  /
  &NAMCT0
    LFDBOP=.FALSE.,
    LALLOPR=.TRUE.,
    LARPEGEF=.TRUE.,
-   LGRBOP=.FALSE.,
    LGRIB_API=.FALSE.,
    NUNDEFLD=-99999999,
  /
@@ -202,12 +207,14 @@
    LLALBEDO2=.TRUE.,
    TSRESERV1=272.15,
    TSRESERV2=269.15,
-   TDELTA1=3.0,
-   TDELTA2=7.0,
+   TDELTA1=3.,
+   TDELTA2=7.,
  /
  &NAMMCC
  /
  &NAMMCUF
+ /
+ &NAMMETHOX
  /
  &NAMMKODB
  /
@@ -222,8 +229,6 @@
  &NAMNUD
  /
  &NAMOBS
- /
- &NAMONEDVAR
  /
  &NAMOOPS
  /
@@ -262,8 +267,6 @@
  &NAMPHY3
  /
  &NAMPHYDS
- /
- &NAMPONG
  /
  &NAMPPC
  /
@@ -306,6 +309,8 @@
  &NAMSIMPHL
  /
  &NAMSPNG
+ /
+ &NAMSPP
  /
  &NAMSPSDT
  /

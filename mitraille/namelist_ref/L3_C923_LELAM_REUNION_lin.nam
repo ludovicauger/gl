@@ -27,11 +27,15 @@
  /
  &NAERCLI
  /
+ &NAETLDIAG
+ /
  &NAEVOL
  /
  &NAIMPO
  /
  &NALORI
+ /
+ &NAMAERDET
  /
  &NAMAFN
  /
@@ -84,6 +88,8 @@
  &NAMCOK
  /
  &NAMCOM
+ /
+ &NAMCOMPO
  /
  &NAMCOSJO
  /
@@ -219,6 +225,8 @@
  /
  &NAMMCUF
  /
+ &NAMMETHOX
+ /
  &NAMMKODB
  /
  &NAMMODERR
@@ -232,8 +240,6 @@
  &NAMNUD
  /
  &NAMOBS
- /
- &NAMONEDVAR
  /
  &NAMOOPS
  /
@@ -276,8 +282,6 @@
  &NAMPHY3
  /
  &NAMPHYDS
- /
- &NAMPONG
  /
  &NAMPPC
  /
@@ -322,6 +326,8 @@
  &NAMSIMPHL
  /
  &NAMSPNG
+ /
+ &NAMSPP
  /
  &NAMSPSDT
  /
@@ -404,12 +410,12 @@
  &NEMFPEZO
  /
  &NEMGEO
-   ELON0=0.00000000,
-   ELAT0=0.000000000,
-   ELONC=59.99999999999999,
+   ELON0=0.,
+   ELAT0=0.,
+   ELONC=60.,
    ELATC=-17.1,
-   EDELX=8000.0,
-   EDELY=8000.0,
+   EDELX=8000.,
+   EDELY=8000.,
  /
  &NEMJK
  /

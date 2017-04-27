@@ -30,11 +30,15 @@
  /
  &NAERCLI
  /
+ &NAETLDIAG
+ /
  &NAEVOL
  /
  &NAIMPO
  /
  &NALORI
+ /
+ &NAMAERDET
  /
  &NAMAFN
  /
@@ -79,6 +83,8 @@
  /
  &NAMCOM
  /
+ &NAMCOMPO
+ /
  &NAMCOSJO
  /
  &NAMCT0
@@ -95,7 +101,7 @@
    NFRPOS=1,
    NFRSDI=1,
    NHISTS(0)=-30,
-   NHISTS(1)=-0,
+   NHISTS(1)=0,
    NHISTS(2)=-1,
    NHISTS(3)=-2,
    NHISTS(4)=-3,
@@ -168,7 +174,7 @@
  /
  &NAMDYN
    NCOMP_CVGQ=2,
-   BETADT=1.0,
+   BETADT=1.,
    LADVF=.FALSE.,
    LIMPF=.FALSE.,
    LQMT=.FALSE.,
@@ -362,7 +368,7 @@
  &NAMLSFORC
    LMUSCLFA=.FALSE.,
    LGEOST_UV_FRC=.TRUE.,
-   RCORIO_FORC=0.850E-04,
+   RCORIO_FORC=0.000085,
    RZ0_FORC=0.035,
    NGEOST_U_DEB=1,
    NGEOST_U_NUM=1,
@@ -412,6 +418,8 @@
  /
  &NAMMCUF
  /
+ &NAMMETHOX
+ /
  &NAMMKODB
  /
  &NAMMODERR
@@ -425,8 +433,6 @@
  &NAMNUD
  /
  &NAMOBS
- /
- &NAMONEDVAR
  /
  &NAMOOPS
  /
@@ -496,7 +502,7 @@
  &NAMPHY0
    EDD=1.,
    EDK=1.,
-   GCVNU=5.E-05,
+   GCVNU=0.00005,
    GCVPSI=1.,
    GCVPSIE=1.,
    GWDCD=5.4,
@@ -505,14 +511,14 @@
    QSNEBC=-1.,
    QSSUSC=5.,
    RCVEVAP=0.25,
-   REVASX=2.E-07,
+   REVASX=2.0D-7,
    RICRLM=0.5,
    TDDGP=0.6,
    TUDGP=0.6,
    USURIC=0.175,
    USURICL=1.,
    USURID=0.1,
-   VZ0CM=1.0E-4,
+   VZ0CM=0.0001,
    XBLM=8.5,
    XMAXLM=5000.,
    XMINLM=10.,
@@ -523,7 +529,7 @@
    RKFBTAU=7200.,
    RPRTH=1.,
    RQICRT2=0.,
-   RQICVMIN=1.E-5,
+   RQICVMIN=0.00001,
    SXNBCO=1.,
    ALMAVE=0.,
    RQCRNS=0.,
@@ -531,11 +537,11 @@
    TFVI=0.08,
    TFVL=0.02,
    TFVS=1.5,
-   GCVOMGE=1.0,
+   GCVOMGE=1.,
    ECTMAX=35.,
    AECLS4=3.,
    GDDEVA=0.2,
-   GCVOMGQ=-1.0,
+   GCVOMGQ=-1.,
    REFLKUO=5000.,
    REFLRHC=25000.,
  /
@@ -550,14 +556,12 @@
    FACRAF=4.5,
    XMULAF=0.,
    LRAFTKE=.TRUE.,
-   HTKERAF=20.0,
+   HTKERAF=20.,
  /
  &NAMPHY3
  /
  &NAMPHYDS
    NSFORC=14,
- /
- &NAMPONG
  /
  &NAMPPC
  /
@@ -601,6 +605,8 @@
  /
  &NAMSPNG
  /
+ &NAMSPP
+ /
  &NAMSPSDT
  /
  &NAMSTA
@@ -617,12 +623,12 @@
    ETCVIM=5000.,
    ETNEBU=5000.,
    ETPLUI=5000.,
-   XDRMTK=2.E-08,
+   XDRMTK=2.0D-8,
    XDRMTP=800.,
-   XDRMTX=4.E-07,
-   XDRMUK=1.E-07,
+   XDRMTX=4.0D-7,
+   XDRMUK=1.0D-7,
    XDRMUP=800.,
-   XDRMUX=2.E-06,
+   XDRMUX=0.000002,
  /
  &NAMTRAJP
  /

@@ -1,8 +1,8 @@
 
  ============================================================
- | HISTORY OF NAMELIST MODIFICATIONS FROM CY36 TO CY43T2R3  |
+ | HISTORY OF NAMELIST MODIFICATIONS FROM CY36 TO CY45      |
  |----------------------------------------------------------|
- | Last update of this file: 07 February 2017               |
+ | Last update of this file: 27 April 2017                  |
  ============================================================
 
  This content gives information in order to adapt namelists to a new cycle.
@@ -1217,7 +1217,7 @@
 
  =======================================================================================================================
 
- NAMELIST MODIFICATIONS CY43T2 -> CY43T2R3 (V06)
+ NAMELIST MODIFICATIONS CY43T2 -> CY44
 
 
  *** Elements modifies/modified elements:
@@ -1315,6 +1315,28 @@
  *** Elements renommes/renamed elements:
 
   none
+
+ =======================================================================================================================
+
+ NAMELIST MODIFICATIONS CY44 -> CY45
+
+
+ *** Elements modifies/modified elements:
+
+  NAMFPC              : addvar: RFPBSCAL (coming from NAMFPD)
+
+  NAMFPD              : delvar: RFPBSCAL (moved in NAMFPC)
+                        delvar: NFPBLX, NFPBUX, NFPBEX, NFPBLY, NFPBUY, NFPBEY
+
+  NAMFPG              : addvar: FPRPK
+
+ *** Elements ajoutes/added elements: none
+
+ *** Elements supprimes/removed elements:
+
+  NAMJFH
+
+ *** Elements renommes/renamed elements: none
 
  =======================================================================================================================
 

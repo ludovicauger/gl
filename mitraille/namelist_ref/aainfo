@@ -1,8 +1,8 @@
  Version MITRAILLETTE: February 2017 (v022017)
- Namelists valid for CY43T2.
+ Namelists valid for CY44.
  Operational suite basis: cy41t1_op1
  Compliant with V8.0 of SURFEX
- Enters GIT library CY44
+ Enters GIT library CY45
 
  ======================================================================================
 
@@ -87,26 +87,5 @@
    diff $i old_$i
    sleep 1
  done
-
- ======================================================================================
-
- Modifications since v072016:
- - Deep rewritting and simplifications.
-
- ======================================================================================
-
- Modifications to bring for CY44
- - add elements
-   NAETLDIAG
-   NAMAERDET
-   NAMCOMPO
-   NAMMETHOX
-   NAMSPP
- - remove elements
-   NAMPONG
- - remove variables
-   LGRBOP
-   LVFE_DBCS
-   LVFE_DBCT
 
  ======================================================================================

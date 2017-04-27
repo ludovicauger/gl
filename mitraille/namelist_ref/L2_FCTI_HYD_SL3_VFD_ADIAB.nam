@@ -27,11 +27,15 @@
  /
  &NAERCLI
  /
+ &NAETLDIAG
+ /
  &NAEVOL
  /
  &NAIMPO
  /
  &NALORI
+ /
+ &NAMAERDET
  /
  &NAMAFN
  /
@@ -72,6 +76,8 @@
  &NAMCOK
  /
  &NAMCOM
+ /
+ &NAMCOMPO
  /
  &NAMCOSJO
  /
@@ -137,14 +143,14 @@
    NVLAG=3,
    SITR=260.,
    SIPR=101325.,
-   REPS1=0.0,
-   REPS2=0.0,
-   REPSM1=0.0,
-   REPSM2=0.0,
-   REPSP1=0.0,
-   VESL=0.0,
-   XIDT=0.0,
-   BETADT=1.0,
+   REPS1=0.,
+   REPS2=0.,
+   REPSM1=0.,
+   REPSM2=0.,
+   REPSP1=0.,
+   VESL=0.,
+   XIDT=0.,
+   BETADT=1.,
    LADVF=.FALSE.,
    NSITER=0,
    RDAMPDIV=5.,
@@ -243,6 +249,8 @@
  /
  &NAMMCUF
  /
+ &NAMMETHOX
+ /
  &NAMMKODB
  /
  &NAMMODERR
@@ -256,8 +264,6 @@
  &NAMNUD
  /
  &NAMOBS
- /
- &NAMONEDVAR
  /
  &NAMOOPS
  /
@@ -301,8 +307,6 @@
  /
  &NAMPHYDS
  /
- &NAMPONG
- /
  &NAMPPC
  /
  &NAMPPVI
@@ -344,6 +348,8 @@
  &NAMSIMPHL
  /
  &NAMSPNG
+ /
+ &NAMSPP
  /
  &NAMSPSDT
  /
