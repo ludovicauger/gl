@@ -1,4 +1,4 @@
-SUBROUTINE LAITLI_INIT(KPROMA,KPROMB,KSTART,KPROF,KFLEV,KL0,&
+SUBROUTINE LAITLI_INIT(YDSLREP,KPROMA,KPROMB,KSTART,KPROF,KFLEV,KL0,&
  & KMAP,PSIGN )  
 
 !**** *LAITLI_INIT - semi-LAgrangian scheme:   (adjoint version)
@@ -58,16 +58,17 @@ SUBROUTINE LAITLI_INIT(KPROMA,KPROMB,KSTART,KPROF,KFLEV,KL0,&
 !      G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
 
 ! arp/ifs dependencies to be solved later.
-USE YOMSLREP , ONLY : YRSLREP
+USE YOMSLREP , ONLY : TSLREP
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TSLREP)      ,INTENT(IN)    :: YDSLREP
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMB 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
@@ -86,8 +87,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('LAITLI_INIT',0,ZHOOK_HANDLE)
-ASSOCIATE(NADMAP=>YRSLREP%NADMAP, RSASIGN=>YRSLREP%RSASIGN)
-
+ASSOCIATE(NADMAP=>YDSLREP%NADMAP, RSASIGN=>YDSLREP%RSASIGN)
 !     ------------------------------------------------------------------
 
 !*       1.    INTERPOLATIONS.

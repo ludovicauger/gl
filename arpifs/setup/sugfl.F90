@@ -1,4 +1,4 @@
-SUBROUTINE SUGFL(YDDIMV)
+SUBROUTINE SUGFL(YDDIMV,YDMODEL)
 
 !**** *SUGFL*  - Initialize definition of unified_treatment grid_point fields
 
@@ -66,6 +66,7 @@ SUBROUTINE SUGFL(YDDIMV)
 !        K. YESSAD (Nov 2011) gather all GFL set-up
 !     ------------------------------------------------------------------
 
+USE TYPE_MODEL , ONLY : MODEL
 USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
@@ -75,6 +76,7 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 IMPLICIT NONE
 
 TYPE(TDIMV), INTENT(IN) :: YDDIMV
+TYPE(MODEL) ,INTENT(INOUT):: YDMODEL
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -89,13 +91,13 @@ IF (LHOOK) CALL DR_HOOK('SUGFL',0,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------
 
 ! code taken from SUDIM1 (reads NAMGFL)
-CALL SUGFL1
+CALL SUGFL1(YDMODEL)
 
 ! former content of SUGFL
-CALL SUGFL2
+CALL SUGFL2(YDMODEL%YRML_PHY_EC%YREPHY,YDMODEL%YRML_GCONF)
 
 ! former content of SUDYN_SETGFLATTR
-CALL SUGFL3(YDDIMV)
+CALL SUGFL3(YDDIMV,YDMODEL)
 
 !-------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUGFL',1,ZHOOK_HANDLE)

@@ -107,7 +107,7 @@ extern "C" {
   void ifs_error_covariance_3d_delete_f90(F90bmat **);
 
   void ifs_error_covariance_3d_linearize_f90(F90bmat * const *, const int &,
-                                             const F90geom * const *);
+                                             const F90geom * const *, const eckit::Configuration * const *);
 
   void ifs_error_covariance_3d_mult_f90(const F90bmat * const *, const int &, const int &);
   void ifs_error_covariance_3d_invmult_f90(const F90bmat * const *, const int &, const int &);
@@ -147,7 +147,8 @@ extern "C" {
 // ---------------------------------------------------------------------------
 //  Observation Handler
 // ---------------------------------------------------------------------------
-  void odb_setup_f90(F90ODB **, const F90geom * const *, const int &);
+  void odb_setup_f90(F90ODB **, const F90geom * const *, const int & ,
+                     const eckit::Configuration * const *);
   void odb_delete_f90(F90ODB **);
 
   void obs_generate_f90(F90ODB * const *, const eckit::Configuration * const *,

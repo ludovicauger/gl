@@ -1,5 +1,5 @@
 SUBROUTINE LWVD &
- & ( KIDIA,  KFDIA, KLON , KLEV  , KTRAER,&
+ & ( YDPHNC,KIDIA,  KFDIA, KLON , KLEV  , KTRAER,&
  & PABCU,  PDBDT,&
  & PGA  ,  PGB,&
  & PCNTRB, PDISD, PDISU, PDWFSU,&
@@ -57,14 +57,15 @@ SUBROUTINE LWVD &
 !      M. Janiskova  16-Jan-2006 Cleaning
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
 
 USE YOELW    , ONLY : NSIL     ,NIPD     ,NTRA     ,NUA      ,NG1P1
-USE YOPHNC   , ONLY : YRPHNC
+USE YOPHNC   , ONLY : TPHNC
 
 IMPLICIT NONE
 
+TYPE(TPHNC)       ,INTENT(IN)    :: YDPHNC
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
@@ -104,7 +105,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !                  ------------------------------
 
 IF (LHOOK) CALL DR_HOOK('LWVD',0,ZHOOK_HANDLE)
-ASSOCIATE(LWLOPT=>YRPHNC%LWLOPT)
+ASSOCIATE(LWLOPT=>YDPHNC%LWLOPT)
 DO JK = 1, KLEV+1
   DO JL = KIDIA,KFDIA
     PDISD(JL,JK) = 0.0_JPRB
@@ -151,7 +152,7 @@ DO JK = 1 , KLEV-1
   IKN=(JK-1)*NG1P1+1
   IKD1= JK  *NG1P1+1
 
-  CALL LWTTM &
+  CALL LWTTM&
    & ( KIDIA         , KFDIA          , KLON,&
    & PGA(1,1,1,JK) , PGB(1,1,1,JK),&
    & PABCU(1,1,IKN), PABCU(1,1,IKD1), ZTTP(1,1,JK) )  
@@ -163,7 +164,7 @@ DO JK = 1 , KLEV-1
     IKJP1=JKJ+1
     IKD2= JKJ  *NG1P1+1
 
-    CALL LWTTM &
+    CALL LWTTM&
      & ( KIDIA         , KFDIA          , KLON,&
      & PGA(1,1,1,JKJ), PGB(1,1,1,JKJ),&
      & PABCU(1,1,IKN), PABCU(1,1,IKD2), ZTTP(1,1,JKJ) )  
@@ -218,7 +219,7 @@ DO JK=3,KLEV+1
   IKJ=JK-2
   IKU1= IKJ  *NG1P1+1
 
-  CALL LWTTM &
+  CALL LWTTM&
    & ( KIDIA          , KFDIA         , KLON,&
    & PGA(1,1,1,IKJ) , PGB(1,1,1,IKJ),&
    & PABCU(1,1,IKU1), PABCU(1,1,IKN), ZTTP(1,1,1) )  
@@ -230,7 +231,7 @@ DO JK=3,KLEV+1
     IJKL=IKM1-JLK
     IKU2=(IJKL-1)*NG1P1+1
 
-    CALL LWTTM &
+    CALL LWTTM&
      & ( KIDIA          , KFDIA          , KLON,&
      & PGA(1,1,1,IJKL), PGB(1,1,1,IJKL),&
      & PABCU(1,1,IKU2), PABCU(1,1,IKN) , ZTTP(1,1,JLK+1) )  

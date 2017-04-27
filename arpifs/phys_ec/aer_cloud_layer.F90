@@ -1,6 +1,6 @@
-SUBROUTINE AER_CLOUD_LAYER( &
+SUBROUTINE AER_CLOUD_LAYER(&
  ! Input quantities
- &  KDIM, PAUX, state, PDIAG, GEMSL, &
+ &  YDMODEL,KDIM, PAUX, STATE, PDIAG, GEMSL,&
  ! Input/Output quantities
  &  AUXL)
 
@@ -47,18 +47,18 @@ SUBROUTINE AER_CLOUD_LAYER( &
 
 !-----------------------------------------------------------------------
 
+USE TYPE_MODEL , ONLY : MODEL
 USE PARKIND1 , ONLY : JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMPHYDER, ONLY : DIMENSION_TYPE, STATE_TYPE, AUX_TYPE, &
   &  AUX_DIAG_TYPE, AUX_DIAG_LOCAL_TYPE, GEMS_LOCAL_TYPE
-USE YOMPHY2  , ONLY : YRPHY2
-USE YOM_YGFL , ONLY : YGFL
 USE YOECLDP  , ONLY : NCLDQI, NCLDQL
 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(MODEL)                     ,INTENT(INOUT) :: YDMODEL
 TYPE (DIMENSION_TYPE)          , INTENT (IN)   :: KDIM
 TYPE (AUX_TYPE)                , INTENT (IN)   :: PAUX
 TYPE (STATE_TYPE)              , INTENT (IN)   :: STATE
@@ -78,9 +78,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('AER_CLOUD_LAYER',0,ZHOOK_HANDLE)
-ASSOCIATE(TSPHY=>YRPHY2%TSPHY, &
+ASSOCIATE(YGFL=>YDMODEL%YRML_GCONF%YGFL,YDPHY2=>YDMODEL%YRML_PHY_MF%YRPHY2)
+ASSOCIATE(TSPHY=>YDPHY2%TSPHY, &
  & NACTAERO=>YGFL%NACTAERO)
-
 !     ------------------------------------------------------------------
 
 !*         1.     UNROLL THE DERIVED STRUCTURES AND CALL APPROPRIATE SCHEME
@@ -90,7 +90,7 @@ IF (NACTAERO == 0) THEN
   ! the state used for this has to be consistent with qsat
   CALL AER_CLCLD( &
     !      input
-    & KDIM%KIDIA,    KDIM%KFDIA,    KDIM%KLON,    KDIM%KLEV,&
+    & YDMODEL, KDIM%KIDIA,    KDIM%KFDIA,    KDIM%KLON,    KDIM%KLEV,&
     & TSPHY,&
     & state%T,  state%q,   PDIAG%PQSAT, &
     & PAUX%PAPRS,    PAUX%PAPRSF,&
@@ -107,7 +107,7 @@ ELSE  ! NACTAERO /= 0
 
   CALL AER_CLD( &
     !      input
-    & KDIM%KIDIA,    KDIM%KFDIA,    KDIM%KLON,    KDIM%KLEV,&
+    & YDMODEL%YRML_PHY_EC%YRECLDP,   KDIM%KIDIA,    KDIM%KFDIA,    KDIM%KLON,    KDIM%KLEV,&
     & NACTAERO, &
     & GEMSL%ZAEROP,   state%T,&
     & PAUX%PAPRSF,&
@@ -120,6 +120,7 @@ ELSE  ! NACTAERO /= 0
 ENDIF
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('AER_CLOUD_LAYER',1,ZHOOK_HANDLE)
 END SUBROUTINE AER_CLOUD_LAYER

@@ -1,6 +1,6 @@
 SUBROUTINE SPCIMPFSOLVE(&
  ! --- INPUT -----------------------------------------------------------------
- & YDGEOMETRY,LDONEM,PSDIVP,&
+ & YDGEOMETRY,YDRIP,YDDYN,LDONEM,PSDIVP,&
  ! --- OUTPUT ----------------------------------------------------------------
  & PSPDIVP)  
 
@@ -40,17 +40,19 @@ SUBROUTINE SPCIMPFSOLVE(&
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
-USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCST   , ONLY : ROMEGA
-USE YOMDYN   , ONLY : YRDYN
-USE YOMRIP   , ONLY : YRRIP
+USE PARKIND1     , ONLY : JPIM, JPRB
+USE YOMHOOK      , ONLY : LHOOK, DR_HOOK
+USE YOMCST       , ONLY : ROMEGA
+USE YOMDYN       , ONLY : TDYN
+USE YOMRIP       , ONLY : TRIP
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 TYPE(GEOMETRY)    ,INTENT(IN)    :: YDGEOMETRY
+TYPE(TDYN)        ,INTENT(IN)    :: YDDYN
+TYPE(TRIP)        ,INTENT(IN)    :: YDRIP
 LOGICAL           ,INTENT(IN)    :: LDONEM 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSDIVP (:,:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPDIVP(:,:)
@@ -85,11 +87,10 @@ ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YR
  & YDLAP=>YDGEOMETRY%YRLAP)
 ASSOCIATE(NSMAX=>YDDIM%NSMAX, NSPEC2=>YDDIM%NSPEC2, NUMP=>YDDIM%NUMP, &
  & NFLEVL=>YDDIMV%NFLEVL, NFLSUR=>YDDIMV%NFLSUR, &
- & RBT=>YRDYN%RBT, SIVP=>YRDYN%SIVP, &
+ & RBT=>YDDYN%RBT, SIVP=>YDDYN%SIVP, &
  & RSTRET=>YDGEM%RSTRET, &
  & MYLEVS=>YDMP%MYLEVS, &
- & TDT=>YRRIP%TDT)
-
+ & TDT=>YDRIP%TDT)
 !     ------------------------------------------------------------------
 
 ALLOCATE(ZSDIVP (NFLSUR,NSPEC2))

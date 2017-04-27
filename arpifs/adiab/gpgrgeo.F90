@@ -131,10 +131,10 @@ SUBROUTINE GPGRGEO(YDGEOMETRY,LDNHDYN,KPROMA,KD,KF,KFLEV,&
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
-USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCVER  , ONLY : LVERTFE, LVFE_INTB
-USE INTDYN_MOD,ONLY : YYTXYBDER
+USE PARKIND1     , ONLY : JPIM, JPRB
+USE YOMHOOK      , ONLY : LHOOK, DR_HOOK
+USE YOMCVER      , ONLY : LVERTFE, LVFE_INTB
+USE INTDYN_MOD   , ONLY : YYTXYBDER
 
 !     ------------------------------------------------------------------
 

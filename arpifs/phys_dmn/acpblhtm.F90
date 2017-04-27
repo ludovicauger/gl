@@ -1,6 +1,6 @@
 !OPTIONS XOPT(NOEVAL)
 !-----------------------------------------------------------------------
-SUBROUTINE ACPBLHTM ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
+SUBROUTINE ACPBLHTM ( YDPHY0,KIDIA,KFDIA,KLON,KTDIA,KLEV,&
  !-----------------------------------------------------------------------
  ! - INPUT  2D .
  & PAPHI,PAPHIF,PDELP,PCP,&
@@ -120,12 +120,13 @@ USE YOMCST   , ONLY : RG       ,RV       ,&
  & RLSTT    ,RTT      ,RALPW    ,RBETW    ,RGAMW    ,&
  & RALPS    ,RBETS    ,RGAMS    ,RALPD    ,RBETD    ,&
  & RGAMD    ,RATM     ,RKAPPA  
-USE YOMPHY0  , ONLY : YRPHY0
+USE YOMPHY0  , ONLY : TPHY0
 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TPHY0)       ,INTENT(INOUT) :: YDPHY0
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
@@ -178,8 +179,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACPBLHTM',0,ZHOOK_HANDLE)
-ASSOCIATE(VKARMN=>YRPHY0%VKARMN, XMAXLM=>YRPHY0%XMAXLM, XWSBLM=>YRPHY0%XWSBLM, &
- & XWSALM=>YRPHY0%XWSALM, RICRLM=>YRPHY0%RICRLM, XBLM=>YRPHY0%XBLM)
+ASSOCIATE(VKARMN=>YDPHY0%VKARMN, XMAXLM=>YDPHY0%XMAXLM, XWSBLM=>YDPHY0%XWSBLM, &
+ & XWSALM=>YDPHY0%XWSALM, RICRLM=>YDPHY0%RICRLM, XBLM=>YDPHY0%XBLM)
 !-----------------------------------------------------------------------
 
 !*
@@ -243,7 +244,7 @@ DO JLON = KIDIA,KFDIA
      & (1+RETV*PQCLS(JLON))  
   ELSE
 !           CALCUL DE U*
-    ZUSTAR=((PSTRTU(JLON,KLEV)/ZRHO)**2+(PSTRTV(JLON,KLEV)/ZRHO &
+    ZUSTAR=((PSTRTU(JLON,KLEV)/ZRHO)**2+(PSTRTV(JLON,KLEV)/ZRHO&
      & )**2)**0.25_JPRB  
 !           CALCUL DE W* (ECHELLE DE VITESSE CONVECTIVE)
     ZWSTAR=((RG/ZTETAV(JLON,KLEV))*(-ZFCVS)*PBLH(JLON))**(1.0_JPRB/3._JPRB)
@@ -252,7 +253,7 @@ DO JLON = KIDIA,KFDIA
     ZWS=(ZUSTAR**3+VKARMN*XWSALM*XWSBLM*ZWSTAR**3)**(1.0_JPRB/3._JPRB)
     ZTETAS(JLON)=&
      & PTCLS(JLON)*(1+RETV*PQCLS(JLON))*&
-     & (RATM/PZPCLS(JLON))**RKAPPA &
+     & (RATM/PZPCLS(JLON))**RKAPPA&
      & -XBLM*ZFCVS/ZWS  
   ENDIF
 ENDDO

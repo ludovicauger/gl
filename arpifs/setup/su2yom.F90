@@ -1,4 +1,4 @@
-SUBROUTINE SU2YOM
+SUBROUTINE SU2YOM(YDRIP)
 
 !**** *SU2YOM*  - Initialize level 2 commons and some higher
 
@@ -42,18 +42,19 @@ SUBROUTINE SU2YOM
 
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMRIP   , ONLY : YRRIP
+USE YOMRIP   , ONLY : TRIP
 USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2   ,NSTP
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TRIP),INTENT(INOUT):: YDRIP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SU2YOM',0,ZHOOK_HANDLE)
-ASSOCIATE(NSTART=>YRRIP%NSTART, NSTOP=>YRRIP%NSTOP)
+ASSOCIATE(NSTART=>YDRIP%NSTART, NSTOP=>YDRIP%NSTOP)
 !     ------------------------------------------------------------------
 
 !*       1.    Initialize YOMCT2, set default values.

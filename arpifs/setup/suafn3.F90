@@ -1,4 +1,4 @@
-SUBROUTINE SUAFN3
+SUBROUTINE SUAFN3(KSFXPRE_CNT)
 
 !**** *SUAFN3*  - PRINT OUT ARPEGE FIELD DESCRIPTORS
 
@@ -108,7 +108,7 @@ USE PARFPOS  , ONLY : JPOSSCVA, JPOSVX2, JPOSFSU, &
  & JPOSAERO, JPOSGHG, JPOSTRAC, JPOSCHEM, JPOSEZDIAG
 USE YOMLUN   , ONLY : NULOUT
 USE YOMMP0   , ONLY : NPRINTLEV
-USE YOMCT0   , ONLY : LECMWF, LARPEGEF
+USE YOMCT0   , ONLY : LARPEGEF
 USE YOMAFN
 USE FULLPOS_MIX,ONLY: FULLPOS_TYPE
 USE TYPE_FPDSPHYS, ONLY : FPDSPHY
@@ -116,6 +116,8 @@ USE TYPE_FPDSPHYS, ONLY : FPDSPHY
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
+
+INTEGER(KIND=JPIM), INTENT(IN) :: KSFXPRE_CNT
 
 INTEGER(KIND=JPIM) :: J,JVAR, IERR, ISIZE, ILIMIT
 
@@ -128,7 +130,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "print_gfp.intfb.h"
-#include "suafn3sfx.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUAFN3',0,ZHOOK_HANDLE)
@@ -830,9 +831,9 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_GFP('Cloudy brightness temperature.....','GFP_CLBT ',GFP_CLBT )
   CALL PRINT_GFP('Clear-sky brightness temperature..','GFP_CSBT ',GFP_CSBT )
 
-  IF(.NOT.LECMWF)THEN
-    CALL SUAFN3SFX
-  ENDIF
+  DO J=1,KSFXPRE_CNT
+    CALL PRINT_GFP ('SURFEX Field......................','GFP_SFXPRE        ', GFP_SFXPRE (J))
+  ENDDO
 
 ENDIF
 

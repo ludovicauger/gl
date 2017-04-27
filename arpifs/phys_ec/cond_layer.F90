@@ -1,10 +1,10 @@
-SUBROUTINE COND_LAYER( &
+SUBROUTINE COND_LAYER(&
  ! Input quantities
- &  KDIM, KEYMASK, PAUX, state, tendency, &
+ &  YDECLDP,YDECND,YDEPHLI,YDPHY2,KDIM, KEYMASK, PAUX, STATE, TENDENCY,&
  ! Input/Output quantities
- &  FLUX, PDIAG, & 
+ &  FLUX, PDIAG,&
  ! Output tendencies
- &  tendency_loc)
+ &  TENDENCY_LOC)
 
 !**** *COND_LAYER* - Layer routine calling cond scheme
 
@@ -54,18 +54,24 @@ SUBROUTINE COND_LAYER( &
 
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOECLDP  , ONLY : TECLDP, NCLDQR, NCLDQS, NCLDQI, NCLDQL
+USE YOECND   , ONLY : TECND
+USE YOEPHLI  , ONLY : TEPHLI
+USE PARKIND1 , ONLY : JPRB
+USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
 
-USE YOMPHYDER ,ONLY : DIMENSION_TYPE, STATE_TYPE, AUX_TYPE, &
-  &  FLUX_TYPE, MASK_GFL_TYPE, AUX_DIAG_TYPE
-USE YOMPHY2  , ONLY : YRPHY2
-USE YOECLDP  , ONLY : YRECLDP, NCLDQR, NCLDQS, NCLDQI, NCLDQL
+USE YOMPHYDER, ONLY : DIMENSION_TYPE, STATE_TYPE, AUX_TYPE, &
+  &                   FLUX_TYPE, MASK_GFL_TYPE, AUX_DIAG_TYPE
+USE YOMPHY2  , ONLY : TPHY2
 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TECLDP)                    ,INTENT(INOUT) :: YDECLDP
+TYPE(TECND)                     ,INTENT(INOUT) :: YDECND
+TYPE(TEPHLI)                    ,INTENT(INOUT) :: YDEPHLI
+TYPE(TPHY2)                     ,INTENT(INOUT) :: YDPHY2
 TYPE (DIMENSION_TYPE)          , INTENT (IN)   :: KDIM
 TYPE (MASK_GFL_TYPE)           , INTENT (IN)   :: KEYMASK
 TYPE (AUX_TYPE)                , INTENT (IN)   :: PAUX
@@ -86,18 +92,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('COND_LAYER',0,ZHOOK_HANDLE)
-ASSOCIATE(TSPHY=>YRPHY2%TSPHY)
-
+ASSOCIATE(TSPHY=>YDPHY2%TSPHY)
 !     ------------------------------------------------------------------
 
 !*         1.     UNROLL THE DERIVED STRUCTURES AND CALL COND
 
-CALL COND &
- & ( KDIM%KIDIA , KDIM%KFDIA , KDIM%KLON  , KDIM%KLEV, &
- & TSPHY,&
- & STATE%T    , STATE%Q    , PAUX%PRS1,   PAUX%PRSF1,&
- & TENDENCY_LOC%T, TENDENCY%T, TENDENCY_LOC%Q, TENDENCY%Q, &
- & FLUX%PFHPSL, FLUX%PFHPSN, FLUX%PFPLSL, FLUX%PFPLSN          )  
+CALL COND(YDEPHLI,YDECND,KDIM%KIDIA,KDIM%KFDIA,KDIM%KLON,KDIM%KLEV,TSPHY,STATE%T,STATE%Q,PAUX%PRS1,PAUX%PRSF1, &
+ &        TENDENCY_LOC%T,TENDENCY%T,TENDENCY_LOC%Q,TENDENCY%Q,FLUX%PFHPSL,FLUX%PFHPSN,FLUX%PFPLSL,FLUX%PFPLSN)
 
 !  zero other tendencis of more sophisticated cloud schemes
 IF (KEYMASK%A ) TENDENCY_LOC%A(:,:)         =0.0_JPRB

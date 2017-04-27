@@ -104,11 +104,11 @@ SUBROUTINE GNHGRGW(&
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
-USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCST   , ONLY : RD
-USE YOMCVER  , ONLY : LVERTFE, LVFE_Z_TERM, LVFE_INTB
-USE INTDYN_MOD,ONLY : YYTXYBDER
+USE PARKIND1     , ONLY : JPIM, JPRB
+USE YOMHOOK      , ONLY : LHOOK, DR_HOOK
+USE YOMCST       , ONLY : RD
+USE YOMCVER      , ONLY : LVERTFE, LVFE_Z_TERM, LVFE_INTB
+USE INTDYN_MOD   , ONLY : YYTXYBDER
 
 !     ------------------------------------------------------------------
 

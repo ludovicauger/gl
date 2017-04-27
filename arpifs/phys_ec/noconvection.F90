@@ -1,4 +1,4 @@
-SUBROUTINE NOCONVECTION(KDIM, &
+SUBROUTINE NOCONVECTION(YDEPHY,KDIM, &
  ! Output quantities
  &  FLUX, LLKEYS, PDIAG)
 
@@ -47,12 +47,13 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHYDER ,ONLY : DIMENSION_TYPE, AUX_DIAG_TYPE, &
   &  KEYS_LOCAL_TYPE, FLUX_TYPE
-USE YOEPHY   , ONLY : YREPHY
+USE YOEPHY   , ONLY : TEPHY
 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TEPHY)                     ,INTENT(INOUT) :: YDEPHY
 TYPE (DIMENSION_TYPE)          , INTENT (IN)   :: KDIM
 TYPE (FLUX_TYPE)               , INTENT(INOUT) :: FLUX
 TYPE (KEYS_LOCAL_TYPE)         , INTENT(INOUT) :: LLKEYS
@@ -67,8 +68,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('NOCONVECTION',0,ZHOOK_HANDLE)
-ASSOCIATE(LEPCLD=>YREPHY%LEPCLD)
-
+ASSOCIATE(LEPCLD=>YDEPHY%LEPCLD)
 !     ------------------------------------------------------------------
 
 !*         1.     NECESSARY COMPUTATIONS IF CONVECTION IS BY-PASSSED

@@ -1,5 +1,5 @@
 SUBROUTINE CUCALLN &
- & (  KIDIA,    KFDIA,    KLON,     KSMAX,   KLEV,KSPPN2D,&
+ & (  YDERAD,YDML_PHY_SLIN,YDML_PHY_EC,YGFL,KIDIA,    KFDIA,    KLON,     KSMAX,   KLEV,KSPPN2D,&
  & LDLAND, LDSLPHY,&
  & PTSPHY,&
  & PTM1,     PQM1,     PUM1,     PVM1,    PLITOT,&
@@ -150,26 +150,30 @@ SUBROUTINE CUCALLN &
 !      F.Vana        18-May-2012 cleaning
 !----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE MODEL_PHYSICS_ECMWF_MOD      , ONLY : MODEL_PHYSICS_ECMWF_TYPE
+USE MODEL_PHYSICS_SIMPLINEAR_MOD , ONLY : MODEL_PHYSICS_SIMPLINEAR_TYPE
+USE YOERAD                       , ONLY : TERAD
+USE YOM_YGFL                     , ONLY : TYPE_GFLD
+USE PARKIND1                     , ONLY : JPIM     ,JPRB
+USE YOMHOOK                      , ONLY : LHOOK,   DR_HOOK
 
-USE YOMCST   , ONLY : RG       ,RV       ,RCPD     ,RCPV     ,&
- & RETV     ,RCW      ,RCS      ,RLVTT    ,RLSTT    ,&
- & RTT      ,RALPW    ,RBETW    ,RGAMW    ,RALPS    ,&
- & RBETS    ,RGAMS    ,RALPD    ,RBETD    ,RGAMD  
-USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
- & R4IES    ,R5LES    ,R5IES    ,RVTMP2   ,R5ALVCP  ,&
- & R5ALSCP  ,RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,&
- & RTICECU, RTWAT_RTICECU_R, RTWAT_RTICE_R  
-USE YOECUMF  , ONLY : YRECUMF
-USE YOEPHY   , ONLY : YREPHY
-USE YOEPHLI  , ONLY : YREPHLI
-USE YOPHNC   , ONLY : YRPHNC
-USE YOMCT3   , ONLY : NSTEP
-USE YOMPHYDER ,ONLY : STATE_TYPE
+USE YOMCST                       , ONLY : RG       ,RV       ,RCPD     ,RCPV     ,&
+ &                                        RETV     ,RCW      ,RCS      ,RLVTT    ,RLSTT    ,&
+ &                                        RTT      ,RALPW    ,RBETW    ,RGAMW    ,RALPS    ,&
+ &                                        RBETS    ,RGAMS    ,RALPD    ,RBETD    ,RGAMD  
+USE YOETHF                       , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
+ &                                        R4IES    ,R5LES    ,R5IES    ,RVTMP2   ,R5ALVCP  ,&
+ &                                        R5ALSCP  ,RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,&
+ &                                        RTICECU, RTWAT_RTICECU_R, RTWAT_RTICE_R  
+USE YOMCT3                       , ONLY : NSTEP
+USE YOMPHYDER                    , ONLY : STATE_TYPE
 
 IMPLICIT NONE
 
+TYPE(TERAD)                        ,INTENT(INOUT) :: YDERAD
+TYPE(MODEL_PHYSICS_ECMWF_TYPE)     ,INTENT(INOUT) :: YDML_PHY_EC
+TYPE(MODEL_PHYSICS_SIMPLINEAR_TYPE),INTENT(INOUT) :: YDML_PHY_SLIN
+TYPE(TYPE_GFLD)   ,INTENT(INOUT) :: YGFL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSMAX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
@@ -268,11 +272,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*                 ----------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CUCALLN',0,ZHOOK_HANDLE)
-ASSOCIATE(NJKT2=>YRECUMF%NJKT2, &
- & LPHYLIN=>YREPHLI%LPHYLIN, RLPTRC=>YREPHLI%RLPTRC, &
- & LEPCLD=>YREPHY%LEPCLD, LMFTRAC=>YREPHY%LMFTRAC, &
- & LENCLD2=>YRPHNC%LENCLD2)
-
+ASSOCIATE(NJKT2=>YDML_PHY_EC%YRECUMF%NJKT2, &
+ & LPHYLIN=>YDML_PHY_SLIN%YREPHLI%LPHYLIN, RLPTRC=>YDML_PHY_SLIN%YREPHLI%RLPTRC, &
+ & LEPCLD=>YDML_PHY_EC%YREPHY%LEPCLD, LMFTRAC=>YDML_PHY_EC%YREPHY%LMFTRAC, &
+ & LENCLD2=>YDML_PHY_SLIN%YRPHNC%LENCLD2)
 ! Setup of tendencies
 DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
@@ -335,7 +338,7 @@ ELSE
 ENDIF
 
 IFLAG=1
-CALL SATUR (KIDIA , KFDIA , KLON  , NJKT2 , KLEV,&
+CALL SATUR (KIDIA , KFDIA , KLON  , NJKT2 , KLEV, YDML_PHY_SLIN%YREPHLI%LPHYLIN, &
  & PAP   , ZTP1  , ZQSAT , IFLAG  )  
 
 DO JL=KIDIA,KFDIA
@@ -350,7 +353,7 @@ ENDDO
 !*           ----------------------------------------------------------- 
 
 CALL CUMASTRN &
- & (  KIDIA,    KFDIA,    KLON,    KLEV, KSPPN2D, &
+ & (  YDML_PHY_SLIN,YDML_PHY_EC,YGFL, KIDIA,    KFDIA,    KLON,    KLEV, KSPPN2D, &
  & LDLAND,   PTSPHY,&
  & ZTP1,     ZQP1,     ZUP1,     ZVP1,     PLITOT,&
  & PVERVEL,  ZQSAT,    PQHFL,    PAHFS,&
@@ -373,7 +376,7 @@ CALL CUMASTRN &
 !               -------------------------------------------------------
 
 CALL CUCCDIA &
- & (  KIDIA,    KFDIA,    KLON,   KLEV,&
+ & (  YDERAD,YDML_PHY_SLIN%YREPHLI,YDML_PHY_EC%YREPHY, KIDIA,    KFDIA,    KLON,   KLEV,&
  & NSTEP,    KCBOT,    KCTOP,&
  & LDCUM,    ZQU,      PLU,      PMFU,    ZRAIN,&
  & PARPRC,   KTOPC,    KBASEC                   )  
@@ -391,7 +394,7 @@ IF (LLTEST) THEN
 !                  -------------------------------------------------
 
   CALL CUSTRAT &
-   & (  KIDIA,    KFDIA,    KLON,   KLEV,&
+   & (  YDML_PHY_SLIN%YREPHLI, KIDIA,    KFDIA,    KLON,   KLEV,&
    & LDCUM,    PTSPHY,&
    & PAP,      PAPH,     PGEO,&
    & ZTP1,     ZQP1,     ZQSAT,   ZENTHS,&

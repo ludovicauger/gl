@@ -67,6 +67,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "grid_bicubic.intfb.h"
 #include "grid_bilinear.intfb.h"
+#include "grid_closest.intfb.h"
 #include "grid_biconserv.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -76,6 +77,10 @@ IGPTOTG_I = SUM(KLOENG_I(1:KDGLG_I))
 IGPTOTG_O = SUM(KLOENG_O(1:KDGLG_O))
 
 SELECT CASE (KINTERP)
+CASE(0)
+  CALL GRID_CLOSEST(KDGLG_I,KLOENG_I,PLATIG_I,IGPTOTG_I,&
+   & KDGLG_O,KLOENG_O(1:KDGLG_O),PLATIG_O(1:KDGLG_O),IGPTOTG_O,&
+   & PGLFLDI,PGLFLDO)
 CASE(1)
   CALL GRID_BILINEAR(KDGLG_I,KLOENG_I,PLATIG_I,IGPTOTG_I,&
    & KDGLG_O,KLOENG_O(1:KDGLG_O),PLATIG_O(1:KDGLG_O),IGPTOTG_O,&

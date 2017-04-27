@@ -57,8 +57,8 @@ SUBROUTINE LWVN15 ( KIDIA,KFDIA,KLON,KLEV,KUAER,&
 
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
 
 USE YOMLW15  , ONLY : NINT15   ,NTRA15   ,NUA15    ,NG115    ,NG1P115  ,WG115
 

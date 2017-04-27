@@ -1,4 +1,4 @@
-      SUBROUTINE HLSNOWMELT(PSNOWAB, PRAINAB,              & ! INPUT AND OUTPUT
+      SUBROUTINE HLSNOWMELT(YDPHY2,PSNOWAB, PRAINAB,              & ! INPUT AND OUTPUT
      & PT,PTW,PPF,PDZ,PDPF,PQ,PCOV2D,PVSNOW,               & ! INPUT
      & PNEWRAIN)                                             ! OUTPUT
 !     -----------
@@ -56,13 +56,14 @@ USE YOMHOOK   ,ONLY  : LHOOK,   DR_HOOK
 USE YOMCST   , ONLY : RG        ,&
  & RLVTT    ,RLSTT    ,RTT      ,&
  & RCPD
-USE YOMPHY2  , ONLY : YRPHY2
+USE YOMPHY2  , ONLY : TPHY2
 
 !---------------------------------------------------------------------
 !1.2 ARGUMENT DECLARATIONS
 
 !  INPUT-OUPUT ARGUMENTS :
 IMPLICIT NONE
+TYPE(TPHY2)       ,INTENT(INOUT)     :: YDPHY2
 REAL(KIND=JPRB) ,  INTENT(INOUT)     ::  PSNOWAB,PRAINAB
 !  INPUT ARGUMENTS :
 REAL(KIND=JPRB) ,  INTENT(IN)        ::  PT,PTW,PPF,PDZ,PDPF,PQ,&
@@ -74,8 +75,7 @@ REAL(KIND=JPRB) ::  ZFALLTIME,ZNEWSNOW,ZKMELT
 !  EXTERNAL FUNCTION:
 REAL(KIND=JPRB)    ::  ZHOOK_HANDLE
 IF(LHOOK) CALL DR_HOOK('HLSNOWMELT',0,ZHOOK_HANDLE)
-ASSOCIATE(TSPHY=>YRPHY2%TSPHY)
-
+ASSOCIATE(TSPHY=>YDPHY2%TSPHY)
  ZKMELT=2.E-4_JPRB 
  PNEWRAIN=0._JPRB
 
@@ -83,15 +83,15 @@ ASSOCIATE(TSPHY=>YRPHY2%TSPHY)
 
          ZFALLTIME = MIN(PDZ/PVSNOW,TSPHY)
 
-         ZNEWSNOW = SQRT(MAX(0._JPRB,PSNOWAB)) -                 & 
-     &        0.5_JPRB*ZKMELT*(PTW-RTT)*SQRT(PVSNOW)*            &
-     &        SQRT(MAX(0.1_JPRB,PCOV2D))*                        &
+         ZNEWSNOW = SQRT(MAX(0._JPRB,PSNOWAB)) -&
+     &        0.5_JPRB*ZKMELT*(PTW-RTT)*SQRT(PVSNOW)*&
+     &        SQRT(MAX(0.1_JPRB,PCOV2D))*&
      &        ZFALLTIME
 
          ZNEWSNOW = (MAX(0._JPRB,ZNEWSNOW))**2
 !     Avoid melting below freezing:
-         ZNEWSNOW = MAX (ZNEWSNOW,                                         &
-     &        PSNOWAB -                                                    &
+         ZNEWSNOW = MAX (ZNEWSNOW,&
+     &        PSNOWAB -&
      &        PDPF / RG*(PT-RTT)*RCPD/(RLSTT-RLVTT)/ TSPHY)
  
 

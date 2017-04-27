@@ -18,7 +18,7 @@ namespace ifs {
 
 ErrorCovariance3D::ErrorCovariance3D(const GeometryIFS & resol, const VariablesIFS & cvars,
                                      const eckit::Configuration & conf, const StateIFS & bg)
-  : ctrlvars_(cvars)
+  : ctrlvars_(cvars) config_(conf)
 {
   time_ = util::DateTime(conf.getString("date"));
   const eckit::Configuration * configc = &conf;
@@ -36,7 +36,8 @@ ErrorCovariance3D::~ErrorCovariance3D() {
 
 void ErrorCovariance3D::linearize(const StateIFS & fg, const GeometryIFS & resol) {
   geom_.reset(new GeometryIFS(resol));
-  ifs_error_covariance_3d_linearize_f90(&ftnSelf_, fg.toFortran(), geom_->toFortran());
+  const eckit::Configuration * configc = &config_;
+  ifs_error_covariance_3d_linearize_f90(&ftnSelf_, fg.toFortran(), geom_->toFortran(), &configc);
 }
 
 // -----------------------------------------------------------------------------

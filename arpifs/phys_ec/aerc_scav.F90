@@ -1,5 +1,5 @@
 SUBROUTINE AERC_SCAV &
- & ( KIDIA , KFDIA  , KLON , KLEV , KAER , KAER_SCAV, KSTEP, PTSPHY, &
+ & ( YDMODEL,KIDIA , KFDIA  , KLON , KLEV , KAER , KAER_SCAV, KSTEP, PTSPHY, &
  &   PRSF1, PDP , PTP, PFLXR, PFLXS, PCLCOV, PCLWAT, PCLICE, PRAIN, PSNOW, PCEN, PTENC0, &
  &   PTENC1, PFAERO, PPRCOV  )
 
@@ -55,17 +55,11 @@ SUBROUTINE AERC_SCAV &
 !        J. Flemming : use stratifrom rain and snow water content: 2013-6-13 
 !-----------------------------------------------------------------------
 
+USE TYPE_MODEL , ONLY : MODEL
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCST    ,ONLY : RG, RD, RLVTT ,RLSTT ,RTT 
 USE YOMLUN   , ONLY : NULOUT
-USE YOEDBUG   ,ONLY : YREDBUG
-USE YOM_YGFL , ONLY : YGFL
-USE YOECLDP  , ONLY : YRECLDP 
-USE YOEAERSRC ,ONLY : YREAERSRC
-USE YOEAERATM ,ONLY : YREAERATM
-USE YOEAERSNK ,ONLY : YREAERSNK
-USE YOMCHEM  , ONLY : YRCHEM 
 USE YOETHF   , ONLY :  R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
  & RALVDCP  ,RALSDCP  ,RTWAT    ,&
@@ -80,6 +74,7 @@ IMPLICIT NONE
 !*       0.1  ARGUMENTS
 !             ---------
 
+TYPE(MODEL)       ,INTENT(INOUT):: YDMODEL
 INTEGER(KIND=JPIM),INTENT(IN) :: KIDIA, KFDIA, KLON, KLEV, KAER, KAER_SCAV, KSTEP
 
 REAL(KIND=JPRB),INTENT(IN)    :: PDP(KLON,KLEV) , PRSF1(KLON,KLEV) , PTP(KLON,KLEV)   
@@ -131,16 +126,15 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('AERC_SCAV',0,ZHOOK_HANDLE)
+ASSOCIATE(YGFL=>YDMODEL%YRML_GCONF%YGFL,YDECLDP=>YDMODEL%YRML_PHY_EC%YRECLDP,YDCHEM=>YDMODEL%YRML_CHEM%YRCHEM, &
+ & YDEAERSNK=>YDMODEL%YRML_PHY_AER%YREAERSNK,YDEAERSRC=>YDMODEL%YRML_PHY_AER%YREAERSRC)
 ASSOCIATE(YCHEM=>YGFL%YCHEM,YAERO=>YGFL%YAERO, &
- & LCHEM_WDFR=>YRCHEM%LCHEM_WDFR, &
- & RCOVPMIN=>YRECLDP%RCOVPMIN, &
- & NINDAER=>YREAERSRC%NINDAER, &
- & RFRAER=>YREAERSNK%RFRAER, RFRBC=>YREAERSNK%RFRBC, RFRDD=>YREAERSNK%RFRDD, &
- & RFRIF=>YREAERSNK%RFRIF, RFROM=>YREAERSNK%RFROM, RFRSO4=>YREAERSNK%RFRSO4, &
- & RFRSS=>YREAERSNK%RFRSS)
-
-
-
+ & LCHEM_WDFR=>YDCHEM%LCHEM_WDFR, &
+ & RCOVPMIN=>YDECLDP%RCOVPMIN, &
+ & NINDAER=>YDEAERSRC%NINDAER, &
+ & RFRAER=>YDEAERSNK%RFRAER, RFRBC=>YDEAERSNK%RFRBC, RFRDD=>YDEAERSNK%RFRDD, &
+ & RFRIF=>YDEAERSNK%RFRIF, RFROM=>YDEAERSNK%RFROM, RFRSO4=>YDEAERSNK%RFRSO4, &
+ & RFRSS=>YDEAERSNK%RFRSS)
 LLPRINT=.FALSE.
 LLCHEM_WDFR=LCHEM_WDFR
 LLCONV=.FALSE.
@@ -367,7 +361,7 @@ DO JK=1,KLEV
            ZDX = PCEN(JL,JK,JT)*(ZFUNC -1._JPRB)*ZPRCOV   ! in kg kg-1
            ZFUNC=MAX(0.97_JPRB, ZFUNC)
         IF (ZFLXR > 0._JPRB .AND. JK==KLEV .AND. JT==2) THEN
-         WRITE(*,*) "AERC_SCAVBC1", &
+         WRITE(*,*) "AERC_SCAVBC1",&
 &         KSTEP,LLCONV,ZFLXR,ZSCAV,ZFUNC,ZDX
         ENDIF
 ! snow
@@ -376,7 +370,7 @@ DO JK=1,KLEV
            ZDX = ZDX + PCEN(JL,JK,JT)*(ZFUNC - 1._JPRB)*ZPRCOV   ! in kg kg-1
            ZFUNC=MAX(0.97_JPRB, ZFUNC)
         IF (ZFLXS > 0._JPRB .AND. JK==KLEV .AND. JT==2) THEN
-         WRITE(*,*) "AERC_SCAVBC2", &
+         WRITE(*,*) "AERC_SCAVBC2",&
 &         KSTEP,LLCONV,ZFLXS,ZSCAV,ZFUNC,ZDX
         ENDIF
 
@@ -386,7 +380,7 @@ DO JK=1,KLEV
 !* liquid phase to total fraction for Henry equilibrium ! used if Henry limited
            ZLIQ2TOT=ZLIQ2GAS/(1.0_JPRB+ZLIQ2GAS)  ! eq 15.
 !  dissolved fraction is flux from above (ZWLOSS) + disolved rain water content ! eq 17  minus delta m_i_top      
-           ZDX = MIN(0.0_JPRB, (1.0_JPRB - ZLIQ2TOT) * ( ZWLOSS(JL,IWETDEP) * PTSPHY) / & 
+           ZDX = MIN(0.0_JPRB, (1.0_JPRB - ZLIQ2TOT) * ( ZWLOSS(JL,IWETDEP) * PTSPHY) /&
                  & (ZDP/RG) - ZLIQ2TOT * PCEN(JL,JK,JT) * ZPRCOV )   ! in kg kg-1
         ENDIF
         PTENC1 (JL,JK,JT) = PTENC1(JL,JK,JT) + ZDX/PTSPHY                ! in kg kg-1 s-1
@@ -395,7 +389,7 @@ DO JK=1,KLEV
          ELSEIF (IMODE == 2 ) THEN
            !Roelofs and Lelieveld, 1995
            ! vol mixing ratio
-           ZRLWC  = 72._JPRB*((ZFLXR*3600)**0.88)*1.e-9_JPRB
+           ZRLWC  = 72._JPRB*((ZFLXR*3600)**0.88)*1.E-9_JPRB
            ! Droplet radius [cm]
            ZRDRAD = 0.1_JPRB*0.3659_JPRB*(((ZFLXR+ZFLXS)*3600)**0.21_JPRB)
            !*******************************************
@@ -404,7 +398,7 @@ DO JK=1,KLEV
            ! ZNSH: Sherwood number
            ! ZNSC: Schmidt number
            !*******************************************
-           ZRU    = 100.*9.58*(1.-exp(-(ZRDRAD*10./0.885)**1.147))
+           ZRU    = 100.*9.58*(1.-EXP(-(ZRDRAD*10./0.885)**1.147))
            ! see Seinfeld (1986)
            ZNRE  = 2.*ZRDRAD*ZRU/ZDGAIR
 !!           ZNSC  = (ZDGAIR/ZDGHNO3)**(1./3.)
@@ -443,6 +437,7 @@ ENDDO
 !! debug undo anything  
 ! PTENC1(KIDIA:KFDIA,1:KLEV,1:KCHEM) =PTENC0(KIDIA:KFDIA,1:KLEV,1:KCHEM)
 !-----------------------------------------------------------------------
+END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('AERC_SCAV',1,ZHOOK_HANDLE)
 END SUBROUTINE AERC_SCAV 

@@ -1,4 +1,4 @@
-SUBROUTINE ACCORRNEG ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
+SUBROUTINE ACCORRNEG ( YDPHY2,KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !-----------------------------------------------------------------------
 ! - INPUT  2D .
 &PDELP,PPSI,&
@@ -50,12 +50,13 @@ USE PARKIND1, ONLY: JPIM, JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG
-USE YOMPHY2  , ONLY : YRPHY2
+USE YOMPHY2  , ONLY : TPHY2
 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TPHY2)        ,INTENT(INOUT):: YDPHY2
 INTEGER(KIND=JPIM), INTENT(IN) :: KFDIA
 INTEGER(KIND=JPIM), INTENT(IN) :: KIDIA
 INTEGER(KIND=JPIM), INTENT(IN) :: KLEV
@@ -73,7 +74,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACCORRNEG',0,ZHOOK_HANDLE)
-ASSOCIATE(TSPHY=>YRPHY2%TSPHY)
+ASSOCIATE(TSPHY=>YDPHY2%TSPHY)
 !-----------------------------------------------------------------------
 
 !-------------------------------------------------
@@ -88,7 +89,7 @@ PFCORR=0._JPRB
 
 DO JLEV=KTDIA,KLEV
   DO JLON=KIDIA,KFDIA
-    PFCORR(JLON,JLEV)=PFCORR(JLON,JLEV-1)-PDELP(JLON,JLEV)/RG &
+    PFCORR(JLON,JLEV)=PFCORR(JLON,JLEV-1)-PDELP(JLON,JLEV)/RG&
       &*(MAX(0._JPRB,PPSI(JLON,JLEV))-PPSI(JLON,JLEV))/TSPHY
     PPSI(JLON,JLEV)=MAX(0._JPRB,PPSI(JLON,JLEV))
   ENDDO

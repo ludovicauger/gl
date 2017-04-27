@@ -1,4 +1,4 @@
-SUBROUTINE SUDIMO(YDGEOMETRY,KULOUT,YDODB)
+SUBROUTINE SUDIMO(YDGEOMETRY,KWINLEN,KULOUT,YDODB)
 !****-------------------------------------------------------------------
 !**** *SUDIMO* - Setting up the dimensioning of the arrays related
 !****            to observations.
@@ -45,6 +45,7 @@ USE DBASE_MOD, ONLY : DBASE
 IMPLICIT NONE
 
 TYPE(GEOMETRY)    ,INTENT(IN)    :: YDGEOMETRY
+INTEGER(KIND=JPIM),INTENT(IN)    :: KWINLEN ! Length of obs window in sec
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT
 CLASS(DBASE)      ,INTENT(OUT)   :: YDODB 
 
@@ -140,7 +141,7 @@ ELSE
   NOBSLN   = 0
   NODEPT   = 0
   NRESUPD  = 0
-  CALL OBADAT(YDGEOMETRY,YDODB)
+  CALL OBADAT(YDGEOMETRY,KWINLEN,YDODB)
 ENDIF
 
 !*    ------------------------------------------------------------------

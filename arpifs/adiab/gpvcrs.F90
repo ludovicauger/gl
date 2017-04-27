@@ -1,4 +1,4 @@
-SUBROUTINE GPVCRS(KPROMA,KD,KF,KFLEV,&
+SUBROUTINE GPVCRS(YDDYN,KPROMA,KD,KF,KFLEV,&
  & PREHYDF,PREHYDH,PVCRS,PRTGR,PREHYDSL,PREHYDSM)
 
 !**** *GPVCRS* - Computes the ratio "rs/a" and its inverse at model
@@ -116,17 +116,18 @@ SUBROUTINE GPVCRS(KPROMA,KD,KF,KFLEV,&
 !        K. Yessad (Jan 2011): merge GPVCRS and GPGRVCRS
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  , ONLY : JPIM     ,JPRB
+USE YOMHOOK   , ONLY : LHOOK,   DR_HOOK
 
-USE YOMCST   , ONLY : RA       ,RD       ,RCPD     ,RG
-USE YOMDYN   , ONLY : YRDYN
+USE YOMCST    , ONLY : RA       ,RD       ,RCPD     ,RG
+USE YOMDYN    , ONLY : TDYN
 USE INTDYN_MOD, ONLY : YYTVC
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TDYN)        ,INTENT(IN)           :: YDDYN
 INTEGER(KIND=JPIM),INTENT(IN)           :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)           :: KFLEV 
 INTEGER(KIND=JPIM),INTENT(IN)           :: KD 
@@ -150,7 +151,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('GPVCRS',0,ZHOOK_HANDLE)
-ASSOCIATE(VCAK=>YRDYN%VCAK, VCPR=>YRDYN%VCPR, VCTR=>YRDYN%VCTR)
+ASSOCIATE(VCAK=>YDDYN%VCAK, VCPR=>YDDYN%VCPR, VCTR=>YDDYN%VCTR)
 !     ------------------------------------------------------------------
 
 ! * Preliminary initialisations:
@@ -165,14 +166,14 @@ ZEPS=1.E-12
 IF (VCAK >= ZEPS) THEN
   DO JLEV=1,KFLEV
     DO JROF=KD,KF
-      ZVCRSSAF(JROF,JLEV)= 1.0_JPRB + ((RCPD*VCTR)/(RA*RG*VCAK)) * &
+      ZVCRSSAF(JROF,JLEV)= 1.0_JPRB + ((RCPD*VCTR)/(RA*RG*VCAK)) *&
        & ( 1.0_JPRB - ( PREHYDF(JROF,JLEV)/VCPR )**ZVCPOW )  
     ENDDO
   ENDDO
 ELSE
   DO JLEV=1,KFLEV
     DO JROF=KD,KF
-      ZVCRSSAF(JROF,JLEV)= 1.0_JPRB - ((RD*VCTR)/(RA*RG)) * &
+      ZVCRSSAF(JROF,JLEV)= 1.0_JPRB - ((RD*VCTR)/(RA*RG)) *&
        & ( LOG( PREHYDF(JROF,JLEV)/VCPR ) )  
     ENDDO
   ENDDO
@@ -192,14 +193,14 @@ ENDDO
 IF (VCAK >= ZEPS) THEN
   DO JLEV=1,KFLEV
     DO JROF=KD,KF
-      ZVCRSSAH(JROF,JLEV)= 1.0_JPRB + ((RCPD*VCTR)/(RA*RG*VCAK)) * &
+      ZVCRSSAH(JROF,JLEV)= 1.0_JPRB + ((RCPD*VCTR)/(RA*RG*VCAK)) *&
        & ( 1.0_JPRB - ( PREHYDH(JROF,JLEV)/VCPR )**ZVCPOW )  
     ENDDO
   ENDDO
 ELSE
   DO JLEV=1,KFLEV
     DO JROF=KD,KF
-      ZVCRSSAH(JROF,JLEV)= 1.0_JPRB - ((RD*VCTR)/(RA*RG)) * &
+      ZVCRSSAH(JROF,JLEV)= 1.0_JPRB - ((RD*VCTR)/(RA*RG)) *&
        & ( LOG( PREHYDH(JROF,JLEV)/VCPR ) )  
     ENDDO
   ENDDO
@@ -231,11 +232,11 @@ LLDER=PRESENT(PRTGR).AND.PRESENT(PREHYDSL).AND.PRESENT(PREHYDSM)
 IF (LLDER) THEN
   DO JLEV=1,KFLEV
     DO JROF=KD,KF
-      PVCRS(JROF,JLEV,YYTVC%M_VCRSSAFL)= &
-       & - ((RD*VCTR)/(RA*RG)) * ( PREHYDF(JROF,JLEV)/VCPR )**ZVCPOW * &
+      PVCRS(JROF,JLEV,YYTVC%M_VCRSSAFL)=&
+       & - ((RD*VCTR)/(RA*RG)) * ( PREHYDF(JROF,JLEV)/VCPR )**ZVCPOW *&
        & PRTGR(JROF,JLEV) * PREHYDSL(JROF)  
-      PVCRS(JROF,JLEV,YYTVC%M_VCRSSAFM)= &
-       & - ((RD*VCTR)/(RA*RG)) * ( PREHYDF(JROF,JLEV)/VCPR )**ZVCPOW * &
+      PVCRS(JROF,JLEV,YYTVC%M_VCRSSAFM)=&
+       & - ((RD*VCTR)/(RA*RG)) * ( PREHYDF(JROF,JLEV)/VCPR )**ZVCPOW *&
        & PRTGR(JROF,JLEV) * PREHYDSM(JROF)   
     ENDDO
   ENDDO

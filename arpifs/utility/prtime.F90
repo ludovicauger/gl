@@ -1,4 +1,4 @@
-SUBROUTINE PRTIME(CDGREP)
+SUBROUTINE PRTIME(YDRIP,CDGREP)
 
 !     Purpose.
 !     --------
@@ -17,7 +17,7 @@ SUBROUTINE PRTIME(CDGREP)
 USE PARKIND1, ONLY: JPIM, JPRB
 USE YOMHOOK , ONLY: LHOOK, DR_HOOK
 USE YOMRIP0 , ONLY: NINDAT, NSSSSS
-USE YOMRIP  , ONLY: YRRIP
+USE YOMRIP  , ONLY : TRIP
 USE YOMCST  , ONLY: RDAY
 USE YOMLUN  , ONLY: NULOUT
 
@@ -25,6 +25,7 @@ USE YOMLUN  , ONLY: NULOUT
 
 IMPLICIT NONE
 
+TYPE(TRIP)       ,INTENT(INOUT):: YDRIP
 CHARACTER(LEN=*), INTENT(IN) :: CDGREP
 
 ! ----------------------------------------------------------------------
@@ -40,7 +41,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! ----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PRTIME',0,ZHOOK_HANDLE)
-ASSOCIATE(RSTATI=>YRRIP%RSTATI)
+ASSOCIATE(RSTATI=>YDRIP%RSTATI)
 ! ----------------------------------------------------------------------
 
 IY0=NCCAA(NINDAT)
@@ -57,7 +58,7 @@ IS=IS-3600*IH
 IM=IS/60
 IS=IS-60*IM
 
-WRITE(NULOUT,'(A,A,3(I2.2,A))')CDGREP,' Current time is: ', &
+WRITE(NULOUT,'(A,A,3(I2.2,A))')CDGREP,' Current time is: ',&
                              & IH,'h',IM,':',IS,' GMT'
 
 ! ----------------------------------------------------------------------

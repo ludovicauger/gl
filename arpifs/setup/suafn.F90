@@ -1,4 +1,4 @@
-SUBROUTINE SUAFN(YDDIMV)
+SUBROUTINE SUAFN(YDPHNC,YGFL,YDPHY,KFLEVG,KSFXPRE_CNT)
 
 !**** *SUAFN*  - INITIALIZE ARPEGE FIELD DESCRIPTORS
 
@@ -12,7 +12,8 @@ SUBROUTINE SUAFN(YDDIMV)
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
-!        NONE
+!        KFLEVG : number of vertical levels in the model
+!        KSFXPRE_CNT : number of 'PREP' fields for Surfex (if active)
 
 !        IMPLICIT ARGUMENTS
 !        --------------------
@@ -43,17 +44,22 @@ SUBROUTINE SUAFN(YDDIMV)
 !      R. El Khatib 17-Aug-2016 No printouts if no Fullpos
 !     ------------------------------------------------------------------
 
-USE YOMDIMV  , ONLY : TDIMV
+USE YOMPHY   , ONLY : TPHY
+USE YOM_YGFL , ONLY : TYPE_GFLD
+USE YOPHNC   , ONLY : TPHNC
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : NFPOS
 USE YOMLUN   , ONLY : NULNAM
 USE YOMAFN
 
 IMPLICIT NONE
 
-TYPE(TDIMV), INTENT(IN) :: YDDIMV
+TYPE(TPHNC)        ,INTENT(INOUT):: YDPHNC
+TYPE(TPHY)         ,INTENT(INOUT):: YDPHY
+TYPE(TYPE_GFLD)    ,INTENT(INOUT):: YGFL
+INTEGER(KIND=JPIM), INTENT(IN) :: KFLEVG
+INTEGER(KIND=JPIM), INTENT(IN) :: KSFXPRE_CNT
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -70,7 +76,7 @@ IF (LHOOK) CALL DR_HOOK('SUAFN',0,ZHOOK_HANDLE)
 !*       1. SET DEFAULT VALUES
 !           -------------------
 
-CALL SUAFN1(YDDIMV)
+CALL SUAFN1(YDPHNC,YGFL,YDPHY,KFLEVG)
 
 !*       2. READ NAMELIST
 !           -------------
@@ -81,12 +87,12 @@ READ(NULNAM,NAMAFN)
 !*       3. SET EQUIVALENCES
 !           ----------------
 
-CALL SUAFN2
+CALL SUAFN2(KSFXPRE_CNT)
 
 !*       4. PRINT OUT FINAL VALUES
 !           ----------------------
 
-IF (NFPOS /= 0) CALL SUAFN3
+CALL SUAFN3(KSFXPRE_CNT)
 
 IF (LHOOK) CALL DR_HOOK('SUAFN',1,ZHOOK_HANDLE)
 END SUBROUTINE SUAFN

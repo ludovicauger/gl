@@ -48,11 +48,11 @@ SUBROUTINE GNHSVD2GW(&
 !------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
-USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDYNA  , ONLY : LRWSDLR
-USE YOMCVER  , ONLY : LVERTFE, LVFE_GW
-USE INTDYN_MOD,ONLY : YYTXYB
+USE PARKIND1     , ONLY : JPIM, JPRB
+USE YOMHOOK      , ONLY : LHOOK, DR_HOOK
+USE YOMDYNA      , ONLY : LRWSDLR
+USE YOMCVER      , ONLY : LVERTFE, LVFE_GW
+USE INTDYN_MOD   , ONLY : YYTXYB
 
 ! -----------------------------------------------------------------------------
 

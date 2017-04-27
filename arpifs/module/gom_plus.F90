@@ -1,4 +1,4 @@
-module gom_plus
+MODULE GOM_PLUS
 !
 ! Alan Geer   1-June-2015     ECMWF
 !
@@ -99,25 +99,25 @@ module gom_plus
 !     A.Geer      01-Jul-2016   Last of 3 supergom/slant-path/vgeom merge bugs
 !----------------------------------------------------------------------------
 
-use parkind1 , only : jpim, jprb
-use yomhook  , only : lhook, dr_hook
-use gom_mod  , only : type_gom, gom_get, gom_set, gid, gom_is_interpolated, &
-  & gom_missing_value, gom_subvar_number, gom_nflevg, gom_subvar_codes_get, &
-  & gom_nhoriz
-use yomsats,   only: rdxmax_slant
-use yomobs   , only : lcachmt, lvdftraj, lvdfmin
-use yomancs  , only : rmdi
-use intdyn_mod,only : yytxyb
-use yomsta   , only : nlextrap
-use yomct0   , only : lecmwf, l_oops
-use yoephy   , only : yrephy
-use yomdimf  , only : yrdimf
-use yoevdf   , only : nvtypes
-use yomgem   , only : tgem
-use yomcst   , only : rg, ra, rpi
-use yomcoctp , only : nscatt
-use yomphy   , only : yrphy
-use yomvert  , only : tvertical_geom,alloc_copy_vertical_geom,dealloc_vertical_geom
+use parkind1  , only : jpim, jprb
+use yomhook   , only : lhook, dr_hook
+use gom_mod   , only : type_gom, gom_get, gom_set, gid, gom_is_interpolated, &
+  &                    gom_missing_value, gom_subvar_number, gom_nflevg, gom_subvar_codes_get, &
+  &                    gom_nhoriz
+use yomsats   , only: rdxmax_slant
+use yomobs    , only : lcachmt, lvdftraj, lvdfmin
+use yomancs   , only : rmdi
+use intdyn_mod, only : yytxyb
+use yomsta    , only : nlextrap
+use yomct0    , only : lecmwf, l_oops
+use yoephy    , only : yrephy
+use yoevdf    , only : nvtypes
+use yomgem    , only : tgem
+use yomcst    , only : rg, ra, rpi
+use yomcoctp  , only : nscatt
+use yomphy    , only : yrphy
+use yomvert   , only : tvertical_geom,alloc_copy_vertical_geom,dealloc_vertical_geom
+use pardim    , only : jpnppm
 
 implicit none
 
@@ -276,8 +276,12 @@ contains
 ! kobtype- observation type, used to determine if a GOM variable is available
 !
 ! -------------------------------------------------------------
-subroutine gom_plus_create(gp,g,kdlen,kposm,kobtype,ydvert_geom,gp5)
+subroutine gom_plus_create(ydephy,ydml_phy_mf,gp,g,kdlen,kposm,kobtype,ydvert_geom,gp5)
 
+use model_physics_mf_mod , only : model_physics_mf_type
+use yoephy               , only : tephy
+type(tephy)                ,intent(inout) :: ydephy
+type(model_physics_mf_type),intent(inout):: ydml_phy_mf
 type(type_gom_plus), intent(inout) :: gp
 type(type_gom),      intent(in)    :: g
 integer(kind=jpim),  intent(in)    :: kdlen
@@ -292,12 +296,12 @@ if (lhook) call dr_hook('gom_plus_create',0,zhook_handle)
 
 call gom_plus_dim_alloc(gp,g,kdlen,kposm,kobtype)
 call alloc_copy_vertical_geom( gp%vgeom, ydvert_geom%yrvab,  ydvert_geom%yrveta,ydvert_geom%yrvfe) 
-call gom_plus_zero(gp) ! AJGDB why is this necessary? Came in with 43R1_v3 it seems. Niels?
-call gom_plus_fill(gp,g,kposm,kobtype)
+call gom_plus_zero(gp) ! AJGDB why is this necessary? Came in with 43r1_v3 it seems. Niels?
+call gom_plus_fill(ydephy,ydml_phy_mf%yrphy,gp,g,kposm,kobtype)
 if (present(gp5)) then
-  call gom_plus_derived_tl(gp,gp5,kobtype)
+  call gom_plus_derived_tl(ydephy,ydml_phy_mf%yrphy0,ydml_phy_mf%yrphy1,gp,gp5,kobtype)
 else
-  call gom_plus_derived(gp,kobtype)
+  call gom_plus_derived(ydephy,ydml_phy_mf%yrphy0,ydml_phy_mf%yrphy1,gp,kobtype)
 endif
 
 if (lhook) call dr_hook('gom_plus_create',1,zhook_handle)
@@ -313,9 +317,15 @@ end subroutine gom_plus_create
 ! Adjoint is done in 2 calls: 1) with ld_alloc_only=.true. 2) with ld_alloc_only=.false.
 !
 ! -------------------------------------------------------------
-subroutine gom_plus_create_ad(gp,g,kdlen,kposm,kobtype,&
+subroutine gom_plus_create_ad(ydephy,ydphy0,ydphy1,gp,g,kdlen,kposm,kobtype,&
   & gp5,ydvert_geom,ld_alloc_only)
 
+use yoephy  , only : tephy
+use yomphy0 , only : tphy0
+use yomphy1 , only : tphy1
+type(tephy)         ,intent(inout) :: ydephy
+type(tphy0)         ,intent(inout) :: ydphy0
+type(tphy1)         ,intent(inout) :: ydphy1
 type(type_gom_plus), intent(inout) :: gp
 type(type_gom),      intent(inout) :: g
 integer(kind=jpim),  intent(in)    :: kdlen
@@ -336,7 +346,7 @@ if (ld_alloc_only) then
   call gom_plus_zero(gp)
 else
   ! Second call - adjoint of gom plus; adjoints returned to goms.
-  call gom_plus_derived_ad(gp,gp5,kobtype) 
+  call gom_plus_derived_ad(ydephy,ydphy0,ydphy1,gp,gp5,kobtype)
   call gom_plus_fill_ad(gp,g,kposm,kobtype)
   call gom_plus_zero(gp)
 endif
@@ -349,21 +359,27 @@ end subroutine gom_plus_create_ad
 ! which fills the gom plus arrays itself but still needs
 ! to generate the "derived" stuff
 ! -------------------------------------------------------------
-subroutine gom_plus_bgobs(gp,kobtype,ydvert_geom,gp5)
+subroutine gom_plus_bgobs(ydephy,ydphy0,ydphy1,gp,kobtype,ydvert_geom,gp5)
 
-type(type_gom_plus), intent(inout) :: gp
-integer(kind=jpim),  intent(in)    :: kobtype
+use yoephy  , only : tephy
+use yomphy0 , only : tphy0
+use yomphy1 , only : tphy1
+type(tephy)         ,intent(inout) :: ydephy
+type(tphy0)         ,intent(inout) :: ydphy0
+type(tphy1)         ,intent(inout) :: ydphy1
+type(type_gom_plus) ,intent(inout) :: gp
+integer(kind=jpim)  ,intent(in)    :: kobtype
 type(tvertical_geom),intent(in)    :: ydvert_geom 
-type(type_gom_plus), optional, intent(in) :: gp5
+type(type_gom_plus) ,optional, intent(in) :: gp5
 
 real(kind=jprb) :: zhook_handle
 
 if (lhook) call dr_hook('gom_plus_bgobs',0,zhook_handle)
 
 if (present(gp5)) then
-  call gom_plus_derived_tl(gp,gp5,kobtype)
+  call gom_plus_derived_tl(ydephy,ydphy0,ydphy1,gp,gp5,kobtype)
 else
-  call gom_plus_derived(gp,kobtype)
+  call gom_plus_derived(ydephy,ydphy0,ydphy1,gp,kobtype)
 endif
 
 if (lhook) call dr_hook('gom_plus_bgobs',1,zhook_handle)
@@ -374,8 +390,8 @@ end subroutine gom_plus_bgobs
 ! -------------------------------------------------------------
 subroutine gom_plus_dim_alloc(gp,g,kdlen,kposm,kobtype)
 
-type(type_gom_plus), intent(inout) :: gp
-type(type_gom), intent(in)         :: g
+type(type_gom_plus) ,intent(inout) :: gp
+type(type_gom)      ,intent(in)    :: g
 integer(kind=jpim),  intent(in)    :: kdlen
 integer(kind=jpim),  intent(in)    :: kposm(kdlen)
 integer(kind=jpim),  intent(in)    :: kobtype
@@ -385,7 +401,7 @@ real(kind=jprb) :: zhook_handle
 if (lhook) call dr_hook('gom_plus_create',0,zhook_handle)
 
 ! Determine dimensions from the GOM itself, not from global modules that should be private
-gp%nppm   = yrdimf%nppm ! (!!!should be private) used by ppinint and pp routines
+gp%nppm   = jpnppm ! (!!!should be private) used by ppinint and pp routines
 gp%ndlen  = kdlen
 gp%nflevg = gom_nflevg(g) ! number of vertical levels
 if(kdlen > 0) then
@@ -412,8 +428,8 @@ if(gom_is_interpolated(g, gid%ghg,  kobtype))       gp%ngems=gp%ngems+gom_subvar
 if(gom_is_interpolated(g, gid%aero, kobtype))       gp%ngems=gp%ngems+gom_subvar_number(g, gid%aero)
 if(gom_is_interpolated(g, gid%chem_assim, kobtype)) gp%ngems=gp%ngems+gom_subvar_number(g, gid%chem_assim)
 
-gp%lsrg = ( gom_is_interpolated(g, gid%s, kobtype) &
-  & .or. gom_is_interpolated(g, gid%r, kobtype) &
+gp%lsrg = ( gom_is_interpolated(g, gid%s, kobtype)&
+  & .or. gom_is_interpolated(g, gid%r, kobtype)&
   & .or. gom_is_interpolated(g, gid%g, kobtype))
 gp%lphys = gom_is_interpolated(g, gid%phys, kobtype)
 
@@ -427,12 +443,16 @@ end subroutine gom_plus_dim_alloc
 ! in both direct and TL cases, and to be ignorant of whether
 ! it is called for TL or direct usage.
 ! --------------------------------------------------------------
-subroutine gom_plus_fill(gp,g,kposm,kobtype)
+subroutine gom_plus_fill(ydephy,ydphy,gp,g,kposm,kobtype)
 
-type(type_gom_plus),  intent(inout) :: gp
-type(type_gom),       intent(in)    :: g 
-integer(kind=jpim),   intent(in)    :: kposm(gp%ndlen)
-integer(kind=jpim),   intent(in)    :: kobtype
+use yoephy , only : tephy
+use yomphy , only : tphy
+type(tephy)          ,intent(inout) :: ydephy
+type(tphy)           ,intent(inout) :: ydphy
+type(type_gom_plus)  ,intent(inout) :: gp
+type(type_gom)       ,intent(in)    :: g 
+integer(kind=jpim)   ,intent(in)    :: kposm(gp%ndlen)
+integer(kind=jpim)   ,intent(in)    :: kobtype
 
 real(kind=jprb), dimension(gp%ndlen,gp%nhoriz) :: zcvh, ztvh, zcvl, ztvl
 real(kind=jprb) :: zrtfreezsice, zrvcov(0:nvtypes)
@@ -447,8 +467,8 @@ if(lecmwf) then
   zrtfreezsice = 271.46_jprb
   ! AJGDB it seems unfortunate that we need to check all these logicals before calling surf_inq()
   ! Surely that routine could be protected against calls when these things are untrue...
-  if (YRPHY%lmphys .or. yrephy%lephys) then
-    if (YRPHY%lrayfm15 .or. .not. YRPHY%lray) then
+  if (yrphy%lmphys .or. yrephy%lephys) then
+    if (yrphy%lrayfm15 .or. .not. yrphy%lray) then
       call surf_inq(yrephy%ysurf,prtfreezsice=zrtfreezsice,prvcov=zrvcov)
     endif
   endif
@@ -533,7 +553,7 @@ do jobs = 1,gp%ndlen
         & zcvh(jobs,:)*zrvcov(nint(ztvh(jobs,:)))+&
         & zcvl(jobs,:)*zrvcov(nint(ztvl(jobs,:)))  
     else
-      gp%veg(jobs,:)=0.0_JPRB
+      gp%veg(jobs,:)=0.0_jprb
     endif
   else
     llgot = gom_get(g, kposm(jobs), gid%vf_veg, gp%veg(jobs,:))
@@ -541,7 +561,7 @@ do jobs = 1,gp%ndlen
 
 ! Fudge Veg COMPLETELY AND UTTERLY for OOPS and IFS without Physics 
   if (l_oops .or. (.not.yrephy%lephys)) then
-      gp%veg(jobs,:)=0.0_JPRB
+      gp%veg(jobs,:)=0.0_jprb
   end if
 
   ! Canari land-surface variables from PPOBSAC (AJGDB) 
@@ -618,13 +638,13 @@ do jobs = 1,gp%ndlen
   llgot = gom_get(g, kposm(jobs), gid%i, gp%ciwf(jobs,1:gp%nflevg,:), pset_missing=0.0_jprb)
   llgot = gom_get(g, kposm(jobs), gid%a, gp%ccf(jobs,1:gp%nflevg,:), pset_missing=0.0_jprb)
 
-  if (gom_is_interpolated(g, gid%s, kobtype)) &
+  if (gom_is_interpolated(g, gid%s, kobtype))&
     & llgot = gom_get(g, kposm(jobs), gid%s, gp%cswf(jobs,1:gp%nflevg,:), pset_missing=0.0_jprb)
 
-  if (gom_is_interpolated(g, gid%r, kobtype)) &
+  if (gom_is_interpolated(g, gid%r, kobtype))&
     & llgot = gom_get(g, kposm(jobs), gid%r, gp%crwf(jobs,1:gp%nflevg,:), pset_missing=0.0_jprb)
 
-  if (gom_is_interpolated(g, gid%g, kobtype)) &
+  if (gom_is_interpolated(g, gid%g, kobtype))&
     & llgot = gom_get(g, kposm(jobs), gid%g, gp%cgwf(jobs,1:gp%nflevg,:), pset_missing=0.0_jprb)
 
   ! AJGDB we should consider unifying some of these all-sky microwave variables with the above
@@ -789,8 +809,14 @@ end subroutine gom_plus_fill_ad
 ! that we need to use model functions to manipulate model variables in a way
 ! consistent with the model, which is a key part of many osbervation operators.
 ! --------------------------------------------------------------
-subroutine gom_plus_derived(gp,kobtype)
+subroutine gom_plus_derived(ydephy,ydphy0,ydphy1,gp,kobtype)
 
+use yoephy  , only : tephy
+use yomphy0 , only : tphy0
+use yomphy1 , only : tphy1
+type(tephy)          ,intent(inout) :: ydephy
+type(tphy0)          ,intent(inout) :: ydphy0
+type(tphy1)          ,intent(inout) :: ydphy1
 type(type_gom_plus),  intent(inout) :: gp
 integer(kind=jpim),   intent(in)    :: kobtype
 
@@ -805,8 +831,8 @@ if (lhook) call dr_hook('gom_plus_derived',0,zhook_handle)
 do jhoriz = 1,gp%nhoriz
 
   ! These lines are hopefully not needed at some stage.
-  gp%aphi(:,:,jhoriz) = 0.0_JPRB         ! Uninitialised otherwise
-  gp%qn(:,:,jhoriz) = 0.0_JPRB           ! Uninitialised otherwise
+  gp%aphi(:,:,jhoriz) = 0.0_jprb         ! Uninitialised otherwise
+  gp%qn(:,:,jhoriz) = 0.0_jprb           ! Uninitialised otherwise
 
   ! AJGDB to bit-replicate existing code, no TL of this exists, though that is obviously wrong!
   ! (either L,I,A is never used in assimilation, not thoroughly tested, or there never are negative
@@ -817,10 +843,10 @@ do jhoriz = 1,gp%nhoriz
 
   gp%presh(:,gp%nflevg,jhoriz) = exp(gp%presh(:,gp%nflevg,jhoriz))
 
-  call gphpre(gp%ndlen,gp%nflevg,1,gp%ndlen,gp%vgeom%yrvab,gp%presh(:,:,jhoriz), &
+  call gphpre(gp%ndlen,gp%nflevg,1,gp%ndlen,gp%vgeom%yrvab,gp%presh(:,:,jhoriz),&
     & pxyb=gp%pxyb(:,:,:,jhoriz), presf=gp%presf(:,:,jhoriz))
 
-  call gprcp(gp%ndlen,1,gp%ndlen,gp%nflevg, pq=gp%qf(:,1:gp%nflevg,jhoriz), &
+  call gprcp(gp%ndlen,1,gp%ndlen,gp%nflevg, pq=gp%qf(:,1:gp%nflevg,jhoriz),&
     & pcp=gp%cp(:,:,jhoriz), pr=gp%rf(:,:,jhoriz), pkap=gp%kap(:,:,jhoriz))
 
   ! geopotential calculation
@@ -830,29 +856,29 @@ do jhoriz = 1,gp%nhoriz
   gp%geoph(:,gp%nflevg,jhoriz)=gp%orog(:,jhoriz)
 
   call gpgeo(gp%ndlen,1,gp%ndlen,gp%nflevg,gp%geoph(:,:,jhoriz),gp%geopf(:,:,jhoriz),&
-    & gp%tf(:,1:gp%nflevg,jhoriz), gp%rf(:,:,jhoriz), &
+    & gp%tf(:,1:gp%nflevg,jhoriz), gp%rf(:,:,jhoriz),&
     & gp%pxyb(:,:,yytxyb%m_lnpr,jhoriz), gp%pxyb(:,:,yytxyb%m_alph,jhoriz),&
     & gp%vgeom)
 
-  call calc_geom_height(gp%ndlen, gp%nflevg, gp%lat(:,jhoriz), &
+  call calc_geom_height(gp%ndlen, gp%nflevg, gp%lat(:,jhoriz),&
     & gp%geopf(:,:,jhoriz),gp%presf(:,:,jhoriz),gp%tf(:,1:gp%nflevg,jhoriz),&
-    & gp%qf(:,1:gp%nflevg,jhoriz), &
+    & gp%qf(:,1:gp%nflevg,jhoriz),&
     & gp%hgt(:,1:gp%nflevg,jhoriz))
 
   ! compution of aux. arrays for vertical interpolations
   ! AJGDB some of tthis stuff may belong more logically in a pp-preparation routine
 
   ! vertical interpolations in p
-  call ppinit(gp%ndlen,1,gp%ndlen,gp%nflevg,gp%nppm,gp%presh(:,:,jhoriz), &
+  call ppinit(gp%ndlen,1,gp%ndlen,gp%nflevg,gp%nppm,gp%presh(:,:,jhoriz),&
     & gp%presf(:,:,jhoriz),gp%pxp(:,:,:,jhoriz),gp%pxpd(:,:,:,jhoriz))
 
   ! vertical interpolations in z
-  call ppinitz(gp%ndlen,1,gp%ndlen,gp%nflevg,gp%nppm,gp%geoph(:,:,jhoriz), &
+  call ppinitz(gp%ndlen,1,gp%ndlen,gp%nflevg,gp%nppm,gp%geoph(:,:,jhoriz),&
     & gp%geopf(:,:,jhoriz),gp%pxz(:,:,:,jhoriz),gp%pxzd(:,:,:,jhoriz))
 
   ! compute t* and t0
   call ctstar(gp%ndlen,1,gp%ndlen,&
-    & gp%tf(:,nlextrap,jhoriz),gp%presh(:,gp%nflevg,jhoriz), &
+    & gp%tf(:,nlextrap,jhoriz),gp%presh(:,gp%nflevg,jhoriz),&
     & gp%presf(:,nlextrap,jhoriz),gp%orog(:,jhoriz),&
     & gp%tstar(:,jhoriz),gp%t0(:,jhoriz))
 
@@ -864,7 +890,7 @@ do jhoriz = 1,gp%nhoriz
   ! geopotential, but OK, we might as well make it:
   zaphih(:,gp%nflevg,jhoriz)=0.0_jprb
   call gpgeo(gp%ndlen,1,gp%ndlen,gp%nflevg,zaphih(:,:,jhoriz),gp%aphi(:,:,jhoriz),&
-    & gp%tf(:,1:gp%nflevg,jhoriz),gp%rf(:,:,jhoriz),&      
+    & gp%tf(:,1:gp%nflevg,jhoriz),gp%rf(:,:,jhoriz),&
     & gp%pxyb(:,:,yytxyb%m_lnpr,jhoriz), gp%pxyb(:,:,yytxyb%m_alph,jhoriz),&
     & gp%vgeom)
 
@@ -905,12 +931,12 @@ if (lecmwf .or. (.not. lcachmt)) then
     ! new thermodynamic variable and boundary conditions.
     call qneg(gp%ndlen,1,gp%ndlen,gp%qf(:,gp%nflevg,jhoriz),gp%qn(:,gp%nflevg,jhoriz))
     call surbound(&
-      & gp%ndlen,1,gp%ndlen,&
+      & ydephy,ydphy1,gp%ndlen,1,gp%ndlen,&
       & gp%aphi(:,gp%nflevg,jhoriz),gp%qn(:,gp%nflevg,jhoriz),gp%tf(:,gp%nflevg,jhoriz),&
       & gp%ts(:,jhoriz),gp%presh(:,gp%nflevg,jhoriz),&
       & gp%ws(:,jhoriz),gp%veg(:,jhoriz),gp%wl(:,jhoriz),&
       & gp%sn(:,jhoriz),gp%ls(:,jhoriz),&
-      & gp%es(:,jhoriz),gp%cptgz(:,jhoriz),gp%wet(:,jhoriz),gp%qs(:,jhoriz),gp%cpts(:,jhoriz))  
+      & gp%es(:,jhoriz),gp%cptgz(:,jhoriz),gp%wet(:,jhoriz),gp%qs(:,jhoriz),gp%cpts(:,jhoriz))
 
     ! computation of the modified roughness lengths.
     if (llvdf5) then
@@ -920,11 +946,11 @@ if (lecmwf .or. (.not. lcachmt)) then
         & gp%ri(:,jhoriz),gp%bn(:,jhoriz),gp%bm(:,jhoriz))
     else
       call exchco(&
-        & gp%ndlen,1,gp%ndlen,&
+        & ydphy0,gp%ndlen,1,gp%ndlen,&
         & gp%qn(:,gp%nflevg,jhoriz),gp%tf(:,gp%nflevg,jhoriz),&
         & gp%aphi(:,gp%nflevg,jhoriz),zaphih(:,gp%nflevg,jhoriz),gp%rf(:,gp%nflevg,jhoriz),&
         & gp%ts(:,jhoriz),zuf(:),zvf(:),gp%z0(:,jhoriz),gp%wet(:,jhoriz),gp%qs(:,jhoriz),&
-        & gp%ri(:,jhoriz),gp%bn(:,jhoriz),gp%bm(:,jhoriz),gp%bh(:,jhoriz))  
+        & gp%ri(:,jhoriz),gp%bn(:,jhoriz),gp%bm(:,jhoriz),gp%bh(:,jhoriz))
     endif
 
   enddo
@@ -936,8 +962,14 @@ end subroutine gom_plus_derived
 ! --------------------------------------------------------------
 ! Compute quantities derived from GOM variables - TL
 ! --------------------------------------------------------------
-subroutine gom_plus_derived_tl(gp,gp5,kobtype)
+subroutine gom_plus_derived_tl(ydephy,ydphy0,ydphy1,gp,gp5,kobtype)
  
+use yoephy , only : tephy
+use yomphy0 , only : tphy0
+use yomphy1 , only : tphy1
+type(tephy)         ,intent(inout) :: ydephy
+type(tphy0)         ,intent(inout) :: ydphy0
+type(tphy1)         ,intent(inout) :: ydphy1
 type(type_gom_plus), intent(inout) :: gp
 type(type_gom_plus), intent(in)    :: gp5
 integer(kind=jpim),  intent(in)    :: kobtype
@@ -983,9 +1015,9 @@ call gphpretl(gp%ndlen,gp%nflevg,1,gp%ndlen,gp%vgeom%yrvab,gp%presh(:,:,jhoriz),
     & gp5%tf(:,1:gp%nflevg,jhoriz),gp5%rf(:,:,jhoriz),&
     & gp5%pxyb(:,:,yytxyb%m_lnpr,jhoriz),gp5%pxyb(:,:,yytxyb%m_alph,jhoriz),gp%vgeom)
 
-  call calc_geom_height_tl(gp%ndlen, gp%nflevg, gp5%lat(:,jhoriz), &
+  call calc_geom_height_tl(gp%ndlen, gp%nflevg, gp5%lat(:,jhoriz),&
     & gp%geopf(:,:,jhoriz),gp%presf(:,:,jhoriz),gp%tf(:,1:gp%nflevg,jhoriz),&
-    & gp%qf(:,1:gp%nflevg,jhoriz), &
+    & gp%qf(:,1:gp%nflevg,jhoriz),&
     & gp%hgt(:,1:gp%nflevg,jhoriz),&
     & gp5%geopf(:,:,jhoriz),gp5%presf(:,:,jhoriz),gp5%tf(:,1:gp%nflevg,jhoriz),&
     & gp5%qf(:,1:gp%nflevg,jhoriz))
@@ -1066,14 +1098,14 @@ if(lecmwf .or. (.not. lcachmt)) then
 
     ! new thermodynamic variable and boundary conditions.
     call qnegtl(gp%ndlen,1,gp%ndlen,gp5%qf(:,gp%nflevg,jhoriz),gp%qf(:,gp%nflevg,jhoriz),gp%qn(:,gp%nflevg,jhoriz))
-    call surboundtl(gp%ndlen,1,gp%ndlen,&
+    call surboundtl(ydephy,ydphy1,gp%ndlen,1,gp%ndlen,&
       & gp5%qn(:,gp%nflevg,jhoriz),gp5%tf(:,gp%nflevg,jhoriz),gp5%ts(:,jhoriz),gp5%presh(:,gp%nflevg,jhoriz),&
       & gp%qn(:,gp%nflevg,jhoriz),gp%tf(:,gp%nflevg,jhoriz),gp%ts(:,jhoriz),gp%presh(:,gp%nflevg,jhoriz),&
       & gp%aphi(:,gp%nflevg,jhoriz),&
       & gp5%ws(:,jhoriz),gp5%veg(:,jhoriz),gp5%wl(:,jhoriz),gp5%sn(:,jhoriz),gp5%ls(:,jhoriz),&
       & gp%ws(:,jhoriz),gp%veg(:,jhoriz),gp%wl(:,jhoriz),gp%sn(:,jhoriz),&
       & gp5%es(:,jhoriz),gp5%wet(:,jhoriz),gp5%qs(:,jhoriz),&
-      & gp%wet(:,jhoriz),gp%qs(:,jhoriz),gp%cptgz(:,jhoriz),gp%cpts(:,jhoriz))  
+      & gp%wet(:,jhoriz),gp%qs(:,jhoriz),gp%cptgz(:,jhoriz),gp%cpts(:,jhoriz))
 
     ! computation of the modified roughness lengths.
     if(llvdf5) then
@@ -1089,17 +1121,17 @@ if(lecmwf .or. (.not. lcachmt)) then
         & gp%aphi (:,gp%nflevg,jhoriz),gp%z0(:,jhoriz) ,&
         & gp%bn(:,jhoriz) ,gp%bm(:,jhoriz))
     else
-      call exchcotl(gp%ndlen,1,gp%ndlen,&
+      call exchcotl(ydphy0,gp%ndlen,1,gp%ndlen,&
         & gp5%qn(:,gp%nflevg,jhoriz),gp5%tf(:,gp%nflevg,jhoriz),&
         & gp5%aphi(:,gp%nflevg,jhoriz),zaphih5(:,gp%nflevg),gp5%rf(:,gp%nflevg,jhoriz),&
         & gp5%ts(:,jhoriz),gp%qn(:,gp%nflevg,jhoriz),gp%tf(:,gp%nflevg,jhoriz),&
         & gp%aphi(:,gp%nflevg,jhoriz),zaphih(:,gp%nflevg),gp%rf(:,gp%nflevg,jhoriz),gp%ts(:,jhoriz),&
         & zuf5,zvf5,gp5%z0(:,jhoriz),&
-        & zuf,zvf,gp%z0(:,jhoriz) ,&
+        & zuf,zvf,gp%z0(:,jhoriz),&
         & gp5%wet(:,jhoriz),gp5%qs(:,jhoriz),&
         & gp%wet(:,jhoriz),gp%qs(:,jhoriz),&
         & gp5%ri(:,jhoriz),&
-        & gp%bn(:,jhoriz),gp%bm(:,jhoriz),gp%bh(:,jhoriz))  
+        & gp%bn(:,jhoriz),gp%bm(:,jhoriz),gp%bh(:,jhoriz))
     endif
 
   enddo
@@ -1111,8 +1143,14 @@ end subroutine gom_plus_derived_tl
 ! --------------------------------------------------------------
 ! Compute quantities derived from GOM variables - Adjoint
 ! --------------------------------------------------------------
-subroutine gom_plus_derived_ad(gp,gp5,kobtype)
+subroutine gom_plus_derived_ad(ydephy,ydphy0,ydphy1,gp,gp5,kobtype)
 
+use yoephy , only : tephy
+use yomphy0 , only : tphy0
+use yomphy1 , only : tphy1
+type(tephy)         ,intent(inout) :: ydephy
+type(tphy0)         ,intent(inout) :: ydphy0
+type(tphy1)         ,intent(inout) :: ydphy1
 type(type_gom_plus), intent(inout) :: gp
 type(type_gom_plus), intent(in)    :: gp5
 integer(kind=jpim),  intent(in)    :: kobtype
@@ -1176,7 +1214,7 @@ if(lecmwf .or. (.not. lcachmt)) then
         & gp%aphi (:,gp%nflevg,jhoriz),gp%z0(:,jhoriz) ,&
         & gp%bn(:,jhoriz) ,gp%bm(:,jhoriz))
     else
-      call exchcoad(gp%ndlen,1,gp%ndlen,&
+      call exchcoad(ydphy0,gp%ndlen,1,gp%ndlen,&
         & gp5%qn(:,gp%nflevg,jhoriz),gp5%tf(:,gp%nflevg,jhoriz),&
         & zaphif5(:,gp%nflevg),zaphih5(:,gp%nflevg),gp5%rf(:,gp%nflevg,jhoriz),&
         & gp5%ts(:,jhoriz),gp%qn(:,gp%nflevg,jhoriz),gp%tf(:,gp%nflevg,jhoriz),&
@@ -1186,10 +1224,10 @@ if(lecmwf .or. (.not. lcachmt)) then
         & gp5%wet(:,jhoriz),gp5%qs(:,jhoriz),&
         & gp%wet(:,jhoriz),gp%qs(:,jhoriz),&
         & gp5%ri(:,jhoriz),&
-        & gp%bn(:,jhoriz),gp%bm(:,jhoriz),gp%bh(:,jhoriz))  
+        & gp%bn(:,jhoriz),gp%bm(:,jhoriz),gp%bh(:,jhoriz))
     endif
 
-    call surboundad(gp%ndlen,1,gp%ndlen,&
+    call surboundad(ydephy,ydphy1,gp%ndlen,1,gp%ndlen,&
       & gp5%qn(:,gp%nflevg,jhoriz),gp5%tf(:,gp%nflevg,jhoriz),gp5%ts(:,jhoriz),gp5%presh(:,gp%nflevg,jhoriz),&
       & gp%qn(:,gp%nflevg,jhoriz),gp%tf(:,gp%nflevg,jhoriz),gp%ts(:,jhoriz),gp%presh(:,gp%nflevg,jhoriz),&
       & gp%aphi(:,gp%nflevg,jhoriz),&
@@ -1197,7 +1235,7 @@ if(lecmwf .or. (.not. lcachmt)) then
       & gp%ws(:,jhoriz),gp%veg(:,jhoriz),gp%wl(:,jhoriz),gp%sn(:,jhoriz),&
       & gp5%es(:,jhoriz),gp5%wet(:,jhoriz),gp5%qs(:,jhoriz),&
       & gp%wet(:,jhoriz),gp%qs(:,jhoriz),&
-      & gp%cptgz(:,jhoriz),gp%cpts(:,jhoriz))  
+      & gp%cptgz(:,jhoriz),gp%cpts(:,jhoriz))
 
     call qnegad(gp%ndlen,1,gp%ndlen,gp5%qf(:,gp%nflevg,jhoriz),gp%qf(:,gp%nflevg,jhoriz),gp%qn(:,gp%nflevg,jhoriz))
 
@@ -1226,7 +1264,7 @@ if(lecmwf .or. (.not. lcachmt)) then
     endif
 
     ! Adjoint of of geopotential on model levels
-    call gpgeoad(gp%ndlen,1,gp%ndlen,gp%nflevg,zaphih,gp%aphi(:,:,jhoriz),&  !! olivier
+    call gpgeoad(gp%ndlen,1,gp%ndlen,gp%nflevg,zaphih,gp%aphi(:,:,jhoriz),&
       & gp%tf(:,1:gp%nflevg,jhoriz),gp%rf(:,:,jhoriz),&
       & gp%pxyb(:,:,yytxyb%m_lnpr,jhoriz),gp%pxyb(:,:,yytxyb%m_alph,jhoriz),gp5%tf(:,1:gp%nflevg,jhoriz),&
       & gp5%rf(:,:,jhoriz),gp5%pxyb(:,:,yytxyb%m_lnpr,jhoriz),gp5%pxyb(:,:,yytxyb%m_alph,jhoriz),gp%vgeom)  
@@ -1251,15 +1289,15 @@ do jhoriz=1,gp%nhoriz
     & gp%pxp(:,:,:,jhoriz),gp%pxpd(:,:,:,jhoriz),gp5%presh(:,:,jhoriz),gp5%presf(:,:,jhoriz),&
     & gp5%pxp(:,:,:,jhoriz))
 
-  call calc_geom_height_ad(gp%ndlen, gp%nflevg, gp5%lat(:,jhoriz), &
+  call calc_geom_height_ad(gp%ndlen, gp%nflevg, gp5%lat(:,jhoriz),&
     & gp%geopf(:,:,jhoriz),gp%presf(:,:,jhoriz),gp%tf(:,1:gp%nflevg,jhoriz),&
-    & gp%qf(:,1:gp%nflevg,jhoriz), &
+    & gp%qf(:,1:gp%nflevg,jhoriz),&
     & gp%hgt(:,1:gp%nflevg,jhoriz),&
     & gp5%geopf(:,:,jhoriz),gp5%presf(:,:,jhoriz),gp5%tf(:,1:gp%nflevg,jhoriz),&
     & gp5%qf(:,1:gp%nflevg,jhoriz))
 
   call gpgeoad(gp%ndlen,1,gp%ndlen,gp%nflevg,&
-    & gp%geoph(:,:,jhoriz),gp%geopf(:,:,jhoriz),& 
+    & gp%geoph(:,:,jhoriz),gp%geopf(:,:,jhoriz),&
     & gp%tf(:,1:gp%nflevg,jhoriz),gp%rf(:,:,jhoriz),&
     & gp%pxyb(:,:,yytxyb%m_lnpr,jhoriz),gp%pxyb(:,:,yytxyb%m_alph,jhoriz),&
     & gp5%tf(:,1:gp%nflevg,jhoriz),gp5%rf(:,:,jhoriz),&
@@ -1269,7 +1307,7 @@ do jhoriz=1,gp%nhoriz
     & pcp=gp%cp(:,:,jhoriz),pr=gp%rf(:,:,jhoriz),&
     & pkap=gp%kap(:,:,jhoriz),pcp5=gp5%cp(:,:,jhoriz),pr5=gp5%rf(:,:,jhoriz))
 
-  call gphpread(gp%ndlen,gp%nflevg,1,gp%ndlen,gp%vgeom%yrvab,gp%presh(:,:,jhoriz),gp5%presh(:,:,jhoriz), &  !! olivier
+  call gphpread(gp%ndlen,gp%nflevg,1,gp%ndlen,gp%vgeom%yrvab,gp%presh(:,:,jhoriz),gp5%presh(:,:,jhoriz),&
     & pxyb=gp%pxyb(:,:,:,jhoriz),pxyb5=gp5%pxyb(:,:,:,jhoriz),presf=gp%presf(:,:,jhoriz))
 
   gp%presh(:,gp%nflevg,jhoriz)=gp5%presh(:,gp%nflevg,jhoriz)*gp%presh(:,gp%nflevg,jhoriz)
@@ -1550,7 +1588,7 @@ end subroutine gom_plus_destroy
 subroutine gom_plus_dump(gp, ku)
 
 type(type_gom_plus), intent(in) :: gp
-integer(kind=jpim), intent(in)  :: ku ! file handle 
+integer(kind=jpim) , intent(in) :: ku ! file handle 
 
 real(kind=jprb) :: zhook_handle
 
@@ -1664,7 +1702,7 @@ if(present(khoriz_reduce)) ihoriz=khoriz_reduce
 call gom_plus_alloc(gp, gp2%ndlen, gp2%nflevg, ihoriz, gp2%nppm, &
   & gp2%nxyb, associated(gp2%cswf), associated(gp2%clwd), gp2%ngems)
 
-! Dimensions and other settings
+! dimensions and other settings
 gp%ndlen =gp2%ndlen
 gp%nflevg=gp2%nflevg
 gp%nhoriz=ihoriz
@@ -1728,51 +1766,51 @@ end subroutine gom_plus_dotprod
 
 ! Subroutine to convert a 2d gom_plus to a 1d slant-path profile.
 !     ------------------------------------------------------------------
-Subroutine gom_plus_make_slant_path(gpfull, gpslant, pzenith)
+subroutine gom_plus_make_slant_path(gpfull, gpslant, pzenith)
 
-Type(type_gom_plus),Intent(in)    :: gpfull   ! Input 2d-gom_plus
-Type(type_gom_plus),Intent(inout) :: gpslant  ! Output 1d slant-path profile
-Real(Kind=jprb),Intent(in)   :: pzenith(gpfull%ndlen) ! Zenith angle in [deg]
+type(type_gom_plus),intent(in)    :: gpfull   ! Input 2d-gom_plus
+type(type_gom_plus),intent(inout) :: gpslant  ! Output 1d slant-path profile
+real(kind=jprb),intent(in)   :: pzenith(gpfull%ndlen) ! Zenith angle in [deg]
 
-Real(Kind=jprb)    :: zdx ! Spacing between 2d-gom profiles [m]
-Integer(Kind=jpim) :: iobs, ilev
-Integer(Kind=jpim) :: ix1, ix2
-Real(Kind=jprb)    :: zw1, zw2
-Real(Kind=jprb)    :: zxloc, z_hgt
+real(kind=jprb)    :: zdx ! Spacing between 2d-gom profiles [m]
+integer(kind=jpim) :: iobs, ilev
+integer(kind=jpim) :: ix1, ix2
+real(kind=jprb)    :: zw1, zw2
+real(kind=jprb)    :: zxloc, z_hgt
 
-Real(Kind=jprb) :: zhook_handle
+real(kind=jprb) :: zhook_handle
 
 !=============================================================
 
-If (lhook) Call dr_hook('gom_plus_make_slant_path',0,zhook_handle)
+if (lhook) call dr_hook('gom_plus_make_slant_path',0,zhook_handle)
 
 ! Allocate the output gom_plus structure
 zdx = rdxmax_slant / real(gpfull%nhoriz-1)
-If (gpfull%nhoriz > 0) Then
+if (gpfull%nhoriz > 0) then
   call gom_plus_copy(gpslant,gpfull,khoriz_reduce=1)
-Else
-  Call abor1('make_slant_path: input structure has horizontal dimension 0 - this should not happen!')
-Endif
+else
+  call abor1('make_slant_path: input structure has horizontal dimension 0 - this should not happen!')
+endif
 
 ! Loop through observations and derive the slant path
-Do iobs = 1, gpfull%ndlen
-  If(pzenith(iobs) /= rmdi .and. pzenith(iobs) /= 0.0_jprb) Then 
+do iobs = 1, gpfull%ndlen
+  if(pzenith(iobs) /= rmdi .and. pzenith(iobs) /= 0.0_jprb) then 
 
     ! Neglecting surface displacement here - maybe deal with it later
     gpslant%store_sfc(iobs,ih,:) = gpfull%store_sfc(iobs,1,:)
 
     ! Calculate  displacement in plane-parallel 2d atmosphere and interpolate.
     ! Limit z_hgt to be above zero, so that zxloc stays within the covered plane.
-    z_hgt = Max(0.0_JPRB,gpfull%hgt(iobs,gpfull%nflevg,1))
+    z_hgt = max(0.0_jprb,gpfull%hgt(iobs,gpfull%nflevg,1))
 
-    Do ilev = gpfull%nflevg, 1, -1          ! Loop from bottom to top.
+    do ilev = gpfull%nflevg, 1, -1          ! Loop from bottom to top.
 
-      zxloc =  z_hgt * Tan(pzenith(iobs) * rpi / 180.0_jprb)
+      zxloc =  z_hgt * tan(pzenith(iobs) * rpi / 180.0_jprb)
 
-      ix1 = Min(1 + Int(zxloc/zdx), gpfull%nhoriz - 1)
+      ix1 = min(1 + int(zxloc/zdx), gpfull%nhoriz - 1)
       ix2 = ix1 + 1
 
-      zw2 = Min(1.0_jprb,(zxloc - (zdx * (ix1-1)))/zdx)
+      zw2 = min(1.0_jprb,(zxloc - (zdx * (ix1-1)))/zdx)
       zw1 = 1.0_jprb - zw2
 
       ! Linearly interpolate all variables.
@@ -1787,19 +1825,19 @@ Do iobs = 1, gpfull%ndlen
       gpslant%pxz(iobs,ilev,:,ih)       = zw1 * gpfull%pxz(iobs,ilev,:,ix1)       + zw2 * gpfull%pxz(iobs,ilev,:,ix2)
       gpslant%pxpd(iobs,ilev-1,:,ih)    = zw1 * gpfull%pxpd(iobs,ilev-1,:,ix1)    + zw2 * gpfull%pxpd(iobs,ilev-1,:,ix2)
       gpslant%pxzd(iobs,ilev-1,:,ih)    = zw1 * gpfull%pxzd(iobs,ilev-1,:,ix1)    + zw2 * gpfull%pxzd(iobs,ilev-1,:,ix2)
-      If (gpfull%ngems > 0) Then
+      if (gpfull%ngems > 0) then
         gpslant%gems(iobs,ilev,ih,:)    = zw1 * gpfull%gems(iobs,ilev,ix1,:)      + zw2 * gpfull%gems(iobs,ilev,ix2,:)
-      Endif
+      endif
 
        ! Interpolate height of next level above for (approximate) calculation of displacement at next level
-      If (ilev > 1) Then
+      if (ilev > 1) then
         z_hgt = zw1 * gpfull%hgt(iobs,ilev-1,ix1) + zw2 * gpfull%hgt(iobs,ilev-1,ix2)
-      Endif
-   Enddo
+      endif
+   enddo
  
    gpslant%store_ua0(iobs,0,ih,:) = zw1 * gpfull%store_ua0(iobs,0,ix1,:) + zw2 * gpfull%store_ua0(iobs,0,ix2,:)
 
-  Else
+  else
 
     ! Just use first profile if zenith angle is missing or really nadir
 
@@ -1811,81 +1849,81 @@ Do iobs = 1, gpfull%ndlen
     gpslant%pxpd(iobs,:,:,ih)      = gpfull%pxpd(iobs,:,:,1) 
     gpslant%pxzd(iobs,:,:,ih)      = gpfull%pxzd(iobs,:,:,1)
     gpslant%pxyb(iobs,:,:,ih)      = gpfull%pxyb(iobs,:,:,1)
-    If (gpfull%ngems > 0) Then
+    if (gpfull%ngems > 0) then
       gpslant%gems(iobs,:,ih,:) = gpfull%gems(iobs,:,1,:) 
-    Endif
-  Endif
-Enddo
+    endif
+  endif
+enddo
 
-if (lhook) call dr_hook('gom_plus_make_slant_path',1,zhook_handle)
+if (lhook) call dr_hook('gom_plus_make_slant_path',1,ZHOOK_HANDLE)
 
-End Subroutine gom_plus_make_slant_path
+end subroutine gom_plus_make_slant_path
 
 
 ! TL of Subroutine to convert a 2d gom_plus to a 1d slant-path profile.
 !     ------------------------------------------------------------------
-Subroutine gom_plus_make_slant_path_tl(gpfull, gpslant, gpfull5, pzenith)
+subroutine gom_plus_make_slant_path_tl(gpfull, gpslant, gpfull5, pzenith)
 
-Type(type_gom_plus),Intent(in)    :: gpfull   ! Input 2d-gom_plus
-Type(type_gom_plus),Intent(inout) :: gpslant  ! Output 1d slant-path profile
-Type(type_gom_plus),Intent(in)    :: gpfull5   ! Input 2d-gom_plus
-Real(Kind=jprb),Intent(in)   :: pzenith(gpfull%ndlen) ! Zenith angle in [deg]
+type(type_gom_plus),intent(in)    :: gpfull   ! Input 2d-gom_plus
+type(type_gom_plus),intent(inout) :: gpslant  ! Output 1d slant-path profile
+type(type_gom_plus),intent(in)    :: gpfull5   ! Input 2d-gom_plus
+real(kind=jprb),intent(in)   :: pzenith(gpfull%ndlen) ! Zenith angle in [deg]
 
-Real(Kind=jprb)    :: zdx ! Spacing between 2d-gom profiles [m]
-Integer(Kind=jpim) :: iobs, ilev
-Integer(Kind=jpim) :: ix1, ix2
-Real(Kind=jprb)    :: zw1, zw2
-Real(Kind=jprb)    :: zw1_5, zw2_5
-Real(Kind=jprb)    :: zxloc, z_hgt
-Real(Kind=jprb)    :: zxloc5, z_hgt5
+real(kind=jprb)    :: zdx ! Spacing between 2d-gom profiles [m]
+integer(kind=jpim) :: iobs, ilev
+integer(kind=jpim) :: ix1, ix2
+real(kind=jprb)    :: zw1, zw2
+real(kind=jprb)    :: zw1_5, zw2_5
+real(kind=jprb)    :: zxloc, z_hgt
+real(kind=jprb)    :: zxloc5, z_hgt5
 
-Real(Kind=jprb) :: zhook_handle
+real(kind=jprb) :: zhook_handle
 
 !=============================================================
 
-If (lhook) Call dr_hook('gom_plus_make_slant_path_tl',0,zhook_handle)
+if (lhook) call dr_hook('gom_plus_make_slant_path_tl',0,zhook_handle)
 
 ! Allocate the output gom_plus structure
 zdx = rdxmax_slant / real(gpfull%nhoriz-1)
-If (gpfull5%nhoriz > 0 .And. gpfull%nhoriz > 0) Then
+if (gpfull5%nhoriz > 0 .and. gpfull%nhoriz > 0) then
   call gom_plus_copy(gpslant,gpfull,khoriz_reduce=1)
-Else
-  Call abor1('make_slant_path_tl: input structure has horizontal dimension 0 - this should not happen!')
-Endif
-If (gpfull5%nhoriz /= gpfull%nhoriz .Or. gpfull5%nflevg /= gpfull%nflevg )Then
-  Call abor1('make_slant_path_tl: input TL and direct GOM-plus inconsistent!')
-Endif
+else
+  call abor1('make_slant_path_tl: input structure has horizontal dimension 0 - this should not happen!')
+endif
+if (gpfull5%nhoriz /= gpfull%nhoriz .or. gpfull5%nflevg /= gpfull%nflevg )then
+  call abor1('make_slant_path_tl: input TL and direct GOM-plus inconsistent!')
+endif
 
 ! Loop through observations and derive the slant path
-Do iobs = 1, gpfull5%ndlen
-  If(pzenith(iobs) /= rmdi .and. pzenith(iobs) /= 0.0_jprb) Then 
+do iobs = 1, gpfull5%ndlen
+  if(pzenith(iobs) /= rmdi .and. pzenith(iobs) /= 0.0_jprb) then 
 
     ! Neglecting surface displacement here - maybe deal with it later
     gpslant%store_sfc(iobs,ih,:)  = gpfull%store_sfc(iobs,1,:)
 
     ! Calculate  displacement in plane-parallel 2d atmosphere and interpolate.
-    If(gpfull5%hgt(iobs,gpfull5%nflevg,1) >= 0.0_JPRB)Then
+    if(gpfull5%hgt(iobs,gpfull5%nflevg,1) >= 0.0_jprb)then
       z_hgt5 = gpfull5%hgt(iobs,gpfull5%nflevg,1)
       z_hgt  = gpfull%hgt(iobs,gpfull5%nflevg,1)
-    Else
-      z_hgt5 = 0.0_JPRB
-      z_hgt  = 0.0_JPRB
-    Endif
+    else
+      z_hgt5 = 0.0_jprb
+      z_hgt  = 0.0_jprb
+    endif
 
-    Do ilev = gpfull5%nflevg, 1, -1          ! Loop from bottom to top.
+    do ilev = gpfull5%nflevg, 1, -1          ! Loop from bottom to top.
 
-      zxloc5 =  z_hgt5 * Tan(pzenith(iobs) * rpi / 180.0_jprb)
-      zxloc  =  z_hgt  * Tan(pzenith(iobs) * rpi / 180.0_jprb)
+      zxloc5 =  z_hgt5 * tan(pzenith(iobs) * rpi / 180.0_jprb)
+      zxloc  =  z_hgt  * tan(pzenith(iobs) * rpi / 180.0_jprb)
 
-      ix1 = Min(1 + Int(zxloc5/zdx), gpfull5%nhoriz - 1)
+      ix1 = min(1 + int(zxloc5/zdx), gpfull5%nhoriz - 1)
       ix2 = ix1 + 1
 
       zw2_5 = (zxloc5-(zdx*(ix1-1)))/zdx
       zw2   = zxloc/zdx
-      If(zw2_5 > 1.0_jprb)Then
+      if(zw2_5 > 1.0_jprb)then
         zw2_5 = 1.0_jprb
         zw2   = 0.0_jprb
-      Endif
+      endif
 
       zw1_5 = 1.0_jprb - zw2_5
       zw1   = - zw2
@@ -1923,27 +1961,27 @@ Do iobs = 1, gpfull5%ndlen
        &                             + zw2_5 * gpfull%pxzd(iobs,ilev-1,:,ix2)   &
        &                             + zw1 * gpfull5%pxzd(iobs,ilev-1,:,ix1)    &
        &                             + zw2 * gpfull5%pxzd(iobs,ilev-1,:,ix2)
-      If (gpfull%ngems > 0) Then
+      if (gpfull%ngems > 0) then
         gpslant%gems(iobs,ilev,ih,:)    = zw1_5 * gpfull%gems(iobs,ilev,ix1,:)     &
          &                           + zw2_5 * gpfull%gems(iobs,ilev,ix2,:)     &
          &                           + zw1 * gpfull5%gems(iobs,ilev,ix1,:)      &
          &                           + zw2 * gpfull5%gems(iobs,ilev,ix2,:)
-      Endif
+      endif
 
       ! Interpolate height of next level above for (approximate) calculation of displacement at next level
-      If (ilev > 1) Then
+      if (ilev > 1) then
         z_hgt5 = zw1_5 * gpfull5%hgt(iobs,ilev-1,ix1) + zw2_5 * gpfull5%hgt(iobs,ilev-1,ix2)
         z_hgt  = zw1_5 * gpfull%hgt(iobs,ilev-1,ix1)  + zw2_5 * gpfull%hgt(iobs,ilev-1,ix2)&
          &     + zw1   * gpfull5%hgt(iobs,ilev-1,ix1) + zw2   * gpfull5%hgt(iobs,ilev-1,ix2)
-      Endif
-   Enddo
+      endif
+   enddo
  
    gpslant%store_ua0(iobs,0,ih,:) = zw1_5 * gpfull%store_ua0(iobs,0,ix1,:)&
     &                             + zw2_5 * gpfull%store_ua0(iobs,0,ix2,:)&
     &                             + zw1 * gpfull5%store_ua0(iobs,0,ix1,:) &
     &                             + zw2 * gpfull5%store_ua0(iobs,0,ix2,:)
 
-  Else
+  else
 
     ! Just use first profile if zenith angle is missing or really nadir
 
@@ -1955,81 +1993,81 @@ Do iobs = 1, gpfull5%ndlen
     gpslant%pxpd(iobs,:,:,ih)      = gpfull%pxpd(iobs,:,:,1)
     gpslant%pxzd(iobs,:,:,ih)      = gpfull%pxzd(iobs,:,:,1) 
     gpslant%pxyb(iobs,:,:,ih)      = gpfull%pxyb(iobs,:,:,1)
-    If (gpfull%ngems > 0) Then
+    if (gpfull%ngems > 0) then
       gpslant%gems(iobs,:,ih,:) = gpfull%gems(iobs,:,1,:) 
-    Endif
-  Endif
-Enddo
+    endif
+  endif
+enddo
 
 if (lhook) call dr_hook('gom_plus_make_slant_path_tl',1,zhook_handle)
 
-End Subroutine gom_plus_make_slant_path_tl
+end subroutine gom_plus_make_slant_path_tl
 
 ! AD of Subroutine to convert a 2d gom_plus to a 1d slant-path profile.
 !     ------------------------------------------------------------------
-Subroutine gom_plus_make_slant_path_ad(gpfull, gpslant, gpfull5, pzenith, ld_alloc)
+subroutine gom_plus_make_slant_path_ad(gpfull, gpslant, gpfull5, pzenith, ld_alloc)
 
-Type(type_gom_plus),Intent(inout) :: gpfull   ! Gradient of 2d-gom_plus
-Type(type_gom_plus),Intent(inout) :: gpslant  ! Input gradients of 1d slant-path profile
-Type(type_gom_plus),Intent(in)    :: gpfull5  ! Input 2d-gom_plus (direct)
-Real(Kind=jprb),Intent(in)        :: pzenith(gpfull5%ndlen) ! Zenith angle in [deg]
-Logical, Intent(in)               :: ld_alloc
+type(type_gom_plus),intent(inout) :: gpfull   ! Gradient of 2d-gom_plus
+type(type_gom_plus),intent(inout) :: gpslant  ! Input gradients of 1d slant-path profile
+type(type_gom_plus),intent(in)    :: gpfull5  ! Input 2d-gom_plus (direct)
+real(kind=jprb),intent(in)        :: pzenith(gpfull5%ndlen) ! Zenith angle in [deg]
+logical, intent(in)               :: ld_alloc
 
-Real(Kind=jprb)    :: zdx ! Spacing between 2d-gom profiles [m]
-Integer(Kind=jpim) :: iobs, ilev
-Integer(Kind=jpim) :: ix1, ix2
-Integer(Kind=jpim) :: ix1s(gpfull5%nflevg), ix2s(gpfull5%nflevg)
-Real(Kind=jprb)    :: zw1, zw2
-Real(Kind=jprb)    :: zw1_5(gpfull5%nflevg), zw2_5(gpfull5%nflevg)
-Real(Kind=jprb)    :: zw2_5a(gpfull5%nflevg)
-Real(Kind=jprb)    :: zxloc, z_hgt
-Real(Kind=jprb)    :: zxloc5, z_hgt5
+real(kind=jprb)    :: zdx ! Spacing between 2d-gom profiles [m]
+integer(kind=jpim) :: iobs, ilev
+integer(kind=jpim) :: ix1, ix2
+integer(kind=jpim) :: ix1s(gpfull5%nflevg), ix2s(gpfull5%nflevg)
+real(kind=jprb)    :: zw1, zw2
+real(kind=jprb)    :: zw1_5(gpfull5%nflevg), zw2_5(gpfull5%nflevg)
+real(kind=jprb)    :: zw2_5a(gpfull5%nflevg)
+real(kind=jprb)    :: zxloc, z_hgt
+real(kind=jprb)    :: zxloc5, z_hgt5
 
-Real(Kind=jprb) :: zhook_handle
+real(kind=jprb) :: zhook_handle
 
 !=============================================================
 
-If (lhook) Call dr_hook('gom_plus_make_slant_path_ad',0,zhook_handle)
+if (lhook) call dr_hook('gom_plus_make_slant_path_ad',0,zhook_handle)
 
-! Allocate the output gom_plus structure
+! allocate the output gom_plus structure
 zdx = rdxmax_slant / real(gpfull%nhoriz-1)
-If (gpfull5%nhoriz <= 0 .or. gpfull%nhoriz <= 0) Then
-  Call abor1('make_slant_path_ad: input structure has horizontal dimension 0 - this should not happen!')
-Endif
-If (gpfull5%nhoriz /= gpfull%nhoriz .Or. gpfull5%nflevg /= gpfull%nflevg )Then
-  Call abor1('make_slant_path_ad: input AD and direct GOM-plus inconsistent!')
-Endif
+if (gpfull5%nhoriz <= 0 .or. gpfull%nhoriz <= 0) then
+  call abor1('make_slant_path_ad: input structure has horizontal dimension 0 - this should not happen!')
+endif
+if (gpfull5%nhoriz /= gpfull%nhoriz .or. gpfull5%nflevg /= gpfull%nflevg )then
+  call abor1('make_slant_path_ad: input AD and direct GOM-plus inconsistent!')
+endif
 
-If(ld_alloc)Then
+if(ld_alloc)then
   call gom_plus_copy(gpslant,gpfull,khoriz_reduce=1)
-  Call gom_plus_zero(gpslant)
-Else
+  call gom_plus_zero(gpslant)
+else
 
   ! Loop through observations and derive the slant path
 
-  Do iobs = 1, gpfull%ndlen
-    If(pzenith(iobs) /= rmdi .and. pzenith(iobs) /= 0.0_jprb) Then 
+  do iobs = 1, gpfull%ndlen
+    if(pzenith(iobs) /= rmdi .and. pzenith(iobs) /= 0.0_jprb) then 
 
       ! Calculate  displacement in plane-parallel 2d atmosphere and interpolate.
-      z_hgt5 = Max(0.0_JPRB,gpfull5%hgt(iobs,gpfull5%nflevg,1))
+      z_hgt5 = max(0.0_jprb,gpfull5%hgt(iobs,gpfull5%nflevg,1))
 
-      Do ilev = gpfull5%nflevg, 1, -1          ! Loop from bottom to top.
+      do ilev = gpfull5%nflevg, 1, -1          ! Loop from bottom to top.
 
-        zxloc5 =  z_hgt5 * Tan(pzenith(iobs) * rpi / 180.0_jprb)
+        zxloc5 =  z_hgt5 * tan(pzenith(iobs) * rpi / 180.0_jprb)
 
-        ix1s(ilev) = Min(1 + Int(zxloc5/zdx), gpfull5%nhoriz - 1)
+        ix1s(ilev) = min(1 + int(zxloc5/zdx), gpfull5%nhoriz - 1)
         ix2s(ilev) = ix1s(ilev) + 1
 
         zw2_5a(ilev) = (zxloc5 - (zdx * (ix1s(ilev)-1)))/zdx
-        zw2_5(ilev) = Min(1.0_jprb,zw2_5a(ilev))
+        zw2_5(ilev) = min(1.0_jprb,zw2_5a(ilev))
         zw1_5(ilev) = 1.0_jprb - zw2_5(ilev)
 
         ! Interpolate height of next level above for (approximate) calculation of displacement at next level
-        If (ilev > 1) Then
+        if (ilev > 1) then
           z_hgt5 = zw1_5(ilev) * gpfull5%hgt(iobs,ilev-1,ix1s(ilev)) + zw2_5(ilev) * gpfull5%hgt(iobs,ilev-1,ix2s(ilev))
-        Endif
+        endif
 
-      Enddo
+      enddo
 
       !   Adjoint part
       !=================================================================
@@ -2039,143 +2077,143 @@ Else
       ! here in the future, e.g., nearest-point for cloud/rain fields, but that's
       ! not done yet. 
 
-      z_hgt = 0.0_JPRB
-      zxloc = 0.0_JPRB
+      z_hgt = 0.0_jprb
+      zxloc = 0.0_jprb
 
       ix1 = ix1s(1)
       ix2 = ix2s(1)
 
       gpfull%store_ua0(iobs,0,ix1,:) = gpfull%store_ua0(iobs,0,ix1,:) + zw1_5(1) * gpslant%store_ua0(iobs,0,ih,:)
       gpfull%store_ua0(iobs,0,ix2,:) = gpfull%store_ua0(iobs,0,ix2,:) + zw2_5(1) * gpslant%store_ua0(iobs,0,ih,:)
-      zw1 = Sum(gpfull5%store_ua0(iobs,0,ix1,:) * gpslant%store_ua0(iobs,0,ih,:))
-      zw2 = Sum(gpfull5%store_ua0(iobs,0,ix2,:) * gpslant%store_ua0(iobs,0,ih,:))
-      gpslant%store_ua0(iobs,0,ih,:) = 0.0_JPRB
+      zw1 = sum(gpfull5%store_ua0(iobs,0,ix1,:) * gpslant%store_ua0(iobs,0,ih,:))
+      zw2 = sum(gpfull5%store_ua0(iobs,0,ix2,:) * gpslant%store_ua0(iobs,0,ih,:))
+      gpslant%store_ua0(iobs,0,ih,:) = 0.0_jprb
 
-      Do ilev = 1, gpfull5%nflevg 
+      do ilev = 1, gpfull5%nflevg 
       
         ix1 = ix1s(ilev)
         ix2 = ix2s(ilev)
 
         ! Interpolate height of next level above for (approximate) calculation of displacement at next level
-        If (ilev > 1) Then
+        if (ilev > 1) then
           gpfull%hgt(iobs,ilev-1,ix1) = gpfull%hgt(iobs,ilev-1,ix1) + zw1_5(ilev) * z_hgt
           gpfull%hgt(iobs,ilev-1,ix2) = gpfull%hgt(iobs,ilev-1,ix2) + zw2_5(ilev) * z_hgt
           zw1 = zw1 + gpfull5%hgt(iobs,ilev-1,ix1) * z_hgt
           zw2 = zw2 + gpfull5%hgt(iobs,ilev-1,ix2) * z_hgt
-          z_hgt = 0.0_JPRB
-        Endif
+          z_hgt = 0.0_jprb
+        endif
 
-        If (gpfull%ngems > 0) Then
+        if (gpfull%ngems > 0) then
           gpfull%gems(iobs,ilev,ix1,:) = gpfull%gems(iobs,ilev,ix1,:) + zw1_5(ilev) * gpslant%gems(iobs,ilev,ih,:)
           gpfull%gems(iobs,ilev,ix2,:) = gpfull%gems(iobs,ilev,ix2,:) + zw2_5(ilev) * gpslant%gems(iobs,ilev,ih,:)
-          zw1 = zw1 + Sum(gpfull5%gems(iobs,ilev,ix1,:) * gpslant%gems(iobs,ilev,ih,:))
-          zw2 = zw2 + Sum(gpfull5%gems(iobs,ilev,ix2,:) * gpslant%gems(iobs,ilev,ih,:))
-          gpslant%gems(iobs,ilev,ih,:) = 0.0_JPRB
-        Endif
+          zw1 = zw1 + sum(gpfull5%gems(iobs,ilev,ix1,:) * gpslant%gems(iobs,ilev,ih,:))
+          zw2 = zw2 + sum(gpfull5%gems(iobs,ilev,ix2,:) * gpslant%gems(iobs,ilev,ih,:))
+          gpslant%gems(iobs,ilev,ih,:) = 0.0_jprb
+        endif
 
         gpfull%pxzd(iobs,ilev-1,:,ix1) = gpfull%pxzd(iobs,ilev-1,:,ix1) + zw1_5(ilev) * gpslant%pxzd(iobs,ilev-1,:,ih)
         gpfull%pxzd(iobs,ilev-1,:,ix2) = gpfull%pxzd(iobs,ilev-1,:,ix2) + zw2_5(ilev) * gpslant%pxzd(iobs,ilev-1,:,ih)
-        zw1 = zw1 + Sum(gpfull5%pxzd(iobs,ilev-1,:,ix1) * gpslant%pxzd(iobs,ilev-1,:,ih))
-        zw2 = zw2 + Sum(gpfull5%pxzd(iobs,ilev-1,:,ix2) * gpslant%pxzd(iobs,ilev-1,:,ih))
-        gpslant%pxzd(iobs,ilev-1,:,ih) = 0.0_JPRB
+        zw1 = zw1 + sum(gpfull5%pxzd(iobs,ilev-1,:,ix1) * gpslant%pxzd(iobs,ilev-1,:,ih))
+        zw2 = zw2 + sum(gpfull5%pxzd(iobs,ilev-1,:,ix2) * gpslant%pxzd(iobs,ilev-1,:,ih))
+        gpslant%pxzd(iobs,ilev-1,:,ih) = 0.0_jprb
 
         gpfull%pxpd(iobs,ilev-1,:,ix1) = gpfull%pxpd(iobs,ilev-1,:,ix1) + zw1_5(ilev) * gpslant%pxpd(iobs,ilev-1,:,ih)
         gpfull%pxpd(iobs,ilev-1,:,ix2) = gpfull%pxpd(iobs,ilev-1,:,ix2) + zw2_5(ilev) * gpslant%pxpd(iobs,ilev-1,:,ih)
-        zw1 = zw1 + Sum(gpfull5%pxpd(iobs,ilev-1,:,ix1) * gpslant%pxpd(iobs,ilev-1,:,ih))
-        zw2 = zw2 + Sum(gpfull5%pxpd(iobs,ilev-1,:,ix2) * gpslant%pxpd(iobs,ilev-1,:,ih))
-        gpslant%pxpd(iobs,ilev-1,:,ih) = 0.0_JPRB
+        zw1 = zw1 + sum(gpfull5%pxpd(iobs,ilev-1,:,ix1) * gpslant%pxpd(iobs,ilev-1,:,ih))
+        zw2 = zw2 + sum(gpfull5%pxpd(iobs,ilev-1,:,ix2) * gpslant%pxpd(iobs,ilev-1,:,ih))
+        gpslant%pxpd(iobs,ilev-1,:,ih) = 0.0_jprb
 
         gpfull%pxz(iobs,ilev,:,ix1) = gpfull%pxz(iobs,ilev,:,ix1) + zw1_5(ilev) * gpslant%pxz(iobs,ilev,:,ih)
         gpfull%pxz(iobs,ilev,:,ix2) = gpfull%pxz(iobs,ilev,:,ix2) + zw2_5(ilev) * gpslant%pxz(iobs,ilev,:,ih)
-        zw1 = zw1 + Sum(gpfull5%pxz(iobs,ilev,:,ix1) * gpslant%pxz(iobs,ilev,:,ih))
-        zw2 = zw2 + Sum(gpfull5%pxz(iobs,ilev,:,ix2) * gpslant%pxz(iobs,ilev,:,ih))
-        gpslant%pxz(iobs,ilev,:,ih) = 0.0_JPRB
+        zw1 = zw1 + sum(gpfull5%pxz(iobs,ilev,:,ix1) * gpslant%pxz(iobs,ilev,:,ih))
+        zw2 = zw2 + sum(gpfull5%pxz(iobs,ilev,:,ix2) * gpslant%pxz(iobs,ilev,:,ih))
+        gpslant%pxz(iobs,ilev,:,ih) = 0.0_jprb
 
         gpfull%pxp(iobs,ilev,:,ix1) = gpfull%pxp(iobs,ilev,:,ix1) + zw1_5(ilev) * gpslant%pxp(iobs,ilev,:,ih)
         gpfull%pxp(iobs,ilev,:,ix2) = gpfull%pxp(iobs,ilev,:,ix2) + zw2_5(ilev) * gpslant%pxp(iobs,ilev,:,ih)
-        zw1 = zw1 + Sum(gpfull5%pxp(iobs,ilev,:,ix1) * gpslant%pxp(iobs,ilev,:,ih))
-        zw2 = zw2 + Sum(gpfull5%pxp(iobs,ilev,:,ix2) * gpslant%pxp(iobs,ilev,:,ih))
-        gpslant%pxp(iobs,ilev,:,ih) = 0.0_JPRB
+        zw1 = zw1 + sum(gpfull5%pxp(iobs,ilev,:,ix1) * gpslant%pxp(iobs,ilev,:,ih))
+        zw2 = zw2 + sum(gpfull5%pxp(iobs,ilev,:,ix2) * gpslant%pxp(iobs,ilev,:,ih))
+        gpslant%pxp(iobs,ilev,:,ih) = 0.0_jprb
 
         gpfull%pxyb(iobs,ilev,:,ix1) = gpfull%pxyb(iobs,ilev,:,ix1) + zw1_5(ilev) * gpslant%pxyb(iobs,ilev,:,ih)
         gpfull%pxyb(iobs,ilev,:,ix2) = gpfull%pxyb(iobs,ilev,:,ix2) + zw2_5(ilev) * gpslant%pxyb(iobs,ilev,:,ih)
-        zw1 = zw1 + Sum(gpfull5%pxyb(iobs,ilev,:,ix1) * gpslant%pxyb(iobs,ilev,:,ih))
-        zw2 = zw2 + Sum(gpfull5%pxyb(iobs,ilev,:,ix2) * gpslant%pxyb(iobs,ilev,:,ih))
-        gpslant%pxyb(iobs,ilev,:,ih) = 0.0_JPRB
+        zw1 = zw1 + sum(gpfull5%pxyb(iobs,ilev,:,ix1) * gpslant%pxyb(iobs,ilev,:,ih))
+        zw2 = zw2 + sum(gpfull5%pxyb(iobs,ilev,:,ix2) * gpslant%pxyb(iobs,ilev,:,ih))
+        gpslant%pxyb(iobs,ilev,:,ih) = 0.0_jprb
 
         gpfull%store_ua1(iobs,ilev,ix1,:) = gpfull%store_ua1(iobs,ilev,ix1,:) + zw1_5(ilev) * gpslant%store_ua1(iobs,ilev,ih,:)
         gpfull%store_ua1(iobs,ilev,ix2,:) = gpfull%store_ua1(iobs,ilev,ix2,:) + zw2_5(ilev) * gpslant%store_ua1(iobs,ilev,ih,:)
-        zw1 = zw1 + Sum(gpfull5%store_ua1(iobs,ilev,ix1,:) * gpslant%store_ua1(iobs,ilev,ih,:))
-        zw2 = zw2 + Sum(gpfull5%store_ua1(iobs,ilev,ix2,:) * gpslant%store_ua1(iobs,ilev,ih,:))
-        gpslant%store_ua1(iobs,ilev,ih,:) = 0.0_JPRB
+        zw1 = zw1 + sum(gpfull5%store_ua1(iobs,ilev,ix1,:) * gpslant%store_ua1(iobs,ilev,ih,:))
+        zw2 = zw2 + sum(gpfull5%store_ua1(iobs,ilev,ix2,:) * gpslant%store_ua1(iobs,ilev,ih,:))
+        gpslant%store_ua1(iobs,ilev,ih,:) = 0.0_jprb
 
         gpfull%store_ua0(iobs,ilev,ix1,:) = gpfull%store_ua0(iobs,ilev,ix1,:) + zw1_5(ilev) * gpslant%store_ua0(iobs,ilev,ih,:)
         gpfull%store_ua0(iobs,ilev,ix2,:) = gpfull%store_ua0(iobs,ilev,ix2,:) + zw2_5(ilev) * gpslant%store_ua0(iobs,ilev,ih,:)
-        zw1 = zw1 + Sum(gpfull5%store_ua0(iobs,ilev,ix1,:) * gpslant%store_ua0(iobs,ilev,ih,:))
-        zw2 = zw2 + Sum(gpfull5%store_ua0(iobs,ilev,ix2,:) * gpslant%store_ua0(iobs,ilev,ih,:))
-        gpslant%store_ua0(iobs,ilev,ih,:) = 0.0_JPRB
+        zw1 = zw1 + sum(gpfull5%store_ua0(iobs,ilev,ix1,:) * gpslant%store_ua0(iobs,ilev,ih,:))
+        zw2 = zw2 + sum(gpfull5%store_ua0(iobs,ilev,ix2,:) * gpslant%store_ua0(iobs,ilev,ih,:))
+        gpslant%store_ua0(iobs,ilev,ih,:) = 0.0_jprb
 
         zw2 = zw2 - zw1
-        zw1 = 0.0_JPRB
+        zw1 = 0.0_jprb
 
-        If(zw2_5a(ilev) <= 1.0_jprb)Then
+        if(zw2_5a(ilev) <= 1.0_jprb)then
           zxloc = zxloc + zw2/zdx
-        Endif
-        zw2 = 0.0_JPRB
+        endif
+        zw2 = 0.0_jprb
 
-        z_hgt = z_hgt + Tan(pzenith(iobs) * rpi / 180.0_jprb) * zxloc
-        zxloc = 0.0_JPRB
+        z_hgt = z_hgt + tan(pzenith(iobs) * rpi / 180.0_jprb) * zxloc
+        zxloc = 0.0_jprb
 
-      Enddo
+      enddo
 
-      If(gpfull5%hgt(iobs,gpfull5%nflevg,1) >= 0.0_JPRB)Then
+      if(gpfull5%hgt(iobs,gpfull5%nflevg,1) >= 0.0_jprb)then
         gpfull%hgt(iobs,gpfull5%nflevg,1) = gpfull%hgt(iobs,gpfull5%nflevg,1) + z_hgt
-      Endif
-      z_hgt = 0.0_JPRB
+      endif
+      z_hgt = 0.0_jprb
 
       ! Neglecting surface displacement here - maybe deal with it later
       gpfull%store_sfc(iobs,1,:) = gpfull%store_sfc(iobs,1,:) + gpslant%store_sfc(iobs,ih,:)
  
-    Else
+    else
 
       ! Just use first profile if zenith angle is missing or really nadir
-      If (gpfull%ngems > 0) Then
+      if (gpfull%ngems > 0) then
         gpfull%gems(iobs,:,1,:) = gpfull%gems(iobs,:,1,:) + gpslant%gems(iobs,:,ih,:)
-        gpslant%gems(iobs,:,ih,:) = 0.0_JPRB
-      Endif
+        gpslant%gems(iobs,:,ih,:) = 0.0_jprb
+      endif
 
       gpfull%pxyb(iobs,:,:,1) = gpfull%pxyb(iobs,:,:,1) + gpslant%pxyb(iobs,:,:,ih) 
-      gpslant%pxyb(iobs,:,:,ih) = 0.0_JPRB
+      gpslant%pxyb(iobs,:,:,ih) = 0.0_jprb
 
       gpfull%pxzd(iobs,:,:,1) = gpfull%pxzd(iobs,:,:,1) + gpslant%pxzd(iobs,:,:,ih)
-      gpslant%pxzd(iobs,:,:,ih) = 0.0_JPRB
+      gpslant%pxzd(iobs,:,:,ih) = 0.0_jprb
 
       gpfull%pxpd(iobs,:,:,1) = gpfull%pxpd(iobs,:,:,1) + gpslant%pxpd(iobs,:,:,ih)
-      gpslant%pxpd(iobs,:,:,ih) = 0.0_JPRB
+      gpslant%pxpd(iobs,:,:,ih) = 0.0_jprb
 
       gpfull%pxz(iobs,:,:,1)  = gpfull%pxz(iobs,:,:,1) + gpslant%pxz(iobs,:,:,ih)
-      gpslant%pxz(iobs,:,:,ih) = 0.0_JPRB
+      gpslant%pxz(iobs,:,:,ih) = 0.0_jprb
 
       gpfull%pxp(iobs,:,:,1)  = gpfull%pxp(iobs,:,:,1) + gpslant%pxp(iobs,:,:,ih)
-      gpslant%pxp(iobs,:,:,ih) = 0.0_JPRB
+      gpslant%pxp(iobs,:,:,ih) = 0.0_jprb
 
       gpfull%store_ua1(iobs,:,1,:)   = gpfull%store_ua1(iobs,:,1,:) + gpslant%store_ua1(iobs,:,ih,:) 
-      gpslant%store_ua1(iobs,:,ih,:) = 0.0_JPRB
+      gpslant%store_ua1(iobs,:,ih,:) = 0.0_jprb
 
       gpfull%store_ua0(iobs,:,1,:)   = gpfull%store_ua0(iobs,:,1,:) &
        &                                          + gpslant%store_ua0(iobs,:,ih,:) 
-      gpslant%store_ua0(iobs,:,ih,:) = 0.0_JPRB
+      gpslant%store_ua0(iobs,:,ih,:) = 0.0_jprb
 
       gpfull%store_sfc(iobs,1,:)     = gpfull%store_sfc(iobs,1,:) + gpslant%store_sfc(iobs,ih,:)
-      gpslant%store_sfc(iobs,ih,:) = 0.0_JPRB
-    Endif
-  Enddo
-Endif
+      gpslant%store_sfc(iobs,ih,:) = 0.0_jprb
+    endif
+  enddo
+endif
 
 
 if (lhook) call dr_hook('gom_plus_make_slant_path_ad',1,zhook_handle)
 
-End Subroutine gom_plus_make_slant_path_ad
+end subroutine gom_plus_make_slant_path_ad
 
 end module gom_plus
 

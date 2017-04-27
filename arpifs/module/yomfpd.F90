@@ -28,11 +28,6 @@ SAVE
 !  given in metres if the arrival domain is LELAM
 !  given in degrees otherwise
 
-! RFPMS: resolution of the output grid, always given in metres
-!  (squared average between zonal and meridian resolutions).
-
-! NFPSIZEG : number of points in each complete subdomain.
-
 !========== FOR ALADIN SUBDOMAIN AS OUTPUT ONLY =============
 
 ! NFPLUX: actual last row of longitude.
@@ -46,14 +41,7 @@ SAVE
 !========== DEFINITION OF BOYD DOMAIN =============
 
 !     NFPBWX     : width of Boyd extension zone in x direction
-!     NFPBLX     : first point of Boyd domain in x dir.
-!     NFPBUX     : last point of Boyd domain in x dir.
-!     NFPBEX     : width of technical extension zone in x dir.
 !     NFPBWY     : width of Boyd extension zone in y direction
-!     NFPBLY     : first point of Boyd domain in y dir.
-!     NFPBUY     : last point of Boyd domain in y dir.
-!     NFPBEY     : width of technical extension zone in y dir.
-!     RFPBSCAL   : scalar parameter for Boyd periodization ("L" in Boyd's paper)
 
 
 INTEGER(KIND=JPIM) :: NLAT(JPOSDOM)
@@ -62,7 +50,6 @@ REAL(KIND=JPRB) :: RLATN(JPOSDOM)
 REAL(KIND=JPRB) :: RLATS(JPOSDOM)
 REAL(KIND=JPRB) :: RLONW(JPOSDOM)
 REAL(KIND=JPRB) :: RLONE(JPOSDOM)
-INTEGER(KIND=JPIM) :: NFPSIZEG(JPOSDOM)
 
 INTEGER(KIND=JPIM) :: NFPLUX
 INTEGER(KIND=JPIM) :: NFPGUX
@@ -71,18 +58,9 @@ REAL(KIND=JPRB) :: RLATC(JPOSDOM)
 REAL(KIND=JPRB) :: RLONC(JPOSDOM)
 REAL(KIND=JPRB) :: RDELX(JPOSDOM)
 REAL(KIND=JPRB) :: RDELY(JPOSDOM)
-REAL(KIND=JPRB) :: RFPMS(JPOSDOM)
 
 INTEGER(KIND=JPIM) :: NFPBWX
 INTEGER(KIND=JPIM) :: NFPBWY
-INTEGER(KIND=JPIM) :: NFPBLX
-INTEGER(KIND=JPIM) :: NFPBEX
-INTEGER(KIND=JPIM) :: NFPBLY
-INTEGER(KIND=JPIM) :: NFPBUX
-INTEGER(KIND=JPIM) :: NFPBUY
-INTEGER(KIND=JPIM) :: NFPBEY
-REAL(KIND=JPRB) :: RFPBSCAL
-
 
 INTEGER(KIND=JPIM) :: NFPNOEXTZL
 INTEGER(KIND=JPIM) :: NFPNOEXTZG

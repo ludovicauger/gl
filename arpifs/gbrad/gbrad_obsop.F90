@@ -1,4 +1,4 @@
-SUBROUTINE GBRAD_OBSOP (KSTART, KEND, KPROMA, KLEV, &  ! in    : dimensions       
+SUBROUTINE GBRAD_OBSOP (YDEPHY,KSTART, KEND, KPROMA, KLEV, &  ! in    : dimensions       
                       & yd_gbrad_phys, yd_gbrad_rr)    ! in/out: 2d/3d fields, FW
 
 !**** Observation operator for 4D-Var with radar rain observations
@@ -23,11 +23,12 @@ USE YOMGBRAD, ONLY: GBRAD_PHYS_TYPE, GBRAD_RR_TYPE, &
                   & REPSLOG, RR_MIN 
 USE YOMVAR  , ONLY: NSIM4D
 USE YOMCT0  , ONLY: NCONF, LIFSTRAJ, LSCREEN
-USE YOEPHY  , ONLY: YREPHY
+USE YOEPHY  , ONLY : TEPHY
 
 IMPLICIT NONE
           
 !* Common variables
+TYPE(TEPHY)         ,INTENT(INOUT)     :: YDEPHY
 INTEGER (KIND=JPIM), INTENT    (IN)    :: KSTART, KEND, KPROMA, KLEV
 
 TYPE (GBRAD_PHYS_TYPE), INTENT (INOUT) :: YD_GBRAD_PHYS (KPROMA)
@@ -45,7 +46,7 @@ REAL (KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK ('GBRAD_OBSOP',0,ZHOOK_HANDLE)
   
 ! Conversion factor from mm over accumulation period to mm/h
-ZCONV=3600._JPRB/FLOAT(YREPHY%NPRACCL)
+ZCONV=3600._JPRB/FLOAT(YDEPHY%NPRACCL)
 ! Equivalent of rr_min in log-space
 ZLOGRR_MIN=LOG(RR_MIN + REPSLOG)
 
@@ -54,7 +55,7 @@ IF ( (LSCREEN .AND. LIFSTRAJ) .OR. (NCONF == 131 .AND. NSIM4D == 0) ) THEN
 ! print*,'Rejecting sea points'
   DO I = KSTART, KEND
     !* Reject sea points (resolution dependent) 
-    IF (YD_GBRAD_PHYS (I) % LSM < 0.5_JPRB) &
+    IF (YD_GBRAD_PHYS (I) % LSM < 0.5_JPRB)&
       & YD_GBRAD_RR (I) % SCREEN = IBSET (YD_GBRAD_RR (I) % SCREEN, GBRAD_SEA)
   ENDDO
 ENDIF
@@ -64,8 +65,8 @@ IF ( NCONF == 131 .AND. NSIM4D == 0 ) THEN
 ! print*,'Rejecting too low rain values'
   DO I = KSTART, KEND
     !* Screen out low precipitation points (mean obs in log-space is used here)
-    IF ( YD_GBRAD_PHYS (I) % PRECS * ZCONV < RR_MIN .OR. &
-        & YD_GBRAD_RR (I) % OBS < ZLOGRR_MIN ) &
+    IF ( YD_GBRAD_PHYS (I) % PRECS * ZCONV < RR_MIN .OR.&
+        & YD_GBRAD_RR (I) % OBS < ZLOGRR_MIN )&
         & YD_GBRAD_RR (I) % SCREEN = IBSET (YD_GBRAD_RR (I) % SCREEN, GBRAD_RR_LOW)
   ENDDO
 ENDIF

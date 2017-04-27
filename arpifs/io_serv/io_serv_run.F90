@@ -1,4 +1,4 @@
-SUBROUTINE IO_SERV_RUN (YDIOS)
+SUBROUTINE IO_SERV_RUN(YDIOS)
 
 !**** *IO_SERV_RUN*  - Runs IO server
 
@@ -37,8 +37,8 @@ CALL MPL_INIT (KOUTPUT=1, LDENV=.FALSE.)
 
 ! Receive model parameters; the model call this very same routine when the setup 
 ! is finished (end of su0yomb)
-! we call IO_SERV_SUIOSCTMPL without optional geometry argument, since IO_SERV_INIT_PART2 is called from MASTER
-CALL IO_SERV_SUIOSCTMPL (YDIOS)
+! we call IO_SERV_SUIOSCTMPL without optional geometry and rip arguments, since IO_SERV_INIT_PART2 is called from MASTER
+CALL IO_SERV_SUIOSCTMPL(YDIOS)
 
 
 CALL IO_SERV_RECV_SETUP (YDIOS)

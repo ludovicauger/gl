@@ -91,11 +91,11 @@ SUBROUTINE GPGRGEOAD(&
 !     K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
 !     ------------------------------------------------------------------
 
-USE YOMVERT  , ONLY : TVERTICAL_GEOM
-USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCVER  , ONLY : LVERTFE
-USE INTDYN_MOD,ONLY : YYTXYBDER, YYTXYBDERT
+USE YOMVERT   , ONLY : TVERTICAL_GEOM
+USE PARKIND1  , ONLY : JPIM, JPRB
+USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
+USE YOMCVER   , ONLY : LVERTFE
+USE INTDYN_MOD, ONLY : YYTXYBDER, YYTXYBDERT
 
 !     ------------------------------------------------------------------
 

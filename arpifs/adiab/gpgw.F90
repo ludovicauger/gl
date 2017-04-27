@@ -91,13 +91,13 @@ SUBROUTINE GPGW(&
 !------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
-USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMCT0   , ONLY : LNHDYN
-USE YOMCST   , ONLY : RD     
-USE YOMDYNA  , ONLY : LRWSDLR2
-USE YOMCVER  , ONLY : LVERTFE, LVFE_GW, LVFE_INTB
-USE PAR_RDLR , ONLY : JP_ASRH, JP_ASRF, JP_RSAH, JP_DIMR
-USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE PARKIND1     , ONLY : JPIM, JPRB
+USE YOMCT0       , ONLY : LNHDYN
+USE YOMCST       , ONLY : RD     
+USE YOMDYNA      , ONLY : LRWSDLR2
+USE YOMCVER      , ONLY : LVERTFE, LVFE_GW, LVFE_INTB
+USE PAR_RDLR     , ONLY : JP_ASRH, JP_ASRF, JP_RSAH, JP_DIMR
+USE YOMHOOK      , ONLY : LHOOK, DR_HOOK
 
 ! -----------------------------------------------------------------------------
 

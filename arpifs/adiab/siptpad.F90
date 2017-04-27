@@ -1,4 +1,4 @@
-SUBROUTINE SIPTPAD(YDVERT_GEOM,YDDIMV,KLEV,KLON,PDH,PDV,PRNH,PT,PSP,KNLON)
+SUBROUTINE SIPTPAD(YDGEOMETRY,YDDYN,KLEV,KLON,PDH,PDV,PRNH,PT,PSP,KNLON)
 
 !**** *SIPTPAD* - Counterpart of SITNUAD in nonhydrostatic adjoint
 
@@ -52,28 +52,28 @@ SUBROUTINE SIPTPAD(YDVERT_GEOM,YDDIMV,KLEV,KLON,PDH,PDV,PRNH,PT,PSP,KNLON)
 !        Original : November 1998
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K. Yessad (Sep 2008): update comments + cleanings.
+!        O. Marsden(Apr 2017): pass full geometry instead of just vertical, for consistency with SIPTP
 !     ------------------------------------------------------------------
 
-USE YOMVERT  , ONLY : TVERTICAL_GEOM
-USE YOMDIMV  , ONLY : TDIMV
-USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCST   , ONLY : RD, RCPD, RCVD
-USE YOMDYN   , ONLY : YRDYN
+USE GEOMETRY_MOD, ONLY : GEOMETRY
+USE PARKIND1    , ONLY : JPIM, JPRB
+USE YOMHOOK     , ONLY : LHOOK, DR_HOOK
+USE YOMCST      , ONLY : RD, RCPD, RCVD
+USE YOMDYN      , ONLY : TDYN
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(TVERTICAL_GEOM),INTENT(IN)    :: YDVERT_GEOM
-TYPE(TDIMV)         ,INTENT(IN)    :: YDDIMV
+TYPE(GEOMETRY)      ,INTENT(IN)    :: YDGEOMETRY
+TYPE(TDYN)          ,INTENT(IN)    :: YDDYN
 INTEGER(KIND=JPIM)  ,INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM)  ,INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM)  ,INTENT(IN)    :: KNLON 
-REAL(KIND=JPRB)     ,INTENT(INOUT) :: PDH(1+(YDDIMV%NFLEVG-1)*KLEV+(KNLON-1)*KLON) 
-REAL(KIND=JPRB)     ,INTENT(INOUT) :: PDV(1+(YDDIMV%NFLEVG-1)*KLEV+(KNLON-1)*KLON) 
-REAL(KIND=JPRB)     ,INTENT(INOUT) :: PRNH(1+(YDDIMV%NFLEVG-1)*KLEV+(KNLON-1)*KLON) 
-REAL(KIND=JPRB)     ,INTENT(INOUT) :: PT(1+(YDDIMV%NFLEVG-1)*KLEV+(KNLON-1)*KLON) 
+REAL(KIND=JPRB)     ,INTENT(INOUT) :: PDH(1+(YDGEOMETRY%YRDIMV%NFLEVG-1)*KLEV+(KNLON-1)*KLON) 
+REAL(KIND=JPRB)     ,INTENT(INOUT) :: PDV(1+(YDGEOMETRY%YRDIMV%NFLEVG-1)*KLEV+(KNLON-1)*KLON) 
+REAL(KIND=JPRB)     ,INTENT(INOUT) :: PRNH(1+(YDGEOMETRY%YRDIMV%NFLEVG-1)*KLEV+(KNLON-1)*KLON) 
+REAL(KIND=JPRB)     ,INTENT(INOUT) :: PT(1+(YDGEOMETRY%YRDIMV%NFLEVG-1)*KLEV+(KNLON-1)*KLON) 
 REAL(KIND=JPRB)     ,INTENT(INOUT) :: PSP(KNLON) 
 
 !     ------------------------------------------------------------------
@@ -90,8 +90,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SIPTPAD',0,ZHOOK_HANDLE)
-ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG, &
- & SITR=>YRDYN%SITR)
+ASSOCIATE(NFLEVG=>YDGEOMETRY%YRDIMV%NFLEVG, &
+ & SITR=>YDDYN%SITR)
 !     ------------------------------------------------------------------
 
 ! ky: caution: this piece of code may not be properly updated
@@ -117,7 +117,7 @@ DO JLEV = NFLEVG,1,-1
   ENDDO
 ENDDO
 
-CALL SITNUAD(YDVERT_GEOM,YDDIMV,ILEV,ILON,PDH,PRNH,PSP,INLON)
+CALL SITNUAD(YDGEOMETRY,YDDYN,ILEV,ILON,PDH,PRNH,PSP,INLON)
 
 !     ------------------------------------------------------------------
 END ASSOCIATE

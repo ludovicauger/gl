@@ -69,9 +69,10 @@ end subroutine ifs_error_covariance_3d_delete_c
 
 ! ------------------------------------------------------------------------------
 
-subroutine ifs_error_covariance_3d_linearize_c(c_self, c_fg, c_resol) &
+subroutine ifs_error_covariance_3d_linearize_c(c_self, c_fg, c_resol, c_conf) &
          & bind(c,name='ifs_error_covariance_3d_linearize_f90')
 use iso_c_binding
+use config_mod, only : config_get_string
 use error_covariance_3d_mod
 use geometry_mod
 use fields_mod
@@ -82,11 +83,15 @@ implicit none
 type(c_ptr), intent(in)    :: c_self
 integer(kind=c_int), intent(in) :: c_fg  !< First guess
 type(c_ptr), intent(inout) :: c_resol
+type(c_ptr), intent(in)    :: c_conf  !< Configuration
 
 type(error_covariance_3d), pointer :: self
 type(geometry), pointer :: geom
 !class(fields), pointer :: fg
 class(*),pointer :: this_fg=>null()
+integer, parameter :: max_string_length=200 ! Yuk!
+character(len=max_string_length) :: clnamelist, record
+clnamelist = config_get_string(c_conf, len(clnamelist), "namelist");
 
 call c_f_pointer(c_self, self)
 call fields_list%get(c_fg, this_fg)
@@ -94,7 +99,7 @@ call c_f_pointer(c_resol, geom)
 
 select type(fg => this_fg)
 class is (fields)
-  call linearize(self, geom, fg)
+  call linearize(self, geom, fg,clnamelist)
 class default
   call abor1('ifs_error_covariance_3d_linearize_c : unexpected type ')
 end select

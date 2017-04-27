@@ -17,21 +17,13 @@ SAVE
 ! === TECHNICAL VARIABLES ===
 
 !     CFPDIR : prefix (path) for the output files
-!     CFPIDEN: identificator of the output files
 !     CFPFMT : format of the output files ('MODEL','GAUSS','LELAM' or 'LALON')
-!     CFPDOM, C1FPDOM : names of the subdomains
-!     CFP3DF, C1FP3DF : names 3D dynamics fields to compute
-!     CFP3DFS,C1FP3DFS: names 3D dynamics fields to compute on model levels
-!     CFP3DFP,C1FP3DFP: names 3D dynamics fields to compute on Pressure levels
-!     CFP3DFH,C1FP3DFH: names 3D dynamics fields to compute on H levels
-!     CFP3DFT,C1FP3DFT: names 3D dynamics fields to compute on THETA levels
-!     CFP3DFV,C1FP3DFV: names 3D dynamics fields to compute on PV levels
-!     CFP3DFI,C1FP3DFI: names 3D dynamics fields to compute on T levels
-!     CFP3DFF,C1FP3DFF: names 3D dynamics fields to compute on F levels
-!     CFP2DF, C1FP2DF : names 2D dynamics fields to compute
-!     CFPPHY, C1FPPHY : names of physical fields to be post-processed
-!     CFPCFU, C1FPCFU : names of cumulated fluxes fields to be post-processed
-!     CFPXFU, C1FPXFU : names of instantaneous fluxes fields to be post-proc
+!     CFPDOM : names of the subdomains
+!     CFP3DF : names 3D dynamics fields to compute
+!     CFP2DF : names 2D dynamics fields to compute
+!     CFPPHY : names of physical fields to be post-processed
+!     CFPCFU : names of cumulated fluxes fields to be post-processed
+!     CFPXFU : names of instantaneous fluxes fields to be post-proc
 !     Remark: C1FPXXX=CFPXXX(1)//CFPXXX(2)//...//CFPXXX(JPOSXXX)
 !      for XXX=DOM,3DF,2DF,PHY,CFU,XFU.
 
@@ -66,13 +58,13 @@ SAVE
 
 !     NFPDOM : useful dimension of CFPDOM
 !     NFP3DF : useful dimension of CFP3DF
-!     NFP3DFS: useful dimension of CFP3DFS
-!     NFP3DFH: useful dimension of CFP3DFH
-!     NFP3DFT: useful dimension of CFP3DFT
-!     NFP3DFV: useful dimension of CFP3DFV
-!     NFP3DFP: useful dimension of CFP3DFP
-!     NFP3DFI: useful dimension of CFP3DFI
-!     NFP3DFF: useful dimension of CFP3DFF
+!     NFP3DFS: useful dimension of MFP3DFS
+!     NFP3DFH: useful dimension of MFP3DFH
+!     NFP3DFT: useful dimension of MFP3DFT
+!     NFP3DFV: useful dimension of MFP3DFV
+!     NFP3DFP: useful dimension of MFP3DFP
+!     NFP3DFI: useful dimension of MFP3DFI
+!     NFP3DFF: useful dimension of MFP3DFF
 !     NFP2DF : useful dimension of CFP2DF
 !     NFPPHY : useful dimension of CFPPHY
 !     NFPCFU : useful dimension of CFPCFU
@@ -85,17 +77,10 @@ SAVE
 !     NFP3TH : useful dimension of RFP3TH
 !     NFP3PV : useful dimension of RFP3PV
 !     NFP3S  : useful dimension of NRFP3S
-!     NFP3I  : useful dimension of NRFP3I
-!     NFPXLEV: max. number of pp. levels
-!     NFPDPHY : maximum number of physical fields
 !     NFPCHKDAT: date control of an existing post-precessing file
 !                =0 no abort if date differs
 !                =1 abort (default)
 !     L_READ_MODEL_DATE: if: .TRUE. read date from the model
-!     The next keys force variables to be primitive for the post-processing :
-!     LFPNHPD : .TRUE. if pp of NH pressure departure
-!     LFPNHVD : .TRUE. if pp of NH vertical divergence
-!     LFPNHVW : .TRUE. if pp of NH true vertical velocity
 
 !     LFPLOSP : .TRUE. = Fill Ps array with Log(Ps)
 !     LFPRH100 : .TRUE. to convert relative humidity in percent
@@ -133,12 +118,6 @@ SAVE
 !     LFPQ   : =.TRUE. if specific humidity is interpolated
 !            : =.FALSE. if relative humidity is interpolated
 
-!     WSXI   : max. surface moisture in input
-!     WDXI   : max. deep soil moisture in input
-!     WSXO   : max. surface moisture in output
-!     WDXO   : max. deep soil moisture in output
-
-!     FPBL   : Critical Thickness of PBL
 !     RFPCORR: Critical orography difference for correcting surface
 !              temperature through standart profile.
 !     RFPCSAB: Critical sand percentage difference for computing relative
@@ -179,11 +158,9 @@ SAVE
 !     LFPML_STD  : multi-linear interpolations if T for interpolations using weights WSTD...
 !     LFPML_LAN  : multi-linear interpolations if T for interpolations using weights WLAN...
 !     LFPML_SEA  : multi-linear interpolations if T for interpolations using weights WSEA...
-!     LFPML_SFX  : multi-linear interpolations if T for interpolations using weights for SURFEX...
 !     RFPCR_STD  : coefficients for the ratio of mesh-sizes used if LFPML_STD=T
 !     RFPCR_LAN  : coefficients for the ratio of mesh-sizes used if LFPML_LAN=T
 !     RFPCR_SEA  : coefficients for the ratio of mesh-sizes used if LFPML_SEA=T
-!     RFPCR_SFX  : coefficients for the ratio of mesh-sizes used if LFPML_SFX=T
 !     LCRITSNOWTEMP: Use a critical surface temperature (0 C) to remove existing snow in input field
 !
 !
@@ -191,6 +168,7 @@ SAVE
 !     NFPBOYD    : periodization with Boyd's windowing method
 !                  0 = splines
 !                  1 = Boyd's windowing method
+!     RFPBSCAL   : scalar parameter for Boyd periodization ("L" in Boyd's paper)
 !
 ! Options to validate the move of the biperiodicization code :
 !     NFPSFXINT  : 0 = 4 point interpolation for PREP fields, 1 = boxed average
@@ -226,33 +204,12 @@ SAVE
 
 CHARACTER (LEN = JPOSDIR) ::  CFPDIR
 CHARACTER (LEN = 5) ::  CFPFMT
-CHARACTER (LEN = 8) ::  CFPIDEN
 CHARACTER (LEN = JPOSLEN) ::  CFPDOM(JPOSDOM)
 CHARACTER (LEN = 12) ::  CFP3DF(JPOS3DF)
-CHARACTER (LEN = 12) ::  CFP3DFS(JPOS3DF)
-CHARACTER (LEN = 12) ::  CFP3DFP(JPOS3DF)
-CHARACTER (LEN = 12) ::  CFP3DFH(JPOS3DF)
-CHARACTER (LEN = 12) ::  CFP3DFT(JPOS3DF)
-CHARACTER (LEN = 12) ::  CFP3DFV(JPOS3DF)
-CHARACTER (LEN = 12) ::  CFP3DFI(JPOS3DF)
-CHARACTER (LEN = 12) ::  CFP3DFF(JPOS3DF)
 CHARACTER (LEN = 16) ::  CFP2DF(JPOS2DF)
 CHARACTER (LEN = 16) ::  CFPPHY(JPOSSGP)
 CHARACTER (LEN = 16) ::  CFPCFU(JPOSCFU)
 CHARACTER (LEN = 16) ::  CFPXFU(JPOSXFU)
-CHARACTER (LEN = 12*JPOS3DF) :: C1FP3DF
-CHARACTER (LEN = 12*JPOS3DF) :: C1FP3DFS
-CHARACTER (LEN = 12*JPOS3DF) :: C1FP3DFP
-CHARACTER (LEN = 12*JPOS3DF) :: C1FP3DFH
-CHARACTER (LEN = 12*JPOS3DF) :: C1FP3DFT
-CHARACTER (LEN = 12*JPOS3DF) :: C1FP3DFV
-CHARACTER (LEN = 12*JPOS3DF) :: C1FP3DFI
-CHARACTER (LEN = 12*JPOS3DF) :: C1FP3DFF
-CHARACTER (LEN = 16*JPOS2DF) :: C1FP2DF
-CHARACTER (LEN = 16*JPOSSGP) :: C1FPPHY
-CHARACTER (LEN = 16*JPOSCFU) :: C1FPCFU
-CHARACTER (LEN = 16*JPOSXFU) :: C1FPXFU
-CHARACTER (LEN = JPOSLEN*JPOSDOM) :: C1FPDOM
 LOGICAL :: L_READ_MODEL_DATE
 INTEGER(KIND=JPIM) :: MFP3DFS(JPOS3DF)
 INTEGER(KIND=JPIM) :: MFP3DFP(JPOS3DF)
@@ -299,11 +256,7 @@ INTEGER(KIND=JPIM) :: NFPCLI
 INTEGER(KIND=JPIM) :: NFPINDYN
 INTEGER(KIND=JPIM) :: NFPINPHY
 INTEGER(KIND=JPIM) :: NFPCAPE
-REAL(KIND=JPRB) :: WSXI
-REAL(KIND=JPRB) :: WDXI
-REAL(KIND=JPRB) :: WSXO
-REAL(KIND=JPRB) :: WDXO
-REAL(KIND=JPRB) :: FPBL
+REAL(KIND=JPRB) :: RFPBSCAL
 REAL(KIND=JPRB) :: RFPCORR
 REAL(KIND=JPRB) :: RFPCSAB
 REAL(KIND=JPRB) :: RFPCD2
@@ -325,9 +278,6 @@ LOGICAL :: LFPQ
 LOGICAL :: LTRACEFP
 LOGICAL :: LALLOFP
 LOGICAL :: LFPCNT
-LOGICAL :: LFPNHPD
-LOGICAL :: LFPNHVD
-LOGICAL :: LFPNHVW
 LOGICAL :: LFPMOIS
 LOGICAL :: LFPLOSP
 LOGICAL :: LFPRH100
@@ -338,7 +288,6 @@ LOGICAL :: LFPCAPEX
 LOGICAL :: LFPML_STD
 LOGICAL :: LFPML_LAN
 LOGICAL :: LFPML_SEA
-LOGICAL :: LFPML_SFX
 LOGICAL :: LFPCLSTOGMV
 INTEGER(KIND=JPIM) :: NFPBOYD
 LOGICAL :: LCRITSNOWTEMP
@@ -351,10 +300,7 @@ REAL(KIND=JPRB) :: TDELTA2
 REAL(KIND=JPRB) :: RFPCR_STD(2)
 REAL(KIND=JPRB) :: RFPCR_LAN(2)
 REAL(KIND=JPRB) :: RFPCR_SEA(2)
-REAL(KIND=JPRB) :: RFPCR_SFX(2,4)
 INTEGER(KIND=JPIM) :: NFPLAKE
-INTEGER(KIND=JPIM) :: NFPXLEV
-INTEGER(KIND=JPIM) :: NFPDPHY
 INTEGER(KIND=JPIM) :: NFPSURFEX
 INTEGER(KIND=JPIM) :: NFPMASK
 INTEGER(KIND=JPIM) :: NFPCHKDAT
@@ -363,6 +309,9 @@ INTEGER(KIND=JPIM) :: NFPSFXINT = 0
 INTEGER(KIND=JPIM) :: NFPSFXWRT = 0
 LOGICAL            :: LFPPACKING
 
+! Number of PREP fields, and offset in Fullpos field list
+INTEGER (KIND=JPIM) :: NSFXPRE_CNT
+INTEGER (KIND=JPIM) :: NSFXPRE_OFF
 
 !     ------------------------------------------------------------------
 END MODULE YOMFPC

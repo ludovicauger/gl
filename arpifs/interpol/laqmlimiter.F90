@@ -1,4 +1,4 @@
-SUBROUTINE LAQMLIMITER(YDVETA,KPROMA,KPROMB,KST,KPROF,KFLEV, &
+SUBROUTINE LAQMLIMITER(YDVETA,LDQM3DCONS,KPROMA,KPROMB,KST,KPROF,KFLEV, &
  &                   KFLDN,KFLDX,KL0,PXSL,PXF)
 
 ! Purpose :
@@ -13,6 +13,8 @@ SUBROUTINE LAQMLIMITER(YDVETA,KPROMA,KPROMB,KST,KPROF,KFLEV, &
 ! Interface :
 ! ---------
 !   INPUT:
+!     YDVETA - defining the vertical coordinate: eta
+!     LDQM3DCONS - Bermejo & Staniforth quasi-monotone limiter, see type_gfld in yom_ygfl 
 !     KPROMA  - horizontal dimension for grid-point quantities
 !     KPROMB  - horizontal dimension for interpolation point quantities
 !     KST     - first element of arrays where computations are performed
@@ -43,6 +45,7 @@ SUBROUTINE LAQMLIMITER(YDVETA,KPROMA,KPROMB,KST,KPROF,KFLEV, &
 
 ! Modifications :
 ! -------------
+! O. Marsden April 2017 : remove dependency on YOM_YGFL by passing in LDQM3DCONS as argument
 
 ! End Modifications
 !------------------------------------------------------------------------------
@@ -50,12 +53,12 @@ SUBROUTINE LAQMLIMITER(YDVETA,KPROMA,KPROMB,KST,KPROF,KFLEV, &
 USE YOMVERT  , ONLY : TVETA
 USE PARKIND1 , ONLY : JPIM     ,JPRB     ,JPIA
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-USE YOM_YGFL , ONLY : YGFL
 !------------------------------------------------------------------------------
 
 IMPLICIT NONE
 
 TYPE(TVETA)       ,INTENT(IN)    :: YDVETA
+LOGICAL           ,INTENT(IN)    :: LDQM3DCONS
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMB 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
@@ -98,7 +101,7 @@ IV2L2=IV1L2+KPROMA
 !------------------------------------------------------------------------------
 ! 8 point quasi-monotone correction (Bermejo & Staniforth)
 !------------------------------------------------------------------------------
-IF (.NOT. YGFL%LQM3DCONS ) THEN
+IF (.NOT. LDQM3DCONS ) THEN
   DO JLEV=1,KFLEV
     DO JROF=KST,KPROF
 ! compute surounding point values

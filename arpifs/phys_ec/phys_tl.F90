@@ -1,4 +1,4 @@
-SUBROUTINE PHYS_TL (KLEV, KLON, &       
+SUBROUTINE PHYS_TL (YDERAD,YDML_PHY_SLIN,YDML_PHY_EC,YDRIP,KLEV, KLON, &       
                  &  PT5               , & 
                  &  PQ5               , &
                  &  PP5               , &
@@ -45,14 +45,21 @@ SUBROUTINE PHYS_TL (KLEV, KLON, &
 !      P. Lopez (Sep 2015) : Added CAPE variable in call to CUCALLN2TL.
 ! -----------------------------------------------------------------------
 
+USE MODEL_PHYSICS_ECMWF_MOD , ONLY : MODEL_PHYSICS_ECMWF_TYPE
+USE MODEL_PHYSICS_SIMPLINEAR_MOD , ONLY : MODEL_PHYSICS_SIMPLINEAR_TYPE
+USE YOERAD , ONLY : TERAD
 USE PARKIND1, ONLY: JPIM, JPRB
 USE YOMHOOK , ONLY: LHOOK,   DR_HOOK
-USE YOMRIP  , ONLY: YRRIP
+USE YOMRIP  , ONLY : TRIP
 
 ! -----------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TERAD)         ,INTENT(INOUT)                           :: YDERAD
+TYPE(MODEL_PHYSICS_ECMWF_TYPE),INTENT(INOUT)                 :: YDML_PHY_EC
+TYPE(MODEL_PHYSICS_SIMPLINEAR_TYPE),INTENT(INOUT)            :: YDML_PHY_SLIN
+TYPE(TRIP)          ,INTENT(INOUT)                           :: YDRIP
 INTEGER (KIND=JPIM), INTENT   ( IN)                          :: KLEV, KLON
 REAL    (KIND=JPRB), INTENT   ( IN), DIMENSION (KLON,KLEV+1) :: PPH5
 REAL    (KIND=JPRB), INTENT   ( IN), DIMENSION (KLON,KLEV)   :: PP5, PT5, PQ5
@@ -119,7 +126,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! -----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PHYS_TL',0,ZHOOK_HANDLE)
-ASSOCIATE(TSTEP=>YRRIP%TSTEP)
+ASSOCIATE(TSTEP=>YDRIP%TSTEP)
 ! -----------------------------------------------------------------------
 
 IIDIA  =    1
@@ -186,7 +193,8 @@ ENDDO
 CALL SATURTL(IIDIA,IFDIA,KLON,ITDIA,KLEV,PP5, PT5, ZQSAT5, &
                                       &  PP , PT , ZQSAT )
 ITRAC=0
-CALL CUCALLN2TL (IIDIA  , IFDIA  , KLON   , KLEV                     , &
+CALL CUCALLN2TL (YDERAD,YDML_PHY_SLIN,YDML_PHY_EC%YRECLDP,YDML_PHY_EC%YREPHY, &
+              &  IIDIA  , IFDIA  , KLON   , KLEV                     , &
               &  LLLAND , LLRAIN1D                                   , &
               &  ZTSPHY                                              , &
               &  PT5    , PQ5,     ZU5,     ZV5                      , &
@@ -221,7 +229,8 @@ ZTENU5(:,:) = ZTENU5(:,:) + ZUPROC5(:,:)
 ZTENV5(:,:) = ZTENV5(:,:) + ZVPROC5(:,:)
 
        
-CALL CLOUDSTTL (IIDIA  , IFDIA  , KLON   , ITDIA  , KLEV, &
+CALL CLOUDSTTL (YDML_PHY_SLIN,YDML_PHY_EC%YRECLD,YDML_PHY_EC%YRECLDP, &
+             &  IIDIA  , IFDIA  , KLON   , ITDIA  , KLEV, &
              &  LLRAIN1D, ZTSPHY                        , &
              &  PPH5   , PP5    , PQ5    , ZQSAT5 , PT5 , &
              &  ZLUDE5 , ZLU5                           , &

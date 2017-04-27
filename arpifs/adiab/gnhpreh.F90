@@ -62,10 +62,10 @@ SUBROUTINE GNHPREH(&
 ! -----------------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
-USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMCVER  , ONLY : LVERTFE, LVFE_DERIB, LVFE_DELNHPRE, LVFE_INT_ECMWF
-USE YOMDYNA  , ONLY : NPDVAR, LRWSDLR, RC_PD1
-USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE PARKIND1     , ONLY : JPIM, JPRB
+USE YOMCVER      , ONLY : LVERTFE, LVFE_DERIB, LVFE_DELNHPRE, LVFE_INT_ECMWF
+USE YOMDYNA      , ONLY : NPDVAR, LRWSDLR, RC_PD1
+USE YOMHOOK      , ONLY : LHOOK, DR_HOOK
 
 ! -----------------------------------------------------------------------------
 

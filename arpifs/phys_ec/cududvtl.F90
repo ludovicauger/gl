@@ -1,5 +1,5 @@
 SUBROUTINE CUDUDVTL ( &
- & KIDIA,    KFDIA,    KLON,   KLEV,&
+ & YDECUMF,KIDIA,    KFDIA,    KLON,   KLEV,&
  & KTOPM2,   KTYPE,    KCBOT,    KCTOP,    LDCUM,    PTSPHY,&
  & PAPH5,    PUEN5,    PVEN5,    PMFU5,    PMFD5,&
  & PUU5,     PUD5,     PVU5,     PVD5,&
@@ -89,10 +89,11 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG
-USE YOECUMF  , ONLY : YRECUMF
+USE YOECUMF  , ONLY : TECUMF
 
 IMPLICIT NONE
 
+TYPE(TECUMF)      ,INTENT(INOUT) :: YDECUMF
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
@@ -146,7 +147,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CUDUDVTL',0,ZHOOK_HANDLE)
-ASSOCIATE(RMFSOLUV=>YRECUMF%RMFSOLUV)
+ASSOCIATE(RMFSOLUV=>YDECUMF%RMFSOLUV)
 ZIMP=1.0_JPRB-RMFSOLUV
 ZTSPHY=1.0_JPRB/PTSPHY
 
@@ -351,15 +352,15 @@ ENDDO
       ENDDO
      
       CALL CUBIDIAGTL&
-         &( KIDIA, KFDIA, KLON, KLEV, &
-         &  KCTOP, LLCUMBAS, &
-         &  ZA5,   ZB5,    ZDUDT5,   ZR15, &
+         &( KIDIA, KFDIA, KLON, KLEV,&
+         &KCTOP, LLCUMBAS,&
+         &ZA5,   ZB5,    ZDUDT5,   ZR15,&
          &  ZA,    ZB ,    ZDUDT,    ZR1  )
      
       CALL CUBIDIAGTL&
-         &( KIDIA, KFDIA, KLON, KLEV, &
-         &  KCTOP, LLCUMBAS, &
-         &  ZA5,   ZB5,    ZDVDT5,   ZR25, &
+         &( KIDIA, KFDIA, KLON, KLEV,&
+         &KCTOP, LLCUMBAS,&
+         &ZA5,   ZB5,    ZDVDT5,   ZR25,&
          &  ZA,    ZB ,    ZDVDT,    ZR2 )
 
      

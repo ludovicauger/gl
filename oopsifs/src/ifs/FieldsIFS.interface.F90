@@ -68,6 +68,35 @@ end subroutine ifs_field_create_c
 
 ! ------------------------------------------------------------------------------
 
+subroutine ifs_field_set_model_c(c_self,c_model) bind(c,name='ifs_field_set_model_f90')
+use iso_c_binding
+use yomlun    , only : nulout
+use type_model, only : model
+implicit none
+integer(kind=c_int), intent(inout) :: c_self
+type(c_ptr), intent(in)    :: c_model !< this is a model, duh
+
+type(fields) :: template
+type(fields_base) :: base_template
+type(model),  pointer :: model_ptr
+class(*),pointer :: this=>null()
+
+call c_f_pointer(c_model, model_ptr)
+select type(self => this)
+type is (fields_base)
+  write(nulout,*) 'there is no model in the fields_base, so doing nothing, remove comment once working '
+type is (fields)
+!!  call fields_create(self, geom, vars)
+  self%MODEL_STATE => model_ptr
+  self%yrgfl%ygfl => model_ptr%yrml_gconf%ygfl
+  write(nulout,*) 'ifs_field_set_model_c has set pointers in fields '
+class default
+  call abor1(' ifs_field_set_model_c: unexpected type ')
+end select
+
+end subroutine ifs_field_set_model_c
+! ------------------------------------------------------------------------------
+
 subroutine ifs_field_delete_c(c_self) bind(c,name='ifs_field_delete_f90')
 use iso_c_binding
 use fields_mod
@@ -424,9 +453,13 @@ class is (fields_base)
   select type(rhs => this_rhs)
   class is (fields_base)
 !    call swap_type(rhs,rhs_tmp)
+    call self%fields_write(cdfname='oops_state_before_addincr', &
+     & kfids=rhs%vars%fieldids)
     call rhs%fields_write(cdfname='oops_increment')
 !    call fields_write(rhs_tmp)
     call self%fields_add_incr(rhs)
+    call self%fields_write(cdfname='oops_state_after_addincr', &
+     & kfids=rhs%vars%fieldids)
   class default
     call abor1(' ifs_field_add_incr_c: unexpected type rhs')
   end select

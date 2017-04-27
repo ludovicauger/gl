@@ -1,5 +1,5 @@
 !OPTIONS XOPT(HSFUN)
-SUBROUTINE VDFHGHTN (KIDIA   , KFDIA   , KLON    , KLEV   , KHPBL    , PTMST,&
+SUBROUTINE VDFHGHTN (YDEPHLI,YDEPHY,KIDIA   , KFDIA   , KLON    , KLEV   , KHPBL    , PTMST,&
                    & PTM1    , PQM1    , PLM1    , PIM1   , PAM1,&
                    & PAPHM1  , PAPM1   , PGEOM1  , PGEOH,&
                    & PKMFL   , PKHFL   , PKQFL   , PMFLX,&
@@ -87,6 +87,7 @@ SUBROUTINE VDFHGHTN (KIDIA   , KFDIA   , KLON    , KLEV   , KHPBL    , PTMST,&
 
 !     ------------------------------------------------------------------
 
+USE YOEPHLI  , ONLY : TEPHLI
 USE PARKIND1 , ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCST   , ONLY : RG, RD, RCPD, RETV, RLVTT, RLSTT, RTT, RV      
@@ -95,12 +96,14 @@ USE YOETHF   , ONLY : R2ES, R3LES, R3IES, R4LES, R4IES, R5LES, R5IES, &
  & RVTMP2, R5ALVCP, R5ALSCP, RALVDCP, RALSDCP, RTWAT, RTICE, RTICECU, &
  & RTWAT_RTICE_R, RTWAT_RTICECU_R
 USE YOMDYNCORE,ONLY : RPLRG, RPLDARE
-USE YOEPHY   , ONLY : YREPHY
+USE YOEPHY   , ONLY : TEPHY
 
 IMPLICIT NONE
 
 !*         0.1    GLOBAL VARIABLES
 
+TYPE(TEPHLI)      ,INTENT(INOUT) :: YDEPHLI
+TYPE(TEPHY)       ,INTENT(INOUT) :: YDEPHY
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
@@ -201,7 +204,7 @@ ZEISTHRESH  = 7.0_JPRB     ! threshold stability (Wood & Bretherton) [K]
 ZBIRTHRESH  = 0.1_JPRB     ! threshold BIR (TKE decoupling criteria) [1]
 ZTVLIM      = 0.1_JPRB     ! cloud fraction limit in Tv,env calculation
 
-CALL SURF_INQ(YREPHY%YSURF,PREPUST=ZREPUST)
+CALL SURF_INQ(YDEPHY%YSURF,PREPUST=ZREPUST)
 
 ! optimization
 ZRG         = 1.0_JPRB/RG
@@ -243,7 +246,7 @@ ENDDO
 !DIR$ LOOP_INFO EST_TRIPS(16)
     DO JL=KIDIA,KFDIA
       ZCPM          = RCPD * ( 1.0_JPRB + RVTMP2 * PQM1(JL,JK) )
-      ZSLGM1(JL,JK) = ZCPM * PTM1(JL,JK) + PGEOM1(JL,JK) &
+      ZSLGM1(JL,JK) = ZCPM * PTM1(JL,JK) + PGEOM1(JL,JK)&
                   & - RLVTT * PLM1(JL,JK) - RLSTT * PIM1(JL,JK)  
       ZQTM1 (JL,JK) = PQM1(JL,JK) + PLM1(JL,JK) + PIM1(JL,JK)
 
@@ -254,7 +257,7 @@ ENDDO
 !                  guaranteed to be < tv from mean conditions
 
 !          grid box mean virtual effect
-      ZTVMEAN       = PTM1(JL,JK) * ( 1.0_JPRB + RETV * PQM1(JL,JK) &
+      ZTVMEAN       = PTM1(JL,JK) * ( 1.0_JPRB + RETV * PQM1(JL,JK)&
                   & - PLM1(JL,JK) - PIM1(JL,JK) )       !qli loading  
       ZTVEN(JL,JK) = ZTVMEAN
     ENDDO
@@ -268,17 +271,17 @@ ENDDO
   JK=KLEV-1
 !DIR$ LOOP_INFO EST_TRIPS(16)
   DO JL=KIDIA,KFDIA
-    ZQTENH(JL,JK) = ( ZQTM1(JL,JK+1) *(PGEOH(JL,JK-1)-PGEOH(JL,JK  )) &
-                & +   ZQTM1(JL,JK)   *(PGEOH(JL,JK  )-PGEOH(JL,JK+1)) &
+    ZQTENH(JL,JK) = ( ZQTM1(JL,JK+1) *(PGEOH(JL,JK-1)-PGEOH(JL,JK  ))&
+                & +   ZQTM1(JL,JK)   *(PGEOH(JL,JK  )-PGEOH(JL,JK+1))&
                 &   )                /(PGEOH(JL,JK-1)-PGEOH(JL,JK+1))
-    ZQLENH(JL,JK) = ( PLM1(JL,JK+1)  *(PGEOH(JL,JK-1)-PGEOH(JL,JK  )) &
-                & +   PLM1(JL,JK)    *(PGEOH(JL,JK  )-PGEOH(JL,JK+1)) &
+    ZQLENH(JL,JK) = ( PLM1(JL,JK+1)  *(PGEOH(JL,JK-1)-PGEOH(JL,JK  ))&
+                & +   PLM1(JL,JK)    *(PGEOH(JL,JK  )-PGEOH(JL,JK+1))&
                 &   )                /(PGEOH(JL,JK-1)-PGEOH(JL,JK+1))
-    ZQIENH(JL,JK) = ( PIM1(JL,JK+1)  *(PGEOH(JL,JK-1)-PGEOH(JL,JK  )) &
-                & +   PIM1(JL,JK)    *(PGEOH(JL,JK  )-PGEOH(JL,JK+1)) &
+    ZQIENH(JL,JK) = ( PIM1(JL,JK+1)  *(PGEOH(JL,JK-1)-PGEOH(JL,JK  ))&
+                & +   PIM1(JL,JK)    *(PGEOH(JL,JK  )-PGEOH(JL,JK+1))&
                 &   )                /(PGEOH(JL,JK-1)-PGEOH(JL,JK+1))
-    ZSLGENH(JL,JK)= ( ZSLGM1(JL,JK+1)*(PGEOH(JL,JK-1)-PGEOH(JL,JK  )) &
-                & +   ZSLGM1(JL,JK)  *(PGEOH(JL,JK  )-PGEOH(JL,JK+1)) &
+    ZSLGENH(JL,JK)= ( ZSLGM1(JL,JK+1)*(PGEOH(JL,JK-1)-PGEOH(JL,JK  ))&
+                & +   ZSLGM1(JL,JK)  *(PGEOH(JL,JK  )-PGEOH(JL,JK+1))&
                 &   )                /(PGEOH(JL,JK-1)-PGEOH(JL,JK+1))
   ENDDO
 
@@ -316,9 +319,9 @@ ENDDO
 
 !*         3.1  sigma-w-L60 (ignore 1-z/zi term)
 
-      ZWS(JL)          = 1.2_JPRB &
-       & * ( ZUST(JL)**3 &
-       & - 1.5_JPRB * RKAP * ZKHVFL(JL) * PGEOH(JL,KLEV-1) / PTM1(JL,KLEV-1) &
+      ZWS(JL)          = 1.2_JPRB&
+       & * ( ZUST(JL)**3&
+       & - 1.5_JPRB * RKAP * ZKHVFL(JL) * PGEOH(JL,KLEV-1) / PTM1(JL,KLEV-1)&
        & ) ** ( 1.0_JPRB/3._JPRB )                         ! Kolmogorov 1/3-power
 
 
@@ -337,8 +340,8 @@ ENDDO
       ZQUH (JL,KLEV-1) = PQTUH(JL,KLEV-1)  - ZQCUH(JL,KLEV-1)
       ZCPM             = RCPD * ( 1.0_JPRB + RVTMP2 * ZQUH(JL,KLEV-1) )
       PSLGUH(JL,KLEV-1)= ZSLGENH(JL,KLEV-1) + ZCPM * ZTEXC
-      ZTUH (JL,KLEV-1) = ( PSLGUH (JL,KLEV-1) - PGEOH(JL,KLEV-1) &
-                       & + RLVTT*ZQLENH(JL,KLEV-1) + RLSTT*ZQIENH(JL,KLEV-1) &
+      ZTUH (JL,KLEV-1) = ( PSLGUH (JL,KLEV-1) - PGEOH(JL,KLEV-1)&
+                       & + RLVTT*ZQLENH(JL,KLEV-1) + RLSTT*ZQIENH(JL,KLEV-1)&
                        & ) / ZCPM
     ENDIF
 
@@ -363,7 +366,7 @@ ENDDO
 !*         4.1  parcel entrainment
 
         ZWUH(JL,JK+1) = SQRT( MAX( ZWU2H(JL,JK+1), 0.01_JPRB) ) ! w,up > 0.1 m/s (safety)
-        ZEPS(JL,JK+1) = ZENTSTPC2 &
+        ZEPS(JL,JK+1) = ZENTSTPC2&
                     & + ZENTSTPC1 / ( PGEOM1(JL,JK+1)*ZRG )
         ZDZ           = (PGEOH(JL,JK) - PGEOH(JL,JK+1))*ZRG
 
@@ -371,9 +374,9 @@ ENDDO
 !*         4.2  ascent of slg and qt (exact)
  
         ZMIX(JL,JK+1) = EXP( - ZDZ * ZEPS(JL,JK+1) )
-        PQTUH(JL,JK)  = ( PQTUH (JL,JK+1) - ZQTM1 (JL,JK+1) ) * ZMIX(JL,JK+1) &
+        PQTUH(JL,JK)  = ( PQTUH (JL,JK+1) - ZQTM1 (JL,JK+1) ) * ZMIX(JL,JK+1)&
                     & + ZQTM1 (JL,JK+1)
-        PSLGUH(JL,JK) = ( PSLGUH(JL,JK+1) - ZSLGM1(JL,JK+1) ) * ZMIX(JL,JK+1) &
+        PSLGUH(JL,JK) = ( PSLGUH(JL,JK+1) - ZSLGM1(JL,JK+1) ) * ZMIX(JL,JK+1)&
                     & + ZSLGM1(JL,JK+1)
 
 
@@ -394,7 +397,7 @@ ENDDO
 !       ENDIF
 
         ZCPM          = RCPD * ( 1.0_JPRB + RVTMP2 * ZQUH(JL,JK) )
-        ZTUH(JL,JK)   = ( PSLGUH(JL,JK) - PGEOH(JL,JK) + RLVTT*ZQCUH(JL,JK) ) &
+        ZTUH(JL,JK)   = ( PSLGUH(JL,JK) - PGEOH(JL,JK) + RLVTT*ZQCUH(JL,JK) )&
                     & / ZCPM      ! assume liquid phase!
         ZPH(JL)       = PAPHM1(JL,JK)
         ZQTEMP(JL,JK) = ZQUH(JL,JK)
@@ -406,9 +409,7 @@ ENDDO
       ENDIF
     ENDDO
 
-    CALL CUADJTQ &
-     & ( KIDIA,    KFDIA,    KLON,     KLEV,    JK,&
-     &   ZPH,      ZTTEMP,   ZQTEMP,   LLDOIT,  4)  
+    CALL CUADJTQ(YDEPHLI,KIDIA,KFDIA,KLON,KLEV,JK,ZPH,ZTTEMP,ZQTEMP,LLDOIT,4)
 
 !DIR$ LOOP_INFO EST_TRIPS(16)
     DO JL=KIDIA,KFDIA
@@ -421,7 +422,7 @@ ENDDO
           ZQUH(JL,JK) = PQTUH(JL,JK)  !(unusual!)
           ZQCUH(JL,JK)= 0.0_JPRB
           ZCPM        = RCPD * ( 1.0_JPRB + RVTMP2 * ZQUH(JL,JK) )
-          ZTUH(JL,JK) = ( PSLGUH(JL,JK) - PGEOH(JL,JK) + RLVTT*ZQCUH(JL,JK) ) &
+          ZTUH(JL,JK) = ( PSLGUH(JL,JK) - PGEOH(JL,JK) + RLVTT*ZQCUH(JL,JK) )&
                     & / ZCPM
         ENDIF
       ENDIF
@@ -450,7 +451,7 @@ ENDDO
         ZCOR          = 1.0_JPRB/(1.0_JPRB-RETV*ZESDP)
         ZDQSDTEMP(JL) = ZFAC*ZCOR*ZQS(JL,JK)
 
-        PZCLDBASE(JL) = PGEOH(JL,ICLDBASE(JL))*ZRG &
+        PZCLDBASE(JL) = PGEOH(JL,ICLDBASE(JL))*ZRG&
                     & - ZQCUH(JL,JK) * ( RCPD*ZRG / ZDQSDTEMP(JL) + RLVTT*ZRG )
         IF ( ICLDBASE(JL) < KLEV ) THEN
           PZCLDBASE(JL) = MAX( PZCLDBASE(JL), PGEOH(JL,ICLDBASE(JL)+1)*ZRG )
@@ -469,17 +470,17 @@ ENDDO
         ZQTUF         = 0.5_JPRB * ( PQTUH (JL,JK) + PQTUH (JL,JK+1) )
         ZQCUF         = 0.5_JPRB * ( ZQCUH (JL,JK) + ZQCUH (JL,JK+1) )
         IF ( JK == ICLDBASE(JL) ) THEN
-          ZQCUF = ZQCUF * ( PGEOH(JL,JK)*ZRG - PZCLDBASE(JL)      ) &
+          ZQCUF = ZQCUF * ( PGEOH(JL,JK)*ZRG - PZCLDBASE(JL)      )&
                 &       / ( PGEOH(JL,JK)*ZRG - PGEOH(JL,JK+1)*ZRG )
         ENDIF
         ZQUF          = ZQTUF - ZQCUF
         ZCPM          =  RCPD  * ( 1.0_JPRB + RVTMP2 * ZQUF )
-        ZTUF          = ( ZSLGUF - PGEOM1(JL,JK+1) & ! preliminary estimate:
+        ZTUF          = ( ZSLGUF - PGEOM1(JL,JK+1)&! preliminary estimate:
                     & + RLVTT * ZQCUF ) / ZCPM       ! all liquid 
         ZALFAW        = FOEALFA(REAL( ZTUF,JPRB) )
         ZQLUF         = ZALFAW            * ZQCUF
         ZQIUF         = (1.0_JPRB-ZALFAW) * ZQCUF
-        ZTUF          = ( ZSLGUF - PGEOM1(JL,JK+1) &
+        ZTUF          = ( ZSLGUF - PGEOM1(JL,JK+1)&
                     & + RLVTT * ZQLUF + RLSTT * ZQIUF ) / ZCPM  
         ZTVUF         = ZTUF * ( 1.0_JPRB + RETV * ZQUF - ZQCUF )  
         ZBUOF(JL,JK+1)= RG * ( ZTVUF - ZTVEN(JL,JK+1) ) / ZTVEN(JL,JK+1)
@@ -496,7 +497,7 @@ ENDDO
         
         IF ( ZWU2H(JL,JK) < 0.0_JPRB  .AND.  ZWU2H(JL,JK+1) > 0.0_JPRB ) THEN
           KHPBL(JL)   = JK+1
-          PZINV(JL)   = PGEOH(JL,JK+1) * ZRG &
+          PZINV(JL)   = PGEOH(JL,JK+1) * ZRG&
                     & + ZDZ * ZWU2H(JL,JK+1) / ( ZWU2H(JL,JK+1) - ZWU2H(JL,JK) )
         ENDIF
 
@@ -546,12 +547,12 @@ ENDDO
     PMFLX(JL,:)        = 0.0_JPRB
     IF ( PZINV(JL) > ZEPSILON ) THEN
       ZZ               = PGEOH(JL,KLEV-1)*ZRG
-      PMFLX(JL,KLEV-1) = ZCM * 1.2_JPRB &
-       & * ( - 1.5_JPRB * RKAP * ZKHVFL(JL) / PTM1(JL,KLEV) * RG *ZZ ) &
+      PMFLX(JL,KLEV-1) = ZCM * 1.2_JPRB&
+       & * ( - 1.5_JPRB * RKAP * ZKHVFL(JL) / PTM1(JL,KLEV) * RG *ZZ )&
        & ** (1.0_JPRB/3._JPRB) 
-      PMFLX(JL,KLEV-1) = PMFLX(JL,KLEV-1) &
+      PMFLX(JL,KLEV-1) = PMFLX(JL,KLEV-1)&
        & * SQRT( 1.0_JPRB - ZZ / PZINV(JL))
-      PMFLX(JL,KLEV-1) = PMFLX(JL,KLEV-1) &
+      PMFLX(JL,KLEV-1) = PMFLX(JL,KLEV-1)&
        & * PAPHM1(JL,KLEV-1)/RD/PTM1(JL,KLEV)          !rho  
     ENDIF
   ENDDO
@@ -577,7 +578,7 @@ ENDDO
 !*         6.3  limit mass flux covering 50% area (M<rho*w,up*0.5)
 !               (detrainment is initiated if strong w,up slowdown)
 
-          PMFLX(JL,JK) = MIN( PMFLX(JL,JK), ZWUH(JL,JK) * 0.5_JPRB &
+          PMFLX(JL,JK) = MIN( PMFLX(JL,JK), ZWUH(JL,JK) * 0.5_JPRB&
                            & *PAPHM1(JL,JK)/RD/PTM1(JL,JK) )         !rho
         ENDIF
       ENDIF
@@ -621,9 +622,9 @@ ENDDO
 !DIR$ LOOP_INFO EST_TRIPS(16)
     DO JL=KIDIA,KFDIA
       ZMGEOM(JL)   = PGEOM1(JL,JK)-PGEOM1(JL,JK+1)      
-      ZCFNC1       = RG * PAPHM1(JL,JK) &
-                 & /( ZMGEOM(JL) * RD * 0.5_JPRB &
-                 & *( PTM1(JL,JK  )*(1.0_JPRB+RETV*PQM1(JL,JK  )) &
+      ZCFNC1       = RG * PAPHM1(JL,JK)&
+                 & /( ZMGEOM(JL) * RD * 0.5_JPRB&
+                 & *( PTM1(JL,JK  )*(1.0_JPRB+RETV*PQM1(JL,JK  ))&
                  & +  PTM1(JL,JK+1)*(1.0_JPRB+RETV*PQM1(JL,JK+1))))  
       PMFLX(JL,JK) = ZCFNC1 * ZMGEOM(JL)*ZRG * PMFLX(JL,JK) * RPLDARE
     ENDDO
@@ -664,19 +665,19 @@ ENDDO
 !DIR$ LOOP_INFO EST_TRIPS(16)
   DO JL=KIDIA,KFDIA
     IF ( I700(JL) > 1 ) THEN
-       IF ( ABS(PAPM1(JL,I700(JL)-1)-70000.0_JPRB) <  &
+       IF ( ABS(PAPM1(JL,I700(JL)-1)-70000.0_JPRB) <&
           & ABS(PAPM1(JL,I700(JL))  -70000.0_JPRB)   ) THEN
           I700(JL) = I700(JL)-1
        ENDIF
     ENDIF
     IF ( I850(JL) > 1 ) THEN
-       IF( ABS(PAPM1(JL,I850(JL)-1)-85000.0_JPRB) <  &
+       IF( ABS(PAPM1(JL,I850(JL)-1)-85000.0_JPRB) <&
          & ABS(PAPM1(JL,I850(JL))  -85000.0_JPRB)   ) THEN 
           I850(JL) = I850(JL)-1
        ENDIF
     ENDIF
     IF ( I700(JL) > 0 ) THEN
-      ZSTABILITY(JL) = PTM1(JL,I700(JL)) * ( 1.0E5_JPRB/PAPM1(JL,I700(JL)) ) ** (RD/RCPD) &
+      ZSTABILITY(JL) = PTM1(JL,I700(JL)) * ( 1.0E5_JPRB/PAPM1(JL,I700(JL)) ) ** (RD/RCPD)&
                    & - PTM1(JL,KLEV)     * ( 1.0E5_JPRB/PAPM1(JL,KLEV) )     ** (RD/RCPD)  
     ELSE
       ZSTABILITY(JL) = 0.0_JPRB
@@ -698,7 +699,7 @@ ENDDO
       ZQS(JL,JK) = MIN(0.5_JPRB,ZQS(JL,JK))
       ZQS(JL,JK) = ZQS(JL,JK)/(1.0_JPRB-RETV*ZQS(JL,JK))
 
-      ZGAMMA850  = RG/RCPD* (1 - ( 1 + RLVTT   *ZQS(JL,JK) / (     RD*ZT850   ) ) &
+      ZGAMMA850  = RG/RCPD* (1 - ( 1 + RLVTT   *ZQS(JL,JK) / (     RD*ZT850   ) )&
                              & / ( 1 + RLVTT**2*ZQS(JL,JK) / (RCPD*RV*ZT850**2) ) )
       ZEIS(JL)   = ZSTABILITY(JL) - ZGAMMA850 * ( PGEOM1(JL,I700(JL))/RG - PZINV(JL) )
     ELSE

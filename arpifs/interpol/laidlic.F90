@@ -22,8 +22,8 @@ SUBROUTINE LAIDLIC(KPROMA,KFIELDS,PDLAT,PDLO,KL0,PRE,POST)
 !      A. Geer (Mar 2012): GOM simplification
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
 
 ! arp/ifs dependencies to be solved later.
 USE YOMANCS  , ONLY : RMDI

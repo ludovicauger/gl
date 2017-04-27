@@ -17,13 +17,14 @@ USE YOMHOOK,    ONLY : LHOOK, DR_HOOK
 USE YOMCT0,     ONLY : LELAM, NCONF
 USE YOMCT3,     ONLY : NSTEP
 USE YOMLUN,     ONLY : NULNAM, NULOUT
-USE YOMMP0,     ONLY : MYPROC, NPROC, NPRINTLEV
+USE YOMMP0,     ONLY : MYPROC, NPROC, NPRINTLEV,LOUTPUT
 USE YOMNUD,     ONLY : LNUDG
 USE YOMRIP0,    ONLY : NINDAT, NSSSSS
 USE YOMINI,     ONLY : LDFI
 USE YOMOBS,     ONLY : LVDFTRAJ
 USE YOMARG,     ONLY : CNMEXP
 USE MPL_MODULE, ONLY : MPL_NPROC, MPL_MYRANK
+USE FCKIT_LOG_MODULE
 
 IMPLICIT NONE
 
@@ -44,12 +45,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sumpini_prt.intfb.h"
 #include "sumsc.intfb.h"
 #include "suoph0.intfb.h"
+#include "surinc.intfb.h"
 #include "surip0.intfb.h"
 #include "sutrans0.intfb.h"
 #include "suvar.intfb.h"
 #include "suvwrk.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('IFS_INIT',0,ZHOOK_HANDLE)
+
 
 CLINE='----------------------------------'
 
@@ -63,6 +66,13 @@ MYPROC=MPL_MYRANK()
 
 !*    Initialize YOMLUN (sets up NULOUT and other constatns)
 CALL SULUN
+IF(LOUTPUT) THEN
+  CALL LOG%SET_FORTRAN_UNIT(UNIT=NULOUT,STYLE=LOG%PREFIX)
+!  IF(MYPROC == 1) CALL LOG%ADD_STDOUT(STYLE=LOG%PREFIX)
+ELSE
+  CALL LOG%RESET()
+ENDIF
+CALL LOG%INFO('LOGGER RE-CONFIGURED BY IFS_INIT')
 WRITE(NULOUT,*) '--- End of logical units setup ------',CLINE
 
 !*    Prints quantities computed in SUMPINI (printings must be done after calling SULUN).
@@ -139,6 +149,9 @@ IF (LELAM) THEN
 ELSE
   CALL SUTRANS0('SETUP')
 ENDIF
+
+!* Initialize YOMRINC (bit odd here but ...) MH
+CALL SURINC
 
 IF (LHOOK) CALL DR_HOOK('IFS_INIT',1,ZHOOK_HANDLE)
 

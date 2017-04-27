@@ -1,4 +1,4 @@
-SUBROUTINE MONVAR(KREFTS,KANATS,KGRATS)
+SUBROUTINE MONVAR(YDRIP,KREFTS,KANATS,KGRATS)
 
 !**** *MONVAR* - Management of the 3-D/4-D VAR  events
 
@@ -44,18 +44,19 @@ SUBROUTINE MONVAR(KREFTS,KANATS,KGRATS)
 !      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
 
-USE YOMRIP   , ONLY : YRRIP
+USE YOMRIP   , ONLY : TRIP
 USE YOMVAR   , ONLY : NREFTS   ,NANATS   ,NGRATS   ,&
- & NSIMU    ,NDIAG    ,NFRREF   ,NFRANA   ,NFRGRA   ,NSIM4DL  
+ &                    NSIMU    ,NDIAG    ,NFRREF   ,NFRANA   ,NFRGRA   ,NSIM4DL  
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KREFTS(0:YRRIP%NSTOP/NFRREF) 
+TYPE(TRIP)        ,INTENT(INOUT) :: YDRIP
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KREFTS(0:YDRIP%NSTOP/NFRREF) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KANATS(0:NSIM4DL/NFRANA) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KGRATS(0:NSIM4DL/NFRGRA) 
 
@@ -67,7 +68,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MONVAR',0,ZHOOK_HANDLE)
-ASSOCIATE(NSTART=>YRRIP%NSTART, NSTOP=>YRRIP%NSTOP, TSTEP=>YRRIP%TSTEP)
+ASSOCIATE(NSTART=>YDRIP%NSTART, NSTOP=>YDRIP%NSTOP, TSTEP=>YDRIP%TSTEP)
 !     ------------------------------------------------------------------
 
 !      -----------------------------------------------------------

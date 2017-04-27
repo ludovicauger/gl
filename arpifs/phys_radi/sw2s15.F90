@@ -60,8 +60,8 @@ SUBROUTINE SW2S15 ( KIDIA, KFDIA, KLON , KLEV , KAER, KNU,&
 !        K.Yessad (Dec 2010): cleanings
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
 
 USE YOMSW15  , ONLY : RRAY15   ,RSUN15
 USE YOMRDU15 , ONLY : REELOG15

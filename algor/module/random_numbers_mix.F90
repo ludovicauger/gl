@@ -2,8 +2,8 @@
 @PROCESS HOT(NOVECTOR) NOSTRICT
 #endif
 MODULE RANDOM_NUMBERS_MIX
-USE PARKIND1, ONLY : JPIM, JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+USE PARKIND1    , ONLY : JPIM, JPRB
+USE YOMHOOK     , ONLY : LHOOK, DR_HOOK
 USE BYTES_IO_MOD, ONLY : BYTES_IO_OPEN, BYTES_IO_CLOSE, BYTES_IO_READ, BYTES_IO_WRITE
 
 !**** *RANDOM_NUMBERS_MIX*  - Portable Random Number Generator
@@ -136,7 +136,7 @@ SUBROUTINE INITIALIZE_RANDOM_NUMBERS (KSEED, YD_STREAM)
   !-------------------------------------------------------------------------------
   ! Initialize fibgen
   !-------------------------------------------------------------------------------
-  INTEGER(KIND=JPIM),                INTENT(IN   ) :: KSEED
+  INTEGER(KIND=JPIM)      , INTENT(IN   ) :: KSEED
   TYPE(RANDOMNUMBERSTREAM), INTENT(INOUT) :: YD_STREAM
   
   INTEGER, PARAMETER :: JPMASK=123459876
@@ -232,8 +232,8 @@ SUBROUTINE UNIFORM_DISTRIBUTION (PX,YD_STREAM)
   ! Generate uniformly distributed random numbers in the range 0.0<= px < 1.0
   !--------------------------------------------------------------------------------
   INTEGER(KIND=JPIM), PARAMETER :: IVAR=Z"3FFFFFFF"
-  TYPE(RANDOMNUMBERSTREAM), INTENT(INOUT) :: YD_STREAM
-  REAL(KIND=JPRB), DIMENSION(:),     INTENT(  OUT) :: PX
+  TYPE(RANDOMNUMBERSTREAM)     , INTENT(INOUT) :: YD_STREAM
+  REAL(KIND=JPRB), DIMENSION(:), INTENT(  OUT) :: PX
 
   INTEGER(KIND=JPIM)                :: JJ, JK, IN, IFILLED
   
@@ -303,7 +303,7 @@ END SUBROUTINE UNIFORM_DISTRIBUTION
 !-------------------------------------------------------------------------------
 SUBROUTINE GAUSSIAN_DISTRIBUTION (PX, YD_STREAM)
   TYPE(RANDOMNUMBERSTREAM), INTENT(INOUT) :: YD_STREAM
-  REAL(KIND=JPRB),                   INTENT(  OUT) :: PX(:)
+  REAL(KIND=JPRB)         , INTENT(  OUT) :: PX(:)
   !--------------------------------------------------------------------------------
   ! Generate normally-distributed random numbers using the Box-Muller method.
   !
@@ -361,8 +361,8 @@ SUBROUTINE RANDOM_NUMBER_RESTARTFILE( CDFNAME, CDACTION,YD_STREAM )
 ! for random number generator
 !
 !--------------------------------------------------------------------------------
-CHARACTER (LEN=*),   INTENT(IN) :: CDFNAME
-CHARACTER (LEN=1  ), INTENT(IN) :: CDACTION
+CHARACTER (LEN=*)       , INTENT(IN)    :: CDFNAME
+CHARACTER (LEN=1  )     , INTENT(IN)    :: CDACTION
 TYPE(RANDOMNUMBERSTREAM), INTENT(INOUT) :: YD_STREAM
   
 INTEGER(KIND=JPIM) :: IUNIT, IRET, IBYTES_IN_JPIM
@@ -422,7 +422,7 @@ SUBROUTINE WR_RANGEN_STATE( KUNIT, YD_STREAM )
 !--------------------------------------------------------------------------------
 ! write state of random number generator to unit kunit
 !--------------------------------------------------------------------------------
-INTEGER(KIND=JPIM), INTENT(IN) :: KUNIT
+INTEGER(KIND=JPIM)      , INTENT(IN) :: KUNIT
 TYPE(RANDOMNUMBERSTREAM), INTENT(IN) :: YD_STREAM
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE

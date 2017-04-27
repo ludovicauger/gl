@@ -51,6 +51,7 @@ class FieldsIFS : private util::ObjectCounter<FieldsIFS> {
   void diff(const FieldsIFS &, const FieldsIFS &);
 
 // Utilities
+  void setModel(const FieldsIFS &, const ModelIFS & ); 
   void read(const eckit::Configuration &, util::DateTime &, util::Duration &);
   void write(const eckit::Configuration &, const util::DateTime &, const util::Duration &) const;
   double norm() const;

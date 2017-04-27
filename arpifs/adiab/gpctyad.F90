@@ -59,11 +59,11 @@ SUBROUTINE GPCTYAD(KPROMA,KD,KF,KFLEV,YDVERT_GEOM,&
 !      K. Yessad (Dec 2011): use YDVAB.
 !     ------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCVER  , ONLY : LVERTFE
-USE YOMVERT  , ONLY : TVERTICAL_GEOM
-USE INTDYN_MOD,ONLY : YYTCTY, YYTXYB, YYTXYBT
+USE PARKIND1  , ONLY : JPIM, JPRB
+USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
+USE YOMCVER   , ONLY : LVERTFE
+USE YOMVERT   , ONLY : TVERTICAL_GEOM
+USE INTDYN_MOD, ONLY : YYTCTY, YYTXYB, YYTXYBT
 
 !     ------------------------------------------------------------------
 

@@ -1,4 +1,4 @@
-SUBROUTINE SUOBS(YDGEOMETRY, YDODB)
+SUBROUTINE SUOBS(YDGEOMETRY,YDODB)
 
 !**** SUBROUTINE SUOBS - SET-UP OBSERVATION PROCESSING
 
@@ -57,6 +57,7 @@ SUBROUTINE SUOBS(YDGEOMETRY, YDODB)
 !     A. Geer    28-Dec-2016  Standardised varnos; cleaned useless old CMA setups
 !     ------------------------------------------------------------------
 
+USE YOMPHY2      , ONLY : TPHY2
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
@@ -75,8 +76,6 @@ USE YOMMKODB , ONLY : LSCATINT, L_SCAT_BIASSIG, NBIASCOR,&
  & L_NEW_T_BIAS, L_NEW_RH_BIAS, LASCATSM
 USE MPL_MODULE,ONLY : MPL_END
 USE OML_MOD  , ONLY : OML_INIT_LOCK
-USE YOEPHY   , ONLY : YREPHY
-USE YOMRAINGG, ONLY : RACCPR3
 USE YOMDB
 USE DBASE_MOD, ONLY : DBASE
 
@@ -124,8 +123,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suscre0.intfb.h"
 #include "writeoba.intfb.h"
 #include "ascatsm_cdfpar.intfb.h"
-#include "gbrad_setup.intfb.h"
-#include "raingg_setup.intfb.h"
 #include "airep_flight_phase.intfb.h"
 
 #include "openmp_obs.h"
@@ -135,10 +132,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !                 ------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUOBS',0,ZHOOK_HANDLE)
-ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM, &
-  & YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP, YDSTA=>YDGEOMETRY%YRSTA)
-ASSOCIATE(NGPBLKS=>YDDIM%NGPBLKS, &
- & LEGBRAD=>YREPHY%LEGBRAD, LERAINGG=>YREPHY%LERAINGG)
+ASSOCIATE(YDSTA=>YDGEOMETRY%YRSTA)
 
 !*       1.0  set-up analysis constants
 CALL SUANCT
@@ -363,24 +357,16 @@ CALL SUOBAREA(-1)
 
 CALL SUREO3
 
-!*       2.9     Set-up for ground-based radars
+!*       2.9     Set-up for ground-based radars (moved to SUOBS_GPSPACE)
 
-IF (LEGBRAD) CALL GBRAD_SETUP
-
-!*       2.10     Set-up for rain gauges
-
-IF (LERAINGG) THEN
-  CALL RAINGG_SETUP(YDGEOMETRY%YRDIM)
-ELSE
-  ALLOCATE(RACCPR3(1,1,NGPBLKS))
-ENDIF
+!*       2.10     Set-up for rain gauges (moved to SUOBS_GPSPACE)
 
 !*       2.11      Set-up for SCATT observations
 
 CALL SUSCAT
 
 !     ------------------------------------------------------------------
-END ASSOCIATE
+
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUOBS',1,ZHOOK_HANDLE)
 

@@ -1,4 +1,4 @@
-SUBROUTINE GSTATS_OUTPUT_IFS
+SUBROUTINE GSTATS_OUTPUT_IFS(YDRIP)
 
 !**** *GSTATS_OUTPUT_IFS* - print timing statistics
 
@@ -47,20 +47,21 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOMMP0   , ONLY : NPROC
 USE YOMCT0   , ONLY : NCONF
-USE YOMRIP   , ONLY : YRRIP
+USE YOMRIP   , ONLY : TRIP
 USE YOMGSTATS, ONLY : LSTATS
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TRIP),INTENT(INOUT):: YDRIP
 REAL(KIND=JPRD) :: ZAVEAVE(0:100)
 REAL(KIND=JPRB) :: ZMEAN,ZFDPD
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('GSTATS_OUTPUT_IFS',0,ZHOOK_HANDLE)
-ASSOCIATE(NSTOP=>YRRIP%NSTOP, TSTEP=>YRRIP%TSTEP)
+ASSOCIATE(NSTOP=>YDRIP%NSTOP, TSTEP=>YDRIP%TSTEP)
 !     ------------------------------------------------------------------
 
 IF (LSTATS) THEN

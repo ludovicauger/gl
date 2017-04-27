@@ -85,10 +85,10 @@ SUBROUTINE GPXX(&
 !---------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
-USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCVER  , ONLY : LVERTFE, LVFE_X_TERM, LVFE_DERIB
-USE PAR_RDLR , ONLY : JP_RSAF, JP_DIMR
+USE PARKIND1     , ONLY : JPIM, JPRB
+USE YOMHOOK      , ONLY : LHOOK, DR_HOOK
+USE YOMCVER      , ONLY : LVERTFE, LVFE_X_TERM, LVFE_DERIB
+USE PAR_RDLR     , ONLY : JP_RSAF, JP_DIMR
 
 ! -----------------------------------------------------------------------------
 

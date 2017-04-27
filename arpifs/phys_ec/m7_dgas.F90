@@ -1,5 +1,5 @@
 SUBROUTINE M7_DGAS &
-  &( KIDIA , KFDIA , KLON  , KLEV, &
+  &( YDPHY2,KIDIA , KFDIA , KLON  , KLEV, &
   &  PSO4G , PAERML, PAERNL, &
   &  PTP1  , PAPP1 , PM6RP , &
   &  PSO4_5, PSO4_6, PSO4_7, &
@@ -49,7 +49,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
 !USE mo_time_control,  ONLY: time_step_len, delta_time
-USE YOMPHY2   ,ONLY : YRPHY2
+USE YOMPHY2   ,ONLY : TPHY2
 !USE YO_AERO_M7,ONLY : wh2so4,  rerg,    avo,                     &
 USE YO_AERO_M7,ONLY : WH2SO4,  RERG,                     &
   &                   FMAX,    CACCSO4,                  &
@@ -94,6 +94,7 @@ USE YOMCST    ,ONLY : RPI
   ! zfcond    = total mass of condensing sulfate for one timestep []
 
 !no_diag INTEGER(KIND=JPIM),INTENT(IN) :: kidia, kfdia, klon, klev, krow
+TYPE(TPHY2)       ,INTENT(INOUT):: YDPHY2
 INTEGER(KIND=JPIM),INTENT(IN) :: KIDIA, KFDIA, KLON, KLEV
 
 REAL(KIND=JPRB),INTENT(IN) :: PTP1(KLON ,KLEV), PAPP1(KLON ,KLEV)     , &
@@ -121,9 +122,7 @@ REAL(KIND=JPRB) :: ZC2(KLON ,KLEV,NMOD)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !--------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('M7_DGAS',0,ZHOOK_HANDLE)
-ASSOCIATE(TSPHY=>YRPHY2%TSPHY)
-
-
+ASSOCIATE(TSPHY=>YDPHY2%TSPHY)
   !--- 0) Initialisations: -------------------------------------------------
 
 ZTSPHY=TSPHY
@@ -161,14 +160,14 @@ ZTSPHY=TSPHY
 
               !--- Distance from particle up to which the kinetic regime applies:
 
-              ZF1=( (ZM6RP + ZXIBC)**3 - (ZM6RP**2 + ZXIBC**2)**1.5_JPRB ) / &
+              ZF1=( (ZM6RP + ZXIBC)**3 - (ZM6RP**2 + ZXIBC**2)**1.5_JPRB ) /&
                 &   (3.0_JPRB * ZM6RP * ZXIBC) - ZM6RP
 
               !--- Diffusive flux to single particle surface:
               !    (Elisabetta's thesis: fraction in equ. 2.26)
 
-              ZC2(JL,JK,JMOD)=(4.0_JPRB * RPI * ZDE2 * ZM6RP ) /                      &
-                &            ((4.0_JPRB * ZDE2) / (ZVELB * ZM6RP * CACCSO4(JMOD)) +   &
+              ZC2(JL,JK,JMOD)=(4.0_JPRB * RPI * ZDE2 * ZM6RP ) /&
+                &            ((4.0_JPRB * ZDE2) / (ZVELB * ZM6RP * CACCSO4(JMOD)) +&
                 &             (ZM6RP/(ZM6RP+ZF1))                              )
 
               !--- Total diffusive flux to all particles in the respective mode:
@@ -216,13 +215,13 @@ ZTSPHY=TSPHY
            !    => (   "    )*zfcond = mass of sulfate condensing on
            !                           the respective mode
 
-           PAERML(JL,JK,ISO4NS)=PAERML(JL,JK,ISO4NS)+ &
+           PAERML(JL,JK,ISO4NS)=PAERML(JL,JK,ISO4NS)+&
              &                  ZC2(JL,JK,ISO4NS)/ZCONDO(JL,JK)*ZFCOND
-           PAERML(JL,JK,ISO4KS)=PAERML(JL,JK,ISO4KS)+ &
+           PAERML(JL,JK,ISO4KS)=PAERML(JL,JK,ISO4KS)+&
              &                  ZC2(JL,JK,ISO4KS)/ZCONDO(JL,JK)*ZFCOND
-           PAERML(JL,JK,ISO4AS)=PAERML(JL,JK,ISO4AS)+ &
+           PAERML(JL,JK,ISO4AS)=PAERML(JL,JK,ISO4AS)+&
              &                  ZC2(JL,JK,ISO4AS)/ZCONDO(JL,JK)*ZFCOND
-           PAERML(JL,JK,ISO4CS)=PAERML(JL,JK,ISO4CS)+ &
+           PAERML(JL,JK,ISO4CS)=PAERML(JL,JK,ISO4CS)+&
              &                  ZC2(JL,JK,ISO4CS)/ZCONDO(JL,JK)*ZFCOND
 
            !--- Mass of sulphate condensing on the insoluble modes:

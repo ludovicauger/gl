@@ -60,10 +60,10 @@ SUBROUTINE GPHLUV(YDDIMV,KPROMA,KSTART,KPROF,PU,PV,PUVH)
 ! End Modifications
 !------------------------------------------------------------------
 
-USE YOMDIMV  , ONLY : TDIMV
-USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE INTDYN_MOD,ONLY : YYTHW
+USE YOMDIMV   , ONLY : TDIMV
+USE PARKIND1  , ONLY : JPIM, JPRB
+USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
+USE INTDYN_MOD, ONLY : YYTHW
 
 !     ------------------------------------------------------------------
 

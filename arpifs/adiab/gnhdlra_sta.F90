@@ -64,12 +64,12 @@ SUBROUTINE GNHDLRA_STA(&
 !---------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
-USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCST   , ONLY : RD, RA, RG 
-USE YOMDYNA  , ONLY : LRWSDLR
-USE PAR_RDLR , ONLY : JP_DIMR, JP_RSAF, JP_RSAH, JP_ASRF, JP_ASRH
-USE INTDYN_MOD,ONLY : YYTXYB
+USE PARKIND1     , ONLY : JPIM, JPRB
+USE YOMHOOK      , ONLY : LHOOK, DR_HOOK
+USE YOMCST       , ONLY : RD, RA, RG 
+USE YOMDYNA      , ONLY : LRWSDLR
+USE PAR_RDLR     , ONLY : JP_DIMR, JP_RSAF, JP_RSAH, JP_ASRF, JP_ASRH
+USE INTDYN_MOD   , ONLY : YYTXYB
 
 ! -----------------------------------------------------------------------------
 

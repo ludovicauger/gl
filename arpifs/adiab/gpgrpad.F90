@@ -103,12 +103,12 @@ SUBROUTINE GPGRPAD( &
 !      K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  , ONLY : JPIM     ,JPRB
+USE YOMHOOK   , ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : LNHDYN
-USE YOMCVER  , ONLY : LVERTFE
-USE INTDYN_MOD,ONLY : YYTXYB   ,YYTXYBT  ,YYTXYBDER,YYTXYBDERT
+USE YOMCT0    , ONLY : LNHDYN
+USE YOMCVER   , ONLY : LVERTFE
+USE INTDYN_MOD, ONLY : YYTXYB   ,YYTXYBT  ,YYTXYBDER,YYTXYBDERT
 
 !     ------------------------------------------------------------------
 

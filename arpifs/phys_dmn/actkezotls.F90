@@ -1,5 +1,5 @@
 !OPTIONS XOPT(NOEVAL)
-SUBROUTINE ACTKEZOTLS ( KIDIA,KFDIA,KLON,KLEV,&
+SUBROUTINE ACTKEZOTLS ( YDPHY0,KIDIA,KFDIA,KLON,KLEV,&
  !-----------------------------------------------------------------------
  ! - INPUT  2D .
  & PAPHI,PAPHIF,PR,PT,&
@@ -102,7 +102,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCST   , ONLY : RD       ,RV       ,&
  & RCPD     ,RCPV     ,RKAPPA
-USE YOMPHY0  , ONLY : YRPHY0
+USE YOMPHY0  , ONLY : TPHY0
 
 !-----------------------------------------------------------------------
 
@@ -112,6 +112,7 @@ USE YOMPHY0  , ONLY : YRPHY0
 
 IMPLICIT NONE
 
+TYPE(TPHY0)       ,INTENT(INOUT) :: YDPHY0
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
@@ -140,7 +141,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACTKEZOTLS',0,ZHOOK_HANDLE)
-ASSOCIATE(VKARMN=>YRPHY0%VKARMN, C3TKEFREE=>YRPHY0%C3TKEFREE)
+ASSOCIATE(VKARMN=>YDPHY0%VKARMN, C3TKEFREE=>YDPHY0%C3TKEFREE)
 !-----------------------------------------------------------------------
 
 !*

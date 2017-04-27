@@ -1,7 +1,6 @@
 MODULE YOMFPOP
 
 USE PARFPOS, ONLY : JPOSDOM
-
 IMPLICIT NONE
 
 SAVE
@@ -10,13 +9,9 @@ SAVE
 
 ! CFPFN : pfn for output files
 ! CFPCA : names of output frames
-! CFPFNBG : pfn for background files while bogussing
-! CFPCABG : names of background frames while bogussing
 
-CHARACTER :: CFPFN(JPOSDOM)*180
-CHARACTER :: CFPCA(JPOSDOM)*16
-CHARACTER :: CFPFNBG(JPOSDOM)*180
-CHARACTER :: CFPCABG(JPOSDOM)*16
+CHARACTER(LEN=180), ALLOCATABLE :: CFPFN(:)
+CHARACTER(LEN=16) :: CFPCA(JPOSDOM) ! not allocatable for now, because needed by IOserver (?)
 
 !     ------------------------------------------------------------------
 END MODULE YOMFPOP

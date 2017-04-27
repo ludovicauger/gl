@@ -49,14 +49,14 @@ SUBROUTINE CPANGM(YDDIM,KPROMA,KFLEV,KSTART,KEND,&
 !     ------------------------------------------------------------------
 
 USE YOMDIM   , ONLY : TDIM
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RPI
 USE YOMANGM  , ONLY : RXPS     ,RX3PS    ,RXUV     ,RX3UV    ,&
- & X1APNH   ,X2APNH   ,X3APNH   ,X1BPNH   ,X2BPNH   ,&
- & X3BPNH   ,X1APSH   ,X2APSH   ,X3APSH   ,X1BPSH   ,&
- & X2BPSH   ,X3BPSH   ,XSP  
+ &                    X1APNH   ,X2APNH   ,X3APNH   ,X1BPNH   ,X2BPNH   ,&
+ &                    X3BPNH   ,X1APSH   ,X2APSH   ,X3APSH   ,X1BPSH   ,&
+ &                    X2BPSH   ,X3BPSH   ,XSP  
 
 !     ------------------------------------------------------------------
 

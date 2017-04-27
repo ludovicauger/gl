@@ -1,5 +1,5 @@
 SUBROUTINE CULIGHT &
- & ( KIDIA ,  KFDIA,   KLON,    KLEV,  PGAW, PGELAT, &
+ & ( YDEPHY,YGFL,KIDIA ,  KFDIA,   KLON,    KLEV,  PGAW, PGELAT, &
  &   PAP,     PAPH  ,  PAPHI,   PAPHIF,  LDLAND,&
  &   PT    ,  PLU   ,  PMFU,    PCAPE, &
  &   PFPLCL,  PFPLCN,&
@@ -110,13 +110,15 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
                     & RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  ,&
                     & RTWAT_RTICE_R      ,RTWAT_RTICECU_R  
 USE YOMDYNCORE, ONLY : RPLRG
-USE YOEPHY    , ONLY : YREPHY
-USE YOM_YGFL , ONLY : YGFL
+USE YOEPHY    , ONLY : TEPHY
+USE YOM_YGFL , ONLY : TYPE_GFLD
 USE YOMLUN   , ONLY : NULOUT
 
 
 IMPLICIT NONE
 
+TYPE(TEPHY)       ,INTENT(INOUT) :: YDEPHY
+TYPE(TYPE_GFLD)   ,INTENT(INOUT) :: YGFL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
@@ -167,8 +169,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('CULIGHT',0,ZHOOK_HANDLE)
 
-ASSOCIATE(NLIMODE=>YREPHY%NLIMODE, NCHEM=>YGFL%NCHEM)
-
+ASSOCIATE(NLIMODE=>YDEPHY%NLIMODE, NCHEM=>YGFL%NCHEM)
 !----------------------------------------------------------------------
 !     0.           INITIALIZE CONSTANTS AND FIELDS
 !----------------------------------------------------------------------
@@ -262,8 +263,8 @@ DO JL=KIDIA,KFDIA
       IF ( NLIMODE <= 3 ) THEN
         ! Total convective cloud ice.
         DO JK=1,KLEV
-          PICE(JL) = PICE(JL) &
-           & + MAX(0.0_JPRB,PLU(JL,JK)*(1.0_JPRB-FOEALFCU(PT(JL,JK)))) &
+          PICE(JL) = PICE(JL)&
+           & + MAX(0.0_JPRB,PLU(JL,JK)*(1.0_JPRB-FOEALFCU(PT(JL,JK))))&
            & * (PAPH(JL,JK)-PAPH(JL,JK-1))*Z1G
         ENDDO
       ENDIF
@@ -293,8 +294,8 @@ DO JL=KIDIA,KFDIA
           ZPFROZEN = MAX(0.0_JPRB, PFPLCN(JL,JK))
           ZQGRAUP = ZBETA * ZPFROZEN / (ZRHO * 3.0_JPRB)
           ZQSNOW = (1.0_JPRB - ZBETA) * ZPFROZEN / (ZRHO * 0.5_JPRB)
-          ZCHARGE(JL) = ZCHARGE(JL) &
-           & + ZQGRAUP * ( MAX(0.0_JPRB, PLU(JL,JK)) + ZQSNOW ) &
+          ZCHARGE(JL) = ZCHARGE(JL)&
+           & + ZQGRAUP * ( MAX(0.0_JPRB, PLU(JL,JK)) + ZQSNOW )&
            & * (PAPH(JL,JK)-PAPH(JL,JK-1)) * Z1G
         ENDDO
 
@@ -310,7 +311,7 @@ DO JL=KIDIA,KFDIA
 
       IF ( NLIMODE == 1 ) THEN
         ! PL seems TechMemo code.
-        IF (PCDEPTH(JL) > 1.0_JPRB .AND. (PCTOPH(JL)-PCDEPTH(JL)) > 0.5_JPRB .AND. &
+        IF (PCDEPTH(JL) > 1.0_JPRB .AND. (PCTOPH(JL)-PCDEPTH(JL)) > 0.5_JPRB .AND.&
           & PWMFU(JL) > 0.0_JPRB) THEN
           IF (LDLAND(JL)) THEN
             PLIGH_TOT(JL)=3.1E-01_JPRB*PICE(JL)*PWMFU(JL)*PCDEPTH(JL)
@@ -321,7 +322,7 @@ DO JL=KIDIA,KFDIA
 
       ELSEIF ( NLIMODE == 2 ) THEN
         ! PL was commented out. 
-        IF (PCDEPTH(JL) > 1.0_JPRB .AND. (PCTOPH(JL)-PCDEPTH(JL)) > 0.7_JPRB .AND. &
+        IF (PCDEPTH(JL) > 1.0_JPRB .AND. (PCTOPH(JL)-PCDEPTH(JL)) > 0.7_JPRB .AND.&
           & PCTOPH(JL) > 5.0_JPRB .AND. PWMFU(JL) > 0.05_JPRB) THEN
           IF (LDLAND(JL)) THEN
             PLIGH_TOT(JL)=6.5E-01_JPRB*PICE(JL)*PWMFU(JL)*PCDEPTH(JL)
@@ -332,7 +333,7 @@ DO JL=KIDIA,KFDIA
 
       ELSEIF ( NLIMODE == 3 ) THEN
         ! PL version in code as is. 
-        IF (PCDEPTH(JL) > 1.0_JPRB .AND. (PCTOPH(JL)-PCDEPTH(JL)) > 0.7_JPRB .AND. &
+        IF (PCDEPTH(JL) > 1.0_JPRB .AND. (PCTOPH(JL)-PCDEPTH(JL)) > 0.7_JPRB .AND.&
           & PCTOPH(JL) > 5.0_JPRB .AND. PWMFU(JL) > 0.05_JPRB) THEN
           IF (LDLAND(JL)) THEN
             PLIGH_TOT(JL)=4.5E-03_JPRB*(PICE(JL)*PCDEPTH(JL))**2.0_JPRB*PWMFU(JL)**0.5_JPRB
@@ -364,7 +365,7 @@ DO JL=KIDIA,KFDIA
 
       ELSEIF ( NLIMODE == 6 ) THEN
         ! New lightning parameterization (Ph. Lopez, 2015; flash density in flashes/km2/day).
-        IF (ZCDEPTH(JL) > 4.0_JPRB .AND. PCAPE(JL) > 175._JPRB .AND. ZCBASEH(JL) > 0.1_JPRB .AND. &
+        IF (ZCDEPTH(JL) > 4.0_JPRB .AND. PCAPE(JL) > 175._JPRB .AND. ZCBASEH(JL) > 0.1_JPRB .AND.&
           & KCTOP(JL) < IFREEZ15 .AND. PCDEPTH(JL) > 1.0_JPRB) THEN
           PLIGH_TOT(JL) = 32.4021_JPRB * ZCHARGE(JL) * SQRT(PCAPE(JL)) * MIN(ZCBASEH(JL),ZHBMAX)**2
         ENDIF
@@ -373,7 +374,7 @@ DO JL=KIDIA,KFDIA
         ! Grewe et al. (2001). 
         ! Flash rate in flashes/min  -> convert to flashes/(day*km2).
         IF (PWMFU(JL) > 0.0_JPRB) THEN
-          PLIGH_TOT(JL)= 1.54E-5_JPRB * (PWMFU(JL) * SQRT(PCTOPH(JL) * 1000.0_JPRB))**4.9_JPRB &
+          PLIGH_TOT(JL)= 1.54E-5_JPRB * (PWMFU(JL) * SQRT(PCTOPH(JL) * 1000.0_JPRB))**4.9_JPRB&
                      & * (1440.0_JPRB / ZAREA(JL)) 
         ENDIF
 
@@ -382,10 +383,10 @@ DO JL=KIDIA,KFDIA
         ! Note: This parameterization actually computes cloud-to-ground lightning.
         IF ( ZPREC_CV(JL) > 7.0_JPRB ) THEN
           IF (LDLAND(JL)) THEN
-            PLIGH_CTG(JL) = 3.75E-2_JPRB - 4.76E-2_JPRB * ZPREC_CV(JL) + 5.41E-3_JPRB * ZPREC_CV(JL)**2 &
+            PLIGH_CTG(JL) = 3.75E-2_JPRB - 4.76E-2_JPRB * ZPREC_CV(JL) + 5.41E-3_JPRB * ZPREC_CV(JL)**2&
                         & + 3.21E-4_JPRB * ZPREC_CV(JL)**3 - 2.93E-6_JPRB * ZPREC_CV(JL)**4 
           ELSE
-            PLIGH_CTG(JL) = 5.23E-2_JPRB - 4.80E-2_JPRB * ZPREC_CV(JL) + 5.45E-3_JPRB * ZPREC_CV(JL)**2 &
+            PLIGH_CTG(JL) = 5.23E-2_JPRB - 4.80E-2_JPRB * ZPREC_CV(JL) + 5.45E-3_JPRB * ZPREC_CV(JL)**2&
                         & + 3.68E-5_JPRB * ZPREC_CV(JL)**3 - 2.42E-7_JPRB * ZPREC_CV(JL)**4 
           ENDIF
           PLIGH_CTG(JL) = MAX(PLIGH_CTG(JL),0.0_JPRB)
@@ -394,11 +395,11 @@ DO JL=KIDIA,KFDIA
           ! Convert to total lightning using Price and Rind (1994).
           ZCOLDDPT = MAX(PCDEPTH(JL),5.5_JPRB)
           IF ( ZCOLDDPT < 14.0_JPRB ) THEN
-            ZPCTG = 1.0_JPRB / &
-             &   (0.021_JPRB*(ZCOLDDPT**4) & 
-             &  - 0.648_JPRB*(ZCOLDDPT**3) &
-             &  + 7.49_JPRB *(ZCOLDDPT**2) &
-             &  - 36.54_JPRB*ZCOLDDPT &
+            ZPCTG = 1.0_JPRB /&
+             &   (0.021_JPRB*(ZCOLDDPT**4)&
+             &   - 0.648_JPRB*(ZCOLDDPT**3)&
+             &   + 7.49_JPRB *(ZCOLDDPT**2)&
+             &   - 36.54_JPRB*ZCOLDDPT&
              &  + 64.09_JPRB)
             ZPCTG = MAX(ZPCTG,0.0_JPRB)
           ELSE
@@ -415,11 +416,11 @@ DO JL=KIDIA,KFDIA
 
       IF ( NLIMODE /= 8 ) THEN
         IF ( PCDEPTH(JL) > 5.5_JPRB .AND. PCDEPTH(JL) < 14.0_JPRB ) THEN
-          ZPCTG = 1.0_JPRB / &
-             &   (0.021_JPRB*(PCDEPTH(JL)**4.0_JPRB) & 
-             &  - 0.648_JPRB*(PCDEPTH(JL)**3.0_JPRB) &
-             &  + 7.49_JPRB*(PCDEPTH(JL)**2.0_JPRB) &
-             &  - 36.54_JPRB*PCDEPTH(JL) &
+          ZPCTG = 1.0_JPRB /&
+             &   (0.021_JPRB*(PCDEPTH(JL)**4.0_JPRB)&
+             &   - 0.648_JPRB*(PCDEPTH(JL)**3.0_JPRB)&
+             &   + 7.49_JPRB*(PCDEPTH(JL)**2.0_JPRB)&
+             &   - 36.54_JPRB*PCDEPTH(JL)&
              &  + 64.09_JPRB)
           PLIGH_CTG(JL) = ZPCTG * PLIGH_TOT(JL)
         ELSE

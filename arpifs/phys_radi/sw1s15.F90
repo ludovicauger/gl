@@ -55,8 +55,8 @@ SUBROUTINE SW1S15 ( KIDIA, KFDIA, KLON, KLEV , KAER , KNU,&
 !        2011-06: M. Jerczynski - some cleaning to meet norms
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
 
 USE YOMSW15  , ONLY : RRAY15   ,RSUN15
 

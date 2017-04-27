@@ -1,4 +1,4 @@
-SUBROUTINE FORECAST_DAYS_CALC
+SUBROUTINE FORECAST_DAYS_CALC(YDRIP)
 !****-------------------------------------------------------------------
 !**** *FORECAST_DAYS_CALC* - Print out instantaneous forecast days per day
 !****-------------------------------------------------------------------
@@ -18,7 +18,7 @@ SUBROUTINE FORECAST_DAYS_CALC
 USE PARKIND1 , ONLY : JPRD, JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT3   , ONLY : NSTEP
-USE YOMRIP   , ONLY : YRRIP
+USE YOMRIP   , ONLY : TRIP
 USE YOMMP0   , ONLY : MYPROC
 USE YOMLUN   , ONLY : NULOUT
 
@@ -26,6 +26,7 @@ USE YOMLUN   , ONLY : NULOUT
 
 IMPLICIT NONE
 
+TYPE(TRIP),INTENT(INOUT):: YDRIP
 REAL(KIND=JPRD) :: ZCLOCK,ZCLOCK_DIFF,ZFDPD,ZFDPD_MEAN
 INTEGER(KIND=JPIM) :: ISTEP_DIFF
 REAL(KIND=JPRD),SAVE :: ZCLOCK_RAD
@@ -42,7 +43,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('FORECAST_DAYS_CALC',0,ZHOOK_HANDLE)
-ASSOCIATE(TSTEP=>YRRIP%TSTEP)
+ASSOCIATE(TSTEP=>YDRIP%TSTEP)
 !------------------------------------------------------------------------------
 
 IF( MYPROC==1 .AND. NSTEP > 1 )THEN

@@ -46,9 +46,9 @@ SUBROUTINE WRGP_SURF(YDGEOMETRY,PBUF,PGPG,KYPROC,KCOUNTW)
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
-USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMMP0   , ONLY : MYPROC, L_GATHERV_WRGP
+USE PARKIND1     , ONLY : JPIM, JPRB
+USE YOMHOOK      , ONLY : LHOOK, DR_HOOK
+USE YOMMP0       , ONLY : MYPROC, L_GATHERV_WRGP
 
 !     ------------------------------------------------------------------
 

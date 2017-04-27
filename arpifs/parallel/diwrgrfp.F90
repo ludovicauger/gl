@@ -63,9 +63,9 @@ SUBROUTINE DIWRGRFP(KTAGDISTGP,KNFG,KDIMGP,KGPL,KGPLX,KNFL, &
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     -------------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMMP0   , ONLY : MYPROC, NPRCIDS, NPROC
+USE PARKIND1  , ONLY : JPIM, JPRB
+USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
+USE YOMMP0    , ONLY : MYPROC, NPRCIDS, NPROC
 USE MPL_MODULE, ONLY : MPL_SEND, MPL_RECV, MPL_WAIT, JP_NON_BLOCKING_STANDARD
 
 !     -------------------------------------------------------------------------

@@ -1,4 +1,4 @@
-SUBROUTINE MONIO_T (K___TS, KN1___, KNFR___, KN___TS, KN___TSMIN, KSTART, LDCOND)
+SUBROUTINE MONIO_T(YDRIP,K___TS,KN1___,KNFR___,KN___TS,KN___TSMIN,KSTART,LDCOND)
 
 !   Purpose:
 !   --------
@@ -14,13 +14,14 @@ SUBROUTINE MONIO_T (K___TS, KN1___, KNFR___, KN___TS, KN___TSMIN, KSTART, LDCOND
 !--------------------------------------------------------------------------------
 
 USE PARKIND1, ONLY : JPRB, JPIM
-USE YOMHOOK, ONLY : LHOOK, DR_HOOK
-USE YOMRIP, ONLY : YRRIP
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+USE YOMRIP  , ONLY : TRIP
 
 !--------------------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TRIP)         , INTENT (IN)           :: YDRIP
 INTEGER (KIND=JPIM), INTENT (INOUT)        :: K___TS (0:)      !  KPOSTS
 INTEGER (KIND=JPIM), INTENT (IN)           :: KN1___           !  N1POS
 INTEGER (KIND=JPIM), INTENT (IN)           :: KNFR___          !  NFRPOS
@@ -44,7 +45,7 @@ REAL (KIND=JPRB) :: ZHOOK_HANDLE
 
 !--------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MONIO_T',0,ZHOOK_HANDLE)
-ASSOCIATE(NSTART=>YRRIP%NSTART, NSTOP=>YRRIP%NSTOP, TSTEP=>YRRIP%TSTEP)
+ASSOCIATE(NSTART=>YDRIP%NSTART, NSTOP=>YDRIP%NSTOP, TSTEP=>YDRIP%TSTEP)
 !--------------------------------------------------------------------------------
 
 ISTART = NSTART

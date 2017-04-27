@@ -47,6 +47,7 @@ class ErrorCovariance3D : private boost::noncopyable,
   boost::scoped_ptr<const GeometryIFS> geom_;
   const VariablesIFS ctrlvars_;
   util::DateTime time_;
+  eckit::Configuration config_;
 };
 
 }  // namespace ifs

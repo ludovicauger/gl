@@ -1,4 +1,4 @@
-SUBROUTINE SLCOMM(YDSL,KFIXFLD,KFLDSLB,LDINC,KTYP,PB1A,LDSLCOMM,LDSWITCH)  
+SUBROUTINE SLCOMM(YDSL,KFIXFLD,KFLDSLB,LDINC,KTYP,PB1A,LDSLCOMM,LDSWITCH,LD_TLEVOL)
 
 !****-------------------------------------------------------------------
 !**** *SLCOMM* - Interpolation buffer communication
@@ -26,6 +26,7 @@ SUBROUTINE SLCOMM(YDSL,KFIXFLD,KFLDSLB,LDINC,KTYP,PB1A,LDSLCOMM,LDSWITCH)
 !                           KFIXFLD(2)=index into interpolation buffer for the
 !                                      last level of the last fixed field
 !          LDINC          - increment flag for interpolation buffer
+!          LD_TLEVOL      - switch for tl evolution of perturbation run
 !          KTYP           - type of communication.
 !                           0 = cf. old CY35 version of SLCOMM
 !                           1 = cf. old CY35 version of SLCOMM1
@@ -89,23 +90,22 @@ SUBROUTINE SLCOMM(YDSL,KFIXFLD,KFLDSLB,LDINC,KTYP,PB1A,LDSLCOMM,LDSWITCH)
 !      R. El Khatib 08-Jun-2016 Optimize : use automatic arrays and overlap send/recv with pack/unpack
 !     ------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE PARKIND1     , ONLY : JPIM, JPRB
+USE YOMHOOK      , ONLY : LHOOK, DR_HOOK
 USE YOMLUN_IFSAUX, ONLY : NULOUT
-USE MPL_MODULE, ONLY : MPL_SEND, MPL_RECV, MPL_WAIT, MPL_BARRIER, &
- & JP_NON_BLOCKING_STANDARD, MPL_WAITANY
+USE MPL_MODULE   , ONLY : MPL_SEND, MPL_RECV, MPL_WAIT, MPL_BARRIER, &
+ &                        JP_NON_BLOCKING_STANDARD, MPL_WAITANY
 ! arp/ifs dependencies to be solved later.
-USE YOMMP0   , ONLY : NPRCIDS, LSYNC_SLCOM
-USE YOMTAG   , ONLY : MTAGSLAG
-USE YOMVAR   , ONLY : NSIM4D, LSLADREP
-USE EINT_MOD , ONLY : SL_STRUCT
-USE YOEPHLI  , ONLY : YREPHLI
+USE YOMMP0       , ONLY : NPRCIDS, LSYNC_SLCOM
+USE YOMTAG       , ONLY : MTAGSLAG
+USE YOMVAR       , ONLY : NSIM4D, LSLADREP
+USE EINT_MOD     , ONLY : SL_STRUCT
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(SL_STRUCT),   INTENT(IN)    :: YDSL
+TYPE(SL_STRUCT)   ,INTENT(IN)    :: YDSL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDSLB 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFIXFLD(2)
 LOGICAL           ,INTENT(IN)    :: LDINC 
@@ -113,6 +113,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KTYP
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1A(YDSL%NASLB1,KFLDSLB) 
 LOGICAL,OPTIONAL  ,INTENT(IN)    :: LDSLCOMM(YDSL%NSLPROCS)
 LOGICAL,OPTIONAL  ,INTENT(IN)    :: LDSWITCH
+LOGICAL,OPTIONAL  ,INTENT(IN)    :: LD_TLEVOL
 
 !     ------------------------------------------------------------------
 
@@ -128,6 +129,8 @@ LOGICAL            :: LLSLCOMM(YDSL%NSLPROCS)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "abor1.intfb.h"
+
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SLCOMM',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
@@ -135,7 +138,10 @@ IF (LHOOK) CALL DR_HOOK('SLCOMM',0,ZHOOK_HANDLE)
 !     1/ Preliminary calculations.
 
 IF(PRESENT(LDSLCOMM))THEN
-  IF((NSIM4D > 0).AND.(.NOT. YREPHLI%LTLEVOL)) THEN
+  IF (.NOT. PRESENT(LD_TLEVOL) ) THEN
+    CALL ABOR1('Calling SLCOMM with LDSLCOMM and no LD_TLEVOL is not allowed')
+  ENDIF
+  IF((NSIM4D > 0).AND.(.NOT. LD_TLEVOL)) THEN
     LLSLCOMM(:)=LDSLCOMM(:)
   ELSE
     LLSLCOMM(:)=.TRUE.
@@ -261,8 +267,8 @@ DO J=1,YDSL%NSLPROCS
     ENDIF
     ILEN=IRECVTOT(J)*INUMFIELDS
     CALL MPL_RECV(ZRECVBUF(IRECV_POS(J):IRECV_POS(J)+ILEN),&
-     & KSOURCE=NPRCIDS(ISENDPROC), &
-     & KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=IREQ_RCV(IRRCV), &
+     & KSOURCE=NPRCIDS(ISENDPROC),&
+     & KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=IREQ_RCV(IRRCV),&
      & KTAG=ITAG,CDSTRING='SLCOMM:SLCOMM_INT RECV' )  
   ENDIF
 ENDDO
@@ -308,7 +314,7 @@ DO J=1,YDSL%NSLPROCS
     IRSND=IRSND+1
     CALL MPL_SEND(ZSENDBUF(ISEND_POS(J):ISEND_POS(J)+IJPOS(J)),&
      & KDEST=ISEND(J),&
-     & KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=IREQ_SND(IRSND), &
+     & KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=IREQ_SND(IRSND),&
      & KTAG=ITAG,CDSTRING='SLCOMM:SLCOMM_INT SEND' )
   ENDIF
 ENDDO

@@ -1,4 +1,4 @@
-SUBROUTINE VDFEIS (KIDIA   , KFDIA   , KLON    , KLEV   , LDCLCOMP,&
+SUBROUTINE VDFEIS (YDECUMF,KIDIA   , KFDIA   , KLON    , KLEV   , LDCLCOMP,&
                    & PT    , PQ      , PAP     , PGEO   , PLCL,   PEIS)
 
 !     ------------------------------------------------------------------
@@ -28,12 +28,13 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,R4IES    ,&
                      &R5LES    ,R5IES    ,RVTMP2   ,R5ALVCP  ,R5ALSCP  ,&
                      &RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  ,&
                      &RTWAT_RTICE_R      ,RTWAT_RTICECU_R
-USE YOECUMF  , ONLY : YRECUMF
+USE YOECUMF  , ONLY : TECUMF
 
 IMPLICIT NONE
 
 !*         0.1    GLOBAL VARIABLES
 
+TYPE(TECUMF)      ,INTENT(INOUT) :: YDECUMF
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
@@ -56,8 +57,7 @@ REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 #include "fcttre.func.h"
 
 IF (LHOOK) CALL DR_HOOK('VDFEIS',0,ZHOOK_HANDLE)
-ASSOCIATE(NJKT4=>YRECUMF%NJKT4, NJKT6=>YRECUMF%NJKT6)
-
+ASSOCIATE(NJKT4=>YDECUMF%NJKT4, NJKT6=>YDECUMF%NJKT6)
 ! optimization
 ZRG    = 1.0_JPRB/RG
 ZRDOCP = RD/RCPD
@@ -82,7 +82,7 @@ ENDIF
 !*    Estimated Inversion Strength (EIS) criteria from Wood & Bretherton (2006)
 
 DO JL=KIDIA,KFDIA
-    ZSTABIL(JL)    = PT(JL,NJKT6) * ( 1.0E5_JPRB/PAP(JL,NJKT6) ) ** ZRDOCP &
+    ZSTABIL(JL)    = PT(JL,NJKT6) * ( 1.0E5_JPRB/PAP(JL,NJKT6) ) ** ZRDOCP&
              & - PT(JL,KLEV)  * ( 1.0E5_JPRB/PAP(JL,KLEV) )  ** ZRDOCP  
     ZT850      = 0.5 *( PT(JL,KLEV) + PT(JL,NJKT6) )
     JK         = NJKT4
@@ -91,7 +91,7 @@ DO JL=KIDIA,KFDIA
     ZQS = MIN(0.5_JPRB,ZQS)
     ZQS = ZQS/(1.0_JPRB-RETV*ZQS)
 
-    ZGAMMA850  = RG/RCPD* (1 - ( 1 + RLVTT   *ZQS / (     RD*ZT850   ) ) &
+    ZGAMMA850  = RG/RCPD* (1 - ( 1 + RLVTT   *ZQS / (     RD*ZT850   ) )&
                            & / ( 1 + RLVTT**2*ZQS / (RCPD*RV*ZT850**2) ) )
     PEIS(JL)   = ZSTABIL(JL) - ZGAMMA850 * ( PGEO(JL,NJKT6)*ZRG - ZLCL(JL) )
       

@@ -1,4 +1,4 @@
-SUBROUTINE GPRH_2D(LDWMORH,KHORIZ,KPROMA,KSTART,KPROF,KFLEV,&
+SUBROUTINE GPRH_2D(YDPHY,LDWMORH,KHORIZ,KPROMA,KSTART,KPROF,KFLEV,&
  & PRHMAX,PRHMIN,PQ,PT,PRESF,PES,PRH)  
 
 !**** *GPRH_2D* - COMPUTES ES AND RH FROM T AND Q
@@ -56,20 +56,21 @@ SUBROUTINE GPRH_2D(LDWMORH,KHORIZ,KPROMA,KSTART,KPROF,KFLEV,&
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,&
- & RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
- & RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
- & RALPD    ,RBETD    ,RGAMD  
-USE YOMPHY   , ONLY : YRPHY
+ &                    RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
+ &                    RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
+ &                    RALPD    ,RBETD    ,RGAMD  
+USE YOMPHY   , ONLY : TPHY
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
- & R4IES    ,R5LES    ,R5IES    ,R5ALVCP ,R5ALSCP  ,&
- & RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE   ,RTICECU,&
- & RTWAT_RTICE_R      ,RTWAT_RTICECU_R  
+ &                    R4IES    ,R5LES    ,R5IES    ,R5ALVCP ,R5ALSCP  ,&
+ &                    RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE   ,RTICECU,&
+ &                    RTWAT_RTICE_R      ,RTWAT_RTICECU_R  
 USE YOMCT0   , ONLY : LECMWF
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TPHY)        ,INTENT(IN)    :: YDPHY
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 LOGICAL           ,INTENT(IN)    :: LDWMORH 
@@ -99,8 +100,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GPRH_2D',0,ZHOOK_HANDLE)
-ASSOCIATE(LNEIGE=>YRPHY%LNEIGE)
-
+ASSOCIATE(LNEIGE=>YDPHY%LNEIGE)
 !     ------------------------------------------------------------------
 
 !*       1.    COMPUTES ES AND RH.

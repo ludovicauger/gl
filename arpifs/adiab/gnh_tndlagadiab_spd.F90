@@ -76,11 +76,11 @@ SUBROUTINE GNH_TNDLAGADIAB_SPD(&
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
-USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : LSLAG
-USE YOMCVER  , ONLY : LVERTFE 
-USE YOMDYNA  , ONLY : LRWSDLR, RC_PD1, NPDVAR
+USE PARKIND1     , ONLY : JPIM, JPRB
+USE YOMHOOK      , ONLY : LHOOK, DR_HOOK
+USE YOMCT0       , ONLY : LSLAG
+USE YOMCVER      , ONLY : LVERTFE 
+USE YOMDYNA      , ONLY : LRWSDLR, RC_PD1, NPDVAR
 
 !     ------------------------------------------------------------------
 

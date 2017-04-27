@@ -49,10 +49,10 @@ SUBROUTINE GPHLUVAD(YDDIMV,KPROMA,KSTART,KPROF,PU5,PV5,PWW5,PU,PV,PUVH)
 ! End Modifications
 !------------------------------------------------------------------
 
-USE YOMDIMV  , ONLY : TDIMV
-USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE INTDYN_MOD,ONLY : YYTHW
+USE YOMDIMV   , ONLY : TDIMV
+USE PARKIND1  , ONLY : JPIM, JPRB
+USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
+USE INTDYN_MOD, ONLY : YYTHW
 
 !     ------------------------------------------------------------------
 

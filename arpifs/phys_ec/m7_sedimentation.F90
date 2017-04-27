@@ -1,5 +1,5 @@
 SUBROUTINE M7_SEDIMENTATION &
-  &( KIDIA   , KFDIA , KLON, KLEV, & ! ECMWF indices
+  &( YGFL,KIDIA   , KFDIA , KLON, KLEV, & ! ECMWF indices
   &  PXTM1   , PXTTE ,             & !   "   tracers
   &  PTP1    ,                     & !   "   temperature
   &  PQP1    ,                     & !   "   humidity
@@ -71,12 +71,13 @@ USE YO_AERO_M7,ONLY : NTRAC, NMOD, NMODE, &
   &                   SIGMA, SIGMALN,     &
   &                   CMEDR2MMEDR, CPHAS, &
   &                   LSEDI
-USE YOM_YGFL , ONLY : YGFL
+USE YOM_YGFL , ONLY : TYPE_GFLD
  
   IMPLICIT NONE
 
 !--- Arguments:
   
+TYPE(TYPE_GFLD)   ,INTENT(INOUT) :: YGFL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA, KFDIA, KLON, KLEV
 REAL(KIND=JPRB),INTENT(IN) :: PTP1(KLON ,KLEV)        , PQP1(KLON ,KLEV)      ,&
   &                           PAPP1(KLON ,KLEV)       , PAPHP1(KLON ,KLEV+1)  ,&
@@ -115,7 +116,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('M7_SEDIMENTATION',0,ZHOOK_HANDLE)
 ASSOCIATE(NACTAERO=>YGFL%NACTAERO)
-
   !--- 0) Initialisations:
 
   !--- Calculate tracer mixing ratios at t=t+1:
@@ -216,14 +216,14 @@ ASSOCIATE(NACTAERO=>YGFL%NACTAERO)
 
            !--- Stokes-velocity (S&P, Equation 8.42):
 
-           ZVT(KIDIA:KFDIA,:)=2._JPRB/9._JPRB*(PDENSAER(KIDIA:KFDIA,:,IMOD)-ZDENSAIR(KIDIA:KFDIA,:)) * &
+           ZVT(KIDIA:KFDIA,:)=2._JPRB/9._JPRB*(PDENSAER(KIDIA:KFDIA,:,IMOD)-ZDENSAIR(KIDIA:KFDIA,:)) *&
              &                RG/ZVIS(KIDIA:KFDIA,:)*(ZMD(KIDIA:KFDIA,:)/2._JPRB)**2._JPRB
 
            !--- With cunnigham slip- flow correction (S&P, Equation 8.34):
 
-           ZVT(KIDIA:KFDIA,:) = ZVT(KIDIA:KFDIA,:) * ZSLINNFAC       *                        &
-             &                  (1._JPRB+ 1.257_JPRB*ZLAIR(KIDIA:KFDIA,:)/ZMD(KIDIA:KFDIA,:)*2._JPRB +  &
-             &                  0.4_JPRB*ZLAIR(KIDIA:KFDIA,:)/ZMD(KIDIA:KFDIA,:)*2._JPRB *        &
+           ZVT(KIDIA:KFDIA,:) = ZVT(KIDIA:KFDIA,:) * ZSLINNFAC       *&
+             &                  (1._JPRB+ 1.257_JPRB*ZLAIR(KIDIA:KFDIA,:)/ZMD(KIDIA:KFDIA,:)*2._JPRB +&
+             &                  0.4_JPRB*ZLAIR(KIDIA:KFDIA,:)/ZMD(KIDIA:KFDIA,:)*2._JPRB *&
              &                  EXP(-1.1_JPRB/(ZLAIR(KIDIA:KFDIA,:)/ZMD(KIDIA:KFDIA,:)*2._JPRB)) )
 
            !--- Calculate sedimentation in terms of mixing ratio tendencies:
@@ -240,7 +240,7 @@ ASSOCIATE(NACTAERO=>YGFL%NACTAERO)
 
            !--- Loss in terms of mixing ratio tendency:
            
-           ZSEDTEND(KIDIA:KFDIA,:)=MAX(0._JPRB,MIN(ZXTP1(KIDIA:KFDIA,:,JT)/PTSPHY, ZXTP1(KIDIA:KFDIA,:,JT) * &
+           ZSEDTEND(KIDIA:KFDIA,:)=MAX(0._JPRB,MIN(ZXTP1(KIDIA:KFDIA,:,JT)/PTSPHY, ZXTP1(KIDIA:KFDIA,:,JT) *&
              &                                   ZVT(KIDIA:KFDIA,:)/ZDZ(KIDIA:KFDIA,:) ))
 
            !--- Apply loss throughout the column of mixing ratio tendencies:
@@ -263,7 +263,7 @@ ASSOCIATE(NACTAERO=>YGFL%NACTAERO)
         !--- Re-convert sedimentation flux and add it to the mixing ratio tendency
         !    of the box below (conversion with zdpg of the box below): 
         
-        PXTTE(KIDIA:KFDIA,2:KLEV,JT) = PXTTE(KIDIA:KFDIA,2:KLEV,JT) &
+        PXTTE(KIDIA:KFDIA,2:KLEV,JT) = PXTTE(KIDIA:KFDIA,2:KLEV,JT)&
           & + (ZSEDFLUX(KIDIA:KFDIA,1:(KLEV-1))/ZDPG(KIDIA:KFDIA,2:KLEV))
 
         !--- Store sedimentation in [kg/m2] for diagnostics:

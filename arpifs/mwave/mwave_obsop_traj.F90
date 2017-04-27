@@ -370,7 +370,7 @@ DO I = 1, KOBS
         DO ICH = 1, INCHAN
            ! Estimated obs error  
            YD_MWAVE_RAD (I) % OERR (ICH) = MWAVE_ERROR_MODEL ( &
-                                         & ZMCPROX, JSAT, ICH, YD_MWAVE_RAD (I) % ZENITH (1), LDOBS = .TRUE., LDLAND = .TRUE.)         
+                                         & ZMCPROX, JSAT, ICH, YD_MWAVE_RAD (I) % ZENITH (1), LDOBS = .TRUE., LDLAND = .TRUE.)  
         ENDDO
 
       ENDIF !lscreen

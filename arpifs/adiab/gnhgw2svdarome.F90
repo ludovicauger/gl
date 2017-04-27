@@ -50,11 +50,11 @@ SUBROUTINE GNHGW2SVDAROME(&
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
-USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCST   , ONLY : RD
-USE YOMDYNA  , ONLY : NVDVAR 
-USE YOMCVER  , ONLY : LVERTFE, LVFE_GWMPA
+USE PARKIND1     , ONLY : JPIM, JPRB
+USE YOMHOOK      , ONLY : LHOOK, DR_HOOK
+USE YOMCST       , ONLY : RD
+USE YOMDYNA      , ONLY : NVDVAR 
+USE YOMCVER      , ONLY : LVERTFE, LVFE_GWMPA
 
 !     ------------------------------------------------------------------
 

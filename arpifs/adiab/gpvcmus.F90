@@ -138,8 +138,8 @@ SUBROUTINE GPVCMUS(YDEGEO, KPROMA,KD,KF,KFLEV,&
 !        K. Yessad (Jan 2011): merge GPVCMUS and GPGRVCMUS.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
 
 USE YEMGEO   , ONLY : TEGEO
 USE YOMCST   , ONLY : RA       ,RG       ,ROMEGA
