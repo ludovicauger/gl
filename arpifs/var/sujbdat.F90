@@ -111,7 +111,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sujbcovsignal.intfb.h"
 #include "sujbcovnoise.intfb.h"
 #include "fltbgcalc.intfb.h"
-#include "suprecov.intfb.h"
 
 !     -----------------------------------------------------------------
 

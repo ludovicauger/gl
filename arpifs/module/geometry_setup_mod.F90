@@ -52,7 +52,6 @@ TYPE(TYPE_IOSTREAM) :: YL_IOSTREAM
 TYPE(TYPE_IOREQUEST) :: YL_IOREQUEST
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "suarg.intfb.h"
 #include "sugeometry.intfb.h"
 #include "suorog.intfb.h"
 #include "abor1.intfb.h"
