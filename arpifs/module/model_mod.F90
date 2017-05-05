@@ -31,7 +31,6 @@ USE MODEL_PHYSICS_STOCHAST_MOD    , ONLY : MODEL_PHYSICS_STOCHAST_TYPE
 USE MODEL_PHYSICS_MF_MOD          , ONLY : MODEL_PHYSICS_MF_TYPE
 USE MODEL_CHEM_MOD                , ONLY : MODEL_CHEM_TYPE
 USE MODEL_DIAGNOSTICS_MOD         , ONLY : MODEL_DIAGNOSTICS_TYPE
-USE YEMDYN                        , ONLY : TEDYN
 
 IMPLICIT NONE
 PRIVATE
@@ -156,6 +155,7 @@ YRDPHY            => SELF%YRML_PHY_G%YRDPHY
 !!YRSLPHY           => SELF%YRML_PHY_G%YRSLPHY
 !!YGFL              => SELF%YRML_GCONF%YGFL
 YRDYN             => SELF%YRML_DYN%YRDYN
+YREDYN            => SELF%YRML_DYN%YREDYN  
 !!YRRIP             => SELF%YRML_GCONF%YRRIP
 !!YRERIP            => SELF%YRML_PHY_RAD%YRERIP
 !!YROZO             => SELF%YRML_CHEM%YROZO
@@ -238,7 +238,6 @@ YRTRC             => SELF%YRML_PHY_RAD%YRTRC
 GPHIST            => SELF%YRML_PHY_SLIN%GPHIST
 YRSPNG            => SELF%YRML_DYN%YRSPNG
 ! ALADIN modules and structures 
-YREDYN            => SELF%YREDYN  !! this one has been left straight in the MODEL for the moment
 !YREGEO            => SELF%YREGEO
 !YREGSL            => SELF%YREGSL
 !YREMP             => SELF%YREMP
@@ -316,6 +315,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "allocate_empty_trajectory.intfb.h"
 #include "ddhoff.intfb.h"
 #include "posnam.intfb.h"
+! #include "slcset.intfb.h"
 #include "su0phy.intfb.h"
 #include "suallo.intfb.h"
 !!#include "sucfu.intfb.h"
@@ -337,6 +337,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "susc2b.intfb.h"
 #include "suspvariables.intfb.h"
 #include "suvareps.intfb.h"
+! #include "suxfu.intfb.h"
 #include "suspsdt.intfb.h"
 #include "get_spp_conf.intfb.h"
 #include "ini_spp.intfb.h"

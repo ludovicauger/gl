@@ -1,11 +1,11 @@
-SUBROUTINE CLOUD ( YDEPHLI,YDECLD,KIDIA  , KFDIA , KLON   , KLEV,&
+SUBROUTINE CCLOUD ( YDEPHLI,YDECLD,KIDIA  , KFDIA , KLON   , KLEV,&
  & KBASECM, KTOPCM,&
  & PAPM1  , PARPRCM,&
  & PQM1   , PQS   , PTM1   , PVERVEL,&
  & PCC    , PCH   , PCL    , PCM,&
  & PCLC   , PCT   , PQIWP  , PQLWP )  
 
-!**** *CLOUD*  - COMPUTES CLOUD COVER AND LIQUID WATER PATH
+!**** *CCLOUD*  - COMPUTES CLOUD COVER AND LIQUID WATER PATH
 
 !     PURPOSE.
 !     --------
@@ -106,6 +106,7 @@ SUBROUTINE CLOUD ( YDEPHLI,YDECLD,KIDIA  , KFDIA , KLON   , KLEV,&
 !      2002-05-10 : - different computation of RHcrit    |
 !                   - modified ZOELFA for TL/AD versions |-> M. Janiskova  
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      A.Mary     2017/05/03 rename CLOUD into CCLOUD to avoid conflict in radiation_interface
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -171,7 +172,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*         1.     SET-UP INPUT QUANTITIES
 !                 -----------------------
 
-IF (LHOOK) CALL DR_HOOK('CLOUD',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('CCLOUD',0,ZHOOK_HANDLE)
 ASSOCIATE(CETA=>YDECLD%CETA, LOMEGA=>YDECLD%LOMEGA, RANVA=>YDECLD%RANVA, &
  & RANVB=>YDECLD%RANVB, RANVH=>YDECLD%RANVH, RCCA=>YDECLD%RCCA, &
  & RCCB=>YDECLD%RCCB, RCCC=>YDECLD%RCCC, RCFCT=>YDECLD%RCFCT, &
@@ -467,5 +468,5 @@ ENDDO
 !     ------------------------------------------------------------------
 
 END ASSOCIATE
-IF (LHOOK) CALL DR_HOOK('CLOUD',1,ZHOOK_HANDLE)
-END SUBROUTINE CLOUD
+IF (LHOOK) CALL DR_HOOK('CCLOUD',1,ZHOOK_HANDLE)
+END SUBROUTINE CCLOUD

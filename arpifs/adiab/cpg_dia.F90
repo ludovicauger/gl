@@ -296,7 +296,7 @@ USE YOMLUN             , ONLY : NULOUT
 USE INTDYN_MOD         , ONLY : YYTVC0, YYTTND, YYTCTY0, YYTRCP0, YYTXYB0
 USE PAR_RDLR           , ONLY : JP_DIMR
 USE DDH_MIX            , ONLY : NTOTFIELD, RDDH_FIELD, RESET_DDHFLEX, RDDHSURF_FIELD, &
-                              & CLEANDDH, TYP_DDH
+                              & TYP_DDH
 
 !     ------------------------------------------------------------------
 

@@ -105,11 +105,16 @@ CHARACTER(LEN=1) :: CLCONF_TRANSDIR
 #include "user_clock.h"
 
 #include "abor1.intfb.h"
+! #include "opdis.intfb.h"
 #include "scan2m_oops.intfb.h"
 #include "relaxgp.intfb.h"
+! #include "spcm.intfb.h"
 #include "spnorm.intfb.h"
 #include "ctvtot.intfb.h"
+! #include "gp_model_stack.intfb.h"
+! #include "gp_model_heap_oops.intfb.h"
 #include "gpnorm_gfl.intfb.h"
+! #include "transdirh.intfb.h"
 #include "transinvh.intfb.h"
 
 !      -----------------------------------------------------------

@@ -202,6 +202,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE_BAR
 
 !     ------------------------------------------------------------------
 
+! #include "abor1.intfb.h"
 #include "ec_phys.intfb.h"
 #include "cpqtuv.intfb.h"
 #include "gpmktend.intfb.h"

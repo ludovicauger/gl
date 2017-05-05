@@ -1,4 +1,4 @@
-SUBROUTINE ELSIN0TA
+SUBROUTINE ELSIN0TA(YDRIP)
 
 !**** *ELSIN0TA* - Initialize the coupling gridpoint buffer to 0
 !                  and set up properly coupling parameters for AD model
@@ -61,11 +61,12 @@ USE YOMLUN   , ONLY : NULOUT
 USE ELBC0A_MOD,ONLY : LQCPL   ,NECOAD  ,NECOTL  ,LE0COTA  ,LTENC
 USE ELBC0B_MOD,ONLY : YRELBC0B
 USE ELBC0C_MOD,ONLY : YRELBC0C
-USE YOMRIP   , ONLY : YRRIP
+USE YOMRIP   , ONLY : TRIP
 !----------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TRIP),INTENT(INOUT):: YDRIP
 LOGICAL :: LLCONF, LLREADCOU
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -76,7 +77,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ELSIN0TA',0,ZHOOK_HANDLE)
 ASSOCIATE( &
- & NSTOP=>YRRIP%NSTOP)
+ & NSTOP=>YDRIP%NSTOP)
 !----------------------------------------------------------------------
 
 !*   1. Test logical switches to prevent unforeseen use

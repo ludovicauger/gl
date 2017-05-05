@@ -268,6 +268,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cvar3inad.intfb.h"
 #include "transinv_fields.intfb.h"
 #include "transinvad_fields.intfb.h"
+! #include "spnorm.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('ERROR_COVARIANCE_3D_MOD:MULT',0,ZHOOK_HANDLE)
 ASSOCIATE( YDDIM=>DX1%GEOM%YRDIM, &

@@ -118,6 +118,7 @@ SUBROUTINE EGGX_N(PI,PRA,KROTEQ,PLONR,PLATR,PBETA,PLON1,PLAT1,PLON2,PLAT2,&
 !        JD Gril       16-Oct-2006 cleaning
 !      F. Vana  05-Mar-2015  Support for single precision
 !        P. Marguinaud 04-10-2016 Port to single precision
+!        R. El Khatib 22-Mar-2017 disable verbosity if KULOUT < 0
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -208,28 +209,28 @@ PGM    = 0.0_JPRB
 PGNORX = 0.0_JPRB
 PGNORY = 0.0_JPRB
 
-WRITE(KULOUT,*) '********* INFO of Input data in EGGX_N **************'
-WRITE(KULOUT,*) 'PLON0 (rd) = ',PLON0,'PLON0 (dg) = ',PLON0*ZRTD
-WRITE(KULOUT,*) 'PLAT0 (rd) = ',PLAT0,'PLAT0 (dg) = ',PLAT0*ZRTD 
-WRITE(KULOUT,*) 'PLONC (rd) = ',PLONC,'PLONC (dg) = ',PLONC*ZRTD
-WRITE(KULOUT,*) 'PLATC (rd) = ',PLATC,'PLATC (dg) = ',PLATC*ZRTD 
-WRITE(KULOUT,*) 'PLON1 (rd) = ',PLON1,'PLON1 (dg) = ',PLON1*ZRTD
-WRITE(KULOUT,*) 'PLAT1 (rd) = ',PLAT1,'PLAT1 (dg) = ',PLAT1*ZRTD
-WRITE(KULOUT,*) 'PLON2 (rd) = ',PLON2,'PLON2 (dg) = ',PLON2*ZRTD
-WRITE(KULOUT,*) 'PLAT2 (rd) = ',PLAT2,'PLAT2 (dg) = ',PLAT2*ZRTD 
-WRITE(KULOUT,*) 'PDELX      = ',PDELX
-WRITE(KULOUT,*) 'PDELY      = ',PDELY
-WRITE(KULOUT,*) 'KROTEQ     = ',KROTEQ
-WRITE(KULOUT,*) '****************************************************'
+IF (KULOUT >= 0) WRITE(KULOUT,*) '********* INFO of Input data in EGGX_N **************'
+IF (KULOUT >= 0) WRITE(KULOUT,*) 'PLON0 (rd) = ',PLON0,'PLON0 (dg) = ',PLON0*ZRTD
+IF (KULOUT >= 0) WRITE(KULOUT,*) 'PLAT0 (rd) = ',PLAT0,'PLAT0 (dg) = ',PLAT0*ZRTD 
+IF (KULOUT >= 0) WRITE(KULOUT,*) 'PLONC (rd) = ',PLONC,'PLONC (dg) = ',PLONC*ZRTD
+IF (KULOUT >= 0) WRITE(KULOUT,*) 'PLATC (rd) = ',PLATC,'PLATC (dg) = ',PLATC*ZRTD 
+IF (KULOUT >= 0) WRITE(KULOUT,*) 'PLON1 (rd) = ',PLON1,'PLON1 (dg) = ',PLON1*ZRTD
+IF (KULOUT >= 0) WRITE(KULOUT,*) 'PLAT1 (rd) = ',PLAT1,'PLAT1 (dg) = ',PLAT1*ZRTD
+IF (KULOUT >= 0) WRITE(KULOUT,*) 'PLON2 (rd) = ',PLON2,'PLON2 (dg) = ',PLON2*ZRTD
+IF (KULOUT >= 0) WRITE(KULOUT,*) 'PLAT2 (rd) = ',PLAT2,'PLAT2 (dg) = ',PLAT2*ZRTD 
+IF (KULOUT >= 0) WRITE(KULOUT,*) 'PDELX      = ',PDELX
+IF (KULOUT >= 0) WRITE(KULOUT,*) 'PDELY      = ',PDELY
+IF (KULOUT >= 0) WRITE(KULOUT,*) 'KROTEQ     = ',KROTEQ
+IF (KULOUT >= 0) WRITE(KULOUT,*) '****************************************************'
 
 IF (KROTEQ < 0) THEN
-  WRITE(KULOUT,*) 'KROTEQ < 0 : New Eggx domain'
+  IF (KULOUT >= 0) WRITE(KULOUT,*) 'KROTEQ < 0 : New Eggx domain'
   ! the input parameters are in the new style of the domain definition
   LLMRT = (KROTEQ == -2)
   IF (.NOT.LLMRT) KROTEQ = -1
-  WRITE(KULOUT,*) 'KROTEQ = ',KROTEQ,'LLMRT = ',LLMRT
+  IF (KULOUT >= 0) WRITE(KULOUT,*) 'KROTEQ = ',KROTEQ,'LLMRT = ',LLMRT
   IF (LLMRT .AND. (ABS(PLAT0) >= ZEPS)) THEN
-    WRITE(KULOUT,*) 'EGGX_N: PLAT0=',PLAT0,&
+    WRITE(ABS(KULOUT),*) 'EGGX_N: PLAT0=',PLAT0,&
      & ' MUST BE EQUAL ZERO IF LLMRT IS TRUE!'
     CALL ABOR1('EGGX_N: LLMRT & PLAT0 INCONSISTENT')
   ENDIF
@@ -274,26 +275,26 @@ ELSE
   ! Some old EGGX domains are no more supported in ALADIN
   ! Check if that is not the case of this domain
   IF (KROTEQ > 0) THEN
-    WRITE(KULOUT,*) 'EGGX_N: NROTEQ=',KROTEQ,&
+    WRITE(ABS(KULOUT),*) 'EGGX_N: NROTEQ=',KROTEQ,&
      & ' IS NOT VALID VALUE, IT MUST BE ZERO!'  
     CALL ABOR1('EGGX_N: UNSUPPORTED NROTEQ')
   ELSEIF (PBETA /= 0.0_JPRB .AND. PRPK == 0.0_JPRB) THEN
-    WRITE(KULOUT,*) 'EGGX_N: ROTATED DOMAIN IN MERCATOR PROJECTION NOT&
+    WRITE(ABS(KULOUT),*) 'EGGX_N: ROTATED DOMAIN IN MERCATOR PROJECTION NOT&
      & SUPPORTED (EBETA HAS TO BE 0)'
     CALL ABOR1('EGGX_N: UNSUPPORTED EBETA')
   ELSEIF ( ABS(PRPK-ABS(SIN(PLAT0))) > 1.E-7 ) THEN
-    WRITE(KULOUT,*) 'EGGX_N: YOU SEEM TO HAVE A SECANT CASE OF PROJECTION'
-    WRITE(KULOUT,*) '       ERPK=',PRPK,'  SIN(ELAT0)=',SIN(PLAT0)
+    WRITE(ABS(KULOUT),*) 'EGGX_N: YOU SEEM TO HAVE A SECANT CASE OF PROJECTION'
+    WRITE(ABS(KULOUT),*) '       ERPK=',PRPK,'  SIN(ELAT0)=',SIN(PLAT0)
     CALL ABOR1('EGGX_N: UNSUPPORTED SECANT PROJECTION')
   ENDIF
-  WRITE(KULOUT,*) 'KROTEQ = 0 : Old Eggx domain'
+  IF (KULOUT >= 0) WRITE(KULOUT,*) 'KROTEQ = 0 : Old Eggx domain'
   ! Call EGGX to handle cases when corners may change
   ! Fill in every case the arrays. Not needed in model
   ! (call echien) but outside. So, either with old eggx,
   ! either with makdo (see below)
   IF(KSOTRP/=0 .OR. KGIVO/=0 .OR. PRPK==10._JPRB) THEN
-    WRITE(KULOUT,*) 'Call old EGGX to handle cases when corners may change'
-    WRITE(KULOUT,*) 'KSOTRP = ',KSOTRP,'  KGIVO = ',KGIVO,'  PRPK = ',PRPK
+    IF (KULOUT >= 0) WRITE(KULOUT,*) 'Call old EGGX to handle cases when corners may change'
+    IF (KULOUT >= 0) WRITE(KULOUT,*) 'KSOTRP = ',KSOTRP,'  KGIVO = ',KGIVO,'  PRPK = ',PRPK
     CALL EGGX(REAL(ZPI,JPRB),REAL(ZRA,JPRB),KROTEQ,PLONR,PLATR,PBETA,PLON1,PLAT1,PLON2,PLAT2,&
      & PLON0,PLAT0,PRPK,KULOUT,KSOTRP,KGIVO,&
      & PGELAM,PGELAT,PGM,PGNORX,PGNORY,KDLSA,KDLSUR,KDGSA,KDGEN,&
@@ -301,7 +302,7 @@ ELSE
   ENDIF
   ! Now calculate x,y coordinates of the corners, compute the centre
   ! point and convert it to lat-lon by the EGGPACK functions
-  WRITE(KULOUT,*) 'COMPUTATION OF CENTER'
+  IF (KULOUT >= 0) WRITE(KULOUT,*) 'COMPUTATION OF CENTER'
   YL_TLKRES%LON    = PLON0*ZRTD
   YL_TLKRES%LAT    = PLAT0*ZRTD
   YL_TLKRES        = ANGLE_DOMAIN(YL_TLKRES,ZPI,'-+','D')
@@ -329,10 +330,10 @@ ELSE
     ! Computation of resolution to use Makdo
     ! We test the case "point" or "linear" wide
     ! Protect from divided by zero
-    WRITE(KULOUT,*) 'KSOTRP==0 .AND. KGIVO==0 .AND. PRPK/=10'
-    WRITE(KULOUT,*) 'COMPUTATION OF RESOLUTION AND USE OF MAKDO'
-    WRITE(KULOUT,*) 'because cadre is in old style but domain may be created'
-    WRITE(KULOUT,*) 'by new eggx (may be not supported by old eggx)'  
+    IF (KULOUT >= 0) WRITE(KULOUT,*) 'KSOTRP==0 .AND. KGIVO==0 .AND. PRPK/=10'
+    IF (KULOUT >= 0) WRITE(KULOUT,*) 'COMPUTATION OF RESOLUTION AND USE OF MAKDO'
+    IF (KULOUT >= 0) WRITE(KULOUT,*) 'because cadre is in old style but domain may be created'
+    IF (KULOUT >= 0) WRITE(KULOUT,*) 'by new eggx (may be not supported by old eggx)'  
     IF ((KDLUX-KDLUN) == 0) THEN
       PDELX = 0.0_JPRB
     ELSE
@@ -373,34 +374,34 @@ ELSE
     DEALLOCATE(YL_TLGRID_LOLA)
     DEALLOCATE(YL_TLGRID_PGN)
   ENDIF
-  WRITE(KULOUT,*) 'SWX = ',YL_TLSW_XY%X,'NEX = ',YL_TLNE_XY%X,'CEX = ',YL_TLCENT_XY%X
-  WRITE(KULOUT,*) 'SWY = ',YL_TLSW_XY%Y,'NEY = ',YL_TLNE_XY%Y,'CEY = ',YL_TLCENT_XY%Y   
+  IF (KULOUT >= 0) WRITE(KULOUT,*) 'SWX = ',YL_TLSW_XY%X,'NEX = ',YL_TLNE_XY%X,'CEX = ',YL_TLCENT_XY%X
+  IF (KULOUT >= 0) WRITE(KULOUT,*) 'SWY = ',YL_TLSW_XY%Y,'NEY = ',YL_TLNE_XY%Y,'CEY = ',YL_TLCENT_XY%Y   
 ENDIF
 
-WRITE(KULOUT,*) '********* INFO before Return out of EGGX_N *********'
-WRITE(KULOUT,*) 'PLON0 (rd) = ',PLON0,'PLON0 (dg) = ',PLON0*ZRTD
-WRITE(KULOUT,*) 'PLAT0 (rd) = ',PLAT0,'PLAT0 (dg) = ',PLAT0*ZRTD 
-WRITE(KULOUT,*) 'PLONC (rd) = ',PLONC,'PLONC (dg) = ',PLONC*ZRTD
-WRITE(KULOUT,*) 'PLATC (rd) = ',PLATC,'PLATC (dg) = ',PLATC*ZRTD 
-WRITE(KULOUT,*) 'PLON1 (rd) = ',PLON1,'PLON1 (dg) = ',PLON1*ZRTD
-WRITE(KULOUT,*) 'PLAT1 (rd) = ',PLAT1,'PLAT1 (dg) = ',PLAT1*ZRTD
-WRITE(KULOUT,*) 'PGELAM(KDLUN,KDGUN):SW (rd) = ',PGELAM(KDLUN,KDGUN)
-WRITE(KULOUT,*) 'PGELAM(KDLUN,KDGUN):SW (dg) = ',PGELAM(KDLUN,KDGUN)*ZRTD
-WRITE(KULOUT,*) 'PGELAT(KDLUN,KDGUN):SW (rd) = ',PGELAT(KDLUN,KDGUN)
-WRITE(KULOUT,*) 'PGELAT(KDLUN,KDGUN):SW (dg) = ',PGELAT(KDLUN,KDGUN)*ZRTD
-WRITE(KULOUT,*) 'PLON2 (rd) = ',PLON2,'PLON2 (dg) = ',PLON2*ZRTD
-WRITE(KULOUT,*) 'PLAT2 (rd) = ',PLAT2,'PLAT2 (dg) = ',PLAT2*ZRTD
-WRITE(KULOUT,*) 'PGELAM(KDLUX,KDGUX):NE (rd) = ',PGELAM(KDLUX,KDGUX)
-WRITE(KULOUT,*) 'PGELAM(KDLUX,KDGUX):NE (dg) = ',PGELAM(KDLUX,KDGUX)*ZRTD
-WRITE(KULOUT,*) 'PGELAT(KDLUX,KDGUX):NE (rd) = ',PGELAT(KDLUX,KDGUX)
-WRITE(KULOUT,*) 'PGELAT(KDLUX,KDGUX):NE (dg) = ',PGELAT(KDLUX,KDGUX)*ZRTD
-WRITE(KULOUT,*) 'PRPK = ',PRPK
-WRITE(KULOUT,*) 'PGM(KDLUN,KDGUN)    (SW) = ',PGM(KDLUN,KDGUN)
-WRITE(KULOUT,*) 'PGNORX(KDLUN,KDGUN) (SW) = ',PGNORX(KDLUN,KDGUN)
-WRITE(KULOUT,*) 'PGNORY(KDLUN,KDGUN) (SW) = ',PGNORY(KDLUN,KDGUN)
-WRITE(KULOUT,*) 'PDELX = ',PDELX
-WRITE(KULOUT,*) 'PDELY = ',PDELY
-WRITE(KULOUT,*) '****************************************************'
+IF (KULOUT >= 0) WRITE(KULOUT,*) '********* INFO before Return out of EGGX_N *********'
+IF (KULOUT >= 0) WRITE(KULOUT,*) 'PLON0 (rd) = ',PLON0,'PLON0 (dg) = ',PLON0*ZRTD
+IF (KULOUT >= 0) WRITE(KULOUT,*) 'PLAT0 (rd) = ',PLAT0,'PLAT0 (dg) = ',PLAT0*ZRTD 
+IF (KULOUT >= 0) WRITE(KULOUT,*) 'PLONC (rd) = ',PLONC,'PLONC (dg) = ',PLONC*ZRTD
+IF (KULOUT >= 0) WRITE(KULOUT,*) 'PLATC (rd) = ',PLATC,'PLATC (dg) = ',PLATC*ZRTD 
+IF (KULOUT >= 0) WRITE(KULOUT,*) 'PLON1 (rd) = ',PLON1,'PLON1 (dg) = ',PLON1*ZRTD
+IF (KULOUT >= 0) WRITE(KULOUT,*) 'PLAT1 (rd) = ',PLAT1,'PLAT1 (dg) = ',PLAT1*ZRTD
+IF (KULOUT >= 0) WRITE(KULOUT,*) 'PGELAM(KDLUN,KDGUN):SW (rd) = ',PGELAM(KDLUN,KDGUN)
+IF (KULOUT >= 0) WRITE(KULOUT,*) 'PGELAM(KDLUN,KDGUN):SW (dg) = ',PGELAM(KDLUN,KDGUN)*ZRTD
+IF (KULOUT >= 0) WRITE(KULOUT,*) 'PGELAT(KDLUN,KDGUN):SW (rd) = ',PGELAT(KDLUN,KDGUN)
+IF (KULOUT >= 0) WRITE(KULOUT,*) 'PGELAT(KDLUN,KDGUN):SW (dg) = ',PGELAT(KDLUN,KDGUN)*ZRTD
+IF (KULOUT >= 0) WRITE(KULOUT,*) 'PLON2 (rd) = ',PLON2,'PLON2 (dg) = ',PLON2*ZRTD
+IF (KULOUT >= 0) WRITE(KULOUT,*) 'PLAT2 (rd) = ',PLAT2,'PLAT2 (dg) = ',PLAT2*ZRTD
+IF (KULOUT >= 0) WRITE(KULOUT,*) 'PGELAM(KDLUX,KDGUX):NE (rd) = ',PGELAM(KDLUX,KDGUX)
+IF (KULOUT >= 0) WRITE(KULOUT,*) 'PGELAM(KDLUX,KDGUX):NE (dg) = ',PGELAM(KDLUX,KDGUX)*ZRTD
+IF (KULOUT >= 0) WRITE(KULOUT,*) 'PGELAT(KDLUX,KDGUX):NE (rd) = ',PGELAT(KDLUX,KDGUX)
+IF (KULOUT >= 0) WRITE(KULOUT,*) 'PGELAT(KDLUX,KDGUX):NE (dg) = ',PGELAT(KDLUX,KDGUX)*ZRTD
+IF (KULOUT >= 0) WRITE(KULOUT,*) 'PRPK = ',PRPK
+IF (KULOUT >= 0) WRITE(KULOUT,*) 'PGM(KDLUN,KDGUN)    (SW) = ',PGM(KDLUN,KDGUN)
+IF (KULOUT >= 0) WRITE(KULOUT,*) 'PGNORX(KDLUN,KDGUN) (SW) = ',PGNORX(KDLUN,KDGUN)
+IF (KULOUT >= 0) WRITE(KULOUT,*) 'PGNORY(KDLUN,KDGUN) (SW) = ',PGNORY(KDLUN,KDGUN)
+IF (KULOUT >= 0) WRITE(KULOUT,*) 'PDELX = ',PDELX
+IF (KULOUT >= 0) WRITE(KULOUT,*) 'PDELY = ',PDELY
+IF (KULOUT >= 0) WRITE(KULOUT,*) '****************************************************'
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EGGX_N',1,ZHOOK_HANDLE)

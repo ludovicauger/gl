@@ -1,4 +1,4 @@
-SUBROUTINE SUEFPG3(YDEGEO,YDDIM,KGP,PLA,PLO,KGP_DEP,PLA_DEP,PLO_DEP,LDMASK,KFPWIDE)
+SUBROUTINE SUEFPG3(YDFPUSERGEO,YDEGEO,YDDIM,YDEDIM,KGP,PLA,PLO,KGP_DEP,PLA_DEP,PLO_DEP,LDMASK,KFPWIDE)
 
 !**** *SUEFPG3*  - INITIALIZE OUTPUT GEOMETRY (Full-POS) - special things for Aladin
 
@@ -48,9 +48,11 @@ SUBROUTINE SUEFPG3(YDEGEO,YDDIM,KGP,PLA,PLO,KGP_DEP,PLA_DEP,PLO_DEP,LDMASK,KFPWI
 !      R. El Khatib 25-Jul-2012 Prune bogussing
 !      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !      R. El Khatib 27-Jul-2016 interpolations over C+I+E ; recode LWIDER_DOM
+!      R. El Khatib 16-Jan-2016 mask I+E zone if LWIDER_DOM  
 !     ------------------------------------------------------------------
 
 USE YOMDIM   , ONLY : TDIM
+USE YEMDIM   , ONLY : TEDIM
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -60,14 +62,16 @@ USE YOMCT0   , ONLY : LRPLANE
 USE YOMCST   , ONLY : RPI      ,RA
 USE EGGPACK  , ONLY : LOLA,PARAM_PROJ,XY,XY_STD_TO_NEW_ORIGIN,LATLON_TO_XY,&
                     & XY_TO_LATLON,ANGLE_DOMAIN,REF_DATAS,XY_NEW_TO_STD_ORIGIN
-USE YOMFPC   , ONLY : LWIDER_DOM, NFPBOYD, CFPFMT
-USE YOMFPD   , ONLY : NFPLUX, NFPGUX, NLON, NLAT
+USE YOMFPC   , ONLY : LWIDER_DOM, NFPBOYD
+USE TYPE_FPUSERGEO, ONLY : TFPUSERGEO
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE (TFPUSERGEO),  INTENT(IN) :: YDFPUSERGEO(:)
 TYPE(TEGEO), INTENT(IN) :: YDEGEO
 TYPE(TDIM) , INTENT(IN) :: YDDIM
+TYPE(TEDIM), INTENT(IN) :: YDEDIM
 INTEGER(KIND=JPIM),INTENT(IN) :: KGP 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLA(KGP) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLO(KGP) 
@@ -89,6 +93,8 @@ INTEGER(KIND=JPIM), PARAMETER :: JPROW=2
 
 REAL(KIND=JPRB) :: ZDIF1, ZDIF2, ZEGG, ZXMAX, ZXMIN, ZYMAX, ZYMIN, Z180SPI, ZEPS
 REAL(KIND=JPRB) :: ZXMAX2, ZXMIN2, ZYMAX2, ZYMIN2
+REAL(KIND=JPRB) :: ZXMAXSAFE, ZXMINSAFE, ZYMAXSAFE, ZYMINSAFE
+INTEGER(KIND=JPIM) ::  IROWX, IROWY
 REAL(KIND=JPRB) :: ZLOMAX, ZLOMIN, ZLAMAX, ZLAMIN
 
 TYPE (LOLA)                :: YL_TLKRES, YL_TLREFC, YL_NWORIG
@@ -104,6 +110,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------------
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUEFPG3',0,ZHOOK_HANDLE)
+ASSOCIATE(NFPLUX=>YDFPUSERGEO%NFPLUX, NFPGUX=>YDFPUSERGEO%NFPGUX, NLON=>YDFPUSERGEO%NLON, &
+ & NLAT=>YDFPUSERGEO%NLAT, CFPGRID=>YDFPUSERGEO%CFPGRID)
 ASSOCIATE(ELON1=>YDEGEO%ELON1, ELON0=>YDEGEO%ELON0, ELATC=>YDEGEO%ELATC, &
  & LMRT=>YDEGEO%LMRT, ELAT1=>YDEGEO%ELAT1, ELAT0=>YDEGEO%ELAT0, &
  & ELONC=>YDEGEO%ELONC, EDELY=>YDEGEO%EDELY, EDELX=>YDEGEO%EDELX, &
@@ -122,29 +130,49 @@ ZYMIN2=REAL(JPROW-1,JPRB)*EDELY
 ZXMAX2=REAL(NDLUXG-JPROW,JPRB)*EDELX
 ZYMAX2=REAL(NDGUXG-JPROW,JPRB)*EDELY
 
+! Limits of coordinates in C (including a security of width JPROW) of the input model :
+IROWX=YDEDIM%NBZONL+JPROW
+IROWY=YDEDIM%NBZONG+JPROW
+ZXMINSAFE=REAL(IROWX,JPRB)*EDELX
+ZYMINSAFE=REAL(IROWY,JPRB)*EDELY
+ZXMAXSAFE=REAL(NDLUXG-IROWX,JPRB)*EDELX
+ZYMAXSAFE=REAL(NDGUXG-IROWY,JPRB)*EDELY
+
 !     1. SELECT POINTS
 !        -------------
 
 ! Output point should remain inside the input model domain :
 ICOUNT=0
-IF (CFPFMT=='LALON') THEN
+IF (CFPGRID(1)=='LALON') THEN
   ! Because of ngptot_cap, use JPROW for security to ensure no point of
   ! the model E-zone in Y direction will be used
-  DO JI=1, KGP
-    IF (PLA(JI)<ZYMIN2 .OR. PLA(JI)>ZYMAX2 .OR. PLO(JI)<ZXMIN .OR. PLO(JI)>ZXMAX) THEN  
-      LDMASK(JI)=.FALSE.
-    ELSE
-      LDMASK(JI)=.TRUE.
-      ICOUNT=ICOUNT+1
-    ENDIF
-  ENDDO
+  IF (.NOT.LWIDER_DOM) THEN
+    DO JI=1, KGP
+      IF (PLA(JI)<ZYMIN2 .OR. PLA(JI)>ZYMAX2 .OR. PLO(JI)<ZXMIN .OR. PLO(JI)>ZXMAX) THEN  
+        LDMASK(JI)=.FALSE.
+      ELSE
+        LDMASK(JI)=.TRUE.
+        ICOUNT=ICOUNT+1
+      ENDIF
+    ENDDO
+  ELSE
+    ! If wider domain then select area C only, not C+I => secure with JPROW to be sure not to pick points over I
+    DO JI=1, KGP
+      IF (PLA(JI)<ZYMINSAFE .OR. PLA(JI)>ZYMAXSAFE .OR. PLO(JI)<ZXMINSAFE .OR. PLO(JI)>ZXMAXSAFE) THEN  
+        LDMASK(JI)=.FALSE.
+      ELSE
+        LDMASK(JI)=.TRUE.
+        ICOUNT=ICOUNT+1
+      ENDIF
+    ENDDO
+  ENDIF
 ELSE
 ! test C+I for Boyd
 ! test C+I+E for Spline because E should have been virtually located inside the input model domain
   DO JI=1, KGP
     ILAT=(JI-1)/NLON(1)+1
     ILON=JI-(ILAT-1)*NLON(1)
-    IF ( (NFPBOYD ==0 .OR.(ILAT <= NFPLUX .AND. ILON <= NFPGUX)) .AND. &
+    IF ( (NFPBOYD ==0 .OR.(ILAT <= NFPLUX(1) .AND. ILON <= NFPGUX(1))) .AND. &
       & (PLA(JI)<ZYMIN .OR. PLA(JI)>ZYMAX .OR. PLO(JI)<ZXMIN .OR. PLO(JI)>ZXMAX)) THEN  
       LDMASK(JI)=.FALSE.
     ELSE
@@ -157,19 +185,19 @@ IF (ICOUNT /= KGP) THEN
   IF (LWIDER_DOM) THEN
     ! Recompute the location of points outside the domain to put them inside,
     ! except for Boyd + actual extension zone which needs a larger area anyway
-    IF (CFPFMT=='LALON') THEN
+    IF (CFPGRID(1)=='LALON') THEN
       ! Because of ngptot_cap, use JPROW for security to ensure no point of
       ! the model E-zone in Y direction will be used
       DO JI=1, KGP
         IF (.NOT.LDMASK(JI)) THEN
-          PLA(JI)=MAX(MIN(PLA(JI),ZYMAX2),ZYMIN2)
+          PLA(JI)=MAX(MIN(PLA(JI),ZYMAXSAFE),ZYMINSAFE)
           PLA_DEP(JI)=PLA(JI)
-          PLO(JI)=MAX(MIN(PLO(JI),ZXMAX),ZXMIN)
+          PLO(JI)=MAX(MIN(PLO(JI),ZXMAXSAFE),ZXMINSAFE)
           PLO_DEP(JI)=PLO(JI)
         ENDIF
       ENDDO
       WRITE(NULOUT,*) 'SUEFPG3 NOTICE : THE OUTPUT POINTS OUTSIDE THE INPUT MODEL DOMAIN HAVE BEEN MOVED TO THE BORDERS'
-    ELSEIF (NFPBOYD ==0 .OR. (NFPLUX == NLON(1) .AND. NFPGUX == NLAT(1)) ) THEN
+    ELSEIF (NFPBOYD ==0 .OR. (NFPLUX(1) == NLON(1) .AND. NFPGUX(1) == NLAT(1)) ) THEN
       DO JI=1, KGP
         IF (.NOT.LDMASK(JI)) THEN
           PLA(JI)=MAX(MIN(PLA(JI),ZYMAX),ZYMIN)
@@ -198,14 +226,14 @@ IF (ICOUNT /= KGP) THEN
         ENDIF
       ENDIF
     ENDDO
-    IF (NFPBOYD ==0 .AND. (NFPLUX /= NLON(1) .AND. NFPGUX /= NLAT(1))) THEN
+    IF (NFPBOYD ==0 .AND. (NFPLUX(1) /= NLON(1) .AND. NFPGUX(1) /= NLAT(1))) THEN
       ICOUNT_C=0
       ICOUNT_E=0
       DO JI=1, KGP
         IF (PLA(JI)<ZYMIN .OR. PLA(JI)>ZYMAX .OR. PLO(JI)<ZXMIN .OR. PLO(JI)>ZXMAX) THEN
           ILAT=(JI-1)/NLON(1)+1
           ILON=JI-(ILAT-1)*NLON(1)
-          IF  (ILAT <= NFPLUX .AND. ILON <= NFPGUX) THEN  
+          IF  (ILAT <= NFPLUX(1) .AND. ILON <= NFPGUX(1)) THEN  
             ICOUNT_C=ICOUNT_C+1
           ELSE
             ICOUNT_E=ICOUNT_E+1
@@ -304,6 +332,7 @@ ENDIF
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
 
+END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUEFPG3',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEFPG3

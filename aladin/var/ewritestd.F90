@@ -64,8 +64,7 @@ REAL(KIND=JPRB) :: ZSEC2(512)
 REAL(KIND=JPRB),ALLOCATABLE :: ZGP(:),ZGPTOT(:),ZPV(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------------
-#include "su_grib_api.intfb.h"
-!-----------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('EWRITESTD',0,ZHOOK_HANDLE)
 ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, &
 & YDEGEO=>YDGEOMETRY%YREGEO)
@@ -83,8 +82,6 @@ ALLOCATE(ZGP(NGPTOT))
 ALLOCATE(ZGPTOT(NGPTOTG))
 ALLOCATE(ZPV(2*(YDDIMV%NFLEVG+1)))
 
-!* Setup GRIB_API
-CALL SU_GRIB_API(YDGEOMETRY)
 
 !* Open file
 WRITE(NULOUT,*) 'Open file'

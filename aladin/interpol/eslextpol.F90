@@ -72,6 +72,8 @@ SUBROUTINE ESLEXTPOL(YDGEOMETRY,YDSL,KFLDSLB,KFIXFLD,KTYP,PB1A,KMASK2)
 !        A. Bogatchev 15-04-2013 LSLDEBUG => YOMMP0
 !        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !        R. El Khatib 27-Jul-2016 periodic extension along Y in the case of Fullpos
+!        R. El Khatib 25-Jan-2017 bugfix for extreme NS distribution:
+!                     extra rows should not be sent from the halo of a task : they should be actual rows.
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -152,8 +154,8 @@ IF (YDSL%CVER=='FP') THEN
 
     LL_NEEDS_NORTH=(IGLGLO <= 0)
     LL_NEEDS_SOUTH=(IGLGLO >= YDSL%NDGLG+1)
-    LL_HAS_NORTH=(IGLGLO >= YDSL%NDGLG+1-YDSL%NSLWIDES)
-    LL_HAS_SOUTH=(IGLGLO <= YDSL%NSLWIDEN)
+    LL_HAS_NORTH=(IGLGLO >= YDSL%NDGLG+1-YDSL%NSLWIDES .AND. IGLGLO <= YDSL%MYLSTACTLAT)
+    LL_HAS_SOUTH=(IGLGLO <= YDSL%NSLWIDEN .AND. IGLGLO >= YDSL%MYFRSTACTLAT)
 
     IF (LL_NEEDS_NORTH.OR.LL_NEEDS_SOUTH) THEN
       ! Cyclic : IGLCOMM is the global latitude to get
@@ -185,7 +187,8 @@ IF (YDSL%CVER=='FP') THEN
       DO JB=1,N_REGIONS_EW
         IPE=NGPSET2PE(JA,JB)
         ISND=ISND+1
-        !write(0,*) 'xxx ', MYPROC, ' sends lat ',IGLGLO, 'for lat ',IGLCOMM,' to ',IPE, 'tag ',IGLGLO
+        !write(0,*) 'xNx ', MYPROC, ' sends lat ',IGLGLO, 'for lat ',IGLCOMM,' to ',IPE, 'tag&
+        !&',IGLGLO,YDSL%NDGLG,YDSL%NSLWIDES,YDSL%NFRSTLOFF,JGLLOC,ILSB,ILFB
         CALL MPL_SEND(YDSL%NSLONL(JGLLOC), &
          & KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=IREQSND(ISND), &
          & KDEST=NPRCIDS(IPE),KTAG=ITAG,CDSTRING='ESLEXTPOL')
@@ -198,7 +201,7 @@ IF (YDSL%CVER=='FP') THEN
       DO JB=1,N_REGIONS_EW
         IPE=NGPSET2PE(JA,JB)
         ISND=ISND+1
-        !write(0,*) 'xxx ', MYPROC, ' sends lat ',IGLGLO, 'for lat ',IGLCOMM,' to ',IPE, 'tag ',IGLGLO
+        !write(0,*) 'xSx ', MYPROC, ' sends lat ',IGLGLO, 'for lat ',IGLCOMM,' to ',IPE, 'tag ',IGLGLO
         CALL MPL_SEND(YDSL%NSLONL(JGLLOC), &
          & KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=IREQSND(ISND), &
          & KDEST=NPRCIDS(IPE),KTAG=IGLGLO,CDSTRING='ESLEXTPOL')
@@ -215,8 +218,8 @@ IF (YDSL%CVER=='FP') THEN
     IGLGLO=JGLLOC+YDSL%NFRSTLOFF
     LL_NEEDS_NORTH=(IGLGLO <= 0)
     LL_NEEDS_SOUTH=(IGLGLO >= YDSL%NDGLG+1)
-    LL_HAS_NORTH=(IGLGLO >= YDSL%NDGLG+1-YDSL%NSLWIDES)
-    LL_HAS_SOUTH=(IGLGLO <= YDSL%NSLWIDEN)
+    LL_HAS_NORTH=(IGLGLO >= YDSL%NDGLG+1-YDSL%NSLWIDES .AND. IGLGLO <= YDSL%MYLSTACTLAT)
+    LL_HAS_SOUTH=(IGLGLO <= YDSL%NSLWIDEN .AND. IGLGLO >= YDSL%MYFRSTACTLAT)
     IF (LL_NEEDS_NORTH.OR.LL_NEEDS_SOUTH) THEN
       ! Cyclic : IGLCOMM is the global latitude to get
       IF (LL_NEEDS_NORTH) THEN
@@ -247,7 +250,7 @@ IF (YDSL%CVER=='FP') THEN
       DO JB=1,N_REGIONS_EW
         IPE=NGPSET2PE(JA,JB)
         IRCV=IRCV+1
-        !write(0,*) 'zzz ', MYPROC, ' recvs lat ',IGLCOMM, 'for lat ', IGLGLO,'  from ', IPE, 'tag ',ITAG
+        !write(0,*) 'zNz ', MYPROC, ' recvs lat ',IGLCOMM, 'for lat ', IGLGLO,'  from ', IPE, 'tag ',ITAG
         CALL MPL_RECV(ISLONL(IGLCOMM,JB), &
          & KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=IREQRCV(IRCV), &
          & KOUNT=ICOUNT,KSOURCE=NPRCIDS(IPE),KTAG=ITAG,CDSTRING='ESLEXTPOL')
@@ -261,7 +264,7 @@ IF (YDSL%CVER=='FP') THEN
       DO JB=1,N_REGIONS_EW
         IPE=NGPSET2PE(JA,JB)
         IRCV=IRCV+1
-        !write(0,*) 'zzz ', MYPROC, ' recvs lat ',IGLCOMM, 'for lat ', IGLGLO,'  from ', IPE, 'tag ',ITAG
+        !write(0,*) 'zSz ', MYPROC, ' recvs lat ',IGLCOMM, 'for lat ', IGLGLO,'  from ', IPE, 'tag ',ITAG
         CALL MPL_RECV(ISLONL(IGLCOMM,JB), &
          & KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=IREQRCV(IRCV), &
          & KOUNT=ICOUNT,KSOURCE=NPRCIDS(IPE),KTAG=ITAG,CDSTRING='ESLEXTPOL')
