@@ -4,13 +4,13 @@
 MOD=mod
 
 FOPT= -noauto -openmp -openmp-threadprivate=compat -O3 -align all \
-     -fp-model precise -fp-speculation=safe -convert big_endian -assume byterecl -ftz -fpe0
+     -fp-model precise -fp-speculation=safe -convert big_endian -assume byterecl -ftz -fpe0 -CU
 COPT=-O2 -fp-model precise -Nmpi -Nmkl
 
 FDEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DINTEL -DINTEGER_IS_INT  -DREAL_8 -DREAL_BIGGER_THAN_INTEGER -D_RTTOV_DO_DISTRIBCOEF -DNO_CURSES  -DFA=fa -DLFI=lfi -DARO=aro -DOL=ol -DASC=asc -DTXT=txt  -DGRIB_API_1 -DINTEL_BUG_MPOBSEQ -DUSE_HDF5
 CDEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS \
       -DSTATIC_LINKING -DINTEL -DINTEGER_IS_INT -DREAL_8 -DREAL_BIGGER_THAN_INTEGER \
-      -D_RTTOV_DO_DISTRIBCOEF -DNO_CURSES
+      -D_RTTOV_DO_DISTRIBCOEF -DNO_CURSES -DUSE_NETCDF
 
 CC=icc -g -traceback -Nmpi
 CCFLAGS=$(COPT) $(CDEFS) -Dlinux -DFOPEN64 
@@ -32,13 +32,13 @@ HDFLIBS     := $(HDF5_DIR)/lib/libhdf5_fortran.a $(HDF5_DIR)/lib/libhdf5.a $(HDF
 ifneq (,$(findstring obstat,$(OBSMONITOR)))
 FDEFS += -DODB_MONITOR
 SQLITE_LIB := -L$(ROOT)/../util/sqlite3/flibs/ -lfsqlite \
-              /home/harmonie/auxlibs/sqlite3/sqlite-autoconf-3080002/lib/libsqlite3.a \
-              -Wl,-rpath=/home/harmonie/auxlibs/sqlite3/sqlite-autoconf-3080002/lib/
+              /home/harmonie/auxlibs/sqlite3_trunk/lib/libsqlite3.a \
+              -Wl,-rpath=/home/harmonie/auxlibs/sqlite3_trunk/lib/
 
 SQLITE_INC := -I$(ROOT)/../util/sqlite3/flibs/
 endif
 
-BINSQLITE3=/home/harmonie/auxlibs/sqlite3/sqlite-autoconf-3080002/bin/sqlite3
+BINSQLITE3=/home/harmonie/auxlibs/sqlite3_trunk/bin/sqlite3
 BUILD_SQLITE3 = no
 
 
@@ -62,7 +62,8 @@ SYSLIBS= $(LD_SYS01) \
          $(LD_LANG01) $(LD_LANG02) $(LD_MPI01) \
          $(GRIB_API_LIB) \
          $(NETCDF_LIB) $(HDFLIBS) \
-         $(SQLITE_LIB)
+         $(SQLITE_LIB) \
+         -Wl,--defsym=__MetCoOp_revision_$(REVISION)=0
 
 INCLDIRS=$(NETCDF_INC) $(HDFINCLUDES) $(SQLITE_INC)
 
@@ -167,4 +168,3 @@ shuman_mf.o:  FCFLAGS := $(subst -check bounds,-check nobounds,$(FCFLAGS))
 extper_mod.o:  FCFLAGS := $(subst -check bounds,-check nobounds,$(FCFLAGS))
 prefpbipos.o :  FCFLAGS := $(subst -check bounds,-check nobounds,$(FCFLAGS))
 posfpbipos.o:  FCFLAGS := $(subst -check bounds,-check nobounds,$(FCFLAGS))
-
