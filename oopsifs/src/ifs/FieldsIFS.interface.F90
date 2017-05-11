@@ -81,18 +81,33 @@ type(fields_base) :: base_template
 type(model),  pointer :: model_ptr
 class(*),pointer :: this=>null()
 
+call fields_list%get(c_self,this)
+
 call c_f_pointer(c_model, model_ptr)
+!! call a routine in the IFS fields_base mmodule rather than doing it inline here
+!!select type(self => this)
+!!type is (fields_base)
+!!  write(nulout,*) 'there is no model in the fields_base, so doing nothing, remove comment once working '
+!!type is (fields)
+!!!!  call fields_create(self, geom, vars)
+!!  self%MODEL_STATE => model_ptr
+!!  self%yrgfl%ygfl => model_ptr%yrml_gconf%ygfl
+!!  write(nulout,*) 'ifs_field_set_model_c has set pointers in fields '
+!!class default
+!!  call abor1(' ifs_field_set_model_c: unexpected type ')
+!!end select
+
 select type(self => this)
 type is (fields_base)
-  write(nulout,*) 'there is no model in the fields_base, so doing nothing, remove comment once working '
+  write(nulout,*) 'ifs_field_set_model_c calling fields_set_model base '
+  call  self%fields_set_model(model_ptr)
 type is (fields)
-!!  call fields_create(self, geom, vars)
-  self%MODEL_STATE => model_ptr
-  self%yrgfl%ygfl => model_ptr%yrml_gconf%ygfl
-  write(nulout,*) 'ifs_field_set_model_c has set pointers in fields '
+  write(nulout,*) 'ifs_field_set_model_c calling fields_set_model state'
+  call fields_set_model(self, model_ptr)
 class default
   call abor1(' ifs_field_set_model_c: unexpected type ')
 end select
+
 
 end subroutine ifs_field_set_model_c
 ! ------------------------------------------------------------------------------
@@ -780,7 +795,7 @@ type is (fields_base)
 !    call xi%delete_fields()
   type is (fields)
     WRITE(NULOUT,*) 'SWAP_TYPE - FIELD_BASE TO FIELD'
-    call fields_create(xo,xi%geom,xi%vars)
+    call fields_create(xo,xi%geom,xi%state_model,xi%vars)
     call fields_zeros(xo)
     call xo%fields_copy(xi)
     call FIELDS_GPNORM(xo,'IN SWAP_TYPE ')

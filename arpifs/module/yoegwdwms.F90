@@ -14,7 +14,7 @@ TYPE :: TEGWDWMS
 LOGICAL :: LREGWWMS
 END TYPE TEGWDWMS
 
-TYPE(TEGWDWMS), POINTER :: YREGWDWMS => NULL()
+!!TYPE(TEGWDWMS), POINTER :: YREGWDWMS => NULL()
 
 !     --------------------------------------------------------------------
 

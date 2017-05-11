@@ -33,7 +33,7 @@ use obsop_sets, only : type_set_info, class_obsop_sets
 use yomgmv, only : tgmv
 use yomvert, only  : tvertical_geom,alloc_copy_vertical_geom,dealloc_vertical_geom
 use yomectab, only : tecvar
-use yom_ygfl, only : ygfl
+!use yom_ygfl, only : ygfl
 use yomlun, only: nulout
 use yommp0, only : myproc, my_region_ns, my_region_ew
 use yomcoctp , only : nsatem

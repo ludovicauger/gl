@@ -187,7 +187,7 @@ contains
   ! to reverse the order for the computation and then reverse the
   ! order of the output fluxes to match the inputs.
   subroutine radiation(ncol, nlev, istartcol, iendcol, config, &
-       &  single_level, thermodynamics, gas, ydcloud, aerosol, flux)
+       &  single_level, thermodynamics, gas, cloud, aerosol, flux)
 
     use parkind1,                 only : jprb
     use yomhook,                  only : lhook, dr_hook
@@ -235,7 +235,7 @@ contains
     type(single_level_type),  intent(in)   :: single_level
     type(thermodynamics_type),intent(in)   :: thermodynamics
     type(gas_type),           intent(in)   :: gas
-    type(cloud_type),         intent(inout):: ydcloud
+    type(cloud_type),         intent(inout):: cloud
     type(aerosol_type),       intent(in)   :: aerosol
     ! Output
     type(flux_type),          intent(inout):: flux
@@ -288,7 +288,7 @@ contains
       ! call the radiation scheme and then reverses the returned
       ! fluxes
       call radiation_reverse(ncol, nlev, istartcol, iendcol, config, &
-           &  single_level, thermodynamics, gas, ydcloud, aerosol, flux)
+           &  single_level, thermodynamics, gas, cloud, aerosol, flux)
     else
 
       ! Input arrays arranged in order of increasing pressure /
@@ -318,7 +318,7 @@ contains
       ! Crop the cloud fraction to remove clouds that have too small a
       ! fraction or water content; after this, we can safely assume
       ! that a cloud is present if cloud%fraction > 0.0.
-      call ydcloud%crop_cloud_fraction(istartcol, iendcol, &
+      call cloud%crop_cloud_fraction(istartcol, iendcol, &
            &            config%cloud_fraction_threshold, &
            &            config%cloud_mixing_ratio_threshold)
 
@@ -326,19 +326,19 @@ contains
       ! shortwave and longwave band
       if (config%i_gas_model == IGasModelMonochromatic) then
         call cloud_optics_mono(ncol, nlev, istartcol, iendcol, &
-             &  config, single_level, thermodynamics, ydcloud, &
+             &  config, single_level, thermodynamics, cloud, &
              &  od_lw_cloud, ssa_lw_cloud, g_lw_cloud, &
              &  od_sw_cloud, ssa_sw_cloud, g_sw_cloud)
 #ifdef HAVE_PSRAD
       else if (config%use_psrad_cloud_optics) then
         call cloud_optics_psrad(ncol, nlev, istartcol, iendcol, &
-             &  config, single_level, thermodynamics, ydcloud, &
+             &  config, single_level, thermodynamics, cloud, &
              &  od_lw_cloud, ssa_lw_cloud, g_lw_cloud, &
              &  od_sw_cloud, ssa_sw_cloud, g_sw_cloud)
 #endif
       else
         call cloud_optics(ncol, nlev, istartcol, iendcol, &
-             &  config, single_level, thermodynamics, ydcloud, & 
+             &  config, single_level, thermodynamics, cloud, & 
              &  od_lw_cloud, ssa_lw_cloud, g_lw_cloud, &
              &  od_sw_cloud, ssa_sw_cloud, g_sw_cloud)
       end if
@@ -372,7 +372,7 @@ contains
         end if
         call save_radiative_properties(trim(rad_prop_file_name), &
              &  nlev, istartcol, iendcol, &
-             &  config, single_level, thermodynamics, ydcloud, &
+             &  config, single_level, thermodynamics, cloud, &
              &  planck_hl, planck_surf, incoming_sw, &
              &  od_lw, ssa_lw, g_lw, od_sw, ssa_sw, g_sw, &
              &  od_lw_cloud, ssa_lw_cloud, g_lw_cloud, &
@@ -387,25 +387,25 @@ contains
         if (config%i_solver_lw == ISolverMcICA) then
           ! Compute fluxes using the McICA longwave solver
           call solver_mcica_lw(nlev,istartcol,iendcol, &
-               config, single_level, thermodynamics, ydcloud, & 
+               config, single_level, thermodynamics, cloud, & 
                od_lw, ssa_lw, g_lw, od_lw_cloud, ssa_lw_cloud, &
                g_lw_cloud, planck_hl, planck_surf, flux)
         else if (config%i_solver_lw == ISolverSPARTACUS) then
           ! Compute fluxes using the SPARTACUS longwave solver
           call solver_spartacus_lw(nlev,istartcol,iendcol, &
-               &  config, single_level, thermodynamics, ydcloud, & 
+               &  config, single_level, thermodynamics, cloud, & 
                &  od_lw, ssa_lw, g_lw, od_lw_cloud, ssa_lw_cloud, g_lw_cloud, &
                &  planck_hl, planck_surf, flux)
         else if (config%i_solver_lw == ISolverTripleclouds) then
           ! Compute fluxes using the Tripleclouds longwave solver
           call solver_tripleclouds_lw(nlev,istartcol,iendcol, &
-               &  config, single_level, thermodynamics, ydcloud, & 
+               &  config, single_level, thermodynamics, cloud, & 
                &  od_lw, ssa_lw, g_lw, od_lw_cloud, ssa_lw_cloud, g_lw_cloud, &
                &  planck_hl, planck_surf, flux)
         else
           ! Compute fluxes using the homogeneous solver
           call solver_homogeneous_lw(nlev,istartcol,iendcol, &
-               config, single_level, thermodynamics, ydcloud, & 
+               config, single_level, thermodynamics, cloud, & 
                od_lw, ssa_lw, g_lw, od_lw_cloud, ssa_lw_cloud, &
                g_lw_cloud, planck_hl, planck_surf, flux)
         end if
@@ -419,25 +419,25 @@ contains
         if (config%i_solver_sw == ISolverMcICA) then
           ! Compute fluxes using the McICA shortwave solver
           call solver_mcica_sw(nlev,istartcol,iendcol, &
-               &  config, single_level, thermodynamics, ydcloud, & 
+               &  config, single_level, thermodynamics, cloud, & 
                &  od_sw, ssa_sw, g_sw, od_sw_cloud, ssa_sw_cloud, &
                &  g_sw_cloud, incoming_sw, flux)
         else if (config%i_solver_sw == ISolverSPARTACUS) then
           ! Compute fluxes using the SPARTACUS shortwave solver
           call solver_spartacus_sw(nlev,istartcol,iendcol, &
-               &  config, single_level, thermodynamics, ydcloud, & 
+               &  config, single_level, thermodynamics, cloud, & 
                &  od_sw, ssa_sw, g_sw, od_sw_cloud, ssa_sw_cloud, &
                &  g_sw_cloud, incoming_sw, flux)
         else if (config%i_solver_sw == ISolverTripleclouds) then
           ! Compute fluxes using the Tripleclouds shortwave solver
           call solver_tripleclouds_sw(nlev,istartcol,iendcol, &
-               &  config, single_level, thermodynamics, ydcloud, & 
+               &  config, single_level, thermodynamics, cloud, & 
                &  od_sw, ssa_sw, g_sw, od_sw_cloud, ssa_sw_cloud, &
                &  g_sw_cloud, incoming_sw, flux)
         else
           ! Compute fluxes using the homogeneous solver
           call solver_homogeneous_sw(nlev,istartcol,iendcol, &
-               &  config, single_level, thermodynamics, ydcloud, & 
+               &  config, single_level, thermodynamics, cloud, & 
                &  od_sw, ssa_sw, g_sw, od_sw_cloud, ssa_sw_cloud, &
                &  g_sw_cloud, incoming_sw, flux)
         end if
@@ -458,7 +458,7 @@ contains
   ! subroutine calls, and is called by "radiation", it must be in this
   ! module to avoid circular dependencies.
   subroutine radiation_reverse(ncol, nlev, istartcol, iendcol, config, &
-       &  single_level, thermodynamics, gas, ydcloud, aerosol, flux)
+       &  single_level, thermodynamics, gas, cloud, aerosol, flux)
  
     use parkind1, only : jprb
 
@@ -479,7 +479,7 @@ contains
     type(single_level_type),  intent(in) :: single_level
     type(thermodynamics_type),intent(in) :: thermodynamics
     type(gas_type),           intent(in) :: gas
-    type(cloud_type),         intent(in) :: ydcloud
+    type(cloud_type),         intent(in) :: cloud
     type(aerosol_type),       intent(in) :: aerosol
     ! Output
     type(flux_type),          intent(inout):: flux
@@ -520,26 +520,26 @@ contains
 
     ! Fill reversed cloud arrays
     cloud_rev%q_liq(istartcol:iendcol,:) &
-         &  = ydcloud%q_liq(istartcol:iendcol,nlev:1:-1)
+         &  = cloud%q_liq(istartcol:iendcol,nlev:1:-1)
     cloud_rev%re_liq(istartcol:iendcol,:) &
-         &  = ydcloud%re_liq(istartcol:iendcol,nlev:1:-1)
+         &  = cloud%re_liq(istartcol:iendcol,nlev:1:-1)
     cloud_rev%q_ice(istartcol:iendcol,:) &
-         &  = ydcloud%q_ice(istartcol:iendcol,nlev:1:-1)
+         &  = cloud%q_ice(istartcol:iendcol,nlev:1:-1)
     cloud_rev%re_ice(istartcol:iendcol,:) &
-         &  = ydcloud%re_ice(istartcol:iendcol,nlev:1:-1)
+         &  = cloud%re_ice(istartcol:iendcol,nlev:1:-1)
     cloud_rev%fraction(istartcol:iendcol,:) &
-         &  = ydcloud%fraction(istartcol:iendcol,nlev:1:-1)
+         &  = cloud%fraction(istartcol:iendcol,nlev:1:-1)
     cloud_rev%overlap_param(istartcol:iendcol,:) &
-         &  = ydcloud%overlap_param(istartcol:iendcol,nlev-1:1:-1)
-    if (allocated(ydcloud%fractional_std)) then
+         &  = cloud%overlap_param(istartcol:iendcol,nlev-1:1:-1)
+    if (allocated(cloud%fractional_std)) then
       cloud_rev%fractional_std(istartcol:iendcol,:) &
-           &  = ydcloud%fractional_std(istartcol:iendcol,nlev:1:-1)
+           &  = cloud%fractional_std(istartcol:iendcol,nlev:1:-1)
     else
       cloud_rev%fractional_std(istartcol:iendcol,:) = 0.0_jprb       
     end if
-    if (allocated(ydcloud%inv_cloud_effective_size)) then
+    if (allocated(cloud%inv_cloud_effective_size)) then
       cloud_rev%inv_cloud_effective_size(istartcol:iendcol,:) &
-           &  = ydcloud%inv_cloud_effective_size(istartcol:iendcol,nlev:1:-1)
+           &  = cloud%inv_cloud_effective_size(istartcol:iendcol,nlev:1:-1)
     else
       cloud_rev%inv_cloud_effective_size(istartcol:iendcol,:) = 0.0_jprb
     end if

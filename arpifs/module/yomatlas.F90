@@ -21,8 +21,6 @@ TYPE TATLAS
   TYPE(ATLAS_NABLA)       :: NABLA
 END TYPE TATLAS
 
-TYPE(TATLAS), POINTER :: YRATLAS => NULL()
-
 ! ------------------------------------------------------------------
 CONTAINS
 ! ------------------------------------------------------------------

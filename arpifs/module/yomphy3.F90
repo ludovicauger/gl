@@ -343,7 +343,7 @@ REAL(KIND=JPRB) :: RMIXP0
 
 END TYPE TPHY3
 
-TYPE(TPHY3), POINTER :: YRPHY3 => NULL()
+!!TYPE(TPHY3), POINTER :: YRPHY3 => NULL()
 
 !     ------------------------------------------------------------------
 END MODULE YOMPHY3

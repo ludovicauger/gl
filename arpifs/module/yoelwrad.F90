@@ -31,7 +31,7 @@ LOGICAL :: LOPTLWPR
 LOGICAL :: LWLCLHR
 END TYPE TELWRAD
 
-TYPE(TELWRAD), POINTER :: YRELWRAD => NULL()
+!!TYPE(TELWRAD), POINTER :: YRELWRAD => NULL()
 
 !     --------------------------------------------------------------------
 

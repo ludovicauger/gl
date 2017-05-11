@@ -75,7 +75,7 @@ LOGICAL :: LRHDDDH
 LOGICAL :: LDDH_OMP
 END TYPE  TLDDH
 
-TYPE(TLDDH), POINTER :: YRLDDH => NULL()
+!!TYPE(TLDDH), POINTER :: YRLDDH => NULL()
 
 !     ------------------------------------------------------------------
 END MODULE YOMLDDH

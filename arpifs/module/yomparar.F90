@@ -151,7 +151,7 @@ LOGICAL :: LQVTOP ! to activate modification of qv in input to radiation.
 
 END TYPE TPARAR
 
-TYPE(TPARAR), POINTER :: YRPARAR => NULL()
+!!TYPE(TPARAR), POINTER :: YRPARAR => NULL()
 
 
 !     ------------------------------------------------------------------

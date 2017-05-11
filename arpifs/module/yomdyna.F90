@@ -102,13 +102,9 @@ REAL(KIND=JPRB) :: SLHDEPSV
 
 ! ------ Other diffusive processes ------------------------------------------
 
-! LRFRIC     : .T. = Rayleigh friction in horizontal (zonal) wind.
-! LRFRICISOTR: isotropic Rayleigh friction (acts on zonal and meridian horizontal wind).
 ! LGRADSP    : special switch for de-aliasing the pressure gradient term
 ! LGRADGP    : use grid-point hor. derivatives
 
-LOGICAL :: LRFRIC
-LOGICAL :: LRFRICISOTR
 LOGICAL :: LGRADSP
 LOGICAL :: LGRADGP
 ! ------ Deep-layer equations: White and Bromley formulation ---------
@@ -237,6 +233,11 @@ LOGICAL :: LRUBC
 
 LOGICAL :: LPC_FULL
 LOGICAL :: LPC_CHEAP
+!     ------------------------------------------------------------------
+! LDRY_ECMWF     : .TRUE.  = COMPUTE Cp, R AND R/Cp WITHOUT Q REALTED TERMS
+! LDRY_ECMWF     : .FALSE. = COMPUTE Cp, R AND R/Cp WITH    Q REALTED TERMS
+
+LOGICAL :: LDRY_ECMWF
 
 ! ----------------------------------------------------------------------
 END MODULE YOMDYNA

@@ -49,24 +49,24 @@ SUBROUTINE STEPO_OOPS_TRAJ(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,PTRAJEC_OOPS,CDCO
 ! End Modifications
 !------------------------------------------------------------------------------
 
-USE TYPE_MODEL   , ONLY : MODEL
-USE GEOMETRY_MOD , ONLY : GEOMETRY
-USE FIELDS_MOD   , ONLY : FIELDS
-USE MTRAJ_MOD    , ONLY : MTRAJ
-USE PARKIND1     , ONLY : JPRD, JPIM, JPRB
-USE YOMHOOK      , ONLY : LHOOK, DR_HOOK
-USE YOMLUN       , ONLY : NULOUT
-USE YOMTIM       , ONLY : RSTART, RVSTART, RTIMEF
-USE YOMCT0       , ONLY : NCONF, LR2D, LOPDIS, LOBS, LOBSC1, LOBSREF,&
-  & LELAM, NOPT_MEMORY, LSPRT
-USE YOMCT3       , ONLY : NSTEP
-USE YOMECTAB     , ONLY : YECVAR
-USE YOMVRTL      , ONLY : L131TL, LOBSTL
-USE YOMSPSDT     , ONLY : YSPPT_CONFIG
-USE YOMMP0       , ONLY : NPROC
-USE YOMRLX       , ONLY : LRLXG
-USE YOMTRAJ      , ONLY : TRAJEC
-USE YOMTRAJ_OOPS , ONLY : TRAJ_TYPE_OOPS
+USE TYPE_MODEL         , ONLY : MODEL
+USE GEOMETRY_MOD       , ONLY : GEOMETRY
+USE FIELDS_MOD         , ONLY : FIELDS
+USE MTRAJ_MOD          , ONLY : MTRAJ
+USE PARKIND1           , ONLY : JPRD, JPIM, JPRB
+USE YOMHOOK            , ONLY : LHOOK, DR_HOOK
+USE YOMLUN             , ONLY : NULOUT
+USE YOMTIM             , ONLY : RSTART, RVSTART, RTIMEF
+USE YOMCT0             , ONLY : NCONF, LR2D, LOPDIS, LOBS, LOBSC1, LOBSREF,&
+  &                             LELAM, NOPT_MEMORY, LSPRT
+USE YOMCT3             , ONLY : NSTEP
+USE YOMECTAB           , ONLY : YECVAR
+USE YOMVRTL            , ONLY : L131TL, LOBSTL
+USE YOMSPSDT           , ONLY : YSPPT_CONFIG
+USE YOMMP0             , ONLY : NPROC
+USE YOMRLX             , ONLY : LRLXG
+USE YOMTRAJ            , ONLY : TRAJEC
+USE YOMTRAJ_OOPS       , ONLY : TRAJ_TYPE_OOPS
 USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=) ,SPECTRAL_FIELD
 
 !      -----------------------------------------------------------
@@ -105,11 +105,16 @@ CHARACTER(LEN=1) :: CLCONF_TRANSDIR
 #include "user_clock.h"
 
 #include "abor1.intfb.h"
+#include "opdis.intfb.h"
 #include "scan2m_oops.intfb.h"
 #include "relaxgp.intfb.h"
+#include "spcm.intfb.h"
 #include "spnorm.intfb.h"
 #include "ctvtot.intfb.h"
+#include "gp_model_stack.intfb.h"
+#include "gp_model_heap_oops.intfb.h"
 #include "gpnorm_gfl.intfb.h"
+#include "transdirh.intfb.h"
 #include "transinvh.intfb.h"
 
 !      -----------------------------------------------------------
@@ -178,7 +183,8 @@ ENDIF
 !              -------------------
 IF (CDCONF(2:2) /= '0') THEN
 
-  CALL TRANSINVH(YDGEOMETRY,YDFIELDS%YRGFL,YDFIELDS%YRGMV,YDMODEL%YRML_DIAG,YDMODEL%YRML_GCONF,CDCONF,YDSPEC)
+  CALL TRANSINVH(YDGEOMETRY,YDFIELDS%YRGFL,YDFIELDS%YRGMV,YDMODEL%YRML_DIAG,YDMODEL%YRML_GCONF, &
+ &               YDMODEL%YRML_DYN%YRDYN%LRFRIC,CDCONF,YDSPEC)
 
   IF (LRLXG) THEN
     CALL RELAXGP(YDGEOMETRY,YDGFL,YDGMV,YGFL,YDSPEC)

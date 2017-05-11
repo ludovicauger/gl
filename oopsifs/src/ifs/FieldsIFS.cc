@@ -111,8 +111,8 @@ void FieldsIFS::read(const eckit::Configuration & config,
   step = util::Duration(secs);
 }
 // -----------------------------------------------------------------------------
-void FieldsIFS::setModel(const ModelIFS mod &) {
-  ifs_field_set_model_f90(flds_, mod);
+void FieldsIFS::setModel(const ModelIFS & mod ) {
+  ifs_field_set_model_f90(flds_, mod.toFortran());
 }
 // -----------------------------------------------------------------------------
 void FieldsIFS::write(const eckit::Configuration & config,

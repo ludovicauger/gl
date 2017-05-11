@@ -82,7 +82,7 @@ REAL(KIND=JPRB):: RMODULQCPROG
 
 END TYPE TSIMPHL
 
-TYPE(TSIMPHL), POINTER :: YRSIMPHL => NULL()
+!!TYPE(TSIMPHL), POINTER :: YRSIMPHL => NULL()
 
 !   ----------------------------------------------------------------
 END MODULE YOMSIMPHL

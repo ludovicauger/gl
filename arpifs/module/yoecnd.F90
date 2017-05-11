@@ -13,7 +13,7 @@ REAL(KIND=JPRB) :: REPFLM
 REAL(KIND=JPRB) :: REPQMI
 END TYPE TECND
 
-TYPE(TECND), POINTER :: YRECND => NULL()
+!!TYPE(TECND), POINTER :: YRECND => NULL()
 
 !     -----------------------------------------------------------------
 !*    CONTROL PARAMETERS FOR MOIST PROCESSES

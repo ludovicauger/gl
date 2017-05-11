@@ -73,6 +73,7 @@ extern "C" {
 // ---------------------------------------------------------------------------
   void ifs_field_create_f90(int &, const F90geom * const *, const int &);
   void ifs_field_delete_f90(int &);
+  void ifs_field_set_model_f90(const int &, const int &);
 
   void ifs_field_copy_f90(const int &, const int &);
   void ifs_field_zero_f90(const int &);

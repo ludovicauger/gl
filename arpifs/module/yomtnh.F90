@@ -18,7 +18,7 @@ INTEGER(KIND=JPIM) :: NLENNH95B
 REAL(KIND=JPRB),ALLOCATABLE:: TRAJNH(:,:)
 END TYPE TTNH
 
-TYPE(TTNH), POINTER :: YRTNH => NULL()
+!!TYPE(TTNH), POINTER :: YRTNH => NULL()
 
 !   ----------------------------------------------------------------
 END MODULE YOMTNH
