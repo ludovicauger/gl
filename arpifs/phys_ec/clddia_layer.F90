@@ -74,7 +74,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 
-#include "cloud.intfb.h"
+#include "ccloud.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -84,7 +84,7 @@ ASSOCIATE(YSD_VD=>YDSURF%YSD_VD, YSD_VN=>YDSURF%YSD_VN)
 
 !*         1.     UNROLL THE DERIVED STRUCTURES AND CALL CLOUD
 
-CALL  CLOUD &
+CALL  CCLOUD &
   & ( YDEPHLI, YDECLD,  KDIM%KIDIA , KDIM%KFDIA , KDIM%KLON   , KDIM%KLEV,&
   & AUXL%IBASC , AUXL%ITOPC,&
   & PAUX%PAPRSF, PSURF%PSD_VN(:,YSD_VN%YACPR%MP),&

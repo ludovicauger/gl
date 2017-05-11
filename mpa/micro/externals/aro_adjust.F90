@@ -5,7 +5,8 @@
                                   PZZF, PRHODJ, PEXNREF,&
                                   PPABSM, PTHT, PRT, PSIGS, &
                                   PMFCONV, PRC_MF, PRI_MF, PCF_MF, &
-                                  PTHS, PRS,  PSRCS, PCLDFR,YDDDH)
+                                  PTHS, PRS,  PSRCS, PCLDFR,&
+                                  YDDDH,YDLDDH,YDMDDH)
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################################
@@ -86,6 +87,8 @@ USE MODI_ICE_ADJUST
 USE MODI_BUDGET
 !
 USE DDH_MIX , ONLY : TYP_DDH
+USE YOMLDDH , ONLY : TLDDH
+USE YOMMDDH , ONLY : TMDDH
 !
 IMPLICIT NONE
 !
@@ -133,6 +136,8 @@ REAL, DIMENSION(KLON,1,KLEV),   INTENT(OUT)   :: PSRCS ! Second-order flux
 REAL, DIMENSION(KLON,1,KLEV), INTENT(INOUT)   :: PCLDFR! Cloud fraction
 !
 TYPE(TYP_DDH), INTENT(INOUT) :: YDDDH
+TYPE(TLDDH), INTENT(IN) :: YDLDDH
+TYPE(TMDDH), INTENT(IN) :: YDMDDH
 !
 !*       0.2   Declarations of local variables :
 
@@ -311,7 +316,8 @@ END SELECT
         & PRCS=PRS(:,:,:,2), PTHS=PTHS,PSRCS=PSRCS, PCLDFR=PCLDFR, &
         & PRRT=PRT(:,:,:,3), PRRS=PRS(:,:,:,3), PRIT=PRT(:,:,:,4), &
         & PRIS=PRS(:,:,:,4), PRST=PRT(:,:,:,5), PRSS=PRS(:,:,:,5), &
-        & PRGT=PRT(:,:,:,6), PRGS=PRS(:,:,:,6) ,YDDDH=YDDDH)
+        & PRGT=PRT(:,:,:,6), PRGS=PRS(:,:,:,6) ,&
+        & YDDDH=YDDDH, YDLDDH=YDLDDH, YDMDDH=YDMDDH)
     ELSE
       CALL ICE_ADJUST ( KKA=KKA,KKU=KKU,KKL=KKL,KRR=KRR,KMI= KMI,&
         & HFMFILE= HFMFILE, HLUOUT= HLUOUT, &
@@ -326,8 +332,9 @@ END SELECT
         & PRCS=PRS(:,:,:,2), PTHS=PTHS,PSRCS=PSRCS, PCLDFR=PCLDFR, &
         & PRRT=PRT(:,:,:,3), PRRS=PRS(:,:,:,3), PRIT=PRT(:,:,:,4), &
         & PRIS=PRS(:,:,:,4), PRST=PRT(:,:,:,5), PRSS=PRS(:,:,:,5), &
-        & PRGT=PRT(:,:,:,6), PRGS=PRS(:,:,:,6), YDDDH=YDDDH,       &
-        & PRHT=PRT(:,:,:,7), PRHS=PRS(:,:,:,7) )
+        & PRGT=PRT(:,:,:,6), PRGS=PRS(:,:,:,6), &
+        & PRHT=PRT(:,:,:,7), PRHS=PRS(:,:,:,7), &
+        & YDDDH=YDDDH, YDLDDH=YDLDDH, YDMDDH=YDMDDH)
     ENDIF
 !
 !-------------------------------------------------------------------------------

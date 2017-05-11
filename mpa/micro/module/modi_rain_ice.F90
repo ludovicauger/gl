@@ -12,10 +12,13 @@ INTERFACE
                             PRGT, PRGM, PTHS, PRVS, PRCS, PRRS, PRIS, PRSS, PRGS,  &
                             PINPRC, PINPRR, PINPRR3D, PEVAP3D,                     &
                             PINPRS, PINPRG, PSIGS, PSEA, PTOWN,                    &
-                            HSUBG_RC_RR_ACCR, HSUBG_RR_EVAP, HSUBG_RPR_PDF, YDDDH, &
-                            PRHT, PRHM, PRHS, PINPRH, PFPR                        )
+                            HSUBG_RC_RR_ACCR, HSUBG_RR_EVAP, HSUBG_RPR_PDF,        &
+                            PRHT, PRHM, PRHS, PINPRH, PFPR, &
+                            YDDDH, YDLDDH, YDMDDH                        )
 !
 USE DDH_MIX, ONLY : TYP_DDH
+USE YOMLDDH, ONLY : TLDDH
+USE YOMMDDH, ONLY : TMDDH
 !
 LOGICAL,                  INTENT(IN)    :: OSEDIC ! Switch for droplet sedim.
 LOGICAL,                  INTENT(IN)    :: OCND2  ! Logical switch to separate liquid and ice
@@ -94,12 +97,14 @@ REAL, DIMENSION(:,:), INTENT(IN)        :: PTOWN! Fraction that is town
 CHARACTER*80, INTENT(IN) :: HSUBG_RC_RR_ACCR ! subgrid rc-rr accretion
 CHARACTER*80, INTENT(IN) :: HSUBG_RR_EVAP ! subgrid rr evaporation
 CHARACTER*80, INTENT(IN) :: HSUBG_RPR_PDF ! pdf for subgrid rain precipitation
-TYPE(TYP_DDH),                      INTENT(INOUT) :: YDDDH
 REAL, DIMENSION(:,:,:), OPTIONAL,  INTENT(IN)    :: PRHT    ! Hail m.r. at t
 REAL, DIMENSION(:,:,:), OPTIONAL,  INTENT(IN)    :: PRHM    ! Hail m.r. at t-dt
 REAL, DIMENSION(:,:,:), OPTIONAL,  INTENT(INOUT) :: PRHS    ! Hail m.r. source
 REAL, DIMENSION(:,:), OPTIONAL, INTENT(INOUT)     :: PINPRH! Hail instant precip
 REAL, DIMENSION(:,:,:,:), OPTIONAL, INTENT(OUT)   :: PFPR ! upper-air precipitation fluxes
+TYPE(TYP_DDH),                      INTENT(INOUT) :: YDDDH
+TYPE(TLDDH),                      INTENT(IN) :: YDLDDH
+TYPE(TMDDH),                      INTENT(IN) :: YDMDDH
 !
 END SUBROUTINE RAIN_ICE
 END INTERFACE

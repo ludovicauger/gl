@@ -1,4 +1,4 @@
-SUBROUTINE MOEVAR(KLSGTS)
+SUBROUTINE MOEVAR(YDRIP,KLSGTS)
 
 !**** *MOEVAR* - Management of the LAM/VAR I/O events
 
@@ -46,14 +46,15 @@ SUBROUTINE MOEVAR(KLSGTS)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMRIP   , ONLY : YRRIP
+USE YOMRIP   , ONLY : TRIP
 USE ELBC0A_MOD,ONLY : NFRLSG   ,NLSGTS   ,N1LSG
 
 !     ------------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KLSGTS(0:YRRIP%NSTOP/NFRLSG) 
+TYPE(TRIP)        ,INTENT(INOUT) :: YDRIP
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KLSGTS(0:YDRIP%NSTOP/NFRLSG) 
 
 !     ------------------------------------------------------------------------
 
@@ -63,7 +64,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MOEVAR',0,ZHOOK_HANDLE)
-ASSOCIATE(NSTART=>YRRIP%NSTART, NSTOP=>YRRIP%NSTOP,TSTEP=>YRRIP%TSTEP)
+ASSOCIATE(NSTART=>YDRIP%NSTART, NSTOP=>YDRIP%NSTOP,TSTEP=>YDRIP%TSTEP)
 !     ------------------------------------------------------------------------
 
 !*    4.6  BOUNDARY SCALE GRADIENT WRITE OUT EVENTS

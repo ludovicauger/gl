@@ -128,7 +128,7 @@ INTEGER(KIND=JPIM) :: I, JGRIB, IFILE, ITYPEOFGRID, IPLPRESENT, IDZONL, ISTROE
 !     ------------------------------------------------------------------
 
 #include "rien.h"
-#include "echien.h"
+#include "erien.h"
 #include "sufainit.intfb.h"
 
 #include "abor1.intfb.h"
@@ -335,9 +335,9 @@ IF(NSUPERSEDE==1) THEN
           NUMEN(JGL) =IUMEN(JGL)
         ENDDO
       ELSE
-        CALL ECHIEN(CLLEC,NUSTTYP,LLMAP,NUSMAX,NUDGL,&
+        CALL ERIEN(CLLEC,NUSTTYP,LLMAP,NUSMAX,NUDGL,&
          & NUDLON,IULIM,UGEMU,NUFLEV,ZPREF,UVALH,UVBH,&
-         & 1,ZEPS,NULOUT)  
+         & ZEPS,NULOUT)  
         UMUCEN=1._JPRB
         ULOCEN=0._JPRB
         IF (LLMAP) THEN
@@ -411,7 +411,7 @@ IF(NSUPERSEDE==1) THEN
         IUFLEV=(IUFLEV/2)-1
         CALL IGRIB_GET_VALUE(JGRIB,'pv' ,ZPV)
         ZVALH(0:IUFLEV)=ZPV(0:IUFLEV)
-        ZVBH(0:IUFLEV)=ZPV(IUFLEV+1:IUFLEV*2+2)
+        ZVBH(0:IUFLEV)=ZPV(IUFLEV+1:IUFLEV*2+1)
         CALL IGRIB_RELEASE(JGRIB)
         CALL IGRIB_CLOSE_FILE(IFILE)
       ELSE

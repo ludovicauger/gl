@@ -1,6 +1,6 @@
 SUBROUTINE ESPCSIAD(&
  ! --- INPUT -----------------------------------------------------------------
- & YDGEOMETRY,YDLAP,YDLEP,KM,KSTA,KEND,LDONEM,&
+ & YDGEOMETRY,YDLAP,YDDYN,YDRIP,YDLEP,KM,KSTA,KEND,LDONEM,&
  ! --- INOUT -----------------------------------------------------------------
  & PSPVORG,PSPDIVG,PSPTG,PSPSPG)
 
@@ -74,16 +74,18 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMMP0   , ONLY : MYSETV
-USE YOMDYN   , ONLY : YRDYN
+USE YOMDYN   , ONLY : TDYN
 USE YOMLAP   , ONLY : TLAP
 USE YEMLAP   , ONLY : TLEP
-USE YOMRIP   , ONLY : YRRIP
+USE YOMRIP   , ONLY : TRIP
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 TYPE(GEOMETRY), INTENT(INOUT)       :: YDGEOMETRY
+TYPE(TDYN)     ,INTENT(INOUT)       :: YDDYN
+TYPE(TRIP)     ,INTENT(INOUT)       :: YDRIP
 INTEGER(KIND=JPIM),INTENT(IN)    :: KM
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND
@@ -128,9 +130,8 @@ ASSOCIATE( &
  & NFLEVG=>YDDIMV%NFLEVG, &
  & NPTRSV=>YDMP%NPTRSV, NPTRSVF=>YDMP%NPTRSVF, &
  & RSTRET=>YDGEM%RSTRET, &
- & SIMO=>YRDYN%SIMO, SIMI=>YRDYN%SIMI, SIVP=>YRDYN%SIVP, TDT=>YRRIP%TDT, &
- & RBTS2=>YRDYN%RBTS2, LIMPF=>YRDYN%LIMPF)
-
+ & SIMO=>YDDYN%SIMO, SIMI=>YDDYN%SIMI, SIVP=>YDDYN%SIVP, TDT=>YDRIP%TDT, &
+ & RBTS2=>YDDYN%RBTS2, LIMPF=>YDDYN%LIMPF)
 !     ------------------------------------------------------------------
 
 ! future LESIDG: like LSIDG but for ALADIN in the case where:
@@ -198,7 +199,7 @@ ENDDO
 !                                    and [  nu * (GMBAR**2 * DIVprim(t+dt)) ]
 !         where GMBAR=max(M)
                                                                                 
-CALL SITNUAD(YDGEOMETRY%YRVERT_GEOM,YDGEOMETRY%YRDIMV,1,NFLEVG,ZHELP,ZST,ZSP,ISPCOL)
+CALL SITNUAD(YDGEOMETRY,YDDYN,1,NFLEVG,ZHELP,ZST,ZSP,ISPCOL)
 
 IF (LLESIDG) THEN
   ! LESIDG not yet coded.
@@ -284,7 +285,7 @@ ELSE
 
 ENDIF
 
-CALL SIGAMAD(YDGEOMETRY%YRVERT_GEOM,1,NFLEVG,ZSDIV,PSPTG(:,KSTA:KEND),PSPSPG(KSTA:KEND),ISPCOL,NFLEVG)
+CALL SIGAMAD(YDGEOMETRY,YDDYN,1,NFLEVG,ZSDIV,PSPTG(:,KSTA:KEND),PSPSPG(KSTA:KEND),ISPCOL,NFLEVG)
 
 !*        2.2  Set up helper arrays for implicit Coriolis case.
                                                                                 

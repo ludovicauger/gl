@@ -232,6 +232,7 @@ END TYPE CHAMPSCST
 TYPE(CHAMPSCST),DIMENSION(12) :: YL_FIELDCST
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 INTEGER(KIND=JPIM) :: JGRIB, IFILE, IEDITION
+CHARACTER(LEN=16) :: CLWORKAROUND ! workaround to a bug in Intel compiler v16.x.x
 
 ! -------------------------------------------------------------------
 
@@ -962,12 +963,14 @@ DO JFILN=1,JPFILN
 
         DO JC=1,YSP_SBD%NLEVS
           DO JV=1,YSP_SBD%NUMFLDS
-            IF(YSP_SB%YSB(JV)%CNAME(JC) /= ' '.AND.YSP_SB%YSB(JV)%IGRBCODE(JC) == IPARAM) THEN
+            CLWORKAROUND = YSP_SB%YSB(JV)%CNAME(JC)
+            !IF(YSP_SB%YSB(JV)%CNAME(JC) /= ' '.AND.YSP_SB%YSB(JV)%IGRBCODE(JC) == IPARAM) THEN
+            IF(CLWORKAROUND /= ' '.AND.YSP_SB%YSB(JV)%IGRBCODE(JC) == IPARAM) THEN
               IOK=1
               LLOUTFS=.FALSE.
-              CLPREF=YSP_SB%YSB(JV)%CNAME(JC)(1:4)
+              CLPREF=CLWORKAROUND(1:4)
               INIVEAU=0
-              CLSUFF=YSP_SB%YSB(JV)%CNAME(JC)(5:)
+              CLSUFF=CLWORKAROUND(5:)
             ENDIF
           ENDDO
         ENDDO
@@ -1001,12 +1004,14 @@ DO JFILN=1,JPFILN
 
         DO JC=1,YSP_EPD%NLEVS
           DO JV=1,YSP_EPD%NUMFLDS
-            IF(YSP_EP%YEP(JV)%CNAME(JC) /= ' '.AND. YSP_EP%YEP(JV)%IGRBCODE(JC) == IPARAM) THEN
+            CLWORKAROUND = YSP_EP%YEP(JV)%CNAME(JC)
+            !IF(YSP_EP%YEP(JV)%CNAME(JC) /= ' '.AND. YSP_EP%YEP(JV)%IGRBCODE(JC) == IPARAM) THEN
+            IF(CLWORKAROUND /= ' '.AND. YSP_EP%YEP(JV)%IGRBCODE(JC) == IPARAM) THEN
               IOK=1
               LLOUTFS=.FALSE.
-              CLPREF=YSP_EP%YEP(JV)%CNAME(JC)(1:4)
+              CLPREF=CLWORKAROUND(1:4)
               INIVEAU=0
-              CLSUFF=YSP_EP%YEP(JV)%CNAME(JC)(5:)
+              CLSUFF=CLWORKAROUND(5:)
             ENDIF
           ENDDO
         ENDDO

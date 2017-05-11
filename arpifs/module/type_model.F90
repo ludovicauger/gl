@@ -49,8 +49,6 @@ TYPE, PUBLIC :: MODEL
   TYPE(MODEL_PHYSICS_MF_TYPE)           :: YRML_PHY_MF 
   TYPE(MODEL_CHEM_TYPE)                 :: YRML_CHEM
   TYPE(MODEL_DIAGNOSTICS_TYPE)          :: YRML_DIAG
-  TYPE(TEDYN)                           :: YREDYN
-  TYPE(TEGEO)                           :: YREGEO
   TYPE(TEWCOU)                          :: YREWCOU
 
 END TYPE MODEL

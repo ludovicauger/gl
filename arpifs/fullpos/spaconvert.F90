@@ -90,7 +90,7 @@ IF (LDMODEL_TO_FILE) THEN
   IF (LELAM) THEN
 !   Convert RT to T if relevent
     IF (LSPRT) THEN
-      CALL ESPECRT(YDGEOMETRY,YDGFL,1,YDSPEC)
+      CALL ESPECRT(YDGEOMETRY,YDGFL,YDML_GCONF%YGFL,1,YDSPEC)
     ENDIF
 !   Scale NH variable AFTER RT->T conversion because it uses T not RT
     IF (LNHDYN) THEN
@@ -125,7 +125,7 @@ ELSE
     ENDIF
 !   Convert T to RT if relevent
     IF (LSPRT) THEN
-      CALL ESPECRT(YDGEOMETRY,YDGFL,0,YDSPEC)
+      CALL ESPECRT(YDGEOMETRY,YDGFL,YDML_GCONF%YGFL,0,YDSPEC)
     ENDIF
   ELSE
 !   Convert (psi,khi) to (vor,div) first

@@ -1,4 +1,4 @@
-SUBROUTINE SUEDYN(YDEGEO,YDGEM)
+SUBROUTINE SUEDYN(YDEDYN,YDEGEO,YDGEM)
 
 !**** *SUEDYN*   - Initialize specific constants and control for the dynamics
 !                          for ALADIN
@@ -60,7 +60,7 @@ USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : NCONF
-USE YEMDYN   , ONLY : YREDYN
+USE YEMDYN   , ONLY : TEDYN
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YEMGEO   , ONLY : TEGEO
 
@@ -68,9 +68,10 @@ USE YEMGEO   , ONLY : TEGEO
 
 IMPLICIT NONE
 
+TYPE(TEDYN) ,INTENT(INOUT) :: YDEDYN
 TYPE(TEGEO), INTENT(INOUT) :: YDEGEO
 TYPE(TGEM) , INTENT(INOUT) :: YDGEM
-REAL(KIND=JPRB), POINTER :: TCDIS,RTHRESIDG
+REAL(KIND=JPRB), POINTER   :: RTHRESIDG
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -87,19 +88,17 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SUEDYN',0,ZHOOK_HANDLE)
 
 ASSOCIATE( &
- & LESIDG=>YREDYN%LESIDG, &
+ & LESIDG=>YDEDYN%LESIDG, &
  & RSTRET=>YDGEM%RSTRET, &
- & LMRT=>YDEGEO%LMRT)
-
+ & LMRT=>YDEGEO%LMRT, &
+ & RTHRESIDG=>YDEDYN%RTHRESIDG )
 ! Associate variables read in namelist
 
-TCDIS=>YREDYN%TCDIS
-RTHRESIDG=>YREDYN%RTHRESIDG
+!RTHRESIDG=>YDEDYN%RTHRESIDG
 
 !*       1.    Set default values
 !        ------------------------
 
-TCDIS=0.5_JPRB
 ! RTHRESIDG remains high until LESIDG option has been entirely coded. 
 RTHRESIDG=0.5_JPRB
 
@@ -111,15 +110,6 @@ RTHRESIDG=0.5_JPRB
 CALL POSNAM(NULNAM,'NEMDYN')
 READ(NULNAM,NEMDYN)
 
-! * TCDIS:
-IF(TCDIS>1.0_JPRB.OR.TCDIS<0.0_JPRB) THEN
-  TCDIS = 0.5_JPRB
-  WRITE(NULOUT,'('' WRONG VALUE FOR TCDIS '',F5.1,'' TCDIS SET TO 0.5'')') TCDIS
-ELSE
-  WRITE(NULOUT,'('' TCDIS='',F8.2)') TCDIS
-ENDIF
-
-!     ------------------------------------------------------------------
 
 !*       3.    INITIALIZE SEMI-IMPLICIT AND VERTICAL NORMAL MODES.
 !              ---------------------------------------------------

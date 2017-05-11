@@ -270,6 +270,7 @@ ROE_HUBER(ZHUBERLEFT,ZHUBERRIGHT)=MIN(1.0_JPRB,0.5_JPRB+&
 #include "read_crischans.intfb.h"
 #include "suemis_conf.intfb.h"
 #include "atlas_iniall.intfb.h"
+! #include "tslvstst.intfb.h"
 #include "cmoctmap_inv.intfb.h"
 #include "cmoctmap.intfb.h"
 

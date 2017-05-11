@@ -18,7 +18,7 @@ SUBROUTINE ECHIEN(CDNAMC,KTYPTR,LDMAP,&
 
 !        Explicit arguments :
 !        --------------------
-!        Input - Output(if KINF = 1):
+!        Input (Output case is now done in *ERIEN*) :
 !        ----------------------------
 
 !        CDNAMC        ...   Name of the cadre
@@ -108,6 +108,8 @@ SUBROUTINE ECHIEN(CDNAMC,KTYPTR,LDMAP,&
 !      R. El Khatib 27-Sep-2013 Boyd window in frame
 !      R. El Khatib 01-Sep-2014 Ref point and Center of domain printed in
 !        radians and degrees for an easier debugging of namelists
+!      R. El Khatib 24-Mar-2017 Moved the KINF==1 case to a new routine (ERIEN) 
+!                                and changed argument intents to IN wherever possible
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -124,18 +126,18 @@ INTEGER(KIND=JPIM), PARAMETER :: JPXPAH=8
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KFLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 CHARACTER(LEN=16),INTENT(IN)     :: CDNAMC
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KTYPTR 
-LOGICAL           ,INTENT(INOUT) :: LDMAP 
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KTRONC 
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KDGL 
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KNXLON 
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KNLOPA(JPXPAH) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSINLA(JPXGEO) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PREF 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVALH(0:KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVBH(0:KFLEV) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTYPTR 
+LOGICAL           ,INTENT(IN)    :: LDMAP 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTRONC 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDGL 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNXLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNLOPA(JPXPAH) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSINLA(JPXGEO) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PREF 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVALH(0:KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVBH(0:KFLEV) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KINF 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEPS 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT
@@ -567,47 +569,8 @@ IF((KINF == 0).OR.(KINF == -1).OR.(KINF == -2).OR.(KINF == -3)) THEN
 
 ELSEIF(KINF == 1) THEN
 
-!*       4.1  Truncation, number of levels, ref. pressure, coef. A, B
-
-  KTYPTR = ITYPTR
-  LDMAP  = ZCODIL >= 0.0_JPRB
-  KTRONC = ITRONC
-  KFLEV  = INIVER
-  PREF   = ZREF
-  DO JLEV = 0,KFLEV
-    PVALH(JLEV) = ZVALH(JLEV)
-    PVBH (JLEV) = ZVBH (JLEV)
-  ENDDO
-
-!*      4.2  Geometrical characteristics
-
-  KNXLON = INXLON
-  KDGL   = INLATI
-  IF (ZSINLA(1) >= 0.0_JPRB) THEN
-    PSINLA(1) = -1.0_JPRB
-  ELSE
-    PSINLA(1) = ZSINLA(1)
-    PSINLA(17)= ZSINLA(17)
-    PSINLA(18)= ZSINLA(18)
-  ENDIF
-  PSINLA(2) = ZRPK
-  PSINLA(3) = ZLON0
-  PSINLA(4) = ZLAT0
-  PSINLA(5) = ZLONC
-  PSINLA(6) = ZLATC
-  PSINLA(7) = ZDELX
-  PSINLA(8) = ZDELY
-  PSINLA(9) = ZELX
-  PSINLA(10)= ZELY
-  PSINLA(11)= ZEXWN
-  PSINLA(12)= ZEYWN
-  PSINLA(13)= ZLON1
-  PSINLA(14)= ZLAT1
-  PSINLA(15)= ZLON2
-  PSINLA(16)= ZLAT2
-  DO JL= 1, JPXPAH
-    KNLOPA(JL) = INLOPA(JL)
-  ENDDO
+  WRITE(KULOUT,*) 'ECHIEN ERROR : ECHIEN(..., KINF=1,...) HAS BEEN REPLACED BY ERIEN(...)'
+  CALL ABOR1('ECHIEN: ABOR1 CALLED 4.1')
 
 ELSE
   WRITE(KULOUT,*) 'INTERNAL ERROR : KINF = ',KINF

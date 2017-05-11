@@ -705,7 +705,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "cldpp.intfb.h"
 #include "cldppad.intfb.h"
-#include "cloud.intfb.h"
+#include "ccloud.intfb.h"
 #include "cloudad.intfb.h"
 #include "cloudst.intfb.h"
 #include "cloudstad.intfb.h"
@@ -1151,7 +1151,7 @@ IF ( LERADI2 ) THEN
     IBASC1(:) = IBASC(:)
     Z_PACPR15(:) = PACPR5(:)
 
-    CALL  CLOUD (YDMODEL%YRML_PHY_SLIN%YREPHLI,YDMODEL%YRML_PHY_EC%YRECLD, KIDIA  , KFDIA  , KLON  , KLEV,&
+    CALL  CCLOUD (YDMODEL%YRML_PHY_SLIN%YREPHLI,YDMODEL%YRML_PHY_EC%YRECLD, KIDIA  , KFDIA  , KLON  , KLEV,&
      & IBASC  , ITOPC,&
      & PAPRSF5, PACPR5,&
      & PQ5    , Z_PQSAT5 , PT5    , PVERVEL5,&

@@ -287,7 +287,7 @@ ELSEIF(LELAM .AND. LWREINI) THEN
 
 !        3.1   Write perturbed initial file for Aladin 
 !              --------------------------------------
-  CALL EWREINI(YDGEOMETRY,YDFIELDS,YDMTRAJ,SIM4D,CVA_STRUCT%YVAZX,CVA_STRUCT%YVAZG,RDX,YDVARBC)
+  CALL EWREINI(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,SIM4D,CVA_STRUCT%YVAZX,CVA_STRUCT%YVAZG,RDX,YDVARBC)
 ENDIF
 !      -----------------------------------------------------------------
 
