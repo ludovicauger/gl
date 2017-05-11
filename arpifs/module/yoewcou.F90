@@ -149,7 +149,7 @@ INTEGER(KIND=JPIM),ALLOCATABLE :: IWV_LAT(:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: WV_W2IWGHT(:,:) 
 END TYPE TEWCOU
 
-TYPE(TEWCOU), POINTER :: YREWCOU => NULL()
+!!TYPE(TEWCOU), POINTER :: YREWCOU => NULL()
 
 
 !     ------------------------------------------------------------------

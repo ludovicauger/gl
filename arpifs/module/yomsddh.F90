@@ -45,7 +45,7 @@ LOGICAL :: LHDQLN
 LOGICAL :: LHDPAS
 END TYPE TSDDH
 
-TYPE(TSDDH), POINTER :: YRSDDH => NULL()
+!!TYPE(TSDDH), POINTER :: YRSDDH => NULL()
 
 !     ------------------------------------------------------------------
 END MODULE YOMSDDH

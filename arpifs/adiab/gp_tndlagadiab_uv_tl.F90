@@ -71,7 +71,7 @@ USE YOMGMV       , ONLY : TGMV
 USE PARKIND1     , ONLY : JPIM, JPRB
 USE YOMHOOK      , ONLY : LHOOK, DR_HOOK
 USE YOMCT0       , ONLY : LRPLANE
-USE YOMDYNA      , ONLY : LRFRIC, LRFRICISOTR
+!!USE YOMDYNA      , ONLY : LRFRIC, LRFRICISOTR
 USE YOMDYN       , ONLY : TDYN
 USE YOEPHY       , ONLY : TEPHY
 
@@ -115,7 +115,7 @@ ASSOCIATE(NPROMA=>YDDIM%NPROMA, &
 !     ------------------------------------------------------------------
 
 ! * tendency due to Rayleigh friction:
-IF ((LRFRIC .AND. .NOT.LEGWWMS).AND.LRFRICISOTR) THEN
+IF ((YDDYN%LRFRIC .AND. .NOT.LEGWWMS).AND.YDDYN%LRFRICISOTR) THEN
   ! isotropic Rayleigh friction:
   DO JLEV=1,NFLEVG
     DO JROF=KST,KPROF
@@ -123,7 +123,7 @@ IF ((LRFRIC .AND. .NOT.LEGWWMS).AND.LRFRICISOTR) THEN
       ZTNDV_RF(JROF,JLEV)=-RKRF(JLEV)*PGMV(JROF,JLEV,YT0%MV)
     ENDDO
   ENDDO
-ELSEIF ((LRFRIC .AND. .NOT.LEGWWMS).AND..NOT.LRFRICISOTR) THEN
+ELSEIF ((YDDYN%LRFRIC .AND. .NOT.LEGWWMS).AND..NOT.YDDYN%LRFRICISOTR) THEN
   ! non-isotropic Rayleigh friction:
   IF (.NOT.LRPLANE .AND. NSTTYP==1) THEN
     ! not tilted spherical geometry (gnordl=0, gnordm=1 everywhere):

@@ -9,20 +9,15 @@ SAVE
 !     ------------------------------------------------------------------
 !*    ** *YOEVDF* CONTAINS CONSTANTS NEEDED BY *VDF....*
 !     ------------------------------------------------------------------
-
-INTEGER(KIND=JPIM) :: NVTYPES
+TYPE TVDF
 REAL(KIND=JPRB) :: RLAM
-REAL(KIND=JPRB) :: RKAP
 REAL(KIND=JPRB) :: RVDIFTS
-REAL(KIND=JPRB) :: REPDU2
-REAL(KIND=JPRB) :: RENTR
-REAL(KIND=JPRB) :: RPAR1
 LOGICAL         :: LWDS 
 REAL(KIND=JPRB) :: REPS1WDS 
 REAL(KIND=JPRB) :: REPS2WDS 
 REAL(KIND=JPRB) :: RETAWDS 
 INTEGER(KIND=JPIM) :: NSUBST
-
+END TYPE TVDF
 !*     *YOEVDF* CONTAINS CONSTANTS NEEDED BY *VDF....*
 !     FOR THE COMPUTATION OF VERTICAL DIFFUSION
 
@@ -34,13 +29,8 @@ INTEGER(KIND=JPIM) :: NSUBST
 !     NAME        TYPE     DESCRIPTION
 !     ----        ----     -----------
 
-!     *NVTYPES*   INTEGER  Number of vegetation (surface cover) types
 !     *RLAM*      REAL     *ASYMPTOTIC MIXING LENGTH FOR MOMENTUM
-!     *RKAP*      REAL     *VONKARMAN CONSTANT
 !     *RVDIFTS*   REAL     *FACTOR FOR TIME STEP WEIGHTING IN *VDF....*
-!     *REPDU2*    REAL     *MINIMUM VELOCITY DIFFERENCE IN RI-NUMBER
-!     *RENTR*     REAL     *ENTRAINMENT CONSTANT          
-!     *RPAR1*     REAL     *COEFFICIENT OF (W*)**3 IN WS  
 !     *LWDS*      LOGICAL  .T. for Wood/Diamantakis/Staniforth scheme      
 !     *REPS1WDS*  REAL     Epsilon1 in WDS       
 !     *REPS2WDS*  REAL     Epsilon2 in WDS         

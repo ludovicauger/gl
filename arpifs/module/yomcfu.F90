@@ -54,7 +54,7 @@ LOGICAL :: LMOON                              ! activates moon radiation CFU if 
 LOGICAL :: LFRRC                              ! activates clear sky radiation calculation if .T.
 END TYPE TCFU
 
-TYPE(TCFU), POINTER :: YRCFU => NULL()
+!!TYPE(TCFU), POINTER :: YRCFU => NULL()
 
 !     ------------------------------------------------------------
 END MODULE YOMCFU

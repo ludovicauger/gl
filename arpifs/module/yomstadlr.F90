@@ -18,7 +18,5 @@ REAL(KIND=JPRB),ALLOCATABLE:: RCORPDF(:)   ! standard log(presim/prehyd) at full
 REAL(KIND=JPRB),ALLOCATABLE:: RCORPDH(:)   ! standard log(presim/prehyd) at half lev. 
 END TYPE TSTADLR
 
-!!TYPE(TSTADLR), POINTER :: YRSTADLR => NULL()
-
 !     ------------------------------------------------------------------
 END MODULE YOMSTADLR

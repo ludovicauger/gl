@@ -17,7 +17,7 @@ LOGICAL :: LNCLIN
 LOGICAL :: LREGCL
 END TYPE TNCL
 
-TYPE(TNCL), POINTER :: YRNCL => NULL()
+!!TYPE(TNCL), POINTER :: YRNCL => NULL()
 
 !     ------------------------------------------------------------------
 

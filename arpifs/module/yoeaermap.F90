@@ -17,7 +17,7 @@ REAL(KIND=JPRB)    :: RDDUAER(0:50)
 REAL(KIND=JPRB)    :: RDUSRCP(10,2)
 END TYPE TEAERMAP
 
-TYPE(TEAERMAP), POINTER :: YREAERMAP => NULL()
+!!TYPE(TEAERMAP), POINTER :: YREAERMAP => NULL()
 
 !     ------------------------------------------------------------------
 ! NDUSRCP ! INTEGER ! INDEX FOR DUST SOURCE TYPE

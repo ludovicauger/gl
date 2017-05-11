@@ -28,7 +28,7 @@ LOGICAL :: LVDFDS
 LOGICAL :: LSDRDS
 END TYPE TPHLC
 
-TYPE(TPHLC), POINTER :: YRPHLC => NULL()
+!! TYPE(TPHLC), POINTER :: YRPHLC => NULL()
 
 !     ------------------------------------------------------------------
 !  NAME     TYPE     PURPOSE

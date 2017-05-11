@@ -10,6 +10,7 @@
 
 #include "util/DateTime.h"
 #include "util/ObjectCounter.h"
+#include "eckit/config/LocalConfiguration.h"
 
 // Forward declarations
 namespace eckit {
@@ -47,7 +48,7 @@ class ErrorCovariance3D : private boost::noncopyable,
   boost::scoped_ptr<const GeometryIFS> geom_;
   const VariablesIFS ctrlvars_;
   util::DateTime time_;
-  eckit::Configuration config_;
+  eckit::LocalConfiguration config_;
 };
 
 }  // namespace ifs

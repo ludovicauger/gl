@@ -74,7 +74,6 @@ TYPE :: TRADIATION
 
 END TYPE TRADIATION
 
-TYPE(TRADIATION), POINTER :: YRADIATION => NULL()
 
 CONTAINS
 
@@ -102,7 +101,7 @@ CONTAINS
     TYPE(TERDI)       ,INTENT(INOUT):: YDERDI
     TYPE(TEAERATM)    ,INTENT(INOUT)          :: YDEAERATM
     TYPE(TERAD)       ,INTENT(INOUT)          :: YDERAD
-    TYPE(TRADIATION), INTENT(INOUT), POINTER :: PRADIATION
+    TYPE(TRADIATION), INTENT(INOUT), TARGET   :: PRADIATION
 
     ! Whether or not to print out information on the radiation scheme
     ! configuration

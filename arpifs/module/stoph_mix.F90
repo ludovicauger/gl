@@ -200,7 +200,7 @@ REAL(KIND=JPRB) ::    RVP_MUL_1_T, RVP_MUL_2_T
 REAL(KIND=JPRB),ALLOCATABLE ::   RVP_MUL_T(:)
 END TYPE TSTOPH
 
-TYPE(TSTOPH), POINTER :: YRSTOPH => NULL()
+!!TYPE(TSTOPH), POINTER :: YRSTOPH => NULL()
 
 !     ------------------------------------------------------
 

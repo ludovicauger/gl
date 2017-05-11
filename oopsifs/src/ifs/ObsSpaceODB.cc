@@ -18,7 +18,7 @@ ObsSpaceODB::ObsSpaceODB(const eckit::Configuration & config,
 {
   const GeometryIFS geom(eckit::LocalConfiguration(config, "local_geom_obs_space"));
   if (nbodb_ == 0) {
-    const eckit::Configuration * configc = &tlConf;
+    const eckit::Configuration * configc = &config;
     odb_setup_f90(&theodb_, geom.toFortran(), winlen_.toSeconds(), &configc);
   }
   f90odb_ = theodb_;

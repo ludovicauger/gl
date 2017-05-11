@@ -41,6 +41,8 @@ class ModelIFS: private boost::noncopyable, private util::ObjectCounter<ModelIFS
 /// Other utilities
   const util::Duration & timeResolution() const {return tstep_;}
 
+ const int & toFortran() const {return model_;}
+ 
   friend std::ostream & operator<< (std::ostream & os, const ModelIFS & mod) {
     mod.print(os); return os;
   }

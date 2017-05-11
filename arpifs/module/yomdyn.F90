@@ -258,6 +258,14 @@ REAL(KIND=JPRB),ALLOCATABLE:: RDSDIV(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: RDSVD(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: RDHS(:,:,:)
 
+
+!====== OTHER DIFFUSIVE PROCESSES (moved from YOMDYNA at CY45) ====================
+
+! LRFRIC     : .T. = Rayleigh friction in horizontal (zonal) wind.
+! LRFRICISOTR: isotropic Rayleigh friction (acts on zonal and meridian horizontal wind).
+LOGICAL :: LRFRIC
+LOGICAL :: LRFRICISOTR
+
 !======  QUANTITIES TO CHANGE THE VARIABLE IN THE T-EQN =======================
 
 ! RCORDIT(NFLEVG)    : correction term at full-levels for diffusion of T.
@@ -585,11 +593,6 @@ REAL(KIND=JPRB) :: VCTR
 REAL(KIND=JPRB) :: VCAK
 LOGICAL :: LADVFW
 
-!     ------------------------------------------------------------------
-! LDRY_ECMWF     : .TRUE.  = COMPUTE Cp, R AND R/Cp WITHOUT Q REALTED TERMS
-! LDRY_ECMWF     : .FALSE. = COMPUTE Cp, R AND R/Cp WITH    Q REALTED TERMS
-
-LOGICAL :: LDRY_ECMWF
 
 !=========== VARIABLES FOR ECMWF DIFFUSION SETUP =========================!
 
@@ -680,7 +683,7 @@ REAL(KIND=JPRB), ALLOCATABLE :: SIBI(:,:)
 
 END TYPE TDYN
 
-TYPE(TDYN), POINTER :: YRDYN => NULL()
+!!TYPE(TDYN), POINTER :: YRDYN => NULL()
 
 !     ------------------------------------------------------------------
 END MODULE YOMDYN

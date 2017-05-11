@@ -19,7 +19,7 @@
 
       USE PARKIND1  ,ONLY : JPIM     , JPRB
       USE YOESRTAB , ONLY : BPADE, TRANS, RODLOW, RTBLINT
-      USE YOERAD , ONLY : YRERAD
+
       IMPLICIT NONE
 
       CONTAINS
@@ -153,15 +153,15 @@ IF (LHOOK) CALL DR_HOOK('rrtmg_sw_reftra:reftra_sw',0,ZHOOK_HANDLE)
 ! General two-stream expressions
 
             ZG3= 3._JPRB * ZG
-            IF (YRERAD%KMODTS == 1) THEN
+            IF (YDERAD%KMODTS == 1) THEN
                ZGAMMA1= (7._JPRB - ZW * (4._JPRB + ZG3)) * 0.25_JPRB
                ZGAMMA2=-(1._JPRB - ZW * (4._JPRB - ZG3)) * 0.25_JPRB
                ZGAMMA3= (2._JPRB - ZG3 * PRMUZ ) * 0.25_JPRB
-            ELSEIF (YRERAD%KMODTS == 2) THEN  
+            ELSEIF (YDERAD%KMODTS == 2) THEN  
                ZGAMMA1= (8._JPRB - ZW * (5._JPRB + ZG3)) * 0.25_JPRB
                ZGAMMA2=  3._JPRB *(ZW * (1._JPRB - ZG )) * 0.25_JPRB
                ZGAMMA3= (2._JPRB - ZG3 * PRMUZ ) * 0.25_JPRB
-            ELSEIF (YRERAD%KMODTS == 3) THEN  
+            ELSEIF (YDERAD%KMODTS == 3) THEN  
                ZGAMMA1= ZSR3 * (2._JPRB - ZW * (1._JPRB + ZG)) * 0.5_JPRB
                ZGAMMA2= ZSR3 * ZW * (1._JPRB - ZG ) * 0.5_JPRB
                ZGAMMA3= (1._JPRB - ZSR3 * ZG * PRMUZ ) * 0.5_JPRB

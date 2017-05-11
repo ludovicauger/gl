@@ -72,7 +72,7 @@ LOGICAL :: LXTHW                             ! activates "theta'_w" surface flux
 LOGICAL :: LXXDIAGH                          ! activates extreme value of hail diagnostic
 END TYPE TXFU
 
-TYPE(TXFU), POINTER :: YRXFU => NULL()
+!!TYPE(TXFU), POINTER :: YRXFU => NULL()
 
 !     ------------------------------------------------------------
 END MODULE YOMXFU

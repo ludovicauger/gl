@@ -1,4 +1,4 @@
-SUBROUTINE GPRTTL(YDDYN,LDSPRT,KPROMA,KSTART,KEND,KLEV,PRD,PRV,&
+SUBROUTINE GPRTTL(LDSPRT,KPROMA,KSTART,KEND,KLEV,PRD,PRV,&
  & PR5,PT5,PT5L,PT5M,PQ5L,PQ5M,&
  & PR,PT,PTL,PTM,PQL,PQM,PRT,PRTL,PRTM)  
 
@@ -50,13 +50,12 @@ SUBROUTINE GPRTTL(YDDYN,LDSPRT,KPROMA,KSTART,KEND,KLEV,PRD,PRV,&
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
-USE YOMDYN   , ONLY : TDYN
+USE YOMDYNA  , ONLY : LDRY_ECMWF
 
 !----------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(TDYN)        ,INTENT(IN)    :: YDDYN
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 LOGICAL           ,INTENT(IN)    :: LDSPRT 
@@ -87,7 +86,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !----------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('GPRTTL',0,ZHOOK_HANDLE)
-ASSOCIATE(LDRY_ECMWF=>YDDYN%LDRY_ECMWF)
 !----------------------------------------------------------
 !---------------------------------------------------------------
 !*       1. Compute RT and its derivatives
@@ -113,6 +111,6 @@ DO JLEV=1,KLEV
 ENDDO
 
 !----------------------------------------------------------
-END ASSOCIATE
+
 IF (LHOOK) CALL DR_HOOK('GPRTTL',1,ZHOOK_HANDLE)
 END SUBROUTINE GPRTTL

@@ -1,4 +1,4 @@
-SUBROUTINE SUVDF
+SUBROUTINE SUVDF(YDVDF)
 
 !     ------------------------------------------------------------------
 
@@ -36,16 +36,22 @@ SUBROUTINE SUVDF
 !        P. Bechtold      Dec-2014 Inclusion of namelist call
 !     ------------------------------------------------------------------
 
-USE PARKIND1, ONLY : JPRB
+USE PARKIND1, ONLY : JPRB,JPIM
 USE YOMHOOK,  ONLY : LHOOK,   DR_HOOK
 
-USE YOEVDF,   ONLY : RLAM, RKAP, RVDIFTS, REPDU2, RENTR, RPAR1,&
-                    &LWDS, REPS1WDS, REPS2WDS ,RETAWDS, NSUBST
+!USE YOEVDF,   ONLY : RLAM, RVDIFTS, &
+!                    &LWDS, REPS1WDS, REPS2WDS ,RETAWDS, NSUBST
+USE YOEVDF,   ONLY : TVDF
 USE YOMDYNCORE,ONLY: RPLRG
 USE YOMLUN,   ONLY : NULOUT, NULNAM
 
 IMPLICIT NONE
+REAL(KIND=JPRB),POINTER :: RLAM
+REAL(KIND=JPRB),POINTER :: RVDIFTS
+LOGICAL,POINTER         :: LWDS 
+INTEGER(KIND=JPIM),POINTER :: NSUBST
 
+TYPE(TVDF), INTENT(INOUT),TARGET :: YDVDF
 REAL(KIND=JPRB) :: ZC1,ZC2,ZP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -58,21 +64,20 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !                 --------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUVDF',0,ZHOOK_HANDLE)
+ASSOCIATE(REPS1WDS=>YDVDF%REPS1WDS,REPS2WDS=>YDVDF%REPS2WDS,&
+ & RETAWDS=>YDVDF%RETAWDS)
+RLAM => YDVDF%RLAM
+RVDIFTS => YDVDF%RVDIFTS
+LWDS => YDVDF%LWDS
+NSUBST => YDVDF%NSUBST
 
 RLAM   =150._JPRB/RPLRG
-RKAP   =0.4_JPRB
 
 !     ------------------------------------------------------------------
 
 !*         2.      SET OTHER CONSTANTS
 !                  -------------------
 
-REPDU2 =(0.1_JPRB)**2
-
-!     ENTRAINMENT PARAMETRIZATION
-
-RENTR=0.20_JPRB
-RPAR1=0.6_JPRB
 
 !     ------------------------------------------------------------------
 
@@ -102,6 +107,6 @@ ENDIF
 WRITE(NULOUT,*)'SUVDF: LWDS=',LWDS,' NSUBST=',NSUBST,' RVDIFTS=',RVDIFTS,' RLAM=',RLAM
 
 !     ------------------------------------------------------------------
-
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUVDF',1,ZHOOK_HANDLE)
 END SUBROUTINE SUVDF

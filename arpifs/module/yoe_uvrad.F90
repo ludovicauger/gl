@@ -24,7 +24,7 @@ REAL(KIND=JPRB) :: RXPO(3), RXPL(3), RCIEAS(3000), RSUVB(3000), RUVLAM(3000)
 REAL(KIND=JPRB) :: RFCAER, RMUZUV
 END TYPE TEUVRAD
 
-TYPE(TEUVRAD), POINTER :: YREUVRAD => NULL()
+!!TYPE(TEUVRAD), POINTER :: YREUVRAD => NULL()
 
 !     -----------------------------------------------------------------
 ! NRADUV : INTEGER : number of UV intervals describing the 280-400 nm part of 

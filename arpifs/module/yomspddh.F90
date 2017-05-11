@@ -29,7 +29,7 @@ REAL(KIND=JPRB),ALLOCATABLE:: SPTNDSI_SPD(:,:) ! for NH pressure departure
 REAL(KIND=JPRB),ALLOCATABLE:: SPTNDSI_SVD(:,:) ! for NH vertical divergence
 END TYPE TSPDDH
 
-TYPE(TSPDDH), POINTER :: YRSPDDH => NULL()
+!!TYPE(TSPDDH), POINTER :: YRSPDDH => NULL()
 
 !     ------------------------------------------------------------------
 END MODULE YOMSPDDH
