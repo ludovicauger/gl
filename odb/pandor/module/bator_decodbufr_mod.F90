@@ -9946,10 +9946,11 @@ SUBROUTINE DriftBuoy(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
         zwagon(kw,4) = T2m
         zwagon(kw,5) = 2048
       ENDIF
+      jump1 = jump1 + 2
     ENDIF
 
 ! --- recuperation et controle de DD et FF
-    IF (NINT(values(j*kel+tconfig%iindice(012101)+jump1+1)) == 1) THEN  ! position par rapport a T2m
+    IF (NINT(values(j*kel+tconfig%iindice(010051)+jump1+2)) == 1) THEN  ! position par rapport a Pmer
       dd = rabso
       ff = rabso
       IF (values(j*kel+tconfig%iindice(011001)+jump1) /= rabsi .AND. values(j*kel+tconfig%iindice(011002)+jump1) /= rabsi) THEN
