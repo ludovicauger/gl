@@ -840,7 +840,7 @@ USE YOMTDDH , ONLY : TTDDH
 
   ! set offset value before the second loop
   YDMDDH%NFIELDS3D_OFFSET=NTOTFIELD
-  YDMDDH%NFIELDS2D_OFFSET=NTOTSURF
+  YDMDDH%NFIELDS2D_OFFSET=NTOTSURF
 
   ! store number of fields that should be allocated automatically
   YDMDDH%NFIELDS3D_AUTO=YDDDH%NFIELDS3D_AUTO
