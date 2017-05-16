@@ -2,7 +2,7 @@
  ============================================================
  | HISTORY OF NAMELIST MODIFICATIONS FROM CY36 TO CY45      |
  |----------------------------------------------------------|
- | Last update of this file: 27 April 2017                  |
+ | Last update of this file: 15 May 2017                    |
  ============================================================
 
  This content gives information in order to adapt namelists to a new cycle.
@@ -1323,12 +1323,18 @@
 
  *** Elements modifies/modified elements:
 
+  NAMDYNA             : delvar: LRFRIC, LRFRICISOTR (moved in NAMDYN)
+
+  NAMDYN              : addvar: LRFRIC, LRFRICISOTR (coming from NAMDYNA)
+
   NAMFPC              : addvar: RFPBSCAL (coming from NAMFPD)
 
   NAMFPD              : delvar: RFPBSCAL (moved in NAMFPC)
                         delvar: NFPBLX, NFPBUX, NFPBEX, NFPBLY, NFPBUY, NFPBEY
 
   NAMFPG              : addvar: FPRPK
+
+  NEMDYN              : delvar: TCDIS
 
  *** Elements ajoutes/added elements: none
 
