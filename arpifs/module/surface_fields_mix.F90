@@ -87,7 +87,7 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : TDIM
 USE YOMLUN   , ONLY : NULOUT, NULERR
 USE YOMCT0   , ONLY : LTWOTL, NUNDEFLD
-USE YOMDYN   , ONLY : YRDYN
+
 IMPLICIT NONE
 SAVE
 
@@ -841,7 +841,6 @@ END TYPE TSURF
 
 !-------------------------------------------------------------------------
 
-!!TYPE(TSURF), POINTER :: YRSURF => NULL() !! now obsolete
 
 CONTAINS
 

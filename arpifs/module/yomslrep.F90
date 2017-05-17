@@ -30,7 +30,7 @@ LOGICAL,ALLOCATABLE :: LADCORE(:)
 REAL(KIND=JPRB),ALLOCATABLE :: RSASIGN(:,:)
 END TYPE TSLREP
 
-TYPE(TSLREP), POINTER :: YRSLREP => NULL()
+!!TYPE(TSLREP), POINTER :: YRSLREP => NULL()
 
 !     ------------------------------------------------------------------
 END MODULE YOMSLREP

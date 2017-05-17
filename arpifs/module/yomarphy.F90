@@ -69,7 +69,7 @@ INTEGER(KIND=JPIM) :: NSURFEX_ITER
 
 END TYPE TARPHY
 
-TYPE(TARPHY), POINTER :: YRARPHY => NULL()
+!!TYPE(TARPHY), POINTER :: YRARPHY => NULL()
 
 !    -------------------------------------------------------------------
 END MODULE YOMARPHY

@@ -43,7 +43,7 @@ USE YOMLUN   , ONLY : NULOUT, RESERVE_LUN, FREE_LUN
 USE YOMJG    , ONLY : JB_STRUCT ! REDNMC ,FCEMN2D, FCEMN3D, FCEMN, 
                                 ! SPJB_VARS_INFO ,N_SPJB_VARS
 USE YOMGRIB  , ONLY : NGRBVO, NGRBD, NGRBT, NGRBQ,  NGRBLNSP
-USE YOMVERT  , ONLY : YRVAB, VP00
+USE YOMVERT  , ONLY : VP00
 
 !------------------------------------------------------------------
 

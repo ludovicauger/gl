@@ -1,4 +1,4 @@
-SUBROUTINE PHYS_NL (YDERAD,YDML_PHY_SLIN,YDML_PHY_EC,YDRIP,KLEV, KLON, &        
+SUBROUTINE PHYS_NL (YDERAD,YDML_PHY_SLIN,YDML_PHY_EC,YDRIP,KLEV, KLON, PVDIFTS, &        
                  &  PT                , &
                  &  PQ                , &
                  &  PP                , &
@@ -47,6 +47,7 @@ TYPE(MODEL_PHYSICS_ECMWF_TYPE)     ,INTENT(INOUT)            :: YDML_PHY_EC
 TYPE(MODEL_PHYSICS_SIMPLINEAR_TYPE),INTENT(INOUT)            :: YDML_PHY_SLIN
 TYPE(TRIP)                         ,INTENT(INOUT)            :: YDRIP
 INTEGER (KIND=JPIM), INTENT ( IN)                            :: KLEV, KLON
+REAL(KIND=JPRB)    ,INTENT  (IN)                             :: PVDIFTS
 REAL    (KIND=JPRB), INTENT ( IN),   DIMENSION (KLON,KLEV)   :: PP, PT, PQ
 REAL    (KIND=JPRB), INTENT ( IN),   DIMENSION (KLON,KLEV+1) :: PPH
 REAL    (KIND=JPRB), INTENT (INOUT), DIMENSION (KLON,KLEV)   :: PTENQ, PTENT
@@ -149,7 +150,7 @@ ZTTENV(:,:)=ZTENV(:,:)
 CALL CUCALLN2 (YDERAD,YDML_PHY_SLIN,YDML_PHY_EC, &
             &  IIDIA  , IFDIA , KLON  , KLEV                  , &
             &  LLLAND, LLSLPHY, LLRAIN1D                      , &
-            &  ZTSPHY                                         , &
+            &  ZTSPHY  ,  PVDIFTS                             , &
             &  PT     , PQ    , ZU    , ZV                    , &
             &  ZW     , ZDIFTQ, ZDIFTS, PPH                   , &
             &  PP     , PPH   , ZGEOM1, ZGEOMH                ,  ZGAW, &

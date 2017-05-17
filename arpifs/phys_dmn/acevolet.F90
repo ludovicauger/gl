@@ -114,16 +114,16 @@ SUBROUTINE ACEVOLET (  YDML_PHY_MF,KIDIA,  KFDIA,  KLON,  KTDIAT, KTDIAN, KLEV,&
 !-----------------------------------------------------------------------
 
 USE MODEL_PHYSICS_MF_MOD , ONLY : MODEL_PHYSICS_MF_TYPE
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1             , ONLY : JPIM     ,JPRB
+USE YOMHOOK              , ONLY : LHOOK,   DR_HOOK
 
-USE YOMCST   , ONLY : RG       
+USE YOMCST               , ONLY : RG       
 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(MODEL_PHYSICS_MF_TYPE),INTENT(INOUT):: YDML_PHY_MF
+TYPE(MODEL_PHYSICS_MF_TYPE),INTENT(IN) :: YDML_PHY_MF
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 

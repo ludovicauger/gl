@@ -110,12 +110,11 @@ use yomancs   , only : rmdi
 use intdyn_mod, only : yytxyb
 use yomsta    , only : nlextrap
 use yomct0    , only : lecmwf, l_oops
-use yoephy    , only : yrephy
-use yoevdf    , only : nvtypes
+!use yoephy    , only : yrephy
 use yomgem    , only : tgem
 use yomcst    , only : rg, ra, rpi
 use yomcoctp  , only : nscatt
-use yomphy    , only : yrphy
+!use yomphy    , only : yrphy
 use yomvert   , only : tvertical_geom,alloc_copy_vertical_geom,dealloc_vertical_geom
 use pardim    , only : jpnppm
 
@@ -455,21 +454,24 @@ integer(kind=jpim)   ,intent(in)    :: kposm(gp%ndlen)
 integer(kind=jpim)   ,intent(in)    :: kobtype
 
 real(kind=jprb), dimension(gp%ndlen,gp%nhoriz) :: zcvh, ztvh, zcvl, ztvl
-real(kind=jprb) :: zrtfreezsice, zrvcov(0:nvtypes)
-integer(kind=jpim) :: jobs, jhoriz, igems, igems_start, isubvar
+real(kind=jprb) :: zrtfreezsice
+real(kind=jprb),allocatable :: zrvcov(:)
+integer(kind=jpim) :: jobs, jhoriz, igems, igems_start, isubvar,ivtypes
 logical :: llgot, llgot1, llgot2, llgot3
 
 real(kind=jprb) :: zhook_handle
 
 if (lhook) call dr_hook('gom_plus_fill',0,zhook_handle)
 
+zrtfreezsice = 271.46_jprb
 if(lecmwf) then
-  zrtfreezsice = 271.46_jprb
   ! AJGDB it seems unfortunate that we need to check all these logicals before calling surf_inq()
   ! Surely that routine could be protected against calls when these things are untrue...
-  if (yrphy%lmphys .or. yrephy%lephys) then
-    if (yrphy%lrayfm15 .or. .not. yrphy%lray) then
-      call surf_inq(yrephy%ysurf,prtfreezsice=zrtfreezsice,prvcov=zrvcov)
+  if (ydphy%lmphys .or. ydephy%lephys) then
+    if (ydphy%lrayfm15 .or. .not. ydphy%lray) then
+      call surf_inq(ydephy%ysurf,knvtypes=ivtypes)
+      allocate(zrvcov(0:ivtypes))
+      call surf_inq(ydephy%ysurf,prtfreezsice=zrtfreezsice,prvcov=zrvcov)
     endif
   endif
 endif
@@ -538,31 +540,31 @@ do jobs = 1,gp%ndlen
     gp%sst(jobs,:)=gp%ts(jobs,:)
   endif
 
-  if (lecmwf) then
-    ! Fudge veg, because it is only used for surbound, which does not reflect
-    ! the ecmwf surface parameterization, anyhow. if it is needed for some
-    ! more serious purpose, the arrays tvl,tvh,cvl,cvh should be ouput 
-    ! AJGDB basically ECMWF should just send VEG through the GOMS rather
-    ! than trying to fudge it here. At least fudge it in the model, not here!
-    llgot  = gom_get(g, kposm(jobs), gid%vf_cvh, zcvh(jobs,:)) 
-    llgot1 = gom_get(g, kposm(jobs), gid%vf_tvh, ztvh(jobs,:))
-    llgot2 = gom_get(g, kposm(jobs), gid%vf_cvl, zcvl(jobs,:))
-    llgot3 = gom_get(g, kposm(jobs), gid%vf_tvl, ztvl(jobs,:))
-    if(llgot.and.llgot1.and.llgot2.and.llgot3) then
-      gp%veg(jobs,:)=&
-        & zcvh(jobs,:)*zrvcov(nint(ztvh(jobs,:)))+&
-        & zcvl(jobs,:)*zrvcov(nint(ztvl(jobs,:)))  
+  if (.not. l_oops .and. ydephy%lephys) then
+    if (lecmwf) then
+      ! Fudge veg, because it is only used for surbound, which does not reflect
+      ! the ecmwf surface parameterization, anyhow. if it is needed for some
+      ! more serious purpose, the arrays tvl,tvh,cvl,cvh should be ouput 
+      ! AJGDB basically ECMWF should just send VEG through the GOMS rather
+      ! than trying to fudge it here. At least fudge it in the model, not here!
+      llgot  = gom_get(g, kposm(jobs), gid%vf_cvh, zcvh(jobs,:)) 
+      llgot1 = gom_get(g, kposm(jobs), gid%vf_tvh, ztvh(jobs,:))
+      llgot2 = gom_get(g, kposm(jobs), gid%vf_cvl, zcvl(jobs,:))
+      llgot3 = gom_get(g, kposm(jobs), gid%vf_tvl, ztvl(jobs,:))
+       if(llgot.and.llgot1.and.llgot2.and.llgot3) then
+         gp%veg(jobs,:)=&
+           & zcvh(jobs,:)*zrvcov(nint(ztvh(jobs,:)))+&
+           & zcvl(jobs,:)*zrvcov(nint(ztvl(jobs,:)))  
+       else
+         gp%veg(jobs,:)=0.0_jprb
+       endif
     else
-      gp%veg(jobs,:)=0.0_jprb
+      llgot = gom_get(g, kposm(jobs), gid%vf_veg, gp%veg(jobs,:))
     endif
   else
-    llgot = gom_get(g, kposm(jobs), gid%vf_veg, gp%veg(jobs,:))
+    ! Fudge Veg for OOPS and IFS without Physics 
+    gp%veg(jobs,:)=0.0_jprb
   endif
-
-! Fudge Veg COMPLETELY AND UTTERLY for OOPS and IFS without Physics 
-  if (l_oops .or. (.not.yrephy%lephys)) then
-      gp%veg(jobs,:)=0.0_jprb
-  end if
 
   ! Canari land-surface variables from PPOBSAC (AJGDB) 
   llgot = gom_get(g, kposm(jobs), gid%vv_arg, gp%arg(jobs,:))
@@ -909,7 +911,7 @@ if (lecmwf .or. (.not. lcachmt)) then
   do jhoriz = 1,gp%nhoriz
 
     ! correct for ocean current
-    if (yrephy%lecurr) then
+    if (ydephy%lecurr) then
       zuf=gp%uf(:,gp%nflevg,jhoriz)-gp%u0(:,jhoriz)
       zvf=gp%vf(:,gp%nflevg,jhoriz)-gp%v0(:,jhoriz)
     else
@@ -1070,7 +1072,7 @@ if(lecmwf .or. (.not. lcachmt)) then
       & gp%pxyb(:,:,yytxyb%m_alph,jhoriz),gp5%tf(:,1:gp%nflevg,jhoriz),gp5%rf(:,:,jhoriz),&
       & gp5%pxyb(:,:,yytxyb%m_lnpr,jhoriz),gp5%pxyb(:,:,yytxyb%m_alph,jhoriz),gp%vgeom)  
     ! correct for ocean current
-    if (yrephy%lecurr) then
+    if (ydephy%lecurr) then
       zuf5=gp5%uf(:,gp%nflevg,jhoriz)-gp5%u0(:,jhoriz)
       zvf5=gp5%vf(:,gp%nflevg,jhoriz)-gp5%v0(:,jhoriz)
     else
@@ -1187,7 +1189,7 @@ if(lecmwf .or. (.not. lcachmt)) then
     zaphif5(1:gp%ndlen,gp%nflevg)=0.0_jprb
 
     ! Correct for ocean current
-    if (yrephy%lecurr) then
+    if (ydephy%lecurr) then
       zuf5(1:gp%ndlen)=gp5%uf(1:gp%ndlen,gp%nflevg,jhoriz)-gp5%u0(1:gp%ndlen,jhoriz)
       zvf5(1:gp%ndlen)=gp5%vf(1:gp%ndlen,gp%nflevg,jhoriz)-gp5%v0(1:gp%ndlen,jhoriz)
     else

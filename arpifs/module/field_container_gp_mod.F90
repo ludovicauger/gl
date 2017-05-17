@@ -10,22 +10,22 @@
 !
 MODULE FIELD_CONTAINER_GP_MOD
 
-USE PARKIND1, ONLY: JPIM, JPRB
-USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMLUN   , ONLY : NULOUT
+USE PARKIND1              , ONLY: JPIM, JPRB
+USE YOMHOOK               , ONLY : LHOOK, DR_HOOK
+USE YOMLUN                , ONLY : NULOUT
 #ifndef FIELD_CONTAINER_GP_MOD_TEST
-USE YOMGFL,              ONLY : TGFL
-USE YOMGMV,              ONLY : TGMV
-USE SURFACE_FIELDS_MIX,  ONLY : TSURF
+USE YOMGFL                , ONLY : TGFL
+USE YOMGMV                , ONLY : TGMV
+USE SURFACE_FIELDS_MIX    , ONLY : TSURF
+#endif
+USE FIELD_DEFINITIONS_BASE, ONLY : TYPE_FVAR,TYPE_CONTROL,JP_T0_DL,JP_T0_DM,JP_T9_DL,JP_T9_DM,JP_T0,JP_T9,&
+ &                                FIELD_ACCESS_BASE, FIELD_METADATA_BASE
+USE FIELD_DEFINITIONS     , ONLY : FIELD_ACCESS,FIELD_METADATA
+USE RADDRV_DEFINITIONS    , ONLY : RFIELD_ACCESS,RADDRV_METADATA
+#ifndef FIELD_CONTAINER_GP_MOD_TEST
+USE FIELD_GFL_WRAPPER     , ONLY : GFL_MAPPING_SETUP, GFL_FID_SETUP, GFL_ATTACH, GFL_AS_A_WHOLE,TGFL_MAP_INTERNAL,GFL_MAP
 #endif
 USE FIELD_CONTAINER_BASE_MOD
-USE FIELD_DEFINITIONS_BASE, ONLY: TYPE_FVAR,TYPE_CONTROL,JP_T0_DL,JP_T0_DM,JP_T9_DL,JP_T9_DM,JP_T0,JP_T9,&
-  & FIELD_ACCESS_BASE, FIELD_METADATA_BASE
-USE FIELD_DEFINITIONS,      ONLY: FIELD_ACCESS,FIELD_METADATA
-USE RADDRV_DEFINITIONS,     ONLY: RFIELD_ACCESS,RADDRV_METADATA
-#ifndef FIELD_CONTAINER_GP_MOD_TEST
-USE FIELD_GFL_WRAPPER,      ONLY: GFL_MAPPING_SETUP, GFL_FID_SETUP, GFL_ATTACH, GFL_AS_A_WHOLE,TGFL_MAP_INTERNAL,GFL_MAP
-#endif
 
 IMPLICIT NONE
 
@@ -138,7 +138,7 @@ SUBROUTINE FIELD_CREATE(SELF,NAMESPACE,KPOINTS,KLEVELS,KPROMA,KFIDS,KFSET,KATTAC
 ! Create a field container
 ! -------------------------------------------------
 
-CLASS(FIELD_CONTAINER_GP),        INTENT(INOUT) :: SELF
+CLASS(FIELD_CONTAINER_GP) ,   INTENT(INOUT) :: SELF
 CLASS(FIELD_METADATA_BASE),   INTENT(IN)    :: NAMESPACE  ! Metadata defining what namespace we're using (Main, radiation, etc.)
 INTEGER(KIND=JPIM),           INTENT(IN)    :: KPOINTS    ! horizontal size of field on this PE
 INTEGER(KIND=JPIM),           INTENT(IN)    :: KLEVELS(:) ! vertical dimensions 
@@ -202,7 +202,7 @@ IF (PRESENT(KATTACH)) THEN
   SELF%YRGFL => YDGFL
   SELF%YRSURF => YDSURF
   ! Set up the mappings onto the old GFL (etc.) pointers
-  CALL GFL_MAPPING_SETUP(SELF%GFL_MAP_INTERNAL,SELF%YRGMV,SELF%YRGFL,SELF%YRSURF,SELF%METADATA)
+  CALL GFL_MAPPING_SETUP(SELF%GFL_MAP_INTERNAL,SELF%YRGMV,SELF%YRGFL,SELF%YRGFL%YGFL,SELF%YRSURF,SELF%METADATA)
 
   ! Allow the existing GFL/GMV/surface arrays to define what's on or off
   ALLOCATE(LLON(SELF%NFIELDS))
@@ -401,12 +401,12 @@ SUBROUTINE FIELD_OPEN_FAC(SELF, KFIDS, KBLOCK, FAC, KBLOCK_SIZE,KFIDS_HD)
 !   - The common parts are found in field_open_common
 ! -------------------------------------------------
 
-CLASS(FIELD_CONTAINER_GP),            INTENT(INOUT) :: SELF
-INTEGER(KIND=JPIM), TARGET, OPTIONAL,INTENT(IN) :: KFIDS(:) 
-INTEGER(KIND=JPIM),                  INTENT(IN) :: KBLOCK  
-CLASS(FIELD_ACCESS_BASE),           INTENT(OUT) :: FAC
-INTEGER(KIND=JPIM), OPTIONAL,       INTENT(OUT) :: KBLOCK_SIZE 
-INTEGER(KIND=JPIM), TARGET, OPTIONAL,INTENT(IN) :: KFIDS_HD(:) 
+CLASS(FIELD_CONTAINER_GP),           INTENT(INOUT) :: SELF
+INTEGER(KIND=JPIM), TARGET, OPTIONAL,INTENT(IN)    :: KFIDS(:) 
+INTEGER(KIND=JPIM),                  INTENT(IN)    :: KBLOCK  
+CLASS(FIELD_ACCESS_BASE),            INTENT(OUT)   :: FAC
+INTEGER(KIND=JPIM), OPTIONAL,        INTENT(OUT)   :: KBLOCK_SIZE 
+INTEGER(KIND=JPIM), TARGET, OPTIONAL,INTENT(IN)    :: KFIDS_HD(:) 
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 !-----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('FIELD_CONTAINER_GP_MOD:FIELD_OPEN_FAC',0,ZHOOK_HANDLE)
@@ -428,7 +428,7 @@ END SUBROUTINE FIELD_OPEN_FAC
 !=======================================================================================
 SUBROUTINE FIELD_OPEN_COMMON(SELF, ACCESS_CONTROL, KFIELDS, KFIDS, KBLOCK, KBLOCK_SIZE)
 
-CLASS(FIELD_CONTAINER_GP),                INTENT(INOUT) :: SELF
+CLASS(FIELD_CONTAINER_GP),            INTENT(INOUT) :: SELF
 TYPE(TYPE_CONTROL),                   INTENT(OUT)   :: ACCESS_CONTROL
 INTEGER(KIND=JPIM), POINTER                         :: KFIELDS(:) ! OUT: a list of fields that will be available in the access type
 INTEGER(KIND=JPIM), OPTIONAL, TARGET, INTENT(IN)    :: KFIDS(:) ! list of field IDs (otherwise get all fields)
@@ -505,8 +505,8 @@ SUBROUTINE FIELD_CLOSE_FAC(SELF, FAC)
 !  - Nullify all the access pointers, so they cannot 
 ! be used any more (at least, not without a seg fault!)
 ! -------------------------------------------------
-CLASS(FIELD_CONTAINER_GP),    INTENT(INOUT) :: SELF
-CLASS(FIELD_ACCESS_BASE), INTENT(INOUT) :: FAC
+CLASS(FIELD_CONTAINER_GP), INTENT(INOUT) :: SELF
+CLASS(FIELD_ACCESS_BASE) , INTENT(INOUT) :: FAC
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 !IF (LHOOK) CALL DR_HOOK('FIELD_CONTAINER_GP_MOD:FIELD_CLOSE_FAC',0,ZHOOK_HANDLE)
 
@@ -530,7 +530,7 @@ SUBROUTINE FIELD_OPEN_ONE_1D(SELF, KFID, KBLOCK, PFIELD, KBLOCK_SIZE)
 ! There are versions for 1D and 2D fields
 ! -------------------------------------------------
 
-CLASS(FIELD_CONTAINER_GP),      INTENT(INOUT) :: SELF
+CLASS(FIELD_CONTAINER_GP),  INTENT(INOUT) :: SELF
 INTEGER(KIND=JPIM),         INTENT(IN)    :: KFID      ! field ID
 INTEGER(KIND=JPIM),         INTENT(IN)    :: KBLOCK   ! specify a block for threaded access
 REAL(KIND=JPRB), POINTER                  :: PFIELD(:)
@@ -548,7 +548,7 @@ END SUBROUTINE FIELD_OPEN_ONE_1D
 !=======================================================================================
 SUBROUTINE FIELD_OPEN_ONE_2D(SELF, KFID, KBLOCK, PFIELD, KBLOCK_SIZE)
 
-CLASS(FIELD_CONTAINER_GP),        INTENT(INOUT) :: SELF
+CLASS(FIELD_CONTAINER_GP),    INTENT(INOUT) :: SELF
 INTEGER(KIND=JPIM),           INTENT(IN)    :: KFID ! field ID
 INTEGER(KIND=JPIM),           INTENT(IN)    :: KBLOCK   
 REAL(KIND=JPRB), POINTER                    :: PFIELD(:,:)
@@ -569,7 +569,7 @@ SUBROUTINE FIELD_CLOSE_ONE_1D(SELF, KFID, KBLOCK, PFIELD)
 ! Finish accessing model fields (one field)
 ! -------------------------------------------------
 
-CLASS(FIELD_CONTAINER_GP),    INTENT(INOUT) :: SELF
+CLASS(FIELD_CONTAINER_GP),INTENT(INOUT) :: SELF
 INTEGER(KIND=JPIM),       INTENT(IN)    :: KFID ! field ID
 INTEGER(KIND=JPIM),       INTENT(IN)    :: KBLOCK   ! specify a block for threaded access
 REAL(KIND=JPRB), POINTER                :: PFIELD(:)
@@ -584,14 +584,14 @@ END SUBROUTINE FIELD_CLOSE_ONE_1D
 !=======================================================================================
 SUBROUTINE FIELD_CLOSE_ONE_2D(SELF, KFID, KBLOCK, PFIELD)
 
-CLASS(FIELD_CONTAINER_GP),    INTENT(INOUT) :: SELF
+CLASS(FIELD_CONTAINER_GP),INTENT(INOUT) :: SELF
 INTEGER(KIND=JPIM),       INTENT(IN)    :: KFID ! field ID
-integer(kind=jpim),       intent(in)    :: kblock   
-real(kind=jprb), pointer                :: pfield(:,:)
+INTEGER(KIND=JPIM),       INTENT(IN)    :: KBLOCK   
+REAL(KIND=JPRB), POINTER                :: PFIELD(:,:)
 
-integer(kind=jpim) :: ifids(1)
+INTEGER(KIND=JPIM) :: IFIDS(1)
 
-ifids(1) = kfid
+IFIDS(1) = KFID
 
 IF( SELF%MSTORTYPE == JP_STORAGEOLD .AND. KBLOCK == SELF%NBLOCKS .AND. &
               &  .NOT. SELF%L_ATTACH_GFL_NPROMA_FIXED) THEN
@@ -609,7 +609,7 @@ SUBROUTINE FIELD_OPEN_MULTI(SELF, KFIDS, KBLOCK, PFIELD, KBLOCK_SIZE)
 ! Get access to a group of 2D model fields as a 3D block
 ! --------------------------------------------------
 
-CLASS(FIELD_CONTAINER_GP),        INTENT(INOUT) :: SELF
+CLASS(FIELD_CONTAINER_GP),    INTENT(INOUT) :: SELF
 INTEGER(KIND=JPIM),           INTENT(IN)    :: KFIDS(:) ! FIELD ID
 INTEGER(KIND=JPIM),           INTENT(IN)    :: KBLOCK   
 REAL(KIND=JPRB), POINTER                    :: PFIELD(:,:,:)
@@ -629,7 +629,7 @@ SUBROUTINE FIELD_CLOSE_MULTI(SELF, KFIDS, KBLOCK, PFIELD)
 ! Finish accessing model fields
 ! -------------------------------------------------
 
-CLASS(FIELD_CONTAINER_GP),    INTENT(INOUT) :: SELF
+CLASS(FIELD_CONTAINER_GP),INTENT(INOUT) :: SELF
 INTEGER(KIND=JPIM),       INTENT(IN)    :: KFIDS(:) ! field ID
 INTEGER(KIND=JPIM),       INTENT(IN)    :: KBLOCK   
 REAL(KIND=JPRB), POINTER                :: PFIELD(:,:,:)
@@ -678,7 +678,7 @@ FUNCTION FIELD_ITERATED(SELF, KFIDS, KBLOCK, FAC,LDHDERS,KOTID,KBLOCK_SIZE,FVAR)
 
 INTEGER(KIND=JPIM) :: FIELD_ITERATED
 
-CLASS(FIELD_CONTAINER_GP),                INTENT(IN) :: SELF
+CLASS(FIELD_CONTAINER_GP),            INTENT(IN)    :: SELF
 INTEGER(KIND=JPIM), OPTIONAL, TARGET, INTENT(IN)    :: KFIDS(:)      ! list of field IDs
 INTEGER(KIND=JPIM),                   INTENT(IN)    :: KBLOCK        ! block specifier for threaded access
 CLASS(FIELD_ACCESS_BASE),             INTENT(INOUT) :: FAC
@@ -761,7 +761,7 @@ SUBROUTINE FIELD_EQUALS(SELF, PVALUE, KFIDS, KBLOCK)
 ! -------------------------------------------------
 ! Set fields to a value
 ! -------------------------------------------------
-CLASS(FIELD_CONTAINER_GP),                INTENT(INOUT) :: SELF
+CLASS(FIELD_CONTAINER_GP),            INTENT(INOUT) :: SELF
 REAL(KIND=JPRB),                      INTENT(IN)    :: PVALUE
 INTEGER(KIND=JPIM), OPTIONAL, TARGET, INTENT(IN)    :: KFIDS(:)
 INTEGER(KIND=JPIM), OPTIONAL,         INTENT(IN)    :: KBLOCK
@@ -1020,7 +1020,7 @@ FUNCTION FIELD_BLOCK_SIZE(SELF,KBLOCK)
 
 INTEGER(KIND=JPIM)                :: FIELD_BLOCK_SIZE
 CLASS(FIELD_CONTAINER_GP), INTENT(IN) :: SELF
-INTEGER(KIND=JPIM),    INTENT(IN) :: KBLOCK
+INTEGER(KIND=JPIM),        INTENT(IN) :: KBLOCK
 
 FIELD_BLOCK_SIZE = SELF%NPOINTS_BLOCK(KBLOCK)
 
@@ -1039,12 +1039,12 @@ FUNCTION FIELD_MAP_NBLOCKS(SELF, KBLOCK_OLD, KBLOCK_SIZE_NEW, KREMAP, &
 
 LOGICAL                              :: FIELD_MAP_NBLOCKS
 CLASS(FIELD_CONTAINER_GP), INTENT(IN)    :: SELF
-INTEGER(KIND=JPIM),    INTENT(IN)    :: KBLOCK_OLD      ! block number in the current block structure
-INTEGER(KIND=JPIM),    INTENT(IN)    :: KBLOCK_SIZE_NEW  
-INTEGER(KIND=JPIM),    INTENT(INOUT) :: KREMAP          ! Index used by this function. Caller should initialise to zero
-INTEGER(KIND=JPIM),    INTENT(OUT)   :: KST_OLD, KEND_OLD  ! Positions in the old block
-INTEGER(KIND=JPIM),    INTENT(OUT)   :: KST_NEW, KEND_NEW, KBLOCK_NEW ! Positions and block number in the new mapping
-INTEGER(KIND=JPIM),    INTENT(OUT)   :: KST_GLOBAL, KEND_GLOBAL ! Positions in global mapping
+INTEGER(KIND=JPIM),        INTENT(IN)    :: KBLOCK_OLD      ! block number in the current block structure
+INTEGER(KIND=JPIM),        INTENT(IN)    :: KBLOCK_SIZE_NEW  
+INTEGER(KIND=JPIM),        INTENT(INOUT) :: KREMAP          ! Index used by this function. Caller should initialise to zero
+INTEGER(KIND=JPIM),        INTENT(OUT)   :: KST_OLD, KEND_OLD  ! Positions in the old block
+INTEGER(KIND=JPIM),        INTENT(OUT)   :: KST_NEW, KEND_NEW, KBLOCK_NEW ! Positions and block number in the new mapping
+INTEGER(KIND=JPIM),        INTENT(OUT)   :: KST_GLOBAL, KEND_GLOBAL ! Positions in global mapping
 
 INTEGER(KIND=JPIM) :: IGLOBAL
 
@@ -1082,7 +1082,7 @@ SUBROUTINE MAP_NAMES_TO_STORAGE(SELF, KFIDS, KBLOCK, MFAC, LD_RELEASE,KFIDS_HD)
 ! Fill up the field_access type
 ! -------------------------------------------------
 
-CLASS(FIELD_CONTAINER_GP),         INTENT(INOUT) :: SELF
+CLASS(FIELD_CONTAINER_GP),     INTENT(INOUT) :: SELF
 INTEGER(KIND=JPIM),            INTENT(IN)    :: KFIDS(:), KBLOCK
 CLASS(FIELD_ACCESS_BASE), OPTIONAL, INTENT(INOUT) :: MFAC
 LOGICAL, OPTIONAL,             INTENT(IN)    :: LD_RELEASE ! Indicates when access is being closed

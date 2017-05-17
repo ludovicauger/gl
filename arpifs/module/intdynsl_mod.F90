@@ -116,15 +116,15 @@ END TYPE TCCO
 
 !      2.11  Types TLSCAW and TRSCAW.
 
-TYPE(TLSCAW), POINTER :: YYTLSCAW  => NULL()    ! at full levels
-TYPE(TLSCAW), POINTER :: YYTLSCAWH => NULL()    ! at half levels
-TYPE(TRSCAW), POINTER :: YYTRSCAW  => NULL()    ! at full levels
-TYPE(TRSCAW), POINTER :: YYTRSCAWH => NULL()    ! at half levels
+!TYPE(TLSCAW), POINTER :: YYTLSCAW  => NULL()    ! at full levels
+!TYPE(TLSCAW), POINTER :: YYTLSCAWH => NULL()    ! at half levels
+!TYPE(TRSCAW), POINTER :: YYTRSCAW  => NULL()    ! at full levels
+!TYPE(TRSCAW), POINTER :: YYTRSCAWH => NULL()    ! at half levels
 
 !      2.12  Types TSCO and TCCO.
 
-TYPE(TSCO), POINTER :: YYTSCO => NULL()
-TYPE(TCCO), POINTER :: YYTCCO => NULL()
+!TYPE(TSCO), POINTER :: YYTSCO => NULL()
+!TYPE(TCCO), POINTER :: YYTCCO => NULL()
 
 !=============================================================================
 

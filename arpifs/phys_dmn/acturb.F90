@@ -177,14 +177,14 @@ SUBROUTINE ACTURB  ( YDPHY,YDPHY0,KIDIA,  KFDIA,  KLON,   KTDIAT, KTDIAN, KLEV,&
 !      2016-10-04, P. Marguinaud Port to single precision
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB      ,JPRD
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM     ,JPRB      ,JPRD
+USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY :  RG       ,RV       ,RCPV     ,&
- & RETV     ,RCW      ,RCS      ,RLVTT    ,RLSTT    ,&
- & RTT      ,RDT      ,RALPW    ,RBETW    ,RGAMW    ,&
- & RALPS    ,RBETS    ,RGAMS    ,RALPD    ,RBETD    ,&
- & RGAMD    ,RKAPPA   ,RATM     ,RD
+ &                     RETV     ,RCW      ,RCS      ,RLVTT    ,RLSTT    ,&
+ &                     RTT      ,RDT      ,RALPW    ,RBETW    ,RGAMW    ,&
+ &                     RALPS    ,RBETS    ,RGAMS    ,RALPD    ,RBETD    ,&
+ &                     RGAMD    ,RKAPPA   ,RATM     ,RD
 USE YOMPHY0  , ONLY : TPHY0
 USE YOMPHY   , ONLY : TPHY
 USE YOMLSFORC, ONLY : LMUSCLFA,NMUSCLFA
@@ -193,8 +193,8 @@ USE YOMLSFORC, ONLY : LMUSCLFA,NMUSCLFA
 
 IMPLICIT NONE
 
-TYPE(TPHY)        ,INTENT(INOUT) :: YDPHY
-TYPE(TPHY0)       ,INTENT(INOUT) :: YDPHY0
+TYPE(TPHY)        ,INTENT(IN)    :: YDPHY
+TYPE(TPHY0)       ,INTENT(IN)    :: YDPHY0
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 

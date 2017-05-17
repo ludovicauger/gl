@@ -35,8 +35,6 @@ INTEGER(KIND=JPIM) :: NIOLEVG
 
 END TYPE TDIMV
 
-!!TYPE(TDIMV), POINTER :: YRDIMV => NULL() !! now obsolete
-
 !     ------------------------------------------------------------------
 
 END MODULE YOMDIMV

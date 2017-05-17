@@ -39,8 +39,6 @@ TYPE(TYPE_GFLD), POINTER :: YGFL
 
 END TYPE TGFL
 
-!!TYPE(TGFL), POINTER :: YRGFL => NULL() !! now obsolete
-
 !     -------------------------------------------------------------------------
 
 CONTAINS

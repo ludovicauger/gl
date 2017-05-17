@@ -48,7 +48,7 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCST   , ONLY : RD, RV
 USE YOMDYN   , ONLY : TDYN
-
+USE YOMDYNA  , ONLY : LDRY_ECMWF
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -72,9 +72,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CTTOTVAD',0,ZHOOK_HANDLE)
 ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
-ASSOCIATE(NPROMA=>YDDIM%NPROMA, &
- & NFLEVG=>YDDIMV%NFLEVG, &
- & LDRY_ECMWF=>YDDYN%LDRY_ECMWF)
+ASSOCIATE(NPROMA=>YDDIM%NPROMA, NFLEVG=>YDDIMV%NFLEVG)
 !     ------------------------------------------------------------------
 
 !*       1.    COMPUTES T FROM 'TV'

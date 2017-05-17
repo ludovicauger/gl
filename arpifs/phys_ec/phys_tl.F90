@@ -1,4 +1,4 @@
-SUBROUTINE PHYS_TL (YDERAD,YDML_PHY_SLIN,YDML_PHY_EC,YDRIP,KLEV, KLON, &       
+SUBROUTINE PHYS_TL (YDERAD,YDML_PHY_SLIN,YDML_PHY_EC,YDRIP,KLEV, KLON, PVDIFTS,&       
                  &  PT5               , & 
                  &  PQ5               , &
                  &  PP5               , &
@@ -61,6 +61,7 @@ TYPE(MODEL_PHYSICS_ECMWF_TYPE),INTENT(INOUT)                 :: YDML_PHY_EC
 TYPE(MODEL_PHYSICS_SIMPLINEAR_TYPE),INTENT(INOUT)            :: YDML_PHY_SLIN
 TYPE(TRIP)          ,INTENT(INOUT)                           :: YDRIP
 INTEGER (KIND=JPIM), INTENT   ( IN)                          :: KLEV, KLON
+REAL(KIND=JPRB)    ,INTENT  (IN)                             :: PVDIFTS
 REAL    (KIND=JPRB), INTENT   ( IN), DIMENSION (KLON,KLEV+1) :: PPH5
 REAL    (KIND=JPRB), INTENT   ( IN), DIMENSION (KLON,KLEV)   :: PP5, PT5, PQ5
 REAL    (KIND=JPRB), INTENT (INOUT), DIMENSION (KLON,KLEV)   :: PTENQ5, PTENT5
@@ -196,7 +197,7 @@ ITRAC=0
 CALL CUCALLN2TL (YDERAD,YDML_PHY_SLIN,YDML_PHY_EC%YRECLDP,YDML_PHY_EC%YREPHY, &
               &  IIDIA  , IFDIA  , KLON   , KLEV                     , &
               &  LLLAND , LLRAIN1D                                   , &
-              &  ZTSPHY                                              , &
+              &  ZTSPHY , PVDIFTS                                    , &
               &  PT5    , PQ5,     ZU5,     ZV5                      , &
               &  ZW5    , ZDIFTQ5, ZDIFTS5, PPH5                     , &
               &  PP5    , PPH5   , ZGEOM15, ZGEOMH5,  ZGAW           , &

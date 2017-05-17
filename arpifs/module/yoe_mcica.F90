@@ -15,7 +15,7 @@ INTEGER(KIND=JPIM) :: NMCI1, NMCI2
 
 END TYPE TEMCICA
 
-TYPE(TEMCICA), POINTER :: YREMCICA => NULL()
+!! TYPE(TEMCICA), POINTER :: YREMCICA => NULL()
 
 !------------------------------------------------------------------------------
 ! Array (with associated dimension)s used in the Raisanen et al. (2004) cloud generator

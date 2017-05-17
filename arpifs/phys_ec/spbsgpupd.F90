@@ -74,23 +74,23 @@ SUBROUTINE SPBSGPUPD(YDDIM,YDML_PHY_STOCH,YDDYN,YDPHY2,KIDIA,KFDIA,KLON,KLEV,PVO
 !-----------------------------------------------------------------------
 
 USE MODEL_PHYSICS_STOCHAST_MOD , ONLY : MODEL_PHYSICS_STOCHAST_TYPE
-USE YOMDIM     , ONLY : TDIM
-  USE PARKIND1  ,ONLY : JPIM     ,JPRB
-  USE YOMDYNA  , ONLY : LRFRIC
-  USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-  USE YOMCST   , ONLY : RG, RCPD, RD, RETV, RA
-  USE YOMPHY2  , ONLY : TPHY2
-  USE YOMCT3   , ONLY : NSTEP
-  USE YOMDYN   , ONLY : TDYN
+USE YOMDIM                     , ONLY : TDIM
+USE PARKIND1                   , ONLY : JPIM     ,JPRB
+!!USE YOMDYNA                    , ONLY : LRFRIC
+USE YOMHOOK                    , ONLY : LHOOK,   DR_HOOK
+USE YOMCST                     , ONLY : RG, RCPD, RD, RETV, RA
+USE YOMPHY2                    , ONLY : TPHY2
+USE YOMCT3                     , ONLY : NSTEP
+USE YOMDYN                     , ONLY : TDYN
 
 !-----------------------------------------------------------------------
 
   IMPLICIT NONE
 
   TYPE(TDIM)        ,INTENT(IN)    :: YDDIM
- TYPE(TDYN)         ,INTENT(INOUT) :: YDDYN
- TYPE(MODEL_PHYSICS_STOCHAST_TYPE),INTENT(INOUT):: YDML_PHY_STOCH
- TYPE(TPHY2)        ,INTENT(INOUT) :: YDPHY2
+ TYPE(TDYN)         ,INTENT(IN)    :: YDDYN
+ TYPE(MODEL_PHYSICS_STOCHAST_TYPE),INTENT(IN)   :: YDML_PHY_STOCH
+ TYPE(TPHY2)        ,INTENT(IN)    :: YDPHY2
   INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA
   INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA
   INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
@@ -303,7 +303,7 @@ ASSOCIATE(NSMAX=>YDDIM%NSMAX, &
           ENDDO
         ENDDO
       ENDIF
-      IF (LRFRIC) PTOTDISS(KIDIA:KFDIA,1:NMAXLEVRF)=0.0_JPRB
+      IF (YDDYN%LRFRIC) PTOTDISS(KIDIA:KFDIA,1:NMAXLEVRF)=0.0_JPRB
     ENDIF
 
 !     ------------------------------------------------------------------

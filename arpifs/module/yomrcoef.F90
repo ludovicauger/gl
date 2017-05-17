@@ -66,7 +66,7 @@ REAL(KIND=JPRB),ALLOCATABLE:: TRWEIGHT(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: TRMATSUM(:,:)
 END TYPE TRCOEF
 
-TYPE(TRCOEF), POINTER :: YRRCOEF => NULL()
+!!TYPE(TRCOEF), POINTER :: YRRCOEF => NULL()
 
 
 !   ----------------------------------------------------------------

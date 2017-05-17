@@ -76,7 +76,7 @@ LOGICAL :: LRDEPOZ
 
 END TYPE TVDOZ
 
-TYPE(TVDOZ), POINTER :: YRVDOZ => NULL()
+!! TYPE(TVDOZ), POINTER :: YRVDOZ => NULL()
 
 !   ---------------------------------------------------------------------
 END MODULE YOMVDOZ

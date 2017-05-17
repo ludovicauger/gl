@@ -31,7 +31,7 @@ REAL(KIND=JPRB) :: RWSOVRM
 
 END TYPE TERIP
 
-TYPE(TERIP), POINTER :: YRERIP => NULL()
+!!TYPE(TERIP), POINTER :: YRERIP => NULL()
 
 !     ------------------------------------------------------------------
 END MODULE YOERIP

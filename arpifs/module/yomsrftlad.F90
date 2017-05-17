@@ -23,7 +23,7 @@ INTEGER(KIND=JPIM) :: NGSKIN
 LOGICAL :: LREGSF
 END TYPE TSRFTLAD
 
-TYPE(TSRFTLAD), POINTER :: YRSRFTLAD => NULL()
+!!TYPE(TSRFTLAD), POINTER :: YRSRFTLAD => NULL()
 
 !     ------------------------------------------------------------------
 
