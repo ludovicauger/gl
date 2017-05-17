@@ -16,6 +16,7 @@
 keys_to_move = {('NAMFPD', 'RFPBSCAL'):('NAMFPC', 'RFPBSCAL'),
                ('NAMDYNA', 'LRFRIC'):('NAMDYN', 'LRFRIC'),
                ('NAMDYNA', 'LRFRICISOTR'):('NAMDYN', 'LRFRICISOTR'),
+               ('NAMDYN', 'LDRY_ECMWF'):('NAMDYNA', 'LDRY_ECMWF'),
                }
 ## keys_to_move = {('NAMXXX1', 'NVARXXX1'):('NAMYYY1', 'NVARYYY1'),
 ##                ('NAMXXX2', 'NVARXXX2'):('NAMYYY2', 'NVARYYY2'),
