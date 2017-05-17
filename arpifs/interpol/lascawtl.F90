@@ -4,7 +4,7 @@ SUBROUTINE LASCAWTL(YDDYN,YDSL,KPROMB,KST,KPROF,KFLEV,&
  & P4JP,PIS2,PLSDEPI,PLATI,&
  & PIPI,PSLD,PSLDW,PLON,PLAT,PLEV,&
  & PLON5,PLAT5,PLEV5,&
- & PVETAF,KVAUT,&
+ & PVETA,KVAUT,&
  & PVCUICO,PVSLD,PVSLDW,KRLEVX,PVRLEVX,PKAPPA,PKAPPA5,PKAPPAT,PKAPPAT5,&
  & PDLAT,PCLA,PCLASLD,PCLASLT,PDLO,PCLO,PCLOSLD,PCLOSLT,KL0,KLH0,KLEV,&
  & PDVER,PVINTW,PVINTWSLD,PVINTWSLT,&
@@ -66,7 +66,7 @@ SUBROUTINE LASCAWTL(YDDYN,YDSL,KPROMB,KST,KPROF,KFLEV,&
 !          PLAT5   - Interpolation point latitude on the work sphere.
 !          PLEV5   - vertical coordinate of the interpolation point.
 ! --------------------------------------------------------------------
-!          PVETAF  - Values of ETA at full levels
+!          PVETA   - Values of ETA.
 !          KVAUT   - Help table for vertical box search: gives the number
 !                    of the layer immediately above eta.
 !          PVCUICO - Denominators of the vertical cubic interpolation
@@ -157,9 +157,6 @@ SUBROUTINE LASCAWTL(YDDYN,YDSL,KPROMB,KST,KPROF,KFLEV,&
 
 !     Modifications.
 !     --------------
-!      M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      Modified 28-07-2006 R. El Khatib + NEC support team : optimization
-!       for vector platforms (translation of VPP list_copy directives)
 !      Modified 26-May-2008 : F. Vana - weights driven interpolation fully
 !                              projected to TL (still excluding P/C and half
 !                              level interpolation) + vectorization support
@@ -171,6 +168,7 @@ SUBROUTINE LASCAWTL(YDDYN,YDSL,KPROMB,KST,KPROF,KFLEV,&
 !      F. Vana 13-feb-2014 SLHD weights for heat variables
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      K. Yessad (July 2014): Move some variables.
+!      K. Yessad (March 2017): simplify level numbering.
 !     ------------------------------------------------------------------
 
 USE YOMDYN   , ONLY : TDYN
@@ -213,7 +211,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PLEV(KPROMB,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLON5(KPROMB,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAT5(KPROMB,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLEV5(KPROMB,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVETAF(0:KFLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVETA(0:KFLEV+1) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KVAUT(0:KRLEVX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCUICO(4,0:KFLEV-1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVSLD(3,0:KFLEV-1)
@@ -253,8 +251,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTWSLT5(KPROMB,KFLEV,3)
 
 !     ------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZVETA(0:KFLEV+1)
-
 INTEGER(KIND=JPIM) :: IADDR(YDSL%NDGSAH:YDSL%NDGENH)
 
 INTEGER(KIND=JPIM) :: IFLVM2, ILA, ILEV, ILEVV,&
@@ -267,7 +263,6 @@ LOGICAL :: LLT_SLHD(3),LLSLHD,LLSLHDQUAD,LLSLHD_OLD
 
 ! Duplicata of some dummy or local arrays for optimisation on NEC platform.
 INTEGER(KIND=JPIM) :: IADDR_(JPDUP,YDSL%NDGSAH:YDSL%NDGENH)
-! REAL(KIND=JPRB) :: ZVETAF_(JPDUP,0:KFLEV+1)
 REAL(KIND=JPRB) :: ZVCUICO_(JPDUP,4,0:KFLEV-1)
 REAL(KIND=JPRB) :: ZVSLD_(JPDUP,3,0:KFLEV-1)
 REAL(KIND=JPRB) :: ZVSLDW_(JPDUP,3,3,0:KFLEV-1)
@@ -320,14 +315,10 @@ ENDDO
 
 IFLVM2=KFLEV-2
 
-! * matches with the case kslev=1 of lascaw (TL of kslev=0 not yet coded).
-ZVETA(0:KFLEV+1)=PVETAF(0:KFLEV+1)
-
 DO J_ = 1, JPDUP
   IADDR_(J_,YDSL%NDGSAH:YDSL%NDGENH)=IADDR(YDSL%NDGSAH:YDSL%NDGENH)
 ENDDO
 DO J_ = 1, JPDUP
-! ZVETAF_ (J_,  0:KFLEV+1)=PVETAF (0:KFLEV+1)
   ZLSDEPI_(J_,YDSL%NDGSAH:YDSL%NDGENH)=PLSDEPI(YDSL%NDGSAH:YDSL%NDGENH)
   ZRLATI_(J_,YDSL%NDGSAH:YDSL%NDGENH)=PLATI(YDSL%NDGSAH:YDSL%NDGENH)
   ZRIPI0_(J_,YDSL%NDGSAH:YDSL%NDGENH)=PIPI(YDSL%NDGSAH:YDSL%NDGENH,1)
@@ -380,7 +371,7 @@ ENDIF
 
 IF (KWIS == 101) THEN
 
-  ZFAC=PVRLEVX/(PVETAF(KFLEV+1)-PVETAF(0))
+  ZFAC=PVRLEVX/(PVETA(KFLEV+1)-PVETA(0))
 
   DO JLEV=1,KFLEV
 
@@ -407,13 +398,13 @@ IF (KWIS == 101) THEN
 
       ILEV  =KVAUT(INT(PLEV5(JROF,JLEV)*ZFAC))-1
       IF(ILEV < IFLVM2.AND.&
-       & (PLEV5(JROF,JLEV)-ZVETA(ILEV+2)) > 0.0_JPRB) ILEV=ILEV+1  
+       & (PLEV5(JROF,JLEV)-PVETA(ILEV+2)) > 0.0_JPRB) ILEV=ILEV+1  
 
       KLEV(JROF,JLEV)=ILEV
 
-      PDVER5(JROF,JLEV)=(PLEV5(JROF,JLEV)-ZVETA(ILEV+1))/&
-       & (ZVETA(ILEV+2)-ZVETA(ILEV+1))  
-      PDVER(JROF,JLEV)=PLEV(JROF,JLEV)/(ZVETA(ILEV+2)-ZVETA(ILEV+1))
+      PDVER5(JROF,JLEV)=(PLEV5(JROF,JLEV)-PVETA(ILEV+1))/&
+       & (PVETA(ILEV+2)-PVETA(ILEV+1))  
+      PDVER(JROF,JLEV)=PLEV(JROF,JLEV)/(PVETA(ILEV+2)-PVETA(ILEV+1))
 
       KL0(JROF,JLEV,1)=IADDR_(IJ_,ILA+1)+YDSL%NSLEXT(ILO1,ILA+1)
       KL0(JROF,JLEV,2)=IADDR_(IJ_,ILA+2)+YDSL%NSLEXT(ILO2,ILA+2)
@@ -449,7 +440,7 @@ ENDIF
 
 IF (KWIS == 103 .OR. KWIS == 104 .OR. KWIS == 105) THEN
 
-  ZFAC=PVRLEVX/(PVETAF(KFLEV+1)-PVETAF(0))
+  ZFAC=PVRLEVX/(PVETA(KFLEV+1)-PVETA(0))
 
   DO JLEV=1,KFLEV
     IF (KHOR == 0) ILEV=JLEV
@@ -500,12 +491,12 @@ IF (KWIS == 103 .OR. KWIS == 104 .OR. KWIS == 105) THEN
 
       ILEVV=KVAUT(INT(PLEV5(JROF,JLEV)*ZFAC))-1
       IF(ILEVV < IFLVM2.AND.&
-       & (PLEV5(JROF,JLEV)-ZVETA(ILEVV+2)) > 0.0_JPRB) ILEVV=ILEVV+1  
+       & (PLEV5(JROF,JLEV)-PVETA(ILEVV+2)) > 0.0_JPRB) ILEVV=ILEVV+1  
 
       KLEV(JROF,JLEV)=ILEVV
-      PDVER5(JROF,JLEV)=(PLEV5(JROF,JLEV)-ZVETA(ILEVV+1))/&
-       & (ZVETA(ILEVV+2)-ZVETA(ILEVV+1))  
-      PDVER(JROF,JLEV)=PLEV(JROF,JLEV)/(ZVETA(ILEVV+2)-ZVETA(ILEVV+1))
+      PDVER5(JROF,JLEV)=(PLEV5(JROF,JLEV)-PVETA(ILEVV+1))/&
+       & (PVETA(ILEVV+2)-PVETA(ILEVV+1))  
+      PDVER(JROF,JLEV)=PLEV(JROF,JLEV)/(PVETA(ILEVV+2)-PVETA(ILEVV+1))
 
       KL0(JROF,JLEV,0)=IADDR_(IJ_,ILA  )+YDSL%NSLEXT(ILO ,ILA  )
       KL0(JROF,JLEV,1)=IADDR_(IJ_,ILA+1)+YDSL%NSLEXT(ILO1,ILA+1)
@@ -573,8 +564,8 @@ IF (KWIS == 103 .OR. KWIS == 104 .OR. KWIS == 105) THEN
    & PCLO5(:,:,:,2),PCLOSLD5(:,:,:,2),PCLOSLT5(:,:,:,2))
    ! * Calculation of PVINTW and PVINTWSLD
   !   + calculation of PVINTW5 and PVINTWSLD5:
-  CALL LASCAW_VINTW_TL(YDDYN,KPROMB,KFLEV,1,KST,KPROF,LLT_SLHD,KLEV,&
-   & PLEV,PDVER,PKAPPA,PKAPPAT,PVETAF,ZVCUICO_,ZVSLD_,ZVSLDW_,&
+  CALL LASCAW_VINTW_TL(YDDYN,KPROMB,KFLEV,KST,KPROF,LLT_SLHD,KLEV,&
+   & PLEV,PDVER,PKAPPA,PKAPPAT,PVETA,ZVCUICO_,ZVSLD_,ZVSLDW_,&
    & PLEV5,PDVER5,PKAPPA5,PKAPPAT5,&
    & PVINTW,PVINTWSLD,PVINTWSLT,&
    & PVINTW5,PVINTWSLD5,PVINTWSLT5)

@@ -79,32 +79,6 @@ SUBROUTINE LAPINEA(&
 
 !     Modifications.
 !     --------------
-!   Modified 01-03-16 by M. Janousek: adaptation of on-demand s-L
-!                                     commun. for plane geometry
-!   Modified 01-06-26 by K. YESSAD:
-!    - cleanings (remove useless variables),
-!      update or correct some comments, especially in the context of the
-!      introduction of thin layer hypothesis relaxation ("(a/rs)*winds"
-!      are interpolated and no longer winds if lvercor=true).
-!    - relaxation of thin layer hypothesis.
-!    - restore options using Hermite vertical interpolations.
-!   Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!   R. El Khatib : 01-08-07 Pruning options
-!   Modified 08-2002 C. Smith : use "w" as prognostic variable in the
-!    semi-lag advection of vertical divergence in the NH model.
-!   Modified 2003-08-19 by F. Vana: SL diffusion.
-!   M.Hamrud      01-Oct-2003 CY28 Cleaning
-!   M.Hortal      01-Dec-2003 Extra-fields coming from thwe dynamics
-!   D.Salmond     22-Dec-2003 Karim's Larcin cleaning
-!   A.Bogatchev   06-Oct-2004 Add PWRLA in call to ELARMES
-!   A.Trojakova   17-Oct-2004 phasing CY29 (fix PLON,PLAT)
-!   Modified 05-01-11 by C. Temperton: streamlining.
-!   Modified 05-01-14 by C. Temperton: transfer computations from
-!                                start of LAIDEP to end of LARMES.
-!   ??-Nov-2004 F. Vana     3D spline interpolation
-!   22-Mar-2005 K. Yessad and J. Vivoda  adapt LGWADV for spherical geom.
-!   ??-May-2005 O. Spaniel  phasing al30
-!   07-Sep-2005 K. Yessad   Now calls directly LARCINA and LARCINHA.
 !   F.Vana  09-Jan-2007 new argument to LARCINA
 !   K. Yessad 07-03-2007: Remove useless (gw)_surf interpol. in NH+LGWADV.
 !   F. Vana   28-Aug-2007: removing 3D spline interpolation
@@ -121,6 +95,7 @@ SUBROUTINE LAPINEA(&
 !   T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !   S. Malardel (Nov 2013): COMAD weights for SL interpolations
 !   K. Yessad (July 2014): Move some variables.
+!   K. Yessad (March 2017): simplify level numbering in interpolator.
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -157,9 +132,9 @@ INTEGER(KIND=JPIM),INTENT(OUT)   :: KL0(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIM
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KLH0(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG,0:3)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLSCAW(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG,YDML_DYN%YYTLSCAW%NDIM)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRSCAW(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG,YDML_DYN%YYTRSCAW%NDIM)
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KL0H(YDGEOMETRY%YRDIM%NPROMA,0:YDGEOMETRY%YRDIMV%NFLEVG-1,0:3)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLSCAWH(YDGEOMETRY%YRDIM%NPROMA,0:YDGEOMETRY%YRDIMV%NFLEVG-1,YDML_DYN%YYTLSCAWH%NDIM)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRSCAWH(YDGEOMETRY%YRDIM%NPROMA,0:YDGEOMETRY%YRDIMV%NFLEVG-1,YDML_DYN%YYTRSCAWH%NDIM)
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KL0H(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG,0:3)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLSCAWH(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG,YDML_DYN%YYTLSCAWH%NDIM)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRSCAWH(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG,YDML_DYN%YYTRSCAWH%NDIM)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSCO(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG,YDML_DYN%YYTSCO%NDIM)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGFLT1(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG,YDML_GCONF%YGFL%NDIM1)
 

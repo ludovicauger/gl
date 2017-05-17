@@ -119,17 +119,6 @@ SUBROUTINE LARCINA(&
 
 !     Modifications.
 !     --------------
-!      Modified 01-06-26 by K. YESSAD: cleanings (remove useless variables),
-!       update or correct some comments, especially in the context of the
-!       introduction of thin layer hypothesis relaxation ("(a/rs)*winds"
-!       are interpolated and no longer winds if lvercor=true).
-!       Restore options with Hermite vertical interpolations.
-!      Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!      Modified 03-05-01 by A. Bogatchev: add arg in call elascaw
-!      M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      M.Hortal      01-Dec-2003 Vertical trajectory smoothing
-!      Modified 05-01-11 by C. Temperton: streamlining.
-!      F. Vana   2004-Nov: new arguments PVINTDS for (E)LASCAW
 !      F. Vana 08-Jan-2007 new argument KDEP for LAM adjoint
 !      F. Vana 28-Aug-2007 cleaning of PVINTDS for (E)LASCAW
 !      30-Jun-2008 J. Masek   Dataflow for new SLHD interpolators.
@@ -145,6 +134,7 @@ SUBROUTINE LARCINA(&
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !      S. Malardel (Nov 2013): COMAD weights for SL interpolations
 !      B. Bochenek (Apr 2015): Phasing: update
+!      K. Yessad (March 2017): simplify level numbering in interpolator.
 !     ------------------------------------------------------------------
 
 USE MODEL_DYNAMICS_MOD , ONLY : MODEL_DYNAMICS_TYPE
@@ -291,12 +281,12 @@ IF (LDPLANE) THEN
 
   CALL ELASCAW(&
    ! --- INPUT ----------------------------------------------------------------
-   & YDVSPLIP,YDDYN,YDSL,NPROMA,IDIMK,KST,KPROF,1,NFLEVG,&
-   & NFLSA,NFLEN,KSTABUF,IWIS,IHOR,KHVI,&
+   & YDVSPLIP,YDDYN,YDSL,NPROMA,IDIMK,KST,KPROF,NFLEVG,&
+   & NFLSA,KSTABUF,IWIS,IHOR,KHVI,&
    & LDSLHD,LDSLHDQUAD,LSLHD_OLD,LL3DTURB,&
    & LCOMAD,LCOMADH,LCOMADV,&
    & ISPLTHOI,PSCO(1,1,YDML_DYN%YYTSCO%M_COSCO),PSCO(1,1,YDML_DYN%YYTSCO%M_SINCO),PLEV,&
-   & YDVETA%VETAF,YDVETA%VETAH,NVAUTF,&
+   & YDVETA%VETAF,NVAUTF,&
    & VCUICO,VSLD,VSLDW,NRLEVX,VRLEVX,PKAPPA,PKAPPAT,PKAPPAM,PKAPPAH,&
    & PSTDDISU,PSTDDISV,PSTDDISW,&
    ! --- OUTPUT ---------------------------------------------------------------
@@ -321,14 +311,14 @@ ELSE
 
   CALL LASCAW(&
    ! --- INPUT ----------------------------------------------------------------
-   & YDVSPLIP,YDDYN,YDSL,NPROMA,IDIMK,KST,KPROF,1,NFLEVG,&
+   & YDVSPLIP,YDDYN,YDSL,NPROMA,IDIMK,KST,KPROF,NFLEVG,&
    & NFLSA,KSTABUF,IWIS,IHOR,KHVI,&
    & LDSLHD,LDSLHDQUAD,LSLHD_OLD,LL3DTURB,&
    & LCOMAD,LCOMADH,LCOMADV,&
    & ISPLTHOI,R4JP,ZPIS2,PLSDEPI,YDCSGLEG%RLATI(YDSL%NDGSAH:),&
    & RIPI(YDSL%NDGSAH:YDSL%NDGENH,1:3),RSLD(YDSL%NDGSAH:YDSL%NDGENH,1:3),RSLDW(1,1,YDSL%NDGSAH),R3DTW(1,1,YDSL%NDGSAH),&
    & PCCO(1,1,YDML_DYN%YYTCCO%M_RLON),PCCO(1,1,YDML_DYN%YYTCCO%M_RLAT),PLEV,&
-   & YDVETA%VETAF,YDVETA%VETAH,NVAUTF,&
+   & YDVETA%VETAF,NVAUTF,&
    & VCUICO,VSLD,VSLDW,NRLEVX,VRLEVX,PKAPPA,PKAPPAT,PKAPPAM,PKAPPAH,&
    & PSTDDISU,PSTDDISV,PSTDDISW,&
    ! --- OUTPUT ---------------------------------------------------------------

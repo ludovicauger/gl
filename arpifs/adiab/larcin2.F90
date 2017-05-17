@@ -133,10 +133,6 @@ SUBROUTINE LARCIN2(YDGEOMETRY,YDDYN,YDSL,KPROMA,KSTART,KPROF,KFLDN,KFLDX,&
 
 !     Modifications.
 !     --------------
-!   Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!   Modified 03-05-01 by A. Bogatchev: add arg in call lascaw
-!   01-Oct-2003 M. Hamrud   CY28 Cleaning
-!   ??-Nov-2004 F. Vana     update of arguments for LASCAW
 !   Modified 09-Jan-2007 by F. Vana: update of arguments for LASCAW
 !   Modified 28-Aug-2007 by F. Vana: update of arguments for LASCAW
 !   30-Jun-2008 J. Masek    Dataflow for new SLHD interpolators.
@@ -151,6 +147,7 @@ SUBROUTINE LARCIN2(YDGEOMETRY,YDDYN,YDSL,KPROMA,KSTART,KPROF,KFLDN,KFLDX,&
 !   F. Vana  13-Feb-2014  update of arguments for LASCAW
 !   T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !   S. Malardel (Nov 2013): COMAD weights for SL interpolations
+!   K. Yessad (March 2017): simplify level numbering in interpolator.
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -242,7 +239,6 @@ REAL(KIND=JPRB) :: ZUN_SLDW(1)
 REAL(KIND=JPRB) :: ZUN_3DTW(1)
 REAL(KIND=JPRB) :: ZUN_LEV(1)
 REAL(KIND=JPRB) :: ZUN_VETAF(1)
-REAL(KIND=JPRB) :: ZUN_VETAH(1)
 REAL(KIND=JPRB) :: ZUN_VCUICO(1)
 REAL(KIND=JPRB) :: ZUN_VSLD(1)
 REAL(KIND=JPRB) :: ZUN_VSLDW(1)
@@ -342,14 +338,14 @@ ELSE
 
   CALL LASCAW(&
    ! --- INPUT ----------------------------------------------------------------
-   & YDGEOMETRY%YRVSPLIP,YDDYN,YDSL,KPROMA,IDIMK,KSTART,KPROF,1,1,&
+   & YDGEOMETRY%YRVSPLIP,YDDYN,YDSL,KPROMA,IDIMK,KSTART,KPROF,1,&
    & KFLDN,KSTABUF,IWIS,IHOR,0,&
    & LLSLHD,LLSLHDQUAD,LLSLHD_OLD,LL3DTURB,&
    & LLCOMAD,LLCOMADH,LLCOMADV,ISPLTHOI,&
    & P4JP,PIS2,PLSDEPI,PLATI,&
    & YDGEOMETRY%YRHSLMER%RIPI(YDSL%NDGSAH:YDSL%NDGENH,1:3),ZUN_SLD,ZUN_SLDW,ZUN_3DTW,&
    & PLON,PLAT,ZUN_LEV,&
-   & ZUN_VETAF,ZUN_VETAH,IUN_VAUTF,&
+   & ZUN_VETAF,IUN_VAUTF,&
    & ZUN_VCUICO,ZUN_VSLD,ZUN_VSLDW,1,1.0_JPRB,&
    & ZUN_KAPPA,ZUN_KAPPAT,ZUN_KAPPAM,ZUN_KAPPAH,&
    & ZUN_MADU,ZUN_MADV,ZUN_MADW,&

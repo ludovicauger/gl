@@ -1,4 +1,4 @@
-!ocl list_copy(32,PVETAF)
+!ocl list_copy(32,PVETA)
 !ocl list_copy(32,PVCUICO)
 SUBROUTINE ELASCAWAD(&
  ! --- INPUT -------------------------------------------------
@@ -9,7 +9,7 @@ SUBROUTINE ELASCAWAD(&
  & PLON,PLAT,PLEV,PKAPPA,PKAPPAT,&
  ! --- INPUT -------------------------------------------------
  & PLON5,PLAT5,PLEV5,PKAPPA5,PKAPPAT5,&
- & PVETAF,KVAUT,&
+ & PVETA,KVAUT,&
  & PVCUICO,PVSLD,PVSLDW,KRLEVX,PVRLEVX,&
  ! --- INPUT/OUTPUT (output in TL) ---------------------------
  & PDLAT,PCLA,PCLASLD,PCLASLT,PDLO,PCLO,PCLOSLD,PCLOSLT,PDVER,PVINTW,PVINTWSLD,PVINTWSLT)
@@ -35,6 +35,7 @@ SUBROUTINE ELASCAWAD(&
 !        --------------------
 
 !        INPUT:
+!          YDDYN   - structure containing dynamics
 !          YDSL    - SL_STRUCT definition
 !          KPROMB  - horizontal dimension for interpolation point quantities.
 !          KST     - first element of arrays where computations are performed.
@@ -59,7 +60,7 @@ SUBROUTINE ELASCAWAD(&
 !                    rescaled horizontal deformation of the flow evaluated
 !                    at instant "t" for the final point F
 !  -----------------------------------------------------------------
-!          PVETAF  - Values of ETA at full levels
+!          PVETA   - Values of ETA.
 !          KVAUT   - Help table for vertical box search: gives the number
 !                    of the layer or interlayer immediately above eta.
 !          PVCUICO - Denominators of the vertical cubic interpolation coef.
@@ -109,16 +110,16 @@ SUBROUTINE ELASCAWAD(&
 !     -------
 !        F. VANA, being inspired by LASCAWTL/AD
 !        * ALADIN/LACE *
+!        Original : SEPTEMBER 2006.
 
 !     Modifications.
 !     --------------
-!        Original : SEPTEMBER 2006.
-!        Modifications:
 !        02-Jun-2008 A. Bogatchev - USE YOMLASCAW et c.
 !        F. Vana  23-Jul-2008 : weights driven interpolation (including SLHD)
 !        K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !        K. Yessad + F. Vana (Feb 2009): split loops, rewrite in a shorter way.
 !        B. Bochenek (Apr 2015): Phasing: move some variables and update
+!        K. Yessad (March 2017): simplify level numbering.
 !     ------------------------------------------------------------------
 
 USE YOMDYN   , ONLY : TDYN
@@ -157,7 +158,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAT5(KPROMB,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLEV5(KPROMB,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAPPA5(KPROMB,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAPPAT5(KPROMB,KFLEV)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVETAF(0:KFLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVETA(0:KFLEV+1) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KVAUT(0:KRLEVX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCUICO(4,0:KFLEV-1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVSLD(3,0:KFLEV-1)
@@ -187,7 +188,7 @@ REAL(KIND=JPRB) :: ZDLAT5(KPROMB,KFLEV),ZDLO5(KPROMB,KFLEV),ZDVER5(KPROMB,KFLEV)
 
 LOGICAL :: LLT_SLHD(3),LLSLHD,LLSLHDQUAD,LLSLHD_OLD
 
-REAL(KIND=JPRB)    :: ZVETAF_(JPDUP,0:KFLEV+1) 
+REAL(KIND=JPRB)    :: ZVETA_(JPDUP,0:KFLEV+1) 
 REAL(KIND=JPRB)    :: ZVCUICO_(JPDUP,4,0:KFLEV-1)
 REAL(KIND=JPRB)    :: ZVSLD_(JPDUP,3,0:KFLEV-1)
 REAL(KIND=JPRB)    :: ZVSLDW_(JPDUP,3,3,0:KFLEV-1)
@@ -222,7 +223,7 @@ LLT_SLHD(2)=LLSLHDQUAD
 LLT_SLHD(3)=LLSLHD_OLD
 
 DO J_ = 1, JPDUP 
-  ZVETAF_ (J_,  0:KFLEV+1)=PVETAF (0:KFLEV+1)
+  ZVETA_ (J_,  0:KFLEV+1)=PVETA (0:KFLEV+1)
   ZVCUICO_(J_,2,0:KFLEV-1)=PVCUICO(2,0:KFLEV-1)
   ZVCUICO_(J_,3,0:KFLEV-1)=PVCUICO(3,0:KFLEV-1)
   ZVCUICO_(J_,4,0:KFLEV-1)=PVCUICO(4,0:KFLEV-1)
@@ -266,7 +267,7 @@ IDLUX1=YDSL%NDLUXG-1
 
 IF (KWIS == 101) THEN
 
-  ZFAC=PVRLEVX/(PVETAF(KFLEV+1)-PVETAF(0))
+  ZFAC=PVRLEVX/(PVETA(KFLEV+1)-PVETA(0))
 
   DO JLEV=1,KFLEV
 
@@ -285,10 +286,10 @@ IF (KWIS == 101) THEN
 
       ILEV  =KVAUT(INT(PLEV5(JROF,JLEV)*ZFAC))-1
       IF(ILEV < IFLVM2.AND.&
-       & (PLEV5(JROF,JLEV)-ZVETAF_(IJ_,ILEV+2)) > 0.0_JPRB) ILEV=ILEV+1  
+       & (PLEV5(JROF,JLEV)-ZVETA_(IJ_,ILEV+2)) > 0.0_JPRB) ILEV=ILEV+1  
 
       PLEV(JROF,JLEV) = PLEV(JROF,JLEV) +&
-       & PDVER(JROF,JLEV)/(ZVETAF_(IJ_,ILEV+2)-ZVETAF_(IJ_,ILEV+1))  
+       & PDVER(JROF,JLEV)/(ZVETA_(IJ_,ILEV+2)-ZVETA_(IJ_,ILEV+1))  
 
     ENDDO
   ENDDO
@@ -301,7 +302,7 @@ ENDIF
 
 IF (KWIS == 103 .OR. KWIS == 104 .OR. KWIS == 105) THEN
 
-  ZFAC=PVRLEVX/(PVETAF(KFLEV+1)-PVETAF(0))
+  ZFAC=PVRLEVX/(PVETA(KFLEV+1)-PVETA(0))
 
   ! Following loop has been splitted for efficiency reasons (mainly
   ! to ease vectorization). The SLHD case is more complex and requires
@@ -325,18 +326,18 @@ IF (KWIS == 103 .OR. KWIS == 104 .OR. KWIS == 105) THEN
 
       ILEVV=KVAUT(INT(PLEV5(JROF,JLEV)*ZFAC))-1
       IF(ILEVV < IFLVM2.AND.&
-       & (PLEV5(JROF,JLEV)-ZVETAF_(IJ_,ILEVV+2)) > 0.0_JPRB) ILEVV=ILEVV+1
+       & (PLEV5(JROF,JLEV)-ZVETA_(IJ_,ILEVV+2)) > 0.0_JPRB) ILEVV=ILEVV+1
       IILEV(JROF,JLEV)=ILEVV
 
-      ZDVER5(JROF,JLEV)=(PLEV5(JROF,JLEV)-ZVETAF_(IJ_,ILEVV+1))/&
-       & (ZVETAF_(IJ_,ILEVV+2)-ZVETAF_(IJ_,ILEVV+1))
+      ZDVER5(JROF,JLEV)=(PLEV5(JROF,JLEV)-ZVETA_(IJ_,ILEVV+1))/&
+       & (ZVETA_(IJ_,ILEVV+2)-ZVETA_(IJ_,ILEVV+1))
 
     ENDDO
   ENDDO
 
   ! * AD of calculation of PVINTW and PVINTWSLD:
-  CALL LASCAW_VINTW_AD(YDDYN,KPROMB,KFLEV,1,KST,KPROF,LLT_SLHD,IILEV,&
-   & PLEV,PDVER,PKAPPA,PKAPPAT,PVETAF,ZVCUICO_,ZVSLD_,ZVSLDW_,&
+  CALL LASCAW_VINTW_AD(YDDYN,KPROMB,KFLEV,KST,KPROF,LLT_SLHD,IILEV,&
+   & PLEV,PDVER,PKAPPA,PKAPPAT,PVETA,ZVCUICO_,ZVSLD_,ZVSLDW_,&
    & PLEV5,ZDVER5,PKAPPA5,PKAPPAT5,&
    & PVINTW,PVINTWSLD,PVINTWSLT)
 
@@ -362,7 +363,7 @@ IF (KWIS == 103 .OR. KWIS == 104 .OR. KWIS == 105) THEN
 
       IJ_ = MOD(JROF+1-KST,JPDUP)+1
       PLEV(JROF,JLEV)=PLEV(JROF,JLEV)+PDVER(JROF,JLEV)/&
-       & (ZVETAF_(IJ_,IILEV(JROF,JLEV)+2)-ZVETAF_(IJ_,IILEV(JROF,JLEV)+1))  
+       & (ZVETA_(IJ_,IILEV(JROF,JLEV)+2)-ZVETA_(IJ_,IILEV(JROF,JLEV)+1))  
 
       PLON(JROF,JLEV)=PLON(JROF,JLEV)+PDLO(JROF,JLEV,0)+&
        & PDLO(JROF,JLEV,1)+PDLO(JROF,JLEV,2)+PDLO(JROF,JLEV,3)

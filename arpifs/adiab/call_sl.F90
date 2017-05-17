@@ -66,34 +66,6 @@ SUBROUTINE CALL_SL(YDGEOMETRY,YDGMV,&
 
 ! Modifications
 ! -------------
-!   Modified 01-03-16 by M. Janousek: add calls to LAM routines
-!   Modified 01-06-26 by K. YESSAD:
-!    - cleanings (remove useless variables),
-!      update or correct some comments, especially in the context of the
-!      introduction of thin layer hypothesis relaxation ("(a/rs)*winds"
-!      are interpolated and no longer winds if lvercor=true).
-!    - Restore options using Hermite vertical interpolations.
-!   Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!   Modified at ECMWF (24 -> 24R1): some local arrays become allocatable.
-!   Modified 01-10-15 D.Salmond: FULLIMP mods.
-!   Modified 02-10-01 G.Mozdzynski: support for radiation on-demand comms
-!   Modified 03-2002  J.Vivoda : PC schemes for NH dynamics (LPC_XXXX keys)
-!   Modified 09-2002  P.Smolikova: variable d4 in NH
-!   Modified 08-2002  C. Smith : use "w" as prognostic variable in the
-!    semi-lag advection of vertical divergence in the NH model.
-!   Modified 2003-03-16 M.Hamrud/M.Hortal - Revised data flow (GFL)
-!   Modified 04-2003  K. YESSAD: bug correction.
-!   Modified 03-10-01 G. Radnoti: update calls to eslextpol*
-!   Modified 08-2003  F. Vana: option LSLHD.
-!   Modified 08-2003  P.Smolikova: option LRDBBC.
-!   01-Oct-2003 M. Hamrud  CY28 Cleaning
-!   M.Hortal  01-Dec-2003 Extra-fields produced in the dynamics
-!   D.Salmond 22-Dec-2003 Karim's Larcin cleaning
-!   10-Jun-2004 J. Masek   NH cleaning (LPC_NOTR)
-!   Modified 04-11-04 F. Vana: regularization of SLHD
-!   20-Feb-2005 J. Vivoda GWADV scheme for PC_FULL 
-!   14-Oct-2005 Y. Bouteloup SL computation of CVGQ for French physics
-!   22-02-2006 O. Spaniel: Phasing CY31
 !   K. Yessad 07-02-2007: Splitting alti/surf for (gw) in NH+LGWADV.
 !   K. Yessad 07-03-2007: Remove useless (gw)_surf interpolations in NH+LGWADV.
 !   Modified 28-Aug-2007 F. Vana: removing 4 points splines arrays
@@ -113,6 +85,7 @@ SUBROUTINE CALL_SL(YDGEOMETRY,YDGMV,&
 !   T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !   K. Yessad (July 2014): Move some variables.
 !   R. El Khatib 27-Jul-2016 interface to eslextpol
+!   K. Yessad (March 2017): simplify level numbering in interpolator.
 ! End Modifications
 !     ------------------------------------------------------------------
 
@@ -173,7 +146,7 @@ INTEGER(KIND=JPIM) :: IDUMARR(2)
 
 !                                                       for interp. grid.
 ! * Indices for interpolation of half-level (interface) data.
-INTEGER(KIND=JPIM) :: IL0H(YDGEOMETRY%YRDIM%NPROMNH,0:YDGEOMETRY%YRDIMV%NFLEVG-1,0:3,YDGEOMETRY%YRDIM%NGPBLKS)
+INTEGER(KIND=JPIM) :: IL0H(YDGEOMETRY%YRDIM%NPROMNH,YDGEOMETRY%YRDIMV%NFLEVG,0:3,YDGEOMETRY%YRDIM%NGPBLKS)
 
 ! * interpolated quantities arrays.
 REAL(KIND=JPRB) :: ZUF (YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG,YDGEOMETRY%YRDIM%NGPBLKS)       ! cf. PUF in LAPINEA.
@@ -182,9 +155,9 @@ REAL(KIND=JPRB) :: ZVF (YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG,YDGEOME
 REAL(KIND=JPRB) :: ZCCO(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG,YDMODEL%YRML_DYN%YYTCCO%NDIM,YDGEOMETRY%YRDIM%NGPBLKS) ! cf. PCCO in LAPINEB
 
 ! * Interpolation weights and indices for interp. of interlayer quantities
-REAL(KIND=JPRB) :: ZLSCAWH(YDGEOMETRY%YRDIM%NPROMNH,0:YDGEOMETRY%YRDIMV%NFLEVG-1,YDMODEL%YRML_DYN%YYTLSCAWH%NDIM, &
+REAL(KIND=JPRB) :: ZLSCAWH(YDGEOMETRY%YRDIM%NPROMNH,YDGEOMETRY%YRDIMV%NFLEVG,YDMODEL%YRML_DYN%YYTLSCAWH%NDIM, &
  &                         YDGEOMETRY%YRDIM%NGPBLKS)
-REAL(KIND=JPRB) :: ZRSCAWH(YDGEOMETRY%YRDIM%NPROMNH,0:YDGEOMETRY%YRDIMV%NFLEVG-1,YDMODEL%YRML_DYN%YYTRSCAWH%NDIM, &
+REAL(KIND=JPRB) :: ZRSCAWH(YDGEOMETRY%YRDIM%NPROMNH,YDGEOMETRY%YRDIMV%NFLEVG,YDMODEL%YRML_DYN%YYTRSCAWH%NDIM, &
  &                         YDGEOMETRY%YRDIM%NGPBLKS)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -308,7 +281,7 @@ IF( .NOT.(LPC_CHEAP.AND.(NCURRENT_ITER > 0)) ) THEN
      ! --- OUTPUT -------------------------------------------------------------
      & ZCCO(1,1,1,IBL),ZUF(1,1,IBL),ZVF(1,1,IBL),&
      & KL0(1,1,0,IBL),KLH0(1,1,0,IBL),PLSCAW(1,1,1,IBL),PRSCAW(1,1,1,IBL),&
-     & IL0H(1,0,0,IBL),ZLSCAWH(1,0,1,IBL),ZRSCAWH(1,0,1,IBL),&
+     & IL0H(1,1,0,IBL),ZLSCAWH(1,1,1,IBL),ZRSCAWH(1,1,1,IBL),&
      & PSCO(1,1,1,IBL),PGFLT1(1,1,1,IBL))
 
   ENDDO
@@ -368,7 +341,7 @@ DO JSTGLO=1,NGPTOT,NPROMA
    & YDMODEL,NFLDSLB2,IST,IEND,YDSL,JSTGLO,LLSLPHY,&
    & IBL,&
    & KL0(1,1,0,IBL),KLH0(1,1,0,IBL),PLSCAW(1,1,1,IBL),PRSCAW(1,1,1,IBL),&
-   & IL0H(1,0,0,IBL),ZLSCAWH(1,0,1,IBL),ZRSCAWH(1,0,1,IBL),&
+   & IL0H(1,1,0,IBL),ZLSCAWH(1,1,1,IBL),ZRSCAWH(1,1,1,IBL),&
    & ZUF(1,1,IBL),ZVF(1,1,IBL),PB1(1,1),PGFL(1,1,YQ%MP,IBL),&
    ! --- INPUT/OUTPUT ------------------------------------------------------
    & PSCO(1,1,1,IBL),ZCCO(1,1,1,IBL),&
