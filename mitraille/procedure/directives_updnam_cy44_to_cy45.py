@@ -14,6 +14,8 @@
 # Blocks need to be consistent with above blocks movings.
 # Change the key from block, and/or rename it
 keys_to_move = {('NAMFPD', 'RFPBSCAL'):('NAMFPC', 'RFPBSCAL'),
+               ('NAMDYNA', 'LRFRIC'):('NAMDYN', 'LRFRIC'),
+               ('NAMDYNA', 'LRFRICISOTR'):('NAMDYN', 'LRFRICISOTR'),
                }
 ## keys_to_move = {('NAMXXX1', 'NVARXXX1'):('NAMYYY1', 'NVARYYY1'),
 ##                ('NAMXXX2', 'NVARXXX2'):('NAMYYY2', 'NVARYYY2'),
@@ -27,6 +29,7 @@ keys_to_remove = set([('NAMFPD', 'NFPBLX'),
                       ('NAMFPD', 'NFPBLY'),
                       ('NAMFPD', 'NFPBUY'),
                       ('NAMFPD', 'NFPBEY'),
+                      ('NEMDYN', 'TCDIS'),
                       ])
 
 # 5. Keys to be set with a value (new or modified). If block is missing, raise an error.
