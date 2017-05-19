@@ -135,7 +135,6 @@ INTEGER(KIND=JPIM) :: NOFFGT3BSP
 
 END TYPE TELBC0C
 
-TYPE(TELBC0C), POINTER :: YRELBC0C => NULL()
 
 !=============================================================================
 

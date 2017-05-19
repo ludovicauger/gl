@@ -157,7 +157,6 @@ REAL(KIND=JPRB) :: RNUTENC
 
 END TYPE TELBC0B
 
-TYPE(TELBC0B), POINTER :: YRELBC0B => NULL()
 
 !=============================================================================
 
