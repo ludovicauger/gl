@@ -393,6 +393,7 @@
 
       IF (first_file) THEN
 
+       IF (glist(gid)%geo%nlev > 0) THEN
          ALLOCATE(                                                      &
      &     ahalf(modgeo%nlev+1),                                        &
      &     bhalf(modgeo%nlev+1),                                        &
@@ -404,6 +405,7 @@
          bhalf = glist(gid)%bhalf
          afull = glist(gid)%afull
          bfull = glist(gid)%bfull
+       ENDIF
 
         IF ( toplev < 0 ) THEN
 !
@@ -586,6 +588,7 @@
      &            fis,ps,t,q,u,v,ts,                                    &
      &            t2m,td2m,rh2m,u10m,v10m,accprt,tmin,tmax,             &
      &            gust,gus6,sn,pmsl,ntotal,mask,land_limit,             &
+     &            lc,cb,                                                & 
      &            fip,ttp,qqp,rhp,uup,vvp,                              &
      &            pres_t(1:nlev_t),nlev_t,err_ind,                      &
      &            found_any_plev,found_any_mlev)
