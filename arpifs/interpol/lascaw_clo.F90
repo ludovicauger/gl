@@ -1,4 +1,4 @@
-SUBROUTINE LASCAW_CLO(YDDYN,KFLEV,KLEV1,KLEV2,&
+SUBROUTINE LASCAW_CLO(YDDYN,KFLEV,&
  & KPROM,KST,KPROF,LDT,PDLO,PDLOMAD,PKAPPA,PKHTURB,PCLO,PCLOMAD,PCLOSLD)
 
 !     ------------------------------------------------------------------
@@ -22,8 +22,6 @@ SUBROUTINE LASCAW_CLO(YDDYN,KFLEV,KLEV1,KLEV2,&
 
 !        * INPUT:
 !        KFLEV    - Vertical dimension
-!        KFLEV1   - Start level
-!        KFLEV2   - End level
 !        KPROM    - horizontal dimension.
 !        KST      - first element of arrays where computations are performed.
 !        KPROF    - depth of work.
@@ -63,7 +61,8 @@ SUBROUTINE LASCAW_CLO(YDDYN,KFLEV,KLEV1,KLEV2,&
 !     --------------
 !     F. Vana 22-Feb-2011: Horiz. turbulence and diff on phys. tendencies
 !     S. Malardel (Nov 2013): COMAD weights for SL interpolations
-!      F. Vana 13-feb-2014 SLHD weights for heat variables
+!     F. Vana 13-feb-2014 SLHD weights for heat variables
+!     K. Yessad (March 2017): simplify level numbering.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
@@ -79,19 +78,17 @@ IMPLICIT NONE
 
 TYPE(TDYN)         ,INTENT(IN)  :: YDDYN
 INTEGER(KIND=JPIM), INTENT(IN)  :: KFLEV
-INTEGER(KIND=JPIM), INTENT(IN)  :: KLEV1
-INTEGER(KIND=JPIM), INTENT(IN)  :: KLEV2
 INTEGER(KIND=JPIM), INTENT(IN)  :: KPROM
 INTEGER(KIND=JPIM), INTENT(IN)  :: KST
 INTEGER(KIND=JPIM), INTENT(IN)  :: KPROF
 LOGICAL           , INTENT(IN)  :: LDT(4)
-REAL(KIND=JPRB)   , INTENT(IN)  :: PDLO(KPROM,KLEV1:KLEV2)
-REAL(KIND=JPRB)   , INTENT(IN)  :: PDLOMAD(KPROM,KLEV1:KLEV2)
-REAL(KIND=JPRB)   , INTENT(IN)  :: PKAPPA(KPROM,0:KFLEV)
-REAL(KIND=JPRB)   , INTENT(IN)  :: PKHTURB(KPROM,0:KFLEV)
-REAL(KIND=JPRB)   , INTENT(OUT) :: PCLO(KPROM,KLEV1:KLEV2,3)
-REAL(KIND=JPRB)   , INTENT(OUT) :: PCLOMAD(KPROM,KLEV1:KLEV2,3)
-REAL(KIND=JPRB)   , INTENT(OUT) :: PCLOSLD(KPROM,KLEV1:KLEV2,3)
+REAL(KIND=JPRB)   , INTENT(IN)  :: PDLO(KPROM,KFLEV)
+REAL(KIND=JPRB)   , INTENT(IN)  :: PDLOMAD(KPROM,KFLEV)
+REAL(KIND=JPRB)   , INTENT(IN)  :: PKAPPA(KPROM,KFLEV)
+REAL(KIND=JPRB)   , INTENT(IN)  :: PKHTURB(KPROM,KFLEV)
+REAL(KIND=JPRB)   , INTENT(OUT) :: PCLO(KPROM,KFLEV,3)
+REAL(KIND=JPRB)   , INTENT(OUT) :: PCLOMAD(KPROM,KFLEV,3)
+REAL(KIND=JPRB)   , INTENT(OUT) :: PCLOSLD(KPROM,KFLEV,3)
 
 !     ------------------------------------------------------------------
 
@@ -132,7 +129,7 @@ LLSLHD_OLD=LDT(3)
 Z1M2EPSH=1.0_JPRB-2.0_JPRB*SLHDEPSH
 
 ! * Calculation of PCLO and PCLOSLD:
-DO JLEV=KLEV1,KLEV2
+DO JLEV=1,KFLEV
 !CDIR NODEP
 DO JROF=KST,KPROF
 
@@ -196,7 +193,7 @@ ENDDO
 ! In case of 3D turbulence apply also the horizontal Laplacian to
 !  both PCLO and PCLOSLD:
 IF (LDT(4)) THEN
-  DO JLEV=KLEV1,KLEV2
+  DO JLEV=1,KFLEV
   !CDIR NODEP
   DO JROF=KST,KPROF
     ZWDS1=(1._JPRB-2._JPRB*PKHTURB(JROF,JLEV))*PCLO(JROF,JLEV,1)&

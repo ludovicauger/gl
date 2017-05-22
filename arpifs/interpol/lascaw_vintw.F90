@@ -1,4 +1,4 @@
-SUBROUTINE LASCAW_VINTW(YDDYN,KLEV1,KLEV2,KPROM,KFLEV,KSLEV,KST,KPROF,&
+SUBROUTINE LASCAW_VINTW(YDDYN,KPROM,KFLEV,KST,KPROF,&
  & LDCOMADV,LDT_SLHD,&
  & KLEV,PLEV,PDVER,PDVERMAD,PSTDDISW,PKAPPA,PKAPPAT,PVETA,PVCUICO_,PVSLD_,PVSLDW_,&
  & PVINTW,PVINTWMAD,PVINTWSLD,PVINTWSLT)
@@ -20,13 +20,8 @@ SUBROUTINE LASCAW_VINTW(YDDYN,KLEV1,KLEV2,KPROM,KFLEV,KSLEV,KST,KPROF,&
 !        --------------------
 
 !        INPUT:
-!          KFLEV1   - Start level
-!          KFLEV2   - End level
 !          KPROM    - horizontal dimension.
 !          KFLEV    - vertical dimension.
-!          KSLEV    - start vertical dimension (0 or 1).
-!                     if zero, the routine is used for half level data.
-!                     if one, the routine is used for full level data.
 !          KST      - first element of arrays where computations are performed.
 !          KPROF    - depth of work.
 !          LDCOMADV - key for COMAD.
@@ -39,7 +34,7 @@ SUBROUTINE LASCAW_VINTW(YDDYN,KLEV1,KLEV2,KPROM,KFLEV,KSLEV,KST,KPROF,&
 !          PSTDDISW - STDDISW correction coef. for vertical COMAD
 !          PKAPPA   - kappa function ("coefficient of SLHD").
 !          PKAPPAT  - kappa function ("coefficient of SLHD") on T.
-!          PVETA    - Values of ETA (full or half level according to KSLEV).
+!          PVETA    - Values of ETA.
 !          PVCUICO_ - Denominators of the vertical cubic interpolation coef.
 !          PVSLD_   - auxiliary quantities for vertical SLHD interpolation.
 !          PVSLDW_  - weights for SLHD vertical Laplacian smoother.
@@ -75,6 +70,7 @@ SUBROUTINE LASCAW_VINTW(YDDYN,KLEV1,KLEV2,KPROM,KFLEV,KSLEV,KST,KPROF,&
 !     --------------
 !        S. Malardel (Nov 2013): COMAD weights for SL interpolations
 !        F. Vana 13-feb-2014 SLHD weights for heat variables
+!        K. Yessad (March 2017): simplify level numbering.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
@@ -91,30 +87,27 @@ USE EINT_MOD , ONLY : JPDUP
 IMPLICIT NONE
 
 TYPE(TDYN)         ,INTENT(IN)  :: YDDYN
-INTEGER(KIND=JPIM), INTENT(IN)  :: KLEV1
-INTEGER(KIND=JPIM), INTENT(IN)  :: KLEV2
 INTEGER(KIND=JPIM), INTENT(IN)  :: KPROM
 INTEGER(KIND=JPIM), INTENT(IN)  :: KFLEV
-INTEGER(KIND=JPIM), INTENT(IN)  :: KSLEV
 INTEGER(KIND=JPIM), INTENT(IN)  :: KST
 INTEGER(KIND=JPIM), INTENT(IN)  :: KPROF
 LOGICAL           , INTENT(IN)  :: LDCOMADV
 LOGICAL           , INTENT(IN)  :: LDT_SLHD(3)
-INTEGER(KIND=JPIM), INTENT(IN)  :: KLEV(KPROM,KSLEV:KFLEV+KSLEV-1)
-REAL(KIND=JPRB)   , INTENT(IN)  :: PLEV(KPROM,KSLEV:KFLEV+KSLEV-1)
-REAL(KIND=JPRB)   , INTENT(IN)  :: PDVER(KPROM,KSLEV:KFLEV+KSLEV-1)
-REAL(KIND=JPRB)   , INTENT(IN)  :: PDVERMAD(KPROM,KSLEV:KFLEV+KSLEV-1)
-REAL(KIND=JPRB)   , INTENT(IN)  :: PKAPPA(KPROM,0:KFLEV)
-REAL(KIND=JPRB)   , INTENT(IN)  :: PSTDDISW(KPROM,0:KFLEV)
-REAL(KIND=JPRB)   , INTENT(IN)  :: PKAPPAT(KPROM,0:KFLEV)
-REAL(KIND=JPRB)   , INTENT(IN)  :: PVETA(0:KFLEV+KSLEV)
-REAL(KIND=JPRB)   , INTENT(IN)  :: PVCUICO_(JPDUP,4,0:KFLEV-KSLEV)
-REAL(KIND=JPRB)   , INTENT(IN)  :: PVSLD_(JPDUP,3,0:KFLEV-KSLEV)
-REAL(KIND=JPRB)   , INTENT(IN)  :: PVSLDW_(JPDUP,3,3,0:KFLEV-KSLEV)
-REAL(KIND=JPRB)   , INTENT(OUT) :: PVINTW(KPROM,KSLEV:KFLEV+KSLEV-1,3)
-REAL(KIND=JPRB)   , INTENT(OUT) :: PVINTWMAD(KPROM,KSLEV:KFLEV+KSLEV-1,3)
-REAL(KIND=JPRB)   , INTENT(OUT) :: PVINTWSLD(KPROM,KSLEV:KFLEV+KSLEV-1,3)
-REAL(KIND=JPRB)   , INTENT(OUT) :: PVINTWSLT(KPROM,KSLEV:KFLEV+KSLEV-1,3)
+INTEGER(KIND=JPIM), INTENT(IN)  :: KLEV(KPROM,KFLEV)
+REAL(KIND=JPRB)   , INTENT(IN)  :: PLEV(KPROM,KFLEV)
+REAL(KIND=JPRB)   , INTENT(IN)  :: PDVER(KPROM,KFLEV)
+REAL(KIND=JPRB)   , INTENT(IN)  :: PDVERMAD(KPROM,KFLEV)
+REAL(KIND=JPRB)   , INTENT(IN)  :: PKAPPA(KPROM,KFLEV)
+REAL(KIND=JPRB)   , INTENT(IN)  :: PSTDDISW(KPROM,KFLEV)
+REAL(KIND=JPRB)   , INTENT(IN)  :: PKAPPAT(KPROM,KFLEV)
+REAL(KIND=JPRB)   , INTENT(IN)  :: PVETA(0:KFLEV+1)
+REAL(KIND=JPRB)   , INTENT(IN)  :: PVCUICO_(JPDUP,4,0:KFLEV-1)
+REAL(KIND=JPRB)   , INTENT(IN)  :: PVSLD_(JPDUP,3,0:KFLEV-1)
+REAL(KIND=JPRB)   , INTENT(IN)  :: PVSLDW_(JPDUP,3,3,0:KFLEV-1)
+REAL(KIND=JPRB)   , INTENT(OUT) :: PVINTW(KPROM,KFLEV,3)
+REAL(KIND=JPRB)   , INTENT(OUT) :: PVINTWMAD(KPROM,KFLEV,3)
+REAL(KIND=JPRB)   , INTENT(OUT) :: PVINTWSLD(KPROM,KFLEV,3)
+REAL(KIND=JPRB)   , INTENT(OUT) :: PVINTWSLT(KPROM,KFLEV,3)
 
 !     ------------------------------------------------------------------
 
@@ -135,13 +128,13 @@ LLSLHDQUAD=LDT_SLHD(2)
 LLSLHD_OLD=LDT_SLHD(3)
 
 ! * Calculation of PVINTW and PVINTWSLD/T:
-DO JLEV=KLEV1,KLEV2
+DO JLEV=1,KFLEV
 !CDIR NODEP
 DO JROF=KST,KPROF
 
   IJ_ = MOD(JROF+1-KST,JPDUP)+1
   ILEVV=KLEV(JROF,JLEV)
-  IF (ILEVV >= KSLEV.AND.ILEVV <= KFLEV-3+(KSLEV-1)) THEN
+  IF (ILEVV >= 1.AND.ILEVV <= KFLEV-3) THEN
     ZD0=PLEV(JROF,JLEV)-PVETA(ILEVV  )
     ZD1=PLEV(JROF,JLEV)-PVETA(ILEVV+1)
     ZD2=PLEV(JROF,JLEV)-PVETA(ILEVV+2)

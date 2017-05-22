@@ -1,7 +1,7 @@
 !ocl list_copy(32,PLSDEPI)
 !ocl list_copy(32,PLATI)
 !ocl list_copy(32,PIPI)
-!ocl list_copy(32,PVETAF)
+!ocl list_copy(32,PVETA)
 !ocl list_copy(32,PVCUICO)
 SUBROUTINE LASCAWAD(YDDYN,YDSL,KPROMB,KST,KPROF,KFLEV,&
  & KFLDN,KWIS,KHOR,&
@@ -10,7 +10,7 @@ SUBROUTINE LASCAWAD(YDDYN,YDSL,KPROMB,KST,KPROF,KFLEV,&
  & PIPI,PSLD,PSLDW,&
  & PLON,PLAT,PLEV,PKAPPA,PKAPPAT,&
  & PLON5,PLAT5,PLEV5,PKAPPA5,PKAPPAT5,&
- & PVETAF,KVAUT,&
+ & PVETA,KVAUT,&
  & PVCUICO,PVSLD,PVSLDW,KRLEVX,PVRLEVX,&
  & PDLAT,PCLA,PCLASLD,PCLASLT,PDLO,PCLO,PCLOSLD,PCLOSLT,PDVER,PVINTW,PVINTWSLD,PVINTWSLT)  
 
@@ -85,7 +85,7 @@ SUBROUTINE LASCAWAD(YDDYN,YDSL,KPROMB,KST,KPROF,KFLEV,&
 !                    rescaled horizontal deformation of the flow evaluated
 !                    at instant "t" for the final point F for momentum and heat
 ! --------------------------------------------------------------------
-!          PVETAF  - Values of ETA at full levels
+!          PVETA   - Values of ETA.
 !          KVAUT   - Help table for vertical box search: gives the number
 !                    of the layer immediately above eta.
 !          PVCUICO - Denominators of the vertical cubic interpolation
@@ -124,9 +124,6 @@ SUBROUTINE LASCAWAD(YDDYN,YDSL,KPROMB,KST,KPROF,KFLEV,&
 
 !     Modifications.
 !     --------------
-!      M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      Modified 28-07-2006 R. El Khatib + NEC support team : optimization
-!      for vector platforms (translation of VPP list_copy directives)
 !      Modified 04-Aug-2008 : F. Vana - weights driven interpolation fully
 !                            projected to TL (still excluding P/C and half
 !                            level interpolation) + optimization for vect.
@@ -137,6 +134,7 @@ SUBROUTINE LASCAWAD(YDDYN,YDSL,KPROMB,KST,KPROF,KFLEV,&
 !      G. Mozdzynski (May 2012): further cleaning
 !      K. Yessad (July 2014): Move some variables.
 !      F. Vana 13-feb-2014 SLHD weights for heat variables
+!      K. Yessad (March 2017): simplify level numbering.
 !     ------------------------------------------------------------------
 
 USE YOMDYN   , ONLY : TDYN
@@ -182,7 +180,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAT5(KPROMB,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLEV5(KPROMB,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAPPA5(KPROMB,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAPPAT5(KPROMB,KFLEV)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVETAF(0:KFLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVETA(0:KFLEV+1) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KVAUT(0:KRLEVX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCUICO(4,0:KFLEV-1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVSLD(3,0:KFLEV-1)
@@ -203,8 +201,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTWSLT(KPROMB,KFLEV,3)
 
 !     ------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZVETA(0:KFLEV+1)
-
 INTEGER(KIND=JPIM) :: IFLVM2, ILA, ILEV, ILEVV,&
  & ILO1, ILO2, IZLAT, JLEV, JROF, IJ_, J_
 INTEGER(KIND=JPIM) :: IILA(KPROMB,KFLEV), IILEV(KPROMB,KFLEV)
@@ -215,7 +211,6 @@ REAL(KIND=JPRB) ::  ZDLO5(KPROMB,KFLEV,2), ZDLAT5(KPROMB,KFLEV), ZDVER5(KPROMB,K
 LOGICAL :: LLT_SLHD(3),LLSLHD,LLSLHDQUAD,LLSLHD_OLD
 
 ! Duplicata of some dummy or local arrays for optimisation on NEC platform.
-! REAL(KIND=JPRB) :: ZVETAF_(JPDUP,0:KFLEV+1)
 REAL(KIND=JPRB) :: ZVCUICO_(JPDUP,4,0:KFLEV-1)
 REAL(KIND=JPRB) :: ZVSLD_(JPDUP,3,0:KFLEV-1)
 REAL(KIND=JPRB) :: ZVSLDW_(JPDUP,3,3,0:KFLEV-1)
@@ -263,9 +258,6 @@ LLT_SLHD(2)=LLSLHDQUAD
 LLT_SLHD(3)=LLSLHD_OLD
 
 IFLVM2=KFLEV-2
-
-! * matches with the case kslev=1 of lascaw (AD of kslev=0 not yet coded).
-ZVETA(0:KFLEV+1)=PVETAF(0:KFLEV+1)
 
 DO J_ = 1, JPDUP
   ZLSDEPI_(J_,YDSL%NDGSAH:YDSL%NDGENH)=PLSDEPI(YDSL%NDGSAH:YDSL%NDGENH)
@@ -320,7 +312,7 @@ ENDIF
 
 IF (KWIS == 101) THEN
 
-  ZFAC=PVRLEVX/(PVETAF(KFLEV+1)-PVETAF(0))
+  ZFAC=PVRLEVX/(PVETA(KFLEV+1)-PVETA(0))
 
   DO JLEV=1,KFLEV
 
@@ -341,10 +333,10 @@ IF (KWIS == 101) THEN
 
       ILEV  =KVAUT(INT(PLEV5(JROF,JLEV)*ZFAC))-1
       IF(ILEV < IFLVM2.AND.&
-       & (PLEV5(JROF,JLEV)-ZVETA(ILEV+2)) > 0.0_JPRB) ILEV=ILEV+1  
+       & (PLEV5(JROF,JLEV)-PVETA(ILEV+2)) > 0.0_JPRB) ILEV=ILEV+1  
 
       PLEV(JROF,JLEV)=PLEV(JROF,JLEV)+PDVER(JROF,JLEV)/&
-       & (ZVETA(ILEV+2)-ZVETA(ILEV+1))  
+       & (PVETA(ILEV+2)-PVETA(ILEV+1))  
 
     ENDDO
   ENDDO
@@ -357,7 +349,7 @@ ENDIF
 
 IF (KWIS == 103 .OR. KWIS == 104 .OR. KWIS == 105) THEN
 
-  ZFAC=PVRLEVX/(PVETAF(KFLEV+1)-PVETAF(0))
+  ZFAC=PVRLEVX/(PVETA(KFLEV+1)-PVETA(0))
 
   DO JLEV=1,KFLEV
     IF (KHOR == 0) ILEV=JLEV
@@ -395,18 +387,18 @@ IF (KWIS == 103 .OR. KWIS == 104 .OR. KWIS == 105) THEN
 
       ILEVV=KVAUT(INT(PLEV5(JROF,JLEV)*ZFAC))-1
       IF(ILEVV < IFLVM2.AND.&
-       & (PLEV5(JROF,JLEV)-ZVETA(ILEVV+2)) > 0.0_JPRB) ILEVV=ILEVV+1  
+       & (PLEV5(JROF,JLEV)-PVETA(ILEVV+2)) > 0.0_JPRB) ILEVV=ILEVV+1  
       IILEV(JROF,JLEV)=ILEVV
 
-      ZDVER5(JROF,JLEV)=(PLEV5(JROF,JLEV)-ZVETA(ILEVV+1))/&
-       & (ZVETA(ILEVV+2)-ZVETA(ILEVV+1)) 
+      ZDVER5(JROF,JLEV)=(PLEV5(JROF,JLEV)-PVETA(ILEVV+1))/&
+       & (PVETA(ILEVV+2)-PVETA(ILEVV+1)) 
 
     ENDDO
   ENDDO
 
   ! * AD of calculation of PVINTW and PVINTWSLD:
-  CALL LASCAW_VINTW_AD(YDDYN,KPROMB,KFLEV,1,KST,KPROF,LLT_SLHD,IILEV,&
-   & PLEV,PDVER,PKAPPA,PKAPPAT,PVETAF,ZVCUICO_,ZVSLD_,ZVSLDW_,&
+  CALL LASCAW_VINTW_AD(YDDYN,KPROMB,KFLEV,KST,KPROF,LLT_SLHD,IILEV,&
+   & PLEV,PDVER,PKAPPA,PKAPPAT,PVETA,ZVCUICO_,ZVSLD_,ZVSLDW_,&
    & PLEV5,ZDVER5,PKAPPA5,PKAPPAT5,&
    & PVINTW,PVINTWSLD,PVINTWSLT)
 
@@ -441,7 +433,7 @@ IF (KWIS == 103 .OR. KWIS == 104 .OR. KWIS == 105) THEN
       ZDD   =PLAT5(JROF,JLEV)-ZRLATI_(IJ_,ILA+3)
 
       PLEV(JROF,JLEV)=PLEV(JROF,JLEV)+PDVER(JROF,JLEV)&
-       & /(ZVETA(IILEV(JROF,JLEV)+2)-ZVETA(IILEV(JROF,JLEV)+1))
+       & /(PVETA(IILEV(JROF,JLEV)+2)-PVETA(IILEV(JROF,JLEV)+1))
 
       PLON(JROF,JLEV)=PLON(JROF,JLEV)&
        & +PDLO(JROF,JLEV,0)*ZLSDEPI_(IJ_,ILA  )&
