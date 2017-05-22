@@ -2370,7 +2370,7 @@ SUBROUTINE Gpsro(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
 !    t_date(:) = 0
     inddate = tconfig%iindice(004001)
 !    t_date(1:6) = values(j*kel+inddate:j*kel+inddate+5)
-    IF (.NOT.(VerifDate(INT(values(j*kel+inddate:j*kel+inddate+5),TabSlots))) THEN
+    IF (.NOT.(VerifDate(INT(values(j*kel+inddate:j*kel+inddate+5)),TabSlots))) THEN
       iterr(3) = iterr(3) + 1
       CYCLE subset
     ENDIF
