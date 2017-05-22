@@ -914,8 +914,7 @@ SUBROUTINE Airs_Amsua(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
       ENDIF
 
 ! --- controle date
-      IF (ANY(values(j*kel+1369:j*kel+1374) == rabsi) .OR. &
-          & .NOT.(VerifDate(INT(values(j*kel+1369:j*kel+1374)),TabSlots))) THEN
+      IF (.NOT.(VerifDate(INT(values(j*kel+1369:j*kel+1374)),TabSlots))) THEN
         iterr(3) = iterr(3) + 1
         isaut    = isaut + 1
         CYCLE
@@ -1053,8 +1052,7 @@ SUBROUTINE Hirs(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
 
 ! --- recuperation et controle de la date
       inddate = tconfig%iindice(004001)
-      IF (ANY(values(j*kel+inddate:j*kel+inddate+5) == rabsi) .OR. &
-          & .NOT.(VerifDate(INT(values(j*kel+inddate:j*kel+inddate+5)),TabSlots))) THEN
+      IF (.NOT.(VerifDate(INT(values(j*kel+inddate:j*kel+inddate+5)),TabSlots))) THEN
         iterr(3) = iterr(3) + 1
         CYCLE
       ENDIF
@@ -1190,8 +1188,7 @@ SUBROUTINE Amsub(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
 
 ! --- recuperation et controle de la date
       inddate = tconfig%iindice(004001)
-      IF (ANY(values(j*kel+inddate:j*kel+inddate+5) == rabsi).OR. &
-          & .NOT.(verifDate(INT(values(j*kel+inddate:j*kel+inddate+5)),TabSlots))) THEN
+      IF (.NOT.(verifDate(INT(values(j*kel+inddate:j*kel+inddate+5)),TabSlots))) THEN
         iterr(3) = iterr(3) + 1
         CYCLE
       ENDIF
@@ -1366,8 +1363,7 @@ SUBROUTINE Amsua(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
 
 ! --- recuperation et controle de la date
       inddate = tconfig%iindice(004001)
-      IF (ANY(values(j*kel+inddate:j*kel+inddate+5) == rabsi) .OR. &
-          & .NOT.(VerifDate(INT(values(j*kel+inddate:j*kel+inddate+5)),TabSlots))) THEN
+      IF (.NOT.(VerifDate(INT(values(j*kel+inddate:j*kel+inddate+5)),TabSlots))) THEN
         iterr(3) = iterr(3) + 1
         CYCLE
       ENDIF
@@ -1506,8 +1502,7 @@ SUBROUTINE Airs(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
 
 ! --- recuperation et controle de la date
       inddate = tconfig%iindice(004001)
-      IF (ANY(values(j*kel+inddate:j*kel+inddate+5) == rabsi) .OR. &
-          & .NOT.(VerifDate(INT(values(j*kel+inddate:j*kel+inddate+5)),TabSlots))) THEN
+      IF (.NOT.(VerifDate(INT(values(j*kel+inddate:j*kel+inddate+5)),TabSlots))) THEN
         iterr(3) = iterr(3) + 1
         CYCLE
       ENDIF
@@ -1648,8 +1643,7 @@ SUBROUTINE Geowind(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
 
 ! - recuperation et controle de la date
     inddate = tconfig%iindice(004001)
-    IF (ANY(values(j*kel+inddate:j*kel+inddate+6) == rabsi) .OR. &
-        & .NOT.(VerifDate(INT(values(j*kel+inddate:j*kel+inddate+5)),TabSlots))) THEN
+    IF (.NOT.(VerifDate(INT(values(j*kel+inddate:j*kel+inddate+5)),TabSlots))) THEN
       iterr(3) = iterr(3) + 1
       CYCLE
     ENDIF
@@ -1822,8 +1816,7 @@ SUBROUTINE Sev(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
 
 ! - recuperation et controle de la date
     inddate = tconfig%iindice(004001)
-    IF (ANY(values(j*kel+inddate:j*kel+inddate+5) == rabsi) .OR. &
-        & .NOT.(VerifDate(INT(values(j*kel+inddate:j*kel+inddate+5)),Tabslots))) THEN
+    IF (.NOT.(VerifDate(INT(values(j*kel+inddate:j*kel+inddate+5)),Tabslots))) THEN
       iterr(3) = iterr(3) + 1
       CYCLE
     ENDIF
@@ -1983,8 +1976,7 @@ SUBROUTINE Qscat(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
 
 ! - date retrieval and checking
     inddate = tconfig%iindice(004001)
-    IF (ANY(values(j*kel+inddate:j*kel+inddate+5) == rabsi) .OR. &
-        & .NOT.(VerifDate(INT(values(j*kel+inddate:j*kel+inddate+5)),TabSlots))) THEN
+    IF (.NOT.(VerifDate(INT(values(j*kel+inddate:j*kel+inddate+5)),TabSlots))) THEN
       iterr(3) = iterr(3) + 1
       CYCLE
     ENDIF
@@ -2156,8 +2148,7 @@ SUBROUTINE Kuscat(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
 
 ! - date retrieval and checking
     inddate = tconfig%iindice(004001)
-    IF (ANY(values(j*kel+inddate:j*kel+inddate+5) == rabsi) .OR. &
-        & .NOT.(VerifDate(INT(values(j*kel+inddate:j*kel+inddate+5)),TabSlots))) THEN
+    IF (.NOT.(VerifDate(INT(values(j*kel+inddate:j*kel+inddate+5)),TabSlots))) THEN
       iterr(3) = iterr(3) + 1
       CYCLE
     ENDIF
@@ -2316,7 +2307,7 @@ SUBROUTINE Gpsro(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
   INTEGER(KIND=jpim), DIMENSION(50), INTENT(INOUT) :: iterr
   INTEGER(KIND=jpim)                               :: inddate, satid, iprofile_qc, nblevels, nblevels_bending, nbfreqs, &
                                                     & isoundingid, IQC1, IQC2, IQC3
-  INTEGER(KIND=jpim), DIMENSION(6)                 :: t_date
+!  INTEGER(KIND=jpim), DIMENSION(6)                 :: t_date
   LOGICAL, DIMENSION(NbMaxLevels)                  :: lqc2, lqc3
   REAL(KIND=jprd), DIMENSION(NbMaxLevels)          :: dndz, d2ndz2
   INTEGER(KIND=jpim)                               :: i, j, k, jump, jump0, jump1, jump2, iobs0, iw0, jw, jw0
@@ -2376,11 +2367,10 @@ SUBROUTINE Gpsro(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     ENDIF
 
 ! - recuperation et controle de la QC date
-    t_date(:) = 0
+!    t_date(:) = 0
     inddate = tconfig%iindice(004001)
-    t_date(1:6) = values(j*kel+inddate:j*kel+inddate+5)
-    IF (ANY(t_date(1:6) == rabsi) .OR. &
-        & .NOT.(VerifDate(INT(t_date(1:6)),TabSlots))) THEN
+!    t_date(1:6) = values(j*kel+inddate:j*kel+inddate+5)
+    IF (.NOT.(VerifDate(INT(values(j*kel+inddate:j*kel+inddate+5),TabSlots))) THEN
       iterr(3) = iterr(3) + 1
       CYCLE subset
     ENDIF
@@ -2715,8 +2705,7 @@ SUBROUTINE Ssmi(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
 
 ! --- recuperation et controle de la date
       inddate = tconfig%iindice(004001)
-      IF (ANY(values(j*kel+inddate:j*kel+inddate+5) == rabsi) .OR. &
-          & .NOT.(VerifDate(INT(values(j*kel+inddate:j*kel+inddate+5)),TabSlots))) THEN
+      IF (.NOT.(VerifDate(INT(values(j*kel+inddate:j*kel+inddate+5)),TabSlots))) THEN
         iterr(3) = iterr(3) + 1
         CYCLE
       ENDIF
@@ -2824,8 +2813,7 @@ SUBROUTINE Ersuwi(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
       ENDIF
 
 ! controle date
-      IF (ANY(values(j*kel+19:j*kel+24) == rabsi) .OR. &
-          & .NOT.(VerifDate(INT(values(j*kel+19:j*kel+24)),TabSlots))) THEN
+      IF (.NOT.(VerifDate(INT(values(j*kel+19:j*kel+24)),TabSlots))) THEN
         iterr(3) = iterr(3) + 1
         CYCLE
       ENDIF
@@ -2974,8 +2962,7 @@ SUBROUTINE Ascat(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
 
 ! - date retrieval and checking
     inddate = tconfig%iindice(004001)
-    IF (ANY(values(j*kel+inddate:j*kel+inddate+5) == rabsi) .OR. &
-        & .NOT.(VerifDate(INT(values(j*kel+inddate:j*kel+inddate+5)),TabSlots))) THEN
+    IF (.NOT.(VerifDate(INT(values(j*kel+inddate:j*kel+inddate+5)),TabSlots))) THEN
       iterr(3) = iterr(3) + 1
       CYCLE subset
     ENDIF
@@ -3399,8 +3386,7 @@ ilw     = TREF_FICOBS(kfic)%ilwag
     write(BATOUT,*) zdownb,' DOWs coded from ',zdowmin,' every ',zdowres,' m/s'
 
 ! Date
-    IF (ANY(values(4:9) == rabsi) .OR. &
-        & .NOT.(VerifDate(int(values(4:9)),TabSlots))) THEN
+    IF (.NOT.(VerifDate(int(values(4:9)),TabSlots))) THEN
       WRITE(batout,*) "! Pb with observation times !"
       nb_obs = 0
       goto 100
@@ -3852,8 +3838,7 @@ SUBROUTINE iasi(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
 
 ! - recuperation et controle date
     inddate = tconfig%iindice(004001)
-    IF (ANY(values(j*kel+inddate:j*kel+inddate+5) == rabsi) .OR. &
-        & .NOT.(VerifDate(INT(values(j*kel+inddate:j*kel+inddate+5)),TabSlots))) THEN
+    IF (.NOT.(VerifDate(INT(values(j*kel+inddate:j*kel+inddate+5)),TabSlots))) THEN
       iterr(3) = iterr(3) + 1
       CYCLE subset
     ENDIF
@@ -4112,8 +4097,7 @@ SUBROUTINE Cris(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
 
 ! - recuperation et controle date
     inddate = tconfig%iindice(004001)
-    IF (ANY(values(j*kel+inddate:j*kel+inddate+5) == rabsi) .OR. &
-        & .NOT.(VerifDate(INT(values(j*kel+inddate:j*kel+inddate+5)),TabSlots))) THEN
+    IF (.NOT.(VerifDate(INT(values(j*kel+inddate:j*kel+inddate+5)),TabSlots))) THEN
       iterr(3) = iterr(3) + 1
       CYCLE subset
     ENDIF
@@ -4274,8 +4258,7 @@ SUBROUTINE Ssmis(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
 
 ! - controle de la date
     inddate = tconfig%iindice(004001)
-    IF (ANY(values(j*kel+inddate:j*kel+inddate+5) == rabsi) .OR. &
-        & .NOT.(VerifDate(INT(values(j*kel+inddate:j*kel+inddate+5)),TabSlots))) THEN
+    IF (.NOT.(VerifDate(INT(values(j*kel+inddate:j*kel+inddate+5)),TabSlots))) THEN
       iterr(3) = iterr(3) + 1
       CYCLE
     ENDIF
@@ -4752,8 +4735,7 @@ number_of_model_level = kmodlev+1
 ! 3.2 fetch header elements
 
 ! controle date
-    if (ANY(values(j*kel+6:j*kel+11) == rabsi) .or. &
-        & .not.(VerifDate(INT(values(j*kel+6:j*kel+11)),TabSlots))) then
+    if (.not.(VerifDate(INT(values(j*kel+6:j*kel+11)),TabSlots))) then
       iterr(3) = iterr(3) + 1
       CALL Abor1('') !TORM
       cycle subset
@@ -6046,7 +6028,7 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
   INTEGER(KIND=jpim), DIMENSION(50), INTENT(INOUT) :: iterr
   INTEGER(KIND=jpim)                               :: i_Prescd, i_valid, Nebul, dd, i, ichar0
   INTEGER(KIND=jpim)                               :: i_indic_omm, i_pays_orig, inddate, i_TypeSta, i_ammend, i_cod
-  INTEGER(KIND=jpim),DIMENSION(6)                  :: t_date
+  REAL(KIND=jprd),DIMENSION(6)                     :: t_date
   REAL(KIND=jprd),DIMENSION(5,2)                   :: t_rr
   REAL(KIND=jprd)                                  :: vlat, vlon, T2m, Td, valt, pmer, pres, Hu, ff, snow
   REAL(KIND=jprd)                                  :: zdelta, zes, zesop, zqs, zq, zqeefh,tmer
@@ -6165,11 +6147,10 @@ FOQS ( PESPFAR ) = PESPFAR / ( 1.0_JPRD+RETV*MAX(0.0_JPRD,&
   ENDIF
 
 ! --- recuperation et controle de la date
-  t_date(:) = 0
+  t_date(:) = 0._jprd
   inddate = tconfig%iindice(004001)
   t_date(1:5) = values(j*kel+inddate:j*kel+inddate+4)
-  IF (ANY(t_date(1:5) == rabsi) .OR. &
-      & .NOT.(VerifDate(INT(t_date(1:6)),TabSlots))) THEN
+  IF (.NOT.(VerifDate(INT(t_date(1:6)),TabSlots))) THEN
     iterr(3) = iterr(3) + 1
     i_valid = 1
   ENDIF
@@ -6517,7 +6498,7 @@ SUBROUTINE Acar(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
   INTEGER(KIND=jpim)                               :: iobs0,j,i
   INTEGER(KIND=jpib)                               :: iw0
   INTEGER(KIND=jpim)                               :: inddate
-  INTEGER(KIND=jpim),DIMENSION(6)                  :: t_date
+  REAL(KIND=jprd),DIMENSION(6)                     :: t_date
   INTEGER(KIND=jpim)                               :: i_phase_vol, i_trans_system
   INTEGER(KIND=jpim)                               :: i_ammend, iden_len, iflag, ichar0
   REAL(KIND=jprd)                                  :: vlat, vlon, T2m, Pres, dd, ff
@@ -6541,12 +6522,11 @@ SUBROUTINE Acar(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     ENDIF
 
 ! --- recuperation et controle de la date
-    t_date(:) = 0
+    t_date(:) = 0._jprd
     inddate = tconfig%iindice(004001)
-    IF (values(j*kel+inddate+5) /= RABSI) t_date(6) = values(j*kel+inddate+5)
-    t_date(1:5) = values(j*kel+inddate:j*kel+inddate+4)
-    IF (ANY(t_date(1:5) == rabsi) .OR. &
-        & .NOT.(VerifDate(INT(t_date(1:6)),TabSlots))) THEN
+    t_date(1:6) = values(j*kel+inddate:j*kel+inddate+5)
+    IF (values(j*kel+inddate+5) == RABSI) t_date(6) = 0._jprb
+    IF (.NOT.(VerifDate(INT(t_date(1:6)),TabSlots))) THEN
       iterr(3) = iterr(3) + 1
       CYCLE
     ENDIF
@@ -6675,7 +6655,7 @@ SUBROUTINE amdar(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
   INTEGER(KIND=jpim)                               :: iobs0,j,i
   INTEGER(KIND=jpib)                               :: iw0
   INTEGER(KIND=jpim)                               :: inddate
-  INTEGER(KIND=jpim),DIMENSION(6)                  :: t_date
+  REAL(KIND=jprd),DIMENSION(6)                     :: t_date
   INTEGER(KIND=jpim)                               :: i_phase_vol, i_navi_system, iden_len, iflag
   INTEGER(KIND=jpim)                               :: i_ammend, Hu, ichar0
   REAL(KIND=jprd)                                  :: vlat, vlon, T2m, Td, Pres, dd, ff
@@ -6699,11 +6679,10 @@ SUBROUTINE amdar(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     ENDIF
 
 ! --- recuperation et controle de la date
-    t_date(:) = 0
+    t_date(:) = 0._jprd
     inddate = tconfig%iindice(004001)
     t_date(1:5) = values(j*kel+inddate:j*kel+inddate+4)
-    IF (ANY(t_date(1:5) == rabsi) .OR. &
-        & .NOT.(VerifDate(INT(t_date(1:6)),TabSlots))) THEN
+    IF (.NOT.(VerifDate(INT(t_date(1:6)),TabSlots))) THEN
       iterr(3) = iterr(3) + 1
       CYCLE
     ENDIF
@@ -6837,7 +6816,7 @@ SUBROUTINE airep(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
   INTEGER(KIND=jpim)                               :: iobs0,j,i
   INTEGER(KIND=jpib)                               :: iw0
   INTEGER(KIND=jpim)                               :: inddate
-  INTEGER(KIND=jpim),DIMENSION(6)                  :: t_date
+  REAL(KIND=jprd),DIMENSION(6)                     :: t_date
   INTEGER(KIND=jpim)                               :: i_phase_vol, i_navi_system, iden_len, iflag
   INTEGER(KIND=jpim)                               :: i_ammend, Hu, ichar0
   REAL(KIND=jprd)                                  :: vlat, vlon, T2m, Td, Pres, dd, ff
@@ -6861,11 +6840,10 @@ SUBROUTINE airep(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     ENDIF
 
 ! --- recuperation et controle de la date
-    t_date(:) = 0
+    t_date(:) = 0._jprd
     inddate = tconfig%iindice(004001)
     t_date(1:5) = values(j*kel+inddate:j*kel+inddate+4)
-    IF (ANY(t_date(1:5) == rabsi) .OR. &
-        & .NOT.(VerifDate(INT(t_date(1:6)),TabSlots))) THEN
+    IF (.NOT.(VerifDate(INT(t_date(1:6)),TabSlots))) THEN
       iterr(3) = iterr(3) + 1
       CYCLE
     ENDIF
@@ -6997,7 +6975,7 @@ SUBROUTINE gpssol(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
   INTEGER(KIND=jpim)                               :: iobs0,j,i,k
   INTEGER(KIND=jpib)                               :: iw0
   INTEGER(KIND=jpim)                               :: inddate, deltacenter
-  INTEGER(KIND=jpim),DIMENSION(6)                  :: t_date
+  REAL(KIND=jprd),DIMENSION(6)                     :: t_date
   INTEGER(KIND=jpim)                               :: Period
   INTEGER(KIND=jpim)                               :: i_ammend,iden_len,pos_tiret
   REAL(KIND=jprd)                                  :: vlat, vlon, valt, retard
@@ -7014,11 +6992,10 @@ SUBROUTINE gpssol(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
   subset : DO j=0, ksup(6)-1
 
 ! --- recuperation et controle de la date
-    t_date(:) = 0
+    t_date(:) = 0._jprd
     inddate = tconfig%iindice(004001)
     t_date(1:5) = values(j*kel+inddate:j*kel+inddate+4)
-    IF (ANY(t_date(1:5) == rabsi) .OR. &
-        & .NOT.(VerifDate(INT(t_date(1:6)),TabSlots))) THEN
+    IF (.NOT.(VerifDate(INT(t_date(1:6)),TabSlots))) THEN
       iterr(3) = iterr(3) + 1
       CYCLE
     ENDIF
@@ -7120,7 +7097,7 @@ SUBROUTINE gpssol(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
             & (ANY((/'METO','SGN_','SGN1','ASI_'/) == s_ident(5:8)) .AND. ALL((/0,15,30,45/) /= INT(t_date(5)))) .OR. &
             & INT(t_date(5)) == 59 .OR. TS_Gpssol(i)%WhiteList%dt /= period .OR. retard <1.8 .OR. retard > 3.) CYCLE subset
 
-          GpssolDate = NewDate(t_date)  ! FGFG
+          GpssolDate = NewDate(int(t_date))  ! FGFG
           DO k=0, inbslot-1
             IF (DiffDate(GpssolDate,TabSlots(k+1)) >=0 .AND. DiffDate(GpssolDate,TabSlots(k+2)) < 0) THEN !FGFG
               IF (TS_Gpssol(i)%SlotList(k+1)%IndexKobs == -9) THEN
@@ -7451,7 +7428,7 @@ SUBROUTINE bathy(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
   INTEGER(KIND=jpim)                               :: iobs0,j,i
   INTEGER(KIND=jpib)                               :: iw0
   INTEGER(KIND=jpim)                               :: inddate
-  INTEGER(KIND=jpim),DIMENSION(6)                  :: t_date
+  REAL(KIND=jprd),DIMENSION(6)                     :: t_date
   INTEGER(KIND=jpim)                               :: iflag, iden_len
   INTEGER(KIND=jpim)                               :: i_ammend, ichar0
   REAL(KIND=jprd)                                  :: vlat, vlon, T2m,  Tmer, Pres,  dd, ff
@@ -7476,11 +7453,10 @@ SUBROUTINE bathy(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     ENDIF
 
 ! --- recuperation et controle de la date
-    t_date(:) = 0
+    t_date(:) = 0._jprd
     inddate = tconfig%iindice(004001)
     t_date(1:5) = values(j*kel+inddate:j*kel+inddate+4)
-    IF (ANY(t_date(1:5) == rabsi) .OR. &
-        & .NOT.(VerifDate(INT(t_date(1:6)),TabSlots))) THEN
+    IF (.NOT.(VerifDate(INT(t_date(1:6)),TabSlots))) THEN
       iterr(3) = iterr(3) + 1
       CYCLE
     ENDIF
@@ -7587,7 +7563,7 @@ SUBROUTINE tesac(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
   INTEGER(KIND=jpim)                               :: iobs0,j,i
   INTEGER(KIND=jpib)                               :: iw0
   INTEGER(KIND=jpim)                               :: inddate
-  INTEGER(KIND=jpim),DIMENSION(6)                  :: t_date
+  REAL(KIND=jprd),DIMENSION(6)                     :: t_date
   INTEGER(KIND=jpim)                               :: i_WmoRegion, i_WmoSubArea, i_BuoyIdent, iflag, iden_len
   INTEGER(KIND=jpim)                               :: i_ammend,ichar0
   CHARACTER(LEN=8)                                 :: s_ident
@@ -7612,11 +7588,10 @@ SUBROUTINE tesac(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     ENDIF
 
 ! --- recuperation et controle de la date
-    t_date(:) = 0
+    t_date(:) = 0._jprd
     inddate = tconfig%iindice(004001)
     t_date(1:5) = values(j*kel+inddate:j*kel+inddate+4)
-    IF (ANY(t_date(1:5) == rabsi) .OR. &
-        & .NOT.(VerifDate(INT(t_date(1:6)),TabSlots))) THEN
+    IF (.NOT.(VerifDate(INT(t_date(1:6)),TabSlots))) THEN
       iterr(3) = iterr(3) + 1
       CYCLE
     ENDIF
@@ -7737,7 +7712,7 @@ SUBROUTINE europrofil(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
   INTEGER(KIND=jpim)                               :: iobs0,j,i, jump, iws, indic_sec1
   INTEGER(KIND=jpib)                               :: iw0
   INTEGER(KIND=jpim)                               :: inddate
-  INTEGER(KIND=jpim),DIMENSION(6)                  :: t_date
+  REAL(KIND=jprd),DIMENSION(6)                     :: t_date
   INTEGER(KIND=jpim)                               :: i_indic, i_TypeSta, i_type_mess
   INTEGER(KIND=jpim)                               :: i_ammend, iflag, ichar0
   REAL(KIND=jprd)                                  :: vlat, vlon, valt
@@ -7800,11 +7775,10 @@ SUBROUTINE europrofil(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     ENDIF
 
 ! --- recuperation et controle de la date
-    t_date(:) = 0
+    t_date(:) = 0._jprd
     inddate = tconfig%iindice(004001)
     t_date(1:5) = values(j*kel+inddate:j*kel+inddate+4)
-    IF (ANY(t_date(1:5) == rabsi) .OR. &
-        & .NOT.(VerifDate(INT(t_date(1:6)),TabSlots))) THEN
+    IF (.NOT.(VerifDate(INT(t_date(1:6)),TabSlots))) THEN
       iterr(3) = iterr(3) + 1
       CYCLE
     ENDIF
@@ -7891,7 +7865,7 @@ SUBROUTINE profiler(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
   INTEGER(KIND=jpim)                               :: iobs0,j,i,jump
   INTEGER(KIND=jpib)                               :: iw0
   INTEGER(KIND=jpim)                               :: inddate
-  INTEGER(KIND=jpim),DIMENSION(6)                  :: t_date
+  REAL(KIND=jprd),DIMENSION(6)                     :: t_date
   INTEGER(KIND=jpim)                               :: i_Indic
   INTEGER(KIND=jpim)                               :: i_ammend, iflag, Hu
   REAL(KIND=jprd)                                  :: vlat, vlon, valt, T2m, Pmer, dd, ff
@@ -7921,11 +7895,10 @@ SUBROUTINE profiler(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     ENDIF
 
 ! --- recuperation et controle de la date
-    t_date(:) = 0
+    t_date(:) = 0._jprd
     inddate = tconfig%iindice(004001)
     t_date(1:5) = values(j*kel+inddate:j*kel+inddate+4)
-    IF (ANY(t_date(1:5) == rabsi) .OR. &
-        & .NOT.(VerifDate(INT(t_date(1:6)),TabSlots))) THEN
+    IF (.NOT.(VerifDate(INT(t_date(1:6)),TabSlots))) THEN
       iterr(3) = iterr(3) + 1
       CYCLE
     ENDIF
@@ -8058,7 +8031,7 @@ SUBROUTINE BuoyOmm(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
   INTEGER(KIND=jpim)                               :: iobs0,j,i
   INTEGER(KIND=jpib)                               :: iw0
   INTEGER(KIND=jpim)                               :: inddate
-  INTEGER(KIND=jpim),DIMENSION(6)                  :: t_date
+  REAL(KIND=jprd),DIMENSION(6)                     :: t_date
   INTEGER(KIND=jpim)                               :: i_WmoRegion, i_WmoSubArea, i_BuoyIdent, i_TypeSta, i_Nb1, i_Nb2
   INTEGER(KIND=jpim)                               ::  i_ammend,Hu
   REAL(KIND=jprd)                                  :: vlat, vlon, T2m, Td, Tmer, Pres, Pmer, dd, ff
@@ -8098,11 +8071,10 @@ SUBROUTINE BuoyOmm(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     ENDIF
 
 ! --- recuperation et controle de la date
-    t_date(:) = 0
+    t_date(:) = 0._jprd
     inddate = tconfig%iindice(004001)
     t_date(1:5) = values(j*kel+inddate:j*kel+inddate+4)
-    IF (ANY(t_date(1:5) == rabsi) .OR. &
-        & .NOT.(VerifDate(INT(t_date(1:6)),TabSlots))) THEN
+    IF (.NOT.(VerifDate(INT(t_date(1:6)),TabSlots))) THEN
       iterr(3) = iterr(3) + 1
       CYCLE
     ENDIF
@@ -8286,8 +8258,7 @@ SUBROUTINE Atms(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
 
 ! --- recuperation et controle de la date
       inddate = tconfig%iindice(004001)
-      IF (ANY(values(j*kel+inddate:j*kel+inddate+5) == rabsi).OR. &
-          & .NOT.(verifDate(INT(values(j*kel+inddate:j*kel+inddate+5)),TabSlots))) THEN
+      IF (.NOT.(verifDate(INT(values(j*kel+inddate:j*kel+inddate+5)),TabSlots))) THEN
         iterr(3) = iterr(3) + 1
         CYCLE
       ENDIF
@@ -8592,7 +8563,7 @@ SUBROUTINE Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,
       IF (iretalloc /=0) CALL Abor1("** ERROR : Temp() cannot allocate Message%Bodies(:)")
 
 ! --- recuperation et controle de la date uniquement si = rabsi
-      t_date(:) = 0
+      t_date(:) = 0._jprd
       inddate = tconfig%iindice(004001)
       t_date(1:6) = values(j*kel+inddate:j*kel+inddate+5)
       IF (t_date(6) == rabsi ) t_date(6) = 0._jprd
@@ -9486,7 +9457,7 @@ SUBROUTINE Metar(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
   INTEGER(kind=jpim), INTENT(IN)                   :: kel, kfic
   TYPE(bufrfileconfig), INTENT(IN)                 :: tconfig
   INTEGER(KIND=jpim), DIMENSION(50), INTENT(INOUT) :: iterr
-  INTEGER(KIND=jpim),DIMENSION(6)                  :: t_date
+  REAL(KIND=jprd),DIMENSION(6)                     :: t_date
   INTEGER(KIND=jpim)                               :: iobs0, j, inddate, iden_len, i_TypeSta
   INTEGER(KIND=jpim)                               :: i_ammend, i_cod,dd
   INTEGER(KIND=jpib)                               :: iw0
@@ -9509,11 +9480,10 @@ SUBROUTINE Metar(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     ENDIF
 
 ! --- recuperation et controle de la date
-    t_date(:) = 0
+    t_date(:) = 0._jprd
     inddate = tconfig%iindice(004001)
     t_date(1:5) = values(j*kel+inddate:j*kel+inddate+4)
-    IF (ANY(t_date(1:5) == rabsi) .OR. &
-        & .NOT.(VerifDate(INT(t_date(1:6)),TabSlots))) THEN
+    IF (.NOT.(VerifDate(INT(t_date(1:6)),TabSlots))) THEN
       iterr(3) = iterr(3) + 1
       CYCLE
     ENDIF
@@ -9729,8 +9699,7 @@ SUBROUTINE Gmi(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
 
 ! --- recuperation et controle de la date
       inddate = tconfig%iindice(004001)
-      IF (ANY(values(j*kel+inddate:j*kel+inddate+5) == rabsi) .OR. &
-          & .NOT.(VerifDate(INT(values(j*kel+inddate:j*kel+inddate+5)),TabSlots))) THEN
+      IF (.NOT.(VerifDate(INT(values(j*kel+inddate:j*kel+inddate+5)),TabSlots))) THEN
         iterr(3) = iterr(3) + 1
         CYCLE
       ENDIF
@@ -9836,7 +9805,7 @@ SUBROUTINE DriftBuoy(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
   INTEGER(KIND=jpim)                               :: iobs0,j,i
   INTEGER(KIND=jpib)                               :: iw0
   INTEGER(KIND=jpim)                               :: inddate
-  INTEGER(KIND=jpim),DIMENSION(6)                  :: t_date
+  REAL(KIND=jprd),DIMENSION(6)                     :: t_date
   INTEGER(KIND=jpim)                               :: statid, i_TypeSta, jump1
   INTEGER(KIND=jpim)                               :: i_ammend
   REAL(KIND=jprd)                                  :: vlat, vlon, T2m, Tmer, Pres, Pmer, dd, ff
@@ -9874,11 +9843,10 @@ SUBROUTINE DriftBuoy(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     ENDIF
 
 ! --- recuperation et controle de la date
-    t_date(:) = 0
+    t_date(:) = 0._jprd
     inddate = tconfig%iindice(004001)
     t_date(1:5) = values(j*kel+inddate:j*kel+inddate+4)
-    IF (ANY(t_date(1:5) == rabsi) .OR. &
-        & .NOT.(VerifDate(INT(t_date(1:6)),TabSlots))) THEN
+    IF (.NOT.(VerifDate(INT(t_date(1:6)),TabSlots))) THEN
       iterr(3) = iterr(3) + 1
       CYCLE
     ENDIF
@@ -10030,11 +9998,10 @@ SUBROUTINE Moored(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     ENDIF
 
 ! --- recuperation et controle de la date
-    t_date(:) = 0
+    t_date(:) = 0._jprd
     inddate = tconfig%iindice(004001)
     t_date(1:5) = values(j*kel+inddate:j*kel+inddate+4)
-    IF (ANY(t_date(1:5) == rabsi) .OR. &
-        & .NOT.(VerifDate(INT(t_date(1:6)),TabSlots))) THEN
+    IF (.NOT.(VerifDate(INT(t_date(1:6)),TabSlots))) THEN
       iterr(3) = iterr(3) + 1
       CYCLE
     ENDIF
