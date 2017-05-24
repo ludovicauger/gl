@@ -114,7 +114,6 @@
       ENDIF
 !
 
-      n75 = err_ind
       tcc = err_ind
 
       key%tri = 0
@@ -339,13 +338,14 @@
 
     IF ( ALLOCATED ( hydro ) ) THEN
       IF (ALL(hydro(:,:,1:4)-err_ind>1.e-6) .AND. &
-     &    ALL(ps(:,:)       -err_ind>1.e-6)      .AND. &
+     &    ALL(ps(:,:)       -err_ind>1.e-6) .AND. &
      &    ALL(t(:,:,nlev)   -err_ind>1.e-6)) &
      &    ivisibility = 0
     ENDIF
-    IF (ALL( ps(:,:)     -err_ind>1.e-6)      .AND. &
-     &  ALL(tcc(:,:,:)   -err_ind>1.e-6)      .AND. &
-     &  ALL(  t(:,:,:)   -err_ind>1.e-6)) THEN
+    IF (ALL( ps(:,:)  -err_ind>1.e-6) .AND. &
+     &  ALL(tcc(:,:,:)-err_ind>1.e-6) .AND. &
+     &  ALL(  t(:,:,:)-err_ind>1.e-6) .AND. &
+        key%endstep /= 0 ) THEN
         icb = 0
         in75 = 0
     ENDIF
@@ -376,8 +376,12 @@
        WRITE(key%faname(2:4),'(I3.3)')j
        fpoint => patches(:,:,k,j)
        IF ( ANY ( ABS (fpoint(:,:) - err_ind) < 1.e-6_jprb)) THEN
-        CALL fill_grib_info(gid,key)
-        CALL soft_check_key(key,glist(fid)%key,glist(fid)%nkey)
+        IF ( input_format == 'FA' ) THEN 
+         CALL soft_check_key_name(key,glist(fid)%key,glist(fid)%nkey)
+        ELSE
+         CALL fill_grib_info(gid,key)
+         CALL soft_check_key(key,glist(fid)%key,glist(fid)%nkey)
+        ENDIF
         IF ( key%pos == -1 .AND. j == 1) THEN
          i1=INDEX(key%faname,'X001')
          i2=INDEX(key%faname,'_P')
@@ -388,8 +392,13 @@
      END SELECT
 
      IF ( ANY ( ABS (fpoint(:,:) - err_ind) < 1.e-6_jprb)) THEN
-      CALL fill_grib_info(gid,key)
-      CALL soft_check_key(key,glist(fid)%key,glist(fid)%nkey)
+
+      IF ( input_format == 'FA' ) THEN 
+       CALL soft_check_key_name(key,glist(fid)%key,glist(fid)%nkey)
+      ELSE
+       CALL fill_grib_info(gid,key)
+       CALL soft_check_key(key,glist(fid)%key,glist(fid)%nkey)
+      ENDIF
 
       IF ( key%pos == -1 ) THEN
          CALL print_grib_api_key('Not found:',key)

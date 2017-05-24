@@ -124,34 +124,29 @@ EOF
         if [ -s $ARCHIVE/ANAB1999+0000 ] ; then
           ln -s $ARCHIVE/ANAB1999+0000 fort.10
            if [ -s $ARCHIVE/ICMSHANAL+0000 ] ; then
-             if [[ $NPATCH > 1 ]]; then
-               # SURFEX results are not needed for verification unless NPATCH>1
-               ln -s $ARCHIVE/ICMSHANAL+0000.sfx fort.11
-               ln -s $ARCHIVE/ICMSHANAL+0000     fort.12
-             else
-               ln -s $ARCHIVE/ICMSHANAL+0000 fort.11
-             fi
+             ln -s $ARCHIVE/ICMSHANAL+0000 fort.11
+             [[ $NPATCH > 1 ]] && ln -s $ARCHIVE/ICMSHANAL+0000.sfx fort.12
            fi
         else
            if [ -s $ARCHIVE/ICMSHANAL+0000 ] ; then
              ln -s $ARCHIVE/ICMSHANAL+0000 fort.10
+             [[ $NPATCH > 1 ]] && ln -s $ARCHIVE/ICMSHANAL+0000.sfx fort.11
            fi
         fi
      fi
   else
      # Forecast step > 0
      if [ -s $ARCHIVE/ICMSH${CNMEXP}+$II ] ; then
-       if [[ $NPATCH > 1 ]]; then
-         # SURFEX results are not needed for verification unless NPATCH>1
-         ln -sf $ARCHIVE/ICMSH${CNMEXP}+${II}.sfx fort.10
-         ln -sf $ARCHIVE/ICMSH${CNMEXP}+$II       fort.11
-       else
-         ln -sf $ARCHIVE/ICMSH${CNMEXP}+$II fort.10
-       fi
+       ln -sf $ARCHIVE/ICMSH${CNMEXP}+${II} fort.10
+       # SURFEX results are not needed for verification unless NPATCH>1
+       [[ $NPATCH > 1 ]] && [[ -s $ARCHIVE/ICMSH${CNMEXP}+${II}.sfx ]] && \
+       ln -sf $ARCHIVE/ICMSH${CNMEXP}+$II.sfx fort.11
      elif [ -s $ARCHIVE/PF${CNMEXP}${DOMAIN}+$II ] ; then
        ln -sf $ARCHIVE/PF${CNMEXP}${DOMAIN}+$II fort.10
        MM=$( mandtg -month $DTG )
        ln -sf $CLIMDIR/m${MM} fort.11
+       [[ $NPATCH > 1 ]] && [[ -s $ARCHIVE/ICMSH${CNMEXP}+${II}.sfx ]] && \
+       ln -sf $ARCHIVE/ICMSH${CNMEXP}+$II.sfx fort.12
      elif [ -s $ARCHIVE/fc${DTG}+${I3}grib_fp ] ; then
        ln -sf $ARCHIVE/fc${DTG}+${I3}grib_fp fort.10
        MM=$( mandtg -month $DTG )

@@ -393,7 +393,6 @@
 
       IF (first_file) THEN
 
-       IF (glist(gid)%geo%nlev > 0) THEN
          ALLOCATE(                                                      &
      &     ahalf(modgeo%nlev+1),                                        &
      &     bhalf(modgeo%nlev+1),                                        &
@@ -405,7 +404,6 @@
          bhalf = glist(gid)%bhalf
          afull = glist(gid)%afull
          bfull = glist(gid)%bfull
-       ENDIF
 
         IF ( toplev < 0 ) THEN
 !
@@ -521,7 +519,7 @@
      &            t2m,rh2m,u10m,v10m,gus6,accprt,                       &
      &            vis,tmin,tmax,pmsl,                                   &
      &            ntotal,mask,land_limit,                               &
-     &            lc,cb,n75,                                            & 
+     &            lc,cb,n75,                                            &
      &            fip,ttp,qqp,rhp,uup,vvp,                              &
      &            pres_t(1:nlev_t),nlev_t,                              &
      &            key,                                                  &
@@ -546,7 +544,7 @@
      &                   gust,                                          &
      &                   gus6,wmax,                                     &
      &                   mask,land_limit,                               &
-     &                   lc,cb,n75,                                     & 
+     &                   lc,cb,n75,                                     &
      &                   t,q,u,v,                                       &
      &                   fip,ttp,qqp,rhp,uup,vvp,                       &
      &                   pres_t(1:nlev_t),nlev_t,                       &
@@ -588,7 +586,6 @@
      &            fis,ps,t,q,u,v,ts,                                    &
      &            t2m,td2m,rh2m,u10m,v10m,accprt,tmin,tmax,             &
      &            gust,gus6,sn,pmsl,ntotal,mask,land_limit,             &
-     &            lc,cb,                                                & 
      &            fip,ttp,qqp,rhp,uup,vvp,                              &
      &            pres_t(1:nlev_t),nlev_t,err_ind,                      &
      &            found_any_plev,found_any_mlev)
@@ -625,13 +622,18 @@
             WRITE(6,*)'Missing p-level data in input, adjust namelist'
             CALL abort
           ENDIF
-          CALL q2td2rh(pres_t,ps,ttp,qqp,rhp,tdp,td2m,t2m,q2m,rh2m,     &
+          DO i=0,maxpatch
+           IF (ALL(ABS(t2m(:,:,i)-err_ind)>1.e-6_JPRB)) &
+           CALL q2td2rh(pres_t,ps,ttp,qqp,rhp,tdp,                      &
+     &      td2m(:,:,i),t2m(:,:,i),q2m(:,:,i),rh2m(:,:,i),              &
      &      afull,bfull,                                                &
-     &      modgeo%nlon,modgeo%nlat,nlev_t,toplev,found_any_plev,.TRUE.,.TRUE.)
+     &      modgeo%nlon,modgeo%nlat,nlev_t,toplev,found_any_plev,  &
+            (i==0),.TRUE.)
+          ENDDO
        ELSE
           DO i=0,maxpatch
-          IF (ALL(ABS(t2m(:,:,i)-err_ind)>1.e-6_JPRB)) &
-          CALL q2td2rh(pres_t,ps,t,q,rh,td,                             &
+           IF (ALL(ABS(t2m(:,:,i)-err_ind)>1.e-6_JPRB)) &
+           CALL q2td2rh(pres_t,ps,t,q,rh,td,                            &
      &      td2m(:,:,i),t2m(:,:,i),q2m(:,:,i),rh2m(:,:,i),              &
      &      afull,bfull,                                                &
      &      modgeo%nlon,modgeo%nlat,modgeo%nlev,toplev,found_any_plev,  &
