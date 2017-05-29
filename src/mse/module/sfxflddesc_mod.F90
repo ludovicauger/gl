@@ -865,7 +865,7 @@ IF ((CDNAME (1:8) == 'SEA_SBL_') .AND. LISUCALPHA (CDNAME (9:9)) .AND. &
   & LISDIGIT (CDNAME (10:10)) .AND. LISDIGIT (CDNAME (11:11)) .AND. (CDNAME (12:12) == ' ')) THEN
   YDDESC%IGRID = 4
   YDDESC%CTYPE = 'X1'
-  SELECT CASE (CDNAME (10:10))
+  SELECT CASE (CDNAME (9:9))
     CASE ('Q') ; YDDESC%CCOMM = 'humidity at SBL levels (kg/m3)'
     CASE ('Z') ; YDDESC%CCOMM = 'altitudes of SBL levels (m)'
     CASE ('T') ; YDDESC%CCOMM = 'temperature at SBL levels (K)'
@@ -886,7 +886,7 @@ IF ((CDNAME (1:8) == 'SSO_CAN_') .AND. LISUCALPHA (CDNAME (9:9)) .AND. &
   & LISDIGIT (CDNAME (10:10)) .AND. LISDIGIT (CDNAME (11:11)) .AND. (CDNAME (12:12) == ' ')) THEN
   YDDESC%IGRID = 4
   YDDESC%CTYPE = 'X1'
-  SELECT CASE (CDNAME (10:10))
+  SELECT CASE (CDNAME (9:9))
     CASE ('Q') ; YDDESC%CCOMM = 'humidity at canopy levels (kg/m3)'
     CASE ('Z') ; YDDESC%CCOMM = 'altitudes of canopy levels (m)'
     CASE ('T') ; YDDESC%CCOMM = 'temperature at canopy levels (K)'
