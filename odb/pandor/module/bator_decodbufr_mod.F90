@@ -6364,8 +6364,7 @@ FOQS ( PESPFAR ) = PESPFAR / ( 1.0_JPRD+RETV*MAX(0.0_JPRD,&
 ! --- recuperation et controle de DD et FF
     dd = nabso
     ff = rabso
-    IF(values(j*kel+tconfig%iindice(011001)+jump3) /= rabsi .AND. &
-      & values(j*kel+tconfig%iindice(011002)+jump3) /= rabsi) THEN
+    IF(values(j*kel+tconfig%iindice(011001)+jump3) /= rabsi .AND. values(j*kel+tconfig%iindice(011002)+jump3) /= rabsi) THEN
       dd = NINT(values(j*kel+tconfig%iindice(011001)+jump3))
       ff = values(j*kel+tconfig%iindice(011002)+jump3)
       kw = kw + 1
@@ -6374,6 +6373,7 @@ FOQS ( PESPFAR ) = PESPFAR / ( 1.0_JPRD+RETV*MAX(0.0_JPRD,&
       zwagon(kw,3) = ff
       zwagon(kw,4) = dd
       zwagon(kw,5) = 2048
+      IF (values(j*kel+tconfig%iindice(011001)+jump3) == 0 .AND. values(j*kel+tconfig%iindice(011002)+jump3) > 0) kw = kw - 1
     ENDIF
 !FGFG
 !print *, "dd : ",j*kel+tconfig%iindice(011001)+jump3," = ",dd
@@ -6418,7 +6418,7 @@ FOQS ( PESPFAR ) = PESPFAR / ( 1.0_JPRD+RETV*MAX(0.0_JPRD,&
 ! --- recuperation et controle des precipitations (6 12 3 24 hh)
     t_rr(:,:) = rabsi
     IF (tconfig%iindice(013023) /= -1) THEN
-      IF (values(j*kel+tconfig%iindice(013023)) /= rabsi) THEN
+      IF (values(j*kel+tconfig%iindice(013023)) /= rabsi .AND. values(j*kel+tconfig%iindice(013023)) /= -0.1_jprd) THEN
         t_rr(4,2) = 86400.
         t_rr(4,1) = values(j*kel+tconfig%iindice(013023))
       ENDIF
@@ -6427,7 +6427,8 @@ FOQS ( PESPFAR ) = PESPFAR / ( 1.0_JPRD+RETV*MAX(0.0_JPRD,&
 !FGFG
     ENDIF
     DO i=0,(iter_rr-1)
-      IF (values(j*kel+tconfig%iindice(004024)+jump5+i*2) /= rabsi) THEN
+      IF (values(j*kel+tconfig%iindice(004024)+jump5+i*2) /= rabsi .and. &
+        & values(j*kel+tconfig%iindice(013011)+jump5+i*2) /= -0.1_jprd) THEN
         SELECT CASE (NINT(values(j*kel+tconfig%iindice(004024)+jump5+i*2)))
         CASE (-6)
           t_rr(1,2) = 21600.
