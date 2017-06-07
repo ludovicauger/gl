@@ -68,8 +68,9 @@ IF (LHOOK) CALL DR_HOOK('MAP_VARNO_TO_NVAR',0,ZHOOK_HANDLE)
 ! "implicit" varno has been eliminated (IVNUMB replacement)
 
 CLV(:)='XXXXXXXXXX'
-IVARL(:)=0
-IVNUMB(:)=-1
+IVARL(:)=NMDI ! F.S changed default value for init
+!because return IVARL=0 if missing KVARL item 
+!(ex: KVARNO=59 -> IMPLIED_VARNO=9 -> IVARL(9) missing -> lead to KVARL=0)
 
 CLV(1)='U'
 IVARL(01)=NVAR_U
@@ -289,9 +290,6 @@ IF(LLFOUND) THEN
   ! Return the relevant character code and nvar number
   CDLV = CLV(IMPLIED_VARNO)
   KVARL = IVARL(IMPLIED_VARNO)
-ELSE
-  CDLV='XXXXXXXXXX'
-  KVARL=NMDI
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('MAP_VARNO_TO_NVAR',1,ZHOOK_HANDLE)

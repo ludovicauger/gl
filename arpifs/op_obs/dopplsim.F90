@@ -53,10 +53,6 @@ REAL(KIND=JPRB)  :: ZALPHA          ! angle entre la verticale du radar
 
 IF (LHOOK) CALL DR_HOOK('DOPPLSIM',0,ZHOOK_HANDLE)
 
-WRITE(NULOUT,*) "====>> DOPPLSIM"
-!WRITE(NULOUT,*) "  KDLEN:",KDLEN," KLEN:",KLEN," KDCOUNT:",KDCOUNT,"KDBDY:",KDBDY
-!WRITE(NULOUT,*) "  KCOUNT:",KCOUNT(:)
-
 !      ------------------------------------------------------------------------
 !*
 !         1. Initialization of constants 
@@ -65,7 +61,7 @@ WRITE(NULOUT,*) "====>> DOPPLSIM"
 ZRAE=4._JPRB/3._JPRB*RA    ! Earth's effective radius
 ILEVTOP=17
 ZDOPW(:,:)=0._JPRB
-PXPP(:,:)=RMDI
+!PXPP(:,:)=RMDI
 ZTHETA(:)=RPI/2._JPRB
 
 !      ------------------------------------------------------------------------
@@ -123,14 +119,9 @@ DO JLEN=1,KLEN ! loop over model columns of observations
             ELSE
                ZTHETA(JLEV)=0.
             ENDIF
-            !WRITE(NULOUT,*)"ZTHETA:",ZTHETA(JLEV)*RDEGREES
             IF((ZTHETA(JLEV)*RDEGREES) >= .5_JPRB*ZCOEF*ZDTHETA) IMIN=JLEV
             IF((ZTHETA(JLEV)*RDEGREES) >= (-0.5_JPRB)*ZCOEF*ZDTHETA) IMAX=JLEV
          ENDDO
-!         WRITE(NULOUT,*)'LAT:',ROBHDR%DATA(JLEN,ROBHDR%LAT_AT_HDR)*RDEGREES," LON:",ROBHDR%DATA(JLEN,ROBHDR%LON_AT_HDR)*RDEGREES
-!         WRITE(NULOUT,*)'DIST:',ZDISTANCE
-!         WRITE(NULOUT,*)'IMIN=',IMIN, 'IMAX=',IMAX
-!         CALL FLUSH(NULOUT)
 
          IF (IMIN < IMAX) THEN
 
@@ -155,7 +146,6 @@ DO JLEN=1,KLEN ! loop over model columns of observations
 
 !* Final radial wind
             PXPP(JLEN,JCOUNT)= - ZTEMP1/ZTEMP2
-!            WRITE(NULOUT,*) "Vr_1:",PXPP(JLEN,JCOUNT)
          ELSE
             WRITE(NULOUT,*)"!!!! PB Calcul IMIN IMAX !!!!!!!!!!!!!!"
             WRITE(NULOUT,*)"IMIN=",IMIN, "IMAX=",IMAX

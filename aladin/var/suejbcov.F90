@@ -154,8 +154,9 @@ WRITE(NULOUT,*) ' '
 !        4. Debugging
 !     Test the correctness of Jb code (activate by hand)
 
-CALL ABOR1('SUEJBCOV : Test the correctness of Jb code disabled. Do we really need it ? REK')
-!IF (YD_JB_STRUCT%CONFIG%LJBTEST) CALL SUEJBTEST(YDGEOMETRY,YD_TRAJ,YDFIELDS%YRGFL,YDFIELDS%YRGMV,&
+!CP call abor1 commented but suejbtest no more tested!
+!CALL ABOR1('SUEJBCOV : Test the correctness of Jb code disabled. Do we really need it ? REK')
+!IF (YD_JB_STRUCT%CONFIG%LJBTEST) CALL SUEJBTEST(YDGEOMETRY,YDMTRAJ,YDFIELDS%YRGFL,YDFIELDS%YRGMV,&
 !    & YD_JB_STRUCT%CONFIG%NJBVERB,YDVARBC)
 
 !     ------------------------------------------------------------------

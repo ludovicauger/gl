@@ -192,16 +192,14 @@ ENDIF
 
 !  LLGRZER : .true. if one or more values of ZDTDZ are zero, .false. otherwise
 LLGRZER=.FALSE.
+!CP Re-written because may crash with some compiling options
+IF (ANY(ZDTDZ(1:JPPRO) == 0.0_JPRB)) LLGRZER=.TRUE.
 
+ZIDTDZ(1:JPPRO)=0.0_JPRB
 DO JJPR=1,JPPRO
   ZLNP(JJPR)=LOG(ZP(JJPR))
   ZIP(JJPR)=1.0_JPRB/ZP(JJPR)
-  IF (ZDTDZ(JJPR) == 0.0_JPRB) THEN
-    ZIDTDZ(JJPR)=0.0_JPRB
-    LLGRZER=.TRUE.
-  ELSE
-    ZIDTDZ(JJPR)=1.0_JPRB/ZDTDZ(JJPR)
-  ENDIF
+  IF (ZDTDZ(JJPR) /= 0.0_JPRB) ZIDTDZ(JJPR)=1.0_JPRB/ZDTDZ(JJPR)
 ENDDO
 
 !*    1.2 Calcul de l'Altitude (ZSTZ), la Temperature (PSTT),

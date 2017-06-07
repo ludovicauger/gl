@@ -85,7 +85,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PO3F5(KDLEN,YDGP5%NFLEVG)
 
 INTEGER(KIND=JPIM) :: ICDTYP_TOVS,ISERIES
 INTEGER(KIND=JPIM) :: ISENSOR, ICOUNT, IRSTA(4), ITOV
-INTEGER(KIND=JPIM) :: JOBS, JLEV, JLEV2, JLEVTOP, JCHEM
+INTEGER(KIND=JPIM) :: JOBS, JLEVTOP, JCHEM
 LOGICAL :: LLGO3
 REAL(KIND=JPRB) :: ZTSER
 LOGICAL :: LLRAD1C
@@ -93,7 +93,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "ngersta.intfb.h"
-
+#include "hradp_ml_o3clrt.intfb.h"
 #include "fcobs.func.h"
 
 
@@ -220,22 +220,9 @@ DO JOBS = 1,KDLEN
     IF (LECMWF) THEN
       CALL ABOR1('HRADP_ML: No ozone and internal RTTOV interpolation not implemented')
     ELSE
-      DO JLEV = 1, YDGP5%NFLEVG
-        IF (YDGP5%PRESH(JOBS,JLEV,IH) <= RADPRE(1)) THEN
-          PO3F5(JOBS,JLEV) = O3CLRT(1)
-        ELSEIF (YDGP5%PRESH(JOBS,JLEV,IH) > RADPRE(NLSAT)) THEN
-          PO3F5(JOBS,JLEV) = O3CLRT(NLSAT)
-        ELSE
-          JLEVTOP=1
-          DO JLEV2=NLSAT,2,-1
-            IF (YDGP5%PRESH(JOBS,JLEV,IH) > RADPRE(JLEV2)) THEN
-              JLEVTOP=JLEV2
-              EXIT
-            ENDIF
-          ENDDO
-          PO3F5(JOBS,JLEV) = 0.5*(O3CLRT(JLEVTOP) + O3CLRT(JLEVTOP+1))
-        ENDIF
-      ENDDO
+      CALL HRADP_ML_O3CLRT(YDGP5%NFLEVG, YDGP5%PRESF(JOBS,1:YDGP5%NFLEVG,IH), &
+                        & PO3F5(JOBS,1:YDGP5%NFLEVG))
+      !PO3F5(JOBS,0) = O3CLRT(1)
     ENDIF
   ENDIF
 ENDDO
