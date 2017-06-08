@@ -68,7 +68,7 @@ USE YEMGEO   , ONLY : TEGEO
 
 IMPLICIT NONE
 
-TYPE(TEDYN) ,INTENT(INOUT) :: YDEDYN
+TYPE(TEDYN), TARGET,INTENT(INOUT) :: YDEDYN
 TYPE(TEGEO), INTENT(INOUT) :: YDEGEO
 TYPE(TGEM) , INTENT(INOUT) :: YDGEM
 REAL(KIND=JPRB), POINTER   :: RTHRESIDG
@@ -90,11 +90,10 @@ IF (LHOOK) CALL DR_HOOK('SUEDYN',0,ZHOOK_HANDLE)
 ASSOCIATE( &
  & LESIDG=>YDEDYN%LESIDG, &
  & RSTRET=>YDGEM%RSTRET, &
- & LMRT=>YDEGEO%LMRT, &
- & RTHRESIDG=>YDEDYN%RTHRESIDG )
-! Associate variables read in namelist
+ & LMRT=>YDEGEO%LMRT)
 
-!RTHRESIDG=>YDEDYN%RTHRESIDG
+! Associate manually variables read in namelist (within associate causes Segfault)
+RTHRESIDG=>YDEDYN%RTHRESIDG
 
 !*       1.    Set default values
 !        ------------------------
