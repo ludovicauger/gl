@@ -379,8 +379,6 @@ ENDIF
 !*     Allocate spectral arrays
 WRITE(NULOUT,*) '-- Set up spectral arrays allocation-',CLINE
 CALL SUSPVARIABLES(YDMODEL%YRML_GCONF)
-! B.Bochenek: temporary fix for AROME - CALL ALLOCATE_SPEC from CY43T2
-! should be changed
 IF(NCONF /= 901.AND.NCONF /= 923) THEN
   IGRIB(1:NS3D)=NGRBSP3(:)
   IGRIB(NS3D+1:NS3D+NS2D)=NGRBSP2(:)
