@@ -51,9 +51,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('DOPPLSIM_TL',0,ZHOOK_HANDLE)
 
-WRITE(NULOUT,*) "====>> DOPPLSIM_TL"
-CALL FLUSH(NULOUT)
-
 !      ------------------------------------------------------------------------
 !*
 !         1. Initialization of constants 
@@ -137,7 +134,6 @@ DO JLEN=1,KLEN ! loop over model columns of observations
 
         !* Final radial wind
         PXPP(JLEN,JCOUNT)= - ZTEMP1/ZTEMP2
-         !WRITE(NULOUT,*) "dVr:",PXPP(JLEN,JCOUNT)
       ELSE
         WRITE(NULOUT,*)"!!!! Pb dans la ponderation verticale !!!!!"
         WRITE(NULOUT,*)"IMIN=",IMIN, "IMAX=",IMAX

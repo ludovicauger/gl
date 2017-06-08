@@ -463,18 +463,12 @@ real(kind=jprb) :: zhook_handle
 
 if (lhook) call dr_hook('gom_plus_fill',0,zhook_handle)
 
-zrtfreezsice = 271.46_jprb
-if(lecmwf) then
-  ! AJGDB it seems unfortunate that we need to check all these logicals before calling surf_inq()
-  ! Surely that routine could be protected against calls when these things are untrue...
-  if (ydphy%lmphys .or. ydephy%lephys) then
-    if (ydphy%lrayfm15 .or. .not. ydphy%lray) then
-      call surf_inq(ydephy%ysurf,knvtypes=ivtypes)
-      allocate(zrvcov(0:ivtypes))
-      call surf_inq(ydephy%ysurf,prtfreezsice=zrtfreezsice,prvcov=zrvcov)
-    endif
-  endif
-endif
+!CP to check if "if..." is really required. Seems ok side MF in 43t2
+!if ((ydphy%lmphys .or. ydephy%lephys).and.&
+! & (ydphy%lrayfm15 .or. .not. ydphy%lray))&
+call surf_inq(ydephy%ysurf,knvtypes=ivtypes)
+allocate(zrvcov(0:ivtypes))
+call surf_inq(ydephy%ysurf,prtfreezsice=zrtfreezsice,prvcov=zrvcov)
 
 do jobs = 1,gp%ndlen
 
@@ -493,16 +487,6 @@ do jobs = 1,gp%ndlen
 
   ! albedo 
   llgot = gom_get(g, kposm(jobs), gid%vf_albf, gp%al(jobs,:))
-
-  ! lsm and sea ice 
-  llgot = gom_get(g, kposm(jobs), gid%vf_lsm,  gp%ls(jobs,:))
-  if (lecmwf) then
-    llgot = gom_get(g, kposm(jobs), gid%vf_ci, gp%ci(jobs,:))
-  else
-    gp%ci(jobs,:)=0.0_jprb
-    ! Old .not. ld_surf case: where(gp%ts(jobs,:) < zrtfreezsice) gp%ci(jobs,:) = 1._jprb - gp%ls(jobs,:)
-    where(gp%ts(jobs,:) < zrtfreezsice) gp%ci(jobs,:) = 1._jprb
-  endif
 
   ! AJGDB U10N, V10N, WS, TS, Z0, SN in preint/s used to have "set_missing=0.0" only in the TL
   ! AJGDB ultimately no-one should rely on this as in the future, where missing, the relevant gom_plus pointer 
@@ -523,6 +507,20 @@ do jobs = 1,gp%ndlen
   if (lecmwf) then
     ! AJGDB please, can't we agree on units????
     gp%z0(jobs,:)=gp%z0(jobs,:)/rg
+  endif
+
+
+  ! lsm and sea ice
+  !CP shifted after ts initialization as it is required for gp%ci (MF recipe)
+  !CP I agree, MF should implement the EC's way (but the seaice field is still missing) 
+  llgot = gom_get(g, kposm(jobs), gid%vf_lsm,  gp%ls(jobs,:))
+  if (lecmwf) then
+    llgot = gom_get(g, kposm(jobs), gid%vf_ci, gp%ci(jobs,:))
+  else
+    gp%ci(jobs,:)=0.0_jprb
+    !CP Old .not. ld_surf case preferred: 
+    where(gp%ts(jobs,:) < zrtfreezsice) gp%ci(jobs,:) = 1._jprb - gp%ls(jobs,:)
+    !where(gp%ts(jobs,:) < zrtfreezsice) gp%ci(jobs,:) = 1._jprb
   endif
 
   gp%wl(jobs,:) = 1.0_jprb ! gom modernisation: this used to be done in the old cobs.f90 but seemed rather pointless

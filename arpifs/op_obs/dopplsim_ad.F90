@@ -14,7 +14,6 @@ SUBROUTINE DOPPLSIM_AD(KFLEVG,ROBODY,SATHDR,SATBODY, &
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCST   , ONLY : RPI, RA, RG
-USE YOMLUN   , ONLY : NULOUT
 USE YOMANCS  , ONLY : RDEGREES, RADIANS
 USE DBASE_VIEW_MOD, ONLY: DBASE_VIEW
 
@@ -50,8 +49,6 @@ REAL(KIND=JPRB)  :: ZALPHA          ! angle entre la verticale du radar
 !      ------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('DOPPLSIM_AD',0,ZHOOK_HANDLE)
-
-WRITE(NULOUT,*) "====>> DOPPLSIM_AD"
 
 !      ------------------------------------------------------------------------
 !*
