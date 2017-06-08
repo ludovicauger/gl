@@ -7,7 +7,7 @@
 #include "magicwords.h"
 #include <ctype.h>
 
-#define VERSION_MAJOR 43     /* A positive integer; Number(s) after possible decimal point are ignored */
+#define VERSION_MAJOR 45     /* A positive integer; Number(s) after possible decimal point are ignored */
 #define VERSION_MINOR 0.000  /* Four digits precision/three decimal points (e.q. 2.068) here, please */
 			     /* Please make also sure the last digit is between 1 and 9 i.e. not 0 */
 
