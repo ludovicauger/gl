@@ -216,14 +216,12 @@
 
        CALL fill_grib_info(gid,key)
        CALL soft_check_key(key,glist(fid)%key,glist(fid)%nkey)
-
        IF ( key%pos == -1 ) THEN
           fpoint = err_ind
        ELSE
           CALL aread(fid,geo%nlon,geo%nlat,key,fldwrk)
           CALL print_grib_api_key('Found:',key)
           fpoint = fldwrk(1:nx,1:ny)
-          CALL print_grib_api_key('Found:',key)
        ENDIF
        found_any_plev = ( found_any_plev .OR. ( key%pos /= -1 ) )
 
@@ -246,6 +244,7 @@
         WRITE(plev(1:4),'(A1,I3.3)')'S',ilev
         DO ipar=1,5
 
+         key%loptional = .FALSE.
          SELECT CASE(ipar)
           CASE(1)
            key%faname    = plev(1:4)//'TEMPERATURE'
@@ -261,22 +260,27 @@
            fpoint => v(:,:,ilev)
           CASE(5)
            key%faname    = plev(1:4)//'CLOUD_FRACTI'
+           key%loptional = .TRUE.
            fpoint => tcc(:,:,ilev)
          END SELECT
 
          CALL fill_grib_info(gid,key)
          CALL soft_check_key(key,glist(fid)%key,glist(fid)%nkey)
 
-         IF ( key%pos == -1 ) THEN
+         IF ( key%pos == -1 .AND. .NOT. key%loptional ) THEN
+
           WRITE(6,*)'No model level data found in getfa'
           found_any_mlev = .FALSE.
           EXIT LEV_LOOP
-         ENDIF
 
-         CALL aread(fid,geo%nlon,geo%nlat,key,fldwrk)
-         CALL print_grib_api_key('Found:',key)
-         fpoint = fldwrk(1:nx,1:ny)
-         found_any_mlev = .TRUE.
+         ELSEIF ( key%pos /= -1 )THEN
+
+          CALL aread(fid,geo%nlon,geo%nlat,key,fldwrk)
+          CALL print_grib_api_key('Found:',key)
+          fpoint = fldwrk(1:nx,1:ny)
+          found_any_mlev = .TRUE.
+
+         ENDIF
 
        ENDDO
       ENDDO LEV_LOOP
@@ -580,7 +584,6 @@
      IF ( ANY ( ABS (fpoint(:,:) - err_ind) < 1.e-6_jprb)) THEN
       CALL fill_grib_info(gid,key)
       CALL soft_check_key(key,glist(fid)%key,glist(fid)%nkey)
-
       IF ( key%pos == -1 ) THEN
          fpoint = err_ind
       ELSE
@@ -681,7 +684,6 @@
 !
 !*   Calculate cloud base if possible
 !
- 
      IF ( icb == 0 .AND. in75 == 0 .AND. .NOT. ALLOCATED(zz) ) THEN
 
         cbgeo = geo
@@ -736,7 +738,6 @@
         CALL cloud_base_top(cbgeo,tcc,'n75',0,n75)
 
         WRITE(6,*)'Automatic station cloud amount calculated', MINVAL(n75),MAXVAL(n75)
-
 
      ENDIF
 
