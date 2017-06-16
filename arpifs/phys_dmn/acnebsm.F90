@@ -177,6 +177,7 @@ DO JLEV=KTDIA,KLEV
 ENDDO
                                                                                 
 DO JLEV=KTDIA,KLEV
+!DEC$ IVDEP
   DO JLON=KIDIA,KFDIA
     PRHCRI(JLON,JLEV) = ZA(JLON) * ZVETAF(JLEV)**3&
      & + ZB(JLON) * ZVETAF(JLEV)**2&

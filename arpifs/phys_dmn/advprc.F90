@@ -478,6 +478,7 @@ IF (TSPHY > 0.0_JPRB) THEN
       ENDDO
     ENDDO
       !
+!DEC$ IVDEP
     DO JLON = KIDIA, KFDIA
          !
       ZTQEVAPPL = 0.0_JPRB
@@ -623,6 +624,7 @@ IF (TSPHY > 0.0_JPRB) THEN
     ! ================================================================
     ! 
   DO JLEV = KTDIA, KFLEV
+!DEC$ IVDEP
     DO JLON = KIDIA, KFDIA
       ZINT1 = ZDPSG(JLON,JLEV) / TSPHY
         !

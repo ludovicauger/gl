@@ -172,6 +172,7 @@ ENDDO
 ! ---------------------------------------------------
 
 DO JLEV=KTDIA,KLEV
+!DEC$ IVDEP
   DO JLON=KIDIA,KFDIA
 
 ! Compute in-cloud values

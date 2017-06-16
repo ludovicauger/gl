@@ -186,6 +186,7 @@ IF ( .NOT.LCLSATUR ) THEN
 
   ! fill arrays with namelist values
   DO JLEV = KTDIA, KLEV
+!DEC$ IVDEP
     DO JLON = KIDIA, KFDIA
 
       ! absorption coefficient
