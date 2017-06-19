@@ -15,7 +15,7 @@ type(c_ptr), intent(in)    :: c_odb
 type(c_ptr), intent(in)    :: c_conf  !< Configuration
 
 type(allobs_error), pointer :: self
-TYPE(OBS_SPACE), POINTER :: odb
+type(obs_space), pointer :: odb
 
 call c_f_pointer(c_odb, odb)
 

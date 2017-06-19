@@ -103,26 +103,26 @@ SUBROUTINE RADLSWTL &
 !-----------------------------------------------------------------------
 
 USE TYPE_MODEL , ONLY : MODEL
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1   , ONLY : JPIM     ,JPRB
+USE YOMHOOK    , ONLY : LHOOK,   DR_HOOK
 
-USE YOMCST   , ONLY : RG       ,RD       ,RTT      ,RPI
-USE YOELW    , ONLY : NSIL     ,NTRA     ,NUA      ,TSTAND   ,XP
-USE YOESW    , ONLY : RYFWCA   ,RYFWCB   ,RYFWCC   ,RYFWCD   ,&
- & RYFWCE   ,RYFWCF   ,REBCUA   ,REBCUB   ,REBCUC   ,&
- & REBCUD   ,REBCUE   ,REBCUF   ,REBCUI   ,REBCUJ   ,&
- & REBCUG   ,REBCUH   ,RHSAVI   ,RFULIO   ,RFLAA0   ,&
- & RFLAA1   ,RFLBB0   ,RFLBB1   ,RFLBB2   ,RFLBB3   ,&
- & RFLCC0   ,RFLCC1   ,RFLCC2   ,RFLCC3   ,RFLDD0   ,&
- & RFLDD1   ,RFLDD2   ,RFLDD3   ,RFUETA   ,RFUETB   ,RFUETC  ,RASWCA   ,&
- & RASWCB   ,RASWCC   ,RASWCD   ,RASWCE   ,RASWCF   ,&
- & RFUAA0   ,RFUAA1   ,RFUBB0   ,RFUBB1   ,RFUBB2   ,&
- & RFUBB3   ,RFUCC0   ,RFUCC1   ,RFUCC2   ,RFUCC3   ,&
- & RLILIA   ,RLILIB
-USE YOERDU   , ONLY : NUAER    ,NTRAER   ,REPLOG   ,REPSC    ,REPSCW   ,DIFF
-USE YOETHF   , ONLY : RTICE
-USE YOERRTWN , ONLY : DELWAVE, TOTPLNK
-USE YOMCT3   , ONLY : NSTEP
+USE YOMCST     , ONLY : RG       ,RD       ,RTT      ,RPI
+USE YOELW      , ONLY : NSIL     ,NTRA     ,NUA      ,TSTAND   ,XP
+USE YOESW      , ONLY : RYFWCA   ,RYFWCB   ,RYFWCC   ,RYFWCD   ,&
+ &                      RYFWCE   ,RYFWCF   ,REBCUA   ,REBCUB   ,REBCUC   ,&
+ &                      REBCUD   ,REBCUE   ,REBCUF   ,REBCUI   ,REBCUJ   ,&
+ &                      REBCUG   ,REBCUH   ,RHSAVI   ,RFULIO   ,RFLAA0   ,&
+ &                      RFLAA1   ,RFLBB0   ,RFLBB1   ,RFLBB2   ,RFLBB3   ,&
+ &                      RFLCC0   ,RFLCC1   ,RFLCC2   ,RFLCC3   ,RFLDD0   ,&
+ &                      RFLDD1   ,RFLDD2   ,RFLDD3   ,RFUETA   ,RFUETB   ,RFUETC  ,RASWCA   ,&
+ &                      RASWCB   ,RASWCC   ,RASWCD   ,RASWCE   ,RASWCF   ,&
+ &                      RFUAA0   ,RFUAA1   ,RFUBB0   ,RFUBB1   ,RFUBB2   ,&
+ &                      RFUBB3   ,RFUCC0   ,RFUCC1   ,RFUCC2   ,RFUCC3   ,&
+ &                      RLILIA   ,RLILIB
+USE YOERDU     , ONLY : NUAER    ,NTRAER   ,REPLOG   ,REPSC    ,REPSCW   ,DIFF
+USE YOETHF     , ONLY : RTICE
+USE YOERRTWN   , ONLY : DELWAVE, TOTPLNK
+USE YOMCT3     , ONLY : NSTEP
 
 !-----------------------------------------------------------------------
 
@@ -643,7 +643,7 @@ DO JK = 1 , KLEV
         ZAIWC  = 0.2214_JPRB*ZAIWC5*ZIWC(JL)/ZIWC5(JL)
         ZBIWC5 = 0.7957_JPRB * ZIWC5(JL)**0.2535_JPRB
         ZBIWC  = 0.2535_JPRB*ZBIWC5*ZIWC(JL)/ZIWC5(JL) 
-        ZDESR(JL) = ZFSR *  (ZAIWC5 + ZBIWC5*ZTEMPC5)&
+        ZDESR(JL) = ZFSR *  (ZAIWC5 + ZBIWC5*ZTEMPC5) &
          & + ZFSR5 * (ZAIWC + ZBIWC*ZTEMPC5+ZBIWC5*ZTEMPC)  
         ZDESR5(JL) = ZFSR5 * (ZAIWC5 + ZBIWC5*ZTEMPC5)
         IF (ZDESR5(JL) < 30.0_JPRB) THEN
@@ -749,7 +749,7 @@ DO JK = 1 , KLEV
               Z1RADI5 = 1.0_JPRB / ZDESR5(JL)
               ZBETAI  = Z1RADI * RFLAA1(JSW)
               ZBETAI5 = RFLAA0(JSW)+Z1RADI5* RFLAA1(JSW)
-              ZTOI  = ZFIWP5(JL) * ZBETAI&
+              ZTOI  = ZFIWP5(JL) * ZBETAI &
                &     + ZBETAI5 * ZFIWP(JL)   
               ZTOI5 = ZFIWP5(JL) * ZBETAI5
               ZOMGI = (RFLBB1(JSW)+2.0_JPRB*RFLBB2(JSW)*ZRADIP5(JL)&
@@ -766,7 +766,7 @@ DO JK = 1 , KLEV
                & + 3.0_JPRB*RFLDD3(JSW)*ZRADIP5(JL)**2)*ZRADIP(JL)  
               ZFDEL5= RFLDD0(JSW)+ZRADIP5(JL)*(RFLDD1(JSW)+ZRADIP5(JL)&
                & *(RFLDD2(JSW)+ZRADIP5(JL)* RFLDD3(JSW) ))  
-              ZGI  = (3.0_JPRB-ZOMGP5)*ZFDEL/3.0_JPRB&
+              ZGI  = (3.0_JPRB-ZOMGP5)*ZFDEL/3.0_JPRB &
                & + (1.0_JPRB-ZFDEL5)*ZOMGP/3.0_JPRB  
               ZGI5  = ((1.0_JPRB-ZFDEL5)*ZOMGP5 + ZFDEL5*3.0_JPRB)/3.0_JPRB
             
@@ -776,20 +776,20 @@ DO JK = 1 , KLEV
               Z1RADI5 = 1.0_JPRB / ZDESR5(JL)
               ZBETAI  =             Z1RADI * RFUAA1(JSW)
               ZBETAI5 = RFUAA0(JSW)+Z1RADI5* RFUAA1(JSW)
-              ZTOI  = ZFIWP (JL) * ZBETAI5&
+              ZTOI  = ZFIWP (JL) * ZBETAI5 &
                 &   + ZFIWP5(JL) * ZBETAI
               ZTOI5 = ZFIWP5(JL) * ZBETAI5
-              ZOMGI = ZDESR(JL)*(                      RFUBB1(JSW)&
-                &                + 2.0_JPRB*ZDESR5(JL)*RFUBB2(JSW)&
+              ZOMGI = ZDESR(JL)*(                      RFUBB1(JSW) &
+                &                + 2.0_JPRB*ZDESR5(JL)*RFUBB2(JSW) &
                 &                + 3.0_JPRB*ZDESR5(JL)*RFUBB3(JSW))   
-              ZOMGI5= RFUBB0(JSW)+ZDESR5(JL)*(RFUBB1(JSW) + ZDESR5(JL)&
+              ZOMGI5= RFUBB0(JSW)+ZDESR5(JL)*(RFUBB1(JSW) + ZDESR5(JL) &
                &    *(RFUBB2(JSW)+ZDESR5(JL)* RFUBB3(JSW) ))            
               ZOI   =       - ZOMGI
               ZOI5  = 1.0_JPRB - ZOMGI5
-              ZGI   = ZDESR(JL)*(                        RFUCC1(JSW)&
-                &                + 2.0_JPRB * ZDESR5(JL)*RFUCC2(JSW)&
+              ZGI   = ZDESR(JL)*(                        RFUCC1(JSW) &
+                &                + 2.0_JPRB * ZDESR5(JL)*RFUCC2(JSW) &
                 &                + 3.0_JPRB * ZDESR5(JL)*RFUCC3(JSW)) 
-              ZGI5  = RFUCC0(JSW)+ZDESR5(JL)*(RFUCC1(JSW) + ZDESR5(JL)&
+              ZGI5  = RFUCC0(JSW)+ZDESR5(JL)*(RFUCC1(JSW) + ZDESR5(JL) &
                &    *(RFUCC2(JSW)+ZDESR5(JL)* RFUCC3(JSW) )) 
               IF (ZGI5 > 1.0_JPRB) THEN
                 ZGI  = 0.0_JPRB
@@ -806,9 +806,9 @@ DO JK = 1 , KLEV
           ZOMGMX5= ZTOL5*ZOL5 + ZTOI5*ZOI5 + ZTOR5*ZOR5
           ZASYMX = ZTOL5*ZOL5*ZGL   + ZTOI5*ZOI5*ZGI   +&
            & ZTOR5*ZOR5*ZGR   +&
-           & ZTOL *ZOL5*ZGL5  + ZTOI *ZOI5*ZGI5  +&
+           & ZTOL *ZOL5*ZGL5  + ZTOI *ZOI5*ZGI5  + &
            & ZTOR *ZOR5*ZGR5  +&
-           & ZTOL5*ZOL *ZGL5  + ZTOI5*ZOI *ZGI5  +&
+           & ZTOL5*ZOL *ZGL5  + ZTOI5*ZOI *ZGI5  + &
            & ZTOR5*ZOR *ZGR5     
           ZASYMX5= ZTOL5*ZOL5*ZGL5 + ZTOI5*ZOI5*ZGI5 + ZTOR5*ZOR5*ZGR5
 
@@ -910,19 +910,19 @@ DO JK = 1 , KLEV
               ZRATIO5 = 1.0_JPRB /  ZDESR5(JL)
               IF (NICEOPT == 2) THEN
 ! ice cloud spectral emissivity a la Fu & Liou (1993)
-                ZMABSD  = ZRATIO&
+                ZMABSD  = ZRATIO &
                  & * (RFULIO(JRTM,2) + 2.0_JPRB*ZRATIO5*RFULIO(JRTM,3))
-                ZMABSD5 = RFULIO(JRTM,1) + ZRATIO5&
+                ZMABSD5 = RFULIO(JRTM,1) + ZRATIO5 &
                  & * (RFULIO(JRTM,2) + ZRATIO5*RFULIO(JRTM,3))
 
 ! ice cloud spectral emissivity a la Fu et al. (1998)
               ELSEIF (NICEOPT == 3) THEN
-                ZMABSD  = ZRATIO&
+                ZMABSD  = ZRATIO &
                  & * (RFUETA(JRTM,2) + 2.0_JPRB*ZRATIO5*RFUETA(JRTM,3))
-                ZMABSD5 = RFUETA(JRTM,1) + ZRATIO5&
+                ZMABSD5 = RFUETA(JRTM,1) + ZRATIO5 &
                  & * (RFUETA(JRTM,2) + ZRATIO5*RFUETA(JRTM,3))
               ENDIF
-              ZKICFU(JL)  = ZKICFU (JL) + ZMABSD  * ZPLANCK5&
+              ZKICFU(JL)  = ZKICFU (JL) + ZMABSD  * ZPLANCK5 &
                &           + ZMABSD5 * ZPLANCK
               ZKICFU5(JL) = ZKICFU5(JL) + ZMABSD5 * ZPLANCK5
             ENDIF
@@ -998,24 +998,24 @@ DO JK = 1 , KLEV
 
 ! effective cloudiness accounting for condensed water
 !          ZCLDLD (JL,JK) = PCLFR (JL,IKL)*(1.0_JPRB-EXP(-ZMSALD5*ZZFLWP5 &
-          ZCLDLD (JL,JK) = ZCLFR (JL,IKL)*(1.0_JPRB-EXP(-ZMSALD5*ZZFLWP5&
+          ZCLDLD (JL,JK) = ZCLFR (JL,IKL)*(1.0_JPRB-EXP(-ZMSALD5*ZZFLWP5 &
            & -ZMSAID5*ZZFIWP5)) +&
            & PCLFR5(JL,IKL)*(ZMSALD *ZZFLWP5 +&
            & ZMSALD5*ZZFLWP  +&
            & ZMSAID *ZZFIWP5 +&
            & ZMSAID5*ZZFIWP    )*&
            & EXP(-ZMSALD5*ZZFLWP5-ZMSAID5*ZZFIWP5)  
-          ZCLDLD5(JL,JK) = PCLFR5(JL,IKL)*(1.0_JPRB-EXP(-ZMSALD5*ZZFLWP5&
+          ZCLDLD5(JL,JK) = PCLFR5(JL,IKL)*(1.0_JPRB-EXP(-ZMSALD5*ZZFLWP5 &
            & -ZMSAID5*ZZFIWP5))  
 !          ZCLDLU (JL,JK) = PCLFR (JL,IKL)*(1.0_JPRB-EXP(-ZMSALU5*ZZFLWP5 &
-          ZCLDLU (JL,JK) = ZCLFR (JL,IKL)*(1.0_JPRB-EXP(-ZMSALU5*ZZFLWP5&
+          ZCLDLU (JL,JK) = ZCLFR (JL,IKL)*(1.0_JPRB-EXP(-ZMSALU5*ZZFLWP5 &
            & -ZMSAIU5*ZZFIWP5))+&
            & PCLFR5(JL,IKL)*(ZMSALU *ZZFLWP5 +&
            & ZMSALU5*ZZFLWP  +&
            & ZMSAIU *ZZFIWP5 +&
            & ZMSAIU5*ZZFIWP    )*&
            & EXP(-ZMSALU5*ZZFLWP5-ZMSAIU5*ZZFIWP5)  
-          ZCLDLU5(JL,JK) = PCLFR5(JL,IKL)*(1.0_JPRB-EXP(-ZMSALU5*ZZFLWP5&
+          ZCLDLU5(JL,JK) = PCLFR5(JL,IKL)*(1.0_JPRB-EXP(-ZMSALU5*ZZFLWP5 &
            & -ZMSAIU5*ZZFIWP5))  
         ENDIF
       ENDDO
@@ -1063,19 +1063,19 @@ DO JK = 1 , KLEV
               Z1RADL = - ZRADLP(JL)/ZRADLP5(JL)**2
               Z1RADL5 = 1.0_JPRB / ZRADLP5(JL)
 
-              ZEXTCF  = ZRADLP(JL) * RLILIA(JRTM,2)&
-               & + Z1RADL  * (RLILIA(JRTM,3)&
-               & + 2.0_JPRB*Z1RADL5 * RLILIA(JRTM,4)&
+              ZEXTCF  = ZRADLP(JL) * RLILIA(JRTM,2) &
+               & + Z1RADL  * (RLILIA(JRTM,3) &
+               & + 2.0_JPRB*Z1RADL5 * RLILIA(JRTM,4) &
                & + 3.0_JPRB*Z1RADL5**2*RLILIA(JRTM,5) )  
-              ZEXTCF5 = RLILIA(JRTM,1) + ZRADLP5(JL) * RLILIA(JRTM,2)&
-               & + Z1RADL5 * (RLILIA(JRTM,3)&
-               & + Z1RADL5 * (RLILIA(JRTM,4)&
+              ZEXTCF5 = RLILIA(JRTM,1) + ZRADLP5(JL) * RLILIA(JRTM,2) &
+               & + Z1RADL5 * (RLILIA(JRTM,3) &
+               & + Z1RADL5 * (RLILIA(JRTM,4) &
                & + Z1RADL5 *  RLILIA(JRTM,5) ))
-              Z1MOMG = Z1RADL * RLILIB(JRTM,2)&
+              Z1MOMG = Z1RADL * RLILIB(JRTM,2) &
                & + ZRADLP(JL) * (RLILIB(JRTM,3) + 2.0_JPRB*ZRADLP5(JL)&
                & * RLILIB(JRTM,4) )
-              Z1MOMG5 = RLILIB(JRTM,1) + Z1RADL5 * RLILIB(JRTM,2)&
-               & + ZRADLP5(JL) * (RLILIB(JRTM,3)&
+              Z1MOMG5 = RLILIB(JRTM,1) + Z1RADL5 * RLILIB(JRTM,2) &
+               & + ZRADLP5(JL) * (RLILIB(JRTM,3) &
                & + ZRADLP5(JL)*RLILIB(JRTM,4) )
 
               ZRSALD  = Z1MOMG  * ZEXTCF5 + Z1MOMG5 * ZEXTCF
@@ -1097,41 +1097,41 @@ DO JK = 1 , KLEV
 ! ice cloud spectral emissivity a la Fu & Liou (1993)
               Z1RADI  = -ZDESR(JL)/ZDESR5(JL)**2 
               Z1RADI5 = 1.0_JPRB / ZDESR5(JL)
-              ZRSAID  =                  Z1RADI&
+              ZRSAID  =                  Z1RADI  &
                & * (RFULIO(JRTM,2) + 2.0_JPRB*Z1RADI5 * RFULIO(JRTM,3))
-              ZRSAID5 = RFULIO(JRTM,1) + Z1RADI5&
+              ZRSAID5 = RFULIO(JRTM,1) + Z1RADI5 &
                & * (RFULIO(JRTM,2) +          Z1RADI5 * RFULIO(JRTM,3))  
             ELSEIF (NICEOPT == 3) THEN
 ! ice cloud spectral emissivity a la Fu et al (1998)
               Z1RADI  = - ZDESR(JL)/ZDESR5(JL)**2
               Z1RADI5 = 1.0_JPRB / ZDESR5(JL)
-              ZRSAIE = (RFUETA(JRTM,2)+2*RFUETA(JRTM,3)*Z1RADI5)&
+              ZRSAIE = (RFUETA(JRTM,2)+2*RFUETA(JRTM,3)*Z1RADI5) &
                & *Z1RADI
-              ZRSAIE5 = RFUETA(JRTM,1) + Z1RADI5&
+              ZRSAIE5 = RFUETA(JRTM,1) + Z1RADI5 &
                & *(RFUETA(JRTM,2) + Z1RADI5 * RFUETA(JRTM,3)) 
-              ZRSAIA = (RFUETB(JRTM,1)+ZDESR5(JL)*( RFUETB(JRTM,2)&
-               & +ZDESR5(JL)*( RFUETB(JRTM,3) +ZDESR5(JL)*RFUETB(JRTM,4))))&
-               & *Z1RADI&
-               & +Z1RADI5*(RFUETB(JRTM,2)&
-               & +ZDESR5(JL)*(2*RFUETB(JRTM,3)+3*RFUETB(JRTM,4)*ZDESR5(JL)))&
+              ZRSAIA = (RFUETB(JRTM,1)+ZDESR5(JL)*( RFUETB(JRTM,2) &
+               & +ZDESR5(JL)*( RFUETB(JRTM,3) +ZDESR5(JL)*RFUETB(JRTM,4)))) &
+               & *Z1RADI &
+               & +Z1RADI5*(RFUETB(JRTM,2) &
+               & +ZDESR5(JL)*(2*RFUETB(JRTM,3)+3*RFUETB(JRTM,4)*ZDESR5(JL))) &
                & *ZDESR(JL)
-              ZRSAIA5 = Z1RADI5*(RFUETB(JRTM,1)&
-               & +ZDESR5(JL)*( RFUETB(JRTM,2)&
+              ZRSAIA5 = Z1RADI5*(RFUETB(JRTM,1) &
+               & +ZDESR5(JL)*( RFUETB(JRTM,2) &
                & +ZDESR5(JL)*( RFUETB(JRTM,3) +ZDESR5(JL)*RFUETB(JRTM,4))))
-              ZRSAIG = (RFUETC(JRTM,2)+ZDESR5(JL)*(2*RFUETC(JRTM,3)&
+              ZRSAIG = (RFUETC(JRTM,2)+ZDESR5(JL)*(2*RFUETC(JRTM,3) &
                & +3*RFUETC(JRTM,4)*ZDESR5(JL)))*ZDESR(JL)
-              ZRSAIG5 = RFUETC(JRTM,1) +ZDESR5(JL)*( RFUETC(JRTM,2)&
+              ZRSAIG5 = RFUETC(JRTM,1) +ZDESR5(JL)*( RFUETC(JRTM,2) &
                & +ZDESR5(JL)*( RFUETC(JRTM,3) +ZDESR5(JL)* RFUETC(JRTM,4)))
-              ZRSAIF = (0.3738_JPRB+ZRSAIG5*(2*0.0076_JPRB&
+              ZRSAIF = (0.3738_JPRB+ZRSAIG5*(2*0.0076_JPRB &
                & +3*0.1186_JPRB*ZRSAIG5))*ZRSAIG
-              ZRSAIF5 = 0.5_JPRB + ZRSAIG5*( 0.3738_JPRB&
+              ZRSAIF5 = 0.5_JPRB + ZRSAIG5*( 0.3738_JPRB &
                & + ZRSAIG5*( 0.0076_JPRB + ZRSAIG5*0.1186_JPRB ) )
               ZRSAID = ZRSAIE - ZRSAIA5*ZRSAIF - ZRSAIF5*ZRSAIA
               ZRSAID5 = ZRSAIE5 - ZRSAIA5*ZRSAIF5
 !              ZRSAID5 = (1.0_JPRB - ZRSAIA5/ZRSAIE5 * ZRSAIF5) * ZRSAIE5
             ENDIF
 
-            ZTAUD  = ZRSALD5*ZFLWP(JL) + ZRSALD *ZFLWP5(JL)&
+            ZTAUD  = ZRSALD5*ZFLWP(JL) + ZRSALD *ZFLWP5(JL) &
              &     + ZRSAID5*ZFIWP(JL) + ZRSAID *ZFIWP5(JL)  
             ZTAUD5 = ZRSALD5*ZFLWP5(JL)+ ZRSAID5*ZFIWP5(JL)
 
@@ -1246,7 +1246,7 @@ IF (LERADN2) THEN
         DO JK = 1 , KLEV
           DO JL = KIDIA,KFDIA
             ZCOND5(JL,JK) = PQLWP5(JL,JK)+PQIWP5(JL,JK)
-            IF (PCLFR5(JL,JK)>=1.E-04_JPRB&
+            IF (PCLFR5(JL,JK)>=1.E-04_JPRB &
              & .AND. ZCOND5(JL,JK)>=0.5E-08_JPRB) THEN
               ILEV(JL) = MIN(ILEV(JL),JK)
             ENDIF
@@ -1264,15 +1264,37 @@ IF (LERADN2) THEN
       ENDIF
 !* End of the cloud top computation
 
-      CALL LWTL(YDMODEL%YRML_PHY_RAD,YDEPHLI,YDPHNC,KIDIA,KFDIA,KLON,KLEV,KMODE,ITOPC,PCCO25,ZVIEW5,PCLFR5,ZCLDLD5,ZCLDLU5,&
-& PDP5,ZDT05,ZEMIR5,ZEMIW5,ZPMB5,POZON5,ZTL5,PAER5,ZTAVE5,PQ5,ZEMIT5,ZFLUX5,ZFLUC5,ZCLFR,ZCLDLD,ZCLDLU,PDP,ZDT0,ZEMIR,ZEMIW,&
-& ZPMB,POZON,ZTL,PAER,ZTAVE,PQ,ZEMIT,ZFLUX,ZFLUC)
+      CALL LWTL &
+       & ( YDMODEL%YRML_PHY_RAD,YDEPHLI,YDPHNC, KIDIA , KFDIA  , KLON   , KLEV   , KMODE, ITOPC,&
+       & PCCO25  , ZVIEW5 , PCLFR5 , ZCLDLD5, ZCLDLU5,&
+       & PDP5    , ZDT05  , ZEMIR5 , ZEMIW5,&
+       & ZPMB5   , POZON5 , ZTL5   ,&
+       & PAER5   , ZTAVE5 , PQ5    ,&
+       & ZEMIT5  , ZFLUX5 , ZFLUC5 ,&
+!       & PCLFR   , ZCLDLD , ZCLDLU ,&
+       & ZCLFR   , ZCLDLD , ZCLDLU ,&
+       & PDP     , ZDT0   , ZEMIR  , ZEMIW ,&
+       & ZPMB    , POZON  , ZTL    ,&
+       & PAER    , ZTAVE  , PQ     ,&
+       & ZEMIT   , ZFLUX  , ZFLUC  &
+       & )
     ENDIF
 
   ELSE
 
-    CALL LWPTL(YDMODEL%YRML_PHY_RAD,YDEPHLI,YDPHNC,KIDIA,KFDIA,KLON,KLEV,PCCO25,ZCLDLD5,ZCLDLU5,PCLFR5,PDP5,ZDT05,ZPMB5,&
-& POZON5,ZTL5,ZTAVE5,PQ5,ZEMIT5,ZFLUX5,ZFLUC5,ZCLDLD,ZCLDLU,ZCLFR,ZDT0,ZPMB,ZTL,ZTAVE,PQ,ZEMIT,ZFLUX,ZFLUC)
+    CALL LWPTL &
+     & ( YDMODEL%YRML_PHY_RAD,YDEPHLI,YDPHNC, KIDIA , KFDIA  , KLON , KLEV ,&
+     & PCCO25, ZCLDLD5, ZCLDLU5, PCLFR5,&
+     & PDP5  , ZDT05,&
+     & ZPMB5 , POZON5 , ZTL5,&
+     & ZTAVE5 , PQ5,&
+     & ZEMIT5 , ZFLUX5, ZFLUC5,&
+   !  &, PCCO2 , ZCLDLD , ZCLDLU , PCLFR &
+     & ZCLDLD , ZCLDLU , ZCLFR,&
+     & ZDT0   , ZPMB  , ZTL,&
+     & ZTAVE  , PQ,&
+     & ZEMIT  , ZFLUX , ZFLUC &
+     & )
   ENDIF
 ENDIF
 
@@ -1290,9 +1312,19 @@ ENDDO
 
 IF (ZRMUZ > 0.0_JPRB .AND. LERADSW2) THEN
 
-  CALL SWTL(YDMODEL%YRML_PHY_RAD,YDMODEL%YRML_PHY_EC%YRECLD,KIDIA,KFDIA,KLON,KLEV,KAER,PRII05,PCCO25,ZPSOL5,ZALBD5,ZALBP5,&
-& PQ5,PQS5,ZMU05,ZCG5,ZCLDSW5,ZOMEGA5,ZOZ5,ZPMB5,ZTAU5,ZTAVE5,PAER5,ZFACT5,ZFSDWN5,ZFSUP5,ZRII0,PCCO2,ZPSOL,ZALBD,ZALBP,&
-& PQ,PQS,ZMU0,ZCG,ZCLDSW,ZOMEGA,ZOZ,ZPMB,ZTAU,ZTAVE,PAER,ZFSDWN,ZFSUP)
+  CALL SWTL &
+   & ( YDMODEL%YRML_PHY_RAD,YDMODEL%YRML_PHY_EC%YRECLD, KIDIA  , KFDIA  , KLON , KLEV   , KAER,&
+   & PRII05 , PCCO25 , ZPSOL5 , ZALBD5 , ZALBP5 , PQ5   , PQS5,&
+   & ZMU05  , ZCG5   , ZCLDSW5, ZOMEGA5, ZOZ5   , ZPMB5,&
+   & ZTAU5  , ZTAVE5 , PAER5,&
+   & ZFACT5 , ZFSDWN5, ZFSUP5,&
+!   & ZFCDWN5, ZFCUP5,&
+   & ZRII0  , PCCO2  , ZPSOL  , ZALBD  , ZALBP  , PQ    , PQS,&
+   & ZMU0   , ZCG    , ZCLDSW , ZOMEGA , ZOZ    , ZPMB,&
+   & ZTAU   , ZTAVE  , PAER,&
+   & ZFSDWN , ZFSUP&
+!   & ZFCDWN , ZFCUP &
+   & )  
 
 ENDIF
 

@@ -11,6 +11,7 @@
 #include "ifs/IncrementIFS.h"
 #include "ifs/LocationsIFS.h"
 #include "ifs/FieldsIFS.h"
+#include "ifs/ModelIFS.h"
 #include "ifs/VariablesIFS.h"
 #include "util/DateTime.h"
 #include "util/Duration.h"
@@ -23,20 +24,22 @@ namespace ifs {
 /// Constructor, destructor
 // -----------------------------------------------------------------------------
 StateIFS::StateIFS(const GeometryIFS & resol, const VariablesIFS & vars,
-                   const util::DateTime & vt)
-  : fields_(new FieldsIFS(resol, vars)),
+                   const util::DateTime & vt, ModelIFS & model)
+  : fields_(new FieldsIFS(resol, vars, model)),
     vars_(new VariablesIFS(vars)),
     reftime_(vt), time_(vt)
 {
   Log::trace() << "StateIFS::StateIFS created." << std::endl;
 }
+  /*
 // -----------------------------------------------------------------------------
-StateIFS::StateIFS(const GeometryIFS & resol, const eckit::Configuration & file)
+StateIFS::StateIFS(const GeometryIFS & resol, const eckit::Configuration & file)  // the original version
   : fields_(), vars_(), reftime_(), time_()
 {
 // Should get variables from file. YT
   vars_.reset(new VariablesIFS(file));
 // Should get variables from file. YT
+
   fields_.reset(new FieldsIFS(resol, *vars_));
   util::Duration step(0);
   fields_->read(file, reftime_, step);
@@ -44,9 +47,26 @@ StateIFS::StateIFS(const GeometryIFS & resol, const eckit::Configuration & file)
 
   Log::trace() << "StateIFS::StateIFS created and read in." << std::endl;
 }
+  */
 // -----------------------------------------------------------------------------
-StateIFS::StateIFS(const GeometryIFS & resol, const StateIFS & other)
-  : fields_(new FieldsIFS(resol, *other.vars_)),
+  StateIFS::StateIFS(const GeometryIFS & resol, const eckit::Configuration & file, const ModelIFS & model)
+  : fields_(), vars_(), reftime_(), time_()
+{
+// Should get variables from file. YT
+  vars_.reset(new VariablesIFS(file));
+// Should get variables from file. YT
+
+  fields_.reset(new FieldsIFS(resol, *vars_, model));
+  util::Duration step(0);
+  fields_->read(file, reftime_, step);
+  time_ = reftime_ + step;
+
+  Log::trace() << "StateIFS::StateIFS created and read in." << std::endl;
+}
+// -----------------------------------------------------------------------------
+StateIFS::StateIFS(const GeometryIFS & resol, StateIFS & other)
+//  : fields_(new FieldsIFS(resol, *other.vars_, *other.model())),
+  : fields_(new FieldsIFS(resol, *other.vars_, other.model())),
     vars_(new VariablesIFS(*other.vars_)),
     reftime_(other.reftime_), time_(other.time_)
 {
@@ -58,7 +78,8 @@ StateIFS::StateIFS(const StateIFS & other)
   : fields_(new FieldsIFS(*other.fields_)), vars_(new VariablesIFS(*other.vars_)),
     reftime_(other.reftime_), time_(other.time_)
 {
-  Log::trace() << "StateIFS::StateIFS copy-created." << std::endl;
+  Log::info() << "StateIFS::StateIFS copy-created." << std::endl;
+  other.model().check_contents("StateIFS other model in incoming state after StateIFS copy :");
 }
 // -----------------------------------------------------------------------------
 StateIFS::~StateIFS() {

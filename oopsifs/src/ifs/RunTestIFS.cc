@@ -43,13 +43,13 @@ RunTestIFS::RunTestIFS(int argc, char ** argv) : oops::Run(argc, argv) {
   const eckit::LocalConfiguration modelConfig(this->config(), "Model");
                              //  const GeometryIFS &sillytest = (*geom_init_);
                              //  const ModelIFS * model_init_ = new ModelIFS( geom_init_, modelConfig)
-  const ModelIFS * model_init_ = new ModelIFS( (*geom_init_), modelConfig);
+  ModelIFS * model_init_ = new ModelIFS( (*geom_init_), modelConfig);
   Log::trace() << "Temporary hack-model created: " << modelConfig  << std::endl;
 
   const eckit::LocalConfiguration varsConfig(this->config(), "Variables");
   const VariablesIFS * variables_init_ = new VariablesIFS(varsConfig);
 
-  const FieldsIFS * fields_init_ = new FieldsIFS( (*geom_init_), (*variables_init_));
+  const FieldsIFS * fields_init_ = new FieldsIFS( (*geom_init_), (*variables_init_), (*model_init_));
 
 /*
 //  *************************************

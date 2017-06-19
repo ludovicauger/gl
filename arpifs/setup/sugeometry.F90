@@ -94,7 +94,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suvertdlr.intfb.h"
 #include "suvv1.intfb.h"
 
-#include "pass_mylevs_to_trans.h"
 
 !     ------------------------------------------------------------------
 
@@ -158,11 +157,6 @@ IF (LELAM) THEN
 ELSE
   CALL SUMP(YDGEOMETRY)
 ENDIF
-
-!*    Pass MYLEVS array (calculated in SUMP) to trans library, for call to FSPGLH ...
-IF (.NOT. LELAM) THEN
-  CALL PASS_MYLEVS_TO_TRANS(YDGEOMETRY%YRMP%MYLEVS)
-END IF
 
 !*    Initialize geometry variables used for LBC
 IF (LELAM) THEN

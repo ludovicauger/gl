@@ -195,15 +195,15 @@ SUBROUTINE RADPAR &
 !-----------------------------------------------------------------------
 
 USE TYPE_MODEL , ONLY : MODEL
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1   , ONLY : JPIM     ,JPRB
+USE YOMHOOK    , ONLY : LHOOK,   DR_HOOK
 
-USE YOMCST   , ONLY : RG       ,RLVTT    ,RLSTT    ,RTT  ,RDAY
-USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
- & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
- & RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  ,&
- & RTWAT_RTICE_R      ,RTWAT_RTICECU_R  
-USE YOMRIP0  , ONLY : NINDAT   ,NSSSSS
+USE YOMCST     , ONLY : RG       ,RLVTT    ,RLSTT    ,RTT  ,RDAY
+USE YOETHF     , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
+ &                      R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
+ &                      RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  ,&
+ &                      RTWAT_RTICE_R      ,RTWAT_RTICECU_R  
+USE YOMRIP0    , ONLY : NINDAT   ,NSSSSS
 
 !-----------------------------------------------------------------------
 
@@ -459,9 +459,15 @@ IF (LEDCLD) THEN
   IF(LEPCLD) THEN
     ! This call could probably be removed in the future, as PCCC etc.
     ! are only used for some diagnostic prints from the radiation scheme
-    CALL  CLDPP(YDMODEL%YRML_PHY_RAD%YRADIATION,YDERAD,YDMODEL%YRML_PHY_RAD%YRERDI,YDMODEL%YRML_PHY_EC%YRECLD,YDRIP,&
-     & KIDIA,KFDIA,KLON,KLEV,PAPRS,PAPRSF,&
-     & PA,PL,PI,PT,PGEMU,PGEMU,LLCLDCOVER,PCCC,PHCC,PLCC,PMCC,PTCC,PNEB,PQICE,PQLI)
+    CALL  CLDPP &
+     & ( YDMODEL%YRML_PHY_RAD%YRADIATION,YDERAD,YDMODEL%YRML_PHY_RAD%YRERDI,YDMODEL%YRML_PHY_EC%YRECLD,YDRIP, &
+     & KIDIA , KFDIA , KLON   , KLEV,&
+     & PAPRS , PAPRSF, PA    , PL     , PI    , PT,&
+! Following line should be PGELAT,PGELAM, but not available in this 
+! routine and make little difference to the random number generator. 
+     & PGEMU, PGEMU,&
+     & LLCLDCOVER  , PCCC  , PHCC  , PLCC   , PMCC  , PTCC,&
+     & PNEB  , PQICE , PQLI )  
 !or  ELSEIF (LENCLD2) THEN
 ! preliminar modification before prognostic scheme is again called
 ! during NL computation of 4D-Var
@@ -474,12 +480,24 @@ IF (LEDCLD) THEN
         ZPI(JL,JK) = PI(JL,JK)
       ENDDO
     ENDDO
-    CALL  CLDPP(YDMODEL%YRML_PHY_RAD%YRADIATION,YDERAD,YDMODEL%YRML_PHY_RAD%YRERDI,YDMODEL%YRML_PHY_EC%YRECLD,YDRIP,&
-     & KIDIA,KFDIA,KLON,KLEV,PAPRS,PAPRSF,&
-     & ZPA,ZPL,ZPI,PT,PGEMU,PGEMU,LLCLDCOVER,PCCC,PHCC,PLCC,PMCC,PTCC,PNEB,PQICE,PQLI)
+    CALL  CLDPP &
+     & ( YDMODEL%YRML_PHY_RAD%YRADIATION,YDERAD,YDMODEL%YRML_PHY_RAD%YRERDI,YDMODEL%YRML_PHY_EC%YRECLD,YDRIP, &
+     &KIDIA , KFDIA , KLON   , KLEV,&
+     & PAPRS , PAPRSF, ZPA   , ZPL    , ZPI   , PT,&
+! Following line should be PGELAT,PGELAM, but not available in this 
+! routine and make little difference to the random number generator. 
+     & PGEMU, PGEMU,&
+     & LLCLDCOVER  , PCCC  , PHCC  , PLCC   , PMCC  , PTCC,&
+     & PNEB  , PQICE , PQLI )      
   ELSE
-    CALL  CCLOUD(YDMODEL%YRML_PHY_SLIN%YREPHLI,YDMODEL%YRML_PHY_EC%YRECLD,KIDIA,KFDIA,KLON,KLEV,IBASC,ITOPC,PAPRSF,PACPR,&
-     & PQ,PQSAT,PT,PVERVEL,PCCC,PHCC,PLCC,PMCC,PNEB,PTCC,PQICE,PQLI)
+    CALL  CCLOUD &
+     & ( YDMODEL%YRML_PHY_SLIN%YREPHLI,YDMODEL%YRML_PHY_EC%YRECLD, &
+     & KIDIA , KFDIA , KLON   , KLEV,&
+     & IBASC , ITOPC,&
+     & PAPRSF, PACPR,&
+     & PQ    , PQSAT , PT     , PVERVEL,&
+     & PCCC  , PHCC  , PLCC   , PMCC,&
+     & PNEB  , PTCC  , PQICE , PQLI   )  
   ENDIF
 
 

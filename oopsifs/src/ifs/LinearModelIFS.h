@@ -34,6 +34,7 @@ class LinearModelIFS : private boost::noncopyable,
   static const std::string classname() {return "ifs::LinearModelIFS";}
 
   LinearModelIFS(const GeometryIFS &, const eckit::Configuration &);
+  LinearModelIFS(const LinearModelIFS & );
   ~LinearModelIFS();
 
 /// Model trajectory computation
@@ -51,6 +52,9 @@ class LinearModelIFS : private boost::noncopyable,
 /// Other utilities
   const util::Duration & timeResolution() const {return tstep_;}
   const GeometryIFS & resolution() const {return resol_;}
+  const int & toFortran() const {return tlm_;}
+  void check_contents(const std::string &) const ;
+ 
   friend std::ostream & operator<< (std::ostream & os, const LinearModelIFS & tlm) {
     tlm.print(os); return os;
   }

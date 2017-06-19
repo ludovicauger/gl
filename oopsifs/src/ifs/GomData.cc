@@ -14,10 +14,19 @@ namespace ifs {
 // -----------------------------------------------------------------------------
 
 GomData::GomData(const ObsSpaceODB & odb, const VariablesIFS & var,
-                 const GeometryIFS & geom)
+                 const GeometryIFS & geom, const ModelIFS & mdl)
   : goms_(0), odb_(odb), var_(var)
 {
-  ifs_gom_create_f90(goms_, odb_.toFortran(), var_.toFortran(), geom.toFortran());
+  ifs_gom_create_f90(goms_, odb_.toFortran(), var_.toFortran(), geom.toFortran(), mdl.toFortran());
+}
+
+// -----------------------------------------------------------------------------
+
+GomData::GomData(const ObsSpaceODB & odb, const VariablesIFS & var,
+                 const GeometryIFS & geom, const LinearModelIFS & linmdl)
+  : goms_(0), odb_(odb), var_(var)
+{
+  ifs_gom_create_f90(goms_, odb_.toFortran(), var_.toFortran(), geom.toFortran(), linmdl.toFortran());
 }
 
 // -----------------------------------------------------------------------------

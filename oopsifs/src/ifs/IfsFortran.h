@@ -54,6 +54,8 @@ extern "C" {
   void ifs_propagate_f90(const int &, const int &, const util::DateTime * const *, int64_t &);
   void ifs_prop_traj_f90(const int &, const int &, const int &, const util::DateTime * const *, int64_t &);
 
+  void ifs_check_model_f90(const int &, const char *, const int &);
+
 // ---------------------------------------------------------------------------
 //  Linear Model
 // ---------------------------------------------------------------------------
@@ -71,7 +73,7 @@ extern "C" {
 // ---------------------------------------------------------------------------
 //  Fields
 // ---------------------------------------------------------------------------
-  void ifs_field_create_f90(int &, const F90geom * const *, const int &);
+  void ifs_field_create_f90(int &, const F90geom * const *, const int &, const int &);
   void ifs_field_delete_f90(int &);
   void ifs_field_set_model_f90(const int &, const int &);
 
@@ -140,7 +142,7 @@ extern "C" {
 // ---------------------------------------------------------------------------
 //  Local Values (GOM)
 // ---------------------------------------------------------------------------
-  void ifs_gom_create_f90(int &, const F90ODB * const *, const int &, const F90geom * const *);
+  void ifs_gom_create_f90(int &, const F90ODB * const *, const int &, const F90geom * const *, const int &);
   void ifs_gom_delete_f90(int &);
   void ifs_gom_zero_f90(const int &);
   void ifs_gom_dotprod_f90(const int &, const int &, double &);
@@ -162,7 +164,7 @@ extern "C" {
   void obs_oper_delete_f90(F90obop **);
   void allobs_equiv_f90(const F90obop * const *, const F90ODB * const *,
                         const int &, F90ovec * const *,
-                        const F90obias * const *);
+                        const F90obias * const *, const int &);
   void allobs_seterror_f90(F90ODB * const *, const F90obop * const *,
                            const eckit::Configuration * const *);
 
@@ -171,10 +173,10 @@ extern "C" {
   void ifs_obstraj_set_f90(const int &, const int &);
   void allobs_equiv_tl_f90(const F90obop * const *, const F90ODB * const *,
                            const int &, F90ovec * const *,
-                           const F90obias * const *, const int &);
+                           const F90obias * const *, const int &, const int &);
   void allobs_equiv_ad_f90(const F90obop * const *, const F90ODB * const *,
                            const int &, const F90ovec * const *,
-                           const F90obias * const *, const int &);
+                           const F90obias * const *, const int &, const int &);
 
 // ---------------------------------------------------------------------------
 //  Observation Vectors

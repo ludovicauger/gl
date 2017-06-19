@@ -18,6 +18,7 @@ namespace util {
 namespace ifs {
   class AllObs;
   class GomsIFS;
+  class LinearModelIFS;
   class ObsBias;
   class ObsBiasIncrement;
   class ObsVector;
@@ -36,8 +37,8 @@ class AllObsTLAD : private boost::noncopyable, private util::ObjectCounter<AllOb
 
 // Obs Operators
   void setTrajectory(const GomsIFS &, const ObsBias &);
-  void obsEquivTL(const GomsIFS &, ObsVector &, const ObsBiasIncrement &) const;
-  void obsEquivAD(GomsIFS &, const ObsVector &, ObsBiasIncrement &) const;
+  void obsEquivTL(const GomsIFS &, ObsVector &, const ObsBiasIncrement &, const LinearModelIFS &) const;
+  void obsEquivAD(GomsIFS &, const ObsVector &, ObsBiasIncrement &, const LinearModelIFS &) const;
 
 // Other
   boost::shared_ptr<const VariablesIFS> variables() const {return inputs_;}

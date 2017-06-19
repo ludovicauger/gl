@@ -89,6 +89,8 @@ if (naid > 0) then
     ipool_offset = 0
     CALL cread_iomap(khandle, trim(CLiomap_file), ifblk, &
                      ipool_offset, kret)
+  else
+    ifblk = 0
   endif
   CALL comm_iomap(khandle, 0, kret)
   kret = ifblk

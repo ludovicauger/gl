@@ -44,6 +44,7 @@ CHARACTER (LEN = 35) ::  CLINE
 
 IF (LHOOK) CALL DR_HOOK('FULLPOS_OOPS_MOD:FP_SETUP',0,ZHOOK_HANDLE)
 
+CLINE=' '
 !*    Initialize full post processing (scientif. and techn. options)
 WRITE(NULOUT,*) '------ Set up F-post processing options ',CLINE
 CALL SUFPC(YDGEOMETRY,YDMODEL%YRML_GCONF%YRRIP,YDMODEL%YRML_PHY_MF%YRPHY)

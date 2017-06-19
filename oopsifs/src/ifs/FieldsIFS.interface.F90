@@ -25,22 +25,32 @@ contains
 !> Interfaces to be called from C++ for Fortran handling of model fields
 ! ------------------------------------------------------------------------------
 
-subroutine ifs_field_create_c(c_self,c_geom,c_vars) bind(c,name='ifs_field_create_f90')
+subroutine ifs_field_create_c(c_self,c_geom,c_vars, c_model) bind(c,name='ifs_field_create_f90')
 use iso_c_binding
 use geometry_mod
 use vars_list_mod, only : vars_list
 use variables_mod
-use yomlun   , only : nulout
+use type_model   , only : model
+use model_list_mod
+use yomlun       , only : nulout
+use fckit_log_module, only : log
 implicit none
 integer(kind=c_int), intent(inout) :: c_self
 type(c_ptr), intent(in)    :: c_geom !< Geometry
 integer(kind=c_int), intent(in) :: c_vars !< List of variables
+integer(kind=c_int), intent(in) :: c_model !< Model
 
 type(fields) :: template
 type(fields_base) :: base_template
-type(geometry),  pointer :: geom
+type(geometry)  , pointer :: geom
 class(variables), pointer :: vars
+class(model)    , pointer :: model_obj
 class(*),pointer :: this=>null()
+!!
+integer, parameter :: max_string_length=200 ! Yuk!
+character(len=max_string_length) :: record
+
+!!
 
 call vars_list%get(c_vars, vars)
 if(associated(vars%fieldids)) then
@@ -53,13 +63,35 @@ call fields_list%get(c_self, this)
 
 call c_f_pointer(c_geom,geom)
 
+!! increment constructor can pass in -999 if it does not have a model
+if (c_model .ne. -999) then
+   call models_list%get(c_model,model_obj)
+   call log%info("          ")
+   write(record,*) 'ifs_field_create checking model after getting from list -- rtdt : ',c_model,model_obj%yrml_gconf%yrrip%rtdt
+   call log%info(trim(record))
+   write(record,*) 'ifs_field_create checking model after getting from list -- yrdyn%sidelp : ',model_obj%yrml_dyn%yrdyn%sidelp(1:3)
+   call log%info(trim(record))
+   call log%info("          ")
+   call log%info(trim(record))
+else
+   select type(this)
+   type is (fields)
+      call abor1('ifs_field_create_c : trying to construct a field(state) without passing in a model' )
+   end select
+endif 
+
 select type(self => this)
 type is (fields_base)
   call self%fields_create(geom, vars)
-  write(nulout,*) 'ifs_field_create_c base ',c_self
+  write(nulout,*) 'ifs_field_create_c base ',c_self,c_model
 type is (fields)
-  call fields_create(self, geom, vars)
-  write(nulout,*) 'ifs_field_create_c state ',c_self
+  call fields_create(self, geom, model_obj, vars)
+  write(nulout,*) 'ifs_field_create_c state ',c_self,c_model
+   call log%info("          ")
+   write(record,*) 'ifs_field_create checking model after fields_create -- rtdt : ',c_model,model_obj%yrml_gconf%yrrip%rtdt
+   call log%info(trim(record))
+   write(record,*) 'ifs_field_create checking model after fields_create -- yrdyn%sidelp : ',model_obj%yrml_dyn%yrdyn%sidelp(1:3)
+   call log%info(trim(record))
 class default
   call abor1(' ifs_field_create_c: unexpected type ')
 end select
@@ -72,18 +104,22 @@ subroutine ifs_field_set_model_c(c_self,c_model) bind(c,name='ifs_field_set_mode
 use iso_c_binding
 use yomlun    , only : nulout
 use type_model, only : model
+use model_list_mod
 implicit none
 integer(kind=c_int), intent(inout) :: c_self
-type(c_ptr), intent(in)    :: c_model !< this is a model, duh
+!!type(c_ptr), intent(in)    :: c_model !< this is a model, duh
+integer(kind=c_int), intent(in)   :: c_model !< this is an integer reference to a model in the model_linked_list
 
 type(fields) :: template
 type(fields_base) :: base_template
-type(model),  pointer :: model_ptr
+class(model),  pointer :: model_ptr
 class(*),pointer :: this=>null()
 
 call fields_list%get(c_self,this)
+call models_list%get(c_model,model_ptr)
 
-call c_f_pointer(c_model, model_ptr)
+!!call c_f_pointer(c_model, model_ptr)
+
 !! call a routine in the IFS fields_base mmodule rather than doing it inline here
 !!select type(self => this)
 !!type is (fields_base)
@@ -99,10 +135,10 @@ call c_f_pointer(c_model, model_ptr)
 
 select type(self => this)
 type is (fields_base)
-  write(nulout,*) 'ifs_field_set_model_c calling fields_set_model base '
+  write(nulout,*) 'ifs_field_set_model_c calling fields_set_model base ',c_self,c_model
   call  self%fields_set_model(model_ptr)
 type is (fields)
-  write(nulout,*) 'ifs_field_set_model_c calling fields_set_model state'
+  write(nulout,*) 'ifs_field_set_model_c calling fields_set_model state',c_self,c_model
   call fields_set_model(self, model_ptr)
 class default
   call abor1(' ifs_field_set_model_c: unexpected type ')
@@ -607,6 +643,7 @@ use fields_mod
 use fields_io_mod
 use datetime_mod
 use datetime_tmp_mod
+use fckit_log_module, only : log
 
 implicit none
 integer(kind=c_int), intent(in) :: c_fld  !< Fields
@@ -619,15 +656,20 @@ type(datetime) :: fdate
 type(datetime_tmp) :: dtime
 integer(kind=jpim) :: istep
 character(len=21) :: cldate
+integer, parameter :: max_string_length=200 ! Yuk!
+character(len=max_string_length) :: clnamelist
+character(len=max_string_length) :: record
 
+call log%info("Enter ifs_field_write_file_c")
 call fields_list%get(c_fld,this_fld)
 call c_f_datetime(c_dt, fdate)
 call datetime_to_ifs(fdate, dtime%ndate, dtime%nsecs)
 istep = cstep
+clnamelist = config_get_string(c_conf, len(clnamelist), "namelist");
 
 select type(fld => this_fld)
 type is (fields)
-  call write_fields(fld, dtime, istep)
+  call write_fields_fp(fld, dtime, istep,clnamelist)
 class default
   call abor1(' ifs_field_write_file_c: unexpected type ')
 end select
@@ -730,7 +772,7 @@ select type(fld => this_fld)
 type is (fields_base)
   call abor1('ifs_field_interp_tl_c: unexpected fields_base')
 type is (fields)
-  call FIELDS_GPNORM(fld,"field:interp tl in")
+  call fields_gpnorm(fld,"field:interp tl in")
   call fields_interp_tl(fld, locs, gom)
 class default
   call abor1('ifs_field_interp_tl_c: unexpected type')
@@ -772,7 +814,7 @@ type is (fields_base)
   call abor1('ifs_field_interp_ad_c: unexpected fields_base')
 type is (fields)
   call fields_interp_ad(fld, locs, gom)
-  call FIELDS_GPNORM(fld,"field_interp_ad out")
+  call fields_gpnorm(fld,"field_interp_ad out")
 class default
   call abor1('ifs_field_interp_ad_c: unexpected type')
 end select
@@ -794,24 +836,24 @@ type is (fields_base)
     call xo%fields_copy(xi)
 !    call xi%delete_fields()
   type is (fields)
-    WRITE(NULOUT,*) 'SWAP_TYPE - FIELD_BASE TO FIELD'
+    write(nulout,*) 'SWAP_TYPE - FIELD_BASE TO FIELD'
     call fields_create(xo,xi%geom,xi%state_model,xi%vars)
     call fields_zeros(xo)
     call xo%fields_copy(xi)
-    call FIELDS_GPNORM(xo,'IN SWAP_TYPE ')
+    call fields_gpnorm(xo,'IN SWAP_TYPE ')
   class default
     call abor1(' fields_swap: unexpected type 1')
   end select
 type is (fields) 
   select type (xo=>out_type)
   type is (fields_base)
-    WRITE(NULOUT,*) 'SWAP_TYPE - FIELD TO FIELD_BASE'
+    write(nulout,*) 'SWAP_TYPE - FIELD TO FIELD_BASE'
     call xo%fields_zeros()
     call xo%fields_add(xi)
-!    call FIELDS_DELETE(xi)
+!    call fields_delete(xi)
   type is (fields)
     call fields_copy(xo,xi)
-!    call FIELDS_DELETE(xi)
+!    call fields_delete(xi)
   class default
     call abor1(' fields_swap: unexpected type 2')
   end select

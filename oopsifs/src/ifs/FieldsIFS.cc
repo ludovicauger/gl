@@ -10,6 +10,7 @@
 #include "util/Logger.h"
 #include "ifs/IfsFortran.h"
 #include "ifs/GeometryIFS.h"
+#include "ifs/ModelIFS.h"
 #include "ifs/LocationsIFS.h"
 #include "ifs/VariablesIFS.h"
 #include "ifs/GomsIFS.h"
@@ -21,19 +22,46 @@ using oops::Log;
 // -----------------------------------------------------------------------------
 namespace ifs {
 // -----------------------------------------------------------------------------
-FieldsIFS::FieldsIFS(const GeometryIFS & geom, const VariablesIFS & vars)
-  : geom_(new GeometryIFS(geom)), vars_(new VariablesIFS(vars))
+  FieldsIFS::FieldsIFS(const GeometryIFS & geom, const VariablesIFS & vars, const ModelIFS & model)
+    : geom_(new GeometryIFS(geom)), vars_(new VariablesIFS(vars)) , model_(new ModelIFS(model) ),linmodel_()
 {
-  ifs_field_create_f90(flds_, geom_->toFortran(), vars_->toFortran());
+  //model_ = & model;
+  ifs_field_create_f90(flds_, geom_->toFortran(), vars_->toFortran(), model_->toFortran());
+}
+// -----------------------------------------------------------------------------
+  FieldsIFS::FieldsIFS(const GeometryIFS & geom, const VariablesIFS & vars, const LinearModelIFS & linmodel)
+    : geom_(new GeometryIFS(geom)), vars_(new VariablesIFS(vars)) , linmodel_(new LinearModelIFS(linmodel) ),model_()
+{
+  //model_ = & model;
+  ifs_field_create_f90(flds_, geom_->toFortran(), vars_->toFortran(), linmodel_->toFortran());
+}
+// -----------------------------------------------------------------------------
+  FieldsIFS::FieldsIFS(const GeometryIFS & geom, const VariablesIFS & vars)
+    : geom_(new GeometryIFS(geom)), vars_(new VariablesIFS(vars)), model_()
+{
+  //model_ = NULL;
+  // pass -999 as the model_.toFortran() for an increment
+  ifs_field_create_f90(flds_, geom_->toFortran(), vars_->toFortran(), -999);
 }
 // -----------------------------------------------------------------------------
 FieldsIFS::FieldsIFS(const FieldsIFS & other, const bool copyFields)
-  : geom_(other.geom_), vars_(other.vars_)
+  : geom_(other.geom_), vars_(other.vars_) //, model_(new ModelIFS(*other.model_))  //, model_(other.model_)
 {
-  ifs_field_create_f90(flds_, geom_->toFortran(), vars_->toFortran());
+  //model_ = other.model_;
+  if (other.model_) {
+    other.model_->check_contents("FieldIFS copy-cons after inherited new model, other.model_ : ");
+    model_.reset(new ModelIFS(*other.model_));
+    ifs_field_create_f90(flds_, geom_->toFortran(), vars_->toFortran(), model_->toFortran());
+    other.model_->check_contents("FieldIFS copy-cons after ifs_field_create, other.model_ : ");}
+  else {
+    ifs_field_create_f90(flds_, geom_->toFortran(), vars_->toFortran(),-999);
+  }
   if (copyFields)  {
     ifs_field_copy_f90(flds_, other.flds_);
+    //other.model_->check_contents("FieldIFS copy-cons after ifs_field_copy, other.model_ : ");
   }
+  //other.model_->check_contents("FieldIFS copy-cons after ifs_field_create_f90 , other.model_ : ");
+  Log::info() << "FieldsIFS copy-constructed" << std::endl;
 }
 // -----------------------------------------------------------------------------
 FieldsIFS::~FieldsIFS() {
@@ -111,7 +139,17 @@ void FieldsIFS::read(const eckit::Configuration & config,
   step = util::Duration(secs);
 }
 // -----------------------------------------------------------------------------
+//void FieldsIFS::setModel(const int mod ) const {
 void FieldsIFS::setModel(const ModelIFS & mod ) {
+  //  model_.reset( new ModelIFS(mod) );
+  model_.reset( new ModelIFS(mod) );
+  ifs_field_set_model_f90(flds_, mod.toFortran());
+}
+// -----------------------------------------------------------------------------
+//void FieldsIFS::setModel(const int mod ) const {
+void FieldsIFS::setModel(const LinearModelIFS & mod ) {
+  //  model_.reset( new ModelIFS(mod) );
+  linmodel_.reset( new LinearModelIFS(mod) );
   ifs_field_set_model_f90(flds_, mod.toFortran());
 }
 // -----------------------------------------------------------------------------

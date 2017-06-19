@@ -22,28 +22,32 @@ contains
 
 ! ------------------------------------------------------------------------------
 
-SUBROUTINE ifs_gom_create_c(c_self, c_odb, c_var, c_geom) BIND(C,NAME='ifs_gom_create_f90')
+SUBROUTINE ifs_gom_create_c(c_self, c_odb, c_var, c_geom, c_model) BIND(C,NAME='ifs_gom_create_f90')
 USE iso_c_binding
 use supergom_class
 use config_mod
 use geometry_mod
+use type_model, only : model
 use obs_space_mod
 use vars_list_mod, only : vars_list
 USE YOMDIMO, ONLY : NACTIM
 USE YOMLOCS, ONLY : TOBSLOCS,OBSLOCS_CREATE,OBSLOCS_DESTROY
 use variables_mod
+use model_list_mod
 
 implicit none
 integer(kind=c_int), intent(inout) :: c_self
 type(c_ptr), intent(in)    :: c_odb
 integer(kind=c_int), intent(in) :: c_var
 type(c_ptr), intent(in)    :: c_geom
+integer(kind=c_int), intent(in)    :: c_model
 
 class(class_supergom), pointer :: self
-type(OBS_SPACE), pointer :: odb
-class(variables), pointer :: var
-type(geometry), pointer  :: geom
-TYPE(TOBSLOCS) :: YOBSLOCS
+type(OBS_SPACE)      , pointer :: odb
+class(variables)     , pointer :: var
+type(geometry)       , pointer :: geom
+class(model)         , pointer :: model_obj
+TYPE(TOBSLOCS)                 :: YOBSLOCS
 logical :: lll
 
 call gom_list%add(c_self)
@@ -52,11 +56,12 @@ call gom_list%get(c_self, self)
 call c_f_pointer(c_odb, odb)
 call vars_list%get(c_var, var)
 call c_f_pointer(c_geom, geom)
+call models_list%get(c_model, model_obj)
 
 lll = is_linear(var)
 
 CALL OBSLOCS_CREATE(YOBSLOCS, geom, NACTIM, odb%NOBPROF, odb%NOBPROFG, odb%NOBTOT)
-call self%create(geom, yobslocs, lll)
+call self%create(geom, model_obj, yobslocs, lll)
 CALL OBSLOCS_DESTROY(YOBSLOCS)
 
 END SUBROUTINE ifs_gom_create_c

@@ -463,6 +463,7 @@ real(kind=jprb) :: zhook_handle
 
 if (lhook) call dr_hook('gom_plus_fill',0,zhook_handle)
 
+zrtfreezsice = 271.46_jprb
 !CP to check if "if..." is really required. Seems ok side MF in 43t2
 !if ((ydphy%lmphys .or. ydephy%lephys).and.&
 ! & (ydphy%lrayfm15 .or. .not. ydphy%lray))&

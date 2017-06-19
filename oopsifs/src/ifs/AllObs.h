@@ -23,6 +23,7 @@ namespace ifs {
   class ObsBias;
   class ObsSpaceODB;
   class VariablesIFS;
+  class ModelIFS;
 
 /// All observations for IFS
 
@@ -34,7 +35,7 @@ class AllObs : private boost::noncopyable, private util::ObjectCounter<AllObs> {
   ~AllObs();
 
 // Obs Operators
-  void obsEquiv(const GomsIFS &, ObsVector &, const ObsBias &) const;
+  void obsEquiv(const GomsIFS &, ObsVector &, const ObsBias &, const ModelIFS &) const;
 
 // Other
   void generateObsError(const eckit::Configuration &);

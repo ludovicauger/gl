@@ -23,7 +23,21 @@ LinearModelIFS::LinearModelIFS(const GeometryIFS & resol, const eckit::Configura
 {
   const eckit::Configuration * configc = &tlConf;
   ifs_setup_f90(tlm_, &configc, resol.toFortran());  // Same as NL model?
-  Log::trace() << "LinearModelIFS created" << std::endl;
+  Log::info() << "LinearModelIFS created" << std::endl;
+}
+// -----------------------------------------------------------------------------
+LinearModelIFS::LinearModelIFS(const LinearModelIFS & other)
+  : lrmodel_( other.lrmodel_ ), resol_(other.resol_) //geom_(other.geom_)
+{
+  Log::info() << "LinearModelIFS::LinearModelIFS copy-constructor" << std::endl;
+  tstep_ = other.tstep_;
+  //Log::info() << "LinearModelIFS: tstep is " << tstep_ << std::endl;
+
+  other.check_contents("LinearModelIFS contents of model before copying in copy-constructor : ");
+  tlm_ = other.tlm_;
+  other.check_contents("LinearModelIFS contents of model after copying in copy-constructor : ");
+ 
+  Log::info() << "LinearModelIFS copy-created, copied (pointing to) model no "<< tlm_ << std::endl;
 }
 // -----------------------------------------------------------------------------
 LinearModelIFS::~LinearModelIFS() {
@@ -31,7 +45,7 @@ LinearModelIFS::~LinearModelIFS() {
   for (trajIter jtra = traj_.begin(); jtra != traj_.end(); ++jtra) {
     ifs_wipe_traj_f90(jtra->second);
   }
-  Log::trace() << "LinearModelIFS destructed" << std::endl;
+  Log::info() << "LinearModelIFS destructed" << std::endl;
 }
 // -----------------------------------------------------------------------------
  void LinearModelIFS::setTrajectory(const StateIFS & xx, StateIFS & xlr, const ModelBias &) {
@@ -41,6 +55,9 @@ LinearModelIFS::~LinearModelIFS() {
 }
 // -----------------------------------------------------------------------------
 void LinearModelIFS::initializeTL(IncrementIFS & dx) const {
+  // dx increment is likely is not pointing to appropriate model
+  dx.getFields_nonconst().setModel(*this); // model_ is an int; we want to pass the modelIfs reference itself
+
   trajICst itra = traj_.find(dx.validTime());
   if (itra == traj_.end()) {
     Log::error() << "IFS Model Trajectory not available at time " << dx.validTime() << std::endl;
@@ -68,6 +85,9 @@ void LinearModelIFS::finalizeTL(IncrementIFS & dx) const {
 }
 // -----------------------------------------------------------------------------
 void LinearModelIFS::initializeAD(IncrementIFS & dx) const {
+  // dx increment is likely is not pointing to appropriate model
+  dx.getFields_nonconst().setModel(*this); // model_ is an int; we want to pass the modelIfs reference itself
+
   trajICst itra = traj_.find(dx.validTime());
   if (itra == traj_.end()) {
     Log::error() << "IFS Model Trajectory not available at time " << dx.validTime() << std::endl;
@@ -99,6 +119,15 @@ void LinearModelIFS::stepAD(IncrementIFS & dx, ModelBiasIncrement &) const {
 void LinearModelIFS::finalizeAD(IncrementIFS & dx) const {
   Log::debug() << "finalizeAD: IFS time " << dx.validTime() << std::endl;
   ifs_finalize_integration_tlm_f90(dx.toFortran());
+}
+// -----------------------------------------------------------------------------
+void LinearModelIFS::check_contents(const std::string & input) const {
+  if (tlm_ != -999 ) {
+    ifs_check_model_f90(tlm_, input.c_str(), input.size()+1);
+  }
+  else {
+    Log::info() << " LinearModelIFS::check_contents called on a non-setup model, not executing" << std::endl;
+  }
 }
 // -----------------------------------------------------------------------------
 void LinearModelIFS::print(std::ostream & os) const {

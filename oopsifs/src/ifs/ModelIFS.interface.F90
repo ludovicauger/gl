@@ -35,8 +35,8 @@ zdt = duration_seconds(dtstep)
 
 clnamelist = config_get_string(c_conf, len(clnamelist), "namelist");
 
-write(record,*)'ifs_setup: namelists will be read from ',trim(clnamelist)
-call log%info(record)
+write(record,*)'ifs_setup ',models_list%count,' : namelists will be read from ',trim(clnamelist)
+call log%info(trim(record))
 
 ! Create model
 ! for now we cheat and always return the same object
@@ -48,6 +48,8 @@ call log%info(record)
 !else
 !  c_self = 1
 !endif
+write(record,*)'ifs_setup return ',models_list%count,c_self
+call log%info(trim(record))
 
 end subroutine ifs_setup_c
 
@@ -69,6 +71,40 @@ call models_list%get(c_self, self)
 end subroutine ifs_delete_c
 
 ! ------------------------------------------------------------------------------
+subroutine ifs_check_model_c(c_self,c_str_arg, c_len) &
+    & bind(c,name='ifs_check_model_f90')
+use iso_c_binding
+use model_mod
+use model_list_mod
+use fckit_log_module, only : log
+use fckit_c_interop_module
+
+implicit none
+integer(kind=c_int), intent(inout) :: c_self
+integer(kind=c_int), intent(in) :: c_len
+character(kind=c_char, len=1), dimension(c_len), intent(in) :: c_str_arg
+
+class(model), pointer       :: self
+integer, parameter :: max_string_length=200 ! Yuk!
+character(len=max_string_length) :: record
+
+call log%info("          ")
+call log%info("          ")
+write(record,*) c_str_to_string(c_str_arg)
+call log%info(trim(record))
+
+call models_list%get(c_self, self)
+write(record,*) 'checking model contents rtdt : ',self%yrml_gconf%yrrip%rtdt
+call log%info(trim(record))
+write(record,*) 'checking model contents yrdyn%sidelp : ',self%yrml_dyn%yrdyn%sidelp(1:3)
+call log%info(trim(record))
+
+call log%info("          ")
+call log%info("          ")
+
+end subroutine ifs_check_model_c
+
+! ------------------------------------------------------------------------------
 
 subroutine ifs_prepare_integration_c(c_self, c_xx, c_time) &
     & bind(c,name='ifs_prepare_integration_f90')
@@ -80,11 +116,13 @@ use fields_list_mod
 use datetime_mod
 use datetime_tmp_mod
 use pm_linked_list_mod
+use fckit_log_module, only : log
 implicit none
 integer(kind=c_int), intent(in) :: c_self
 integer(kind=c_int), intent(in) :: c_xx
 type(c_ptr), intent(in)    :: c_time
-
+integer, parameter :: max_string_length=200 ! Yuk!
+character(len=max_string_length) ::  record
 class(model), pointer      :: self
 class(*),pointer :: this_xx=>null()
 type(datetime) :: ftime
@@ -95,7 +133,8 @@ call models_list%get(c_self, self)
 call fields_list%get(c_xx, this_xx)
 call c_f_datetime(c_time, ftime)
 call datetime_to_ifs(ftime, reftime%ndate, reftime%nsecs)
-
+write(record,*) 'ifs_prepare_integration_c ',c_self
+call log%info(trim(record))
 select type(xx => this_xx)
 type is (fields)
   call model_init(self, xx, reftime)
@@ -117,13 +156,15 @@ use fields_list_mod
 use datetime_mod
 use datetime_tmp_mod
 use pm_linked_list_mod
+use fckit_log_module, only : log
 
 implicit none
 integer(kind=c_int), intent(in) :: c_self
 integer(kind=c_int), intent(in) :: c_xx
 type(c_ptr), intent(in)    :: c_time
 integer(kind=c_int64_t), intent(inout) :: c_step
-
+integer, parameter :: max_string_length=200 ! Yuk!
+character(len=max_string_length) ::  record
 class(model), pointer      :: self
 class(*),pointer :: this_xx=>null()
 type(datetime) :: ftime
@@ -131,6 +172,10 @@ type(datetime_tmp) :: reftime
 integer(kind=jpim) :: istep
 character(len=21) :: cldate
 
+write(record,*) 'ifs_propagate_c ',c_self
+call log%info(trim(record),flush=.true.)
+write(20,*) 'ifs_propagate_c ',c_self
+call flush(20)
 call models_list%get(c_self, self)
 call fields_list%get(c_xx, this_xx)
 call c_f_datetime(c_time, ftime)
@@ -162,6 +207,7 @@ use datetime_mod
 use datetime_tmp_mod
 use trajectory_list_mod
 use pm_linked_list_mod
+use fckit_log_module, only : log
 implicit none
 integer(kind=c_int), intent(in) :: c_self
 integer(kind=c_int), intent(in) :: c_xx
@@ -176,7 +222,11 @@ type(datetime) :: ftime
 type(datetime_tmp) :: reftime
 integer(kind=jpim) :: istep
 character(len=21) :: cldate
+integer, parameter :: max_string_length=200 ! Yuk!
+character(len=max_string_length) ::  record
 
+write(record,*) 'ifs_prop_traj_c',c_self
+call log%info(trim(record),flush=.true.)
 call models_list%get(c_self, self)
 call fields_list%get(c_xx, this_xx)
 call c_f_datetime(c_time, ftime)

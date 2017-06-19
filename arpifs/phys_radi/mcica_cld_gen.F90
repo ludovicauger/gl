@@ -18,11 +18,11 @@ SUBROUTINE MCICA_CLD_GEN &
 ! --------------------------------------------------------------------   
 
 USE YOE_MCICA , ONLY : TEMCICA
-USE YOMRIP   , ONLY : TRIP
-USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCST   , ONLY : RG, RD
-USE YOMDYNCORE,ONLY : RPLRG
+USE YOMRIP    , ONLY : TRIP
+USE PARKIND1  , ONLY : JPIM, JPRB
+USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
+USE YOMCST    , ONLY : RG, RD
+USE YOMDYNCORE, ONLY : RPLRG
 
 IMPLICIT NONE
 
@@ -37,8 +37,8 @@ IMPLICIT NONE
 
 TYPE(TEMCICA)      ,INTENT(INOUT):: YDEMCICA
 TYPE(TRIP)         ,INTENT(INOUT):: YDRIP
-REAL(KIND=JPRB), PARAMETER ::&
- & M2KM = 1.0_JPRB/1000.0_JPRB,&! Convert meters to kilometers
+REAL(KIND=JPRB), PARAMETER :: &
+ & M2KM = 1.0_JPRB/1000.0_JPRB, & ! Convert meters to kilometers
  & CUT  = 0.001_JPRB              ! Cutoff for cloud amount    
 
 ! KNX_LOC, LDPPH, LDMAXRAN should be passed in somehow not defined as PARAMETERS
@@ -60,52 +60,52 @@ INTEGER(KIND=JPIM), INTENT(IN) :: KNX_LOC
 LOGICAL, INTENT(IN) :: LDPPH, LDMAXRAN
 
 
-REAL(KIND=JPRB), INTENT(IN) ::&
-  & PNUAGE(KLON,KLEV),&! Column cloud fraction
-  & PICEWCIN(KLON,KLEV),&! Column in-cloud ice water mixing ratio profile    (kg/kg)
-  & PSNOWCIN(KLON,KLEV),&! Column in-cloud snow water mixing ratio profile    (kg/kg)
-  & PLIQWCIN(KLON,KLEV),&! Column in-cloud liquid water mixing ratio profile (kg/kg)
-  & PGLAT(KLON),&! Latitude
+REAL(KIND=JPRB), INTENT(IN) :: &
+  & PNUAGE(KLON,KLEV),     & ! Column cloud fraction
+  & PICEWCIN(KLON,KLEV),   & ! Column in-cloud ice water mixing ratio profile    (kg/kg)
+  & PSNOWCIN(KLON,KLEV),   & ! Column in-cloud snow water mixing ratio profile    (kg/kg)
+  & PLIQWCIN(KLON,KLEV),   & ! Column in-cloud liquid water mixing ratio profile (kg/kg)
+  & PGLAT(KLON),          & ! Latitude
   & PGLON(KLON)             ! Longitude
 
-INTEGER(KIND=JPIM), INTENT(IN) ::&! Counter and array sizes
-  & KLON,&! Length of latitude band   
-  & KIDIA,&! Starting index for latitude
-  & KFDIA,&! Ending point for latitude
+INTEGER(KIND=JPIM), INTENT(IN) :: & ! Counter and array sizes
+  & KLON,                 & ! Length of latitude band   
+  & KIDIA,                & ! Starting index for latitude
+  & KFDIA,                & ! Ending point for latitude
   & KLEV                    ! Number of layers
 
-REAL(KIND=JPRB), INTENT(IN) ::&
-  & PRLC_CF(KLON,KLEV),&! Cloud fraction decorrelation length               (km)
-  & PRLC_CW(KLON,KLEV),&! Cloud condensate decorrelation length             (km)
-  & PSIGMA_QCW(KLON,KLEV),&! Normalized standard deviation of cloud condensate (unitless)      
-  & PT(KLON,KLEV),&! Column temperature at layer midpoint              (K)
+REAL(KIND=JPRB), INTENT(IN) :: &
+  & PRLC_CF(KLON,KLEV),     & ! Cloud fraction decorrelation length               (km)
+  & PRLC_CW(KLON,KLEV),     & ! Cloud condensate decorrelation length             (km)
+  & PSIGMA_QCW(KLON,KLEV),  & ! Normalized standard deviation of cloud condensate (unitless)      
+  & PT(KLON,KLEV),          & ! Column temperature at layer midpoint              (K)
   & PAP(KLON,KLEV)            ! FULL LEVEL PRESSURE                               (Pa)  
 
 ! OUTPUT DATA
 
 
-REAL(KIND=JPRB), INTENT(OUT) ::&! Subcolumns
-  & PICEWCIN_S(KLON,KLEV,KNX_LOC),&! Column ice water mixing ratio profile          (g/m^3)
-  & PSNOWCIN_S(KLON,KLEV,KNX_LOC),&! Column snow water mixing ratio profile          (g/m^3)
+REAL(KIND=JPRB), INTENT(OUT) :: & ! Subcolumns
+  & PICEWCIN_S(KLON,KLEV,KNX_LOC), & ! Column ice water mixing ratio profile          (g/m^3)
+  & PSNOWCIN_S(KLON,KLEV,KNX_LOC), & ! Column snow water mixing ratio profile          (g/m^3)
   & PLIQWCIN_S(KLON,KLEV,KNX_LOC)    ! Column liquid water mixing ratio profile       (g/m^3) 
 
-INTEGER(KIND=JPIM),INTENT(OUT) ::&
+INTEGER(KIND=JPIM),INTENT(OUT) :: &
   & KNCLDY(KLON)                 ! Number of cloudy subcolumns
 
 
 ! LOCAL DATA
 
 
-INTEGER(KIND=JPIM) ::&
-  & JL,&! Counter over GCM columns
-  & II,&! Counter over NX subcolumns
+INTEGER(KIND=JPIM) :: &
+  & JL,     & ! Counter over GCM columns
+  & II,     & ! Counter over NX subcolumns
   & JK        ! Counter over lay vertical layers
 
-REAL(KIND=JPRB) ::&
+REAL(KIND=JPRB) :: &
   & ZRHO      ! Density of air                                 (g/m^3)
 
-REAL(KIND=JPRB) ::&
-  & ZPLAY,&! Pressure ratio                                 
+REAL(KIND=JPRB) :: &
+  & ZPLAY,  & ! Pressure ratio                                 
   & ZROG      ! Dry air gas constant/gravity (RD/RG)
 
 REAL(KIND=JPRB) :: &
@@ -172,8 +172,12 @@ ENDDO ! JK
          
 ! Call cloud generator
 
-CALL MCICA_CLD_GENERATOR(YDEMCICA,YDRIP,ZM,PNUAGE,ZQC_PROF,ZQI_PROF,ZQS_PROF,PGLAT,PGLON,PRLC_CF,PRLC_CW,PSIGMA_QCW,KLON,KIDIA,&
-KFDIA,KLEV,KNX_LOC,LDPPH,LDMAXRAN,PICEWCIN_S,PSNOWCIN_S,PLIQWCIN_S,KNCLDY)
+CALL MCICA_CLD_GENERATOR &
+  &( YDEMCICA,YDRIP, ZM, PNUAGE, ZQC_PROF, ZQI_PROF, ZQS_PROF, PGLAT, PGLON, &
+  &  PRLC_CF, PRLC_CW, PSIGMA_QCW,   &
+  &  KLON, KIDIA, KFDIA, KLEV, KNX_LOC,  &
+  &  LDPPH, LDMAXRAN, &
+  &  PICEWCIN_S, PSNOWCIN_S, PLIQWCIN_S, KNCLDY)
 
 ! Note that all of the cloudy subcolumns in the arrays PICEWCIN_S, PSNOWCIN_S 
 ! and PLIQWCIN_S should be at the "front" of the arrays and the array 

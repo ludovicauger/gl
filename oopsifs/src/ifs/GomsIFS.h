@@ -18,6 +18,8 @@ namespace ifs {
   class GeometryIFS;
   class ObsSpaceODB;
   class VariablesIFS;
+  class ModelIFS;
+  class LinearModelIFS;
 
 /// GomsIFS class to handle local model values.
 
@@ -27,8 +29,14 @@ class GomsIFS : private boost::noncopyable, private util::ObjectCounter<GomsIFS>
 
   GomsIFS(const ObsSpaceODB & odb, const VariablesIFS & var,
           const util::DateTime &, const util::DateTime &,
-          const GeometryIFS & geom)
-    : gom_(new GomData(odb, var, geom))
+          const GeometryIFS & geom, const ModelIFS & model)
+    : gom_(new GomData(odb, var, geom, model))
+  {}
+
+  GomsIFS(const ObsSpaceODB & odb, const VariablesIFS & var,
+          const util::DateTime &, const util::DateTime &,
+          const GeometryIFS & geom, const LinearModelIFS & linmodel)
+    : gom_(new GomData(odb, var, geom, linmodel))
   {}
 
   ~GomsIFS() {}

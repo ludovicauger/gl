@@ -35,9 +35,11 @@ class StateIFS : private util::ObjectCounter<StateIFS> {
   static const std::string classname() {return "ifs::StateIFS";}
 
 /// Constructor, destructor
-  StateIFS(const GeometryIFS &, const VariablesIFS &, const util::DateTime &);
-  StateIFS(const GeometryIFS &, const eckit::Configuration &);
-  StateIFS(const GeometryIFS &, const StateIFS &);
+  StateIFS(const GeometryIFS &, const VariablesIFS &, const util::DateTime &, ModelIFS &);
+  //StateIFS(const GeometryIFS &, const eckit::Configuration &);  the original one
+  StateIFS(const GeometryIFS &, const eckit::Configuration &, const ModelIFS &);
+  //  StateIFS(const GeometryIFS &, const StateIFS &);
+  StateIFS(const GeometryIFS &, StateIFS &);  // removal of const, try to put back later
   StateIFS(const StateIFS &);
   virtual ~StateIFS();
   StateIFS & operator=(const StateIFS &);
@@ -66,10 +68,23 @@ class StateIFS : private util::ObjectCounter<StateIFS> {
 
 /// Access to data
   const FieldsIFS & getFields() const {return *fields_;}
+  FieldsIFS & getFields_nonconst() {return *fields_;}
   const int & toFortran() const {return fields_->toFortran();}
   boost::shared_ptr<const GeometryIFS> geometry() const {
     return fields_->geometry();
   }
+    
+  ModelIFS & model() {
+    return (fields_->model());
+  }
+  const ModelIFS & model() const {
+    return (fields_->model());
+  }
+  /*
+  boost::shared_ptr<ModelIFS> model() {
+    return fields_->model();
+  }
+  */
 
  private:
   void print(std::ostream &) const;

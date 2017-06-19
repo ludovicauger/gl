@@ -35,8 +35,8 @@ extern void sha256_compress(uint32_t state[8], const uint8_t block[64]);
 
 /* Full message hasher */
 
-void sha256_hash(const uint8_t *message, uint64_t len, uint32_t hash[8], 
-  uint8_t block[64], uint32_t *len_block, uint32_t action) {
+void sha256_hash(const uint8_t *message, int64_t len, uint32_t hash[8], 
+  uint8_t block[64], int64_t *len_block, uint32_t action) {
   
 /* Actions (enumeration interoperabiltiy with fortran is iffy, so just use numbers):
  *   0 - Complete message to be processed in one call
@@ -44,9 +44,9 @@ void sha256_hash(const uint8_t *message, uint64_t len, uint32_t hash[8],
  *   2 - Continue processing incomplete message
  *   3 - Complete processing 
  */
-  uint64_t istart;
-  uint64_t rem;
-  uint64_t i;
+  int64_t istart;
+  int64_t rem;
+  int64_t i;
 
   if (action <= 1) {
 

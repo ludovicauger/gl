@@ -22,6 +22,8 @@ namespace ifs {
 /*!
  *  IFS nonlinear model definition and configuration parameters.
  */
+
+
 /// IFS model definition.
 
 class ModelIFS: private boost::noncopyable, private util::ObjectCounter<ModelIFS> {
@@ -29,6 +31,7 @@ class ModelIFS: private boost::noncopyable, private util::ObjectCounter<ModelIFS
   static const std::string classname() {return "ifs::ModelIFS";}
 
   ModelIFS(const GeometryIFS &, const eckit::Configuration &);
+  ModelIFS(const ModelIFS & );
   ~ModelIFS();
 
 /// Model integration
@@ -40,6 +43,7 @@ class ModelIFS: private boost::noncopyable, private util::ObjectCounter<ModelIFS
 
 /// Other utilities
   const util::Duration & timeResolution() const {return tstep_;}
+  void check_contents(const std::string &) const ;
 
  const int & toFortran() const {return model_;}
  

@@ -10,6 +10,7 @@
 #include "ifs/ObsSpaceODB.h"
 #include "ifs/IfsFortran.h"
 #include "ifs/VariablesIFS.h"
+#include "ifs/LinearModelIFS.h"
 #include "util/Logger.h"
 
 using oops::Log;
@@ -40,24 +41,25 @@ AllObsTLAD::~AllObsTLAD() {
 // -----------------------------------------------------------------------------
 
 void AllObsTLAD::setTrajectory(const GomsIFS & gom, const ObsBias &) {
+  Log::trace() << "AllObsTLAD setTrajectory" << std::endl;
   gom5_.reset(new ObsTraj(gom));
 }
 
 // -----------------------------------------------------------------------------
 
 void AllObsTLAD::obsEquivTL(const GomsIFS & gom, ObsVector & ovec,
-                            const ObsBiasIncrement & obc) const {
+                            const ObsBiasIncrement & obc, const LinearModelIFS & model) const {
   ASSERT(f90oper_ != 0);
   allobs_equiv_tl_f90(&f90oper_, odb_.toFortran(), gom.toFortran(), ovec.toFortran(),
-                      obc.toFortran(), gom5_->toFortran());
+                      obc.toFortran(), gom5_->toFortran(), model.toFortran());
 }
 
 // -----------------------------------------------------------------------------
 
-void AllObsTLAD::obsEquivAD(GomsIFS & gom, const ObsVector & ovec, ObsBiasIncrement & obc) const {
+void AllObsTLAD::obsEquivAD(GomsIFS & gom, const ObsVector & ovec, ObsBiasIncrement & obc, const LinearModelIFS & model) const {
   ASSERT(f90oper_ != 0);
   allobs_equiv_ad_f90(&f90oper_, odb_.toFortran(), gom.toFortran(), ovec.toFortran(),
-                      obc.toFortran(), gom5_->toFortran());
+                      obc.toFortran(), gom5_->toFortran(), model.toFortran());
 }
 
 // -----------------------------------------------------------------------------

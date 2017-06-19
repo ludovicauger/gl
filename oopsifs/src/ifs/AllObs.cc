@@ -8,6 +8,7 @@
 #include "ifs/ObsSpaceODB.h"
 #include "ifs/IfsFortran.h"
 #include "ifs/VariablesIFS.h"
+#include "ifs/ModelIFS.h"
 #include "util/Logger.h"
 #include "util/DateTime.h"
 
@@ -40,10 +41,10 @@ AllObs::~AllObs() {
 // -----------------------------------------------------------------------------
 
 void AllObs::obsEquiv(const GomsIFS & gom, ObsVector & ovec,
-                      const ObsBias & obc) const {
+                      const ObsBias & obc, const ModelIFS & model) const {
   ASSERT(f90oper_ != 0);
   allobs_equiv_f90(&f90oper_, odb_.toFortran(), gom.toFortran(), ovec.toFortran(),
-                   obc.toFortran());
+                   obc.toFortran(), model.toFortran());
 }
 
 // -----------------------------------------------------------------------------

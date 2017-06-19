@@ -44,7 +44,11 @@ class VariablesIFS : private util::ObjectCounter<VariablesIFS> {
   }
 
  private:
-  void print(std::ostream &) const;
+  void print(std::ostream &) const{
+  // Changed to use logger, ignores os
+  Log::info() << "VariablesIFS keynumber: " << f90var_ << std::endl ;
+  //  os << *fields_;
+};
   int f90var_;
 };
 

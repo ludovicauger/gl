@@ -24,15 +24,23 @@ namespace ifs {
 /// Constructor, destructor
 // -----------------------------------------------------------------------------
 IncrementIFS::IncrementIFS(const GeometryIFS & resol, const VariablesIFS & vars,
-                           const util::DateTime & vt)
-  : vars_(vars), fields_(resol, vars_), reftime_(vt), time_(vt)
+                           const util::DateTime & vt, ModelIFS & model)
+  : vars_(vars), fields_(resol, vars_, model), reftime_(vt), time_(vt)
 {
   fields_.zero();
   Log::trace() << "IncrementIFS constructed." << std::endl;
 }
 // -----------------------------------------------------------------------------
-IncrementIFS::IncrementIFS(const GeometryIFS & resol, const IncrementIFS & other)
-  : vars_(other.vars_), fields_(resol, vars_),
+IncrementIFS::IncrementIFS(const GeometryIFS & resol, const VariablesIFS & vars,
+                           const util::DateTime & vt)
+  : vars_(vars), fields_(resol, vars_) , reftime_(vt), time_(vt)
+{
+  //fields_.zero();
+  Log::trace() << "IncrementIFS dummy constructed." << std::endl;
+}
+// -----------------------------------------------------------------------------
+IncrementIFS::IncrementIFS(const GeometryIFS & resol, IncrementIFS & other)
+  : vars_(other.vars_), fields_(resol, vars_, other.model()),
     reftime_(other.reftime_), time_(other.time_)
 {
   fields_.changeResolution(other.fields_);
