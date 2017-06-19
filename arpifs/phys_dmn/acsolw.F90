@@ -150,6 +150,7 @@ ZEPS=1.E-1_JPRB
 
 ! ** WFC , WWILT **
 
+!DEC$ IVDEP
 DO JLON=KIDIA,KFDIA
   IF ( PLSM(JLON) <= 0.5_JPRB ) THEN
     PWWILT(JLON) = 0.0_JPRB
@@ -169,6 +170,7 @@ IF ( .NOT. LDHMT ) THEN
 !          COMPUTING OTHER FIELDS
 !          ----------------------
   
+!DEC$ IVDEP
   DO JLON=KIDIA,KFDIA
   
 ! ** CAS DE LA BANQUISE EN MODE CLIMAT - SEA-ICE - (CLIMAT) **

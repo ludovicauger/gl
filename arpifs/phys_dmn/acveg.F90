@@ -179,6 +179,7 @@ ZEPS=1.E-5_JPRB
 !     I - CALCUL DE WLMX.
 !         ---------------
 
+!DEC$ IVDEP
 DO JLON=KIDIA,KFDIA
 
   ZLAI=MAX(ZEPS,PLAI(JLON))

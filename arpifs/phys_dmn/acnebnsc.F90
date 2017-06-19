@@ -372,6 +372,7 @@ DO JLEV=KLEV,KTDIA,-1
 ENDDO
 
 DO JLEV=KTDIA,KLEV
+!DEC$ IVDEP
   DO JLON=KIDIA,KFDIA
 
 !             cloudiness.       

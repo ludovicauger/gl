@@ -983,6 +983,7 @@ IF (NDDUST == 3 ) THEN ! case ECMWF formulation
  !   no wet skin cover, with some fraction of bare soil, with test on soil 
  !   moisture, and a flatish surface (st.dev.orog < 50) with total albedo < 52%
 
+!DEC$ IVDEP
   DO JL=KIDIA,KFDIA    
 !-- default values for non-land points
     LLPDUSTS(JL)=.FALSE.
@@ -1030,6 +1031,7 @@ IF (NDDUST == 3 ) THEN ! case ECMWF formulation
 
 !-- surface source of dust is assumed if LLPTDUSTS is true, and/or UVis albedo > 0.11
 !                                        10m wind > threshold = f(soil wetness, mean particle radius)
+!DEC$ IVDEP
     DO JL=KIDIA,KFDIA
       LLDUST(JL,:)=.FALSE.
       ZFLX_SDUST(JL,JAER,1:12)=0._JPRB
@@ -1131,6 +1133,7 @@ IF (NTYPAER(3) /= 0) THEN
           DO JK = KLEV-3, KLEV-2
                ZDELP = ZDELP + PDELP(JL,JK)
           ENDDO
+!DEC$ IVDEP
           DO JK = KLEV-3, KLEV-2
             PTENC(JL,JK,KAERO(INBAER+1)) = PTENC(JL,JK,KAERO(INBAER+1)) +&
               &  ZOMGF(JL) * RG * ROMPHIL *ZDIURN(JL) / ZDELP
@@ -1193,6 +1196,7 @@ IF (NTYPAER(4) /= 0) THEN
           DO JK = KLEV-3, KLEV-2
                ZDELP = ZDELP + PDELP(JL,JK)
           ENDDO
+!DEC$ IVDEP
           DO JK = KLEV-3, KLEV-2
             PTENC(JL,JK,KAERO(INBAER+1)) = PTENC(JL,JK,KAERO(INBAER+1)) +&
               &  ZBCGF(JL) * RG * RBCPHIL *ZDIURN(JL) / ZDELP

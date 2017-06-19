@@ -667,6 +667,7 @@ ENDIF
 !Computation of modified Ri - with moist AF influence
 IF (LLAFAD) THEN
   DO JLEV=KTDIA,KLEV-1
+!DEC$ IVDEP
     DO JLON=KIDIA,KFDIA
        ! Fh(Ri')=Fh(Ri)+(Fh(Ri*)-Fh(Ri))/(1+(beta-1)/XDAMP*G*(Fh(Ri*)-Fh(Ri)))
       ZFTTKE = ZFTTKE_D(JLON,JLEV)+(ZFTTKE_S(JLON,JLEV)-ZFTTKE_D(JLON,JLEV))&

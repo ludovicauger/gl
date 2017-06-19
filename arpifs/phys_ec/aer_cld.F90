@@ -231,6 +231,7 @@ IF (LAERLIQAUTOLSP.OR.LAERLIQCOLL) THEN
 !---------------------------------------------------------------------
   PCCN(KIDIA:KFDIA,1:KLEV)=32.0_JPRB
   DO JK=1,KLEV
+!DEC$ IVDEP
     DO JL=KIDIA,KFDIA
 
 !     PCCN = N in cm**-3
@@ -273,6 +274,7 @@ IF (LAERLIQAUTOLSP.OR.LAERLIQCOLL) THEN
   ISRCCN=2
 
   DO JK=1,KLEV
+!DEC$ IVDEP
     DO JL=KIDIA,KFDIA
       PLCRIT_AER(JL,JK)=1.333E6_JPRB*RPI*ZRHO_LIQ*PCCN(JL,JK)*ZRLIQ_CRIT**3.0_JPRB/ZRHO(JL,JK)
 
@@ -298,6 +300,7 @@ IF (LAERICESED.OR.LAERICEAUTO) THEN
 ! Turn aerosol mass into a Ice Number concentration for ice processes
 !---------------------------------------------------------------------
   DO JK=1,KLEV
+!DEC$ IVDEP
     DO JL=KIDIA,KFDIA
 
 !                       0.01_JPRB is "default" value from

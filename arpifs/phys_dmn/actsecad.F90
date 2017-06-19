@@ -503,6 +503,7 @@ DO JLEV=KTDIA,KLEV-1
 !*
 !          Effective calculations.
 
+!DEC$ IVDEP
   DO JLON=KIDIA,KFDIA
 
 !     Geometric computations, the multiplying factor ZPFD (potentially
@@ -1057,6 +1058,7 @@ ENDDO
 ! ZPCDN     : EXCHANGE COEF. AT SURFACE LEVEL IN NEUTRAL CONDITION.
 ! ZRS       : GASS CONSTANT FOR AIR AT THE SURFACE.
 
+!DEC$ IVDEP
 DO JLON=KIDIA,KFDIA
   ZCH=0.0_JPRB
   ZRZH=0.0_JPRB

@@ -381,6 +381,7 @@ IF (LAERLIQAUTOLSP.OR.LAERLIQCOLL) THEN
 ! From Menon et al JAS 2002
 !---------------------------------------------------------------------
   DO JK=1,KLEV
+!DEC$ IVDEP
     DO JL=KIDIA,KFDIA
 
 ! note - for the moment organic is combined with sulphate...
@@ -413,6 +414,7 @@ IF (LAERLIQAUTOLSP.OR.LAERLIQCOLL) THEN
 ! 1e6 since CCN in units of  N cm**-3
 ! r_crit=9.3 microns
   DO JK=1,KLEV
+!DEC$ IVDEP
     DO JL=KIDIA,KFDIA
       PLCRIT_AER(JL,JK)=1.333E6_JPRB*RPI*ZRHO_LIQ*PCCN(JL,JK)*ZRLIQ_CRIT**3.0_JPRB/ZRHO(JL,JK)
 !      PLCRIT_AER(JL,JK)=3.36e-6_JPRB*PCCN(JL,JK)/ZRHO(JL,JK)
@@ -437,6 +439,7 @@ IF (LAERICESED.OR.LAERICEAUTO) THEN
 ! Turn aerosol mass into a Ice Number concentration for ice processes
 !---------------------------------------------------------------------
   DO JK=1,KLEV
+!DEC$ IVDEP
     DO JL=KIDIA,KFDIA
 !                       0.01_JPRB is "default" value from
 ! Demott et al. Ice SS=55% or Meyers et al. 1992 JAS, ISS=25%

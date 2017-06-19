@@ -467,6 +467,7 @@ DO JLEV=KTDIAT,KTDIAN-1
   ZGLTZ=ZGLT
   ZGLMT2=ZGLTZ**2
 
+!DEC$ IVDEP
   DO JLON=KIDIA,KFDIA
 
 !         PROFIL DE LONGUEUR DE MELANGE CONSTANT
@@ -597,6 +598,7 @@ IF (.NOT. LECTREP) THEN
 !           LIMITE DE SURFACE (PECTCLS).
 !     ------------------------------------------------------------------
 
+!DEC$ IVDEP
    DO JLON=KIDIA,KFDIA
  
      ZMODU          = SQRT( PU(JLON,KLEV)**2+ PV(JLON,KLEV)**2 )
@@ -671,6 +673,7 @@ ENDDO
 ZGKUH(:,:)=1.E-14_JPRB
 ZGKTH(:,:)=1.E-14_JPRB
 DO JLEV=KTDIAN,KLEV-1
+!DEC$ IVDEP
   DO JLON=KIDIA,KFDIA
 
     ZDPHI    =ZGDZF(JLON,JLEV+1)
@@ -693,6 +696,7 @@ ENDDO ! JLEV
 !          PGKCLS=g*KUCLS ET DE LA LONGEUR DE MELANGE PLMECT (A KLEV).
 !     ------------------------------------------------------------------
 
+!DEC$ IVDEP
 DO JLON=KIDIA,KFDIA
   IF (LECTFL0) THEN
      PGKCLS(JLON) = 0._JPRB
@@ -721,6 +725,7 @@ ENDIF
 !     ------------------------------------------------------------------
 
 DO JLEV=KTDIAN,KLEV-1
+!DEC$ IVDEP
   DO JLON=KIDIA,KFDIA
     ZDPHI =PAPHIF(JLON,JLEV)-PAPHIF(JLON,JLEV+1)
     ZCIS  =MAX(ZEPS1,(PU(JLON,JLEV)-PU(JLON,JLEV+1))**2&
@@ -753,6 +758,7 @@ ENDDO ! JLEV
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
 DO JLEV=KTDIAN,KLEV-1
+!DEC$ IVDEP
   DO JLON=KIDIA,KFDIA
 
 !         - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -969,6 +975,7 @@ ENDDO
     ENDDO
   ENDDO ! JLEV=KLEV-1,KTDIAN,-1
 
+!DEC$ IVDEP
   DO JLON=KIDIA,KFDIA
     IF (ILEVBI(JLON) > 0) THEN
 
@@ -1100,6 +1107,7 @@ ENDDO
 !     ** START OF VERTICAL AND HORIZONTAL NESTED LOOPS  **
 !     - - - - - - - - - - - - - - - - - - - - - - - - - - -
 DO JLEV=KLEV,KTDIAN,-1
+!DEC$ IVDEP
   DO JLON=KIDIA,KFDIA
 
 !         - - - - - - - - - - - - - - - - - - - -
