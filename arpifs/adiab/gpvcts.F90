@@ -133,6 +133,7 @@ IFIM=3 ! index for meridian derivative
 ! * Computation of "Ts" and "rssavnabla Ts" at full levels:
 
 DO JLEV=1,KFLEV
+!DEC$ IVDEP
   DO JROF=KD,KF
     PVCTSF(JROF,JLEV,IFI )=VCTR*(PREHYDF(JROF,JLEV)/VCPR)**ZVCPOW
     PVCTSF(JROF,JLEV,IFIL)=ZVCPOW*PVCTSF(JROF,JLEV,IFI)*PRTGR(JROF,JLEV)*PREHYDSL(JROF)  

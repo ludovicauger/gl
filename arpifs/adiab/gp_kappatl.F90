@@ -135,6 +135,7 @@ IF (LSLHD_STATIC) THEN
 ELSE
 
   DO JLEV=1,KFLEV
+!DEC$ IVDEP
     DO JROF=KSTART,KPROF
 
       ! diagnose wind derivatives 

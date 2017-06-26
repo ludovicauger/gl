@@ -277,6 +277,7 @@ ENDDO
 !                 ---------------------------------------------------
 
 DO JK=1,KLEV
+!DEC$ IVDEP
   DO JL=KIDIA,KFDIA
     ZZRH5=ZRH5(JL,JK)-ZCC5(JL)*RCFCT
     ZQLAY5=RCLWMR       *ZCC5(JL)*RCFCT
@@ -346,6 +347,7 @@ ENDDO
 !*        4. COMPUTE CLOUD LIQUID PATH AND TOTAL CLOUDINESS
 !            ----------------------------------------------
 
+!DEC$ IVDEP
 DO JL=KIDIA,KFDIA
   LLTEST4(JL,1) = PCLC5(JL,1) < 0.0_JPRB
   LLTEST5(JL,1) = PCLC5(JL,1) > 1.0_JPRB
@@ -374,6 +376,7 @@ DO JL=KIDIA,KFDIA
 ENDDO
 
 DO JK=2,KLEV
+!DEC$ IVDEP
   DO JL=KIDIA,KFDIA
     LLTEST4(JL,JK) = PCLC5(JL,JK) < 0.0_JPRB
     LLTEST5(JL,JK) = PCLC5(JL,JK) > 1.0_JPRB
@@ -450,6 +453,7 @@ DO JL=KIDIA,KFDIA
 ENDDO
 
 DO JK=KLEV,2,-1
+!DEC$ IVDEP
   DO JL=KIDIA,KFDIA
 
     ZOEALFA = 0.0_JPRB
@@ -495,6 +499,7 @@ DO JK=KLEV,2,-1
   ENDDO
 ENDDO
 
+!DEC$ IVDEP
 DO JL=KIDIA,KFDIA
 
   ZOEALFA = 0.0_JPRB
@@ -583,6 +588,7 @@ ENDDO
 !                 ---------------------------------------------------
 
 DO JK=KLEV,1,-1
+!DEC$ IVDEP
   DO JL=KIDIA,KFDIA
 
     ZQLAY   = 0.0_JPRB

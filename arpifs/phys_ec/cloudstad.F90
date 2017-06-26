@@ -462,6 +462,7 @@ DO JK=KTDIA,KLEV
 
 ! Add convective component
 
+!DEC$ IVDEP
   DO JL=KIDIA,KFDIA
 
     ZGDP5(JL,JK) = RG/(PAPHP15(JL,JK+1)-PAPHP15(JL,JK))
@@ -528,6 +529,7 @@ DO JK=KTDIA,KLEV
 
 !    Diagnostic calculation of rain production
 
+!DEC$ IVDEP
   DO JL=KIDIA,KFDIA
     IF (PCLC5(JL,JK) > ZEPS2) THEN
       IF (LEVAPLS2 .OR. LDRAIN1D) THEN
@@ -963,6 +965,7 @@ DO JK=KLEV,KTDIA,-1
     ZDQDT(JL)=0.0_JPRB
   ENDDO
 
+!DEC$ IVDEP
   DO JL=KIDIA,KFDIA
     ZSN     = 0.0_JPRB
     ZRN     = 0.0_JPRB
@@ -1229,6 +1232,7 @@ DO JK=KLEV,KTDIA,-1
 
 ! Add convective component
 
+!DEC$ IVDEP
   DO JL=KIDIA,KFDIA
     IF (JK<KLEV) THEN
       LLO1=ZLUDE5(JL,JK)>=RLMIN.AND.PLU5(JL,JK+1)>=ZEPS2
@@ -1311,6 +1315,7 @@ DO JK=KLEV,KTDIA,-1
     PCLC (JL,JK) = 0.0_JPRB
   ENDDO
 
+!DEC$ IVDEP
   DO JL=KIDIA,KFDIA
     ZOEALFAW = 0.0_JPRB
     ZALFAW   = 0.0_JPRB

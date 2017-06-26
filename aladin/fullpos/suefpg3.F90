@@ -169,6 +169,7 @@ IF (CFPGRID(1)=='LALON') THEN
 ELSE
 ! test C+I for Boyd
 ! test C+I+E for Spline because E should have been virtually located inside the input model domain
+!DEC$ IVDEP
   DO JI=1, KGP
     ILAT=(JI-1)/NLON(1)+1
     ILON=JI-(ILAT-1)*NLON(1)

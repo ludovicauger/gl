@@ -144,6 +144,7 @@ ELSE
 
   DO JLEV=1,KFLEV
     ZC=0.5_JPRB*SLHDHOR*(YDVAB%VBH(JLEV)+YDVAB%VBH(JLEV-1))
+!DEC$ IVDEP
     DO JROF=KSTART,KPROF
 
       ! diagnose wind derivatives along pressure levels (quasi horizontal)

@@ -443,6 +443,7 @@ DO JK=1,KLEV
 ENDDO
 
 DO JK=1,KLEV
+!DEC$ IVDEP
   DO JL=KIDIA,KFDIA
 !... enthalpy flux due to precipitations
 

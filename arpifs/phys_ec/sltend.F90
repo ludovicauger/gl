@@ -320,6 +320,7 @@ DO JK=NCLDTOP,KLEV
 !J---Vectorised code end ----
 
   
+!DEC$ IVDEP
   DO JL=KIDIA,KFDIA
     !----------------------------
     ! supersaturation adjustments

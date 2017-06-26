@@ -279,6 +279,7 @@ DO JITER=NITMP,1,-1
   IF (JITER == 1) THEN
 
     DO JLEV=1,NFLEVG
+!DEC$ IVDEP
       DO JROF=KST,KPROF
 
         ZINDX=YDCSGEOM%RINDX(JROF)
@@ -337,6 +338,7 @@ DO JITER=NITMP,1,-1
   ELSE
 
     DO JLEV=1,NFLEVG
+!DEC$ IVDEP
       DO JROF=KST,KPROF
 
         ! * ZPU,ZPV are the coordinates of VM in the local repere

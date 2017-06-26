@@ -1268,6 +1268,7 @@ DO JK=NCLDTOP,KLEV
 
   IF (JK < KLEV .AND. JK>=NCLDTOP) THEN
 
+!DEC$ IVDEP
     DO JL=KIDIA,KFDIA
     
       PLUDE(JL,JK)=PLUDE(JL,JK)*ZDTGDP(JL)
@@ -2463,6 +2464,7 @@ DO JK=NCLDTOP,KLEV
   ! Rain -> Snow
   !----------------------------------------------------------------------
   
+!DEC$ IVDEP
   DO JL=KIDIA,KFDIA 
 
     ! If rain present

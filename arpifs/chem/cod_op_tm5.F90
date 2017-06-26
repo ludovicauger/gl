@@ -216,6 +216,7 @@ ENDIF ! preparation for IRADLP == 2
 
 DO JJ=1,KMXCOUNT
   DO JK=1,KLEV
+!DEC$ IVDEP
     DO JL=KIDIA,KFDIA
       IF ( PAP(JL,JK) >=0.001_JPRB ) THEN
         ZTEMP=1.0_JPRB/PAP(JL,JK)

@@ -193,6 +193,7 @@ ENDIF
 IF (LCHEM_DIA) THEN 
   DO JEXT=1,NCHEM
     IF (YCHEM(JEXT)%IGRIBSFC > 0 ) THEN
+!DEC$ IVDEP
        DO JL=KIDIA,KFDIA  
           PEXTRA(JL,JEXT,IEXTR_EM)= PEXTRA(JL,JEXT,IEXTR_EM) - PCFLX(JL,KCHEM(JEXT)) * TSPHY
        ENDDO
@@ -232,6 +233,7 @@ DO JEXT=1,NCHEM
         ENDDO
         IF (LCHEM_DIA) THEN 
         ! only approximate, or LCHEM_DDFLX_DIR, should be calculated using direct flux output from diffusion 
+!DEC$ IVDEP
           DO JL=KIDIA,KFDIA  
             ZDDF(JL) = MIN(ZDVMAX,ZSCALE(JL)*ZCHEMDV(JL)) * PCEN(JL,KLEV,KCHEM(JEXT)) * ZRHO (JL) 
             PEXTRA(JL,JEXT,IEXTR_DD) = PEXTRA(JL,JEXT,IEXTR_DD) -  ZDDF(JL) * TSPHY  

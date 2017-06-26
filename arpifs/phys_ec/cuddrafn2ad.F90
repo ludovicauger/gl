@@ -413,6 +413,7 @@ DO JK=3,KLEV
   IS2(JK)=IS
   IF(IS == 0) CYCLE
 
+!DEC$ IVDEP
   DO JL=KIDIA,KFDIA
     IF (LLO2(JL)) THEN
       ZDZ5=(PGEOH5(JL,JK-1)-PGEOH5(JL,JK))*ZRG
@@ -625,6 +626,7 @@ DO JK=KLEV,3,-1
      & ZPH,      PTD,      PQD,&
      & LLO2,    ICALL)  
 
+!DEC$ IVDEP
     DO JL=KIDIA,KFDIA
       IF (LLO22(JL,JK)) THEN
 

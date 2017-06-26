@@ -366,6 +366,7 @@ DO JK=KTDIA,KLEV
 
 ! Add convective component
 
+!DEC$ IVDEP
   DO JL=KIDIA,KFDIA
     ZGDP(JL)=RG/(PAPHP1(JL,JK+1)-PAPHP1(JL,JK))
     ZLUDE(JL,JK)=PLUDE(JL,JK)*PTSPHY*ZGDP(JL)
@@ -409,6 +410,7 @@ DO JK=KTDIA,KLEV
 
 !    Diagnostic calculation of rain production
 
+!DEC$ IVDEP
   DO JL=KIDIA,KFDIA
     IF (PCLC(JL,JK)>ZEPS2) THEN
       IF (LEVAPLS2 .OR. LDRAIN1D) THEN

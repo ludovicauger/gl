@@ -998,6 +998,7 @@ ENDDO
 !*       ------------------------------------------------------------
 
 DO JK=2,KLEV
+!DEC$ IVDEP
   DO JL=KIDIA,KFDIA
     ZDELP  = 0.0_JPRB
     ZDELPI = 0.0_JPRB

@@ -319,6 +319,7 @@ IF (LDCLDCOVER) THEN
 ! decreasing with decreasing height !
 
     ! Initialise arrays
+!DEC$ IVDEP
     DO JL=KIDIA,KFDIA
       PCLC(JL,1) = MIN(MAX(PA(JL,1),REPCLC),1.0_JPRB-REPCLC)
       PCT(JL)    = 1.0_JPRB-PCLC(JL,1)
@@ -329,6 +330,7 @@ IF (LDCLDCOVER) THEN
     ENDDO
 
     DO JK=2,KLEV
+!DEC$ IVDEP
       DO JL=KIDIA,KFDIA
         ZZETA = PAPHM1(JL,JK)/PAPHM1(JL,KLEV+1)
         LLL = ZZETA > RETAMB
@@ -593,6 +595,7 @@ ENDIF ! LDCLDCOVER
 ! or the equivalent only require the following security check code.
 
 DO JK=1,KLEV
+!DEC$ IVDEP
   DO JL=KIDIA,KFDIA
     PCLC(JL,JK)=MIN(MAX(PA(JL,JK),REPCLC),1.0_JPRB-REPCLC)
     IF(PCLC(JL,JK) > REPCLC) THEN

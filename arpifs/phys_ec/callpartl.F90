@@ -1870,6 +1870,7 @@ IF (LEGBRAD) THEN
   ENDIF
 
 ! Update precipitation accumulation (mm)
+!DEC$ IVDEP
   DO JL = KIDIA, KFDIA
     PACCPR5(JL) = PACCPR5(JL) + TSPHY * (&
               & Z_PFPLCL5 (JL,KLEV) + Z_PFPLSL5 (JL,KLEV)&
@@ -1927,6 +1928,7 @@ IF (LERAINGG) THEN
 ! Update precipitation accumulations (trajectory) ending at current time step (mm).
   DO IACC = 1, NACCTOT
     IF (KSTEP == NACCEND(IACC)) THEN
+!DEC$ IVDEP
       DO JL = KIDIA, KFDIA
         PACCPR35(JL,IACC) = PACCPR35(JL,IACC) + TSPHY * (&
                         & Z_PFPLCL5 (JL,KLEV) + Z_PFPLSL5 (JL,KLEV)&
@@ -1935,6 +1937,7 @@ IF (LERAINGG) THEN
     ENDIF
 ! Update all precipitation accumulations (perturbations) containing current time step (mm).
     IF (KSTEP >= NACCST(IACC) .AND. KSTEP <= NACCEND(IACC)) THEN
+!DEC$ IVDEP
       DO JL = KIDIA, KFDIA
         PACCPR3 (JL,IACC) = PACCPR3 (JL,IACC) + TSPHY * (&
                         & Z_PFPLCL (JL,KLEV) + Z_PFPLSL (JL,KLEV)&

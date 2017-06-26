@@ -192,6 +192,7 @@ ZRPP(:,:)  = 0.0_JPRB
 
 !*         Kappa function computation
 DO JLEV=1,KFLEV
+!DEC$ IVDEP
   DO JROF=KSTART,KPROF
     PKAPPA(JROF,JLEV)= PKAPPA(JROF,JLEV)&
      & /(ZKAPPA52(JROF,JLEV)+1.0_JPRB)**2._JPRB

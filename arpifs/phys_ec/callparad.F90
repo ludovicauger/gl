@@ -1936,6 +1936,7 @@ IF (LEGBRAD_ACTIVE) THEN
   ENDIF
 
 ! Update precipitation accumulation (mm)
+!DEC$ IVDEP
   DO JL = KIDIA, KFDIA
     PACCPR5(JL) = PACCPR5(JL) + TSPHY * (&
               & Z_PFPLCL5 (JL,KLEV) + Z_PFPLSL5 (JL,KLEV)&
