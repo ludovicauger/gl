@@ -120,11 +120,11 @@ if ( $ENV{SCHEDULER} eq 'ECFLOW' ) {
 
 # Number of processors, OpenMP threads and pools
 if ( $job eq 'Forecast' or $job eq 'Dfi' ) {
- $nprocx=4;
- $nprocy=4;
+ $nprocx=16;
+ $nprocy=18;
 } else {
- $nprocx=4;
- $nprocy=4;
+ $nprocx=12;
+ $nprocy=18;
 }
 
 if ( $ENV{IO_SERVER} eq "yes" ){
