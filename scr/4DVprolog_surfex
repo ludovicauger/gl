@@ -15,11 +15,14 @@ trap "Trapbody $WDIR ; exit 1" 0
 INFILE=$1
 OUTFILE=$2
 
+loop=1
+res=$( echo $ILRES | cut -d, -f$loop )
+
+
 # Link Ecoclimap cover files
-ln -sf $CLIMDIR/*.bin .
+ln -sf $BDCLIM/*.bin .
 
-
-ln -sf $CLIMDIR/../climate_2x/PGD.lfi .
+ln -sf $CLIMDIR/../climate_${res}x/PGD.lfi .
 ln -sf $BDCLIM/PGD.lfi PGD_host.lfi
 
 if [ "$SURFEX_OUTPUT_FORMAT" == fa ]; then
@@ -59,7 +62,7 @@ if [ "$SURFEX_OUTPUT_FORMAT" = lfi ] ; then
   mv SURFXINI.lfi  $WRK/${OUTFILE}
 else
   MM_MAIN=$(mandtg -month "$DTG")
-  ln -sf $CLIMDIR/../climate_2x/m$MM_MAIN m$MM_MAIN
+  ln -sf $CLIMDIR/../climate_${res}x/m$MM_MAIN m$MM_MAIN
   conv sfxlfi2fa SURFXINI.fa SURFXINI.lfi m"$MM_MAIN"
   mv SURFXINI.fa  "$WRK"/${OUTFILE}
 fi

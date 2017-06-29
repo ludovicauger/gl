@@ -39,6 +39,7 @@ function Find_FG {
     FGHH=${fgdtg:8:2}
     local adir=$( ArchDir $ARCHIVE_ROOT $FGYY $FGMM $FGDD $FGHH $ensmbr )
     [ "$TFLAG" = "min" ] && ll=$(( ll*3600 / TSTEP ))
+    
     local llll=$( perl -e "printf '%04d',$ll" )
     local file=$adir/ICMSH${CNMEXP}+$llll
     if [ $type = "sfx" ]; then
@@ -90,16 +91,14 @@ if [ $SIMULATION_TYPE = nwp ] && [ $ANAATMO = 3DVAR -o $ANAATMO = 4DVAR -o $ANAS
       if [ $? -eq 1 ]; then
 	  FG=$found_FG
       else
-	  echo "Could not find first guess '$not_found_FG' for 4D-Var!";
-	  exit 1
+       FG=$not_found_FG
       fi
       LLLDFI=$FCINT
       Find_FG $FGDTG $LLLDFI "md"      
       if [ $? -eq 1 ]; then
 	  FGDFI=$found_FG
       else
-	  echo "Could not find DFI first guess '$not_found_FG' for 4D-Var!";
-	  exit 1
+       FGDFI=$not_found_FG
       fi
    else
       ntries=1
@@ -185,6 +184,20 @@ if [ $SIMULATION_TYPE = nwp ] && [ $ANAATMO = 3DVAR -o $ANAATMO = 4DVAR -o $ANAS
    # Check the SURFEX FGS
    if [ $SURFACE = "surfex" ] ; then
 
+    if [ $ANAATMO = 4DVAR ] ; then
+     LL=$(( FCINT - 1 ))
+     Find_FG $FGDTG $LL "sfx"
+     fgs_found=$?
+     if [ $fgs_found -eq 1 ]; then
+      FGS=$found_FG
+      else
+       FGS=$not_found_FG
+      fi
+
+     
+     
+    else
+
       ntries=1
       [ "$RUNNING_MODE" = "operational" ] && ntries=$((24/FCINT))
       ll=$FCINT
@@ -202,6 +215,8 @@ if [ $SIMULATION_TYPE = nwp ] && [ $ANAATMO = 3DVAR -o $ANAATMO = 4DVAR -o $ANAS
 	      FGS=$found_FG
       fi
       done
+
+    fi
 
       if [ "$FIRST_FGS" -a $DTG -eq $DTGBEG ] ; then
          # Redefine FGS if given by user

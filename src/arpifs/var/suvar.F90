@@ -101,7 +101,7 @@ USE YOMVAR   , ONLY : JPNRFT   ,NREFTS   ,NANATS   ,NGRATS   ,&
  & LBACKGE, LBACKGECV, LFEMARSF, LFEMARSF_RAW, LFEMARSD, LFEMARSD_WRITERAW, &
  & LJBIMPACT, LJCIMPACT, &
  & LENDA, LMONITOR_OBSTATFC, LODB_UPD_END_TRAJ, &
- & LWRISB_VPROF, LTOY42, LSUSPQLIM, LSPINT, DATE_TIME_WINDOW_END
+ & LWRISB_VPROF, LTOY42, LSUSPQLIM, LSPINT, DATE_TIME_WINDOW_END, LCHRESINCR
 
 !     -------------------------------------------------------------------------
 
@@ -388,6 +388,7 @@ DATE_TIME_WINDOW_END=0 ! not DOCTOR compliant name, name must start by N
 LMONITOR_OBSTATFC=.FALSE.
 LENDA=.FALSE.
 LODB_UPD_END_TRAJ=.TRUE.
+LCHRESINCR = .FALSE.
 
 !      ----------------------------------------------------------------
 

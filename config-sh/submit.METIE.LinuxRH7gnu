@@ -12,8 +12,8 @@ sub get_job
    $TARGETNODE  = $SMSHOST;
    $host        = 0;
 
-   $nprocx=1;
-   $nprocy=2;
+   $nprocx=2;
+   $nprocy=4;
    if ( $ENV{IO_SERVER} eq "yes" ){
      $nproc_io=2;
    }else{
@@ -48,11 +48,18 @@ sub get_job
    );
 
    # Scalar jobs
-   @scalar_list = ('Climate','Prep_ini_surfex','Prepare_pgd_fa',
-                   'Prepare_pgd_lfi','Postpp','Bator');
+   @scalar_list = ('Climate','ClimateLowres',
+                   'Prep_ini_surfex','Prepare_pgd_fa','Prepare_pgd_lfi',
+                   'Postpp','Bator');
 
    # Parallel jobs
    @par_list    = ('Forecast','Canari','Screening','Minim');
+
+   @par_list = ('Dfi','Forecast',
+                'Screening','Minim','Canari','Festat','RunBgpert',
+                '4DVprolog','4DVtraj','4DVminim','4DVscreen',
+                'fph2l','fpl2h_fg','fpl2h_an');
+
 
    %job_list    = () ;
    &build_list() ;
@@ -66,12 +73,11 @@ sub get_job
    $job_list{'Canari'}{'ZNPROCX'} = 'export NPROCX=1' ;
    $job_list{'Canari'}{'ZNPROCY'} = 'export NPROCY='.$nproc ;
 
-   $job_list{'Screening'}{'ZNPROCX'} = 'export NPROCX=1' ;
-   $job_list{'Screening'}{'ZNPROCY'} = 'export NPROCY='.$nproc ;
-  
-   $job_list{'Minim'}{'ZNPROCX'} = 'export NPROCX=1' ;
-   $job_list{'Minim'}{'ZNPROCY'} = 'export NPROCY='.$nproc ;
-   
+   for $task ('Minim','Screening','4DVtraj','4DVscreen'){
+     $job_list{$task}{'ZNPROCX'} = 'export NPROCX=1' ;
+     $job_list{$task}{'ZNPROCY'} = 'export NPROCY='.$nproc ;
+   } 
+
    $job_list{'Forecast'}{'ZMPPEXEC'}  = 'export MPPEXEC="mpirun -np '.$nproc_fc.'"',
    $job_list{'Forecast'}{'ZNPROC_IO'} = 'export NPROC_IO='.$nproc_io;
 

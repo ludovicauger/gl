@@ -310,12 +310,20 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
                   edit ARGS @N@
                   
                   task 4DVminim
-                  task fpl2h_fg
+
+                  if ( $ENV{CH_RES_SPEC} eq 'yes' )
+                      task Blendhr
+                         trigger ( 4DVminim == complete )
+                      task 4DVtraj
+                         trigger ( Blendhr == complete )
+                  else      
+                   task fpl2h_fg
                      trigger ( 4DVminim == complete )
-                  task fpl2h_an
+                   task fpl2h_an
                      trigger ( 4DVminim == complete )
-                  task 4DVtraj
+                   task 4DVtraj
                      trigger ( fpl2h_an == complete and fpl2h_fg == complete )
+                  endif
                endfamily
       endloop
     elsif( &Env('ANAATMO','@EEE@') eq 'blending' )

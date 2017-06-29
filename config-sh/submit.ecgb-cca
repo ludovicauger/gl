@@ -120,11 +120,11 @@ if ( $ENV{SCHEDULER} eq 'ECFLOW' ) {
 
 # Number of processors, OpenMP threads and pools
 if ( $job eq 'Forecast' or $job eq 'Dfi' ) {
- $nprocx=16;
- $nprocy=18;
+ $nprocx=4;
+ $nprocy=4;
 } else {
- $nprocx=12;
- $nprocy=18;
+ $nprocx=4;
+ $nprocy=4;
 }
 
 if ( $ENV{IO_SERVER} eq "yes" ){
@@ -183,6 +183,7 @@ $par_job{'ZNPOOLS'}       = 'export NPOOLS='.$npools;
 $par_job{'ZMPPEXEC'}      = 'export MPPEXEC="aprun -n '.$nproc.'"' ;
 $par_job{'ZZOMP'}         = 'export OMP_NUM_THREADS=1' ;
 $par_job{'ZMPPGL'}        = 'export MPPGL="aprun -q -n 1"' ;
+$par_job{'ZMPPEXEC_CONV'} = 'export MPPGL="aprun -q -n 1"' ;
 $par_job{'ZHUGEPAGES'}    = 'export LOADHUGEPAGES="yes"' ;
 #
 # Build list of jobs 
@@ -301,6 +302,8 @@ $job_list{'4DVminim'}{'ZMPPEXEC'}      = 'export MPPEXEC="aprun -n '.$nproc4.'"'
 $job_list{'4DVminim'}{'ZMTM'}          = 'export MPI_TYPE_MAX=250000' ;
 $job_list{'4DVminim'}{'ZZOMP'}         = 'export OMP_NUM_THREADS=1' ;
 
+
+
 # Forecast/Dfi
 $job_list{'Dfi'}{'TASK_PER_NODE'} = $submit_type.'-l EC_tasks_per_node='.$taskspn ;
 $job_list{'Dfi'}{'TOTAL_TASKS'}   = $submit_type.'-l EC_total_tasks='.$nproc_fc ;
@@ -392,8 +395,10 @@ for $task ( 'Prepare_pgd_lfi','Prepare_pgd_fa',
   $job_list{$task}{'RESOURCES'} = $submit_type.'-l EC_memory_per_task=16000MB' ;
   $job_list{$task}{'ZDR_HOOK_NOT_MPI'} = 'export DR_HOOK_NOT_MPI=0' ;
 }
-$job_list{'Prepare_pgd_lfi'}{'ZZMODULE_LOAD'} = 'module load gdal/1.11.1 ';
-$job_list{'Prepare_pgd_fa'}{'ZZMODULE_LOAD'} = 'module load gdal/1.11.1 '; 
+
+for $task ('Prepare_pgd_lfi','Prepare_pgd_lfi_Lowres','Prepare_pgd_fa','Prepare_pgd_fa_Lowres') {
+ $job_list{$task}{'ZZMODULE_LOAD'} = 'module load gdal/1.11.1 ';
+}
 
 # Festat, the number of nproc required depends on your sample
 $nproc_festat=240;

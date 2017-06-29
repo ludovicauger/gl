@@ -26,6 +26,65 @@ LNLAT=${3?"Give NLAT in config_exp.h before running Climate"}
 LNSMAX=${4?"Give NSMAX in config_exp.h before running Climate"}
 LNMSMAX=${5?"Give NMSMAX in config_exp.h before running Climate"}
 
+echo "Climate: $LCLIMDIR, $LNLON, $LNLAT, $LNSMAX, $LNMSMAX"
+
+###############################################
+# Determine use of smoothing or not
+case $GRID_TYPE in
+     "LINEAR" )
+       LSPSMORO=.TRUE.
+       TRUNC=2
+   ;;
+     "QUADRATIC" )
+       LSPSMORO=.FALSE.
+       TRUNC=3
+   ;;
+     "CUBIC" )
+       LSPSMORO=.FALSE.
+       TRUNC=4
+   ;;
+     "CUSTOM" )
+       LSPSMORO=.FALSE.
+       TRUNC=2.4
+   ;;
+   *)
+     echo "Wrong grid type"$GRID_TYPE
+     exit 1
+   ;;
+esac
+
+# Redefining the spectral truncation and C+I zone
+# if not given by user
+if [ $LNMSMAX -eq 0 ] ; then
+  TMPVAR=`expr $LNLON - 2`
+  LNMSMAX=`perl -e "print int( $TMPVAR / $TRUNC )"`
+fi
+
+if [ $LNSMAX -eq 0 ] ; then
+  TMPVAR=`expr $LNLAT - 2`
+  LNSMAX=`perl -e "print int( $TMPVAR / $TRUNC )"`
+fi
+
+# C+I
+echo 'NNOEXTZX='$NNOEXTZX
+echo 'NNOEXTZY='$NNOEXTZY
+if [ $NNOEXTZX -ne 0 ]; then
+  NDLUXG=`expr $LNLON - $NNOEXTZX`
+else
+  NDLUXG=`expr $LNLON - $EZONE`
+fi
+if [ $NNOEXTZY -ne 0 ]; then
+  NDGUXG=`expr $LNLAT - $NNOEXTZY`
+else
+  NDGUXG=`expr $LNLAT - $EZONE`
+fi
+
+# Check rotated Mercator LLMRT flag
+LLMRT=${LLMRT-.FALSE.}
+###############################################
+
+
+
 ######################################
 # Set LCLIMDIR and E923_DATA_PATH
 ######################################
@@ -156,10 +215,10 @@ if [ "$MONTHS" = "" ] ; then
  
   # Check that the climate file is correct
 cat > fort.10 << EOF
-$NLON $NLAT
+$LNLON $LNLAT
 $LONC $LATC
 $LON0 $LAT0
-$NMSMAX $NSMAX
+$LNMSMAX $LNSMAX
 $EZONE $EZONE
 $GSIZE $GSIZE
 EOF
@@ -178,62 +237,6 @@ fi
 echo E923_DATA_PATH=$E923_DATA_PATH
 [ -s $E923_DATA_PATH ] || { echo "Could not find climate database directory" ; exit 1 ; }
 
-###############################################
-###############################################
-# Determine use of smoothing or not
-case $GRID_TYPE in
-     "LINEAR" )
-       LSPSMORO=.TRUE.
-       TRUNC=2
-   ;;
-     "QUADRATIC" )
-       LSPSMORO=.FALSE.
-       TRUNC=3
-   ;;
-     "CUBIC" )
-       LSPSMORO=.FALSE.
-       TRUNC=4
-   ;;
-     "CUSTOM" )
-       LSPSMORO=.FALSE.
-       TRUNC=2.4
-   ;;
-   *)
-     echo "Wrong grid type"$GRID_TYPE
-     exit 1
-   ;;
-esac
-
-# Redefining the spectral truncation and C+I zone
-# if not given by user
-if [ $LNMSMAX -eq 0 ] ; then
-  TMPVAR=`expr $LNLON - 2`
-  LNMSMAX=`perl -e "print int( $TMPVAR / $TRUNC )"`
-fi
-
-if [ $LNSMAX -eq 0 ] ; then
-  TMPVAR=`expr $LNLAT - 2`
-  LNSMAX=`perl -e "print int( $TMPVAR / $TRUNC )"`
-fi 
-
-
-# C+I
-echo 'NNOEXTZX='$NNOEXTZX
-echo 'NNOEXTZY='$NNOEXTZY
-if [ $NNOEXTZX -ne 0 ]; then
-  NDLUXG=`expr $LNLON - $NNOEXTZX`
-else
-  NDLUXG=`expr $LNLON - $EZONE`
-fi
-if [ $NNOEXTZY -ne 0 ]; then
-  NDGUXG=`expr $LNLAT - $NNOEXTZY`
-else
-  NDGUXG=`expr $LNLAT - $EZONE`
-fi
-
-# Check rotated Mercator LLMRT flag
-LLMRT=${LLMRT-.FALSE.}
-###############################################
 
 ###############################################
 

@@ -230,7 +230,16 @@ sed \
 #
 if [ "$SURFACE" = surfex ] ; then
   # Copy namelist
-  Get_namelist sfx_forecast $WRK/$WDIR/EXSEG1.nam
+  NAMELIST=$WRK/$WDIR/EXSEG1.nam
+  Get_namelist sfx_forecast $NAMELIST
+
+  sed -e "s/LPERTSURF=LPERTSURF/LPERTSURF=$LPERTSURF/" \
+      -e "s/LPERTFLUX=LPERTSURF/LPERTFLUX=$LPERTSURF/" \
+  $NAMELIST > EXSEG1.nam.tmp || \
+    { echo "Sorry, no namelist!" ; exit 1 ; }
+
+  mv EXSEG1.nam.tmp $NAMELIST
+
 
   # Copy the surfex file
   if [ "$SURFEX_OUTPUT_FORMAT" = lfi ] ; then
