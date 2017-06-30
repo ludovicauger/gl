@@ -52,6 +52,32 @@ sub Harmonie_configurations{
       'SURFEX_LSELECT'  => 'no',
     },
 
+    # AROME with 4D-VAR
+    'AROME_4DVAR' => {
+      'description' => 'Standard AROME settings with DA',
+      'DOMAIN'      => 'DKCOEXP',
+      'VLEV'        => '65',
+      'PHYSICS'     => 'arome',
+      'DYNAMICS'    => 'nh',
+      'SURFACE'     => 'surfex',
+      'DFI'         => 'none',
+      'LGRADSP'     => 'no',
+      'LUNBC'       => 'no',
+      'HARATU'      => 'no',
+      'ANAATMO'     => '4DVAR',
+      'ANASURF'     => 'CANARI_OI_MAIN',
+      'ANASURF_MODE' => 'after',
+      'HOST_MODEL'  => 'ifs',
+      'SURFEX_INPUT_FORMAT'  => 'fa',
+      'BDINT'       => '1',
+      'HH_LIST'      => '0-21:3',
+      'HWRITUPTIMES' => '"00-21:1,24-60:6"',
+      'BDSTRATEGY'  => 'simulate_operational',
+      'ENSMSEL'     => '',
+      'ENSINIPERT'  => '',
+      'SURFEX_LSELECT'  => '"no"',
+    },
+
    # AROME Structure function derivation
    'AROME_JB' => {
       'description' => 'Derive structure functions for AROME 3DVAR',

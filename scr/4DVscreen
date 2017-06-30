@@ -229,12 +229,21 @@ sed \
 # Setup SURFEX files if applicable
 #
 if [ "$SURFACE" = surfex ] ; then
+
+  NSTEP_DUMP_STATES="-1"
+
+  lpertsurf=.FALSE.
+  if [ "$PERTSURF" = 'model' ]; then
+      [ "$ENSMBR" != "$ENSCTL" -a $is_coldstart != "yes" ] && lpertsurf=.TRUE.
+  fi
+
   # Copy namelist
   NAMELIST=$WRK/$WDIR/EXSEG1.nam
   Get_namelist sfx_forecast $NAMELIST
 
-  sed -e "s/LPERTSURF=LPERTSURF/LPERTSURF=$LPERTSURF/" \
-      -e "s/LPERTFLUX=LPERTSURF/LPERTFLUX=$LPERTSURF/" \
+  sed -e "s/NSTEP_DUMP_STATE=NSTEP_DUMP_STATE/NSTEP_DUMP_STATE=$NSTEP_DUMP_STATES/" \
+      -e "s/LPERTSURF=LPERTSURF/LPERTSURF=$lpertsurf/" \
+      -e "s/LPERTFLUX=LPERTSURF/LPERTFLUX=$lpertsurf/" \
   $NAMELIST > EXSEG1.nam.tmp || \
     { echo "Sorry, no namelist!" ; exit 1 ; }
 

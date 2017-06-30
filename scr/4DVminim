@@ -212,6 +212,15 @@ sed \
     -e "s/DELTA=DELTA/DELTA=${DELTA}/g" \
     -e "s/LPERTRELAX=LPERTRELAX/LPERTRELAX=${LPERTRELAX}/g" \
     -e "s/NBGVECS=NBGVECS/NBGVECS=${NBGVECS}/g" \
+    -e "s/LCOMADH=.TRUE./LCOMADH=.FALSE./g" \
+    -e "s/LCOMADV=.TRUE./LCOMADV=.FALSE./g" \
+    -e "s/LCOMAD_W=.TRUE./LCOMAD_W=.FALSE./g" \
+    -e "s/LCOMAD_T=.TRUE./LCOMAD_T=.FALSE./g" \
+    -e "s/LCOMAD_SPD=.TRUE./LCOMAD_SPD=.FALSE./g" \
+    -e "s/LCOMAD_SVD=.TRUE./LCOMAD_SVD=.FALSE./g" \
+    -e "s/LCOMAD_SP=.TRUE./LCOMAD_SP=.FALSE./g" \
+    -e "s/LCOMAD_GFL=.TRUE./LCOMAD_GFL=.FALSE./g" \
+    -e "s/YQ_NL%LCOMAD=.TRUE./YQ_NL%LCOMAD=.FALSE./g" \
     $NAMELIST > fort.4 || \
     { echo "Sorry, no namelist!" ; exit 1 ; }
 
