@@ -56,7 +56,7 @@ export HARMONIE_CONFIG
 EXP=${EXP?"Give 'experiment' identifier EXP before running this script"}
 
 export SCHEDULER=${SCHEDULER-ECFLOW}
-export ECFLOWUI=${ECFLOWUI-ecflowview}
+export ECFLOWUI=${ECFLOWUI-ecflow_ui}
 
 export MAKEUP=${MAKEUP-yes}                    # Use makeup build?
 if [[ $HOST0 =~ ecgb ]] && [[ $SMSHOST =~ ecgb ]] ; then
@@ -69,7 +69,7 @@ if [[ $HOST0 =~ ecgb ]] && [[ $SMSHOST =~ ecgb ]] ; then
   module load verbose/true
   module load ecmwf/1.0
   module switch gnu/5.3.0
-  module load ecflow/4.1.0
+  module load ecflow/4.5.0
   module load subversion/1.8.9
   module load gdal/1.11.1
   module load netcdf4/4.4.1

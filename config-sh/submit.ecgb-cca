@@ -35,19 +35,6 @@ $submit_type ='#PBS ' ;
 
  $backg_host = $ENV{HOST1} ;
 
-%backg_cca_job= (
-'ZEMPTY'     => '',
-'SMSHOST'    => $ENV{HOST1},
-'SUBMIT'     => "$RSH $backg_host \"exec sh -c '$jobfile-q > $jobout 2>&1 &'\"",
-'KILL'       => "$RSH \${HOSTNAME-`uname -n`} $HM_LIB1/scr/KillPid \$\$",
-'HOST'       => '1',
-'CLIENT'     => "$HM_LIB1/msms/msms_client",
-) ;
-
-$backg_cca_job{'SUBMIT'} =~ s/hpc\///g ;
-$backg_cca_job{'ZPERM'} = "export PERM=$ENV{PERM}" ;
-$backg_cca_job{'ZPERM'} =~ s/(hpc|c2a)\///g ;
-
 #
 # Define the default serial cca batch job with keywords
 #
@@ -210,11 +197,9 @@ $par_job{'ZHUGEPAGES'}    = 'export LOADHUGEPAGES="yes"' ;
 @backg_ecgate_list  = ('InitRun','LogProgress','Create_exp',
                        'Wrapup','SaniDisk','obsmon_sync_stat');
 
-# Bacjground jobs on cca
-@backg_cca_list= ('Boundary_strategy','Prepare_cycle');
-
 # Serial batch jobs on cca
-@serial_cca_list = ('default','Soda_oi_main','Testbed_comp','Makeup_configure');
+@serial_cca_list = ('default','Soda_oi_main','Testbed_comp','Makeup_configure',
+                    'Boundary_strategy','Prepare_cycle','FirstGuess');
 
 @serial_cca_aprun_list = ('Listen','Listen4Makegrib',
                           'odb2ascii','Addsurf','gl_bd',
@@ -242,22 +227,10 @@ $par_job{'ZHUGEPAGES'}    = 'export LOADHUGEPAGES="yes"' ;
              'fph2l','fpl2h_fg','fpl2h_an');
 
 
-# First guess must be submitted if it is a single obs experiment
-if ( $ENV{SINGLEOBS} ) {
-  if ( $ENV{SINGLEOBS}  == "yes") {
-     @serial_cca_list = (@serial_cca_list,'FirstGuess') ;
-  } else {
-     @backg_cca_list = (@backg_cca_list,'FirstGuess') ;
-  } ;
-} else {
-  @backg_cca_list = (@backg_cca_list,'FirstGuess') ;
-};
-
-
 # Define and fill the job list.
 %job_list    = () ;
 &build_list(('backg_ecgate','serial_ecgate',
-             'backg_cca','serial_cca',
+             'serial_cca',
              'serial_cca_aprun','par',)) ;
 
 #
