@@ -8,39 +8,39 @@ if [ ! -s $ENV_SYSTEM ]; then
 fi
 . $ENV_SYSTEM
 
-## Start server and determine ECF_NODE and ECF_PORT
+## Start server and determine ECF_HOST and ECF_PORT
  
 usernumber=`id -u`
 username=`id -nu`
 
-## Default ECF_NODE and ECF_PORT
+## Default ECF_HOST and ECF_PORT
 
 export ECF_PORT=$((1500+usernumber))
-export ECF_NODE=$(hostname)
+export ECF_HOST=$(hostname)
 
 ## Checking if the server is running if not start it 
-ecflow_client --port $ECF_PORT --host $ECF_NODE --ping  || \
+ecflow_client --port $ECF_PORT --host $ECF_HOST --ping  || \
 { unset LL_CLA; ecflow_start.sh -d $JOBOUTDIR; }
  
 ## The default values are recovered from ecflow_start.sh 
-## ECF_NODE = ECF_HOST
+## ECF_HOST = ECF_HOST
 
 cd $HM_DATA 
-echo "ecflow_client --port "$ECF_PORT" --host "$ECF_NODE" --begin" $EXP
+echo "ecflow_client --port "$ECF_PORT" --host "$ECF_HOST" --begin" $EXP
 
 ## Delete suite before we launch it
  
-ecflow_client --port $ECF_PORT --host $ECF_NODE --delete=force yes /$EXP || true
+ecflow_client --port $ECF_PORT --host $ECF_HOST --delete=force yes /$EXP || true
 
 ## Load and play the suite
 
-ecflow_client --port $ECF_PORT --host $ECF_NODE --load=${PLAYFILE}.def
-ecflow_client --port $ECF_PORT --host $ECF_NODE --begin $EXP
+ecflow_client --port $ECF_PORT --host $ECF_HOST --load=${PLAYFILE}.def
+ecflow_client --port $ECF_PORT --host $ECF_HOST --begin $EXP
 
 ## Set up the server for the ecflow gui
  
 echo 'connect:true' > $HOME/.ecflowrc/$username.options 
-grep $username $HOME/.ecflowrc/servers || echo $username $ECF_NODE $ECF_PORT > $HOME/.ecflowrc/servers
+grep $username $HOME/.ecflowrc/servers || echo $username $ECF_HOST $ECF_PORT > $HOME/.ecflowrc/servers
 
 ## Start log server (should be externalized to Env_submit for ecgate-cca)
 
@@ -49,6 +49,6 @@ ssh $ECF_LOGHOST start_logserver -d $joboutdirh1 -m $JOBOUTDIR:$joboutdirh1 -l $
  
 ## Start the ecflow gui if not already running
 export DISPLAY
-ecflowui=${ECFLOWUI:-ecflowview}
+ecflowui=${ECFLOWUI:-ecflow_ui}
  
 ps -u $username | grep -q $ecflowui || $ecflowui
