@@ -32,6 +32,7 @@ SUBROUTINE SUFGLIM
 !      G. De Chiara (Nov 2011)  - Add OSCAT, backphased on 38t1_op by CP (under LECWMF key)
 !                     Tuning by namelist NAMTHLIM added
 !      C.Payan 2014-12 : base 40_op2, HSCAT and RSCAT added
+!      C.Payan 2017-07 : base 43t2, SSCAT added
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
@@ -40,10 +41,10 @@ USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMFGLIM , ONLY : RAVRWS   ,RDF060   ,RDF090   ,RDF120
 USE YOMRPLIM , ONLY : RH300    ,RH800    ,RH1700   ,RH2300   ,&
  & RH3700   ,RP500    ,RP700    ,RP850    ,RP1000  
-USE YOMTHLIM , ONLY : RSCAWLI  ,RSCAWLO ,RSCAWLH ,RSCAWLR ,RREDTSL  ,RSHIDIS  ,&
- & RSCAFAC  ,NSCATWVC ,NASCAWVC  ,NSCAMIN  ,&
+USE YOMTHLIM , ONLY : RSCAWLI  ,RSCAWLO ,RSCAWLH ,RSCAWLR ,RSCAWLS ,RREDTSL,&
+ & RSHIDIS  ,RSCAFAC  ,NSCATWVC ,NASCAWVC  ,NSCAMIN  ,&
  & RSCATDIS ,RASCADIS ,NNSCAWVC ,RNSCADIS ,NQSCAWVC ,RQSCADIS ,NOSCAWVC ,ROSCADIS ,&
- & NHSCAWVC ,RHSCADIS ,NRSCAWVC ,RRSCADIS 
+ & NHSCAWVC ,RHSCADIS ,NRSCAWVC ,RRSCADIS ,NSSCAWVC, RSSCADIS 
 
 !     ------------------------------------------------------------------
 
@@ -56,7 +57,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 ! Namelist
 !     ------------------------------------------------------------------
-NAMELIST /NAMTHLIM/ RSCAWLI ,RSCAWLO ,RSCAWLH ,RSCAWLR
+NAMELIST /NAMTHLIM/ RSCAWLI ,RSCAWLO ,RSCAWLH ,RSCAWLR ,RSCAWLS
 
 #include "posnam.intfb.h"
 
@@ -101,18 +102,32 @@ RH3700 =   3700._JPRB
 !*       3.       LIMITS FOR DATA THINNING
 !                 ------------------------
 
-!*          3.1   SPEED LIMIT FOR USE OF SCATT. WIND (IN M/S)
+!*          3.1  TEMP/SYNOP MASS DATA REDUNDANCY REJ. LIMIT (IN PA)
+
+RREDTSL = 5000._JPRB
+
+!*          3.2  SHIP/DRIBU DISTANCE LIMIT (IN M) (= ONE DEGREE AT EQ.)
+
+RSHIDIS = 111000._JPRB
+
+!     ------------------------------------------------------------------
+
+!*       4.       VARIOUS LIMITS FOR SCAT SURFACE WIND DATA
+!                 ------------------------
+
+!*          4.1   SPEED LIMIT FOR USE OF SCATT. WIND (IN M/S)
 
 RSCAWLI = 35._JPRB
 RSCAWLO = 25._JPRB !may also be changed by namelist (NAMTHLIM)
 RSCAWLH = 25._JPRB !may also be changed by namelist (NAMTHLIM)
 RSCAWLR = 25._JPRB !may also be changed by namelist (NAMTHLIM)
+RSCAWLS = 25._JPRB !may also be changed by namelist (NAMTHLIM)
 
-!*          3.2   SEA ICE CONCENTRATION LIMIT FOR USE OF SCATT. WIND
+!*          4.2   SEA ICE CONCENTRATION LIMIT FOR USE OF SCATT. WIND
 
 !now handled in blacklist
 
-!*          3.3   LIMIT FOR SCATT AVERAGE DISTANCE TO THE CONE
+!*          4.3   LIMIT FOR SCATT AVERAGE DISTANCE TO THE CONE
 
 RSCAFAC     = 1.5_JPRB
 
@@ -141,7 +156,7 @@ RSCATDIS(17) = 1.42_JPRB
 RSCATDIS(18) = 1.52_JPRB
 RSCATDIS(19) = 1.64_JPRB
 
-!*          3.4   LIMIT FOR ASCAT AVERAGE MLE
+!*          4.4   LIMIT FOR ASCAT AVERAGE MLE
 
 NASCAWVC    = 42
 ALLOCATE(RASCADIS(NASCAWVC))
@@ -164,7 +179,7 @@ RASCADIS(38)  = 2.90_JPRB
 RASCADIS(42)  = 3.00_JPRB
 
 
-!*          3.5   LIMIT FOR NSCAT AVERAGE MLE
+!*          4.5   LIMIT FOR NSCAT AVERAGE MLE
 
 NNSCAWVC    = 24
 ALLOCATE(RNSCADIS(NNSCAWVC))
@@ -172,7 +187,7 @@ WRITE(NULOUT,9990) 'RNSCADIS ',SIZE(RNSCADIS ),SHAPE(RNSCADIS )
 
 RNSCADIS(:)  = 50.0_JPRB
 
-!*          3.6   LIMIT FOR QSCAT AVERAGE MLE
+!*          4.6   LIMIT FOR QSCAT AVERAGE MLE
 
 NQSCAWVC    = 38
 ALLOCATE(RQSCADIS(NQSCAWVC))
@@ -180,7 +195,7 @@ WRITE(NULOUT,9990) 'RQSCMLE  ',SIZE(RQSCADIS ),SHAPE(RQSCADIS )
 
 RQSCADIS(:) = 50.0_JPRB
 
-!*          3.7   LIMIT FOR OCEANSAT-2 AVERAGE MLE
+!*          4.7   LIMIT FOR OCEANSAT-2 AVERAGE MLE
 
 NOSCAWVC    = 36
 ALLOCATE(ROSCADIS(NOSCAWVC))
@@ -188,7 +203,7 @@ WRITE(NULOUT,9990) 'RISCMLE  ',SIZE(ROSCADIS ),SHAPE(ROSCADIS )
 
 ROSCADIS(:) = 50.0_JPRB
 
-!*          3.8   LIMIT FOR HSCAT (HY-2A) AVERAGE MLE
+!*          4.8   LIMIT FOR HSCAT (HY-2A) AVERAGE MLE
 
 NHSCAWVC    = 38
 ALLOCATE(RHSCADIS(NHSCAWVC))
@@ -196,7 +211,7 @@ WRITE(NULOUT,9990) 'RHSCMLE  ',SIZE(RHSCADIS ),SHAPE(RHSCADIS )
 
 RHSCADIS(:) = 50.0_JPRB
 
-!*          3.9   LIMIT FOR RAPIDSCAT (ISS) AVERAGE MLE
+!*          4.9   LIMIT FOR RAPIDSCAT (ISS) AVERAGE MLE
 
 NRSCAWVC    = 21
 ALLOCATE(RRSCADIS(NRSCAWVC))
@@ -204,17 +219,17 @@ WRITE(NULOUT,9990) 'RRSCMLE  ',SIZE(RRSCADIS ),SHAPE(RRSCADIS )
 
 RRSCADIS(:) = 50.0_JPRB
 
-!*          3.10  TEMP/SYNOP MASS DATA REDUNDANCY REJ. LIMIT (IN PA)
+!*          4.10   LIMIT FOR OSCAT (SCATSAT-1) AVERAGE MLE
 
-RREDTSL = 5000._JPRB
+NSSCAWVC    = 38
+ALLOCATE(RSSCADIS(NSSCAWVC))
+WRITE(NULOUT,9990) 'RRSCMLE  ',SIZE(RSSCADIS ),SHAPE(RSSCADIS )
 
-!*          3.11  SHIP/DRIBU DISTANCE LIMIT (IN M) (= ONE DEGREE AT EQ.)
-
-RSHIDIS = 111000._JPRB
+RSSCADIS(:) = 50.0_JPRB
 
 !     ------------------------------------------------------------------
 
-!        4.       READ NAMELIST NAMTHLIM
+!        5.       READ NAMELIST NAMTHLIM
 !                 ----------------------
 WRITE(NULOUT,'('' READ NAMELIST NAMTHLIM'')')
 CALL FLUSH(NULOUT)
@@ -223,7 +238,8 @@ READ(NULNAM,NAMTHLIM)
 WRITE(NULOUT,'('' NAMELIST NAMTHLIM READ'')')
 CALL FLUSH(NULOUT)
 WRITE(NULOUT,&
- & '('' RSCAWLI ='',F6.2,'' RSCAWLO ='',F6.2,'' RSCAWLH ='',F6.2,'' RSCAWLR ='',F6.2)') RSCAWLI ,RSCAWLO ,RSCAWLH ,RSCAWLR
+ & '('' RSCAWLI ='',F6.2,'' RSCAWLO ='',F6.2,'' RSCAWLH ='',F6.2,'' RSCAWLR ='',F6.2,'' RSCAWLS ='',F6.2)')&
+ & RSCAWLI ,RSCAWLO ,RSCAWLH ,RSCAWLR ,RSCAWLS
 !     ------------------------------------------------------------------
 
 !        5.       RETURN
