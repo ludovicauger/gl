@@ -966,6 +966,11 @@ if ((sensor == 686) .and. (satid == 502) .and. (obstype ==  9) .and. (codetype =
   reportype = 9009
   satinst   =  sensor
 endif
+if ((sensor == 288) .and. (satid == 422 ) .and. (obstype == 9) .and. (codetype == 302)) then
+  groupid = 10
+  reportype = 9010
+  satinst = sensor
+endif
 
 ! AMSUB & MHS
 if ((sensor == 15) .and. (satid == 223) .and. (obstype ==  7) .and. (codetype == 210)) then 

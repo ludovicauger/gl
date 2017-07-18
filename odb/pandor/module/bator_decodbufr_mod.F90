@@ -74,7 +74,7 @@ MODULE BATOR_DECODBUFR_MOD
 !**************************************************************************************************
 
 USE PARKIND1, ONLY       : jpim , jprb, jpib
-USE PARERSCA, ONLY       : JPANT, JPACELL ,JPACELL_HR, JPOOCEANSAT2, JPHHY2A, JPRISS
+USE PARERSCA, ONLY       : JPANT, JPACELL ,JPACELL_HR, JPOOCEANSAT2, JPOSCATSAT1, JPHHY2A, JPRISS
 USE YOMHOOK , ONLY       : lhook, Dr_Hook
 USE YOMCOCTP, ONLY       : NSCATT ,NSCAT5 ,NSCATTSQ ,NSCAT5SQ ,NSCAT2 ,NSCAT2SQ ,NSCAT3 ,NSCAT3SQ &
                          &,NSCAT6 ,NSCAT6SQ ,NPILOT ,NDWLPCD
@@ -2179,7 +2179,7 @@ SUBROUTINE Kuscat(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     zent(kobs,NCILON) = vlon
     zent(kobs,NCIRLN) = ktdlst(1) ! bufr type code
     zentsup(kobs,1)   = -9        ! undefined value for sensor
-    if(isatid==JPOOCEANSAT2) zentsup(kobs,1) = 288 !OSCAT sensor
+    if(ANY(isatid==(/JPOOCEANSAT2,JPOSCATSAT1/))) zentsup(kobs,1) = 288 !OSCAT sensor
     if(isatid==JPHHY2A) zentsup(kobs,1) = 686 !HSCAT sensor
     if(isatid==JPRISS)  zentsup(kobs,1) = 314 !RSCAT sensor
     zentsup(kobs,2)   = values(j*kel+tconfig%iindice(021109))  ! cell quality flag
