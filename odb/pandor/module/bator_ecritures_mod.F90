@@ -3,7 +3,7 @@ MODULE BATOR_ECRITURES_MOD
 USE PARKIND1, ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK, ONLY  : LHOOK, DR_HOOK
 USE PARDIMO, ONLY  : JPNOTP
-USE PARERSCA, ONLY : JPOOCEANSAT2,JPHHY2A,JPRISS
+USE PARERSCA, ONLY : JPOOCEANSAT2,JPHHY2A,JPRISS,JPOSCATSAT1
 USE YOMCMA, ONLY   : NO1DVLV, NO1DVVA, NO1DVSLV, NO1DVLVS, NO1DVVAS, NO1DSLVS
 USE YOMCOCTP, ONLY : NGTHRB, NSATOB, NSATEM, NSYNOP, NRADAR, NPGPS, &
                    & NPILOT, NTEMP, NDRIBU, NSTB87, NSCATT, NSHSCD, NATSHS, NSSMI , NLIMB, &
@@ -341,6 +341,7 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
       IF (iotp /= NSATOB) CYCLE boucle_obs_satob
       iprod                                               = INT(ZDATALOC(jobs,3))
       iprodsec                                            = INT(ZDATALOC(jobs,9))
+      isensor                                             = INT(ZDATALOC(jobs,8))
       josat                                               = josat + 1
       ROBHDR(josat,MDBSBCMM)                              = NABSO  ! comp_method@satob
       ROBHDR(josat,MDBSBIUP)                              = NABSO  ! instdata@satob
@@ -360,6 +361,7 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
       ROBHDR(josat,MDB_SATID_AT_SAT)         = isat      ! satellite_identifier@sat
       ROBHDR(josat,MDB_GEN_CENTRE_AT_SAT)    = iprod     ! gen_centre@sat
       ROBHDR(josat,MDB_GEN_SUBCENTRE_AT_SAT) = iprodsec  ! gen_subcentre@sat
+      CALL map_mfids(igroupid, isat, iotp, icodmes, isensor, ireportype, isatinst)
       ROBHDR(josat,MDB_SATINST_AT_SAT)       = isatinst
       IF (iprodsec > 0_jpim) THEN                        ! datastream@sat
         ROBHDR(josat,MDB_DATASTREAM_AT_SAT) = 1_jpim
@@ -402,6 +404,7 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
       READ(CLSID(jobs),'(i8)') isat
       iprod    = INT(ZDATALOC(jobs,3))
       iprodsec = INT(ZDATALOC(jobs,9))
+      isensor  = INT(ZDATALOC(jobs,8))
       josat                                  = josat + 1
       ROBHDR(josat,MLNK_RADIANCE2RADIANCE_BODY(1))  = inlv
       inlv                                          = inlv + ZDATALOC(jobs,1)
@@ -411,6 +414,7 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
       ROBHDR(josat,MDB_SATID_AT_SAT)         = isat       ! satellite_identifier@sat
       ROBHDR(josat,MDB_GEN_CENTRE_AT_SAT)    = iprod      ! gen_centre@sat
       ROBHDR(josat,MDB_GEN_SUBCENTRE_AT_SAT) = iprodsec   ! gen_subcentre@sat
+      CALL map_mfids(igroupid, isat, iotp, icodmes, isensor, ireportype, isatinst)
       ROBHDR(josat,MDB_SATINST_AT_SAT)       = isatinst
       SELECT CASE (INT(ZDATALOC(jobs,8)))
       CASE DEFAULT
@@ -491,6 +495,7 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
       iotp    = INT(ZENT(jobs,NCIOTP))
       IF (iotp /= NSCATT) CYCLE boucle_obs_scatt
       READ(CLSID(jobs),'(i8)') isat
+      isensor = INT(ZDATALOC(jobs,8)) !CP required for map_mfids calling
       iprod    = INT(ZDATALOC(jobs,3))
       iprodsec = INT(ZDATALOC(jobs,9))
       josat    = josat + 1
@@ -509,6 +514,7 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
       ROBHDR(josat,MDBSCCNO)      = ZENTSUP(jobs,3)  ! mdbsccno - cellno@scatt
       ROBHDR(josat,MDBSCPFL)      = ZENTSUP(jobs,4)  ! mdbscpfl - prodflag@scatt (flag productION MAISON (RABSO|prebdm|screening))
       ROBHDR(josat,MDB_NRETR_AMB) = ZENTSUP(jobs,5)  ! mdb_nretr_amb - nretr_amb@scatt
+      CALL map_mfids(igroupid, isat, iotp, icodmes, isensor, ireportype, isatinst) !CP required for isatinst
       ROBHDR(josat,MDB_SATINST_AT_SAT) = isatinst
 
     ENDDO boucle_obs_scatt
@@ -1533,7 +1539,7 @@ SUBROUTINE bator_ecrerrstat(kpool)
         ROBODY(iwagon,MDBOER) = ECTERO(NSCATT,MSQBYCTP(icodmes),iovnm,1) !default obs error value
         IF (inumsat==JPHHY2A) ROBODY(iwagon,MDBOER) =  ECTERO(NSCATT,MSQBYCTP(icodmes),iovnm,2)
         IF (inumsat==JPRISS) ROBODY(iwagon,MDBOER) =  ECTERO(NSCATT,MSQBYCTP(icodmes),iovnm,3)
-        ! ASCAT and OSCAT cases: cellno dependency
+        ! ASCAT and KUSCAT cases: cellno dependency
         llscat_uvbycell=LSCAT_UVBYCELL(MSQBYCTP(icodmes)) 
         IF (llscat_uvbycell) icell=NINT(ZENTSUP(jobs,3))
         IF (llscat_uvbycell .AND. icodmes == NSCAT3) THEN
@@ -1555,6 +1561,10 @@ SUBROUTINE bator_ecrerrstat(kpool)
           ROBODY(iwagon,MDBOER) = ROBODY(iwagon,MDBOER) * &
             & ECTERR_RSCAT50_UVBYCELL(MIN(MAX(icell,LBOUND(ECTERR_RSCAT50_UVBYCELL,DIM=1)), &
                                         & UBOUND(ECTERR_RSCAT50_UVBYCELL,DIM=1)),iovnm)
+          IF (inumsat==JPOSCATSAT1) &
+          ROBODY(iwagon,MDBOER) = ROBODY(iwagon,MDBOER) * &
+            & ECTERR_SSCAT50_UVBYCELL(MIN(MAX(icell,LBOUND(ECTERR_SSCAT50_UVBYCELL,DIM=1)), &
+                                        & UBOUND(ECTERR_SSCAT50_UVBYCELL,DIM=1)),iovnm)
         ENDIF
         ROBODY(iwagon,MDBOER)=ANINT(ROBODY(iwagon,MDBOER)*PPSCAT_ECTERO_PRECIS)/PPSCAT_ECTERO_PRECIS
         ROBODY(iwagon,MDBFOE) = ROBODY(iwagon,MDBOER)
