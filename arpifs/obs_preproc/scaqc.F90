@@ -1,5 +1,4 @@
-SUBROUTINE SCAQC(YDEPHY,KLEN,CD_MODE)
-!SUBROUTINE SCAQC(YDEPHY,KLEN,CD_MODE) !CP ydephy nolonger used, to remove
+SUBROUTINE SCAQC(KLEN,CD_MODE)
 
 !**** SUBROUTINE SCAQC - GLOBAL SCATTEROMETER QUALITY CONTROL
 
@@ -70,21 +69,17 @@ USE YOMSCC   , ONLY : NTHINSCA ,NSCAT5_RQC ,NSCAWSOLMAX&
  & ,LOSCAT_OUTERSWATH_BLK ,LHSCAT_OUTERSWATH_BLK&
  & ,LRSCAT_OUTERSWATH_BLK ,LSSCAT_OUTERSWATH_BLK
 USE YOMVAR   , ONLY : LMONITOR_OBSTATFC
-USE YOEPHY   , ONLY : TEPHY
 USE MPL_MODULE
 USE LOCAL_TRAFOS
 USE VARNO_MODULE, ONLY : VARNO
 
 IMPLICIT NONE
 
-!#include "surf_inq.h" !CP nolonger used, to remove
-
 #include "abor1.intfb.h"
 #include "cmoctmap.intfb.h"
 #include "ngersta.intfb.h"
 
 !     DUMMY SCALARS
-!TYPE(TEPHY)       ,INTENT(INOUT) :: YDEPHY !CP to remove
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
 CHARACTER(LEN=*)  ,INTENT(IN)    :: CD_MODE 
 INTEGER(KIND=JPIM) :: J,JOBS,JBODY,IDBREV2
@@ -95,7 +90,6 @@ LOGICAL :: LLREJ,LL_TYPE(KLEN),LLQSCAT,LLOSCAT,LLHSCAT,LLRSCAT,LLSSCAT
 REAL(KIND=JPRB) :: ZAVD, ZDISTF, ZDIR(2) ,ZDIF,ZU,ZV
 INTEGER(KIND=JPIM), ALLOCATABLE :: IGLNUM(:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZGLDIS(:), ZLIMIT(:)
-!REAL(KIND=JPRB) :: ZRCIMIN,ZRTMELTSICE !CP nolonger used, to remove
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fcobs.func.h"
@@ -109,7 +103,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !           0.2   Initialize according to CD_MODE
 
 IF (LHOOK) CALL DR_HOOK('SCAQC',0,ZHOOK_HANDLE)
-!CALL SURF_INQ(YREPHY%YSURF,PRTMELTSICE=ZRTMELTSICE,PRCIMIN=ZRCIMIN) !CP nolonger used, to remove
 LLQSCAT=.FALSE.
 LLOSCAT=.FALSE.
 LLHSCAT=.FALSE.
@@ -266,11 +259,13 @@ OBS_LOOP1: DO JOBS = 1, KLEN
 ! 1 2 3 4 5 6 7 8 91011121314151617181920212223242526272829303132333435363738 <-- QuikSCAT
 ! x x x x                                                             x x x x
 ! 1 2 3 4 5 6 7 8 9101112131415161718192021222324252627282930313233343536     <-- Oceansat-2
-! x x x X                                                        X x x x
+! x x x x                                                        x x x x
 ! 1 2 3 4 5 6 7 8 91011121314151617181920212223242526272829303132333435363738 <-- HY-2A SCAT (HSCAT)
 ! x x x x                                                             x x x x
 ! 1 2 3 4 5 6 7 8 9101112131415161718192021                                   <-- RapidSCAT (RSCAT))
 ! x x                                  x x  
+! 1 2 3 4 5 6 7 8 91011121314151617181920212223242526272829303132333435363738 <-- ScatSat-1 (SSCAT)
+! x x x x                                                             x x x x
 
     IF( (LLQSCAT.AND.(ICELLN <= 4 .OR.  ICELLN >= 35)) .OR. &
       & (LOSCAT_OUTERSWATH_BLK.AND.LLOSCAT.AND. (ICELLN<= 4 .OR. ICELLN>= 33)) .OR. &

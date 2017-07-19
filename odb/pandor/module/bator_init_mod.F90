@@ -403,8 +403,8 @@ SUBROUTINE bator_initloc
   !ECTERO(NSCATT,NSCAT6SQ,125,4) = TBD by namelist, depending on the application !u
   !ECTERO(NSCATT,NSCAT6SQ,124,4) = idem !v
   !ratio(error(u)) = f(cellno), cellno=1,38,1
-  ECTERR_SSCAT50_UVBYCELL(:,125) = 1.00_JPRB !default values:
-  ECTERR_SSCAT50_UVBYCELL(:,124) = 1.00_JPRB !  no cross-track modulation
+  ECTERR_SSCAT50_UVBYCELL(:,125) = 1.00_JPRD !default values:
+  ECTERR_SSCAT50_UVBYCELL(:,124) = 1.00_JPRD !  no cross-track modulation
 ! RADAR : 
   ECTERO(NRADAR,1,192,:) = 1.5_JPRD
   ECTERO(NRADAR,1,195,:) = 1.5_JPRD
