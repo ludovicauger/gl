@@ -31,23 +31,23 @@
 !        CHRISTOPHE PAYAN    MF          /04/2010
 !            36t2 NICE_SEAMASK no longer used
 !        C. PAYAN MF                     /10/2012
-!            LOSCAT_OUTERSWATH_BLK added
+!            LOSCAT_OUTERSWATH_REJ added
 !        P Chambon LF Meunier MF       24/04/2014 
 !            BC_QCSAPHIR: add fixed bias correction coefficient for SAPHIR quality control    
 !        C. PAYAN MF                   11/12/2014
 !            LHSCATAZI  : T perform QC on azimuth diversity for HY-2A scat
 !            LRSCATAZI  : T perform QC on azimuth diversity for RapidSCAT
-!            LHSCAT_OUTERSWATH_BLK, LRSCAT_OUTERSWATH_BLK added
+!            LHSCAT_OUTERSWATH_REJ, LRSCAT_OUTERSWATH_REJ added
 !        G De Chiara                     01/02/2015
-!            LHSCAT_OUTERSWATH_BLK added
-!            LRSCAT_OUTERSWATH_BLK added
+!            LHSCAT_OUTERSWATH_REJ added
+!            LRSCAT_OUTERSWATH_REJ added
 !        P Chambon LF Meunier MF       24/04/2014 
 !            BC_QCSAPHIR: add fixed bias correction coefficient for SAPHIR quality control    
 !        BRUCE INGLEBY       ECMWF     25/04/2014
 !            BTEM/SURF thinning variables added
 !        C. PAYAN MF                   11/07/2017
 !            LSSCATAZI  : T perform QC on azimuth diversity for ScatSat-1 scat
-!            LSSCAT_OUTERSWATH_BLK added
+!            LSSCAT_OUTERSWATH_REJ added
 
 
 NAMELIST/NAMSCC/&
@@ -61,8 +61,8 @@ NAMELIST/NAMSCC/&
 &RDUPD_SURF,  RDUPD_BTEM,  RDUPT_BTEM, NBTEMDUP, RFACV_BTEM, &
 &RMIND_SCATT_ERS, RFIND_SCATT_ERS, NTHINSCA, NSCAT5_RQC, NSCAWSOLMAX,&
 &LQSCATAZI, LOSCATAZI, LHSCATAZI, LRSCATAZI, LSSCATAZI,&
-&LOSCAT_OUTERSWATH_BLK, LHSCAT_OUTERSWATH_BLK,&
-&LRSCAT_OUTERSWATH_BLK, LSSCAT_OUTERSWATH_BLK,&
+&LOSCAT_OUTERSWATH_REJ, LHSCAT_OUTERSWATH_REJ,&
+&LRSCAT_OUTERSWATH_REJ, LSSCAT_OUTERSWATH_REJ,&
 &LPERTURB, NAENSEMBLE, NAEMEMBER, LPERT_SATOB_CORR,&
 &RAIREPTHIN, RAIREPPCENTTHIN,&
 &RAIREPTOPPRES,NSATAM_THINPRODLST,NSATAM_CHOSENQIBYPROD,&
