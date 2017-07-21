@@ -65,7 +65,7 @@ WRITE(NULOUT,*) "====>> DOPPLSIM"
 ZRAE=4._JPRB/3._JPRB*RA    ! Earth's effective radius
 ILEVTOP=17
 ZDOPW(:,:)=0._JPRB
-PXPP(:,:)=RMDI
+!PXPP(:,:)=RMDI
 ZTHETA(:)=RPI/2._JPRB
 
 !      ------------------------------------------------------------------------
@@ -156,7 +156,8 @@ DO JLEN=1,KLEN ! loop over model columns of observations
 !* Final radial wind
             PXPP(JLEN,JCOUNT)= - ZTEMP1/ZTEMP2
 !            WRITE(NULOUT,*) "Vr_1:",PXPP(JLEN,JCOUNT)
-         ELSE
+         ENDIF
+         IF (IMIN > IMAX) THEN
             WRITE(NULOUT,*)"!!!! PB Calcul IMIN IMAX !!!!!!!!!!!!!!"
             WRITE(NULOUT,*)"IMIN=",IMIN, "IMAX=",IMAX
             WRITE(NULOUT,*)"JLEN:",JLEN,"JCOUNT:",JCOUNT,"ZTEMP1=",ZTEMP1, "ZTEMP2=",ZTEMP2

@@ -74,7 +74,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suejbcor.intfb.h"
 #include "suejbdat96.intfb.h"
 #include "suejbstd.intfb.h"
-!#include "suejbtest.intfb.h"
+!include "suejbtest.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -156,7 +156,7 @@ WRITE(NULOUT,*) ' '
 !        4. Debugging
 !     Test the correctness of Jb code (activate by hand)
 
-CALL ABOR1('SUEJBCOV : Test the correctness of Jb code disabled. Do we really need it ? REK')
+!CALL ABOR1('SUEJBCOV : Test the correctness of Jb code disabled. Do we really need it ? REK')
 !IF (YD_JB_STRUCT%CONFIG%LJBTEST) CALL SUEJBTEST(YDGEOMETRY,YDMTRAJ,YDFIELDS%YRGFL,YDFIELDS%YRGMV,&
 !    & YD_JB_STRUCT%CONFIG%NJBVERB,YDVARBC)
 

@@ -99,7 +99,6 @@ IOBTYP = MOD(OBSET(ITID)%MTYPOB(KSET),100)
 !*          1.1   INFORM
 
 IF(LSCDPR) WRITE(NULOUT,'(''   PRELIMINARY CHECK OF OBS TYPE:'',I10)') IOBTYP
-           WRITE(NULOUT,'('' SALEH  PRELIMINARY CHECK OF OBS TYPE:'',I10)') IOBTYP
 
 !*
 !     ------------------------------------------------------------------

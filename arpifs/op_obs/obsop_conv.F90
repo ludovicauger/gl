@@ -301,6 +301,9 @@ DO JVNM=1,NVNUMAX
   IF(IMXCOUNT == 0) CYCLE
 
   IF(JVNM==VARNO%V .OR. JVNM==VARNO%V10M) CYCLE
+!F.S add the following line because otherwise we erase the work done by obsop_radar
+!in hop.F90 (RMDI is put into PHOFX)
+  IF(JVNM==VARNO%DOPP .OR. JVNM==VARNO%REFL) CYCLE
   IF (.NOT.LLDIRECT .AND. JVNM==VARNO%SCATV) CYCLE
 
   LL_WIND = JVNM==VARNO%U   .OR. JVNM==VARNO%U10M .OR. JVNM==VARNO%SCATU
@@ -420,7 +423,6 @@ DO JVNM=1,NVNUMAX
     & JVNM==VARNO%SATCL ) THEN
 
     IF (.NOT.(LLDIRECT.AND.LLAPACH)) THEN
-
       CALL PPNEW(YDGP5,ZVPOBS,ICOUNT,ZXPP,CDPAR=CLV,YDGP_TL=YDGP_TL,YDGP_AD=YDGP_AD)
       IF(LL_LAYER) CALL PPNEW(YDGP5,ZVPOBS_L,ICOUNT,ZXPP(:,:,2:2),CDPAR=CLV,YDGP_TL=YDGP_TL,YDGP_AD=YDGP_AD)
 
@@ -465,7 +467,7 @@ DO JVNM=1,NVNUMAX
     ! AJGDB ...maybe:
     IF(.NOT.LL_SFC_OP) CALL ABOR1('OBSOP_CONV requires LL_SFC_OP=.T. to run PPNEW here')
     
-!    !* Thib : to be removed asap
+    !* Thib : to be removed asap
 !    IF (.NOT.LLDIRECT.AND.LCACHMT) &
 !      & CALL ABOR1('OBSOP_CONV for surf obs with LCACHMT: YDSURF and YDGOM in PPOBOSACTL/AD must be avoided')
 
@@ -637,13 +639,13 @@ DO JVNM=1,NVNUMAX
       & JVNM==VARNO%Z  .OR. JVNM==VARNO%TS .OR. JVNM==VARNO%SFALL .OR.&
       & JVNM==VARNO%RR .OR. JVNM==VARNO%Q  .OR. JVNM==VARNO%PWC ) THEN
 
-!      !* Thib : to be removed asap
+      !* Thib : to be removed asap
 !      CALL ABOR1('OBSOP_CONV/CANARI: YDGOM and MDBFGE must be avoided in CALVER')
 
-      !AJGDB Need to remove direct GOM access from CALVER (instead add the required fields to GOM_PLUS and get them there)
-      !Thib : use ROBODY as argument instead of MDBFGE
-      !CALL CALVER(YDGP5%NDLEN,YDSET%MXBDY,YDSET%ID,IMXCOUNT,IPNLV,ZVPOBS,&
-      !       & ICOUNT,YDGP5%PRESF(:,:,IH),MDBFGE,YDGOM)
+!AJGDB Need to remove direct GOM access from CALVER (instead add the required fields to GOM_PLUS and get them there)
+!Thib : use ROBODY as argument instead of MDBFGE
+!       CALL CALVER(YDGP5%NDLEN,YDSET%MXBDY,YDSET%ID,IMXCOUNT,IPNLV,ZVPOBS,&
+!             & ICOUNT,YDGP5%PRESF(:,:,IH),MDBFGE,YDGOM)
 
     ENDIF
   ENDIF
@@ -652,12 +654,12 @@ DO JVNM=1,NVNUMAX
     IF(JVNM==VARNO%DZ ) THEN
 
        !* Thib : to be removed asap
-       CALL ABOR1('OBSOP_CONV/CANARI: YDGOM, MDBFGE and MDBRBOE must be avoided in CALVER')
+!       CALL ABOR1('OBSOP_CONV/CANARI: YDGOM, MDBFGE and MDBRBOE must be avoided in CALVER')
 
-       !CALL CALVER(YDGP5%NDLEN,YDSET%MXBDY,YDSET%ID,IMXCOUNT,IPNLV,ZVPOBS,&
-       !   & ICOUNT,YDGP5%PRESF(:,:,IH),MDBFGE,YDGOM)
-       !CALL CALVER(YDGP5%NDLEN,YDSET%MXBDY,YDSET%ID,IMXCOUNT,IPNLV,ZVPOBS_L,&
-       !   & ICOUNT,YDGP5%PRESF(:,:,IH),MDBRBOE,YDGOM)
+!       CALL CALVER(YDGP5%NDLEN,YDSET%MXBDY,YDSET%ID,IMXCOUNT,IPNLV,ZVPOBS,&
+!          & ICOUNT,YDGP5%PRESF(:,:,IH),MDBFGE,YDGOM)
+!       CALL CALVER(YDGP5%NDLEN,YDSET%MXBDY,YDSET%ID,IMXCOUNT,IPNLV,ZVPOBS_L,&
+!          & ICOUNT,YDGP5%PRESF(:,:,IH),MDBRBOE,YDGOM)
     ENDIF
   ENDIF
 

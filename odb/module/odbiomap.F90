@@ -83,9 +83,9 @@ kret = 0
 naid = db(khandle)%naid
 
 if (naid > 0) then
+  ifblk = 0 !CP move here otherwise ifblk may not be initialized
   if (ODBMP_myproc == 1) then ! Metadata read by PE#1 only
     CLiomap_file = trim(db(khandle)%name)//'.iomap'
-    ifblk = 0
     ipool_offset = 0
     CALL cread_iomap(khandle, trim(CLiomap_file), ifblk, &
                      ipool_offset, kret)

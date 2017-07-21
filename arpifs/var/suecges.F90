@@ -86,23 +86,27 @@ USE YOMOPH0  , ONLY : CFNGSH, CFNTRAJHR
 USE YOMVAR   , ONLY : NUPTRA
 USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=), ALLOCATE_SPEC, DEALLOCATE_SPEC
 USE VARBC_CLASS, ONLY : CLASS_VARBC
+USE TRAJ_MAIN_MOD
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
-TYPE(FIELDS), INTENT(INOUT)  :: YDFIELDS
-TYPE(MTRAJ), INTENT(INOUT)   :: YDMTRAJ
-TYPE(TRAJ_TYPE), INTENT(INOUT) :: YD_BG
-TYPE(CLASS_VARBC), INTENT(INOUT) :: YDVARBC
-TYPE(TYPE_JB_STRUCT), INTENT(INOUT) :: YD_JB_STRUCT
+TYPE(GEOMETRY)      ,INTENT(INOUT) :: YDGEOMETRY  !! INOUT for call to SUSPEC
+TYPE(FIELDS)        ,INTENT(INOUT) :: YDFIELDS
+TYPE(MTRAJ)         ,INTENT(INOUT) :: YDMTRAJ
+TYPE(TRAJ_TYPE)     ,INTENT(INOUT) :: YD_BG
+TYPE(CLASS_VARBC)   ,INTENT(INOUT) :: YDVARBC
+TYPE(TYPE_JB_STRUCT),INTENT(INOUT) :: YD_JB_STRUCT
 
 REAL(KIND=JPRB), ALLOCATABLE :: ZGMVBG(:,:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZGMVBGS(:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZGFLBG(:,:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZSP7Q(:,:),ZSP7L(:,:),ZSP7I(:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZGP7Q(:,:,:),ZGP7I(:,:,:),ZGP7L(:,:,:)
+
 TYPE(SPECTRAL_FIELD) :: ZSPEC, ZSPBG
-INTEGER(KIND=JPIM) :: ISTEP, IPT, IPTBG, JFIELD, IOFF
+INTEGER(KIND=JPIM) :: ISTEP, IPT, IPTBG, JFIELD, IOFF, IBL
 INTEGER(KIND=JPIM) :: IGRIB(YRDIMF%NS3D+YRDIMF%NS2D)
 LOGICAL :: LLINOR, LLSPOR, LLASTRAJ
 CHARACTER(LEN=16)  :: CL_FNTRAJHR
@@ -115,7 +119,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "stepo.intfb.h"
 #include "sugridf.intfb.h"
 #include "suspec.intfb.h"
-
+#include "sugridu.intfb.h"
+#include "especrt.intfb.h"
+#include "specrtges.intfb.h"
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUECGES',0,ZHOOK_HANDLE)
@@ -164,39 +170,110 @@ IF (NPRINTLEV >=2) THEN
   CALL FLUSH(NULOUT)
 ENDIF
 
-CALL DEALLOCATE_SPEC(ZSPEC)
+IF (NCONF==131) THEN
 
-IF (NCONF==131 .AND. LTRAJHR ) THEN
+  IF (LTRAJHR) THEN
+    ! ky: this piece of code acts on both upper air and surface fields.
+    !     => called when LTRAJHR=T
+    LPRTTRAJ=.TRUE.
+    ISTEP    = 0
+    LLASTRAJ = .FALSE.
+  
+    ! Read Background
+    ! For MF applications, this call must read the same "background" file
+    !  as a call to suspec(kfile=2).
+    CALL READ_BACKGROUND(YDGEOMETRY,YD_BG,YDFIELDS,YDMTRAJ,ISTEP,LLASTRAJ,LREADGPTRAJ)
 
-  ! ky: this piece of code acts on both upper air and surface fields.
-  !     => called when LTRAJHR=T
-  LPRTTRAJ=.TRUE.
-  ISTEP    = 0
-  LLASTRAJ = .FALSE.
+    ! Read trajectory step 0 (needed for linearization in change of variable)
+    ! For MF applications, this call must read the "initial" file defined
+    ! by (CFNGSH,NINMSH) (cf. call suspec(kfile=1)),
+    ! so values of (CFNTRAJHR,NULTRAJHR) are provisionally
+    ! modified, then restored after the call of READ_TRAJECTORY.
+    IF (LARPEGEF_TRAJHR) THEN
+      CL_FNTRAJHR=CFNTRAJHR
+      IULTRAJHR=NULTRAJHR
+      CFNTRAJHR=CFNGSH
+      NULTRAJHR=NINMSH
+    ENDIF
+    CALL READ_TRAJECTORY(YDGEOMETRY,YDFIELDS,YDMTRAJ,ISTEP,LLASTRAJ,LREADGPTRAJ)
+    IF (LARPEGEF_TRAJHR) THEN
+      CFNTRAJHR=CL_FNTRAJHR
+      NULTRAJHR=IULTRAJHR
+    ENDIF
 
-  ! Read Background
-  ! For MF applications, this call must read the same "background" file
-  !  as a call to suspec(kfile=2).
-  CALL READ_BACKGROUND(YDGEOMETRY,YD_BG,YDFIELDS,YDMTRAJ,ISTEP,LLASTRAJ,LREADGPTRAJ)
-
-  ! Read trajectory step 0 (needed for linearization in change of variable)
-  ! For MF applications, this call must read the "initial" file defined
-  ! by (CFNGSH,NINMSH) (cf. call suspec(kfile=1)),
-  ! so values of (CFNTRAJHR,NULTRAJHR) are provisionally
-  ! modified, then restored after the call of READ_TRAJECTORY.
-  IF (LARPEGEF_TRAJHR) THEN
-    CL_FNTRAJHR=CFNTRAJHR
-    IULTRAJHR=NULTRAJHR
-    CFNTRAJHR=CFNGSH
-    NULTRAJHR=NINMSH
+  ELSE
+    IF (LELAM.AND.NUMGPFLDS>0) THEN
+       CALL SUGRIDU(YDGEOMETRY,YDFIELDS%YRGFL,1)
+       DO IBL=1,NGPBLKS
+          YD_BG%MAIN(IBL)%GFL(:,:,:)=YDFIELDS%YRGFL%GFL(:,:,:,IBL)
+       ENDDO
+    ENDIF
+    WRITE(NULOUT,*) "SUECGES : fields GP reading done"
+    ISTEP    = 1
+    LLASTRAJ = .FALSE.
+    CALL READ_TRAJ_SPEC(YDGEOMETRY,YD_BG,YDMTRAJ,YDFIELDS%YRGFL,YDFIELDS%YRGMV, &
+    & ISTEP,LLASTRAJ,LDBACKGR=.TRUE.)
   ENDIF
-  CALL READ_TRAJECTORY(YDGEOMETRY,YDFIELDS,YDMTRAJ,ISTEP,LLASTRAJ,LREADGPTRAJ)
-  IF (LARPEGEF_TRAJHR) THEN
-    CFNTRAJHR=CL_FNTRAJHR
-    NULTRAJHR=IULTRAJHR
+  IF (LSPRT) THEN
+    ALLOCATE(ZSP7Q(1,1))
+    ALLOCATE(ZSP7I(1,1))
+    ALLOCATE(ZSP7L(1,1))
+    ALLOCATE(ZGP7Q(1,1,1))
+    ALLOCATE(ZGP7I(1,1,1))
+    ALLOCATE(ZGP7L(1,1,1))
+    DO JFIELD=1,YGFL%NUMFLDS
+      IF (YCOMP(JFIELD)%LSP) THEN
+        IPT=2+NFTHER+YCOMP(JFIELD)%MPSP
+        IF (YCOMP(JFIELD)%IGRBCODE == NGRBQ) THEN
+          DEALLOCATE(ZSP7Q)
+          ALLOCATE(ZSP7Q(NFLSUR,NSPEC2))
+          ZSP7Q(:,:)=ZSPEC%SP3D(:,:,IPT)
+        ELSEIF (YCOMP(JFIELD)%IGRBCODE == NGRBCLWC) THEN
+          DEALLOCATE(ZSP7L)
+          ALLOCATE(ZSP7L(NFLSUR,NSPEC2))
+          ZSP7L(:,:)=ZSPEC%SP3D(:,:,IPT)
+        ELSEIF (YCOMP(JFIELD)%IGRBCODE == NGRBCIWC) THEN
+          DEALLOCATE(ZSP7I)
+          ALLOCATE(ZSP7I(NFLSUR,NSPEC2))
+          ZSP7I(:,:)=ZSPEC%SP3D(:,:,IPT)
+        ENDIF
+      ENDIF
+      IF (YCOMP(JFIELD)%LGP) THEN
+        IPT=YCOMP(JFIELD)%MP
+        IF (YCOMP(JFIELD)%IGRBCODE == NGRBQ) THEN
+          DEALLOCATE(ZGP7Q)
+          ALLOCATE(ZGP7Q(NPROMA,NFLEVG,NGPBLKS))
+          ZGP7Q(:,:,:)=GFL(:,:,IPT,:)
+        ELSEIF (YCOMP(JFIELD)%IGRBCODE == NGRBCLWC) THEN
+          DEALLOCATE(ZGP7L)
+          ALLOCATE(ZGP7L(NPROMA,NFLEVG,NGPBLKS))
+          ZGP7L(:,:,:)=GFL(:,:,IPT,:)
+        ELSEIF (YCOMP(JFIELD)%IGRBCODE == NGRBCIWC) THEN
+          DEALLOCATE(ZGP7I)
+          ALLOCATE(ZGP7I(NPROMA,NFLEVG,NGPBLKS))
+          ZGP7I(:,:,:)=GFL(:,:,IPT,:)
+        ENDIF
+      ENDIF
+    ENDDO
+    IF (LELAM) THEN
+      CALL ESPECRT(YDGEOMETRY,YDGFL,YDGFL5,KDIR=0,LDBCKGR=.TRUE.,PSP7Q=ZSP7Q,&
+         & PSP7I=ZSP7I,PSP7L=ZSP7L,PGP7Q=GFL(:,:,IPT,:),PGP7I=ZGP7I, &
+         & PGP7L=ZGP7L,YDSP=YD_BG%SPEC(NUPTRA) )
+    ELSE
+      CALL SPECRTGES(YDGEOMETRY,YDGFL,YDGFL5,0,ZSP7Q,ZSP7I,ZSP7L,ZGP7Q,ZGP7I,ZGP7L)
+    ENDIF
+
+    DEALLOCATE(ZSP7Q)
+    DEALLOCATE(ZSP7I)
+    DEALLOCATE(ZSP7L)
+    DEALLOCATE(ZGP7Q)
+    DEALLOCATE(ZGP7I)
+    DEALLOCATE(ZGP7L)
   ENDIF
 
 ENDIF
+
+CALL DEALLOCATE_SPEC(ZSPEC)
 
 !*    2.2   Initialise surface fields and calculate pressure on Jb vertical
 !           levels
