@@ -92,8 +92,6 @@ if [ $SURFACE = "surfex" ] ; then
   sed -e "s/NSTEP_DUMP_STATE=NSTEP_DUMP_STATE/NSTEP_DUMP_STATE=-1/" \
       -e "s/LPERTSURF=LPERTSURF/LPERTSURF=$lpertsurf/" \
       -e "s/LPERTFLUX=LPERTSURF/LPERTFLUX=$lpertsurf/" \
-  sed -e "s/LPERTSURF=LPERTSURF/LPERTSURF=.FALSE./" \
-  sed -e "s/LPERTFLUX=LPERTSURF/LPERTFLUX=.FALSE./" \
   "$NAMELIST" > EXSEG1.nam
 
   # Copy the surfex file
