@@ -76,10 +76,7 @@ SUBROUTINE prep_pressure(nreadkey,allfld)
 
   ENDIF
 
-  IF ( .NOT. ALLOCATED(zz) ) THEN
-
-   ALLOCATE(zz(outgeo%nlon,outgeo%nlat,outgeo%nlev), &
-            zt(outgeo%nlev,outgeo%nlon,outgeo%nlat))
+  CALC_THICK : IF ( .NOT. ALLOCATED(zz) ) THEN
 
    key%ppp = 011
    key%ttt = 109
@@ -90,9 +87,13 @@ SUBROUTINE prep_pressure(nreadkey,allfld)
     key%lll = i
 
     CALL soft_check_key(key,readkey,nreadkey)
+    IF ( key%pos ==-1 ) EXIT CALC_THICK
     t(:,:,i) = allfld(:,:,key%pos)
 
    ENDDO
+
+   ALLOCATE(zz(outgeo%nlon,outgeo%nlat,outgeo%nlev), &
+            zt(outgeo%nlev,outgeo%nlon,outgeo%nlat))
 
    i = outgeo%nlev
 
@@ -114,7 +115,7 @@ SUBROUTINE prep_pressure(nreadkey,allfld)
           
    ENDDO
 
-  ENDIF
+  ENDIF CALC_THICK
 
  ENDIF
 
