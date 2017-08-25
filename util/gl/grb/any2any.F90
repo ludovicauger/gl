@@ -18,7 +18,8 @@ SUBROUTINE any2any(infile,outfile)
  USE output_control,  ONLY : clear_output
 #ifdef ALADIN
  USE spectral,  ONLY : clear_spectral
- USE cadre,     ONLY : clear_cadre,clear_falfi,lxundef_is_set
+ USE cadre,     ONLY : clear_cadre,clear_falfi,lxundef_is_set, &
+                       keep_rotate
 #endif
  USE typez,     ONLY : geometry,gribkey,trans
 
@@ -42,6 +43,7 @@ SUBROUTINE any2any(infile,outfile)
  USE namelist_control, ONLY : outgeo,readkey,pppkey,                    &
                               order,                                    &
                               input_format,output_format,               &
+                              output_type,                              &
                               gplat,gplon,linterp_field,                &
                               lphys_area,printlev,lpp_2d,               &
                               ldemand_inside,lresample,                 &
@@ -95,7 +97,7 @@ SUBROUTINE any2any(infile,outfile)
 
  ! Function
 
- LOGICAL :: geo_diff,rot_diff,keep_rotate
+ LOGICAL :: geo_diff,rot_diff
  
  LOGICAL :: lmakemean_local,lwrap,do_plev,low_mem, &
             has_surfex_winds
@@ -105,7 +107,6 @@ SUBROUTINE any2any(infile,outfile)
  ounit = 31
 
  low_mem = .FALSE.
- keep_rotate = .TRUE.
 
  !
  ! Open infile in order to get geometry and fill file index
@@ -484,10 +485,12 @@ SUBROUTINE any2any(infile,outfile)
  !
  ! First rotate SURFEX surface winds from geographical grid to model grid
  !
- IF ( has_surfex_winds .AND. OUTPUT_FORMAT /= 'LFI' ) THEN
+ IF ( keep_rotate  &
+      .AND. has_surfex_winds &
+      .AND. output_format /= 'LFI' &
+      .AND. output_type /= 'APPEND' ) THEN
     CALL rotate_surfex_winds(nreadkey,npppkey, &
                              outgeo,readkey,allfld)
-
     keep_rotate=.FALSE.
  ENDIF
 #endif

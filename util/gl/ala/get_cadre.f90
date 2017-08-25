@@ -281,6 +281,7 @@ SUBROUTINE get_cadre(geo,key)
         DO i = 1,UBOUND(icad8,1)
            WRITE(6,*)i,icad8(i)
         ENDDO
+        CALL FLUSH(6)
        ENDIF
        mn   = MOD(icad8(3),3600)/60
        mnff = MOD(icad8(4),3600)/60
@@ -289,7 +290,13 @@ SUBROUTINE get_cadre(geo,key)
      IF ( mn /= 0 .OR. mnff /= 0 ) THEN
        IF ( time_unit == 1 ) THEN
          time_unit = 13
-         IF ( MOD(mnff,unit_of_time(time_unit)) /= 0 ) CALL abort
+         IF ( MOD(mnff,unit_of_time(time_unit)) /= 0 ) THEN
+           time_unit = 0
+           IF ( MOD(mnff,unit_of_time(time_unit)) /= 0 ) THEN
+            WRITE(6,*)'Cannot handle this output step with time_unit ',time_unit
+            CALL abort
+           ENDIF
+         ENDIF
        ENDIF
        mnff = (hhff*60+mnff)/unit_of_time(time_unit)
      ELSE

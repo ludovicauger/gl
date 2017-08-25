@@ -17,6 +17,7 @@ MODULE cadre
  LOGICAL :: lfainfo         = .FALSE.
  LOGICAL :: use_saved_cadre = .FALSE.
  LOGICAL :: do_clear_cadre  = .TRUE.
+ LOGICAL :: keep_rotate     = .TRUE.
  LOGICAL :: lxundef_is_set  = .FALSE.
 
  INTEGER(KIND=JPIB), ALLOCATABLE :: icad1(:),icad3(:), &
