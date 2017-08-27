@@ -150,26 +150,30 @@
        key%faname = 'SPECSURFGEOPOTEN'
        fpoint => fis
       CASE(2)
-        key%faname = 'SURFPRESSION'
+       key%faname = 'SURFPRESSION'
        fpoint => ps
-      CASE(3)
+      CASE(4)
        key%faname = 'MSLPRESSURE'
        fpoint => mslp
      END SELECT
 
      IF ( ANY ( ABS (fpoint(:,:) - err_ind) < 1.e-6_jprb)) THEN
-      CALL fill_grib_info(gid,key)
-      CALL soft_check_key(key,glist(fid)%key,glist(fid)%nkey)
-      IF ( key%pos == -1 ) THEN
-         CALL print_grib_api_key('Not found:',key)
-         fpoint = err_ind
+      IF ( input_format == 'FA' ) THEN 
+        CALL soft_check_key_name(key,glist(fid)%key,glist(fid)%nkey)
       ELSE
-         CALL aread(fid,geo%nlon,geo%nlat,key,fldwrk)
-         CALL print_grib_api_key('Found:',key)
-         fpoint = fldwrk(1:nx,1:ny)
-         IF ( ipar == 2 ) THEN
-           IF (MAXVAL(fpoint) < 100._jprb ) fpoint = EXP(fpoint)
-         ENDIF
+        CALL fill_grib_info(gid,key)
+        CALL soft_check_key(key,glist(fid)%key,glist(fid)%nkey)
+      ENDIF
+      IF ( key%pos == -1 ) THEN
+        CALL print_grib_api_key('Not found:',key)
+        fpoint = err_ind
+      ELSE
+        CALL aread(fid,geo%nlon,geo%nlat,key,fldwrk)
+        CALL print_grib_api_key('Found:',key)
+        fpoint = fldwrk(1:nx,1:ny)
+        IF ( ipar == 2 ) THEN
+          IF (MAXVAL(fpoint) < 100._jprb ) fpoint = EXP(fpoint)
+        ENDIF
       ENDIF
      ENDIF
 
@@ -679,7 +683,6 @@
       ENDIF       
 
      ENDDO
-
 
 !
 !*   Calculate cloud base if possible
