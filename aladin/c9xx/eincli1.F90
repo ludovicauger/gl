@@ -81,6 +81,7 @@ SUBROUTINE EINCLI1(YDGEOMETRY)
 !      P.Marguinaud 10-10-2014 Use FAIENO
 !      B. Bochenek (Apr 2015): Phasing: move some variables.
 !      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+!      F. Taillefer : March 2017 bf (replace call faieno by faienc)
 !----------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -902,7 +903,11 @@ LLWR(1)=.TRUE.
 CALL EBICLI(YDGEOMETRY,1,INIV,CLPREF(9),CLSUFF(9),INUM,ZWR,LLBI,LLWR,LLPA)
 ! Spectral orography
 LLCOSP=.TRUE.
-CALL FAIENO(IREP,INUM,CLPREF(0),INIV(1),CLSUFF(0),XRNM,LLCOSP)
+! FT: replace FAIENO by FAIENC here : FAIENO reorders the spectral arrays,
+! and as it is already done in 923 it leads to a desordering 
+! but Francoise said that it could also be done with a clean use of FAIENO
+! (will be necessary to be able to produce grib2 files)
+CALL FAIENC(IREP,INUM,CLPREF(0),INIV(1),CLSUFF(0),XRNM,LLCOSP)
 ! Reset previous GRIB options
 CALL FAGOTE(IREP,INUM,IGRIB,IBPDG,IBCSP,ITRON,ILAP,IDMO)
 
