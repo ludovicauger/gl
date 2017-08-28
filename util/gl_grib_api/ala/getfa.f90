@@ -152,7 +152,7 @@
       CASE(2)
        key%faname = 'SURFPRESSION'
        fpoint => ps
-      CASE(4)
+      CASE(3)
        key%faname = 'MSLPRESSURE'
        fpoint => mslp
      END SELECT
