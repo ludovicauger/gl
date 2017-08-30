@@ -317,7 +317,9 @@ trans_tab( i ) = trans('CLSWIND.VELOCITY','CLS','WIND.VELOCITY',1,253,32,10,105,
 !
 
 i = i + 1
-trans_tab( i ) = trans('KB273ISOT_ALTIT','KB273','ISOT_ALTIT',1,253,8,27315,020,0,'Altitude of 0-degree isotherm',hgt)
+trans_tab( i ) = trans('KB273ISOT_ALTIT','KB273','ISOT_ALTIT',1,253,8,27315,020,0,'Altitude of 0-deg isot fr below',hgt)
+i = i + 1
+trans_tab( i ) = trans('KT273ISOT_ALTIT','KT273','ISOT_ALTIT',1,253,8,    0,004,0,'Alt of 0-deg isot fr above',hgt)
 i = i + 1
 trans_tab( i ) = trans('KT263ISOT_ALTIT','KT263','ISOT_ALTIT',1,253,8,26315,020,0,'Altitude of -10-degree isotherm',hgt)
 i = i + 1
