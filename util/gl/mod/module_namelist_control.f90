@@ -213,7 +213,7 @@ MODULE namelist_control
        0._jprb,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
   exclkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,-1, 0, &
        0._jprb,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
-   pppkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,-1, 0, &
+   pppkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,0,-1,0,0,-1, 0, &
         0._jprb,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
    atmkey = shortkey(-1,-1,0,'#',.FALSE.)
   mlevkey = shortkey(-1,-1,0,'#',.FALSE.)

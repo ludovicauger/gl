@@ -5,6 +5,8 @@
 
 . header.sh
 
+# Binary
+BINARY=$BINDIR/gl
 # Debug level
 PRINTLEV=0
 
@@ -15,8 +17,9 @@ gl_with_msg() {
     local mbr=
     [ ${ENSMBR--1} -ge 0 ] && mbr=_mbr$ENSMBR
     local base=`basename $grb`
-    echo "$MPPGL $BINDIR/gl -p $fa -o $grb -s -n $nl"
-    $MPPGL $BINDIR/gl -p $fa -o $grb -s -n $nl || return 1
+    cat $nl
+    echo "$MPPGL $BINARY -p $fa -o $grb -s -n $nl"
+    $MPPGL $BINARY -p $fa -o $grb -s -n $nl || return 1
     return 0
 }
 
@@ -45,10 +48,10 @@ else
   exit 1
 fi
 
-YY=$( mandtg -year  $DTG )
-MM=$( mandtg -month $DTG )
-DD=$( mandtg -day   $DTG )
-HH=$( mandtg -hour  $DTG )
+YY=${DTG:0:4}
+MM=${DTG:4:2}
+DD=${DTG:6:2}
+HH=${DTG:8:2}
 
 # 
 # Prepare namelists for grib conversion
@@ -121,10 +124,10 @@ cat > namelist_makegrib${MG} << EOF
  outkey%mn=00,
  outkey%ff=$FF,
  time_unit=$time_unit
- pppkey(1:3)%ppp =   1, 61,184
- pppkey(1:3)%ttt = 103,105,105,
- pppkey(1:3)%lll =   0,  0,  0,
- pppkey(1:3)%tri =   0,  4,  4,
+ pppkey(1:2)%ppp =   1, 61
+ pppkey(1:2)%ttt = 103,105
+ pppkey(1:2)%lll =   0,  0
+ pppkey(1:2)%tri =   0,  4
  skipsurfex = .TRUE.,
  fstart(15)  = $fstart,
  fstart(16)  = $fstart,
@@ -199,7 +202,7 @@ cat >> namelist_rcr << EOF
 /
 EOF
 
-  $MPPGL $BINDIR/gl -p $1 -n namelist_rcr || exit
+  $MPPGL $BINARY -p $1 -n namelist_rcr || exit
 
 else
 
@@ -208,7 +211,7 @@ else
   # Faster and less memory demanding
   #
 
-  $MPPGL $BINDIR/gl -p $1 -o $2 -n namelist_makegrib${MG} || exit
+  $MPPGL $BINARY -p $1 -o $2 -n namelist_makegrib${MG} || exit
 
 fi
 
@@ -278,7 +281,7 @@ EOF
 
 tail -n +2 namelist_makegrib${MG}_$GTYPE >> foo
 
-$MPPGL $BINDIR/gl -s -n foo || exit
+$MPPGL $BINARY -s -n foo || exit
 
 }
 
@@ -293,10 +296,10 @@ cat > namelist_makegrib${MG}_fp << EOF
  outkey%mn=00,
  outkey%ff=$FF,
  time_unit=$time_unit
- pppkey(1:5)%ppp = 31, 32, 61, 184, 185,  
- pppkey(1:5)%ttt = 105, 105, 105, 105, 105,
- pppkey(1:5)%lll = 10, 10, 0, 0, 0, 
- pppkey(1:5)%tri = 0, 0, 4, 4, 4,
+ pppkey(1:4)%ppp =  31,  32,  61, 185,  
+ pppkey(1:4)%ttt = 105, 105, 105, 105,
+ pppkey(1:4)%lll =  10,  10,   0,   0,
+ pppkey(1:4)%tri =   0,   0,   4,   4,
  fstart(15) = $fstart,
  fstart(16) = $fstart,
  fstart(162) = $fstart,
