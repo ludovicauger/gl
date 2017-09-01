@@ -1229,7 +1229,8 @@ echo 'MY_SYSLIBS += $(NETCDF_LIB)' >> $configmk
 echo ""                  >> $configmk
 }
 
-FCLIBS=$($meik fclibs)
+# Make sure it is just a single line (check below)
+FCLIBS=$($meik fclibs | head -1)
 #[[ X"$FCLIBS" != X ]] || FCLIBS=ERROR
 echo "FCLIBS=$FCLIBS"    >> $configmk
 echo ""                  >> $configmk
