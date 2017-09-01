@@ -222,7 +222,7 @@ CLNSPR='FAGOTE'
 !***** FAZZZZ - KREP=iiii, KNUMER=iii, KNGRIB=ii, KNARG1=iii,   *****
 !*****          KNARG2=iii, KNARG3=ii, KNARG4=iii, KNARG5=iii  *****
 WRITE (UNIT=CLMESS,FMT='(''KREP='',I4,'', KNUMER='',I3,       &
-&       '', KNGRIB='',I2,'', KNARG1='',I3,'', KNARG2='',I3,   &
+&       '', KNGRIB='',I3,'', KNARG1='',I3,'', KNARG2='',I3,   &
 &       '', KNARG3='',I2,'', KNARG4='',I3,'', KNARG5='',I3)') &
 &   KREP,KNUMER,KNGRIB,KNARG1,KNARG2,KNARG3,KNARG4,KNARG5
 CALL FAIPAR_MT64                                       &

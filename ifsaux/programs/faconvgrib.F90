@@ -350,6 +350,8 @@ DO IARTL = 1, INALDO
 ! Set options for writing
   IF ((INGRIB_OPT >= 0) .AND. ((INGRIB >= 1 .AND. INGRIB <= 5) .OR. (INBITS_OPT > -2))) THEN
     INGRIB_OUT = INGRIB_OPT
+   ELSEIF (FALGRA (INT (INGRIB_OPT, JPLIKB)) .AND. (INGRIB /= 0)) THEN
+     INGRIB_OUT = INGRIB_OPT
   ELSEIF (FALGRA (INT (INGRIB_OPT, JPLIKB)) .AND. (INGRIB == 0)) THEN
 ! grib_api can encode with full precision
     INGRIB_OUT = INGRIB_OPT
