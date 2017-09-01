@@ -194,7 +194,8 @@ fi
 
 if [[ $rc -eq 0 ]] ; then
   in=$($ldfc $verbose dummy.o $syslibs 2>&1 | egrep -v '^(export|rm|rmdir|/bin/rm) ' |\
-       egrep -v '(^[0-9]|ld:|\()' | perl -pe 's/^\s*$//' | $headtail -1 | perl -pe 's/\s*\|.*$//')
+       egrep -v '(^[0-9]|ld:|COLLECT_GCC_OPTIONS=|\()' |\
+       perl -pe 's/^\s*$//' | $headtail -1 | perl -pe 's/\s*\|.*$//')
 
   if [[ $arch = @(i86pc*|solaris*|sun*) ]] ; then
   # Merge -Y P, temporarely into -YP,
