@@ -1150,6 +1150,12 @@ SUBROUTINE bator_ecrbody(kpool)
         ROBODY(iwagon,MDBVAR) = ZWAGON(iw0+jw,NCIVAR)
         ROBODY(iwagon,MDBPRL) = ZWAGON(iw0+jw,NCIPRL)
 
+! - 4.12c - Hmr (humidity mixing ratio) only used for amdaromm
+!-------------------------------------------------------------
+      ELSEIF (iovnm == VARNO%humidity_mixing_ratio) THEN ! Hmr
+        ROBODY(iwagon,MDBVAR) = ZWAGON(iw0+jw,NCIVAR)
+        ROBODY(iwagon,MDBPRL) = ZWAGON(iw0+jw,NCIPRL)
+
 ! - 4.13 - Autre parametre
 !----------------------------------------------------
       ELSE

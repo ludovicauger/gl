@@ -904,6 +904,9 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
       CASE ('amdar') ! OK
         knbw = 3
         kilsup = 0
+      CASE ('amdaromm') ! OK
+        knbw = 4
+        kilsup = 0
       CASE ('airep') ! OK
         knbw = 3
         kilsup = 0
@@ -930,7 +933,7 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
         kilw = 7
         kilsup = 10
       CASE DEFAULT
-        WRITE(cl_error,'("Fichier REFDATA incorrect : type ",A16," inconnu.")') kctype
+        WRITE(cl_error,'("Fichier BATORMAP incorrect : type ",A16," inconnu.")') kctype
         CALL Abor1(TRIM(cl_error))
     END SELECT
   ELSEIF(TRIM(kcdata) == 'GRIB') THEN  
@@ -945,7 +948,7 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
         kilsup = 12
         kilw   =  7
       CASE DEFAULT
-        WRITE(cl_error,'("Fichier REFDATA incorrect : type ",A16," inconnu.")') kctype
+        WRITE(cl_error,'("Fichier BATORMAP incorrect : type ",A16," inconnu.")') kctype
         CALL Abor1(TRIM(cl_error))
     END SELECT
   ELSEIF (TRIM(kcdata) == 'NETCDF') THEN
@@ -955,7 +958,7 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
         kilsup = 12
         kilw   =  7
       CASE DEFAULT
-        WRITE(cl_error,'("Fichier REFDATA incorrect : type ",A16," inconnu.")') kctype
+        WRITE(cl_error,'("Fichier BATORMAP incorrect : type ",A16," inconnu.")') kctype
         CALL Abor1(TRIM(cl_error))
     END SELECT
   ENDIF
