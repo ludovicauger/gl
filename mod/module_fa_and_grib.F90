@@ -1,17 +1,17 @@
 MODULE fa_and_grib
 
- ! 
+ !
  ! Handle translations between FA/LFI and GRIB
  !
  ! Ulf Andrae, SMHI, over many years
- ! 
+ !
 
  USE glkind, ONLY: jpim,jprb
  USE typez, ONLY : trans,gribkey,clen,full_name_len,nctrans
  USE namelist_control, ONLY : user_trans,maxekey
 
  IMPLICIT NONE
- 
+
  CHARACTER(LEN=clen), PARAMETER :: &
                        dbz     = '(dBz)', &
                        sec     = '(s)', &
@@ -197,14 +197,12 @@ MODULE fa_and_grib
 
   ! Search
   trans_i_loc = -1
-  IF ( full_name(1:4) == 'SFX.' .or. & 
-       full_name(1:4) == 'S1D_' .or. &
-       full_name(1:4) == 'S01_' ) THEN
+  IF ( full_name(1:4) == 'SFX.' .OR. & 
+       full_name(1:4) == 'S1D_' .OR. &
+       full_name(1:4) == 'S01_' .OR. &
+       full_name(1:3) == 'X00' ) THEN
      issurfex = .TRUE.
      full_name_local = TRIM(full_name(5:))
-  ELSEIF ( full_name(1:3) == 'X00' ) THEN
-     issurfex = .TRUE.
-     full_name_local = TRIM(full_name)
   ELSE
      issurfex = .FALSE.
      full_name_local = TRIM(full_name)
