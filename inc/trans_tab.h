@@ -2863,17 +2863,17 @@ i = i + 1
 trans_tab( i ) = trans('ISBA_CAN_T06      ',' ',' ',1,001,011,t%lev+6,105,0,'Temperature in ISBA canopy layer 6',temp)
 
 i = i + 1
-trans_tab( i ) = trans('ISBA_CAN_U01      ',' ',' ',1,001,033,t%lev+1,105,0,'Wind speed in ISBA canopy layer 1','m_s')
+trans_tab( i ) = trans('ISBA_CAN_U01      ',' ',' ',1,001,032,t%lev+1,105,0,'Wind speed in ISBA canopy layer 1','m_s')
 i = i + 1
-trans_tab( i ) = trans('ISBA_CAN_U02      ',' ',' ',1,001,033,t%lev+2,105,0,'Wind speed in ISBA canopy layer 2','m_s')
+trans_tab( i ) = trans('ISBA_CAN_U02      ',' ',' ',1,001,032,t%lev+2,105,0,'Wind speed in ISBA canopy layer 2','m_s')
 i = i + 1
-trans_tab( i ) = trans('ISBA_CAN_U03      ',' ',' ',1,001,033,t%lev+3,105,0,'Wind speed in ISBA canopy layer 3','m_s')
+trans_tab( i ) = trans('ISBA_CAN_U03      ',' ',' ',1,001,032,t%lev+3,105,0,'Wind speed in ISBA canopy layer 3','m_s')
 i = i + 1
-trans_tab( i ) = trans('ISBA_CAN_U04      ',' ',' ',1,001,033,t%lev+4,105,0,'Wind speed in ISBA canopy layer 4','m_s')
+trans_tab( i ) = trans('ISBA_CAN_U04      ',' ',' ',1,001,032,t%lev+4,105,0,'Wind speed in ISBA canopy layer 4','m_s')
 i = i + 1
-trans_tab( i ) = trans('ISBA_CAN_U05      ',' ',' ',1,001,033,t%lev+5,105,0,'Wind speed in ISBA canopy layer 5','m_s')
+trans_tab( i ) = trans('ISBA_CAN_U05      ',' ',' ',1,001,032,t%lev+5,105,0,'Wind speed in ISBA canopy layer 5','m_s')
 i = i + 1 
-trans_tab( i ) = trans('ISBA_CAN_U06      ',' ',' ',1,001,033,t%lev+6,105,0,'Wind speed in ISBA canopy layer 6','m_s')
+trans_tab( i ) = trans('ISBA_CAN_U06      ',' ',' ',1,001,032,t%lev+6,105,0,'Wind speed in ISBA canopy layer 6','m_s')
 
 i = i + 1
 trans_tab( i ) = trans('ISBA_CAN_Q01      ',' ',' ',1,001,051,t%lev+1,105,0,'Specific humidity in ISBA canopy layer 1','')
