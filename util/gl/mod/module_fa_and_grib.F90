@@ -197,17 +197,21 @@ MODULE fa_and_grib
 
   ! Search
   trans_i_loc = -1
-  IF ( full_name(1:4) == 'SFX.' .OR. & 
-       full_name(1:4) == 'S1D_' .OR. &
-       full_name(1:4) == 'S01_' .OR. &
-       full_name(1:3) == 'X00' ) THEN
+  IF ( full_name(1:4) == 'SFX.' .or. & 
+       full_name(1:4) == 'S1D_' .or. &
+       full_name(1:4) == 'S01_' ) THEN
      issurfex = .TRUE.
      full_name_local = TRIM(full_name(5:))
+  ELSEIF ( full_name(1:4) == 'X001' ) THEN
+     issurfex = .TRUE.
+     full_name_local = TRIM(full_name(5:))
+  ELSEIF ( full_name(1:3) == 'X00' ) THEN
+     issurfex = .TRUE.
+     full_name_local = TRIM(full_name)
   ELSE
      issurfex = .FALSE.
      full_name_local = TRIM(full_name)
   ENDIF
-
 
   DO i=1,2
 
