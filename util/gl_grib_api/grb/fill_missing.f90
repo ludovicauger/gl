@@ -106,7 +106,7 @@ SUBROUTINE fill_missing(nlon,nlat,mr,     &
 
              ! Add this point
 
-             w  = SQRT(FLOAT(ii**2+jj**2))
+             w  = 1._JPRB/SQRT(FLOAT(ii**2+jj**2))
              tf = tf + fld(k,l) * w
              tw = tw + w
 
