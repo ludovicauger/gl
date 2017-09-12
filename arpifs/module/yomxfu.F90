@@ -13,7 +13,7 @@ SAVE
 !*    Contains variables to control activation of instantaneous fluxes.
 
 INTEGER(KIND=JPIM), PARAMETER :: JPFUXT=240  ! maximum number of timesteps where XFU can be activated
-INTEGER(KIND=JPIM), PARAMETER :: JPMXXFU=199 ! maximum number of XFU fields
+INTEGER(KIND=JPIM), PARAMETER :: JPMXXFU=201 ! maximum number of XFU fields
 
 TYPE :: TXFU
 TYPE(FLUXES_DESCRIPTOR) :: TYPE_XFU(JPMXXFU) ! contains the fluxes descriptor for the XFU
@@ -22,9 +22,7 @@ REAL(KIND=JPRB),ALLOCATABLE:: RMWINDCALC(:)  ! needed for mean wind calculation
 INTEGER(KIND=JPIM) :: MEANPERIOD             ! period (in seconds) for the mean calculation
 INTEGER(KIND=JPIM) :: NMEANSTEPS             ! number of timesteps involved in mean calculation
 INTEGER(KIND=JPIM) :: NXGSTPERIOD            ! period for maximum gusts
-                                             !  > 0: seconds before historic output
-                                             !   -1: as for extreme temperature and moisture under LRESET CONTROL
-INTEGER(KIND=JPIM) :: NXGSTTS                ! number of timesteps involved in max gust calculation
+INTEGER(KIND=JPIM) :: NXGSTPERIOD2           ! period for second maximum gusts
 INTEGER(KIND=JPIM) :: NTYPXFU                ! number of fluxes types in buffer
 INTEGER(KIND=JPIM) :: NXFUTS(0:JPFUXT)       ! array containing flux accumulation write-up steps
 INTEGER(KIND=JPIM) :: NFRXFU                 ! frequency of write up of flux diagnostics
@@ -35,8 +33,10 @@ INTEGER(KIND=JPIM) :: NFDXFU                 ! total number of fields in buffer
 
 LOGICAL :: LXFU                              ! controls switch on/off all XFU
 LOGICAL :: LRESET                            ! reset extreme temperatures to zero
+LOGICAL :: LRESET_GST                        ! reset Gust calculation
+LOGICAL :: LRESET_GST2                       ! reset Gust2 calculation
+
 LOGICAL :: LREAXFU                           ! read first input on historic file if .T.
-LOGICAL :: LGUSTBYPOS                        ! reset gust computation every IPOSTS event
 LOGICAL :: LXTRD                             ! activates gravity wave drag momentum XFU if .T.
 LOGICAL :: LXTRC                             ! activates contribution of convection to U, V, q and (cp T) XFU if .T.
 LOGICAL :: LXTRT                             ! activates contribution of turbulence to U, V, q and (cp T) XFU if .T.
@@ -67,6 +67,7 @@ LOGICAL :: LXCLP                             ! activates height (in meters) of P
 LOGICAL :: LXVEIN                            ! activates ventilation index
 LOGICAL :: LXTGST                            ! activates gusts as U and V components XFU at all levels if .T.
 LOGICAL :: LXXGST                            ! activates extreme gusts as U and V components XFU at all levels if .T.
+LOGICAL :: LXXGST2                           ! activates extreme gusts2 as U and V components XFU at all levels if .T.
 LOGICAL :: LXQCLS                            ! activates specific moisture at 2 meters
 LOGICAL :: LXTHW                             ! activates "theta'_w" surface flux
 LOGICAL :: LXXDIAGH                          ! activates extreme value of hail diagnostic
