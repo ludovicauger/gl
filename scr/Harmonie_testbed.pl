@@ -248,13 +248,14 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'AROME_BD_ARO_2P'}{'BDDIR'}      = '$HM_DATA/../'.$EXP.'/archive_AROME_3DVAR_2P/@YYYY@/@MM@/@DD@/@HH@/';
 
  # AROME 4DVAR
- $test_defs{'AROME_4DVAR'}{'config'}         = 'AROME_3DVAR' ;
+ $test_defs{'AROME_4DVAR'}{'config'}         = 'AROME_4DVAR' ;
  $test_defs{'AROME_4DVAR'}{'ANAATMO'}        = '4DVAR' ;
- $test_defs{'AROME_4DVAR'}{'DOMAIN'}         = 'TEST_11_4DVAR' ;
- $test_defs{'AROME_4DVAR'}{'ANASURF_MODE'}   = 'after' ;
- $test_defs{'AROME_4DVAR'}{'JB_INTERPOL'}    = 'yes' ;
- $test_defs{'AROME_4DVAR'}{'SURFEX_LSELECT'} = 'no' ;
+ $test_defs{'AROME_4DVAR'}{'DOMAIN'}         = 'SCANDINAVIA' ;
+ $test_defs{'AROME_4DVAR'}{'VLEV'}           = 'HIRLAM_60' ;
  $test_defs{'AROME_4DVAR'}{'OBSMONITOR'}     = 'plotlog' ;
+ $test_defs{'AROME_4DVAR'}{'DTG'}            = '2017090109';
+ $test_defs{'AROME_4DVAR'}{'DTGEND'}         = '2017090112';
+ $test_defs{'AROME_4DVAR'}{'LL_LIST'}        = '3' ;
  $test_defs{'AROME_4DVAR'}{'HWRITUPTIMES'}   = '"00-06:1"' ;
  $test_defs{'AROME_4DVAR'}{'SWRITUPTIMES'}   = '"00-06:1"' ;
 
@@ -828,13 +829,13 @@ sub submission_host_defs{
        'BIG' => {
          '1D' => {
            'nprocx' =>  '1',
-           'nprocy' =>  '24',
-           'nproc_io' =>  '4',
+           'nprocy' =>  '8',
+           'nproc_io' =>  '2',
          },
          '2D' => {
-           'nprocx' =>  '4',
-           'nprocy' =>  '6',
-           'nproc_io' =>  '4',
+           'nprocx' =>  '2',
+           'nprocy' =>  '4',
+           'nproc_io' =>  '2',
          },
        },
     },

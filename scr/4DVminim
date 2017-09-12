@@ -275,9 +275,9 @@ if [ "$SURFACE" = surfex ] ; then
   if [ "$SURFEX_OUTPUT_FORMAT" = lfi ] ; then
     LLL3=$( perl -e "printf('%3.3i', $LLL)" )
     ln -sf $WRK/AROMOUT_${res}x.${LLL3}.lfi TEST.lfi
-    ln -sf $CLIMDIR/../climate_2x/PGD.lfi   .
+    ln -sf ${CLIMDIR}_2x/PGD.lfi   .
   else
-    ln -sf $CLIMDIR/../climate_2x/Const.Clim.sfx  Const.Clim.sfx
+    ln -sf ${CLIMDIR}_2x/Const.Clim.sfx  Const.Clim.sfx
     ln -sf $WRK/ELSCF${CNMEXP}_${res}x+${LLL}.sfx ICMSHMINIINIT.sfx
   fi
 
