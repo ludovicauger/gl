@@ -81,6 +81,7 @@ PUBLIC :: NULERR, NULSTAT, NULNAM, NSCRTCH, NULFP10, NULCL1, NULFP11, &
 ! NB:
 !   NULERR is initialised to zero in YOMLUN_IFSAUX
 !   NULOUT is initialised to 6 in YOMLUN_IFSAUX, and is reset to 20 in SULUN.
+!   NULDRHACK is initialised to 999 in YOMLUN_IFSAUX (see dr_hook_util.F90 for more infos)
 
 ! JP_RESERVE_FIRST = Lowest unit number that can be reserved by RESERVE_LUN
 ! JP_RESERVE_LAST  = Highest unit number that can be reserved by RESERVE_LUN
@@ -190,6 +191,7 @@ INTEGER(KIND=JPIM), PARAMETER :: NULUSR4 = 98
 INTEGER(KIND=JPIM), PARAMETER :: NULUSR5 = 99
 INTEGER(KIND=JPIM), PARAMETER :: NULBDEGP = 100
 INTEGER(KIND=JPIM), PARAMETER :: NULBDESH = 200
+! --- Reserved for NULDRHACK ----------- 999 defined in yomlun_ifsaux.F90
 INTEGER(KIND=JPIM), PARAMETER :: JP_RESERVE_FIRST=57
 INTEGER(KIND=JPIM), PARAMETER :: JP_RESERVE_LAST =70
 
