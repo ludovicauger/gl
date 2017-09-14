@@ -593,6 +593,8 @@ TYPE(FPDSPHY) :: GFP_XVEIN   ! Ventilation index in PBL
 TYPE(FPDSPHY) :: GFP_XGUST   ! Gusts out of the model
 TYPE(FPDSPHY) :: GFP_XUGST   ! U-momentum of gusts out of the model
 TYPE(FPDSPHY) :: GFP_XVGST   ! V-momentum of gusts out of the model
+TYPE(FPDSPHY) :: GFP_XUGST2 !U-momentum of gusts2 out of the model
+TYPE(FPDSPHY) :: GFP_XVGST2 !V-momentum of gusts2 out of the model
 TYPE(FPDSPHY) :: GFP_XX2HU   ! Maximum relative moisture at 2 meters
 TYPE(FPDSPHY) :: GFP_XN2HU   ! Minimum relative moisture at 2 meters
 TYPE(FPDSPHY) :: GFP_INCTX   ! Increment to maxi temperature (ECMWF)
