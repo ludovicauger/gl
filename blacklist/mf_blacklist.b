@@ -106,6 +106,8 @@ const msg = 21;
 const msg_hr = 29;
 const ahi = 56;
 const mwhs2 = 73;
+const mtvzagy = 76;
+const amsr2 = 63;
 
 ! INSTRM :
 const gome = 170;
@@ -476,7 +478,8 @@ if (OBSTYP = satem) then
        if (OBS_VALUE-FG_DEPARTURE < 50) or (OBS_VALUE-FG_DEPARTURE > 350) then 
                fail(CONSTANT); endif;
      else
-       if (OBS_VALUE < 150) or (OBS_VALUE > 350) then fail(CONSTANT); endif;
+!F Suzat: in low frequency channel there is some time very low value on ocean
+       if (OBS_VALUE < 50) or (OBS_VALUE > 350) then fail(CONSTANT); endif;
        if (OBS_VALUE-FG_DEPARTURE < 150) or (OBS_VALUE-FG_DEPARTURE > 350) then 
                fail(CONSTANT); endif;
      endif;
@@ -567,6 +570,54 @@ if (OBSTYP = satem) then
         if (PRESS in (2,3,4,5,6,7,8,9,13,14)) then fail(EXPERIMENTAL); endif;
 
     endif;     ! SENSOR mwhs2
+
+!    MTVZAGY selection -------------------------------------------------
+
+    if (SENSOR = mtvzagy) then
+
+      if RLSMASK > 0.01 then ! Land
+	fail(CONSTANT);  ! chan25 89ghz is KO -> 37ghz is used for cloud Screening, valid over sea only
+        ! Blacklist sounding channels depending on the model orography
+        if (PRESS in (15,16,17))  and (MODORO > 500)  then fail(CONSTANT); endif;
+        if (PRESS in (18,19))  and (MODORO > 1500) then fail(CONSTANT); endif;
+        if (PRESS in (27,28)) and (MODORO > 1000) then fail(CONSTANT); endif;
+        if (PRESS in (29))   and (MODORO > 1500) then fail(CONSTANT); endif;
+
+        ! Avoid snow covered lands for near surface H2O sounding channels
+        ! and for QC window channels
+        if ((abs(LAT) > 55. or MODTS < 278.)) and (PRESS in (1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29))
+           then fail(CONSTANT); endif;
+
+        ! Remove coasts
+        if (PRESS in (1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29)) and (RLSMASK < 0.5) then fail(CONSTANT); endif;
+
+      else ! Sea and Sea Ice
+
+        ! Avoid sea-ice and cold sea for SSMI like surface channels
+        if ((MODTS < 278.) or (abs(LAT) > 55.) ) and (PRESS in (1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29))
+           then fail(CONSTANT); endif;
+
+      endif;
+
+      if (PRESS in (1,2,3,4,5,6,7,8,9,10,11,12,13,14)) then fail(CONSTANT); endif;
+    !flo disable mtvzagy 
+      if (PRESS in (1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29)) then fail(EXPERIMENTAL); endif;
+    endif;     ! SENSOR mtvzagy
+
+!    AMSR2 selection -------------------------------------------------
+
+    if (SENSOR = amsr2) then
+      if (PRESS in (1,2,3,4,5,6)) then fail(EXPERIMENTAL); endif;
+      if RLSMASK > 0.01 then ! Land
+	fail(CONSTANT);  ! 
+      else ! Sea and Sea Ice
+        ! Avoid sea-ice and cold sea for SSMI like surface channels
+        if ((MODTS < 278.) or (abs(LAT) > 55.) ) 
+           then fail(CONSTANT); endif;
+      endif;
+    !flo disable amsr2 
+      if (PRESS in (1,2,3,4,5,6,7,8,9,10,11,12,13,14)) then fail(EXPERIMENTAL); endif;
+    endif;     ! SENSOR amsr2
 
 
 !      SSMI selection ----------------------------------------------------

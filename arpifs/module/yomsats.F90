@@ -135,7 +135,7 @@ INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_OCO2     =432
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_CHANOFFL(0:NINST-1)= &
  & (/0,20,24,27,42,0,0,0,8,0,0,0,0,0,0,42,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0, &
  &   0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0, &
- &   0,0,0,0,0,0,0,0,0,0,0,0/)  
+ &   0,0,0,0,0,0,0,0,0,0,0,0,0/)  
 
 ! Define channel counts by sensor (AIRS and IASI are channel subsets): 
 INTEGER(KIND=JPIM), PARAMETER :: M__NUMAIRSCHANS = 324
@@ -148,7 +148,7 @@ INTEGER(KIND=JPIM)  :: MSENSOR_CHANCOUNT(0:NINST-1)= &
  & (/20,4,3,15,5,3,7,8,8,9,24,M__NUMAIRSCHANS,0,0,0,5,-999, &
  &   12,18,22,2,8,4,0,4,4,0,-999,0,8,16, &
  &   0,0,0,6,0,0,0,0,0,4,5,20,10,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,14, &
- &   0,0,0,0,0,0,0,13,13,15,0,0/)
+ &   0,0,0,0,0,0,0,13,13,15,0,0,29/)
 
 ! Define usable AIRS channels
 INTEGER(KIND=JPIM), PARAMETER :: AIRSCHAN(1:M__NUMAIRSCHANS) = &

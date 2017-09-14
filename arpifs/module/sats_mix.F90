@@ -89,7 +89,8 @@ LOGICAL :: LRTCALC_HRETR(0:NINST-1)= &
  &   .TRUE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
- &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE./)
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE./)
 
 ! Define for which sensors cloudy radiance calculations should be performed in hretr
 LOGICAL :: LCLD_RTCALC_SCREEN(0:NINST-1)= &
@@ -107,7 +108,8 @@ LOGICAL :: LCLD_RTCALC_SCREEN(0:NINST-1)= &
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
- &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE./)
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE./)
 
 ! Define for which sensors cloudy radiance calculations should be performed in the assimilation
 ! Note: This is not yet working correctly
@@ -126,7 +128,8 @@ LOGICAL :: LCLD_RTCALC_ASSIM(0:NINST-1)= &
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
- &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE./)
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE./)
 
 !     LCO2_DIAG_AIRS: switch for CO2-slicing on AIRS data
 LOGICAL :: LCO2_DIAG_AIRS = .FALSE.
