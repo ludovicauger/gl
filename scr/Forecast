@@ -156,12 +156,18 @@ if [ "$SURFACE" == surfex ] ; then
   if [ "$IO_SERVER" == no -o "$SURFEX_OUTPUT_FORMAT" = lfi ]; then
     for FF in $SFXLIST; do
       IIII=$( perl -e "printf('%4.4i', '$FF')" )
-       III=$( perl -e "printf('%3.3i', '$FF')" )
       if [ "$SURFEX_OUTPUT_FORMAT" = lfi ] ; then
         ln -sf "$ARCHIVE"/AROMOUT_."${IIII}".lfi AROMOUT_."${IIII}".lfi
       else
         ln -sf "$ARCHIVE"/"${CFPATH}${CNMEXP}"+"$IIII".sfx "${CFPATH}${CNMEXP}"+"$IIII".sfx
         if [ $SURFEX_LSELECT = "yes" ] ; then
+          if [ $TFLAG == "min" ] ; then
+            III=$(( FF * TSTEP / 60 ))
+            III=$( perl -e "printf('%3.3i', '$III')" )
+          else
+            III=$( perl -e "printf('%3.3i', '$FF')" )
+          fi
+         
           check_match.pl $SFXFULLTIMES $III && \
              { ln -sf "$ARCHIVE"/"${CFPATH}FULL"+"$IIII".sfx "${CFPATH}FULL"+"$IIII" ; }
         fi
@@ -276,7 +282,11 @@ if [ "$SURFACE" = surfex ] ; then
     # Dump at for the first guess
     NSTEP_DUMP_STATES=""
     for F in $SFXFLIST ; do
-     NSTEP_DUMP_STATES="$NSTEP_DUMP_STATES,$(( 10#$F * 3600 / $TSTEP ))"
+     if [ $TFLAG == "min" ] ; then
+      NSTEP_DUMP_STATES="$NSTEP_DUMP_STATES,$F"
+     else
+      NSTEP_DUMP_STATES="$NSTEP_DUMP_STATES,$(( 10#$F * 3600 / $TSTEP ))"
+     fi
     done
     NSTEP_DUMP_STATES=$( echo $NSTEP_DUMP_STATES | sed 's/^,//' )
 

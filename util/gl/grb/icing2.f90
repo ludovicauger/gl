@@ -9,7 +9,7 @@ SUBROUTINE icing2(par_ind,nreadkey,readkey,geo,allfld)
  USE glkind, ONLY: jpim,jprb
  USE typez,            ONLY : geometry,gribkey
  USE griblist,         ONLY : soft_check_key
- USE konstants,        ONLY : tzero,p => pfull,zz,pi
+ USE konstants,        ONLY : tzero,p => pfull,zz,pi,lprep_helpers
 
  IMPLICIT NONE
 
@@ -45,6 +45,8 @@ SUBROUTINE icing2(par_ind,nreadkey,readkey,geo,allfld)
  !
 
 ! WRITE(*,*)'in to icing2, lev= ',readkey(par_ind)%lll
+
+ IF(lprep_helpers) CALL prep_pressure
 
  xccr = 8.e6_jprb
  xccs = 5.0_jprb

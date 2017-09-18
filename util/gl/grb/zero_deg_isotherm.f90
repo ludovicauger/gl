@@ -8,7 +8,7 @@ SUBROUTINE zero_deg_isotherm(par_ind,nreadkey,readkey,geo,allfld)
  USE glkind, ONLY: jpim,jprb
  USE typez,            ONLY : geometry,gribkey
  USE griblist,         ONLY : soft_check_key
- USE konstants,        ONLY : tzero,pf=>pfull,zz
+ USE konstants,        ONLY : tzero,pf=>pfull,zz,lprep_helpers
 
  IMPLICIT NONE
 
@@ -31,6 +31,8 @@ SUBROUTINE zero_deg_isotherm(par_ind,nreadkey,readkey,geo,allfld)
 
  
  ! ---------------------------------------------------------------------------
+
+ IF(lprep_helpers) CALL prep_pressure
 
  !
  WRITE(*,*)'in to zero_deg_isotherm, ppp= ',readkey(par_ind)%ppp

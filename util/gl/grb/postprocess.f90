@@ -9,7 +9,8 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
  !
 
  USE typez,            ONLY: gribkey
- USE konstants,        ONLY: radi,gconv,rd1,pfull
+ USE konstants,        ONLY: radi,gconv,rd1,pfull, &
+                             clear_helpers,lprep_helpers
  USE glkind,           ONLY: jpim,jprb
  USE griblist,         ONLY: glist,soft_check_key,print_gribkey
  USE namelist_control, ONLY: readkey,outgeo,rmisval, &
@@ -38,8 +39,6 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
  ! I.e. the ones that have been defined in the pppkey.
  ! Restore the old nreadkey for usage further down
  !
-
- CALL prep_pressure(nreadkey,allfld)
 
  nreadkey_orig = nreadkey-npppkey
 
@@ -762,11 +761,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
  ENDDO
 
  ! Clear helper memory
- IF ( ALLOCATED(phalf) ) DEALLOCATE(phalf)
- IF ( ALLOCATED(pfull) ) DEALLOCATE(pfull)
- IF ( ALLOCATED(ps) )    DEALLOCATE(ps)
- IF ( ALLOCATED(zz) )    DEALLOCATE(zz)
- IF ( ALLOCATED(zt) )    DEALLOCATE(zt)
+ CALL clear_helpers
 
  RETURN
 

@@ -15,7 +15,7 @@ case $MAKEUP in
                                               # This may take several hours!
                                               # Make sure you have write permissions in ROOTPACK directory defined in Env_system
       REVISION=40h1                           # Revision ( or cycle ) number, has to be set even for the trunk!
-      BRANCH=trunk
+      BRANCH=trunk_16183
       VERSION=01                              # Version of revision/branch to use
       OPTION=x                                # Which gmkpack/arch/SYSTEM.HOST.OPTION file to use
 
@@ -24,7 +24,7 @@ case $MAKEUP in
                       odbtools bator ioassign odbsql \
                       blendsur addsurf surfex mandalay \
                       prep lfitools sfxtools pregpssol" 
-   ;;
+  ;;
    yes)
    ;;
    *)
@@ -271,7 +271,7 @@ if [ -z "$ENSMSEL" ] ; then
   SFXWFTIMES=$SWRITUPTIMES                # SURFEX FA file IO server gathering times 
   SFXFULLTIMES="00-06:3"                  # Surfex model state output times
                                           # Only meaningful if SURFEX_LSELECT=yes
-  SFXFWFTIMES=$SWRITUPTIMES               # SURFEX full FA file IO server gathering times 
+  SFXFWFTIMES=$SFXFULLTIMES               # SURFEX full FA file IO server gathering times 
 else
   # EPS settings
   HH_LIST="00-18:6"                       # Which cycles to run, replaces FCINT
@@ -285,7 +285,7 @@ else
   SFXWFTIMES=$SWRITUPTIMES                 # SURFEX FA file IO server gathering times 
   SFXFULLTIMES="00-06:3"                  # Surfex full model state output times
                                           # Only meaningful if SURFEX_LSELECT=yes
-  SFXFWFTIMES=$SWRITUPTIMES                # SURFEX full FA file IO server gathering times 
+  SFXFWFTIMES=$SFXFULLTIMES               # SURFEX full FA file IO server gathering times 
 fi
 
 SURFEX_OUTPUT_FORMAT=fa                 # Output format for surfex (fa|lfi)

@@ -110,7 +110,8 @@ die("TSTEP=$ENV{TSTEP} is negative\n") if ( $ENV{TSTEP} <= 0 );
 # Settings for hourly based and minute (time-step) based output
 if ( $ENV{TFLAG} eq "min" ) {
   $sign="";
-  $fcll=$ENV{LL}*3600/$ENV{TSTEP};                 # time-step of LL 
+  $fcll=$ENV{LL}*3600/$ENV{TSTEP};                 # LL in time steps
+  $FCINT=$FCINT*3600/$ENV{TSTEP};                  # cycle interval in timesteps
   $fcll2=$ENV{LL}*60;                              # LL in minutes
 } else {
   $sign="-";

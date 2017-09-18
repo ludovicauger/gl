@@ -290,7 +290,12 @@ while [ $listenhour -gt 0 ] ; do
         [[ 10#$FC_STEP_LOOP -gt 10#$FC_STEP ]] && break
 
         FC_STEP4=$(perl -e "printf('%4.4i', '$FC_STEP_LOOP')")
-        FC_STEP3=$(perl -e "printf('%3.3i', '$FC_STEP_LOOP')")
+        if [ $TFLAG == "min" ] ; then
+          FC_STEP3=$(( FC_STEP_LOOP * TSTEP / 60 ))
+          FC_STEP3=$(perl -e "printf('%3.3i', '$FC_STEP3')")
+        else
+          FC_STEP3=$(perl -e "printf('%3.3i', '$FC_STEP_LOOP')")
+        fi 
 
         echo "Process $TYPE for step $FC_STEP4"
         FCDUMP=-1
@@ -469,9 +474,9 @@ while [ $listenhour -gt 0 ] ; do
                 # Check if this hour is in file
                 ret=0
                 mret=0
-                grep "#Makegribr#${FC_STEP_LOOP}#${TYPE}#" $mregfile > /dev/null || mret=1
+                grep "#Makegribr#${FC_STEP_LOOP}#${TYPE}#" $mregfile > /dev/null 2>&1 || mret=1
                 if [ $mret -eq 1 ]; then
-                 grep "Makegrib $FC_STEP_LOOP $TYPE" $listenfile > /dev/null || ret=1
+                 grep "Makegrib $FC_STEP_LOOP $TYPE" $listenfile > /dev/null 2>&1 || ret=1
                  if [ $ret -eq 1 ]; then
                   if [ "$IO_SERVER" = yes ] ; then
                     [[ $FILEINS == "" ]] || { echo "$FILEINS" > $WRK/Makegrib_${FC_STEP4}_${TYPE} ; }
@@ -505,9 +510,9 @@ while [ $listenhour -gt 0 ] ; do
                 # Check if this hour is in file
                 ret=0
                 mret=0
-                grep "#Makegrib#${FC_STEP_LOOP}#${TYPE}#" $mregfile > /dev/null || mret=1
+                grep "#Makegrib#${FC_STEP_LOOP}#${TYPE}#" $mregfile > /dev/null 2>&1 || mret=1
                 if [ $mret -eq 1 ]; then
-                 grep "Makegrib $FC_STEP_LOOP $TYPE" $listenfile > /dev/null || ret=1
+                 grep "Makegrib $FC_STEP_LOOP $TYPE" $listenfile > /dev/null 2>&1 || ret=1
                  if [ $ret -eq 1 ]; then
                   if [ "$IO_SERVER" = yes ] ; then
                     [[ $FILEINS == "" ]] || { echo "$FILEINS" > $WRK/Makegrib_${FC_STEP4}_${TYPE} ; }
@@ -527,10 +532,10 @@ while [ $listenhour -gt 0 ] ; do
          if [ $RUNFACAT -eq 1 ] ; then
            ret=0
            mret=0
-           grep "#FAcat#${FC_STEP_LOOP}#${TYPE}#" $mregfile > /dev/null || mret=1
+           grep "#FAcat#${FC_STEP_LOOP}#${TYPE}#" $mregfile > /dev/null 2>&1 || mret=1
            if [ $mret -eq 1 ]; then
             # Delegate facat to sub-listeners, more efficient
-            grep "FAcat ${FC_STEP_LOOP} ${TYPE}" $listenfile > /dev/null || ret=1
+            grep "FAcat ${FC_STEP_LOOP} ${TYPE}" $listenfile > /dev/null 2>&1 || ret=1
             if [ $ret -eq 1 ]; then
 	     echo "'FAcat delegated to sub-listener(s) at `date`"
 	     echo "FAcat $FC_STEP_LOOP $TYPE" >> $listenfile

@@ -228,7 +228,7 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'AROME_3DVAR_2P'}{'LISBA_CANOPY'} = '.FALSE.' ;
  $test_defs{'AROME_3DVAR_2P'}{'CLIMDIR'}    = '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/2P';
 
- # AROME -> AROME_BD_ARO 
+ # AROME -> AROME_BD_ARO
  $test_defs{'AROME_BD_ARO_2P'}{'config'}     = 'AROME_3DVAR' ;
  $test_defs{'AROME_BD_ARO_2P'}{'NPATCH'}      = '2' ;
  $test_defs{'AROME_BD_ARO_2P'}{'LISBA_CANOPY'} = '.FALSE.' ;
@@ -331,7 +331,12 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'AROME_BD_ARO'}{'ANAATMO'}    = 'none' ;
  $test_defs{'AROME_BD_ARO'}{'ANASURF'}    = 'none' ;
  $test_defs{'AROME_BD_ARO'}{'BDCLIM'}     = '$HM_DATA/../'.$EXP.'/climate/'.$NESTED_1WAY.'/arome/' ;
- $test_defs{'AROME_BD_ARO'}{'BDDIR'}      = '$HM_DATA/../'.$EXP.'/archive_AROME/@YYYY@/@MM@/@DD@/@HH@/';
+ $test_defs{'AROME_BD_ARO'}{'BDDIR'}      = '$HM_DATA/../'.$EXP.'/archive_'. $test_defs{'AROME_BD_ARO'}{'config'}.'/@YYYY@/@MM@/@DD@/@HH@/';
+ $test_defs{'AROME_BD_ARO'}{'TFLAG'}    = 'min' ;
+ $test_defs{'AROME_BD_ARO'}{'HWRITUPTIMES'}    = '0-360:180';
+ $test_defs{'AROME_BD_ARO'}{'PWRITUPTIMES'}    = '0-360:15';
+ $test_defs{'AROME_BD_ARO'}{'VERITIMES'}       = '0-360:15';
+ $test_defs{'AROME_BD_ARO'}{'SFXFULLTIMES'}    = '0-360:180';
 
  # ALARO_NONE -> AROME_NONE_BD_ALA_NONE
  $test_defs{'AROME_NONE_BD_ALA_NONE'}{'config'}     = 'AROME' ;
