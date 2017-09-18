@@ -45,6 +45,8 @@
 
   REAL(KIND=jprb)            :: RATM      = 100000._jprb
   REAL(KIND=jprb)            :: RV, RD, RETV,RCPD, RKAPPA
+
+  LOGICAL :: lprep_helpers = .TRUE.
  
   CONTAINS
 
@@ -74,6 +76,24 @@
      RETURN
 
   END SUBROUTINE ini_constants
+
+  !
+  ! -----------------------------------------------------------------
+  !
+
+  SUBROUTINE clear_helpers
+
+     IMPLICIT NONE
+
+     IF ( ALLOCATED(phalf) ) DEALLOCATE(phalf)
+     IF ( ALLOCATED(pfull) ) DEALLOCATE(pfull)
+     IF ( ALLOCATED(ps) )    DEALLOCATE(ps)
+     IF ( ALLOCATED(zz) )    DEALLOCATE(zz)
+     IF ( ALLOCATED(zt) )    DEALLOCATE(zt)
+
+     lprep_helpers = .TRUE.
+
+  END SUBROUTINE clear_helpers
 
   !
   ! -----------------------------------------------------------------

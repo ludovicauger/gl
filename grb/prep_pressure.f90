@@ -8,7 +8,7 @@ SUBROUTINE prep_pressure(nreadkey,allfld)
 
  USE glkind,           ONLY: jpim,jprb
  USE typez,            ONLY: gribkey
- USE konstants,        ONLY: ps,pfull,phalf,zz,zt
+ USE konstants,        ONLY: ps,pfull,phalf,zz,zt,lprep_helpers
  USE griblist,         ONLY: glist,soft_check_key
  USE namelist_control, ONLY: readkey,outgeo
 
@@ -118,6 +118,8 @@ SUBROUTINE prep_pressure(nreadkey,allfld)
   ENDIF CALC_THICK
 
  ENDIF
+
+ lprep_helpers = .FALSE.
 
  RETURN
 

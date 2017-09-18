@@ -23,7 +23,7 @@ SUBROUTINE prectype(par_ind,nreadkey,readkey,geo,allfld)
  USE typez,            ONLY : geometry,gribkey
  USE griblist,         ONLY : soft_check_key,maxkey
  USE namelist_control, ONLY : rmisval
- USE konstants,        ONLY : zz
+ USE konstants,        ONLY : zz,lprep_helpers
 
  IMPLICIT NONE
 
@@ -73,6 +73,8 @@ SUBROUTINE prectype(par_ind,nreadkey,readkey,geo,allfld)
 
  
  ! ---------------------------------------------------------------------------
+
+ IF (lprep_helpers) CALL prep_pressure
 
  !
  ! set up threshold constants

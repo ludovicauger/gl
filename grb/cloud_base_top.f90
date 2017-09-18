@@ -10,7 +10,7 @@ SUBROUTINE cloud_base_top(par_ind,nreadkey,readkey,geo,allfld)
  USE typez,            ONLY : geometry,gribkey
  USE griblist,         ONLY : soft_check_key
  USE namelist_control, ONLY : rmisval
- USE konstants,        ONLY : zz
+ USE konstants,        ONLY : zz,lprep_helpers
 
  IMPLICIT NONE
 
@@ -37,6 +37,7 @@ SUBROUTINE cloud_base_top(par_ind,nreadkey,readkey,geo,allfld)
  ! ---------------------------------------------------------------------------
 
  !
+ IF (lprep_helpers) CALL prep_pressure
 
  key%ttt = 109
  key%tri = 000

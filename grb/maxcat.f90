@@ -9,7 +9,7 @@ SUBROUTINE maxcat(par_ind,nreadkey,readkey,geo,allfld)
  USE typez,            ONLY : geometry,gribkey
  USE griblist,         ONLY : soft_check_key,maxkey
  USE konstants,        ONLY : rair,gravit,tlapse,refpres, &
-                              z => zz, p => pfull
+                              z => zz, p => pfull,lprep_helpers
 
  IMPLICIT NONE
 
@@ -55,6 +55,8 @@ SUBROUTINE maxcat(par_ind,nreadkey,readkey,geo,allfld)
  !
 
  WRITE(*,*)'in to maxcat, par= ',readkey(par_ind)%ppp
+
+ IF(lprep_helpers) CALL prep_pressure
 
 
  IF(readkey(par_ind)%ppp == 150)THEN
