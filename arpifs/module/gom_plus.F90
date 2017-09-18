@@ -142,6 +142,10 @@ type type_gom_plus
   real(kind=jprb), pointer :: chn   (:,:)    => null() 
   real(kind=jprb), pointer :: tcls  (:,:)    => null() 
   real(kind=jprb), pointer :: hucls (:,:)    => null() 
+  real(kind=jprb), pointer :: ucls  (:,:)    => null() 
+  real(kind=jprb), pointer :: vcls  (:,:)    => null() 
+  real(kind=jprb), pointer :: nucls (:,:)    => null() 
+  real(kind=jprb), pointer :: nvcls (:,:)    => null() 
   real(kind=jprb), pointer :: z0    (:,:)    => null() 
   real(kind=jprb), pointer :: wl    (:,:)    => null() 
   real(kind=jprb), pointer :: sst   (:,:)    => null() 
@@ -425,10 +429,13 @@ lltl = present(g5)
 ! not nice - there needs to be a mechanism in the GOMS themselves to rotate once
 ! and once only.
 if ( ydgem%nsttyp > 1 .or. lelam ) then
-  if (gom_is_interpolated(g,gid%u,kobtype) .or. gom_is_interpolated(g,gid%ul,kobtype)) then
+  if (gom_is_interpolated(g,gid%u,kobtype) .or. &
+   & gom_is_interpolated(g,gid%ul,kobtype) .or. &
+   & gom_is_interpolated(g,gid%cl_ucls,kobtype) .or. &
+   & gom_is_interpolated(g,gid%cl_nucls,kobtype)) then
     if(.not.lltl) then
-      ! AJGDB this can be called once in traj or multiple times in min; it should work 
-      ! in both places but may not - more evidence this rotate needs doing elsewhere
+      !AJGDB this can be called once in traj or multiple times in min; it should work 
+      !in both places but may not - more evidence this rotate needs doing elsewhere
       if (nsim4d==0) call rotate_uv(gp%ndlen,gp%nflevg,gp%nhoriz,kposm,g)
     else
       call rotate_uv(gp%ndlen,gp%nflevg,gp%nhoriz,kposm,g,g5)
@@ -517,6 +524,10 @@ do jobs = 1,gp%ndlen
   llgot = gom_get(g, kposm(jobs), gid%ws_char,  gp%chn(jobs,:))
   llgot = gom_get(g, kposm(jobs), gid%cl_tcls,  gp%tcls(jobs,:))
   llgot = gom_get(g, kposm(jobs), gid%cl_hucls, gp%hucls(jobs,:))
+  llgot = gom_get(g, kposm(jobs), gid%cl_ucls, gp%ucls(jobs,:))
+  llgot = gom_get(g, kposm(jobs), gid%cl_vcls, gp%vcls(jobs,:))
+  llgot = gom_get(g, kposm(jobs), gid%cl_nucls, gp%nucls(jobs,:))
+  llgot = gom_get(g, kposm(jobs), gid%cl_nvcls, gp%nvcls(jobs,:))
 
 
   llgot = gom_get(g, kposm(jobs),   gid%rr_t_ocean, gp%sst(jobs,:)) 
@@ -791,7 +802,10 @@ do  jobs = 1,gp%ndlen
 enddo
 
 if ( ydgem%nsttyp > 1 .or. lelam ) then
-  if (gom_is_interpolated(g,gid%u,kobtype) .or. gom_is_interpolated(g,gid%ul,kobtype)) then
+  if (gom_is_interpolated(g,gid%u,kobtype) .or. &
+   & gom_is_interpolated(g,gid%ul,kobtype) .or. &
+   & gom_is_interpolated(g,gid%cl_ucls,kobtype) .or. &
+   & gom_is_interpolated(g,gid%cl_nucls,kobtype)) then
     call rotate_uv(gp%ndlen,gp%nflevg,gp%nhoriz,kposm,g,g5,ld_ad=.true.)
   endif
 endif
@@ -1316,7 +1330,7 @@ if (lhook) call dr_hook('gom_plus_alloc',0,zhook_handle)
 ! Number of components must be managed manually by people adding new
 ! fields to the gom_plus: (AJGDB - all this could be done more elegantly 
 ! and safely in future using "fields" code to manage these pointers)
-insfc = 36
+insfc = 40
 allocate(gp%store_sfc(kdlen, khoriz, insfc))
 
 gp%orog => gp%store_sfc(:,:,1)
@@ -1355,6 +1369,10 @@ gp%wsi  => gp%store_sfc(:,:,33)
 gp%rrr  => gp%store_sfc(:,:,34) 
 gp%rsn  => gp%store_sfc(:,:,35) 
 gp%es   => gp%store_sfc(:,:,36) 
+gp%ucls => gp%store_sfc(:,:,37) 
+gp%vcls => gp%store_sfc(:,:,38) 
+gp%nucls => gp%store_sfc(:,:,39) 
+gp%nvcls => gp%store_sfc(:,:,40) 
 
 inua0 = 2
 allocate(gp%store_ua0(kdlen,0:kflevg, khoriz, inua0))
@@ -1479,6 +1497,10 @@ nullify(gp%v0   )
 nullify(gp%chn  ) 
 nullify(gp%tcls ) 
 nullify(gp%hucls) 
+nullify(gp%ucls) 
+nullify(gp%vcls) 
+nullify(gp%nucls) 
+nullify(gp%nvcls) 
 nullify(gp%z0   ) 
 nullify(gp%wl   ) 
 nullify(gp%sst  ) 
@@ -1749,7 +1771,41 @@ do jobs = 1 , kdlen
       llgot_dm = gom_set(g, kposm(jobs), gid%gnordm, zgnordm)
     endif
 
-    ! convert (rotate) ul,vl
+    ! convert (rotate) ucls,vcls (1 level)
+    llgot_u = gom_get(g, kposm(jobs), gid%cl_ucls, zul)
+    llgot_v = gom_get(g, kposm(jobs), gid%cl_vcls, zvl)
+    if (llgot_u .and. llgot_v) then
+      if(.not.llad) then
+        zdl2(:) = zul(:) * zgnordm(:) - zvl(:) * zgnordl(:)
+        zdm2(:) = zul(:) * zgnordl(:) + zvl(:) * zgnordm(:)
+      else
+        zdl2(:) = zul(:) * zgnordm(:) + zvl(:) * zgnordl(:)
+        zdm2(:) = - zul(:) * zgnordl(:) + zvl(:) * zgnordm(:)
+      endif
+      zul(:) = zdl2(:)
+      zvl(:) = zdm2(:)
+      llgot_u = gom_set(g, kposm(jobs), gid%cl_ucls, zul)
+      llgot_v = gom_set(g, kposm(jobs), gid%cl_vcls, zvl)
+    endif
+
+    ! convert (rotate) nucls,nvcls (1 level)
+    llgot_u = gom_get(g, kposm(jobs), gid%cl_nucls, zul)
+    llgot_v = gom_get(g, kposm(jobs), gid%cl_nvcls, zvl)
+    if (llgot_u .and. llgot_v) then
+      if(.not.llad) then
+        zdl2(:) = zul(:) * zgnordm(:) - zvl(:) * zgnordl(:)
+        zdm2(:) = zul(:) * zgnordl(:) + zvl(:) * zgnordm(:)
+      else
+        zdl2(:) = zul(:) * zgnordm(:) + zvl(:) * zgnordl(:)
+        zdm2(:) = - zul(:) * zgnordl(:) + zvl(:) * zgnordm(:)
+      endif
+      zul(:) = zdl2(:)
+      zvl(:) = zdm2(:)
+      llgot_u = gom_set(g, kposm(jobs), gid%cl_nucls, zul)
+      llgot_v = gom_set(g, kposm(jobs), gid%cl_nvcls, zvl)
+    endif
+
+    ! convert (rotate) ul,vl (1 level)
     llgot_u = gom_get(g, kposm(jobs), gid%ul, zul)
     llgot_v = gom_get(g, kposm(jobs), gid%vl, zvl)
     if (llgot_u .and. llgot_v) then
@@ -1766,7 +1822,7 @@ do jobs = 1 , kdlen
       llgot_v = gom_set(g, kposm(jobs), gid%vl, zvl)
     endif
 
-    ! convert (rotate) u,v
+    ! convert (rotate) u,v (jlev loop)
     llgot_u = gom_get(g, kposm(jobs), gid%u, zu)
     llgot_v = gom_get(g, kposm(jobs), gid%v, zv)
     if (llgot_u .and. llgot_v) then
