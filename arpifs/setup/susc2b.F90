@@ -59,6 +59,7 @@ SUBROUTINE SUSC2B(YDGEOMETRY,YDMODEL)
 !        K. Yessad (July 2014): Move some variables.
 !        R. El Khatib 07-Mar-2016 Pruning of ISP
 !        K. Yessad (Dec 2016): Prune obsolete options.
+!        2017-09, J. Masek: Shifted dimensioning of YDTRC%GMU0.
 ! End Modifications
 !     ------------------------------------------------------------------
 
@@ -506,11 +507,11 @@ IF (LRAY.AND.NRAY > 1 ) THEN
 
   ! storage for solar gaseous transmissions
   IF (NSORAYFR /= 1) THEN
-    ALLOCATE(YDTRC%GDEOSI  (NPROMM,0:NFLEVG,2,NGPBLKS))
-    ALLOCATE(YDTRC%GUEOSI  (NPROMM,0:NFLEVG,2,NGPBLKS))
-    ALLOCATE(YDTRC%GMU0    (NPROMM,NSORAYFR  ,NGPBLKS))
-    ALLOCATE(YDTRC%GMU0_MIN(NPROMM           ,NGPBLKS)) 
-    ALLOCATE(YDTRC%GMU0_MAX(NPROMM           ,NGPBLKS))
+    ALLOCATE(YDTRC%GDEOSI  (NPROMM,0:NFLEVG,  2,NGPBLKS))
+    ALLOCATE(YDTRC%GUEOSI  (NPROMM,0:NFLEVG,  2,NGPBLKS))
+    ALLOCATE(YDTRC%GMU0    (NPROMM,0:NSORAYFR-1,NGPBLKS))
+    ALLOCATE(YDTRC%GMU0_MIN(NPROMM             ,NGPBLKS)) 
+    ALLOCATE(YDTRC%GMU0_MAX(NPROMM             ,NGPBLKS))
     IF (LLP) THEN 
       WRITE(IU,9) 'GDEOSI   ',SIZE(YDTRC%GDEOSI  ),SHAPE(GDEOSI  )
       WRITE(IU,9) 'GUEOSI   ',SIZE(YDTRC%GUEOSI  ),SHAPE(GUEOSI  ) 
