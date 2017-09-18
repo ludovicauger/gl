@@ -149,6 +149,10 @@ type type_gom_plus
   real(kind=jprb), pointer :: chn   (:,:)    => null() 
   real(kind=jprb), pointer :: tcls  (:,:)    => null() 
   real(kind=jprb), pointer :: hucls (:,:)    => null() 
+  real(kind=jprb), pointer :: ucls  (:,:)    => null() 
+  real(kind=jprb), pointer :: vcls  (:,:)    => null() 
+  real(kind=jprb), pointer :: nucls (:,:)    => null() 
+  real(kind=jprb), pointer :: nvcls (:,:)    => null() 
   real(kind=jprb), pointer :: z0    (:,:)    => null() 
   real(kind=jprb), pointer :: wl    (:,:)    => null() 
   real(kind=jprb), pointer :: sst   (:,:)    => null() 
@@ -531,6 +535,10 @@ do jobs = 1,gp%ndlen
   llgot = gom_get(g, kposm(jobs), gid%ws_char,  gp%chn(jobs,:))
   llgot = gom_get(g, kposm(jobs), gid%cl_tcls,  gp%tcls(jobs,:))
   llgot = gom_get(g, kposm(jobs), gid%cl_hucls, gp%hucls(jobs,:))
+  llgot = gom_get(g, kposm(jobs), gid%cl_ucls, gp%ucls(jobs,:))
+  llgot = gom_get(g, kposm(jobs), gid%cl_vcls, gp%vcls(jobs,:))
+  llgot = gom_get(g, kposm(jobs), gid%cl_nucls, gp%nucls(jobs,:))
+  llgot = gom_get(g, kposm(jobs), gid%cl_nvcls, gp%nvcls(jobs,:))
 
   llgot = gom_get(g, kposm(jobs),   gid%rr_t_ocean, gp%sst(jobs,:)) 
   if (.not.llgot) then
@@ -1347,7 +1355,7 @@ call gom_plus_destroy(gp)
 ! Number of components must be managed manually by people adding new
 ! fields to the gom_plus: (AJGDB - all this could be done more elegantly 
 ! and safely in future using "fields" code to manage these pointers)
-insfc = 38
+insfc = 42
 allocate(gp%store_sfc(kdlen, khoriz, insfc))
 
 gp%orog => gp%store_sfc(:,:,1)
@@ -1388,6 +1396,10 @@ gp%rsn  => gp%store_sfc(:,:,35)
 gp%es   => gp%store_sfc(:,:,36) 
 gp%lat  => gp%store_sfc(:,:,37) 
 gp%lon  => gp%store_sfc(:,:,38) 
+gp%ucls => gp%store_sfc(:,:,39) 
+gp%vcls => gp%store_sfc(:,:,40) 
+gp%nucls => gp%store_sfc(:,:,41) 
+gp%nvcls => gp%store_sfc(:,:,42) 
 
 inua0 = 2
 allocate(gp%store_ua0(kdlen,0:kflevg, khoriz, inua0))
@@ -1526,6 +1538,10 @@ nullify(gp%v0   )
 nullify(gp%chn  ) 
 nullify(gp%tcls ) 
 nullify(gp%hucls) 
+nullify(gp%ucls) 
+nullify(gp%vcls) 
+nullify(gp%nucls) 
+nullify(gp%nvcls) 
 nullify(gp%z0   ) 
 nullify(gp%wl   ) 
 nullify(gp%sst  ) 

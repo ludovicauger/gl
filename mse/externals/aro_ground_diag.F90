@@ -150,6 +150,8 @@ REAL, DIMENSION(KLON)    :: ZSURFLWNET
 REAL, DIMENSION(KLON)    :: ZSURFSWNET
 REAL, DIMENSION(KLON)    :: ZEVAP
 REAL, DIMENSION(KLON)    :: ZSUBL
+!CP neutral wind purpose
+REAL, DIMENSION(KLON)    :: ZBD, ZHG, ZRU, ZLOGU, ZIV, ZU10N, ZV10N
 
 
 !* Other real variables
@@ -258,11 +260,11 @@ ENDIF
 
 ILEVEL=IBOT
 !While there are XUNDEF values and we aren't at model's top
-DO WHILE(ANY(ZU10M==XUNDEF) .AND. ILEVEL/=ITOP)
+DO WHILE(ILEVEL/=ITOP)
 
   !Where interpolation is needed and possible
   !(10m is between ILEVEL and ILEVEL+KORDER or 10m is below the bottom level)
-  WHERE(PHEIGHT(:,ILEVEL)<=10. .AND. &
+  WHERE(PHEIGHT(:,ILEVEL)<=10 .AND. &
                                 PHEIGHT(:,ILEVEL+KORDER)>10.)
 
     !Interpolation between ILEVEL and ILEVEL+KORDER

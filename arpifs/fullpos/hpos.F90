@@ -141,7 +141,6 @@ USE YOEPHY   , ONLY : YREPHY
 USE YOMDPHY  , ONLY : YRDPHY
 USE YOMCFU   , ONLY : YRCFU
 USE YOMXFU   , ONLY : YRXFU
-<<<<<<< HEAD
 USE YOMAFN   , ONLY : GFP_PHYDS ,&
 >>>>>>> modifs pour assim globale surfex
  & GFP_LSM  ,GFP_CVL  ,GFP_CVH  ,GFP_TVH  ,GFP_TVL  ,GFP_ARG  ,&
@@ -177,6 +176,7 @@ USE YOMAFN   , ONLY : GFP_PHYDS ,&
  & GFP_SFIS ,GFP_SPAR ,GFP_SUVB ,GFP_CAPE ,GFP_CAPES,GFP_TCLW ,GFP_TCIW ,&
  & GFP_TCRW ,GFP_TCSW ,GFP_TCSLW,GFP_IC   ,GFP_ALSN ,GFP_ALV  ,&
  & GFP_ASEA ,GFP_ALAN ,GFP_ASOO ,GFP_ADES ,GFP_O3A  ,GFP_O3B  ,&
+<<<<<<< HEAD
 <<<<<<< HEAD
  & GFP_O3C  ,GFP_SDFOR,GFP_SFDIR,GFP_SCDIR,GFP_CBASE,GFP_0DEGL,GFP_VISIH,GFP_SDSRP,&
  & GFP_CBASEA,GFP_CTOPC,GFP_ZTWETB0,GFP_ZTWETB1,&
@@ -249,6 +249,8 @@ USE YOMAFN   , ONLY : TFP_DYNDS,TFP_SP   ,TFP_ABS  ,GFP_PHYDS , &
  & GFP_TCRW ,GFP_TCSW ,GFP_CUTO ,GFP_CVTO, GFP_TCSLW, &
  & GFP_ASEA ,GFP_ALAN ,GFP_ASOO ,GFP_ADES ,GFP_O3A  ,GFP_O3B  , &
 >>>>>>> modifs pour assim globale surfex
+=======
+>>>>>>> tailefer_cy42_sfx branch catchup toward 43t2_bf
  & GFP_O3C  ,GFP_SDFOR,GFP_SFDIR,GFP_SCDIR,GFP_CBASE,GFP_0DEGL,GFP_VISIH,&
 >>>>>>> modifs pour assim globale surfex
  & GFP_CO2NBF,GFP_CO2OF,GFP_CO2APF,GFP_CO2FIRE,GFP_SPARC,GFP_STINC,GFP_VIMD,&
@@ -1773,8 +1775,8 @@ DO JFLD=1,NFPBFOUT
     ELSEIF (IC == GFP_TPLB%ICOD) THEN
       PFPBUF1(IST:KEND,IFLD)=PSD_VD(IST:KEND,YSD_VD%YTPLB%MP)
     ELSEIF (IC == GFP_TPLT%ICOD) THEN
-<<<<<<< HEAD
       PFPBUF1(IST:KEND,IFLD)=PSD_VD(IST:KEND,YSD_VD%YTPLT%MP)
+<<<<<<< HEAD
 <<<<<<< HEAD
     ELSEIF (IC == GFP_CLBT%ICOD) THEN
 !     Cloudy brightness temperatures
@@ -2298,6 +2300,8 @@ DO JFLD=1,NFPBFOUT
       PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXVGST)
 >>>>>>> modifs pour assim globale surfex
 >>>>>>> modifs pour assim globale surfex
+=======
+>>>>>>> tailefer_cy42_sfx branch catchup toward 43t2_bf
     ELSEIF (IC == GFP_UCUR%ICOD) THEN
       !     u-component of ocean current.
       PFPBUF1(IST:KEND,IFLD)=PSD_VF(IST:KEND,YSD_VF%YUCUR%MP)
