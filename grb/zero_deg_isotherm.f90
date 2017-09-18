@@ -32,7 +32,7 @@ SUBROUTINE zero_deg_isotherm(par_ind,nreadkey,readkey,geo,allfld)
  
  ! ---------------------------------------------------------------------------
 
- IF(lprep_helpers) CALL prep_pressure
+ IF(lprep_helpers) CALL prep_pressure(nreadkey,allfld)
 
  !
  WRITE(*,*)'in to zero_deg_isotherm, ppp= ',readkey(par_ind)%ppp

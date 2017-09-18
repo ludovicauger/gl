@@ -37,7 +37,7 @@ SUBROUTINE cloud_base_top(par_ind,nreadkey,readkey,geo,allfld)
  ! ---------------------------------------------------------------------------
 
  !
- IF (lprep_helpers) CALL prep_pressure
+ IF (lprep_helpers) CALL prep_pressure(nreadkey,allfld)
 
  key%ttt = 109
  key%tri = 000

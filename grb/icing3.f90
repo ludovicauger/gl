@@ -59,7 +59,7 @@ SUBROUTINE icing3(par_ind,nreadkey,readkey,geo,allfld)
 
 ! WRITE(*,*)'in to icing3, par= ',readkey(par_ind)%ppp
 
- IF(lprep_helpers) CALL prep_pressure
+ IF(lprep_helpers) CALL prep_pressure(nreadkey,allfld)
 
  numnull = 0
 

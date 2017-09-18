@@ -74,7 +74,7 @@ SUBROUTINE prectype(par_ind,nreadkey,readkey,geo,allfld)
  
  ! ---------------------------------------------------------------------------
 
- IF (lprep_helpers) CALL prep_pressure
+ IF (lprep_helpers) CALL prep_pressure(nreadkey,allfld)
 
  !
  ! set up threshold constants
