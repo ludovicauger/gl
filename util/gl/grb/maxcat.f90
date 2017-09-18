@@ -56,7 +56,7 @@ SUBROUTINE maxcat(par_ind,nreadkey,readkey,geo,allfld)
 
  WRITE(*,*)'in to maxcat, par= ',readkey(par_ind)%ppp
 
- IF(lprep_helpers) CALL prep_pressure
+ IF(lprep_helpers) CALL prep_pressure(nreadkey,allfld)
 
 
  IF(readkey(par_ind)%ppp == 150)THEN

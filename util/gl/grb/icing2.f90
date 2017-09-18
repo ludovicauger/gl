@@ -46,7 +46,7 @@ SUBROUTINE icing2(par_ind,nreadkey,readkey,geo,allfld)
 
 ! WRITE(*,*)'in to icing2, lev= ',readkey(par_ind)%lll
 
- IF(lprep_helpers) CALL prep_pressure
+ IF(lprep_helpers) CALL prep_pressure(nreadkey,allfld)
 
  xccr = 8.e6_jprb
  xccs = 5.0_jprb
