@@ -442,14 +442,14 @@ DO IVAR = 1,INVAR
         & PRESO,LLBELO,LLBLOW,ZRHMAX,ZRHMIN,&
         & YDGP_TL%PXP(:,:,:,KH),YDGP_TL%PXPD(:,:,:,KH),YDGP_TL%QF(:,:,KH),YDGP_TL%TF(:,:,KH),&
         & PXPP(:,:,IVAR),&
-        & YDGP5%PXP(:,:,:,KH),YDGP5%PXPD(:,:,:,KH),YDGP5%QF(:,:,KH),YDGP5%TF(:,:,KH))
+        & YDGP5%PXP(:,:,:,KH),YDGP5%PXPD(:,:,:,KH),YDGP5%TF(:,:,KH),YDGP5%QF(:,:,KH))
 
     ELSEIF (LLAD) THEN
       CALL PPRHAD(IDLEN,1,IDLEN,YDGP5%NFLEVG,IMXCNT,1,YDGP5%NPPM,ILEVB,&
         & PRESO,LLBELO,LLBLOW,ZRHMAX,ZRHMIN,&
         & YDGP_AD%PXP(:,:,:,KH),YDGP_AD%PXPD(:,:,:,KH),YDGP_AD%QF(:,:,KH),YDGP_AD%TF(:,:,KH), &
         & PXPP(:,:,IVAR),&
-        & YDGP5%PXP(:,:,:,KH),YDGP5%PXPD(:,:,:,KH),YDGP5%QF(:,:,KH),YDGP5%TF(:,:,KH))
+        & YDGP5%PXP(:,:,:,KH),YDGP5%PXPD(:,:,:,KH),YDGP5%TF(:,:,KH),YDGP5%QF(:,:,KH))
 
     ENDIF
 

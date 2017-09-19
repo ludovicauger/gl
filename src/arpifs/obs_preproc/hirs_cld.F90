@@ -171,7 +171,9 @@ DO JJ=1,KNCHAN
 
   KCLDFLG (JJ)=0
   IF( JJ > 1 .AND. JJ <= 15) &
-   & Z_PBT_CD(JJ)=PFGDEP(JJ)/(ZSIG(JJ)/ZSIGLIM)-PFGDEP(JJ-1)/(ZSIG(JJ-1)/ZSIGLIM)  
+!   & Z_PBT_CD(JJ)=PFGDEP(JJ)/(ZSIG(JJ)/ZSIGLIM)-PFGDEP(JJ-1)/(ZSIG(JJ-1)/ZSIGLIM)  
+!CP more efficient computation (and avoids unclear crash), mad isn'it =>
+   & Z_PBT_CD(JJ)=(PFGDEP(JJ)/ZSIG(JJ)-PFGDEP(JJ-1)/ZSIG(JJ-1))*ZSIGLIM  
 
 ENDDO
 

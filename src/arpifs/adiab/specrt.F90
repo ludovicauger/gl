@@ -144,11 +144,13 @@ IF (.NOT.LLINCR) THEN
   ENDIF
 ENDIF
 
+IST =1 !CP actually might be removed (replaced by 1)
 CALL GSTATS(1038,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC) &
-!$OMP&PRIVATE(JKGLO,IST,IEND,JLEV,JL,IBL,ZR)
+!$OMP&PRIVATE(JKGLO,IEND,JLEV,JL,IBL,ZR)
+!CP PRIVATE(ZR) may cause some trouble (IFC1601, BULL machine 2017)
+! "stack smashing" with compiling option "-fp-stack-check" but is correct (bounds check tested)
 DO JKGLO=1,NGPTOT,NPROMA
-  IST =1
   IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
   IBL=(JKGLO-1)/NPROMA+1
   

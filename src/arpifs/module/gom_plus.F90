@@ -436,25 +436,14 @@ if ( ydgem%nsttyp > 1 .or. lelam ) then
   endif
 endif
 
-! AJGDB preserving strange difference in behaviour in old preintr.F90 vs. preints.F90
-! MODIF EA: zrvcov used only in the case of lecwmwf, ysrurf seems to be null in arpege
-if (lecmwf) then
-  if(ld_surf) then
-    zrtfreezsice = 271.46_jprb
-    ! AJGDB it seems unfortunate that we need to check all these logicals before calling surf_inq()
-    ! Surely that routine could be protected against calls when these things are untrue...
-    if (YRPHY%lmphys .or. yrephy%lephys) then
-      if (YRPHY%lrayfm15 .or. .not. YRPHY%lray) then
-        call surf_inq(yrephy%ysurf,prtfreezsice=zrtfreezsice,prvcov=zrvcov)
-      endif
-    endif
-  else
-    if (.not. lecmwf) then
-      ! AJGDB and curious that we get away with calling it here....
-      call surf_inq(yrephy%ysurf,prtfreezsice=zrtfreezsice,prvcov=zrvcov)
-    endif
-  endif
-endif
+!CP zrtfreezice/zrvcov initialisations
+!CP normally plays the former behaviour (until cy42, pre-oops), splitted in preints/preintr routines
+!CP to note that surf_inq returns zrtfreezsice=271.46_jprb (cy43)
+call surf_inq(yrephy%ysurf,prtfreezsice=zrtfreezsice)
+if ( ld_surf .and. &
+ & (YRPHY%lmphys .or. yrephy%lephys) .and. &
+ & (YRPHY%lrayfm15 .or. .not. YRPHY%lray) ) &
+ & call surf_inq(yrephy%ysurf,prvcov=zrvcov)
 
 do jobs = 1,gp%ndlen
 
@@ -467,7 +456,34 @@ do jobs = 1,gp%ndlen
   ! albedo 
   llgot = gom_get(g, kposm(jobs), gid%vf_albf, gp%al(jobs,:))
 
+  ! AJGDB U10N, V10N, WS, TS, Z0, SN in preint/s used to have "set_missing=0.0" only in the TL
+  ! AJGDB ultimately no-one should rely on this as in the future, where missing, the relevant gom_plus pointer 
+  ! will be NULL
+  llgot = gom_get(g, kposm(jobs), gid%rr_t, gp%ts(jobs,:), pset_missing=0.0_jprb)
+
+  llgot = gom_get(g, kposm(jobs), gid%sb_q, gp%ws(jobs,:), pset_missing=0.0_jprb)
+  if(.not.llgot) then
+    llgot = gom_get(g, kposm(jobs), gid%rr_w, gp%ws(jobs,:), pset_missing=0.0_jprb)
+  endif
+  ! AJGDB this is nasty - surely if one obsop needs a units conversion it can do it locally?
+  if(.not.ld_surf) gp%ws(jobs,:) = gp%ws(jobs,:)/1000._jprb
+
+  llgot = gom_get(g, kposm(jobs), gid%sg_f, gp%sn(jobs,:), pset_missing=0.0_jprb)
+  ! AJGDB this is nasty - surely if one obsop needs a units conversion it can do it locally?
+  if(.not.ld_surf) gp%sn(jobs,:) = gp%sn(jobs,:)/1000._jprb
+
+  llgot = gom_get(g, kposm(jobs), gid%vd_10nu, gp%u10n(jobs,:), pset_missing=0.0_jprb)
+  llgot = gom_get(g, kposm(jobs), gid%vd_10nv, gp%v10n(jobs,:), pset_missing=0.0_jprb)
+  llgot = gom_get(g, kposm(jobs), gid%vd_upd,  gp%upd(jobs,:))
+  llgot = gom_get(g, kposm(jobs), gid%vf_z0f,  gp%z0(jobs,:), pset_missing=0.0_jprb)
+  if (lecmwf .and. ld_surf) then
+    ! AJGDB please, can't we agree on units????
+    gp%z0(jobs,:)=gp%z0(jobs,:)/rg
+  endif
+
   ! lsm and sea ice 
+  !CP shifted after ts initialization as it is required for gp%ci (MF recipe)
+  !CP I agree, MF should implement the EC's way (but the seaice field is still missing)
   if(.not.lltl) then
     llgot = gom_get(g, kposm(jobs), gid%vf_lsm,  gp%ls(jobs,:))
     if (lecmwf) then
@@ -488,31 +504,6 @@ do jobs = 1,gp%ndlen
     ! be null pointers if TL, if not interpolated with GOM!
     gp%ls(jobs,:) = 0.0_jprb
     gp%ci(jobs,:) = 0.0_jprb
-  endif
-
-  ! AJGDB U10N, V10N, WS, TS, Z0, SN in preint/s used to have "set_missing=0.0" only in the TL
-  ! AJGDB ultimately no-one should rely on this as in the future, where missing, the relevant gom_plus pointer 
-  ! will be NULL
-  llgot = gom_get(g, kposm(jobs), gid%rr_t,    gp%ts(jobs,:), pset_missing=0.0_jprb)
-
-  llgot = gom_get(g, kposm(jobs), gid%sb_q, gp%ws(jobs,:), pset_missing=0.0_jprb)
-  if(.not.llgot) then
-    llgot = gom_get(g, kposm(jobs), gid%rr_w, gp%ws(jobs,:), pset_missing=0.0_jprb)
-  endif
-  ! AJGDB this is nasty - surely if one obsop needs a units conversion it can do it locally?
-  if(.not.ld_surf) gp%ws(jobs,:) = gp%ws(jobs,:)/1000._jprb
-
-  llgot = gom_get(g, kposm(jobs), gid%sg_f, gp%sn(jobs,:), pset_missing=0.0_jprb)
-  ! AJGDB this is nasty - surely if one obsop needs a units conversion it can do it locally?
-  if(.not.ld_surf) gp%sn(jobs,:) = gp%sn(jobs,:)/1000._jprb
-
-  llgot = gom_get(g, kposm(jobs), gid%vd_10nu, gp%u10n(jobs,:), pset_missing=0.0_jprb)
-  llgot = gom_get(g, kposm(jobs), gid%vd_10nv, gp%v10n(jobs,:), pset_missing=0.0_jprb)
-  llgot = gom_get(g, kposm(jobs), gid%vd_upd,  gp%upd(jobs,:))
-  llgot = gom_get(g, kposm(jobs), gid%vf_z0f,  gp%z0(jobs,:), pset_missing=0.0_jprb)
-  if (lecmwf .and. ld_surf) then
-    ! AJGDB please, can't we agree on units????
-    gp%z0(jobs,:)=gp%z0(jobs,:)/rg
   endif
 
   if(.not.lltl) then

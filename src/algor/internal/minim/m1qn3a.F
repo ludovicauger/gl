@@ -1,10 +1,15 @@
-      SUBROUTINE M1QN3A (YDGEOMETRY,YDFIELDS,YDMTRAJ,SIMUL,PROSCA,      &
-     &                   CTONB,CTCAB,N,X,F,G,DXMIN,DF1,                 &
+      SUBROUTINE M1QN3A (YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC,           &
+     &                   SIMUL,PROSCA,CTONB,CTCAB,N,X,F,G,DXMIN,DF1,    &
      &                   EPSG,IMPRES,IO,MODE,NITER,NSIM,INMEMO,M,JMIN,  &
-     &                   JMAX,D,GG,DIAG,AUX,ALPHA,YBAR,SBAR,YDVARBC)
+     &                   JMAX,D,GG,DIAG,AUX,ALPHA,YBAR,SBAR)
 !AUTOPROMOTE
       USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+      USE GEOMETRY_MOD , ONLY : GEOMETRY
+      USE FIELDS_MOD , ONLY : FIELDS
+      USE MTRAJ_MOD  , ONLY : MTRAJ
+      USE VARBC_CLASS,ONLY: CLASS_VARBC
+
 !----
 !
 !     Code d'optimisation proprement dit.
@@ -220,9 +225,9 @@
       T=1.
       R1=HP0
 !
-      CALL MLIS0 (YDGEOMETRY,YDFIELDS,YDMTRAJ,N,SIMUL,PROSCA,           &
-     &            X,F,R1,T,TMIN,TMAX,D,G,RM2,RM1,                       &
-     &            IMPRES,IO,MODERL,ISIM,NSIM,AUX,NITER,ZTEMP,YDVARBC)
+      CALL MLIS0 (YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC,                  &
+     &            N,SIMUL,PROSCA,X,F,R1,T,TMIN,TMAX,D,G,RM2,RM1,        &
+     &            IMPRES,IO,MODERL,ISIM,NSIM,AUX,NITER,ZTEMP)
 !
 !         --- mlis0 renvoie les nouvelles valeurs de x, f et g
 !

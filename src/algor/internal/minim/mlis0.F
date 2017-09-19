@@ -1,6 +1,6 @@
-      SUBROUTINE MLIS0 (YDGEOMETRY,YDFIELDS,YDMTRAJ,N,SIMUL,PROSCA,     &
-     &                  XN,FN,FPN,T,TMIN,TMAX,D,G,AMD,AMF,IMP,IO,       &
-     &                  LOGIC,NAP,NAPMAX,X,NITER,ZTEMP,YDVARBC)
+      SUBROUTINE MLIS0 (YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC,            &
+     &                  N,SIMUL,PROSCA,XN,FN,FPN,T,TMIN,TMAX,D,G,       &
+     &                  AMD,AMF,IMP,IO,LOGIC,NAP,NAPMAX,X,NITER,ZTEMP)
 !AUTOPROMOTE
       USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
@@ -25,18 +25,16 @@
 !        < 0        contrainte implicite active
 !
 ! ----
+      USE CONTROL_VECTORS
       USE GEOMETRY_MOD , ONLY : GEOMETRY
       USE FIELDS_MOD , ONLY : FIELDS
       USE MTRAJ_MOD  , ONLY : MTRAJ
       USE VARBC_CLASS,ONLY: CLASS_VARBC
-      USE CONTROL_VECTORS
-!
+
       IMPLICIT NONE
-!
-      TYPE(GEOMETRY),    INTENT(INOUT) :: YDGEOMETRY
-      TYPE(FIELDS),      INTENT(INOUT) :: YDFIELDS
-      TYPE(MTRAJ),       INTENT(INOUT) :: YDMTRAJ
-      TYPE(CLASS_VARBC), INTENT(INOUT) :: YDVARBC
+
+
+
 !
 ! --- arguments
 !
@@ -55,6 +53,10 @@
       REAL(KIND=JPRB) :: TMAX
       REAL(KIND=JPRB) :: AMD
       REAL(KIND=JPRB) :: AMF
+      TYPE(GEOMETRY),       INTENT(INOUT) :: YDGEOMETRY
+      TYPE(FIELDS),         INTENT(INOUT) :: YDFIELDS
+      TYPE(MTRAJ),          INTENT(INOUT) :: YDMTRAJ
+      TYPE(CLASS_VARBC),    INTENT(INOUT) :: YDVARBC
       TYPE (CONTROL_VECTOR) :: XN
       TYPE (CONTROL_VECTOR) :: D
       TYPE (CONTROL_VECTOR) :: G
@@ -137,8 +139,8 @@
 !
 !     --- appel simulateur
 !
-      CALL SIMUL(YDGEOMETRY,YDFIELDS,YDMTRAJ,INDIC,N,X,F,G,             &
-     &           NITER,YDVARBC)
+      CALL SIMUL(YDGEOMETRY,YDFIELDS,YDMTRAJ,                           &
+     & INDIC,N,X,F,G,NITER,YDVARBC)
       IF(INDIC.EQ.0) THEN
 !
 !         --- arret demande par l'utilisateur

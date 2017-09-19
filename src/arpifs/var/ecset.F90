@@ -370,7 +370,7 @@ ALLOCATE(ZSUMBDY(KSETOT))
 !                 All this hassle up to the PUTDB will be skipped, if # of OpenMP threads is not > 1.
 
 INUMT = OML_MAX_THREADS()
-IF (INUMT <= 1) GOTO 3000
+!IF (INUMT <= 1) GOTO 3000
 
 DO JSET=1,KSETOT
   ZSUMBDY(JSET)= SUM(ROBSU(1:KOBTOT,MLNK_HDR2BODY(2)),   &

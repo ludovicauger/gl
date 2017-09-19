@@ -1,7 +1,8 @@
-      SUBROUTINE M1QN3 (YDGEOMETRY,YDFIELDS,YDMTRAJ,SIMUL,PROSCA,CTONB, &
-     &                  CTCAB,N,X,F,G,DXMIN,DF1,                        &
+      SUBROUTINE M1QN3 (YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC,            &
+     &                  SIMUL,PROSCA,CTONB,CTCAB,                       &
+     &                  N,X,F,G,DXMIN,DF1,                              &
      &                  EPSG,IMPRES,IO,MODE,NITER,NSIM,IZ,M,MMEMO,      &
-     &                  RZDIAG,YBAR,SBAR,YDVARBC)
+     &                  RZDIAG, YBAR,SBAR)
 !AUTOPROMOTE
       USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
@@ -72,12 +73,12 @@
 !
 !
 !----
+      USE CONTROL_VECTORS
       USE GEOMETRY_MOD , ONLY : GEOMETRY
       USE FIELDS_MOD , ONLY : FIELDS
       USE MTRAJ_MOD  , ONLY : MTRAJ
       USE VARBC_CLASS,ONLY: CLASS_VARBC
-      USE CONTROL_VECTORS
-!
+
       IMPLICIT NONE
 !
 !         arguments
@@ -96,15 +97,16 @@
       REAL(KIND=JPRB) :: DF1
       REAL(KIND=JPRB) :: EPSG
       EXTERNAL :: SIMUL,PROSCA,CTONB,CTCAB
-      TYPE(GEOMETRY),   INTENT(INOUT) :: YDGEOMETRY
-      TYPE(FIELDS),     INTENT(INOUT) :: YDFIELDS
-      TYPE(MTRAJ),      INTENT(INOUT) :: YDMTRAJ
-      TYPE(CLASS_VARBC),INTENT(INOUT) :: YDVARBC
       TYPE (CONTROL_VECTOR) :: X
       TYPE (CONTROL_VECTOR) :: G
       TYPE (CONTROL_VECTOR),DIMENSION(MMEMO) :: YBAR
       TYPE (CONTROL_VECTOR),DIMENSION(MMEMO) :: SBAR
       TYPE (CONTROL_VECTOR) :: RZDIAG
+      TYPE(GEOMETRY),       INTENT(INOUT) :: YDGEOMETRY
+      TYPE(FIELDS),         INTENT(INOUT) :: YDFIELDS
+      TYPE(MTRAJ),          INTENT(INOUT) :: YDMTRAJ
+      TYPE(CLASS_VARBC),    INTENT(INOUT) :: YDVARBC
+
 !
 !         variables locales
 !
@@ -252,11 +254,11 @@
 !
 !---- call the optimization code
 !
-      CALL M1QN3A (YDGEOMETRY,YDFIELDS,YDMTRAJ,SIMUL,PROSCA,CTONB,      &
-     &             CTCAB,N,X,F,G,DXMIN,DF1,EPSG,                        &
+      CALL M1QN3A (YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC,                 &
+     &             SIMUL,PROSCA,CTONB,CTCAB,N,X,F,G,DXMIN,DF1,EPSG,     &
      &             IMPRES,IO,MODE,NITER,NSIM,INMEMO,IZ(3),IZ(4),IZ(5),  &
      &             RZD,RZGG,RZDIAG,RZAUX,ALPHA,                         &
-     &             YBAR,SBAR,YDVARBC)
+     &             YBAR,SBAR)
 
 !=========== uncomment the following if you require m1qn3 to
 !=========== input and output the (y,s) pairs w.r.t. the prosca inner
