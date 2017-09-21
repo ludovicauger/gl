@@ -55,7 +55,7 @@
       INTEGER :: IRET, ILEN, IBUFF(IBLEN), ILOOP, NUMTOTAL
       INTEGER,PARAMETER :: IBFLEN=4*IBLEN, MAXT=29
       INTEGER :: NINPUT, IUNIT1,NMESSIN,NMESSOUT
-      INTEGER :: II,NTOTARGS,JJ,NTOTF,NSOPT,IUNIT2(MAXT)
+      INTEGER :: II,NTOTARGS,JJ,NTOTF,NSOPT,NEOPT,IUNIT2(MAXT)
       CHARACTER(len=200) :: CNINPUT, YARG, YARG2
       CHARACTER(len=200) :: COUTFILE(MAXT)
       LOGICAL :: LFILE,LEXIST, SKIPTHISMES,LINP,LRECORD,LSHIP,LAMSU
@@ -76,7 +76,8 @@
       INTEGER,PARAMETER :: JPELEM=80000
       INTEGER :: NTDLST(JPELEM),NTDLEN,NTDEXP(JPELEM),NTDEXL
 !--- Counters
-      INTEGER :: KSHIP,KTYPE,NTYPE,NSUBTYPE,NDATTYPE,IERRAMSUB,INAQUA
+      INTEGER :: KSHIP,KAMDAR
+      INTEGER :: KTYPE,NTYPE,NSUBTYPE,NDATTYPE,IERRAMSUB,INAQUA
       INTEGER :: NSYN,NSYNLAND,NSYNLANDB,NSYNLANDB2,NSYNLANDBR6,&
     & NSYNLANDB1H,NSYNAUTO,NSYNREC,NSYNAUREC,NMETAR,NTEM,NTELAND,&
     & NTESHIP,NTEDROP,NTEMOBI,NTELANDB,NTESHIPB,NTEDROPB,NTEMOBIB,&
@@ -84,7 +85,7 @@
     & NSHIP,NSA,NSS,NAS,NSSR,NSR,NSAR,NSB,&
     & NDOCEAN,NBOCEAN,NTOCEAN,NGCSR,NSTORM,NTROPC,&
     & NOTHER,NUOTHER,NAIR,NAMD,NEAMD,NACAR,NMODES,NAIRCRAFT,&
-    & NCODAR,NAIRC,NSOILTEMP,NOSTIA,&
+    & NCODAR,NAIRC,NTAMD,NACARMR,NSOILTEMP,NOSTIA,&
     & NUSP,NEUROP,NSATOB,NSATO2,NSATO3,NSATO4,NSATO5,NSATO6,NSATO7,&
     & NATOVS,NAMSUA,NAMSUB,NATOTHER,NMHS,NIASI,NGPSSOL,NASCAT,NQSCAT,&
     & NCRIS,NATMS,NGPSRO
@@ -158,6 +159,8 @@
       NEUROP=0
       NAMD=0
       NEAMD=0
+      NTAMD=0
+      NACARMR=0
       NCODAR=0
       NAIRC=0
       NACAR=0
@@ -209,6 +212,7 @@
       LAMSU = .FALSE.
       NTOTF=0
       NSOPT=0
+      NEOPT=0
       NTOTARGS=IARGC()
       IF ( NTOTARGS .LT. 2 ) CALL USAGE()
  
@@ -232,6 +236,16 @@
                          NSOPT=3
                       ELSE
                         WRITE(*,*) 'Not Valid option for writing ship reports'
+                        CALL USAGE()
+                      ENDIF
+
+               ELSEIF (YARG(2:2).EQ.'e') THEN
+                      IF (YARG(3:3).EQ.'1') THEN
+                         NEOPT=1
+                      ELSEIF (YARG(3:3).EQ.'2') THEN
+                         NEOPT=2 
+                      ELSE
+                        WRITE(*,*) 'Not Valid option for writing amdar reports'
                         CALL USAGE()
                       ENDIF
                
@@ -313,6 +327,12 @@
       ELSE IF (NSOPT.EQ.2) THEN
          KSHIP=4
       END IF
+    END IF
+    KAMDAR=27
+    IF (NEOPT.EQ.1) THEN
+      KAMDAR=6
+    ELSE IF (NEOPT.EQ.2) THEN
+      KAMDAR=27
     END IF
 
       DO II=1,NTOTF
@@ -585,15 +605,15 @@
 
            CASE(2112)    !--- BUFR PILOT LAND
 
-            NOTHER = NOTHER + 1
             NPILANDB = NPILANDB + 1
-            SKIPTHISMES=.TRUE.
+            NPIL=NPIL+1
+            KTYPE=2
 
            CASE(2113)    !--- BUFR PILOT SHIP
 
-            NOTHER = NOTHER + 1
             NPISHIPB = NPISHIPB + 1
-            SKIPTHISMES=.TRUE.
+            NPIL=NPIL+1
+            KTYPE=2
 
            CASE(4141)    !--- CODAR
 
@@ -635,13 +655,25 @@
 
             NAIRCRAFT=NAIRCRAFT+1
             NEAMD=NEAMD+1
-            KTYPE=27
+            KTYPE=KAMDAR
 
             CASE(4147)   !--- MODE-S EHS
 
             NAIRCRAFT=NAIRCRAFT+1
             NMODES=NMODES+1
             KTYPE=28
+
+            CASE(4148)   !--- TAMDAR
+
+            NAIRCRAFT=NAIRCRAFT+1
+            NTAMD=NTAMD+1
+            KTYPE=6
+
+            CASE(4149)   !--- ACARS WITH MR
+
+            NAIRCRAFT=NAIRCRAFT+1
+            NACARMR=NACARMR+1
+            KTYPE=7
 ! BJA:
 ! KTYPE=6 should also work I think (bja)
  
@@ -1088,6 +1120,8 @@
       WRITE(*,*) 'PILOT: ', NPIL, ' reports:'
       WRITE(*,*) '      PILOT LAND              :',  NPILAND
       WRITE(*,*) '      PILOT SHIP              :',  NPISHIP
+      WRITE(*,*) '      BUFR PILOT LAND         :',  NPILANDB
+      WRITE(*,*) '      BUFR PILOT SHIP         :',  NPISHIPB
       WRITE(*,*) '      EUROPROFILER            :',  NEUROP
       WRITE(*,*) ' '
       WRITE(*,*) '----- '
@@ -1096,7 +1130,9 @@
       WRITE(*,*) '      AIREP                   :',  NAIR
       WRITE(*,*) '      AMDAR                   :',  NAMD
       WRITE(*,*) '      E-AMDAR (WIGOS AMDAR)   :',  NEAMD
+      WRITE(*,*) '      TAMDAR                  :',  NTAMD
       WRITE(*,*) '      ACAR                    :',  NACAR
+      WRITE(*,*) '      ACAR WITH MR            :',  NACARMR
       WRITE(*,*) '      MODE-S EHS              :',  NMODES
       WRITE(*,*) ' '
       WRITE(*,*) '----- '
@@ -1187,8 +1223,6 @@
       WRITE(*,*) '      SOIL TEMPERATURE        :',  NSOILTEMP
       WRITE(*,*) '      METAR                   :',  NMETAR
       WRITE(*,*) '      US PROFILER             :',  NUSP
-      WRITE(*,*) '      BUFR PILOT LAND         :',  NPILANDB
-      WRITE(*,*) '      BUFR PILOT SHIP         :',  NPISHIPB
       WRITE(*,*) '      OSTIA                   :',  NOSTIA 
       WRITE(*,*) '      DRIBU OCEAN             :',  NDOCEAN 
       WRITE(*,*) '      BATHY OCEAN             :',  NBOCEAN 
@@ -1219,11 +1253,14 @@
      WRITE(*,*) '   Split and shuffle BUFR file into &
    & specific BUFR files for OULAN'
      WRITE(*,*) ' '
-     WRITE(*,*) '   Usage: SHUFFLEBUFR -i <bufr_file> [-s1|-s2|-s3]  [-a] [-r]'
+     WRITE(*,*) '   Usage: SHUFFLEBUFR -i <bufr_file> [-s1|-s2|-s3]  [-e1|-e2] [-a] [-r]'
      WRITE(*,*) ' '
      WRITE(*,*) '          -s1 : Synop ship will be extracted in <synop>'
      WRITE(*,*) '          -s2 : Synop ship will be extracted in <buoy>'
      WRITE(*,*) '          -s3 : Synop ship will be extracted in <ship>'
+     WRITE(*,*) ' '
+     WRITE(*,*) '          -e1 : WIGOS AMDAR will be extracted in <amdar>'
+     WRITE(*,*) '          -e2 : WIGOS AMDAR will be extracted in <eamda>'
      WRITE(*,*) ' '
      WRITE(*,*) '          Nota Bene: If -s1,-s2 or -s3 are not specified'
      WRITE(*,*) '                     synop_ship will not be extracted'
