@@ -272,7 +272,7 @@ IF (FM%F%CFLK_FLUX=='DEF  ') THEN
     CALL WATER_FLUX(FM%F%XZ0,                                             &
                     PTA, ZEXNA, PRHOA, FM%F%XTS, ZEXNS, PQA,PRAIN, PSNOW, &
                     XTT, ZWIND, PZREF, PUREF,                        &
-                    PPS, GHANDLE_SIC, ZQSAT,                         &
+                    PPS, GHANDLE_SIC, ZQSAT, FM%AT,                   &
                     PSFTH, PSFTQ, ZUSTAR,                            &
                     ZCD, ZCDN, ZCH, ZRI, ZRESA_WATER, ZZ0H           )  
 !                  

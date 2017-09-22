@@ -1,11 +1,11 @@
 !     #############################################################
       SUBROUTINE INIT_SEA_n (DTCO, DGU, UG, U, SM, DGL, &
-                             HPROGRAM,HINIT,                            &
+                             HPROGRAM,HINIT,                             &
                               KI,KSV,KSW,                                &
                               HSV,PCO2,PRHOA,                            &
                               PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB, &
                               PEMIS,PTSRAD,PTSURF,                       &
-                              KYEAR, KMONTH,KDAY, PTIME,                 &
+                              KYEAR, KMONTH,KDAY, PTIME, YDATMTURB,      &
                               HATMFILE,HATMFILETYPE,                     &
                               HTEST                                      )  
 !     #############################################################
@@ -54,6 +54,8 @@ USE MODD_DIAG_IDEAL_n, ONLY : DIAG_IDEAL_t
 !
 USE MODD_CSTS,       ONLY : XTT
 !
+USE MODD_SURF_ATM_TURB_n, ONLY : SURF_ATM_TURB_t
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -96,6 +98,7 @@ INTEGER,                          INTENT(IN)  :: KMONTH    ! current month (UTC)
 INTEGER,                          INTENT(IN)  :: KDAY      ! current day (UTC)
 REAL,                             INTENT(IN)  :: PTIME     ! current time since
                                                           !  midnight (UTC, s)
+TYPE(SURF_ATM_TURB_t),             INTENT(IN) :: YDATMTURB     ! atmospheric turbulence parameteres
 !
  CHARACTER(LEN=28),                INTENT(IN)  :: HATMFILE    ! atmospheric file name
  CHARACTER(LEN=6),                 INTENT(IN)  :: HATMFILETYPE! atmospheric file type
@@ -128,8 +131,10 @@ ELSE IF (U%CSEA=='SEAFLX') THEN
                       HPROGRAM,HINIT,KI,KSV,KSW,HSV,PCO2,PRHOA,     &
                         PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB,    &
                         PEMIS,PTSRAD,PTSURF,                          &
-                        KYEAR,KMONTH,KDAY,PTIME,HATMFILE,HATMFILETYPE,&
-                        'OK'                                          )  
+                        KYEAR,KMONTH,KDAY,PTIME,YDATMTURB,      &
+                        HATMFILE,HATMFILETYPE,                        &
+                        'OK'                                          )
+  
 END IF
 IF (LHOOK) CALL DR_HOOK('INIT_SEA_N',1,ZHOOK_HANDLE)
 !

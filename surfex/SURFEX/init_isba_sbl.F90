@@ -3,7 +3,7 @@
                                PDIR_SW, PSCA_SW, PSW_BANDS, PRAIN, PSNOW,                       &
                                PZREF, PUREF, PTG, PPATCH, PWG, PWGI, PZ0, PSSO_SLOPE,           &
                                PRESA, PVEG, PLAI, PWR, PRGL, PRSMIN, PGAMMA, PWRMAX_CF,         &
-                               PZ0_O_Z0H, PWFC, PWSAT, PTSNOW, PZ, PT, PQ, PWIND, PTKE, PP)  
+                               PZ0_O_Z0H, PWFC, PWSAT, PTSNOW, PZ, YDATMTURB, PT, PQ, PWIND, PTKE, PP)  
 !     #################################################################################
 !
 !!****  *INIT_WATER_SBL* - inits water SBL profiles
@@ -32,6 +32,7 @@ USE MODD_TYPE_SNOW
 USE MODD_CSTS,             ONLY : XCPD, XRD, XP00, XG, XLVTT
 USE MODD_SURF_ATM,         ONLY : LNOSOF
 USE MODD_CANOPY_TURB,      ONLY : XALPSBL
+USE MODD_SURF_ATM_TURB_n, ONLY : SURF_ATM_TURB_t
 !
 USE MODI_CLS_TQ
 USE MODI_ISBA_SNOW_FRAC
@@ -95,6 +96,8 @@ REAL, DIMENSION(:,:), INTENT(IN):: PWFC      ! field capacity volumetric water c
 REAL, DIMENSION(:,:), INTENT(IN):: PWSAT     ! porosity profile                        (m3/m3) 
 TYPE(SURF_SNOW)     , INTENT(IN):: PTSNOW    ! snow state
 REAL, DIMENSION(:,:), INTENT(IN):: PZ        ! height of middle of each level grid   (m)
+!
+TYPE(SURF_ATM_TURB_t), INTENT(IN) :: YDATMTURB ! atmospheric turbulence parameters
 !
 REAL, DIMENSION(:,:), INTENT(OUT) :: PT   ! temperature at each level in SBL      (m/s)
 REAL, DIMENSION(:,:), INTENT(OUT) :: PQ   ! humidity    at each level in SBL      (kg/m3)
@@ -274,7 +277,7 @@ ZLVTT  (:) = XLVTT
           ZTS, ZWG, ZWGI, ZEXNS, ZEXNA, PTA,                                  &
           ZWIND, ZQA, PRAIN, PSNOW, PPS, ZRS,                                 &
           ZVEG, ZZ0, ZZ0EFF, ZZ0H, PWFC(:,1), PWSAT(:,1),                     &
-          ZPSNG, ZPSNV, PZREF, PUREF, ZP_SLOPE_COS, ZDELTA, ZF5,              &
+          ZPSNG, ZPSNV, PZREF, PUREF, ZP_SLOPE_COS, ZDELTA, ZF5,YDATMTURB,    &
           ZRESA, ZCH, ZCD, ZCDN, ZRI, ZHUG, ZHUGI, ZHV, ZHU, ZCPS,            &
           ZQS, ZFFG, ZFFV, ZFF, ZFFGNOS, ZFFVNOS, ZLEG_DELTA, ZLEGI_DELTA,    &
           ZWR, PRHOA, ZLVTT                                                   )  

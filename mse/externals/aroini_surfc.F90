@@ -1,5 +1,5 @@
 SUBROUTINE AROINI_SURFC (KSV, KSWB, PCO2, PMU0, PDIR_ALB, PSCA_ALB, PEMIS, &
-                       & PTSRAD, PSW_BANDS, OMCC03, PITM, LDOUT)
+                       & PTSRAD, PSW_BANDS, OMCC03, PITM, YDSURF_ATM_TURB, LDOUT)
 USE PARKIND1, ONLY : JPRB, JPIM
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
@@ -76,6 +76,8 @@ USE MODD_ASSIM,      ONLY : LASSIM,CASSIM_ISBA,XF,YF_PATCH,&
                           & INCV,NVAR,NOBSTYPE,XAT2M_ISBA,&
                           & XAHU2M_ISBA,XVAR,XOBS
 #endif
+USE MODD_SURF_ATM_TURB_n, ONLY : SURF_ATM_TURB_t
+USE MODD_SURF_ATM, ONLY : LDRAG_COEF_ARP
 USE MODI_GET_FRAC_N
 USE MODI_READ_ALL_NAMELISTS
 USE MODI_INI_CSTS
@@ -102,8 +104,8 @@ REAL(KIND=JPRB),     INTENT(OUT), OPTIONAL         :: PTSRAD    (:)   !   (NGPTO
 REAL(KIND=JPRB),     INTENT(IN),  OPTIONAL, TARGET :: PSW_BANDS (:)   !   (KSWB)        ! centers of spectral bands
 REAL(KIND=JPRB),     INTENT(OUT), OPTIONAL         :: PITM      (:)   !   (NGPTOT)      ! land-sea mask
 LOGICAL,             INTENT(IN),  OPTIONAL         :: OMCC03                            ! Oceanic variables are given by the coupler
+TYPE(SURF_ATM_TURB_t), INTENT(IN), OPTIONAL        :: YDSURF_ATM_TURB                   ! Atmospheric turbulence parameters
 LOGICAL,             INTENT(IN),  OPTIONAL         :: LDOUT
-
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
@@ -130,6 +132,7 @@ REAL, TARGET  :: ZMU00 (NGPTOT)
 REAL          :: ZCO20
 INTEGER,SAVE  :: ZIVAR=0 
 INTEGER       :: IRESP
+TYPE(SURF_ATM_TURB_t) :: YLSURF_ATM_TURB
 !
 !-------------------------------------------------------------------------------
 
@@ -184,6 +187,10 @@ ZZENITH (:) = ACOS( ZMU0 (:) )
 !
 ZAZIM   (:) = 0. !Azimuthal angle is not used in SURFEX
 !
+YLSURF_ATM_TURB%LPTKE=.FALSE.      ! default: don't use Pseudo-TKE
+YLSURF_ATM_TURB%LCOEFKTKE=.FALSE.  ! default: don't use TOUCANS turbulence
+IF (PRESENT(YDSURF_ATM_TURB)) YLSURF_ATM_TURB=YDSURF_ATM_TURB  ! atmospheric turbulence parameters
+
 ! Externalised Surface Initialisation
 !
 ! fixed options : SIZE(CSV_MSE,1) passive scalar
@@ -272,6 +279,7 @@ INTEGER                           :: IOBS
                       & ZW1(1:NKPROMA,1:ISWB), ZW2(1:NKPROMA,1:ISWB),                               &
                       & ZW3(1:NKPROMA),        ZW4(1:NKPROMA),        ZW5(1:NKPROMA),               &
                       & NDATE_IN(1), NDATE_IN(2), NDATE_IN(3), XTIME_IN,                            &
+                      & YLSURF_ATM_TURB,                                                            &
                       & '                            ','      ',  'OK')
 
   IF (LLOUT) THEN

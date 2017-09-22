@@ -11,6 +11,7 @@ SUBROUTINE ISBA_CEB(HISBA, HSNOW_ISBA, HCPSURF, OFLOOD, OTEMP_ARP, HIMPLICIT_WIN
                     PTDEEP_A, PTDEEP_B, PGAMMAT,  PPSNV_A, PSNOWFREE_ALB_VEG,      &
                     PSNOWFREE_ALB_SOIL, PGRNDFLUX, PFLSN_COR,                      &
                     PSNOW_THRUFAL, PFFROZEN, PFALB, PFEMIS, PSNOWSWE, PSRSFC,      &
+                    YDATMTURB,                                                     &
                     PTG, PRESA, PLVTT, PLSTT, PCPS, PDELTA, PCH, PCD, PCDN,        &
                     PRI, PHUG, PHUGI, PHV, PHU, PQS, PALBT, PEMIST, PDEEP_FLUX,    &
                     PRN, PH, PLE, PLEG, PLEGI, PLEV, PLES, PLER, PLETR, PEVAP,     &
@@ -55,6 +56,7 @@ SUBROUTINE ISBA_CEB(HISBA, HSNOW_ISBA, HCPSURF, OFLOOD, OTEMP_ARP, HIMPLICIT_WIN
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 !
 USE MODD_SURF_ATM,   ONLY : LCPL_ARP
+USE MODD_SURF_ATM_TURB_n, ONLY : SURF_ATM_TURB_t
 !
 USE MODI_DRAG
 USE MODI_E_BUDGET
@@ -224,6 +226,8 @@ REAL, DIMENSION(:), INTENT(IN)   :: PSNOWSWE
 !
 REAL, DIMENSION(:), INTENT(IN)   :: PSRSFC  ! Snow rate falling outside of snow
 !                                             covered grid area [kg/(m2 s)]
+!
+TYPE(SURF_ATM_TURB_t), INTENT(IN) :: YDATMTURB ! atmospheric turbulence parameters
 !
 !inout
 !
@@ -514,7 +518,7 @@ DO JSPLIT=1,ITSPLIT
              PTG(:,1), PWG(:,1), PWGI(:,1), PEXNS, PEXNA, PTA, PVMOD, PQA, PRR, PSR,     &
              PPS, PRS, PVEG, PZ0_WITH_SNOW, PZ0EFF, PZ0H_WITH_SNOW,                      &
              PWFC(:,1), PWSAT(:,1), PPSNG, PPSNV, PZREF, PUREF,                          &
-             PDIRCOSZW, PDELTA, PF5, PRESA,  PCH, PCD, PCDN, PRI, PHUG, PHUGI,           &
+             PDIRCOSZW, PDELTA, PF5, YDATMTURB, PRESA,  PCH, PCD, PCDN, PRI, PHUG, PHUGI,           &
              PHV, PHU, PCPS, PQS, PFFG, PFFV, PFF, PFFG_NOSNOW, PFFV_NOSNOW,             &
              ZLEG_DELTA, ZLEGI_DELTA, PWR, PRHOA, PLVTT, PQSAT=ZQSAT                     )  
 !

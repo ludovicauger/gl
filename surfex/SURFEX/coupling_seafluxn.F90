@@ -340,7 +340,7 @@ SELECT CASE (SM%S%CSEA_FLUX)
                       PTA, ZEXNA, PRHOA, ZSST, ZEXNS, ZQA, PRAIN,     &
                       PSNOW, XTTS,                                    &
                       ZWIND, PZREF, PUREF,                            &
-                      PPS, SM%S%LHANDLE_SIC, ZQSAT,                        &
+                      PPS, SM%S%LHANDLE_SIC, ZQSAT,SM%AT,             &
                       ZSFTH, ZSFTQ, ZUSTAR,                           &
                       ZCD, ZCDN, ZCH, ZRI, ZRESA_SEA, ZZ0H            )  
   CASE ('ITERAT')
@@ -358,7 +358,7 @@ SELECT CASE (SM%S%CSEA_FLUX)
                       PRAIN, PSNOW,                                   &
                       ZWIND, PZREF, PUREF, PPS, PPA,                  &
                       SM%S%XICHCE, SM%S%LPRECIP, SM%S%LPWEBB, SM%S%LPWG, SM%S%NZ0,             &
-                      SM%S%LHANDLE_SIC, ZQSAT, ZSFTH, ZSFTQ, ZUSTAR,       &
+                      SM%S%LHANDLE_SIC, ZQSAT, SM%AT, ZSFTH, ZSFTQ, ZUSTAR,       &
                       ZCD, ZCDN, ZCH, ZCE, ZRI, ZRESA_SEA, ZZ0H,      &
                       SM%S%LPERTFLUX, SM%S%XPERTFLUX, SM%S%CSEA_FLUX                 )
   CASE ('COARE3')
@@ -367,7 +367,7 @@ SELECT CASE (SM%S%CSEA_FLUX)
                       PTA, ZEXNA ,PRHOA, ZSST, ZEXNS, ZQA, PRAIN,     &
                       PSNOW,                                          &
                       ZWIND, PZREF, PUREF,                            &
-                      PPS, ZQSAT,                        &
+                      PPS, ZQSAT, SM%AT,                              &
                       ZSFTH, ZSFTQ, ZUSTAR,                           &
                       ZCD, ZCDN, ZCH, ZCE, ZRI, ZRESA_SEA, ZZ0H       )  
 END SELECT
@@ -401,7 +401,7 @@ END IF
 IF(LCPL_SEAICE.OR.SM%S%LHANDLE_SIC)THEN
   CALL COUPLING_ICEFLUX_n(KI, PTA, ZEXNA, PRHOA, SM%S%XTICE, ZEXNS, &
                      ZQA, PRAIN, PSNOW, ZWIND, PZREF, PUREF,   &
-                     PPS, SM%S%XSST, XTTS, ZSFTH_ICE, ZSFTQ_ICE,    &  
+                     PPS, SM%S%XSST, XTTS, SM%AT, ZSFTH_ICE, ZSFTQ_ICE,    &  
                      SM%S%LHANDLE_SIC, ZMASK, ZQSAT_ICE, ZZ0_ICE,   &
                      ZUSTAR_ICE, ZCD_ICE, ZCDN_ICE, ZCH_ICE,   &
                      ZRI_ICE, ZRESA_SEA_ICE, ZZ0H_ICE          )
