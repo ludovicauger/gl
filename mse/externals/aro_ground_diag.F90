@@ -259,7 +259,7 @@ ELSE !must be KORDER=-1
 ENDIF
 
 ILEVEL=IBOT
-!While there are XUNDEF values and we aren't at model's top
+
 DO WHILE(ILEVEL/=ITOP)
 
   !Where interpolation is needed and possible
