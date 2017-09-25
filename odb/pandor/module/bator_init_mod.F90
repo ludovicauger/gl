@@ -13,9 +13,9 @@ USE BATOR_MODULE, ONLY : TS_SSMIS, TS_IASI, TS_SSMI, TS_AMSUA, TS_GEOWIND, TS_CR
                        & batnam, batout,  inbslot, ndate,  &
                        & idatdeb, idatfin, nreso, ncietm, ncidat, itnbopo, &
                        & inbotp, sigmao_coef, NScaWSolMax_DcdAscat, NReadMode_SatobFreq, LSCAT_REORDER,&
-                       & llprint, nbsaut, ectero, nfreq_sev, nfreqvert_tphr, nlon_grib, nlat_grib, &
-                       & lscat_uvbycell, ecterr_ascat25_uvbycell, ecterr_oscat50_uvbycell, &
-                       & ecterr_hscat50_uvbycell, ecterr_rscat50_uvbycell, &
+                       & llprint, nbsaut, ectero, nfreq_sev, nfreqvert_tphr, nlon_grib, nlat_grib,&
+                       & lscat_uvbycell, ecterr_ascat25_uvbycell, ecterr_oscat50_uvbycell,&
+                       & ecterr_hscat50_uvbycell, ecterr_rscat50_uvbycell, ecterr_sscat50_uvbycell,&
                        & nulobi, nulfln, ipactif, ippassif, nabsi, rabsi, ratmsz, ratmsz, &
                        & rdtdz, ncisid, ncilon, ncilat, ncirln, ncilbo, ncilet, nabso, rabso, &
                        & radians, rcoef, ratmst, ratmsp, prpaob, ncialt, ncirfl, ncistd, &
@@ -342,7 +342,7 @@ SUBROUTINE bator_initloc
 
 ! SCATT : variables initialization 125, 124
  !DEFAULT
-  ECTERO(NSCATT,:,124:125,1)    = 1.80_JPRB !default sigmao value from global tuning; only for (u/v) onwards cy37t1_bf 
+  ECTERO(NSCATT,:,124:125,:)    = 1.80_JPRB !default sigmao value from global tuning; only for (u/v) onwards cy37t1_bf 
   LSCAT_UVBYCELL(:)=.FALSE.
  !ASCAT wind errors, NSCAT3, 1st idx of last dim of ECTERO
   !mean errors depending on u/v components (ARPEGE frame)
@@ -400,7 +400,13 @@ SUBROUTINE bator_initloc
   !ratio(error(u)) = f(cellno), cellno=1,21,1
   ECTERR_RSCAT50_UVBYCELL(:,125) = 1.00_JPRB !default values:
   ECTERR_RSCAT50_UVBYCELL(:,124) = 1.00_JPRB !  no cross-track modulation
-
+ !SSCAT wind errors, NSCAT6, 4th idx of last dim of ECTERO
+  !mean errors depending on u/v components
+  !ECTERO(NSCATT,NSCAT6SQ,125,4) = TBD by namelist, depending on the application !u
+  !ECTERO(NSCATT,NSCAT6SQ,124,4) = idem !v
+  !ratio(error(u)) = f(cellno), cellno=1,38,1
+  ECTERR_SSCAT50_UVBYCELL(:,125) = 1.00_JPRB !default values:
+  ECTERR_SSCAT50_UVBYCELL(:,124) = 1.00_JPRB !  no cross-track modulation
 ! RADAR : 
   ECTERO(NRADAR,1,192,:) = 1.5_JPRB
   ECTERO(NRADAR,1,195,:) = 1.5_JPRB
@@ -523,7 +529,7 @@ SUBROUTINE bator_initloc
   ECTERO(NPILOT,1,2:4,1:19)   = ECTERO(NPILOT,1,2:4,1:19) * SIGMAO_COEF(NPILOT)
   ECTERO(NPILOT,1,41:42,1:19) = ECTERO(NPILOT,1,41:42,1:19) * SIGMAO_COEF(NPILOT)
   ECTERO(NSCATT,NSCAT3SQ,124:125,1) = ECTERO(NSCATT,NSCAT3SQ,124:125,1) * SIGMAO_COEF(NSCATT)
-  ECTERO(NSCATT,NSCAT6SQ,124:125,1) = ECTERO(NSCATT,NSCAT6SQ,124:125,1) * SIGMAO_COEF(NSCATT)
+  ECTERO(NSCATT,NSCAT6SQ,124:125,1:4) = ECTERO(NSCATT,NSCAT6SQ,124:125,1:4) * SIGMAO_COEF(NSCATT) !CP 1:OSCAT,2:HSCAT,3:RSCAT,4:SSCAT
 
   ALLOCATE(tconfig(INbTypeObs),STAT=iretalloc)
   IF (iretalloc /=0) CALL Abor1("** ERROR : bator_initloc can't allocate tconfig(:)")
