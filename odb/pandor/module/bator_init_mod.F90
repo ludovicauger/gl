@@ -910,6 +910,9 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
       CASE ('amdar') ! OK
         knbw = 3
         kilsup = 0
+      CASE ('amdaromm') ! OK
+        knbw = 4
+        kilsup = 0
       CASE ('airep') ! OK
         knbw = 3
         kilsup = 0

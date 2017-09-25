@@ -81,19 +81,14 @@ subroutine ExpandNetcdfFile(filename,kobs,kw,kfic,TabSlots,err)
     NoConfig = NoConfig + 1
   ENDDO
 
-!  IF (NoConfig <= INbTypeNetcdf) THEN
-
     iret = nf90_open(path=filename,ncid=ncid,mode=NF90_NOWRITE)
     IF (iret /= nf90_noerr) CALL Abor1('ERR : lecnetcdf0  Pb ouverture ')
 
     SELECT CASE (TRIM(netconfig(NoConfig)%ssensor))
     CASE ('seviri')
       CALL Seviri(kobs,kw,ncid,netconfig(NoConfig),TabSlots,iterr(:))
-!    CASE DEFAULT
-!      WRITE(batout,'(">>>>>  INFO : decoding software not implemented for ",A16,".")')netconfig(NoConfig)%ssensor
     END SELECT
     iret = nf90_close(ncid)
-!  ENDIF
   call PrintMessages(netconfig(NoConfig)%ssensor,iterr,kerrtype)
 
   IF (lhook) CALL dr_hook('ExpandNetcdfFile',1,zhook_handle)
@@ -256,22 +251,22 @@ SUBROUTINE Get_Variable_Att(ncid,variable,typef)
     SELECT CASE (typef)
     CASE(NF90_BYTE)
       Variable%missing = NF90_FILL_BYTE
-      print *, "missing byte = ",NF90_FILL_BYTE
-!   CASE(NF90_CHAR)
-!     Variable%missing = NF90_FILL_CHAR
-!     print *, "missing char = ",NF90_FILL_CHAR
+!      print *, "missing byte = ",NF90_FILL_BYTE
+!    CASE(NF90_CHAR)
+!      Variable%missing = NF90_FILL_CHAR
+!      print *, "missing char = ",NF90_FILL_CHAR
     CASE(NF90_SHORT)
       Variable%missing = NF90_FILL_SHORT
-      print *, "missing shor = ",NF90_FILL_SHORT
+!      print *, "missing shor = ",NF90_FILL_SHORT
     CASE(NF90_INT)
       Variable%missing = NF90_FILL_INT
-      print *, "missing int  = ",NF90_FILL_INT
+!      print *, "missing int  = ",NF90_FILL_INT
     CASE(NF90_FLOAT)
       Variable%missing = NF90_FILL_FLOAT
-      print *, "missing floa = ",NF90_FILL_FLOAT
+!      print *, "missing floa = ",NF90_FILL_FLOAT
     CASE(NF90_DOUBLE)
       Variable%missing = NF90_FILL_DOUBLE
-      print *, "missing doub = ",NF90_FILL_DOUBLE
+!      print *, "missing doub = ",NF90_FILL_DOUBLE
     END SELECT
   ENDIF
 
@@ -325,11 +320,18 @@ SUBROUTINE Seviri(kobs,kw,ncid,netconfig,TabSlots,iterr)
   TYPE(var), POINTER                                               :: CT_QUALITY => NULL()
   TYPE(canaux), DIMENSION(max(8,netconfig%NbChannels))             :: channels
   CHARACTER(LEN=nf90_max_name)                                     :: gatt_satid
+  INTEGER(KIND=jpim),dimension(:,:),allocatable                    :: inputCtQ, OutputCtQ, InputCt
+  CHARACTER(LEN=12)              :: NcmlVers, NwcSafVers
+
   ForceExit = 1
 
   IF (lhook) CALL dr_hook('Seviri',0,zhook_handle)
   
 ! checks listed variables in param.cfg, gets attributes and values, and maps pointers
+  iret = nf90_get_att(ncid,nf90_global,'ncml_version',NcmlVers)
+  iret = nf90_get_att(ncid,nf90_global,'nwc_saf_algorith_version',NwcSafVers)
+  write(batout,'("ncml v. ",A," nwc_saf v. ",A,".")') trim(NcmlVers),trim(NwcSafVers)
+
   DO i=1, SIZE(TVar)
     iret = nf90_inq_varid(ncid,netconfig%var_name(i),Tvar(i)%VarId)
     IF (iret /= nf90_noerr) THEN
@@ -373,10 +375,39 @@ SUBROUTINE Seviri(kobs,kw,ncid,netconfig,TabSlots,iterr)
         CTP => Tvar(i)
       CASE('CT')
         CT => Tvar(i)
+        IF (trim(NcmlVers) == "2.2" .and. trim(NwcSafVers) == "3.0") then
+          where(NINT(CT%values) == 14) CT%values = 18._jprb
+          where(NINT(CT%values) == 15) CT%values = 18._jprb
+          where(NINT(CT%values) == 13) CT%values = 17._jprb
+          where(NINT(CT%values) == 12) CT%values = 16._jprb
+          where(NINT(CT%values) == 11) CT%values = 15._jprb
+          where(NINT(CT%values) == 10) CT%values = 19._jprb
+          where(NINT(CT%values) ==  9) CT%values = 14._jprb
+          where(NINT(CT%values) ==  8) CT%values = 12._jprb
+          where(NINT(CT%values) ==  7) CT%values = 10._jprb
+          where(NINT(CT%values) ==  6) CT%values =  8._jprb
+          where(NINT(CT%values) ==  5) CT%values =  6._jprb
+        ELSEIF (trim(NcmlVers) /= "2.2" .or. trim(NwcSafVers) /= "2.2") then
+          NULLIFY(CT)
+        ENDIF
       CASE('CTP_QUALITY')
         CTP_QUALITY => Tvar(i)
       CASE('CT_QUALITY')
         CT_QUALITY => Tvar(i)
+        IF (trim(NcmlVers) == "2.2" .and. trim(NwcSafVers) == "3.0") then
+          allocate (InputCtQ(Length(1),Length(2)))
+          allocate (OutputCtQ(Length(1),Length(2)))
+          OutputCtQ = 0
+          InputCtq = ibits(NINT(CT_QUALITY%values),3,3)
+          where(InputCtq == 3) InputCtQ = 2
+          where(InputCtQ == 4) InputCtQ = 3
+          call mvbits(InputCtQ,0,2,OutputCtQ,7)
+          CT_QUALITY%values = OutputCtQ
+          deallocate(OutputCtQ)
+          deallocate(InputCtQ)
+        ELSEIF (trim(NcmlVers) /= "2.2" .or. trim(NwcSafVers) /= "2.2") then
+          NULLIFY(CT_QUALITY)
+        ENDIF
       CASE('IR_039')
         channels(1)%p => Tvar(i)
       CASE('WV_062')
