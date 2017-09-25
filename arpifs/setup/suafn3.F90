@@ -776,6 +776,8 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_GFP('Gusts from of the model...........','GFP_XGUST',GFP_XGUST)
   CALL PRINT_GFP('U-momentum of gusts from the model','GFP_XUGST',GFP_XUGST)
   CALL PRINT_GFP('V-momentum of gusts from the model','GFP_XVGST',GFP_XVGST)
+  CALL PRINT_GFP('U-momentum of gusts2 from the model','GFP_XUGST2',GFP_XUGST2)
+  CALL PRINT_GFP('V-momentum of gusts2 from the model','GFP_XVGST2',GFP_XVGST2)
   CALL PRINT_GFP('Max. rel. moisture at PBL height..','GFP_XX2HU',GFP_XX2HU)
   CALL PRINT_GFP('Min. rel. moisture at PBL height..','GFP_XN2HU',GFP_XN2HU)
   CALL PRINT_GFP('Increment to mini temperature.....','GFP_INCTN',GFP_INCTN)

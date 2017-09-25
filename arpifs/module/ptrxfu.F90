@@ -64,6 +64,9 @@ INTEGER(KIND=JPIM) :: MXCLPH  ! pointer for "height of the PBL out of the model"
 INTEGER(KIND=JPIM) :: MXVEIN  ! pointer for "ventilation index in PBL" flux
 INTEGER(KIND=JPIM) :: MXUGST  ! pointer for "U-momentum of gusts out of the model" flux
 INTEGER(KIND=JPIM) :: MXVGST  ! pointer for "V-momentum of gusts out of the model" flux
+INTEGER(KIND=JPIM) :: MXUGST2 ! pointer for "U-momentum of gusts2 out of the model" flux
+INTEGER(KIND=JPIM) :: MXVGST2 ! pointer for "V-momentum of gusts2 out of the model" flux
+
 INTEGER(KIND=JPIM) :: MXTHW   ! pointer for "theta'_w" surface flux
 INTEGER(KIND=JPIM) :: MXXDIAGH! pointer for hail diagnostic
 
