@@ -244,11 +244,6 @@ PT2M = PT2M + &
 PGZ0  = XG * PGZ0
 PGZ0H = XG * PGZ0H
 
-
-ZDELT = MAX(0.0, SIGN(1.0,XTT-PT2M) )
-PFCLL = - ZLE * ( 1.0 - ZDELT )
-PFCLN = - ZLE * ZDELT
-
 !  When 10m is higher than the forcing level, SURFEX sends the XUNDEF value for
 !  ZU10M and ZV10M. Where these values are found, starting from the bottom, we
 !  look for the model level just below 10m and we interpolate linearly the
