@@ -308,8 +308,8 @@ SELECT CASE (KSENSOR)
     ZWIN2_T = 5.0_JPRB    ! Window channel first guess threshold
 
     ! Reject if window channel first guess dep is too big
-    CALL FLAG_WINCH(IREJECT, PFGDEP, IWIN1_CH, ZWIN1_T, (/2,3,4,5,6,7,8,9,11,12,13,14,15/))
-    CALL FLAG_WINCH(IREJECT, PFGDEP, IWIN2_CH, ZWIN2_T, (/2,3,4,5,6,7,8,9,11,12,13,14,15/))
+    CALL FLAG_WINCH(IREJECT, PFGDEP, IWIN1_CH, ZWIN1_T, (/1,2,3,4,5,6,7,8,9,10,11,12,13,14,15/))
+    CALL FLAG_WINCH(IREJECT, PFGDEP, IWIN2_CH, ZWIN2_T, (/1,2,3,4,5,6,7,8,9,10,11,12,13,14,15/))
 
 END SELECT
 
