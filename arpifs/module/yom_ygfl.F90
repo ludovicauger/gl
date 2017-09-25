@@ -44,6 +44,7 @@ INTEGER(KIND=JPIM), PARAMETER :: JPAEROUT=17
 INTEGER(KIND=JPIM), PARAMETER :: JPUVP=2
 INTEGER(KIND=JPIM), PARAMETER :: JPPHYS=8   
 INTEGER(KIND=JPIM), PARAMETER :: GRIB_CODE_GFL_PHYS=81  ! AJGDB hopefully harmless
+INTEGER(KIND=JPIM), PARAMETER :: JPLIMA=50
 
 TYPE TYPE_GFL_COMP ! Individual field descriptor
 
@@ -261,6 +262,7 @@ INTEGER(KIND=JPIM) :: NCHEM_FLX
 INTEGER(KIND=JPIM) :: NCHEM_DV
 INTEGER(KIND=JPIM) :: NCHEM_TC
 INTEGER(KIND=JPIM) :: NCHEM_SCV
+INTEGER(KIND=JPIM) :: NLIMA  ! Total number of LIMA fields
 
 !     ------------------------------------------------------------------
 !      Mass fixers
@@ -361,6 +363,9 @@ TYPE(TYPE_GFL_COMP),POINTER  :: YUNEBH      => NULL() ! pseudo-historic convecti
 ! prognostic variables for superparameterization:
 TYPE(TYPE_GFL_COMP),POINTER  :: YCRM(:)     => NULL() ! CRM prognostic fields
 
+
+TYPE(TYPE_GFL_COMP),POINTER  :: YLIMA(:)    => NULL() ! LIMA prognostic fields
+
 ! Extra fields
 
 TYPE(TYPE_GFL_COMP),POINTER  :: YEXT(:)     => NULL() ! Extra fields
@@ -421,8 +426,9 @@ TYPE(TYPE_GFL_NAML)  :: YSDSAT_NL             ! Standard Deviation of the
 TYPE(TYPE_GFL_NAML)  :: YCVV_NL               ! Convective Vertical Velocity
 TYPE(TYPE_GFL_NAML)  :: YFORC_NL(JPFORC)      ! Forcing precursor
 TYPE(TYPE_GFL_NAML)  :: YEZDIAG_NL(JPEZDIAG)  ! Easy diagnostics
+
 TYPE(TYPE_GFL_NAML)  :: YEXT_NL(JPGFL-JPNAMED_GFL-JPGHG-JPFORC-JPEZDIAG-JPAERO-JPTRAC-JPERA40-&
- &                              JPNOGW-JPSLDIA-JPCH4S-JPAEROUT-JPUVP-JPCHEM-JPPHYS-JPCRM) ! Extra fields
+ &                              JPNOGW-JPSLDIA-JPCH4S-JPAEROUT-JPUVP-JPCHEM-JPPHYS-JPCRM-JPLIMA) ! Extra fields
 
 ! Prognostic convection variables: 6 more namelist components
 TYPE(TYPE_GFL_NAML)  :: YUOM_NL               ! Updraught vert velocity
@@ -431,6 +437,9 @@ TYPE(TYPE_GFL_NAML)  :: YDOM_NL               ! Downdraught vert velocity
 TYPE(TYPE_GFL_NAML)  :: YDAL_NL               ! Downdraught mesh fraction
 TYPE(TYPE_GFL_NAML)  :: YUEN_NL               ! Updraught entrainment
 TYPE(TYPE_GFL_NAML)  :: YUNEBH_NL             ! Pseudi Hist Conv cloud fraction
+
+
+TYPE(TYPE_GFL_NAML)  :: YLIMA_NL(JPLIMA)      ! LIMA prognostic fields
 
 END TYPE TYPE_GFLD
 

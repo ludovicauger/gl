@@ -17,6 +17,7 @@ CHARACTER(LEN=4)   :: CMICRO      ! Microphysics scheme (ICE3 or ICE4)
 CHARACTER(LEN=4)   :: CSEDIM      ! Microphysics sedimentation scheme
                                   ! (SPLI or STAT)
 INTEGER(KIND=JPIM) :: NSPLITR     ! Time splitting for Eulerian sedimentation
+INTEGER(KIND=JPIM) :: NSPLITG     ! Time splitting for Eulerian sedimentation
 INTEGER(KIND=JPIM) :: NRR, NRRL, NRRI   !number of microphysical species
 INTEGER(KIND=JPIM) :: NSV         !number of passiv variables in MesoNH,
                                   ! always 0 in AROME
