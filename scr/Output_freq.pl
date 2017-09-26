@@ -1,4 +1,5 @@
 #!/usr/bin/perl -w
+use List::Util qw(first);
 
 require($ENV{HM_LIB}.'/scr/utils.pm');
 
@@ -64,6 +65,7 @@ $ll="";
 @valid_arguments = ("TEST", "NHISTS", "NSHISTS", "NPOSTS","NRAZTS",
                     "VERILIST", "POSTLIST", "OUTLIST","SFXLIST","SFXFLIST",
                     "PP", "VL", "MG", "PP_TS", "VL_TS", "MG_TS",
+                    "GUSTPERIOD",
                     "TDF_VERILIST","MIN_VERI_DIFF");
 
 if ( @ARGV > 0 ) { 
@@ -89,7 +91,8 @@ foreach $var ( qw/ TFLAG TSTEP LL FCINT
                    SIMULATION_TYPE
                    HWRITUPTIMES SWRITUPTIMES PWRITUPTIMES
                    SFXFULLTIMES
-                   VERITIMES VERIFY FREQ_RESET
+                   VERITIMES VERIFY 
+                   FREQ_RESET_TEMP FREQ_RESET_GUST
                    / ) {
    if ( exists $ENV{$var} ) {
       $$var=$ENV{$var};
@@ -132,9 +135,9 @@ $fcll2 += 0;
 #
 if ( $type eq "NRAZTS" ) {
   # Build NRAZTS based on the reset frequency
-  $nrazts=$ENV{FREQ_RESET} or $nrazts=6;
+  $nrazts=$ENV{FREQ_RESET_TEMP} or $nrazts=6;
   if ( $ENV{TFLAG} eq "min" ) {
-    $nrazts=$ENV{FREQ_RESET}*60 or $nrazts=360;
+    $nrazts=$ENV{FREQ_RESET_TEMP}*60 or $nrazts=360;
     $nrazts=($nrazts*60)/$ENV{TSTEP};
   } 
   $nraztslist="";
@@ -236,6 +239,29 @@ $outlist=join(' ',@outlist);
 #
 ###########################################################################################
 ###########################################################################################
+
+#
+# Define and print namelist variable GUSTPERIOD
+#
+
+if ( $type eq "GUSTPERIOD" ) {
+
+  if ( $ENV{TFLAG} eq "min" ) { die "GUSTPERIOD not implemented for minutes \n"; }
+
+  $gustlist=&arrange_list((@histlist,@postlist,@verilist)) ;
+  @gustlist=split(' ',$gustlist);
+
+  $i = first { $gustlist[$_] == $time } 0..$#gustlist;
+
+  if ( $i == 0 ) {
+   print "0\n" ;
+  } else {
+   $x = $gustlist[$i] - $gustlist[$i-1] ;
+   $y = $ENV{FREQ_RESET_GUST} ;
+   $i = ($x, $y)[$x < $y];
+   print "$i\n";
+  }
+}
 
 #
 # Print OUTLIST. The list of hours (time steps if TFLAG=min) that should be written

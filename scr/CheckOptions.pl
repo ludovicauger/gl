@@ -40,6 +40,7 @@ foreach $var ( qw/ HM_LIB
                    HH_LIST LL_LIST
                    ECOCLIMAP_DATA_PATH GMTED2010_DATA_PATH
                    PGD_DATA_PATH E923_DATA_PATH
+                   FREQ_RESET_GUST
                    / ) {
    if ( exists $ENV{$var} ) {
       $$var=$ENV{$var};
@@ -423,6 +424,14 @@ if ( not $dry and $ensmbr < 0 ) {
 
   # Check LMPOFF
   unless ( $ENV{LMPOFF} ) { print CU "export LMPOFF=.FALSE. \n" ; }
+
+  # NXGUSTPERIOD
+  if ( $FREQ_RESET_GUST == -1 ) {
+   $nxgp = -1 ;
+  } else {
+   $nxgp = $FREQ_RESET_GUST * 3600 ;
+  }
+  print CU "export NXGSTPERIOD=$nxgp\n";
 
   # Model
   print CU "export MODEL=\${MODEL-MASTERODB}\n";

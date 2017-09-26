@@ -15,7 +15,7 @@ case $MAKEUP in
                                               # This may take several hours!
                                               # Make sure you have write permissions in ROOTPACK directory defined in Env_system
       REVISION=40h1                           # Revision ( or cycle ) number, has to be set even for the trunk!
-      BRANCH=trunk_16183
+      BRANCH=trunk
       VERSION=01                              # Version of revision/branch to use
       OPTION=x                                # Which gmkpack/arch/SYSTEM.HOST.OPTION file to use
 
@@ -24,7 +24,7 @@ case $MAKEUP in
                       odbtools bator ioassign odbsql \
                       blendsur addsurf surfex mandalay \
                       prep lfitools sfxtools pregpssol" 
-  ;;
+   ;;
    yes)
    ;;
    *)
@@ -304,7 +304,10 @@ POSTP="inline"                          # Postprocessing by Fullpos (inline|offl
                                         # inline: this is run inside of the forecast
                                         # offline: this is run in parallel to the forecast in a separate task
 
-FREQ_RESET=3                            # Reset frequency of max/min values in hours, controls NRAZTS
+FREQ_RESET_TEMP=3                       # Reset frequency of max/min temperature values in hours, controls NRAZTS
+FREQ_RESET_GUST=1                       # Reset frequency of max/min gust values in hours, controls NXGSTPERIOD
+                                        # Set to -1 to get the same frequency _AND_ reset behaviour as for min/max temperature
+                                        # See yomxfu.F90 for further information.
 
 # **** GRIB ****
 CONVERTFA=no                            # Conversion of FA file to grib/nc (yes|no)
@@ -382,7 +385,7 @@ export INT_BDFILE INT_SINI_FILE
 export TL_TEST AD_TEST CH_RES_SPEC
 export ECOCLIMAP_VERSION SOIL_TEXTURE_VERSION
 export SIMULATION_TYPE
-export ARSTRATEGY FREQ_RESET
+export ARSTRATEGY FREQ_RESET_TEMP FREQ_RESET_GUST
 export IO_SERVER IO_SERVER_BD
 export MAIL_ON_ABORT
 export USE_MSG MSG_PATH

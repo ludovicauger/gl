@@ -74,7 +74,11 @@ SUBROUTINE set_ksec(inkey,ingeo,time_unit,    &
   !  KSEC1(16) : P1 period of time
   !  KSEC1(17) : P2 period of time
   IF( inkey%tri == 4 .or. inkey%tri == 2 ) THEN
-    oisec1(16) = inkey%f0
+    IF ( inkey%f0 == -1 ) THEN
+     oisec1(16) = 0
+    ELSE
+     oisec1(16) = inkey%f0
+    ENDIF
     oisec1(17) = inkey%ff
   ELSE
     oisec1(16) = inkey%ff

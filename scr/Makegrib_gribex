@@ -82,19 +82,41 @@ if [ $TFLAG = "min" ] ; then
   esac
   set +e
   FF=$(( $FF * $TSTEP / 60 / $TIME_SCALE ))
-  F=$( echo $FF | perl -pe 's/^(0){1,}/$2/' )
-  FR=$(( $FREQ_RESET *  60 / $TIME_SCALE ))
-  fstart=$(( ( ( $F - 1 ) / $FR ) * $FR ))
-
+  FR=$(( $FREQ_RESET_TEMP / 60 / $TIME_SCALE ))
+  fstart=$(( ( ( 10#$FF - 1 ) / $FR ) * $FR ))
   [[ $fstart -lt 0 ]] && fstart=0
+
+  if [ $FREQ_RESET_GUST eq -1 ] ; then
+    FR=$(( $FREQ_RESET_TEMP / 60 / $TIME_SCALE ))
+  elif [ $FREQ_RESET_GUST gt 0 ] ; then
+    FR=$( perl -S Output_freq.pl GUSTPERIOD $FF )
+    [[ $FR -eq 0 ]] && FR=1
+  else
+    echo "Erroneous value for FREQ_RESET_GUST:$FREQ_RESET_GUST"
+    exit 1
+  fi
+  fstartg=$(( ( ( 10#$FF - 1 ) / $FR ) * $FR ))
+  [[ $fstartg -lt 0 ]] && fstartg=0
+
   set -e 
 else
   # Hours
   time_unit=1
-  F=$( echo $FF | perl -pe 's/^(0){1,}/$2/' )
-  fstart=$(( ( ( $F - 1 ) / $FREQ_RESET ) * $FREQ_RESET ))
+  fstart=$(( ( ( 10#$FF - 1 ) / $FREQ_RESET_TEMP ) * $FREQ_RESET_TEMP ))
+
+  if [ $FREQ_RESET_GUST -eq -1 ] ; then
+    fstartg=$(( ( ( 10#$FF - 1 ) / $FREQ_RESET_TEMP ) * $FREQ_RESET_TEMP ))
+  elif [ $FREQ_RESET_GUST -gt 0 ] ; then
+    FR=$( perl -S Output_freq.pl GUSTPERIOD $FF )
+    [[ $FR -eq 0 ]] && FR=1
+    fstartg=$(( ( ( 10#$FF - 1 ) / $FR ) * $FR ))
+  else
+    echo "Erroneous value for FREQ_RESET_GUST:$FREQ_RESET_GUST"
+    exit 1
+  fi
 
   [[ $fstart -lt 0 ]] && fstart=0
+  [[ $fstartg -lt 0 ]] && fstartg=0
 fi
 
 # Namelist for surfex
@@ -129,10 +151,11 @@ cat > namelist_makegrib${MG} << EOF
  pppkey(1:2)%lll =   0,  0
  pppkey(1:2)%tri =   0,  4
  skipsurfex = .TRUE.,
- fstart(15)  = $fstart,
- fstart(16)  = $fstart,
- fstart(162) = $fstart,
- fstart(163) = $fstart,
+ fstart( 15) = $fstart,
+ fstart( 16) = $fstart,
+ fstart(162) = $fstartg,
+ fstart(163) = $fstartg,
+ fstart(228) = $fstartg,
  printlev=$PRINTLEV
  cape_version=1,
  lclear_mem = .TRUE.,
@@ -154,10 +177,11 @@ cat > namelist_makegrib${MG}_an << EOF
  pppkey(1:1)%lll =   0,
  pppkey(1:1)%tri =   0,
  skipsurfex = .TRUE.,
- fstart(15)  = $fstart,
- fstart(16)  = $fstart,
- fstart(162) = $fstart,
- fstart(163) = $fstart,
+ fstart( 15) = $fstart,
+ fstart( 16) = $fstart,
+ fstart(162) = $fstartg,
+ fstart(163) = $fstartg,
+ fstart(228) = $fstartg,
  printlev=$PRINTLEV
  cape_version=1,
 /
@@ -223,13 +247,22 @@ function Build_new_namelist {
  local N=$2
  local G=$3
 
- if [ $GTYPE = fp ] ; then
+ FSTART="fstart(15) = $fstart, fstart(16) = $fstart, fstart(162) = $fstartg, fstart(163) = $fstartg, fstart(228) = $fstartg,"
+ case $GTYPE in
+  fp)
    istop=0
    jstop=0
- else
+   ;;
+  his)
    istop=-$EZONE
    jstop=-$EZONE
- fi
+   ;;
+  *)
+   istop=-$EZONE
+   jstop=-$EZONE
+   FSTART="fstart(0) = -1"
+   ;;
+ esac
 
 if [ $RCR_POSTP = "yes" -a $GTYPE = his ] ; then
 
@@ -263,6 +296,7 @@ cat >> foo << EOF
  input_format='FA',
  infile='$F',
  printlev=$PRINTLEV
+ $FSTART
 /
 EOF
   
@@ -302,8 +336,9 @@ cat > namelist_makegrib${MG}_fp << EOF
  pppkey(1:4)%tri =   0,   0,   4,   4,
  fstart(15) = $fstart,
  fstart(16) = $fstart,
- fstart(162) = $fstart,
- fstart(163) = $fstart,
+ fstart(162) = $fstartg,
+ fstart(163) = $fstartg,
+ fstart(228) = $fstartg,
  lclear_mem = .FALSE.,
 /
 EOF
@@ -336,7 +371,7 @@ if [ $GTYPE = "ana" ] ; then
     if [ $ANASURF != "none" ] ; then
       if [ $is_coldstart != "yes" ]; then
         if [ -s $WRK/can_oper.dat -a $RUNNING_MODE == "operational" ] ; then
-          echo $( date +"%Y-%m-%d %T" ) >> $HM_DATA/severe_warnings.txt
+          echo $( date +"%Y-%m-%d %T" ) DTG=${DTG} MBR=${ENSMBR}: >> $HM_DATA/severe_warnings.txt
           echo "Surface assimilation failed, no grib file!" >>  $HM_DATA/severe_warnings.txt
         else
 	      gl_with_msg $ARCHIVE/ICMSHANAL+0000 $ARCHIVE/sa${DTG}+${FG}grib namelist_makegrib${MG}_an || exit
