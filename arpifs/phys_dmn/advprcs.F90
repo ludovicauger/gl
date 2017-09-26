@@ -30,6 +30,8 @@ SUBROUTINE ADVPRCS (YDML_PHY_MF,KIDIA, KFDIA, KLON, KTDIA, KFLEV,&
 !     around 0°C
 !      R. El Khatib 22-Jul-2014 Vectorizations
 !      R. El Khatib 12-Aug-2016 optimization by directive
+!      Y. Bouteloup 15-mar-2017 Bug correction (Back to old formulation at the
+!                               begining of statistical advection)
 ! ========================================================
 
 ! ---------------
@@ -389,16 +391,16 @@ IF (TSPHY > 0.0_JPRB) THEN
     
       ZDZ(JLON)   = ZFVEL(JLON,JLEV)*TSPHY
     
-!      ZWORK3(JLON) = MAX(0.0_JPRB,ZDPSG(JLON,JLEV)*ZQPR(JLON,JLEV) + &
-!       &              TSPHY*(PFPLSL(JLON,JLEV-1)) + ZAUTOL(JLON,JLEV))
-!      ZQPSTOT(JLON) = MAX(0.0_JPRB,ZDPSG(JLON,JLEV)*ZQPS(JLON,JLEV) + &
-!       &              TSPHY*(PFPLSN(JLON,JLEV-1)) + ZAUTOI(JLON,JLEV))
+      ZWORK3(JLON) = MAX(0.0_JPRB,ZDPSG(JLON,JLEV)*ZQPR(JLON,JLEV) + &
+       &              TSPHY*(PFPLSL(JLON,JLEV-1)) + ZAUTOL(JLON,JLEV))
+      ZQPSTOT(JLON) = MAX(0.0_JPRB,ZDPSG(JLON,JLEV)*ZQPS(JLON,JLEV) + &
+       &              TSPHY*(PFPLSN(JLON,JLEV-1)) + ZAUTOI(JLON,JLEV))
 
 !  New formulation which does not take into account initial contents
 ! This implies a total independence to CFL criteria therefore to the layers thickness
 
-      ZWORK3(JLON) = MAX(0.0_JPRB,TSPHY*(PFPLSL(JLON,JLEV-1))+ZAUTOL(JLON,JLEV))
-      ZQPSTOT(JLON) = MAX(0.0_JPRB,TSPHY*(PFPLSN(JLON,JLEV-1))+ZAUTOI(JLON,JLEV))
+!      ZWORK3(JLON) = MAX(0.0_JPRB,TSPHY*(PFPLSL(JLON,JLEV-1))+ZAUTOL(JLON,JLEV))
+!      ZQPSTOT(JLON) = MAX(0.0_JPRB,TSPHY*(PFPLSN(JLON,JLEV-1))+ZAUTOI(JLON,JLEV))
 
     ENDDO
 
