@@ -9792,7 +9792,7 @@ SUBROUTINE Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,
 ! --- recuperation et controle de la date uniquement si = rabsi
       t_date(:) = 0_jpim
       inddate = tconfig%iindice(004001)
-      t_date(1:5) = INT(values(j*kel+inddate:j*kel+inddate+5))
+      t_date(1:5) = INT(values(j*kel+inddate:j*kel+inddate+4))
       IF (t_date(6) == rabsi .OR. tconfig%iindice(004006) == -1 ) THEN
         t_date(6) = 0_jpim
       ELSE
