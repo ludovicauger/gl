@@ -209,10 +209,6 @@ SAVE
 ! LCONSTANTZFCE : .F. = specify that the variance is constant (and equal to 1) when doing a randomisation of B matrix 
 ! LUSEWAVRENORM : .F. = use renormalisation coefficients to renormalise the correlation matrix
 ! LWRISB_VPROF:.T. = write vertical profile of sigmab from writesd/fltbgerr (in bgvecs and bgevecs)
-! LFEMARSF   : .T. = write ARPEGE full field in GRIB format (to be used in femars)
-! LFEMARSF_RAW:.T. = write ARPEGE full field in RAW  format (to be used in femars)
-! LFEMARSD   : .T. = write ARPEGE difference field in GRIB format (to be used in femars)
-! LFEMARSD_WRITERAW   : .T. = write differences in raw binary format
 ! LTOY42     : Small resolution 4DVAR
 ! LSUSPQLIM  : Disable SUSPQLIM calculation
 ! LSPINT     : .T. = the low resolution fg and analyses will be directly read into
@@ -347,10 +343,6 @@ LOGICAL :: LUSEWAVRENORM
 LOGICAL :: LCONSTANTZFCE
 LOGICAL :: LWRISB_VPROF
 LOGICAL :: LDIAG_LCT
-LOGICAL :: LFEMARSF
-LOGICAL :: LFEMARSF_RAW
-LOGICAL :: LFEMARSD
-LOGICAL :: LFEMARSD_WRITERAW
 LOGICAL :: LTOY42
 LOGICAL :: LSUSPQLIM
 LOGICAL :: LSPINT
