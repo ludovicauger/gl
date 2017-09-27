@@ -279,6 +279,10 @@ elif [ "$DOMAIN" == "TEST_2.5" ]; then
    JBDIR=${JBDIR-"ec:/hirlam/harmonie_jbdata"}
    f_JBCV=stabfiltn_MetCoOpHires2_128.cv
    f_JBBAL=stabfiltn_MetCoOpHires2_128.bal
+ elif [ "$DOMAIN" = METCOOP25C ]; then
+   JBDIR=${JBDIR-"ec:/hirlam/harmonie_jbdata"}
+   f_JBCV=stabfiltn_METCOOP25C_65_jbconv.cv
+   f_JBBAL=stabfiltn_METCOOP25C_65_jbconv.bal
  elif [ "$DOMAIN" = HarmEPS_1 ]; then
    # Old corrupted structure functions
    #   f_JBCV=stabfiltn_HarmonEPS1_int_128.cv
@@ -401,6 +405,9 @@ elif [ "$DOMAIN" = SCANDINAVIA_5.5 ]; then
    REDNMC=0.6
    REDZONE=250.
 elif [ "$DOMAIN" = METCOOP25B ]; then
+   REDNMC=0.6
+   REDZONE=150.
+elif [ "$DOMAIN" = METCOOP25C ]; then
    REDNMC=0.6
    REDZONE=150.
 elif [ "$DOMAIN" = HarmEPS_1 ]; then
