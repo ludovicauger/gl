@@ -25,6 +25,8 @@ SUBROUTINE prep_pressure(nreadkey,allfld)
  REAL(KIND=jprb) :: t(outgeo%nlon,outgeo%nlat,outgeo%nlev)
  
  TYPE(gribkey) :: key
+
+ LOGICAL :: do_z = .FALSE.
  
  !------------------------------------------------------------------------------
  !        
@@ -76,8 +78,9 @@ SUBROUTINE prep_pressure(nreadkey,allfld)
 
   ENDIF
 
-  CALC_THICK : IF ( .NOT. ALLOCATED(zz) ) THEN
+  IF ( .NOT. ALLOCATED(zz) ) THEN
 
+   do_z = .TRUE.
    key%ppp = 011
    key%ttt = 109
    key%name = '#'
@@ -87,24 +90,30 @@ SUBROUTINE prep_pressure(nreadkey,allfld)
     key%lll = i
 
     CALL soft_check_key(key,readkey,nreadkey)
-    IF ( key%pos ==-1 ) EXIT CALC_THICK
-    t(:,:,i) = allfld(:,:,key%pos)
+    IF ( key%pos ==-1 ) THEN
+     do_z = .FALSE.
+     EXIT
+    ELSE
+     t(:,:,i) = allfld(:,:,key%pos)
+    ENDIF
 
    ENDDO
 
-   ALLOCATE(zz(outgeo%nlon,outgeo%nlat,outgeo%nlev), &
-            zt(outgeo%nlev,outgeo%nlon,outgeo%nlat))
+   IF ( do_z ) THEN
 
-   i = outgeo%nlev
+    ALLOCATE(zz(outgeo%nlon,outgeo%nlat,outgeo%nlev), &
+             zt(outgeo%nlev,outgeo%nlon,outgeo%nlat))
 
-   CALL thicky(outgeo%nlon,outgeo%nlat, &
+    i = outgeo%nlev
+
+    CALL thicky(outgeo%nlon,outgeo%nlat, &
          ps,t(:,:,i),   &
          pfull(:,:,i),t(:,:,i), &
          zz(:,:,i))
 
          zt(i,:,:) = zz(:,:,i)
 
-   DO i = outgeo%nlev-1,1,-1
+    DO i = outgeo%nlev-1,1,-1
 
        CALL thicky(outgeo%nlon,outgeo%nlat, &
             pfull(:,:,i+1),t(:,:,i+1),    &
@@ -113,9 +122,11 @@ SUBROUTINE prep_pressure(nreadkey,allfld)
        zt(i,:,:) = zz(:,:,i) + zt(i+1,:,:)
        zz(:,:,i) = zz(:,:,i) + zz(:,:,i+1) 
           
-   ENDDO
+    ENDDO
 
-  ENDIF CALC_THICK
+   ENDIF
+
+  ENDIF
 
  ENDIF
 
