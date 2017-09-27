@@ -45,12 +45,6 @@ SUBROUTINE DFI3(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,YDVARBC,LDIAB,KDIGLST,KDFI,L
 
 ! Modifications
 ! -------------
-!   A. Bogatchev : 02-03-29 : Introducing of LPC_XXXX keys for PC NH
-!   01-Oct-2003 M. Hamrud  CY28 Cleaning
-!   Dec-2003 K. Yessad  cleaning in horizontal diffusion.
-!   10-Jun-2004 J. Masek   NH cleaning (LPC_NOTR)
-!   K. Yessad     08-Feb-2005 SI scheme for ARPEGE NH model
-!   Y. Bouteloup 1-April-2006 : Store and restore middle time value of GFLGP (not filtered)
 !   Y.Tremolet    27-Nov-2008 Jc-DFI for long windows
 !   F. Vana  13-Jan-2009 : Dummy update for SUHDU
 !   A.Bogatchev&C.Fischer : 09-06-2009 restore accumulation in DF
@@ -61,7 +55,7 @@ SUBROUTINE DFI3(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,YDVARBC,LDIAB,KDIGLST,KDFI,L
 !   F. Vana   05-Mar-2015  Support for single precision
 !   A. Geer   27-Jul-2015  VarBC is now an object passed by argument, for OOPS
 !   O. Marsden   Aug 2016  Removed use of SPA3
-
+!   K. Yessad (June 2017): Introduce NHQE model.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -71,7 +65,7 @@ USE FIELDS_MOD         , ONLY : FIELDS
 USE MTRAJ_MOD          , ONLY : MTRAJ
 USE PARKIND1           , ONLY : JPRD, JPIM, JPRB
 USE YOMHOOK            , ONLY : LHOOK, DR_HOOK
-USE YOMCT0             , ONLY : LNHDYN, LTWOTL, LELAM, LOBSC1
+USE YOMCT0             , ONLY : LTWOTL, LELAM, LOBSC1, LNHEE, LNHQE
 USE YOMCT2             , ONLY : NSTAR2, NSTOP2
 USE YOMCT3             , ONLY : NSTEP
 USE YOMINI             , ONLY : LSCRINI
@@ -83,6 +77,7 @@ USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 USE VARBC_CLASS        , ONLY : CLASS_VARBC
 USE SUPERGOM_CLASS     , ONLY : CLASS_SUPERGOM
 USE DBASE_MOD          , ONLY : DBASE
+USE YOMDYNA            , ONLY : LNHQE_SIHYD
 
 !     ------------------------------------------------------------------
 
@@ -137,6 +132,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suhdu.intfb.h"
 #include "suheg.intfb.h"
 #include "sunhsi.intfb.h"
+#include "sunhqesi.intfb.h"
 #include "updobs.intfb.h"
 #include "updtim.intfb.h"
 #include "sualldfi.intfb.h"
@@ -368,15 +364,19 @@ DO JSTEP=ISTART,ISTOP
 
   IF (LELAM) THEN
     ! * SI scheme
-    IF (LNHDYN) THEN
+    IF (LNHEE) THEN
       CALL SUNHSI(YDGEOMETRY,YDRIP,YDDYN,YDEDYN,NULOUT,.FALSE.)
+    ELSEIF (LNHQE.AND.(.NOT.LNHQE_SIHYD)) THEN
+      CALL SUNHQESI(YDGEOMETRY,YDRIP,YDDYN,NULOUT,.FALSE.)
     ELSE
       IF (LESIDG) CALL SUEHEG(YDGEOMETRY,YDDYN,YDEDYN,YDRIP)
     ENDIF
   ELSE
     ! * SI scheme
-    IF (LNHDYN) THEN
+    IF (LNHEE) THEN
       CALL SUNHSI(YDGEOMETRY,YDRIP,YDDYN,YDEDYN,NULOUT,.FALSE.)
+    ELSEIF (LNHQE.AND.(.NOT.LNHQE_SIHYD)) THEN
+      CALL SUNHQESI(YDGEOMETRY,YDRIP,YDDYN,NULOUT,.FALSE.)
     ELSE
       IF (LSIDG) CALL SUHEG(YDGEOMETRY,YDRIP,YDDYN)
     ENDIF

@@ -59,11 +59,12 @@ SUBROUTINE GNHPREH(&
 !   P. Smolikova and J. Vivoda (Oct 2013): new options for VFE-NH
 !   T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !   K. Yessad (Dec 2016): Prune obsolete options.
+!   J. Vivoda and P. Smolikova (Sep 2017): new options for VFE-NH
 ! -----------------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1     , ONLY : JPIM, JPRB
-USE YOMCVER      , ONLY : LVERTFE, LVFE_DERIB, LVFE_DELNHPRE, LVFE_INT_ECMWF
+USE YOMCVER      , ONLY : LVERTFE, LVFE_DELNHPRE, LVFE_ECMWF, NVFE_DERBC
 USE YOMDYNA      , ONLY : NPDVAR, LRWSDLR, RC_PD1
 USE YOMHOOK      , ONLY : LHOOK, DR_HOOK
 
@@ -97,7 +98,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! -----------------------------------------------------------------------------
 
 #include "abor1.intfb.h"
-#include "verder.intfb.h"
+#include "verdisint.intfb.h"
 
 ! -----------------------------------------------------------------------------
 
@@ -180,7 +181,7 @@ ENDIF
 
 IF (LVERTFE.AND.LVFE_DELNHPRE) THEN
 
-  IF (LVFE_INT_ECMWF) THEN
+  IF (LVFE_ECMWF) THEN
 
     ! * Computation of the total pressure depth "Delta pre" at full levels.
     !   Calculation is done using the identity:
@@ -193,15 +194,11 @@ IF (LVERTFE.AND.LVFE_DELNHPRE) THEN
         ZIN(JROF,JLEV)=PNHPPI(JROF,JLEV)-1.0_JPRB
       ENDDO
     ENDDO
-    IF (LVFE_DERIB) THEN
-      ! * Top: "[pre/prehyd]_top-1=0":
-      ZIN(KST:KEND,0)=0.0_JPRB
-      ! * Bottom: "[pre/prehyd]_surf=[pre/prehyd]_(l=L)":
-      ZIN(KST:KEND,KFLEV+1)=ZIN(KST:KEND,KFLEV)
-      CALL VERDER(KPROMA,KST,KEND,KFLEV+2,KFLEV,YDGEOMETRY%YRVFE%RDERB,ZIN(1,0),ZDX)
-    ELSE
-      CALL VERDER(KPROMA,KST,KEND,KFLEV,KFLEV,YDGEOMETRY%YRVFE%RDERI,ZIN(1,1),ZDX)
-    ENDIF
+    ! * Top: "[pre/prehyd]_top-1=0":
+    ZIN(KST:KEND,0)=0.0_JPRB
+    ! * Bottom: "[pre/prehyd]_surf=[pre/prehyd]_(l=L)":
+    ZIN(KST:KEND,KFLEV+1)=ZIN(KST:KEND,KFLEV)
+    CALL VERDISINT(YDGEOMETRY%YRVFE,'FDER','00',KPROMA,KST,KEND,KFLEV,ZIN,ZDX)
     DO JLEV=1,KFLEV
       DO JROF=KST,KEND
         PDELNHPRE(JROF,JLEV)=PDELP(JROF,JLEV)*(PNHPPI(JROF,JLEV)&
@@ -227,18 +224,22 @@ IF (LVERTFE.AND.LVFE_DELNHPRE) THEN
           ZIN(JROF,JLEV)=PSPD(JROF,JLEV)
         ENDDO
       ENDDO
-      IF (LVFE_DERIB) THEN
-        ! * Top: "log[pre/prehyd]_top=0":
-        ZIN(KST:KEND,0)=0.0_JPRB
-        ! * Bottom: "log[pre/prehyd]_surf=log[pre/prehyd]_(l=L)":
-        ZIN(KST:KEND,KFLEV+1)=ZIN(KST:KEND,KFLEV)
-        CALL VERDER(KPROMA,KST,KEND,KFLEV+2,KFLEV,YDGEOMETRY%YRVFE%RDERBF00,ZIN,ZDX)
+      IF (NVFE_DERBC==0.OR.NVFE_DERBC==1) THEN
+        DO JROF=KST,KEND
+          ZIN(JROF,0)=0.0_JPRB
+          ZIN(JROF,KFLEV+1)=ZIN(JROF,KFLEV)
+        ENDDO
+        CALL VERDISINT(YDGEOMETRY%YRVFE,'FDER','00',KPROMA,KST,KEND,KFLEV,ZIN,ZDX)
       ELSE
-        CALL VERDER(KPROMA,KST,KEND,KFLEV,KFLEV,YDGEOMETRY%YRVFE%RDERI,ZIN(1,1),ZDX)
+        DO JROF=KST,KEND
+          ZIN(JROF,0)=0.0_JPRB
+          ZIN(JROF,KFLEV+1)=0.0_JPRB
+        ENDDO
+        CALL VERDISINT(YDGEOMETRY%YRVFE,'FDER','01',KPROMA,KST,KEND,KFLEV,ZIN,ZDX)
       ENDIF
       DO JLEV=1,KFLEV
         DO JROF=KST,KEND
-          PDELNHPRE(JROF,JLEV)=PDELP(JROF,JLEV)*PNHPPI(JROF,JLEV)&
+          PDELNHPRE(JROF,JLEV)=PDELP(JROF,JLEV)*PNHPPI(JROF,JLEV) &
            & + PNHPRE(JROF,JLEV)*ZDX(JROF,JLEV)/YDGEOMETRY%YRVETA%VFE_RDETAH(JLEV)
         ENDDO
       ENDDO

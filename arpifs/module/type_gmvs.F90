@@ -18,6 +18,7 @@ SAVE
 ! N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 ! K. Yessad (Sep 2008): remove lpc_xidt
 ! K. Yessad (Jan 2011): add attributes MCSPDPT and MCSVDPT.
+! K. Yessad (June 2017): Introduce NHQE model.
 ! End Modifications
 !--------------------------------------------------------------------
 
@@ -122,6 +123,7 @@ INTEGER(KIND=JPIM) :: MDBBC      = - HUGE(1_JPIM)
 INTEGER(KIND=JPIM) :: MGWS       = - HUGE(1_JPIM)
 INTEGER(KIND=JPIM) :: MSPNL2     = - HUGE(1_JPIM)
 INTEGER(KIND=JPIM) :: MCSPNL2    = - HUGE(1_JPIM)
+INTEGER(KIND=JPIM) :: MPREHYDS   = - HUGE(1_JPIM)
 
 END TYPE TYPE_T9
 !-------------------------------------------------------------------------

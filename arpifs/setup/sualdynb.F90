@@ -33,14 +33,10 @@ SUBROUTINE SUALDYNB(YDGEOMETRY,YDML_GCONF,YDDYN)
 
 !     Modifications.
 !     --------------
-!   F. Vana and K. Yessad: modify diffusion when LSLHD=T.
-!   F. Vana 15-Feb-2005: Split of the global LSLHD key.
-!   K. Yessad (Dec 2005): Horizontal diffusion for stretched NH model.
-!   F. Vana 08-Jun-2006 : Two new arrays for SLHD
-!   K. Yessad 15-May-2006: memory optimisations for stretched geometry
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   F. Vana 13-Jan-2009 : Recognized special case LSLHD_STATIC
 !   K. Yessad (July 2014): Move some variables.
+!   K. Yessad (June 2017): Introduce NHQE model.
 !     ------------------------------------------------------------------
 
 USE MODEL_GENERAL_CONF_MOD , ONLY : MODEL_GENERAL_CONF_TYPE
@@ -48,9 +44,9 @@ USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMMP0   , ONLY : NPRINTLEV
-USE YOMCT0   , ONLY : LNHDYN, LALLOPR
+USE YOMCT0   , ONLY : LNHDYN, LALLOPR, LNHEE
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDYNA  , ONLY : LSLHD_STATIC, LSLHD_W, LSLHD_SVD, LNHX, LNH_PDVD
+USE YOMDYNA  , ONLY : LSLHD_STATIC, LSLHD_W, LSLHD_SVD, LNHX
 USE YOMDYN   , ONLY : TDYN
 
 !     ------------------------------------------------------------------
@@ -90,7 +86,7 @@ IF (LSIDG) THEN
   IF(LLP)WRITE(IU,9) 'SIHEG    ',SIZE(YDDYN%SIHEG),SHAPE(YDDYN%SIHEG)
   ALLOCATE(YDDYN%SIHEG2(NFLEVG,NSMAX+1,2:3))
   IF(LLP)WRITE(IU,9) 'SIHEG2   ',SIZE(YDDYN%SIHEG2),SHAPE(YDDYN%SIHEG2)
-  IF (LNHDYN.AND.LNH_PDVD) THEN
+  IF (LNHEE) THEN
     ALLOCATE(YDDYN%SIHEGB(NFLEVG,NSPEC,3))
     IF(LLP)WRITE(IU,9) 'SIHEGB   ',SIZE(YDDYN%SIHEGB),SHAPE(YDDYN%SIHEGB)
     ALLOCATE(YDDYN%SIHEGB2(NFLEVG,NSMAX+1,2:3))

@@ -1,12 +1,12 @@
 SUBROUTINE SUNHHEG(YDGEOMETRY,YDDYN)
 
 !**** *SUNHHEG*   - Initialize the solver of the Helmholz equation
-!                   for NH model.
 
 !     Purpose.    Initialize the solver of the Helmholz equation
 !     --------    in the semi-implicit, in case of stretching and
 !                 use of geographical divergence (LSIDG=.T.).
-!                 For NH model.
+!                 Cases where the unknown is "dver" or "d4" in the Helmholz equation.
+
 !                 This code is valid only for a triangular truncation.
 !                 (the condition "n is in [m,NSMAX]" is explicitly used).
 
@@ -41,6 +41,7 @@ SUBROUTINE SUNHHEG(YDGEOMETRY,YDDYN)
 !   K. Yessad 15-May-2006: memory optimisations for stretched geometry
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad and A. Mary (Feb 2012): new SPGEOM_MOD; optimisations.
+!   K. Yessad (June 2017): vertical-dependent SITRA.
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -79,7 +80,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('SUNHHEG',0,ZHOOK_HANDLE)
 ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM, &
-  & YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP, YDLAP=>YDGEOMETRY%YRLAP, YDSPGEOM=>YDGEOMETRY%YSPGEOM)
+ & YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP, YDLAP=>YDGEOMETRY%YRLAP, YDSPGEOM=>YDGEOMETRY%YSPGEOM)
 ASSOCIATE(NSMAX=>YDDIM%NSMAX, NSPEC=>YDDIM%NSPEC, NUMP=>YDDIM%NUMP, &
  & NFLEVG=>YDDIMV%NFLEVG, &
  & LSIDG=>YDDYN%LSIDG, RBTS2=>YDDYN%RBTS2, SIHEG=>YDDYN%SIHEG, &
@@ -96,7 +97,7 @@ ASSOCIATE(NSMAX=>YDDIM%NSMAX, NSPEC=>YDDIM%NSPEC, NUMP=>YDDIM%NUMP, &
 
 WRITE(NULOUT,*) ' SUNHHEG: COMPUTES HELMHOLTZ EQUATION OPERATOR'&
  & ,' IN CASE OF SEMI-IMPLICIT SCHEME IN NOT'&
- & ,' REDUCED DIVERGENCE (LSIDG=.T.): NH model.'  
+ & ,' REDUCED DIVERGENCE (LSIDG=.T.): NHEE model.'  
 
 !     ------------------------------------------------------------------
 

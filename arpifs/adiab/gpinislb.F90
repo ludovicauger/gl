@@ -16,7 +16,7 @@ SUBROUTINE GPINISLB(&
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1     , ONLY : JPIM, JPRB
 USE YOMHOOK      , ONLY : LHOOK, DR_HOOK
-USE YOMDYNA      , ONLY : LNHX, LNH_PDVD, LGWADV
+USE YOMDYNA      , ONLY : LNHX, LGWADV
 USE YOMCT0       , ONLY : LSLAG, LTWOTL, LNHDYN
 USE YOMCVER      , ONLY : LVERTFE, LVFE_GW
 USE YOM_YGFL     , ONLY : TYPE_GFLD
@@ -90,6 +90,7 @@ USE PTRSLB2      , ONLY : TPTRSLB2
 !   R. Brozkova: 18-Jul-2005 VDAUX arrays => "X" term regular GMV arrays
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   M. Ahlgrimm  31-Oct-2011 add rain, snow and PEXTRA to DDH output
+!   K. Yessad (June 2017): Introduce NHQE model.
 !     -------------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -292,7 +293,7 @@ ENDIF
 
 !*          2.2    (gw), (g w_surf) and (g dw).
 
-IF (.NOT.LDTL.AND.LNHDYN.AND.LNH_PDVD.AND.LGWADV.AND.LVERTFE.AND.LVFE_GW) THEN
+IF (.NOT.LDTL.AND.LNHDYN.AND.LGWADV.AND.LVERTFE.AND.LVFE_GW) THEN
   ! Not yet coded in the TL code.
   IF (LSLAG.AND.LTWOTL) THEN
     IF (.NOT.(PRESENT(PGWFT0).AND.PRESENT(PGDW0).AND.PRESENT(PGWS0)))&

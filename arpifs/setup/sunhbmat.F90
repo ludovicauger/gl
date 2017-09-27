@@ -1,36 +1,40 @@
 SUBROUTINE SUNHBMAT(YDGEOMETRY,YDDYN)
 
-!**** *SUNHBMAT*  Initialize vertical structure matrix for NH model.
+!**** *SUNHBMAT*  Initialize vertical structure matrix for NHEE model.
 
 !     Purpose.
 !     --------
 !      Initialize vertical structure matrix BB used for semi-implicit
-!      scheme in the NH model.
+!      scheme in the NHEE model.
 !      This matrix is stored in the array SIB.
 
 !      BB = C**2
-!       * [ I - beta**2 (Delta t)**2 C**2 (SITR/SITRA) (LLstar/H**2) ]**(-1)
-!       * [ I + beta**2 (Delta t)**2 N**2 (SITR/SITRA) TTstar ]
+!       * [ I - beta**2 (Delta t)**2 C**2 (SITR/SITRAM) (LLstar/H**2) ]**(-1)
+!       * [ I + beta**2 (Delta t)**2 N**2 (SITR/SITRAM) TTstar ]
+!       = C**2
+!       * [ I - beta**2 (Delta t)**2 C**2 (LLstarstar/H**2) ]**(-1)
+!       * [ I + beta**2 (Delta t)**2 N**2 TTstarstar ]
 !      where:
 !       C = sqrt( Rd * SITR * ( cpdry/cvdry ) )
 !       H = Rd * SITR / g
 !       N = g / sqrt( cpdry * SITR )
 !       LLstar is a tridiagonal "Laplacian" operator.
+!       LLstarstar=(SITR/SITRAM) LLstar.
 !       When constraint C2 is matched,
 !        TTstar is a tridiagonal operator equal to (I + LLstar * QQstar)
 !         (QQstar is the diagonal matrix "deltastar - 2*alphastar")
-!       When constraint C2 is not matched, TTstar (computed by SI_CCCOR),
-!         has a more tricky expression involving LLstar, gamma, tau.
-!         TTstar is not tridiagonal in this case.
+!        TTstarstar=(SITR/SITRAM) TTstar writes (SITR/SITRAM + LLstarstar * QQstar)
+!       When constraint C2 is not matched, TTstarstar (computed by SI_CCCOR),
+!         has a more tricky expression involving LLstarstar, gamma, tau.
+!         TTstarstar is not tridiagonal in this case.
 
 !      The intermediate factor:
-!       [ I - beta**2 (Delta t)**2 C**2 (SITR/SITRA) (LLstar/H**2) ]
+!       [ I - beta**2 (Delta t)**2 C**2 (LLstarstar/H**2) ]
 !       is stored in SIFAC.
 
 !      The intermediate factor:
-!       [ I - beta**2 (Delta t)**2 C**2 (SITR/SITRA) (LLstar/H**2) ]**(-1)
-!       is stored in SIFACI. It is required in the RHS of the Helmholtz
-!       equation.
+!       [ I - beta**2 (Delta t)**2 C**2 (LLstarstar/H**2) ]**(-1)
+!       is stored in SIFACI. It is required in the RHS of the Helmholtz equation.
 
 !      The LHS of the Helmholtz equation writes:
 !       (I - beta**2 (Delta t)**2 BB Mbabar2 vnablaprim**2) svd
@@ -83,14 +87,19 @@ SUBROUTINE SUNHBMAT(YDGEOMETRY,YDDYN)
 !   K. Yessad (Feb 2012): use RBTS2.
 !   P. Smolikova (Nov 2013): bugfix to compute TTstar when constraint C2 is not matched.
 !   K. Yessad (Dec 2016): Prune obsolete options.
+!   K. Yessad (June 2017): Vertical-dependent SITRA.
+!   J. Vivoda and P. Smolikova (Sep 2017): new options for VFE-NH
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDYNA  , ONLY : NDLNPR   ,LNH_PDVD
+USE YOMDYNA  , ONLY : NDLNPR
 USE YOMDYN   , ONLY : TDYN
-USE YOMCST   , ONLY : RG, RD, RCPD, RCVD
+USE YOMCST   , ONLY : RG, RD, RCPD, RCVD, RPI
+USE YOMCVER  , ONLY : LVERTFE, NVFE_ORDER
+USE YOMLUN   , ONLY : NULOUT
+USE YOMMP0   , ONLY : LOUTPUT, NPRINTLEV
 USE YOMVERT  , ONLY : VP00,TOPPRES
 
 !     ------------------------------------------------------------------
@@ -113,6 +122,10 @@ REAL(KIND=JPRB) :: ZSIBOUT(YDGEOMETRY%YRDIMV%NFLEVG,YDGEOMETRY%YRDIMV%NFLEVG)
 REAL(KIND=JPRB) :: ZWORK(2*YDGEOMETRY%YRDIMV%NFLEVG)
 REAL(KIND=JPRB) :: ZDIAG_AVG
 REAL(KIND=JPRB) :: ZCOR(YDGEOMETRY%YRDIMV%NFLEVG,YDGEOMETRY%YRDIMV%NFLEVG)
+REAL(KIND=JPRB) :: ZX, ZA, ZMAE, ZRMSE
+REAL(KIND=JPRB) :: ZFUNC(1:YDGEOMETRY%YRDIMV%NFLEVG),ZANA(1:YDGEOMETRY%YRDIMV%NFLEVG)
+REAL(KIND=JPRB) :: ZVFE(1:YDGEOMETRY%YRDIMV%NFLEVG)
+REAL(KIND=JPRB) :: ZRATIO_SITR(YDGEOMETRY%YRDIMV%NFLEVG)
 LOGICAL :: LLNH_NOC1C2
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -136,7 +149,7 @@ ASSOCIATE(NFLEVG=>YDGEOMETRY%YRDIMV%NFLEVG, &
  & RBTS2=>YDDYN%RBTS2, &
  & SIALPH=>YDDYN%SIALPH, SIB=>YDDYN%SIB, SIFAC=>YDDYN%SIFAC, SIFACI=>YDDYN%SIFACI, &
  & SILNPR=>YDDYN%SILNPR, SITIME=>YDDYN%SITIME, SITR=>YDDYN%SITR, &
- & SITRA=>YDDYN%SITRA,YDDIMV=>YDGEOMETRY%YRDIMV)
+ & SITRAM=>YDDYN%SITRAM,YDDIMV=>YDGEOMETRY%YRDIMV)
 !     ------------------------------------------------------------------
 
 !*       1.    INITIALIZE.
@@ -174,13 +187,13 @@ ENDIF
 !*       2.    COMPUTES THE MATRIX SIFAC.
 !              --------------------------
 
-! * Apply the tridiagonal "Laplacian" operator LLstar to ZD.
+! * Apply the tridiagonal "Laplacian" operator LLstarstar to ZD.
 CALL SISEVE(YDGEOMETRY,YDDYN,1,NFLEVG,ZD,SIFAC,NFLEVG)
 
 ! * Multiply by
-! "-(1+epsilon_uncentering)**2 beta**2 (Delta t)**2 C**2 (SITR/SITRA) (1/H**2)"
+! "-(1+epsilon_uncentering)**2 beta**2 (Delta t)**2 C**2 (1/H**2)"
 ! then add the identity matrix:
-ZCOEF=ZBT2*ZC2*SITR/(SITRA*ZH2)
+ZCOEF=ZBT2*ZC2/ZH2
 DO JL1=1,NFLEVG
   DO JL2=1,NFLEVG
     SIFAC(JL2,JL1)=ZD(JL2,JL1)-ZCOEF*SIFAC(JL2,JL1)
@@ -241,7 +254,7 @@ ENDDO
 !*       4.    COMPUTES THE MATRIX SIB.
 !              ------------------------
 
-LLNH_NOC1C2=LNH_PDVD.AND.(.NOT.(NDLNPR == 1))
+LLNH_NOC1C2=.NOT.(NDLNPR == 1)
 
 ! * Calculation of TTstar:
 IF (LLNH_NOC1C2) THEN
@@ -262,18 +275,19 @@ ELSE
   ! * Apply the tridiagonal operator LLstar:
   CALL SISEVE(YDGEOMETRY,YDDYN,1,NFLEVG,ZSIBIN,ZSIBOUT,NFLEVG)
 
-  ! * Add the identity matrix:
+  ! * Add (SITR/SITRAM)*Id:
   DO JL1=1,NFLEVG
-    ZSIBOUT(JL1,JL1)=1.0_JPRB+ZSIBOUT(JL1,JL1)
+    ZRATIO_SITR(JL1)=SITR/SITRAM(JL1)
+    ZSIBOUT(JL1,JL1)=ZRATIO_SITR(JL1)+ZSIBOUT(JL1,JL1)
   ENDDO
 
 ENDIF
 
 ! * Multiply by
-! "(1+epsilon_uncentering)**2 beta**2 (Delta t)**2 N**2 (SITR/SITRA)",
+! "(1+epsilon_uncentering)**2 beta**2 (Delta t)**2 N**2",
 ! then adds the identity matrix,
 ! then multiply by C**2:
-ZCOEF=ZBT2*ZN2*SITR/SITRA
+ZCOEF=ZBT2*ZN2
 DO JL1=1,NFLEVG
   DO JL2=1,NFLEVG
     ZSIBOUT(JL2,JL1)=ZC2*(ZD(JL2,JL1)+ZCOEF*ZSIBOUT(JL2,JL1))
@@ -294,6 +308,46 @@ DO JL1=1,NFLEVG
     SIB(JL2,JL1)=ZSIB(JL2,JL1)
   ENDDO
 ENDDO
+
+!     ------------------------------------------------------------------
+
+!*       6.   BASIC TEST OF VERTICAL LAPLACIAN
+!             --------------------------------
+
+IF (LVERTFE .AND. LOUTPUT .AND. NPRINTLEV>=1) THEN
+  ! acuracy of laplacian operator against analytical function
+  DO JL1=1,NFLEVG
+    ZX = YDVETA%VFE_ETAF(JL1)
+    ZA = RPI*ZX
+
+    ! function
+    ZFUNC(JL1) = (SIN(ZA)**3)*COS(ZA)
+
+    ! analytical solution
+    ZANA(JL1)  = ZX*(6.0_JPRB*RPI*COS(ZA)**2*SIN(ZA)**2 &
+     & - 2.0_JPRB*RPI*SIN(ZA)**4 + ZX*(6.0_JPRB*RPI**2*COS(ZA)**3*SIN(ZA) &
+     & - 10.0_JPRB*RPI**2*COS(ZA)*SIN(ZA)**3))
+  ENDDO
+
+  CALL SISEVE(YDGEOMETRY,YDDYN,1,NFLEVG,ZFUNC,ZVFE,1)
+
+  DO JL1=1,NFLEVG
+    WRITE(NULOUT,'("(LAPL ANALYSIS) :",I5,1X,4F15.12)') JL1, ZFUNC(JL1), &
+     & ZVFE(JL1), ZANA(JL1), ZVFE(JL1) - ZANA(JL1)
+  ENDDO
+
+  ZMAE  = 0.0_JPRB
+  ZRMSE = 0.0_JPRB
+  DO JL1=1,NFLEVG
+    ZMAE  = ZMAE  + ABS(ZVFE(JL1) - ZANA(JL1))
+    ZRMSE = ZRMSE + (ZVFE(JL1) - ZANA(JL1))**2
+  ENDDO
+  ZMAE  = ZMAE/REAL(NFLEVG,JPRB)
+  ZRMSE = SQRT(ZRMSE/REAL(NFLEVG,JPRB))
+
+  WRITE(NULOUT,'("LAPLACIAN ", I4, I4, " MAE: ",F15.12," RMSE: ",F15.12)') &
+   & NFLEVG, NVFE_ORDER, ZMAE, ZRMSE
+ENDIF
 
 !     ------------------------------------------------------------------
 

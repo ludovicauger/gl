@@ -69,6 +69,7 @@ SUBROUTINE GP_MODEL(YDGEOMETRY,YDFIELDS,YDMODEL,CDCONF,LD_DFISTEP,PTRAJEC,KL0,PL
 !   2013-11, J. Masek: Passing intermittency arrays for ACRANEB2.
 !   K. Yessad (July 2014): Move some variables.
 !   K. Yessad (Dec 2016): Prune obsolete options.
+!   K. Yessad (June 2017): Introduce NHQE model.
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -77,10 +78,10 @@ USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE FIELDS_MOD   , ONLY : FIELDS
 USE PARKIND1     , ONLY : JPIM, JPRB
 USE YOMHOOK      , ONLY : LHOOK, DR_HOOK
-USE YOMCT0       , ONLY : LSLAG, NCONF, LR2D, LELAM, LSLPHY,&
+USE YOMCT0       , ONLY : LSLAG, NCONF, LR2D, LELAM, LSLPHY, LNHQE,&
  &                        LCANARI, LTWOTL, LSCREEN, LIFSTRAJ, LIFSMIN, LECMWF,&
  &                        NOPT_MEMORY
-USE YOMDYNA      , ONLY : LPC_FULL
+USE YOMDYNA      , ONLY : LPC_FULL, LNHQE_SIHYD
 USE YOMMP0       , ONLY : NPROC
 USE YOMCT3       , ONLY : NSTEP
 USE YOMSMOS      , ONLY : LESMOS_ACTIVE, LESMOS_SEKF, NPOL_MAX, NANG_MAX
@@ -118,7 +119,7 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZPBUP9(:,:,:),ZPBVP9(:,:,:),ZPBTP9(:,:,:),&
 !   --- MISCELLANEOUS ---
 REAL(KIND=JPRB) :: ZSLBUF1AUX(YDGEOMETRY%YRDIM%NPROMA,YDMODEL%YRML_DYN%YRPTRSLB1%NFLDSLB1)
 
-INTEGER(KIND=JPIM) :: IBL,ICEND,JKGLO,JROF,IGPCOMP
+INTEGER(KIND=JPIM) :: IBL,ICEND,JKGLO,JROF,JBL,IGPCOMP
 
 INTEGER(KIND=JPIM) :: IVSEPC(YDGEOMETRY%YRDIM%NGPBLKS), IVSEPL(YDGEOMETRY%YRDIM%NGPBLKS)
 INTEGER(KIND=JPIM) :: IDUMARR(2)
@@ -389,6 +390,19 @@ IF(.NOT.LECMWF .AND. LCUCONV_CA) CALL CUCONVCA(YDGEOMETRY,YDGMV,YDMODEL,NSTEP)
 !     ------------------------------------------------------------------
 
 IF (.NOT.LR2D) THEN
+
+  IF (LNHQE.AND.(.NOT.LNHQE_SIHYD)) THEN
+    ! ky: GMVS(1:NPROMA,YT9%MPREHYDS,1:NGPBLKS)=EXP(GMVS(1:NPROMA,YT0%MSP,1:NGPBLKS))
+    !     And the saved version of "prehyds(t)" is assumed to be untouched by some Asselin filtering.
+    !     For LAM models saving must be done for C+I+E (all the NGPTOT points):
+    !     this is why this memory transfer is not under CPG_DRV nor in CPG_GP.
+    !     The content of GMVS(:,YT9%MPREHYDS,:) is used in (E)SPNHQESI_PRODSKAP.
+    DO JBL=1,NGPBLKS
+      DO JROF=1,NPROMA
+        GMVS(JROF,YT9%MPREHYDS,JBL)=EXP(GMVS(JROF,YT0%MSP,JBL))
+      ENDDO
+    ENDDO
+  ENDIF
 
   CALL CPG_DRV(YDGEOMETRY,YDGMV,YDSURF,YDFIELDS%YRCFU,YDFIELDS%YRXFU,&
    & YDMODEL,CDCONF(4:4),LD_DFISTEP,YDSL,&

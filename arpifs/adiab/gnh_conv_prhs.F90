@@ -25,7 +25,7 @@ SUBROUTINE GNH_CONV_PRHS(&
 !     to compute a first guess of "r/a".
 !   - the conversion MODEL to FILE is simpler: we can use routine GNHDLRA
 !     to compute "r/a", and then use "r/a" to convert from "presim" to "prehyd".
-!   - variables such as NPDVAR, NVDVAR, LNH_PDVD should never be
+!   - variables such as NPDVAR, NVDVAR, should never be
 !     used in this routine, because we simply modify quantities as they are
 !     stored on files, we never use the "prognostic-variable" format in this routine.
 !   - more generally, this routine exists because we don't want to make the

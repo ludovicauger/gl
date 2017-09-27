@@ -42,12 +42,13 @@ SUBROUTINE SUPTRGPPC(YDDIMV,YGFL,KGPPC,&
 !   T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !   K. Yessad (July 2014): Move some variables.
 !   K. Yessad (Dec 2016): Prune obsolete options.
+!   K. Yessad (June 2017): Introduce NHQE model.
 ! End Modifications
 !------------------------------------------------------------------------------
 
 USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMCT0   , ONLY : LNHDYN, NUNDEFLD, LSLPHY
+USE YOMCT0   , ONLY : LNHDYN, NUNDEFLD, LSLPHY, LNHEE
 USE YOMDYNA  , ONLY : LRDBBC, LNHX, LPC_CHEAP
 USE YOM_YGFL , ONLY : TYPE_GFLD
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
@@ -129,10 +130,13 @@ IF( LPC_CHEAP ) THEN
     KFGPPC = KFGPPC+3*NFLEVG+NUMFLDS*NFLEVG
   ENDIF
 
-  IF( LNHDYN )THEN
+  IF( LNHEE )THEN
     KGPPCF_PD = ITMP; ITMP = ITMP + NFLEVG
+    KFGPPC = KFGPPC+NFLEVG
+  ENDIF
+  IF( LNHDYN )THEN
     KGPPCF_VD = ITMP; ITMP = ITMP + NFLEVG
-    KFGPPC = KFGPPC+2*NFLEVG
+    KFGPPC = KFGPPC+NFLEVG
     IF (LNHX) THEN
       KGPPCF_NHX  = ITMP; ITMP = ITMP + NFLEVG
       KFGPPC = KFGPPC+NFLEVG

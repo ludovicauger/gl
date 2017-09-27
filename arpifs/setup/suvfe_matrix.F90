@@ -1,28 +1,31 @@
-SUBROUTINE SUVFE_MATRIX( &
-   & KSET, & 
+SUBROUTINE SUVFE_MATRIX(LDINT_FROM_SURF,KTYPE, &
    & KKNOT_IN,PKNOT_IN,KORDER_IN,PTM_IN,KBASIS_IN,KOFF_IN,PBAF_IN,  &
    & KKNOT_W,PKNOT_W,KORDER_W,PTM_W,KBASIS_W,KOFF_W,PWEI,  &
    & KFLEV,PVFE   )
 
-!**** *SUVFE_MATRIX*  - define VFE vertical operator (B-splines): compute matrix
+!**** *SUVFE_MATRIX*  - Set Up VFE vertical operator (B-splines): compute MATRIX
 
 !**   Interface.
 !     ----------
-
 !     *CALL* SUVFE_MATRIX
 
 !     Explicit arguments :
 !     --------------------
 !      * INPUT:
-!        KSET         ! control what this routine computes
-!                       * KSET =-1 - compute stiffnes matrix for integral operator
-!                         M(j,i)   - Int_(0,1) ( ( Int_(0,eta) e(i) deta` ) *w(j) ) deta, i=1,KFLEV  j=1,KFLEV
-!                       * KSET = 0 - compute mass matrix
-!                         M(j,i)   - Int_(0,1) ( e(i)*w(j) ) deta, i=1,KFLEV  j=1,KFLEV
-!                       * KSET = 1 - compute stiffnes matrix for first derivative operator
-!                         M(j,i)   - Int_(0,1) ( de(i)/deta *w(j) ) deta, i=1,KFLEV  j=1,KFLEV
-!                       * KSET = 2 - compute stiffnes matrix for second order operator
-!                         M(j,i)   - Int_(0,1) ( d2 e(i)/deta^2 *w(j) ) deta, i=1,KFLEV  j=1,KFLEV
+!        LDINT_FROM_SURF ! T/F integral from surface/top; only for KTYPE=-1
+!        KTYPE        ! control what this routine computes
+!                     * KTYPE =-1 - compute stiffness matrix for integral
+!                         M(j,i)   - Int_(0,1) ( ( Int_(0,eta) e(i) deta` )
+!                                    *w(j) ) deta, i=1,KFLEV  j=1,KFLEV
+!                     * KTYPE = 0 - compute mass matrix
+!                         M(j,i)   - Int_(0,1) ( e(i)*w(j) ) deta, i=1,KFLEV
+!                                    j=1,KFLEV
+!                     * KTYPE = 1 - compute stiffness matrix for first derivative
+!                         M(j,i)   - Int_(0,1) ( de(i)/deta *w(j) ) deta,
+!                                    i=1,KFLEV  j=1,KFLEV
+!                     * KTYPE = 2 - compute stiffness matrix for second derivative
+!                         M(j,i)   - Int_(0,1) ( d2 e(i)/deta^2 *w(j) ) deta,
+!                                    i=1,KFLEV  j=1,KFLEV
 !        KKNOT_IN     ! number of knots of e(i)
 !        PKNOT_IN     ! knots of e(i)
 !        KORDER_IN    ! order of B-spline e(i)
@@ -40,7 +43,7 @@ SUBROUTINE SUVFE_MATRIX( &
 !        KFLEV        ! number of model full levels
 
 !      * OUTPUT:
-!        PVFE         ! mass matrix
+!        PVFE         ! mass/stiffness matrix
 
 !     Method.
 !     -------
@@ -50,7 +53,7 @@ SUBROUTINE SUVFE_MATRIX( &
 
 !     Reference.
 !     ----------
-!        LACE/SHMU/ZAMG
+!        ALADIN/LACE documentation for NH dynamics.
 
 !     Author.
 !     -------
@@ -61,18 +64,21 @@ SUBROUTINE SUVFE_MATRIX( &
 !     --------------
 !      K. Yessad (July 2014): Move some variables.
 !      P. Marguinaud (Oct-2016): Port to single precision
+!      J. Vivoda and P. Smolikova (Sep 2017): new options for VFE-NH
 ! --------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB      ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMMP0    ,ONLY : LOUTPUT, NPRINTLEV
+USE YOMCVER   ,ONLY : RMINDETA
 USE YOMLUN    ,ONLY : NULOUT
 
 ! --------------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)  :: KSET
+LOGICAL           ,INTENT(IN)  :: LDINT_FROM_SURF
+INTEGER(KIND=JPIM),INTENT(IN)  :: KTYPE
 INTEGER(KIND=JPIM),INTENT(IN)  :: KKNOT_IN
 REAL(KIND=JPRB)   ,INTENT(IN)  :: PKNOT_IN(KKNOT_IN)
 INTEGER(KIND=JPIM),INTENT(IN)  :: KORDER_IN
@@ -106,14 +112,18 @@ REAL(KIND=JPRB), ALLOCATABLE    :: ZDPF (:)
 REAL(KIND=JPRB), ALLOCATABLE    :: ZIPW(:)
 REAL(KIND=JPRB), ALLOCATABLE    :: ZPA(:)
 REAL(KIND=JPRB), ALLOCATABLE    :: ZIPA(:)
-REAL(KIND=JPRB)                 :: ZTMAX, ZTMIN, ZX1, ZX2, ZSZ, ZWGH, ZCIW
+REAL(KIND=JPRB)                 :: ZTMAX, ZTMIN, ZX1, ZX2, ZSZ, ZWGH
 INTEGER(KIND=JPIM)              :: IFRST_IN,ILAST_IN 
 INTEGER(KIND=JPIM)              :: IFRST_W,ILAST_W 
 INTEGER(KIND=JPIM)              :: IDIM1, IDIM2, IDIM3, IVFE, IJVFE
 
 ! integral operator only
 REAL(KIND=JPRB), ALLOCATABLE    :: ZCIF (:,:)
-REAL(KIND=JPRB), ALLOCATABLE    :: ZCCC (:)
+REAL(KIND=JPRB), ALLOCATABLE    :: ZCIW (:,:)
+REAL(KIND=JPRB), ALLOCATABLE    :: Z_ACCUM_F (:)
+REAL(KIND=JPRB), ALLOCATABLE    :: Z_ACCUM_W (:)
+
+REAL(KIND=JPRB)                 :: EVPOL
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -164,35 +174,39 @@ ENDDO
 ALLOCATE( ZPT_IN  (KORDER_IN) )
 ALLOCATE( ZPT_W   (KORDER_W) )
 
-IF( KSET == 0 )THEN
+IF( KTYPE == 0 )THEN
 
   IDIM1 = KORDER_IN
   IDIM2 = KORDER_W
 
-ELSEIF(  KSET == 1 )THEN
+ELSEIF( KTYPE == 1 )THEN
 
   IDIM1 = KORDER_IN-1
   IDIM2 = KORDER_W
 
-ELSEIF(  KSET == 2 )THEN
+ELSEIF( KTYPE == 2 )THEN
 
   IDIM1 = KORDER_IN-2
   IDIM2 = KORDER_W
 
-  ALLOCATE( ZDPF( KORDER_IN-1 ) )
+  ALLOCATE( ZDPF(KORDER_IN-1) )
 
-ELSEIF(  KSET == -1 )THEN
+ELSEIF( KTYPE == -1 )THEN
 
   IDIM1 = KORDER_IN+1
   IDIM2 = KORDER_W
 
-  ALLOCATE( ZIPW   (KORDER_W+1 ) )
-  ALLOCATE( ZCIF   (KBASIS_IN,IUN))
-  ALLOCATE( ZCCC   (KBASIS_IN)    )
+  ALLOCATE( ZCIF(KBASIS_IN,IUN) )
+  ALLOCATE( Z_ACCUM_F(KBASIS_IN) )
+  
+  ALLOCATE( ZCIW(KBASIS_W,IUN) )
+  ALLOCATE( Z_ACCUM_W(KBASIS_W) )
+  
+  ALLOCATE( ZIPW(KORDER_W+1) )
 
 ELSE
 
-  CALL ABOR1("SUVFE_MATRIX: (ERROR) VFE setup, wrong KSET ...")
+  CALL ABOR1("SUVFE_MATRIX: (ERROR) VFE setup, wrong KTYPE ...")
 
 ENDIF
 
@@ -215,16 +229,16 @@ PVFE(:,:) = 0.0_JPRB
 ! accumulate integral of e(i) 
 ! - needed only for integral operator
 !-------------------------------
-IF( KSET == -1 )THEN
+IF( KTYPE == -1 )THEN
   ZCIF = 0.0_JPRB
-  ZCCC = 0.0_JPRB
+  Z_ACCUM_F = 0.0_JPRB
 
   DO JK=1,IUN-1
 
     ZSZ  = ZKNT(JK+1) - ZKNT(JK)
-    ZCCC = 0.0_JPRB
+    Z_ACCUM_F = 0.0_JPRB
 
-    IF( ABS(ZSZ)  > TINY(1.0_JPRB)  )THEN
+    IF( ABS(ZSZ) > RMINDETA )THEN
       IMIN = MAX(IFRST_IN,IWF(JK) - KORDER_IN + 1)
       IMAX = MIN(ILAST_IN,IWF(JK)               ) 
       DO JI=IMIN,IMAX
@@ -237,15 +251,15 @@ IF( KSET == -1 )THEN
         CALL GLOBAL2LOCAL(KORDER_IN,PTM_IN,ZTMIN,ZTMAX,PBAF_IN(JI,ISEG,:),ZPT_IN)
  
         CALL IPOL(KORDER_IN,ZPT_IN,0.0_JPRB,IDIM1,ZPOLY) 
-        ZX1     = ZPOLY(1)
-        ZX2     = SUM(ZPOLY(1:IDIM1))
-        ZCCC(JI)= ZSZ * ( ZX2  - ZX1 )
+        ZX1     = EVPOL(IDIM1,ZPOLY,0.0_JPRB )
+        ZX2     = EVPOL(IDIM1,ZPOLY,1.0_JPRB )
+        Z_ACCUM_F(JI)= ZSZ * ( ZX2  - ZX1 )
       ENDDO
     ENDIF
 
     ! cumulate partial integrals
     DO JI=1,KBASIS_IN
-      ZCIF(JI,JK+1) = ZCIF(JI,JK) + ZCCC(JI)
+      ZCIF(JI,JK+1) = ZCIF(JI,JK) + Z_ACCUM_F(JI)
     ENDDO
   ENDDO
 ENDIF
@@ -253,13 +267,22 @@ ENDIF
 !------------
 ! integration 
 !------------
+IF( KTYPE == -1 )THEN
+  Z_ACCUM_W = 0.0_JPRB
+  ZCIW      = 0.0_JPRB
+ENDIF
+
 DO JK=1,IUN-1
 
   ! size of interval
   ZSZ = ZKNT(JK+1) - ZKNT(JK)
 
+  IF( KTYPE == -1 )THEN
+    Z_ACCUM_W = 0.0_JPRB
+  ENDIF
+
   ! integrate on non-zero intervals only
-  IF( ABS(ZSZ)  > TINY(1.0_JPRB)  )THEN
+  IF( ABS(ZSZ) > RMINDETA )THEN
 
     IMIN = MAX(IFRST_IN,IWF(JK) - KORDER_IN + 1)
     IMAX = MIN(ILAST_IN,IWF(JK)               ) 
@@ -286,12 +309,12 @@ DO JK=1,IUN-1
       ZTMAX = ( ZKNT(JK+1) - PKNOT_W(IW(JK)))/( PKNOT_W(IW(JK)+1) - PKNOT_W(IW(JK)) )
       CALL GLOBAL2LOCAL(KORDER_W,PTM_W,ZTMIN,ZTMAX,PWEI(JJ,JSEG,:),ZPT_W)
 
-      IF( KSET == -1 )THEN
+      IF( KTYPE == -1 )THEN
         ! int_{x,0,eta} w(i) deta
         CALL IPOL(KORDER_W,ZPT_W,0.0_JPRB,KORDER_W+1,ZIPW) 
-        ZX1     = ZIPW(1)
-        ZX2     = SUM(ZIPW(1:KORDER_W+1))
-        ZCIW    = ZSZ*(ZX2 - ZX1 )
+        ZX1     = EVPOL(KORDER_W+1,ZIPW,0.0_JPRB)
+        ZX2     = EVPOL(KORDER_W+1,ZIPW,1.0_JPRB)
+        Z_ACCUM_W(JJ)= ZSZ*(ZX2 - ZX1)
       ENDIF
 
       DO JI=IMIN,IMAX
@@ -315,25 +338,25 @@ DO JK=1,IUN-1
         ZTMAX = ( ZKNT(JK+1) - PKNOT_IN(IWF(JK)))/( PKNOT_IN(IWF(JK)+1) - PKNOT_IN(IWF(JK)) )
         CALL GLOBAL2LOCAL(KORDER_IN,PTM_IN,ZTMIN,ZTMAX,PBAF_IN(JI,ISEG,:),ZPT_IN)
 
-        IF( KSET == 0 )THEN
+        IF( KTYPE == 0 )THEN
         
           ZPOLY = ZPT_IN
           ZWGH  = ZSZ
 
-        ELSEIF( KSET == 1 )THEN
+        ELSEIF( KTYPE == 1 )THEN
 
           ! de(i)/deta
           CALL DPOL(KORDER_IN,ZPT_IN,IDIM1,ZPOLY)
           ZWGH = 1.0_JPRB
 
-        ELSEIF( KSET == 2 )THEN
+        ELSEIF( KTYPE == 2 )THEN
 
           ! d2 e(i)/deta^2
           CALL DPOL(KORDER_IN  ,ZPT_IN,KORDER_IN-1,ZDPF)
           CALL DPOL(KORDER_IN-1,ZDPF ,IDIM1     ,ZPOLY)
           ZWGH = 1.0_JPRB/ZSZ
 
-        ELSEIF( KSET == -1 )THEN
+        ELSEIF( KTYPE == -1 )THEN
 
           ! int_{i,1,eta} e(i) deta 
           CALL IPOL(KORDER_IN,ZPT_IN,0.0_JPRB,IDIM1,ZPOLY)
@@ -343,37 +366,61 @@ DO JK=1,IUN-1
 
         CALL MULPOL(IDIM1,ZPOLY,IDIM2,ZPT_W,IDIM3,ZPA)
         CALL IPOL  (IDIM3,ZPA,0.0_JPRB,IDIM3+1,ZIPA) 
-        ZX1 = ZIPA(1)
-        ZX2 = SUM(ZIPA(1:IDIM3+1))
+        ZX1 = EVPOL(IDIM3+1,ZIPA,0.0_JPRB )
+        ZX2 = EVPOL(IDIM3+1,ZIPA,1.0_JPRB )
 
-        IF( KSET == -1 )THEN
-          PVFE(IJVFE,IVFE) = PVFE(IJVFE,IVFE) + ZWGH * ( ZX2 - ZX1 ) + ZCIW * ZCIF(JI,JK)
-        ELSE
-          PVFE(IJVFE,IVFE) = PVFE(IJVFE,IVFE) + ZWGH * ( ZX2 - ZX1 )
+        PVFE(IJVFE,IVFE) = PVFE(IJVFE,IVFE) + ZWGH * (ZX2 - ZX1)
+
+        IF( KTYPE == -1 )THEN
+          PVFE(IJVFE,IVFE) = PVFE(IJVFE,IVFE) + Z_ACCUM_W(JJ) * ZCIF(JI,JK)
         ENDIF
 
       ENDDO ! JI
 
-      IF( KSET == -1 )THEN
+      IF( KTYPE == -1 )THEN
 
         ! interaction of w(j) function with e(i) function in integral
         ! ( int_{eta,0,1} e(i) deta ) * ( int_{eta,k,k+1} w(j) deta }
         DO JI=1,IMIN-1
           IVFE = JI-KOFF_IN
-          PVFE(IJVFE,IVFE) = PVFE(IJVFE,IVFE) + ZCIW * ZCIF(JI,JK)
+          IF( IVFE > 0 )THEN
+            PVFE(IJVFE,IVFE) = PVFE(IJVFE,IVFE) + Z_ACCUM_W(JJ) * ZCIF(JI,JK)
+          ENDIF
         ENDDO
 
       ENDIF
 
     ENDDO ! JJ
   ENDIF
+
+  IF( KTYPE == -1 )THEN
+    ! cumulate partial integrals of w
+    DO JJ=1,KBASIS_W
+      ZCIW(JJ,JK+1) = ZCIW(JJ,JK) + Z_ACCUM_W(JJ)
+    ENDDO
+  ENDIF
+
 ENDDO ! JK
 
+IF(LDINT_FROM_SURF .AND. KTYPE == -1)THEN
+  ! stiffness matrix for integral from surface:
+  ! int_0^1 (int_0^eta f deta) w deta = (int_0^1 f deta) * (int_0^1 w deta) -
+  !                                     int_0^1 (int_eta^1 f deta) w deta 
+  DO JJ=IFRST_W, ILAST_W
+    IJVFE = JJ-KOFF_W
+    DO JI=IFRST_IN,ILAST_IN
+      IVFE = JI-KOFF_IN
+      PVFE(IJVFE,IVFE) = ZCIF(JI,IUN)*ZCIW(JJ,IUN) - PVFE(IJVFE,IVFE)
+    ENDDO
+  ENDDO
+ENDIF
+
+
 IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
-  IF( KSET == -1 )THEN
+  IF( KTYPE == -1 )THEN
     WRITE(NULOUT,*) "ZCIF:: total aux matrix (integral)"
     DO JI=1,KBASIS_IN
-      WRITE(NULOUT,'(I5,1X,300F9.4)') JI,ZCIF(JI,IUN)
+      WRITE(NULOUT,'(I5,1X,300F13.8)') JI,ZCIF(JI,IUN)
     ENDDO
   ENDIF
 ENDIF
@@ -392,7 +439,9 @@ IF (ALLOCATED(ZIPW)) DEALLOCATE(ZIPW)
 IF (ALLOCATED(ZPA)) DEALLOCATE(ZPA)
 IF (ALLOCATED(ZIPA)) DEALLOCATE(ZIPA)
 IF (ALLOCATED(ZCIF)) DEALLOCATE(ZCIF)
-IF (ALLOCATED(ZCCC)) DEALLOCATE(ZCCC)
+IF (ALLOCATED(ZCIW)) DEALLOCATE(ZCIW)
+IF (ALLOCATED(Z_ACCUM_F)) DEALLOCATE(Z_ACCUM_F)
+IF (ALLOCATED(Z_ACCUM_W)) DEALLOCATE(Z_ACCUM_W)
 IF (ALLOCATED(IW)) DEALLOCATE(IW)
 IF (ALLOCATED(IWF)) DEALLOCATE(IWF)
 

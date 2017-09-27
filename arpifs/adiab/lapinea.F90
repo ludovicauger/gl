@@ -96,6 +96,7 @@ SUBROUTINE LAPINEA(&
 !   S. Malardel (Nov 2013): COMAD weights for SL interpolations
 !   K. Yessad (July 2014): Move some variables.
 !   K. Yessad (March 2017): simplify level numbering in interpolator.
+!   K. Yessad (June 2017): Introduce NHQE model.
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -105,7 +106,7 @@ USE GEOMETRY_MOD           , ONLY : GEOMETRY
 USE PARKIND1               , ONLY : JPIM, JPRB
 USE YOMHOOK                , ONLY : LHOOK, DR_HOOK
 USE YOMCT0                 , ONLY : LRPLANE, LNHDYN
-USE YOMDYNA                , ONLY : LGWADV, LSLHD, LSLHDQUAD, LNH_PDVD, LSLDIA, LPC_CHEAP
+USE YOMDYNA                , ONLY : LGWADV, LSLHD, LSLHDQUAD, LSLDIA, LPC_CHEAP
 USE YOMCVER                , ONLY : LVFE_GW
 USE YOMCST                 , ONLY : RPI
 USE EINT_MOD               , ONLY : SL_STRUCT
@@ -323,7 +324,7 @@ ENDIF
 !*       3.2   Half-level Quantities.
 !              ---------------------
 
-IF (LNHDYN.AND.LNH_PDVD.AND.LGWADV.AND.(.NOT.LVFE_GW)) THEN
+IF (LNHDYN.AND.LGWADV.AND.(.NOT.LVFE_GW)) THEN
 
   IROT=0
   ITIP=2

@@ -31,11 +31,12 @@ MODULE INTDYN_MOD
 ! -------------
 !  K. YESSAD (Feb 2014): some structures have been moved in INTDYNSL_MOD.
 !  F. Vana 13-Feb-2014  SLHD weights for heat variables
+!  K. Yessad (June 2017): Introduce NHQE model.
 !-----------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : LNHDYN
+USE YOMCT0   , ONLY : LNHDYN, LNHEE, LNHQE
 
 IMPLICIT NONE
 SAVE
@@ -586,7 +587,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('INTDYN_MOD:SUPTR_TTND',0,ZHOOK_HANDLE)
 !--------------------------------------------------------------------------
 
-IF (LNHDYN) THEN
+IF (LNHEE) THEN
   YD%M_TNDU=1
   YD%M_TNDV=2
   YD%M_TNDU_NOC=3
@@ -598,6 +599,18 @@ IF (LNHDYN) THEN
   YD%M_TNDVD=9
   YD%M_TNDGW=10
   YD%NDIM=10
+ELSEIF (LNHQE) THEN
+  YD%M_TNDU=1
+  YD%M_TNDV=2
+  YD%M_TNDU_NOC=3
+  YD%M_TNDV_NOC=4
+  YD%M_TNDASRU=5
+  YD%M_TNDASRV=6
+  YD%M_TNDT=7
+  YD%M_TNDVD=8
+  YD%M_TNDGW=9
+  YD%M_TNDPD=1
+  YD%NDIM=9
 ELSE
   YD%M_TNDU=1
   YD%M_TNDV=2

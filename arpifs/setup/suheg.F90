@@ -5,7 +5,10 @@ SUBROUTINE SUHEG(YDGEOMETRY,YDRIP,YDDYN)
 !     Purpose.    Initialize the solver of the Helmholz equation
 !     --------    in the semi-implicit, in case of stretching and
 !                 use of geographical divergence (LSIDG=.T.).
-!                 - Hydrostatic model
+!                 Cases where the unknown is DIV in the Helmholz equation.
+
+!                 This code is valid only for a triangular truncation.
+!                 (the condition "n is in [m,NSMAX]" is explicitly used).
 
 !**   Interface.
 !     ----------
@@ -38,12 +41,13 @@ SUBROUTINE SUHEG(YDGEOMETRY,YDRIP,YDDYN)
 !      K. Yessad and A. Mary (Feb 2012): new SPGEOM_MOD; optimisations.
 !      K. Yessad (July 2014): Move some variables.
 !      K. Yessad (Dec 2016): Prune obsolete options.
+!      K. Yessad (June 2017): Introduce NHQE model.
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : LNHDYN
+USE YOMCT0   , ONLY : LNHDYN, LNHEE, LNHQE
 USE YOMDYN   , ONLY : TDYN
 USE YOMLUN   , ONLY : NULOUT
 USE YOMRIP   , ONLY : TRIP
@@ -89,14 +93,28 @@ ASSOCIATE(NSMAX=>YDDIM%NSMAX, NSPEC=>YDDIM%NSPEC, NUMP=>YDDIM%NUMP, &
  & SCGMAP=>YDSPGEOM%SCGMAP)
 !      ----------------------------------------------------------------
 
-IF((.NOT.LNHDYN) .AND. (SITIME /= TDT))THEN
-  SITIME=TDT
+IF (.NOT.LNHDYN) THEN
+  IF (SITIME /= TDT) THEN
+    SITIME=TDT
+    LLCOMPSIHEG=.TRUE.
+    WRITE(NULOUT,*) ' SUHEG: COMPUTES HELMHOLTZ EQUATION OPERATOR'&
+     & ,' IN CASE OF SEMI-IMPLICIT SCHEME IN NOT'&
+     & ,' REDUCED DIVERGENCE (LSIDG=.T.): HYDROSTATIC MODEL'  
+  ELSE
+    LLCOMPSIHEG=.FALSE.
+  ENDIF
+ELSEIF (LNHEE) THEN
+  ! Contrary to the hydrostatic case, the test on SITIME
+  ! and the resetting of SITIME is already done in SUNHSI, so it has not to be redone there.
+  ! For the time being, SUHEG should not be called in this case, but that may change in the future.
+  LLCOMPSIHEG=.FALSE.
+ELSEIF (LNHQE) THEN
+  ! Contrary to the hydrostatic case, the test on SITIME
+  ! and the resetting of SITIME is already done in SUNHQESI, so it has not to be redone there.
   LLCOMPSIHEG=.TRUE.
   WRITE(NULOUT,*) ' SUHEG: COMPUTES HELMHOLTZ EQUATION OPERATOR'&
    & ,' IN CASE OF SEMI-IMPLICIT SCHEME IN NOT'&
-   & ,' REDUCED DIVERGENCE (LSIDG=.T.): HYDROSTATIC MODEL'  
-ELSE
-  LLCOMPSIHEG=.FALSE.
+   & ,' REDUCED DIVERGENCE (LSIDG=.T.): NHQE MODEL'  
 ENDIF
 
 IF(LLCOMPSIHEG)THEN

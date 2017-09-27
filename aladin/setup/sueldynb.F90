@@ -30,16 +30,14 @@ SUBROUTINE SUELDYNB(YDGEOMETRY,YDDYN,YDEDYN,YGFL)
 !     Author.
 !     -------
 !        K. YESSAD (METEO-FRANCE/CNRM/GMAP) after routine SUELLO.
+!        Original : Dec 2003.
 
 !     Modifications.
 !     --------------
-!        Original : Dec 2003.
-!        F. Vana  : Nov 2004 - new field RDSVDE to allocate
-!        F. Vana  : Feb 2005 - split of LSLHD key
-!        F. Vana 08-Jun-2006 : Two new arrays for SLHD
 !        I. Santos, I. Martinez : Mar 2010 - New arrays for RTM variable map factor
 !        B. Bochenek 15-04-2013 - Phasing cy40, coherence with modified modules
 !        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+!        K. Yessad (June 2017): Introduce NHQE model.
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -47,7 +45,7 @@ USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LNHDYN
+USE YOMCT0   , ONLY : LNHDYN, LNHEE
 USE YOMDYNA  , ONLY : LSLHD_W  ,LSLHD_SVD ,LGRADSP
 USE YEMDYN   , ONLY : TEDYN
 USE YOMDYN   , ONLY : TDYN
@@ -83,7 +81,7 @@ IF (LESIDG) THEN
   WRITE(NULOUT,9990) 'SIHEG    ',SIZE(YDDYN%SIHEG),SHAPE(YDDYN%SIHEG)
   ALLOCATE(YDDYN%SIHEG2(NFLEVG,NSMAX+1,2:3))
   WRITE(NULOUT,9990) 'SIHEG2   ',SIZE(YDDYN%SIHEG2),SHAPE(YDDYN%SIHEG2)
-  IF (LNHDYN) THEN
+  IF (LNHEE) THEN
     ALLOCATE(YDDYN%SIHEGB(NFLEVG,NSPEC,3))
     WRITE(NULOUT,9990) 'SIHEGB   ',SIZE(YDDYN%SIHEGB),SHAPE(YDDYN%SIHEGB)
     ALLOCATE(YDDYN%SIHEGB2(NFLEVG,NSMAX+1,2:3))

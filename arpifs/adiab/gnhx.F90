@@ -1,63 +1,67 @@
 SUBROUTINE GNHX(&
  ! ----- INPUT ---------------------------------------------------------------
- & YDGEOMETRY, KPROMA   ,KSTART   ,KEND     ,POROG    ,POROGL   ,POROGM   ,&
- & PSP      ,PSPL     ,&
- & PSPM     ,PT       ,PTL      ,PTM      ,PQ       ,&
- & PQL      ,PQM      ,PL       ,PLL      ,PLM      ,&
- & PI       ,PIL      ,PIM      ,PR       ,PS       ,&
- & PG       ,PUF      ,PVF      ,PSPD     ,PSPDL    ,PSPDM    ,&
+ & YDGEOMETRY,KPROMA,KSTART,KEND,POROG,POROGL,POROGM,&
+ & PSP,PSPL,PSPM,PT,PTL,PTM,&
+ & PQ,PQL,PQM,PL,PLL,PLM,PI,PIL,PIM,PR,PS,PG,PUF,PVF,&
  ! ----- OUTPUT --------------------------------------------------------------
- & PNHX&
- & )
+ & PNHX,&
+ ! ----- OPTIONAL INPUT ------------------------------------------------------
+ & PSPD,PSPDL,PSPDM)
 
 ! -----
 ! REMARKS:
 !  - Variables PLL, PLM, PIL, PIM are not used currently, but they
 !    might be needed in corrected version of GPRT.
-!  - The structure of this routine must remain consistent with the
-!    one of CPG_GP.
+!  - The structure of this routine must remain consistent with the one of CPG_GP.
 !  - When LRWSDLR=T, PSP, PSPL, PSPM contain log(presim) and its derivatives,
 !    where d presim/d prehyd = (r**2/a**2)*(G/g).
+!  - In the NHQE model, prognostic T is a modified temperature.
 ! -----
 
 ! GNHX - Diagnose NHX-term
 
 ! Purpose
 ! -------
-!   Diagnose NHX-term (D3 = D + NHX + (Rd/R) dver)
+!   Diagnose NHX-term
 
 ! Interface
 ! ---------
-!   KPROMA  - length of work
-!   KSTART  - start of work
-!   KEND    - end of work
-!   POROG   - surface geopotential
-!   POROGL  - zonal gradient of surface geopotential
-!   POROGM  - meridional gradient of surface geopotential
-!   PSP     - ln(prehyds)
-!   PSPL    - zonal gradient of ln(prehyds)
-!   PSPM    - meridional gradient of ln(prehyds)
-!   PT      - temperature T
-!   PTL     - zonal gradient of temperature
-!   PTM     - meridional gradient of temperature
-!   PQ      - specific humidity q
-!   PQL     - zonal gradient of q
-!   PQM     - meridional gradient of q
-!   PL      - specific mass of liquid ql
-!   PLL     - zonal gradient of ql
-!   PLM     - meridional gradient of ql
-!   PI      - specific mass of ice qi
-!   PIL     - zonal gradient of qi
-!   PIM     - meridional gradient of qi
-!   PR      - specific mass of rain qr
-!   PS      - specific mass of snow qs
-!   PG      - specific mass of graupel qg
-!   PUF     - U-wind at full levels
-!   PVF     - V-wind at full levels
-!   PSPD    - NH pressure departure (depends on NPDVAR)
-!   PSPDL   - zonal gradient of NH pressure departure
-!   PSPDM   - meridional gradient of NH pressure departure
-!   PNHX    - NHX-term
+! * INPUT:
+!   YDGEOMETRY   : structure containing all geometry.
+!   KPROMA       : length of work
+!   KSTART       : start of work
+!   KEND         : end of work
+!   POROG        : surface geopotential
+!   POROGL       : zonal gradient of surface geopotential
+!   POROGM       : meridional gradient of surface geopotential
+!   PSP          : ln(prehyds)
+!   PSPL         : zonal gradient of ln(prehyds)
+!   PSPM         : meridional gradient of ln(prehyds)
+!   PT           : temperature T
+!   PTL          : zonal gradient of temperature
+!   PTM          : meridional gradient of temperature
+!   PQ           : specific humidity q
+!   PQL          : zonal gradient of q
+!   PQM          : meridional gradient of q
+!   PL           : specific mass of liquid ql
+!   PLL          : zonal gradient of ql
+!   PLM          : meridional gradient of ql
+!   PI           : specific mass of ice qi
+!   PIL          : zonal gradient of qi
+!   PIM          : meridional gradient of qi
+!   PR           : specific mass of rain qr
+!   PS           : specific mass of snow qs
+!   PG           : specific mass of graupel qg
+!   PUF          : U-wind at full levels
+!   PVF          : V-wind at full levels
+
+! * OUTPUT:
+!   PNHX         : NHX-term
+
+! * OPTIONAL INPUT:
+!   PSPD         : NH pressure departure (required for NHEE only)
+!   PSPDL        : zonal gradient of NH pressure departure (required for NHEE only)
+!   PSPDM        : meridional gradient of NH pressure departure (required for NHEE only)
 
 ! Externals
 ! ---------
@@ -74,19 +78,13 @@ SUBROUTINE GNHX(&
 
 ! Modifications
 ! -------------
-!   11-Oct-2002 J. Masek      Subroutine enters al25t2 together with a new
-!                             sponge. Removed bug: Forgotten conversion
-!                             ln(prehyds) ---> prehyds.
-!   31-Jan-2003 P. Smolikova  cleaning, use of KPROMA
-!   01-Oct-2003 M. Hamrud     CY28 Cleaning
-!   03-Jun-2004 J. Masek      NH cleaning (NPDVAR)
-!   24-Jan-2005 K. Yessad     cleaning and more modularization.
 !   21-Aug-2007 K. Yessad     remove useless calculations.
 !   09-Oct-2007 J. Vivoda and K. Yessad: VFE in NH model
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad (March 2009): correct false comments for LRWSDLG=T
 !   K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
 !   K. Yessad (Dec 2011): Use GPHPRE.
+!   K. Yessad (June 2017): Introduce NHQE model.
 ! End Modifications
 !---------------------------------------------------------------------
 
@@ -95,8 +93,8 @@ USE YOMDIMV      , ONLY : TDIMV
 USE PARKIND1     , ONLY : JPIM, JPRB
 USE YOMHOOK      , ONLY : LHOOK, DR_HOOK
 USE YOMCST       , ONLY : RD, RV
-USE YOMCT0       , ONLY : LNHDYN, LSPRT
-USE YOMDYNA      , ONLY : LNH_PDVD, LRWSDLR
+USE YOMCT0       , ONLY : LSPRT, LNHEE
+USE YOMDYNA      , ONLY : LRWSDLR
 USE YOMCVER      , ONLY : LVERTFE, LVFE_X_TERM
 USE PAR_RDLR     , ONLY : JP_DIMR
 USE INTDYN_MOD   , ONLY : YYTHW, YYTXYBDER, YYTXYB
@@ -105,38 +103,37 @@ USE INTDYN_MOD   , ONLY : YYTHW, YYTXYBDER, YYTXYB
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY),    INTENT(IN)    :: YDGEOMETRY
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
-
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG  (KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGL (KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGM (KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSP    (KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPL   (KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPM   (KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PT     (KPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTL    (KPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTM    (KPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ     (KPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PQL    (KPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PQM    (KPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PL     (KPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLL    (KPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLM    (KPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PI     (KPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PIL    (KPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PIM    (KPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PR     (KPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PS     (KPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PG     (KPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUF    (KPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVF    (KPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPD   (KPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPDL  (KPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPDM  (KPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PNHX   (KPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
+TYPE(GEOMETRY),    INTENT(IN)       :: YDGEOMETRY
+INTEGER(KIND=JPIM),INTENT(IN)       :: KPROMA 
+INTEGER(KIND=JPIM),INTENT(IN)       :: KSTART 
+INTEGER(KIND=JPIM),INTENT(IN)       :: KEND 
+REAL(KIND=JPRB)   ,INTENT(IN)       :: POROG  (KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)       :: POROGL (KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)       :: POROGM (KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)       :: PSP    (KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)       :: PSPL   (KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)       :: PSPM   (KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)       :: PT     (KPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)       :: PTL    (KPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)       :: PTM    (KPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)       :: PQ     (KPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)       :: PQL    (KPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)       :: PQM    (KPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)       :: PL     (KPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)       :: PLL    (KPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)       :: PLM    (KPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)       :: PI     (KPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)       :: PIL    (KPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)       :: PIM    (KPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)       :: PR     (KPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)       :: PS     (KPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)       :: PG     (KPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)       :: PUF    (KPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)       :: PVF    (KPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)      :: PNHX   (KPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
+REAL(KIND=JPRB),OPTIONAL,INTENT(IN) :: PSPD   (KPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
+REAL(KIND=JPRB),OPTIONAL,INTENT(IN) :: PSPDL  (KPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
+REAL(KIND=JPRB),OPTIONAL,INTENT(IN) :: PSPDM  (KPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
 
 ! -----------------------------------------------------------------------------
 
@@ -168,7 +165,6 @@ REAL(KIND=JPRB) :: ZUVH(KPROMA,0:YDGEOMETRY%YRDIMV%NFLEVG,YYTHW%NDIM) ! hor wind
 REAL(KIND=JPRB) :: ZNHPREF(KPROMA,YDGEOMETRY%YRDIMV%NFLEVG)    ! "pre" at full levels.
 REAL(KIND=JPRB) :: ZNHPPI (KPROMA,YDGEOMETRY%YRDIMV%NFLEVG)    ! "pre/prehyd" at full levels.
 REAL(KIND=JPRB) :: ZRNHPPI(KPROMA,YDGEOMETRY%YRDIMV%NFLEVG)    ! "prehyd/pre" at full levels.
-REAL(KIND=JPRB) :: ZPDEP  (KPROMA,YDGEOMETRY%YRDIMV%NFLEVG)    ! "pre-prehyd" at full levels.
 REAL(KIND=JPRB) :: ZNHPREL(KPROMA,YDGEOMETRY%YRDIMV%NFLEVG)    ! zon comp of "grad pre" (full lev)
 REAL(KIND=JPRB) :: ZNHPREM(KPROMA,YDGEOMETRY%YRDIMV%NFLEVG)    ! mer comp of "grad pre" (full lev)
 REAL(KIND=JPRB) :: ZLNNHPREFL(KPROMA,YDGEOMETRY%YRDIMV%NFLEVG) ! zon comp grad(ZNHPREF)/ZNHPREF
@@ -180,6 +176,7 @@ REAL(KIND=JPRB),ALLOCATABLE :: ZRDLR(:,:,:)
 
 ! -----------------------------------------------------------------------------
 
+#include "abor1.intfb.h"
 #include "gnhdlr.intfb.h"
 #include "gnhgrdlr.intfb.h"
 #include "gnhgrpre.intfb.h"
@@ -196,15 +193,16 @@ REAL(KIND=JPRB),ALLOCATABLE :: ZRDLR(:,:,:)
 ! -----------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GNHX',0,ZHOOK_HANDLE)
-ASSOCIATE(YDVAB=>YDGEOMETRY%YRVAB,YDVETA=>YDGEOMETRY%YRVETA,YDVFE=>YDGEOMETRY%YRVFE,YDSTA=>YDGEOMETRY%YRSTA, &
- & YDSTADLR=>YDGEOMETRY%YRSTADLR, &
- & YDLAP=>YDGEOMETRY%YRLAP,YDCSGLEG=>YDGEOMETRY%YRCSGLEG,YDVSPLIP=>YDGEOMETRY%YRVSPLIP,YDVSLETA=>YDGEOMETRY%YRVSLETA, &
- & YDHSLMER=>YDGEOMETRY%YRHSLMER, &
- & YDCSGEOM=>YDGEOMETRY%YRCSGEOM,YDCSGEOM_NB=>YDGEOMETRY%YRCSGEOM_NB,YDGSGEOM=>YDGEOMETRY%YRGSGEOM, &
- & YDGSGEOM_NB=>YDGEOMETRY%YRGSGEOM_NB, YDSPGEOM=>YDGEOMETRY%YSPGEOM)
-ASSOCIATE(NFLEVG=>YDGEOMETRY%YRDIMV%NFLEVG, &
-  & YDDIMV=>YDGEOMETRY%YRDIMV)
-IF (LNHDYN.AND.LNH_PDVD.AND.LRWSDLR) ALLOCATE(ZRDLR(KPROMA,0:NFLEVG,JP_DIMR))
+ASSOCIATE(YDVAB=>YDGEOMETRY%YRVAB)
+ASSOCIATE(NFLEVG=>YDGEOMETRY%YRDIMV%NFLEVG,YDDIMV=>YDGEOMETRY%YRDIMV)
+
+! -----------------------------------------------------------------------------
+
+IF ( LNHEE.AND. .NOT.(PRESENT(PSPD).AND.PRESENT(PSPDL).AND.PRESENT(PSPDM)) ) THEN
+  CALL ABOR1(' GNHX: missing input PSPD, PSPDL, PSPDM !!!')
+ENDIF
+
+IF (LNHEE.AND.LRWSDLR) ALLOCATE(ZRDLR(KPROMA,0:NFLEVG,JP_DIMR))
 
 ! -----
 ! computation of pressures
@@ -241,19 +239,34 @@ CALL GPRT(LSPRT,KPROMA,KSTART,KEND,NFLEVG,RD,RV,ZR,PT,PTL,&
  & PTM,PQL,PQM,ZRT,ZRTL,ZRTM)  
 
 ! -----
-! computation of pre/prehyd and some other "pressure departure" quantities
+! computation of pre/prehyd and some other "pressure departure" quantities for NHEE model
 ! -----
 
-CALL GNHPRE(YDGEOMETRY,KPROMA,NFLEVG,KSTART,KEND,PSPD,ZPIF,ZNHPREF,ZNHPPI,ZRNHPPI,ZPDEP)
-CALL GNHGRPRE(YDGEOMETRY,KPROMA,NFLEVG,KSTART,KEND,ZXYB(1,1,YYTXYB%M_RTGR),ZPISL,ZPISM,&
- & ZNHPREF,PSPDL,PSPDM,&
- & ZNHPREL,ZNHPREM,ZLNNHPREFL,ZLNNHPREFM,ZQCHAL,ZQCHAM)
+IF (LNHEE) THEN
+  CALL GNHPRE(YDGEOMETRY,KPROMA,NFLEVG,KSTART,KEND,PSPD,ZPIF,PNHPREF=ZNHPREF,PNHPPI=ZNHPPI,PRNHPPI=ZRNHPPI)
+  CALL GNHGRPRE(YDGEOMETRY,KPROMA,NFLEVG,KSTART,KEND,ZXYB(1,1,YYTXYB%M_RTGR),ZPISL,ZPISM,&
+   & ZNHPREF,PSPDL,PSPDM,&
+   & ZNHPREL,ZNHPREM,ZLNNHPREFL,ZLNNHPREFM,ZQCHAL,ZQCHAM)
+ENDIF
 
 ! -----
-! computation of grad(gz)
+! computation of half level wind if relevant
 ! -----
 
-IF (LNHDYN.AND.LNH_PDVD.AND.LRWSDLR) THEN
+IF (.NOT.(LVERTFE .AND. LVFE_X_TERM)) THEN
+  ! compute interpolation weights
+  CALL GPHLWI(YDDIMV,KPROMA,KSTART,KEND,ZXYB(1,1,YYTXYB%M_LNPR),ZXYB(1,1,YYTXYB%M_ALPH),ZUVH(1,1,YYTHW%M_WWI))
+  ! interpolate wind into half levels
+  CALL GPHLUV(YDDIMV,KPROMA,KSTART,KEND,PUF,PVF,ZUVH)
+ELSE
+  ! ZUVH is useless, set to 0 for safety.
+  ZUVH(KSTART:KEND,0:NFLEVG,1:YYTHW%NDIM)=0.0_JPRB
+ENDIF
+
+! -----
+! computation of grad(gz), then NHX
+! -----
+IF (LNHEE.AND.LRWSDLR) THEN
   ! "r/a", "a/r" and geopotential height.
   CALL GNHDLR(YDGEOMETRY,KPROMA,NFLEVG,KSTART,KEND,PT,ZR,ZRNHPPI,&
    & ZXYB(1,1,YYTXYB%M_LNPR),ZXYB(1,1,YYTXYB%M_ALPH),POROG,ZRDLR)
@@ -263,38 +276,26 @@ IF (LNHDYN.AND.LNH_PDVD.AND.LRWSDLR) THEN
    & ZXYB(1,1,YYTXYB%M_LNPR),ZXYB(1,1,YYTXYB%M_ALPH),ZXYBDER,&
    & ZQCHAL,ZQCHAM,POROGL,POROGM,ZRDLR,&
    & ZPHIFL,ZPHIFM,ZPHIHL,ZPHIHM)
-ELSE
-  CALL GPGRGEO(YDGEOMETRY,LNHDYN,KPROMA,KSTART,KEND,NFLEVG,&
-   & ZRNHPPI,PT,ZR,ZRTL,ZRTM,&
+  CALL GPXX(YDGEOMETRY,NFLEVG,KPROMA,KSTART,KEND,ZPHIHL,ZPHIHM,ZPHIFL,ZPHIFM,ZXYB(1,1,YYTXYB%M_LNPR),&
+   & ZRT,PUF,PVF,ZUVH(1,0,YYTHW%M_UH),ZUVH(1,0,YYTHW%M_VH),PNHX,LDRWSDLR=LRWSDLR,PRDLR=ZRDLR,PNHPPI=ZNHPPI)
+ELSEIF(LNHEE.AND. .NOT.LRWSDLR) THEN
+  CALL GPGRGEO(YDGEOMETRY,KPROMA,KSTART,KEND,NFLEVG,&
+   & ZRT,ZRTL,ZRTM,&
    & ZXYB(1,1,YYTXYB%M_LNPR),ZXYB(1,1,YYTXYB%M_ALPH),ZXYBDER,&
-   & ZQCHAL,ZQCHAM,POROGL,POROGM,&
+   & POROGL,POROGM,&
+   & ZPHIFL,ZPHIFM,ZPHIHL,ZPHIHM,&
+   & LDNHEE=LNHEE,PRNHPPI=ZRNHPPI,PQCHAL=ZQCHAL,PQCHAM=ZQCHAM)
+  CALL GPXX(YDGEOMETRY,NFLEVG,KPROMA,KSTART,KEND,ZPHIHL,ZPHIHM,ZPHIFL,ZPHIFM,ZXYB(1,1,YYTXYB%M_LNPR),&
+   & ZRT,PUF,PVF,ZUVH(1,0,YYTHW%M_UH),ZUVH(1,0,YYTHW%M_VH),PNHX,PNHPPI=ZNHPPI)
+ELSE !! case LNHQE, HYD
+  ! NHQE, also valid for HYD.
+  CALL GPGRGEO(YDGEOMETRY,KPROMA,KSTART,KEND,NFLEVG,&
+   & ZRT,ZRTL,ZRTM,&
+   & ZXYB(1,1,YYTXYB%M_LNPR),ZXYB(1,1,YYTXYB%M_ALPH),ZXYBDER,&
+   & POROGL,POROGM,&
    & ZPHIFL,ZPHIFM,ZPHIHL,ZPHIHM)
-ENDIF
-
-! -----
-! computation of half level wind if relevant
-! -----
-
-IF (.NOT.(LVERTFE .AND. LVFE_X_TERM)) THEN
-  ! compute interpolation weights
-  CALL GPHLWI(YDDIMV,KPROMA,KSTART,KEND,ZXYB(1,1,YYTXYB%M_LNPR),ZXYB(1,1,YYTXYB%M_ALPH),ZUVH(1,1,YYTHW%M_WWI))  
-  ! interpolate wind into half levels
-  CALL GPHLUV(YDDIMV,KPROMA,KSTART,KEND,PUF,PVF,ZUVH)  
-ELSE
-  ! ZUVH is useless, set to 0 for safety.
-  ZUVH(KSTART:KEND,0:NFLEVG,1:YYTHW%NDIM)=0.0_JPRB
-ENDIF
-
-! -----
-! computation of term NHX
-! -----
-
-IF (LNHDYN.AND.LNH_PDVD.AND.LRWSDLR) THEN
   CALL GPXX(YDGEOMETRY,NFLEVG,KPROMA,KSTART,KEND,ZPHIHL,ZPHIHM,ZPHIFL,ZPHIFM,ZXYB(1,1,YYTXYB%M_LNPR),&
-   & ZNHPPI,PT,ZR,PUF,PVF,ZUVH(1,0,YYTHW%M_UH),ZUVH(1,0,YYTHW%M_VH),PNHX,LDRWSDLR=LRWSDLR,PRDLR=ZRDLR)
-ELSE
-  CALL GPXX(YDGEOMETRY,NFLEVG,KPROMA,KSTART,KEND,ZPHIHL,ZPHIHM,ZPHIFL,ZPHIFM,ZXYB(1,1,YYTXYB%M_LNPR),&
-   & ZNHPPI,PT,ZR,PUF,PVF,ZUVH(1,0,YYTHW%M_UH),ZUVH(1,0,YYTHW%M_VH),PNHX)
+   & ZRT,PUF,PVF,ZUVH(1,0,YYTHW%M_UH),ZUVH(1,0,YYTHW%M_VH),PNHX)
 ENDIF
 
 IF(ALLOCATED(ZRDLR)) DEALLOCATE(ZRDLR)

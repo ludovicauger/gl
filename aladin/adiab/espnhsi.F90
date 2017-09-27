@@ -84,6 +84,7 @@ SUBROUTINE ESPNHSI(&
 !        B. Bochenek (Apr 2015): Phasing: move some variables.
 !        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !        K. Yessad (Dec 2016): Prune obsolete options.
+!        K. Yessad (June 2017): Vertical-dependent SITRA.
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -102,7 +103,7 @@ USE YOMRIP   , ONLY : TRIP
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(IN)    :: YDGEOMETRY
+TYPE(GEOMETRY), INTENT(IN)       :: YDGEOMETRY
 TYPE(TDYN)     ,INTENT(INOUT)    :: YDDYN
 TYPE(TEDYN)    ,INTENT(INOUT)    :: YDEDYN
 TYPE(TLDDH)    ,INTENT(INOUT)    :: YDLDDH
@@ -195,7 +196,6 @@ ASSOCIATE( &
  & SIMI=>YDDYN%SIMI, &
  & SIFACI=>YDDYN%SIFACI, &
  & SITR=>YDDYN%SITR, &
- & SITRA=>YDDYN%SITRA, &
  & SIVP=>YDDYN%SIVP, &
  & TDT=>YDRIP%TDT, &
  & RBTS2=>YDDYN%RBTS2, &
@@ -459,7 +459,7 @@ DO JITER=0,I_NITERHELM
   DO JLEV=1,NFLEVG
 !cdir nodep
     DO JSP=KSTA,KEND
-      ZSRHS2(JLEV,JSP)=ZBTCMH*(SITR/SITRA)*&
+      ZSRHS2(JLEV,JSP)=ZBTCMH*&
        & (ZSRHS(JLEV,JSP)-ZWORK(JLEV,JSP))+&
        & ZSVED(JLEV,JSP)  
     ENDDO

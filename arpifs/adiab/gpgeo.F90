@@ -75,13 +75,13 @@ SUBROUTINE GPGEO(KPROMA,KSTART,KPROF,KFLEV,PHI,PHIF,PT,PR,PLNPR,PALPH,PVGEOM)
 
 !     Modifications.
 !     --------------
-!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      J. Vivoda and P. Smolikova (Sep 2017): new options for VFE-NH
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCVER  , ONLY : LVERTFE
 USE YOMVERT  , ONLY : TVERTICAL_GEOM
-USE YOMCVER  , ONLY : LVERTFE, LVFE_INTB
 
 !     ------------------------------------------------------------------
 
@@ -101,16 +101,15 @@ TYPE(TVERTICAL_GEOM),INTENT(IN)    :: PVGEOM
 
 !     ------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZPHI(KPROMA,KFLEV)
+REAL(KIND=JPRB) :: ZPHI(KPROMA,0:KFLEV+1)
 REAL(KIND=JPRB) :: ZOUT(KPROMA,0:KFLEV)
-REAL(KIND=JPRB) :: ZIN2(KPROMA,0:KFLEV+1)
 
 INTEGER(KIND=JPIM) :: JLEV, JLON
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "verint.intfb.h"
+#include "verdisint.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -128,16 +127,10 @@ IF(LVERTFE) THEN
        & PLNPR(JLON,JLEV)*PVGEOM%YRVETA%VFE_RDETAH(JLEV)  
     ENDDO
   ENDDO
-  IF( LVFE_INTB )THEN
-    DO JLON=KSTART,KPROF
-      ZIN2(JLON,0)=0.0_JPRB
-      ZIN2(JLON,1:KFLEV)=ZPHI(JLON,1:KFLEV)
-      ZIN2(JLON,KFLEV+1)=0.0_JPRB
-    ENDDO
-    CALL VERINT(KPROMA,KSTART,KPROF,KFLEV+2,KFLEV+1,PVGEOM%YRVFE%RINTBF11,ZIN2,ZOUT,1)
-  ELSE
-    CALL VERINT(KPROMA,KSTART,KPROF,KFLEV,KFLEV+1,PVGEOM%YRVFE%RINTE,ZPHI,ZOUT,1)
-  ENDIF
+  ZPHI(KSTART:KPROF,0)=0.0_JPRB
+  ZPHI(KSTART:KPROF,KFLEV+1)=0.0_JPRB
+  CALL VERDISINT(PVGEOM%YRVFE,'IBOT','11',KPROMA,KSTART,KPROF,KFLEV,ZPHI,ZOUT)
+
   DO JLEV=1,KFLEV
     DO JLON=KSTART,KPROF
       PHIF(JLON,JLEV) =ZOUT(JLON,JLEV-1)+PHI(JLON,KFLEV)

@@ -2,11 +2,11 @@ SUBROUTINE GPGW(&
  ! --- INPUT -----------------------------------------------------------------
  & YDGEOMETRY, KFLEV,KPROMA,KSTART,KEND,LDGWF,LDGDWI,&
  & POROGL,POROGM,PLNPR,PALPH,PUS,PVS,&
- & PT,PDVER,PRNHPPI,&
+ & PRT,PDVER,&
  ! --- OUTPUT ----------------------------------------------------------------
  & PGWH,PGWF,&
  ! --- OPTIONAL INPUT --------------------------------------------------------
- & LDVFE,LDRWSDLR,LDRWSDLR2,PRDLR,&
+ & LDVFE,LDRWSDLR,LDRWSDLR2,PRDLR,PRNHPPI,&
  ! --- OPTIONAL OUTPUT -------------------------------------------------------
  & PGDW&
  & )
@@ -17,59 +17,62 @@ SUBROUTINE GPGW(&
 
 ! Purpose
 ! -------
-!   Diagnoses "Gw" from the vertical divergence "dver" if LDGDWI=F,
-!    from "-G dw" if LDGDWI=T.
-!   For the finite element vertical discretization (lvertfe=T + lvfe_gw=T),
-!    "Gw" is computed only at full levels.
-!   For the finite difference vertical discretization, "Gw" is
-!    computed at both half and full levels.
+!   Diagnoses "Gw" from the vertical divergence "dver" if LDGDWI=F, from "-G dw" if LDGDWI=T.
+!   For the finite element vertical discretization (lvertfe=T + lvfe_gw=T), "Gw" is computed only at full levels.
+!   For the finite difference vertical discretization, "Gw" is computed at both half and full levels.
 !   Calculation is done by vertical integration of the formula:
-!    lrwsdlr=F: dver = - (G pre)/(Rd T prehyd) (d w / d log(prehyd))
+!    lrwsdlr=F: dver = - G/(RT) (pre/prehyd) (d w / d log(prehyd))
 !    lrwsdlr=T,lrwsdlr2=F:
-!     dver = - (G pre)/(Rd T presim) (r**2/a**2) (d w / d log(presim))
+!     dver = - G/(RT) (pre/presim) (r**2/a**2) (d w / d log(presim))
 !    lrwsdlr=T,lrwsdlr2=T:
-!     dver = - (G pre)/(Rd T presim) (d (r**2/a**2) w / d log(presim))
+!     dver = - G/(RT) (pre/presim) (d (r**2/a**2) w / d log(presim))
 !   with the following bottom condition:
 !    w_surf = V_surf grad[Phi_s].
 
-!   This routine can be used in a hydrostatic model: in this case
-!   the ratio (prehyd/pre) is equal to 1.
+!   This routine can be used in a NHEE model: PRNHPPI should be present in this case.
+
+!   This routine can be used in a NHQE or a hydrostatic model: in this case
+!   the ratio (prehyd/pre) is equal to 1 and PRNHPPI should not be used.
+
+!   Remark about PRT (and product (RT) in the above formulae):
+!    * in the NHQE model this is the moist R which is used, multiplied by a modified temperature.
+!    * in the NHEE model this is currently (Rd T), but that could change in the future.
 
 ! Interface
 ! ---------
 !   * INPUT:
-!   KFLEV   - number of levels.
-!   KPROMA  - horizontal dimension.
-!   KSTART  - start of work.
-!   KEND    - end of work.
-!   LDGWF   - calculation of "Gw" at full layers asked for
-!             if finite difference vertical discretization.
-!   LDGDWI  - T vs F: input content of PDVER is "-G dw" vs "dver".
-!   POROGL  - zonal component of grad[Phi_s].
-!   POROGM  - meridian component of grad[Phi_s].
-!   PLNPR   - "delta" at full layers (computed in GPXYB).
-!   PALPH   - "alpha" at full layers (computed in GPXYB).
-!   PUS     - surface U wind.
-!   PVS     - surface V wind.
-!   PT      - temperature at full layers.
-!   PDVER   - vertical divergence "dver" at full layers.
-!   PRNHPPI - (prehyd/pre) at full layers
-!             (presim/pre if ldrwsdlr=T).
+!   YDGEOMETRY   : structure containing all geometry.
+!   KFLEV        : number of levels.
+!   KPROMA       : horizontal dimension.
+!   KSTART       : start of work.
+!   KEND         : end of work.
+!   LDGWF        : calculation of "Gw" at full layers asked for
+!                  if finite difference vertical discretization.
+!   LDGDWI       : T vs F: input content of PDVER is "-G dw" vs "dver".
+!   POROGL       : zonal component of grad[Phi_s].
+!   POROGM       : meridian component of grad[Phi_s].
+!   PLNPR        : "delta" at full layers (computed in GPXYB).
+!   PALPH        : "alpha" at full layers (computed in GPXYB).
+!   PUS          : surface U wind.
+!   PVS          : surface V wind.
+!   PRT          : (RT) at full layers for HYD and NHQE.
+!                  (Rd T) at full layers for NHEE.
+!   PDVER        : vertical divergence "dver" at full layers.
 
 !   * OUTPUT:
-!   PGWH    - G times vertical velocity w at half layers.
-!             (computed only if lvertfe=F)
-!   PGWF    - G times vertical velocity w at full layers.
+!   PGWH         : G times vertical velocity w at half layers.
+!                  (computed only if lvertfe=F)
+!   PGWF         : G times vertical velocity w at full layers.
 
 !   * OPTIONAL INPUT:
-!   LDVFE   - T if VFE discretisation is used in this routine.
-!   LDRWSDLR - key for metric terms in Wood and Staniforth DL eqns
-!   LDRWSDLR2- takes account of the metric terms for conversions between
-!              "dver" and "Gw".
-!   PRDLR    - array containing "r/a", "a/r", "grad(r/a)".
+!   LDVFE        : T if VFE discretisation is used in this routine.
+!   LDRWSDLR     : key for metric terms in Wood and Staniforth DL eqns
+!   LDRWSDLR2    : takes account of the metric terms for conversions between "dver" and "Gw".
+!   PRDLR        : array containing "r/a", "a/r", "grad(r/a)", required for LDRWSDLR=T.
+!   PRNHPPI      : (prehyd/pre) at full layers (presim/pre if ldrwsdlr=T), required for NHEE.
 
 !   * OPTIONAL OUTPUT:
-!   PGDW    - contains 'G (dw)'.
+!   PGDW         : contains 'G (dw)'.
 
 ! Externals
 ! ---------
@@ -88,14 +91,15 @@ SUBROUTINE GPGW(&
 ! -------------
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad (Dec 2016): Prune obsolete options.
+!   K. Yessad (June 2017): Introduce NHQE model.
+!   J. Vivoda and P. Smolikova (Sep 2017): new options for VFE-NH
 !------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1     , ONLY : JPIM, JPRB
 USE YOMCT0       , ONLY : LNHDYN
-USE YOMCST       , ONLY : RD     
 USE YOMDYNA      , ONLY : LRWSDLR2
-USE YOMCVER      , ONLY : LVERTFE, LVFE_GW, LVFE_INTB
+USE YOMCVER      , ONLY : LVERTFE, LVFE_GW, NVFE_INTBC
 USE PAR_RDLR     , ONLY : JP_ASRH, JP_ASRF, JP_RSAH, JP_DIMR
 USE YOMHOOK      , ONLY : LHOOK, DR_HOOK
 
@@ -116,15 +120,15 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPR(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPH(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUS(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVS(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRT(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDVER(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRNHPPI(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGWH(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGWF(KPROMA,KFLEV) 
-LOGICAL, OPTIONAL ,INTENT(IN)    :: LDVFE
+LOGICAL,OPTIONAL  ,INTENT(IN)    :: LDVFE
 LOGICAL,OPTIONAL  ,INTENT(IN)    :: LDRWSDLR
 LOGICAL,OPTIONAL  ,INTENT(IN)    :: LDRWSDLR2
-REAL(KIND=JPRB),OPTIONAL,INTENT(IN) :: PRDLR(KPROMA,0:KFLEV,JP_DIMR)
+REAL(KIND=JPRB),OPTIONAL,INTENT(IN)  :: PRDLR(KPROMA,0:KFLEV,JP_DIMR)
+REAL(KIND=JPRB),OPTIONAL,INTENT(IN)  :: PRNHPPI(KPROMA,KFLEV) 
 REAL(KIND=JPRB),OPTIONAL,INTENT(OUT) :: PGDW(KPROMA,KFLEV) 
 
 ! -----------------------------------------------------------------------------
@@ -134,14 +138,15 @@ LOGICAL            :: LLVFE,LLRWSDLR,LLRWSDLR2
 REAL(KIND=JPRB) :: ZGDW(KPROMA,KFLEV)
 REAL(KIND=JPRB) :: ZGWH(KPROMA,0:KFLEV)
 REAL(KIND=JPRB) :: ZGWS(KPROMA)
-REAL(KIND=JPRB) :: ZIN2(KPROMA,0:KFLEV+1)
+REAL(KIND=JPRB) :: ZIN(KPROMA,0:KFLEV+1)
+REAL(KIND=JPRB) :: ZRNHPPI(KPROMA,KFLEV) 
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! -----------------------------------------------------------------------------
 
 #include "abor1.intfb.h"
-#include "verint.intfb.h"
+#include "verdisint.intfb.h"
 
 ! -----------------------------------------------------------------------------
 
@@ -152,10 +157,19 @@ IF (LHOOK) CALL DR_HOOK('GPGW',0,ZHOOK_HANDLE)
 !*      0. PRELIMINARY CALCULATIONS
 !       ---------------------------
 
+IF( PRESENT(PRNHPPI) ) THEN
+  ! * NHEE
+  ZRNHPPI(KSTART:KEND,1:KFLEV)=PRNHPPI(KSTART:KEND,1:KFLEV)
+ELSE
+  ! * NHQE, HYD
+  ZRNHPPI(KSTART:KEND,1:KFLEV)=1.0_JPRB
+ENDIF
+
 IF( PRESENT(LDVFE) ) THEN
   LLVFE=LDVFE
 ELSE
   IF (LNHDYN) THEN
+    ! * NHEE and NHQE
     LLVFE=LVERTFE.AND.LVFE_GW
   ELSE
     LLVFE=LVERTFE
@@ -198,7 +212,7 @@ IF (.NOT.LDGDWI) THEN
   DO JLEV=1,KFLEV
     DO JROF=KSTART,KEND
       ZGDW(JROF,JLEV)=PDVER(JROF,JLEV)* &
-       & RD*PT(JROF,JLEV)*PLNPR(JROF,JLEV)*PRNHPPI(JROF,JLEV)
+       & PRT(JROF,JLEV)*PLNPR(JROF,JLEV)*ZRNHPPI(JROF,JLEV)
     ENDDO
   ENDDO
   IF (LLRWSDLR.AND. .NOT.LLRWSDLR2) THEN
@@ -247,15 +261,20 @@ IF (.NOT.LDGDWI) THEN
       ENDDO
     ENDDO
 
-    IF( LVFE_INTB )THEN
+    IF (NVFE_INTBC==0.OR.NVFE_INTBC==1) THEN
       DO JROF=KSTART,KEND
-        ZIN2(JROF,0)=0.0_JPRB
-        ZIN2(JROF,1:KFLEV)=ZGDW(JROF,1:KFLEV)
-        ZIN2(JROF,KFLEV+1)=0.0_JPRB
+        ZIN(JROF,0)        = 0.0_JPRB
+        ZIN(JROF,1:KFLEV)  = ZGDW(JROF,1:KFLEV)
+        ZIN(JROF,KFLEV+1)  = 0.0_JPRB
       ENDDO
-      CALL VERINT(KPROMA,KSTART,KEND,KFLEV+2,KFLEV+1,YDGEOMETRY%YRVFE%RINTBF11,ZIN2,ZGWH,1)
+      CALL VERDISINT(YDGEOMETRY%YRVFE,'IBOT','11',KPROMA,KSTART,KEND,KFLEV,ZIN,ZGWH)
     ELSE
-      CALL VERINT(KPROMA,KSTART,KEND,KFLEV,KFLEV+1,YDGEOMETRY%YRVFE%RINTE,ZGDW,ZGWH,1)
+      DO JROF=KSTART,KEND
+        ZIN(JROF,0)        = ZGDW(JROF,1)
+        ZIN(JROF,1:KFLEV)  = ZGDW(JROF,1:KFLEV)
+        ZIN(JROF,KFLEV+1)  = ZGDW(JROF,KFLEV) ! not applied with INGW
+      ENDDO
+      CALL VERDISINT(YDGEOMETRY%YRVFE,'INGW','00',KPROMA,KSTART,KEND,KFLEV,ZIN,ZGWH)
     ENDIF
 
     DO JLEV=1,KFLEV
@@ -284,7 +303,7 @@ IF (.NOT.LDGDWI) THEN
         DO JLEV=1,KFLEV
           DO JROF=KSTART,KEND
             PGWF(JROF,JLEV)=PGWH(JROF,JLEV)+PDVER(JROF,JLEV)* &
-             & RD*PT(JROF,JLEV)*PALPH(JROF,JLEV)*PRNHPPI(JROF,JLEV)* &
+             & PRT(JROF,JLEV)*PALPH(JROF,JLEV)*ZRNHPPI(JROF,JLEV)* &
              & PRDLR(JROF,JLEV,JP_ASRF)*PRDLR(JROF,JLEV,JP_ASRF)
           ENDDO
         ENDDO
@@ -292,7 +311,7 @@ IF (.NOT.LDGDWI) THEN
         DO JLEV=1,KFLEV
           DO JROF=KSTART,KEND
             PGWF(JROF,JLEV)=PGWH(JROF,JLEV)+PDVER(JROF,JLEV)* &
-             & RD*PT(JROF,JLEV)*PALPH(JROF,JLEV)*PRNHPPI(JROF,JLEV)
+             & PRT(JROF,JLEV)*PALPH(JROF,JLEV)*ZRNHPPI(JROF,JLEV)
           ENDDO
         ENDDO
       ENDIF
@@ -378,15 +397,22 @@ IF (LDGDWI) THEN
       ENDDO
     ENDDO
 
-    IF( LVFE_INTB )THEN
+    IF (NVFE_INTBC==0.OR.NVFE_INTBC==1) THEN
       DO JROF=KSTART,KEND
-        ZIN2(JROF,0)=0.0_JPRB
-        ZIN2(JROF,1:KFLEV)=ZGDW(JROF,1:KFLEV)
-        ZIN2(JROF,KFLEV+1)=0.0_JPRB
+        ZIN(JROF,0)        = 0.0_JPRB
+        ZIN(JROF,1:KFLEV)  = ZGDW(JROF,1:KFLEV)
+        ZIN(JROF,KFLEV+1)  = 0.0_JPRB
       ENDDO
-      CALL VERINT(KPROMA,KSTART,KEND,KFLEV+2,KFLEV+1,YDGEOMETRY%YRVFE%RINTBF11,ZIN2,ZGWH,1)
+      CALL VERDISINT(YDGEOMETRY%YRVFE,'IBOT','11',KPROMA,KSTART,KEND,KFLEV,ZIN,ZGWH)
     ELSE
-      CALL VERINT(KPROMA,KSTART,KEND,KFLEV,KFLEV+1,YDGEOMETRY%YRVFE%RINTE,ZGDW,ZGWH,1)
+      DO JROF=KSTART,KEND
+        ZIN(JROF,0)        = ZGDW(JROF,1)
+        ZIN(JROF,1:KFLEV)  = ZGDW(JROF,1:KFLEV)
+        ZIN(JROF,KFLEV+1)  = ZGDW(JROF,KFLEV)
+      ENDDO
+      ! Apply RINTBF00, constructed from bottom
+      ! Implicit BC not allowed here (set KBC=3)
+      CALL VERDISINT(YDGEOMETRY%YRVFE,'ITOP','00',KPROMA,KSTART,KEND,KFLEV,ZIN,ZGWH,KBC=3)
     ENDIF
 
     DO JLEV=1,KFLEV

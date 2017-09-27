@@ -51,7 +51,6 @@ END TYPE TVAB
 !     VETAF : (0:NFLEVG+1) ; VERTICAL COORDINATE ON LAYERS.
 !     VFE_ETAF : version of VETAF used for VFE operators.
 !     VFE_RDETAH: VFE_RDETAH(jlev)=1/(VFE_ETAH(jlev)-VFE_ETAH(jlev-1))
-!     VFE_ETAF_VDA: used if LVFE_VDA=T.
 
 TYPE TVETA
   REAL(KIND=JPRB), ALLOCATABLE :: VETAH(:)
@@ -59,70 +58,107 @@ TYPE TVETA
   REAL(KIND=JPRB), ALLOCATABLE :: VETAF(:)
   REAL(KIND=JPRB), ALLOCATABLE :: VFE_ETAF(:)
   REAL(KIND=JPRB), ALLOCATABLE :: VFE_RDETAH(:)
-  REAL(KIND=JPRB), ALLOCATABLE :: VFE_ETAF_VDA(:)
 END TYPE TVETA
 
 ! -----------------------------------------------------------------------------
 
-! * Matricial operators related to vertical discretisation in finite elements
-!   (to compute integrals or derivatives):
-! RINTE   : matricial operator for vertical integrations in the
-!           finite element vertical discretisation.
-! RDERI   : matricial operator for vertical first-order derivatives in the
-!           finite element vertical discretisation.
-!           Does not take account of top and bottom boundary conditions.
-! RDERB   : version of RDERI taking account of top and bottom boundary conds.
-! RDDERI  : matricial operator for vertical second-order derivatives in the
-!           finite element vertical discretisation (NH model only).
+! * Finite element vertical discretisation 
+! ----------------------------------------
+! VFE_KNOT       : internal knots
 
 ! * Matricial operators related to vertical discretisation in finite elements
 !   (to compute integrals or derivatives):
-! RINTE    : matricial operator for vertical integrations in the
-!            finite element vertical discretisation.
-! RINTBF11 : alternate matricial operator "KINT" for vertical integrations,
-!            operating on full levels, with given top and bottom BC.
+! -----------------------------------------------------------------------------
+! * Integral operators on full levels
+! RINTE    : without boundary conditions defined
+! RINTBF00 : with explicitely given top and bottom BC;
+!            input boundary conditions: X_0=0, X_{L+1}=0
+!            output boundary conditions: KX_0=0
+! RINTBF11 : with explicitely given top and bottom BC;
 !            input boundary conditions: (dX/deta)_0=0, (dX/deta)_{L+1}=0
-!            output boundary conditions: KX_{0}=0
-! RDERI    : matricial operator for vertical first-order derivatives in the
-!            finite element vertical discretisation.
-!            Does not take account of top and bottom boundary conditions.
-! RDERB    : version of RDERI taking account of top and bottom boundary conds.
-! RDDERI   : matricial operator for vertical second-order derivatives in the
-!            finite element vertical discretisation (NH model only).
-! RDERBH00 : matricial operator for vertical derivatives: on half levels.
-!            input boundary conditions: X_0=0, X_L+1=X_L
+!            output boundary conditions: KX_0=0
+
+! * First derivative operators on full levels
+! RDERI    : without boundary conditions defined
+! RDERB    = RDERBF00
+! RDERBF00 : with explicitely given top and bottom BC;
+!            input boundary conditions: X_0=0, X_{L+1}=X_L
 !            output boundary conditions: none
-! RDERBF00 : matricial operator for vertical derivatives: on full levels.
-!            input boundary conditions: X_0=0, X_L+1=X_L
-!            output boundary conditions: none
-! RDERBF01 : matricial operator for vertical derivatives: on full levels.
+! RDERBF01 : with explicitely given top and bottom BC;
 !            input boundary conditions: X_0=0, (dX/deta)_{L+1}=0
 !            output boundary conditions: DX_{L+1}=0
-! RDDERBF01: matricial operator for 2nd order vertical derivatives: on full levels.
+! RDERBF10 : with explicitely given top and bottom BC;
+!            input boundary conditions: X_{L+1}=0, (dX/deta)_0=0
+!            output boundary conditions: DX_0=0
+! RDERBF11 : with explicitely given top and bottom BC;
+!            input boundary conditions: (dX/deta)_0=0, (dX/deta)_{L+1}=0
+!            output boundary conditions: DX_{L+1}=0
+
+! * First derivative operators from full levels to half levels
+! RDERBH00 : with explicitely given top and bottom BC;
+!            input boundary conditions: X_0=0, X_L+1=X_L
+!            output boundary conditions: none
+! RDERBH01 : with explicitely given top and bottom BC;
+!            input boundary conditions: X_0=0, (dX/deta)_{L+1}=0
+!            output boundary conditions: none
+
+! * Second derivative operators on full levels
+! RDDERI   : without boundary conditions
+! RDDERBF01: with explicitely given top and bottom BC;
 !            input boundary conditions: X_0=0, (dX/deta)_{L+1}=0
 !            output boundary conditions: DDX_{L+1}=0
+! RDDERBF11: with explicitely given top and bottom BC;
+!            input boundary conditions: X_0=0, (dX/deta)_{L+1}=0
+!            output boundary conditions: DDX_0=0, DDX_{L+1}=0
+
+! * Matricial operators with implicitly defined boundary conditions
+!   analogicly to their explicit versions
+! RINTBF11_IMPL
+! RDERBF01_IMPL
+! RDERBF10_IMPL
+! RDERBF11_IMPL
+! RDERBH01_IMPL
+! RDDERBF11_IMPL
+
+! * Invertible matricial operators for transformations gw<->d
+! RDERGW   : derivative operator 
+! RINTGW   : integral operator 
+
+! -----------------------------------------------------------------------------
 
 TYPE TVFE
+  REAL(KIND=JPRB),ALLOCATABLE :: VFE_KNOT(:)
   REAL(KIND=JPRB),ALLOCATABLE :: RINTE(:,:)
+  REAL(KIND=JPRB),ALLOCATABLE :: RINTBF00 (:,:)
   REAL(KIND=JPRB),ALLOCATABLE :: RINTBF11 (:,:)
   REAL(KIND=JPRB),ALLOCATABLE :: RDERI(:,:)
   REAL(KIND=JPRB),ALLOCATABLE :: RDERB(:,:)
-  REAL(KIND=JPRB),ALLOCATABLE :: RDDERI(:,:)
-  REAL(KIND=JPRB),ALLOCATABLE :: RDERBH00 (:,:)
   REAL(KIND=JPRB),ALLOCATABLE :: RDERBF00 (:,:)
   REAL(KIND=JPRB),ALLOCATABLE :: RDERBF01 (:,:)
+  REAL(KIND=JPRB),ALLOCATABLE :: RDERBF10 (:,:)
+  REAL(KIND=JPRB),ALLOCATABLE :: RDERBF11 (:,:)
+  REAL(KIND=JPRB),ALLOCATABLE :: RDERBH00 (:,:)
+  REAL(KIND=JPRB),ALLOCATABLE :: RDERBH01 (:,:)
+  REAL(KIND=JPRB),ALLOCATABLE :: RDDERI(:,:)
   REAL(KIND=JPRB),ALLOCATABLE :: RDDERBF01(:,:)
+  REAL(KIND=JPRB),ALLOCATABLE :: RDDERBF11(:,:)
+  REAL(KIND=JPRB),ALLOCATABLE :: RINTBF11_IMPL (:,:)
+  REAL(KIND=JPRB),ALLOCATABLE :: RDERBF01_IMPL (:,:)
+  REAL(KIND=JPRB),ALLOCATABLE :: RDERBF10_IMPL (:,:)
+  REAL(KIND=JPRB),ALLOCATABLE :: RDERBF11_IMPL (:,:)
+  REAL(KIND=JPRB),ALLOCATABLE :: RDERBH01_IMPL (:,:)
+  REAL(KIND=JPRB),ALLOCATABLE :: RDDERBF01_IMPL(:,:)
+  REAL(KIND=JPRB),ALLOCATABLE :: RDDERBF10_IMPL(:,:)
+  REAL(KIND=JPRB),ALLOCATABLE :: RDDERBF11_IMPL(:,:)
+  REAL(KIND=JPRB),ALLOCATABLE :: RINTGW(:,:)
+  REAL(KIND=JPRB),ALLOCATABLE :: RDERGW(:,:)
 END TYPE TVFE
-
-
 
 TYPE TVERTICAL_GEOM
   TYPE(TVAB) :: YRVAB 
   TYPE(TVETA):: YRVETA
   TYPE(TVFE) :: YRVFE 
 END TYPE TVERTICAL_GEOM
-
-
 
 CONTAINS 
 
@@ -157,33 +193,63 @@ SUBROUTINE ALLOC_COPY_VERTICAL_GEOM( THIS, YDVAB, YDVETA, YDVFE )
   CALL ALLOC_SIZEOF_1D(THIS%YRVETA%VETAF        , YDVETA%VETAF        )
   CALL ALLOC_SIZEOF_1D(THIS%YRVETA%VFE_ETAF     , YDVETA%VFE_ETAF     )
   CALL ALLOC_SIZEOF_1D(THIS%YRVETA%VFE_RDETAH   , YDVETA%VFE_RDETAH   )
-  CALL ALLOC_SIZEOF_1D(THIS%YRVETA%VFE_ETAF_VDA , YDVETA%VFE_ETAF_VDA )
   THIS%YRVETA%VETAH        = YDVETA%VETAH        
   THIS%YRVETA%VFE_ETAH     = YDVETA%VFE_ETAH     
   THIS%YRVETA%VETAF        = YDVETA%VETAF        
   THIS%YRVETA%VFE_ETAF     = YDVETA%VFE_ETAF     
   THIS%YRVETA%VFE_RDETAH   = YDVETA%VFE_RDETAH   
-  THIS%YRVETA%VFE_ETAF_VDA = YDVETA%VFE_ETAF_VDA 
 
-  !! YRVFE, all arrays are 2D
+  !! YRVFE, knots are 1D, all other arrays are 2D
+  CALL ALLOC_SIZEOF_1D(THIS%YRVFE%VFE_KNOT  ,  YDVFE%VFE_KNOT  )
   CALL ALLOC_SIZEOF_2D(THIS%YRVFE%RINTE     ,  YDVFE%RINTE     )
+  CALL ALLOC_SIZEOF_2D(THIS%YRVFE%RINTBF00  ,  YDVFE%RINTBF00  )
   CALL ALLOC_SIZEOF_2D(THIS%YRVFE%RINTBF11  ,  YDVFE%RINTBF11  )
   CALL ALLOC_SIZEOF_2D(THIS%YRVFE%RDERI     ,  YDVFE%RDERI     )
   CALL ALLOC_SIZEOF_2D(THIS%YRVFE%RDERB     ,  YDVFE%RDERB     )
-  CALL ALLOC_SIZEOF_2D(THIS%YRVFE%RDDERI    ,  YDVFE%RDDERI    )
-  CALL ALLOC_SIZEOF_2D(THIS%YRVFE%RDERBH00  ,  YDVFE%RDERBH00  )
   CALL ALLOC_SIZEOF_2D(THIS%YRVFE%RDERBF00  ,  YDVFE%RDERBF00  )
   CALL ALLOC_SIZEOF_2D(THIS%YRVFE%RDERBF01  ,  YDVFE%RDERBF01  )
+  CALL ALLOC_SIZEOF_2D(THIS%YRVFE%RDERBF10  ,  YDVFE%RDERBF10  )
+  CALL ALLOC_SIZEOF_2D(THIS%YRVFE%RDERBF11  ,  YDVFE%RDERBF11  )
+  CALL ALLOC_SIZEOF_2D(THIS%YRVFE%RDERBH00  ,  YDVFE%RDERBH00  )
+  CALL ALLOC_SIZEOF_2D(THIS%YRVFE%RDERBH01  ,  YDVFE%RDERBH01  )
+  CALL ALLOC_SIZEOF_2D(THIS%YRVFE%RDDERI    ,  YDVFE%RDDERI    )
   CALL ALLOC_SIZEOF_2D(THIS%YRVFE%RDDERBF01 ,  YDVFE%RDDERBF01 )
+  CALL ALLOC_SIZEOF_2D(THIS%YRVFE%RDDERBF11 ,  YDVFE%RDDERBF11 )
+  CALL ALLOC_SIZEOF_2D(THIS%YRVFE%RINTBF11_IMPL  , YDVFE%RINTBF11_IMPL  )
+  CALL ALLOC_SIZEOF_2D(THIS%YRVFE%RDERBF01_IMPL  , YDVFE%RDERBF01_IMPL  )
+  CALL ALLOC_SIZEOF_2D(THIS%YRVFE%RDERBF10_IMPL  , YDVFE%RDERBF10_IMPL  )
+  CALL ALLOC_SIZEOF_2D(THIS%YRVFE%RDERBF11_IMPL  , YDVFE%RDERBF11_IMPL  )
+  CALL ALLOC_SIZEOF_2D(THIS%YRVFE%RDERBH01_IMPL  , YDVFE%RDERBH01_IMPL  )
+  CALL ALLOC_SIZEOF_2D(THIS%YRVFE%RDDERBF01_IMPL , YDVFE%RDDERBF01_IMPL )
+  CALL ALLOC_SIZEOF_2D(THIS%YRVFE%RDDERBF10_IMPL , YDVFE%RDDERBF10_IMPL )
+  CALL ALLOC_SIZEOF_2D(THIS%YRVFE%RDDERBF11_IMPL , YDVFE%RDDERBF11_IMPL )
+  CALL ALLOC_SIZEOF_2D(THIS%YRVFE%RINTGW   ,   YDVFE%RINTGW    )
+  CALL ALLOC_SIZEOF_2D(THIS%YRVFE%RDERGW   ,   YDVFE%RDERGW    )
+  THIS%YRVFE%VFE_KNOT  =  YDVFE%VFE_KNOT  
   THIS%YRVFE%RINTE     =  YDVFE%RINTE     
+  THIS%YRVFE%RINTBF00  =  YDVFE%RINTBF00  
   THIS%YRVFE%RINTBF11  =  YDVFE%RINTBF11  
   THIS%YRVFE%RDERI     =  YDVFE%RDERI     
   THIS%YRVFE%RDERB     =  YDVFE%RDERB     
-  THIS%YRVFE%RDDERI    =  YDVFE%RDDERI    
-  THIS%YRVFE%RDERBH00  =  YDVFE%RDERBH00  
   THIS%YRVFE%RDERBF00  =  YDVFE%RDERBF00  
   THIS%YRVFE%RDERBF01  =  YDVFE%RDERBF01  
+  THIS%YRVFE%RDERBF10  =  YDVFE%RDERBF10  
+  THIS%YRVFE%RDERBF11  =  YDVFE%RDERBF11  
+  THIS%YRVFE%RDERBH00  =  YDVFE%RDERBH00  
+  THIS%YRVFE%RDERBH01  =  YDVFE%RDERBH01  
+  THIS%YRVFE%RDDERI    =  YDVFE%RDDERI    
   THIS%YRVFE%RDDERBF01 =  YDVFE%RDDERBF01 
+  THIS%YRVFE%RDDERBF11 =  YDVFE%RDDERBF11 
+  THIS%YRVFE%RINTBF11_IMPL = YDVFE%RINTBF11_IMPL
+  THIS%YRVFE%RDERBF01_IMPL = YDVFE%RDERBF01_IMPL
+  THIS%YRVFE%RDERBF10_IMPL = YDVFE%RDERBF10_IMPL
+  THIS%YRVFE%RDERBF11_IMPL = YDVFE%RDERBF11_IMPL
+  THIS%YRVFE%RDERBH01_IMPL = YDVFE%RDERBH01_IMPL
+  THIS%YRVFE%RDDERBF01_IMPL = YDVFE%RDDERBF01_IMPL
+  THIS%YRVFE%RDDERBF10_IMPL = YDVFE%RDDERBF10_IMPL
+  THIS%YRVFE%RDDERBF11_IMPL = YDVFE%RDDERBF11_IMPL
+  THIS%YRVFE%RINTGW = YDVFE%RINTGW
+  THIS%YRVFE%RDERGW = YDVFE%RDERGW
   
 END SUBROUTINE ALLOC_COPY_VERTICAL_GEOM 
 
@@ -207,18 +273,33 @@ SUBROUTINE DEALLOC_VERTICAL_GEOM( THIS )
   IF (ALLOCATED(THIS%YRVETA%VETAF)       ) DEALLOCATE(THIS%YRVETA%VETAF        )
   IF (ALLOCATED(THIS%YRVETA%VFE_ETAF)    ) DEALLOCATE(THIS%YRVETA%VFE_ETAF     )
   IF (ALLOCATED(THIS%YRVETA%VFE_RDETAH)  ) DEALLOCATE(THIS%YRVETA%VFE_RDETAH   )
-  IF (ALLOCATED(THIS%YRVETA%VFE_ETAF_VDA)) DEALLOCATE(THIS%YRVETA%VFE_ETAF_VDA )
 
   !! YRVFE
+  IF (ALLOCATED(THIS%YRVFE%VFE_KNOT) ) DEALLOCATE(THIS%YRVFE%VFE_KNOT  )
   IF (ALLOCATED(THIS%YRVFE%RINTE)    ) DEALLOCATE(THIS%YRVFE%RINTE     )
+  IF (ALLOCATED(THIS%YRVFE%RINTBF00) ) DEALLOCATE(THIS%YRVFE%RINTBF00  )
   IF (ALLOCATED(THIS%YRVFE%RINTBF11) ) DEALLOCATE(THIS%YRVFE%RINTBF11  )
   IF (ALLOCATED(THIS%YRVFE%RDERI)    ) DEALLOCATE(THIS%YRVFE%RDERI     )
   IF (ALLOCATED(THIS%YRVFE%RDERB)    ) DEALLOCATE(THIS%YRVFE%RDERB     )
-  IF (ALLOCATED(THIS%YRVFE%RDDERI)   ) DEALLOCATE(THIS%YRVFE%RDDERI    )
-  IF (ALLOCATED(THIS%YRVFE%RDERBH00) ) DEALLOCATE(THIS%YRVFE%RDERBH00  )
   IF (ALLOCATED(THIS%YRVFE%RDERBF00) ) DEALLOCATE(THIS%YRVFE%RDERBF00  )
   IF (ALLOCATED(THIS%YRVFE%RDERBF01) ) DEALLOCATE(THIS%YRVFE%RDERBF01  )
+  IF (ALLOCATED(THIS%YRVFE%RDERBF10) ) DEALLOCATE(THIS%YRVFE%RDERBF10  )
+  IF (ALLOCATED(THIS%YRVFE%RDERBF11) ) DEALLOCATE(THIS%YRVFE%RDERBF11  )
+  IF (ALLOCATED(THIS%YRVFE%RDERBH00) ) DEALLOCATE(THIS%YRVFE%RDERBH00  )
+  IF (ALLOCATED(THIS%YRVFE%RDERBH01) ) DEALLOCATE(THIS%YRVFE%RDERBH01  )
+  IF (ALLOCATED(THIS%YRVFE%RDDERI)   ) DEALLOCATE(THIS%YRVFE%RDDERI    )
   IF (ALLOCATED(THIS%YRVFE%RDDERBF01)) DEALLOCATE(THIS%YRVFE%RDDERBF01 )
+  IF (ALLOCATED(THIS%YRVFE%RDDERBF11)) DEALLOCATE(THIS%YRVFE%RDDERBF11 )
+  IF (ALLOCATED(THIS%YRVFE%RINTBF11_IMPL)) DEALLOCATE(THIS%YRVFE%RINTBF11_IMPL)
+  IF (ALLOCATED(THIS%YRVFE%RDERBF01_IMPL)) DEALLOCATE(THIS%YRVFE%RDERBF01_IMPL)
+  IF (ALLOCATED(THIS%YRVFE%RDERBF10_IMPL)) DEALLOCATE(THIS%YRVFE%RDERBF10_IMPL)
+  IF (ALLOCATED(THIS%YRVFE%RDERBF11_IMPL)) DEALLOCATE(THIS%YRVFE%RDERBF11_IMPL)
+  IF (ALLOCATED(THIS%YRVFE%RDERBH01_IMPL)) DEALLOCATE(THIS%YRVFE%RDERBH01_IMPL)
+  IF (ALLOCATED(THIS%YRVFE%RDDERBF01_IMPL)) DEALLOCATE(THIS%YRVFE%RDDERBF01_IMPL)
+  IF (ALLOCATED(THIS%YRVFE%RDDERBF10_IMPL)) DEALLOCATE(THIS%YRVFE%RDDERBF10_IMPL)
+  IF (ALLOCATED(THIS%YRVFE%RDDERBF11_IMPL)) DEALLOCATE(THIS%YRVFE%RDDERBF11_IMPL)
+  IF (ALLOCATED(THIS%YRVFE%RINTGW)) DEALLOCATE(THIS%YRVFE%RINTGW)
+  IF (ALLOCATED(THIS%YRVFE%RDERGW)) DEALLOCATE(THIS%YRVFE%RDERGW)
 
   
 END SUBROUTINE DEALLOC_VERTICAL_GEOM 

@@ -43,17 +43,6 @@ SUBROUTINE STEPO(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,CDCONF,YDVARBC,YDGOM5,YDODB
 
 ! Modifications
 ! -------------
-!   J.Vivoda     : 03-2002  PC schemes for NH dynamics (LPC_XXXX keys)
-!   V.Guidard&C.Fischer: 02-09-30 3dfgat coupling switched on for Aladin
-!   R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
-!   P.Termonia   : 03-04-15 call ecoupl1 out of transform package
-!   R. El Khatib : 03-04-17 Fullpos improvemnts
-!   R. El Khatib : 03-04-18 Phasing aladin with improved fullpos
-!   01-Oct-2003 M. Hamrud  CY28 Cleaning
-!   10-Jun-2004 J. Masek   NH cleaning (LPC_NOTR, LFULLIMP)
-!   08-Feb-2005 K. Yessad  NH model in ARPEGE 
-!   16-Feb-2006 R. Zaaboul call to surfex diagnotstics
-!   22-Nov-2005 D.Salmond & M.Hortal  Mods for coarser/finer physics
 !   11-Jan-2008 Y.Seity Remove call to aro_surf_diagh for surfex 
 !                      (replaced by CDCONF(1:1)='S'in iopack)
 !   13-Jan-2009 F. Vana   remove useless LSPC_FROM_DI key
@@ -76,7 +65,7 @@ SUBROUTINE STEPO(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,CDCONF,YDVARBC,YDGOM5,YDODB
 !   SJ Lock :   Jan-2016   Enabled multiple perturbation patterns for SPPT
 !   R. El khatib 22-Feb-2016 NSTEP passed to opdis
 !   O. Marsden  Aug 2016   Removed explicit spectral argument, replaced by that in fields argument 
-
+!   K. Yessad (June 2017): Introduce NHQE model.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -426,13 +415,13 @@ IF (CDCONF(9:9) /= '0') THEN
         ISPEC2=0
         ISPEC2V=0
       ENDIF
-      CALL ESPCM(YDGEOMETRY,YDMODEL,CDCONF(9:9),LLESPCL,LLIAU,ISPEC2,ISPEC2V,YDSPEC)
+      CALL ESPCM(YDGEOMETRY,YDMODEL,CDCONF(9:9),LLESPCL,LLIAU,ISPEC2,ISPEC2V,YDSPEC,YDGMV)
     ENDIF
   ELSE
     IF (LR2D) THEN
       CALL SPC2M(YDGEOMETRY,YDRIP,YDDYN,CDCONF(9:9),YDSPEC)
     ELSE
-      CALL SPCM(YDGEOMETRY,YDMODEL,CDCONF(9:9),YDSPEC)
+      CALL SPCM(YDGEOMETRY,YDMODEL,CDCONF(9:9),YDSPEC,YDGMV)
     ENDIF
   ENDIF
 

@@ -56,6 +56,7 @@ SUBROUTINE STEPOTL(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,CDCONF,YDGOM5,YDGOM)
 !   F. Vana  05-Mar-2015  Support for single precision
 !      R. El khatib 22-Feb-2016 NSTEP passed to opdis
 !   O. Marsden  Aug 2016  Removed explicit YDSPEC argument, using that in YDFIELDS instead
+!   K. Yessad (June 2017): Introduce NHQE model.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -250,13 +251,13 @@ IF(CDCONF(9:9) /= '0')THEN
       LLIAU=.FALSE.
       ISPEC2=0
       ISPEC2V=0
-      CALL ESPCM(YDGEOMETRY,YDMODEL,CDCONF(9:9),LLESPCL,LLIAU,ISPEC2,ISPEC2V,YDSPEC)
+      CALL ESPCM(YDGEOMETRY,YDMODEL,CDCONF(9:9),LLESPCL,LLIAU,ISPEC2,ISPEC2V,YDSPEC,YDGMV)
     ENDIF
   ELSE
     IF (LR2D) THEN
       CALL SPC2M(YDGEOMETRY,YDRIP,YDMODEL%YRML_DYN%YRDYN,CDCONF(9:9),YDSPEC)
     ELSE
-      CALL SPCM(YDGEOMETRY,YDMODEL,CDCONF(9:9),YDSPEC)
+      CALL SPCM(YDGEOMETRY,YDMODEL,CDCONF(9:9),YDSPEC,YDGMV)
     ENDIF
   ENDIF
 

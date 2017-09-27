@@ -72,6 +72,7 @@ SUBROUTINE SUCT0(KULOUT)
 !   R. El Khatib : 23-Aug-2016 more interoperability
 !   O. Marsden   :    Oct 2016 added L_OOPS(YOMCT0) setup
 !   K. Yessad (Dec 2016): Prune obsolete options.
+!   K. Yessad (June 2017): Introduce NHQE model.
 ! End Modifications
 !      ----------------------------------------------------------------
 
@@ -109,7 +110,7 @@ USE YOMCT0   , ONLY : JPNPST   ,NPOSTS   ,NHISTS   ,NGDITS   , &
  &                    LCALLSFX,LSFXLSM,LR3D,LR2D,LRSHW,LRVEQ,LIOLEVG,LECMWF,&
  &                    LWRSPECA_GP,LSUSPECA_GP,LWRSPECA_GP_UV,LSUSPECA_GP_UV,&
  &                    NHISTSMIN, NSFXHISTSMIN, NPOSTSMIN, LGRIB_API,&
- &                    NUNDEFLD, LCOUPLO4, LSLPHY, L4DVAR, L_OOPS
+ &                    NUNDEFLD, LCOUPLO4, LSLPHY, L4DVAR, L_OOPS, LNHEE, LNHQE
 USE YOMIOPNH , ONLY : LTRAJNH
 USE YOMLUN   , ONLY : NULNAM   
 USE YOMMP0   , ONLY : NPROC, NPRGPEW, LSCMEC, NPRINTLEV
@@ -253,6 +254,8 @@ IF (LECMWF) THEN
   LTWOTL=.TRUE.
   LSPRT =.TRUE.
   LNHDYN=.FALSE.
+  LNHEE=.FALSE.
+  LNHQE=.FALSE.
   LTRAJNH=.FALSE.
   LOBSC1=.FALSE.
   LOBS  =.FALSE.
@@ -366,6 +369,8 @@ ELSE
   LTWOTL=.TRUE.
   LSPRT =.FALSE.
   LNHDYN=.FALSE.
+  LNHEE=.FALSE.
+  LNHQE=.FALSE.
   LTRAJNH=.FALSE.
   NFRSFXHIS=1
   NSFXHISTS(:)=0
@@ -565,6 +570,8 @@ READ(NULNAM,NAMCT0)
 !*       3.    RESET VALUES AND TEST.
 !              ----------------------
 
+LNHDYN=(LNHEE.OR.LNHQE)
+
 IERR=0
 
 !     3.1 General 0-level control variables, control of outputs, assimilation
@@ -701,6 +708,23 @@ ENDIF
 ! * Reset L4DVAR:
 IF (NCONF /= 131) L4DVAR=.FALSE.
 
+! * Consistency between NH keys (in the future, NAMCT0 will contain LNHEE and LNHQE, but no longer LNHDYN):
+IF ((LNHEE.OR.LNHQE).AND.(.NOT.LNHDYN)) THEN
+  IERR=IERR+1
+  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUCT0: ERROR NR ',IERR,' !!!'
+  WRITE (KULOUT,*) ' If (LNHEE.OR.LNHQE), LNHDYN should be T'
+ENDIF
+IF (LNHDYN.AND..NOT.(LNHEE.OR.LNHQE)) THEN
+  IERR=IERR+1
+  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUCT0: ERROR NR ',IERR,' !!!'
+  WRITE (KULOUT,*) ' LNHDYN=T assumes that LNHEE=T or LNHQE=T'
+ENDIF
+IF (LNHEE.AND.LNHQE) THEN
+  IERR=IERR+1
+  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUCT0: ERROR NR ',IERR,' !!!'
+  WRITE (KULOUT,*) ' LNHEE=T or LNHQE=T but both cannot be T at the same time'
+ENDIF
+
 !     3.2 File kind or content
 
 IF (NGRIBFILE == 1) THEN
@@ -756,6 +780,7 @@ WRITE(UNIT=KULOUT,FMT='('' LNF    = '',L2)') LNF
 WRITE(UNIT=KULOUT,FMT='('' NCYCLE = '',I6 )') NCYCLE
 WRITE(UNIT=KULOUT,FMT='('' LSLPHY = '',L2)') LSLPHY
 WRITE(UNIT=KULOUT,FMT='('' LSPRT = '',L2,'' LNHDYN = '',L2,'' LTRAJNH = '',L2)') LSPRT,LNHDYN,LTRAJNH
+WRITE(UNIT=KULOUT,FMT='('' LNHEE = '',L2,'' LNHQE = '',L2)') LNHEE,LNHQE
 WRITE(UNIT=KULOUT,FMT='('' LSFORC = '',L2)') LSFORC
 WRITE(UNIT=KULOUT,FMT='('' NQUAD  = '',I6)') NQUAD
 WRITE(UNIT=KULOUT,FMT='('' N2DINI = '',I6)') N2DINI
