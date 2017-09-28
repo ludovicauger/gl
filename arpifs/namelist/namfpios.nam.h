@@ -1,3 +1,3 @@
 !     ------------------------------------------------------------------
-NAMELIST/NAMFPIOS/NFPXFLD,NFPWRITE,NFPADDING
+NAMELIST/NAMFPIOS/NFPXFLD,NFPWRITE,CFPFN,NFPDIGITS,CFPCLIFNAME,CFPSFXFNAME
 !     ------------------------------------------------------------------

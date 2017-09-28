@@ -1,10 +1,10 @@
-SUBROUTINE FPFILTER(KFPDOM,KRESOL,KFPCMAX)
+SUBROUTINE FPFILTER(KFPCMAX,KFPDOM,LDFPFIL,KFMAX,PSEL,PBED,PLTF,LDBED,PFPFIL)
 
 !**** *FPFILTER*  - SET UP POST-PROCESSING SPECTRAL FILTER
 
 !     PURPOSE.
 !     --------
-!        To initialize the profile of the spectral post-processing filter
+!        To initialize the profile of the spectral post-processing filter from a global geometry
 
 !**   INTERFACE.
 !     ----------
@@ -12,9 +12,16 @@ SUBROUTINE FPFILTER(KFPDOM,KRESOL,KFPCMAX)
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
-!          KFPDOM : number of subdomains
-!          KRESOL : resolution indicator for the spectral transforms 
 !          KFPCMAX: maximum truncation for the post-processing
+!          KFPDOM : number of subdomains
+!          LDFPFIL : .TRUE. if filter active (for each domain)
+!          KFMAX  : maximum truncation of the output subdomains.
+!          PSEL : coefficient of selectivity of the low-pass filter
+!          PBED : coefficient of the exponential function in the low-pass filter.
+!          PLTF : coefficient of the exponential function in the gaussian filter
+!          LDBED : .TRUE. to use the low-pass filter on the homogenous resolution space
+!                  space ; otherwise the gaussian filter is used.
+!          PFPFIL : filters profile for each domain
 
 !       IMPLICIT ARGUMENTS
 !        --------------------
@@ -46,90 +53,56 @@ SUBROUTINE FPFILTER(KFPDOM,KRESOL,KFPCMAX)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMFPF   , ONLY : NFMAX    ,RFPFIL   ,RFPBED   ,RFPLTF   ,LFPFIL   ,&
- & LFPBED  ,RFPSEL
-
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM), INTENT(IN) :: KFPDOM
-INTEGER(KIND=JPIM), INTENT(IN) :: KRESOL
 INTEGER(KIND=JPIM), INTENT(IN) :: KFPCMAX
+INTEGER(KIND=JPIM), INTENT(IN) :: KFPDOM
+LOGICAL,            INTENT(IN) :: LDFPFIL(KFPDOM)
+INTEGER(KIND=JPIM), INTENT(IN) :: KFMAX(KFPDOM)
+REAL(KIND=JPRB),    INTENT(IN) :: PSEL(KFPDOM)
+REAL(KIND=JPRB),    INTENT(IN) :: PBED
+REAL(KIND=JPRB),    INTENT(IN) :: PLTF
+LOGICAL,            INTENT(IN) :: LDBED
+REAL(KIND=JPRB), ALLOCATABLE, INTENT(OUT) :: PFPFIL(:,:)
 
-LOGICAL :: LLETRANS
-INTEGER(KIND=JPIM) :: J, JN, ISMAX, IMSMAX, ISPEC2
-INTEGER(KIND=JPIM), ALLOCATABLE :: INVALUE(:), IMVALUE(:)
-
+INTEGER(KIND=JPIM) :: J, JN
 REAL(KIND=JPRB) :: ZK
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "trans_inq.h"
-#include "etrans_inq.h"
-
-#include "updtrans.intfb.h"
-
-!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('FPFILTER',0,ZHOOK_HANDLE)
-!     ------------------------------------------------------------------
-
-CALL UPDTRANS(KRESOL,LLETRANS)
-IF (LLETRANS) THEN
-  CALL ETRANS_INQ(KRESOL=KRESOL,KSMAX=ISMAX,KSPEC2=ISPEC2,KMSMAX=IMSMAX)
-ELSE
-  CALL TRANS_INQ(KRESOL=KRESOL,KSMAX=ISMAX,KSPEC2=ISPEC2)
-ENDIF
 
 !*       4.    COMPUTE FILTER
 !              --------------
 
-IF (LLETRANS) THEN
+ALLOCATE(PFPFIL(0:KFPCMAX,KFPDOM))
 
-  ALLOCATE(INVALUE(ISPEC2),IMVALUE(ISPEC2))
-  CALL ETRANS_INQ(KRESOL=KRESOL,KNVALUE=INVALUE(:),KMVALUE=IMVALUE(:))
-  ALLOCATE(RFPFIL(ISPEC2,KFPDOM))
-!   Gaussian filter
+IF (LDBED) THEN
+! Low-pass (aka "THX") filter
   DO J=1,KFPDOM
-    IF (LFPFIL(J)) THEN
-      ZK=-0.5_JPRB*RFPLTF/REAL(MIN(ISMAX,IMSMAX,NFMAX(J))**2,JPRB)
-      DO JN=1,ISPEC2
-        RFPFIL(JN,J)=EXP(ZK*((REAL(INVALUE(JN),JPRB)**2)+(REAL(IMVALUE(JN),JPRB)**2)))
+    IF (LDFPFIL(J)) THEN
+      ZK=EXP(-PBED*PSEL(J))
+      DO JN=0,KFPCMAX
+        PFPFIL(JN,J)=0.5_JPRB*(1.0_JPRB-TANH(ZK*REAL(JN-KFMAX(J),JPRB)))
       ENDDO
     ENDIF
   ENDDO
-  DEALLOCATE(INVALUE,IMVALUE)
-
 ELSE
-
-  ALLOCATE(RFPFIL(0:KFPCMAX,KFPDOM))
-  IF (LFPBED) THEN
-!   Low-pass (aka "THX") filter
-    DO J=1,KFPDOM
-      IF (LFPFIL(J)) THEN
-        ZK=EXP(-RFPBED*RFPSEL(J))
-        DO JN=0,KFPCMAX
-          RFPFIL(JN,J)=0.5_JPRB*(1.0_JPRB-TANH(ZK*REAL(JN-NFMAX(J),JPRB)))
-        ENDDO
-      ENDIF
-    ENDDO
-  ELSE
-!   Gaussian filter
-    DO J=1,KFPDOM
-      IF (LFPFIL(J)) THEN
-        ZK=-0.5_JPRB*RFPLTF/REAL(MIN(KFPCMAX,NFMAX(J))**2,JPRB)
-        DO JN=0,KFPCMAX
-          RFPFIL(JN,J)=EXP(ZK*REAL(JN,JPRB)**2)
-        ENDDO
-      ENDIF
-    ENDDO
-  ENDIF
-
+! Gaussian filter
+  DO J=1,KFPDOM
+    IF (LDFPFIL(J)) THEN
+      ZK=-0.5_JPRB*PLTF/REAL(MIN(KFPCMAX,KFMAX(J))**2,JPRB)
+      DO JN=0,KFPCMAX
+        PFPFIL(JN,J)=EXP(ZK*REAL(JN,JPRB)**2)
+      ENDDO
+    ENDIF
+  ENDDO
 ENDIF
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('FPFILTER',1,ZHOOK_HANDLE)
 END SUBROUTINE FPFILTER
-

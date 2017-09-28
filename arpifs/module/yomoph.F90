@@ -1,6 +1,6 @@
 MODULE YOMOPH
 
-USE PARKIND1  ,ONLY : JPRB
+USE YOMVERT  , ONLY : TVAB
 
 IMPLICIT NONE
 
@@ -8,11 +8,9 @@ SAVE
 
 !     ------------------------------------------------------------------
 
-! VALHIO, VBHIO : vertical hybrid coordinate as defined in files headers
+! YVABIO%VALH, YVABIO%VBH : vertical hybrid coordinates as defined in files headers
 
-
-REAL(KIND=JPRB),ALLOCATABLE :: VALHIO(:)
-REAL(KIND=JPRB),ALLOCATABLE :: VBHIO(:)
+TYPE(TVAB) :: YVABIO
 
 !     ------------------------------------------------------------------
 END MODULE YOMOPH

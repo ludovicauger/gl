@@ -1,7 +1,7 @@
-SUBROUTINE HPOS(YDGEOMETRY,YDSURF,YDCFU,YDXFU,YDMODEL,KEND,KSTGLO,&
+SUBROUTINE HPOS(LDFPOSHOR,YDGEOMETRY,YDSURF,YDMODEL,KEND,KSTGLO,KFPCLI,&
  & PSP_SB, PSP_SG, PSP_SL, PSP_RR, PSP_CI, PSD_WS, PSD_VD, PSD_VX,&
- & PSD_VF, PSD_VV, PSD_VP, PSD_VA, PSD_VC, PSD_X2,PSD_SM,PCFU,PXFU,&
- & PARFP1,PFPBUF1)
+ & PSD_VF, PSD_VV, PSD_VP, PSD_VA, PSD_VC, PSD_X2,PSD_SM,&
+ & PFPBUF1)
 
 !**** *HPOS*  - HORIZONTAL POST-PROCESSING
 
@@ -17,8 +17,10 @@ SUBROUTINE HPOS(YDGEOMETRY,YDSURF,YDCFU,YDXFU,YDMODEL,KEND,KSTGLO,&
 !        EXPLICIT ARGUMENTS
 !        --------------------
 !         INPUT:
+!          LDFPOSHOR  : .true. if actual horizontal interpolations
 !          KEND       : last  adress in post-processing buffers to read
 !          KSTGLO     : global offset (used in message passing version)
+!          KFPCLI     : level of climatology usage
 !          PSP_SB     : soil prognostic quantities for the different reservoirs
 !          PSP_SG     : surface snow prognostic quantities
 !          PSP_SL     : lake prognostic quantities
@@ -37,9 +39,6 @@ SUBROUTINE HPOS(YDGEOMETRY,YDSURF,YDCFU,YDXFU,YDMODEL,KEND,KSTGLO,&
 
 !         INPUT/OUTPUT:
 !          PFPBUF1    : interpolation buffer containing the fields to interpolate
-
-!         OUTPUT:
-!          PARFP1     : parity for interpolation buffer PFPBUF1 1=scalar; -1=vector.
 
 !        IMPLICIT ARGUMENTS
 !        --------------------
@@ -120,13 +119,12 @@ SUBROUTINE HPOS(YDGEOMETRY,YDSURF,YDCFU,YDXFU,YDMODEL,KEND,KSTGLO,&
 !    R. El Khatib 17-Aug-2016 Interoperability IFS vs ARPEGE
 !    R. El Khatib 09-Sep-2016 More interoperability + cleanings
 !    R. El Khatib 20-Sep-2016 Split HPOS too big
+!    R. El Khatib 13-Sep-2017 Interoperability Surfex -> ISBA (following Bouyssel, Fischer & Degrauwe, 2017)
 !     ------------------------------------------------------------------
 
 USE TYPE_MODEL         , ONLY : MODEL
 USE GEOMETRY_MOD       , ONLY : GEOMETRY
 USE SURFACE_FIELDS_MIX , ONLY : TSURF
-USE YOMCFU             , ONLY : TCFU
-USE YOMXFU             , ONLY : TXFU
 USE PARKIND1           , ONLY : JPIM     ,JPRB
 USE YOMHOOK            , ONLY : LHOOK    ,DR_HOOK
 USE PARFPOS            , ONLY : JPOSFSU  ,JPOSVX2
@@ -181,10 +179,9 @@ USE YOMAFN             , ONLY : GFP_PHYDS ,&
  & GFP_DNDZN,GFP_DNDZA,GFP_DCTB,GFP_TPLB,GFP_TPLT,&
  & GFP_100U,GFP_100V,GFP_10NU,GFP_10NV,GFP_10SI,GFP_100SI,GFP_ZUST, &
  & GFP_LITOTI, GFP_LITOTA, GFP_LICGI, GFP_LICGA
-USE YOMFPC   , ONLY : NFPSURFEX, NFPCLI, TSRESERV2, TDELTA2, NFPSWI
+USE YOMFPC   , ONLY : TSRESERV2, TDELTA2, NFPSWI,  RWPITPN, RWPITPX, RSNSTPN, RSNSTPX, RSNSMOD
 USE YOMCST   , ONLY : RPI      ,RG
 USE YOMSTA   , ONLY : RDTDZ1
-USE YOMFPG   , ONLY : LFPOSHOR
 USE PTRFP4   , ONLY : YRQGFP
 USE YOM_YGFL , ONLY : JPGHG,JPTRAC
 USE YOMGRIB  , ONLY : NGRBGHG,NGRBTRAC
@@ -196,13 +193,13 @@ USE YOMRFPB  , ONLY : WSXI, WDXI
 
 IMPLICIT NONE
 
+LOGICAL           ,INTENT(IN)    :: LDFPOSHOR
 TYPE(GEOMETRY)    ,INTENT(IN)    :: YDGEOMETRY
 TYPE(TSURF)       ,INTENT(IN)    :: YDSURF
-TYPE(TCFU)        ,INTENT(INOUT) :: YDCFU
-TYPE(TXFU)        ,INTENT(INOUT) :: YDXFU
-TYPE(MODEL)       ,INTENT(INOUT) :: YDMODEL
+TYPE(MODEL)       ,INTENT(IN)    :: YDMODEL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFPCLI
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSP_SB(:,:,:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSP_SG(:,:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSP_SL(:,:)
@@ -218,9 +215,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSD_VA(:,:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSD_VC(:,:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSD_X2(:,:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSD_SM(:,:,:)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCFU(YDGEOMETRY%YRDIM%NPROMA,YDCFU%NFDCFU)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PXFU(YDGEOMETRY%YRDIM%NPROMA,YDXFU%NFDXFU)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PARFP1(NFPBFOUT) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFPBUF1(YDGEOMETRY%YRDIM%NPROMA,NFPBFOUT) 
 !     ------------------------------------------------------------------
 REAL(KIND=JPRB) :: ZTD(YDGEOMETRY%YRDIM%NPROMA)
@@ -236,13 +230,16 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZRVCOV(:), ZRVROOTSA(:,:), ZRWSATM(:), ZRWPWPM(:
 
 REAL(KIND=JPRB) :: ZRSMIN_LAI_H, ZRSMIN_LAI_L, ZLAISCAL, ZRSMIN_LAI_IFS, ZRSMIN_LAI_ISBA, ZVEG_ISBA
 
-INTEGER(KIND=JPIM) :: IORDER(NFPBFOUT)
 INTEGER(KIND=JPIM) :: IEXTR2, I3DIM, JVAR, JFLD, IC, JI, IANO, IFLD, IST, &
                     & IBL, ICLBT, ICSBT, JAERO
 INTEGER(KIND=JPIM) :: JGHG,IGHG,JTRAC,ITRAC,JCHEM,INDEX,IVTYPES, ISOILTYPE, JCSS, ITVH, ITVL, ISOTY
 REAL(KIND=JPRB) :: ZU(YDGEOMETRY%YRDIM%NPROMA), ZV(YDGEOMETRY%YRDIM%NPROMA)
+REAL(KIND=JPRB) :: ZEPS, ZWPI(YDGEOMETRY%YRDIM%NPROMA), ZSNS(YDGEOMETRY%YRDIM%NPROMA)
+REAL(KIND=JPRB) :: ZWPL(YDGEOMETRY%YRDIM%NPROMA)
+REAL(KIND=JPRB) :: ZSCALWPI(YDGEOMETRY%YRDIM%NPROMA), ZSCALSNS(YDGEOMETRY%YRDIM%NPROMA)
 
 LOGICAL :: LLCONV, LLHMT, LLU, LLV
+LOGICAL :: LLSCALWPI, LLSCALSNS
 
 REAL(KIND=JPRB) :: Z1SWSX, ZDTSGDZ, ZPSOL
 REAL(KIND=JPRB) :: ZVEGH, ZVEGL, ZTETA_MEAN_H, ZTETA_MEAN_L, ZEVH, ZEVL, ZEVIFS, ZECSWI, ZDELTA
@@ -254,11 +251,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "acsolw.intfb.h"
 #include "cvlaniso.intfb.h"
-#include "fptensor.intfb.h"
-#include "hpos_cfu.intfb.h"
-#include "hpos_xfu.intfb.h"
 
-#include "hpossfx.h"
 #include "surf_inq.h"
 
 !     ------------------------------------------------------------------
@@ -275,7 +268,7 @@ ASSOCIATE(NCHEM=>YGFL%NCHEM, NGHG=>YGFL%NGHG, NTRAC=>YGFL%NTRAC, NACTAERO=>YGFL%
  & YSD_VV=>YDSURF%YSD_VV, YSD_VX=>YDSURF%YSD_VX, YSD_WS=>YDSURF%YSD_WS, &
  & YSD_X2=>YDSURF%YSD_X2, YSP_CI=>YDSURF%YSP_CI, YSP_RR=>YDSURF%YSP_RR, &
  & YSP_SB=>YDSURF%YSP_SB, YSP_SG=>YDSURF%YSP_SG, YSP_SL=>YDSURF%YSP_SL, &
- & LMPHYS=>YDPHY%LMPHYS,GCONV=>YDPHY1%GCONV,RD1=>YDPHY1%RD1)
+ & LMPHYS=>YDPHY%LMPHYS,GCONV=>YDPHY1%GCONV,RD1=>YDPHY1%RD1,NTVGLA=>YDPHY1%NTVGLA)
 !     ------------------------------------------------------------------
 
 !*       1. PRELIMINARY INITIALISATIONS.
@@ -346,6 +339,30 @@ IF (LEPHYS) THEN
   ZPSOL=1._JPRB
 ENDIF
 
+ZEPS=EPSILON(1._JPRB)*1000._JPRB
+IF (LMPHYS) THEN
+  ! prepare to convert from SURFEX to ISBA
+  LLSCALWPI=(RWPITPX-RWPITPN > ZEPS)
+  IF (LLSCALWPI) THEN
+    IF (YSP_SB%YT%LSET.AND.NCSS>=1) THEN
+      ZSCALWPI(IST:KEND)=(0.5_JPRB+0.5_JPRB*COS(RPI*(MAX(RWPITPN,MIN(PSP_SB(IST:KEND,1,YSP_SB%YT%MP0),RWPITPX))-RWPITPN)/(RWPITPX-RWPITPN)))
+    ELSE
+      CALL ABOR1('HPOS : Tp IS NEEDED FOR CORRECTION SURFEX -> ISBA !')
+    ENDIF
+  ENDIF
+  LLSCALSNS=(RSNSTPX-RSNSTPN > ZEPS .AND. ABS(RSNSMOD-1._JPRB) > ZEPS)
+  IF (LLSCALSNS) THEN
+    IF (YSP_SB%YT%LSET.AND.NCSS>=1) THEN
+      ZSCALSNS(IST:KEND)=(0.5_JPRB+0.5_JPRB*COS(RPI*(MAX(RSNSTPN,MIN(PSP_SB(IST:KEND,1,YSP_SB%YT%MP0),RSNSTPX))-RSNSTPN)/(RSNSTPX-RSNSTPN)))
+    ELSE
+      CALL ABOR1('HPOS : Tp IS NEEDED FOR CORRECTION SURFEX -> ISBA !')
+    ENDIF
+  ENDIF
+ELSE
+  LLSCALWPI=.FALSE.
+  LLSCALSNS=.FALSE. 
+ENDIF
+
 
 !*       5.2 Fill buffer.
 
@@ -359,14 +376,14 @@ DO JFLD=1,NFPBFOUT
   IFLD=JFLD
   IC=YRQGFP%ICOD(IFLD)
 
-  IF (LFPOSHOR.OR.NFPCLI > 0) THEN
+  IF (LDFPOSHOR.OR.KFPCLI > 0) THEN
     IANO=GFP_PHYDS(IC)%IANO
   ELSE
     ! No interpolation nor change of physiography <=> only buffers transfers
     IANO=0
   ENDIF
 
-    IF   (IC == GFP_LSM%ICOD .OR.(IC == GFP_LAN%ICOD .AND. NFPCLI == 0)) THEN
+    IF   (IC == GFP_LSM%ICOD .OR.(IC == GFP_LAN%ICOD .AND. KFPCLI == 0)) THEN
       IF (YSD_VF%YLSM%LSET) THEN
       ! Land-sea mask
         PFPBUF1(IST:KEND,IFLD)=PSD_VF(IST:KEND,YSD_VF%YLSM%MP)
@@ -385,7 +402,7 @@ DO JFLD=1,NFPBFOUT
       ! Ts or pseudo-SST
       IF (LMPHYS.AND.YSP_RR%YT%LSET) THEN
         ! Surface temperature
-        IF (IANO == 0.OR.NFPCLI <=2) THEN
+        IF (IANO == 0.OR.KFPCLI <=2) THEN
           ! Interpolation of Ts
           PFPBUF1(IST:KEND,IFLD)=PSP_RR(IST:KEND,YSP_RR%YT%MP0)
         ELSEIF (YSD_VX%YTSC%LSET .AND. YSD_VX%YORO%LSET) THEN
@@ -399,7 +416,7 @@ DO JFLD=1,NFPBFOUT
         ENDIF
       ELSEIF (LEPHYS.AND.YSP_SB%YT%LSET.AND.NCSS>=1) THEN
         ! TsLev1
-        IF (IANO == 0.OR.NFPCLI <=2) THEN
+        IF (IANO == 0.OR.KFPCLI <=2) THEN
           ! Interpolation of TsLev1
           PFPBUF1(IST:KEND,IFLD)=PSP_SB(IST:KEND,1,YSP_SB%YT%MP0)
         ELSEIF (YSD_VX%YTSC%LSET .AND. YSD_VX%YORO%LSET) THEN
@@ -517,7 +534,7 @@ DO JFLD=1,NFPBFOUT
         IF (IANO==0) THEN
           ! Interpolation of Tp
           PFPBUF1(IST:KEND,IFLD)=ZTD(IST:KEND)
-        ELSEIF(NFPCLI <= 2 .AND. YSP_RR%YT%LSET) THEN
+        ELSEIF(KFPCLI <= 2 .AND. YSP_RR%YT%LSET) THEN
           ! Interpolation of Tp-Ts
           PFPBUF1(IST:KEND,IFLD)=ZTD(IST:KEND)-PSP_RR(IST:KEND,YSP_RR%YT%MP0)
         ELSEIF (YSD_VX%YTPC%LSET.AND.YSD_VX%YORO%LSET) THEN
@@ -573,7 +590,7 @@ DO JFLD=1,NFPBFOUT
           ELSE
             ZWSMX(IST:KEND)=WSXI
           ENDIF
-          IF (NFPCLI <= 2) THEN
+          IF (KFPCLI <= 2) THEN
             ! Interpolation of relative value Ws/Wsmax
             PFPBUF1(IST:KEND,IFLD)=PSP_RR(IST:KEND,YSP_RR%YW%MP0)/ZWSMX(IST:KEND)
           ELSEIF (YSD_VX%YPWS%LSET) THEN
@@ -586,7 +603,7 @@ DO JFLD=1,NFPBFOUT
         ENDIF
       ELSEIF(LEPHYS.AND.YSP_SB%YQ%LSET.AND.YSD_VF%YSOTY%LSET.AND.NCSS >= 1) THEN
         IF (IANO==0) THEN
-          CALL ABOR1('HPOS : Surface water content needs IANO /= or LFPOSHOR or NFPCLI > 0')
+          CALL ABOR1('HPOS : Surface water content needs IANO /= or LDFPOSHOR or KFPCLI > 0')
         ELSEIF (NFPSWI == 0) THEN
           ! Relative soil water content
           DO JI=IST,KEND
@@ -604,11 +621,32 @@ DO JFLD=1,NFPBFOUT
       ENDIF
     ELSEIF (IC == GFP_DSW%ICOD) THEN
       IF (LMPHYS.AND.YSP_SB%YQ%LSET.AND.NCSS>=1) THEN
+        IF (LLSCALWPI.AND.YSP_SB%YTL%LSET) THEN
+          ZWPL(IST:KEND)=PSP_SB(IST:KEND,1,YSP_SB%YQ%MP0)+(1._JPRB-ZSCALWPI(IST:KEND))*PSP_SB(IST:KEND,1,YSP_SB%YTL%MP0)
+        ELSE
+          ZWPL(IST:KEND)=PSP_SB(IST:KEND,1,YSP_SB%YQ%MP0)
+        ENDIF
+        IF (LLSCALSNS.AND.YSP_SG%YF%LSET) THEN
+          ZSNS(IST:KEND)=PSP_SG(IST:KEND,YSP_SG%YF%MP0)*(MIN(1._JPRB,ZSCALSNS(IST:KEND)/(1._JPRB+PSP_SG(IST:KEND,YSP_SG%YF%MP0)/RSNSMOD)))
+          ! No correction on sea ice
+          IF (YSD_VV%YIVEG%LSET) THEN
+            DO JI=IST,KEND
+              IF (NINT(PSD_VV(JI,YSD_VV%YIVEG%MP)) == NTVGLA ) THEN
+                ZSNS(JI)=PSP_SG(JI,YSP_SG%YF%MP0)
+              ENDIF
+            ENDDO
+          ELSEIF (YSD_VX%YIVEG%LSET) THEN
+            DO JI=IST,KEND
+              IF (NINT(PSD_VX(JI,YSD_VX%YIVEG%MP)) == NTVGLA ) THEN
+                ZSNS(JI)=PSP_SG(JI,YSP_SG%YF%MP0)
+              ENDIF
+            ENDDO
+          ENDIF
+          ZWPL(IST:KEND)=ZWPL(IST:KEND) + PSP_SG(IST:KEND,YSP_SG%YF%MP0) - ZSNS(IST:KEND)
+        ENDIF
         IF (IANO == 0) THEN
           ! Interpolation of Wd
-          DO JI=IST,KEND
-            PFPBUF1(JI,IFLD)=PSP_SB(JI,1,YSP_SB%YQ%MP0)
-          ENDDO
+          PFPBUF1(IST:KEND,IFLD)=ZWPL(IST:KEND)
         ELSE
           ! Compute Wdmax
           IF (YSD_VV%YARG%LSET.AND.YSD_VV%YD2%LSET.AND.YSD_VV%YSAB%LSET) THEN
@@ -630,12 +668,12 @@ DO JFLD=1,NFPBFOUT
           ELSE
             ZWPMX(IST:KEND)=WDXI
           ENDIF
-          IF (NFPCLI <= 2) THEN
+          IF (KFPCLI <= 2) THEN
             ! Interpolation of relative value Wd/Wdmax
-            PFPBUF1(IST:KEND,IFLD)=PSP_SB(IST:KEND,1,YSP_SB%YQ%MP0)/ZWPMX(IST:KEND)
+            PFPBUF1(IST:KEND,IFLD)=ZWPL(IST:KEND)/ZWPMX(IST:KEND)
           ELSEIF (YSD_VX%YPWP%LSET) THEN
             ! Interpolation of the anomaly of Wd/Wdmax
-            PFPBUF1(IST:KEND,IFLD)=PSP_SB(IST:KEND,1,YSP_SB%YQ%MP0)/ZWPMX(IST:KEND)&
+            PFPBUF1(IST:KEND,IFLD)=ZWPL(IST:KEND)/ZWPMX(IST:KEND)&
              & -PSD_VX(IST:KEND,YSD_VX%YPWP%MP)
           ELSE
             CALL ABOR1('HPOS : MISSING CLIM. RELATIVE DEEP SOIL WATER CONTENT')
@@ -664,7 +702,7 @@ DO JFLD=1,NFPBFOUT
         ENDIF
         DO JI=IST,KEND
           IF (IANO==0) THEN
-            CALL ABOR1('HPOS : deep soil water content needs IANO /= or LFPOSHOR or NFPCLI > 0')
+            CALL ABOR1('HPOS : deep soil water content needs IANO /= or LDFPOSHOR or KFPCLI > 0')
           ELSEIF (NFPSWI == 0) THEN
             ! Ponderated mean value of relative deep soil water content
             ISOILTYPE=NINT(PSD_VF(JI,YSD_VF%YSOTY%MP))
@@ -784,7 +822,7 @@ DO JFLD=1,NFPBFOUT
         ENDIF
       ELSEIF(LEPHYS.AND.YSP_SB%YQ%LSET.AND.NCSS >= 1) THEN
         IF (IANO==0) THEN
-          CALL ABOR1('HPOS : Surface frost needs IANO /= or LFPOSHOR or NFPCLI > 0')
+          CALL ABOR1('HPOS : Surface frost needs IANO /= or LDFPOSHOR or KFPCLI > 0')
         ELSEIF (NFPSWI == 0) THEN
           ! Computed from Relative soil water content
           DO JI=IST,KEND
@@ -805,9 +843,14 @@ DO JFLD=1,NFPBFOUT
       ENDIF
     ELSEIF (IC == GFP_FDSW%ICOD) THEN
       IF (LMPHYS.AND.YSP_SB%YTL%LSET.AND.NCSS>=1) THEN
+        IF (LLSCALWPI) THEN
+          ZWPI(IST:KEND)=PSP_SB(IST:KEND,1,YSP_SB%YTL%MP0)*ZSCALWPI(IST:KEND)
+        ELSE
+          ZWPI(IST:KEND)=PSP_SB(IST:KEND,1,YSP_SB%YTL%MP0)
+        ENDIF
         IF (IANO == 0) THEN
           ! Interpolation of Wdf
-          PFPBUF1(IST:KEND,IFLD)=PSP_SB(IST:KEND,1,YSP_SB%YTL%MP0)
+          PFPBUF1(IST:KEND,IFLD)=ZWPI(IST:KEND)
         ELSE
           ! Interpolation of Wdf/Wdmax
           IF (YSD_VV%YARG%LSET.AND.YSD_VV%YD2%LSET.AND.YSD_VV%YSAB%LSET) THEN
@@ -829,12 +872,12 @@ DO JFLD=1,NFPBFOUT
           ELSE
             ZWPMX(IST:KEND)=WDXI
           ENDIF
-          PFPBUF1(IST:KEND,IFLD)=PSP_SB(IST:KEND,1,YSP_SB%YTL%MP0)/ZWPMX(IST:KEND)
+          PFPBUF1(IST:KEND,IFLD)=ZWPI(IST:KEND)/ZWPMX(IST:KEND)
         ENDIF
       ELSEIF(LEPHYS.AND.YSP_SB%YQ%LSET.AND.YSD_VF%YSOTY%LSET.AND.NCSS>=1) THEN
         DO JI=IST,KEND
           IF (IANO==0) THEN
-            CALL ABOR1('HPOS : Deep soil frost needs IANO /= or LFPOSHOR or NFPCLI > 0')
+            CALL ABOR1('HPOS : Deep soil frost needs IANO /= or LDFPOSHOR or KFPCLI > 0')
           ELSEIF (NFPSWI == 0) THEN
           ! Computed from Relative deep soil water content
             ISOILTYPE=NINT(PSD_VF(JI,YSD_VF%YSOTY%MP))
@@ -885,12 +928,31 @@ DO JFLD=1,NFPBFOUT
         CALL ABOR1('HPOS : MISSING PROFPROP.RMAX.EAU IN INPUT/OUTPUT DATA')
       ENDIF
     ELSEIF (IC == GFP_SD%ICOD.AND.YSP_SG%YF%LSET) THEN
-      IF (IANO == 0.OR.NFPCLI <=2) THEN
+      IF (LLSCALSNS) THEN
+        ZSNS(IST:KEND)=PSP_SG(IST:KEND,YSP_SG%YF%MP0)*(MIN(1._JPRB,ZSCALSNS(IST:KEND)/(1._JPRB+PSP_SG(IST:KEND,YSP_SG%YF%MP0)/RSNSMOD)))
+        ! No correction on sea ice
+        IF (YSD_VV%YIVEG%LSET) THEN
+          DO JI=IST,KEND
+            IF (NINT(PSD_VV(JI,YSD_VV%YIVEG%MP)) == NTVGLA ) THEN
+              ZSNS(JI)=PSP_SG(JI,YSP_SG%YF%MP0)
+            ENDIF
+          ENDDO
+        ELSEIF (YSD_VX%YIVEG%LSET) THEN
+          DO JI=IST,KEND
+            IF (NINT(PSD_VX(JI,YSD_VX%YIVEG%MP)) == NTVGLA ) THEN
+              ZSNS(JI)=PSP_SG(JI,YSP_SG%YF%MP0)
+            ENDIF
+          ENDDO
+        ENDIF
+      ELSE
+        ZSNS(IST:KEND)=PSP_SG(IST:KEND,YSP_SG%YF%MP0)
+      ENDIF
+      IF (IANO == 0.OR.KFPCLI <=2) THEN
         ! Interpolation of absolute snow depth
-        PFPBUF1(IST:KEND,IFLD)=PSP_SG(IST:KEND,YSP_SG%YF%MP0)
+        PFPBUF1(IST:KEND,IFLD)=ZSNS(IST:KEND)
       ELSEIF (YSD_VX%YSNO%LSET) THEN
         ! Interpolation of snow depth anomaly
-        PFPBUF1(IST:KEND,IFLD)=PSP_SG(IST:KEND,YSP_SG%YF%MP0)-PSD_VX(IST:KEND,YSD_VX%YSNO%MP)
+        PFPBUF1(IST:KEND,IFLD)=ZSNS(IST:KEND)-PSD_VX(IST:KEND,YSD_VX%YSNO%MP)
       ELSE
         CALL ABOR1('HPOS : CLIM. SNOW DEPTH NEEDED')
       ENDIF
@@ -1213,7 +1275,7 @@ DO JFLD=1,NFPBFOUT
         ZALFA(IST:KEND)=PSD_VF(IST:KEND,YSD_VF%YVRLDI%MP)
         CALL CVLANISO(IST,KEND,NPROMA,LLCONV,LLU,LLV,ZGAMMA(:),ZALFA(:),&
          & PFPBUF1(1,JFLD),ZDUMM,PSD_VF(:,YSD_VF%YGETRL%MP))  
-        IF (LFPOSHOR) THEN
+        IF (LDFPOSHOR) THEN
         !       Simulate a "reduced" field :
           DO JI=IST,KEND
             PFPBUF1(JI,IFLD)=PFPBUF1(JI,IFLD)/ZGM(JI)
@@ -1236,7 +1298,7 @@ DO JFLD=1,NFPBFOUT
         ZALFA(IST:KEND)=PSD_VF(IST:KEND,YSD_VF%YVRLDI%MP)
         CALL CVLANISO(IST,KEND,NPROMA,LLCONV,LLU,LLV,ZGAMMA(:),ZALFA(:),&
          & ZDUMM,PFPBUF1(1,JFLD),PSD_VF(:,YSD_VF%YGETRL%MP))  
-        IF (LFPOSHOR) THEN
+        IF (LDFPOSHOR) THEN
         !       Simulate a "reduced" field :
           DO JI=IST,KEND
             PFPBUF1(JI,IFLD)=PFPBUF1(JI,IFLD)/ZGM(JI)
@@ -1247,7 +1309,7 @@ DO JFLD=1,NFPBFOUT
       ENDIF
     ELSEIF (IC == GFP_PSRHU%ICOD .AND.YSP_RR%YW%LSET) THEN
       !     Relative surface moisture
-      IF (NFPCLI <= 2) THEN
+      IF (KFPCLI <= 2) THEN
         Z1SWSX=1.0_JPRB/WSXI
         PFPBUF1(IST:KEND,JFLD)=0.5_JPRB*&
          & (1.0_JPRB-COS(RPI*PSP_RR(IST:KEND,YSP_RR%YW%MP0)*Z1SWSX))  
@@ -1687,39 +1749,6 @@ DO JFLD=1,NFPBFOUT
     ENDIF
 
   ENDDO
-
-
-IF (YDCFU%NFDCFU > 0) THEN
-  DO JFLD=1,NFPBFOUT
-    CALL HPOS_CFU(YDCFU,NPROMA,NFLEVG,KEND,YRQGFP%ICOD(JFLD),PCFU,PFPBUF1(:,JFLD))
-  ENDDO
-ENDIF
-
-IF (YDXFU%NFDXFU > 0) THEN
-  DO JFLD=1,NFPBFOUT
-    CALL HPOS_XFU(YDXFU,YDPHY,YDPHY1,NPROMA,NFLEVG,YDSURF,KEND,YRQGFP%ICOD(JFLD),ZGM,PSP_RR,PSD_VX,PSD_VF, &
- & PSD_VV,PXFU,PFPBUF1(:,JFLD))
-  ENDDO
-ENDIF
-
-IF (NFPSURFEX==2) THEN
-  DO JFLD=1,NFPBFOUT
-    CALL HPOSSFX(NPROMA, KEND, KSTGLO, GFP_PHYDS(YRQGFP%ICOD(JFLD))%IPREP, PFPBUF1 (:,JFLD))
-  ENDDO
-ENDIF
-
-
-
-IF (LFPOSHOR) THEN
-  ! Tensors aspects :
-  DO JFLD=1,NFPBFOUT
-    IORDER(JFLD)=ABS(GFP_PHYDS(YRQGFP%ICOD(JFLD))%IORDR)
-  ENDDO
-  CALL FPTENSOR(IST,KEND,NPROMA,NFPBFOUT,IORDER,ZGM,PFPBUF1,PARFP1)
-ELSE
-  ! For security
-  PARFP1(:)=HUGE(1._JPRB)
-ENDIF
 
 !     ------------------------------------------------------------------
 

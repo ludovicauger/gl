@@ -17,12 +17,8 @@ SAVE
 
 ! NLAT : number of latitudes, poles are not included if Gaussian grid.
 ! NLON : number of longitudes.
-! RLATC : domain centre  !
-! RLONC : domain centre  !
-! RLATN : northern limit !
-! RLATS : southern limit !  IN DEGREES !!!!!
-! RLONW : western limit  !
-! RLONE : eastern limit  !
+! RLATC : domain centre  ! IN DEGREES !!!!!
+! RLONC : domain centre  ! IN DEGREES !!!!!
 
 ! RDELX and RDELY: resolution in x and y:
 !  given in metres if the arrival domain is LELAM
@@ -46,10 +42,6 @@ SAVE
 
 INTEGER(KIND=JPIM) :: NLAT(JPOSDOM)
 INTEGER(KIND=JPIM) :: NLON(JPOSDOM)
-REAL(KIND=JPRB) :: RLATN(JPOSDOM)
-REAL(KIND=JPRB) :: RLATS(JPOSDOM)
-REAL(KIND=JPRB) :: RLONW(JPOSDOM)
-REAL(KIND=JPRB) :: RLONE(JPOSDOM)
 
 INTEGER(KIND=JPIM) :: NFPLUX
 INTEGER(KIND=JPIM) :: NFPGUX

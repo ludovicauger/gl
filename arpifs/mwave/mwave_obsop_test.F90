@@ -1,6 +1,7 @@
 SUBROUTINE MWAVE_OBSOP_TEST (ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, & 
                            & KOBS, KLEV, KMAXCHANNELS, &       ! in: dimensions     
                           &  yd_mwave_phys_fw, yd_mwave_phys_tl, yd_mwave_rad, YDGP5, YDVARBC) ! in: 2d/3d fields, FW/TL
+!DEC$ OPTIMIZE:1
 
 !**** Linearity and adjoint tests of observation operator for 
 !     4D-Var in clouds/precipitation for microwave radiances 

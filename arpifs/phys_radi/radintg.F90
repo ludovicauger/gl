@@ -154,7 +154,7 @@ USE YOESW        , ONLY : RADJUST, RAER
 USE YOERDU       , ONLY : NIMP, NOUT, REPSCQ, REPSCO
 USE YOMCT0       , ONLY : NUNDEFLD
 USE YOMCT3       , ONLY : NSTEP
-USE YOMMP0       , ONLY : NPROC, NPRTRV, MYSETV, MYPROC
+USE YOMMP0       , ONLY : NPROC, NPRTRV, MYSETV, MYPROC, LSLDEBUG
 USE YOECMIP5     , ONLY : LEO3VAR
 USE YOESRTAER    , ONLY : RSRTAUA
 USE SPP_MOD      , ONLY : YSPP_CONFIG, YSPP
@@ -416,6 +416,7 @@ INTEGER(KIND=JPIM) :: IAUX
 #include "slcomm.intfb.h"
 #include "slcomm2.intfb.h"
 #include "slextpol.intfb.h"
+#include "check_sl_struct.intfb.h"
 #include "aer_rrtm.intfb.h"
 #include "satur.intfb.h"
 !     ------------------------------------------------------------------
@@ -979,6 +980,7 @@ IF( NRADRES /= NSMAX )THEN
     ELSE
       CALL SLEXTPOL(YDGEOMETRY%YRDIM,YDRI,IFLDSIN,IDUMARR,1,ZPARITY,ZRGPBUF)  
     ENDIF
+    IF( LSLDEBUG) CALL CHECK_SL_STRUCT(YDRI,'SLEXTPOL')
     DEALLOCATE(ZPARITY)
 
     IF    ( NRADINT == 2 )THEN

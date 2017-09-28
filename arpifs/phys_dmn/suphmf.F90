@@ -106,6 +106,9 @@ CALL SUCAPE(YDPHY,KULOUT)
 CALL SUPARAR(YDGEOMETRY,YDMODEL%YRML_GCONF%YGFL,YDMODEL%YRML_PHY_MF,KULOUT)
 IF (LMPA.OR.LCVPPKF.OR.LEDKF) CALL SUPHMPA(YDGEOMETRY,YDMODEL%YRML_DIAG%YRLDDH,YDMODEL%YRML_GCONF,YDMODEL%YRML_PHY_MF,KULOUT)
 !IF (LMSE) CALL SUPHMSE(YDGEOMETRY,YDMODEL,KULOUT)
+! because NFPSURFEX==1 => .not.LMSE or an input surfex clim file would have to be read.
+! NFPSURFEX==1 is really to go from isba to surfex.
+! However NFPSURFEX==1 require a mse namelist to be read.
 IF (LMSE .AND. NFPSURFEX /= 1) CALL SUPHMSE(YDGEOMETRY,YDMODEL,KULOUT)
 
 !     ------------------------------------------------------------------

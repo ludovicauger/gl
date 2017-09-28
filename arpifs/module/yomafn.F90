@@ -52,8 +52,6 @@ TYPE(FULLPOS_TYPE) :: TFP_TH    ! Potential temperature
 TYPE(FULLPOS_TYPE) :: TFP_THPW  ! Moist (irreversible) pseudo-adiabatic potential temperature (Theta'w).
 TYPE(FULLPOS_TYPE) :: TFP_CLF   ! Cloud fraction
 TYPE(FULLPOS_TYPE) :: TFP_O3MX  ! Ozone mixing ratio
-TYPE(FULLPOS_TYPE) :: TFP_CPF   ! Convective precipitation flux
-TYPE(FULLPOS_TYPE) :: TFP_SPF   ! Stratiform precipitation flux
 TYPE(FULLPOS_TYPE) :: TFP_WND   ! Wind velocity
 TYPE(FULLPOS_TYPE) :: TFP_ETH   ! Equivalent potential temperature (Theta_e).
 TYPE(FULLPOS_TYPE) :: TFP_ABS   ! Absolute Vorticity
@@ -155,6 +153,7 @@ TYPE(FULLPOS_TYPE) :: TFP_SREX  ! Recomputed maximum simulated reflectivities
 TYPE(FULLPOS_TYPE) :: TFP_IET   ! Isobaric equivalent temperature (for ALARO)
 TYPE(FULLPOS_TYPE) :: TFP_SMC   ! Forecast surface moisture convergence
 TYPE(FULLPOS_TYPE) :: TFP_ASMC  ! Analysed surface moisture convergence
+TYPE(FULLPOS_TYPE) :: TFP_VSMC  ! varpack-purpose surface moisture convergence
 
 TYPE(FULLPOS_TYPE) :: TFP_FSU(JPOSFSU) ! Free surface field
 
@@ -603,6 +602,7 @@ TYPE(FPDSPHY) :: GFP_XTHW    ! Theta'w' surface flux (AROME)
 TYPE(FPDSPHY) :: GFP_XXDIAGH ! Hail diagnostic (AROME)
 TYPE(FPDSPHY) :: GFP_ACCGREL ! Dummy hail field (AROME)
 
+INTEGER(KIND=JPIM) :: NFP_ILMOD(JPOSDYN)
 !     ------------------------------------------------------------------
 
 ! PREP maski numbers, start from 101 to 104

@@ -1,4 +1,4 @@
-SUBROUTINE SPOS(KRESOL,PSPBFP,LDACTIVE)
+SUBROUTINE SPOS(YDFPFILTERS,KRESOL,PSPBFP,LDACTIVE)
 
 !**** *SPOS*  - SPECTRAL POST-PROCESSING - FULL POS
 
@@ -14,6 +14,7 @@ SUBROUTINE SPOS(KRESOL,PSPBFP,LDACTIVE)
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
+!          YDFPFILTERS : filters
 !          KRESOL : Resolution indicator
 !          PSPBFP : spectral data arrray
 !          LDACTIVE : .TRUE. if at least one field may have been filtered
@@ -58,13 +59,14 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMFPDIM , ONLY : NFPSPD
-USE YOMFPF   , ONLY : LFPFIL   ,RFPFIL   ,LFPMAT   ,RFPMAT
+USE YOMFPFILTERS, ONLY : TFPFILTERS
 USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN ,NFPTRDYN ,MYSFSET
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TFPFILTERS), INTENT(IN)   :: YDFPFILTERS
 INTEGER(KIND=JPIM), INTENT(IN) :: KRESOL
 REAL(KIND=JPRB), INTENT(INOUT) :: PSPBFP(:,:)
 LOGICAL, INTENT(OUT) :: LDACTIVE
@@ -99,6 +101,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SPOS',0,ZHOOK_HANDLE)
+ASSOCIATE(LFPFIL=>YDFPFILTERS%LFPFIL ,RFPFIL=>YDFPFILTERS%RFPFIL ,LFPMAT=>YDFPFILTERS%LFPMAT ,RFPMAT=>YDFPFILTERS%RFPMAT)
 !     ------------------------------------------------------------------
 
 LDACTIVE=.FALSE.
@@ -251,5 +254,6 @@ IF (LFPMAT .AND. ANY(LFPFIL)) THEN
 ENDIF
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SPOS',1,ZHOOK_HANDLE)
 END SUBROUTINE SPOS

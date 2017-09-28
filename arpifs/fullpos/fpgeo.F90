@@ -129,7 +129,7 @@ CASE('P','G') ! physics
   DO JF=1, KFIELDS
     IJ    =YRQGFP%ICOD(JF)
     IORDER=GFP_PHYDS(IJ)%IORDR
-    INC   =YRQGFP%ILEV(JF)
+    INC   =1
     SELECT CASE (IORDER)
     CASE (2)
 !         2nd order derivative => multiply with square map factor
@@ -146,7 +146,7 @@ CASE('P','G') ! physics
         IF (YRQGFP%IVEC(JF2) == -JF) THEN
           EXIT
         ELSE
-          IPTR2=IPTR2+YRQGFP%ILEV(JF2)
+          IPTR2=IPTR2+1
         ENDIF
       ENDDO
       IU=IPTR

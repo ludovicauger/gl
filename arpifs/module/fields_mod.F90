@@ -99,7 +99,7 @@ CALL VARIABLES_CLONE(SELF%VARS, VARS)
   !* Initialize full post processing (scientif. and techn. options)
   !* NEEDED because it drives a bit of the physics diagnostics. REK
   WRITE(NULOUT,*) '------ Set up F-post processing options --------------'
-  CALL SUFPC(SELF%GEOM,YDMODEL%YRML_GCONF%YRRIP,YDMODEL%YRML_PHY_MF%YRPHY)
+  CALL SUFPC(SELF%GEOM)
   !*    Set up for surface grid-point fields, from suyoma:288
   !*    (needs to be executed every time for 3dvar)
   WRITE(NULOUT,*) '---- Set up for surface grid-point fields --------------'

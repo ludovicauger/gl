@@ -17,7 +17,6 @@ SAVE
 ! CNMEXP  : name of the experiment
 !           An experiment is identified by its name (16 characters)
 !           and its cycle (typically same experiment but without a bug)
-! CFDIRLST : path of postprocessing listing file
 
 !========== MODEL     SWITCHES ======================
 
@@ -52,7 +51,6 @@ INTEGER(KIND=JPIM), PARAMETER :: JPNPST=240
 INTEGER(KIND=JPIM) :: NPOSTS(0:JPNPST)
 INTEGER(KIND=JPIM) :: NHISTS(0:JPNPST)
 
-CHARACTER*120 CFDIRLST
 CHARACTER*16 CNMEXP
 
 INTEGER(KIND=JPIM) :: NFRPLT

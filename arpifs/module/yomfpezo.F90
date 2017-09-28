@@ -14,7 +14,7 @@ SAVE
 ! RCO_EZO  : number of rows to shift the virtual extension zone from the limits
 !            toward the center of the input domain
 
-INTEGER(KIND=JPIM) :: NSTREFP
-REAL(KIND=JPRB) :: RCO_EZO
+INTEGER(KIND=JPIM) :: NSTREFP = 0
+REAL(KIND=JPRB) :: RCO_EZO = 80.0_JPRB
 
 END MODULE YOMFPEZO

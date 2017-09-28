@@ -1,5 +1,5 @@
-SUBROUTINE SUVPOS(KFPXLV,KFLEVG,CDCONF,PPLEV,KPPLEV,KI2FLD,KN2FLD,KI3FLD,KN3FLD,KINDLEV,&
- & KLEVS,PLEV,KFPLEV,KSDO3,KSDO2,KSDP3,KSDP2,LDSURF)
+SUBROUTINE SUVPOS(KFPCONF,LDHPOS,YDFPFIELDS,KFPDOM,KFPXLV,KFLEVG,CDCONF,PPLEV,KPPLEV,KI2FLD,KN2FLD,KI3FLD,KN3FLD,KINDLEV,&
+ & KLEVS,PLEV,KFPLEV,KSDO3,KSDO2,KSDP3,KSDP2,LDSURF,LDLOWPASS)
 
 !**** *SUVPOS*  - INITIALIZE COMMON YOMVPOS
 
@@ -18,6 +18,12 @@ SUBROUTINE SUVPOS(KFPXLV,KFLEVG,CDCONF,PPLEV,KPPLEV,KI2FLD,KN2FLD,KI3FLD,KN3FLD,
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
+!           KFPCONF : configuration of the post-processing :
+!                     0 : vertical interpolation only (<CFPFMT='MODEL'>)
+!                     1 : gridpoint post-processing, possibly with spectral filters (<NFPOS=1>)
+!                     2 : gridpoint/spectral post-processing (spectral outputs possible) (<NFPOS=2>)
+!        LDHPOS : .true. if any horizontal post-processing
+!        KFPDOM : number of subdomains
 !        CDCONF : configuration of work
 !        PPLEV  : values of post-processing levels
 !        KPPLEV : number of post-processing levels
@@ -32,6 +38,7 @@ SUBROUTINE SUVPOS(KFPXLV,KFLEVG,CDCONF,PPLEV,KPPLEV,KI2FLD,KN2FLD,KI3FLD,KN3FLD,
 !        KSDP2  : subdomain indexes for each 2D field
 !        KSDP3  : subdomain indexes for each level of each 3D field
 !        LDSURF : .TRUE. to compute surface fields in this scan
+!        LDLOWPASS  : .T. if any low-pass filter active
 
 !          OUTPUT
 !     ==== 3D VARIABLES ===
@@ -80,18 +87,20 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARFPOS  , ONLY : JPOSDYN
 USE YOMLUN   , ONLY : NULOUT
-USE YOMAFN   , ONLY : TFP_DYNDS ,TFP_PSI  ,TFP_KHI  ,&
+USE TYPE_FPFIELDS      , ONLY : TFPFIELDS
+USE YOMAFN   , ONLY : NFP_ILMOD ,TFP_DYNDS ,TFP_PSI  ,TFP_KHI  ,&
  & TFP_ABS  ,TFP_VOR  ,TFP_DIV  ,TFP_TN   ,TFP_TX   ,TFP_HUN  ,TFP_HUX  ,&
- & TFP_SMC  ,TFP_ASMC, TFP_PD   ,TFP_VD   ,TFP_VW   ,TFP_WWS
-USE YOMFPC   , ONLY : NFPDOM   ,LTRACEFP
+ & TFP_SMC  ,TFP_ASMC, TFP_VSMC, TFP_PD   ,TFP_VD   ,TFP_VW   ,TFP_WWS
+USE YOMFPC   , ONLY : LTRACEFP
 USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN ,NFPTRDYN ,MYSFSET
-USE YOMCT0   , ONLY : NFPOS
 USE YOMMP0   , ONLY : MYSETV   ,NPRTRV
-USE YOMFPF   , ONLY : LFPFIL
-USE YOMFPG   , ONLY : LHPOS
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFPCONF
+LOGICAL           ,INTENT(IN)    :: LDHPOS
+TYPE (TFPFIELDS)  ,INTENT(IN)    :: YDFPFIELDS
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFPDOM
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFPXLV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEVG
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPPLEV
@@ -107,9 +116,11 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLEV(KFPXLV)
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KFPLEV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSDO3(KPPLEV,KN3FLD)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSDO2(KN2FLD)
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSDP3(NFPDOM,KPPLEV,KN3FLD)
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSDP2(NFPDOM,KN2FLD)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSDP3(KFPDOM,KPPLEV,KN3FLD)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSDP2(KFPDOM,KN2FLD)
 LOGICAL           ,INTENT(IN)    :: LDSURF
+LOGICAL           ,INTENT(IN)    :: LDLOWPASS
+
 INTEGER(KIND=JPIM) :: JDOM, J, JLEV, ICOD, I, IB, JJ, IJ, IVSET, ISPREAD, IU, IV
 
 INTEGER(KIND=JPIM) :: IVCOUNT(NPRTRV) ! Number of fields for each V-set in spectral transform
@@ -120,8 +131,8 @@ INTEGER(KIND=JPIM) :: ILOC(1)
 LOGICAL :: LLNHPD, LLNHVD, LLNHVW
 LOGICAL :: LLSUPL  ! a supplementary condition
 LOGICAL :: LLSPECTRAL ! .T. if post-processing written out as spectral coefficients
-LOGICAL :: LLOWPASS  ! .T. if any low-pass filter active
 INTEGER(KIND=JPIM) :: IFIT   ! Overwriting of the attribute fit/no-fit
+INTEGER(KIND=JPIM) :: ILMOD
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "sufpfit.intfb.h"
@@ -133,9 +144,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('SUVPOS',0,ZHOOK_HANDLE)
 
-CALL SUFPFIT(CDCONF,IFIT,ISFPPLEV)
-LLSPECTRAL = (NFPOS==2)
-LLOWPASS=ANY(LFPFIL(:))
+CALL SUFPFIT(YDFPFIELDS,CDCONF,IFIT,ISFPPLEV)
+LLSPECTRAL = (KFPCONF /= 1)
 
 QFPTYPE%LL(:)=.FALSE.
 
@@ -159,7 +169,7 @@ IF (CDCONF /= 'M') THEN
 !     The next line enable to remove automatically the uncomputable fields
 !     We give a chance to surface fields if .not.lhpos because any pp level
 !     should be suitable
-      QFPTYPE%LL(ICOD)=(INDEX(TFP_DYNDS(ICOD)%CLNIL,CDCONF) == 0).OR..NOT.LHPOS
+      QFPTYPE%LL(ICOD)=(INDEX(TFP_DYNDS(ICOD)%CLNIL,CDCONF) == 0).OR..NOT.LDHPOS
 !       The next block is for debugging purpose
         IF (LTRACEFP .AND. .FALSE.) THEN
           IF (QFPTYPE%LL(ICOD)) THEN
@@ -172,7 +182,7 @@ IF (CDCONF /= 'M') THEN
         ENDIF
       SELECT CASE (TFP_DYNDS(ICOD)%LLGP)
       CASE (.TRUE.)
-        IF (ICOD == TFP_ASMC%ICOD .OR. ICOD == TFP_SMC%ICOD) THEN
+        IF (ICOD == TFP_ASMC%ICOD .OR. ICOD == TFP_SMC%ICOD .OR. ICOD == TFP_VSMC%ICOD) THEN
 !         Force spectral fit
           QFPTYPE%ISF(ICOD)=MAX(TFP_DYNDS(ICOD)%ISF,1)
         ELSE
@@ -181,7 +191,7 @@ IF (CDCONF /= 'M') THEN
         ENDIF
       CASE DEFAULT
         QFPTYPE%ISF(ICOD)=TFP_DYNDS(ICOD)%ISF
-        IF (QFPTYPE%ISF(ICOD) == 3 .AND. .NOT.LLOWPASS) THEN
+        IF (QFPTYPE%ISF(ICOD) == 3 .AND. .NOT.LDLOWPASS) THEN
           QFPTYPE%ISF(ICOD)=1
         ENDIF
 !       Monitoring of the spectral fit on 2D fields :
@@ -208,7 +218,7 @@ IF (CDCONF /= 'M') THEN
 !*       2.3  Request on 3D fields 
 
 ! Low-pass and gaussian filters are exclusive
-  IF (ISFPPLEV== 3 .AND. .NOT.LLOWPASS) THEN
+  IF (ISFPPLEV== 3 .AND. .NOT.LDLOWPASS) THEN
     ISFPPLEV=1
   ENDIF
 
@@ -224,7 +234,7 @@ IF (CDCONF /= 'M') THEN
       SELECT CASE (IFIT)
       CASE (1,2)
         QFPTYPE%ISF(ICOD)=MAX(TFP_DYNDS(ICOD)%ISF,ISFPPLEV)
-        IF (QFPTYPE%ISF(ICOD)==3 .AND. .NOT.LLOWPASS) THEN
+        IF (QFPTYPE%ISF(ICOD)==3 .AND. .NOT.LDLOWPASS) THEN
           QFPTYPE%ISF(ICOD)=1
         ENDIF
       CASE DEFAULT
@@ -269,8 +279,13 @@ ELSE
     QFPTYPE%ISF(J)=0
   ENDDO
   DO J=1, JPOSDYN
-    QFPTYPE%LL(J)=(TFP_DYNDS(J)%ILMOD > 0)
-    QFPTYPE%ILEV(J)=TFP_DYNDS(J)%ILMOD
+    ILMOD=NFP_ILMOD(J)
+    QFPTYPE%LL(J)=(ILMOD >= 1)
+    IF (ILMOD >=2) THEN
+      QFPTYPE%ILEV(J)=KFLEVG
+    ELSE
+      QFPTYPE%ILEV(J)=ILMOD
+    ENDIF
   ENDDO
   ! NH fields (pressure departure, vertical divergence and surface true vertical velocity)
   ! become also unconditionally primitive for the post-processing if upper air NH fields are requested 
@@ -322,6 +337,7 @@ QFPTYPE%ILED(TFP_PSI%ICOD)=-TFP_KHI%ICOD
 ! Surface Moisture Convergence is computed as DIV(q.Ucls,q.Vcls) ;
 QFPTYPE%ILED(TFP_SMC%ICOD)=3
 QFPTYPE%ILED(TFP_ASMC%ICOD)=3
+QFPTYPE%ILED(TFP_VSMC%ICOD)=3
 ! Vectors :
 DO J=1,JPOSDYN
   IF (TFP_DYNDS(J)%IORDR < 0) THEN
@@ -337,8 +353,6 @@ DO J=1,JPOSDYN
 ENDDO
 
 !        3.2 The case of auxilary fields
-
-QFPTYPE%LLXR(:)=.FALSE.
 
 IF (LLSPECTRAL) THEN
 ! Vectors will be considered as individual "scalars" if fitted
@@ -371,7 +385,6 @@ ELSE
       END SELECT
       IF (LLSUPL) THEN
         QFPTYPE%LL(IB)=.TRUE.
-        QFPTYPE%LLXR(IB)=.TRUE.
         QFPTYPE%ISF(IB)=QFPTYPE%ISF(I)
         QFPTYPE%ILEV(IB)=QFPTYPE%ILEV(I)
         DO JLEV=1,QFPTYPE%ILEV(I)
@@ -406,6 +419,7 @@ QFPTYPE%ISKP(TFP_DIV%ICOD)=1+MIN(QFPTYPE%ISF(TFP_DIV%ICOD),1)
 ! Surface Moisture Convergence is computed as DIV(q.Ucls,q.Vcls) ;
 QFPTYPE%ISKP(TFP_SMC%ICOD)=2
 QFPTYPE%ISKP(TFP_ASMC%ICOD)=2
+QFPTYPE%ISKP(TFP_VSMC%ICOD)=2
 
 !        3.4   Special difficulties related to spectral space :
 
@@ -432,6 +446,7 @@ IF (LLSPECTRAL) THEN
 ! an extra inverse spectral transform. Better remove it for the time being :
   I=TFP_SMC%ICOD  ; QFPTYPE%LL(I)=QFPTYPE%LL(I).AND.(QFPTYPE%ISF(I) >= 1)
   I=TFP_ASMC%ICOD ; QFPTYPE%LL(I)=QFPTYPE%LL(I).AND.(QFPTYPE%ISF(I) >= 1)
+  I=TFP_VSMC%ICOD ; QFPTYPE%LL(I)=QFPTYPE%LL(I).AND.(QFPTYPE%ISF(I) >= 1)
 
 ENDIF
 

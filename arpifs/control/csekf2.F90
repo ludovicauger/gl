@@ -90,7 +90,6 @@ CHARACTER (LEN=5) :: CLWR
 !     ------------------------------------------------------------------
 
 #include "cnt3.intfb.h"
-#include "dealsekf.intfb.h"
 #include "su2yom.intfb.h"
 #include "susekf.intfb.h"
 #include "sm_ekf_main.intfb.h"
@@ -177,7 +176,6 @@ IF (LUSEKF_REF) THEN
       NADV_WAVE=0_JPIM
       WRITE(NULOUT,*) 'Coupled Jacobians',N_SEKF_PT,LWFRSTIME,NADV_WAVE
       CALL CNT3(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,YDVARBC)
-      CALL DEALSEKF
     ENDDO
 
 

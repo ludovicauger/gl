@@ -227,13 +227,13 @@ this%yrob%cver='OB'
 this%yrob%nslwide=2
 idgsah = max(ndgsag,ndgsal+nfrstloff-this%yrob%nslwide)-nfrstloff
 idgenh = min(ndgeng,ndgenl+nfrstloff+this%yrob%nslwide)-nfrstloff
-call slcset(ydgeometry,ydslrep,this%yrob,my_region_ns,my_region_ew,&
+call slcset(ydgeometry,this%yrob,my_region_ns,my_region_ew,&
  & ndglg,ndlon,ndgsag,ndgeng,ndgsal,ndgenl,idgsah,idgenh,&
  & ndguxl,ndlung,ndluxg,ndgung,ndguxg,&
  & ndsur1,ndlsur,ndgsur,ngptot,&
  & nptrfloff,nfrstloff,myfrstactlat,mylstactlat,&
  & nsta,nonl,nloeng,nptrfrstlat,nfrstlat,nlstlat,&
- & ydcsgleg%rmu,ydcsgleg%rsqm2)
+ & ydcsgleg%rmu,ydcsgleg%rsqm2,ydslrep=ydslrep)
 
 this%yroa%cver='OA'
 ! nslwide=4 i.e. double required for slintad interpolations
@@ -242,13 +242,13 @@ this%yroa%cver='OA'
 this%yroa%nslwide=this%yrob%nslwide*3
 idgsah = max(ndgsag,ndgsal+nfrstloff-this%yroa%nslwide)-nfrstloff
 idgenh = min(ndgeng,ndgenl+nfrstloff+this%yroa%nslwide)-nfrstloff
-call slcset(ydgeometry,ydslrep,this%yroa,my_region_ns,my_region_ew,&
+call slcset(ydgeometry,this%yroa,my_region_ns,my_region_ew,&
  & ndglg,ndlon,ndgsag,ndgeng,ndgsal,ndgenl,idgsah,idgenh,&
  & ndguxl,ndlung,ndluxg,ndgung,ndguxg,&
  & ndsur1,ndlsur,ndgsur,ngptot,&
  & nptrfloff,nfrstloff,myfrstactlat,mylstactlat,&
  & nsta,nonl,nloeng,nptrfrstlat,nfrstlat,nlstlat,&
- & ydcsgleg%rmu,ydcsgleg%rsqm2,ldcsetonly=.true.)
+ & ydcsgleg%rmu,ydcsgleg%rsqm2,ldcsetonly=.true.,ydslrep=ydslrep)
 
 end associate
 end associate

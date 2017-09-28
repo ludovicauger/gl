@@ -1,6 +1,6 @@
-SUBROUTINE FPEZO2H(YDEPHY,YDML_PHY_MF,YDFPUSERGEO,LDBOYD,CDCONF,PDATA,PDATA_DEP)
+SUBROUTINE FPEZO2H(YDFPGEO,YDEPHY,YDML_PHY_MF,YDFPUSERGEO,CDCONF,LDFPOSHOR,PDATA)
 
-!**** *FPEZO2H: Post-processing of extension zone
+!**** *FPEZO2H: Post-processing of extension zone -spline method
 
 !     Purpose.
 !     --------
@@ -18,15 +18,14 @@ SUBROUTINE FPEZO2H(YDEPHY,YDML_PHY_MF,YDFPUSERGEO,LDBOYD,CDCONF,PDATA,PDATA_DEP)
 
 !     Explicit arguments :
 !     --------------------
-!        LDBOYD : .TRUE. if Boyd biperiodicization algorithm should be used
 !        CDCONF - Configuration of work :
 !                 'A' : gp dynamic fields
 !                 'F' : spectrally fitted dynamic fields
 !                 'B' : dynamic fields (gp and fitted) in a single array
 !                 'G' : auxilary surface fields
 !                 'P' : surface fields
+!        LDFPOSHOR : .TRUE. if actual horizontal interpolations (!?)
 !        PDATA : input/output data array
-!        PDATA_DEP : input data array if present
 
 !     Implicit arguments :  See modules above
 !     --------------------
@@ -69,30 +68,28 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMFPDIM , ONLY : NFPAUXB  ,NFPGT1  ,NFPDYNB
 USE YOM4FPOS , ONLY : NFPOSPHY
 USE PTRFPB2  , ONLY : NFPVT0
-USE YOMFPSC2 , ONLY : NFPSTART ,NFPEND
+USE YOMFPGEO, ONLY : TFPGEO
 USE TYPE_FPUSERGEO, ONLY : TFPUSERGEO
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(TEPHY)       ,INTENT(INOUT) :: YDEPHY
-TYPE(MODEL_PHYSICS_MF_TYPE),INTENT(INOUT):: YDML_PHY_MF
+TYPE (TFPGEO),  INTENT(IN) :: YDFPGEO
+TYPE(TEPHY)       ,INTENT(IN)    :: YDEPHY
+TYPE(MODEL_PHYSICS_MF_TYPE),INTENT(IN):: YDML_PHY_MF
 TYPE (TFPUSERGEO) ,INTENT(IN)    :: YDFPUSERGEO(:)
-LOGICAL           ,INTENT(IN)    :: LDBOYD
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
+LOGICAL           ,INTENT(IN)    :: LDFPOSHOR
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDATA(:,:,:)
-REAL(KIND=JPRB)   ,OPTIONAL, INTENT(INOUT) :: PDATA_DEP(:,:,:)
 
 !     ------------------------------------------------------------------
 
-REAL(KIND=JPRB), ALLOCATABLE :: ZBUF(:,:,:), ZBUF2(:,:,:)  ! biperiodicisation buffers
+REAL(KIND=JPRB), ALLOCATABLE :: ZBUF(:,:,:) ! biperiodicisation buffers
 
 INTEGER(KIND=JPIM) :: JBLOC                   ! Working block index
 INTEGER(KIND=JPIM) :: IST, IEND, IFLD
 INTEGER(KIND=JPIM) :: IFIELDS ! Number of fields in input array
-INTEGER(KIND=JPIM) :: IFPBLOCS ! Number of gridpoint blocks in array
-INTEGER(KIND=JPIM) :: IFPROMA ! maximum size of a gridpoint blocks
 LOGICAL, ALLOCATABLE :: LLBIP(:)              ! .T. if biperiodicisation must be performed
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -106,6 +103,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('FPEZO2H',0,ZHOOK_HANDLE)
+ASSOCIATE(NFPEND=>YDFPGEO%NFPEND, NFPROMA=>YDFPGEO%NFPROMA, NFPBLOCS=>YDFPGEO%NFPBLOCS)
 !     ------------------------------------------------------------------
 
 IFIELDS=SIZE(PDATA,2)
@@ -113,65 +111,45 @@ IFIELDS=SIZE(PDATA,2)
 IF (IFIELDS > 0) THEN
   WRITE(NULOUT,'('' FPEZO2H('',A1,'')'')') CDCONF
   ALLOCATE(LLBIP(IFIELDS))
-  IF (LDBOYD) THEN
-    LLBIP(:)=.TRUE. ! a great simplification ; or we should fetch info from fposhor
-    IF (PRESENT(PDATA_DEP)) THEN
-      IF (SIZE(PDATA_DEP,2) /= IFIELDS) THEN
-        WRITE(NULOUT,'('' SIZE(PDATA,2) = '',I4,'' SIZE(PDATA_DEP,2) = '',I4)')&
-         & IFIELDS,SIZE(PDATA_DEP,2)
-        CALL ABOR1('FPEZO2H : INTERNAL ERROR PDATA/PDATA_DEP')
-      ENDIF
-      CALL FPEZONE(YDFPUSERGEO,LLBIP,PDATA_DEP,IFIELDS,LDBOYD,PDATA)
-    ELSE
-      CALL ABOR1('FPEZO2H : INTERNAL ERROR PDATA_DEP ABSENT WITH LDBOYD=T')
-    ENDIF
-  ELSE
-    IF (PRESENT(PDATA_DEP)) THEN
-      CALL ABOR1('FPEZO2H : INTERNAL ERROR PDATA_DEP PRESENT WITH LDBOYD=F')
-    ENDIF
-    SELECT CASE (CDCONF)
-    CASE ('F')
-      IFLD=NFPGT1
-    CASE ('A')
-      IFLD=NFPAUXB
-    CASE ('B')
-      IFLD=NFPDYNB
-    CASE ('G')
-      IFLD=NFPVT0
-    CASE ('P')
-      IFLD=NFPOSPHY
-    CASE DEFAULT
-      CALL ABOR1('FPEZO2H : UNKNOWN CONFIGURATION')
-    END SELECT
-    IF (IFLD /= IFIELDS) THEN
-      WRITE(NULOUT,'('' SIZE(PDATA,2) = '',I4,'' IFLD = '',I4)') IFIELDS,IFLD
-      CALL ABOR1('FPEZO2H : INTERNAL ERROR PDATA/CDCONF')
-    ENDIF
-    CALL SUEFPBIP(IFIELDS,CDCONF,LLBIP)
-    IF (ANY(LLBIP(:))) THEN
-      IFPROMA=SIZE(PDATA,1)
-      IFPBLOCS=SIZE(PDATA,3)
-      ALLOCATE(ZBUF(IFPROMA,IFIELDS,IFPBLOCS))
-      DO JBLOC=1,IFPBLOCS
-        IST=NFPSTART(JBLOC)
-        IEND=NFPEND(JBLOC)
-        CALL PREFPBIPOS(YDML_PHY_MF,JBLOC,IST,IEND,IFIELDS,CDCONF,PDATA(:,:,JBLOC),ZBUF(:,:,JBLOC))
-      ENDDO
-      ALLOCATE(ZBUF2(IFPROMA,IFIELDS,IFPBLOCS))
-      CALL FPEZONE(YDFPUSERGEO,LLBIP,ZBUF,IFIELDS,LDBOYD,ZBUF2)
-      DEALLOCATE(ZBUF)
-      DO JBLOC=1,IFPBLOCS
-        IST=NFPSTART(JBLOC)
-        IEND=NFPEND(JBLOC)
-        CALL POSFPBIPOS(YDEPHY,YDML_PHY_MF%YRPHY,YDML_PHY_MF%YRPHY1,IST,IEND,JBLOC,IFIELDS,CDCONF,ZBUF2(:,:,JBLOC), &
- & PDATA(:,:,JBLOC))
-      ENDDO
-      DEALLOCATE(ZBUF2)
-    ENDIF
+  SELECT CASE (CDCONF)
+  CASE ('F')
+    IFLD=NFPGT1
+  CASE ('A')
+    IFLD=NFPAUXB
+  CASE ('B')
+    IFLD=NFPDYNB
+  CASE ('G')
+    IFLD=NFPVT0
+  CASE ('P')
+    IFLD=NFPOSPHY
+  CASE DEFAULT
+    CALL ABOR1('FPEZO2H : UNKNOWN CONFIGURATION')
+  END SELECT
+  IF (IFLD /= IFIELDS) THEN
+    WRITE(NULOUT,'('' SIZE(PDATA,2) = '',I4,'' IFLD = '',I4)') IFIELDS,IFLD
+    CALL ABOR1('FPEZO2H : INTERNAL ERROR PDATA/CDCONF')
+  ENDIF
+  CALL SUEFPBIP(IFIELDS,CDCONF,LLBIP)
+  IF (ANY(LLBIP(:))) THEN
+    ALLOCATE(ZBUF(NFPROMA,IFIELDS,NFPBLOCS))
+    DO JBLOC=1,NFPBLOCS
+      IST=1
+      IEND=NFPEND(JBLOC)
+      CALL PREFPBIPOS(YDML_PHY_MF,JBLOC,IST,IEND,NFPROMA,LDFPOSHOR,IFIELDS,CDCONF,PDATA(:,:,JBLOC),ZBUF(:,:,JBLOC))
+    ENDDO
+    CALL FPEZONE(YDFPGEO,YDFPUSERGEO,LLBIP,IFIELDS,ZBUF)
+    DO JBLOC=1,NFPBLOCS
+      IST=1
+      IEND=NFPEND(JBLOC)
+      CALL POSFPBIPOS(YDEPHY,YDML_PHY_MF%YRPHY,YDML_PHY_MF%YRPHY1,IST,IEND,NFPROMA,LDFPOSHOR,JBLOC,IFIELDS,CDCONF, &
+       & ZBUF(:,:,JBLOC),PDATA(:,:,JBLOC))
+    ENDDO
+    DEALLOCATE(ZBUF)
   ENDIF
   DEALLOCATE(LLBIP)
 ENDIF
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('FPEZO2H',1,ZHOOK_HANDLE)
 END SUBROUTINE FPEZO2H

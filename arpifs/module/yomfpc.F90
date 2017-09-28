@@ -48,7 +48,6 @@ SAVE
 !     MFPSAT : Satellite/channel for simulated satellite images
 !     NRFP3S : post-processing eta levels (CONF. 927 only)
 
-!     LFPCNT : control varying output variables according to time step
 !     LTRACEFP: trace for Full-POS computations
 !     LALLOFP : trace for Full-POS allocations/deallocations
 !     NFPGRIB : level of GRIB coding in output file ARPEGE/ALADIN.
@@ -56,8 +55,6 @@ SAVE
 !               1 : standart GRIB encoding
 !               2 : modified GRIB encoding
 
-!     NFPDOM : useful dimension of CFPDOM
-!     NFP3DF : useful dimension of CFP3DF
 !     NFP3DFS: useful dimension of MFP3DFS
 !     NFP3DFH: useful dimension of MFP3DFH
 !     NFP3DFT: useful dimension of MFP3DFT
@@ -67,16 +64,7 @@ SAVE
 !     NFP3DFF: useful dimension of MFP3DFF
 !     NFP2DF : useful dimension of CFP2DF
 !     NFPPHY : useful dimension of CFPPHY
-!     NFPCFU : useful dimension of CFPCFU
-!     NFPXFU : useful dimension of CFPXFU
-!     NFP3P  : useful dimension of RFP3P
-!     NFP3H  : useful dimension of RFP3H
-!     NFP3I  : useful dimension of RFP3I
-!     NFP3F  : useful dimension of RFP3F
 !     NFPSAT : useful dimension of MFPSAT 
-!     NFP3TH : useful dimension of RFP3TH
-!     NFP3PV : useful dimension of RFP3PV
-!     NFP3S  : useful dimension of NRFP3S
 !     NFPCHKDAT: date control of an existing post-precessing file
 !                =0 no abort if date differs
 !                =1 abort (default)
@@ -98,6 +86,19 @@ SAVE
 !     NFITF  : Flight levels
 !     NFITH  : height levels
 !     NFITS  : eta levels
+
+!     NSPFIL*  : kind of generic spectral filter on post-processing levels
+!              =1 : no filter
+!              =2 : classic (gaussian filter)
+!              =3 : for stretched geometry (applied one the spectrum of homogenous resolution
+!     NSPFILP  : P levels
+!     NSPFILT  : THETA levels
+!     NSPFILV  : PV levels
+!     NSPFILI  : T levels
+!     NSPFILF  : Flight levels
+!     NSPFILH  : height levels
+!     NSPFILS  : eta levels
+!     NSPFIL2  : 2D fields
 
 !     LFITBETWEEN : Spectral fit between horizontal and lagged vertical interpolation
 !                   which was implicitly done in the old 927 configuration.
@@ -170,7 +171,6 @@ SAVE
 !                  1 = Boyd's windowing method
 !     RFPBSCAL   : scalar parameter for Boyd periodization ("L" in Boyd's paper)
 !
-! Options to validate the move of the biperiodicization code :
 !     NFPSFXINT  : 0 = 4 point interpolation for PREP fields, 1 = boxed average
 !     NFPSFXWRT  : 0 = Write PREP fields; 1 = write interpolated fields
 !     LFPPACKING : Enable/disable packing/unpacking of model fields before doing inline post-processing
@@ -202,6 +202,13 @@ SAVE
 !                      T0    = Icing temperature of the layer (resp. TSRESERV1 or TSRESERV2)
 !                      delta = threshold of T0 (resp. TDELTA1 or TDELTA2)
 
+! Options for Interoperability SURFEX -> ISBA
+!    RWPITPN : minimum deep soil temperature for melting of frozen water
+!    RWPITPX : maximum deep soil temperature for melting of frozen water
+!    RSNSTPN : minimum deep soil temperature for melting of snow
+!    RSNSTPX : minimum deep soil temperature for melting of snow
+!    RSNSMOD : Reference snow depth for normalization
+
 CHARACTER (LEN = JPOSDIR) ::  CFPDIR
 CHARACTER (LEN = 5) ::  CFPFMT
 CHARACTER (LEN = JPOSLEN) ::  CFPDOM(JPOSDOM)
@@ -230,8 +237,6 @@ REAL(KIND=JPRB) :: RFP3F(JPOS3F)
 INTEGER(KIND=JPIM) :: MFPSAT(JPOSSAT)
 INTEGER(KIND=JPIM) :: NRFP3S(JPOS3S)
 
-INTEGER(KIND=JPIM) :: NFPDOM
-INTEGER(KIND=JPIM) :: NFP3DF
 INTEGER(KIND=JPIM) :: NFP3DFS
 INTEGER(KIND=JPIM) :: NFP3DFP
 INTEGER(KIND=JPIM) :: NFP3DFH
@@ -241,15 +246,6 @@ INTEGER(KIND=JPIM) :: NFP3DFI
 INTEGER(KIND=JPIM) :: NFP3DFF
 INTEGER(KIND=JPIM) :: NFP2DF
 INTEGER(KIND=JPIM) :: NFPPHY
-INTEGER(KIND=JPIM) :: NFPCFU
-INTEGER(KIND=JPIM) :: NFPXFU
-INTEGER(KIND=JPIM) :: NFP3P
-INTEGER(KIND=JPIM) :: NFP3H
-INTEGER(KIND=JPIM) :: NFP3TH
-INTEGER(KIND=JPIM) :: NFP3PV
-INTEGER(KIND=JPIM) :: NFP3I
-INTEGER(KIND=JPIM) :: NFP3S
-INTEGER(KIND=JPIM) :: NFP3F
 INTEGER(KIND=JPIM) :: NFPSAT
 INTEGER(KIND=JPIM) :: NFPGRIB
 INTEGER(KIND=JPIM) :: NFPCLI
@@ -271,13 +267,20 @@ INTEGER(KIND=JPIM) :: NFITI
 INTEGER(KIND=JPIM) :: NFITF
 INTEGER(KIND=JPIM) :: NFITH
 INTEGER(KIND=JPIM) :: NFITS
+INTEGER(KIND=JPIM) :: NSPFILP
+INTEGER(KIND=JPIM) :: NSPFILT
+INTEGER(KIND=JPIM) :: NSPFILV
+INTEGER(KIND=JPIM) :: NSPFILI
+INTEGER(KIND=JPIM) :: NSPFILF
+INTEGER(KIND=JPIM) :: NSPFILH
+INTEGER(KIND=JPIM) :: NSPFILS
+INTEGER(KIND=JPIM) :: NSPFIL2
 INTEGER(KIND=JPIM) :: NFPSWI
 LOGICAL :: LFITBETWEEN
 LOGICAL :: LSATURCAP
 LOGICAL :: LFPQ
 LOGICAL :: LTRACEFP
 LOGICAL :: LALLOFP
-LOGICAL :: LFPCNT
 LOGICAL :: LFPMOIS
 LOGICAL :: LFPLOSP
 LOGICAL :: LFPRH100
@@ -297,6 +300,11 @@ REAL(KIND=JPRB) :: TSRESERV1
 REAL(KIND=JPRB) :: TSRESERV2
 REAL(KIND=JPRB) :: TDELTA1
 REAL(KIND=JPRB) :: TDELTA2
+REAL(KIND=JPRB) :: RWPITPN
+REAL(KIND=JPRB) :: RWPITPX
+REAL(KIND=JPRB) :: RSNSTPN
+REAL(KIND=JPRB) :: RSNSTPX
+REAL(KIND=JPRB) :: RSNSMOD
 REAL(KIND=JPRB) :: RFPCR_STD(2)
 REAL(KIND=JPRB) :: RFPCR_LAN(2)
 REAL(KIND=JPRB) :: RFPCR_SEA(2)
@@ -308,10 +316,6 @@ INTEGER(KIND=JPIM) :: NITERPV
 INTEGER(KIND=JPIM) :: NFPSFXINT = 0
 INTEGER(KIND=JPIM) :: NFPSFXWRT = 0
 LOGICAL            :: LFPPACKING
-
-! Number of PREP fields, and offset in Fullpos field list
-INTEGER (KIND=JPIM) :: NSFXPRE_CNT
-INTEGER (KIND=JPIM) :: NSFXPRE_OFF
 
 !     ------------------------------------------------------------------
 END MODULE YOMFPC

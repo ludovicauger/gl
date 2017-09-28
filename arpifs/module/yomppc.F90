@@ -9,7 +9,6 @@ SAVE
 !     ------------------------------------------------------------------
 !*    POST PROCESSING CONTROL 
 
-! LOPPCNT: .TRUE. if post-processing namelists are being read from files
 ! LRSUP  : .TRUE. if surface post-processing requested
 ! LRSACC : .TRUE. if accumulated fluxes are reset at post-processing time
 ! NO2DGG : number of 2-D gaussian grid fields requested
@@ -39,7 +38,6 @@ INTEGER(KIND=JPIM) :: NO3DSPM
 INTEGER(KIND=JPIM) :: NO2DGGL
 INTEGER(KIND=JPIM) :: NO3DGGM
 LOGICAL :: LRSUP
-LOGICAL :: LOPPCNT
 LOGICAL :: LRSACC
 INTEGER(KIND=JPIM) :: NRSACCFRQ, NRSACCOFF
 !     ------------------------------------------------------------------

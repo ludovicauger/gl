@@ -51,7 +51,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMVERT  , ONLY : VP00
-USE YOMOPH   , ONLY : VALHIO, VBHIO
+USE YOMOPH   , ONLY : YVABIO
 
 !-----------------------------------------------------------------------------
 
@@ -185,7 +185,7 @@ IDGLG=NDGLG
 IDLON=NDLON
 IOLEVG=NIOLEVG
 CALL ECHIEN(CLNOMA,IMSMAX,LLMAP,ISMAX,IDGLG,IDLON,I2NLOP,Z2SINLA,&
- & IOLEVG,VP00,VALHIO,VBHIO,IINF,ZEPS,NULOUT)  
+ & IOLEVG,VP00,YVABIO%VALH,YVABIO%VBH,IINF,ZEPS,NULOUT)  
 
 !-----------------------------------------------------------------------------
 

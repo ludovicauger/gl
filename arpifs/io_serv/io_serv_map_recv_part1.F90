@@ -1,4 +1,4 @@
-SUBROUTINE IO_SERV_MAP_RECV_PART1(YDIOS,YDGEOMETRY,YDFLDSC,YDRIP,KTAG,YDIOSMPP,&
+SUBROUTINE IO_SERV_MAP_RECV_PART1(YDIOS,KSIZEL,KSIZEG,YDFLDSC,PTSTEP,KTAG,YDIOSMPP,&
                           & KDOM_TYPE,PIOPROC1,PIOPROC2,PTIME)
 
 !**** *IO_SERV_MAP_RECV_PART1*  - Prepare field distributions on IO tasks
@@ -9,26 +9,24 @@ SUBROUTINE IO_SERV_MAP_RECV_PART1(YDIOS,YDGEOMETRY,YDFLDSC,YDRIP,KTAG,YDIOSMPP,&
 !      Original : 18-02-2014
 
 
-USE YOMRIP             , ONLY : TRIP
-USE GEOMETRY_MOD       , ONLY : GEOMETRY
 USE PARKIND1           , ONLY : JPIM, JPRB
 USE YOMHOOK            , ONLY : LHOOK, DR_HOOK
 
 USE YOMIO_SERV_MAP_PLAN, ONLY : IO_SERV_RECV_PLAN
 
 USE IOFLDDESC_MOD      , ONLY : IOFLDDESC,          &
-                                NIOFLDDESC_SIZE,    &
-                                IOFLDDESC_FREEZE
+                              & NIOFLDDESC_SIZE,    &
+                              & IOFLDDESC_FREEZE
 
 USE YOMIO_SERV         , ONLY : IO_SERV
 
 USE IOMULTIBUF_MOD     , ONLY : IOMULTIBUF
 
 USE YOMIO_SERV_HDR     , ONLY : NIO_SERV_HDRG_SIZE,     &
-                                NIO_SERV_HDR_IDOM_MDL,  &
-                                NIO_SERV_HDR_TYPE_RFL,  &
-                                IO_SERV_FREEZE_HDRG,    &
-                                IO_SERV_HDRG
+                              & NIO_SERV_HDR_IDOM_MDL,  &
+                              & NIO_SERV_HDR_TYPE_RFL,  &
+                              & IO_SERV_FREEZE_HDRG,    &
+                              & IO_SERV_HDRG
 
 USE YOMMP0             , ONLY : MYPROC, NPRINTLEV
 USE YOMLUN             , ONLY : NULOUT
@@ -38,10 +36,11 @@ USE MPL_MPIF           , ONLY : MPI_REQUEST_NULL
 IMPLICIT NONE
 
 TYPE (IO_SERV),           INTENT (INOUT)           :: YDIOS           ! IO server
-TYPE (GEOMETRY),          INTENT (IN)              :: YDGEOMETRY
+INTEGER (KIND=JPIM),  INTENT (IN)                      :: KSIZEL ! local size
+INTEGER (KIND=JPIM),  INTENT (IN)                      :: KSIZEG ! global size
 TYPE (IOFLDDESC),         INTENT (IN)              :: YDFLDSC (:)     ! Field descriptors
 TYPE (IO_SERV_RECV_PLAN), INTENT (INOUT)           :: YDIOSMPP        ! Distribution plan
-TYPE(TRIP),               INTENT (IN)              :: YDRIP           ! Provides acces to timestep
+REAL (KIND=JPRB),         INTENT (IN)              :: PTSTEP          ! timestep
 INTEGER (KIND=JPIM),      INTENT (IN)              :: KTAG            ! Tag
 INTEGER (KIND=JPIM),      INTENT (IN),    OPTIONAL :: KDOM_TYPE       ! Domain type (model/fullpos)
 REAL (KIND=JPRB),         INTENT (IN),    OPTIONAL :: PIOPROC1        
@@ -92,7 +91,7 @@ ENDIF
 
 ! Init header 1
 
-CALL IO_SERV_HDR1_INIT(YDIOS,YDHDRS=YLHDR%YH1,YDRIP=YDRIP,PTIME=PTIME)
+CALL IO_SERV_HDR1_INIT(YDIOS,YDHDRS=YLHDR%YH1,PTSTEP=PTSTEP,PTIME=PTIME)
 
 IF (PRESENT (KDOM_TYPE)) THEN
   IDOM_TYPE = KDOM_TYPE
@@ -105,7 +104,7 @@ YLHDR%YH1%IDOM  = IDOM_TYPE
 
 ! Init header 2
 
-CALL IO_SERV_HDR2_INIT (YDIOS, YDGEOMETRY, YDFLDSC(1)%LSPEC,&
+CALL IO_SERV_HDR2_INIT (YDIOS, KSIZEL, KSIZEG, YDFLDSC(1)%LSPEC, &
                       & YLHDR%YH1%IDOM, YLHDR%YH2)
 
 YLHDR%YH2%IHASFLDSC = 1

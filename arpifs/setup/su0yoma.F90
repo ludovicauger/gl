@@ -74,7 +74,7 @@ USE GEOMETRY_MOD       , ONLY : GEOMETRY
 USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1           , ONLY : JPRB
 USE YOMHOOK            , ONLY : LHOOK, DR_HOOK
-USE YOMLUN             , ONLY : NULOUT, NULERR, NULNAM
+USE YOMLUN             , ONLY : NULOUT, NULNAM
 USE YOMRIP0            , ONLY : NINDAT, NSSSSS
 USE YOMCT0             , ONLY : LMINIM, LELAM, LOBS, LR2D
 USE ENKF_MIX           , ONLY : SETUP_ENKF
@@ -298,7 +298,7 @@ CALL SUFA
 
 !*    Initialize full post processing (scientif. and techn. options)
 WRITE(NULOUT,*) '------ Set up F-post processing options ',CLINE
-CALL SUFPC(YDGEOMETRY,YDMODEL%YRML_GCONF%YRRIP,YDMODEL%YRML_PHY_MF%YRPHY)
+CALL SUFPC(YDGEOMETRY)
 
 !*    Initialize number of fields dimensions (part 1)
 WRITE(NULOUT,*) '------ Set up number of fields dimensions, part 1  ------',CLINE

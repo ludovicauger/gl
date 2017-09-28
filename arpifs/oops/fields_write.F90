@@ -40,7 +40,7 @@ NLOCGRB=1 !This is not good
 CALL SURIP0(NULOUT)   ! Set up date and time
 !NFPOS=2
 LLMCC04 = .FALSE. ! NOT coupled ocean atmosphere model
-CALL SU_GRIB_API(FLD%GEOM,LLMCC04)
+CALL SU_GRIB_API(FLD%GEOM,FLD%GEOM%YRVAB,LLMCC04)
 
 IOPROC=1
 

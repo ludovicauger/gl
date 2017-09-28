@@ -80,7 +80,7 @@ USE YOMDIMV    , ONLY : TDIMV
   !-------------------------------------------------
 
   TYPE(TDIMV)       , INTENT(IN) :: YDDIMV
- TYPE(TRIP)          ,INTENT(INOUT):: YDRIP
+  TYPE(TRIP)        , INTENT(IN) :: YDRIP
   INTEGER(KIND=JPIM), INTENT(IN) :: KIDIA
   INTEGER(KIND=JPIM), INTENT(IN) :: KFDIA
   INTEGER(KIND=JPIM), INTENT(IN) :: KLON

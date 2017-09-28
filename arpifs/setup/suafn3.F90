@@ -331,6 +331,7 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_TFP('Height of the PBL........','TFP_HCLP',TFP_HCLP)
   CALL PRINT_TFP('Ventilation Index........','TFP_VEIN',TFP_VEIN)
   CALL PRINT_TFP('Analysed surface MOCON...','TFP_ASMC',TFP_ASMC)
+  CALL PRINT_TFP('Surface MOCON for VARPACK','TFP_VSMC',TFP_VSMC)
   CALL PRINT_TFP('Forecasted surface MOCON.','TFP_SMC' ,TFP_SMC )
   CALL PRINT_TFP('QNH pressure.............','TFP_QNH' ,TFP_QNH )
   CALL PRINT_TFP('MSL NH pressure..........','TFP_MSLNH' ,TFP_MSLNH )

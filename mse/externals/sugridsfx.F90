@@ -57,7 +57,7 @@ TYPE (SURFEX_FIELD_BUF_CACHE), INTENT (INOUT) :: YDSC
 TYPE (GEOMETRY),               INTENT (IN)    :: YDGEOMETRY
 TYPE (TRIP),                   INTENT (IN)    :: YDRIP
 TYPE (TELBC0B),                INTENT (IN)    :: YDELBC0B
-TYPE (TMSE),                   INTENT (INOUT) :: YDMSE
+TYPE (TMSE),                   INTENT (IN)    :: YDMSE
 CHARACTER (LEN=*), OPTIONAL,   INTENT (IN)    :: CDONLY (:)
 INTEGER,OPTIONAL               :: KFILE          ! To override normal history sfx unit with EKF perturbations
 

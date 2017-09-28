@@ -1,5 +1,5 @@
-SUBROUTINE IO_SERV_MAP_SEND_PART1(YDIOS,YDGEOMETRY,YDRIP,YDFLDSC,KTAG,&
-                          & YDIOSMPP,KDOM_TYPE,PIOPROC1,PIOPROC2)
+SUBROUTINE IO_SERV_MAP_SEND_PART1(YDIOS,KSIZEL,KSIZEG,YDFLDSC,KTAG,&
+                          & YDIOSMPP,KDOM_TYPE,PIOPROC1,PIOPROC2,PTSTEP)
 
 !**** *IO_SERV_MAP_SEND_PART1*  - Prepare field distributions on IO tasks
 
@@ -16,8 +16,6 @@ SUBROUTINE IO_SERV_MAP_SEND_PART1(YDIOS,YDGEOMETRY,YDRIP,YDFLDSC,KTAG,&
 !      P. Marguinaud : 10-10-2014 : Use IO_SERV_DIST_FLDDESC
 ! -------------------------------------------------------------------------------
 
-USE YOMRIP       , ONLY : TRIP
-USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1     , ONLY : JPIM, JPRB
 USE YOMHOOK      , ONLY : LHOOK, DR_HOOK
 
@@ -43,14 +41,15 @@ USE YOMLUN, ONLY : NULOUT
 IMPLICIT NONE
 
 TYPE (IO_SERV),               INTENT (INOUT)           :: YDIOS           ! IO server
-TYPE (GEOMETRY),              INTENT (IN)              :: YDGEOMETRY
-TYPE(TRIP),                   INTENT(INOUT)            :: YDRIP
+INTEGER (KIND=JPIM),          INTENT (IN)              :: KSIZEL          ! local size
+INTEGER (KIND=JPIM),          INTENT (IN)              :: KSIZEG          ! global size
 TYPE (IOFLDDESC),             INTENT (IN)              :: YDFLDSC (:)     ! Field descriptors
 INTEGER (KIND=JPIM),          INTENT (IN)              :: KTAG            ! Tag
 TYPE (IO_SERV_SEND_PLAN),     INTENT (INOUT)           :: YDIOSMPP        ! Distribution plan
 INTEGER (KIND=JPIM),          INTENT (IN),    OPTIONAL :: KDOM_TYPE       ! Domain type (model/fullpos)
 REAL (KIND=JPRB),             INTENT (IN),    OPTIONAL :: PIOPROC1        
 REAL (KIND=JPRB),             INTENT (IN),    OPTIONAL :: PIOPROC2        
+REAL (KIND=JPRB),             INTENT (IN),    OPTIONAL :: PTSTEP          ! time step
 
 #include "io_serv_alloc_buf.intfb.h"
 #include "io_serv_make_chunks.intfb.h"
@@ -97,7 +96,7 @@ ENDIF
 
 ! Init header 1
 
-CALL IO_SERV_HDR1_INIT(YDIOS,YDHDRS=YLHDR%YH1,YDRIP=YDRIP,PTDEC=YDIOS%ZTDEC)
+CALL IO_SERV_HDR1_INIT(YDIOS,YDHDRS=YLHDR%YH1,PTSTEP=PTSTEP,PTDEC=YDIOS%ZTDEC)
 
 IF (PRESENT (KDOM_TYPE)) THEN
   IDOM_TYPE = KDOM_TYPE
@@ -110,7 +109,7 @@ YLHDR%YH1%IDOM  = IDOM_TYPE
 
 ! Init header 2
 
-CALL IO_SERV_HDR2_INIT (YDIOS, YDGEOMETRY, YDFLDSC(1)%LSPEC,&
+CALL IO_SERV_HDR2_INIT (YDIOS, KSIZEL, KSIZEG, YDFLDSC(1)%LSPEC, &
                         & YLHDR%YH1%IDOM, YLHDR%YH2)
 
 YLHDR%YH2%IHASFLDSC = 1

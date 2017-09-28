@@ -1,4 +1,4 @@
-SUBROUTINE SUEHOX1(KDGSA,KDGEN,KFRSTLOFF,KLEN,PLAT,PLON,PDELX,&
+SUBROUTINE SUEHOX1(KSLWIDE,KDGSA,KDGEN,KFRSTLOFF,KLEN,PLAT,PLON,PDELX,&
                   &PDELY,KDLUN,KDLUX,KDGUN,KDGUX,KLA,KLO)
 
 !**** *SUEHOX1*  - Compute the coordinates of points of a column
@@ -14,18 +14,18 @@ SUBROUTINE SUEHOX1(KDGSA,KDGEN,KFRSTLOFF,KLEN,PLAT,PLON,PDELX,&
 !     ------------
 !     This routine is very similar to SUEHOW1; all arguments have 
 !     the same meaning as those of SUEHOW1, except that KLO holds 
-!     coordinates of a full column of length 2*YRFP%NSLWIDE of the
+!     coordinates of a full column of length 2*KSLWIDE of the
 !     halo.
 
+!         KSLWIDE  : width of halo part of interpolation buffer
 
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE EINT_MOD, ONLY : YRFP
-
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSLWIDE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGSA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGEN
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFRSTLOFF
@@ -39,7 +39,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KDLUX
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGUN
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGUX
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KLA(KLEN)
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KLO(KLEN,2*YRFP%NSLWIDE)
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KLO(KLEN,2*KSLWIDE)
 
 REAL(KIND=JPRB) :: ZYIN (KDGSA:KDGEN)
 

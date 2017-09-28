@@ -64,6 +64,34 @@ PUBLIC TFPFIELDS, ALLOC_FPFIELDS, DEALLOC_FPFIELDS, PRINT_FPFIELDS
 !     NFP3PV : useful dimension of RFP3PV
 !     NFP3S  : useful dimension of NRFP3S
 
+! NFIT*  : keys for spectral fit of post-processed fields
+!          =0 if no spectral fit on this post-processing surface
+!          =1 if spectral fit in the model geometry
+!          =2 if spectral fit in the target geometries
+! NFITP  : P levels
+! NFITT  : THETA levels
+! NFITV  : PV levels
+! NFITI  : T levels
+! NFITF  : Flight levels
+! NFITH  : height levels
+! NFITS  : eta levels
+
+! NFPISF*  : kind of generic spectral filter on post-processing levels
+!          =1 : no filter
+!          =2 : classic (gaussian filter)
+!          =3 : for stretched geometry (applied one the spectrum of homogenous resolution
+! NFPISFP  : P levels
+! NFPISFT  : THETA levels
+! NFPISFV  : PV levels
+! NFPISFI  : T levels
+! NFPISFF  : Flight levels
+! NFPISFH  : height levels
+! NFPISFS  : eta levels
+! NFPISF2  : 2D fields
+
+! Because of obscure historical reasons at ECMWF we can't store spectral fields as level type surface
+! so some spectral fields (151 and 152) are arbitrarely stored at pressure level 1000mb
+!     LFPECMODELGRIB controls this exception.
 
 TYPE TFPFIELDS
 
@@ -113,6 +141,25 @@ INTEGER(KIND=JPIM) :: NFPXFU  = 0
 INTEGER(KIND=JPIM) :: NFPSAT  = 0
 INTEGER(KIND=JPIM) :: NSFXPRE_CNT = 0
 INTEGER(KIND=JPIM) :: NSFXPRE_OFF = 0
+
+INTEGER(KIND=JPIM) :: NFITP
+INTEGER(KIND=JPIM) :: NFITT
+INTEGER(KIND=JPIM) :: NFITV
+INTEGER(KIND=JPIM) :: NFITI
+INTEGER(KIND=JPIM) :: NFITF
+INTEGER(KIND=JPIM) :: NFITH
+INTEGER(KIND=JPIM) :: NFITS
+
+INTEGER(KIND=JPIM) :: NFPISFP
+INTEGER(KIND=JPIM) :: NFPISFT
+INTEGER(KIND=JPIM) :: NFPISFV
+INTEGER(KIND=JPIM) :: NFPISFI
+INTEGER(KIND=JPIM) :: NFPISFF
+INTEGER(KIND=JPIM) :: NFPISFH
+INTEGER(KIND=JPIM) :: NFPISFS
+INTEGER(KIND=JPIM) :: NFPISF2
+
+LOGICAL :: LFPECMODELGRIB
 
 END TYPE TFPFIELDS
 
@@ -230,6 +277,13 @@ WRITE(UNIT=KULOUT,FMT='('' NFP3DF = '',I2 ,'' NFP2DF = '',I2,'' NFPPHY = '',I2, 
 WRITE(UNIT=KULOUT,FMT='('' NFP3P = '',I2,'' NFP3H = '',I2,'' NFP3TH = '',I2, &
  & '' NFP3PV = '',I2,'' NFP3S = '',I3,'' NFP3I = '',I3,'' NFP3F = '',I3)') &
  & YD%NFP3P,YD%NFP3H,YD%NFP3TH,YD%NFP3PV,YD%NFP3S,YD%NFP3I,YD%NFP3F
+  WRITE(UNIT=KULOUT,FMT='('' NFITP = '',I2,'' NFITT = '',I2,'' NFITV = '',I2,&
+   & '' NFITI = '',I2,'' NFITH = '',I2,'' NFITS = '',I2,'' NFITF = '',I2)')&
+   & YD%NFITP, YD%NFITT, YD%NFITV,YD%NFITI, YD%NFITH, YD%NFITS, YD%NFITF
+  WRITE(UNIT=KULOUT,FMT='('' NFPISFP = '',I2,'' NFPISFT = '',I2,'' NFPISFV = '', &
+   & I2,'' NFPISFI = '',I2,'' NFPISFH = '',I2, '' NFPISFS = '',I2, '' NFPISFF = '',I2, &
+   & '' NFPISF2 = '',I2)') &
+   & YD%NFPISFP, YD%NFPISFT, YD%NFPISFV, YD%NFPISFI, YD%NFPISFH, YD%NFPISFS, YD%NFPISFF, YD%NFPISF2
 
 IF (YD%NFP3P > 0) THEN
   WRITE(UNIT=KULOUT,FMT='('' (JL RFP3P)'')')
@@ -321,6 +375,7 @@ ELSE
     WRITE(KULOUT,'('' THE FOLLOWING '',I6,'' PHY.SURFACE FIELDS'','' WILL BE WRITTEN OUT '')') YD%NFPPHY
     WRITE(KULOUT,'(20(1X,I6))') (YD%MFPPHY(J),J=1,YD%NFPPHY)
   ENDIF
+  WRITE(KULOUT,'('' LFPECMODELGRIB = '',L2)') YD%LFPECMODELGRIB 
 
 ENDIF
 

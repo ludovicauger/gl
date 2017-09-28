@@ -57,7 +57,7 @@ USE YOMGMV             , ONLY : TGMV
 USE PARKIND1           , ONLY : JPIM, JPRB
 USE YOMHOOK            , ONLY : LHOOK, DR_HOOK
 USE YOMCT0             , ONLY : LELAM, LCANARI
-USE YOMMP0             , ONLY : NPROC
+USE YOMMP0             , ONLY : NPROC, LSLDEBUG
 USE QASSET             , ONLY : ESIG
 USE EINT_MOD           , ONLY : SL_STRUCT
 USE GOM_MOD            , ONLY : TYPE_GOM, GOM_MAKE_PRE_INTERP, GOM_FINISH_PRE_INTERP,&
@@ -109,6 +109,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "eslextpol.intfb.h"
 #include "slcomm.intfb.h"
 #include "slextpol.intfb.h"
+#include "check_sl_struct.intfb.h"
 
 !    -------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('COBSALL',0,ZHOOK_HANDLE)
@@ -186,8 +187,12 @@ ENDIF
 IF (.NOT.LELAM) THEN
   CALL SLEXTPOL(YDGEOMETRY%YRDIM,YDROB,YLPRE%ILEN_STORAGE,IDUMARR,1,&
     & YLPRE%RPAROB1,YLPRE%STORAGE)
+  IF( LSLDEBUG) CALL CHECK_SL_STRUCT(YDROB,'SLEXTPOL')
 ELSE
   CALL ESLEXTPOL(YDGEOMETRY,YDROB,YLPRE%ILEN_STORAGE,IDUMARR,1,YLPRE%STORAGE)
+  IF (LSLDEBUG) THEN
+    CALL ABOR1('COBSALL: call to CHECK_SL_STRUCT not ready for plane geometry')
+  ENDIF
 ENDIF
 
 ! Interpolation by timeslot

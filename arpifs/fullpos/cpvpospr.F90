@@ -1,4 +1,4 @@
-SUBROUTINE CPVPOSPR(CDCONF)
+SUBROUTINE CPVPOSPR(KFPCONF,YDFPFIELDS,CDCONF)
 
 !**** *CPVPOSPR*  - COMPUTE FIELD POINTERS FOR VERTICAL POST-PROCESSING
 
@@ -20,6 +20,10 @@ SUBROUTINE CPVPOSPR(CDCONF)
 !        EXPLICIT ARGUMENTS
 !        --------------------
 !           INPUT  :
+!           KFPCONF : configuration of the post-processing :
+!                     0 : vertical interpolation only (<CFPFMT='MODEL'>)
+!                     1 : gridpoint post-processing, possibly with spectral filters (<NFPOS=1>)
+!                     2 : gridpoint/spectral post-processing (spectral outputs possible) (<NFPOS=2>)
 !        CDCONF   : Configuration of work for vertical post-processing
 
 !        IMPLICIT ARGUMENTS
@@ -54,12 +58,14 @@ SUBROUTINE CPVPOSPR(CDCONF)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+USE TYPE_FPFIELDS      , ONLY : TFPFIELDS
 USE YOMVPOS  , ONLY : QFPTYPE ,NFPOSDYN ,NFPTRDYN
 USE YOMFPDIM , ONLY : NFPVECG ,NFPIVECG
-USE YOMCT0   , ONLY : NFPOS
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFPCONF
+TYPE (TFPFIELDS)  , INTENT(IN)    :: YDFPFIELDS
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM) :: IPTRGPX  ! last pointer for GAUX
 INTEGER(KIND=JPIM) :: IPTRGFP  ! last pointer for DYNFP
@@ -81,7 +87,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('CPVPOSPR',0,ZHOOK_HANDLE)
 
-CALL SUFPFIT(CDCONF,IFIT)
+CALL SUFPFIT(YDFPFIELDS,CDCONF,IFIT)
 IPTRGPX=1
 IPTRGFP=1
 IVOR=1
@@ -137,7 +143,7 @@ ELSE
 !         Scalar
         QFPTYPE%IGT1(IJ,1)=ISCA1
         ISCA1=ISCA1+INC
-        IF (NFPOS /=2 .OR. IFIT == 1) THEN
+        IF (KFPCONF == 1 .OR. IFIT == 1) THEN
           QFPTYPE%IGT1(IJ,0)=ISCA0
           ISCA0=ISCA0+ISPREAD
         ENDIF
@@ -148,7 +154,7 @@ ELSE
         IVOR=IVOR+INC
         QFPTYPE%IGT1(IJ,1)=IDIV
         IDIV=IDIV+INC
-        IF (NFPOS /=2 .OR. IFIT == 1) THEN
+        IF (KFPCONF == 1 .OR. IFIT == 1) THEN
 !         set U then V for inverse transforms
           QFPTYPE%IGT1(-QFPTYPE%ILED(IJ),0)=IUMOM
           IUMOM=IUMOM+ISPREAD
@@ -162,7 +168,7 @@ ELSE
         QFPTYPE%IGT1(IJ,2)=IDIV
         IDIV=IDIV+INC
 !         set as scalar in inverse transforms because only 1 field selected
-        IF (NFPOS /=2 .OR. IFIT == 1) THEN
+        IF (KFPCONF == 1 .OR. IFIT == 1) THEN
           QFPTYPE%IGT1(IJ,0)=ISCA0
           ISCA0=ISCA0+ISPREAD
         ENDIF

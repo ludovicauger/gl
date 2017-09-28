@@ -1,4 +1,4 @@
-SUBROUTINE IO_SERV_HDR1_INIT(YDIOS,YDHDRS,YDHDRA,YDRIP,PTIME,LDSDAT,PTDEC)
+SUBROUTINE IO_SERV_HDR1_INIT(YDIOS,YDHDRS,YDHDRA,PTSTEP,PTIME,LDSDAT,PTDEC)
 
 !**** *IO_SERV_HDR1_INIT*  - Init io_serv message headers (called by the model)
 
@@ -20,7 +20,6 @@ USE YOMHOOK       , ONLY : LHOOK, DR_HOOK
 USE YOMIO_SERV    , ONLY : IO_SERV
 USE YOMIO_SERV_HDR, ONLY : IO_SERV_HDR1
 USE YOMCT3        , ONLY : NSTEP
-USE YOMRIP        , ONLY : TRIP
 USE YOMMP0        , ONLY : MYPROC
 USE YOMCT0        , ONLY : LARPEGEF
 ! ------------------------------------------------------------------------------
@@ -30,7 +29,7 @@ IMPLICIT NONE
 TYPE (IO_SERV)     , INTENT (IN)    :: YDIOS
 TYPE (IO_SERV_HDR1), INTENT (INOUT),  OPTIONAL :: YDHDRS
 TYPE (IO_SERV_HDR1), INTENT (INOUT),  OPTIONAL :: YDHDRA (:)
-TYPE (TRIP)        , INTENT (IN)   ,  OPTIONAl :: YDRIP       ! used to get the timestep
+REAL (KIND=JPRB)   , INTENT (IN)   ,  OPTIONAl :: PTSTEP      ! timestep
 REAL (KIND=JPRB)   , INTENT (IN)   ,  OPTIONAL :: PTIME       ! Time increment relative to model time
 LOGICAL            , INTENT (IN)   ,  OPTIONAL :: LDSDAT
 REAL (KIND=JPRB)   , INTENT (IN)   ,  OPTIONAL :: PTDEC       ! Time increment relative to model time
@@ -58,7 +57,7 @@ ZTIME = 0._JPRB
 IF (PRESENT (PTIME)) ZTIME = PTIME
 
 ZTSTEP = 0._JPRB
-IF (PRESENT (YDRIP)) ZTSTEP = YDRIP%TSTEP
+IF (PRESENT (PTSTEP)) ZTSTEP = PTSTEP
 
 LLSDAT = .TRUE.
 IF (PRESENT (LDSDAT)) LLSDAT = LDSDAT
@@ -74,7 +73,7 @@ IF (LLSDAT) THEN
   
   YLHDRS%IDATEF = YDIOS%IDATEF
   
-  IF (.NOT. PRESENT(YDRIP)) CALL ABOR1('Trying to call IO_SERV_HDR1_INIT with the date but no timestep: inconsistent')
+  IF (.NOT. PRESENT(PTSTEP)) CALL ABOR1('Trying to call IO_SERV_HDR1_INIT with the date but no timestep: inconsistent')
   ZTIME = REAL (NSTEP, JPRB) * ZTSTEP + ZTIME - ZTDEC
 
   IF (ZTDEC /= 0._JPRB) THEN

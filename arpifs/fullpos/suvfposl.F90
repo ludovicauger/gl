@@ -1,4 +1,4 @@
-SUBROUTINE SUVFPOSL(KFPDOM,CDCONF)
+SUBROUTINE SUVFPOSL(KFPDOM,KFPCONF,CDCONF)
 
 !**** *SUVFPOSL*  - SETUP VERTICAL POST-PROCESSING / LAGGED PART
 
@@ -15,6 +15,10 @@ SUBROUTINE SUVFPOSL(KFPDOM,CDCONF)
 !        EXPLICIT ARGUMENTS
 !        ------------------
 !              KFPDOM  : number of subdomains
+!           KFPCONF : configuration of the post-processing :
+!                     0 : vertical interpolation only (<CFPFMT='MODEL'>)
+!                     1 : gridpoint post-processing, possibly with spectral filters (<NFPOS=1>)
+!                     2 : gridpoint/spectral post-processing (spectral outputs possible) (<NFPOS=2>)
 !              CDCONF  : Configuration of IOs
 !                        if present then allocate and compute ; else deallocate.
 
@@ -51,7 +55,6 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NFPOS
 USE YOMFPC   , ONLY : LTRACEFP ,LALLOFP
 USE YOMFPDIM , ONLY : NFPAUXB  ,NFPSPB   ,NFPDYNB
 USE YOMVPOS  , ONLY : QFPTYPE  ,XFPLEV   ,NFPOSDYN ,NFPTRDYN
@@ -63,6 +66,7 @@ USE YOMAFN   , ONLY : TFP_DYNDS
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM), INTENT(IN) :: KFPDOM
+INTEGER(KIND=JPIM), INTENT(IN),OPTIONAL :: KFPCONF
 CHARACTER(LEN=1),INTENT(IN),OPTIONAL :: CDCONF
 
 LOGICAL :: LLIOSPEC, LLSURF
@@ -79,7 +83,7 @@ IF (PRESENT(CDCONF)) THEN
 !*       1. SETUP
 !           -----
 
-  LLIOSPEC=(NFPOS==2) ! says the output data is spectral
+  LLIOSPEC=(KFPCONF /= 1) ! says the output data is spectral
 
   IF (LLIOSPEC) THEN
 !   Spectral outputs :

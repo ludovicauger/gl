@@ -1,4 +1,4 @@
-SUBROUTINE PPLETA(YDVAB,KPROMA,KST,KND,KLEV,KOPLEV,PXLEV,PS,PRESF,PRESHB,PRESHT,PVAH,PVBH)  
+SUBROUTINE PPLETA(YDVAB,KPROMA,KST,KND,KOPLEV,PXLEV,PS,PRESF,PRESHB,PRESHT)  
 
 !**** *PPLETA*  - FULL-POS upper air pressure post-processing from eta system
 
@@ -17,7 +17,6 @@ SUBROUTINE PPLETA(YDVAB,KPROMA,KST,KND,KLEV,KOPLEV,PXLEV,PS,PRESF,PRESHB,PRESHT,
 !        KPROMA  : horizontal dimension
 !        KST     : start of work
 !        KND     : depth of work
-!        KLEV    : total number of levels in eta system     
 !        KOPLEV  : numer of levels among all eta system
 !        PXLEV   : indexes of output levels (as a real array)
 !        PS      : output surface pressure
@@ -25,9 +24,6 @@ SUBROUTINE PPLETA(YDVAB,KPROMA,KST,KND,KLEV,KOPLEV,PXLEV,PS,PRESF,PRESHB,PRESHT,
 !        PRESF   : full level pressures
 !        PRESHB  : true half level pressures (on bottom full levels) 
 !        PRESHT  : pseudo - half level pressures (on top full levels) 
-!        * OPTIONAL INPUT:
-!        PVAH    : function *A*                       
-!        PVBH    : function *B*                       
 
 !        IMPLICIT ARGUMENTS
 !        ------------------
@@ -54,18 +50,16 @@ SUBROUTINE PPLETA(YDVAB,KPROMA,KST,KND,KLEV,KOPLEV,PXLEV,PS,PRESF,PRESHB,PRESHT,
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
-USE YOMVERT  , ONLY : TVAB, VP00
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCVER  , ONLY : LVERTFE
 
+USE YOMVERT  , ONLY : TVAB
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 TYPE(TVAB)        ,INTENT(IN)    :: YDVAB
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KOPLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KND 
@@ -74,15 +68,10 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PS(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRESF(KPROMA,KOPLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRESHB(KPROMA,KOPLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRESHT(KPROMA,KOPLEV) 
-!! the two following ones must be later replaced by:
-!! TYPE(TVAB),OPTIONAL,INTENT(IN)      :: YDVAB
-REAL(KIND=JPRB),OPTIONAL,INTENT(IN)    :: PVAH(0:KLEV) 
-REAL(KIND=JPRB),OPTIONAL,INTENT(IN)    :: PVBH(0:KLEV) 
 
 !     ------------------------------------------------------------------
 
-TYPE(TVAB)      :: YLVAB
-REAL(KIND=JPRB) :: ZPRESF(KPROMA,KLEV),ZPRESH(KPROMA,0:KLEV)
+REAL(KIND=JPRB) :: ZPRESF(KPROMA,UBOUND(YDVAB%VBH,DIM=1)),ZPRESH(KPROMA,0:UBOUND(YDVAB%VBH,DIM=1))
 
 INTEGER(KIND=JPIM) :: JL
 INTEGER(KIND=JPIM) :: IPTRLEV(KOPLEV) ! IPTRLEV : absolute indexes of levels
@@ -101,45 +90,9 @@ IF (LHOOK) CALL DR_HOOK('PPLETA',0,ZHOOK_HANDLE)
 
 !        1.1   PRESSURES OF OUTPUT ETA SYSTEM
 
-ZPRESH(KST:KND,KLEV)=PS(KST:KND)
+ZPRESH(KST:KND,UBOUND(YDVAB%VBH,DIM=1))=PS(KST:KND)
 
-IF (PRESENT(PVAH).AND.PRESENT(PVBH)) THEN
-  ! allocation of YLVAB (cf. SUALLO code for YRVAB):
-  ! future CALL ALLOCATE_TVAB(YLVAB) to be encapsulated in YOMGEM
-  ALLOCATE(YLVAB%VAH(0:KLEV))
-  ALLOCATE(YLVAB%VBH(0:KLEV))
-  ALLOCATE(YLVAB%VALH(0:KLEV))
-  ALLOCATE(YLVAB%VC(KLEV))
-  ALLOCATE(YLVAB%VDELA(KLEV))
-  ALLOCATE(YLVAB%VDELB(KLEV))
-  IF (LVERTFE) ALLOCATE(YLVAB%VAF(0:KLEV))
-  IF (LVERTFE) ALLOCATE(YLVAB%VBF(0:KLEV))
-
-  ! fill YLVAB (cf. SUVERT code for YRVAB):
-  !! VP00 and TOPPRES have been moved out of derived type; they should be general parameters
-  !!YLVAB%VP00=VP00      
-  !!YLVAB%TOPPRES=TOPPRES  
-  DO JL=0,KLEV
-    YLVAB%VAH(JL)=PVAH(JL)
-    YLVAB%VBH(JL)=PVBH(JL)
-    !!YLVAB%VALH(JL)=YLVAB%VAH(JL)/YLVAB%VP00
-    YLVAB%VALH(JL)=YLVAB%VAH(JL)/VP00
-  ENDDO
-  DO JL=1,KLEV
-    YLVAB%VC(JL)=YLVAB%VAH(JL)*YLVAB%VBH(JL-1)-YLVAB%VAH(JL-1)*YLVAB%VBH(JL)
-    YLVAB%VDELA(JL)=YLVAB%VAH(JL)-YLVAB%VAH(JL-1)
-    YLVAB%VDELB(JL)=YLVAB%VBH(JL)-YLVAB%VBH(JL-1)
-  ENDDO
-  IF (LVERTFE) THEN
-    DO JL=1,KLEV
-      YLVAB%VAF(JL)=0.5_JPRB*(YLVAB%VAH(JL)+YLVAB%VAH(JL-1))
-      YLVAB%VBF(JL)=0.5_JPRB*(YLVAB%VBH(JL)+YLVAB%VBH(JL-1))
-    ENDDO
-  ENDIF
-  CALL GPHPRE(KPROMA,KLEV,KST,KND,YLVAB,ZPRESH,PRESF=ZPRESF)
-ELSE
-  CALL GPHPRE(KPROMA,KLEV,KST,KND,YDVAB,ZPRESH,PRESF=ZPRESF)
-ENDIF
+CALL GPHPRE(KPROMA,UBOUND(YDVAB%VBH,DIM=1),KST,KND,YDVAB,ZPRESH,PRESF=ZPRESF)
 
 !        1.2   SELECT EFFECTIVE OUTPUT UPPER AIR PRESSURES
 

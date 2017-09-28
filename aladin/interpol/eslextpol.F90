@@ -91,7 +91,7 @@ USE MPL_MODULE, ONLY : MPL_RECV, MPL_SEND, MPL_WAIT, JP_NON_BLOCKING_STANDARD
 IMPLICIT NONE
 
 TYPE(GEOMETRY) ,   INTENT(IN)   :: YDGEOMETRY
-TYPE(SL_STRUCT),   INTENT(INOUT) :: YDSL
+TYPE(SL_STRUCT),   INTENT(IN)   :: YDSL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDSLB 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFIXFLD(2) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTYP
@@ -111,7 +111,6 @@ INTEGER(KIND=JPIM) :: IGPLOC1, IGPLOC2, IGPCOM1, IGPCOM2
 !     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
-#include "check_sl_struct.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -123,9 +122,6 @@ ASSOCIATE(NSTENCILWIDE=>YDGEOMETRY%YRDIM%NSTENCILWIDE )
 IF (NSTENCILWIDE==3) THEN
   ! Code is valid for NSTENCILWIDE=2 only for the time being.
   CALL ABOR1(' ESLEXTPOL: NSTENCILWIDE=3 not yet implemented ')
-ENDIF
-IF (LSLDEBUG) THEN
-  CALL ABOR1(' ESLEXTPOL: call to CHECK_SL_STRUCT not ready for plane geometry')
 ENDIF
 
 IF (YDSL%CVER=='FP') THEN
@@ -613,8 +609,9 @@ ELSEIF (KTYP == 3) THEN
 
 ENDIF
 
-!????? ky: is this call valid for plane geometry too ?????
-IF( LSLDEBUG) CALL CHECK_SL_STRUCT(YDSL,'ESLEXTPOL')
+IF (LSLDEBUG) THEN
+  CALL ABOR1(' ESLEXTPOL: call to CHECK_SL_STRUCT not ready for plane geometry')
+ENDIF
 
 !     ------------------------------------------------------------------
 

@@ -14,14 +14,13 @@ SUBROUTINE GRIB_CODE_MESSAGE(PTSTEP,KGRIB_HANDLE,KGRIBCD,KLEV,CDREPR,CDLTYPE,&
 !--------------------------------------------------------------------------
 
 USE PARKIND1          , ONLY : JPIM, JPRB
-USE YOMCT0            , ONLY : CTYPE, NSTEPINI, LECFPOS, NCONF, LECMWF
+USE YOMCT0            , ONLY : CTYPE, NSTEPINI, NCONF, LECMWF
 USE YOM_GRIB_CODES    , ONLY : NGRBBTMP
 USE YOMGRIB           , ONLY : JPNUMLPP, NSFLEVS,&
  &                             NSTEPLPP ,NLOCGRB  ,NSTREAM  ,&
  &                             NLEG     ,NREFERENCE,&
  &                             NWINOFF_4V
 USE YOMANEB           , ONLY : NANERADS
-USE YOMFPG            , ONLY : NFPMAX
 USE YOMCT3            , ONLY : NSTEP
 USE YOMVAR            , ONLY : NUPTRA, MUPTRA, LTWGRA, LTWINC, LTWBGV, LTWCGL, NFGFCLEN, LBGM
 USE YOMHOOK           , ONLY : LHOOK, DR_HOOK

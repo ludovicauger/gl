@@ -1,4 +1,4 @@
-SUBROUTINE HPOS_XFU(YDXFU,YDPHY,YDPHY1,KPROMA,KFLEVG,YDSURF,KEND,KC,PGM,PSP_RR,PSD_VX,PSD_VF,PSD_VV,PXFU,PFPBUF1)
+SUBROUTINE HPOS_XFU(LDFPOSHOR,YDXFU,YDPHY,YDPHY1,KPROMA,KFLEVG,YDSURF,KEND,KC,KFPCLI,PGM,PSP_RR,PSD_VX,PSD_VF,PSD_VV,PXFU,PFPBUF1)
 
 !**** *HPOS_XFU*  - HORIZONTAL POST-PROCESSING
 
@@ -14,10 +14,12 @@ SUBROUTINE HPOS_XFU(YDXFU,YDPHY,YDPHY1,KPROMA,KFLEVG,YDSURF,KEND,KC,PGM,PSP_RR,P
 !        EXPLICIT ARGUMENTS
 !        --------------------
 !         INPUT:
+!          LDFPOSHOR  : .true. if actual horizontal interpolations
 !          KPROMA     : horizontal dimension
 !          KFLEVG     : number of vertical levels
 !          KEND       : last  adress in post-processing buffers to read
 !          KC         : field code
+!          KFPCLI     : climatology usage
 !          PGM        : map factor
 !          PSP_RR     : surface prognostic quantities 
 !          PSD_VX     : auxilary climatological diagnostic fields
@@ -71,24 +73,24 @@ USE YOMAFN   , ONLY : GFP_PHYDS ,GFP_XXDIAGH, &
  &                    GFP_XCP  ,GFP_XLSS ,GFP_XLSG ,GFP_XLSH ,GFP_XCSF ,GFP_XCSG ,GFP_XCSH ,GFP_XSSR , &
  &                    GFP_XSTR ,GFP_XTTR ,GFP_X10FF,GFP_XCAPE,GFP_XMOCO,GFP_XCLPH,GFP_XTSR ,GFP_XUGST, &
  &                    GFP_XVGST,GFP_XX2HU,GFP_XN2HU,GFP_INCTX,GFP_INCTN,GFP_INCHX,GFP_INCHN
-USE YOMFPC   , ONLY : NFPCLI
 USE YOMRFPB  , ONLY : WSXI
 USE YOMCST   , ONLY : RPI
-USE YOMFPG   , ONLY : LFPOSHOR
 USE YOMPHY1  , ONLY : TPHY1
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(TPHY)        ,INTENT(INOUT) :: YDPHY
-TYPE(TPHY1)       ,INTENT(INOUT) :: YDPHY1
-TYPE(TXFU)        ,INTENT(INOUT) :: YDXFU
+LOGICAL           ,INTENT(IN)    :: LDFPOSHOR
+TYPE(TPHY)        ,INTENT(IN)    :: YDPHY
+TYPE(TPHY1)       ,INTENT(IN)    :: YDPHY1
+TYPE(TXFU)        ,INTENT(IN)    :: YDXFU
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEVG
 TYPE(TSURF)       ,INTENT(IN)    :: YDSURF
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KC
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFPCLI
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSP_RR(:,:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSD_VX(:,:)
@@ -126,7 +128,7 @@ IST=1
 
 !*       5.2 Fill buffer.
 
-IF (LFPOSHOR.OR.NFPCLI > 0) THEN
+IF (LDFPOSHOR.OR.KFPCLI > 0) THEN
   IANO=GFP_PHYDS(KC)%IANO
 ELSE
   ! No interpolation nor change of physiography <=> only buffers transfers
@@ -155,7 +157,7 @@ ELSEIF (KC == GFP_X2SH%ICOD.AND.MXQCLS > 0) THEN
 ELSEIF (KC == GFP_X2RH%ICOD.AND.MXRHCLS > 0) THEN
   IF (IANO == 0 .OR..NOT.YSP_RR%YW%LSET) THEN
     PFPBUF1(IST:KEND)=PXFU(IST:KEND,MXRHCLS)
-  ELSEIF(NFPCLI <= 2) THEN
+  ELSEIF(KFPCLI <= 2) THEN
     ! Interpolation of HU2m-HUs
     Z1SWSX=1.0_JPRB/WSXI
     PFPBUF1(IST:KEND)=PXFU(IST:KEND,MXRHCLS)&

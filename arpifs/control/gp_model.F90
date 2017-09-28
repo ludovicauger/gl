@@ -81,7 +81,7 @@ USE YOMCT0       , ONLY : LSLAG, NCONF, LR2D, LELAM, LSLPHY,&
  &                        LCANARI, LTWOTL, LSCREEN, LIFSTRAJ, LIFSMIN, LECMWF,&
  &                        NOPT_MEMORY
 USE YOMDYNA      , ONLY : LPC_FULL
-USE YOMMP0       , ONLY : NPROC
+USE YOMMP0       , ONLY : NPROC, LSLDEBUG
 USE YOMCT3       , ONLY : NSTEP
 USE YOMSMOS      , ONLY : LESMOS_ACTIVE, LESMOS_SEKF, NPOL_MAX, NANG_MAX
 USE YOMSEKF      , ONLY : LUSE_SMOS
@@ -176,6 +176,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "raddrv.intfb.h"
 #include "slcomm.intfb.h"
 #include "slextpol.intfb.h"
+#include "check_sl_struct.intfb.h"
 #include "chem_noxadv.intfb.h"
 #include "gpstress.intfb.h"
 #include "cuconvca.intfb.h"
@@ -675,6 +676,7 @@ ELSE
       CALL SLCOMM(YDSL,IDUMARR,NFLDSLB1,LLINC,0,PSLBUF1)
     ENDIF
     CALL SLEXTPOL(YDDIM,YDSL,NFLDSLB1,IDUMARR,1,RPARSL1,PSLBUF1)
+    IF( LSLDEBUG) CALL CHECK_SL_STRUCT(YDSL,'SLEXTPOL')
   ENDIF
   DO JKGLO=1,NGPTOT,NPROMA
     ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)

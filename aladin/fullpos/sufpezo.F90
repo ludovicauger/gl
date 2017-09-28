@@ -1,8 +1,8 @@
-SUBROUTINE SUFPEZO(YDEGEO,KLUX,KGUX,KLON,KLAT,PLONC,PLATC,PLON0,PLAT0,PDELX,PDELY,PGELAM,PGELAT,PGM,PGNORX,PGNORY)
+SUBROUTINE SUFPEZO
 
 !**** *SUFPEZO*  - Setup of variables related to postprocessing on EZONE ;
-!                  * coordinates
-!                  * map factor & compass 
+!                  * number of mpi tasks used for computation of E zone
+!                  * a threshold to ensure the virtual E-zone to be inside the model C+I area
 
 !**   INTERFACE.
 !     ----------
@@ -10,22 +10,6 @@ SUBROUTINE SUFPEZO(YDEGEO,KLUX,KGUX,KLON,KLAT,PLONC,PLATC,PLON0,PLAT0,PDELX,PDEL
 
 !        EXPLICIT ARGUMENTS
 !        ------------------
-!        KLUX : number of longitude in C+I
-!        KGUX : number of latitude in C+I
-!        KLON : number of longitude in C+I+E
-!        KLAT : number of latitude in C+I+E
-!        PLONC: longitude of the center of target domain (rad)
-!        PLATC: latitude of the center of target domain (rad)
-!        PLON0: longitude of the reference of target domain
-!        PLAT0: latitude of the reference of target domain
-!        PDELX: mesh size along x
-!        PDELY: mesh size along y
-!        PGELAM : longitude
-!        PGELAT : latitude
-!        PGM  : map factor
-!        PGNORX,
-!        PGNORY: compass
-!        Arrays are dimensionned for C+I+E
 
 !        IMPLICIT ARGUMENTS
 !        --------------------
@@ -65,49 +49,18 @@ SUBROUTINE SUFPEZO(YDEGEO,KLUX,KGUX,KLON,KLAT,PLONC,PLATC,PLON0,PLAT0,PDELX,PDEL
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : LELAM
 USE YOMMP0   , ONLY : NPROC
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMCST   , ONLY : RPI      ,RA
-USE YEMGEO   , ONLY : TEGEO
-USE YOMFPC   , ONLY : NFPBOYD
-USE YOMFPG   , ONLY : LFPEZO
 USE YOMFPEZO , ONLY : NSTREFP  ,RCO_EZO
-
-!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(TEGEO),        INTENT(IN)    :: YDEGEO
-INTEGER(KIND=JPIM), INTENT(IN)    :: KLUX
-INTEGER(KIND=JPIM), INTENT(IN)    :: KGUX
-INTEGER(KIND=JPIM), INTENT(IN)    :: KLON
-INTEGER(KIND=JPIM), INTENT(IN)    :: KLAT
-REAL(KIND=JPRB),    INTENT(IN)    :: PLONC
-REAL(KIND=JPRB),    INTENT(IN)    :: PLATC
-REAL(KIND=JPRB),    INTENT(IN)    :: PLON0
-REAL(KIND=JPRB),    INTENT(IN)    :: PLAT0
-REAL(KIND=JPRB),    INTENT(IN)    :: PDELX
-REAL(KIND=JPRB),    INTENT(IN)    :: PDELY
-REAL(KIND=JPRB),    INTENT(INOUT) :: PGELAM(:) 
-REAL(KIND=JPRB),    INTENT(INOUT) :: PGELAT(:) 
-REAL(KIND=JPRB),    INTENT(INOUT) :: PGM(:) 
-REAL(KIND=JPRB),    INTENT(INOUT) :: PGNORX(:) 
-REAL(KIND=JPRB),    INTENT(INOUT) :: PGNORY(:) 
-
-!     ------------------------------------------------------------------
-
-INTEGER(KIND=JPIM) :: IGP,IND, ISTART, JLAT, JLON
-
-REAL(KIND=JPRB) :: ZLONE, ZLATE, Z180SPI
+INTEGER(KIND=JPIM) :: ISTAT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "fpbipere.h"
-
-#include "abor1.intfb.h"
-#include "posnam.intfb.h"
+#include "posname.intfb.h"
 
 #include "nemfpezo.nam.h"
 
@@ -115,84 +68,30 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('SUFPEZO',0,ZHOOK_HANDLE)
 
-ASSOCIATE( &
- & ELON1=>YDEGEO%ELON1, ELON2=>YDEGEO%ELON2, ELAT1=>YDEGEO%ELAT1, &
- & ELAT2=>YDEGEO%ELAT2, EDELX=>YDEGEO%EDELX, EDELY=>YDEGEO%EDELY, &
- & ELONC=>YDEGEO%ELONC, ELATC=>YDEGEO%ELATC )
-
 !     1. READ NAMELIST
 !        -------------
 
 !*    Set defaults
 
-NSTREFP=1
+NSTREFP=0
 RCO_EZO=80.0_JPRB
 
 !*    Read namelist
 
-! Useless if there is no extension zone to compute
-IF (LFPEZO) THEN
-  CALL POSNAM(NULNAM,'NEMFPEZO')
+CALL POSNAME(NULNAM,'NEMFPEZO',ISTAT)
+
+IF (ISTAT == 0) THEN
   READ(NULNAM,NEMFPEZO)
 ENDIF
 
 !*    Controls
 
+IF (NSTREFP <= 0) NSTREFP=NPROC
 NSTREFP=MAX(1,MIN(NSTREFP,NPROC))
 
 WRITE(NULOUT,'('' MODULE YOMFPEZO : '')')
 WRITE(UNIT=NULOUT,FMT='('' NSTREFP = '',I5,'' RCO_EZO = '',E13.6)') NSTREFP, RCO_EZO
 
-!     2. COMPUTE E-ZONE
-!        --------------
-
-! Since the E-zone is included in the 'real data' flow, its initialization must
-! take place even if there is no extension zone to compute
-
-IGP=KLON*KLAT
-IF (IGP /= SIZE(PGM,1)) CALL ABOR1('SUFPEZO : INTERNAL ERROR IGP/SIZE(PGM)')
-IF (IGP /= SIZE(PGNORX,1)) CALL ABOR1('SUFPEZO : INTERNAL ERROR IGP/SIZE(PGNORX)')
-IF (IGP /= SIZE(PGNORY,1)) CALL ABOR1('SUFPEZO : INTERNAL ERROR IGP/SIZE(PGNORY)')
-IF (IGP /= SIZE(PGELAM,1)) CALL ABOR1('SUFPEZO : INTERNAL ERROR IGP/SIZE(PGELAM)')
-IF (IGP /= SIZE(PGELAT,1)) CALL ABOR1('SUFPEZO : INTERNAL ERROR IGP/SIZE(PGELAT)')
-
-IF (NFPBOYD == 0) THEN
-! Fill the extension zone with appropriate values
-! if the "Boyd window" is empty (<= ifp == nfprgpg)
-! Set the coordinates to be as far as possible from the target C+I domain
-  Z180SPI = 180.0_JPRB/RPI
-  IF (LELAM) THEN
-    IF (PLATC > ELATC) THEN
-      ZLATE=ELAT1+RCO_EZO*EDELY/RA
-    ELSE
-      ZLATE=ELAT2-RCO_EZO*EDELY/RA
-    ENDIF
-    IF (PLONC > ELONC) THEN
-      ZLONE=ELON1+RCO_EZO*EDELX/RA
-    ELSE
-      ZLONE=ELON2-RCO_EZO*EDELX/RA
-    ENDIF
-  ELSE
-    ZLONE=MOD(PLONC+RPI,2._JPRB*RPI)
-    ZLATE=-PLATC
-  ENDIF
-  WRITE(NULOUT,*) ' LOCATION OF E-ZONE IN DEGREES : LONGITUDE = ', &
-   & ZLONE*Z180SPI,'LATITUDE = ',ZLATE*Z180SPI
-  CALL FPBIPERE(KLUX,KGUX,KLON,KLAT,1,IGP,PGM,0,LDZON=.TRUE.)
-  DO JLAT=1,KLAT
-    ISTART=1+KLUX*MIN(1,KGUX/JLAT)
-    DO JLON=ISTART,KLON
-      IND=(JLAT-1)*KLON + JLON
-      PGELAM(IND)=ZLONE
-      PGELAT(IND)=ZLATE 
-      PGNORX(IND)=0._JPRB
-      PGNORY(IND)=1._JPRB
-    ENDDO
-  ENDDO
-ENDIF
-
-
-END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUFPEZO',1,ZHOOK_HANDLE)
 
 END SUBROUTINE SUFPEZO
