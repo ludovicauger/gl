@@ -16,9 +16,9 @@ SUBROUTINE SUJBVARENS(YDGEOMETRY,YDMODEL,YDSP)
 !   --------------------   
 !      YDGEOMETRY : geometry type  
 ! 
-!   Author:
+!   Author(s):
 !   -------
-!      Laure Raynaud
+!      L. Raynaud, B. Ménétrier, Y. Michel
 ! 
 !   Modifications:
 !   --------------
@@ -30,6 +30,8 @@ SUBROUTINE SUJBVARENS(YDGEOMETRY,YDMODEL,YDSP)
 !      Modified   15-04-17 B. Ménétrier and Y. Michel
 !                - Split into subroutines, add LCT calculation and filtering
 !                 15-07-03 Y. Michel - test for >0 of variances and tensors
+!                 16-04-21 Y. Michel - change for variables in LAM
+!                 17-03-20 Y. Michel - filtering with gridpoint recursive filters
 !-----------------------------------------------------------------------
 USE TYPE_MODEL         , ONLY : MODEL
 USE PARKIND1           , ONLY : JPIM, JPRB
@@ -38,9 +40,11 @@ USE YOMLUN             , ONLY : NULOUT
 USE YOMVAR             , ONLY : LWRISIGB, LDIAG_LCT
 USE YOMJG              , ONLY : JB_STRUCT
 USE YOMCT0             , ONLY : LELAM
-USE YOM_GRIB_CODES     , ONLY : NGRBVO, NGRBQ, NGRBUCDV, NGRBUCTP, NGRBUCLN
+USE YOM_GRIB_CODES,  ONLY : NGRBVO,NGRBD,NGRBT,NGRBQ,NGRBUCDV,NGRBUCTP,&
+     & NGRBU,NGRBV,NGRBUCLN,NGRBLNSP,NGRBR
 USE GEOMETRY_MOD       , ONLY : GEOMETRY
 USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_FIELD
+USE YOM_PLL_RECF, ONLY : MPI2D
 !-----------------------------------------------------------------------
 IMPLICIT NONE
 !-----------------------------------------------------------------------
@@ -82,25 +86,37 @@ LOGICAL :: LLNORMALIZE
 #include "ewritestd.intfb.h"
 #include "test_sdp_variances.intfb.h"
 #include "test_sdp_lct.intfb.h"
+#include "esetup_pll_recf.intfb.h"
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUJBVARENS',0,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------
 ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, &
  & YDML_GCONF=>YDMODEL%YRML_GCONF, YDDYN=>YDMODEL%YRML_DYN%YRDYN, YDEPHLI=>YDMODEL%YRML_PHY_SLIN%YREPHLI)
 ASSOCIATE(NPROMA=>YDDIM%NPROMA, NFLEVL=>YDDIMV%NFLEVL, &
  & NFLEVG=>YDDIMV%NFLEVG, NSPEC2=>YDDIM%NSPEC2, NGPTOT=>YDGEM%NGPTOT)
 !-----------------------------------------------------------------------
 !* Setup which variable we work with
-I3D=4!+2+2 ! control variables (vor/unbal_div/unbal_T/q) + total variables (div/T) +  wind (U/V)
-I2D=1!+1 ! control variable (unbal_lnsp) + total variable (lnsp)
+I3D=4
+I2D=1
 
 !* GRIB indices
 ALLOCATE(IGRB3(I3D))
 ALLOCATE(IGRB2(I2D))
-IGRB3(1)=NGRBVO
-IGRB3(2)=NGRBUCDV
-IGRB3(3)=NGRBUCTP
-IGRB3(4)=NGRBQ
-IGRB2(1)=NGRBUCLN
+!* Full variables/wind in LELAM
+IF (LELAM) THEN
+   IGRB3(1)=NGRBU
+   IGRB3(2)=NGRBV
+   IGRB3(3)=NGRBT
+   IGRB3(4)=NGRBQ
+!!$   IGRB3(5)=NGRBR
+   IGRB2(1)=NGRBLNSP
+ELSE
+   IGRB3(1)=NGRBVO
+   IGRB3(2)=NGRBUCDV
+   IGRB3(3)=NGRBUCTP
+   IGRB3(4)=NGRBQ
+   IGRB2(1)=NGRBUCLN
+ENDIF
 
 !* Allocation
 IGPBLKS=(NGPTOT-1)/NPROMA+1
@@ -121,12 +137,15 @@ CALL VARCALC(YDGEOMETRY,YDMODEL,YDSP,I3D,I2D,ZSP3MEAN,ZGP3MEAN,ZGP2MEAN,ZGP3VAR,
 CALL TEST_SDP_VARIANCES(YDGEOMETRY,I3D,I2D,IGRB3,IGRB2,ZGP3VAR,ZGP2VAR)
 
 !* Filter variance
+IF (LELAM .AND. JB_STRUCT%CONFIG%LGP_FLTBGCALC) CALL ESETUP_PLL_RECF(YDGEOMETRY,MPI2D,1)
 ZGP3VARFLT=ZGP3VAR
 ZGP2VARFLT=ZGP2VAR
 IF (JB_STRUCT%CONFIG%LFLTBGVARENS) THEN
-   !* Diagnose filter
-   WRITE (NULOUT,*) 'Diagnose filter'
-   CALL DIAG_FILTER(YDGEOMETRY,YDML_GCONF%YRRIP,2,1,IGRB3(1:2),IGRB2(1:1))
+   IF (.FALSE.) THEN
+      !* Diagnose filter, activate by hand
+      WRITE (NULOUT,*) 'Diagnose filter'
+      CALL DIAG_FILTER(YDGEOMETRY,YDML_GCONF%YRRIP,2,1,IGRB3(1:2),IGRB2(1:1))
+   ENDIF
    !* Filter variance
    WRITE (NULOUT,*) 'Filter variance'
    CALL VARFLT(YDGEOMETRY,I3D,I2D,IGRB3,IGRB2,ZGP3VARFLT,ZGP2VARFLT,ZGP3M4,ZGP2M4)

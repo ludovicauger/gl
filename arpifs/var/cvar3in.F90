@@ -60,8 +60,9 @@ TYPE(FIELDS)           ,INTENT(IN)    :: YD_TRAJ
 TYPE(TYPE_JB_STRUCT)   ,INTENT(IN)    :: YD_JB_STRUCT
 !     ------------------------------------------------------------------
 TYPE(SPECTRAL_FIELD) :: YLUNBAL
-REAL(KIND=JPRB) :: ZZP(YDGEOMETRY%YRDIMV%NFLSUR,YDGEOMETRY%YRDIM%NSPEC2), ZDIV(YDGEOMETRY%YRDIMV%NFLEVL,YDGEOMETRY%YRDIM%NSPEC2),&
- &  ZSPT(YDGEOMETRY%YRDIMV%NFLEVL,YDGEOMETRY%YRDIM%NSPEC2)
+REAL(KIND=JPRB) :: ZZP(YDGEOMETRY%YRDIMV%NFLSUR,YDGEOMETRY%YRDIM%NSPEC2), &
+     & ZDIV(YDGEOMETRY%YRDIMV%NFLEVL,YDGEOMETRY%YRDIM%NSPEC2),&
+     &  ZSPT(YDGEOMETRY%YRDIMV%NFLEVL,YDGEOMETRY%YRDIM%NSPEC2)
 REAL(KIND=JPRB), ALLOCATABLE :: ZGPT(:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZGP7(:,:,:)
 REAL(KIND=JPRB) :: ZB,ZU
@@ -79,6 +80,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "balstat.intfb.h"
 #include "balvert.intfb.h"
 #include "sqrtbin.intfb.h"
+#include "ecvargptl.intfb.h"
 #include "ebalbeta.intfb.h"
 #include "ebalstat.intfb.h"
 #include "ebalvert.intfb.h"
@@ -283,8 +285,12 @@ ENDIF
 
   IF (ALLOCATED(ZGPT))   DEALLOCATE(ZGPT)
 ENDIF
-
 !     ------------------------------------------------------------------
+IF (LELAM .AND. .NOT. YD_JB_STRUCT%CONFIG%LSPFCE) THEN
+   CALL ECVARGPTL(YDGEOMETRY,YDSPEC,YD_JB_STRUCT)
+ENDIF
+!     ------------------------------------------------------------------
+
 
 END ASSOCIATE
 END ASSOCIATE

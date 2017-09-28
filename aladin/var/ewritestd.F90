@@ -31,17 +31,19 @@ SUBROUTINE EWRITESTD(YDGEOMETRY,K3D,K2D,KGRB3,KGRB2,PGP3,PGP2,CDFILE)
 !   Modifications.
 !   --------------
 !      21th April 2016: Y. Michel. Debug vertical levels
+!       6th Sept. 2016: Y. Michel. Debug horizontal geometry
 !-----------------------------------------------------------------------
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCST,ONLY : RPI
-USE YOMMP0,   ONLY : MYPROC, NPROC
-USE YOMLUN,   ONLY : NULOUT   
-USE YOMARG,ONLY : UVALH,UVBH
-USE YOMRIP0,ONLY : NINDAT,NSSSSS
+USE YOMCST   , ONLY : RPI
+USE YOMMP0   , ONLY : MYPROC, NPROC
+USE YOMLUN   , ONLY : NULOUT   
+USE YOMARG   , ONLY : UVALH,UVBH
+USE YOMRIP0  , ONLY : NINDAT,NSSSSS
 USE DIWRGRID_MOD, ONLY : DIWRGRID_SEND, DIWRGRID_RECV
-USE MPL_MODULE, ONLY: MPL_BARRIER
-USE GRIB_API, ONLY : GRIB_OPEN_FILE,GRIB_NEW_FROM_SAMPLES,GRIB_SET,GRIB_WRITE,GRIB_RELEASE,GRIB_CLOSE_FILE
+USE MPL_MODULE  , ONLY: MPL_BARRIER
+USE GRIB_API, ONLY : GRIB_OPEN_FILE,GRIB_NEW_FROM_SAMPLES,GRIB_SET,&
+     & GRIB_WRITE,GRIB_RELEASE,GRIB_CLOSE_FILE
 USE GEOMETRY_MOD, ONLY : GEOMETRY
 !-----------------------------------------------------------------------
 IMPLICIT NONE
@@ -60,12 +62,11 @@ INTEGER(KIND=JPIM) :: IVAR,ILEV,ITAG
 INTEGER(KIND=JPIM) :: JKGLO,IBL
 INTEGER(KIND=JPIM) :: ILUN,IRET,IGRB,ICEND
 REAL(KIND=JPRB) :: ZLON0,ZLON1
-REAL(KIND=JPRB) :: ZSEC2(512)
 REAL(KIND=JPRB),ALLOCATABLE :: ZGP(:),ZGPTOT(:),ZPV(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('EWRITESTD',0,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------
 ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, &
 & YDEGEO=>YDGEOMETRY%YREGEO)
 ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG, &
@@ -76,15 +77,12 @@ ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG, &
  & NDGLG=>YDDIM%NDGLG, NDLON=>YDDIM%NDLON, &
  & NGPTOTG=>YDGEM%NGPTOTG)
 !-----------------------------------------------------------------------
-
 !* Allocation
 ALLOCATE(ZGP(NGPTOT))
 ALLOCATE(ZGPTOT(NGPTOTG))
 ALLOCATE(ZPV(2*(YDDIMV%NFLEVG+1)))
-
-
+!-----------------------------------------------------------------------
 !* Open file
-WRITE(NULOUT,*) 'Open file'
 CALL GRIB_OPEN_FILE(ILUN,TRIM(CDFILE),'w',IRET)
 IGRB=0
 
@@ -95,8 +93,6 @@ CALL GRIB_SET(IGRB,'centre',98)
 CALL GRIB_SET(IGRB,'generatingProcessIdentifier',161)
 CALL GRIB_SET(IGRB,'gridDefinition',3)
 CALL GRIB_SET(IGRB,'section1Flags',128)
-
-WRITE(NULOUT,*) 'ENCODED DATE IS NINDAT=',NINDAT,' NSSSSS/3600=',NSSSSS/3600
 CALL GRIB_SET(IGRB,'dataDate',NINDAT)
 CALL GRIB_SET(IGRB,'dataTime',NSSSSS/3600)
 CALL GRIB_SET(IGRB,'stepType','instant')
@@ -122,12 +118,14 @@ CALL GRIB_SET(IGRB,'longitudeOfFirstGridPointInDegrees',ZLON1*180./RPI)
 CALL GRIB_SET(IGRB,'resolutionAndComponentFlags',0)
 CALL GRIB_SET(IGRB,'Latin1InDegrees',ELAT0*180./RPI)
 CALL GRIB_SET(IGRB,'Latin2InDegrees',ELAT0*180./RPI)
-CALL GRIB_SET(IGRB,'orientationOfTheGridInDegrees',ZLON1*180./RPI)
+CALL GRIB_SET(IGRB,'orientationOfTheGridInDegrees',ZLON0*180./RPI)
 CALL GRIB_SET(IGRB,'latitudeOfSouthernPoleInDegrees',-90.)
 CALL GRIB_SET(IGRB,'longitudeOfSouthernPoleInDegrees',0.)
 CALL GRIB_SET(IGRB,'xDirectionGridLength',EDELX)
 CALL GRIB_SET(IGRB,'yDirectionGridLength',EDELY)
-CALL GRIB_SET(IGRB,'scanningMode',1)
+CALL GRIB_SET(IGRB,'scanningMode',0)
+CALL GRIB_SET(IGRB,'iScansNegatively',0)
+CALL GRIB_SET(IGRB,'jScansPositively',1)
 CALL GRIB_SET(IGRB,'earthIsOblate',0)
 CALL GRIB_SET(IGRB,'uvRelativeToGrid',0)
 
@@ -143,9 +141,10 @@ CALL GRIB_SET(IGRB,'pv',ZPV)
 
 ! Define field values
 CALL GRIB_SET(IGRB,'bitsPerValue',24)
-
+!-----------------------------------------------------------------------
 !* 3D Variables
-WRITE(NULOUT,*) '!* 3D Variables'
+!-----------------------------------------------------------------------
+WRITE(NULOUT,*) 'EWRITESTD: 3D Variables'
 ITAG=1
 DO IVAR=1,K3D
    !* GRIB parameter index
@@ -182,9 +181,10 @@ DO IVAR=1,K3D
       ENDIF
    ENDDO
 ENDDO
-
+!-----------------------------------------------------------------------
 !* 2D Variables
-WRITE(NULOUT,*) '!* 2D Variables'
+!-----------------------------------------------------------------------
+WRITE(NULOUT,*) 'EWRITESTD: 2D Variables'
 DO IVAR=1,K2D
    ITAG=ITAG+1
    !* GRIB parameter index
@@ -216,14 +216,19 @@ DO IVAR=1,K2D
       CALL GRIB_WRITE(IGRB,ILUN)
    ENDIF
 ENDDO
-
+!-----------------------------------------------------------------------
 ! Close grib file after writing the last field
-WRITE(NULOUT,*) 'Close grib file after writing the last field'
 CALL GRIB_RELEASE(IGRB)
 CALL GRIB_CLOSE_FILE(ILUN,IRET)
 !-----------------------------------------------------------------------
+!* De-allocation
+DEALLOCATE(ZGP)
+DEALLOCATE(ZGPTOT)
+DEALLOCATE(ZPV)
+!-----------------------------------------------------------------------
 END ASSOCIATE
 END ASSOCIATE
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EWRITESTD',1,ZHOOK_HANDLE)
 !-----------------------------------------------------------------------
 END SUBROUTINE EWRITESTD

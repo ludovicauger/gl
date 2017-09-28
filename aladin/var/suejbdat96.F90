@@ -45,7 +45,8 @@ SUBROUTINE SUEJBDAT96(YDGEOMETRY,CDJBTYPE,KPRT,PCOVTPS,PCOVP,PCOVD,&
 !     T. Montmerle: May 2011      oopsimization
 !     B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
 !     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!     Y. Michel   28-10-2015 : Reading GSA files in ext. Merging spectral Bs.
+!     Y. Michel   28-10-2015 : Reading GSA files in ext.
+!     Y. Michel   25-08-2017 : NETCDF IO of stabal/cv files.
 !    ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM, JPRB
@@ -76,11 +77,6 @@ REAL(KIND=JPRB),ALLOCATABLE :: ZFCOVP(:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: ZFCOVD(:,:,:)  
 REAL(KIND=JPRB),ALLOCATABLE :: ZFCOVQ(:,:,:)
 
-REAL(KIND=JPRB),ALLOCATABLE :: ZFCOVTPS_ENS(:,:,:) 
-REAL(KIND=JPRB),ALLOCATABLE :: ZFCOVP_ENS(:,:,:)
-REAL(KIND=JPRB),ALLOCATABLE :: ZFCOVD_ENS(:,:,:)  
-REAL(KIND=JPRB),ALLOCATABLE :: ZFCOVQ_ENS(:,:,:)
-
 CHARACTER(LEN=25) :: CLFILE
 INTEGER(KIND=JPIM) :: IFLEVG,IMSMAX,IISMAX,JI,JJ,ITRUNC,IMN
 
@@ -90,10 +86,10 @@ REAL(KIND=JPRB) :: ZTRUNC, ZALPHA
 LOGICAL :: LLMERGECOV=.TRUE.
 
 !    ------------------------------------------------------------------
-
 #include "abor1.intfb.h"
 #include "suejbcosu.intfb.h"
 #include "readjbdat96.intfb.h"
+#include "readjbdat96_nc.intfb.h"
 !    ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUEJBDAT96',0,ZHOOK_HANDLE)
 
@@ -117,10 +113,15 @@ ENDIF
 !---------------------------------------------------------------------------
 !  1. Read GSA files for STABAL
 !      (later we would like to introduce the domain parameters control)
-
-CLFILE='stabal96.cv'
-CALL READJBDAT96(YDGEOMETRY,YD_JB_STRUCT,CLFILE,IISMAX,IMSMAX,IFLEVG,&
-     & ZFCOVTPS,ZFCOVP,ZFCOVD,ZFCOVQ)
+IF (YD_JB_STRUCT%CONFIG%LJB_NETCDF_IO) THEN
+   CLFILE='stabal96_cv.nc'
+   CALL READJBDAT96_NC(YDGEOMETRY,YD_JB_STRUCT,CLFILE,&
+        & IISMAX,IMSMAX,IFLEVG,ZFCOVTPS,ZFCOVP,ZFCOVD,ZFCOVQ)
+ELSE
+   CLFILE='stabal96.cv'
+   CALL READJBDAT96(YDGEOMETRY,YD_JB_STRUCT,CLFILE,&
+        & IISMAX,IMSMAX,IFLEVG,ZFCOVTPS,ZFCOVP,ZFCOVD,ZFCOVQ)
+ENDIF
 WRITE(NULOUT,*) 'GEOMETRY OF ',CLFILE,' IS: ',IISMAX,IMSMAX,IFLEVG
 ITRUNC=IISMAX
 
@@ -147,35 +148,6 @@ PCOVD(:,:,0:IMN)  =ZFCOVD(:,:,0:IMN)
 PCOVTPS(:,:,0:IMN)=ZFCOVTPS(:,:,0:IMN)
 PCOVQ(:,:,0:IMN)  =ZFCOVQ(:,:,0:IMN)
 
-!------------------------------------------------------------------------
-!  4. Hybrid covariances if required (e.g. file stabal96_ens.cv provided)
-
-CLFILE='stabal96_ens.cv'
-INQUIRE(FILE=TRIM(CLFILE),EXIST=LLMERGECOV)
-IF (LLMERGECOV) THEN
-   WRITE(NULOUT,*)'SUEJBDAT96:: merge covariance matrices with the ensemble one'
-   ! read ensemble file, with lower truncation
-   CALL READJBDAT96(YDGEOMETRY,YD_JB_STRUCT,CLFILE,IISMAX,IMSMAX,IFLEVG,&
-        & ZFCOVTPS_ENS,ZFCOVP_ENS,ZFCOVD_ENS,ZFCOVQ_ENS)
-   WRITE(NULOUT,*) 'GEOMETRY OF ',CLFILE,' IS: ',IISMAX,IMSMAX,IFLEVG
-   ! hybrid covs
-   ITRUNC=MIN(NSMAX,IISMAX)
-   ZTRUNC=REAL(ITRUNC,JPRB)
-   DO JI=0,ITRUNC
-      ZALPHA=COS(0.5_JPRB*RPI*MIN(REAL(JI,JPRB),ZTRUNC)/ZTRUNC)**2
-      WRITE(NULOUT,*)' SUEJBDAT96: ITRUNC=',JI,' ZALPHA=',ZALPHA
-      PCOVP(:,:,JI)=(1.0_JPRB-ZALPHA)*ZFCOVP(:,:,JI)+ZALPHA*ZFCOVP_ENS(:,:,JI)
-      PCOVD(:,:,JI)=(1.0_JPRB-ZALPHA)*ZFCOVD(:,:,JI)+ZALPHA*ZFCOVD_ENS(:,:,JI)
-      PCOVQ(:,:,JI)=(1.0_JPRB-ZALPHA)*ZFCOVQ(:,:,JI)+ZALPHA*ZFCOVQ_ENS(:,:,JI)
-      PCOVTPS(:,:,JI)=(1.0_JPRB-ZALPHA)*ZFCOVTPS(:,:,JI)+ZALPHA*ZFCOVTPS_ENS(:,:,JI)
-   ENDDO
-   ! deallocate
-   IF (ALLOCATED(ZFCOVTPS_ENS)) DEALLOCATE(ZFCOVTPS_ENS)
-   IF (ALLOCATED(ZFCOVD_ENS)) DEALLOCATE(ZFCOVD_ENS)
-   IF (ALLOCATED(ZFCOVQ_ENS)) DEALLOCATE(ZFCOVQ_ENS)
-   IF (ALLOCATED(ZFCOVP_ENS)) DEALLOCATE(ZFCOVP_ENS)
-ENDIF
-
 !  Security : force dummy covariances for vor/div at n=0
 PCOVP(:,:,0)=0.0_JPRB
 PCOVD(:,:,0)=0.0_JPRB
@@ -188,7 +160,7 @@ ENDDO
 ! nothing done for ALADIN ? (ms)
 
 !------------------------------------------------------------------------
-!  5.  Make covariance matrices compactly supported
+!  4.  Make covariance matrices compactly supported
 
 IF (JB_STRUCT%CONFIG%LCORCOSU) THEN
    IF((CDJBTYPE=='STABAL96').OR.(CDJBTYPE=='TOTENRGY')) THEN

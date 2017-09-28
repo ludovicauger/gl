@@ -60,8 +60,9 @@ TYPE(FIELDS)           ,INTENT(IN)    :: YD_TRAJ
 TYPE(TYPE_JB_STRUCT)   ,INTENT(IN)    :: YD_JB_STRUCT
 !     ------------------------------------------------------------------
 TYPE(SPECTRAL_FIELD) :: YLUNBAL
-REAL(KIND=JPRB) :: ZZP(YDGEOMETRY%YRDIMV%NFLSUR,YDGEOMETRY%YRDIM%NSPEC2), ZDIV(YDGEOMETRY%YRDIMV%NFLEVL,YDGEOMETRY%YRDIM%NSPEC2),&
- &  ZSPT(YDGEOMETRY%YRDIMV%NFLEVL,YDGEOMETRY%YRDIM%NSPEC2)
+REAL(KIND=JPRB) :: ZZP(YDGEOMETRY%YRDIMV%NFLSUR,YDGEOMETRY%YRDIM%NSPEC2),&
+     & ZDIV(YDGEOMETRY%YRDIMV%NFLEVL,YDGEOMETRY%YRDIM%NSPEC2),&
+     & ZSPT(YDGEOMETRY%YRDIMV%NFLEVL,YDGEOMETRY%YRDIM%NSPEC2)
 REAL(KIND=JPRB), ALLOCATABLE :: ZGPT(:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZGP7(:,:,:)
 REAL(KIND=JPRB) :: ZB,ZU
@@ -80,6 +81,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "balstatad.intfb.h"
 #include "balvertad.intfb.h"
 #include "sqrtbinad.intfb.h"
+#include "ecvargpad.intfb.h"
 #include "ebalbetaad.intfb.h"
 #include "ebalstatad.intfb.h"
 #include "ebalvertad.intfb.h"
@@ -100,6 +102,9 @@ ASSOCIATE(NDIM5=>YGFL%NDIM5, YO3=>YGFL%YO3, YQ=>YGFL%YQ, &
  & YT5=>YDGMV5%YT5, &
  & MYLEVS=>YDMP%MYLEVS, NBSETLEV=>YDMP%NBSETLEV)
 !     ------------------------------------------------------------------
+IF (LELAM .AND. .NOT. YD_JB_STRUCT%CONFIG%LSPFCE) THEN
+   CALL ECVARGPAD(YDGEOMETRY,YDSPEC,YD_JB_STRUCT)
+ENDIF
 
 !     1.    Gridpoint variable 'balance' transform and normalization
 !           --------------------------------------------------------

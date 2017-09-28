@@ -215,6 +215,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sufdb.intfb.h"
 #include "suiau.intfb.h"
 #include "suinfce.intfb.h"
+#include "sueinfce.intfb.h"
 #include "sufw.intfb.h"
 #include "suios.intfb.h"
 #include "sujb.intfb.h"
@@ -855,8 +856,12 @@ IF (LBACKG) THEN
 !!$         CLCONF(1:9)='0AAX00000'
 !!$         CALL TRANSINVH(YLINFCE%GEOM,YLINFCE%YRGFL,YLINFCE%YRGMV,CLCONF,YLINFCE%YRSPEC)
 !!$       ENDIF
-       WRITE(NULOUT,*) '---- Set up Jb gridpoint background error stdev --',CLINE
-       CALL SUINFCE(YDGEOMETRY,YDMODEL%YRML_GCONF,YLINFCE,JB_STRUCT)
+         WRITE(NULOUT,*) '---- Set up Jb gridpoint background error stdev --',CLINE
+         IF (LELAM) THEN
+            CALL SUEINFCE(YDGEOMETRY,JB_STRUCT)
+         ELSE
+            CALL SUINFCE(YDGEOMETRY,YDMODEL%YRML_GCONF,YLINFCE,JB_STRUCT)
+         ENDIF
        CALL FIELDS_DELETE(YLINFCE)
      ENDIF
   ENDIF

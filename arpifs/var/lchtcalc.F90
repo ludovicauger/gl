@@ -44,6 +44,7 @@ SUBROUTINE LCHTCALC(YDGEOMETRY,YDMODEL,YDSP,K3D,K2D,PSP3MEAN,PGP3STD,PGP2STD,PGP
 !      Original   15-04-17
 !                 2015-05-19 Yann Michel: bf for indices in derivation
 !                 2015-07-21 Yann Michel: option for normalizing perturbations
+!                 16-04-21 Y. Michel - change for wind variables in LAM
 !-----------------------------------------------------------------------
 USE GEOMETRY_MOD       , ONLY : GEOMETRY
 USE TYPE_MODEL         , ONLY : MODEL
@@ -193,23 +194,7 @@ DO IMEMBER=1,NMEMBERS
       IF (NPSP==1) ZSP2(:,1)=JB_STRUCT%JB_DATA%SPJB%SP2D(:,IPTJBPS)
    ENDIF
 
-   !* Pad with 0 to avoid aliasing
-   IF (.NOT. LELAM) THEN
-     DO JMLOC=1,NUMP
-       IM=YDLAP%MYMS(JMLOC)
-       DO JIR=0,MIN(1,IM)
-         DO JN=IM,NSMAX
-           INM=YDLAP%NASM0(IM)+(JN-IM)*2+JIR  
-           IF (JN>JB_STRUCT%CONFIG%NSMAXT) THEN
-             ZSP3(1:NFLEVL,INM,1:K3D)=0.0_JPRB
-             IF (NPSP==1) ZSP2(INM,1:K2D)=0.0_JPRB
-           ENDIF
-         ENDDO
-       ENDDO
-     ENDDO
-   ENDIF
-
-   IF(.NOT.JB_STRUCT%CONFIG%LJB_UNIVARIATE) THEN
+   IF(.NOT. LELAM .AND. (.NOT.JB_STRUCT%CONFIG%LJB_UNIVARIATE)) THEN
       !* Apply balance operator
       CALL APPLY_BAL_TL(YDGEOMETRY,PSP3MEAN(:,:,IPTJBVO),PSP3MEAN(:,:,IPTJBT),ZSP3(:,:,1:4),ZSP2(:,1:1))
    ENDIF
@@ -219,18 +204,17 @@ DO IMEMBER=1,NMEMBERS
       IF(NPSP==1) ZSP2R(:,IM)=ZSP2(IM,:)
    ENDDO
    IF (LELAM) THEN
-      CALL EINV_TRANS(PSPSC3A=ZSP3(:,:,1:K3D),&
-           & PSPSC2=ZSP2R,&
-           & KPROMA=NPROMA,&
-           & KVSETSC3A=NBSETLEV,KVSETSC2=IVSETSC2,&
-           & PGP3A=ZGP3(:,:,1:K3D,:),&
-           & PGP2=ZGP2(:,1:K2D,:))
+      !* Transform to gp space and convert to reduced wind
+      CALL EINV_TRANS(PSPVOR=ZSP3(:,:,1),PSPDIV=ZSP3(:,:,2),&
+           & PSPSC3A=ZSP3(:,:,3:4),PSPSC2=ZSP2R,&
+           & KPROMA=NPROMA,KVSETUV=NBSETLEV,KVSETSC3A=NBSETLEV,KVSETSC2=IVSETSC2,&
+           & PGPUV=ZGP3(:,:,1:2,:),PGP3A=ZGP3(:,:,3:4,:),PGP2=ZGP2,&
+           & PMEANU=ZU,PMEANV=ZV)
    ELSE
       CALL INV_TRANS(PSPSC3A=ZSP3(:,:,1:K3D),&
            & PSPSC2=ZSP2R,&
            & KPROMA=NPROMA,KVSETSC3A=NBSETLEV,KVSETSC2=IVSETSC2,&
-           & PGP3A=ZGP3(:,:,1:K3D,:),&
-           & PGP2=ZGP2(:,1:K2D,:))
+           & PGP3A=ZGP3(:,:,1:K3D,:),PGP2=ZGP2(:,1:K2D,:))
    ENDIF
 
    !* Normalize perturbations
@@ -241,6 +225,7 @@ DO IMEMBER=1,NMEMBERS
 
    !* Compute horizontal derivative
    IF (LELAM) THEN
+      !* Correct to take hz derivatives of the wind that way ?
       CALL EDIR_TRANS(PSPSC3A=ZSP3,PSPSC2=ZSP2R,&
            & KPROMA=NPROMA,KVSETSC3A=NBSETLEV,KVSETSC2=IVSETSC2,&
            & PGP3A=ZGP3(:,:,1:K3D,:),PGP2=ZGP2(:,1:K2D,:))
