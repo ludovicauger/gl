@@ -138,10 +138,33 @@ LOGICAL :: LHARATU !  if true RACMO turbulence is used
 CHARACTER (LEN=4) :: CSUBG_AUCV_RC ! type of rc->rr autoconversion scheme
 CHARACTER(LEN=80) :: CSUBG_RC_RR_ACCR ! type of rc rc autoconversion
 CHARACTER(LEN=80) :: CSUBG_RR_EVAP ! type of evaporation scheme
-CHARACTER(LEN=80) :: CSUBG_RPR_PDF ! PDF chosen for rain production
+CHARACTER(LEN=80) :: CSUBG_PR_PDF ! PDF chosen for precipitation production
 !* for autoconversion qi,qc
 REAL(KIND=JPRB) :: RCRIAUTI, RCRIAUTC, RT0CRIAUTI
 LOGICAL :: LCRIAUTI ! to activate use of namelists parameters
+REAL(KIND=JPRB) :: XTSTEP_TS ! Approximative time step for microphysics time-splitting (0 for no time-splitting)
+REAL(KIND=JPRB) :: XMRSTEP ! Maximum mixing ratio change before computing again microèphysical tendencies
+INTEGER(KIND=JPIM) :: NMAXITER ! Maximum number of iterations for mixing ratio or time splitting
+!* for the snow riming
+CHARACTER (LEN=4) :: CSNOWRIMING ! choice of the snow riming parameterisation
+REAL(KIND=JPRB) :: XFRACM90 ! Fraction used for the Murakami 1990 formulation
+!* for the graupel and the hail growth
+LOGICAL :: LNULLWETG  ! When .TRUE. graupel wet growth is activated with null rate (to allow water shedding)
+LOGICAL :: LWETGPOST  ! When .TRUE. graupel wet growth is activated with positive temperature (to allow water shedding)
+LOGICAL :: LNULLWETH  ! Same as LNULLWETG but for hail
+LOGICAL :: LWETHPOST  ! Same as LWETGPOST but for hail
+!
+LOGICAL :: LFEEDBACKT ! When .TRUE. feed back on temperature is taken into account
+LOGICAL :: LEVLIMIT   ! When .TRUE. water vapour pressure is limited by saturation
+LOGICAL :: LCONVHG ! TRUE to allow the conversion from hail to graupel
+!
+LOGICAL :: LCRFLIMIT !True to limit rain contact freezing to possible heat exchange
+CHARACTER(LEN=1) :: CFRAC_ICE_ADJUST ! Rule to compute ice/liquid fraction in adjustments
+CHARACTER(LEN=1) :: CFRAC_ICE_SHALLOW_MF ! Rule to compute ice/liquid fraction in shallow_mf
+LOGICAL :: LSEDIM_AFTER !Sedimentation done after microphysics (.TRUE.) or before (.FALSE.)
+!
+REAL(KIND=JPRB) :: XSPLIT_MAXCFL ! Maximum CFL number allowed for SPLIT sedimentation scheme
+!
 !* For total cumulative 3D prec flux for MOCAGE
 LOGICAL :: LFPREC3D
 REAL(KIND=JPRB) :: XCQVR ! reduction factor of water vapour used for radiation computation.

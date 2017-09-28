@@ -1,6 +1,6 @@
 !     ######spl
       SUBROUTINE  ARO_RAIN_ICE(KKA,KKU,KKL,KLON,KLEV,  KRR, KTCOUNT, KSPLITR,&
-                                  OSUBG_COND, CSUBG_AUCV_RC,OSEDIC, CSEDIM, &
+                                  OSUBG_COND, CSUBG_AUCV_RC,OSEDIC, CSEDIM, CMICRO, &
                                   PTSTEP, PDZZ, PRHODJ, PRHODREF, PEXNREF,&
                                   PPABSM, PTHT, PRT, PSIGS,PCLDFR, &
                                   PTHS, PRS, PEVAP,  &
@@ -8,7 +8,6 @@
                                   OCND2,LGRSN, &
                                   PINPRR,PACPRR,PINPRS,PACPRS,                 &
                                   PINPRG,PACPRG,PINPRH,PFPR,     &
-                                  CSUBG_RC_RR_ACCR, CSUBG_RR_EVAP, CSUBG_RPR_PDF, &
                                   YDDDH, YDLDDH, YDMDDH)
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
@@ -75,6 +74,7 @@
 !!      2012-02 Y. Seity,  add possibility to run with reversed vertical levels
 !!      2013-11, D. Degrauwe: Export upper-air precipitation fluxes PFPR.
 !!      2013-11 S. Riette, subgrid precipitation
+!!      2014-11 S. Riette, ICE3/ICE4 modified, old versions under OLD3/OLD4
 !!
 !-------------------------------------------------------------------------------
 !
@@ -90,6 +90,7 @@ USE MODD_BUDGET
 USE MODI_BUDGET
 !
 USE MODI_RAIN_ICE
+USE MODI_RAIN_ICE_OLD
 !
 USE DDH_MIX , ONLY : TYP_DDH
 USE YOMLDDH , ONLY : TLDDH
@@ -117,6 +118,7 @@ CHARACTER (LEN=4),        INTENT(IN)   :: CSUBG_AUCV_RC
 LOGICAL,                  INTENT(IN)   :: OSEDIC ! Switch for cloud sedim.
 CHARACTER (LEN=4),        INTENT(IN)   :: CSEDIM  ! Sedimentation scheme
                                                   ! (STAT or EULE)
+CHARACTER (LEN=4),        INTENT(IN)   :: CMICRO  ! Microphysics scheme
 REAL,                     INTENT(IN)   :: PTSTEP   ! Time step
 !
 !
@@ -148,17 +150,14 @@ LOGICAL,                  INTENT(IN)    :: OCND2 ! Logical switch to separate li
 LOGICAL,                  INTENT(IN)    :: LGRSN ! Logical switch to turn graupel to snow for high supersaturation wrt ice 
 REAL, DIMENSION(KLON,1), INTENT(IN)        :: PSEA  ! Land sea mask
 REAL, DIMENSION(KLON,1), INTENT(IN)        :: PTOWN  ! Town mask
-REAL, DIMENSION(KLON,1), INTENT(INOUT)     :: PINPRR! Rain instant precip
+REAL, DIMENSION(KLON,1), INTENT(OUT)       :: PINPRR! Rain instant precip
 REAL, DIMENSION(KLON,1), INTENT(INOUT)     :: PACPRR! Rain accumulated precip
-REAL, DIMENSION(KLON,1), INTENT(INOUT)     :: PINPRS! Snow instant precip
+REAL, DIMENSION(KLON,1), INTENT(OUT)       :: PINPRS! Snow instant precip
 REAL, DIMENSION(KLON,1), INTENT(INOUT)     :: PACPRS! Snow accumulated precip
-REAL, DIMENSION(KLON,1), INTENT(INOUT)     :: PINPRG! Graupel instant precip
-REAL, DIMENSION(KLON,1), INTENT(INOUT)     :: PINPRH! Hail instant precip
+REAL, DIMENSION(KLON,1), INTENT(OUT)       :: PINPRG! Graupel instant precip
+REAL, DIMENSION(KLON,1), INTENT(OUT)       :: PINPRH! Hail instant precip
 REAL, DIMENSION(KLON,1), INTENT(INOUT)     :: PACPRG! Graupel accumulated precip
 REAL, DIMENSION(KLON,1,KLEV,KRR), INTENT(INOUT) :: PFPR ! upper-air precip
-CHARACTER*80, INTENT(IN) :: CSUBG_RC_RR_ACCR
-CHARACTER*80, INTENT(IN) :: CSUBG_RR_EVAP
-CHARACTER*80, INTENT(IN) :: CSUBG_RPR_PDF
 !
 TYPE(TYP_DDH), INTENT(INOUT) :: YDDDH
 TYPE(TLDDH), INTENT(IN) :: YDLDDH
@@ -166,21 +165,12 @@ TYPE(TMDDH), INTENT(IN) :: YDMDDH
 !
 !
 !*       0.2   Declarations of local variables :
-
-CHARACTER(LEN=4)            :: HCLOUD   ! kind of cloud
-                                                   ! paramerization
-
-INTEGER                   :: KMI      ! Model index
-
-!
 INTEGER :: JRR           ! Loop index for the moist and scalar variables
 !
 !
 !
 REAL, DIMENSION(KLON,1,KLEV):: ZT,ZLV,ZLS,ZCPH
-REAL, DIMENSION(KLON,1,KLEV):: ZCOR,ZDUM3D
-REAL, DIMENSION(KLON,1,KLEV):: &
-   & ZRAINFR, ZHLC_HCF, ZHLC_LCF, ZHLC_HRC, ZHLC_LRC
+REAL, DIMENSION(KLON,1,KLEV):: ZCOR
 REAL, DIMENSION(KLON,1):: ZINPRC    ! surf cloud sedimentation
                                     ! for the correction of negative rv
 REAL  :: ZMASSTOT                   ! total mass  for one water category
@@ -188,6 +178,8 @@ REAL  :: ZMASSTOT                   ! total mass  for one water category
 REAL  :: ZMASSPOS                   ! total mass  for one water category
                                     ! after removing the negative values
 REAL  :: ZRATIO                     ! ZMASSTOT / ZMASSCOR
+
+LOGICAL, DIMENSION(KLON, 1, KLEV) :: LLMICRO !mask to limit computation
 !
 !
 !------------------------------------------------------------------------------
@@ -197,16 +189,26 @@ REAL  :: ZRATIO                     ! ZMASSTOT / ZMASSCOR
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ARO_RAIN_ICE',0,ZHOOK_HANDLE)
-IF (KRR==7) THEN
-  HCLOUD='ICE4'
-ELSE
-  HCLOUD='ICE3'
-ENDIF
-KMI=1
 ZINPRC=0.
-ZDUM3D=0.
 PINPRH=0.
 
+!Mask to limit computation
+IF ( KRR == 7 ) THEN
+  LLMICRO(:,:,:)=                          &
+                PRT(:,:,:,2)>XRTMIN(2) .OR. &
+                PRT(:,:,:,3)>XRTMIN(3) .OR. &
+                PRT(:,:,:,4)>XRTMIN(4) .OR. &
+                PRT(:,:,:,5)>XRTMIN(5) .OR. &
+                PRT(:,:,:,6)>XRTMIN(6) .OR. &
+                PRT(:,:,:,7)>XRTMIN(7)
+ELSE IF( KRR == 6 ) THEN
+  LLMICRO(:,:,:)=                          &
+                PRT(:,:,:,2)>XRTMIN(2) .OR. &
+                PRT(:,:,:,3)>XRTMIN(3) .OR. &
+                PRT(:,:,:,4)>XRTMIN(4) .OR. &
+                PRT(:,:,:,5)>XRTMIN(5) .OR. &
+                PRT(:,:,:,6)>XRTMIN(6)
+END IF
 
 
 !
@@ -232,8 +234,9 @@ ZCPH(:,:,:)=XCPD +XCPV*2.*PTSTEP*PRS(:,:,:,1)
 !
 !*       3.1    Non local correction for precipitating species (Rood 87)
 !
-IF (HCLOUD == 'KESS' .OR. HCLOUD == 'ICE3' .OR. HCLOUD == 'ICE2' &
-    .OR.  HCLOUD == 'C2R2' .OR. HCLOUD == 'C3R5'.OR. HCLOUD == 'ICE4' ) THEN
+IF (CMICRO == 'KESS' .OR. CMICRO == 'ICE3' .OR. CMICRO == 'ICE2' &
+    .OR.  CMICRO == 'C2R2' .OR. CMICRO == 'C3R5'.OR. CMICRO == 'ICE4' .OR. &
+    CMICRO == 'OLD3' .OR. CMICRO == 'OLD4') THEN
 
   DO JRR = 3,KRR
     SELECT CASE (JRR)
@@ -266,10 +269,10 @@ END IF
 !
 !*       3.2    Adjustement for liquid and solid cloud
 !
-SELECT CASE ( HCLOUD )
+SELECT CASE ( CMICRO )
 !
 !
-  CASE('ICE2','ICE3','ICE4')
+  CASE('ICE2','ICE3','ICE4', 'OLD3', 'OLD4')
     WHERE (PRS(:,:,:,4) < 0.)
       PRS(:,:,:,1) = PRS(:,:,:,1) + PRS(:,:,:,4)
       PTHS(:,:,:) = PTHS(:,:,:) - PRS(:,:,:,4) * ZLS(:,:,:) /  &
@@ -330,49 +333,80 @@ IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)  * PRHODJ(:,:,:), 4,'NEGA_BU_RTH',YDDDH
 !
 !
 !
-IF (KRR==7) THEN
-    CALL RAIN_ICE( OSEDIC=OSEDIC, OCND2=OCND2, LGRSN=LGRSN, HSEDIM=CSEDIM, HSUBG_AUCV_RC=CSUBG_AUCV_RC,&
-                 &  OWARM=OWARM,KKA=KKA,KKU=KKU,KKL=KKL,KSPLITR=KSPLITR, &
+IF (CMICRO=='ICE4') THEN
+    CALL RAIN_ICE(  KLON, 1, KLEV, COUNT(LLMICRO), &
+                 &  OSEDIC=OSEDIC, OCND2=OCND2, HSEDIM=CSEDIM, HSUBG_AUCV_RC=CSUBG_AUCV_RC,&
+                 &  OWARM=OWARM,KKA=KKA,KKU=KKU,KKL=KKL, &
                  &  PTSTEP=2*PTSTEP, &
-                 &  KMI=KMI, KRR=KRR,                              &
+                 &  KRR=KRR, LDMICRO=LLMICRO, PEXN=PEXNREF,            &
                  &  PDZZ=PDZZ, PRHODJ=PRHODJ, PRHODREF=PRHODREF, PEXNREF=PEXNREF,&
                  &  PPABST=PPABSM, PCIT=PCIT, PCLDFR=PCLDFR,  &
-                 &  PRAINFR=ZRAINFR, PHLC_HCF=ZHLC_HCF, PHLC_LCF=ZHLC_LCF, &
-                 &  PHLC_HRC=ZHLC_HRC, PHLC_LRC=ZHLC_LRC, &
                  &  PTHT=PTHT,PRVT= PRT(:,:,:,1),PRCT= PRT(:,:,:,2), &
-                 &  PRCM=PRT(:,:,:,2),PRRT=PRT(:,:,:,3),PRRM=PRT(:,:,:,3), &
-                 &  PRIT=PRT(:,:,:,4), PRST=PRT(:,:,:,5),PRSM=PRT(:,:,:,5), &
-                 &  PRGT=PRT(:,:,:,6),PRGM=PRT(:,:,:,6),       &
+                 &  PRRT=PRT(:,:,:,3), &
+                 &  PRIT=PRT(:,:,:,4), PRST=PRT(:,:,:,5), &
+                 &  PRGT=PRT(:,:,:,6),       &
                  &  PTHS=PTHS, PRVS=PRS(:,:,:,1),PRCS=PRS(:,:,:,2),&
                  &  PRRS=PRS(:,:,:,3),&
                  &  PRIS=PRS(:,:,:,4),PRSS= PRS(:,:,:,5),PRGS= PRS(:,:,:,6),&
-                 &  PINPRC=ZINPRC,PINPRR=PINPRR,PINPRR3D=ZDUM3D,PEVAP3D=PEVAP,&
+                 &  PINPRC=ZINPRC,PINPRR=PINPRR,PEVAP3D=PEVAP,&
                  &  PINPRS=PINPRS, PINPRG=PINPRG, &
                  &  PSIGS=PSIGS, PSEA=PSEA, PTOWN=PTOWN, PRHT=PRT(:,:,:,7),&
-                 &  PRHM=PRT(:,:,:,7),PRHS=PRS(:,:,:,7), PINPRH=PINPRH, PFPR=PFPR, &
-                 &  HSUBG_RC_RR_ACCR=CSUBG_RC_RR_ACCR, HSUBG_RR_EVAP=CSUBG_RR_EVAP, &
-                 &  HSUBG_RPR_PDF=CSUBG_RPR_PDF,YDDDH=YDDDH,YDLDDH=YDLDDH,YDMDDH=YDMDDH )
-ELSE
-      CALL RAIN_ICE ( OSEDIC=OSEDIC, OCND2=OCND2, LGRSN=LGRSN, HSEDIM=CSEDIM, HSUBG_AUCV_RC=CSUBG_AUCV_RC, &
-                 &  OWARM=OWARM,KKA=KKA,KKU=KKU,KKL=KKL,KSPLITR=KSPLITR, &
+                 &  PRHS=PRS(:,:,:,7), PINPRH=PINPRH, PFPR=PFPR, &
+                 &  YDDDH=YDDDH, YDLDDH=YDLDDH, YDMDDH=YDMDDH)
+ELSEIF (CMICRO=='ICE3') THEN
+    CALL RAIN_ICE(  KLON, 1, KLEV, COUNT(LLMICRO), &
+                 &  OSEDIC=OSEDIC, OCND2=OCND2, HSEDIM=CSEDIM, HSUBG_AUCV_RC=CSUBG_AUCV_RC, &
+                 &  OWARM=OWARM,KKA=KKA,KKU=KKU,KKL=KKL, &
                  &  PTSTEP=2*PTSTEP, &
-                 &  KMI=KMI, KRR=KRR,                              &
+                 &  KRR=KRR, LDMICRO=LLMICRO, PEXN=PEXNREF,            &
                  &  PDZZ=PDZZ, PRHODJ=PRHODJ, PRHODREF=PRHODREF,PEXNREF=PEXNREF,&
                  &  PPABST=PPABSM, PCIT=PCIT, PCLDFR=PCLDFR,  &
-                 &  PRAINFR=ZRAINFR, PHLC_HCF=ZHLC_HCF, PHLC_LCF=ZHLC_LCF, &
-                 &  PHLC_HRC=ZHLC_HRC, PHLC_LRC=ZHLC_LRC, &
-                 &  PTHT=PTHT,PRVT= PRT(:,:,:,1),PRCT= PRT(:,:,:,2), &
-                 &  PRCM=PRT(:,:,:,2),PRRT=PRT(:,:,:,3),PRRM=PRT(:,:,:,3), &
-                 &  PRIT=PRT(:,:,:,4), PRST=PRT(:,:,:,5),PRSM=PRT(:,:,:,5), &
-                 &  PRGT=PRT(:,:,:,6),PRGM=PRT(:,:,:,6),       &
+                 &  PTHT=PTHT,PRVT=PRT(:,:,:,1),PRCT=PRT(:,:,:,2), &
+                 &  PRRT=PRT(:,:,:,3), &
+                 &  PRIT=PRT(:,:,:,4), PRST=PRT(:,:,:,5), &
+                 &  PRGT=PRT(:,:,:,6),       &
                  &  PTHS=PTHS, PRVS=PRS(:,:,:,1),PRCS=PRS(:,:,:,2),&
                  &  PRRS=PRS(:,:,:,3),&
                  &  PRIS=PRS(:,:,:,4),PRSS= PRS(:,:,:,5),PRGS= PRS(:,:,:,6),&
-                 &  PINPRC=ZINPRC,PINPRR=PINPRR,PINPRR3D=ZDUM3D,PEVAP3D=PEVAP,&
+                 &  PINPRC=ZINPRC,PINPRR=PINPRR,PEVAP3D=PEVAP,&
+                 &  PINPRS=PINPRS, PINPRG=PINPRG, &
+                 &  PSIGS=PSIGS, PSEA=PSEA, PTOWN=PTOWN, PFPR=PFPR, &
+                 &  YDDDH=YDDDH, YDLDDH=YDLDDH, YDMDDH=YDMDDH)
+ELSEIF (CMICRO=='OLD4') THEN
+    CALL RAIN_ICE_OLD( OSEDIC=OSEDIC, OCND2=OCND2, LGRSN=LGRSN, HSEDIM=CSEDIM, HSUBG_AUCV_RC=CSUBG_AUCV_RC,&
+                 &  OWARM=OWARM,KKA=KKA,KKU=KKU,KKL=KKL,KSPLITR=KSPLITR, &
+                 &  PTSTEP=2*PTSTEP, KRR=KRR,                              &
+                 &  PDZZ=PDZZ, PRHODJ=PRHODJ, PRHODREF=PRHODREF, PEXNREF=PEXNREF,&
+                 &  PPABST=PPABSM, PCIT=PCIT, PCLDFR=PCLDFR,  &
+                 &  PTHT=PTHT,PRVT= PRT(:,:,:,1),PRCT= PRT(:,:,:,2), &
+                 &  PRRT=PRT(:,:,:,3), &
+                 &  PRIT=PRT(:,:,:,4), PRST=PRT(:,:,:,5), &
+                 &  PRGT=PRT(:,:,:,6),       &
+                 &  PTHS=PTHS, PRVS=PRS(:,:,:,1),PRCS=PRS(:,:,:,2),&
+                 &  PRRS=PRS(:,:,:,3),&
+                 &  PRIS=PRS(:,:,:,4),PRSS= PRS(:,:,:,5),PRGS= PRS(:,:,:,6),&
+                 &  PINPRC=ZINPRC,PINPRR=PINPRR,PEVAP3D=PEVAP,&
+                 &  PINPRS=PINPRS, PINPRG=PINPRG, &
+                 &  PSIGS=PSIGS, PSEA=PSEA, PTOWN=PTOWN, PRHT=PRT(:,:,:,7),&
+                 &  PRHS=PRS(:,:,:,7), PINPRH=PINPRH, PFPR=PFPR, &
+                 &  YDDDH=YDDDH,YDLDDH=YDLDDH,YDMDDH=YDMDDH )
+ELSE
+      CALL RAIN_ICE_OLD ( OSEDIC=OSEDIC, OCND2=OCND2, LGRSN=LGRSN, HSEDIM=CSEDIM, HSUBG_AUCV_RC=CSUBG_AUCV_RC, &
+                 &  OWARM=OWARM,KKA=KKA,KKU=KKU,KKL=KKL,KSPLITR=KSPLITR, &
+                 &  PTSTEP=2*PTSTEP, KRR=KRR,                              &
+                 &  PDZZ=PDZZ, PRHODJ=PRHODJ, PRHODREF=PRHODREF,PEXNREF=PEXNREF,&
+                 &  PPABST=PPABSM, PCIT=PCIT, PCLDFR=PCLDFR,  &
+                 &  PTHT=PTHT,PRVT= PRT(:,:,:,1),PRCT= PRT(:,:,:,2), &
+                 &  PRRT=PRT(:,:,:,3), &
+                 &  PRIT=PRT(:,:,:,4), PRST=PRT(:,:,:,5), &
+                 &  PRGT=PRT(:,:,:,6),       &
+                 &  PTHS=PTHS, PRVS=PRS(:,:,:,1),PRCS=PRS(:,:,:,2),&
+                 &  PRRS=PRS(:,:,:,3),&
+                 &  PRIS=PRS(:,:,:,4),PRSS= PRS(:,:,:,5),PRGS= PRS(:,:,:,6),&
+                 &  PINPRC=ZINPRC,PINPRR=PINPRR,PEVAP3D=PEVAP,&
                  &  PINPRS=PINPRS, PINPRG=PINPRG, &
                  &  PSIGS=PSIGS, PSEA=PSEA, PTOWN=PTOWN, PFPR=PFPR, &          
-                 &  HSUBG_RC_RR_ACCR=CSUBG_RC_RR_ACCR, HSUBG_RR_EVAP=CSUBG_RR_EVAP, &
-                 &  HSUBG_RPR_PDF=CSUBG_RPR_PDF,YDDDH=YDDDH,YDLDDH=YDLDDH,YDMDDH=YDMDDH )
+                 &  YDDDH=YDDDH,YDLDDH=YDLDDH,YDMDDH=YDMDDH )
 ENDIF
 !add ZINPRC in PINPRR
 PINPRR=PINPRR+ZINPRC

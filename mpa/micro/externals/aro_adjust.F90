@@ -1,6 +1,7 @@
 !     ######spl
-      SUBROUTINE  ARO_ADJUST(KKA,KKU,KKL,KLON,KLEV,  KRR, KTCOUNT,  &
-                                  OSUBG_COND, OSIGMAS, OCND2, &
+      SUBROUTINE  ARO_ADJUST(KKA,KKU,KKL,KLON,KLEV,  KRR,  &
+                                  HFRAC_ICE, OSUBG_COND, OSIGMAS, &
+                                  CMICRO, OCND2, &
                                   PTSTEP, PSIGQSAT, &
                                   PZZF, PRHODJ, PEXNREF,&
                                   PPABSM, PTHT, PRT, PSIGS, &
@@ -71,6 +72,7 @@
 !!      T. Kovacic  11-05-05, Call to budgets for NEGA1_
 !!      S. Riette ice for EDKF
 !!      2012-02 Y. Seity,  add possibility to run with reversed vertical levels
+!!      2016-11 S. Riette: new ice_adjust interface, add OLD3/OLD4 schemes
 !!
 !-------------------------------------------------------------------------------
 !
@@ -103,11 +105,12 @@ INTEGER,                  INTENT(IN)   :: KKL    !vert. levels type 1=MNH -1=ARO
 INTEGER,                  INTENT(IN)   :: KLON     !NPROMA under CPG
 INTEGER,                  INTENT(IN)   :: KLEV     !Number of vertical levels
 INTEGER,                  INTENT(IN)   :: KRR      ! Number of moist variables
-INTEGER,                  INTENT(IN)   :: KTCOUNT  ! Temporal loop counter
+CHARACTER*1,              INTENT(IN)   :: HFRAC_ICE
 LOGICAL,                  INTENT(IN)   :: OSUBG_COND ! Switch for Subgrid Cond.
 LOGICAL,                  INTENT(IN)   :: OSIGMAS  ! Switch for Sigma_s:
                                         ! use values computed in CONDENSATION
                                         ! or that from turbulence scheme
+CHARACTER (LEN=4),        INTENT(IN)   :: CMICRO  ! Microphysics scheme
 LOGICAL,                  INTENT(IN)   :: OCND2
 REAL,                     INTENT(IN)   :: PTSTEP   ! Time step
 REAL,                     INTENT(IN)   :: PSIGQSAT ! coeff applied to qsat variance contribution
@@ -141,16 +144,7 @@ TYPE(TMDDH), INTENT(IN) :: YDMDDH
 !
 !*       0.2   Declarations of local variables :
 
-CHARACTER(LEN=4)          :: HCLOUD   ! kind of cloud
-                                                   ! paramerization
-
-INTEGER                   :: KMI      ! Model index
-CHARACTER(LEN=4)          :: HFMFILE  ! Name of the output FM-file
-CHARACTER(LEN=4)          :: HLUOUT   ! Output-listing name for
-                                                   ! model n
-CHARACTER*4               :: HRAD     ! Radiation scheme name
-CHARACTER*4               :: HTURBDIM ! Dimensionality of the
-                                                   ! turbulence scheme
+CHARACTER*4               :: HBUNAME  ! Name of the budget
 !
 INTEGER :: JRR           ! Loop index for the moist and scalar variables
 !
@@ -174,15 +168,7 @@ REAL  :: ZRATIO                     ! ZMASSTOT / ZMASSCOR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ARO_ADJUST',0,ZHOOK_HANDLE)
 
-HCLOUD='ICE3'
-HFMFILE=' '
-HLUOUT= ' '
-HRAD='NONE'
-HTURBDIM='1DIM'
-KMI=1
-
-
-
+HBUNAME='DEPI'
 !
 !*       2.     TRANSFORMATION INTO PHYSICAL TENDENCIES
 !               ---------------------------------------
@@ -203,8 +189,9 @@ ZCPH(:,:,:)=XCPD +XCPV*2.*PTSTEP*PRS(:,:,:,1)
 !
 !*       3.1    Non local correction for precipitating species (Rood 87)
 !
-IF (HCLOUD == 'KESS' .OR. HCLOUD == 'ICE3' .OR. HCLOUD == 'ICE2' &
-    .OR.  HCLOUD == 'C2R2' .OR. HCLOUD == 'C3R5'.OR. HCLOUD == 'ICE4') THEN
+IF (CMICRO == 'KESS' .OR. CMICRO == 'ICE3' .OR. CMICRO == 'ICE2' &
+    .OR.  CMICRO == 'C2R2' .OR. CMICRO == 'C3R5'.OR. CMICRO == 'ICE4' &
+    .OR. CMICRO == 'OLD3' .OR. CMICRO == 'OLD4') THEN
 
   DO JRR = 3,KRR
     SELECT CASE (JRR)
@@ -237,10 +224,10 @@ END IF
 !
 !*       3.2    Adjustement for liquid and solid cloud
 !
-SELECT CASE ( HCLOUD )
+SELECT CASE ( CMICRO )
 !
 !
-    CASE('ICE2','ICE3','ICE4')
+    CASE('ICE2','ICE3','ICE4', 'OLD3', 'OLD4')
     WHERE (PRS(:,:,:,4) < 0.)
       PRS(:,:,:,1) = PRS(:,:,:,1) + PRS(:,:,:,4)
       PTHS(:,:,:) = PTHS(:,:,:) - PRS(:,:,:,4) * ZLS(:,:,:) /  &
@@ -303,37 +290,39 @@ END SELECT
 !
     ZZZ =  PZZF
     IF (KRR==6) THEN
-      CALL ICE_ADJUST ( KKA=KKA,KKU=KKU,KKL=KKL,KRR=KRR,KMI= KMI,&
-        & HFMFILE= HFMFILE, HLUOUT= HLUOUT, &
-        & HRAD=HRAD, HTURBDIM=HTURBDIM,    &
+      CALL ICE_ADJUST ( KKA=KKA,KKU=KKU,KKL=KKL,KRR=KRR,&
+        & HFRAC_ICE=HFRAC_ICE, HBUNAME=HBUNAME, &
         & OSUBG_COND=OSUBG_COND, OSIGMAS=OSIGMAS, &
         & OCND2=OCND2, &
         & PTSTEP=2*PTSTEP,PSIGQSAT=PSIGQSAT, &
-        & PRHODJ=PRHODJ ,PEXNREF=PEXNREF, PPABSM=PPABSM,   &
+        & PRHODJ=PRHODJ ,PEXNREF=PEXNREF,   &
         & PSIGS=PSIGS, PMFCONV=PMFCONV, PPABST=PPABSM, PZZ=ZZZ,    &
-        & PCF_MF=PCF_MF,PRC_MF=PRC_MF,PRI_MF=PRI_MF, &
-        & PRVT=PRT(:,:,:,1), PRCT=PRT(:,:,:,2),  PRVS=PRS(:,:,:,1), &
-        & PRCS=PRS(:,:,:,2), PTHS=PTHS,PSRCS=PSRCS, PCLDFR=PCLDFR, &
-        & PRRT=PRT(:,:,:,3), PRRS=PRS(:,:,:,3), PRIT=PRT(:,:,:,4), &
-        & PRIS=PRS(:,:,:,4), PRST=PRT(:,:,:,5), PRSS=PRS(:,:,:,5), &
-        & PRGT=PRT(:,:,:,6), PRGS=PRS(:,:,:,6) ,&
+        & PEXN=PEXNREF, PCF_MF=PCF_MF,PRC_MF=PRC_MF,PRI_MF=PRI_MF, &
+        & PRV=PRS(:,:,:,1)*2*PTSTEP, PRC=PRS(:,:,:,2)*2*PTSTEP,  &
+        & PRVS=PRS(:,:,:,1), PRCS=PRS(:,:,:,2), &
+        & PTH=PTHS*2*PTSTEP, PTHS=PTHS,PSRCS=PSRCS, PCLDFR=PCLDFR, &
+        & PRR=PRS(:,:,:,3)*2*PTSTEP, &
+        & PRI=PRS(:,:,:,4)*2*PTSTEP, PRIS=PRS(:,:,:,4), &
+        & PRS=PRS(:,:,:,5)*2*PTSTEP, &
+        & PRG=PRS(:,:,:,6)*2*PTSTEP, &
         & YDDDH=YDDDH, YDLDDH=YDLDDH, YDMDDH=YDMDDH)
     ELSE
-      CALL ICE_ADJUST ( KKA=KKA,KKU=KKU,KKL=KKL,KRR=KRR,KMI= KMI,&
-        & HFMFILE= HFMFILE, HLUOUT= HLUOUT, &
-        & HRAD=HRAD, HTURBDIM=HTURBDIM,    &
+      CALL ICE_ADJUST ( KKA=KKA,KKU=KKU,KKL=KKL,KRR=KRR,&
+        & HFRAC_ICE=HFRAC_ICE, HBUNAME=HBUNAME,    &
         & OSUBG_COND=OSUBG_COND, OSIGMAS=OSIGMAS, &
         & OCND2=OCND2, &
         & PTSTEP=2*PTSTEP,PSIGQSAT=PSIGQSAT, &
-        & PRHODJ=PRHODJ ,PEXNREF=PEXNREF, PPABSM=PPABSM,   &
+        & PRHODJ=PRHODJ ,PEXNREF=PEXNREF,   &
         & PSIGS=PSIGS, PMFCONV=PMFCONV, PPABST=PPABSM, PZZ=ZZZ,    &
-        & PCF_MF=PCF_MF,PRC_MF=PRC_MF,PRI_MF=PRI_MF, &
-        & PRVT=PRT(:,:,:,1), PRCT=PRT(:,:,:,2),  PRVS=PRS(:,:,:,1), &
-        & PRCS=PRS(:,:,:,2), PTHS=PTHS,PSRCS=PSRCS, PCLDFR=PCLDFR, &
-        & PRRT=PRT(:,:,:,3), PRRS=PRS(:,:,:,3), PRIT=PRT(:,:,:,4), &
-        & PRIS=PRS(:,:,:,4), PRST=PRT(:,:,:,5), PRSS=PRS(:,:,:,5), &
-        & PRGT=PRT(:,:,:,6), PRGS=PRS(:,:,:,6), &
-        & PRHT=PRT(:,:,:,7), PRHS=PRS(:,:,:,7), &
+        & PEXN=PEXNREF, PCF_MF=PCF_MF,PRC_MF=PRC_MF,PRI_MF=PRI_MF, &
+        & PRV=PRS(:,:,:,1)*2*PTSTEP, PRC=PRS(:,:,:,2)*2*PTSTEP, &
+        & PRVS=PRS(:,:,:,1), PRCS=PRS(:,:,:,2), &
+        & PTH=PTHS*2*PTSTEP, PTHS=PTHS,PSRCS=PSRCS, PCLDFR=PCLDFR, &
+        & PRR=PRS(:,:,:,3)*2*PTSTEP, &
+        & PRI=PRS(:,:,:,4)*2*PTSTEP, PRIS=PRS(:,:,:,4), &
+        & PRS=PRS(:,:,:,5)*2*PTSTEP, &
+        & PRG=PRS(:,:,:,6)*2*PTSTEP, &
+        & PRH=PRS(:,:,:,7)*2*PTSTEP, &
         & YDDDH=YDDDH, YDLDDH=YDLDDH, YDMDDH=YDMDDH)
     ENDIF
 !

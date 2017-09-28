@@ -30,6 +30,7 @@
 !!    -------------
 !!      Original         13/03/06
 !!      S. Riette        April 2011 optimisation
+!!      S. Riette        08/2016 add option O
 !!
 !! --------------------------------------------------------------------------
 !       0. DECLARATIONS
@@ -38,6 +39,7 @@
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 USE MODD_NEB, ONLY : XTMINMIX, XTMAXMIX
+USE MODD_CST, ONLY : XTT
 !
 IMPLICIT NONE
 !
@@ -61,7 +63,8 @@ IF (LHOOK) CALL DR_HOOK('COMPUTE_FRAC_ICE1D',0,ZHOOK_HANDLE)
 !
 IF (HFRAC_ICE=='T') THEN !using Temperature
   PFRAC_ICE(:) = ( XTMAXMIX - PT(:) ) / ( XTMAXMIX - XTMINMIX ) ! freezing interval
-  PFRAC_ICE(:) = MAX( 0., MIN(1., PFRAC_ICE(:) ) )
+ELSEIF (HFRAC_ICE=='O') THEN !using Temperature with old formulae
+  PFRAC_ICE(:) = ( XTT - PT(:) ) / 40. ! freezing interval
 ELSEIF (HFRAC_ICE=='N') THEN !No ice
   PFRAC_ICE(:) = 0.
 ELSEIF (HFRAC_ICE=='S') THEN !Same as previous
@@ -72,6 +75,8 @@ ELSE
   CALL ABORT
   STOP
 ENDIF
+
+PFRAC_ICE(:) = MAX( 0., MIN(1., PFRAC_ICE(:) ) )
 
 IF (LHOOK) CALL DR_HOOK('COMPUTE_FRAC_ICE1D',1,ZHOOK_HANDLE)
 
