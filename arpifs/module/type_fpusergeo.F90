@@ -47,6 +47,11 @@ PUBLIC TFPUSERGEO, ALLOC_FPUSERGEO, DEALLOC_FPUSERGEO, PRINT_FPUSERGEO, CHECK_FP
 ! RDELY : horizontal resolution along latitude or y axis (in metres if LAM ; in degrees otherwise)
 ! RDELX : horizontal resolution along longitude or x axis (in metres if LAM ; in degrees otherwise)
 
+! NFPRLX : number of safety rows against missing data for interpolation along x dir, lower side
+! NFPRLY : number of safety rows against missing data for interpolation along y dir, lower side
+! NFPRUX : number of safety rows against missing data for interpolation along x dir, upper side
+! NFPRUY : number of safety rows against missing data for interpolation along y dir, upper side
+
 !========== DEFINITION OF LAM DOMAIN ======================================
 
 ! NFPGUX : Number of gridpoints along y axis, excluding extension zone
@@ -130,6 +135,11 @@ REAL(KIND=JPRB),    ALLOCATABLE :: FPMU(:)
 
 REAL(KIND=JPRB) :: RDELY = 0._JPRB
 REAL(KIND=JPRB) :: RDELX = 0._JPRB
+
+INTEGER(KIND=JPIM) :: NFPRLX = 0
+INTEGER(KIND=JPIM) :: NFPRUX = 0
+INTEGER(KIND=JPIM) :: NFPRLY = 0
+INTEGER(KIND=JPIM) :: NFPRUY = 0
 
 INTEGER(KIND=JPIM) :: NFPGUX = 0
 INTEGER(KIND=JPIM) :: NFPLUX = 0
@@ -238,6 +248,10 @@ IF (YD%CFPGRID == 'GAUSS') THEN
 ELSE
   WRITE(UNIT=KULOUT,FMT='(''In degrees : RLONC = '',F8.2,'' RLATC = '',F8.2, &
    & '' RDELX = '',F10.2,'' RDELY = '',F10.2)') YD%RLONC,YD%RLATC,YD%RDELX,YD%RDELY
+  IF (YD%NFPRLX > 0 .OR. YD%NFPRUX > 0 .OR. YD%NFPRLY > 0 .OR. YD%NFPRUY > 0) THEN
+    WRITE(UNIT=KULOUT,FMT='('' NFPRLX = '',I2,'' NFPRUX = '',I2, '' NFPRLY = '',I2,'' NFPRUY = '',I2)') &
+     & YD%NFPRLX, YD%NFPRUX, YD%NFPRLY, YD%NFPRUY
+  ENDIF
 ENDIF
 IF (YD%CFPGRID == 'LELAM') THEN
   WRITE(UNIT=KULOUT,FMT='('' NFPLUX = '',I4,'' NFPGUX = '',I4, '' NFPBWX = '',I5,'' NFPBWY = '',I5)') &

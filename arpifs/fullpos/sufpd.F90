@@ -74,6 +74,7 @@ SUBROUTINE SUFPD(KFPCONF,YDGEOMETRY,CDFPFMT,KFPDOM,CDFPDOM)
 !      R. El Khatib 27-Sep-2013 Boyd periodization in Fullpos-2
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !      LF. Meunier  20-Jul-2015 Introduce ATOURX01 domain
+!      I. Etchevers 29-Sep-2017 Post-Processing in I-zone for FRANGP0025
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -82,7 +83,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR
 USE YOMFPD   , ONLY : NLAT ,NLON ,RLATC ,RLONC ,RDELX ,RDELY ,NFPLUX ,NFPGUX , &
- & NFPBWX, NFPBWY, NFPNOEXTZG, NFPNOEXTZL, NFPBZONL, NFPBZONG
+ & NFPBWX, NFPBWY, NFPNOEXTZG, NFPNOEXTZL, NFPBZONL, NFPBZONG, NFPRLX, NFPRLY, NFPRUX, NFPRUY 
 USE YOMCT0   , ONLY : LELAM, LRPLANE
 USE YOMCST   , ONLY : RPI      ,RA
 
@@ -530,6 +531,11 @@ NFPNOEXTZG=0
 
 NFPBWX=0
 NFPBWY=0
+
+NFPRLX=0
+NFPRLY=0
+NFPRUX=0
+NFPRUY=0
 
 !*       2. READ NAMELIST
 !           -------------

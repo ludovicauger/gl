@@ -32,7 +32,6 @@ INTEGER(KIND=JPIM), PARAMETER :: JPMFOR=8
 !     RMCUFFP : to store the filtered surface pressures in Spectral Space.
 !              - first index for the different coefficients
 !              - second index: different filters
-!     RMCUFGP1: to store the filtered Ps in Gridpoint space, NCUFNR=1.
 !     RMCUFA  : A coefficients of the recursive filter
 !     RMCUFB  : B coefficients of the recursive filter
 !     SPFSP   : the resulting filtered field
@@ -41,7 +40,6 @@ INTEGER(KIND=JPIM), PARAMETER :: JPMFOR=8
 
 REAL(KIND=JPRB), ALLOCATABLE :: RMCUFSP(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: RMCUFFP(:,:,:)
-REAL(KIND=JPRB), ALLOCATABLE :: RMCUFGP(:,:)
 REAL(KIND=JPRB)              :: RMCUFA(0:JPMFOR,1:JPMFNR)  , &
                               & RMCUFB(1:JPMFOR,1:JPMFNR)  , &
                               & RMCUFI(1:JPMFNR)

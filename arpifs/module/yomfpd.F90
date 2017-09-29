@@ -34,6 +34,13 @@ SAVE
 ! NFPBZONL : half-width of relaxation zone (I) zonal dimension
 ! NFPBZONG : half-width of relaxation zone (I) meridional dimension
 
+!========== FOR FRANGP0025 without missing data =====
+
+! NFPRLX : number of rows of I for interpolation and post-processing in x dir, first point
+! NFPRLY : number of rows of I for interpolation and post-processing in y dir
+! NFPRUX : number of rows of I for interpolation and post-processing in x dir, last point
+! NFPRUY : number of rows of I for interpolation and post-processing in y dir
+
 !========== DEFINITION OF BOYD DOMAIN =============
 
 !     NFPBWX     : width of Boyd extension zone in x direction
@@ -59,6 +66,11 @@ INTEGER(KIND=JPIM) :: NFPNOEXTZG
 
 INTEGER(KIND=JPIM) :: NFPBZONL
 INTEGER(KIND=JPIM) :: NFPBZONG
+
+INTEGER(KIND=JPIM) :: NFPRLX
+INTEGER(KIND=JPIM) :: NFPRUX
+INTEGER(KIND=JPIM) :: NFPRLY
+INTEGER(KIND=JPIM) :: NFPRUY
 
 !     ------------------------------------------------------------------
 END MODULE YOMFPD

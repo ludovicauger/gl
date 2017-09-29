@@ -54,7 +54,6 @@ USE YOMARG       , ONLY : NGRIBFILE
 USE YOMDYNA      , ONLY : LRWSDLR
 USE FIELDS_MOD   , ONLY : FIELDS
 USE SPECTRAL_FIELDS_MOD
-USE YOMMCUF            , ONLY : RMCUFFP, RMCUFGP, NCUFNR
 
 !     ------------------------------------------------------------------
 
@@ -70,8 +69,9 @@ TYPE(FIELDS)   , INTENT(INOUT) :: YDFIELDS
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: IFILE, IFILEUA, JCUFNR
+INTEGER(KIND=JPIM) :: IFILE, IFILEUA
 LOGICAL :: LLINOR, LLSPOR, LLPACK
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -88,14 +88,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "specrt.intfb.h"
 #include "especrt.intfb.h"
 #include "predynfpos.intfb.h"
-#include "esperee.intfb.h"
-#include "speree.intfb.h"
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUFPINIF',0,ZHOOK_HANDLE)
 ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDGEM=>YDGEOMETRY%YRGEM)
-ASSOCIATE(NGPTOT=>YDGEM%NGPTOT, NSPEC2=>YDDIM%NSPEC2)
+ASSOCIATE(NGPTOT=>YDGEM%NGPTOT, NSPEC2=>YDDIM%NSPEC2, NPROMA=>YDDIM%NPROMA)
 
 CALL GSTATS(14,0)
 
@@ -180,16 +178,6 @@ CALL SPNORM(YDGEOMETRY,YDMODEL%YRML_GCONF,YDFIELDS%YRSPEC)
 LLPACK=.FALSE.
 CALL PREDYNFPOS(YDGEOMETRY,YDMODEL%YRML_DIAG%YRMDDH,YDMODEL%YRML_GCONF,YDFIELDS%YRSPEC,YDFIELDS%YRGMV,YDFIELDS%YRGFL,LLPACK)
 
-! coupling-update frequency in gridpoint 
-IF (.NOT. ALLOCATED(RMCUFGP)) ALLOCATE(RMCUFGP(NGPTOT,MAX(1,NCUFNR)))
-RMCUFGP(:,:)=0._JPRB
-DO JCUFNR=1,NCUFNR
-  IF (LELAM) THEN
-    CALL ESPEREE(YDGEOMETRY,1,1,RMCUFFP(1:NSPEC2,0,JCUFNR),RMCUFGP(1:NGPTOT,JCUFNR))
-  ELSE
-    CALL SPEREE(YDGEOMETRY,1,1,RMCUFFP(1:NSPEC2,0,JCUFNR),RMCUFGP(1:NGPTOT,JCUFNR))
-  ENDIF
-ENDDO
 !     ------------------------------------------------------------------
 CALL GSTATS(14,1)
 

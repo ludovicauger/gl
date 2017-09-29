@@ -70,6 +70,9 @@ LOGICAL :: LXXGST                            ! activates extreme gusts as U and 
 LOGICAL :: LXQCLS                            ! activates specific moisture at 2 meters
 LOGICAL :: LXTHW                             ! activates "theta'_w" surface flux
 LOGICAL :: LXXDIAGH                          ! activates extreme value of hail diagnostic
+
+REAL (KIND=JPRB), POINTER :: XFUBUF (:,:,:) => NULL () ! Buffer for instantaneous diagnostics
+
 END TYPE TXFU
 
 !!TYPE(TXFU), POINTER :: YRXFU => NULL()
