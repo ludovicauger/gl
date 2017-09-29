@@ -358,7 +358,7 @@ if ( $ENV{MAKEODB2} eq 'yes' )
               endif
            endfamily MakeODB2
 endif
-    if($ENV{CONVERTFA} eq 'yes' and $ENV{ARCHIVE_FORMAT} eq 'grib' )
+    if($ENV{CONVERTFA} eq 'yes' and $ENV{ARCHIVE_FORMAT} =~ /GRIB/ )
              task Makegrib_an
     endif
          endfamily # PostAnalysis
@@ -424,7 +424,7 @@ endif
     if($ENV{POSTP} eq 'offline' or $ENV{POSTP} eq 'both' )
                task Listen4Postpp
     endif
-    if( ($ENV{CONVERTFA} eq 'yes' and $ENV{ARCHIVE_FORMAT} eq 'grib' ) or ( $ENV{IO_SERVER} eq 'yes' ) )
+    if( ($ENV{CONVERTFA} eq 'yes' and $ENV{ARCHIVE_FORMAT} =~ /GRIB/ ) or ( $ENV{IO_SERVER} eq 'yes' ) )
 ifeq($ENV{MULTITASK},yes)
 !! one listener does all, number of nodes set in Env_submit
                task Listen2file

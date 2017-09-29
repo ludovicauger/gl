@@ -1,23 +1,19 @@
-SUBROUTINE prep_cloud_base_top(gid,par_ind,nreadkey,readkey,geo,allfld)
+SUBROUTINE prep_cloud_base_top(par_ind,nreadkey,readkey,geo,allfld)
 
  USE glkind,        ONLY : jpim,jprb
  USE typez,         ONLY : geometry,grib_api_key
- USE grib_api_list, ONLY : glist,soft_check_key
+ USE grib_api_list, ONLY : soft_check_key
 
  IMPLICIT NONE
 
- INTEGER(KIND=jpim),         INTENT(IN   ) :: gid,par_ind,nreadkey
+ INTEGER(KIND=jpim),         INTENT(IN   ) :: par_ind,nreadkey
  TYPE(grib_api_key),         INTENT(IN   ) :: readkey(nreadkey)
  TYPE(geometry),             INTENT(IN   ) :: geo
  REAL(KIND=jprb),    TARGET, INTENT(INOUT) :: allfld(geo%nlon,geo%nlat,nreadkey)
 
- INTEGER(KIND=jpim) :: i,jk
+ INTEGER(KIND=jpim) :: i
 
- REAL(KIND=jprb)    ::  ps(geo%nlon,geo%nlat),              &
-                         t(geo%nlon,geo%nlat,geo%nlev),     &
-                       cov(geo%nlon,geo%nlat,geo%nlev)
-
- REAL(KIND=jprb) :: afull,bfull
+ REAL(KIND=jprb)    :: cov(geo%nlon,geo%nlat,geo%nlev)
 
  TYPE(grib_api_key)  :: key
 
@@ -50,29 +46,29 @@ SUBROUTINE cloud_base_top(geo,cov,shortname,level,fld)
  !
  ! Esbjörn Olsson, SMHI, feb 2010
 
- USE glkind,        ONLY : jpim,jprb
- USE typez,         ONLY : geometry,grib_api_key
- USE grib_api_list, ONLY : glist,soft_check_key
+ USE glkind,           ONLY : jpim,jprb
+ USE typez,            ONLY : geometry,grib_api_key
+ USE grib_api_list,    ONLY : soft_check_key
  USE namelist_control, ONLY : rmisval
- USE konstants,     ONLY : zz
+ USE konstants,        ONLY : zz
 
  IMPLICIT NONE
 
  ! Input
- TYPE(geometry),  INTENT(IN ) :: geo
- REAL(KIND=jprb), INTENT(IN ) :: cov(geo%nlon,geo%nlat,geo%nlev)
- CHARACTER(LEN=*), INTENT(IN) :: shortname
- INTEGER(KIND=jpim), INTENT(IN) :: level
- REAL(KIND=jprb), INTENT(OUT) :: fld(geo%nlon,geo%nlat)
+ TYPE(geometry),     INTENT(IN ) :: geo
+ REAL(KIND=jprb),    INTENT(IN ) :: cov(geo%nlon,geo%nlat,geo%nlev)
+ CHARACTER(LEN=*),   INTENT(IN ) :: shortname
+ INTEGER(KIND=jpim), INTENT(IN ) :: level
+ REAL(KIND=jprb),    INTENT(OUT) :: fld(geo%nlon,geo%nlat)
 
  ! Local
- INTEGER(KIND=jpim) :: i,jx,jy,jk,n8,na
+ INTEGER(KIND=jpim) :: jx,jy,jk,n8,na
 
  REAL(KIND=jprb) :: zr,zcob,rcov
 
- REAL(KIND=jprb)    :: base(geo%nlon,geo%nlat),             &
-                       top(geo%nlon,geo%nlat),              &
-                      mask(geo%nlon,geo%nlat)
+ REAL(KIND=jprb) :: base(geo%nlon,geo%nlat),             &
+                     top(geo%nlon,geo%nlat),             &
+                    mask(geo%nlon,geo%nlat)
 
  
  ! ---------------------------------------------------------------------------
@@ -84,83 +80,92 @@ SUBROUTINE cloud_base_top(geo,cov,shortname,level,fld)
  base(:,:) = -9._jprb
   top(:,:) = -9._jprb
 
- do jy = 1,geo%nlat
-    do jx = 1,geo%nlon
+ SELECT CASE(shortname)
 
-       if( shortname == 'cb' .or.      &
-           shortname == 'msca' )then
+  CASE('cb','cb38','msca')
 
+   DO jy = 1,geo%nlat
+    DO jx = 1,geo%nlon
           jk = geo%nlev
 
-          do while(base(jx,jy) .lt. 0._jprb .and. jk .ge. 1)
+          DO WHILE(base(jx,jy) .lt. 0._jprb .and. jk .ge. 1)
              rcov = MAX(cov(jx,jy,jk),0._jprb)
              n8 = nint(8._jprb*rcov)
-             if(na == 0 .and. n8 >= 5  ) base(jx,jy) = zz(jx,jy,jk)
-             if(na  > 0 .and. n8 >= na ) base(jx,jy) = zz(jx,jy,jk)
+             IF(na == 0 .and. n8 >= 5  ) base(jx,jy) = zz(jx,jy,jk)
+             IF(na  > 0 .and. n8 >= na ) base(jx,jy) = zz(jx,jy,jk)
              jk = jk - 1
-          enddo
+          ENDDO
 
           mask(jx,jy) = 0.25_jprb
-          if(base(jx,jy) > 0._jprb) mask(jx,jy) = 0.75_jprb
+          IF(base(jx,jy) > 0._jprb) mask(jx,jy) = 0.75_jprb
 
-       endif
+    ENDDO
+   ENDDO
 
-       if( shortname == 'ct' )then
+  CASE('ct')
+
+   DO jy = 1,geo%nlat
+    DO jx = 1,geo%nlon
 
           jk = 1
 
-          do while(top(jx,jy) .lt. 0._jprb .and. jk .le. geo%nlev)
+          DO WHILE(top(jx,jy) .lt. 0._jprb .and. jk .le. geo%nlev)
              rcov = MAX(cov(jx,jy,jk),0._jprb)
              n8 = nint(8._jprb*rcov)
-             if(n8 >= 5)top(jx,jy) = zz(jx,jy,jk)
+             IF(n8 >= 5)top(jx,jy) = zz(jx,jy,jk)
              jk = jk + 1
-          enddo
+          ENDDO
 
-       endif
+    ENDDO
+   ENDDO
 
-       if( shortname == 'n75' )then
+  CASE('tcc')
+
+   DO jy = 1,geo%nlat
+    DO jx = 1,geo%nlon
 
           jk = geo%nlev 
           mask(jx,jy) = max(cov(jx,jy,jk),0._jprb)
 
           jk = jk - 1
 
-          do while(zz(jx,jy,jk) < 7500. .and. jk > 2)
+          DO WHILE(zz(jx,jy,jk) < 7500. .and. jk > 2)
              rcov = max(cov(jx,jy,jk),0._jprb)
              zcob = 1. - (1. -  mask(jx,jy))*(1. - rcov)
              mask(jx,jy) = zcob + (max( mask(jx,jy), rcov) -  zcob)*zr
              jk = jk - 1
-          enddo
+          ENDDO
 
-       endif
-    enddo
- enddo
+    ENDDO
+   ENDDO
 
- if(na > 0)then
-   where ( base < 0._jprb )
+  END SELECT
+
+ IF(na > 0)THEN
+   WHERE ( base < 0._jprb )
      base(:,:) = 7500._jprb 
-   endwhere
-   where ( base > 7500._jprb )
+   ENDWHERE
+   WHERE ( base > 7500._jprb )
      base(:,:) = 7500._jprb 
-   endwhere
- else
-   where ( base < 0._jprb )
+   ENDWHERE
+ ELSE
+   WHERE ( base < 0._jprb )
      base(:,:) = rmisval
-   endwhere
- endif
+   ENDWHERE
+ ENDIF
 
- where ( top < 0._jprb )
+ WHERE ( top < 0._jprb )
   top(:,:) = rmisval
- endwhere
+ ENDWHERE
 
- select case(shortname)
- case('cb')
+ SELECT CASE(shortname)
+ CASE('cb','cb38')
     fld(:,:) = base(:,:)
- case('ct')
+ CASE('ct')
     fld(:,:) = top(:,:)
- case('n75','msca')
+ CASE('tcc','msca')
     fld(:,:) = mask(:,:)
- case default
+ CASE default
     write(6,*)'Uknown option',shortname
     call abort
  end select

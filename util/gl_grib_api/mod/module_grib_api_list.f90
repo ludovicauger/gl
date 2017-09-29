@@ -39,17 +39,24 @@ MODULE grib_api_list
  !------------------------------------------------
  !
 
- SUBROUTINE clear_grib_api_head(g)
+ SUBROUTINE clear_grib_api_head(g,i)
 
     IMPLICIT NONE
 
+    ! Input
     TYPE(grib_api_head), INTENT(INOUT) :: g
+    INTEGER(KIND=jpim), OPTIONAL :: i
 
-    IF (g%allocated) DEALLOCATE(g%key)
-    IF (ASSOCIATED(g%ahalf)) DEALLOCATE(g%ahalf)
-    IF (ASSOCIATED(g%bhalf)) DEALLOCATE(g%bhalf)
-    IF (ASSOCIATED(g%afull)) DEALLOCATE(g%afull)
-    IF (ASSOCIATED(g%bfull)) DEALLOCATE(g%bfull)
+    ! Local
+    INTEGER(KIND=jpim) :: j
+
+    !--------------------------------------------------------
+
+    IF (g%allocated) DEALLOCATE(g%key) ; NULLIFY(g%key)
+    IF (ASSOCIATED(g%ahalf)) DEALLOCATE(g%ahalf) ; NULLIFY(g%ahalf)
+    IF (ASSOCIATED(g%bhalf)) DEALLOCATE(g%bhalf) ; NULLIFY(g%bhalf)
+    IF (ASSOCIATED(g%afull)) DEALLOCATE(g%afull) ; NULLIFY(g%afull)
+    IF (ASSOCIATED(g%bfull)) DEALLOCATE(g%bfull) ; NULLIFY(g%bfull)
 
     g%nkey       = 0
     g%allocated  = .FALSE.
@@ -59,6 +66,30 @@ MODULE grib_api_list
     g%geo%nlev = 0
     g%geo%lonc = 999._jprb
     g%geo%latc = 999._jprb
+
+    ! Clear the memory data storage
+    IF ( ASSOCIATED(g%fld) ) THEN
+     DEALLOCATE(g%fld)
+     NULLIFY(g%fld)
+    ENDIF
+
+    IF ( ASSOCIATED(g%fl) ) THEN
+     DO j=1,g%nl
+      IF ( ASSOCIATED(g%fl(j)%fld) ) THEN
+       DEALLOCATE(g%fl(j)%fld)
+       NULLIFY(g%fl(j)%fld)
+      ENDIF
+     ENDDO
+     DEALLOCATE(g%fl,g%kl)
+     NULLIFY(g%fl,g%kl)
+     g%nl = 0
+     g%ml = 0
+    ENDIF
+
+    IF ( PRESENT(i) ) THEN
+     IF ( i == nhead ) nhead = nhead - 1
+     i = -1
+    ENDIF
 
     RETURN
 

@@ -1,0 +1,75 @@
+# Config file for gl using grib_api
+ARCH=ecgb.noaladin
+MAKEUP ?= yes
+
+# CPP
+MACHINECPP :=
+CPP        := /lib/cpp -E -traditional
+
+# C
+CC      := gcc 
+CCFLAGS := -O3 -g  $(MACHINECPP) 
+
+# Fortran
+FC := gfortran
+MYFCFLAGS := -O3 -g -fbacktrace -fconvert=big-endian  -Wall -pedantic-errors -pedantic
+
+# Modules
+MODNAME = $(shell echo $(*F) | tr "[:upper:]" "[:lower:]")
+MODEXT := mod
+
+# Link
+LD          := $(FC)
+LDFLAGS     := $(MYFCFLAGS)
+
+# AR
+AR      := ar
+ARFLAGS := rv
+MV      := mv
+RM      := rm -f
+MKDIR   := mkdir
+RMDIR   := rmdir
+
+#
+# ALADIN libraries 
+# To compile without aladin functionality set ALADINFLAG empty
+#
+
+ALADINFLAG ?= 
+
+ifeq ($(ALADINFLAG),-DALADIN)
+
+ ifeq ($(MAKEUP),yes)
+  FAPATH     ?= /perm/ms/spsehlam/hlam/precompiled/harmonie_MUSC_cy40h1/makeup.ecgb/src
+  FAINC_PATH ?= $(FAPATH)
+  FALIB_PATH ?= $(FAPATH)
+  FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbiper -lifsaux -letrans -ltrans -lalgor -larpifs -lmse -lmpi_serial -lgribex -lbufr -lodb -Xlinker -\)
+
+  # EMOSLIB
+  EMOSLIB := -L$(FAPATH) -lbufr
+
+ else
+
+  FAPATH ?= $(ROOTPACK)/$(REVISION)_$(BRANCH).$(VERSION).$(LIBFRT).$(OPTION)
+  FAINC_PATH ?= $(FAPATH)/src
+  FALIB_PATH ?= $(FAPATH)/lib
+  # EMOSLIB
+  EMOSLIB := -L$(AUXLIBS) -lbufrR64 -lmpidummyR64
+
+  FALIB   := -L$(FALIB_PATH) -Wl,--start-group -lbiper.local -larpifs.local -letrans.local -ltrans.local -lalgor.local -lifsaux.local -lmse.local -lmpa.local -Wl,--end-group
+
+ endif
+
+
+include $(ROOTDIR)/config/mod_inc_list
+
+endif
+
+GRIBLIB := $(GRIB_API_LIB) $(EMOSLIB)
+
+# Flags
+FCFLAGS := $(MYFCFLAGS) -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod  $(FAMOD) $(FAINC) $(GRIB_API_INCLUDE)
+CPPFLAGS := $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC)  
+
+# depf90mod.x search extensions ( -f is default )
+MODEXTS=-E F90 -E F -E f90

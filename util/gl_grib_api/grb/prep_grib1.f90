@@ -22,6 +22,7 @@ SUBROUTINE prep_grib1(gid,key,geo)
 
   ! Local
   REAL(KIND=jprb), ALLOCATABLE :: pv(:)
+  INTEGER(KIND=jpim) :: t2v
   
 
   !-------------------------------------------------------------
@@ -43,8 +44,6 @@ SUBROUTINE prep_grib1(gid,key,geo)
   ! Set general date/time information
   CALL grib_set(gid,'dataDate'            ,key%date      )
   CALL grib_set(gid,'dataTime'            ,key%time      )
-  CALL grib_set(gid,'startStep'           ,key%startstep )
-  CALL grib_set(gid,'endStep'             ,key%endstep   )
 
   ! Set geometry and scanning direction
   CALL grib_set(gid,'iScansPositively',1)

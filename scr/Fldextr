@@ -154,10 +154,10 @@ EOF
         echo "Create climate grib file" 
 cat > namclimgl << EOF
 &naminterp
-  READKEY%NAME='SPECSURFGEOPOTEN','SURFIND.TERREMER',
+  READKEY%FANAME='SPECSURFGEOPOTEN','SURFIND.TERREMER',
 /
 EOF
-        $MPPGL $BINDIR/gl -n namclimgl -p $CLIMDIR/m${MM} -o $CLIMDIR/m${MM}.grib -igd 
+        $MPPGL $BINDIR/gl_grib_api -n namclimgl -p $CLIMDIR/m${MM} -o $CLIMDIR/m${MM}.grib -igd 
        fi
        ln -sf $CLIMDIR/m${MM}.grib fort.11
        cat fldextr.dat | sed "s/FA/GRIB/" > foo

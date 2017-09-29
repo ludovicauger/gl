@@ -1,15 +1,16 @@
 MODULE fa_and_grib
 
  !
- ! Handle translations between FA and GRIB
+ ! Handle translations between FA/LFI and GRIB
  !
- ! Ulf Andrae, SMHI over many years
+ ! Ulf Andrae, SMHI, over many years
  !
 
  USE glkind, ONLY: jpim,jprb
  USE grib_api
- USE typez, ONLY : trans,grib_api_key,clen,full_name_len,nctrans
- USE namelist_control, ONLY : user_trans,maxekey
+ USE typez, ONLY : trans,grib_api_key,clen,full_name_len, &
+                   nctrans,geometry,init_geo
+ USE namelist_control, ONLY : user_trans,maxekey,lignore_shortname
 
  IMPLICIT NONE
 
@@ -25,7 +26,7 @@ MODULE fa_and_grib
                        s_m     = '(s m-1)', &
                        temp    = '(K)'  , &
                        geop    = '(m2 s-2)', &
-                       frac    = '(%)', &
+                       frac    = '(0-1)', &
                        water   = '(kg m-2)', &
                        pvu     = '(K m2 kg-1 s-1)', &
                        kg_kg_s_1 = '(kg kg-1 s-1)', &
@@ -53,14 +54,17 @@ MODULE fa_and_grib
                        hy      = 'hybrid', &
                        hag     = 'heightAboveGround', &
                        has     = 'heightAboveSea', &
-                       dbl     = 'depthBelowLandLayer'
+                       dbl     = 'depthBelowLandLayer', &
+                       isot    = 'isothermal', &
+                       isot0   = 'isothermZero', &
+                       th      = 'theta'
 
  INTEGER(KIND=jpim), PARAMETER :: maxtrans = 2000
  INTEGER(KIND=jpim)            :: numtrans = 0
  INTEGER(KIND=jpim)            :: numnctrans = 0
 
 
- TYPE(trans), SAVE :: trans_tab(maxtrans)
+ TYPE(trans),   SAVE :: trans_tab(maxtrans)
  TYPE(nctrans), SAVE :: nc_tab(maxtrans)
 
  LOGICAL :: set_trans_tab = .TRUE.
@@ -213,9 +217,12 @@ MODULE fa_and_grib
 
   ! Search
   trans_i_loc = -1
-  IF ( full_name(1:4) == 'SFX.' .or. & 
-       full_name(1:4) == 'S1D_' .or. &
+  IF ( full_name(1:4) == 'SFX.' .OR. &
+       full_name(1:4) == 'S1D_' .OR. &
        full_name(1:4) == 'S01_' ) THEN
+     issurfex = .TRUE.
+     full_name_local = TRIM(full_name(5:))
+  ELSEIF ( full_name(1:4) == 'X001' ) THEN
      issurfex = .TRUE.
      full_name_local = TRIM(full_name(5:))
   ELSEIF ( full_name(1:3) == 'X00' ) THEN
@@ -225,7 +232,6 @@ MODULE fa_and_grib
      issurfex = .FALSE.
      full_name_local = TRIM(full_name)
   ENDIF
-
 
   DO i=1,2
 
@@ -246,7 +252,6 @@ MODULE fa_and_grib
   ENDDO
 
   lfound = ( trans_index(trans_i_loc(1)) /= 0 )
-
 
   IF ( lfound ) THEN 
 
@@ -274,7 +279,7 @@ MODULE fa_and_grib
       ELSEIF ( full_name_local(2:4) == 'NNN' ) THEN
         READ(full_name(2:4),'(I3.3)',IOSTAT=ierr)t%flev
         IF ( ierr == 0 ) THEN
-         IF ( t%levtype == 'pv' ) is = 100
+         IF ( t%levtype == 'potentialVorticity' ) is = 100
          t%level = t%flev * is
         ELSE
          lfound = .FALSE.
@@ -450,7 +455,7 @@ MODULE fa_and_grib
   k%level   = t%level
   k%levtype = t%levtype
 
-  CALL get_shortname(gid,k)
+  IF ( .NOT. lignore_shortname ) CALL get_shortname(gid,k)
 
  END SUBROUTINE fill_grib_info
 
@@ -465,12 +470,15 @@ MODULE fa_and_grib
   INTEGER(KIND=jpim) :: i,gid
 
   TYPE(grib_api_key) :: key
+  TYPE(geometry) :: geo
 
   IF (set_trans_tab) CALL init_trans
 
+
   ! Clone a GRIB1 message from a suitable example
   CALL grib_new_from_samples(gid,'GRIB1')
-  CALL grib_set(gid,'centre',233)
+  CALL init_geo(geo)
+  CALL grib_set(gid,'centre',geo%center)
 
   DO i=2,numtrans
 
@@ -479,7 +487,7 @@ MODULE fa_and_grib
     key%level = trans_tab(i)%level 
     key%levtype = trans_tab(i)%levtype 
 
-    CALL get_shortname(gid,key)
+    IF ( .NOT. lignore_shortname ) CALL get_shortname(gid,key)
 
     WRITE(6,'(I4,1X,A,3(I5),2(1X,A),I5,1X,A,2X,A)')i,     &
                trans_tab(i)%full_name,  &
@@ -511,6 +519,7 @@ MODULE fa_and_grib
   CHARACTER(LEN=10)  :: cmodel
   LOGICAL            :: lfirst,lfirst_tab
   TYPE(grib_api_key) :: key
+  TYPE(geometry) :: geo
 
   IF (set_trans_tab) CALL init_trans
 
@@ -523,7 +532,8 @@ MODULE fa_and_grib
 
   ! Setup the GRIB environment
   CALL grib_new_from_samples(gid,'GRIB1')
-  CALL grib_set(gid,'centre',233)
+  CALL init_geo(geo)
+  CALL grib_set(gid,'centre',geo%center)
 
   TABLES_LOOP : DO k=1,param_id_max
 
@@ -544,7 +554,7 @@ MODULE fa_and_grib
       key%pid     = j
       key%level   = trans_tab(i)%level
       key%levtype = trans_tab(i)%levtype
-      CALL get_shortname(gid,key)
+      IF ( .NOT. lignore_shortname ) CALL get_shortname(gid,key)
 
       IF ( lfirst ) THEN
         IF ( j <= param_id_max ) THEN

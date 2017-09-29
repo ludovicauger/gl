@@ -1,9 +1,9 @@
-SUBROUTINE output_2_memory(fid,allfld,nreadkey,outgeo)
+SUBROUTINE output_2_memory(fid,nreadkey,npppkey,outgeo,allfld)
  
  !
  ! Store allfld in memory for later usage
  !
- ! Ulf Andrae, 2014, SMHI
+ ! Ulf Andrae, 2014-2017 SMHI
  !
 
  ! Modules
@@ -11,39 +11,45 @@ SUBROUTINE output_2_memory(fid,allfld,nreadkey,outgeo)
  USE glkind,           ONLY : jpim,jprb
  USE typez,            ONLY : geometry, grib_api_head
  USE grib_api_list,    ONLY : glist,memid,clear_grib_api_head
- USE namelist_control, ONLY : readkey,output_type,maxfl,maxkey
+ USE namelist_control, ONLY : readkey,output_type,maxfl,maxkey, &
+                              printlev,lwrite_pponly
 
  IMPLICIT NONE
 
  ! Input
 
- INTEGER(KIND=jpim), INTENT(IN) :: nreadkey,fid
+ INTEGER(KIND=jpim), INTENT(IN) :: fid,nreadkey,npppkey
  TYPE(geometry),     INTENT(IN) :: outgeo
  REAL(KIND=jprb),    INTENT(IN) :: allfld(outgeo%nlon,outgeo%nlat,nreadkey)
 
  ! Local
- INTEGER(KIND=jpim) :: i,j,k
+ INTEGER(KIND=jpim) :: i,j,k,nwrites,nwritee,nwritet
  LOGICAL :: append
  CHARACTER(LEN=20) :: txt
 
  TYPE(grib_api_head), POINTER :: mem => NULL()
  ! ----------------------------------------------------------------
- 
+
  append = ( output_type == 'APPEND' )
+
+ IF ( lwrite_pponly ) THEN
+  nwrites = nreadkey - npppkey + 1
+  nwritee = nreadkey
+  nwritet = npppkey
+ ELSE
+  nwrites = 1
+  nwritee = nreadkey
+  nwritet = nreadkey
+ ENDIF
 
  ! Re-allocated memory header if we are not in append mode
  IF (memid > 0 ) THEN
    IF (.NOT. append) THEN
      CALL clear_grib_api_head(glist(memid))
      CALL allocate_grib_api_head(memid)
-     mem => glist(memid)
    ENDIF
+   mem => glist(memid)
  ELSE
-   IF ( append ) THEN
-    i = maxkey
-   ELSE
-    i = nreadkey
-   ENDIF
    CALL allocate_grib_api_head(memid)
    mem => glist(memid)
    ALLOCATE(mem%kl(maxkey))
@@ -52,29 +58,32 @@ SUBROUTINE output_2_memory(fid,allfld,nreadkey,outgeo)
  ! Set the total number of fields
  IF ( append ) THEN
    j = mem%nkey + 1
-   k = nreadkey + mem%nkey
-   mem%nkey = k
+   k = nwritet + mem%nkey
  ELSE
    j = 1
-   k = nreadkey
-   mem%nkey = k
+   k = nwritet
  ENDIF
+ mem%nkey = k
  mem%geo  = outgeo
 
-
  DO i=j,k
-   mem%key(i) = readkey(i+1-j)
+   mem%key(i) = readkey(i+nwrites-j)
    mem%key(i)%pos = i
  ENDDO
- DO i=1,k
-   txt = mem%key(i)%faname // '>'
+
+ IF ( printlev > 0 .AND. nwritet > 0 ) THEN
+  WRITE(6,*)'Store data in memory for further processing'
+  DO i=j,k
+   txt = 'STORE '//mem%key(i)%faname//'>'
    CALL print_grib_api_key(txt,mem%key(i))
- ENDDO
+  ENDDO
+ ENDIF
+
 
  IF ( append ) THEN
 
    ! In append mode we have to keep track in which
-   ! field line we havet stored the field
+   ! field line we have stored the field
    ! this is done in the kl index
    ! Check mread to find how it's used
 
@@ -83,14 +92,14 @@ SUBROUTINE output_2_memory(fid,allfld,nreadkey,outgeo)
      ALLOCATE(mem%fl(mem%ml))
    ENDIF
    mem%nl = mem%nl+1 
-   ALLOCATE(mem%fl(mem%nl)%fld(mem%geo%nlon,mem%geo%nlat,nreadkey))
+   ALLOCATE(mem%fl(mem%nl)%fld(mem%geo%nlon,mem%geo%nlat,nwritet))
    mem%fl(mem%nl)%ks = j
    mem%fl(mem%nl)%ke = k
-   mem%fl(mem%nl)%fld(:,:,:) = allfld (:,:,:)
+   mem%fl(mem%nl)%fld(:,:,:) = allfld (:,:,nwrites:nwritee)
    mem%kl(j:k) = mem%nl
  ELSE
    ALLOCATE(mem%fld(mem%geo%nlon,mem%geo%nlat,mem%nkey))
-   mem%fld(:,:,j:k) = allfld (:,:,:)
+   mem%fld(:,:,j:k) = allfld (:,:,nwrites:nwritee)
  ENDIF
  
  ! Store vertical level information
@@ -108,8 +117,6 @@ SUBROUTINE output_2_memory(fid,allfld,nreadkey,outgeo)
   mem%afull = glist(fid)%afull
   mem%bfull = glist(fid)%bfull
  ENDIF
-
- WRITE(6,*)'Store data in memory for further processing'
 
  NULLIFY(mem)
  RETURN

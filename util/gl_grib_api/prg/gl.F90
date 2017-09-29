@@ -9,9 +9,10 @@ PROGRAM gl
  ! List a grib file
  ! List a FA   file
  ! List a lfi  file
+ ! Convert from FA/LFI to GRIB[1|2]/NETCDF
  ! Create new domain in projection (0,3,5,10)
  !
- ! Ulf Andrae, 2004-2014, SMHI
+ ! Ulf Andrae, 2004-2017, SMHI
  !
 
  USE glkind, ONLY: jpim,jprb
@@ -38,7 +39,7 @@ PROGRAM gl
  ! Local
  !
 
- CHARACTER(LEN=200) :: arg    = ' ', bs01file = ' '
+ CHARACTER(LEN=200) :: arg    = ' '
  CHARACTER(LEN= 10) :: action = 'DEFAULT'
 
  INTEGER(KIND=jpim), PARAMETER :: nunit = 09
@@ -50,7 +51,15 @@ PROGRAM gl
             found_file     = .FALSE.,   &
             lconvert       = .FALSE.
 
+!$    integer(kind=jpim) :: omp_get_num_threads, omp_get_thread_num
+
  !-------------------------------------
+
+!$omp parallel
+!$    if ( omp_get_thread_num() == 0 ) then
+!$       write(*,*) 'gl runs with OpenMP threads:', omp_get_num_threads()
+!$    endif
+!$omp end parallel
 
  ! Init some variables
  id = -1 
@@ -94,6 +103,9 @@ PROGRAM gl
     CASE('-igd')
        lignore_duplicates = .TRUE.
 
+    CASE('-igs')
+       lignore_shortname = .TRUE.
+
     CASE('-o')
        i = i+1
        CALL getarg(i,outfile)
@@ -102,8 +114,12 @@ PROGRAM gl
 #if defined(ALADIN) && defined(USE_NETCDF)
     CASE('-nc')
        lphys_area     = .TRUE.
+       lconvert       = .TRUE.
        input_format   = 'FA'
        output_format  = 'NETCDF'
+
+    CASE('-ufn')
+       luse_full_name = .TRUE.
 #endif
 
     CASE('-musc')
@@ -208,10 +224,14 @@ PROGRAM gl
        CALL print_trans_tab
        STOP
 
+    CASE('-w')
+       CALL print_tab4wiki
+       STOP
+
     CASE DEFAULT
 
        IF ( arg(1:1) == '-' ) THEN
-          WRITE(6,*)'Uknown option:',TRIM(arg)
+         WRITE(6,*)'Uknown option:',TRIM(arg)
        ELSE
          found_file = .TRUE.
          infile     = arg
@@ -243,6 +263,7 @@ PROGRAM gl
 #ifdef USE_NETCDF
    WRITE(6,*)'-nc   : Convert a FA file to NetCDF output without extension zone'
    WRITE(6,*)'        (-f implicit )                                  '
+   WRITE(6,*)'-ufn  : Use the FA name as output name in NETCDF               '
 #endif
    WRITE(6,*)'-p    : Convert a FA file to grib output without extension zone'
    WRITE(6,*)'        (-c and -f implicit )                                  '
@@ -266,6 +287,7 @@ PROGRAM gl
    WRITE(6,*)'-i    : Prints the namelist options (useless)                  '
    WRITE(6,*)'-tp   : Prints the GRIB parameter usage                        '
    WRITE(6,*)'-t    : Prints the FA/lfi/GRIB table (useful)                  '
+   WRITE(6,*)'-w    : Prints the FA/lfi/GRIB table in wiki friendly format   '
    WRITE(6,*)'-q    : Cross check the FA/lfi/GRIB table (try)                '
    WRITE(6,*)'-pl X : Give polster_projlat in degrees                         '
    WRITE(6,*)
@@ -274,6 +296,8 @@ PROGRAM gl
    WRITE(6,*)'gl -n namelist_file : creates an empty domain according to     '
    WRITE(6,*)'                      specifications in namelist_file          '
    WRITE(6,*)'-igd  : Set lignore_duplicates=F                               '
+   WRITE(6,*)'-igs  : Set lignore_shortname=F. Use indicatorOfParameter      '
+   WRITE(6,*)'            instead of shortName for selection                 '
    WRITE(6,*)
 
    STOP
@@ -330,14 +354,24 @@ PROGRAM gl
         CALL check_namelist
         CALL any2any(infile,outfile)
 
+        IF (.NOT. found_namelist ) EXIT NAM_LOOP
+
         ! Reset some values
         do_set_ksec = .TRUE.
         CALL init_naminterp
   
         n = n + 1
-        WRITE(6,*)'Read namelist number',n
         READ(nunit,naminterp,IOSTAT=iret)
-        IF (iret /= 0 ) EXIT NAM_LOOP
+        SELECT CASE(iret)
+         CASE( 0)
+          WRITE(6,*)'Read namelist number',n
+         CASE(-1)
+          EXIT NAM_LOOP
+         CASE DEFAULT
+          WRITE(6,*)'Read namelist number',n
+          WRITE(6,*)'Error reading namelist',iret
+          CALL abort
+        END SELECT
 
       ENDDO NAM_LOOP
 

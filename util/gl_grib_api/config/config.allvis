@@ -1,5 +1,5 @@
 # Config file for gl using grib_api
-ARCH=allvis
+ARCH=krypton
 
 
 # CPP

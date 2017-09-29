@@ -469,7 +469,8 @@ while [ $listenhour -gt 0 ] ; do
          case $TYPE in
             "his")
               # Historic files that should be converted to grib files
-              if [ "$CONVERTFA" == "yes" -a "$ARCHIVE_FORMAT" == "grib" ]; then
+              if [[ "$CONVERTFA" == "yes" ]] && [[ "$ARCHIVE_FORMAT" =~ "GRIB" ]]; then
+
                 [ -f $listenfile ] || touch $listenfile
                 # Check if this hour is in file
                 ret=0
@@ -505,7 +506,8 @@ while [ $listenhour -gt 0 ] ; do
             ;;
             "sfx"|"sfxf"|"fp")
               # Historic surfex files that should be converted to grib files
-              if [ "$CONVERTFA" == "yes" -a "$ARCHIVE_FORMAT" == "grib" ]; then
+              if [[ "$CONVERTFA" == "yes" ]] && [[ "$ARCHIVE_FORMAT" =~ "GRIB" ]]; then
+
                 [ -f $listenfile ] || touch $listenfile
                 # Check if this hour is in file
                 ret=0

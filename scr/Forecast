@@ -210,7 +210,7 @@ if [ $HOST_MODEL = "ifs" ] ; then
    ITKE="1"
  fi
 else
- if [ $( $BINDIR/domain_prop_grib_api -f -CHECK_FIELD S001TKE $WRK/fc_start ) -eq 1 -a "${INITTKE-yes}" = yes ] ; then
+ if [ $( $BINDIR/domain_prop_grib_api -f -CHECK_FIELD S001TKE $WRK/fc_start | tail -1 ) -eq 1 -a "${INITTKE-yes}" = yes ] ; then
    ITKE="1"
  fi
 fi
@@ -221,7 +221,7 @@ ICLOUDFRACTI="-1"
 if [ $PHYSICS = "arome" ] ; then
  if [ "${INITCLOUDFRACTI-yes}" = yes ]; then
    LCLOUDFRACTI=".TRUE."
-   if [ $( $BINDIR/domain_prop_grib_api -f -CHECK_FIELD S001CLOUD_FRACTI $WRK/fc_start ) -eq 1 ] ; then
+   if [ $( $BINDIR/domain_prop_grib_api -f -CHECK_FIELD S001CLOUD_FRACTI $WRK/fc_start | tail -1 ) -eq 1 ] ; then
     ICLOUDFRACTI="1"
    fi
  else

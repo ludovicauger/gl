@@ -1,11 +1,12 @@
 SUBROUTINE open_musc_atm_ascii (fid,fname)
 
  USE glkind, ONLY: jpim,jprb
+ USE typez, ONLY : grib_api_head, geometry,init_geo
  USE grib_api
  USE grib_api_list
  USE fa_and_grib, ONLY : fill_grib_info
  USE namelist_control, ONLY : imisval,rmisval,nobits_default, &
-                              qgropen,maxkey,time_unit
+                              maxkey,time_unit
                
  !
  ! Open file and fill table of content
@@ -27,13 +28,15 @@ SUBROUTINE open_musc_atm_ascii (fid,fname)
  INTEGER :: n,gid
 
  TYPE(grib_api_head), POINTER :: gh => NULL()
+ TYPE(geometry) :: geo
 
  ! -----------------------------------------------------------------
  
  ! Clone a GRIB1 message from a suitable example
  ! For setting diagnostic information
  CALL grib_new_from_samples(gid,'GRIB1')
- CALL grib_set(gid,'centre',233)
+ CALL init_geo(geo)
+ CALL grib_set(gid,'centre',geo%center)
 
  ! Allocate space for grib header information
  CALL allocate_grib_api_head(fid)

@@ -17,29 +17,35 @@
          parameterCategory = 1 ;
          parameterNumber = 10 ;
         }
+#Convective precipitation rate
+'233#' = {
+         discipline = 0 ;
+         parameterCategory = 1 ;
+         parameterNumber = 37 ;
+        }
 #Surface aerosol soot (carbon)
 '233253253' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = 13 ;
+         parameterNumber = 194 ;
         }
 #Surface aerosol desert
 '233253254' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = 13 ;
+         parameterNumber = 195 ;
         }
 #Surface aerosol land
 '233253252' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = 13 ;
+         parameterNumber = 193 ;
         }
 #Surface aerosol sea
 '233253251' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = 13 ;
+         parameterNumber = 192 ;
         }
 #Albedo
 '233253084' = {
@@ -47,41 +53,47 @@
          parameterCategory = 19 ;
          parameterNumber = 1 ;
         }
-#Albedo of bare ground 
+#Surface albedo for non snow covered areas
+'233253219' = {
+         discipline = 0 ;
+         parameterCategory = 19 ;
+         parameterNumber = 18 ;
+        }
+#Albedo of bare ground
 '233253229' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = 19 ;
+         parameterNumber = 198 ;
         }
-#Albedo of vegetation 
+#Albedo of vegetation
 '233253230' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = 19 ;
+         parameterNumber = 199 ;
         }
 #A Ozone
 '233253248' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = 14 ;
+         parameterNumber = 192 ;
         }
 #Analysed RMS of PHI (CANARI)
 '233253128' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = -1 ;
+         parameterNumber = -1 ;
         }
 #Snow albedo
 '233253190' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = 19 ;
+         parameterNumber = 19 ;
         }
-#Anisotropy coeff of topography 
+#Anisotropy coeff of topography
 '233253221' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = 3 ;
+         parameterNumber = 24 ;
         }
 #Boundary layer dissipation
 '233253123' = {
@@ -95,47 +107,53 @@
          parameterCategory = 7 ;
          parameterNumber = 1 ;
         }
+#Bottom level of icing
+'233253146' = {
+         discipline = 0 ;
+         parameterCategory = 19 ;
+         parameterNumber = 6 ;
+        }
 #B Ozone
 '233253249' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = 14 ;
+         parameterNumber = 193 ;
         }
 #Brightness temperature IR cloud
 '233253173' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = -1 ;
+         parameterNumber = -1 ;
         }
 #Brightness temperature IR clear
 '233253172' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = -1 ;
+         parameterNumber = -1 ;
         }
 #Brightness temperature OZ cloud
 '233253171' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = -1 ;
+         parameterNumber = -1 ;
         }
 #Brightness temperature OZ clear
 '233253170' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = -1 ;
+         parameterNumber = -1 ;
         }
 #Brightness temperature WV cloud
 '233253175' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = -1 ;
+         parameterNumber = -1 ;
         }
 #Brightness temperature WV clear
 '233253174' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = -1 ;
+         parameterNumber = -1 ;
         }
 #Brightness temperature
 '233253118' = {
@@ -143,17 +161,65 @@
          parameterCategory = 4 ;
          parameterNumber = 4 ;
         }
+#Brunt Vaisala frequency
+'233253159' = {
+         discipline = 0 ;
+         parameterCategory = 19 ;
+         parameterNumber = 195 ;
+        }
 #CAPE
 '233253160' = {
          discipline = 0 ;
          parameterCategory = 7 ;
          parameterNumber = 6 ;
         }
+#CAPE
+'233253157' = {
+         discipline = 0 ;
+         parameterCategory = 7 ;
+         parameterNumber = 6 ;
+        }
+#CAT index
+'233253145' = {
+         discipline = 0 ;
+         parameterCategory = 19 ;
+         parameterNumber = 22 ;
+        }
+#Bottom level of CAT
+'233253152' = {
+         discipline = 0 ;
+         parameterCategory = 19 ;
+         parameterNumber = 193 ;
+        }
+#Max CAT index
+'233253151' = {
+         discipline = 0 ;
+         parameterCategory = 19 ;
+         parameterNumber = 197 ;
+        }
+#Level of max CAT index
+'233253150' = {
+         discipline = 0 ;
+         parameterCategory = 19 ;
+         parameterNumber = 192 ;
+        }
+#Top level of CAT
+'233253153' = {
+         discipline = 0 ;
+         parameterCategory = 19 ;
+         parameterNumber = 194 ;
+        }
 #Cloud base
 '233253186' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = 6 ;
+         parameterNumber = 11 ;
+        }
+#Cloud base >3/8
+'233253186' = {
+         discipline = 0 ;
+         parameterCategory = 6 ;
+         parameterNumber = 193 ;
         }
 #Convective cloud cover
 '233253072' = {
@@ -164,32 +230,44 @@
 #Convective inhibition
 '233253165' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = 7 ;
+         parameterNumber = 7 ;
+        }
+#Convective inhibition
+'233253156' = {
+         discipline = 0 ;
+         parameterCategory = 7 ;
+         parameterNumber = 7 ;
         }
 #Cloud ice water content
 '233253058' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
+         parameterCategory = 6 ;
          parameterNumber = 0 ;
         }
-#Fraction of clay within soil 
+#Fraction of clay within soil
 '233253225' = {
-         discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         discipline = 2 ;
+         parameterCategory = 3 ;
+         parameterNumber = 192 ;
         }
 #C Ozone
 '233253250' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = 14 ;
+         parameterNumber = 194 ;
         }
 #Convective rain
 '233253183' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = 1 ;
+         parameterNumber = 48 ;
+        }
+#Convective rain rate
+'233#' = {
+         discipline = 0 ;
+         parameterCategory = 1 ;
+         parameterNumber = 76 ;
         }
 #Convective snowfall
 '233253078' = {
@@ -197,23 +275,29 @@
          parameterCategory = 1 ;
          parameterNumber = 14 ;
         }
+#Convective snowfall rate
+'233#' = {
+         discipline = 0 ;
+         parameterCategory = 1 ;
+         parameterNumber = 55 ;
+        }
 #LW net clear sky rad
 '233253131' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = 5 ;
+         parameterNumber = 6 ;
         }
 #SW net clear sky rad
 '233253130' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = 4 ;
+         parameterNumber = 11 ;
         }
 #Cloud top
 '233253187' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = 6 ;
+         parameterNumber = 12 ;
         }
 #Cloud water
 '233253076' = {
@@ -236,8 +320,8 @@
 #Dew point depression (or deficit)
 '233253018' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = -1 ;
+         parameterNumber = -1 ;
         }
 #Direction of ice drift
 '233253093' = {
@@ -260,20 +344,20 @@
 #Direct normal irradiance
 '233253140' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = 4 ;
+         parameterNumber = 13 ;
         }
 #Downdraft mesh fraction
 '233253217' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = -1 ;
+         parameterNumber = -1 ;
         }
 #Downdraft omega
 '233253215' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = -1 ;
+         parameterNumber = -1 ;
         }
 #Deviation of sea-level from mean
 '233253082' = {
@@ -281,23 +365,23 @@
          parameterCategory = 3 ;
          parameterNumber = 1 ;
         }
-#Direction of main axis of topography 
+#Direction of main axis of topography
 '233253222' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = 3 ;
+         parameterNumber = 21 ;
         }
 #Duration of total precipitation
 '233253243' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = 1 ;
+         parameterNumber = 198 ;
         }
-#Dominant vegetation index 
+#Dominant vegetation index
 '233253234' = {
-         discipline = 0 ;
+         discipline = 2 ;
          parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterNumber = 16 ;
         }
 #Evaporation
 '233253057' = {
@@ -308,20 +392,20 @@
 #Gust
 '233253228' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = 2 ;
+         parameterNumber = 22 ;
         }
 #Forecast RMS of PHI (CANARI)
 '233253129' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = -1 ;
+         parameterNumber = -1 ;
         }
 #Fraction of urban land
 '233253188' = {
-         discipline = 0 ;
+         discipline = 2 ;
          parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterNumber = 192 ;
         }
 #Geopotential Height
 '233253007' = {
@@ -344,20 +428,38 @@
 #Graupel
 '233253201' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = 1 ;
+         parameterNumber = 75 ;
+        }
+#Convective Graupel
+'233253203' = {
+         discipline = 0 ;
+         parameterCategory = 1 ;
+         parameterNumber = 198 ;
+        }
+##
+'233#' = {
+         discipline = 2 ;
+         parameterCategory = 1 ;
+         parameterNumber = 74 ;
+        }
+#Stratiform Graupel
+'233253202' = {
+         discipline = 0 ;
+         parameterCategory = 1 ;
+         parameterNumber = 197 ;
         }
 #Gravity wave stress U-comp
 '233253195' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = 3 ;
+         parameterNumber = 16 ;
         }
 #Gravity wave stress V-comp
 '233253196' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = 3 ;
+         parameterNumber = 17 ;
         }
 #Geometrical height
 '233253008' = {
@@ -368,8 +470,20 @@
 #Hail
 '233253204' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = 1 ;
+         parameterNumber = 73 ;
+        }
+#Convective Hail
+'233253206' = {
+         discipline = 0 ;
+         parameterCategory = 1 ;
+         parameterNumber = 200 ;
+        }
+#Stratiform Hail
+'233253205' = {
+         discipline = 0 ;
+         parameterCategory = 1 ;
+         parameterNumber = 201 ;
         }
 #High cloud cover
 '233253075' = {
@@ -410,8 +524,14 @@
 #Icing index
 '233253135' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = 1 ;
+         parameterNumber = 194 ;
+        }
+#Icing index version 2
+'233253134' = {
+         discipline = 0 ;
+         parameterCategory = 1 ;
+         parameterNumber = 193 ;
         }
 #Ice thickness
 '233253092' = {
@@ -422,14 +542,14 @@
 #Image data
 '233253127' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = -1 ;
+         parameterNumber = -1 ;
         }
-#Leaf area index 
+#Leaf area index
 '233253232' = {
-         discipline = 0 ;
+         discipline = 2 ;
          parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterNumber = 28 ;
         }
 #Lapse rate
 '233253019' = {
@@ -446,44 +566,72 @@
 #Lifting condensation level
 '233253167' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = 3 ;
+         parameterNumber = 6 ;
+         typeOfFirstFixedSurface = 5 ;
         }
 #Level of free convection
 '233253168' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = 3 ;
+         parameterNumber = 6 ;
+         typeOfFirstFixedSurface = 14 ;
         }
 #Lightning
 '233253209' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
+         parameterCategory = 17 ;
          parameterNumber = 0 ;
         }
 #Latent heat flux through evaporation
 '233253132' = {
          discipline = 0 ;
+         parameterCategory = 1 ;
+         parameterNumber = 41 ;
+        }
+#Latent heat flux
+'233253121' = {
+         discipline = 0 ;
          parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterNumber = 10 ;
         }
 #Latent Heat Sublimation
 '233253244' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = 1 ;
+         parameterNumber = 192 ;
+        }
+#Level of max icing growth
+'233253143' = {
+         discipline = 0 ;
+         parameterCategory = 1 ;
+         parameterNumber = 199 ;
+        }
+#Level of max wind speed
+'233253142' = {
+         discipline = 0 ;
+         parameterCategory = 3 ;
+         parameterNumber = 6 ;
+         typeOfFirstFixedSurface = 6 ;
         }
 #Level of neutral buoyancy
 '233253169' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = 3 ;
+         parameterNumber = 6 ;
+         typeOfFirstFixedSurface = 16 ;
         }
 #Large-scale snowfall
 '233253079' = {
          discipline = 0 ;
          parameterCategory = 1 ;
          parameterNumber = 15 ;
+        }
+#Large-scale snowfall rate
+'233#' = {
+         discipline = 0 ;
+         parameterCategory = 1 ;
+         parameterNumber = 56 ;
         }
 #Land-sea mask
 '233253081' = {
@@ -497,11 +645,17 @@
          parameterCategory = 1 ;
          parameterNumber = 9 ;
         }
+##
+'233#' = {
+         discipline = 0 ;
+         parameterCategory = 1 ;
+         parameterNumber = 54 ;
+        }
 #Long wave radiation flux
 '233253115' = {
          discipline = 0 ;
          parameterCategory = 5 ;
-         parameterNumber = 2 ;
+         parameterNumber = 5 ;
         }
 #Radiance (with respect to wave number)
 '233253119' = {
@@ -515,17 +669,17 @@
          parameterCategory = 6 ;
          parameterNumber = 4 ;
         }
-#MOCON out of the model 
+#MOCON out of the model
 '233253166' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = -1 ;
+         parameterNumber = -1 ;
         }
 #Mean direction of primary swell
 '233253107' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = -1 ;
+         parameterNumber = -1 ;
         }
 #Mean direction of wind waves
 '233253101' = {
@@ -542,8 +696,8 @@
 #Mixed layer depth
 '233253067' = {
          discipline = 0 ;
-         parameterCategory = 19 ;
-         parameterNumber = 3 ;
+         parameterCategory = 3 ;
+         parameterNumber = 18 ;
         }
 #Montgomery stream Function
 '233253037' = {
@@ -554,8 +708,8 @@
 #Mean period of primary swell
 '233253108' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = -1 ;
+         parameterNumber = -1 ;
         }
 #Mean period of wind waves
 '233253103' = {
@@ -566,14 +720,14 @@
 #Surface downward moon radiation
 '233253158' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = 4 ;
+         parameterNumber = 192 ;
         }
 #Mask of significant cloud amount
 '233253133' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = 6 ;
+         parameterNumber = 192 ;
         }
 #Mean sea level pressure
 '233253002' = {
@@ -593,29 +747,53 @@
          parameterCategory = 4 ;
          parameterNumber = 0 ;
         }
+#Max icing growth index
+'233253141' = {
+         discipline = 0 ;
+         parameterCategory = 1 ;
+         parameterNumber = 195 ;
+        }
+#Max U-component in column
+'233253164' = {
+         discipline = 0 ;
+         parameterCategory = 2 ;
+         parameterNumber = 2 ;
+         typeOfFirstFixedSurface = 6 ;
+        }
+#Max V-component in column
+'233253177' = {
+         discipline = 0 ;
+         parameterCategory = 2 ;
+         parameterNumber = 3 ;
+         typeOfFirstFixedSurface = 6 ;
+        }
 #Net long-wave radiation flux (surface)
 '233253112' = {
          discipline = 0 ;
          parameterCategory = 5 ;
-         parameterNumber = 0 ;
+         parameterNumber = 5 ;
+         typeOfFirstFixedSurface = 1 ;
         }
 #Net long-wave radiation flux(atmosph.top)
 '233253114' = {
          discipline = 0 ;
          parameterCategory = 5 ;
-         parameterNumber = 1 ;
+         parameterNumber = 5 ;
+         typeOfFirstFixedSurface = 8 ;
         }
 #Net short-wave radiation flux (surface)
 '233253111' = {
          discipline = 0 ;
          parameterCategory = 4 ;
-         parameterNumber = 0 ;
+         parameterNumber = 9 ;
+         typeOfFirstFixedSurface = 1 ;
         }
 #Net short-wave radiationflux(atmosph.top)
 '233253113' = {
          discipline = 0 ;
          parameterCategory = 4 ;
-         parameterNumber = 1 ;
+         parameterNumber = 9 ;
+         typeOfFirstFixedSurface = 8 ;
         }
 #Pseudo-adiabatic potential temperature
 '233253014' = {
@@ -626,8 +804,8 @@
 #Pressure departure
 '233253212' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = 3 ;
+         parameterNumber = 8 ;
         }
 #Parcel lifted index (to 500 hPa)
 '233253024' = {
@@ -647,41 +825,35 @@
          parameterCategory = 3 ;
          parameterNumber = 0 ;
         }
-#Pressure anomaly
-'233253026' = {
-         discipline = 0 ;
-         parameterCategory = 3 ;
-         parameterNumber = 8 ;
-        }
 #Precipitation Type
 '233253144' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = 1 ;
+         parameterNumber = 19 ;
         }
 #Pseudo satellite image: cloud top temperature (infrared)
 '233253136' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = -1 ;
+         parameterNumber = -1 ;
         }
 #Pseudo satellite image: cloud water reflectivity (visible)
 '233253139' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = -1 ;
+         parameterNumber = -1 ;
         }
 #Pseudo satellite image: water vapour Tb
 '233253137' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = -1 ;
+         parameterNumber = -1 ;
         }
 #Pseudo satellite image: water vapour Tb + correction for clouds
 '233253138' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = -1 ;
+         parameterNumber = -1 ;
         }
 #Potential temperature
 '233253013' = {
@@ -701,6 +873,12 @@
          parameterCategory = 2 ;
          parameterNumber = 14 ;
         }
+#Precipitable water
+'233253054' = {
+         discipline = 0 ;
+         parameterCategory = 1 ;
+         parameterNumber = 64 ;
+        }
 #Specific humidity
 '233253051' = {
          discipline = 0 ;
@@ -716,8 +894,8 @@
 #Rain
 '233253181' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = 1 ;
+         parameterNumber = 65 ;
         }
 #Radar spectra (3)
 '233253023' = {
@@ -725,41 +903,41 @@
          parameterCategory = 15 ;
          parameterNumber = 8 ;
         }
-#Simulated reflectivity 
+#Simulated reflectivity
 '233253210' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = 16 ;
+         parameterNumber = 4 ;
         }
-#Resistance to evapotransiration 
+#Resistance to evapotransiration
 '233253240' = {
-         discipline = 0 ;
+         discipline = 2 ;
          parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterNumber = 6 ;
         }
 #Minimum relative moisture at 2 meters
 '233253241' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = -1 ;
+         parameterNumber = -1 ;
         }
 #Maximum relative moisture at 2 meters
 '233253242' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = -1 ;
+         parameterNumber = -1 ;
         }
 #Runoff
 '233253090' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = -1 ;
+         parameterNumber = -1 ;
         }
 #Snow density
 '233253191' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = 1 ;
+         parameterNumber = 61 ;
         }
 #Salinity
 '233253088' = {
@@ -774,22 +952,16 @@
          parameterNumber = 5 ;
         }
 #Snow depth water equivalent
-'233253066' = {
-         discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
-        }
-#Surface emissivity 
-'233253235' = {
-         discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
-        }
-#Snow Fall water equivalent
 '233253065' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = 1 ;
+         parameterNumber = 60 ;
+        }
+#Surface emissivity
+'233253235' = {
+         discipline = 0 ;
+         parameterCategory = 19 ;
+         parameterNumber = 200 ;
         }
 #Sigma coordinate vertical velocity
 '233253038' = {
@@ -797,11 +969,17 @@
          parameterCategory = 2 ;
          parameterNumber = 7 ;
         }
+#Sensible heat flux
+'233253122' = {
+         discipline = 0 ;
+         parameterCategory = 0 ;
+         parameterNumber = 11 ;
+        }
 #Snow history
 '233253247' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = 19 ;
+         parameterNumber = 196 ;
         }
 #Significant height of wind waves
 '233253102' = {
@@ -817,39 +995,33 @@
         }
 #Soil depth
 '233253237' = {
-         discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
-        }
-#Fraction of sand within soil 
-'233253226' = {
-         discipline = 0 ;
+         discipline = 2 ;
          parameterCategory = 3 ;
-         parameterNumber = 22 ;
+         parameterNumber = 27 ;
         }
-#Surface latent heat flux
-'233253121' = {
-         discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+#Fraction of sand within soil
+'233253226' = {
+         discipline = 2 ;
+         parameterCategory = 3 ;
+         parameterNumber = 193 ;
         }
 #Soil Temperature
 '233253085' = {
          discipline = 2 ;
          parameterCategory = 3 ;
-         parameterNumber = 0 ;
+         parameterNumber = 18 ;
         }
 #Soil Moisture
 '233253086' = {
-         discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         discipline = 2 ;
+         parameterCategory = 3 ;
+         parameterNumber = 20 ;
         }
-#Stomatal minimum resistance 
+#Stomatal minimum resistance
 '233253231' = {
-         discipline = 0 ;
+         discipline = 2 ;
          parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterNumber = 16 ;
         }
 #Snow melt
 '233253099' = {
@@ -860,14 +1032,14 @@
 #Snow
 '233253184' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = 1 ;
+         parameterNumber = 53 ;
         }
 #Snow Sublimation
 '233253246' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = 1 ;
+         parameterNumber = 62 ;
         }
 #Speed of current
 '233253048' = {
@@ -877,15 +1049,21 @@
         }
 #Stratiform rain
 '233253182' = {
-         discipline = 2 ;
-         parameterCategory = 0 ;
-         parameterNumber = 1 ;
+         discipline = 0 ;
+         parameterCategory = 1 ;
+         parameterNumber = 47 ;
+        }
+#Stratiform rain rate
+'233#' = {
+         discipline = 0 ;
+         parameterCategory = 1 ;
+         parameterNumber = 77 ;
         }
 #Surface roughness * g
 '233253083' = {
-         discipline = 0 ;
+         discipline = 2 ;
          parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterNumber = 196 ;
         }
 #Snow fall rate water equivalent
 '233253064' = {
@@ -893,17 +1071,11 @@
          parameterCategory = 1 ;
          parameterNumber = 12 ;
         }
-#Surface sensible heat flux
-'233253122' = {
-         discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
-        }
-#Standard deviation of orography * g 
+#Standard deviation of orography * g
 '233253220' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = 3 ;
+         parameterNumber = 192 ;
         }
 #Stream function
 '233253035' = {
@@ -915,7 +1087,7 @@
 '233253116' = {
          discipline = 0 ;
          parameterCategory = 4 ;
-         parameterNumber = 2 ;
+         parameterNumber = 7 ;
         }
 #Direction of swell waves
 '233253104' = {
@@ -955,9 +1127,9 @@
         }
 #Soil wetness
 '233253238' = {
-         discipline = 0 ;
-         parameterCategory = 6 ;
-         parameterNumber = 6 ;
+         discipline = 2 ;
+         parameterCategory = 3 ;
+         parameterNumber = 20 ;
         }
 #Temperature
 '233253011' = {
@@ -983,12 +1155,6 @@
          parameterCategory = 0 ;
          parameterNumber = 0 ;
         }
-#Total column water vapour
-'233253054' = {
-         discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
-        }
 #Dew point temperature
 '233253017' = {
          discipline = 0 ;
@@ -1001,29 +1167,43 @@
          parameterCategory = 19 ;
          parameterNumber = 11 ;
         }
+#Top level of icing
+'233253147' = {
+         discipline = 0 ;
+         parameterCategory = 19 ;
+         parameterNumber = 5 ;
+        }
 #Maximum temperature
 '233253015' = {
          discipline = 0 ;
          parameterCategory = 0 ;
-         parameterNumber = 4 ;
+         parameterNumber = 0 ;
+         typeOfStatisticalProcessing = 2 ;
         }
 #Minimum temperature
 '233253016' = {
          discipline = 0 ;
          parameterCategory = 0 ;
-         parameterNumber = 5 ;
+         parameterNumber = 0 ;
+         typeOfStatisticalProcessing = 3 ;
         }
 #Total precipitation
 '233253061' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = 1 ;
+         parameterNumber = 8 ;
+        }
+#Total precipitation rate
+'233#' = {
+         discipline = 0 ;
+         parameterCategory = 1 ;
+         parameterNumber = 52 ;
         }
 #Total solid precipitation
 '233253185' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = 1 ;
+         parameterNumber = 202 ;
         }
 #Thunderstorm probability
 '233253060' = {
@@ -1049,7 +1229,7 @@
          parameterCategory = 2 ;
          parameterNumber = 2 ;
         }
-#U-component of current 
+#U-component of current
 '233253049' = {
          discipline = 10 ;
          parameterCategory = 1 ;
@@ -1064,8 +1244,9 @@
 #Gust, u-component
 '233253162' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = 2 ;
+         parameterNumber = 23 ;
+         typeOfStatisticalProcessing = 4 ;
         }
 #U-component of ice drift
 '233253095' = {
@@ -1076,14 +1257,14 @@
 #Updraft mesh fraction
 '233253216' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = -1 ;
+         parameterNumber = -1 ;
         }
 #Updraft omega
 '233253214' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = -1 ;
+         parameterNumber = -1 ;
         }
 #V component of wind
 '233253034' = {
@@ -1091,7 +1272,7 @@
          parameterCategory = 2 ;
          parameterNumber = 3 ;
         }
-#V-component of current 
+#V-component of current
 '233253050' = {
          discipline = 10 ;
          parameterCategory = 1 ;
@@ -1100,14 +1281,20 @@
 #Vertical Divergence
 '233253213' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = 2 ;
+         parameterNumber = 197 ;
         }
 #Vegetation fraction
 '233253087' = {
          discipline = 2 ;
          parameterCategory = 0 ;
          parameterNumber = 4 ;
+        }
+#Maximum proportion of vegetation
+'233253227' = {
+         discipline = 2 ;
+         parameterCategory = 0 ;
+         parameterNumber = 195 ;
         }
 #Momentum flux, v-component
 '233253125' = {
@@ -1118,8 +1305,9 @@
 #Gust, v-component
 '233253163' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = 2 ;
+         parameterNumber = 24 ;
+         typeOfStatisticalProcessing = 4 ;
         }
 #V-component of ice drift
 '233253096' = {
@@ -1142,44 +1330,44 @@
 #Vapour pressure
 '233253055' = {
          discipline = 0 ;
-         parameterCategory = 1 ;
-         parameterNumber = 4 ;
+         parameterCategory = 2 ;
+         parameterNumber = 5 ;
         }
 #Virtual potential temperature
-'233253012' = {
+'233253176' = {
          discipline = 0 ;
          parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterNumber = 15 ;
         }
 #Vertical u-component shear
 '233253045' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = -1 ;
+         parameterNumber = -1 ;
         }
 #Vertical v-component shear
 '233253046' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = -1 ;
+         parameterNumber = -1 ;
         }
 #Vertical velocity
 '233253039' = {
          discipline = 0 ;
          parameterCategory = 2 ;
-         parameterNumber = 9 ;
+         parameterNumber = 8 ;
         }
 #Water on canopy (Interception content)
 '233253192' = {
-         discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         discipline = 2 ;
+         parameterCategory = 3 ;
+         parameterNumber = 20 ;
         }
 #Soil ice
 '233253193' = {
-         discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         discipline = 2 ;
+         parameterCategory = 3 ;
+         parameterNumber = 22 ;
         }
 #Wind direction
 '233253031' = {
@@ -1190,8 +1378,8 @@
 #Water evaporation
 '233253245' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = 1 ;
+         parameterNumber = 6 ;
         }
 #Wind mixing energy
 '233253126' = {
@@ -1220,8 +1408,8 @@
 #AROME hail diagnostic
 '233253161' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterCategory = 1 ;
+         parameterNumber = 196 ;
         }
 #Geopotential
 '233253006' = {
@@ -1229,11 +1417,23 @@
          parameterCategory = 3 ;
          parameterNumber = 4 ;
         }
-#Thermal roughness length * g 
-'233253239' = {
-         discipline = 0 ;
+#Roughness length of bare surface * g
+'233253223' = {
+         discipline = 2 ;
          parameterCategory = 0 ;
-         parameterNumber = 0 ;
+         parameterNumber = 193 ;
+        }
+#Roughness length for vegetation csv grib1 grib2 gribfiler scr g
+'233253224' = {
+         discipline = 2 ;
+         parameterCategory = 0 ;
+         parameterNumber = 194 ;
+        }
+#Thermal roughness length * g
+'233253239' = {
+         discipline = 2 ;
+         parameterCategory = 0 ;
+         parameterNumber = 216 ;
         }
 ### HIRLAM tables ###
 #CAPE
@@ -1256,12 +1456,6 @@
         }
 #Shadow parameter RSHB
 '233001163' = {
-         discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
-        }
-#Reserved
-'233001000' = {
          discipline = 0 ;
          parameterCategory = 0 ;
          parameterNumber = 0 ;

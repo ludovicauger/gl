@@ -310,8 +310,9 @@ FREQ_RESET_GUST=1                       # Reset frequency of max/min gust values
                                         # See yomxfu.F90 for further information.
 
 # **** GRIB ****
-CONVERTFA=no                            # Conversion of FA file to grib/nc (yes|no)
-ARCHIVE_FORMAT=grib                     # Format of archive files (grib|nc). nc format yet only available in climate mode
+CONVERTFA=no                            # Conversion of FA file to GRIB/nc (yes|no)
+ARCHIVE_FORMAT=GRIB1                    # Format of archive files (GRIB1|GRIB2|nc). nc format yet only available in climate mode
+MAKEGRIB_VERSION=gribex                 # Use gl with (gribex|grib_api), grib_api required for GRIB2 to work
 NCNAMES=nwp                             # Nameing of NetCDF files follows (climate|nwp) convention.
 RCR_POSTP=no                            # Produce a subset of fields from the history file for RCR monitoring
                                         # Only applicable if ARCHIVE_FORMAT=grib
@@ -363,7 +364,7 @@ MAIL_ON_ABORT=                          # you@work,you@home
 export ARCHIVE_ROOT EXTRARCH BINDIR HH_LIST LL_LIST WRK CLIMDIR MODEL
 export BDLIB BDDIR BDINT BDSTRATEGY NBDMAX MARS_EXPVER HOST_MODEL
 export GRID_TYPE
-export TFLAG POSTP RCR_POSTP CONVERTFA ARCHIVE_FORMAT MAKEGRIB_LISTENERS GRIB_TIME_UNIT
+export TFLAG POSTP RCR_POSTP CONVERTFA ARCHIVE_FORMAT MAKEGRIB_LISTENERS GRIB_TIME_UNIT MAKEGRIB_VERSION
 export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM LSMIXBC CISBA INCV INCO CROUGH SURFEX_SEA_ICE TOPO_SOURCE
 export VERITIMES OBSEXTR FLDEXTR FLDEXTR_TASKS VFLDEXP VOBSDIR 
 export SURFEX_OUTPUT_FORMAT SURFEX_INPUT_FORMAT SURFEX_LSELECT

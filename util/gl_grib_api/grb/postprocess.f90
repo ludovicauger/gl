@@ -9,11 +9,12 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
  !
 
  USE typez,            ONLY: grib_api_key,geometry
- USE konstants,        ONLY: radi,gconv
+ USE konstants,        ONLY: radi,gconv,clear_helpers, &
+                             lprep_helpers
  USE glkind,           ONLY: jpim,jprb
  USE grib_api_list,    ONLY: glist,soft_check_key
  USE namelist_control, ONLY: readkey,outgeo,rmisval, &
-                             printlev,iforce
+                             printlev,iforce,cape_version
  USE rotations
 
  IMPLICIT NONE
@@ -54,6 +55,9 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
 
    IF (readkey(j)%pos == -1 ) THEN
 
+     IF ( printlev > 0 ) WRITE(6,*)'Process:',&
+     TRIM(readkey(j)%shortname),readkey(j)%level,TRIM(readkey(j)%levtype)
+
      inkey%tri = 0
      just_copy = .FALSE.
 
@@ -61,12 +65,13 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
 
      CASE('tcc')
 
-        !
-        ! Fog
-        !
 
         IF ( readkey(j)%level   == 2     .AND.   &
              readkey(j)%levtype == 'heightAboveGround') THEN
+
+           !
+           ! Fog
+           !
 
            inkey%shortname = readkey(j)%shortname
            inkey%level     = outgeo%nlev
@@ -74,6 +79,16 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
 
            CALL soft_check_key(inkey,readkey,nreadkey)
            IF ( inkey%pos /= -1 ) allfld(:,:,j) = allfld(:,:,inkey%pos)
+
+        ELSEIF ( readkey(j)%level   == 75     .AND.   &
+                 readkey(j)%levtype == 'heightAboveGround') THEN
+
+           !
+           ! Clouds below 7500m
+           !
+
+           IF (lprep_helpers) CALL prep_pressure(fid,nreadkey,allfld)
+           CALL prep_cloud_base_top(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
 
         ELSE
          just_copy = .TRUE.
@@ -176,21 +191,45 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
 
         CALL pre_pseudo_sat(fid,j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
 
-     CASE('cb','ct')
+     CASE('cb','ct','cb38','msca')
 
         !
         ! Calculate cloud base or cloud top
         !
 
-        CALL prep_cloud_base_top(fid,j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
+        IF (lprep_helpers) CALL prep_pressure(fid,nreadkey,allfld)
+        CALL prep_cloud_base_top(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
 
-     CASE('msca')
+     CASE('lhf')
 
         !
-        ! Calculate mask of significant cloud amount
+        ! Calculate net latent heat flux
         !
 
-        CALL prep_cloud_base_top(fid,j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
+        inkey%shortname = 'lhf'
+        inkey%level     = 000
+        inkey%levtype   = 'heightAboveGround'
+        inkey%tri = 004 
+        CALL soft_check_key(inkey,readkey,nreadkey)
+        ikey = inkey%pos
+
+        i=0
+        inkey%shortname = 'lhe'
+        CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
+        IF ( inkey%pos /= -1 ) THEN
+           allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
+           i = i + 1
+        ENDIF
+
+        inkey%shortname = 'lhs'
+        CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
+        IF ( inkey%pos /= -1 ) THEN
+           allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
+           i = i + 1
+        ENDIF
+
+        IF ( i /= 2 ) allfld(:,:,ikey) = rmisval
+
 
      CASE('tp','tpsolid')
 
@@ -222,6 +261,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
         CALL soft_check_key(inkey,readkey,nreadkey)
         ikey = inkey%pos
         allfld(:,:,ikey)=0._jprb
+
         ! Accumulated snow
         inkey%shortname = 'snow'
         inkey%level     = 0
@@ -248,6 +288,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
            IF ( inkey%pos /= -1 ) THEN
               allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
            ENDIF
+
            ! Accumulated graupel
            inkey%shortname = 'grpl'
            inkey%level     = 0
@@ -257,6 +298,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
            IF ( inkey%pos /= -1 ) THEN
               allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
            ENDIF
+
            ! Accumulated hail
            inkey%shortname = 'hail'
            inkey%level     = 0
@@ -277,6 +319,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
                allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
              ENDIF
            ENDIF
+
         ELSE
 
            !
@@ -415,12 +458,23 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
 
         ENDIF
 
+     CASE('td')
+
+          !
+          ! Calculate dewpoint
+          !
+
+          CALL dewpoint(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
+
+
+
      CASE('prtp')
 
           !
           ! Calculate precipitation type
           !
 
+          IF (lprep_helpers) CALL prep_pressure(fid,nreadkey,allfld)
           CALL prectype(fid,j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
 
      CASE('lgt')
@@ -443,6 +497,23 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
 
           CALL prep_visibility(fid,j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
 
+     CASE('probfr')
+
+          !
+          ! Calculate probability of freezing rain
+          !
+
+          CALL probfz(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
+
+     CASE('probth')
+
+          !
+          ! Calculate probability of thunder
+          !
+
+          CALL probts(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
+
+
      CASE('mld')
    
           !
@@ -450,6 +521,15 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
           !
 
           CALL boundary_layer_height(fid,j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
+
+     CASE('icei2')
+ 
+          !
+          ! Calculate new icing index for different height intervalls
+          !
+
+          IF (lprep_helpers) CALL prep_pressure(fid,nreadkey,allfld)
+          CALL icing2(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
 
      CASE('icei')
  
@@ -467,12 +547,56 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
             CALL abort
 
           ENDIF
+     CASE('lmxice','mxicegr','blice','tlice')
+
+          !
+          ! Calculate level for max icing index whole column. Max index and
+          ! and base/top are also stored
+          !
+
+          IF (lprep_helpers) CALL prep_pressure(fid,nreadkey,allfld)
+          CALL icing3(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
+
+     CASE('lmxws','mxucol','mxvcol')
+
+          !
+          ! Calculate height of max wind speed and also u- and v-components at
+          ! that height
+
+          CALL maxwind(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
+
+     CASE('cat')
+
+          !
+          ! Calculate index for clear air turbulence (Ellrod2 index)
+          !
+
+          CALL cat(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
+
+     CASE('cat_maxlev','cat_max','cat_b','cat_t')
+
+          !
+          ! Calculate level for max cat with Ellrod2 index. Max index and
+          ! and base/top are also stored
+          !
+
+          IF (lprep_helpers) CALL prep_pressure(fid,nreadkey,allfld)
+          CALL maxcat(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
+
+     CASE('bvf')
+
+          !
+          ! Calculate Brunt-Vaisala frequency
+          !
+
+          CALL bvf(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
+
 
      CASE('cwat','ciwc','rain','grpl')
 
           !
           ! Calculate column integral of cloud water, cloud ice, rain 
-          ! or graupel. (Snow is calculated in 184 branch)
+          ! or graupel. (Snow is calculated in snow branch)
           !
 
           IF ( readkey(j)%levtype == 'entireAtmosphere' ) THEN
@@ -481,6 +605,53 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
            just_copy = .TRUE.
           ENDIF
 
+     CASE('cape')
+
+       !
+       ! Calculate CAPE
+       !
+       ! Check first if CAPE is already read from file
+
+       inkey = readkey(j)
+       CALL soft_check_key(inkey,readkey(1:nreadkey),nreadkey)
+       
+       IF ( inkey%pos /= -1 .AND. inkey%pos /= j ) THEN
+         IF ( printlev > 0 ) WRITE(*,*) 'CAPE found in file'
+         allfld(:,:,j)=allfld(:,:,inkey%pos)
+       ELSE
+         ! Calculate CAPE
+         IF ( printlev > 0 ) WRITE(*,*) &
+         'Enabling CAPE computation cape_version:',cape_version
+
+         SELECT CASE(cape_version)
+         CASE(0)
+          CALL cape(j,nreadkey,readkey(1:nreadkey),outgeo, &
+                 glist(fid)%afull,glist(fid)%bfull,allfld)
+         CASE(1)
+           CALL convec_ec('CAPE',j,nreadkey,readkey(1:nreadkey),outgeo, &
+                          glist(fid)%afull,glist(fid)%bfull, &
+                          glist(fid)%ahalf,glist(fid)%bhalf,allfld)
+         CASE DEFAULT
+           CALL ABORT
+         END SELECT
+       ENDIF
+
+     CASE('cin')
+       ! Calculate CIN
+       inkey = readkey(j)
+       CALL soft_check_key(inkey,readkey(1:nreadkey),nreadkey)
+       IF ( inkey%pos /= -1 .AND. inkey%pos /= j ) THEN
+         IF ( printlev > 0 ) WRITE(*,*) '*CIN found in file'
+         allfld(:,:,j)=allfld(:,:,inkey%pos)
+       ELSE
+
+         IF ( printlev > 0 ) WRITE(*,*) 'Enabling CIN computation'
+
+         CALL convec_ec('CIN',j,nreadkey,readkey(1:nreadkey),outgeo, &
+                        glist(fid)%afull,glist(fid)%bfull, &
+                        glist(fid)%ahalf,glist(fid)%bhalf,allfld)
+
+       ENDIF
 
      CASE DEFAULT
 
@@ -499,7 +670,6 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
 
         inkey = readkey(j)
         CALL soft_check_key(inkey,readkey,nreadkey)
-
         IF ( inkey%pos /= -1 .AND. inkey%pos /= j) THEN
            allfld(:,:,j) = allfld(:,:,inkey%pos)
         ENDIF
@@ -533,7 +703,6 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
        READ(readkey(j)%faname(9:11),'(I3.3)')i
 
        IF ( iforce(i) /= -1 ) THEN
-         
          inkey = readkey(j)
          inkey%pid = iforce(i)
          CALL soft_check_key(inkey,readkey,nreadkey,.TRUE.)
@@ -549,6 +718,9 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
    ENDIF !  IF (readkey(j)%pos == -1 ) THEN
 
  ENDDO
+
+ ! Clear helper memory
+ CALL clear_helpers
 
  RETURN
 

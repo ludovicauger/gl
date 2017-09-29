@@ -1,5 +1,6 @@
 # Config file for gl using grib_api
-ARCH=krypton
+ARCH = bi
+MAKEUP ?= yes
 
 
 # CPP
@@ -14,7 +15,8 @@ CCFLAGS :=  -O0 -g $(MACHINECPP)
 
 # Fortran
 FC := ifort
-MYFCFLAGS := -O2 -traceback -g  -noauto -convert big_endian -assume byterecl -O2 -fpe0 -fp-model strict -ftz -openmp
+MYFCFLAGS := -noauto -openmp -openmp-threadprivate=compat -O3 -align all \
+     -fp-model precise -fp-speculation=safe -convert big_endian -assume byterecl -ftz -fpe0
 
 # Modules
 MODNAME = $(shell echo $(*F) | tr "[:upper:]" "[:lower:]")
@@ -22,7 +24,7 @@ MODEXT := mod
 
 # Link
 LD          := $(FC)
-LDFLAGS     := -O2 -traceback -g -openmp
+LDFLAGS     := -traceback -g -openmp
 
 # AR
 AR      := ar
@@ -33,9 +35,10 @@ MKDIR   := mkdir
 RMDIR   := rmdir
 
 # GRIB API
-GRIB_API_INCLUDE  ?= -I/home/harmonie/auxlibs/grib_api-1.9.9_INTEL12_0_3_174/lib/include
-GRIB_API_LIB  ?= -L/home/harmonie/auxlibs/grib_api-1.9.9_INTEL12_0_3_174/lib/lib/ -lgrib_api_f90 -lgrib_api -ljasper  
-
+#GRIB_API=/software/apps/grib_api/1.17.0/i1501/
+GRIB_API=/home/sm_uandr/local/grib_api-1.23.0/
+GRIB_API_INCLUDE=-I$(GRIB_API)/include
+GRIB_API_LIB=-L$(GRIB_API)/lib -lgrib_api_f90 -lgrib_api
 
 #
 # ALADIN libraries 
@@ -48,9 +51,8 @@ MAKEUP ?= no
 ifeq ($(ALADINFLAG),-DALADIN)
 
 ifeq ($(MAKEUP),yes)
-FAINC_PATH ?= /nobackup/smhid9/sm_uandr/hm_home/krypton_testbed_trunk_mkp_11092/repository_copy/src
-FALIB_PATH ?= /nobackup/smhid9/sm_uandr/hm_home/krypton_testbed_trunk_mkp_11092/repository_copy/src
-FAINC_PATH ?= /nobackup/smhid9/sm_uandr/hm_home/krypton_testbed_trunk_mkp_11092/repository_copy/src
+FAINC_PATH ?= /nobackup/smhid13/sm_uandr/hm_home/mcp40h1_oper_ref/lib/src
+FALIB_PATH ?= /nobackup/smhid13/sm_uandr/hm_home/mcp40h1_oper_ref/lib/src
 EMOSLIB := -L$(FALIB_PATH) -lgribex -lbufr -lmpi_serial $(NETCDF_LIB)
 
 

@@ -8,7 +8,7 @@ SUBROUTINE prep_pressure(fid,nreadkey,allfld)
 
  USE glkind,           ONLY: jpim,jprb
  USE typez,            ONLY: grib_api_key
- USE konstants,        ONLY: ps,pfull,phalf,zz,zt
+ USE konstants,        ONLY: ps,pfull,phalf,zz,zt,lprep_helpers
  USE grib_api_list,    ONLY: glist,soft_check_key
  USE namelist_control, ONLY: readkey,outgeo
 
@@ -34,9 +34,10 @@ SUBROUTINE prep_pressure(fid,nreadkey,allfld)
  !
  ALLOCATE(ps(outgeo%nlon,outgeo%nlat))
 
- key%shortname = 'ps'
+ key%shortname = 'pres'
  key%level     = 000
  key%levtype   = 'heightAboveGround'
+ key%tri       = 0
  CALL soft_check_key(key,readkey,nreadkey)
  IF ( key%pos == -1 ) THEN
    WRITE(6,*)'Could not find PS'
@@ -110,6 +111,8 @@ SUBROUTINE prep_pressure(fid,nreadkey,allfld)
   ENDIF
 
  ENDIF
+
+ lprep_helpers = .FALSE.
 
  RETURN
 

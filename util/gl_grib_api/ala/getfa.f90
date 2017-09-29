@@ -26,7 +26,7 @@
       USE namelist_control, ONLY: input_format,rmisval
       USE fa_and_grib,      ONLY : fill_grib_info
       USE grib_api
-      USE konstants, ONLY : zz,pfull
+      USE konstants, ONLY : zz,pfull,lprep_helpers,clear_helpers
 
       IMPLICIT NONE
 !
@@ -716,12 +716,13 @@
           
         ENDDO
 
+        lprep_helpers = .FALSE.
+
      ENDIF
 
      IF ( icb == 0 .AND. &
      &     ANY ( ABS ( cb(:,:) - err_ind) < 1.e-6_jprb)) THEN
 
-        
         cbgeo = geo
         cbgeo%nlon = nx
         cbgeo%nlat = ny
@@ -738,7 +739,7 @@
         cbgeo = geo
         cbgeo%nlon = nx
         cbgeo%nlat = ny
-        CALL cloud_base_top(cbgeo,tcc,'n75',0,n75)
+        CALL cloud_base_top(cbgeo,tcc,'tcc',0,n75)
 
         WRITE(6,*)'Automatic station cloud amount calculated', MINVAL(n75),MAXVAL(n75)
 
@@ -799,6 +800,7 @@
       ppoint => NULL()
       geo    => NULL()
       CALL grib_release(gid)
+      CALL clear_helpers
 
       key = orgkey
 

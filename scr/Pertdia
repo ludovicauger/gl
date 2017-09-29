@@ -60,7 +60,7 @@ while [ $L -le $LL ] ; do
 
       echo
       echo "Start check boundary $LLL"
-      $MPPGL $BINDIR/xtool -f -f1 ./PERTBD -f2 ./CONTROL -of SCREEN -s -n naminterp
+      $MPPGL $BINDIR/xtool_grib_api -f -f1 ./PERTBD -f2 ./CONTROL -of SCREEN -s -n naminterp
       echo "End check boundary $LLL"
       echo
     fi

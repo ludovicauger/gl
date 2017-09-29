@@ -1,7 +1,7 @@
-SUBROUTINE output_2_grib(inkey,     &
-                         nreadkey,  &
-                         outfile,   &
-                         allfld)
+SUBROUTINE output_2_grib1(inkey,     &
+                          nreadkey,  &
+                          outfile,   &
+                          allfld)
  
  !
  ! Output to GRIB1
@@ -11,9 +11,12 @@ SUBROUTINE output_2_grib(inkey,     &
 
  ! Modules
 
- USE glkind, ONLY: jpim,jprb
+ USE glkind,           ONLY : jpim,jprb
  USE typez,            ONLY : geometry,grib_api_key
  USE grib_api
+#ifdef ALADIN
+ USE cadre,            ONLY : issurfex
+#endif
  USE namelist_control, ONLY : readkey,outgeo,printlev,stepUnits,&
                               rmisval
 
@@ -29,9 +32,13 @@ SUBROUTINE output_2_grib(inkey,     &
 
  ! Local
 
- INTEGER(KIND=jpim) :: j,iret,oid,gid
+ INTEGER(KIND=jpim) :: j,iret,oid,gid,t2v
  REAL(KIND=jprb)    :: tmp(outgeo%nlon*outgeo%nlat)
  LOGICAL :: call_prep = .TRUE.
+
+#ifndef ALADIN
+ LOGICAL :: issurfex = .FALSE.
+#endif
  !
 
  ! ----------------------------------------------------------------
@@ -54,7 +61,7 @@ SUBROUTINE output_2_grib(inkey,     &
     CALL abort
  ENDIF
 
- IF (printlev > 0 ) WRITE(6,*)'Writing to:',TRIM(outfile)
+ IF (printlev > 0 ) WRITE(6,'(2A)')'Writing to:',TRIM(outfile)
 
  !
  ! Loop over all fields and write the selected ones
@@ -76,6 +83,8 @@ SUBROUTINE output_2_grib(inkey,     &
     inkey%unit      = readkey(j)%unit
     inkey%desc      = readkey(j)%desc
     inkey%stepunits = readkey(j)%stepunits
+    inkey%startstep = readkey(j)%startstep
+    inkey%endstep   = readkey(j)%endstep
 
     IF ( call_prep ) THEN
 
@@ -88,18 +97,26 @@ SUBROUTINE output_2_grib(inkey,     &
       CALL grib_new_from_samples(gid,'GRIB1')
       CALL prep_grib1(gid,inkey,outgeo)
       call_prep = .FALSE.
+      CALL grib_get(gid,'table2Version'  ,t2v)
 
     ENDIF
 
     IF ( inkey%shortname /= 'unknown' .AND. &
-         inkey%shortname /= '#'       ) CALL grib_set(gid,'shortName'  ,inkey%shortname)
-    IF ( inkey%pid       /= -1 )        CALL grib_set(gid,'indicatorOfParameter',inkey%pid)
+         inkey%shortname /= '#'       .AND. &
+         .NOT.issurfex    ) THEN
+     CALL grib_set(gid,'shortName'  ,inkey%shortname)
+     CALL grib_get(gid,'table2Version'  ,t2v)
+     IF ( t2v /= inkey%t2v ) THEN
+      WRITE(6,*)'table2version changed by grib_api (from/to):',inkey%t2v,t2v
+      CALL abort
+     ENDIF
+    ELSE
+     CALL grib_set(gid,'indicatorOfParameter',inkey%pid)
+    ENDIF
 
     CALL grib_set(gid,'typeOfLevel'         ,inkey%levtype  )
     CALL grib_set(gid,'level'               ,inkey%level    )
 
-    CALL grib_set(gid,'dataDate'            ,inkey%date     )
-    CALL grib_set(gid,'dataTime'            ,inkey%time     )
     CALL grib_set(gid,'timeRangeIndicator'  ,inkey%tri      )
     CALL grib_set(gid,'stepUnits'           ,stepUnits      )
     CALL grib_set(gid,'startStep'           ,inkey%startstep)
@@ -108,13 +125,13 @@ SUBROUTINE output_2_grib(inkey,     &
 
     ! Set bitmap on/off
     tmp(:) = allfld(:,j)
-    IF ( ANY(ABS(allfld(:,j)-rmisval)<1.e-6_jprb)) THEN
-      WHERE ( ABS(allfld(:,j)-rmisval)<1.e-6_jprb) & 
-      tmp(:) = gmisval
-      CALL grib_set(gid,'missingValue',gmisval)
-      CALL grib_set(gid,'bitmapPresent',1)
+    IF (ANY(ABS(allfld(:,j)-rmisval)<1.e-6_jprb)) THEN
+     WHERE (ABS(allfld(:,j)-rmisval)<1.e-6_jprb) & 
+     tmp(:) = gmisval
+     CALL grib_set(gid,'missingValue',gmisval)
+     CALL grib_set(gid,'bitmapPresent',1)
     ELSE
-      CALL grib_set(gid,'bitmapPresent',0)
+     CALL grib_set(gid,'bitmapPresent',0)
     ENDIF
 
     ! Set the data
@@ -135,8 +152,8 @@ SUBROUTINE output_2_grib(inkey,     &
  CALL grib_close_file(oid)
  CALL grib_release(gid)
 
- IF (printlev > 0 ) WRITE(6,*)'Completed writing to:',TRIM(outfile)
+ IF (printlev > 0 ) WRITE(6,'(2A)')'Completed writing to:',TRIM(outfile)
 
  RETURN
 
-END SUBROUTINE output_2_grib
+END SUBROUTINE output_2_grib1

@@ -41,6 +41,7 @@ foreach $var ( qw/ HM_LIB
                    ECOCLIMAP_DATA_PATH GMTED2010_DATA_PATH
                    PGD_DATA_PATH E923_DATA_PATH
                    FREQ_RESET_GUST
+                   ARCHIVE_FORMAT MAKEGRIB_VERSION CONVERTFA
                    / ) {
    if ( exists $ENV{$var} ) {
       $$var=$ENV{$var};
@@ -392,6 +393,20 @@ if ( $ANAATMO eq "4DVAR" ){
       $error .= "res = 0. Check that ILRES is properly set!\n";
     }
   }
+}
+
+#
+# Check ARCHIVE_FORMAT consistency
+#
+
+if ( $CONVERTFA eq "yes" ) {
+ if ( $ARCHIVE_FORMAT eq "GRIB2" && $MAKEGRIB_VERSION ne "grib_api" ){
+  $error .= "MAKEGRIB_VERSION=$MAKEGRIB_VERSION does not work with ARCHIVE_FORMAT=$ARCHIVE_FORMAT, use MAKEGRIB_VERSION=grib_api instead\n";
+ }
+
+ if ( $ARCHIVE_FORMAT eq "nc" && $SIMULATION_TYPE ne "climate" ){
+  $error .= "ARCHIVE_FORMAT=$ARCHIVE_FORMAT does not work with SIMULATION_TYPE=$SIMULATION_TYPE\n";
+ }
 }
 
 #

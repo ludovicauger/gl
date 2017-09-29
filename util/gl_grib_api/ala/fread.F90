@@ -1,4 +1,4 @@
-SUBROUTINE fread(lunit,nlon,nlat,inkey,fld)
+SUBROUTINE fread(fid,nlon,nlat,inkey,fld)
 
  !
  ! Read a field from a fa file
@@ -22,14 +22,14 @@ SUBROUTINE fread(lunit,nlon,nlat,inkey,fld)
  USE typez
  USE konstants
  USE spectral
- USE grib_api_list
+ USE grib_api_list, ONLY : glist,lmakemean
  USE fa_and_grib
- USE namelist_control, ONLY : printlev
+ USE namelist_control, ONLY : printlev,rmisval
 
  IMPLICIT NONE 
 
  ! Input
- INTEGER(KIND=jpim), INTENT(IN   ) :: lunit
+ INTEGER(KIND=jpim), INTENT(IN   ) :: fid
  INTEGER(KIND=jpim), INTENT(INOUT) :: nlon,nlat
  TYPE(grib_api_key), INTENT(INOUT) :: inkey
  REAL(KIND=jprb),    INTENT(OUT  ) :: fld(nlon,nlat)
@@ -64,7 +64,7 @@ SUBROUTINE fread(lunit,nlon,nlat,inkey,fld)
     CALL abort
  ENDIF
 
- !inkey%t2v = 238
+ inkey%t2v = 253
 
  CALL find_fa(inkey%faname,t)
 
@@ -77,13 +77,14 @@ SUBROUTINE fread(lunit,nlon,nlat,inkey,fld)
     inkey%tri     = t%tri
  ENDIF
 
- CALL fanion(iret,lunit,t%cpar,t%flev,t%ctyp,lexists,lspectral, &
+ CALL fanion(iret,glist(fid)%unit,t%cpar,t%flev,t%ctyp,lexists,lspectral, &
              kngrib,knbits,kstron,puila)
         
  IF (lspectral .AND. lexists) THEN
 
+    IF ( do_spectral ) CALL setup_spectral(glist(fid)%geo)
     IF (.NOT.ALLOCATED(wrk)) ALLOCATE(wrk(nspec),wrk2(nspec))
-    CALL facile(iret,lunit,t%cpar,t%flev,t%ctyp,wrk,lspectral)
+    CALL facile(iret,glist(fid)%unit,t%cpar,t%flev,t%ctyp,wrk,lspectral)
     CALL espareord(1,nspec,wrk,wrk2,.TRUE. )
     CALL spg(wrk2,nspec,fld,nlon,nlat)
     inkey%nnn = 1
@@ -91,7 +92,7 @@ SUBROUTINE fread(lunit,nlon,nlat,inkey,fld)
 
  ELSEIF (lexists) THEN
 
-    CALL facile(iret,lunit,t%cpar,t%flev,t%ctyp,fld,lspectral)
+    CALL facile(iret,glist(fid)%unit,t%cpar,t%flev,t%ctyp,fld,lspectral)
     inkey%nnn = 0
     inkey%pos = 0
 
@@ -103,17 +104,13 @@ SUBROUTINE fread(lunit,nlon,nlat,inkey,fld)
 
  ENDIF
 
- IF (lmakemean) THEN
-    inkey%fmin = MINVAL(fld)
-    inkey%fmax = MAXVAL(fld)
-    inkey%fmen = SUM(fld) / FLOAT(nlon*nlat)
-    inkey%fstd = sqrt( SUM(fld*fld) / FLOAT(nlon*nlat) - &
-                      (SUM(fld) / FLOAT(nlon*nlat))**2)
- ENDIF
+ IF (lmakemean) &
+ CALL calc_fld_stat(nlon,nlat,fld,rmisval, &
+      inkey%fmin,inkey%fmen,inkey%fmax,inkey%fstd,.TRUE.)
 
  IF ( printlev > 0 ) THEN
     IF ( inkey%shortname == '#' .AND. inkey%pid < 1 ) THEN
-      WRITE(6,*)' READ ',TRIM(inkey%faname)
+      WRITE(6,*)'READ ',TRIM(inkey%faname)
     ELSE
       txt = 'READ '//inkey%faname//'>'
       CALL print_grib_api_key(txt,inkey)

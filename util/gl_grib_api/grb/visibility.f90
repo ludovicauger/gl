@@ -34,9 +34,7 @@ SUBROUTINE prep_visibility(gid,par_ind,nreadkey,readkey,geo,allfld)
       pf(geo%nlon,geo%nlat), &
      vis(geo%nlon,geo%nlat)
 
- !
-
- write(*,*)'in to visibility, shortname= ',readkey(par_ind)%shortname
+ ! ----------------------------------------------------------------------------------------------
 
  ! 
  ! Get lowest model level parameters

@@ -31,7 +31,9 @@ MODULE namelist_control
  !INTEGER(KIND=jpim), PARAMETER :: hours_month2    = 672 ! Hours in months with 28 days
  !INTEGER(KIND=jpim), PARAMETER :: hours_month2_ly = 696 ! Hours in months with 29 days
  !INTEGER(KIND=jpim), PARAMETER :: hours_month4    = 720 ! Hours in months with 30 days
- INTEGER(KIND=jpim), PARAMETER :: out_int         = 6   ! Out interval in gl -nc  
+ INTEGER(KIND=jpim):: out_int                         ! Out interval in gl -nc  
+ INTEGER(KIND=jpim):: start_date                      ! start date for netcdf
+ INTEGER(KIND=jpim):: end_date                        ! end date for netcdf
 
                                                       ! IFS orography extracted from MARS
 
@@ -47,6 +49,7 @@ MODULE namelist_control
  REAL(KIND=jprb)    :: forc_tstep=3600.             ! Timestep for forcing
  CHARACTER(LEN=6)   :: YFORCING_FILETYPE="NETCDF"   ! output file type:'ASCII ', 'BINARY', 'NETCDF'
 
+ INTEGER(KIND=jpim) :: cape_version                   ! Method of CAPE to be computed
 
  REAL(KIND=jprb)    :: afull(maxl),bfull(maxl),    &
             ahalf(maxl),bhalf(maxl),               &
@@ -61,9 +64,10 @@ MODULE namelist_control
                                            ! thresh_scale<=0, 
                                            ! threshold=abs(thresh_scale) 
 
+ INTEGER(KIND=jpim) :: typeofgp = 2        ! TypeOfGeneratingProcess (GRIB2 code tables 4.3)
  INTEGER(KIND=jpim) :: nobits_default = 24 ! Default number of bits for encoding GRIB
  INTEGER(KIND=jpim) :: imisval             ! Missing value number for bitmap (en)coding
- REAL(KIND=jprb)    :: rmisval             ! Missing value number for bitmap (en)coding
+ REAL(KIND=jprb)    :: rmisval =-99999._jprb  ! Missing value number for bitmap (en)coding
  REAL(KIND=jprb)    :: misval              ! Missing value number for SAL verification
  INTEGER(KIND=jpim) :: salff               ! Forecast length for SAL verification, 
                                            ! if GRIB file does not contain proper information. 
@@ -74,7 +78,7 @@ MODULE namelist_control
 
  CHARACTER(LEN=20)  :: force(10) = '#'     ! Forcing mapping
  INTEGER            :: iforce(10) = -1     ! Forcing mapping
- INTEGER(KIND=jpim) :: fstart(0:256) = -1  ! Start forecast length for accumulated or max/min values
+ INTEGER(KIND=jpim) :: fstart(-1:256) = -1 ! Start forecast length for accumulated or max/min values
 
  INTEGER(jpim)     :: maxfl = 0            ! Maximum number of field lines
 
@@ -99,7 +103,9 @@ MODULE namelist_control
  LOGICAL :: lcheck_misval = .FALSE.        ! Check input data for missing values
  LOGICAL :: lresample          = .FALSE.   ! Resample to output grid
  LOGICAL :: lignore_duplicates = .FALSE.   ! Ignore duplicated fields
- LOGICAL :: lswiconv           = .TRUE.    ! Force soil moisture conversion via
+ LOGICAL :: lignore_shortname  = .FALSE.   ! Do not use shortnames at all but stick to indicatorOfParameter
+ LOGICAL :: luse_full_name     = .FALSE.   ! Do not use full_name for NETCDF output
+LOGICAL :: lswiconv           = .TRUE.    ! Force soil moisture conversion via
                                            ! Soil Wetness Index
  LOGICAL :: loldtessel         = .FALSE.   ! Host model uses TESSEL instead of HTESSEL (constant wilting point and field capacity)
  LOGICAL :: luse_any_sfc_time  = .FALSE.   ! Copy date/time information for surface fields 
@@ -119,8 +125,13 @@ MODULE namelist_control
  LOGICAL :: clear_mem_buf                  ! Clear the memory buffer mem when
                                            ! "closing" the buffer with a call to aclose
 
+ LOGICAL :: lclear_mem =.FALSE.            ! Release data stored in the mem buffer
+
  LOGICAL :: skipsurfex                     ! Skip conversion of the surfex
                                            ! fields in a combined FA file
+ LOGICAL :: lpgdfile = .FALSE.             ! This is a PGD file so do not rotate anything that 
+                                           ! looks like a wind field
+                                           ! This is due to dirty SURFEX grib1 conventions
 
  LOGICAL :: modify_lakes = .FALSE.
 
@@ -149,12 +160,13 @@ MODULE namelist_control
 
 
  namelist /naminterp/outgeo,order,                 &
-           printlev,                               &
+           printlev,out_int,                       &
+           start_date,end_date,                    &
            istart,istop,jstart,jstop,              &
            climate_file,                           &
            input_format,output_format,             &
            output_type,                            &
-           clear_mem_buf,                          &
+           clear_mem_buf,lclear_mem,               &
            skipsurfex,                             &
            linterp_field,                          &
            lpp_2d,                                 &
@@ -163,6 +175,8 @@ MODULE namelist_control
            ldemand_inside,                         &
            lcheck_misval,                          &
            lignore_duplicates,                     &
+           lignore_shortname,                      &
+           luse_full_name,                         &
            lswiconv,                               &
            loldtessel,                             &
            luse_any_sfc_time,                      &
@@ -182,7 +196,7 @@ MODULE namelist_control
            operator,                               &
            thres_scale,rvalue,                     &
            imisval,rmisval,                        &
-           nobits_default,                         &
+           nobits_default,typeofgp,                &
            outkey,misval,salff,salmaxobj,          &
            mars_oro_param,lmisval,                 &
            change_keys,do_shp,sfis,                &
@@ -194,7 +208,7 @@ MODULE namelist_control
            plev,nplev,lfind_plev,                  &
            modify_lakes,                           &
            merge_ocean_files, merge_ocean_models,  &
-           adjust_sst_under_ice
+           adjust_sst_under_ice,cape_version
  
  ! --------------------------------------------------------
  ! --------------------------------------------------------
@@ -263,6 +277,7 @@ MODULE namelist_control
   ldemand_all_levels = .TRUE.
   lpert              = .FALSE.
   lignore_duplicates = .FALSE.
+  luse_full_name     = .FALSE.
 
   climate_file  = 'climate_aladin'
   input_format  = 'GRIB'
@@ -274,9 +289,9 @@ MODULE namelist_control
   lmisval       = .FALSE.
   clear_mem_buf = .FALSE.
   skipsurfex    = .FALSE.
+  lpgdfile      = .FALSE.
 
   ! SAL settings
-  rmisval   = -99999._jprb
   imisval   = -99999
   misval    = -99._jprb
   salff     = -1
@@ -298,8 +313,12 @@ MODULE namelist_control
 
   force  = '#'
   iforce = -1
-  fstart = -1
   maxfl  =  0
+
+  ! NETCDF output
+  start_date = -1
+  end_date   = -1
+  out_int    = 1
 
   ! SLAF
   slafk = 1.0
@@ -315,6 +334,10 @@ MODULE namelist_control
 
   merge_ocean_files=(/"#","#","#","#","#"/)
   merge_ocean_models=(/"#","#","#","#","#"/)
+
+  !Default CAPE version
+  cape_version=0
+
   RETURN
 
  END SUBROUTINE init_naminterp

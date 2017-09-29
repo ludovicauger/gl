@@ -7,14 +7,14 @@ SUBROUTINE fl(fid)
  !
 
  USE glkind, ONLY: jpim,jprb
- USE cadre,  ONLY : xundef,set_lfi_xundef
+ USE cadre,  ONLY : xundef,set_lfi_xundef,issurfex
  USE typez
  USE konstants
  USE grib_api_list, ONLY : glist,lgribprint,lmakemean,lgribinfo
  USE spectral, ONLY : do_spectral,setup_spectral,spg,nspec,&
                       espareord
  USE fa_and_grib
- USE namelist_control, ONLY : rmisval,skipsurfex
+ USE namelist_control, ONLY : rmisval,skipsurfex,fstart,lpgdfile
  USE grib_api
 
  IMPLICIT NONE 
@@ -47,7 +47,7 @@ SUBROUTINE fl(fid)
  CHARACTER(LEN=32), ALLOCATABLE :: sfxname(:)
  CHARACTER(LEN=2),  ALLOCATABLE :: sfxtype(:)
 
- LOGICAL :: lexists,lspectral,lskip,issurfex
+ LOGICAL :: lexists,lspectral,lskip,has_surfex_info
 
  !---------------------------------------------------------------
  klun => glist(fid)%unit
@@ -59,7 +59,7 @@ SUBROUTINE fl(fid)
  CALL grib_new_from_samples(gid,'GRIB1')
  CALL grib_set(gid,'centre',geo%center)
 
- issurfex = .FALSE.
+ has_surfex_info = .FALSE.
 
  IF ( .NOT. lgribprint ) trans_printlev = 0
 
@@ -94,7 +94,9 @@ SUBROUTINE fl(fid)
   !
   ! Get the surfex descriptors and their type
   !
+  has_surfex_info = .TRUE.
   issurfex = .TRUE.
+  lignore_shortname = issurfex
  
   IF ( lgribinfo ) WRITE(6,*)'This file contains surfex information'
  
@@ -130,6 +132,9 @@ SUBROUTINE fl(fid)
        ENDDO
        DEALLOCATE(iwork)
        nfound = nfound + 1
+
+       lpgdfile = ANY(sfxname == 'DIM_NATURE' )
+
     CASE('SFX._FBUF_TYPE')
        ALLOCATE(sfxtype(n))
        ALLOCATE(iwork(n*2))
@@ -159,6 +164,7 @@ SUBROUTINE fl(fid)
 
   ENDDO CHECK_LOOP
 
+
   !
   ! Determine the surfex version and set 
   ! missing value indicator accordingly
@@ -172,6 +178,7 @@ SUBROUTINE fl(fid)
   CALL set_lfi_xundef(n)
   DEALLOCATE(iwork)
   rmisval = xundef
+  WRITE(6,*)'Set missing value to',rmisval
 
  ENDIF
 
@@ -190,7 +197,7 @@ SUBROUTINE fl(fid)
    CALL lficas(iret,klun,cname,ilen,ipos,.FALSE.) 
    IF ( ilen == 0 ) EXIT SCAN_FILE
 
-   IF ( issurfex ) THEN
+   IF ( has_surfex_info ) THEN
 
      !
      ! Check if this surfex record is a field or not
@@ -238,44 +245,56 @@ SUBROUTINE fl(fid)
      CYCLE SCAN_FILE
    ENDIF
 
+   IF ( TRIM(cname) == 'S1D_FRAC_NATURE' ) THEN
+    lpgdfile = .TRUE.
+   ENDIF
+
    ii = ii + 1
    key%faname = TRIM(cname)
 
    !
    ! Find the corresponding GRIB parameters
    !
-
    CALL find_fa(cname,t)
 
-    IF ( t%t2v > 0 ) THEN
-      key%t2v     = t%t2v
-      key%pid     = t%pid
-      key%levtype = t%levtype
-      key%level   = t%level
-      key%tri     = t%tri
-      key%nnn     = 0
-    ELSE
-      key%pid     = -1
-    ENDIF
+   IF ( t%t2v > 0 ) THEN
+     key%t2v     = t%t2v
+     key%pid     = t%pid
+     key%levtype = t%levtype
+     key%level   = t%level
+     key%tri     = t%tri
+     key%nnn     = 0
+   ELSE
+     key%pid       = -1
+     key%shortname = '#'
+     key%t2v       = 0
+   ENDIF
 
-    CALL fanion(iret,klun,t%cpar,t%flev,t%ctyp,lexists,lspectral, &
+   IF ( key%tri == 2 .AND. fstart(key%pid) /= -1 ) THEN
+     key%startstep = fstart(key%pid)
+   else
+     key%startstep = 0
+   ENDIF
+
+   CALL fanion(iret,klun,t%cpar,t%flev,t%ctyp,lexists,lspectral, &
                 kngrib,knbits,kstron,puila)
 
 
-    IF ( knbits /= 0 ) THEN
-       key%nbit = knbits
-    ELSE
-       key%nbit = 24
-    ENDIF
+   IF ( knbits /= 0 ) THEN
+     key%nbit = knbits
+   ELSE
+     key%nbit = 24
+   ENDIF
 
-    IF( lspectral ) key%nnn = 1
-    IF ( lspectral .AND. lexists .AND. do_spectral ) &
-    CALL setup_spectral(geo)
+   IF( lspectral ) key%nnn = 1
 
-    IF (lmakemean) THEN
-       IF (lspectral .AND. lexists) THEN
+   IF (lmakemean) THEN
+     IF (lspectral .AND. lexists) THEN
+
+          IF ( do_spectral ) CALL setup_spectral(geo)
           IF (.NOT.ALLOCATED(wrk))  ALLOCATE(wrk(nspec))
           IF (.NOT.ALLOCATED(wrk2)) ALLOCATE(wrk2(nspec))
+
           CALL facile(iret,klun,t%cpar,t%flev,t%ctyp,wrk,lspectral)
           CALL espareord(1,nspec,wrk,wrk2,.TRUE.)
           CALL spg(wrk2,nspec,gpwrk,geo%nlon,geo%nlat)
@@ -288,7 +307,7 @@ SUBROUTINE fl(fid)
     ENDIF
 
     ! Get the corresponding shortname
-    IF ( .NOT. issurfex ) CALL get_shortname(gid,key)
+    IF ( .NOT. has_surfex_info .AND. .NOT. lignore_shortname ) CALL get_shortname(gid,key)
 
     IF (lgribprint) THEN
        txt = key%faname // '>'
@@ -314,7 +333,7 @@ SUBROUTINE fl(fid)
  CALL grib_release(gid)
 
  ! Clean
- IF ( issurfex ) DEALLOCATE(sfxname,sfxtype,idim1,idim2)
+ IF ( has_surfex_info ) DEALLOCATE(sfxname,sfxtype,idim1,idim2)
  DEALLOCATE(gpwrk)
  IF (ALLOCATED(wrk))  DEALLOCATE(wrk)
  IF (ALLOCATED(wrk2)) DEALLOCATE(wrk2)

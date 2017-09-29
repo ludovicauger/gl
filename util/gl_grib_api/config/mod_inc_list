@@ -1,0 +1,52 @@
+ifeq ($(MAKEUP),yes)
+
+ FAMOD := -I$(FAINC_PATH)/.modpath 
+
+ FAINC := -I$(FAINC_PATH)/etrans/interface \
+          -I$(FAINC_PATH)/trans/interface \
+          -I$(FAINC_PATH)/arpifs/namelist \
+          -I$(FAINC_PATH)/odb/interface \
+          -I$(FAINC_PATH)/biper/interface \
+          -I$(FAINC_PATH)/.intfb
+
+else
+
+ FAMOD := -I$(FAINC_PATH)/local/etrans/module \
+          -I$(FAINC_PATH)/local/arpifs/module \
+          -I$(FAINC_PATH)/local/trans/module \
+          -I$(FAINC_PATH)/local/ifsaux/module \
+          -I$(FAINC_PATH)/local/ifsaux/fa \
+          -I$(FAINC_PATH)/local/ifsaux/lfi \
+          -I$(FAINC_PATH)/local/.intfb/surfex \
+          -I$(FAINC_PATH)/local/surfex/SURFEX \
+          -I$(FAINC_PATH)/local/surfex/OFFLIN \
+          -I$(FAINC_PATH)/local/surfex/TRIP \
+          -I$(FAINC_PATH)/main/etrans/module \
+          -I$(FAINC_PATH)/main/arpifs/module \
+          -I$(FAINC_PATH)/main/trans/module \
+          -I$(FAINC_PATH)/main/ifsaux/module \
+          -I$(FAINC_PATH)/main/ifsaux/fa \
+          -I$(FAINC_PATH)/main/ifsaux/lfi \
+          -I$(FAINC_PATH)/main/.intfb/surfex \
+          -I$(FAINC_PATH)/main/surfex/SURFEX \
+          -I$(FAINC_PATH)/main/surfex/OFFLIN \
+          -I$(FAINC_PATH)/main/surfex/TRIP 
+
+ FAINC := -I$(FAINC_PATH)/local/etrans/interface \
+          -I$(FAINC_PATH)/local/trans/interface \
+          -I$(FAINC_PATH)/local/arpifs/namelist \
+          -I$(FAINC_PATH)/local/odb/interface \
+          -I$(FAINC_PATH)/local/.intfb/arpifs \
+          -I$(FAINC_PATH)/local/surfex/SURFEX \
+          -I$(FAINC_PATH)/local/surfex/OFFLIN \
+          -I$(FAINC_PATH)/local/surfex/TRIP \
+          -I$(FAINC_PATH)/main/etrans/interface \
+          -I$(FAINC_PATH)/main/trans/interface \
+          -I$(FAINC_PATH)/main/arpifs/namelist \
+          -I$(FAINC_PATH)/main/odb/interface \
+          -I$(FAINC_PATH)/main/.intfb/arpifs \
+          -I$(FAINC_PATH)/main/surfex/SURFEX \
+          -I$(FAINC_PATH)/main/surfex/OFFLIN \
+          -I$(FAINC_PATH)/main/surfex/TRIP 
+
+endif

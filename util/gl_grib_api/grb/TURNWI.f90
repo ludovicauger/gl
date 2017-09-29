@@ -11,7 +11,7 @@
      &                  PXCEN,PYCEN,KCALL)
 !
       USE glkind, ONLY: jpim,jprb
-      USE konstants, ONLY : pi, zrad => radi
+      USE konstants, ONLY : zrad => radi
       IMPLICIT NONE
 !
 !-----------------------------------------------------------------------

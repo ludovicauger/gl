@@ -45,7 +45,7 @@ PROGRAM domain_prop
 
  LOGICAL :: found_namelist,geo_diff,rot_diff
 
- CHARACTER(LEN=200) :: file = ' ',flag = ' ',config = ' ', field_list = ' ',& 
+ CHARACTER(LEN=200) :: file = ' ',flag = ' ',config = ' ', & 
                        value = ' '
  CHARACTER(LEN=20) :: field
 

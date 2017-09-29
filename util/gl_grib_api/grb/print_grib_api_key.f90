@@ -9,6 +9,7 @@ SUBROUTINE print_grib_api_key(prefix,key)
  USE typez, ONLY : geometry,grib_api_key
  USE mars
  USE grib_api_list, ONLY : lmakemean
+ USE namelist_control, ONLY : lignore_shortname
 
  IMPLICIT NONE
 
@@ -30,15 +31,25 @@ SUBROUTINE print_grib_api_key(prefix,key)
     key%date,      '@',  &
     key%time
  ELSEIF ( key%gv == 1 ) THEN
-    WRITE(wrk,'(I1,1X,I3.3,1X,A10,A1,I3.3,1X,I5.5,1X,A20,I8,A1,I4.4)') &
-    key%gv,              &
-    key%t2v,             &
-    key%shortname,  ':', &
-    key%pid,             &
-    key%level,           &
-    key%levtype,         &
-    key%date,      '@',  &
-    key%time
+    IF ( lignore_shortname ) THEN
+     WRITE(wrk,'(I3.3,1X,I3.3,1X,I5.5,1X,A20,I8,A1,I4.4)') &
+     key%t2v,             &
+     key%pid,             &
+     key%level,           &
+     key%levtype,         &
+     key%date,      '@',  &
+     key%time
+    ELSE
+     WRITE(wrk,'(I1,1X,I3.3,1X,A10,A1,I3.3,1X,I5.5,1X,A20,I8,A1,I4.4)') &
+     key%gv,              &
+     key%t2v,             &
+     key%shortname,  ':', &
+     key%pid,             &
+     key%level,           &
+     key%levtype,         &
+     key%date,      '@',  &
+     key%time
+    ENDIF
  ELSE
     gv = key%gv 
     IF (gv < 0 ) gv = 0
@@ -67,6 +78,13 @@ SUBROUTINE print_grib_api_key(prefix,key)
     wrk = TRIM(wrk)//TRIM(tmp)
  ENDIF
  IF ( key%stepunits /= '#' ) wrk = TRIM(wrk)//TRIM(key%stepunits)
+
+ ! Ensemble information
+ IF ( key%member /=-1 .AND. key%nmember > 0 ) THEN
+    tmp = ''
+    WRITE(tmp,'(1X,2(1A,I2.2),1A)')'(',key%member,'/',key%nmember,')'
+    wrk = TRIM(wrk)//TRIM(tmp)
+ ENDIF
 
  ! Add description and unit
  wrk = TRIM(wrk)//' '//TRIM(key%desc)//' ('//TRIM(key%unit)//')'

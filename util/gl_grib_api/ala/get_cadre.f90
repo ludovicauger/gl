@@ -219,6 +219,9 @@ SUBROUTINE get_cadre(geo,key)
      WRITE(6,*)'Sinlatitude not set'
   ENDIF
 
+  ! HARMONIE runs arakawa A
+  geo%arakawa = 'A'
+
   ! Description
 
   IF (ALLOCATED(icad7)) THEN
@@ -252,17 +255,14 @@ SUBROUTINE get_cadre(geo,key)
                       0,0,0,0,                  &
                       icad7(1)*10000+icad7(2)*100+icad7(3), &
                       icad7(4)*100,0,icad7(7),0,0,0,0,0,-1,0,    &
+                      -1,0, &
                       0._jprb,0._jprb,0._jprb,0._jprb,.TRUE.,.FALSE.)
   ELSE
    key = grib_api_key('#','#','#','#','#','#','#', &
-                       0,0,0,0,20130128,0,0,0,0,0,0,0,0,-1,0, &
-                       0._jprb,0._jprb,0._jprb,0._jprb,.TRUE.,.FALSE.)
+                      0,0,0,0,20130128,0,0,0,0,0,0,0,0,-1,0, &
+                      -1,0, &
+                      0._jprb,0._jprb,0._jprb,0._jprb,.TRUE.,.FALSE.)
   ENDIF
-
-  geo%arakawa    = 'A'
-  geo%center     = 233
-  geo%subcenter  = 255
-  geo%process    = 38
 
   RETURN
 
