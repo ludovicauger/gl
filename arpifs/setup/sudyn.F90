@@ -80,6 +80,7 @@ SUBROUTINE SUDYN(YDGEOMETRY,YDMODEL,KULOUT)
 !   M. Diamantakis (Feb 2015): change NITMP defaults
 !   K. Yessad (Dec 2016): Prune obsolete options.
 !   K. Yessad (June 2017): Introduce NHQE model.
+!   2017-09, J. Masek: Safety for SW/LW intermittency with DFI.
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -93,6 +94,7 @@ USE YOMDYNA      , ONLY : LSLHD, LSLHD_STATIC, LSLHD_W, LSLHD_SVD, LPC_FULL, LRU
  &                        LVERCOR, LRWSDLW, LRWSDLR, SLHDKMIN, SLHDKMAX, LSLHD_OLD, SLHDEPSH, L3DTURB, LSLHD_T, NDLNPR,&
  &                        LSETTLST, LSETTLSV, LSETTLS, LNHQE_SIHYD
 USE YOMCST       , ONLY : RD
+USE YOMDFI       , ONLY : RTDFI
 USE YOMVERT      , ONLY : VP00
 USE YOMINI       , ONLY : LDFI
 USE YOMCVER      , ONLY : LVERTFE
@@ -208,7 +210,7 @@ ASSOCIATE(LMPA=>YDARPHY%LMPA, &
  & YQ=>YGFL%YQ, YCVGQ=>YGFL%YCVGQ, YQ_NL=>YGFL%YQ_NL, &
  & LSDDH=>YDLDDH%LSDDH, LRSLDDH=>YDLDDH%LRSLDDH, &
  & LMPHYS=>YDPHY%LMPHYS, NSORAYFR=>YDPHY%NSORAYFR, NRAY=>YDPHY%NRAY, &
- & NTHRAYFR=>YDPHY%NTHRAYFR, &
+ & NRAUTOEV=>YDPHY%NRAUTOEV, NTHRAYFR=>YDPHY%NTHRAYFR, &
  & NSTOP=>YDRIP%NSTOP, TSTEP=>YDRIP%TSTEP, &
  & STPREH=>YDSTA%STPREH,STTEM=>YDSTA%STTEM)
 ! Associate pointers for variables in namelist
@@ -1360,6 +1362,10 @@ IF ( NRAY > 1 ) THEN
     NTHRAYFR=-NTHRAYFR*ZSTPHR+0.5_JPRB
     WRITE(KULOUT,'('' NTHRAYFR converted to timesteps = '',I5)') NTHRAYFR
   ENDIF
+  IF ( (NSORAYFR /= 1.OR.NTHRAYFR /= 1.OR.NRAUTOEV > 1).AND. &
+   & LDFI.AND.RTDFI /= TSTEP ) THEN
+    CALL ABOR1('SUDYN: ACRANEB2 intermittency not allowed for RTDFI /= TSTEP!')
+  ENDIF
 ENDIF
 
 !*       3.19  No implicit Coriolis for LELAM.AND.(.NOT.LMAP).
@@ -1778,10 +1784,6 @@ ENDIF
 !              ------------------------------------
 
 CALL SURAYFRIC(YDVAB,YDGEOMETRY%YRDIMV,YDDYN)
-
-!     ------------------------------------------------------------------
-
-9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
 !     ------------------------------------------------------------------
 

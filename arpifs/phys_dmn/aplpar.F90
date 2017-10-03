@@ -775,6 +775,8 @@ SUBROUTINE APLPAR(YDGEOMETRY,YDSURF, YDXFU, YDMODEL,KIDIA , KFDIA  , KLON      ,
 !     K. Yessad (Dec 2016): Prune obsolete options.
 !     2016-06, F.Taillefer: add of aro_ground_diag_2isba call
 !     2017-09, Y.Bouteloup: Phased Francoise's modification on cy45
+!     2017-09, J. Masek: Fix for protected convective cloudiness,
+!                        shifted dimensioning of PGMU0.
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -964,7 +966,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PWWL(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWWM(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGDEOSI(KLON,0:KLEV,2)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGUEOSI(KLON,0:KLEV,2)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMU0(KLON,YDMODEL%YRML_PHY_MF%YRPHY%NSORAYFR)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMU0(KLON,0:YDMODEL%YRML_PHY_MF%YRPHY%NSORAYFR-1)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMU0_MIN(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMU0_MAX(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGDEOTI(KLON,0:KLEV)
@@ -1182,7 +1184,6 @@ REAL(KIND=JPRB) :: ZMRIPP(KLON,0:KLEV),ZMRIFPP(KLON,0:KLEV),ZBNEBCVPP(KLON,0:KLE
 REAL(KIND=JPRB) :: ZBNEBQ(KLON,0:KLEV)
 REAL(KIND=JPRB) :: ZMN2PP(KLON,0:KLEV),ZMN2_ES(KLON,0:KLEV),ZMN2_EQ(KLON,0:KLEV)
 REAL(KIND=JPRB) :: ZMN2_DS(KLON,0:KLEV),ZMN2_DQ(KLON,0:KLEV)
-REAL(KIND=JPRB) :: ZBNEBCVPPF(KLON,KLEV)
 ! ZMRIMC     : M(C) from P. Marquet's moist Ri computation - for TKE correction after TOMs
 ! ZMRICTERM  : Rv/R.F(C)-1/M(C).T/Tv from P. Marquet's moist Ri computation - for TKE correction after TOMs
 REAL(KIND=JPRB) :: ZMRIMC(KLON,0:KLEV),ZMRICTERM(KLON,0:KLEV)
@@ -3461,28 +3462,19 @@ IF(LMPHYS) THEN
   IF ( LCONDWT.AND.(.NOT.LNEBECT)) THEN
 
     IF(LCVPRO.AND.LNEBCV) THEN
-      IF (LCVCSD) THEN
-         DO JLEV=KTDIA,KLEV
-           DO JLON=KIDIA,KFDIA
-             ZNEBCH(JLON,JLEV)=ZUNEBH(JLON,JLEV)
-             ZNEBC0(JLON,JLEV)=MAX(ZEPSNEB,&
-                             & MIN(1._JPRB-ZEPSNEB,ZUNEBH(JLON,JLEV)))
-           ENDDO
-         ENDDO
-      ELSE
 ! convective cloudiness in case we need protection of convective cloud water.
       DO JLEV=KTDIA,KLEV
         DO JLON=KIDIA,KFDIA
-          ZBNEBCVPPF(JLON,JLEV)=0.5_JPRB*(ZBNEBCVPP(JLON,JLEV-1)+&
-           & ZBNEBCVPP(JLON,JLEV))
+          ZNEBCH(JLON,JLEV)=ZUNEBH(JLON,JLEV)
         ENDDO
       ENDDO
-      DO JLEV=KTDIA,KLEV
-        DO JLON=KIDIA,KFDIA
-          ZNEBCH(JLON,JLEV)=ZUNEBH(JLON,JLEV)+ZBNEBCVPPF(JLON,JLEV)-&
-           & ZUNEBH(JLON,JLEV)*ZBNEBCVPPF(JLON,JLEV)
+      IF (LCVCSD) THEN
+        DO JLEV=KTDIA,KLEV
+          DO JLON=KIDIA,KFDIA
+            ZNEBC0(JLON,JLEV)=MAX(ZEPSNEB,&
+                            & MIN(1._JPRB-ZEPSNEB,ZUNEBH(JLON,JLEV)))
+          ENDDO
         ENDDO
-      ENDDO
       ENDIF
     ENDIF
 
