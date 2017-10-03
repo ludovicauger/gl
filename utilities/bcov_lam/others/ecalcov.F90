@@ -13,6 +13,7 @@ SUBROUTINE ECALCOV(NFLEV,NSMAX,NMSMAX,NSPEC2,KMVALUE,KNVALUE,PDJKSTAR, &
 !       L. Berre adapted to bi-Fourier ALADIN and added humidity, Mar 98
 !       May 11 T. Montmerle and L. Berre: some cleaning, use of pre-computed biaises
 !     A. Satouri & R. El Khatib 18-Oct-2016 Support for FA
+!     Y. Michel    27-July-2017 : Support for NETCDF output
 
 !      Input:
 !    fact1        - horizontal balance coeffient (f1)
@@ -29,7 +30,7 @@ USE BIASFIELD_MOD, ONLY: SPVOR, SPDIV, SPT, SPQ, SPSP
 USE YOMFESTAT, ONLY : MYPROC, NULOUT, RPI, NSPEC2G, MYSETW, MSETW, LBIASCOR, &
  & GZINK0, NPROC, MYKSTAR, MASTERW, MASTERK, NKMP, RWT, LMODNORM, MYSETC, NCASES, &
  & MYSETK, MPE, NGSETK, NCPL4M, NNMAX, MASTERC, GMF, RKSTAR, RUBKSTAR, RLBKSTAR, &
- & NCMP, NCMP_INMEM, MYCASE, NPRTRK, LSPNORMS
+ & NCMP, NCMP_INMEM, MYCASE, NPRTRK, LSPNORMS, LNETCDF_IO
 USE REDUCTION_MOD
 USE MPL_MODULE
 
@@ -844,11 +845,18 @@ CLOSE(27)
                     & NDGL,NDLON,NDGUX,NDLUX,NCASES,KSTART,KHOUR)
 
 IF (LDBAL) THEN
-  CALL EWGSACOV(SCV,SCDU,SCTU,SCQU,NFLEV,NSMAX,NMSMAX,             &
+  IF (LNETCDF_IO) THEN
+      CALL EWGSACOV_NC(SCV,SCDU,SCTU,SCQU,NFLEV,NSMAX,NMSMAX,             &
                     & CDOUTCVU,'ALADIN98',                             &
                     & ELON1,ELAT1,ELON2,ELAT2,ELON0,ELAT0,           &
                     & NDGL,NDLON,NDGUX,NDLUX,NCASES,KSTART,KHOUR)
 
+  ELSE
+      CALL EWGSACOV(SCV,SCDU,SCTU,SCQU,NFLEV,NSMAX,NMSMAX,             &
+                    & CDOUTCVU,'ALADIN98',                             &
+                    & ELON1,ELAT1,ELON2,ELAT2,ELON0,ELAT0,           &
+                    & NDGL,NDLON,NDGUX,NDLUX,NCASES,KSTART,KHOUR)
+  ENDIF
 ENDIF
 
 WRITE(NULOUT,*) 'ecalcov: end'
@@ -860,3 +868,5 @@ ENDIF ! MYSETW==MASTERW & MYSETK==MASTERK & MYSETC==MASTERC
 IF (LHOOK) CALL DR_HOOK('ECALCOV',1,ZHOOK_HANDLE)
 
 END SUBROUTINE ECALCOV
+
+

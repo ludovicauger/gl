@@ -114,6 +114,7 @@ MODULE YOMFESTAT
 ! LOZONE   : .TRUE. to process O3 covariances
 ! LOZBAL   : .TRUE. to put O3 covariances in the balance
 ! LELAM    : .True. for LAM model
+! LNETCDF_IO : .True. if output in netcdf for bal/cv files
 
 ! NSTART : starting date
 ! NHOUR  : starting time
@@ -245,6 +246,7 @@ LOGICAL :: LELAM
 LOGICAL :: LOZONE
 LOGICAL :: LOZBAL
 LOGICAL :: LSPNORMS
+LOGICAL :: LNETCDF_IO
 LOGICAL :: LBIASCOR
 
 CHARACTER(LEN=40) :: OUTBAL
@@ -253,3 +255,5 @@ CHARACTER(LEN=40) :: OUTCVU
 CHARACTER(LEN=256) :: CNAME
 
 END MODULE YOMFESTAT
+
+
