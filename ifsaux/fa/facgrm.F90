@@ -786,6 +786,7 @@ ELSE
       IF (LLDOUBLE) THEN
         INBITS = 63 ! 64bit simple packing does not work with grib_api
       ENDIF
+      CALL IGRIB_SET_VALUE (KGRIBH, 'bitsPerValue', INBITS)
       CALL IGRIB_SET_VALUE (KGRIBH, 'packingType', 'grid_simple')
       CALL IGRIB_SET_VALUE (KGRIBH, 'optimizeScaleFactor', 1)
     ELSE
