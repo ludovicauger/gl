@@ -10,7 +10,7 @@
         PPS, PZENITH, PSCA_SW, PSW_RAD, PVMOD, PRR, PSR, PRHOA, PTA, PQA,      &
         PH_VEG, PDIRCOSZW,                                                     &
         PEXNS, PEXNA, PPET_A_COEF, PPET_B_COEF, PPEQ_A_COEF, PPEQ_B_COEF,      &
-        PPEW_A_COEF, PPEW_B_COEF,                                              &
+        PPEW_A_COEF, PPEW_B_COEF, YDATMTURB,                                   &
         PZREF, PUREF, PCH, PCD, PCDN, PRI, PRESA, PHUG, PHV, PHU, PQS,         &
         PZ0G_WITHOUT_SNOW,                                                     &
         PZ0_MEBV, PZ0H_MEBV, PZ0EFF_MEBV,                                      &
@@ -100,6 +100,7 @@ USE MODD_ISBA_PAR,       ONLY : XRS_MAX
 USE MODD_DATA_COVER_PAR, ONLY : NVT_SNOW
 !
 USE MODD_TYPE_DATE_SURF, ONLY : DATE_TIME
+USE MODD_SURF_ATM_TURB_n, ONLY : SURF_ATM_TURB_t
 !
 USE MODE_THERMOS
 USE MODE_MEB,            ONLY : SNOW_INTERCEPT_EFF
@@ -295,6 +296,8 @@ REAL, DIMENSION(:),   INTENT(IN)    :: PTDEEP_A, PTDEEP_B ! Deep soil temperatur
 !                                                 flux lower BC is applied.
 !                                                 Tdeep = PTDEEP_B + PTDEEP_A * PDEEP_FLUX
 !                                                 (with PDEEP_FLUX in W/m2)
+!
+TYPE(SURF_ATM_TURB_t), INTENT(IN) :: YDATMTURB ! atmospheric turbulence parameters
 !
 REAL, DIMENSION(:),   INTENT(IN)    :: PTHRESHOLD, PWATSUP, PIRRIG
 !                                      PTHRESHOLD = threshold water level for irrigation (-)
@@ -1008,7 +1011,7 @@ LOOP_TIME_SPLIT_EB: DO JDT=1,JTSPLIT_EB
               ZSNOWSWE(:,1),                                            &
               PWR, ZCHIP, ZTSTEP, ZRS, ZRSN,                            &
               PPSN, PPALPHAN, PZREF, PUREF, PH_VEG, PDIRCOSZW,          &
-              ZPSNCV, ZDELTA, PLAI, OMEB_LITTER,                        &
+              ZPSNCV, ZDELTA, PLAI, OMEB_LITTER,YDATMTURB,              &
               PCH, PCD, PCDN, PRI, PRESA, ZVELC,                        &
               PCDSNOW, PCHSNOW, PRISNOW, ZUSTAR2SNOW,                   &
               PHUG, ZHUGI, PHV, ZHVG, ZHVN, PHU, PQS, PRS,              &

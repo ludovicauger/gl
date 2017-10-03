@@ -6,7 +6,7 @@
                                  HSV,PCO2,PRHOA,                            &
                                  PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB, &
                                  PEMIS,PTSRAD,PTSURF,                       &
-                                 KYEAR, KMONTH,KDAY, PTIME,                 &
+                                 KYEAR, KMONTH,KDAY, PTIME,YDATMTURB,       &
                                  HATMFILE,HATMFILETYPE,                     &
                                  HTEST                                      )  
 !     #############################################################
@@ -58,6 +58,7 @@ USE MODD_SURFEX_n, ONLY : TEB_GARDEN_MODEL_t
 USE MODD_SURFEX_n, ONLY : TEB_GREENROOF_MODEL_t
 USE MODD_DST_n, ONLY : DST_t
 USE MODD_SLT_n, ONLY : SLT_t
+USE MODD_SURF_ATM_TURB_n, ONLY : SURF_ATM_TURB_t
 !
 USE MODD_IO_SURF_ASC,ONLY: CMASK
 USE MODD_SNOW_PAR, ONLY : XEMISSN
@@ -154,6 +155,7 @@ INTEGER,                            INTENT(IN)  :: KMONTH      ! current month (
 INTEGER,                            INTENT(IN)  :: KDAY        ! current day (UTC)
 REAL,                               INTENT(IN)  :: PTIME       ! current time since
                                                                !  midnight (UTC, s)
+TYPE(SURF_ATM_TURB_t), INTENT(IN) :: YDATMTURB ! atmospheric turbulence parameters
 !
  CHARACTER(LEN=28),                  INTENT(IN)  :: HATMFILE    ! atmospheric file name
  CHARACTER(LEN=6),                   INTENT(IN)  :: HATMFILETYPE! atmospheric file type
@@ -674,6 +676,14 @@ DO JPATCH=1,TM%TOP%NTEB_PATCH
   CALL DIAG_MISC_TEB_INIT_n(TM%DGCT, TM%DGMT, TM%DGMTO, TM%TOP, &
                             HPROGRAM,ILU,ISWB)
 END DO ! end of loop on patches
+!
+!
+!-------------------------------------------------------------------------------
+!
+!*       12.     atmospheric turbulence parameters
+!               ---------------------------------
+!
+TM%AT=YDATMTURB
 !
 !-------------------------------------------------------------------------------
 !

@@ -1010,7 +1010,7 @@ IF (OGARDEN) THEN
 !
   CALL GARDEN(DTCO, DTI, IG, I, TM%TG, TM%T, TM%TOP, GRM%DTGR, GRM%TGRO, GDM,  &
               HIMPLICIT_WIND, TPTIME, PTSUN, PPEW_A_COEF_LOWCAN, PPEW_B_COEF_LOWCAN, &
-              ZPET_A_COEF, ZPEQ_A_COEF, ZPET_B_COEF, ZPEQ_B_COEF,                  &
+              ZPET_A_COEF, ZPEQ_A_COEF, ZPET_B_COEF, ZPEQ_B_COEF, TM%AT,            &
               PTSTEP, PZ_LOWCAN,                                                   &
               PT_LOWCAN, PQ_LOWCAN, PEXNS, PRHOA, PCO2, PPS, PRR, PSR, PZENITH,    &
               ZREC_SW_GARDEN, ZREC_LW_GARDEN, PU_LOWCAN,                           &
@@ -1062,7 +1062,7 @@ IF (OGREENROOF) THEN
   !
   CALL GREENROOF(DTCO, DTI, IG, I, TM%TG, TM%T, TM%TOP, GDM%TVG, GDM%DTGD, GDM%TIR, GRM, &
                  HIMPLICIT_WIND, TPTIME, PTSUN, PPEW_A_COEF, PPEW_B_COEF,            &
-                ZPET_A_COEF, ZPEQ_A_COEF, ZPET_B_COEF, ZPEQ_B_COEF,                  &
+                ZPET_A_COEF, ZPEQ_A_COEF, ZPET_B_COEF, ZPEQ_B_COEF, TM%AT,            &
                 PTSTEP, PZREF, PUREF,                                                &
                 PTA, PQA, PEXNS, PEXNA,PRHOA, PCO2, PPS, PRR, PSR, PZENITH,          &
                 ZREC_SW_ROOF, ZREC_LW_ROOF, PVMOD,                                   &
@@ -1122,7 +1122,7 @@ SUBROUTINE TEB_GARDEN3
              PWSNOW_ROAD, PTSNOW_ROAD, PRSNOW_ROAD, PASNOW_ROAD,      &
              PTSSNOW_ROAD, PESNOW_ROAD,                               &
              PPEW_A_COEF, PPEW_B_COEF,                                &
-             PPEW_A_COEF_LOWCAN, PPEW_B_COEF_LOWCAN,                  &
+             PPEW_A_COEF_LOWCAN, PPEW_B_COEF_LOWCAN,TM%AT,            &
              PPS, PPA, PEXNS, PEXNA,                                  &
              PTA, PQA, PRHOA,                                         &
              PLW_RAD,                                                 &

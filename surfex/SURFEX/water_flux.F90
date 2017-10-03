@@ -2,7 +2,7 @@
       SUBROUTINE WATER_FLUX(PZ0SEA,                                         &
                               PTA, PEXNA, PRHOA, PSST, PEXNS, PQA, PRR, PRS,  &
                               PTT, PVMOD, PZREF, PUREF,                       &
-                              PPS, OHANDLE_SIC, PQSAT,                        &
+                              PPS, OHANDLE_SIC, PQSAT,YDATMTURB,              &
                               PSFTH, PSFTQ, PUSTAR,                           &
                               PCD, PCDN, PCH, PRI, PRESA, PZ0HSEA             )  
 !     #######################################################################
@@ -55,6 +55,7 @@
 USE MODD_CSTS,       ONLY : XG, XCPD, XLSTT
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 USE MODD_SNOW_PAR,   ONLY : XZ0SN, XZ0HSN
+USE MODD_SURF_ATM_TURB_n, ONLY : SURF_ATM_TURB_t
 !
 USE MODI_SURFACE_RI
 USE MODI_SURFACE_AERO_COND
@@ -92,6 +93,7 @@ LOGICAL,            INTENT(IN)       :: OHANDLE_SIC ! if TRUE, do not care to de
 REAL, DIMENSION(:), INTENT(IN)       :: PRR   ! rain rate
 REAL, DIMENSION(:), INTENT(IN)       :: PRS   ! snow rate
 REAL,               INTENT(IN)       :: PTT   ! temperature of freezing point
+TYPE(SURF_ATM_TURB_t), INTENT(IN )   :: YDATMTURB ! atmospheric turbulence parameters
 !
 REAL, DIMENSION(:), INTENT(INOUT)    :: PZ0SEA! roughness length over the ocean
 !                                         
@@ -197,7 +199,7 @@ ENDIF
 IF (LDRAG_COEF_ARP) THEN
  
   CALL SURFACE_CDCH_1DARP(PZREF, PZ0SEA, PZ0HSEA, ZVMOD, PTA, PSST, &
-                          PQA, PQSAT, PCD, PCDN, PCH                )  
+                          PQA, PQSAT,YDATMTURB, PCD, PCDN, PCH, PRI           )  
 
   ZRA(:) = 1. / ( PCH(:) * ZVMOD(:) )
 !

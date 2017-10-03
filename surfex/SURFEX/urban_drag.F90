@@ -13,7 +13,7 @@
                           PWS_ROOF, PWS_ROAD,                               &
                           PWS_ROOF_MAX, PWS_ROAD_MAX,                       &
                           PPEW_A_COEF, PPEW_B_COEF,                         &
-                          PPEW_A_COEF_LOWCAN, PPEW_B_COEF_LOWCAN,           &
+                          PPEW_A_COEF_LOWCAN, PPEW_B_COEF_LOWCAN, YDATMTURB, &
                           PQSAT_ROOF, PQSAT_ROAD, PDELT_ROOF, PDELT_ROAD,   &
                           PCD, PCDN, PAC_ROOF, PAC_ROOF_WAT,                &
                           PAC_WALL, PAC_ROAD, PAC_ROAD_WAT, PAC_TOP,        &
@@ -77,6 +77,7 @@
 !
 USE MODD_SURF_PAR, ONLY : XUNDEF
 USE MODD_CSTS,ONLY : XLVTT, XPI, XCPD, XG, XKARMAN
+USE MODD_SURF_ATM_TURB_n, ONLY : SURF_ATM_TURB_t
 !
 !USE MODE_SBLS
 USE MODE_THERMOS
@@ -142,6 +143,8 @@ REAL, DIMENSION(:), INTENT(IN)    :: PPEW_A_COEF    ! implicit coefficients (m2s
 REAL, DIMENSION(:), INTENT(IN)    :: PPEW_B_COEF    ! for wind coupling     (m/s)
 REAL, DIMENSION(:), INTENT(IN)    :: PPEW_A_COEF_LOWCAN ! implicit coefficients for wind coupling (m2s/kg)
 REAL, DIMENSION(:), INTENT(IN)    :: PPEW_B_COEF_LOWCAN ! between low canyon wind and road (m/s)
+!
+TYPE(SURF_ATM_TURB_t), INTENT(IN) :: YDATMTURB ! atmospheric turbulence parameters
 !
 REAL, DIMENSION(:), INTENT(OUT)   :: PQSAT_ROOF     ! qsat(Ts)
 REAL, DIMENSION(:), INTENT(OUT)   :: PQSAT_ROAD     ! qsat(Ts)
@@ -332,7 +335,7 @@ ENDDO
 IF (.NOT. OCANOPY) THEN
   CALL URBAN_EXCH_COEF(HZ0H, ZZ0_O_Z0H, ZTS_TOWN, ZQ_TOWN, PEXNS, PEXNA, PTA, PQA, &
                         PZREF+ PBLD_HEIGHT/3.,PUREF+PBLD_HEIGHT/3.,PVMOD,PZ0_TOWN, &
-                        PRI, PCD, PCDN, ZAC, ZRA, ZCH                              )
+                        YDATMTURB, PRI, PCD, PCDN, ZAC, ZRA, ZCH                   )
 ENDIF
 !
 !-------------------------------------------------------------------------------
@@ -346,7 +349,7 @@ IF (HCH_BEM == "DOE-2") THEN
    PAC_ROOF = CHTC_ROUGH_DOE(ZCHTCN_ROOF, ZCHTCS_ROOF, PROUGH_ROOF) / PRHOA / XCPD
 ELSE
    CALL URBAN_EXCH_COEF(HZ0H, ZZ0_O_Z0H, PTS_ROOF, ZQ_ROOF, PEXNS, PEXNA, PTA, PQA, &
-                        PZREF, PUREF, PVMOD, ZZ0_ROOF,                              &
+                        PZREF, PUREF, PVMOD, ZZ0_ROOF, YDATMTURB,                    &
                         ZRI, ZCD, ZCDN, PAC_ROOF, ZRA_ROOF, ZCH_ROOF               )
 ENDIF
 !
@@ -374,7 +377,7 @@ ENDDO
 IF (.NOT. OCANOPY) THEN
   CALL URBAN_EXCH_COEF('MASC95', 1., PT_CANYON, PQ_CANYON, PEXNS, PEXNA, PTA, PQA, &
                         PZREF+PBLD_HEIGHT-PZ_LOWCAN,PUREF+PBLD_HEIGHT-PZ_LOWCAN,   &
-                        PVMOD, ZZ0_TOP,                                            &
+                        PVMOD, ZZ0_TOP, YDATMTURB,                                 &
                         ZRI, ZCD, ZCDN, PAC_TOP, ZRA_TOP, ZCH_TOP                  )
 ENDIF
 !
@@ -413,6 +416,7 @@ DO JLOOP=1,3
   CALL URBAN_EXCH_COEF(HZ0H, ZZ0_O_Z0H, PTS_ROAD, PQ_LOWCAN, PEXNS, PEXNA,  &
                         PT_LOWCAN, PQ_LOWCAN,                               &
                         PZ_LOWCAN, PZ_LOWCAN, PU_CANYON+ZW_CAN, ZZ0_ROAD,   &
+                        YDATMTURB,                                          &
                         ZRI, ZCD_ROAD, ZCDN, PAC_ROAD, ZRA_ROAD, ZCH_ROAD   )
   !
   DO JJ=1,SIZE(PTA)

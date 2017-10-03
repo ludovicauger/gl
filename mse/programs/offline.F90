@@ -112,6 +112,8 @@ USE MODD_SLOPE_EFFECT, ONLY: XZS_THREAD,XZS_XY_THREAD,XSLOPANG_THREAD,&
 !
 USE MODD_SFX_OASIS, ONLY : LOASIS, XRUNTIME
 !
+USE MODD_SURF_ATM_TURB_n, ONLY : SURF_ATM_TURB_t
+!
 USE MODE_POS_SURF
 !
 USE MODE_CRODEBUG
@@ -291,6 +293,9 @@ REAL :: XTIME0, XTIME1, XTIME
 ! SFX - OASIS coupling variables
 !
 INTEGER  :: ILOCAL_COMM  ! Local communicator
+!
+! Atmospheric turbulence parameters
+TYPE(SURF_ATM_TURB_t) :: YLATMTURB
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
@@ -708,6 +713,7 @@ ENDIF
                      XEMIS(NINDX1SFX:NINDX2SFX), XTSRAD(NINDX1SFX:NINDX2SFX),           &
                      XTSURF(NINDX1SFX:NINDX2SFX),                           &
                      IYEAR, IMONTH, IDAY, ZTIME,                            &
+                     YLATMTURB,                                             &
                      YATMFILE, YATMFILETYPE, YTEST                          )
 !
 ! initialization routines to compute shadows

@@ -6,6 +6,7 @@ SUBROUTINE INIT_SURF_ATM_n (YSC, &
                              PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB, &
                              PEMIS,PTSRAD,PTSURF,                       &
                              KYEAR, KMONTH,KDAY, PTIME,                 &
+                             YDATMTURB,                                 &
                              HATMFILE,HATMFILETYPE,                     &
                              HTEST                                      )  
 !#############################################################
@@ -60,7 +61,7 @@ SUBROUTINE INIT_SURF_ATM_n (YSC, &
 !
 USE MODD_SURFEX_n, ONLY : SURFEX_t
 !
-USE MODD_SURF_ATM,       ONLY : XCO2UNCPL
+USE MODD_SURF_ATM,       ONLY : XCO2UNCPL, LDRAG_COEF_ARP
 !
 USE MODD_READ_NAMELIST,  ONLY : LNAM_READ
 USE MODD_SURF_CONF,      ONLY : CPROGNAME
@@ -82,6 +83,8 @@ USE MODD_SURFEX_OMP, ONLY : NINDX2SFX, NWORK, NWORK2, XWORK, XWORK2, XWORK3, &
                             NBLOCKTOT
 !
 USE MODD_MASK, ONLY: NMASK_FULL
+!
+USE MODD_SURF_ATM_TURB_N, ONLY : SURF_ATM_TURB_t
 !
 USE MODI_INIT_IO_SURF_n
 USE MODI_DEFAULT_SSO
@@ -177,6 +180,7 @@ INTEGER,                          INTENT(IN)  :: KMONTH    ! current month (UTC)
 INTEGER,                          INTENT(IN)  :: KDAY      ! current day (UTC)
 REAL,                             INTENT(IN)  :: PTIME     ! current time since
                                                           !  midnight (UTC, s)
+TYPE(SURF_ATM_TURB_t),            INTENT(IN)  :: YDATMTURB    ! atmospheric turbulence parameters
 !
  CHARACTER(LEN=28),                INTENT(IN)  :: HATMFILE    ! atmospheric file name
  CHARACTER(LEN=6),                 INTENT(IN)  :: HATMFILETYPE! atmospheric file type
@@ -282,6 +286,15 @@ IF(XCO2UNCPL/=XUNDEF)THEN
   WRITE(ILUOUT,*)'!!!                                           !!!'
   WRITE(ILUOUT,*)'!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!'        
 ENDIF
+
+! check consistency between ALARO and SURFEX
+IF (YDATMTURB%LPTKE .OR. YDATMTURB%LCOEFKTKE) THEN
+  IF ( .NOT. YSC%DGU%LCOEF) &
+   & CALL ABOR1_SFX('ALARO+SURFEX requires LCOEF=.TRUE. in NAM_DIAG_SURFn')
+  IF ( .NOT. LDRAG_COEF_ARP) &
+   & CALL ABOR1_SFX('ALARO+SURFEX requires LDRAG_COEF_ARP=.TRUE. in NAM_SURF_ATM')
+ENDIF
+
 !
 !        1.2. Date
 !
@@ -396,6 +409,7 @@ IF (.NOT. LCLIM_LAI .AND. YSC%U%TTIME%TDATE%YEAR >= NECO2_START_YEAR &
  CALL READ_ECO2_IRRIG(&
                       YSC%DTCO, &
                       HPROGRAM)
+
 !
 !*       2.     Cover fields and grid:
 !               ---------------------
@@ -620,7 +634,8 @@ IF (YSC%U%NDIM_SEA>0) &
                   HSV,ZP_CO2,ZP_RHOA,                                &
                   ZP_ZENITH,ZP_AZIM,PSW_BANDS,ZP_DIR_ALB,ZP_SCA_ALB, &
                   ZP_EMIS,ZP_TSRAD,ZP_TSURF,                         &
-                  KYEAR,KMONTH,KDAY,PTIME, HATMFILE,HATMFILETYPE,    &
+                  KYEAR,KMONTH,KDAY,PTIME, YDATMTURB,                &
+                  HATMFILE,HATMFILETYPE,                             &
                   'OK'                                               )  
 !
 !
@@ -649,7 +664,8 @@ IF (YSC%U%NDIM_WATER>0) &
                            HSV,ZP_CO2,ZP_RHOA,                                &
                            ZP_ZENITH,ZP_AZIM,PSW_BANDS,ZP_DIR_ALB,ZP_SCA_ALB, &
                            ZP_EMIS,ZP_TSRAD,ZP_TSURF,                         &
-                           KYEAR,KMONTH,KDAY,PTIME, HATMFILE,HATMFILETYPE,    &
+                           KYEAR,KMONTH,KDAY,PTIME, YDATMTURB,                &
+                           HATMFILE,HATMFILETYPE,                             &
                            'OK'                                               )
 !
  CALL UNPACK_SURF_INIT_ARG(JTILE,YSC%U%NSIZE_WATER,YSC%U%NR_WATER)
@@ -677,7 +693,8 @@ IF (YSC%U%NDIM_NATURE>0) &
                      HSV,ZP_CO2,ZP_RHOA,                                &
                      ZP_ZENITH,ZP_AZIM,PSW_BANDS,ZP_DIR_ALB,ZP_SCA_ALB, &
                      ZP_EMIS,ZP_TSRAD,ZP_TSURF,                         &
-                     KYEAR,KMONTH,KDAY,PTIME, HATMFILE,HATMFILETYPE,    &
+                     KYEAR,KMONTH,KDAY,PTIME, YDATMTURB,                &
+                     HATMFILE,HATMFILETYPE,                             &
                      'OK'                                               )
 !
 !
@@ -706,7 +723,8 @@ IF (YSC%U%NDIM_TOWN>0) &
                    HSV,ZP_CO2,ZP_RHOA,                                &
                    ZP_ZENITH,ZP_AZIM,PSW_BANDS,ZP_DIR_ALB,ZP_SCA_ALB, &
                    ZP_EMIS,ZP_TSRAD,ZP_TSURF,                         &
-                   KYEAR,KMONTH,KDAY,PTIME, HATMFILE,HATMFILETYPE,    &
+                   KYEAR,KMONTH,KDAY,PTIME, YDATMTURB,                &
+                   HATMFILE,HATMFILETYPE,                             &
                    'OK'                                               )  
 !
 !

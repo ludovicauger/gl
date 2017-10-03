@@ -29,6 +29,7 @@ SUBROUTINE INIT_PGD_SURF_ATM (YSC, &
 !
 !
 USE MODD_SURFEX_n, ONLY : SURFEX_t
+USE MODD_SURF_ATM_TURB_n, ONLY : SURF_ATM_TURB_t
 !
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -66,6 +67,7 @@ REAL,             DIMENSION(0,1):: ZSCA_ALB  ! diffuse albedo for each band
 REAL,             DIMENSION(0)  :: ZEMIS     ! emissivity
 REAL,             DIMENSION(0)  :: ZTSRAD    ! radiative temperature
 REAL,             DIMENSION(0)  :: ZTSURF    ! radiative temperature
+TYPE(SURF_ATM_TURB_t) :: YLATMTURB
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------------
 !
@@ -78,7 +80,7 @@ IF (LHOOK) CALL DR_HOOK('INIT_PGD_SURF_ATM',0,ZHOOK_HANDLE)
                       YSV,ZCO2,ZRHOA,                            &
                       ZZENITH,ZAZIM,ZSW_BANDS,ZDIR_ALB,ZSCA_ALB, &
                       ZEMIS,ZTSRAD,ZTSURF,                       &
-                      KYEAR, KMONTH, KDAY, PTIME,                &
+                      KYEAR, KMONTH, KDAY, PTIME,YLATMTURB,      &
                       HATMFILE,HATMFILETYPE, 'OK'                )  
 IF (LHOOK) CALL DR_HOOK('INIT_PGD_SURF_ATM',1,ZHOOK_HANDLE)
 
