@@ -147,10 +147,10 @@ int lfi_unum (integer64 * KNUMER)
 {
   int unit = *KNUMER;
   const char * str = (const char *)getenv ("LFI_HNDL_SPEC");
-  int unum = 0;
+  int unum = 1;
 
   if (str == NULL)
-    return 0;
+    return unum;
 
   while (1)
     {
