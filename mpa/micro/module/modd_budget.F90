@@ -249,6 +249,8 @@ INTEGER :: NADVXTH=0    ! advection along X (all except PPM)
 INTEGER :: NADVYTH=0    ! advection along Y (all except PPM)
 INTEGER :: NADVZTH=0    ! advection along Z (all except PPM)
 INTEGER :: NFRCTH=0     ! forcing
+INTEGER :: N2DADVTH=0  ! 2d advecting forcing
+INTEGER :: N2DRELTH=0   ! 2d relaxation forcing
 INTEGER :: NNUDTH=0     ! nudging
 INTEGER :: NPREFTH=0    ! theta source term due to the reference pressure
                             ! (Dyn. Sources) only present if KRR>0
@@ -279,6 +281,12 @@ INTEGER :: NBERFITH=0   ! BERgeron-FIndeisen gth. ICE3
 INTEGER :: NCDEPITH=0   ! Cond./DEPosition on ice ICE3
 INTEGER :: NWETHTH=0    ! wet growth of hail      ICE4
 INTEGER :: NHMLTTH=0    ! melting of hail         ICE4
+INTEGER :: NHINDTH=0    ! Heterogeneous Nucleation by Deposition C3R5
+INTEGER :: NHINCTH=0    ! Heterogeneous Nucleation by Contact    C3R5
+INTEGER :: NHONHTH=0    ! Haze Homogeneous Nucleation            C3R5
+INTEGER :: NHONCTH=0    ! droplet homogeneous nucleation         C3R5
+INTEGER :: NHONRTH=0    ! drop homogeneous nucleation            C3R5
+INTEGER :: NCEDSTH=0    ! adjustment                             C3R5
 !
 !      Allowed processes for the budget of RTKE (kinetic energy)
 !
@@ -314,6 +322,8 @@ INTEGER :: NADVXRV=0   ! advection along X (all except PPM)
 INTEGER :: NADVYRV=0   ! advection along Y (all except PPM)
 INTEGER :: NADVZRV=0   ! advection along Z (all except PPM)
 INTEGER :: NFRCRV=0    ! forcing
+INTEGER :: N2DADVRV=0  ! 2d advecting forcing
+INTEGER :: N2DRELRV=0  ! 2d relaxation forcing
 INTEGER :: NNUDRV=0    ! nudging
 INTEGER :: NDIFRV=0    ! numerical diffusion
 INTEGER :: NRELRV=0    ! relaxation
@@ -328,6 +338,9 @@ INTEGER :: NHENURV=0   ! HEterogenous NUcleation ICE3
 INTEGER :: NDEPSRV=0   ! DEPosition on Snow      ICE3
 INTEGER :: NDEPGRV=0   ! DEPosition on Graupel   ICE3
 INTEGER :: NCDEPIRV=0  ! Cond./DEPosition on ice ICE3
+INTEGER :: NHINDRV=0   ! Heterogeneous Nucleation by Deposition C3R5
+INTEGER :: NHONHRV=0   ! Haze Homogeneous Nucleation            C3R5
+INTEGER :: NCEDSRV=0   ! adjustement                            C3R5
 !
 !      Allowed processes for the budget of moist variable RRC (cloud water)
 !
@@ -361,6 +374,10 @@ INTEGER :: NCDEPIRC=0   ! Cond./DEPosition on ice ICE3
 INTEGER :: NHENURC=0    ! CCN Activation C2R2
 INTEGER :: NSEDIRC=0    ! sedimentation  C2R2
 INTEGER :: NWETHRC=0    ! wet growth of hail
+INTEGER :: NHINCRC=0    ! Heterogeneous Nucleation by Contact C3R5
+INTEGER :: NHONCRC=0    ! droplet homogeneous nucleation      C3R5
+INTEGER :: NCEDSRC=0    ! adjustment                          C3R5
+INTEGER :: NREVARC=0    ! evaporation of rain drops
 !
 !      Allowed processes for the budget of moist variable RRR (rain water)
 !
@@ -390,6 +407,7 @@ INTEGER :: NDRYGRR=0    ! DRY Growth of graupel   ICE3
 INTEGER :: NGMLTRR=0    ! Graupel MeLTing         ICE3
 INTEGER :: NWETHRR=0    ! wet growth of hail      ICE4
 INTEGER :: NHMLTRR=0    ! melting of hail         ICE4
+INTEGER :: NHONRRR=0    ! drop homogeneous nucleation C3R5
 !
 !      Allowed processes for the budget of moist variable RRI (ice)
 !
@@ -422,6 +440,15 @@ INTEGER :: NIMLTRI=0    ! Ice MeLTing             ICE3
 INTEGER :: NBERFIRI=0   ! BERgeron-FIndeisen gth. ICE3
 INTEGER :: NCDEPIRI=0   ! Cond./DEPosition on ice ICE3
 INTEGER :: NWETHRI=0    ! wet growth of hail      ICE4
+INTEGER :: NHINDRI=0 ! heterogeneous nucleation by deposition C3R5
+INTEGER :: NHINCRI=0 ! heterogeneous nucleation by contact    C3R5
+INTEGER :: NHONHRI=0 ! haze homogeneous nucleation source     C3R5
+INTEGER :: NHONCRI=0 ! droplet homogeneous nucleation         C3R5
+INTEGER :: NCNVIRI=0 ! Conversion of snow to r_i              C3R5
+INTEGER :: NCNVSRI=0 ! Conversion of pristine ice to r_s      C3R5
+INTEGER :: NHMSRI=0  ! Hallett-Mossop ice multiplication process due to snow riming C3R5
+INTEGER :: NHMGRI=0  ! Hallett-Mossop ice multiplication process due to graupel riming C3R5
+INTEGER :: NCEDSRI=0 ! adjustement                            C3R5
 !
 !      Allowed processes for the budget of moist variable RRS (snow)
 !
@@ -449,6 +476,9 @@ INTEGER :: NCMELRS=0    ! Conversion MeLTing      ICE3
 INTEGER :: NWETGRS=0    ! WET Growth of graupel   ICE3
 INTEGER :: NDRYGRS=0    ! DRY Growth of graupel   ICE3
 INTEGER :: NWETHRS=0    ! wet growth of hail      ICE4
+INTEGER :: NCNVIRS=0   ! Conversion of snow to r_i         C3R5
+INTEGER :: NCNVSRS=0   ! Conversion of pristine ice to r_s C3R5
+INTEGER :: NHMSRS=0    ! Hallett-Mossop ice multiplication process due to snow riming C3R5
 !
 !      Allowed processes for the budget of moist variable RRG (graupel)
 !
@@ -477,6 +507,9 @@ INTEGER :: NWETGRG=0    ! WET Growth of graupel   ICE3
 INTEGER :: NDRYGRG=0    ! DRY Growth of graupel   ICE3
 INTEGER :: NGMLTRG=0    ! Graupel MeLTing         ICE3
 INTEGER :: NWETHRG=0    ! wet growth of hail      ICE4
+INTEGER :: NHONRRG=0    ! drop homogeneous nucleation C3R5
+INTEGER :: NHMGRG=0     ! Hallett-Mossop ice multiplication process due to graupel riming
+INTEGER :: NCOHGRG=0    ! conversion of hail to graupel
 !
 !      Allowed processes for the budget of moist variable RRH (hail)
 !
@@ -498,6 +531,7 @@ INTEGER :: NSEDIRH=0    ! sedimentation
 INTEGER :: NWETGRH=0    ! wet growth of graupel
 INTEGER :: NWETHRH=0    ! wet growth of hail
 INTEGER :: NHMLTRH=0    ! melting
+INTEGER :: NCOHGRH=0    ! conversion of hail to graupel
 !
 ! Courant namelist: NAM_BURSV
 !

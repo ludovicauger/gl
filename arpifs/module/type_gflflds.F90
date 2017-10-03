@@ -1,7 +1,8 @@
 MODULE TYPE_GFLFLDS
 
 USE PARKIND1  ,ONLY : JPIM
-USE YOM_YGFL  ,ONLY : JPAERO,JPGHG,JPCHEM,JPNOGW,JPUVP,JPAEROUT,JPERA40, &
+
+USE YOM_YGFL  ,ONLY : JPAERO,JPGHG,JPCHEM,JPLIMA,JPNOGW,JPUVP,JPAEROUT,JPERA40, &
  & JPGFL,JPNAMED_GFL,JPFORC,JPEZDIAG,JPTRAC,JPSLDIA,JPCH4S,JPCRM
 
 IMPLICIT NONE
@@ -16,7 +17,8 @@ SAVE
 !   F. Vana & M. Kharoutdinov 06-Feb-2015  Super-parametrization scheme.
 
 ! ky: to be moved later in YOM_YGFL
-INTEGER(KIND=JPIM),PARAMETER :: JPEXT=JPGFL-JPNAMED_GFL-JPGHG-JPCHEM-JPFORC- &
+
+INTEGER(KIND=JPIM),PARAMETER :: JPEXT=JPGFL-JPNAMED_GFL-JPGHG-JPCHEM-JPLIMA-JPFORC- &
  & JPEZDIAG-JPAERO-JPTRAC-JPERA40-JPNOGW-JPSLDIA-JPCH4S-JPAEROUT-JPUVP-JPCRM
 
 TYPE TYPE_IGFLFLD
@@ -40,6 +42,8 @@ INTEGER(KIND=JPIM) :: IH        ! Hail
 INTEGER(KIND=JPIM) :: ITKE      ! TKE (total kinetic entrainment)
 INTEGER(KIND=JPIM) :: IAERO     ! Aerosols
 INTEGER(KIND=JPIM) :: IEXT      ! Extra-GFL
+
+INTEGER(KIND=JPIM) :: ILIMA     ! LIMA group
 ! * other variables:
 INTEGER(KIND=JPIM) :: IDAL      ! downdraught mesh fraction (for ALARO physics)
 INTEGER(KIND=JPIM) :: IDOM      ! downdraught vertical velocity (for ALARO physics)
@@ -133,6 +137,10 @@ INTEGER(KIND=JPIM) :: IAEROM    !
 INTEGER(KIND=JPIM) :: IEXT      ! Extra-GFL
 INTEGER(KIND=JPIM) :: IEXTL     ! 
 INTEGER(KIND=JPIM) :: IEXTM     !
+
+INTEGER(KIND=JPIM) :: ILIMA  ! LIMA group
+INTEGER(KIND=JPIM) :: ILIMAL ! 
+INTEGER(KIND=JPIM) :: ILIMAM !
 ! * other variables (irrelevant horizontal derivatives):
 INTEGER(KIND=JPIM) :: IDAL      ! downdraught mesh fraction (for ALARO physics)
 INTEGER(KIND=JPIM) :: IDOM      ! downdraught vertical velocity (for ALARO physics)
@@ -226,6 +234,10 @@ LOGICAL :: LLAEROM(JPAERO)   !
 LOGICAL :: LLEXT(JPEXT)      ! Extra-GFL
 LOGICAL :: LLEXTL(JPEXT)     ! 
 LOGICAL :: LLEXTM(JPEXT)     !
+
+LOGICAL :: LLLIMA(JPLIMA)     ! LIMA group
+LOGICAL :: LLLIMAL(JPLIMA)    ! 
+LOGICAL :: LLLIMAM(JPLIMA)    !
 ! * other variables (irrelevant horizontal derivatives):
 LOGICAL :: LLDAL      ! downdraught mesh fraction (for ALARO physics)
 LOGICAL :: LLDOM      ! downdraught vertical velocity (for ALARO physics)
