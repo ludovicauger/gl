@@ -70,12 +70,22 @@ else
   export LOCAL_DEFINITION_TEMPLATES=$AUXLIBS/gribtemplates/                # Grib tables
   export ECMWF_LOCAL_TABLE_PATH=$AUXLIBS/gribtables/                       # Grib definitions
   # GRIB_API
-  module load grib_api/1.10.4-i1214
-  export GRIB_API=/software/apps/grib_api/1.10.4/i1214
+  module load grib_api/1.14.0-i1501
+  export GRIB_API=/software/apps/grib_api/1.14.0/i1501/
   export GRIB_API_INCLUDE=-I${GRIB_API}/include
-  export GRIB_API_LIB="-L${GRIB_API}/lib64 -lgrib_api_f90 -lgrib_api -ljasper"
+  export GRIB_API_LIB="-L${GRIB_API}/lib -lgrib_api_f90 -lgrib_api -ljasper"
   # ODB
   export ODB_SCRPATH=$HM_LIB/rep_src/src/odb/scripts
+  # Extract version of fortran compiler
+  export LIBFRT=INTEL$(ifort -V 2>&1 | cut -s -d ',' -f 2 | cut -s -d ' ' -f 3 | sed 's/\./_/g')
+  export AUXLIBS=/home/harmonie/auxlibs/cy40_intel15.0.1.133/lib/
+  export ROOTPACK=/nobackup//forsk/sm_tryas/harmonie/rootpack/trunk
+  export GMKROOT=$HM_LIB/util/gmkpack
+  export HOMEPACK=$HM_DATA
+  export HOMEBIN=$HM_DATA/bin
+  export GMKFILE=INTEL.$HARMONIE_CONFIG
+  export GMKTMP=$HM_DATA/gmktmp
+  export PATH=.:$PATH:$GMKROOT/util
 fi
 
 # Run time libraries
@@ -85,13 +95,13 @@ export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:$NETCDF_DIR/lib:$HDF5_DIR/lib
 
 # Climate and satellite data location
 export HM_CLDATA E923_DATA_PATH PGD_DATA_PATH ECOCLIMAP_DATA_PATH GMTED2010_DATA_PATH 
-HM_CLDATA=/home/sm_ovigne/harmonie/clim_data
+HM_CLDATA=/home/harmonie/clim_data
 E923_DATA_PATH=$HM_CLDATA/38h1.1
 PGD_DATA_PATH=$HM_CLDATA/40h1/PGD
 ECOCLIMAP_DATA_PATH=$HM_CLDATA/40h1/PGD
 GMTED2010_DATA_PATH=$HM_CLDATA/GMTED
-export HM_SAT_CONST=/home/sm_ovigne/harmonie/sat_const/cy38h1.2/
-export JBDIR=/home/sm_tryas/harmonie/trunk/const/jb_data/
+export HM_SAT_CONST=/home/harmonie/sat_const/cy38h1.2/
+export JBDIR=/home/harmonie/jb_data/
 
 
 # svn exclude, set this empty if you also would like to syncronize the svn directories
@@ -143,18 +153,6 @@ if [ "$SCHEDULER" = "ECFLOW" ]; then
   HM_EXP=$JOBOUTDIR/$EXP                             # avoids creating $HM_DATA/$EXP
 fi
 
-# GMKPACK, normally only the location of the ROOTPACK should be changed
-if [ "$MAKEUP" != "yes" ]; then
-  export LIBFRT=_please_define_me_
-  export ROOTPACK=/nobackup/smhid9/sm_uandr/rootpack
-  export GMKROOT=$HM_LIB/util/gmkpack
-  export HOMEPACK=$HM_DATA
-  export HOMEBIN=$HM_DATA/bin
-  export GMKFILE=INTEL.$HARMONIE_CONFIG
-  export GMKTMP=$HM_DATA/gmktmp
-  export PATH=.:$PATH:$GMKROOT/util
-fi
-
 # Directories to exclude when rsync the repository
 # leave empty to keep svn functionallity
 export RSYNC_EXCLUDE='--exclude=.svn'
@@ -185,7 +183,6 @@ export NEMO_DATA_PATH=$HM_DATA/archive/NEMO
 # To help trap signals with SLURM
 export SCRIPT_RUNNER=BG_and_Wait
 
-export PATH=/home/sm_tryas/mars/bin/:$PATH
-export PYTHONPATH=/home/sm_tryas/mars/lib:$PYTHONPATH
+export PATH=/home/harmonie/mars/bin/:$PATH
+export PYTHONPATH=/home/harmonie/mars/lib:$PYTHONPATH
 
-hm_CMODS=/home/sm_tryas/hm_home/TESTBED/trunk_makeup_16284
