@@ -768,7 +768,8 @@ IF (LBACKG) THEN
     ENDIF
   ELSE
     IF (JB_STRUCT%WJBCONF%LJBWAVELET) THEN
-      
+      CLFILE='wavelet.cv'
+      CALL SUJBWAVELET(YDGEOMETRY,YDFIELDS,YL_TRAJ,JB_STRUCT,CLFILE) 
 
       IF (JB_STRUCT%WJBCONF%LJBWSTATS) THEN
         WRITE(NULOUT,*) '---- Calculate Wavelet Jb error covariances --',CLINE
@@ -795,15 +796,10 @@ IF (LBACKG) THEN
             WRITE(NULOUT,*) '---- Variational job: Compute renormalisation coefficient',&
           & 'for the variance -------------------'
           CALL SUJBWAVRENORM(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL%YRML_GCONF,JB_STRUCT)
-          CALL MPL_END()
-          STOP
-        ELSE 
-            CALL MPL_END()
-           STOP
         ENDIF
-      ELSE 
-        CLFILE='wavelet.cv'
-        CALL SUJBWAVELET(YDGEOMETRY,YDFIELDS,YL_TRAJ,JB_STRUCT,CLFILE)
+
+        CALL MPL_END()
+        STOP
 
       ENDIF
 
