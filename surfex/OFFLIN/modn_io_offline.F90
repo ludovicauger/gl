@@ -132,6 +132,9 @@ INTEGER         :: NI,NJ                  ! Domain size
 REAL            :: XIO_FRAC = 1.          ! fraction of ISIZE deduced to I/O
 !
 CHARACTER(LEN=4) :: YALG_MPI = "LIN "     ! type of distribution algorithm for MPI
+
+LOGICAL         :: LFAGMAP = .FALSE.
+
 !
 !-------------------------------------------------------------------------------
 !
@@ -145,7 +148,7 @@ NAMELIST/NAM_IO_OFFLINE/CSURF_FILETYPE, CTIMESERIES_FILETYPE, CFORCING_FILETYPE,
                         LSET_FORC_ZS, LWRITE_COORD, LOUT_TIMENAME, LLIMIT_QAIR,  &
                         LSHADOWS_SLOPE,LSHADOWS_OTHER,                           &
                         NB_READ_FORC, LLAND_USE, NPROMA, NI, NJ, XIO_FRAC,       &
-                        YALG_MPI, XDELTA_OROG, LADAPT_SW
+                        YALG_MPI, XDELTA_OROG, LADAPT_SW, LFAGMAP
 !
 !-------------------------------------------------------------------------------
 END MODULE MODN_IO_OFFLINE

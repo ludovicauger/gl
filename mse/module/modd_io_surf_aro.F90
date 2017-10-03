@@ -646,7 +646,8 @@ DO J = 1, YDSC%N
   ENDIF
 
   WRITE (IUNIT, *) "'"//TRIM (YDSC%P(I)%NAME)//"',",&
-             & "'"//TRIM (YDSC%P(I)%TYPE)//"',", " [ "
+                 & "'"//TRIM (YDSC%P(I)%TYPE)//"',",&
+                 & "'"//TRIM (YDSC%P(I)%MASK)//"',", " [ "
 
   SELECT CASE (YDSC%P(I)%TYPE)
     CASE ('L0')
