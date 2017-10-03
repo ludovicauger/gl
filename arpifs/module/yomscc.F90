@@ -41,6 +41,8 @@ SAVE
 !            Updates for RapiSCAT and HY-2A Scat sensors 
 !        CHRIS PAYAN       MF         11/12/2014
 !            base 40_op2, LHSCAT_OUTERSWATH_REJ, LRSCAT_OUTERSWATH_REJ added (H/RSCAT)
+!        CHRIS PAYAN       MF         11/07/2017
+!            base 43t2, updates for ScatSat-1 Scat sensor
 
 !     NAME      TYPE                  MEANING
 !     ----      ----                  -------
@@ -80,13 +82,15 @@ SAVE
 !                 - if 2, then BTEM/TEMPorBTEM duplicate check + BTEM thinning
 !     NTHINSCA    I    Thinning parameter for ERS scatterometer
 !     NSCAWSOLMAX - Maximum allowed number or ambigious scatterometer wind solutions
-!     LQSCATAZI   - if T, perform QC on azimith diversity for QuikSCAT
-!     LOSCATAZI   - if T, perform QC on azimith diversity for OCEANSAT2
-!     LHSCATAZI   - if T, perform QC on azimith diversity for OCEANSAT2
-!     LRSCATAZI   - if T, perform QC on azimith diversity for OCEANSAT2
+!     LQSCATAZI   - if T, perform QC on azimuth diversity for QuikSCAT
+!     LOSCATAZI   - if T, perform QC on azimuth diversity for OCEANSAT2
+!     LHSCATAZI   - if T, perform QC on azimuth diversity for OCEANSAT2
+!     LRSCATAZI   - if T, perform QC on azimuth diversity for OCEANSAT2
+!     LSSCATAZI   - if T, perform QC on azimuth diversity for OCEANSAT2
 !     LOSCAT_OUTERSWATH_REJ - if T, OSCAT wvc 1,2,3,4 and 33,34,35,36 rejected
 !     LHSCAT_OUTERSWATH_REJ - if T, HSCAT wvc 1,2,3,4 and 35,36,37,38 rejected
 !     LRSCAT_OUTERSWATH_REJ - if T, RSCAT wvc 1,2 and 20,21 rejected
+!     LSSCAT_OUTERSWATH_REJ - if T, SSCAT wvc 1,2,3,4 and 35,36,37,38 rejected
 !     NSCAT5_RQC  - /1,2/ Quikscat RainQC based on /raincontamination,dist2cone/
 !     FL_MAXSPEED - Maximum speed expected for aircrafts in km/hour
 !                   (used to remove unrealistic AIREP reports)
@@ -117,9 +121,11 @@ LOGICAL :: LQSCATAZI
 LOGICAL :: LOSCATAZI
 LOGICAL :: LHSCATAZI
 LOGICAL :: LRSCATAZI
+LOGICAL :: LSSCATAZI
 LOGICAL :: LOSCAT_OUTERSWATH_REJ
 LOGICAL :: LHSCAT_OUTERSWATH_REJ
 LOGICAL :: LRSCAT_OUTERSWATH_REJ
+LOGICAL :: LSSCAT_OUTERSWATH_REJ
 
 REAL(KIND=JPRB) :: RMIND_TOV
 REAL(KIND=JPRB) :: RFIND_TOV
