@@ -126,6 +126,7 @@ SUBROUTINE SUAFN1(LDNEWCL,YGFL,KFPCONF)
 !        P. Bechtold 10-Nov-2015: Add CBASEA, CTOPC, ZTWETB0, ZTWETB1
 !        A. Bozzo Jan 2016 add surface shortwave direct beam
 !        S.Remy : 9/3/2016  Add SO2 aer dry deposition velocity
+!      Y. Bouteloup: 11-Jan-2017 Add UAL, UOM, DAL, DOM and correction for XCONV
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
