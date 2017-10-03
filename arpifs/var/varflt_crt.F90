@@ -32,7 +32,8 @@ SUBROUTINE VARFLT_CRT(YDGEOMETRY,KMEMBERS,KITER,PGPVAR,PTRUNC,PGPM4,LDNSMAXT)
 !   Modifications:
 !   --------------
 !      Original   15-04-17
-!               2015-07-28 - Y. Michel: put explicit limit NSMAXT on truncation 
+!               2015-07-28 - Y. Michel: put explicit limit NSMAXT on truncation
+!              2017 -03-20   Y. Michel   filtering with gridpoint recursive filters
 !-----------------------------------------------------------------------
 USE PARKIND1, ONLY : JPIM, JPRB
 USE YOMHOOK,  ONLY : LHOOK, DR_HOOK
@@ -54,6 +55,7 @@ INTEGER(KIND=JPIM) :: ITER, JKGLO, ISTC, IENDC, IBL, JROF
 REAL(KIND=JPRB),ALLOCATABLE :: ZGPVARINIT(:,:), ZSPVARINIT(:,:), ZGPVAR(:,:), ZSPVAR(:,:), ZGPM4(:,:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 REAL(KIND=JPRB) :: ZTRUNCDELTA, ZVARSQAVG, ZM4AVG, ZPROD, ZCRIT
+REAL(KIND=JPRB) :: ZAVGVAR,ZAVGVARPOST
 LOGICAL         :: LLNONGAUSSIAN, LL_COS_SQUARED
 !-----------------------------------------------------------------------
 #include "reespe.intfb.h"
@@ -62,8 +64,10 @@ LOGICAL         :: LLNONGAUSSIAN, LL_COS_SQUARED
 #include "esperee.intfb.h"
 #include "horiz_flt.intfb.h"
 #include "horiz_avg.intfb.h"
+#include "gp_horiz_flt.intfb.h"
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('VARFLT_CRT',0,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------
 ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDGEM=>YDGEOMETRY%YRGEM)
 ASSOCIATE(NPROMA=>YDDIM%NPROMA, NGPTOT=>YDGEM%NGPTOT, NSPEC2=>YDDIM%NSPEC2, &
      & NSMAX=>YDDIM%NSMAX, NSMAXT=>JB_STRUCT%CONFIG%NSMAXT)
@@ -109,12 +113,10 @@ ENDDO
 
 !* Mean of squared variance
 CALL HORIZ_AVG(YDGEOMETRY,ZGPVARINIT(:,1)**2,ZVARSQAVG)
-!WRITE(NULOUT,*) 'VARFLT_CRT:: Mean of squared variance is ',ZVARSQAVG
 
 !* Mean of Fourth-order moment
 IF (LLNONGAUSSIAN) THEN
    CALL HORIZ_AVG(YDGEOMETRY,ZGPM4(:,1),ZM4AVG)
-   !WRITE(NULOUT,*) 'VARFLT_CRT:: Mean of M4 is ',ZM4AVG
 ENDIF
 
 !* Initial variance in spectral space
@@ -128,17 +130,25 @@ ENDIF
 DO ITER=1,KITER
   !* Set to initial value
   ZSPVAR=ZSPVARINIT
-
-  !* Filtering
-  CALL HORIZ_FLT(YDGEOMETRY,PTRUNC,ZSPVAR,LL_COS_SQUARED)
-
-  !* Back to grid-point space
-  IF (LELAM) THEN
-    CALL ESPEREE(YDGEOMETRY,1,1,ZSPVAR,ZGPVAR)
+   
+  IF (LELAM .AND. JB_STRUCT%CONFIG%LGP_FLTBGCALC) THEN
+     !* Gridpoint Filtering
+     CALL HORIZ_AVG(YDGEOMETRY,ZGPVARINIT(:,1),ZAVGVAR)
+     ZGPVAR=ZGPVARINIT-ZAVGVAR
+     CALL GP_HORIZ_FLT(YDGEOMETRY,PTRUNC,ZGPVAR(:,1))
+     CALL HORIZ_AVG(YDGEOMETRY,ZGPVAR(:,1),ZAVGVARPOST)
+     ZGPVAR=ZGPVAR-ZAVGVARPOST+ZAVGVAR
   ELSE
-    CALL SPEREE(YDGEOMETRY,1,1,ZSPVAR,ZGPVAR)
+     !* Spectral Filtering
+     CALL HORIZ_FLT(YDGEOMETRY,PTRUNC,ZSPVAR,LL_COS_SQUARED)
+     !* Back to grid-point space
+     IF (LELAM) THEN
+        CALL ESPEREE(YDGEOMETRY,1,1,ZSPVAR,ZGPVAR)
+     ELSE
+        CALL SPEREE(YDGEOMETRY,1,1,ZSPVAR,ZGPVAR)
+     ENDIF
   ENDIF
-
+  
   !* Criterion estimation
   CALL HORIZ_AVG(YDGEOMETRY,ZGPVAR(:,1)*ZGPVARINIT(:,1),ZPROD)
 
@@ -185,6 +195,7 @@ IF (LLNONGAUSSIAN) DEALLOCATE(ZGPM4)
 !-----------------------------------------------------------------------
 END ASSOCIATE
 END ASSOCIATE
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('VARFLT_CRT',1,ZHOOK_HANDLE)
 !-----------------------------------------------------------------------
 END SUBROUTINE VARFLT_CRT

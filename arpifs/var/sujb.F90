@@ -64,6 +64,7 @@ SUBROUTINE SUJB(YDGEOMETRY,YGFL,YDJBS,YDCVA_DATA)
 !       04-Feb-2015  E. Holm       : Introduce LONLINEWEIGHTED_HYBRID_JB
 !       30-Mar-2016  V.Chabot     : Possibility to specify some scales for wavelet diagnostic. 
 !       23_Sep-2016  E. Holm       : Introduce LJB_EDAQERR and LJB_SEPQERR
+!       26_Sep-2017  Y. Michel     : diagnose B column, sigma_b for LAM
 !     End Modifications
 !     ------------------------------------------------------------------
 
@@ -187,6 +188,9 @@ YDJBS%CONFIG%NSMAXT       = 107
 YDJBS%CONFIG%NFLEVTR      = 60
 YDJBS%CONFIG%LINFLATCALC  = .FALSE.
 YDJBS%CONFIG%LENSMEAN_CALC= .FALSE.
+YDJBS%CONFIG%LJB_NETCDF_IO = .FALSE.
+YDJBS%CONFIG%LJBSIGB_UV = .FALSE.
+YDJBS%CONFIG%LGP_FLTBGCALC = .FALSE.
 
 !BEN
 YDJBS%JB_DATA%NAEROCV=0
@@ -304,6 +308,10 @@ ENDIF
 
 YDJBS%CONFIG%NSMAX_JB=0
 YDJBS%CONFIG%NMSMAX_JB=0
+YDJBS%CONFIG%NBALTYPE_PSOT=0
+YDJBS%CONFIG%NLOC_PSOT_I = 1
+YDJBS%CONFIG%NLOC_PSOT_J = 1
+YDJBS%CONFIG%NLOC_PSOT_K = 1
 
 !        1.2 Modify default values according to LECMWF
 

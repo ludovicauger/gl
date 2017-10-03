@@ -88,7 +88,7 @@ SUBROUTINE OPENFA (YDGEOMETRY,YDRIP,PTEFRCL,KFILE, KUNTIN, KDEB2, KFIN, KINDEX,&
 !      B. Bochenek (Oct 2013): cubic LBC interpolation
 !      P. Brousseau (feb-2014) reading analysis (kfile=15) and background
 !      (kfile=16) for IAU 
-!      K. Yessad (July 2014): Move some variables.
+!      K. Yessad (July 2014): Move some variables. 
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -327,7 +327,9 @@ ELSE
        & .AND.(ZMTIME1 > ZFTIME+1800.0_JPRB.OR.ZMTIME1 <= ZFTIME-1800.0_JPRB)) THEN  
       WRITE(NULOUT,*) ' DATE INCOHERENCE BETWEEN FILE AND MODEL'
       IF (L3DFGAT) THEN
-        WRITE(NULOUT,*)'OPENFA : L3DFGAT : PAS D ABORT'
+         WRITE(NULOUT,*)'OPENFA : L3DFGAT : PAS D ABORT'
+      ELSEIF((KFILE > 100000).AND.(KFILE < 200000)) THEN
+         WRITE(NULOUT,*) 'OPENFA : READING ENSEMBLE MEMBERS, NO ABORT'
       ELSE
         IF (KFILE == 4) THEN
           WRITE(NULOUT,*) ' *** ABORT BLENDING ***'

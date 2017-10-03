@@ -43,6 +43,7 @@ SUBROUTINE FORECAST_ERROR(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,YD_BACKGROUND,YD_T
 !        A. Geer       27 Jul 2015 More OOPS cleaning: VARBC encapsulated in an object
 !        V.Chabot      27-Janv-2016 Renormalisation coefficient for wavelet correlation matrix 
 !        Y.Michel      02-Feb-2016 Calculation of ensemble inflation (LAM)
+!        Y.Michel      26_Sep-2017 diagnose B column
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD       , ONLY : GEOMETRY
@@ -150,6 +151,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "djbdy.intfb.h"
 #include "writelct.intfb.h"
 #include "sujbwavrenorm.intfb.h"
+#include "ediagb_psot.intfb.h"
 !     ------------------------------------------------------------------
 
 !        1.2 Diagnose background error spread and/or setup, 
@@ -171,50 +173,53 @@ ASSOCIATE(NSMAX=>YDDIM%NSMAX, NUMP=>YDDIM%NUMP, &
  & NALLMS=>YDMP%NALLMS, NPSURF=>YDMP%NPSURF, NPTRLL=>YDMP%NPTRLL, &
  & NPTRMS=>YDMP%NPTRMS, NUMLL=>YDMP%NUMLL)
 IF (LBACKG) THEN
-  IF (LBACKGECV) THEN
-    WRITE(NULOUT,*) '--- Variational job : Diagnose background ',&
-     & 'error variance of control variables from ensemble vectors --'
-    CALL SUJBVARENS(YDGEOMETRY,YDMODEL,YDSP)
-  ELSE
-     IF (JB_STRUCT%CONFIG%LINFLATCALC .AND. LELAM) THEN
-        CALL EINFLCALC(YDGEOMETRY,YDGFL,YDGFL5,YDSURF,YDMODEL,YDSP,YDCFU,YDXFU)
-     ELSE
-        IF (LBACKGE) THEN
-           WRITE(NULOUT,*) '--- Variational job : Diagnose background ',&
-                & 'error variance of full variables from ensemble vectors ---'
-           CALL BGEVECS(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL)
-           IF(LWRISIGB) THEN 
-              CALL WRITESD(YDGEOMETRY,YDMODEL%YRML_GCONF%YRRIP,'sigmab_ens_fullv','eb')
-              IF(LDIAG_LCT) THEN
-                 CALL WRITELCT(YDGEOMETRY,YDMODEL%YRML_GCONF%YRRIP,'lctz_ens_fullv','eb','Z')
-                 CALL WRITELCT(YDGEOMETRY,YDMODEL%YRML_GCONF%YRRIP,'lctm_ens_fullv','eb','M')
-                 CALL WRITELCT(YDGEOMETRY,YDMODEL%YRML_GCONF%YRRIP,'lctzm_ens_fullv','eb','C')
-              ENDIF
-           ENDIF
-        ENDIF
-!
-        WRITE(NULOUT,*) '--- Variational job : Diagnose background ',&
-             & 'error setup ----------------------------'
-        LBACKGE=.FALSE.
-        CALL BGVECS(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,YDVARBC,YDGOM,YDGOM5)
-        IF(LWRISIGB) THEN 
-           CALL WRITESD(YDGEOMETRY,YDMODEL%YRML_GCONF%YRRIP,CFNSIGB,'eb')
-           IF(LDIAG_LCT) THEN
-              CALL WRITELCT(YDGEOMETRY,YDMODEL%YRML_GCONF%YRRIP,'lctz_b_fullv','eb','Z')
-              CALL WRITELCT(YDGEOMETRY,YDMODEL%YRML_GCONF%YRRIP,'lctm_b_fullv','eb','M')
-              CALL WRITELCT(YDGEOMETRY,YDMODEL%YRML_GCONF%YRRIP,'lctzm_b_fullv','eb','C')
-           ENDIF
-        ENDIF
-        IF (JB_STRUCT%CONFIG%LINFLATCALC) THEN
-           CALL INFLCALC(YDDIMV)
-        ENDIF
-     ENDIF
-  ENDIF
-  IF(LBACKGERENORM) THEN 
-     WRITE(NULOUT,*) '---- Variational job: Compute renormalisation coefficient',&
-      & 'for the wavelet correlation matrix  -------------------'
-     CALL SUJBWAVRENORM(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL%YRML_GCONF,JB_STRUCT)
-  ENDIF
+   IF(JB_STRUCT%CONFIG%LJB_PSOT) THEN
+      WRITE(NULOUT,*) '--- Variational job : Diagnose background ',&
+           & 'error covariance by pseudo single obs test --'
+      IF (LELAM) CALL EDIAGB_PSOT(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,JB_STRUCT)
+   ELSEIF (LBACKGECV) THEN
+      WRITE(NULOUT,*) '--- Variational job : Diagnose background ',&
+           & 'error variance of control variables from ensemble vectors --'
+      CALL SUJBVARENS(YDGEOMETRY,YDMODEL,YDSP)
+   ELSE
+      IF (JB_STRUCT%CONFIG%LINFLATCALC .AND. LELAM) THEN
+         CALL EINFLCALC(YDGEOMETRY,YDGFL,YDGFL5,YDSURF,YDMODEL,YDSP,YDCFU,YDXFU)
+      ELSE
+         IF (LBACKGE) THEN
+            WRITE(NULOUT,*) '--- Variational job : Diagnose background ',&
+                 & 'error variance of full variables from ensemble vectors ---'
+            CALL BGEVECS(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL)
+            IF(LWRISIGB) THEN 
+               CALL WRITESD(YDGEOMETRY,YDMODEL%YRML_GCONF%YRRIP,'sigmab_ens_fullv','eb')
+               IF(LDIAG_LCT) THEN
+                  CALL WRITELCT(YDGEOMETRY,YDMODEL%YRML_GCONF%YRRIP,'lctz_ens_fullv','eb','Z')
+                  CALL WRITELCT(YDGEOMETRY,YDMODEL%YRML_GCONF%YRRIP,'lctm_ens_fullv','eb','M')
+                  CALL WRITELCT(YDGEOMETRY,YDMODEL%YRML_GCONF%YRRIP,'lctzm_ens_fullv','eb','C')
+               ENDIF
+            ENDIF
+         ENDIF
+         WRITE(NULOUT,*) '--- Variational job : Diagnose background ',&
+              & 'error setup ----------------------------'
+         LBACKGE=.FALSE.
+         CALL BGVECS(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,YDVARBC,YDGOM,YDGOM5)
+         IF(LWRISIGB) THEN 
+            CALL WRITESD(YDGEOMETRY,YDMODEL%YRML_GCONF%YRRIP,CFNSIGB,'eb')
+            IF(LDIAG_LCT) THEN
+               CALL WRITELCT(YDGEOMETRY,YDMODEL%YRML_GCONF%YRRIP,'lctz_b_fullv','eb','Z')
+               CALL WRITELCT(YDGEOMETRY,YDMODEL%YRML_GCONF%YRRIP,'lctm_b_fullv','eb','M')
+               CALL WRITELCT(YDGEOMETRY,YDMODEL%YRML_GCONF%YRRIP,'lctzm_b_fullv','eb','C')
+            ENDIF
+         ENDIF
+         IF (JB_STRUCT%CONFIG%LINFLATCALC) THEN
+            CALL INFLCALC(YDDIMV)
+         ENDIF
+      ENDIF
+   ENDIF
+   IF(LBACKGERENORM) THEN 
+      WRITE(NULOUT,*) '---- Variational job: Compute renormalisation coefficient',&
+           & 'for the wavelet correlation matrix  -------------------'
+      CALL SUJBWAVRENORM(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL%YRML_GCONF,JB_STRUCT)
+   ENDIF
 ENDIF
 
 IF (.NOT. LECMWF .AND. (NITER <= 1) ) THEN
