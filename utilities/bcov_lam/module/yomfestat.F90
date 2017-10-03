@@ -28,11 +28,8 @@ MODULE YOMFESTAT
 ! NIOKMP : number of k* tasks in the local set of (1 I/O + associated) tasks
 ! NCMP   : local number of members
 ! MPE    : MPL rank for each triplet (W,K,C)
-! NESM0  : Address in a spectral array of (m, n=m) LAM model
 ! NCPL4M : number of real coefficient for m given LAM
 ! NASM0  : Address in a spectral array of (m, n=m) global model
-! MYMS   : This PEs spectral zonal wavenumbers
-! NUMP   : Number of spectral waves handled by this PE
 ! NNMAX  : maximum number of spectral coefficient for a given m
 ! NCMP_INMEM : local number of members in memory per members task
 ! NSP2KDIS : local number of sp coefficients in the k* sets
@@ -43,6 +40,7 @@ MODULE YOMFESTAT
 ! MYLASTSPC : Address of the last  local sp coeff in the global spectrum
 ! NPROMA  : length of segmentation for the sp coefficients in a k* set
 
+! NGPTOTG: global number of gridpoints
 ! NSPEC2G: global number of spectral coefficients
 ! NVALUE : local n value
 ! NVALUEG: global n value
@@ -55,6 +53,12 @@ MODULE YOMFESTAT
 
 ! NCASES       : total number of cases
 ! NCASES_INMEM : number of cases stored in memory
+! NFRGRP       : canonical group size
+! NGRPTS(0)    : number of groups
+! NGRPTS(i)    : number of members for each group
+! JPGROUPS     : maximum number of groups
+! if NFRGRP <= 0 then NFRGRP is set to NCASES
+! if NGRPTS is used (ie its content is not zeros) then NFRGRP is not used.
 
 ! RPI   : Pi
 ! GZINK1 : normalization coefficient (global variable) used in regpdiv
@@ -86,6 +90,8 @@ MODULE YOMFESTAT
 ! ELAT2    : latitude of NE corner
 ! ELON0    : longitude of reference projection point
 ! ELAT0    : latitude of reference projection point
+! ELONC    : longitude of center point
+! ELATC    : latitude of center point
 ! EDELX    : mesh size, x direction
 ! EDELY    : mesh size, y direction
 
@@ -98,6 +104,9 @@ MODULE YOMFESTAT
 ! LMODBIAS : .TRUE. to normalize the bias fields after the reductions.
 !            Improves both the accuracy and the performance.
 ! LBWRFIX : bitwise reproducibility workaround against memory mis-alignment in certain BLAS libraries
+! LTRANS2 : .TRUE. to compute Vor,Div then make the differences
+!           .FALSE. to comute the differences of U,V then compute the resulting
+!           Vor,Div. This methods is cheaper because it needs less spectral transforms.
 
 ! LUVBAL : for now, used only to activate the reading of mean wind (LAM model)
 ! LSTABAL : to compute balance statistics
@@ -110,11 +119,25 @@ MODULE YOMFESTAT
 ! NHOUR  : starting time
 ! CNAME  : file names without member stamp
 
+! NGRIBFILE : whether the input files are GRIB or FA (mixture not possible)
+
+! RLAPDI : laplacian direct
+! GM     : map factor
+
+! RMAXTIME : maximum time increment between two consecutive files (in seconds)
+
+! LSPNORMS : .TRUE. to print spectral norms of fields differences
+! LBIASCOR : .TRUE. to apply bias correction (useless if palin FA files in input)
+
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 SAVE
 
+INTEGER(KIND=JPIM), PARAMETER :: JPGROUPS=8760
+INTEGER(KIND=JPIM) :: NFRGRP
+INTEGER(KIND=JPIM) :: NGRPTS(0:JPGROUPS)
+INTEGER(KIND=JPIM) :: NGRIBFILE
 INTEGER(KIND=JPIM) :: NFLEV
 INTEGER(KIND=JPIM) :: NSMAX
 INTEGER(KIND=JPIM) :: NMSMAX
@@ -130,6 +153,7 @@ INTEGER(KIND=JPIM) :: MYPROC
 INTEGER(KIND=JPIM) :: MYSETW
 INTEGER(KIND=JPIM) :: MYSETC
 INTEGER(KIND=JPIM) :: NSPEC2G
+INTEGER(KIND=JPIM) :: NGPTOTG
 INTEGER(KIND=JPIM) :: MASTERW
 INTEGER(KIND=JPIM) :: MASTERK
 INTEGER(KIND=JPIM) :: MASTERC
@@ -139,7 +163,6 @@ INTEGER(KIND=JPIM) :: NCMP
 INTEGER(KIND=JPIM) :: NCMP_INMEM
 INTEGER(KIND=JPIM) :: NPRTRK
 INTEGER(KIND=JPIM) :: MYSETK
-INTEGER(KIND=JPIM) :: NUMP
 INTEGER(KIND=JPIM) :: NNMAX
 INTEGER(KIND=JPIM) :: NSPEC2
 INTEGER(KIND=JPIM) :: NSPEC2K
@@ -153,6 +176,12 @@ INTEGER(KIND=JPIM) :: NCASES
 INTEGER(KIND=JPIM) :: NCASES_INMEM
 INTEGER(KIND=JPIM) :: NSTART
 INTEGER(KIND=JPIM) :: NHOUR
+INTEGER(KIND=JPIM) :: NHTYP
+INTEGER(KIND=JPIM) :: NSTTYP
+INTEGER(KIND=JPIM) :: NQUAD
+INTEGER(KIND=JPIM), ALLOCATABLE :: NLIM(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: NLOEN(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: NMEN(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: NVALUE(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: NVALUEG(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: MVALUE(:)
@@ -167,10 +196,8 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: MPE(:,:,:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: NGSETK(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: NIOSETK(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: NGSETC(:)
-INTEGER(KIND=JPIM), ALLOCATABLE :: NESM0(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: NASM0(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: NCPL4M(:)
-INTEGER(KIND=JPIM), ALLOCATABLE :: MYMS(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: NSP2KDIS(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: NSP2KOFF(:)
 
@@ -180,11 +207,18 @@ REAL   (KIND=JPRB) :: ELON2
 REAL   (KIND=JPRB) :: ELAT2
 REAL   (KIND=JPRB) :: ELON0
 REAL   (KIND=JPRB) :: ELAT0
+REAL   (KIND=JPRB) :: ELONC
+REAL   (KIND=JPRB) :: ELATC
 REAL   (KIND=JPRB) :: EDELX
 REAL   (KIND=JPRB) :: EDELY
 REAL   (KIND=JPRB) :: RPI
 REAL   (KIND=JPRB) :: WT
 REAL   (KIND=JPRB) :: RWT
+REAL   (KIND=JPRB) :: RLOCEN
+REAL   (KIND=JPRB) :: RMUCEN
+REAL   (KIND=JPRB) :: RSTRET
+REAL   (KIND=JPRB) :: VP00
+REAL   (KIND=JPRB) :: RMAXTIME
 REAL   (KIND=JPRB), ALLOCATABLE :: GZINK1(:)
 REAL   (KIND=JPRB), ALLOCATABLE :: GZINK0(:)
 REAL   (KIND=JPRB), ALLOCATABLE :: GMF(:)
@@ -193,6 +227,9 @@ REAL   (KIND=JPRB), ALLOCATABLE :: RLBKSTAR(:)
 REAL   (KIND=JPRB), ALLOCATABLE :: RUBKSTAR(:)
 REAL   (KIND=JPRB), ALLOCATABLE :: VALH(:)
 REAL   (KIND=JPRB), ALLOCATABLE :: VBH(:)
+REAL   (KIND=JPRB), ALLOCATABLE :: RLAPDI(:)
+REAL   (KIND=JPRB), ALLOCATABLE :: GM(:)
+REAL   (KIND=JPRB), ALLOCATABLE :: GEMU(:)
 
 LOGICAL :: LMODDIV
 LOGICAL :: LMODDT
@@ -200,12 +237,15 @@ LOGICAL :: LMODDTQ
 LOGICAL :: LMODBIAS
 LOGICAL :: LMODNORM
 LOGICAL :: LBWRFIX
+LOGICAL :: LTRANS2
 LOGICAL :: LUVBAL
 LOGICAL :: LSTABAL
 LOGICAL :: LANAFBAL
 LOGICAL :: LELAM
 LOGICAL :: LOZONE
 LOGICAL :: LOZBAL
+LOGICAL :: LSPNORMS
+LOGICAL :: LBIASCOR
 
 CHARACTER(LEN=40) :: OUTBAL
 CHARACTER(LEN=40) :: OUTCVT

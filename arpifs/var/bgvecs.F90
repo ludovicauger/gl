@@ -63,7 +63,7 @@ USE YOMCT0        , ONLY : LFDBOP, LOBS, LELAM
 USE YOMCT3        , ONLY : NSTEP
 USE YOMCVA        , ONLY : SCALP_STRUCT
 USE YOMVAR        , ONLY : NBGVECS, MBGVEC, NOANEF, LTWBGV, LWRIBVEC, LDIAG_LCT,&
- & LBGTRUNC, LBGM, NSSBGV_COUNT, LANOBS, LWRIBVEC_FULL, LFEMARSF_RAW
+ & LBGTRUNC, LBGM, NSSBGV_COUNT, LANOBS, LWRIBVEC_FULL
 USE YOMJG         , ONLY : JB_STRUCT
 USE YOMANEB       , ONLY : NANEBQ, NANEBVO, ANEBUF,&
      & DERZANEBUF, DERMANEBUF, DERZMANEBUF
@@ -125,7 +125,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "wrmlpp.intfb.h"
 #include "sualldfi.intfb.h"
 #include "dealldfi.intfb.h"
-#include "writetmp.intfb.h"
 #include "fltlcterr.intfb.h"
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('BGVECS',0,ZHOOK_HANDLE)
@@ -297,8 +296,6 @@ IF (NBGVECS > 0) THEN
       CALL PPFLUSH
       CALL PPCLOSE
     ENDIF
-
-    IF (LFEMARSF_RAW) CALL WRITETMP(YDGEOMETRY,YDMODEL%YRML_GCONF%YRRIP,MBGVEC,YDFIELDS%YRSPEC)
 
   ENDDO
 
