@@ -83,6 +83,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suswn.intfb.h"
 #include "cfcsens2obs.intfb.h"
 #include "bgpert.intfb.h"
+#include "wrchres.intfb.h"
 
 
 !     ------------------------------------------------------------------

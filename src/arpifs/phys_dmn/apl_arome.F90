@@ -729,8 +729,6 @@ REAL(KIND=JPRB)   :: ZCD(KLON)
 
 !     ------------------------------------------------------------------
 #include "surf_ideal_flux.intfb.h"
-#include "ecr1d.intfb.h"
-#include "wrscmr.intfb.h"
 #include "fcttrm.func.h"
 !     --------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('APL_AROME',0,ZHOOK_HANDLE)
