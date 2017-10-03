@@ -43,9 +43,10 @@ USE YOMANCS  , ONLY : RMDI
 USE YOMEMIS  , ONLY : RTSTH_ICE, RISTH, RLSTH_EMIS
 USE YOMNMEV  , ONLY : ND1EVENT
 USE RTTOV_CONST, ONLY: INST_ID_ATMS, INST_ID_AMSUA, INST_ID_AMSUB, INST_ID_MHS, &
-                    & INST_ID_SSMIS, INST_ID_SAPHIR, INST_ID_GMI, INST_ID_MWHS2
+                    & INST_ID_SSMIS, INST_ID_SAPHIR, INST_ID_GMI, INST_ID_MWHS2,&
+                 & INST_ID_AMSR2, INST_ID_MTVZAGY
 USE DBASE_VIEW_MOD, ONLY: DBASE_VIEW
-USE YOMSCC   , ONLY : BC_QCSAPHIR
+USE YOMSCC   , ONLY : BC_QCSAPHIR,BC_QCMTVZAGY,BC_QCAMSR2
 !----------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -306,10 +307,41 @@ SELECT CASE (KSENSOR)
     ZWIN1_T = 5.0_JPRB    ! Window channel first guess threshold
     IWIN2_CH = 10         ! Window channel number (high frequency channels > 166 GHz)
     ZWIN2_T = 5.0_JPRB    ! Window channel first guess threshold
-
+    
     ! Reject if window channel first guess dep is too big
-    CALL FLAG_WINCH(IREJECT, PFGDEP, IWIN1_CH, ZWIN1_T, (/2,3,4,5,6,7,8,9,11,12,13,14,15/))
-    CALL FLAG_WINCH(IREJECT, PFGDEP, IWIN2_CH, ZWIN2_T, (/2,3,4,5,6,7,8,9,11,12,13,14,15/))
+    CALL FLAG_WINCH(IREJECT, PFGDEP, IWIN1_CH, ZWIN1_T, (/1,2,3,4,5,6,7,8,9,10,11,12,13,14,15/))
+    CALL FLAG_WINCH(IREJECT, PFGDEP, IWIN2_CH, ZWIN2_T, (/1,2,3,4,5,6,7,8,9,10,11,12,13,14,15/))
+
+  ! MTVZAGY ------------------------------------
+  !================================================
+
+  CASE (INST_ID_MTVZAGY)
+
+    ! Quality control: cloud/rain
+
+    IWIN1_CH = 10        ! Window channel number (mid frequency channels  91 GHz pol H)
+    ZWIN1_T = 3.0_JPRB    ! Window channel first guess threshold
+    BC_QCMTVZAGY(1:29) = 0 
+    BC_QCMTVZAGY(10) = -18.00_JPRB 
+    ! Reject if window channel first guess dep is too big
+!    CALL FLAG_WINCH(IREJECT, PFGDEP, IWIN1_CH, ZWIN1_T, (/1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29/))
+    CALL FLAG_WINCH_B(IREJECT, PFGDEP, PBIAS-BC_QCMTVZAGY,IWIN1_CH, ZWIN1_T, (/1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29/))
+
+  ! AMSR2 ------------------------------------
+  !================================================
+
+  CASE (INST_ID_AMSR2)
+
+    ! Quality control: cloud/rain
+
+    IWIN1_CH = 12        ! Window channel number 
+    ZWIN1_T = 5.0_JPRB    ! Window channel first guess threshold
+    BC_QCAMSR2(1:14) = 0 
+    BC_QCAMSR2(12) = 5.00_JPRB 
+
+!    CALL FLAG_WINCH(IREJECT, PFGDEP, IWIN1_CH, ZWIN1_T, (/ 1, 2, 3, 4, 5, 6, 7,8, 9, 10, 11, 12, 13, 14/))
+    ! Reject if window channel first guess dep is too big
+    CALL FLAG_WINCH_B(IREJECT, PFGDEP, PBIAS-BC_QCAMSR2,IWIN1_CH, ZWIN1_T, (/1,2,3,4,5,6,7,8,9,10,11,12,13,14/))
 
 END SELECT
 

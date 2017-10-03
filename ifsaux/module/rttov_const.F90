@@ -253,9 +253,10 @@ MODULE RTTOV_CONST
        & INST_ID_TM     = 60, INST_ID_FCI    = 61, INST_ID_AMSR1  = 62, INST_ID_AMSR2   = 63, &
        & INST_ID_VISSR2 = 64, INST_ID_SLSTR  = 65, INST_ID_TIRS   = 66, INST_ID_AMR     = 67, &
        & INST_ID_OLI    = 68, INST_ID_IRIS   = 69, INST_ID_ICI    = 70, INST_ID_GMI     = 71, &
-       & INST_ID_MWTS2  = 72, INST_ID_MWHS2  = 73, INST_ID_ASTER  = 74, INST_ID_HATPRO  = 75
+       & INST_ID_MWTS2  = 72, INST_ID_MWHS2  = 73, INST_ID_ASTER  = 74, INST_ID_HATPRO  = 75, &
+       & INST_ID_MTVZAGY= 76
 
-  INTEGER(KIND=JPIM), PARAMETER :: NINST = 76
+  INTEGER(KIND=JPIM), PARAMETER :: NINST = 77
   ! List of instruments  !!!! HIRS is number 0
   CHARACTER (LEN=8), DIMENSION(0:NINST-1),PARAMETER :: INST_NAME =       &
         & (/ 'hirs    ', 'msu     ', 'ssu     ', 'amsua   ', 'amsub   ',  &
@@ -273,7 +274,7 @@ MODULE RTTOV_CONST
            & 'tm      ', 'fci     ', 'amsr    ', 'amsr2   ', 'vissr   ',  &
            & 'slstr   ', 'tirs    ', 'amr     ', 'oli     ', 'iris    ',  &
            & 'ici     ', 'gmi     ', 'mwts2   ', 'mwhs2   ', 'aster   ',  &
-           & 'hatpro  ' /)
+           & 'hatpro  ', 'mtvzagy ' /)
 
 
   !1.4 Coefficient file Section names
@@ -333,7 +334,7 @@ MODULE RTTOV_CONST
     SENSOR_ID_IR, SENSOR_ID_IR, SENSOR_ID_MW, SENSOR_ID_MW, SENSOR_ID_IR,  &
     SENSOR_ID_IR, SENSOR_ID_IR, SENSOR_ID_MW, SENSOR_ID_IR, SENSOR_ID_HI,  &
     SENSOR_ID_MW, SENSOR_ID_MW, SENSOR_ID_MW, SENSOR_ID_MW, SENSOR_ID_IR,  &
-    SENSOR_ID_MW /)
+    SENSOR_ID_MW, SENSOR_ID_MW /)
 
   !gas id codes
   INTEGER(KIND=JPIM), PARAMETER :: NGASES_MAX = 8
