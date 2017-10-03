@@ -53,6 +53,7 @@
 !!      S. Riette 18 May 2010 interface changed due to ice correction
 !!      S.Riette DUAL case
 !!      S. Riette Jan 2012: support for both order of vertical levels
+!!      S. Riette Nov 2016: HFRAC_ICE support
 !! --------------------------------------------------------------------------
 !
 !*      0. DECLARATIONS
@@ -181,6 +182,10 @@ IF (HMF_UPDRAFT == 'EDKF') THEN
 ENDIF
 
 ! Thermodynamics functions
+ZFRAC_ICE(:,:) = 0.
+WHERE(PRM(:,:,2)+PRM(:,:,4) > 1.E-20)
+  ZFRAC_ICE(:,:) = PRM(:,:,4) / (PRM(:,:,2)+PRM(:,:,4))
+ENDWHERE
 CALL COMPUTE_FRAC_ICE(HFRAC_ICE,ZFRAC_ICE(:,:),PTHM(:,:)*PEXNM(:,:))
 
 ! Conservative variables at t-dt
