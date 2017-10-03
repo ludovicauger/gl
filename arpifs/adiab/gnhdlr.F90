@@ -84,12 +84,13 @@ SUBROUTINE GNHDLR(YDGEOMETRY,KPROMA,KFLEV,KST,KPROF,PT,PR,PRNHPPI,PLNPR,PALPH,PO
 !     --------------
 !      Original : March 2008 
 !   K. Yessad (March 2009): correct false comments for LRWSDLG=T
+!   J. Vivoda and P. Smolikova (Sep 2017): new options for VFE-NH
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1     , ONLY : JPIM, JPRB
 USE YOMHOOK      , ONLY : LHOOK, DR_HOOK
-USE YOMCVER      , ONLY : LVERTFE  ,LVFE_INTB
+USE YOMCVER      , ONLY : LVERTFE
 USE YOMCST       , ONLY : RA, RG 
 USE YOMDYNA      , ONLY : LRWSDLR
 USE PAR_RDLR     , ONLY : JP_RSAF, JP_RSAH, JP_ASRF, JP_ASRH, JP_DIMR
@@ -115,8 +116,7 @@ REAL(KIND=JPRB),OPTIONAL,INTENT(OUT) :: PHIF(KPROMA,KFLEV)
 
 !     ------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZIN(KPROMA,KFLEV)
-REAL(KIND=JPRB) :: ZIN2(KPROMA,0:KFLEV+1)
+REAL(KIND=JPRB) :: ZIN(KPROMA,0:KFLEV+1)
 REAL(KIND=JPRB) :: ZOUT(KPROMA,0:KFLEV)
 REAL(KIND=JPRB) :: ZRDLR3F(KPROMA,KFLEV),ZRDLR3H(KPROMA,0:KFLEV)
 REAL(KIND=JPRB) :: ZAG,ZRAG,ZR3
@@ -127,7 +127,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
-#include "verint.intfb.h"
+#include "verdisint.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -162,16 +162,12 @@ IF(LVERTFE) THEN
        & PR(JROF,JLEV)*PT(JROF,JLEV)*PRNHPPI(JROF,JLEV)*PLNPR(JROF,JLEV)
     ENDDO
   ENDDO
-  IF( LVFE_INTB )THEN
-    DO JROF=KST,KPROF
-      ZIN2(JROF,0)=0.0_JPRB
-      ZIN2(JROF,1:KFLEV)=ZIN(JROF,1:KFLEV)
-      ZIN2(JROF,KFLEV+1)=0.0_JPRB
-    ENDDO
-    CALL VERINT(KPROMA,KST,KPROF,KFLEV+2,KFLEV+1,YDGEOMETRY%YRVFE%RINTBF11,ZIN2,ZOUT,1)
-  ELSE
-    CALL VERINT(KPROMA,KST,KPROF,KFLEV,KFLEV+1,YDGEOMETRY%YRVFE%RINTE,ZIN,ZOUT,1)
-  ENDIF
+  DO JROF=KST,KPROF
+    ZIN(JROF,0)=0.0_JPRB
+    ZIN(JROF,KFLEV+1)=0.0_JPRB
+  ENDDO
+  CALL VERDISINT(YDGEOMETRY%YRVFE,'IBOT','11',KPROMA,KST,KPROF,KFLEV,ZIN,ZOUT)
+
   DO JLEV=1,KFLEV
     DO JROF=KST,KPROF
       ZRDLR3F(JROF,JLEV)=ZOUT(JROF,JLEV-1)+ZRDLR3H(JROF,KFLEV)

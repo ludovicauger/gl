@@ -52,6 +52,7 @@ SUBROUTINE SITNU(YDGEOMETRY,YDDYN,KLEV,KLON,PD,PT,PSP,KNLON)
 !      P. Smolikova and J. Vivoda (Oct 2013): new options for VFE-NH
 !      G. Mozdzynski Oct 2012: OpenMP optimization
 !      K. Yessad (Dec 2016): Prune obsolete options.
+!      J. Vivoda and P. Smolikova (Sep 2017): new options for VFE-NH
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -59,7 +60,7 @@ USE PARKIND1     , ONLY : JPIM, JPRB
 USE YOMHOOK      , ONLY : LHOOK, DR_HOOK
 USE YOMCST       , ONLY : RKAPPA
 USE YOMDYN       , ONLY : TDYN
-USE YOMCVER      , ONLY : LVERTFE, LVFE_INTB
+USE YOMCVER      , ONLY : LVERTFE
 
 !     ------------------------------------------------------------------
 
@@ -76,8 +77,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSP(KNLON)
 
 !     ------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZSDIV(KNLON,0:YDGEOMETRY%YRDIMV%NFLEVG), ZOUT(KNLON,0:YDGEOMETRY%YRDIMV%NFLEVG)
-REAL(KIND=JPRB) :: ZIN  (KNLON,0:YDGEOMETRY%YRDIMV%NFLEVG+1)
+REAL(KIND=JPRB) :: ZSDIV(KNLON,0:YDGEOMETRY%YRDIMV%NFLEVG+1)
+REAL(KIND=JPRB) :: ZOUT(KNLON,0:YDGEOMETRY%YRDIMV%NFLEVG)
 REAL(KIND=JPRB) :: ZSDIVX(0:YDGEOMETRY%YRDIMV%NFLEVG,KNLON)
 INTEGER(KIND=JPIM) :: IDT, JLEV, JLON
 REAL(KIND=JPRB) :: ZREC
@@ -85,7 +86,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "verint.intfb.h"
+#include "verdisint.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -111,15 +112,10 @@ IF(LVERTFE) THEN
   ENDDO
 !$OMP END PARALLEL DO
   IF (KNLON>=1) THEN
-    IF( LVFE_INTB )THEN
-      ZIN(1:KNLON,0)=0.0_JPRB
 !DEC$ IVDEP
-      ZIN(1:KNLON,NFLEVG+1)=0.0_JPRB
-      ZIN(1:KNLON,1:NFLEVG)=ZSDIV(1:KNLON,1:NFLEVG)
-      CALL VERINT(KNLON,1,KNLON,NFLEVG+2,NFLEVG+1,YDVFE%RINTBF11,ZIN,ZOUT,0)
-    ELSE
-      CALL VERINT(KNLON,1,KNLON,NFLEVG,NFLEVG+1,YDVFE%RINTE,ZSDIV(1,1),ZOUT,0)
-    ENDIF
+    ZSDIV(1:KNLON,0)=0.0_JPRB
+    ZSDIV(1:KNLON,NFLEVG+1)=0.0_JPRB
+    CALL VERDISINT(YDVFE,'ITOP','11',KNLON,1,KNLON,NFLEVG,ZSDIV,ZOUT)
   ENDIF
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JLEV,JLON,IDT,ZREC)
   DO JLON=1,KNLON

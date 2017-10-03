@@ -133,7 +133,9 @@ SAVE
 ! NQUAD     : 1 ====> GAUSS
 
 ! ----- type of equations:
-! LNHDYN    : .T. if 3-D non-hydrostatic dynamics is active
+! LNHQE     : T if NHQE model.
+! LNHEE     : T if NHEE model.
+! LNHDYN    : .T. if 3-D non-hydrostatic dynamics is active (NHEE or NHQE)
 
 ! ----- split ECMWF physics:
 ! LSLPHY    : for split physics (one part at t-Dt, one part at t+Dt);
@@ -326,6 +328,8 @@ LOGICAL :: LTWOTL
 LOGICAL :: LREGETA
 LOGICAL :: LVFE_REGETA
 INTEGER(KIND=JPIM) :: NQUAD
+LOGICAL :: LNHEE
+LOGICAL :: LNHQE
 LOGICAL :: LNHDYN
 LOGICAL :: LSLPHY
 INTEGER(KIND=JPIM) :: N2DINI

@@ -45,8 +45,9 @@ SUBROUTINE STEPO_OOPS(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,PTRAJEC_OOPS,CDCONF)
 !   J.Hague      : 08-2013  Abreiviated version of STEPO for OOPS
 !   R. El Khatib 02-Oct-2014 gp_model allocating large arrays on heap or stack
 !   K. Yessad (July 2014): Move some variables.
-!     F. Vana  05-Mar-2015  Support for single precision
-!      R. El khatib 22-Feb-2016 NSTEP passed to opdis
+!   F. Vana  05-Mar-2015  Support for single precision
+!   R. El khatib 22-Feb-2016 NSTEP passed to opdis
+!   K. Yessad (June 2017): Introduce NHQE model.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -225,7 +226,7 @@ IF (CDCONF(9:9) /= '0') THEN
    IF (YDMODEL%YRML_DYN%YRSPNG%LNSPONGE) CALL ABOR1("STEPO_OOPS NOT CODED FOR LNSPONGE=T")
    IF (YSPPT_CONFIG%LSPSDT) CALL ABOR1("STEPO_OOPS NOT CODED FOR LSPSDT=T")
 
-   CALL SPCM(YDGEOMETRY,YDMODEL,CDCONF(9:9),YDSPEC)
+   CALL SPCM(YDGEOMETRY,YDMODEL,CDCONF(9:9),YDSPEC,YDGMV)
 ENDIF
 
 !     ------------------------------------------------------------------

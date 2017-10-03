@@ -78,6 +78,7 @@ SUBROUTINE CNT4(YDFPOS,YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,YDVARBC,YDGOM5,YDODB)
 !   R. El Khatib 07-Mar-2016 Pruning of ISP
 !   O. Marsden    August 2016 Removed use of SPA3
 !   K. Yessad (Dec 2016): Prune obsolete options.
+!   K. Yessad (June 2017): Introduce NHQE model.
 ! End Modifications
 !      ----------------------------------------------------------------
 
@@ -88,14 +89,14 @@ USE MTRAJ_MOD     , ONLY : MTRAJ
 USE PARKIND1      , ONLY : JPRD, JPIM, JPRB
 USE YOMHOOK       , ONLY : LHOOK, DR_HOOK
 USE YOMLUN        , ONLY : NULOUT   ,NULNAM
-USE YOMCT0        , ONLY : LNHDYN   ,NCONF, &
+USE YOMCT0        , ONLY : NCONF, &
  &                         NFRPOS   ,NFRHIS   ,NFRSFXHIS  ,NFRGDI   ,NFRSDI   ,&
  &                         NFRDHFG  ,NFRDHFZ  ,NFRDHFD  ,NFRDHP     ,NFRCO    ,LARPEGEF ,&
  &                         NFRMASSCON,LFDBOP   ,&
  &                         LSMSSIG  , LTWOTL   ,NFPOS    ,LIFSMIN  ,&
  &                         LOBSC1   ,LOBSREF  ,LELAM    ,LNF      ,LR2D     ,&
- &                         LSLAG    ,LOBS    ,NFRCORM, LCALLSFX, L_OOPS
-USE YOMDYNA       , ONLY : LPC_FULL
+ &                         LSLAG    ,LOBS    ,NFRCORM, LCALLSFX, L_OOPS, LNHEE, LNHQE
+USE YOMDYNA       , ONLY : LPC_FULL ,LNHQE_SIHYD
 USE YOMCT2        , ONLY : NSTAR2   ,NSTOP2
 USE YOMCT3        , ONLY : NSTEP
 USE YOMVAR        , ONLY : NSIMU    ,NSIM4D   ,NFRREF   ,NFRANA   ,&
@@ -258,6 +259,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suhdu.intfb.h"
 #include "suheg.intfb.h"
 #include "sunhsi.intfb.h"
+#include "sunhqesi.intfb.h"
 #include "surand2.intfb.h"
 #include "updobs.intfb.h"
 #include "updtim.intfb.h"
@@ -611,8 +613,10 @@ DO
     IF (.NOT.LELAM) THEN
 
       ! * SI scheme:
-      IF (LNHDYN) THEN
+      IF (LNHEE) THEN
         CALL SUNHSI(YDGEOMETRY,YDRIP,YDDYN,YDEDYN,NULOUT,.FALSE.)
+      ELSEIF (LNHQE.AND.(.NOT.LNHQE_SIHYD)) THEN
+        CALL SUNHQESI(YDGEOMETRY,YDRIP,YDDYN,NULOUT,.FALSE.)
       ELSE
         IF (LSIDG) THEN
           CALL SUHEG(YDGEOMETRY,YDRIP,YDDYN)
@@ -622,8 +626,7 @@ DO
       ! * HD scheme:
       IF (LSTRHD) THEN
         ! * This call to SUHDU actually does something in a leap-frog scheme if
-        !   TDT=2*TSTEP for the current jstep, and TDT=TSTEP for the previous
-        !   one
+        !   TDT=2*TSTEP for the current jstep, and TDT=TSTEP for the previous one
         CALL SUHDU(YDGEOMETRY,YDMODEL%YRML_GCONF,YDDYN)
       ENDIF
 
@@ -631,8 +634,10 @@ DO
 
       ! * SI scheme:
       IF (NSTOP > 0) THEN
-        IF (LNHDYN) THEN
+        IF (LNHEE) THEN
           CALL SUNHSI(YDGEOMETRY,YDRIP,YDDYN,YDEDYN,NULOUT,.FALSE.)
+        ELSEIF (LNHQE.AND.(.NOT.LNHQE_SIHYD)) THEN
+          CALL SUNHQESI(YDGEOMETRY,YDRIP,YDDYN,NULOUT,.FALSE.)
         ELSE
           IF (LESIDG) CALL SUEHEG(YDGEOMETRY,YDDYN,YDEDYN,YDRIP)
         ENDIF

@@ -144,6 +144,7 @@ type, extends(field_access_base) :: field_access
   real(kind=jprb), pointer :: gws(:)  => null()
   real(kind=jprb), pointer :: spnl2(:)  => null()
   real(kind=jprb), pointer :: cspnl2(:)  => null()
+  real(kind=jprb), pointer :: prehyds(:)  => null()
 
   ! For LELAM
   real(kind=jprb), pointer :: u_mean(:) => null()
@@ -524,7 +525,7 @@ type type_field_id
 !!$    & tke,tte,efb1,efb2,efb3,mxl,src,shtur,fqtur,fstur,cvv,cpf,spf,cvgq,&
 !!$    & uom,ual,dom,dal,uen,unebh,rkth,rktqv,rktqc,&
 !!$    & lrad,irad,rspec,pre, pref, delp, extra3d,ezdiag,&
-!!$    & sp, csppt,dbbc,gws,spnl2,cspnl2,u_mean,v_mean,orog, cori, gnordl, gnordm, ccc, lcc, mcc, hcc, tcc, &
+!!$    & sp, csppt,dbbc,gws,spnl2,cspnl2,prehyds,u_mean,v_mean,orog, cori, gnordl, gnordm, ccc, lcc, mcc, hcc, tcc, &
 !!$    & sb_q, sg_f, sg_a, sg_r, rr_t, rr_w, rr_ic, cl_tcls, &
 !!$    & cl_hucls, x2_prwa, x2_prsn, vf_z0f, vf_albf, vf_emisf, vf_getrl, vf_lsm, vf_veg, vf_cvl, &
 !!$    & vf_cvh, vf_tvl, vf_tvh, vf_lail, vf_laih, vf_soty, vf_ci, vf_ucur, vf_vcur, &
@@ -634,6 +635,10 @@ integer :: dbbc=97
 integer :: gws=98
 integer :: spnl2=99
 integer :: cspnl2=100
+
+! ky: sorry, I don't know the rule of numbering this
+integer :: prehyds=999
+
 integer :: u_mean=101
 integer :: v_mean=102
 integer :: orog=103
@@ -1139,6 +1144,7 @@ call set_fvar(metadata,fid%gws,'gws',1,d2none,'???',2)
 call set_fvar(metadata,fid%csprhs,'csprhs',1,d2none,'???',2)
 call set_fvar(metadata,fid%cspnl2,'cspnl2',1,d2none,'???',2)
 call set_fvar(metadata,fid%spnl2,'spnl2',1,d2none,'???',2)
+call set_fvar(metadata,fid%prehyds,'prehyds',1,d2none,'???',2)
 
 call set_fvar(metadata,fid%u_mean,'u_mean',0,d2full,'???',13)
 call set_fvar(metadata,fid%v_mean,'v_mean',0,d2full,'???',13)
@@ -1740,6 +1746,8 @@ case(fid%spnl2)
   this%spnl2 => p1d
 case(fid%cspnl2)
   this%cspnl2 => p1d
+case(fid%prehyds)
+  this%prehyds  => p1d
 
 ! mean winds for lelem
 case(fid%u_mean)

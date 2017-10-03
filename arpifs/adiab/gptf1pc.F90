@@ -27,12 +27,12 @@ SUBROUTINE GPTF1PC(&
 !        --------------------
 
 !        INPUT:
-!         KST          : start of work
-!         KEN          : depth of work
+!         KST                    : start of work
+!         KEN                    : depth of work
 !         PC(U,V,T,SPD,SVD,SP)T9 : quantities at time t-dt
 !         P(U,V,T,SPD,SVD,SP)T0  : quantities at time t                        
-!         PCNHXT9      : Xterm at time t-dt
-!         PNHXT0       : Xterm at time t
+!         PCNHXT9                : Xterm at time t-dt
+!         PNHXT0                 : Xterm at time t
 
 !        INPUT/OUTPUT:
 !         P(U,V,T,SPD,SVD,SP)T9  : pre-filtered quantities at time t
@@ -61,13 +61,14 @@ SUBROUTINE GPTF1PC(&
 ! -------------
 !   K. Yessad (Dec 2008): remove dummy CDLOCK
 !   K. Yessad (July 2014): Move some variables.
+!   K. Yessad (June 2017): Introduce NHQE model.
 ! End Modifications
 !------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1     , ONLY : JPIM, JPRB
 USE YOMHOOK      , ONLY : LHOOK, DR_HOOK
-USE YOMCT0       , ONLY : LTWOTL, LNHDYN
+USE YOMCT0       , ONLY : LTWOTL, LNHDYN, LNHEE
 USE YOMDYN       , ONLY : TDYN
 USE YOMDYNA      , ONLY : NVDVAR, LPC_FULL
 
@@ -109,6 +110,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+#include "abor1.intfb.h"
+
+!     ------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('GPTF1PC',0,ZHOOK_HANDLE)
 ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
 ASSOCIATE(NPROMA=>YDDIM%NPROMA, &
@@ -119,42 +124,45 @@ ASSOCIATE(NPROMA=>YDDIM%NPROMA, &
 !*       1. PERFORM TIME FILTER (PART 1)
 !           ----------------------------
 
-IF (.NOT.LTWOTL.AND.NCURRENT_ITER==0) THEN
+IF (LTWOTL.OR.(.NOT.LPC_FULL).OR.(NCURRENT_ITER/=0)) THEN
+  CALL ABOR1(' GPTF1PC: Case where GPTF1PC should not be called!')
+ENDIF
 
-  ZREST  = 1.0_JPRB-(REPS1+REPS2)
+ZREST = 1.0_JPRB-(REPS1+REPS2)
 
-  IF(LPC_FULL)THEN
+! U,V,T,log(Pi_s)
+DO JL=1,NFLEVG
+  DO JK=KST,KEN
+    PUT9(JK,JL)=REPS1*PCUT9(JK,JL)+ZREST*PUT0(JK,JL)
+    PVT9(JK,JL)=REPS1*PCVT9(JK,JL)+ZREST*PVT0(JK,JL)
+    PTT9(JK,JL)=REPS1*PCTT9(JK,JL)+ZREST*PTT0(JK,JL)
+  ENDDO
+ENDDO
+DO JK=KST,KEN
+  PSPT9(JK) = REPS1*PCSPT9(JK)+ZREST*PSPT0(JK)
+ENDDO
 
-    DO JL=1,NFLEVG
-      DO JK=KST,KEN
-        PUT9(JK,JL)=REPS1*PCUT9(JK,JL)+ZREST*PUT0(JK,JL)
-        PVT9(JK,JL)=REPS1*PCVT9(JK,JL)+ZREST*PVT0(JK,JL)
-        PTT9(JK,JL)=REPS1*PCTT9(JK,JL)+ZREST*PTT0(JK,JL)
-      ENDDO
-    ENDDO
-    IF(LNHDYN)THEN
-      DO JL=1,NFLEVG
-        DO JK=KST,KEN
-          PSPDT9(JK,JL)=REPS1*PCSPDT9(JK,JL)+ZREST*PSPDT0(JK,JL)
-          PSVDT9(JK,JL)=REPS1*PCSVDT9(JK,JL)+ZREST*PSVDT0(JK,JL)
-        ENDDO
-      ENDDO
-    ENDIF
-
+! NH variables
+IF(LNHEE)THEN
+  DO JL=1,NFLEVG
     DO JK=KST,KEN
-      PSPT9(JK) = REPS1*PCSPT9(JK)+ZREST*PSPT0(JK)
+      PSPDT9(JK,JL)=REPS1*PCSPDT9(JK,JL)+ZREST*PSPDT0(JK,JL)
     ENDDO
-
-  ENDIF
-
-  IF(NVDVAR==4)THEN
-    DO JL=1,NFLEVG
-      DO JK=KST,KEN
-        PNHXT9(JK,JL) = REPS1*PCNHXT9(JK,JL)+ZREST*PNHXT0(JK,JL)
-      ENDDO
+  ENDDO
+ENDIF
+IF(LNHDYN)THEN
+  DO JL=1,NFLEVG
+    DO JK=KST,KEN
+      PSVDT9(JK,JL)=REPS1*PCSVDT9(JK,JL)+ZREST*PSVDT0(JK,JL)
     ENDDO
-  ENDIF
-  
+  ENDDO
+ENDIF
+IF(LNHDYN.AND.NVDVAR==4)THEN
+  DO JL=1,NFLEVG
+    DO JK=KST,KEN
+      PNHXT9(JK,JL)=REPS1*PCNHXT9(JK,JL)+ZREST*PNHXT0(JK,JL)
+    ENDDO
+  ENDDO
 ENDIF
 
 !     ------------------------------------------------------------------

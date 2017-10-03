@@ -29,9 +29,6 @@ SAVE
 !                    level of CPG_DYN+CALL_SL; additional contributions
 !                    are done in CPGLAG, and X(t+dt) is updated in CPGLAG.
 
-! LNH_PDVD: NH model with NH variables based on pressure departure and
-!           vertical divergence (i.e currently NPDVAR=2, NVDVAR=3 or 4).
-
 ! LNHX   : variable NHX (grid-point and spectral) is needed at t.
 ! LNHXDER: horizontal derivatives of variable NHX are needed at t.
 
@@ -53,15 +50,19 @@ SAVE
 ! LRDBBC: .T. if S.-L. diagnostic BBC active for NH (if LSLAG=.T. only)
 !         .F. if eulerian development of NH  BBC in LSLAG.
 
+! LNHQE_C2: T/F: constraint C2 is ensured/not ensured in NHQE model.
+! LNHQE_SIHYD: T: use HYD SI system in NHQE model for validation, Qcha is kept unchanged from one timestep to the following one.
+
 INTEGER(KIND=JPIM) :: NPDVAR
 INTEGER(KIND=JPIM) :: NVDVAR
 INTEGER(KIND=JPIM) :: ND4SYS
-LOGICAL :: LNH_PDVD
 LOGICAL :: LNHX
 LOGICAL :: LNHXDER
 LOGICAL :: LGWADV
 INTEGER(KIND=JPIM) :: NGWADVSI
 LOGICAL :: LRDBBC
+LOGICAL :: LNHQE_C2
+LOGICAL :: LNHQE_SIHYD
 
 ! ------ SLHD diffusion ------------------------------------------------
 
@@ -230,9 +231,16 @@ LOGICAL :: LRUBC
 ! LPC_FULL  : full PC scheme switch (with reiterations of trajectories)
 ! LPC_CHEAP : 'cheap PC scheme': when LPC_FULL=T and semi-Lagrangian advection,
 !             the PC update is not done on the calculation of the SL trajectory.
+! LPC_CHEAP2: alternate way to do "cheaper" FULL PC with semi-Lagragian advection.
+!             - trajectory is recomputed at each iteration
+!             - for GMV and 3D interpolations (LAITRE_GMV), linear interpolations if ncurrent_iter < nsiter
+!             - for GMV and 3D interpolations (LAITRE_GMV), high-order interpolations only for ncurrent_iter = nsiter
+!             - high order interpolations are kept for any "ncurrent_iter" for GFL and calls to LAIDDI.
 
 LOGICAL :: LPC_FULL
 LOGICAL :: LPC_CHEAP
+LOGICAL :: LPC_CHEAP2
+
 !     ------------------------------------------------------------------
 ! LDRY_ECMWF     : .TRUE.  = COMPUTE Cp, R AND R/Cp WITHOUT Q REALTED TERMS
 ! LDRY_ECMWF     : .FALSE. = COMPUTE Cp, R AND R/Cp WITH    Q REALTED TERMS

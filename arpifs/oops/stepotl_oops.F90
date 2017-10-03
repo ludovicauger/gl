@@ -44,6 +44,7 @@ SUBROUTINE STEPOTL_OOPS(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,PTRAJEC_OOPS,CDCONF)
 ! Modifications
 ! -------------
 !   O. Marsden  06-2016: Abbreviated version of STEPOTL for OOPS
+!   K. Yessad (June 2017): Introduce NHQE model.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -192,7 +193,7 @@ ENDIF
 IF(CDCONF(9:9) /= '0')THEN
 
   IF (LR2D) CALL ABOR1("STEPOTL_OOPS not coded for LR2D")
-  CALL SPCM(YDGEOMETRY,YDMODEL,CDCONF(9:9),YDSPEC)
+  CALL SPCM(YDGEOMETRY,YDMODEL,CDCONF(9:9),YDSPEC,YDGMV)
 
 ENDIF
 

@@ -1,12 +1,12 @@
 SUBROUTINE GPXX(&
  ! --- INPUT -----------------------------------------------------------------
  & YDGEOMETRY, KFLEV,KPROMA,KSTART,KEND,PHIHL,PHIHM,PHIFL,PHIFM,&
- & PLNPR,PNHPPI,PT,PR,&
+ & PLNPR,PRT,&
  & PUF,PVF,PUH,PVH,&
  ! --- OUTPUT ----------------------------------------------------------------
  & PX,&
  ! --- OPTIONAL INPUT --------------------------------------------------------
- & LDRWSDLR,PRDLR&
+ & LDRWSDLR,PRDLR,PNHPPI&
  & )
 
 ! GPXX - Diagnose NHX-term
@@ -32,35 +32,37 @@ SUBROUTINE GPXX(&
 !    NHX = (r/a) (pre/presim) (1/(RT)) grad[Gr] ( d V / d (log(presim)) )
 !    ("grad" is the semi-reduced gradient, grad=(r/a)geograd).
 
-!   This routine can also be used in a hydrostatic model: in this case
-!   the ratio (pre/prehyd) is equal to 1.
+!   This routine can be used in a NHEE model: PNHPPI should be present in this case.
+
+!   This routine can also be used in a hydrostatic model or in a NHQE model:
+!   in this case the ratio (pre/prehyd) is equal to 1 and PNHPPI should not be used.
 
 ! Interface
 ! ---------
 !   * INPUT:
-!   KFLEV   - number of levels.
-!   KPROMA  - length of work
-!   KSTART  - start of work
-!   KEND    - end of work
-!   PHIHL   - zonal component of "grad[gz]" at half levels.
-!   PHIHM   - meridian component of "grad[gz]" at half levels.
-!   PHIFL   - zonal component of "grad[gz]" at full levels.
-!   PHIFM   - meridian component of "grad[gz]" at full levels.
-!   PLNPR   - "delta" at full levels.
-!   PNHPPI  - [pre/prehyd] at full levels.
-!   PT      - Temperature at full levels.
-!   PR      - R at full levels.
-!   PUF     - U-wind at full levels.
-!   PVF     - V-wind at full levels.
-!   PUH     - U-wind at half levels.
-!   PVH     - V-wind at half levels.
+!   YDGEOMETRY   : structure containing all geometry
+!   KFLEV        : number of levels.
+!   KPROMA       : length of work
+!   KSTART       : start of work
+!   KEND         : end of work
+!   PHIHL        : zonal component of "grad[gz]" at half levels.
+!   PHIHM        : meridian component of "grad[gz]" at half levels.
+!   PHIFL        : zonal component of "grad[gz]" at full levels.
+!   PHIFM        : meridian component of "grad[gz]" at full levels.
+!   PLNPR        : "delta" at full levels.
+!   PRT          : (R*Temperature) at full levels.
+!   PUF          : U-wind at full levels.
+!   PVF          : V-wind at full levels.
+!   PUH          : U-wind at half levels.
+!   PVH          : V-wind at half levels.
 
 !   * OUTPUT:
-!   PX      - NHX-term at full levels.
+!   PX           : NHX-term at full levels.
 
 !   * OPTIONAL INPUT:
-!   LDRWSDLR - key for metric terms in Wood and Staniforth DL eqns
-!   PRDLR    - array containing "r/a", "a/r", "grad(r/a)".
+!   LDRWSDLR     : key for metric terms in Wood and Staniforth DL eqns
+!   PRDLR        : array containing "r/a", "a/r", "grad(r/a)" (if LDRWSDLR=T).
+!   PNHPPI       : [pre/prehyd] at full levels (NHEE model).
 
 ! Externals
 ! ---------
@@ -81,13 +83,15 @@ SUBROUTINE GPXX(&
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad (March 2009): correct false comments for LRWSDLG=T
 !   J. Vivoda (Oct 2013): new options for VFE-NH
+!   K. Yessad (June 2017): Introduce NHQE model.
+!   J. Vivoda and P. Smolikova (Sep 2017): new options for VFE-NH
 ! End Modifications
 !---------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1     , ONLY : JPIM, JPRB
 USE YOMHOOK      , ONLY : LHOOK, DR_HOOK
-USE YOMCVER      , ONLY : LVERTFE, LVFE_X_TERM, LVFE_DERIB
+USE YOMCVER      , ONLY : LVERTFE, LVFE_X_TERM, NVFE_DERBC
 USE PAR_RDLR     , ONLY : JP_RSAF, JP_DIMR
 
 ! -----------------------------------------------------------------------------
@@ -104,9 +108,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PHIHM(KPROMA,0:KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PHIFL(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PHIFM(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPR(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PNHPPI(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PR(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRT(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUF(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVF(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUH(KPROMA,0:KFLEV) 
@@ -114,6 +116,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PVH(KPROMA,0:KFLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PX(KPROMA,KFLEV) 
 LOGICAL,OPTIONAL  ,INTENT(IN)    :: LDRWSDLR
 REAL(KIND=JPRB),OPTIONAL,INTENT(IN) :: PRDLR(KPROMA,0:KFLEV,JP_DIMR)
+REAL(KIND=JPRB),OPTIONAL,INTENT(IN) :: PNHPPI(KPROMA,KFLEV) 
 
 ! -----------------------------------------------------------------------------
 
@@ -127,7 +130,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! -----------------------------------------------------------------------------
 
-#include "verder.intfb.h"
+#include "abor1.intfb.h"
+#include "verdisint.intfb.h"
 
 ! -----------------------------------------------------------------------------
 
@@ -147,42 +151,69 @@ ENDIF
 IF( LVERTFE .AND. LVFE_X_TERM )THEN
 
   ! vertical derivatives of wind
-  IF( LVFE_DERIB )THEN
+  IF (NVFE_DERBC==0.OR.NVFE_DERBC==1) THEN
     ZF(KSTART:KEND,0)       = PUF(KSTART:KEND,1)
-    ZF(KSTART:KEND,1:KFLEV) = PUF(KSTART:KEND,1:KFLEV)
     ZF(KSTART:KEND,KFLEV+1) = PUF(KSTART:KEND,KFLEV)
-    CALL VERDER(KPROMA,KSTART,KEND,KFLEV+2,KFLEV,YDGEOMETRY%YRVFE%RDERB,ZF,ZDUF)
-
+    ZF(KSTART:KEND,1:KFLEV) = PUF(KSTART:KEND,1:KFLEV)
+    CALL VERDISINT(YDGEOMETRY%YRVFE,'FDER','00',KPROMA,KSTART,KEND,KFLEV,ZF,ZDUF)
     ZF(KSTART:KEND,0)       = PVF(KSTART:KEND,1)
-    ZF(KSTART:KEND,1:KFLEV) = PVF(KSTART:KEND,1:KFLEV)
     ZF(KSTART:KEND,KFLEV+1) = PVF(KSTART:KEND,KFLEV)
-    CALL VERDER(KPROMA,KSTART,KEND,KFLEV+2,KFLEV,YDGEOMETRY%YRVFE%RDERB,ZF,ZDVF)
+    ZF(KSTART:KEND,1:KFLEV) = PVF(KSTART:KEND,1:KFLEV)
+    CALL VERDISINT(YDGEOMETRY%YRVFE,'FDER','00',KPROMA,KSTART,KEND,KFLEV,ZF,ZDVF)
   ELSE
-    CALL VERDER(KPROMA,KSTART,KEND,KFLEV,KFLEV,YDGEOMETRY%YRVFE%RDERI,PUF,ZDUF)
-    CALL VERDER(KPROMA,KSTART,KEND,KFLEV,KFLEV,YDGEOMETRY%YRVFE%RDERI,PVF,ZDVF)
+    ZF(KSTART:KEND,0)       = 0.0_JPRB
+    ZF(KSTART:KEND,KFLEV+1) = 0.0_JPRB
+    ZF(KSTART:KEND,1:KFLEV) = PUF(KSTART:KEND,1:KFLEV)
+    CALL VERDISINT(YDGEOMETRY%YRVFE,'FDER','11',KPROMA,KSTART,KEND,KFLEV,ZF,ZDUF)
+    ZF(KSTART:KEND,1:KFLEV) = PVF(KSTART:KEND,1:KFLEV)
+    CALL VERDISINT(YDGEOMETRY%YRVFE,'FDER','11',KPROMA,KSTART,KEND,KFLEV,ZF,ZDVF)
   ENDIF
 
-  DO JLEV=1,KFLEV
-    DO JROF=KSTART,KEND
-      PX(JROF,JLEV) =&
-       & PNHPPI(JROF,JLEV)/(PT(JROF,JLEV)*PR(JROF,JLEV)*PLNPR(JROF,JLEV))*&
-       & (PHIFL(JROF,JLEV)*ZDUF(JROF,JLEV)+PHIFM(JROF,JLEV)*ZDVF(JROF,JLEV))&
-       & /YDGEOMETRY%YRVETA%VFE_RDETAH(JLEV)
+  IF (PRESENT(PNHPPI)) THEN
+    DO JLEV=1,KFLEV
+      DO JROF=KSTART,KEND
+        PX(JROF,JLEV) =&
+         & PNHPPI(JROF,JLEV)/(PRT(JROF,JLEV)*PLNPR(JROF,JLEV))*&
+         & (PHIFL(JROF,JLEV)*ZDUF(JROF,JLEV)+PHIFM(JROF,JLEV)*ZDVF(JROF,JLEV))&
+         & /YDGEOMETRY%YRVETA%VFE_RDETAH(JLEV)
+      ENDDO
     ENDDO
-  ENDDO
+  ELSE
+    DO JLEV=1,KFLEV
+      DO JROF=KSTART,KEND
+        PX(JROF,JLEV) =&
+         & 1._JPRB/(PRT(JROF,JLEV)*PLNPR(JROF,JLEV))*&
+         & (PHIFL(JROF,JLEV)*ZDUF(JROF,JLEV)+PHIFM(JROF,JLEV)*ZDVF(JROF,JLEV))&
+         & /YDGEOMETRY%YRVETA%VFE_RDETAH(JLEV)
+      ENDDO
+    ENDDO
+  ENDIF
 
 ELSE
 
-  DO JLEV=1,KFLEV
-    DO JROF=KSTART,KEND
-      PX(JROF,JLEV)=( &
-       & (PUH(JROF,JLEV)-PUF(JROF,JLEV))*PHIHL(JROF,JLEV) + &
-       & (PVH(JROF,JLEV)-PVF(JROF,JLEV))*PHIHM(JROF,JLEV) + &
-       & (PUF(JROF,JLEV)-PUH(JROF,JLEV-1))*PHIHL(JROF,JLEV-1) + &
-       & (PVF(JROF,JLEV)-PVH(JROF,JLEV-1))*PHIHM(JROF,JLEV-1) &
-       & )*PNHPPI(JROF,JLEV)/(PT(JROF,JLEV)*PR(JROF,JLEV)*PLNPR(JROF,JLEV))
+  IF (PRESENT(PNHPPI)) THEN
+    DO JLEV=1,KFLEV
+      DO JROF=KSTART,KEND
+        PX(JROF,JLEV)=( &
+         & (PUH(JROF,JLEV)-PUF(JROF,JLEV))*PHIHL(JROF,JLEV) + &
+         & (PVH(JROF,JLEV)-PVF(JROF,JLEV))*PHIHM(JROF,JLEV) + &
+         & (PUF(JROF,JLEV)-PUH(JROF,JLEV-1))*PHIHL(JROF,JLEV-1) + &
+         & (PVF(JROF,JLEV)-PVH(JROF,JLEV-1))*PHIHM(JROF,JLEV-1) &
+         & )*PNHPPI(JROF,JLEV)/(PRT(JROF,JLEV)*PLNPR(JROF,JLEV))
+      ENDDO
     ENDDO
-  ENDDO
+  ELSE
+    DO JLEV=1,KFLEV
+      DO JROF=KSTART,KEND
+        PX(JROF,JLEV)=( &
+         & (PUH(JROF,JLEV)-PUF(JROF,JLEV))*PHIHL(JROF,JLEV) + &
+         & (PVH(JROF,JLEV)-PVF(JROF,JLEV))*PHIHM(JROF,JLEV) + &
+         & (PUF(JROF,JLEV)-PUH(JROF,JLEV-1))*PHIHL(JROF,JLEV-1) + &
+         & (PVF(JROF,JLEV)-PVH(JROF,JLEV-1))*PHIHM(JROF,JLEV-1) &
+         & )/(PRT(JROF,JLEV)*PLNPR(JROF,JLEV))
+      ENDDO
+    ENDDO
+  ENDIF
 
 ENDIF
 

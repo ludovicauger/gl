@@ -151,6 +151,7 @@ DO JLEV=1,NFLEVG
   SITLAF(JLEV)=ZXYB(1,JLEV,YYTXYB%M_DELP)/ZXYB(1,JLEV,YYTXYB%M_LNPR)
   SIDPHI(JLEV)=RD*SITR*ZXYB(1,JLEV,YYTXYB%M_LNPR)
 ENDDO
+
 DO JLEV=1,NFLEVG
   WRITE(UNIT=KULOUT,FMT='('' JLEV = '',I3.3,&
    & '' SITLAF = '',E14.8,'' SIDPHI = '',E14.8)')&
@@ -228,6 +229,9 @@ ENDDO
 
 !*       1.6   INVERSE MODE MATRIX
 
+! ky: part 1.6 could be simply recoded as follows:
+! CALL MINV_CALLER(.TRUE.,NFLEVG,SIMO,SIMI)
+
 !* for more than 83 levels it is not possible to pass through MINV
 !  and therefore matrix has to be rescaled before inversion
 !  and than set back. We use average absolute value on diagonal
@@ -301,6 +305,9 @@ IF (LESIDG) THEN
 ENDIF
 
 !*       1.9   CALCULATE INVERSE OF THE B MATRIX.
+
+! ky: part 1.9 could be simply recoded as follows:
+! CALL MINV_CALLER(.TRUE.,NFLEVG,SIB,SIBI)
 
 DO JL1=1,NFLEVG
   DO JL2=1,NFLEVG

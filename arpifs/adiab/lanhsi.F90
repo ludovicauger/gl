@@ -1,14 +1,13 @@
-SUBROUTINE LANHSI(YDGEOMETRY,YDGMV,YGFL,YDDYN,KST,KPROF,LDGWADV,PRCORI,PREDIV,PGMV,PGMVS,PGFL,&
- & PSDIV0,PSDIV9,PTOD0,PTOD9,PGAGT0L,PGAGT0M,PGAGT9L,PGAGT9M,&
- & PSPDS0,PSPDS9,PLPD0,PLPD9,PDPD0,PDPD9)  
+SUBROUTINE LANHSI(YDGEOMETRY,YDGMV,YDGFL,YDDYN,KST,KPROF,LDGWADV,PRCORI,PREDIV,PGMV,PGMVS,PGFL,&
+ & PSDIV0,PSDIV9,PTOD0,PTOD9,PGAGT0L,PGAGT0M,PGAGT9L,PGAGT9M,PSPDS0,PSPDS9,PLPD0,PLPD9)
 
 !**** *LANHSI*   Semi-Lagrangian scheme.
 !                Computation of linear terms used in the semi-implicit scheme. 
-!                NH-PDVD model (LNH_PDVD=T).
+!                NHEE model.
 
 !     Purpose.
 !     --------
-!        Computation of linear terms used in the semi-implicit scheme
+!        Computation of linear terms used in the semi-implicit scheme for NHEE model:
 !        for U,V (momentum) equation, T (temperature) equation,
 !        ps or ln(ps) (continuity) equation, NH variables equations.
 !        NH model with (log(pre/prehyd),d3 or d4) NH variables. 
@@ -21,30 +20,32 @@ SUBROUTINE LANHSI(YDGEOMETRY,YDGMV,YGFL,YDDYN,KST,KPROF,LDGWADV,PRCORI,PREDIV,PG
 !        --------------------
 
 !        INPUT:
-!          KST      - first element of work.
-!          KPROF    - depth of work.
-!          LDGWADV  - T/F: SVD var is 'gw' or vertical divergence
-!          PRCORI   - Coriolis parameter.
-!          PREDIV   - (c**2)/(M**2).
-!          PGMV     - GMV variables at t-dt and t.
-!          PGMVS    - GMVS variables at t-dt and t.
-!          PGFL     - unified_treatment grid-point fields.
+!          YDGEOMETRY   : structure containing geometry.
+!          YDGMV        : structure containing GMV.
+!          YDGFL        : structure containing GFL.
+!          YDDYN        : structure containing dynamics.
+!          KST          : first element of work.
+!          KPROF        : depth of work.
+!          LDGWADV      : T/F: SVD var is 'gw' or vertical divergence
+!          PRCORI       : Coriolis parameter 2.OMEGA .
+!          PREDIV       : (c**2)/(M**2).
+!          PGMV         : GMV variables at t-dt and t.
+!          PGMVS        : GMVS variables at t-dt and t.
+!          PGFL         : unified_treatment grid-point (GFL) fields.
 
 !        OUTPUT:
-!          PSDIV0   - semi-implicit term at time t for continuity equation.
-!          PSDIV9   - semi-implicit term at time t-dt for continuity equation.
-!          PTOD0    - semi-implicit term at time t for temperature equation.
-!          PTOD9    - semi-implicit term at time t-dt for temperature equation.
-!          PGAGT0L  - semi-implicit term at time t for U-wind equation.
-!          PGAGT0M  - semi-implicit term at time t for V-wind equation.
-!          PGAGT9L  - semi-implicit term at time t-dt for U-wind equation.
-!          PGAGT9M  - semi-implicit term at time t-dt for V-wind equation.
-!          PSPDS0   - semi-implicit term at time t for SPD-var equation.
-!          PSPDS9   - semi-implicit term at time t-dt for SPD-var equation.
-!          PLPD0    - semi-implicit term at time t for SVD-var equation.
-!          PLPD9    - semi-implicit term at time t-dt for SVD-var equation.
-!          PDPD0    - SI term at time t for "gw" equation (LDGWADV only).
-!          PDPD9    - SI term at time t-dt for "gw" equation (LDGWADV only).
+!          PSDIV0       : linear term at time t for continuity equation.
+!          PSDIV9       : linear term at time t-dt for continuity equation.
+!          PTOD0        : linear term at time t for temperature equation.
+!          PTOD9        : linear term at time t-dt for temperature equation.
+!          PGAGT0L      : linear term at time t for U-wind equation.
+!          PGAGT0M      : linear term at time t for V-wind equation.
+!          PGAGT9L      : linear term at time t-dt for U-wind equation.
+!          PGAGT9M      : linear term at time t-dt for V-wind equation.
+!          PSPDS0       : linear term at time t for SPD-var equation.
+!          PSPDS9       : linear term at time t-dt for SPD-var equation.
+!          PLPD0        : linear term at time t for SVD-var equation.
+!          PLPD9        : linear term at time t-dt for SVD-var equation.
 
 !        Implicit arguments :
 !        --------------------
@@ -70,15 +71,10 @@ SUBROUTINE LANHSI(YDGEOMETRY,YDGMV,YGFL,YDDYN,KST,KPROF,LDGWADV,PRCORI,PREDIV,PG
 
 !     Modifications.
 !     --------------
-!   Modified 08-2002 C. Smith : use "w" as prognostic variable in the
-!       semi-lag advection of vertical divergence in the NH model.
-!   M.Hamrud      01-Oct-2003 CY28 Cleaning
-!   Modified 04-02-06: Y. Seity : new arg to GPRCP (rain, snow and graupel)
-!   20-Feb-2005 J. Vivoda GWADV scheme (no L term for "gw" formulation)
-!   M.Hamrud  15-Jan-2006  Revised GPRCP
 !   K. Yessad 07-03-2007: Remove useless (gw)_surf interpol. in NH+LGWADV.
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad Aug 2008: rationalisation of dummy argument interfaces
+!   K. Yessad (June 2017): Vertical-dependent SITRA.
 !  End Modifications
 !     ------------------------------------------------------------------
 
@@ -98,15 +94,15 @@ IMPLICIT NONE
 TYPE(GEOMETRY)    ,INTENT(IN)    :: YDGEOMETRY
 TYPE(TGMV)        ,INTENT(INOUT) :: YDGMV
 TYPE(TDYN)        ,INTENT(IN)    :: YDDYN
-TYPE(TYPE_GFLD)   ,INTENT(IN)    :: YGFL
+TYPE(TYPE_GFLD)   ,INTENT(IN)    :: YDGFL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
-LOGICAL           ,INTENT(IN)    :: LDGWADV 
+LOGICAL           ,INTENT(IN)    :: LDGWADV
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCORI(YDGEOMETRY%YRDIM%NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PREDIV(YDGEOMETRY%YRDIM%NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMV(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG,YDGMV%NDIMGMV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMVS(YDGEOMETRY%YRDIM%NPROMA,YDGMV%NDIMGMVS)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG,YGFL%NDIM) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG,YDGFL%NDIM)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSDIV0(YDGEOMETRY%YRDIM%NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSDIV9(YDGEOMETRY%YRDIM%NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTOD0(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
@@ -119,10 +115,8 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDS0(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YR
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDS9(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLPD0(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLPD9(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDPD0(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDPD9(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
 !     ------------------------------------------------------------------
-REAL(KIND=JPRB) :: ZR9  (YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
+REAL(KIND=JPRB) :: ZR9(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
 REAL(KIND=JPRB) :: ZSVDT(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
 REAL(KIND=JPRB) :: ZDUM(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
 
@@ -139,19 +133,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('LANHSI',0,ZHOOK_HANDLE)
-ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP,  &
- & YDVAB=>YDGEOMETRY%YRVAB, YDVETA=>YDGEOMETRY%YRVETA, YDVFE=>YDGEOMETRY%YRVFE, YDSTA=>YDGEOMETRY%YRSTA,  &
- & YDSTADLR=>YDGEOMETRY%YRSTADLR, YDLAP=>YDGEOMETRY%YRLAP, YDCSGLEG=>YDGEOMETRY%YRCSGLEG,  &
- & YDVSPLIP=>YDGEOMETRY%YRVSPLIP, YDVSLETA=>YDGEOMETRY%YRVSLETA, YDHSLMER=>YDGEOMETRY%YRHSLMER,  &
- & YDCSGEOM=>YDGEOMETRY%YRCSGEOM, &
-  & YDCSGEOM_NB=>YDGEOMETRY%YRCSGEOM_NB, YDGSGEOM=>YDGEOMETRY%YRGSGEOM, YDGSGEOM_NB=>YDGEOMETRY%YRGSGEOM_NB,  &
-  & YDSPGEOM=>YDGEOMETRY%YSPGEOM)
-ASSOCIATE(NDIM=>YGFL%NDIM, &
- & NPROMA=>YDDIM%NPROMA, &
- & NFLEVG=>YDDIMV%NFLEVG, &
- & LIMPF=>YDDYN%LIMPF, SITRA=>YDDYN%SITRA, &
- & NDIMGMV=>YDGMV%NDIMGMV, NDIMGMVS=>YDGMV%NDIMGMVS, YT0=>YDGMV%YT0, &
- & YT9=>YDGMV%YT9)
+ASSOCIATE(NPROMA=>YDGEOMETRY%YRDIM%NPROMA,NFLEVG=>YDGEOMETRY%YRDIMV%NFLEVG, &
+ & LIMPF=>YDDYN%LIMPF,SITR=>YDDYN%SITR, &
+ & YT0=>YDGMV%YT0,YT9=>YDGMV%YT9)
+
 !     ------------------------------------------------------------------
 
 IPROFS=KPROF-KST+1
@@ -169,7 +154,6 @@ IF (LDGWADV) THEN
       PTOD0  (JROF,JLEV)=0.0_JPRB
       PSPDS0 (JROF,JLEV)=0.0_JPRB
       PLPD0  (JROF,JLEV)=0.0_JPRB
-      PDPD0  (JROF,JLEV)=0.0_JPRB
     ENDDO
   ENDDO
   PSDIV0(KST:KPROF)=0.0_JPRB
@@ -193,7 +177,7 @@ ELSEIF (.NOT.LDGWADV) THEN
   CALL SISEVE(YDGEOMETRY,YDDYN,NPROMA,1,PGMV(KST,1,YT0%MSPD),PLPD0(KST,1),IPROFS)
   DO JLEV=1,NFLEVG
     DO JROF=KST,KPROF
-      PLPD0(JROF,JLEV)=(RG*RG/(RD*SITRA))*PLPD0(JROF,JLEV)
+      PLPD0(JROF,JLEV)=(RG*RG/(RD*SITR))*PLPD0(JROF,JLEV)
     ENDDO
   ENDDO
 
@@ -214,7 +198,6 @@ IF (.NOT.LTWOTL) THEN
         PTOD9  (JROF,JLEV)=0.0_JPRB
         PSPDS9 (JROF,JLEV)=0.0_JPRB
         PLPD9  (JROF,JLEV)=0.0_JPRB
-        PDPD9  (JROF,JLEV)=0.0_JPRB
       ENDDO
     ENDDO
     PSDIV9(KST:KPROF)=0.0_JPRB
@@ -238,7 +221,7 @@ IF (.NOT.LTWOTL) THEN
     CALL SISEVE(YDGEOMETRY,YDDYN,NPROMA,1,PGMV(KST,1,YT9%MSPD),PLPD9(KST,1),IPROFS)
     DO JLEV=1,NFLEVG
       DO JROF=KST,KPROF
-        PLPD9(JROF,JLEV)=(RG*RG/(RD*SITRA))*PLPD9(JROF,JLEV)
+        PLPD9(JROF,JLEV)=(RG*RG/(RD*SITR))*PLPD9(JROF,JLEV)
       ENDDO
     ENDDO
 
@@ -274,8 +257,7 @@ IF (LSPRT) THEN
   ENDIF
 ENDIF
 
-! * Add semi-implicit Coriolis terms to momentum eqn SI terms
-!   if required (LIMPF=.T.).
+! * Add semi-implicit Coriolis terms to momentum eqn SI terms if required (LIMPF=.T.).
 
 IF (LIMPF .AND. (.NOT.LDGWADV)) THEN
   DO JLEV=1,NFLEVG
@@ -287,10 +269,8 @@ IF (LIMPF .AND. (.NOT.LDGWADV)) THEN
   IF (.NOT.LTWOTL) THEN
     DO JLEV=1,NFLEVG
       DO JROF=KST,KPROF
-        PGAGT9L(JROF,JLEV)=PGAGT9L(JROF,JLEV)&
-         & -PRCORI(JROF)*PGMV(JROF,JLEV,YT9%MV)
-        PGAGT9M(JROF,JLEV)=PGAGT9M(JROF,JLEV)&
-         & +PRCORI(JROF)*PGMV(JROF,JLEV,YT9%MU)
+        PGAGT9L(JROF,JLEV)=PGAGT9L(JROF,JLEV)-PRCORI(JROF)*PGMV(JROF,JLEV,YT9%MV)
+        PGAGT9M(JROF,JLEV)=PGAGT9M(JROF,JLEV)+PRCORI(JROF)*PGMV(JROF,JLEV,YT9%MU)
       ENDDO
     ENDDO
   ENDIF
@@ -298,7 +278,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('LANHSI',1,ZHOOK_HANDLE)
 END SUBROUTINE LANHSI

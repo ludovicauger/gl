@@ -116,14 +116,17 @@ SUBROUTINE GNH_TNDLAGADIAB_GW(&
 !   K. Yessad (Jan 2011): bug correction for (LRWSDLR,LGWADV)=(T,F).
 !   P. Smolikova and J. Vivoda (Oct 2013): new options for VFE-NH
 !   K. Yessad (Dec 2016): Prune obsolete options.
+!   K. Yessad (June 2017): Introduce NHQE model.
+!   J. Vivoda and P. Smolikova (Sep 2017): new options for VFE-NH
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1     , ONLY : JPIM, JPRB
 USE YOMHOOK      , ONLY : LHOOK, DR_HOOK
 USE YOMCST       , ONLY : RG, RA
-USE YOMDYNA      , ONLY : LGWADV, LNH_PDVD, LRWSDLW, LRWSDLR, LRWSDLR2, LRWSDLG
-USE YOMCVER      , ONLY : LVERTFE, LVFE_GW, LVFE_LAPL, LVFE_LAPL_BC, LVFE_DELNHPRE, LVFE_DERIB, LVFE_INT_ECMWF
+USE YOMDYNA      , ONLY : LGWADV, LRWSDLW, LRWSDLR, LRWSDLR2, LRWSDLG
+USE YOMCVER      , ONLY : LVERTFE, LVFE_GW, LVFE_LAPL, LVFE_LAPL_BC, &
+                        & LVFE_DELNHPRE, LVFE_ECMWF, NVFE_DERBC
 USE PAR_RDLR     , ONLY : JP_RSAF, JP_RSAH, JP_ASRF, JP_ASRH, JP_DIMR
 
 !     ------------------------------------------------------------------
@@ -173,8 +176,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! -----------------------------------------------------------------------------
 
-#include "verder.intfb.h"
 #include "abor1.intfb.h"
+#include "verdisint.intfb.h"
 
 ! -----------------------------------------------------------------------------
 
@@ -185,7 +188,7 @@ IF (LHOOK) CALL DR_HOOK('GNH_TNDLAGADIAB_GW',0,ZHOOK_HANDLE)
 !*       1.    COMPUTATION OF [D [Gw]_surf / Dt]_adiab
 !              ---------------------------------------
 
-IF ( LNH_PDVD.AND.(.NOT.LGWADV) ) THEN
+IF (.NOT.LGWADV) THEN
 
   IF (.NOT.(PRESENT(POROGL).AND.PRESENT(POROGM).AND.PRESENT(POROGLL) &
    & .AND.PRESENT(POROGMM).AND.PRESENT(POROGLM).AND.PRESENT(PUS) &
@@ -223,7 +226,7 @@ ENDIF
 Z2SAG=2.0_JPRB/(RG*RA)
 ZRG2=RG*RG
 
-IF (LNH_PDVD.AND.(.NOT.LGWADV)) THEN
+IF (.NOT.LGWADV) THEN
 
   ! ** Treatment of the Laplacian term.
 
@@ -394,7 +397,7 @@ IF (LNH_PDVD.AND.(.NOT.LGWADV)) THEN
     ENDIF
   ENDIF
 
-ELSEIF (LNH_PDVD.AND.LGWADV) THEN
+ELSEIF (LGWADV) THEN
 
   ! ** Treatment of the Laplacian term, and fill PTNDGW[F,H]_OTH with zeros.
   !    If LRWSDLR, the additional term "- G**2 (1 - r**2/a**2) dpre/dprehyd"
@@ -439,7 +442,7 @@ ELSEIF (LNH_PDVD.AND.LGWADV) THEN
       IF (.NOT.(PRESENT(PRDLR))) & 
        & CALL ABOR1(' GNH_TNDLAGADIAB_GW 2Bf: missing optional input arg!')
 
-      IF(LVERTFE .AND. .NOT.LVFE_INT_ECMWF .AND. LVFE_DELNHPRE )THEN
+      IF(LVERTFE .AND. .NOT.LVFE_ECMWF .AND. LVFE_DELNHPRE )THEN
         CALL ABOR1(' GNH_TNDLAGADIAB_GW 2Bf2: option not yet coded!')
       ELSE
         DO JLEV=1,KFLEV-1
@@ -455,7 +458,7 @@ ELSEIF (LNH_PDVD.AND.LGWADV) THEN
 
     ELSE
 
-      IF(LVERTFE .AND. .NOT.LVFE_INT_ECMWF .AND. LVFE_DELNHPRE )THEN
+      IF(LVERTFE .AND. .NOT.LVFE_ECMWF .AND. LVFE_DELNHPRE )THEN
 
         ! pressure departure is derivated using VFE operator from full levels to half levels
         ! but still through transformation from d4->gw and back is FD style
@@ -464,20 +467,23 @@ ELSEIF (LNH_PDVD.AND.LGWADV) THEN
             ZIN(JROF,JLEV)=PDEP(JROF,JLEV)
           ENDDO
         ENDDO
-        IF (LVFE_DERIB) THEN
-          ! TBC
+        IF (NVFE_DERBC==0) THEN
+          CALL ABOR1(" GNH_TNDLAGADIAB_GW 2Bf3: LVFE_DELNHPRE working with boundary &
+           & conditions defined, set NVFE_DERBC>0")
+        ELSEIF (NVFE_DERBC==1) THEN
           ZIN(KSTART:KPROF,0)=0.0_JPRB
-          ! BBC
           ZIN(KSTART:KPROF,KFLEV+1)=ZIN(KSTART:KPROF,KFLEV)
-          CALL VERDER(KPROMA,KSTART,KPROF,KFLEV+2,KFLEV+1,YDGEOMETRY%YRVFE%RDERBH00,ZIN,ZOUT)
+          CALL VERDISINT(YDGEOMETRY%YRVFE,'HDER','00',KPROMA,KSTART,KPROF,KFLEV,ZIN,ZOUT)
         ELSE
-          CALL ABOR1(" GNH_TNDLAGADIAB_GW 2Bf3: LVFE_DELNHPRE working with LVF_DERIB only ")
+          ZIN(KSTART:KPROF,0)=0.0_JPRB
+          ZIN(KSTART:KPROF,KFLEV+1)=0.0_JPRB
+          CALL VERDISINT(YDGEOMETRY%YRVFE,'HDER','01',KPROMA,KSTART,KPROF,KFLEV,ZIN,ZOUT)
         ENDIF
 
         DO JLEV=1,KFLEV-1
           DO JROF=KSTART,KPROF
-            PTNDGWH_LAP(JROF,JLEV)=ZRG2*ZOUT(JROF,JLEV)*(YDGEOMETRY%YRVETA%VFE_ETAF(JLEV+1) - YDGEOMETRY%YRVETA%VFE_ETAF(JLEV))&
-             & /(PREF(JROF,JLEV+1)-PREF(JROF,JLEV))
+            PTNDGWH_LAP(JROF,JLEV)=ZRG2*ZOUT(JROF,JLEV)*(YDGEOMETRY%YRVETA%VFE_ETAF(JLEV+1) &
+             & - YDGEOMETRY%YRVETA%VFE_ETAF(JLEV)) / (PREF(JROF,JLEV+1)-PREF(JROF,JLEV))
           ENDDO
         ENDDO
 
@@ -561,10 +567,10 @@ ENDIF
 !*       3.    FILL PDBBC
 !              ----------
 
-IF ( LNH_PDVD.AND.(.NOT.LGWADV) ) THEN
+IF (.NOT.LGWADV) THEN
   IF (.NOT.(PRESENT(PDBBC))) &
    & CALL ABOR1(' GNH_TNDLAGADIAB_GW 3a: missing optional output arguments!')
-  IF ((LNH_PDVD.AND.(.NOT.LGWADV)).AND.LRWSDLR.AND.LRWSDLR2) THEN
+  IF ((.NOT.LGWADV).AND.LRWSDLR.AND.LRWSDLR2) THEN
     ! ZGWS=(Gw)_surf=(a/r)_surf V_surf.(r/a grad)(Phi_s)
     ! PDBBC contains [D (r**2/a**2) (Gw)_surf / Dt]_adiab =
     !  (r**2/a**2)_surf [D (Gw)_surf / Dt]_adiab + 2/(Ga) (r/a)_surf (Gw)_surf**2

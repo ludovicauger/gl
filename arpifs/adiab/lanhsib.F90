@@ -9,12 +9,12 @@ SUBROUTINE LANHSIB(YDGEOMETRY,YDGMV, &
 
 !**** *LANHSIB*   Semi-Lagrangian scheme.
 !        Storage and memory transfers for linear terms.
-!        NH-PDVD model with LGWADV=T.
+!        NH models with LGWADV=T.
 
 !     Purpose.
 !     --------
 !        Storage and memory transfers for linear terms.
-!        NH-PDVD model with LGWADV=T.
+!        NH models with LGWADV=T.
 
 !**   Interface.
 !     ----------
@@ -34,8 +34,8 @@ SUBROUTINE LANHSIB(YDGEOMETRY,YDGMV, &
 !          PGAGT0L  - semi-implicit term at time t for U-wind equation.
 !          PGAGT0M  - semi-implicit term at time t for V-wind equation.
 !          PTOD0    - semi-implicit term at time t for temperature equation.
-!          PSPDS0   - semi-implicit term at time t for "P-hat" equation.
-!          PLPD0    - semi-implicit term at time t for "d-hat" equation.
+!          PSPDS0   - semi-implicit term at time t for "pressure departure variable" equation (NHEE).
+!          PLPD0    - semi-implicit term at time t for "vertical divergence variable" equation.
 !          PSDIV0   - semi-implicit term at time t for "ln(pi_s)" equation.
 !          PNHXT0   - "Xterm" on layers at t.
 
@@ -71,6 +71,7 @@ SUBROUTINE LANHSIB(YDGEOMETRY,YDGMV, &
 !   N. Wedi and K. Yessad (Nov 2007): ND4SYS to improve NH model stability
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad (July 2014): Move some variables.
+!   K. Yessad (June 2017): Introduce NHQE model.
 !     ------------------------------------------------------------------
 
 USE MODEL_DYNAMICS_MOD , ONLY : MODEL_DYNAMICS_TYPE
@@ -78,6 +79,7 @@ USE GEOMETRY_MOD       , ONLY : GEOMETRY
 USE YOMGMV             , ONLY : TGMV
 USE PARKIND1           , ONLY : JPIM, JPRB
 USE YOMHOOK            , ONLY : LHOOK, DR_HOOK
+USE YOMCT0             , ONLY : LNHEE
 USE YOMCT3             , ONLY : NSTEP
 USE YOMDYNA            , ONLY : NVDVAR, ND4SYS, LSLINL, LSLINLC2
 
@@ -145,9 +147,13 @@ DO JLEV = 1,NFLEVG
     PB2(JROF,MSLB2USI-1+JLEV)=ZBT*PGAGT0L(JROF,JLEV)
     PB2(JROF,MSLB2VSI-1+JLEV)=ZBT*PGAGT0M(JROF,JLEV)
     PB2(JROF,MSLB2TSI-1+JLEV)=ZBDT(JROF)*PTOD0(JROF,JLEV)
-    PB2(JROF,MSLB2PDSI-1+JLEV)=ZBDT(JROF)*PSPDS0(JROF,JLEV)
     PB2(JROF,MSLB2VDSI-1+JLEV)=ZBT*PLPD0(JROF,JLEV)
   ENDDO
+  IF (LNHEE) THEN
+    DO JROF = KST,KPROF
+      PB2(JROF,MSLB2PDSI-1+JLEV)=ZBDT(JROF)*PSPDS0(JROF,JLEV)
+    ENDDO
+  ENDIF
 ENDDO
 DO JROF = KST,KPROF
   PB2(JROF,MSLB2SPSI)=ZBDT(JROF)*PSDIV0(JROF)
@@ -163,9 +169,13 @@ IF(PESGP > 1.0_JPRB)THEN
       PB2(JROF,MSLB2USI-1+JLEV)=PESGP*PB2(JROF,MSLB2USI-1+JLEV)
       PB2(JROF,MSLB2VSI-1+JLEV)=PESGP*PB2(JROF,MSLB2VSI-1+JLEV)
       PB2(JROF,MSLB2TSI-1+JLEV)=PESGP*PB2(JROF,MSLB2TSI-1+JLEV)
-      PB2(JROF,MSLB2PDSI-1+JLEV)=PESGP*PB2(JROF,MSLB2PDSI-1+JLEV)
       PB2(JROF,MSLB2VDSI-1+JLEV)=PESGP*PB2(JROF,MSLB2VDSI-1+JLEV)
     ENDDO
+    IF (LNHEE) THEN
+      DO JROF = KST,KPROF
+        PB2(JROF,MSLB2PDSI-1+JLEV)=PESGP*PB2(JROF,MSLB2PDSI-1+JLEV)
+      ENDDO
+    ENDIF
   ENDDO
 ENDIF
 
@@ -216,11 +226,15 @@ IF (NSTEP > 0 .AND. NCURRENT_ITER==0) THEN
          & + ZBT*PGAGT0M(JROF,JLEV)-PGMV(JROF,JLEV,YT9%MVNL_SI)
         PB1(JROF,MSLB1T9_SI+JLEV-NFLSA)=PB1(JROF,MSLB1T9_SI+JLEV-NFLSA)&
          & + ZBDT(JROF)*PTOD0(JROF,JLEV)-PGMV(JROF,JLEV,YT9%MTNL_SI)
-        PB1(JROF,MSLB1PD9_SI+JLEV-NFLSA)=PB1(JROF,MSLB1PD9_SI+JLEV-NFLSA)&
-         & + ZBDT(JROF)*PSPDS0(JROF,JLEV)-PGMV(JROF,JLEV,YT9%MSPDNL_SI)
         PB1(JROF,MSLB1VD9_SI+JLEV-NFLSA)=PB1(JROF,MSLB1VD9_SI+JLEV-NFLSA)&
          & + ZBT*PLPD0(JROF,JLEV)-PGMV(JROF,JLEV,YT9%MSVDNL_SI)
       ENDDO
+      IF (LNHEE) THEN
+        DO JROF = KST,KPROF
+          PB1(JROF,MSLB1PD9_SI+JLEV-NFLSA)=PB1(JROF,MSLB1PD9_SI+JLEV-NFLSA)&
+           & + ZBDT(JROF)*PSPDS0(JROF,JLEV)-PGMV(JROF,JLEV,YT9%MSPDNL_SI)
+        ENDDO
+      ENDIF
     ENDDO
   ENDIF
 ENDIF
@@ -245,9 +259,13 @@ IF (LSLINL .AND. NCURRENT_ITER==0) THEN
       PGMV(JROF,JLEV,YT9%MUNL_SI)=ZBT*PGAGT0L(JROF,JLEV)
       PGMV(JROF,JLEV,YT9%MVNL_SI)=ZBT*PGAGT0M(JROF,JLEV)
       PGMV(JROF,JLEV,YT9%MTNL_SI)=ZBDT(JROF)*PTOD0(JROF,JLEV)
-      PGMV(JROF,JLEV,YT9%MSPDNL_SI)=ZBDT(JROF)*PSPDS0(JROF,JLEV)
       PGMV(JROF,JLEV,YT9%MSVDNL_SI)=ZBT*PLPD0(JROF,JLEV)
     ENDDO
+    IF (LNHEE) THEN
+      DO JROF = KST,KPROF
+        PGMV(JROF,JLEV,YT9%MSPDNL_SI)=ZBDT(JROF)*PSPDS0(JROF,JLEV)
+      ENDDO
+    ENDIF
   ENDDO
 ENDIF
 

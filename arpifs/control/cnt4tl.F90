@@ -37,19 +37,6 @@ SUBROUTINE CNT4TL(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,YDVARBC,YDGOM,YDGOM5,YDODB
 
 ! Modifications
 ! -------------
-!   J.Vivoda (03-2002) PC schemes for NH dynamics (LPC_XXXX keys)
-!   G. Desroziers : 02-09-16 also treat Aladin mean wind trajectory
-!   01-Oct-2003 M. Hamrud   CY28 Cleaning
-!   25-Feb-2004 C. Fischer  merge Aladin into Arpege/IFS cnt4tl
-!   Dec-2003 K. Yessad   cleaning in horizontal diffusion.
-!   10-Jun-2004 J. Masek    NH cleaning (LPC_NOTR)
-!   01-Jul-2004 K. Yessad   Cleaning in PC scheme, and paragraph numbering
-!      harmonisation with the direct code.
-!   R. El Khatib : 05-02-21 specific frequency array to reset instant. fluxes
-!   Y.Tremolet    18-Mar-2004 Model error changes
-!   V.Guidard&C.Fischer: 01-Apr-2004 Introduction of Jk event
-!   K. Yessad     08-Feb-2005 SI scheme for ARPEGE NH model
-!   K. Yessad     21-Apr-2005 cleanings for SPNORM-printings.
 !   B. Chapnik    02-May-2007 fgat : temporal loop considered only if tstep corresponds to tslot
 !                                    and call to stepo only when needed
 !   Y. Seity     11-Jan-2008 : add ISHISTS for surfex output files   
@@ -69,6 +56,7 @@ SUBROUTINE CNT4TL(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,YDVARBC,YDGOM,YDGOM5,YDODB
 !   O. Marsden  Aug 2016 Removed use of SPA3
 !   P. Lean    17 Aug 2016 ODB dbase object for OOPS
 !   R. El Khatib 07-Mar-2016 Pruning of ISP
+!   K. Yessad (June 2017): Introduce NHQE model.
 !      -----------------------------------------------------------------
 
 USE TYPE_MODEL    , ONLY : MODEL
@@ -81,9 +69,9 @@ USE YOMDIMO       , ONLY : NOBTOTG
 USE YOMLUN        , ONLY : NULOUT
 USE YOMVAR        , ONLY : NSIMU, NSIM4D, NFRREF, NFRANA, NFRGRA, NSIM4DL,&
  &                         LTWINC, LTWANA, LJCDFI, LTRREF, LMODERR, LFCOBSTEST
-USE YOMCT0        , ONLY : LNHDYN, NCONF, NFRPOS, &
+USE YOMCT0        , ONLY : NCONF, NFRPOS, &
  &                         NFRHIS, NFRSFXHIS, NFRGDI, NFRSDI, NFRDHFG, NFRDHFZ, NFRDHFD,&
- &                         NFRDHP, NFRMASSCON, LFDBOP, LTWOTL, LOBS, LELAM, LECMWF
+ &                         NFRDHP, NFRMASSCON, LFDBOP, LTWOTL, LOBS, LELAM, LECMWF, LNHEE
 USE YOMCT2        , ONLY : NSTAR2, NSTOP2
 USE YOMCT3        , ONLY : NSTEP
 USE YOMECTAB      , ONLY : NTSLVSTST, MTSLOTNO
@@ -357,7 +345,7 @@ TEMPORAL_LOOP: DO JSTEP=NSTAR2,ISTOP
   IF (.NOT.LELAM) THEN
 
     ! * SI scheme:
-    IF (LNHDYN) THEN
+    IF (LNHEE) THEN
       CALL SUNHSI(YDGEOMETRY,YDRIP,YDDYN,YDEDYN,NULOUT,.FALSE.)
     ELSE
       IF (LSIDG) THEN
@@ -376,7 +364,7 @@ TEMPORAL_LOOP: DO JSTEP=NSTAR2,ISTOP
 
     ! * SI scheme:
     IF (NSTOP > 0) THEN
-      IF (LNHDYN) THEN
+      IF (LNHEE) THEN
         CALL SUNHSI(YDGEOMETRY,YDRIP,YDDYN,YDEDYN,NULOUT,.FALSE.)
       ELSE
         IF (LESIDG) CALL SUEHEG(YDGEOMETRY,YDDYN,YDEDYN,YDRIP)

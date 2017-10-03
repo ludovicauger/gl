@@ -75,6 +75,7 @@ SUBROUTINE SPNHSI(&
 !   K. Yessad (July 2014): Move some variables.
 !   O. Marsden (May 2016): Remove redundant geometry argument
 !   K. Yessad (Dec 2016): Prune obsolete options.
+!   K. Yessad (June 2017): Vertical-dependent SITRA.
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -190,13 +191,14 @@ ASSOCIATE(NSMAX=>YDDIM%NSMAX, &
  & LIMPF=>YDDYN%LIMPF, LSIDG=>YDDYN%LSIDG, NITERHELM=>YDDYN%NITERHELM, &
  & RBTS2=>YDDYN%RBTS2, SIFACI=>YDDYN%SIFACI, SIHEG=>YDDYN%SIHEG, &
  & SIHEG2=>YDDYN%SIHEG2, SIHEGB=>YDDYN%SIHEGB, SIHEGB2=>YDDYN%SIHEGB2, &
- & SIMI=>YDDYN%SIMI, SIMO=>YDDYN%SIMO, SITR=>YDDYN%SITR, SITRA=>YDDYN%SITRA, &
+ & SIMI=>YDDYN%SIMI, SIMO=>YDDYN%SIMO, SITR=>YDDYN%SITR, &
  & SIVP=>YDDYN%SIVP, &
  & RSTRET=>YDGEM%RSTRET, &
  & LRSIDDH=>YDLDDH%LRSIDDH, &
  & NPTRSV=>YDMP%NPTRSV, NPTRSVF=>YDMP%NPTRSVF, &
  & TDT=>YDRIP%TDT, &
  & SCGMAP=>YDSPGEOM%SCGMAP)
+
 !     ------------------------------------------------------------------
 
 ! * Case where the C1 constraint is not matched.
@@ -580,7 +582,7 @@ DO JITER=0,I_NITERHELM
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JSP,JLEV)
     DO JSP=KSTA,KEND
       DO JLEV=1,NFLEVG
-      ZSRHS2(JLEV,JSP)=ZBTCMH*(SITR/SITRA)*&
+      ZSRHS2(JLEV,JSP)=ZBTCMH*&
        & (ZSRHS(JLEV,JSP)-ZWORK(JLEV,JSP))+&
        & ZSVED(JLEV,JSP)  
     ENDDO

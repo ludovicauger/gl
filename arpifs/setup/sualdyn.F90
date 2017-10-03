@@ -34,22 +34,20 @@ SUBROUTINE SUALDYN(YDDIMV,YDDYN)
 
 !     Modifications.
 !     --------------
-!      K. YESSAD (Feb 2005): NH in ARPEGE
 !      K. Yessad (Aug 2009): remove LSITRIC option
 !      K. Yessad (Jan 2010): remove useless variables.
 !      M. Fisher   7-March-2012 Move SIBI out of Jb (to allow late Jb setup)
 !      K. Yessad (July 2014): some reorganisation in the set-up.
+!      K. Yessad (June 2017): Introduce NHQE model.
 !     ------------------------------------------------------------------
 
 USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
 USE YOMMP0   , ONLY : NPRINTLEV
-USE YOMCT0   , ONLY : LALLOPR  ,LNHDYN
+USE YOMCT0   , ONLY : LALLOPR, LNHEE, LNHQE
 USE YOMLUN   , ONLY : NULOUT
-!!USE YOMDYNA  , ONLY : LRFRIC
 USE YOMDYN   , ONLY : TDYN
-USE YOMARG   , ONLY : UTSTEP
 
 !     ------------------------------------------------------------------
 
@@ -99,12 +97,19 @@ ALLOCATE(YDDYN%SIVP(NFLEVG))
 IF(LLP)WRITE(IU,9) 'SIVP     ',SIZE(YDDYN%SIVP),SHAPE(YDDYN%SIVP)
 ALLOCATE(YDDYN%SIBI(NFLEVG,NFLEVG))
 IF(LLP)WRITE(IU,9) 'SIBI     ',SIZE(YDDYN%SIBI),SHAPE(YDDYN%SIBI)
+ALLOCATE(YDDYN%SITRAM(NFLEVG))
+IF(LLP)WRITE(IU,9) 'SITRAM   ',SIZE(YDDYN%SITRAM),SHAPE(YDDYN%SITRAM)
 
-IF (LNHDYN) THEN
+IF (LNHEE) THEN
   ALLOCATE(YDDYN%SIFAC(NFLEVG,NFLEVG))
   IF(LLP)WRITE(IU,9) 'SIFAC    ',SIZE(YDDYN%SIFAC),SHAPE(YDDYN%SIFAC)
   ALLOCATE(YDDYN%SIFACI(NFLEVG,NFLEVG))
   IF(LLP)WRITE(IU,9) 'SIFACI   ',SIZE(YDDYN%SIFACI),SHAPE(YDDYN%SIFACI)
+ENDIF
+
+IF (LNHQE) THEN
+  ALLOCATE(YDDYN%SI_ILAPKSSI(NFLEVG,NFLEVG,2))
+  IF(LLP)WRITE(IU,8) 'SI_ILAPKSSI',SIZE(YDDYN%SI_ILAPKSSI),SHAPE(YDDYN%SI_ILAPKSSI)
 ENDIF
 
 ! * Intermediate arrays to change variable for T-eqn.
@@ -123,6 +128,7 @@ ENDIF
 
 !     ------------------------------------------------------------------
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
+8 FORMAT(1X,'ARRAY ',A11,' ALLOCATED ',8I8)
 
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUALDYN',1,ZHOOK_HANDLE)

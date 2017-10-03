@@ -1,10 +1,10 @@
-SUBROUTINE SISEVE(YDGEOMETRY,YDDYN,KLEV,KLON,PV1,PV2,KNLON)
+SUBROUTINE SISEVE(YDGEOMETRY,YDDYN,KLEV,KLON,PV1,PV2,KNLON,LD_LSTAR)
 
 !**** *SISEVE* - SEcond VErtical derivative operator in Semi - Implicit
 
 !     Purpose.
 !     --------
-!           Operator L to compute vertical Laplacian in non-hydrostatic
+!           Operator L_star or L_star_star to compute vertical Laplacian in non-hydrostatic
 !           dynamics: formulation for semi - implicit
 
 !           The discretisation of the vertical Laplacian must remain
@@ -25,17 +25,19 @@ SUBROUTINE SISEVE(YDGEOMETRY,YDDYN,KLEV,KLON,PV1,PV2,KNLON)
 
 !        Explicit arguments :
 !        --------------------
-!        KLEV   : DISTANCE IN MEMORY BETWEEN VALUES OF THE VARIABLES
-!                PV1 OR PV2 AT THE VERTICAL
-!        KLON   : DISTANCE IN MEMORY BETWEEN VALUES OF THE VARIABLES
-!                PV1 OR PV2 AT THE SAME LEVEL
+!        KLEV   : DISTANCE IN MEMORY BETWEEN VALUES OF THE VARIABLES      (IN)
+!                 PV1 OR PV2 AT THE VERTICAL
+!        KLON   : DISTANCE IN MEMORY BETWEEN VALUES OF THE VARIABLES      (IN)
+!                 PV1 OR PV2 AT THE SAME LEVEL
+!        KNLON  : NUMBER OF VERTICAL COLUMNS TREATED                      (IN)
 
-!           TYPICAL VALUES ARE  NDLSUR,1  FOR GRID POINT ARRAY
-!                               1,NFLSUR  FOR SPECTRAL ARRAY
+!           TYPICAL VALUES ARE  (KLEV,KLON)=(NDLSUR,1)  FOR GRID POINT ARRAY
+!                               (KLEV,KLON)=(1,NFLSUR)  FOR SPECTRAL ARRAY
 
-!        PV1   : INPUT VARIABLE
-!        PV2   : DERIVED VARIABLE BY VERTICAL LAPLACIAN
-!        KNLON : NUMBER OF VERTICAL COLUMNS TREATED
+!        PV1   : INPUT VARIABLE                                           (IN)
+!        PV2   : DERIVED VARIABLE BY VERTICAL LAPLACIAN                   (OUT)
+!        LD_LSTAR : T: operator L_star                                    (OPT IN)
+!                   F: operator L_star_star
 
 !        Implicit arguments :
 !        --------------------
@@ -60,13 +62,17 @@ SUBROUTINE SISEVE(YDGEOMETRY,YDDYN,KLEV,KLON,PV1,PV2,KNLON)
 !     --------------
 !      P. Smolikova and J. Vivoda (Oct 2013): new options for VFE-NH
 !      K. Yessad (Dec 2016): Prune obsolete options.
+!      K. Yessad (June 2017): Vertical-dependent SITRA.
+!      J. Vivoda and P. Smolikova (Sep 2017): new options for VFE-NH
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1     , ONLY : JPIM, JPRB
 USE YOMHOOK      , ONLY : LHOOK, DR_HOOK
 USE YOMDYN       , ONLY : TDYN
-USE YOMCVER      , ONLY : LVERTFE, LVFE_LAPL, LVFE_LAPL_BC, LVFE_DERIB, LVFE_INT_ECMWF, LVFE_LAPL_HALF
+USE YOMCVER      , ONLY : LVERTFE, LVFE_LAPL, LVFE_LAPL_BC, LVFE_LAPL_TBC, &
+ &                        LVFE_LAPL_BBC, LVFE_ECMWF, LVFE_LAPL_HALF, &
+ &                        LVFE_LAPL2PI, NVFE_DERBC, RLAPL2PI
 
 !     ------------------------------------------------------------------
 
@@ -79,6 +85,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNLON 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PV1(1+(YDGEOMETRY%YRDIMV%NFLEVG-1)*KLEV+(KNLON-1)*KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PV2(1+(YDGEOMETRY%YRDIMV%NFLEVG-1)*KLEV+(KNLON-1)*KLON) 
+LOGICAL,OPTIONAL  ,INTENT(IN)    :: LD_LSTAR
 
 !     ------------------------------------------------------------------
 
@@ -94,12 +101,14 @@ REAL(KIND=JPRB) :: ZINDETA2(KNLON,YDGEOMETRY%YRDIMV%NFLEVG)
 REAL(KIND=JPRB) :: ZP2MDETA(KNLON,YDGEOMETRY%YRDIMV%NFLEVG)
 REAL(KIND=JPRB) :: ZOUTH(KNLON,0:YDGEOMETRY%YRDIMV%NFLEVG)
 
+REAL(KIND=JPRB) :: ZRATIO_SITR(YDGEOMETRY%YRDIMV%NFLEVG)
+LOGICAL         :: LL_LSTAR
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
-#include "verder.intfb.h"
+#include "verdisint.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -113,7 +122,7 @@ ASSOCIATE(YDVAB=>YDGEOMETRY%YRVAB,YDVETA=>YDGEOMETRY%YRVETA,YDVFE=>YDGEOMETRY%YR
 ASSOCIATE(NFLEVG=>YDGEOMETRY%YRDIMV%NFLEVG, &
  & SILNPR=>YDDYN%SILNPR, &
  & SIPR=>YDDYN%SIPR, SIRDEL=>YDDYN%SIRDEL, SITLAF=>YDDYN%SITLAF, &
- & SITLAH=>YDDYN%SITLAH,YDDIMV=>YDGEOMETRY%YRDIMV)
+ & SITLAH=>YDDYN%SITLAH,SITR=>YDDYN%SITR,SITRAM=>YDDYN%SITRAM,YDDIMV=>YDGEOMETRY%YRDIMV)
 !     ------------------------------------------------------------------
 
 !*       1.    BOUNDARY CONDITIONS FOR FD
@@ -156,16 +165,9 @@ ENDIF
 !*       2.    INNER LAYERS (AND BOUNDARY CONDITIONS FOR VFE)
 !              ----------------------------------------------
 
-IF(LVERTFE.AND.LVFE_LAPL.AND.(LVFE_INT_ECMWF .OR. ((.NOT.LVFE_INT_ECMWF).AND.(.NOT.LVFE_LAPL_HALF)) ))THEN
+IF(LVERTFE.AND.LVFE_LAPL.AND.(LVFE_ECMWF .OR. ((.NOT.LVFE_ECMWF).AND.(.NOT.LVFE_LAPL_HALF)) ))THEN
 
-  ! --- VFE: cases LVFE_INT_ECMWF=T or (LVFE_INT_ECMWF,LVFE_LAPL_HALF)=(F,F) ---
-  ! In this formulation the vertical laplacian is computed without proper bottom boundary conditions.
-  ! This piece of code uses RDERBH00, RDERBF01, RDDERBF01, RDERBF00 if LVFE_DERIB=T (.NOT.LVFE_INT_ECMWF only).
-  ! This piece of code uses RDERI and RDDERI if LVFE_DERIB=F (both LVFE_INT_ECMWF and .NOT.LVFE_INT_ECMWF).
-
-  IF (LVFE_INT_ECMWF .AND. LVFE_DERIB) THEN
-    CALL ABOR1(' SISEVE: case LVFE_INT_ECMWF .AND. LVFE_DERI  is not implemented! ')
-  ENDIF
+  ! --- VFE: cases LVFE_ECMWF=T or (LVFE_ECMWF,LVFE_LAPL_HALF)=(F,F) ---
 
   ! * precompute pi(l)/[d pi/d eta](l):
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JLEV)
@@ -176,7 +178,7 @@ IF(LVERTFE.AND.LVFE_LAPL.AND.(LVFE_INT_ECMWF .OR. ((.NOT.LVFE_INT_ECMWF).AND.(.N
   ENDDO
 !$OMP END PARALLEL DO
 
-  ! * transform PV1 into form appropriate for VERDER:
+  ! * transform PV1 into form appropriate for VERDISINT:
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JLEV,JLON,IDT)
   DO JLEV=1,NFLEVG
     DO JLON=1,KNLON
@@ -187,21 +189,20 @@ IF(LVERTFE.AND.LVFE_LAPL.AND.(LVFE_INT_ECMWF .OR. ((.NOT.LVFE_INT_ECMWF).AND.(.N
 !$OMP END PARALLEL DO
 
   ! * term: 1/[d pi/d eta] * d/deta ( pi^2/[d pi/d eta] ) * ( d X/deta )
-  IF (LVFE_DERIB) THEN
-    DO JLON=1,KNLON
-      ZIN1(JLON,0       )=0.0_JPRB
-      ZIN1(JLON,NFLEVG+1)=0.0_JPRB
-    ENDDO
-    CALL VERDER(KNLON,1,KNLON,NFLEVG+2,NFLEVG,YDVFE%RDERBF01,ZIN1,ZINDETA)
-  ELSE
-    CALL VERDER(KNLON,1,KNLON,NFLEVG,NFLEVG,YDVFE%RDERI,ZIN1(1:KNLON,1:NFLEVG),ZINDETA)
-  ENDIF
-
+  ! and
   ! * term: (pi/[d pi/d eta])^2  d^2 X/deta^2
-  IF (LVFE_DERIB) THEN
-    CALL VERDER(KNLON,1,KNLON,NFLEVG+2,NFLEVG,YDVFE%RDDERBF01,ZIN1,ZINDETA2)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JLEV,JLON,IDT)
+  DO JLON=1,KNLON
+    ZIN1(JLON,0       )=0.0_JPRB
+    ZIN1(JLON,NFLEVG+1)=0.0_JPRB
+  ENDDO
+!$OMP END PARALLEL DO
+  IF (NVFE_DERBC==1) THEN
+    CALL VERDISINT(YDVFE,'FDER','01',KNLON,1,KNLON,NFLEVG,ZIN1,ZINDETA)
+    CALL VERDISINT(YDVFE,'DDER','01',KNLON,1,KNLON,NFLEVG,ZIN1,ZINDETA2)
   ELSE
-    CALL VERDER(KNLON,1,KNLON,NFLEVG,NFLEVG,YDVFE%RDDERI,ZIN1(1:KNLON,1:NFLEVG),ZINDETA2)
+    CALL VERDISINT(YDVFE,'FDER','11',KNLON,1,KNLON,NFLEVG,ZIN1,ZINDETA)
+    CALL VERDISINT(YDVFE,'DDER','11',KNLON,1,KNLON,NFLEVG,ZIN1,ZINDETA2)
   ENDIF
 
   ! * d/deta (p^2/[d pi/d eta])
@@ -212,14 +213,33 @@ IF(LVERTFE.AND.LVFE_LAPL.AND.(LVFE_INT_ECMWF .OR. ((.NOT.LVFE_INT_ECMWF).AND.(.N
     ENDDO
   ENDDO
 !$OMP END PARALLEL DO
-  IF (LVFE_DERIB) THEN
-    DO JLON=1,KNLON
-      ZIN1(JLON,0       )=0.0_JPRB
-      ZIN1(JLON,NFLEVG+1)=ZIN1(JLON,NFLEVG)
+! Here is no possibility to apply implicit operator because BC are non zero.
+  IF (LVFE_LAPL2PI) THEN
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JLEV,JLON)
+    DO JLEV=1,NFLEVG
+      DO JLON=1,KNLON
+        ZP2MDETA(JLON,JLEV)=2.0_JPRB*SITLAF(JLEV)*RLAPL2PI
+      ENDDO
     ENDDO
-    CALL VERDER(KNLON,1,KNLON,NFLEVG+2,NFLEVG,YDVFE%RDERBF00,ZIN1,ZP2MDETA)
+!$OMP END PARALLEL DO
   ELSE
-    CALL VERDER(KNLON,1,KNLON,NFLEVG,NFLEVG,YDVFE%RDERI,ZIN1(1:KNLON,1:NFLEVG),ZP2MDETA)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JLEV,JLON)
+    DO JLEV=1,NFLEVG
+      DO JLON=1,KNLON
+        ZIN1(JLON,JLEV)=ZA(JLEV)
+      ENDDO
+    ENDDO
+!$OMP END PARALLEL DO
+
+    ZIN1(1:KNLON,0)=0.0_JPRB
+    IF (NVFE_DERBC==0.OR.NVFE_DERBC==1) THEN
+      ZIN1(1:KNLON,NFLEVG+1)=ZIN1(1:KNLON,NFLEVG)
+      CALL VERDISINT(YDVFE,'FDER','00',KNLON,1,KNLON,NFLEVG,ZIN1,ZP2MDETA)
+    ELSE
+      ZIN1(1:KNLON,NFLEVG+1)=2.0_JPRB*SIPR
+      ! Implicit BC not allowed here (set KBC=3)
+      CALL VERDISINT(YDVFE,'FDER','01',KNLON,1,KNLON,NFLEVG,ZIN1,ZP2MDETA,KBC=3)
+    ENDIF
   ENDIF
 
   ! * compute PV2 = 2 * pi_l/[d pi/d eta]_l * dX/deta 
@@ -244,11 +264,32 @@ IF(LVERTFE.AND.LVFE_LAPL.AND.(LVFE_INT_ECMWF .OR. ((.NOT.LVFE_INT_ECMWF).AND.(.N
       ENDDO
     ENDDO
 !$OMP END PARALLEL DO
+
+    IF(LVFE_LAPL_BBC)THEN
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JLON,IDT)
+      DO JLON=1,KNLON
+        IDT=1+(NFLEVG-1)*KLEV+(JLON-1)*KLON
+        PV2(IDT)= ZRM(NFLEVG)*ZP2MDETA(JLON,NFLEVG)*ZINDETA(JLON,NFLEVG) + &
+         & ZC(NFLEVG)*ZINDETA2(JLON,NFLEVG)
+      ENDDO
+!$OMP END PARALLEL DO
+    ENDIF
+
+    IF(LVFE_LAPL_TBC)THEN
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JLON,IDT)
+      DO JLON=1,KNLON
+        IDT=1+(JLON-1)*KLON
+        PV2(IDT)= ZRM(1)*ZP2MDETA(JLON,1)*ZINDETA(JLON,1) + &
+         & ZC(1)*ZINDETA2(JLON,1)
+      ENDDO
+!$OMP END PARALLEL DO
+    ENDIF
+
   ENDIF
 
-ELSEIF(LVERTFE.AND.LVFE_LAPL.AND.(.NOT.LVFE_INT_ECMWF).AND.LVFE_LAPL_HALF)THEN
+ELSEIF(LVERTFE.AND.LVFE_LAPL.AND.(.NOT.LVFE_ECMWF).AND.LVFE_LAPL_HALF)THEN
 
-  ! --- VFE: case (LVFE_INT_ECMWF=F, LVFE_LAPL_HALF=T) ---
+  ! --- VFE: case (LVFE_ECMWF=F, LVFE_LAPL_HALF=T) ---
   ! This piece of code uses RDERBH00.
   ! Two separate first order derivatives are done, with an intermediate half level quantity.
 
@@ -259,13 +300,18 @@ ELSEIF(LVERTFE.AND.LVFE_LAPL.AND.(.NOT.LVFE_INT_ECMWF).AND.LVFE_LAPL_HALF)THEN
       ZIN1(JLON,JLEV)=SITLAF(JLEV)*PV1(IDT) ! qhat
     ENDDO
   ENDDO
-  ! TBC (derivative at model top)
-  ZIN1(1:KNLON,0)       = 0.0_JPRB
-  ! BBC (derivative at model surface in linear model is 0)
-  ZIN1(1:KNLON,NFLEVG+1)=ZIN1(1:KNLON,NFLEVG)*SITLAH(NFLEVG)/SITLAF(NFLEVG)
 
-  ! * derivate using RDERBH00 operator from full levels to half levels transition
-  CALL VERDER(KNLON,1,KNLON,NFLEVG+2,NFLEVG+1,YDVFE%RDERBH00,ZIN1,ZOUTH)
+  ! * derivate using RDERBH00 operator from full levels to half levels
+  ! transition
+  IF (NVFE_DERBC==0.OR.NVFE_DERBC==1) THEN
+    ZIN1(1:KNLON,0) = 0.0_JPRB
+    ZIN1(1:KNLON,NFLEVG+1)=ZIN1(1:KNLON,NFLEVG)*SITLAH(NFLEVG)/SITLAF(NFLEVG)
+    CALL VERDISINT(YDVFE,'HDER','00',KNLON,1,KNLON,NFLEVG,ZIN1,ZOUTH)
+  ELSE
+    ZIN1(1:KNLON,0) = 0.0_JPRB
+    ZIN1(1:KNLON,NFLEVG+1)=0.0_JPRB
+    CALL VERDISINT(YDVFE,'HDER','01',KNLON,1,KNLON,NFLEVG,ZIN1,ZOUTH)
+  ENDIF
 
   ! * rescale ZOUTH
   IF(LVFE_LAPL_BC)THEN
@@ -330,6 +376,34 @@ ELSE
       ILEV3 = ILEV2 + KLEV
       PV2(ILEV2) = ZA(JLEV)*(PV1(ILEV1)-PV1(ILEV2))&
        & + ZC(JLEV)*(PV1(ILEV3)-PV1(ILEV2))
+    ENDDO
+  ENDDO
+!$OMP END PARALLEL DO
+
+ENDIF
+
+!     ------------------------------------------------------------------
+
+!*       3.    MULTIPLY BY SITR/SITRAM
+!              ----------------------
+
+IF(PRESENT(LD_LSTAR)) THEN
+  LL_LSTAR=LD_LSTAR
+ELSE
+  LL_LSTAR=.FALSE.
+ENDIF
+
+IF(.NOT.LL_LSTAR) THEN
+
+  DO JLEV=1,NFLEVG
+    ZRATIO_SITR(1:NFLEVG)=SITR/SITRAM(1:NFLEVG)
+  ENDDO
+
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JLEV,JLON,IDT)
+  DO JLEV=1,NFLEVG
+    DO JLON=1,KNLON
+      IDT=1+(JLEV-1)*KLEV+(JLON-1)*KLON
+      PV2(IDT)=ZRATIO_SITR(JLEV)*PV2(IDT)
     ENDDO
   ENDDO
 !$OMP END PARALLEL DO

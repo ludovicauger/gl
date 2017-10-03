@@ -5,7 +5,7 @@ SUBROUTINE SUNHSI_TESTCONV(YDGEOMETRY,YDRIP,YDDYN)
 
 !     Purpose.    Calculates eigenvalues of an iteration matrix
 !                 in case the iterative solution of the Helmholz equation 
-!                 is applied in the semi-implicit (for ex. VFE NH).
+!                 is applied in the semi-implicit (for ex. VFE NHEE).
 !
 !       Calculates the convergence matrix ZMCONV as:
 !          ZMCONV = ZMA^{-1} (Id + ZMB ZMH^{-1} ZMF) ZMC, where
@@ -51,6 +51,7 @@ SUBROUTINE SUNHSI_TESTCONV(YDGEOMETRY,YDRIP,YDDYN)
 !     Modifications.
 !     --------------
 !      K. Yessad (July 2014): Move some variables.
+!      K. Yessad (June 2017): Vertical-dependent SITRA.
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -128,7 +129,7 @@ ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YR
 ASSOCIATE(NSMAX=>YDDIM%NSMAX, NUMP=>YDDIM%NUMP, &
  & NFLEVG=>YDDIMV%NFLEVG, &
  & RBTS2=>YDDYN%RBTS2, SIFACI=>YDDYN%SIFACI, SIMI=>YDDYN%SIMI, SIMO=>YDDYN%SIMO, &
- & SITR=>YDDYN%SITR, SITRA=>YDDYN%SITRA, SIVP=>YDDYN%SIVP, &
+ & SITR=>YDDYN%SITR, SIVP=>YDDYN%SIVP, &
  & RSTRET=>YDGEM%RSTRET, &
  & MYMS=>YDLAP%MYMS, RLAPDI=>YDLAP%RLAPDI, &
  & TSTEP=>YDRIP%TSTEP)
@@ -170,7 +171,7 @@ CALL SITNU(YDGEOMETRY,YDDYN,1,NFLEVG,ZID,ZTAU,ZNU,NFLEVG)
 DO JL1=1,NFLEVG
   DO JL2=1,NFLEVG
     ZMBG(JL1,JL2) = ZC2*ZID(JL1,JL2)-SITR*ZGAM(JL1,JL2)
-    ZMFG(JL1,JL2) = ZBT2*ZRH2*(SITR/SITRA)*ZM2*&
+    ZMFG(JL1,JL2) = ZBT2*ZRH2*ZM2*&
      & (ZC2*ZID(JL1,JL2)-RCPD*ZTAU(JL1,JL2))
   ENDDO
 ENDDO

@@ -1,9 +1,8 @@
 SUBROUTINE SUVERTFEB(&
-  & YDVETA,YDDIMV, KTYPE,KVERBOSE,&
-  & KFLEV_IN,PETA_IN,KTYPE_IN,&
-  & KFLEV_OUT,PETA_OUT,&
-  & PETA_TOP,PETA_BOT,&
-  & KORDER_IN,KORDER_OUT,&
+  & YDVETA,YDDIMV,YDVFE,&
+  & CDTAG,LDCOMP,LDINT_FROM_SURF, LDVDA, LDFIX_ORDER,&
+  & KTYPE,KFLEV_IN,PETA_IN,KTYPE_IN,&
+  & KFLEV_OUT,PETA_OUT,KTYPE_OUT,&
   & KTBC_IN,KBBC_IN,KTBC_OUT,KBBC_OUT,&
   & POPER)
 
@@ -17,29 +16,31 @@ SUBROUTINE SUVERTFEB(&
 !     Explicit arguments :
 !     --------------------
 !      * INPUT:
+!        CDTAG                     : name of the operator
+!        LDCOMP                    : back compatibility
+!        LDINT_FROM_SURF           : integral calculated from surface/top
+!        LDVDA                     : T - variation diminishing operator
+!                                  : F - classic finite element scheme
+!        LDFIX_ORDER               : fix order / fixed knots
 !        KTYPE                     : TYPE OF OPERATOR:
 !                                    KTYPE = -1 INTEGRAL OPERATOR
 !                                    KTYPE =  1 FIRTS  ORDER DERIVATIVE OPERATOR
 !                                    KTYPE =  2 SECOND ORDER DERIVATIVE OPERATOR
-!        KVERBOSE                  : Level of printings: 0 - standard, 1- more, 2-data for plotting
 !        KFLEV_IN                  : NUMBER OF INPUT LEVELS OF OPERATOR
 !        PETA_IN                   : VALUES OF INPUT ETA LEVELS
 !        KTYPE_IN                  : 0 = value , 1=derivative
 !        KFLEV_OUT                 : NUMBER OF OUTPUT LEVELS OF OPERATOR
 !        PETA_OUT                  : VALUES OF OUTPUT ETA LEVELS
-!        PETA_TOP                  : MODEL TOP AS SEEN FROM OPERATOR POINT OF VIEW
-!        PETA_BOT                  : MODEL BOTTOM AS SEEN FROM OPERATOR POINT OF VIEW
-!        KORDER_IN                 : ORDER OF SPLINE TO APPROXIMATE OF INPUT VECTOR
-!        KORDER_OUT                : ORDER OF SPLINE TO APPROXIMATE OF OUTPUT VECTOR
+!        KTYPE_OUT                 : 0 = value , 1=derivative, 2=second derivative
 !        KTBC_IN                   : TOP BOUNDARY TYPE CONDITION OF INPUT VECTOR
 !        KBBC_IN                   : BOTTOM BOUNDARY TYPE CONDITION OF INPUT VECTOR
 !        KTBC_OUT                  : TOP BOUNDARY TYPE CONDITION OF OUTPUT VECTOR
 !        KBBC_OUT                  : BOTTOM BOUNDARY TYPE CONDITION OF OUTPUT VECTOR
 
 !        Additional info about KTBC_IN to KBBC_OUT:
-!        K[TBC|BBC]_[IN|OUT] =  1       -     value of function at relevant point is zero
-!                            =  2       -     value of derivative at relevant point is zero
-!                            =  0       -     no boundary condition assumed
+!        K[TBC|BBC]_[IN|OUT] =  1  -  value of function at relevant point is zero
+!                            =  2  -  value of derivative at relevant point is zero
+!                            =  0  -  no boundary condition assumed
 
 !      * OUTPUT:
 !        POPER                     : VFE OPERATOR (ACCORDING KTYPE)
@@ -52,7 +53,7 @@ SUBROUTINE SUVERTFEB(&
 
 !     Reference.
 !     ----------
-!        LACE/SHMU/ZAMG
+!        LACE/SHMU/ZAMGLADIN-NH documentation.
 
 !     Author.
 !     -------
@@ -62,83 +63,91 @@ SUBROUTINE SUVERTFEB(&
 !     Modifications.
 !     --------------
 !      K. Yessad (July 2014): Move some variables.
+!      J. Vivoda and P. Smolikova (Sep 2017): new options for VFE-NH
 !     ------------------------------------------------------------------
 
-USE YOMVERT  , ONLY : TVETA
+USE YOMVERT  , ONLY : TVETA, TVFE
 USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMMP0   , ONLY : LOUTPUT, NPRINTLEV
-USE YOMCVER  , ONLY : LVFE_VDA, LVFE_APPROX
+USE YOMCVER  , ONLY : LVFE_APPROX, LVFE_VERBOSE
 USE YOMLUN   , ONLY : NULOUT
+USE YOMMP0   , ONLY : LOUTPUT, NPRINTLEV
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(TVETA)       , INTENT(INOUT) :: YDVETA
-TYPE(TDIMV)       , INTENT(INOUT) :: YDDIMV
+TYPE(TVETA), INTENT(INOUT)     :: YDVETA
+TYPE(TDIMV), INTENT(INOUT)     :: YDDIMV
+TYPE(TVFE) , INTENT(INOUT)     :: YDVFE
+CHARACTER(LEN=15),INTENT(IN)   :: CDTAG
+LOGICAL, INTENT(IN)            :: LDCOMP
+LOGICAL, INTENT(IN)            :: LDINT_FROM_SURF
+LOGICAL, INTENT(IN)            :: LDVDA
+LOGICAL, INTENT(IN)            :: LDFIX_ORDER
 INTEGER(KIND=JPIM), INTENT(IN) :: KTYPE
-INTEGER(KIND=JPIM), INTENT(IN) :: KVERBOSE
 INTEGER(KIND=JPIM), INTENT(IN) :: KFLEV_IN
 REAL   (KIND=JPRB), INTENT(IN) :: PETA_IN(KFLEV_IN)
 INTEGER(KIND=JPIM), INTENT(IN) :: KTYPE_IN(KFLEV_IN)
 INTEGER(KIND=JPIM), INTENT(IN) :: KFLEV_OUT
 REAL   (KIND=JPRB), INTENT(IN) :: PETA_OUT(KFLEV_OUT)
-REAL   (KIND=JPRB), INTENT(IN) :: PETA_TOP
-REAL   (KIND=JPRB), INTENT(IN) :: PETA_BOT
-INTEGER(KIND=JPIM), INTENT(IN) :: KORDER_IN
-INTEGER(KIND=JPIM), INTENT(IN) :: KORDER_OUT
-INTEGER(KIND=JPIM), INTENT(IN) :: KTBC_IN
-INTEGER(KIND=JPIM), INTENT(IN) :: KBBC_IN
-INTEGER(KIND=JPIM), INTENT(IN) :: KTBC_OUT
-INTEGER(KIND=JPIM), INTENT(IN) :: KBBC_OUT
+INTEGER(KIND=JPIM), INTENT(IN) :: KTYPE_OUT(KFLEV_OUT)
+INTEGER(KIND=JPIM), INTENT(IN) :: KTBC_IN(2)
+INTEGER(KIND=JPIM), INTENT(IN) :: KBBC_IN(2)
+INTEGER(KIND=JPIM), INTENT(IN) :: KTBC_OUT(2)
+INTEGER(KIND=JPIM), INTENT(IN) :: KBBC_OUT(2)
 REAL   (KIND=JPRB), INTENT(OUT):: POPER(KFLEV_OUT,KFLEV_IN)
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM)           :: JLEV, J
-INTEGER(KIND=JPIM)           :: IORDER_W
-INTEGER(KIND=JPIM)           :: IBASIS_W, IBASIS_IN, IBASIS_OUT
-INTEGER(KIND=JPIM)           :: IKNOT_W , IKNOT_IN , IKNOT_OUT
-INTEGER(KIND=JPIM)           :: IBC_W   , IBC_IN   , IBC_OUT
-INTEGER(KIND=JPIM)           :: IOFF_W  , IOFF_IN  , IOFF_OUT
-
-INTEGER(KIND=JPIM)           :: ITYPE_OUT(KFLEV_OUT)      ! 0 = value , 1=derivative
+INTEGER(KIND=JPIM)           :: JLEV, IJ
+INTEGER(KIND=JPIM)           :: IORDER_IN, IORDER_OUT, IORDER_W
+INTEGER(KIND=JPIM)           :: IBASIS_IN, IBASIS_OUT, IBASIS_W
+INTEGER(KIND=JPIM)           :: IKNOT_IN , IKNOT_OUT , IKNOT_W
+INTEGER(KIND=JPIM)           :: IOFF_IN  , IOFF_OUT  , IOFF_W
+INTEGER(KIND=JPIM)           :: INTERNALS_IN, INTERNALS_OUT, INTERNALS_W
+INTEGER(KIND=JPIM)           :: ITBC_W(2), IBBC_W(2)
 
 !-------
 ! Z_IN(I,J) - I - i-th spline, J - j-th segment, k-th coefficient
-!              - linear spline (i-th spline on j-th segment)
-!                Spline_(i,j) = Z_IN(I,J,1) + Z_IN(I,J,2)*t 
-!              - cubic spline 
-!                Spline_(i,j) = Z_IN(I,J,1) + Z_IN(I,J,2)*t + Z_IN(I,J,3)*t*t + Z_IN(I,J,4)*t*t*t
+!    - linear spline (i-th spline on j-th segment)
+!    Spline_(i,j) = Z_IN(I,J,1) + Z_IN(I,J,2)*t 
+!    - cubic spline 
+!    Spline_(i,j) = Z_IN(I,J,1) + Z_IN(I,J,2)*t + Z_IN(I,J,3)*t*t + Z_IN(I,J,4)*t*t*t
 !-------
 
 ! knots sequences
-REAL(KIND=JPRB), ALLOCATABLE :: ZKNOT_W  (:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZKNOT_IN  (:)
-REAL(KIND=JPRB), ALLOCATABLE :: ZKNOT_OUT  (:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZKNOT_OUT (:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZKNOT_W   (:)
+
+! position of maximas of splines
+REAL(KIND=JPRB), ALLOCATABLE :: Z_IN_ETAMAX  (:)
+REAL(KIND=JPRB), ALLOCATABLE :: Z_OUT_ETAMAX (:)
+REAL(KIND=JPRB), ALLOCATABLE :: Z_W_ETAMAX   (:)
 
 ! spline coefficients
-REAL(KIND=JPRB), ALLOCATABLE :: Z_IN(:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: Z_IN (:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: Z_OUT(:,:,:)
-REAL(KIND=JPRB), ALLOCATABLE :: Z_W(:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: Z_W  (:,:,:)
 
 ! local interval coordinate transformation matrices
-REAL(KIND=JPRB), ALLOCATABLE :: ZTM_IN(:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZTM_IN (:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZTM_OUT(:,:)
-REAL(KIND=JPRB), ALLOCATABLE :: ZTM_W(:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZTM_W  (:,:)
 
 ! aux.
-REAL(KIND=JPRB) :: ZTINY, ZEPS, ZDET
-REAL(KIND=JPRB), ALLOCATABLE   :: ZWORK  (:)
+REAL(KIND=JPRB) :: ZDIFF
 
 ! VFE matrices
 REAL(KIND=JPRB) :: ZA(KFLEV_IN,KFLEV_IN)
 REAL(KIND=JPRB) :: ZB(KFLEV_IN,KFLEV_IN)
+REAL(KIND=JPRB) :: ZAO(KFLEV_IN,KFLEV_IN)
 
 ! transformation matrix GP -> VFE
 REAL(KIND=JPRB) :: ZGP2VFE(KFLEV_IN ,KFLEV_IN)
+
 ! transformation matrix VFE -> GP
 REAL(KIND=JPRB) :: ZVFE2GP(KFLEV_OUT,KFLEV_IN)
 
@@ -149,12 +158,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suvfe_matrix.intfb.h"
 #include "suvfe_cpsplines.intfb.h"
 #include "suvfe_knot.intfb.h"
+#include "suvfe_implicitbc.intfb.h"
+#include "suvfe_oper_setup.intfb.h"
+#include "suvfe_testoper.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUVERTFEB',0,ZHOOK_HANDLE)
 ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG)
 !     ------------------------------------------------------------------
-
 
 WRITE(NULOUT,*) "----- SUVERTFEB ----------------"
 IF( KTYPE == -1 )THEN
@@ -166,94 +177,60 @@ ELSEIF( KTYPE == 2 )THEN
 ELSE
   CALL ABOR1("ERROR IN SUVERTFEB: unknown operator type required ...")
 ENDIF
-IF( KTBC_IN == 1 )THEN
-  WRITE(NULOUT,*) "Basis functions of input vector are zero at the top"
-ENDIF
-IF( KBBC_IN == 1 )THEN
-  WRITE(NULOUT,*) "Basis functions of input vector are zero at the bottom"
-ENDIF
-IF( KTBC_OUT == 1 )THEN
-  WRITE(NULOUT,*) "Basis functions of output product are zero at the top"
-ENDIF
-IF( KBBC_OUT == 1 )THEN
-  WRITE(NULOUT,*) "Basis functions of output product are zero at the bottom"
-ENDIF
-
-ZTINY = TINY(1.0_JPRB)
-ZEPS  = 10.0_JPRB*ZTINY
 
 ! ------------------------------------------
-! input basis functions (general)
+! input basis functions setup
 ! ------------------------------------------
-IBC_IN     = 0
-IOFF_IN    = 0
-IF( KTBC_IN > 0 )THEN
-  ! f(0) = 0
-  IBC_IN     = IBC_IN + 1
-  IOFF_IN    = 1
-ENDIF
-IF( KBBC_IN > 0 )THEN
-  IBC_IN     = IBC_IN + 1
-ENDIF
-IBASIS_IN  = KFLEV_IN  + IBC_IN
-IKNOT_IN   = IBASIS_IN + KORDER_IN
-
-IF( KORDER_IN < 1 )THEN
-  CALL ABOR1("ERROR IN SUVERTFEB: ORDER OF SPLINE MUST BE 2 AND HIGHER ...")
-ENDIF
-
-WRITE(NULOUT,*) "input splines, order:",KORDER_IN," number:",IBASIS_IN
+CALL SUVFE_OPER_SETUP(LDFIX_ORDER, KTBC_IN, KBBC_IN, KFLEV_IN, &
+ & IORDER_IN, IBASIS_IN, INTERNALS_IN, IOFF_IN, IKNOT_IN )
 
 ! ------------------------------------------
 ! output basis functions 
 ! ------------------------------------------
-IBC_OUT     = 0
-IOFF_OUT    = 0
-IF( KTBC_OUT > 0 )THEN
-  IBC_OUT     = IBC_OUT + 1
-  IOFF_OUT    = 1
-ENDIF
-IF( KBBC_OUT > 0 )THEN
-  IBC_OUT     = IBC_OUT + 1
-ENDIF
-IBASIS_OUT  = KFLEV_IN + IBC_OUT       ! be carefull KFLEV_IN is correct at this place
-IKNOT_OUT   = IBASIS_OUT + KORDER_OUT
-
-IF( KORDER_OUT < 1 )THEN
-  CALL ABOR1("ERROR IN SUVERTFEB: ORDER OF SPLINE MUST BE 2 AND HIGHER ...")
-ENDIF
-
-WRITE(NULOUT,*) "output splines, order:",KORDER_OUT," number:",IBASIS_OUT
+CALL SUVFE_OPER_SETUP(LDFIX_ORDER, KTBC_OUT, KBBC_OUT, KFLEV_IN, &
+ & IORDER_OUT, IBASIS_OUT, INTERNALS_OUT, IOFF_OUT, IKNOT_OUT )
 
 ! ------------------------------------------
-! weighting functions
+! weighting functions (this is important for control of laplacian eigenvalues)
 ! ------------------------------------------
-IBC_W     = IBC_OUT                ! number of boundary conditions
-IBASIS_W  = IBASIS_OUT             ! number of input informations
-IORDER_W  = KORDER_OUT             ! order of spline of weigting functions
-IKNOT_W   = IKNOT_OUT              ! size of needed know sequence
-IOFF_W    = IOFF_OUT               ! offset in basis functions indexing
+IF( LDFIX_ORDER .AND. .NOT.LDCOMP )THEN
 
-IF( IORDER_W < 1 )THEN
-  CALL ABOR1("ERROR IN SUVERTFEB: ORDER OF SPLINE MUST BE 2 AND HIGHER ...")
+  ! zero TBC for weighting function
+  ITBC_W(1) = 1
+  ITBC_W(2) = 0
+
+  ! zero BBC for weighting function
+  IBBC_W(1) = 1
+  IBBC_W(2) = 0
+
+  CALL SUVFE_OPER_SETUP(LDFIX_ORDER, ITBC_W, IBBC_W, KFLEV_IN, &
+   & IORDER_W, IBASIS_W, INTERNALS_W, IOFF_W, IKNOT_W )
+
+ELSE
+
+  IORDER_W      = IORDER_OUT
+  IBASIS_W      = IBASIS_OUT
+  INTERNALS_W   = INTERNALS_OUT
+  IKNOT_W       = IKNOT_OUT
+  IBBC_W        = KBBC_OUT
+  ITBC_W        = KTBC_OUT
+  IOFF_W        = IOFF_OUT
+
 ENDIF
-
-WRITE(NULOUT,*) "weighting splines, order:",IORDER_W," number:",IBASIS_W
 
 !-------------------------
-! transformation matrices (for coordinate transformations)
+! transformation matrices (for coordinate transformations):
 ! this is done to minimize rounding errors
 ! during polynomial multiplications and other operations.
-! If we perform operation on any polynomial
-! above given interval we always transform
-! polynomial to be expressed in coordinate t=<0,1>
-! on given interval.
+! If we perform operation on any polynomial above given 
+! interval we always transform polynomial to be expressed
+! in coordinate t=<0,1> on given interval.
 !-------------------------
-ALLOCATE( ZTM_IN(KORDER_IN,KORDER_IN) )
-CALL SETTM(KORDER_IN,ZTM_IN)
+ALLOCATE( ZTM_IN(IORDER_IN,IORDER_IN) )
+CALL SETTM(IORDER_IN,ZTM_IN)
 
-ALLOCATE( ZTM_OUT(KORDER_OUT,KORDER_OUT) )
-CALL SETTM(KORDER_OUT,ZTM_OUT)
+ALLOCATE( ZTM_OUT(IORDER_OUT,IORDER_OUT) )
+CALL SETTM(IORDER_OUT,ZTM_OUT)
 
 ALLOCATE( ZTM_W(IORDER_W,IORDER_W) )
 CALL SETTM(IORDER_W,ZTM_W)
@@ -261,71 +238,46 @@ CALL SETTM(IORDER_W,ZTM_W)
 !------------------------------------
 !  compute knots
 !------------------------------------
-ALLOCATE( ZKNOT_IN(IKNOT_IN ) )
+ALLOCATE( ZKNOT_IN (IKNOT_IN ) )
+ALLOCATE( ZKNOT_OUT(IKNOT_OUT) )
+ALLOCATE( ZKNOT_W  (IKNOT_W  ) )
 
-IF( IBASIS_IN == NFLEVG+2 .AND. KFLEV_IN == NFLEVG+2 .AND. LVFE_VDA .AND. KORDER_IN == 4 )THEN
-  CALL SUVFE_KNOT(2, IBASIS_IN, KORDER_IN, KFLEV_IN, YDVETA%VFE_ETAF_VDA, ZKNOT_IN )
-ELSE
-  CALL SUVFE_KNOT(2, IBASIS_IN, KORDER_IN, KFLEV_IN, PETA_IN, ZKNOT_IN )
-ENDIF
+CALL SUVFE_KNOT(YDVFE,LDFIX_ORDER, KTBC_IN, KBBC_IN, IBASIS_IN, IORDER_IN, &
+ & KFLEV_IN, PETA_IN, ZKNOT_IN)
 
-! JV WARNING (DBG) - is PETA_IN correct at this place ???
-ALLOCATE( ZKNOT_OUT(IKNOT_OUT ) )
-IF( IBASIS_OUT == NFLEVG+2 .AND. KFLEV_IN == NFLEVG+2 .AND. LVFE_VDA .AND. KORDER_OUT == 4 )THEN
-  CALL SUVFE_KNOT(2, IBASIS_OUT, KORDER_OUT, KFLEV_IN, YDVETA%VFE_ETAF_VDA, ZKNOT_OUT )
-ELSE
-  CALL SUVFE_KNOT(2, IBASIS_OUT, KORDER_OUT, KFLEV_IN, PETA_IN, ZKNOT_OUT )
-ENDIF
+CALL SUVFE_KNOT(YDVFE,LDFIX_ORDER, KTBC_OUT, KBBC_OUT, IBASIS_OUT, IORDER_OUT, &
+ & KFLEV_IN, PETA_IN, ZKNOT_OUT)
 
-ALLOCATE( ZKNOT_W(IKNOT_W  ) )
-IF( IBASIS_W == NFLEVG+2 .AND. KFLEV_IN == NFLEVG+2 .AND. LVFE_VDA .AND. IORDER_W == 4 )THEN
-  CALL SUVFE_KNOT(2, IBASIS_W, IORDER_W, KFLEV_IN, YDVETA%VFE_ETAF_VDA, ZKNOT_W )
-ELSE
-  CALL SUVFE_KNOT(2, IBASIS_W, IORDER_W, KFLEV_IN, PETA_IN, ZKNOT_W )
-ENDIF
+CALL SUVFE_KNOT(YDVFE,LDFIX_ORDER, ITBC_W, IBBC_W, IBASIS_W, IORDER_W, &
+ & KFLEV_IN, PETA_IN, ZKNOT_W  )
 
 !-------------------------
 ! compute basis functions
 !-------------------------
+ALLOCATE( Z_IN    (IBASIS_IN ,IORDER_IN ,IORDER_IN ))
+ALLOCATE( Z_OUT   (IBASIS_OUT,IORDER_OUT,IORDER_OUT))
 ALLOCATE( Z_W     (IBASIS_W  ,IORDER_W  ,IORDER_W  ))
-ALLOCATE( Z_IN    (IBASIS_IN ,KORDER_IN ,KORDER_IN ))
-ALLOCATE( Z_OUT   (IBASIS_OUT,KORDER_OUT,KORDER_OUT))
 
-WRITE(NULOUT,*) "SHAPE Z_W  :",SHAPE(Z_W  )
-WRITE(NULOUT,*) "SHAPE Z_IN :",SHAPE(Z_IN )
-WRITE(NULOUT,*) "SHAPE Z_OUT:",SHAPE(Z_OUT)
+IF (LVFE_VERBOSE.AND.LOUTPUT.AND.NPRINTLEV >= 2) THEN
+  WRITE(NULOUT,*) "SHAPE Z_W  :",SHAPE(Z_W  )
+  WRITE(NULOUT,*) "SHAPE Z_IN :",SHAPE(Z_IN )
+  WRITE(NULOUT,*) "SHAPE Z_OUT:",SHAPE(Z_OUT)
+ENDIF
 
-CALL SUVFE_CPSPLINES(IORDER_W  ,IBASIS_W  ,ZTM_W  ,ZKNOT_W  ,Z_W  )
-CALL SUVFE_CPSPLINES(KORDER_IN ,IBASIS_IN ,ZTM_IN ,ZKNOT_IN ,Z_IN )
-CALL SUVFE_CPSPLINES(KORDER_OUT,IBASIS_OUT,ZTM_OUT,ZKNOT_OUT,Z_OUT)
+ALLOCATE( Z_IN_ETAMAX (IBASIS_IN ))
+ALLOCATE( Z_OUT_ETAMAX(IBASIS_OUT))
+ALLOCATE( Z_W_ETAMAX  (IBASIS_W)  )
+
+CALL SUVFE_CPSPLINES(IORDER_IN ,IBASIS_IN ,ZTM_IN ,ZKNOT_IN ,Z_IN ,Z_IN_ETAMAX)
+CALL SUVFE_CPSPLINES(IORDER_OUT,IBASIS_OUT,ZTM_OUT,ZKNOT_OUT,Z_OUT,Z_OUT_ETAMAX)
+CALL SUVFE_CPSPLINES(IORDER_W  ,IBASIS_W  ,ZTM_W  ,ZKNOT_W  ,Z_W  ,Z_W_ETAMAX)
 
 !-------------------------
 ! boundary conditions involvement
 !-------------------------
-! set first basis function t 0
-! for integral operator
-
-IF( KTBC_IN  == 1 )THEN
-  Z_IN (       1,:,:) = 0.0_JPRB
-ENDIF
-
-IF( KBBC_IN  == 1 )THEN
-  Z_IN ( IBASIS_IN,:,:) = 0.0_JPRB
-ENDIF
-
-IF( KTBC_OUT  == 1 )THEN
-  Z_OUT (       1,:,:) = 0.0_JPRB
-ENDIF
-
-IF( KBBC_OUT  == 1 )THEN
-  Z_OUT ( IBASIS_OUT,:,:) = 0.0_JPRB
-ENDIF
-
-
-!-------------------------
-! allocations
-!-------------------------
-ALLOCATE( ZWORK  (2*(KFLEV_IN+3)   ) )
+CALL SUVFE_IMPLICITBC(KTBC_IN, KBBC_IN, IORDER_IN, IBASIS_IN, Z_IN)
+CALL SUVFE_IMPLICITBC(KTBC_OUT,KBBC_OUT,IORDER_OUT,IBASIS_OUT,Z_OUT)
+CALL SUVFE_IMPLICITBC(ITBC_W,  IBBC_W,  IORDER_W,  IBASIS_W,  Z_W)
 
 ! -----
 ! loop over knot intervals that cover the domain
@@ -338,100 +290,170 @@ ZB    = 0.0_JPRB
 ! derivate operator
 !-----------------
 ! mass matrix 
-CALL SUVFE_MATRIX( &
- & 0, &
- & IKNOT_OUT,ZKNOT_OUT,KORDER_OUT,ZTM_OUT,IBASIS_OUT,IOFF_OUT,Z_OUT,  &
- & IKNOT_W,ZKNOT_W,IORDER_W,ZTM_W,IBASIS_W,IOFF_W,Z_W,  &
- & KFLEV_IN,ZA   )
-
-! stiffness matrix
-CALL SUVFE_MATRIX( &
- & KTYPE, &
- & IKNOT_IN,ZKNOT_IN,KORDER_IN,ZTM_IN,IBASIS_IN,IOFF_IN,Z_IN,  &
- & IKNOT_W,ZKNOT_W,IORDER_W,ZTM_W,IBASIS_W,IOFF_W,Z_W,  &
- & KFLEV_IN,ZB   )
-
-! GP -> VFE (der)
-CALL SETGP2VFE(LVFE_APPROX,KFLEV_IN,KFLEV_IN,PETA_IN,KTYPE_IN,KORDER_IN,IBASIS_IN, &
- & Z_IN,IOFF_IN,IKNOT_IN,ZKNOT_IN,ZGP2VFE)
-
-! VFE -> GP (der) (on output all values are derivatives or integrals)
-ITYPE_OUT = 0
-CALL SETGP2VFE(.FALSE.,KFLEV_IN,KFLEV_OUT,PETA_OUT,ITYPE_OUT,KORDER_OUT,IBASIS_OUT, &
- & Z_OUT,IOFF_OUT,IKNOT_OUT,ZKNOT_OUT,ZVFE2GP)
-
-IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
-  WRITE(NULOUT,*) "PETA_IN "
-  DO JLEV=1,KFLEV_IN
-    WRITE(NULOUT,'(I5,1X,300F12.7)') JLEV,PETA_IN(JLEV)
-  ENDDO
-
-  WRITE(NULOUT,*) "ZKNOT_IN "
-  DO JLEV=1,IKNOT_IN
-    WRITE(NULOUT,'(I5,1X,300F12.7)') JLEV,ZKNOT_IN(JLEV)
-  ENDDO
-
-  WRITE(NULOUT,*) "ZGP2VFE:: GP -> VFE (der)"
-  DO JLEV=1,KFLEV_IN
-    WRITE(NULOUT,'(I5,1X,300F12.7)') JLEV,(ZGP2VFE(JLEV,J),J=1,KFLEV_IN)
+IF( .NOT.LDVDA )THEN
+  CALL SUVFE_MATRIX(LDINT_FROM_SURF,0, &
+   & IKNOT_OUT,ZKNOT_OUT,IORDER_OUT,ZTM_OUT,IBASIS_OUT,IOFF_OUT,Z_OUT,  &
+   & IKNOT_W  ,ZKNOT_W  ,IORDER_W  ,ZTM_W  ,IBASIS_W  ,IOFF_W  ,Z_W  ,  &
+   & KFLEV_IN,ZA)
+ELSE
+  ZA = 0.0_JPRB
+  DO IJ=1, KFLEV_IN
+    ZA(IJ,IJ) = 1.0_JPRB
   ENDDO
 ENDIF
 
-CALL MINV(ZA     ,KFLEV_IN,KFLEV_IN,ZWORK,ZDET,ZEPS,0,1)
-CALL MINV(ZGP2VFE,KFLEV_IN,KFLEV_IN,ZWORK,ZDET,ZEPS,0,1)
+! stiffness matrix
+IF( .NOT.LDVDA )THEN
+  CALL SUVFE_MATRIX(LDINT_FROM_SURF,KTYPE, &
+   & IKNOT_IN,ZKNOT_IN,IORDER_IN,ZTM_IN,IBASIS_IN,IOFF_IN,Z_IN,  &
+   & IKNOT_W ,ZKNOT_W ,IORDER_W ,ZTM_W ,IBASIS_W ,IOFF_W ,Z_W ,  &
+   & KFLEV_IN,ZB)
+ELSE
+  ZB = 0.0_JPRB
+  DO IJ=1,KFLEV_IN
+    ZB(IJ,IJ) = 1.0_JPRB
+  ENDDO
+ENDIF
 
-IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
-  WRITE(NULOUT,*) "ZGP2VFE^(-1):: GP -> VFE (der)"
+IF( LDVDA )THEN
+
+  IF(KTYPE /= 1)THEN
+    CALL ABOR1("ERROR: SUVERTFEB - in the case of LDVDA, KTYPE can be 1 only")
+  ENDIF
+  ! GP -> VFE (der)
+  CALL SETGP2VFE(LVFE_APPROX,KFLEV_IN,KFLEV_IN,PETA_IN,KTYPE_IN,IORDER_IN, &
+   & IBASIS_IN,Z_IN,IOFF_IN,IKNOT_IN,ZKNOT_IN,ZGP2VFE)
+  ! GP -> VFE (der)
+  CALL SETGP2VFE(.FALSE.,KFLEV_IN,KFLEV_OUT,PETA_OUT,KTYPE_OUT,IORDER_OUT, &
+   & IBASIS_OUT,Z_OUT,IOFF_OUT,IKNOT_OUT,ZKNOT_OUT,ZVFE2GP)
+
+ELSE
+
+  ! GP -> VFE (der)
+  CALL SETGP2VFE(LVFE_APPROX,KFLEV_IN,KFLEV_IN,PETA_IN,KTYPE_IN,IORDER_IN, &
+   & IBASIS_IN,Z_IN,IOFF_IN,IKNOT_IN,ZKNOT_IN,ZGP2VFE)
+  ! VFE -> GP (der) (on output all values are derivatives or integrals)
+  CALL SETGP2VFE(.FALSE.,KFLEV_IN,KFLEV_OUT,PETA_OUT,KTYPE_OUT,IORDER_OUT, &
+   & IBASIS_OUT,Z_OUT,IOFF_OUT,IKNOT_OUT,ZKNOT_OUT,ZVFE2GP)
+
+ENDIF
+
+! check diagonal dominance of transformation matrix
+WRITE(NULOUT,*) "ZGP2VFE:: diagonal dominance ", TRIM(CDTAG)
+DO JLEV=1,KFLEV_IN
+  DO IJ=1,KFLEV_IN
+    IF(JLEV /= IJ)THEN
+      IF(ABS(ZGP2VFE(JLEV,JLEV)) < ABS(ZGP2VFE(JLEV,IJ)))THEN
+        WRITE(NULOUT,*) "PROBLEM WITH DIAGONAL DOMINANCE ", TRIM(CDTAG)
+        ZDIFF = ABS(ZGP2VFE(JLEV,JLEV)) - ABS(ZGP2VFE(JLEV,IJ))
+        WRITE(NULOUT,'(2I7,F15.9,E15.5)') JLEV, IJ, ABS(ZGP2VFE(JLEV,JLEV)), ZDIFF
+      ENDIF
+    ENDIF
+  ENDDO
+ENDDO
+
+IF (LVFE_VERBOSE.AND.LOUTPUT.AND.NPRINTLEV >= 2) THEN
+  WRITE(NULOUT,*) TRIM(CDTAG), " PETA_IN "
   DO JLEV=1,KFLEV_IN
-    WRITE(NULOUT,'(I5,1X,300F12.7)') JLEV,(ZGP2VFE(JLEV,J),J=1,KFLEV_IN)
+    WRITE(NULOUT,'(A,1X,I5,1X,300F12.7)') TRIM(CDTAG),JLEV,PETA_IN(JLEV)
   ENDDO
 
-  WRITE(NULOUT,*) "ZA::MASS matrix"
-  DO JLEV=1,KFLEV_IN
-    WRITE(NULOUT,'(I5,1X,300F12.7)') JLEV,(ZA(JLEV,J),J=1,KFLEV_IN)
+  WRITE(NULOUT,*) TRIM(CDTAG), " ZKNOT_IN "
+  DO JLEV=1,IKNOT_IN
+    WRITE(NULOUT,'(A,1X,I5,1X,300F12.7)') TRIM(CDTAG),JLEV,ZKNOT_IN(JLEV)
   ENDDO
 
-  WRITE(NULOUT,*) "ZB::STIFF matrix"
+  WRITE(NULOUT,*) TRIM(CDTAG), " ZGP2VFE:: GP -> VFE (der)"
   DO JLEV=1,KFLEV_IN
-    WRITE(NULOUT,'(I5,1X,300F12.7)') JLEV,(ZB(JLEV,J),J=1,KFLEV_IN)
+    WRITE(NULOUT,'(A,1X,I5,1X,300F12.7)') TRIM(CDTAG),JLEV,(ZGP2VFE(JLEV,IJ),IJ=1,KFLEV_IN)
   ENDDO
 
-  WRITE(NULOUT,*) "ZVFE2GP:: VFE -> GP (der)"
+  WRITE(NULOUT,*) TRIM(CDTAG), " ZA :: MASS MATRIX to be inverted"
+  DO JLEV=1,KFLEV_IN
+    WRITE(NULOUT,'(A,1X,I5,1X,300F12.7)') TRIM(CDTAG),JLEV,(ZA(JLEV,IJ),IJ=1,KFLEV_IN)
+  ENDDO
+
+  WRITE(NULOUT,*) TRIM(CDTAG), " ZB:: STIFF matrix"
+  DO JLEV=1,KFLEV_IN
+    WRITE(NULOUT,'(A,1X,I5,1X,300F12.7)') TRIM(CDTAG),JLEV,(ZB(JLEV,IJ),IJ=1,KFLEV_IN)
+  ENDDO
+
+  WRITE(NULOUT,*) TRIM(CDTAG), " ZVFE2GP:: VFE -> GP (der)"
   DO JLEV=1,KFLEV_OUT
-    WRITE(NULOUT,'(I5,1X,300F12.7)') JLEV,(ZVFE2GP(JLEV,J),J=1,KFLEV_IN)
+    WRITE(NULOUT,'(A,1X,I5,1X,300F12.7)') TRIM(CDTAG),JLEV,(ZVFE2GP(JLEV,IJ),IJ=1,KFLEV_IN)
+  ENDDO
+ENDIF
+
+IF(.NOT.LDVDA)THEN
+  CALL MINV_CALLER(.TRUE.,KFLEV_IN,ZA,ZAO)
+  ZA(:,:)=ZAO(:,:)
+ENDIF
+CALL MINV_CALLER(.TRUE.,KFLEV_IN,ZGP2VFE,ZAO)
+ZGP2VFE(:,:)=ZAO(:,:)
+
+IF (LVFE_VERBOSE.AND.LOUTPUT.AND.NPRINTLEV >= 2) THEN
+  WRITE(NULOUT,*) TRIM(CDTAG), " ZGP2VFE^(-1):: GP -> VFE (der)"
+  DO JLEV=1,KFLEV_IN
+    WRITE(NULOUT,'(A,1X,I5,1X,300F12.7)') TRIM(CDTAG),JLEV,(ZGP2VFE(JLEV,IJ),IJ=1,KFLEV_IN)
+  ENDDO
+
+  WRITE(NULOUT,*) TRIM(CDTAG), " ZA:: MASS matrix (inverted)"
+  DO JLEV=1,KFLEV_IN
+    WRITE(NULOUT,'(A,1X,I5,1X,300F12.7)') TRIM(CDTAG),JLEV,(ZA(JLEV,IJ),IJ=1,KFLEV_IN)
   ENDDO
 ENDIF
 
 ! operator
-POPER = MATMUL(ZVFE2GP,MATMUL(ZA,MATMUL(ZB,ZGP2VFE)))
+IF( LDVDA )THEN
+  POPER =  MATMUL(ZVFE2GP,ZGP2VFE)
+ELSE
+  POPER = MATMUL(ZVFE2GP,MATMUL(ZA,MATMUL(ZB,ZGP2VFE)))
+ENDIF
 
-IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
+IF (LVFE_VERBOSE.AND.LOUTPUT.AND.NPRINTLEV >= 2) THEN
   IF( KTYPE == -1 )THEN
-    WRITE(NULOUT,*) "POPER::VFE integral operator"
+    WRITE(NULOUT,*) TRIM(CDTAG), " POPER::VFE integral operator"
   ELSEIF( KTYPE == 1 )THEN
-    WRITE(NULOUT,*) "POPER::VFE first derivative operator"
+    WRITE(NULOUT,*) TRIM(CDTAG), " POPER::VFE first derivative operator"
   ELSEIF( KTYPE == 2 )THEN
-    WRITE(NULOUT,*) "POPER::VFE second derivative operator"
+    WRITE(NULOUT,*) TRIM(CDTAG), " POPER::VFE second derivative operator"
   ENDIF
   DO JLEV=1,KFLEV_OUT
-    WRITE(NULOUT,'(300F10.3)') (POPER(JLEV,J),J=1,KFLEV_IN)
+    WRITE(NULOUT,'(A,1X,I5,1X,300F10.3)') TRIM(CDTAG),JLEV,(POPER(JLEV,IJ),IJ=1,KFLEV_IN)
   ENDDO
+ENDIF
+
+! ------------------------
+! Test of operator quality
+! ------------------------
+
+IF (LVFE_VERBOSE) THEN
+  CALL SUVFE_TESTOPER(CDTAG,'CST',LDINT_FROM_SURF,KTYPE,KFLEV_IN, &
+   & PETA_IN,KTYPE_IN,KFLEV_OUT,PETA_OUT,POPER)
+  CALL SUVFE_TESTOPER(CDTAG,'LIN',LDINT_FROM_SURF,KTYPE,KFLEV_IN, &
+   & PETA_IN,KTYPE_IN,KFLEV_OUT,PETA_OUT,POPER)
+  CALL SUVFE_TESTOPER(CDTAG,'QUA',LDINT_FROM_SURF,KTYPE,KFLEV_IN, &
+   & PETA_IN,KTYPE_IN,KFLEV_OUT,PETA_OUT,POPER)
+  CALL SUVFE_TESTOPER(CDTAG,'SIN',LDINT_FROM_SURF,KTYPE,KFLEV_IN, &
+   & PETA_IN,KTYPE_IN,KFLEV_OUT,PETA_OUT,POPER)
 ENDIF
 
 !-------------------------
 ! Deallocate arrays
 !-------------------------
 
-IF (ALLOCATED(ZKNOT_W)) DEALLOCATE(ZKNOT_W)
-IF (ALLOCATED(ZKNOT_IN)) DEALLOCATE(ZKNOT_IN)
-IF (ALLOCATED(ZKNOT_OUT)) DEALLOCATE(ZKNOT_OUT)
-IF (ALLOCATED(Z_IN)) DEALLOCATE(Z_IN)
-IF (ALLOCATED(Z_OUT)) DEALLOCATE(Z_OUT)
-IF (ALLOCATED(Z_W)) DEALLOCATE(Z_W)
-IF (ALLOCATED(ZTM_IN)) DEALLOCATE(ZTM_IN)
-IF (ALLOCATED(ZTM_OUT)) DEALLOCATE(ZTM_OUT)
-IF (ALLOCATED(ZTM_W)) DEALLOCATE(ZTM_W)
-IF (ALLOCATED(ZWORK)) DEALLOCATE(ZWORK)
+IF (ALLOCATED(ZKNOT_IN))    DEALLOCATE(ZKNOT_IN)
+IF (ALLOCATED(ZKNOT_OUT))   DEALLOCATE(ZKNOT_OUT)
+IF (ALLOCATED(ZKNOT_W))     DEALLOCATE(ZKNOT_W)
+IF (ALLOCATED(Z_IN))        DEALLOCATE(Z_IN)
+IF (ALLOCATED(Z_OUT))       DEALLOCATE(Z_OUT)
+IF (ALLOCATED(Z_W))         DEALLOCATE(Z_W)
+IF (ALLOCATED(ZTM_IN))      DEALLOCATE(ZTM_IN)
+IF (ALLOCATED(ZTM_OUT))     DEALLOCATE(ZTM_OUT)
+IF (ALLOCATED(ZTM_W))       DEALLOCATE(ZTM_W)
+IF (ALLOCATED(Z_IN_ETAMAX)) DEALLOCATE(Z_IN_ETAMAX)
+IF (ALLOCATED(Z_OUT_ETAMAX))DEALLOCATE(Z_OUT_ETAMAX)
+IF (ALLOCATED(Z_W_ETAMAX))  DEALLOCATE(Z_W_ETAMAX)
 
 !     ------------------------------------------------------------------
 END ASSOCIATE
@@ -439,8 +461,8 @@ IF (LHOOK) CALL DR_HOOK('SUVERTFEB',1,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 END SUBROUTINE SUVERTFEB
 
-! ======================================================================================================
-! ======================================================================================================
+! ========================================================================================
+! ========================================================================================
 
 !     ------------------------------------------------------------------
 !     Additional subroutines and functions: MULPOL, IPOL, EVPOL, DPOL,
@@ -481,8 +503,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MULPOL',0,ZHOOK_HANDLE)
 
 ! having indexes from 0 is easier to code
-! that's only reason why I did that
-
 IM  = KM-1
 IN  = KN-1
 INP = KNP-1
@@ -633,14 +653,8 @@ END SUBROUTINE DPOL
 ! 
 ! t = (x - xmin)/(xmax - xmin)
 !
-! IN:
-!  pxmin
-!  pxmax
-!  korder
-!  pol_x
-!
-! OUT:
-!  pol_t
+! IN:  pxmin, pxmax, korder, pol_x
+! OUT: pol_t
 !-------------------------------------------
 SUBROUTINE GLOBAL2LOCAL(KORDER,PTM,PXMIN,PXMAX,POLX,POLT)
 
@@ -663,7 +677,9 @@ REAL   (KIND=JPRB) :: ZSAMPLE(KORDER)
 INTEGER(KIND=JPIM) :: JI
 
 REAL(KIND=JPRB) :: EVPOL
+EXTERNAL EVPOL
 REAL(KIND=JPRB) :: SAMPLE_VALUE
+EXTERNAL SAMPLE_VALUE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -700,6 +716,7 @@ INTEGER(KIND=JPIM) :: JI,JJ
 REAL   (KIND=JPRB) :: ZWORK(2*(KORDER+3))
 REAL   (KIND=JPRB) :: ZT, ZDET, ZEPS
 REAL   (KIND=JPRB) :: SAMPLE_VALUE
+EXTERNAL SAMPLE_VALUE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -745,40 +762,46 @@ END FUNCTION SAMPLE_VALUE
 !----------------------------------
 ! set GP to VFE (or back)
 !----------------------------------
-SUBROUTINE SETGP2VFE(LDAPPROX,KIN,KOUT,PETA,KTYPE,KORDER,KBASIS,PSPLINE,KOFF,KKNOT,PKNOT,PMTF)
+SUBROUTINE SETGP2VFE(LDAPPROX,KIN,KOUT,PETA,KTYPE,KORDER, &
+ & KBASIS,PSPLINE,KOFF,KKNOT,PKNOT,PMTF)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN    ,ONLY : NULOUT
+USE YOMCVER   ,ONLY : RMINDETA
 
 IMPLICIT NONE
 
 ! PMTF(M,N) - transformation matrix 
 !     - transforms from KIN dimensional space into KOUT dimensional space 
 
-LOGICAL,INTENT(IN)              :: LDAPPROX                         ! if function is interpolated or approximated
-INTEGER(KIND=JPIM),INTENT(IN)   :: KIN                              ! dimension of input
-INTEGER(KIND=JPIM),INTENT(IN)   :: KOUT                             ! dimension of output
-REAL(KIND=JPRB),INTENT(IN)      :: PETA (KOUT)                      ! eta locations of output points
-INTEGER(KIND=JPIM),INTENT(IN)   :: KTYPE(KOUT)                      ! KTYPE=0 value, KTYPE=1 derivative 
-INTEGER(KIND=JPIM),INTENT(IN)   :: KORDER                           ! order of basis being evaluated in order
-                                                                    ! to define PMTF
-INTEGER(KIND=JPIM),INTENT(IN)   :: KBASIS                           ! number of basis functions of PSPLINE array
-REAL(KIND=JPRB),INTENT(IN)      :: PSPLINE(KBASIS,KORDER,KORDER)    ! spline coefficients on local coordinates
-INTEGER(KIND=JPIM),INTENT(IN)   :: KOFF                             ! index of first non-zero function in PSPLINE
-INTEGER(KIND=JPIM),INTENT(IN)   :: KKNOT                            ! dimension of knot vector
-REAL(KIND=JPRB),INTENT(IN)      :: PKNOT(KKNOT)                     ! knot vector
-REAL(KIND=JPRB),INTENT(OUT)     :: PMTF(KOUT,KIN)                   ! transformation matrix
+LOGICAL,INTENT(IN)              :: LDAPPROX         ! if function is interpolated or approximated
+INTEGER(KIND=JPIM),INTENT(IN)   :: KIN              ! dimension of input
+INTEGER(KIND=JPIM),INTENT(IN)   :: KOUT             ! dimension of output
+REAL(KIND=JPRB),INTENT(IN)      :: PETA (KOUT)      ! eta locations of output points
+INTEGER(KIND=JPIM),INTENT(IN)   :: KTYPE(KOUT)      ! KTYPE=0 value, KTYPE=1 derivative 
+INTEGER(KIND=JPIM),INTENT(IN)   :: KORDER           ! order of basis being evaluated in order
+                                                    ! to define PMTF
+INTEGER(KIND=JPIM),INTENT(IN)   :: KBASIS           ! number of basis functions of PSPLINE array
+REAL(KIND=JPRB),INTENT(IN)      :: PSPLINE(KBASIS,KORDER,KORDER)
+                                                    ! spline coefficients on local coordinates
+INTEGER(KIND=JPIM),INTENT(IN)   :: KOFF             ! index of first non-zero function in PSPLINE
+INTEGER(KIND=JPIM),INTENT(IN)   :: KKNOT            ! dimension of knot vector
+REAL(KIND=JPRB),INTENT(IN)      :: PKNOT(KKNOT)     ! knot vector
+REAL(KIND=JPRB),INTENT(OUT)     :: PMTF(KOUT,KIN)   ! transformation matrix
 
 ! local variables
 INTEGER(KIND=JPIM)  :: JR,JC,JI
 INTEGER(KIND=JPIM)  :: IK,IMIN,IMAX,ISEG,IFRST,ILAST
 REAL(KIND=JPRB)     :: ZTT, ZSZ
 REAL(KIND=JPRB)     :: ZPOL_DER(KORDER-1)
+REAL(KIND=JPRB)     :: ZPOL_DDER(KORDER-2)
+REAL(KIND=JPRB)     :: ZPOL_DDDER(KORDER-3)
 REAL(KIND=JPRB)     :: ZHOOK_HANDLE
 
 ! external
 REAL(KIND=JPRB) :: EVPOL
+EXTERNAL EVPOL
 
 IF (LHOOK) CALL DR_HOOK('SETGP2VFE',0,ZHOOK_HANDLE)
 
@@ -791,15 +814,12 @@ PMTF   = 0.0_JPRB
 
 DO JR=1,KOUT
 
-  !
   ! find in which interval of knots is eta_full(i)
-  ! interval is:
-  ! t(k) < eta_full(ii) < t(k+1)
-  !
+  ! interval is: t(k) < eta_full(ii) < t(k+1)
   IK = -1
   DO JI=1,KKNOT-1
     ZSZ = ABS(PKNOT(JI+1)-PKNOT(JI)) 
-    IF( ZSZ > TINY(1.0_JPRB) )THEN
+    IF( ZSZ > RMINDETA )THEN
       IF( (PETA(JR) >= PKNOT(JI)) .AND. (PETA(JR) <= PKNOT(JI+1)) )THEN
         IK = JI
       ENDIF
@@ -810,10 +830,8 @@ DO JR=1,KOUT
     CALL  EXIT(-1)
   ENDIF
 
-  !-----
   ! minimum and maximum basis functions above interval
   ! take care to index only basis functions i=IFRST,ILAST
-  !-----
   IMIN = MAX(IFRST     ,IK + 1 - KORDER)
   IMAX = MIN(ILAST     ,IK + 1 - 1     )
 
@@ -823,6 +841,7 @@ DO JR=1,KOUT
 
   IF( KTYPE(JR) == 0 )THEN
 
+    ! if VALUE is prescibed
     IF( LDAPPROX )THEN
       DO JC=IMIN,IMAX
         IF( JR == (JC-KOFF) )THEN
@@ -840,13 +859,35 @@ DO JR=1,KOUT
 
   ELSEIF( KTYPE(JR) == 1 )THEN
 
-    ! in the case that the derivative is prescribed this part of the code is valid
-    ! DERIVATIVE
+    ! if DERIVATIVE is prescibed
     DO JC=IMIN,IMAX
       ISEG = IK + 1 - JC 
       ZPOL_DER = 0.0_JPRB
       CALL DPOL(KORDER,PSPLINE(JC,ISEG,:),KORDER-1,ZPOL_DER)      
       PMTF(JR,JC-KOFF) = EVPOL(KORDER-1,ZPOL_DER,ZTT)/ZSZ
+    ENDDO
+
+  ELSEIF( KTYPE(JR) == 2 )THEN
+
+    ! if SECOND DERIVATIVE is prescibed
+    DO JC=IMIN,IMAX
+      ISEG = IK + 1 - JC
+      ZPOL_DER = 0.0_JPRB
+      CALL DPOL(KORDER,PSPLINE(JC,ISEG,:),KORDER-1,ZPOL_DER)
+      CALL DPOL(KORDER-1,ZPOL_DER,KORDER-2,ZPOL_DDER)
+      PMTF(JR,JC-KOFF) = EVPOL(KORDER-2,ZPOL_DDER,ZTT)/(ZSZ**2)
+    ENDDO
+
+  ELSEIF( KTYPE(JR) == 3 )THEN
+
+    ! if THIRD DERIVATIVE is prescibed
+    DO JC=IMIN,IMAX
+      ISEG = IK + 1 - JC
+      ZPOL_DER = 0.0_JPRB
+      CALL DPOL(KORDER,PSPLINE(JC,ISEG,:),KORDER-1,ZPOL_DER)
+      CALL DPOL(KORDER-1,ZPOL_DER,KORDER-2,ZPOL_DDER)
+      CALL DPOL(KORDER-2,ZPOL_DDER,KORDER-3,ZPOL_DDDER)
+      PMTF(JR,JC-KOFF) = EVPOL(KORDER-3,ZPOL_DDDER,ZTT)/(ZSZ**3)
     ENDDO
 
   ELSE

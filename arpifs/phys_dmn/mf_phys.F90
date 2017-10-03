@@ -322,6 +322,7 @@ SUBROUTINE MF_PHYS(YDGEOMETRY,YDGMV,YDSURF,YDCFU,YDXFU,YDMODEL,&
 !                                        in aplpar.F90 argument.
 !       2016-10, P. Marguinaud : Port to single precision
 !       K. Yessad (Dec 2016): Prune obsolete options.
+!       K. Yessad (June 2017): Introduce NHQE model.
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -334,15 +335,15 @@ USE TYPE_MODEL         , ONLY : MODEL
 USE PARKIND1           , ONLY : JPIM     ,JPRB
 USE YOMHOOK            , ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0             , ONLY : LSLAG, LTWOTL, LNHDYN, LAROME, LSFORCS
+USE YOMCT0             , ONLY : LSLAG, LTWOTL, LNHDYN, LAROME, LSFORCS, LNHEE, LNHQE
 USE YOMCT3             , ONLY : NSTEP 
 USE YOMCVER            , ONLY : LVERTFE  ,LVFE_GWMPA 
-USE YOMDYNA            , ONLY : LGWADV   ,LNH_PDVD ,L3DTURB,LVERCOR
+USE YOMDYNA            , ONLY : LGWADV   ,L3DTURB,LVERCOR
 USE YOMNUD             , ONLY : NFNUDG   ,LNUDG 
 USE YOMSNU             , ONLY : XPNUDG
 USE MODULE_RADTC_MIX   , ONLY : YM_RADTC
 USE YOMSCM             , ONLY : LGSCM
-USE YOMCST             , ONLY : RG
+USE YOMCST             , ONLY : RG, RD
 USE YOMCHET            , ONLY : GCHETN
 USE INTDYN_MOD         , ONLY : YYTCTY0  ,YYTRCP0  ,YYTRCP9  ,YYTXYB0_PHY,YYTXYB9_PHY
 USE YOMLSFORC          , ONLY : LMUSCLFA
@@ -693,7 +694,11 @@ REAL(KIND=JPRB) :: ZMU0N(YDGEOMETRY%YRDIM%NPROMA)  ! same as ZMU0 for next time 
 REAL(KIND=JPRB) :: ZDT   !pour cputqy_arome, a changer peut etre plus tard...
 REAL(KIND=JPRB) :: ZGWT1(YDGEOMETRY%YRDIM%NPROMA,0:YDGEOMETRY%YRDIMV%NFLEVG)     ! vertical velocity calculated by 
                                               ! cputqy_arome before convertion in d
-REAL(KIND=JPRB) :: ZTT1(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG)       ! Temperature at t1 for gnhgw2svd
+REAL(KIND=JPRB) :: ZTT1(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG)       ! Temperature at t1
+
+! ZRTT1: appropriate version of R*T at t1 for gnhgw2svd
+!  Version of R must be consistent with definition of vertical divergence.
+REAL(KIND=JPRB) :: ZRTT1(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
 
 !     --- Buffers to save the initial value of   ---
 !     --- some pseudo-historical surface buffers ---
@@ -720,6 +725,12 @@ REAL(KIND=JPRB) :: ZTAUX(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG),&
  &  ZDTAJU(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
 
 REAL(KIND=JPRB) :: ZEDR(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
+
+! To save Tt for NHQE model
+REAL(KIND=JPRB) :: ZTT0_SAVE(YDGEOMETRY%YRDIM%NPROMNH,YDGEOMETRY%YRDIMV%NFLEVG)
+REAL(KIND=JPRB) :: ZTT0L_SAVE(YDGEOMETRY%YRDIM%NPROMNH,YDGEOMETRY%YRDIMV%NFLEVG)
+REAL(KIND=JPRB) :: ZTT0M_SAVE(YDGEOMETRY%YRDIM%NPROMNH,YDGEOMETRY%YRDIMV%NFLEVG)
+REAL(KIND=JPRB) :: ZTT9_SAVE(YDGEOMETRY%YRDIM%NPROMNH,YDGEOMETRY%YRDIMV%NFLEVG)
 
 ! required for INTFLEX
 TYPE(TYPE_INTPROCSET) :: YLPROCSET
@@ -759,6 +770,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "wrphtrajm.intfb.h"
 #include "wrradcoef.intfb.h"
 #include "acajucv.intfb.h"
+#include "gnhqe_conv_tempe.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MF_PHYS',0,ZHOOK_HANDLE)
@@ -850,6 +862,36 @@ ENDIF
 
 ! Complete physics is called.
 LLDIAB=(LMPHYS.OR.LEPHYS).AND.(.NOT.LAGPHY)
+
+! In the NHQE model, MF_PHYS enters with Tt and grad(Tt), where Tt = T * exp(-(R/cp) log(pre/prehyd)).
+! But calculations of MF_PHYS must use T and grad(T).
+! So we do a conversion Tt -> T.
+IF (LNHQE) THEN
+  ! Valid for NVDVAR=2 only.
+  ! At instant t (with the derivatives):
+  DO JLEV=1,NFLEVG
+    DO JROF=KST,KEND
+      ZTT0_SAVE(JROF,JLEV)=PGMV(JROF,JLEV,YT0%MT)
+      ZTT0L_SAVE(JROF,JLEV)=PGMV(JROF,JLEV,YT0%MTL)
+      ZTT0M_SAVE(JROF,JLEV)=PGMV(JROF,JLEV,YT0%MTM)
+    ENDDO
+  ENDDO
+  CALL GNHQE_CONV_TEMPE(YDGEOMETRY,.TRUE.,YDMODEL%YRML_GCONF%YGFL%NDIM,KST,KEND,&
+   & PGMV(1,1,YT0%MSPD),PGMVS(1,YT0%MSP),PGMV(1,1,YT0%MT),&
+   & KGFLTYP=0,PGFL=PGFL,KDDER=2,PQCHAL=PGMV(1,1,YT0%MSPDL),PQCHAM=PGMV(1,1,YT0%MSPDM),&
+   & PTL=PGMV(1,1,YT0%MTL),PTM=PGMV(1,1,YT0%MTM))
+  ! At instant t-dt for leap-frog advections (without the derivatives):
+  IF (.NOT.LTWOTL) THEN
+    DO JLEV=1,NFLEVG
+      DO JROF=KST,KEND
+        ZTT9_SAVE(JROF,JLEV)=PGMV(JROF,JLEV,YT9%MT)
+      ENDDO
+    ENDDO
+    CALL GNHQE_CONV_TEMPE(YDGEOMETRY,.TRUE.,YDMODEL%YRML_GCONF%YGFL%NDIM,KST,KEND,&
+     & PGMV(1,1,YT9%MSPD),PGMVS(1,YT9%MSP),PGMV(1,1,YT9%MT),&
+     & KGFLTYP=9,PGFL=PGFL)
+  ENDIF
+ENDIF
 
 IF (LRAYSP.AND.(NSTEP >= INSTEP_DEB .AND. NSTEP <= INSTEP_FIN)) THEN  
   CALL CPPSOLAN(YDGEOMETRY%YRDIM,KST,KEND,YDGSGEOM%GEMU,YDGSGEOM%GELAM,ZMMU0)
@@ -2090,32 +2132,49 @@ IF (LMPA) THEN
 
   ! * compute ZGWT1 = tendency of gw:
   IF (LNHDYN) THEN
-    IF (LNH_PDVD) THEN
-      ! Valid for LVFE_GWMPA=F only; ZGWT1 assumed to be half level values.
-      DO JLEV=1,NFLEVG-1
-        DO JROF=KST,KEND
-          ZGWT1(JROF,JLEV)=0.5_JPRB*RG*(ZTENDW(JROF,JLEV)+ZTENDW(JROF,JLEV+1))
-        ENDDO
-      ENDDO
+    ! Valid for LVFE_GWMPA=F only; ZGWT1 assumed to be half level values.
+    DO JLEV=1,NFLEVG-1
       DO JROF=KST,KEND
-        ZGWT1(JROF,NFLEVG)=0.0_JPRB
-        ZGWT1(JROF,0)=0.0_JPRB
+        ZGWT1(JROF,JLEV)=0.5_JPRB*RG*(ZTENDW(JROF,JLEV)+ZTENDW(JROF,JLEV+1))
       ENDDO
-    ENDIF
+    ENDDO
+    DO JROF=KST,KEND
+      ZGWT1(JROF,NFLEVG)=0.0_JPRB
+      ZGWT1(JROF,0)=0.0_JPRB
+    ENDDO
   ENDIF
 
   ! * convert gw tendency in d tendency:
   IF(LNHDYN) THEN
-    IF (LNH_PDVD.AND.LGWADV) THEN
+
+    IF (LGWADV) THEN
       ZTENDD(KST:KEND,1:NFLEVG)=ZGWT1(KST:KEND,1:NFLEVG)
     ELSE
+
+      ! * Provide the appropriate version of (RT) at t+dt for GNHGW2SVDAROME:
+      IF (LNHEE) THEN
+        ! Use Rd because "dver" is currently defined with Rd.
+        ZRTT1(KST:KEND,1:NFLEVG)=RD*ZTT1(KST:KEND,1:NFLEVG)
+      ELSEIF (LNHQE) THEN
+        ! Use "moist R" because "dver" is defined with "moist R".
+        ! Unfortunately, R(t+dt) is not yet available there, use R(t) instead.
+        ! "Moist R" tendency is neglected in the below call to GNHGW2SVDAROME.
+        DO JLEV=1,NFLEVG
+          DO JROF=KST,KEND
+            ZRTT1(JROF,JLEV)=PRCP0(JROF,JLEV,YYTRCP0%M_R)*ZTT1(JROF,JLEV)
+          ENDDO
+        ENDDO
+      ENDIF
+
+      ! * Do conversion:
       IF (LSLAG.AND.LTWOTL) THEN
-        CALL GNHGW2SVDAROME(YDGEOMETRY,KST,KEND,PRE0F,PXYB0(1,1,YYTXYB0_PHY%M_LNPR),ZTT1,PREPHY0F,ZGWT1,&
+        CALL GNHGW2SVDAROME(YDGEOMETRY,KST,KEND,PRE0F,PXYB0(1,1,YYTXYB0_PHY%M_LNPR),ZRTT1,PREPHY0F,ZGWT1,&
          & ZTENDD)  
       ELSE
-        CALL GNHGW2SVDAROME(YDGEOMETRY,KST,KEND,PRE9F,PXYB9(1,1,YYTXYB9_PHY%M_LNPR),ZTT1,PREPHY9F,ZGWT1,&
+        CALL GNHGW2SVDAROME(YDGEOMETRY,KST,KEND,PRE9F,PXYB9(1,1,YYTXYB9_PHY%M_LNPR),ZRTT1,PREPHY9F,ZGWT1,&
          & ZTENDD)  
       ENDIF
+
     ENDIF
   ELSE
     ZTENDD=0.0_JPRB
@@ -2275,6 +2334,28 @@ ENDIF
 IF (LEDR) THEN
   PSD_DI(:,:,YSD_DI%YXEDR%MP)=ZEDR(:,:)
 ENDIF
+
+! Restore Tt and grad(Tt) for NHQE model.
+IF (LNHQE) THEN
+  ! At instant t (with the derivatives):
+  DO JLEV=1,NFLEVG
+    DO JROF=KST,KEND
+      PGMV(JROF,JLEV,YT0%MT)=ZTT0_SAVE(JROF,JLEV)
+      PGMV(JROF,JLEV,YT0%MTL)=ZTT0L_SAVE(JROF,JLEV)
+      PGMV(JROF,JLEV,YT0%MTM)=ZTT0M_SAVE(JROF,JLEV)
+    ENDDO
+  ENDDO
+  ! At instant t-dt for leap-frog advections (without the derivatives):
+  IF (.NOT.LTWOTL) THEN
+    DO JLEV=1,NFLEVG
+      DO JROF=KST,KEND
+        PGMV(JROF,JLEV,YT9%MT)=ZTT9_SAVE(JROF,JLEV)
+      ENDDO
+    ENDDO
+  ENDIF
+ENDIF
+
+!     ------------------------------------------------------------------
 
 !       6. destructor for procset
 IF (LINTFLEX) CALL CLEANINTPROCSET(YLPROCSET)

@@ -5,7 +5,7 @@ SUBROUTINE SUNHSI(YDGEOMETRY,YDRIP,YDDYN,YDEDYN,KULOUT,LDEB)
 
 !**** *SUNHSI*   - Initialize constants and control for the dynamics:
 !                  Semi-implicit scheme operators.
-!                  NH model.
+!                  NHEE model.
 
 !     Purpose.
 !     --------
@@ -20,7 +20,7 @@ SUBROUTINE SUNHSI(YDGEOMETRY,YDRIP,YDDYN,YDEDYN,KULOUT,LDEB)
 !        * The inverse of SIMO is stored in array SIMI.
 !        * The inverse of B is stored in array SIBI.
 !        * The call to SUNHHEG fills the arrays SIHEG and SIHEG2.
-!        In the NH model, all these quantities depend on Delta t.
+!        In the NHEE model, all these quantities depend on Delta t.
 
 !**   Interface.
 !     ----------
@@ -62,13 +62,15 @@ SUBROUTINE SUNHSI(YDGEOMETRY,YDRIP,YDDYN,YDEDYN,KULOUT,LDEB)
 !   K. Yessad (July 2014): Move some variables.
 !   K. Yessad (Sept 2014): Add printing of ZCOR2.
 !   K. Yessad (Dec 2016): Prune obsolete options.
+!   K. Yessad (June 2017): Introduce NHQE model.
+!   J. Vivoda and P. Smolikova (Sep 2017): new options for VFE-NH
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
 USE YOMMP0   , ONLY : NPRINTLEV
-USE YOMDYNA  , ONLY : NDLNPR   ,LNH_PDVD
+USE YOMDYNA  , ONLY : NDLNPR
 USE YOMDYN   , ONLY : TDYN
 USE YEMDYN   , ONLY : TEDYN
 USE YOMCST   , ONLY : RD       ,RCVD     ,RCPD
@@ -164,6 +166,7 @@ IF (LDEB) THEN
     SITLAF(JLEV)=ZXYB(1,JLEV,YYTXYB%M_DELP)/ZXYB(1,JLEV,YYTXYB%M_LNPR)
     SIDPHI(JLEV)=RD*SITR*ZXYB(1,JLEV,YYTXYB%M_LNPR)
   ENDDO
+
   DO JLEV=1,NFLEVG
     WRITE(UNIT=KULOUT,FMT='('' JLEV = '',I3.3,&
      & '' SITLAF = '',E14.8,'' SIDPHI = '',E14.8)')&
@@ -175,7 +178,7 @@ IF (LDEB) THEN
   SITIME=-1.0_JPRB
 
   ! * Case where the C1 or C2 constraints are not matched.
-  LLNH_NOC1C2=LNH_PDVD.AND.(.NOT.(NDLNPR == 1))
+  LLNH_NOC1C2=.NOT.(NDLNPR == 1)
   IF (LLNH_NOC1C2) THEN
 
     ! * Compute COR * I = (C**2 * COR) * ( (1/C**2) * I )
@@ -240,9 +243,7 @@ IF(SITIME /= TDT)THEN
 
   !*       1.2   INITIALIZE MATRIX B (SIB)
 
-  IF (LNH_PDVD) THEN
-    CALL SUNHBMAT(YDGEOMETRY,YDDYN)
-  ENDIF
+  CALL SUNHBMAT(YDGEOMETRY,YDDYN)
 
   !*       1.3   SOLVE EIGEN PROBLEM
 
@@ -313,6 +314,9 @@ IF(SITIME /= TDT)THEN
 
   !*       1.6   INVERSE MODE MATRIX
 
+  ! ky: part 1.6 could be simply recoded as follows:
+  ! CALL MINV_CALLER(.TRUE.,NFLEVG,SIMO,SIMI)
+
   !* for more than 83 levels it is not possible to pass through MINV
   !  and therefore matrix has to be rescaled before inversion
   !  and than set back. We use average absolute value on diagonal
@@ -373,7 +377,7 @@ IF(SITIME /= TDT)THEN
       ENDIF
     ENDDO
     WRITE(UNIT=KULOUT,FMT='(1X)')
-    CALL ABOR1(' SUNHSI: Eigenvalues of B are not all real > 0')
+    WRITE(KULOUT,*) " WARNING: SUNHSI: Eigenvalues of B are not all real > 0"
   ELSE
     IF (ZTER <= 0.0_JPRB) THEN
       WRITE(KULOUT,*) ' SUNHSI: B has some real eigenvalues < or = 0! Linear system may be unstable! '
@@ -385,18 +389,17 @@ IF(SITIME /= TDT)THEN
   !*       1.8   SOLVE INVERSE HELMOLTZ EQUATION IF LSIDG=.T.
 
   IF (LSIDG) THEN
-    IF (LNH_PDVD) THEN
-      CALL SUNHHEG(YDGEOMETRY,YDDYN)
-    ENDIF
+    CALL SUNHHEG(YDGEOMETRY,YDDYN)
   ENDIF
 
   IF (LESIDG) THEN
-    IF (LNH_PDVD) THEN
-      CALL SUENHHEG(YDGEOMETRY,YDDYN,YDEDYN)
-    ENDIF
+    CALL SUENHHEG(YDGEOMETRY,YDDYN,YDEDYN)
   ENDIF
 
   !*       1.9   CALCULATE INVERSE OF THE B MATRIX.
+
+  ! ky: part 1.9 could be simply recoded as follows:
+  ! CALL MINV_CALLER(.TRUE.,NFLEVG,SIB,SIBI)
 
   DO JL1=1,NFLEVG
     DO JL2=1,NFLEVG

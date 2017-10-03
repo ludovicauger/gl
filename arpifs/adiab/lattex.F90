@@ -6,8 +6,8 @@ SUBROUTINE LATTEX(YDGEOMETRY,YDGMV,&
  & YDLDDH,YDMDDH,YDML_GCONF,YDML_DYN,KST,KPROF,PDTS2,PBT,PBDT,PESGP,PESGM,&
  & KIBL,POROGL,POROGM,&
  & PVCRS0,PVCRSSA9F,PRDLR0,PRDLR9,PVCW0F,PWDLW0F,&
- & PGAGT0L,PGAGT0M,PTOD0,PSPDS0,PLPD0,PDPD0,&
- & PGAGT9L,PGAGT9M,PTOD9,PSPDS9,PLPD9,PDPD9,&
+ & PGAGT0L,PGAGT0M,PTOD0,PSPDS0,PLPD0,&
+ & PGAGT9L,PGAGT9M,PTOD9,PSPDS9,PLPD9,&
  & PRDELP,PEVEL,PATND,&
  & PNHXT0,PGWT0,PNHXT9,PGWT9,PGFL,&
  ! --- INPUT/OUTPUT -------------------------------------------
@@ -43,7 +43,7 @@ SUBROUTINE LATTEX(YDGEOMETRY,YDGMV,&
 !        * Remark 3: for lnh_pdvd.and.lgwadv=true in the NH model, variable
 !          "gw" is advected instead of vertical divergence; it is advected at
 !          half levels if lvfe_gw=f, full levels if lvfe_gw=t.
-!          That means that PDPD0,PDPD9,PATND(.,.,YYTTND%M_TNDGW),PGWT0,PGWT9 contain:
+!          That means that PLPD0,PLPD9,PATND(.,.,YYTTND%M_TNDGW),PGWT0,PGWT9 contain:
 !          - half level values 0 to nflevg-1 if LVFE_GW=F.
 !          - full level values 1 to nflevg if LVFE_GW=T.
 !        * Remark 4: for PC schemes:
@@ -85,13 +85,11 @@ SUBROUTINE LATTEX(YDGEOMETRY,YDGMV,&
 !          PTOD0       - semi-implicit term at time t for temperature equation.
 !          PSPDS0      - semi-implicit term at time t for press dep equation.
 !          PLPD0       - semi-implicit term at time t for vert div equation.
-!          PDPD0       - semi-implicit term at time t for "gw" equation.
 !          PGAGT9L     - semi-implicit term at time t-dt for U-wind equation.
 !          PGAGT9M     - semi-implicit term at time t-dt for V-wind equation.
 !          PTOD9       - semi-implicit term at time t-dt for temperature eqn.
 !          PSPDS9      - semi-implicit term at time t-dt for press dep equation.
 !          PLPD9       - semi-implicit term at time t-dt for vert div equation.
-!          PDPD9       - semi-implicit term at time t-dt for "gw" equation.
 !          PRDELP      - "1/(pressure depth of layers)" at t.
 !          PEVEL       - "etadot (d prehyd/d eta)" at half levels at t.
 !          PATND       - adiabatic Lagrangian tendencies.
@@ -151,6 +149,7 @@ SUBROUTINE LATTEX(YDGEOMETRY,YDGMV,&
 !   K. Yessad (Oct 2013): allow NESC without ICI-PC scheme.
 !   K. Yessad (July 2014): Rename some variables, move some variables.
 !   K. Yessad (Dec 2016): Prune obsolete options.
+!   K. Yessad (June 2017): Introduce NHQE model.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -162,10 +161,10 @@ USE PARKIND1               , ONLY : JPIM, JPRB
 USE YOMHOOK                , ONLY : LHOOK, DR_HOOK
 USE YOMCST                 , ONLY : RD
 USE YOMSTA                 , ONLY : RTSUR
-USE YOMCT0                 , ONLY : LNHDYN, LTWOTL
+USE YOMCT0                 , ONLY : LNHDYN, LTWOTL, LNHEE
 USE YOMCT3                 , ONLY : NSTEP
 USE YOMCVER                , ONLY : LVERTFE
-USE YOMDYNA                , ONLY : LGWADV, NVDVAR, ND4SYS, LNH_PDVD, &
+USE YOMDYNA                , ONLY : LGWADV, NVDVAR, ND4SYS, &
  &                                  LVERCOR, LRWSDLW, LRWSDLR, LPC_FULL, LPC_CHEAP, LNESC, LSETTLS
 USE PAR_RDLR               , ONLY : JP_ASRF, JP_RSAF, JP_DIMR0, JP_DIMR9
 USE INTDYN_MOD             , ONLY : YYTVC0, YYTTND
@@ -203,13 +202,11 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGAGT0M(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%Y
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTOD0(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPDS0(YDGEOMETRY%YRDIM%NPROMNH,YDGEOMETRY%YRDIMV%NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLPD0(YDGEOMETRY%YRDIM%NPROMNH,YDGEOMETRY%YRDIMV%NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDPD0(YDGEOMETRY%YRDIM%NPROMNH,YDGEOMETRY%YRDIMV%NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGAGT9L(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGAGT9M(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTOD9(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPDS9(YDGEOMETRY%YRDIM%NPROMNH,YDGEOMETRY%YRDIMV%NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLPD9(YDGEOMETRY%YRDIM%NPROMNH,YDGEOMETRY%YRDIMV%NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDPD9(YDGEOMETRY%YRDIM%NPROMNH,YDGEOMETRY%YRDIMV%NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEVEL(YDGEOMETRY%YRDIM%NPROMA,0:YDGEOMETRY%YRDIMV%NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PATND(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG,YYTTND%NDIM)
@@ -309,10 +306,8 @@ IF(.NOT.LTWOTL)THEN
   ALLOCATE( ZUSI9(NPROMA,NFLEVG))
   ALLOCATE( ZVSI9(NPROMA,NFLEVG))
   ALLOCATE( ZTSI9(NPROMA,NFLEVG))
-  IF( LNHDYN )THEN
-    ALLOCATE( ZSPDSI9(NPROMNH,NFLEVG))
-    ALLOCATE( ZVWVSI9(NPROMNH,NFLEVG))
-  ENDIF
+  IF( LNHEE ) ALLOCATE( ZSPDSI9(NPROMNH,NFLEVG))
+  IF( LNHDYN ) ALLOCATE( ZVWVSI9(NPROMNH,NFLEVG))
 ENDIF
 
 !       1.2  Scalar initialisations:
@@ -329,15 +324,23 @@ IF (LRSIDDH) THEN
   PGMVTNDSI(KST:KPROF,1:NFLEVG,MSIDDH_V0)=0.0_JPRB
   PGMVTNDSI(KST:KPROF,1:NFLEVG,MSIDDH_T0)=0.0_JPRB
   DO JLEV=1,NFLEVG
-      PB1(KST:KPROF,MSLB1U9_SI+JLEV-NFLSA)=0.0_JPRB
-      PB1(KST:KPROF,MSLB1V9_SI+JLEV-NFLSA)=0.0_JPRB
-      PB1(KST:KPROF,MSLB1T9_SI+JLEV-NFLSA)=0.0_JPRB
+    PB1(KST:KPROF,MSLB1U9_SI+JLEV-NFLSA)=0.0_JPRB
+    PB1(KST:KPROF,MSLB1V9_SI+JLEV-NFLSA)=0.0_JPRB
+    PB1(KST:KPROF,MSLB1T9_SI+JLEV-NFLSA)=0.0_JPRB
   ENDDO
-  IF (LNHDYN) THEN
+  IF (LNHDYN) THEN !! ?????? LNHDYN or LNHEE?
     PGMVTNDSI(KST:KPROF,1:NFLEVG,MSIDDH_PD0)=0.0_JPRB
+  ENDIF
+  IF (LNHDYN) THEN
     PGMVTNDSI(KST:KPROF,1:NFLEVG,MSIDDH_VD0)=0.0_JPRB
+  ENDIF
+  IF (LNHEE) THEN
     DO JLEV=1,NFLEVG
       PB1(KST:KPROF,MSLB1PD9_SI+JLEV-NFLSA)=0.0_JPRB
+    ENDDO
+  ENDIF
+  IF (LNHDYN) THEN
+    DO JLEV=1,NFLEVG
       PB1(KST:KPROF,MSLB1VD9_SI+JLEV-NFLSA)=0.0_JPRB
     ENDDO
   ENDIF
@@ -602,7 +605,7 @@ ENDDO
 
 !*       2.3   Anhydrostatic variables equations: "pressure departure".
 
-IF (LNHDYN) THEN
+IF (LNHEE) THEN
 
   DO JLEV=1,NFLEVG
 
@@ -636,10 +639,9 @@ IF (LNHDYN) THEN
 
 ENDIF
 
-!*       2.4a  Anhydrostatic variables equations:
-!              "vertical divergence" if LNH_PDVD.
+!*       2.4a  Anhydrostatic variables equations: "vertical divergence".
 
-IF (LNHDYN.AND. (LNH_PDVD.AND.(.NOT.LGWADV)) ) THEN
+IF (LNHDYN.AND.(.NOT.LGWADV)) THEN
 
   DO JLEV=1,NFLEVG
     DO JROF=KST,KPROF
@@ -797,7 +799,7 @@ ENDIF
 
 !*       2.4b  Anhydrostatic variables equations: "gw".
 
-IF (LNHDYN.AND.(LNH_PDVD.AND.LGWADV)) THEN
+IF (LNHDYN.AND.LGWADV) THEN
 
   ! To avoid the addition of an extra global 3D array, PB2(.,MSLB2VDSI)
   ! initially holds the SI term for the gw equation. At the end of grid-point
@@ -806,7 +808,7 @@ IF (LNHDYN.AND.(LNH_PDVD.AND.LGWADV)) THEN
 
   DO JLEV=1,NFLEVG
     DO JROF=KST,KPROF
-      PB2(JROF,MSLB2VDSI+JLEV-1)=PBT*PDPD0(JROF,JLEV)
+      PB2(JROF,MSLB2VDSI+JLEV-1)=PBT*PLPD0(JROF,JLEV)
       ZMOY1VWV(JROF,JLEV)=PDTS2*PATND(JROF,JLEV,YYTTND%M_TNDGW)
     ENDDO
   ENDDO
@@ -849,7 +851,7 @@ IF (LNHDYN.AND.(LNH_PDVD.AND.LGWADV)) THEN
 
     DO JLEV=1,NFLEVG
       DO JROF=KST,KPROF
-        ZVWVSI9(JROF,JLEV)=PBT*PDPD9(JROF,JLEV)
+        ZVWVSI9(JROF,JLEV)=PBT*PLPD9(JROF,JLEV)
       ENDDO
     ENDDO
 
@@ -1012,10 +1014,8 @@ IF(.NOT.LTWOTL)THEN
   IF( ALLOCATED( ZUSI9 ) ) DEALLOCATE( ZUSI9 )
   IF( ALLOCATED( ZVSI9 ) ) DEALLOCATE( ZVSI9 )
   IF( ALLOCATED( ZTSI9 ) ) DEALLOCATE( ZTSI9 )
-  IF( LNHDYN )THEN
-    IF( ALLOCATED( ZVWVSI9 ) ) DEALLOCATE( ZVWVSI9 )
-    IF( ALLOCATED( ZSPDSI9 ) ) DEALLOCATE( ZSPDSI9 )
-  ENDIF
+  IF( ALLOCATED( ZVWVSI9 ) ) DEALLOCATE( ZVWVSI9 )
+  IF( ALLOCATED( ZSPDSI9 ) ) DEALLOCATE( ZSPDSI9 )
 ENDIF
 
 !     ------------------------------------------------------------------

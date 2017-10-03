@@ -64,26 +64,27 @@ SUBROUTINE SUDYNA(KULOUT)
 !   K. Yessad (July 2014): Various setup and module refactoring.
 !   F. Vana 13-Feb-2014  LSLHDVER
 !   K. Yessad (Dec 2016): Prune obsolete options.
+!   K. Yessad (June 2017): Introduce NHQE model.
 ! End Modifications
 !------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMMP0   , ONLY : NPRINTLEV
-USE YOMCT0   , ONLY : LSLAG, LNHDYN, LTWOTL, LRPLANE, LELAM, LECMWF, LR2D, NCONF
+USE YOMCT0   , ONLY : LSLAG, LNHDYN, LTWOTL, LRPLANE, LELAM, LECMWF, LR2D, NCONF, LNHEE, LNHQE
 USE YOMCVER  , ONLY : PRT_CVER, SUCVER, LVERTFE
 USE YOMLUN   , ONLY : NULNAM
 USE YOMDYNA  , ONLY : LGWADV, LRDBBC, NPDVAR, NVDVAR, &
  &                    LSLHD, LSLHD_W, LSLHD_T, LSLHD_SPD, LSLHD_SVD, LSLHD_GFL, LSLHD_OLD, &
  &                    LSLHD_STATIC, LSLHDQUAD, SLHDKMIN, SLHDKMAX, SLHDEPSH, SLHDEPSV, LSLHDVER, &
- &                    ND4SYS, LNHX, LNHXDER, LNH_PDVD, &
+ &                    ND4SYS, LNHX, LNHXDER, &
  &                    LVERCOR, LRWSDLW, LRWSDLR, LRWSDLR2, LRWSDLG, NGWADVSI, LSLDIA, L3DTURB, &
- &                    LRALTVDISP,LRPRSLTRJ,LCURVW, &!!LRFRIC,LRFRICISOTR, &
+ &                    LRALTVDISP,LRPRSLTRJ,LCURVW, &
  &                    LVSPLIP,LAPRXPK,NDLNPR,RHYDR0,NITPRHS,RC_PD1,LGRADSP,LGRADGP,LRUBC, &
  &                    LCOMAD,LCOMADH,LCOMADV,&
  &                    LCOMAD_W,LCOMAD_T,LCOMAD_SPD,LCOMAD_SVD,LCOMAD_SP,LCOMAD_GFL,&
  &                    LPC_FULL, LPC_CHEAP, LNESC, LNESCT, LNESCV, LSETTLST, LSETTLSV, LSETTLS, LELTRA, &
- &                    LSLINL, LSLINLC2,LDRY_ECMWF
+ &                    LSLINL, LSLINLC2,LDRY_ECMWF, LPC_CHEAP2, LNHQE_C2, LNHQE_SIHYD
 
 !------------------------------------------------------------------
 
@@ -191,15 +192,10 @@ ELSE
   LRPRSLTRJ=(NPRINTLEV > 0)
 ENDIF
 LCURVW=.FALSE.
-!!IF (LECMWF) THEN
-!!  LRFRIC=.TRUE.
-!!ELSE
-!!  LRFRIC=.FALSE.
-!!ENDIF
-!!LRFRICISOTR=.FALSE.
 
 LPC_FULL=.FALSE.
 LPC_CHEAP=.FALSE.
+LPC_CHEAP2=.FALSE.
 
 LNESCT=.FALSE.
 LNESCV=.FALSE.
@@ -209,11 +205,15 @@ LELTRA=.FALSE.
 LSETTLST=LTWOTL
 LSETTLSV=LTWOTL
 LSETTLS=LTWOTL
+
 IF (LECMWF) THEN
   LDRY_ECMWF=.TRUE.
 ELSE
   LDRY_ECMWF=.FALSE.
 ENDIF
+
+LNHQE_SIHYD=.FALSE.
+
 !     ------------------------------------------------------------------
 
 !*       2.    Modify default values.
@@ -229,24 +229,28 @@ READ(NULNAM,NAMDYNA)
 ! * If relevant, is the NH model a pressure departure + vertical
 !   divergence one or a Phi-gw one?
 IERR=0
-IF (LNHDYN) THEN
-  IF (NPDVAR == 2 .AND. (NVDVAR==3 .OR. NVDVAR==4)) THEN
-    ! this is a pressure departure and vertical divergence one.
-    LNH_PDVD=.TRUE.
-  ELSE
+IF (LNHEE) THEN
+  IF (.NOT.(NPDVAR == 2 .AND. (NVDVAR==3 .OR. NVDVAR==4))) THEN
     ! such configuration does not exist.
     IERR=IERR+1
     WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
     WRITE(KULOUT,*) ' Not existing configuration for (NPDVAR,NVDVAR)!'
   ENDIF
-ELSE
+ENDIF
+IF (LNHQE) THEN
+  IF (.NOT.(NPDVAR == 2 .AND. NVDVAR==4)) THEN
+    ! such configuration does not exist.
+    IERR=IERR+1
+    WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
+    WRITE(KULOUT,*) ' Not existing configuration for (NPDVAR,NVDVAR)!'
+  ENDIF
+ENDIF
+IF (.NOT.LNHDYN) THEN
   ! hydrostatic model.
   ! and in this case,
-  !  * LNH_PDVD is always F.
   !  * (LGWADV,NGWADVSI,LRDBBC,ND4SYS) is always (F,1,F,1).
   !  * (NPDVAR,NVDVAR) is always (2,3) for safety.
   !  * (LSLHD_SPD,LSLHD_SVD) is always (F,F).
-  LNH_PDVD=.FALSE.
   LGWADV=.FALSE.
   NGWADVSI=1
   LRDBBC=.FALSE.
@@ -264,7 +268,7 @@ IF (LVERCOR.AND.LNHDYN) LVERCOR=.FALSE.
 
 ! * Reset NITPRHS and RC_PD1 to zero when necessary.
 IF (.NOT.LRWSDLR) NITPRHS=0
-IF (.NOT.(LNHDYN.AND.(NPDVAR==2).AND.LRWSDLR)) RC_PD1=0.0_JPRB
+IF (.NOT.(LNHEE.AND.(NPDVAR==2).AND.LRWSDLR)) RC_PD1=0.0_JPRB
 
 ! * Take account of W vec(V) curvature terms (deep-layer formulations)?
 IF (LVERCOR.OR.LRWSDLW) THEN
@@ -276,11 +280,6 @@ ELSE
   ! LCURVW should be F in this case (namelist value ignored).
   LCURVW=.FALSE.
 ENDIF
-
-! * Isotropic Rayleigh friction.
-!!IF (.NOT.LRFRIC) THEN
-!!  LRFRICISOTR=.FALSE.
-!!ENDIF
 
 !*       2.3   Final set up of model internal keys LSLHD and COMAD
 
@@ -308,15 +307,7 @@ LSLHDQUAD=(SLHDKMIN /= 0.0_JPRB) .OR. &
 
 !*       2.5   Additional settings
 
-LNHX=LNHDYN.AND.(NVDVAR==4).AND. &
- & (.NOT.(LGWADV.AND.(ND4SYS==1).AND.(.NOT.L3DTURB)))
-!! Above more selective LNHX determination can be perhaps simplified to:
-!LNHX=LNHDYN.AND.(NVDVAR==4)
-
-! ky: ideally LNHXDER should be T only if the derivatives of NHX are used,
-!     but having a different value for LNHX and LNHXDER seems to be problematic
-!     for spectral transforms, so for the time being LNHXDER is set = LNHX.
-!!neu LNHXDER=LNHDYN.AND.(NVDVAR==4).AND.(.NOT.(LGWADV))
+LNHX=LNHDYN.AND.(NVDVAR==4)
 LNHXDER=LNHX
 
 !*       2.6   Some tests
@@ -493,33 +484,20 @@ IF( LRWSDLG.AND.(.NOT.LRWSDLR) ) THEN
   WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
   WRITE(KULOUT,*) ' If LRWSDLG=T, LRWSDLR should be T.'
 ENDIF
-IF( LRWSDLW.AND.LNHDYN.AND.(.NOT.LNH_PDVD) ) THEN
-  ! Not yet coded case.
+IF( LRWSDLW.AND..NOT.LNHEE ) THEN
   IERR=IERR+1
   WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
-  WRITE(KULOUT,*) ' LRWSDLW=T in NH currently requires LNH_PDVD=T.'
+  WRITE(KULOUT,*) ' LRWSDLW=T requires LNHEE=T.'
 ENDIF
-IF( LRWSDLR.AND..NOT.LNHDYN ) THEN
+IF( LRWSDLR.AND..NOT.LNHEE ) THEN
   IERR=IERR+1
   WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
-  WRITE(KULOUT,*) ' LRWSDLR=T is not coded in a hydrostatic model.'
+  WRITE(KULOUT,*) ' LRWSDLR=T requires LNHEE=T.'
 ENDIF
-IF( LRWSDLR.AND.LNHDYN.AND.(.NOT.LNH_PDVD) ) THEN
-  ! Not yet coded case.
+IF( LRWSDLG.AND..NOT.LNHEE ) THEN
   IERR=IERR+1
   WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
-  WRITE(KULOUT,*) ' LRWSDLR=T in NH currently requires LNH_PDVD=T.'
-ENDIF
-IF( LRWSDLG.AND..NOT.LNHDYN ) THEN
-  IERR=IERR+1
-  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
-  WRITE(KULOUT,*) ' LRWSDLG=T is not coded in a hydrostatic model.'
-ENDIF
-IF( LRWSDLG.AND.LNHDYN.AND.(.NOT.LNH_PDVD) ) THEN
-  ! Not yet coded case.
-  IERR=IERR+1
-  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
-  WRITE(KULOUT,*) ' LRWSDLG=T in NH currently requires LNH_PDVD=T.'
+  WRITE(KULOUT,*) ' LRWSDLG=T requires LNHEE=T.'
 ENDIF
 
 !* --- Tests on LSLDIA ---
@@ -599,12 +577,12 @@ ENDIF
 !* --- Tests on LPC_FULL and LPC_CHEAP keys ---
   
 ! *  Use LPC_CHEAP when not available?
-IF ( LPC_CHEAP.AND..NOT.LPC_FULL ) THEN
+IF ( (LPC_CHEAP.OR.LPC_CHEAP2).AND..NOT.LPC_FULL ) THEN
   IERR=IERR+1
   WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
   WRITE(KULOUT,*) ' LPC_CHEAP (cheap PC_FULL scheme) HAS MEANING ONLY WITH PC SCHEME LPC_FULL'
 ENDIF
-IF ( LPC_CHEAP.AND..NOT.LSLAG ) THEN
+IF ( (LPC_CHEAP.OR.LPC_CHEAP2).AND..NOT.LSLAG ) THEN
   IERR=IERR+1
   WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
   WRITE(KULOUT,*) ' LPC_CHEAP IS CODED ONLY IN THE SL SCHEME'
@@ -620,6 +598,11 @@ IF ( LPC_CHEAP.AND..NOT.LNESC ) THEN
   IERR=IERR+1
   WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
   WRITE(KULOUT,*) ' LPC_CHEAP WITH .NOT.LNESC not yet coded'
+ENDIF
+IF ( LPC_CHEAP.AND.LPC_CHEAP2 ) THEN
+  IERR=IERR+1
+  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
+  WRITE(KULOUT,*) ' LPC_CHEAP and LPC_CHEAP2 cannot be both T '
 ENDIF
 
 ! * Use LPC_FULL for SL3TL (not coded)?
@@ -690,9 +673,18 @@ ENDIF
 !*      2.9   LSLINL.. keys
 
 ! Separate linear from other terms in continuity equation
-LSLINLC2=LNHDYN.AND.LNH_PDVD.AND.(LTWOTL.AND.LGWADV.AND.LSETTLS)
+LSLINLC2=LNHDYN.AND.(LTWOTL.AND.LGWADV.AND.LSETTLS)
 ! Separate linear from other terms in other equations
-LSLINL=LNHDYN.AND.LNH_PDVD.AND.(LTWOTL.AND.LGWADV.AND.LSETTLS)
+LSLINL=LNHDYN.AND.(LTWOTL.AND.LGWADV.AND.LSETTLS)
+
+!*      2.10   LNHQE_C2
+
+! Is constraint C2 matched for NHQE model?
+LNHQE_C2=LNHQE.AND.(.NOT.LVERTFE).AND.(NDLNPR==2)
+
+!*      2.11   LNHQE_SIHYD
+
+IF (.NOT.LNHQE) LNHQE_SIHYD=.FALSE.
 
 !     ------------------------------------------------------------------
 
@@ -705,7 +697,6 @@ WRITE(UNIT=KULOUT,FMT='('' NGWADVSI = '',I2)') NGWADVSI
 WRITE(UNIT=KULOUT,FMT='('' LRDBBC = '',L2)') LRDBBC
 WRITE(UNIT=KULOUT,FMT='('' NPDVAR = '',I2)') NPDVAR
 WRITE(UNIT=KULOUT,FMT='('' NVDVAR = '',I2)') NVDVAR
-WRITE(UNIT=KULOUT,FMT='('' LNH_PDVD = '',L2)') LNH_PDVD
 WRITE(UNIT=KULOUT,FMT='('' LSLHD_W       = '',L2)') LSLHD_W
 WRITE(UNIT=KULOUT,FMT='('' LSLHD_T       = '',L2)') LSLHD_T
 WRITE(UNIT=KULOUT,FMT='('' LSLHD_SPD     = '',L2)') LSLHD_SPD
@@ -748,9 +739,9 @@ WRITE(UNIT=KULOUT,FMT='('' LRUBC = '',L2)') LRUBC
 WRITE(UNIT=KULOUT,FMT='('' LRALTVDISP = '',L2)') LRALTVDISP
 WRITE(UNIT=KULOUT,FMT='('' LRPRSLTRJ = '',L2)') LRPRSLTRJ
 WRITE(UNIT=KULOUT,FMT='('' LCURVW = '',L2)') LCURVW
-!!WRITE(UNIT=KULOUT,FMT='('' Rayleigh friction: LRFRIC = '',L2,'' LRFRICISOTR = '',L2)') LRFRIC,LRFRICISOTR
 WRITE(UNIT=KULOUT,FMT='('' LPC_FULL = '',L2)') LPC_FULL
 WRITE(UNIT=KULOUT,FMT='('' LPC_CHEAP = '',L2)') LPC_CHEAP
+WRITE(UNIT=KULOUT,FMT='('' LPC_CHEAP2 = '',L2)') LPC_CHEAP2
 WRITE(UNIT=KULOUT,FMT='('' LNESCT = '',L2)') LNESCT
 WRITE(UNIT=KULOUT,FMT='('' LNESCV = '',L2)') LNESCV
 WRITE(UNIT=KULOUT,FMT='('' LNESC = '',L2)') LNESC
@@ -761,6 +752,7 @@ WRITE(UNIT=KULOUT,FMT='('' LELTRA = '',L2)') LELTRA
 WRITE(UNIT=KULOUT,FMT='('' LSLINLC2 = '',L2)') LSLINLC2
 WRITE(UNIT=KULOUT,FMT='('' LSLINL = '',L2)') LSLINL
 WRITE(UNIT=KULOUT,FMT='('' LDRY_ECMWF= '',L2)') LDRY_ECMWF
+WRITE(UNIT=KULOUT,FMT='('' LNHQE_SIHYD = '',L2)') LNHQE_SIHYD
 
 CALL PRT_CVER
 

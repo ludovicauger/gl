@@ -332,7 +332,9 @@ INTEGER(KIND=JPIM) :: NRUBC
 ! REFGEO  : reference geopotentiel for shallow-water model.
 ! SIPR    : reference surface pressure.
 ! SITR    : reference temperature.
-! SITRA   : acoustic reference temperature.
+! SITRA   : namelist acoustic reference temperature.
+! SITRAM  : model acoustic reference temperature.
+! NOPT_SITRA: option for SITRAM (0 for vertically constant SITRAM, 1 for vertically-dependent SITRAM)
 ! SITRUB : ref. temper. for SI corr. of temper.(for LRUBC=.T.)
 ! SIPRUB : coef. for SI corr. of surf. press.  (for LRUBC=.T.)
 ! SITIME  : =TDT (if not, Helmholtz matrices are recomputed in CNT4).
@@ -372,11 +374,13 @@ INTEGER(KIND=JPIM) :: NRUBC
 ! SIHEGB(NFLEVG,(NSMAX+1)*(NSMAX+2)/2,3), SIHEGB2(NFLEVG,NSMAX+1,2:3):
 !  Additional operators in case of LSIDG=T SI computations in the NH model.
 
-! SIFAC : Used in SI scheme (NH model).
+! SIFAC : Used in SI scheme (NHEE model).
 !         For example, contains:
 !         [ 1 - beta**2 (Delta t)**2 C**2 (SITR/SITRA) (LLstar/H**2) ]
-!         in NH-PDVD model.
 ! SIFACI: Inverse of SIFAC. 
+
+! SI_ILAPKSSI: Used in SI scheme (NHQE model).
+!  Contains LLstarstar_kappa**-1 and (LLstarstar_kappa**-1 * SSstar_kappa)
 
 ! VNORM : constant for new scaling.
 
@@ -397,6 +401,7 @@ INTEGER(KIND=JPIM) :: NSITER
 INTEGER(KIND=JPIM) :: NCURRENT_ITER
 LOGICAL :: LRHDI_LASTITERPC
 INTEGER(KIND=JPIM) :: NITERHELM
+INTEGER(KIND=JPIM) :: NOPT_SITRA
 
 REAL(KIND=JPRB),ALLOCATABLE:: SIALPH(:)
 REAL(KIND=JPRB),ALLOCATABLE:: SILNPR(:)
@@ -415,6 +420,8 @@ REAL(KIND=JPRB),ALLOCATABLE:: SIHEGB(:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: SIHEGB2(:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: SIFAC(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: SIFACI(:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: SI_ILAPKSSI(:,:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: SITRAM(:)
 REAL(KIND=JPRB) :: VNORM
 
 !=========== SEMI-LAGRANGIAN SWITCHES AND WEIGHTS =============================

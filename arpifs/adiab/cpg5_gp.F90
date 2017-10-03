@@ -129,9 +129,6 @@ SUBROUTINE CPG5_GP(YDGEOMETRY,YDGMV5,YDSURF,&
 ! Modifications
 ! -------------
 !   Original : 08 Jul 2004
-!   06-Jan-2005 K. Yessad: old GPGRP renamed into GPGRP_OLD.
-!   31-Mar-2005 K. Yessad: new GPGRP.
-!   M.Hamrud  15-Jan-2006  Revised GPRCP
 !   S. Ivatek-S.  10-Apr-2007  Initialisation NEC
 !   S. Ivatek-S.  17-Apr-2007  Over dimensioning of PGPNH5 to NFGPNH+1,
 !                          boundary checking problem if NFGPNH=0 bf
@@ -144,6 +141,7 @@ SUBROUTINE CPG5_GP(YDGEOMETRY,YDGMV5,YDSURF,&
 !   T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !   F. Vana  28-Nov-2013 : Redesigned trajectory handling.
 !   K. Yessad (July 2014): Move some variables.
+!   K. Yessad (June 2017): Introduce NHQE model.
 !     ------------------------------------------------------------------
 
 USE MODEL_DYNAMICS_MOD , ONLY : MODEL_DYNAMICS_TYPE
@@ -155,7 +153,6 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LNHDYN, LTWOTL, LSPRT
 USE YOMDYNA  , ONLY : LRUBC
-USE YOMIOPNH , ONLY : NG3NH95, LTRAJNH
 USE YOMCT3   , ONLY : NSTEP
 USE YOMCST   , ONLY : RD, RV
 USE YOMCVER  , ONLY : LVERTFE
@@ -214,7 +211,7 @@ REAL(KIND=JPRB)     ,INTENT(OUT)   :: PRRED95(YDGEOMETRY%YRDIM%NPROMNH,YDGEOMETR
 REAL(KIND=JPRB)     ,INTENT(OUT)   :: PHI95(YDGEOMETRY%YRDIM%NPROMA,0:YDGEOMETRY%YRDIMV%NFLEVG) 
 REAL(KIND=JPRB)     ,INTENT(OUT)   :: PHIF95(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
 REAL(KIND=JPRB)     ,INTENT(OUT)   :: PRCP95(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG,YYTRCP95%NDIM)
-REAL(KIND=JPRB)     ,INTENT(INOUT) :: PGPPC5(YDGEOMETRY%YRDIM%NPROMA,YDML_DYN%YRPTRGPPC%NFGPPC+1) ! curr. not used; to be used later with PC scheme
+REAL(KIND=JPRB)     ,INTENT(INOUT) :: PGPPC5(YDGEOMETRY%YRDIM%NPROMA,YDML_DYN%YRPTRGPPC%NFGPPC+1) ! curr. not used
 REAL(KIND=JPRB)     ,INTENT(OUT)   :: PQS(YDGEOMETRY%YRDIM%NPROMM) 
 REAL(KIND=JPRB)     ,INTENT(OUT)   :: PQS1(YDGEOMETRY%YRDIM%NPROMM) 
 REAL(KIND=JPRB)     ,INTENT(OUT)   :: PTS(YDGEOMETRY%YRDIM%NPROMM) 
@@ -268,7 +265,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gprcp.intfb.h"
 #include "gprt.intfb.h"
 #include "gp_spv.intfb.h"
-#include "rdnhtrajm.intfb.h"
 #include "rdphtrajm.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -377,13 +373,13 @@ IF (LTRAJPS) THEN
 ENDIF
 
 ! NHS predictive step
-IF (LNHDYN.AND.LTRAJNH) THEN
-  INHFIELDS=NG3NH95*NFLEVG+1
-  CALL RDNHTRAJM(YDGEOMETRY,YDML_DYN%YRTNH,NSTEP,KST,KEND,KSTGLO,INHFIELDS,&
-   & PGMVT95(1,1,YYTGMVT95%M_SPD),PGMVT95(1,1,YYTGMVT95%M_SVD),PGMVT95(1,1,YYTGMVT95%M_DIV),&
-   & PGMVT95(1,1,YYTGMVT95%M_U),PGMVT95(1,1,YYTGMVT95%M_V),PGMVT95(1,1,YYTGMVT95%M_T),ZPSPT95)
-ENDIF
-
+!!! Obsolete way to manage NH trajectory, to recode properly if developpement of some TL/AD NH code.
+!!! IF (LNHDYN.AND.LTRAJNH) THEN
+!!!   INHFIELDS=NG3NH95*NFLEVG+1
+!!!   CALL RDNHTRAJM(YDGEOMETRY,YDML_DYN%YRTNH,NSTEP,KST,KEND,KSTGLO,INHFIELDS,&
+!!!    & PGMVT95(1,1,YYTGMVT95%M_SPD),PGMVT95(1,1,YYTGMVT95%M_SVD),PGMVT95(1,1,YYTGMVT95%M_DIV),&
+!!!    & PGMVT95(1,1,YYTGMVT95%M_U),PGMVT95(1,1,YYTGMVT95%M_V),PGMVT95(1,1,YYTGMVT95%M_T),ZPSPT95)
+!!! ENDIF
 
 !*       1.3    Get surface variables from incore traj
 !               --------------------------------------
@@ -493,12 +489,12 @@ ENDIF
 
 ! * "grad gz" at full levels and half levels.
                                                                                 
-CALL GPGRGEO(YDGEOMETRY,LNHDYN,NPROMA,KST,KEND,NFLEVG,&
- & PRNHPPI5,PGMV5(1,1,YT5%MT),PRCP5(1,1,YYTRCP5%M_R),PRT5L,PRT5M,&
+CALL GPGRGEO(YDGEOMETRY,NPROMA,KST,KEND,NFLEVG,&
+ & PRT5,PRT5L,PRT5M,&
  & PXYB5(1,1,YYTXYB5%M_LNPR),PXYB5(1,1,YYTXYB5%M_ALPH),PXYBDER5,&
- & PQCHA5L,PQCHA5M,&
  & POROGL,POROGM,&
  & PHI5FL,PHI5FM,ZGPH5L,ZGPH5M,&
+ & LDNHEE=LNHDYN,PRNHPPI=PRNHPPI5,PQCHAL=PQCHA5L,PQCHAM=PQCHA5M,&
  & PNH1L=PNH15L,PNH1M=PNH15M)
 
 !*       3.1.8  Compute half-level winds for non-hydrostatic.

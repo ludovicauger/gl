@@ -53,6 +53,7 @@ SUBROUTINE SIGAM(YDGEOMETRY,YDDYN,KLEV,KLON,PD,PT,PSP,KNLON,KFLEVG)
 !      P. Smolikova and J. Vivoda (Oct 2013): new options for VFE-NH
 !      G. Mozdzynski Oct 2012: OpenMP optimization
 !      K. Yessad (Dec 2016): Prune obsolete options.
+!      J. Vivoda and P. Smolikova (Sep 2017): new options for VFE-NH
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -60,7 +61,7 @@ USE PARKIND1     , ONLY : JPIM, JPRB
 USE YOMHOOK      , ONLY : LHOOK, DR_HOOK
 USE YOMCST       , ONLY : RD
 USE YOMDYN       , ONLY : TDYN
-USE YOMCVER      , ONLY : LVERTFE, LVFE_INTB
+USE YOMCVER      , ONLY : LVERTFE
 
 !     ------------------------------------------------------------------
 
@@ -78,15 +79,15 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSP(KNLON)
 
 !     ------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZSPHI(KNLON,0:KFLEVG), ZOUT(KNLON,0:KFLEVG)
-REAL(KIND=JPRB) :: ZIN  (KNLON,0:KFLEVG+1)
+REAL(KIND=JPRB) :: ZSPHI(KNLON,0:KFLEVG+1)
+REAL(KIND=JPRB) :: ZOUT(KNLON,0:KFLEVG)
 REAL(KIND=JPRB) :: ZSPHIX(0:KFLEVG,KNLON)
 INTEGER(KIND=JPIM) :: IDT, JLEV, JLON
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "verint.intfb.h"
+#include "verdisint.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -114,14 +115,9 @@ IF(LVERTFE) THEN
   ENDDO
 !$OMP END PARALLEL DO
 
-  IF( LVFE_INTB )THEN
-    ZIN(1:KNLON,0)=0.0_JPRB
-    ZIN(1:KNLON,KFLEVG+1)=0.0_JPRB
-    ZIN(1:KNLON,1:KFLEVG)=ZSPHI(1:KNLON,1:KFLEVG)
-    CALL VERINT(KNLON,1,KNLON,KFLEVG+2,KFLEVG+1,YDVFE%RINTBF11,ZIN,ZOUT,1)
-  ELSE
-    CALL VERINT(KNLON,1,KNLON,KFLEVG,KFLEVG+1,YDVFE%RINTE,ZSPHI(1,1),ZOUT,1)
-  ENDIF
+  ZSPHI(1:KNLON,0)=0.0_JPRB
+  ZSPHI(1:KNLON,KFLEVG+1)=0.0_JPRB
+  CALL VERDISINT(YDVFE,'IBOT','11',KNLON,1,KNLON,KFLEVG,ZSPHI,ZOUT)
 
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JLEV,JLON,IDT)
   DO JLON=1,KNLON

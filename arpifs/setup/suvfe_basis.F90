@@ -36,7 +36,7 @@ SUBROUTINE SUVFE_BASIS(KORDER,PVAL,KBASIS,PKNOT,PSPLINE)
 
 !     Reference.
 !     ----------
-!        LACE/SHMU/ZAMG
+!        ALADIN-NH documentation.
 
 !     Author.
 !     -------
@@ -45,6 +45,7 @@ SUBROUTINE SUVFE_BASIS(KORDER,PVAL,KBASIS,PKNOT,PSPLINE)
 
 !     Modifications.
 !     --------------
+!   J. Vivoda and P. Smolikova (Sep 2017): new options for VFE-NH
 !-----------------------------------------------------------------------------------------
 
 USE PARKIND1,ONLY : JPRB, JPIM
@@ -62,9 +63,8 @@ REAL(KIND=JPRB),INTENT(OUT)   :: PSPLINE(KBASIS)
 
 !-----------------------------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: IPLUSC,JI,JK
+INTEGER(KIND=JPIM) :: IKNOT,JI,JK
 REAL(KIND=JPRB)    :: ZTEMP(KBASIS+KORDER),ZD,ZE
-REAL(KIND=JPRB)    :: ZEPS
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------------------------
@@ -72,13 +72,11 @@ IF (LHOOK) CALL DR_HOOK('SUVFE_BASIS',0,ZHOOK_HANDLE)
 !-----------------------------------------------------------------------------------------
 
 ! very small number for real numbers comparison
-ZEPS = TINY(1.0_JPRB)
-
-IPLUSC = KBASIS + KORDER
+IKNOT = KBASIS + KORDER
 
 ! calculate the first order basis functions n(ji)(1)
-DO JI=1,IPLUSC-1
-  IF (( PVAL >= PKNOT(JI)) .AND.  (PVAL < PKNOT(JI+1)))THEN
+DO JI=1,IKNOT-1
+  IF ((PVAL >= PKNOT(JI)) .AND. (PVAL < PKNOT(JI+1)))THEN
     ZTEMP(JI) = 1.0_JPRB
   ELSE
     ZTEMP(JI) = 0.0_JPRB
@@ -87,7 +85,7 @@ ENDDO
 
 ! calculate the higher order basis functions 
 DO JK=2,KORDER
-  DO JI=1,IPLUSC-JK
+  DO JI=1,IKNOT-JK
     IF( ZTEMP(JI) /= 0.0_JPRB )THEN    ! if the lower order basis function is zero skip the calculation 
       ZD = ((PVAL-PKNOT(JI))*ZTEMP(JI))/(PKNOT(JI+JK-1)-PKNOT(JI))
     ELSE
@@ -104,9 +102,10 @@ DO JK=2,KORDER
   ENDDO
 ENDDO
 
-! pick up last point
-IF( ABS( PVAL - PKNOT(IPLUSC) ) < ZEPS )THEN
-  ZTEMP(KBASIS) = 1.0_JPRB
+! last point of interval
+IF( ABS(PVAL - 1.0_JPRB) < TINY(1.0_JPRB) )THEN
+   ZTEMP         = 0.0_JPRB
+   ZTEMP(KBASIS) = 1.0_JPRB
 ENDIF
 
 ! put in an array
