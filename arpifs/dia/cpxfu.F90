@@ -1,4 +1,5 @@
-SUBROUTINE CPXFU(YDGEOMETRY,YDXFU,KST,KND,KSTC,KENDC,KSTGLO,LDRESET,KMEANSTEPS,KXGSTTS,&
+SUBROUTINE CPXFU(YDGEOMETRY,YDXFU,KST,KND,KSTC,KENDC,KSTGLO,LDRESET,KMEANSTEPS,&
+ & LDRESET_GST,LDRESET_GST2,&
  & PDIFCQ, PDIFCS, PDIFTQ, PDIFTS, PFPLCL, PFPLCN,  PFPLCG, PFPLCH,&
  & PFPLSL, PFPLSN, PFPLSG, PFPLSH, PFRSO,&
  & PFRTH  ,PCLCT,  PSTRCU, PSTRCV, PSTRDU, PSTRDV, PSTRTU, PSTRTV, PNEB,&
@@ -52,7 +53,8 @@ SUBROUTINE CPXFU(YDGEOMETRY,YDXFU,KST,KND,KSTC,KENDC,KSTGLO,LDRESET,KMEANSTEPS,K
 !      Y.Seity       30-Jan-2008 introduction of Theta'w' flux
 !      S. Riette    : 05-may-2009 extreme gusts and mean cls wind added
 !      S. Riette     24-Feb-2010 max gusts over NXGSTPERIOD seconds
-!        Y. Seity     04-Jan-2011 Hail diagnostic for AROME
+!      Y. Seity     04-Jan-2011 Hail diagnostic for AROME
+!      Y. Seity     04-Sept-2017 gust calculation over 2 different periods
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -66,7 +68,8 @@ USE PTRXFU       , ONLY : MXTRDU   ,MXTRDV   ,MXTRCU   ,MXTRCV   ,MXDICQ   ,&
  &                        MXNEBT   ,MXFEVL   ,MXFONTE  ,MXFCHSP  ,MXFEVV   ,MXFLWSP  ,&
  &                        MXFTR    ,MXRUISL  ,MXRUISP  ,MXRUISS  ,MXNBCON  ,MXNBHAU  ,&
  &                        MXNBMOY  ,MXCAPE   ,MXMOCON  ,MXNBBAS  ,MXCLPH   ,MXVEIN   ,&
- &                        MXUGST   ,MXVGST   ,MXUCLS   ,MXVCLS   ,MXTCLS   ,MXQCLS   ,&
+ &                        MXUGST   ,MXVGST   ,MXUGST2  ,MXVGST2  ,MXUCLS   ,MXVCLS   ,&
+ &                        MXTCLS   ,MXQCLS   ,&
  &                        MXRHCLS  ,MXTN     ,MXTX     ,MXHUN    ,MXHUX    ,MXTHW    ,&
  &                        MXQICE   ,MXQLI    ,MXXDIAGH
 
@@ -82,8 +85,9 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSTC
 INTEGER(KIND=JPIM),INTENT(IN)    :: KENDC 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KMEANSTEPS
-INTEGER(KIND=JPIM),INTENT(IN)    :: KXGSTTS
 LOGICAL           ,INTENT(IN)    :: LDRESET 
+LOGICAL           ,INTENT(IN)    :: LDRESET_GST
+LOGICAL           ,INTENT(IN)    :: LDRESET_GST2
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIFCQ(YDGEOMETRY%YRDIM%NPROMA,0:YDGEOMETRY%YRDIMV%NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIFCS(YDGEOMETRY%YRDIM%NPROMA,0:YDGEOMETRY%YRDIMV%NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIFTQ(YDGEOMETRY%YRDIM%NPROMA,0:YDGEOMETRY%YRDIMV%NFLEVG) 
@@ -139,6 +143,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRUISL(YDGEOMETRY%YRDIM%NPROMA)
 
 REAL(KIND=JPRB) :: ZGFU(YDGEOMETRY%YRDIM%NPROMA,YDXFU%NFDXFU)
 REAL(KIND=JPRB) :: ZGST(YDGEOMETRY%YRDIM%NPROMA)
+REAL(KIND=JPRB) :: ZGST2(YDGEOMETRY%YRDIM%NPROMA)
 REAL(KIND=JPRB) :: ZUMEAN(YDGEOMETRY%YRDIM%NPROMA)
 REAL(KIND=JPRB) :: ZVMEAN(YDGEOMETRY%YRDIM%NPROMA)
 REAL(KIND=JPRB) :: ZMEANMODULE
@@ -160,7 +165,8 @@ IF (LHOOK) CALL DR_HOOK('CPXFU',0,ZHOOK_HANDLE)
 ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
 ASSOCIATE(NPROMA=>YDDIM%NPROMA, &
  & NFLEVG=>YDDIMV%NFLEVG, &
- & LXMWINDCLS=>YDXFU%LXMWINDCLS, LXXGST=>YDXFU%LXXGST, NFDXFU=>YDXFU%NFDXFU, &
+ & LXMWINDCLS=>YDXFU%LXMWINDCLS, LXXGST=>YDXFU%LXXGST, LXXGST2=>YDXFU%LXXGST2,&
+ & NFDXFU=>YDXFU%NFDXFU, &
  & NTYPXFU=>YDXFU%NTYPXFU, RMWINDCALC=>YDXFU%RMWINDCALC, &
  & TYPE_XFU=>YDXFU%TYPE_XFU)
 !     ------------------------------------------------------------------
@@ -183,11 +189,7 @@ ENDIF
 
 !*    2.1   Extreme gusts
 IF (LXXGST) THEN
-  !If we reset fluxes or if KXGSTTS<=1 we reinitialise max gust computation
-  !KXGSTTS=0 when we don't need this time step to compute max gust
-  !KXGSTTS=1 when it's the first time step involved in computation
-  !KXGSTTS>1 when it' the KXGSTTS th time step involved in computation
-  IF (LDRESET .OR. KXGSTTS<=1) THEN
+  IF (LDRESET_GST) THEN
     ZGST(KST:KND)=-1.0_JPRB
   ELSE
     DO J=KST,KND
@@ -195,6 +197,17 @@ IF (LXXGST) THEN
     ENDDO
   ENDIF
 ENDIF
+
+IF (LXXGST2) THEN
+  IF (LDRESET_GST2) THEN
+    ZGST2(KST:KND)=-1.0_JPRB
+  ELSE
+    DO J=KST,KND
+      ZGST2(J)=ZGFU(J,MXUGST2)**2+ZGFU(J,MXVGST2)**2
+    ENDDO
+  ENDIF
+ENDIF
+
 
 !*    2.2   Mean cls wind
 ! The algortihm is the same as the one used to compute observed mean wind
@@ -356,6 +369,25 @@ DO JF=1,NTYPXFU
         !case raf inst
         ZGFU(KST:KND,IFLD)=PXVGST(KST:KND) 
       ENDIF
+    ELSEIF (IADD == MXUGST2) THEN
+      IF (LXXGST2) THEN
+        !case raf max
+        DO J=KST,KND
+          IF (PXUGST(J)**2+PXVGST(J)**2>ZGST2(J)) THEN
+            ZGFU(J,IFLD)=PXUGST(J)
+          ENDIF
+        ENDDO
+      ENDIF
+    ELSEIF (IADD == MXVGST2) THEN
+      !case raf max
+      IF (LXXGST2) THEN
+        DO J=KST,KND
+          IF (PXUGST(J)**2+PXVGST(J)**2>ZGST2(J)) THEN
+            ZGFU(J,IFLD)=PXVGST(J)
+          ENDIF
+        ENDDO
+      ENDIF
+
     ELSEIF (IADD == MXUCLS) THEN
       IF (LXMWINDCLS) THEN
         ! case mean wind
@@ -403,7 +435,8 @@ DO JF=1,NTYPXFU
     ELSEIF (IADD == MXTHW) THEN  
       ZGFU(KST:KND,IFLD)=PFTHW(KST:KND) 
     ELSEIF (IADD == MXXDIAGH) THEN
-      IF (LDRESET .OR. KXGSTTS<=1) THEN
+! YS: it would be better to define a new specific LDRESET_DIAGH 
+      IF (LDRESET_GST) THEN
         ZGFU(KST:KND,IFLD)=0.0_JPRB
       ENDIF
       ZGFU(KST:KND,IFLD)=MAX(ZGFU(KST:KND,IFLD),PDIAGH(KST:KND))

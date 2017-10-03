@@ -5,7 +5,7 @@ SUBROUTINE CPG_DIA(YDGEOMETRY,YDGMV,YDSURF,YDCFU,YDXFU,YDMODEL,&
  !---------------------------------------------------------------------
  ! - INPUT .
  & KST,KEND,KSTC,KENDC,KSTGLO,KDDHI,&
- & LDCONFX,LDLDIAB,LDLFSTEP,LDLRESET,KMEANSTEPS,KXGSTTS,&
+ & LDCONFX,LDLDIAB,LDLFSTEP,LDLRESET,KMEANSTEPS,LDLRESET_GST,LDLRESET_GST2,&
  & KIBL,POROGL,POROGM,&
  & PGMV,PGFL,&
  & PRE0,PRE0F,PXYB0,&
@@ -63,8 +63,9 @@ SUBROUTINE CPG_DIA(YDGEOMETRY,YDGMV,YDSURF,YDCFU,YDXFU,YDMODEL,&
 !        LDLDIAB   : .T. if complete physics is activated.
 !        LDLFSTEP  : .T. if first step.
 !        LDLRESET  : .T. if we reset Tn, Tx, HUn, HUx calculation (cpxfu)
+!        LDLRESET_GST : .T. if we reset gust calculation (cpxfu)
+!        LDLRESET_GST2: .T. if we reset gust2 calculation (cpxfu)
 !        KMEANSTEPS: number of time steps involved in mean cls wind calculation
-!        KXGSTTS   : number of time steps involved in max gust calculation
 !        KIBL      : index into YRGSGEOM/YRCSGEOM types in YDGEOMETRY
 !        POROGL    : zonal component of "rssavnabla(surf orography)"
 !        POROGM    : meridian component of "rssavnabla(surf orography)"
@@ -277,6 +278,7 @@ SUBROUTINE CPG_DIA(YDGEOMETRY,YDGMV,YDSURF,YDCFU,YDXFU,YDMODEL,&
 !   T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !   K. Yessad (July 2014): Move some variables, rename some variables.
 !   R. El Khatib 07-Mar-2016 Pruning of ISP
+!   Y. Seity (4-Sept-2017) add LDLRESET_GST* to replace KXXGSTTS
 ! End Modifications
 !     ------------------------------------------------------------------
 
@@ -315,11 +317,12 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KENDC
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDDHI(YDGEOMETRY%YRDIM%NPROMA) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KMEANSTEPS
-INTEGER(KIND=JPIM),INTENT(IN)    :: KXGSTTS
 LOGICAL           ,INTENT(IN)    :: LDCONFX
 LOGICAL           ,INTENT(IN)    :: LDLDIAB
 LOGICAL           ,INTENT(IN)    :: LDLFSTEP 
 LOGICAL           ,INTENT(IN)    :: LDLRESET 
+LOGICAL           ,INTENT(IN)    :: LDLRESET_GST
+LOGICAL           ,INTENT(IN)    :: LDLRESET_GST2
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIBL
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGL(YDGEOMETRY%YRDIM%NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGM(YDGEOMETRY%YRDIM%NPROMA) 
@@ -827,7 +830,8 @@ ENDIF
 !*    2.5   INTERFACE FOR INSTANTANEOUS FLUXES
 
 IF (LLCALL_CPXFU) THEN
-  CALL CPXFU(YDGEOMETRY,YDXFU,KST,KEND,KSTC,KENDC,KSTGLO,LDLRESET,KMEANSTEPS,KXGSTTS,&
+  CALL CPXFU(YDGEOMETRY,YDXFU,KST,KEND,KSTC,KENDC,KSTGLO,LDLRESET,KMEANSTEPS,&
+   & LDLRESET_GST,LDLRESET_GST2,&
    & PDIFCQ, PDIFCS, PDIFTQ, PDIFTS, PFPLCL, PFPLCN, PFPLCG, PFPLCH,&
    & PFPLSL, PFPLSN, PFPLSG, PFPLSH, PFRSO,&
    & PFRTH,  PCLCT,  ZSTRCU, ZSTRCV, ZSTRDU, ZSTRDV, ZSTRTU, ZSTRTV, PNEB,&
