@@ -36,6 +36,8 @@ MODULE BATOR_MODULE
 !          29/04/2015 LF. Meunier  : adding FORCE_MTD_POOL_BALANCE and PACKETSIZE_POOL_BALANCE
 !          10/08/2015 LF. Meunier  : adding MANDATORY_AVG in TS structures
 !          17/08/2015 F. Guillaume : addind NFTS_SEVIRI, NF_SATOBSEL, INbTypeNetcdf (format netcdf)
+!          26/07/2017 F. Guillaume : adding Template in ref_ficobs & increase dimension of tref_* 
+!          28/07/2017 F. Guillaume : changing INbTypeObs in INbtypeBufr
 !**************************************************************************************************
 
 USE PARKIND1, ONLY : JPIM, JPRB, JPIB
@@ -79,14 +81,14 @@ TYPE REF_FICOBS
   INTEGER(KIND=JPIM)            :: nbobs
   INTEGER(KIND=JPIM)            :: ilwag
   INTEGER(KIND=JPIM)            :: ilsup
-  INTEGER(KIND=JPIM)            :: date
-  INTEGER(KIND=JPIM)            :: heure
   INTEGER(KIND=JPIB)            :: nbwag
   CHARACTER(LEN=8)              :: nomfic
   CHARACTER(LEN=8)              :: format
   CHARACTER(LEN=16)             :: type
+  INTEGER(KIND=jpim)            :: Template = 0
   INTEGER(KIND=JPIM)            :: coobs  ! uniquement dans le programme - pas dans refdata
   INTEGER(KIND=JPIM)            :: nbsubset
+  LOGICAL                       :: valide = .FALSE.   ! pour fichier hdf5 & netcdf
 END TYPE REF_FICOBS
 
 INTEGER(KIND=JPIM),PARAMETER    :: JPNVAS  =    9   ! atmosphere standard
@@ -101,14 +103,16 @@ INTEGER(KIND=JPIM)              :: JPXRADS          ! nb max radar - saisies
 INTEGER(KIND=JPIM)              :: NULOBI, NULOBO, NULFLN, BATOUT, BATNAM
 
 ! valeurs manquantes
-INTEGER(KIND=JPIM)              :: NABSI, NABSO
-REAL(KIND=JPRB)                 :: RABSI, RABSO
+INTEGER(KIND=JPIM),PARAMETER    :: NABSI = -2147483647
+INTEGER(KIND=JPIM),PARAMETER    :: NABSO =  2147483647
+REAL(KIND=JPRB),PARAMETER       :: RABSI =  1.7000E+38_JPRB
+REAL(KIND=JPRB),PARAMETER       :: RABSO = -2147483647_JPRB
 
 
 ! namelist
-LOGICAL                                              :: LLPRINT
-INTEGER(KIND=JPIM)                                   :: NFREQ_SEV, NBSAUT
-INTEGER(KIND=JPIM)                                   :: NLON_GRIB,NLAT_GRIB
+LOGICAL                         :: LLPRINT
+INTEGER(KIND=JPIM)              :: NFREQ_SEV, NBSAUT
+INTEGER(KIND=JPIM)              :: NLON_GRIB,NLAT_GRIB
 
 ! zsampl_radar : First arbitrary sampling of radar data (in m)
 REAL(KIND=JPRB)    :: zsampl_radar
@@ -132,7 +136,7 @@ LOGICAL            :: LVARBC_APD
 
 ! for gpsro data
 LOGICAL            :: llignore_tpd, ll_applyqc1, ll_applyqc2, ll_applyqc3
-INTEGER(KIND=jpim) :: NbMaxLevels
+INTEGER(KIND=jpim) :: NbGpsroMaxLevels
 
 ! for tempomm data
 INTEGER(KIND=jpim) :: NbTempMaxLevels, NbMinLevelHr, NFREQVERT_TPHR
@@ -199,8 +203,8 @@ TYPE(TAB_LN),DIMENSION(1000)         :: LN_LOC
 LOGICAL                              :: LELIM, LAMFLAG
 
 ! decodage 
-TYPE(REF_RADAR),DIMENSION(30)    :: TREF_RADAR
-TYPE(REF_FICOBS),DIMENSION(30)   :: TREF_FICOBS
+TYPE(REF_RADAR),DIMENSION(200)    :: TREF_RADAR
+TYPE(REF_FICOBS),DIMENSION(200)   :: TREF_FICOBS
 INTEGER(KIND=JPIM),DIMENSION(40) :: ITNBSAUT  ! num sensor
 
 ! pour lecture du param.cfg
@@ -214,16 +218,7 @@ TYPE bufrfileconfig
 END TYPE bufrfileconfig
 TYPE(bufrfileconfig),DIMENSION(:),ALLOCATABLE :: tconfig
 
-TYPE netcdffileconfig
-  CHARACTER(LEN=16)                                 :: ssensor
-  INTEGER(KIND=jpim)                                :: NbChannels
-  CHARACTER(LEN=nf90_max_name),DIMENSION(:),POINTER :: dim_name => NULL()
-  CHARACTER(LEN=nf90_max_name),DIMENSION(:),POINTER :: gatt_name => NULL()
-  CHARACTER(LEN=nf90_max_name),DIMENSION(:),POINTER :: var_name => NULL()
-END TYPE netcdffileconfig
-TYPE(netcdffileconfig),DIMENSION(:),ALLOCATABLE     :: netconfig
-
-INTEGER(KIND=jpim)                            :: INbTypeObs, INbTypeNetcdf
+INTEGER(KIND=jpim)                            :: INbTypeBufr, INbTypeHdf5,INbTypeNetcdf
   
 ! pour lecture de la white list gpssol
 TYPE TimeSlot
@@ -248,7 +243,7 @@ TYPE T_gpssol
   TYPE (TimeSlot),DIMENSION(:), POINTER    :: SlotList => NULL()
 END TYPE T_gpssol
 TYPE(T_Gpssol), DIMENSION(:),POINTER       :: TS_Gpssol
-INTEGER(KIND=jpim)                         :: INbAllowedGpssol ! nombre de GPSSOL autorisés dans list.gpssol
+INTEGER(KIND=jpim)                         :: INbAllowedGpssol = 0
 CHARACTER(LEN=4)                           :: GpssolMethod     ! méthode de sélection des Gpssol
 
 ! definitions des parametres pour la selection des observations BUFR
@@ -263,14 +258,129 @@ INTEGER(KIND=JPIM),PARAMETER :: NMxSur  =    10  ! nombre maximum de type de sur
 INTEGER(KIND=JPIM) :: FORCE_MTD_POOL_BALANCE    ! Imposer la methode de repartition de
 INTEGER(KIND=JPIM) :: PACKETSIZE_POOL_BALANCE   ! Taille des packets pour la répartition
 
-!declaration des structures de base pour la selection des observations NETCDF
-TYPE NF_SATOBSSEL
-  INTEGER(KIND=jpim)                      :: saut
-  INTEGER(KIND=JPIM)                      :: NbChannels        ! nombre de canaux dans le fichier
-  INTEGER(KIND=jpim),DIMENSION(NMxChan)   :: channels
-  LOGICAL                                 :: LPrint            ! impression de la structure
-END TYPE NF_SATOBSSEL
-TYPE(NF_SATOBSSEL),DIMENSION(-1:NMxSat)           :: NFTS_SEVIRI
+!declaration des variables & structures pour les fichiers du type NETCDF ------------------------------------
+integer(kind=jpim)                                     :: MinSeviriSatid = 0
+integer(kind=jpim)                                     :: MaxSeviriSatid = 0
+integer(kind=jpim),parameter                           :: NbMaxSevChan   = 11
+
+TYPE NetcdfFileConfig
+  character(len=16)                                    :: ssensor        =  ''
+  integer(kind=jpim)                                   :: NbChannels     =  0
+  character(len=nf90_max_name),dimension(:),pointer    :: Dimension      => NULL()
+  character(len=nf90_max_name),dimension(:),pointer    :: GenAttrib      => NULL()
+  character(len=nf90_max_name),dimension(:),pointer    :: Variable       => NULL()
+END TYPE NetcdfFileConfig
+TYPE(NetcdfFileConfig),dimension(:),allocatable        :: NetConfig
+
+TYPE NSevSel
+  integer(kind=jpim)                                   :: Saut           =  1
+  integer(kind=JPIM)                                   :: NbChannels     =  0
+  integer(kind=jpim),dimension(NbMaxSevChan)           :: Channels       = -9
+  integer(kind=jpim)                                   :: NbSupp         =  0
+  character(len=nf90_max_name),dimension(NbMaxSevChan) :: NamChannels    = ''
+  character(len=nf90_max_name)                         :: NcmlName       = ''
+  character(len=nf90_max_name)                         :: NwcSafName     = ''
+  character(len=nf90_max_name)                         :: NamLat         = ''
+  character(len=nf90_max_name)                         :: NamLon         = ''
+  character(len=nf90_max_name)                         :: NamTime        = ''
+  character(len=nf90_max_name)                         :: NamSatAzimuth  = ''
+  character(len=nf90_max_name)                         :: NamSatZenith   = ''
+  character(len=nf90_max_name)                         :: NamCT          = ''
+  character(len=nf90_max_name)                         :: NamCTQ         = ''
+  character(len=nf90_max_name)                         :: NamCTP         = ''
+  character(len=nf90_max_name)                         :: NamCTPQ        = ''
+  LOGICAL                                              :: LPrint         = .TRUE.
+END TYPE NSevSel
+TYPE(NSevSel),dimension(:),allocatable                 :: NSeviri
+
+! declaration des variables & structures pour les fichiers du type HDF5 -------------------------------------
+integer(kind=jpim)                                     :: MinMtvzaSatid      =   0
+integer(kind=jpim)                                     :: MaxMtvzaSatid      =   0
+integer(kind=jpim),parameter                           :: NbMaxMtvzaChan     =  29
+integer(kind=jpim),parameter                           :: LabelLength        = 256
+
+TYPE Hdf5Group
+  character(len=LabelLength)                           :: Label              = ''
+  integer(kind=jpim)                                   :: Num                = 0
+END TYPE Hdf5Group
+
+TYPE Hdf5Dataset
+  character(len=LabelLength)                           :: Label              =  ''
+  integer(kind=jpim)                                   :: Num                =  0
+END TYPE Hdf5Dataset
+
+TYPE Hdf5Attribute
+  character(len=LabelLength)                           :: Label              =  ''
+END TYPE Hdf5Attribute
+
+TYPE Hdf5FileConfig
+  character(len=16)                                    :: ssensor            =  ''
+  TYPE(Hdf5Attribute),dimension(:),pointer             :: GenAttrib          => NULL()
+  TYPE(Hdf5Group),dimension(:),pointer                 :: Group              => NULL()
+  TYPE(Hdf5Dataset),dimension(:),pointer               :: Dataset            => NULL()
+END TYPE Hdf5FileConfig
+TYPE(Hdf5FileConfig),dimension(:),allocatable          :: hdfconfig
+
+TYPE HMtvzaSel
+  character(len=LabelLength)                           :: DatasetNameRoot    = '?'
+  character(len=LabelLength),dimension(NbMaxMtvzaChan) :: NamChannels        = '?'
+  character(len=LabelLength)                           :: Julien             = '?'
+  character(len=LabelLength)                           :: Time               = '?'
+  character(len=LabelLength)                           :: Lat                = '?'
+  character(len=LabelLength)                           :: Lon                = '?'
+  character(len=LabelLength)                           :: Surf               = '?'
+  character(len=LabelLength)                           :: SunAzimuth         = '?'
+  character(len=LabelLength)                           :: SunZenith          = '?'
+  character(len=LabelLength)                           :: TbMinAttrib        = '?'
+  character(len=LabelLength)                           :: TbMaxAttrib        = '?'
+  integer(kind=jpim)                                   :: Sensor             = -9
+  integer(kind=jpim)                                   :: NbWagon            =  0
+  integer(kind=jpim)                                   :: NbSupp             =  0
+  integer(kind=jpim)                                   :: NbChannels         =  0
+  integer(kind=jpim),dimension(NbMaxMtvzaChan)         :: Channels           = -9
+  logical                                              :: LPrint             = .TRUE.
+END TYPE HMtvzaSel
+TYPE(HMtvzaSel),dimension(:),allocatable               :: HMtvza
+
+TYPE HRadarSel
+  real(kind=jprb)                                      :: Resolution         =  rabsi
+  integer(kind=jpim)                                   :: Sample             =  1000
+  character(len=LabelLength)                           :: ChoosenTask        = '?'
+  character(len=LabelLength)                           :: GrpElevName        = '?'
+  character(len=LabelLength)                           :: GrpWhereName       = '?'
+  character(len=LabelLength)                           :: GrpWhatName        = '?'
+  character(len=LabelLength)                           :: GrpHowName         = '?'
+  character(len=LabelLength)                           :: GrpParamName       = '?'
+  character(len=LabelLength)                           :: GrpFlagName        = '?'
+  integer(kind=jpim)                                   :: NbWagon            =  0
+  integer(kind=jpim)                                   :: NbSupp             =  0
+  character(len=5), dimension(200)                     :: NodeNames          = '?'
+  character(len=LabelLength)                           :: ConventionName     = '?'
+  character(len=LabelLength), dimension(10)            :: AllowedConventions = '?'
+  character(len=LabelLength)                           :: ElevName           = '?'
+  character(len=LabelLength)                           :: NRaysName          = '?'
+  character(len=LabelLength)                           :: NbinsName          = '?'
+  character(len=LabelLength)                           :: RStartName         = '?'
+  character(len=LabelLength)                           :: RScaleName         = '?'
+  character(len=LabelLength)                           :: ObjectName         = '?'
+  character(len=LabelLength)                           :: SourceName         = '?'
+  character(len=LabelLength)                           :: DateName           = '?'
+  character(len=LabelLength)                           :: TimeName           = '?'
+  character(len=LabelLength)                           :: StartDateName      = '?'
+  character(len=LabelLength)                           :: StartTimeName      = '?'
+  character(len=LabelLength)                           :: QuantityName       = '?'
+  character(len=LabelLength)                           :: GainName           = '?'
+  character(len=LabelLength)                           :: OffsetName         = '?'
+  character(len=LabelLength)                           :: NoDataName         = '?'
+  character(len=LabelLength)                           :: NoDetectName       = '?'
+  character(len=LabelLength)                           :: SiteHeightName     = '?'
+  character(len=LabelLength)                           :: SiteLatName        = '?'
+  character(len=LabelLength)                           :: SiteLonName        = '?'
+  character(len=LabelLength)                           :: TaskName           = '?'
+  character(len=LabelLength)                           :: BeamWidthName      = '?'
+  logical                                              :: LPrint             = .TRUE.
+END TYPE HRadarSel
+TYPE(HRadarSel)                                        :: HOdim
 
 ! declaration des structures de base pour la selection des observations BUFR
 TYPE SATOBSSEL

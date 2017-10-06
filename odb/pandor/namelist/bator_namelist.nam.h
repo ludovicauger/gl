@@ -29,30 +29,40 @@
 !   15/08/2014 : F. Guillaume : adding TempSondSplit
 !   16/10/2014 : P. MOLL      : adding NFREQVERT_TPHR
 !   15/01/2015 : F. Guillaume : adding NbMinLevelHr
-!   31/03/2015 : F. Guillaume : addin ElimTemp0 and ElimPilot0
+!   31/03/2015 : F. Guillaume : adding ElimTemp0 and ElimPilot0
 !   08/04/2015 : F.Guillaume  : adding LPacome, Origine
 !   16/04/2015 : F. Guillaume : adding TS_GMI1 et TS_GMI2
 !   27/04/2015 : C. Payan     : adding ECTERR_HSCAT50_UVBYCELL, ECTERR_RSCAT50_UVBYCELL
 !   29/04/2015 : LF. Meunier  : adding FORCE_MTD_POOL_BALANCE and PACKETSIZE_POOL_BALANCE
 !   10/08/2015 : LF. Meunier  : adding *_MANDATORY_ARG
-!   17/08/2015 : F. Guillaume : addind NFTS_SEVIRI (format netcdf)
+!   17/08/2015 : F. Guillaume : adding NSEVIRI (format netcdf)
+!   10/08/2017 : F.Guillaume  : adding HODIM,HMTVZA
+!   22/09/2017 : C. Payan     : adding ECTERR_SSCAT50_UVBYCELL
+!   02/10/2017 : F. Guillaume : change NTFS_SEVIRI in NSEVIRI, split NADIR in BUFR,NETCDF,BUFR
 !-------------------------------------------------------------------
 
-   NAMELIST / NADIRS / LLPRINT, NBSAUT, ECTERO, NFREQ_SEV, NFREQVERT_TPHR,&
+   NAMELIST / NADIRS / LLPRINT, NBSAUT, ECTERO, NFREQ_SEV, &
                      & LMKCMARPL, NLON_GRIB, NLAT_GRIB, ASCAT_XYGRID,&
-                     &  LVARBC_APD, SIGMAO_COEF, ZSAMPL_RADAR, &
-                     & INbTypeObs,  INbAllowedGpssol,GpssolMethod, &
-                     & TS_SSMIS, TS_IASI, TS_SSMI, TS_AMSUA, TS_AMSUB, &
-                     & TS_HIRS, TS_AIRS, TS_GEOWIND, TS_ATMS, TS_SEVIRI, &
-                     & TS_CRIS, LSCAT_UVBYCELL, NScaWSolMax_DcdAscat, LSCAT_REORDER, &
+                     & LVARBC_APD, SIGMAO_COEF, &
+                     & INbTypeBufr, INbTypeNetcdf, &
+                     & INbTypeHdf5, MinSeviriSatid, MaxSeviriSatid ,MinMtvzaSatid, MaxMtvzaSatid,&
+                     & LSCAT_UVBYCELL, NScaWSolMax_DcdAscat, LSCAT_REORDER, &
                      & ECTERR_ASCAT25_UVBYCELL, ECTERR_OSCAT50_UVBYCELL, &
                      & ECTERR_HSCAT50_UVBYCELL, ECTERR_RSCAT50_UVBYCELL, &
                      & ECTERR_SSCAT50_UVBYCELL, &
-                     & llignore_tpd, ll_applyqc1, ll_applyqc2, ll_applyqc3, &
-                     & NbMaxLevels,NbTempMaxLevels,TempSondOrTraj, TempSondSplit,&
                      & LPERTOBS, NMEMBER, &
-                     & ElimTemp0, ElimPilot0, LPacome, Origine, TS_GMI,&
-                     & FORCE_MTD_POOL_BALANCE, PACKETSIZE_POOL_BALANCE,NFTS_SEVIRI,&
+                     & FORCE_MTD_POOL_BALANCE, PACKETSIZE_POOL_BALANCE,&
                      & LATMS_MANDATORY_AVG, LSSMIS_MANDATORY_AVG, &
-                     & LAMSUB_MANDATORY_AVG, LSAPHIR_MANDATORY_AVG
+                     & LAMSUB_MANDATORY_AVG, LSAPHIR_MANDATORY_AVG 
 
+   NAMELIST / NETCDF / NSEVIRI
+
+   NAMELIST / HDF5 / HODIM, HMTVZA
+
+   NAMELIST / BUFR / TS_AMSUA, TS_AMSUB, TS_HIRS, TS_GEOWIND, TS_SEVIRI, TS_ATMS, TS_SSMIS,&
+                   & TS_SSMI, TS_IASI, TS_CRIS, TS_AIRS, TS_GMI, &
+                   & NbTempMaxLevels, TempSondOrTraj, TempSondSplit, ElimTemp0, ElimPilot0, NFREQVERT_TPHR,&
+                   & GpssolMethod, &
+                   & NbGpsroMaxLevels, llignore_tpd, ll_applyqc1, ll_applyqc2, ll_applyqc3, &
+                   & LPacome, Origine, &
+                   & ZSAMPL_RADAR
