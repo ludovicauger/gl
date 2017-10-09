@@ -41,15 +41,10 @@
 !   02/10/2017 : F. Guillaume : change NTFS_SEVIRI in NSEVIRI, split NADIR in BUFR,NETCDF,BUFR
 !-------------------------------------------------------------------
 
-   NAMELIST / NADIRS / LLPRINT, NBSAUT, ECTERO, NFREQ_SEV, &
-                     & LMKCMARPL, NLON_GRIB, NLAT_GRIB, ASCAT_XYGRID,&
+   NAMELIST / NADIRS / LLPRINT, ECTERO, &
                      & LVARBC_APD, SIGMAO_COEF, &
                      & INbTypeBufr, INbTypeNetcdf, &
                      & INbTypeHdf5, MinSeviriSatid, MaxSeviriSatid ,MinMtvzaSatid, MaxMtvzaSatid,&
-                     & LSCAT_UVBYCELL, NScaWSolMax_DcdAscat, LSCAT_REORDER, &
-                     & ECTERR_ASCAT25_UVBYCELL, ECTERR_OSCAT50_UVBYCELL, &
-                     & ECTERR_HSCAT50_UVBYCELL, ECTERR_RSCAT50_UVBYCELL, &
-                     & ECTERR_SSCAT50_UVBYCELL, &
                      & LPERTOBS, NMEMBER, &
                      & FORCE_MTD_POOL_BALANCE, PACKETSIZE_POOL_BALANCE,&
                      & LATMS_MANDATORY_AVG, LSSMIS_MANDATORY_AVG, &
@@ -64,5 +59,11 @@
                    & NbTempMaxLevels, TempSondOrTraj, TempSondSplit, ElimTemp0, ElimPilot0, NFREQVERT_TPHR,&
                    & GpssolMethod, &
                    & NbGpsroMaxLevels, llignore_tpd, ll_applyqc1, ll_applyqc2, ll_applyqc3, &
+                   & ECTERR_ASCAT25_UVBYCELL, ECTERR_OSCAT50_UVBYCELL, &
+                   & ECTERR_HSCAT50_UVBYCELL, ECTERR_RSCAT50_UVBYCELL, &
+                   & ECTERR_SSCAT50_UVBYCELL, &
+                   & LSCAT_UVBYCELL, NScaWSolMax_DcdAscat, LSCAT_REORDER, LMKCMARPL, ASCAT_XYGRID, &
                    & LPacome, Origine, &
                    & ZSAMPL_RADAR
+                   
+   NAMELIST / GRIB / NLON_GRIB, NLAT_GRIB, NFREQ_SEV

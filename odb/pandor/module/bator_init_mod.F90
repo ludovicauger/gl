@@ -14,7 +14,7 @@ USE BATOR_MODULE, ONLY : TS_SSMIS, TS_IASI, TS_SSMI, TS_AMSUA, TS_GEOWIND, TS_CR
                        & MinMtvzaSatid, MaxMtvzaSatid, &
                        & idatdeb, idatfin, nreso, ncietm, ncidat, itnbopo, &
                        & inbotp, sigmao_coef, NScaWSolMax_DcdAscat, NReadMode_SatobFreq, LSCAT_REORDER,&
-                       & llprint, nbsaut, ectero, nfreq_sev, nfreqvert_tphr, nlon_grib, nlat_grib, &
+                       & llprint, ectero, nfreq_sev, nfreqvert_tphr, nlon_grib, nlat_grib, &
                        & lscat_uvbycell, ecterr_ascat25_uvbycell, ecterr_oscat50_uvbycell, &
                        & ecterr_hscat50_uvbycell, ecterr_rscat50_uvbycell, ecterr_sscat50_uvbycell,&
                        & nulobi, nulfln, ipactif, ippassif, nabsi, rabsi, ratmsz, ratmsz, &
@@ -436,6 +436,7 @@ SUBROUTINE bator_initloc
   INbTypeBufr      = 0     ! nombre de blocs de donnees BUFR contenus dans param.cfg par defaut
   INbTypeNetcdf    = 0     ! nombre de blocs de donnees NETCDF contenus dans param.cfg par defaut
   InbTypeHdf5      = 0     ! nombre de blocs de donnees HDF5 contenus dans param.cfg par defaut
+!  INbAllowedGpssol = 500   ! nombre de GPSSOL autorise par defaut dans list.gpssol
   GpssolMethod     = 'NULL'! methode de selection des Gpssol : 'MEAN' pour moyenne/Timeslot,
                            !'CENT' pour l'obs la plus proche du centre du timeslot
 
@@ -565,6 +566,7 @@ SUBROUTINE bator_initloc
     case default
       write(batout,'("*** INFO - BATOR : lecture namelist HDF5 OK.")')
     end select
+
     rewind(batnam)
     read(batnam, NML=BUFR,IOSTAT=iret)                                       ! pour obs au format BUFR
     select case (iret)
@@ -574,6 +576,17 @@ SUBROUTINE bator_initloc
       write(batout,'(/,"** WARNING - BATOR : BUFR incorrecte.",/)')
     case default
       write(batout,'("*** INFO - BATOR : lecture namelist BUFR OK.")')
+    end select
+    
+    rewind(batnam)
+    read(batnam, NML=GRIB,IOSTAT=iret)                                       ! pour obs au format GRIB
+    select case (iret)
+    case (:-1)
+      write(batout,'(/,"** WARNING - BATOR : GRIB vide.",/)')
+    case (1:)
+      write(batout,'(/,"** WARNING - BATOR : GRIB incorrecte.",/)')
+    case default
+      write(batout,'("*** INFO - BATOR : lecture namelist GRIB OK.")')
     end select
   endif
   CLOSE(batnam)
