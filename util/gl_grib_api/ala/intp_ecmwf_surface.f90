@@ -296,6 +296,7 @@ ENDIF
       lsm_available = .FALSE.
    ELSE
       WRITE(6,*)'Use LSM as lsm...'
+      lsm_available = .TRUE.
       IF ( lwrap ) CALL wrap_field(filegeo,ingeo,1,1,lsm)
    ENDIF
 
