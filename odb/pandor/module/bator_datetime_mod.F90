@@ -441,7 +441,7 @@ TYPE(TDate),INTENT(IN)        :: date
 INTEGER(KIND=jpib),INTENT(IN) :: seconds
 REAL(KIND=jprd)               :: zhook_handle
 
-!IF (lhook) CALL dr_hook('AddDate',0,zhook_handle)
+IF (lhook) CALL dr_hook('AddDate',0,zhook_handle)
 
 AddDate = date
 
@@ -454,7 +454,7 @@ ELSE
   AddDate%DateInSeconds = DatMax - JoToMs
 ENDIF
 
-!IF (lhook) CALL dr_hook('AddDate',1,zhook_handle)
+IF (lhook) CALL dr_hook('AddDate',1,zhook_handle)
 
 END FUNCTION
 
@@ -527,6 +527,9 @@ TYPE(TDate)                          :: WinBegin, WinEnd, CenterBegin, CenterEnd
 INTEGER(KIND=jpim)                   :: NbSlotsBefore, NbSlotsAfter, ReliquatBefore, ReliquatAfter
 INTEGER(KIND=jpib)                   :: StdLen, LastLen
 INTEGER(KIND=jpim)                   :: i
+REAL(KIND=jprd)                      :: zhook_handle
+
+IF (LHOOK) CALL DR_HOOK('CREATEFICDATE',0,ZHOOK_HANDLE)
 
 iret           = 0
 ReliquatBefore = 0
@@ -580,6 +583,7 @@ ELSE
   WRITE(*,'("*** INFO - BATOR : parametres de creation des Timeslots incoherents")')
   iret = -1
 ENDIF
+IF (LHOOK) CALL DR_HOOK('CREATEFICDATE',1,ZHOOK_HANDLE)
 
 END SUBROUTINE CreateFicdate
 
