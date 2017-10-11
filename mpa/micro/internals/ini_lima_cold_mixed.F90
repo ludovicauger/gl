@@ -445,7 +445,7 @@ XEX_CON    = -2.8
 !
 XMNU0 = 6.88E-13
 !
-IF (LMEYERS) THEN
+IF (LMEYERS_LIMA) THEN
   WRITE(UNIT=ILUOUT0,FMT='("      Heterogeneous nucleation")')
   WRITE(UNIT=ILUOUT0,FMT='(" XNUC_DEP=",E13.6," XEXSI=",E13.6," XEX=",E13.6)') &
                                                       XNUC_DEP,XEXSI_DEP,XEX_DEP

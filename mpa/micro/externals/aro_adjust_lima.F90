@@ -242,7 +242,7 @@ ZCPH(:,:,:)=XCPD +XCPV*2.*PTSTEP*PRS(:,:,:,1)
 !*       3.2    Correct negative values
 !
 ! Correction where rc<0
-     IF (LWARM) THEN
+     IF (LWARM_LIMA) THEN
 !        WHERE (PRS(:,:,:,2) < 0. .OR. PSVS(:,:,:,NSV_LIMA_NC) < 0.)
         WHERE (PRS(:,:,:,2) < 0.)
            PRS(:,:,:,1) = PRS(:,:,:,1) + PRS(:,:,:,2)
@@ -253,7 +253,7 @@ ZCPH(:,:,:)=XCPD +XCPV*2.*PTSTEP*PRS(:,:,:,1)
         END WHERE
      END IF
 ! Correction where rr<0
-     IF (LWARM .AND. LRAIN) THEN
+     IF (LWARM_LIMA .AND. LRAIN_LIMA) THEN
 !        WHERE (PRS(:,:,:,3) < 0. .OR. PSVS(:,:,:,NSV_LIMA_NR) < 0.)
         WHERE (PRS(:,:,:,3) < 0.)
            PRS(:,:,:,1) = PRS(:,:,:,1) + PRS(:,:,:,3)
@@ -264,7 +264,7 @@ ZCPH(:,:,:)=XCPD +XCPV*2.*PTSTEP*PRS(:,:,:,1)
         END WHERE
      END IF
 ! Correction of IFN concentrations where ri<0 or Ni<0
-!     IF (LCOLD) THEN
+!     IF (LCOLD_LIMA) THEN
 !        DO JMOD = 1, NMOD_IFN 
 !           WHERE (PRS(:,:,:,4) < 0. .OR. PSVS(:,:,:,NSV_LIMA_NI) < 0.) ! ri or Ni < 0.
 !              PSVS(:,:,:,NSV_LIMA_IFN_FREE+JMOD-1) =               &
@@ -275,7 +275,7 @@ ZCPH(:,:,:)=XCPD +XCPV*2.*PTSTEP*PRS(:,:,:,1)
 !        ENDDO
 !     END IF
 ! Correction where ri<0
-     IF (LCOLD) THEN
+     IF (LCOLD_LIMA) THEN
 !        WHERE (PRS(:,:,:,4) < 0. .OR. PSVS(:,:,:,NSV_LIMA_NI) < 0.)
         WHERE (PRS(:,:,:,4) < 0.)
            PRS(:,:,:,1) = PRS(:,:,:,1) + PRS(:,:,:,4)

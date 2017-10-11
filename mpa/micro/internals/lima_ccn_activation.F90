@@ -89,7 +89,7 @@ END MODULE MODI_LIMA_CCN_ACTIVATION
 !
 USE MODD_PARAMETERS,      ONLY : JPHEXT, JPVEXT
 USE MODD_CST,             ONLY : XALPW, XBETAW, XCL, XCPD, XCPV, XGAMW, XLVTT, XMD, XMV, XRV, XTT
-USE MODD_PARAM_LIMA,      ONLY : LACTIT, NMOD_CCN, XKHEN_MULTI, XCTMIN, XLIMIT_FACTOR
+USE MODD_PARAM_LIMA,      ONLY : LACTIT_LIMA, NMOD_CCN, XKHEN_MULTI, XCTMIN, XLIMIT_FACTOR
 USE MODD_PARAM_LIMA_WARM, ONLY : XWMIN, NAHEN, NHYP, XAHENINTP1, XAHENINTP2, XCSTDCRIT, XHYPF12, &
                                  XHYPINTP1, XHYPINTP2, XTMIN, XHYPF32, XPSI3, XAHENG, XPSI1
 !
@@ -184,7 +184,7 @@ ZRVSAT(:,:,:) = ZEPS / (PPABST(:,:,:) * &
                 EXP(-XALPW+XBETAW/ZT(:,:,:)+XGAMW*ALOG(ZT(:,:,:))) - 1.0)
 ZTDT(:,:,:)   = 0.
 !! ZDRC(:,:,:)   = 0.
-IF (LACTIT) THEN
+IF (LACTIT_LIMA) THEN
    ZTDT(:,:,:)   = (ZT(:,:,:)-ZTM(:,:,:))/PTSTEP                   ! dT/dt 
 !!!   ZDRC(:,:,:)   = (PRCT(:,:,:)-PRCM(:,:,:))/PTSTEP                ! drc/dt
 !!   ZDRC(:,:,:)   = PRCS(:,:,:)-(PRCT(:,:,:)/PTSTEP)                ! drc/dt
@@ -208,7 +208,7 @@ ENDDO
 GNUCT(:,:,:) = .FALSE.
 !
 ! NEW : -22°C = limit sup for condensation freezing in Fridlin et al., 2007
-IF( LACTIT ) THEN
+IF( LACTIT_LIMA ) THEN
    GNUCT(IIB:IIE,IJB:IJE,IKB:IKE) = (PW_NU(IIB:IIE,IJB:IJE,IKB:IKE)>XWMIN  .OR. &
                                       ZTDT(IIB:IIE,IJB:IJE,IKB:IKE)<XTMIN) .AND.&
             PRVT(IIB:IIE,IJB:IJE,IKB:IKE)>(0.98*ZRVSAT(IIB:IIE,IJB:IJE,IKB:IKE))&
@@ -275,7 +275,7 @@ IF( INUCT >= 1 ) THEN
    ALLOCATE(ZSMAX(INUCT))
 !
 !
-   IF (LACTIT) THEN ! including a cooling rate
+   IF (LACTIT_LIMA) THEN ! including a cooling rate
 !
 !       Compute the tabulation of function of ZZW3 :
 !
@@ -295,7 +295,7 @@ IF( INUCT >= 1 ) THEN
                        ! Cste*((Psi1*w+Psi3*dT/dt)/(G))**1.5
 !
 !
-   ELSE ! LACTIT , for clouds
+   ELSE ! LACTIT_LIMA , for clouds
 !
 !
 !       Compute the tabulation of function of ZZW3 :
@@ -308,7 +308,7 @@ IF( INUCT >= 1 ) THEN
         ZZW3(:)=XAHENG(IVEC1(:)+1)*((XPSI1(IVEC1(:)+1)*ZZW2(:))**1.5)* ZVEC1(:)    &
                -XAHENG(IVEC1(:)  )*((XPSI1(IVEC1(:)  )*ZZW2(:))**1.5)*(ZVEC1(:)-1.0)
 !
-   END IF ! LACTIT
+   END IF ! LACTIT_LIMA
 !
 !
 !              (Psi1*w+Psi3*DT/Dt)**1.5   rho_air

@@ -292,7 +292,7 @@ IF( IMICRO >= 1 ) THEN
 !   	 ----------------------------------------------------------------------
 !
 !
-IF (LRAIN) THEN
+IF (LRAIN_LIMA) THEN
 !
    ZZW2(:) = 0.0
    ZZW1(:) = 0.0
@@ -444,7 +444,7 @@ IF (LRAIN) THEN
                UNPACK(ZCRS(:),MASK=GMICRO(:,:,:),FIELD=ZW(:,:,:)) &
                   *PRHODJ(:,:,:),12+NSV_LIMA_NR,'SCBU_BU_RSV',YDDDH, YDLDDH, YDMDDH)
 !
-END IF ! LRAIN
+END IF ! LRAIN_LIMA
 !
 !
 !-------------------------------------------------------------------------------

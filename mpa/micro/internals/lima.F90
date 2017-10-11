@@ -97,9 +97,10 @@ END MODULE MODI_LIMA
 !*       0.    DECLARATIONS
 !              ------------
 USE MODD_PARAMETERS,     ONLY : JPHEXT, JPVEXT
-USE MODD_PARAM_LIMA,     ONLY : LCOLD, LRAIN, LWARM, NMOD_CCN, NMOD_IFN, NMOD_IMM, LHHONI,      &
-                                XRTMIN, LACTIT, LFEEDBACKT, NMAXITER, XMRSTEP, XTSTEP_TS,       &
-                                LSEDC, LSEDI, XRTMIN, XCTMIN
+USE MODD_PARAM_ICE,      ONLY : NMAXITER, LFEEDBACKT,XMRSTEP, XTSTEP_TS
+USE MODD_PARAM_LIMA,     ONLY : LCOLD_LIMA, LRAIN_LIMA, LWARM_LIMA, NMOD_CCN, NMOD_IFN, NMOD_IMM, LHHONI_LIMA,      &
+                                XRTMIN, LACTIT_LIMA,       &
+                                LSEDC_LIMA, LSEDI_LIMA, XRTMIN, XCTMIN
 USE MODD_PARAM_LIMA_WARM,ONLY : XLBC, XLBEXC
 USE MODD_BUDGET,         ONLY : LBU_ENABLE, LBUDGET_TH, LBUDGET_RV, LBUDGET_RC, LBUDGET_RR,     &
                                 LBUDGET_RI, LBUDGET_RS, LBUDGET_RG, LBUDGET_RH, LBUDGET_SV
@@ -546,12 +547,12 @@ ZRT_SUM(:,:,:) = ZRCT(:,:,:) + ZRRT(:,:,:) + ZRIT(:,:,:) + ZRST(:,:,:) + ZRGT(:,
 !
 ! Concentrations
 !
-IF ( LWARM )             ZCCT(:,:,:)   = PSVS(:,:,:,NSV_LIMA_NC) * PTSTEP
-IF ( LWARM )             ZCCS(:,:,:)   = PSVS(:,:,:,NSV_LIMA_NC)
-IF ( LWARM .AND. LRAIN ) ZCRT(:,:,:)   = PSVS(:,:,:,NSV_LIMA_NR) * PTSTEP
-IF ( LWARM .AND. LRAIN ) ZCRS(:,:,:)   = PSVS(:,:,:,NSV_LIMA_NR)
-IF ( LCOLD )             ZCIT(:,:,:)   = PSVS(:,:,:,NSV_LIMA_NI) * PTSTEP
-IF ( LCOLD )             ZCIS(:,:,:)   = PSVS(:,:,:,NSV_LIMA_NI)
+IF ( LWARM_LIMA )             ZCCT(:,:,:)   = PSVS(:,:,:,NSV_LIMA_NC) * PTSTEP
+IF ( LWARM_LIMA )             ZCCS(:,:,:)   = PSVS(:,:,:,NSV_LIMA_NC)
+IF ( LWARM_LIMA .AND. LRAIN_LIMA ) ZCRT(:,:,:)   = PSVS(:,:,:,NSV_LIMA_NR) * PTSTEP
+IF ( LWARM_LIMA .AND. LRAIN_LIMA ) ZCRS(:,:,:)   = PSVS(:,:,:,NSV_LIMA_NR)
+IF ( LCOLD_LIMA )             ZCIT(:,:,:)   = PSVS(:,:,:,NSV_LIMA_NI) * PTSTEP
+IF ( LCOLD_LIMA )             ZCIS(:,:,:)   = PSVS(:,:,:,NSV_LIMA_NI)
 !
 IF ( NMOD_CCN .GE. 1 )   ZCCNFT(:,:,:,:) = PSVS(:,:,:,NSV_LIMA_CCN_FREE:NSV_LIMA_CCN_FREE+NMOD_CCN-1) * PTSTEP
 IF ( NMOD_CCN .GE. 1 )   ZCCNAT(:,:,:,:) = PSVS(:,:,:,NSV_LIMA_CCN_ACTI:NSV_LIMA_CCN_ACTI+NMOD_CCN-1) * PTSTEP
@@ -566,8 +567,8 @@ IF ( NMOD_IFN .GE. 1 )   ZIFNNS(:,:,:,:) = PSVS(:,:,:,NSV_LIMA_IFN_NUCL:NSV_LIMA
 IF ( NMOD_IMM .GE. 1 )   ZIMMNT(:,:,:,:) = PSVS(:,:,:,NSV_LIMA_IMM_NUCL:NSV_LIMA_IMM_NUCL+NMOD_IMM-1) * PTSTEP
 IF ( NMOD_IMM .GE. 1 )   ZIMMNS(:,:,:,:) = PSVS(:,:,:,NSV_LIMA_IMM_NUCL:NSV_LIMA_IMM_NUCL+NMOD_IMM-1)
 !
-IF ( LCOLD .AND. LHHONI ) ZHOMFT(:,:,:)  = PSVS(:,:,:,NSV_LIMA_HOM_HAZE) * PTSTEP
-IF ( LCOLD .AND. LHHONI ) ZHOMFS(:,:,:)  = PSVS(:,:,:,NSV_LIMA_HOM_HAZE)
+IF ( LCOLD_LIMA .AND. LHHONI_LIMA ) ZHOMFT(:,:,:)  = PSVS(:,:,:,NSV_LIMA_HOM_HAZE) * PTSTEP
+IF ( LCOLD_LIMA .AND. LHHONI_LIMA ) ZHOMFS(:,:,:)  = PSVS(:,:,:,NSV_LIMA_HOM_HAZE)
 !
 !-------------------------------------------------------------------------------
 !
@@ -584,7 +585,7 @@ WHERE (ZRCT(:,:,:)>XRTMIN(2) .AND. ZCCT(:,:,:)>XCTMIN(2))
    ZLBDC(:,:,:) = XLBC*ZCCT(:,:,:) / ZRCT(:,:,:)
    ZLBDC(:,:,:) = ZLBDC(:,:,:)**XLBEXC
 END WHERE
-CALL LIMA_WARM_SEDIMENTATION (LSEDC, KSPLITR, PTSTEP, 1,    &
+CALL LIMA_WARM_SEDIMENTATION (LSEDC_LIMA, KSPLITR, PTSTEP, 1,    &
                               HFMFILE, 'DUMMY', OCLOSE_OUT,  &
                               PZZ, PRHODREF, PPABST, ZT,    &
                               ZLBDC,                        &
@@ -593,7 +594,7 @@ CALL LIMA_WARM_SEDIMENTATION (LSEDC, KSPLITR, PTSTEP, 1,    &
                               PINPRC, PINPRR,               &
                               ZW1    )
 !
-CALL LIMA_COLD_SEDIMENTATION (LSEDI, KSPLITG, PTSTEP, 1,       &
+CALL LIMA_COLD_SEDIMENTATION (LSEDI_LIMA, KSPLITG, PTSTEP, 1,       &
                               HFMFILE, 'DUMMY', OCLOSE_OUT,     &
                               PZZ, PRHODJ, PRHODREF,           &
                               ZRIT, ZCIT,                      &
@@ -609,23 +610,23 @@ IF ( KRR .GE. 6 ) ZRGT(:,:,:) = ZRGS(:,:,:) * PTSTEP
 IF ( KRR .GE. 7 ) ZRHT(:,:,:) = ZRHS(:,:,:) * PTSTEP
 ZRT_SUM(:,:,:) = ZRCT(:,:,:) + ZRRT(:,:,:) + ZRIT(:,:,:) + ZRST(:,:,:) + ZRGT(:,:,:) + ZRHT(:,:,:)
 !
-IF ( LWARM )             ZCCT(:,:,:)   = ZCCS(:,:,:) * PTSTEP
-IF ( LWARM .AND. LRAIN ) ZCRT(:,:,:)   = ZCRS(:,:,:) * PTSTEP
-IF ( LCOLD )             ZCIT(:,:,:)   = ZCIS(:,:,:) * PTSTEP
+IF ( LWARM_LIMA )             ZCCT(:,:,:)   = ZCCS(:,:,:) * PTSTEP
+IF ( LWARM_LIMA .AND. LRAIN_LIMA ) ZCRT(:,:,:)   = ZCRS(:,:,:) * PTSTEP
+IF ( LCOLD_LIMA )             ZCIT(:,:,:)   = ZCIS(:,:,:) * PTSTEP
 !
 ! Call budgets
 !
 IF(LBU_ENABLE) THEN
-  IF (LBUDGET_RC .AND. LSEDC) CALL BUDGET (ZRCS(:,:,:)*PRHODJ(:,:,:), 7  , 'SEDI_BU_RRC',YDDDH, YDLDDH, YDMDDH)
+  IF (LBUDGET_RC .AND. LSEDC_LIMA) CALL BUDGET (ZRCS(:,:,:)*PRHODJ(:,:,:), 7  , 'SEDI_BU_RRC',YDDDH, YDLDDH, YDMDDH)
   IF (LBUDGET_RR)             CALL BUDGET (ZRRS(:,:,:)*PRHODJ(:,:,:), 8  , 'SEDI_BU_RRR',YDDDH, YDLDDH, YDMDDH)
-  IF (LBUDGET_RI .AND. LSEDI) CALL BUDGET (ZRIS(:,:,:)*PRHODJ(:,:,:), 9  , 'SEDI_BU_RRI',YDDDH, YDLDDH, YDMDDH)
+  IF (LBUDGET_RI .AND. LSEDI_LIMA) CALL BUDGET (ZRIS(:,:,:)*PRHODJ(:,:,:), 9  , 'SEDI_BU_RRI',YDDDH, YDLDDH, YDMDDH)
   IF (LBUDGET_RS)             CALL BUDGET (ZRSS(:,:,:)*PRHODJ(:,:,:), 10 , 'SEDI_BU_RRS',YDDDH, YDLDDH, YDMDDH)
   IF (LBUDGET_RG)             CALL BUDGET (ZRGS(:,:,:)*PRHODJ(:,:,:), 11 , 'SEDI_BU_RRG',YDDDH, YDLDDH, YDMDDH)
   IF (LBUDGET_RH)             CALL BUDGET (ZRHS(:,:,:)*PRHODJ(:,:,:), 12 , 'SEDI_BU_RRH',YDDDH, YDLDDH, YDMDDH)
   IF (LBUDGET_SV) THEN
-     IF (LSEDC)               CALL BUDGET (ZCCS(:,:,:)*PRHODJ(:,:,:), 12+NSV_LIMA_NC  , 'SEDI_BU_RSV',YDDDH, YDLDDH, YDMDDH)
-     IF (LRAIN)               CALL BUDGET (ZCRS(:,:,:)*PRHODJ(:,:,:), 12+NSV_LIMA_NR  , 'SEDI_BU_RSV',YDDDH, YDLDDH, YDMDDH)
-     IF (LSEDI)               CALL BUDGET (ZCIS(:,:,:)*PRHODJ(:,:,:), 12+NSV_LIMA_NI  , 'SEDI_BU_RSV',YDDDH, YDLDDH, YDMDDH)
+     IF (LSEDC_LIMA)               CALL BUDGET (ZCCS(:,:,:)*PRHODJ(:,:,:), 12+NSV_LIMA_NC  , 'SEDI_BU_RSV',YDDDH, YDLDDH, YDMDDH)
+     IF (LRAIN_LIMA)               CALL BUDGET (ZCRS(:,:,:)*PRHODJ(:,:,:), 12+NSV_LIMA_NR  , 'SEDI_BU_RSV',YDDDH, YDLDDH, YDMDDH)
+     IF (LSEDI_LIMA)               CALL BUDGET (ZCIS(:,:,:)*PRHODJ(:,:,:), 12+NSV_LIMA_NI  , 'SEDI_BU_RSV',YDDDH, YDLDDH, YDMDDH)
   END IF
 END IF
 !
@@ -635,7 +636,7 @@ END IF
 !               --------------------
 !
 !
-IF( LACTIT ) THEN
+IF( LACTIT_LIMA ) THEN
    ZTM(:,:,:) = PTHM(:,:,:) * PEXN(:,:,:)
 ELSE 
    ZTM(:,:,:) = ZT(:,:,:)
@@ -699,7 +700,7 @@ ZEXN(:,:,:)=PEXNREF(:,:,:)
 !ZTHT(:,:,:)=PTHT(:,:,:)
 !
 !ZT(:,:,:)  = PTHT(:,:,:) * PEXN(:,:,:)
-!!$IF( LACTIT ) THEN
+!!$IF( LACTIT_LIMA ) THEN
 !!$   ZTM(:,:,:) = PTHM(:,:,:) * PEXN(:,:,:)
 !!$ELSE 
 !!$   ZTM(:,:,:) = ZT(:,:,:)
@@ -1514,16 +1515,16 @@ IF ( KRR .GE. 5 ) ZW_RSS(:,:,:) = ( ZRST(:,:,:) ) *ZINV_TSTEP
 IF ( KRR .GE. 6 ) ZW_RGS(:,:,:) = ( ZRGT(:,:,:) ) *ZINV_TSTEP
 IF ( KRR .GE. 7 ) ZW_RHS(:,:,:) = ( ZRHT(:,:,:) ) *ZINV_TSTEP
 !
-IF ( LWARM )             ZW_CCS(:,:,:) = ( ZCCT(:,:,:) ) *ZINV_TSTEP
-IF ( LWARM .AND. LRAIN ) ZW_CRS(:,:,:) = ( ZCRT(:,:,:) ) *ZINV_TSTEP
-IF ( LCOLD )             ZW_CIS(:,:,:) = ( ZCIT(:,:,:) ) *ZINV_TSTEP
+IF ( LWARM_LIMA )             ZW_CCS(:,:,:) = ( ZCCT(:,:,:) ) *ZINV_TSTEP
+IF ( LWARM_LIMA .AND. LRAIN_LIMA ) ZW_CRS(:,:,:) = ( ZCRT(:,:,:) ) *ZINV_TSTEP
+IF ( LCOLD_LIMA )             ZW_CIS(:,:,:) = ( ZCIT(:,:,:) ) *ZINV_TSTEP
 !
 IF ( NMOD_CCN .GE. 1 )   ZW_CCNFS(:,:,:,:) = ( ZCCNFT(:,:,:,:) ) *ZINV_TSTEP
 IF ( NMOD_CCN .GE. 1 )   ZW_CCNAS(:,:,:,:) = ( ZCCNAT(:,:,:,:) ) *ZINV_TSTEP
 IF ( NMOD_IFN .GE. 1 )   ZW_IFNFS(:,:,:,:) = ( ZIFNFT(:,:,:,:) ) *ZINV_TSTEP
 IF ( NMOD_IFN .GE. 1 )   ZW_IFNNS(:,:,:,:) = ( ZIFNNT(:,:,:,:) ) *ZINV_TSTEP
 IF ( NMOD_IMM .GE. 1 )   ZW_IMMNS(:,:,:,:) = ( ZIMMNT(:,:,:,:) ) *ZINV_TSTEP
-IF ( LHHONI )            ZW_HOMFS(:,:,:) = ( ZHOMFT(:,:,:)   ) *ZINV_TSTEP
+IF ( LHHONI_LIMA )            ZW_HOMFS(:,:,:) = ( ZHOMFT(:,:,:)   ) *ZINV_TSTEP
 !
 ZW_THS(:,:,:) = ZTHT(:,:,:) * ZINV_TSTEP
 !
@@ -1539,16 +1540,16 @@ IF ( KRR .GE. 5 ) PRS(:,:,:,5) = ZW_RSS(:,:,:)
 IF ( KRR .GE. 6 ) PRS(:,:,:,6) = ZW_RGS(:,:,:)
 IF ( KRR .GE. 7 ) PRS(:,:,:,7) = ZW_RHS(:,:,:)
 !
-IF ( LWARM )             PSVS(:,:,:,NSV_LIMA_NC) = ZW_CCS(:,:,:)
-IF ( LWARM .AND. LRAIN ) PSVS(:,:,:,NSV_LIMA_NR) = ZW_CRS(:,:,:)
-IF ( LCOLD )             PSVS(:,:,:,NSV_LIMA_NI) = ZW_CIS(:,:,:)
+IF ( LWARM_LIMA )             PSVS(:,:,:,NSV_LIMA_NC) = ZW_CCS(:,:,:)
+IF ( LWARM_LIMA .AND. LRAIN_LIMA ) PSVS(:,:,:,NSV_LIMA_NR) = ZW_CRS(:,:,:)
+IF ( LCOLD_LIMA )             PSVS(:,:,:,NSV_LIMA_NI) = ZW_CIS(:,:,:)
 !
 IF ( NMOD_CCN .GE. 1 )   PSVS(:,:,:,NSV_LIMA_CCN_FREE:NSV_LIMA_CCN_FREE+NMOD_CCN-1) = ZW_CCNFS(:,:,:,:)
 IF ( NMOD_CCN .GE. 1 )   PSVS(:,:,:,NSV_LIMA_CCN_ACTI:NSV_LIMA_CCN_ACTI+NMOD_CCN-1) = ZW_CCNAS(:,:,:,:)
 IF ( NMOD_IFN .GE. 1 )   PSVS(:,:,:,NSV_LIMA_IFN_FREE:NSV_LIMA_IFN_FREE+NMOD_IFN-1) = ZW_IFNFS(:,:,:,:)
 IF ( NMOD_IFN .GE. 1 )   PSVS(:,:,:,NSV_LIMA_IFN_NUCL:NSV_LIMA_IFN_NUCL+NMOD_IFN-1) = ZW_IFNNS(:,:,:,:)
 IF ( NMOD_IMM .GE. 1 )   PSVS(:,:,:,NSV_LIMA_IMM_NUCL:NSV_LIMA_IMM_NUCL+NMOD_IMM-1) = ZW_IMMNS(:,:,:,:)
-IF ( LCOLD .AND. LHHONI ) PSVS(:,:,:,NSV_LIMA_HOM_HAZE) = ZW_HOMFS(:,:,:)
+IF ( LCOLD_LIMA .AND. LHHONI_LIMA ) PSVS(:,:,:,NSV_LIMA_HOM_HAZE) = ZW_HOMFS(:,:,:)
 !
 PTHS(:,:,:) = ZW_THS(:,:,:)
 !

@@ -218,7 +218,7 @@ SUBROUTINE LIMA_TENDENCIES (PTSTEP, HFMFILE, OCLOSE_OUT, LDCOMPUTE,             
 USE MODD_CST,              ONLY : XP00, XRD, XRV, XMD, XMV, XCPD, XCPV, XCL, XCI, XLVTT, XLSTT, XTT, &
                                   XALPW, XBETAW, XGAMW, XALPI, XBETAI, XGAMI
 USE MODD_PARAM_LIMA,       ONLY : XRTMIN, XCTMIN,                                                    &
-                                  LCOLD, LNUCL, LSNOW, LHAIL, LWARM, LACTI, LRAIN
+                                  LCOLD_LIMA, LNUCL_LIMA, LSNOW_LIMA, LHAIL_LIMA, LWARM_LIMA, LACTI_LIMA, LRAIN_LIMA
 USE MODD_PARAM_LIMA_WARM,  ONLY : XLBC, XLBEXC, XLBR, XLBEXR
 USE MODD_PARAM_LIMA_MIXED, ONLY : XLBG, XLBEXG, XLBH, XLBEXH
 USE MODD_PARAM_LIMA_COLD,  ONLY : XSCFAC, XLBI, XLBEXI, XLBS, XLBEXS
@@ -472,7 +472,7 @@ END WHERE
 !-------------------------------------------------------------------------------
 ! Call microphysical processes   
 !
-IF (LCOLD .AND. LWARM) THEN
+IF (LCOLD_LIMA .AND. LWARM_LIMA) THEN
    CALL LIMA_DROPLETS_HOM_FREEZING (PTSTEP, HFMFILE, OCLOSE_OUT, LDCOMPUTE,    &
                                     ZT, ZLVFACT, ZLSFACT,                      &
                                     PRCT, PCCT, ZLBDC,                         &
@@ -480,7 +480,7 @@ IF (LCOLD .AND. LWARM) THEN
                                     PA_TH, PA_RC, PA_CC, PA_RI, PA_CI          )
 END IF
 !
-IF (LWARM) THEN
+IF (LWARM_LIMA) THEN
    CALL LIMA_DROPLETS_SELF_COLLECTION (HFMFILE, OCLOSE_OUT, LDCOMPUTE, &
                                        PRHODREF,                       &
                                        PCCT, ZLBDC3,                   &
@@ -488,7 +488,7 @@ IF (LWARM) THEN
                                        PA_CC                           )
 END IF
 !
-IF (LWARM .AND. LRAIN) THEN
+IF (LWARM_LIMA .AND. LRAIN_LIMA) THEN
    CALL LIMA_DROPLETS_AUTOCONVERSION (HFMFILE, OCLOSE_OUT, LDCOMPUTE, &
                                       PRHODREF,                       &
                                       PRCT, ZLBDC, ZLBDR,             &
@@ -496,7 +496,7 @@ IF (LWARM .AND. LRAIN) THEN
                                       PA_RC, PA_CC, PA_RR, PA_CR      )
 END IF
 !
-IF (LWARM .AND. LRAIN) THEN
+IF (LWARM_LIMA .AND. LRAIN_LIMA) THEN
    CALL LIMA_DROPLETS_ACCRETION (HFMFILE, OCLOSE_OUT, LDCOMPUTE, &
                                  PRHODREF,                       &
                                  PRCT, PRRT, PCCT, PCRT,         &
@@ -505,7 +505,7 @@ IF (LWARM .AND. LRAIN) THEN
                                  PA_RC, PA_CC, PA_RR             )
 END IF
 !
-IF (LWARM .AND. LRAIN) THEN 
+IF (LWARM_LIMA .AND. LRAIN_LIMA) THEN 
    CALL LIMA_DROPS_SELF_COLLECTION (HFMFILE, OCLOSE_OUT, LDCOMPUTE, &
                                     PRHODREF,                       &
                                     PCRT, ZLBDR, ZLBDR3,            &
@@ -513,7 +513,7 @@ IF (LWARM .AND. LRAIN) THEN
                                     PA_CR                           )
 END IF
 !
-IF (LWARM .AND. LRAIN) THEN
+IF (LWARM_LIMA .AND. LRAIN_LIMA) THEN
    CALL LIMA_RAIN_EVAPORATION (PTSTEP, HFMFILE, OCLOSE_OUT, LDCOMPUTE,     &
                                PRHODREF, ZT, ZLV, ZLVFACT, ZEVSAT, ZRVSAT, &
                                PRVT, PRCT, PRRT, ZLBDR,                    &
@@ -522,7 +522,7 @@ IF (LWARM .AND. LRAIN) THEN
                                PEVAP3D                                     )
 END IF
 !
-IF (LCOLD .AND. LSNOW) THEN
+IF (LCOLD_LIMA .AND. LSNOW_LIMA) THEN
    !
    ! Includes vapour deposition on snow, ice -> snow and snow -> ice exchanges
    !
@@ -535,7 +535,7 @@ IF (LCOLD .AND. LSNOW) THEN
                                   PA_TH, PA_RV, PA_RI, PA_CI, PA_RS         )
 END IF
 !
-IF (LCOLD .AND. LSNOW) THEN
+IF (LCOLD_LIMA .AND. LSNOW_LIMA) THEN
    CALL LIMA_ICE_AGGREGATION_SNOW (HFMFILE, OCLOSE_OUT, LDCOMPUTE, &
                                    ZT,                             &
                                    PRIT, PRST, PCIT, ZLBDI, ZLBDS, &
@@ -543,14 +543,14 @@ IF (LCOLD .AND. LSNOW) THEN
                                    PA_RI, PA_CI, PA_RS             )
 END IF
 !
-IF (LWARM .AND. LCOLD) THEN
+IF (LWARM_LIMA .AND. LCOLD_LIMA) THEN
    CALL LIMA_GRAUPEL_DEPOSITION (HFMFILE, OCLOSE_OUT, LDCOMPUTE,       &
                                  PRGT, ZSSI, ZLBDG, ZAI, ZCJ, ZLSFACT, &
                                  P_TH_DEPG, P_RG_DEPG,                 &
                                  PA_TH, PA_RV, PA_RG                   )
 END IF
 !
-IF (LWARM .AND. LCOLD) THEN
+IF (LWARM_LIMA .AND. LCOLD_LIMA) THEN
    CALL LIMA_BERGERON (HFMFILE, OCLOSE_OUT, LDCOMPUTE,    &
                        PRCT, PRIT, PCIT, ZLBDI,           &
                        ZSSIW, ZAI, ZCJ, ZLVFACT, ZLSFACT, &
@@ -558,7 +558,7 @@ IF (LWARM .AND. LCOLD) THEN
                        PA_TH, PA_RC, PA_RI                )
 END IF
 !
-IF (LWARM .AND. LCOLD .AND. LSNOW) THEN
+IF (LWARM_LIMA .AND. LCOLD_LIMA .AND. LSNOW_LIMA) THEN
      !
      ! Graupel production as tendency (or should be tendency + instant to stick to the previous version ?)
      ! Includes the Hallett Mossop process for riming of droplets by snow (HMS)
@@ -571,7 +571,7 @@ IF (LWARM .AND. LCOLD .AND. LSNOW) THEN
                                    PA_TH, PA_RC, PA_CC, PA_RI, PA_CI, PA_RS, PA_RG          )
 END IF
 !
-IF (LWARM .AND. LRAIN .AND. LCOLD .AND. LSNOW) THEN
+IF (LWARM_LIMA .AND. LRAIN_LIMA .AND. LCOLD_LIMA .AND. LSNOW_LIMA) THEN
    CALL LIMA_RAIN_ACCR_SNOW (PTSTEP, HFMFILE, OCLOSE_OUT, LDCOMPUTE,                  &
                              PRHODREF, ZT,                                            &
                              PRRT, PCRT, PRST, ZLBDR, ZLBDS, ZLVFACT, ZLSFACT,        &
@@ -579,7 +579,7 @@ IF (LWARM .AND. LRAIN .AND. LCOLD .AND. LSNOW) THEN
                              PA_TH, PA_RR, PA_CR, PA_RS, PA_RG                        )
 END IF
 !
-IF (LWARM .AND. LCOLD .AND. LSNOW) THEN
+IF (LWARM_LIMA .AND. LCOLD_LIMA .AND. LSNOW_LIMA) THEN
    !
    ! Conversion melting of snow should account for collected droplets and drops where T>0C, but does not !
    ! Some thermodynamical computations inside, to externalize ?
@@ -591,7 +591,7 @@ IF (LWARM .AND. LCOLD .AND. LSNOW) THEN
                                       PA_RS, PA_RG                         )
 END IF
 !
-IF (LWARM .AND. LRAIN .AND. LCOLD ) THEN
+IF (LWARM_LIMA .AND. LRAIN_LIMA .AND. LCOLD_LIMA ) THEN
    CALL LIMA_RAIN_FREEZING (HFMFILE, OCLOSE_OUT, LDCOMPUTE,                        &
                             PRHODREF, ZT, ZLVFACT, ZLSFACT,                        &
                             PRRT, PCRT, PRIT, PCIT, ZLBDR,                         &
@@ -599,7 +599,7 @@ IF (LWARM .AND. LRAIN .AND. LCOLD ) THEN
                             PA_TH, PA_RR, PA_CR, PA_RI, PA_CI, PA_RG               )
 END IF
 !
-IF (LWARM .AND. LCOLD) THEN
+IF (LWARM_LIMA .AND. LCOLD_LIMA) THEN
      !
      ! Melting of graupel should account for collected droplets and drops where T>0C, but does not !
      ! Collection and water shedding should also happen where T>0C, but do not !
@@ -623,7 +623,7 @@ IF (LWARM .AND. LCOLD) THEN
                       PA_RI, PA_CI, PA_RS, PA_RG, PA_RH                      )
 END IF
 !
-IF (LWARM .AND. LCOLD .AND. LHAIL) THEN
+IF (LWARM_LIMA .AND. LCOLD_LIMA .AND. LHAIL_LIMA) THEN
 !     CALL LIMA_HAIL_GROWTH
 
 !     CALL LIMA_HAIL_CONVERSION

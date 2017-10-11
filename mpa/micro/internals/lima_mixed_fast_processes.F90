@@ -252,7 +252,7 @@ REAL :: ZTHRH, ZTHRC
 !                         FAST RS PROCESSES
 !                         #################
 !
-IF (LSNOW) THEN
+IF (LSNOW_LIMA) THEN
 !
 !
 !*       1.1  Cloud droplet riming of the aggregates  
@@ -583,7 +583,7 @@ IF (NBUMOD==KMI .AND. LBU_ENABLE) THEN
                                                                11,'CMEL_BU_RRG',YDDDH, YDLDDH, YDMDDH)
 END IF
 !
-END IF ! LSNOW
+END IF ! LSNOW_LIMA
 !
 !------------------------------------------------------------------------------
 !
@@ -815,7 +815,7 @@ END WHERE
 !
 ZZW(:) = 0.0
 NHAIL = 0.
-IF (LHAIL) NHAIL = 1. 
+IF (LHAIL_LIMA) NHAIL = 1. 
 WHERE( ZRGT(:)>XRTMIN(6) .AND. ZZT(:)<XTT                               &
                          .AND. ZRDRYG(:)>=ZRWETG(:) .AND. ZRWETG(:)>0.0 ) 
 !   
@@ -1032,7 +1032,7 @@ END IF
 !                         #################
 !
 !
-IF (LHAIL) THEN
+IF (LHAIL_LIMA) THEN
 !
 GHAIL(:) = ZRHT(:)>XRTMIN(7)
 IHAIL = COUNT(GHAIL(:))

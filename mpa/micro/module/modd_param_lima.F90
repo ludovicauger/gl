@@ -34,25 +34,20 @@ USE MODD_PARAMETERS, ONLY : JPLIMACCNMAX, JPLIMAIFNMAX
 IMPLICIT NONE
 !
 LOGICAL, SAVE :: LLIMA_DIAG             ! Compute diagnostics for concentration /m3
-!
 LOGICAL, SAVE :: LPTSPLIT               ! time-splitting technique by S. Riette
-LOGICAL, SAVE :: LFEEDBACKT             !
-INTEGER, SAVE :: NMAXITER               !
-REAL,    SAVE :: XMRSTEP                !
-REAL,    SAVE :: XTSTEP_TS              !
 !
 !*       1.   COLD SCHEME
 !             -----------
 !
 ! 1.1 Cold scheme configuration
 !
-LOGICAL, SAVE :: LCOLD                  ! TRUE to enable the cold scheme
-LOGICAL, SAVE :: LNUCL                  ! TRUE to enable ice nucleation
-LOGICAL, SAVE :: LSEDI                  ! TRUE to enable pristine ice sedimentation
-LOGICAL, SAVE :: LHHONI                 ! TRUE to enable freezing of haze particules
-LOGICAL, SAVE :: LSNOW                  ! TRUE to enable snow and graupel
-LOGICAL, SAVE :: LHAIL                  ! TRUE to enable hail
-LOGICAL, SAVE :: LMEYERS                ! TRUE to use Meyers nucleation
+LOGICAL, SAVE :: LCOLD_LIMA                  ! TRUE to enable the cold scheme
+LOGICAL, SAVE :: LNUCL_LIMA                  ! TRUE to enable ice nucleation
+LOGICAL, SAVE :: LSEDI_LIMA                  ! TRUE to enable pristine ice sedimentation
+LOGICAL, SAVE :: LHHONI_LIMA                 ! TRUE to enable freezing of haze particules
+LOGICAL, SAVE :: LSNOW_LIMA                  ! TRUE to enable snow and graupel
+LOGICAL, SAVE :: LHAIL_LIMA                  ! TRUE to enable hail
+LOGICAL, SAVE :: LMEYERS_LIMA                ! TRUE to use Meyers nucleation
 !
 ! 1.2 IFN initialisation
 !
@@ -116,14 +111,11 @@ REAL,SAVE :: XFACTNUC_DEP,XFACTNUC_CON  ! Amplification factor for IN conc.
 !
 ! 2.1 Warm scheme configuration
 !
-LOGICAL, SAVE :: LWARM         ! TRUE to enable the warm scheme
-LOGICAL, SAVE :: LACTI         ! TRUE to enable CCN activation
-LOGICAL, SAVE :: LRAIN         ! TRUE to enable the formation of rain
-LOGICAL, SAVE :: LSEDC         ! TRUE to enable the droplet sedimentation
-LOGICAL, SAVE :: LACTIT        ! TRUE to enable the usage of dT/dt in CCN activation
-LOGICAL, SAVE :: LBOUND        ! TRUE to enable the continuously replenishing
-                               ! aerosol concentrations through the open
-                               ! lateral boundaries -> boundaries.f90
+LOGICAL, SAVE :: LWARM_LIMA         ! TRUE to enable the warm scheme
+LOGICAL, SAVE :: LACTI_LIMA         ! TRUE to enable CCN activation
+LOGICAL, SAVE :: LRAIN_LIMA         ! TRUE to enable the formation of rain
+LOGICAL, SAVE :: LSEDC_LIMA         ! TRUE to enable the droplet sedimentation
+LOGICAL, SAVE :: LACTIT_LIMA        ! TRUE to enable the usage of dT/dt in CCN activation
 !
 ! 2.2 CCN initialisation
 !

@@ -96,7 +96,7 @@ END DO SPLITR
 !
 ! KSPLITG
 ZVTRMAX = 30.                          
-IF( LHAIL ) THEN
+IF( LHAIL_LIMA ) THEN
    ZVTRMAX = 60. ! Hail case 
 END IF
 !
