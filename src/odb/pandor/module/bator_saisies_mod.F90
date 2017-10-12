@@ -7,7 +7,7 @@ USE YOMCOCTP, ONLY : NSYNOP,  NAIREP,  NSATOB,  NDRIBU,   NTEMP,  NPILOT,  NSATE
                    & NSRSCD,  NATSCD,  NSHSCD,  NABSCD,  NSHRED,  NATSHS,  NSYRCD, &
                    & NBLSCD,  NBSSCD, &
                    & NAIRCD,  NAMDAR,  NACARS, NWAMDAR,  NMDEHS,NACARSMR, &
-                   & NDRBCD,  NBATHY,  NTESAC, &
+                   & NDRBCD,  NBATHY,  NTESAC, NBUOYM,   NBUOYD, &
                    & NLDTCD,  NSHTCD,  NMBTMP,  NTDROP,  NLBTEM,  NSBTEM, &
                    & NLDPCD,  NSHPCD,  NMBPLT, NBLDPCD, NBSHPCD,  NWPPCD, NEWPPCD,  &
                    & NSTBCD,  NSTB86,  NSTB87, &
@@ -210,6 +210,10 @@ SUBROUTINE bator_saisieddr(KTNBDATA)
         KTNBDATA(ipool,NDRIBU,3) = KTNBDATA(ipool,NDRIBU,3) + 1
       ELSEIF (icodmes == NTESAC) THEN
         KTNBDATA(ipool,NDRIBU,4) = KTNBDATA(ipool,NDRIBU,4) + 1
+      ELSEIF (icodmes == NBUOYM) THEN
+        KTNBDATA(ipool,NDRIBU,5) = KTNBDATA(ipool,NDRIBU,5) + 1
+      ELSEIF (icodmes == NBUOYD) THEN
+        KTNBDATA(ipool,NDRIBU,6) = KTNBDATA(ipool,NDRIBU,6) + 1
       ENDIF
 
 ! - 1.5 - traitement des NTEMP

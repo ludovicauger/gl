@@ -1392,6 +1392,26 @@ if ((obstype ==  1) .and. (codetype == 110)) then
   groupid   =    17
   reportype = 16012
 endif
+if ((obstype ==  1) .and. (codetype == 170)) then
+  groupid   =    17
+  reportype = 16076
+endif
+if ((obstype ==  1) .and. (codetype == 172)) then
+  groupid   =    17
+  reportype = 16076
+endif
+if ((obstype ==  1) .and. (codetype == 176)) then
+  groupid   =    17
+  reportype = 16076
+endif
+if ((obstype ==  1) .and. (codetype == 178)) then
+  groupid   =    17
+  reportype = 16076
+endif
+if ((obstype ==  1) .and. (codetype == 182)) then
+  groupid   =    17
+  reportype = 16074
+endif
 
 if ((obstype ==  2) .and. (codetype == 141)) then
   groupid   =    17
@@ -1405,6 +1425,22 @@ if ((obstype ==  2) .and. (codetype == 145)) then
   groupid   =    17
   reportype = 16030
 endif
+if ((obstype ==  2) .and. (codetype == 146)) then
+  groupid   =    17
+  reportype = 16082
+endif
+if ((obstype ==  2) .and. (codetype == 147)) then
+  groupid   =    17
+  reportype = 16082
+endif
+if ((obstype ==  2) .and. (codetype == 148)) then
+  groupid   =    17
+  reportype = 16066
+endif
+if ((obstype ==  2) .and. (codetype == 149)) then
+  groupid   =    17
+  reportype = 16067
+endif
 
 if ((obstype ==  4) .and. (codetype ==  63)) then
   groupid   =    17
@@ -1417,6 +1453,14 @@ endif
 if ((obstype ==  4) .and. (codetype == 165)) then
   groupid   =    17
   reportype = 16005
+endif
+if ((obstype ==  4) .and. (codetype == 188)) then
+  groupid   =    17
+  reportype = 16083
+endif
+if ((obstype ==  4) .and. (codetype == 189)) then
+  groupid   =    17
+  reportype = 16084
 endif
 
 if ((obstype ==  5) .and. (codetype ==  36)) then
@@ -1455,6 +1499,14 @@ endif
 if ((obstype ==  6) .and. (codetype ==  34)) then
   groupid   =    17
   reportype = 16016
+endif
+if ((obstype ==  6) .and. (codetype ==  112)) then
+  groupid   =    17
+  reportype = 16068
+endif
+if ((obstype ==  6) .and. (codetype ==  113)) then
+  groupid   =    17
+  reportype = 16069
 endif
 if ((obstype ==  6) .and. (codetype == 134)) then
   groupid   =    17

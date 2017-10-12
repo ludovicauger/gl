@@ -9884,10 +9884,10 @@ SUBROUTINE Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,
     CASE (513511)
       Message%Head%FcqInfo = 53
       ZLimit = 10000._jprb
-    CASE (603211,603311,613211)
+    CASE (603211,603311,613211,611211,611311)
       Message%Head%FcqInfo = 50
       ZLimit = 10000._jprb
-    CASE (603212,603312,613212)
+    CASE (603212,603312,613212,611212,611312)
       Message%Head%FcqInfo = 51
       ZLimit = -16179.7_jprb
     END SELECT
@@ -10922,7 +10922,7 @@ SUBROUTINE DriftBuoy(kobs,kw,kel,kfic,tconfig,iterr)
     
     zent(kobs,NCIOTP) = 4
     zent(kobs,NCIRFL) = 11111
-    zent(kobs,NCIOCH) = 165
+    zent(kobs,NCIOCH) = 189
     WRITE(clsid(kobs),'(1x,i7.7)') statid ! identifiant bouee
     zent(kobs,NCIDAT) = t_date(1)*10000+t_date(2)*100+t_date(3)
     zent(kobs,NCIETM) = t_date(4)*10000+t_date(5)*100+t_date(6)
@@ -10977,24 +10977,22 @@ SUBROUTINE DriftBuoy(kobs,kw,kel,kfic,tconfig,iterr)
         zwagon(kw,4) = T2m
         zwagon(kw,5) = 2048
       ENDIF
+      jump1 = jump1 + 2
     ENDIF
 
 ! --- recuperation et controle de DD et FF
-    IF (NINT(values(j*kel+tconfig%iindice(012101)+jump1+1)) == 1) THEN  ! position par rapport a T2m
+    IF (NINT(values(j*kel+tconfig%iindice(010051)+jump1+2)) == 1) THEN  ! position par rapport a Pmer
       dd = rabso
       ff = rabso
-      IF (values(j*kel+tconfig%iindice(011001)+jump1) /= rabsi) THEN
+      IF (values(j*kel+tconfig%iindice(011001)+jump1) /= rabsi .AND. values(j*kel+tconfig%iindice(011002)+jump1) /= rabsi) THEN
         dd = values(j*kel+tconfig%iindice(011001)+jump1)
+        ff = values(j*kel+tconfig%iindice(011002)+jump1)
         kw = kw + 1
         zwagon(kw,1) = 41
         zwagon(kw,2) = Pres
-        zwagon(kw,3) = rabso
+        zwagon(kw,3) = ff
         zwagon(kw,4) = dd
         zwagon(kw,5) = 2048
-      ENDIF
-      IF (values(j*kel+tconfig%iindice(011002)+jump1) /= rabsi) THEN
-        ff = values(j*kel+tconfig%iindice(011002)+jump1)
-        zwagon(kw,3) = ff
       ENDIF
     ENDIF
 
@@ -11079,7 +11077,7 @@ SUBROUTINE Moored(kobs,kw,kel,kfic,tconfig,iterr)
     
     zent(kobs,NCIOTP) = 4
     zent(kobs,NCIRFL) = 11111
-    zent(kobs,NCIOCH) = 165
+    zent(kobs,NCIOCH) = 188
     WRITE(clsid(kobs),'(1x,i7.7)') statid ! identifiant bouee
     zent(kobs,NCIDAT) = t_date(1)*10000+t_date(2)*100+t_date(3)
     zent(kobs,NCIETM) = t_date(4)*10000+t_date(5)*100+t_date(6)
@@ -11157,18 +11155,15 @@ SUBROUTINE Moored(kobs,kw,kel,kfic,tconfig,iterr)
 ! --- recuperation et controle de DD et FF
     dd = rabso
     ff = rabso
-    IF (values(j*kel+tconfig%iindice(011001)) /= rabsi) THEN
+    IF (values(j*kel+tconfig%iindice(011001)) /= rabsi .AND. values(j*kel+tconfig%iindice(011002)) /= rabsi) THEN
       dd = values(j*kel+tconfig%iindice(011001))
+      ff = values(j*kel+tconfig%iindice(011002))
       kw = kw + 1
       zwagon(kw,1) = 41
       zwagon(kw,2) = Pres
-      zwagon(kw,3) = rabso
+      zwagon(kw,3) = ff
       zwagon(kw,4) = dd
       zwagon(kw,5) = 2048
-    ENDIF
-    IF (values(j*kel+tconfig%iindice(011002)) /= rabsi) THEN
-      ff = values(j*kel+tconfig%iindice(011002))
-      zwagon(kw,3) = ff
     ENDIF
 
     ZENT(kobs,NCINLV) = kw - iw0

@@ -244,6 +244,8 @@ SUBROUTINE bator_imprdata (ktnbtot)
     WRITE(BATOUT,102) 'dribu/buoy          ',ktnbtot(NDRIBU,2)
     WRITE(BATOUT,102) 'bathy               ',ktnbtot(NDRIBU,3)
     WRITE(BATOUT,102) 'tesac               ',ktnbtot(NDRIBU,4)
+    WRITE(BATOUT,102) 'bufr moored buoy    ',ktnbtot(NDRIBU,5)
+    WRITE(BATOUT,102) 'bufr drifter buoy   ',ktnbtot(NDRIBU,6)
     WRITE(BATOUT,102) 'autres              ',ktnbtot(NDRIBU,1)-SUM(ktnbtot(NDRIBU,2:12))
   ENDIF
 ! impression temp
