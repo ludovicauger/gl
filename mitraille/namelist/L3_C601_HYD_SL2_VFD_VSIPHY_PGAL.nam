@@ -106,7 +106,7 @@
  /
  &NAMCVER
    LVERTFE=.FALSE.,
-   NVSCH=0,
+   NVFE_TYPE=0,
  /
  &NAMCVMNH
  /
@@ -245,6 +245,8 @@
    NWEIGL=1,
    XKAPA=1000.,
    L_USE_CONGRAD=.TRUE.,
+ /
+ &NAMLIMA
  /
  &NAMLSFORC
  /

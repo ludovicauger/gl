@@ -129,10 +129,10 @@
    SIPR=100000.,
    SITR=350.,
    RDAMPDIV=2.,
-   LDRY_ECMWF=.TRUE.,
  /
  &NAMDYNA
    LAPRXPK=.FALSE.,
+   LDRY_ECMWF=.TRUE.,
  /
  &NAMDYNCORE
  /
@@ -217,8 +217,6 @@
  &NAMIO_SERV
  /
  &NAMJBCODES
- /
- &NAMJFH
  /
  &NAMJG
  /

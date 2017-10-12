@@ -1,5 +1,5 @@
  Version MITRAILLETTE: February 2017 (v022017)
- Namelists valid for CY44.
+ Namelists valid for CY45.
  Operational suite basis: cy41t1_op1
  Compliant with V8.0 of SURFEX
  Enters GIT library CY45
@@ -87,5 +87,10 @@
    diff $i old_$i
    sleep 1
  done
+
+ ======================================================================================
+
+ Modifications since v072016:
+ - Deep rewritting and simplifications.
 
  ======================================================================================
