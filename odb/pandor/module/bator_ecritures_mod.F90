@@ -569,12 +569,26 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
       iotp = INT(ZENT(jobs,NCIOTP))
       IF (iotp /= NRADAR) CYCLE boucle_obs_radar
       josat = josat + 1
-      READ(CLSID(jobs),'(i8)') ident
+!      READ(CLSID(jobs),'(i8)') ident
       DO jb=1,JPXRADS
-        IF (TREF_RADAR(jb)%ident == ident) THEN
-          ROBHDR(josat,MLNK_SAT2RADAR_STATION(1)) = jb-1
-          CYCLE
-        ENDIF
+!FGFG
+        if (Tref_radar(jb)%ident == nabso) then
+          if (Tref_radar(jb)%type == CLSID(jobs)) then
+            ROBHDR(josat,MLNK_SAT2RADAR_STATION(1)) = jb-1
+            CYCLE
+          endif
+        else
+          READ(CLSID(jobs),'(i8)') ident
+          if (Tref_radar(jb)%ident == ident) then
+            ROBHDR(josat,MLNK_SAT2RADAR_STATION(1)) = jb-1
+            CYCLE
+          ENDIF
+        endif
+!FGFG
+!        IF (TREF_RADAR(jb)%ident == ident) THEN
+!          ROBHDR(josat,MLNK_SAT2RADAR_STATION(1)) = jb-1
+!          CYCLE
+!        ENDIF
       ENDDO
       ROBHDR(josat,MLNK_SAT2RADAR_STATION(2))     = 1
       ROBHDR(josat,MLNK_RADAR2RADAR_BODY(1))      = inlv
@@ -1151,6 +1165,12 @@ SUBROUTINE bator_ecrbody(kpool)
 ! - 4.12b - Pmer (land synop & radomeh) only used in fcqodb
 !---------------------------------------------------------
       ELSEIF (iovnm == VARNO%PMSL) THEN ! Pmer
+        ROBODY(iwagon,MDBVAR) = ZWAGON(iw0+jw,NCIVAR)
+        ROBODY(iwagon,MDBPRL) = ZWAGON(iw0+jw,NCIPRL)
+
+! - 4.12c - Hmr (humidity mixing ratio) only used for amdaromm
+!-------------------------------------------------------------
+      ELSEIF (iovnm == VARNO%humidity_mixing_ratio) THEN ! Hmr
         ROBODY(iwagon,MDBVAR) = ZWAGON(iw0+jw,NCIVAR)
         ROBODY(iwagon,MDBPRL) = ZWAGON(iw0+jw,NCIPRL)
 
