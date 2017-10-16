@@ -11,7 +11,7 @@ SUBROUTINE column_integral(par_ind,nreadkey,readkey,geo,allfld)
  USE glkind, ONLY: jpim,jprb
  USE typez,            ONLY : geometry,gribkey
  USE griblist,         ONLY : glist,soft_check_key,maxkey
- USE konstants, ONLY : gravit,ps
+ USE konstants, ONLY : gravit,ps,lprep_helpers
 
  IMPLICIT NONE
 
@@ -39,6 +39,8 @@ SUBROUTINE column_integral(par_ind,nreadkey,readkey,geo,allfld)
 
  !
  write(*,*)'in to column_integral, ppp= ',readkey(par_ind)%ppp
+
+ IF (lprep_helpers) CALL prep_pressure(nreadkey,allfld)
 
  key%ttt = 109
  key%tri = 000
