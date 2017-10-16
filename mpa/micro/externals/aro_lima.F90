@@ -1,15 +1,12 @@
 !     ######spl
       SUBROUTINE  ARO_LIMA(KKA,KKU,KKL,KLON,KLEV,  KRR, KSV, KTCOUNT, KSPLITR, KSPLITG, &
-                                  OSUBG_COND, CSUBG_AUCV_RC,OSEDIC, CSEDIM, &
                                   PTSTEP, PDZZ, PRHODJ, PRHODREF, PEXNREF,&
-                                  PPABSM, PW_NU, PTHT, PRT, PSVT, PSIGS,PCLDFR, &
+                                  PPABSM, PW_NU, PTHT, PRT, PSVT, &
                                   PTHS, PRS, PSVS, PEVAP,  &
-                                  PCIT, OWARM, PSEA, PTOWN,   &
-                                  OCND2, &
                                   PINPRR,PACPRR,PINPRS,PACPRS,                 &
                                   PINPRG,PACPRG,PINPRH,PFPR,     &
-                                  CSUBG_RC_RR_ACCR, CSUBG_RR_EVAP, CSUBG_RPR_PDF, &
-                            YDDDH, YDLDDH, YDMDDH    )
+                                  YDDDH, YDLDDH, YDMDDH    )
+
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################################
@@ -19,75 +16,34 @@
 !!    PURPOSE
 !!    -------
 !!      The purpose of this routine is to compute the  microphysical sources
-!!    related to the resolved clouds and precipitation
+!!    related to the resolved clouds and precipitation in LIMA
 !!
-!!
-!!**  METHOD
-!!    ------
-!!      The main actions of this routine is to call the routines computing the
-!!    microphysical sources. Before that:
-!!        - it computes the real absolute pressure,
-!!        - negative values of the current guess of all mixing ratio are removed.
-!!          This is done by a global filling algorithm based on a multiplicative
-!!          method (Rood, 1987), in order to conserved the total mass in the
-!!          simulation domain.
-!!        - Sources are transformed in physical tendencies, by removing the
-!!          multiplicative term Rhod*J.
-!!        - External points values are filled owing to the use of cyclic
-!!          l.b.c., in order to performe computations on the full domain.
-!!      After calling to microphysical routines, the physical tendencies are
-!!    switched back to prognostic variables.
-!!
-!!
-!!    EXTERNAL
-!!    --------
-!!      Subroutine FMLOOK: to recover the logical unit number linked to a FMfile
-!!      Subroutine SLOW_TERMS: Computes the explicit microphysical sources
-!!      Subroutine FAST_TERMS: Performs the saturation adjustment for l
-!!      Subroutine RAIN_ICE  : Computes the explicit microphysical sources for i
-!!      Subroutine ICE_ADJUST: Performs the saturation adjustment for i+l
-!!      MIN_ll,SUM3D_ll : distributed functions equivalent to MIN and SUM
-!!
-!!
-!!    IMPLICIT ARGUMENTS
-!!    ------------------
-!!      Module MODD_PARAMETERS : contains declarations of parameter variables
-!!         JPHEXT       : Horizontal external points number
-!!      Module MODD_CST
-!!          XP00               ! Reference pressure
-!!          XRD                ! Gaz  constant for dry air
-!!          XCPD               ! Cpd (dry air)
 !!
 !!    REFERENCE
 !!    ---------
 !!
-!!      Documentation AROME
+!!    Vie et al., 2015 GMD
 !!
 !!    AUTHOR
 !!    ------
-!!    S.Malardel and Y.Seity
+!!    B. Vie 
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!      Original    10/03/03
-!!      15/05/05 T. Kovacic, budgets for negative correction
-!!      29/09/08 Y. Seity, add PEVAP for chemistry
-!!      2012-02 Y. Seity,  add possibility to run with reversed vertical levels
-!!      2013-11, D. Degrauwe: Export upper-air precipitation fluxes PFPR.
-!!      2013-11 S. Riette, subgrid precipitation
+!!      Original    17/09/13
 !!
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
 !              ------------
 !
-USE YOMLUN   , ONLY : NULOUT
 !
 USE MODD_CONF
 USE MODD_CST
 USE MODD_PARAMETERS
 USE MODD_RAIN_ICE_DESCR
 !
+USE MODD_PARAM_ICE
 USE MODD_PARAM_LIMA
 USE MODD_NSV
 !
@@ -123,12 +79,6 @@ INTEGER,                  INTENT(IN)   :: KSPLITR  ! Number of small time step
                                        ! integrations for  rain sedimendation
 INTEGER,                  INTENT(IN)   :: KSPLITG  ! Number of small time step
                                        ! integrations for  graupel/hail sedimendation
-LOGICAL,                  INTENT(IN)   :: OSUBG_COND ! Switch for Subgrid Cond.
-CHARACTER (LEN=4),        INTENT(IN)   :: CSUBG_AUCV_RC
-                                        ! type of subgrid rc->rr autoconvertion scheme
-LOGICAL,                  INTENT(IN)   :: OSEDIC ! Switch for cloud sedim.
-CHARACTER (LEN=4),        INTENT(IN)   :: CSEDIM  ! Sedimentation scheme
-                                                  ! (STAT or EULE)
 REAL,                     INTENT(IN)   :: PTSTEP   ! Time step
 !
 !
@@ -143,8 +93,6 @@ REAL, DIMENSION(KLON,1,KLEV),   INTENT(IN)   :: PW_NU   ! w for CCN activation
 REAL, DIMENSION(KLON,1,KLEV),   INTENT(IN)   :: PTHT    ! Theta at time t
 REAL, DIMENSION(KLON,1,KLEV,KRR), INTENT(INOUT):: PRT   ! Moist variables at time t
 REAL, DIMENSION(KLON,1,KLEV,KSV), INTENT(INOUT):: PSVT   ! LIMA variables at time t
-REAL, DIMENSION(KLON,1,KLEV),   INTENT(IN)   :: PSIGS   ! Sigma_s at time t
-REAL, DIMENSION(KLON,1,KLEV),   INTENT(IN)   :: PCLDFR  ! Cloud fraction
 !
 !
 REAL, DIMENSION(KLON,1,KLEV),   INTENT(INOUT) :: PTHS    ! Theta source
@@ -154,14 +102,6 @@ REAL, DIMENSION(KLON,1,KLEV), INTENT(INOUT) :: PEVAP ! Rain evap profile
 !
 !
 
-REAL, DIMENSION(KLON,1,KLEV), INTENT(INOUT)   :: PCIT  ! Pristine ice number
-                                                 ! concentration at time t
-LOGICAL,                  INTENT(IN)    :: OWARM ! Control of the rain formation
-                                                 !  by slow warm microphysical
-                                                 !         processes
-LOGICAL,                  INTENT(IN)    :: OCND2 ! Logical switch to separate liquid and ice
-REAL, DIMENSION(KLON,1), INTENT(IN)        :: PSEA  ! Land sea mask
-REAL, DIMENSION(KLON,1), INTENT(IN)        :: PTOWN  ! Town mask
 REAL, DIMENSION(KLON,1), INTENT(INOUT)     :: PINPRR! Rain instant precip
 REAL, DIMENSION(KLON,1), INTENT(INOUT)     :: PACPRR! Rain accumulated precip
 REAL, DIMENSION(KLON,1), INTENT(INOUT)     :: PINPRS! Snow instant precip
@@ -170,9 +110,6 @@ REAL, DIMENSION(KLON,1), INTENT(INOUT)     :: PINPRG! Graupel instant precip
 REAL, DIMENSION(KLON,1), INTENT(INOUT)     :: PINPRH! Hail instant precip
 REAL, DIMENSION(KLON,1), INTENT(INOUT)     :: PACPRG! Graupel accumulated precip
 REAL, DIMENSION(KLON,1,KLEV,KRR), INTENT(INOUT) :: PFPR ! upper-air precip
-CHARACTER*80, INTENT(IN) :: CSUBG_RC_RR_ACCR
-CHARACTER*80, INTENT(IN) :: CSUBG_RR_EVAP
-CHARACTER*80, INTENT(IN) :: CSUBG_RPR_PDF
 !
 TYPE(TYP_DDH), INTENT(INOUT) :: YDDDH
 TYPE(TLDDH), INTENT(IN) :: YDLDDH
@@ -261,7 +198,7 @@ END DO
 !*       3.2    Correct negative values
 !
 ! Correction where rc<0
-     IF (LWARM) THEN
+     IF (LWARM_LIMA) THEN
         WHERE (PRS(:,:,:,2) < 1.E-15 .OR. PSVS(:,:,:,NSV_LIMA_NC) < 1.E-15)
            PRS(:,:,:,1) = PRS(:,:,:,1) + PRS(:,:,:,2)
            PTHS(:,:,:) = PTHS(:,:,:) - PRS(:,:,:,2) * ZLV(:,:,:) /  &
@@ -271,7 +208,7 @@ END DO
         END WHERE
      END IF
 ! Correction where rr<0
-     IF (LWARM .AND. LRAIN) THEN
+     IF (LWARM_LIMA .AND. LRAIN_LIMA) THEN
         WHERE (PRS(:,:,:,3) < 1.E-15 .OR. PSVS(:,:,:,NSV_LIMA_NR) < 1.E-15)
            PRS(:,:,:,1) = PRS(:,:,:,1) + PRS(:,:,:,3)
            PTHS(:,:,:) = PTHS(:,:,:) - PRS(:,:,:,3) * ZLV(:,:,:) /  &
@@ -281,7 +218,7 @@ END DO
         END WHERE
      END IF
 ! Correction of IFN concentrations where ri<0 or Ni<0
-!     IF (LCOLD) THEN
+!     IF (LCOLD_LIMA) THEN
 !        DO JMOD = 1, NMOD_IFN 
 !           WHERE (PRS(:,:,:,4) < 0. .OR. PSVS(:,:,:,NSV_LIMA_NI) < 0.) ! ri or Ni < 0.
 !              PSVS(:,:,:,NSV_LIMA_IFN_FREE+JMOD-1) =               &
@@ -292,7 +229,7 @@ END DO
 !        ENDDO
 !     END IF
 ! Correction where ri<0
-     IF (LCOLD) THEN
+     IF (LCOLD_LIMA) THEN
         WHERE (PRS(:,:,:,4) < 1.E-15 .OR. PSVS(:,:,:,NSV_LIMA_NI) < 1.E-15)
            PRS(:,:,:,1) = PRS(:,:,:,1) + PRS(:,:,:,4)
            PTHS(:,:,:) = PTHS(:,:,:) - PRS(:,:,:,4) * ZLS(:,:,:) /  &
@@ -355,7 +292,7 @@ IF (LPTSPLIT) THEN
               PINPRC=ZINPRC, PINPRR=PINPRR, PINPRI=ZINPRI, PINPRS=PINPRS, PINPRG=PINPRG, PINPRH=PINPRH, &
               PEVAP3D=PEVAP, KSPLITR=KSPLITR, KSPLITG=KSPLITG, YDDDH=YDDDH, YDLDDH=YDLDDH, YDMDDH=YDMDDH                                   )
 ELSE
-   IF (LWARM) CALL LIMA_WARM(OACTIT=LACTIT, OSEDC=LSEDC, ORAIN=LRAIN, KSPLITR=KSPLITR, PTSTEP=2*PTSTEP, KMI=KMI, &
+   IF (LWARM_LIMA) CALL LIMA_WARM(OACTIT=LACTIT_LIMA, OSEDC=LSEDC_LIMA, ORAIN=LRAIN_LIMA, KSPLITR=KSPLITR, PTSTEP=2*PTSTEP, KMI=KMI, &
                              HFMFILE='DUMMY', HLUOUT='DUMMY', OCLOSE_OUT=.FALSE., KRR=KRR, PZZ=PDZZ, PRHODJ=PRHODJ,     &
                              PRHODREF=PRHODREF, PEXNREF=PEXNREF, PW_NU=PW_NU, PPABSM=PPABSM, PPABST=PPABSM,         &
                              PTHM=PTHT, PRCM=PRT(:,:,:,2),                  &
@@ -363,7 +300,7 @@ ELSE
                              PTHS=PTHS, PRS=PRS, PSVS=PSVS,                                   &
                              PINPRC=ZINPRC,PINPRR=PINPRR, PINPRR3D=ZDUM3DR, PEVAP3D=PEVAP,YDDDH=YDDDH, YDLDDH=YDLDDH, YDMDDH=YDMDDH         )
    !
-   IF (LCOLD) CALL LIMA_COLD(OSEDI=LSEDI, OHHONI=LHHONI, KSPLITG=KSPLITG, PTSTEP=2*PTSTEP, KMI=KMI,               &
+   IF (LCOLD_LIMA) CALL LIMA_COLD(OSEDI=LSEDI_LIMA, OHHONI=LHHONI_LIMA, KSPLITG=KSPLITG, PTSTEP=2*PTSTEP, KMI=KMI,               &
                              HFMFILE='DUMMY', HLUOUT='DUMMY', OCLOSE_OUT=.FALSE., KRR=KRR, PZZ=PDZZ, PRHODJ=PRHODJ,     &
                              PRHODREF=PRHODREF, PEXNREF=PEXNREF, PPABST=PPABSM, PW_NU=PW_NU,                 &
                              PTHM=PTHT, PPABSM=PPABSM,                                      &
@@ -371,7 +308,7 @@ ELSE
                              PTHS=PTHS, PRS=PRS, PSVS=PSVS,                                   &
                              PINPRS=PINPRS, PINPRG=PINPRG, PINPRH=PINPRH, YDDDH=YDDDH, YDLDDH=YDLDDH, YDMDDH=YDMDDH)
    !
-   IF (LWARM .AND. LCOLD) CALL LIMA_MIXED(OSEDI=LSEDI, OHHONI=LHHONI, KSPLITG=KSPLITG, PTSTEP=2*PTSTEP, KMI=KMI,     &
+   IF (LWARM_LIMA .AND. LCOLD_LIMA) CALL LIMA_MIXED(OSEDI=LSEDI_LIMA, OHHONI=LHHONI_LIMA, KSPLITG=KSPLITG, PTSTEP=2*PTSTEP, KMI=KMI,     &
                                           HFMFILE='DUMMY', HLUOUT='DUMMY', OCLOSE_OUT=.FALSE., KRR=KRR, PZZ=PDZZ, PRHODJ=PRHODJ, &
                                           PRHODREF=PRHODREF, PEXNREF=PEXNREF, PPABST=PPABSM, PW_NU=PW_NU,             &
                                           PTHM=PTHT, PPABSM=PPABSM,                                  &

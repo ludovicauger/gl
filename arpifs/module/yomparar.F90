@@ -146,7 +146,7 @@ REAL(KIND=JPRB) :: RCRIAUTI, RCRIAUTC, RT0CRIAUTI
 LOGICAL :: LCRIAUTI ! to activate use of namelists parameters
 REAL(KIND=JPRB) :: XTSTEP_TS ! Approximative time step for microphysics time-splitting (0 for no time-splitting)
 REAL(KIND=JPRB) :: XMRSTEP ! Maximum mixing ratio change before computing again microèphysical tendencies
-INTEGER(KIND=JPIM) :: NMAXITER ! Maximum number of iterations for mixing ratio or time splitting
+INTEGER(KIND=JPIM) :: NMAXITER_MICRO ! Maximum number of iterations for mixing ratio or time splitting
 !* for the snow riming
 CHARACTER (LEN=4) :: CSNOWRIMING ! choice of the snow riming parameterisation
 REAL(KIND=JPRB) :: XFRACM90 ! Fraction used for the Murakami 1990 formulation

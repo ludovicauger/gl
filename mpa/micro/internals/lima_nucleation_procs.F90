@@ -61,7 +61,7 @@ SUBROUTINE LIMA_NUCLEATION_PROCS (PTSTEP, HFMFILE, OCLOSE_OUT, PRHODJ,          
                             YDDDH, YDLDDH, YDMDDH                  )
 !     #############################################################################
 !
-USE MODD_PARAM_LIMA, ONLY : LCOLD, LNUCL, LMEYERS, LSNOW, LWARM, LACTI, LRAIN, LHHONI, &
+USE MODD_PARAM_LIMA, ONLY : LCOLD_LIMA, LNUCL_LIMA, LMEYERS_LIMA, LSNOW_LIMA, LWARM_LIMA, LACTI_LIMA, LRAIN_LIMA, LHHONI_LIMA, &
                             NMOD_CCN, NMOD_IFN, NMOD_IMM
 USE MODD_BUDGET,     ONLY : LBU_ENABLE, LBUDGET_TH, LBUDGET_RV, LBUDGET_RC, LBUDGET_RR,&
                             LBUDGET_RI, LBUDGET_RS, LBUDGET_RG, LBUDGET_RH, LBUDGET_SV
@@ -151,7 +151,7 @@ ZNHT(:,:,:) = PNHT(:,:,:)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LWARM .AND. LACTI) THEN
+IF (LWARM_LIMA .AND. LACTI_LIMA) THEN
    CALL LIMA_CCN_ACTIVATION (PTSTEP, HFMFILE, OCLOSE_OUT,                 &
                              PRHODREF, PEXNREF, PPABST, PT, PTM, PW_NU,   &
                              ZTHT, ZRVT, ZRCT, ZCCT, ZRRT, ZNFT, ZNAT)
@@ -181,7 +181,7 @@ END IF
 !
 !-------------------------------------------------------------------------------
 !
-IF (LCOLD .AND. LNUCL .AND. .NOT.LMEYERS .AND. NMOD_IFN.GE.1) THEN
+IF (LCOLD_LIMA .AND. LNUCL_LIMA .AND. .NOT.LMEYERS_LIMA .AND. NMOD_IFN.GE.1) THEN
    CALL LIMA_PHILLIPS_IFN_NUCLEATION (PTSTEP, HFMFILE, OCLOSE_OUT,                      &
                                       PRHODREF, PEXNREF, PPABST,                        &
                                       ZTHT, ZRVT, ZRCT, ZRRT, ZRIT, ZRST, ZRGT,         &
@@ -227,7 +227,7 @@ END IF
 !
 !-------------------------------------------------------------------------------
 !
-IF (LCOLD .AND. LNUCL .AND. LMEYERS) THEN
+IF (LCOLD_LIMA .AND. LNUCL_LIMA .AND. LMEYERS_LIMA) THEN
    CALL LIMA_MEYERS_NUCLEATION (PTSTEP, HFMFILE, OCLOSE_OUT,                &
                                 PRHODREF, PEXNREF, PPABST,                  &
                                 ZTHT, ZRVT, ZRCT, ZRRT, ZRIT, ZRST, ZRGT,   &
@@ -263,7 +263,7 @@ END IF
 !
 !-------------------------------------------------------------------------------
 !
-IF (LCOLD .AND. LHHONI .AND. NMOD_CCN.GE.1) THEN
+IF (LCOLD_LIMA .AND. LHHONI_LIMA .AND. NMOD_CCN.GE.1) THEN
    CALL LIMA_CCN_HOM_FREEZING (HFMFILE, OCLOSE_OUT,                         &
                                PRHODREF, PEXNREF, PPABST, PW_NU,            &
                                ZTHT, ZRVT, ZRCT, ZRRT, ZRIT, ZRST, ZRGT,    &
@@ -271,7 +271,7 @@ IF (LCOLD .AND. LHHONI .AND. NMOD_CCN.GE.1) THEN
 !
 ! Call budgets
 !
-   IF (LBU_ENABLE .AND. LHHONI) THEN
+   IF (LBU_ENABLE .AND. LHHONI_LIMA) THEN
      IF (LBUDGET_TH) CALL BUDGET (ZTHT(:,:,:)*PRHODJ(:,:,:)/PTSTEP,   4,                        'HONH_BU_RTH',YDDDH, YDLDDH, YDMDDH)
      IF (LBUDGET_RV) CALL BUDGET (ZRVT(:,:,:)*PRHODJ(:,:,:)/PTSTEP,   6,                        'HONH_BU_RRV',YDDDH, YDLDDH, YDMDDH)
      IF (LBUDGET_RI) CALL BUDGET (ZRIT(:,:,:)*PRHODJ(:,:,:)/PTSTEP,   9,                        'HONH_BU_RRI',YDDDH, YDLDDH, YDMDDH)

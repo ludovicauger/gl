@@ -1,5 +1,5 @@
 !     ######spl
-SUBROUTINE AROINI_MICRO_LIMA(KULOUT,PTSTEP,LDWARM,CMICRO,KSPLITR,KSPLITG,CCSEDIM,LDCRIAUTI,&
+SUBROUTINE AROINI_MICRO_LIMA(KULOUT,KULNAM,PTSTEP,LDWARM,CMICRO,KSPLITR,KSPLITG,CCSEDIM,LDCRIAUTI,&
               PCRIAUTI,PT0CRIAUTI,PCRIAUTC)
 
 USE PARKIND1, ONLY : JPRB
@@ -21,7 +21,7 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !        KULOUT : Logical unit for the output
 !        PTSTEP  : Time step
 !        KSPLITR : Number of small time step interation for rain sedimentation 
-!        LDWARM : value assigned to LWARM       
+!        LDWARM : value assigned to LWARM_LIMA       
 
 !        Implicit arguments :
 !        --------------------
@@ -40,15 +40,12 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 !     Author.
 !     -------
-!        Y. Seity 
+!        B. Vie 
 
 !     Modifications.
 !     --------------
-!        Original : 03-12-12
-!        05-08-25 Kovacic  added LDWARM
+!        Original : 17-10-09
 !     ------------------------------------------------------------------
-
-USE YOMLUN   , ONLY : NULNAM
 
 USE MODD_NSV
 USE MODD_LIMA_PRECIP_SCAVENGING_n
@@ -66,6 +63,7 @@ IMPLICIT NONE
 ! -----------------------------------------------------------------------
 !     DUMMY INTEGER SCALARS
 INTEGER, INTENT (IN) :: KULOUT
+INTEGER, INTENT (IN) :: KULNAM
 REAL, INTENT (IN) :: PTSTEP
 LOGICAL, INTENT (IN) :: LDWARM
 CHARACTER(4), INTENT (IN) :: CMICRO 
@@ -93,19 +91,15 @@ ILUOUT = KULOUT
 
 ! -----------------------------------------------------------------------
 ! lecture Valeurs par défaut pour les paramètres de la namelist LIMA
-LPTSPLIT           = .FALSE.
-LFEEDBACKT         = .TRUE.
-NMAXITER           = 5
-XMRSTEP            = 0.0001
-XTSTEP_TS          = 0.
 !
-LCOLD              = .TRUE.
-LNUCL              = .TRUE.
-LSEDI              = .FALSE.
-LSNOW              = .TRUE.
-LHAIL              = .FALSE.
-LHHONI             = .FALSE.
-LMEYERS            = .FALSE.
+LPTSPLIT           = .FALSE.
+LCOLD_LIMA              = .TRUE.
+LNUCL_LIMA              = .TRUE.
+LSEDI_LIMA              = .FALSE.
+LSNOW_LIMA              = .TRUE.
+LHAIL_LIMA              = .FALSE.
+LHHONI_LIMA             = .FALSE.
+LMEYERS_LIMA            = .FALSE.
 NMOD_IFN           = 1
 XIFN_CONC(1)       = 1000
 LIFN_HOM           = .TRUE.
@@ -125,12 +119,11 @@ XFACTNUC_DEP       = 1.
 XFACTNUC_CON       = 1.
 NPHILLIPS          = 8
 !
-LWARM              = .TRUE.
-LACTI              = .TRUE.
-LRAIN              = .TRUE.
-LSEDC              = .FALSE.
-LACTIT             = .FALSE.
-LBOUND             = .FALSE.
+LWARM_LIMA              = .TRUE.
+LACTI_LIMA              = .TRUE.
+LRAIN_LIMA              = .TRUE.
+LSEDC_LIMA              = .FALSE.
+LACTIT_LIMA             = .FALSE.
 NMOD_CCN           = 1
 XCCN_CONC(1)       = 350.
 LCCN_HOM           = .TRUE.
@@ -149,23 +142,23 @@ LSCAV              = .FALSE.
 LAERO_MASS         = .FALSE.
 ! -----------------------------------------------------------------------
 ! lecture de la namelist LIMA
-  CALL POSNAM(NULNAM,'NAMLIMA')
-  READ(NULNAM,NAMLIMA)
+  CALL POSNAM(KULNAM,'NAMLIMA')
+  READ(KULNAM,NAMLIMA)
 ! -----------------------------------------------------------------------
 ! initialisation des NSV
   ISV = 1
 
   NSV_LIMA_BEG = ISV
-  IF (LWARM) THEN
+  IF (LWARM_LIMA) THEN
 ! Nc
      NSV_LIMA_NC = ISV
      ISV = ISV+1
 ! Nr
-     IF (LRAIN) THEN
+     IF (LRAIN_LIMA) THEN
         NSV_LIMA_NR = ISV
         ISV = ISV+1
      END IF
-  END IF ! LWARM
+  END IF ! LWARM_LIMA
 ! CCN
   IF (NMOD_CCN .GT. 0) THEN
      NSV_LIMA_CCN_FREE = ISV
@@ -179,11 +172,11 @@ LAERO_MASS         = .FALSE.
      ISV = ISV+1
   END IF ! LSCAV
 ! 
-  IF (LCOLD) THEN
+  IF (LCOLD_LIMA) THEN
 ! Ni
      NSV_LIMA_NI = ISV
      ISV = ISV+1
-  END IF ! LCOLD
+  END IF ! LCOLD_LIMA
 ! IFN
   IF (NMOD_IFN .GT. 0) THEN
      NSV_LIMA_IFN_FREE = ISV
@@ -197,7 +190,7 @@ LAERO_MASS         = .FALSE.
      ISV = ISV + MAX(1,NMOD_IMM)
   END IF
 ! Homogeneous freezing of CCN
-  IF (LCOLD .AND. LHHONI) THEN
+  IF (LCOLD_LIMA .AND. LHHONI_LIMA) THEN
      NSV_LIMA_HOM_HAZE = ISV
      ISV = ISV + 1
   END IF
@@ -214,6 +207,51 @@ CALL INIT_AEROSOL_PROPERTIES
 ! PDZMIN = 20 comme dans l'appel à INI_RAIN_ICE !
 CALL INI_LIMA(PTSTEP, 20., KSPLITR, KSPLITG)
 
+WRITE(UNIT=KULOUT,FMT='(''LIMA SCHEME TUNING  VARIABLES :'')')
+WRITE(UNIT=KULOUT,FMT='('' LCOLD_LIMA = '',L5)') LCOLD_LIMA
+WRITE(UNIT=KULOUT,FMT='('' LNUCL_LIMA = '',L5)') LNUCL_LIMA
+WRITE(UNIT=KULOUT,FMT='('' LSEDI_LIMA = '',L5)') LSEDI_LIMA
+WRITE(UNIT=KULOUT,FMT='('' LSNOW_LIMA = '',L5)') LSNOW_LIMA
+WRITE(UNIT=KULOUT,FMT='('' LHAIL_LIMA = '',L5)') LHAIL_LIMA
+WRITE(UNIT=KULOUT,FMT='('' LHHONI_LIMA = '',L5)') LHHONI_LIMA
+WRITE(UNIT=KULOUT,FMT='('' LMEYERS_LIMA = '',L5)') LMEYERS_LIMA
+WRITE(UNIT=KULOUT,FMT='('' LIFN_HOM = '',L5)') LIFN_HOM
+WRITE(UNIT=KULOUT,FMT='('' LWARM_LIMA = '',L5)') LWARM_LIMA
+WRITE(UNIT=KULOUT,FMT='('' LACTI_LIMA = '',L5)') LACTI_LIMA
+WRITE(UNIT=KULOUT,FMT='('' LRAIN_LIMA = '',L5)') LRAIN_LIMA
+WRITE(UNIT=KULOUT,FMT='('' LSEDC_LIMA = '',L5)') LSEDC_LIMA
+WRITE(UNIT=KULOUT,FMT='('' LACTIT_LIMA = '',L5)') LACTIT_LIMA
+WRITE(UNIT=KULOUT,FMT='('' LCCN_HOM = '',L5)') LCCN_HOM
+WRITE(UNIT=KULOUT,FMT='('' LSCAV = '',L5)') LSCAV
+WRITE(UNIT=KULOUT,FMT='('' LAERO_MASS = '',L5)') LAERO_MASS
+WRITE(UNIT=KULOUT,FMT='('' CIFN_SPECIES = '',A8,''CINT_MIXING = '',A8)')&
+&CIFN_SPECIES,CINT_MIXING
+WRITE(UNIT=KULOUT,FMT='('' CPRISTINE_ICE_LIMA = '',A4,''CHEVRIMED_ICE_LIMA = '',A4)')&
+&CPRISTINE_ICE_LIMA, CHEVRIMED_ICE_LIMA
+WRITE(UNIT=KULOUT,FMT='('' CCCN_MODES = '',A8)')CCCN_MODES
+WRITE(UNIT=KULOUT,FMT='('' HINI_CCN = '',A3,''HTYPE_CCN = '',A1)')&
+&HINI_CCN,HTYPE_CCN
+WRITE(UNIT=KULOUT,FMT='('' NMOD_IFN = '',I5)') NMOD_IFN
+WRITE(UNIT=KULOUT,FMT='('' NMOD_IMM = '',I5)') NMOD_IMM
+WRITE(UNIT=KULOUT,FMT='('' NIND_SPECIE = '',I5)') NIND_SPECIE
+WRITE(UNIT=KULOUT,FMT='('' NPHILLIPS = '',I5)') NPHILLIPS
+WRITE(UNIT=KULOUT,FMT='('' NMOD_CCN = '',I5)') NMOD_CCN
+WRITE(UNIT=KULOUT,FMT='('' XIFN_CONC = '',f6.2)') XIFN_CONC
+WRITE(UNIT=KULOUT,FMT='('' XALPHAI = '',f6.2)') XALPHAI
+WRITE(UNIT=KULOUT,FMT='('' XNUI = '',f6.2)') XNUI
+WRITE(UNIT=KULOUT,FMT='('' XALPHAS = '',f6.2)') XALPHAS
+WRITE(UNIT=KULOUT,FMT='('' XNUS = '',f6.2)') XNUS
+WRITE(UNIT=KULOUT,FMT='('' XALPHAG = '',f6.2)') XALPHAG
+WRITE(UNIT=KULOUT,FMT='('' XNUG = '',f6.2)') XNUG
+WRITE(UNIT=KULOUT,FMT='('' XCCN_CONC = '',f6.2)') XCCN_CONC
+WRITE(UNIT=KULOUT,FMT='('' XALPHAC = '',f6.2)') XALPHAC
+WRITE(UNIT=KULOUT,FMT='('' XNUC = '',f6.2)') XNUC
+WRITE(UNIT=KULOUT,FMT='('' XALPHAR = '',f6.2)') XALPHAR
+WRITE(UNIT=KULOUT,FMT='('' XNUR = '',f6.2)') XNUR
+WRITE(UNIT=KULOUT,FMT='('' XFSOLUB_CCN = '',f6.2)') XFSOLUB_CCN
+WRITE(UNIT=KULOUT,FMT='('' XACTEMP_CCN = '',f6.2)') XACTEMP_CCN
+WRITE(UNIT=KULOUT,FMT='('' XAERDIFF = '',f6.2)') XAERDIFF
+WRITE(UNIT=KULOUT,FMT='('' XAERHEIGHT = '',f6.2)') XAERHEIGHT
 
 
 
