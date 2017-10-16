@@ -156,11 +156,7 @@ IF (LECMWF) THEN
     LGRADSP=.TRUE.
   ENDIF
 ENDIF
-IF (LSLAG.AND.LNHDYN.AND.(NVDVAR == 4)) THEN
-  ND4SYS=2
-ELSE
-  ND4SYS=1
-ENDIF
+ND4SYS=2
 
 LVERCOR=.FALSE.
 LRWSDLW=.FALSE.
@@ -248,7 +244,7 @@ ENDIF
 IF (.NOT.LNHDYN) THEN
   ! hydrostatic model.
   ! and in this case,
-  !  * (LGWADV,NGWADVSI,LRDBBC,ND4SYS) is always (F,1,F,1).
+  !  * (LGWADV,NGWADVSI,LRDBBC) is always (F,1,F,1).
   !  * (NPDVAR,NVDVAR) is always (2,3) for safety.
   !  * (LSLHD_SPD,LSLHD_SVD) is always (F,F).
   LGWADV=.FALSE.
@@ -258,7 +254,6 @@ IF (.NOT.LNHDYN) THEN
   NVDVAR=3
   LSLHD_SPD = .FALSE.
   LSLHD_SVD = .FALSE.
-  ND4SYS=1
 ENDIF
 
 ! * Switch off 'LVERCOR' deep layer model key when not relevant.
@@ -460,13 +455,7 @@ IF ((LCOMAD_W .AND. LSLHD_W).OR.(LCOMAD_T .AND. LSLHD_T) &
 ENDIF
 
 !* --- Tests on ND4SYS ---
-
-IF (.NOT.(LSLAG.AND.LNHDYN.AND.(NVDVAR == 4)) .AND. (ND4SYS == 2)) THEN
-  IERR=IERR+1
-  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
-  WRITE(KULOUT,*) '(LSLAG.AND.LNHDYN.AND.(NVDVAR == 4))=F: use ND4SYS=1.'
-ENDIF
-IF (.NOT.(ND4SYS == 1 .OR. ND4SYS == 2)) THEN
+IF ((LSLAG.AND.LNHDYN.AND.(NVDVAR == 4)) .AND. .NOT.(ND4SYS == 1 .OR. ND4SYS == 2)) THEN
   IERR=IERR+1
   WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
   WRITE(KULOUT,*) ' Allowed values for ND4SYS are 1 or 2.'

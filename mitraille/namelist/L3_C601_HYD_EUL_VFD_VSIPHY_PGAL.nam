@@ -228,6 +228,8 @@
    XKAPA=1000.,
    L_USE_CONGRAD=.TRUE.,
  /
+ &NAMLIMA
+ /
  &NAMLSFORC
  /
  &NAMMARS

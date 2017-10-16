@@ -152,7 +152,6 @@
    NITMP=2,
    RW2TLFF=1.,
    RDAMPDIV=2.,
-   LDRY_ECMWF=.TRUE.,
  /
  &NAMDYNA
    LAPRXPK=.TRUE.,
@@ -162,6 +161,7 @@
    LSETTLS=.TRUE.,
    LSETTLST=.TRUE.,
    LSETTLSV=.TRUE.,
+   LDRY_ECMWF=.TRUE.,
  /
  &NAMDYNCORE
  /
@@ -294,8 +294,6 @@
  &NAMIO_SERV
  /
  &NAMJBCODES
- /
- &NAMJFH
  /
  &NAMJG
  /

@@ -1,8 +1,8 @@
 
  ============================================================
- | HISTORY OF NAMELIST MODIFICATIONS FROM CY36 TO CY45      |
+ | HISTORY OF NAMELIST MODIFICATIONS FROM CY36 TO CY45T1    |
  |----------------------------------------------------------|
- | Last update of this file: 17 May 2017                    |
+ | Last update of this file: 12 Oct 2017                    |
  ============================================================
 
  This content gives information in order to adapt namelists to a new cycle.
@@ -773,13 +773,13 @@
 
  *** Elements modifies/modified elements:
 
-  NEMELBC0A           : delvar: RTENC,NEK0,NEK1,NEFRSPCPL,NEN1,NEN2
-                        delvar: SPNUDVOR,SPNUDDIV,SPNUDT,SPNUDQ,SPNUDSP,RNUTENC
+  NEMELBC0A           : delvar: RTENC,NEK0,NEK1,NEFRSPCPL,NEN1,NEN2 (moved to NEMELBC0B)
+                        delvar: SPNUDVOR,SPNUDDIV,SPNUDT,SPNUDQ,SPNUDSP,RNUTENC (moved to NEMELBC0B)
   NEMELBC0B           : renvar: ZEPA_GMV -> EPA_GMV
                         renvar: ZEPA_GMVS -> EPA_GMVS
                         renvar: ZEPA_GFL -> EPA_GFL
-                        addvar: RTENC,NEK0,NEK1,NEFRSPCPL,NEN1,NEN2
-                        addvar: SPNUDVOR,SPNUDDIV,SPNUDT,SPNUDQ,SPNUDSP,RNUTENC
+                        addvar: RTENC,NEK0,NEK1,NEFRSPCPL,NEN1,NEN2 (coming from NEMELBC0A)
+                        addvar: SPNUDVOR,SPNUDDIV,SPNUDT,SPNUDQ,SPNUDSP,RNUTENC (coming from NEMELBC0A)
 
   NACTEX              : addvar: LL_SODA
   NAERAD              : addvar: NSWICEOPT, NLWICEOPT, NSWLIQOPT, NLWLIQOPT
@@ -1343,6 +1343,80 @@
  *** Elements supprimes/removed elements:
 
   NAMJFH
+
+ *** Elements renommes/renamed elements: none
+
+ =======================================================================================================================
+
+ NAMELIST MODIFICATIONS CY45 -> CY45T1
+
+
+ *** Elements modifies/modified elements:
+
+  NAMAFN              : delvar: TFP_CPF, TFP_SPF
+                        addvar: GFP_XUGST2, GFP_XVGST2, TFP_VSMC
+
+  NAMCT0              : addvar: LNHEE (replaces LNHDYN), LNHQE
+                        replace: LNHDYN (T vs F) by LNHEE (T vs F)
+
+  NAMCVER             : delvar: LVFE_VDA, NVFE_ORDER
+                        renvar: LVFE_INT_ECMWF -> LVFE_ECMWF
+                        renvar: LVFE_INTB (T vs F) -> NVFE_INTBC (1 vs 0)
+                        renvar: LVFE_DERIB (T vs F) -> NVFE_DERBC (1 vs 0)
+                        addvar: NVFE_TYPE, NVFE_BC
+                        addvar: LVFE_LAPL_TBC, LVFE_LAPL_BBC
+                        addvar: LVFE_LAPL2PI, RLAPL2PI
+                        addvar: LVFE_FIX_ORDER, LVFE_GW_HALF
+                        addvar: LVFE_MAXIMAS, LVFE_VERBOSE, RMINDETA
+                        replace: NVSCH=3 by NVFE_TYPE=3
+
+  NAMDYNA             : addvar: LPC_CHEAP2, LNHQE_SIHYD
+
+  NAMDYN              : addvar: NOPT_SITRA
+
+  NAMEMIS_CONF        : addvar: LATLAS_AMSR2,LDYN_AMSR2,LSKIN_AMSR2,LICE_AMSR2
+                        addvar: LATLAS_MTVZAGY,LDYN_MTVZAGY,LSKIN_MTVZAGY,LICE_MTVZAGY
+
+  NAMFA               : addvar: YFA_ASMC,YFA_VSMC
+
+  NAMFPC              : addvar: NSPFILP, NSPFILT, NSPFILV, NSPFILI, NSPFILF, NSPFILH, NSPFILS (coming from NAMFPF)
+                      : addvar: NSPFIL2 
+                        addvar: RWPITPN, RWPITPX, RSNSTPN, RSNSTPX, RSNSMOD
+                        addvar: FPRHMIN
+
+  NAMFPD              : addvar: NFPRLX, NFPRLY, NFPRUX, NFPRUY
+
+  NAMFPF              : delvar: NSPFILP, NSPFILT, NSPFILV, NSPFILI, NSPFILF, NSPFILH, NSPFILS (moved to NAMFPC)
+
+  NAMFPG              : addvar: LFPMAP
+
+  NAMFPIOS            : delvar: NFPADDING
+                        addvar: CFPFN, NFPDIGITS, CFPCLIFNAME, CFPSFXFNAME
+
+  NAMGFL              : addvar: YLIMA_NL, NLIMA
+
+  NAMOPH              : addvar: CFPEXTSFX
+
+  NAMPARAR            : renvar: CSUBG_RPR_PDF -> CSUBG_PR_PDF
+                        addvar: XTSTEP_TS, CSNOWRIMING, XMRSTEP, NMAXITER
+                        addvar: LFEEDBACKT, LEVLIMIT, LNULLWETG, LWETGPOST, LNULLWETH, LWETHPOST
+                        addvar: XFRACM90, LCONVHG, LCRFLIMIT
+                        addvar: CFRAC_ICE_ADJUST, XSPLIT_MAXCFL, CFRAC_ICE_SHALLOW_MF, LSEDIM_AFTER
+
+  NAMPHY              : addvar: LGRAPRO
+
+  NAMSCC              : addvar: LSSCATAZI, LSSCAT_OUTERSWATH_REJ
+
+  NAMVAR              : delvar: LFEMARSF, LFEMARSF_RAW, LFEMARSD, LFEMARSD_WRITERAW
+
+  NAMXFU              : delvar: LGUSTBYPOS
+                        addvar: LXXGST2
+
+ *** Elements ajoutes/added elements: none
+
+  NAMLIMA
+
+ *** Elements supprimes/removed elements: none
 
  *** Elements renommes/renamed elements: none
 

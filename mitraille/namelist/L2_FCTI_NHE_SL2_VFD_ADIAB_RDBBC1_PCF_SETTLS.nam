@@ -93,13 +93,13 @@
    NPOSTS(0)=-1,
    NPOSTS(1)=-96,
    NFRSDI=1,
-   LNHDYN=.TRUE.,
    LTWOTL=.TRUE.,
    LFDBOP=.FALSE.,
    NSPPR=0,
    LGRIB_API=.FALSE.,
    LALLOPR=.FALSE.,
    NUNDEFLD=1,
+   LNHEE=.TRUE.,
  /
  &NAMCT1
    LRFILAF=.FALSE.,
@@ -249,6 +249,8 @@
  &NAMJG
  /
  &NAMLCZ
+ /
+ &NAMLIMA
  /
  &NAMLSFORC
  /

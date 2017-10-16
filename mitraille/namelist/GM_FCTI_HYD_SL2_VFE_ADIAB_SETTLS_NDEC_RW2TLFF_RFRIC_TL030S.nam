@@ -110,7 +110,7 @@
  /
  &NAMCVER
    LVERTFE=.TRUE.,
-   NVSCH=3,
+   NVFE_TYPE=3,
  /
  &NAMCVMNH
  /
@@ -320,6 +320,8 @@
  &NAMJG
  /
  &NAMLCZ
+ /
+ &NAMLIMA
  /
  &NAMLSFORC
  /
