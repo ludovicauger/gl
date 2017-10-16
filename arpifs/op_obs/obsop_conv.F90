@@ -1,5 +1,5 @@
 SUBROUTINE OBSOP_CONV(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU,YDGP5,VARNOS_TO_PROCESS,LDSCREEN,&
-  & LDFINAL,YDSET,PHOFX,YDVARBC,YDVARBC_EXTRA_PRED,YDGP_TL,YDGP_AD)
+  & LDFINAL,YDPHY,YDSET,PHOFX,YDVARBC,YDVARBC_EXTRA_PRED,YDGP_TL,YDGP_AD)
 
 ! Observation operator for most "conventional" data (roughly, anything observing a simple
 ! geophysical equivalent of the model state for which PPNEW can be used). So this
@@ -32,6 +32,7 @@ USE VARBC_CLASS        , ONLY : CLASS_VARBC
 USE DBASE_VIEW_MOD     , ONLY : DBASE_VIEW
 USE VARBC_PRED         , ONLY : TYPE_VARBC_PRED
 USE OBSOP_SETS         , ONLY : TYPE_SET_INFO
+USE YOMPHY             , ONLY : TPHY
 
 !     -------------------------------------------------------------------------
 
@@ -42,6 +43,7 @@ TYPE(TYPE_GOM_PLUS)  , INTENT(IN)    :: YDGP5     ! Model variables at observati
 INTEGER(KIND=JPIM)   , INTENT(INOUT) :: VARNOS_TO_PROCESS(:,:)
 LOGICAL              , INTENT(IN)    :: LDSCREEN  ! Indicates that one-off screening and other preparations 
 LOGICAL              , INTENT(IN)    :: LDFINAL   ! Indicates a final analysis traj  
+TYPE(TPHY)           , INTENT(IN)    :: YDPHY
 TYPE(TYPE_SET_INFO)  , INTENT(IN)    :: YDSET  
 REAL(KIND=JPRB)      , INTENT(INOUT) :: PHOFX(YDGP5%NDLEN,YDSET%MXBDY)
 TYPE(CLASS_VARBC)    , INTENT(IN)    :: YDVARBC
@@ -421,7 +423,7 @@ DO JVNM=1,NVNUMAX
       IF(LL_LAYER) CALL PPNEW(YDGP5,ZVPOBS_L,ICOUNT,ZXPP(:,:,2:2),CDPAR=CLV,YDGP_TL=YDGP_TL,YDGP_AD=YDGP_AD)
 
     ELSE
-      CALL PPOBSAP(YDGP5,ROBODY,YDSET%MXBDY,IMXCOUNT,IPNLV,CLV,ICOUNT,ZVPOBS,ZOROGOB,IDF,ZXPP)
+      CALL PPOBSAP(YDGP5,ROBODY,YDSET%MXBDY,IMXCOUNT,IPNLV,CLV,ICOUNT,ZVPOBS,ZOROGOB,IDF,ZXPP,YDPHY)
     ENDIF
 
     ! Special extra predictors for VarBC
