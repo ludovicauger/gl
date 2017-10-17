@@ -236,7 +236,7 @@ PROGRAM gl
        ! Create new domain
        !
 
-       IF (LEN(TRIM(outfile)) == 0 )outfile = TRIM(infile)//'.new'
+       IF (LEN(TRIM(outfile)) == 0 )outfile = 'domain.new'
        WRITE(6,*)'Empty domain created ',TRIM(outfile)
        CALL new_domain(ounit,outgeo,outfile, &
             ahalf,bhalf,afull,bfull,maxl)
