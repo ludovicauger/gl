@@ -5,9 +5,10 @@
 ## new_blocks = set(['NAMXXX','NAMYYY'])
 new_blocks = set(['NAMLIMA'])
 
-# 2. Blocks to be moved. If target block exists, raise an error.
+# 2. Blocks to be moved. If target block exists, elements are moved in the existing block.
 ## --- none for this cycle ---
-## blocks_to_move = {
+## blocks_to_move = {'NAMXXX1':'NAMYYY1',
+##                  {'NAMXXX2':'NAMYYY2',
 ##                  }
 
 # 3. Keys to be moved. If target exists or target block is missing, raise an error.

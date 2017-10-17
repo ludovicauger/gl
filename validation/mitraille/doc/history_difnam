@@ -2,7 +2,7 @@
  ============================================================
  | HISTORY OF NAMELIST MODIFICATIONS FROM CY36 TO CY45T1    |
  |----------------------------------------------------------|
- | Last update of this file: 12 Oct 2017                    |
+ | Last update of this file: 17 Oct 2017                    |
  ============================================================
 
  This content gives information in order to adapt namelists to a new cycle.
@@ -487,7 +487,7 @@
                         addvar: LQMBS
                         addvar: LHDIFFM,NDIFFACT,LGPSTRESS,RCLSTRESS,RCLPOLE
   NAMDYNCORE          : addvar: RPLRG
-  NAMFPC              : delvar: all LFIT.., NFPINCR
+  NAMFPC              : delvar: LFITP, LFITT, LFITV, LFITI, LFITF, NFPINCR
                         addvar: NFITH,NFITP,NFITT,NFITV,NFITS,NFITI (replace LFIT..)
                         addvar: LALLOFP
   NAMFPD              : delvar: NFPBMSMAX,NFPBSMAX
@@ -512,7 +512,9 @@
   NAMVAR              : delvar: LJCNMTL,LUSEJCNMI,LAEOLUSL2BP
                         addvar: LENDA,LSPINT
   NAMVAREPS           : delvar: L_INC_HDIF,NRES_MA,NRES_MB
-                        delvar: NFCHO_HDIF_TRANS, all HDIR..
+                        delvar: NFCHO_HDIF_TRANS
+                        delvar: HDIRVOR_MA, HDIRDIV_MA, HDIRT_MA, HDIRQ_MA
+                        delvar: HDIRVOR_MB, HDIRDIV_MB, HDIRT_MB, HDIRQ_MB
 
 
  *** Elements ajoutes/added elements:
@@ -1398,7 +1400,7 @@
   NAMOPH              : addvar: CFPEXTSFX
 
   NAMPARAR            : renvar: CSUBG_RPR_PDF -> CSUBG_PR_PDF
-                        addvar: XTSTEP_TS, CSNOWRIMING, XMRSTEP, NMAXITER
+                        addvar: XTSTEP_TS, CSNOWRIMING, XMRSTEP, NMAXITER_MICRO
                         addvar: LFEEDBACKT, LEVLIMIT, LNULLWETG, LWETGPOST, LNULLWETH, LWETHPOST
                         addvar: XFRACM90, LCONVHG, LCRFLIMIT
                         addvar: CFRAC_ICE_ADJUST, XSPLIT_MAXCFL, CFRAC_ICE_SHALLOW_MF, LSEDIM_AFTER
