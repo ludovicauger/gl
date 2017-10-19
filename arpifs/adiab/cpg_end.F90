@@ -111,7 +111,7 @@ USE YOEPHY   , ONLY : TEPHY
 USE YOMCT0   , ONLY : LTWOTL
 USE YOMDYN   , ONLY : TDYN
 USE YOMGPPB  , ONLY : GPARBUF
-USE ELBC0A_MOD,ONLY : LTENC
+USE YEMLBC_INIT,ONLY : LTENC
 USE YOMTRAJ  , ONLY : TRAJ_PHYS_TYPE
 
 !------------------------------------------------------------------------------

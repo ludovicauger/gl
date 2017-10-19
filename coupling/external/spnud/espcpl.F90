@@ -124,7 +124,7 @@ DO JSP=KSTA,KEND
   ZD(JSP)=(REAL(IM*KDGLG,JPRB)*ZINVNDLON)**2+REAL(IN**2,JPRB)
 ENDDO
 
-! ky: could be done under ELBC0B_MOD (ZALNLEV and ZD2 become two new variables of ELBC0B_MOD)
+! ky: could be done under YEMLBC_MODEL (ZALNLEV and ZD2 become two new variables of YEMLBC_MODEL)
 DO JLEV=1,KFLEVG
   ZALNLEV(JLEV)=MIN(1.0_JPRB,MAX(0.0_JPRB,REAL(KNEN2-JLEV,JPRB)/REAL(KNEN2-KNEN1,JPRB)))
 ENDDO

@@ -1,4 +1,4 @@
-SUBROUTINE RDFA2GP(YDGEOMETRY,YDRIP,YDELBC0B,KFIELDG,PBUF,YDFLDSC,KUNIT,KFILE)
+SUBROUTINE RDFA2GP(YDGEOMETRY,YDRIP,YDML_LBC,KFIELDG,PBUF,YDFLDSC,KUNIT,KFILE)
 
 !**** *RDFA2GP*  - Read fields from one or several FA files and 
 !                  distribute
@@ -14,7 +14,7 @@ SUBROUTINE RDFA2GP(YDGEOMETRY,YDRIP,YDELBC0B,KFIELDG,PBUF,YDFLDSC,KUNIT,KFILE)
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      K. Yessad (July 2014): Move some variables.
 !      P. Marguinaud : 10-10-2014 : Read fields in file order
-!      O. Marsden      April 2017 : Add YDELBC0B argument for accessing TEFRLC and NEN2
+!      O. Marsden      April 2017 : Add YDML_LBC argument for accessing TEFRLC and NEN2
 !------------------------------------------------------------------------------
 
 USE YOMRIP       , ONLY : TRIP
@@ -32,7 +32,7 @@ USE FADUP_MOD    , ONLY : FADUPN1, FADUPN2, FADUPN3, FADUPN4,&
  &                        FADUP_PARAMS
 USE MFIOOPTS_MOD , ONLY : MFIOOPTS_GETOPTS, MFIOOPTS
 USE OML_MOD      , ONLY : OML_NUM_THREADS, OML_MY_THREAD
-USE ELBC0B_MOD   , ONLY : TELBC0B
+USE YEMLBC_MODEL   , ONLY : TELBC_MODEL
 
 !------------------------------------------------------------------------------
 
@@ -40,7 +40,7 @@ IMPLICIT NONE
 
 TYPE (GEOMETRY)    , INTENT (IN)  :: YDGEOMETRY
 TYPE (TRIP)        , INTENT (IN)  :: YDRIP
-TYPE (TELBC0B  )   , INTENT (IN)  :: YDELBC0B 
+TYPE (TELBC_MODEL  )   , INTENT (IN)  :: YDML_LBC 
 INTEGER (KIND=JPIM), INTENT (IN)  :: KFIELDG 
 REAL (KIND=JPRB)   , INTENT (OUT) :: PBUF (YDGEOMETRY%YRGEM%NGPTOT, KFIELDG, 1)
 TYPE (IOFLDDESC)   , INTENT (IN)  :: YDFLDSC (KFIELDG) 
@@ -106,12 +106,12 @@ LLCHKF = .TRUE.
 IF (PRESENT (KUNIT)) THEN
   IUNIT = KUNIT
 ELSEIF (PRESENT (KFILE)) THEN
-  CALL OPENFA(YDGEOMETRY,YDRIP,YDELBC0B%TEFRCL,KFILE,IUNIT)
+  CALL OPENFA(YDGEOMETRY,YDRIP,YDML_LBC%TEFRCL,KFILE,IUNIT)
   SELECT CASE (KFILE)
     CASE (9) ! Lateral coupling
      LLFULL = .FALSE.
      LLCHKF = .TRUE.
-    CASE (13, 14) ! SURFEX initial conditions (YRELBC0B is not ready when these files are read)
+    CASE (13, 14) ! SURFEX initial conditions (YRML_LBC is not ready when these files are read)
      LLFULL = .TRUE.
      LLCHKF = .FALSE.
   END SELECT
@@ -205,7 +205,7 @@ IF (IPFLD (MYPROC) > 0) THEN
                       & YLFLDSC(JFLDG)%CSUFF, LLEXIS, LLCOSP, INGRIB, IARG1, IARG2, IARG3)
         
         IF (INGRIB == 4) THEN
-          IF (ILEV <= YDELBC0B%NEN2 .OR. LLFULL) THEN
+          IF (ILEV <= YDML_LBC%NEN2 .OR. LLFULL) THEN
 !$OMP CRITICAL
             WRITE (NULOUT, *) 'RDFA2GP: FIELD '//TRIM (CLNOMA (1:ILNOMA))//' SHOULD NOT BE HOLLOW'
             WRITE (NULERR, *) 'RDFA2GP: FIELD '//TRIM (CLNOMA (1:ILNOMA))//' SHOULD NOT BE HOLLOW'

@@ -82,7 +82,7 @@ USE YOMMP0             , ONLY : NPRINTLEV
 USE SATS_MIX           , ONLY : SUSATS
 USE YOMCLMICST         , ONLY : SETUP_CLMICST
 USE MPL_MODULE         , ONLY : MPL_COMM
-USE ELBC0A_MOD         , ONLY : SUELBC0A
+USE YEMLBC_INIT         , ONLY : SUELBC_INIT
 USE INTDYN_MOD         , ONLY : SUINTDYN
 #ifdef WITH_ATLAS
 USE ATLAS_MODULE       , ONLY : ATLAS_INIT, ATLAS_INFO
@@ -211,7 +211,7 @@ CALL SUDYNA(NULOUT)
 
 !*    Initialize forcing by coarser model: part A
 WRITE(NULOUT,*) '--- Set up forcing by coarser model part A ---------',CLINE
-CALL SUELBC0A
+CALL SUELBC_INIT
 
 !*    Initialize message passing interface
 WRITE(NULOUT,*) '--- Set up message passing interface ',CLINE
