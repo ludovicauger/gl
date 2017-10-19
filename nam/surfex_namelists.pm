@@ -44,7 +44,7 @@
  NAM_IO_OFFLINE=>{
   CSURF_FILETYPE => 'CSURF_FILETYPE,',
    CPGDFILE      => 'CPGDFILE,',
-   NHALO         => 25,
+   NHALO         => 0,
  },
  NAM_PGD_GRID=>{
    CGRID         => '"CONF PROJ",',
