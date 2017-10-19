@@ -100,3 +100,4 @@ NPES=12
 # Root cause for SIGFPE : compile sufpf.o w/o optimization -- also helps OpenMP -- needs 256MB STACKSIZE & OMP_STACKSIZE
 sufpf.o:  FCFLAGS := $(subst -O2,-O0,$(FCFLAGS))
 ngenada.o:  FCFLAGS := $(subst -O2,-O2 -fno-range-check,$(FCFLAGS))
+facgrm.o:  FCFLAGS := $(subst -O2,-O2 -fno-range-check,$(FCFLAGS))
