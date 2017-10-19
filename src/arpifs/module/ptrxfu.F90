@@ -36,6 +36,8 @@ INTEGER(KIND=JPIM) :: MXNEB   ! pointer for "cloud cover"
 INTEGER(KIND=JPIM) :: MXNEBT  ! pointer for "total cloudiness"
 INTEGER(KIND=JPIM) :: MXUCLS  ! pointer for "U-component of wind at 10 meters (pbl)"
 INTEGER(KIND=JPIM) :: MXVCLS  ! pointer for "V-component of wind at 10 meters (pbl)"
+INTEGER(KIND=JPIM) :: MXNUCLS ! pointer for "U-component of neutral wind at 10 meters (pbl)"
+INTEGER(KIND=JPIM) :: MXNVCLS ! pointer for "V-component of neutral wind at 10 meters (pbl)"
 INTEGER(KIND=JPIM) :: MXTCLS  ! pointer for "temperature at 2 meters (pbl)
 INTEGER(KIND=JPIM) :: MXQCLS  ! pointer for "specific humidity at 2 meters (pbl)"
 INTEGER(KIND=JPIM) :: MXRHCLS ! pointer for "relative humidity at 2 meters (pbl)"
@@ -62,6 +64,9 @@ INTEGER(KIND=JPIM) :: MXCLPH  ! pointer for "height of the PBL out of the model"
 INTEGER(KIND=JPIM) :: MXVEIN  ! pointer for "ventilation index in PBL" flux
 INTEGER(KIND=JPIM) :: MXUGST  ! pointer for "U-momentum of gusts out of the model" flux
 INTEGER(KIND=JPIM) :: MXVGST  ! pointer for "V-momentum of gusts out of the model" flux
+INTEGER(KIND=JPIM) :: MXUGST2 ! pointer for "U-momentum of gusts2 out of the model" flux
+INTEGER(KIND=JPIM) :: MXVGST2 ! pointer for "V-momentum of gusts2 out of the model" flux
+
 INTEGER(KIND=JPIM) :: MXTHW   ! pointer for "theta'_w" surface flux
 INTEGER(KIND=JPIM) :: MXXDIAGH! pointer for hail diagnostic
 

@@ -524,7 +524,7 @@ SUBROUTINE bator_lecnetcdf0(kfic)
   INTEGER(KIND=JPIM), INTENT(IN) :: kfic
   INTEGER(KIND=JPIM)             :: iret, i, j, inbloc, ncid, DimId, Dimlength, satid
   CHARACTER(LEN=nf90_max_name)   :: sat
-  CHARACTER(LEN=12)              :: cgrid
+  CHARACTER(LEN=12)              :: cgrid, NcmlVers, NwcSafVers
   CHARACTER(LEN=256)             :: cl_error
   CHARACTER(LEN=17)              :: nomfic
   REAL(KIND=JPRB)                :: ZHOOK_HANDLE
@@ -552,6 +552,17 @@ SUBROUTINE bator_lecnetcdf0(kfic)
       ENDIF
       sat = TRIM(sat)
       READ(sat,*) satid
+      iret = nf90_get_att(ncid,nf90_global,'ncml_version',NcmlVers)
+      IF (iret /= nf90_noerr) THEN
+        cl_error = "ERR : lecnetcdf0/missing ncml_version general attribute."
+        CALL Abor1(cl_error)
+      ENDIF
+
+      iret = nf90_get_att(ncid,nf90_global,'nwc_saf_algorith_version',NwcSafVers)
+      IF (iret /= nf90_noerr) THEN
+        cl_error = "ERR : lecnetcdf0/missing nwc_saf_algorith_version general attribute."
+        CALL Abor1(cl_error)
+      ENDIF
       DO j=1, SIZE(netconfig(i)%dim_name(:))
         iret = nf90_inq_dimid(ncid,netconfig(i)%dim_name(j),DimId)
         IF (iret /= nf90_noerr) THEN

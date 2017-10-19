@@ -533,6 +533,8 @@ TYPE(FPDSPHY) :: GFP_XTCC  !Total Cloud cover
 TYPE(FPDSPHY) :: GFP_X10U  !10 meters U
 TYPE(FPDSPHY) :: GFP_X10V  !10 meters V
 TYPE(FPDSPHY) :: GFP_X10FF !10 meters wind
+TYPE(FPDSPHY) :: GFP_X10NU !10 meters neutral U
+TYPE(FPDSPHY) :: GFP_X10NV !10 meters neutral V
 TYPE(FPDSPHY) :: GFP_X2T   !2 meters Temerature
 TYPE(FPDSPHY) :: GFP_X2SH  !2 meters Specific Humidity
 TYPE(FPDSPHY) :: GFP_X2RH  !2 meters Relative Humidity
@@ -571,6 +573,8 @@ TYPE(FPDSPHY) :: GFP_XVEIN !Ventilation index in PBL
 TYPE(FPDSPHY) :: GFP_XGUST !Gusts out of the model
 TYPE(FPDSPHY) :: GFP_XUGST !U-momentum of gusts out of the model
 TYPE(FPDSPHY) :: GFP_XVGST !V-momentum of gusts out of the model
+TYPE(FPDSPHY) :: GFP_XUGST2 !U-momentum of gusts2 out of the model
+TYPE(FPDSPHY) :: GFP_XVGST2 !V-momentum of gusts2 out of the model
 TYPE(FPDSPHY) :: GFP_XX2HU !Maximum relative moisture at 2 meters
 TYPE(FPDSPHY) :: GFP_XN2HU !Minimum relative moisture at 2 meters
 TYPE(FPDSPHY) :: GFP_INCTX !Increment to maxi temperature (ECMWF)

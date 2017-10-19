@@ -13,6 +13,7 @@
 !!    AUTHOR
 !!    ------
 !!    O.Riviere   *Meteo France*
+!!    F.Voitus, D. Degrauwe 14/09/17
 !-------------------------------------------------------------------------------
 
 
@@ -48,15 +49,20 @@ END TYPE DDHFLEX
 ! structure for vertical profile
 TYPE TYP_FIELD3D
   REAL(KIND=JPRB), POINTER  :: RVAL(:,:)   ! values (domains x vertical)
-  CHARACTER(LEN=128)        :: CNAME     ! name
+  CHARACTER(LEN=16)         :: CNAME     ! name
   CHARACTER(LEN=1)          :: CTYPE     ! indicate wether it's a flux, variable or tendency
 END TYPE TYP_FIELD3D
 
 TYPE TYP_FIELD2D
   REAL(KIND=JPRB), POINTER  :: RVAL(:)   ! values (domains)
-  CHARACTER(LEN=128)        :: CNAME     ! name
+  CHARACTER(LEN=16)         :: CNAME     ! name
   CHARACTER(LEN=1)          :: CTYPE     ! indicate wether it's a flux, variable or tendency
 END TYPE TYP_FIELD2D
+
+TYPE TYP_BUVAR
+  REAL(KIND=JPRB), POINTER  :: RVAL(:,:) ! values (domains)
+  CHARACTER(LEN=2)          :: CNAME     ! name
+END TYPE TYP_BUVAR
 
 ! structure containing fields, weights for horizontal averaging, etc.
 TYPE TYP_DDH
@@ -90,6 +96,10 @@ TYPE TYP_DDH
   ! horizontal info
   REAL(KIND=JPRB), POINTER    :: WEIGHT(:)             ! weights inside one NPROMA block
   INTEGER(KIND=JPIM), POINTER :: NDDHI(:)              ! cfr. KDDHI in cpg_dia
+
+  TYPE(TYP_BUVAR), POINTER    :: YVARMULT(:)           ! array of fields
+  REAL(KIND=JPRB), POINTER    :: RVARSM(:,:,:,:)       ! auxiliary array for fast 
+                                                       ! (automatic) allocation
 
 END TYPE TYP_DDH
 
@@ -655,7 +665,7 @@ END SUBROUTINE NEW_ADD_FIELD_2D
 
 !====================================================================
 
-SUBROUTINE SETDDH(YDDDH,KST,KEND,KPROMA,KLEV,PXW,KDDHI,PAUX3D, PAUX2D)
+SUBROUTINE SETDDH(YDDDH,KST,KEND,KPROMA,KLEV,PXW,KDDHI,PAUX3D,PAUX2D,PAUXSM)
 
   ! initialize the DDH superstructure
 
@@ -670,6 +680,7 @@ SUBROUTINE SETDDH(YDDDH,KST,KEND,KPROMA,KLEV,PXW,KDDHI,PAUX3D, PAUX2D)
   INTEGER(KIND=JPIM), TARGET      :: KDDHI(:)    ! DDH domain index
   REAL(KIND=JPRB), TARGET         :: PAUX3D(:,:,:)   ! automatically allocated array for 3d fields
   REAL(KIND=JPRB), TARGET         :: PAUX2D(:,:)     ! automatically allocated array for 2d fields
+  REAL(KIND=JPRB), TARGET         :: PAUXSM(:,:,:,:)  ! automatically allocated array for variables
 
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -678,6 +689,7 @@ SUBROUTINE SETDDH(YDDDH,KST,KEND,KPROMA,KLEV,PXW,KDDHI,PAUX3D, PAUX2D)
   ! automatically allocated auxiliary array
   YDDDH%RVAL3D=>PAUX3D
   YDDDH%RVAL2D=>PAUX2D
+  YDDDH%RVARSM=>PAUXSM
 
   ! start counting at zero ...
   YDDDH%NFIELDS3D=0
@@ -702,6 +714,7 @@ SUBROUTINE SETDDH(YDDDH,KST,KEND,KPROMA,KLEV,PXW,KDDHI,PAUX3D, PAUX2D)
   ! allocate space for metadata
   ALLOCATE(YDDDH%YFIELD3D(SIZE(PAUX3D,3)))
   ALLOCATE(YDDDH%YFIELD2D(SIZE(PAUX2D,2)))
+  ALLOCATE(YDDDH%YVARMULT(SIZE(PAUXSM,4)))  
 
   ! check dimensions of PAUX
   IF ( SIZE(PAUX3D,1) /= KLEV+1 ) CALL ABOR1("dimension of PAUX should be 0:KLEV")
@@ -749,12 +762,15 @@ SUBROUTINE CLEANDDH(YDDDH,KSTG)
   ! deallocate array of fields
   DEALLOCATE(YDDDH%YFIELD3D)
   DEALLOCATE(YDDDH%YFIELD2D)
+  DEALLOCATE(YDDDH%YVARMULT)
 
   ! nullify pointers for safety
   YDDDH%RVAL3D=>NULL()
   YDDDH%YFIELD3D=>NULL()
   YDDDH%RVAL2D=>NULL()
   YDDDH%YFIELD2D=>NULL()
+  YDDDH%RVARSM=>NULL()
+  YDDDH%YVARMULT=>NULL()
 
   ! update number of fields from this routine
   YDDDH%NFIELDS3D_AUTO=MAX(YDDDH%NFIELDS3D,YDDDH%NFIELDS3D_AUTO)

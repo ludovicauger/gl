@@ -4,7 +4,7 @@ SUBROUTINE ACPLUIZ( KIDIA, KFDIA, KLON, KTDIA, KLEV,&
  ! - INPUT -
  & PT, PQ, PQL, PQI, PQR, PQS,&
  & PDELP, PAPRSF, PCP, PR, PNEBS, PQCS, PNEB_CVPP, PQLI_CVPP,PQC_DET_PCMT,&
- & PTENDH, PTENDQ, PAPHI,&
+ & PTENDH, PTENDQ, LDADJCLD, PAPHI,&
  & PTS, PNEIJ, PLSM, PGM, PVETAF,&
  ! - OUTPUT -
  & PFCSQL, PFCSQN, PFPLSL, PFPLSN,&
@@ -140,6 +140,7 @@ SUBROUTINE ACPLUIZ( KIDIA, KFDIA, KLON, KTDIA, KLEV,&
 !         11-01, F.Bouyssel : Bug correction in case of negative temperature
 !       2011-06, M. Jerczynski : some cleaning to meet norms
 !       2014-04, JM Piriou : add detrained condensate from PCMT convection
+!       2016-06, Y. Bouteloup : adjustment done as a function of a dummy logical argument, instead of global.
 
 !-----------------------------------------------------------------------
 
@@ -183,6 +184,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSM   (KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM   (KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVETAF(KLEV)
 
+LOGICAL           ,INTENT(IN)    :: LDADJCLD
+
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFCSQL (KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFCSQN (KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFPLSL (KLON,0:KLEV) 
@@ -223,8 +226,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('ACPLUIZ',0,ZHOOK_HANDLE)
 ASSOCIATE(RDTFAC=>YRPHY0%RDTFAC, &
- & TSPHY=>YRPHY2%TSPHY, &
- & LADJCLD=>YRPHY%LADJCLD)
+ & TSPHY=>YRPHY2%TSPHY)
 
 !     ------------------------------------------------------------------
 
@@ -234,7 +236,7 @@ ASSOCIATE(RDTFAC=>YRPHY0%RDTFAC, &
 
 ZEPS1=1.E-12_JPRB
 
-IF ( LADJCLD ) THEN
+IF ( LDADJCLD ) THEN
 
   DO JLEV = KTDIA, KLEV
     DO JLON = KIDIA, KFDIA

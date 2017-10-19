@@ -122,7 +122,7 @@ type type_gom_interp
   integer(kind=jpim) :: set_one    
 end type
 
-integer(kind=jpim), parameter :: ngomvar = 65 ! Number of GOM variables (GOM**1)
+integer(kind=jpim), parameter :: ngomvar = 69 ! Number of GOM variables (GOM**1)
  
 type type_gvar
   character(len=10)  :: var_name
@@ -218,8 +218,9 @@ type(type_gom_interp), parameter :: ginterp=type_gom_interp(1,2,3,4,5,6,7,8,9)
 ! One ID name for each variable in the GOMS. (GOM**2)
 type type_gom_id
   integer(kind=jpim) :: u, v, t, q, o3, l, i, a, ghg,  aero, phys, s, r, g,  &
-    & ul, vl, tl, ql, sp, orog, cori, gnordl, gnordm, sb_q, sg_f, rr_t, rr_w, rr_ic, cl_tcls, &
-    & cl_hucls, x2_prwa, x2_prsn, vf_z0f, vf_albf, vf_emisf, vf_lsm, vf_veg, vf_cvl, &
+    & ul, vl, tl, ql, sp, orog, cori, gnordl, gnordm, sb_q, sg_f, rr_t, rr_w, rr_ic, &
+    & cl_tcls, cl_hucls, cl_ucls, cl_vcls, cl_nucls, cl_nvcls, &
+    & x2_prwa, x2_prsn, vf_z0f, vf_albf, vf_emisf, vf_lsm, vf_veg, vf_cvl, &
     & vf_cvh, vf_tvl, vf_tvh, vf_ci, vf_ucur, vf_vcur, vv_arg, vv_sab, vv_hv, vv_z0h, &
     & ws_char, vd_10nu, vd_10nv, vd_upd, vd_z0f, vx_oro, vx_tsc, vx_sno, est, esn, et2, eh2, &
     & ev1, ez, eh, rr_t_ocean, chem_assim
@@ -229,7 +230,8 @@ end type
 ! in the type definition above, e.g. u=1, v=2 etc. which would be better)
 type(type_gom_id), parameter :: gid=type_gom_id(1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,&
   & 16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,&
-  & 43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65)
+  & 43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,&
+  & 66,67,68,69)
 
 ! GOM**4 GOM names and number of dimensions
 ! NOTE: due to Fortran 90 rules, each string here must be padded to 10 characters.
@@ -275,6 +277,10 @@ type(type_gvar), parameter :: gvar(ngomvar) = (/ &
   ! Group CL
   & type_gvar('cl_tcls   ',1), & ! 2m temperature (group CL=CLS)
   & type_gvar('cl_hucls  ',1), & ! 2m humidity (group CL=CLS)
+  & type_gvar('cl_ucls   ',1), & ! 10m u-wind (group CL=CLS)
+  & type_gvar('cl_vcls   ',1), & ! 10m v-wind (group CL=CLS)
+  & type_gvar('cl_nucls  ',1), & ! 10m neutral u-wind (group CL=CLS)
+  & type_gvar('cl_nvcls  ',1), & ! 10m neutral v-wind (group CL=CLS)
   ! Group X2
   & type_gvar('x2_prwa   ',1), & ! Liquid precipitation fields in CANARI (group X2=XTRP2)
   & type_gvar('x2_prsn   ',1), & ! Solid precipitation fields in CANARI (group X2=XTRP2)

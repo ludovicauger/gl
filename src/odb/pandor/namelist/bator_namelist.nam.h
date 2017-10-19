@@ -47,6 +47,7 @@
                      & TS_CRIS, LSCAT_UVBYCELL, NScaWSolMax_DcdAscat, LSCAT_REORDER, &
                      & ECTERR_ASCAT25_UVBYCELL, ECTERR_OSCAT50_UVBYCELL, &
                      & ECTERR_HSCAT50_UVBYCELL, ECTERR_RSCAT50_UVBYCELL, &
+                     & ECTERR_SSCAT50_UVBYCELL, &
                      & llignore_tpd, ll_applyqc1, ll_applyqc2, ll_applyqc3, &
                      & NbMaxLevels,NbTempMaxLevels,TempSondOrTraj, TempSondSplit,&
                      & LPERTOBS, NMEMBER, &
