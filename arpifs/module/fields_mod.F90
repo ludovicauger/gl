@@ -29,6 +29,8 @@ USE SPECTRAL_FIELDS_MOD,    ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 USE FIELD_CONTAINER_GP_MOD, ONLY : FIELD_CONTAINER_GP
 USE YOMCFU,                 ONLY : TCFU
 USE YOMXFU,                 ONLY : TXFU
+!
+USE YEMLBC_FIELDS,          ONLY : TELBC_FIELDS
 
 IMPLICIT NONE
 PRIVATE
@@ -50,6 +52,9 @@ TYPE, PUBLIC,EXTENDS(FIELDS_BASE) :: FIELDS
   !! physics related diagnostics
   TYPE(TCFU)                     :: YRCFU !! cumulated flux activation
   TYPE(TXFU)                     :: YRXFU !! instantaneous flux activation
+  !! moved here from model_lam_coupling_mod.F90 
+  TYPE(TELBC_FIELDS), POINTER    :: YRELBC_FIELDS  
+  !!
 END TYPE FIELDS
 
 PUBLIC :: FIELDS_CREATE, FIELDS_DELETE, FIELDS_ZEROS,FIELDS_SET_MODEL,&

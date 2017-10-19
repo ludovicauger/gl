@@ -1,4 +1,4 @@
-MODULE YEMGEOLBC
+MODULE YEMLBC_GEO
 
 USE PARKIND1  ,ONLY : JPIM
 
@@ -13,7 +13,7 @@ SAVE
 
 !     ------------------------------------------------------------------
 
-TYPE :: TGEOLBC
+TYPE :: TELBC_GEO
 
   ! NEDLST         : Nb. of points in E+I area (DM-local var.)
   ! NIND_LIST,NIND_LEN: help arrays for memory transfers between
@@ -23,9 +23,9 @@ TYPE :: TGEOLBC
   INTEGER(KIND=JPIM), ALLOCATABLE :: NIND_LIST(:,:)
   INTEGER(KIND=JPIM), ALLOCATABLE :: NIND_LEN(:)
 
-END TYPE TGEOLBC
+END TYPE TELBC_GEO
 
-TYPE(TGEOLBC), POINTER :: YRGEOLBC => NULL()
+!TYPE(TELBC_GEO), POINTER :: YRGEOLBC => NULL()   ! moved to type_geometry.F90
 
 !     ------------------------------------------------------------------
-END MODULE YEMGEOLBC
+END MODULE YEMLBC_GEO

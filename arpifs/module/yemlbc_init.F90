@@ -1,4 +1,4 @@
-MODULE ELBC0A_MOD
+MODULE YEMLBC_INIT
 
 ! Purpose :
 ! -------
@@ -29,6 +29,7 @@ MODULE ELBC0A_MOD
 ! Modifications :
 ! -------------
 ! Original : December 2010
+! H. Dhouioui (Sep 2017) renamed from yemgeolbc.F90 
 !-----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -153,7 +154,7 @@ CONTAINS
 
 !      3.    SET-UP
 
-SUBROUTINE SUELBC0A
+SUBROUTINE SUELBC_INIT
 
 !--------------------------------------------------------------------------
 ! Sets-up part 0A of forcing a LAM model by another model
@@ -172,7 +173,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "nemelbc0a.nam.h"
 
 !--------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('ELBC0A_MOD:SUELBC0A',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('YEMLBC_INIT:SUELBC_INIT',0,ZHOOK_HANDLE)
 !--------------------------------------------------------------------------
 
 !--------------------------------------------------------------------------
@@ -260,22 +261,22 @@ ENDIF
 
 ! * checkings on tendency coupling
 IF (.NOT.LTENC.AND.LALLTC) THEN
-  CALL ABOR1('SUELBC0A: ABOR1 CALLED: .NOT.LTENC.AND.LALLTC')
+  CALL ABOR1('SUELBC_INIT: ABOR1 CALLED: .NOT.LTENC.AND.LALLTC')
 ENDIF
 IF (LTENC.AND.LRDLSG) THEN
-  CALL ABOR1('SUELBC0A: ABOR1 CALLED: LTENC.AND.LRDLSG')
+  CALL ABOR1('SUELBC_INIT: ABOR1 CALLED: LTENC.AND.LRDLSG')
 ENDIF
 
 ! * checkings on lateral boundary forcing
 IF (NECRIPL /= 0.AND.NECRIPL /= 1.AND.NECRIPL /= 2) THEN
-  CALL ABOR1('SUELBC0A: IMPROPER VALUE FOR NECRIPL')
+  CALL ABOR1('SUELBC_INIT: IMPROPER VALUE FOR NECRIPL')
 ENDIF
 IF (LQCPL.AND.NCONF == 701) THEN
-  CALL ABOR1('SUELBC0A: LQCPL=.T. NOT PREPARED FOR NCONF=701')
+  CALL ABOR1('SUELBC_INIT: LQCPL=.T. NOT PREPARED FOR NCONF=701')
 ENDIF
 IF (NECRIPL /= 0.AND.( NBICOU /= NBICOT.OR.NBICOU /= NBICOP ) ) THEN
   WRITE(NULOUT,*) 'T1 COUPLING DOESNT LET COUPLING FUNCTIONS DIFFER'
-  CALL ABOR1 ('SUELBC0A: NECRIPL /= 0 and improper values of some NBIC..')
+  CALL ABOR1 ('SUELBC_INIT: NECRIPL /= 0 and improper values of some NBIC..')
 ENDIF
 
 !--------------------------------------------------------------------------
@@ -283,7 +284,7 @@ ENDIF
 !      Part D: printings.
 
 IF (LELAM) THEN
-  WRITE(NULOUT,*) ' --- PRINTINGS IN SUELBC0A --- '
+  WRITE(NULOUT,*) ' --- PRINTINGS IN SUELBC_INIT --- '
   WRITE(NULOUT,*) ' LTENC = ',LTENC,' LALLTC = ',LALLTC
   WRITE(NULOUT,*) ' LSPTENC = ',LSPTENC
   WRITE(NULOUT,*) ' NBICOU = ',NBICOU,' NBICOT = ',NBICOT,' NBICOP = ',NBICOP
@@ -300,9 +301,9 @@ IF (LELAM) THEN
 ENDIF
 
 !--------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('ELBC0A_MOD:SUELBC0A',1,ZHOOK_HANDLE)
-END SUBROUTINE SUELBC0A
+IF (LHOOK) CALL DR_HOOK('YEMLBC_INIT:SUELBC_INIT',1,ZHOOK_HANDLE)
+END SUBROUTINE SUELBC_INIT
 
 !=============================================================================
 
-END MODULE ELBC0A_MOD
+END MODULE YEMLBC_INIT

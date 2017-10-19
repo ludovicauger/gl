@@ -51,7 +51,7 @@ USE YOMPHY   , ONLY : TPHY
 USE YOEPHY   , ONLY : TEPHY
 USE YOMVAR   , ONLY : LJCDFI
 USE YOMMODERR, ONLY : N_COUPLED_WINDOWS
-USE ELBC0A_MOD,ONLY : LTENC
+USE YEMLBC_INIT,ONLY : LTENC
 
 !     ------------------------------------------------------------------
 
