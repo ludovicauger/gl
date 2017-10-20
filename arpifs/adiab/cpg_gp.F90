@@ -501,7 +501,7 @@ ENDIF
 IF (LNHQE) THEN
   ! * NHQE model:
   LLGPXX=.NOT.(LSLAG.AND.(NVDVAR == 4).AND.(ND4SYS==2))
-  CALL CPG_GP_NHQE(YDGEOMETRY,YDMODEL,YDGMV,&
+  CALL CPG_GP_NHQE(YDGEOMETRY,YDMODEL,YDFIELDS%YRGMV,&
    !---------------------------------------------------------------------
    ! - INPUT .
    & KST,KEND,KSTGLO,LLGPXX,LDLDIAB,LMPA,&
@@ -519,7 +519,7 @@ IF (LNHQE) THEN
 ELSEIF (LNHEE) THEN
   ! * NHEE model:
   LLGPXX=.NOT.(LSLAG.AND.(NVDVAR == 4).AND.(ND4SYS==2))
-  CALL CPG_GP_NHEE(YDGEOMETRY,YDMODEL,YDGMV,&
+  CALL CPG_GP_NHEE(YDGEOMETRY,YDMODEL,YDFIELDS%YRGMV,&
    !---------------------------------------------------------------------
    ! - INPUT .
    & KST,KEND,KSTGLO,LLGPXX,LDLDIAB,LMPA,&
@@ -537,7 +537,7 @@ ELSEIF (LNHEE) THEN
 ELSE
   ! * Hydrostatic model:
   LLGPXX=.TRUE.
-  CALL CPG_GP_HYD(YDGEOMETRY,YDMODEL,YDGMV,&
+  CALL CPG_GP_HYD(YDGEOMETRY,YDMODEL,YDFIELDS%YRGMV,&
    !---------------------------------------------------------------------
    ! - INPUT .
    & KST,KEND,KSTGLO,LLGPXX,LDLDIAB,LMPA,&

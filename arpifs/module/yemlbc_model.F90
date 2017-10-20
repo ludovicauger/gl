@@ -324,6 +324,7 @@ IF ((NSTOP/=0).AND.(YDML_LBC%NEFRCL/=0)) THEN
   YDML_LBC%EWB(:,:,:)=0.0_JPRB
 
   IF (LQCPL) THEN
+!DEC$ IVDEP
     DO INSTEP=0,NSTOP
       IF (INSTEP<YDML_LBC%NEFRCL) THEN
         ! KTIMLEV=0
@@ -354,6 +355,7 @@ IF ((NSTOP/=0).AND.(YDML_LBC%NEFRCL/=0)) THEN
       ENDIF
     ENDDO
   ELSEIF (LCCPL) THEN
+!DEC$ IVDEP
     DO INSTEP=0,NSTOP
       IF (INSTEP<YDML_LBC%NEFRCL) THEN
         ! KTIMLEV=0
@@ -413,6 +415,7 @@ IF ((NSTOP/=0).AND.(YDML_LBC%NEFRCL/=0)) THEN
            &                      ((ZT3-ZT1)*(ZT3-ZT2)*(ZT3-ZT4))
           YDML_LBC%EWB(INSTEP,4,1)=(ZT -ZT1)*(ZT -ZT2)*(ZT -ZT3)/ &
            &                      ((ZT4-ZT1)*(ZT4-ZT2)*(ZT4-ZT3))
+        ENDIF
       ENDIF
     ENDDO
   ELSE
