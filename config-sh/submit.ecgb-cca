@@ -170,7 +170,7 @@ $par_job{'ZNPOOLS'}       = 'export NPOOLS='.$npools;
 $par_job{'ZMPPEXEC'}      = 'export MPPEXEC="aprun -n '.$nproc.'"' ;
 $par_job{'ZZOMP'}         = 'export OMP_NUM_THREADS=1' ;
 $par_job{'ZMPPGL'}        = 'export MPPGL="aprun -q -n 1"' ;
-$par_job{'ZMPPEXEC_CONV'} = 'export MPPGL="aprun -q -n 1"' ;
+$par_job{'ZMPPEXEC_CONV'} = 'export MPPEXEC_CONV="aprun -q -n 1"' ;
 $par_job{'ZHUGEPAGES'}    = 'export LOADHUGEPAGES="yes"' ;
 #
 # Build list of jobs 
