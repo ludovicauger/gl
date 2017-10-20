@@ -23,7 +23,7 @@ SUBROUTINE prectype(par_ind,nreadkey,readkey,geo,allfld)
  USE typez,            ONLY : geometry,gribkey
  USE griblist,         ONLY : soft_check_key,maxkey
  USE namelist_control, ONLY : rmisval
- USE konstants,        ONLY : zz,lprep_helpers
+ USE konstants,        ONLY : zt,lprep_helpers
 
  IMPLICIT NONE
 
@@ -197,7 +197,7 @@ SUBROUTINE prectype(par_ind,nreadkey,readkey,geo,allfld)
              cov(jk,jx,jy) = max(cov(jk,jx,jy),0._jprb)
              n8 = nint(8._jprb*cov(jk,jx,jy))
              if(cov(jk,jx,jy) .ge. stcover ) then
-                base(jx,jy) = zz(jk,jx,jy)
+                base(jx,jy) = zt(jk,jx,jy)
                 base_ind(jx,jy) = jk
              end if
              jk = jk - 1
@@ -206,10 +206,10 @@ SUBROUTINE prectype(par_ind,nreadkey,readkey,geo,allfld)
       ! Search is limited to "layer" height
       jk = base_ind(jx,jy)-1
       if ( jk .gt. 0 ) then
-        do while(top(jx,jy) .lt. 0._jprb .and. jk .ge. 1 .and. zz(jk,jx,jy) .le. layer )
+        do while(top(jx,jy) .lt. 0._jprb .and. jk .ge. 1 .and. zt(jk,jx,jy) .le. layer )
                cov(jk,jx,jy) = max(cov(jk,jx,jy),0._jprb)
                if( cov(jk,jx,jy) .lt. stcover) then
-                  top(jx,jy) = zz(jk+1,jx,jy)
+                  top(jx,jy) = zt(jk+1,jx,jy)
                   top_ind(jx,jy) = jk+1
                end if
                jk = jk - 1
@@ -223,7 +223,7 @@ SUBROUTINE prectype(par_ind,nreadkey,readkey,geo,allfld)
        do while(zdry .lt. drydepth .and. jk .ge. 1)
               cov(jk,jx,jy) = max(cov(jk,jx,jy),0._jprb)
               avgcov(jx,jy) =  avgcov(jx,jy)+cov(jk,jx,jy)
-              zdry = zz(jk,jx,jy)-top(jx,jy)
+              zdry = zt(jk,jx,jy)-top(jx,jy)
               jk = jk - 1
        enddo
        avgcov(jx,jy) = avgcov(jx,jy) / (top_ind(jx,jy)-jk)  
