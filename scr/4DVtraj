@@ -237,7 +237,7 @@ else
   FILE=ICMSHTRAJ+0001.sfx
   MM_MAIN=$(mandtg -month "$DTG")
   ln -s "$CLIMDIR"/m"$MM_MAIN" m"$MM_MAIN"
-  conv sfxlfi2fa $FILE AROMOUT_.0001.lfi m"$MM_MAIN"
+  conv sfxlfi2fa $FILE AROMOUT_.0001.lfi m"$MM_MAIN" || exit 1
 fi
 mv $FILE $WRK/.
 ln -sf $WRK/$FILE $WRK/first_guess_sfx

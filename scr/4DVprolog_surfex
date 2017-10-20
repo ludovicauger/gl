@@ -27,7 +27,7 @@ ln -sf $BDCLIM/PGD.lfi PGD_host.lfi
 
 if [ "$SURFEX_OUTPUT_FORMAT" == fa ]; then
   ln -sf "$INFILE" INFILE.fa
-  conv sfxfa2lfi INFILE.fa INFILE.lfi
+  conv sfxfa2lfi INFILE.fa INFILE.lfi || exit 1
 else
   ln -sf $INFILE INFILE.lfi
 fi
@@ -63,7 +63,7 @@ if [ "$SURFEX_OUTPUT_FORMAT" = lfi ] ; then
 else
   MM_MAIN=$(mandtg -month "$DTG")
   ln -sf $CLIMDIR/m$MM_MAIN m$MM_MAIN
-  conv sfxlfi2fa SURFXINI.fa SURFXINI.lfi m"$MM_MAIN"
+  conv sfxlfi2fa SURFXINI.fa SURFXINI.lfi m"$MM_MAIN" || exit 1
   mv SURFXINI.fa  "$WRK"/${OUTFILE}
 fi
    
