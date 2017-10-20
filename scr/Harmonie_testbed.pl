@@ -141,7 +141,7 @@ my %host_defs = (
 
   'reaserve' => {
    'BDDIR'      => '/data/nwp/harmonie_testbed/40h1/$BDLIB',
-   'OBDIR'      => '/data/nwp/harmonie_testbed/40h1/observations',
+   'OBDIR'      => '/data/nwp/harmonie_testbed/40h1/observations/$DOMAIN',
    'JBDIR'      => '/data/nwp/harmonie_testbed/40h1/jb_data',
    'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
   },
