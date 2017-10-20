@@ -90,15 +90,10 @@ if [ $SIMULATION_TYPE = nwp ] && [ $ANAATMO = 3DVAR -o $ANAATMO = 4DVAR -o $ANAS
       Find_FG $FGDTG $LLL "md"
       if [ $? -eq 1 ]; then
 	  FG=$found_FG
-      else
-       FG=$not_found_FG
-      fi
-      LLLDFI=$FCINT
-      Find_FG $FGDTG $LLLDFI "md"      
-      if [ $? -eq 1 ]; then
 	  FGDFI=$found_FG
       else
-       FGDFI=$not_found_FG
+          FG=$not_found_FG
+          FGDFI=$not_found_FG
       fi
    else
       ntries=1
