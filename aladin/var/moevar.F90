@@ -47,7 +47,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMRIP   , ONLY : TRIP
-USE ELBC0A_MOD,ONLY : NFRLSG   ,NLSGTS   ,N1LSG
+USE YEMLBC_INIT,ONLY : NFRLSG   ,NLSGTS   ,N1LSG
 
 !     ------------------------------------------------------------------------
 

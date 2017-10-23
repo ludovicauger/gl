@@ -106,7 +106,7 @@ USE YOMOPH   , ONLY : YVABIO
 USE YOMCT3       , ONLY : NSTEP
 USE YOMINI       , ONLY : LBIAS
 USE YOMVAR       , ONLY : L3DFGAT
-USE ELBC0A_MOD   , ONLY : LCCPL
+USE YEMLBC_INIT   , ONLY : LCCPL
 
 !     ------------------------------------------------------------------
 
