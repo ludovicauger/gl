@@ -10,6 +10,8 @@ SAVE
 
 !*    Pointers for instantaneous fluxes diagnostics (XFU).
 
+TYPE TXFUPTR
+
 INTEGER(KIND=JPIM) :: MXTRDU  ! pointer for "U-wind gravity wave stress" flux 
 INTEGER(KIND=JPIM) :: MXTRDV  ! pointer for "V-wind gravity wave stress" flux
 INTEGER(KIND=JPIM) :: MXTRCU  ! pointer for "contribution of convection to U" flux
@@ -67,5 +69,6 @@ INTEGER(KIND=JPIM) :: MXVGST2 ! pointer for "V-momentum of gusts2
 INTEGER(KIND=JPIM) :: MXTHW   ! pointer for "theta'_w" surface flux
 INTEGER(KIND=JPIM) :: MXXDIAGH! pointer for hail diagnostic
 
+END TYPE TXFUPTR
 !     -----------------------------------------------------------------
 END MODULE PTRXFU

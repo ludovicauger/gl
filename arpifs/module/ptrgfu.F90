@@ -10,6 +10,8 @@ SAVE
 
 !*    Pointers for cumulated fluxes diagnostics (CFU).
 
+TYPE TCFUPTR
+
 INTEGER(KIND=JPIM) :: MSTRDU  ! pointer for "U-wind gravity wave stress" flux
 INTEGER(KIND=JPIM) :: MSTRDV  ! pointer for "V-wind gravity wave stress" flux
 INTEGER(KIND=JPIM) :: MSTRCU  ! pointer for "contribution of convection to U" flux
@@ -76,6 +78,8 @@ INTEGER(KIND=JPIM) :: MNEBBAS ! pointer for "low cloud cover"
 INTEGER(KIND=JPIM) :: MFGEL   ! pointer for "deep frost" flux
 INTEGER(KIND=JPIM) :: MFGELS  ! pointer for "surface frost" flux
 INTEGER(KIND=JPIM) :: MFDUTP  ! pointer for "filtered duration of total precipitations" flux
+
+END TYPE TCFUPTR
 
 !     -----------------------------------------------------------------
 END MODULE PTRGFU

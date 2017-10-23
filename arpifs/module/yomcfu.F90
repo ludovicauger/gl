@@ -2,6 +2,7 @@ MODULE YOMCFU
 
 USE PARKIND1,    ONLY : JPIM, JPRB
 USE TYPE_FLUXES, ONLY : FLUXES_DESCRIPTOR
+USE PTRGFU, ONLY : TCFUPTR
 
 IMPLICIT NONE
 
@@ -52,6 +53,8 @@ LOGICAL :: LTNEB                              ! activates cloudiness CFU at all 
 LOGICAL :: LFDUTP                             ! activates filtered duration of total precipitations CFU if .T.
 LOGICAL :: LMOON                              ! activates moon radiation CFU if .T.
 LOGICAL :: LFRRC                              ! activates clear sky radiation calculation if .T.
+
+TYPE(TCFUPTR) :: YCFUPT
 
 REAL (KIND=JPRB), POINTER :: GFUBUF (:,:,:)   ! Buffer for cumulative diagnostics
 

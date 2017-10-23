@@ -1638,7 +1638,7 @@ write (Batout,'("*** INFO - BATOR : task",17x,": ",A/)')      trim(FullDatasetLi
     NBConcernedData      = 0
     do i=1, size(FullDatasetlist)
       do j=1, size(FullDatasetList(i)%GData)
-        if (any((/'TH','DBZH','VRAD','VRADH'/) == trim(FullDatasetList(i)%GData(j)%Attrib%Quantity))) then
+        if (any((/'TH   ','DBZH ','VRAD ','VRADH'/) == trim(FullDatasetList(i)%GData(j)%Attrib%Quantity))) then
           if (any(NraysPopulation(:,1) == FullDatasetList(i)%GData(j)%Attrib%NRays)) then
             do k=1, NbNrays 
               if (NraysPopulation(k,1) == FullDatasetList(i)%GData(j)%Attrib%NRays) NraysPopulation(k,2) = NraysPopulation(k,2)+1
