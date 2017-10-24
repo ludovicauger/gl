@@ -7044,17 +7044,21 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
     Pres = rabso
     Pmer = rabso
     i_Prescd = 5
-    IF (values(j*kel+tconfig%iindice(010051)) /= rabsi .AND. NINT(values(j*kel+tconfig%iindice(010051))) /= 0) THEN
-      Pmer = values(j*kel+tconfig%iindice(010051))
-      i_Prescd = 0
-    ELSE
-      iterr(10) = iterr(10) + 1
+    IF (tconfig%iindice(010051) /= -1) THEN
+      IF (values(j*kel+tconfig%iindice(010051)) /= rabsi .AND. NINT(values(j*kel+tconfig%iindice(010051))) /= 0) THEN
+        Pmer = values(j*kel+tconfig%iindice(010051))
+        i_Prescd = 0
+      ELSE
+        iterr(10) = iterr(10) + 1
+      ENDIF
     ENDIF
-    IF (values(j*kel+tconfig%iindice(010004)) /= rabsi .AND. NINT(values(j*kel+tconfig%iindice(010004))) /= 0) THEN
-      Pres = values(j*kel+tconfig%iindice(010004))
-      i_Prescd = 1
-    ELSE
-      iterr(13) = iterr(13) + 1
+    IF (tconfig%iindice(010004) /= -1) THEN
+      IF (values(j*kel+tconfig%iindice(010004)) /= rabsi .AND. NINT(values(j*kel+tconfig%iindice(010004))) /= 0) THEN
+        Pres = values(j*kel+tconfig%iindice(010004))
+        i_Prescd = 1
+      ELSE
+        iterr(13) = iterr(13) + 1
+      ENDIF
     ENDIF
 !FGFG
 !print *, "pres : ",j*kel+tconfig%iindice(010004)," = ",Pres
