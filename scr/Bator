@@ -9,9 +9,15 @@ Workdir "$WDIR"
 
 trap "Trapbody $WDIR ; exit 1" 0
 
+set -x
+
 ## In case of shared workload
 me=${1-1}
 num=${2-1}
+
+ODBTYPE=${3-all}
+ODBBASE=${4-all}
+
 echo "I am number $me out of $num worker(s) for Bator"
 
 # Working directory Bator
@@ -185,6 +191,7 @@ cat << EOF > ./NAM_lamflag
    LSATEM=$LSATEM,
    LSATOB=$LSATOB,
    LSLIMB=$LSLIMB,
+   LRADAR=$LRADAR,
  /
 EOF
 
@@ -294,11 +301,17 @@ if [ "$RADAR_OBS" = 1 ] ; then
   fi
 fi
 
+
+if [ "$ODBBASE" != "all" ] ; then
+  varBASES=${ODBBASE}
+else
+  varBASES=${types_BASE}
+fi
 # Check bufrtables
 Link_bufrtables
 
 nbase=0
-if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
+if [[ ( $ODBBASE = all  &&  ( $ANAATMO = 3DVAR || $ANAATMO = 4DVAR )) || $ODBTYPE = VAR ]]; then
 
   #--- get args
   typeset d_DB
@@ -310,7 +323,7 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
   [ -d $d_DB ] || mkdir -p $d_DB
 
   #-- create ECMA ODB sub-bases with batodb
-  for base in ${types_BASE}; do
+  for base in ${varBASES}; do
    if [ $(( nbase % num )) -eq $(( me - 1 )) ]; then
     echo "-----> Worker $me doing VAR base '$base'"
     #--- ODB settings for batodb
@@ -348,7 +361,7 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
     #-- rename OBSOUL/BUFR file 
 
     if [[ $OFORMAT = "OBSOUL" || $OFORMAT = "BUFR" ||  $OFORMAT = "OPLACE"  ]]; then
-      if [[ $USEOBSOUL -eq 1 ]]; then
+      if [[ $USEOBSOUL -eq  1 ]]; then
         OBSOUL=$WRK/oulan/OBSOUL
         d1=$( head -1 "$OBSOUL" | awk '{print $1}' )
         d2=$( head -1 "$OBSOUL" | awk '{print $2}' )
@@ -377,19 +390,20 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
           echo "temp     BUFR     temp             ${YMD} ${HH}">> refdata
           echo "temps    BUFR     temp             ${YMD} ${HH}">> refdata
           echo "pilo     BUFR     profil           ${YMD} ${HH}">> refdata
+#          echo "europ    BUFR     europrofil       ${YMD} ${HH}">> refdata
           if [[ $GNSS_OBS -eq 1 ]]; then
             echo "gpssol   BUFR     gpssol           ${YMD} ${HH}">> refdata
           fi
-          ln -sf "$WRK"/oulan/synop ./BUFR.synop
-          ln -sf "$WRK"/oulan/buoy  ./BUFR.buoy
-          ln -sf "$WRK"/oulan/acars ./BUFR.acar
-          ln -sf "$WRK"/oulan/amdar ./BUFR.amdar
-          ln -sf "$WRK"/oulan/airep ./BUFR.airep
-          ln -sf "$WRK"/oulan/temp  ./BUFR.temp 
-          ln -sf "$WRK"/oulan/temps ./BUFR.temps
-          ln -sf "$WRK"/oulan/pilo  ./BUFR.pilo
+          ln -sf "$WRK"/splitObs/synop ./BUFR.synop
+          ln -sf "$WRK"/splitObs/buoy  ./BUFR.buoy
+          ln -sf "$WRK"/splitObs/acars ./BUFR.acar
+          ln -sf "$WRK"/splitObs/amdar ./BUFR.amdar
+          ln -sf "$WRK"/splitObs/airep ./BUFR.airep
+          ln -sf "$WRK"/splitObs/temp  ./BUFR.temp 
+          ln -sf "$WRK"/splitObs/temps ./BUFR.temps
+          ln -sf "$WRK"/splitObs/pilo  ./BUFR.pilo
           if [[ $GNSS_OBS -eq 1 ]]; then
-            ln -sf "$WRK"/oulan/gpsso ./BUFR.gpsso
+            ln -sf "$WRK"/splitObs/gpsso ./BUFR.gpsso
           fi
           cp "${HM_LIB}"/nam/param_bator.cfg.conv.${CONV_SOURCE} ./param.cfg
       fi 
@@ -398,7 +412,7 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
         # AMV
         if [ "$AMV_OBS" -eq 1 ]; then
           echo "geow     BUFR     geowind          ${YMD} ${HH}">>refdata
-          ln -sf "$WRK"/oulan/sato7 ./BUFR.geow
+          ln -sf "$WRK"/splitObs/sato7 ./BUFR.geow
           cat "${HM_LIB}"/nam/param_bator.cfg.geow.${AMV_SOURCE} >> ./param.cfg
         fi
 
@@ -407,7 +421,7 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
         # Scatterometer
         if [ "$SCATT_OBS" -eq 1 ]; then
           echo "ascat    BUFR     ascat            ${YMD} ${HH}">>refdata
-          #ln -sf "$WRK"/oulan/ascat ./BUFR.ascat
+          #ln -sf "$WRK"/splitObs/ascat ./BUFR.ascat
           cp "${HM_LIB}"/nam/param_bator.cfg ./param.cfg
           ln -sf $OBDIR/ascat$DTG ./BUFR.ascat
         fi
@@ -423,7 +437,7 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
         # GPS-RO
         if [ "$LIMB_OBS" -eq 1 ]; then
           echo "gpsro    BUFR     gpsro            ${YMD} ${HH}">>refdata
-          ln -sf "$WRK"/oulan/gpsro ./BUFR.gpsro
+          ln -sf "$WRK"/splitObs/gpsro ./BUFR.gpsro
           cp "${HM_LIB}"/nam/param_bator.cfg.gpsro ./param.cfg
         fi
       # AMSU-A observations
@@ -431,7 +445,7 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
         # AMSU-A
         if [ "$AMSUA_OBS" -eq 1 ]; then
           echo "amsua    BUFR     amsua            ${YMD} ${HH}">>refdata
-##          ln -sf "$WRK"/oulan/amsua ./BUFR.amsua
+##          ln -sf "$WRK"/splitObs/amsua ./BUFR.amsua
           cp "${HM_LIB}"/nam/param_bator.cfg.amsua."${ATOVS_SOURCE}" ./param.cfg
           ln -sf $OBDIR/amsua$DTG ./BUFR.amsua
         fi
@@ -439,7 +453,7 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
         # AMSU-B
         if [ "$AMSUB_OBS" -eq 1 ]; then
           echo "amsub    BUFR     amsub            ${YMD} ${HH}">>refdata
-##          ln -sf "$WRK"/oulan/amsub ./BUFR.amsub
+##          ln -sf "$WRK"/splitObs/amsub ./BUFR.amsub
           cp "${HM_LIB}"/nam/param_bator.cfg.amsub."${ATOVS_SOURCE}" ./param.cfg
           ln -sf $OBDIR/amsub$DTG ./BUFR.amsub
         fi
@@ -447,14 +461,14 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
         # ATMS
         if [ $ATMS_OBS -eq 1 ]; then
           echo "atms     BUFR     atms             ${YMD} ${HH}">>refdata
-          ln -sf $WRK/oulan/atms ./BUFR.atms
+          ln -sf $WRK/splitObs/atms ./BUFR.atms
           cp ${HM_LIB}/nam/param_bator.cfg.atms ./param.cfg
         fi
       # IASI
       elif [ "$base" = iasi  ] ; then
         if [ "$IASI_OBS" -eq 1 ]; then
           echo "iasi     BUFR     iasi             ${YMD} ${HH}">>refdata
-##          ln -sf "$WRK"/oulan/iasi ./BUFR.iasi
+##          ln -sf "$WRK"/splitObs/iasi ./BUFR.iasi
           ln -sf "${HM_SAT_CONST}"/iasichannels ./iasichannels
           cp "${HM_LIB}"/nam/param_bator.cfg."${IASI_SOURCE}" ./param.cfg
           ln -sf $OBDIR/iasi$DTG ./BUFR.iasi
@@ -592,7 +606,13 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
   fi
 fi
 
-if [ "$ANASURF" != "none" ] ; then
+if [ "$ODBBASE" != "all" ] ; then
+  canBASES=${types_BASE_can}
+else
+  canBASES=${ODBBASE}
+fi
+
+if [[ ( $ODBBASE = all  &&  "$ANASURF" != "none" ) || $ODBTYPE = CAN ]]; then
   # First AnSFC for 4DVAR when ANASURF_MODE=before or after is FCINT/2 before DTG
   start_4dv=$(( FCINT / 2 ))
   if [ "$ANAATMO" = "4DVAR" -a "$ANASURF_MODE" = "before" ]; then
@@ -620,7 +640,7 @@ if [ "$ANASURF" != "none" ] ; then
     [ -d $d_DB ] || mkdir -p $d_DB
 
     #-- create ECMA ODB sub-bases with batodb
-    for base in ${types_BASE_can}; do
+    for base in ${canBASES}; do
      if [ $(( nbase % num )) -eq $(( me - 1 )) ]; then
       echo "-----> Worker $me doing CAN base '$base'"
       #--- ODB settings for batodb
@@ -692,7 +712,7 @@ if [ "$ANASURF" != "none" ] ; then
           cp "${HM_LIB}"/nam/param_bator.cfg ./param.cfg
         else
           echo "synop    BUFR     synop            ${YMD} ${HH}">> refdata
-          ln -sf "$WRK"/oulan/synop ./BUFR.synop
+          ln -sf "$WRK"/splitObs/synop ./BUFR.synop
           cp "${HM_LIB}"/nam/param_bator.cfg.conv.${CONV_SOURCE} ./param.cfg
         fi
         fi

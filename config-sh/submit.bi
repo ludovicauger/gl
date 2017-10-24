@@ -145,7 +145,11 @@ $par_job{'ZZJOBINFO'}       = 'echo "==> JobID:$SLURM_JOB_ID, nodes:$SLURM_JOB_N
 # Parallell jobs
 @par_list    = ('Makeup','Dfi','Forecast','Minim','Screening','Canari','Postpp',
                 'gl_bd','Listen2file','4DVprolog','4DVscreen','4DVminim','4DVtraj',
-                'TL_test','AD_test','Prep_ini_surfex','Bator',
+                'TL_test','AD_test','Prep_ini_surfex',
+                'Bator','Bator_conv_sfc','Bator_conv',
+                'Bator_sevb','Bator_amsua','Bator_amsub',
+                'Bator_atms','Bator_iasi','Bator_paob',
+                'Bator_ascat','Bator_radar','Bator_gpsro',
                 'fph2l','fpl2h_fg','fpl2h_an','obsmon_stat_sfc','obsmon_stat_ecma','obsmon_stat_ccma');
 
 
@@ -226,11 +230,16 @@ $job_list{'Listen2file'}{'NTPC'}              = $submit_type.' --ntasks-per-core
 
 # Set NPOOLS correctly
 $job_list{'FirstGuess'}{'ZNPOOLS'}         = 'export NPOOLS='.$npools ;
-$job_list{'Bator'}{'ZNPOOLS'}          = 'export NPOOLS='.$npools ;
-$job_list{'Bator'}{'ZNPOOLS_CANARI'}   = 'export NPOOLS_CANARI='.$npools_canari ;
-$job_list{'Bator'}{'NODES'}            = $submit_type.'  -N 6';
-$job_list{'Bator'}{'TASKS_PER_NODE'}   = $submit_type.' --ntasks-per-node=1';
-$job_list{'Bator'}{'ZMPPEXEC'}         = 'export MPPEXEC="mpprun -np 1"';
+for $task ( 'Bator','Bator_conv_sfc','Bator_conv',
+            'Bator_sevb','Bator_amsua','Bator_amsub',
+            'Bator_atms','Bator_iasi','Bator_paob',
+            'Bator_ascat','Bator_radar','Bator_gpsro' ){
+    $job_list{$task}{'ZNPOOLS'}          = 'export NPOOLS='.$npools ;
+    $job_list{$task}{'ZNPOOLS_CANARI'}   = 'export NPOOLS_CANARI='.$npools_canari ;
+    $job_list{$task}{'NODES'}            = $submit_type.'  -N 6';
+    $job_list{$task}{'TASKS_PER_NODE'}   = $submit_type.' --ntasks-per-node=1';
+    $job_list{$task}{'ZMPPEXEC'}         = 'export MPPEXEC="mpprun -np 1"';
+}
 
 # Canari runs with less pools/cores
 $job_list{'Canari'}{'NODES'}           = $submit_type.'  -N '.$nodes_canari;

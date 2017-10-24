@@ -5,8 +5,6 @@
 # 
 # Arguments: none
 #
-# - Extract BUFR data from MARS if obYYYYMMDDHH file is not found
-# - Split the bufr file per observation type ( ShuffleBufr )
 # - Create the OBSOUL file to be used by BATOR ( Oulan )
 #
 
@@ -24,245 +22,76 @@ trap "Trapbody $WDIR ; exit 1" 0
 
 . include.ass
 
-#----- COPYING/PREPARING OBSERVATIONS FILES
+#--- Namelist
+NAMELIST=$WRK/$WDIR/namelist_oulan
+Get_namelist oulan $NAMELIST
 
-if [ $OFORMAT = "OPLACE" ]; then
-		
-  set +e
-  let " TIMEWINDOW = $SHUFFLE_LMARGIN_OB / 60 "
-  MINUTE=$(expr $SHUFFLE_LMARGIN_OB % 60 )
-  MINUTE=$(expr 0 - $MINUTE )
-  set -e
-  MINUTE=`perl -e "printf('%2.2i', '$MINUTE')"`
-
-  [[ $MINUTE -ne 0 ]] && TIMEWINDOW=$( expr $TIMEWINDOW - 1 )
-
-  [ $TIMEWINDOW -lt 0 ] && SDTG=`mandtg $DTG + $TIMEWINDOW`
-  DATE=`mandtg -date $SDTG`
-  TIME=`mandtg -hour $SDTG`
-  RANGE=$FCINT
-
-  # Run Preproc_oplace
-  Preproc_oplace ${DTG} ${DATE} ${TIME} ${RANGE} || { echo "Preproc_oplace failed" ; exit 1 ; }
- 
-elif [ $OFORMAT = "BUFR" ]; then
-
-  OBDIR=$( Parse_dates.pl $OBDIR $DTG )
-
-  [[ -s $OBDIR ]] || $MKDIR $OBDIR
-                
-  BUFRFILE=$OBDIR/ob$DTG
-
-  if [ ! -s $BUFRFILE ] ; then
-
-    [ "$COMPCENTRE" == ECMWF -o "$COMPCENTRE" == METNO -o "$COMPCENTRE" == METIE ] || { echo "Could not find $BUFRFILE" ; exit ; }
-    #--- Get BUFR file from MARS
-
-    # Get the domain to extract and an extended domain for
-    # ATOVS and AMV
-    export SOUTHEC WESTEC NORTHEC EASTEC
-
-    $BINDIR/domain_prop_grib_api $CLIMDIR/m$MM -f -MAX_EXT > foo$$
-
-     EASTEC=$( tail -1 foo$$ | head -1 | sed 's/ //g' )
-    NORTHEC=$( tail -2 foo$$ | head -1 | sed 's/ //g' )
-     WESTEC=$( tail -3 foo$$ | head -1 | sed 's/ //g' )
-    SOUTHEC=$( tail -4 foo$$ | head -1 | sed 's/ //g' )
-
-    set +e
-    EASTEC_SAT=$( expr $EASTEC + 50 )
-    WESTEC_SAT=$( expr $WESTEC - 50 )
-   NORTHEC_SAT=$( expr $NORTHEC + 50 )
-   SOUTHEC_SAT=$( expr $SOUTHEC - 50 )
-    set -e
-
-    rm -f foo$$
-
-    set +e
-    let " TIMEWINDOW = $SHUFFLE_LMARGIN_OB / 60 "
-    MINUTE=$(expr $SHUFFLE_LMARGIN_OB % 60 )
-    MINUTE=$(expr 0 - $MINUTE )
-    set -e
-    MINUTE=`perl -e "printf('%2.2i', '$MINUTE')"` 
-
-    [[ $MINUTE -ne 0 ]] && TIMEWINDOW=$( expr $TIMEWINDOW - 1 )
-
-    [ $TIMEWINDOW -lt 0 ] && SDTG=`mandtg $DTG + $TIMEWINDOW`
-    DATE=`mandtg -date $SDTG`
-    TIME=`mandtg -hour $SDTG`$MINUTE
-    RANGE=$( expr $SHUFFLE_RMARGIN_OB - $SHUFFLE_LMARGIN_OB )
-    RANGE=$( expr $RANGE - 1 )
-    
-    GEOL="$NORTHEC/$WESTEC/$SOUTHEC/$EASTEC"
-    GEOL_SAT="$NORTHEC_SAT/$WESTEC_SAT/$SOUTHEC_SAT/$EASTEC_SAT"
-
-    OBSLIST=""
-    OBSLIST_SAT=""
-
-    if [ $BUOY_OBS -eq 1 ];then
-      if [ $LNEWBUOYBUFR -eq 1 ];then
-        OBSLIST="$OBSLIST/181/182"
-      else
-        OBSLIST="$OBSLIST/DSU"
-      fi
-    fi
-
-    if [ $AIRCRAFT_OBS -eq 1 ];then
-      OBSLIST="$OBSLIST/SLNS"
-    fi
-
-    if [ $AMV_OBS -eq 1 ];then
-      OBSLIST_SAT="$OBSLIST_SAT/SAT7"
-    fi
-
-    if [ $AMSUA_OBS -eq 1 ] || [ $AMSUB_OBS -eq 1 ] ;then
-      OBSLIST_SAT="$OBSLIST_SAT/ATOV"
-    fi
-
-    if [ $PILOT_OBS -eq 1 ];then
-      OBSLIST="$OBSLIST/P/PS/WP/EWP/EWTP"
-    fi
-
-    if [ $SYNOP_OBS -eq 1 ];then
-      if [ $LNEWSYNOPBUFR -eq 1 -a $LNEWSHIPBUFR -eq 1 ];then
-        OBSLIST="$OBSLIST/170/172/180/183"
-      elif [ $LNEWSYNOPBUFR -eq 1 -a $LNEWSHIPBUFR -ne 1 ];then
-        OBSLIST="$OBSLIST/170/172/SS/SAS/SH"
-      elif [ $LNEWSYNOPBUFR -ne 1 -a $LNEWSHIPBUFR -eq 1 ];then
-        OBSLIST="$OBSLIST/S/SA/SAB/180/183"
-      else
-        OBSLIST="$OBSLIST/S/SA/SAB/SS/SAS/SH"
-      fi
-    fi
-
-    if [ $TEMP_OBS -eq 1 ];then
-      if [ $LNEWTEMPBUFR -eq 1 ];then
-        OBSLIST="$OBSLIST/109/111"
-      else
-        OBSLIST="$OBSLIST/T/TS/TD/TM"
-      fi
-    fi
-
-    OBSLIST=$( echo $OBSLIST | sed 's/\///' )
-    OBSLIST_SAT=$( echo $OBSLIST_SAT | sed 's/\///' )
-    [[ -s ./retrin ]] && rm -f retrin
-
-    # Write request for Conventional data
-    if [ "$OBSLIST" != "" ]; then
-      WriteMARSreq -p OB -d $DATE -t $TIME -r $RANGE -o $OBSLIST     -m ./retrin -z $BUFRFILE -g $GEOL
-    fi
-
-    # Write request for ATOVS and AMV over and extended area
-    if [ "$OBSLIST_SAT" != "" ]; then
-      WriteMARSreq -p OB -d $DATE -t $TIME -r $RANGE -o $OBSLIST_SAT -m ./retrin -z $BUFRFILE -g $GEOL_SAT
-    fi
-
-    if [ $IASI_OBS -eq 1 ];then
-      # Write request for IASI
-      WriteMARSreq -p OB -d $DATE -t $TIME -r $RANGE -o IASI -m ./retrin -z $BUFRFILE -g $GEOL
-    fi
-
-    #--- MARS queue
-    if [ -f retrin ]; then
-      mars retrin || { echo "MARS failed" ; exit 1 ; }
-    else
-      echo "No MARS request exists. Please select some observation types!"
-    fi
-  fi 
-  if [ "$MODESEHS_OBS" -eq 1 ]; then
-    # cat EHS
-    if [ ! -f $OBDIR/ob$DTG.147 ]; then
-      CURDIR=`pwd`
-      cd $OBDIR
-      ZIPFILE=ob`echo $DTG|cut -c-8`-147.zip
-      if [ ! -f $ZIPFILE   ]; then
-       echo "MODE-S EHS not available. Contact mode-s@knmi.nl for information on data access" ; exit 1 ;
-      fi
-      unzip $ZIPFILE   ob$DTG.147
-      cd $CURDIR
-    fi
-    echo "using Mode-S EHS"
-    ls -l   $OBDIR/ob$DTG.147 
-    cat   $OBDIR/ob$DTG.147 >> ${BUFRFILE}
-  fi
-  # Check bufrtables
-  Link_bufrtables
-
-  # Split the buffer files depending on observation type
-  if [[ $USEOBSOUL -eq 0 ]]; then
-    # -s1: SYNOP SHIP observations extracted in file named synop
-    $BINDIR/ShuffleBufr -i ${BUFRFILE} -s1 -a || { echo "SHUFFLEBUFR failed" ; exit 1 ; }
-  else
-    # -s3: SYNOP SHIP observations extracted in file named ship
-    $BINDIR/ShuffleBufr -i ${BUFRFILE} -s3 -a || { echo "SHUFFLEBUFR failed" ; exit 1 ; }
-    #--- Namelist
-    NAMELIST=$WRK/$WDIR/namelist_oulan
-    Get_namelist oulan $NAMELIST
+ln -s $WRK/splitObs/* .
   
-    SDATE=`echo ${DTG} | cut -c 1-8`
-    SHOUR=`echo ${DTG} | cut -c 9-10`
+SDATE=`echo ${DTG} | cut -c 1-8`
+SHOUR=`echo ${DTG} | cut -c 9-10`
   
-    # Set Oulan ZONEA limits to reduce input to ODBs
-    $BINDIR/domain_prop_grib_api $CLIMDIR/m$MM -f -MAX_EXT > foo$$
-    OULEAST=$( tail -1 foo$$ | head -1 | sed 's/ //g')
-    OULNORTH=$( tail -2 foo$$ | head -1 | sed 's/ //g' )
-    OULWEST=$( tail -3 foo$$ | head -1 | sed 's/ //g' )
-    OULSOUTH=$( tail -4 foo$$ | head -1 | sed 's/ //g' )
+# Set Oulan ZONEA limits to reduce input to ODBs
+$BINDIR/domain_prop_grib_api $CLIMDIR/m$MM -f -MAX_EXT > foo$$
+OULEAST=$( tail -1 foo$$ | head -1 | sed 's/ //g')
+OULNORTH=$( tail -2 foo$$ | head -1 | sed 's/ //g' )
+OULWEST=$( tail -3 foo$$ | head -1 | sed 's/ //g' )
+OULSOUTH=$( tail -4 foo$$ | head -1 | sed 's/ //g' )
 
-    if [ $LNEWSYNOPBUFR -eq 1 ]; then
-      SLNEWSYNOPBUFR=".TRUE."
-    else
-      SLNEWSYNOPBUFR=".FALSE."
-    fi
-    if [ $LNEWSHIPBUFR -eq 1 ]; then
-      SLNEWSHIPBUFR=".TRUE."
-    else
-      SLNEWSHIPBUFR=".FALSE."
-    fi
-    if [ $LNEWBUOYBUFR -eq 1 ]; then
-      SLNEWBUOYBUFR=".TRUE."
-    else
-      SLNEWBUOYBUFR=".FALSE."
-    fi
-    if [ $LNEWTEMPBUFR -eq 1 ]; then
-      SLNEWTEMPBUFR=".TRUE."
-    else
-      SLNEWTEMPBUFR=".FALSE."
-    fi
-    if [ "$MODESEHS_OBS" -eq 1 ]; then
-      SEDMODES="s/nothingtodo/&/" # donot change namelist for Mode-S EHS
-    else
-      SEDMODES="s/NBMODES=.*/NBMODES=0,/"
-    fi
+if [ $LNEWSYNOPBUFR -eq 1 ]; then
+  SLNEWSYNOPBUFR=".TRUE."
+else
+  SLNEWSYNOPBUFR=".FALSE."
+fi
+if [ $LNEWSHIPBUFR -eq 1 ]; then
+  SLNEWSHIPBUFR=".TRUE."
+else
+  SLNEWSHIPBUFR=".FALSE."
+fi
+if [ $LNEWBUOYBUFR -eq 1 ]; then
+  SLNEWBUOYBUFR=".TRUE."
+else
+  SLNEWBUOYBUFR=".FALSE."
+fi
+if [ $LNEWTEMPBUFR -eq 1 ]; then
+  SLNEWTEMPBUFR=".TRUE."
+else
+  SLNEWTEMPBUFR=".FALSE."
+fi
+if [ "$MODESEHS_OBS" -eq 1 ]; then
+  SEDMODES="s/nothingtodo/&/" # donot change namelist for Mode-S EHS
+else
+  SEDMODES="s/NBMODES=.*/NBMODES=0,/"
+fi
 
-    sed -e "s/DDATE/$SDATE/"      \
-      -e "s/HHOUR/$SHOUR/"      \
-      -e "s/SALOOZA/$OULWEST/"  \
-      -e "s/SALANZA/$OULNORTH/"  \
-      -e "s/SALOEZA/$OULEAST/"  \
-      -e "s/SALASZA/$OULSOUTH/" \
-      -e "s/SLNEWSYNOPBUFR/$SLNEWSYNOPBUFR/" \
-      -e "s/SLNEWSHIPBUFR/$SLNEWSHIPBUFR/" \
-      -e "s/SLNEWBUOYBUFR/$SLNEWBUOYBUFR/" \
-      -e "s/SLNEWTEMPBUFR/$SLNEWTEMPBUFR/" \
-      -e "$SEDMODES" \
-      $NAMELIST > NAMELIST ||   \
-      { echo "No NAMELIST to run OULAN!" ; exit 1 ; }
+sed -e "s/DDATE/$SDATE/"      \
+    -e "s/HHOUR/$SHOUR/"      \
+    -e "s/SALOOZA/$OULWEST/"  \
+    -e "s/SALANZA/$OULNORTH/"  \
+    -e "s/SALOEZA/$OULEAST/"  \
+    -e "s/SALASZA/$OULSOUTH/" \
+    -e "s/SLNEWSYNOPBUFR/$SLNEWSYNOPBUFR/" \
+    -e "s/SLNEWSHIPBUFR/$SLNEWSHIPBUFR/" \
+    -e "s/SLNEWBUOYBUFR/$SLNEWBUOYBUFR/" \
+    -e "s/SLNEWTEMPBUFR/$SLNEWTEMPBUFR/" \
+    -e "$SEDMODES" \
+    $NAMELIST > NAMELIST ||   \
+    { echo "No NAMELIST to run OULAN!" ; exit 1 ; }
 
-    # Create the OBSOUL file to be given to BATOR
-    $BINDIR/oulan || { echo "OULANBUFR failed" ; exit 1 ; }
+# Create the OBSOUL file to be given to BATOR
+$BINDIR/oulan || { echo "OULANBUFR failed" ; exit 1 ; }
   
-    if [ $GNSS_OBS -eq 1 ] ; then
-      #GNSS (GB GPS observations)
+if [ $GNSS_OBS -eq 1 ] ; then
+  #GNSS (GB GPS observations)
   
-      # Creating OBSOUL.gnss file                                                  
-      echo " Creating OBSOUL.gnss file "
+  # Creating OBSOUL.gnss file                                                  
+  echo " Creating OBSOUL.gnss file "
 
-      GNSStoOBSOUL || exit
-      echo " Oulan: OBSOUL.gnss created "
-      #2.2)White List YES                                                             
+  GNSStoOBSOUL || exit
+  echo " Oulan: OBSOUL.gnss created "
+  #2.2)White List YES                                                             
   
-      ln -sf ${HM_LIB}/nam/list.gpssol list_gpssol
+  ln -sf ${HM_LIB}/nam/list.gpssol list_gpssol
 
 cat > fort.4 <<EOF
 &namgpssol
@@ -272,32 +101,27 @@ ROBSERRS=0.012
 /
 EOF
 
-      if [ -s list_gpssol ] ; then
-        ${MPPEXEC} ${BINDIR}/PREGPSSOL || exit 1
-        echo " Oulan: OBSOUL.gpssol created  "
-        mv OBSOUL OBSOUL.conv
-        echo "Oulan: WHITE LIST in gnss USED "
-        if [ -s OBSOUL.gpssol ] ; then
-          echo 'OBSOUL.gpssol created'
-	  cat OBSOUL.conv OBSOUL.gpssol > OBSOUL
-        else
-          echo 'No OBSOUL.gpssol, GNSS not used'
-	  cat OBSOUL.conv > OBSOUL
-        fi
-      else
-        echo "Oulan: NO WHITE LIST: gnss NOT used "
-        mv OBSOUL OBSOUL.conv
-        if [ -s OBSOUL.gnss ] ; then
-          cat OBSOUL.conv OBSOUL.gnss > OBSOUL
-        else
-          cat OBSOUL.conv > OBSOUL
-        fi
-      fi 
+  if [ -s list_gpssol ] ; then
+    ${MPPEXEC} ${BINDIR}/PREGPSSOL || exit 1
+    echo " Oulan: OBSOUL.gpssol created  "
+    mv OBSOUL OBSOUL.conv
+    echo "Oulan: WHITE LIST in gnss USED "
+    if [ -s OBSOUL.gpssol ] ; then
+      echo 'OBSOUL.gpssol created'
+      cat OBSOUL.conv OBSOUL.gpssol > OBSOUL
+    else
+      echo 'No OBSOUL.gpssol, GNSS not used'
+      cat OBSOUL.conv > OBSOUL
+    fi
+  else
+    echo "Oulan: NO WHITE LIST: gnss NOT used "
+    mv OBSOUL OBSOUL.conv
+    if [ -s OBSOUL.gnss ] ; then
+      cat OBSOUL.conv OBSOUL.gnss > OBSOUL
+    else
+      cat OBSOUL.conv > OBSOUL
     fi
   fi 
-else
-  echo "Obs format not valid!"
-  exit 1
 fi
 
 # Normal exit

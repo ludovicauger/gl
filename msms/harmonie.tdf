@@ -190,7 +190,9 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
 if( ( &Env('ANAATMO','@EEE@') eq 'none' or &Env('ANAATMO','@EEE@') eq 'blending' ) and &Env('ANASURF','@EEE@') eq 'none' )
             edit _mSMS_skip 1
 endif
+            task Prepare_ob
             task Oulan 
+               trigger ( Prepare_ob == complete )
             task Prepradar
                complete [ ( &Env('ANAATMO','@EEE@') ne '3DVAR' and &Env('ANAATMO','@EEE@') ne '4DVAR' ) or ( $ENV{RADAR_OBS} eq '0' ) ]
 if ( &Env('USE_MSG','@EEE@') eq 'yes' )
@@ -249,8 +251,20 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
             edit ENSMBR @EEE@
          family StartData
             task FirstGuess
-            task Bator 
+            family Bator 
                trigger ( FirstGuess == complete )
+         ifeq($ENV{MULTITASK},yes)
+               task Bator
+         else
+           if ( &Env('ANASURF','@EEE@') ne "none" )
+               task Bator_conv_sfc
+                  edit ARGS 1 1 CAN conv
+           endif
+           if ( &Env('ANAATMO','@EEE@') =~ /[34]DVAR/ ) 
+               include bator.inc
+           endif
+         endif
+         endfamily
     if( &Env('SURFACE','@EEE@') eq 'surfex' )
             task Prep_ini_surfex
 	       trigger ( FirstGuess == complete )

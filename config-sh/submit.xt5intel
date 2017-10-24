@@ -48,8 +48,12 @@ $par_job{'ZMPPEXEC'} = 'export MPPEXEC="aprun -n 8"' ;
 @scalar_list = ('Build_rootpack','Build_gmkpack','Makeup','Make_gl',
                 'Make_monitor','Makegrib','Makegrib_an','Run_fldver',
                 'hir2ald','ald2aro','ClimateInter','Climate','FirstGuess',
-                'gl_bd','e927_bd','Blend','Oulan','odb2ascii',
-                'Bator','Interpol_ec_sst','OI_main',
+                'gl_bd','e927_bd','Blend','Prepare_ob','Oulan','odb2ascii',
+                'Bator','Bator_conv_sfc','Bator_conv',
+                'Bator_sevb','Bator_amsua','Bator_amsub',
+                'Bator_atms','Bator_iasi','Bator_paob',
+                'Bator_ascat','Bator_radar','Bator_gpsro',
+                'Interpol_ec_sst','OI_main',
                 'Prepare_pgd_lfi','Prepare_pgd_fa','Listen',
                 'Listen4Makegrib','Listen4Makegrib_fp','Listen4Postpp',
                 'Wait_DMI','Mkgrb_DMI');
@@ -142,7 +146,12 @@ $job_list{'gl_bd'}{'NODES'}    = $submit_type.' -l mppwidth=1,mppnppn=1';
 $job_list{'Oulan'}{'WALLTIME'} = $submit_type.' -l walltime=00:05:00';
 
 # Bator
-$job_list{'Bator'}{'WALLTIME'} = $submit_type.' -l walltime=00:05:00';
+for $task ( 'Bator','Bator_conv_sfc','Bator_conv',
+            'Bator_sevb','Bator_amsua','Bator_amsub',
+            'Bator_atms','Bator_iasi','Bator_paob',
+            'Bator_ascat','Bator_radar','Bator_gpsro' ){
+    $job_list{$task}{'WALLTIME'} = $submit_type.' -l walltime=00:05:00';
+}
 
 # FirstGuess
 $job_list{'FirstGuess'}{'WALLTIME'} = $submit_type.' -l walltime=00:05:00';

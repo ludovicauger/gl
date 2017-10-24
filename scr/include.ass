@@ -463,6 +463,36 @@ esac
 export NBZONVAR_EW
 
 #---------------------------------------------------
+# USEOBSOUL: HOW TO PROCESS CONVENTIONAL BUFR
+#        1=> BATOR READS OBSOUL FILE
+#        0=> BATOR READS CONVENTIONAL BUFR DIRECTLY 
+#---------------------------------------------------
+export USEOBSOUL=1
+
+#---------------------------------------------------
+# Configure OULAN_BUFR
+#---------------------------------------------------
+
+if  [[  $USEOBSOUL -eq 1  ]]; then
+#---------------------------------------------------
+#--- Verbose Output
+#---------------------------------------------------
+    export LBUFRDEBUGBUOY=0
+    export LBUFRDEBUGSYNOP=0
+    export LBUFRDEBUGPILOT=0
+    export LBUFRDEBUGTEMP=0
+    export DEBUGMESS=36
+
+#---------------------------------------------------
+#--- Process new BUFR formats (1) or not (0)
+#---------------------------------------------------
+    export LNEWSYNOPBUFR=0
+    export LNEWSHIPBUFR=0
+    export LNEWBUOYBUFR=0
+    export LNEWTEMPBUFR=0
+fi
+
+#---------------------------------------------------
 # LIST OBSERVATIONS TO USE (0: NO; 1: YES)
 #---------------------------------------------------
 export SYNOP_OBS=1             # All SYNOP including SHIP
@@ -495,10 +525,9 @@ export RADAR_OBS=0             # Radar
 export GNSS_OBS=0              # GNSS
 export SGNSS_OBS=0             # slant-GNSS
 
+# 
 #-- choice of ODB bases
 # 
-#-- for conventional observations only
-types_BASE=conv
 if  [[  $IASI_OBS -eq 1  ]]; then
     # adding iasi
     types_BASE="$types_BASE iasi"
@@ -560,33 +589,6 @@ if [ $FCINT -ne "06" ] ; then
   VARBC_COLD_START=yes # yes|no
 fi
 
-#
-#
-#
-
-#---------------------------------------------------
-# USEOBSOUL: HOW TO PROCESS CONVENTIONAL BUFR
-#        1=> BATOR READS OBSOUL FILE
-#        0=> BATOR READS CONVENTIONAL BUFR DIRECTLY 
-#---------------------------------------------------
-export USEOBSOUL=1
-
-#---------------------------------------------------
-# Configure OULAN_BUFR
-#---------------------------------------------------
-
-#--- Verbose Output
-export LBUFRDEBUGBUOY=0
-export LBUFRDEBUGSYNOP=0
-export LBUFRDEBUGPILOT=0
-export LBUFRDEBUGTEMP=0
-export DEBUGMESS=36
-
-#--- Process new BUFR formats (1) or not (0)
-export LNEWSYNOPBUFR=0
-export LNEWSHIPBUFR=0
-export LNEWBUOYBUFR=0
-export LNEWTEMPBUFR=0
 # Make sure ODB always gets valid time information
 # This is used in case a pool as no observations
 export BASETIME=$DTG

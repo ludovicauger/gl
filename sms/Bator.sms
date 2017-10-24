@@ -8,7 +8,8 @@ Bator.sms:  possibly split Bator among several workers
 if [ $MULTITASK = "yes" ] ; then
  %ENVT% perl -S multi_task.pl -n $HM_LIB/scr/Bator
 else
- %ENVT% %TASK% %ARGS%
+# %ENVT% %TASK% %ARGS%
+ %ENVT% Bator %ARGS%
 fi
 
 %include <end.h>
