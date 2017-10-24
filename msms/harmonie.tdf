@@ -253,18 +253,23 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
             task FirstGuess
             family Bator 
                trigger ( FirstGuess == complete )
-         ifeq($ENV{MULTITASK},yes)
+    if( ( &Env('ANAATMO','@EEE@') eq 'none' or &Env('ANAATMO','@EEE@') eq 'blending' ) and &Env('ANASURF','@EEE@') eq 'none' )
                task Bator
-         else
-           if ( &Env('ANASURF','@EEE@') ne "none" )
+                  complete [ ( &Env('ANAATMO','@EEE@') eq 'none' or &Env('ANAATMO','@EEE@') eq 'blending' ) and &Env('ANASURF','@EEE@') eq 'none' ]
+    else
+      ifeq($ENV{MULTITASK},yes)
+               task Bator
+      else
+        if ( &Env('ANASURF','@EEE@') ne "none" )
                task Bator_conv_sfc
                   edit ARGS 1 1 CAN conv
-           endif
-           if ( &Env('ANAATMO','@EEE@') =~ /[34]DVAR/ ) 
+        endif
+        if ( &Env('ANAATMO','@EEE@') =~ /[34]DVAR/ ) 
                include bator.inc
-           endif
-         endif
-         endfamily
+        endif
+      endif
+    endif
+            endfamily
     if( &Env('SURFACE','@EEE@') eq 'surfex' )
             task Prep_ini_surfex
 	       trigger ( FirstGuess == complete )
