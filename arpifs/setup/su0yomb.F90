@@ -770,9 +770,10 @@ IF (LBACKG) THEN
     ENDIF
   ELSE
     IF (JB_STRUCT%WJBCONF%LJBWAVELET) THEN
-      
 
-      IF (JB_STRUCT%WJBCONF%LJBWSTATS) THEN
+      IF ((JB_STRUCT%WJBCONF%LJBWSTATS).AND.(.NOT.JB_STRUCT%WJBCONF%LHYBRID_JB)) THEN
+      ! Compute wavelet.cv from scratch, sujbwavstats is called before sujbwavelet, to allow sujbwavrenorm
+
         WRITE(NULOUT,*) '---- Calculate Wavelet Jb error covariances --',CLINE
         CALL SUJBWAVSTATS(YDGEOMETRY,YDFIELDS,YDMTRAJ,JB_STRUCT)
 
@@ -800,16 +801,35 @@ IF (LBACKG) THEN
           CALL MPL_END()
           STOP
         ELSE 
-            CALL MPL_END()
-           STOP
+          CALL MPL_END()
+          STOP
         ENDIF
+
       ELSE 
+      ! A preexisting file wavelet.cv is read and possibly updated, sujbwavstats is called after sujbwavelet
+
         CLFILE='wavelet.cv'
         CALL SUJBWAVELET(YDGEOMETRY,YDFIELDS,YDMTRAJ,JB_STRUCT,CLFILE)
 
-      ENDIF
+        IF ((JB_STRUCT%WJBCONF%LJBWSTATS).AND.(JB_STRUCT%WJBCONF%LHYBRID_JB)) THEN
+          WRITE(NULOUT,*) '---- Calculate Wavelet Jb error covariances --',CLINE
+          CALL SUJBWAVSTATS(YDGEOMETRY,YDFIELDS,YDMTRAJ,JB_STRUCT)
+          ! The statistics file has been written and closed.
+          ! Normal exit
+          WRITE (NULOUT,*) 'Jb stats file has been written'
+          WRITE (NULOUT,*) 'Normal exit'
+          CALL IOSTREAM_STATS
+          CALL GSTATS(0,1)
+          CALL GSTATS_OUTPUT_IFS
+          IF (NPROC > 1) THEN
+            CALL MPL_BARRIER(CDSTRING='SU0YOMB')  
+          ENDIF
+          CALL MPL_END()
+          STOP
+        ENDIF
+        CALL SUJBWAVELET_STDEVS(YDGEOMETRY,JB_STRUCT)
 
-      CALL SUJBWAVELET_STDEVS(YDGEOMETRY,JB_STRUCT)
+      ENDIF
 
     ELSE
       IF (.NOT.ASSOCIATED(BACKGROUND)) THEN
