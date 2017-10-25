@@ -231,7 +231,11 @@ ELSE
      !
      ALLOCATE(PFIELD(NNI,KLAYER,NVEGTYPE))
      DO JVEGTYPE=1,NVEGTYPE
-        CALL SNOW3LGRID(PFIELD(:,:,JVEGTYPE),ZFIELD1D(:))
+       IF (KLAYER > 1) THEN
+         CALL SNOW3LGRID(PFIELD(:,:,JVEGTYPE),ZFIELD1D(:))
+       ELSE
+         PFIELD(:,1,JVEGTYPE)=ZFIELD1D(:)
+       ENDIF
      END DO
      DEALLOCATE(ZFIELD1D)
 !
@@ -285,3 +289,5 @@ IF (LHOOK) CALL DR_HOOK('PREP_SNOW_BUFFER',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 END SUBROUTINE PREP_SNOW_BUFFER
+
+
