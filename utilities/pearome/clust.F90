@@ -105,6 +105,7 @@ interface
 
 end interface
 
+  NAMELIST/NAMCLUST/NBRLEVEL,NBRPARA,NBRTIME,NBRMB,NBRCLUST
 
   WRITE(NULOUT,*) 'WELCOME to hclust fortran program -----'
 
@@ -112,7 +113,6 @@ end interface
 
   !-------------- Read namelists ---------------------------------
 
-  NAMELIST/NAMCLUST/NBRLEVEL,NBRPARA,NBRTIME,NBRMB,NBRCLUST
 
   OPEN(4,FILE='nampert')
   REWIND(4)
@@ -181,7 +181,7 @@ end interface
         call grib_get(igribin,'subCentre',isubcentre)
         call grib_get(igribin,'generatingProcessIdentifier',ipid)
         imemb=-1
-        if((icentre==85).and.((ipid==211).or.(ipid==212))) imemb=isubcentre-100
+        if((icentre==85).and.(ipid==211)) imemb=isubcentre-100
       
         call grib_get(igribin,'editionNumber',iedition)
         if(iedition==1)then    ! grib-1
@@ -241,7 +241,7 @@ end interface
 
   enddo  ! memb
 
-  WRITE(NULOUT,*),'END of the reading :  --------------------------------------------------------' 
+  WRITE(NULOUT,*) 'END of the reading :  --------------------------------------------------------' 
 
   deallocate(cgriblist)
   deallocate(zt)
