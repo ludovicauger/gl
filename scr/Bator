@@ -445,17 +445,23 @@ if [[ ( $ODBBASE = all  &&  ( $ANAATMO = 3DVAR || $ANAATMO = 4DVAR )) || $ODBTYP
         # AMSU-A
         if [ "$AMSUA_OBS" -eq 1 ]; then
           echo "amsua    BUFR     amsua            ${YMD} ${HH}">>refdata
-##          ln -sf "$WRK"/splitObs/amsua ./BUFR.amsua
           cp "${HM_LIB}"/nam/param_bator.cfg.amsua."${ATOVS_SOURCE}" ./param.cfg
-          ln -sf $OBDIR/amsua$DTG ./BUFR.amsua
+          if [ "$ATOVS_SOURCE" = mars ] ; then
+            ln -sf "$WRK"/splitObs/amsua ./BUFR.amsua
+          else
+            ln -sf $OBDIR/amsua$DTG ./BUFR.amsua
+          fi
         fi
       elif [ "$base" = amsub ] ; then
         # AMSU-B
         if [ "$AMSUB_OBS" -eq 1 ]; then
           echo "amsub    BUFR     amsub            ${YMD} ${HH}">>refdata
-##          ln -sf "$WRK"/splitObs/amsub ./BUFR.amsub
           cp "${HM_LIB}"/nam/param_bator.cfg.amsub."${ATOVS_SOURCE}" ./param.cfg
-          ln -sf $OBDIR/amsub$DTG ./BUFR.amsub
+          if [ "$ATOVS_SOURCE" = mars ] ; then
+            ln -sf "$WRK"/splitObs/amsub ./BUFR.amsub
+          else
+            ln -sf $OBDIR/amsub$DTG ./BUFR.amsub
+          fi
         fi
       elif [ $base = "atms" ] ; then
         # ATMS
@@ -468,10 +474,13 @@ if [[ ( $ODBBASE = all  &&  ( $ANAATMO = 3DVAR || $ANAATMO = 4DVAR )) || $ODBTYP
       elif [ "$base" = iasi  ] ; then
         if [ "$IASI_OBS" -eq 1 ]; then
           echo "iasi     BUFR     iasi             ${YMD} ${HH}">>refdata
-##          ln -sf "$WRK"/splitObs/iasi ./BUFR.iasi
-          ln -sf "${HM_SAT_CONST}"/iasichannels ./iasichannels
           cp "${HM_LIB}"/nam/param_bator.cfg."${IASI_SOURCE}" ./param.cfg
-          ln -sf $OBDIR/iasi$DTG ./BUFR.iasi
+          ln -sf "${HM_SAT_CONST}"/iasichannels ./iasichannels
+          if [ "$IASI_SOURCE" = mars ] ; then
+            ln -sf "$WRK"/splitObs/iasi ./BUFR.iasi
+          else
+            ln -sf $OBDIR/iasi$DTG ./BUFR.iasi
+          fi
         fi
       elif [ "$base" = radarv  ] ; then
         if [ "$RADAR_OBS" -eq 1 ]; then
