@@ -3,7 +3,8 @@ MODULE BATOR_ECRITURES_MOD
 USE PARKIND1, ONLY : JPIM, JPRB
 USE YOMHOOK, ONLY  : LHOOK, DR_HOOK
 USE PARDIMO, ONLY  : JPNOTP
-USE PARERSCA, ONLY : JPOOCEANSAT2,JPHHY2A,JPRISS,JPOSCATSAT1
+USE PARERSCA, ONLY : JPAMETOPA,JPAMETOPB,JPAMETOPC, &
+                   & JPOOCEANSAT2,JPHHY2A,JPRISS,JPOSCATSAT1
 USE YOMCMA, ONLY   : NO1DVLV, NO1DVVA, NO1DVSLV, NO1DVLVS, NO1DVVAS, NO1DSLVS
 USE YOMCOCTP, ONLY : NGTHRB, NSATOB, NSATEM, NSYNOP, NRADAR, NPGPS, &
                    & NPILOT, NTEMP, NDRIBU, NSTB87, NSCATT, NSHSCD, NATSHS, NSSMI , NLIMB, &
@@ -1544,9 +1545,13 @@ SUBROUTINE bator_ecrerrstat(kpool)
       IF (iotp == NSCATT) THEN
         ! sigmao only for (u/v) onwards cy37t1/38t1
         IF (.NOT.ANY(iovnm==(/VARNO%SCATU,VARNO%SCATV/))) CYCLE boucle_wagon
-        ROBODY(iwagon,MDBOER) = ECTERO(NSCATT,MSQBYCTP(icodmes),iovnm,1) !default obs error value
+        ROBODY(iwagon,MDBOER) = ECTERO(NSCATT,MSQBYCTP(icodmes),iovnm,JPNVS) !default obs error value, jpnvs last idx
+        IF (ANY(inumsat==(/JPAMETOPA,JPAMETOPB,JPAMETOPC/))) & !CP same values for all ASCAT
+         & ROBODY(iwagon,MDBOER) =  ECTERO(NSCATT,MSQBYCTP(icodmes),iovnm,1)
+        IF (inumsat==JPOOCEANSAT2) ROBODY(iwagon,MDBOER) =  ECTERO(NSCATT,MSQBYCTP(icodmes),iovnm,1)
         IF (inumsat==JPHHY2A) ROBODY(iwagon,MDBOER) =  ECTERO(NSCATT,MSQBYCTP(icodmes),iovnm,2)
         IF (inumsat==JPRISS) ROBODY(iwagon,MDBOER) =  ECTERO(NSCATT,MSQBYCTP(icodmes),iovnm,3)
+        IF (inumsat==JPOSCATSAT1) ROBODY(iwagon,MDBOER) =  ECTERO(NSCATT,MSQBYCTP(icodmes),iovnm,4)
         ! ASCAT and KUSCAT cases: cellno dependency
         llscat_uvbycell=LSCAT_UVBYCELL(MSQBYCTP(icodmes)) 
         IF (llscat_uvbycell) icell=NINT(ZENTSUP(jobs,3))
