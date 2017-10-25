@@ -55,6 +55,15 @@ SAVE
 !     NFPBEY     : width of technical extension zone in y dir.
 !     RFPBSCAL   : scalar parameter for Boyd periodization ("L" in Boyd's paper)
 
+!========== FOR FRANGP0025 without missing data =====
+
+! NFPRLX : number of rows of I for interpolation and post-processing in x dir,
+! first point
+! NFPRLY : number of rows of I for interpolation and post-processing in y dir
+! NFPRUX : number of rows of I for interpolation and post-processing in x dir,
+! last point
+! NFPRUY : number of rows of I for interpolation and post-processing in y dir
+
 
 INTEGER(KIND=JPIM) :: NLAT(JPOSDOM)
 INTEGER(KIND=JPIM) :: NLON(JPOSDOM)
@@ -90,5 +99,12 @@ INTEGER(KIND=JPIM) :: NFPNOEXTZG
 INTEGER(KIND=JPIM) :: NFPBZONL
 INTEGER(KIND=JPIM) :: NFPBZONG
 
+INTEGER(KIND=JPIM) :: NFPRLX
+INTEGER(KIND=JPIM) :: NFPRUX
+INTEGER(KIND=JPIM) :: NFPRLY
+INTEGER(KIND=JPIM) :: NFPRUY
+
 !     ------------------------------------------------------------------
 END MODULE YOMFPD
+
+
