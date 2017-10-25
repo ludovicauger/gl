@@ -139,6 +139,7 @@ TYPE(FULLPOS_TYPE) :: TFP_TCAO  ! ICAO tropopause temperature
 TYPE(FULLPOS_TYPE) :: TFP_PCAO  ! ICAO tropopause pressure
 TYPE(FULLPOS_TYPE) :: TFP_HTPW  ! altitude of iso-T'w=0 Kelvin, from bottom
 TYPE(FULLPOS_TYPE) :: TFP_HTPW1 ! altitude of iso-T'w=1 Celsius
+TYPE(FULLPOS_TYPE) :: TFP_HTPW2 ! altitude of iso-T'w=1.5 Celsius
 TYPE(FULLPOS_TYPE) :: TFP_HUX   ! Recomputed maximum relative moisture at 2 meters
 TYPE(FULLPOS_TYPE) :: TFP_HUN   ! Recomputed minimum relative moisture at 2 meters
 TYPE(FULLPOS_TYPE) :: TFP_SREX   ! Recomputed maximum simulated reflectivities
