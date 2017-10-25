@@ -678,7 +678,11 @@ SUBROUTINE bator_saisieradsta
   ind = 1 
   DO j=2,JPXRADS
     DO jj=1,ind
-      IF (INT(TREF_RADAR(j)%ident) == INT(TREF_RADAR(jj)%ident)) CYCLE
+      IF (INT(TREF_RADAR(jj)%ident) == nabso .and. TREF_RADAR(jj)%type == TREF_RADAR(j)%type) THEN
+        CYCLE
+      ELSE
+        IF (INT(TREF_RADAR(j)%ident) == INT(TREF_RADAR(jj)%ident)) CYCLE
+      ENDIF
     ENDDO    
     ind = ind+1
     TREF_RADAR(ind) = TREF_RADAR(jj)

@@ -43,7 +43,7 @@ MODULE BATOR_DECODBUFR_MOD
 !              Synop_7
 !              Synop  common code for synop
 !              Acar    
-!              Amdar
+!              Amdar   
 !              Amdaromm   
 !              Airep   
 !              bathy
@@ -77,8 +77,15 @@ MODULE BATOR_DECODBUFR_MOD
 USE PARKIND1, ONLY       : jpim , jprb, jpib
 USE PARERSCA, ONLY       : JPANT, JPACELL ,JPACELL_HR, JPOOCEANSAT2, JPOSCATSAT1, JPHHY2A, JPRISS
 USE YOMHOOK , ONLY       : lhook, Dr_Hook
-USE YOMCOCTP, ONLY       : NSCATT ,NSCAT5 ,NSCATTSQ ,NSCAT5SQ ,NSCAT2 ,NSCAT2SQ ,NSCAT3 ,NSCAT3SQ &
-                         &,NSCAT6 ,NSCAT6SQ ,NPILOT ,NDWLPCD
+USE YOMCOCTP, ONLY       : NSCATT ,NSCAT5 ,NSCATTSQ ,NSCAT5SQ ,NSCAT2 ,NSCAT2SQ ,NSCAT3 ,NSCAT3SQ,&
+                         & NSCAT6 ,NSCAT6SQ,&
+                         & NSYNOP, NSRSCD, NATSCD, NSYRCD, NRADOH, NPGPS,&
+                         & NAIREP, NACARS, NAMDAR, NAIRCD,&
+                         & NDRIBU, NBATHY, NTESAC, NDRBCD,&
+                         & NPILOT, NEWPPCD, NWPPCD, NLDPCD, NSHPCD, NMBPLT, NDWLPCD,&
+                         & NTEMP, NLDTCD, NSHTCD, NMBTMP, NTDROP,&
+                         & NSATEM, NGTHRB, NSATOB, NSTB87, NLIMB, NGPSRO, NRADAR, NRADA1
+USE VARNO_MODULE, ONLY   : Varno
 USE YOMOBS, ONLY         : LMKCMARPL
 USE YOMERSCA, ONLY       : XLFRMAX ,ASCAT_XYGRID
 USE YOMCST
@@ -89,7 +96,7 @@ USE BATOR_MODULE, ONLY   : ts_ssmi, ts_amsua, ts_amsub, ts_iasi, ts_hirs, ts_ssm
                          & ncialt, ncilon, ncidat, zentsup, zwagon, ncietm, &
                          & ncilat, ncirln, ncinlv, rabso, ncilet, &
                          & ncistd, jpxrads, tref_radar, tref_ficobs, &
-                         & INbTypeObs, tconfig, TS_Gpssol,INbAllowedGpssol,GpssolMethod, &
+                         & INbTypeBufr, tconfig, TS_Gpssol,INbAllowedGpssol,GpssolMethod, &
                          & nabso, radians, nulout,zsampl_radar,abor1,inbslot,&
                          & bufrfileconfig, NScaWSolMax_DcdAscat,NReadMode_SatobFreq,LSCAT_REORDER, &
                          & naeolus_channel, naeolus_profile, naeolus_class_2b, naeolus_spectrometer, &
@@ -97,7 +104,7 @@ USE BATOR_MODULE, ONLY   : ts_ssmi, ts_amsua, ts_amsub, ts_iasi, ts_hirs, ts_ssm
                          & aeolus_hdr, aeolus_hdr_cal, aeolus_1b, aeolus_2b, aeolus_auxmet, &
                          & idx_aeolus_hdr, idx_aeolus_hdr_cal, &
                          & idx_aeolus_1b, idx_aeolus_2b, idx_aeolus_auxmet, &
-                         & llignore_tpd, ll_applyqc1, ll_applyqc2, ll_applyqc3, NbMaxLevels, &
+                         & llignore_tpd, ll_applyqc1, ll_applyqc2, ll_applyqc3, NbGpsroMaxLevels, &
                          & NbTempMaxLevels, TempSondOrTraj, TempSondSplit, &
                          & SATMINALTI,NFREQVERT_TPHR, NbMinLevelHr, ElimTemp0, ElimPilot0, LPacome, &
                          & Origine, ts_gmi, &
@@ -177,7 +184,7 @@ CONTAINS
 !
 !--------------------------------------------------------------------------------------------------
 ! Global Variables : tconfig (bator_module.F90)
-!                    INbTypeObs (bator_module.F90 - can be previously initialized via namelist)
+!                    INbTypeBufr (bator_module.F90 - can be previously initialized via namelist)
 !--------------------------------------------------------------------------------------------------
 ! History :
 !           16/06/2010 F. Guillaume       : call to ABOR1() instead using STOP
@@ -266,7 +273,7 @@ SUBROUTINE ExpandBufrFile(filename,kobs,kw,kfic,TabSlots,err)
               ENDIF
             CASE ('amsua')
               CALL amsua(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
-            CASE ('amsub','saphir','mwhsx')
+            CASE ('amsub','saphir','mwhsx','amsr')
               CALL amsub(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
             CASE ('hirs')
               CALL hirs(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
@@ -555,7 +562,7 @@ SUBROUTINE ControlBufrType(NoConfig,iret)
       tconfig(NoConfig)%LPrint = .FALSE.
     ENDIF
   CASE DEFAULT
-    DO i=1,INbTypeObs
+    DO i=1,INbTypeBufr
       ignored = COUNT(tconfig(i)%ictrlcodage(:) .LT. 0)
       imin = MIN(ktdlen, SIZE(tconfig(i)%ictrlcodage) - ignored)
       IF (SIZE(tconfig(i)%ictrlcodage) == ktdlen .AND. ALL(tconfig(i)%ictrlcodage(1:imin) .EQ. ktdlst(1:imin))) THEN
@@ -926,9 +933,9 @@ SUBROUTINE Airs_Amsua(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
       kobs = kobs + 1
 
 ! --- recuperation de l'observation
-      zent(kobs,nciotp) = 7
+      zent(kobs,nciotp) = NSATEM
       zent(kobs,ncirfl) = 11111
-      zent(kobs,ncioch) = 160210
+      zent(kobs,ncioch) = 160*1000+NGTHRB
       clsid(kobs)       = '     222'
       zent(kobs,ncialt) = values(j*kel+5)
       zent(kobs,ncidat) = values(j*kel+1369)*10000+values(j*kel+1370)*100+values(j*kel+1371)
@@ -958,7 +965,7 @@ SUBROUTINE Airs_Amsua(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
       DO jc=1, nbchannels
         IF (values(j*kel+1379+(jc*4)) /= rabsi) THEN
           inbkw               = inbkw + 1
-          zwagon(kw0+inbkw,1) = 119
+          zwagon(kw0+inbkw,1) = Varno%rawbt
           zwagon(kw0+inbkw,2) = values(j*kel+1376+(jc*4))-27  ! numero de canal
           zwagon(kw0+inbkw,3) = values(j*kel+1377+(jc*4))     ! log-10 of temperature radiance central wavenumber
           zwagon(kw0+inbkw,4) = values(j*kel+1379+(jc*4))     ! temperatures de brillance
@@ -1069,9 +1076,9 @@ SUBROUTINE Hirs(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
       kobs = kobs + 1
 
 ! --- recuperation de l'observation
-      zent(kobs,nciotp) = 7
+      zent(kobs,nciotp) = NSATEM
       zent(kobs,ncirfl) = 11111
-      zent(kobs,ncioch) = iprodsec*1000000+ksec1(3)*1000+210
+      zent(kobs,ncioch) = iprodsec*1000000+ksec1(3)*1000+NGTHRB
       WRITE(clsid(kobs),'(5x,i3.3)') num_sat
       zent(kobs,ncialt) = values(j*kel+tconfig%iindice(007001))
       zent(kobs,ncidat) = values(j*kel+inddate)*10000+values(j*kel+inddate+1)*100+values(j*kel+inddate+2)
@@ -1100,7 +1107,7 @@ SUBROUTINE Hirs(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
         IF (values(j*kel+tconfig%iindice(012063)+(jc*6)) /= rabsi .AND. &
            & SelChannels(NINT(values(j*kel+tconfig%iindice(002150)+(jc*6))),ts_hirs(num_sat)%t_select)) THEN
           kw0                = kw0 + 1
-          zwagon((kw0+kw),1) = 119
+          zwagon((kw0+kw),1) = Varno%rawbt
           zwagon((kw0+kw),2) = values(j*kel+tconfig%iindice(002150)+(jc*6))       ! numero de canal
           zwagon((kw0+kw),4) = values(j*kel+tconfig%iindice(012063)+(jc*6))       ! temperatures de brillance
           zwagon((kw0+kw),5) = 32783
@@ -1146,7 +1153,7 @@ SUBROUTINE Amsub(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
   TYPE(bufrfileconfig), INTENT(IN)  :: tconfig
   INTEGER(KIND=jpim), DIMENSION(50), INTENT(INOUT) :: iterr
   INTEGER(KIND=jpim)                :: j, jc, iobs0
-  INTEGER(KIND=jpim)                :: ifov,iscl, jump, map_channel
+  INTEGER(KIND=jpim)                :: ifov,iscl, jump, map_channel, pos_TbHr, pos_ChanHr
   INTEGER(KIND=jpim)                :: num_sat, sensor, inddate, iprodsec
   INTEGER(KIND=jpib)                :: kw0
   REAL(KIND=jprb)                   :: vlat, vlon, Tb
@@ -1216,16 +1223,18 @@ SUBROUTINE Amsub(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
 
 ! --- recuperation et controle du sous-centre d'origine
       iprodsec = ksec1(16)
-      IF (iprodsec == 0 .AND. values(j*kel+tconfig%iindice(001034)) /= RABSI ) THEN
-        iprodsec = NINT(values(j*kel+tconfig%iindice(001034)))
+      IF (iprodsec == 0 .AND. tconfig%iindice(001034) /= -1) THEN
+          IF (values(j*kel+tconfig%iindice(001034)) /= RABSI ) THEN
+            iprodsec = NINT(values(j*kel+tconfig%iindice(001034)))
+          ENDIF
       ENDIF
 
       kobs = kobs + 1
 
 ! --- recuperation de l'observation
-      zent(kobs,NCIOTP) = 7
+      zent(kobs,NCIOTP) = NSATEM
       zent(kobs,NCIRFL) = 11111
-      zent(kobs,NCIOCH) = iprodsec*1000000+ksec1(3)*1000+210
+      zent(kobs,NCIOCH) = iprodsec*1000000+ksec1(3)*1000+NGTHRB
       WRITE(clsid(kobs),'(5x,i3.3)') num_sat
       zent(kobs,NCIALT) = values(j*kel+tconfig%iindice(007001))
       zent(kobs,NCIDAT) = values(j*kel+inddate)*10000+values(j*kel+inddate+1)*100+values(j*kel+inddate+2)
@@ -1257,6 +1266,11 @@ SUBROUTINE Amsub(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
       CASE(522)
         map_channel =  0
         jump        =  4
+      CASE(122)          !FGFG for SID=122 we also get HR channels 13 & 14 with FOV = 2
+        map_channel =  0
+        jump        =  5
+        pos_TbHr    = j*kel+tconfig%iindice(012063) + (tconfig%icheck(1)-1) * jump + tconfig%ioffset(1)
+        pos_ChanHr  = j*kel+tconfig%iindice(002150) + (tconfig%icheck(1)-1) * jump + tconfig%ioffset(1)
       CASE DEFAULT
         map_channel = 42
         jump        =  6
@@ -1265,15 +1279,43 @@ SUBROUTINE Amsub(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
       DO jc=0, tconfig%icheck(1) - 1
         Tb = values(j*kel+tconfig%iindice(012063)+(jc*jump))
         IF (SelChannels(NINT(values(j*kel+tconfig%iindice(002150)+(jc*jump)))-map_channel,TS_AMSUB(num_sat)%t_select)) THEN
-          IF (Tb > 100. .AND. Tb < 350.) THEN
+          IF (Tb > 50. .AND. Tb < 350.) THEN
             kw0                = kw0 + 1
-            zwagon((kw0+kw),1) = 119
+            zwagon((kw0+kw),1) = Varno%rawbt
             zwagon((kw0+kw),2) = values(j*kel+tconfig%iindice(002150)+(jc*jump))-map_channel    ! numero de canal
             zwagon((kw0+kw),4) = Tb                                                             ! temperatures de brillance
             zwagon((kw0+kw),5) = 32783
+            IF (num_sat == 122) THEN
+              IF (MOD(NINT(zwagon(kw0+kw,2)),2) == 1) THEN 
+                zwagon((kw0+kw),2) = zwagon((kw0+kw),2) + 1
+              ELSE
+                zwagon((kw0+kw),2) = zwagon((kw0+kw),2) - 1
+              ENDIF
+            ENDIF
           ENDIF
         ENDIF
       ENDDO
+
+      IF (num_sat == 122) THEN
+        jump = 9
+        DO jc=0, tconfig%icheck(2) - 1
+          Tb = values(pos_TbHr+(jc*jump))
+          IF (SelChannels(NINT(values(pos_ChanHr+(jc*jump)))-map_channel,TS_AMSUB(num_sat)%t_select)) THEN
+            IF (Tb > 50. .AND. Tb < 350.) THEN
+              kw0                = kw0 + 1
+              zwagon((kw0+kw),1) = 119
+              zwagon((kw0+kw),2) = values(pos_ChanHr+(jc*jump))-map_channel    ! numero de canal
+              zwagon((kw0+kw),4) = Tb                                          ! temperatures de brillance
+              zwagon((kw0+kw),5) = 32783
+              IF (MOD(NINT(zwagon(kw0+kw,2)),2) == 1) THEN 
+                zwagon((kw0+kw),2) = zwagon((kw0+kw),2) + 1
+              ELSE
+                zwagon((kw0+kw),2) = zwagon((kw0+kw),2) - 1
+              ENDIF
+            ENDIF
+          ENDIF
+        ENDDO
+      ENDIF
 
 ! --- il faut au moins un niveau correct pour valider l'observation
       IF (kw0 == 0) THEN
@@ -1390,9 +1432,9 @@ SUBROUTINE Amsua(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
       kobs = kobs + 1
 
 ! --- recuperation de l'observation
-      zent(kobs,NCIOTP) = 7
+      zent(kobs,NCIOTP) = NSATEM
       zent(kobs,NCIRFL) = 11111
-      zent(kobs,NCIOCH) = iprodsec*1000000+ksec1(3)*1000+210
+      zent(kobs,NCIOCH) = iprodsec*1000000+ksec1(3)*1000+NGTHRB
       WRITE(clsid(kobs),'(5x,i3.3)') num_sat
       zent(kobs,NCIALT) = values(j*kel+tconfig%iindice(007001))
       zent(kobs,NCIDAT) = values(j*kel+inddate)*10000+values(j*kel+inddate+1)*100+values(j*kel+inddate+2)
@@ -1422,7 +1464,7 @@ SUBROUTINE Amsua(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
         IF (SelChannels(NINT(values(j*kel+tconfig%iindice(002150)+(jc*6)))-27,ts_amsua(sid_prov)%t_select)) THEN
           IF (Tb > 100. .AND. Tb < 350.) THEN
             kw0                = kw0 + 1
-            zwagon((kw0+kw),1) = 119
+            zwagon((kw0+kw),1) = Varno%rawbt
             zwagon((kw0+kw),2) = values(j*kel+tconfig%iindice(002150)+(jc*6))-27    ! numero de canal
             zwagon((kw0+kw),4) = Tb                                                 ! temperatures de brillance
             zwagon((kw0+kw),5) = 32783
@@ -1535,9 +1577,9 @@ SUBROUTINE Airs(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
 
       kobs = kobs + 1
 
-      zent(kobs,NCIOTP) = 7
+      zent(kobs,NCIOTP) = NSATEM
       zent(kobs,NCIRFL) = 11111
-      zent(kobs,NCIOCH) = 160210
+      zent(kobs,NCIOCH) = 160*1000+NGTHRB
       WRITE(clsid(kobs),'(5x,i3.3)') INT(values(j*kel+tconfig%iindice(001007)))
       zent(kobs,NCIALT) = values(j*kel+tconfig%iindice(007001))
       zent(kobs,NCIDAT) = values(j*kel+inddate)*10000+values(j*kel+inddate+1)*100+values(j*kel+inddate+2)
@@ -1574,7 +1616,7 @@ SUBROUTINE Airs(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
           kw        = iw0
           EXIT
         ENDIF
-        zwagon(kw,1) = 119
+        zwagon(kw,1) = Varno%rawbt
         zwagon(kw,2) = values(j*kel+tconfig%iindice(005042)+(jc*4))      ! numero de canal
         zwagon(kw,3) = values(j*kel+tconfig%iindice(025076)+(jc*4))      ! log-10 of temperature radiance central wavenumber
         zwagon(kw,4) = values(j*kel+tconfig%iindice(012163)+(jc*4))      ! temperatures de brillance
@@ -1704,9 +1746,9 @@ SUBROUTINE Geowind(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
 
     kobs = kobs + 1
 
-    zent(kobs,NCIOTP) = 3
+    zent(kobs,NCIOTP) = NSATOB
     zent(kobs,NCIRFL) = 11111
-    zent(kobs,NCIOCH) = iprodsec*1000000+iprod*1000+(icanal*100)+90 ! icanal must be < 10
+    zent(kobs,NCIOCH) = iprodsec*1000000+iprod*1000+(icanal*100)+NSTB87 ! icanal must be < 10
     WRITE(clsid(kobs),'(5x,i3.3)') isatid ! ident
     zent(kobs,NCIDAT) = values(j*kel+inddate)*10000+values(j*kel+inddate+1)*100+values(j*kel+inddate+2)
     zent(kobs,NCIETM) = values(j*kel+inddate+3)*10000+values(j*kel+inddate+4)*100+values(j*kel+inddate+5)
@@ -1744,13 +1786,13 @@ SUBROUTINE Geowind(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     DO jc=1,nbwagons
       kw = kw + 1
       IF (jc == 1) THEN
-        zwagon(kw,1) = 3
+        zwagon(kw,1) = Varno%u
         zwagon(kw,2) = values(j*kel+tconfig%iindice(007004))      ! pression
         zwagon(kw,3) = values(j*kel+tconfig%iindice(011002))      ! ff
         zwagon(kw,4) = values(j*kel+tconfig%iindice(011001))      ! dd
         zwagon(kw,5) = 2063                 ! iflg
       ELSE IF (jc == 2) THEN
-        zwagon(kw,1) = 2
+        zwagon(kw,1) = Varno%t
         zwagon(kw,2) = values(j*kel+tconfig%iindice(007004))      ! pression
         zwagon(kw,4) = values(j*kel+tconfig%iindice(012071))      ! t
         zwagon(kw,5) = 2063                 ! iflg
@@ -1859,9 +1901,9 @@ SUBROUTINE Sev(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     WRITE(clsid(kobs),'(5x,i3.3)') num_sat ! ident
 
 ! - En-tete
-    zent(kobs,NCIOTP) = 7
+    zent(kobs,NCIOTP) = NSATEM
     zent(kobs,NCIRFL) = 111111
-!   zent(kobs,NCIOCH) = 211210
+!   zent(kobs,NCIOCH) = 211*1000+NGTHRB
     zent(kobs,NCIOCH) = NINT(values(j*kel+tconfig%iindice(001031))) * 1000 + 210
     zent(kobs,NCIALT) = values(j*kel+tconfig%iindice(010002))  ! hauteur station
     zent(kobs,NCIDAT) = values(j*kel+inddate)*10000+values(j*kel+inddate+1)*100+values(j*kel+inddate+2)
@@ -1904,7 +1946,7 @@ SUBROUTINE Sev(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
           NumOdbChannel     = NumOdbChannel + 1
           zent(kobs,NCINLV) = NombreOdbChan
           kw                = kw + 1
-          zwagon(kw,1)      = 119
+          zwagon(kw,1)      = Varno%rawbt
           zwagon(kw,2)      = NumOdbChannel                                                 ! numero de canal in Odb
           zwagon(kw,3)      = values(j*kel+tconfig%iindice(020082)+(jc*tconfig%ioffset(1))) ! Amount of cloud free
           zwagon(kw,4)      = Tb                                                            ! temperatures de brillance
@@ -2052,24 +2094,24 @@ SUBROUTINE Qscat(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
         IF (llmkcmarpl) THEN
           kw           = kw + 1
           ilev         = ilev + 2
-          zwagon(kw,1) = 111
+          zwagon(kw,1) = Varno%dd
           zwagon(kw,2) = values(j*kel+tconfig%iindice(021104)+(idxord(jc)*inc))  ! mle residual - invresid
           zwagon(kw,4) = zdd                                             ! dd en deg dans llmkcmarpl
           zwagon(kw,5) = iflag
           kw           = kw + 1
-          zwagon(kw,1) = 112
+          zwagon(kw,1) = Varno%ff
           zwagon(kw,2) = values(j*kel+tconfig%iindice(021104)+(idxord(jc)*inc))  ! mle residual - invresid
           zwagon(kw,4) = zff                                             ! ff
           zwagon(kw,5) = iflag
         ENDIF
         kw           = kw + 1
         ilev         = ilev + 2
-        zwagon(kw,1) = 125
+        zwagon(kw,1) = Varno%scatu
         zwagon(kw,2) = values(j*kel+tconfig%iindice(021104)+(idxord(jc)*inc))     ! mle residual - invresid
         zwagon(kw,4) = zu                                                 ! zonal wind
         IF (zu /= rabsi) zwagon(kw,5) = iflag
         kw           = kw + 1
-        zwagon(kw,1) = 124
+        zwagon(kw,1) = Varno%scatv
         zwagon(kw,2) = values(j*kel+tconfig%iindice(021104)+(idxord(jc)*inc))     ! mle residual - invresid
         zwagon(kw,4) = zv                                                 ! meridional wind
         IF (zv /= rabsi) zwagon(kw,5) = iflag
@@ -2231,13 +2273,13 @@ SUBROUTINE Kuscat(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
         IF (llmkcmarpl) THEN
           kw           = kw + 1
           ilev         = ilev + 2
-          zwagon(kw,1) = 111
+          zwagon(kw,1) = Varno%dd
           zwagon(kw,2) = values(j*kel+tconfig%iindice(011053)+(idxord(jc)*inc))  ! mle residual - invresid
           zwagon(kw,3) = values(j*kel+tconfig%iindice(021104)+(idxord(jc)*inc))  ! likelihood producteur
           zwagon(kw,4) = zdd                                             ! dd in deg if llmkcmarpl
           zwagon(kw,5) = iflag
           kw           = kw + 1
-          zwagon(kw,1) = 112
+          zwagon(kw,1) = Varno%ff
           zwagon(kw,2) = values(j*kel+tconfig%iindice(011053)+(idxord(jc)*inc))  ! mle residual - invresid
           zwagon(kw,3) = values(j*kel+tconfig%iindice(021104)+(idxord(jc)*inc))  ! likelihood producteur
           zwagon(kw,4) = zff                                             ! ff
@@ -2245,13 +2287,13 @@ SUBROUTINE Kuscat(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
         ENDIF
         kw           = kw + 1
         ilev         = ilev + 2
-        zwagon(kw,1) = 125
+        zwagon(kw,1) = Varno%scatu
         zwagon(kw,2) = values(j*kel+tconfig%iindice(011053)+(idxord(jc)*inc))    ! mle residual - invresid
         zwagon(kw,3) = values(j*kel+tconfig%iindice(021104)+(idxord(jc)*inc))    ! likelihood producteur
         zwagon(kw,4) = zu                                                ! zonal wind
         IF (zu /= rabsi) zwagon(kw,5) = iflag
         kw           = kw + 1
-        zwagon(kw,1) = 124
+        zwagon(kw,1) = Varno%scatv
         zwagon(kw,2) = values(j*kel+tconfig%iindice(011053)+(idxord(jc)*inc))     ! mle residual - invresid
         zwagon(kw,3) = values(j*kel+tconfig%iindice(021104)+(idxord(jc)*inc))     ! likelihood producteur
         zwagon(kw,4) = zv                                                ! meridional wind
@@ -2312,8 +2354,8 @@ SUBROUTINE Gpsro(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
   INTEGER(KIND=jpim)                               :: inddate, satid, iprofile_qc, nblevels, nblevels_bending, nbfreqs, &
                                                     & isoundingid, IQC1, IQC2, IQC3
 !  INTEGER(KIND=jpim), DIMENSION(6)                 :: t_date
-  LOGICAL, DIMENSION(NbMaxLevels)                  :: lqc2, lqc3
-  REAL(KIND=jprb), DIMENSION(NbMaxLevels)          :: dndz, d2ndz2
+  LOGICAL, DIMENSION(NbGpsroMaxLevels)             :: lqc2, lqc3
+  REAL(KIND=jprb), DIMENSION(NbGpsroMaxLevels)     :: dndz, d2ndz2
   INTEGER(KIND=jpim)                               :: i, j, k, jump, jump0, jump1, jump2, iobs0, iw0, jw, jw0
   REAL(KIND=jprb)                                  :: vlat, vlon, vlat_prof, vlon_prof, vlat_level, vlon_level, &
                                                     & zprofile_confidence, geoid_undulation, earth_radius_curvature, &
@@ -2363,8 +2405,8 @@ SUBROUTINE Gpsro(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
 
 ! - get and QC nblevels_bending
     nblevels_bending = NINT(values(j*kel+tconfig%iindice(031002)))
-    nblevels         = MIN(nblevels_bending,NbMaxLevels)
-    IF (nblevels == NbMaxLevels) iterr(11) = iterr(11) + (nblevels_bending - NbMaxLevels)
+    nblevels         = MIN(nblevels_bending,NbGpsroMaxLevels)
+    IF (nblevels == NbGpsroMaxLevels) iterr(11) = iterr(11) + (nblevels_bending - NbGpsroMaxLevels)
     IF (nblevels < 1) THEN
       iterr(18) = iterr(18) + 1
       CYCLE subset
@@ -2500,9 +2542,9 @@ SUBROUTINE Gpsro(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
       kobs = kobs + 1
       kw   = kw + 1
 
-      zent(kobs,NCIOTP) = 10
+      zent(kobs,NCIOTP) = NLIMB
       zent(kobs,NCIRFL) = 11111
-      zent(kobs,NCIOCH) = 250
+      zent(kobs,NCIOCH) = NGPSRO
       WRITE(clsid(kobs),'(5x,i3.3)') satid
       zent(kobs,NCIDAT) = values(j*kel+inddate)*10000+values(j*kel+inddate+1)*100+values(j*kel+inddate+2)
       zent(kobs,NCIETM) = values(j*kel+inddate+3)*10000+values(j*kel+inddate+4)*100+values(j*kel+inddate+5)
@@ -2517,7 +2559,7 @@ SUBROUTINE Gpsro(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
       zentsup(kobs,4) = REAL(iprofile_qc,jprb)
       zentsup(kobs,5) = geoid_undulation
 
-      zwagon(kw,1) = 162
+      zwagon(kw,1) = Varno%bend_angle
       zwagon(kw,2) = impact
       zwagon(kw,4) = bending
       IF (l_refrac) THEN
@@ -2725,9 +2767,9 @@ SUBROUTINE Ssmi(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
 
       kobs = kobs + 1
 
-      zent(kobs,NCIOTP) = 7
+      zent(kobs,NCIOTP) = NSATEM
       zent(kobs,NCIRFL) = 11111
-      zent(kobs,NCIOCH) = 210
+      zent(kobs,NCIOCH) = NGTHRB
       WRITE(clsid(kobs),'(5x,i3.3)') num_sat ! identite satellite
       zent(kobs,NCIDAT) = values(j*kel+inddate)*10000+values(j*kel+inddate+1)*100+values(j*kel+inddate+2)
       zent(kobs,NCIETM) = values(j*kel+inddate+3)*10000+values(j*kel+inddate+4)*100+values(j*kel+inddate+5)
@@ -2748,7 +2790,7 @@ SUBROUTINE Ssmi(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
         IF (values(j*kel+tconfig%iindice(012063)+jc) /= rabsi .AND. &
           & SelChannels(jc+1,ts_ssmi(sid_prov)%t_select)) THEN
           kw0                = kw0 + 1
-          zwagon((kw0+kw),1) = 119
+          zwagon((kw0+kw),1) = Varno%rawbt
           zwagon((kw0+kw),2) = jc + 1                                     ! numero de canal
           zwagon((kw0+kw),4) = values(j*kel+tconfig%iindice(012063)+jc)   ! temperatures de brillance
           zwagon((kw0+kw),5) = 2063
@@ -2849,16 +2891,16 @@ SUBROUTINE Ersuwi(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
       DO jc=0,jmxwind-1  ! on initialise les bodies u/v des vents ambigus
         kw           = kw + 1
         ilev         = ilev + 2
-        zwagon(kw,1) = 125
+        zwagon(kw,1) = Varno%scatu
         kw           = kw + 1
-        zwagon(kw,1) = 124
+        zwagon(kw,1) = Varno%scatv
       ENDDO
 
       inc = 5
       DO jc=0,jpmxbeam-1
         kw           = kw + 1
         ilev         = ilev + 1
-        zwagon(kw,1) = 122
+        zwagon(kw,1) = Varno%scatss
         zwagon(kw,6) = values(j*kel+31+(jc*inc))   ! missing packet counter
         zwagon(kw,4) = values(j*kel+29+(jc*inc))   ! backscatter value (dB)
         zwagon(kw,5) = iflag
@@ -2871,16 +2913,16 @@ SUBROUTINE Ersuwi(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
       DO jc=0,0          ! solution producteur (dd,ff) + (u,v)
         kw           = kw + 1
         ilev         = ilev + 2
-        zwagon(kw,1) = 111
+        zwagon(kw,1) = Varno%dd
         zwagon(kw,4) = values(j*kel+43)     ! dd (deg) vent solution producteur
         kw           = kw + 1
-        zwagon(kw,1) = 112
+        zwagon(kw,1) = Varno%ff
         zwagon(kw,4) = values(j*kel+42)     ! force (m/s) vent solution producteur
         kw           = kw + 1
         ilev         = ilev + 2
-        zwagon(kw,1) = 41                   ! body u solution producteur
+        zwagon(kw,1) = Varno%u10m                   ! body u solution producteur
         kw           = kw + 1
-        zwagon(kw,1) = 42                   ! body v solution producteur
+        zwagon(kw,1) = Varno%v10m                   ! body v solution producteur
       ENDDO
 
       IF( ilev == 0 ) THEN
@@ -3079,7 +3121,7 @@ SUBROUTINE Ascat(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
         ENDIF
         kw   = kw + 1
         ilev = ilev + 2
-        zwagon(kw,1) = 125
+        zwagon(kw,1) = Varno%scatu
         IF (zu /= rabsi) THEN
           zwagon(kw,2) = values(j*kel+tconfig%iindice(021156)+(idxord(jc)*inc)) ! mle residual - invresid
           zwagon(kw,3) = values(j*kel+tconfig%iindice(021104)+(idxord(jc)*inc)) ! likelihood producteur
@@ -3087,7 +3129,7 @@ SUBROUTINE Ascat(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
         zwagon(kw,4) = zu                          ! zonal wind
         IF (zu /= rabsi) zwagon(kw,5) = iflag
         kw = kw + 1
-        zwagon(kw,1) = 124
+        zwagon(kw,1) = Varno%scatv
         IF (zv /= rabsi) THEN
           zwagon(kw,2) = values(j*kel+tconfig%iindice(021156)+(idxord(jc)*inc)) ! mle residual - invresid
           zwagon(kw,3) = values(j*kel+tconfig%iindice(021104)+(idxord(jc)*inc)) ! likelihood producteur
@@ -3102,7 +3144,7 @@ SUBROUTINE Ascat(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
       wagons_sigma0s : DO jc=0,jpmxbeam-1
         kw   = kw + 1
         ilev = ilev + 1
-        zwagon(kw,1)  = 122
+        zwagon(kw,1)  = Varno%scatss
         zwagon(kw,4)  = values(j*kel+tconfig%iindice(021062)+(jc*inc))  ! backscatter value (dB)
         zwagon(kw,5)  = iflag
         zwagon(kw,7)  = values(j*kel+tconfig%iindice(002134)+(jc*inc))  ! angle azimuth (deg)
@@ -3118,7 +3160,7 @@ SUBROUTINE Ascat(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     IF (llmkcmarpl .OR. values(j*kel+tconfig%iindice(040001)) /= rabsi) THEN
       kw   = kw + 1
       ilev = ilev + 1
-      zwagon(kw,1)  = 179
+      zwagon(kw,1)  = Varno%nsoilm
       zwagon(kw,4)  = values(j*kel+tconfig%iindice(040001))             ! normalized soil moisture (%)
       zwagon(kw,5)  = iflag
       zwagon(kw,13) = values(j*kel+tconfig%iindice(040002))             ! soilmoisture std
@@ -3128,7 +3170,7 @@ SUBROUTINE Ascat(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
       zwagon(kw,17) = values(j*kel+tconfig%iindice(040010))             ! topographic complexity flag
       kw   = kw + 1
       ilev = ilev + 1
-      zwagon(kw,1)  = 180                          ! body for soil moisture
+      zwagon(kw,1)  = Varno%soilm                          ! body for soil moisture
       !COMMENT zwagon(kw,4)  = rabsi               ! soil moisture (%), computed out of Bator
       ! following values duplication from normalized soil moisture (as bufr2odb_ascat)
       zwagon(kw,5)  = iflag
@@ -3506,9 +3548,9 @@ ilw     = TREF_FICOBS(kfic)%ilwag
 
       ztent(iobs,NCILAT)= zlat          ! Pixel latitude
       ztent(iobs,NCILON)= zlon          ! Pixel longitude
-      ztent(iobs,NCIOTP)= 13            ! ODB obstype
+      ztent(iobs,NCIOTP)= NRADAR            ! ODB obstype
       ztent(iobs,NCIRFL)= 11111         ! Flag
-      ztent(iobs,NCIOCH)= 2             ! ODB codetype
+      ztent(iobs,NCIOCH)= NRADA1             ! ODB codetype
       ztent(iobs,NCIALT)= zhsta    ! Station height
       ztent(iobs,NCIDAT)= il_date       ! Observation date
       ztent(iobs,NCIETM)= il_heure      ! Observation hour
@@ -3554,7 +3596,7 @@ ilw     = TREF_FICOBS(kfic)%ilwag
 
     iw=3 * ((i_elev-1) + nb_elev * (iobs-1)) + 1
 
-    ztwag(iw,1) = 192              ! varno
+    ztwag(iw,1) = Varno%refl              ! varno
     ztwag(iw,2) = zelev
     ztwag(iw,3) = zalt - RA + zhsta + zhant
     ztwag(iw,8) = vf
@@ -3568,7 +3610,7 @@ ilw     = TREF_FICOBS(kfic)%ilwag
 
 ! RH if Z valid
        iw=3 * ((i_elev-1) + nb_elev * (iobs-1)) + 2
-       ztwag(iw,1) = 29            ! varno
+       ztwag(iw,1) = Varno%rh            ! varno
        ztwag(iw,2) = zelev
        ztwag(iw,3) = zalt - RA + zhsta + zhant
        ztwag(iw,4) = 0.
@@ -3589,7 +3631,7 @@ ilw     = TREF_FICOBS(kfic)%ilwag
        ENDIF
     ENDIF
     ztwag(iw,8) = vf
-    ztwag(iw,1) = 195                                  ! varno
+    ztwag(iw,1) = Varno%dopp                                  ! varno
     ztwag(iw,2) = zelev
     ztwag(iw,3) = zalt - RA + zhsta + zhant
     ztwag(iw,12)= il_heure_elev
@@ -3866,9 +3908,9 @@ SUBROUTINE iasi(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
 
     kobs = kobs + 1
 
-    zent(kobs,NCIOTP) = 7
+    zent(kobs,NCIOTP) = NSATEM
     zent(kobs,NCIRFL) = 11111
-    zent(kobs,NCIOCH) = 1000 * NINT(values(j*kel+tconfig%iindice(001031))) + 210
+    zent(kobs,NCIOCH) = 1000 * NINT(values(j*kel+tconfig%iindice(001031))) + NGTHRB
     WRITE(clsid(kobs),'(5x,i3.3)') num_sat ! ident
     zent(kobs,NCIALT) = values(j*kel+tconfig%iindice(007001))  ! hauteur station
     zent(kobs,NCIDAT) = values(j*kel+inddate)*10000+values(j*kel+inddate+1)*100+values(j*kel+inddate+2)
@@ -3906,7 +3948,7 @@ SUBROUTINE iasi(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
       IF (values(j*kel+tconfig%iindice(005042)+(jc-1)*2) /= rabsi .AND. &
           & SelChannels(NINT(values(j*kel+tconfig%iindice(005042)+(jc-1)*2)),ts_iasi(num_sat)%t_select)) THEN
         kw           = kw + 1
-        zwagon(kw,1) = 119
+        zwagon(kw,1) = Varno%rawbt
         zwagon(kw,2) = values(j*kel+tconfig%iindice(005042)+((jc-1)*2))  ! numero de canal
         IF ((zwagon(kw,2)>=iflag_chan(3)).AND.(iflag_new(3)==1)) THEN
           ! case iasi : never happens as channel number is never greater than 10000
@@ -4111,9 +4153,9 @@ SUBROUTINE Cris(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
 
     kobs = kobs + 1
 
-    zent(kobs,NCIOTP) = 7
+    zent(kobs,NCIOTP) = NSATEM
     zent(kobs,NCIRFL) = 11111
-    zent(kobs,NCIOCH) = 1000 * NINT(values(j*kel+tconfig%iindice(001033))) + 210
+    zent(kobs,NCIOCH) = 1000 * NINT(values(j*kel+tconfig%iindice(001033))) + NGTHRB
     WRITE(clsid(kobs),'(5x,i3.3)') num_sat ! ident
     zent(kobs,NCIALT) = values(j*kel+tconfig%iindice(007002)) ! hauteur station
     zent(kobs,NCIDAT) = values(j*kel+inddate)*10000+values(j*kel+inddate+1)*100+values(j*kel+inddate+2)
@@ -4145,7 +4187,7 @@ SUBROUTINE Cris(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
       IF (values(j*kel+tconfig%iindice(005042)+(jc-1)*2) /= rabsi .AND. &
           & SelChannels(NINT(values(j*kel+tconfig%iindice(005042)+(jc-1)*2)),ts_cris(num_sat)%t_select)) THEN
         kw           = kw + 1
-        zwagon(kw,1) = 119
+        zwagon(kw,1) = Varno%rawbt
         zwagon(kw,2) = values(j*kel+tconfig%iindice(005042)+((jc-1)*2))  ! numero de canal
         Radiance = values(j*kel+tconfig%iindice(014044)+((jc-1)*2))/100.
         IF (Radiance < eps_cris) THEN
@@ -4269,9 +4311,9 @@ SUBROUTINE Ssmis(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
 
     kobs = kobs + 1
 
-    zent(kobs,NCIOTP) = 7
+    zent(kobs,NCIOTP) = NSATEM
     zent(kobs,NCIRFL) = 11111
-    zent(kobs,NCIOCH) = 210
+    zent(kobs,NCIOCH) = NGTHRB
     WRITE(clsid(kobs),'(5x,i3.3)') num_sat ! identite satellite
     zent(kobs,NCIDAT) = values(j*kel+inddate)*10000+values(j*kel+inddate+1)*100+values(j*kel+inddate+2)
     zent(kobs,NCIETM) = values(j*kel+inddate+3)*10000+values(j*kel+inddate+4)*100+values(j*kel+inddate+5)
@@ -4292,7 +4334,7 @@ SUBROUTINE Ssmis(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
       IF (ALL(values(j*kel+tconfig%iindice(005042)+jc*4:j*kel+tconfig%iindice(012163)+jc*4) /= rabsi) .AND. &
           & SelChannels(NINT(values(j*kel+tconfig%iindice(005042)+jc*4)),ts_ssmis(sid_prov)%t_select)) THEN
         kw0                = kw0 + 1
-        zwagon((kw0+kw),1) = 119
+        zwagon((kw0+kw),1) = Varno%rawbt
         zwagon((kw0+kw),2) = values(j*kel+tconfig%iindice(005042)+jc*4)      ! numero de canal
         zwagon((kw0+kw),4) = values(j*kel+tconfig%iindice(012163)+jc*4)      ! temperatures de brillance
         zwagon((kw0+kw),5) = 2063
@@ -6144,13 +6186,13 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
 
 ! --- recuperation du type de station
     i_TypeSta = 3
-    i_cod = 11
+    i_cod = NSRSCD
     IF (values(j*kel+tconfig%iindice(002001)) /= rabsi) THEN
       i_TypeSta = NINT(values(j*kel+tconfig%iindice(002001)))
-      IF (i_TypeSta == 0) i_cod = 14
+      IF (i_TypeSta == 0) i_cod = NATSCD
     ENDIF
-    IF (l_synor) i_cod  = 15
-    IF (l_radome) i_cod = 16
+    IF (l_synor) i_cod  = NSYRCD
+    IF (l_radome) i_cod = NRADOH
     IF (l_ship) i_cod   = i_cod + 10
 
 ! --- recuperation de l'altitude (baro en priorite)
@@ -6169,7 +6211,7 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
 ! --- recuperation de l'ammendement
     i_ammend = ksec1(4)
 
-    zent(kobs,NCIOTP) = 1
+    zent(kobs,NCIOTP) = NSYNOP
     zent(kobs,NCIRFL) = 11111
     zent(kobs,NCIOCH) = 1000 * i_TypeSta + i_cod
     zent(kobs,NCIDAT) = t_date(1)*10000+t_date(2)*100+t_date(3)
@@ -6179,11 +6221,6 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
     zent(kobs,NCIALT) = valt
     zent(kobs,NCIRLN) = 1              ! bufrtype de type solomm
     zentsup(kobs,1)   = i_pays_orig
-
-!FGFG impression
-!write(batout,'(A8,X,I2,X,I2,X,F9.4,X,F9.4,X,F7.1,X,I8,I6)') clsid(kobs),i_cod,i_ammend,vlat,vlon,valt, &
-!                                                          & nint(zent(kobs,NCIDAT)),nint(zent(kobs,NCIETM))
-!FGFG
 
 ! --- recuperation et controle de la pression et de la pmer
     Pres = rabso
@@ -6201,10 +6238,6 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
     ELSE
       iterr(13) = iterr(13) + 1
     ENDIF
-!FGFG
-!print *, "pres : ",j*kel+tconfig%iindice(010004)," = ",Pres
-!print *, "pmer : ",j*kel+tconfig%iindice(010051)," = ",Pmer
-!FGFG
     IF (tconfig%iindice(007004) /= -1) THEN
       IF (values(j*kel+tconfig%iindice(007004)) /= rabsi .AND. i_Prescd == 5) THEN
         SELECT CASE (NINT(values(j*kel+tconfig%iindice(007004))))
@@ -6222,9 +6255,6 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
           i_Prescd = 12
         END SELECT
       ENDIF
-!FGFG
-!print *, "nive : ",j*kel+tconfig%iindice(007004)," = ",i_prescd
-!FGFG
     ENDIF
 
     zent(kobs,NCISTD) = i_ammend + i_Prescd*100000       ! numero d'amendement
@@ -6233,30 +6263,23 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
     CASE (.TRUE.)
       IF (Pmer /= rabso) THEN
         kw = kw + 1
-        zwagon(kw,1) = 1
+        zwagon(kw,1) = Varno%z
         zwagon(kw,2) = -Pmer
         zwagon(kw,3) = rabso
         zwagon(kw,4) = 0
         zwagon(kw,5) = 2048
-!      ELSE IF (valt /= rabso .AND. Pres /= rabso) THEN
-!        kw = kw + 1
-!        zwagon(kw,1) = 1
-!        zwagon(kw,2) = Pres
-!        zwagon(kw,3) = rabso
-!        zwagon(kw,4) = valt * RG
-!        zwagon(kw,5) = 2048
       ENDIF
     CASE (.FALSE.)
       IF (valt /= rabso .AND. Pres /= rabso) THEN
         kw = kw + 1
-        zwagon(kw,1) = 1
+        zwagon(kw,1) = Varno%z
         zwagon(kw,2) = Pres
         zwagon(kw,3) = rabso
         zwagon(kw,4) = valt * RG
         zwagon(kw,5) = 2048
       ELSE IF (Pmer /= rabso .AND. valt /= rabso .AND. valt <=500.) THEN
         kw = kw + 1
-        zwagon(kw,1) = 1
+        zwagon(kw,1) = Varno%z
         zwagon(kw,2) = -Pmer
         zwagon(kw,3) = rabso
         zwagon(kw,4) = 0
@@ -6264,7 +6287,7 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
       ELSE IF (values(j*kel+tconfig%iindice(007004)) /=rabsi .AND. &
              & values(j*kel+tconfig%iindice(010009)) /=rabsi .AND. valt /= rabso) THEN
         kw = kw + 1
-        zwagon(kw,1) = 1
+        zwagon(kw,1) = Varno%z
         zwagon(kw,2) = values(j*kel+tconfig%iindice(007004))
         zwagon(kw,3) = rabso
         zwagon(kw,4) = values(j*kel+tconfig%iindice(010009)) * RG
@@ -6275,7 +6298,7 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
 ! --- recuperation de la Pmer (-> fcqodb)
     IF (Pmer /= rabso .AND. valt /= rabso) THEN
       kw = kw + 1
-      zwagon(kw,1) = 108
+      zwagon(kw,1) = Varno%pmsl
       zwagon(kw,2) = Pres
       zwagon(kw,3) = rabso
       zwagon(kw,4) = Pmer
@@ -6288,7 +6311,7 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
     IF (values(j*kel+tconfig%iindice(012101))/=rabsi) THEN
       T2m = values(j*kel+tconfig%iindice(012101))
       kw = kw + 1
-      zwagon(kw,1) = 39
+      zwagon(kw,1) = Varno%t2m
       zwagon(kw,2) = Pres
       zwagon(kw,3) = rabso
       zwagon(kw,4) = T2m
@@ -6297,17 +6320,13 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
     IF (values(j*kel+tconfig%iindice(012103))/=rabsi) THEN
       Td  = values(j*kel+tconfig%iindice(012103))
     ENDIF
-!FGFG
-!print *, "T : ",j*kel+tconfig%iindice(012101)," = ",T2m
-!print *, "Td : ",j*kel+tconfig%iindice(012103)," = ",Td
-!FGFG
 
 ! --- calcul de l'humidite a 2m
     Hu = nabso
     IF ( T2m /= rabso .AND. Td /= rabso .AND. Td <= T2m) THEN
       Hu = NINT(100._jprb * (EW(Td) / EW(T2m)))
       kw = kw + 1
-      zwagon(kw,1) = 58
+      zwagon(kw,1) = Varno%rh2m
       zwagon(kw,2) = Pres
       zwagon(kw,3) = rabso
       zwagon(kw,4) = Hu
@@ -6321,7 +6340,7 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
         zq     = FOQS(Hu/100._jprb*zesop)
         zqeefh = zqs * 0.10_jprb
         kw = kw + 1
-        zwagon(kw,1) = 7
+        zwagon(kw,1) = Varno%q
         zwagon(kw,2) = Pres
         zwagon(kw,3) = zqeefh
         zwagon(kw,4) = zq
@@ -6335,15 +6354,12 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
       IF (values(j*kel+tconfig%iindice(020010)+jump4) /=rabsi) THEN
         Nebul = NINT(values(j*kel+tconfig%iindice(020010)+jump4))
         kw = kw + 1
-        zwagon(kw,1) = 91
+        zwagon(kw,1) = Varno%n
         zwagon(kw,2) = Pres
         zwagon(kw,3) = rabso
         zwagon(kw,4) = Nebul
         zwagon(kw,5) = 2048
       ENDIF
-!FGFG
-!print *, "Neb : ",j*kel+tconfig%iindice(020010)+jump4," = ",Nebul
-!FGFG
     ENDIF
 
 ! --- recuperation et controle de DD et FF
@@ -6353,17 +6369,13 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
       dd = values(j*kel+tconfig%iindice(011001)+jump3)
       ff = values(j*kel+tconfig%iindice(011002)+jump3)
       kw = kw + 1
-      zwagon(kw,1) = 41
+      zwagon(kw,1) = Varno%u10m
       zwagon(kw,2) = Pres
       zwagon(kw,3) = ff
       zwagon(kw,4) = dd
       zwagon(kw,5) = 2048
       IF (dd == 0._jprb .AND. ff > 0._jprb) kw = kw - 1
-   ENDIF
-!FGFG
-!print *, "dd : ",j*kel+tconfig%iindice(011001)+jump3," = ",dd
-!print *, "ff : ",j*kel+tconfig%iindice(011002)+jump3," = ",ff
-!FGFG
+    ENDIF
 
 ! --- recuperation et controle de la couche de neige
     IF (tconfig%iindice(013013) /= -1) THEN
@@ -6371,15 +6383,12 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
       IF (values(j*kel+tconfig%iindice(013013)+jump1) /= rabsi) THEN
         snow = values(j*kel+tconfig%iindice(013013)+jump1)
         kw = kw + 1
-        zwagon(kw,1) = 92
+        zwagon(kw,1) = Varno%sfall
         zwagon(kw,2) = Pres
         zwagon(kw,3) = rabso
         zwagon(kw,4) = snow
         zwagon(kw,5) = 2048
       ENDIF
-!FGFG
-!print *, "snow : ",j*kel+tconfig%iindice(013013)+jump1," = ",snow
-!FGFG
     ENDIF
 
 ! --- recuperation et controle de Tmer
@@ -6388,16 +6397,12 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
       IF (values(j*kel+tconfig%iindice(022043)+jump2) /= rabsi) THEN
         tmer = values(j*kel+tconfig%iindice(022043)+jump2)
         kw = kw + 1
-        zwagon(kw,1) = 11
+        zwagon(kw,1) = Varno%ts
         zwagon(kw,2) = Pres
         zwagon(kw,3) = rabso
         zwagon(kw,4) = tmer
         zwagon(kw,5) = 2048
-!        print *, "on a une temperature de surface de mer"
       ENDIF
-!FGFG
-!print *, "tmer : ",j*kel+tconfig%iindice(022043)+jump2," = ",tmer
-!FGFG
     ENDIF
 
 ! --- recuperation et controle des precipitations (6 12 3 24 hh)
@@ -6407,9 +6412,6 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
         t_rr(4,2) = 86400.
         t_rr(4,1) = values(j*kel+tconfig%iindice(013023))
       ENDIF
-!FGFG
-!print *, "R24 : ",j*kel+tconfig%iindice(013023)," = ",t_rr(4,1)
-!FGFG
     ENDIF
     DO i=0,(iter_rr-1)
       IF (values(j*kel+tconfig%iindice(004024)+jump5+i*2) /= rabsi .and. &
@@ -6439,15 +6441,11 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
           t_rr(5,1) = values(j*kel+tconfig%iindice(013011)+jump5+i*2)
         END SELECT
       ENDIF
-!FGFG
-!print *, "dRR : ",j*kel+tconfig%iindice(004024)+jump5+i*2," = ",values(j*kel+tconfig%iindice(004024)+jump5+i*2)
-!print *, "RR : ", j*kel+tconfig%iindice(013011)+jump5+i*2," = ",values(j*kel+tconfig%iindice(013011)+jump5+i*2)
-!FGFG
     ENDDO
     DO i=1,5
       IF (t_rr(i,1) /= rabsi) THEN
         kw = kw + 1
-        zwagon(kw,1) = 80
+        zwagon(kw,1) = Varno%rr
         zwagon(kw,2) = Pres
         zwagon(kw,3) = t_rr(i,2)
         zwagon(kw,4) = t_rr(i,1)
@@ -6569,9 +6567,9 @@ SUBROUTINE Acar(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     kobs = kobs + 1
     iw0   = kw
 
-    zent(kobs,NCIOTP) = 2
+    zent(kobs,NCIOTP) = NAIREP
     zent(kobs,NCIRFL) = 11111
-    zent(kobs,NCIOCH) = 10000 * i_phase_vol + 1000 * i_trans_system + 145
+    zent(kobs,NCIOCH) = 10000 * i_phase_vol + 1000 * i_trans_system + NACARS
     clsid(kobs)(1:8) = ADJUSTL(s_ident)
     zent(kobs,NCIDAT) = t_date(1)*10000+t_date(2)*100+t_date(3)
     zent(kobs,NCIETM) = t_date(4)*10000+t_date(5)*100+t_date(6)
@@ -6585,7 +6583,7 @@ SUBROUTINE Acar(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     IF (values(j*kel+tconfig%iindice(012001))/=rabsi) THEN
       T2m = values(j*kel+tconfig%iindice(012001))
       kw = kw + 1
-      zwagon(kw,1) = 2
+      zwagon(kw,1) = Varno%t
       zwagon(kw,2) = Pres
       zwagon(kw,3) = rabso
       zwagon(kw,4) = T2m
@@ -6600,7 +6598,7 @@ SUBROUTINE Acar(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
       dd = values(j*kel+tconfig%iindice(011001))
       ff = values(j*kel+tconfig%iindice(011002))
       kw = kw + 1
-      zwagon(kw,1) = 3
+      zwagon(kw,1) = Varno%u
       zwagon(kw,2) = Pres
       zwagon(kw,3) = ff
       zwagon(kw,4) = dd
@@ -6714,8 +6712,8 @@ SUBROUTINE amdar(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     kobs = kobs + 1
     iw0   = kw
 
-    zent(kobs,NCIOTP) = 2
-    zent(kobs,NCIOCH) = 10000 * i_phase_vol + 1000 * i_navi_system + 144
+    zent(kobs,NCIOTP) = NAIREP
+    zent(kobs,NCIOCH) = 10000 * i_phase_vol + 1000 * i_navi_system + NAMDAR
     zent(kobs,NCIRFL) = 11111
     clsid(kobs)(1:8) = ADJUSTL(s_ident)
     zent(kobs,NCIDAT) = t_date(1)*10000+t_date(2)*100+t_date(3)
@@ -6732,7 +6730,7 @@ SUBROUTINE amdar(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     IF (values(j*kel+tconfig%iindice(012192))/=rabsi) THEN
       T2m = values(j*kel+tconfig%iindice(012192))
       kw = kw + 1
-      zwagon(kw,1) = 2
+      zwagon(kw,1) = Varno%t
       zwagon(kw,2) = Pres
       zwagon(kw,3) = rabso
       zwagon(kw,4) = T2m
@@ -6747,7 +6745,7 @@ SUBROUTINE amdar(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     IF ( T2m /= rabso .AND. Td /= rabso .AND. Td <= T2m) THEN
       Hu = NINT(100. * (EW(Td) / EW(T2m)))
       kw = kw + 1
-      zwagon(kw,1) = 29
+      zwagon(kw,1) = Varno%rh
       zwagon(kw,2) = Pres
       zwagon(kw,3) = rabso
       zwagon(kw,4) = Hu
@@ -6762,7 +6760,7 @@ SUBROUTINE amdar(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
       dd = values(j*kel+tconfig%iindice(011001))
       ff = values(j*kel+tconfig%iindice(011002))
       kw = kw + 1
-      zwagon(kw,1) = 3
+      zwagon(kw,1) = Varno%u
       zwagon(kw,2) = Pres
       zwagon(kw,3) = ff
       zwagon(kw,4) = dd
@@ -6876,8 +6874,8 @@ SUBROUTINE airep(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     kobs = kobs + 1
     iw0   = kw
 
-    zent(kobs,NCIOTP) = 2
-    zent(kobs,NCIOCH) = 10000 * i_phase_vol + 1000 * i_navi_system + 141
+    zent(kobs,NCIOTP) = NAIREP
+    zent(kobs,NCIOCH) = 10000 * i_phase_vol + 1000 * i_navi_system + NAIRCD
     zent(kobs,NCIRFL) = 11111
     clsid(kobs)(1:8) = ADJUSTL(s_ident)
     zent(kobs,NCIDAT) = t_date(1)*10000+t_date(2)*100+t_date(3)
@@ -6894,7 +6892,7 @@ SUBROUTINE airep(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     IF (values(j*kel+tconfig%iindice(012192))/=rabsi) THEN
       T2m = values(j*kel+tconfig%iindice(012192))
       kw = kw + 1
-      zwagon(kw,1) = 2
+      zwagon(kw,1) = Varno%t
       zwagon(kw,2) = Pres
       zwagon(kw,3) = rabso
       zwagon(kw,4) = T2m
@@ -6909,7 +6907,7 @@ SUBROUTINE airep(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     IF ( T2m /= rabso .AND. Td /= rabso .AND. Td <= T2m) THEN
       Hu = NINT(100. * (EW(Td) / EW(T2m)))
       kw = kw + 1
-      zwagon(kw,1) = 29
+      zwagon(kw,1) = Varno%rh
       zwagon(kw,2) = Pres
       zwagon(kw,3) = rabso
       zwagon(kw,4) = Hu
@@ -6924,7 +6922,7 @@ SUBROUTINE airep(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
       dd = values(j*kel+tconfig%iindice(011001))
       ff = values(j*kel+tconfig%iindice(011002))
       kw = kw + 1
-      zwagon(kw,1) = 3
+      zwagon(kw,1) = Varno%u
       zwagon(kw,2) = Pres
       zwagon(kw,3) = ff
       zwagon(kw,4) = dd
@@ -7055,9 +7053,9 @@ SUBROUTINE gpssol(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     kobs = kobs + 1
     iw0   = kw
 
-    zent(kobs,NCIOTP) = 1
+    zent(kobs,NCIOTP) = NSYNOP
     zent(kobs,NCIRFL) = 11111
-    zent(kobs,NCIOCH) = 1003110                ! version blacklist�e
+    zent(kobs,NCIOCH) = 1003*1000+NPGPS                ! version blacklist�e
     clsid(kobs)(1:8)  = ADJUSTL(s_ident)
     zent(kobs,NCIDAT) = t_date(1)*10000+t_date(2)*100+t_date(3)
     zent(kobs,NCIETM) = t_date(4)*10000+t_date(5)*100+t_date(6)
@@ -7069,7 +7067,7 @@ SUBROUTINE gpssol(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
 
 ! --- recuperation retard de propagation
     kw = kw + 1
-    zwagon(kw,1) = 128
+    zwagon(kw,1) = Varno%apdss
     zwagon(kw,2) = Period
     zwagon(kw,3) = values(j*kel+tconfig%iindice(015032))
     zwagon(kw,4) = retard
@@ -7157,7 +7155,7 @@ SUBROUTINE Post_Gpssol(kobs,kw,TabSlots,iterr)
            kw   = kw + 1
            zent(kobs,NCIOTP) = 1
            zent(kobs,NCIRFL) = 11111
-           zent(kobs,NCIOCH) = 3110
+           zent(kobs,NCIOCH) = 3*1000+NPGPS
            clsid(kobs)(1:8)  = TS_Gpssol(i)%WhiteList%statid
            zent(kobs,NCIDAT) = t_date(1)*10000+t_date(2)*100+t_date(3)
            zent(kobs,NCIETM) = t_date(4)*10000+t_date(5)*100+t_date(6)
@@ -7167,7 +7165,7 @@ SUBROUTINE Post_Gpssol(kobs,kw,TabSlots,iterr)
 !                zent(kobs,NCIRLN) = ktdlst(1)              ! type de codage bufr vraiment utile ?
            zent(kobs,NCINLV) = 1
            zent(kobs,NCISTD) = 0
-           zwagon(kw,1) = 128
+           zwagon(kw,1) = Varno%apdss
            zwagon(kw,3) = TS_Gpssol(i)%WhiteList%obserr
            zwagon(kw,5) = INT(TS_Gpssol(i)%WhiteList%bias*1.e6,JPIM)
            zwagon(kw,2) = TS_Gpssol(i)%WhiteList%dt * &
@@ -7465,8 +7463,8 @@ SUBROUTINE bathy(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     kobs = kobs + 1
     iw0   = kw
 
-    zent(kobs,NCIOTP) = 4
-    zent(kobs,NCIOCH) = 1000 * 3 + 63
+    zent(kobs,NCIOTP) = NDRIBU
+    zent(kobs,NCIOCH) = 1000 * 3 + NBATHY
     zent(kobs,NCIRFL) = 11111
     clsid(kobs)(1:8) = ADJUSTL(s_ident)
     zent(kobs,NCIDAT) = t_date(1)*10000+t_date(2)*100+t_date(3)
@@ -7481,7 +7479,7 @@ SUBROUTINE bathy(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     IF (values(j*kel+tconfig%iindice(012195))/=rabsi) THEN
       T2m = values(j*kel+tconfig%iindice(012195))
       kw = kw + 1
-      zwagon(kw,1) = 39
+      zwagon(kw,1) = Varno%t2m
       zwagon(kw,2) = Pres
       zwagon(kw,3) = rabso
       zwagon(kw,4) = T2m
@@ -7496,7 +7494,7 @@ SUBROUTINE bathy(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
       dd = values(j*kel+tconfig%iindice(011011))
       ff = values(j*kel+tconfig%iindice(011012))
       kw = kw + 1
-      zwagon(kw,1) = 41
+      zwagon(kw,1) = Varno%u10m
       zwagon(kw,2) = Pres
       zwagon(kw,3) = ff
       zwagon(kw,4) = dd
@@ -7511,7 +7509,7 @@ SUBROUTINE bathy(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
         & values(j*kel+tconfig%iindice(022043)) /= rabsi) THEN
         Tmer = values(j*kel+tconfig%iindice(022043))
         kw = kw + 1
-        zwagon(kw,1) = 11
+        zwagon(kw,1) = Varno%ts
         zwagon(kw,2) = Pres
         zwagon(kw,3) = rabso
         zwagon(kw,4) = Tmer
@@ -7615,8 +7613,8 @@ SUBROUTINE tesac(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     kobs = kobs + 1
     iw0   = kw
 
-    zent(kobs,NCIOTP) = 4
-    zent(kobs,NCIOCH) = 1000 * 3 + 64
+    zent(kobs,NCIOTP) = NDRIBU
+    zent(kobs,NCIOCH) = 1000 * 3 + NTESAC
     zent(kobs,NCIRFL) = 11111
 !   WRITE(clsid(kobs),'(3x,i5.5)')  (i_WmoRegion * 10000 + i_WmoSubArea * 1000 + i_BuoyIdent)
     clsid(kobs)       = s_ident
@@ -7632,7 +7630,7 @@ SUBROUTINE tesac(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     IF (values(j*kel+tconfig%iindice(012195))/=rabsi) THEN
       T2m = values(j*kel+tconfig%iindice(012195))
       kw = kw + 1
-      zwagon(kw,1) = 39
+      zwagon(kw,1) = Varno%t2m
       zwagon(kw,2) = Pres
       zwagon(kw,3) = rabso
       zwagon(kw,4) = T2m
@@ -7647,7 +7645,7 @@ SUBROUTINE tesac(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
       dd = values(j*kel+tconfig%iindice(011011))
       ff = values(j*kel+tconfig%iindice(011012))
       kw = kw + 1
-      zwagon(kw,1) = 41
+      zwagon(kw,1) = Varno%u10m
       zwagon(kw,2) = Pres
       zwagon(kw,3) = ff
       zwagon(kw,4) = dd
@@ -7662,7 +7660,7 @@ SUBROUTINE tesac(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
         & values(j*kel+tconfig%iindice(022043)) /= rabsi) THEN
         Tmer = values(j*kel+tconfig%iindice(022043))
         kw = kw + 1
-        zwagon(kw,1) = 11
+        zwagon(kw,1) = Varno%ts
         zwagon(kw,2) = Pres
         zwagon(kw,3) = rabso
         zwagon(kw,4) = Tmer
@@ -7790,9 +7788,9 @@ SUBROUTINE europrofil(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     kobs = kobs + 1
     iw0  = kw
 
-    zent(kobs,NCIOTP) = 6
+    zent(kobs,NCIOTP) = NPILOT
     zent(kobs,NCIRFL) = 11111
-    zent(kobs,NCIOCH) = 134 + 1000 * i_type_mess
+    zent(kobs,NCIOCH) = NEWPPCD + 1000 * i_type_mess
     IF (indic_sec1 == 1) THEN
 !      clsid(kobs)(1:3) = repeat(" ",3)
 !      clsid(kobs)(4:8) = csec1(iws*4+1:iws*4+5)
@@ -7819,7 +7817,7 @@ SUBROUTINE europrofil(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
         dd = values(j*kel+tconfig%iindice(011001) + jump)
         ff = values(j*kel+tconfig%iindice(011002) + jump)
         kw = kw + 1
-        zwagon(kw,1) = 3
+        zwagon(kw,1) = Varno%u
         zwagon(kw,2) = values(j*kel+tconfig%iindice(007007) + jump)
         zwagon(kw,3) = ff
         zwagon(kw,4) = dd
@@ -7915,9 +7913,9 @@ SUBROUTINE profiler(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     kobs = kobs + 1
     iw0  = kw
 
-    zent(kobs,NCIOTP) = 6
+    zent(kobs,NCIOTP) = NPILOT
     zent(kobs,NCIRFL) = 11111
-    zent(kobs,NCIOCH) = 34
+    zent(kobs,NCIOCH) = NWPPCD
     WRITE(clsid(kobs),'(3x,i5.5)') i_Indic ! identifiant bouee
     zent(kobs,NCIDAT) = t_date(1)*10000+t_date(2)*100+t_date(3)
     zent(kobs,NCIETM) = t_date(4)*10000+t_date(5)*100+t_date(6)
@@ -7932,7 +7930,7 @@ SUBROUTINE profiler(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     IF (values(j*kel+tconfig%iindice(010051)) /= rabsi) THEN
       Pmer = values(j*kel+tconfig%iindice(010051))
       kw = kw + 1
-      zwagon(kw,1) = 1
+      zwagon(kw,1) = Varno%z
       zwagon(kw,2) = Pmer
       zwagon(kw,3) = rabso
       zwagon(kw,4) = 0.
@@ -7944,7 +7942,7 @@ SUBROUTINE profiler(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     IF (values(j*kel+tconfig%iindice(012001)) /= rabsi) THEN
       T2m = values(j*kel+tconfig%iindice(012001))
       kw = kw + 1
-      zwagon(kw,1) = 2
+      zwagon(kw,1) = Varno%t
       zwagon(kw,2) = Valt
       zwagon(kw,3) = rabso
       zwagon(kw,4) = T2m
@@ -7956,7 +7954,7 @@ SUBROUTINE profiler(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     IF (values(j*kel+tconfig%iindice(013003)) /= rabsi) THEN
       Hu = NINT(values(j*kel+tconfig%iindice(013003)))
       kw = kw + 1
-      zwagon(kw,1) = 29
+      zwagon(kw,1) = Varno%rh
       zwagon(kw,2) = Valt
       zwagon(kw,3) = rabso
       zwagon(kw,4) = Hu
@@ -7970,7 +7968,7 @@ SUBROUTINE profiler(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
       dd = values(j*kel+tconfig%iindice(011001))
       ff = values(j*kel+tconfig%iindice(011002))
       kw = kw + 1
-      zwagon(kw,1) = 41
+      zwagon(kw,1) = Varno%u10m
       zwagon(kw,2) = Pmer
       zwagon(kw,3) = ff
       zwagon(kw,4) = dd
@@ -7986,7 +7984,7 @@ SUBROUTINE profiler(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
         & values(j*kel+tconfig%iindice(007006)+jump) /= rabsi) THEN
         IF (NINT(values(j*kel+tconfig%iindice(025034)+jump)) == 0) THEN
           kw = kw + 1
-          zwagon(kw,1) = 4
+          zwagon(kw,1) = Varno%v
           zwagon(kw,2) = values(j*kel+tconfig%iindice(007006) + jump)
           zwagon(kw,3) = values(j*kel+tconfig%iindice(011004) + jump)
           zwagon(kw,4) = values(j*kel+tconfig%iindice(011003) + jump)
@@ -8082,9 +8080,9 @@ SUBROUTINE BuoyOmm(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     kobs = kobs + 1
     iw0  = kw
 
-    zent(kobs,NCIOTP) = 4
+    zent(kobs,NCIOTP) = NDRIBU
     zent(kobs,NCIRFL) = 11111
-    zent(kobs,NCIOCH) = 165
+    zent(kobs,NCIOCH) = NDRBCD
     WRITE(clsid(kobs),'(1x,i7.7)') (1000000 * i_WmoRegion + 100000 * i_WmoSubArea + i_BuoyIdent) ! identifiant bouee
     zent(kobs,NCIDAT) = t_date(1)*10000+t_date(2)*100+t_date(3)
     zent(kobs,NCIETM) = t_date(4)*10000+t_date(5)*100+t_date(6)
@@ -8099,7 +8097,7 @@ SUBROUTINE BuoyOmm(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     IF (values(j*kel+tconfig%iindice(010004)+(i_Nb1+i_Nb2-2)*tconfig%ioffset(1)) /= rabsi) THEN
       Pres = values(j*kel+tconfig%iindice(010004)+(i_Nb1+i_Nb2-2)*tconfig%ioffset(1))
       kw = kw + 1
-      zwagon(kw,1) = 1
+      zwagon(kw,1) = Varno%z
       zwagon(kw,2) = Pres
       zwagon(kw,3) = rabso
       zwagon(kw,4) = 0.
@@ -8108,7 +8106,7 @@ SUBROUTINE BuoyOmm(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
       Pmer = values(j*kel+tconfig%iindice(010051)+(i_Nb1+i_Nb2-2)*tconfig%ioffset(1))
       Pres = -Pmer
       kw = kw + 1
-      zwagon(kw,1) = 1
+      zwagon(kw,1) = Varno%z
       zwagon(kw,2) = Pres
       zwagon(kw,3) = rabso
       zwagon(kw,4) = 0.
@@ -8123,7 +8121,7 @@ SUBROUTINE BuoyOmm(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
           & values(j*kel+tconfig%iindice(022043)+(i-1)*tconfig%ioffset(1)) /= rabsi) THEN
           Tmer = values(j*kel+tconfig%iindice(022043)+(i-1)*tconfig%ioffset(1))
           kw = kw + 1
-          zwagon(kw,1) = 11
+          zwagon(kw,1) = Varno%ts
           zwagon(kw,2) = Pres
           zwagon(kw,3) = rabso
           zwagon(kw,4) = Tmer
@@ -8138,7 +8136,7 @@ SUBROUTINE BuoyOmm(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     IF (values(j*kel+tconfig%iindice(012101)+(i_Nb1+i_Nb2-2)*tconfig%ioffset(1)) /= rabsi) THEN
       T2m = values(j*kel+tconfig%iindice(012101)+(i_Nb1+i_Nb2-2)*tconfig%ioffset(1))
       kw = kw + 1
-      zwagon(kw,1) = 39
+      zwagon(kw,1) = Varno%t2m
       zwagon(kw,2) = Pres
       zwagon(kw,3) = rabso
       zwagon(kw,4) = T2m
@@ -8153,7 +8151,7 @@ SUBROUTINE BuoyOmm(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     IF ( T2m /= rabso .AND. Td /= rabso .AND. Td <= T2m) THEN
       Hu = NINT(100. * (EW(Td) / EW(T2m)))
       kw = kw + 1
-      zwagon(kw,1) = 40
+      zwagon(kw,1) = Varno%td2m
       zwagon(kw,2) = Pres
       zwagon(kw,3) = rabso
       zwagon(kw,4) = Hu
@@ -8166,7 +8164,7 @@ SUBROUTINE BuoyOmm(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     IF (values(j*kel+tconfig%iindice(011001)+(i_Nb1+i_Nb2-2)*tconfig%ioffset(1)) /= rabsi) THEN
       dd = values(j*kel+tconfig%iindice(011001)+(i_Nb1+i_Nb2-2)*tconfig%ioffset(1))
       kw = kw + 1
-      zwagon(kw,1) = 41
+      zwagon(kw,1) = Varno%u10m
       zwagon(kw,2) = Pres
       zwagon(kw,3) = rabso
       zwagon(kw,4) = dd
@@ -8293,9 +8291,9 @@ SUBROUTINE Atms(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
       kobs = kobs + 1
 
 ! --- recuperation de l'observation
-      zent(kobs,NCIOTP) = 7
+      zent(kobs,NCIOTP) = NSATEM
       zent(kobs,NCIRFL) = 11111
-      zent(kobs,NCIOCH) = iprodsec*1000000+ksec1(3)*1000+210
+      zent(kobs,NCIOCH) = iprodsec*1000000+ksec1(3)*1000+NGTHRB
       WRITE(clsid(kobs),'(5x,i3.3)') num_sat
       zent(kobs,NCIALT) = values(j*kel+tconfig%iindice(007002))
       zent(kobs,NCIDAT) = values(j*kel+inddate)*10000+values(j*kel+inddate+1)*100+values(j*kel+inddate+2)
@@ -8325,7 +8323,7 @@ SUBROUTINE Atms(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
         IF (SelChannels(NINT(values(j*kel+tconfig%iindice(005042)+(jc*tconfig%ioffset(1)))),TS_ATMS(num_sat)%t_select)) THEN
           IF (Tb > 85. .AND. Tb < 330.) THEN
             kw0                = kw0 + 1
-            zwagon((kw0+kw),1) = 119
+            zwagon((kw0+kw),1) = Varno%rawbt
             zwagon((kw0+kw),2) = values(j*kel+tconfig%iindice(005042)+(jc*tconfig%ioffset(1)))  ! numero de canal
             zwagon((kw0+kw),4) = Tb                                                             ! temperatures de brillance
             zwagon((kw0+kw),5) = 32783
@@ -8374,8 +8372,8 @@ SUBROUTINE Temp(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
   IF (lhook) CALL Dr_Hook('Temp',0,zhook_handle)
 
   IdRadiosonde       = 255
-  TypeMessage        = 5
-  SousTypeMessage    = (/35,36,37/)
+  TypeMessage        = NTEMP
+  SousTypeMessage    = (/NLDTCD,NSHTCD,NMBTMP/)
   Vertical_Unit_Flag = 11
 
   CALL Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,SousTypeMessage,Vertical_Unit_Flag,TabSlots)
@@ -8411,8 +8409,8 @@ SUBROUTINE TempDrop(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
   IF (lhook) CALL Dr_Hook('TempDrop',0,zhook_handle)
 
   IdRadiosonde       = 255
-  TypeMessage        = 5
-  SousTypeMessage    = (/135,135,135/)
+  TypeMessage        = NTEMP
+  SousTypeMessage    = (/NTDROP,NTDROP,NTDROP/)
   Vertical_Unit_Flag = 11
 
   CALL Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,SousTypeMessage,Vertical_Unit_Flag,TabSlots)
@@ -8448,8 +8446,8 @@ SUBROUTINE PilotPa(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
   IF (lhook) CALL Dr_Hook('PilotPa',0,zhook_handle)
 
   IdRadiosonde       = 15
-  TypeMessage        = 6
-  SousTypeMessage    = (/32,33,132/)
+  TypeMessage        = NPILOT
+  SousTypeMessage    = (/NLDPCD,NSHPCD,NMBPLT/)
   Vertical_Unit_Flag = 11
 
   CALL Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,SousTypeMessage,Vertical_Unit_Flag,TabSlots)
@@ -8485,8 +8483,8 @@ SUBROUTINE PilotM(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
   IF (lhook) CALL Dr_Hook('PilotM',0,zhook_handle)
 
   IdRadiosonde       = 15
-  TypeMessage        = 6
-  SousTypeMessage    = (/32,33,132/)
+  TypeMessage        = NPILOT
+  SousTypeMessage    = (/NLDPCD,NSHPCD,NMBPLT/)
   Vertical_Unit_Flag = 12
 
   CALL Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,SousTypeMessage,Vertical_Unit_Flag,TabSlots)
@@ -8969,7 +8967,7 @@ SUBROUTINE Post_Radiosondage1(kobs,kw,Message,t_date,TabSlots,iterr)
 ! --- recuperation et controle de Tmer
     IF (Message%Head%Tmer /= rabso) THEN
       kw = kw + 1
-      zwagon(kw,1) = 11
+      zwagon(kw,1) = Varno%ts
       zwagon(kw,4) = Message%Head%Tmer
       zwagon(kw,5) = 10752
     ENDIF
@@ -8980,7 +8978,7 @@ SUBROUTINE Post_Radiosondage1(kobs,kw,Message,t_date,TabSlots,iterr)
     DO i=1,MIN(Message%Head%NbLevels,NbTempMaxLevels)
       IF (Message%Bodies(i)%Geopo /= rabso) THEN
         kw             = kw + 1
-        zwagon(kw,1)   = 1
+        zwagon(kw,1)   = Varno%z
         zwagon(kw,2)   = Message%Bodies(i)%NivPress
         zwagon(kw,3)   = rabso
         zwagon(kw,4)   = Message%Bodies(i)%Geopo
@@ -8991,9 +8989,9 @@ SUBROUTINE Post_Radiosondage1(kobs,kw,Message,t_date,TabSlots,iterr)
       IF (Message%Bodies(i)%T2m /= rabso) THEN
         kw             = kw + 1
         IF (IBITS(NINT(Message%Bodies(i)%Flag),9,1) == 1) THEN
-          zwagon(kw,1) = 39
+          zwagon(kw,1) = Varno%t2m
         ELSE
-          zwagon(kw,1) = 2
+          zwagon(kw,1) = Varno%t
         ENDIF
         zwagon(kw,2)   = Message%Bodies(i)%NivPress
         zwagon(kw,3)   = rabso
@@ -9004,9 +9002,9 @@ SUBROUTINE Post_Radiosondage1(kobs,kw,Message,t_date,TabSlots,iterr)
         IF (Message%Bodies(i)%Td /= rabso .AND. Message%Bodies(i)%Td <= Message%Bodies(i)%T2m) THEN
           kw             = kw + 1
           IF (IBITS(NINT(Message%Bodies(i)%Flag),9,1) == 1) THEN
-            zwagon(kw,1) = 58
+            zwagon(kw,1) = Varno%rh2m
           ELSE
-            zwagon(kw,1) = 29
+            zwagon(kw,1) = Varno%rh
           ENDIF
           Hu = NINT(100._jprb * (EW(Message%Bodies(i)%Td) / EW(Message%Bodies(i)%T2m)))
           zwagon(kw,2)   = Message%Bodies(i)%NivPress
@@ -9023,7 +9021,7 @@ SUBROUTINE Post_Radiosondage1(kobs,kw,Message,t_date,TabSlots,iterr)
             zq           = FOQS(Hu/100._jprb*zesop)
             zqeefh       = zqs * 0.14_jprb
             kw           = kw + 1
-            zwagon(kw,1) = 7
+            zwagon(kw,1) = Varno%q
             zwagon(kw,2) = Message%Bodies(i)%NivPress
             zwagon(kw,3) = zqeefh
             zwagon(kw,4) = zq
@@ -9036,9 +9034,9 @@ SUBROUTINE Post_Radiosondage1(kobs,kw,Message,t_date,TabSlots,iterr)
       IF(Message%Bodies(i)%dd /= rabso .AND. Message%Bodies(i)%ff /= rabso) THEN
         kw = kw + 1
         IF (IBITS(NINT(Message%Bodies(i)%Flag),9,1) == 1) THEN
-          zwagon(kw,1) = 41
+          zwagon(kw,1) = Varno%u10m
         ELSE
-          zwagon(kw,1) =  3
+          zwagon(kw,1) =  Varno%u
         ENDIF
         zwagon(kw,2) = Message%Bodies(i)%NivPress
         zwagon(kw,3) = Message%Bodies(i)%ff
@@ -9137,14 +9135,14 @@ SUBROUTINE Post_Radiosondage2(kobs,kw,Message,t_date,TabSlots,iterr)
 
         IF (Message%Head%Tmer /= rabso .AND. IBITS(NINT(Message%Bodies(PreviousLevel)%Flag),9,1) == 1) THEN
           kw = kw + 1
-          zwagon(kw,1) = 11
+          zwagon(kw,1) = Varno%ts
           zwagon(kw,4) = Message%Head%Tmer
           zwagon(kw,5) = 10752
         ENDIF
 
         IF (Message%Bodies(PreviousLevel)%Geopo /= rabso) THEN
           kw             = kw + 1
-          zwagon(kw,1)   = 1
+          zwagon(kw,1)   = Varno%z
           zwagon(kw,2)   = Message%Bodies(PreviousLevel)%NivPress
           zwagon(kw,3)   = rabso
           zwagon(kw,4)   = Message%Bodies(PreviousLevel)%Geopo
@@ -9155,9 +9153,9 @@ SUBROUTINE Post_Radiosondage2(kobs,kw,Message,t_date,TabSlots,iterr)
         IF (Message%Bodies(PreviousLevel)%T2m /= rabso) THEN
           kw             = kw + 1
           IF (IBITS(NINT(Message%Bodies(PreviousLevel)%Flag),9,1) == 1) THEN
-            zwagon(kw,1) = 39
+            zwagon(kw,1) = Varno%t2m
           ELSE
-            zwagon(kw,1) = 2
+            zwagon(kw,1) = Varno%t
           ENDIF
           zwagon(kw,2)   = Message%Bodies(PreviousLevel)%NivPress
           zwagon(kw,3)   = rabso
@@ -9169,9 +9167,9 @@ SUBROUTINE Post_Radiosondage2(kobs,kw,Message,t_date,TabSlots,iterr)
             & Message%Bodies(PreviousLevel)%Td <= Message%Bodies(PreviousLevel)%T2m) THEN
             kw             = kw + 1
             IF (IBITS(NINT(Message%Bodies(PreviousLevel)%Flag),9,1) == 1) THEN
-              zwagon(kw,1) = 58
+              zwagon(kw,1) = Varno%rh2m
             ELSE
-              zwagon(kw,1) = 29
+              zwagon(kw,1) = Varno%rh
             ENDIF
             Hu = NINT(100._jprb * (EW(Message%Bodies(PreviousLevel)%Td) / EW(Message%Bodies(PreviousLevel)%T2m)))
             zwagon(kw,2)   = Message%Bodies(PreviousLevel)%NivPress
@@ -9188,7 +9186,7 @@ SUBROUTINE Post_Radiosondage2(kobs,kw,Message,t_date,TabSlots,iterr)
               zq           = FOQS(Hu/100._jprb*zesop)
               zqeefh       = zqs * 0.14_jprb
               kw           = kw + 1
-              zwagon(kw,1) = 7
+              zwagon(kw,1) = Varno%q
               zwagon(kw,2) = Message%Bodies(PreviousLevel)%NivPress
               zwagon(kw,3) = zqeefh
               zwagon(kw,4) = zq
@@ -9201,9 +9199,9 @@ SUBROUTINE Post_Radiosondage2(kobs,kw,Message,t_date,TabSlots,iterr)
         IF (Message%Bodies(PreviousLevel)%dd /= rabso .AND. Message%Bodies(PreviousLevel)%ff /= rabso) THEN
           kw = kw + 1
           IF (IBITS(NINT(Message%Bodies(PreviousLevel)%Flag),9,1) == 1) THEN
-            zwagon(kw,1) = 41
+            zwagon(kw,1) = Varno%u10m
           ELSE
-            zwagon(kw,1) =  3
+            zwagon(kw,1) = Varno%u
           ENDIF
           zwagon(kw,2) = Message%Bodies(PreviousLevel)%NivPress
           zwagon(kw,3) = Message%Bodies(PreviousLevel)%ff
@@ -9300,14 +9298,14 @@ SUBROUTINE Post_Radiosondage3(kobs,kw,Message,t_date,TabSlots,iterr)
 
       IF (Message%Head%Tmer /= rabso .AND. IBITS(NINT(Message%Bodies(i)%Flag),9,1) == 1) THEN
         kw = kw + 1
-        zwagon(kw,1) = 11
+        zwagon(kw,1) = Varno%ts
         zwagon(kw,4) = Message%Head%Tmer
         zwagon(kw,5) = 10752
       ENDIF
 
       IF (Message%Bodies(i)%Geopo /= rabso) THEN
         kw             = kw + 1
-        zwagon(kw,1)   = 1
+        zwagon(kw,1)   = Varno%z
         zwagon(kw,2)   = Message%Bodies(i)%NivPress
         zwagon(kw,3)   = rabso
         zwagon(kw,4)   = Message%Bodies(i)%Geopo
@@ -9318,9 +9316,9 @@ SUBROUTINE Post_Radiosondage3(kobs,kw,Message,t_date,TabSlots,iterr)
       IF (Message%Bodies(i)%T2m /= rabso) THEN
         kw             = kw + 1
         IF (IBITS(NINT(Message%Bodies(i)%Flag),9,1) == 1) THEN
-          zwagon(kw,1) = 39
+          zwagon(kw,1) = Varno%t2m
         ELSE
-          zwagon(kw,1) = 2
+          zwagon(kw,1) = Varno%t
         ENDIF
         zwagon(kw,2)   = Message%Bodies(i)%NivPress
         zwagon(kw,3)   = rabso
@@ -9331,9 +9329,9 @@ SUBROUTINE Post_Radiosondage3(kobs,kw,Message,t_date,TabSlots,iterr)
         IF (Message%Bodies(i)%Td /= rabso .AND. Message%Bodies(i)%Td <= Message%Bodies(i)%T2m) THEN
           kw             = kw + 1
           IF (IBITS(NINT(Message%Bodies(i)%Flag),9,1) == 1) THEN
-            zwagon(kw,1) = 58
+            zwagon(kw,1) = Varno%rh2m
           ELSE
-            zwagon(kw,1) = 29
+            zwagon(kw,1) = Varno%rh
           ENDIF
           Hu = NINT(100._jprb * (EW(Message%Bodies(i)%Td) / EW(Message%Bodies(i)%T2m)))
           zwagon(kw,2)   = Message%Bodies(i)%NivPress
@@ -9350,7 +9348,7 @@ SUBROUTINE Post_Radiosondage3(kobs,kw,Message,t_date,TabSlots,iterr)
             zq           = FOQS(Hu/100._jprb*zesop)
             zqeefh       = zqs * 0.14_jprb
             kw           = kw + 1
-            zwagon(kw,1) = 7
+            zwagon(kw,1) = Varno%q
             zwagon(kw,2) = Message%Bodies(i)%NivPress
             zwagon(kw,3) = zqeefh
             zwagon(kw,4) = zq
@@ -9363,9 +9361,9 @@ SUBROUTINE Post_Radiosondage3(kobs,kw,Message,t_date,TabSlots,iterr)
       IF (Message%Bodies(i)%dd /= rabso .AND. Message%Bodies(i)%ff /= rabso) THEN
         kw = kw + 1
         IF (IBITS(NINT(Message%Bodies(i)%Flag),9,1) == 1) THEN
-          zwagon(kw,1) = 41
+          zwagon(kw,1) = Varno%u10m
         ELSE
-          zwagon(kw,1) =  3
+          zwagon(kw,1) = Varno%u
         ENDIF
         zwagon(kw,2) = Message%Bodies(i)%NivPress
         zwagon(kw,3) = Message%Bodies(i)%ff
@@ -9666,9 +9664,9 @@ SUBROUTINE Gmi(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
 
       kobs = kobs + 1
 
-      zent(kobs,NCIOTP) = 7
+      zent(kobs,NCIOTP) = NSATEM
       zent(kobs,NCIRFL) = 11111
-      zent(kobs,NCIOCH) = 210
+      zent(kobs,NCIOCH) = NGTHRB
       WRITE(clsid(kobs),'(5x,i3.3)') num_sat ! identite satellite
       zent(kobs,NCIDAT) = values(j*kel+inddate)*10000+values(j*kel+inddate+1)*100+values(j*kel+inddate+2)
       zent(kobs,NCIETM) = values(j*kel+inddate+3)*10000+values(j*kel+inddate+4)*100+values(j*kel+inddate+5)
@@ -9708,7 +9706,7 @@ SUBROUTINE Gmi(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
         END SELECT
 
         kw0                = kw0 + 1
-        zwagon((kw0+kw),1) = 119
+        zwagon((kw0+kw),1) = Varno%rawbt
         zwagon((kw0+kw),2) = jc + 1 + start_channel                      ! numero de canal
 !        zwagon((kw0+kw),3) = values(j*kel+tconfig%iindice(002153)+jc*7) ! channel centre frequency
         zwagon((kw0+kw),4) = values(j*kel+tconfig%iindice(012063)+jc*7) ! temperatures de brillance
@@ -9803,9 +9801,9 @@ SUBROUTINE DriftBuoy(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     kobs = kobs + 1
     iw0  = kw
     
-    zent(kobs,NCIOTP) = 4
+    zent(kobs,NCIOTP) = NDRIBU
     zent(kobs,NCIRFL) = 11111
-    zent(kobs,NCIOCH) = 165
+    zent(kobs,NCIOCH) = NDRBCD
     WRITE(clsid(kobs),'(1x,i7.7)') statid ! identifiant bouee
     zent(kobs,NCIDAT) = t_date(1)*10000+t_date(2)*100+t_date(3)
     zent(kobs,NCIETM) = t_date(4)*10000+t_date(5)*100+t_date(6)
@@ -9820,7 +9818,7 @@ SUBROUTINE DriftBuoy(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     IF (values(j*kel+tconfig%iindice(010004)+jump1) /= rabsi) THEN
       Pres = values(j*kel+tconfig%iindice(010004)+jump1)
       kw = kw + 1
-      zwagon(kw,1) = 1
+      zwagon(kw,1) = Varno%z
       zwagon(kw,2) = Pres
       zwagon(kw,3) = rabso
       zwagon(kw,4) = 0.
@@ -9829,7 +9827,7 @@ SUBROUTINE DriftBuoy(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
       Pmer = values(j*kel+tconfig%iindice(010051)+jump1)
       Pres = -Pmer
       kw = kw + 1
-      zwagon(kw,1) = 1
+      zwagon(kw,1) = Varno%z
       zwagon(kw,2) = Pres
       zwagon(kw,3) = rabso
       zwagon(kw,4) = 0.
@@ -9841,7 +9839,7 @@ SUBROUTINE DriftBuoy(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     IF (values(j*kel+tconfig%iindice(022043)) /= rabsi) THEN
       Tmer = values(j*kel+tconfig%iindice(022043))
       kw = kw + 1
-      zwagon(kw,1) = 11
+      zwagon(kw,1) = Varno%ts
       zwagon(kw,2) = Pres
       zwagon(kw,3) = rabso
       zwagon(kw,4) = Tmer
@@ -9854,7 +9852,7 @@ SUBROUTINE DriftBuoy(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
       IF (values(j*kel+tconfig%iindice(012101)+jump1) /= rabsi) THEN
         T2m = values(j*kel+tconfig%iindice(012101)+jump1)
         kw = kw + 1
-        zwagon(kw,1) = 39
+        zwagon(kw,1) = Varno%t2m
         zwagon(kw,2) = Pres
         zwagon(kw,3) = rabso
         zwagon(kw,4) = T2m
@@ -9871,7 +9869,7 @@ SUBROUTINE DriftBuoy(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
         dd = values(j*kel+tconfig%iindice(011001)+jump1)
         ff = values(j*kel+tconfig%iindice(011002)+jump1)
         kw = kw + 1
-        zwagon(kw,1) = 41
+        zwagon(kw,1) = Varno%u10m
         zwagon(kw,2) = Pres
         zwagon(kw,3) = ff
         zwagon(kw,4) = dd
@@ -9959,9 +9957,9 @@ SUBROUTINE Moored(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     kobs = kobs + 1
     iw0  = kw
     
-    zent(kobs,NCIOTP) = 4
+    zent(kobs,NCIOTP) = NDRIBU
     zent(kobs,NCIRFL) = 11111
-    zent(kobs,NCIOCH) = 165
+    zent(kobs,NCIOCH) = NDRBCD
     WRITE(clsid(kobs),'(1x,i7.7)') statid ! identifiant bouee
     zent(kobs,NCIDAT) = t_date(1)*10000+t_date(2)*100+t_date(3)
     zent(kobs,NCIETM) = t_date(4)*10000+t_date(5)*100+t_date(6)
@@ -9976,7 +9974,7 @@ SUBROUTINE Moored(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     IF (values(j*kel+tconfig%iindice(010004)) /= rabsi) THEN
       Pres = values(j*kel+tconfig%iindice(010004))
       kw = kw + 1
-      zwagon(kw,1) = 1
+      zwagon(kw,1) = Varno%z
       zwagon(kw,2) = Pres
       zwagon(kw,3) = rabso
       zwagon(kw,4) = 0.
@@ -9985,7 +9983,7 @@ SUBROUTINE Moored(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
       Pmer = values(j*kel+tconfig%iindice(010051))
       Pres = -Pmer
       kw = kw + 1
-      zwagon(kw,1) = 1
+      zwagon(kw,1) = Varno%z
       zwagon(kw,2) = Pres
       zwagon(kw,3) = rabso
       zwagon(kw,4) = 0.
@@ -9997,7 +9995,7 @@ SUBROUTINE Moored(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     IF (values(j*kel+tconfig%iindice(022049)) /= rabsi) THEN
       Tmer = values(j*kel+tconfig%iindice(022049))
       kw = kw + 1
-      zwagon(kw,1) = 11
+      zwagon(kw,1) = Varno%ts
       zwagon(kw,2) = Pres
       zwagon(kw,3) = rabso
       zwagon(kw,4) = Tmer
@@ -10010,7 +10008,7 @@ SUBROUTINE Moored(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     IF (values(j*kel+tconfig%iindice(012101)) /= rabsi) THEN
       T2m = values(j*kel+tconfig%iindice(012101))
       kw = kw + 1
-      zwagon(kw,1) = 39
+      zwagon(kw,1) = Varno%t2m
       zwagon(kw,2) = Pres
       zwagon(kw,3) = rabso
       zwagon(kw,4) = T2m
@@ -10025,7 +10023,7 @@ SUBROUTINE Moored(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     IF ( T2m /= rabso .AND. Td /= rabso .AND. Td <= T2m) THEN
       Hu = NINT(100. * (EW(Td) / EW(T2m)))
       kw = kw + 1
-      zwagon(kw,1) = 40
+      zwagon(kw,1) = Varno%td2m
       zwagon(kw,2) = Pres
       zwagon(kw,3) = rabso
       zwagon(kw,4) = Hu
@@ -10039,7 +10037,7 @@ SUBROUTINE Moored(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
       dd = values(j*kel+tconfig%iindice(011001))
       ff = values(j*kel+tconfig%iindice(011002))
       kw = kw + 1
-      zwagon(kw,1) = 41
+      zwagon(kw,1) = Varno%u10m
       zwagon(kw,2) = Pres
       zwagon(kw,3) = ff
       zwagon(kw,4) = dd
@@ -10184,8 +10182,8 @@ SUBROUTINE amdaromm(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
       kobs = kobs + 1
 !      iw0   = kw
 
-      zent(kobs,NCIOTP) = 2
-      zent(kobs,NCIOCH) = 10000 * i_phase_vol + 1000 * i_navi_system + 144
+      zent(kobs,NCIOTP) = NAIREP
+      zent(kobs,NCIOCH) = 10000 * i_phase_vol + 1000 * i_navi_system + NAMDAR
       zent(kobs,NCIRFL) = 11111
       clsid(kobs)(1:8) = ADJUSTL(s_ident)
       zent(kobs,NCIDAT) = t_date(1)*10000+t_date(2)*100+t_date(3)
@@ -10202,7 +10200,7 @@ SUBROUTINE amdaromm(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
       IF (values(j*kel+tconfig%iindice(012101)+(i-1)*tconfig%ioffset(2))/=rabsi) THEN
         T = values(j*kel+tconfig%iindice(012101)+(i-1)*tconfig%ioffset(2))
         kw = kw + 1
-        zwagon(kw,1) = 2
+        zwagon(kw,1) = Varno%t
         zwagon(kw,2) = Pres
         zwagon(kw,3) = rabso
         zwagon(kw,4) = T
@@ -10223,7 +10221,7 @@ SUBROUTINE amdaromm(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
       IF ( T /= rabso .AND. Td /= rabso .AND. Td <= T) THEN
         Hu = NINT(100. * (EW(Td) / EW(T)))
         kw = kw + 1
-        zwagon(kw,1) = 29
+        zwagon(kw,1) = Varno%rh
         zwagon(kw,2) = Pres
         zwagon(kw,3) = rabso
         zwagon(kw,4) = Hu
@@ -10235,7 +10233,7 @@ SUBROUTINE amdaromm(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
         IF (values(j*kel+tconfig%iindice(013002)+(i-1)*tconfig%ioffset(2))/=rabsi) THEN
           Hmr = values(j*kel+tconfig%iindice(013002)+(i-1)*tconfig%ioffset(2))
           kw = kw + 1
-          zwagon(kw,1) = 226
+          zwagon(kw,1) = Varno%humidity_mixing_ratio
           zwagon(kw,2) = Pres
           zwagon(kw,3) = rabso
           zwagon(kw,4) = Hmr
@@ -10251,7 +10249,7 @@ SUBROUTINE amdaromm(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
         dd = NINT(values(j*kel+tconfig%iindice(011001)+(i-1)*tconfig%ioffset(2)))
         ff = values(j*kel+tconfig%iindice(011002)+(i-1)*tconfig%ioffset(2))
         kw = kw + 1
-        zwagon(kw,1) = 3
+        zwagon(kw,1) = Varno%u
         zwagon(kw,2) = Pres
         zwagon(kw,3) = ff
         zwagon(kw,4) = dd
