@@ -294,6 +294,7 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_TFP('ICAO Tropo. temperature..','TFP_TCAO',TFP_TCAO)
   CALL PRINT_TFP('altitude of iso-tprimw=0 ','TFP_HTPW',TFP_HTPW)
   CALL PRINT_TFP('altitude of iso-tprimw=1 ','TFP_HTPW1',TFP_HTPW1)
+  CALL PRINT_TFP('altitude of iso-tpw=1P5..','TFP_HTPW2',TFP_HTPW2)
   CALL PRINT_TFP('Surface Vertical Velocity','TFP_WWS ',TFP_WWS )
   CALL PRINT_TFP('Log. of Surface pressure.','TFP_LNSP',TFP_LNSP)
   CALL PRINT_TFP('U cls....................','TFP_UCLS',TFP_UCLS)
