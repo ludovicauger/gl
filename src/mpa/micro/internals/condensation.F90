@@ -371,9 +371,6 @@ DO JK=IKTB,IKTE
          ZDUM1 = MIN(1.0,20.* PRC(JI,JJ,JK)*SQRT(ZZZ)/ZQSL) ! clould liquid water 
                                                         ! factor 
  
-         ZDUM2 = (0.8*PCLDFR(JI,JJ,JK)+0.2)*MIN(1.,ZDUM1 + ZDUM4*PCLDFR(JI,JJ,JK))
-         ! water cloud, use 'statistical' cloud, but reduce it in case of low liquid content
-
          ZDUM3 = MAX(0.,TCLD(JI,JJ,JK)-PCLDFR(JI,JJ,JK)) ! pure ice cloud part
 
          ZDUM4 = PRI(JI,JJ,JK) + PRS(JI,JJ,JK)*0.5 + PRG(JI,JJ,JK)*0.25 
@@ -381,6 +378,10 @@ DO JK=IKTB,IKTE
 
          ZDUM4 = MAX(0.,MIN(1.,1.5*ZDUM4*SQRT(ZZZ)/ZQSI)) ! clould ice+solid 
                                                             ! precip. water factor 
+
+         ZDUM2 = (0.8*PCLDFR(JI,JJ,JK)+0.2)*MIN(1.,ZDUM1 + ZDUM4*PCLDFR(JI,JJ,JK))
+         ! water cloud, use 'statistical' cloud, but reduce it in case of low liquid content
+
          PCLDFR(JI,JJ,JK) = MIN(1., ZDUM2 + (0.9*ZDUM3+0.1)*ZDUM4) ! Rad cloud
               ! Reduce ice cloud part in case of low ice water content
       ENDIF ! End OCND2 

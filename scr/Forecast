@@ -244,7 +244,7 @@ sed -e "s/BDINT/$LBDINT/" \
     -e "s/NCONF=NCONF/NCONF=$NCONF/g" \
     -e "s/CNMEXP=CNMEXP/CNMEXP=\"$CNMEXP\"/g" \
     -e "s/CUSTOP=CUSTOP/CUSTOP=\"h$LL\"/g" \
-    -e "s/TSTEP=TSTEP/TSTEP=$TSTEP/g" \
+    -e "s/UTSTEP=UTSTEP/UTSTEP=$TSTEP/g" \
     -e "s/LSLAG=LSLAG/LSLAG=$LSLAG/g" \
     -e "s/=LGRADSP/=$lgradsp/g" \
     -e "s/=LUNBC/=$lunbc/g" \
