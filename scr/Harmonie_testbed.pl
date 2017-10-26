@@ -40,8 +40,8 @@ if ( $config eq "undefined" ) {
 # Verification dates and settings are defined further down
 #
 
-my $dtg       = 2008093018;
-my $dtgend    = 2008100100;
+my $dtg       = 2017093018;
+my $dtgend    = 2017100100;
 my $ll        = 6;
 
 #
@@ -51,15 +51,12 @@ my $ll        = 6;
 my $host;
 $host=`hostname` or $host="default";
 chomp $host; 
-# Login nodes on fionn are ....
-if ( $host =~ /fionn/ ) { $host="fionn"; }
 # Met Éireann PCs
 if ( $host =~ /realin/ ) { $host="realin"; }
-if ( $host =~ /eddy/ ) { $host="realin"; }
 # Force ecgaNN hostname to ecgate
 if ( $host =~ /ecga/ ) { $host="ecgate"; }
-# Force ecgbNN hostname to ecgb
-if ( $host =~ /ecgb/ ) { $host="ecgb"; }
+# Force ecgbNN hostname to ecgate
+if ( $host =~ /ecgb/ ) { $host="ecgate"; }
 # Force service1 and service2 hostname to vilje
 if ( $host =~ /service/ ) { $host="vilje"; }
 
@@ -112,16 +109,8 @@ my %host_defs = (
 
   'ecgate' => {
    'BINDIR'     => '$HM_COMDAT/'.$EXP.'/bin',
-   'BDDIR'      => '$HM_DATA/../'.$EXP.'/$BDLIB',
-   'OBDIR'      => '$HM_DATA/../'.$EXP.'/observations/',
-   'LARGE_EC_BD' => 'no',
-   'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
-  },
-
-  'ecgb' => {
-   'BINDIR'     => '$HM_COMDAT/'.$EXP.'/bin',
-   'BDDIR'      => '$HM_DATA/../'.$EXP.'/$BDLIB',
-   'OBDIR'      => '$HM_DATA/../'.$EXP.'/observations/',
+   'BDDIR'      => '$HM_DATA/../'.$EXP.'/$BDLIB/$DOMAIN',
+   'OBDIR'      => '$HM_DATA/../'.$EXP.'/observations/$DOMAIN',
    'LARGE_EC_BD' => 'no',
    'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
   },
@@ -133,25 +122,17 @@ my %host_defs = (
   },
 
   'realin' => {
-   'BDDIR'      => '/opt/metdata/harmonie_testbed/40h1/$BDLIB',
-   'OBDIR'      => '/opt/metdata/harmonie_testbed/40h1/observations',
+   'BDDIR'      => '/opt/metdata/harmonie_testbed/40h1/$BDLIB/$DOMAIN',
+   'OBDIR'      => '/opt/metdata/harmonie_testbed/40h1/observations/$DOMAIN',
    'JBDIR'      => '/opt/metdata/harmonie_testbed/40h1/jb_data',
    'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
   },
 
   'reaserve' => {
-   'BDDIR'      => '/data/nwp/harmonie_testbed/40h1/$BDLIB',
+   'BDDIR'      => '/data/nwp/harmonie_testbed/40h1/$BDLIB/$DOMAIN',
    'OBDIR'      => '/data/nwp/harmonie_testbed/40h1/observations/$DOMAIN',
    'JBDIR'      => '/data/nwp/harmonie_testbed/40h1/jb_data',
    'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
-  },
-
-  'fionn' => {
-   'BDDIR'      => '/ichec/work/hirlam/ewhelan/data/harmonie_testbed/$BDLIB',
-   'OBDIR'      => '/ichec/work/hirlam/ewhelan/data/harmonie_testbed/observations',
-   'JBDIR'      => '/ichec/work/hirlam/ewhelan/data/harmonie_testbed/jb_data',
-   'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
-   'OBSMONITOR' => 'no',
   },
 
   'vilje' => {
@@ -222,6 +203,14 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'AROME_CLIMSIM'}{'DTG'}     = '2012053100';
  $test_defs{'AROME_CLIMSIM'}{'DTGEND'}  = '2012060200';
 
+ # AROME 3DVAR
+ $test_defs{'AROME_3DVAR'}{'config'}  = 'AROME_3DVAR' ;
+ $test_defs{'AROME_3DVAR'}{'DOMAIN'}  = 'IRELAND150';
+
+ # ALARO 3DVAR
+ $test_defs{'ALARO_3DVAR'}{'config'}  = 'ALARO_3DVAR' ;
+ $test_defs{'ALARO_3DVAR'}{'DOMAIN'}  = 'IRELAND150';
+
  # AROME SURFEX 2 patches
  $test_defs{'AROME_3DVAR_2P'}{'config'}      = 'AROME_3DVAR' ;
  $test_defs{'AROME_3DVAR_2P'}{'NPATCH'}      = '2' ;
@@ -253,8 +242,8 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'AROME_4DVAR'}{'DOMAIN'}         = 'SCANDINAVIA' ;
  $test_defs{'AROME_4DVAR'}{'VLEV'}           = 'HIRLAM_60' ;
  $test_defs{'AROME_4DVAR'}{'OBSMONITOR'}     = 'plotlog' ;
- $test_defs{'AROME_4DVAR'}{'DTG'}            = '2017090109';
- $test_defs{'AROME_4DVAR'}{'DTGEND'}         = '2017090112';
+ $test_defs{'AROME_4DVAR'}{'DTG'}            = '2017093021';
+ $test_defs{'AROME_4DVAR'}{'DTGEND'}         = '2017100100';
  $test_defs{'AROME_4DVAR'}{'LL_LIST'}        = '3' ;
  $test_defs{'AROME_4DVAR'}{'HWRITUPTIMES'}   = '"00-06:1"' ;
  $test_defs{'AROME_4DVAR'}{'SWRITUPTIMES'}   = '"00-06:1"' ;
@@ -843,29 +832,6 @@ sub submission_host_defs{
            'nproc_io' =>  '2',
          },
        },
-    },
-    'fionn' => {
-       # Set PEs depending on domain
-       'SMALL' => {
-         '1D' => {
-           'nprocx' =>  '1',
-           'nprocy' =>  '4',
-         },  
-         '2D' => {
-           'nprocx' =>  '2',
-           'nprocy' =>  '2',
-         },  
-       },  
-       'BIG' => {
-         '1D' => {
-           'nprocx' =>  '1',
-           'nprocy' =>  '96',
-         },  
-         '2D' => {
-           'nprocx' =>  '8',
-           'nprocy' =>  '12',
-         },  
-       },  
     },
     'vilje' => {
        # Set PEs depending on domain
