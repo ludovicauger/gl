@@ -5,54 +5,67 @@
 
 # Define computer centre. 
 # COMPCENTRE=ECMWF is used in the scripts for special ECMWF solutions where required
-export COMPCENTRE=LOCAL
+export COMPCENTRE=METIE
 
 # Location of working data, fast and large system
 # Experiment identifier and directories
 # EXP is defined when an experiment is started by "Harmonie start ..."
 EXP=${EXP?"Give 'experiment' identifier EXP before running this script"}
-export HM_DATA=$HOME/scratch/hm_home/$EXP	# HM_DATA on main HIRLAM host
-export HM_LIB=$HM_DATA/lib		# directory for scripts, compiled objects, executables
-
+export HM_DATA=$HOME/scratch/hm_home/$EXP       # HM_DATA on main HIRLAM host
+export HM_LIB=$HM_DATA/lib                      # directory for scripts, compiled objects, executables
 
 # Set MAKE_OWN_PRECOMPILED=yes if you want to make your own pre-compiled binaries.
 # These will be placed in $PRECOMPILED. If $PRECOMPILED already exists, HARMONIE will be 
 # built on top of PRECOMPILED's compiled binaries.
+#
 export MAKEUP=yes
+export PRECOMPILED=
 export MAKE_OWN_PRECOMPILED=no
 export MAKEUP_BUILD_DIR=$HM_LIB
-export MAKEUP_BUILD_GRIB_API_FLAG="-A"
+export MAKEUP_BUILD_GRIB_API_FLAG=-A # Use system library
+
+export SCHEDULER=${SCHEDULER-ECFLOW}
+export ECFLOWUI=${ECFLOWUI-ecflowview}
 
 # Configuration identifier for makeup and gl_grib_api config files
-export HARMONIE_CONFIG=centos6.gfortran.openmpi
+export HARMONIE_CONFIG=redhat7.gfortran.openmpi
+
+#Set up module environment for sh
+. /usr/share/Modules/init/sh
 
 #Remove any module already loaded by the user
 module purge
-# Load gcc-4.8, OpenMPI & ODB-API modules
-module load devel/gcc/4.8.2
-module load openmpi-x86_64
-module load metlib/odbapi/0.9.31-gnu
+
+# Load OpenMPI module
+module load mpi/openmpi-x86_64
 
 # Check modules
 module list
 
+# Path to auxiliry libraries, GRIB/BUFR/dummies/...
 # BUFR
-export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_405/bufrtables/	# directory with BUFR tables
+export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_405/bufrtables/  # directory with BUFR tables
 
 # GRIB_API
 export GRIB_TEMPLATES_PATH=$HM_LIB/util/grib_api/samples
 export GRIB_SAMPLES_PATH=$HM_LIB/util/grib_api/samples
-export GRIB_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$HM_LIB/util/grib_api/definitions
+export GRIB_DEFINITION_PATH=$HM_LIB/util/grib_api/definitions:$HM_LIB/util/gl_grib_api/definitions
 export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:${HM_LIB}/util/grib_api/fortran/.libs:${HM_LIB}/util/grib_api/src/.libs
 
 # Climate data location
-export HM_CLDATA=/home/ewhelan/harmonie_climate/38h1.1
-export GMTED2010_INPUT_PATH=$HM_CLDATA/GMTED            # Input data for GMTED topography
-export HM_SAT_CONST=/home/ewhelan/harmonie_sat_const
+export HM_CLDATA E923_DATA_PATH PGD_DATA_PATH ECOCLIMAP_DATA_PATH GMTED2010_DATA_PATH
 
+HM_CLDATA=/data/nwp/harmonie_climate
+E923_DATA_PATH=$HM_CLDATA/E923_DATA
+PGD_DATA_PATH=$HM_CLDATA/PGD
+ECOCLIMAP_DATA_PATH=$HM_CLDATA/ECOCLIMAP/40h1.2
+GMTED2010_DATA_PATH=$HM_CLDATA/GMTED # Hires DEM
+
+export HM_SAT_CONST
+HM_SAT_CONST=/data/nwp/harmonie_sat_const
 
 # Jb statistic files
-export JBDIR=/opt/metdata/harmonie_jbdata
+export JBDIR=/data/nwp/harmonie_jbdata
 
 export DR_HOOK=1
 export DR_HOOK_OPT=prof
@@ -90,7 +103,7 @@ SMSHOST=${SMSHOST-$HOST0}	# default is to run on HOST0
 export HM_COMDAT=$HM_DATA/..                      # Location for common data
 
 # Add HARMONIE directories to the path
-export PATH=.:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$GMKROOT/util:$PATH
+export PATH=.:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$GMKROOT/util:/usr/local/bin:$PATH
 
 # Utilities
 
@@ -104,4 +117,4 @@ export SMSFLAGDIR=$HM_DATA
 export SMSMETER=${SMSMETER-$HM_LIB/msms/smsmeter}
 export CDP=${CDP-$HM_LIB/msms/sms_cdp}
 export JOBOUTDIR=$HM_DATA/sms_logfiles
-export SMSTASKMAX=4
+export SMSTASKMAX=8
