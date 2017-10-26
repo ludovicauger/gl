@@ -182,10 +182,10 @@ EOF
 cat ./NAM_lamflag
 
 #--- Bator Namelist
+#   LMFBUFR=.FALSE., # SAVE FOR LATER
 cat << EOF > ./NAMELIST
  &NADIRS
    ASCAT_XYGRID=12500.,
-   LMFBUFR=.FALSE.,
    TS_AMSUA(206)%t_select%ChannelsList(:) = -1,
    TS_AMSUA(206)%t_select%TabFov(:) = -1,
    TS_AMSUA(206)%t_select%TabFovInterlace(:) = -1,
@@ -298,6 +298,12 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
     export ODB_FEBINPATH=${BINDIR}
     export BATOR_NBPOOL=${NPOOLS}
 
+    export BATOR_NBSLOT=1
+    export BATOR_WINDOW_LEN=60
+    export BATOR_WINDOW_SHIFT=-30
+    export BATOR_SLOT_LEN=0
+    export BATOR_CENTER_LEN=0
+
     #--- prepare db dir
     RecreateDir "${d_DB}"/ECMA."${base}"   
     #-- create IOASSIGN file for the given sub-base
@@ -308,7 +314,7 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
     else
       IOBUF=1m
     fi
-    create_ioassign -l "ECMA" -b ${IOBUF} -n "${BATOR_NBPOOL}" || \
+    create_ioassign -l "ECMA" -n "${BATOR_NBPOOL}" || \
                 { echo "IOASSIGN failed!" ; exit 1 ; }
 
     echo " "
@@ -330,7 +336,7 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
         d2=$(perl -e "printf('%2.2i', '$d2')")
         echo "OBSOUL DATE: $d1 $d2" 
       fi 
-      [[ ! -s refdata ]] || rm -f refdata
+      [[ ! -s batormap ]] || rm -f batormap
 
       #--- Get the BUFR mapping file
       cp "${HM_LIB}"/nam/param_bator.cfg ./param.cfg
@@ -341,15 +347,15 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
         if [[ $SYNOP_OBS -eq 1 || $AIRCRAFT_OBS -eq 1 || \
                $BUOY_OBS -eq 1 || $TEMP_OBS -eq 1     || $PILOT_OBS -eq 1 ]]; then
       if [[ $USEOBSOUL -eq 1 ]]; then
-          echo "conv     OBSOUL   conv             ${YMD} ${HH}">> refdata
+          echo "conv     conv     OBSOUL   conv     ">> batormap
           ln -sf "$OBSOUL" ./OBSOUL.conv
       else
-          echo "synop    BUFR     synop            ${YMD} ${HH}">> refdata
-          echo "buoy     BUFR     buoy             ${YMD} ${HH}">> refdata
-#          echo "acar     BUFR     acar             ${YMD} ${HH}">> refdata
-          echo "airep    BUFR     airep            ${YMD} ${HH}">> refdata
-          echo "amdar    BUFR     amdar            ${YMD} ${HH}">> refdata
-          echo "temp     BUFR     temp             ${YMD} ${HH}">> refdata
+          echo "conv     synop    BUFR     synop            ">> batormap
+          echo "conv     buoy     BUFR     buoy             ">> batormap
+#          echo "conv     acar     BUFR     acar             ">> batormap
+          echo "conv     airep    BUFR     airep            ">> batormap
+          echo "conv     amdar    BUFR     amdar            ">> batormap
+          echo "conv     temp     BUFR     temp             ">> batormap
           ln -sf "$WRK"/oulan/synop ./BUFR.synop
           ln -sf "$WRK"/oulan/buoy  ./BUFR.buoy
 #          ln -sf "$WRK"/oulan/acars ./BUFR.acar
@@ -362,14 +368,14 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
 
         # AMV
         if [ "$AMV_OBS" -eq 1 ]; then
-          echo "geow     BUFR     geowind          ${YMD} ${HH}">>refdata
+          echo "geow     BUFR     geowind          ${YMD} ${HH}">>batormap
           ln -sf "$WRK"/oulan/sato7 ./BUFR.geow
           cat "${HM_LIB}"/nam/param_bator.cfg.geow.${AMV_SOURCE} >> ./param.cfg
         fi
     
         # GPS-RO 
         if [ "$LIMB_OBS" -eq 1 ]; then
-          echo "gpsro    BUFR     gpsro            ${YMD} ${HH}">>refdata
+          echo "gpsro    BUFR     gpsro            ${YMD} ${HH}">>batormap
           ln -sf "$WRK"/oulan/gpsro ./BUFR.gpsro
           cat "${HM_LIB}"/nam/param_bator.cfg.gpsro >> ./param.cfg
         fi
@@ -378,7 +384,7 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
       elif [ "$base" = ascat ] ; then
         # Scatterometer
         if [ "$SCATT_OBS" -eq 1 ]; then
-          echo "ascat    BUFR     ascat            ${YMD} ${HH}">>refdata
+          echo "ascat    BUFR     ascat            ${YMD} ${HH}">>batormap
           ln -sf "$WRK"/oulan/ascat ./BUFR.ascat
           cp "${HM_LIB}"/nam/param_bator.cfg ./param.cfg
         fi
@@ -387,28 +393,28 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
        if [ "$SEVIRI_OBS" -eq 1 ]; then
           echo "Put your local data here"
           exit 1
-          echo "sev      GRIB     sevb             ${YMD} ${HH}">>refdata
+          echo "sev      GRIB     sevb             ${YMD} ${HH}">>batormap
           ln -sf SOME_PATH/SOME_FILE.grib ./GRIB.sevb
         fi
       # AMSU-A observations
       elif [ "$base" = amsua ] ; then
         # AMSU-A
         if [ "$AMSUA_OBS" -eq 1 ]; then
-          echo "amsua    BUFR     amsua            ${YMD} ${HH}">>refdata
+          echo "amsua    BUFR     amsua            ${YMD} ${HH}">>batormap
           ln -sf "$WRK"/oulan/amsua ./BUFR.amsua
           cp "${HM_LIB}"/nam/param_bator.cfg.amsua."${ATOVS_SOURCE}" ./param.cfg
         fi
       elif [ "$base" = amsub ] ; then
         # AMSU-B
         if [ "$AMSUB_OBS" -eq 1 ]; then
-          echo "amsub    BUFR     amsub            ${YMD} ${HH}">>refdata
+          echo "amsub    BUFR     amsub            ${YMD} ${HH}">>batormap
           ln -sf "$WRK"/oulan/amsub ./BUFR.amsub
           cp "${HM_LIB}"/nam/param_bator.cfg.amsub."${ATOVS_SOURCE}" ./param.cfg
         fi
       # IASI
       elif [ "$base" = iasi  ] ; then
         if [ "$IASI_OBS" -eq 1 ]; then
-          echo "iasi     BUFR     iasi             ${YMD} ${HH}">>refdata
+          echo "iasi     BUFR     iasi             ${YMD} ${HH}">>batormap
           ln -sf "$WRK"/oulan/iasi ./BUFR.iasi
           ln -sf "${HM_SAT_CONST}"/iasichannels ./iasichannels
           cp "${HM_LIB}"/nam/param_bator.cfg."${IASI_SOURCE}" ./param.cfg
@@ -424,26 +430,26 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
             H5R=$( find "$WRK"/radardata -name "*${R}_zh.h5" )  
             echo "Checking for $FV"
             if [ -e "$FV" ]; then
-              echo "${R}vr  BUFR     radarv           ${YMD} ${HH}">>refdata
-              cat refdata
+              echo "${R}vr  BUFR     radarv           ${YMD} ${HH}">>batormap
+              cat batormap
               ln -sf "$FV" ./BUFR."${R}"vr
             fi
             echo "Checking for $FR"
             if [ -e "$FR" ]; then
-              echo "${R}zh  BUFR     radarv           ${YMD} ${HH}">>refdata
-              cat refdata
+              echo "${R}zh  BUFR     radarv           ${YMD} ${HH}">>batormap
+              cat batormap
               ln -sf "$FR" ./BUFR."${R}"zh
             fi
             echo "Checking for $H5VR" 
             if [ -e "$H5V" ]; then 
-              echo "${R}vr  HDF5     radarv           ${YMD} ${HH}">>refdata 
-              cat refdata 
+              echo "${R}vr  HDF5     radarv           ${YMD} ${HH}">>batormap 
+              cat batormap 
               ln -sf "$H5V" ./HDF5."${R}"vr
             fi 
             echo "Checking for $H5R" 
             if [ -e "$H5R" ]; then 
-              echo "${R}zh  HDF5     radarv           ${YMD} ${HH}">>refdata 
-              cat refdata 
+              echo "${R}zh  HDF5     radarv           ${YMD} ${HH}">>batormap 
+              cat batormap 
               ln -sf "$H5R" ./HDF5."${R}"zh
             fi 
           done
@@ -610,7 +616,7 @@ if [ "$ANASURF" != "none" ] ; then
       else
         IOBUF=1m
       fi
-      create_ioassign -l "ECMA" -b 8m -n "${BATOR_NBPOOL}" || \
+      create_ioassign -l "ECMA" -n "${BATOR_NBPOOL}" || \
                 { echo "IOASSIGN failed!" ; exit 1 ; }
 
       echo " "
@@ -630,18 +636,18 @@ if [ "$ANASURF" != "none" ] ; then
           d2=$(perl -e "printf('%2.2i', '$d2')")
           echo "OBSOUL DATE: $d1 $d2" 
         fi
-        [[ ! -s refdata ]] || rm -f refdata
+        [[ ! -s batormap ]] || rm -f batormap
         if [[ $SYNOP_OBS -eq 1 || $AIRCRAFT_OBS -eq 1 || \
               $BUOY_OBS -eq 1  || $TEMP_OBS -eq 1     || \
               $PILOT_OBS -eq 1 ]] ; then
 
         if [[ $USEOBSOUL -eq 1 ]]; then
-          echo "conv     OBSOUL   conv             ${YMD} ${HH}">> refdata
+          echo "conv     conv     OBSOUL   conv     ">> batormap
           ln -sf "$OBSOUL" ./OBSOUL.conv
           #--- Get the BUFR mapping file
           cp "${HM_LIB}"/nam/param_bator.cfg ./param.cfg
         else
-          echo "synop    BUFR     synop            ${YMD} ${HH}">> refdata
+          echo "conv     synop    BUFR     synop            ${YMD} ${HH}">> batormap
           ln -sf "$WRK"/oulan/synop ./BUFR.synop
           cp "${HM_LIB}"/nam/param_bator.cfg.conv.${CONV_SOURCE} ./param.cfg
         fi
