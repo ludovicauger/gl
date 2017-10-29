@@ -329,6 +329,7 @@
   'NSITER' => '0,',
   'NSPDLAG' => '3,',
   'NSVDLAG' => '3,',
+  'LBOUND_D3' => '.FALSE.,',
  },
  NAMCT0=>{
   'LNHDYN'   => '.TRUE.,',
@@ -1199,7 +1200,7 @@
   'LXSOIL' => '.FALSE.,',
  },
  NAMPHMSE=>{
-  'LPGDFWR' => '.TRUE.,',
+  'LPGDFWR' => '.FALSE.,',
   'LHISFWR' => '.TRUE.,',
  },
 );

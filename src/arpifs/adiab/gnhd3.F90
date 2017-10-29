@@ -64,6 +64,8 @@ SUBROUTINE GNHD3( &
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMCST   , ONLY : RD
 USE YOMDYNA  , ONLY : LRWSDLR
+USE YOMRIP   , ONLY : YRRIP
+USE YOMCT3   , ONLY : NSTEP
 USE PAR_RDLR , ONLY : JP_ASRF  ,JP_DIMR
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
@@ -87,6 +89,8 @@ LOGICAL,INTENT(IN) :: LDBOUND_D3
 ! -----------------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JLEV, JROF
+INTEGER(KIND=JPIM), POINTER :: NFOST
+
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -97,6 +101,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! -----------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GNHD3',0,ZHOOK_HANDLE)
+ASSOCIATE(NFOST=>YRRIP%NFOST)
 
 ! -----------------------------------------------------------------------------
 
@@ -119,7 +124,7 @@ ELSE
   ENDDO
 ENDIF
 
-IF (LDBOUND_D3) THEN
+IF (LDBOUND_D3 .OR. NSTEP<NFOST) THEN
   DO JLEV=1,KFLEV
     DO JROF=KSTART,KEND
       P3DIVG(JROF,JLEV)=SIGN(MIN(ABS(P3DIVG(JROF,JLEV)),PMAX_D3),P3DIVG(JROF,JLEV))
@@ -128,7 +133,7 @@ IF (LDBOUND_D3) THEN
 ENDIF
 
 ! -----------------------------------------------------------------------------
-
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('GNHD3',1,ZHOOK_HANDLE)
 
 END SUBROUTINE GNHD3

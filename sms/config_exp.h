@@ -109,11 +109,12 @@ ALARO_VERSION=0                         # Alaro version (1|0)
 
 # **** Assimilation ****
 ANAATMO=3DVAR                           # Atmospheric analysis (3DVAR|4DVAR|blending|none)
-ANASURF=CANARI_OI_MAIN                  # Surface analysis (CANARI|CANARI_OI_MAIN|CANARI_EKF_SURFEX|none)
+ANASURF=CANARI_OI_MAIN                  # Surface analysis (CANARI|CANARI_OI_MAIN|CANARI_EKF_SURFEX|fgcopy|none)
                                         # CANARI            : Old style CANARI
                                         # CANARI_OI_MAIN    : CANARI + SURFEX OI
                                         # CANARI_EKF_SURFEX : CANARI + SURFEX EKF ( experimental )
-                                        # none              : No surface assimilation
+                                        # fgcopy            : Copy initial from previous cycle
+                                        # none              : No surface assimilation, cold start each cycle
 ANASURF_MODE="before"                   # When ANASURF should be done
                                         # before            : Before ANAATMO
                                         # after             : After ANAATMO
@@ -271,7 +272,7 @@ fi
 
 
 SURFEX_OUTPUT_FORMAT=fa                 # Output format for surfex (fa|lfi)
-SURFEX_LSELECT="yes"                    # Only write selected fields in surfex outpute files. (yes|no)
+SURFEX_LSELECT="no"                     # Only write selected fields in surfex outpute files. (yes|no)
                                         # Check nam/surfex_selected_output.pm for details. 
                                         # Not tested with lfi files.
 SURFEX_DUMP_STATE_STEPS=""              # Output steps for which we dump the full surfex model state
@@ -317,7 +318,7 @@ FLDVER=no                               # Main switch for field verification (ye
 FLDVER_HOURS="06 12 18 24 30 36 42 48"  # Hours for field verification
 
 # *** Observation monitoring ***
-OBSMONITOR=obstat:plotlog               # Create Observation statistics plots
+OBSMONITOR=no                           # Create Observation statistics plots
                                         # Format: OBSMONITOR=Option1:Option2:...:OptionN
                                         # obstat: Daily usage maps and departures
                                         # plotlog: IFS log statistics

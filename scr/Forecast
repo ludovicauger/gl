@@ -57,19 +57,15 @@ ln -sf $FP_SIGNALS ncf927
 NCONF=001	         	# IFS configuration
 LSLAG=".TRUE."          # SL Advection
 NFOST=0                 # Setings for Linear/Quadratic grid
-GRID_TYPE_LCQ=".FALSE." # Switch  to enable quadratic grid computations
+LBOUND_D3=".FALSE."     # Switch to limit divergence for non-linear grid types
 
 case $GRID_TYPE in
   "LINEAR" )
   [ $DTG -eq $DTGBEG ] && NFOST=6
 ;;
-  "QUADRATIC" )
+  "QUADRATIC"|"CUBIC" )
   NFOST=6
-  GRID_TYPE_LCQ=".TRUE."
-;;
-  "CUBIC" )
-  NFOST=6
-  GRID_TYPE_LCQ=".TRUE."
+  LBOUND_D3=".TRUE."
 ;;
 *)
   echo "Wrong grid type"$GRID_TYPE
@@ -253,7 +249,7 @@ sed -e "s/BDINT/$LBDINT/" \
     -e "s/ITKE/$ITKE/g" \
     -e "s/LSPBDC=.FALSE./LSPBDC=${lspbdc}/g" \
     -e "s/NFOST=0/NFOST=$NFOST/g" \
-    -e "s/GRID_TYPE_LCQ=.FALSE./GRID_TYPE_LCQ=$GRID_TYPE_LCQ/g" \
+    -e "s/LBOUND_D3=.FALSE./LBOUND_D3=$LBOUND_D3/g" \
     "$NAMELIST" > fort.4
 
 # Setup inline fullpos ( amendment to fort.4 )

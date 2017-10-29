@@ -99,7 +99,7 @@ EOF
   if [ $N -eq 0 ] ; then
      # At step 0 we have several options
      if [ "$ANAATMO" == "none" -o "$ANAATMO" == "blending" ] && \
-        [ "$ANASURF" == "none" ] ; then
+        [ "$ANASURF" == "none" -o "$ANASURF" == "fgcopy" ] ; then
         # No assimilation, use the fc+00 file
         ln -sf $ARCHIVE/ICMSH${CNMEXP}+$II fort.10
      elif [ "$ANAATMO" == "4DVAR" ] ; then
