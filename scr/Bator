@@ -581,6 +581,13 @@ if [ "$ANASURF" != "none" ] ; then
     for base in ${types_BASE_can}; do
       #--- ODB settings for batodb
       export BATOR_NBSLOT=1
+ 
+      export BATOR_NBSLOT=1
+      export BATOR_WINDOW_LEN=60
+      export BATOR_WINDOW_SHIFT=-30
+      export BATOR_SLOT_LEN=0
+      export BATOR_CENTER_LEN=0
+
       export ODB_CMA=ECMA
       export ODB_SRCPATH_ECMA=${d_DB}/ECMA.${base}
       export ODB_DATAPATH_ECMA=${d_DB}/ECMA.${base}
