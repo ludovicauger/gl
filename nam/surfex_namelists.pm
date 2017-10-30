@@ -225,6 +225,8 @@
  NAM_DIAG_SURFn=>{
    LSURF_BUDGET      => '.TRUE.,',
    N2M      =>'2,',
+   LCOEF             => '.TRUE.,',
+   LSURF_VARS        => '.TRUE.,',
  },
  NAM_DIAG_SURF_ATMn=>{
    LT2MMW            => '.TRUE.,',

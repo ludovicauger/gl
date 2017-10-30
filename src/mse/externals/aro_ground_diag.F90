@@ -299,14 +299,18 @@ END WHERE
 !CP Must be moved on SURFEX routines later (PARAM_CLS/CLS_WIND routines), cy43?
 !CP Computation here with Z0, instead of ZBN
 !CP ZIV result may be higher than 1 (model bottom height lower than 10m)
-!ZBD(:)=XKARMAN/SQRT(PCD(:))
-!ZHG(:)=10._JPRB * XG
-!ZRU(:)=ZHG(:)/PGZ0(:)
-!ZLOGU(:)=LOG(1.+ZRU(:))
-!CP test ZIV(:)=MAX(0._JPRB,MIN(1.0_JPRB,ZLOGU(:)/ZBD(:)))
-!ZIV(:)=MAX(0._JPRB,ZLOGU(:)/ZBD(:))
-ZU10N(:)=PUM(:,IBOT) !*ZIV(:)
-ZV10N(:)=PVM(:,IBOT) !*ZIV(:)
+WHERE (PCD>0._JPRB .AND. PGZ0>0._JPRB)
+  ZBD=XKARMAN/SQRT(PCD)
+  ZHG=10._JPRB * XG
+  ZRU=ZHG/PGZ0
+  ZLOGU=LOG(1.+ZRU)
+  !CP test ZIV(:)=MAX(0._JPRB,MIN(1.0_JPRB,ZLOGU(:)/ZBD(:)))
+  ZIV=MAX(0._JPRB,ZLOGU/ZBD)
+ELSE WHERE
+  ZIV = 0._JPRB
+END WHERE
+ZU10N(:)=PUM(:,IBOT)*ZIV(:)
+ZV10N(:)=PVM(:,IBOT)*ZIV(:)
 
 !Same trick as for real wind
 !CP warning: ZVMOD10 reused for the neutral case
