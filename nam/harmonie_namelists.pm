@@ -1738,6 +1738,7 @@
 'LCONDWT' => '.TRUE.,',
 'LNEBN' => '.FALSE.,',
 'LO3ABC' => '.TRUE.,',
+'LRAY' => '.FALSE.,',
 'LVGSN' => '.TRUE.,',
 },
  NAMPHY2=>{

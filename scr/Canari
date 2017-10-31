@@ -233,7 +233,6 @@ else
 fi
 
 #--- namelist
-ZNRADFR=15
 NAMELIST=$WRK/$WDIR/namelist_canari
 Get_namelist canari $NAMELIST
 sed -e "s/NBPROC/${NPROC}/g" \
@@ -255,7 +254,6 @@ sed -e "s/NBPROC/${NPROC}/g" \
     -e "s/CUSTOP=CUSTOP/CUSTOP=\"t0\"/g" \
     -e "s/TSTEP=TSTEP/TSTEP=$TSTEP/g" \
     -e "s/UTSTEP=UTSTEP/UTSTEP=$TSTEP/g" \
-    -e "s/ZNRADFR/$ZNRADFR/g" \
     -e "s/LSLAG=LSLAG/LSLAG=.TRUE./g" \
     -e "s/=NREQIN/=$NREQIN/g" \
     -e "s/=LREQOUT/=$LREQOUT/g" \
