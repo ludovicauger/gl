@@ -10,7 +10,9 @@ use strict;
 #
 # Arguments : [ -c CONFIGURATION_NAME ] [ -g get_val ] [ -s ]
 # 
-# Each configuration defines the departure from the default sms/config_exp.h
+# Each configuration defines the departure from the default 
+# sms/config_exp.h and scr/include.ass
+#
 # A new experiment will be created and launched 
 #
 
@@ -100,25 +102,12 @@ my %host_defs = (
    'SMSTASKMAX'     => '-1',
   },
 
-  'uv2' => {
-   'BDDIR'          => '/mestap/home/shthm/hm_home/testbed_data/$BDLIB/',
-   'OBDIR'          => '/mestap/home/shthm/hm_home/testbed_data/observations/',
-   'CLIMDIR'        => '/mestap/home/shthm/hm_home/testbed_data/climate/$DOMAIN/$PHYSICS',
-   'JBDIR'          => '/mestap/home/shthm/hm_home/testbed_data/jb_data',
-  }, 
-
   'ecgate' => {
    'BINDIR'     => '$HM_COMDAT/'.$EXP.'/bin',
    'BDDIR'      => '$HM_DATA/../'.$EXP.'/$BDLIB/$DOMAIN',
    'OBDIR'      => '$HM_DATA/../'.$EXP.'/observations/$DOMAIN',
    'LARGE_EC_BD' => 'no',
    'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
-  },
-
-  'blade12.met.hu' => {
-   'BDDIR'          => '/vol2/roger/HARMONIE/testbed_data/ECMWF',
-   'OBDIR'          => '/vol2/roger/HARMONIE/testbed_data/observations',
-   'CLIMDIR'        => '/vol2/roger/HARMONIE/testbed_data/climate/$DOMAIN/$PHYSICS',
   },
 
   'realin' => {
@@ -135,12 +124,6 @@ my %host_defs = (
    'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
   },
 
-  'vilje' => {
-   'BDDIR'      => '/prod/forecast/atmos/harmonie/testdata/testbed_data/38h1/$BDLIB/',
-   'OBDIR'      => '/prod/forecast/atmos/harmonie/testdata/testbed_data/38h1/observations/',
-   'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
-   'JBDIR'      => '/prod/forecast/atmos/harmonie/testdata/testbed_data/38h1/jbdata',
-  },
   'godset' => {
    'BDDIR'      => '$HOME/testdata/testbed_data/38h1/$BDLIB/',
    'OBDIR'      => '$HOME/testdata/testbed_data/38h1/observations/',
@@ -537,58 +520,76 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
    print "ERROR: HM_WD is not defined!\n";
    exit;
  }
- my $config_input=$HM_WD."/sms/config_exp.h";
- my $config_output="sms/config_exp.h";
+
+ my $add_missing = 0;
+ my @exclude=("DTG","DTGEND","DECOMPOSITION","description","config","SMSTASKMAX") ;
+ for my $config_file ('scr/include.ass','sms/config_exp.h') {
+
+  my $config_input="$HM_WD/$config_file";
+  my $config_output="$ENV{PWD}/$config_file";
  
- open CI, "< $config_input" or die "cannot open $config_input \n";
- open CO, "> $config_output" or die "cannot open $config_output \n";
+  open CI, "< $config_input" or die "cannot open $config_input \n";
+  open CO, "> $config_output" or die "cannot open $config_output \n";
 
- print "\n";
- print " Input $config_input \n";
- print " Output $config_output \n\n";
+  print "\n";
+  print " Input $config_input \n";
+  print " Output $config_output \n\n";
 
- #
- # Read the input file and change requested variables
- #
+  #
+  # Read the input file and change requested variables
+  #
 
- my %changed_settings;
- while ( <CI> ) {
+  my @exclude_add = ();
+  while ( <CI> ) {
    chomp ;
    for my $role ( sort keys %{ $test_defs{$config} } ) {
-      if ( $_ =~ /^( ){0,}$role=/ ) {
-         my @tmp = split(' #',$_) ;
-         my @subcheck = split('=',$tmp[0]);
-         $subcheck[0] =~ s/^\s+//;
-         if ( $role eq $subcheck[0] ) {
-            print CO "#OLD: $_\n";
-            print " Change $tmp[0] to $role=$test_defs{$config}{$role} \n";
-            $changed_settings{$config}{$role}=$test_defs{$config}{$role};
-            $tmp[0]="$role=$test_defs{$config}{$role}";
-            $_=$tmp[0];
-         }
-      } ;
-   };
+
+     next if ( grep /^$role$/, (@exclude) );
+     next unless ( $_ =~ /^(.*)\b$role=/ ) ;
+     next if ( $_ =~ /^(\s+)#(.*)$role=/ ) ;
+
+     my $tmp = $_ ;
+     $tmp =~ s/^(.*)($role=(.*))/$2/ ;
+     ($tmp) = split(' ',$tmp);
+
+     my ($key,$val) = split('=',$tmp);
+
+     my @count = $val =~ /"/g;
+     next if ( scalar @count eq 1 ) ; 
+     $val=~ s/\$/\\\$/g;
+
+     print " Change $tmp to $role=$test_defs{$config}{$role}\n";
+     $_=~ s/$key=$val/$role=\"$test_defs{$config}{$role}\"/;
+     push @exclude_add, $role unless ( grep /^$role$/, @exclude_add );
+   }
    print CO "$_\n";
- };
 
- # Print extra settings
- for my $role ( sort keys %{ $test_defs{$config} } ) {
-   if (!defined($changed_settings{$config}{$role}) ) {
-     unless ( $role eq "DTG" || $role eq "DTGEND" || $role eq "DECOMPOSITION" || $role eq "description" || $role eq "SMSTASKMAX" ) {
-       print " Add new settings $role=$test_defs{$config}{$role} \n";
-       print CO "export $role=$test_defs{$config}{$role}\n";
-     } ;
+  };
+
+  # Print extra settings
+  if ( $add_missing ) {
+   print "\n";
+   for my $role ( sort keys %{ $test_defs{$config} } ) {
+    next if ( grep /^$role$/, (@exclude,@exclude_add) );
+    print " Add new settings $role=$test_defs{$config}{$role} \n";
+    print CO "export $role=$test_defs{$config}{$role}\n";
    } ;
- } ;
+  } ;
 
- close CI ;
- close CO ;
+  @exclude = (@exclude,@exclude_add) ;
+
+  close CI ;
+  close CO ;
+
+  $add_missing = 1;
+
+ } ;
 
  #
  # Change the information in harmonie.pm
  #
- $config_input=$HM_WD."/msms/harmonie.pm";
- $config_output="msms/harmonie.pm";
+ my $config_input=$HM_WD."/msms/harmonie.pm";
+ my $config_output="$ENV{PWD}/msms/harmonie.pm";
  
  open CI, "< $config_input" or die "cannot open $config_input \n";
  open CO, "> $config_output" or die "cannot open $config_output \n";
@@ -643,7 +644,7 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
        exit 1;
      } else {
        my $submit_input=$HM_WD."/Env_submit";
-       my $submit_output="Env_submit";
+       my $submit_output="$ENV{PWD}/Env_submit";
 
        open SI, "< $submit_input" or die "cannot open $submit_input \n";
        open SO, "> $submit_output" or die "cannot open $submit_output \n";
@@ -829,33 +830,6 @@ sub submission_host_defs{
          '2D' => {
            'nprocx' =>  '2',
            'nprocy' =>  '4',
-           'nproc_io' =>  '2',
-         },
-       },
-    },
-    'vilje' => {
-       # Set PEs depending on domain
-       'SMALL' => {
-         '1D' => {
-           'nprocx'   =>  '1',
-           'nprocy'   =>  '4',
-           'nproc_io' =>  '2',
-         },
-         '2D' => {
-           'nprocx'   =>  '2',
-           'nprocy'   =>  '2',
-           'nproc_io' =>  '2',
-         },
-       },
-       'BIG' => {
-         '1D' => {
-           'nprocx'   =>  '1',
-           'nprocy'   =>  '64',
-           'nproc_io' =>  '2',
-         },
-         '2D' => {
-           'nprocx'   =>  '8',
-           'nprocy'   =>  '8',
            'nproc_io' =>  '2',
          },
        },
