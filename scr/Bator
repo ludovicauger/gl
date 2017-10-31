@@ -368,14 +368,14 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
 
         # AMV
         if [ "$AMV_OBS" -eq 1 ]; then
-          echo "geow     BUFR     geowind          ${YMD} ${HH}">>batormap
+          echo "geow     geowind  BUFR     geowind         " >>batormap
           ln -sf "$WRK"/oulan/sato7 ./BUFR.geow
           cat "${HM_LIB}"/nam/param_bator.cfg.geow.${AMV_SOURCE} >> ./param.cfg
         fi
     
         # GPS-RO 
         if [ "$LIMB_OBS" -eq 1 ]; then
-          echo "gpsro    BUFR     gpsro            ${YMD} ${HH}">>batormap
+          echo "gpsro    gpsro    BUFR     gpsro           " >>batormap
           ln -sf "$WRK"/oulan/gpsro ./BUFR.gpsro
           cat "${HM_LIB}"/nam/param_bator.cfg.gpsro >> ./param.cfg
         fi
@@ -384,7 +384,7 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
       elif [ "$base" = ascat ] ; then
         # Scatterometer
         if [ "$SCATT_OBS" -eq 1 ]; then
-          echo "ascat    BUFR     ascat            ${YMD} ${HH}">>batormap
+          echo "ascat    ascat    BUFR     ascat           " >>batormap
           ln -sf "$WRK"/oulan/ascat ./BUFR.ascat
           cp "${HM_LIB}"/nam/param_bator.cfg ./param.cfg
         fi
@@ -393,28 +393,29 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
        if [ "$SEVIRI_OBS" -eq 1 ]; then
           echo "Put your local data here"
           exit 1
-          echo "sev      GRIB     sevb             ${YMD} ${HH}">>batormap
+          echo "sev      sev      GRIB     sev             " >>batormap
           ln -sf SOME_PATH/SOME_FILE.grib ./GRIB.sevb
         fi
       # AMSU-A observations
       elif [ "$base" = amsua ] ; then
         # AMSU-A
         if [ "$AMSUA_OBS" -eq 1 ]; then
-          echo "amsua    BUFR     amsua            ${YMD} ${HH}">>batormap
+          echo "amsua    amsua    BUFR     amsua           " >>batormap
+          ln -sf "$WRK"/oulan/ascat ./BUFR.ascat
           ln -sf "$WRK"/oulan/amsua ./BUFR.amsua
           cp "${HM_LIB}"/nam/param_bator.cfg.amsua."${ATOVS_SOURCE}" ./param.cfg
         fi
       elif [ "$base" = amsub ] ; then
         # AMSU-B
         if [ "$AMSUB_OBS" -eq 1 ]; then
-          echo "amsub    BUFR     amsub            ${YMD} ${HH}">>batormap
+          echo "amsub    amsub    BUFR     amsub           " >>batormap
           ln -sf "$WRK"/oulan/amsub ./BUFR.amsub
           cp "${HM_LIB}"/nam/param_bator.cfg.amsub."${ATOVS_SOURCE}" ./param.cfg
         fi
       # IASI
       elif [ "$base" = iasi  ] ; then
         if [ "$IASI_OBS" -eq 1 ]; then
-          echo "iasi     BUFR     iasi             ${YMD} ${HH}">>batormap
+          echo "iasi     iasi     BUFR     iasi            " >>batormap
           ln -sf "$WRK"/oulan/iasi ./BUFR.iasi
           ln -sf "${HM_SAT_CONST}"/iasichannels ./iasichannels
           cp "${HM_LIB}"/nam/param_bator.cfg."${IASI_SOURCE}" ./param.cfg
