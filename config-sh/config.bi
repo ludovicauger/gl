@@ -21,7 +21,7 @@ source /usr/share/Modules/init/bash
 module load buildenv-intel/2015-1  
 module load netcdf/4.3.2-i1501-hdf5-1.8.14
 module load hdf5/1.8.14-i1501
-module load grib_api/1.12.3-i1501
+module load grib_api/1.23.0-i1501-ecmwf
 module load python/2.7.9-smhi-mkl-1
 module load gdal/2.1.0-i1501-netcdf-4.3.2-hdf5-1.8.14
 
@@ -31,7 +31,7 @@ export MAKEUP=${MAKEUP-yes}
 # Derived environment variables depending on build options
 if [ "$MAKEUP" = "yes" ]; then
   export MAKEUP_BUILD_DIR=$HM_LIB                  # Build together with source code
-  export MAKEUP_BUILD_GRIB_API_FLAG="-A"
+  export MAKEUP_BUILD_GRIB_API_FLAG=""
   #export PRECOMPILED="not_used"
   #export MAKE_OWN_PRECOMPILED=no
   # Set MAKE_OWN_PRECOMPILED=yes if you want to make your own pre-compiled binaries.
@@ -43,16 +43,18 @@ if [ "$MAKEUP" = "yes" ]; then
   export LOCAL_DEFINITION_TEMPLATES=$HM_LIB/util/auxlibs/gribex_370/gribtemplates/  # Grib tables
   export ECMWF_LOCAL_TABLE_PATH=$HM_LIB/util/auxlibs/gribex_370/gribtables/         # Grib definitions
   # GRIB_API
-  export GRIB_API=$HM_LIB/util/grib_api
-  export GRIB_TEMPLATES_PATH=$GRIB_API/samples
-  export GRIB_SAMPLES_PATH=$GRIB_API/samples
-  export GRIB_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$GRIB_API/definitions
-  export GRIB_API_INCLUDE="-I${GRIB_API}/fortran -I${GRIB_API}/src"
-  export GRIB_API_LIB="-L${GRIB_API}/fortran/.libs -lgrib_api_f90 -L${GRIB_API}/src/.libs -lgrib_api"
-  export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:${GRIB_API}/fortran/.libs:${GRIB_API}/src/.libs
+  export GRIB_API=$( which grib_info | xargs dirname | xargs dirname )
+  export GRIB_TEMPLATES_PATH=$GRIB_API/share/grib_api/samples
+  export GRIB_SAMPLES_PATH=$GRIB_API/share/grib_api/samples
+  export GRIB_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$GRIB_API/share/grib_api/definitions
+  export GRIB_API_INCLUDE="-I${GRIB_API}/include"
+  export GRIB_API_LIB="-L${GRIB_API}/lib -lgrib_api_f90 -lgrib_api"
+  export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:${GRIB_API}/lib
   # ODB
   export ODB_SCRPATH=$HM_LIB/src/odb/scripts
 else
+  echo "Build with GMKPACK not tested
+  exit 1 
   # BUFR
   export AUXLIBS=/home/harmonie/auxlibs/cy38h1                             # Pre-installed auxlibs
   export BUFR_TABLES=$AUXLIBS/bufrtables/                                  # Directory with BUFR tables
@@ -60,10 +62,10 @@ else
   export LOCAL_DEFINITION_TEMPLATES=$AUXLIBS/gribtemplates/                # Grib tables
   export ECMWF_LOCAL_TABLE_PATH=$AUXLIBS/gribtables/                       # Grib definitions
   # GRIB_API
-  module load grib_api/1.10.4-i1214
-  export GRIB_API=/software/apps/grib_api/1.10.4/i1214
-  export GRIB_API_INCLUDE=-I${GRIB_API}/include
-  export GRIB_API_LIB="-L${GRIB_API}/lib64 -lgrib_api_f90 -lgrib_api -ljasper"
+  module load grib_api/1.12.3-i1501
+  export GRIB_API=/software/apps/grib_api/1.12.3/i1501
+  export GRIB_API_INCLUDE="-I${GRIB_API}/fortran -I${GRIB_API}/src"
+  export GRIB_API_LIB="-L${GRIB_API}/fortran/.libs -lgrib_api_f90 -L${GRIB_API}/src/.libs -lgrib_api"
   # ODB
   export ODB_SCRPATH=$HM_LIB/rep_src/src/odb/scripts
 fi
