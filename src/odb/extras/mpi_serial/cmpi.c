@@ -8,6 +8,10 @@ static void msg(const char *routine)
   exit(1);
 #endif
 }
+void mpi_iallgatherv_() { msg("mpi_iallgatherv_"); }
+void mpi_ialltoallv_() { msg("mpi_ialltoallv_"); }
+void mpi_ibcast_() { msg("mpi_ibcast_"); }
+void mpi_waitany_() { msg("mpi_waitany_"); }
 void mpi_type_size_() { msg("mpi_type_size_"); }
 void mpi_type_size() { msg("mpi_type_size"); }
 void MPI_Initialized() { msg("MPI_Initialized"); }
