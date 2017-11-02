@@ -53,7 +53,7 @@ if [ "$MAKEUP" = "yes" ]; then
   # ODB
   export ODB_SCRPATH=$HM_LIB/src/odb/scripts
 else
-  echo "Build with GMKPACK not tested
+  echo "Build with GMKPACK not tested"
   exit 1 
   # BUFR
   export AUXLIBS=/home/harmonie/auxlibs/cy38h1                             # Pre-installed auxlibs
