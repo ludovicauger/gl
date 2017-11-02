@@ -26,7 +26,7 @@ COPT=-O2 -rdynamic
 
 CDEFS=-DLINUX -DCNL -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DNO_CURSES
 FDEFS=-DLINUX -DCNL -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DNO_CURSES \
--Din_surfex -DSFX_ARO -DSFX_ASC -DSFX_OL -DSFX_TXT -DSFX_FA -DSFX_LFI -DGRIB_API_1 -DODB_MONITOR -DUSE_HDF5
+-Din_surfex -DSFX_ARO -DSFX_ASC -DSFX_OL -DSFX_TXT -DSFX_FA -DSFX_LFI -DGRIB_API_1 -DUSE_HDF5
 
 CC=cc -m64 -g -fopenmp -fpic
 CCFLAGS=$(COPT) $(CDEFS) -dynamic
@@ -57,12 +57,15 @@ SYSLIBS += -L$(BINUTILS_ROOT)/libiberty -liberty
 SYSLIBS += -lz -lgfortran /opt/cray/lib64/libmpich_gnu_51.so.3
 
 #sqlite3
+ifneq (,$(findstring obstat,$(OBSMONITOR)))
+FDEFS += -DODB_MONITOR
 SYSLIBS+= -L$(ROOT)/../util/sqlite3/flibs/ -lfsqlite \
           /project/hirlam/harmonie/auxlibs/sqlite-autoconf-3080002/lib/libsqlite3.a
 
 SQLITE_INC := -I$(ROOT)/../util/sqlite3/flibs/
 BINSQLITE3=/usr/bin/sqlite3
-BUILD_SQLITE3 = no
+BUILD_SQLITE3 = yes
+endif
 
 RANLIB=ls -l
 
