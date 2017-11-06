@@ -47,7 +47,7 @@ USE YOM_GRIB_CODES,  ONLY : NGRBVO,NGRBD,NGRBT,NGRBQ,NGRBUCDV,NGRBUCTP,&
 IMPLICIT NONE
 !* -----------------------------------------------------------------------
 TYPE(GEOMETRY), INTENT(IN)       :: YDGEOMETRY
-TYPE(TYPE_JB_STRUCT), INTENT(IN) :: YD_JB_STRUCT
+TYPE(TYPE_JB_STRUCT), INTENT(INOUT) :: YD_JB_STRUCT
 !* -----------------------------------------------------------------------
 INTEGER(KIND=JPIM),ALLOCATABLE :: IGRB3(:), IGRB2(:)
 INTEGER(KIND=JPIM) :: JLEV,JFIELD,IOFF,IPTJB,IBL,JVAR,JKGLO,IFLEVG

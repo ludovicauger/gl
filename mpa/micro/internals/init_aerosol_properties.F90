@@ -166,9 +166,9 @@ IF ( NMOD_CCN .GE. 1 ) THEN
   ELSE IF (HINI_CCN == 'CCN'.AND. LSCAV ) THEN
 ! Attention !
     WRITE(UNIT=ILUOUT0,FMT='("You are using a numerical initialization &
-      not depending on the aerosol properties, however you need it for &
-      scavenging.                                                      &
-      With LSCAV = true, HINI_CCN should be set to AER for consistency")')
+      &not depending on the aerosol properties, however you need it for &
+      &scavenging.                                                      &
+      &With LSCAV = true, HINI_CCN should be set to AER for consistency")')
     go to 100
   ELSE IF (HINI_CCN == 'AER') THEN
 ! 
@@ -211,7 +211,7 @@ IF ( NMOD_CCN .GE. 1 ) THEN
           XALPHA6    = 3.076
        CASE DEFAULT
           WRITE(UNIT=ILUOUT0,FMT='("You must specify HTYPE_CNN(JMOD)=C or M &
-               in EXSEG1.nam for each CCN mode")')
+               &in EXSEG1.nam for each CCN mode")')
           CALL ABORT
        ENDSELECT
 !
