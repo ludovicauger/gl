@@ -205,49 +205,7 @@ ENDDO
 !*       3.    INVERTS THE MATRIX SIFAC.
 !              --------------------------
 
-DO JL1=1,NFLEVG
-  DO JL2=1,NFLEVG
-    ZMO(JL1,JL2)=SIFAC(JL1,JL2)
-  ENDDO
-ENDDO
-
-
-!* for more than 83 levels it is not possible to pass through MINV 
-!  and therefore matrix has to be rescaled before inversion
-!  and than set back. We use average absolute value on diagonal
-!  ZDIAG_AVG to rescale matrix
-ZDIAG_AVG=0.0_JPRB
-DO JL1=1,NFLEVG
-  ZDIAG_AVG = ZDIAG_AVG + ABS(ZMO(JL1,JL1))
-ENDDO
-ZDIAG_AVG = ZDIAG_AVG/REAL(NFLEVG,JPRB)
-! rescaling
-IF( ZDIAG_AVG > 0.0_JPRB )THEN
-  DO JL1=1,NFLEVG
-    DO JL2=1,NFLEVG
-      ZMO(JL1,JL2)=ZMO(JL1,JL2)/ZDIAG_AVG
-    ENDDO
-  ENDDO
-ENDIF
-
-ZEPS=100.0_JPRB*TINY(1.0_JPRB)
-CALL MINV(ZMO,NFLEVG,NFLEVG,ZWORK,ZDET,ZEPS,0,1)
-
-! rescaling back to original values
-IF( ZDIAG_AVG > 0.0_JPRB )THEN
-  DO JL1=1,NFLEVG
-    DO JL2=1,NFLEVG
-      ZMO(JL1,JL2)=ZMO(JL1,JL2)/ZDIAG_AVG
-    ENDDO
-  ENDDO
-ENDIF
-
-
-DO JL1=1,NFLEVG
-  DO JL2=1,NFLEVG
-    SIFACI(JL1,JL2)=ZMO(JL1,JL2)
-  ENDDO
-ENDDO
+CALL MINV_CALLER(.TRUE.,NFLEVG,SIFAC,SIFACI)
 
 !      ---------------------------------------------------------------
 
