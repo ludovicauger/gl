@@ -1,0 +1,274 @@
+#============================================================
+#------------------------------------------------------------
+# Configuration 001NHE (AROME type forecast)
+#  Forecast with physics.
+#  Upper-air physics: AROME one.
+#  Surface physics: SURFEX.
+#  Dynamical core: thin-layer (quasi-compressible) non-hydrostatic model.
+#  Advection: SL2TL
+#  Vertical discretisation: vertical finite differences (VFD)
+#  No initialisation
+#  LGWADV=T; ND4SYS=2; CheapPC; COMAD
+#------------------------------------------------------------
+#  Domain: AROME-OC0500
+#  Resolution: Dx=0.5km; 90 vertical levels.
+#  Start date: defined by iaa, imm, ijj (00TU).
+#  Timestep and range: see in namelist.
+#------------------------------------------------------------
+#============================================================
+
+CNMEXPL=L3_FCST_NHQ_SL2_VFD_AROPHYSFEX_GWADV2_PCCMAD_AROMOC0500
+
+TEMPLATE=$CNMEXPL
+echo TEMPLATE=$TEMPLATE
+
+echo "@@ `date`"
+
+# Move on a workspace.
+export TEMPORAIRE=$TMP_LOC
+cd $TEMPORAIRE || exit
+
+MYOWNBIN=my_own_bin
+GOUROUBIN='gourou_bin'
+CYCLE='v_cycle'
+CNMEXPS="ARPE"
+
+iaa=2014
+imm=09
+ijj=17
+
+#       **********************************
+#       *  Get the namelist              *
+#       **********************************
+
+set +x
+echo ""
+echo " Get the namelist "
+echo ""
+set -x
+
+VERSION=`echo $CYCLE | tr [A-Z] [a-z]`
+echo $VERSION
+NAM_PATH=nam_path
+$CP ${NAM_PATH}/${CNMEXPL}.nam ${CNMEXPL}.nam
+
+for iech in 0 1 2 3 4 5 6 7 8 9
+do
+$CP ${NAM_PATH}/${CNMEXPL}.selnam_fp selectfp${iech}
+$CP selectfp${iech} xxt00000${iech}00
+done
+
+for iech in 10 11 12 13 14 15 16 17 18 19 20 21 22 23
+do
+$CP ${NAM_PATH}/${CNMEXPL}.selnam_fp selectfp${iech}
+$CP selectfp${iech} xxt0000${iech}00
+done
+
+$CP ${NAM_PATH}/${CNMEXPL}.selnam_fp selectfp24
+$CP selectfp24 xxt00010000
+
+$CP ${NAM_PATH}/arome.selnam_exseg1 EXSEG1.nam
+
+sed \
+ -e "s/XNCOMBFLEN/$NCOMBFLEN/" \
+ -e "s/XMP_TYPE/$MP_TYPE/" \
+ -e "s/XLOPT_SCALAR/$LOPT_SCALAR/" \
+ -e "s/substr6/$MBX_SIZE/" \
+ -e "s/substrA/nb_proca/" -e "s/substrB/nb_procb/" -e "s/substrC/nb_proct/" \
+${CNMEXPL}.nam > namprovi
+
+\cat < namprovi
+\cat < EXSEG1.nam
+
+#      *****************************************************
+#      *  Get input files.                                 *
+#      *****************************************************
+
+set +x
+echo ""
+echo " Get input files "
+echo ""
+set -x
+
+# Initial conditions:
+$ECP ${FILE_PATH}/AROMOC0500_${iaa}${imm}${ijj}r0_INIT ICMSH${CNMEXPS}INIT
+## $ECP ${WORKDIR}/anal/aadir_occitanie05l/OC0500_${iaa}${imm}${ijj}r0_INIT ICMSH${CNMEXPS}INIT
+
+# LBC:
+for iech in 00 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24
+do
+ case $iech in
+   00) icoupl='000' ;;
+   01) icoupl='001' ;;
+   02) icoupl='002' ;;
+   03) icoupl='003' ;;
+   04) icoupl='004' ;;
+   05) icoupl='005' ;;
+   06) icoupl='006' ;;
+   07) icoupl='007' ;;
+   08) icoupl='008' ;;
+   09) icoupl='009' ;;
+   10) icoupl='010' ;;
+   11) icoupl='011' ;;
+   12) icoupl='012' ;;
+   13) icoupl='013' ;;
+   14) icoupl='014' ;;
+   15) icoupl='015' ;;
+   16) icoupl='016' ;;
+   17) icoupl='017' ;;
+   18) icoupl='018' ;;
+   19) icoupl='019' ;;
+   20) icoupl='020' ;;
+   21) icoupl='021' ;;
+   22) icoupl='022' ;;
+   23) icoupl='023' ;;
+   24) icoupl='024' ;;
+ esac
+ $ECP ${FILE_PATH}/AROMOC0500_${iaa}${imm}${ijj}r0_COUPL00${iech}  ELSCF${CNMEXPS}ALBC${icoupl}
+## $ECP ${WORKDIR}/anal/aadir_occitanie05l/OC0500_${iaa}${imm}${ijj}r0_COUPL00${iech} ELSCF${CNMEXPS}ALBC${icoupl}
+done
+
+# departure climatology for in-line FULL-POS:
+$ECP ${FILE_PATH}/clim_arome_OC0500.m${imm} Const.Clim
+## $ECP ${NHOME}/clims/zzdir_occitanie05_cy44/clim_arome_occitanie.m${imm} Const.Clim
+
+# arrival climatology for in-line FULL-POS:
+$ECP ${FILE_PATH}/clim_dap.franxl0005.m${imm} const.clim.FRANGP0025
+## $ECP ${NHOME}/clims/zzdir_occitanie05_cy44/clim_dap.occitanie.m${imm} const.clim.FRANGP0025
+
+# Files for SURFEX:
+$ECP ${FILE_PATH}/AROMOC0500_${iaa}${imm}${ijj}r0_SURF ICMSH${CNMEXPS}INIT.sfx
+## $ECP ${WORKDIR}/anal/aadir_occitanie05l/OC0500_${iaa}${imm}${ijj}r0_SURF0000 ICMSH${CNMEXPS}INIT.sfx
+$ECP ${FILE_PATH}/PGDFILE_lalon_OC0500.fa Const.Clim.sfx
+## $ECP ${NHOME}/clims/zzdir_occitanie05_cy44/AROOCCITANIE_PGD.fa Const.Clim.sfx
+$ECP ${FILE_PATH_ECOCLIMAP}/ecoclimapI_covers_param.bin ecoclimapI_covers_param.bin
+$ECP ${FILE_PATH_ECOCLIMAP}/ecoclimapII_af_covers_param.bin ecoclimapII_af_covers_param.bin
+$ECP ${FILE_PATH_ECOCLIMAP}/ecoclimapII_eu_covers_param.bin ecoclimapII_eu_covers_param.bin
+
+# Constants for RRTM radiation scheme:
+$ECP ${FILE_PATH_RRTMCST}/* .
+
+# Constants for SRTM radiation scheme: not used currently
+##neu $ECP ${FILE_PATH_SRTMCST}/* .
+
+#      ***************
+#      *  Execution  *
+#      ***************
+
+set +x
+echo ""
+echo " Get the executable file "
+echo ""
+set -x
+if [ "$MYOWNBIN" != '' ] ; then
+  $CP $MYOWNBIN ARPEXE
+else
+  gget ${GOUROUBIN}
+  mv ${GOUROUBIN} ARPEXE
+fi
+
+set +x
+echo ""
+echo " Copy namelist on fort.4 "
+echo ""
+set -x
+$CP namprovi fort.4
+
+set +x
+echo ""
+echo " Job running "
+echo ""
+set -x
+
+$MPILAUNCH ./ARPEXE $ZOPT >lola 2>&1
+
+\rm fort.4
+ls -l
+
+set +x
+echo ""
+echo " Expand file lola"
+echo ""
+set -x
+\cat lola
+
+if [ -a NODE.001_01 ]
+then
+  for file in NODE*
+  do
+    set +x
+    echo ""
+    echo " Expand file $file"
+    echo ""
+    set -x
+    \cat $file
+  done
+fi
+
+if [ -a OUTPUT_LISTING ]
+then
+  set +x
+  echo ""
+  echo " Expand file OUTPUT_LISTING "
+  echo ""
+  set -x
+  \cat OUTPUT_LISTING
+fi
+
+set +x
+echo ""
+echo " Expand file ifs.stat "
+echo ""
+set -x
+\cat ifs.stat
+
+#      ***********************************
+#      *  Save model results             *
+#      ***********************************
+
+set +x
+echo ""
+echo " Save model results "
+echo ""
+set -x
+
+## iswapp_exp=6B5R
+## mkdir ${MTOOLDIR}/cache/xp/${iswapp_exp}
+## mkdir ${MTOOLDIR}/cache/xp/${iswapp_exp}/${iaa}${imm}${ijj}H00P
+## mkdir ${MTOOLDIR}/cache/xp/${iswapp_exp}/${iaa}${imm}${ijj}H00P/forecast
+OUTNAME="${CNMEXPL}"
+
+# Historic files:
+for iech in 00 06 12 18 24
+do
+  $CP ICMSH${CNMEXPS}+00${iech} ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mitraille_mitra_pid/${OUTNAME}__ech00${iech}.HIST
+  ## $CP ICMSH${CNMEXPS}+00${iech} ${MTOOLDIR}/cache/xp/${iswapp_exp}/${iaa}${imm}${ijj}H00P/forecast/ICMSHAROM+00${iech}
+done
+
+# Post-processing files:
+for iech in 00 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24
+do
+  $CP PF${CNMEXPS}FRANGP0025+00${iech} ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mitraille_mitra_pid/${OUTNAME}__ech00${iech}.FRANGP0025
+  ## $CP PF${CNMEXPS}FRANGP0025+00${iech} ${MTOOLDIR}/cache/xp/${iswapp_exp}/${iaa}${imm}${ijj}H00P/forecast/PFFPOSHSTFRANGP0025+00${iech}
+done
+
+## for iech in 03
+## do
+##   $CP AROMOUT_.00${iech}.des ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mitraille_mitra_pid/${OUTNAME}__ech00${iech}.AROMOUT.des
+##   $CP AROMOUT_.00${iech}.fa ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mitraille_mitra_pid/${OUTNAME}__ech00${iech}.AROMOUT.fa
+## done
+
+set +x
+echo ""
+echo " Present files on the workdir $TEMPORAIRE "
+echo ""
+set -x
+ls -l
+
+\rm *
+
+#      Launch the following job
+
+cd $MITRA_HOME
+./test.xmitra_pid
+echo "@@ `date`"

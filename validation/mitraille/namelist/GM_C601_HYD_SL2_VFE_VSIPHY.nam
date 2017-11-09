@@ -316,7 +316,7 @@
    ALON1=280.,
    ALON3=40.,
    NLEVMIN=1,
-   NLEVMAX=70,
+   NLEVMAX=15,
    LSELU=.TRUE.,
    LSELV=.TRUE.,
    LSELT=.TRUE.,

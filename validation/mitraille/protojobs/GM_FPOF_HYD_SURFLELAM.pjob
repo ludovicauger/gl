@@ -1,3 +1,13 @@
+#============================================================
+#------------------------------------------------------------------
+# Off-line FULLPOS
+#  SPGAUSS towards SPLELAM C+I+E for surface fields
+#  Surface physics: SURFEX
+#  Dynamical core: thin-layer hydrostatic model.
+#  Vertical discretisation: vertical finite differences (VFD)
+#------------------------------------------------------------------
+#============================================================
+
 CNMEXPL=GM_FPOF_HYD_SURFLELAM
 
 TEMPLATE=$CNMEXPL
@@ -13,14 +23,6 @@ MYOWNBIN=my_own_bin
 GOUROUBIN='gourou_bin'
 CYCLE='v_cycle'
 CNMEXPS="ARPE"
-
-#------------------------------------------------------------------
-# Off-line FULLPOS
-#  SPGAUSS towards SPLELAM C+I+E for surface fields
-#  Surface physics: SURFEX
-#  Dynamical core: thin-layer hydrostatic model.
-#  Vertical discretisation: vertical finite differences (VFD)
-#------------------------------------------------------------------
 
 #       **********************************
 #       *  Get the namelist              *
@@ -147,7 +149,8 @@ echo ""
 set -x
 
 OUTNAME="${CNMEXPL}"
-$CP PF${CNMEXPS}FRANGP+0000.sfx ${WORKDIR}/OUTPUT_FILES/${CYCLE}/${OUTNAME}${iech}.AROMOUT.fa
+
+$CP PF${CNMEXPS}FRANGP+0000.sfx ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mitraille_mitra_pid/${OUTNAME}__ech0000.AROMOUT.fa
 
 set +x
 echo ""

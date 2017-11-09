@@ -1,3 +1,18 @@
+#==================================================================
+#------------------------------------------------------------------
+# Configuration 001HYD (forecast)
+#  Forecast with AROME physics adapted to 1D model (SURFEX)
+#  Dynamical core: thin-layer hydrostatic model.
+#  Advection: SL2TL
+#  Vertical discretisation: vertical finite differences (VFD)
+#  No initialisation
+#------------------------------------------------------------------
+#  Domain: 1D model (column)
+#  Resolution: 79 vertical levels.
+#  Timestep and range: see in namelist.
+#------------------------------------------------------------------
+#==================================================================
+
 CNMEXPL=L1_FCST_HYD_SL2_VFD_AROPHY1D
 
 TEMPLATE=$CNMEXPL
@@ -13,19 +28,6 @@ MYOWNBIN=my_own_bin
 GOUROUBIN='gourou_bin'
 CYCLE='v_cycle'
 CNMEXPS="ARPE"
-
-#------------------------------------------------------------------
-# Configuration 001HYD (forecast)
-#  Forecast with AROME physics adapted to 1D model (SURFEX)
-#  Dynamical core: thin-layer hydrostatic model.
-#  Advection: SL2TL
-#  Vertical discretisation: vertical finite differences (VFD)
-#  No initialisation
-#------------------------------------------------------------------
-#  Domain: 1D model (column)
-#  Resolution: 79 vertical levels.
-#  Timestep and range: see in namelist.
-#------------------------------------------------------------------
 
 #       **********************************
 #       *  Get the namelist              *
@@ -53,6 +55,7 @@ sed \
 ${CNMEXPL}.nam > namprovi
 
 \cat < namprovi
+\cat < EXSEG1.nam
 
 #      *****************************************************
 #      *  Get input files.                                 *
@@ -161,12 +164,12 @@ set -x
 OUTNAME="${CNMEXPL}"
 
 if [ -a ICMSH${CNMEXPS}CHKOUT2 ]; then
-  $CP ICMSH${CNMEXPS}CHKOUT2 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/${OUTNAME}CHKOUT2
+  $CP ICMSH${CNMEXPS}CHKOUT2 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mitraille_mitra_pid/${OUTNAME}__CHKOUT2
 fi
 
-for iech in 00 01 02 03
+for iech in 00 01
 do
-  $CP ICMSH${CNMEXPS}+00${iech} ${WORKDIR}/OUTPUT_FILES/${CYCLE}/${OUTNAME}${iech}
+  $CP ICMSH${CNMEXPS}+00${iech} ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mitraille_mitra_pid/${OUTNAME}__ech${iech}.HIST
 done
 
 set +x

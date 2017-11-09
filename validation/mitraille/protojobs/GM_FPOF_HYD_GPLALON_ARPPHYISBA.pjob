@@ -1,3 +1,13 @@
+#============================================================
+#------------------------------------------------------------------
+# Off-line FULLPOS
+#  SPGAUSS towards GPLALON (CFPFMT='LALON')
+#  Upper air physics: cf. ARPEGE one.
+#  Surface physics: ISBA.
+#  Dynamical core: thin-layer hydrostatic model.
+#------------------------------------------------------------------
+#============================================================
+
 CNMEXPL=GM_FPOF_HYD_GPLALON_ARPPHYISBA
 
 TEMPLATE=$CNMEXPL
@@ -13,14 +23,6 @@ MYOWNBIN=my_own_bin
 GOUROUBIN='gourou_bin'
 CYCLE='v_cycle'
 CNMEXPS="ARPE"
-
-#------------------------------------------------------------------
-# Off-line FULLPOS
-#  SPGAUSS towards GPLALON (CFPFMT='LALON')
-#  Upper air physics: cf. ARPEGE one.
-#  Surface physics: ISBA.
-#  Dynamical core: thin-layer hydrostatic model.
-#------------------------------------------------------------------
 
 #       **********************************
 #       *  Get the namelist              *
@@ -161,12 +163,14 @@ echo " Save post-processing files "
 echo ""
 set -x
 
+OUTNAME="${CNMEXPL}"
+
 # Post-processing files:
-$CP PF${CNMEXPS}GLOB25+0000 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/PF${CNMEXPS}GLOB25+0000
-$CP PF${CNMEXPS}GLOB15+0000 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/PF${CNMEXPS}GLOB15+0000
-$CP PF${CNMEXPS}GLOB05+0000 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/PF${CNMEXPS}GLOB05+0000
-$CP PF${CNMEXPS}EURAT01+0000 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/PF${CNMEXPS}EURAT01+0000
-$CP PF${CNMEXPS}EUROC25+0000 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/PF${CNMEXPS}EUROC25+0000
+$CP PF${CNMEXPS}GLOB25+0000 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mitraille_mitra_pid/${OUTNAME}__PF${CNMEXPS}GLOB25+0000
+$CP PF${CNMEXPS}GLOB15+0000 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mitraille_mitra_pid/${OUTNAME}__PF${CNMEXPS}GLOB15+0000
+$CP PF${CNMEXPS}GLOB05+0000 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mitraille_mitra_pid/${OUTNAME}__PF${CNMEXPS}GLOB05+0000
+$CP PF${CNMEXPS}EURAT01+0000 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mitraille_mitra_pid/${OUTNAME}__PF${CNMEXPS}EURAT01+0000
+$CP PF${CNMEXPS}EUROC25+0000 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mitraille_mitra_pid/${OUTNAME}__PF${CNMEXPS}EUROC25+0000
 
 set +x
 echo ""

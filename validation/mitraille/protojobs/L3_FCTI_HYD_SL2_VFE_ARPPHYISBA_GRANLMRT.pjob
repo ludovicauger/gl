@@ -1,19 +1,4 @@
-CNMEXPL=L3_FCTI_HYD_SL2_VFE_ARPPHYISBA_GRANLMRT
-
-TEMPLATE=$CNMEXPL
-echo TEMPLATE=$TEMPLATE
-
-echo "@@ `date`"
-
-# Move on a workspace.
-export TEMPORAIRE=$TMP_LOC
-cd $TEMPORAIRE || exit
-
-MYOWNBIN=my_own_bin
-GOUROUBIN='gourou_bin'
-CYCLE='v_cycle'
-CNMEXPS="ARPE"
-
+#============================================================
 #------------------------------------------------------------
 # Configuration 001HYD (forecast)
 #  Forecast with physics.
@@ -29,6 +14,23 @@ CNMEXPS="ARPE"
 #  Start date: 15 Oct 2011 00TU.
 #  Timestep and range: see in namelist.
 #------------------------------------------------------------
+#============================================================
+
+CNMEXPL=L3_FCTI_HYD_SL2_VFE_ARPPHYISBA_GRANLMRT
+
+TEMPLATE=$CNMEXPL
+echo TEMPLATE=$TEMPLATE
+
+echo "@@ `date`"
+
+# Move on a workspace.
+export TEMPORAIRE=$TMP_LOC
+cd $TEMPORAIRE || exit
+
+MYOWNBIN=my_own_bin
+GOUROUBIN='gourou_bin'
+CYCLE='v_cycle'
+CNMEXPS="ARPE"
 
 #       **********************************
 #       *  Get the namelist              *
@@ -161,12 +163,12 @@ set -x
 OUTNAME="${CNMEXPL}"
 
 if [ -a ICMSH${CNMEXPS}CHKOUT2 ]; then
-  $CP ICMSH${CNMEXPS}CHKOUT2 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/${OUTNAME}CHKOUT2
+  $CP ICMSH${CNMEXPS}CHKOUT2 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mitraille_mitra_pid/${OUTNAME}__CHKOUT2
 fi
 
 for iech in 00 03 06 09 12
 do
-  $CP ICMSH${CNMEXPS}+00${iech} ${WORKDIR}/OUTPUT_FILES/${CYCLE}/${OUTNAME}${iech}
+  $CP ICMSH${CNMEXPS}+00${iech} ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mitraille_mitra_pid/${OUTNAME}__ech00${iech}.HIST
 done
 
 set +x

@@ -1,0 +1,183 @@
+#============================================================
+#------------------------------------------------------------
+# Configuration 001HYD (forecast)
+#  Forecast with physics.
+#  Upper-air physics: ARPEGE one.
+#  Surface physics: SURFEX.
+#  Dynamical core: thin-layer hydrostatic model.
+#  Advection: SL2TL
+#  Vertical discretisation: vertical finite elements (VFE)
+#  Initialisation by DFI
+#  IO server on.
+#  Standard Legendre transforms.
+#------------------------------------------------------------
+#  Resolution: TL798c2.4; 90 vertical levels.
+#  Start date: 15 Jul 2017 18TU.
+#  Timestep and range: see in namelist.
+#------------------------------------------------------------
+#============================================================
+
+CNMEXPL=GM_FCTI_HYD_SL2_VFE_ARPPHYSFEX_SLT_IOSV_TL798S
+
+TEMPLATE=$CNMEXPL
+echo TEMPLATE=$TEMPLATE
+
+echo "@@ `date`"
+
+# Move on a workspace.
+export TEMPORAIRE=$TMP_LOC
+cd $TEMPORAIRE || exit
+
+MYOWNBIN=my_own_bin
+GOUROUBIN='gourou_bin'
+CYCLE='v_cycle'
+CNMEXPS="ARPE"
+
+#       **********************************
+#       *  Get the namelist              *
+#       **********************************
+
+set +x
+echo ""
+echo " Get the namelist "
+echo ""
+set -x
+
+VERSION=`echo $CYCLE | tr [A-Z] [a-z]`
+echo $VERSION
+NAM_PATH=nam_path
+$CP ${NAM_PATH}/${CNMEXPL}.nam ${CNMEXPL}.nam
+
+$CP ${NAM_PATH}/${CNMEXPL}.selnam_exseg1 EXSEG1.nam
+
+sed \
+ -e "s/XNCOMBFLEN/$NCOMBFLEN/" \
+ -e "s/XMP_TYPE/$MP_TYPE/" \
+ -e "s/XLOPT_SCALAR/$LOPT_SCALAR/" \
+ -e "s/substr6/$MBX_SIZE/" \
+ -e "s/substrA/nb_proca/" -e "s/substrB/nb_procb/" -e "s/substrC/nb_proct/" \
+${CNMEXPL}.nam > namprovi
+
+\cat < namprovi
+\cat < EXSEG1.nam
+
+#      *****************************************************
+#      *  Get input files.                                 *
+#      *****************************************************
+
+set +x
+echo ""
+echo " Get input files "
+echo ""
+set -x
+
+# Initial conditions:
+$ECP ${FILE_PATH}/F7982017071518L.C024.L90pearp.prod_INIT ICMSH${CNMEXPS}INIT
+
+# Files for SURFEX:
+$ECP ${FILE_PATH}/F7982017071518L.C024.L90pearp.prod_SURF ICMSH${CNMEXPS}INIT.sfx
+$ECP ${FILE_PATH}/PGDFILE_pearp.t798.01.fa Const.Clim.sfx
+$ECP ${FILE_PATH_ECOCLIMAP}/ecoclimapI_covers_param.bin ecoclimapI_covers_param.bin
+$ECP ${FILE_PATH_ECOCLIMAP}/ecoclimapII_af_covers_param.bin ecoclimapII_af_covers_param.bin
+$ECP ${FILE_PATH_ECOCLIMAP}/ecoclimapII_eu_covers_param.bin ecoclimapII_eu_covers_param.bin
+
+# Constants for RRTM radiation scheme:
+$ECP ${FILE_PATH_RRTMCST}/* .
+
+# Constants for SRTM radiation scheme: not used currently
+##neu $ECP ${FILE_PATH_SRTMCST}/* .
+
+#      ***************
+#      *  Execution  *
+#      ***************
+
+set +x
+echo ""
+echo " Get the executable file "
+echo ""
+set -x
+if [ "$MYOWNBIN" != '' ] ; then
+  $CP $MYOWNBIN ARPEXE
+else
+  gget ${GOUROUBIN}
+  mv ${GOUROUBIN} ARPEXE
+fi
+
+set +x
+echo ""
+echo " Copy namelist on fort.4 "
+echo ""
+set -x
+$CP namprovi fort.4
+
+set +x
+echo ""
+echo " Job running "
+echo ""
+set -x
+
+$MPILAUNCH ./ARPEXE $ZOPT >lola 2>&1
+
+\rm fort.4
+ls -l
+
+set +x
+echo ""
+echo " Expand file lola"
+echo ""
+set -x
+\cat lola
+
+if [ -a NODE.001_01 ]
+then
+  for file in NODE*
+  do
+    set +x
+    echo ""
+    echo " Expand file $file "
+    echo ""
+    set -x
+    \cat $file
+  done
+fi
+
+set +x
+echo ""
+echo " Expand file ifs.stat "
+echo ""
+set -x
+\cat ifs.stat
+
+#      ***********************************
+#      *  Save model results             *
+#      ***********************************
+
+set +x
+echo ""
+echo " Save model results "
+echo ""
+set -x
+
+OUTNAME="${CNMEXPL}"
+
+## ?????? IO_SERVER on: output historic file must be gathered there ??????
+
+$CP ICMSH${CNMEXPS}+0006 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mitraille_mitra_pid/${OUTNAME}__ech0006.HIST
+
+$CP DHFDL${CNMEXPS}+0006 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mitraille_mitra_pid/${OUTNAME}__ech0006.DDHFDL
+$CP DHFZO${CNMEXPS}+0006 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mitraille_mitra_pid/${OUTNAME}__ech0006.DDHFZO
+
+set +x
+echo ""
+echo " Present files on the workdir $TEMPORAIRE "
+echo ""
+set -x
+ls -l
+
+\rm *
+
+#      Launch the following job
+
+cd $MITRA_HOME
+./test.xmitra_pid
+echo "@@ `date`"

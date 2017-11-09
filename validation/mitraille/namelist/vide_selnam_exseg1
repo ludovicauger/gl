@@ -8,7 +8,11 @@
  /
  &NAM_SSOn
  /
- &NAM_SURF_ATMn
+ &NAM_SURF_ATM
+ /
+ &NAM_SURF_CSTS
+ /
+ &NAM_WRITE_DIAG_SURFn
  /
  &NAM_WRITE_SURF_ATM
  /

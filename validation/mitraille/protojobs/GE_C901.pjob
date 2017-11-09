@@ -1,3 +1,9 @@
+#============================================================
+#------------------------------------------------------------
+# Configuration 901 (make ARPEGE file from MARS file)
+#------------------------------------------------------------
+#============================================================
+
 CNMEXPL=GE_C901
 
 TEMPLATE=$CNMEXPL
@@ -13,10 +19,6 @@ MYOWNBIN=my_own_bin
 GOUROUBIN='gourou_bin'
 CYCLE='v_cycle'
 CNMEXPS="ARPE"
-
-#------------------------------------------------------------
-# Configuration 901 (make ARPEGE file from MARS file)
-#------------------------------------------------------------
 
 #       **********************************
 #       *  Get the namelist              *
@@ -134,10 +136,10 @@ echo " Save model results "
 echo ""
 set -x
 
-OUTNAME="${CNMEXPL}"
+OUTNAME="${CNMEXPL}__ICMSHARPEINIT"
 
-### save final ARPEGE file
-### $CP ?????? ${WORKDIR}/OUTPUT_FILES/${CYCLE}/??????
+# save final ARPEGE file
+$CP CN90xARPEINIT ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mitraille_mitra_pid/$OUTNAME
 
 set +x
 echo ""

@@ -1,3 +1,19 @@
+#============================================================
+#------------------------------------------------------------
+# Configuration 601HYD (Computation of first singular vector)
+#  Forecast with very simplified physics
+#  Dynamical core: thin-layer hydrostatic model.
+#  Advection: Eulerian
+#  Vertical discretisation: vertical finite differences (VFD)
+#  No initialisation
+#------------------------------------------------------------
+#  Domain: ALADIN-PORTUGAL
+#  Resolution: Dx=21.296km; 15 vertical levels.
+#  Start date: 23 Jan 2008 00TU.
+#  Timestep and range: see in namelist.
+#------------------------------------------------------------
+#============================================================
+
 CNMEXPL=L3_C601_HYD_EUL_VFD_VSIPHY_PGAL
 
 TEMPLATE=$CNMEXPL
@@ -13,22 +29,6 @@ MYOWNBIN=my_own_bin
 GOUROUBIN='gourou_bin'
 CYCLE='v_cycle'
 CNMEXPS="ARPE"
-
-NBVEC=1
-
-#------------------------------------------------------------
-# Configuration 601HYD (Computation of first singular vector)
-#  Forecast with very simplified physics
-#  Dynamical core: thin-layer hydrostatic model.
-#  Advection: Eulerian
-#  Vertical discretisation: vertical finite differences (VFD)
-#  No initialisation
-#------------------------------------------------------------
-#  Domain: ALADIN-PORTUGAL
-#  Resolution: Dx=21.296km; 15 vertical levels.
-#  Start date: 23 Jan 2008 00TU.
-#  Timestep and range: see in namelist.
-#------------------------------------------------------------
 
 #       **********************************
 #       *  Get the namelist              *
@@ -147,8 +147,9 @@ echo " Save model results "
 echo ""
 set -x
 
-OUTNAME="SV_${CNMEXPL}_00${NBVEC}"
-$CP SVARPE001+0000 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/${OUTNAME}
+OUTNAME="${CNMEXPL}"
+$CP SVARPE001+0000 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mitraille_mitra_pid/${OUTNAME}__SV001+0000
+$CP SVARPE002+0000 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mitraille_mitra_pid/${OUTNAME}__SV002+0000
 
 set +x
 echo ""

@@ -1,3 +1,19 @@
+#============================================================
+#------------------------------------------------------------------------
+# Configuration 001NHE (forecast)
+#  Adiabatic forecast
+#  Dynamical core: thin-layer (fully compressible) non-hydrostatic model.
+#  Advection: SL2TL
+#  Vertical discretisation: vertical finite differences (VFD)
+#  Initialisation by DFI
+#  LGWADV=T; ND4SYS=2; FullPC with NESC
+#------------------------------------------------------------------------
+#  Domain: 2D model
+#  Resolution: Dx=20m; 39 vertical levels.
+#  Timestep and range: see in namelist.
+#------------------------------------------------------------------------
+#============================================================
+
 CNMEXPL=L2_FCTI_NHE_SL2_VFD_ADIAB_GWADV2_PCF_NESC
 
 TEMPLATE=$CNMEXPL
@@ -13,20 +29,6 @@ MYOWNBIN=my_own_bin
 GOUROUBIN='gourou_bin'
 CYCLE='v_cycle'
 CNMEXPS="ARPE"
-
-#------------------------------------------------------------------------
-# Configuration 001NHE (forecast)
-#  Adiabatic forecast
-#  Dynamical core: thin-layer (fully compressible) non-hydrostatic model.
-#  Advection: SL2TL
-#  Vertical discretisation: vertical finite differences (VFD)
-#  Initialisation by DFI
-#  LGWADV=T; ND4SYS=2; FullPC with NESC
-#------------------------------------------------------------------------
-#  Domain: 2D model
-#  Resolution: Dx=20m; 39 vertical levels.
-#  Timestep and range: see in namelist.
-#------------------------------------------------------------------------
 
 #       **********************************
 #       *  Get the namelist              *
@@ -145,9 +147,9 @@ echo ""
 set -x
 
 OUTNAME="${CNMEXPL}"
-for echc in 0200 0240 0500 1000
+for echc in 0200
 do
-  $CP ICMSH${CNMEXPS}+${echc}  ${WORKDIR}/OUTPUT_FILES/${CYCLE}/${OUTNAME}${echc}
+  $CP ICMSH${CNMEXPS}+${echc}  ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mitraille_mitra_pid/${OUTNAME}__ech${echc}.HIST
 done
 
 set +x

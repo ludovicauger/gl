@@ -1,3 +1,20 @@
+#============================================================
+#------------------------------------------------------------------------
+# Configuration 001NHE (forecast)
+#  Adiabatic forecast
+#  Dynamical core: thin-layer (fully compressible) non-hydrostatic model.
+#  Advection: SL2TL
+#  Vertical discretisation: vertical finite differences (VFD)
+#  Initialisation by DFI
+#  LGWADV=T; ND4SYS=2; CheapPC
+#------------------------------------------------------------------------
+#  Domain: ALADIN-SOUTHERN-FRANCE
+#  Resolution: Dx=4.415km; 15 vertical levels.
+#  Start date: 14 Jun 2001 00TU.
+#  Timestep and range: see in namelist.
+#------------------------------------------------------------------------
+#============================================================
+
 CNMEXPL=L3_FCTI_NHE_SL2_VFD_ADIAB_GWADV2_PCC_FROC
 
 TEMPLATE=$CNMEXPL
@@ -13,21 +30,6 @@ MYOWNBIN=my_own_bin
 GOUROUBIN='gourou_bin'
 CYCLE='v_cycle'
 CNMEXPS="ARPE"
-
-#------------------------------------------------------------------------
-# Configuration 001NHE (forecast)
-#  Adiabatic forecast
-#  Dynamical core: thin-layer (fully compressible) non-hydrostatic model.
-#  Advection: SL2TL
-#  Vertical discretisation: vertical finite differences (VFD)
-#  Initialisation by DFI
-#  LGWADV=T; ND4SYS=2; CheapPC
-#------------------------------------------------------------------------
-#  Domain: ALADIN-SOUTHERN-FRANCE
-#  Resolution: Dx=4.415km; 15 vertical levels.
-#  Start date: 14 Jun 2001 00TU.
-#  Timestep and range: see in namelist.
-#------------------------------------------------------------------------
 
 #       **********************************
 #       *  Get the namelist              *
@@ -146,9 +148,9 @@ echo ""
 set -x
 
 OUTNAME="${CNMEXPL}"
-##neu for iech in 003
+##neu for iech in 0003
 ##neu do
-##neu   $CP ICMSH${CNMEXPS}+0${iech} ${WORKDIR}/OUTPUT_FILES/${CYCLE}/${OUTNAME}${iech}
+##neu   $CP ICMSH${CNMEXPS}+${iech} ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mitraille_mitra_pid/${OUTNAME}__ech${iech}.HIST
 ##neu done
 
 set +x

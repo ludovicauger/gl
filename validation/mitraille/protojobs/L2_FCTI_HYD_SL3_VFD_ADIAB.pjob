@@ -1,3 +1,18 @@
+#============================================================
+#------------------------------------------------------------
+# Configuration 001HYD (forecast)
+#  Adiabatic forecast
+#  Dynamical core: thin-layer hydrostatic model.
+#  Advection: SL3TL
+#  Vertical discretisation: vertical finite differences (VFD)
+#  Initialisation by DFI
+#------------------------------------------------------------
+#  Domain: 2D model
+#  Resolution: Dx=3.2km; 20 vertical levels.
+#  Timestep and range: see in namelist.
+#------------------------------------------------------------
+#============================================================
+
 CNMEXPL=L2_FCTI_HYD_SL3_VFD_ADIAB
 
 TEMPLATE=$CNMEXPL
@@ -13,19 +28,6 @@ MYOWNBIN=my_own_bin
 GOUROUBIN='gourou_bin'
 CYCLE='v_cycle'
 CNMEXPS="ARPE"
-
-#------------------------------------------------------------
-# Configuration 001HYD (forecast)
-#  Adiabatic forecast
-#  Dynamical core: thin-layer hydrostatic model.
-#  Advection: SL3TL
-#  Vertical discretisation: vertical finite differences (VFD)
-#  Initialisation by DFI
-#------------------------------------------------------------
-#  Domain: 2D model
-#  Resolution: Dx=3.2km; 100 vertical levels.
-#  Timestep and range: see in namelist.
-#------------------------------------------------------------
 
 #       **********************************
 #       *  Get the namelist              *
@@ -63,11 +65,11 @@ echo ""
 set -x
 
 # Initial conditions:
-$ECP ${FILE_PATH}/DOM2D_L100_19980101r0_INIT ICMSH${CNMEXPS}INIT
+$ECP ${FILE_PATH}/DOM2D_L020_19980101r0_INIT ICMSH${CNMEXPS}INIT
 
 # LBC:
-$ECP ${FILE_PATH}/DOM2D_L100_19980101r0_INIT ELSCF${CNMEXPS}ALBC000
-$ECP ${FILE_PATH}/DOM2D_L100_19980101r0_INIT ELSCF${CNMEXPS}ALBC001
+$ECP ${FILE_PATH}/DOM2D_L020_19980101r0_INIT ELSCF${CNMEXPS}ALBC000
+$ECP ${FILE_PATH}/DOM2D_L020_19980101r0_INIT ELSCF${CNMEXPS}ALBC001
 
 # Constants for RRTM radiation scheme: none
 # Constants for SRTM radiation scheme: none
@@ -144,9 +146,9 @@ echo ""
 set -x
 
 OUTNAME="${CNMEXPL}"
-for echc in 01 02
+for echc in 0100 0200
 do
-  $CP ICMSH${CNMEXPS}+${echc}00  ${WORKDIR}/OUTPUT_FILES/${CYCLE}/${OUTNAME}${echc}
+  $CP ICMSH${CNMEXPS}+${echc}  ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mitraille_mitra_pid/${OUTNAME}__ech${echc}.HIST
 done
 
 set +x

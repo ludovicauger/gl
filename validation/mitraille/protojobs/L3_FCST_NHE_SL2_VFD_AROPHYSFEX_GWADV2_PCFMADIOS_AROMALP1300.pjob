@@ -1,19 +1,4 @@
-CNMEXPL=L3_FCST_NHE_SL2_VFD_AROPHYSFEX_GWADV2_PCFMADIOS_AROMALP1300
-
-TEMPLATE=$CNMEXPL
-echo TEMPLATE=$TEMPLATE
-
-echo "@@ `date`"
-
-# Move on a workspace.
-export TEMPORAIRE=$TMP_LOC
-cd $TEMPORAIRE || exit
-
-MYOWNBIN=my_own_bin
-GOUROUBIN='gourou_bin'
-CYCLE='v_cycle'
-CNMEXPS="ARPE"
-
+#============================================================
 #------------------------------------------------------------
 # Configuration 001NHE (AROME type forecast)
 #  Forecast with physics.
@@ -30,6 +15,23 @@ CNMEXPS="ARPE"
 #  Start date: 04 Jun 2016 00TU.
 #  Timestep and range: see in namelist.
 #------------------------------------------------------------
+#============================================================
+
+CNMEXPL=L3_FCST_NHE_SL2_VFD_AROPHYSFEX_GWADV2_PCFMADIOS_AROMALP1300
+
+TEMPLATE=$CNMEXPL
+echo TEMPLATE=$TEMPLATE
+
+echo "@@ `date`"
+
+# Move on a workspace.
+export TEMPORAIRE=$TMP_LOC
+cd $TEMPORAIRE || exit
+
+MYOWNBIN=my_own_bin
+GOUROUBIN='gourou_bin'
+CYCLE='v_cycle'
+CNMEXPS="ARPE"
 
 #       **********************************
 #       *  Get the namelist              *
@@ -67,6 +69,7 @@ sed \
 ${CNMEXPL}.nam > namprovi
 
 \cat < namprovi
+\cat < EXSEG1.nam
 
 #      *****************************************************
 #      *  Get input files.                                 *
@@ -198,20 +201,22 @@ set -x
 
 OUTNAME="${CNMEXPL}"
 
+## ?????? IO_SERVER on: output historic files must be gathered there ??????
+
 for iech in 00 01 02 03 04
 do
-  $CP ICMSH${CNMEXPS}+00${iech} ${WORKDIR}/OUTPUT_FILES/${CYCLE}/${OUTNAME}_ech00${iech}.HIST
+  $CP ICMSH${CNMEXPS}+00${iech} ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mitraille_mitra_pid/${OUTNAME}__ech00${iech}.HIST
 done
 
 for iech in 03
 do
-  $CP PF${CNMEXPS}FRANXL0013+00${iech} ${WORKDIR}/OUTPUT_FILES/${CYCLE}/${OUTNAME}_ech00${iech}.FRANXL0013
+  $CP PF${CNMEXPS}FRANXL0013+00${iech} ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mitraille_mitra_pid/${OUTNAME}__ech00${iech}.FRANXL0013
 done
 
 ## for iech in 03
 ## do
-##   $CP AROMOUT_.00${iech}.des ${WORKDIR}/OUTPUT_FILES/${CYCLE}/${OUTNAME}_ech00${iech}.AROMOUT.des
-##   $CP AROMOUT_.00${iech}.fa ${WORKDIR}/OUTPUT_FILES/${CYCLE}/${OUTNAME}_ech00${iech}.AROMOUT.fa
+##   $CP AROMOUT_.00${iech}.des ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mitraille_mitra_pid/${OUTNAME}__ech00${iech}.AROMOUT.des
+##   $CP AROMOUT_.00${iech}.fa ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mitraille_mitra_pid/${OUTNAME}__ech00${iech}.AROMOUT.fa
 ## done
 
 set +x

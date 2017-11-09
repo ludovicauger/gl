@@ -1,8 +1,8 @@
- Protojobs for MITRAILLETTE validation from February 2017 (v022017)
- Operational suite basis: cy41t1_op1
+ Protojobs for MITRAILLETTE validation from October 2017 (v102017)
+ Operational suite basis: cy42_op2
  Compliant with V8.0 of SURFEX
- Designate to validate CY44
- Enters GIT library CY44
+ Designate to validate CY45T1
+ Enters GIT library CY45T1
 
  ======================================================================================
 
@@ -46,7 +46,22 @@
 
  ======================================================================================
 
- Modifications since v072016:
- - Deep rewritting and simplifications.
+ Modifications since v022017:
+ - Rename identifier L2_FCST_NHE_SL3_VFD_ADIAB into L2_FCTI_NHE_SL3_VFD_ADIAB (job with DFI)
+ - Introduction of configurations to validate NHQE model.
+ - Add configurations without DFI initialisation.
+ - Introduction of configurations to make AROME model climatologies with SURFEX on "OCCITANIE-500m" domain
+   * L3_PGDI_LELAM_OC0500  (from make_pgd_923_model)
+   * L3_C923_LELAM_OC0500  (from job_923_model)
+   * L3_PGDS_LELAM_OC0500  (from make_pgd_surfex)
+   * L3_PGDC_LELAM_OC0500  (from conv_pgd_lfi2fa)
+ - Introduction of configurations to make AROME BDAP climatologies with SURFEX on "OCCITANIE-500m" domain
+   * L3_PGDI_LALON_OC0500  (from make_pgd_923_bdap)
+   * L3_C923_LALON_OC0500  (from job_923_bdap)
+ - Introduction of configurations to make AROME initial, coupling and surface files with SURFEX on "OCCITANIE-500m" domain
+   * GM_FPOF_HYD_SPLELAM_OC0500 (to make upper-air initial and coupling files)
+   * GM_FPOF_HYD_SURFLELAM_OC0500 (to make surface initial files)
+ - Introduction of configurations to make AROME forecasts with SURFEX on "OCCITANIE-500m" domain
+   * L3_FCST_NHE_SL2_VFD_AROPHYSFEX_GWADV2_PCCMAD_AROMOC0500 (NHEE forecast with PC_CHEAP, 1 iteration)
 
  ======================================================================================

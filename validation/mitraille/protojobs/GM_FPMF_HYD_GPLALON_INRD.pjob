@@ -1,3 +1,12 @@
+#============================================================
+#------------------------------------------------------------------------
+# Off-line FULLPOS
+#  SPGAUSS towards GPLALON
+#  Make filtering matrices for several LALON domains via FULLPOS setup
+#  Input dilatation-contraction matrices are provided
+#------------------------------------------------------------------------
+#============================================================
+
 CNMEXPL=GM_FPMF_HYD_GPLALON_INRD
 
 TEMPLATE=$CNMEXPL
@@ -13,13 +22,6 @@ MYOWNBIN=my_own_bin
 GOUROUBIN='gourou_bin'
 CYCLE='v_cycle'
 CNMEXPS="ARPE"
-
-#------------------------------------------------------------------------
-# Off-line FULLPOS
-#  SPGAUSS towards GPLALON
-#  Make filtering matrices for several LALON domains via FULLPOS setup
-#  Input dilatation-contraction matrices are provided
-#------------------------------------------------------------------------
 
 #       **********************************
 #       *  Get the namelist              *
@@ -144,12 +146,14 @@ echo " Save model results "
 echo ""
 set -x
 
+OUTNAME="${CNMEXPL}"
+
 # Filtering matrices:
-$CP matrix.fil.GLOB25 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mat.filter.glob25.07
-$CP matrix.fil.GLOB15 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mat.filter.glob15.07
-$CP matrix.fil.GLOB05 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mat.filter.glob05.07
-$CP matrix.fil.EUROC25 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mat.filter.euroc25.08
-$CP matrix.fil.EURAT01 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mat.filter.eurat01.01
+$CP matrix.fil.GLOB25 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mitraille_mitra_pid/${OUTNAME}__mat.filter.glob25.07
+$CP matrix.fil.GLOB15 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mitraille_mitra_pid/${OUTNAME}__mat.filter.glob15.07
+$CP matrix.fil.GLOB05 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mitraille_mitra_pid/${OUTNAME}__mat.filter.glob05.07
+$CP matrix.fil.EUROC25 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mitraille_mitra_pid/${OUTNAME}__mat.filter.euroc25.08
+$CP matrix.fil.EURAT01 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mitraille_mitra_pid/${OUTNAME}__mat.filter.eurat01.01
 
 set +x
 echo ""

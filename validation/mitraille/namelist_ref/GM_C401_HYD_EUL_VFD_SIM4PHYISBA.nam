@@ -422,7 +422,7 @@
    ALRCN1=0.01,
  /
  &NAMPHY2
-   FACRAF=4.5,
+   FACRAF=4.,
    XMULAF=0.,
    LRAFTKE=.TRUE.,
    HTKERAF=20.,

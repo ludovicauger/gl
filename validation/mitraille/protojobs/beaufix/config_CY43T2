@@ -6,7 +6,7 @@
 REFDIR=${HOME}/mitraille
 
 # where the prototype job_* files are
-REF_JOBSDIR=$REFDIR/protojobs_v022017
+REF_JOBSDIR=$REFDIR/protojobs
 # where the namelists are
 REF_NAMDIR=$REFDIR/namelist
 
@@ -23,7 +23,7 @@ TMP_LOC=$TMPDIR
 # FILE_PATH_DBASE.. for databases to use conf 923.
 # FILE_PATH for other files.
 KYHOME=/home/gmap/mrpm/yessad
-clnameroot=yessad
+##useless clnameroot=yessad
 FILE_PATH=${KYHOME}/anal_mitraille
 FILE_PATH_DILA=${KYHOME}/dila
 FILE_PATH_DBASE1=${KYHOME}/const/923N/RELIEF_G/GTOPT030
@@ -49,9 +49,12 @@ CP="/bin/cp"    # 'ln -s' is forbidden for this command
 ## ECP="/bin/cp"   # 'ln -s' is allowed for this command
 ECP="ln -s"   # 'ln -s' is allowed for this command
 
+# LFITOOLS
+EXEC_IFSAUX_LFITOOLS=${GCOHOME}/tampon/bin/xrd/xr43/xr43t2_lfitools-main.01.IMPI512IFC1601.2y.exe
+
 # Batch and MPI launch definitions
 SUBMIT=/usr/bin/sbatch
-MPILAUNCH="time ${PMAHOME}/SAVE/mpiauto/mpiauto --verbose --wrap -np nb_procs -nnp nb_prsno --"
+MPILAUNCH="time /opt/softs/mpiauto/mpiauto --verbose --wrap -np nb_procs -nnp nb_prsno --"
 
 # Machine-depending namelist variables
 LOPT_SCALAR=.TRUE.

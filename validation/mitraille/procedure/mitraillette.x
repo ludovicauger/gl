@@ -2,8 +2,8 @@
 #
 
 #=============================================================================
-#|            PORTABLE MITRAILLETTE. VERSION February 2017                   |
-#|            May be used for cycles CY44                                    |
+#|            PORTABLE MITRAILLETTE. VERSION October 2017                    |
+#|            May be used for cycles CY45T1                                  |
 #=============================================================================
 
 #************************************************************************************************************************
@@ -37,6 +37,7 @@
 #   january 2016 revision (v012016)                                                                                     #
 #   july 2016 revision (v072016)                                                                                        #
 #   february 2017 revision (v022017; new flexible MITRAILLETTE)                                                         #
+#   october 2017 revision (v102017)                                                                                     #
 #*****************                                                                                                      #
 #                                                                                                                       #
 #  Usage :  mitraillette.x CYCLE PRO_FILE 
@@ -84,7 +85,7 @@
 #    Namelists may contain some character chains which can be substituted by scripts.                                   #
 #    Namelists names are generally [identifier].nam                                                                     #
 #                                                                                                                       #
-#  * Protojobs scripts : ~yessad/mitraille/protojobs_[VERSIONMIT]                                                       #
+#  * Protojobs scripts : ~yessad/mitraille/protojobs                                                                    #
 #    Under GIT: directory mitraille/protojobs                                                                           #
 #    Protojobs names are generally [identifier].pjob                                                                    #
 #                                                                                                                       #
@@ -114,11 +115,8 @@ HOST=$STATION
 CYCLE=$1
 PRO_FILE=$2
 
-# Which MITRAILLETTE version?
-VERSIONMIT=v022017
-
 # Get the configuration
-. ${HOME}/mitraille/protojobs_${VERSIONMIT}/$HOST/config_${CYCLE}
+. ${HOME}/mitraille/protojobs/$HOST/config_${CYCLE}
 
 MULTIHEADER=$REF_JOBSDIR/$HOST/multiheader
 JOBTRAILER=$REF_JOBSDIR/$HOST/jobtrailer
@@ -299,6 +297,12 @@ if  [ ! -d ${WORKDIR}/OUTPUT_FILES/${CYCLE} ]
 then
  mkdir ${WORKDIR}/OUTPUT_FILES/${CYCLE}
 fi
+
+if  [ ! -d ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mitraille_${MITRA_PID} ]
+then
+ mkdir ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mitraille_${MITRA_PID}
+fi
+
 #
 # initialize chaining
 #
@@ -420,7 +424,7 @@ echo "\n **M_INFO   ** Making scripts for validation \n" | tee -a ${LOG_MIT}
 # 2. Preparation of all the scripts for validation 
 #---------------------------------------------------------------------------------------------------------
 
-nam_path=$(echo ${REF_NAMDIR}/${cycle}_${VERSIONMIT} | sed -e 's/\//\\\//g' -e 's/\$/\\\$/g')
+nam_path=$(echo ${REF_NAMDIR}/${cycle} | sed -e 's/\//\\\//g' -e 's/\$/\\\$/g')
 #
 echo "\n **M_INFO   ** Chaining validation jobs for cycle $CYCLE \n" | tee -a ${LOG_MIT}
 #
@@ -454,20 +458,24 @@ do
   #---------------------------------------------------------------------------------------------------------------------
 
   # - Hydrostatic adiabatic E001 with Eulerian advection scheme (former AH1E)
-  if [ "$CODE_JOB" = 'L3_FCTI_HYD_EUL_VFD_ADIAB_PGAL' ]                               ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD euler; DFI; Thin-layer                                                                      "  ; fi
-  if [ "$CODE_JOB" = 'L3_FCTI_DHYD_EUL_VFD_ADIAB_PGAL' ]                              ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD euler; DFI; Deep-layer                                                                      "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCST_HYD_EUL_VFD_ADIAB_PGAL' ]                               ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD euler; no DFI                                                                               "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCTI_HYD_EUL_VFD_ADIAB_PGAL' ]                               ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD euler; DFI                                                                                  "  ; fi
 
   # - Hydrostatic adiabatic E001 with semi-lagrangian 3 time-level advection (former AH1S)
-  if [ "$CODE_JOB" = 'L3_FCTI_HYD_SL3_VFD_ADIAB_PGAL' ]                               ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl3tl; DFI; Thin-layer; VFD; no SLHD                                                        "  ; fi
-  if [ "$CODE_JOB" = 'L3_FCTI_HYD_SL3_VFE_ADIAB_PGAL' ]                               ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl3tl; DFI; Thin-layer; VFE; no SLHD                                                        "  ; fi
-  if [ "$CODE_JOB" = 'L3_FCTI_HYD_SL3_VFD_ADIAB_SLHD_PGAL' ]                          ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl3tl; DFI; Thin-layer; VFD; SLHD                                                           "  ; fi
-  if [ "$CODE_JOB" = 'L3_FCTI_DHYD_SL3_VFD_ADIAB_PGAL' ]                              ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl3tl; DFI; Deep-layer; VFD; no SLHD                                                        "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCST_HYD_SL3_VFD_ADIAB_PGAL' ]                               ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl3tl; no DFI; VFD; no SLHD                                                                 "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCTI_HYD_SL3_VFD_ADIAB_PGAL' ]                               ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl3tl; DFI; VFD; no SLHD                                                                    "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCST_HYD_SL3_VFE_ADIAB_PGAL' ]                               ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl3tl; no DFI; VFE; no SLHD                                                                 "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCTI_HYD_SL3_VFE_ADIAB_PGAL' ]                               ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl3tl; DFI; VFE; no SLHD                                                                    "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCST_HYD_SL3_VFD_ADIAB_SLHD_PGAL' ]                          ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl3tl; no DFI; VFD; SLHD                                                                    "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCTI_HYD_SL3_VFD_ADIAB_SLHD_PGAL' ]                          ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl3tl; DFI; VFD; SLHD                                                                       "  ; fi
 
   # - Hydrostatic adiabatic E001 with semi-lagrangian 2 time-level advection (former AH1T)
-  if [ "$CODE_JOB" = 'L3_FCTI_HYD_SL2_VFD_ADIAB_PGAL' ]                               ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl; DFI; Thin-layer; VFD; no SLHD                                                        "  ; fi
-  if [ "$CODE_JOB" = 'L3_FCTI_HYD_SL2_VFE_ADIAB_PGAL' ]                               ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl; DFI; Thin-layer; VFE; no SLHD                                                        "  ; fi
-  if [ "$CODE_JOB" = 'L3_FCTI_HYD_SL2_VFD_ADIAB_SLHD_PGAL' ]                          ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl; DFI; Thin-layer; VFD; SLHD                                                           "  ; fi
-  if [ "$CODE_JOB" = 'L3_FCTI_DHYD_SL2_VFD_ADIAB_PGAL' ]                              ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl; DFI; Deep-layer; VFD; no SLHD                                                        "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCST_HYD_SL2_VFD_ADIAB_PGAL' ]                               ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl; no DFI; VFD; no SLHD                                                                 "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCTI_HYD_SL2_VFD_ADIAB_PGAL' ]                               ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl; DFI; VFD; no SLHD                                                                    "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCST_HYD_SL2_VFE_ADIAB_PGAL' ]                               ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl; no DFI; VFE; no SLHD                                                                 "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCTI_HYD_SL2_VFE_ADIAB_PGAL' ]                               ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl; DFI; VFE; no SLHD                                                                    "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCST_HYD_SL2_VFD_ADIAB_SLHD_PGAL' ]                          ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl; no DFI; VFD; SLHD                                                                    "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCTI_HYD_SL2_VFD_ADIAB_SLHD_PGAL' ]                          ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl; DFI; VFD; SLHD                                                                       "  ; fi
 
   # - Hydrostatic adiabatic E501 with Eulerian advection scheme (former AH5E)
   if [ "$CODE_JOB" = 'L3_C501_HYD_EUL_VFD_ADIAB_PGAL' ]                               ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 501HYD euler; no DFI; VFD; no SLHD                                                                 "  ; fi
@@ -490,24 +498,45 @@ do
   if [ "$CODE_JOB" = 'L3_C601_HYD_SL2_VFD_VSIPHY_PGAL' ]                              ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 601HYD sl2tl; no DFI; VFD; no SLHD                                                                 "  ; fi
   if [ "$CODE_JOB" = 'L3_C601_HYD_SL2_VFE_VSIPHY_PGAL' ]                              ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 601HYD sl2tl; no DFI; VFE; no SLHD                                                                 "  ; fi
 
-  # - Non-hydrostatic adiabatic E001 with Eulerian advection scheme (former AN1E)
-  if [ "$CODE_JOB" = 'L3_FCTI_NHE_EUL_VFD_ADIAB_FROC' ]                               ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE euler; DFI; Thin-layer; FullPCiter                                                          "  ; fi
-  if [ "$CODE_JOB" = 'L3_FCTI_DNHE_EUL_VFD_ADIAB_FROC' ]                              ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE euler; DFI; Deep-layer; FullPCiter                                                          "  ; fi
+  # - NHEE Non-hydrostatic adiabatic E001 with Eulerian advection scheme (former AN1E)
+  if [ "$CODE_JOB" = 'L3_FCST_NHE_EUL_VFD_ADIAB_FROC' ]                               ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE euler; no DFI; FullPCiter                                                                   "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCTI_NHE_EUL_VFD_ADIAB_FROC' ]                               ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE euler; DFI; FullPCiter                                                                      "  ; fi
 
-  # - Non-hydrostatic adiabatic E001 with semi-lagrangian 3 time-level advection scheme (former AN1S)
-  if [ "$CODE_JOB" = 'L3_FCTI_NHE_SL3_VFD_ADIAB_RDBBC1_FROC' ]                        ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl3tl; DFI; Thin-layer; SI; RDbbc; VFD                                                      "  ; fi
-  if [ "$CODE_JOB" = 'L3_FCTI_DNHE_SL3_VFD_ADIAB_RDBBC1_FROC' ]                       ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl3tl; DFI; Deep-layer; SI; RDbbc; VFD                                                      "  ; fi
+  # - NHQE Non-hydrostatic adiabatic E001 with Eulerian advection scheme (former AN1E)
+  if [ "$CODE_JOB" = 'L3_FCST_NHQ_EUL_VFD_ADIAB_FROC' ]                               ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ euler; no DFI; FullPCiter                                                                   "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCTI_NHQ_EUL_VFD_ADIAB_FROC' ]                               ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ euler; DFI; FullPCiter                                                                      "  ; fi
 
-  # - Non-hydrostatic adiabatic E001 with semi-lagrangian 2 time-level advection scheme (former AN1T)
-  if [ "$CODE_JOB" = 'L3_FCTI_NHE_SL2_VFD_ADIAB_RDBBC1_PCF_FROC' ]                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl; DFI; Thin-layer; FullPC; RDbbc; ND4SYS=1; VFD                                        "  ; fi
-  if [ "$CODE_JOB" = 'L3_FCTI_NHE_SL2_VFD_ADIAB_RDBBC1_PCC_FROC' ]                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl; DFI; Thin-layer; CheapPC; RDbbc; ND4SYS=1; VFD                                       "  ; fi
-  if [ "$CODE_JOB" = 'L3_FCTI_NHE_SL2_VFD_ADIAB_RDBBC2_PCF_FROC' ]                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl; DFI; Thin-layer; FullPC; RDbbc; ND4SYS=2; VFD                                        "  ; fi
-  if [ "$CODE_JOB" = 'L3_FCTI_DNHE_SL2_VFD_ADIAB_RDBBC1_PCF_FROC' ]                   ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl; DFI; Deep-layer; FullPC; RDbbc; ND4SYS=1; VFD                                        "  ; fi
-  if [ "$CODE_JOB" = 'L3_FCTI_NHE_SL2_VFD_ADIAB_GWADV1_PCF_FROC' ]                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl; DFI; Thin-layer; FullPC; GWadv; ND4SYS=1; VFD                                        "  ; fi
-  if [ "$CODE_JOB" = 'L3_FCTI_NHE_SL2_VFD_ADIAB_GWADV2_PCC_FROC' ]                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl; DFI; Thin-layer; CheapPC; GWadv; ND4SYS=2; VFD                                       "  ; fi
-  if [ "$CODE_JOB" = 'L3_FCTI_NHE_SL2_VFD_ADIAB_GWADV2_PCF_FROC' ]                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl; DFI; Thin-layer; FullPC; GWadv; ND4SYS=2; VFD                                        "  ; fi
-  if [ "$CODE_JOB" = 'L3_FCTI_NHE_SL2_VFE_ADIAB_GWADV1_PCF_FROC' ]                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl; DFI; Thin-layer; FullPC; GWadv; ND4SYS=1; VFE                                        "  ; fi
-  if [ "$CODE_JOB" = 'L3_FCTI_DNHE_SL2_VFD_ADIAB_GWADV2_PCF_FROC' ]                   ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl; DFI; Deep-layer; FullPC; GWadv; ND4SYS=2; VFD                                        "  ; fi
+  # - NHEE Non-hydrostatic adiabatic E001 with semi-lagrangian 3 time-level advection scheme (former AN1S)
+  if [ "$CODE_JOB" = 'L3_FCST_NHE_SL3_VFD_ADIAB_RDBBC2_FROC' ]                        ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl3tl; no DFI; SI; RDbbc; VFD                                                               "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCTI_NHE_SL3_VFD_ADIAB_RDBBC2_FROC' ]                        ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl3tl; DFI; SI; RDbbc; VFD                                                                  "  ; fi
+
+  # - NHQE Non-hydrostatic adiabatic E001 with semi-lagrangian 3 time-level advection scheme (former AN1S)
+  if [ "$CODE_JOB" = 'L3_FCST_NHQ_SL3_VFD_ADIAB_RDBBC2_FROC' ]                        ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl3tl; no DFI; SI; RDbbc; VFD                                                               "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCTI_NHQ_SL3_VFD_ADIAB_RDBBC2_FROC' ]                        ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl3tl; DFI; SI; RDbbc; VFD                                                                  "  ; fi
+
+  # - NHEE Non-hydrostatic adiabatic E001 with semi-lagrangian 2 time-level advection scheme (former AN1T)
+  if [ "$CODE_JOB" = 'L3_FCST_NHE_SL2_VFD_ADIAB_RDBBC2_PCC_FROC' ]                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl; no DFI; CheapPC; RDbbc; ND4SYS=2; VFD                                                "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCTI_NHE_SL2_VFD_ADIAB_RDBBC2_PCC_FROC' ]                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl; DFI; CheapPC; RDbbc; ND4SYS=2; VFD                                                   "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCST_NHE_SL2_VFD_ADIAB_RDBBC2_PCF_FROC' ]                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl; no DFI; FullPC; RDbbc; ND4SYS=2; VFD                                                 "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCTI_NHE_SL2_VFD_ADIAB_RDBBC2_PCF_FROC' ]                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl; DFI; FullPC; RDbbc; ND4SYS=2; VFD                                                    "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCST_NHE_SL2_VFD_ADIAB_GWADV2_PCC_FROC' ]                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl; no DFI; CheapPC; GWadv; ND4SYS=2; VFD                                                "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCTI_NHE_SL2_VFD_ADIAB_GWADV2_PCC_FROC' ]                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl; DFI; CheapPC; GWadv; ND4SYS=2; VFD                                                   "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCST_NHE_SL2_VFD_ADIAB_GWADV2_PCF_FROC' ]                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl; no DFI; FullPC; GWadv; ND4SYS=2; VFD                                                 "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCTI_NHE_SL2_VFD_ADIAB_GWADV2_PCF_FROC' ]                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl; DFI; FullPC; GWadv; ND4SYS=2; VFD                                                    "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCST_NHE_SL2_VFE_ADIAB_GWADV2_PCF_FROC' ]                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl; no DFI; FullPC; GWadv; ND4SYS=2; VFE                                                 "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCTI_NHE_SL2_VFE_ADIAB_GWADV2_PCF_FROC' ]                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl; DFI; FullPC; GWadv; ND4SYS=2; VFE                                                    "  ; fi
+
+  # - NHQE Non-hydrostatic adiabatic E001 with semi-lagrangian 2 time-level advection scheme (former AN1T)
+  if [ "$CODE_JOB" = 'L3_FCST_NHQ_SL2_VFD_ADIAB_RDBBC2_PCC_FROC' ]                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl2tl; no DFI; CheapPC; RDbbc; ND4SYS=2; VFD                                                "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCTI_NHQ_SL2_VFD_ADIAB_RDBBC2_PCC_FROC' ]                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl2tl; DFI; CheapPC; RDbbc; ND4SYS=2; VFD                                                   "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCST_NHQ_SL2_VFD_ADIAB_RDBBC2_PCF_FROC' ]                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl2tl; no DFI; FullPC; RDbbc; ND4SYS=2; VFD                                                 "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCTI_NHQ_SL2_VFD_ADIAB_RDBBC2_PCF_FROC' ]                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl2tl; DFI; FullPC; RDbbc; ND4SYS=2; VFD                                                    "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCST_NHQ_SL2_VFD_ADIAB_GWADV2_PCC_FROC' ]                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl2tl; no DFI; CheapPC; GWadv; ND4SYS=2; VFD                                                "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCTI_NHQ_SL2_VFD_ADIAB_GWADV2_PCC_FROC' ]                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl2tl; DFI; CheapPC; GWadv; ND4SYS=2; VFD                                                   "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCST_NHQ_SL2_VFD_ADIAB_GWADV2_PCF_FROC' ]                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl2tl; no DFI; FullPC; GWadv; ND4SYS=2; VFD                                                 "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCTI_NHQ_SL2_VFD_ADIAB_GWADV2_PCF_FROC' ]                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl2tl; DFI; FullPC; GWadv; ND4SYS=2; VFD                                                    "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCST_NHQ_SL2_VFE_ADIAB_GWADV2_PCF_FROC' ]                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl2tl; no DFI; FullPC; GWadv; ND4SYS=2; VFE                                                 "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCTI_NHQ_SL2_VFE_ADIAB_GWADV2_PCF_FROC' ]                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl2tl; DFI; FullPC; GWadv; ND4SYS=2; VFE                                                    "  ; fi
 
   # - Hydrostatic 1D model E001 with semi-lagrangian 2 time-level advection scheme. ARPEGE-ALADIN physics (former AHUT)
   if [ "$CODE_JOB" = 'L1_FCST_HYD_SL2_VFD_ARPPHY1D' ]                                 ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD-1D sl2tl with ARPEGE/ALADIN physics; VFD                                                    "  ; fi
@@ -516,26 +545,48 @@ do
   if [ "$CODE_JOB" = 'L1_FCST_HYD_SL2_VFD_AROPHY1D' ]                                 ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD-1D sl2tl with AROME physics; VFD                                                            "  ; fi
 
   # - Hydrostatic 2D model adiabatic E001 with semi-lagrangian 3 time-level advection scheme (former AH2S)
+  if [ "$CODE_JOB" = 'L2_FCST_HYD_SL3_VFD_ADIAB' ]                                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD-2D sl3tl; no DFI; VFD                                                                       "  ; fi
   if [ "$CODE_JOB" = 'L2_FCTI_HYD_SL3_VFD_ADIAB' ]                                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD-2D sl3tl; DFI; VFD                                                                          "  ; fi
 
   # - Hydrostatic 2D model adiabatic E001 with semi-lagrangian 2 time-level advection scheme (former AH2T)
+  if [ "$CODE_JOB" = 'L2_FCST_HYD_SL2_VFD_ADIAB' ]                                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD-2D sl2tl; no DFI; VFD                                                                       "  ; fi
   if [ "$CODE_JOB" = 'L2_FCTI_HYD_SL2_VFD_ADIAB' ]                                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD-2D sl2tl; DFI; VFD                                                                          "  ; fi
 
-  # - Non-hydrostatic 2D model adiabatic E001 with semi-lagrangian 3 time-level advection scheme (former AN2S)
-  if [ "$CODE_JOB" = 'L2_FCST_NHE_SL3_VFD_ADIAB' ]                                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE-2D sl3tl; no DFI; SI; VFD                                                                   "  ; fi
+  # - NHEE Non-hydrostatic 2D model adiabatic E001 with Eulerian advection scheme (former AN2E)
+  if [ "$CODE_JOB" = 'L2_FCST_NHE_EUL_VFD_ADIAB' ]                                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE-2D euler; no DFI; SI; VFD                                                                   "  ; fi
 
-  # - Non-hydrostatic 2D model adiabatic E001 with semi-lagrangian 2 time-level advection scheme (former AN2T)
-  if [ "$CODE_JOB" = 'L2_FCTI_NHE_SL2_VFD_ADIAB_RDBBC1_PCF_SETTLS' ]                  ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE-2D sl2tl; DFI; FullPC with SETTLS; RDbbc; ND4SYS=1; VFD                                     "  ; fi
-  if [ "$CODE_JOB" = 'L2_FCTI_NHE_SL2_VFD_ADIAB_RDBBC1_PCF_NESC' ]                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE-2D sl2tl; DFI; FullPC with NESC; RDbbc; ND4SYS=1; VFD                                       "  ; fi
+  # - NHQE Non-hydrostatic 2D model adiabatic E001 with Eulerian advection scheme (former AN2E)
+  if [ "$CODE_JOB" = 'L2_FCST_NHQ_EUL_VFD_ADIAB' ]                                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ-2D euler; no DFI; SI; VFD                                                                   "  ; fi
+
+  # - NHEE Non-hydrostatic 2D model adiabatic E001 with semi-lagrangian 3 time-level advection scheme (former AN2S)
+  if [ "$CODE_JOB" = 'L2_FCST_NHE_SL3_VFD_ADIAB' ]                                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE-2D sl3tl; no DFI; SI; VFD                                                                   "  ; fi
+  if [ "$CODE_JOB" = 'L2_FCTI_NHE_SL3_VFD_ADIAB' ]                                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE-2D sl3tl; DFI; SI; VFD                                                                      "  ; fi
+
+  # - NHQE Non-hydrostatic 2D model adiabatic E001 with semi-lagrangian 3 time-level advection scheme (former AN2S)
+  if [ "$CODE_JOB" = 'L2_FCST_NHQ_SL3_VFD_ADIAB' ]                                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ-2D sl3tl; no DFI; SI; VFD                                                                   "  ; fi
+  if [ "$CODE_JOB" = 'L2_FCTI_NHQ_SL3_VFD_ADIAB' ]                                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ-2D sl3tl; DFI; SI; VFD                                                                      "  ; fi
+
+  # - NHEE Non-hydrostatic 2D model adiabatic E001 with semi-lagrangian 2 time-level advection scheme (former AN2T)
+  if [ "$CODE_JOB" = 'L2_FCST_NHE_SL2_VFD_ADIAB_RDBBC2_PCF_SETTLS' ]                  ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE-2D sl2tl; no DFI; FullPC with SETTLS; RDbbc; ND4SYS=2; VFD                                  "  ; fi
+  if [ "$CODE_JOB" = 'L2_FCTI_NHE_SL2_VFD_ADIAB_RDBBC2_PCF_SETTLS' ]                  ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE-2D sl2tl; DFI; FullPC with SETTLS; RDbbc; ND4SYS=2; VFD                                     "  ; fi
+  if [ "$CODE_JOB" = 'L2_FCST_NHE_SL2_VFD_ADIAB_RDBBC2_PCF_NESC' ]                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE-2D sl2tl; no DFI; FullPC with NESC; RDbbc; ND4SYS=2; VFD                                    "  ; fi
+  if [ "$CODE_JOB" = 'L2_FCTI_NHE_SL2_VFD_ADIAB_RDBBC2_PCF_NESC' ]                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE-2D sl2tl; DFI; FullPC with NESC; RDbbc; ND4SYS=2; VFD                                       "  ; fi
+  if [ "$CODE_JOB" = 'L2_FCST_NHE_SL2_VFD_ADIAB_GWADV2_PCF_NESC' ]                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE-2D sl2tl; no DFI; FullPC with NESC; GWadv; ND4SYS=2; VFD                                    "  ; fi
   if [ "$CODE_JOB" = 'L2_FCTI_NHE_SL2_VFD_ADIAB_GWADV2_PCF_NESC' ]                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE-2D sl2tl; DFI; FullPC with NESC; GWadv; ND4SYS=2; VFD                                       "  ; fi
+
+  # - NHQE Non-hydrostatic 2D model adiabatic E001 with semi-lagrangian 2 time-level advection scheme (former AN2T)
+  if [ "$CODE_JOB" = 'L2_FCST_NHQ_SL2_VFD_ADIAB_RDBBC2_PCF_SETTLS' ]                  ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ-2D sl2tl; no DFI; FullPC with SETTLS; RDbbc; ND4SYS=2; VFD                                  "  ; fi
+  if [ "$CODE_JOB" = 'L2_FCTI_NHQ_SL2_VFD_ADIAB_RDBBC2_PCF_SETTLS' ]                  ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ-2D sl2tl; DFI; FullPC with SETTLS; RDbbc; ND4SYS=2; VFD                                     "  ; fi
+  if [ "$CODE_JOB" = 'L2_FCST_NHQ_SL2_VFD_ADIAB_RDBBC2_PCF_NESC' ]                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ-2D sl2tl; no DFI; FullPC with NESC; RDbbc; ND4SYS=2; VFD                                    "  ; fi
+  if [ "$CODE_JOB" = 'L2_FCTI_NHQ_SL2_VFD_ADIAB_RDBBC2_PCF_NESC' ]                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ-2D sl2tl; DFI; FullPC with NESC; RDbbc; ND4SYS=2; VFD                                       "  ; fi
+  if [ "$CODE_JOB" = 'L2_FCST_NHQ_SL2_VFD_ADIAB_GWADV2_PCF_NESC' ]                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ-2D sl2tl; no DFI; FullPC with NESC; GWadv; ND4SYS=2; VFD                                    "  ; fi
+  if [ "$CODE_JOB" = 'L2_FCTI_NHQ_SL2_VFD_ADIAB_GWADV2_PCF_NESC' ]                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ-2D sl2tl; DFI; FullPC with NESC; GWadv; ND4SYS=2; VFD                                       "  ; fi
 
   #---------------------------------------------------------------------------------------------------------------------
   # ===== LAM model light validation (fullpos) =========================================================================
   #---------------------------------------------------------------------------------------------------------------------
 
   # - Off-line FULLPOS; 927-like; Hydrostatic model (former AH9E)
-  if [ "$CODE_JOB" = 'GM_FPOF_HYD_SPLELAM_COU' ]                                      ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD E927-NFPOS2 COU                                                                             "  ; fi
-  if [ "$CODE_JOB" = 'GM_FPOF_HYD_SPLELAM_ARU' ]                                      ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD E927-NFPOS2 ARU                                                                             "  ; fi
   if [ "$CODE_JOB" = 'L3_FPOF_HYD_SPLELAM_ARUNES' ]                                   ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD EE927-NFPOS2 ARUNES                                                                         "  ; fi
 
   # - Full-POS tests (former AHFE):
@@ -544,13 +595,9 @@ do
   if [ "$CODE_JOB" = 'L3_FPOF_HYD_GPLELAM_CI_GRI2' ]                                  ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 903HYD FPOS GRI2; LELAM=T; CFPFMT=LELAM; C+I; OFF-LINE                                             "  ; fi
   if [ "$CODE_JOB" = 'L3_FPOF_HYD_GPLALON_LAL' ]                                      ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 903HYD FPOS LAL; LELAM=T; CFPFMT=LALON; OFF-LINE                                                   "  ; fi
   if [ "$CODE_JOB" = 'L3_FPOF_HYD_GPLELAM_CIE_LAM1' ]                                 ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 903HYD FPOS LAM1; LELAM=T; CFPFMT=LELAM; C+I+E; OFF-LINE                                           "  ; fi
-  if [ "$CODE_JOB" = 'GM_FPOF_HYD_SPLELAM_CIE_LAM2' ]                                 ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 903HYD FPOS LAM2=E927; LELAM=F; CFPFMT=LELAM; C+I+E; OFF-LINE                                      "  ; fi
   if [ "$CODE_JOB" = 'L3_FPOF_HYD_GPLALON_OPE2_ARPPHYISBA' ]                          ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD FPOS OPE2; LELAM=T; CFPFMT=LALON; OFF-LINE                                                  "  ; fi
   if [ "$CODE_JOB" = 'L3_FPOF_HYD_GPLELAM_CI_OPEX' ]                                  ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD FPOS OPEX; LELAM=T; CFPFMT=LELAM; C+I; OFF-LINE                                             "  ; fi
   if [ "$CODE_JOB" = 'L3_FPIN_HYD_MODEL_ARPPHYISBA' ]                                 ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD FPOS INL; LELAM=T; CFPFMT=MODEL; IN-LINE                                                    "  ; fi
-
-  # - Full-POS tests to make SURFEX surface fields (former AHME):
-  if [ "$CODE_JOB" = 'GM_FPOF_HYD_SURFLELAM' ]                                        ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD FPOS LAMARS; LELAM=F; CFPFMT=LELAM; C+I+E; OFF-LINE                                         "  ; fi
 
   #---------------------------------------------------------------------------------------------------------------------
   # ===== LAM model complementary validation ===========================================================================
@@ -569,8 +616,11 @@ do
   # - Hydrostatic rotated Mercator GRANLMRT domain E001 (12 hour+2TLSL+oper physics) (former AC1T):
   if [ "$CODE_JOB" = 'L3_FCTI_HYD_SL2_VFE_ARPPHYISBA_GRANLMRT' ]                      ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl (rot. Mercator GRANLMRT); DFI                                                         "  ; fi
 
-  # - Non-hydrostatic rotated Mercator GRANLMRT domain E001 (12 hour+2TLSL+oper physics) (former AC1U):
+  # - NHEE Non-hydrostatic rotated Mercator GRANLMRT domain E001 (12 hour+2TLSL+oper physics) (former AC1U):
   if [ "$CODE_JOB" = 'L3_FCTI_NHE_SL2_VFD_ARPPHYISBA_GRANLMRT' ]                      ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl (rot. Mercator GRANLMRT); DFI                                                         "  ; fi
+
+  # - NHQE Non-hydrostatic rotated Mercator GRANLMRT domain E001 (12 hour+2TLSL+oper physics) (former AC1U):
+  if [ "$CODE_JOB" = 'L3_FCTI_NHQ_SL2_VFD_ARPPHYISBA_GRANLMRT' ]                      ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl2tl (rot. Mercator GRANLMRT); DFI                                                         "  ; fi
 
   # - NH and HYD AROME E001 with physics (former AR1T):
   if [ "$CODE_JOB" = 'L3_FCST_NHE_SL2_VFD_AROPHYSFEX_GWADV2_PCCMAD_AROMALP1300' ]     ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl (cf. AROME); no DFI; CheapPC with NESC; GWadv; ND4SYS=2; COMAD                        "  ; fi
@@ -579,8 +629,15 @@ do
   if [ "$CODE_JOB" = 'L3_FCST_HYD_SL2_VFD_AROPHYSFEX_MAD_AROMALP1300' ]               ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl (cf. AROME); no DFI; SI with SETTLS; COMAD                                            "  ; fi
   if [ "$CODE_JOB" = 'L3_FCST_HYD_SL2_VFD_AROPHYSFEX_AROMALP1300' ]                   ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl (cf. AROME); no DFI; SI with SETTLS                                                   "  ; fi
   if [ "$CODE_JOB" = 'L3_FCST_NHE_SL2_VFD_AROPHYSFEX_GWADV2_PCCMADIOS_AROMALP1300' ]  ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl (cf. AROME); no DFI; CheapPC with NESC; GWadv; ND4SYS=2; COMAD; io_server             "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCST_NHE_SL2_VFD_AROPHYSFEX_GWADV2_PCCMADIOSH_AROMALP1300' ] ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl (cf. AROME); no DFI; CheapPC with NESC; GWadv; ND4SYS=2; COMAD; io_server; FlexDDH    "  ; fi
   if [ "$CODE_JOB" = 'L3_FCST_NHE_SL2_VFD_AROPHYSFEX_GWADV2_PCFMAD_AROMALP1300' ]     ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl (cf. AROME); no DFI; FullPC with NESC; GWadv; ND4SYS=2; COMAD                         "  ; fi
   if [ "$CODE_JOB" = 'L3_FCST_NHE_SL2_VFD_AROPHYSFEX_GWADV2_PCFMADIOS_AROMALP1300' ]  ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl (cf. AROME); no DFI; FullPC with NESC; GWadv; ND4SYS=2; COMAD; io_server              "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCST_NHQ_SL2_VFD_AROPHYSFEX_GWADV2_PCCMAD_AROMALP1300' ]     ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl2tl (cf. AROME); no DFI; CheapPC with NESC; GWadv; ND4SYS=2; COMAD                        "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCST_NHQ_SL2_VFD_AROPHYSFEX_GWADV2_PCC_AROMALP1300' ]        ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl2tl (cf. AROME); no DFI; CheapPC with NESC; GWadv; ND4SYS=2                               "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCST_NHQ_SL2_VFD_AROPHYSFEX_GWADV2_PCF_AROMALP1300' ]        ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl2tl (cf. AROME); no DFI; FullPC with NESC; GWadv; ND4SYS=2                                "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCST_NHQ_SL2_VFD_AROPHYSFEX_GWADV2_PCCMADIOS_AROMALP1300' ]  ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl2tl (cf. AROME); no DFI; CheapPC with NESC; GWadv; ND4SYS=2; COMAD; io_server             "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCST_NHQ_SL2_VFD_AROPHYSFEX_GWADV2_PCFMAD_AROMALP1300' ]     ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl2tl (cf. AROME); no DFI; FullPC with NESC; GWadv; ND4SYS=2; COMAD                         "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCST_NHQ_SL2_VFD_AROPHYSFEX_GWADV2_PCFMADIOS_AROMALP1300' ]  ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl2tl (cf. AROME); no DFI; FullPC with NESC; GWadv; ND4SYS=2; COMAD; io_server              "  ; fi
 
   # - Conf E923 / clim files preparation (former AXCX):
   if [ "$CODE_JOB" = 'L3_C923_LELAM_LACE' ]                                           ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf E923; make clim LELAM_LACE                                                                         "  ; fi
@@ -592,110 +649,194 @@ do
   if [ "$CODE_JOB" = 'L3_PGDI_LELAM_FRANCE' ]                                         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "make PGD file for AROME LELAM_FRANCE                                                                    "  ; fi
 
   #---------------------------------------------------------------------------------------------------------------------
+  # ===== LAM model: make AROME climatologies ==========================================================================
+  #---------------------------------------------------------------------------------------------------------------------
+
+  # - Make model climatologies for AROME (domain OCCITANIE-500m):
+  if [ "$CODE_JOB" = 'L3_PGDI_LELAM_OC0500' ]                                         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "make PGD file for AROME LELAM_OC0500                                                                    "  ; fi
+  if [ "$CODE_JOB" = 'L3_C923_LELAM_OC0500' ]                                         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf E923; make clim LELAM_OC0500                                                                       "  ; fi
+  if [ "$CODE_JOB" = 'L3_PGDS_LELAM_OC0500' ]                                         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "make PGD-S file for AROME LELAM_OC0500                                                                  "  ; fi
+  if [ "$CODE_JOB" = 'L3_PGDC_LELAM_OC0500' ]                                         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "convert PGD LFI to FA for AROME LELAM_OC0500                                                            "  ; fi
+
+  # - Make BDAP climatologies for AROME (domain OCCITANIE-500m):
+  if [ "$CODE_JOB" = 'L3_PGDI_LALON_OC0500' ]                                         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "make PGD file for AROME LALON_OC0500                                                                    "  ; fi
+  if [ "$CODE_JOB" = 'L3_C923_LALON_OC0500' ]                                         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf E923; make clim LALON_OC0500                                                                       "  ; fi
+
+  #---------------------------------------------------------------------------------------------------------------------
+  # ===== LAM model addenda    =========================================================================================
+  #---------------------------------------------------------------------------------------------------------------------
+
+  # - NH and HYD AROME E001 with physics (domain OCCITANIE-500m):
+  if [ "$CODE_JOB" = 'L3_FCST_NHE_SL2_VFD_AROPHYSFEX_GWADV2_PCCMAD_AROMOC0500' ]      ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl (AROME OC0500); no DFI; CheapPC with NESC; GWadv; ND4SYS=2; COMAD                     "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCST_NHE_SL2_VFD_AROPHYSFEX_GWADV2_PCFMAD_AROMOC0500' ]      ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl (AROME OC0500); no DFI; FullPC with NESC; GWadv; ND4SYS=2; COMAD                      "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCST_NHQ_SL2_VFD_AROPHYSFEX_GWADV2_PCCMAD_AROMOC0500' ]      ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl2tl (AROME OC0500); no DFI; CheapPC with NESC; GWadv; ND4SYS=2; COMAD                     "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCST_NHQ_SL2_VFD_AROPHYSFEX_GWADV2_PCFMAD_AROMOC0500' ]      ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl2tl (AROME OC0500); no DFI; FullPC with NESC; GWadv; ND4SYS=2; COMAD                      "  ; fi
+
+  #---------------------------------------------------------------------------------------------------------------------
   # ===== Global model light validation ECO ============================================================================
   #---------------------------------------------------------------------------------------------------------------------
 
   # - Hydrostatic eulerian adiabatic configuration 001 (former AHEA):
-  if [ "$CODE_JOB" = 'GM_FCST_HYD_EUL_VFD_ADIAB_TL031U' ]                             ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD euler adiab TL031L15c1; no DFI; Thin-layer                                                  "  ; fi
-  if [ "$CODE_JOB" = 'GM_FCST_DHYD_EUL_VFD_ADIAB_TL031U' ]                            ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD euler adiab TL031L15c1; no DFI; Deep-layer                                                  "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_HYD_EUL_VFD_ADIAB_TL031U' ]                             ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD euler adiab TL031L15c1; no DFI                                                              "  ; fi
 
   # - Hydrostatic SL3TL semi-lagrangian adiabatic configuration 001 (former AHSA):
-  if [ "$CODE_JOB" = 'GM_FCST_HYD_SL3_VFD_ADIAB_TL031U' ]                             ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl3tl adiab TL031L15c1; no DFI; Thin-layer                                                  "  ; fi
-  if [ "$CODE_JOB" = 'GM_FCST_DHYD_SL3_VFD_ADIAB_TL031U' ]                            ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl3tl adiab TL031L15c1; no DFI; Deep-layer                                                  "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_HYD_SL3_VFD_ADIAB_TL031U' ]                             ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl3tl adiab TL031L15c1; no DFI                                                              "  ; fi
 
   # - Hydrostatic SL2TL semi-lagrangian adiabatic configuration 001 (former AHLA):
-  if [ "$CODE_JOB" = 'GM_FCST_HYD_SL2_VFD_ADIAB_EXTCLA_VESL_TL031U' ]                 ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL031L15c1; no DFI; Thin-layer; classic extrapol; VESL                          "  ; fi
-  if [ "$CODE_JOB" = 'GM_FCST_HYD_SL2_VFD_ADIAB_SETTLS_VESL_TL031U' ]                 ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL031L15c1; no DFI; Thin-layer; SETTLS; VESL                                    "  ; fi
-  if [ "$CODE_JOB" = 'GM_FCST_HYD_SL2_VFD_ADIAB_EXTCLA_XIDT_TL031U' ]                 ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL031L15c1; no DFI; Thin-layer; classic extrapol; XIDT                          "  ; fi
-  if [ "$CODE_JOB" = 'GM_FCST_HYD_SL2_VFD_ADIAB_SETTLS_XIDT_TL031U' ]                 ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL031L15c1; no DFI; Thin-layer; SETTLS; XIDT                                    "  ; fi
-  if [ "$CODE_JOB" = 'GM_FCST_DHYD_SL2_VFD_ADIAB_SETTLS_XIDT_TL031U' ]                ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL031L15c1; no DFI; Deep-layer; SETTLS; XIDT                                    "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_HYD_SL2_VFD_ADIAB_EXTCLA_VESL_TL031U' ]                 ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL031L15c1; no DFI; classic extrapol; VESL                                      "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_HYD_SL2_VFD_ADIAB_SETTLS_VESL_TL031U' ]                 ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL031L15c1; no DFI; SETTLS; VESL                                                "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_HYD_SL2_VFD_ADIAB_EXTCLA_XIDT_TL031U' ]                 ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL031L15c1; no DFI; classic extrapol; XIDT                                      "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_HYD_SL2_VFD_ADIAB_SETTLS_XIDT_TL031U' ]                 ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL031L15c1; no DFI; SETTLS; XIDT                                                "  ; fi
 
   # - Hydrostatic eulerian adiabatic configuration 001 (stretched-tilted) (former AHEH):
-  if [ "$CODE_JOB" = 'GM_FCTI_HYD_EUL_VFD_ADIAB_TL030S' ]                             ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD euler adiab TL030L15c2.4; DFI; Thin-layer                                                   "  ; fi
-  if [ "$CODE_JOB" = 'GM_FCTI_DHYD_EUL_VFD_ADIAB_TL030S' ]                            ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD euler adiab TL030L15c2.4; DFI; Deep-layer                                                   "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_HYD_EUL_VFD_ADIAB_TL030S' ]                             ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD euler adiab TL030L15c2.4; no DFI                                                            "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_HYD_EUL_VFD_ADIAB_TL030S' ]                             ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD euler adiab TL030L15c2.4; DFI                                                               "  ; fi
 
   # - Hydrostatic SL3TL semi-Lagrangian adiabatic configuration 001 (stretched-tilted) (former AHSH):
-  if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL3_VFD_ADIAB_TL030S' ]                             ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl3tl adiab TL030L15c2.4; DFI; Thin-layer                                                   "  ; fi
-  if [ "$CODE_JOB" = 'GM_FCTI_DHYD_SL3_VFD_ADIAB_TL030S' ]                            ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl3tl adiab TL030L15c2.4; DFI; Deep-layer                                                   "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_HYD_SL3_VFD_ADIAB_TL030S' ]                             ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl3tl adiab TL030L15c2.4; no DFI                                                            "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL3_VFD_ADIAB_TL030S' ]                             ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl3tl adiab TL030L15c2.4; DFI                                                               "  ; fi
 
   # - Hydrostatic SL2TL semi-Lagrangian adiabatic configuration 001 (stretched-tilted) 'former AHLH):
-  if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_VFD_ADIAB_EXTCLA_VESL_TL030S' ]                 ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL030L15c2.4; DFI; Thin-layer; classic extrapol; VESL; VFD                      "  ; fi
-  if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_VFD_ADIAB_SETTLS_VESL_TL030S' ]                 ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL030L15c2.4; DFI; Thin-layer; SETTLS; VESL; VFD                                "  ; fi
-  if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_VFD_ADIAB_EXTCLA_XIDT_TL030S' ]                 ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL030L15c2.4; DFI; Thin-layer; classic extrapol; XIDT; VFD                      "  ; fi
-  if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_VFD_ADIAB_SETTLS_XIDT_TL030S' ]                 ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL030L15c2.4; DFI; Thin-layer; SETTLS; XIDT; VFD                                "  ; fi
-  if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_VFD_ADIAB_SETTLS_XIDT_RW2TLFF_TL030S' ]         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL030L15c2.4; DFI; Thin-layer; SETTLS; XIDT; VFD; RW2TLFF=1                     "  ; fi
-  if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_VFD_ADIAB_LELTRA_XIDT_TL030S' ]                 ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL030L15c2.4; DFI; Thin-layer; LELTRA; XIDT; VFD                                "  ; fi
-  if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_VFE_ADIAB_SETTLS_NDEC_TL030S' ]                 ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL030L15c2.4; DFI; Thin-layer; SETTLS; VFE                                      "  ; fi
-  if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_RVFE_ADIAB_SETTLS_NDEC_TL030S' ]                ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL030L15c2.4; DFI; Thin-layer; SETTLS; RVFE                                     "  ; fi
-  if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_VFD_ADIAB_SETTLS_XIDT_NDPSFI_TL030S' ]          ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL030L15c2.4; DFI; Thin-layer; SETTLS; XIDT; VFD; NDPSFI=1                      "  ; fi
-  if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_VFD_ADIAB_SETTLS_XIDT_SPRTSPQ_TL030S' ]         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL030L15c2.4; DFI; Thin-layer; SETTLS; XIDT; VFD; SPRTSPQ                       "  ; fi
-  if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_VFD_ADIAB_SETTLS_XIDT_SPRTGPQ_TL030S' ]         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL030L15c2.4; DFI; Thin-layer; SETTLS; XIDT; VFD; SPRTGPQ                       "  ; fi
-  if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_VFD_ADIAB_SETTLS_XIDT_MSLHD_TL030S' ]           ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL030L15c2.4; DFI; Thin-layer; SETTLS; XIDT; VFD; MSLHD                         "  ; fi
-  if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_VFD_ADIAB_SETTLS_XIDT_SSLHD_TL030S' ]           ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL030L15c2.4; DFI; Thin-layer; SETTLS; XIDT; VFD; SSLHD                         "  ; fi
-  if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_VFD_ADIAB_SETTLS_XIDT_OSLHD_TL030S' ]           ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL030L15c2.4; DFI; Thin-layer; SETTLS; XIDT; VFD; old SLHD                      "  ; fi
-  if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_VFD_ADIAB_SETTLS_XIDT_SLHD_TL030S' ]            ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL030L15c2.4; DFI; Thin-layer; SETTLS; XIDT; VFD; SLHD                          "  ; fi
-  if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_VFD_ADIAB_PCF_NDEC_TL030S' ]                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL030L15c2.4; DFI; Thin-layer; FullPc; VFD                                      "  ; fi
-  if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_VFE_ADIAB_SETTLS_NDEC_RW2TLFF_RFRIC_TL030S' ]   ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL030L15c2.4; DFI; Thin-layer; SETTLS; VFE; RW2TLFF=1; RFRIC                    "  ; fi
-  if [ "$CODE_JOB" = 'GM_FCTI_DHYD_SL2_VFE_ADIAB_SETTLS_NDEC_TL030S' ]                ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL030L15c2.4; DFI; Deep-layer; SETTLS; VFE                                      "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_HYD_SL2_VFD_ADIAB_EXTCLA_VESL_TL030S' ]                 ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL030L15c2.4; no DFI; classic extrapol; VESL; VFD                               "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_VFD_ADIAB_EXTCLA_VESL_TL030S' ]                 ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL030L15c2.4; DFI; classic extrapol; VESL; VFD                                  "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_HYD_SL2_VFD_ADIAB_SETTLS_VESL_TL030S' ]                 ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL030L15c2.4; no DFI; SETTLS; VESL; VFD                                         "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_VFD_ADIAB_SETTLS_VESL_TL030S' ]                 ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL030L15c2.4; DFI; SETTLS; VESL; VFD                                            "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_HYD_SL2_VFD_ADIAB_EXTCLA_XIDT_TL030S' ]                 ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL030L15c2.4; no DFI; classic extrapol; XIDT; VFD                               "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_VFD_ADIAB_EXTCLA_XIDT_TL030S' ]                 ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL030L15c2.4; DFI; classic extrapol; XIDT; VFD                                  "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_HYD_SL2_VFD_ADIAB_SETTLS_XIDT_TL030S' ]                 ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL030L15c2.4; no DFI; SETTLS; XIDT; VFD                                         "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_VFD_ADIAB_SETTLS_XIDT_TL030S' ]                 ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL030L15c2.4; DFI; SETTLS; XIDT; VFD                                            "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_HYD_SL2_VFD_ADIAB_SETTLS_XIDT_RW2TLFF_TL030S' ]         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL030L15c2.4; no DFI; SETTLS; XIDT; VFD; RW2TLFF=1                              "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_VFD_ADIAB_SETTLS_XIDT_RW2TLFF_TL030S' ]         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL030L15c2.4; DFI; SETTLS; XIDT; VFD; RW2TLFF=1                                 "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_HYD_SL2_VFE_ADIAB_SETTLS_NDEC_TL030S' ]                 ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL030L15c2.4; no DFI; SETTLS; VFE                                               "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_VFE_ADIAB_SETTLS_NDEC_TL030S' ]                 ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL030L15c2.4; DFI; SETTLS; VFE                                                  "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_HYD_SL2_RVFE_ADIAB_SETTLS_NDEC_TL030S' ]                ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL030L15c2.4; no DFI; SETTLS; RVFE                                              "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_RVFE_ADIAB_SETTLS_NDEC_TL030S' ]                ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL030L15c2.4; DFI; SETTLS; RVFE                                                 "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_HYD_SL2_VFD_ADIAB_SETTLS_XIDT_NDPSFI_TL030S' ]          ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL030L15c2.4; no DFI; SETTLS; XIDT; VFD; NDPSFI=1                               "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_VFD_ADIAB_SETTLS_XIDT_NDPSFI_TL030S' ]          ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL030L15c2.4; DFI; SETTLS; XIDT; VFD; NDPSFI=1                                  "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_HYD_SL2_VFD_ADIAB_SETTLS_XIDT_SPRTSPQ_TL030S' ]         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL030L15c2.4; no DFI; SETTLS; XIDT; VFD; SPRTSPQ                                "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_VFD_ADIAB_SETTLS_XIDT_SPRTSPQ_TL030S' ]         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL030L15c2.4; DFI; SETTLS; XIDT; VFD; SPRTSPQ                                   "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_HYD_SL2_VFD_ADIAB_SETTLS_XIDT_SPRTGPQ_TL030S' ]         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL030L15c2.4; no DFI; SETTLS; XIDT; VFD; SPRTGPQ                                "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_VFD_ADIAB_SETTLS_XIDT_SPRTGPQ_TL030S' ]         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL030L15c2.4; DFI; SETTLS; XIDT; VFD; SPRTGPQ                                   "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_HYD_SL2_VFD_ADIAB_SETTLS_XIDT_MSLHD_TL030S' ]           ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL030L15c2.4; no DFI; SETTLS; XIDT; VFD; MSLHD                                  "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_VFD_ADIAB_SETTLS_XIDT_MSLHD_TL030S' ]           ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL030L15c2.4; DFI; SETTLS; XIDT; VFD; MSLHD                                     "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_HYD_SL2_VFD_ADIAB_SETTLS_XIDT_SSLHD_TL030S' ]           ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL030L15c2.4; no DFI; SETTLS; XIDT; VFD; SSLHD                                  "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_VFD_ADIAB_SETTLS_XIDT_SSLHD_TL030S' ]           ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL030L15c2.4; DFI; SETTLS; XIDT; VFD; SSLHD                                     "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_HYD_SL2_VFD_ADIAB_SETTLS_XIDT_OSLHD_TL030S' ]           ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL030L15c2.4; no DFI; SETTLS; XIDT; VFD; old SLHD                               "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_VFD_ADIAB_SETTLS_XIDT_OSLHD_TL030S' ]           ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL030L15c2.4; DFI; SETTLS; XIDT; VFD; old SLHD                                  "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_HYD_SL2_VFD_ADIAB_SETTLS_XIDT_SLHD_TL030S' ]            ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL030L15c2.4; no DFI; SETTLS; XIDT; VFD; SLHD                                   "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_VFD_ADIAB_SETTLS_XIDT_SLHD_TL030S' ]            ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL030L15c2.4; DFI; SETTLS; XIDT; VFD; SLHD                                      "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_HYD_SL2_VFD_ADIAB_PCF_NDEC_TL030S' ]                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL030L15c2.4; no DFI; FullPc; VFD                                               "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_VFD_ADIAB_PCF_NDEC_TL030S' ]                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL030L15c2.4; DFI; FullPc; VFD                                                  "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_HYD_SL2_VFE_ADIAB_SETTLS_NDEC_RW2TLFF_RFRIC_TL030S' ]   ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL030L15c2.4; no DFI; SETTLS; VFE; RW2TLFF=1; RFRIC                             "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_VFE_ADIAB_SETTLS_NDEC_RW2TLFF_RFRIC_TL030S' ]   ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL030L15c2.4; DFI; SETTLS; VFE; RW2TLFF=1; RFRIC                                "  ; fi
 
   # - Hydrostatic eulerian diabatic configuration 001 (stretched-tilted) (former MHEH)
-  if [ "$CODE_JOB" = 'GM_FCTI_HYD_EUL_VFD_ARPPHYISBA_TL030S' ]                        ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD euler diab TL030L15c2.4; DFI; Thin-layer                                                    "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_HYD_EUL_VFD_ARPPHYISBA_TL030S' ]                        ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD euler diab TL030L15c2.4; DFI                                                                "  ; fi
 
   # - Hydrostatic SL3TL semi-Lagrangian diabatic configuration 001 (stretched-tilted) (former MHSH):
-  if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL3_VFD_ARPPHYISBA_TL030S' ]                        ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl3tl diab TL030L15c2.4; DFI; Thin-layer                                                    "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL3_VFD_ARPPHYISBA_TL030S' ]                        ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl3tl diab TL030L15c2.4; DFI                                                                "  ; fi
 
   # - Hydrostatic SL2TL semi-Lagrangian diabatic configuration 001 (stretched-tilted) (former MHLH):
-  if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_VFE_ARPPHYISBA_SETTLS_NDEC_TL030S' ]            ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl diab TL030L15c2.4; DFI; Thin-layer; SETTLS; VFE                                       "  ; fi
-  if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_VFD_ARPPHYISBA_SETTLS_XIDT_NDPSFI_TL030S' ]     ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl diab TL030L15c2.4; DFI; Thin-layer; SETTLS; XIDT; VFD; NDPSFI=1                       "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_VFE_ARPPHYISBA_SETTLS_NDEC_TL030S' ]            ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl diab TL030L15c2.4; DFI; SETTLS; VFE                                                   "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_VFD_ARPPHYISBA_SETTLS_XIDT_NDPSFI_TL030S' ]     ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl diab TL030L15c2.4; DFI; SETTLS; XIDT; VFD; NDPSFI=1                                   "  ; fi
 
-  # - Non-hydrostatic eulerian adiabatic configuration 001 (stretched-tilted) (former ANEY):
-  if [ "$CODE_JOB" = 'GM_FCTI_NHE_EUL_VFD_ADIAB_SI_TL030S' ]                          ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE euler adiab TL030L15c2.4; DFI; Thin-layer; SI; VFD                                          "  ; fi
-  if [ "$CODE_JOB" = 'GM_FCTI_NHE_EUL_VFD_ADIAB_PCF_TL030S' ]                         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE euler adiab TL030L15c2.4; DFI; Thin-layer; FullPc; VFD                                      "  ; fi
-  if [ "$CODE_JOB" = 'GM_FCTI_DNHE_EUL_VFD_ADIAB_PCF_TL030S' ]                        ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE euler adiab TL030L15c2.4; DFI; Deep-layer; FullPc; VFD                                      "  ; fi
+  # - NHEE Non-hydrostatic eulerian adiabatic configuration 001 (stretched-tilted) (former ANEY):
+  if [ "$CODE_JOB" = 'GM_FCST_NHE_EUL_VFD_ADIAB_SI_TL030S' ]                          ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE euler adiab TL030L15c2.4; no DFI; SI; VFD                                                   "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_NHE_EUL_VFD_ADIAB_SI_TL030S' ]                          ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE euler adiab TL030L15c2.4; DFI; SI; VFD                                                      "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_NHE_EUL_VFD_ADIAB_PCF_TL030S' ]                         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE euler adiab TL030L15c2.4; no DFI; FullPc; VFD                                               "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_NHE_EUL_VFD_ADIAB_PCF_TL030S' ]                         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE euler adiab TL030L15c2.4; DFI; FullPc; VFD                                                  "  ; fi
 
-  # - Non-hydrostatic SL3TL semi-Lagrangian adiabatic configuration 001 (stretched-tilted) (former ANSY):
-  if [ "$CODE_JOB" = 'GM_FCTI_NHE_SL3_VFD_ADIAB_RDBBC1_TL030S' ]                      ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl3tl adiab TL030L15c2.4; DFI; Thin-layer; SI; RDbbc; VFD                                   "  ; fi
-  if [ "$CODE_JOB" = 'GM_FCTI_DNHE_SL3_VFD_ADIAB_RDBBC1_TL030S' ]                     ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl3tl adiab TL030L15c2.4; DFI; Deep-layer; SI; RDbbc; VFD                                   "  ; fi
+  # - NHQE Non-hydrostatic eulerian adiabatic configuration 001 (stretched-tilted) (former ANEY):
+  if [ "$CODE_JOB" = 'GM_FCST_NHQ_EUL_VFD_ADIAB_SI_TL030S' ]                          ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ euler adiab TL030L15c2.4; no DFI; SI; VFD                                                   "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_NHQ_EUL_VFD_ADIAB_SI_TL030S' ]                          ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ euler adiab TL030L15c2.4; DFI; SI; VFD                                                      "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_NHQ_EUL_VFD_ADIAB_PCF_TL030S' ]                         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ euler adiab TL030L15c2.4; no DFI; FullPc; VFD                                               "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_NHQ_EUL_VFD_ADIAB_PCF_TL030S' ]                         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ euler adiab TL030L15c2.4; DFI; FullPc; VFD                                                  "  ; fi
 
-  # - Non-hydrostatic SL2TL semi-Lagrangian adiabatic configuration 001 (stretched-tilted) (former ANLY):
-  if [ "$CODE_JOB" = 'GM_FCTI_NHE_SL2_VFD_ADIAB_RDBBC1_SI_TL030S' ]                   ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl adiab TL030L15c2.4; DFI; Thin-layer; SI; RDbbc; ND4SYS=1; VFD                         "  ; fi
-  if [ "$CODE_JOB" = 'GM_FCTI_NHE_SL2_VFD_ADIAB_RDBBC1_PCF_TL030S' ]                  ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl adiab TL030L15c2.4; DFI; Thin-layer; FullPc; RDbbc; ND4SYS=1; VFD                     "  ; fi
-  if [ "$CODE_JOB" = 'GM_FCTI_NHE_SL2_VFD_ADIAB_RDBBC1_PCC_TL030S' ]                  ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl adiab TL030L15c2.4; DFI; Thin-layer; CheapPc; RDbbc; ND4SYS=1; VFD                    "  ; fi
-  if [ "$CODE_JOB" = 'GM_FCTI_NHE_SL2_VFD_ADIAB_RDBBC2_PCC_TL030S' ]                  ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl adiab TL030L15c2.4; DFI; Thin-layer; CheapPc; RDbbc; ND4SYS=2; VFD                    "  ; fi
-  if [ "$CODE_JOB" = 'GM_FCTI_DNHE_SL2_VFD_ADIAB_RDBBC1_PCF_TL030S' ]                 ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl adiab TL030L15c2.4; DFI; Deep-layer; FullPc; RDbbc; ND4SYS=1; VFD                     "  ; fi
-  if [ "$CODE_JOB" = 'GM_FCTI_NHE_SL2_VFD_ADIAB_GWADV1_SI_TL030S' ]                   ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl adiab TL030L15c2.4; DFI; Thin-layer; SI; GWadv; ND4SYS=1; VFD                         "  ; fi
-  if [ "$CODE_JOB" = 'GM_FCTI_NHE_SL2_VFD_ADIAB_GWADV1_PCF_TL030S' ]                  ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl adiab TL030L15c2.4; DFI; Thin-layer; FullPc; GWadv; ND4SYS=1; VFD                     "  ; fi
-  if [ "$CODE_JOB" = 'GM_FCTI_NHE_SL2_VFD_ADIAB_GWADV1_PCC_TL030S' ]                  ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl adiab TL030L15c2.4; DFI; Thin-layer; CheapPc; GWadv; ND4SYS=1; VFD                    "  ; fi
-  if [ "$CODE_JOB" = 'GM_FCTI_NHE_SL2_VFD_ADIAB_GWADV2_PCC_TL030S' ]                  ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl adiab TL030L15c2.4; DFI; Thin-layer; CheapPc; GWadv; ND4SYS=2; VFD                    "  ; fi
-  if [ "$CODE_JOB" = 'GM_FCTI_DNHE_SL2_VFD_ADIAB_GWADV2_PCC_TL030S' ]                 ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl adiab TL030L15c2.4; DFI; Deep-layer; CheapPc; GWadv; ND4SYS=2; VFD                    "  ; fi
-  if [ "$CODE_JOB" = 'GM_FCTI_NHE_SL2_VFE_ADIAB_GWADV1_PCF_TL030S' ]                  ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl adiab TL030L15c2.4; DFI; Thin-layer; FullPc; GWadv; ND4SYS=1; VFE                     "  ; fi
-  if [ "$CODE_JOB" = 'GM_FCTI_NHE_SL2_VFE_ADIAB_GWADV1_PCC_TL030S' ]                  ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl adiab TL030L15c2.4; DFI; Thin-layer; CheapPc; GWadv; ND4SYS=1; VFE                    "  ; fi
-  if [ "$CODE_JOB" = 'GM_FCTI_NHE_SL2_VFE_ADIAB_GWADV2_PCC_TL030S' ]                  ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl adiab TL030L15c2.4; DFI; Thin-layer; CheapPc; GWadv; ND4SYS=2; VFE                    "  ; fi
+  # - NHEE Non-hydrostatic SL3TL semi-Lagrangian adiabatic configuration 001 (stretched-tilted) (former ANSY):
+  if [ "$CODE_JOB" = 'GM_FCST_NHE_SL3_VFD_ADIAB_RDBBC2_TL030S' ]                      ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl3tl adiab TL030L15c2.4; no DFI; SI; RDbbc; VFD                                            "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_NHE_SL3_VFD_ADIAB_RDBBC2_TL030S' ]                      ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl3tl adiab TL030L15c2.4; DFI; SI; RDbbc; VFD                                               "  ; fi
 
-  # - Non-hydrostatic eulerian diabatic configuration 001 (stretched-tilted) (former MNEY):
-  if [ "$CODE_JOB" = 'GM_FCTI_NHE_EUL_VFD_ARPPHYISBA_SI_TL030S' ]                     ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE euler diab TL030L15c2.4; DFI; Thin-layer; SI; VFD                                           "  ; fi
-  if [ "$CODE_JOB" = 'GM_FCTI_NHE_EUL_VFD_ARPPHYISBA_PCF_TL030S' ]                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE euler diab TL030L15c2.4; DFI; Thin-layer; FullPc; VFD                                       "  ; fi
+  # - NHQE Non-hydrostatic SL3TL semi-Lagrangian adiabatic configuration 001 (stretched-tilted) (former ANSY):
+  if [ "$CODE_JOB" = 'GM_FCST_NHQ_SL3_VFD_ADIAB_RDBBC2_TL030S' ]                      ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl3tl adiab TL030L15c2.4; no DFI; SI; RDbbc; VFD                                            "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_NHQ_SL3_VFD_ADIAB_RDBBC2_TL030S' ]                      ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl3tl adiab TL030L15c2.4; DFI; SI; RDbbc; VFD                                               "  ; fi
 
-  # - Non-hydrostatic SL3TL semi-Lagrangian diabatic configuration 001 (stretched-tilted) (former MNSY):
-  if [ "$CODE_JOB" = 'GM_FCTI_NHE_SL3_VFD_ARPPHYISBA_RDBBC1_TL030S' ]                 ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl3tl diab TL030L15c2.4; DFI; Thin-layer; SI; RDbbc; VFD                                    "  ; fi
+  # - NHEE Non-hydrostatic SL2TL semi-Lagrangian adiabatic configuration 001 (stretched-tilted) (former ANLY):
+  if [ "$CODE_JOB" = 'GM_FCST_NHE_SL2_VFD_ADIAB_RDBBC2_SI_TL030S' ]                   ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl adiab TL030L15c2.4; no DFI; SI; RDbbc; ND4SYS=2; VFD                                  "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_NHE_SL2_VFD_ADIAB_RDBBC2_SI_TL030S' ]                   ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl adiab TL030L15c2.4; DFI; SI; RDbbc; ND4SYS=2; VFD                                     "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_NHE_SL2_VFD_ADIAB_RDBBC2_PCF_TL030S' ]                  ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl adiab TL030L15c2.4; no DFI; FullPc; RDbbc; ND4SYS=2; VFD                              "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_NHE_SL2_VFD_ADIAB_RDBBC2_PCF_TL030S' ]                  ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl adiab TL030L15c2.4; DFI; FullPc; RDbbc; ND4SYS=2; VFD                                 "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_NHE_SL2_VFD_ADIAB_RDBBC2_PCC_TL030S' ]                  ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl adiab TL030L15c2.4; no DFI; CheapPc; RDbbc; ND4SYS=2; VFD                             "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_NHE_SL2_VFD_ADIAB_RDBBC2_PCC_TL030S' ]                  ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl adiab TL030L15c2.4; DFI; CheapPc; RDbbc; ND4SYS=2; VFD                                "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_NHE_SL2_VFD_ADIAB_GWADV2_SI_TL030S' ]                   ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl adiab TL030L15c2.4; no DFI; SI; GWadv; ND4SYS=2; VFD                                  "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_NHE_SL2_VFD_ADIAB_GWADV2_SI_TL030S' ]                   ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl adiab TL030L15c2.4; DFI; SI; GWadv; ND4SYS=2; VFD                                     "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_NHE_SL2_VFD_ADIAB_GWADV2_PCF_TL030S' ]                  ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl adiab TL030L15c2.4; no DFI; FullPc; GWadv; ND4SYS=2; VFD                              "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_NHE_SL2_VFD_ADIAB_GWADV2_PCF_TL030S' ]                  ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl adiab TL030L15c2.4; DFI; FullPc; GWadv; ND4SYS=2; VFD                                 "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_NHE_SL2_VFD_ADIAB_GWADV2_PCC_TL030S' ]                  ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl adiab TL030L15c2.4; no DFI; CheapPc; GWadv; ND4SYS=2; VFD                             "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_NHE_SL2_VFD_ADIAB_GWADV2_PCC_TL030S' ]                  ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl adiab TL030L15c2.4; DFI; CheapPc; GWadv; ND4SYS=2; VFD                                "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_NHE_SL2_VFE_ADIAB_GWADV2_PCF_TL030S' ]                  ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl adiab TL030L15c2.4; no DFI; FullPc; GWadv; ND4SYS=2; VFE                              "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_NHE_SL2_VFE_ADIAB_GWADV2_PCF_TL030S' ]                  ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl adiab TL030L15c2.4; DFI; FullPc; GWadv; ND4SYS=2; VFE                                 "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_NHE_SL2_VFE_ADIAB_GWADV2_PCC_TL030S' ]                  ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl adiab TL030L15c2.4; no DFI; CheapPc; GWadv; ND4SYS=2; VFE                             "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_NHE_SL2_VFE_ADIAB_GWADV2_PCC_TL030S' ]                  ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl adiab TL030L15c2.4; DFI; CheapPc; GWadv; ND4SYS=2; VFE                                "  ; fi
 
-  # - Non-hydrostatic SL2TL semi-Lagrangian diabatic configuration 001 (stretched-tilted) (former MNLY):
-  if [ "$CODE_JOB" = 'GM_FCTI_NHE_SL2_VFD_ARPPHYISBA_GWADV1_PCF_TL030S' ]             ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl diab TL030L15c2.4; DFI; Thin-layer; FullPc; GWadv; ND4SYS=1; VFD                      "  ; fi
-  if [ "$CODE_JOB" = 'GM_FCTI_NHE_SL2_VFD_ARPPHYISBA_GWADV2_PCC_TL030S' ]             ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl diab TL030L15c2.4; DFI; Thin-layer; CheapPc; GWadv; ND4SYS=2; VFD                     "  ; fi
+  # - NHQE Non-hydrostatic SL2TL semi-Lagrangian adiabatic configuration 001 (stretched-tilted) (former ANLY):
+  if [ "$CODE_JOB" = 'GM_FCST_NHQ_SL2_VFD_ADIAB_RDBBC2_SI_TL030S' ]                   ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl2tl adiab TL030L15c2.4; no DFI; SI; RDbbc; ND4SYS=2; VFD                                  "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_NHQ_SL2_VFD_ADIAB_RDBBC2_SI_TL030S' ]                   ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl2tl adiab TL030L15c2.4; DFI; SI; RDbbc; ND4SYS=2; VFD                                     "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_NHQ_SL2_VFD_ADIAB_RDBBC2_PCF_TL030S' ]                  ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl2tl adiab TL030L15c2.4; no DFI; FullPc; RDbbc; ND4SYS=2; VFD                              "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_NHQ_SL2_VFD_ADIAB_RDBBC2_PCF_TL030S' ]                  ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl2tl adiab TL030L15c2.4; DFI; FullPc; RDbbc; ND4SYS=2; VFD                                 "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_NHQ_SL2_VFD_ADIAB_RDBBC2_PCC_TL030S' ]                  ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl2tl adiab TL030L15c2.4; no DFI; CheapPc; RDbbc; ND4SYS=2; VFD                             "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_NHQ_SL2_VFD_ADIAB_RDBBC2_PCC_TL030S' ]                  ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl2tl adiab TL030L15c2.4; DFI; CheapPc; RDbbc; ND4SYS=2; VFD                                "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_NHQ_SL2_VFD_ADIAB_GWADV2_SI_TL030S' ]                   ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl2tl adiab TL030L15c2.4; no DFI; SI; GWadv; ND4SYS=2; VFD                                  "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_NHQ_SL2_VFD_ADIAB_GWADV2_SI_TL030S' ]                   ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl2tl adiab TL030L15c2.4; DFI; SI; GWadv; ND4SYS=2; VFD                                     "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_NHQ_SL2_VFD_ADIAB_GWADV2_PCF_TL030S' ]                  ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl2tl adiab TL030L15c2.4; no DFI; FullPc; GWadv; ND4SYS=2; VFD                              "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_NHQ_SL2_VFD_ADIAB_GWADV2_PCF_TL030S' ]                  ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl2tl adiab TL030L15c2.4; DFI; FullPc; GWadv; ND4SYS=2; VFD                                 "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_NHQ_SL2_VFD_ADIAB_GWADV2_PCC_TL030S' ]                  ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl2tl adiab TL030L15c2.4; no DFI; CheapPc; GWadv; ND4SYS=2; VFD                             "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_NHQ_SL2_VFD_ADIAB_GWADV2_PCC_TL030S' ]                  ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl2tl adiab TL030L15c2.4; DFI; CheapPc; GWadv; ND4SYS=2; VFD                                "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_NHQ_SL2_VFE_ADIAB_GWADV2_PCF_TL030S' ]                  ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl2tl adiab TL030L15c2.4; no DFI; FullPc; GWadv; ND4SYS=2; VFE                              "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_NHQ_SL2_VFE_ADIAB_GWADV2_PCF_TL030S' ]                  ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl2tl adiab TL030L15c2.4; DFI; FullPc; GWadv; ND4SYS=2; VFE                                 "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_NHQ_SL2_VFE_ADIAB_GWADV2_PCC_TL030S' ]                  ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl2tl adiab TL030L15c2.4; no DFI; CheapPc; GWadv; ND4SYS=2; VFE                             "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_NHQ_SL2_VFE_ADIAB_GWADV2_PCC_TL030S' ]                  ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl2tl adiab TL030L15c2.4; DFI; CheapPc; GWadv; ND4SYS=2; VFE                                "  ; fi
+
+  # - NHEE Non-hydrostatic eulerian diabatic configuration 001 (stretched-tilted) (former MNEY):
+  if [ "$CODE_JOB" = 'GM_FCTI_NHE_EUL_VFD_ARPPHYISBA_SI_TL030S' ]                     ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE euler diab TL030L15c2.4; DFI; SI; VFD                                                       "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_NHE_EUL_VFD_ARPPHYISBA_PCF_TL030S' ]                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE euler diab TL030L15c2.4; DFI; FullPc; VFD                                                   "  ; fi
+
+  # - NHQE Non-hydrostatic eulerian diabatic configuration 001 (stretched-tilted) (former MNEY):
+  if [ "$CODE_JOB" = 'GM_FCTI_NHQ_EUL_VFD_ARPPHYISBA_SI_TL030S' ]                     ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ euler diab TL030L15c2.4; DFI; SI; VFD                                                       "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_NHQ_EUL_VFD_ARPPHYISBA_PCF_TL030S' ]                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ euler diab TL030L15c2.4; DFI; FullPc; VFD                                                   "  ; fi
+
+  # - NHEE Non-hydrostatic SL3TL semi-Lagrangian diabatic configuration 001 (stretched-tilted) (former MNSY):
+  if [ "$CODE_JOB" = 'GM_FCTI_NHE_SL3_VFD_ARPPHYISBA_RDBBC2_TL030S' ]                 ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl3tl diab TL030L15c2.4; DFI; SI; RDbbc; VFD                                                "  ; fi
+
+  # - NHQE Non-hydrostatic SL3TL semi-Lagrangian diabatic configuration 001 (stretched-tilted) (former MNSY):
+  if [ "$CODE_JOB" = 'GM_FCTI_NHQ_SL3_VFD_ARPPHYISBA_RDBBC2_TL030S' ]                 ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl3tl diab TL030L15c2.4; DFI; SI; RDbbc; VFD                                                "  ; fi
+
+  # - NHEE Non-hydrostatic SL2TL semi-Lagrangian diabatic configuration 001 (stretched-tilted) (former MNLY):
+  if [ "$CODE_JOB" = 'GM_FCTI_NHE_SL2_VFD_ARPPHYISBA_GWADV2_PCF_TL030S' ]             ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl diab TL030L15c2.4; DFI; FullPc; GWadv; ND4SYS=2; VFD                                  "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_NHE_SL2_VFD_ARPPHYISBA_GWADV2_PCC_TL030S' ]             ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl diab TL030L15c2.4; DFI; CheapPc; GWadv; ND4SYS=2; VFD                                 "  ; fi
+
+  # - NHQE Non-hydrostatic SL2TL semi-Lagrangian diabatic configuration 001 (stretched-tilted) (former MNLY):
+  if [ "$CODE_JOB" = 'GM_FCTI_NHQ_SL2_VFD_ARPPHYISBA_GWADV2_PCF_TL030S' ]             ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl2tl diab TL030L15c2.4; DFI; FullPc; GWadv; ND4SYS=2; VFD                                  "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_NHQ_SL2_VFD_ARPPHYISBA_GWADV2_PCC_TL030S' ]             ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl2tl diab TL030L15c2.4; DFI; CheapPc; GWadv; ND4SYS=2; VFD                                 "  ; fi
 
   # - Hydrostatic eulerian adiabatic configuration 501 (former 5HEY)
-  if [ "$CODE_JOB" = 'GM_C501_HYD_EUL_VFD_ADIAB' ]                                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 501HYD euler adiab TL031L15c1 and TL030L15c2.4; no DFI; VFD; no SLHD                               "  ; fi
+  if [ "$CODE_JOB" = 'GM_C501_HYD_EUL_VFD_ADIAB_TL031U' ]                             ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 501HYD euler adiab TL031L15c1; no DFI; VFD; no SLHD                                                "  ; fi
+  if [ "$CODE_JOB" = 'GM_C501_HYD_EUL_VFD_ADIAB_TL030S' ]                             ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 501HYD euler adiab TL030L15c2.4; no DFI; VFD; no SLHD                                              "  ; fi
 
   # - Hydrostatic SL2TL semi-lagrangian adiabatic configuration 501 (former 5HLY and 5HLZ)
-  if [ "$CODE_JOB" = 'GM_C501_HYD_SL2_VFE_ADIAB' ]                                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 501HYD sl2tl adiab TL031L15c1 and TL030L15c2.4; no DFI; VFE; no SLHD                               "  ; fi
-  if [ "$CODE_JOB" = 'GM_C501_HYD_SL2_VFE_ADIAB_SLHD' ]                               ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 501HYD sl2tl adiab TL031L15c1 and TL030L15c2.4; no DFI; VFE; SLHD                                  "  ; fi
+  if [ "$CODE_JOB" = 'GM_C501_HYD_SL2_VFE_ADIAB_TL031U' ]                             ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 501HYD sl2tl adiab TL031L15c1; no DFI; VFE; no SLHD                                                "  ; fi
+  if [ "$CODE_JOB" = 'GM_C501_HYD_SL2_VFE_ADIAB_TL030S' ]                             ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 501HYD sl2tl adiab TL030L15c2.4; no DFI; VFE; no SLHD                                              "  ; fi
+  if [ "$CODE_JOB" = 'GM_C501_HYD_SL2_VFE_ADIAB_SLHD_TL031U' ]                        ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 501HYD sl2tl adiab TL031L15c1; no DFI; VFE; SLHD                                                   "  ; fi
+  if [ "$CODE_JOB" = 'GM_C501_HYD_SL2_VFE_ADIAB_SLHD_TL030S' ]                        ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 501HYD sl2tl adiab TL030L15c2.4; no DFI; VFE; SLHD                                                 "  ; fi
 
   # - Hydrostatic eulerian adiabatic configuration 401 (former 4HEY)
-  if [ "$CODE_JOB" = 'GM_C401_HYD_EUL_VFD_ADIAB' ]                                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 401HYD euler adiab TL031L15c1 and TL030L15c2.4; no DFI; VFD; no SLHD                               "  ; fi
+  if [ "$CODE_JOB" = 'GM_C401_HYD_EUL_VFD_ADIAB_TL031U' ]                             ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 401HYD euler adiab TL031L15c1; no DFI; VFD; no SLHD                                                "  ; fi
+  if [ "$CODE_JOB" = 'GM_C401_HYD_EUL_VFD_ADIAB_TL030S' ]                             ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 401HYD euler adiab TL030L15c2.4; no DFI; VFD; no SLHD                                              "  ; fi
 
   # - Hydrostatic SL2TL semi-lagrangian adiabatic configuration 401 (former 4HLY and 4HLZ)
-  if [ "$CODE_JOB" = 'GM_C401_HYD_SL2_VFE_ADIAB' ]                                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 401HYD sl2tl adiab TL031L15c1 and TL030L15c2.4; no DFI; VFE; no SLHD                               "  ; fi
-  if [ "$CODE_JOB" = 'GM_C401_HYD_SL2_VFE_ADIAB_SLHD' ]                               ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 401HYD sl2tl adiab TL031L15c1 and TL030L15c2.4; no DFI; VFE; SLHD                                  "  ; fi
+  if [ "$CODE_JOB" = 'GM_C401_HYD_SL2_VFE_ADIAB_TL031U' ]                             ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 401HYD sl2tl adiab TL031L15c1; no DFI; VFE; no SLHD                                                "  ; fi
+  if [ "$CODE_JOB" = 'GM_C401_HYD_SL2_VFE_ADIAB_TL030S' ]                             ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 401HYD sl2tl adiab TL030L15c2.4; no DFI; VFE; no SLHD                                              "  ; fi
+  if [ "$CODE_JOB" = 'GM_C401_HYD_SL2_VFE_ADIAB_SLHD_TL031U' ]                        ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 401HYD sl2tl adiab TL031L15c1; no DFI; VFE; SLHD                                                   "  ; fi
+  if [ "$CODE_JOB" = 'GM_C401_HYD_SL2_VFE_ADIAB_SLHD_TL030S' ]                        ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 401HYD sl2tl adiab TL030L15c2.4; no DFI; VFE; SLHD                                                 "  ; fi
 
   # - Hydrostatic configuration 601 with Eulerian advection scheme (former 6HEX)
   if [ "$CODE_JOB" = 'GM_C601_HYD_EUL_VFD_ADIAB' ]                                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 601HYD euler adiab; no DFI; VFD; no SLHD                                                           "  ; fi
@@ -725,23 +866,36 @@ do
   if [ "$CODE_JOB" = 'GM_FPOF_HYD_SPGAUSS_L2H' ]                                      ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD FPOS L2H; CFPFMT=GAUSS; OFF-LINE                                                            "  ; fi
   if [ "$CODE_JOB" = 'GM_FPOF_HYD_SPGAUSS_H2L' ]                                      ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD FPOS H2L; CFPFMT=GAUSS; OFF-LINE                                                            "  ; fi
 
-  # - Off-line Full-POS tests (former FPSA, FPGA, FPLA, FPLB):
+  # - Off-line Full-POS tests:
   if [ "$CODE_JOB" = 'GM_FPOF_HYD_MODEL' ]                                            ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 903HYD FPOS; CFPFMT=MODEL; OFF-LINE                                                                "  ; fi
   if [ "$CODE_JOB" = 'GM_FPOF_HYD_GPGAUSS' ]                                          ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 903HYD FPOS; CFPFMT=GAUSS; OFF-LINE                                                                "  ; fi
+  if [ "$CODE_JOB" = 'GM_FPOF_HYD_SPLELAM_COU' ]                                      ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD FPOS; E927-NFPOS2 COU; OFF-LINE                                                             "  ; fi
+  if [ "$CODE_JOB" = 'GM_FPOF_HYD_SPLELAM_ARU' ]                                      ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD FPOS; E927-NFPOS2 ARU; OFF-LINE                                                             "  ; fi
+  if [ "$CODE_JOB" = 'GM_FPOF_HYD_SPLELAM_CIE_LAM2' ]                                 ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 903HYD FPOS; LAM2=E927; LELAM=F; CFPFMT=LELAM; C+I+E; OFF-LINE                                     "  ; fi
+  if [ "$CODE_JOB" = 'GM_FPOF_HYD_SURFLELAM' ]                                        ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD FPOS; LAMARS; LELAM=F; CFPFMT=LELAM; C+I+E; OFF-LINE                                        "  ; fi
   if [ "$CODE_JOB" = 'GM_FPOF_HYD_GPLALON_ARPPHYISBA' ]                               ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD FPOS 5 domains; CFPFMT=LALON; OFF-LINE                                                      "  ; fi
   if [ "$CODE_JOB" = 'GM_FPOF_NHE_GPLALON_ARPPHYISBA' ]                               ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE FPOS 5 domains; CFPFMT=LALON; OFF-LINE                                                      "  ; fi
+  if [ "$CODE_JOB" = 'GM_FPOF_NHQ_GPLALON_ARPPHYISBA' ]                               ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ FPOS 5 domains; CFPFMT=LALON; OFF-LINE                                                      "  ; fi
 
   # - In-line Full-POS tests (former FILA and FILB):
   if [ "$CODE_JOB" = 'GM_FPIN_HYD_GPLALON_ARPPHYISBA' ]                               ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD FPOS 5 domains; CFPFMT=LALON; IN-LINE                                                       "  ; fi
   if [ "$CODE_JOB" = 'GM_FPIN_NHE_GPLALON_ARPPHYISBA' ]                               ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE FPOS 5 domains; CFPFMT=LALON; IN-LINE                                                       "  ; fi
+  if [ "$CODE_JOB" = 'GM_FPIN_NHQ_GPLALON_ARPPHYISBA' ]                               ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ FPOS 5 domains; CFPFMT=LALON; IN-LINE                                                       "  ; fi
 
   # - Hydrostatic oper-type configuration 001 (2TLSL+oper physics) (former MHLI, MHLJ, MHLK)
-  if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_VFE_ARPPHYISBA_SLT_IOSV_TL798S' ]               ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl TL798L70c2.4; DFI; Standard Legendre transforms; IO_SERVER                            "  ; fi
-  if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_VFE_ARPPHYISBA_FLT_IOSV_TL798S' ]               ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl TL798L70c2.4; DFI; Fast Legendre transforms; IO_SERVER                                "  ; fi
-  if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_VFE_ARPPHYISBA_SLT_REST_TL798S' ]               ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl TL798L70c2.4; DFI; Standard Legendre transforms; Restart                              "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_VFE_ARPPHYISBA_SLT_TL798S' ]                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl TL798L70c2.4; DFI; ARPPHYISBA; Standard Legendre transforms;                          "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_VFE_ARPPHYISBA_SLT_IOSV_TL798S' ]               ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl TL798L70c2.4; DFI; ARPPHYISBA; Standard Legendre transforms; IO_SERVER                "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_VFE_ARPPHYISBA_FLT_TL798S' ]                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl TL798L70c2.4; DFI; ARPPHYISBA; Fast Legendre transforms;                              "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_VFE_ARPPHYISBA_FLT_IOSV_TL798S' ]               ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl TL798L70c2.4; DFI; ARPPHYISBA; Fast Legendre transforms; IO_SERVER                    "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_VFE_ARPPHYISBA_SLT_REST_TL798S' ]               ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl TL798L70c2.4; DFI; ARPPHYISBA; Standard Legendre transforms; Restart                  "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_VFE_ARPPHYSFEX_SLT_TL798S' ]                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl TL798L90c2.4; DFI; ARPPHYSFEX; Standard Legendre transforms;                          "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_VFE_ARPPHYSFEX_SLT_IOSV_TL798S' ]               ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl TL798L90c2.4; DFI; ARPPHYSFEX; Standard Legendre transforms; IO_SERVER                "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_VFE_ARPPHYSFEX_SLT_TL1198S' ]                   ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl TL1198L105c2.2; DFI; ARPPHYSFEX; Standard Legendre transforms;                        "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_VFE_ARPPHYSFEX_SLT_IOSV_TL1198S' ]              ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl TL1198L105c2.2; DFI; ARPPHYSFEX; Standard Legendre transforms; IO_SERVER              "  ; fi
 
   # - Conf 923 / clim files preparation (former C923):
-  if [ "$CODE_JOB" = 'GM_C923_TL798S' ]                                               ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 923; domain=ARP METROPOLE                                                                          "  ; fi
+  if [ "$CODE_JOB" = 'GM_C923_TL798S' ]                                               ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 923; domain=ARP METROPOLE TL798c2.4; without SURFEX                                                "  ; fi
+  if [ "$CODE_JOB" = 'GM_C923_SFEX_JAN_TL798S' ]                                      ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 923; domain=ARP METROPOLE TL798c2.4; with SURFEX                                                   "  ; fi
 
   # - Configuration 901 (MARS file towards ARPEGE file) (former C901):
   if [ "$CODE_JOB" = 'GE_C901' ]                                                      ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 901                                                                                                "  ; fi
@@ -767,6 +921,20 @@ do
 
   # - Make reduced Gaussian grids via RGRID (former RGRI):
   if [ "$CODE_JOB" = 'GM_RGRI' ]                                                      ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Make reduced Gaussian grids                                                                             "  ; fi
+
+  # - Make AROME OC0500 couplers from ARPEGE files:
+  if [ "$CODE_JOB" = 'GM_FPOF_HYD_SPLELAM_OC0500' ]                                   ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD E927-NFPOS2; ARP TL1198 towards ARO OC0500 (coupling)                                       "  ; fi
+  if [ "$CODE_JOB" = 'GM_FPOF_HYD_SURFLELAM_OC0500' ]                                 ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD FPOS LAMARS; ARP TL1198 towards ARO OC0500 (couplingsurf)                                   "  ; fi
+
+  # - Make model climatologies with SURFEX for ARPEGE (TL798c2.4):
+  if [ "$CODE_JOB" = 'GM_PGDI_TL798S' ]                                               ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "make PGD file for ARPEGE TL798c2.4                                                                      "  ; fi
+  if [ "$CODE_JOB" = 'GM_C923_SFEX_TL798S' ]                                          ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 923; make clim with SURFEX for ARPEGE TL798c2.4                                                    "  ; fi
+  if [ "$CODE_JOB" = 'GM_PGDS_TL798S' ]                                               ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "make PGD-S file for ARPEGE TL798c2.4                                                                    "  ; fi
+  if [ "$CODE_JOB" = 'GM_PGDC_TL798S' ]                                               ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "convert PGD LFI to FA for ARPEGE TL798c2.4                                                              "  ; fi
+
+  # - Off-line FULLPOS; 927-like; Hydrostatic model TL1198c2.2 -> TL798c2.4: make initial files for forecasts with SURFEX
+  if [ "$CODE_JOB" = 'GM_FPOF_HYD_SPGAUSS_TL798S' ]                                   ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD FPOS TL798S ALTI; ARP TL1198 towards ARP TL798 (upper-air)                                  "  ; fi
+  if [ "$CODE_JOB" = 'GM_FPOF_HYD_SURFGAUSS_TL798S' ]                                 ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD FPOS TL798S LAMARS; ARP TL1198 towards ARP TL798 (surf)                                     "  ; fi
 
 done # End of Main loop
 

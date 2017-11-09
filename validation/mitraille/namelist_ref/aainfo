@@ -1,8 +1,8 @@
- Version MITRAILLETTE: February 2017 (v022017)
- Namelists valid for CY45.
- Operational suite basis: cy41t1_op1
+ Version MITRAILLETTE: October 2017 (v102017)
+ Namelists valid for CY45T0 = CY45 + NHQE.
+ Operational suite basis: cy42_op2
  Compliant with V8.0 of SURFEX
- Enters GIT library CY45
+ Enters GIT library CY45T1
 
  ======================================================================================
 
@@ -90,7 +90,13 @@
 
  ======================================================================================
 
- Modifications since v072016:
- - Deep rewritting and simplifications.
+ Modifications since v022017:
+ - Add configurations to make AROME climatologies with SURFEX (OC0500).
+ - Add configurations to make ARPEGE climatologies with SURFEX (TL798S).
+ - Add configurations to make ARPEGE forecasts with SURFEX (TL798S).
+ - Add configurations using NHQE dynamical core.
+ - Remove NH+SL configurations using ND4SYS=1.
+ - Remove deep-layer model configurations.
+ - Remove configurations using LELTRA.
 
  ======================================================================================
