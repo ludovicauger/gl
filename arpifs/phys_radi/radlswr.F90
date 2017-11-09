@@ -613,7 +613,8 @@ ZRPI=1.0_JPRB/RPI
 ! boundaries and cloud water content according to the parameterization
 ! specified by NDECOLAT
 CALL CLOUD_OVERLAP_DECORR_LEN(YDECLD, KIDIA, KFDIA, KLON, PGEMU, NDECOLAT, &
-     &                        ZDECORR_CF, ZDECORR_CW)
+     &                         PDECORR_LEN_EDGES_KM=ZDECORR_CF, &
+     &                         PDECORR_LEN_WATER_KM=ZDECORR_CW)
 !SPP: perturb vertical decorrelation lengths if LLZDECORR=T
 IF (LLZDECORR) THEN
   DO JL=KIDIA,KFDIA

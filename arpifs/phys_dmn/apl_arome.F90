@@ -3411,12 +3411,13 @@ IF(YSPPT_CONFIG%LSPSDT) THEN
   ENDDO
 
   CALL SPPTEN (YDMODEL%YRML_PHY_EC%YRECLDP,YGFL, &
-       & KIDIA,KFDIA,KLON,KLEV,1,PDT,         &  ! In: block indices, physics timestep
-       & PTM, PQVM, PCLFS, PAPRSFM, PAPRSM,   &  ! In: (T,Q,cloud) for supersatcheck, Pfull, Phalf
-       & ZDUMMY,ZDUMMY,ZDUMMY,ZDUMMY,         &  ! In: dummy nonphys tendencies
-       & PTENDU,PTENDV,PTENDT,PTENDR(:,:,1),  &  ! In: (u,v,t,qv) tendencies to perturb
-       & ZMULNOISE,                           &  ! In: stochphy 3D random multiplicative pattern (less one)
-       & PTENDU,PTENDV,PTENDT,PTENDR(:,:,1) )    ! Out: (u,v,t,qv) total perturbed tendencies
+       & KIDIA,KFDIA,KLON,KLEV,1,PDT,         &  ! In: block indices, physicstimestep
+       & PTSL=PTM,PQSL=PQVM, PA=PCLFS, PAP=PAPRSFM, PAPH=PAPRSM,   &  ! In: (T,Q,cloud) forsupersatcheck, Pfull, Phalf
+       & PDYN_U=ZDUMMY,PDYN_V=ZDUMMY,PDYN_T=ZDUMMY,PDYN_Q=ZDUMMY,  &  ! In: dummy nonphys tendencies
+ & PUNP_U=PTENDU,PUNP_V=PTENDV,PUNP_T=PTENDT,PUNP_Q=PTENDR(:,:,1), &  ! In: (u,v,t,qv) tendencies to perturb
+       & PMULNOISE=ZMULNOISE,                           &  ! In: stochphy 3D random multiplicative pattern (less one)
+       & PTENU=PTENDU,PTENV=PTENDV,PTENT=PTENDT,PTENQ=PTENDR(:,:,1) )    ! Out: (u,v,t,qv) total perturbed tendencies
+
 ENDIF
 
 !    ------------------------------------------------------------------
