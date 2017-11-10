@@ -813,7 +813,7 @@ USE YOMCST             , ONLY : RG       ,RSIGMA   ,RV       ,RD       ,&
                               & RALPS    ,RBETS    ,RGAMS    ,RALPD    ,RBETD    ,&
                               & RGAMD    ,RCPD     ,RATM     ,RKAPPA   ,RLMLT    ,&
                               & RDT
-USE YOMCT0             , ONLY : LCALLSFX ,LSFORCS
+USE YOMCT0             , ONLY : LCALLSFX ,LSFORCS, LELAM
 USE YOMDYNA            , ONLY : L3DTURB
 USE YOMRIP0            , ONLY : NINDAT
 USE DDH_MIX            , ONLY : ADD_FIELD_3D ,ADD_FIELD_2D ,NTOTSVAR , & 
@@ -3922,18 +3922,19 @@ IF(LMPHYS) THEN
         ENDDO
 
 ! calculation of variables for the old "ISBA" atmosphere scheme
-        CALL ARO_GROUND_DIAG_2ISBA( KBL, KGPCOMP, &
-          & KFDIA-KIDIA+1, KIDIA, KFDIA, &
-          & NDGUNG, NDGUXG, NDLUNG, NDLUXG, LSURFEX_KFROM, &
-          & PINDX(KIDIA:KFDIA), PINDY(KIDIA:KFDIA), &
-          & PLSM, PARG, PSAB, PD2, ZTSN, ZTWSNOW, &
-          & PTP2(KIDIA:KFDIA), PWS2(KIDIA:KFDIA), PWP2(KIDIA:KFDIA), &
-          & PWSI2(KIDIA:KFDIA), PWPI2(KIDIA:KFDIA), PWR2(KIDIA:KFDIA), &
-          & PSNA2(KIDIA:KFDIA), PSND2(KIDIA:KFDIA), ZHV2 )
-
-        DO JLON=KIDIA,KFDIA
-          PHV(JLON) = ZHV2(JLON)
-        ENDDO
+        IF (.NOT. LELAM) THEN
+          CALL ARO_GROUND_DIAG_2ISBA( KBL, KGPCOMP, &
+            & KFDIA-KIDIA+1, KIDIA, KFDIA, &
+            & NDGUNG, NDGUXG, NDLUNG, NDLUXG, LSURFEX_KFROM, &
+            & PINDX(KIDIA:KFDIA), PINDY(KIDIA:KFDIA), &
+            & PLSM, PARG, PSAB, PD2, ZTSN, ZTWSNOW, &
+            & PTP2(KIDIA:KFDIA), PWS2(KIDIA:KFDIA), PWP2(KIDIA:KFDIA), &
+            & PWSI2(KIDIA:KFDIA), PWPI2(KIDIA:KFDIA), PWR2(KIDIA:KFDIA), &
+            & PSNA2(KIDIA:KFDIA), PSND2(KIDIA:KFDIA), ZHV2 )
+          DO JLON=KIDIA,KFDIA
+            PHV(JLON) = ZHV2(JLON)
+          ENDDO
+        ENDIF
 
       ELSEIF (.NOT.LMSE) THEN
 
