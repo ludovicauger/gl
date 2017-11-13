@@ -794,12 +794,28 @@ IF (LBACKG) THEN
     ENDIF
   ELSE
     IF (JB_STRUCT%WJBCONF%LJBWAVELET) THEN
-      CLFILE='wavelet.cv'
-      CALL SUJBWAVELET(YDGEOMETRY,YDFIELDS,YL_TRAJ,JB_STRUCT,CLFILE) 
+
+      IF ((.NOT.JB_STRUCT%WJBCONF%LJBWSTATS).OR.(JB_STRUCT%WJBCONF%LHYBRID_JB)) THEN
+      ! sujbwavelet must be called before sujbwavstats if LHYBRID_JB=T
+        CLFILE='wavelet.cv'
+        CALL SUJBWAVELET(YDGEOMETRY,YDFIELDS,YL_TRAJ,JB_STRUCT,CLFILE) 
+        CALL SUJBWAVELET_STDEVS(YDGEOMETRY,YDMODEL%YRML_GCONF,YDMODEL%YRML_CHEM%YRCHEM,JB_STRUCT)
+      ENDIF
 
       IF (JB_STRUCT%WJBCONF%LJBWSTATS) THEN
         WRITE(NULOUT,*) '---- Calculate Wavelet Jb error covariances --',CLINE
         CALL SUJBWAVSTATS(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL%YRML_GCONF,YDMODEL%YRML_DYN%YRDYN,JB_STRUCT)
+    
+        IF(LBACKGERENORM)THEN 
+        ! Option to reload the matrix and to compute renormalisation coeffs of wavelet B
+           WRITE(CLMAX,'(I3)') NSMAX
+           CLFILE='wavelet_out_T'//TRIM(ADJUSTL(CLMAX))//'.cv'
+           CALL SUJBWAVELET(YDGEOMETRY,YDFIELDS,YL_TRAJ,JB_STRUCT,CLFILE)
+           CALL SUJBWAVELET_STDEVS(YDGEOMETRY,YDMODEL%YRML_GCONF,YDMODEL%YRML_CHEM%YRCHEM,JB_STRUCT)
+            WRITE(NULOUT,*) '---- Variational job: Compute renormalisation coefficient',&
+          & 'for the variance -------------------'
+           CALL SUJBWAVRENORM(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL%YRML_GCONF,JB_STRUCT)
+        ENDIF
 
         ! The statistics file has been written and closed.
         ! Normal exit
@@ -811,25 +827,10 @@ IF (LBACKG) THEN
         IF (NPROC > 1) THEN
           CALL MPL_BARRIER(CDSTRING='SU0YOMB')  
         ENDIF
-    
-        IF(LBACKGERENORM)THEN 
-           ! If we do not need to compute the renormalisation coefficient we stop. 
-           ! Otherwise we reload the matrix and compute the renormalisation coefficients and then stop. 
-           WRITE(CLMAX,'(I3)') NSMAX
-           CLFILE='wavelet_out_T'//TRIM(ADJUSTL(CLMAX))//'.cv'
-           CALL SUJBWAVELET(YDGEOMETRY,YDFIELDS,YL_TRAJ,JB_STRUCT,CLFILE)
-           CALL SUJBWAVELET_STDEVS(YDGEOMETRY,YDMODEL%YRML_GCONF,YDMODEL%YRML_CHEM%YRCHEM,JB_STRUCT)
-            WRITE(NULOUT,*) '---- Variational job: Compute renormalisation coefficient',&
-          & 'for the variance -------------------'
-          CALL SUJBWAVRENORM(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL%YRML_GCONF,JB_STRUCT)
-        ENDIF
-
         CALL MPL_END()
         STOP
 
       ENDIF
-
-      CALL SUJBWAVELET_STDEVS(YDGEOMETRY,YDMODEL%YRML_GCONF,YDMODEL%YRML_CHEM%YRCHEM,JB_STRUCT)
 
     ELSE
       IF (.NOT.ASSOCIATED(BACKGROUND)) THEN
@@ -973,3 +974,5 @@ END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SU0YOMB',1,ZHOOK_HANDLE)
 END SUBROUTINE SU0YOMB
+
+
