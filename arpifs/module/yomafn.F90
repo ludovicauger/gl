@@ -147,6 +147,7 @@ TYPE(FULLPOS_TYPE) :: TFP_TCAO  ! ICAO tropopause temperature
 TYPE(FULLPOS_TYPE) :: TFP_PCAO  ! ICAO tropopause pressure
 TYPE(FULLPOS_TYPE) :: TFP_HTPW  ! Altitude of iso-Theta'w=0 Celsius, from bottom
 TYPE(FULLPOS_TYPE) :: TFP_HTPW1 ! Altitude of iso-Theta'w=1 Celsius, from bottom
+TYPE(FULLPOS_TYPE) :: TFP_HTPW2 ! altitude of iso-T'w=1.5 Celsius, from bottom
 TYPE(FULLPOS_TYPE) :: TFP_HUX   ! Recomputed maximum relative moisture at 2 meters
 TYPE(FULLPOS_TYPE) :: TFP_HUN   ! Recomputed minimum relative moisture at 2 meters
 TYPE(FULLPOS_TYPE) :: TFP_SREX  ! Recomputed maximum simulated reflectivities
@@ -624,3 +625,5 @@ TYPE(FPDSPHY) :: GFP_SFXPRE (JPOSSFX)
 CHARACTER (LEN=8), PARAMETER :: CLSFXMASK (NSFXMSK_CNT) = (/ 'NATURE  ', 'SEA     ', 'WATER   ', 'TOWN    ' /)
 
 END MODULE YOMAFN
+
+
