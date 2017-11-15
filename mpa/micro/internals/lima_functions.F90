@@ -78,8 +78,8 @@ FUNCTION COUNTJV(LTAB,I1,I2,I3) RESULT(IC)
 !
   IMPLICIT NONE
 !
-  LOGICAL, DIMENSION(:,:,:) :: LTAB ! Mask
-  INTEGER, DIMENSION(:) :: I1,I2,I3 ! Used to replace the COUNT and PACK
+  LOGICAL, DIMENSION(:,:,:),   INTENT(IN)           :: LTAB     ! Mask
+  INTEGER, DIMENSION(:),       INTENT(INOUT)        :: I1,I2,I3 ! Used to replace the COUNT and PACK
   INTEGER :: JI,JJ,JK,IC
 !
   IC = 0
@@ -111,9 +111,9 @@ FUNCTION MOMG (PALPHA,PNU,PP) RESULT (PMOMG)
 !
   IMPLICIT NONE
 !
-  REAL     :: PALPHA ! first shape parameter of the dimensionnal distribution
-  REAL     :: PNU    ! second shape parameter of the dimensionnal distribution
-  REAL     :: PP     ! order of the moment
+  REAL, INTENT(IN)     :: PALPHA ! first shape parameter of the dimensionnal distribution
+  REAL, INTENT(IN)     :: PNU    ! second shape parameter of the dimensionnal distribution
+  REAL, INTENT(IN)     :: PP     ! order of the moment
   REAL     :: PMOMG  ! result: moment of order ZP
 !
   PMOMG = GAMMA_X0D(PNU+PP/PALPHA)/GAMMA_X0D(PNU)
@@ -264,8 +264,10 @@ END FUNCTION gammln
 !###########################
 SUBROUTINE gaulag(x,w,n,alf)
 !###########################
-  INTEGER n,MAXIT
-  REAL alf,w(n),x(n)
+  INTEGER,                     INTENT(IN)           :: n
+  REAL,                        INTENT(IN)           :: alf
+  INTEGER MAXIT
+  REAL w(n),x(n)
   DOUBLE PRECISION EPS
   PARAMETER (EPS=3.D-14,MAXIT=10)
   INTEGER i,its,j
@@ -319,7 +321,8 @@ END SUBROUTINE gaulag
 !##########################################
 SUBROUTINE gauher(x,w,n)
 !##########################################
-  INTEGER n,MAXIT
+  INTEGER, INTENT(IN) ::  n
+  INTEGER MAXIT
   REAL w(n),x(n)
   DOUBLE PRECISION EPS,PIM4
   PARAMETER (EPS=3.D-14,PIM4=.7511255444649425D0,MAXIT=10)

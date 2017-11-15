@@ -241,7 +241,7 @@ end interface
 
   enddo  ! memb
 
-  WRITE(NULOUT,*),'END of the reading :  --------------------------------------------------------' 
+  WRITE(NULOUT,*) 'END of the reading :  --------------------------------------------------------' 
 
   deallocate(cgriblist)
   deallocate(zt)
