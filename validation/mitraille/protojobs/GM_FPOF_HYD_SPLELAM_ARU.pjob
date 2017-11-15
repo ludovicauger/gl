@@ -1,3 +1,14 @@
+#============================================================
+#------------------------------------------------------------
+# Off-line FULLPOS
+#  SCRIPT TO GET COUPLING ARPEGE - AROME for upper-air fields
+#  Complete AROME physics
+#  SPGAUSS towards SPLELAM
+#  Dynamical core: thin-layer hydrostatic model.
+#  Vertical discretisation: vertical finite differences (VFD)
+#------------------------------------------------------------
+#============================================================
+
 CNMEXPL=GM_FPOF_HYD_SPLELAM_ARU
 
 TEMPLATE=$CNMEXPL
@@ -13,15 +24,6 @@ MYOWNBIN=my_own_bin
 GOUROUBIN='gourou_bin'
 CYCLE='v_cycle'
 CNMEXPS="ARPE"
-
-#------------------------------------------------------------
-# Off-line FULLPOS
-#  SCRIPT TO GET COUPLING ARPEGE - AROME for upper-air fields
-#  Complete AROME physics
-#  SPGAUSS towards SPLELAM
-#  Dynamical core: thin-layer hydrostatic model.
-#  Vertical discretisation: vertical finite differences (VFD)
-#------------------------------------------------------------
 
 #       **********************************
 #       *  Get the namelist              *
@@ -142,7 +144,7 @@ set -x
 OUTNAME="${CNMEXPL}"
 
 # save model results
-$CP PF${CNMEXPS}FRANGP+0000 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/${OUTNAME}
+$CP PF${CNMEXPS}FRANGP+0000 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mitraille_mitra_pid/${OUTNAME}__PF${CNMEXPS}FRANGP+0000
 
 set +x
 echo ""

@@ -1,6 +1,14 @@
+#============================================================
+#------------------------------------------------------------
+# SCRIPT TO MAKE AROME PGD files (FA)
+#------------------------------------------------------------
+# Domain: LELAM_FRANCE
+#------------------------------------------------------------
+#============================================================
+
 CNMEXPL=L3_PGDI_LELAM_FRANCE
 
-export DR_HOOK_NOT_MPI=1
+## export DR_HOOK_NOT_MPI=1
 
 TEMPLATE=$CNMEXPL
 echo TEMPLATE=$TEMPLATE
@@ -14,12 +22,6 @@ cd $TEMPORAIRE || exit
 MYOWNBIN=my_own_bin
 GOUROUBIN='gourou_bin'
 CYCLE='v_cycle'
-
-#------------------------------------------------------------
-# SCRIPT TO MAKE AROME PGD files (FA)
-#------------------------------------------------------------
-# Domain: LELAM_FRANCE
-#------------------------------------------------------------
 
 #       **********************************
 #       *  Get the namelist              *
@@ -101,6 +103,13 @@ echo ""
 set -x
 \cat lola
 
+set +x
+echo ""
+echo " Expand file LISTING_PGD.txt"
+echo ""
+set -x
+\cat LISTING_PGD.txt
+
 if [ -a NODE.001_01 ]
 then
   for file in NODE*
@@ -124,8 +133,10 @@ echo " Save PGD files "
 echo ""
 set -x
 
+OUTNAME="${CNMEXPL}"
+
 # save PGD files
-$CP PGD* ${WORKDIR}/OUTPUT_FILES/${CYCLE}/.
+$CP PGDFILE.2.5km_FRANGP.fa ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mitraille_mitra_pid/${OUTNAME}__PGDFILE.2.5km_FRANGP.fa
 
 set +x
 echo ""

@@ -6,6 +6,9 @@
    NSW=6,
    RLWINHF=0.9,
  /
+ &NAMARPHY
+   LMSE=.FALSE.,
+ /
  &NAMCVMNH
    LSMOOTH=.FALSE.,
    OTADJS=10800.,
@@ -17,6 +20,8 @@
    XCDEPTH_D=4000.,
    XDTPERT=0.3,
    XENTR=0.01,
+ /
+ &NAMPHMSE
  /
  &NAMPHY
    CGMIXLEN='AY',
@@ -52,6 +57,12 @@
    LSMITH_CDEV=.TRUE.,
    NCALLRAD=2,
    LGLACIERS=.TRUE.,
+   LDAYD=.TRUE.,
+   LEDR=.TRUE.,
+   LCVRA=.TRUE.,
+   LEDMFI=.FALSE.,
+   LGPCMT=.FALSE.,
+   LNCVPGY=.FALSE.,
    NDPSFI=0,
  /
  &NAMPHY0
@@ -107,7 +118,7 @@
    ALRCN1=0.01,
  /
  &NAMPHY2
-   FACRAF=4.5,
+   FACRAF=4.,
    XMULAF=0.,
    LRAFTKE=.TRUE.,
    HTKERAF=20.,

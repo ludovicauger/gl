@@ -1,19 +1,4 @@
-CNMEXPL=GM_FCTI_HYD_SL2_VFE_ARPPHYISBA_FLT_IOSV_TL798S
-
-TEMPLATE=$CNMEXPL
-echo TEMPLATE=$TEMPLATE
-
-echo "@@ `date`"
-
-# Move on a workspace.
-export TEMPORAIRE=$TMP_LOC
-cd $TEMPORAIRE || exit
-
-MYOWNBIN=my_own_bin
-GOUROUBIN='gourou_bin'
-CYCLE='v_cycle'
-CNMEXPS="ARPE"
-
+#============================================================
 #------------------------------------------------------------
 # Configuration 001HYD (forecast)
 #  Forecast with physics.
@@ -30,6 +15,23 @@ CNMEXPS="ARPE"
 #  Start date: 18 Jan 2010 00TU.
 #  Timestep and range: see in namelist.
 #------------------------------------------------------------
+#============================================================
+
+CNMEXPL=GM_FCTI_HYD_SL2_VFE_ARPPHYISBA_FLT_IOSV_TL798S
+
+TEMPLATE=$CNMEXPL
+echo TEMPLATE=$TEMPLATE
+
+echo "@@ `date`"
+
+# Move on a workspace.
+export TEMPORAIRE=$TMP_LOC
+cd $TEMPORAIRE || exit
+
+MYOWNBIN=my_own_bin
+GOUROUBIN='gourou_bin'
+CYCLE='v_cycle'
+CNMEXPS="ARPE"
 
 #       **********************************
 #       *  Get the namelist              *
@@ -146,7 +148,14 @@ echo " Save model results "
 echo ""
 set -x
 
-$CP ICMSH${CNMEXPS}+0006 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/${CNMEXPL}.S006
+OUTNAME="${CNMEXPL}"
+
+## ?????? IO_SERVER on: output historic file must be gathered there ??????
+
+$CP ICMSH${CNMEXPS}+0006 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mitraille_mitra_pid/${OUTNAME}__ech0006.HIST
+
+$CP DHFDL${CNMEXPS}+0006 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mitraille_mitra_pid/${OUTNAME}__ech0006.DDHFDL
+$CP DHFZO${CNMEXPS}+0006 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mitraille_mitra_pid/${OUTNAME}__ech0006.DDHFZO
 
 set +x
 echo ""

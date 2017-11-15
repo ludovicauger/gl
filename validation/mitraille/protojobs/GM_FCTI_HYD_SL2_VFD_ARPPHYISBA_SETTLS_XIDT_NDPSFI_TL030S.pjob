@@ -1,19 +1,4 @@
-CNMEXPL=GM_FCTI_HYD_SL2_VFD_ARPPHYISBA_SETTLS_XIDT_NDPSFI_TL030S
-
-TEMPLATE=$CNMEXPL
-echo TEMPLATE=$TEMPLATE
-
-echo "@@ `date`"
-
-# Move on a workspace.
-export TEMPORAIRE=$TMP_LOC
-cd $TEMPORAIRE || exit
-
-MYOWNBIN=my_own_bin
-GOUROUBIN='gourou_bin'
-CYCLE='v_cycle'
-CNMEXPS="ARPE"
-
+#============================================================
 #------------------------------------------------------------
 # Configuration 001HYD (forecast)
 #  Forecast with physics.
@@ -29,6 +14,23 @@ CNMEXPS="ARPE"
 #  Start date: 15 Jul 2005 00TU.
 #  Timestep and range: see in namelist.
 #------------------------------------------------------------
+#============================================================
+
+CNMEXPL=GM_FCTI_HYD_SL2_VFD_ARPPHYISBA_SETTLS_XIDT_NDPSFI_TL030S
+
+TEMPLATE=$CNMEXPL
+echo TEMPLATE=$TEMPLATE
+
+echo "@@ `date`"
+
+# Move on a workspace.
+export TEMPORAIRE=$TMP_LOC
+cd $TEMPORAIRE || exit
+
+MYOWNBIN=my_own_bin
+GOUROUBIN='gourou_bin'
+CYCLE='v_cycle'
+CNMEXPS="ARPE"
 
 #       **********************************
 #       *  Get the namelist              *

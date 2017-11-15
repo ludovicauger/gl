@@ -1,3 +1,17 @@
+#============================================================
+#------------------------------------------------------------------------
+# Off-line FULLPOS
+#  SPGAUSS towards SPGAUSS (CFPFMT='MODEL')
+#  Adiabatic
+#  Dynamical core: thin-layer hydrostatic model.
+#  Change set of vertical levels.
+#  Test validity of this set of vertical levels for VFE+(LVFE_REGETA=F)
+#  - first one FULL-POS job with change of vertical levels
+#  - then three set-up VFE+(LVFE_REGETA=F) with
+#    (SITR,SIPR)=(300,100000),(350,100000),(300,80000)
+#------------------------------------------------------------------------
+#============================================================
+
 CNMEXPL=GM_FPOF_HYD_MODEL_CHANGELEVELS
 
 TEMPLATE=$CNMEXPL
@@ -13,18 +27,6 @@ MYOWNBIN=my_own_bin
 GOUROUBIN='gourou_bin'
 CYCLE='v_cycle'
 CNMEXPS="ARPE"
-
-#------------------------------------------------------------------------
-# Off-line FULLPOS
-#  SPGAUSS towards SPGAUSS (CFPFMT='MODEL')
-#  Adiabatic
-#  Dynamical core: thin-layer hydrostatic model.
-#  Change set of vertical levels.
-#  Test validity of this set of vertical levels for VFE+(LVFE_REGETA=F)
-#  - first one FULL-POS job with change of vertical levels
-#  - then three set-up VFE+(LVFE_REGETA=F) with
-#    (SITR,SIPR)=(300,100000),(350,100000),(300,80000)
-#------------------------------------------------------------------------
 
 idate=2005071500
 insmaxa=031 # sur 3 chiffres minimum
@@ -87,7 +89,7 @@ else
   mv ${GOUROUBIN} ARPEXE
 fi
 
-# =============================================================================
+# -----------------------------------------------------------------------------
 # JOB NO 0: FULLPOS
 
 set +x
@@ -169,7 +171,7 @@ fi
 
 ## $CP PF${CNMEXPS}000+0000 ${FILE_PATH}/B${insmaxa}${idate}L.C010.${indgl}l.L${inflevgfin}
 
-# =============================================================================
+# -----------------------------------------------------------------------------
 # JOBS NO 1, 2, 3: FORECAST
 
 for inum in 1 2 3
@@ -251,7 +253,7 @@ done # inum
 
 \rm *
 
-# =============================================================================
+# -----------------------------------------------------------------------------
 
 #      Launch the following job
 

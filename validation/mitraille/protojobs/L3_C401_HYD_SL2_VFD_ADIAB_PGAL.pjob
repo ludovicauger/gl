@@ -1,3 +1,19 @@
+#============================================================
+#------------------------------------------------------------
+# Configuration 401HYD (Test of adjoint code)
+#  Adiabatic forecast
+#  Dynamical core: thin-layer hydrostatic model.
+#  Advection: SL2TL
+#  Vertical discretisation: vertical finite differences (VFD)
+#  No initialisation
+#------------------------------------------------------------
+#  Domain: ALADIN-PORTUGAL
+#  Resolution: Dx=21.296km; 15 vertical levels.
+#  Start date: 23 Jan 2008 00TU.
+#  Timestep and range: see in namelist.
+#------------------------------------------------------------
+#============================================================
+
 CNMEXPL=L3_C401_HYD_SL2_VFD_ADIAB_PGAL
 
 TEMPLATE=$CNMEXPL
@@ -13,20 +29,6 @@ MYOWNBIN=my_own_bin
 GOUROUBIN='gourou_bin'
 CYCLE='v_cycle'
 CNMEXPS="ARPE"
-
-#------------------------------------------------------------
-# Configuration 401HYD (Test of adjoint code)
-#  Adiabatic forecast
-#  Dynamical core: thin-layer hydrostatic model.
-#  Advection: SL2TL
-#  Vertical discretisation: vertical finite differences (VFD)
-#  No initialisation
-#------------------------------------------------------------
-#  Domain: ALADIN-PORTUGAL
-#  Resolution: Dx=21.296km; 15 vertical levels.
-#  Start date: 23 Jan 2008 00TU.
-#  Timestep and range: see in namelist.
-#------------------------------------------------------------
 
 #       **********************************
 #       *  Get the namelist              *

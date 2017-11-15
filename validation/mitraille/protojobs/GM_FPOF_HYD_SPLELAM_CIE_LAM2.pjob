@@ -1,3 +1,13 @@
+#============================================================
+#------------------------------------------------------------------
+# Off-line FULLPOS
+#  SPGAUSS towards SPLELAM C+I+E
+#  Adiabatic
+#  Dynamical core: thin-layer hydrostatic model.
+#  Vertical discretisation: vertical finite differences (VFD)
+#------------------------------------------------------------------
+#============================================================
+
 CNMEXPL=GM_FPOF_HYD_SPLELAM_CIE_LAM2
 
 TEMPLATE=$CNMEXPL
@@ -13,14 +23,6 @@ MYOWNBIN=my_own_bin
 GOUROUBIN='gourou_bin'
 CYCLE='v_cycle'
 CNMEXPS="ARPE"
-
-#------------------------------------------------------------------
-# Off-line FULLPOS
-#  SPGAUSS towards SPLELAM C+I+E
-#  Adiabatic
-#  Dynamical core: thin-layer hydrostatic model.
-#  Vertical discretisation: vertical finite differences (VFD)
-#------------------------------------------------------------------
 
 #       **********************************
 #       *  Get the namelist              *
@@ -135,7 +137,7 @@ echo ""
 set -x
 
 OUTNAME="${CNMEXPL}"
-$CP PF${CNMEXPS}LACE20+0000 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/${OUTNAME}
+$CP PF${CNMEXPS}LACE20+0000 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mitraille_mitra_pid/${OUTNAME}__PF${CNMEXPS}LACE20+0000
 
 set +x
 echo ""

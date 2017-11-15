@@ -1,3 +1,18 @@
+#============================================================
+#------------------------------------------------------------
+# Configuration 501HYD (Test of tangent linear code)
+#  Forecast with simplified physics.
+#  Dynamical core: thin-layer hydrostatic model.
+#  Advection: SL2TL
+#  Vertical discretisation: vertical finite elements (VFE)
+#  No initialisation
+#------------------------------------------------------------
+#  Resolution: TL107L70C1; 70 vertical levels.
+#  Start date: 18 Jan 2010 00TU.
+#  Timestep and range: see in namelist.
+#------------------------------------------------------------
+#============================================================
+
 CNMEXPL=GM_C501_HYD_SL2_VFE_SIM5PHYISBA
 
 TEMPLATE=$CNMEXPL
@@ -13,19 +28,6 @@ MYOWNBIN=my_own_bin
 GOUROUBIN='gourou_bin'
 CYCLE='v_cycle'
 CNMEXPS="ARPE"
-
-#------------------------------------------------------------
-# Configuration 501HYD (Test of tangent linear code)
-#  Forecast with simplified physics.
-#  Dynamical core: thin-layer hydrostatic model.
-#  Advection: SL2TL
-#  Vertical discretisation: vertical finite elements (VFE)
-#  No initialisation
-#------------------------------------------------------------
-#  Resolution: TL107L70C1; 70 vertical levels.
-#  Start date: 18 Jan 2010 00TU.
-#  Timestep and range: see in namelist.
-#------------------------------------------------------------
 
 #       **********************************
 #       *  Get the namelist              *

@@ -1,3 +1,9 @@
+#============================================================
+#------------------------------------------------------------
+# Make dilatation-contraction matrices by former conf 911
+#------------------------------------------------------------
+#============================================================
+
 CNMEXPL=GM_DILA
 
 TEMPLATE=$CNMEXPL
@@ -12,10 +18,6 @@ cd $TEMPORAIRE || exit
 MYOWNBIN=my_own_bin
 GOUROUBIN='gourou_bin'
 CYCLE='v_cycle'
-
-#------------------------------------------------------------
-# Make dilatation-contraction matrices by former conf 911
-#------------------------------------------------------------
 
 #       **********************************
 #       *  Get the namelist              *
@@ -133,10 +135,12 @@ echo " Save dilatation and contraction matrices "
 echo ""
 set -x
 
-$CP MATDILA ${WORKDIR}/OUTPUT_FILES/${CYCLE}/MDI
-$CP MATCONT ${WORKDIR}/OUTPUT_FILES/${CYCLE}/MCO
-## $CP MATDILA ${WORKDIR}/OUTPUT_FILES/${CYCLE}/MDI042159C030
-## $CP MATCONT ${WORKDIR}/OUTPUT_FILES/${CYCLE}/MCO042159C030
+OUTNAME="${CNMEXPL}"
+
+$CP MATDILA ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mitraille_mitra_pid/${OUTNAME}__MDI
+$CP MATCONT ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mitraille_mitra_pid/${OUTNAME}__MCO
+## $CP MATDILA ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mitraille_mitra_pid/${OUTNAME}__MDI042159C030
+## $CP MATCONT ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mitraille_mitra_pid/${OUTNAME}__MCO042159C030
 
 set +x
 echo ""

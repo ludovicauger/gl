@@ -1,3 +1,13 @@
+#============================================================
+#------------------------------------------------------------------------
+# Off-line FULLPOS
+#  SPGAUSS towards SPGAUSS (CFPFMT='MODEL')
+#  Adiabatic
+#  Dynamical core: thin-layer hydrostatic model.
+#  Replaces spectral "q" by grid-point "q".
+#------------------------------------------------------------------------
+#============================================================
+
 CNMEXPL=GM_FPOF_HYD_MODEL_ADDGPQ
 
 TEMPLATE=$CNMEXPL
@@ -13,14 +23,6 @@ MYOWNBIN=my_own_bin
 GOUROUBIN='gourou_bin'
 CYCLE='v_cycle'
 CNMEXPS="ARPE"
-
-#------------------------------------------------------------------------
-# Off-line FULLPOS
-#  SPGAUSS towards SPGAUSS (CFPFMT='MODEL')
-#  Adiabatic
-#  Dynamical core: thin-layer hydrostatic model.
-#  Replaces spectral "q" by grid-point "q".
-#------------------------------------------------------------------------
 
 idate=2005071500
 insmaxa=031 # sur 3 chiffres minimum

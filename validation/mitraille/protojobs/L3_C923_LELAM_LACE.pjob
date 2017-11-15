@@ -1,3 +1,13 @@
+#============================================================
+#------------------------------------------------------------
+# Configuration E923 (make climatologies)
+# - quadratic grid for orography
+# - quadratic grid for other spectral fields
+#------------------------------------------------------------
+# Domain: LELAM_LACE
+#------------------------------------------------------------
+#============================================================
+
 CNMEXPL=L3_C923_LELAM_LACE
 
 TEMPLATE=$CNMEXPL
@@ -15,14 +25,6 @@ CYCLE='v_cycle'
 CNMEXPS="ARPE"
 
 DOMM='lelam_lace'
-
-#------------------------------------------------------------
-# Configuration E923 (make climatologies)
-# - quadratic grid for orography
-# - quadratic grid for other spectral fields
-#------------------------------------------------------------
-# Domain: LELAM_LACE
-#------------------------------------------------------------
 
 #       **********************************
 #       *  Get the namelist              *
@@ -623,8 +625,10 @@ for MM in 01 ; do
   echo ""
   set -x
 
+  OUTNAME="${CNMEXPL}"
+
   \mv Const.Clim Const.Clim.${MM}
-  $CP Const.Clim.${MM} ${WORKDIR}/OUTPUT_FILES/${CYCLE}/${DOMM}_m${MM}_mitrail
+  $CP Const.Clim.${MM} ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mitraille_mitra_pid/${OUTNAME}__${DOMM}_m${MM}_mitrail
 
 done
 

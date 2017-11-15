@@ -1,3 +1,21 @@
+#============================================================
+#------------------------------------------------------------
+# Configuration 001HYD (forecast)
+#  Forecast with physics
+#  Upper-air physics: cf. ARPEGE
+#  Surface physics: SURFEX
+#  Dynamical core: thin-layer hydrostatic model.
+#  Advection: SL2TL
+#  Vertical discretisation: vertical finite elements (VFE)
+#  Initialisation by DFI
+#------------------------------------------------------------
+#  Domain: ALADIN-FRANCE
+#  Resolution: Dx=7.5km; 70 vertical levels.
+#  Start date: 15 Oct 2011 00TU.
+#  Timestep and range: see in namelist.
+#------------------------------------------------------------
+#============================================================
+
 CNMEXPL=L3_FCTI_HYD_SL2_VFE_ARPPHYSFEX_FRAN
 
 TEMPLATE=$CNMEXPL
@@ -14,22 +32,6 @@ GOUROUBIN='gourou_bin'
 CYCLE='v_cycle'
 CNMEXPS="ARPE"
 
-#------------------------------------------------------------
-# Configuration 001HYD (forecast)
-#  Forecast with physics
-#  Upper-air physics: cf. ARPEGE
-#  Surface physics: SURFEX
-#  Dynamical core: thin-layer hydrostatic model.
-#  Advection: SL2TL
-#  Vertical discretisation: vertical finite elements (VFE)
-#  Initialisation by DFI
-#------------------------------------------------------------
-#  Domain: ALADIN-FRANCE
-#  Resolution: Dx=7.5km; 70 vertical levels.
-#  Start date: 15 Oct 2011 00TU.
-#  Timestep and range: see in namelist.
-#------------------------------------------------------------
-
 #       **********************************
 #       *  Get the namelist              *
 #       **********************************
@@ -45,7 +47,7 @@ echo $VERSION
 NAM_PATH=nam_path
 $CP ${NAM_PATH}/${CNMEXPL}.nam ${CNMEXPL}.nam
 
-$CP ${NAM_PATH}/${CNMEXPL}.selnam_sfex EXSEG1.nam
+$CP ${NAM_PATH}/${CNMEXPL}.selnam_exseg1 EXSEG1.nam
 
 sed \
  -e "s/XNCOMBFLEN/$NCOMBFLEN/" \
@@ -56,6 +58,7 @@ sed \
 ${CNMEXPL}.nam > namprovi
 
 \cat < namprovi
+\cat < EXSEG1.nam
 
 #      *****************************************************
 #      *  Get input files.                                 *
@@ -180,12 +183,12 @@ set -x
 OUTNAME="${CNMEXPL}"
 
 if [ -a ICMSH${CNMEXPS}CHKOUT2 ]; then
-  $CP ICMSH${CNMEXPS}CHKOUT2 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/${OUTNAME}CHKOUT2
+  $CP ICMSH${CNMEXPS}CHKOUT2 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mitraille_mitra_pid/${OUTNAME}__CHKOUT2
 fi
 
 for iech in 00 03 06 09 12
 do
-  $CP ICMSH${CNMEXPS}+00${iech} ${WORKDIR}/OUTPUT_FILES/${CYCLE}/${OUTNAME}${iech}
+  $CP ICMSH${CNMEXPS}+00${iech} ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mitraille_mitra_pid/${OUTNAME}__ech00${iech}.HIST
 done
 
 set +x

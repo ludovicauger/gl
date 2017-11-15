@@ -1,3 +1,14 @@
+#============================================================
+#------------------------------------------------------------------
+# Off-line FULLPOS
+#  SCRIPT TO TRANSFORM ARPEGE TL798C24L70 towards TL107C10L70 (H2L)
+#  Adiabatic
+#  SPGAUSS towards SPGAUSS
+#  Dynamical core: thin-layer hydrostatic model.
+#  Vertical discretisation: vertical finite differences (VFD)
+#------------------------------------------------------------------
+#============================================================
+
 CNMEXPL=GM_FPOF_HYD_SPGAUSS_H2L
 
 TEMPLATE=$CNMEXPL
@@ -13,15 +24,6 @@ MYOWNBIN=my_own_bin
 GOUROUBIN='gourou_bin'
 CYCLE='v_cycle'
 CNMEXPS="ARPE"
-
-#------------------------------------------------------------------
-# Off-line FULLPOS
-#  SCRIPT TO TRANSFORM ARPEGE TL798C24L70 towards TL107C10L70 (H2L)
-#  Adiabatic
-#  SPGAUSS towards SPGAUSS
-#  Dynamical core: thin-layer hydrostatic model.
-#  Vertical discretisation: vertical finite differences (VFD)
-#------------------------------------------------------------------
 
 #       **********************************
 #       *  Get the namelist              *
@@ -141,8 +143,10 @@ echo " Save model results "
 echo ""
 set -x
 
+OUTNAME="${CNMEXPL}"
+
 # Post-processing files:
-$CP PF${CNMEXPS}000+0000 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/PF${CNMEXPS}000+0000
+$CP PF${CNMEXPS}000+0000 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mitraille_mitra_pid/${OUTNAME}__PF${CNMEXPS}000+0000
 
 set +x
 echo ""

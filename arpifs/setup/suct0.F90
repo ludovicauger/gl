@@ -570,6 +570,10 @@ READ(NULNAM,NAMCT0)
 !*       3.    RESET VALUES AND TEST.
 !              ----------------------
 
+!! -- ky: provisional resetting: will be removed when removing LNHDYN from NAMCT0 --
+IF (LNHDYN.AND.(.NOT.LNHQE)) LNHEE=.TRUE.
+!! ---------------------------------------------------------------------------------
+
 LNHDYN=(LNHEE.OR.LNHQE)
 
 IERR=0

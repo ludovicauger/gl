@@ -1,3 +1,20 @@
+#============================================================
+#------------------------------------------------------------
+# Configuration 001HYD (forecast)
+#  Forecast with physics.
+#  Upper-air physics: ARPEGE one.
+#  Surface physics: ISBA.
+#  Dynamical core: thin-layer hydrostatic model.
+#  Advection: Eulerian
+#  Vertical discretisation: vertical finite differences (VFD)
+#  Initialisation by DFI
+#------------------------------------------------------------
+#  Resolution: TL030c2.4; 15 vertical levels.
+#  Start date: 15 Jul 2005 00TU.
+#  Timestep and range: see in namelist.
+#------------------------------------------------------------
+#============================================================
+
 CNMEXPL=GM_FCTI_HYD_EUL_VFD_ARPPHYISBA_TL030S
 
 TEMPLATE=$CNMEXPL
@@ -13,21 +30,6 @@ MYOWNBIN=my_own_bin
 GOUROUBIN='gourou_bin'
 CYCLE='v_cycle'
 CNMEXPS="ARPE"
-
-#------------------------------------------------------------
-# Configuration 001HYD (forecast)
-#  Forecast with physics.
-#  Upper-air physics: ARPEGE one.
-#  Surface physics: ISBA.
-#  Dynamical core: thin-layer hydrostatic model.
-#  Advection: Eulerian
-#  Vertical discretisation: vertical finite differences (VFD)
-#  Initialisation by DFI
-#------------------------------------------------------------
-#  Resolution: TL030c2.4; 15 vertical levels.
-#  Start date: 15 Jul 2005 00TU.
-#  Timestep and range: see in namelist.
-#------------------------------------------------------------
 
 #       **********************************
 #       *  Get the namelist              *

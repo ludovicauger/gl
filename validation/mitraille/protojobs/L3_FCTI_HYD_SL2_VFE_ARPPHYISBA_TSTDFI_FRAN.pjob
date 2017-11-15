@@ -1,19 +1,4 @@
-CNMEXPL=L3_FCTI_HYD_SL2_VFE_ARPPHYISBA_TSTDFI_FRAN
-
-TEMPLATE=$CNMEXPL
-echo TEMPLATE=$TEMPLATE
-
-echo "@@ `date`"
-
-# Move on a workspace.
-export TEMPORAIRE=$TMP_LOC
-cd $TEMPORAIRE || exit
-
-MYOWNBIN=my_own_bin
-GOUROUBIN='gourou_bin'
-CYCLE='v_cycle'
-CNMEXPS="ARPE"
-
+#============================================================
 #------------------------------------------------------------
 # Configuration 001HYD (forecast) to test DFI
 #  Forecast with physics
@@ -30,13 +15,29 @@ CNMEXPS="ARPE"
 #  Timestep and range: see in namelist.
 #------------------------------------------------------------
 #++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-# To test AGIT it is compulsory to have:
+# To test this configuration it is compulsory to have:
 #  - no CFU (empty NAMCFU).
 #  - no DDH (empty NAMDDH).
-#  - no ISP (empty NAMPPC).
 #  - no XFU (empty NAMXFU).
 #  - LEQLIMSAT=.FALSE. in NAMCT0.
 #++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+#============================================================
+
+CNMEXPL=L3_FCTI_HYD_SL2_VFE_ARPPHYISBA_TSTDFI_FRAN
+
+TEMPLATE=$CNMEXPL
+echo TEMPLATE=$TEMPLATE
+
+echo "@@ `date`"
+
+# Move on a workspace.
+export TEMPORAIRE=$TMP_LOC
+cd $TEMPORAIRE || exit
+
+MYOWNBIN=my_own_bin
+GOUROUBIN='gourou_bin'
+CYCLE='v_cycle'
+CNMEXPS="ARPE"
 
 #       **********************************
 #       *  Get the namelist              *
@@ -162,7 +163,7 @@ echo ""
 set -x
 
 OUTNAME="${CNMEXPL}"
-$CP ICMSH${CNMEXPS}+0000 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/${OUTNAME}_BIAS
+$CP ICMSH${CNMEXPS}+0000 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mitraille_mitra_pid/${OUTNAME}__BIAS
 
 mv ICMSH${CNMEXPS}+0000 ICMSH${CNMEXPS}BIAS
 \rm ICMSH${CNMEXPS}INIT
@@ -252,7 +253,7 @@ echo " Save model results for incr "
 echo ""
 set -x
 
-$CP ICMSH${CNMEXPS}+0000 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/${OUTNAME}000
+$CP ICMSH${CNMEXPS}+0000 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mitraille_mitra_pid/${OUTNAME}__ech0000.HIST
 
 set +x
 echo ""

@@ -1,3 +1,18 @@
+#============================================================
+#------------------------------------------------------------
+# Configuration 601HYD (Computation of first singular vector)
+#  Forecast with very simplified physics
+#  Dynamical core: thin-layer hydrostatic model.
+#  Advection: SL2TL
+#  Vertical discretisation: vertical finite elements (VFE)
+#  No initialisation
+#------------------------------------------------------------
+#  Resolution: TL31L15C1; 15 vertical levels.
+#  Start date: 15 Jul 2005 00TU.
+#  Timestep and range: see in namelist.
+#------------------------------------------------------------
+#============================================================
+
 CNMEXPL=GM_C601_HYD_SL2_VFE_VSIPHY
 
 TEMPLATE=$CNMEXPL
@@ -13,19 +28,6 @@ MYOWNBIN=my_own_bin
 GOUROUBIN='gourou_bin'
 CYCLE='v_cycle'
 CNMEXPS="ARPE"
-
-#------------------------------------------------------------
-# Configuration 601HYD (Computation of first singular vector)
-#  Forecast with very simplified physics
-#  Dynamical core: thin-layer hydrostatic model.
-#  Advection: SL2TL
-#  Vertical discretisation: vertical finite elements (VFE)
-#  No initialisation
-#------------------------------------------------------------
-#  Resolution: TL31L15C1; 15 vertical levels.
-#  Start date: 15 Jul 2005 00TU.
-#  Timestep and range: see in namelist.
-#------------------------------------------------------------
 
 #       **********************************
 #       *  Get the namelist              *
@@ -143,6 +145,8 @@ echo " Save model results "
 echo ""
 set -x
 
+OUTNAME="${CNMEXPL}"
+
 nb=1
 SV_CAL_NSTOP=12
 SV_CAL_NBVECT=2
@@ -155,11 +159,9 @@ do
   else
     num=$nb
   fi
-  $CP SVARPE0${num}+0000 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/SV0312005071500L.C010.S${SV_CAL_NSTOP}V${num}
+  $CP SVARPE0${num}+0000 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mitraille_mitra_pid/${OUTNAME}__SV0312005071500L.C010.S${SV_CAL_NSTOP}V${num}
   ((nb=$nb+1))
 done
-
-$CP lczwrk001 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/LCZWRK0312005071500L.C010.S${SV_CAL_NSTOP}V001
 
 set +x
 echo ""

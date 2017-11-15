@@ -1,3 +1,18 @@
+#============================================================
+#------------------------------------------------------------
+# Configuration 001HYD (forecast)
+#  Adiabatic forecast
+#  Dynamical core: thin-layer hydrostatic model.
+#  Advection: SL3TL
+#  Vertical discretisation: vertical finite differences (VFD)
+#  Initialisation by DFI
+#------------------------------------------------------------
+#  Resolution: TL030c2.4; 15 vertical levels.
+#  Start date: 15 Jul 2005 00TU.
+#  Timestep and range: see in namelist.
+#------------------------------------------------------------
+#============================================================
+
 CNMEXPL=GM_FCTI_HYD_SL3_VFD_ADIAB_TL030S
 
 TEMPLATE=$CNMEXPL
@@ -13,19 +28,6 @@ MYOWNBIN=my_own_bin
 GOUROUBIN='gourou_bin'
 CYCLE='v_cycle'
 CNMEXPS="ARPE"
-
-#------------------------------------------------------------
-# Configuration 001HYD (forecast)
-#  Adiabatic forecast
-#  Dynamical core: thin-layer hydrostatic model.
-#  Advection: SL3TL
-#  Vertical discretisation: vertical finite differences (VFD)
-#  Initialisation by DFI
-#------------------------------------------------------------
-#  Resolution: TL030c2.4; 15 vertical levels.
-#  Start date: 15 Jul 2005 00TU.
-#  Timestep and range: see in namelist.
-#------------------------------------------------------------
 
 #       **********************************
 #       *  Get the namelist              *
