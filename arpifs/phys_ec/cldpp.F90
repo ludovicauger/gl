@@ -244,7 +244,7 @@ IF (LDCLDCOVER) THEN
 
     ! Compute overlap decorrelation length in km using the scheme
     ! described by NDECOLAT
-    CALL CLOUD_OVERLAP_DECORR_LEN(YDECLD,KIDIA,KFDIA,KLON,ZSLAT,YDERAD%NDECOLAT,ZDECORR_CF)
+    CALL CLOUD_OVERLAP_DECORR_LEN(YDECLD,KIDIA,KFDIA,KLON,ZSLAT,YDERAD%NDECOLAT,PDECORR_LEN_EDGES_KM=ZDECORR_CF)
     
     ! Compute the separation of adjacent layers in km
     ZROG=RD/RG    

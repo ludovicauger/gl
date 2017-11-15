@@ -1443,7 +1443,7 @@ DO JRL=1,RADGRID%NGPTOT,NRPROMA
      & ZRGP(1,ILwDerivative,IB),&
      & ZRGP(1,ISwDiffuseBand,IB), ZRGP(1,ISwDirectBand,IB),&
      ! OPTIONAL ARGUMENTS
-     & ZRGP(1,IPERT,IB) )
+     & PPERT=ZRGP(1,IPERT,IB) )
     ENDIF
 
   ELSE
@@ -1473,7 +1473,7 @@ DO JRL=1,RADGRID%NGPTOT,NRPROMA
      &  ZRGP(1,IEMIT,IB) ,ZRGP(1,ILwDerivative,IB), &
      &  ZRGP(1,ISwDiffuseBand,IB), ZRGP(1,ISwDirectBand,IB),&
      ! OPTIONAL ARGUMENTS
-     & ZRGP(1,IPERT,IB))
+     & PPERT=ZRGP(1,IPERT,IB))
    END IF
 
 ENDDO

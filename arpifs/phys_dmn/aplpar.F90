@@ -3532,7 +3532,7 @@ IF(LMPHYS) THEN
    & PAPHI,PAPRSF,ZDECRD,PNEB,&
    & PCLCH,PCLCM,PCLCL,PCLCT,ZCLCT_RAD,&
    ! optional arguments (convective cloud cover)
-   & PCLCC,ZNEBC0)
+   & PCLCC=PCLCC,PNEBC=ZNEBC0)
 
 !     7.3.5 Computation of the equivalent coefficients for simplified
 !           radiation scheme
