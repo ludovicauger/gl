@@ -14,7 +14,7 @@ SAVE
 !     JPMFOR : MAXIMUM ORDER OF RECURSIVE FILTERS
 
 !     ------------------------------------------------------------------
-
+!TYPE :: TMCUF
 INTEGER(KIND=JPIM), PARAMETER :: JPMFNR=5
 INTEGER(KIND=JPIM), PARAMETER :: JPMFOR=8
 
@@ -38,6 +38,8 @@ INTEGER(KIND=JPIM), PARAMETER :: JPMFOR=8
 
 !     ------------------------------------------------------------------
 
+TYPE :: TMCUF
+
 REAL(KIND=JPRB), ALLOCATABLE :: RMCUFSP(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: RMCUFFP(:,:,:)
 REAL(KIND=JPRB)              :: RMCUFA(0:JPMFOR,1:JPMFNR)  , &
@@ -45,6 +47,11 @@ REAL(KIND=JPRB)              :: RMCUFA(0:JPMFOR,1:JPMFNR)  , &
                               & RMCUFI(1:JPMFNR)
 INTEGER(KIND=JPIM)           :: NCUFOR   ,NCUFNR
 LOGICAL                      :: LMCUF    ,LREACUF
+
+
+END TYPE TMCUF
+
+!TYPE(TMCUF), POINTER :: YMCUF => NULL()
 
 !     ------------------------------------------------------------------
 
