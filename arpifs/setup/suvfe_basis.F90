@@ -71,7 +71,6 @@ REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SUVFE_BASIS',0,ZHOOK_HANDLE)
 !-----------------------------------------------------------------------------------------
 
-! very small number for real numbers comparison
 IKNOT = KBASIS + KORDER
 
 ! calculate the first order basis functions n(ji)(1)

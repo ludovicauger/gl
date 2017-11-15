@@ -179,12 +179,11 @@ IF (LDEB) THEN
   LLNH_NOC1C2=.NOT.(NDLNPR == 1)
   IF (LLNH_NOC1C2) THEN
 
-    ! * Compute COR * I = (C**2 * COR) * ( (1/C**2) * I )
-    !   Additionally, compute ZCOR2=(g**2/(N**2 C**2)) Lv* A2
+    ! * Compute COR * I = -RT* A1
+    !   Additionally, compute COR2 * I = (g**2/(N**2 C**2))(1/r) Lv* A2 = (Cv/rR) Lv* A2
     DO JLEV=1,NFLEVG
       DO JLON=1,NFLEVG
         ZID(JLON,JLEV)=1.0_JPRB-MIN(ABS(REAL(JLON-JLEV,JPRB)),1.0_JPRB)
-        ZID(JLON,JLEV)=ZID(JLON,JLEV)*RCVD/(RD*RCPD*SITR)
       ENDDO
     ENDDO
     CALL SI_CCCOR(YDGEOMETRY,YDDYN,1,NFLEVG,NFLEVG,ZID,ZCOR,POU2=ZCOR2)
@@ -221,6 +220,11 @@ IF (LDEB) THEN
     WRITE(KULOUT,'(A,E10.4)') ' SUNHSI: Highest eigenvalue module of COR:', MAXVAL(ZFN)
 
     ! * Compute the eigenvalues of COR2-Id.
+    DO JLEV=1,NFLEVG
+      DO JLON=1,NFLEVG
+        ZID(JLON,JLEV)=ZID(JLON,JLEV)*SITR/SITRAM(JLEV)
+      ENDDO
+    ENDDO
     CALL EIGSOL(NFLEVG,NFLEVG,ZCOR2-ZID,ZFR,ZFI,1,ZMO,IWO,ZWO,IER)
 
     DO JLEV=1,NFLEVG
@@ -228,7 +232,7 @@ IF (LDEB) THEN
     ENDDO
 
     WRITE(KULOUT,'(A)') ''
-    WRITE(KULOUT,'(A,E10.4)') ' SUNHSI: Highest eigenvalue module of ZCOR2 - I:', MAXVAL(ZFN)
+    WRITE(KULOUT,'(A,E10.4)') ' SUNHSI: Highest eigenvalue module of COR2 - I:', MAXVAL(ZFN)
 
   ENDIF
 
