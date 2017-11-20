@@ -34,8 +34,8 @@
  001010 STATIONARY BUOY PLATFORM IDENTIFIER; E.G. C-MAN BUOYS            CCITTIA5                   0            0  64 CHARACTER                 0         8
  001011 SHIP OR MOBILE LAND STATION IDENTIFIER                           CCITTIA5                   0            0  72 CHARACTER                 0         9
  001012 DIRECTION OF MOTION OF MOVING OBSERVING PLATFORM                 DEG                        0            0   9 DEG                       0         3
- 001013 SPEED OF MOTION OF MOVING OBSERVING PLATFORM                     M S-1                      0            0  10 M S-1                     0         3
- 001014 PLATFORM DRIFT SPEED (HIGH PRECISION)                            M S-1                      2            0  10 M S-1                     2         4
+ 001013 SPEED OF MOTION OF MOVING OBSERVING PLATFORM                     M/S                        0            0  10 M/S                       0         3
+ 001014 PLATFORM DRIFT SPEED (HIGH PRECISION)                            M/S                        2            0  10 M/S                       2         4
  001015 STATION OR SITE NAME                                             CCITTIA5                   0            0 160 CHARACTER                 0        20
  001018 SHORT STATION OR SITE NAME                                       CCITTIA5                   0            0  40 CHARACTER                 0         5
  001019 LONG STATION OR SITE NAME                                        CCITTIA5                   0            0 256 CHARACTER                 0        32
@@ -60,9 +60,9 @@
  001038 SOURCE OF SEA ICE FRACTION                                       CODE TABLE 1038            0            0   5 CODE TABLE 1038           0         2
  001039 GRAPHICAL AREA FORECAST (GFA) SEQUENCE IDENTIFIER                CCITTIA5                   0            0  40 CHARACTER                 0         5
  001040 PROCESSING CENTRE ID CODE                                        CCITTIA5                   0            0  48 CHARACTER                 0         6
- 001041 ABSOLUTE PLATFORM VELOCITY - FIRST COMPONENT                     M S-1                      5  -1073741824  31 M S-1                     5        10
- 001042 ABSOLUTE PLATFORM VELOCITY - SECOND COMPONENT                    M S-1                      5  -1073741824  31 M S-1                     5        10
- 001043 ABSOLUTE PLATFORM VELOCITY - THIRD COMPONENT                     M S-1                      5  -1073741824  31 M S-1                     5        10
+ 001041 ABSOLUTE PLATFORM VELOCITY - FIRST COMPONENT                     M/S                        5  -1073741824  31 M/S                       5        10
+ 001042 ABSOLUTE PLATFORM VELOCITY - SECOND COMPONENT                    M/S                        5  -1073741824  31 M/S                       5        10
+ 001043 ABSOLUTE PLATFORM VELOCITY - THIRD COMPONENT                     M/S                        5  -1073741824  31 M/S                       5        10
  001050 PLATFORM TRANSMITTER ID NUMBER                                   NUMERIC                    0            0  17 NUMERIC                   0         6
  001051 PLATFORM TRANSMITTER ID NUMBER                                   CCITTIA5                   0            0  96 CHARACTER                 0        12
  001052 PLATFORM TRANSMITTER ID                                          CODE TABLE 1052            0            0   3 CODE TABLE 1052           0         1
@@ -109,9 +109,9 @@
  001199 DUP - DUPLICATE STATUS                                           CODE TABLE 1199            0            0   4 
  001201 GENERATING APPLICATION                                           CODE TABLE 1201            0            0   8 
  001205 SATELLITE IDENTIFIER                                             CODE TABLE 1205            0            0  10 
- 001208 VELOCITY OF PLATFORM, X                                          M S-1                      5  -1073741824  31 
- 001209 VELOCITY OF PLATFORM, Y                                          M S-1                      5  -1073741824  31 
- 001210 VELOCITY OF PLATFORM, Z                                          M S-1                      5  -1073741824  31 
+ 001208 VELOCITY OF PLATFORM, X                                          M/S                        5  -1073741824  31 
+ 001209 VELOCITY OF PLATFORM, Y                                          M/S                        5  -1073741824  31 
+ 001210 VELOCITY OF PLATFORM, Z                                          M/S                        5  -1073741824  31 
  001211 ORIGIN OF SEA SURFACE ANALYSIS                                   CCITTIA5                   0            0 160 CHARACTER                 0        20
  001220 RADAR COMPOSITE NAME                                             CCITTIA5                   0            0 160 CHARACTER                 0        20
  002001 TYPE OF STATION                                                  CODE TABLE 2001            0            0   2 CODE TABLE 2001           0         1
@@ -199,8 +199,8 @@
  002106 3-DB BEAMWIDTH                                                   DEG                        1            0   6 DEG                       1         2
  002107 SIDELOBE SUPPRESSION                                             DB                         0            0   6 DB                        0         2
  002108 CROSSPOL DISCRIMINATION (ON AXIS)                                DB                         0            0   6 DB                        0         2
- 002109 ANTENNA SPEED (AZIMUTH)                                          DEG S-1                    2            0  12 DEG S-1                   2         4
- 002110 ANTENNA SPEED (ELEVATION)                                        DEG S-1                    2            0  12 DEG S-1                   2         4
+ 002109 ANTENNA SPEED (AZIMUTH)                                          DEG/S                      2            0  12 DEG/S                     2         4
+ 002110 ANTENNA SPEED (ELEVATION)                                        DEG/S                      2            0  12 DEG/S                     2         4
  002111 RADAR INCIDENCE ANGLE                                            DEG                        1            0  10 DEG                       1         4
  002112 RADAR LOOK ANGLE                                                 DEG                        1            0  12 DEG                       1         4
  002113 NUMBER OF AZIMUTH LOOKS                                          NUMERIC                    0            0   4 NUMERIC                   0         2
@@ -376,6 +376,10 @@
  005053 FIELD OF VIEW NUMBER INCREMENT                                   NUMERIC                    0            0   5 NUMERIC                   0         2
  005060 Y ANGULAR POSITION FROM CENTRE OF GRAVITY                        DEG                        6     -8000000  24 DEG                       6         8
  005061 Z ANGULAR POSITION FROM CENTRE OF GRAVITY                        DEG                        6     -8000000  24 DEG                       6         8
+ 005063 SPACECRAFT ROLL                                                  DEG                        2            0  16 DEG                       2         5
+ 005064 SPACECRAFT PITCH                                                 DEG                        2            0  16 DEG                       2         5
+ 005066 SPACECRAFT YAW                                                   DEG                        2            0  16 DEG                       2         5
+ 005067 NUMBER OF SCAN LINES                                             NUMERIC                    0            0   8 NUMERIC                   0         3
  005193 ALONG TRACK ROW NUMBER AT 50 KM                                  NUMERIC                    0            0  10 NUMERIC                   0         4
  005194 ALONG TRACK ROW NUMBER AT 25 KM                                  NUMERIC                    0            0  11 NUMERIC                   0         4
  005195 ENSEMBLE MEMBER NUMBER                                           NUMERIC                    0            0   7 NUMERIC                   0         3
@@ -390,8 +394,8 @@
  006015 LONGITUDE DISPLACEMENT (HIGH ACCURACY)                           DEG                        5    -18000000  26 DEG                       5         8
  006016 LONGITUDE DISPLACEMENT (COARSE ACCURACY)                         DEG                        2       -18000  16 DEG                       2         5
  006021 DISTANCE                                                         M                         -1            0  13 M                        -1         4
- 006029 WAVE NUMBER                                                      M-1                        1            0  22 M-1                       1         7
- 006030 WAVE NUMBER (SPECTRAL)                                           RAD M-1                    5            0  13 RAD M-1                   5         4
+ 006029 WAVE NUMBER                                                      /M                         1            0  22 /M                        1         7
+ 006030 WAVE NUMBER (SPECTRAL)                                           RAD/M                      5            0  13 RAD/M                     5         4
  006031 COLUMN NUMBER                                                    NUMERIC                    0            0  12 NUMERIC                   0         4
  006033 PIXEL SIZE ON HORIZONTAL - 2                                     M                         -1            0  16 M                        -1         5
  006034 CROSS-TRACK CELL NUMBER                                          NUMERIC                    0            0   7 NUMERIC                   0         3
@@ -400,7 +404,7 @@
  006193 CROSS TRACK CELL NUMBER AT 50 KM                                 NUMERIC                    0            0   6 NUMERIC                   0         2
  006194 CROSS TRACK CELL NUMBER AT 25 KM                                 NUMERIC                    0            0   7 NUMERIC                   0         3
  006217 LOCATION OF PLATFORM, Y                                          M                          2  -1073741824  31 M                         2        10
- 006232 WAVENUMBER (SPECTRAL)                                            RAD M-1                    5            0  13 ADS M-1                   5         4
+ 006232 WAVENUMBER (SPECTRAL)                                            RAD/M                      5            0  13 ADS M-1                   5         4
  007001 HEIGHT OF STATION                                                M                          0         -400  15 M                         0         5
  007002 HEIGHT OR ALTITUDE                                               M                         -1          -40  16 M                        -1         5
  007003 GEOPOTENTIAL                                                     M2 S-2                    -1         -400  17 M2 S-2                   -1         6
@@ -462,6 +466,7 @@
  008031 DATA CATEGORY - CREX TABLE A                                     NUMERIC                    0            0   8 NUMERIC                   0         3
  008032 STATUS OF OPERATION                                              CODE TABLE 8032            0            0   4 CODE TABLE 8032           0         2
  008033 METHOD OF DERIVATION OF PERCENTAGE CONFIDENCE                    CODE TABLE 8033            0            0   7 CODE TABLE 8033           0         3
+ 008034 TEMPERATURE/SALINITY MEASUREMENT QUALIFIER                       CODE TABLE 8034            0            0   4 CODE TABLE 8034           0         2
  008035 TYPE OF MONITORING EXERCISE                                      CODE TABLE 8035            0            0   3 CODE TABLE 8035           0         1
  008036 TYPE OF CENTRE OR STATION PERFORMING MONITORING                  CODE TABLE 8036            0            0   3 CODE TABLE 8036           0         1
  008039 TIME SIGNIFICANCE (AVIATION FORECAST)                            CODE TABLE 8039            0            0   6 CODE TABLE 8039           0         2
@@ -495,6 +500,7 @@
  008086 VERTICAL SIGNIFICANCE FOR NWP                                    FLAG TABLE 8086            0            0  12 FLAG TABLE 8086           0         4
  008087 CORNER POSITION OF OBSERVATION                                   CODE TABLE 8087            0            0   3 CODE TABLE 8087           0         1
  008090 DECIMAL SCALE OF FOLLOWING SIGNIFICANDS                          NUMERIC                    0         -127   8 NUMERIC                   0         3
+ 008091 COORDINATES SIGNIFICANCE                                         CODE TABLE 8091            0            0   8 CODE TABLE 8091           0         3
  008193 TIME QUALIFIER                                                   CODE TABLE 8193            0            0   6 CODE TABLE 8193           0         2
  008194 TOVS/ATOVS PRODUCT QUALIFIER                                     CODE TABLE 8194            0            0   4 CODE TABLE 8194           0         2
  008195 DATA TYPE                                                        CODE TABLE 8195            0            0   7 CODE TABLE 8195           0         3
@@ -533,7 +539,7 @@
  010079 OFF-NADIR ANGLE OF THE SATELLITE FROM PLATFORM DATA              DEG                        4            0  16 DEG                       4         5
  010080 VIEWING ZENITH ANGLE                                             DEG                        2        -9000  15 DEG                       2         5
  010081 ALTITUDE OF COG ABOVE REFERENCE ELLIPSOID                        M                          3            0  31 M                         3        10
- 010082 INSTANTANEOUS ALTITUDE RATE                                      M S-1                      3       -65536  17 M S-1                     3         6
+ 010082 INSTANTANEOUS ALTITUDE RATE                                      M/S                        3       -65536  17 M/S                       3         6
  010083 SQUARED OFF-NADIR ANGLE OF THE SATELLITE FROM PLATFORM DATA      DEG2                       2            0  16 DEG2                      2         5
  010084 SQUARED OFF-NADIR ANGLE OF THE SATELLITE FROM WAVEFORM DATA      DEG2                       2            0  16 DEG2                      2         5
  010085 MEAN SEA-SURFACE HEIGHT                                          M                          3      -131072  18 M                         3         6
@@ -557,49 +563,49 @@
  010196 SOLAR ZENITH ANGLE                                               DEG                        2        -9000  15 
  010197 ANEMOMETER HEIGHT                                                M                          0            0   9 
  011001 WIND DIRECTION                                                   DEG                        0            0   9 DEG                       0         3
- 011002 WIND SPEED                                                       M S-1                      1            0  12 M S-1                     1         4
- 011003 U-COMPONENT                                                      M S-1                      1        -4096  13 M S-1                     1         4
- 011004 V-COMPONENT                                                      M S-1                      1        -4096  13 M S-1                     1         4
- 011005 W-COMPONENT                                                      PA S-1                     1         -512  10 PA S-1                    1         4
- 011006 W-COMPONENT                                                      M S-1                      2        -4096  13 M S-1                     2         4
+ 011002 WIND SPEED                                                       M/S                        1            0  12 M/S                       1         4
+ 011003 U-COMPONENT                                                      M/S                        1        -4096  13 M/S                       1         4
+ 011004 V-COMPONENT                                                      M/S                        1        -4096  13 M/S                       1         4
+ 011005 W-COMPONENT                                                      PA/S                       1         -512  10 PA/S                      1         4
+ 011006 W-COMPONENT                                                      M/S                        2        -4096  13 M/S                       2         4
  011010 WIND DIRECTION ASSOCIATED WITH WIND SPEED WHICH FOLLOWS          DEG                        0            0   9 DEG                       0         3
  011011 WIND DIRECTION AT 10 M                                           DEG                        0            0   9 DEG                       0         3
- 011012 WIND SPEED AT 10 M                                               M S-1                      1            0  12 M S-1                     1         4
+ 011012 WIND SPEED AT 10 M                                               M/S                        1            0  12 M/S                       1         4
  011013 WIND DIRECTION AT 5 M                                            DEG                        0            0   9 DEG                       0         3
- 011014 WIND SPEED AT 5 M                                                M S-1                      1            0  12 M S-1                     1         4
+ 011014 WIND SPEED AT 5 M                                                M/S                        1            0  12 M/S                       1         4
  011016 EXTREME COUNTERCLOCKWISE WIND DIRECTION OF A VARIABLE WIND       DEG                        0            0   9 DEG                       0         3
  011017 EXTREME CLOCKWISE WIND DIRECTION OF A VARIABLE WIND              DEG                        0            0   9 DEG                       0         3
  011019 STEADINESS OF WIND                                               %                          0            0   7 %                         0         3
- 011021 RELATIVE VORTICITY                                               S-1                        9       -65536  17 S-1                       9         6
- 011022 DIVERGENCE                                                       S-1                        9       -65536  17 S-1                       9         6
- 011023 VELOCITY POTENTIAL                                               M2 S-1                    -2       -65536  17 M2 S-1                   -2         6
+ 011021 RELATIVE VORTICITY                                               /S                         9       -65536  17 /S                        9         6
+ 011022 DIVERGENCE                                                       /S                         9       -65536  17 /S                        9         6
+ 011023 VELOCITY POTENTIAL                                               M2/S                      -2       -65536  17 M2/S                     -2         6
  011030 EXTENDED DEGREE OF TURBULENCE                                    CODE TABLE 11030           0            0   6 CODE TABLE 11030          0         2
  011031 DEGREE OF TURBULENCE                                             CODE TABLE 11031           0            0   4 CODE TABLE 11031          0         2
  011032 HEIGHT OF BASE OF TURBULENCE                                     M                         -1          -40  16 M                        -1         5
  011033 HEIGHT OF TOP OF TURBULENCE                                      M                         -1          -40  16 M                        -1         5
- 011034 VERTICAL GUST VELOCITY                                           M S-1                      1        -1024  11 M S-1                     1         4
+ 011034 VERTICAL GUST VELOCITY                                           M/S                        1        -1024  11 M/S                       1         4
  011035 VERTICAL GUST ACCELERATION                                       M S-2                      2        -8192  14 M S-2                     2         5
- 011036 MAXIMUM DERIVED EQUIVALENT VERTICAL GUST SPEED                   M S-1                      1            0  10 M S-1                     1         4
+ 011036 MAXIMUM DERIVED EQUIVALENT VERTICAL GUST SPEED                   M/S                        1            0  10 M/S                       1         4
  011037 TURBULENCE INDEX                                                 CODE TABLE 11037           0            0   6 CODE TABLE 11037          0         2
  011038 TIME OF OCCURRENCE OF PEAK EDDY DISSIPATION RATE                 CODE TABLE 11038           0            0   5 CODE TABLE 11038          0         2
  011039 EXTENDED TIME OF OCCURRENCE OF PEAK EDDY DISSIPATION RATE        CODE TABLE 11039           0            0   6 CODE TABLE 11039          0         2
- 011040 MAXIMUM WIND SPEED (MEAN WIND)                                   M S-1                      1            0  12 M S-1                     1         4
- 011041 MAXIMUM WIND GUST SPEED                                          M S-1                      1            0  12 M S-1                     1         4
- 011042 MAXIMUM WIND SPEED (10-MINUTE MEAN WIND)                         M S-1                      1            0  12 M S-1                     1         4
+ 011040 MAXIMUM WIND SPEED (MEAN WIND)                                   M/S                        1            0  12 M/S                       1         4
+ 011041 MAXIMUM WIND GUST SPEED                                          M/S                        1            0  12 M/S                       1         4
+ 011042 MAXIMUM WIND SPEED (10-MINUTE MEAN WIND)                         M/S                        1            0  12 M/S                       1         4
  011043 MAXIMUM WIND GUST DIRECTION                                      DEG                        0            0   9 DEG                       0         3
  011044 MEAN WIND DIRECTION FOR SURFACE - 1 500 M (5 000 FEET)           DEG                        0            0   9 DEG                       0         3
- 011045 MEAN WIND SPEED FOR SURFACE - 1 500 M (5 000 FEET)               M S-1                      1            0  12 M S-1                     1         4
- 011046 MAXIMUM INSTANTANEOUS WIND SPEED                                 M S-1                      1            0  12 M S-1                     1         4
- 011047 MAXIMUM INSTANTANEOUS WIND SPEED OVER 10 MINUTES                 M S-1                      1            0  12 M S-1                     1         4
+ 011045 MEAN WIND SPEED FOR SURFACE - 1 500 M (5 000 FEET)               M/S                        1            0  12 M/S                       1         4
+ 011046 MAXIMUM INSTANTANEOUS WIND SPEED                                 M/S                        1            0  12 M/S                       1         4
+ 011047 MAXIMUM INSTANTANEOUS WIND SPEED OVER 10 MINUTES                 M/S                        1            0  12 M/S                       1         4
  011049 STANDARD DEVIATION OF WIND DIRECTION                             DEG                        0            0   9 DEG                       0         3
- 011050 STANDARD DEVIATION OF HORIZONTAL WIND SPEED                      M S-1                      1            0  12 M S-1                     1         4
- 011051 STANDARD DEVIATION OF VERTICAL WIND SPEED                        M S-1                      1            0   8 M S-1                     1         3
- 011052 FORMAL UNCERTAINTY IN WIND SPEED                                 M S-1                      2            0  13 M S-1                     2         5
+ 011050 STANDARD DEVIATION OF HORIZONTAL WIND SPEED                      M/S                        1            0  12 M/S                       1         4
+ 011051 STANDARD DEVIATION OF VERTICAL WIND SPEED                        M/S                        1            0   8 M/S                       1         3
+ 011052 FORMAL UNCERTAINTY IN WIND SPEED                                 M/S                        2            0  13 M/S                       2         5
  011053 FORMAL UNCERTAINTY IN WIND DIRECTION                             DEG                        2            0  15 DEG                       2         5
  011054 MEAN WIND DIRECTION FOR 1 500 - 3 000 M                          DEG                        0            0   9 DEG                       0         3
- 011055 MEAN WIND SPEED FOR 1 500 - 3 000 M                              M S-1                      1            0  12 M S-1                     1         4
- 011061 ABSOLUTE WIND SHEAR IN 1 KM LAYER BELOW                          M S-1                      1            0  12 M S-1                     1         4
- 011062 ABSOLUTE WIND SHEAR IN 1 KM LAYER ABOVE                          M S-1                      1            0  12 M S-1                     1         4
+ 011055 MEAN WIND SPEED FOR 1 500 - 3 000 M                              M/S                        1            0  12 M/S                       1         4
+ 011061 ABSOLUTE WIND SHEAR IN 1 KM LAYER BELOW                          M/S                        1            0  12 M/S                       1         4
+ 011062 ABSOLUTE WIND SHEAR IN 1 KM LAYER ABOVE                          M/S                        1            0  12 M/S                       1         4
  011070 DESIGNATOR OF THE RUNWAY AFFECTED BY WIND SHEAR (INCLUDING ALL)  CCITTIA5                   0            0  32 CHARACTER                 0         4
  011071 TURBULENT VERTICAL MOMENTUM FLUX                                 M2 S-2                     3         -128  14 M2 S-2                    3         5
  011072 TURBULENT VERTICAL BUOYANCY FLUX                                 K M S-1                    3         -128  11 K M S-1                   3         4
@@ -609,39 +615,39 @@
  011076 PEAK TURBULENCE INTENSITY (EDDY DISSIPATION RATE)                M2/3 S-1                   2            0   8 M2/3 S-1                  2         3
  011077 REPORTING INTERVAL OR AVERAGING TIME FOR EDDY DISSIPATION RATE   S                          0            0  12 S                         0         4
  011081 MODEL WIND DIRECTION AT 10 M                                     DEG                        2            0  16 DEG                       2         5
- 011082 MODEL WIND SPEED AT 10 M                                         M S-1                      2            0  14 M S-1                     2         4
- 011083 WIND SPEED                                                       KM H-1                     0            0   9 KM H-1                    0         3
+ 011082 MODEL WIND SPEED AT 10 M                                         M/S                        2            0  14 M/S                       2         4
+ 011083 WIND SPEED                                                       KM/H                       0            0   9 KM/H                      0         3
  011084 WIND SPEED                                                       KT                         0            0   8 KT                        0         3
- 011085 MAXIMUM WIND GUST SPEED                                          KM H-1                     0            0   9 KM H-1                    0         3
+ 011085 MAXIMUM WIND GUST SPEED                                          KM/H                       0            0   9 KM/H                      0         3
  011086 MAXIMUM WIND GUST SPEED                                          KT                         0            0   8 KT                        0         3
- 011095 U-COMPONENT OF THE MODEL WIND VECTOR                             M S-1                      1        -4096  13 M S-1                     1         4
- 011096 V-COMPONENT OF THE MODEL WIND VECTOR                             M S-1                      1        -4096  13 M S-1                     1         4
- 011097 WIND SPEED FROM ALTIMETER                                        M S-1                      2            0  12 M S-1                     2         4
- 011098 WIND SPEED FROM RADIOMETER                                       M S-1                      2            0  12 M S-1                     2         4
- 011100 AIRCRAFT TRUE AIRSPEED                                           M S-1                      1            0  12 M S-1                     1         4
- 011101 AIRCRAFT GROUND SPEED U-COMPONENT                                M S-1                      1        -4096  13 M S-1                     1         4
- 011102 AIRCRAFT GROUND SPEED V-COMPONENT                                M S-1                      1        -4096  13 M S-1                     1         4
- 011103 AIRCRAFT GROUND SPEED W-COMPONENT                                M S-1                      1         -512  10 M S-1                     1         3
+ 011095 U-COMPONENT OF THE MODEL WIND VECTOR                             M/S                        1        -4096  13 M/S                       1         4
+ 011096 V-COMPONENT OF THE MODEL WIND VECTOR                             M/S                        1        -4096  13 M/S                       1         4
+ 011097 WIND SPEED FROM ALTIMETER                                        M/S                        2            0  12 M/S                       2         4
+ 011098 WIND SPEED FROM RADIOMETER                                       M/S                        2            0  12 M/S                       2         4
+ 011100 AIRCRAFT TRUE AIRSPEED                                           M/S                        1            0  12 M/S                       1         4
+ 011101 AIRCRAFT GROUND SPEED U-COMPONENT                                M/S                        1        -4096  13 M/S                       1         4
+ 011102 AIRCRAFT GROUND SPEED V-COMPONENT                                M/S                        1        -4096  13 M/S                       1         4
+ 011103 AIRCRAFT GROUND SPEED W-COMPONENT                                M/S                        1         -512  10 M/S                       1         3
  011104 AIRCRAFT TRUE HEADING                                            DEG                        0            0   9 DEG                       0         3
  011105 EDR ALGORITHM VERSION                                            NUMERIC                    0            0   6 NUMERIC                   0         2
  011106 RUNNING MINIMUM CONFIDENCE                                       NUMERIC                    1            0   4 NUMERIC                   1         2
  011107 MAXIMUM NUMBER BAD INPUTS                                        NUMERIC                    0            0   5 NUMERIC                   0         2
  011108 PEAK LOCATION                                                    NUMERIC                    1            0   4 NUMERIC                   1         2
  011109 NUMBER OF GOOD EDR                                               NUMERIC                    0            0   4 NUMERIC                   0         2
- 011192 U - COMPONENT AT 10 M                                            M S-1                      1        -4096  13 M S-1                     1         4
- 011193 V - COMPONENT AT 10 M                                            M S-1                      1        -4096  13 M S-1                     1         4
- 011194 W - COMPONENT AT 10 M                                            M S-1                      1        -4096  13 M S-1                     1         4
+ 011192 U - COMPONENT AT 10 M                                            M/S                        1        -4096  13 M/S                       1         4
+ 011193 V - COMPONENT AT 10 M                                            M/S                        1        -4096  13 M/S                       1         4
+ 011194 W - COMPONENT AT 10 M                                            M/S                        1        -4096  13 M/S                       1         4
  011195 STEADINESS OF WIND                                               %                          0            0   7 %                         0         3
- 011196 FRICTION VELOCITY                                                M S-1                      5            0  19 
- 011201 HORIZONTAL LINE OF SIGHT COMPONENT                               M S-1                      1        -4096  13 
- 011210 1D VAR WIND SPEED RETREIVED ERRO(S)                              M S-1                      2            0  12 
- 011211 WIND SPEED INDEPENDENT ESTIMATE OF ERROR(S)                      M S-1                      2            0  12 
- 011220 FORMAL UNCERTAINTY IN WIND SPEED                                 M S-1                      2            0  12 
+ 011196 FRICTION VELOCITY                                                M/S                        5            0  19 
+ 011201 HORIZONTAL LINE OF SIGHT COMPONENT                               M/S                        1        -4096  13 
+ 011210 1D VAR WIND SPEED RETREIVED ERRO(S)                              M/S                        2            0  12 
+ 011211 WIND SPEED INDEPENDENT ESTIMATE OF ERROR(S)                      M/S                        2            0  12 
+ 011220 FORMAL UNCERTAINTY IN WIND SPEED                                 M/S                        2            0  12 
  011221 FORMAL UNCERTAINTY IN WIND DIRECTION                             DEG                        2            0  15 
- 011230 MAXIMUM MEAN WIND SPEED                                          M S-1                      1        -4096  13 M S-1                     1         4
- 011231 MEAN WIND SPEED                                                  M S-1                      1        -4096  13 M S-1                     1         4
- 011232 MINIMUM MEAN WIND SPEED                                          M S-1                      1        -4096  13 M S-1                     1         4
- 011233 HIGHEST GUST DURING THE 10 MINUTE PERIOD PRECEDING OBSERVATION   M S-1                      1        -4096  13 M S-1                     1         4
+ 011230 MAXIMUM MEAN WIND SPEED                                          M/S                        1        -4096  13 M/S                       1         4
+ 011231 MEAN WIND SPEED                                                  M/S                        1        -4096  13 M/S                       1         4
+ 011232 MINIMUM MEAN WIND SPEED                                          M/S                        1        -4096  13 M/S                       1         4
+ 011233 HIGHEST GUST DURING THE 10 MINUTE PERIOD PRECEDING OBSERVATION   M/S                        1        -4096  13 M/S                       1         4
  012001 TEMPERATURE/AIR TEMPERATURE                                      K                          1            0  12 C                         1         3
  012002 WET-BULB TEMPERATURE                                             K                          1            0  12 C                         1         3
  012003 DEWPOINT TEMPERATURE                                             K                          1            0  12 C                         1         3
@@ -675,7 +681,7 @@
  012070 WARM LOAD TEMPERATURE                                            K                          2            0  16 K                         2         5
  012071 COLDEST CLUSTER TEMPERATURE                                      K                          1            0  12 K                         1         4
  012072 RADIANCE                                                         W M-2 SR-1                 6            0  31 W M-2 SR-1                6         9
- 012075 SPECTRAL RADIANCE                                                W M-2 SR-1 M-1            -3            0  16 W M-2 SR-1 M-1           -3         5
+ 012075 SPECTRAL RADIANCE                                                W M-3 SR-1                -3            0  16 W M-3 SR-1               -3         5
  012076 RADIANCE                                                         W M-2 SR-1                 3            0  16 W M-2 SR-1                3         5
  012080 BRIGHTNESS TEMPERATURE REAL PART                                 K                          2       -10000  16 K                         2         5
  012081 BRIGHTNESS TEMPERATURE IMAGINARY PART                            K                          2       -10000  16 K                         2         5
@@ -735,8 +741,8 @@
  012199 MAXIMUM TEMPERATURE AT 2M, PAST 6 HOURS                          K                          1            0  12 
  012200 MINIMUM TEMPERATURE AT 2M, PAST 6 HOURS                          K                          1            0  12 
  012201 BRIGHTNES TEMPERATURE OR STOKES PARAMETER                        K                          3      -271300  20 
- 013001 SPECIFIC HUMIDITY                                                KG KG-1                    5            0  14 KG KG-1                   5         5
- 013002 MIXING RATIO                                                     KG KG-1                    5            0  14 KG KG-1                   5         5
+ 013001 SPECIFIC HUMIDITY                                                KG/KG                      5            0  14 KG/KG                     5         5
+ 013002 MIXING RATIO                                                     KG/KG                      5            0  14 KG/KG                     5         5
  013003 RELATIVE HUMIDITY                                                %                          0            0   7 %                         0         3
  013004 VAPOUR PRESSURE                                                  PA                        -1            0  10 PA                       -1         4
  013005 VAPOUR DENSITY                                                   KG M-3                     3            0   7 KG M-3                    3         3
@@ -748,7 +754,7 @@
  013012 DEPTH OF FRESH SNOW                                              M                          2           -2  12 M                         2         4
  013013 TOTAL SNOW DEPTH                                                 M                          2           -2  16 M                         2         5
  013014 RAINFALL/WATER EQUIVALENT OF SNOW (AVERAGED RATE)                KG M-2 S-1                 4            0  12 KG M-2 S-1                4         4
- 013015 SNOWFALL (AVERAGED RATE)                                         M S-1                      7            0  12 M S-1                     7         4
+ 013015 SNOWFALL (AVERAGED RATE)                                         M/S                        7            0  12 M/S                       7         4
  013016 PRECIPITABLE WATER                                               KG M-2                     0            0   7 KG M-2                    0         3
  013019 TOTAL PRECIPITATION PAST 1 HOUR                                  KG M-2                     1           -1  14 KG M-2                    1         4
  013020 TOTAL PRECIPITATION PAST 3 HOURS                                 KG M-2                     1           -1  14 KG M-2                    1         5
@@ -771,7 +777,7 @@
  013048 WATER FRACTION                                                   %                          1            0  10 %                         1         4
  013051 FREQUENCY GROUP, PRECIPITATION                                   CODE TABLE 13051           0            0   4 CODE TABLE 13051          0         2
  013052 HIGHEST DAILY AMOUNT OF PRECIPITATION                            KG M-2                     1           -1  14 KG M-2                    1         5
- 013055 INTENSITY OF PRECIPITATION                                       KG M-2 S-1                 4            0   8 MM H-1                    1         4
+ 013055 INTENSITY OF PRECIPITATION                                       KG M-2 S-1                 4            0   8 MM/H                      1         4
  013056 CHARACTER AND INTENSITY OF PRECIPITATION                         CODE TABLE 13056           0            0   4 CODE TABLE 13056          0         2
  013057 TIME OF BEGINNING OR END OF PRECIPITATION                        CODE TABLE 13057           0            0   4 CODE TABLE 13057          0         2
  013058 SIZE OF PRECIPITATING ELEMENT                                    M                          4            0   7 MM                        1         3
@@ -782,7 +788,7 @@
  013073 MAXIMUM WATER LEVEL                                              M                          2            0  14 M                         2         4
  013074 GROUND WATER LEVEL                                               M                          2            0  18 M                         2         6
  013080 WATER PH                                                         PH UNIT                    1            0  10 PH UNIT                   1         3
- 013081 WATER CONDUCTIVITY                                               S M-1                      3            0  14 S M-1                     3         4
+ 013081 WATER CONDUCTIVITY                                               S/M                        3            0  14 S/M                       3         4
  013082 WATER TEMPERATURE                                                K                          1            0  12 K                         1         4
  013083 DISSOLVED OXYGEN                                                 KG M-3                     6            0  15 KG M-3                    6         5
  013084 TURBIDITY                                                        LM                         0            0  14 LM                        0         4
@@ -798,13 +804,13 @@
  013100 LOG10 OF INTEGRATED CLOUD PARTICLE AREA                          LOG (M2 M-2)               1          -70   7 LOG (M2 M-2)              1         2
  013101 LOG10 OF INTEGRATED CLOUD PARTICLE VOLUME                        LOG (M3 M-2)               1         -140   7 LOG (M3 M-2)              1         3
  013110 MASS MIXING RATIO                                                %                          0            0   7 %                         0         3
- 013111 SOIL MOISTURE                                                    G KG-1                     0            0  10 G KG-1                    0         4
+ 013111 SOIL MOISTURE                                                    G/KG                       0            0  10 G/KG                      0         4
  013112 OBJECT WETNESS DURATION                                          S                          0            0  17 S                         0         5
  013114 RATE OF ICE ACCRETION                                            KG M-2 H-1                 1            0  11 KG M-2 H-1                1         4
  013115 ICE THICKNESS                                                    M                          2            0  19 M                         2         6
  013117 SNOW DENSITY (LIQUID WATER CONTENT)                              KG M-3                     0            0  10 KG M-3                    0         3
  013118 DEPTH OF FRESH SNOW (HIGH ACCURACY)                              M                          3           -2  14 M                         3         5
- 013155 INTENSITY OF PRECIPITATION (HIGH ACCURACY)                       KG M-2 S-1                 5           -1  16 MM H-1                    2         5
+ 013155 INTENSITY OF PRECIPITATION (HIGH ACCURACY)                       KG M-2 S-1                 5           -1  16 MM/H                      2         5
  013160 RADIOMETER LIQUID CONTENT                                        KG M-2                     2         -350  10 KG M-2                    2         3
  013192 RELATIVE HUMIDITY AT 2 M                                         %                          0            0   8 
  013193 RELATIVE HUMIDITY                                                %                          0            0   8 
@@ -813,8 +819,8 @@
  013196 ANTECEDENT PRECIPITATION INDEX                                   KG M-2                     0            0   7 
  013197 TOTAL COLUMN WATER VAPOUR                                        KG M-2                     1            0  10 
  013198 RAIN FLAG                                                        CODE TABLE 13198           0            0   3 
- 013199 SPECIFIC HUMIDITY AT 2 M                                         KG KG-1                    5            0  14 
- 013201 CLOUD LIQUID WATER                                               KG KG-1                    7            0  14 
+ 013199 SPECIFIC HUMIDITY AT 2 M                                         KG/KG                      5            0  14 
+ 013201 CLOUD LIQUID WATER                                               KG/KG                      7            0  14 
  013202 TYPE OF SURFACE                                                  CODE TABLE 13202           0            0   8 
  013203 1D VAR ESTIMATE OF RAIN RATE                                     KG M-2 H-1                 2            0  12 
  013204 SSMI INDEPENDENT ESTIMATE OF RAIN RATE                           KG M-2 H-1                 2            0  12 
@@ -829,7 +835,7 @@
  013230 CONVECTIVE PRECIPITATION                                         KG M-2                     1           -1  14 
  013231 LARGE SCALE PRECIPITATION                                        KG M-2                     1           -1  14 
  013240 AIR DENSITY                                                      KG M-3                     3            0  10 
- 013241 CONVECTIVE AVAILABLE POTENTIAL ENERGY                            J KG-1                     1            0  17 
+ 013241 CONVECTIVE AVAILABLE POTENTIAL ENERGY                            J/KG                       1            0  17 
  014001 LONG-WAVE RADIATION, INTEGRATED OVER 24 HOURS                    J M-2                     -3       -65536  17 J M-2                    -3         5
  014002 LONG-WAVE RADIATION, INTEGRATED OVER PERIOD SPECIFIED            J M-2                     -3       -65536  17 J M-2                    -3         5
  014003 SHORT-WAVE RADIATION, INTEGRATED OVER 24 HOURS                   J M-2                     -3       -65536  17 J M-2                    -3         5
@@ -888,9 +894,9 @@
  015021 INTEGRATED MASS DENSITY                                          KG M-2                    11            0  31 KG M-2                   11        10
  015024 OPTICAL DEPTH                                                    NUMERIC                    4            0  24 NUMERIC                   4         8
  015025 TYPE OF POLLUTANT                                                CODE TABLE 15025           0            0   4 CODE TABLE 15025          0         2
- 015026 CONCENTRATION OF POLLUTANT (MOL MOL-1)                           MOL MOL-1                  9            0   9 MOL MOL-1                 9         3
+ 015026 CONCENTRATION OF POLLUTANT (MOL MOL-1)                           MOL/MOL                    9            0   9 MOL/MOL                   9         3
  015027 CONCENTRATION OF POLLUTANT (KG M-3)                              KG M-3                     9            0  10 KG M-3                    9         4
- 015029 EXTINCTION COEFFICIENT                                           M-1                        9            0  30 M-1                       9        10
+ 015029 EXTINCTION COEFFICIENT                                           /M                         9            0  30 /M                        9        10
  015030 AEROSOL CONTAMINATION INDEX                                      NUMERIC                    2        -1000  12 NUMERIC                   2         4
  015031 ATMOSPHERIC PATH DELAY IN SATELLITE SIGNAL                       M                          4        10000  15 M                         4         5
  015032 ESTIMATED ERROR IN ATMOSPHERIC PATH DELAY                        M                          4            0  10 M                         4         4
@@ -914,10 +920,10 @@
  015231 ATMOSPHERIC PATH DELAY IN SATELLITE SIGNAL                       M                          4            0  15 
  019001 TYPE OF SYNOPTIC FEATURE                                         CODE TABLE 19001           0            0   6 CODE TABLE 19001          0         2
  019002 EFFECTIVE RADIUS OF FEATURE                                      M                         -2            0  12 M                        -2         4
- 019003 WIND SPEED THRESHOLD                                             M S-1                      0            0   8 M S-1                     0         3
+ 019003 WIND SPEED THRESHOLD                                             M/S                        0            0   8 M/S                       0         3
  019004 EFFECTIVE RADIUS WITH RESPECT TO WIND SPEEDS ABOVE THRESHOLD     M                         -2            0  12 M                        -2         4
  019005 DIRECTION OF MOTION OF FEATURE                                   DEG                        0            0   9 DEG                       0         3
- 019006 SPEED OF MOTION OF FEATURE                                       M S-1                      2            0  14 M S-1                     2         5
+ 019006 SPEED OF MOTION OF FEATURE                                       M/S                        2            0  14 M/S                       2         5
  019007 EFFECTIVE RADIUS OF FEATURE                                      M                         -3            0  12 M                        -3         4
  019008 VERTICAL EXTENT OF CIRCULATION                                   CODE TABLE 19008           0            0   3 CODE TABLE 19008          0         1
  019009 EFFECTIVE RADIUS WITH RESPECT TO WIND SPEEDS ABOVE THRESHOLD (LA M                         -3            0  12 M                        -3         4
@@ -1038,16 +1044,16 @@
  020119 LIGHTNING DISCHARGE POLARITY                                     CODE TABLE 20119           0            0   2 CODE TABLE 20119          0         1
  020121 THRESHOLD VALUE FOR POLARITY DECISION                            V                          3            0  16 V                         3         5
  020122 THRESHOLD VALUE FOR POLARITY DECISION                            A                          0            0  16 A                         0         5
- 020123 MINIMUM THRESHOLD FOR DETECTION                                  V M-1                      3            0  16 V M-1                     3         5
+ 020123 MINIMUM THRESHOLD FOR DETECTION                                  V/M                        3            0  16 V/M                       3         5
  020124 LIGHTNING STROKE OR FLASH                                        CODE TABLE 20124           0            0   2 CODE TABLE 20124          0         1
- 020126 LIGHTNING RATE OF DISCHARGE                                      H-1                        0            0  23 H-1                       0         7
+ 020126 LIGHTNING RATE OF DISCHARGE                                      /H                         0            0  23 /H                        0         7
  020127 LIGHTNING - DISTANCE FROM STATION                                M                         -3            0   8 M                        -3         3
  020128 LIGHTNING - DIRECTION FROM STATION                               DEG                        1            0  12 DEG                       1         4
  020130 CLOUD HYDROMETEOR CONCENTRATION                                  NUMERIC                    0            0  10 NUMERIC                   0         3
  020131 EFFECTIVE RADIUS OF CLOUD HYDROMETEORS                           M                          5            0   6 M                         5         2
  020132 CLOUD LIQUID WATER CONTENT                                       KG M-3                     5            0  11 KG M-3                    5         4
  020133 HYDROMETEOR RADIUS                                               M                          5            0   6 M                         5         2
- 020135 ICE MASS (ON A ROD)                                              KG M-1                     1            0  10 KG M-1                    1         3
+ 020135 ICE MASS (ON A ROD)                                              KG/M                       1            0  10 KG/M                      1         3
  020136 SUPPLEMENTARY CLOUD TYPE                                         CODE TABLE 20136           0            0   9 CODE TABLE 20136          0         3
  020137 EVOLUTION OF CLOUDS                                              CODE TABLE 20137           0            0   4 CODE TABLE 20137          0         2
  020192 SPECIAL PHENOMENA                                                CODE TABLE 20192           0            0  14 
@@ -1063,23 +1069,26 @@
  021001 HORIZONTAL REFLECTIVITY                                          DB                         0          -64   7 DB                        0         3
  021002 VERTICAL REFLECTIVITY                                            DB                         0          -64   7 DB                        0         3
  021003 DIFFERENTIAL REFLECTIVITY                                        DB                         1           -5   7 DB                        1         3
+ 021004 DIFFERENTIAL REFLECTIVITY                                        DB                         2         -800  11 DB                        2         4
  021005 LINEAR DEPOLARIZATION RATIO                                      DB                         0          -65   6 DB                        0         2
  021006 CIRCULAR DEPOLARIZATION RATIO                                    DB                         0          -65   6 DB                        0         2
- 021011 DOPPLER MEAN VELOCITY IN X-DIRECTION                             M S-1                      0         -128   8 M S-1                     0         3
- 021012 DOPPLER MEAN VELOCITY IN Y-DIRECTION                             M S-1                      0         -128   8 M S-1                     0         3
- 021013 DOPPLER MEAN VELOCITY IN Z-DIRECTION                             M S-1                      0         -128   8 M S-1                     0         3
- 021014 DOPPLER MEAN VELOCITY (RADIAL)                                   M S-1                      1        -4096  13 M S-1                     1         4
- 021017 DOPPLER VELOCITY SPECTRAL WIDTH                                  M S-1                      1            0   8 M S-1                     1         3
- 021018 EXTENDED NYQUIST VELOCITY                                        M S-1                      1            0  10 M S-1                     1         4
- 021019 HIGH NYQUIST VELOCITY                                            M S-1                      1            0  10 M S-1                     1         3
+ 021011 DOPPLER MEAN VELOCITY IN X-DIRECTION                             M/S                        0         -128   8 M/S                       0         3
+ 021012 DOPPLER MEAN VELOCITY IN Y-DIRECTION                             M/S                        0         -128   8 M/S                       0         3
+ 021013 DOPPLER MEAN VELOCITY IN Z-DIRECTION                             M/S                        0         -128   8 M/S                       0         3
+ 021014 DOPPLER MEAN VELOCITY (RADIAL)                                   M/S                        1        -4096  13 M/S                       1         4
+ 021017 DOPPLER VELOCITY SPECTRAL WIDTH                                  M/S                        1            0   8 M/S                       1         3
+ 021018 EXTENDED NYQUIST VELOCITY                                        M/S                        1            0  10 M/S                       1         4
+ 021019 HIGH NYQUIST VELOCITY                                            M/S                        1            0  10 M/S                       1         3
  021021 ECHO TOPS                                                        M                         -3            0   4 M                        -3         2
  021022 RANGE BIN OFFSET                                                 M                          1            0  14 M                         1         5
  021023 RANGE BIN SIZE                                                   M                          0            0  14 M                         0         5
  021024 AZIMUTH OFFSET                                                   DEG                        1            0  12 DEG                       1         4
  021025 AZIMUTHAL RESOLUTION                                             DEG                        1            0   8 DEG                       1         3
+ 021028 DIFFERENTIAL PHASE                                               DEG                        1            0  12 DEG                       1         4
+ 021029 CROSS-POLARIZATION CORRELATION COEFFICIENT                       NUMERIC                    2         -100   8 NUMERIC                   2         3
  021030 SIGNAL TO NOISE RATIO                                            DB                         0          -32   8 DB                        0         3
  021031 VERTICALLY INTEGRATED LIQUID-WATER CONTENT                       KG M-2                     0            0   7 KG M-2                    0         3
- 021036 RADAR RAINFALL INTENSITY                                         M S-1                      7            0  12 M S-1                     7         4
+ 021036 RADAR RAINFALL INTENSITY                                         M/S                        7            0  12 M/S                       7         4
  021041 BRIGHT-BAND HEIGHT                                               M                         -2            0   8 M                        -2         3
  021051 SIGNAL POWER ABOVE 1 MW                                          DB                         0         -256   8 DB                        0         3
  021062 BACKSCATTER                                                      DB                         2        -5000  13 DB                        2         4
@@ -1131,7 +1140,7 @@
  021118 ATTENUATION CORRECTION ON SIGMA-0                                DB                         2       -10000  14 DB                        2         5
  021119 WIND SCATTEROMETER GEOPHYSICAL MODEL FUNCTION                    CODE TABLE 21119           0            0   6 CODE TABLE 21119          0         2
  021120 PROBABILITY OF RAIN                                              NUMERIC                    3            0  10 NUMERIC                   3         4
- 021121 SEAWINDS NOF RAIN INDEX                                          NUMERIC                    0            0   8 NUMERIC                   0         3
+ 021121 SEAWINDS NOF* RAIN INDEX                                         NUMERIC                    0            0   8 NUMERIC                   0         3
  021122 ATTENUATION CORRECTION ON SIGMA-0 (FROM TB)                      DB                         2       -10000  14 DB                        2         5
  021123 SEAWINDS NORMALIZED RADAR CROSS-SECTION                          DB                         2       -30000  15 DB                        2         5
  021128 NUMBER OF VALID POINTS PER SECOND USED TO DERIVE PREVIOUS PARAME NUMERIC                    0            0   8 NUMERIC                   0         3
@@ -1139,7 +1148,7 @@
  021131 SPECTRUM MAX ENERGY                                              NUMERIC                    6            0  28 NUMERIC                   6         9
  021132 DIRECTION OF SPECTRUM MAX ON HIGHER RESOLUTION GRID              DEG                        3            0  19 DEG                       3         6
  021133 WAVELENGTH OF SPECTRUM MAX ON HIGHER RESOLUTION GRID             M                          3            0  29 M                         3         9
- 021134 RANGE RESOLUTION OF CRESS COVARIANCE SPECTRUM                    RAD M-1                    3            0  19 RAD M-1                   3         6
+ 021134 RANGE RESOLUTION OF CRESS COVARIANCE SPECTRUM                    RAD/M                      3            0  19 RAD/M                     3         6
  021135 REAL PART OF CROSS SPECTRA POLAR GRID NUMBER OF BINS             NUMERIC                    3      -524288  20 NUMERIC                   3         7
  021136 IMAGINARY PART OF CROSS SPECTRA POLAR GRID NUMBER OF BINS        NUMERIC                    3      -524288  20 NUMERIC                   3         7
  021137 KU BAND CORRECTED OCEAN BACKSCATTER COEFFICIENT                  DB                         2       -32768  16 DB                        2         5
@@ -1154,14 +1163,14 @@
  021146 RMS KU BAND AUTOMATIC GAIN CONTROL                               DB                         2            0   8 DB                        2         3
  021147 NUMBER OF VALID POINTS FOR KU BAND AUTOMATIC GAIN CONTROL        NUMERIC                    0            0   5 NUMERIC                   0         2
  021148 TRAILING EDGE VARIATION FLAG                                     FLAG TABLE 21148           0            0   9 FLAG TABLE 21148          0         3
- 021150 BEAM COLLOCATION                                                 CODE TABLE 21150           0            0   2 CODE TABLE 21150          0         1
+ 021150 BEAM CO-LOCATION                                                 CODE TABLE 21150           0            0   2 CODE TABLE 21150          0         1
  021151 ESTIMATED ERROR IN SIGMA-0 AT 40 DEGREES INCIDENCE ANGLE         DB                         2            0   9 DB                        2         3
- 021152 SLOPE AT 40 DEGREES INCIDENCE ANGLE                              DB DEG-1                   2          -80   7 DB DEG-1                  2         2
- 021153 ESTIMATED ERROR IN SLOPE AT 40 DEGREES INCIDENCE ANGLE           DB DEG-1                   2          -40   6 DB DEG-1                  2         2
+ 021152 SLOPE AT 40 DEGREES INCIDENCE ANGLE                              DB/DEG                     2          -80   7 DB/DEG                    2         2
+ 021153 ESTIMATED ERROR IN SLOPE AT 40 DEGREES INCIDENCE ANGLE           DB/DEG                     2          -40   6 DB/DEG                    2         2
  021154 SOIL MOISTURE SENSITIVITY                                        DB                         2            0  12 DB                        2         4
  021155 WIND VECTOR CELL QUALITY                                         FLAG TABLE 21155           0            0  24 FLAG TABLE 21155          0         8
  021156 BACKSCATTER DISTANCE                                             NUMERIC                    1        -4096  13 NUMERIC                   1         4
- 021157 LOSS PER UNIT LENGTH OF ATMOSPHERE USED                          DB M-1                    10            0  22 DB M-1                   10         7
+ 021157 LOSS PER UNIT LENGTH OF ATMOSPHERE USED                          DB/M                      10            0  22 DB/M                     10         7
  021158 ASCAT KP ESTIMATE QUALITY                                        CODE TABLE 21158           0            0   2 CODE TABLE 21158          0         1
  021159 ASCAT SIGMA-0 USABILITY                                          CODE TABLE 21159           0            0   2 CODE TABLE 21159          0         1
  021160 ASCAT USE OF SYNTHETIC DATA                                      NUMERIC                    3            0  10 NUMERIC                   3         4
@@ -1179,7 +1188,7 @@
  021174 RMS C BAND AUTOMATIC GAIN CONTROL                                DB                         2            0   9 DB                        2         3
  021175 NUMBER OF VALID POINTS FOR C BAND AUTOMATIC GAIN CONTROL         NUMERIC                    0            0  10 NUMERIC                   0         4
  021176 HIGH FREQUENCY VARIABILITY CORRECTION                            M                          3            0  16 M                         3         5
- 021177 CORRECTED OCOG BACKSCATTER COEFFICIENT                           DB                         2            0  16 DB                        2         5
+ 021177 CORRECTED OCOG* BACKSCATTER COEFFICIENT                          DB                         2            0  16 DB                        2         5
  021178 STD OF 20 HZ OCOG BACKSCATTER COEFFICIENT                        DB                         2            0  16 DB                        2         5
  021179 NUMBER OF 20 HZ VALID POINTS FOR OCOG BACKSCATTER COEFFICIENT    NUMERIC                    0            0  16 NUMERIC                   0         5
  021180 NUMBER OF 20 HZ VALID POINTS FOR OCEAN BACKSCATTER COEFFICIENT   NUMERIC                    0            0   8 NUMERIC                   0         3
@@ -1247,8 +1256,8 @@
  022023 HEIGHT OF SWELL WAVES                                            M                          1            0  10 M                         1         4
  022025 STANDARD DEVIATION WAVE HEIGHT                                   M                          2            0  10 M                         2         4
  022026 STANDARD DEVIATION OF SIGNIFICANT WAVE HEIGHT                    M                          2            0  10 M                         2         4
- 022031 SPEED OF CURRENT                                                 M S-1                      2            0  13 M S-1                     2         4
- 022032 SPEED OF SEA-SURFACE CURRENT                                     M S-1                      2            0  13 M S-1                     2         4
+ 022031 SPEED OF CURRENT                                                 M/S                        2            0  13 M/S                       2         4
+ 022032 SPEED OF SEA-SURFACE CURRENT                                     M/S                        2            0  13 M/S                       2         4
  022035 TIDAL ELEVATION WITH RESPECT TO LOCAL CHART DATUM                M                          2            0  14 M                         2         4
  022036 METEOROLOGICAL RESIDUAL TIDAL ELEVATION (SURGE OR OFFSET)        M                          2            0  14 M                         2         4
  022037 TIDAL ELEVATION WITH RESPECT TO NATIONAL LAND DATUM              M                          3       -10000  15 M                         3         5
@@ -1258,7 +1267,7 @@
  022041 SEA-SURFACE TEMPERATURE (15-DAY RUNNING MEAN)                    K                          1            0  12 K                         1         4
  022042 SEA/WATER TEMPERATURE                                            K                          1            0  12 K                         1         4
  022043 SEA/WATER TEMPERATURE                                            K                          2            0  15 K                         2         5
- 022044 SOUND VELOCITY                                                   M S-1                      1            0  14 M S-1                     1         5
+ 022044 SOUND VELOCITY                                                   M/S                        1            0  14 M/S                       1         5
  022045 SEA/WATER TEMPERATURE                                            K                          3            0  19 K                         3         6
  022046 SEA ICE FRACTION                                                 NUMERIC                    2            0   7 NUMERIC                   2         3
  022049 SEA-SURFACE TEMPERATURE                                          K                          2            0  15 K                         2         5
@@ -1272,10 +1281,10 @@
  022063 TOTAL WATER DEPTH                                                M                          0            0  14 M                         0         5
  022064 SALINITY                                                         0/00                       3            0  17 0/00                      3         6
  022065 WATER PRESSURE                                                   PA                        -3            0  17 PA                       -3         6
- 022066 WATER CONDUCTIVITY                                               S M-1                      6            0  26 S M-1                     6         8
+ 022066 WATER CONDUCTIVITY                                               S/M                        6            0  26 S/M                       6         8
  022067 INSTRUMENT TYPE FOR WATER TEMPERATURE/SALINITY PROFILE MEASUREME CODE TABLE 22067           0            0  10 CODE TABLE 22067          0         4
  022068 WATER TEMPERATURE PROFILE RECORDER TYPES                         CODE TABLE 22068           0            0   7 CODE TABLE 22068          0         3
- 022069 SPECTRAL WAVE DENSITY                                            M2 HZ-1                    3            0  22 M2 HZ-1                   3         7
+ 022069 SPECTRAL WAVE DENSITY                                            M2/HZ                      3            0  22 M2/HZ                     3         7
  022070 SIGNIFICANT WAVE HEIGHT                                          M                          2            0  13 M                         2         4
  022071 SPECTRAL PEAK WAVE PERIOD                                        S                          1            0   9 S                         1         3
  022072 SPECTRAL PEAK WAVE LENGTH                                        M                          0            0  13 M                         0         4
@@ -1287,7 +1296,7 @@
  022078 DURATION OF WAVE RECORD                                          S                          0            0  12 S                         0         4
  022079 LENGTH OF WAVE RECORD                                            M                          0            0  16 M                         0         5
  022080 WAVEBAND CENTRAL FREQUENCY                                       HZ                         3            0  10 HZ                        3         4
- 022081 WAVEBAND CENTRAL WAVE NUMBER                                     M-1                        5            0  13 M-1                       5         4
+ 022081 WAVEBAND CENTRAL WAVE NUMBER                                     /M                         5            0  13 /M                        5         4
  022082 MAXIMUM NON-DIRECTIONAL SPECTRAL WAVE DENSITY                    M2 S                       2            0  20 M2 S                      2         7
  022083 MAXIMUM NON-DIRECTIONAL SPECTRAL WAVE NUMBER                     M3                         2            0  20 M3                        2         7
  022084 BAND CONTAINING MAXIMUM NON-DIRECTIONAL SPECTRAL WAVE DENSITY    NUMERIC                    0            0   7 NUMERIC                   0         3
@@ -1302,7 +1311,7 @@
  022093 DIRECTIONAL SPECTRAL ESTIMATE BY WAVE NUMBER                     M4                         2            0  20 M4                        2         7
  022094 TOTAL NUMBER OF WAVE BANDS                                       NUMERIC                    0            0   7 NUMERIC                   0         3
  022095 DIRECTIONAL SPREAD OF INDIVIDUAL WAVES                           DEG                        0            0   8 DEG                       0         3
- 022096 SPECTRAL BAND WIDTH                                              S-1                        3            0   4 S-1                       3         2
+ 022096 SPECTRAL BAND WIDTH                                              /S                         3            0   4 /S                        3         2
  022097 MEAN WAVELENGTH > 731 M OF IMAGE SPECTRUM AT LOW WAVE NUMBERS    M                          0            0  14 M                         0         5
  022098 WAVELENGTH SPREAD (WAVELENGTH > 731 M) AT LOW WAVE NUMBERS       M                          0            0  14 M                         0         5
  022099 MEAN DIRECTION AT LOW WAVE NUMBERS (WAVELENGTH > 731 M)          DEG                        0            0   9 DEG                       0         3
@@ -1315,12 +1324,12 @@
  022130 NUMBER OF VALID POINTS FOR SPECIFIC BAND                         NUMERIC                    0            0  10 NUMERIC                   0         4
  022131 RMS SPECIFIC BAND SIGNIFICANT WAVE HEIGHT                        M                          3            0  16 M                         3         5
  022132 NUMBER OF VALID POINTS FOR SPECIFIC BAND SIGNIFICANT WAVE HEIGHT NUMERIC                    0            0  10 NUMERIC                   0         4
- 022133 SPECIFIC BAND NET INSTRUMENT CORRECTION FOR SIGNFICANT WAVE HEIG M                          3        -1000  11 M                         3         4
+ 022133 SPECIFIC BAND NET INSTRUMENT CORRECTION FOR SIGNIFICANT WAVE HEI M                          3        -1000  11 M                         3         4
  022134 NUMBER OF VALID POINTS FOR SPECIFIC BAND BACKSCATTER             NUMERIC                    0            0  10 NUMERIC                   0         4
  022141 SEA-SURFACE TEMPERATURE (15-DAY RUNNING MEAN)                    K                          2            0  15 K                         2         5
  022142 SQUARE OF SIGNIFICANT WAVE HEIGHT                                M2                         3    -33554432  26 M2                        3         8
  022143 STD OF 20 HZ SWH SQUARED                                         M2                         3     -8388608  24 M2                        3         8
- 022144 NUMBER OF 20 HZ VALID POINTS FOR SWH-SQUARED                     NUMERIC                    0            0   9 NUMERIC                   0         3
+ 022144 NUMBER OF 20 HZ VALID POINTS FOR SWH SQUARED                     NUMERIC                    0            0   9 NUMERIC                   0         3
  022145 STD OF 20 HZ OCEAN RANGE                                         M                          3    -33554432  31 M                         3        10
  022146 OCOG RANGE                                                       M                          3            0  31 M                         3        10
  022147 STD OF 20 HZ OCOG RANGE                                          M                          3     -8388608  31 M                         3        10
@@ -1339,7 +1348,7 @@
  022160 NORMALIZED INVERSE WAVE AGE                                      NUMERIC                    6            0  21 NUMERIC                   6         7
  022161 WAVE SPECTRA                                                     M4                         4            0  27 M4                        4         9
  022162 RMS OF 20 HZ KU BAND OCEAN RANGE                                 M                          3            0  16 M                         3         5
- 022163 NUMBER OF 20 HZ VALID POINTS FOR KU BAND                         NUMERIC                    0            0  10 NUMERIC                   0         4
+ 022163 NUMBER OF 20HZ VALID POINTS FOR KU BAND                          NUMERIC                    0            0  10 NUMERIC                   0         4
  022164 RMS 20 HZ KU BAND SIGNIFICANT WAVE HEIGHT                        M                          3            0  16 M                         3         5
  022165 NUMBER OF 20 HZ VALID POINTS FOR KU BAND SIGNIFICANT WAVE HEIGHT NUMERIC                    0            0  10 NUMERIC                   0         4
  022166 KU BAND NET INSTRUMENTAL CORRECTION FOR SIGNIFICANT WAVE HEIGHT  M                          3        -1000  11 M                         3         4
@@ -1357,13 +1366,13 @@
  022182 WATER COLUMN HEIGHT                                              M                          3            0  23 M                         3         7
  022184 WATER COLUMN HEIGHT DEVIATION FROM THE REFERENCE VALUE           M                          3        -2000  12 M                         3         4
  022185 BPR TRANSMISSION COUNT                                           NUMERIC                    0            0  10 NUMERIC                   0         3
- 022188 DISSOLVED OXYGEN                                                 UMOL KG-1                  3            0  19 UMOL KG-1                 3         6
+ 022188 DISSOLVED OXYGEN                                                 UMOL/KG                    3            0  19 UMOL/KG                   3         6
  022189 SPECIFIC BAND OCEAN RANGE                                        M                          3            0  31 M                         3        10
  022190 SPECIFIC BAND SIGNIFICANT WAVE HEIGHT                            M                          3            0  16 M                         3         5
  022191 RMS OF SPECIFIC BAND OCEAN RANGE                                 M                          4            0  16 M                         4         5
  022192 SPECTRAL PERIOD                                                  S                          2            0  13 
- 022193 MEAN WAVENUMBER                                                  M-1                        5            0  15 
- 022194 PEAK WAVENUMBER                                                  M-1                        5            0  15 
+ 022193 MEAN WAVENUMBER                                                  /M                         5            0  15 
+ 022194 PEAK WAVENUMBER                                                  /M                         5            0  15 
  022195 MEAN WAVE PROPAGATION DIRECTION                                  DEG                        1            0  13 
  022196 PEAK WAVE PROPAGATION DIRECTION                                  DEG                        1            0  13 
  022197 DIRECTION SPREAD                                                 DEG                        1            0  13 
@@ -1392,21 +1401,21 @@
  023008 STATE OF CURRENT RELEASE                                         CODE TABLE 23008           0            0   2 CODE TABLE 23008          0         1
  023009 STATE OF EXPECTED RELEASE                                        CODE TABLE 23009           0            0   2 CODE TABLE 23009          0         1
  023016 POSSIBILITY OF SIGNIFICANT CHEMICAL TOXIC HEALTH EFFECT          CODE TABLE 23016           0            0   2 CODE TABLE 23016          0         1
- 023017 FLOW DISCHARGE OF MAJOR RECIPIENT                                M3 S-1                     6            0  20 M3 S-1                    6         7
+ 023017 FLOW DISCHARGE OF MAJOR RECIPIENT                                M3/S                       6            0  20 M3/S                      6         7
  023018 RELEASE BEHAVIOUR OVER TIME                                      CODE TABLE 23018           0            0   3 CODE TABLE 23018          0         1
  023019 ACTUAL RELEASE HEIGHT                                            M                          0       -15000  17 M                         0         6
  023021 EFFECTIVE RELEASE HEIGHT                                         M                          0       -15000  17 M                         0         6
  023022 DISTANCE OF RELEASE POINT OR SITE OF INCIDENT                    M                          0            0  24 M                         0         8
- 023023 MAIN TRANSPORT SPEED IN THE ATMOSPHERE                           M S-1                      1            0  12 M S-1                     1         4
- 023024 MAIN TRANSPORT SPEED IN WATER                                    M S-1                      2            0  13 M S-1                     2         4
- 023025 MAIN TRANSPORT SPEED IN GROUND WATER                             M S-1                      2            0  13 M S-1                     2         4
+ 023023 MAIN TRANSPORT SPEED IN THE ATMOSPHERE                           M/S                        1            0  12 M/S                       1         4
+ 023024 MAIN TRANSPORT SPEED IN WATER                                    M/S                        2            0  13 M/S                       2         4
+ 023025 MAIN TRANSPORT SPEED IN GROUND WATER                             M/S                        2            0  13 M/S                       2         4
  023027 MAIN TRANSPORT DIRECTION IN THE ATMOSPHERE                       DEG                        0            0   9 DEG                       0         3
  023028 MAIN TRANSPORT DIRECTION IN WATER                                DEG                        0            0   9 DEG                       0         3
  023029 MAIN TRANSPORT DIRECTION IN GROUND WATER                         DEG                        0            0   9 DEG                       0         3
  023031 POSSIBILITY THAT PLUME WILL ENCOUNTER PRECIPITATION IN STATE IN  CODE TABLE 23031           0            0   2 CODE TABLE 23031          0         1
  023032 PLUME WILL ENCOUNTER CHANGE IN WIND DIRECTION AND/OR SPEED FLAG  CODE TABLE 23032           0            0   2 CODE TABLE 23032          0         1
- 023040 FLOW DISCHARGE - RIVER                                           M3 S-1                     1            0  22 M3 S-1                    1         7
- 023041 FLOW DISCHARGE - WELL                                            M3 S-1                     3            0  16 M3 S-1                    3         5
+ 023040 FLOW DISCHARGE - RIVER                                           M3/S                       1            0  22 M3/S                      1         7
+ 023041 FLOW DISCHARGE - WELL                                            M3/S                       3            0  16 M3/S                      3         5
  024001 ESTIMATE OF AMOUNT OF RADIOACTIVITY RELEASED UP TO SPECIFIED TIM BQ                       -11            0  28 BQ                      -11         9
  024002 ESTIMATED MAXIMUM POTENTIAL RELEASE                              BQ                       -11            0  28 BQ                      -11         9
  024003 COMPOSITION OF RELEASE                                           CODE TABLE 24003           0            0   5 CODE TABLE 24003          0         2
@@ -1415,11 +1424,11 @@
  024011 DOSE                                                             MSV                        2            0  32 MSV                       2        10
  024012 TRAJECTORY DOSE (DEFINED LOCATION AND EXPECTED TIME OF ARRIVAL)  MSV                        2            0  32 MSV                       2        10
  024013 GAMMA DOSE IN AIR ALONG THE MAIN TRANSPORT PATH (DEFINED LOCATIO MSV                        2            0  32 MSV                       2        10
- 024014 GAMMA RADIATION DOSE RATE                                        NSV H-1                    1            0  14 NSV H-1                   1         4
+ 024014 GAMMA RADIATION DOSE RATE                                        NSV/H                      1            0  14 NSV/H                     1         4
  024021 AIR CONCENTRATION (OF NAMED ISOTOPE TYPE INCLUDING GROSS BETA)   BQ M-3                     2            0  32 BQ M-3                    2        10
- 024022 CONCENTRATION IN PRECIPITATION (OF NAMED ISOTOPE TYPE)           BQ L-1                     2            0  32 BQ L-1                    2        10
- 024023 PULSE RATE OF BETA RADIATION                                     S-1                        1            0  14 S-1                       1         4
- 024024 PULSE RATE OF GAMMA RADIATION                                    S-1                        1            0  14 S-1                       1         4
+ 024022 CONCENTRATION IN PRECIPITATION (OF NAMED ISOTOPE TYPE)           BQ/L                       2            0  32 BQ/L                      2        10
+ 024023 PULSE RATE OF BETA RADIATION                                     /S                         1            0  14 /S                        1         4
+ 024024 PULSE RATE OF GAMMA RADIATION                                    /S                         1            0  14 /S                        1         4
  025001 RANGE-GATE LENGTH                                                M                         -1            0   6 M                        -1         2
  025002 NUMBER OF GATES AVERAGED                                         NUMERIC                    0            0   4 NUMERIC                   0         2
  025003 NUMBER OF INTEGRATED PULSES                                      NUMERIC                    0            0   8 NUMERIC                   0         3
@@ -1435,13 +1444,13 @@
  025013 BRIGHT-BAND CORRECTION                                           FLAG TABLE 25013           0            0   2 FLAG TABLE 25013          0         1
  025014 AZIMUTH CLUTTER CUT-OFF                                          NUMERIC                    0            0  12 NUMERIC                   0         4
  025015 RADOME ATTENUATION CORRECTION                                    FLAG TABLE 25015           0            0   2 FLAG TABLE 25015          0         1
- 025016 CLEAR-AIR ATTENUATION CORRECTION                                 DB M-1                     5            0   6 DB M-1                    5         2
+ 025016 CLEAR-AIR ATTENUATION CORRECTION                                 DB/M                       5            0   6 DB/M                      5         2
  025017 PRECIPITATION ATTENUATION CORRECTION                             FLAG TABLE 25017           0            0   2 FLAG TABLE 25017          0         1
  025018 A TO Z LAW FOR ATTENUATION FACTOR                                NUMERIC                    7            0   6 NUMERIC                   7         2
  025019 A TO Z LAW FOR ATTENUATION EXPONENT                              NUMERIC                    2            0   7 NUMERIC                   2         3
  025020 MEAN SPEED ESTIMATION                                            CODE TABLE 25020           0            0   2 CODE TABLE 25020          0         1
  025021 WIND COMPUTATION ENHANCEMENT                                     FLAG TABLE 25021           0            0   8 FLAG TABLE 25021          0         3
- 025022 GHRSST REJECTION FLAG                                            FLAG TABLE 25022           0            0   9 FLAG TABLE 25022          0         3
+ 025022 GHRSST* REJECTION FLAG                                           FLAG TABLE 25022           0            0   9 FLAG TABLE 25022          0         3
  025023 GHRSST CONFIDENCE FLAG                                           FLAG TABLE 25023           0            0   9 FLAG TABLE 25023          0         3
  025024 GHRSST DATA QUALITY                                              CODE TABLE 25024           0            0   4 CODE TABLE 25024          0         2
  025025 BATTERY VOLTAGE                                                  V                          1            0   9 V                         1         3
@@ -1498,7 +1507,7 @@
  025086 DEPTH CORRECTION INDICATOR                                       CODE TABLE 25086           0            0   2 CODE TABLE 25086          0         1
  025090 ORBIT STATE FLAG                                                 CODE TABLE 25090           0            0   4 CODE TABLE 25090          0         2
  025091 STRUCTURE CONSTANT OF THE REFRACTION INDEX (CN2)                 DB                         3       -18192  13 DB                        3         5
- 025092 ACOUSTIC PROPAGATION VELOCITY                                    M S-1                      2        28000  14 M S-1                     2         5
+ 025092 ACOUSTIC PROPAGATION VELOCITY                                    M/S                        2        28000  14 M/S                       2         5
  025093 RASS COMPUTATION CORRECTION                                      FLAG TABLE 25093           0            0   8 FLAG TABLE 25093          0         3
  025095 ALTIMETER STATE FLAG                                             FLAG TABLE 25095           0            0   2 FLAG TABLE 25095          0         1
  025096 RADIOMETER STATE FLAG                                            FLAG TABLE 25096           0            0   5 FLAG TABLE 25096          0         2
@@ -1555,7 +1564,7 @@
  025172 NUMBER OF SAMPLES                                                NUMERIC                    0            0  10 NUMERIC                   0         4
  025174 SMOS INFORMATION FLAG                                            FLAG TABLE 25174           0            0  14 FLAG TABLE 25174          0         5
  025175 MODIFIED RESIDUAL                                                NUMERIC                    2            0  13 NUMERIC                   2         4
- 025180 LRM PER CENT                                                     %                          2            0  16 %                         2         5
+ 025180 LRM* PER CENT                                                    %                          2            0  16 %                         2         5
  025181 L2 PROCESSING FLAG                                               CODE TABLE 25181           0            0   2 CODE TABLE 25181          0         1
  025182 L1 PROCESSING FLAG                                               CODE TABLE 25182           0            0   2 CODE TABLE 25182          0         1
  025183 L1 PROCESSING QUALITY                                            %                          2            0  14 %                         2         5
@@ -1563,7 +1572,7 @@
  025193 ATTENUATION CORRECTION ON SIGMA0                                 DB                         3            0  14 
  025194 MAJOR FRAME COUNT                                                NUMERIC                    0            0   4 
  025197 ANTENNA CORRECTIONS VERSION NUMBER                               NUMERIC                    0            0   5 
- 025198 LOG (TEMP-RAD CENTRAL WAVE NUMBER)                               M-1                        8            0  30 
+ 025198 LOG (TEMP-RAD CENTRAL WAVE NUMBER)                               /M                         8            0  30 
  025199 BANDWIDTH CORRECTION COEFFICIENT 1                               NUMERIC                    4       -10000  15 
  025200 BANDWIDTH CORRECTION COEFFICIENT 2                               NUMERIC                    5            0  17 
  025201 ALBEDO-RAD SOLAR FILTERED IRRADIANCE                             NUMERIC                    4            0  24 
@@ -1687,6 +1696,9 @@
  033086 QUALITY OF PIXEL LEVEL RETRIEVAL                                 CODE TABLE 33086           0            0   3 CODE TABLE 33086          0         1
  033087 EXTENT OF SATELLITE WITHIN SOUTH ATLANTIC ANOMALY (BASED ON CLIM CODE TABLE 33087           0            0   4 CODE TABLE 33087          0         1
  033088 OZONE TOTAL COLUMN QUALITY FLAG                                  FLAG TABLE 33088           0            0  18 FLAG TABLE 33088          0         6
+ 033089 NOISE EQUIVALENT DELTA TEMPERATURE (NEDT) QUALITY INDICATORS FOR K                          2            0  12 K                         2         4
+ 033090 NEDT QUALITY INDICATORS FOR COLD TARGET CALIBRATION              K                          2            0  12 K                         2         4
+ 033091 NEDT QUALITY INDICATORS FOR OVERALL CALIBRATION                  K                          2            0  12 K                         2         4
  033192 TEM1 CONFIDENCE                                                  %                          0            0   7 
  033193 DATA QUALITY 3 BIT CODE                                          CODE TABLE 33193           0            0   3 
  033194 DATA QUALITY 2 BIT CODE                                          CODE TABLE 33194           0            0   2 
@@ -1788,6 +1800,8 @@
  040024 METEOROLOGICAL MAP AVAILABILITY                                  CODE TABLE 40024           0            0   3 CODE TABLE 40024          0         1
  040025 INTERPOLATION FLAG FOR MEAN DIURNAL TIDE                         CODE TABLE 40025           0            0   2 CODE TABLE 40025          0         1
  040026 SCORE QUANTIZATION FACTOR                                        NUMERIC                    2            0  16 NUMERIC                   2         5
+ 040027 SUN GLINT ANGLE                                                  DEG                        2       -18000  16 DEG                       2         5
+ 040028 GMI QUALITY FLAG                                                 CODE TABLE 40028           0            0   4 CODE TABLE 40028          0         2
  040193 INSTRUMENT DETECTING CLOUDS                                      FLAG TABLE 40193           0            0  16 
  040194 VALIDATION FLAG FOR IASI LEVEL 1 PRODUCT                         FLAG TABLE 40194           0            0  16 
  040195 QUALITY AND COMPLETENESS OF RETRIEVAL                            CODE TABLE 40195           0            0   4 
