@@ -80,7 +80,7 @@ sub Harmonie_configurations{
 
    # AROME Structure function derivation
    'AROME_JB' => {
-      'description' => 'Derive structure functions for AROME 3DVAR',
+     'description' => 'Derive structure functions for AROME 3DVAR',
       'ECFSLOC'     => 'ec',
       'PHYSICS'     => 'arome',
       'DYNAMICS'    => 'nh',
@@ -101,6 +101,10 @@ sub Harmonie_configurations{
       'OBSEXTR'     => 'none',
       'FLDEXTR'     => 'no',
       'OBSMONITOR'  => 'no',
+      'harmonie.pm' => ['ENSBDMBR','ENSCTL','SLAFLAG'],
+        'ENSBDMBR'    => '[1,2,3,4]',
+        'ENSCTL'      => '["001","002","003","004"]',
+        'SLAFLAG'     => '[0]',
     },
 
     # Default ALARO with blending

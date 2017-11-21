@@ -1,6 +1,6 @@
 #!/usr/bin/perl -w
 
- use strict;
+ # use strict;
  #
  # Configurations for HARMONIE
  #
@@ -55,65 +55,142 @@
 
 
  #
- # Copy the host experiment config_exp.h
+ # Update harmonie.pm if requested
  #
 
- my $config_input=$hm_rev."/sms/config_exp.h";
- my $config_output="sms/config_exp.h";
+ my @exclude=("description","config","harmonie.pm",
+              "DTG","DTGEND","DECOMPOSITION", "SMSTASKMAX") ;
  
- open CI, "< $config_input" or die "cannot open $config_input \n";
- open CO, "> $config_output" or die "cannot open $config_output \n";
-
- print "\n";
- print " Input $config_input \n";
- print " Output $config_output \n\n";
+ if ( exists($config_defs{$config}{'harmonie.pm'} )) {
+  @exclude = (@exclude,&update_harmonie_pm($hm_rev));
+ }
 
 
  #
- # Read the input file and change requested variables
+ # Update include.ass and config_exp.h
  #
+ 
+ my $add_missing = 0;
 
- delete $config_defs{$config}{'description'} ;
- while ( <CI> ) {
+ for my $config_file ('scr/include.ass','sms/config_exp.h') {
+
+  @exclude = (@exclude,&update_settings($config_file,$hm_rev));
+  $add_missing = 1;
+
+ } ;
+
+
+#############################################################################################
+#############################################################################################
+#############################################################################################
+
+sub update_harmonie_pm () {
+
+  my $ref  = shift ;
+
+  my $config_file = 'harmonie.pm';
+  my $config_input="$ref/msms/$config_file";
+  my $config_output="$ENV{PWD}/msms/$config_file";
+ 
+  open CI, "< $config_input" or die "cannot open $config_input \n";
+  open CO, "> $config_output" or die "cannot open $config_output \n";
+
+  print "\n";
+  print " Input $config_input \n";
+  print " Output $config_output \n\n";
+
+  #
+  # Read the input file and change requested variables
+  #
+
+  my @exclude_add = ();
+  while ( <CI> ) {
    chomp ;
-   for my $role ( sort keys %{ $config_defs{$config} } ) {
-      if ( $_ =~ /$role=/ ) {
-         my @tmp = split(' #',$_) ;
-         my @subcheck = split('=',$tmp[0]);
-         $subcheck[0] =~ s/^\s+//;
-         if ( $role eq $subcheck[0] ) {
-            print CO "#OLD: $_\n";
-            print " Change $tmp[0] to $role=$config_defs{$config}{$role} \n";
-            $tmp[0]="$role=$config_defs{$config}{$role}";
-            $_=$tmp[0];
-         } ;
-      } ;
-   };
+   for my $role ( @{ $config_defs{$config}{$config_file} } ) {
+ 
+     next unless ( $_ =~ /^(.*)\'$role\'( ){0,}=>/ ) ;
+     next if ( $_ =~ /^(\s+)#(.*)\'$role\'( ){0,}=>/ ) ;
+
+     $_ =~ s/((\{|\[)(.*)(\}|\]))/$config_defs{$config}{$role}/;
+
+     print " Change $role to $config_defs{$config}{$role}\n";
+     push @exclude_add, $role unless ( grep /^$role$/, @exclude_add );
+   }
    print CO "$_\n";
- };
 
- #
- # Read the input file again and find new settings
- #
+  };
+
+  close CI ;
+  close CO ;
+
+  return @exclude_add ;
+
+}
+
+#############################################################################################
+#############################################################################################
+#############################################################################################
+
+sub update_settings () {
+
+  my $config_file = shift ;
+  my $ref         = shift ;
+
+  my $config_input="$ref/$config_file";
+  my $config_output="$ENV{PWD}/$config_file";
  
- seek CI, 0, 0;   #   Move pointer back to start of file
- while ( <CI> ) {
+  open CI, "< $config_input" or die "cannot open $config_input \n";
+  open CO, "> $config_output" or die "cannot open $config_output \n";
+
+  print "\n";
+  print " Input $config_input \n";
+  print " Output $config_output \n\n";
+
+  #
+  # Read the input file and change requested variables
+  #
+
+  my @exclude_add = ();
+  while ( <CI> ) {
    chomp ;
    for my $role ( sort keys %{ $config_defs{$config} } ) {
-      if ( $_ =~ /$role=/ ) {
-         my @tmp = split(' #',$_) ;
-         my @subcheck = split('=',$tmp[0]);
-         $subcheck[0] =~ s/^\s+//;
-         if ( $role eq $subcheck[0] ) {
-           delete $config_defs{$config}{$role} ;
-         } else{
-           print " Add new settings $role=$config_defs{$config}{$role} \n";
-           print CO "export $role=$config_defs{$config}{$role}\n";
-         };
-      } ;
-   };
- };
- 
- close CI ;
- close CO ;
 
+     next if ( grep /^$role$/, (@exclude) );
+     next unless ( $_ =~ /^(.*)\b$role=/ ) ;
+     next if ( $_ =~ /^(\s+)#(.*)$role=/ ) ;
+
+     my $tmp = $_ ;
+     $tmp =~ s/^(.*)($role=(.*))/$2/ ;
+     ($tmp) = split(' ',$tmp);
+
+     my ($key,$val) = split('=',$tmp);
+
+     my @count = $val =~ /"/g;
+     next if ( scalar @count eq 1 ) ; 
+     $val=~ s/\$/\\\$/g;
+
+     print " Change $tmp to $role=$config_defs{$config}{$role}\n";
+     $_=~ s/$key=$val/$role=\"$config_defs{$config}{$role}\"/;
+     push @exclude_add, $role unless ( grep /^$role$/, @exclude_add );
+   }
+   print CO "$_\n";
+
+  };
+
+  # Print extra settings
+  if ( $add_missing ) {
+   print "\n";
+   for my $role ( sort keys %{ $config_defs{$config} } ) {
+    next if ( grep /^$role$/, (@exclude,@exclude_add) );
+    print " Add new settings $role=$config_defs{$config}{$role} \n";
+    print CO "export $role=$config_defs{$config}{$role}\n";
+   } ;
+  } ;
+
+
+  close CI ;
+  close CO ;
+
+  return @exclude_add ;
+
+}

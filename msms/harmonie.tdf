@@ -438,7 +438,7 @@ endif
                edit _mSMS_nowait 1
 !! may need EnsListener
                task Listen
-                  meter progress -1 $ENV{LLMAX_TS} &Env('FCINT','@EEE@')
+                  meter progress -1 $ENV{LLMAX_TS} $ENV{LLMAX_TS}
 
     if($ENV{POSTP} eq 'offline' or $ENV{POSTP} eq 'both' )
                task Listen4Postpp

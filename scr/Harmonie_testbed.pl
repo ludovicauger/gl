@@ -507,108 +507,42 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  #
  # Get current revision
  #
+
  open HM, "< config-sh/hm_rev" or die "cannot open config-sh/hm_rev \n";
  my $hm_rev=<HM>;
  close HM;
  chomp $hm_rev;
 
- #
- # Copy the host experiment config_exp.h
- #
- my $HM_WD=$ENV{HM_WD} ;
+my $HM_WD=$ENV{HM_WD} ;
  if ( !defined($HM_WD)) {
    print "ERROR: HM_WD is not defined!\n";
    exit;
  }
 
+ #
+ # Update harmonie.pm if requested
+ #
+
+ my @exclude=("description","config","harmonie.pm",
+              "DTG","DTGEND","DECOMPOSITION", "SMSTASKMAX") ;
+ 
+ if ( exists($test_defs{$config}{'harmonie.pm'} )) {
+  @exclude = (@exclude,&update_harmonie_pm($HM_WD));
+ }
+
+
+ #
+ # Update include.ass and config_exp.h
+ #
+ 
  my $add_missing = 0;
- my @exclude=("DTG","DTGEND","DECOMPOSITION","description","config","SMSTASKMAX") ;
+
  for my $config_file ('scr/include.ass','sms/config_exp.h') {
 
-  my $config_input="$HM_WD/$config_file";
-  my $config_output="$ENV{PWD}/$config_file";
- 
-  open CI, "< $config_input" or die "cannot open $config_input \n";
-  open CO, "> $config_output" or die "cannot open $config_output \n";
-
-  print "\n";
-  print " Input $config_input \n";
-  print " Output $config_output \n\n";
-
-  #
-  # Read the input file and change requested variables
-  #
-
-  my @exclude_add = ();
-  while ( <CI> ) {
-   chomp ;
-   for my $role ( sort keys %{ $test_defs{$config} } ) {
-
-     next if ( grep /^$role$/, (@exclude) );
-     next unless ( $_ =~ /^(.*)\b$role=/ ) ;
-     next if ( $_ =~ /^(\s+)#(.*)$role=/ ) ;
-
-     my $tmp = $_ ;
-     $tmp =~ s/^(.*)($role=(.*))/$2/ ;
-     ($tmp) = split(' ',$tmp);
-
-     my ($key,$val) = split('=',$tmp);
-
-     my @count = $val =~ /"/g;
-     next if ( scalar @count eq 1 ) ; 
-     $val=~ s/\$/\\\$/g;
-
-     print " Change $tmp to $role=$test_defs{$config}{$role}\n";
-     $_=~ s/$key=$val/$role=\"$test_defs{$config}{$role}\"/;
-     push @exclude_add, $role unless ( grep /^$role$/, @exclude_add );
-   }
-   print CO "$_\n";
-
-  };
-
-  # Print extra settings
-  if ( $add_missing ) {
-   print "\n";
-   for my $role ( sort keys %{ $test_defs{$config} } ) {
-    next if ( grep /^$role$/, (@exclude,@exclude_add) );
-    print " Add new settings $role=$test_defs{$config}{$role} \n";
-    print CO "export $role=$test_defs{$config}{$role}\n";
-   } ;
-  } ;
-
-  @exclude = (@exclude,@exclude_add) ;
-
-  close CI ;
-  close CO ;
-
+  @exclude = (@exclude,&update_settings($config_file,$HM_WD));
   $add_missing = 1;
 
  } ;
-
- #
- # Change the information in harmonie.pm
- #
- my $config_input=$HM_WD."/msms/harmonie.pm";
- my $config_output="$ENV{PWD}/msms/harmonie.pm";
- 
- open CI, "< $config_input" or die "cannot open $config_input \n";
- open CO, "> $config_output" or die "cannot open $config_output \n";
-
- print "\n";
- print " Input $config_input \n";
- print " Output $config_output \n\n";
-
- while ( <CI> ) {
-   chomp ;
-      if ( $_ =~ /TSTEP/ ) {
-         print CO "# $_\n";
-      } else {
-        print CO "$_\n";
-      }
- } ;
-
- close CI ;
- close CO ;
 
  #
  # Copy the host job submission details in Env_submit if any information has been given and was well defined
@@ -931,3 +865,117 @@ sub submission_host_defs{
 
 }
 
+#############################################################################################
+#############################################################################################
+#############################################################################################
+
+sub update_harmonie_pm () {
+
+  my $ref = shift ;
+
+  my $config_file = 'harmonie.pm';
+  my $config_input="$ref/msms/$config_file";
+  my $config_output="$ENV{PWD}/msms/$config_file";
+ 
+  open CI, "< $config_input" or die "cannot open $config_input \n";
+  open CO, "> $config_output" or die "cannot open $config_output \n";
+
+  print "\n";
+  print " Input $config_input \n";
+  print " Output $config_output \n\n";
+
+  #
+  # Read the input file and change requested variables
+  #
+
+  my @exclude_add = ();
+  while ( <CI> ) {
+   chomp ;
+   for my $role ( @{ $test_defs{$config}{$config_file} } ) {
+ 
+     next unless ( $_ =~ /^(.*)\'$role\'( ){0,}=>/ ) ;
+     next if ( $_ =~ /^(\s+)#(.*)\'$role\'( ){0,}=>/ ) ;
+
+     $_ =~ s/((\{|\[)(.*)(\}|\]))/$test_defs{$config}{$role}/;
+
+     print " Change $role to $test_defs{$config}{$role}\n";
+     push @exclude_add, $role unless ( grep /^$role$/, @exclude_add );
+   }
+   print CO "$_\n";
+
+  };
+
+  close CI ;
+  close CO ;
+
+  return @exclude_add ;
+
+}
+
+#############################################################################################
+#############################################################################################
+#############################################################################################
+
+sub update_settings () {
+
+  my $config_file = shift ;
+  my $ref         = shift ;
+
+  my $config_input="$ref/$config_file";
+  my $config_output="$ENV{PWD}/$config_file";
+ 
+  open CI, "< $config_input" or die "cannot open $config_input \n";
+  open CO, "> $config_output" or die "cannot open $config_output \n";
+
+  print "\n";
+  print " Input $config_input \n";
+  print " Output $config_output \n\n";
+
+  #
+  # Read the input file and change requested variables
+  #
+
+  my @exclude_add = ();
+  while ( <CI> ) {
+   chomp ;
+   for my $role ( sort keys %{ $test_defs{$config} } ) {
+
+     next if ( grep /^$role$/, (@exclude) );
+     next unless ( $_ =~ /^(.*)\b$role=/ ) ;
+     next if ( $_ =~ /^(\s+)#(.*)$role=/ ) ;
+
+     my $tmp = $_ ;
+     $tmp =~ s/^(.*)($role=(.*))/$2/ ;
+     ($tmp) = split(' ',$tmp);
+
+     my ($key,$val) = split('=',$tmp);
+
+     my @count = $val =~ /"/g;
+     next if ( scalar @count eq 1 ) ; 
+     $val=~ s/\$/\\\$/g;
+
+     print " Change $tmp to $role=$test_defs{$config}{$role}\n";
+     $_=~ s/$key=$val/$role=\"$test_defs{$config}{$role}\"/;
+     push @exclude_add, $role unless ( grep /^$role$/, @exclude_add );
+   }
+   print CO "$_\n";
+
+  };
+
+  # Print extra settings
+  if ( $add_missing ) {
+   print "\n";
+   for my $role ( sort keys %{ $test_defs{$config} } ) {
+    next if ( grep /^$role$/, (@exclude,@exclude_add) );
+    print " Add new settings $role=$test_defs{$config}{$role} \n";
+    print CO "export $role=$test_defs{$config}{$role}\n";
+   } ;
+  } ;
+
+
+  close CI ;
+  close CO ;
+
+  return @exclude_add ;
+
+}
