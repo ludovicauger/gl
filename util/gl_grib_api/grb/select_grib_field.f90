@@ -9,7 +9,7 @@ SUBROUTINE select_grib_field(gid,i)
  USE glkind, ONLY : jpim
  USE typez, ONLY : grib_api_key
  USE grib_api, ONLY : grib_index_select
- USE grib_api_list, ONLY : glist
+ USE grib_api_list, ONLY : glist,pertnum_in_index
  USE namelist_control, ONLY : lignore_shortname
 
  IMPLICIT NONE
@@ -32,7 +32,9 @@ SUBROUTINE select_grib_field(gid,i)
    CALL grib_index_select(glist(gid)%idx,'shortName',           glist(gid)%key(i)%shortname)
  ENDIF
 
- IF ( glist(gid)%key(i)%member /= -1 ) &
- CALL grib_index_select(glist(gid)%idx,'perturbationNumber'  , glist(gid)%key(i)%member)
+ IF ( pertnum_in_index ) THEN
+   IF ( glist(gid)%key(i)%member /= -1 ) &
+   CALL grib_index_select(glist(gid)%idx,'perturbationNumber'  , glist(gid)%key(i)%member)
+ ENDIF
 
 END SUBROUTINE select_grib_field

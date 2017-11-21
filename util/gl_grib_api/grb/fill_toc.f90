@@ -14,42 +14,27 @@
   IMPLICIT NONE
 
   ! GRIB_API search settings
-  INTEGER, PARAMETER :: niefl= 10 ! Number of index entries
-  INTEGER, PARAMETER :: nieis = 9 ! Number of index entries no shortname
+  INTEGER, PARAMETER :: nie  = 10 ! Number of index entries
   INTEGER, PARAMETER :: clen = 100
 
   ! List of keys to index over
   CHARACTER(LEN=clen), TARGET ::      &
-  cinfl(niefl) = &
+  cin(nie) = &
              (/'editionNumber     ',     &
                'dataDate          ',     &
                'dataTime          ',     &
                'startStep         ',     &
                'endStep           ',     &
                'typeOfLevel       ',     &
-               'shortName         ',     &
                'timeRangeIndicator',     &
                'level             ',     &
+               'shortName         ',     &
                'perturbationNumber'/)
- 
-  ! List of keys to index over
-  CHARACTER(LEN=clen), TARGET ::      &
-  cinis(nieis) = &
-             (/'editionNumber       ',     &
-               'dataDate            ',     &
-               'dataTime            ',     &
-               'startStep           ',     &
-               'endStep             ',     &
-               'typeOfLevel         ',     &
-               'indicatorOfParameter',     &
-               'timeRangeIndicator  ',     &
-               'level               '/)
  
   ! Type 
   ! 1 Integer
   ! 2 Character
-  INTEGER, TARGET :: tinfl(niefl)  = (/1,1,1,1,1,2,2,1,1,1/)
-  INTEGER, TARGET :: tinis(nieis)  = (/1,1,1,1,1,2,1,1,1/)
+  INTEGER, TARGET :: tin(nie)  = (/1,1,1,1,1,2,1,1,2,1/)
 
 
   ! Input
@@ -66,10 +51,9 @@
 
   INTEGER(KIND=jpim), ALLOCATABLE :: nies(:),csvi(:)
   INTEGER(KIND=jpim) :: i,j,k,ierr,idx,igrib,k_last,kk, &
-                        nie_used,pdtn,ntries
-  INTEGER(KIND=jpim), POINTER :: tin(:) => null() 
+                        nie_used,pdtn
   CHARACTER(LEN=200)   :: ctmp
-  CHARACTER(LEN=clen), POINTER :: cin(:) => null()
+  CHARACTER(LEN=5  ), ALLOCATABLE   :: cies(:)
 
   REAL(KIND=jprb), ALLOCATABLE :: fld(:)
 
@@ -79,35 +63,50 @@
 
   !-------------------------------------------------------------
 
+  !
+  ! Create index with or without shortname.
+  ! Check if perturbationNumber is present in all records, if not ignore it.
+  !
+ 
   IF ( lignore_shortname ) THEN
-   nie_used=nieis
-   cin => cinis
-   tin => tinis
+   pertnum_in_index = .FALSE.
+   nie_used=nie-1
+   cin(nie-1) = 'indicatorOfParameter'
+   tin(nie-1) = 1
   ELSE
-   nie_used=niefl
-   cin => cinfl
-   tin => tinfl
+   pertnum_in_index = .TRUE.
+   nie_used=nie
+
+   CALL grib_index_create(idx,glist(gid)%fname,'perturbationNumber')
+   CALL grib_index_get_size(idx,'perturbationNumber',i)
+   ALLOCATE(cies(i))
+   CALL grib_index_get(idx,'perturbationNumber',cies)
+   CALL grib_index_release(idx) 
+   IF ( ANY(cies == 'undef' ) .OR. ierr /= grib_success ) THEN
+    nie_used=nie-1
+    pertnum_in_index = .FALSE.
+   ENDIF
+   DEALLOCATE(cies)
+
   ENDIF
-  ntries = 0
 
   ALLOCATE(gi(nie_used),nies(nie_used),csvi(nie_used))
 
-  CREATE_INDEX : DO WHILE ( ntries < 2 )
-   ! Create a list of keys to be used in the index
-   !
-   ctmp = TRIM(cin(1))
-   DO i=2,nie_used
-    ctmp = TRIM(ctmp)//','//TRIM(cin(i))
-   ENDDO
-   ntries = ntries + 1
-  
-   CALL grib_index_create(idx,glist(gid)%fname,TRIM(ctmp),ierr)
+  !
+  ! Create a list of keys to be used in the index
+  !
+  ctmp = TRIM(cin(1))
+  DO i=2,nie_used
+   ctmp = TRIM(ctmp)//','//TRIM(cin(i))
+  ENDDO
 
-   IF ( ierr /= 0 ) CALL abort 
+  CALL grib_index_create(idx,glist(gid)%fname,TRIM(ctmp),ierr)
 
-   glist(gid)%idx = idx
+  IF ( ierr /= 0 ) CALL abort 
 
-   DO i=1,nie_used
+  glist(gid)%idx = idx
+
+  DO i=1,nie_used
 
     !
     ! Loop over all keys and find their number and names
@@ -121,35 +120,16 @@
     CASE(1)
        ALLOCATE(gi(i)%v(nies(i)))
        CALL grib_index_get(idx,cin(i),gi(i)%v,ierr)
-       IF ( ierr /= 0 ) gi(i)%v = -1
-       IF (.NOT. lignore_shortname .AND. &
-           (ALL(gi(i)%v==1)  .OR. &
-            ANY(gi(i)%v==1)  .AND. &
-            ANY(gi(i)%v==2)) .AND. &
-                 i == 1      .AND. &
-            ntries == 1      .OR.  &
-            ierr /= 0 ) THEN
-         ! If this is a mixture of GRIB1/GRIB2 we do not search for EPS info
-         ! Same if an error occurs...
-
-         CALL grib_index_release(idx) 
-         DEALLOCATE(gi(i)%v)
-         nie_used = nie_used-1
-         CYCLE CREATE_INDEX
-       ENDIF
     CASE(2)
        ALLOCATE(gi(i)%c(nies(i)))
        CALL grib_index_get(idx,cin(i),gi(i)%c,ierr)
-       IF ( ierr /= 0 ) gi(i)%c = '#'
     CASE DEFAULT
        WRITE(6,*)'Unknown type',tin(i)
        CALL abort
     END SELECT 
+    IF ( ierr /= 0 ) CALL abort
 
-   ENDDO
-
-  ENDDO CREATE_INDEX
-  !
+  ENDDO
 
   csvi = 1
 
@@ -359,7 +339,7 @@
   glist(gid)%key_filled = .TRUE.
 
   ! Clear memory
-  NULLIFY(key,cin,tin)
+  NULLIFY(key)
   DEALLOCATE(gi,nies,csvi)
 
   RETURN

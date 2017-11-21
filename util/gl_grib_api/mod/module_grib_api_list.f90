@@ -25,6 +25,7 @@ MODULE grib_api_list
  LOGICAL :: lgribprint   = .TRUE.
  LOGICAL :: lmakemean    = .FALSE.
  LOGICAL :: do_set_ksec  = .TRUE.
+ LOGICAL :: pertnum_in_index = .FALSE.
 
  ! Table 4 conventions and conversion units
 
