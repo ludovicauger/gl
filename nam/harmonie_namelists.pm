@@ -447,6 +447,11 @@
   'LRAYD' => '.TRUE.,',
   'LRAYS' => '.TRUE.,',
  },
+ NAMCHK=>{
+  'LECHKEVO' => '.FALSE.,',
+  'LECHKTND' => '.FALSE.,',
+  'LECHKPS' => '.FALSE.,',
+ },
  NAMCT0=>{
   'LAROME' => '.TRUE.,',
   'LNHDYN' => '.TRUE.,',
