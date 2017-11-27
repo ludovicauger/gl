@@ -370,6 +370,9 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'AROME_EKF'}{'HWRITUPTIMES'}                          = '0-12:1' ;
  $test_defs{'AROME_EKF'}{'CONVERTFA'}                             = 'yes' ;
 
+ # AROME_JB
+ $test_defs{'AROME_JB'}{'INT_BDFILE'}     = '$WRK/ELSCF${CNMEXP}ALBC@NNN@';
+
  $test_defs{'AROME_1D'}{'config'}         = 'AROME' ;
  $test_defs{'AROME_1D'}{'DECOMPOSITION'}  = '1D' ;
  $test_defs{'AROME_1D'}{'IO_SERVER'}      = 'yes' ;

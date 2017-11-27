@@ -35,9 +35,9 @@ for F in $( find . -name "ensdiff_*" ) ; do
 done
 
 # Name the output files
-FILA=stab_${EXP}_${DTGBEG}_${N}.bal
-FILB=stab_${EXP}_${DTGBEG}_${N}.cvt
-FILC=stab_${EXP}_${DTGBEG}_${N}.cv
+FILA=stab_${DOMAIN}_${VLEV}_${DTGBEG}_${N}.bal
+FILB=stab_${DOMAIN}_${VLEV}_${DTGBEG}_${N}.cvt
+FILC=stab_${DOMAIN}_${VLEV}_${DTGBEG}_${N}.cv
 
 # Build the namelist and run festat
 cat > fort.4 << EOF
