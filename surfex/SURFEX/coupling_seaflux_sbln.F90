@@ -212,7 +212,7 @@ IF (SM%S%LSBL) THEN
 !
   IF(ANY(SM%SSB%XT(:,:) == XUNDEF)) THEN
     CALL INIT_WATER_SBL(SM%SSB%NLVL, PPA, PPS, PTA, PQA, PRHOA, PU, PV, PRAIN, PSNOW,  &
-                        PSFTH, PSFTQ, PZREF, PUREF, SM%S%XSST, SM%S%XZ0, SM%SSB%XZ,     &
+                        PSFTH, PSFTQ, PZREF, PUREF, SM%S%XSST, SM%S%XZ0, SM%SSB%XZ, SM%AT, &
                         SM%SSB%XT, SM%SSB%XQ, SM%SSB%XU, SM%SSB%XTKE, SM%SSB%XP)
   ENDIF
 !

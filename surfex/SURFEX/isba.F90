@@ -8,7 +8,8 @@
                       PCGMAX, PZREF, PUREF, PDIRCOSZW,                           &
                       PTA, PQA, PEXNA, PRHOA, PPS, PEXNS, PRR, PSR, PZENITH,     &
                       PSCA_SW, PSW_RAD, PLW_RAD, PVMOD, PPEW_A_COEF, PPEW_B_COEF,&
-                      PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF, PRSMIN,&
+                      PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,        &
+                      YDATMTURB, PRSMIN,                                         &
                       PRGL, PGAMMA, PCV, PRUNOFFD, PSOILWGHT, KLAYER_HORT,       &
                       KLAYER_DUN, PALBNIR_TVEG, PALBVIS_TVEG, PALBNIR_TSOIL,     &
                       PALBVIS_TSOIL, PALB, PWRMAX_CF, PVEG, PLAI, PEMIS,         &
@@ -164,6 +165,8 @@ USE MODD_DATA_COVER_PAR, ONLY : NVT_SNOW
 USE MODD_MEB_PAR,        ONLY : XSW_WGHT_VIS, XSW_WGHT_NIR
 !
 USE MODD_TYPE_DATE_SURF, ONLY : DATE_TIME
+!
+USE MODD_SURF_ATM_TURB_n, ONLY : SURF_ATM_TURB_t
 !
 USE MODI_SOIL
 USE MODI_SOILDIF
@@ -336,6 +339,7 @@ REAL, DIMENSION(:), INTENT(IN)  :: PPEW_A_COEF, PPEW_B_COEF, &
 !                                  PPET_B_COEF ! B-air temperature coefficient
 !                                  PPEQ_A_COEF ! A-air specific humidity coefficient
 !                                  PPEQ_B_COEF ! B-air specific humidity coefficient
+TYPE(SURF_ATM_TURB_t), INTENT(IN) :: YDATMTURB ! atmospheric turbulence parameters
 !
 !* vegetation parameters
 !  ---------------------
@@ -991,7 +995,7 @@ IF(OMEB)THEN
         PPS, PZENITH, PSCA_SW, PSW_RAD, PVMOD, PRR, PSR, PRHOA, PTA, PQA,      &
         PH_VEG, PDIRCOSZW,                                                     &
         PEXNS, PEXNA, PPET_A_COEF, PPET_B_COEF, PPEQ_A_COEF, PPEQ_B_COEF,      &
-        PPEW_A_COEF, PPEW_B_COEF,                                              &
+        PPEW_A_COEF, PPEW_B_COEF, YDATMTURB,                                   &
         PZREF, PUREF, PCH, PCD, PCDN, PRI, PRESA, PHUG, PHV, PHU, PQS,         &
         PZ0G_WITHOUT_SNOW,                                                     &
         PZ0_MEBV, PZ0H_MEBV, PZ0EFF_MEBV,                                      &
@@ -1117,7 +1121,7 @@ ELSE
                 PD_G, PDZG, PDZDIF, ZSOILCONDZ, ZSOILHCAPZ,  ZFROZEN1,         &
                 PTDEEP_A, PTDEEP_B, PGAMMAT,  PPSNV_A, PSNOWFREE_ALB_VEG,      &
                 PSNOWFREE_ALB_SOIL, ZGRNDFLUX, ZFLSN_COR, ZSNOW_THRUFAL,       &
-                PFFROZEN, PFALB, PFEMIS, PSNOWSWE(:,1), PSRSFC,                &
+                PFFROZEN, PFALB, PFEMIS, PSNOWSWE(:,1), PSRSFC, YDATMTURB,     &
                 PTG, PRESA, PLVTT, PLSTT, PCPS, ZDELTA, PCH, PCD, PCDN,        &
                 PRI, PHUG, ZHUGI, PHV, PHU, PQS, ZALBT, ZEMIST, PDEEP_FLUX,    &
                 PRN, PH, PLE, PLEG, PLEGI, PLEV, PLES, PLER, PLETR, PEVAP,     &
@@ -1165,7 +1169,7 @@ CALL HYDRO(HISBA, HSNOW_ISBA, HRUNOFF, HSOILFRZ, OMEB, OGLACIER,                
 !
 CALL ISBA_SNOW_AGR( HSNOW_ISBA, OMEB,                             &
           PEXNS, PEXNA, PTA, PQA, PZREF, PUREF, PDIRCOSZW, PVMOD, &
-          PZ0EFF, PZ0_WITH_SNOW, PZ0H_WITH_SNOW, PRR, PSR,        &
+          PZ0EFF, PZ0_WITH_SNOW, PZ0H_WITH_SNOW, PRR, PSR,YDATMTURB,  &
           ZEMIST, ZALBT, PPSN, PPSNG, PPSNV,                      &
           PRN, PH, PLE, PLEI, PLEG, PLEGI, PLEV, PLES, PLER,      &
           PLETR, PEVAP, PSUBL, PGFLUX, PLVTT, PLSTT,              &

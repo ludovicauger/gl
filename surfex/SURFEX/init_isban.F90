@@ -5,7 +5,7 @@ SUBROUTINE INIT_ISBA_n (DTCO, DGU, UG, U, IM, DTZ, DST, SLT, SV, &
                              HSV,PCO2,PRHOA,                            &
                              PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB, &
                              PEMIS,PTSRAD, PTSURF,                      &
-                             KYEAR, KMONTH,KDAY, PTIME,                 &
+                             KYEAR, KMONTH,KDAY, PTIME,YDATMTURB,       &
                              HATMFILE,HATMFILETYPE,                     &
                              HTEST                                      )  
 !#############################################################
@@ -68,6 +68,7 @@ USE MODD_DATA_TSZ0_n, ONLY : DATA_TSZ0_t
 USE MODD_DST_n, ONLY : DST_t
 USE MODD_SLT_n, ONLY : SLT_t
 USE MODD_SV_n, ONLY : SV_t
+USE MODD_SURF_ATM_TURB_n, ONLY : SURF_ATM_TURB_t
 !
 !
 USE MODD_DATA_COVER,     ONLY : XDATA_LAI, XDATA_H_TREE,                          &
@@ -164,6 +165,7 @@ INTEGER,                          INTENT(IN)  :: KMONTH    ! current month (UTC)
 INTEGER,                          INTENT(IN)  :: KDAY      ! current day (UTC)
 REAL,                             INTENT(IN)  :: PTIME     ! current time since
                                                           !  midnight (UTC, s)
+TYPE(SURF_ATM_TURB_t), INTENT(IN) :: YDATMTURB ! atmospheric turbulence parameters
 !
  CHARACTER(LEN=28),                INTENT(IN)  :: HATMFILE    ! atmospheric file name
  CHARACTER(LEN=6),                 INTENT(IN)  :: HATMFILETYPE! atmospheric file type
@@ -471,6 +473,19 @@ ENDIF
 IF ( IM%I%CSNOWRAD=="TAR" .OR. IM%I%CSNOWRAD=="TA1" .OR.  IM%I%CSNOWRAD=="TA2" ) THEN
   CALL INIT_TARTES()
 END IF
+!
+!
+!-------------------------------------------------------------------------------
+!
+!*       3.     atmospheric turbulence parameters
+!               ---------------------------------
+!
+WRITE (20,*) __FILE__, __LINE__
+WRITE (20,*) '  IM%AT%LCOEFKTKE = ',IM%AT%LCOEFKTKE
+IM%AT=YDATMTURB
+WRITE (20,*) '  IM%AT%LCOEFKTKE = ',IM%AT%LCOEFKTKE
+CALL FLUSH(20)
+!CALL ABOR1('asdf')
 !
 IF (LHOOK) CALL DR_HOOK('INIT_ISBA_N',1,ZHOOK_HANDLE)
 !

@@ -1,7 +1,7 @@
 !     #########
       SUBROUTINE ISBA_SNOW_AGR( HSNOW_ISBA, OMEB,                                &
                          PEXNS, PEXNA, PTA, PQA, PZREF, PUREF, PDIRCOSZW, PVMOD, &
-                         PZ0EFF, PZ0, PZ0H, PRR, PSR,                            &
+                         PZ0EFF, PZ0, PZ0H, PRR, PSR,YDATMTURB,                  &
                          PEMIS, PALB, PPSN, PPSNG, PPSNV,                        &
                          PRN, PH, PLE, PLEI, PLEG, PLEGI, PLEV, PLES, PLER,      &
                          PLETR, PEVAP, PSUBL, PGFLUX, PLVTT, PLSTT,              &
@@ -65,6 +65,7 @@
 !*       0.     DECLARATIONS
 !               ------------
 USE MODD_SURF_PAR,   ONLY : XUNDEF
+USE MODD_SURF_ATM_TURB_n, ONLY : SURF_ATM_TURB_t
 !
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -103,6 +104,7 @@ REAL, DIMENSION(:), INTENT(IN)  :: PZ0       ! roughness length for momentum
 REAL, DIMENSION(:), INTENT(IN)  :: PZ0H      ! roughness length for heat
 REAL, DIMENSION(:), INTENT(IN)  :: PRR       ! Rain rate (in kg/m2/s)
 REAL, DIMENSION(:), INTENT(IN)  :: PSR       ! Snow rate (in kg/m2/s)
+TYPE(SURF_ATM_TURB_t), INTENT(IN) :: YDATMTURB ! atmospheric turbulence parameters
 !
 !* surface parameters
 !  ------------------
@@ -468,7 +470,7 @@ ZVMOD = WIND_THRESHOLD(PVMOD,PUREF)
 !
 IF (LDRAG_COEF_ARP) THEN
    CALL SURFACE_CDCH_1DARP(PZREF, PZ0EFF, PZ0H, ZVMOD, PTA, PTG, &
-                             PQA, PQS, PCD, PCDN, PCH              )
+                             PQA, PQS, YDATMTURB, PCD, PCDN, PCH, PRI         )
 ELSE
    CALL SURFACE_AERO_COND(PRI, PZREF, PUREF, ZVMOD, PZ0, PZ0H, ZAC, ZRA, PCH)
    CALL SURFACE_CD(PRI, PZREF, PUREF, PZ0EFF, PZ0H, PCD, PCDN)

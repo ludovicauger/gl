@@ -34,6 +34,7 @@ USE MODD_SURF_ATM_n, ONLY : SURF_ATM_t
 USE MODD_TEB_GRID_n, ONLY : TEB_GRID_t
 USE MODD_TEB_n, ONLY : TEB_t
 USE MODD_TEB_OPTION_n, ONLY : TEB_OPTIONS_t
+USE MODD_SURF_ATM_TURB_n, ONLY : SURF_ATM_TURB_t
 !
 !
 USE MODD_CSTS,            ONLY : XCPD, XPI, XP00, XRD, XSTEFAN
@@ -351,6 +352,8 @@ INTEGER, DIMENSION(:), ALLOCATABLE :: ISIZE_OMP
 INTEGER :: INBLOCKTOT
 #endif
 !
+TYPE(SURF_ATM_TURB_t) :: YLATMTURB   ! atmospheric turbulence parameters
+!
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*      0.     Initialization
@@ -640,6 +643,7 @@ DO JFORC_STEP= 1,INB_STEP_ATM
              ZASNOW_ROAD, ZTSSNOW_ROAD, ZESNOW_ROAD,                  &
              ZPEW_A_COEF, ZPEW_B_COEF,                                &
              ZPEW_A_COEF, ZPEW_B_COEF,                                &
+             YLATMTURB,                                               &
              ZPS, ZPA, ZEXNS, ZEXNA, ZTA, ZQA, ZRHOA, ZLW_RAD,        &
              ZRR, ZSR, ZZREF, ZZREF, ZU_CANYON,                       &
              T%CUR%XH_TRAFFIC, T%CUR%XLE_TRAFFIC, T%CUR%XH_INDUSTRY, T%CUR%XLE_INDUSTRY,      &

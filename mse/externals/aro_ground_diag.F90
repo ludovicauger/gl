@@ -3,7 +3,7 @@ SUBROUTINE ARO_GROUND_DIAG( KBL, KGPCOMP, KLON, KST, KEND, &
      & PZS, PFEV, PUM, PVM, PHEIGHT, PLWNET, PSWNET,PINDX, PINDY, &
      & PQS, PGZ0, PGZ0H, PT2M, PQ2M, PRH2M, PU10M, PV10M, PU10N, PV10N, &
      & PFCLL, PFCLN, PFEVL, PFEVN, PSSO_STDEV, PTWSNOW , PBUDLW, PBUDSW, &
-     & PLE, PTOWN, PCD )
+     & PLE, PTOWN, PCD, PCH )
 
 USE PARKIND1, ONLY : JPRB, JPIM
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
@@ -106,7 +106,8 @@ REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PBUDLW    ! Longwave budget b
 REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PBUDSW    ! Shortwave budget betwwen ARP and SURFEX
 REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PLE       ! Surface latent heat flux
 REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PTOWN     ! Fraction that is town
-REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PCD       ! exchange coeficient at the surface
+REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PCD       ! momentum exchange coeficient at the surface
+REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PCH       ! heat exchange coeficient at the surface
 
 !-------------------------------------------------------------------------------
 
@@ -211,7 +212,7 @@ CALL GET_FLUX_N &
    (YSURFEX_ARO_CUR%DGU, CPROGRAM_MSE, KLON, ZRN, ZH,         &
    ZLE, ZLEI, ZGFLUX, PT2M, PQ2M, PRH2M, ZU10M,               &
    ZV10M,PSURFLWNET=ZSURFLWNET,PSURFSWNET=ZSURFSWNET,PCD=PCD, &
-   PEVAP=ZEVAP,PSUBL=ZSUBL)
+   PCH=PCH,PEVAP=ZEVAP,PSUBL=ZSUBL)
 
 PLE= -1.0 * ZLE
 
@@ -299,9 +300,9 @@ END WHERE
 !CP Must be moved on SURFEX routines later (PARAM_CLS/CLS_WIND routines), cy43?
 !CP Computation here with Z0, instead of ZBN
 !CP ZIV result may be higher than 1 (model bottom height lower than 10m)
-ZBD(:)=XKARMAN/SQRT(PCD(:))
+ZBD(:)=XKARMAN/MAX(1.E-8,SQRT(PCD(:)))    ! daand: added safety
 ZHG(:)=10._JPRB * XG
-ZRU(:)=ZHG(:)/PGZ0(:)
+ZRU(:)=ZHG(:)/MAX(1.E-8,PGZ0(:))    ! daand: added safety
 ZLOGU(:)=LOG(1.+ZRU(:))
 !CP test ZIV(:)=MAX(0._JPRB,MIN(1.0_JPRB,ZLOGU(:)/ZBD(:)))
 ZIV(:)=MAX(0._JPRB,ZLOGU(:)/ZBD(:))
