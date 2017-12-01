@@ -220,6 +220,9 @@ $par_job{'ZHUGEPAGES'}    = 'export LOADHUGEPAGES="yes"' ;
                           'Bator_sevb','Bator_amsua','Bator_amsub',
                           'Bator_atms','Bator_iasi','Bator_paob',
                           'Bator_ascat','Bator_radar','Bator_gpsro',
+                          'makeodb2_amsua', 'makeodb2_amsub', 'makeodb2_conv',
+                          'makeodb2_iasi', 'makeodb2_limb', 'makeodb2_paob',
+                          'makeodb2_radar', 'makeodb2_scatt', 'makeodb2_conv_sfc',
                           'AccuFldver','Harm2musc','Forecast_musc') ;
 
 # Parallel batch jobs on cca
@@ -374,6 +377,12 @@ for $task ( 'Prepare_pgd_lfi','Prepare_pgd_fa',
 
 for $task ('Prepare_pgd_lfi','Prepare_pgd_lfi_Lowres','Prepare_pgd_fa','Prepare_pgd_fa_Lowres') {
  $job_list{$task}{'ZZMODULE_LOAD'} = 'module load gdal/1.11.1 ';
+}
+
+for $task ('makeodb2_amsua','makeodb2_amsub','makeodb2_conv',
+           'makeodb2_iasi','makeodb2_limb','makeodb2_paob',
+           'makeodb2_radar','makeodb2_scatt','makeodb2_conv_sfc') {
+ $job_list{$task}{'ZZMODULE_LOAD'} = 'module load odb_api/0.16.2 ';
 }
 
 # Festat, the number of nproc required depends on your sample
