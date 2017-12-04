@@ -152,6 +152,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+#include "minv_caller.h"
 #include "suvfe_matrix.intfb.h"
 #include "suvfe_cpsplines.intfb.h"
 #include "suvfe_knot.intfb.h"

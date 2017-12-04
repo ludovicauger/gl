@@ -296,7 +296,7 @@
    XIDT=0.,
    NSITER=1,
    SIPR=90000.,
-   SITRA=80.,
+   SITRA=10.,
    LQMPD=.FALSE.,
    LQMT=.FALSE.,
    LQMVD=.FALSE.,

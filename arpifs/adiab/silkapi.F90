@@ -103,6 +103,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sitnu.intfb.h"
 #include "sinhqe_seve.intfb.h"
 #include "sivderi.intfb.h"
+#include "minv_caller.h"
 #include "tridia.h"
 
 !     ------------------------------------------------------------------
@@ -318,7 +319,7 @@ ELSEIF ((.NOT.LVFE_LAPL) .AND. (.NOT.LNHQE_C2)) THEN
     !! ky: not optimal way to invert a tridiagonal matrix, but it works!
 
     ! * Invert LLsstar_kap:
-    CALL MINV_CALLER(NFLEVG,ZL1,Z_ILAPKSSI)
+    CALL MINV_CALLER(.TRUE.,NFLEVG,ZL1,Z_ILAPKSSI)
 
   ENDIF
 

@@ -48,7 +48,7 @@
    LELAM=.FALSE.,
    LECMWF=.FALSE.,
    CUSTOP='h06',
-   UTSTEP=600.,
+   UTSTEP=514.286,
    LSLAG=.TRUE.,
    NSUPERSEDE=1,
  /

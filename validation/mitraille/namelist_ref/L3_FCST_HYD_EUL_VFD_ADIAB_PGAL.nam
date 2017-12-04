@@ -143,7 +143,6 @@
    RDAMPDIV=5.,
  /
  &NAMDYNA
-   LVERCOR=.FALSE.,
  /
  &NAMDYNCORE
  /

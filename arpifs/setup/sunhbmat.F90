@@ -133,6 +133,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "mxmaop.h"
+#include "minv_caller.h"
 #include "si_cccor.intfb.h"
 #include "siseve.intfb.h"
 

@@ -1,4 +1,4 @@
-SUBROUTINE SILKAP(YDGEOMETRY,YDDYN,KLEV,KLON,KNLON,PIN,POUT,PMULFAC)
+SUBROUTINE SILKAP(YDGEOMETRY,YDDYN,LDNHQE_C2,KLEV,KLON,KNLON,PIN,POUT,PMULFAC)
 
 !**** *SILKAP* - Semi-implicit scheme: compute LLsstar_kap Z
 
@@ -16,6 +16,7 @@ SUBROUTINE SILKAP(YDGEOMETRY,YDDYN,KLEV,KLON,KNLON,PIN,POUT,PMULFAC)
 !        * INPUT:
 !          YDGEOMETRY    : structure containing geometry
 !          YDDYN         : structure containing dynamics
+!          LDNHQE_C2     : T vs. F: constraint C2 is (vs. is not) matched
 !          KLEV,KLON     : couple of dimensions; ex: (NPROMA,1) for grid-point array; (1,NFLEVG) for spectral array
 !          KNLON         : number of vertical columns treated
 !          PIN           : input array
@@ -53,7 +54,6 @@ SUBROUTINE SILKAP(YDGEOMETRY,YDDYN,KLEV,KLON,KNLON,PIN,POUT,PMULFAC)
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE YOMDYN       , ONLY : TDYN
 USE YOMCST       , ONLY : RD,RCPD
-USE YOMDYNA      , ONLY : LNHQE_C2
 USE YOMCVER      , ONLY : LVFE_LAPL
 USE PARKIND1     , ONLY : JPIM, JPRB
 USE YOMHOOK      , ONLY : LHOOK, DR_HOOK
@@ -64,6 +64,7 @@ IMPLICIT NONE
 
 TYPE(GEOMETRY)          ,INTENT(IN)    :: YDGEOMETRY
 TYPE(TDYN)              ,INTENT(IN)    :: YDDYN
+LOGICAL                 ,INTENT(IN)    :: LDNHQE_C2
 INTEGER(KIND=JPIM)      ,INTENT(IN)    :: KLEV
 INTEGER(KIND=JPIM)      ,INTENT(IN)    :: KLON
 INTEGER(KIND=JPIM)      ,INTENT(IN)    :: KNLON
@@ -101,7 +102,7 @@ ENDDO
 ILBC=1
 IUBC=2
 
-IF ((.NOT.LVFE_LAPL) .AND. LNHQE_C2) THEN
+IF ((.NOT.LVFE_LAPL) .AND. LDNHQE_C2) THEN
 
   ! * VFD treatment of LLsstar_kap, constraint C2 is ensured
   !   LLsstar_kap Z = (Tstar/Tastar) Sstar_kap LLstar Z
@@ -122,7 +123,7 @@ IF ((.NOT.LVFE_LAPL) .AND. LNHQE_C2) THEN
   ENDDO
 !$OMP END PARALLEL DO
 
-ELSEIF ((.NOT.LVFE_LAPL) .AND. (.NOT.LNHQE_C2)) THEN
+ELSEIF ((.NOT.LVFE_LAPL) .AND. (.NOT.LDNHQE_C2)) THEN
   
   ! * VFD treatment of LLsstar_kap, constraint C2 is not ensured
   !   LLsstar_kap Z = (Tstar/Tastar) [ LLstar Z + (Rd/Cpd - 1) d_star Z ]

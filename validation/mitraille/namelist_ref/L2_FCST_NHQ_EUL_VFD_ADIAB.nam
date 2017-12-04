@@ -140,7 +140,7 @@
    REPSM2=0.05,
    REPSP1=0.05,
    SITR=239.,
-   SITRA=100.,
+   SITRA=10.,
    SIPR=101325.,
    VESL=0.,
    XIDT=0.,
@@ -151,6 +151,7 @@
    RDAMPT=5.,
    RDAMPPD=5.,
    RRDXTAU=10000000000.,
+   NITERHELM=0,
  /
  &NAMDYNA
    NDLNPR=2,

@@ -136,7 +136,6 @@
  /
  &NAMDYNA
    LAPRXPK=.FALSE.,
-   LVERCOR=.FALSE.,
  /
  &NAMDYNCORE
  /

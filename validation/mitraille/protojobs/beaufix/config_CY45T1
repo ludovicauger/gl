@@ -50,7 +50,7 @@ CP="/bin/cp"    # 'ln -s' is forbidden for this command
 ECP="ln -s"   # 'ln -s' is allowed for this command
 
 # LFITOOLS
-EXEC_IFSAUX_LFITOOLS=${GCOHOME}/tampon/bin/xrd/xr45/xr45_lfitools-main.01.IMPI512IFC1601.2y.exe
+EXEC_IFSAUX_LFITOOLS=${GCOHOME}/tampon/bin/xrd/xr45/xr45t1_lfitools-main.01.IMPI512IFC1601.2y.exe
 
 # Batch and MPI launch definitions
 SUBMIT=/usr/bin/sbatch
