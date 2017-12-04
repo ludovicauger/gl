@@ -81,6 +81,7 @@ TYPE(SURF_ATM_SSO_t), INTENT(INOUT) :: USS
 !
 INTEGER           :: IRESP          ! Error code after redding
 INTEGER           :: JK             ! Loop index
+INTEGER           :: IVERSION       ! Surfex Version
 ! 
  CHARACTER(LEN=12) :: YRECFM         ! Name of the article to be read
 REAL(KIND=JPRB) :: ZEPS             ! Imposed minimum difference between Hmin and Hmax for the system to have a solution
@@ -207,7 +208,12 @@ IF (LHOOK) CALL DR_HOOK('READ_SSO_N',1,ZHOOK_HANDLE)
 !
 IF (USS%LDSV .OR. USS%LDSH .OR. USS%LDSL) THEN
 
-  CALL READ_SURF(HPROGRAM,'ASPSECTORS',USS%NSECTORS,IRESP)
+  CALL READ_SURF(HPROGRAM,'VERSION',IVERSION,IRESP)
+  IF (IVERSION < 8) THEN
+    USS%NSECTORS=8
+  ELSE
+    CALL READ_SURF(HPROGRAM,'ASPSECTORS',USS%NSECTORS,IRESP)
+  ENDIF 
 
   IF(.NOT.ASSOCIATED(USS%XAVG_SLO)) ALLOCATE(USS%XAVG_SLO(U%NSIZE_FULL))
   YRECFM='AVG_SLO'
