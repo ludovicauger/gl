@@ -541,20 +541,27 @@ END SUBROUTINE PrintMessages
 !           08/07/2010 F. Guillaume       : check the whole unexpanded descriptors array
 !           20/02/2014 F. Guillaume       : add the possibility to check a partial unexpanded
 !                                           descriptors array(n) (from 1 to (n - ignored))
+!           17/11/2017 F.Guillaume        : extend partial unexpanded descriptors array checking
+!                                           when useless ones are at the begining.
 !**************************************************************************************************
 SUBROUTINE ControlBufrType(NoConfig,iret)
 
   INTEGER(KIND=jpim),INTENT(OUT)   :: iret
   INTEGER(KIND=jpim),INTENT(INOUT) :: NoConfig
-  INTEGER(KIND=jpim)               :: i, imin, ignored
+  INTEGER(KIND=jpim)               :: i, imin, ignored, FirstValid
   REAL(KIND=jprb)                  :: zhook_handle
 
   IF (lhook) CALL Dr_Hook('ControlBufrType',0,zhook_handle)
 
   iret = 1
   ignored = COUNT(tconfig(NoConfig)%ictrlcodage(:) .LT. 0)
+  FirstValid = 1
+  do while (tconfig(NoConfig)%ictrlcodage(FirstValid) < 0 .and. FirstValid < SIZE(tconfig(NoConfig)%ictrlcodage))
+    FirstValid = FirstValid + 1
+  enddo
   imin = MIN(ktdlen, SIZE(tconfig(NoConfig)%ictrlcodage) - ignored)
-  SELECT CASE (SIZE(tconfig(NoConfig)%ictrlcodage) == ktdlen .AND. ALL(tconfig(NoConfig)%ictrlcodage(1:imin) .EQ. ktdlst(1:imin)))
+  SELECT CASE (SIZE(tconfig(NoConfig)%ictrlcodage) == ktdlen .AND. &
+             & ALL(tconfig(NoConfig)%ictrlcodage(FirstValid:FirstValid+imin-1) .EQ. ktdlst(FirstValid:FirstValid+imin-1)))
   CASE (.TRUE.)
     iret = 0
     IF (tconfig(NoConfig)%LPrint) THEN
@@ -562,10 +569,15 @@ SUBROUTINE ControlBufrType(NoConfig,iret)
       tconfig(NoConfig)%LPrint = .FALSE.
     ENDIF
   CASE DEFAULT
-    DO i=1,INbTypeBufr
+    DO i=1,INbTypeObs
       ignored = COUNT(tconfig(i)%ictrlcodage(:) .LT. 0)
+      FirstValid = 1
+      do while (tconfig(i)%ictrlcodage(FirstValid) < 0 .and. FirstValid < SIZE(tconfig(i)%ictrlcodage))
+        FirstValid = FirstValid + 1
+      enddo
       imin = MIN(ktdlen, SIZE(tconfig(i)%ictrlcodage) - ignored)
-      IF (SIZE(tconfig(i)%ictrlcodage) == ktdlen .AND. ALL(tconfig(i)%ictrlcodage(1:imin) .EQ. ktdlst(1:imin))) THEN
+      if (SIZE(tconfig(i)%ictrlcodage) == ktdlen .AND. &
+        & ALL(tconfig(i)%ictrlcodage(FirstValid:FirstValid+imin-1) .EQ. ktdlst(FirstValid:FirstValid+imin-1))) then
         NoConfig = i
         iret     = 0
         IF (tconfig(NoConfig)%LPrint) THEN
