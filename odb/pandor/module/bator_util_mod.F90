@@ -1383,6 +1383,14 @@ if ((obstype ==  5) .and. (codetype ==  35)) then
   groupid   =    17
   reportype = 16022
 endif
+if ((obstype ==  5) .and. (codetype ==  109)) then
+  groupid   =    17
+  reportype = 16045
+endif
+if ((obstype ==  5) .and. (codetype ==  111)) then
+  groupid   =    17
+  reportype = 16046
+endif
 
 if ((obstype ==  6) .and. (codetype ==  32)) then
   groupid   =    17
@@ -1395,6 +1403,14 @@ endif
 if ((obstype ==  6) .and. (codetype ==  34)) then
   groupid   =    17
   reportype = 16016
+endif
+if ((obstype ==  6) .and. (codetype ==  112)) then
+  groupid   =    17
+  reportype = 16068
+endif
+if ((obstype ==  6) .and. (codetype ==  113)) then
+  groupid   =    17
+  reportype = 16069
 endif
 if ((obstype ==  6) .and. (codetype == 134)) then
   groupid   =    17
