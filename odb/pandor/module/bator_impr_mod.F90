@@ -200,8 +200,8 @@ SUBROUTINE bator_imprdata (ktnbtot)
                      & NSTMCD, NGTHRB, NWPPCD, NEWPPCD, NMBPLT, NRADOH, NSTB87, NRADAR,  &
                      & NSSMI, NLIMB
  
-  INTEGER(KIND=JPIM), DIMENSION(JPNOTP,6),INTENT(IN) :: ktnbtot
-  REAL(KIND=JPRD)                                    :: ZHOOK_HANDLE
+  INTEGER(KIND=JPIM), DIMENSION(JPNOTP,12),INTENT(IN) :: ktnbtot
+  REAL(KIND=JPRD)                                     :: ZHOOK_HANDLE
 
   IF (LHOOK) CALL DR_HOOK('BATOR_IMPRDATA',0,ZHOOK_HANDLE)
 
@@ -214,7 +214,7 @@ SUBROUTINE bator_imprdata (ktnbtot)
     WRITE(BATOUT,102) 'synor               ',ktnbtot(NSYNOP,4)
     WRITE(BATOUT,102) 'radome              ',ktnbtot(NSYNOP,5)
     WRITE(BATOUT,102) 'gps sol             ',ktnbtot(NSYNOP,6)
-    WRITE(BATOUT,102) 'autres              ',ktnbtot(NSYNOP,1)-SUM(ktnbtot(NSYNOP,2:6))
+    WRITE(BATOUT,102) 'autres              ',ktnbtot(NSYNOP,1)-SUM(ktnbtot(NSYNOP,2:12))
   ENDIF
 ! impression airep
   IF (ktnbtot(NAIREP,1) > 0) THEN
@@ -222,7 +222,8 @@ SUBROUTINE bator_imprdata (ktnbtot)
     WRITE(BATOUT,102) 'airep               ',ktnbtot(NAIREP,2)
     WRITE(BATOUT,102) 'amdar               ',ktnbtot(NAIREP,3)
     WRITE(BATOUT,102) 'acar                ',ktnbtot(NAIREP,4)
-    WRITE(BATOUT,102) 'autres              ',ktnbtot(NAIREP,1)-SUM(ktnbtot(NAIREP,2:6))
+    WRITE(BATOUT,102) 'mode-s ehs          ',ktnbtot(NAIREP,7)
+    WRITE(BATOUT,102) 'autres              ',ktnbtot(NAIREP,1)-SUM(ktnbtot(NAIREP,2:12))
   ENDIF
 ! impression satob
   IF (ktnbtot(NSATOB,1) > 0) THEN
@@ -230,7 +231,7 @@ SUBROUTINE bator_imprdata (ktnbtot)
     WRITE(BATOUT,102) 'satob               ',ktnbtot(NSATOB,2)
     WRITE(BATOUT,102) 'haute resolution    ',ktnbtot(NSATOB,3)
     WRITE(BATOUT,102) 'amv                 ',ktnbtot(NSATOB,4)
-    WRITE(BATOUT,102) 'autres              ',ktnbtot(NSATOB,1)-SUM(ktnbtot(NSATOB,2:6))
+    WRITE(BATOUT,102) 'autres              ',ktnbtot(NSATOB,1)-SUM(ktnbtot(NSATOB,2:12))
   ENDIF
 ! impression dribu
   IF (ktnbtot(NDRIBU,1) > 0) THEN
@@ -238,7 +239,7 @@ SUBROUTINE bator_imprdata (ktnbtot)
     WRITE(BATOUT,102) 'dribu/buoy          ',ktnbtot(NDRIBU,2)
     WRITE(BATOUT,102) 'bathy               ',ktnbtot(NDRIBU,3)
     WRITE(BATOUT,102) 'tesac               ',ktnbtot(NDRIBU,4)
-    WRITE(BATOUT,102) 'autres              ',ktnbtot(NDRIBU,1)-SUM(ktnbtot(NDRIBU,2:6))
+    WRITE(BATOUT,102) 'autres              ',ktnbtot(NDRIBU,1)-SUM(ktnbtot(NDRIBU,2:12))
   ENDIF
 ! impression temp
   IF (ktnbtot(NTEMP,1) > 0) THEN
@@ -247,7 +248,11 @@ SUBROUTINE bator_imprdata (ktnbtot)
     WRITE(BATOUT,102) 'temp ship           ',ktnbtot(NTEMP,3)
     WRITE(BATOUT,102) 'temp mobile         ',ktnbtot(NTEMP,4)
     WRITE(BATOUT,102) 'temp drop           ',ktnbtot(NTEMP,5)
-    WRITE(BATOUT,102) 'autres              ',ktnbtot(NTEMP,1)-SUM(ktnbtot(NTEMP,2:6))
+#ifdef HIRLAM
+    WRITE(BATOUT,102) 'bufr land temp      ',ktnbtot(NTEMP,6)
+    WRITE(BATOUT,102) 'bufr ship temp      ',ktnbtot(NTEMP,7)
+#endif
+    WRITE(BATOUT,102) 'autres              ',ktnbtot(NTEMP,1)-SUM(ktnbtot(NTEMP,2:12))
   ENDIF
 ! impression pilot
   IF (ktnbtot(NPILOT,1) > 0) THEN
@@ -258,7 +263,11 @@ SUBROUTINE bator_imprdata (ktnbtot)
     WRITE(BATOUT,102) 'profileur euro.     ',ktnbtot(NPILOT,5)
 ! obsolete?    WRITE(BATOUT,102) 'pilot mobile        ',ktnbtot(NPILOT,6)
     WRITE(BATOUT,102) 'doppler wind lidar  ',ktnbtot(NPILOT,6)
-    WRITE(BATOUT,102) 'autres              ',ktnbtot(NPILOT,1)-SUM(ktnbtot(NPILOT,2:6))
+#ifdef HIRLAM
+    WRITE(BATOUT,102) 'bufr land pilot     ',ktnbtot(NPILOT,7)
+    WRITE(BATOUT,102) 'bufr ship pilot     ',ktnbtot(NPILOT,8)
+#endif
+    WRITE(BATOUT,102) 'autres              ',ktnbtot(NPILOT,1)-SUM(ktnbtot(NPILOT,2:12))
   ENDIF
 ! impression satem
   IF (ktnbtot(NSATEM,1) > 0) THEN
@@ -266,7 +275,7 @@ SUBROUTINE bator_imprdata (ktnbtot)
     WRITE(BATOUT,102) 'divers              ',ktnbtot(NSATEM,2)
     WRITE(BATOUT,102) 'airs                ',ktnbtot(NSATEM,3)
     WRITE(BATOUT,102) 'ssmi                ',ktnbtot(NSATEM,4)
-    WRITE(BATOUT,102) 'autres              ',ktnbtot(NSATEM,1)-SUM(ktnbtot(NSATEM,2:6))
+    WRITE(BATOUT,102) 'autres              ',ktnbtot(NSATEM,1)-SUM(ktnbtot(NSATEM,2:12))
   ENDIF
 ! impression paob
   IF (ktnbtot(NPAOB,1) > 0) THEN

@@ -30,7 +30,7 @@ PROGRAM Bator
 !          02/10/2017 F. Guillaume       : call to InitHdf5 and ReadHdf5Config
 !***************************************************************************************************
 
-USE PARKIND1,           ONLY : jpim, jprb, jpib
+USE PARKIND1,           ONLY : jpim, jprd, jpib
 USE YOMHOOK,            ONLY : lhook, Dr_Hook
 USE BATOR_MODULE
 USE BATOR_DECODBUFR_MOD
@@ -97,8 +97,8 @@ IMPLICIT NONE
  INTEGER(KIND=jpib)                              :: CenterLen   ! variables d'environnement
  CHARACTER(LEN=1)                                :: cdname
 
- REAL(KIND=JPRB)                                 :: ZMEANZENT,ZMEANZWAGON
- REAL(KIND=jprb)                                 :: zhook_handle
+ REAL(KIND=jprd)                                 :: ZMEANZENT,ZMEANZWAGON
+ REAL(KIND=jprd)                                 :: zhook_handle
 
  IF (lhook) CALL Dr_Hook('BATOR',0,zhook_handle)
 
@@ -312,7 +312,7 @@ IMPLICIT NONE
 
 ! 06 lecture  des donnees - reajustement INBOBS 
 !----------------------------------------------
- ALLOCATE(ITNBDATA(INBPOOL,JPNOTP,6),STAT=iretalloc)
+ ALLOCATE(ITNBDATA(INBPOOL,JPNOTP,12),STAT=iretalloc)
  IF (iretalloc /= 0) CALL Abor1('** ERROR - BATOR : cannot allocate memory for ITNBDATA(:,:,:)')
  jobs = 0 
  jw = 0
