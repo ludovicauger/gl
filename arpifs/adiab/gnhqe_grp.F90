@@ -27,6 +27,7 @@ SUBROUTINE GNHQE_GRP(&
 !                  + (Cp/R) d (prehyd [exp((R/Cp) Qcha)-1])/d prehyd grad(Phi)
 !                  - (Cp/R) (1 - R/Cp) [exp((R/Cp) Qcha)-1] grad(Phi)
 !                  - (Cp/R) Qcha exp((R/Cp) Qcha) [prehyd d (R/Cp)/d prehyd] grad(Phi)
+!        Term containing [prehyd d (R/Cp)/d prehyd] is neglected and omitted for the time being.
 !     This routine uses a modified temperature Tt = T exp(-(R/Cp) Qcha).
 
 !**   Interface.
@@ -233,15 +234,16 @@ ENDDO
 ! * Term "- (Cp/R) Qcha exp((R/Cp) Qcha) [prehyd d (R/Cp)/d prehyd] grad(Phi)" at full levels:
 !   This piece of code is valid for VFD and VFE discretisation of grad(Phi), but
 !   !!!!!! VFE discretisation of vertical derivative "ZVDERI = [prehyd d (R/Cp)/d prehyd]" is not yet coded !!!!!!
-DO JLEV=1,NFLEVG
-  DO JROF=KST,KEND
-    ZVDERI(JROF,JLEV)=(PKAPH(JROF,JLEV)-PKAPH(JROF,JLEV-1))/PXYB(JROF,JLEV,YYTXYB%M_LNPR)
-    ZSGRTL_ADD(JROF,JLEV)=ZSGRTL_ADD(JROF,JLEV)&
-     & -ZUSKAPF(JROF,JLEV)*PQCHAF(JROF,JLEV)*PEQCHAF(JROF,JLEV)*ZVDERI(JROF,JLEV)*PHIFL(JROF,JLEV)
-    ZSGRTM_ADD(JROF,JLEV)=ZSGRTM_ADD(JROF,JLEV)&
-     & -ZUSKAPF(JROF,JLEV)*PQCHAF(JROF,JLEV)*PEQCHAF(JROF,JLEV)*ZVDERI(JROF,JLEV)*PHIFM(JROF,JLEV)
-  ENDDO
-ENDDO
+!   !!!!!! Currently neglected and omitted !!!!!!
+!!! DO JLEV=1,NFLEVG
+!!!   DO JROF=KST,KEND
+!!!     ZVDERI(JROF,JLEV)=(PKAPH(JROF,JLEV)-PKAPH(JROF,JLEV-1))/PXYB(JROF,JLEV,YYTXYB%M_LNPR)
+!!!     ZSGRTL_ADD(JROF,JLEV)=ZSGRTL_ADD(JROF,JLEV)&
+!!!      & -ZUSKAPF(JROF,JLEV)*PQCHAF(JROF,JLEV)*PEQCHAF(JROF,JLEV)*ZVDERI(JROF,JLEV)*PHIFL(JROF,JLEV)
+!!!     ZSGRTM_ADD(JROF,JLEV)=ZSGRTM_ADD(JROF,JLEV)&
+!!!      & -ZUSKAPF(JROF,JLEV)*PQCHAF(JROF,JLEV)*PEQCHAF(JROF,JLEV)*ZVDERI(JROF,JLEV)*PHIFM(JROF,JLEV)
+!!!   ENDDO
+!!! ENDDO
 
 !     ------------------------------------------------------------------
 
