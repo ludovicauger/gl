@@ -569,7 +569,7 @@ SUBROUTINE ControlBufrType(NoConfig,iret)
       tconfig(NoConfig)%LPrint = .FALSE.
     ENDIF
   CASE DEFAULT
-    DO i=1,INbTypeObs
+    DO i=1,INbTypeBufr
       ignored = COUNT(tconfig(i)%ictrlcodage(:) .LT. 0)
       FirstValid = 1
       do while (tconfig(i)%ictrlcodage(FirstValid) < 0 .and. FirstValid < SIZE(tconfig(i)%ictrlcodage))
