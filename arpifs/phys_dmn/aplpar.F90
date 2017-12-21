@@ -831,6 +831,7 @@ SUBROUTINE APLPAR(YDGEOMETRY,YDSURF, KIDIA , KFDIA  , KLON      ,&
 !     2017-01, J. Masek: Fix for protected convective cloudiness.
 !     2016-06, F.Taillefer: add of aro_ground_diag_2isba call
 !     2017-09, Y.Bouteloup: Phased Francoise's modification on cy43t2_bf
+!     2017-12, J. Masek: Shifted dimensioning of PGMU0.
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -1033,7 +1034,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PWWL(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWWM(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGDEOSI(KLON,0:KLEV,2)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGUEOSI(KLON,0:KLEV,2)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMU0(KLON,YRPHY%NSORAYFR)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMU0(KLON,0:YRPHY%NSORAYFR-1)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMU0_MIN(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMU0_MAX(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGDEOTI(KLON,0:KLEV)

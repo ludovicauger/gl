@@ -136,6 +136,8 @@ SUBROUTINE ACMRIP( KIDIA,KFDIA,KLON,KTDIA,KLEV,KSTEP,&
 !      R. Brozkova, June-2014 : major rewriting.
 !      I. Bastak-Duran, Oct-2014: corrections of Newton loop for SCQ and at the surface.
 !      R. Brozkova, April 2016: mass flux option for non precipitating convection.
+!      R. Brozkova, Dec-2017: fixed calculation of moist Richardson number at
+!                             lowest model level in case of mass flux scheme.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -235,7 +237,7 @@ REAL(KIND=JPRB) :: ZRITKE_S1(KLON,0:KLEV),ZRIFTKE_S1(KLON,0:KLEV)
 INTEGER(KIND=JPIM) :: JLEV, JLON, ITTYPE, JITER
 INTEGER(KIND=JPIM) :: INITER
 
-LOGICAL :: LLAFGD, LL3DTURB, LLM123, LLRISH, LLQ(KLON,0:KLEV)
+LOGICAL :: LLAFGD, LL3DTURB, LLM123, LLQ(KLON,0:KLEV)
 
 REAL(KIND=JPRB) :: ZDPHI, ZGLU, ZZ, ZC0,ZC1
 REAL(KIND=JPRB) :: ZEPS, ZQTOT, ZQTOTI
@@ -369,7 +371,6 @@ ELSEIF (TRIM(CGTURS) == 'LOUIS') THEN
 ENDIF
 
 LLM123=(ITTYPE == 1).OR.(ITTYPE == 2).OR.(ITTYPE == 3)
-LLRISH=(.NOT.LCOEFK_RIS).OR.LCOEFK_RIH
 ! Number of the SCC solver iterations
 INITER=3
 
@@ -399,7 +400,7 @@ DO JLON=KIDIA,KFDIA
   PMRIPP(JLON,KLEV)=ZSTA/ZCISA(JLON,KLEV)
 ENDDO
 
-IF(LLRISH.AND.KSTEP > 0) THEN
+IF(LCOEFK_RIH.AND.KSTEP > 0) THEN
   DO JLON=KIDIA,KFDIA
     ZDPHI=ZDPHIA(JLON,KLEV)
     ZS_Q =(PQ(JLON,KLEV)+PQSH(JLON))/2.0_JPRB
@@ -457,7 +458,7 @@ DO JLON=KIDIA,KFDIA
   PMRICTERM(JLON,KTDIA-1)=1.0_JPRB
 ENDDO
 
-IF(LLRISH .AND. KSTEP == 0) THEN
+IF(LCOEFK_RIH .AND. KSTEP == 0) THEN
   DO JLON=KIDIA,KFDIA
     ZRITKE_S1(JLON,KLEV)=PMRIPP(JLON,KLEV)
   ENDDO
