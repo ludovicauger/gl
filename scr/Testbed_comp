@@ -163,7 +163,7 @@ echo >> $LOGFILE_DETAILS
 # Loop over all configurations and compare the 6h forecasts with the previous changeset
 #
 
-for CONF in climate $TESTBED_LIST ; do
+for CONF in ecmwf_bd climate $TESTBED_LIST ; do
 
   cd $HM_DATA
 
@@ -173,6 +173,7 @@ for CONF in climate $TESTBED_LIST ; do
   SEARCHDIR=archive_$CONF
   DO_VFLD=1
   IGD=""
+  FILECHECKS="INTERNAL GRIB"
   case $CONF in
     AROME_EPS_COMP|AROME_CLIMSIM)
       CNMEXP=HARM
@@ -186,8 +187,16 @@ for CONF in climate $TESTBED_LIST ; do
       CNMEXP=HARM
       IMAX=0
       ;;	
+    ecmwf_bd)
+      SEARCHDIR=ECMWF
+      FILECHECKS="ecmwf_bd"
+      IMAX=1
+      DO_VFLD=0
+      IGD="-igd"
+      ;;	
     climate)
       SEARCHDIR=climate
+      FILECHECKS="climate"
       IMAX=1
       DO_VFLD=0
       IGD="-igd"
@@ -200,14 +209,29 @@ for CONF in climate $TESTBED_LIST ; do
 
   TCR=$(( TCR + 1 ))
   FC=0
-
-  for FILECHECK in INTERNAL GRIB ; do
-  
    I=0
+
+  for FILECHECK in $FILECHECKS ; do
+  
    J=0
    K=0
 
    case $FILECHECK in
+    ecmwf_bd)
+
+     CHECKLIST=$( find $SEARCHDIR -name "fc*" )
+     filetype="grib"
+
+    ;;
+    climate)
+     cl=$( find $SEARCHDIR -name "m??" )
+     clsfx=$( find $SEARCHDIR -name "Const.Clim.sfx" )
+     pgd=$( find $SEARCHDIR -name "PGD*.lfi" )
+
+     CHECKLIST="$cl $clsfx $pgd"
+     filetype="internal"
+
+    ;;
     INTERNAL)
      bd=$( find $SEARCHDIR -name "ELSCF*" )
      sa=$( find $SEARCHDIR -name "ICMSHANAL*" )
@@ -217,12 +241,8 @@ for CONF in climate $TESTBED_LIST ; do
      fcs=$( find $SEARCHDIR -name "ICMSH*.sfx" )
      fp6=$( find $SEARCHDIR -name "PF*6" )
      fp0=$( find $SEARCHDIR -name "PF*0" )
-     cl=$( find $SEARCHDIR -name "m??" )
-     clsfx=$( find $SEARCHDIR -name "Const.Clim.sfx" )
-     pgd=$( find $SEARCHDIR -name "PGD*.lfi" )
-     grib_fc=$( find $SEARCHDIR -name "fc*???grib*" )
   
-     CHECKLIST="$bd $sa $ua $sfxi $fc $fcs $fp0 $fp6 $cl $clsfx $pgd"
+     CHECKLIST="$bd $sa $ua $sfxi $fc $fcs $fp0 $fp6"
      filetype="internal"
 
     ;;
@@ -251,9 +271,11 @@ for CONF in climate $TESTBED_LIST ; do
       FAIL=0
       FLAG="-f"
       [[ $F1 =~ '.lfi' ]] && FLAG="-l"
-      [[ $F1 =~ 'grib' ]] && FLAG=""
       [[ $F1 =~ '.sfx' ]] && FLAG="-f -igs"
       [[ $F1 =~ '_sfx' ]] && FLAG="-igs"
+
+      [[ $filetype == "grib" ]] && FLAG=""
+      
 
       ARGUMENTS="$FLAG -f1 ./F1 -f2 ./F2 $IGD -s -de -to $TOLERANCE -of SCREEN"
       echo "Run: $BINDIR/xtool_grib_api $ARGUMENTS" >> $ARCHIVE/$LOG.$I
