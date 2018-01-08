@@ -72,7 +72,7 @@
      &       qs(:,:),                                                   &
      &       sn(:,:),                                                   &
      &     gust(:,:),                                                   &
-     &     gus6(:,:),                                                   &
+     &     gus1(:,:),                                                   &
      &     wmax(:,:),                                                   &
 
      &        t(:,:,:),                                                 &
@@ -393,6 +393,7 @@
 
       IF (first_file) THEN
 
+       IF (glist(gid)%geo%nlev > 0) THEN
          ALLOCATE(                                                      &
      &     ahalf(modgeo%nlev+1),                                        &
      &     bhalf(modgeo%nlev+1),                                        &
@@ -404,6 +405,7 @@
          bhalf = glist(gid)%bhalf
          afull = glist(gid)%afull
          bfull = glist(gid)%bfull
+       ENDIF
 
         IF ( toplev < 0 ) THEN
 !
@@ -466,7 +468,7 @@
      &       qs(modgeo%nlon,modgeo%nlat),                               &
      &       sn(modgeo%nlon,modgeo%nlat),                               &
      &     gust(modgeo%nlon,modgeo%nlat),                               &
-     &     gus6(modgeo%nlon,modgeo%nlat),                               &
+     &     gus1(modgeo%nlon,modgeo%nlat),                               &
      &     wmax(modgeo%nlon,modgeo%nlat))
 
 
@@ -499,7 +501,7 @@
       tmin = err_ind
       tmax = err_ind
       gust = err_ind
-      gus6 = err_ind
+      gus1 = err_ind
       wmax = err_ind
 
       mask = .TRUE.
@@ -516,7 +518,7 @@
 
          CALL getfa(modgeo%nlev,modgeo%nlon,modgeo%nlat,maxpatch,       &
      &            fis,ps,t,q,u,v,ts,                                    &
-     &            t2m,rh2m,u10m,v10m,gus6,accprt,                       &
+     &            t2m,rh2m,u10m,v10m,gus1,accprt,                       &
      &            vis,tmin,tmax,pmsl,                                   &
      &            ntotal,mask,land_limit,                               &
      &            lc,cb,n75,                                            &
@@ -542,7 +544,7 @@
      &                   tmin,                                          &
      &                   tmax,                                          &
      &                   gust,                                          &
-     &                   gus6,wmax,                                     &
+     &                   gus1,wmax,                                     &
      &                   mask,land_limit,                               &
      &                   lc,cb,n75,                                     &
      &                   t,q,u,v,                                       &
@@ -585,7 +587,8 @@
      &            modgeo%nlon,modgeo%nlat,                              &
      &            fis,ps,t,q,u,v,ts,                                    &
      &            t2m,td2m,rh2m,u10m,v10m,accprt,tmin,tmax,             &
-     &            gust,gus6,sn,pmsl,ntotal,mask,land_limit,             &
+     &            gust,gus1,sn,pmsl,ntotal,mask,land_limit,             &
+     &            lc,cb,vis,                                            & 
      &            fip,ttp,qqp,rhp,uup,vvp,                              &
      &            pres_t(1:nlev_t),nlev_t,err_ind,                      &
      &            found_any_plev,found_any_mlev)
@@ -1017,7 +1020,7 @@
      &              t2m,rh2m,u10m,v10m,accprt,                          &
      &              fis,mask,                                           &
      &              tmin,tmax,                                          &
-     &              gust,gus6,wmax,                                     &
+     &              gust,gus1,wmax,                                     &
      &              n_dim_s,n_s,                                        &
      &              lat_s,lon_s,                                        &
      &              inside_s,                                           &

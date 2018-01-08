@@ -1,8 +1,8 @@
 SUBROUTINE GETGRBEC(gid,nlev,toplev,nx,ny,                     &
                     fis,ps,t,q,u,v,ts,                         &
                     t2m,td2m,rh2m,u10m,v10m,accprt,tmin,tmax,  &
-                    gust,gus3,sn,pmslp,ntotal,mask,land_limit, &
-                    lc,cb,                                     &
+                    gust,gust1h,sn,pmslp,ntotal,mask,land_limit, &
+                    lc,cb,vis,                                 &
                     fip,tp,qp,rhp,up,vp,                       &
                     pres_t,nlev_t,err_ind,                     &
                     found_any_plev,found_any_mlev)
@@ -34,11 +34,12 @@ SUBROUTINE GETGRBEC(gid,nlev,toplev,nx,ny,                     &
             ts(nx*ny),                                       &
             lc(nx*ny),                                       &
             cb(nx*ny),                                       &
+           vis(nx*ny),                                       &
            t2m(nx,ny),  td2m(nx,ny),  rh2m(nx,ny),           &
           u10m(nx*ny),       v10m(nx*ny),                    &
         accprt(nx*ny),     accprc(nx*ny),                    &
           tmin(nx*ny),    tmax(nx*ny),                       &
-            sn(nx*ny),     gust(nx*ny),    gus3(nx*ny),      &
+            sn(nx*ny),     gust(nx*ny),    gust1h(nx*ny),      &
             pmslp(nx*ny),     ntotal(nx*ny),fmask(nx*ny)        
       REAL(KIND=jprb) land_limit,err_ind
 
@@ -406,6 +407,17 @@ SUBROUTINE GETGRBEC(gid,nlev,toplev,nx,ny,                     &
     ENDIF
 
 
+!     Visibility
+
+    IF ( ALL ( ABS (vis - err_ind) < 1.e-6_jprb)) THEN
+      key%levtype   = 'surface'
+      key%shortname = 'vis'
+      key%level     = 0
+      CALL gread(gid,nx,ny,key,vis)
+      IF ( key%pos == -1 ) vis = err_ind
+    ENDIF
+
+
 !     READ LSM
 !     LSM only at analysis time
 
@@ -439,19 +451,19 @@ SUBROUTINE GETGRBEC(gid,nlev,toplev,nx,ny,                     &
       ENDIF
     ENDIF
 
-!     Wind gust, last 3 hour
+!     Wind gust, last hour
 
-    IF ( ANY ( ABS (gus3 - err_ind) < 1.e-6_jprb)) THEN
+    IF ( ANY ( ABS (gust1h - err_ind) < 1.e-6_jprb)) THEN
       key%levtype   = 'surface'
-      key%shortname = '10fg3'
+      key%shortname = '10fg'
       key%level     = 0
       key%tri       = 2
       CALL soft_check_key(key,glist(gid)%key,glist(gid)%nkey)
       IF ( key%pos /= -1 ) THEN
         key = glist(gid)%key(key%pos)
-        CALL gread(gid,nx,ny,key,gus3)
+        CALL gread(gid,nx,ny,key,gust1h)
       ELSE
-        gus3 = err_ind
+        gust1h = err_ind
       ENDIF
     ENDIF
 

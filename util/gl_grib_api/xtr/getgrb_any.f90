@@ -4,7 +4,7 @@ SUBROUTINE getgrb_any(gid,nlev,nlon,nlat, &
      ts,ts_t,t2m,q2m,rh2m,                &
      u10m,v10m,                           &
      accprt,ntotal,vis,                   &
-     tmin,tmax,gust,gus6,wmax,            &
+     tmin,tmax,gust,gus1,wmax,            &
      mask,land_limit,                     &
      t,q,u,v,                             &
      fip,tp,qp,rhp,up,vp,                 &
@@ -50,7 +50,7 @@ SUBROUTINE getgrb_any(gid,nlev,nlon,nlat, &
        tmin(nlon,nlat),     &
        tmax(nlon,nlat),     &
        gust(nlon,nlat),     &
-       gus6(nlon,nlat),     &
+       gus1(nlon,nlat),     &
        wmax(nlon,nlat)
   REAL(KIND=jprb), TARGET,    INTENT(OUT) :: &
        up(nlon,nlat,nlev_t),&
@@ -457,16 +457,16 @@ SUBROUTINE getgrb_any(gid,nlev,nlon,nlat, &
      IF ( key%pos == -1 ) gust = err_ind
   end if
   !
-  ! Gust latest 6 hours
+  ! Gust last hour
   ! 
-  if ( any ( abs (gus6(:,:) - err_ind) < 1.e-6_jprb)) then
+  if ( any ( abs (gus1(:,:) - err_ind) < 1.e-6_jprb)) then
      key%levtype   = 'heightAboveGround'
      key%shortname = 'gust'
      key%level     = 011
      CALL soft_check_key(key,glist(gid)%key,glist(gid)%nkey)
-     CALL gread(gid,nlon,nlat,key,gus6)
+     CALL gread(gid,nlon,nlat,key,gus1)
 
-     IF ( key%pos == -1 ) gus6 = err_ind
+     IF ( key%pos == -1 ) gus1 = err_ind
   end if
 
   ! Max mean wind speed

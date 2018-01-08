@@ -7,7 +7,7 @@
      &                   tmin,                                          &
      &                   tmax,                                          &
      &                   gust,                                          &
-     &                   gus6,wmax,                                     &
+     &                   gus1,wmax,                                     &
 
      &                   maxobs,nobs,                                   &
      &                   llat,llon,                                     &
@@ -64,7 +64,7 @@
      &   ntotal(nx,ny),                                                 &
      &   height_s(n_s),                                                 &
      &     gust(nx,ny),                                                 &
-     &     gus6(nx,ny),                                                 &
+     &     gus1(nx,ny),                                                 &
      &     wmax(nx,ny)
 
       logical mask(nx,ny),lmrgp
@@ -246,7 +246,7 @@
      &     nobs,1,gu_obs(1:nobs))
 
       CALL interpolate(order,                                           &
-     &     modgeo%nlon,modgeo%nlat,gus6,                                &
+     &     modgeo%nlon,modgeo%nlat,gus1,                                &
      &     nobs,1,g6_obs(1:nobs))
 
       CALL interpolate(order,                                           &
