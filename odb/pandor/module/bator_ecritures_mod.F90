@@ -9,7 +9,7 @@ USE YOMCMA, ONLY   : NO1DVLV, NO1DVVA, NO1DVSLV, NO1DVLVS, NO1DVVAS, NO1DSLVS
 USE YOMCOCTP, ONLY : NGTHRB, NSATOB, NSATEM, NSYNOP, NRADAR, NPGPS, &
                    & NPILOT, NTEMP, NDRIBU, NSTB87, NSCATT, NSHSCD, NATSHS, NSSMI , NLIMB, &
                    & NWPPCD, NEWPPCD, NDWLPCD, NSHRED, NABSCD, NAIREP, NPAOB, MSQBYCTP, &
-                   & NSCAT3 ,NSCAT6
+                   & NSCAT3 ,NSCAT6, NLIDAR
 USE YOMDB
 USE CONTEXT, ONLY  : mctx_debug_proc
 USE YOMERSCA, ONLY : ASCAT_XYGRID
@@ -126,6 +126,10 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
       ROBHDR(j,MDBSSIA) = INT(ZDATALOC(jobs,8))       ! sensor@hdr
     ELSEIF (icodmes == NSSMI) THEN
       ROBHDR(j,MDBSSIA) = 6
+    ENDIF
+    IF (icodmes==NDWLPCD) THEN 
+    ROBHDR(j,MDBRST)              =  ZENTSUP(jobs,7)     ! STATUS_t:report_status@hdr
+    ROBHDR(j,MDBREV1)             =  ZENTSUP(jobs,8)     ! report_event1@hdr     
     ENDIF
     IF ((iotp == NSYNOP).and.((icodmes >= NSHSCD).AND.(icodmes <= NATSHS))) then !ship  !*DP*
       IF (ZENT(jobs,NCIALT) > 0) ROBHDR(j,MDBALT) = RABSO
@@ -632,80 +636,62 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
     CALL putdb('BATOR_HDR',6,iret,info,0,zinfo,0)
   ENDIF
 
-! - III.7 - AEOLUS  (tables sat, aeolus_hdr)
+! - III.7 - AEOLUS  (tables sat, ,aeolus_auxmet, aeolus_l2c)  obstype=NLIDAR  codetype=NDWLPCD
 !.........................................................
-  IF (KTNBDATA(kpool,NPILOT,6) > 0) THEN
-    info(1) = KTNBDATA(kpool,NPILOT,6)/naeolus_hdrperbrc !TOCH
-    info(2) = NUMPOOL
-    info(3) = NDWLPCD*100 + NPILOT
-    IF (kpool>1) THEN
-      jobsaeo = INT(SUM(KTNBDATA(1:kpool-1,NPILOT,6)))
-    ELSE
-      jobsaeo = 0
-    ENDIF
+  IF (KTNBDATA(kpool,NLIDAR,1) > 0) THEN
+    ! table sat
+    iret    = 0
+    info(:) = 0
     CALL getdb('BATOR_HDR',7,iret,info,0,zinfo,0,-1,-1,kpool,-1,-1,-1)
-    IF (mctx_debug_proc > 0) WRITE(BATOUT,*) 'bator_hdr NDWLPCD : ',UBOUND(ROBHDR,1),UBOUND(ROBHDR,2)
-    josat       = 0
-    boucle_aeolus_hdr : DO j=1,pool_balance_nobs(kpool)
-      jobs    = iobs_glob(j)
-      iotp    = INT(ZENT(jobs,NCIOTP))
+    IF (mctx_debug_proc > 0) WRITE(BATOUT,*) 'bator_hdr AEOLUS : ',UBOUND(ROBHDR,1),UBOUND(ROBHDR,2)
+    josat   = 0
+    boucle_obs_aeolus: DO j=1,pool_balance_nobs(kpool)
+      jobs = iobs_glob(j)
+      iotp = INT(ZENT(jobs,NCIOTP))
       icodmes = INT(ZDATALOC(jobs,2))
-      IF (icodmes == NDWLPCD) jobsaeo = jobsaeo + 1
-      IF (mod(jobsaeo,naeolus_hdrperbrc) /= 1) CYCLE boucle_aeolus_hdr
-      jrow  = (jobsaeo-1) / naeolus_hdrperbrc + 1
+      IF (icodmes /= NDWLPCD ) CYCLE boucle_obs_aeolus
       josat = josat + 1
-      ROBHDR(josat,MLNK_SAT2AEOLUS_HDR(1)) = (josat-1) / naeolus_hdrperbrc !TOCH
-      ROBHDR(josat,MLNK_SAT2AEOLUS_HDR(2)) = 1
-      ROBHDR(josat,MDB_SATID_AT_SAT)  = isat
-      ROBHDR(josat,MDB_GEN_CENTRE_AT_SAT)  = iprod   ! gen_centre@sat
-      ROBHDR(josat,MDB_GEN_SUBCENTRE_AT_SAT)  = iprodsec ! gen_subcentre@sat
-!FG      ROBHDR(j,MDB_SATINST_AT_HDR) = ZENTSUP(jobs,2)
-!FG      ROBHDR(j,MDB_SONDE_TYPE_AT_HDR) = ZENTSUP(jobs,3)
+      READ(CLSID(jobs),'(i8)') isat
+      ROBHDR(josat,MDB_SATID_AT_SAT) = isat
+      ROBHDR(josat,MDB_AZIMUTH_AT_SAT)= ZENTSUP(jobs,9)        ! satellite azimuth angle
+    ENDDO boucle_obs_aeolus
+    CALL putdb('BATOR_HDR',7,iret,info,0,zinfo,0)
 
-         ROBHDR(josat,MDB_SATINST_AT_SAT) = ZENTSUP(jobs,2)
-!FG
-      IF (iprodsec>0_jpim) THEN                       ! datastream@sat
-        ROBHDR(josat,MDB_DATASTREAM_AT_SAT) = 1_jpim
-      ELSE
-        ROBHDR(josat,MDB_DATASTREAM_AT_SAT) = 0_jpim
-      ENDIF
-! Caution hereafter, lenght line limitation, in particular on NEC (115 characters?)
-!!      ROBHDR(josat,MLNK_AEOLUS_HDR2AEOLUS_HDR_CAL(2)) = aeolus_hdr(jrow,idx_aeolus_hdr%l_aeolus_hdr_cal+1)
-!!      ROBHDR(josat,MLNK_AEOLUS_HDR2AEOLUS_1B(2))      = aeolus_hdr(jrow,idx_aeolus_hdr%l_aeolus_1b+1)
-      ROBHDR(josat,MLNK_AEOLUS_HDR2AEOLUS_AUXMET(2))  = aeolus_hdr(jrow,idx_aeolus_hdr%l_aeolus_auxmet+1)
-!!      ROBHDR(josat,MLNK_AEOLUS_HDR2AEOLUS_2B(2))      = aeolus_hdr(jrow,idx_aeolus_hdr%l_aeolus_2b+1)
-      ROBHDR(josat,MDB_AEO_HDRFLAG_AT_AEOLUS_HDR)     = aeolus_hdr(jrow,idx_aeolus_hdr%l_hdrflag)
-!!      ROBHDR(josat,MDB_PRODUCTNAME_AT_AEOLUS_HDR(1):MDB_PRODUCTNAME_AT_AEOLUS_HDR(8)) = &
-!!        & aeolus_hdr(jrow,idx_aeolus_hdr%l_productname_1:idx_aeolus_hdr%l_productname_1+7)
-!!      ROBHDR(josat,MDB_GEOID_SEPRTN_AT_AEOLUS_HDR)    = aeolus_hdr(jrow,idx_aeolus_hdr%l_geoid_seprtn)
-!!      ROBHDR(josat,MDB_MIE_GWDHLS_AT_AEOLUS_HDR)      = aeolus_hdr(jrow,idx_aeolus_hdr%l_mie_gwdhls)
-!!      ROBHDR(josat,MDB_MIE_GWDHLSWT_AT_AEOLUS_HDR)    = aeolus_hdr(jrow,idx_aeolus_hdr%l_mie_gwdhlswt)
-!!      ROBHDR(josat,MDB_RAY_GWDHLS_AT_AEOLUS_HDR)      = aeolus_hdr(jrow,idx_aeolus_hdr%l_ray_gwdhls)
-!!      ROBHDR(josat,MDB_RAY_GWDHLSWT_AT_AEOLUS_HDR)    = aeolus_hdr(jrow,idx_aeolus_hdr%l_ray_gwdhlswt)
-!!      ROBHDR(josat,MDB_LASER_WAVLEN_AT_AEOLUS_HDR)    = aeolus_hdr(jrow,idx_aeolus_hdr%l_laser_wavlen)
-!!      ROBHDR(josat,MDB_MIE_ERRQUANT_AT_AEOLUS_HDR(1):MDB_MIE_ERRQUANT_AT_AEOLUS_HDR(3)) = &
-!!        & aeolus_hdr(jrow,idx_aeolus_hdr%l_mie_error_quantifier_1:idx_aeolus_hdr%l_mie_error_quantifier_1+2)
-!!      ROBHDR(josat,MDB_RAY_ERRQUANT_AT_AEOLUS_HDR(1):MDB_RAY_ERRQUANT_AT_AEOLUS_HDR(4)) = &
-!!        & aeolus_hdr(jrow,idx_aeolus_hdr%l_ray_error_quantifier_1:idx_aeolus_hdr%l_ray_error_quantifier_1+3)
-!!      ROBHDR(josat,MDB_TRIPOD_CORRN_AT_AEOLUS_HDR(1):MDB_TRIPOD_CORRN_AT_AEOLUS_HDR(16)) = & !"16" hard-coded in initmdb.F90
-!!        & aeolus_hdr(jrow,idx_aeolus_hdr%l_tripod_correction_1: &
-!!        &                 idx_aeolus_hdr%l_tripod_correction_1+naeolus_tripod_corr-1)
-!!      ROBHDR(josat,MDB_MIE_CAL_VALID_AT_AEOLUS_HDR)   = aeolus_hdr(jrow,idx_aeolus_hdr%l_mie_calib_valid)
-!!      ROBHDR(josat,MDB_MIE_MSMNSENS_AT_AEOLUS_HDR)    = aeolus_hdr(jrow,idx_aeolus_hdr%l_mie_meas_mean_sensitivity)
-!!      ROBHDR(josat,MDB_MIE_MSZRFREQ_AT_AEOLUS_HDR)    = aeolus_hdr(jrow,idx_aeolus_hdr%l_mie_meas_zero_frequency)
-!!      ROBHDR(josat,MDB_MIE_MSRSPESD_AT_AEOLUS_HDR) = aeolus_hdr(jrow,idx_aeolus_hdr%l_mie_meas_response_err_stdev)
-!!      ROBHDR(josat,MDB_MIE_RPMNSENS_AT_AEOLUS_HDR) = aeolus_hdr(jrow,idx_aeolus_hdr%l_mie_ref_pulse_mean_sensitiv)
-!!      ROBHDR(josat,MDB_RAY_CAL_VALID_AT_AEOLUS_HDR)   = aeolus_hdr(jrow,idx_aeolus_hdr%l_ray_calib_valid)
-!!      ROBHDR(josat,MDB_RAY_MSMNSENS_AT_AEOLUS_HDR)    = aeolus_hdr(jrow,idx_aeolus_hdr%l_ray_meas_mean_sensitivity)
-!!      ROBHDR(josat,MDB_RAY_MSZRFREQ_AT_AEOLUS_HDR)    = aeolus_hdr(jrow,idx_aeolus_hdr%l_ray_meas_zero_frequency)
-!!      ROBHDR(josat,MDB_RAY_MSRSPESD_AT_AEOLUS_HDR) = aeolus_hdr(jrow,idx_aeolus_hdr%l_ray_meas_response_err_stdev)
-!!      ROBHDR(josat,MDB_RAY_RPMNSENS_AT_AEOLUS_HDR) = aeolus_hdr(jrow,idx_aeolus_hdr%l_ray_ref_pulse_mean_sensitiv)
-      !SATHDR(josat,MDB_DEM_INT_LAT_AT_AEOLUS_HDR)     = aeolus_hdr(jrow,idx_aeolus_hdr%l__dem_int_lat)
-      !SATHDR(josat,MDB_DEM_INT_LON_AT_AEOLUS_HDR)     = aeolus_hdr(jrow,idx_aeolus_hdr%l__dem_int_lon)
-!!      ROBHDR(josat,MDB_DEM_INT_ALT_AT_AEOLUS_HDR)     = aeolus_hdr(jrow,idx_aeolus_hdr%l_dem_int_alt)
-    ENDDO boucle_aeolus_hdr
-    CALL putdb('BATOR_HDR',6,iret,info,0,zinfo,0)
+    ! table aeolus_auxmet
+    info(1) = inbosat
+    info(2) = NUMPOOL
+    CALL getatdb('@AEOLUS_AUXMET',-1,info,2)   ! allocate SATHDR
+    IF (mctx_debug_proc > 0) WRITE(BATOUT,*) 'creation table AEOLUS_AUXMET : ',info(1)
+    josat   = 0
+    boucle_auxmet_aeolus: DO j=1,pool_balance_nobs(kpool)
+      jobs = iobs_glob(j)
+      iotp = INT(ZENT(jobs,NCIOTP))
+      icodmes = INT(ZDATALOC(jobs,2))
+      IF (icodmes /= NDWLPCD ) CYCLE boucle_auxmet_aeolus
+      josat = josat + 1
+      SATHDR(josat,:) = RABSO  
+    ENDDO boucle_auxmet_aeolus
+    CALL putatdb('@AEOLUS_AUXMET',-1,info,2)
+
+    ! table aeolus_l2c
+    info(1) = inbosat
+    info(2) = NUMPOOL
+    CALL getatdb('@AEOLUS_L2C',-1,info,2)   ! allocate SATHDR
+    IF (mctx_debug_proc > 0) WRITE(BATOUT,*) 'creation table AEOLUS_L2C : ',info(1)
+    josat   = 0
+    boucle_l2c_aeolus: DO j=1,pool_balance_nobs(kpool)
+      jobs = iobs_glob(j)
+      iotp = INT(ZENT(jobs,NCIOTP))
+      icodmes = INT(ZDATALOC(jobs,2))
+      IF (icodmes /= NDWLPCD ) CYCLE boucle_l2c_aeolus
+      josat = josat + 1
+      SATHDR(josat,:) = RABSO
+    ENDDO boucle_l2c_aeolus
+    CALL putatdb('@AEOLUS_L2C',-1,info,2)
+
+
   ENDIF
+
 
   DEALLOCATE(iobs_glob)
 
@@ -1034,9 +1020,9 @@ SUBROUTINE bator_ecrbody(kpool)
 ! - 4.1.f - Saisie horizontal line-of-sight wind component !doppler wind lidar (aeolus)
 !--------------------------------------------------------------------------------------
       ELSEIF (iovnm == VARNO%LOS) THEN
-        ROBODY(iwagon,MDBPPP) = ZWAGON(iw0+jw,NCIPPP) !2 press@body
-        ROBODY(iwagon,MDBVAR) = ZWAGON(iw0+jw,NCIVAR) !4 obsvalue
-        ZDATAWAG(iwagon,3)    = ZWAGON(iw0+jw,NCIPRL) !3 rlos_error - obs_error@errstat
+        ROBODY(iwagon,MDBVAR) = ZWAGON(iw0+jw,NCIVAR)  ! 4 obsvalue
+        ROBODY(iwagon,MDBDEV1)= ZWAGON(iw0+jw,NCIFLG)  ! 5 datum_event1
+        ROBODY(iwagon,MDBDSTA) = ZWAGON(iw0+jw,6)      ! 6 datum_status
 
 ! - 4.2 - Saisie d'une humidite (passage de pourcents a l'intervalle 0,1)
 !----------------------------------------------------
@@ -1547,6 +1533,14 @@ SUBROUTINE bator_ecrerrstat(kpool)
         ROBODY(iwagon,MDBFOE) = ROBODY(iwagon,MDBFOE) * SIGMAO_COEF(iotp)
         CYCLE boucle_wagon
       ENDIF
+
+! AEOLUS LIDAR WHLOS
+      IF (iovnm ==  VARNO%LOS) THEN    ! WHLOS AEOLUS
+        ROBODY(iwagon,MDBOER) = ZWAGON(iwagon,7)   ! pk9real:obs_error@errstat
+        ROBODY(iwagon,MDBFOE) = ZWAGON(iwagon,8)   ! pk9real:final_obs_error@errstat
+        CYCLE boucle_wagon
+      ENDIF
+
 ! GROUND-BASED GPS
       IF (iovnm == VARNO%APDSS) THEN
         ROBODY(iwagon,MDBOER) = ZDATAWAG(iwagon,3)
@@ -1821,13 +1815,37 @@ SUBROUTINE bator_tables_sat(KPOOL,KTNBDATA,knbosat)
     ELSEIF (icodmes == NGPSRO  ) THEN               ! gnssro
       iobsat = iobsat + 1
       SATHDR(iobsat,MLNK_SAT2GNSSRO(2)) = 1
-    ELSEIF (iotp == NDWLPCD  ) THEN                  ! aeolus
+    ELSEIF (icodmes == NDWLPCD  ) THEN                  ! aeolus
       iobsat = iobsat + 1
-      SATHDR(iobsat,MLNK_SAT2AEOLUS_HDR(1)) = (iobsat-1) / naeolus_hdrperbrc !TOCH
       SATHDR(iobsat,MLNK_SAT2AEOLUS_HDR(2)) = 1
     ENDIF
   ENDDO
   CALL putatdb('@SAT',-1,info,2)
+
+!  initialisation table AEOLUS_HDR
+!=========================================================
+  IF (KTNBDATA(kpool,NLIDAR,1) > 0) THEN
+    info(1) = KTNBDATA(kpool,NLIDAR,1)
+    info(2) = NUMPOOL
+    info(3) = NDWLPCD*100+NLIDAR
+    !print *, "initialisation de AEOLUS_HDR"
+    CALL getatdb('@SATHDR',-1,info,3)   ! allocate SATHDR
+    IF (mctx_debug_proc > 0) WRITE(BATOUT,*) 'creation table aeolus_hdr : ',info(1)
+    iobsat      = 0
+    DO j=1,pool_balance_nobs(kpool)
+      jobs    = iobs_glob(j)
+      iotp    = INT(ZENT(jobs,NCIOTP))
+      icodmes = INT(ZDATALOC(jobs,2))
+      IF (icodmes == NDWLPCD  ) THEN                 ! aeolus
+        iobsat = iobsat + 1
+        SATHDR(iobsat,MDB_AEO_HDRFLAG_AT_AEOLUS_HDR)=0
+        SATHDR(iobsat,MLNK_AEOLUS_HDR2AEOLUS_AUXMET(2))=1
+        SATHDR(iobsat,MLNK_AEOLUS_HDR2AEOLUS_L2C(2))=1
+      ENDIF
+    ENDDO
+    CALL putatdb('@SATHDR',-1,info,3)
+  ENDIF
+
 
 !  initialisation table SATOB
 !=========================================================
@@ -1912,18 +1930,6 @@ SUBROUTINE bator_tables_sat(KPOOL,KTNBDATA,knbosat)
     IF (mctx_debug_proc > 0) WRITE(BATOUT,*) 'creation table radiance : ',info(1)
 !TEST    SATHDR(:,:) = 0  pas top
     CALL putatdb('@RADIANCE',-1,info,2)
-  ENDIF
-
-!  initialisation table AEOLUS_HDR
-!=========================================================
-  IF (KTNBDATA(kpool,NPILOT,6) > 0) THEN
-    info(1) = KTNBDATA(kpool,NPILOT,6)/naeolus_hdrperbrc !TOCH
-    info(2) = NUMPOOL
-    info(3) = NDWLPCD*100 + NPILOT
-    CALL getatdb('@SATHDR',-1,info,3)  ! allocate SATHDR
-    IF (mctx_debug_proc > 0) WRITE(BATOUT,*) 'creation table aeolus_hdr : ',info(1)
-!TEST    SATHDR(:,:) = 0  pas top
-    CALL putatdb('@SATHDR',-1,info,3)
   ENDIF
 
   DEALLOCATE(iobs_glob)

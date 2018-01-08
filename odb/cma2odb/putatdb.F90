@@ -437,6 +437,21 @@ endif
 NROWS_SATHDR = 0
 NCOLS_SATHDR = 0
 
+case ('@AEOLUS_HDR')
+cltable = '@aeolus_hdr'
+if (llput) then
+  CALL rlinks('aeolus_auxmet' , MLNK_AEOLUS_HDR2AEOLUS_AUXMET , ROBHDR, .TRUE.)
+  CALL rlinks('aeolus_l2c' , MLNK_AEOLUS_HDR2AEOLUS_L2C , ROBHDR, .TRUE.)
+  iret = ODB_put(ihandle, cltable, ROBHDR, inrow, poolno=ipool)
+endif
+if (associated(ROBHDR)) then
+  deallocate(ROBHDR)
+  nullify(ROBHDR)
+endif
+NROWS_ROBHDR = 0
+NCOLS_ROBHDR = 0
+
+
 case ('@AEOLUS_AUXMET')
 cltable = '@aeolus_auxmet'
 if (llput) then
@@ -589,9 +604,6 @@ if (llput) then
       CALL rlinks('ssmi_body', MLNK_SSMI2SSMI_BODY, SATHDR, .TRUE.)
     else if (cltable == '@radar') then
       CALL rlinks('radar_body', MLNK_RADAR2RADAR_BODY, SATHDR, .TRUE.)
-    else if (cltable == '@aeolus_hdr') then
-      CALL rlinks('aeolus_auxmet', MLNK_AEOLUS_HDR2AEOLUS_AUXMET, SATHDR, .TRUE.)
-      CALL rlinks('aeolus_l2c', MLNK_AEOLUS_HDR2AEOLUS_L2C, SATHDR, .TRUE.)
     else if (cltable == '@resat') then
       CALL rlinks('resat_averaging_kernel', MLNK_RESAT2RESAT_AK, SATHDR, .TRUE.)
     endif

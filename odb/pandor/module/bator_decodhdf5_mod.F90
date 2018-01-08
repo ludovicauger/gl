@@ -1752,8 +1752,8 @@ write (Batout,'("*** INFO - BATOR : task",17x,": ",A/)')      trim(FullDatasetLi
         call GetData(GroupId,HODIM%GrpParamName,WaitedRank,WaitedAtomic,Iret)
         where (real2buf(:,:) == Radar%FinalElev(i)%DBZH%Attrib%NoData)   real2buf(:,:) = rabso
         where (real2buf(:,:) == Radar%FinalElev(i)%DBZH%Attrib%NoDetect) real2buf(:,:) = -rabsi
-        where (abs(real2buf(:,:)) /= rabsi) real2buf(:,:) = real2buf(:,:) * Radar%FinalElev(i)%DBZH%Attrib%gain &
-                                                                        & + Radar%FinalElev(i)%DBZH%Attrib%offset
+        where (real2buf(:,:) /= -rabsi .and. real2buf(:,:) /= rabso) &
+             & real2buf(:,:) = real2buf(:,:) * Radar%FinalElev(i)%DBZH%Attrib%gain + Radar%FinalElev(i)%DBZH%Attrib%offset
         allocate(Radar%FinalElev(i)%DBZH%Values(Radar%NPoints,Radar%NRayons),STAT=Error)
         if (Error /= 0) call Abor1("* ERROR - BATOR : cannot allocate Radar%FinalElev(i)%DBZH%Values(:,:)")
         Radar%FinalElev(i)%DBZH%Values = rabsi
@@ -1778,8 +1778,8 @@ write (Batout,'("*** INFO - BATOR : task",17x,": ",A/)')      trim(FullDatasetLi
         call GetData(GroupId,HODIM%GrpParamName,WaitedRank,WaitedAtomic,Iret)
         where (real2buf(:,:) == Radar%FinalElev(i)%TH%Attrib%NoData)   real2buf(:,:) = rabso
         where (real2buf(:,:) == Radar%FinalElev(i)%TH%Attrib%NoDetect) real2buf(:,:) = -rabsi
-        where (abs(real2buf(:,:)) /= rabsi) real2buf(:,:) = real2buf(:,:) * Radar%FinalElev(i)%TH%Attrib%gain &
-                                                                        & + Radar%FinalElev(i)%TH%Attrib%offset
+        where (real2buf(:,:) /= -rabsi .and. real2buf(:,:) /= rabso) &
+             & real2buf(:,:) = real2buf(:,:) * Radar%FinalElev(i)%TH%Attrib%gain + Radar%FinalElev(i)%TH%Attrib%offset
         allocate(Radar%FinalElev(i)%TH%Values(Radar%NPoints,Radar%NRayons),STAT=Error)
         if (Error /= 0) call Abor1("** ERROR - BATOR : cannot allocate Radar%FinalElev(i)%TH%Values(:,:)")
         Radar%FinalElev(i)%TH%Values = rabsi
@@ -1804,8 +1804,8 @@ write (Batout,'("*** INFO - BATOR : task",17x,": ",A/)')      trim(FullDatasetLi
         call GetData(GroupId,HODIM%GrpParamName,WaitedRank,WaitedAtomic,Iret)
         where (real2buf(:,:) == Radar%FinalElev(i)%VRAD%Attrib%NoData)   real2buf(:,:) = rabso
         where (real2buf(:,:) == Radar%FinalElev(i)%VRAD%Attrib%NoDetect) real2buf(:,:) = -rabsi
-        where (abs(real2buf(:,:)) /= rabsi) real2buf(:,:) = real2buf(:,:) * Radar%FinalElev(i)%VRAD%Attrib%gain &
-                                                                        & + Radar%FinalElev(i)%VRAD%Attrib%offset
+        where (real2buf(:,:) /= -rabsi .and. real2buf(:,:) /= rabso) &
+             & real2buf(:,:) = real2buf(:,:) * Radar%FinalElev(i)%VRAD%Attrib%gain + Radar%FinalElev(i)%VRAD%Attrib%offset
         allocate(Radar%FinalElev(i)%VRAD%Values(Radar%NPoints,Radar%NRayons),STAT=Error)
         if (Error /= 0) call Abor1("* ERROR - BATOR : cannot allocate Radar%FinalElev(i)%VRAD%Values(:,:)")
         Radar%FinalElev(i)%VRAD%Values = rabsi
