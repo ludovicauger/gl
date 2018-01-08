@@ -3,9 +3,6 @@ INTERFACE
 SUBROUTINE FAIENO                                          &
 &           (KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, &
 &            LDCOSP, LDUNDF, PUNDF)
-USE FA_MOD, ONLY : FA => FA_COM_DEFAULT, &
-&                  FA_COM_DEFAULT_INIT,  &
-&                  NEW_FA_DEFAULT
 USE LFI_PRECISION
 IMPLICIT NONE
 ! Arguments

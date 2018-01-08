@@ -55,5 +55,6 @@ INTEGER                        :: NDGL,NDLON,NDLUX,NDGUX        ! dimensions of 
 !
 REAL                           :: PERPK,PEBETA,PELON0,PELAT0,  &! grid projection parameters
                                   PEDELX,PEDELY,PELON1,PELAT1   ! for the ALADIN domain  
+
 !
 END MODULE MODD_IO_SURF_FA
