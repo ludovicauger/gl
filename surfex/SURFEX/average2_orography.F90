@@ -37,7 +37,8 @@
 !
 USE MODD_SURF_ATM_SSO_n, ONLY : SURF_ATM_SSO_t
 !
-USE MODD_PGDWORK,       ONLY : NSIZE, XSUMVAL, XSUMVAL2, LSSQO, XSSQO, NSSO
+USE MODD_PGDWORK,       ONLY : NSIZE, XSUMVAL, XSUMVAL2, LSSQO, XSSQO, NSSO,&
+                               NFSSQO, XFSSQO, LORORAD
 !
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -96,6 +97,18 @@ DO JL=1,SIZE(USS%XSIL_ZS)
                       + SUM(ZMAXY(:),MASK=GSEGY(:)) / COUNT(GSEGY(:)) )  
   
 END DO
+
+IF (LORORAD) THEN
+!
+!----------------------------------------------------------------------------
+!
+!*    4.     Orographic radiation parameters
+!            -------------------------------
+!
+  WHERE(NFSSQO(:,:,:) /= 0)
+    XFSSQO(:,:,:) = XFSSQO(:,:,:) / NFSSQO(:,:,:)
+  END WHERE
+ENDIF
 IF (LHOOK) CALL DR_HOOK('AVERAGE2_OROGRAPHY',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
