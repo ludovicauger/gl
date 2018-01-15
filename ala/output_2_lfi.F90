@@ -56,18 +56,18 @@ SUBROUTINE output_2_lfi(outkey,nreadkey,outfile,allfld)
  ! the first guess and the PGD file case
  !
 
- inature = nr_pts_active('T2M_ISBA',outgeo%nlon,outgeo%nlat,allfld,nreadkey,rmisval)
+ inature = nr_pts_active('T2M_ISBA',outgeo%nlon,outgeo%nlat,nreadkey,allfld,rmisval)
  IF ( inature < 0) &
- inature = nr_pts_active('FRAC_NATURE',outgeo%nlon,outgeo%nlat,allfld,nreadkey,0.0_jprb)
- itown   = nr_pts_active('T2M_TEB' ,outgeo%nlon,outgeo%nlat,allfld,nreadkey,rmisval)
+ inature = nr_pts_active('FRAC_NATURE',outgeo%nlon,outgeo%nlat,nreadkey,allfld,0.0_jprb)
+ itown   = nr_pts_active('T2M_TEB' ,outgeo%nlon,outgeo%nlat,nreadkey,allfld,rmisval)
  IF ( itown < 0) &
- itown = nr_pts_active('FRAC_TOWN',outgeo%nlon,outgeo%nlat,allfld,nreadkey,0.0_jprb)
- isea    = nr_pts_active('T2M_SEA' ,outgeo%nlon,outgeo%nlat,allfld,nreadkey,rmisval)
+ itown = nr_pts_active('FRAC_TOWN',outgeo%nlon,outgeo%nlat,nreadkey,allfld,0.0_jprb)
+ isea    = nr_pts_active('T2M_SEA' ,outgeo%nlon,outgeo%nlat,nreadkey,allfld,rmisval)
  IF ( isea < 0) &
- isea = nr_pts_active('FRAC_SEA',outgeo%nlon,outgeo%nlat,allfld,nreadkey,0.0_jprb)
- iwater  = nr_pts_active('T2M_WAT' ,outgeo%nlon,outgeo%nlat,allfld,nreadkey,rmisval)
+ isea = nr_pts_active('FRAC_SEA',outgeo%nlon,outgeo%nlat,nreadkey,allfld,0.0_jprb)
+ iwater  = nr_pts_active('T2M_WAT' ,outgeo%nlon,outgeo%nlat,nreadkey,allfld,rmisval)
  IF ( iwater < 0) &
- iwater = nr_pts_active('FRAC_WATER',outgeo%nlon,outgeo%nlat,allfld,nreadkey,0.0_jprb)
+ iwater = nr_pts_active('FRAC_WATER',outgeo%nlon,outgeo%nlat,nreadkey,allfld,0.0_jprb)
 
  !
  ! MUSC settings
