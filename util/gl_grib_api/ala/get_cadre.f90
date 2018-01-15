@@ -154,18 +154,18 @@ SUBROUTINE get_cadre(geo,key)
      CASE('lambert')
 
 
-     CALL reglambert2(geo%west,geo%south,     &
-          wx,wy,1,1,         &
+       CALL reglambert2(geo%west,geo%south,   &
+          wx,wy,1,1,                          &
           geo%projlon,                        &
           geo%projlat,                        &
           geo%projlat2,                       &
           1)
     
-     wx = wx + (geo%nlon - 1 ) * geo%dlon
-     wy = wy + (geo%nlat - 1 ) * geo%dlat
+       wx = wx + (geo%nlon - 1 ) * geo%dlon
+       wy = wy + (geo%nlat - 1 ) * geo%dlat
 
-     CALL reglambert2(geo%east,geo%north,     &
-          wx,wy,1,1,         &
+       CALL reglambert2(geo%east,geo%north,   &
+          wx,wy,1,1,                          &
           geo%projlon,                        &
           geo%projlat,                        &
           geo%projlat2,                       &
@@ -173,10 +173,10 @@ SUBROUTINE get_cadre(geo,key)
 
      CASE('polar_stereographic')
 
-          wx = geo%nlon
-          wy = geo%nlat
+       wx = geo%nlon
+       wy = geo%nlat
 
-          CALL regpol(.TRUE.,geo%east,geo%north,   &
+       CALL regpol(.TRUE.,geo%east,geo%north,      &
                    wx,wy,1,1,                      &
                    geo%dlon,geo%south,geo%west,    &
                    geo%projlat,geo%projlon)
@@ -186,10 +186,10 @@ SUBROUTINE get_cadre(geo,key)
        IF ( geo%gridtype == 'rotated_mercator' ) THEN
          rtmlat = geo%latc
          rtmlon = geo%projlon
-        ELSE
+       ELSE
          rtmlat = 0.0_jprb
          rtmlon = 0.0_jprb
-        ENDIF
+       ENDIF
 
        CALL rtmercator(geo%west,geo%south,       &
           wx,wy,1,1,                             &
@@ -200,7 +200,6 @@ SUBROUTINE get_cadre(geo,key)
 
          wx = wx + (geo%nlon - 1 ) * geo%dlon
          wy = wy + (geo%nlat - 1 ) * geo%dlat
-
 
        CALL rtmercator(geo%east,geo%north,        &
          wx,wy,1,1,                               &

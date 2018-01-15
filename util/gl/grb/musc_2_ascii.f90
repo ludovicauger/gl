@@ -17,18 +17,15 @@ SUBROUTINE musc_2_ascii(nreadkey,      &
  IMPLICIT NONE
 
  ! Input
- INTEGER(KIND=jpim),          INTENT(IN   ) :: nreadkey
- CHARACTER(LEN=*), INTENT(INOUT) :: outfile
- REAL(KIND=jprb),             INTENT(IN   ) :: allfld(outgeo%nlon,outgeo%nlat,nreadkey)
+ INTEGER(KIND=jpim),          INTENT(IN) :: nreadkey
+ CHARACTER(LEN=*),            INTENT(IN) :: outfile
+ REAL(KIND=jprb),             INTENT(IN) :: allfld(outgeo%nlon,outgeo%nlat,nreadkey)
 
  ! Local
 
  INTEGER(KIND=jpim),PARAMETER  :: ounit = 31
- INTEGER(KIND=jpim)            :: i,j,k
+ INTEGER(KIND=jpim)            :: k
 
- CHARACTER(LEN=200) :: ctmp
- CHARACTER(LEN=003) :: cnum
- 
  ! ----------------------------------------------------------------
 
  IF ( ALL(readkey(1:nreadkey)%pos == -1 )) THEN
@@ -36,38 +33,23 @@ SUBROUTINE musc_2_ascii(nreadkey,      &
     RETURN 
  ENDIF
 
+ OPEN(ounit,FILE=outfile)
 
- DO j=1,outgeo%nlat
- DO i=1,outgeo%nlon
+ IF (printlev > 0 ) WRITE(6,*)'Writing to:',TRIM(outfile)
 
-    IF ( outgeo%nlon == 1 .AND. outgeo%nlat == 1 ) THEN
-       ctmp = TRIM(outfile)
-    ELSE
-       WRITE(cnum,'(I3.3)')j
-       ctmp = TRIM(outfile)//'_'//cnum
-    ENDIF
+ DO k=1,nreadkey
 
-    OPEN(ounit,FILE=ctmp)
-
-    IF (printlev > 0 ) WRITE(6,*)'Writing to:',TRIM(ctmp)
-
-    DO k=1,nreadkey
-
-       ! Cycle if parameters are empty
-       IF ( .NOT. readkey(k)%lwrite ) CYCLE
-   
+    ! Cycle if parameters are empty
+    IF ( .NOT. readkey(k)%lwrite ) CYCLE
      
-       WRITE(ounit,*)readkey(k)%name,    &
-                     readkey(k)%ppp,     &
-                     readkey(k)%lll,     &
-                     readkey(k)%ttt,     &
-                     allfld(i,j,k)
+    WRITE(ounit,*)readkey(k)%name,    &
+                  readkey(k)%ppp,     &
+                  readkey(k)%lll,     &
+                  readkey(k)%ttt,     &
+                  allfld(1,1,k)
 
-    ENDDO
-    CLOSE(ounit)
  ENDDO
- ENDDO
-
+ CLOSE(ounit)
 
  RETURN
 

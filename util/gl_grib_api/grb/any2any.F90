@@ -148,6 +148,11 @@ SUBROUTINE any2any(infile,outfile)
  CALL adjust_area(fid,outgeo,lwrap)
  CALL same_geo(ingeo,outgeo,1.e-6_jprb,geo_diff,rot_diff)
 
+ IF ( output_format == 'MUSC' ) THEN
+   geo_diff=.FALSE.
+   rot_diff=.FALSE.
+ ENDIF
+
  !
  ! We cannot yet write to rotated Mercator in GRIB
  !
@@ -176,11 +181,14 @@ SUBROUTINE any2any(infile,outfile)
 
  has_surfex_winds = .FALSE.
  DO j=1,nreadkey
-   IF ((readkey(j)%faname(5:10) == 'ZON10M' .OR. &
-        readkey(j)%faname(5:10) == 'MER10M' .OR. &
-        readkey(j)%faname(1:6 ) == 'ZON10M' .OR. &
-        readkey(j)%faname(1:6 ) == 'MER10M' ) .AND. &
-        .NOT. output_format == 'MEMORY' ) THEN
+   IF ( ( readkey(j)%faname(5:10) == 'ZON10M'   .OR.  &
+          readkey(j)%faname(5:10) == 'MER10M'   .OR.  &
+          readkey(j)%faname(1:6 ) == 'ZON10M'   .OR.  &
+          readkey(j)%faname(1:6 ) == 'MER10M' ) .AND. &
+          output_format /= 'MEMORY'           .AND. &
+          output_format /= 'MUSC'             .AND. &
+          output_format /= 'MUSC_FORCING_FA'  .AND. &
+          output_format /= 'LFI' ) THEN
         has_surfex_winds = .TRUE.
         EXIT
    ENDIF

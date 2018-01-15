@@ -9,13 +9,13 @@ SUBROUTINE fl(fid)
  USE glkind, ONLY: jpim,jprb
  USE cadre,  ONLY : xundef,set_lfi_xundef,issurfex
  USE typez
- USE konstants
  USE grib_api_list, ONLY : glist,lgribprint,lmakemean,lgribinfo
  USE spectral, ONLY : do_spectral,setup_spectral,spg,nspec,&
                       espareord
  USE fa_and_grib
  USE namelist_control, ONLY : rmisval,skipsurfex,fstart,lpgdfile
  USE grib_api
+ USE lfi_header
 
  IMPLICIT NONE 
 
@@ -43,11 +43,11 @@ SUBROUTINE fl(fid)
  REAL(KIND=jprb), ALLOCATABLE :: wrk(:)
  REAL(KIND=jprb), ALLOCATABLE :: gpwrk(:),wrk2(:)
 
- INTEGER(KIND=8),   ALLOCATABLE :: idim1(:),idim2(:)
+ INTEGER(KIND=jprb),ALLOCATABLE :: zz(:)
  CHARACTER(LEN=32), ALLOCATABLE :: sfxname(:)
  CHARACTER(LEN=2),  ALLOCATABLE :: sfxtype(:)
 
- LOGICAL :: lexists,lspectral,lskip,has_surfex_info
+ LOGICAL :: lexists,lspectral,has_surfex_info
 
  !---------------------------------------------------------------
  klun => glist(fid)%unit
@@ -96,13 +96,16 @@ SUBROUTINE fl(fid)
   !
   has_surfex_info = .TRUE.
   issurfex = .TRUE.
+
+  CALL setup_lfi_header
+
   lignore_shortname = issurfex
  
   IF ( lgribinfo ) WRITE(6,*)'This file contains surfex information'
- 
-  ALLOCATE(iwork(1))
+
+  ALLOCATE(iwork(ilen))
   CALL lfilec(iret,klun,cname, iwork, SIZE (iwork))
-  n = iwork(1)
+  ibuf_size = iwork(1)
   DEALLOCATE(iwork)
 
   nfound = 0
@@ -112,52 +115,50 @@ SUBROUTINE fl(fid)
 
     SELECT CASE ( TRIM(cname))
     CASE('SFX._FBUF_DIM1')
-       ALLOCATE(idim1(n))
-       CALL lfilec (iret,klun,cname,idim1,n)
+       IF ( ALLOCATED(idim1)) DEALLOCATE(idim1)
+       ALLOCATE(idim1(ibuf_size))
+       CALL lfilec (iret,klun,cname,idim1,ibuf_size)
        nfound = nfound + 1
     CASE('SFX._FBUF_DIM2')
-       ALLOCATE(idim2(n))
-       CALL lfilec (iret,klun,cname,idim2,n)
+       IF ( ALLOCATED(idim2)) DEALLOCATE(idim2)
+       ALLOCATE(idim2(ilen))
+       CALL lfilec (iret,klun,cname,idim2,ibuf_size)
        nfound = nfound + 1
     CASE('SFX._FBUF_NAME')
-       ALLOCATE(sfxname(n))
-       ALLOCATE(iwork(n*32))
-       CALL lfilec (iret,klun,cname,iwork,SIZE(iwork))
+       ALLOCATE(sfxname(ibuf_size))
+       IF ( ALLOCATED(ibuf_name)) DEALLOCATE(ibuf_name)
+       ALLOCATE(ibuf_name(ilen))
+       CALL lfilec (iret,klun,cname,ibuf_name,SIZE(ibuf_name))
        l=1
-       DO j = 1,n
+       DO j = 1,ibuf_size
         DO k = 1,32
-         sfxname(j)(k:k) = CHAR (iwork(l))
+         sfxname(j)(k:k) = CHAR (ibuf_name(l))
          l=l+1
         ENDDO
        ENDDO
-       DEALLOCATE(iwork)
        nfound = nfound + 1
 
        lpgdfile = ANY(sfxname == 'DIM_NATURE' )
 
     CASE('SFX._FBUF_TYPE')
-       ALLOCATE(sfxtype(n))
-       ALLOCATE(iwork(n*2))
-       CALL lfilec (iret,klun,cname,iwork,SIZE(iwork))
+       ALLOCATE(sfxtype(ibuf_size))
+       IF ( ALLOCATED(ibuf_type)) DEALLOCATE(ibuf_type)
+       ALLOCATE(ibuf_type(ilen))
+       CALL lfilec (iret,klun,cname,ibuf_type,SIZE(ibuf_type))
        l=1
-       DO j = 1,n
+       DO j = 1,ibuf_size
         DO k = 1,2
-         sfxtype(j)(k:k) = CHAR (iwork(l))
+         sfxtype(j)(k:k) = CHAR (ibuf_type(l))
          l=l+1
         ENDDO
-
-        IF ( lgribinfo  ) &
-        WRITE(6,*)sfxname(j),sfxtype(j)
-
+        IF (lgribinfo) WRITE(6,*)j,'#',sfxname(j),'|',sfxtype(j),'#',idim1(j),idim2(j)
        ENDDO
-       DEALLOCATE(iwork)
        nfound = nfound + 1
 
     CASE DEFAULT
-       ! Read and ignore any other field
-       ALLOCATE(iwork(ilen))
-       CALL lfilec (iret,klun,cname,iwork,SIZE(iwork))
-       DEALLOCATE(iwork)
+       ! Skip this field for now
+       CALL lficas(iret,klun,cname,ilen,ipos,.TRUE.) 
+
     END SELECT
 
     IF ( nfound == 4 ) EXIT
@@ -178,11 +179,9 @@ SUBROUTINE fl(fid)
   CALL set_lfi_xundef(n)
   DEALLOCATE(iwork)
   rmisval = xundef
-  WRITE(6,*)'Set missing value to',rmisval
+  IF (lgribinfo) WRITE(6,*)'Set missing value to',rmisval
 
  ENDIF
-
- ii = 0
 
  !
  ! Find the starting point for our search
@@ -190,59 +189,58 @@ SUBROUTINE fl(fid)
  CALL lfinfo(iret,klun,startrec,ilen,ipos)
 
  key%gv = 1
-
+ ii = 0
  SCAN_FILE : DO
 
-   lskip = .FALSE.
    CALL lficas(iret,klun,cname,ilen,ipos,.FALSE.) 
    IF ( ilen == 0 ) EXIT SCAN_FILE
+
+   IF ( cname(1:10) == 'SFX._FBUF_' ) THEN
+     CALL lficas(iret,klun,cname,ilen,ipos,.TRUE.) 
+     CYCLE SCAN_FILE
+   ENDIF
 
    IF ( has_surfex_info ) THEN
 
      !
      ! Check if this surfex record is a field or not
      !
-     cdum = ''
 
      jj = -1
      DO j=1,SIZE(sfxname)
        IF ( cname(5:) == sfxname(j) ) THEN
          jj = j
-         cdum = sfxtype(j)
          EXIT
        ENDIF
      ENDDO
 
      IF ( jj == -1 ) THEN
-       IF ( cname(1:10) == 'SFX._FBUF_' ) THEN
-         lskip = .TRUE.
-       ELSE
-         lskip = .FALSE.
-       ENDIF
      ELSE
-       lskip = ( ( .NOT. ( sfxtype(jj)(1:2) == 'X1' .OR. &
-                           sfxtype(jj)(1:2) == 'X2' ) .OR. &
-                 ( sfxname(j) == 'XX' .OR. &
-                   sfxname(j) == 'YY' .OR. &
-                   sfxname(j) == 'DX' .OR. &
-                   sfxname(j) == 'DY' )) )
+
+      SELECT CASE(sfxname(jj))
+      CASE('DX','DY','XX','YY')
+        ALLOCATE(zz(1))
+        zz=-1_JPRB
+        CALL store_conf(sfxname(jj),sfxtype(jj),1,0,zz)
+        DEALLOCATE(zz)
+      CASE DEFAULT
+       SELECT CASE(sfxtype(jj))
+       CASE('X1','X2')
+         ALLOCATE(zz(1))
+         zz=-1_JPRB
+         CALL store_conf(sfxname(jj),sfxtype(jj),1,0,zz)
+         DEALLOCATE(zz)
+       CASE DEFAULT
+         ALLOCATE(zz(ilen))
+         CALL lfilec(iret,klun,cname,zz,ilen)
+         CALL store_conf(sfxname(jj),sfxtype(jj),ilen,1,zz)
+         DEALLOCATE(zz)
+         CYCLE SCAN_FILE
+       END SELECT
+      END SELECT
+
      ENDIF
 
-   ENDIF
-
-   IF ( .NOT. lskip .AND. skipsurfex ) THEN
-     !
-     ! Skip the surfex fields if asked for
-     !
-     lskip = ( cname(1:4) == 'SFX.' .OR. & 
-               cname(1:4) == 'X001' .OR. & 
-               cname(1:4) == 'X002' )
-   ENDIF
-
-   IF ( lskip ) THEN
-     IF ( lgribinfo ) WRITE(6,*)'Skip:',cname,' ',cdum
-     CALL lficas(iret,klun,cname,ilen,ipos,.TRUE.) 
-     CYCLE SCAN_FILE
    ENDIF
 
    IF ( TRIM(cname) == 'S1D_FRAC_NATURE' ) THEN
@@ -333,7 +331,7 @@ SUBROUTINE fl(fid)
  CALL grib_release(gid)
 
  ! Clean
- IF ( has_surfex_info ) DEALLOCATE(sfxname,sfxtype,idim1,idim2)
+ IF ( issurfex ) DEALLOCATE(sfxname,sfxtype)
  DEALLOCATE(gpwrk)
  IF (ALLOCATED(wrk))  DEALLOCATE(wrk)
  IF (ALLOCATED(wrk2)) DEALLOCATE(wrk2)

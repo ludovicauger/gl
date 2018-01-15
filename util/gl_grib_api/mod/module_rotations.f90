@@ -559,7 +559,8 @@ MODULE rotations
  ! Clear memory
  !
 
- IF ( ALLOCATED(lon2) ) DEALLOCATE(lon2,lat2,lamb,thet)
+ IF ( ALLOCATED(lon2) ) DEALLOCATE(lon2,lat2)
+ IF ( ALLOCATED(lamb) ) DEALLOCATE(lamb,thet)
  DEALLOCATE(lat,lon,diff,wrk)
 
  WRITE(6,*)'Rotation prepared from ', ingeo%gridtype,  &

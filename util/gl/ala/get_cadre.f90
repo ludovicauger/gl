@@ -289,6 +289,7 @@ SUBROUTINE get_cadre(geo,key)
      ENDIF
      IF ( mn /= 0 .OR. mnff /= 0 ) THEN
        IF ( time_unit == 1 ) THEN
+         ! Try with 15 minutes output and fall back to 1 minute
          time_unit = 13
          IF ( MOD(mnff,unit_of_time(time_unit)) /= 0 ) THEN
            time_unit = 0

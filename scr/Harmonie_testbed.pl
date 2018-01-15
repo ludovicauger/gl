@@ -91,14 +91,11 @@ my %host_defs = (
    'BUILD'          => 'no',
    'BUILD_ROOTPACK' => 'no',
    'CONVERTFA'      => 'yes',
-   'POSTP'          => 'inline',
-   'ARCHIVE_ECMWF'  => 'no',
    'INT_SINI_FILE'  => '$ARCHIVE_ROOT/$YY/$MM/$DD/$HH/SURFXINI.$SURFEX_OUTPUT_FORMAT',
    'INT_BDFILE'     => '$ARCHIVE_ROOT/$YY/$MM/$DD/$HH/ELSCF${CNMEXP}ALBC@NNN@',
    'BDDIR'          => '$HM_REV/testbed_data/$BDLIB/',
    'OBDIR'          => '$HM_REV/testbed_data/observations/',
    'CLIMDIR'        => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
-   'JBDIR'          => '$HM_REV/testbed_data/jb_data',
    'SMSTASKMAX'     => '-1',
   },
 
@@ -107,46 +104,40 @@ my %host_defs = (
    'BDDIR'      => '$HM_DATA/../'.$EXP.'/$BDLIB/$DOMAIN',
    'OBDIR'      => '$HM_DATA/../'.$EXP.'/observations/$DOMAIN',
    'LARGE_EC_BD' => 'no',
-   'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
+   'ARCHIVE_ECMWF'  => 'no',
   },
 
   'realin' => {
    'BDDIR'      => '/opt/metdata/harmonie_testbed/40h1/$BDLIB/$DOMAIN',
    'OBDIR'      => '/opt/metdata/harmonie_testbed/40h1/observations/$DOMAIN',
    'JBDIR'      => '/opt/metdata/harmonie_testbed/40h1/jb_data',
-   'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
   },
 
   'reaserve' => {
    'BDDIR'      => '/data/nwp/harmonie_testbed/40h1/$BDLIB/$DOMAIN',
    'OBDIR'      => '/data/nwp/harmonie_testbed/40h1/observations/$DOMAIN',
    'JBDIR'      => '/data/nwp/harmonie_testbed/40h1/jb_data',
-   'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
   },
 
   'godset' => {
    'BDDIR'      => '$HOME/testdata/testbed_data/38h1/$BDLIB/',
    'OBDIR'      => '$HOME/testdata/testbed_data/38h1/observations/',
-   'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
    'JBDIR'      => '$HOME/testdata/testbed_data/38h1/jbdata',
   },
   'pc4384' => {
    'BDDIR'      => '/disk1/HARMONIE/TESTBED_DATA/38h1/$BDLIB/',
    'OBDIR'      => '/disk1/HARMONIE/TESTBED_DATA/38h1/observations/',
-   'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
    'JBDIR'      => '/disk1/HARMONIE/TESTBED_DATA/38h1/jbdata',
   },
   'pc4495' => {
    'BDDIR'      => '/disk1/testbed_data/38h1/$BDLIB/',
    'OBDIR'      => '/disk1/testbed_data/38h1/observations/',
-   'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
    'JBDIR'      => '/disk1/testbed_data/38h1/jbdata',
    'SMSTASKMAX'=> '2',
   },
   'pc4161' => {
    'BDDIR'      => '/disk1/HM_const/testbed_data/38h1/$BDLIB/',
    'OBDIR'      => '/disk1/HM_const/testbed_data/38h1/observations/',
-   'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
    'JBDIR'      => '/disk1/HM_const/testbed_data/38h1/jbdata',
    'SMSTASKMAX' => '2',
   },
@@ -244,7 +235,6 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'AROME_MUSC'}{'BDCLIM'}     = $host_defs{$host}{'CLIMDIR'} ;
  $test_defs{'AROME_MUSC'}{'BDCLIM'}     =~ s/\$DOMAIN/$NESTED_1WAY/;
  $test_defs{'AROME_MUSC'}{'SURFEX_INPUT_FORMAT'} = 'fa' ;
- $test_defs{'AROME_MUSC'}{'SURFEX_OUTPUT_FORMAT'} = 'lfi' ;
  $test_defs{'AROME_MUSC'}{'SURFEX_LSELECT'} = 'no' ;
 
  # HarmonEPS
@@ -405,7 +395,6 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'ALARO_MUSC'}{'BDCLIM'}     = $host_defs{$host}{'CLIMDIR'} ;
  $test_defs{'ALARO_MUSC'}{'BDCLIM'}     =~ s/\$DOMAIN/$NESTED_1WAY/;
  $test_defs{'ALARO_MUSC'}{'SURFEX_INPUT_FORMAT'} = 'fa' ;
- $test_defs{'ALARO_MUSC'}{'SURFEX_OUTPUT_FORMAT'} = 'lfi' ;
  $test_defs{'ALARO_MUSC'}{'SURFEX_LSELECT'} = 'no' ;
 
  $test_defs{'ALARO_1D'}{'config'}         = 'ALARO' ;
@@ -441,7 +430,6 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'ALARO_OLD_MUSC'}{'BDCLIM'}     = $host_defs{$host}{'CLIMDIR'} ;
  $test_defs{'ALARO_OLD_MUSC'}{'BDCLIM'}     =~ s/\$DOMAIN/$NESTED_1WAY/;
  $test_defs{'ALARO_OLD_MUSC'}{'SURFEX_INPUT_FORMAT'} = 'fa' ;
- $test_defs{'ALARO_OLD_MUSC'}{'SURFEX_OUTPUT_FORMAT'} = 'lfi' ;
 
  # ALARO_EKF
  $test_defs{'ALARO_EKF'}{'config'}        = 'ALARO' ;
@@ -573,6 +561,10 @@ my $HM_WD=$ENV{HM_WD} ;
          @submit_not_defined="HOST=$host CONFIG=$config VAR=$var";
        }
    }
+
+   # Alter nproc_festat
+   $test_defs{$config}{'Env_submit'}{'nproc_festat'}=&submission_host_defs($host,$test_defs{$config}{'DOMAIN'},$test_defs{$config}{'DECOMPOSITION'},'nproc_festat');
+
      if ( @submit_not_defined > 0 ){
        print "Env_submit can not be altered because the following undefined values were found:\n";
        for my $undef_line ( @submit_not_defined  ){
@@ -687,11 +679,13 @@ sub submission_host_defs{
            'nprocx' =>  '1',
            'nprocy' =>  '4',
            'nproc_io' =>  '2',
+           'nproc_festat' =>  '1',
          },
          '2D' => {
            'nprocx' =>  '2',
            'nprocy' =>  '2',
            'nproc_io' =>  '2',
+           'nproc_festat' =>  '1',
          },
        },
     },
