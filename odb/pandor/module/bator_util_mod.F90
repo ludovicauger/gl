@@ -930,6 +930,12 @@ satinst   = NABSO
 
 ! Mapping
 !--------------
+!AEOLUS
+if ((obstype ==  15) .and. (codetype == 187)) then
+  groupid   =   46
+  reportype = 45001
+  satinst   =  130
+endif
 ! SCAT & ERS
 if ((sensor == 150) .and. (satid ==   2) .and. (obstype ==  9) .and. (codetype == 122)) then
   groupid   =   10

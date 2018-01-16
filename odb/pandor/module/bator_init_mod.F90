@@ -975,10 +975,10 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
         knbw   =  TS_CRIS(-1)%t_select%nbchannels
         kilsup =  12
         kilw   =  7
-      CASE ('aeolus') !TOCH
-        kcoobs = naeolus_hdrperbrc
-        knbw   = naeolus_variable !* kcoobs !TOCH
-        kilsup = 3
+      CASE ('aeolus') 
+        knbw   = 1
+        kilsup = 9
+        kilw   = 9
       CASE ('synop')
         knbw = 14
         kilsup = 1
