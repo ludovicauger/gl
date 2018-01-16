@@ -111,8 +111,8 @@ use intdyn_mod, only : yytxyb
 use yomsta    , only : nlextrap
 use yomct0    , only : lecmwf, l_oops
 !use yoephy    , only : yrephy
-use yomgem    , only : tgem
-use yomcst    , only : rg, ra, rpi
+!use yomgem    , only : tgem
+use yomcst    , only : rg, rpi
 use yomcoctp  , only : nscatt
 !use yomphy    , only : yrphy
 use yomvert   , only : tvertical_geom,alloc_copy_vertical_geom,dealloc_vertical_geom
@@ -643,9 +643,9 @@ do jobs = 1,gp%ndlen
 
   ! AJGDB L,I,A were always set to 0 when missing in direct and TL case - this could be misleading and we 
   ! could try to remove it in the future. 
-  llgot = gom_get(g, kposm(jobs), gid%l, gp%clwf(jobs,1:gp%nflevg,:), pset_missing=0.0_jprb)
-  llgot = gom_get(g, kposm(jobs), gid%i, gp%ciwf(jobs,1:gp%nflevg,:), pset_missing=0.0_jprb)
-  llgot = gom_get(g, kposm(jobs), gid%a, gp%ccf(jobs,1:gp%nflevg,:), pset_missing=0.0_jprb)
+  llgot = gom_get(g, kposm(jobs), gid%l, gp%clwf(jobs,1:gp%nflevg,:))!CPtoclean, pset_missing=0.0_jprb) !CP/AJGBD GOM_MISSING_VALUE used instead of
+  llgot = gom_get(g, kposm(jobs), gid%i, gp%ciwf(jobs,1:gp%nflevg,:))!CPtoclean, pset_missing=0.0_jprb)
+  llgot = gom_get(g, kposm(jobs), gid%a, gp%ccf(jobs,1:gp%nflevg,:))!CPtoclean, pset_missing=0.0_jprb)
 
   if (gom_is_interpolated(g, gid%s, kobtype))&
     & llgot = gom_get(g, kposm(jobs), gid%s, gp%cswf(jobs,1:gp%nflevg,:), pset_missing=0.0_jprb)
@@ -846,9 +846,9 @@ do jhoriz = 1,gp%nhoriz
   ! AJGDB to bit-replicate existing code, no TL of this exists, though that is obviously wrong!
   ! (either L,I,A is never used in assimilation, not thoroughly tested, or there never are negative
   ! values in the direct)
-  where ( gp%clwf(:,1:gp%nflevg,jhoriz) < 0.0_jprb) gp%clwf(:,1:gp%nflevg,jhoriz) = 0.0_jprb
-  where ( gp%ciwf(:,1:gp%nflevg,jhoriz) < 0.0_jprb) gp%ciwf(:,1:gp%nflevg,jhoriz) = 0.0_jprb
-  where ( gp%ccf(:,1:gp%nflevg,jhoriz) < 0.0_jprb) gp%ccf(:,1:gp%nflevg,jhoriz) = 0.0_jprb
+  !where ( gp%clwf(:,1:gp%nflevg,jhoriz) < 0.0_jprb) gp%clwf(:,1:gp%nflevg,jhoriz) = 0.0_jprb !CPtoclean after testing (set to gom_missing_value)
+  !where ( gp%ciwf(:,1:gp%nflevg,jhoriz) < 0.0_jprb) gp%ciwf(:,1:gp%nflevg,jhoriz) = 0.0_jprb
+  !where ( gp%ccf(:,1:gp%nflevg,jhoriz) < 0.0_jprb) gp%ccf(:,1:gp%nflevg,jhoriz) = 0.0_jprb
 
   gp%presh(:,gp%nflevg,jhoriz) = exp(gp%presh(:,gp%nflevg,jhoriz))
 

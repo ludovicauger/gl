@@ -131,7 +131,7 @@ TYPE TYPE_GOM_INTERP
   INTEGER(KIND=JPIM) :: SET_LON               ! Returns the longitude to interpolate to     
 END TYPE
 
-INTEGER(KIND=JPIM), PARAMETER :: NGOMVAR = 69 ! Number of GOM variables (GOM**1)
+INTEGER(KIND=JPIM), PARAMETER :: NGOMVAR = 71 ! Number of GOM variables (GOM**1)
  
 TYPE TYPE_GVAR
   CHARACTER(LEN=10)  :: VAR_NAME
@@ -239,7 +239,8 @@ END TYPE
 ! in the type definition above, e.g. u=1, v=2 etc. which would be better)
 TYPE(TYPE_GOM_ID), PARAMETER :: GID=TYPE_GOM_ID(1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,&
   & 16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,&
-  & 43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69)
+  & 43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,&
+  & 70,71)
 
 ! GOM**4 GOM names and number of dimensions
 ! NOTE: due to Fortran 90 rules, each string here must be padded to 10 characters.
@@ -442,7 +443,7 @@ IF (ASSOCIATED(G%POOL%INDEX))   DEALLOCATE(G%POOL%INDEX)
 
 IF (    ASSOCIATED(G%POST%STORAGE) .OR. ASSOCIATED(G%POST%INDEX) &
  & .OR. ASSOCIATED(G%PRE%STORAGE)  .OR. ASSOCIATED(G%PRE%RPAROB1) ) THEN
-  CALL ABOR1('GOM: Should already have called gom_finish_pre/post_interp')
+  CALL ABOR1('GOM_MOD: Should already have called gom_finish_pre/post_interp')
   ! Why? because the pre and post interpolation storage is meant to be temporary
   ! so whenever there is a "gom_make_pre/post.." there should be a matching "gom_finish_.."
 ENDIF
@@ -558,7 +559,7 @@ REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_MAKE_PRE_INTERP',0,ZHOOK_HANDLE)
 
 IF (ASSOCIATED(G%PRE%STORAGE).OR.ASSOCIATED(G%PRE%RPAROB1)) &
-  & CALL ABOR1( 'GOM: not allowed' )
+  & CALL ABOR1( 'GOM_MOD: not allowed' )
 
 ALLOCATE(G%PRE%STORAGE(KNPOINTS,G%PRE%ILEN_STORAGE))
 G%PRE%STORAGE(:,:) = 0.0_JPRB ! strictly only needed for adjoint
@@ -632,7 +633,7 @@ IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_MAKE_POST_INTERP',0,ZHOOK_HANDLE)
 CALL GSTATS(2023,0)
 
 IF (ASSOCIATED(G%POST%INDEX).OR.ASSOCIATED(G%POST%STORAGE)) &
-  & CALL ABOR1('GOM: not allowed')
+  & CALL ABOR1('GOM_MOD: not allowed')
 
 ! Decide if we are in adjoint or not, and then use the appropriate glob mapping
 IF (PRESENT(LDAD)) THEN
@@ -678,7 +679,7 @@ IF (LLAD) THEN
 
   ! Sort in place
   CALL KEYSORT(IRET,ISORT,INOBS_POST,MULTIKEY=(/3/))
-  IF (IRET /= INOBS_POST) CALL ABOR1('GOM: adjoint sort failed')
+  IF (IRET /= INOBS_POST) CALL ABOR1('GOM_MOD: adjoint sort failed')
   
   ! Use new ordering
   IPROFS(:)  = ISORT(:,1)
@@ -731,7 +732,7 @@ IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_MODEL_SET_1D',0,ZHOOK_HANDLE)
 
 IF (G%PRE%ON(KID)) THEN
 
-  IF (G%PRE%IEND(KID) /= G%PRE%ISTART(KID)) CALL ABOR1('GOM: not a scalar variable')  
+  IF (G%PRE%IEND(KID) /= G%PRE%ISTART(KID)) CALL ABOR1('GOM_MOD: not a scalar variable')  
   G%PRE%STORAGE(KROF,G%PRE%ISTART(KID)) = PMODEL_FIELD
 
   ! Record that the user has stored something in this variable. We do not know 
@@ -764,7 +765,7 @@ IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_MODEL_SET_2D',0,ZHOOK_HANDLE)
 IF (G%PRE%ON(KID)) THEN
 
   IF ((G%PRE%IEND(KID)-G%PRE%ISTART(KID)+1)/=SIZE(PMODEL_FIELDS)) &
-    & CALL ABOR1('GOM: variable size mismatch') 
+    & CALL ABOR1('GOM_MOD: variable size mismatch') 
 
   G%PRE%STORAGE(KROF,G%PRE%ISTART(KID):G%PRE%IEND(KID)) = PMODEL_FIELDS(:)
 
@@ -830,7 +831,7 @@ REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_MODEL_GET_1D',0,ZHOOK_HANDLE)
 
 IF (G%PRE%ON(KID)) THEN
-  IF (G%PRE%IEND(KID) /= G%PRE%ISTART(KID)) CALL ABOR1('GOM: not a scalar variable') 
+  IF (G%PRE%IEND(KID) /= G%PRE%ISTART(KID)) CALL ABOR1('GOM_MOD: not a scalar variable') 
   PMODEL_FIELD = PMODEL_FIELD + G%PRE%STORAGE(KROF,G%PRE%ISTART(KID))*PGC
 ENDIF
 
@@ -855,7 +856,7 @@ IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_MODEL_GET_2D',0,ZHOOK_HANDLE)
 
 IF (G%PRE%ON(KID)) THEN
   IF ((G%PRE%IEND(KID)-G%PRE%ISTART(KID)+1)/=SIZE(PMODEL_FIELDS)) &
-    & CALL ABOR1('GOM: variable size mismatch') 
+    & CALL ABOR1('GOM_MOD: variable size mismatch') 
   PMODEL_FIELDS(:) = PMODEL_FIELDS(:) &
                  & + G%PRE%STORAGE(KROF,G%PRE%ISTART(KID):G%PRE%IEND(KID))*PGC
 ENDIF
@@ -965,7 +966,7 @@ DO ID = KID_START,NGOMVAR
       IF (.NOT.G%PRE%FILLED(ID) .AND. .NOT.LLAD &
        &  .AND. KINTERP_TYPE /= GINTERP%SET_LAT .AND. KINTERP_TYPE /= GINTERP%SET_LON) THEN
         WRITE(SERR,'(I10)') ID
-        CALL ABOR1('Interpolation on variable '//TRIM(SERR)//' but it has not been filled.')
+        CALL ABOR1('GOM_MOD: interpolation on variable '//TRIM(SERR)//' but it has not been filled.')
       ENDIF
 
     ELSE
@@ -1099,7 +1100,7 @@ DO JROC = 1,NPROC
 
     IF(ICOUNT /= IRECV_BUF_END(IRECV)-IRECV_BUF_START(IRECV)+1) THEN
       WRITE(SERR,'(3i15)') ICOUNT, IRECV_BUF_START(IRECV), IRECV_BUF_END(IRECV)
-      CALL ABOR1('GOM_MESSAGE_PASSING: size of send or receive vector incorrect'//TRIM(SERR))
+      CALL ABOR1('GOM_MOD:GOM_MESSAGE_PASSING: size of send or receive vector incorrect'//TRIM(SERR))
     ENDIF
 
     ! Copy received observations into the pool buffer
@@ -1289,7 +1290,7 @@ DO JROC = 1,NPROC
     & KOUNT=ICOUNT,CDSTRING='GOM_MOD:GOM_MESSAGE_PASSING_AD:' )
     IF(ICOUNT /= JRCVSIZE(JROC)) THEN
       WRITE(SERR,'(3i15)') ICOUNT, JRCVSIZE(JROC)
-      CALL ABOR1('GOM_MESSAGE_PASSING_AD: size of send or receive vector incorrect'//TRIM(SERR))
+      CALL ABOR1('GOM_MOD:GOM_MESSAGE_PASSING_AD: size of send or receive vector incorrect'//TRIM(SERR))
     ENDIF
   ENDIF
 ENDDO
@@ -1506,7 +1507,7 @@ IF (GOUT%POOL%ILEN_STORAGE == GIN%POOL%ILEN_STORAGE) THEN
 ELSE
   WRITE(0,*)'g%inlevels',GIN%INLEVELS,GOUT%INLEVELS
   WRITE(0,*)'gom_copy',GOUT%POOL%ILEN_STORAGE,GIN%POOL%ILEN_STORAGE,GOUT%GLOB%MTOTSENDOBS,GIN%GLOB%MTOTSENDOBS
-  CALL ABOR1('GOM_COPY:GOM structures need to be identical')
+  CALL ABOR1('GOM_MOD:GOM_COPY: GOM structures need to be identical')
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_COPY',1,ZHOOK_HANDLE)
@@ -1745,7 +1746,7 @@ REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_DOTPROD',0,ZHOOK_HANDLE)
 
 ! Reasonable but not exhaustive test of compatibility between the two GOMs
-IF (G1%POOL%ILEN_STORAGE /= G2%POOL%ILEN_STORAGE) CALL ABOR1('GOM_DOTPROD: Incompatible GOMs')
+IF (G1%POOL%ILEN_STORAGE /= G2%POOL%ILEN_STORAGE) CALL ABOR1('GOM_MOD:GOM_DOTPROD: Incompatible GOMs')
 
 ! Being able to implement this in 2 lines of code somewhat justifies all the work... (AJGDB 5/4/2016)
 PROD = SUM(G1%POOL%STORAGE * G2%POOL%STORAGE)
@@ -1836,7 +1837,7 @@ REAL(KIND=JPRB),POINTER  :: ZNEW (:)  ! A temporary pointer which is necessary j
 ! Do not add DR HOOK to this routine: it causes poor performance
 
 IF (GVAR(KID)%NDIMS /= 1) THEN
-  CALL ABOR1('GOM_ACCESS_1D: '//GVAR(KID)%VAR_NAME//' is not a 1D variable')
+  CALL ABOR1('GOM_MOD:GOM_ACCESS_1D: '//GVAR(KID)%VAR_NAME//' is not a 1D variable')
 ENDIF
 
 S => G%POOL
@@ -1869,7 +1870,7 @@ REAL(KIND=JPRB),POINTER  :: ZNEW (:)  ! A temporary pointer which is necessary j
 ! Do not add DR HOOK to this routine: it causes poor performance
 
 IF (GVAR(KID)%NDIMS /= 2) THEN
-  CALL ABOR1('GOM_ACCESS_2D: '//GVAR(KID)%VAR_NAME//' is not a 2D variable')
+  CALL ABOR1('GOM_MOD:GOM_ACCESS_2D: '//GVAR(KID)%VAR_NAME//' is not a 2D variable')
 ENDIF
 
 S => G%POOL
@@ -1902,7 +1903,7 @@ REAL(KIND=JPRB),POINTER  :: ZNEW (:)  ! A temporary pointer which is necessary j
 ! Do not add DR HOOK to this routine: it causes poor performance
 
 IF (GVAR(KID)%NDIMS /= 3) THEN
-  CALL ABOR1('GOM_ACCESS_3D: '//GVAR(KID)%VAR_NAME//' is not a 3D variable')
+  CALL ABOR1('GOM_MOD:GOM_ACCESS_3D: '//GVAR(KID)%VAR_NAME//' is not a 3D variable')
 ENDIF
 
 S => G%POOL
@@ -1949,7 +1950,7 @@ IF( GOM_ACCESS_1D(G, KOBS, KID, ZACCESS) ) THEN
       PVAR = ZACCESS 
       GOM_GET_1D = .TRUE.
     ELSE
-      CALL ABOR1('GOM_GET_1D: Mismatched variable size')
+      CALL ABOR1('GOM_MOD:GOM_GET_1D: Mismatched variable size')
     ENDIF
   ELSE
     ! A simple way of reducing multipoint variables
@@ -1988,7 +1989,7 @@ IF( GOM_ACCESS_2D(G, KOBS, KID, ZACCESS) ) THEN
       PVAR = ZACCESS
       GOM_GET_2D = .TRUE.
     ELSE
-      CALL ABOR1('GOM_GET_2D: Mismatched variable size')
+      CALL ABOR1('GOM_MOD:GOM_GET_2D: Mismatched variable size')
     ENDIF
   ELSE
     ! A simple way of reducing multipoint variables
@@ -2024,7 +2025,7 @@ IF( GOM_ACCESS_3D(G, KOBS, KID, ZACCESS) ) THEN
     PVAR = ZACCESS(:,K3D,:) 
     GOM_GET_3D = .TRUE.
   ELSE
-    CALL ABOR1('GOM_GET_3D: Mismatched variable size')
+    CALL ABOR1('GOM_MOD:GOM_GET_3D: Mismatched variable size')
   ENDIF
 ELSE
   IF(PRESENT(PSET_MISSING)) THEN
@@ -2064,7 +2065,7 @@ IF( GOM_ACCESS_1D(G, KOBS, KID, ZACCESS) ) THEN
       ENDIF
       GOM_SET_1D = .TRUE.
     ELSE
-      CALL ABOR1('GOM_SET_1D: Mismatched variable size')
+      CALL ABOR1('GOM_MOD:GOM_SET_1D: Mismatched variable size')
     ENDIF
   ELSE
     ! A simple way of reducing multipoint variables
@@ -2107,7 +2108,7 @@ IF( GOM_ACCESS_2D(G, KOBS, KID, ZACCESS) ) THEN
     ENDIF
     GOM_SET_2D = .TRUE.
   ELSE
-    CALL ABOR1('GOM_SET_2D: Mismatched variable size')
+    CALL ABOR1('GOM_MOD:GOM_SET_2D: Mismatched variable size')
   ENDIF
 ENDIF
 
@@ -2140,7 +2141,7 @@ IF( GOM_ACCESS_3D(G, KOBS, KID, ZACCESS) ) THEN
     ENDIF
     GOM_SET_3D = .TRUE.
   ELSE
-    CALL ABOR1('GOM_SET_3D: Mismatched variable size')
+    CALL ABOR1('GOM_MOD:GOM_SET_3D: Mismatched variable size')
   ENDIF
 ENDIF
 
@@ -2268,7 +2269,7 @@ INTEGER(KIND=JPIM),   INTENT(IN) :: KSUBVAR_CODE(:)  ! GRIB codes
 IF( SIZE(G%ISUBVAR_CODE(1:G%INSUBVAR(KID),KID)) == SIZE(KSUBVAR_CODE) ) THEN
   G%ISUBVAR_CODE(1:G%INSUBVAR(KID),KID) = KSUBVAR_CODE
 ELSE
-  CALL ABOR1('GOM_SUBVAR_CODES_SET: Unexpected number of subvar codes')
+  CALL ABOR1('GOM_MOD:GOM_SUBVAR_CODES_SET: Unexpected number of subvar codes')
 ENDIF
 
 END SUBROUTINE GOM_SUBVAR_CODES_SET
@@ -2285,7 +2286,7 @@ INTEGER(KIND=JPIM),   INTENT(OUT) :: KSUBVAR_CODE(:)  ! GRIB codes
 IF( SIZE(G%ISUBVAR_CODE(1:G%INSUBVAR(KID),KID)) == SIZE(KSUBVAR_CODE) ) THEN
   KSUBVAR_CODE = G%ISUBVAR_CODE(1:G%INSUBVAR(KID),KID) 
 ELSE
-  CALL ABOR1('GOM_SUBVAR_CODES_GET: Unexpected number of grib codes')
+  CALL ABOR1('GOM_MOD:GOM_SUBVAR_CODES_GET: Unexpected number of grib codes')
 ENDIF
 
 END SUBROUTINE GOM_SUBVAR_CODES_GET
@@ -2393,7 +2394,7 @@ INTEGER(C_INT8_T)  :: IBLOCK(64)
 INTEGER(C_INT64_T) :: ILEN_BLOCK
 INTEGER(C_INT64_T) :: INBYTES
 
-IF(.NOT.ASSOCIATED(G%GLOB)) CALL ABOR1('GOM_SELF_CHECKSUM: globstab not associated')
+IF(.NOT.ASSOCIATED(G%GLOB)) CALL ABOR1('GOM_MOD:GOM_SELF_CHECKSUM: globstab not associated')
 
 ! AJGDB : won't work properly with gfortran, which needs to get with F2008 before it can do this...
 #if !defined (__GFORTRAN__)
@@ -2484,19 +2485,19 @@ TYPE(TYPE_GOM),INTENT(INOUT)  :: G
 TYPE(TYPE_GOM),OPTIONAL,INTENT(IN) :: G5
 LOGICAL,OPTIONAL,INTENT(IN) :: LD_AD
 
-INTEGER(KIND=JPIM) :: JOBS, JLEV, JH
+INTEGER(KIND=JPIM) :: JOBS, JH!CPtorm, JLEV
 REAL(KIND=JPRB) :: ZEPS
 
-REAL(KIND=JPRB) :: ZRAY(KHORIZ), ZDL2(KHORIZ), ZDM2(KHORIZ)
-REAL(KIND=JPRB) :: ZGNORDL(KHORIZ), ZGNORDM(KHORIZ), ZUL(KHORIZ), ZVL(KHORIZ)
-REAL(KIND=JPRB) :: ZU(KFLEVG,KHORIZ), ZV(KFLEVG,KHORIZ)
-LOGICAL         :: LLGOT_DL, LLGOT_DM, LLGOT_U, LLGOT_V
+REAL(KIND=JPRB) :: ZRAY(KHORIZ)!CPtorm, ZDL2(KHORIZ), ZDM2(KHORIZ)
+REAL(KIND=JPRB) :: ZGNORDL(KHORIZ), ZGNORDM(KHORIZ)!CPtorm, ZUL(KHORIZ), ZVL(KHORIZ)
+!CPtormREAL(KIND=JPRB) :: ZU(KFLEVG,KHORIZ), ZV(KFLEVG,KHORIZ)
+LOGICAL         :: LLGOT_DL, LLGOT_DM!CPtorm, LLGOT_U, LLGOT_V
 LOGICAL         :: LLTL, LLAD
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('set_rotate_uv',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GOM_MOD:SET_ROTATE_UV',0,ZHOOK_HANDLE)
 
 ZEPS=1.E-8_JPRB
 
@@ -2536,47 +2537,148 @@ DO JOBS = 1 , KDLEN
       LLGOT_DM = GOM_SET(G, KPOSM(JOBS), GID%GNORDM, ZGNORDM)
     ENDIF
 
-    ! convert (rotate) ul,vl
-    LLGOT_U = GOM_GET(G, KPOSM(JOBS), GID%UL, ZUL)
-    LLGOT_V = GOM_GET(G, KPOSM(JOBS), GID%VL, ZVL)
-    IF (LLGOT_U .AND. LLGOT_V) THEN
-      IF(.NOT.LLAD) THEN
-        ZDL2(:) = ZUL(:) * ZGNORDM(:) - ZVL(:) * ZGNORDL(:)
-        ZDM2(:) = ZUL(:) * ZGNORDL(:) + ZVL(:) * ZGNORDM(:)
-      ELSE
-        ZDL2(:) = ZUL(:) * ZGNORDM(:) + ZVL(:) * ZGNORDL(:)
-        ZDM2(:) = - ZUL(:) * ZGNORDL(:) + ZVL(:) * ZGNORDM(:)
-      ENDIF
-      ZUL(:) = ZDL2(:)
-      ZVL(:) = ZDM2(:)
-      LLGOT_U = GOM_SET(G, KPOSM(JOBS), GID%UL, ZUL)
-      LLGOT_V = GOM_SET(G, KPOSM(JOBS), GID%VL, ZVL)
-    ENDIF
+    ! convert (rotate) ucls,vcls (1 level)
+    CALL XFACTOR_ROTATE_UV(GID%CL_UCLS,GID%CL_VCLS,1)
 
-    ! convert (rotate) u,v
-    LLGOT_U = GOM_GET(G, KPOSM(JOBS), GID%U, ZU)
-    LLGOT_V = GOM_GET(G, KPOSM(JOBS), GID%V, ZV)
-    IF (LLGOT_U .AND. LLGOT_V) THEN
-      DO JLEV = 1 , KFLEVG
-        IF(.NOT.LLAD) THEN
-          ZDL2(:) = ZU(JLEV,:) * ZGNORDM(:) - ZV(JLEV,:) * ZGNORDL(:)
-          ZDM2(:) = ZU(JLEV,:) * ZGNORDL(:) + ZV(JLEV,:) * ZGNORDM(:)
-        ELSE
-          ZDL2(:) = ZU(JLEV,:) * ZGNORDM(:) + ZV(JLEV,:) * ZGNORDL(:)
-          ZDM2(:) = - ZU(JLEV,:) * ZGNORDL(:) + ZV(JLEV,:) * ZGNORDM(:)
-        ENDIF
-        ZU(JLEV,:)=ZDL2(:)
-        ZV(JLEV,:)=ZDM2(:)
-      ENDDO
-      LLGOT_U = GOM_SET(G, KPOSM(JOBS), GID%U, ZU)
-      LLGOT_V = GOM_SET(G, KPOSM(JOBS), GID%V, ZV)
-    ENDIF
+    ! convert (rotate) nucls,nvcls (1 level)
+    CALL XFACTOR_ROTATE_UV(GID%CL_NUCLS,GID%CL_NVCLS,1)
+
+    ! convert (rotate) ul,vl (1 level)
+    CALL XFACTOR_ROTATE_UV(GID%UL,GID%VL,1)
+
+    ! convert (rotate) u,v (kflevg levels>1)
+    CALL XFACTOR_ROTATE_UV(GID%U,GID%V,KFLEVG)
+
+!CP xfactor_rotate_uv to be tested (in 45T1/46?) before to remove comments (former code parts)
+!    LLGOT_U = GOM_GET(G, KPOSM(JOBS), GID%CL_UCLS, ZUL)
+!    LLGOT_V = GOM_GET(G, KPOSM(JOBS), GID%CL_VCLS, ZVL)
+!    IF (LLGOT_U .AND. LLGOT_V) THEN
+!      IF(.NOT.LLAD) THEN
+!        ZDL2(:) = ZUL(:) * ZGNORDM(:) - ZVL(:) * ZGNORDL(:)
+!        ZDM2(:) = ZUL(:) * ZGNORDL(:) + ZVL(:) * ZGNORDM(:)
+!      ELSE
+!        ZDL2(:) = ZUL(:) * ZGNORDM(:) + ZVL(:) * ZGNORDL(:)
+!        ZDM2(:) = - ZUL(:) * ZGNORDL(:) + ZVL(:) * ZGNORDM(:)
+!      ENDIF
+!      ZUL(:) = ZDL2(:)
+!      ZVL(:) = ZDM2(:)
+!      LLGOT_U = GOM_SET(G, KPOSM(JOBS), GID%CL_UCLS, ZUL)
+!      LLGOT_V = GOM_SET(G, KPOSM(JOBS), GID%CL_VCLS, ZVL)
+!    ENDIF
+
+    ! convert (rotate) nucls,nvcls (1 level)
+!    LLGOT_U = GOM_GET(G, KPOSM(JOBS), GID%CL_NUCLS, ZUL)
+!    LLGOT_V = GOM_GET(G, KPOSM(JOBS), GID%CL_NVCLS, ZVL)
+!    IF (LLGOT_U .AND. LLGOT_V) THEN
+!      IF(.NOT.LLAD) THEN
+!        ZDL2(:) = ZUL(:) * ZGNORDM(:) - ZVL(:) * ZGNORDL(:)
+!        ZDM2(:) = ZUL(:) * ZGNORDL(:) + ZVL(:) * ZGNORDM(:)
+!      ELSE
+!        ZDL2(:) = ZUL(:) * ZGNORDM(:) + ZVL(:) * ZGNORDL(:)
+!        ZDM2(:) = - ZUL(:) * ZGNORDL(:) + ZVL(:) * ZGNORDM(:)
+!      ENDIF
+!      ZUL(:) = ZDL2(:)
+!      ZVL(:) = ZDM2(:)
+!      LLGOT_U = GOM_SET(G, KPOSM(JOBS), GID%CL_NUCLS, ZUL)
+!      LLGOT_V = GOM_SET(G, KPOSM(JOBS), GID%CL_NVCLS, ZVL)
+!    ENDIF
+
+    ! convert (rotate) ul,vl (1 level)
+!    LLGOT_U = GOM_GET(G, KPOSM(JOBS), GID%UL, ZUL)
+!    LLGOT_V = GOM_GET(G, KPOSM(JOBS), GID%VL, ZVL)
+!    IF (LLGOT_U .AND. LLGOT_V) THEN
+!      IF(.NOT.LLAD) THEN
+!        ZDL2(:) = ZUL(:) * ZGNORDM(:) - ZVL(:) * ZGNORDL(:)
+!        ZDM2(:) = ZUL(:) * ZGNORDL(:) + ZVL(:) * ZGNORDM(:)
+!      ELSE
+!        ZDL2(:) = ZUL(:) * ZGNORDM(:) + ZVL(:) * ZGNORDL(:)
+!        ZDM2(:) = - ZUL(:) * ZGNORDL(:) + ZVL(:) * ZGNORDM(:)
+!      ENDIF
+!      ZUL(:) = ZDL2(:)
+!      ZVL(:) = ZDM2(:)
+!      LLGOT_U = GOM_SET(G, KPOSM(JOBS), GID%UL, ZUL)
+!      LLGOT_V = GOM_SET(G, KPOSM(JOBS), GID%VL, ZVL)
+!    ENDIF
+
+    ! convert (rotate) u,v (kflevg levels)
+!    LLGOT_U = GOM_GET(G, KPOSM(JOBS), GID%U, ZU)
+!    LLGOT_V = GOM_GET(G, KPOSM(JOBS), GID%V, ZV)
+!    IF (LLGOT_U .AND. LLGOT_V) THEN
+!      DO JLEV = 1 , KFLEVG
+!        IF(.NOT.LLAD) THEN
+!          ZDL2(:) = ZU(JLEV,:) * ZGNORDM(:) - ZV(JLEV,:) * ZGNORDL(:)
+!          ZDM2(:) = ZU(JLEV,:) * ZGNORDL(:) + ZV(JLEV,:) * ZGNORDM(:)
+!        ELSE
+!          ZDL2(:) = ZU(JLEV,:) * ZGNORDM(:) + ZV(JLEV,:) * ZGNORDL(:)
+!          ZDM2(:) = - ZU(JLEV,:) * ZGNORDL(:) + ZV(JLEV,:) * ZGNORDM(:)
+!        ENDIF
+!        ZU(JLEV,:)=ZDL2(:)
+!        ZV(JLEV,:)=ZDM2(:)
+!      ENDDO
+!      LLGOT_U = GOM_SET(G, KPOSM(JOBS), GID%U, ZU)
+!      LLGOT_V = GOM_SET(G, KPOSM(JOBS), GID%V, ZV)
+!    ENDIF
   ELSE
-    CALL ABOR1('set_rotate_uv : gom compas(gnordl,gnordm) is not accessible !')
+    CALL ABOR1('GOM_MOD:SET_ROTATE_UV: gom compas(gnordl,gnordm) is not accessible !')
   ENDIF
 ENDDO
 
-IF (LHOOK) CALL DR_HOOK('set_rotate_uv',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GOM_MOD:SET_ROTATE_UV',1,ZHOOK_HANDLE)
+
+CONTAINS
+
+SUBROUTINE XFACTOR_ROTATE_UV(KGIDU,KGIDV,KLEV)
+
+INTEGER(KIND=JPIM),INTENT(IN) :: KGIDU,KGIDV
+INTEGER(KIND=JPIM),INTENT(IN) :: KLEV !may be 1 (in the case of an 1D vector field (surface))
+
+INTEGER(KIND=JPIM) :: JLEV
+
+REAL(KIND=JPRB) ,DIMENSION(KHORIZ) :: ZDL2, ZDM2, ZUL, ZVL
+REAL(KIND=JPRB) ,DIMENSION(KLEV,KHORIZ) :: ZU, ZV
+LOGICAL         :: LLGOT_U, LLGOT_V
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+IF (LHOOK) CALL DR_HOOK('GOM_MOD:XFACTOR_ROTATE_UV',0,ZHOOK_HANDLE)
+
+IF (KLEV==1) THEN
+  LLGOT_U = GOM_GET(G, KPOSM(JOBS), KGIDU, ZUL)
+  LLGOT_V = GOM_GET(G, KPOSM(JOBS), KGIDV, ZVL)
+  ZU=RESHAPE(ZUL,(/1,KHORIZ/))
+  ZV=RESHAPE(ZVL,(/1,KHORIZ/))
+ELSE  !klev>1
+  LLGOT_U = GOM_GET(G, KPOSM(JOBS), KGIDU, ZU)
+  LLGOT_V = GOM_GET(G, KPOSM(JOBS), KGIDV, ZV)
+ENDIF
+
+IF (LLGOT_U .AND. LLGOT_V) THEN
+  DO JLEV = 1 , KLEV
+    IF(.NOT.LLAD) THEN
+      ZDL2(:) = ZU(JLEV,:) * ZGNORDM(:) - ZV(JLEV,:) * ZGNORDL(:)
+      ZDM2(:) = ZU(JLEV,:) * ZGNORDL(:) + ZV(JLEV,:) * ZGNORDM(:)
+    ELSE
+      ZDL2(:) = ZU(JLEV,:) * ZGNORDM(:) + ZV(JLEV,:) * ZGNORDL(:)
+      ZDM2(:) = - ZU(JLEV,:) * ZGNORDL(:) + ZV(JLEV,:) * ZGNORDM(:)
+    ENDIF
+    ZU(JLEV,:)=ZDL2(:)
+    ZV(JLEV,:)=ZDM2(:)
+  ENDDO
+ENDIF
+
+IF(KLEV==1) THEN
+  ZUL=RESHAPE(ZU,(/KHORIZ/))
+  ZVL=RESHAPE(ZV,(/KHORIZ/))
+  LLGOT_U = GOM_SET(G, KPOSM(JOBS), KGIDU, ZUL)
+  LLGOT_V = GOM_SET(G, KPOSM(JOBS), KGIDV, ZVL)
+ELSE !klev>1
+  LLGOT_U = GOM_SET(G, KPOSM(JOBS), KGIDU, ZU)
+  LLGOT_V = GOM_SET(G, KPOSM(JOBS), KGIDV, ZV)
+ENDIF
+
+IF (LHOOK) CALL DR_HOOK('GOM_MOD:XFACTOR_ROTATE_UV',1,ZHOOK_HANDLE)
+
+END SUBROUTINE XFACTOR_ROTATE_UV 
 
 END SUBROUTINE SET_ROTATE_UV
 
