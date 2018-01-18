@@ -63,7 +63,7 @@ USE YOMHOOK            , ONLY : LHOOK, DR_HOOK
 USE YOMLUN             , ONLY : NULOUT   
 USE YOMCT0             , ONLY : LSPRT, LINFLP9, LINFLF1, LECMWF
 USE YOMMP0             , ONLY : MYPROC
-USE YOMVAR             , ONLY : LWRIBVEC, MBGVEC
+USE YOMVAR             , ONLY : LWRIBVEC, MBGVEC, LFAMEMBERS
 USE YOMJG              , ONLY : JB_STRUCT
 USE YOMGRIB            , ONLY : NGRBQ, NGRBVO, NGRBD, NGRBT, NGRBLNSP
 USE YOMCST             , ONLY : RPI
@@ -72,7 +72,7 @@ USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 !   ---------------------------------------------------------------------------
 IMPLICIT NONE
 
-TYPE(GEOMETRY)      , INTENT(IN)    :: YDGEOMETRY
+TYPE(GEOMETRY)      , INTENT(INOUT) :: YDGEOMETRY
 TYPE(TGFL)          , INTENT(INOUT) :: YDGFL
 TYPE(TGFL)          , INTENT(INOUT) :: YDGFL5
 TYPE(TSURF)         , INTENT(INOUT) :: YDSURF
@@ -122,6 +122,7 @@ CHARACTER (LEN = 25) ::  CLFILE
 #include "suspqlim_part1.intfb.h"
 #include "suspqlim_part2.intfb.h"
 #include "readvec.intfb.h"
+#include "suensmem.intfb.h"
 #include "wrmlpp.intfb.h"
 #include "ppclose.intfb.h"
 #include "ppflush.intfb.h"
@@ -208,7 +209,11 @@ LSPRT=.FALSE.
     CLFILE = JB_STRUCT%WJBCONF%CINBGSTATES
     WRITE (CLFILE(7:10),'(''m'',I3.3)') JMEMBER
     WRITE (NULOUT,*) 'reading member ',JMEMBER,' from file ',CLFILE
-    CALL READVEC(YDGEOMETRY,CLFILE,LDJB=.FALSE.,YDSP3=YDSP)
+    IF (LFAMEMBERS) THEN
+      CALL SUENSMEM(YDGEOMETRY,YDMODEL,YDSP,JMEMBER,YDSP%SP3D(:,:,1:NS3D),YDSP%SP2D(:,1:NS2D))
+    ELSE
+       CALL READVEC(YDGEOMETRY,CLFILE,LDJB=.FALSE.,YDSP3=YDSP)
+    ENDIF
 
     ZAPA3(:,:,:,JMEMBER) = YDSP%SP3D(:,:,:)
     IF (NPSP == 1) ZAPA2(:,:,JMEMBER) =  YDSP%SP2D(:,:)
@@ -442,7 +447,11 @@ LSPRT=.FALSE.
     JMEMBER=0
     WRITE (CLFILE(7:10),'(''m'',I3.3)') JMEMBER
     WRITE (NULOUT,*) 'reading ens. mean, i.e. member ',JMEMBER,' from file ',CLFILE
-    CALL READVEC(YDGEOMETRY,CLFILE,LDJB=.FALSE.,YDSP3=YDSP)
+    IF (LFAMEMBERS) THEN
+      CALL SUENSMEM(YDGEOMETRY,YDMODEL,YDSP,JMEMBER,YDSP%SP3D(:,:,1:NS3D),YDSP%SP2D(:,1:NS2D))
+    ELSE
+       CALL READVEC(YDGEOMETRY,CLFILE,LDJB=.FALSE.,YDSP3=YDSP)
+    ENDIF
 
     ZAVGPA3(:,:,:) = YDSP%SP3D(:,:,:)
     IF (NPSP == 1) ZAVGPA2(:,:) =  YDSP%SP2D(:,:)
