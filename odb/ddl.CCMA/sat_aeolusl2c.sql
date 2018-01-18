@@ -1,1 +1,1 @@
-../../../main/odb/ddl/sat_aeolusl2c.sql
+../ddl/sat_aeolusl2c.sql
