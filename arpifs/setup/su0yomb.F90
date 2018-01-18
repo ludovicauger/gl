@@ -804,7 +804,7 @@ IF (LBACKG) THEN
 
       IF (JB_STRUCT%WJBCONF%LJBWSTATS) THEN
         WRITE(NULOUT,*) '---- Calculate Wavelet Jb error covariances --',CLINE
-        CALL SUJBWAVSTATS(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL%YRML_GCONF,YDMODEL%YRML_DYN%YRDYN,JB_STRUCT)
+        CALL SUJBWAVSTATS(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,JB_STRUCT)
     
         IF(LBACKGERENORM)THEN 
         ! Option to reload the matrix and to compute renormalisation coeffs of wavelet B

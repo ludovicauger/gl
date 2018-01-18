@@ -55,10 +55,11 @@ USE YOMJG              , ONLY : JB_STRUCT
 USE YOM_GRIB_CODES     , ONLY : NGRBVO, NGRBD, NGRBT, NGRBQ
 USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_FIELD
 USE YOMCT0             , ONLY : LELAM
+USE YOMVAR             , ONLY : LFAMEMBERS
 !-----------------------------------------------------------------------
 IMPLICIT NONE
 !-----------------------------------------------------------------------
-TYPE(GEOMETRY)      ,INTENT(IN)    :: YDGEOMETRY
+TYPE(GEOMETRY)      ,INTENT(INOUT) :: YDGEOMETRY
 TYPE(MODEL)         ,INTENT(INOUT) :: YDMODEL
 TYPE(SPECTRAL_FIELD),INTENT(INOUT) :: YDSP
 INTEGER(KIND=JPIM)  ,INTENT(IN)    :: K3D
@@ -183,6 +184,9 @@ DO IMEMBER=1,NMEMBERS
    IF (LELAM) THEN
       !* Member loading using SUENSMEM
       CALL SUENSMEM(YDGEOMETRY,YDMODEL,YDSP,IMEMBER,ZSP3(:,:,1:4),ZSP2(:,1:1),ZU,ZV)
+   ELSEIF (LFAMEMBERS) THEN
+      !* Member loading using SUENSMEM
+      CALL SUENSMEM(YDGEOMETRY,YDMODEL,YDSP,IMEMBER,ZSP3(:,:,1:4),ZSP2(:,1:1))
    ELSE
       !* Member loading using READVEC
       CLFILE=JB_STRUCT%WJBCONF%CINBGSTATES
