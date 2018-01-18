@@ -48,7 +48,7 @@ USE YOM_PLL_RECF, ONLY : MPI2D
 !-----------------------------------------------------------------------
 IMPLICIT NONE
 !-----------------------------------------------------------------------
-TYPE(GEOMETRY)      ,INTENT(IN)    :: YDGEOMETRY
+TYPE(GEOMETRY)      ,INTENT(INOUT) :: YDGEOMETRY
 TYPE(MODEL)         ,INTENT(INOUT) :: YDMODEL
 TYPE(SPECTRAL_FIELD),INTENT(INOUT) :: YDSP
 !-----------------------------------------------------------------------
