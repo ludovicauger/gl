@@ -58,13 +58,13 @@ ime = ODBMP_myproc
 
 LLtmp = LUNMAPDB_DO
 
-LLrobhdr  = (clwhat == 'HDR' .or. clwhat == 'RADIANCE' .or. clwhat == 'AUXILIARY')
+LLrobhdr  = (clwhat == 'HDR' .or. clwhat == 'RADIANCE' .or. clwhat == 'AUXILIARY' .or. clwhat == 'AEOLUS_HDR')
 LLmobhdr  = (clwhat == 'INDEX' .or. clwhat == 'TIMESLOT_INDEX')
 LLrobody  = (clwhat == 'BODY' .or. clwhat == 'ERRSTAT' .or. clwhat(1:7) == 'UPDATE_' .or. clwhat == 'AUXILIARY_BODY')
 LLsathdr  = (clwhat == 'SATHDR' .or. clwhat == 'SAT' .or. clwhat == 'MODSURF'  .or. &
              clwhat == 'ALLSKY' .or. clwhat == 'CLOUD_SINK' .or. &
              clwhat == 'GBRAD' .or. clwhat == 'CONV' .or. clwhat == 'COLLOCATED_IMAGER_INFORMATION' .or. &
-             clwhat == 'RAINGG')
+             clwhat == 'RAINGG'.or. clwhat == 'AEOLUS_AUXMET' .or. clwhat == 'AEOLUS_L2C')
 LLsatbody = (clwhat == 'SATBODY' .or. clwhat == 'SURFEMISS_BODY' .or. clwhat == 'ALLSKY_BODY' .or. &
              clwhat == 'GBRAD_BODY' .or. clwhat == 'RESAT_AVERAGING_KERNEL' .or. &
                                              &    clwhat == 'CONV_BODY' .or. clwhat == 'RADIANCE_BODY' .or. &

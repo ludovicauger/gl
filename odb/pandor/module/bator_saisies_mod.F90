@@ -7,7 +7,7 @@ USE YOMCOCTP, ONLY : NSYNOP, NAIREP, NSATOB, NDRIBU,  NTEMP, NPILOT, &
                    & NATSHS, NSYRCD, NAIRCD, NAMDAR, NACARS, NSTBCD, NSTB86, NDRBCD,   &
                    & NBATHY, NTESAC, NLDTCD, NSHTCD, NMBTMP, NTDROP, NLDPCD, NSHPCD,   &
                    & NSTMCD, NGTHRB, NWPPCD, NEWPPCD, NMBPLT, NRADOH, NSTB87, NRADAR,  &
-                   & NSSMI, NLIMB, NPGPS, NTYPHO, NGPSRO, NDWLPCD, &
+                   & NSSMI, NLIMB, NPGPS, NTYPHO, NGPSRO, NDWLPCD, NLIDAR, &
 ! the following ones are only used by HIRLAM
                    & NLBTEM, NSBTEM, NBLDPCD, NBSHPCD, NMDEHS
 ! end of HIRLAM use
@@ -64,9 +64,10 @@ SUBROUTINE bator_saisieloco
     itypspe = MOD( INT(ZENT(jobs,NCIOCH))/1000 , 1000 )
     idivers = INT(ZENT(jobs,NCIOCH))/1000000
 
-    IF (icodmes==NDWLPCD) THEN !TOCH "icodmes" blocks must come before "iotp" blocks (see TYPHO/GPSRO while merging on cy37)
+    IF (icodmes==NDWLPCD) THEN !LIDAR AEOLUS
       ZDATALOC(jobs,2) = icodmes
       ZDATALOC(jobs,3) = itypspe             ! code producteur
+      ZDATALOC(jobs,4) = ZENTSUP(jobs,5)     ! retrtype
       ZDATALOC(jobs,8) = ZENTSUP(jobs,1)     ! sensor
       ZDATALOC(jobs,9) = idivers             ! code sous-producteur aeolus
     ELSEIF ( ANY(iotp==(/NSYNOP,NDRIBU,NTEMP,NPILOT/)) ) THEN  
@@ -291,6 +292,12 @@ SUBROUTINE bator_saisieddr(KTNBDATA)
       IF (icodmes == NGPSRO) THEN ! (gpsro)
         KTNBDATA(ipool,NLIMB,2) = KTNBDATA(ipool,NLIMB,2) + 1
       ENDIF
+
+! - 1.12 - traitement des NLIDAR AEOLUS
+!.............................................................
+    ELSEIF (iotp == NLIDAR) THEN
+       KTNBDATA(ipool,NLIDAR,1) = KTNBDATA(ipool,NLIDAR,1) + 1
+
     ELSE
       WRITE(BATOUT,*)  'Decompte : donnee inconnue obstype-codetype',iotp,icodmes
 

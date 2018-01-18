@@ -160,7 +160,7 @@ else if (llaeolusl2bp) then
         cl_sathdr_sql = 'sat_aeolusl2c'
         ll_sathdr     = .true.
     else
-        cl_sathdr_sql = 'sat_aeolus'
+        cl_sathdr_sql = 'sat_aeolusl2c'
         ll_sathdr     = .true.
     end if
 else if (llconv) then

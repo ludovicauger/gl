@@ -40,7 +40,7 @@ INTEGER(KIND=JPIM), parameter :: imult = 100
 
 INTEGER(KIND=JPIM) :: idctx, j, jj, jjssa, inumt_actual
 
-TYPE(nameid_t) :: tables(34 + knmxupd)
+TYPE(nameid_t) :: tables(37 + knmxupd)
 TYPE(nameid_t) :: enda_tables(knmxenda), fcdiag_tables(knmxfcdiag)
 logical :: LLretr
 logical :: LLdbifs, LLtranslator, LLssa, LLdbifs_METEO
@@ -172,6 +172,12 @@ tables(32) = nameid_t('CONV_BODY', JPCASE_SATBODY, 0, 'conv_body', .TRUE., ' ')
 tables(33) = nameid_t('RAINGG', JPCASE_SATHDR,  NRADRR*IMULT + NRAINGG, 'raingg', .TRUE., 'hdr2raingg_body')
 
 tables(34) = nameid_t('RAINGG_BODY', JPCASE_SATBODY, NRADRR*IMULT + NRAINGG, 'raingg_body', .TRUE., ' ')
+
+tables(35) = nameid_t('AEOLUS_HDR', JPCASE_ROBHDR, 0, 'aeolus_hdr', .TRUE., ' ')
+
+tables(36) = nameid_t('AEOLUS_AUXMET', JPCASE_SATHDR, 0, 'aeolus_auxmet', .TRUE., ' ')
+
+tables(37) = nameid_t('AEOLUS_L2C', JPCASE_SATHDR, 0, 'aeolus_l2c', .TRUE., ' ')
 
 jj = 0
 do j=size(tables)-knmxupd+1, size(tables)
