@@ -49,7 +49,7 @@
 !===============================================================================
 
       USE PARKIND1  ,ONLY : JPIM     ,JPRD
-      USE BUFR_MODULE
+      USE BUFR_MOD
 
       IMPLICIT NONE
 

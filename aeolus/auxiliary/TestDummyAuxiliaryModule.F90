@@ -14,14 +14,12 @@ program TestDummyAuxiliaryModule
   !
   !     Modified:
   !     11-Jan-2006 J. de Kloe   added the new DateTime type
-  !     12-May-2006 D. Tan       Null use of ParKind1 module
   !     17-Oct-2007 J. de Kloe   added a nullify statement
   !     16-Jan-2008 J. de Kloe   phase out integer kind i_ and real kind r_
   !     02-Nov-2012 J. de Kloe   remove unused use imports
   !
   !  #]
   !  #[ Modules used:
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   ! define the datatypes needed for the ee_cfi fileformat
   USE EE_CFI_Datatypes, only: DateTimeType,SetDateTime
   ! define the default integer and real to be used by the module

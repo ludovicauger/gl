@@ -1,5 +1,5 @@
 SUBROUTINE AER_SO2SO4 &
-  &( YDEAERSNK,YDRIP,KIDIA, KFDIA , KLON  , KLEV  , &
+  &( YDRIP,YDEAERSNK,KIDIA, KFDIA , KLON  , KLEV  , &
   &  PSO2 , PITSO2, PGELAT, PGELAM, PTSPHY, PRHCL, PT, &
   &  PTSO2, PTSO4, PFSO2, PFSO4,PDP)
 
@@ -22,14 +22,15 @@ SUBROUTINE AER_SO2SO4 &
 !        ORIGINAL : 20080508
 !        SR 03/2016 add in-cloud conv rate increase
 !        SR 03/2016 add diurnal cycle and dependence on temperature
+!        SR 05/2017 externalize diurnal cycle
 !-----------------------------------------------------------------------
 
+USE YOMRIP   , ONLY : TRIP
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCST    ,ONLY : RDAY , RMSO2, RMSO4, RG, RPI
+USE YOMCST    ,ONLY : RDAY , RMSO2, RMSO4, RG
 USE YOEAERSNK ,ONLY : TEAERSNK
-USE YOMRIP    , ONLY : TRIP
 
 IMPLICIT NONE
 
@@ -58,10 +59,14 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFSO2(KLON), PFSO4(KLON)
 !              ---------------
 
 INTEGER(KIND=JPIM) :: JL, JK
-REAL(KIND=JPRB) :: ZSO4SO2       , ZFACT(KLON), ZINCR,ZHOURLT,ZSCALE, ZFACT_T
-REAL(KIND=JPRB) :: ZAERCONV(KLON), ZTAUCHEM0(KLON)
+REAL(KIND=JPRB) :: ZSO4SO2       , ZFACT(KLON), ZINCR,ZFACT_T
+REAL(KIND=JPRB) :: ZAERCONV(KLON), ZTAUCHEM0(KLON),ZSCALE(KLON)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!-----------------------------------------------------------------------
+
+#include "compo_diurnal.intfb.h"
+
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('AER_SO2SO4',0,ZHOOK_HANDLE)
 ASSOCIATE(RSO2CV1=>YDEAERSNK%RSO2CV1, RSO2CV2=>YDEAERSNK%RSO2CV2)
@@ -71,23 +76,23 @@ ZINCR=2.0_JPRB
 
 !-- Huneeus et al., 2009, $3.1, p.215, eq.2
 
+CALL COMPO_DIURNAL(YDRIP,KIDIA,KFDIA,KLON,PGELAM,1.0_JPRB,0.0_JPRB,ZSCALE)
+
+
 DO JL=KIDIA,KFDIA
   ZTAUCHEM0(JL) = RDAY * (RSO2CV1 - RSO2CV2 * COS(PGELAT(JL)) )
-  ! diurnal cycle
-  ZHOURLT  =  (RPI - YDRIP%RWSOVR) - PGELAM(JL)
-  !ZSCALE = 1.0 + COS(ZHOURLT) * 0.7_JPRB
-  ZSCALE = 1.0 + COS(ZHOURLT) * 1.0_JPRB
-  ZSCALE=MAX(0.5_JPRB, ZSCALE)
+! naj clipping and squaring of ZSCALE may need review 
+  ZSCALE(JL)=MAX(0.5_JPRB, ZSCALE(JL))
   ZFACT(JL)=(1._JPRB-EXP(-PTSPHY/ZTAUCHEM0(JL))) / PTSPHY
-  ZFACT(JL)=ZFACT(JL)*ZSCALE**2
+  ZFACT(JL)=ZFACT(JL)*ZSCALE(JL)**2
 ENDDO
 
 DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
     ! dependency on temperature following Eatough et al. (1994)
     ZFACT_T=EXP(32.37_JPRB - 9000_JPRB/PT(JL,JK))
-    ZFACT_T=MAX(0.5_JPRB, ZFACT_T)
-    ZFACT_T=MIN(2.0_JPRB, ZFACT_T)
+    ZFACT_T=MAX(0.1_JPRB, ZFACT_T)
+    ZFACT_T=MIN(1.5_JPRB, ZFACT_T)
     ZAERCONV(JL) =  (PSO2(JL,JK) + PTSPHY * PITSO2(JL,JK)) *ZFACT(JL)*ZFACT_T
     IF (PRHCL(JL,JK) > 0.98_JPRB .AND. PT(JL,JK) > 273.15_JPRB) THEN
       PTSO4(JL,JK) =  ZAERCONV(JL) * ZSO4SO2 * ZINCR

@@ -8,7 +8,6 @@ program TestRead_AUX_MRC
   !
   !  #]
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
 !  USE AUX_MRC_SPH, only: Init_AUX_MRC_SPH, AUX_MRC_SPH_type, &
 !       Print_AUX_MRC_SPH, Delete_AUX_MRC_SPH, Get_AUX_MRC_SPH_from_xml_tree
   USE AUX_MRC_DataStructure, only: Init_AUX_MRC_DataStructure, &

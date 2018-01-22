@@ -97,6 +97,7 @@ MODULE GOM_PLUS
 !     N.Bormann    1-Feb-2016   Slant-path and add lat/lon/hgt
 !     A.Geer      06-Apr-2016   Copy, dot-product for test harness/hop_driver
 !     A.Geer      01-Jul-2016   Last of 3 supergom/slant-path/vgeom merge bugs
+!     P.Lopez     24-May-2017   Moved accumulated precipitation from model to GOM.
 !----------------------------------------------------------------------------
 
 use parkind1  , only : jpim, jprb
@@ -169,6 +170,11 @@ type type_gom_plus
   real(kind=jprb), pointer :: rrr   (:,:)    => null() 
   real(kind=jprb), pointer :: rsn   (:,:)    => null() 
   real(kind=jprb), pointer :: es    (:,:)    => null()
+!LLL
+  real(kind=jprb), pointer :: prec_accum (:,:) => null()
+  real(kind=jprb), pointer :: sdfor (:,:)    => null()
+  real(kind=jprb), pointer :: t2m   (:,:)    => null()
+!LLL
   real(kind=jprb), pointer :: presh (:,:,:)  => null()
   real(kind=jprb), pointer :: presf (:,:,:)  => null()
   real(kind=jprb), pointer :: geoph (:,:,:)  => null()
@@ -504,6 +510,9 @@ do jobs = 1,gp%ndlen
   llgot = gom_get(g, kposm(jobs), gid%vd_10nu, gp%u10n(jobs,:), pset_missing=0.0_jprb)
   llgot = gom_get(g, kposm(jobs), gid%vd_10nv, gp%v10n(jobs,:), pset_missing=0.0_jprb)
   llgot = gom_get(g, kposm(jobs), gid%vd_upd,  gp%upd(jobs,:))
+!LLL
+  llgot = gom_get(g, kposm(jobs), gid%vd_2t,   gp%t2m(jobs,:))
+!LLL
   llgot = gom_get(g, kposm(jobs), gid%vf_z0f,  gp%z0(jobs,:), pset_missing=0.0_jprb)
   if (lecmwf) then
     ! AJGDB please, can't we agree on units????
@@ -528,6 +537,9 @@ do jobs = 1,gp%ndlen
 
   llgot = gom_get(g, kposm(jobs), gid%vf_ucur,  gp%u0(jobs,:))
   llgot = gom_get(g, kposm(jobs), gid%vf_vcur,  gp%v0(jobs,:))
+!LLL
+  llgot = gom_get(g, kposm(jobs), gid%vf_sdfor,  gp%sdfor(jobs,:))
+!LLL
   llgot = gom_get(g, kposm(jobs), gid%ws_char,  gp%chn(jobs,:))
   llgot = gom_get(g, kposm(jobs), gid%cl_tcls,  gp%tcls(jobs,:))
   llgot = gom_get(g, kposm(jobs), gid%cl_hucls, gp%hucls(jobs,:))
@@ -660,6 +672,12 @@ do jobs = 1,gp%ndlen
     llgot = gom_get(g, kposm(jobs), gid%phys, 8, gp%pfrc(jobs,1:gp%nflevg,:))
   endif
 
+!LLL
+  if (gom_is_interpolated(g, gid%prec_accum, kobtype)) then
+    llgot = gom_get(g, kposm(jobs), gid%prec_accum, gp%prec_accum(jobs,:))
+  endif
+!LLL
+
   igems = 0
   if(gom_is_interpolated(g, gid%ghg, kobtype)) then
     igems_start = igems+1
@@ -692,6 +710,8 @@ do jobs = 1,gp%ndlen
   endif
 
 enddo
+
+if(allocated(zrvcov))deallocate(zrvcov)
 
 
 if (lhook) call dr_hook('gom_plus_fill',1,zhook_handle)
@@ -793,6 +813,12 @@ do  jobs = 1,gp%ndlen
     llset = gom_set(g, kposm(jobs), gid%phys, 7, gp%csfl(jobs,1:gp%nflevg,:), ldsum=.true.)
     llset = gom_set(g, kposm(jobs), gid%phys, 8, gp%pfrc(jobs,1:gp%nflevg,:), ldsum=.true.)
   endif
+
+!LLL
+  if (gom_is_interpolated(g, gid%prec_accum, kobtype)) then
+    llset = gom_set(g, kposm(jobs), gid%prec_accum, gp%prec_accum(jobs,:), ldsum=.true.)
+  endif
+!LLL
 
   llset = gom_set(g, kposm(jobs), gid%sp, gp%presh(jobs,gp%nflevg,:), ldsum=.true.)
 
@@ -1347,47 +1373,53 @@ call gom_plus_destroy(gp)
 ! Number of components must be managed manually by people adding new
 ! fields to the gom_plus: (AJGDB - all this could be done more elegantly 
 ! and safely in future using "fields" code to manage these pointers)
-insfc = 38
+!LLL insfc = 38
+insfc = 41
 allocate(gp%store_sfc(kdlen, khoriz, insfc))
 
-gp%orog => gp%store_sfc(:,:,1)
-gp%al   => gp%store_sfc(:,:,2)
-gp%tstar=> gp%store_sfc(:,:,3)
-gp%t0   => gp%store_sfc(:,:,4)
-gp%ts   => gp%store_sfc(:,:,5)
-gp%ls   => gp%store_sfc(:,:,6)
-gp%ci   => gp%store_sfc(:,:,7)
-gp%ws   => gp%store_sfc(:,:,8)
-gp%sn   => gp%store_sfc(:,:,9)
-gp%u10n => gp%store_sfc(:,:,10)
-gp%v10n => gp%store_sfc(:,:,11)
-gp%u0   => gp%store_sfc(:,:,12)
-gp%v0   => gp%store_sfc(:,:,13)
-gp%chn  => gp%store_sfc(:,:,14)
-gp%tcls => gp%store_sfc(:,:,15)
-gp%hucls=> gp%store_sfc(:,:,16)
-gp%z0   => gp%store_sfc(:,:,17)
-gp%wl   => gp%store_sfc(:,:,18)
-gp%sst  => gp%store_sfc(:,:,19)
-gp%veg  => gp%store_sfc(:,:,20)
-gp%cptgz=> gp%store_sfc(:,:,21)
-gp%wet  => gp%store_sfc(:,:,22)
-gp%qs   => gp%store_sfc(:,:,23)
-gp%cpts => gp%store_sfc(:,:,24)  
-gp%ri   => gp%store_sfc(:,:,25)  
-gp%bn   => gp%store_sfc(:,:,26)  
-gp%bm   => gp%store_sfc(:,:,27)  
-gp%bh   => gp%store_sfc(:,:,28) 
-gp%upd  => gp%store_sfc(:,:,29) 
-gp%arg  => gp%store_sfc(:,:,30) 
-gp%hv   => gp%store_sfc(:,:,31) 
-gp%z0h  => gp%store_sfc(:,:,32) 
-gp%wsi  => gp%store_sfc(:,:,33) 
-gp%rrr  => gp%store_sfc(:,:,34) 
-gp%rsn  => gp%store_sfc(:,:,35) 
-gp%es   => gp%store_sfc(:,:,36) 
-gp%lat  => gp%store_sfc(:,:,37) 
-gp%lon  => gp%store_sfc(:,:,38) 
+gp%orog       => gp%store_sfc(:,:,1)
+gp%al         => gp%store_sfc(:,:,2)
+gp%tstar      => gp%store_sfc(:,:,3)
+gp%t0         => gp%store_sfc(:,:,4)
+gp%ts         => gp%store_sfc(:,:,5)
+gp%ls         => gp%store_sfc(:,:,6)
+gp%ci         => gp%store_sfc(:,:,7)
+gp%ws         => gp%store_sfc(:,:,8)
+gp%sn         => gp%store_sfc(:,:,9)
+gp%u10n       => gp%store_sfc(:,:,10)
+gp%v10n       => gp%store_sfc(:,:,11)
+gp%u0         => gp%store_sfc(:,:,12)
+gp%v0         => gp%store_sfc(:,:,13)
+gp%chn        => gp%store_sfc(:,:,14)
+gp%tcls       => gp%store_sfc(:,:,15)
+gp%hucls      => gp%store_sfc(:,:,16)
+gp%z0         => gp%store_sfc(:,:,17)
+gp%wl         => gp%store_sfc(:,:,18)
+gp%sst        => gp%store_sfc(:,:,19)
+gp%veg        => gp%store_sfc(:,:,20)
+gp%cptgz      => gp%store_sfc(:,:,21)
+gp%wet        => gp%store_sfc(:,:,22)
+gp%qs         => gp%store_sfc(:,:,23)
+gp%cpts       => gp%store_sfc(:,:,24)  
+gp%ri         => gp%store_sfc(:,:,25)  
+gp%bn         => gp%store_sfc(:,:,26)  
+gp%bm         => gp%store_sfc(:,:,27)  
+gp%bh         => gp%store_sfc(:,:,28) 
+gp%upd        => gp%store_sfc(:,:,29) 
+gp%arg        => gp%store_sfc(:,:,30) 
+gp%hv         => gp%store_sfc(:,:,31) 
+gp%z0h        => gp%store_sfc(:,:,32) 
+gp%wsi        => gp%store_sfc(:,:,33) 
+gp%rrr        => gp%store_sfc(:,:,34) 
+gp%rsn        => gp%store_sfc(:,:,35) 
+gp%es         => gp%store_sfc(:,:,36) 
+gp%lat        => gp%store_sfc(:,:,37) 
+gp%lon        => gp%store_sfc(:,:,38) 
+!LLL
+gp%prec_accum => gp%store_sfc(:,:,39) 
+gp%sdfor      => gp%store_sfc(:,:,40) 
+gp%t2m        => gp%store_sfc(:,:,41) 
+!LLL
 
 inua0 = 2
 allocate(gp%store_ua0(kdlen,0:kflevg, khoriz, inua0))

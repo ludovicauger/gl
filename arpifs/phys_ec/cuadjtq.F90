@@ -3,7 +3,7 @@
 #endif
 SUBROUTINE CUADJTQ &
  & (YDEPHLI,KIDIA,    KFDIA,    KLON,    KLEV,     KK,&
- &  PSP,      PT,       PQ,      LDFLAG,   KCALL)  
+ &  PSP,      PT,       PQ,      LDFLAG,   KCALL,   LDOFLAG)  
 
 !          PURPOSE.
 !          --------
@@ -77,7 +77,7 @@ USE YOEPHLI  , ONLY : TEPHLI
 
 IMPLICIT NONE
 
-TYPE(TEPHLI)      ,INTENT(INOUT) :: YDEPHLI
+TYPE(TEPHLI)      ,INTENT(IN)    :: YDEPHLI
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
@@ -87,6 +87,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSP(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PT(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQ(KLON,KLEV) 
 LOGICAL           ,INTENT(IN)    :: LDFLAG(KLON) 
+LOGICAL      ,INTENT(IN),OPTIONAL:: LDOFLAG(KLON) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCALL 
 INTEGER(KIND=JPIM) :: JL, JJ, JJJ, JINDEX(KLON)
 
@@ -113,9 +114,12 @@ MAXJ(X,Y) = Y + 0.5_JPRB*(ABS(X-Y)+(X-Y))
 !     1.           DEFINE CONSTANTS
 !                  ----------------
 
+#ifdef DO_DR_HOOK_CUADJTQ
 IF (LHOOK) CALL DR_HOOK('CUADJTQ',0,ZHOOK_HANDLE)
+#endif
 ASSOCIATE(LPHYLIN=>YDEPHLI%LPHYLIN, RLPAL1=>YDEPHLI%RLPAL1, &
  & RLPAL2=>YDEPHLI%RLPAL2, RLPTRC=>YDEPHLI%RLPTRC)
+
 ZQMAX=0.5_JPRB
 
 !*********************************************
@@ -126,19 +130,33 @@ IF (.NOT.LPHYLIN) THEN
 !                  -----------------------------------------------------
 
 
-  IF (KCALL == 1 ) THEN
+  IF (KCALL == 1 .OR. KCALL == 6 ) THEN
 
       JJJ=0
 !DIR$ LOOP_INFO EST_TRIPS(16)
-      DO JL=KIDIA,KFDIA
-        IF(LDFLAG(JL)) THEN
-          JJJ = JJJ + 1
-          JINDEX(JJJ) = JL
-          ZZPSP(JJJ)=PSP(JL)
-          ZZPT(JJJ)=PT(JL,KK)
-          ZZPQ(JJJ)=PQ(JL,KK)
-        ENDIF
-      ENDDO
+      IF (KCALL==1) THEN
+        DO JL=KIDIA,KFDIA
+          IF(LDFLAG(JL)) THEN
+            JJJ = JJJ + 1
+            JINDEX(JJJ) = JL
+            ZZPSP(JJJ)=PSP(JL)
+            ZZPT(JJJ)=PT(JL,KK)
+            ZZPQ(JJJ)=PQ(JL,KK)
+          ENDIF
+        ENDDO
+      ELSE
+        DO JL=KIDIA,KFDIA
+          IF(LDFLAG(JL).AND..NOT.LDOFLAG(JL)) THEN
+            JJJ = JJJ + 1
+            JINDEX(JJJ) = JL
+            ZZPSP(JJJ)=PSP(JL)
+            ZZPT(JJJ)=PT(JL,KK)
+            ZZPQ(JJJ)=PQ(JL,KK)
+          ENDIF
+        ENDDO
+      ENDIF
+
+!   mixed phase saturation
 
 !DIR$ LOOP_INFO EST_TRIPS(16)
       DO JJ=1,JJJ
@@ -180,6 +198,51 @@ IF (.NOT.LPHYLIN) THEN
         PT(JL,KK)=ZZPT(JJ)
         PQ(JL,KK)=ZZPQ(JJ)
       ENDDO
+      IF(KCALL==6) THEN
+        JJJ=0
+        DO JL=KIDIA,KFDIA
+          IF(LDFLAG(JL).AND.LDOFLAG(JL)) THEN
+            JJJ = JJJ + 1
+            JINDEX(JJJ) = JL
+            ZZPSP(JJJ)=PSP(JL)
+            ZZPT(JJJ)=PT(JL,KK)
+            ZZPQ(JJJ)=PQ(JL,KK)
+          ENDIF
+        ENDDO
+  
+  !DIR$ LOOP_INFO EST_TRIPS(16)
+        DO JJ=1,JJJ
+  !       IF(LDFLAG(JL)) THEN
+          ZQP    =1.0_JPRB/ZZPSP(JJ)
+          ZL=1.0_JPRB/(ZZPT(JJ)-R4LES)
+          ZQSAT=R2ES *EXP(R3LES*(ZZPT(JJ)-RTT)*ZL)
+          ZQSAT=ZQSAT*ZQP
+          ZQSAT=MIN(0.5_JPRB,ZQSAT)
+          ZCOR=1.0_JPRB-RETV*ZQSAT
+          ZF=R5ALVCP*ZL**2
+          ZCOND=(ZZPQ(JJ)*ZCOR**2-ZQSAT*ZCOR)/(ZCOR**2+ZQSAT*ZF)
+          ZCOND=MAX(ZCOND,0.0_JPRB)
+          ZZPT(JJ)=ZZPT(JJ)+RALVDCP*ZCOND
+          ZZPQ(JJ)=ZZPQ(JJ)-ZCOND
+          ZL=1.0_JPRB/(ZZPT(JJ)-R4LES)
+          ZQSAT=R2ES *EXP(R3LES*(ZZPT(JJ)-RTT)*ZL)
+          ZQSAT=ZQSAT*ZQP
+          ZQSAT=MINJ(0.5_JPRB,ZQSAT)
+          ZCOR=1.0_JPRB-RETV*ZQSAT
+          ZF=R5ALVCP*ZL**2
+          ZCOND1=(ZZPQ(JJ)*ZCOR**2-ZQSAT*ZCOR)/(ZCOR**2+ZQSAT*ZF)
+          IF(ZCOND ==  0.0_JPRB)ZCOND1=0.0_JPRB
+          ZZPT(JJ)=ZZPT(JJ)+RALVDCP*ZCOND1
+          ZZPQ(JJ)=ZZPQ(JJ)-ZCOND1
+        ENDDO
+  
+  !DIR$ LOOP_INFO EST_TRIPS(16)
+        DO JJ=1,JJJ
+          JL=JINDEX(JJ)
+          PT(JL,KK)=ZZPT(JJ)
+          PQ(JL,KK)=ZZPQ(JJ)
+        ENDDO
+      ENDIF
 
   ENDIF
 
@@ -545,5 +608,7 @@ ENDIF
 !*********************************************                 
 
 END ASSOCIATE
+#ifdef DO_DR_HOOK_CUADJTQ
 IF (LHOOK) CALL DR_HOOK('CUADJTQ',1,ZHOOK_HANDLE)
+#endif
 END SUBROUTINE CUADJTQ

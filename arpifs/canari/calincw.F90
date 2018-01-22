@@ -12,7 +12,7 @@ SUBROUTINE CALINCW(YDGEOMETRY,YDSURF)
 !  -----------------
 
 !  SOUS-PROGRAMME APPELE :  CHIEN et routines d'utilisation des fichiers LFI
-!  ---------------------    SC2RDG  SC2WRG  DISGRID
+!  ---------------------    DISGRID
 
 !  MODIFICATIONS :
 !  -------------

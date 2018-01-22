@@ -186,12 +186,12 @@ contains
              &   / AccelDueToGravity  
 
         ! Reset temporary arrays
-        od_sw_aerosol     = 0.0
-        scat_sw_aerosol   = 0.0
-        scat_g_sw_aerosol = 0.0
-        od_lw_aerosol     = 0.0
-        scat_lw_aerosol   = 0.0
-        scat_g_lw_aerosol = 0.0
+        od_sw_aerosol     = 0.0_jprb
+        scat_sw_aerosol   = 0.0_jprb
+        scat_g_sw_aerosol = 0.0_jprb
+        od_lw_aerosol     = 0.0_jprb
+        scat_lw_aerosol   = 0.0_jprb
+        scat_g_lw_aerosol = 0.0_jprb
 
         do jtype = 1,config%n_aerosol_types
           ! Add the optical depth, scattering optical depth and

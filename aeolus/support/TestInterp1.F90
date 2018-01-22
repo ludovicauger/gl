@@ -4,7 +4,6 @@ program TestInterp1
   ! written by: P. Poli
   !
   ! Modifications:
-  !     12-May-2006  D. Tan       Null use of ParKind1 module
   !     16-Oct-2007  P. Poli      Add extrapolation tests
   !     16-Jan-2008  J. de Kloe   phase out integer kind i_ 
   !     14-Aug-2009  J. de Kloe   add some explicit spaces between numbers 
@@ -14,7 +13,6 @@ program TestInterp1
   !     28-Apr-2014  J. de Kloe   make extrapolate settings explicit
   !
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   Use Interp1, only: finterp1, HUNT_NEAREST
   Use Numerics, only: r8_,missing_indicator_real_r8
 

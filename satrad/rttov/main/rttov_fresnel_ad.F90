@@ -1,16 +1,18 @@
-!     Compute sea surface emissivity for radiative transfer calculations
-SUBROUTINE rttov_fresnel_ad( &
-            & chanprof,     &
-            & profiles,     &
-            & solar,        &
-            & coef,         &
-            & sunglint,     &
-            & sunglint_ad,  &
-            & fresnrefl,    &
-            & fresnrefl_ad)
-!     Description:
-!     Set up surface emissivities for all channels and all
-!     profiles.
+! Description:
+!> @file
+!!   AD of Fresnel reflectance calculation for flat water surface.
+!
+!> @brief
+!!   AD of Fresnel reflectance calculation for flat water surface.
+!!
+!! @param[in]     chanprof       specifies channels and profiles to simulate
+!! @param[in]     calcrefl       flags for internal RTTOV surface BRDF calculation
+!! @param[in]     profiles       input atmospheric profiles and surface variables
+!! @param[in]     solar          flag to indicate channels with solar contribution
+!! @param[in]     coef           optical depth coefficient structure
+!! @param[in]     sunglint       internal structure for sea surface BRDF model variables
+!! @param[in,out] sunglint_ad    gradient wrt sea surface BRDF model variables
+!! @param[in]     fresnrefl_ad   gradient wrt Fresnel reflectance
 !
 ! Copyright:
 !    This software was developed within the context of
@@ -21,63 +23,44 @@ SUBROUTINE rttov_fresnel_ad( &
 !    within the NWP SAF. The partners in the NWP SAF are
 !    the Met Office, ECMWF, KNMI and MeteoFrance.
 !
-!    Copyright 2010, EUMETSAT, All Rights Reserved.
+!    Copyright 2015, EUMETSAT, All Rights Reserved.
 !
-!     Method:
-!     See K.MASUDA,T.TAKASHIMA,Y.TAKAYAMA.
-!     Emissivity of pure water and sea waters for the
-!     sea surface in the infrared window regions.
-!     Remote Sensing of Environment 24:313-329 (1988)
-!
-!     Owner:
-!     EUMETSAT
-!
-!     History:
-!     Version      Date        Comment
-!     1            21/03/99.   Original Code. M. Matricardi. ECMWF.
-!     2            14/03/2002  Original Code. M. Matricardi. ECMWF.
-!     3            15/07/2003  RTIASI-4. M. Matricardi. ECMWF.
-!                              Rewritten to include the computation of the
-!                              Fresnel reflectivity for a flat water surface
-!     4            06/12/2005  Modified intent to inout for sunglint_ad (R Saunders)
-!     5            05/02/2007  Removed polarisation indices (R Saunders)
-!     6            05/07/2010  Remove addsolar flag from profiles structure (J Hocking)
-!
-! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
-!
-!     Code description:
-!       Language:              Fortran 90.
-!       Software Standards:    "European Standards for Writing and Documenting
-!                              Exchangeable Fortran 90 code".
-!
-!     Module used:
+SUBROUTINE rttov_fresnel_ad( &
+              chanprof,     &
+              calcrefl,     &
+              profiles,     &
+              solar,        &
+              coef,         &
+              sunglint,     &
+              sunglint_ad,  &
+              fresnrefl_ad)
+
   USE rttov_types, ONLY :  &
-       & rttov_chanprof, &
-       & profile_Type,   &
-       & rttov_coef,     &
-       & sunglint_type
+         rttov_chanprof, &
+         rttov_profile,  &
+         rttov_coef,     &
+         rttov_sunglint
   USE parkind1, ONLY : jprb, jplm
 !INTF_OFF
   USE rttov_const, ONLY :       &
-       & surftype_sea,          &
-       & watertype_fresh_water, &
-       & watertype_ocean_water
+         surftype_sea,          &
+         watertype_fresh_water, &
+         watertype_ocean_water
   USE yomhook, ONLY : LHOOK, DR_HOOK
   USE parkind1, ONLY : jpim
 !INTF_ON
   IMPLICIT NONE
-!     Subroutine arguments:
-  TYPE(rttov_chanprof), INTENT(IN)    :: chanprof(:)
-  TYPE(profile_type  ), INTENT(IN)    :: profiles(:)
-  LOGICAL(KIND=jplm)  , INTENT(IN)    :: solar(size(chanprof))
-  TYPE(rttov_coef    ), INTENT(IN)    :: coef
-  TYPE(sunglint_type ), INTENT(IN)    :: sunglint
-  TYPE(sunglint_type ), INTENT(INOUT) :: sunglint_ad
-  REAL(KIND=jprb)     , INTENT(IN)    :: fresnrefl   (size(chanprof))
-  REAL(KIND=jprb)     , INTENT(IN)    :: fresnrefl_ad(size(chanprof))
+
+  TYPE(rttov_chanprof),  INTENT(IN)    :: chanprof(:)
+  LOGICAL(KIND=jplm),    INTENT(IN)    :: calcrefl(SIZE(chanprof))
+  TYPE(rttov_profile),   INTENT(IN)    :: profiles(:)
+  LOGICAL(KIND=jplm),    INTENT(IN)    :: solar(SIZE(chanprof))
+  TYPE(rttov_coef),      INTENT(IN)    :: coef
+  TYPE(rttov_sunglint),  INTENT(IN)    :: sunglint
+  TYPE(rttov_sunglint),  INTENT(INOUT) :: sunglint_ad
+  REAL(KIND=jprb),       INTENT(IN)    :: fresnrefl_ad(SIZE(chanprof))
 !INTF_END
-!     End of subroutine arguments
-!       Local scalars:
+
   INTEGER(KIND=jpim) :: i, chan, prof
   REAL   (KIND=jprb) :: sincsi
   REAL   (KIND=jprb) :: coscsi
@@ -95,59 +78,58 @@ SUBROUTINE rttov_fresnel_ad( &
   COMPLEX(KIND=jprb) :: crefperpj_ad
   COMPLEX(KIND=jprb) :: sincsi1_ad
   COMPLEX(KIND=jprb) :: coscsi1_ad
-  INTEGER(KIND=jpim) :: nchannels            ! Number of radiances computed (channels used * profiles)
-!       Local arrays:
-  COMPLEX(KIND=jprb) :: waopc(size(chanprof))
+  INTEGER(KIND=jpim) :: nchannels
+  COMPLEX(KIND=jprb) :: waopc(SIZE(chanprof))
   REAL   (KIND=JPRB) :: ZHOOK_HANDLE
 !-----End of header-------------------------------------------------------------
+
   IF (LHOOK) CALL DR_HOOK('RTTOV_FRESNEL_AD', 0_jpim, ZHOOK_HANDLE)
-  nchannels = size(chanprof)
+  nchannels = SIZE(chanprof)
   DO i = 1, nchannels
     chan = chanprof(i)%chan
     prof = chanprof(i)%prof
-    IF (solar(i)) THEN
-      IF (profiles(prof)%skin%surftype == surftype_sea) THEN!Water surface type
+    IF (solar(i) .AND. calcrefl(i)) THEN
+      IF (profiles(prof)%skin%surftype == surftype_sea) THEN
         IF (profiles(prof)%skin%watertype == watertype_fresh_water) THEN
           waopc(i) = coef%woc_waopc_fw(chan)
         ELSE IF (profiles(prof)%skin%watertype == watertype_ocean_water) THEN
           waopc(i) = coef%woc_waopc_ow(chan)
         ENDIF
-!-------Compute infrared sunglint for a flat water surface-------------------
-!-------Compute direct quantities-----------------------------------------------
-        coscsi = cos(sunglint%s(prof)%omega)
-        sincsi = sin(sunglint%s(prof)%omega)
+
+        coscsi                    = COS(sunglint%s(prof)%omega)
+        sincsi                    = SIN(sunglint%s(prof)%omega)
         sincsi1                   = sincsi / waopc(i)
-        coscsi1                   = sqrt(1._jprb - sincsi1 ** 2_jpim)
+        coscsi1                   = SQRT(1._jprb - sincsi1 ** 2_jpim)
         crefpar                   =  - (waopc(i) * coscsi - coscsi1) / (waopc(i) * coscsi + coscsi1)
-        crefparj                  = conjg(crefpar)
+        crefparj                  = CONJG(crefpar)
         crefperp                  = (coscsi - waopc(i) * coscsi1) / (coscsi + waopc(i) * coscsi1)
-        crefperpj                 = conjg(crefperp)
-!-------------------------------------------------------------------------------
+        crefperpj                 = CONJG(crefperp)
+
         crefpar_ad                = fresnrefl_ad(i) * 0.5_jprb * crefparj
         crefparj_ad               = fresnrefl_ad(i) * 0.5_jprb * crefpar
         crefperp_ad               = fresnrefl_ad(i) * 0.5_jprb * crefperpj
         crefperpj_ad              = fresnrefl_ad(i) * 0.5_jprb * crefperp
-        crefperp_ad               = crefperp_ad + conjg(crefperpj_ad)
+        crefperp_ad               = crefperp_ad + CONJG(crefperpj_ad)
         crefperpj_ad              = 0
-        coscsi_ad                 = REAL (crefperp_ad / (coscsi + waopc(i) * coscsi1), jprb)
+        coscsi_ad                 = REAL(crefperp_ad / (coscsi + waopc(i) * coscsi1), jprb)
         coscsi1_ad                =  - crefperp_ad * waopc(i) / (coscsi + waopc(i) * coscsi1)
-        coscsi_ad                 = REAL (coscsi_ad - crefperp_ad * (coscsi - waopc(i) * coscsi1) / &
-                                          (coscsi + waopc(i) * coscsi1) ** 2_jpim, jprb)
+        coscsi_ad                 = REAL(coscsi_ad - crefperp_ad * (coscsi - waopc(i) * coscsi1) / &
+                                         (coscsi + waopc(i) * coscsi1) ** 2_jpim, jprb)
         coscsi1_ad                = coscsi1_ad - crefperp_ad * waopc(i) * (coscsi - waopc(i) * coscsi1) / &
                                     (coscsi + waopc(i) * coscsi1) ** 2_jpim
         crefperp_ad               = 0
-        crefpar_ad                = crefpar_ad + conjg(crefparj_ad)
+        crefpar_ad                = crefpar_ad + CONJG(crefparj_ad)
         crefparj_ad               = 0
-        coscsi_ad                 = REAL (coscsi_ad - crefpar_ad * waopc(i) / (waopc(i) * coscsi + coscsi1), jprb)
+        coscsi_ad                 = REAL(coscsi_ad - crefpar_ad * waopc(i) / (waopc(i) * coscsi + coscsi1), jprb)
         coscsi1_ad                = coscsi1_ad + crefpar_ad / (waopc(i) * coscsi + coscsi1)
-        coscsi_ad                 = REAL (coscsi_ad + crefpar_ad * waopc(i) * ( - coscsi1 + waopc(i) * coscsi) / &
-                                          (waopc(i) * coscsi + coscsi1) ** 2_jpim, jprb)
+        coscsi_ad                 = REAL(coscsi_ad + crefpar_ad * waopc(i) * ( - coscsi1 + waopc(i) * coscsi) / &
+                                         (waopc(i) * coscsi + coscsi1) ** 2_jpim, jprb)
         coscsi1_ad                = coscsi1_ad + crefpar_ad * ( - coscsi1 + waopc(i) * coscsi) / &
                                     (waopc(i) * coscsi + coscsi1) ** 2_jpim
         crefpar_ad                = 0
         sincsi1_ad                =  - coscsi1_ad * sincsi1 / coscsi1
         coscsi1_ad                = 0
-        sincsi_ad                 = REAL (sincsi1_ad / waopc(i), jprb)
+        sincsi_ad                 = REAL(sincsi1_ad / waopc(i), jprb)
         sincsi1_ad                = 0
         sunglint_ad%s(prof)%omega = sunglint_ad%s(prof)%omega + sincsi_ad * coscsi
         sunglint_ad%s(prof)%omega = sunglint_ad%s(prof)%omega - coscsi_ad * sincsi
@@ -156,6 +138,5 @@ SUBROUTINE rttov_fresnel_ad( &
       ENDIF
     ENDIF
   ENDDO
-!End of channel loop
   IF (LHOOK) CALL DR_HOOK('RTTOV_FRESNEL_AD', 1_jpim, ZHOOK_HANDLE)
 END SUBROUTINE rttov_fresnel_ad

@@ -13,7 +13,6 @@ program TestWriteAuxCaldata
   !  #]
   !  #[ Modules used
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE WriteAuxCaldata, only: InitWriteAuxCalfileModule, &
        WriteAuxCalfile, Fill_AuxCal_Headers
   USE AuxCal_DataStructure, only: AuxCal_DataType, Init_AuxCal_DataStructure, &

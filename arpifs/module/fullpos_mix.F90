@@ -30,9 +30,6 @@ MODULE FULLPOS_MIX
 !                 all fields
 !     - %CLNIL  : the INTERNAL list of STEPO(5:5) configurations not working
 !                 for this field
-!     - %ILMOD  : an INTERNAL code number telling whether or not the field is
-!                 primitive or not for the post-processing, and if so : 
-!                 whether it is a surface field or not.
          
 ! Interface :
 ! ---------
@@ -79,7 +76,6 @@ INTEGER(KIND=JPIM) :: IBITS
 INTEGER(KIND=JPIM) :: INTER
 INTEGER(KIND=JPIM) :: IORDR
 INTEGER(KIND=JPIM) :: ISF
-INTEGER(KIND=JPIM) :: ILMOD
 INTEGER(KIND=JPIM) :: ICOD
 REAL(KIND=JPRB)    :: ZFK
 LOGICAL   :: LLGP
@@ -129,7 +125,6 @@ TFP_SU%LLGP=LDGP
 TFP_SU%LLSRF=LDSRF
 TFP_SU%ICOD=0
 TFP_SU%CLNIL=' '
-TFP_SU%ILMOD=0
 SELECT CASE (LDGP)
 CASE (.TRUE.)
   TFP_SU%ISF=0

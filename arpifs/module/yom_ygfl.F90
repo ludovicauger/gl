@@ -1,7 +1,10 @@
 MODULE YOM_YGFL
 
 USE PARKIND1 , ONLY : JPIM, JPRB
-USE CRMDIMS   ,ONLY : CRMBUFSIZE
+USE YOE_AERODIAG, ONLY : NPAERODIAG, NPAERAOT, NPAERLISI_VAR, NPAERLISI_WVL, NPAERLISI, &
+  & TYPE_AERO_WVL_DIAG, NPAERO_WVL_DIAG
+
+USE PAR_GFL
 
 IMPLICIT NONE
 SAVE
@@ -9,41 +12,6 @@ SAVE
 !-------------------------------------------------------------------------
 ! Contains the descriptors of GFL arrays
 !-------------------------------------------------------------------------
-
-! JPGFL : Max number of GFL fields
-! JPNAMED_GFL : Number of currently pre-defined components of GFL
-! JPGHG : Number of greenhouse gas fields
-! JPCHEM : Number of chemical species
-! JPAERO : Number of active aerosol fields
-! JPAEROUT: Number of output aerosol fields
-! JPUVP : Number of output from UV processor
-! JPTRAC : Number of tracers for diagnostics
-! JPERA40 : Number of ERA40 diagnostic fields
-! JPCH4S  : Number of added fields related to methane
-! JPNOGW  : Number of diagnostic fields for NORO GWD SCHEME
-! JPSLDIA : Number of SL dynamics diagnostic fields
-! JPCHEM_ASSIM : Maximum number of assimilated of chemical species
-! JPCRM : Number of CRM columns (prognostic variables space)
-!-------------------------------------------------------------------------
-
-INTEGER(KIND=JPIM), PARAMETER :: JPCRM=CRMBUFSIZE
-INTEGER(KIND=JPIM), PARAMETER :: JPGFL=2163+JPCRM
-INTEGER(KIND=JPIM), PARAMETER :: JPNAMED_GFL=27
-INTEGER(KIND=JPIM), PARAMETER :: JPGHG=3
-INTEGER(KIND=JPIM), PARAMETER :: JPTRAC=10
-INTEGER(KIND=JPIM), PARAMETER :: JPCHEM=66
-INTEGER(KIND=JPIM), PARAMETER :: JPCHEM_ASSIM=5
-INTEGER(KIND=JPIM), PARAMETER :: JPAERO=19
-INTEGER(KIND=JPIM), PARAMETER :: JPFORC=1100
-INTEGER(KIND=JPIM), PARAMETER :: JPERA40=14
-INTEGER(KIND=JPIM), PARAMETER :: JPSLDIA=7
-INTEGER(KIND=JPIM), PARAMETER :: JPEZDIAG=50
-INTEGER(KIND=JPIM), PARAMETER :: JPCH4S=1
-INTEGER(KIND=JPIM), PARAMETER :: JPNOGW=2
-INTEGER(KIND=JPIM), PARAMETER :: JPAEROUT=17
-INTEGER(KIND=JPIM), PARAMETER :: JPUVP=2
-INTEGER(KIND=JPIM), PARAMETER :: JPPHYS=8   
-INTEGER(KIND=JPIM), PARAMETER :: GRIB_CODE_GFL_PHYS=81  ! AJGDB hopefully harmless
 
 TYPE TYPE_GFL_COMP ! Individual field descriptor
 
@@ -112,8 +80,9 @@ REAL(KIND=JPRB)    :: RLZER                 ! Latent heat change at 0K
 INTEGER(KIND=JPIM) :: NCOUPLO4              ! Coupled to CTM by OASIS4 intefrace
 LOGICAL            :: LASSIM                ! use as Control Variable (either monitored or assimilated)
 INTEGER(KIND=JPIM) :: IGRIBDV               ! GRIB code of deposition velocity 
-INTEGER(KIND=JPIM) :: IGRIBTC               ! GRIB code of Total Column
+INTEGER(KIND=JPIM) :: IGRIBTC               ! GRIB code of Total Column (not AER)
 INTEGER(KIND=JPIM) :: IGRIBSFC              ! GRIB code of Surface Flux 
+INTEGER(KIND=JPIM) :: IGRIBDIAG(NPAERODIAG) ! GRIB codes of diagnostics (AER)
 LOGICAL            :: LDIFF                 ! Diffusion  on
 LOGICAL            :: LCONV                 ! Convection on
 REAL(KIND=JPRB)    :: RMOLMASS              ! Molar Mass 
@@ -169,20 +138,21 @@ INTEGER(KIND=JPIM) :: NCOUPLING ! 1 if field is coupled by Davies relaxation, 0 
 REAL(KIND=JPRB) :: REFVALC      ! Reference value for coupling, used in case 
                                 ! NCOUPLING==-1
 ! gems nl ext
-INTEGER(KIND=JPIM)  :: NCOUPLO4          ! Coupled to CTM by OASIS4 intefrace =1 input,=2 in&output,=-1 none
-LOGICAL             :: LASSIM  = .FALSE. ! use as Control Variable (either monitored or assimilated)
-INTEGER(KIND=JPIM)  :: IGRIBDV           ! GRIB code of deposition velocity 
-INTEGER(KIND=JPIM)  :: IGRIBTC           ! GRIB code of Total Column
-INTEGER(KIND=JPIM)  :: IGRIBSFC          ! GRIB code of Surface Flux 
-LOGICAL             :: LDIFF   = .FALSE. ! Diffusion  on
-LOGICAL             :: LCONV   = .FALSE. ! Convection on
-LOGICAL             :: LNEGFIX = .FALSE. ! Cut off negative values in sugridug and callpar
-LOGICAL             :: LMASSFIX= .FALSE. ! Correct mass error of sl advection in gpmodel (if LTRCMFIX)
-REAL(KIND=JPRB)     :: BETAMFBC          ! beta parameters for BC mass fixer (if LMASSFIX)
-REAL(KIND=JPRB)     :: RMOLMASS          ! Molar Mass 
-REAL(KIND=JPRB)     :: REFOLD            ! Efolding  decay time 
-REAL(KIND=JPRB)     :: HENRYA            ! Henry constant a 
-REAL(KIND=JPRB)     :: HENRYB            ! Henry constant b 
+INTEGER(KIND=JPIM)  :: NCOUPLO4              ! Coupled to CTM by OASIS4 intefrace =1 input,=2 in&output,=-1 none
+LOGICAL             :: LASSIM  = .FALSE.     ! use as Control Variable (either monitored or assimilated)
+INTEGER(KIND=JPIM)  :: IGRIBDV               ! GRIB code of deposition velocity 
+INTEGER(KIND=JPIM)  :: IGRIBTC               ! GRIB code of Total Column (not AER)
+INTEGER(KIND=JPIM)  :: IGRIBSFC              ! GRIB code of Surface Flux 
+INTEGER(KIND=JPIM)  :: IGRIBDIAG(NPAERODIAG) ! GRIB codes of diagnostics (AER)
+LOGICAL             :: LDIFF   = .FALSE.     ! Diffusion  on
+LOGICAL             :: LCONV   = .FALSE.     ! Convection on
+LOGICAL             :: LNEGFIX = .FALSE.     ! Cut off negative values in sugridug and callpar
+LOGICAL             :: LMASSFIX= .FALSE.     ! Correct mass error of sl advection in gpmodel (if LTRCMFIX)
+REAL(KIND=JPRB)     :: BETAMFBC              ! beta parameters for BC mass fixer (if LMASSFIX)
+REAL(KIND=JPRB)     :: RMOLMASS              ! Molar Mass 
+REAL(KIND=JPRB)     :: REFOLD                ! Efolding  decay time 
+REAL(KIND=JPRB)     :: HENRYA                ! Henry constant a 
+REAL(KIND=JPRB)     :: HENRYB                ! Henry constant b 
 
 END TYPE TYPE_GFL_NAML
 
@@ -203,6 +173,7 @@ END TYPE TYPE_GFL_NAML
 ! Nov. 2013           - LCOMAD
 ! 2013-11, D. Degrauwe - INTFLEX attributes
 ! 06-Feb-2015 F. Vana & M. Kharoutdinov - super-parametrization fields.
+! 02-Feb-2017 S.-J. Lock - LSPPTGFL, switch for SPPT perturbations to chemistry/aerosol tendencies
 
 TYPE TYPE_GFLD
 
@@ -236,7 +207,6 @@ INTEGER(KIND=JPIM) :: NGFL_EXT
 INTEGER(KIND=JPIM) :: NGFL_FORC
 INTEGER(KIND=JPIM) :: NGFL_EZDIAG
 INTEGER(KIND=JPIM) :: NGHG
-INTEGER(KIND=JPIM) :: NTRAC
 INTEGER(KIND=JPIM) :: NAERO
 INTEGER(KIND=JPIM) :: NACTAERO
 INTEGER(KIND=JPIM) :: NDDHAERO
@@ -248,11 +218,14 @@ INTEGER(KIND=JPIM) :: NSLDIA
 INTEGER(KIND=JPIM) :: NSLDIAGP
 INTEGER(KIND=JPIM) :: NGFL_PHYS
 INTEGER(KIND=JPIM) :: NCRM
+LOGICAL :: LAERCHEM    = .FALSE.   ! Couple sulphur cycle between chemistry and aerosol
 LOGICAL :: LTRCMFIX    = .FALSE.   ! Activates tracer mass fixer
 LOGICAL :: LTRCMFIX_PS = .FALSE.   ! Adjust pressure to conserve dry mass in mass fixer calculations
+LOGICAL :: LAERAOT     = .FALSE.
+LOGICAL :: LAERLISI    = .FALSE.
 LOGICAL :: LAEROUT     = .FALSE.
 LOGICAL :: LUVPOUT     = .FALSE.
-LOGICAL :: LCHEM       = .FALSE.
+LOGICAL :: LSPPTGFL    = .FALSE.   ! Activates SPPT perturbations to CHEM tendencies (C-IFS ensemble)
 
 INTEGER(KIND=JPIM) :: NGEMS   ! The total number of "GEMS" fields.
 INTEGER(KIND=JPIM) :: NCHEM
@@ -261,6 +234,8 @@ INTEGER(KIND=JPIM) :: NCHEM_FLX
 INTEGER(KIND=JPIM) :: NCHEM_DV
 INTEGER(KIND=JPIM) :: NCHEM_TC
 INTEGER(KIND=JPIM) :: NCHEM_SCV
+INTEGER(KIND=JPIM) :: NAERO_WVL_DIAG
+INTEGER(KIND=JPIM) :: NAERO_WVL_DIAG_TYPES
 
 !     ------------------------------------------------------------------
 !      Mass fixers
@@ -289,9 +264,9 @@ INTEGER(KIND=JPIM) :: NOPTMFPR     ! Priestley fixer version
 INTEGER(KIND=JPIM) :: NOPTVFE      ! Use Vertical FE in calculation of column mass total
 INTEGER(KIND=JPIM) :: NMFDIAGLEV   ! Determines global diagnostic output level for fixer:
                                    ! 0 - nothing, 1 - norms printed, 2 - norms + monotonicity
-INTEGER(KIND=JPIM) :: NMFIXFLDS(JPNAMED_GFL+JPGHG+JPCHEM+JPAERO+JPTRAC) 
+INTEGER(KIND=JPIM) :: NMFIXFLDS(JPNAMED_GFL+JPGHG+JPCHEM+JPAERO) 
                                    ! Index of fields to be corrected by mass fixers
-INTEGER(KIND=JPIM) :: NNEGFLDS(JPNAMED_GFL+JPGHG+JPCHEM+JPAERO+JPTRAC)  
+INTEGER(KIND=JPIM) :: NNEGFLDS(JPNAMED_GFL+JPGHG+JPCHEM+JPAERO)  
                                    ! Index of fields to be corrected by SL -ve fixer
 REAL(KIND=JPRB)    :: ZMFIXEPS     ! Threshold for mass fixing scheme
 
@@ -329,13 +304,14 @@ TYPE(TYPE_GFL_COMP),POINTER  :: YQVA        => NULL() ! total humidity variation
 TYPE(TYPE_GFL_COMP),POINTER  :: YGHG(:)     => NULL() ! Greenhouse Gases
 TYPE(TYPE_GFL_COMP),POINTER  :: YCHEM(:)    => NULL() ! Chemistry
 TYPE(TYPE_GFL_COMP),POINTER  :: YAERO(:)    => NULL() ! Aerosols
-TYPE(TYPE_GFL_COMP),POINTER  :: YTRAC(:)    => NULL() ! tracers for diagnostics
 TYPE(TYPE_GFL_COMP),POINTER  :: YLRCH4      => NULL() ! CH4 loss rate (instantaneous field)
 TYPE(TYPE_GFL_COMP),POINTER  :: YFORC(:)    => NULL() ! large scale forcing
 TYPE(TYPE_GFL_COMP),POINTER  :: YEZDIAG(:)  => NULL() ! easy diagnostics
 TYPE(TYPE_GFL_COMP),POINTER  :: YERA40(:)   => NULL() ! ERA40 diagnostic fields
 TYPE(TYPE_GFL_COMP),POINTER  :: YNOGW(:)    => NULL() ! NORO GWD SCHEME
 TYPE(TYPE_GFL_COMP),POINTER  :: YSLDIA(:)   => NULL() ! SL dynamics diagnostics
+TYPE(TYPE_GFL_COMP),POINTER  :: YAERAOT(:)  => NULL() ! Aerosol optical thicknesses
+TYPE(TYPE_GFL_COMP),POINTER  :: YAERLISI(:) => NULL() ! Aerosol lidar simulator
 TYPE(TYPE_GFL_COMP),POINTER  :: YAEROUT(:)  => NULL() ! Aerosol outputs
 TYPE(TYPE_GFL_COMP),POINTER  :: YUVP(:)     => NULL() ! UV-processor output
 TYPE(TYPE_GFL_COMP),POINTER  :: YPHYS(:)    => NULL() ! PHYS output
@@ -400,11 +376,12 @@ TYPE(TYPE_GFL_NAML)  :: YQVA_NL               ! Total humidity variation
 TYPE(TYPE_GFL_NAML)  :: YGHG_NL(JPGHG)        ! Greenhouse Gases
 TYPE(TYPE_GFL_NAML)  :: YCHEM_NL(JPCHEM)      ! Chemical species
 TYPE(TYPE_GFL_NAML)  :: YAERO_NL(JPAERO)      ! Aerosol fields
-TYPE(TYPE_GFL_NAML)  :: YTRAC_NL(JPTRAC)      ! Tracers for diagnostics
 TYPE(TYPE_GFL_NAML)  :: YERA40_NL(JPERA40)    ! ERA40 diagnostic fields
 TYPE(TYPE_GFL_NAML)  :: YNOGW_NL(JPNOGW)      ! NORO GWD SCHEME
 TYPE(TYPE_GFL_NAML)  :: YSLDIA_NL(JPSLDIA)    ! SL dynamics diagnostics
 TYPE(TYPE_GFL_NAML)  :: YLRCH4_NL             ! CH4 loss rate
+TYPE(TYPE_GFL_NAML)  :: YAERAOT_NL(NPAERAOT)  ! Aerosol optical thicknesses
+TYPE(TYPE_GFL_NAML)  :: YAERLISI_NL(NPAERLISI_WVL,NPAERLISI_VAR) ! Aerosol lidar simulator
 TYPE(TYPE_GFL_NAML)  :: YAEROUT_NL(JPAEROUT)  ! Aerosol outputs
 TYPE(TYPE_GFL_NAML)  :: YUVP_NL(JPUVP)        ! UV-processor outputs
 TYPE(TYPE_GFL_NAML)  :: YRKTH_NL              ! Rasch-Kristjansson H tendency
@@ -421,8 +398,9 @@ TYPE(TYPE_GFL_NAML)  :: YSDSAT_NL             ! Standard Deviation of the
 TYPE(TYPE_GFL_NAML)  :: YCVV_NL               ! Convective Vertical Velocity
 TYPE(TYPE_GFL_NAML)  :: YFORC_NL(JPFORC)      ! Forcing precursor
 TYPE(TYPE_GFL_NAML)  :: YEZDIAG_NL(JPEZDIAG)  ! Easy diagnostics
-TYPE(TYPE_GFL_NAML)  :: YEXT_NL(JPGFL-JPNAMED_GFL-JPGHG-JPFORC-JPEZDIAG-JPAERO-JPTRAC-JPERA40-&
- &                              JPNOGW-JPSLDIA-JPCH4S-JPAEROUT-JPUVP-JPCHEM-JPPHYS-JPCRM) ! Extra fields
+TYPE(TYPE_GFL_NAML)  :: YEXT_NL(JPGFL-JPNAMED_GFL-JPGHG-JPFORC-JPEZDIAG-JPAERO-JPERA40-&
+ &                              JPNOGW-JPSLDIA-JPCH4S-JPAEROUT-NPAERAOT-NPAERLISI-&
+ &                              JPUVP-JPCHEM-JPPHYS-JPCRM) ! Extra fields
 
 ! Prognostic convection variables: 6 more namelist components
 TYPE(TYPE_GFL_NAML)  :: YUOM_NL               ! Updraught vert velocity
@@ -431,6 +409,8 @@ TYPE(TYPE_GFL_NAML)  :: YDOM_NL               ! Downdraught vert velocity
 TYPE(TYPE_GFL_NAML)  :: YDAL_NL               ! Downdraught mesh fraction
 TYPE(TYPE_GFL_NAML)  :: YUEN_NL               ! Updraught entrainment
 TYPE(TYPE_GFL_NAML)  :: YUNEBH_NL             ! Pseudi Hist Conv cloud fraction
+
+TYPE(TYPE_AERO_WVL_DIAG) :: YAERO_WVL_DIAG_NL(NPAERO_WVL_DIAG) ! Per-wavelength aerosol optical diagnostics
 
 END TYPE TYPE_GFLD
 

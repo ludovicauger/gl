@@ -60,6 +60,10 @@ USE DEALLOCATE_IF_ASSOCIATED_MOD, ONLY : DEALLOCATE_IF_ASSOCIATED
 IMPLICIT NONE
 TYPE(GEOMETRY), INTENT(IN) :: YDGEOMETRY
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+#ifdef __INTEL_COMPILER
+INTRINSIC :: SHAPE ! Fails with Intel compiler as it thinks we use ATLAS shape function
+#endif
+
 
 !     ------------------------------------------------------------------
 

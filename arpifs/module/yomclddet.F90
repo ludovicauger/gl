@@ -12,6 +12,7 @@ SAVE
 ! 1st Feb 2006   Original Version    A. Collard.
 ! 19-Nov-2014    C. Lupu      Updates to sensors and platform lists from rttov_consts
 ! 07-Sep-2016    R. Eresmaa   Add trace-gas detection and observation-based cloud detection
+! 24-Feb-2017    R. Eresmaa   Add the mid-tropospheric channel rank separator
 
 INTEGER(KIND=JPIM), PARAMETER :: JP__DIGITAL_FILTER = 1
 
@@ -45,6 +46,8 @@ TYPE CLOUD_DETECT_TYPE
                                                     ! cloud contamination
    REAL(KIND=JPRB),POINTER  :: R__WINDOW_GRAD_THRESHOLD(:) ! Window gradient 
                                              ! threshold for quick exit test 
+   REAL(KIND=JPRB)          :: R__MIDTROP_THRESHOLD ! Vertical rank separator for
+                                             ! upper-/lower-tropospheric channels
 
    ! Imager cloud detection parameters
 

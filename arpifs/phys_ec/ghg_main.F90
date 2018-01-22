@@ -35,7 +35,7 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCHEM  , ONLY : IEXTR_CH,IEXTR_EM
 USE YOM_YGFL , ONLY : TYPE_GFLD
-USE YOMGRIB  , ONLY : NGRBGHG
+USE YOM_GRIB_CODES  , ONLY : NGRBGHG
 
 !-----------------------------------------------------------------------
 

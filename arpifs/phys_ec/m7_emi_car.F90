@@ -67,7 +67,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('M7_EMI_CAR',0,ZHOOK_HANDLE)
-ASSOCIATE(LAERODIU=>YDCOMPO%LAERODIU, &
+ASSOCIATE(LCOMPO_DCBB=>YDCOMPO%LCOMPO_DCBB, &
  & RHGMT=>YDRIP%RHGMT)
 !-----------------------------------------------------------------------
 
@@ -88,7 +88,7 @@ DO JL=KIDIA,KFDIA
     ZCARBSEAS=RCARBON_SH
   ENDIF
 ENDDO
-IF (.NOT.LAERODIU) THEN
+IF (.NOT.LCOMPO_DCBB) THEN
   ZDIURN(KIDIA:KFDIA)=1.0_JPRB
 ENDIF
 

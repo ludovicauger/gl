@@ -59,8 +59,8 @@ if (sta(idx)%gridtyp=='REGULAR') then
 
    if (.not.allocated(gaussgrid)) then
        if (lalldata) then
-         allocate(gaussgrid(1000))
-         do ii=1, 1000
+         allocate(gaussgrid(2000))
+         do ii=1, 2000
           nullify(gaussgrid(ii)%zlatedge)
           nullify(gaussgrid(ii)%zlonedge)
           nullify(gaussgrid(ii)%nlatpts)

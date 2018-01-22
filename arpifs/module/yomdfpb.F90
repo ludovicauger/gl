@@ -10,8 +10,7 @@ SAVE
 
 !*    Buffer for horizontally post-processed main fields
 
-REAL(KIND=JPRB), ALLOCATABLE, TARGET  :: HFPBUF_DEP(:,:,:)
-REAL(KIND=JPRB), POINTER              :: HFPBUF(:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: HFPBUF(:,:,:)
 
 !     ------------------------------------------------------------------
 END MODULE YOMDFPB

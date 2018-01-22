@@ -1,6 +1,6 @@
-!ocl list_copy(32,YRFP%NSLOFF)
-!ocl list_copy(32,YRFP%NSLEXT)
-SUBROUTINE FPSCAW(KLEN,KSTART,KEND,KOFF,KL0)
+!ocl list_copy(32,YDFPSTRUCT%NSLOFF)
+!ocl list_copy(32,YDFPSTRUCT%NSLEXT)
+SUBROUTINE FPSCAW(YDFPWSTD,YDFPSTRUCT,KLEN,KSTART,KEND,KOFF,KL0)
 
 !**** *FPSCAW  -  FULL-POS:
 !                 Numbering of the points (I is the interpolation point):
@@ -81,21 +81,20 @@ SUBROUTINE FPSCAW(KLEN,KSTART,KEND,KOFF,KL0)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-! arp/ifs dependencies to be solved later.
-USE YOMWFPB   ,ONLY : YRMWFPB
-
-USE PARFPOS   , ONLY : JPFPWIDE
-USE EINT_MOD  ,ONLY : YRFP
+USE YOMWFPB, ONLY : TFPWSTD
+USE EINT_MOD, ONLY : SL_STRUCT
 
 !     ----------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE (TFPWSTD),  INTENT(IN) :: YDFPWSTD
+TYPE(SL_STRUCT),   INTENT(IN) :: YDFPSTRUCT
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KOFF
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KL0(KLEN,YRFP%NSLWIDE+1) 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KL0(KLEN,YDFPSTRUCT%NSLWIDE+1)  ! should rather be (KLEN,JPROW*2) with JPROW=2 ?
 
 !     ----------------------------------------------------------------------
 
@@ -106,20 +105,16 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ----------------------------------------------------------------------
 
-!     ----------------------------------------------------------------------
-
-#include "abor1.intfb.h"
-
-!     ----------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('FPSCAW',0,ZHOOK_HANDLE)
+ASSOCIATE(MLAT=>YDFPWSTD%MLAT, MLONN=>YDFPWSTD%MLONN, MLON=>YDFPWSTD%MLON, &
+ & MLOS=>YDFPWSTD%MLOS, MLOSS=>YDFPWSTD%MLOSS)
 
 !     ----------------------------------------------------------------------
 
 !*       2.    COMPUTE ADRESSES
 !              ----------------
 
-IF (YRFP%NSLWIDE  == 0) THEN
+IF (YDFPSTRUCT%NSLWIDE  == 0) THEN
 
   !      2.1  Pointer for  buffer transfer
 
@@ -130,7 +125,7 @@ IF (YRFP%NSLWIDE  == 0) THEN
 
   ENDDO
 
-ELSEIF (YRFP%NSLWIDE  >= JPFPWIDE) THEN
+ELSE
 
   !      2.2  Pointer for 12 points interpolations and bilinear interpolation.
 
@@ -140,38 +135,35 @@ ELSEIF (YRFP%NSLWIDE  >= JPFPWIDE) THEN
     ILOC=KOFF + JLEN
 
     ! * Latitude of point 1:
-    ILA1G=YRMWFPB%MLAT(ILOC)+YRFP%NFRSTLOFF
-    ILA1=ILA1G-YRFP%NFRSTLOFF
+    ILA1G=MLAT(ILOC)+YDFPSTRUCT%NFRSTLOFF
+    ILA1=ILA1G-YDFPSTRUCT%NFRSTLOFF
     ! * Latitude of point 3:
     ILA2G =ILA1G+1
-    ILA2=ILA2G-YRFP%NFRSTLOFF
+    ILA2=ILA2G-YDFPSTRUCT%NFRSTLOFF
     ! * Latitude of point 5:
     ILAG  =ILA1G-1
-    ILA0=ILAG-YRFP%NFRSTLOFF
+    ILA0=ILAG-YDFPSTRUCT%NFRSTLOFF
     ! * Latitude of point 11:
     ILA3G =ILA2G+1
-    ILA3=ILA3G-YRFP%NFRSTLOFF
+    ILA3=ILA3G-YDFPSTRUCT%NFRSTLOFF
 
-    ILO =YRMWFPB%MLONN(ILOC)
-    ILO1=YRMWFPB%MLON (ILOC)
-    ILO2=YRMWFPB%MLOS (ILOC)
-    ILO3=YRMWFPB%MLOSS(ILOC)
+    ILO =MLONN(ILOC)
+    ILO1=MLON (ILOC)
+    ILO2=MLOS (ILOC)
+    ILO3=MLOSS(ILOC)
 
-    KL0(JLEN,1)=YRFP%NSLOFF(ILA0)+YRFP%NSLEXT(ILO ,ILA0)
-    KL0(JLEN,2)=YRFP%NSLOFF(ILA1)+YRFP%NSLEXT(ILO1,ILA1)
-    KL0(JLEN,3)=YRFP%NSLOFF(ILA2)+YRFP%NSLEXT(ILO2,ILA2)
-    KL0(JLEN,4)=YRFP%NSLOFF(ILA3)+YRFP%NSLEXT(ILO3,ILA3)
+    KL0(JLEN,1)=YDFPSTRUCT%NSLOFF(ILA0)+YDFPSTRUCT%NSLEXT(ILO ,ILA0)
+    KL0(JLEN,2)=YDFPSTRUCT%NSLOFF(ILA1)+YDFPSTRUCT%NSLEXT(ILO1,ILA1)
+    KL0(JLEN,3)=YDFPSTRUCT%NSLOFF(ILA2)+YDFPSTRUCT%NSLEXT(ILO2,ILA2)
+    KL0(JLEN,4)=YDFPSTRUCT%NSLOFF(ILA3)+YDFPSTRUCT%NSLEXT(ILO3,ILA3)
 
   ENDDO
-
-ELSE
-
-  CALL ABOR1('FPSCAW : INTERNAL ERROR ON YRFP%NSLWIDE')
 
 ENDIF
 
 !     ----------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('FPSCAW',1,ZHOOK_HANDLE)
 
 END SUBROUTINE FPSCAW

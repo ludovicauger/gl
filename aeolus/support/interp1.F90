@@ -7,7 +7,6 @@ MODULE INTERP1
   !    Jun 2005 Paul Poli    Original code
   !    Nov 2005 J. de Kloe   corrected bug in Hunt_Nearest
   !    Jan 2006 Paul Poli    Changed routines to public source
-  ! 12-May-2006 D. Tan       Null use of ParKind1 module
   !    May 2006 J. de Kloe   added interpolate() function wrapper
   !    Oct 2007 P. Poli      added extrapolation option for finterp1
   ! 16-Jan-2008 J. de Kloe   phase out integer kind i_ 
@@ -21,7 +20,6 @@ MODULE INTERP1
   !
   !  #]
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Numerics, only: r8_,missing_indicator_real_r8
   USE ErrorHandler, only: no_error,error_programming
   IMPLICIT NONE

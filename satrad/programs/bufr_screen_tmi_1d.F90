@@ -1,7 +1,7 @@
       PROGRAM BUFR_SCREEN_TMI_1d
       
       USE PARKIND1  ,ONLY : JPIM     ,JPRD
-      USE BUFR_MODULE
+      USE BUFR_MOD
 
       IMPLICIT NONE
 

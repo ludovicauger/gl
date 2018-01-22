@@ -755,3 +755,6 @@
 !*** New entry for reanalysis [23/05/2012] - added by Paul Poli
 #define MDB_TSIX_AT_CONV                o_(it)%mdb_tsix_at_conv
 #define MDB_BIASVOLATILITY              o_(it)%mdb_biasvolatility
+
+!*** New entry for radiosonde drift by Tomas Kral [27/02/2017]
+#define MDB_REPORTNO_AT_HDR             o_(it)%mdb_reportno_at_hdr

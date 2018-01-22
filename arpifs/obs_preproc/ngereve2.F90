@@ -48,6 +48,7 @@ INTEGER(KIND=JPIM) :: IOBTYP , ICDTYP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cmoctmap.intfb.h"
+#include "srgevent.intfb.h"
 
 #include "fcobs.func.h"
 

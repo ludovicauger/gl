@@ -193,7 +193,7 @@ REAL(KIND=JPRB) ::  ZCOR, ZEPSF3, ZF, ZF1H, ZF1L, ZF2H, ZF2L, ZF2B, &
  & ZF3H, ZF3L, ZHSTRH, ZHSTRL, ZLAIH, ZLAIL, ZQSAIR, &
  & ZRSMINH, ZRSMINL, ZRSMINB, ZRVA, ZRVB, ZSRFL, ZWROOTH, ZWROOTL, &
  & ZQWEVAP, ZWPWP, ZQWEVAPBARE, ZBARE, ZWPBARE,&
- & ZSALIN, ZRSMINLU, ZLAILU
+ & ZSALIN, ZRCLU
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -219,7 +219,7 @@ ZRVA=5000._JPRB
 ZRVB=10._JPRB
 ZEPSF3=0.00001_JPRB ! security value for exponential sat-deficit dependence
 ZRSMINB=50._JPRB  ! bare soil minimum resistance
-
+ZRCLU=50._JPRB    ! unstressed canopy resis. for pot. evap. over grassland (50 s/m)
 !     ------------------------------------------------------------------
 
 !          2.    PREPARE SURFACE BOUNDARY CONDITION
@@ -289,11 +289,6 @@ ENDDO
     ZLAIL=PLAIL(JL)
     ZLAIH=PLAIH(JL)
 
-!   Set parameters for potential evaporation to cropland
-!
-    ZRSMINLU=RVRSMIN(1)
-    ZLAILU=RVLAI(1)
-
 !           bare ground fraction
     ZBARE=PFRTI(JL,8)
 !           soil moisture stress function : F2
@@ -355,11 +350,12 @@ ENDDO
 
     IF(ZLAIL /= 0.0_JPRB) THEN
       PWETL(JL)=ZRSMINL/(ZLAIL*ZF1L*ZF2L*ZF3L)
-      PWETLU(JL)=ZRSMINLU/(ZLAILU*ZF1L*ZF3L)
     ELSE
       PWETL(JL) =1.0E+6_JPRB
-      PWETLU(JL)=1.0E+6_JPRB
     ENDIF
+
+
+    PWETLU(JL)=ZRCLU/(ZF1L*ZF3L) !Pot. Evap. Canopy resist. calc.
 
     IF(ZLAIH /= 0.0_JPRB) THEN
       PWETH(JL)=ZRSMINH/(ZLAIH*ZF1H*ZF2H*ZF3H)

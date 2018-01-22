@@ -4,7 +4,7 @@
 #                                          #
 #    Written by:  Jos de Kloe/David Tan    #
 #    created:     03-Apr-2006              #
-#    last change: 19-Jul-2011              #
+#    last change: 21-Nov-2016              #
 #------------------------------------------#
 
 # General settings and compiler options
@@ -58,7 +58,7 @@ all: $(EXECUTABLE1)
 # link the first executable
 $(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1)
 	@echo linking the program
-	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS1) -o $(EXECUTABLE1) \
+	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE1) \
                 $(EXECUTABLE1).o $(OBJECTS1) \
                 $(LIBS_DIR) $(LIBS)
 

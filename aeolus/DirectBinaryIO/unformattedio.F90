@@ -8,7 +8,6 @@ module UnformattedIO
   !
   ! Modifications:
   !   09-Feb-2006 J. de Kloe adapted to use the Buffering module
-  !   12-May-2006 D. Tan     Null use of ParKind1 module
   !   31-Jul-2006 J. de Kloe renamed advance_file_pointer and set_file_pointer
   !                          to AdvanceFilePointer and SetFilePointer
   !   16-Jan-2008 J. de Kloe phase out integer kind i_ 
@@ -19,7 +18,6 @@ module UnformattedIO
   !
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE DirectBinaryIO, only: OpenDirectBinaryFile,CloseDirectBinaryFile,&
        Init_DirectBinaryIO_module, &
        read_int4_from_bin_file, read_int8_from_bin_file, &

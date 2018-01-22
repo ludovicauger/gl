@@ -101,6 +101,10 @@ TYPE(TYPE_QACOST) :: YLCOST
 REAL(KIND=JPRB) :: Z1MALP, ZALPHA, ZARG, ZB, ZCST, ZFONC, ZKZ,&
  & ZKZ1, ZLAT, ZPOTOT, ZRBELL, ZTLUM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+#ifdef __INTEL_COMPILER
+INTRINSIC :: KIND ! Fails with Intel compiler as it thinks we use ATLAS kind function
+#endif
+
 
 !****------------------------------------------------------------------------
 

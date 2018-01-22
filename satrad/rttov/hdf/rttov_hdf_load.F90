@@ -1,8 +1,8 @@
       SUBROUTINE RTTOV_HDF_LOAD( ERR, F, PATH, PROFILE, PROFILES, OPTIONS, CHANPROF, &
         & EMISSIVITY, REFLECTANCE, COEF, SCCLDCOEF, SCAERCOEF, OPTP, PCCOEF, &
-        & OPT_PARAM, I0, R0, C0, PL1, PR1, PR2, PR3, &
-        & PIT1, PIT2, PIT3, PIS1, PIS2, PIS3, PI1, PI2, PI3, PIL1,&
-        & SNAME )
+        & OPT_PARAM, I0, R0, RM0, C0, PL1, PR1, PRM1, PR2, PRM2, PR3, PRM3, PR4, PRM4,&
+        & PIT1, PIT2, PIT3, PIS1, PIS2, PIS3, PIS4, PI1, PI2, PI3, PIL1,&
+        & SNAME, LBL )
 ! Description
 ! Modules for the HDF5 handling
 !
@@ -19,7 +19,9 @@
 !
 ! Current Code Owner: SAF NWP
 !
+!INTF_OFF
 #include "throw.h"
+!INTF_ON
       USE PARKIND1
       USE RTTOV_TYPES
 !INTF_OFF
@@ -31,7 +33,7 @@
       USE RTTOV_HDF_COEFS
       USE RTTOV_HDF_PROFILE_IO
       USE RTTOV_HDF_S2M_IO
-      USE RTTOV_HDF_SSKIN_IO
+      USE RTTOV_HDF_SKIN_IO
       USE RTTOV_HDF_OPTIONS_IO
       USE RTTOV_HDF_OPTIONS_CONFIG_IO
       USE RTTOV_HDF_OPTIONS_RT_ALL_IO
@@ -52,8 +54,8 @@
       CHARACTER(LEN=*),    INTENT(IN)  :: F
       CHARACTER(LEN=*),    INTENT(IN)  :: PATH
       INTEGER(KIND=JPIM),  INTENT(OUT) :: ERR
-      TYPE(PROFILE_TYPE), INTENT(OUT), OPTIONAL  :: PROFILE
-      TYPE(PROFILE_TYPE), POINTER, OPTIONAL      :: PROFILES(:)
+      TYPE(RTTOV_PROFILE), INTENT(OUT), OPTIONAL :: PROFILE
+      TYPE(RTTOV_PROFILE), POINTER, OPTIONAL     :: PROFILES(:)
       TYPE(RTTOV_OPTIONS), INTENT(OUT), OPTIONAL :: OPTIONS
       TYPE(RTTOV_CHANPROF), POINTER, OPTIONAL    :: CHANPROF(:)
       TYPE(RTTOV_EMISSIVITY),  POINTER, OPTIONAL :: EMISSIVITY(:)
@@ -67,6 +69,7 @@
 
       INTEGER(KIND=JPIM),       OPTIONAL :: I0
       REAL(KIND=JPRB),          OPTIONAL :: R0
+      REAL(KIND=JPRM),          OPTIONAL :: RM0
       CHARACTER(LEN=*),         OPTIONAL :: C0
       INTEGER(KIND=JPIT),     POINTER , OPTIONAL :: PIT1(:)
       INTEGER(KIND=JPIT),     POINTER , OPTIONAL :: PIT2(:,:)
@@ -74,16 +77,22 @@
       INTEGER(KIND=JPIS),     POINTER , OPTIONAL :: PIS1(:)
       INTEGER(KIND=JPIS),     POINTER , OPTIONAL :: PIS2(:,:)
       INTEGER(KIND=JPIS),     POINTER , OPTIONAL :: PIS3(:,:,:)
+      INTEGER(KIND=JPIS),     POINTER , OPTIONAL :: PIS4(:,:,:,:)
       INTEGER(KIND=JPIM),     POINTER , OPTIONAL :: PI1(:)
       INTEGER(KIND=JPIM),     POINTER , OPTIONAL :: PI2(:,:)
       INTEGER(KIND=JPIM),     POINTER , OPTIONAL :: PI3(:,:,:)
       INTEGER(KIND=JPIB),     POINTER , OPTIONAL :: PIL1(:)
-
       REAL(KIND=JPRB),        POINTER , OPTIONAL :: PR1(:)
       REAL(KIND=JPRB),        POINTER , OPTIONAL :: PR2(:,:)
       REAL(KIND=JPRB),        POINTER , OPTIONAL :: PR3(:,:,:)
+      REAL(KIND=JPRB),        POINTER , OPTIONAL :: PR4(:,:,:,:)
+      REAL(KIND=JPRM),        POINTER , OPTIONAL :: PRM1(:)
+      REAL(KIND=JPRM),        POINTER , OPTIONAL :: PRM2(:,:)
+      REAL(KIND=JPRM),        POINTER , OPTIONAL :: PRM3(:,:,:)
+      REAL(KIND=JPRM),        POINTER , OPTIONAL :: PRM4(:,:,:,:)
       LOGICAL,                POINTER , OPTIONAL :: PL1(:)
       CHARACTER(LEN=*),       OPTIONAL :: SNAME
+      LOGICAL,                OPTIONAL :: LBL
 !INTF_END
 #include "rttov_errorreport.intfb.h"
 
@@ -92,15 +101,18 @@
       CHARACTER(LEN=4)   :: CHPROF
 !
       INTEGER(HID_T) :: FILE_ID, G_ID, G_ID_SUB
+      LOGICAL        :: LBL1
 !
 TRY
+
+      LBL1 = .FALSE.
+      IF(PRESENT(LBL)) LBL1 = LBL
 
       CALL H5FOPEN_F( F, H5F_ACC_RDONLY_F, FILE_ID, ERR )
       THROWM(ERR.NE.0,"CANNOT OPEN "//TRIM(F))
 
       CALL H5GOPEN_F( FILE_ID, PATH, G_ID, ERR )
       THROWM(ERR.NE.0,"CANNOT OPEN GROUP "//TRIM(PATH)//" IN FILE "//TRIM(F))
-
 
       IF( PRESENT(PROFILE) ) THEN
       
@@ -204,7 +216,7 @@ TRY
 
       ELSEIF( PRESENT(COEF) ) THEN
 
-        CALL RTTOV_HDF_COEF_RH(COEF,G_ID,ERR)
+        CALL RTTOV_HDF_COEF_RH(COEF,G_ID,ERR, LBL = LBL1)
         THROWM(ERR.NE.0,"CANNOT READ COEF IN FILE "//TRIM(F))
 
       ENDIF
@@ -222,21 +234,57 @@ TRY
         THROWM(ERR.NE.0,"CANNOT READ REAL ARRAY "//TRIM(SNAME)//" IN FILE "//TRIM(F))
 
       ENDIF
-      
+
+      IF( PRESENT(PRM1) .AND. PRESENT(SNAME) ) THEN
+
+        call read_array_hdf(G_ID,SNAME,err,prm1=prm1)
+        THROWM(ERR.NE.0,"CANNOT READ REAL ARRAY "//TRIM(SNAME)//" IN FILE "//TRIM(F))
+
+      ENDIF
+
+
       IF( PRESENT(PR2) .AND. PRESENT(SNAME) ) THEN
 
         call read_array_hdf(G_ID,SNAME,err,pr2=pr2)
         THROWM(ERR.NE.0,"CANNOT READ REAL ARRAY "//TRIM(SNAME)//" IN FILE "//TRIM(F))
 
       ENDIF
-      
+
+      IF( PRESENT(PRM2) .AND. PRESENT(SNAME) ) THEN
+
+        call read_array_hdf(G_ID,SNAME,err,prm2=prm2)
+        THROWM(ERR.NE.0,"CANNOT READ REAL ARRAY "//TRIM(SNAME)//" IN FILE "//TRIM(F))
+
+      ENDIF
+
       IF( PRESENT(PR3) .AND. PRESENT(SNAME) ) THEN
 
         call read_array_hdf(G_ID,SNAME,err,pr3=pr3)
         THROWM(ERR.NE.0,"CANNOT READ REAL ARRAY "//TRIM(SNAME)//" IN FILE "//TRIM(F))
 
       ENDIF
-      
+
+      IF( PRESENT(PRM3) .AND. PRESENT(SNAME) ) THEN
+
+        call read_array_hdf(G_ID,SNAME,err,prm3=prm3)
+        THROWM(ERR.NE.0,"CANNOT READ REAL ARRAY "//TRIM(SNAME)//" IN FILE "//TRIM(F))
+
+      ENDIF
+
+      IF( PRESENT(PR4) .AND. PRESENT(SNAME) ) THEN
+
+        call read_array_hdf(G_ID,SNAME,err,pr4=pr4)
+        THROWM(ERR.NE.0,"CANNOT READ REAL ARRAY "//TRIM(SNAME)//" IN FILE "//TRIM(F))
+
+      ENDIF
+
+      IF( PRESENT(PRM4) .AND. PRESENT(SNAME) ) THEN
+
+        call read_array_hdf(G_ID,SNAME,err,prm4=prm4)
+        THROWM(ERR.NE.0,"CANNOT READ REAL ARRAY "//TRIM(SNAME)//" IN FILE "//TRIM(F))
+
+      ENDIF
+
       IF( PRESENT(PIT1) .AND. PRESENT(SNAME) ) THEN
 
         call read_array_hdf(G_ID,SNAME,err,pit1=pit1)
@@ -271,6 +319,12 @@ TRY
       IF( PRESENT(PIS3) .AND. PRESENT(SNAME) ) THEN
 
         call read_array_hdf(G_ID,SNAME,err,pis3=pis3)
+        THROWM(ERR.NE.0,"CANNOT READ INTEGER  ARRAY "//TRIM(SNAME)//" IN FILE "//TRIM(F))
+
+      ENDIF 
+      IF( PRESENT(PIS4) .AND. PRESENT(SNAME) ) THEN
+
+        call read_array_hdf(G_ID,SNAME,err,pis4=pis4)
         THROWM(ERR.NE.0,"CANNOT READ INTEGER  ARRAY "//TRIM(SNAME)//" IN FILE "//TRIM(F))
 
       ENDIF 
@@ -328,7 +382,14 @@ TRY
         THROWM(ERR.NE.0,"CANNOT READ REAL SCALAR "//TRIM(SNAME)//" IN FILE "//TRIM(F))
 
       ENDIF
-     
+
+      IF( PRESENT(RM0) .AND. PRESENT(SNAME) ) THEN
+                          
+        call read_array_hdf(G_ID,SNAME,err,rm0=rm0)
+        THROWM(ERR.NE.0,"CANNOT READ REAL SCALAR "//TRIM(SNAME)//" IN FILE "//TRIM(F))
+
+      ENDIF
+
       CALL H5GCLOSE_F( G_ID, ERR )
       THROWM(ERR.NE.0,"CANNOT CLOSE GROUP "//TRIM(PATH)//" IN FILE "//TRIM(F))
           

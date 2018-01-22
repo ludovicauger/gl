@@ -65,6 +65,7 @@ SUBROUTINE RTTOV_EC_AD( &
 !        07/11/2012  Nullify profiles (P.Marguinaud)
 !        27/06/2013  Interface improvements: options and PAV array (A. Geer)
 !        14/10/2015  IR emissivity atlas (M.Matricardi)
+!        28/02/2017  RTTOV 12.1 updates (C. Lupu)
 !
 ! Code Description:
 !   Language:          Fortran 90.
@@ -76,12 +77,6 @@ SUBROUTINE RTTOV_EC_AD( &
   Use rttov_const, only :   &
      & errorstatus_fatal   ,&
      & errorstatus_success ,&
-     & q_mixratio_to_ppmv  ,&
-     & o3_mixratio_to_ppmv ,&
-     & co2_mixratio_to_ppmv,&
-     & n2o_mixratio_to_ppmv,&
-     & ch4_mixratio_to_ppmv,&
-     & co_mixratio_to_ppmv, &
      & gas_id_mixed,        &
      & gas_id_watervapour,  &
      & gas_id_ozone,        &
@@ -94,14 +89,16 @@ SUBROUTINE RTTOV_EC_AD( &
      & sensor_id_hi,        &
      & watertype_ocean_water,&
      & ncldtyp,             &
-     & rgp,                 &
-     & rm,                  &
      & o3min,               &
      & co2min,              &
      & comin,               &
      & n2omin,              &
      & ch4min,              &
-     & clwmin
+     & rgc,                 &
+     & mair,                &
+     & clwmin,              &
+     & gas_mass,            &
+     & gas_unit_specconc
 
   USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 #ifdef NECSX
@@ -112,17 +109,19 @@ use rttov_options_default_mod
     & rttov_coefs     ,&
     & rttov_coef_scatt_ir,&
     & rttov_optpar_ir, &
-    & profile_type   ,&
-    & transmission_type  ,&
-    & radiance_type ,      &
-    & radiance2_type ,      &
+    & rttov_profile   ,&
+    & rttov_transmission ,&
+    & rttov_radiance ,      &
+    & rttov_radiance2 ,      &
     & rttov_chanprof,     &
     & rttov_options,      &
     & rttov_emissivity 
+   
+  USE mod_rttov_emis_atlas, ONLY : rttov_emis_atlas_data
 
   USE MOD_CPARAM, ONLY : &
   & coef     ,   &! Combined coefficients
-  & default_ocean_salinity     
+  & default_ocean_salinity, atlas_ir    
 
   Use rttov_ec_traj, only : &
     & traj, traj_ad
@@ -193,6 +192,7 @@ use rttov_options_default_mod
   Real(Kind=jprb) , INTENT(in)    :: porog(nprofiles)  ! Orography [m]
 
   Type(rttov_ec_opts), INTENT(in) :: ec_opts ! Options
+ 
 
   ! Array arguments with intent(inout):
   Real(Kind=jprb) , INTENT(inout) :: emissivity_in(nchannels)!  surface emissivities
@@ -206,25 +206,27 @@ use rttov_options_default_mod
   Real(Kind=jprb) , INTENT(in)    :: ptb_ad(nchannels)! brightness temperatures (K)
 
   Real(Kind=jprb) , OPTIONAL, INTENT(in) :: pcape(nprofiles)  ! CAPE [J/kg]
+  
 
 ! Local variables:
 
   Type( rttov_coefs ), pointer  :: coef_pt          ! combined coefficients 
 
-  Type(profile_type)          :: profiles(nprofiles)
-  Type(radiance_type)         :: radiancedata
-  Type(transmission_type)     :: transmission
-  Type(profile_type)          :: profiles_ad(nprofiles)
-  Type(radiance_type)         :: radiancedata_ad
-  Type(transmission_type)     :: transmission_ad
+  Type(rttov_profile)          :: profiles(nprofiles)
+  Type(rttov_radiance)         :: radiance
+  Type(rttov_transmission)     :: transmission
+  Type(rttov_profile)          :: profiles_ad(nprofiles)
+  Type(rttov_radiance)         :: radiance_ad
+  Type(rttov_transmission)     :: transmission_ad
   Type(rttov_chanprof)        :: chanprof(nchannels)
   Type(rttov_options)         :: opts 
   Type(rttov_emissivity)      :: emissivity(nchannels), emissivity_ad(nchannels) 
-  Type(radiance2_type)         :: radiancedata2
-  Type(radiance2_type)         :: radiancedata2_ad
+  Type(rttov_radiance2)         :: radiance2
+  Type(rttov_radiance2)         :: radiance2_ad
 
 
   Integer(Kind=jpim) :: j
+  integer (kind=jpim) :: gas_units 
 
   Character (len=80) :: errMessage  
   Character (len=11)  :: NameOfRoutine = 'rttov_ec_ad'
@@ -307,7 +309,7 @@ use rttov_options_default_mod
   Real(Kind=jprb)        :: pclfrac2(nlevels-1,nprofiles)
   Real(Kind=jprb)        :: pclfrac2_ad(nlevels-1,nprofiles)
 
-  Real(Kind=jprb), parameter :: pmr2dens = 100000._JPRB*rm/rgp
+  Real(Kind=jprb), parameter :: pmr2dens = 100000._JPRB*mair/rgc
 
   Integer(Kind=jpim) :: n
   Integer(Kind=jpim) :: id
@@ -384,6 +386,7 @@ use rttov_options_default_mod
      profiles(j) % q   => p__q  (:,j)
      profiles(j) % o3  => p__o3 (:,j)
      profiles(j) % clw => p__clw(:,j)
+     profiles_ad(j)% mmr_cldaer = .false.
      profiles_ad(j) % p   => p_ad__p  (:,j)
      profiles_ad(j) % t   => p_ad__t  (:,j)
      profiles_ad(j) % q   => p_ad__q  (:,j)
@@ -401,13 +404,13 @@ use rttov_options_default_mod
       profiles(j) % cfrac    => p__cfrac(:,j)
       profiles(j) % icede    => p__icede(:,j)
       profiles(j) % idg = ice_diameter_scheme
-      profiles(j) % ish = ice_optical_properties_scheme   
+      profiles(j) % ice_scheme = ice_optical_properties_scheme   
 
       profiles_ad(j) % cloud    => p_ad__cloud(:,:,j)
       profiles_ad(j) % cfrac    => p_ad__cfrac(:,j)
       profiles_ad(j) % icede    => p_ad__icede(:,j)
       profiles_ad(j) % idg = ice_diameter_scheme
-      profiles_ad(j) % ish = ice_optical_properties_scheme   
+      profiles_ad(j) % ice_scheme = ice_optical_properties_scheme   
     End Do
   End If
 
@@ -440,7 +443,8 @@ use rttov_options_default_mod
   !-----------------------------------------------------
 
   Do j = 1, nprofiles
-
+     profiles(j)% gas_units = gas_unit_specconc
+     profiles(j)% mmr_cldaer = .false.
      profiles(j) % date = (/-1,1,1/)   ! Not currently used by RTTOV
      profiles(j) % time = (/0,0,0/)      ! Not currently used by RTTOV
 
@@ -449,8 +453,8 @@ use rttov_options_default_mod
 
      profiles(j) % p(ilev_top:ilev_bot) = ppres(:,j)
      profiles(j) % t(ilev_top:ilev_bot) = pav(:,ipav%t,j)
-     profiles(j) % q(ilev_top:ilev_bot) = pav(:,ipav%q,j) * q_mixratio_to_ppmv
-     profiles(j) % o3(ilev_top:ilev_bot) = pav(:,ipav%o3,j) * o3_mixratio_to_ppmv
+     profiles(j) % q(ilev_top:ilev_bot) = pav(:,ipav%q,j) 
+     profiles(j) % o3(ilev_top:ilev_bot) = pav(:,ipav%o3,j) 
      Where(profiles(j) % o3(ilev_top:ilev_bot) < 2._JPRB*o3min) &
       &     profiles(j) % o3(ilev_top:ilev_bot) = 2._JPRB*o3min
 
@@ -507,25 +511,25 @@ use rttov_options_default_mod
      ! Other gases
 
      If(  opts % rt_ir % co2_data) Then
-       profiles(j) % co2(ilev_top:ilev_bot) = pav(:,ipav%co2,j) * co2_mixratio_to_ppmv
+       profiles(j) % co2(ilev_top:ilev_bot) = pav(:,ipav%co2,j) 
        Where( profiles(j) % co2(ilev_top:ilev_bot) < 2._JPRB*co2min) &
         &     profiles(j) % co2(ilev_top:ilev_bot) = 2._JPRB*co2min
      Endif
 
      If( opts % rt_ir % n2o_data) Then
-       profiles(j) % n2o(ilev_top:ilev_bot) = pav(:,ipav%n2o,j) * n2o_mixratio_to_ppmv
+       profiles(j) % n2o(ilev_top:ilev_bot) = pav(:,ipav%n2o,j) 
        Where( profiles(j) % n2o(ilev_top:ilev_bot) < 2._JPRB*n2omin) &
         &     profiles(j) % n2o(ilev_top:ilev_bot) = 2._JPRB*n2omin
      Endif
 
      If( opts % rt_ir % ch4_data) Then
-       profiles(j) % ch4(ilev_top:ilev_bot) = pav(:,ipav%ch4,j) * ch4_mixratio_to_ppmv
+       profiles(j) % ch4(ilev_top:ilev_bot) = pav(:,ipav%ch4,j)
        Where( profiles(j) % ch4(ilev_top:ilev_bot) < 2._JPRB*ch4min) &
         &     profiles(j) % ch4(ilev_top:ilev_bot) = 2._JPRB*ch4min
      Endif
 
      If( opts % rt_ir % co_data) Then
-       profiles(j) % co(ilev_top:ilev_bot) = pav(:,ipav%co,j) * co_mixratio_to_ppmv
+       profiles(j) % co(ilev_top:ilev_bot) = pav(:,ipav%co,j) 
        Where( profiles(j) % co(ilev_top:ilev_bot) < 2._JPRB*comin) &
         &     profiles(j) % co(ilev_top:ilev_bot) = 2._JPRB*comin
      Endif
@@ -533,11 +537,11 @@ use rttov_options_default_mod
      ! Fill surface data
 
      profiles(j) % s2m % t = pt2m(j)
-     profiles(j) % s2m % q = pq2m(j) * q_mixratio_to_ppmv
+     profiles(j) % s2m % q = pq2m(j) 
      profiles(j) % s2m % p = ppsurf(j)
      profiles(j) % s2m % u = pu10m(j)
      profiles(j) % s2m % v = pv10m(j)
-     profiles(j) % s2m % o = pav(nlevels,ipav%o3,j) * o3_mixratio_to_ppmv ! doesn't seem to be used 
+     profiles(j) % s2m % o = pav(nlevels,ipav%o3,j)  ! doesn't seem to be used 
      profiles(j) % s2m % wfetc = 100000.0_JPRB ! used for solar computations only
 
      profiles(j) % skin % t = ptskin(j)
@@ -563,8 +567,9 @@ use rttov_options_default_mod
      profiles(j) % latitude       = plat(j)
      profiles(j) % longitude      = plon(j)
      profiles(j) % elevation      = porog(j)/1000.0_JPRB   ! km
-     profiles(j) % snow_frac      = 0.0_JPRB          ! Not used
-     profiles(j) % soil_moisture  = RMDI              ! Not used
+     profiles(j) % skin % snow_fraction  = 0.0_JPRB          ! Not used
+     profiles(j) % skin % soil_moisture  = RMDI              ! Not used
+     profiles(j) % skin % foam_fraction  = 0.0_JPRB
 
      ! For Zeeman calculations only - needs to be done properly
      profiles(j) % be             = 0.5_JPRB   ! gauss
@@ -612,7 +617,8 @@ use rttov_options_default_mod
   ! AD...
 
   Do j = 1, nprofiles
-
+     profiles_ad(j)% gas_units = gas_unit_specconc
+     profiles_ad(j)% mmr_cldaer = .false.
      profiles_ad(j) % date = (/0,0,0/)      ! Not currently used by RTTOV
      profiles_ad(j) % time = (/0,0,0/)      ! Not currently used by RTTOV
 
@@ -680,8 +686,9 @@ use rttov_options_default_mod
      profiles_ad(j) % latitude       = 0.0_JPRB
      profiles_ad(j) % longitude      = 0.0_JPRB
      profiles_ad(j) % elevation      = 0.0_JPRB   ! km
-     profiles_ad(j) % snow_frac      = 0.0_JPRB               ! Not used
-     profiles_ad(j) % soil_moisture  = 0.0_JPRB               ! Not used
+     profiles_ad(j) % skin % snow_fraction  = 0.0_JPRB               ! Not used
+     profiles_ad(j) % skin % soil_moisture  = 0.0_JPRB               ! Not used
+     profiles_ad(j) % skin % foam_fraction  = 0.0_JPRB
 
      ! For Zeeman calculations only - needs to be done properly
      profiles_ad(j) % be             = 0.0_JPRB   ! gauss
@@ -694,31 +701,31 @@ use rttov_options_default_mod
   transmission_ad % tau_total    => t_ad__tau_total   
   transmission_ad % tau_levels   => t_ad__tau_levels  
 
-  radiancedata % clear       => r__clear
-  radiancedata % cloudy      => r__cloudy
-  radiancedata % total       => r__total
-  radiancedata % bt          => r__bt
-  radiancedata % bt_clear    => r__bt_clear
-  radiancedata2 % upclear    => r__upclear
-  radiancedata2 % dnclear    => r__dnclear
-  radiancedata2 % refldnclear    => r__refldnclear
-  radiancedata % refl_clear  => r__refl_clear
-  radiancedata % refl        => r__refl
-  radiancedata % overcast    => r__overcast
-  radiancedata2 % up          => r__up
-  radiancedata2 % down        => r__down
-  radiancedata2 % surf        => r__surf
-  radiancedata_ad % clear    => r_ad__clear
-  radiancedata_ad % cloudy   => r_ad__cloudy
-  radiancedata_ad % total    => r_ad__total
-  radiancedata_ad % bt       => r_ad__bt
-  radiancedata_ad % bt_clear => r_ad__bt_clear
-  radiancedata2_ad % upclear  => r_ad__upclear
-  radiancedata2_ad % dnclear  => r_ad__dnclear
-  radiancedata_ad % refl_clear=> r_ad__refl_clear
-  radiancedata_ad % overcast => r_ad__overcast
-  radiancedata_ad % refl     => r_ad__refl
-  radiancedata2_ad % refldnclear    => r_ad__refldnclear
+  radiance % clear       => r__clear
+  radiance % cloudy      => r__cloudy
+  radiance % total       => r__total
+  radiance % bt          => r__bt
+  radiance % bt_clear    => r__bt_clear
+  radiance2 % upclear    => r__upclear
+  radiance2 % dnclear    => r__dnclear
+  radiance2 % refldnclear    => r__refldnclear
+  radiance % refl_clear  => r__refl_clear
+  radiance % refl        => r__refl
+  radiance % overcast    => r__overcast
+  radiance2 % up          => r__up
+  radiance2 % down        => r__down
+  radiance2 % surf        => r__surf
+  radiance_ad % clear    => r_ad__clear
+  radiance_ad % cloudy   => r_ad__cloudy
+  radiance_ad % total    => r_ad__total
+  radiance_ad % bt       => r_ad__bt
+  radiance_ad % bt_clear => r_ad__bt_clear
+  radiance2_ad % upclear  => r_ad__upclear
+  radiance2_ad % dnclear  => r_ad__dnclear
+  radiance_ad % refl_clear=> r_ad__refl_clear
+  radiance_ad % overcast => r_ad__overcast
+  radiance_ad % refl     => r_ad__refl
+  radiance2_ad % refldnclear    => r_ad__refldnclear
   ! Further preparations
   !-----------------------------------------
   
@@ -735,7 +742,8 @@ use rttov_options_default_mod
                           & opts,                        & ! in
                           & chanprof,                    & ! in
                           & profiles,                    & ! in
-                          & coef_pt%coef,                & ! in
+                          & coef_pt,                     & ! in
+                          & atlas_ir,                       & ! in
                           & emissivity=emissivity_atlas)   ! out
       emissivity_in=emissivity_atlas
     endif
@@ -751,17 +759,17 @@ use rttov_options_default_mod
      emissivity(j) % emis_out = 0
   End Do
 
-  radiancedata_ad % clear    = 0.0_JPRB
-  radiancedata_ad % cloudy   = 0.0_JPRB
-  radiancedata_ad % total    = 0.0_JPRB
-  radiancedata_ad % bt       = ptb_ad     ! Others ignored 
-  radiancedata_ad % bt_clear = 0.0_JPRB   ! by RTTOV
-  radiancedata2_ad % upclear  = 0.0_JPRB
-  radiancedata2_ad % dnclear  = 0.0_JPRB
-  radiancedata_ad % refl_clear= 0.0_JPRB
-  radiancedata_ad % refl = 0.0_JPRB
-  radiancedata_ad % overcast = 0.0_JPRB
-  radiancedata2_ad % refldnclear= 0.0_JPRB
+  radiance_ad % clear    = 0.0_JPRB
+  radiance_ad % cloudy   = 0.0_JPRB
+  radiance_ad % total    = 0.0_JPRB
+  radiance_ad % bt       = ptb_ad     ! Others ignored 
+  radiance_ad % bt_clear = 0.0_JPRB   ! by RTTOV
+  radiance2_ad % upclear  = 0.0_JPRB
+  radiance2_ad % dnclear  = 0.0_JPRB
+  radiance_ad % refl_clear= 0.0_JPRB
+  radiance_ad % refl = 0.0_JPRB
+  radiance_ad % overcast = 0.0_JPRB
+  radiance2_ad % refldnclear= 0.0_JPRB
 
   transmission_ad % tau_total  = 0.0_JPRB
   transmission_ad % tau_levels = 0.0_JPRB
@@ -778,14 +786,14 @@ use rttov_options_default_mod
       & coef_pt,         &! in
       & transmission,    &! inout
       & transmission_ad, &! inout
-      & radiancedata,                 &! inout 
-      & radiancedata_ad,              &! inout 
+      & radiance,                 &! inout 
+      & radiance_ad,              &! inout 
       & calcemis = calcemis,          &! in
       & emissivity = emissivity,      &! inout 
       & emissivity_ad = emissivity_ad) ! inout
 
 
-  ptb = radiancedata % bt
+  ptb = radiance % bt
   emissivity_in_ad = emissivity_ad % emis_in
 
 
@@ -840,9 +848,9 @@ use rttov_options_default_mod
 
      ppres_ad(:,j) = ppres_ad(:,j) + profiles_ad(j) % p(ilev_top:ilev_bot)
      pav_ad(:,ipav%t,j) = pav_ad(:,ipav%t,j) + profiles_ad(j) % t(ilev_top:ilev_bot)
-     pav_ad(:,ipav%q,j) = pav_ad(:,ipav%q,j) + profiles_ad(j) % q(ilev_top:ilev_bot)  * q_mixratio_to_ppmv
-     Where( pav(:,ipav%o3,j) * o3_mixratio_to_ppmv >= 2._JPRB*o3min)
-       pav_ad(:,ipav%o3,j) = pav_ad(:,ipav%o3,j) + profiles_ad(j) % o3(ilev_top:ilev_bot) * o3_mixratio_to_ppmv
+     pav_ad(:,ipav%q,j) = pav_ad(:,ipav%q,j) + profiles_ad(j) % q(ilev_top:ilev_bot) 
+     Where( pav(:,ipav%o3,j) >= 2._JPRB*o3min)
+       pav_ad(:,ipav%o3,j) = pav_ad(:,ipav%o3,j) + profiles_ad(j) % o3(ilev_top:ilev_bot) 
      End Where
      Where( pav(:,ipav%l,j) > clwmin)
        pav_ad(:,ipav%l,j) = pav_ad(:,ipav%l,j) + profiles_ad(j) % clw(ilev_top:ilev_bot) 
@@ -851,30 +859,30 @@ use rttov_options_default_mod
      ! Other gases
 
      If( opts % rt_ir % co2_data) Then
-       Where( pav(:,ipav%co2,j) * co2_mixratio_to_ppmv > 2._JPRB*co2min )
+       Where( pav(:,ipav%co2,j)  > 2._JPRB*co2min )
          pav_ad(:,ipav%co2,j) = pav_ad(:,ipav%co2,j) &
-          &  + profiles_ad(j) % co2(ilev_top:ilev_bot) * co2_mixratio_to_ppmv
+          &  + profiles_ad(j) % co2(ilev_top:ilev_bot)  
        End Where
      Endif
 
      If( opts % rt_ir % n2o_data) Then
-       Where( pav(:,ipav%n2o,j) * n2o_mixratio_to_ppmv > 2._JPRB*n2omin )
+       Where( pav(:,ipav%n2o,j)  > 2._JPRB*n2omin )
          pav_ad(:,ipav%n2o,j) = pav_ad(:,ipav%n2o,j) &
-          &  + profiles_ad(j) % n2o(ilev_top:ilev_bot) * n2o_mixratio_to_ppmv
+          &  + profiles_ad(j) % n2o(ilev_top:ilev_bot)  
        End Where
      Endif
 
-     If( opts % rt_ir % ch4_data) Then
-       Where( pav(:,ipav%ch4,j) * ch4_mixratio_to_ppmv > 2._JPRB*ch4min )
+     If( opts % rt_ir % ch4_data) Then 
+       Where( pav(:,ipav%ch4,j)   > 2._JPRB*ch4min )
          pav_ad(:,ipav%ch4,j) = pav_ad(:,ipav%ch4,j) &
-          &  + profiles_ad(j) % ch4(ilev_top:ilev_bot) * ch4_mixratio_to_ppmv
+          &  + profiles_ad(j) % ch4(ilev_top:ilev_bot)
        End Where
      Endif
 
      If( opts % rt_ir % co_data) Then
-       Where( pav(:,ipav%co,j) * co_mixratio_to_ppmv > 2._JPRB*comin )
+       Where( pav(:,ipav%co,j)   > 2._JPRB*comin )
          pav_ad(:,ipav%co,j) = pav_ad(:,ipav%co,j) &
-          &  + profiles_ad(j) % co(ilev_top:ilev_bot) * co_mixratio_to_ppmv
+          &  + profiles_ad(j) % co(ilev_top:ilev_bot) 
        End Where
      Endif
 
@@ -882,12 +890,12 @@ use rttov_options_default_mod
 
      pt2m_ad(j) = pt2m_ad(j) + profiles_ad(j) % s2m % t  
      pq2m_ad(j) = pq2m_ad(j) &
-      &  + profiles_ad(j) % s2m % q * q_mixratio_to_ppmv
+      &  + profiles_ad(j) % s2m % q 
      ppsurf_ad(j) = ppsurf_ad(j) + profiles_ad(j) % s2m % p 
      pu10m_ad(j) = pu10m_ad(j) + profiles_ad(j) % s2m % u 
      pv10m_ad(j) = pv10m_ad(j) + profiles_ad(j) % s2m % v 
      pav_ad(nlevels,ipav%o3,j) = pav_ad(nlevels,ipav%o3,j) &
-      &  + profiles_ad(j) % s2m % o * o3_mixratio_to_ppmv 
+      &  + profiles_ad(j) % s2m % o 
 
      ptskin_ad(j) = ptskin_ad(j) + profiles_ad(j) % skin % t  
 

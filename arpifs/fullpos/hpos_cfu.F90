@@ -1,4 +1,4 @@
-SUBROUTINE HPOS_CFU(YDCFU,KPROMA,KFLEVG,KEND,KC,PCFU,PFPBUF1)
+SUBROUTINE HPOS_CFU(LDFPOSHOR,YDCFU,KPROMA,KFLEVG,KEND,KC,KFPCLI,PCFU,PFPBUF1)
 
 !**** *HPOS_CFU*  - HORIZONTAL POST-PROCESSING
 
@@ -14,10 +14,12 @@ SUBROUTINE HPOS_CFU(YDCFU,KPROMA,KFLEVG,KEND,KC,PCFU,PFPBUF1)
 !        EXPLICIT ARGUMENTS
 !        --------------------
 !         INPUT:
+!          LDFPOSHOR  : .true. if actual horizontal interpolations
 !          KPROMA     : horizontal dimension
 !          KFLEVG     : number of vertical levels
 !          KEND       : last  adress in post-processing buffers to read
 !          KC         : field code
+!          KFPCLI     : climatology usage
 !          PCFU       : cumulated fluxes
 
 !         INPUT/OUTPUT:
@@ -50,8 +52,6 @@ SUBROUTINE HPOS_CFU(YDCFU,KPROMA,KFLEVG,KEND,KC,PCFU,PFPBUF1)
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-USE YOMFPC   , ONLY : NFPCLI
-USE YOMFPG   , ONLY : LFPOSHOR
 USE YOMCFU   , ONLY : TCFU
 USE PTRGFU   , ONLY : MSTRDU   ,MSTRDV   ,MSTRCU   ,MSTRCV   ,&
  & MFDICQ   ,MFDICS   ,MSTRTU   ,MSTRTV   ,MFDITQ   ,MFDITS   ,MFPLCL   ,MFPLSL   ,&
@@ -76,11 +76,13 @@ USE YOMAFN   , ONLY : GFP_PHYDS ,&
 
 IMPLICIT NONE
 
-TYPE(TCFU)        ,INTENT(INOUT) :: YDCFU
+LOGICAL           ,INTENT(IN)    :: LDFPOSHOR
+TYPE(TCFU)        ,INTENT(IN)    :: YDCFU
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEVG
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KC
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFPCLI
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCFU(KPROMA,YDCFU%NFDCFU)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFPBUF1(KPROMA) 
 
@@ -104,7 +106,7 @@ IST=1
 
 !*       5.2 Fill buffer.
 
-IF (LFPOSHOR.OR.NFPCLI > 0) THEN
+IF (LDFPOSHOR.OR.KFPCLI > 0) THEN
   IANO=GFP_PHYDS(KC)%IANO
 ELSE
   ! No interpolation nor change of physiography <=> only buffers transfers

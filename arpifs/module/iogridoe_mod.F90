@@ -121,11 +121,9 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT3   , ONLY : NSTEP    !KPP
-USE YOMGRIB  , ONLY :&
+USE YOM_GRIB_CODES  , ONLY :&
  & NGRBOCLDP,NGRBOCLZ ,&!KPP
  & NGRBOCUC  ,NGRBOCVC
-USE YOMFPG   , ONLY : NFPRGPL 
-USE YOMFPSC2 , ONLY : NFPROMA
 
 IMPLICIT NONE
 
@@ -201,10 +199,6 @@ IF (LLCOPYF) THEN
 ENDIF
 
 IF( YSP_OMD%NUMFLDS > 0 ) THEN
-  IF (YDDIM%NPROMA /= NFPROMA .OR. YDGEM%NGPTOT /= NFPRGPL) THEN
-!   A mixture of model output and fullpos geometry change are incompatible with Fullpos-2
-    CALL ABOR1('I DON T KNOW HOW TO FIX THIS. REK')
-  ENDIF
   DO JF=1,YSP_OMD%NUMFLDS
     DO JLEV =1, YSP_OMD%NLEVS
       IGGMAX = IGGMAX+1
@@ -250,10 +244,6 @@ IF( NSTEP == 0 ) THEN
   ENDIF
 
   IF( YSD_V2D%NUMFLDS > 0 ) THEN
-    IF (YDDIM%NPROMA /= NFPROMA .OR. YDGEM%NGPTOT /= NFPRGPL) THEN
-!     A mixture of model output and fullpos geometry change are incompatible with Fullpos-2
-      CALL ABOR1('I DON T KNOW HOW TO FIX THIS. REK')
-    ENDIF
     DO JF=1,YSD_V2D%NUMFLDS
       IGGMAX = IGGMAX+1
 
@@ -290,10 +280,6 @@ IF( NSTEP == 0 ) THEN
   ENDIF
 
   IF( YSD_V3D%NUMFLDS > 0 ) THEN
-    IF (YDDIM%NPROMA /= NFPROMA .OR. YDGEM%NGPTOT /= NFPRGPL) THEN
-!     A mixture of model output and fullpos geometry change are incompatible with Fullpos-2
-      CALL ABOR1('I DON T KNOW HOW TO FIX THIS. REK')
-    ENDIF
     DO JF=1,YSD_V3D%NUMFLDS
       IF(YSD_V3%YV3(JF)%IGRBCODE(1) == NGRBOCLZ  .OR.&!layer depth       
        & YSD_V3%YV3(JF)%IGRBCODE(1) == NGRBOCLDP .OR.&!layer thickness

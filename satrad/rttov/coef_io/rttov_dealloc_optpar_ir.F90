@@ -1,10 +1,14 @@
-!
-SUBROUTINE rttov_dealloc_optpar_ir(ERR, optp)
 ! Description:
-! de-allocation of a coefficient structure
-! The allocation is done by the readcoef subroutine called by the user
-! this subroutine should be called once per coef structure when
-! all rttov calls are completed.
+!> @file
+!!   Deallocate a VIS/IR cloud/aerosol optical properties structure.
+!!   This should usually be called via rttov_dealloc_coefs.
+!
+!> @brief
+!!   Deallocate a VIS/IR cloud/aerosol optical properties structure.
+!!   This should usually be called via rttov_dealloc_coefs.
+!!
+!! @param[out]     err             status on exit
+!! @param[in,out]  optp            the cloud/aerosol optical properties structure to deallocate
 !
 ! Copyright:
 !    This software was developed within the context of
@@ -15,128 +19,82 @@ SUBROUTINE rttov_dealloc_optpar_ir(ERR, optp)
 !    within the NWP SAF. The partners in the NWP SAF are
 !    the Met Office, ECMWF, KNMI and MeteoFrance.
 !
-!    Copyright 2002, EUMETSAT, All Rights Reserved.
+!    Copyright 2015, EUMETSAT, All Rights Reserved.
 !
-! Method:
-!
-! Current Code Owner: SAF NWP
-!
-! History:
-! Version   Date     Comment
-! -------   ----     -------
-!  1.0       01/12/2002  New F90 code with structures (P Brunel A Smith)
-!  1.1       03/05/2004  Add specific RTTOV8 CO2 variable (P. Brunel)
-!  1.2       02/06/2004  Update for RTTOV8 coefS (P. Brunel)
-!  1.3       01/06/2005  Marco Matricardi (ECMWF):
-!               --       N2O,CO and CH4 variables added
-!  1.4       26/04/2007  Cloud/aerosol variables added (R Saunders)
-!  1.5       11/10/2007  Nullify unused coef pointers P.Marguinaud
-!  1.6       23/94/2008  Add some initialisation of scalars (P. Brunel)
-!  1.7       06/03/2009  Deafault now coef % IncTop = .true. (P.Rayer)
-!  1.8       02/12/2009  Add principal components (M. Matricardi, ECMWF)
-!
-! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
-!
-!
-! Code Description:
-!   Language:           Fortran 90.
-!   Software Standards: "European Standards for Writing and
-!     Documenting Exchangeable Fortran 90 Code".
-!
-! Declarations:
-! Modules used:
-! Imported Parameters:
-! Imported Type Definitions:
+SUBROUTINE rttov_dealloc_optpar_ir(err, optp)
+!INTF_OFF
 #include "throw.h"
-  USE rttov_types, ONLY :  &
-       & rttov_optpar_ir
+!INTF_ON
+  USE rttov_types, ONLY : rttov_optpar_ir
   USE parkind1, ONLY : jpim
+!INTF_OFF
+  USE rttov_const, ONLY : phangle_hires
+!INTF_ON
   IMPLICIT NONE
-! subroutine arguments
-! scalar arguments with intent(out):
-  INTEGER(KIND=jpim)       , INTENT(OUT)   :: ERR          ! return code
-  TYPE(rttov_optpar_ir    ), INTENT(INOUT) :: optp
+
+  INTEGER(KIND=jpim),    INTENT(OUT)   :: err
+  TYPE(rttov_optpar_ir), INTENT(INOUT) :: optp
 !INTF_END
 
 #include "rttov_errorreport.intfb.h"
 #include "rttov_dealloc_coef_scatt_ir.intfb.h"
 #include "rttov_nullify_optpar_ir.intfb.h"
+#include "rttov_alloc_phfn_int.intfb.h"
 
-! Local Arrays and Scalars:
   INTEGER(KIND=jpim) :: n
 !- End of header --------------------------------------------------------
   TRY
 
-    IF (Associated (optp%optpaer)) THEN
-
-      DO n = 1, size (optp%optpaer)
-
-        CALL rttov_dealloc_coef_scatt_ir (err, optp%optpaer(n))
-
-        THROW( ERR .NE. 0 )
-
+    IF (ASSOCIATED(optp%optpaer)) THEN
+      DO n = 1, SIZE(optp%optpaer)
+        CALL rttov_dealloc_coef_scatt_ir(err, optp%optpaer(n))
+        THROW(err.NE.0)
       ENDDO
 
-      DEALLOCATE (optp%optpaer, STAT = ERR)
-
-      THROW( ERR .NE. 0 )
-
+      DEALLOCATE (optp%optpaer, STAT=err)
+      THROW(err.NE.0)
     ENDIF
 
-
-    IF (Associated(optp%optpwcl)) THEN
-
-      DO n = 1, size(optp%optpwcl)
-
-        CALL rttov_dealloc_coef_scatt_ir (err, optp%optpwcl(n))
-
-        THROW( ERR .NE. 0 )
-
+    IF (ASSOCIATED(optp%optpwcl)) THEN
+      DO n = 1, SIZE(optp%optpwcl)
+        CALL rttov_dealloc_coef_scatt_ir(err, optp%optpwcl(n))
+        THROW(err.NE.0)
       ENDDO
 
-      DEALLOCATE (optp%optpwcl, STAT = ERR)
-
-      THROW( ERR .NE. 0 )
-
+      DEALLOCATE (optp%optpwcl, STAT=err)
+      THROW(err.NE.0)
     ENDIF
 
+    IF (ASSOCIATED(optp%optpicl)) THEN
+      CALL rttov_dealloc_coef_scatt_ir(err, optp%optpicl)
+      THROW(err.NE.0)
 
-    IF (Associated (optp%optpicl)) THEN
-
-      DO n = 1, size(optp%optpicl)
-
-        CALL rttov_dealloc_coef_scatt_ir (err, optp%optpicl(n))
-
-        THROW( ERR .NE. 0 )
-
-      ENDDO
-
-      DEALLOCATE (optp%optpicl, STAT = ERR)
-
-      THROW( ERR .NE. 0 )
-
+      DEALLOCATE (optp%optpicl, STAT=err)
+      THROW(err.NE.0)
     ENDIF
 
+    IF (ASSOCIATED(optp%optpiclb)) THEN
+      CALL rttov_alloc_phfn_int(err, phangle_hires, optp%optpiclb%baran_phfn_int, 0_jpim)
+      THROW(err.NE.0)
 
-    IF (Associated (optp%optpiclb)) THEN
+      DEALLOCATE(optp%optpiclb%q, optp%optpiclb%w, STAT=err)
+      THROW(err.NE.0)
 
-      DEALLOCATE (optp%optpiclb%iwn, STAT = ERR)
-      THROW( ERR .NE. 0 )
-      DEALLOCATE (optp%optpiclb%jwn, STAT = ERR)
-      THROW( ERR .NE. 0 )
-      DEALLOCATE (optp%optpiclb%dx_dwn, STAT = ERR)
-      THROW( ERR .NE. 0 )
-      NULLIFY (optp%optpiclb%iwn)
-      NULLIFY (optp%optpiclb%jwn)
-      NULLIFY (optp%optpiclb%dx_dwn)
-      DEALLOCATE (optp%optpiclb, STAT = ERR)
-      THROW( ERR .NE. 0 )
-      NULLIFY (optp%optpiclb)
+      DEALLOCATE (optp%optpiclb%iwn2014, STAT=err)
+      THROW(err.NE.0)
+      DEALLOCATE (optp%optpiclb%jwn2014, STAT=err)
+      THROW(err.NE.0)
+      DEALLOCATE (optp%optpiclb%dx_dwn2014, STAT=err)
+      THROW(err.NE.0)
+      NULLIFY (optp%optpiclb%iwn2014)
+      NULLIFY (optp%optpiclb%jwn2014)
+      NULLIFY (optp%optpiclb%dx_dwn2014)
+
+      DEALLOCATE (optp%optpiclb, STAT=err)
+      THROW(err.NE.0)
     ENDIF
 
-
-    CALL rttov_nullify_optpar_ir (optp)
-
+    CALL rttov_nullify_optpar_ir(optp)
 
   CATCH
 END SUBROUTINE 

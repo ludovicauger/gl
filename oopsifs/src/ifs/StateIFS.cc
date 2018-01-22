@@ -24,32 +24,15 @@ namespace ifs {
 /// Constructor, destructor
 // -----------------------------------------------------------------------------
 StateIFS::StateIFS(const GeometryIFS & resol, const VariablesIFS & vars,
-                   const util::DateTime & vt, ModelIFS & model)
+                   ModelIFS & model, const util::DateTime & vt)
   : fields_(new FieldsIFS(resol, vars, model)),
     vars_(new VariablesIFS(vars)),
     reftime_(vt), time_(vt)
 {
   Log::trace() << "StateIFS::StateIFS created." << std::endl;
 }
-  /*
 // -----------------------------------------------------------------------------
-StateIFS::StateIFS(const GeometryIFS & resol, const eckit::Configuration & file)  // the original version
-  : fields_(), vars_(), reftime_(), time_()
-{
-// Should get variables from file. YT
-  vars_.reset(new VariablesIFS(file));
-// Should get variables from file. YT
-
-  fields_.reset(new FieldsIFS(resol, *vars_));
-  util::Duration step(0);
-  fields_->read(file, reftime_, step);
-  time_ = reftime_ + step;
-
-  Log::trace() << "StateIFS::StateIFS created and read in." << std::endl;
-}
-  */
-// -----------------------------------------------------------------------------
-  StateIFS::StateIFS(const GeometryIFS & resol, const eckit::Configuration & file, const ModelIFS & model)
+  StateIFS::StateIFS(const GeometryIFS & resol, const ModelIFS & model, const eckit::Configuration & file)
   : fields_(), vars_(), reftime_(), time_()
 {
 // Should get variables from file. YT
@@ -64,7 +47,7 @@ StateIFS::StateIFS(const GeometryIFS & resol, const eckit::Configuration & file)
   Log::trace() << "StateIFS::StateIFS created and read in." << std::endl;
 }
 // -----------------------------------------------------------------------------
-StateIFS::StateIFS(const GeometryIFS & resol, StateIFS & other)
+StateIFS::StateIFS(const GeometryIFS & resol, const StateIFS & other)
 //  : fields_(new FieldsIFS(resol, *other.vars_, *other.model())),
   : fields_(new FieldsIFS(resol, *other.vars_, other.model())),
     vars_(new VariablesIFS(*other.vars_)),
@@ -126,7 +109,13 @@ void StateIFS::read(const eckit::Configuration & files) {
 // -----------------------------------------------------------------------------
 void StateIFS::write(const eckit::Configuration & files) const {
   util::Duration step(time_ - reftime_);
-  fields_->write(files, reftime_, step);
+  util::Duration step0(0);
+  util::Duration windowLength = util::Duration(files.getString("window_length"));
+  util::Duration anoffset(windowLength - step);
+  Log::info() << "StateIFS write: " << reftime_ << time_ << step << anoffset << std::endl ;
+  // Temporary hack /MH
+  // fields_->write(files, reftime_, step);
+  fields_->write(files, time_, step0, anoffset);
 }
 // -----------------------------------------------------------------------------
 void StateIFS::print(std::ostream & os) const {

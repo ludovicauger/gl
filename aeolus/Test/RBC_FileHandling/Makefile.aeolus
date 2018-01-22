@@ -4,7 +4,7 @@
 #                                                       #
 #    Written by:  Jos de Kloe/David Tan                 #
 #    created:     22-Feb-2006                           #
-#    last change: 18-Jan-2016                           #
+#    last change: 09-Dec-2016                           #
 #-------------------------------------------------------#
 
 # implemented tests:
@@ -317,5 +317,5 @@ clean:
 # symlinks we clean them anyway, to test regeneration of the symlinks
 	@$(RM) $(RMFLAGS) $(EXPECTEDOUTPUTFILE5HDR) $(EXPECTEDOUTPUTFILE5DBL)
 	@$(RM) $(RMFLAGS) $(EXPECTEDOUTPUTFILE8HDR) $(EXPECTEDOUTPUTFILE8DBL)
-	@$(RM) $(RMFLAGS) *.tmp *.hexdump
+	@$(RM) $(RMFLAGS) *.tmp *.hexdump tmp_od_output*
 #--------------------------------------------------------------------

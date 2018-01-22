@@ -15,25 +15,23 @@ real(kind=b2o_double), pointer :: resat(:,:)
 real(kind=b2o_double), pointer :: resat_ak(:,:)
 real(kind=b2o_double), pointer :: errstat(:,:)
 
-real(kind=b2o_double) :: lat, lon
 real(kind=b2o_double) :: ap_ak_value
 real(kind=b2o_double) :: ak_value, ak_pressure
+real(kind=b2o_double) :: value, scale
 
-integer(kind=b2o_int) :: k
-integer(kind=b2o_int) :: date, time
-integer(kind=b2o_int) :: satid
+integer(kind=b2o_int) :: k, n
 integer(kind=b2o_int) :: ap_ak_scale
 
-integer(kind=b2o_int), parameter :: MAX_AK_LEVELS = 50  ! This should be consistent with
-                                                      ! mx_ak in odb/ddl/cma.status and
-                                                      ! mx_ak in odb/ddl/cma.status and
+! This should be consistent with mx_ak in odb/ddl/cma.status
+integer(kind=b2o_int), parameter :: MAX_AK_LEVELS = 50
 
 integer(kind=b2o_int) :: varno
 integer(kind=b2o_int) :: iobs, jobs
-integer(kind=b2o_int) :: n_levels
+integer(kind=b2o_int) :: n_layers
 integer(kind=b2o_int) :: n_ak_levels
+integer(kind=b2o_int) :: n_ap_ak_levels
 integer(kind=b2o_int) :: n_fixed_ak_levels
-integer(kind=b2o_int) :: iak, irank_ak
+integer(kind=b2o_int) :: ak, ak_rank
 integer(kind=b2o_int) :: species
 
 character(len=8) :: s_ak_levels
@@ -41,15 +39,15 @@ character(len=8) :: s_max_ak_levels
 character(len=8) :: s_species
 character(len=16) :: statid
 
-real(kind=b2o_double) :: ZHOOK_HANDLE
+real(kind=b2o_double) :: zhook_handle
 
 !--------------------------------------------------------------------------------------
 
 if (lhook) call dr_hook('b2o_convert_gch5',0,zhook_handle)
 
-n_levels = b2o_get_int(handle, 010040)
+n_layers = b2o_get_int(handle, "numberOfRetrievedLayers")
 
-call b2o_reserve(handle, n_levels)
+call b2o_reserve(handle, n_layers)
 
 hdr => b2o_use_table(handle, "hdr")
 sat => b2o_use_table(handle, "sat")
@@ -66,32 +64,24 @@ subset_loop: do while (b2o_next_subset(handle))
   iobs = iobs + 1
 
   statid = ' '
-  if (b2o_is_present(handle, 001007)) then
-    satid = b2o_get_int(handle, 001007)
-    write(statid,'(i8)') satid
-  end if
+  write (statid,'(i8)') b2o_get_int(handle, "satelliteIdentifier")
 
-  if (.not.b2o_get_datetime(handle, date, time) .or. &
-    & .not.b2o_get_location(handle, lat, lon)) then
-    status = B2O_SKIP_MESSAGE
-    exit subset_loop
-  end if
+  hdr(iobs,hdr_retrtype) = 1 ! averaging kernels
+  hdr(iobs,hdr_date) = b2o_get_date(handle)
+  hdr(iobs,hdr_time) = b2o_get_time(handle)
+  hdr(iobs,hdr_lat) = b2o_get_lat(handle)
+  hdr(iobs,hdr_lon) = b2o_get_lon(handle)
+  hdr(iobs,hdr_statid) = transfer(statid,to_double)
+  hdr(iobs,hdr_numlev) = n_layers
+  hdr(iobs,hdr_sensor) = b2o_get_int(handle, "satelliteInstruments")
 
-  hdr(iobs,i_retrtype) = 1             ! averaging kernels
-  hdr(iobs,i_date) = date
-  hdr(iobs,i_time) = time
-  hdr(iobs,i_statid) = transfer(statid,to_double)
-  hdr(iobs,i_lat) = lat
-  hdr(iobs,i_lon) = lon
-  hdr(iobs,i_numlev) = n_levels
-  hdr(iobs,i_sensor) = b2o_get_real(handle, 002019)
-
-  n_ak_levels = b2o_get_int(handle, 015043)
-  n_fixed_ak_levels = b2o_get_int(handle, 015043, offset=1) ! Delayed replication factor for AKs
+  n_ap_ak_levels = b2o_get_int(handle, "delayedDescriptorReplicationFactor", rank=1)
+  n_ak_levels = b2o_get_int(handle, "numberOfAveragingKernelLayers")
+  n_fixed_ak_levels = b2o_get_int(handle, "delayedDescriptorReplicationFactor", rank=3)
 
   if (n_ak_levels .gt. MAX_AK_LEVELS) then
-     write(s_ak_levels, "(i2.2)") n_ak_levels
-     write(s_max_ak_levels, "(i2.2)") MAX_AK_LEVELS
+     write (s_ak_levels, "(i2.2)") n_ak_levels
+     write (s_max_ak_levels, "(i2.2)") MAX_AK_LEVELS
      call b2o_log(handle, B2O_ERROR, &
          & "Number of averaging kernel levels (" // trim(s_ak_levels) // &
          & ") is greater than allowed maximum of " // trim(s_max_ak_levels))
@@ -100,7 +90,7 @@ subset_loop: do while (b2o_next_subset(handle))
   end if
 
   ! Set varno depending on chemical species
-  species = b2o_get_int(handle, 008043)
+  species = b2o_get_int(handle, "atmosphericChemical")
   select case (species)
   case(5) ; varno = g_chem1 ! Nitrogen dioxide
   case(8) ; varno = g_chem2 ! Sulphur dioxide
@@ -108,83 +98,78 @@ subset_loop: do while (b2o_next_subset(handle))
   case(7) ; varno = g_chem4 ! Formaldehyde
   case(0) ; varno = g_chem5 ! Ozone
   case default
-     write(s_species, "(i4.4)") species
+     write (s_species, "(i4.4)") species
      call b2o_log(handle, B2O_ERROR, "Unknown chemical species: " // s_species)
      status = B2O_SKIP_MESSAGE
   end select
  
-  level_loop: do k=1,n_levels
+  layer_loop: do k = 1, n_layers
 
-!      Scaled integrated mass density
-!      ------------------------------
+    ! Scaled integrated mass density
 
     jobs = jobs + 1
 
-    body(jobs,j_varno) = varno
-    body(jobs,j_vertco_type) = g_pressure
-    body(jobs,j_press) = b2o_get_real(handle, 007004, rank=2*(k-1)+1)
-    body(jobs,j_press_rl) = b2o_get_real(handle, 007004, rank=2*(k-1)+2)
-    body(jobs,j_obsvalue) = b2o_get_real(handle, 015021, rank=k) &
-          & * (10.0_JPRD ** b2o_get_real(handle, 015021, rank=k, offset=-1))
-    body(jobs,j_nlayer) = k
+    n = 2 * n_ap_ak_levels + 2 * (k - 1) + 1
 
-    errstat(jobs, m_obs_error) = b2o_get_real(handle, 015021, rank=k, group=2) &
-      & * (10.0_JPRD**b2o_get_real(handle, 015021, offset=-1, rank=k, group=2))
-    errstat(jobs, m_obs_ak_error) = b2o_get_real(handle, 015021, rank=k, group=3) &
-      & * (10.0_JPRD**b2o_get_real(handle, 015021, offset=-1, rank=k, group=3))
+    body(jobs,body_nlayer) = k
+    body(jobs,body_varno) = varno
+    body(jobs,body_vertco_type) = g_pressure
+    body(jobs,body_vertco_reference_1) = b2o_get_real(handle, "pressure", rank=2*(k-1)+1)
+    body(jobs,body_vertco_reference_2) = b2o_get_real(handle, "pressure", rank=2*(k-1)+2)
+    body(jobs,body_obsvalue) = b2o_get_real(handle, "integratedMassDensity", rank=k) &
+          & * (10.0_B2O_DOUBLE ** b2o_get_real(handle, "decimalScaleOfFollowingSignificands", rank=n))
 
-    if (n_ak_levels /= b2o_get_int(handle, 015043)) then
+    scale = b2o_get_real(handle, "decimalScaleOfFollowingSignificands->firstOrderStatisticalValue", rank=n)
+    value  = b2o_get_real(handle, "integratedMassDensity->firstOrderStatisticalValue", rank=k)
+    errstat(jobs, errstat_obs_error) = value * (10_B2O_DOUBLE ** scale)
+
+    scale = b2o_get_real(handle, "decimalScaleOfFollowingSignificands->firstOrderStatisticalValue", rank=n, nesting=1)
+    value  = b2o_get_real(handle, "integratedMassDensity->firstOrderStatisticalValue", rank=k, nesting=1)
+    errstat(jobs, errstat_obs_ak_error) = value * (10_B2O_DOUBLE ** scale)
+
+    if (n_ak_levels /= b2o_get_int(handle, "numberOfAveragingKernelLayers")) then
        call b2o_log(handle, B2O_WARNING, &
            & "Number of averaging kernel levels differs between atmospheric layers")
        status = B2O_SKIP_MESSAGE
     end if
 
-    resat_ak(jobs,idx_resat_ak%m_nak) = n_ak_levels
+    resat_ak(jobs,resat_averaging_kernel_nak) = n_ak_levels
 
     ! Loop over averaging kernel levels
-    do iak = 1, n_ak_levels
-      irank_ak = ((k-1) * n_fixed_ak_levels) + iak
-      ak_value = b2o_get_real(handle, 015044, rank=irank_ak)
-      ak_pressure = b2o_get_real(handle, 015044, rank=irank_ak, offset=-1)
+    do ak = 1, n_ak_levels
+      ak_rank = ((k-1) * n_fixed_ak_levels) + ak
+      ak_value = b2o_get_real(handle, "averagingKernelValue", rank=ak_rank)
+      ak_pressure = b2o_get_real(handle, "nonCoordinatePressure", rank=n_ap_ak_levels+ak_rank)
 
-      if (iak == 1) then
-        ! NOTE: rank=1 values cannot be retrieved normaly (bug in buubox?)
-        ap_ak_value = b2o_get_real(handle, 015008, rank=iak+1, offset=-4)
-        ap_ak_scale = b2o_get_int(handle, 015008, rank=iak+1, offset=-1-4)
-      else
-        ap_ak_value = b2o_get_real(handle, 015008, rank=iak)
-        ap_ak_scale = b2o_get_int(handle, 015008, rank=iak, offset=-1)
-      endif
+      ap_ak_value = b2o_get_real(handle, "significandOfVolumetricMixingRatio", rank=ak)
+      ap_ak_scale = b2o_get_int(handle, "decimalScaleOfFollowingSignificands", rank=2*(ak-1)+1)
 
-      resat_ak(jobs,idx_resat_ak%m_pak(iak)) = ak_pressure
-      resat_ak(jobs,idx_resat_ak%m_wak(iak)) = ak_value
-      resat_ak(jobs,idx_resat_ak%m_apak(iak)) = ap_ak_value * (10.0_JPRD ** ap_ak_scale)
+      resat_ak(jobs,resat_averaging_kernelm_pak(ak)) = ak_pressure
+      resat_ak(jobs,resat_averaging_kernel_wak(ak)) = ak_value
+      resat_ak(jobs,resat_averaging_kernelm_apak(ak)) = ap_ak_value * (10.0_B2O_DOUBLE ** ap_ak_scale)
     end do
 
-  end do level_loop
+  end do layer_loop
 
-  resat(iobs,idx_resat%l_retrsource) = b2o_get_int(handle, 001211)
-  resat(iobs,idx_resat%l_instrument_type) = b2o_get_int(handle, 002019)
-  resat(iobs,idx_resat%l_product_type) = b2o_get_int(handle, 002172)
-  resat(iobs,idx_resat%l_lat_fovcorner_1) = b2o_get_real(handle, 027001, rank=1)
-  resat(iobs,idx_resat%l_lat_fovcorner_2) = b2o_get_real(handle, 027001, rank=2)
-  resat(iobs,idx_resat%l_lat_fovcorner_3) = b2o_get_real(handle, 027001, rank=3)
-  resat(iobs,idx_resat%l_lat_fovcorner_4) = b2o_get_real(handle, 027001, rank=4)
-  resat(iobs,idx_resat%l_lon_fovcorner_1) = b2o_get_real(handle, 028001, rank=1)
-  resat(iobs,idx_resat%l_lon_fovcorner_2) = b2o_get_real(handle, 028001, rank=2)
-  resat(iobs,idx_resat%l_lon_fovcorner_3) = b2o_get_real(handle, 028001, rank=3)
-  resat(iobs,idx_resat%l_lon_fovcorner_4) = b2o_get_real(handle, 028001, rank=4)
-  resat(iobs,idx_resat%l_solar_elevation) = b2o_get_real(handle, 007022)
-  resat(iobs,idx_resat%l_fov) = b2o_get_real(handle, 005043)
-  resat(iobs,idx_resat%l_cloud_cover) = b2o_get_real(handle, 020010)
-  resat(iobs,idx_resat%l_cloud_top_press) = b2o_get_real(handle, 020016)
-  resat(iobs,idx_resat%l_quality_retrieval) = b2o_get_int(handle, 033054)
-  resat(iobs,idx_resat%l_number_layers) = b2o_get_int(handle, 010040)
-  resat(iobs,idx_resat%l_surface_type_indicator) = b2o_get_int(handle, 013040)
-  resat(iobs,idx_resat%l_surface_height) = b2o_get_real(handle, 010001)
+  resat(iobs,resat_retrsource) = b2o_get_int(handle, "originatorOfRetrievedAtmosphericConstituent")
+  resat(iobs,resat_instrument_type) = b2o_get_int(handle, "satelliteInstruments")
+  resat(iobs,resat_product_type) = b2o_get_int(handle, "productTypeForRetrievedAtmosphericGases")
+  resat(iobs,resat_solar_elevation) = b2o_get_real(handle, "solarElevation")
+  resat(iobs,resat_scanpos) = b2o_get_real(handle, "fieldOfViewNumber")
+  resat(iobs,resat_cloud_cover) = b2o_get_real(handle, "cloudCoverTotal")
+  resat(iobs,resat_cloud_top_press) = b2o_get_real(handle, "pressureAtTopOfCloud")
+  resat(iobs,resat_quality_retrieval) = b2o_get_int(handle, "overallQualityOfRetrievedAtmosphericProfile")
+  resat(iobs,resat_number_layers) = b2o_get_int(handle, "numberOfRetrievedLayers")
+  resat(iobs,resat_surface_type_indicator) = b2o_get_int(handle, "surfaceFlag")
+  resat(iobs,resat_surface_height) = b2o_get_real(handle, "heightOfLandSurface")
 
-  sat(iobs,k_satid) = satid
-  sat(iobs,k_satinst) = b2o_get_real(handle, 002019)
+  do k = 1, 4
+    resat(iobs,resat_lat_fovcorner(k)) = b2o_get_real(handle, "nonCoordinateLatitude", rank=k)
+    resat(iobs,resat_lon_fovcorner(k)) = b2o_get_real(handle, "nonCoordinateLongitude", rank=k)
+  end do
+
+  sat(iobs,sat_satellite_identifier) = b2o_get_int(handle, "satelliteIdentifier")
+  sat(iobs,sat_satellite_instrument) = b2o_get_real(handle, "satelliteInstruments")
 
 end do subset_loop
 

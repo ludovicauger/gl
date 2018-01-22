@@ -1,6 +1,10 @@
-module rttov_hdf_emissivity_io
-! Description
-! Modules for the HDF5 handling
+! Description:
+!> @file
+!!   Subroutines for HDF5 I/O of emissivity structure
+!
+!> @brief
+!!   Subroutines for HDF5 I/O of emissivity structure
+!!
 !
 ! Copyright:
 !    This software was developed within the context of
@@ -11,10 +15,9 @@ module rttov_hdf_emissivity_io
 !    within the NWP SAF. The partners in the NWP SAF are
 !    the Met Office, ECMWF, KNMI and MeteoFrance.
 !
-!    Copyright 2012, EUMETSAT, All Rights Reserved.
+!    Copyright 2016, EUMETSAT, All Rights Reserved.
 !
-! Current Code Owner: SAF NWP
-!
+module rttov_hdf_emissivity_io
 #include "throw.h"
 use parkind1
 !use rttov_print_mod

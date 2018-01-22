@@ -74,18 +74,19 @@ USE GEOMETRY_MOD       , ONLY : GEOMETRY
 USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1           , ONLY : JPRB
 USE YOMHOOK            , ONLY : LHOOK, DR_HOOK
-USE YOMLUN             , ONLY : NULOUT, NULERR, NULNAM
+USE YOMLUN             , ONLY : NULOUT, NULNAM
 USE YOMRIP0            , ONLY : NINDAT, NSSSSS
 USE YOMCT0             , ONLY : LMINIM, LELAM, LOBS, LR2D
 USE ENKF_MIX           , ONLY : SETUP_ENKF
-USE YOMMP0             , ONLY : NPRINTLEV
+USE YOMMP0             , ONLY : NPRINTLEV, MYPROC, LOUTPUT
 USE SATS_MIX           , ONLY : SUSATS
 USE YOMCLMICST         , ONLY : SETUP_CLMICST
 USE MPL_MODULE         , ONLY : MPL_COMM
 USE ELBC0A_MOD         , ONLY : SUELBC0A
 USE INTDYN_MOD         , ONLY : SUINTDYN
+USE FCKIT_MODULE       , ONLY : FCKIT_LOG
 #ifdef WITH_ATLAS
-USE ATLAS_MODULE       , ONLY : ATLAS_INIT, ATLAS_INFO
+USE ATLAS_MODULE       , ONLY : ATLAS_LIBRARY
 #endif
 
 !     ------------------------------------------------------------------
@@ -103,6 +104,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "su0phy.intfb.h"
 #include "suallo.intfb.h"
 #include "suarg.intfb.h"
+#include "suarg_datestuff.intfb.h"
 #include "suchet.intfb.h"
 #include "sucst.intfb.h"
 #include "suct0.intfb.h"
@@ -155,22 +157,24 @@ CLINE='----------------------------------'
 !*    Determine if message passing or shared memory version is used
 CALL SUMPINI
 
-!*    Initialize YOMLUN
+!*    Initialize YOMLUN and FCKIT_LOG
 CALL SULUN
+IF(LOUTPUT) THEN
+  CALL FCKIT_LOG%SET_FORTRAN_UNIT(UNIT=NULOUT,STYLE=FCKIT_LOG%PREFIX)
+  IF(MYPROC == 1) CALL FCKIT_LOG%ADD_STDOUT(STYLE=FCKIT_LOG%PREFIX)
+ELSE
+  CALL FCKIT_LOG%RESET()
+ENDIF
+CALL FCKIT_LOG%INFO("fcKit logging setup",FLUSH=.TRUE.)
 WRITE(NULOUT,*) '--- End of logical units setup ------',CLINE
 
 !*    Initialize computer time
 WRITE(NULOUT,*) '------ Set up computer time ---------',CLINE
 CALL SUTIM(NULOUT)
 
-#ifdef WITH_ATLAS
-
-WRITE(NULOUT,*) ! blank line
-
 !*     Initialize Atlas
-CALL ATLAS_INIT( COMM=MPL_COMM, OUTPUT_UNIT=NULOUT )
-CALL ATLAS_INFO()
-
+#ifdef WITH_ATLAS
+CALL ATLAS_LIBRARY%INITIALISE( COMM=MPL_COMM )
 #endif
 
 !*    Prints quantities computed in SUMPINI (printings must be done after calling SULUN).
@@ -288,6 +292,10 @@ CALL SUDIM_TRAJ(YDGEOMETRY%YRDIM)
 WRITE(NULOUT,*) '------ Set up YOMRIP variables ',CLINE
 CALL SURIP(YDGEOMETRY%YRDIM,YDMODEL%YRML_GCONF%YRRIP)
 
+!* TEMPORARY HACK OLIVIER
+!*    Initialize remainder of suarg 
+!!call suarg_datestuff(ydmodel%yrml_gconf%yrrip)
+
 !*    Initialize file handling
 WRITE(NULOUT,*) '---- Set up files handling, FA --',CLINE
 CALL SUOPH(YDGEOMETRY)
@@ -298,7 +306,7 @@ CALL SUFA
 
 !*    Initialize full post processing (scientif. and techn. options)
 WRITE(NULOUT,*) '------ Set up F-post processing options ',CLINE
-CALL SUFPC(YDGEOMETRY,YDMODEL%YRML_GCONF%YRRIP,YDMODEL%YRML_PHY_MF%YRPHY)
+CALL SUFPC(YDGEOMETRY)
 
 !*    Initialize number of fields dimensions (part 1)
 WRITE(NULOUT,*) '------ Set up number of fields dimensions, part 1  ------',CLINE
@@ -306,7 +314,7 @@ CALL SUDIMF1(YDMODEL)
 
 !*    Initialize pointers to save ECMWF physical tendencies
 WRITE(NULOUT,*) '------ Set up pointers to save ECMWF physical tendencies ------',CLINE
-CALL SUSAVTEND(YDMODEL%YRML_PHY_G%YRSLPHY)
+CALL SUSAVTEND(YDMODEL%YRML_PHY_EC%YREPHY%LSLPHY,YDMODEL%YRML_PHY_G%YRSLPHY)
 
 !*    Set up unified_treatment grid-point fields
 WRITE(NULOUT,*) '---- Set up unified_treatment grid-point fields -',CLINE

@@ -1,13 +1,16 @@
 SUBROUTINE rttov_intavg_prof_k( &
-            & opts,      &
-            & chanprof,  &
-            & kni,       &
-            & kno,       &
-            & ProfIn,    &
-            & ProfIn_k,  &
-            & ProfOut,   &
-            & ProfOut_k, &
-            & coef)
+            & opts,        &
+            & chanprof,    &
+            & kni,         &
+            & kno,         &
+            & ProfIn,      &
+            & ProfIn_k,    &
+            & ProfGasIn,   &
+            & ProfGasIn_k, &
+            & ProfOut,     &
+            & ProfOut_k,   &
+            & coef,        &
+            & coef_pccomp)
 ! Copyright:
 !    This software was developed within the context of
 !    the EUMETSAT Satellite Application Facility on
@@ -66,7 +69,7 @@ SUBROUTINE rttov_intavg_prof_k( &
 ! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
 !
 !--------------------------------------------------------------------
-  USE rttov_types, ONLY : rttov_options, rttov_coef, rttov_chanprof, profile_type
+  USE rttov_types, ONLY : rttov_options, rttov_coef, rttov_coef_pccomp, rttov_chanprof, rttov_profile
   USE parkind1, ONLY : jpim
 !INTF_OFF
   USE yomhook, ONLY : LHOOK, DR_HOOK
@@ -79,43 +82,47 @@ SUBROUTINE rttov_intavg_prof_k( &
     gas_id_co2,           &
     gas_id_n2o,           &
     gas_id_co,            &
-    gas_id_ch4
+    gas_id_ch4,           &
+    gas_id_so2
 !INTF_ON
   IMPLICIT NONE
 ! --- Subroutine arguments
-  TYPE(rttov_options ), INTENT(IN)    :: opts
-  TYPE(rttov_chanprof), INTENT(IN)    :: chanprof(:)
-  INTEGER(KIND=jpim)  , INTENT(IN)    :: kni, kno                 ! number of levels
-  TYPE(profile_type)  , INTENT(IN)    :: ProfIn   (:)             ! atmospheric profiles
-  TYPE(profile_type)  , INTENT(INOUT) :: ProfIn_k (size(chanprof))
-  TYPE(profile_type)  , INTENT(INOUT) :: ProfOut  (size(ProfIn)  )! atmospheric profiles
-  TYPE(profile_type)  , INTENT(INOUT) :: ProfOut_k(size(chanprof))
-  TYPE(rttov_coef)    , INTENT(IN), OPTIONAL    :: coef
+  TYPE(rttov_options),     INTENT(IN)    :: opts
+  TYPE(rttov_chanprof),    INTENT(IN)    :: chanprof(:)
+  INTEGER(KIND=jpim),      INTENT(IN)    :: kni, kno                    ! number of levels
+  TYPE(rttov_profile),     INTENT(IN)    :: ProfIn(:)                   ! atmospheric profiles
+  TYPE(rttov_profile),     INTENT(INOUT) :: ProfIn_k(SIZE(chanprof))
+  TYPE(rttov_profile),     INTENT(IN)    :: ProfGasIn(SIZE(ProfIn))     ! atmospheric gas profiles (ppmv dry)
+  TYPE(rttov_profile),     INTENT(INOUT) :: ProfGasIn_k(SIZE(chanprof))
+  TYPE(rttov_profile),     INTENT(IN)    :: ProfOut(SIZE(ProfIn))       ! atmospheric profiles
+  TYPE(rttov_profile),     INTENT(INOUT) :: ProfOut_k(SIZE(chanprof))
+  TYPE(rttov_coef),        INTENT(IN)    :: coef
+  TYPE(rttov_coef_pccomp), INTENT(IN)    :: coef_pccomp
 !INTF_END
 #include "rttov_layeravg.intfb.h"
 #include "rttov_layeravg_k.intfb.h"
 ! --- local scalars and arrays
 !
-  INTEGER(KIND=jpim) :: jo, jotop, kn, istart(kno, size(ProfIn)), iend(kno, size(ProfIn))
+  INTEGER(KIND=jpim) :: jo, jotop, kn, istart(kno, SIZE(ProfIn)), iend(kno, SIZE(ProfIn))
   INTEGER(KIND=jpim) :: prof, ig
   LOGICAL(KIND=jplm) :: llevels_different
   INTEGER(KIND=jpim) :: nprofiles
   INTEGER(KIND=jpim) :: nchannels
-  REAL   (KIND=jprb) :: pvlev(kni, size(ProfIn))
+  REAL   (KIND=jprb) :: pvlev(kni, SIZE(ProfIn))
   REAL   (KIND=jprb) :: pvlev_k(kni)
-  REAL   (KIND=jprb) :: ppo(kno, size(ProfIn))
-  REAL   (KIND=jprb) :: zlnpi(kni, size(ProfIn)), zlnpi_k(kni), zpz(kni, kno, size(ProfIn)), zpz_k(kni, kno)
-  REAL   (KIND=jprb) :: zlnpo(kno, size(ProfIn)), zlnpo_k(kno)
+  REAL   (KIND=jprb) :: ppo(kno, SIZE(ProfIn))
+  REAL   (KIND=jprb) :: zlnpi(kni, SIZE(ProfIn)), zlnpi_k(kni), zpz(kni, kno, SIZE(ProfIn)), zpz_k(kni, kno)
+  REAL   (KIND=jprb) :: zlnpo(kno, SIZE(ProfIn)), zlnpo_k(kno)
   INTEGER(KIND=jpim) :: interp_mode
-  REAL   (KIND=JPRB) :: ZHOOK_HANDLE
+  REAL   (KIND=jprb) :: ZHOOK_HANDLE
 !----------------------------------------------------------------------
 !--------------------------------------------------------------------------
 !0. initialization
 !--------------------------------------------------------------------------
   IF (LHOOK) CALL DR_HOOK('RTTOV_INTAVG_PROF_K', 0_jpim, ZHOOK_HANDLE)
   llevels_different = .FALSE.
-  nprofiles         = size(ProfIn)
-  nchannels         = size(chanprof)
+  nprofiles         = SIZE(ProfIn)
+  nchannels         = SIZE(chanprof)
   IF (opts%interpolation%lgradp) THEN
     llevels_different = .TRUE.
     zpz_k             = 0._jprb
@@ -142,10 +149,10 @@ SUBROUTINE rttov_intavg_prof_k( &
     IF (llevels_different .OR. prof == 1) THEN
 ! source levels
       pvlev(1:kni, prof) = ProfIn(prof)%p(1:kni)
-      zlnpi(1:kni, prof) = log(pvlev(1:kni, prof))
+      zlnpi(1:kni, prof) = LOG(pvlev(1:kni, prof))
 ! target levels
       ppo(1:kno, prof)   = ProfOut(prof)%p(1:kno)
-      zlnpo(1:kno, prof) = log(ppo(1:kno, prof))
+      zlnpo(1:kno, prof) = LOG(ppo(1:kno, prof))
 !--------------------------------------------------------------------------
 !1. profile interpolation user -> coef
 !--------------------------------------------------------------------------
@@ -154,13 +161,13 @@ SUBROUTINE rttov_intavg_prof_k( &
 !------------------------------------------------------------------
 ! for rttov same set of weights for all elements, so one call suffices
       CALL rttov_layeravg( &
-            & zlnpo(1, prof),  &
-            & zlnpi(1, prof),  &
+            & zlnpo(:, prof),  &
+            & zlnpi(:, prof),  &
             & kno,             &
             & kni,             &
-            & zpz(1, 1, prof), &
-            & istart(1, prof), &
-            & iend(1, prof),   &
+            & zpz(:, :, prof), &
+            & istart(:, prof), &
+            & iend(:, prof),   &
             & interp_mode)
     ENDIF
   ENDDO
@@ -172,11 +179,12 @@ SUBROUTINE rttov_intavg_prof_k( &
       prof = 1
     ENDIF
 
-    IF (PRESENT(coef)) THEN
-      IF (opts%interpolation%reg_limit_extrap .AND. ppo(2, prof) < pvlev(1, prof)) THEN
-        DO jotop = 2, kno-1
-          IF (ppo(jotop+1, prof) > pvlev(1, prof)) EXIT
-        ENDDO
+    IF (opts%interpolation%reg_limit_extrap .AND. ppo(2, prof) < pvlev(1, prof)) THEN
+      DO jotop = 2, kno-1
+        IF (ppo(jotop+1, prof) > pvlev(1, prof)) EXIT
+      ENDDO
+
+      IF (.NOT. opts%rt_ir%pc%addpc) THEN
 
         CALL reg_lim_extrap_k(coef%lim_prfl_tmin(:), coef%lim_prfl_tmax(:), &
                               jotop, ProfOut_k(kn)%t(:))
@@ -185,44 +193,64 @@ SUBROUTINE rttov_intavg_prof_k( &
         CALL reg_lim_extrap_k(coef%lim_prfl_gmin(:, ig), coef%lim_prfl_gmax(:, ig), &
                               jotop, ProfOut_k(kn)%q(:))
 
-        IF (opts%rt_ir%ozone_data) THEN
+        IF (opts%rt_ir%ozone_data .AND. coef%nozone > 0) THEN
           ig = coef % fmv_gas_pos(gas_id_ozone)
           CALL reg_lim_extrap_k(coef%lim_prfl_gmin(:, ig), coef%lim_prfl_gmax(:, ig), &
                                 jotop, ProfOut_k(kn)%o3(:))
         ENDIF
-        IF (opts%rt_ir%co2_data) THEN
+        IF (opts%rt_ir%co2_data .AND. coef%nco2 > 0) THEN
           ig = coef % fmv_gas_pos(gas_id_co2)
           CALL reg_lim_extrap_k(coef%lim_prfl_gmin(:, ig), coef%lim_prfl_gmax(:, ig), &
                                 jotop, ProfOut_k(kn)%co2(:))
         ENDIF
-        IF (opts%rt_ir%n2o_data) THEN
+        IF (opts%rt_ir%n2o_data .AND. coef%nn2o > 0) THEN
           ig = coef % fmv_gas_pos(gas_id_n2o)
           CALL reg_lim_extrap_k(coef%lim_prfl_gmin(:, ig), coef%lim_prfl_gmax(:, ig), &
                                 jotop, ProfOut_k(kn)%n2o(:))
         ENDIF
-        IF (opts%rt_ir%co_data) THEN
+        IF (opts%rt_ir%co_data .AND. coef%nco > 0) THEN
           ig = coef % fmv_gas_pos(gas_id_co)
           CALL reg_lim_extrap_k(coef%lim_prfl_gmin(:, ig), coef%lim_prfl_gmax(:, ig), &
                                 jotop, ProfOut_k(kn)%co(:))
         ENDIF
-        IF (opts%rt_ir%ch4_data) THEN
+        IF (opts%rt_ir%ch4_data .AND. coef%nch4 > 0) THEN
           ig = coef % fmv_gas_pos(gas_id_ch4)
           CALL reg_lim_extrap_k(coef%lim_prfl_gmin(:, ig), coef%lim_prfl_gmax(:, ig), &
                                 jotop, ProfOut_k(kn)%ch4(:))
         ENDIF
-      ENDIF
-    ENDIF
+        IF (opts%rt_ir%so2_data .AND. coef%nso2 > 0) THEN
+          ig = coef % fmv_gas_pos(gas_id_so2)
+          CALL reg_lim_extrap_k(coef%lim_prfl_gmin(:, ig), coef%lim_prfl_gmax(:, ig), &
+                                jotop, ProfOut_k(kn)%so2(:))
+        ENDIF
+
+      ELSE ! addpc
+
+        CALL reg_lim_extrap_k(coef_pccomp%lim_pc_prfl_tmin(:), coef_pccomp%lim_pc_prfl_tmax(:), &
+                              jotop, ProfOut_k(kn)%t(:))
+
+        CALL reg_lim_extrap_k(coef_pccomp%lim_pc_prfl_qmin(:), coef_pccomp%lim_pc_prfl_qmax(:), &
+                              jotop, ProfOut_k(kn)%q(:))
+
+        IF (opts%rt_ir%ozone_data .AND. coef%nozone > 0) THEN
+          CALL reg_lim_extrap_k(coef_pccomp%lim_pc_prfl_ozmin(:), coef_pccomp%lim_pc_prfl_ozmax(:), &
+                                jotop, ProfOut_k(kn)%o3(:))
+        ENDIF
+
+      ENDIF ! addpc
+
+    ENDIF ! reg_limit_extrap
 
     IF (opts%interpolation%lgradp) THEN
       DO jo = 1, kno
-        zpz_k(istart(jo, prof):iend(jo, prof), jo) = 0.0_JPRB
+        zpz_k(istart(jo, prof):iend(jo, prof), jo) = 0.0_jprb
         zpz_k(istart(jo, prof):iend(jo, prof), jo) = zpz_k(istart(jo, prof):iend(jo, prof), jo) +      &
           & ProfOut_k(kn)%t(jo) * ProfIn(prof)%t(istart(jo, prof):iend(jo, prof))
         zpz_k(istart(jo, prof):iend(jo, prof), jo) = zpz_k(istart(jo, prof):iend(jo, prof), jo) +      &
-          & ProfOut_k(kn)%q(jo) * ProfIn(prof)%q(istart(jo, prof):iend(jo, prof))
+          & ProfOut_k(kn)%q(jo) * ProfGasIn(prof)%q(istart(jo, prof):iend(jo, prof))
         IF (opts%rt_ir%ozone_data) THEN
           zpz_k(istart(jo, prof):iend(jo, prof), jo) = zpz_k(istart(jo, prof):iend(jo, prof), jo) +      &
-            & ProfOut_k(kn)%o3(jo) * ProfIn(prof)%o3(istart(jo, prof):iend(jo, prof))
+            & ProfOut_k(kn)%o3(jo) * ProfGasIn(prof)%o3(istart(jo, prof):iend(jo, prof))
         ENDIF
         IF (opts%rt_mw%clw_data) THEN
           zpz_k(istart(jo, prof):iend(jo, prof), jo) = zpz_k(istart(jo, prof):iend(jo, prof), jo) +      &
@@ -230,66 +258,67 @@ SUBROUTINE rttov_intavg_prof_k( &
         ENDIF
         IF (opts%rt_ir%co2_data) THEN
           zpz_k(istart(jo, prof):iend(jo, prof), jo) = zpz_k(istart(jo, prof):iend(jo, prof), jo) +      &
-            & ProfOut_k(kn)%co2(jo) * ProfIn(prof)%co2(istart(jo, prof):iend(jo, prof))
+            & ProfOut_k(kn)%co2(jo) * ProfGasIn(prof)%co2(istart(jo, prof):iend(jo, prof))
         ENDIF
         IF (opts%rt_ir%n2o_data) THEN
           zpz_k(istart(jo, prof):iend(jo, prof), jo) = zpz_k(istart(jo, prof):iend(jo, prof), jo) +      &
-            & ProfOut_k(kn)%n2o(jo) * ProfIn(prof)%n2o(istart(jo, prof):iend(jo, prof))
+            & ProfOut_k(kn)%n2o(jo) * ProfGasIn(prof)%n2o(istart(jo, prof):iend(jo, prof))
         ENDIF
         IF (opts%rt_ir%co_data) THEN
           zpz_k(istart(jo, prof):iend(jo, prof), jo) = zpz_k(istart(jo, prof):iend(jo, prof), jo) +      &
-            & ProfOut_k(kn)%co(jo) * ProfIn(prof)%co(istart(jo, prof):iend(jo, prof))
+            & ProfOut_k(kn)%co(jo) * ProfGasIn(prof)%co(istart(jo, prof):iend(jo, prof))
         ENDIF
         IF (opts%rt_ir%ch4_data) THEN
           zpz_k(istart(jo, prof):iend(jo, prof), jo) = zpz_k(istart(jo, prof):iend(jo, prof), jo) +      &
-            & ProfOut_k(kn)%ch4(jo) * ProfIn(prof)%ch4(istart(jo, prof):iend(jo, prof))
+            & ProfOut_k(kn)%ch4(jo) * ProfGasIn(prof)%ch4(istart(jo, prof):iend(jo, prof))
+        ENDIF
+        IF (opts%rt_ir%so2_data) THEN
+          zpz_k(istart(jo, prof):iend(jo, prof), jo) = zpz_k(istart(jo, prof):iend(jo, prof), jo) +      &
+            & ProfOut_k(kn)%so2(jo) * ProfGasIn(prof)%so2(istart(jo, prof):iend(jo, prof))
         ENDIF
       ENDDO
     ENDIF
     DO jo = 1, kno
       ProfIn_k(kn)%t(istart(jo, prof):iend(jo, prof)) = ProfIn_k(kn)%t(istart(jo, prof):iend(jo, prof)) +      &
         & zpz(istart(jo, prof):iend(jo, prof), jo, prof) * ProfOut_k(kn)%t(jo)
-      ProfIn_k(kn)%q(istart(jo, prof):iend(jo, prof)) = ProfIn_k(kn)%q(istart(jo, prof):iend(jo, prof)) +      &
+      ProfGasIn_k(kn)%q(istart(jo, prof):iend(jo, prof)) = ProfGasIn_k(kn)%q(istart(jo, prof):iend(jo, prof)) +      &
         & zpz(istart(jo, prof):iend(jo, prof), jo, prof) * ProfOut_k(kn)%q(jo)
-      IF (opts%rt_ir%ozone_data) ProfIn_k(kn)%o3(istart(jo, prof):iend(jo, prof))  =      &
-        & ProfIn_k(kn)%o3(istart(jo, prof):iend(jo, prof))     &
-   &  +                       &
+      IF (opts%rt_ir%ozone_data) ProfGasIn_k(kn)%o3(istart(jo, prof):iend(jo, prof))  =      &
+        & ProfGasIn_k(kn)%o3(istart(jo, prof):iend(jo, prof)) +    &
         & zpz(istart(jo, prof):iend(jo, prof), jo, prof) * ProfOut_k(kn)%o3(jo)
       IF (opts%rt_mw%clw_data  ) ProfIn_k(kn)%clw(istart(jo, prof):iend(jo, prof)) =      &
-        & ProfIn_k(kn)%clw(istart(jo, prof):iend(jo, prof))     &
-   &  +                      &
+        & ProfIn_k(kn)%clw(istart(jo, prof):iend(jo, prof)) +    &
         & zpz(istart(jo, prof):iend(jo, prof), jo, prof) * ProfOut_k(kn)%clw(jo)
-      IF (opts%rt_ir%co2_data  ) ProfIn_k(kn)%co2(istart(jo, prof):iend(jo, prof)) =      &
-        & ProfIn_k(kn)%co2(istart(jo, prof):iend(jo, prof))     &
-   &  +                      &
+      IF (opts%rt_ir%co2_data  ) ProfGasIn_k(kn)%co2(istart(jo, prof):iend(jo, prof)) =      &
+        & ProfGasIn_k(kn)%co2(istart(jo, prof):iend(jo, prof)) +    &
         & zpz(istart(jo, prof):iend(jo, prof), jo, prof) * ProfOut_k(kn)%co2(jo)
-      IF (opts%rt_ir%n2o_data  ) ProfIn_k(kn)%n2o(istart(jo, prof):iend(jo, prof)) =      &
-        & ProfIn_k(kn)%n2o(istart(jo, prof):iend(jo, prof))     &
-   &  +                      &
+      IF (opts%rt_ir%n2o_data  ) ProfGasIn_k(kn)%n2o(istart(jo, prof):iend(jo, prof)) =      &
+        & ProfGasIn_k(kn)%n2o(istart(jo, prof):iend(jo, prof)) +    &
         & zpz(istart(jo, prof):iend(jo, prof), jo, prof) * ProfOut_k(kn)%n2o(jo)
-      IF (opts%rt_ir%co_data   ) ProfIn_k(kn)%co(istart(jo, prof):iend(jo, prof))  =      &
-        & ProfIn_k(kn)%co(istart(jo, prof):iend(jo, prof))     &
-   &  +                       &
+      IF (opts%rt_ir%co_data   ) ProfGasIn_k(kn)%co(istart(jo, prof):iend(jo, prof))  =      &
+        & ProfGasIn_k(kn)%co(istart(jo, prof):iend(jo, prof)) +    &
         & zpz(istart(jo, prof):iend(jo, prof), jo, prof) * ProfOut_k(kn)%co(jo)
-      IF (opts%rt_ir%ch4_data  ) ProfIn_k(kn)%ch4(istart(jo, prof):iend(jo, prof)) =      &
-        & ProfIn_k(kn)%ch4(istart(jo, prof):iend(jo, prof))     &
-   &  +                      &
+      IF (opts%rt_ir%ch4_data  ) ProfGasIn_k(kn)%ch4(istart(jo, prof):iend(jo, prof)) =      &
+        & ProfGasIn_k(kn)%ch4(istart(jo, prof):iend(jo, prof)) +    &
         & zpz(istart(jo, prof):iend(jo, prof), jo, prof) * ProfOut_k(kn)%ch4(jo)
+      IF (opts%rt_ir%so2_data  ) ProfGasIn_k(kn)%so2(istart(jo, prof):iend(jo, prof)) =      &
+        & ProfGasIn_k(kn)%so2(istart(jo, prof):iend(jo, prof)) +    &
+        & zpz(istart(jo, prof):iend(jo, prof), jo, prof) * ProfOut_k(kn)%so2(jo)
     ENDDO ! target levels
     IF (opts%interpolation%lgradp) THEN
-      zlnpi_k = 0.0_JPRB
-      zlnpo_k = 0.0_JPRB
+      zlnpi_k = 0.0_jprb
+      zlnpo_k = 0.0_jprb
       CALL rttov_layeravg_k( &
-            & zlnpo(1, prof),  &
+            & zlnpo(:, prof),  &
             & zlnpo_k,         &
-            & zlnpi(1, prof),  &
+            & zlnpi(:, prof),  &
             & zlnpi_k,         &
             & kno,             &
             & kni,             &
-            & zpz(1, 1, prof), &
+            & zpz(:, :, prof), &
             & zpz_k,           &
-            & istart(1, prof), &
-            & iend(1, prof),   &
+            & istart(:, prof), &
+            & iend(:, prof),   &
             & interp_mode)
       pvlev_k(1:kni)        = 1 / pvlev(1:kni, prof) * zlnpi_k(1:kni)
       ProfIn_k(kn)%p(1:kni) = ProfIn_k(kn)%p(1:kni) + pvlev_k(1:kni)

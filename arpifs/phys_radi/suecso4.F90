@@ -33,13 +33,14 @@ SUBROUTINE SUECSO4 ( KINDAT, KMINUT )
 !      R. Elkhatib 12-10-2005 Split for faster and more robust compilation.
 !      HHersbach 01-04-2011 Replace code by input from CMIP5-recommended CAM3.5 data set
 !      F. Vana  05-Mar-2015  Support for single precision
+!      C. Roberts 2017-05-30 Added NCMIPFIXYR.
 !-----------------------------------------------------------------------
 
   USE PARKIND1  ,ONLY : JPRD, JPIM     ,JPRB
   USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
   USE REGLATLON_FIELD_MIX, ONLY : CREATE_REGLATLON_FIELD, STATS_REGLATLON
   USE YOEAERC   ,ONLY : NLDECSO4DIM, NFDECSO4DIM, RAERSO4, CLISTSO4, FILESO4
-
+  USE YOECMIP  , ONLY : NCMIPFIXYR
   USE YOMLUN   , ONLY : NULOUT, FOPEN
 
   IMPLICIT NONE
@@ -87,6 +88,7 @@ SUBROUTINE SUECSO4 ( KINDAT, KMINUT )
 
 !*         2.0    FIND INTERPOLATION DECADES AND WEIGHTS
 !                 --------------------------------------
+IF (NCMIPFIXYR>0) IYR=NCMIPFIXYR ! If using perpetual CMIP forcing
 
 !-Assume that data is valid for the year 05 within a decade
 

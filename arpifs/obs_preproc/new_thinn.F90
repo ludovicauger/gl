@@ -171,10 +171,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "getdb.h"
-#include "putdb.h"
-
 #include "yomdb_vars.h"
+
+#include "getdb.intfb.h"
+#include "putdb.intfb.h"
 #include "new_thinner.intfb.h"
 #include "new_thinner_no_sq.intfb.h"
 #include "post_thinner.intfb.h"

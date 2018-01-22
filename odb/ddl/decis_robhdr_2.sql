@@ -10,7 +10,7 @@ SET $kset = 0;
 SET $tslot = -1;
 
 CREATE VIEW decis_robhdr_2 AS
-  SELECT seqno,                        // r/o; MUST BECOME FIRST
+  SELECT seqno,                        // r/o; MUST COME FIRST
          abnob, mapomm,                // r/o
          body.len,                     // r/o
          obstype,                      // r/o

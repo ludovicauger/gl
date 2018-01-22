@@ -1,11 +1,13 @@
 ! radiation_thermodynamics.f90 - Derived type for pressure & temperature
 !
-! Copyright (C) 2014-2015 ECMWF
+! Copyright (C) 2014-2017 ECMWF
 !
 ! Author:  Robin Hogan
 ! Email:   r.j.hogan@ecmwf.int
 ! License: see the COPYING file for details
 !
+! Modifications
+!   2017-05-11  R. Hogan  Fix startcol/endcol for get_layer_mass
 
 module radiation_thermodynamics
 
@@ -33,8 +35,7 @@ module radiation_thermodynamics
      procedure :: calc_saturation_wrt_liquid
      procedure :: get_layer_mass
      procedure :: get_layer_mass_column
-!     procedure :: get_layer_thickness
-!     procedure :: get_layer_thickness_column
+
   end type thermodynamics_type
 
 contains
@@ -133,8 +134,8 @@ contains
 
     do jlev = 1,nlev
        do jcol = istartcol,iendcol
-          p = 0.5 * (this%pressure_hl(jcol,jlev)+this%pressure_hl(jcol,jlev+1))
-          T = 0.5 * (this%temperature_hl(jcol,jlev)+this%temperature_hl(jcol,jlev+1))
+          p = 0.5_jprb * (this%pressure_hl(jcol,jlev)+this%pressure_hl(jcol,jlev+1))
+          T = 0.5_jprb * (this%temperature_hl(jcol,jlev)+this%temperature_hl(jcol,jlev+1))
           e_sat = 6.11e2_jprb * exp( 17.269_jprb * (T-273.16_jprb) / (T-35.86_jprb) )
           this%h2o_sat_liq(jcol,jlev) = 0.622_jprb * e_sat / p
        end do
@@ -148,16 +149,17 @@ contains
   !---------------------------------------------------------------------
   ! Calculate the dry mass of each layer, neglecting humidity effects.
   ! The first version is for all columns.
-  subroutine get_layer_mass(this, layer_mass)
+  subroutine get_layer_mass(this,istartcol,iendcol,layer_mass)
 
     use yomhook,              only : lhook, dr_hook
     use radiation_constants,  only : AccelDueToGravity
 
     class(thermodynamics_type), intent(in)  :: this
+    integer,                    intent(in)  :: istartcol, iendcol
     real(jprb),                 intent(out) :: layer_mass(:,:)
 
     integer    :: nlev
-    real       :: inv_g
+    real(jprb) :: inv_g
 
     real(jprb) :: hook_handle
 
@@ -166,9 +168,10 @@ contains
     nlev  = ubound(this%pressure_hl,2) - 1
     inv_g = 1.0_jprb / AccelDueToGravity
 
-    layer_mass = ( this%pressure_hl(:,2:nlev+1) &
-             &    -this%pressure_hl(:,1:nlev  )  ) &
-             &   * inv_g 
+    layer_mass(istartcol:iendcol,1:nlev) &
+         &  = ( this%pressure_hl(istartcol:iendcol,2:nlev+1) &
+         &     -this%pressure_hl(istartcol:iendcol,1:nlev  )  ) &
+         &  * inv_g 
     
     if (lhook) call dr_hook('radiation_thermodynamics:get_layer_mass',1,hook_handle)
 
@@ -187,7 +190,7 @@ contains
     real(jprb),                 intent(out) :: layer_mass(:)
 
     integer    :: nlev
-    real       :: inv_g
+    real(jprb) :: inv_g
 
     real(jprb) :: hook_handle
 

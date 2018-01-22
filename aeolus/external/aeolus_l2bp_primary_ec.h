@@ -72,7 +72,6 @@ subroutine aeolus_l2bp_primary_ec(JOBS,JMASTER, &
   USE ErrorHandler,       ONLY : no_error
 
 !   Declarations from ECMWF IFS/IFSAUX
-  Use parkind1, Only : JPIM, JPRB
   INTEGER(KIND=JPIM), parameter            :: numACCDCols = 20
   INTEGER(KIND=JPIM),           intent(in) :: JOBS, JMASTER
   INTEGER(KIND=JPIM),           intent(in)  :: NFLEVG

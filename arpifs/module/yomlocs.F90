@@ -19,9 +19,9 @@ USE YOMDB
 
 IMPLICIT NONE
 
-#include "getdb.h"
-#include "putdb.h"
-#include "abortdb.h"
+#include "getdb.intfb.h"
+#include "putdb.intfb.h"
+#include "abortdb.intfb.h"
 
 SAVE
 

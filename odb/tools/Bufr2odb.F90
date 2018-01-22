@@ -51,7 +51,6 @@ PROGRAM bufr2odb
  USE odb_module
  USE mpl_module
  USE init_module
- USE bufr_module
  USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 
     implicit none

@@ -63,9 +63,9 @@ INTEGER(KIND=JPIM) :: IADH, IADQ, IADT, IADU, IADV, IADW,&
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "qabitu.func.h"
-#include "getdb.h"
-#include "putdb.h"
 
+#include "getdb.intfb.h"
+#include "putdb.intfb.h"
 #include "casnd1.intfb.h"
 
 #include "openmp_obs.h"

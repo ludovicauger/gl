@@ -23,7 +23,6 @@ module Buffering
   !   03-Mar-2006 J. de Kloe rewritten the handling of the remainder of the 
   !                          file
   !   04-Mar-2006 J. de Kloe added support for Buffered writing
-  !   12-May-2006 D. Tan     Null use of ParKind1 module
   !   27-Jul-2006 J. de Kloe WriteNextBytesBuffered()
   !   31-Jul-2006 J. de Kloe added a routine AdvanceFilePointer
   !   16-Jan-2008 J. de Kloe phase out integer kind i_ 
@@ -40,7 +39,6 @@ module Buffering
   !  #]
   !  #[ Modules used: 
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Numerics, only: i8_, i4_, r8_
   USE LunManager, only: get_lun, free_lun
   USE c_support, only: get_filesize

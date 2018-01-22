@@ -10,6 +10,7 @@ program L2B_bufr2odb
 ! Modifications:
 ! 05-08-2015: M. Rennie, allow handling of multiple BUFR messages in 1 file
 ! 21-01-2016: M. Rennie  Allow reading of any filename
+! 03-11-2016: M. Rennie  Get it working with gfortran
 
 #ifdef ODB_API_SUPPORT
 
@@ -20,9 +21,9 @@ USE eccodes,     only: codes_open_file, codes_count_in_file, &
                        codes_close_file
 
 USE Logging, only: Init_Logging, program_abort, &
-                     log_progress, logmsg, log_info                        
-USE ErrorHandler, only: no_error, error_cmdline_options, &
-       error_allocate, request_program_to_stop, stop_iteration
+                   logmsg, log_info                        
+USE ErrorHandler, only: error_cmdline_options, &
+       request_program_to_stop
 USE Compiler_Features, only: iargc_aeolus,getarg_aeolus                     
 USE StringTools, only: Split_path_and_filename
 
@@ -30,9 +31,10 @@ implicit none
 
 TYPE(L2B_BUFR_for_ODB_type), dimension(:), pointer :: L2B_BUFR_for_ODB
 integer            :: i, j
-integer            :: error_flag, nr_of_arguments
-integer            :: AllocStatus, num_messages
-integer            :: ifile
+integer            :: nr_of_arguments
+integer            :: AllocStatus
+integer(kind=4)    :: num_messages
+integer(kind=4)    :: ifile
 character(len=256) :: path_and_filename
 character(len=256) :: path
 character(len=256) :: txt_count

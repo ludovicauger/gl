@@ -78,48 +78,48 @@ INTEGER (KIND = JPIM), INTENT(IN):: KLON
 
 LOGICAL, INTENT(IN):: LDLAKEPOINT (:)                     ! Indicates, if it is lake point (.TRUE.) 
   
-REAL (KIND = JPRD), INTENT(IN):: PDEPTH_W             (:) ! The lake depth [m]
-REAL (KIND = JPRD), INTENT(IN):: PAR_CORIOLIS         (:) ! The Coriolis parameter [s^{-1}]
-REAL (KIND = JPRD), INTENT(IN):: PT_SFC_P             (:) ! Surface temperature at the previous time step [K]  
+REAL (KIND = JPRB), INTENT(IN):: PDEPTH_W             (:) ! The lake depth [m]
+REAL (KIND = JPRB), INTENT(IN):: PAR_CORIOLIS         (:) ! The Coriolis parameter [s^{-1}]
+REAL (KIND = JPRB), INTENT(IN):: PT_SFC_P             (:) ! Surface temperature at the previous time step [K]  
                                                           ! (equal to either T_ice, T_snow or to T_wML)
 
-REAL (KIND = JPRD), INTENT(IN):: PEXTINCOEF_WATER_TYP     ! "Typical" extinction coeff.of the lake water [m^{-1}]
+REAL (KIND = JPRB), INTENT(IN):: PEXTINCOEF_WATER_TYP     ! "Typical" extinction coeff.of the lake water [m^{-1}]
                                                           ! used to compute the equilibrium CBL depth
 TYPE(TFLAKE),       INTENT(IN):: YDFLAKE
 
-REAL (KIND = JPRD), INTENT(IN):: PDEL_TIME                ! The model time step [s]
+REAL (KIND = JPRB), INTENT(IN):: PDEL_TIME                ! The model time step [s]
 
 
-REAL (KIND = JPRD), INTENT(IN):: PT_ICE_P_FLK    (:) 
-REAL (KIND = JPRD), INTENT(IN):: PT_WML_P_FLK    (:)
-REAL (KIND = JPRD), INTENT(IN):: PT_MNW_P_FLK    (:)
-REAL (KIND = JPRD), INTENT(IN):: PT_BOT_P_FLK    (:)
-REAL (KIND = JPRD), INTENT(IN):: PH_ICE_P_FLK    (:)
-REAL (KIND = JPRD), INTENT(IN):: PH_ML_P_FLK     (:)
-REAL (KIND = JPRD), INTENT(IN):: PC_T_P_FLK      (:)
-REAL (KIND = JPRD), INTENT(IN):: PQ_ICE_FLK      (:)
-REAL (KIND = JPRD), INTENT(IN):: PU_STAR_W_FLK   (:)
-REAL (KIND = JPRD), INTENT(IN):: PI_ICE_FLK      (:)
-REAL (KIND = JPRD), INTENT(IN):: PI_BOT_FLK      (:)
-REAL (KIND = JPRD), INTENT(IN):: PI_W_FLK        (:)
-REAL (KIND = JPRD), INTENT(IN):: PI_H_FLK        (:)
-REAL (KIND = JPRD), INTENT(IN):: PI_INTM_0_H_FLK (:)
-REAL (KIND = JPRD), INTENT(IN):: PI_INTM_H_D_FLK (:)
+REAL (KIND = JPRB), INTENT(IN):: PT_ICE_P_FLK    (:) 
+REAL (KIND = JPRB), INTENT(IN):: PT_WML_P_FLK    (:)
+REAL (KIND = JPRB), INTENT(IN):: PT_MNW_P_FLK    (:)
+REAL (KIND = JPRB), INTENT(IN):: PT_BOT_P_FLK    (:)
+REAL (KIND = JPRB), INTENT(IN):: PH_ICE_P_FLK    (:)
+REAL (KIND = JPRB), INTENT(IN):: PH_ML_P_FLK     (:)
+REAL (KIND = JPRB), INTENT(IN):: PC_T_P_FLK      (:)
+REAL (KIND = JPRB), INTENT(IN):: PQ_ICE_FLK      (:)
+REAL (KIND = JPRB), INTENT(IN):: PU_STAR_W_FLK   (:)
+REAL (KIND = JPRB), INTENT(IN):: PI_ICE_FLK      (:)
+REAL (KIND = JPRB), INTENT(IN):: PI_BOT_FLK      (:)
+REAL (KIND = JPRB), INTENT(IN):: PI_W_FLK        (:)
+REAL (KIND = JPRB), INTENT(IN):: PI_H_FLK        (:)
+REAL (KIND = JPRB), INTENT(IN):: PI_INTM_0_H_FLK (:)
+REAL (KIND = JPRB), INTENT(IN):: PI_INTM_H_D_FLK (:)
 
 
-REAL (KIND = JPRD), INTENT(INOUT):: PQ_W_FLK (:)
+REAL (KIND = JPRB), INTENT(INOUT):: PQ_W_FLK (:)
 
 !  Output (procedure arguments)
-REAL (KIND = JPRD), INTENT(OUT):: PT_SFC_N  (:)         ! Updated surface temperature [K] 
+REAL (KIND = JPRB), INTENT(OUT):: PT_SFC_N  (:)         ! Updated surface temperature [K] 
                                                         ! (equal to the updated value of either T_ice, T_snow or T_wML)
 
-REAL (KIND = JPRD), INTENT(OUT) :: PT_ICE_N_FLK (:)
-REAL (KIND = JPRD), INTENT(OUT) :: PT_WML_N_FLK (:)
-REAL (KIND = JPRD), INTENT(OUT) :: PT_MNW_N_FLK (:)
-REAL (KIND = JPRD), INTENT(OUT) :: PT_BOT_N_FLK (:)
-REAL (KIND = JPRD), INTENT(OUT) :: PH_ICE_N_FLK (:)
-REAL (KIND = JPRD), INTENT(OUT) :: PH_ML_N_FLK  (:)
-REAL (KIND = JPRD), INTENT(OUT) :: PC_T_N_FLK   (:)
+REAL (KIND = JPRB), INTENT(OUT) :: PT_ICE_N_FLK (:)
+REAL (KIND = JPRB), INTENT(OUT) :: PT_WML_N_FLK (:)
+REAL (KIND = JPRB), INTENT(OUT) :: PT_MNW_N_FLK (:)
+REAL (KIND = JPRB), INTENT(OUT) :: PT_BOT_N_FLK (:)
+REAL (KIND = JPRB), INTENT(OUT) :: PH_ICE_N_FLK (:)
+REAL (KIND = JPRB), INTENT(OUT) :: PH_ML_N_FLK  (:)
+REAL (KIND = JPRB), INTENT(OUT) :: PC_T_N_FLK   (:)
 
 
 !  Local variables of type LOGICAL
@@ -171,7 +171,7 @@ REAL (KIND = JPRD):: ZW_STAR_SFC_FLK ! Convective velocity scale,
                                      ! using a generalized heat flux scale [m s^{-1}]
 
 REAL (KIND = JPRD):: ZFLAKE_BUOYPAR  ! Buoyancy parameter
-REAL (KIND = JPRD):: ZT_WATER        ! Temperature of water
+REAL (KIND = JPRB):: ZT_WATER        ! Temperature of water
 REAL (KIND = JPRD):: ZDEPTH_W(KLON)  ! Depth really used in the calculation
 REAL (KIND = JPRD):: ZDEPTH_W_MAX    ! Maximum lake depth allowed
 REAL (KIND = JPRD):: ZDEPTH_W_MIN    ! Minimum lake depth allowed
@@ -496,7 +496,7 @@ ELSE HTC_WATER                                      ! Open water
   END IF
 
 ! Mean buoyancy frequency in the thermocline
-  ZN_T_MEAN = ZFLAKE_BUOYPAR(0.5_JPRD*(PT_WML_P_FLK(JL)+PT_BOT_P_FLK(JL)))* &
+  ZN_T_MEAN = ZFLAKE_BUOYPAR(0.5_JPRB*(PT_WML_P_FLK(JL)+PT_BOT_P_FLK(JL)))* &
  & (PT_WML_P_FLK(JL)-PT_BOT_P_FLK(JL))
   IF(PH_ML_P_FLK(JL).LE.ZDEPTH_W(JL)-RH_ML_MIN_FLK) THEN
     ZN_T_MEAN = SQRT(MAX(ZN_T_MEAN/(ZDEPTH_W(JL)-PH_ML_P_FLK(JL)),0._JPRD))  ! Compute N

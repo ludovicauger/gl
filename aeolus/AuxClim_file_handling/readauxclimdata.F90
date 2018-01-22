@@ -20,7 +20,6 @@ module ReadAuxClimData
   !
   !  #]
   !  #[ Modules used:
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE AuxClim_DataStructure, only: AuxClim_DataType, &
                                    GetByteSize_AuxClimDataStr_KVT, &
                                    GetByteSize_AuxClim_DS, &

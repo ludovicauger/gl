@@ -76,7 +76,7 @@ USE YOMTRAJ            , ONLY : TRAJEC
 USE VARBC_CLASS        , ONLY : CLASS_VARBC
 USE SUPERGOM_CLASS     , ONLY : CLASS_SUPERGOM
 USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
-USE CONTROL_VECTORS
+USE CONTROL_VECTORS_MOD
 
 !     ------------------------------------------------------------------
 
@@ -132,7 +132,6 @@ ASSOCIATE(YDGFL5=>YDMTRAJ%YRGFL5, YDGMV5=>YDMTRAJ%YRGMV5, YDSPEC=>YDFIELDS%YRSPE
  & YDEPHY=>YDMODEL%YRML_PHY_EC%YREPHY,YDRIP=>YDMODEL%YRML_GCONF%YRRIP,YDPHY2=>YDMODEL%YRML_PHY_MF%YRPHY2)
 
 ASSOCIATE(NGPBLKS=>YDDIM%NGPBLKS, NPROMA=>YDDIM%NPROMA, &
- & LEGBRAD=>YDEPHY%LEGBRAD, NPRACCL=>YDEPHY%NPRACCL, &
  & NGPTOT=>YDGEM%NGPTOT, &
  & NSTART=>YDRIP%NSTART, NSTOP=>YDRIP%NSTOP, TDT=>YDRIP%TDT, &
  & TSPHY=>YDPHY2%TSPHY)
@@ -238,33 +237,6 @@ ENDIF
 !             -----------------------
 
 IF(CDCONF(3:8) /= '000000') THEN
-
-  !    Reshuffle cumulative quantities in trajectory variables
-  !    to provide AD model by relevant value at relevant time slot
-  IF (LEGBRAD  .AND. TRAJEC(NSTOP)%LEGBRAD_RESH) THEN
-!cdir novector
-    DO ISTEP=0,NSTOP-1  ! physics never goes to NSTOP
-      ! Determine time step of end of precipitation accumulation period
-      ! Accumulation period number
-      IACCPER=INT(TSPHY*ISTEP/NPRACCL)+1
-      ! Model time step corresponding to end of accumulation period
-      IKSTEPACC=NINT(NPRACCL/TSPHY)*IACCPER-1
-      ! Get final accumulated precipitation from TL trajectory for use 
-      ! at each adjoint time step.
-      IF (ISTEP /= IKSTEPACC) THEN
-!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(IBL,IEND)
-        DO IBL=1,NGPBLKS 
-          IEND=MIN (NPROMA, NGPTOT-(IBL-1)*NPROMA)
-          TRAJEC(ISTEP)%PHYS_TLAD(IBL)%GBRAD_RR(1:IEND)=&
-            & TRAJEC(IKSTEPACC)%PHYS_TLAD(IBL)%GBRAD_RR(1:IEND)
-        ENDDO
-!$OMP END PARALLEL DO
-      ENDIF
-    ENDDO
-    ! Set mark to confirm the reshuffeling is completed 
-    TRAJEC(0:NSTOP)%LEGBRAD_RESH=.FALSE.
-  ENDIF
-
   CALL SCAN2MAD(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,YDGOM5,YDGOM,CDCONF,LL_TST_GPGFL,TRAJEC(NSTEP))
 ENDIF
 

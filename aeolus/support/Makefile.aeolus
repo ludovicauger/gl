@@ -84,7 +84,7 @@ EXECUTABLE21= GetByteSizeInt
 EXECUTABLE23= TestHeightConv
 
 # objects needed by each executable
-OBJECTS_COMMON = parkind1.o
+OBJECTS_COMMON =
 OBJECTS1    = $(OBJECTS_COMMON) numerics.o
 OBJECTS2    = $(OBJECTS_COMMON) datetimemod.o numerics.o errorhandler.o \
                                 compiler_features.o
@@ -404,15 +404,6 @@ latlon_handling.F90:
 ee_lib_wrapper.o: ee_lib_wrapper.c
 
 #--------------------------------------------------------------------
-# create the symbolic link to the parkind1_dummy code and compile it.
-# This applies for non-ECMWF versions (i.e. standalone builds).
-#--------------------------------------------------------------------
-parkind1.o: parkind1.F90
-
-parkind1.F90: parkind1_dummy.F90
-	$(LN) $(LNFLAGS) parkind1_dummy.F90 parkind1.F90
-
-#--------------------------------------------------------------------
 # a rule to create the Makeoptions file, in case it is missing
 #--------------------------------------------------------------------
 ../Makeoptions:
@@ -452,5 +443,4 @@ clean:
 # but don't remove the eecfi related symlink, since that one is 
 # not regenerated at this level
 	$(RM) $(RMFLAGS) compiler_features.F90
-	$(RM) $(RMFLAGS) parkind1.F90
 #--------------------------------------------------------------------

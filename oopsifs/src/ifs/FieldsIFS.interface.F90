@@ -1,25 +1,13 @@
-module fields_list_mod
+module fields_interface_mod
 
 use fields_base_mod
 use fields_mod
-use pm_linked_list_mod
-!!#define LISTED_TYPE fields
-
-!> Linked list interface - defines registry_t type
-!!#include "linkedList.intf.F90"
-
-!> Global registry
-type(pm_linked_list) :: fields_list
-
-private
-public fields_list, swap_type
+use fields_list_mod
 
 ! ------------------------------------------------------------------------------
 contains
 ! ------------------------------------------------------------------------------
 
-!> Linked list implementation
-!!#include "linkedList.F90"
 
 ! ------------------------------------------------------------------------------
 !> Interfaces to be called from C++ for Fortran handling of model fields
@@ -28,7 +16,8 @@ contains
 subroutine ifs_field_create_c(c_self,c_geom,c_vars, c_model) bind(c,name='ifs_field_create_f90')
 use iso_c_binding
 use geometry_mod
-use vars_list_mod, only : vars_list
+use geometry_interface_mod
+use vars_list_mod, only : get_vars
 use variables_mod
 use type_model   , only : model
 use model_list_mod
@@ -36,9 +25,9 @@ use yomlun       , only : nulout
 use fckit_log_module, only : log
 implicit none
 integer(kind=c_int), intent(inout) :: c_self
-type(c_ptr), intent(in)    :: c_geom !< Geometry
-integer(kind=c_int), intent(in) :: c_vars !< List of variables
-integer(kind=c_int), intent(in) :: c_model !< Model
+integer(kind=c_int), intent(in)    :: c_geom !< Geometry
+integer(kind=c_int), intent(in)    :: c_vars !< List of variables
+integer(kind=c_int), intent(in)    :: c_model !< Model
 
 type(fields) :: template
 type(fields_base) :: base_template
@@ -52,7 +41,7 @@ character(len=max_string_length) :: record
 
 !!
 
-call vars_list%get(c_vars, vars)
+vars=>get_vars(c_vars)
 if(associated(vars%fieldids)) then
   call fields_list%add(c_self,base_template)
 else
@@ -61,11 +50,11 @@ endif
   
 call fields_list%get(c_self, this)
 
-call c_f_pointer(c_geom,geom)
+geom=>get_geometry(c_geom)
 
 !! increment constructor can pass in -999 if it does not have a model
 if (c_model .ne. -999) then
-   call models_list%get(c_model,model_obj)
+   model_obj=>get_model(c_model)
    call log%info("          ")
    write(record,*) 'ifs_field_create checking model after getting from list -- rtdt : ',c_model,model_obj%yrml_gconf%yrrip%rtdt
    call log%info(trim(record))
@@ -107,7 +96,6 @@ use type_model, only : model
 use model_list_mod
 implicit none
 integer(kind=c_int), intent(inout) :: c_self
-!!type(c_ptr), intent(in)    :: c_model !< this is a model, duh
 integer(kind=c_int), intent(in)   :: c_model !< this is an integer reference to a model in the model_linked_list
 
 type(fields) :: template
@@ -116,22 +104,7 @@ class(model),  pointer :: model_ptr
 class(*),pointer :: this=>null()
 
 call fields_list%get(c_self,this)
-call models_list%get(c_model,model_ptr)
-
-!!call c_f_pointer(c_model, model_ptr)
-
-!! call a routine in the IFS fields_base mmodule rather than doing it inline here
-!!select type(self => this)
-!!type is (fields_base)
-!!  write(nulout,*) 'there is no model in the fields_base, so doing nothing, remove comment once working '
-!!type is (fields)
-!!!!  call fields_create(self, geom, vars)
-!!  self%MODEL_STATE => model_ptr
-!!  self%yrgfl%ygfl => model_ptr%yrml_gconf%ygfl
-!!  write(nulout,*) 'ifs_field_set_model_c has set pointers in fields '
-!!class default
-!!  call abor1(' ifs_field_set_model_c: unexpected type ')
-!!end select
+model_ptr=>get_model(c_model)
 
 select type(self => this)
 type is (fields_base)
@@ -193,6 +166,26 @@ end select
 end subroutine ifs_field_zero_c
 
 ! ------------------------------------------------------------------------------
+! ------------------------------------------------------------------------------
+
+subroutine ifs_field_random_c(c_self) bind(c,name='ifs_field_random_f90')
+use iso_c_binding
+use fields_mod
+implicit none
+integer(kind=c_int), intent(in) :: c_self
+class(*),pointer :: this=>null()
+
+call fields_list%get(c_self, this)
+select type(self => this)
+class is (fields_base)
+  call self%fields_random()
+class default
+  call abor1(' ifs_field_random_c: unexpected type ')
+end select
+
+end subroutine ifs_field_random_c
+
+! ------------------------------------------------------------------------------
 
 subroutine ifs_field_copy_c(c_self,c_rhs) bind(c,name='ifs_field_copy_f90')
 use iso_c_binding
@@ -232,6 +225,7 @@ end subroutine ifs_field_copy_c
 ! ------------------------------------------------------------------------------
 
 subroutine ifs_field_self_add_c(c_self,c_rhs) bind(c,name='ifs_field_self_add_f90')
+use parkind1, only: jpim
 use iso_c_binding
 use fields_mod
 implicit none
@@ -239,6 +233,8 @@ integer(kind=c_int), intent(in) :: c_self
 integer(kind=c_int), intent(in) :: c_rhs
 class(*),pointer :: this=>null()
 class(*),pointer :: this_rhs=>null()
+integer(kind=jpim),save :: invocation=0
+character(len=32) :: clfname
 
 call fields_list%get(c_self,this)
 call fields_list%get(c_rhs ,this_rhs)
@@ -247,7 +243,14 @@ select type(self => this)
 type is (fields_base)
   select type(rhs => this_rhs)
   type is (fields_base)
+!!$    write(clfname,'(a,i2.2)') 'oops_incr_before_add_',invocation
+!!$    call self%fields_write(cdfname=trim(clfname), kfids=rhs%vars%fieldids)
+!!$    write(clfname,'(a,i2.2)') 'oops_add_rhs_',invocation
+!!$    call rhs%fields_write(cdfname=trim(clfname))
     call self%fields_add(rhs)
+!!$    write(clfname,'(a,i2.2)') 'oops_incr_after_add_',invocation
+!!$    call self%fields_write(cdfname=trim(clfname), kfids=rhs%vars%fieldids)
+!!$    invocation=invocation+1
   class default
     call abor1(' ifs_field_self_add_c: unexpected type 1')
   end select
@@ -412,32 +415,6 @@ end select
 
 write(nulout,*)'field:dot_prod zz=',zz
 c_prod = zz
-select type(fld1 => this_fld1)
-class is (fields_base)
-  select type(fld2 => this_fld2)
-  class is (fields_base)
-    if(associated(fld1%vars%fieldids)) then
-      write(nulout,*) "ifs_field_dot_prod_c fld1 fids",fld1%vars%fieldids
-    else
-       write(nulout,*) "ifs_field_dot_prod_c fld1 no fids"
-     endif
-    if(associated(fld2%vars%fieldids)) then
-      write(nulout,*) "ifs_field_dot_prod_c fld2 fids",fld2%vars%fieldids
-    else
-       write(nulout,*) "ifs_field_dot_prod_c fld2 no fids"
-     endif
-    if(c_fld1 == c_fld2) then
-      call fld1%fields_l2_norm(zz)
-    else
-      call fld1%fields_dot_prod(fld2,zz)
-    endif
-    write(nulout,*)'field:dot_prod base zz=',zz
-  class default
-    call abor1('ifs_field_dot_prod_c : unexpected type 2')
-  end select
-class default
-  call abor1(' ifs_field_dot_prod_c : unexpected type 3')
-end select
     
 end subroutine ifs_field_dot_prod_c
 
@@ -480,11 +457,14 @@ end subroutine ifs_field_schur_prod_c
 ! ------------------------------------------------------------------------------
 
 subroutine ifs_field_add_incr_c(c_self,c_rhs) bind(c,name='ifs_field_add_incr_f90')
+use parkind1, only: jpim
 use iso_c_binding
 use fields_mod
 implicit none
 integer(kind=c_int), intent(in) :: c_self
 integer(kind=c_int), intent(in) :: c_rhs
+integer(kind=jpim),save :: invocation=0
+character(len=32) :: clfname
 class(*),pointer :: this=>null()
 class(*),pointer :: this_rhs=>null()
 TYPE(FIELDS) :: rhs_tmp
@@ -503,14 +483,17 @@ select type(self => this)
 class is (fields_base)
   select type(rhs => this_rhs)
   class is (fields_base)
-!    call swap_type(rhs,rhs_tmp)
-    call self%fields_write(cdfname='oops_state_before_addincr', &
+    write(clfname,'(a,i2.2)') 'oops_state_before_addincr_',invocation
+    call self%fields_write(cdfname=trim(clfname), &
      & kfids=rhs%vars%fieldids)
-    call rhs%fields_write(cdfname='oops_increment')
+    write(clfname,'(a,i2.2)') 'oops_increment_',invocation
+    call rhs%fields_write(cdfname=trim(clfname))
 !    call fields_write(rhs_tmp)
     call self%fields_add_incr(rhs)
-    call self%fields_write(cdfname='oops_state_after_addincr', &
+    write(clfname,'(a,i2.2)') 'oops_state_after_addincr_',invocation
+    call self%fields_write(cdfname=trim(clfname), &
      & kfids=rhs%vars%fieldids)
+    invocation=invocation+1
   class default
     call abor1(' ifs_field_add_incr_c: unexpected type rhs')
   end select
@@ -578,8 +561,15 @@ type is (fields)
   class default
     call abor1(' ifs_field_change_resol_c: unexpected type 1')
   end select
+type is (fields_base)
+  select type(rhs => this_rhs)
+  type is (fields_base)
+    call fld%fields_copy(rhs)
+  class default
+    call abor1(' ifs_field_change_resol_c: unexpected type 2')
+  end select
 class default
-  call abor1(' ifs_field_change_resol_c: unexpected type 2')
+  call abor1(' ifs_field_change_resol_c: unexpected type 3')
 end select
 
 end subroutine ifs_field_change_resol_c
@@ -635,7 +625,7 @@ end subroutine ifs_field_read_file_c
 
 ! ------------------------------------------------------------------------------
 
-subroutine ifs_field_write_file_c(c_fld,c_conf,c_dt,cstep) bind(c,name='ifs_field_write_file_f90')
+subroutine ifs_field_write_file_c(c_fld,c_conf,c_dt,cstep,anoffset) bind(c,name='ifs_field_write_file_f90')
 use iso_c_binding
 use parkind1, only : jpim
 use config_mod
@@ -650,26 +640,35 @@ integer(kind=c_int), intent(in) :: c_fld  !< Fields
 type(c_ptr), intent(in) :: c_conf !< Configuration
 type(c_ptr), intent(in) :: c_dt   !< DateTime
 integer(kind=c_int64_t), intent(in) :: cstep  !< Forecast step
+integer(kind=c_int64_t), intent(in) :: anoffset  !< Forecast step
 
 class(*),pointer :: this_fld=>null()
 type(datetime) :: fdate
 type(datetime_tmp) :: dtime
 integer(kind=jpim) :: istep
+integer(kind=jpim) :: i_anoffset
 character(len=21) :: cldate
 integer, parameter :: max_string_length=200 ! Yuk!
 character(len=max_string_length) :: clnamelist
 character(len=max_string_length) :: record
+integer(kind=jpim),save :: invocation=0
+character(len=32) :: clfname
 
 call log%info("Enter ifs_field_write_file_c")
 call fields_list%get(c_fld,this_fld)
 call c_f_datetime(c_dt, fdate)
 call datetime_to_ifs(fdate, dtime%ndate, dtime%nsecs)
-istep = cstep
-clnamelist = config_get_string(c_conf, len(clnamelist), "namelist");
 
 select type(fld => this_fld)
 type is (fields)
-  call write_fields_fp(fld, dtime, istep,clnamelist)
+  istep = cstep
+  i_anoffset = anoffset
+  clnamelist = config_get_string(c_conf, len(clnamelist), "namelist");
+  call write_fields_fp(fld, dtime, istep,clnamelist,i_anoffset)
+type is (fields_base)
+  write(clfname,'(a,i2.2)') 'OOPS_increment_',invocation
+  call fld%fields_write(cdfname=trim(clfname))
+  invocation=invocation+1
 class default
   call abor1(' ifs_field_write_file_c: unexpected type ')
 end select
@@ -715,8 +714,8 @@ use fields_mod
 use fields_interp_mod
 use locations_mod
 use supergom_class
-use locs_list_mod, only : locs_list
-use gom_list_mod, only : gom_list
+use locs_list_mod,only: get_locs
+use gom_list_mod, only : get_gom
 use yomlun   , only : nulout
 implicit none
 integer(kind=c_int), intent(in) :: c_fld
@@ -727,8 +726,8 @@ class(locations), pointer :: locs
 class(class_supergom), pointer :: gom
 
 call fields_list%get(c_fld,this_fld)
-call locs_list%get(c_locs, locs)
-call gom_list%get(c_gom, gom)
+locs=>get_locs(c_locs)
+gom=>get_gom(c_gom)
 
 select type(fld => this_fld)
 type is (fields_base)
@@ -753,8 +752,8 @@ use fields_mod
 use fields_interp_mod
 use locations_mod
 use supergom_class
-use locs_list_mod, only : locs_list
-use gom_list_mod, only : gom_list
+use locs_list_mod,only : get_locs
+use gom_list_mod, only : get_gom
 use yomlun   , only : nulout
 implicit none
 integer(kind=c_int), intent(in) :: c_fld
@@ -765,8 +764,8 @@ class(class_supergom), pointer :: gom
 class(*),pointer :: this_fld=>null()
 
 call fields_list%get(c_fld,this_fld)
-call locs_list%get(c_locs, locs)
-call gom_list%get(c_gom, gom)
+locs=>get_locs(c_locs)
+gom=>get_gom(c_gom)
 
 select type(fld => this_fld)
 type is (fields_base)
@@ -792,8 +791,8 @@ use fields_interp_mod
 use locations_mod
 use supergom_class
 use yomlun   , only : nulout
-use locs_list_mod, only : locs_list
-use gom_list_mod, only : gom_list
+use locs_list_mod , only : get_locs
+use gom_list_mod, only : get_gom
 implicit none
 integer(kind=c_int), intent(in) :: c_fld
 integer(kind=c_int), intent(in) :: c_locs
@@ -803,8 +802,8 @@ class(class_supergom), pointer :: gom
 class(*),pointer :: this_fld=>null()
 
 call fields_list%get(c_fld,this_fld)
-call locs_list%get(c_locs, locs)
-call gom_list%get(c_gom, gom)
+locs=>get_locs(c_locs)
+gom=>get_gom(c_gom)
 
 !write(nulout,*)'field_interp_ad gom in'
 !call gom%print_rms()
@@ -865,4 +864,4 @@ end subroutine swap_type
 
 ! ------------------------------------------------------------------------------
 
-end module fields_list_mod
+end module fields_interface_mod

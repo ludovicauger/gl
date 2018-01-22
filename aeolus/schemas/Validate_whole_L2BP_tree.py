@@ -13,7 +13,7 @@
 # 06-Mar-2015  J. de Kloe  remove AUX_MET workaround
 # 16-Jun-2016  J. de Kloe  improve problem reporting and
 #                          continue after a problem was detected
-#
+# 07-Dec-2016  J. de Kloe  remove some old excludes
 #  #]
 #  #[ modules used
 import os, glob
@@ -22,8 +22,9 @@ import os, glob
 
 # retrieve the full list of all the files and dirs in the L2BP software
 StartDir = "../"
-use_xmllint = True
 #use_xmllint = False
+use_xmllint = True # in this case 1 file fails due to xmllint bug!
+# See: https://bugzilla.gnome.org/show_bug.cgi?id=726766
 
 # define which filetypes to check
 Check_L2B_HDR     = True
@@ -58,9 +59,6 @@ ExcludedFiles = ["../Test/ee_cfi_wrapper_module/simple_testdata_written.xml.expe
 
 ExcludedPatterns = ["../simple_xml/simple_testdata.*",
                     "../L1B_geolocation_extraction/*.hdr",
-                    "../input_data/aux_rbc_sample_files_20150206/AE_TEST_AUX_RBC*",
-                    "../input_data/aux_cal_l2_20090626_L2AP_Runtime_2_05/AE_TEST_AUX_CAL_L2_*",
-                    "../input_data/aux_cal_sample_files_20141112/AE_TEST_AUX_CAL_L2*",
                     ]
 #  #]
 #  #[ init bookkeeping

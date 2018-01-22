@@ -12,7 +12,6 @@ program TestReadAuxClimData
   !
   !  #]
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE AuxClim_DataStructure, only: AuxClim_DataType, &
                                    Init_AuxClim_DataStructure,&
                                    Delete_AuxClim_DataStructure,&

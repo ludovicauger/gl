@@ -150,7 +150,20 @@ DO JL=KIDIA,KFDIA
       ZREMAP(JK,1:KLEVSN) = MAX(0._JPRB,ZTMPL2-ZTMPL1)
   !     PRINT*,JK, ZREMAP(JK,:),SUM(ZREMAP(JK,:))
     ENDDO
-    IF (ANY (ABS(SUM(ZREMAP(:,:),DIM=2)-PDSNNEW(JL,:))> MAX(1._JPRB,PDSNNEW(JL,:))*ZEPSILON ) ) THEN
+    ! Sanity check if the remap matrix is correct, i.e. conservative 
+    ! Here we relax the condiction to be 10*ZEPSILON  
+    IF (ANY (ABS(SUM(ZREMAP(:,:),DIM=2)-PDSNNEW(JL,:))> MAX(1._JPRB,PDSNNEW(JL,:))*ZEPSILON*10._JPRB ) ) THEN
+      write(*,*)JL,'ZREAMP',ABS(SUM(ZREMAP(:,:),DIM=2)-PDSNNEW(JL,:))> MAX(1._JPRB,PDSNNEW(JL,:))*ZEPSILON 
+      DO JK=1,KLEVSN
+         IF ( (ABS(SUM(ZREMAP(JK,:))-PDSNNEW(JL,JK))> MAX(1._JPRB,PDSNNEW(JL,JK))*ZEPSILON ) ) THEN
+           write(*,*)JL,JK,'REMAP ERROR'
+         ENDIF
+         write(*,*)JL,JK,'REMAP ZREMAP',ZREMAP(JK,:)
+         write(*,*)JL,JK,'REMAP 1',SUM(ZREMAP(JK,:)),PDSNNEW(JL,JK),MAX(1._JPRB,PDSNNEW(JL,JK))*ZEPSILON
+         write(*,*)JL,JK,'REAMP 2',ABS(SUM(ZREMAP(JK,:))-PDSNNEW(JL,JK)),MAX(1._JPRB,PDSNNEW(JL,JK))*ZEPSILON
+         write(*,*)' ' 
+         call flush(6)
+      ENDDO
       CALL ABORT_SURF("SRFSN_REGRID_MOD:SRFSN_REGRID: REMAP MATRIX NOT CORRECT")
     ENDIF
     

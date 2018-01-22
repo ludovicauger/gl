@@ -97,6 +97,24 @@ IF (LHOOK) CALL DR_HOOK('SATOBFREQ',0,ZHOOK_HANDLE)
 !               WRITE(*,*) '%E SATOBFREQ: channel frequency for',SATID,' has not been recognized',FREQ
             endif
          endif
+         
+         if ((SATID == 270)) then ! GOES-16
+            if(FREQ .gt. 0.4684257D15-epsilon     .and. FREQ .lt. 0.4684257D15+epsilon ) then
+               ID_FREQ=1        ! VIS1 (0.64um)
+            elseif(FREQ .gt. 0.408437D14-epsilon .and. FREQ .lt. 0.408437D14+epsilon ) then
+               ID_FREQ=1        ! WV1 (7.4um)
+            elseif(FREQ .gt. 0.431356D14-epsilon .and. FREQ .lt. 0.431356D14+epsilon ) then
+               ID_FREQ=2        ! WV2 (7.0um)
+            elseif(FREQ .gt. 0.484317D14-epsilon .and. FREQ .lt. 0.484317D14+epsilon ) then
+               ID_FREQ=3        ! WV3 (6.15um)
+            elseif(FREQ .gt. 0.267672D14-epsilon .and. FREQ .lt. 0.267672D14+epsilon ) then 
+               ID_FREQ=1        ! IR1 (11.2um)
+            elseif(FREQ .gt. 0.768699D14-epsilon .and. FREQ .lt. 0.768699D14+epsilon ) then 
+               ID_FREQ=2        ! IR2 (3.9um)
+            else 
+               WRITE(*,*) '%E SATOBFREQ: channel frequency for',SATID,' has not been recognized',FREQ
+            endif
+         endif
 
          if (SATID == 471) then ! INSAT-3D AMVs
             if(FREQ .gt. 0.4357D14-epsilon .and. FREQ .lt. 0.4357D14+epsilon ) then

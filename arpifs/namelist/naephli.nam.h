@@ -4,4 +4,4 @@
 
 !     ------------------------------------------------------------------
 
-NAMELIST/NAEPHLI/ LPHYLIN,LTLEVOL
+NAMELIST/NAEPHLI/ LPHYLIN,LTLEVOL,LOPPTWINS

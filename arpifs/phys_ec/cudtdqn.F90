@@ -3,7 +3,7 @@ SUBROUTINE CUDTDQN &
  & KTOPM2,   KTYPE,    KCTOP,    KDTOP,    LDCUM,    LDDRAF,   PTSPHY,&
  & PAPH,     PGEOH,    PGEO,&
  & PTEN,     PTENH,    PQEN,     PQENH,    PQSEN,&
- & PLGLAC,   PLUDE,    PSNDE,    PMFU,     PMFD,&
+ & PLGLAC,   PLUDE,    PLUDELI,  PSNDE,    PMFU,     PMFD,&
  & PMFUS,    PMFDS,    PMFUQ,    PMFDQ,&
  & PMFUL,    PDMFUP,   PDPMEL,&
  & PTENT,    PTENQ,    PENTH )
@@ -49,6 +49,7 @@ SUBROUTINE CUDTDQN &
 !    *PQSEN*        SATURATION ENV. SPEC. HUMIDITY (T+1)          KG/KG
 !    *PLGLAC*       FLUX OF FROZEN CLOUDWATER IN UPDRAFTS         KG/(M2*S) 
 !    *PLUDE*        DETRAINED CONDENSATE                          KG/(M2*S)
+!    *PLUDELI*      DETRAINED LIQUID, ICE                         KG/(M2*S)
 !    *PSNDE*        DETRAINED SNOW/RAIN                           KG/(M2*S)
 !    *PMFU*         MASSFLUX UPDRAFTS                             KG/(M2*S)
 !    *PMFD*         MASSFLUX DOWNDRAFTS                           KG/(M2*S)
@@ -122,6 +123,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PQENH(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQSEN(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLGLAC(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLUDE(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLUDELI(KLON,KLEV,2)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSNDE(KLON,KLEV,2)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMFU(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMFD(KLON,KLEV) 
@@ -263,8 +265,10 @@ DO JK=KTOPM2,KLEV
          & ZMFDS(JL,JK+1)-ZMFDS(JL,JK)&
          & +RLMLT*PLGLAC(JL,JK)&
          & -RLMLT*PDPMEL(JL,JK)&
-         & -ZALV*(PMFUL(JL,JK+1)-PMFUL(JL,JK)-&
-         & PLUDE(JL,JK)-PDMFUP(JL,JK)))
+       ! & -ZALV*(PMFUL(JL,JK+1)-PMFUL(JL,JK)-&
+       ! & PLUDE(JL,JK)-PDMFUP(JL,JK)))
+         & -ZALV*(PMFUL(JL,JK+1)-PMFUL(JL,JK)-PDMFUP(JL,JK))&
+         & +RLVTT*PLUDELI(JL,JK,1)+RLSTT*PLUDELI(JL,JK,2))
 
         ZDQDT(JL,JK)=ZDP(JL,JK)*&
          & (ZMFUQ(JL,JK+1)-ZMFUQ(JL,JK)+&

@@ -12,8 +12,11 @@ TYPE :: TEMCICA
 REAL(KIND=JPRB) :: XCW(1000,140)
 REAL(KIND=JPRD) :: XCW_D(1000,140)
 INTEGER(KIND=JPIM) :: NMCI1, NMCI2
-
+!----------------------------------------------------------------------------
+CONTAINS
+  PROCEDURE, PASS :: PRINT => PRINT_CONFIGURATION 
 END TYPE TEMCICA
+!============================================================================
 
 !! TYPE(TEMCICA), POINTER :: YREMCICA => NULL()
 
@@ -26,4 +29,25 @@ END TYPE TEMCICA
 ! XCW   : REAL    : resulting array, precomputed in su_mcica.F90
 ! XCW_D : REAL    : double prec array used for reading files
 !------------------------------------------------------------------------------
+
+CONTAINS
+
+SUBROUTINE PRINT_CONFIGURATION(SELF, KDEPTH, KOUTNO)
+IMPLICIT NONE
+CLASS(TEMCICA), INTENT(IN) :: SELF
+INTEGER       , INTENT(IN) :: KDEPTH
+INTEGER       , INTENT(IN) :: KOUTNO
+
+INTEGER :: IDEPTHLOC
+
+IDEPTHLOC = KDEPTH+2
+
+WRITE(KOUTNO,*) REPEAT(' ',KDEPTH   ) // 'model%yrml_phy_rad%yremcica : '
+WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'XCW SUM = ', SUM(SELF%XCW)
+WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'XCW_D SUM = ', SUM(SELF%XCW_D)
+WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'NMCI1 = ', SELF%NMCI1
+WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'NMCI2 = ', SELF%NMCI2
+
+END SUBROUTINE PRINT_CONFIGURATION
+
 END MODULE YOE_MCICA

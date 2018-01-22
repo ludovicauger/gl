@@ -79,6 +79,7 @@ SUBROUTINE UPDTIM(YDGEOMETRY,YDSURF,YDMODEL,KSTEP,PTDT,PTSTEP,LDCLUPD)
 !        R Hogan (Oct 2014) Update solar time for radiation scheme only at radiation timesteps
 !        R Hogan (Apr 2015) Solar time for radiation scheme controlled by LMannersSwUpdate
 !        R Hogan (Apr 2015) Save solar time for radiation scheme
+!        C. Roberts/R.Senan 26/01/2017 Support for CMIP6 forcings
 !     ------------------------------------------------------------------
 
 USE TYPE_MODEL         , ONLY : MODEL
@@ -86,7 +87,7 @@ USE GEOMETRY_MOD       , ONLY : GEOMETRY
 USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1           , ONLY : JPIM, JPRB
 USE YOMHOOK            , ONLY : LHOOK, DR_HOOK
-USE YOECMIP5           , ONLY : LEO3VAR
+USE YOECMIP            , ONLY : NO3CMIP
 USE YOMMP0             , ONLY : LSCMEC
 USE YOMCT0             , ONLY : LTWOTL, NFRCO
 USE YOMLUN             , ONLY : NULOUT
@@ -160,6 +161,7 @@ LOGICAL :: LLFIRSTCALL = .TRUE.
 #include "updcli.intfb.h"
 #include "updcli_mse.intfb.h"
 #include "updclie.intfb.h"
+#include "updclie_oasis.intfb.h"
 #include "updclie_co2.intfb.h"
 #include "updcpl.intfb.h"
 #include "updmoon.intfb.h"
@@ -369,7 +371,7 @@ IF(LMSE)THEN
   RSIVSRN=SIN(ZWSOVRN)
 ENDIF
 
-ICNT=5
+ICNT=1
 ISTEP=ICNT*INT(KSTEP/ICNT)
 IF (ISTEP == KSTEP) THEN
   WRITE(NULOUT,FMT='(''ISTEP='',I8,'' RSOLINC='',F10.4,'' RI0='',F10.4,&
@@ -681,7 +683,7 @@ IF (LEPHYS.OR.(LMPHYS.AND.LRAYFM)) THEN
       IMINUT=NINT((ZSTATI + REAL(NSSSSS,JPRB))/60._JPRB)
       IF( LAPE ) THEN
         CALL SUECOZCAQUA(YDERAD,YDERDI,NINDAT,IMINUT)
-      ELSEIF (LEO3VAR) THEN
+      ELSEIF (NO3CMIP /= 0) THEN
         CALL SUECOZV(YDERDI,NINDAT,IMINUT)
       ELSE
         CALL SUECOZC(YDERAD,YDERDI,NINDAT,IMINUT)
@@ -718,7 +720,7 @@ IF (LEPHYS.OR.(LMPHYS.AND.LRAYFM)) THEN
       ENDIF
       LLFIRSTCALL = .FALSE.
     ENDIF
-    IF (.NOT.LPHYLIN) THEN
+!    IF (.NOT.LPHYLIN) THEN
       IF(MOD(KSTEP,NRADFR) == 0) THEN
         IMINUT=NINT((ZSTATI + REAL(NSSSSS,JPRB))/60._JPRB)
         CALL SUECAEC(YDGEOMETRY,YDERAD,NINDAT,IMINUT)
@@ -726,7 +728,7 @@ IF (LEPHYS.OR.(LMPHYS.AND.LRAYFM)) THEN
           CALL SUECSO4 ( NINDAT, IMINUT )
         ENDIF
       ENDIF
-    ENDIF
+!    ENDIF
   ENDIF
   CALL GSTATS(1904,1)
 
@@ -818,7 +820,7 @@ ELSEIF (LRAYFM15) THEN
       IMINUT=NINT((ZSTATI + REAL(NSSSSS,JPRB))/60._JPRB)
       IF( LAPE ) THEN
         CALL SUECOZCAQUA(YDERAD,YDERDI,NINDAT,IMINUT)
-      ELSEIF (LEO3VAR) THEN
+      ELSEIF (NO3CMIP /= 0) THEN
         CALL SUECOZV(YDERDI,NINDAT,IMINUT)
       ELSE
         CALL SUECOZC(YDERAD,YDERDI,NINDAT,IMINUT)
@@ -921,6 +923,12 @@ IF (NFRCPL>0) THEN
   ENDIF
 ENDIF
 
+#ifdef WITH_OASIS
+
+CALL UPDCLIE_OASIS(YDGEOMETRY,YDSURF,YDMCC,YDRIP,YDERAD,PTSTEP)
+
+#else
+
 !  For coupled integrations, update SSTs at the frequency of
 !  the ocean-atmosphere coupling instead of once a day.
 
@@ -944,6 +952,8 @@ IF (LEOCML) THEN
     ENDIF
   ENDIF
 ENDIF
+
+#endif
 
 ! For the diurnal cycle of the terrestrial biosphere CO2 fluxes
 

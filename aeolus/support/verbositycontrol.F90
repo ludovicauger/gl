@@ -13,11 +13,9 @@ module VerbosityControl
   !     a little module to help with verbosity control
   !
   ! Modifications:
-  !    12-May-2006 D. Tan     Null use of ParKind1 module
   !
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   !  #]
   !  #[ Public Parameters
   implicit none 

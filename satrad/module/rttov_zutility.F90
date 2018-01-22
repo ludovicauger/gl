@@ -1,27 +1,28 @@
+! Description:
+!> @file
+!!   Defines routines to load geomagnetic field look-up table, and to compute
+!!   the geomagnetic field and its angles relative to the wave propagation
+!!   direction.
+!
+!> @brief
+!!   Defines routines to load geomagnetic field look-up table, and to compute
+!!   the geomagnetic field and its angles relative to the wave propagation
+!!   direction.
+!!
+!
+! Copyright:
+!    This software was developed within the context of
+!    the EUMETSAT Satellite Application Facility on
+!    Numerical Weather Prediction (NWP SAF), under the
+!    Cooperation Agreement dated 25 November 1998, between
+!    EUMETSAT and the Met Office, UK, by one or more partners
+!    within the NWP SAF. The partners in the NWP SAF are
+!    the Met Office, ECMWF, KNMI and MeteoFrance.
+!
+!    Copyright 2015, EUMETSAT, All Rights Reserved.
 !
 module rttov_zutility
-  ! Copyright:
-  !    This software was developed within the context of
-  !    the EUMETSAT Satellite Application Facility on
-  !    Numerical Weather Prediction (NWP SAF), under the
-  !    Cooperation Agreement dated 25 November 1998, between
-  !    EUMETSAT and the Met Office, UK, by one or more partners
-  !    within the NWP SAF. The partners in the NWP SAF are
-  !    the Met Office, ECMWF, KNMI and MeteoFrance.
-  !
-  !    Copyright 2010, EUMETSAT, All Rights Reserved.
-  !
-  ! Description:
-  !   containing routines to load geomagnetic field Lookup table, compute
-  !   geomagnetic field and its angles relative to the wave propagation
-  !   direction.
-  !
-  ! History:
-  ! Version   Date     Comment
-  ! Version   Date     Comment
-  ! -------   ----     -------
-  !  1.0   11/07/2007  created by Y. Han, NOAA/JCSDA
-  !
+
 #include "throw.h"
   USE PARKIND1  ,ONLY : JPIM, JPRB, JPLM
   Implicit None
@@ -564,7 +565,7 @@ CATCH
         real(JPRB) :: cosza,cosaz
         real(JPRB) :: hour_angle,day_angle
         real(JPRB) :: solar_declination
-        real(JPRB) :: rlatitude, rlongitude
+        real(JPRB) :: rlatitude
         real(JPRB), parameter :: DEGREES_TO_RADIANS  = 3.141592653589793238462643_JPRB/180.0_JPRB
         real(JPRB), parameter :: one_eighty_over_pi  = 1.0/DEGREES_TO_RADIANS
         real(JPRB), parameter :: threesixty_over_24 = 15.0
@@ -577,7 +578,6 @@ CATCH
         day_angle = threesixty_over_365*(julian_day-1.0)*DEGREES_TO_RADIANS
 
         rlatitude  = latitude  * DEGREES_TO_RADIANS
-        rlongitude = longitude * DEGREES_TO_RADIANS
 
 !*	Compute equation of Time
 

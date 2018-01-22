@@ -1,6 +1,5 @@
-      SUBROUTINE AER_DRYDEPVEL(PRHOP,PWETD,PSIGMA,             &
-      &    PZ0M,PCI,                                           &
-      &    PUSTR,PDZ,PT, PRHO, PVDEP)
+      SUBROUTINE AER_DRYDEPVEL(KSEASON_WE,KVEG_ZH,PRHOP,PWETD,PSIGMA, &
+      &    PZ0M,PCI,PUSTR,PDZ,PT, PRHO, PVDEP)
 
 !**** *AER_DRYDEPVEL* -  ROUTINE FOR PARAMETRIZATION OF DRY DEPOSITION VELOCITY
 
@@ -62,6 +61,8 @@
 
 ! INPUTS:
 ! -------
+! KSEASON_WE : Weseley et al season    (index)
+! KVEG_ZH    : Zhand et al land class  (index)
 ! PRHOP      : PARTICLE DENSITY        (kg m-3)
 ! PWETD      : PARTICLE WET DIAMETER   (m)
 ! PSIGMA     : PARTICLE DISTRIBUTION STDEV 
@@ -110,6 +111,7 @@
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 2016-09-15
+!        SR         2017-01-17   externalize land class attribution
 
 ! 
 !     REFERENCES.
@@ -126,6 +128,8 @@ IMPLICIT NONE
 
 
 ! .. Subroutine interface
+INTEGER(KIND=JPIM), INTENT(IN) :: KSEASON_WE
+INTEGER(KIND=JPIM), INTENT(IN) :: KVEG_ZH
 REAL(KIND=JPRB), INTENT(IN) :: PRHOP
 REAL(KIND=JPRB), INTENT(IN) :: PWETD
 REAL(KIND=JPRB), INTENT(IN) :: PSIGMA
@@ -148,39 +152,33 @@ REAL(KIND=JPRB)    :: ZEIN
 REAL(KIND=JPRB)    :: ZSN_AV_3
 REAL(KIND=JPRB)    :: ZAR
 REAL(KIND=JPRB)    :: ZSR_AV_3
-REAL(KIND=JPRB), PARAMETER :: ZYR(9)    = (/0.56,0.56,0.54,0.54,0.54,         &
- &                                      0.56,0.50,0.54,0.54/)
-REAL(KIND=JPRB), PARAMETER :: ZCR(9)    = (/5.0e-3,5.0e-3,2.0e-3,2.0e-3,0.01, &
- &                                     1.5e0 ,0.0e0 ,0.0e0 ,0.0e0/)
-REAL(KIND=JPRB), PARAMETER :: ZALPHA(9) = (/1.00,1.00,1.20,1.02,1.30,         &
- &                                     1.50,100.0,50.0,50.0/)
+REAL(KIND=JPRB), PARAMETER :: ZYR(15)    = (/0.56_JPRB,0.58_JPRB,0.56_JPRB,0.56_JPRB,0.56_JPRB,         &
+                   & 0.54_JPRB,0.54_JPRB,0.54_JPRB,0.54_JPRB,0.54_JPRB,0.54_JPRB,0.54_JPRB, &
+                   & 0.5_JPRB,0.56_JPRB,0.56_JPRB/)
+REAL(KIND=JPRB) :: ZCR(15,5)
+REAL(KIND=JPRB), PARAMETER :: ZALPHA(15) = (/1.0_JPRB,0.6_JPRB,1.1_JPRB,0.8_JPRB,0.8_JPRB,         &
+ &    1.2_JPRB,1.2_JPRB,50.0_JPRB,50.0_JPRB,1.3_JPRB,2.0_JPRB,50._JPRB,100._JPRB,100._JPRB,1.5_JPRB/)
 REAL(KIND=JPRB), PARAMETER :: ZIMA=4.78E-26_JPRB
-INTEGER(KIND=JPIM)   ::  ILSCAT
 
 REAL(KIND=JPRB)               :: ZHOOK_HANDLE
 
 
-!! here changed land-use categories 1/2 (trees) to match values used
-!! for forest in 5-LS-category representation (should match then).
-!
-! Now set to match 9 UM Land-use types (ILSCAT)      YR  ALPHA  CR
-!! 1=BL tree  (Zhang cat=avg of 2,4) [Evrgrn,Dec BL] 0.57  0.70 0.005
-!! 2=NL tree  (Zhang cat=avg of 1,3) [Evrgrn,Dec NL] 0.56  1.05 0.002
-! 1=BL tree  (Zhang cat=avg of 2,4) [Evrgrn,Dec BL] 0.56  1.00 0.005
-! 2=NL tree  (Zhang cat=avg of 1,3) [Evrgrn,Dec NL] 0.56  1.00 0.005
-! 3=C3 grass (Zhang cat=6)          [grass        ] 0.54  1.20 0.002
-! 4=C4 grass (Zhang cat=6)          [grass        ] 0.54  1.20 0.002
-! 5=Shrub    (Zhang cat=10)         [shrub i. wood] 0.54  1.30 0.010
-! 6=Urban    (Zhang cat=15)         [urban        ] 0.56  1.50 1.500
-! 7=Water    (Zhang cat=13/14)      [inl wat/ocean] 0.50 100.0 0.000
-! 8=Soil     (Zhang cat=8)          [desert       ] 0.54 50.00 0.000
-! 9=Ice      (Zhang cat=12)         [ice cap/glac.] 0.54 50.00 0.000
-!
-!--------------------------------------------------------------------
 #include "aer_vgrav.intfb.h"
 #include "aer_dcoff.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('AER_DRYDEPVEL',0,ZHOOK_HANDLE)
+
+ZCR(:,1)=(/8E-4_JPRB,2e-3_JPRB,8E-4_JPRB,2E-3_JPRB,2E-3_JPRB,8E-4_JPRB,8E-4_JPRB,8E-4_JPRB,8E-4_JPRB,4E-3_JPRB,4E-3_JPRB,&
+         & 4E-3_JPRB,4E-3_JPRB,4E-3_JPRB,4E-3_JPRB/)
+ZCR(:,2)=(/8E-4_JPRB,2e-3_JPRB,8E-4_JPRB,2E-3_JPRB,2E-3_JPRB,8E-4_JPRB,8E-4_JPRB,8E-4_JPRB,8E-4_JPRB,4E-3_JPRB,4E-3_JPRB,&
+         & 4E-3_JPRB,4E-3_JPRB,4E-3_JPRB,4E-3_JPRB/)
+ZCR(:,3)=(/8E-4_JPRB,2e-3_JPRB,2E-3_JPRB,4E-3_JPRB,2E-3_JPRB,2E-3_JPRB,8E-4_JPRB,8E-4_JPRB,8E-4_JPRB,4E-3_JPRB,4E-3_JPRB,&
+         & 4E-3_JPRB,4E-3_JPRB,4E-3_JPRB,4E-3_JPRB/)
+ZCR(:,4)=(/8E-4_JPRB,2e-3_JPRB,2E-3_JPRB,4E-3_JPRB,2E-3_JPRB,2E-3_JPRB,8E-4_JPRB,8E-4_JPRB,8E-4_JPRB,4E-3_JPRB,4E-3_JPRB,&
+         & 4E-3_JPRB,4E-3_JPRB,4E-3_JPRB,4E-3_JPRB/)
+ZCR(:,5)=(/8E-4_JPRB,2e-3_JPRB,8E-4_JPRB,2E-3_JPRB,2E-3_JPRB,8E-4_JPRB,8E-4_JPRB,8E-4_JPRB,8E-4_JPRB,4E-3_JPRB,4E-3_JPRB,&
+         & 4E-3_JPRB,4E-3_JPRB,4E-3_JPRB,4E-3_JPRB/)
+
 
 PVDEP=0.0_JPRB
 ! dynamic viscosity of air (kg m^-1 s^-1)
@@ -189,12 +187,6 @@ ZVISC = 1.83E-5_JPRB*(416.16_JPRB/(PT+120.0_JPRB))*(SQRT(PT/296.16_JPRB)**3.0_JP
 ZVBA  = SQRT(8.0_JPRB*RKBOL*PT)/(RPI*ZIMA) 
  ! mean free path of air molecules
 ZMFPA   = 2.0_JPRB*ZVISC/(PRHO*ZVBA)
-
-
-IF (PZ0M < 1.0E-3_JPRB) ILSCAT = 7 ! water/sea 
-IF (PZ0M > 1.0E-1_JPRB) ILSCAT = 1 ! forest z0>0.1m
-IF (PZ0M >= 1.0E-3_JPRB .AND. PZ0M <= 1.0E-1_JPRB) ILSCAT = 3 ! grass 0.001<z0<0.1m
-IF (PCI > 0.5_JPRB) ILSCAT = 9 ! seaice > 50% of sea surface, treat as sea ice
 
 ZKARMN=0.4_JPRB
 ! .. Calculate aerodynamic resistance
@@ -213,32 +205,30 @@ ZKVISC=ZVISC/PRHO
 ZPS_AV_3=ZKVISC/ZDCOEF_AV_3
 !      Calculate particle collection efficiencies
 !       -- For Brownian Diffusion
-ZEB_AV_3=ZPS_AV_3**(-ZYR(ILSCAT))
+ZEB_AV_3=ZPS_AV_3**(-ZYR(KVEG_ZH))
 
 !       -- For Impaction
-IF ((ILSCAT >= 7).AND.(ILSCAT <= 9)) THEN
+IF (KVEG_ZH==8 .OR. KVEG_ZH==9 .OR. KVEG_ZH==12 .OR. KVEG_ZH==13 .OR. KVEG_ZH==14 ) THEN
 !        Calculate stokes number for smooth surfaces
   ZSN_AV_3=ZVGRAV_AV_3*PUSTR*PUSTR/ZVISC
-ENDIF
-IF(.NOT.(ILSCAT >= 7).AND.(ILSCAT <= 9)) THEN
+ELSE
 !        Calculate stokes number for vegetated surfaces
-  ZSN_AV_3=ZVGRAV_AV_3*PUSTR/(RG*ZCR(ILSCAT))
+  ZSN_AV_3=ZVGRAV_AV_3*PUSTR/(RG*ZCR(KVEG_ZH,KSEASON_WE))
 ENDIF
 
-ZEIM_AV_3=(ZSN_AV_3/(ZALPHA(ILSCAT)+ZSN_AV_3))**2.0_JPRB
+ZEIM_AV_3=(ZSN_AV_3/(ZALPHA(KVEG_ZH)+ZSN_AV_3))**2.0_JPRB
 
 !       -- For Interception
-IF ((ILSCAT >= 7).AND.(ILSCAT <= 9)) THEN
+IF (KVEG_ZH==8 .OR. KVEG_ZH==9 .OR. KVEG_ZH==12 .OR. KVEG_ZH==13 .OR. KVEG_ZH==14 ) THEN
    ZEIN=0.0_JPRB
-ENDIF
-IF(.NOT.(ILSCAT >= 7).AND.(ILSCAT <= 9)) THEN
-   ZEIN=0.5*(PWETD/ZCR(ILSCAT))**2._JPRB
+ELSE
+   ZEIN=0.5_JPRB*(PWETD/ZCR(KVEG_ZH,KSEASON_WE))**2._JPRB
 ENDIF
 
 !       Calculate surface resistance
-ZSR_AV_3=1.0/(3.0*PUSTR*(ZEB_AV_3+ZEIM_AV_3+ZEIN))
+ZSR_AV_3=1.0_JPRB/(3.0_JPRB*PUSTR*(ZEB_AV_3+ZEIM_AV_3+ZEIN))
 !       Calculate deposition velocity
-PVDEP=1.0/(ZAR+ZSR_AV_3)
+PVDEP=1.0_JPRB/(ZAR+ZSR_AV_3)
 
 IF (LHOOK) CALL DR_HOOK('AER_DRYDEPVEL',1,ZHOOK_HANDLE)
 END SUBROUTINE AER_DRYDEPVEL

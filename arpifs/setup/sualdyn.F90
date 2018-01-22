@@ -49,7 +49,6 @@ USE YOMCT0   , ONLY : LALLOPR  ,LNHDYN
 USE YOMLUN   , ONLY : NULOUT
 !!USE YOMDYNA  , ONLY : LRFRIC
 USE YOMDYN   , ONLY : TDYN
-USE YOMARG   , ONLY : UTSTEP
 
 !     ------------------------------------------------------------------
 

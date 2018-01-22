@@ -6,7 +6,6 @@ MODULE ARRAYTOOLS
   !
   !    Jun 2005 P. Poli     Original version
   !    Aug 2005 J. de Kloe  adapted to F90 standard
-  ! 12-May-2006 D. Tan      Null use of ParKind1 module
   ! 25-Jul-2006 J. de Kloe  added some remarks in LUDCMP
   ! 16-Jan-2008 J. de Kloe  phase out integer kind i_ 
   ! 08-Feb-2012 J. de Kloe  implement finvert_simple as replacement for
@@ -29,7 +28,6 @@ MODULE ARRAYTOOLS
   ! 19-Nov-2015 J. de Kloe  change log levels as suggested by PDGS
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Numerics, only: r8_, missing_indicator_real_r8, missing_real
   USE Logging, only: logmsg, log_warn, log_science_warn, log_error
   !  #]

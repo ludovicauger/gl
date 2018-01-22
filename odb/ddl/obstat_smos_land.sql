@@ -16,7 +16,7 @@ SELECT
 //   1     2    3     4
   obsvalue, fg_depar, an_depar, obs_error, fg_error, incidence_angle@smos,
 //   5        6          7          8         9   
-  hires@update[min(2,$nmxupd)], 
+  hires@update[min(10,$nmxupd)], 
 //   10              11               12
   qc_pge, qc_l, biascorr, statid, biascorr_fg, vertco_reference_2, 
 // 18              19           20
@@ -28,7 +28,7 @@ SELECT
   datum_anflag, datum_event1@body, polarisation@smos
 //    30        31
 // --------- Auxiliary part of sql request (only used in odbread.F90)
-FROM index, hdr, body, update[min(2,$nmxupd)], errstat, sat, smos, modsurf
+FROM index, hdr, body, update[min(10,$nmxupd)], errstat, sat, smos, modsurf
 WHERE (($body_max == -1) OR
        (#body BETWEEN $body_min AND $body_max))   // delta-rows is $OBSTAT_BODY_CHUNK
       AND (report_tbflag@smos = 1)

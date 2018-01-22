@@ -1,4 +1,0 @@
-MODULE YOMGPSK
-! dead code
-END MODULE YOMGPSK
-

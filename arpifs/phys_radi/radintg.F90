@@ -142,6 +142,9 @@ SUBROUTINE RADINTG(YDGEOMETRY, YDMODEL,KLEV  , KMODE,&
 !        R. Hogan  Sept 2016 Check for sensible fluxes before approx SW update
 !        R. Hogan  Sept 2016 Pass SPP perturbations to RADIATION_SCHEME
 !        Y. Bouteloup october 2016 : Add IFDIF (new output flux from radlswr)
+!        C. Roberts/R. Senan Feb 2017 - Support for CMIP6 forcings
+!        R. Hogan  Mar  2017 Add security that downwelling shortwave must not be less than net
+!        R. Hogan  Mar  2017 Add security that skin temperature after interp must be positive
 !-----------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -154,12 +157,10 @@ USE YOESW        , ONLY : RADJUST, RAER
 USE YOERDU       , ONLY : NIMP, NOUT, REPSCQ, REPSCO
 USE YOMCT0       , ONLY : NUNDEFLD
 USE YOMCT3       , ONLY : NSTEP
-USE YOMMP0       , ONLY : NPROC, NPRTRV, MYSETV, MYPROC
-USE YOECMIP5     , ONLY : LEO3VAR
+USE YOMMP0       , ONLY : NPROC, NPRTRV, MYSETV, MYPROC, LSLDEBUG
+USE YOECMIP      , ONLY : NO3CMIP
 USE YOESRTAER    , ONLY : RSRTAUA
 USE SPP_MOD      , ONLY : YSPP_CONFIG, YSPP
-
-!USE GRIDPOINT_BUFFERS_MIX , ONLY : GRIDPOINT_BUFFER 
 
 !   -------------------------------------------------------------------
 
@@ -169,6 +170,9 @@ TYPE(GEOMETRY)    ,INTENT(IN)    :: YDGEOMETRY
 TYPE(MODEL)       ,INTENT(INOUT) :: YDMODEL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KMODE 
+! Note that even though albedo is dimensioned up to NTSW=14 spectral
+! intervals, only the first NSW=6 are used following the older
+! radiation scheme
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBD(YDGEOMETRY%YRGEM%NGPTOT,YDMODEL%YRML_PHY_RAD%YRERAD%NTSW) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBP(YDGEOMETRY%YRGEM%NGPTOT,YDMODEL%YRML_PHY_RAD%YRERAD%NTSW) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCCNL(YDGEOMETRY%YRGEM%NGPTOT) 
@@ -416,6 +420,7 @@ INTEGER(KIND=JPIM) :: IAUX
 #include "slcomm.intfb.h"
 #include "slcomm2.intfb.h"
 #include "slextpol.intfb.h"
+#include "check_sl_struct.intfb.h"
 #include "aer_rrtm.intfb.h"
 #include "satur.intfb.h"
 !     ------------------------------------------------------------------
@@ -430,14 +435,16 @@ ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YR
  & YDEPHLI=>YDMODEL%YRML_PHY_SLIN%YREPHLI,  &
  & YDERDI=>YDMODEL%YRML_PHY_RAD%YRERDI,YDERAD=>YDMODEL%YRML_PHY_RAD%YRERAD,YDPHY3=>YDMODEL%YRML_PHY_MF%YRPHY3, &
  & YDRIP=>YDMODEL%YRML_GCONF%YRRIP, &
- & YGFL=>YDMODEL%YRML_GCONF%YGFL,YDEPHY=>YDMODEL%YRML_PHY_EC%YREPHY,YDEAERATM=>YDMODEL%YRML_PHY_RAD%YREAERATM,  &
- & YDEAERD=>YDMODEL%YRML_PHY_RAD%YREAERD, RADGRID=>YDMODEL%YRML_PHY_RAD%RADGRID, YDRI=>YDMODEL%YRML_PHY_RAD%YRRI, &
- & YDRO=>YDMODEL%YRML_PHY_RAD%YRRO)
+ & YGFL=>YDMODEL%YRML_GCONF%YGFL,YDEPHY=>YDMODEL%YRML_PHY_EC%YREPHY,YDEAERATM=>YDMODEL%YRML_PHY_RAD%YREAERATM, &
+ & YDEAERSRC=>YDMODEL%YRML_PHY_AER%YREAERSRC, YDEAERD=>YDMODEL%YRML_PHY_RAD%YREAERD, &
+ & RADGRID=>YDMODEL%YRML_PHY_RAD%RADGRID, YDRI=>YDMODEL%YRML_PHY_RAD%YRRI, YDRO=>YDMODEL%YRML_PHY_RAD%YRRO)
 
 ASSOCIATE(NACTAERO=>YGFL%NACTAERO, NAERO=>YGFL%NAERO, YO3=>YGFL%YO3, &
  & NDGLG=>YDDIM%NDGLG, NRESOL=>YDDIM%NRESOL, NSMAX=>YDDIM%NSMAX, &
  & NSPEC2=>YDDIM%NSPEC2, NUMP=>YDDIM%NUMP, &
  & REPSCAER=>YDEAERATM%REPSCAER, &
+ & RSS_RH80_MASSFAC=>YDEAERATM%RSS_RH80_MASSFAC, &
+ & NTYPAER=>YDEAERSRC%NTYPAER, &
  & RCAEROS=>YDEAERD%RCAEROS, &
  & LPHYLIN=>YDEPHLI%LPHYLIN, &
  & YSURF=>YDEPHY%YSURF, &
@@ -861,6 +868,9 @@ DO JSTGLO=1,NGPTOT,NRPROMA
     DO JAERO=1,IRADAER
       IAE=(JAERO-1)*KLEV
       ZRGP(1:IL,IAERO+IAE:IAERO+IAE+KLEV-1,IB) =MAX(REPSCAER, PAERO(IBEG:IEND,1:KLEV,JAERO))
+      IF (JAERO <= NTYPAER(1)) THEN
+        ZRGP(1:IL,IAERO+IAE:IAERO+IAE+KLEV-1,IB) = ZRGP(1:IL,IAERO+IAE:IAERO+IAE+KLEV-1,IB) * RSS_RH80_MASSFAC
+      ENDIF
     ENDDO
   ENDIF
   !SPP: compute and store SPP random patterns on radiation grid
@@ -979,6 +989,7 @@ IF( NRADRES /= NSMAX )THEN
     ELSE
       CALL SLEXTPOL(YDGEOMETRY%YRDIM,YDRI,IFLDSIN,IDUMARR,1,ZPARITY,ZRGPBUF)  
     ENDIF
+    IF( LSLDEBUG) CALL CHECK_SL_STRUCT(YDRI,'SLEXTPOL')
     DEALLOCATE(ZPARITY)
 
     IF    ( NRADINT == 2 )THEN
@@ -1027,6 +1038,10 @@ IF( NRADRES /= NSMAX )THEN
            & ZRGPBUF,ZRGP(J,:,IB))  
         ENDDO
       ELSEIF( NRADINT == 3 )THEN
+        ! 12-point interpolation: note that this can lead to
+        ! interpolated values out of bounds of the original data,
+        ! which may lead to unphysical values (e.g. negative
+        ! temperatures)
         DO J=1,IL
           IL0UDI(J,0,0) = 0
           IL0UDI(J,0,1) = IL0S(J,1,0)+1
@@ -1206,7 +1221,7 @@ DO JSTGLO=1,RADGRID%NGPTOT,NRPROMA
          & ZQAER, ZQAERO , ZQOZ , ZRGP(1,IPERT ,IB)  )  
 
         IF (NOZOCL == 1.AND..NOT.LEPO3RA.AND..NOT.LPHYLIN) THEN
-          IF (LEO3VAR) THEN
+          IF (NO3CMIP /= 0) THEN
             CALL RADOZV ( I1, I2, NRPROMA, KLEV,&
              & 1 , NRPROMA , I1-1,&
              & ZRGP(1,IAPRS,IB) , ZRGP(1,IGELAM,IB) , ZRGP(1,IGEMU,IB),&
@@ -1322,7 +1337,7 @@ DO JSTGLO=1,RADGRID%NGPTOT,NRPROMA
       I=(JLEV-1)*6
       ZRGP(1:IL,IAER+I:IAER+I+6-1,IB) = RCAEROS
     ENDDO
-  ELSEIF (.NOT.LHVOLCA) THEN
+  ELSE
     DO JLEV=1,KLEV
       I=(JLEV-1)*6
       ZRGP(1:IL,IAER+I+5-1,IB) = RCAEROS
@@ -1363,8 +1378,13 @@ DO JSTGLO=1,RADGRID%NGPTOT,NRPROMA
 
   IF (LAPPROXLWUPDATE) THEN
     ! Surface temperature was weighted by 4th power in interpolation;
-    ! now we convert back
-    ZRGP(1:IL,ITS,IB) = ZRGP(1:IL,ITS,IB)**0.25_JPRB
+    ! now we convert back, but accounting for the fact that the
+    ! interpolation may have led to negative values (yes this has
+    ! happened). Note that the radiation scheme uses a look-up table
+    ! for the Planck function in each spectral band, and 0 K will be
+    ! off the scale, but that the look-up does sensible things for
+    ! input temperatures out of bounds.
+    ZRGP(1:IL,ITS,IB) = MAX(ZRGP(1:IL,ITS,IB),0.0_JPRB)**0.25_JPRB
   ENDIF
 
 ENDDO
@@ -1761,24 +1781,6 @@ IF( NRADRES /= NSMAX )THEN
 
 ENDIF
 
-IF( LLDEBUG )THEN
-! CALL ALLOCATE_GRIDPOINT_BUFFER ('ZGP',ZGP,IFLDSTOT,0)
-! IPCT=1
-! DO JSTGLO=1,NGPTOT,NRPROMA
-!   IBEG=JSTGLO
-!   IEND=MIN(IBEG+NRPROMA-1,NGPTOT)
-!   IL=IEND-IBEG+1
-!   IB=(JSTGLO-1)/NRPROMA+1
-!   CALL SC2WRG(ZGP,IPCT,JSTGLO,1,IL,ZRGP(1,1,IB))
-! ENDDO
-! DO JFLD=1,IFLDSTOT
-!   WRITE(NULOUT,'("RADINTG4: NUMBER=",I4)')JFLD
-!   CALL GPNORM2(1,JFLD,ZGP)
-!   CALL FLUSH(NULOUT)
-! ENDDO
-! CALL DEALLOCATE_GRIDPOINT_BUFFER (ZGP)
-ENDIF
-
 !  OUTPUT LOOP
 
 CALL GSTATS(1213,0)
@@ -1815,6 +1817,13 @@ DO JSTGLO=1,NGPTOT,NRPROMA
   ZFRTH  (1:IL,1:KLEV+1) = ZRGP(1:IL,IFRTH:IFRTH+KLEV,IB)
   ZLWFC  (1:IL,1:KLEV+1) = ZRGP(1:IL,ILWFC:ILWFC+KLEV,IB)
 
+  ! Interpolation noise can lead to downwelling being less than net,
+  ! which can cause problems in the Manners scheme in radheatn as it
+  ! uses the ratio net/downwelling: correct both total sky and
+  ! clear-sky downwelling fluxes
+  ZFRSOD(1:IL)  = MAX(ZFRSO(1:IL,KLEV+1), ZFRSOD(1:IL))
+  ZFRSODC(1:IL) = MAX(ZSWFC(1:IL,KLEV+1), ZFRSODC(1:IL))
+
   IF (LAPPROXLWUPDATE) THEN
     ZLWDERIVATIVE(1:IL,1:KLEV+1)&
          & = ZRGP(1:IL,ILWDERIVATIVE:ILWDERIVATIVE+KLEV,IB)
@@ -1845,6 +1854,10 @@ DO JSTGLO=1,NGPTOT,NRPROMA
         ZBROADBANDALBEDO = ( SUM(ZSWDIRECTBAND(JL,1:NSW) *PALBP(IBEG+JL-1,1:NSW))&
              &             + SUM(ZSWDIFFUSEBAND(JL,1:NSW)*PALBD(IBEG+JL-1,1:NSW)) )&
              &           / SIGN(MAX(ABS(ZFRSOD(JL)),ZEPSILON),ZFRSOD(JL))
+
+        ! In principle, noise from the interpolation could cause an
+        ! albedo out of range
+        ZBROADBANDALBEDO = MAX(0.0_JPRB, MIN(ZBROADBANDALBEDO, 0.9999_JPRB))
 
         ! Local values of up and down surface and TOA fluxes
         ZSWDNTOP  = ZRII0 * ZAMU0(IBEG+JL-1)
@@ -1892,6 +1905,7 @@ DO JSTGLO=1,NGPTOT,NRPROMA
         ! Skipping profile due to unphysical fluxes
         ZSWNETCHANGE(JL) = 0.0_JPRB
       ENDIF
+
     ENDDO
 
     ! Modify net flux by the same amount at all heights. Note that

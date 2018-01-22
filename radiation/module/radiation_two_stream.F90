@@ -1,15 +1,17 @@
 ! radiation_two_stream.f90 - Compute two-stream coefficients
 !
-! Copyright (C) 2014-2015 ECMWF
+! Copyright (C) 2014-2017 ECMWF
 !
 ! Author:  Robin Hogan
 ! Email:   r.j.hogan@ecmwf.int
 ! License: see the COPYING file for details
 !
+! Modifications
+!   2017-05-04  P Dueben/R Hogan  Use JPRD where double precision essential
 
 module radiation_two_stream
 
-  use parkind1, only : jprb
+  use parkind1, only : jprb, jprd
 
   implicit none
 
@@ -18,8 +20,8 @@ module radiation_two_stream
   ! transmission at all angles through the atmosphere.  Alternatively
   ! think of acos(1/lw_diffusivity) to be the effective zenith angle
   ! of longwave radiation.
-  real(jprb), parameter :: LwDiffusivity = 1.66
-!  real(jprb), parameter :: LwDiffusivity = 2.00
+  real(jprd), parameter :: LwDiffusivity = 1.66_jprd
+!  real(jprd), parameter :: LwDiffusivity = 2.00
 
   ! The routines in this module can be called millions of times, so
   !calling Dr Hook for each one may be a significant overhead.
@@ -34,9 +36,9 @@ contains
   ! doesn't go negative for negative arguments, applied to arg/8, and
   ! the result is then squared three times
   elemental function exp_fast(arg) result(e)
-    real(jprb) :: arg, e
-    e = 1.0_jprb / (1.0_jprb + arg*(-0.125_jprb &
-         + arg*(0.0078125_jprb - 0.000325520833333333_jprb * arg)))
+    real(jprd) :: arg, e
+    e = 1.0_jprd / (1.0_jprd + arg*(-0.125_jprd &
+         + arg*(0.0078125_jprd - 0.000325520833333333_jprd * arg)))
     e = e*e
     e = e*e
     e = e*e
@@ -177,11 +179,11 @@ contains
     ! emission at its base, due to emission from within the layer
     real(jprb), intent(out), dimension(n) :: source_up, source_dn
 
-    real(jprb) :: k, RT_factor
-    real(jprb) :: exponential  ! = exp(-k*od)
-    real(jprb) :: exponential2 ! = exp(-2*k*od)
+    real(jprd) :: k, RT_factor
+    real(jprd) :: exponential  ! = exp(-k*od)
+    real(jprd) :: exponential2 ! = exp(-2*k*od)
 
-    real(jprb) :: Z, Zup_top, Zup_bottom, Zdn_top, Zdn_bottom
+    real(jprd) :: Z, Zup_top, Zup_bottom, Zdn_top, Zdn_bottom
 
     integer :: j
 
@@ -193,19 +195,19 @@ contains
 
     do j = 1, n
       k = sqrt(max((gamma1(j) - gamma2(j)) * (gamma1(j) + gamma2(j)), &
-           1.E-12_jprb)) ! Eq 18 of Meador & Weaver (1980)
+           1.E-12_jprd)) ! Eq 18 of Meador & Weaver (1980)
       exponential = exp_fast(-k*od(j))
       exponential2 = exponential*exponential
-      RT_factor = 1.0 / (k + gamma1(j) + (k - gamma1(j))*exponential2)
+      RT_factor = 1.0_jprd / (k + gamma1(j) + (k - gamma1(j))*exponential2)
       ! Meador & Weaver (1980) Eq. 25
-      R(j) = gamma2(j) * (1.0_jprb - exponential2) * RT_factor
+      R(j) = gamma2(j) * (1.0_jprd - exponential2) * RT_factor
       ! Meador & Weaver (1980) Eq. 26
-      T(j) = 2.0_jprb * k * exponential * RT_factor
+      T(j) = 2.0_jprd * k * exponential * RT_factor
       
       ! Compute upward and downward emission assuming the Planck
       ! function to vary linearly with optical depth within the layer
       ! (e.g. Wiscombe , JQSRT 1976).
-      if (od(j) > 1.0e-8) then
+      if (od(j) > 1.0e-8_jprd) then
         ! Toon et al. (JGR 1989) Eqs 26-27
         Z = (planck_bottom(j)-planck_top(j)) / (od(j)*(gamma1(j)+gamma2(j)))
         Zup_top      =  Z + planck_top(j)
@@ -253,12 +255,13 @@ contains
     ! radiation incident on a layer from either top or bottom that is
     ! reflected back or transmitted through
     real(jprb), intent(out), dimension(n) :: T
+    real(jprd), dimension(n) :: Tdouble
 
     ! The upward emission at the top of the layer and the downward
     ! emission at its base, due to emission from within the layer
     real(jprb), intent(out), dimension(n) :: source_up, source_dn
 
-    real(jprb) :: Z, Zup_top, Zup_bottom, Zdn_top, Zdn_bottom, planck_mean
+    real(jprd) :: Z, Zup_top, Zup_bottom, Zdn_top, Zdn_bottom !, planck_mean
 
     integer :: j
 
@@ -268,20 +271,21 @@ contains
     if (lhook) call dr_hook('radiation_two_stream:calc_no_scattering_transmittance_lw',0,hook_handle)
 #endif
 
-    T = exp_fast(-LwDiffusivity*od)
+    Tdouble = exp_fast(-LwDiffusivity*od)
+    T = Tdouble
     do j = 1, n
       ! Compute upward and downward emission assuming the Planck
       ! function to vary linearly with optical depth within the layer
       ! (e.g. Wiscombe , JQSRT 1976).
-      if (od(j) > 1.0e-8) then
+      if (od(j) > 1.0e-8_jprb) then
         ! Simplified from calc_reflectance_transmittance_lw above
         Z = (planck_bottom(j)-planck_top(j)) / (od(j)*LwDiffusivity)
         Zup_top    =  Z + planck_top(j)
         Zup_bottom =  Z + planck_bottom(j)
         Zdn_top    = -Z + planck_top(j)
         Zdn_bottom = -Z + planck_bottom(j)
-        source_up(j) = Zup_top    - T(j) * Zup_bottom
-        source_dn(j) = Zdn_bottom - T(j) * Zdn_top
+        source_up(j) = Zup_top    - Tdouble(j) * Zup_bottom
+        source_dn(j) = Zdn_bottom - Tdouble(j) * Zdn_top
       else
         source_up(j) = 0.0_jprb
         source_dn(j) = 0.0_jprb
@@ -290,11 +294,11 @@ contains
 
     ! Method in the older IFS radiation scheme
     !    do j = 1, n
-    !      Z = od(j) / (3.59712_jprb + od(j))
-    !      planck_mean = 0.5_jprb * (planck_top(j) + planck_bottom(j))
+    !      Z = od(j) / (3.59712_jprd + od(j))
+    !      planck_mean = 0.5_jprd * (planck_top(j) + planck_bottom(j))
     !      
-    !      source_up(j) = (1.0_jprb-T(j)) * (planck_mean + (planck_top(j)    - planck_mean) * Z)
-    !      source_dn(j) = (1.0_jprb-T(j)) * (planck_mean + (planck_bottom(j) - planck_mean) * Z)
+    !      source_up(j) = (1.0_jprd-T(j)) * (planck_mean + (planck_top(j)    - planck_mean) * Z)
+    !      source_dn(j) = (1.0_jprd-T(j)) * (planck_mean + (planck_bottom(j) - planck_mean) * Z)
     !    end do
 
 #ifdef DO_DR_HOOK_TWO_STREAM
@@ -346,12 +350,12 @@ contains
     ! Transmittance of the direct been with no scattering
     real(jprb), intent(out), dimension(n) :: E0
 
-    real(jprb) :: gamma4, alpha1, alpha2, k, RT_factor
-    real(jprb) :: exponential0 ! = exp(-od/mu0)
-    real(jprb) :: exponential  ! = exp(-k*od)
-    real(jprb) :: exponential2 ! = exp(-2*k*od)
-    real(jprb) :: k_mu0, k_gamma3, k_gamma4
-    real(jprb) :: k_2_exponential, od_over_mu0
+    real(jprd) :: gamma4, alpha1, alpha2, k, RT_factor
+    real(jprd) :: exponential0 ! = exp(-od/mu0)
+    real(jprd) :: exponential  ! = exp(-k*od)
+    real(jprd) :: exponential2 ! = exp(-2*k*od)
+    real(jprd) :: k_mu0, k_gamma3, k_gamma4
+    real(jprd) :: k_2_exponential, od_over_mu0
     integer    :: j
 
 #ifdef DO_DR_HOOK_TWO_STREAM
@@ -361,12 +365,12 @@ contains
 #endif
 
     do j = 1, n
-      od_over_mu0 = max(od(j) / mu0, 0.0_jprb)
+      od_over_mu0 = max(od(j) / mu0, 0.0_jprd)
       ! In the IFS this appears to be faster without testing the value
       ! of od_over_mu0:
       if (.true.) then
-!      if (od_over_mu0 > 1.0e-6_jprb) then
-        gamma4 = 1.0_jprb - gamma3(j)
+!      if (od_over_mu0 > 1.0e-6_jprd) then
+        gamma4 = 1.0_jprd - gamma3(j)
         alpha1 = gamma1(j)*gamma4    + gamma2(j)*gamma3(j) ! Eq. 16
         alpha2 = gamma1(j)*gamma3(j) + gamma2(j)*gamma4    ! Eq. 17
         
@@ -374,7 +378,7 @@ contains
         ! then noise starts to appear as a function of solar zenith
         ! angle
         k = sqrt(max((gamma1(j) - gamma2(j)) * (gamma1(j) + gamma2(j)), &
-             &       1.0e-12_jprb)) ! Eq 18
+             &       1.0e-12_jprd)) ! Eq 18
         k_mu0 = k*mu0
         k_gamma3 = k*gamma3(j)
         k_gamma4 = k*gamma4
@@ -384,16 +388,16 @@ contains
         exponential = exp_fast(-k*od(j))
         
         exponential2 = exponential*exponential
-        k_2_exponential = 2.0_jprb * k * exponential
+        k_2_exponential = 2.0_jprd * k * exponential
         
-        if (k_mu0 == 1.0_jprb) then
-          k_mu0 = 1.0_jprb - 10.0_jprb*epsilon(1.0_jprb)
+        if (k_mu0 == 1.0_jprd) then
+          k_mu0 = 1.0_jprd - 10.0_jprd*epsilon(1.0_jprd)
         end if
         
-        RT_factor = 1.0_jprb / (k + gamma1(j) + (k - gamma1(j))*exponential2)
+        RT_factor = 1.0_jprd / (k + gamma1(j) + (k - gamma1(j))*exponential2)
         
         ! Meador & Weaver (1980) Eq. 25
-        Rdiff(j) = gamma2(j) * (1.0_jprb - exponential2) * RT_factor
+        Rdiff(j) = gamma2(j) * (1.0_jprd - exponential2) * RT_factor
         
         ! Meador & Weaver (1980) Eq. 26
         Tdiff(j) = k_2_exponential * RT_factor
@@ -402,13 +406,13 @@ contains
         ! because we are assuming the incoming direct flux is defined
         ! to be the flux into a plane perpendicular to the direction of
         ! the sun, not into a horizontal plane
-        RT_factor = mu0 * ssa(j) * RT_factor / (1.0_jprb - k_mu0*k_mu0)
+        RT_factor = mu0 * ssa(j) * RT_factor / (1.0_jprd - k_mu0*k_mu0)
         
         ! Meador & Weaver (1980) Eq. 14, multiplying top & bottom by
         ! exp(-k*od) in case of very high optical depths
         Rdir(j) = RT_factor &
-             &  * ( (1.0_jprb - k_mu0) * (alpha2 + k_gamma3) &
-             &     -(1.0_jprb + k_mu0) * (alpha2 - k_gamma3)*exponential2 &
+             &  * ( (1.0_jprd - k_mu0) * (alpha2 + k_gamma3) &
+             &     -(1.0_jprd + k_mu0) * (alpha2 - k_gamma3)*exponential2 &
              &     -k_2_exponential*(gamma3(j) - alpha2*mu0)*exponential0)
         
         ! Meador & Weaver (1980) Eq. 15, multiplying top & bottom by
@@ -416,8 +420,8 @@ contains
         ! unscattered transmittance.  
         Tdir(j) = RT_factor * ( k_2_exponential*(gamma4 + alpha1*mu0) &
             & - exponential0 &
-            & * ( (1.0_jprb + k_mu0) * (alpha1 + k_gamma4) &
-            &    -(1.0_jprb - k_mu0) * (alpha1 - k_gamma4) * exponential2) )
+            & * ( (1.0_jprd + k_mu0) * (alpha1 + k_gamma4) &
+            &    -(1.0_jprd - k_mu0) * (alpha1 - k_gamma4) * exponential2) )
 
       else
         ! Low optical-depth limit; see equations 19, 20 and 27 from
@@ -426,7 +430,7 @@ contains
         Rdiff(j) = gamma2(j) * od(j)
         Tdir(j)  = (1.0_jprb - gamma3(j)) * ssa(j) * od(j)
         Rdir(j)  = gamma3(j) * ssa(j) * od(j)
-        E0(j)    = 1.0_jprb - od_over_mu0
+        E0(j)    = 1.0_jprd - od_over_mu0
       end if
     end do
     

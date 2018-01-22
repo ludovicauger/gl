@@ -8,7 +8,6 @@ program TestWriteRBCdata
   !     16-Feb-2006  J. de Kloe  Added MPH handling
   !     22-Feb-2006  J. de Kloe  Added SPH handling
   !     27-Mar-2006  D. Tan      Added quality parameters
-  !     12-May-2006  D. Tan      Null use of ParKind1 module
   !     18-Apr-2007  J. de Kloe  removed an io-recursion problem
   !     30-Jul-2007  J. de Kloe  adapt to changed interface of Fill_FH_Items
   !     14-Nov-2007  J. de Kloe  decrease validity_period with 1 ms
@@ -25,7 +24,6 @@ program TestWriteRBCdata
   !  #]
   !  #[ Modules used
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE WriteRBCdata, only: InitWriteRBCfileModule,WriteRBCfile,Fill_RBC_Headers
   USE RBC_DataStructure, only: RBC_DataType, Init_RBC_DataStructure, &
        Delete_RBC_DataStructure, Init_RBC_DS, Fill_RBC_DS_with_Dummy_data

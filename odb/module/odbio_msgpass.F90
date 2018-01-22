@@ -449,8 +449,6 @@ STAT_LOOP: do jt=1,ntables
   do j=1,npools
     if (LL_mypool(j)) then
       CALL newio_status_incore32(khandle, j, istat(1,j,jtact), nstat, CLtbl, iret)
-!*AF      write(0,*) 'msgpass_loaddata table = ', trim(CLtbl), ' pool = ', j, ' nrows = ', istat(2,j,jtact), ' ncols = ', istat(3,j,jtact), &
-!*AF                 'updated = ', istat(4,j,jtact)
     endif
   enddo
 enddo STAT_LOOP
@@ -462,7 +460,8 @@ END SUBROUTINE get_status_of_incore_data
 
 
 
-SUBROUTINE output_db_diagnostics(waltim,CL_called_from,khandle,dbname,LLiotrace,CLmode,io_filesize,io_filesize_default,io_grpsize,hc32,LL_first_time,LL_backup)
+SUBROUTINE output_db_diagnostics(waltim,CL_called_from,khandle,dbname,LLiotrace,CLmode,io_filesize, &
+                                 io_filesize_default,io_grpsize,hc32,LL_first_time,LL_backup)
 !***************************************************************
 ! Output diagnostics: database info
 !***************************************************************
@@ -612,7 +611,8 @@ END SUBROUTINE output_diagnostics_final
 
 
 
-FUNCTION same_file_as_previous(j,ioaid,istat,rsum,kjt,kjtact,kfilesize,kgrpsize,global_pool_offset,LL_data_in_file,LL_load,last_pool_containing_data) RESULT(LLis_same)
+FUNCTION same_file_as_previous(j,ioaid,istat,rsum,kjt,kjtact,kfilesize,kgrpsize,global_pool_offset,LL_data_in_file,LL_load, &
+                               last_pool_containing_data) RESULT(LLis_same)
 
  INTEGER(KIND=JPIM), intent(in)                     :: j
  INTEGER(KIND=JPIM), intent(in)                     :: ioaid(:,:,:)
@@ -645,7 +645,8 @@ FUNCTION same_file_as_previous(j,ioaid,istat,rsum,kjt,kjtact,kfilesize,kgrpsize,
         IF (LHOOK) CALL DR_HOOK('SAME_FILE_AS_PREVIOUS',1,ZHOOK_HANDLE)
         return
       endif
-      if (ioaid(j,kjt,IOAID_FILENO) /= ioaid(last_pool_containing_data,kjt,IOAID_FILENO))then    ! Current file number different from previous
+      if (ioaid(j,kjt,IOAID_FILENO) /= ioaid(last_pool_containing_data,kjt,IOAID_FILENO))then
+        ! Current file number different from previous
         LLis_same = .FALSE.
         LL_data_in_file = .TRUE.
         IF (LHOOK) CALL DR_HOOK('SAME_FILE_AS_PREVIOUS',1,ZHOOK_HANDLE)
@@ -728,7 +729,8 @@ SUBROUTINE assign_iopes(iope_map, ioaid, istat, kfilesize, kgrpsize, knpools, &
       ! Loop over all pools
       rsum = 0.0_JPRD
       do jm=1,knpools
-          if (.NOT. same_file_as_previous(jm,ioaid,istat,rsum,jt,jtact,kfilesize,kgrpsize,global_pool_offset,LL_data_in_file, LL_load, last_pool_containing_data))then
+          if (.NOT. same_file_as_previous(jm,ioaid,istat,rsum,jt,jtact,kfilesize,kgrpsize,global_pool_offset, &
+                                          LL_data_in_file, LL_load, last_pool_containing_data))then
             if (LL_data_in_file) then 
               cur_iope = cur_iope + iope_inc
             endif
@@ -751,7 +753,8 @@ END SUBROUTINE assign_iopes
 
 
 
-SUBROUTINE calculate_table_sizes(dbname, cltable, ioaid, istat, data_bytes, npools, ntables, LL_include_tbl, LL_mypool, LLiotrace,LLiomsgpasstrace,maxbytes,active_table_id)
+SUBROUTINE calculate_table_sizes(dbname, cltable, ioaid, istat, data_bytes, npools, ntables, LL_include_tbl, LL_mypool, &
+                                 LLiotrace,LLiomsgpasstrace,maxbytes,active_table_id)
 
 IMPLICIT NONE
 
@@ -945,7 +948,8 @@ END SUBROUTINE receive_message_for_this_pool_table
 
 
 
-SUBROUTINE write_pool_to_hc32_file(incore,ioaid,iope_map,io,dbname,Cltbl,j,jt,jtact,NHDR,datavolume,nw,nwrite,nfiles,nfileno,cur_io_grpsize,LLiotrace,hc32,global_pool_offset)
+SUBROUTINE write_pool_to_hc32_file(incore,ioaid,iope_map,io,dbname,Cltbl,j,jt,jtact,NHDR,datavolume,nw,nwrite,nfiles,nfileno, &
+                                   cur_io_grpsize,LLiotrace,hc32,global_pool_offset)
 
 INTEGER(KIND=JPIM), pointer, intent(in)            :: incore(:)
 INTEGER(KIND=JPIM), intent(inout)                  :: ioaid(:,:,:)
@@ -1024,7 +1028,8 @@ END SUBROUTINE write_pool_to_hc32_file
 
 SUBROUTINE read_next_pool_from_hc32_file(dbname, filename, CLtbl, incore,ioaid,global_pool_offset,npools,io,  &
       &                                  hc32,NHDR,j,jt,ipoolno,igrpsize,nbytes,nrows,ncols,npad,nw, &
-      &                                  jsta,nread, nfiles, datavolume, LL_poolmask, LL_lastpool, LLiotrace, prev_fblk, prev_fileno)
+      &                                  jsta,nread, nfiles, datavolume, LL_poolmask, LL_lastpool, LLiotrace, &
+      &                                  prev_fblk, prev_fileno)
 CHARACTER(len=maxvarlen), intent(in)               :: dbname,CLtbl
 CHARACTER(len=4096), intent(inout)                 :: filename
 INTEGER(KIND=JPIM), pointer, intent(inout)         :: incore(:)
@@ -1121,7 +1126,8 @@ END SUBROUTINE read_next_pool_from_hc32_file
 
 
 
-SUBROUTINE get_incore_data_for_this_pool_table(khandle,ioaid,istat,NHDR,j,jt,jtact,CLtbl,this_io_grpsize,global_pool_offset,nw,maxbytes,incore)
+SUBROUTINE get_incore_data_for_this_pool_table(khandle,ioaid,istat,NHDR,j,jt,jtact,CLtbl,this_io_grpsize, &
+                                               global_pool_offset,nw,maxbytes,incore)
 
 INTEGER(KIND=JPIM), intent(in)               :: khandle ! database handle
 INTEGER(KIND=JPIM), intent(in)               :: istat(:,:,:) ! nstat x npools x nactive_tables
@@ -1276,7 +1282,8 @@ END SUBROUTINE diagnostic_output_table
 
 
 
-SUBROUTINE calculate_size_of_output_file(istat,ioaid,iope_map,this_io_grpsize,global_pool_offset,data_bytes,ntables,npools,NHDR,iwrite_empty, LL_write_empty, active_table_id)
+SUBROUTINE calculate_size_of_output_file(istat,ioaid,iope_map,this_io_grpsize,global_pool_offset,data_bytes,ntables,npools, &
+                                         NHDR,iwrite_empty, LL_write_empty, active_table_id)
 INTEGER(KIND=JPIM), intent(in)              :: istat(:,:,:) ! nstat x npools x nactive_tables
 INTEGER(KIND=JPIM), intent(in)              :: ioaid(:,:,:)
 INTEGER(KIND=JPIM), intent(in)              :: iope_map(:,:)
@@ -1354,7 +1361,7 @@ CHARACTER(len=maxvarlen), intent(in)               :: dbname
 CHARACTER(len=maxvarlen), intent(in)               :: CLtbl
 INTEGER(KIND=JPIM), intent(in)                     :: jt, npools, this_io_grpsize
 LOGICAL, intent(in)                                :: LL_mypool(:)
-LOGICAL, intent(inout)                             :: LL_has_backup(:,:)
+LOGICAL, allocatable, intent(inout)                :: LL_has_backup(:,:)
 INTEGER(KIND=JPIM), intent(inout)                  :: ioaid(:,:,:)
 
 INTEGER(KIND=JPIM), save                           :: io_backup_enable = 0 ! By default do *NOT* enable back ups (thanks Bob C.!!)

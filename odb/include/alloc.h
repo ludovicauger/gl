@@ -82,7 +82,7 @@ codb_strblank_(char *c,
 	       /* Hidden arguments */
 	       int len_c);
 extern void
-codb_zerofill_(void *c, const int *nbytes);
+codb_zerofill_(void *c, const size_t *nbytes);
 
 /* Some common file I/O utilities */
 
@@ -101,9 +101,7 @@ int remove_file_(const char *filename);
 /* Since ALLOCA uses alloca(), don't encapsulate the ALLOCA around {}'s */
 #define ALLOCA(x,size) \
   x = alloca((ll_t)MAX(1,(size)) * sizeof(*(x))); \
-  if (!x) ALLOC_ABORT(x, MAX(1,(size)) * sizeof(*(x)), "alloca()"); \
-  { extern ll_t getstk_(); /* From IFSAUX */ \
-         (void) getstk_(); /* Keep track of stacksizes */ }
+  if (!x) ALLOC_ABORT(x, MAX(1,(size)) * sizeof(*(x)), "alloca()");
 
 #if defined(USE_ALLOCA_H) && USE_ALLOCA_H != 0
 #define ALLOCX ALLOCA

@@ -14,7 +14,6 @@ module L1B_DataStructure
   !  01-Sep-2005  D. Tan      Add Measurement ADS + Geoid_Model
   !  29-Sep-2005  J. de Kloe  MPH/SPH improvements
   !  11-Jan-2006  J. de Kloe  added initialisation of datetime
-  !  12-May-2006  D. Tan      Null use of ParKind1 module
   !  20-Jul-2006  J. de Kloe  updated get_L1B_latlondatetime_range
   !  19-Sep-2006  P. Poli     add flag rho_ok in L1B_MieRangeGateType
   !  05-Oct-2006  J. de Kloe  disabled L1B_MieRangeGateType and
@@ -64,7 +63,6 @@ module L1B_DataStructure
   !
   !  #]
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE FixedHeader, only: FH_type, Init_FH, AsciiWrite_FH, Fill_FH_Items, &
                          maxlen_file_description, maxlen_file_version, &
                          maxlen_system, maxlen_notes, maxlen_file_class, &

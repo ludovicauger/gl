@@ -36,8 +36,8 @@ INTEGER(KIND=JPIM) :: IPOS, ILOC
 INTEGER(KIND=JPIM) :: RC, MYPROC, NPROC, PID
 LOGICAL :: LL_TO_ODB, LL_TO_ECMA, LL_SHUFFLE, LL_FINISH
 
-#include "abortdb.h"
-#include "shuffle.h"
+#include "abortdb.intfb.h"
+#include "shuffle.intfb.h"
 
 REAL(KIND=JPRD) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ODBTOOLS',0,ZHOOK_HANDLE)

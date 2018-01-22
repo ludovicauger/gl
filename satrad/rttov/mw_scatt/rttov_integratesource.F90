@@ -61,8 +61,8 @@ Subroutine rttov_integratesource (&
   ! Imported Type Definitions:
 
   Use rttov_types, Only :    &
-       & profile_scatt_aux    ,&
-       & geometry_Type 
+       & rttov_profile_scatt_aux    ,&
+       & rttov_geometry 
 
   Use parkind1, Only : jpim     ,jprb
 !INTF_OFF
@@ -79,9 +79,9 @@ Subroutine rttov_integratesource (&
   Integer (Kind=jpim), Intent (in) :: lprofiles (nchannels) ! Profile indices
 
   ! Auxiliary profile variables for RTTOV_SCATT
-  Type (profile_scatt_aux), Intent (in) :: scatt_aux
+  Type (rttov_profile_scatt_aux), Intent (in) :: scatt_aux
 
-  Type (geometry_Type),     Intent (in) :: angles (nprofiles) ! Zenith angles  
+  Type (rttov_geometry),          Intent (in) :: angles (nprofiles) ! Zenith angles
 
   Real (Kind=jprb), Intent (in)    :: dp  (nchannels,nlevels) ! D+ for boundary conditions
   Real (Kind=jprb), Intent (in)    :: dm  (nchannels,nlevels) ! D- for boundary conditions

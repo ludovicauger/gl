@@ -65,7 +65,6 @@ real (kind=jprb),  intent(out)   :: mass(n_dia) ! Mass distribution
 
 !INTF_END
 
-!#include "liu_density.intfb.h"
 #include "predict_mom07.intfb.h"
 #include "density_all.intfb.h"
 

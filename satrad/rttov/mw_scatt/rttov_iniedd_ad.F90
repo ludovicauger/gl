@@ -60,8 +60,8 @@ Subroutine rttov_iniedd_ad (&
   ! Imported Type Definitions:
 
   Use rttov_types, Only :    &
-       & geometry_Type        ,&
-       & profile_scatt_aux 
+       & rttov_geometry        ,&
+       & rttov_profile_scatt_aux 
 
   Use parkind1, Only : jpim
 !INTF_OFF
@@ -80,9 +80,9 @@ Subroutine rttov_iniedd_ad (&
   Integer (Kind=jpim), Intent (in) :: nchannels             ! Number of radiances
   Integer (Kind=jpim), Intent (in) :: lprofiles (nchannels) ! Profile indices
 
-  Type (geometry_Type),     Intent (in)    :: angles (nprofiles) ! Zenith angles
-  Type (profile_scatt_aux), Intent (inout) :: scatt_aux          ! Auxiliary profile variables
-  Type (profile_scatt_aux), Intent (inout) :: scatt_aux_ad       ! Auxiliary profile variables
+  Type (rttov_geometry),          Intent (in)    :: angles (nprofiles) ! Zenith angles
+  Type (rttov_profile_scatt_aux), Intent (inout) :: scatt_aux          ! Auxiliary profile variables
+  Type (rttov_profile_scatt_aux), Intent (inout) :: scatt_aux_ad       ! Auxiliary profile variables
 
 !INTF_END
 

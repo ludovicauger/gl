@@ -28,7 +28,6 @@ module EE_CFI_Datatypes
   !  15-Mar-2006 J. de Kloe added the SetFAdoFull_or_Missing routine
   !  11-Apr-2006 J. de Kloe added the SetIntAs_or_missing,
   !                         SetIntAus_or_missing and GetFAdoxy
-  !  12-May-2006 D. Tan     Null use of ParKind1 module
   !  13-Sep-2006 J. de Kloe renamed the real8_to_Int* functions to
   !                         FAdoxy_to_Int*, and deleted the realr_to_Int*
   !                         functions and related interface blocks
@@ -114,10 +113,12 @@ module EE_CFI_Datatypes
   !                         in subroutine GetBoolXML
   !  09-Aug-2016 J. de Kloe add optional workaround_long_path switch in
   !                         GetIntAuc_from_xml_tree and GetFAdoxy_from_xml_tree
+  !  15-Aug-2016 J. de Kloe reimplement path handling in ee_cfi_wrapper_module
+  !                         so the workaround_long_path is no longer needed
+  !  21-Jun-2017 J. de Kloe use nint() in stead of int(floor())
   !
   !  #]
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   ! specify more explicitely which fortran data type corresponds to
   ! which ee_cfi data type, by renaming the reading/writing routines,
   ! routing them all through this module also has the advantage that is
@@ -2229,11 +2230,11 @@ contains
          is_NaN(rval) .or. is_PosInf(rval) .or. is_NegInf(rval) ) THEN
        ival = missing_indicator_IntAuc
     ELSE
-       !convert using floor
+       !convert using nint
        if (present(scale)) then
-          ival = int(floor(rval*scale),IntAuc)
+          ival = nint(rval*scale,IntAuc)
        else
-          ival = int(floor(rval),IntAuc)
+          ival = nint(rval,IntAuc)
        end if
     END IF
 
@@ -2262,11 +2263,11 @@ contains
          is_NaN(rval) .or. is_PosInf(rval) .or. is_NegInf(rval) ) THEN
        ival = missing_indicator_IntAs
     ELSE
-       !convert using floor
+       !convert using nint
        if (present(scale)) then
-          ival = int(floor(rval*scale),IntAs)
+          ival = nint(rval*scale,IntAs)
        else
-          ival = int(floor(rval),IntAs)
+          ival = nint(rval,IntAs)
        end if
     END IF
 
@@ -2295,11 +2296,11 @@ contains
          is_NaN(rval) .or. is_PosInf(rval) .or. is_NegInf(rval) ) THEN
        ival = missing_indicator_IntAus
     ELSE
-       !convert using floor
+       !convert using nint
        if (present(scale)) then
-          ival = int(floor(rval*scale),IntAus)
+          ival = nint(rval*scale,IntAus)
        else
-          ival = int(floor(rval),IntAus)
+          ival = nint(rval,IntAus)
        end if
     END IF
 
@@ -2328,11 +2329,11 @@ contains
          is_NaN(rval) .or. is_PosInf(rval) .or. is_NegInf(rval) ) THEN
        ival = missing_indicator_IntAl
     ELSE
-       !convert using floor
+       !convert using nint
        if (present(scale)) then
-          ival = int(floor(rval*scale),IntAl)
+          ival = nint(rval*scale,IntAl)
        else
-          ival = int(floor(rval),IntAl)
+          ival = nint(rval,IntAl)
        END if
     END IF
 
@@ -2361,11 +2362,11 @@ contains
          is_NaN(rval) .or. is_PosInf(rval) .or. is_NegInf(rval) ) THEN
        ival = missing_indicator_IntAul
     ELSE
-       !convert using floor
+       !convert using nint
        if (present(scale)) then
-          ival = int(floor(rval*scale),IntAul)
+          ival = nint(rval*scale,IntAul)
        else
-          ival = int(floor(rval),IntAul)
+          ival = nint(rval,IntAul)
        end if
     END IF
 
@@ -3739,15 +3740,13 @@ contains
 
   end subroutine GetBoolean_from_xml_tree
     !  #]
-  subroutine GetIntAuc_from_xml_tree(xml_tree,xml_path,i,error_flag,unit,&
-                                     workaround_long_path)
+  subroutine GetIntAuc_from_xml_tree(xml_tree,xml_path,i,error_flag,unit)
     !  #[
     TYPE(xml_node_type),        pointer     :: xml_tree
     character(len=*),           intent(in)  :: xml_path
     integer(IntAuc),            intent(out) :: i
     integer,                    intent(out) :: error_flag
     character(len=*), optional, intent(in)  :: unit
-    logical,          optional, intent(in)  :: workaround_long_path
 
     ! local variables
     character(len=max_str_len)  :: text
@@ -3757,8 +3756,7 @@ contains
     i = missing_indicator_IntAuc
 
     ! get the string value from the xml_tree
-    call xml_node_get_string(xml_tree,xml_path,text,error_flag, &
-                             workaround_long_path=workaround_long_path)
+    call xml_node_get_string(xml_tree,xml_path,text,error_flag)
     IF (error_flag .ne. no_error) return
     text = check_length_xml_item(text,xml_path,&
                                  maxlen_IntAuc,"GetIntAuc_from_xml_tree")
@@ -3776,8 +3774,7 @@ contains
 
     IF (present(unit)) THEN
        ! check if we have the expected physical "unit" 
-       call Check_Unit_from_xml_tree(xml_tree,xml_path,unit,error_flag,&
-                                     workaround_long_path=workaround_long_path)
+       call Check_Unit_from_xml_tree(xml_tree,xml_path,unit,error_flag)
        IF (error_flag .ne. no_error) return
     END IF
 
@@ -3944,14 +3941,13 @@ contains
   end subroutine GetIntAul_from_xml_tree
     !  #]
   subroutine GetFAdoxy_from_xml_tree(xml_tree, xml_path, x, error_flag, &
-                                     unit, workaround_long_path)
+                                     unit)
     !  #[
     TYPE(xml_node_type),        pointer     :: xml_tree
     character(len=*),           intent(in)  :: xml_path
     real(FAdoxy),               intent(out) :: x
     integer,                    intent(out) :: error_flag
     character(len=*), optional, intent(in)  :: unit
-    logical,          optional, intent(in)  :: workaround_long_path
     
     ! local variables
     character(len=max_str_len)  :: text
@@ -3961,8 +3957,7 @@ contains
     x = missing_indicator_FAdoxy
 
     ! get the string value from the xml_tree
-    call xml_node_get_string(xml_tree,xml_path,text,error_flag, &
-                             workaround_long_path=workaround_long_path)
+    call xml_node_get_string(xml_tree,xml_path,text,error_flag)
     IF (error_flag .ne. no_error) return
     text = check_length_xml_item(text,xml_path,&
                                  maxlen_FAdoxy,"GetFAdoxy_from_xml_tree")
@@ -3980,8 +3975,7 @@ contains
 
     IF (present(unit)) THEN
        ! check if we have the expected physical "unit" 
-       call Check_Unit_from_xml_tree(xml_tree,xml_path,unit,error_flag, &
-                                     workaround_long_path=workaround_long_path)
+       call Check_Unit_from_xml_tree(xml_tree,xml_path,unit,error_flag)
        IF (error_flag .ne. no_error) return
     END IF
 
@@ -3989,14 +3983,13 @@ contains
     !  #]
   subroutine Check_Unit_from_xml_tree(xml_tree,xml_path,&
                                       expected_unit, error_flag, &
-                                      warn_only, workaround_long_path)
+                                      warn_only)
     !  #[
     TYPE(xml_node_type), pointer     :: xml_tree
     character(len=*),    intent(in)  :: xml_path
     character(len=*),    intent(in)  :: expected_unit
     integer,             intent(out) :: error_flag
     logical, optional,   intent(in)  :: warn_only
-    logical, optional,   intent(in)  :: workaround_long_path
     
     ! local variables
     character(len=max_str_len)  :: attr_value
@@ -4009,8 +4002,7 @@ contains
 
     ! check if we have the expected physical "unit" 
     call xml_tree_read_string_attribute(xml_tree,xml_path,"unit",&
-                       attr_value,error_flag, silent=.true., &
-                       workaround_long_path=workaround_long_path)
+                       attr_value,error_flag, silent=.true.)
     if (error_flag .ne. no_error) then
        if (do_warn_only) then
           ! ignore this error, only warn about it

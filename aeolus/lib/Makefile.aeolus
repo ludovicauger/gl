@@ -4,7 +4,7 @@
 #                                                #
 #    Written by:  Jos de Kloe/David Tan          #
 #    created:     14-Sep-2005                    #
-#    last change: 16-Dec-2011                    #
+#    last change: 14-Apr-2017                    #
 #------------------------------------------------#
 
 # General settings and compiler options
@@ -14,7 +14,6 @@ include  ../Makeoptions
 include ../auxiliary/Objects.txt
 include ../OpticalProperties/Objects.txt
 include ../Classification/Objects.txt
-include ../LiteTestData/Objects.txt
 include ../DataStructures/Objects.txt
 include ../Match_AMD/Objects.txt
 include ../DirectBinaryIO/Objects.txt
@@ -23,9 +22,9 @@ include ../KVT_module/Objects.txt
 include ../L1B_file_handling/Objects.txt
 include ../L2BC_file_handling/Objects.txt
 include ../L2B_AuxPar_file_handling/Objects.txt
-include ../Preproc_module/Objects.txt
 include ../RayleighBrillouinProcessing/Objects.txt
 include ../RBC_FileHandling/Objects.txt
+include ../AUX_MRC_file_handling/Objects.txt
 include ../AuxCal_file_handling/Objects.txt
 include ../AuxClim_file_handling/Objects.txt
 include ../support/Objects.txt
@@ -54,7 +53,6 @@ L2BPLIB = libL2BP.a
 
 # objects needed for building the library
 LIB_OBJECTS = $(OBJECTS_AUXILIARY) \
-              $(OBJECTS_LITETESTDATA) \
               $(OBJECTS_OPTICALPROPERTIES) \
               $(OBJECTS_MOLSCAT_MODULE) \
               $(OBJECTS_CLASSIFICATION) \
@@ -66,9 +64,9 @@ LIB_OBJECTS = $(OBJECTS_AUXILIARY) \
               $(OBJECTS_L1B_FILE_HANDLING) \
               $(OBJECTS_L2BC_FILE_HANDLING) \
               $(OBJECTS_L2B_AUXPAR_FILE_HANDLING) \
-              $(OBJECTS_PREPROC) \
               $(OBJECTS_RAYLEIGHBRILLOUINPROCESSING) \
               $(OBJECTS_RBC_FILE_HANDLING) \
+              $(OBJECTS_AUX_MRC_FILE_HANDLING) \
               $(OBJECTS_AUXCAL_FILE_HANDLING) \
               $(OBJECTS_AUXCLIM_FILE_HANDLING) \
               $(OBJECTS_AMD_FILE_HANDLING) \
@@ -141,12 +139,12 @@ $(OBJECTS_L2BC_FILE_HANDLING):
 	cd $(DEP_L2BC_FILE_HANDLING); $(MAKE) -f Makefile.aeolus
 $(OBJECTS_L2B_AUXPAR_FILE_HANDLING):
 	cd $(DEP_L2B_AUXPAR_FILE_HANDLING); $(MAKE) -f Makefile.aeolus
-$(OBJECTS_PREPROC):
-	cd $(DEP_PREPROC); $(MAKE) -f Makefile.aeolus
 $(OBJECTS_RAYLEIGHBRILLOUINPROCESSING):
 	cd $(DEP_RAYLEIGHBRILLOUINPROCESSING); $(MAKE) -f Makefile.aeolus
 $(OBJECTS_RBC_FILE_HANDLING):
 	cd $(DEP_RBC_FILE_HANDLING); $(MAKE) -f Makefile.aeolus
+$(OBJECTS_AUX_MRC_FILE_HANDLING):
+	cd $(DEP_AUX_MRC_FILE_HANDLING); $(MAKE) -f Makefile.aeolus
 $(OBJECTS_AUXCAL_FILE_HANDLING):
 	cd $(DEP_AUXCAL_FILE_HANDLING); $(MAKE) -f Makefile.aeolus
 $(OBJECTS_AUXCLIM_FILE_HANDLING):
@@ -173,12 +171,6 @@ $(OBJECTS_L2B_WIND_EXTRACTION):
 	cd $(DEP_L2B_WIND_EXTRACTION); $(MAKE) -f Makefile.aeolus
 $(OBJECTS_L1B_DATA_EXTRACTION):
 	cd $(DEP_L1B_DATA_EXTRACTION); $(MAKE) -f Makefile.aeolus
-
-#--------------------------------------------------------------------
-# a line to create the symlink Preproc_module, in case it is missing
-#--------------------------------------------------------------------
-../Preproc_module/Objects.txt:
-	cd ..; $(MAKE) -f Makefile.aeolus Preproc_module
 
 #--------------------------------------------------------------------
 # a rule to create the Makeoptions file, in case it is missing

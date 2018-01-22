@@ -25,7 +25,6 @@ PROGRAM CALIB_GRID
   ! History
   !  13-Jun-2005  Paul Poli, METEO FRANCE   Original F90 code from 
   !                          Marie Laure Denneulin's Matlab code
-  !  12-May-2006  D. Tan     Null use of ParKind1 module
   !  30-Jan-2007  P. Poli    Added option to select Gauss or Tenti model as
   !                          input/output
   !  16-Jan-2008  J. de Kloe phase out integer kind i_
@@ -40,7 +39,6 @@ PROGRAM CALIB_GRID
   !
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Numerics, only: r8_
   USE ErrorHandler, only: no_error
   USE Logging, only: program_abort

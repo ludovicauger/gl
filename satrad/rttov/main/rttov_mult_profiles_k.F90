@@ -1,4 +1,23 @@
-SUBROUTINE rttov_mult_profiles_k(profiles_k_rec, profiles_k, total_k_pc, opts)
+! Description:
+!> @file
+!!   Compute final PC-RTTOV Jacobians
+!
+!> @brief
+!!   Compute final PC-RTTOV Jacobians
+!!
+!! @details
+!!   The PC-RTTOV K model computes first the Jacobians of the predictor channel
+!!   radiances wrt each profile variable (in profiles_k) and then the Jacobians
+!!   of the PC scores or reconstructed radiances/BTs wrt the predictor channels
+!!   (in total_k_pc). This subroutine multiplies Jacobians together to obtain
+!!   the final output Jacobians of PC scores or reconstructed radiances/BTs wrt
+!!   each profile variable (profiles_k_rec).
+!!
+!! @param[in,out] profiles_k_rec    Output Jacobians
+!! @param[in]     profiles_k        RTTOV optical depth coefficient structure
+!! @param[in]     total_k_pc        input atmospheric profiles and surface variables
+!! @param[in]     opts              options to configure the simulations
+!
 ! Copyright:
 !    This software was developed within the context of
 !    the EUMETSAT Satellite Application Facility on
@@ -8,39 +27,29 @@ SUBROUTINE rttov_mult_profiles_k(profiles_k_rec, profiles_k, total_k_pc, opts)
 !    within the NWP SAF. The partners in the NWP SAF are
 !    the Met Office, ECMWF, KNMI and MeteoFrance.
 !
-!    Copyright 2010, EUMETSAT, All Rights Reserved.
+!    Copyright 2016, EUMETSAT, All Rights Reserved.
 !
-! Current Code Owner: SAF NWP
-!
-! History:
-! Version   Date     Comment
-! -------   ----     -------
-! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
-! 2011/11 Introduced PC multiple band and cloudy computations, Marco Matricardi, ECMWF
-!
-!
-! Code Description:
-!   Language:           Fortran 90.
-!   Software Standards: "European Standards for Writing and
-!     Documenting Exchangeable Fortran 90 Code".
+SUBROUTINE rttov_mult_profiles_k(profiles_k_rec, profiles_k, total_k_pc, opts)
+
   USE parkind1, ONLY : jprb
-  USE rttov_types, ONLY : profile_type, rttov_options
+  USE rttov_types, ONLY : rttov_profile, rttov_options
 !INTF_OFF
   USE parkind1, ONLY : jpim
 !INTF_ON
   IMPLICIT NONE
-  TYPE(profile_type) , INTENT(INOUT) :: profiles_k_rec(:)
-  TYPE(profile_type) , INTENT(IN)    :: profiles_k   (:)
-  REAL(KIND=jprb)    , INTENT(IN)    :: total_k_pc   (:, :, :)! dBT(PC)/dRadiance(RTTOV)
+  TYPE(rttov_profile), INTENT(INOUT) :: profiles_k_rec(:)
+  TYPE(rttov_profile), INTENT(IN)    :: profiles_k(:)
+  REAL(KIND=jprb),     INTENT(IN)    :: total_k_pc(:,:,:)
   TYPE(rttov_options), INTENT(IN)    :: opts
 !INTF_END
   REAL(kind=jprb) :: prof_k_array(SIZE(total_k_pc, 1) * SIZE(total_k_pc, 3), &
                                   SIZE(profiles_k(1)%p), 5)
   REAL(kind=jprb) :: prof_k_array_surf(SIZE(total_k_pc, 1) * SIZE(total_k_pc, 3), 10)
   REAL(kind=jprb), ALLOCATABLE :: prof_k_array_aer(:,:,:), prof_k_array_cld(:,:,:)
-  REAL(kind=jprb), ALLOCATABLE :: prof_k_array_cfrac(:,:)
+  REAL(kind=jprb), ALLOCATABLE :: prof_k_array_cfrac(:,:), prof_k_array_icede(:,:)
   INTEGER(KIND=jpim) :: nchannels_rec_p
   INTEGER(KIND=jpim) :: nchannels_p
+  INTEGER(KIND=jpim) :: nchannels
   INTEGER(KIND=jpim) :: nlevels
   INTEGER(KIND=jpim) :: ichan_in1
   INTEGER(KIND=jpim) :: ichan1
@@ -52,10 +61,11 @@ SUBROUTINE rttov_mult_profiles_k(profiles_k_rec, profiles_k, total_k_pc, opts)
 
   nchannels_p     = SIZE(total_k_pc, 1)
   nchannels_rec_p = SIZE(total_k_pc, 2)
-  nprofiles       = SIZE(total_k_pc, 3) 
+  nprofiles       = SIZE(total_k_pc, 3)
   nlevels         = SIZE(profiles_k(1)%p)
+  nchannels       = nchannels_p * nprofiles
 
-! DAR: Re-pack predictor channel jacobians to improve data locality
+! DAR: Re-pack predictor channel Jacobians to improve data locality
   DO iprof = 1, nprofiles
      DO ichan = 1, nchannels_p
         ichan1 = ichan + (iprof - 1) * nchannels_p
@@ -64,7 +74,7 @@ SUBROUTINE rttov_mult_profiles_k(profiles_k_rec, profiles_k, total_k_pc, opts)
      ENDDO
   ENDDO
 
-  IF(ASSOCIATED(profiles_k_rec(1)%o3)) THEN
+  IF (ASSOCIATED(profiles_k_rec(1)%o3)) THEN
     DO iprof = 1, nprofiles
       DO ichan = 1, nchannels_p
         ichan1 = ichan + (iprof - 1) * nchannels_p
@@ -73,7 +83,7 @@ SUBROUTINE rttov_mult_profiles_k(profiles_k_rec, profiles_k, total_k_pc, opts)
     ENDDO
   ENDIF
 
-  IF(ASSOCIATED(profiles_k_rec(1)%co2)) THEN
+  IF (ASSOCIATED(profiles_k_rec(1)%co2)) THEN
     DO iprof = 1, nprofiles
       DO ichan = 1, nchannels_p
         ichan1 = ichan + (iprof - 1) * nchannels_p
@@ -81,8 +91,8 @@ SUBROUTINE rttov_mult_profiles_k(profiles_k_rec, profiles_k, total_k_pc, opts)
       ENDDO
     ENDDO
   ENDIF
-    
-  IF(opts%interpolation%LGRADP) THEN
+
+  IF (opts%interpolation%lgradp) THEN
     DO iprof = 1, nprofiles
       DO ichan = 1, nchannels_p
         ichan1 = ichan + (iprof - 1) * nchannels_p
@@ -107,10 +117,10 @@ SUBROUTINE rttov_mult_profiles_k(profiles_k_rec, profiles_k, total_k_pc, opts)
      ENDDO
   ENDDO
 
-  IF(ASSOCIATED(profiles_k_rec(1)%aerosols)) THEN
-    ALLOCATE(prof_k_array_aer(nchannels_p, &
-                              SIZE(profiles_k(ichan1)%aerosols,dim=1), &
-                              SIZE(profiles_k(ichan1)%aerosols,dim=2)))
+  IF (ASSOCIATED(profiles_k_rec(1)%aerosols)) THEN
+    ALLOCATE(prof_k_array_aer(nchannels, &
+                              SIZE(profiles_k(1)%aerosols,dim=1), &
+                              SIZE(profiles_k(1)%aerosols,dim=2)))
     DO iprof = 1, nprofiles
       DO ichan = 1, nchannels_p
         ichan1 = ichan + (iprof - 1) * nchannels_p
@@ -119,10 +129,10 @@ SUBROUTINE rttov_mult_profiles_k(profiles_k_rec, profiles_k, total_k_pc, opts)
     ENDDO
   ENDIF
 
-  IF(ASSOCIATED(profiles_k_rec(1)%cloud)) THEN
-    ALLOCATE(prof_k_array_cld(nchannels_p, &
-                              SIZE(profiles_k(ichan1)%cloud, dim=1), &
-                              SIZE(profiles_k(ichan1)%cloud, dim=2)))
+  IF (ASSOCIATED(profiles_k_rec(1)%cloud)) THEN
+    ALLOCATE(prof_k_array_cld(nchannels, &
+                              SIZE(profiles_k(1)%cloud, dim=1), &
+                              SIZE(profiles_k(1)%cloud, dim=2)))
     DO iprof = 1, nprofiles
       DO ichan = 1, nchannels_p
         ichan1 = ichan + (iprof - 1) * nchannels_p
@@ -131,8 +141,8 @@ SUBROUTINE rttov_mult_profiles_k(profiles_k_rec, profiles_k, total_k_pc, opts)
     ENDDO
   ENDIF
 
-  IF(ASSOCIATED(profiles_k_rec(1)%cfrac)) THEN
-    ALLOCATE(prof_k_array_cfrac(nchannels_p, SIZE(profiles_k(ichan1)%cfrac)))
+  IF (ASSOCIATED(profiles_k_rec(1)%cfrac)) THEN
+    ALLOCATE(prof_k_array_cfrac(nchannels, SIZE(profiles_k(1)%cfrac)))
 
     DO iprof = 1, nprofiles
       DO ichan = 1, nchannels_p
@@ -141,15 +151,26 @@ SUBROUTINE rttov_mult_profiles_k(profiles_k_rec, profiles_k, total_k_pc, opts)
       ENDDO
     ENDDO
   ENDIF
-    
+
+  IF (ASSOCIATED(profiles_k_rec(1)%icede)) THEN
+    ALLOCATE(prof_k_array_icede(nchannels, SIZE(profiles_k(1)%icede)))
+
+    DO iprof = 1, nprofiles
+      DO ichan = 1, nchannels_p
+        ichan1 = ichan + (iprof - 1) * nchannels_p
+        prof_k_array_icede(ichan1, :) = profiles_k(ichan1)%icede
+      ENDDO
+    ENDDO
+  ENDIF
+
   DO iprof = 1, nprofiles
     DO ichan_in = 1, nchannels_rec_p
       ichan_in1 = ichan_in + (iprof - 1) * nchannels_rec_p
 
-      ! DAR: Only calculate reconstructed p jacobian if necessary
+      ! DAR: Only calculate reconstructed p Jacobian if necessary
       ! Massively improved performance by looping over levels and using
-      ! contiguous data to reconstruct jacobians
-      IF(opts%interpolation%LGRADP) THEN
+      ! contiguous data to reconstruct Jacobians
+      IF (opts%interpolation%lgradp) THEN
         DO ilev = 1, nlevels
           profiles_k_rec(ichan_in1)%p(ilev) = &
             DOT_PRODUCT(total_k_pc(1:nchannels_p, ichan_in, iprof), &
@@ -158,7 +179,7 @@ SUBROUTINE rttov_mult_profiles_k(profiles_k_rec, profiles_k, total_k_pc, opts)
       ENDIF
 
       DO ilev = 1, nlevels
-        profiles_k_rec(ichan_in1)%t(ilev) = &      
+        profiles_k_rec(ichan_in1)%t(ilev) = &
           DOT_PRODUCT(total_k_pc(1:nchannels_p, ichan_in, iprof), &
             prof_k_array((iprof - 1)*nchannels_p+1 : iprof*nchannels_p,ilev,1))
       ENDDO
@@ -169,7 +190,7 @@ SUBROUTINE rttov_mult_profiles_k(profiles_k_rec, profiles_k, total_k_pc, opts)
             prof_k_array((iprof - 1)*nchannels_p+1 : iprof*nchannels_p,ilev,2))
       ENDDO
 
-      IF(ASSOCIATED(profiles_k_rec(ichan_in1)%o3)) THEN
+      IF (ASSOCIATED(profiles_k_rec(ichan_in1)%o3)) THEN
         DO ilev = 1, nlevels
           profiles_k_rec(ichan_in1)%o3(ilev) = &
             DOT_PRODUCT(total_k_pc(1:nchannels_p,ichan_in, iprof), &
@@ -177,7 +198,7 @@ SUBROUTINE rttov_mult_profiles_k(profiles_k_rec, profiles_k, total_k_pc, opts)
         ENDDO
       ENDIF
 
-      IF(ASSOCIATED(profiles_k_rec(ichan_in1)%co2)) THEN
+      IF (ASSOCIATED(profiles_k_rec(ichan_in1)%co2)) THEN
         DO ilev = 1, nlevels
           profiles_k_rec(ichan_in1)%co2(ilev) = &
             DOT_PRODUCT(total_k_pc(1:nchannels_p,ichan_in, iprof), &
@@ -186,14 +207,16 @@ SUBROUTINE rttov_mult_profiles_k(profiles_k_rec, profiles_k, total_k_pc, opts)
       ENDIF
 
 ! DAR: There is no variation in the training set in these gases for PC-RTTOV
-      IF(ASSOCIATED(profiles_k_rec(ichan_in1)%n2o)) &
-        profiles_k_rec(ichan_in1)%n2o = 0_jprb
-      IF(ASSOCIATED(profiles_k_rec(ichan_in1)%co)) &
-        profiles_k_rec(ichan_in1)%co = 0_jprb
-      IF(ASSOCIATED(profiles_k_rec(ichan_in1)%ch4)) &
-        profiles_k_rec(ichan_in1)%ch4 = 0_jprb
-      IF(ASSOCIATED(profiles_k_rec(ichan_in1)%clw)) &
-        profiles_k_rec(ichan_in1)%clw = 0_jprb
+      IF (ASSOCIATED(profiles_k_rec(ichan_in1)%n2o)) &
+        profiles_k_rec(ichan_in1)%n2o = 0._jprb
+      IF (ASSOCIATED(profiles_k_rec(ichan_in1)%co)) &
+        profiles_k_rec(ichan_in1)%co = 0._jprb
+      IF (ASSOCIATED(profiles_k_rec(ichan_in1)%ch4)) &
+        profiles_k_rec(ichan_in1)%ch4 = 0._jprb
+      IF (ASSOCIATED(profiles_k_rec(ichan_in1)%so2)) &
+        profiles_k_rec(ichan_in1)%so2 = 0._jprb
+      IF (ASSOCIATED(profiles_k_rec(ichan_in1)%clw)) &
+        profiles_k_rec(ichan_in1)%clw = 0._jprb
 
       profiles_k_rec(ichan_in1)%ctp         = &
         DOT_PRODUCT(total_k_pc(1:nchannels_p, ichan_in, iprof), &
@@ -225,8 +248,8 @@ SUBROUTINE rttov_mult_profiles_k(profiles_k_rec, profiles_k, total_k_pc, opts)
       profiles_k_rec(ichan_in1)%skin%t      = &
         DOT_PRODUCT(total_k_pc(1:nchannels_p, ichan_in, iprof), &
         prof_k_array_surf((iprof - 1) * nchannels_p + 1 :iprof * nchannels_p,10))
-      
-      IF(ASSOCIATED(profiles_k_rec(ichan_in1)%aerosols)) THEN
+
+      IF (ASSOCIATED(profiles_k_rec(ichan_in1)%aerosols)) THEN
         DO lay = 1, SIZE(profiles_k_rec(ichan_in1)%aerosols, dim=2)
           DO iae = 1, SIZE(profiles_k_rec(ichan_in1)%aerosols, dim=1)
             profiles_k_rec(ichan_in1)%aerosols(iae, lay) = &
@@ -236,7 +259,7 @@ SUBROUTINE rttov_mult_profiles_k(profiles_k_rec, profiles_k, total_k_pc, opts)
         ENDDO
       ENDIF
 
-      IF(ASSOCIATED(profiles_k_rec(ichan_in1)%cloud)) THEN
+      IF (ASSOCIATED(profiles_k_rec(ichan_in1)%cloud)) THEN
         DO lay = 1, SIZE(profiles_k_rec(ichan_in1)%cloud, dim=2)
           DO icld = 1, SIZE(profiles_k_rec(ichan_in1)%cloud, dim=1)
             profiles_k_rec(ichan_in1)%cloud(icld, lay) = &
@@ -253,10 +276,19 @@ SUBROUTINE rttov_mult_profiles_k(profiles_k_rec, profiles_k, total_k_pc, opts)
             prof_k_array_cfrac((iprof-1)*nchannels_p+1:iprof*nchannels_p,lay))
         ENDDO
       ENDIF
+
+      IF (ASSOCIATED(profiles_k_rec(ichan_in1)%icede)) THEN
+        DO lay = 1, SIZE(profiles_k_rec(ichan_in1)%icede)
+          profiles_k_rec(ichan_in1)%icede(lay) = &
+            DOT_PRODUCT(total_k_pc(1:nchannels_p, ichan_in, iprof), &
+            prof_k_array_icede((iprof-1)*nchannels_p+1:iprof*nchannels_p,lay))
+        ENDDO
+      ENDIF
     ENDDO
   ENDDO
 
-  IF(ALLOCATED(prof_k_array_aer)) DEALLOCATE(prof_k_array_aer)
-  IF(ALLOCATED(prof_k_array_cld)) DEALLOCATE(prof_k_array_cld)
-  IF(ALLOCATED(prof_k_array_cfrac)) DEALLOCATE(prof_k_array_cfrac)
+  IF (ALLOCATED(prof_k_array_aer)) DEALLOCATE(prof_k_array_aer)
+  IF (ALLOCATED(prof_k_array_cld)) DEALLOCATE(prof_k_array_cld)
+  IF (ALLOCATED(prof_k_array_cfrac)) DEALLOCATE(prof_k_array_cfrac)
+  IF (ALLOCATED(prof_k_array_icede)) DEALLOCATE(prof_k_array_icede)
 END SUBROUTINE rttov_mult_profiles_k

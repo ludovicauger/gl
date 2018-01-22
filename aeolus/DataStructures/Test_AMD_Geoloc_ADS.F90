@@ -6,7 +6,6 @@ program TestAMD_Geoloc_ADS
   !
   !  Modifications
   !  02-Feb-2006 D. Tan     Original version
-  !  12-May-2006 D. Tan     Null use of ParKind1 module
   !  17-Aug-2006 P. Poli    Removed obsolete variables
   !  24-Apr-2007 J. de Kloe phase out the SummaryVars code
   !  16-Jan-2008 J. de Kloe phase out integer kind i_
@@ -17,7 +16,6 @@ program TestAMD_Geoloc_ADS
   !
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE AMD_Geoloc_ADS, only: AMD_Geoloc_ADS_type, Init_AMD_Geoloc_ADS, &
                               Print_AMD_Geoloc_ADS, &
                               GetByteSize_AMD_Geoloc_ADS

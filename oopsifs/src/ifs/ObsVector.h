@@ -33,8 +33,8 @@ class ObsVector : private util::ObjectCounter<ObsVector> {
 
   unsigned int size() const;
 
-  F90ovec ** toFortran() {return &f90ovec_;}
-  const F90ovec * const * toFortran() const {return &f90ovec_;}
+  F90ovec toFortran() {return f90ovec_;}
+  const F90ovec toFortran() const {return f90ovec_;}
 
   friend std::ostream & operator<< (std::ostream & os, const ObsVector & ov) {
     ov.print(os); return os;
@@ -47,7 +47,7 @@ class ObsVector : private util::ObjectCounter<ObsVector> {
  private:
   void print(std::ostream &) const;
 
-  F90ovec * f90ovec_;
+  F90ovec f90ovec_;
   const ObsSpaceODB & odb_;
 };
 

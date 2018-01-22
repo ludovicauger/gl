@@ -1,46 +1,27 @@
+! Description:
+!> @file
+!!   Contains data for the FASTEM-1,2,3 MW sea surface emissivity models
+!
+!> @brief
+!!   Contains data for the FASTEM-1,2,3 MW sea surface emissivity models
+!
+! Copyright:
+!    This software was developed within the context of
+!    the EUMETSAT Satellite Application Facility on
+!    Numerical Weather Prediction (NWP SAF), under the
+!    Cooperation Agreement dated 25 November 1998, between
+!    EUMETSAT and the Met Office, UK, by one or more partners
+!    within the NWP SAF. The partners in the NWP SAF are
+!    the Met Office, ECMWF, KNMI and MeteoFrance.
+!
+!    Copyright 2016, EUMETSAT, All Rights Reserved.
 !
 MODULE mod_rttov_fastem3_coef
 
-  ! Description:
-  ! Constant coefficients and parameters for FASTEM-3.
-  !
-  ! Copyright:
-  !    This software was developed within the context of
-  !    the EUMETSAT Satellite Application Facility on
-  !    Numerical Weather Prediction (NWP SAF), under the
-  !    Cooperation Agreement dated 25 November 1998, between
-  !    EUMETSAT and the Met Office, UK, by one or more partners
-  !    within the NWP SAF. The partners in the NWP SAF are
-  !    the Met Office, ECMWF, KNMI and MeteoFrance.
-  !
-  !    Copyright 2009, EUMETSAT, All Rights Reserved.
-  !
-  ! Method:
-  ! The FASTEM-3 coefficients have been moved here from the 
-  ! instrument coefficient files.
-  !
-  ! http://www.metoffice.com/research/interproj/nwpsaf/rtm/evalfastems.pdf
-  !
-  ! Current Code Owner: SAF NWP
-  !
-  ! History:
-  ! Version   Date     Comment
-  ! -------   ----     -------
-  !  1.0      19/10/2010   New F90 code (J Hocking)
-  !
-  ! Code Description:
-  !   Language:           Fortran 90.
-  !   Software Standards: "European Standards for Writing and
-  !     Documenting Exchangeable Fortran 90 Code".
-  !
-  ! Declarations:
-  ! Modules used:
-  !
   USE parkind1, Only : jprb, jpim
-  ! Disable implicit typing
+
   IMPLICIT NONE
 
-  
   REAL(KIND=jprb), PARAMETER :: fastem3_coef_1(125) = (/ &
   0.175350E+02_jprb, -0.617670E+00_jprb,  0.894800E-02_jprb,  0.318420E+01_jprb,  0.191890E-01_jprb, &
  -0.108730E-01_jprb,  0.258180E-03_jprb,  0.683960E+02_jprb, -0.406430E+00_jprb,  0.228320E-01_jprb, &
@@ -149,7 +130,6 @@ MODULE mod_rttov_fastem3_coef
   0.138150E-04_jprb, -0.188276E-06_jprb,  0.130476E-02_jprb, -0.520253E-03_jprb,  0.463495E-05_jprb, &
   0.320702E-07_jprb,  0.391178E-04_jprb, -0.155648E-04_jprb, -0.461218E-06_jprb, -0.361295E-08_jprb /)
 
-
   REAL(KIND=jprb), PARAMETER :: fastem3_coef_5(24) = (/ &
   0.111352E-03_jprb, -0.122809E-03_jprb, -0.186779E-04_jprb,  0.325278E-06_jprb,  0.100263E-02_jprb, &
  -0.378765E-03_jprb,  0.246420E-06_jprb,  0.317558E-07_jprb,  0.127648E-03_jprb, -0.498883E-04_jprb, &
@@ -160,11 +140,10 @@ MODULE mod_rttov_fastem3_coef
   INTEGER(KIND=jpim) :: i
 
   REAL(KIND=jprb), TARGET :: fastem3_coef(524) = (/ &
-                (fastem3_coef_1 (i), i = 1, 125),               &
-                (fastem3_coef_2 (i), i = 1, 125),               &
-                (fastem3_coef_3 (i), i = 1, 125),               &
-                (fastem3_coef_4 (i), i = 1, 125),               &
+                (fastem3_coef_1 (i), i = 1, 125),   &
+                (fastem3_coef_2 (i), i = 1, 125),   &
+                (fastem3_coef_3 (i), i = 1, 125),   &
+                (fastem3_coef_4 (i), i = 1, 125),   &
                 (fastem3_coef_5 (i), i = 1,  24) /)
 
 END MODULE mod_rttov_fastem3_coef
-!

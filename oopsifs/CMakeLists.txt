@@ -53,7 +53,11 @@ message( STATUS "  MULTIO_LIB       : [$ENV{MULTIO_LIB}]" )
 message( STATUS "  EMOSLIB          : [$ENV{EMOSLIB}]" )
 message( STATUS "  NETCDF_DIR       : [$ENV{NETCDF_DIR}]" )
 
+# This is done for backwards compatibility. Once it's not needed we can just
+# leverage transient dependencies of the ifs library.
+#if( NOT TARGET ifs )
 link_libraries( $ENV{ATLAS_FORTRAN_LIB} $ENV{ECCODES_LIB} $ENV{MULTIO_LIB} $ENV{EMOSLIB} -L$ENV{NETCDF_DIR}/lib -lnetcdff ${OOPS_IFS_BUILD}/_odb_glue.o )
+#endif()
 
 ###############################################################################
 # build OOPS IFS plugin

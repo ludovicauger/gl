@@ -10,6 +10,7 @@
 #               but nice textual output is still to be implemented
 #   12-Jan-2010 reorganised and added checking of Makefiles
 #   13-Jan-2010 added circular dependency check in GetDirDependencies()
+#   21-Nov-2016 clean-up some unused lines
 #
 #  #]
 #  #[ known limitations
@@ -34,8 +35,6 @@ IgnoredModules = ["f90_unix_env","mpi","mpl_mpif"]
 ExcludedDirs   = ["xml_module",
                   "simple_xml",
 #                  "ee_cfi_wrapper_module",
-                  "Preproc_module",
-#                  "src_ecmwf",
                   "ee_cfi_software_3.7.1",
                   "ee_cfi_software"]
 

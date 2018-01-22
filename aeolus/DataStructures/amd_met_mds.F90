@@ -17,7 +17,6 @@ module AMD_Met_MDS
   !  14-Mar-2006  D. Tan     Enable request of Which_dsr.
   !  24-Mar-2006  D. Tan     Remove Num_of_Model_Layers
   !  09-May-2006  D. Tan     Remove offset bug compensation
-  !  12-May-2006  D. Tan     Null use of ParKind1 module
   !  31-Jul-2006  J. de Kloe renamed set_file_pointer to SetFilePointer
   !  23-Apr-2007  J. de Kloe phase out fillwithzeros code
   !  24-Apr-2007  J. de Kloe Annotated GetByteSize routines
@@ -42,10 +41,10 @@ module AMD_Met_MDS
   !                          heights above EGM96 geoid according to IODD
   !  07-Apr-2016  M. Rennie  Correct meanings for Validity_Flag in AsciiWrite
   !  21-Jun-2016  M. Rennie  For AsciiWrite make sure missing p values checked
+  !  20-Jun-2017  J. de Kloe bugfix in Met_MDS size calculation
   !
   !  #]
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE DataSetDescriptor, only: DSD_type, get_start_of_dsr, get_end_of_dsr
   USE EE_CFI_Datatypes, only:            c_bytelen_Bool,   &
        IntAuc, maxlen_IntAuc, SetIntAuc, c_bytelen_IntAuc, &
@@ -636,8 +635,11 @@ contains
              1*c_bytelen_FAdoxy    + &
              1*c_bytelen_IntAl     + &
              2                     + & ! spare bytes
-             size(Met_MDS%Met_Layer)*GetByteSize_AMD_Met_Layer() + &
              2                         ! spare bytes
+    if (associated(Met_MDS%Met_Layer)) then
+       c_bytesize = c_bytesize + &
+            size(Met_MDS%Met_Layer)*GetByteSize_AMD_Met_Layer()
+    end if
 
     ! typical size:
     ! fortran size = 2+2*2+8+8+4+2+60*99+2 = 5970 bytes

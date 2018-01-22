@@ -41,10 +41,9 @@ TYPE(TGEM) , INTENT(IN) :: YDGEM
 INTEGER(KIND=JPIM) :: INFO(1), IRET
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "getdb.h"
-#include "putdb.h"
-#include "abortdb.h"
-
+#include "getdb.intfb.h"
+#include "putdb.intfb.h"
+#include "abortdb.intfb.h"
 #include "cabiyo.intfb.h"
 #include "calico.intfb.h"
 #include "capito.intfb.h"

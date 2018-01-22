@@ -9,6 +9,14 @@ Method:
   * execute make
   * then execute make in the software root to see what else needs a remake
 
+In addition consider running these csh commands:
+  (make --warn-undefined-variables) >& build_L2BP.log
+  (make test --warn-undefined-variables) >& test_L2BP.log
+or these bash commands:
+  make --warn-undefined-variables > build_L2BP.log 2>&1
+  make test --warn-undefined-variables > test_L2BP.log 2>&1
+in the software root to find undefined make variables
+
 written by: J. de Kloe, KNMI, 2016.
 '''
 
@@ -61,11 +69,22 @@ def analyse_make_output(lines_stdout):
 
 startdir = './'
 makefiles = glob.glob('*/Makefile.aeolus')
-excepted_dirs = ['DataStructures', 'main', 'lib',
-                 'DirectBinaryIO', 'KVT_module',
+
+# comment one at a time in the following list to investigate its behaviour
+excepted_dirs = ['DataStructures',
+                 'main',
+                 'lib',
+                 'DirectBinaryIO',
+                 'KVT_module',
                  'LiteTestData', # still a problem
+                 # ==>triggers double build for
+                 # Classification, HLOS_retrieval, main, Application_Client_Example, lib
                  'MolScat', # still a problem
+                 # ==>triggers double build for
+                 # Classification, HLOS_retrieval, main, Application_Client_Example, lib
                  'RBC_FileHandling', # still a problem
+                 # ==>triggers double build for:
+                 # HLOS_retrieval, main, Application_Client_Example, lib
                  'simple_xml',
                  'support',
                  'xml_module',
@@ -93,13 +112,12 @@ excepted_dirs = ['DataStructures', 'main', 'lib',
                  'MieCoreProcessing',
                  'ODB2_file_handling',
                  'OpticalProperties',
-                 'Preproc_module',
                  'RayleighBrillouinProcessing',
                  'Tools',
                  'auxiliary',
+                 'AUX_MRC_file_handling',
                  'ee_cfi_wrapper_module',
                  'external',
-                 'src_ecmwf',
                  ]
 
 for mf in sorted(makefiles):
@@ -132,5 +150,5 @@ for mf in sorted(makefiles):
 
     if not success:
         for td in triggered_dirs:
-            print('triggered_dir: ', td)
+            print('triggered_dir: ', os.path.split(td)[1])
         break

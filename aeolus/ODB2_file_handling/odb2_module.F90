@@ -18,7 +18,6 @@ module odb2_module
   !
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
 
   !ODB-2 modules, available at ECMWF
   USE, intrinsic :: iso_c_binding

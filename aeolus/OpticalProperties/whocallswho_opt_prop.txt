@@ -5,60 +5,86 @@ and how they interconnect. (composed 11-Dec-2015 by J. de Kloe)
 
 TestOpticalProperties
  |
- +->Match_Mie_And_Rayleigh_Bins->X
+ +->InitOpticalProperties-+->InitMolScatModule
+ |                        |
+ |                        +->init_lut_feature_detect
  |
+ +->Match_Mie_And_Rayleigh_Bins->X
+ |  (on meas. level)
+ |
+ +->optional: get_ray_calib_from_auxcal
+ |            (on BRC/group level, for middle meas. of a group/brc)
+ |            (could be one time calculation if input winds not used) 
+ |            calculates:  calibration_auxcal
+ |                         FP_Xtalk_factor_auxcal
+ |
+ +->Feature_Detect_2D----+->Feature_Detect_Threshold-+->Calibration_FP_On_Upper_Bin
+ |  (on BRC/group level) |                           |
+ |                       |                           +->calc_FP_Molecules_Only
+ |                       |                           |
+ |                       |                           +->calc_fd_thresh_from_lut
+ |                       |
+ |                       +->calc_FP_Molecules_Only-------------------------+
+ |                       |                                                 |
+ |                       +->Trans_Aerosol_FP_Only->X                       |
+ |                       |                                                 |
+ |                       +->median_2D->X                                   |
+ |                                                                         |
  +->Calibration_FP_On_Upper_Bin--------------------------------------------+
+ | (on BRC/group level)                                                    |
  |                                                                         |
- |                                                                         |
- |                                                                         |
- +->Calc_Extinction-+->Copy_Extinction_Rayl_to_Mie->X                      |
- |                  |                                                     \|/
- |                  +->Calc_Extinction_Iterative-+->calc_FP_Molecules_Only-+->Get_expected_mol_bin_signal-+->get_ref_mol_scat [MolScat module]
+ +->Calc_Extinction-+->[old?] Copy_Extinction_Rayl_to_Mie->X               |
+ |  (on meas.level) |                                                     \|/
+ |                  +->Calc_Extinction_Iterative-+->calc_FP_Molecules_Only-+->get_ray_calib_from_auxcal
+ |                  |                            |                         |
+ |                  |                            |                         +->Get_expected_mol_bin_signal-+->get_ref_mol_scat [MolScat module]
  |                  |                            |                                                        |
  |                  |                            |                                                        +->calc_molecular_backscatter [MolScat module]
  |                  |                            |                                                        |
  |                  |                            |                                                        +->calc_molecular_extinction [MolScat module]
  |                  |                            |                                                        |
- |                  |                            |                                                        +->calc_los_rangegate_size->X
+ |                  |                            |                                                        +->calc_vert_rangegate_size->X
  |                  |                            |                                                        |
  |                  |                            |                                                        +->get_RayCal->X
  |                  |                            |
+ |                  |                            +->calc_vert_rangegate_size
+ |                  |                            |
  |                  |                            +->Trans_Aerosol_FP_Only->X
  |                  |                            |
- |                  |                            +->Feature_Detect_and_Properties-+->Layer_Properties-+->calc_los_rangegate_size->X
- |                  |                            |                                |                   |
- |                  |                            |                                |                   +->brute_force->almost_equal->near_zero->X
- |                  |                            |                                |
- |                  |                            |                                +->calc_los_rangegate_size->X
- |                  |                            |                                |
- |                  |                            |                                +->AMT_function->NewRaph->X
+ |                  |                            +->Feature_Properties-+->Layer_Properties-+->get_ray_calib_from_auxcal
+ |                  |                            |                     |                   |
+ |                  |                            |                     |                   +->calc_vert_rangegate_size->X
+ |                  |                            |                     |                   |
+ |                  |                            |                     |                   +->brute_force->almost_equal->near_zero->X
+ |                  |                            |                     |
+ |                  |                            |                     +->XX calc_los_rangegate_size->X
+ |                  |                            |                     |
+ |                  |                            |                     +->AMT_function->NewRaph->X
  |                  |                            |
- |                  |                            +->calc_los_rangegate_size->X
+ |                  |                            +->XX calc_los_rangegate_size->X
  |                  |
  |                  +->Copy_Ext_From_Iterative_Method-+->Copy_Extinction_Rayl_to_Mie->X
+ |                  |                                    TODO: remove approximated_log switch?
+ |                  +->Copy_Iter_Layer_Results_to_Mie
  |                  |
  |                  +->Calc_Extinction_Old-+->calc_los_rangegate_size->X
  |                                         |
  |                                         +->get_ref_mol_scat [MolScat module]
  |
  +->Calc_BackscatterRatio-+->Copy_Mie_BackscRatio_from_L1B-+->Copy_Backsc_Ratio_Mie_to_Rayl-+
- |                        |                                                                 |
+ |  (on meas. level)      |                                                                 |
  |                        +->Calc_BackscRatio_Comp_US------+                                |
  |                        |                               \|/                              \|/
  |                        +->Copy_BS_From_Iterative_Method-+->Copy_Backsc_Ratio_Rayl_to_Mie-+->Get_Scat_Ratio_Method_Text [L2B_AuxPar_DataStructure module]
  |                        |
  |                        +->SetScatRatio_to_1_if_no_Mie->X
  |
- +->PrintBackscatterRatio-+->GetRealStringWidthExt->X
-                          |
-                          +->GetRealStringWidthBsc->X
-                          |
-                          +->ConstructRayleighLevelString->X
-                          |
-                          +->ConstructMieLevelString->X
-
-
-
-[never called] Layer_Transmission->X
-[never called] Detect_Xtalk_IntoLayer-+->Layer_Bottom_Detect->X
-[never called] Layer_Top_Detect->X
+ +->?? PrintBackscatterRatio-+->GetRealStringWidthExt->X
+ |                        |
+ |                        +->GetRealStringWidthBsc->X
+ |                        |
+ |                        +->ConstructRayleighLevelString->X
+ |                        |
+ |                        +->ConstructMieLevelString->X
+ |
+ +->CloseOpticalProperties->Unload_CAL_data

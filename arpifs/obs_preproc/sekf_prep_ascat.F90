@@ -83,8 +83,8 @@ TYPE(TYPE_ASCAT_OBS), ALLOCATABLE :: YLASCATOBSTMP(:), YLASCATOBSTMP2(:)
 
 !     ------------------------------------------------------------------
 
-#include "getdb.h"
-#include "putdb.h"
+#include "getdb.intfb.h"
+#include "putdb.intfb.h"
 
 #include "openmp_obs.h"
 

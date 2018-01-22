@@ -20,7 +20,6 @@ module L2B_AMD_SPH
   !  13-Mar-2006 J. de Kloe  added prefix/error_flag to the routine print_DSD
   !  25-Apr-2006 D. Tan      Add Num_Input_Files and Input DSDs 
   !                          (IODD draft v1.0C)
-  !  12-May-2006 D. Tan      Null use of ParKind1 module
   !  17-Aug-2006 P. Poli     Removed obsolete variables
   !  18-Sep-2006 P. Poli     Complete routine Fill_L2B_AMD_SPH_items
   !  10-Nov-2006 J. de Kloe  moved Read_AMD_SPH_KVT routine from readamddata.F90
@@ -48,11 +47,10 @@ module L2B_AMD_SPH
   !  04-Mar-2014 J. de Kloe  move to buffering file IO for binary files
   !  03-Jun-2015 J. de Kloe  implement AsciiWrite routines
   !  09-Jun-2015 J. de Kloe  adapt to changed missing_datetime handling
-  !
+  !  20-Jun-2017 J. de Kloe  fix deallocation mistake for L2B_AMD_SPH%Input_DSD
   !  #] 
   !  #[ Modules used
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE XML_module, only: max_str_len, xml_node_type, xml_node_get_string, &
                         check_length_xml_item, &
                         check_string_length, xml_tree_set_string_node_value, &
@@ -473,6 +471,10 @@ contains
     IF (associated(L2B_AMD_SPH%Input_DSD)) &
          deallocate(L2B_AMD_SPH%Input_DSD)
 
+    IF (associated(L2B_AMD_SPH%Input_DSD)) THEN
+       deallocate(L2B_AMD_SPH%Input_DSD)
+    END IF
+    
   end subroutine Delete_L2B_AMD_SPH
     !  #]
   subroutine Get_L2B_AMD_SPH_from_xml_tree(xml_tree, path_in, &

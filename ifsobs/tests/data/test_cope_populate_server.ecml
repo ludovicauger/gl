@@ -1,0 +1,16 @@
+
+test, label = "Check archiving and retrieving from server works (COPE)",
+do = (
+#    for, obsgroup = airs/amsua/amsua_allsky/atms/conv/cris/gbrad/geos/gmi/gpsro/hirs/iasi/ims/iras/mhs/mhs_allsky/mwhs/mwhs2/mwts2/ralt/resat/satob/scatt/ssmis/tmi/windsat,
+    for, obsgroup = iasi,
+
+         do = ( 
+                split,
+                    source = (join_strings, _ =  (obsgroup) /  "_sample.odb"),
+                    filter = "select *",
+                    target = "dhshome/data/root/20150507/12/{groupid}/{reportype}.odb"
+         )
+    println, values = OK
+
+), expect = OK
+

@@ -16,7 +16,6 @@ module ReadAMDdata
   ! 07-Apr-2006  D. Tan     Remove debug prints
   ! 21-Apr-2006  D. Tan     Explicit workaround=.false.
   ! 25-Apr-2006  D. Tan     Upgrade for IODD V1.0 (Apr 2006)
-  ! 12-May-2006  D. Tan     Null use of ParKind1 module
   ! 24-Jul-2006  D. Tan     Fill AMD%SPH from xml-tree
   ! 17-Aug-2006  P. Poli    Fixed memory leak with AMD%SPH in reading,
   !                         removed obsolete variables
@@ -57,7 +56,6 @@ module ReadAMDdata
   !  #]
   !  #[ Modules used:
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE FixedHeader, only: FH_type, get_fh_from_xml_tree, file_type_AMD
   USE MainProductHeader, only: MPH_type, Get_MPH_from_xml_tree, &
                                Read_MPH_from_KVT
@@ -357,7 +355,7 @@ contains
 !    integer :: expected_size_Met_DSR_nadir    ! never used
 
     logical, optional, intent(in)  :: Compare
-    logical :: do_Compare
+    !logical :: do_Compare ! currently not used
 
     integer(IntAus)  :: N_Model_Layers
 
@@ -371,8 +369,8 @@ contains
        return
     END IF
 
-    do_Compare = .false.
-    IF (present(Compare)) do_Compare = Compare
+    !do_Compare = .false.
+    !IF (present(Compare)) do_Compare = Compare
     
     DataSetRecord_to_read = 1 ! by default just read the 1st dataset
     IF (present(Which_DSR)) THEN

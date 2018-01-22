@@ -81,7 +81,7 @@ USE YOMCOCTP, ONLY       : NSCATT ,NSCAT5 ,NSCATTSQ ,NSCAT5SQ ,NSCAT2 ,NSCAT2SQ 
 USE YOMOBS, ONLY         : LMKCMARPL
 USE YOMERSCA, ONLY       : XLFRMAX ,ASCAT_XYGRID
 USE YOMCST
-USE BUFR_MODULE
+USE BUFR_MOD
 USE BATOR_MODULE, ONLY   : ts_ssmi, ts_amsua, ts_amsub, ts_iasi, ts_hirs, ts_ssmis, ts_airs, ts_seviri,&
                          & satobssel,satobssid,satobssens,satobssurf, ts_geowind, nmxsur, ts_atms, ts_cris, &
                          & batout, rabsi, zent, nciotp, ncirfl, ncioch, clsid, &
@@ -4329,7 +4329,7 @@ SUBROUTINE Aeolus(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
 !USE varindex_module !pour comparer les structures
 !USE getval_module !au moins pour odb_getval function
 !USE odb_module
-!USE bufr_module
+!USE bufr_mod
 !USE init_module
 
 !TODO: cleaning TORM, TOCH

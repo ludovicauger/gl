@@ -16,6 +16,7 @@ type pm_linked_list
   procedure :: remove
   procedure :: replace
   procedure :: finalize
+  procedure :: insert
 end type pm_linked_list
 contains
 !=========================================================================
@@ -58,13 +59,17 @@ enddo
 if (.not.associated(obj_ptr)) call abor1('pm_linked_list:get key not found')
 end subroutine get
 !=========================================================================
-subroutine remove(self,key)
+subroutine remove(self,key,ldealloc)
 ! Remove link with matching key from list
 class(pm_linked_list), intent(inout) :: self
 integer          , intent(in) :: key
+logical,optional , intent(in) :: ldealloc
 type(pm_link), pointer :: elem
 type(pm_link), pointer :: prev
-
+logical :: lldealloc
+ 
+lldealloc = .true.
+if(present(ldealloc)) lldealloc = ldealloc
 elem => self%head
 prev => null()
 !sweep the linked list to find matching key, 
@@ -75,8 +80,8 @@ do while(associated(elem))
 enddo
 
 if (associated(elem)) then
-  call elem%delete_link(prev,self%head)
-  deallocate(elem)
+  call elem%delete_link(prev,self%head,lldealloc)
+  if(lldealloc) deallocate(elem)
   self%nelem = self%nelem-1
 endif
 
@@ -121,6 +126,31 @@ self%nelem = 0
 self%count = 0
 
 end subroutine finalize
+!=========================================================================
+subroutine insert(self,key,object)
+! Add link with given key to linked list
+class(pm_linked_list), intent(inout) :: self
+integer              , intent(in)   :: key
+class(*), pointer, intent(in) ::  object
+
+type(pm_link),pointer :: current
+
+current => self%head
+ !sweep the linked list to find matching key
+do while(associated(current))
+  if (key == current%get_key()) then
+    call abor1('pm_linked_list:insert - key already in use')
+  endif
+  current=>current%get_next()
+enddo
+current => null()
+self%count = self%count+1
+self%nelem = self%nelem+1
+
+allocate(current)
+call current%insert_link(key,object,self%head)
+self%head => current
+end subroutine insert
 !=========================================================================
 
 end module pm_linked_list_mod

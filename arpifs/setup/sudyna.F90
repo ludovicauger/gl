@@ -67,15 +67,16 @@ SUBROUTINE SUDYNA(KULOUT)
 ! End Modifications
 !------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM, JPRB
+USE PARKIND1 , ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMMP0   , ONLY : NPRINTLEV
 USE YOMCT0   , ONLY : LSLAG, LNHDYN, LTWOTL, LRPLANE, LELAM, LECMWF, LR2D, NCONF
 USE YOMCVER  , ONLY : PRT_CVER, SUCVER, LVERTFE
+USE YOM_GRIB_CODES  , ONLY : NGRBQ, NGRBVO, NGRBD, NGRBT, NGRBLNSP, NGRBALPHA
 USE YOMLUN   , ONLY : NULNAM
 USE YOMDYNA  , ONLY : LGWADV, LRDBBC, NPDVAR, NVDVAR, &
  &                    LSLHD, LSLHD_W, LSLHD_T, LSLHD_SPD, LSLHD_SVD, LSLHD_GFL, LSLHD_OLD, &
- &                    LSLHD_STATIC, LSLHDQUAD, SLHDKMIN, SLHDKMAX, SLHDEPSH, SLHDEPSV, LSLHDVER, &
+ &                    LSLHD_STATIC, LSLHDQUAD, SLHDKMIN, SLHDKMAX, SLHDKREF,SLHDEPSH, SLHDEPSV, LSLHDVER, &
  &                    ND4SYS, LNHX, LNHXDER, LNH_PDVD, &
  &                    LVERCOR, LRWSDLW, LRWSDLR, LRWSDLR2, LRWSDLG, NGWADVSI, LSLDIA, L3DTURB, &
  &                    LRALTVDISP,LRPRSLTRJ,LCURVW, &!!LRFRIC,LRFRICISOTR, &
@@ -84,6 +85,7 @@ USE YOMDYNA  , ONLY : LGWADV, LRDBBC, NPDVAR, NVDVAR, &
  &                    LCOMAD_W,LCOMAD_T,LCOMAD_SPD,LCOMAD_SVD,LCOMAD_SP,LCOMAD_GFL,&
  &                    LPC_FULL, LPC_CHEAP, LNESC, LNESCT, LNESCV, LSETTLST, LSETTLSV, LSETTLS, LELTRA, &
  &                    LSLINL, LSLINLC2,LDRY_ECMWF
+USE YOMACV   , ONLY : LJB_ACV, NACV, RACVS, MGRBACV, MHYBRIDVAR
 
 !------------------------------------------------------------------
 
@@ -93,7 +95,7 @@ INTEGER(KIND=JPIM), INTENT(IN)    :: KULOUT
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: IERR
+INTEGER(KIND=JPIM) :: IERR, IACV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -103,6 +105,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "posnam.intfb.h"
 
 #include "namdyna.nam.h"
+
+NAMELIST/NAMACV/ LJB_ACV, NACV, RACVS
 
 !     ------------------------------------------------------------------
 
@@ -134,6 +138,7 @@ LSLHD_OLD =.TRUE.
 LSLHD_STATIC=.FALSE.
 SLHDKMIN=0.0_JPRB
 SLHDKMAX=1.0_JPRB
+SLHDKREF=-1.0_JPRB
 SLHDEPSH=0.0_JPRB
 SLHDEPSV=0.0_JPRB
 ! LSLHD defaults for GFLs are set in SUDEFO_GFLATTR, before reading NAMGFL!!!
@@ -214,6 +219,11 @@ IF (LECMWF) THEN
 ELSE
   LDRY_ECMWF=.FALSE.
 ENDIF
+
+LJB_ACV = .FALSE. 
+NACV = 1_JPIM
+RACVS = 1._JPRB
+
 !     ------------------------------------------------------------------
 
 !*       2.    Modify default values.
@@ -223,6 +233,9 @@ ENDIF
 
 CALL POSNAM(NULNAM,'NAMDYNA')
 READ(NULNAM,NAMDYNA)
+
+CALL POSNAM(NULNAM,'NAMACV')
+READ(NULNAM,NAMACV)
 
 !*       2.2   Reset variables and test.
 
@@ -256,7 +269,6 @@ ELSE
   LSLHD_SVD = .FALSE.
   ND4SYS=1
 ENDIF
-
 ! * Switch off 'LVERCOR' deep layer model key when not relevant.
 IF (LVERCOR.AND.LR2D) LVERCOR=.FALSE.
 IF (LVERCOR.AND.(NCONF /= 1.AND.NCONF /= 302)) LVERCOR=.FALSE.
@@ -295,6 +307,7 @@ IF ( LSLHD_OLD.AND.(SLHDKMIN /= 0.0_JPRB) ) THEN
   WRITE(KULOUT,*) 'SUDYNA: Warning!'
   WRITE(KULOUT,*) '  SLHDKMIN reset to zero for LSLHD_OLD.'
 ENDIF
+IF(SLHDKREF == -1.0_JPRB) SLHDKREF = SLHDKMIN
 
 ! WARNING: Using non-zero SLHDKMIN redefines weights for high order
 ! semi-Lagrangian interpolators (subroutines LAIDDI, LAITRI) for
@@ -318,6 +331,15 @@ LNHX=LNHDYN.AND.(NVDVAR==4).AND. &
 !     for spectral transforms, so for the time being LNHXDER is set = LNHX.
 !!neu LNHXDER=LNHDYN.AND.(NVDVAR==4).AND.(.NOT.(LGWADV))
 LNHXDER=LNHX
+
+ALLOCATE(MGRBACV(NACV))
+MGRBACV(:) = -99_JPIM
+IF (LJB_ACV) THEN 
+  MGRBACV(:) = (/ (NGRBALPHA + IACV - 1_JPIM, IACV = 1, NACV) /)
+ENDIF
+
+ALLOCATE(MHYBRIDVAR(5))
+MHYBRIDVAR = (/NGRBLNSP,NGRBQ,NGRBT,NGRBD,NGRBVO/)
 
 !*       2.6   Some tests
 
@@ -698,7 +720,11 @@ LSLINL=LNHDYN.AND.LNH_PDVD.AND.(LTWOTL.AND.LGWADV.AND.LSETTLS)
 
 !*       3.    Print final values.
 !              -------------------
-
+IF(JPRB==JPRD)THEN
+   WRITE(UNIT=KULOUT,FMT='('' The model is using double precision. '')') 
+ELSE
+   WRITE(UNIT=KULOUT,FMT='('' The model is using single precision. '')') 
+END IF
 WRITE(UNIT=KULOUT,FMT='('' Printings of YOMDYNA/NAMDYNA variables '')')
 WRITE(UNIT=KULOUT,FMT='('' LGWADV = '',L2)') LGWADV
 WRITE(UNIT=KULOUT,FMT='('' NGWADVSI = '',I2)') NGWADVSI
@@ -717,6 +743,7 @@ WRITE(UNIT=KULOUT,FMT='('' LSLHD_OLD     = '',L2)') LSLHD_OLD
 WRITE(UNIT=KULOUT,FMT='('' LSLHD_STATIC  = '',L2)') LSLHD_STATIC
 WRITE(UNIT=KULOUT,FMT='('' SLHDKMIN      = '',E10.4)') SLHDKMIN
 WRITE(UNIT=KULOUT,FMT='('' SLHDKMAX      = '',E10.4)') SLHDKMAX
+WRITE(UNIT=KULOUT,FMT='('' SLHDKREF= '',E14.8)') SLHDKREF
 WRITE(UNIT=KULOUT,FMT='('' SLHDEPSH      = '',E10.4)') SLHDEPSH
 WRITE(UNIT=KULOUT,FMT='('' SLHDEPSV      = '',E10.4)') SLHDEPSV
 WRITE(UNIT=KULOUT,FMT='('' LCOMAD        = '',L2)') LCOMAD
@@ -761,6 +788,9 @@ WRITE(UNIT=KULOUT,FMT='('' LELTRA = '',L2)') LELTRA
 WRITE(UNIT=KULOUT,FMT='('' LSLINLC2 = '',L2)') LSLINLC2
 WRITE(UNIT=KULOUT,FMT='('' LSLINL = '',L2)') LSLINL
 WRITE(UNIT=KULOUT,FMT='('' LDRY_ECMWF= '',L2)') LDRY_ECMWF
+WRITE(UNIT=KULOUT,FMT='('' LJB_ACV = '',L2)') LJB_ACV
+WRITE(UNIT=KULOUT,FMT='('' NACV = '',I3)') NACV
+WRITE(UNIT=KULOUT,FMT='('' RACVS = '',E10.4)') RACVS
 
 CALL PRT_CVER
 

@@ -22,7 +22,6 @@ module LatLon_Handling
 
   !  #]
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Numerics, only: r8_,missing_indicator_real_r8, missing_real
   USE ErrorHandler, only: no_error,error_programming
   !  #]

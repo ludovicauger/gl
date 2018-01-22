@@ -1,17 +1,22 @@
 MODULE YOMFPOP
 
-USE PARFPOS, ONLY : JPOSDOM
+USE TYPE_FAOPH, ONLY : TFAOPH
+USE TYPE_FPOFN, ONLY : TFPOFN
+
 IMPLICIT NONE
 
 SAVE
 
-!     ------------------------------------------------------------------
+! I/O handling for Fullpos
 
-! CFPFN : pfn for output files
-! CFPCA : names of output frames
+TYPE TFPIOH
 
-CHARACTER(LEN=180), ALLOCATABLE :: CFPFN(:)
-CHARACTER(LEN=16) :: CFPCA(JPOSDOM) ! not allocatable for now, because needed by IOserver (?)
+! FA I/O parameters
+TYPE (TFAOPH), ALLOCATABLE :: YFPOPH(:)
 
-!     ------------------------------------------------------------------
+! Filenames
+TYPE (TFPOFN), ALLOCATABLE :: YFPOFN(:)
+
+END TYPE TFPIOH
+
 END MODULE YOMFPOP

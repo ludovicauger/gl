@@ -39,7 +39,12 @@ integer :: NewParamNum(10),&
            NewParamGribNum(10)
 
 
-integer             :: k, j, i, ke, ks
+integer             :: k, j, i, ke, ks, ierr
+
+integer             :: fcdepar_items(19), fcdepar_steps(19), fcfit_items(19)
+integer             :: fcdepar_grib(19), fcfit_grib(19)
+
+integer             :: fcdepar_steps_odb(19)=-1
 
 character(len=18) :: clodbview
 character(len=64), allocatable :: colname(:)
@@ -55,15 +60,18 @@ character(len=64) :: NewParamName(10),&
 integer(kind=C_INT) :: cerr, len_string
 integer(kind=C_INT) :: odb2_type = -1
 
+real(kind=C_DOUBLE), dimension(:), allocatable, target :: data_next
 character(kind=C_CHAR, len=64) :: odb2name
 character(kind=C_CHAR, len=64) :: config = C_NULL_CHAR
 character(kind=C_CHAR), dimension(:), pointer  :: odb2_colname
+integer(kind=C_INT) :: new_dataset
 
 type(C_PTR) :: odb2, odb2_it
 type(C_PTR) :: tab_ptr
 #endif
 
 logical :: lodb, lnewparams,luser,luserdata,lblkdef,lodbsql,lsensor,lstatid
+logical :: lfcdep_step
 
 
 !! Setup obs pointers EXACTLY like in module obsdata with their comments !!
@@ -78,6 +86,11 @@ logical :: lodb, lnewparams,luser,luserdata,lblkdef,lodbsql,lsensor,lstatid
 ! ifbkloc links the item number with the location in the rfbk and mfbk files
 
 if (iverb>0 .and. myproc==1) print*,'iniitemloc:Setting up pointers of obs feedback items'
+data fcdepar_items /57,58,91,92,93,94,110,111,112,113,114,115,116,117,118,119,120,121,122/
+data fcfit_items   /59,60,96,97,98,99,130,131,132,133,134,135,136,137,138,139,140,141,142/
+data fcdepar_steps /24,36,48,60,72,84,96,108,120,132,144,156,168,180,192,204,216,228,240/
+data fcdepar_grib /40,42,100,102,104,106,116,118,120,122,124,126,128,130,132,134,136,138,140/
+data fcfit_grib   /44,46,108,110,112,114,140,142,144,146,148,150,152,154,156,158,160,162,164/
 
 ! initialisation of stat items to the default value
 idtyp_item=nindef
@@ -232,14 +245,10 @@ ipolarisation=nindef
 ipolarisation_item=nindef
 iscanline_item=nindef
 iscanline=nindef
-ifcdp1_item=nindef
-ifcdp1=nindef
-ifcdp2_item=nindef
-ifcdp2=nindef
-ifc1fit_item=nindef
-ifc1fit=nindef
-ifc2fit_item=nindef
-ifc2fit=nindef
+ifcdp_item(:)=nindef
+ifcdp(:)=nindef
+ifcfit_item(:)=nindef
+ifcfit(:)=nindef
 icomp_method=nindef
 icomp_method_item=nindef
 newpar_item(1:10)=nindef
@@ -329,7 +338,7 @@ endif
 
 lodb=(cobsformat=='ODB' .and. .not.lplot .and. .not.lmerge .and. .not.lfilter)
 
-
+lfcdep_step=.false.
 if (lodb .and. (odbfiletype=='MFB' .or. odbfiletype=='OFB')) then
 #ifdef ODB_API_SUPPORT
   odb2name = trim(cfbFname)//C_NULL_CHAR
@@ -377,6 +386,33 @@ if (lodb .and. (odbfiletype=='MFB' .or. odbfiletype=='OFB')) then
     isql=isql+1
   enddo
   cerr=odb_read_delete(odb2)
+
+  if (any(colname=='fc_step@fcdiagnostic_body_1')) lfcdep_step=.true.
+
+  if (lfcdep_step) then  !read just one line from ODB to get the info about the forecast step
+   allocate(data_next(0:nc-1), stat=ierr)
+   ierr=odb_read_get_next_row(odb2_it, nc, data_next, new_dataset)
+   k=1
+   do j=1, nc
+    if (k<10) then
+     write(cdummy,'(A,I1)') 'fc_step@fcdiagnostic_body_',k
+    else
+     write(cdummy,'(A,I2)') 'fc_step@fcdiagnostic_body_',k
+    endif
+    if (index(colname(j),cdummy).gt.0) then
+     loopnc: do i=1, nbr_fcdepar
+       if (fcdepar_steps(i)==data_next(j-1)) then
+        fcdepar_steps_odb(k)=i
+        k=k+1
+        exit loopnc
+       endif
+     enddo loopnc
+    endif
+   enddo
+   deallocate(data_next)
+   if (all(fcdepar_steps_odb==-1)) lfcdep_step=.false.
+  endif
+
 
 ! Now read the SQL column provided in the SQL request
   lodbsql=.false.
@@ -794,77 +830,50 @@ do isql=1, nc
     statgribParams(ifgdp_item)=4
   endif
 
-! ifcdp1 is fc_depar@fcdiagnostic_body_1      
-  if (lodb) then
-    if ( (TRIM(colname(isql)) == 'fc_depar@fcdiagnostic_body_1' .or. &
-       TRIM(colname(isql)) == 'fc_depar') .and. ifcdp1_item==nindef ) then
-      ifcdp1_item=57
-      iloc=isql
-      ifcdp1=iloc
-      cobit(ifcdp1_item)='Forecast departure 1'
-      ifbkloc(ifcdp1_item)=iloc
-      isqlloc(iloc)=ifcdp1_item
-      nbfbk_real=nbfbk_real+1
-      statgribParams(ifcdp1_item)=40
-      write(6,'(a5,i4,1x,a30,i5,i5,1x,a30)') 'Vreal',isql,trim(colname(isql)),ifcdp1_item,iloc,trim(cobit(ifcdp1_item))  
+! Now define positions for forecast departure columns
+  do j=1, nbr_fcdepar
+   if (lodb) then
+    if (j<10) then
+      write(cdummy,'(A,I1)') 'fc_depar@fcdiagnostic_body_',j
+    else
+      write(cdummy,'(A,I2)') 'fc_depar@fcdiagnostic_body_',j
     endif
-  elseif (luser) then
-    if ( TRIM(colname(isql)) == 'fc_depar_1' .and. ifcdp1_item==nindef .and. colnum(isql) /= 0 ) then
-      ifcdp1_item=57
-      iloc=colnum(isql)
-      ifcdp1=iloc
-      cobit(ifcdp1_item)='Forecast departure 1'
-      ifbkloc(ifcdp1_item)=iloc
-      isqlloc(iloc)=ifcdp1_item
-      nbfbk_real=nbfbk_real+1
-      statgribParams(ifcdp1_item)=40
+    if (TRIM(colname(isql)) == trim(cdummy) .and.  ifcdp_item(j)==nindef ) then
+     i=j
+     if (lfcdep_step) then
+       i=fcdepar_steps_odb(j)
+     endif
+     ifcdp_item(j)=fcdepar_items(i)
+     iloc=isql
+     ifcdp(j)=iloc
+     write(cobit(ifcdp_item(j)),'(A,I3,A)') 'Forecast departure ',fcdepar_steps(i),'H'
+     ifbkloc(ifcdp_item(j))=iloc
+     isqlloc(iloc)=ifcdp_item(j)
+     nbfbk_real=nbfbk_real+1
+     statgribParams(ifcdp_item(j))=fcdepar_grib(i)
+     write(6,'(a5,i4,1x,a30,i5,i5,1x,a30)') 'Vreal',isql,trim(colname(isql)),ifcdp_item(j),iloc,trim(cobit(ifcdp_item(j)))
     endif
-  else
-    ifcdp1_item=57
-    iloc=iloc+1
-    ifcdp1=iloc
-    cobit(ifcdp1_item)='Forecast departure 1'
-    ifbkloc(ifcdp1_item)=iloc
-    isqlloc(iloc)=ifcdp1_item
-    nbfbk_real=nbfbk_real+1
-    statgribParams(ifcdp1_item)=40
-  endif
-
-! ifcdp2 is fc_depar@fcdiagnostic_body_2      
-  if (lodb) then
-    if ( (TRIM(colname(isql)) == 'fc_depar@fcdiagnostic_body_2' .or. &
-       TRIM(colname(isql)) == 'fc_depar') .and. ifcdp2_item==nindef ) then
-      ifcdp2_item=58
-      iloc=isql
-      ifcdp2=iloc
-      cobit(ifcdp2_item)='Forecast departure 2'
-      ifbkloc(ifcdp2_item)=iloc
-      isqlloc(iloc)=ifcdp2_item
-      nbfbk_real=nbfbk_real+1
-      statgribParams(ifcdp2_item)=42
-      write(6,'(a5,i4,1x,a30,i5,i5,1x,a30)') 'Vreal',isql,trim(colname(isql)),ifcdp2_item,iloc,trim(cobit(ifcdp2_item))  
+   elseif (luser) then
+    write(cdummy,'(A,I1)') 'fc_depar_',j
+    if (TRIM(colname(isql)) == trim(cdummy) .and.  ifcdp_item(j)==nindef .and. colnum(isql) /= 0 ) then
+     ifcdp_item(j)=fcdepar_items(j)
+     iloc=isql
+     ifcdp(j)=iloc
+     write(cobit(ifcdp_item(j)),'(A,I3,A)') 'Forecast departure',fcdepar_steps(j),'H'
+     ifbkloc(ifcdp_item(j))=iloc
+     isqlloc(iloc)=ifcdp_item(j)
+     nbfbk_real=nbfbk_real+1
     endif
-  elseif (luser) then
-    if ( TRIM(colname(isql)) == 'fc_depar_2' .and. ifcdp2_item==nindef .and. colnum(isql) /= 0 ) then
-      ifcdp2_item=58
-      iloc=colnum(isql)
-      ifcdp2=iloc
-      cobit(ifcdp2_item)='Forecast departure 2'
-      ifbkloc(ifcdp2_item)=iloc
-      isqlloc(iloc)=ifcdp2_item
-      nbfbk_real=nbfbk_real+1
-      statgribParams(ifcdp2_item)=42
-    endif
-  else
-    ifcdp2_item=58
-    iloc=iloc+1
-    ifcdp2=iloc
-    cobit(ifcdp2_item)='Forecast departure 2'
-    ifbkloc(ifcdp2_item)=iloc
-    isqlloc(iloc)=ifcdp2_item
-    nbfbk_real=nbfbk_real+1
-    statgribParams(ifcdp2_item)=42
-  endif
+   else
+     ifcdp_item(j)=fcdepar_items(j)
+     iloc=isql
+     ifcdp(j)=iloc
+     write(cobit(ifcdp_item(j)),'(A,I3,A)') 'Forecast departure',fcdepar_steps(j),'H'
+     ifbkloc(ifcdp_item(j))=iloc
+     isqlloc(iloc)=ifcdp_item(j)
+     nbfbk_real=nbfbk_real+1
+   endif
+  enddo
 
 ! iandp is an_depar@body      SQL location  7
   if (lodb) then
@@ -2839,19 +2848,20 @@ cobit(iobsnorm_item)='Normalised observation'
 ifbkloc(iobsnorm_item)=iloc
 statgribParams(iobsnorm_item)=32
 
-ifc1fit_item =59
-iloc=iloc+1
-ifc1fit=iloc
-cobit(ifc1fit_item)='Normalised Forecast departure 1 fit'
-ifbkloc(ifc1fit_item)=iloc
-statgribParams(ifc1fit_item)=44
-
-ifc2fit_item =60
-iloc=iloc+1
-ifc2fit=iloc
-cobit(ifc2fit_item)='Normalised Forecast departure 2 fit'
-ifbkloc(ifc2fit_item)=iloc
-statgribParams(ifc2fit_item)=46
+do j=1, nbr_fcdepar
+ if (ifcdp_item(j)/=nindef) then
+  i=j
+  if (lfcdep_step .and. fcdepar_steps_odb(j)/=-1) then
+   i=fcdepar_steps_odb(j)
+  endif
+  ifcfit_item(j) = fcfit_items(i)
+  iloc=iloc+1
+  ifcfit(j)=iloc
+  write(cobit(ifcfit_item(j)),'(A,I3,A)') 'Normalised Forecast departure',fcdepar_steps(i),'H'
+  ifbkloc(ifcfit_item(j))=iloc
+  statgribParams(ifcfit_item(j))=fcfit_grib(i)
+ endif
+enddo
 
 ! false alarm rate
 ifar_item=86
@@ -2963,4 +2973,5 @@ write(6,fmt='(3(A,I3))') 'iniitemloc:Calculated nbfbk_real=',nbfbk_real, &
     & '   nbfbk_int= ',nbfbk_int,'   nvirtual=  ',nvirtual
 
   if (allocated(colname)) deallocate(colname)
+  if (allocated(data_next)) deallocate(data_next)
 end subroutine iniitemloc

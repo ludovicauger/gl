@@ -29,6 +29,7 @@ MODULE SPP_MOD
 ! -------------
 !    
 !    SJ Lock : Jan-2016   Enabled SPP perturbations of clear-skies heating rates
+!     S Lang : Jan-2017   Enable output of pattern and absolute time rnd number seed
 !  
 !-----------------------------------------------------------------------------
 
@@ -40,7 +41,7 @@ USE GRIDPOINT_FIELDS_MIX, ONLY : GRIDPOINT_FIELD
 IMPLICIT NONE
 SAVE
 
-INTEGER(KIND=JPIM), PARAMETER :: JPSPPLABLEN=16
+INTEGER(KIND=JPIM), PARAMETER :: JPSPPLABLEN=16, NWRMAX=255
 !=============================================================================
 
 !      1.    TYPE DEFINITIONS
@@ -106,6 +107,18 @@ TYPE TSPP_CONFIG
 
   LOGICAL :: LUSE_SETRAN=.TRUE.  !> use setran to randomize seed depending on start date, ensemble member number, ...
   LOGICAL :: LNSEED_OFFS0        !> set all seed offsets to 0 regardless of NSEED_OFFS_* given below
+
+  ! write out pattern and reset seed
+  LOGICAL            :: LRDPATINIT 
+  LOGICAL            :: LWRPATTRUN
+  INTEGER(KIND=JPIM) :: NWRPATTRUN
+  INTEGER(KIND=JPIM), DIMENSION(NWRMAX) :: NHOUR_PATTRUN
+  INTEGER(KIND=JPIM), DIMENSION(NWRMAX) :: NSTEP_PATTRUN
+  LOGICAL            :: LRESETSEED 
+  LOGICAL            :: LABSTIMSEED 
+  INTEGER(KIND=JPIM) :: RESETSEEDFRQ
+  CHARACTER(LEN=256) :: SPP_RDPATINIT
+  CHARACTER(LEN=256) :: SPP_WRPATTRUN
 
   INTEGER(JPIM) :: NSEEDFAC      !> seed factor for random numbers
   INTEGER(JPIM) :: NSEED_OFFS_CFM         =0
@@ -214,6 +227,8 @@ TYPE TSPP_DATA
   INTEGER(JPIM) :: MP_RAD0      !> first index for radiation related pattern in GP_ARP, ..
   INTEGER(JPIM) :: MP_RAD1      !> last  index for radiation related pattern in GP_ARP, ..
 
+  INTEGER, DIMENSION(:), ALLOCATABLE :: IGRIBCODE !> array with grib codes of pattern
+
   TYPE (SPECTRAL_ARP),    DIMENSION(:), POINTER :: SP_ARP  !> array with patterns
   TYPE (GRIDPOINT_FIELD), DIMENSION(:), POINTER :: GP_ARP  !> array with grid-point fields
   CHARACTER(LEN=JPSPPLABLEN)     , DIMENSION(:), POINTER :: LAB_ARP !> label to refer to ARP
@@ -230,7 +245,7 @@ TYPE(TSPP_DATA)   :: YSPP
 
 contains
 
-FUNCTION KGET_SEED_SPP( YDCONF, CDLABEL, KMEMBER , LDVERBOSE)
+FUNCTION KGET_SEED_SPP( YDCONF, CDLABEL, KMEMBER, LABSTIME, LDVERBOSE, PTSTEP)
 
 USE YOMLUN   , ONLY : NULOUT, NULERR
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
@@ -240,10 +255,11 @@ INTEGER(KIND=JPIM)                       :: KGET_SEED_SPP
 TYPE(TSPP_CONFIG), INTENT(IN)            :: YDCONF
 CHARACTER(LEN=JPSPPLABLEN), INTENT(IN)   :: CDLABEL
 INTEGER(KIND=JPIM), OPTIONAL, INTENT(IN) :: KMEMBER
-LOGICAL, OPTIONAL, INTENT(IN)            :: LDVERBOSE
+LOGICAL, OPTIONAL, INTENT(IN)            :: LDVERBOSE, LABSTIME
+REAL(KIND=JPRB), OPTIONAL, INTENT(IN)    :: PTSTEP
 
 
-LOGICAL :: LLVERBOSE=.false.
+LOGICAL :: LLVERBOSE=.false., LLABSTIME=.false.
 INTEGER(KIND=JPIM) :: IMEMBER=0
 INTEGER(KIND=JPIM) :: ISEEDIN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -255,6 +271,7 @@ IF (LHOOK) CALL DR_HOOK('SPP_MOD:KGET_SEED_SPP',0,ZHOOK_HANDLE)
 
 IF (PRESENT(KMEMBER))   IMEMBER  =KMEMBER
 IF (PRESENT(LDVERBOSE)) LLVERBOSE=LDVERBOSE
+IF (PRESENT(LABSTIME))  LLABSTIME=LABSTIME
 
 IF (YDCONF%LNSEED_OFFS0) THEN
   KGET_SEED_SPP=0
@@ -317,7 +334,7 @@ KGET_SEED_SPP=KGET_SEED_SPP + YDCONF%NSEEDFAC + IMEMBER
 
 IF (YDCONF%LUSE_SETRAN) THEN
   ISEEDIN=KGET_SEED_SPP
-  CALL SETRAN( ISEEDIN, KOUTSEED=KGET_SEED_SPP)
+  CALL SETRAN( ISEEDIN, KOUTSEED=KGET_SEED_SPP, LABSTIME=LLABSTIME)
 ELSE
   ISEEDIN=0
 ENDIF

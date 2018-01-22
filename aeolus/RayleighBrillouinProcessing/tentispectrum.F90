@@ -8,7 +8,6 @@ module TentiSpectrum
   !
   ! Modifications (global):
   ! 03-May-2006  D. Tan       Rename T1 to TA, T2 to TB.
-  ! 12-May-2006  D. Tan       Null use of ParKind1 module
   ! 03-Jul-2006  P. Poli      Adapt to NewRBC interfaces (Nab_F/Fint_R)
   ! 17-Aug-2006  P. Poli      Removed obsolete variables
   ! 28-Nov-2006  J. de Kloe   bugfix in READ_GRID
@@ -39,10 +38,10 @@ module TentiSpectrum
   ! 07-Aug-2015  J. de Kloe   bug fix in table writing routines in case
   !                           default integer is 8 bytes
   ! 11-Jan-2016  M. Rennie    Use AUX_RBC provided (v3.2) values of FSR and df
+  ! 30-Sep-2016  M. Rennie    Allow control of RB Mie correction via AUX_PAR
   !
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   ! these support modules are used inside the routines below and are repeated
   ! here to make the dependencies more visible.
   ! The "only:" without arguments lets them do nothing,
@@ -85,7 +84,7 @@ contains
        !nfreq,nP,nT,nfr,nRR,nfd,freq,TA,TB,Pgrid,Tgrid,freqtmp,RR0,fd,spec,Fcalib, &
        n,&
        RR_RefPulse,&
-       Pmod,Tmod,RRmes,rho, freq_to_wind_fac,&
+       Pmod,Tmod,RRmes,rho, freq_to_wind_fac, do_Mie_corr, &
        wind_RefPulse,&
        wind,alpha_R,alpha_R_RefPulse,alpha_T,alpha_P,alpha_rho,error_flag)
     !  #[
@@ -135,6 +134,7 @@ contains
     integer,                 intent(in) :: n
     real(r8_), dimension(n), intent(in) :: RR_RefPulse
     real(r8_), dimension(n), intent(in) :: Pmod,Tmod,RRmes,rho,freq_to_wind_fac
+    logical,                 intent(in) :: do_Mie_corr
     real(r8_), dimension(n), intent(out):: wind_RefPulse
     real(r8_), dimension(n), intent(out):: wind,alpha_R,alpha_T,alpha_P,alpha_rho
     real(r8_), dimension(n), intent(out):: alpha_R_RefPulse
@@ -602,105 +602,115 @@ contains
        alpha_P(tpr)=dfdP
        alpha_R(tpr)=dfdR
        alpha_R_RefPulse(tpr)=dfdR_RefPulse
-       
-       !    
-       !    % CORRECTION OF MIE CONTRIBUTION
-       !    % 
-       !    % Computation of the response of a Tenti spectrum without Mie
-       !    % contribution
-       !    
-       
-       tmp_rho=(rho(tpr)-1._r8_)
-       spec_grid_f_givenPT(:) = RBC%RBC_DS%Spec_Grid_PTF(iP)%Spec_Grid_TF(iT)%Spec_Grid_F(:)
-!       do i=1,nfd
-!          do j=1,nfreq
-!            SPECtmp1(i,j)=spec_grid_f_givenPT(j+i-1)
-!            !try putting both in same loop to save time
-!            SPECtmp2(i,j)=SPECtmp1(i,j) + tmp_rho*Mie(j+i-1)
-!          enddo
-!       enddo
 
-!       NaRAY1=reshape(matmul(SPECtmp1,reshape(TA,(/nfreq,1/))),shape(NaRAY1))*df
-!       NbRAY1=reshape(matmul(SPECtmp1,reshape(TB,(/nfreq,1/))),shape(NbRAY1))*df
 
-       ! MR: calculation is faster without explicitly storing the matrix
-       do i=1,nfd
-         !NaRAY1(i)=DOT_PRODUCT(spec_grid_f_givenPT(i:nfreq+i-1),TA)*df
-         !NbRAY1(i)=DOT_PRODUCT(spec_grid_f_givenPT(i:nfreq+i-1),TB)*df     
+       IF (do_Mie_corr) THEN ! Control if the Mie contamination correction is done  
+         !    
+         !    % CORRECTION OF MIE CONTRIBUTION
+         !    % 
+         !    % Computation of the response of a Tenti spectrum without Mie
+         !    % contribution
+         !    
+         
+         tmp_rho=(rho(tpr)-1._r8_)
+         spec_grid_f_givenPT(:) = RBC%RBC_DS%Spec_Grid_PTF(iP)%Spec_Grid_TF(iT)%Spec_Grid_F(:)
+  !       do i=1,nfd
+  !          do j=1,nfreq
+  !            SPECtmp1(i,j)=spec_grid_f_givenPT(j+i-1)
+  !            !try putting both in same loop to save time
+  !            SPECtmp2(i,j)=SPECtmp1(i,j) + tmp_rho*Mie(j+i-1)
+  !          enddo
+  !       enddo
 
+  !       NaRAY1=reshape(matmul(SPECtmp1,reshape(TA,(/nfreq,1/))),shape(NaRAY1))*df
+  !       NbRAY1=reshape(matmul(SPECtmp1,reshape(TB,(/nfreq,1/))),shape(NbRAY1))*df
+
+         ! MR: calculation is faster without explicitly storing the matrix
+         do i=1,nfd
+           !NaRAY1(i)=DOT_PRODUCT(spec_grid_f_givenPT(i:nfreq+i-1),TA)*df
+           !NbRAY1(i)=DOT_PRODUCT(spec_grid_f_givenPT(i:nfreq+i-1),TB)*df     
+
+           !MR: try to use resampled TA, TB so that on the same frequency-spaced grid as the spectra
+           NaRAY1(i)=DOT_PRODUCT(spec_grid_f_givenPT(i:nfreq_re+i-1),TA_re)*local_df
+           NbRAY1(i)=DOT_PRODUCT(spec_grid_f_givenPT(i:nfreq_re+i-1),TB_re)*local_df
+
+           !including Mie spectrum
+           !NaRAY2(i)=DOT_PRODUCT(spec_grid_f_givenPT(i:nfreq+i-1) + tmp_rho*Mie(i:nfreq+i-1),TA)*df
+           !NbRAY2(i)=DOT_PRODUCT(spec_grid_f_givenPT(i:nfreq+i-1) + tmp_rho*Mie(i:nfreq+i-1),TB)*df
+
+           !MR: try to use resampled TA, TB so that on the same frequency-spaced grid as the spectra
+           NaRAY2(i)=DOT_PRODUCT(spec_grid_f_givenPT(i:nfreq_re+i-1) + tmp_rho*Mie(i:nfreq_re+i-1),TA_re)*local_df
+           NbRAY2(i)=DOT_PRODUCT(spec_grid_f_givenPT(i:nfreq_re+i-1) + tmp_rho*Mie(i:nfreq_re+i-1),TB_re)*local_df
+
+         enddo
+
+         RRRAY1=(NaRAY1-NbRAY1)/(NaRAY1+NbRAY1)
+         
+         tab1=finterp1(RRRAY1,fd(invmask),(/RRmes(tpr)/),flag_extrapolate=.TRUE.)
+         fRAY1=tab1(1)
+         
+         !tab1=finterp1(freq,TA,(/fRAY1/),flag_extrapolate=.TRUE.)
          !MR: try to use resampled TA, TB so that on the same frequency-spaced grid as the spectra
-         NaRAY1(i)=DOT_PRODUCT(spec_grid_f_givenPT(i:nfreq_re+i-1),TA_re)*local_df
-         NbRAY1(i)=DOT_PRODUCT(spec_grid_f_givenPT(i:nfreq_re+i-1),TB_re)*local_df
-
-         !including Mie spectrum
-         !NaRAY2(i)=DOT_PRODUCT(spec_grid_f_givenPT(i:nfreq+i-1) + tmp_rho*Mie(i:nfreq+i-1),TA)*df
-         !NbRAY2(i)=DOT_PRODUCT(spec_grid_f_givenPT(i:nfreq+i-1) + tmp_rho*Mie(i:nfreq+i-1),TB)*df
-
+         tab1=finterp1(freq_re,TA_re,(/fRAY1/),flag_extrapolate=.TRUE.)
+         TAtemp1=tab1(1)
+         
+         !tab1=finterp1(freq,TB,(/fRAY1/),flag_extrapolate=.TRUE.)
          !MR: try to use resampled TA, TB so that on the same frequency-spaced grid as the spectra
-         NaRAY2(i)=DOT_PRODUCT(spec_grid_f_givenPT(i:nfreq_re+i-1) + tmp_rho*Mie(i:nfreq_re+i-1),TA_re)*local_df
-         NbRAY2(i)=DOT_PRODUCT(spec_grid_f_givenPT(i:nfreq_re+i-1) + tmp_rho*Mie(i:nfreq_re+i-1),TB_re)*local_df
+         tab1=finterp1(freq_re,TB_re,(/fRAY1/),flag_extrapolate=.TRUE.)
+         TBtemp1=tab1(1)
+         
+         !NaRAY2=reshape(matmul(SPECtmp2,reshape(TA,(/nfreq,1/))),shape(NaRAY2))*df
+         !NbRAY2=reshape(matmul(SPECtmp2,reshape(TB,(/nfreq,1/))),shape(NbRAY2))*df
+         RRRAY2=(NaRAY2-NbRAY2)/(NaRAY2+NbRAY2)
+         
+         tab1=finterp1(RRRAY2,fd(invmask),(/RRmes(tpr)/),flag_extrapolate=.TRUE.)
+         fRAY2=tab1(1)
+         
+         tab1=finterp1(fd(invmask),NaRAY2,(/fRAY2/),flag_extrapolate=.TRUE.)
+         natemp2=tab1(1)
+         
+         tab1=finterp1(fd(invmask),NbRAY2,(/fRAY2/),flag_extrapolate=.TRUE.)
+         nbtemp2=tab1(1)
+         
+         ! NOTE JdK 25-Jan-2012:
+         ! this next step has a fundamental problem:
+         ! fRAY2 has an order of magnitude of 5e8. Therefore the
+         ! difference fRAY2+1 - fRAY2 used here causes only a variation 
+         ! in RRAY2 in the order of 1.e-16 in tab2(2)-tab2(1)
+         ! while at the same time these numbers have magnitude of around 0.2
+         ! This is at the very edge of 8-byte real precision! and causes 
+         ! reproducibility errors in the order of a few % in our
+         ! retrieval results ....
+         !
+         ! TODO: check if this improves if the delta is changed
+         !       from 1 to for example 1000. (should be save since the
+         !       response aginst freqeucny is a fairly smooth curve)
+         delta_fRay = 1._r8_ ! needs REALACC(2) on the error(i) print below
+         !delta_fRay = 1.e3_r8_ 
+         !    needs REALACC(6) on the error(i) print below
+         !    but also changes the hlos result by 10 m/s?????? why is this?
+         !    Something is happening here that I don't understand and that
+         !    may be wrong. This should be investigated in more detail ...
+         !
+         !    % Computation of the derivative of frequency wrt scattering ratio
+         dRdrho2=(TAtemp1-TBtemp1-RRmes(tpr)*(TAtemp1+TBtemp1))/(natemp2+nbtemp2)
+         tab2=finterp1(fd(invmask),RRRAY2,(/fRAY2,fRAY2+delta_fRay/),&
+                       flag_extrapolate=.TRUE.)
 
-       enddo
+         dRdf2=(tab2(2)-tab2(1))/delta_fRay
 
-       RRRAY1=(NaRAY1-NbRAY1)/(NaRAY1+NbRAY1)
+         dfdrho2(tpr)=dRdrho2/dRdf2
        
-       tab1=finterp1(RRRAY1,fd(invmask),(/RRmes(tpr)/),flag_extrapolate=.TRUE.)
-       fRAY1=tab1(1)
+         alpha_rho(tpr)=-dfdrho2(tpr)
+ 
+       ELSE  ! do_Mie_corr is false
+         ! set gradients to zero, therefore the correction is not applied lower down
+         dfdrho2(tpr)=0.0_r8_
+         alpha_rho(tpr)=0.0_r8_
+         
+       END IF
+            
        
-       !tab1=finterp1(freq,TA,(/fRAY1/),flag_extrapolate=.TRUE.)
-       !MR: try to use resampled TA, TB so that on the same frequency-spaced grid as the spectra
-       tab1=finterp1(freq_re,TA_re,(/fRAY1/),flag_extrapolate=.TRUE.)
-       TAtemp1=tab1(1)
-       
-       !tab1=finterp1(freq,TB,(/fRAY1/),flag_extrapolate=.TRUE.)
-       !MR: try to use resampled TA, TB so that on the same frequency-spaced grid as the spectra
-       tab1=finterp1(freq_re,TB_re,(/fRAY1/),flag_extrapolate=.TRUE.)
-       TBtemp1=tab1(1)
-       
-       !NaRAY2=reshape(matmul(SPECtmp2,reshape(TA,(/nfreq,1/))),shape(NaRAY2))*df
-       !NbRAY2=reshape(matmul(SPECtmp2,reshape(TB,(/nfreq,1/))),shape(NbRAY2))*df
-       RRRAY2=(NaRAY2-NbRAY2)/(NaRAY2+NbRAY2)
-       
-       tab1=finterp1(RRRAY2,fd(invmask),(/RRmes(tpr)/),flag_extrapolate=.TRUE.)
-       fRAY2=tab1(1)
-       
-       tab1=finterp1(fd,NaRAY2,(/fRAY2/),flag_extrapolate=.TRUE.)
-       natemp2=tab1(1)
-       
-       tab1=finterp1(fd,NbRAY2,(/fRAY2/),flag_extrapolate=.TRUE.)
-       nbtemp2=tab1(1)
-       
-       ! NOTE JdK 25-Jan-2012:
-       ! this next step has a fundamental problem:
-       ! fRAY2 has an order of magnitude of 5e8. Therefore the
-       ! difference fRAY2+1 - fRAY2 used here causes only a variation 
-       ! in RRAY2 in the order of 1.e-16 in tab2(2)-tab2(1)
-       ! while at the same time these numbers have magnitude of around 0.2
-       ! This is at the very edge of 8-byte real precision! and causes 
-       ! reproducibility errors in the order of a few % in our
-       ! retrieval results ....
-       !
-       ! TODO: check if this improves if the delta is changed
-       !       from 1 to for example 1000. (should be save since the
-       !       response aginst freqeucny is a fairly smooth curve)
-       delta_fRay = 1._r8_ ! needs REALACC(2) on the error(i) print below
-       !delta_fRay = 1.e3_r8_ 
-       !    needs REALACC(6) on the error(i) print below
-       !    but also changes the hlos result by 10 m/s?????? why is this?
-       !    Something is happening here that I don't understand and that
-       !    may be wrong. This should be investigated in more detail ...
-       !
-       !    % Computation of the derivative of frequency wrt scattering ratio
-       dRdrho2=(TAtemp1-TBtemp1-RRmes(tpr)*(TAtemp1+TBtemp1))/(natemp2+nbtemp2)
-       tab2=finterp1(fd(invmask),RRRAY2,(/fRAY2,fRAY2+delta_fRay/),&
-                     flag_extrapolate=.TRUE.)
-
-       dRdf2=(tab2(2)-tab2(1))/delta_fRay
-
-       dfdrho2(tpr)=dRdrho2/dRdf2
-       
-       alpha_rho(tpr)=-dfdrho2(tpr)
-      
        if (flag_apply_baseline_algo) then 
        !    %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
        !    % Compute the baseline correction for evaluating the 

@@ -1,81 +1,70 @@
+! Description:
+!> @file
+!!   Calculate a weighting function given an optical depth profile
 !
-SUBROUTINE rttov_calc_weighting_fn (err, p, opdep, weighting_fn)
-  ! Description:
-  ! Given a pressure profile and level to space optical depths
-  !   this routine calculates the weighting function as
-  !
-  !   d(transmittance)/d(-log(p))
-  !
-  ! The input optical depths can be taken from
-  !   traj % opdp_path % atm_level(:, ichan) for example.
-  !
-  ! Copyright:
-  !    This software was developed within the context of
-  !    the EUMETSAT Satellite Application Facility on
-  !    Numerical Weather Prediction (NWP SAF), under the
-  !    Cooperation Agreement dated 25 November 1998, between
-  !    EUMETSAT and the Met Office, UK, by one or more partners
-  !    within the NWP SAF. The partners in the NWP SAF are
-  !    the Met Office, ECMWF, KNMI and MeteoFrance.
-  !
-  !    Copyright 2007, EUMETSAT, All Rights Reserved.
-  !
-  ! Method:
-  !
-  ! Current Code Owner: SAF NWP
-  !
-  ! History:
-  ! Version   Date     Comment
-  ! -------   ----     -------
-  !  1.0       20/06/2011  Created (J Hocking)
-  !
-  ! Code Description:
-  !   Language:           Fortran 90.
-  !   Software Standards: "European Standards for Writing and
-  !     Documenting Exchangeable Fortran 90 Code".
-  !
-  ! Declarations:
-  ! Modules used:
-  ! Imported Parameters:
+!> @brief
+!!   Calculate a weighting function given an optical depth profile
+!!
+!! @details
+!!   Weighting function is calculated as
+!!      d(transmittance)/d(-log(p))
+!!
+!!   The optical depths could be taken directly from
+!!      traj\%opdp_path\%atm_level(:,ichan) for example.
+!!
+!!   Note that the RTTOV convention is to store optical depths as
+!!   negative values and this subroutine follows this convention
+!!   so the transmittance is calculated as EXP(opdep) (rather than
+!!   EXP(-opdep)).
+!!
+!! @param[out]  err           status on exit
+!! @param[in]   p             pressure levels
+!! @param[in]   opdep         optical depths from each level to space
+!! @param[out]  weighting_fn  calculated weighting function
+!
+! Copyright:
+!    This software was developed within the context of
+!    the EUMETSAT Satellite Application Facility on
+!    Numerical Weather Prediction (NWP SAF), under the
+!    Cooperation Agreement dated 25 November 1998, between
+!    EUMETSAT and the Met Office, UK, by one or more partners
+!    within the NWP SAF. The partners in the NWP SAF are
+!    the Met Office, ECMWF, KNMI and MeteoFrance.
+!
+!    Copyright 2015, EUMETSAT, All Rights Reserved.
+!
+SUBROUTINE rttov_calc_weighting_fn(err, p, opdep, weighting_fn)
 
-  ! Imported Type Definitions:
   USE parkind1, ONLY : jprb, jpim
 
-#include "throw.h"
-
 !INTF_OFF
-  USE rttov_const, ONLY :       &
-        & errorstatus_success,  &
-        & errorstatus_fatal
+#include "throw.h"
+  USE rttov_const, ONLY : errorstatus_fatal
 !INTF_ON
 
   IMPLICIT NONE
 
-  ! subroutine arguments
-  INTEGER(KIND=jpim), INTENT(OUT) :: err                      ! error status
-  REAL(KIND=jprb),    INTENT(IN)  :: p(:)                     ! pressure levels
-  REAL(KIND=jprb),    INTENT(IN)  :: opdep(size(p))           ! optical depth (levels to space)
-  REAL(KIND=jprb),    INTENT(OUT) :: weighting_fn(size(p)-1)  ! calculated weighting function
-
+  INTEGER(KIND=jpim), INTENT(OUT) :: err
+  REAL(KIND=jprb),    INTENT(IN)  :: p(:)
+  REAL(KIND=jprb),    INTENT(IN)  :: opdep(SIZE(p))
+  REAL(KIND=jprb),    INTENT(OUT) :: weighting_fn(SIZE(p)-1)
 !INTF_END
 
-  ! local variables
   INTEGER(KIND=jpim) :: i
   INTEGER(KIND=jpim) :: nlevels
 
   TRY
-  nlevels = size(p)
-  
+  nlevels = SIZE(p)
+
   DO i = 2, nlevels
-    
+
     IF (p(i-1) >= p(i)) THEN
       err = errorstatus_fatal
-      THROWM(err.ne.0, "Error in pressure levels")
+      THROWM(err.NE.0, "Error in pressure levels")
     ELSE
-      weighting_fn(i-1) = (exp(opdep(i)) - exp(opdep(i-1)))/(log(p(i-1)) - log(p(i)))
-    END IF
-  
-  END DO
-  
+      weighting_fn(i-1) = (EXP(opdep(i)) - EXP(opdep(i-1))) / (LOG(p(i-1)) - LOG(p(i)))
+    ENDIF
+  ENDDO
+
   CATCH
 END SUBROUTINE rttov_calc_weighting_fn

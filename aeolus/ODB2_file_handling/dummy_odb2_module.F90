@@ -9,10 +9,10 @@ module odb2_module
   !   28-Nov-2012  J. de Kloe  add some dummy kind definitions
   !   12-Feb-2014  J. de Kloe  add missing nstring member of ODB2_type
   !                            and remove invalid ncolumns initialisation
+  !   24-Jul-2017 M. Rennie    Fix a gfortran error
   !
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
 
   !  #]  
   !  #[ Parameter/Variable/Type declarations
@@ -24,7 +24,7 @@ module odb2_module
   ! defines the following dummy replacements:
   integer, parameter :: ODB_C_CHAR   = 1
   integer, parameter :: ODB_C_INT    = 4
-  integer, parameter :: ODB_C_DOUBLE = 4!8
+  integer, parameter :: ODB_C_DOUBLE = 8
 
   ! a structure to be passed in the main program subroutines
   TYPE ODB2_type

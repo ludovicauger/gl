@@ -1,66 +1,53 @@
+! Description:
+!> @file
+!!   Skip comment lines (starting '!') in an ASCII coefficient file.
 !
-Subroutine rttov_skipcommentline( fileunit,readstatus )
-  ! Description:
-  ! read the file while input cards are starting by "!" character
-  ! position the file before the first data line
-  !
-  ! Copyright:
-  !    This software was developed within the context of
-  !    the EUMETSAT Satellite Application Facility on
-  !    Numerical Weather Prediction (NWP SAF), under the
-  !    Cooperation Agreement dated 25 November 1998, between
-  !    EUMETSAT and the Met Office, UK, by one or more partners
-  !    within the NWP SAF. The partners in the NWP SAF are
-  !    the Met Office, ECMWF, KNMI and MeteoFrance.
-  !
-  !    Copyright 2002, EUMETSAT, All Rights Reserved.
-  !
-  ! Method:
-  !
-  ! Current Code Owner: SAF NWP
-  !
-  ! History:
-  ! Version   Date     Comment
-  ! -------   ----     -------
-  !  1.0       01/12/2002  New F90 code with structures (P Brunel A Smith)
-  !
-  ! Code Description:
-  !   Language:           Fortran 90.
-  !   Software Standards: "European Standards for Writing and
-  !     Documenting Exchangeable Fortran 90 Code".
-  !
-  ! Declarations:
-  Use parkind1, Only : jpim
-  Implicit None
+!> @brief
+!!   Skip comment lines (starting '!') in an ASCII coefficient file.
+!!
+!! @details
+!!   File pointer is left at the beginning of the line following the comments.
+!!
+!! @param[in]        fileunit     open fileunit for coefficient file
+!! @param[out]       readstatus   returns iostat from most recent READ
+!
+! Copyright:
+!    This software was developed within the context of
+!    the EUMETSAT Satellite Application Facility on
+!    Numerical Weather Prediction (NWP SAF), under the
+!    Cooperation Agreement dated 25 November 1998, between
+!    EUMETSAT and the Met Office, UK, by one or more partners
+!    within the NWP SAF. The partners in the NWP SAF are
+!    the Met Office, ECMWF, KNMI and MeteoFrance.
+!
+!    Copyright 2016, EUMETSAT, All Rights Reserved.
+!
+SUBROUTINE rttov_skipcommentline(fileunit, readstatus)
 
-  !subroutine arguments:
-  Integer(Kind=jpim),           Intent(in)  :: fileunit    ! logical unit of file
-  Integer(Kind=jpim),           Intent(out) :: readstatus  ! I/O status
+  USE parkind1, ONLY : jpim
+  IMPLICIT NONE
 
+  INTEGER(KIND=jpim), INTENT(IN)  :: fileunit
+  INTEGER(KIND=jpim), INTENT(OUT) :: readstatus
 !INTF_END
 
-  !local variables:
-  Character(len=80) :: line  ! input line
+  CHARACTER(LEN=80) :: line
+!- End of header --------------------------------------------------------
 
-  !- End of header --------------------------------------------------------
+  readfile: DO
 
+     READ(UNIT=fileunit, fmt='(a)', IOSTAT=readstatus) line
+     IF (readstatus /= 0) EXIT
 
-  readfile: Do
-
-     Read( unit=fileunit,fmt='(a)',iostat=readstatus ) line
-     If ( readstatus /= 0 ) Exit
-
-     line = Adjustl(line)
-     If ( line(1:1) == '!' .Or. line == '' ) Then
-        Cycle !skip blank/comment lines
-     Else
+     line = ADJUSTL(line)
+     IF (line(1:1) == '!' .OR. line == '') THEN
+        CYCLE !skip blank/comment lines
+     ELSE
         !reposition file at the start of the line and exit
-        Backspace( fileunit )
-        Exit readfile
-     End If
+        BACKSPACE(fileunit)
+        EXIT readfile
+     ENDIF
 
-  End Do readfile
+  ENDDO readfile
 
-
-
-End Subroutine rttov_skipcommentline
+END SUBROUTINE rttov_skipcommentline

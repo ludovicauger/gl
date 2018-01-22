@@ -2,7 +2,6 @@ PROGRAM TestLunManager
   !  #[ documentation:
 
   ! Modifications:
-  !   12-May-2006 D. Tan      Null use of ParKind1 module
   !   21-Mar-2007 J. de Kloe  Added test call to inspect_luns_at_program_end
   !   19-Apr-2007 J. de Kloe  Updated to new range of valid unit numbers
   !   03-Oct-2008 J. de Kloe  removed testing for unit -1 since that one
@@ -29,7 +28,6 @@ PROGRAM TestLunManager
   !---------------------------------------------------
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE LunManager
   !  #]
   !  #[ variables 

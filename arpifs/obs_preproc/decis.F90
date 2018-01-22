@@ -88,9 +88,8 @@ TYPE(TYPE_GOM_PLUS) :: YGP5 ! container for model profiles at obs locations
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 REAL(KIND=JPRB) :: ZHOOK_ECSET_LOOP123
 
-#include "getdb.h"
-#include "putdb.h"
-
+#include "getdb.intfb.h"
+#include "putdb.intfb.h"
 #include "abor1.intfb.h"
 #include "blackhat.intfb.h"
 #include "dupli.intfb.h"
@@ -297,6 +296,7 @@ IF(LLSCAQC) THEN
   CALL SCAQC(YDEPHY,ILEN,'OSCAT')
   CALL SCAQC(YDEPHY,ILEN,'HSCAT')
   CALL SCAQC(YDEPHY,ILEN,'RSCAT')
+  CALL SCAQC(YDEPHY,ILEN,'SSCAT')
 ENDIF
 
 !           4.2.4 PUT THE DB AWAY

@@ -8,7 +8,6 @@ module Read_L2B_AuxPar_data
   ! created:     05-04-2006 by J. de Kloe, KNMI
   ! 
   ! Modifications:
-  !     12-May-2006 D. Tan     Null use of ParKind1 module
   !     03-Apr-2007 J. de Kloe Updated the FH filename consistency check
   !     07-Jun-2007 J. de Kloe adapted to changed xml interface
   !     19-Oct-2007 J. de Kloe added a nullify statement
@@ -21,7 +20,6 @@ module Read_L2B_AuxPar_data
   !  #]
   !  #[ Modules used:
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE FixedHeader, only: FH_type, Init_FH, Print_FH, get_FH_from_xml_tree, &
                          file_type_AuxPar
   USE MainProductHeader, only: MPH_type, Init_MPH, Print_MPH, &

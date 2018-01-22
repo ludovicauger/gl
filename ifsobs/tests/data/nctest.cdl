@@ -1,0 +1,32 @@
+netcdf foo {    // example netCDF specification in CDL
+dimensions:
+lat_d = 5, lon_d = 3, time_d = unlimited, str_len=10;
+:a_global_att = 555;
+variables:
+  float         lat(lat_d), lon(lon_d);
+  char          time(time_d,str_len);
+  integer       idx(lon_d);
+
+  double   temp(lat_d,lon_d);
+
+  lat:units = "degrees_north";
+  lon:units = "degrees_east";
+  time:units = "Time string";
+  lat:myint_att = 3;
+  lat:myfloat_att = 2.1;
+
+  temp:_Fillvalue = -9999.;
+data:
+  lat   = 0.2, 10.1, 20.6, 30.3, 40.4;
+  lon   = -140.1, -118.1, -96.2;
+  time  = "2015-02-01","2015-04-01","2015-06-15";
+
+  idx   = 5, 4, 3;
+
+  temp = -1.2, -1.3, -1.1,
+      -0.9, -0.8, -0.7,
+       0.1,  0.3, 0.2,
+       1.2,  0.5, 1.0,
+       -9999., -9999., -9999.;
+}
+

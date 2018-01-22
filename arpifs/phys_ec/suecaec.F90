@@ -28,7 +28,7 @@ SUBROUTINE SUECAEC(YDGEOMETRY,YDERAD,KINDAT,KMINUT)
 ! RTAESS : SEA SALT AEROSOL
 ! RTAESU : SULFATE AEROSOL
 
-!-- GISS HISTORY OF STRATOSPHERIC VOLCANIC AEROSOLS
+!-- HISTORICAL STRATOSPHERIC VOLCANIC AEROSOLS
 
 ! RTAEVO : VOLCANIC AEROSOL
 
@@ -61,12 +61,14 @@ SUBROUTINE SUECAEC(YDGEOMETRY,YDERAD,KINDAT,KMINUT)
 !      H.Hersbach  08-11-2010 Option for reading GISS volcanic aerosols from file
 !      F. Vana     05-Mar-2015  Support for single precision
 !      JJMorcrette  20120813  new 2D (lat-lon) MACC-based aerosol climatology
+!      C. Roberts 2017-02-30, added support for perpetual forcing (NCMIPFIXYR)
 !-----------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPRD, JPIM, JPRB
 USE YOMLUN   , ONLY : NULOUT, FOPEN
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOECMIP  , ONLY : NCMIPFIXYR
 USE YOEAERC  , ONLY : CVOLCDATA, LVOLCDATA, RAERBC, RAEROR, RAERSD, RAERSS, &
  & RAERSU, REPAER, RMACBC1, RMACBC2, RMACOR1, RMACOR2, RMACSD1, RMACSD2, &
  & RMACSD3, RMACSS1, RMACSS2, RMACSS3, RMACSU1, RMAEBC1, RMAEBC2, RMAEOR1, &
@@ -142,7 +144,8 @@ IF(LLFIRSTCALL) THEN
 
   IF(TRIM(CVOLCDATA)=="")LVOLCDATA=.FALSE.
   IF (LVOLCDATA) THEN
-!- Read Volcanic GISS data from file, in ascii format as originally provided:
+!- Read stratospheric AOD from file in the following GISS ascii format:
+!
 !
 !    Optical Thickness in <xx1>to<yy1> km Level
 !    Year/Lat Jan   Feb   Mar   Apr   May   Jun   Jul   Aug   Sep   Oct   Nov   Dec 
@@ -182,7 +185,7 @@ IF(LLFIRSTCALL) THEN
 
        ILAT=MOD(ILAT,INLAT)+1
      ENDDO
-     CALL ABOR1('SUECAEC: GISS HISTORY FILE TOO LONG')
+     CALL ABOR1('SUECAEC: AEROSOL OPTICAL DEPTHS FILE TOO LONG')
 999  CONTINUE
      CLOSE (IU)
 
@@ -387,6 +390,11 @@ ENDIF
 
 ! print *, 'suecaec: iyr1,imv1,zw1,iyr2,imv2,zw2',iyr1,imv1,zw1,iyr2,imv2,zw2
 
+IF (NCMIPFIXYR>0) THEN
+   IYR1=NCMIPFIXYR
+   IYR2=NCMIPFIXYR
+ENDIF
+
 Z_GRID=4._JPRB
 DO JI=1,46
   ZLAT=90._JPRB-(JI-1)*Z_GRID
@@ -403,8 +411,8 @@ DO JI=1,46
   RTAEVO(JI)=ZRES
 ENDDO
 
-WRITE(NULOUT,*)"SUECAEC: GLOBAL AVERAGE VOLCANIC SULPHATE FOR (KINDAT,KMINUT) ",&
-    & KINDAT, KMINUT, SUM(RTAEVO)/46._JPRB 
+WRITE(NULOUT,*)"SUECAEC: GLOBAL AVERAGE VOLCANIC SULPHATE FOR (KINDAT,KMINUT,IYR1,IYR2) ", &
+    & KINDAT, KMINUT, IYR1, IYR2,SUM(RTAEVO)/46._JPRB 
 
 !-- security for aerosol optical thickness
 REPAER=1.E-12_JPRB

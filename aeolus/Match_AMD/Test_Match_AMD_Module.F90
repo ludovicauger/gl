@@ -41,7 +41,6 @@ program Test_Match_AMD
   !  #]
   !  #[ modules used
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Match_AMD_Module, only: Find_Matching_AMD_Profile
   USE L2B_Proc_Settings, only: L2BP_Settings_type, &
                                Init_L2B_Proc_Settings, &

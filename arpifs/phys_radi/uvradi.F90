@@ -152,9 +152,9 @@ REAL(KIND=JPRB) :: ZAKI(KLON,2) &
   &, ZDESR(KLON,KLEV)    , ZRADIP(KLON,KLEV), ZRADLP(KLON,KLEV) &
   &, ZCOZ(KLON)          , ZRAYL(KLON)      &
   &, ZUD(KLON,2,KLEV+1)  , ZUDAC(KLON,2)    &
-  &, ZGAER(KLON,6,KLEV)  , ZOAER(KLON,6,KLEV)&
+  &, ZGAER(KLON,7,KLEV)  , ZOAER(KLON,7,KLEV)&
   &, ZG340(KLON,KLEV)    , ZO340(KLON,KLEV) , ZDUM(KLON),ZTAUO3(KLON,KLEV) &
-  &, ZTRAY(KLON,KLEV), ZTAUAER(KLON,6,KLEV) &
+  &, ZTRAY(KLON,KLEV), ZTAUAER(KLON,7,KLEV) &
   &, ZDUMAER(KLON,KLEV,12)
 
 REAL(KIND=JPRB) :: ZTCRAY(KLON,KUV),ZTCO3(KLON,KUV),ZTCAER(KLON,KUV)
@@ -197,7 +197,9 @@ IF (LHOOK) CALL DR_HOOK('UVRADI',0,ZHOOK_HANDLE)
 ASSOCIATE(YDEUVRAD=>YDMODEL%YRML_PHY_RAD%YREUVRAD,YDRIP=>YDMODEL%YRML_GCONF%YRRIP, &
  & YDEOVLP=>YDMODEL%YRML_PHY_RAD%YREOVLP,YDERAD=>YDMODEL%YRML_PHY_RAD%YRERAD, &
  & YDECLD=>YDMODEL%YRML_PHY_EC%YRECLD,YGFL=>YDMODEL%YRML_GCONF%YGFL,YDEPHY=>YDMODEL%YRML_PHY_EC%YREPHY, &
- & YDERDI=>YDMODEL%YRML_PHY_RAD%YRERDI,YDEAERD=>YDMODEL%YRML_PHY_RAD%YREAERD)
+ & YDERDI=>YDMODEL%YRML_PHY_RAD%YRERDI,YDEAERD=>YDMODEL%YRML_PHY_RAD%YREAERD, &
+ & YDEAERATM=>YDMODEL%YRML_PHY_RAD%YREAERATM, &
+ & YDCOMPO=>YDMODEL%YRML_CHEM%YRCOMPO)
 ASSOCIATE(NACTAERO=>YGFL%NACTAERO, NDIM=>YGFL%NDIM, YUVP=>YGFL%YUVP, &
  & RCAEROS=>YDEAERD%RCAEROS, &
  & REPSEC=>YDECLD%REPSEC, &
@@ -359,15 +361,14 @@ IF (NACTAERO >= 12 .AND. LUVAERP) THEN
 
 ! -- profile of aerosol optical parameters at 550 nm
 
-  CALL AER_RAD ( &
-   & YDMODEL%YRML_PHY_AER%YREAERSNK,YDMODEL%YRML_PHY_AER%YREAERSRC,YGFL, &
-   & KIDIA, KFDIA, KLON, 1 , KLEV , NACTAERO, INWAVL, ITWAVL, NSTART, NSTEP, &
-   & PAP  , PAPH , PQ  , PT, PAERO, &
+  CALL AER_RAD(YDEAERATM, YDMODEL%YRML_PHY_AER, YDCOMPO, YGFL, &
+   & KIDIA, KFDIA, KLON, 1, KLEV , NACTAERO, INWAVL, ITWAVL, NSTART, NSTEP, &
+   & PAP, PAPH, PQ, PT, PAERO, &
    & ZTAUAER, ZOAER, ZGAER )
 
-  ! NB: ZTAUAER have SS, DD, OM, BC, SU, Strat in that order and have to be
+  ! NB: ZTAUAER have SS, DD, OM, BC (inc volcanic ash), SU (inc volcanic), NI, AM in that order and have to be
   !     redistributed over the old Tegen "radiative" aerosols
-  !     1 = land   = organic + sulphate
+  !     1 = land   = organic + sulphate + nitrate + ammonium
   !     2 = sea    = sea salt
   !     3 = desert = dust
   !     4 = urban  = black carbon
@@ -378,7 +379,7 @@ IF (NACTAERO >= 12 .AND. LUVAERP) THEN
 
   DO JK=1,KLEV
      DO JL=KIDIA,KFDIA
-        ZQAER(JL,1,JK)=ZTAUAER(JL,3,JK)+ZTAUAER(JL,5,JK) ! organic + sulphate
+        ZQAER(JL,1,JK)=ZTAUAER(JL,3,JK)+ZTAUAER(JL,5,JK)+ZTAUAER(JL,6,JK)+ZTAUAER(JL,7,JK) ! organic+sulphate+nitrate+ammonium
         ZQAER(JL,2,JK)=ZTAUAER(JL,1,JK)                  !  sea salt
         ZQAER(JL,3,JK)=ZTAUAER(JL,2,JK)                   ! desert dust
         ZQAER(JL,4,JK)=ZTAUAER(JL,4,JK)                   ! black carbon
@@ -860,9 +861,9 @@ DO JUV=1,KUV
   ENDDO
 ENDDO
 DO JL=KIDIA,KFDIA
-  IF (PMU0(JL) >= RMUZUV) THEN
 !solar zenith angle
-    ZUVPOUT(JL,1)=PMU0(JL)
+  ZUVPOUT(JL,1)=PMU0(JL)
+  IF (PMU0(JL) >= RMUZUV) THEN
 !surface erythemal radiation total sky
     ZUVPOUT(JL,2)=PUVTTOT(JL)
 !surface erythemal radiation clear sky
@@ -879,9 +880,9 @@ IF(KUV == 24) THEN
   DO JUV=1,KUV
     DO JL=KIDIA,KFDIA
 !surface spectral UV radiation total sky
-      ZUVPOUT(JL,JUV+6    )= PUVT(JL,JUV)
+      IF (JUV+6 <= KLEV) ZUVPOUT(JL,JUV+6    )= PUVT(JL,JUV)
 !surface spectral UV radiation clear sky
-      ZUVPOUT(JL,JUV+6+KUV)= PUVC(JL,JUV)
+      IF (JUV+6+KUV <= KLEV) ZUVPOUT(JL,JUV+6+KUV)= PUVC(JL,JUV)
     ENDDO
   ENDDO
 ENDIF
@@ -893,8 +894,8 @@ ENDIF
 
 
 IF(.NOT.LIFSMIN .AND. .NOT. LIFSTRAJ) THEN
-  PGFL(:,:,YUVP(1)%MP) = ZUVPOUT(:,:)
-!  PGFL(:,:,YUVP(2)%MP) = ZT340(:,:)
+  PGFL(KIDIA:KFDIA,:,YUVP(1)%MP) = ZUVPOUT(KIDIA:KFDIA,:)
+!  PGFL(KIDIA:KFDIA,:,YUVP(2)%MP) = ZT340(KIDIA:KFDIA,:)
 ENDIF
 
 !     ------------------------------------------------------------------

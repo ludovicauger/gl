@@ -120,7 +120,8 @@ call ODBMP_sync()
 !***************************************************************
 ! Output diagnostics: database info
 !***************************************************************
-call output_db_diagnostics(waltim,CL_called_from,khandle,dbname,LLiotrace,CLmode,io_filesize,io_filesize_default,io_grpsize,hc32,LL_first_time,.TRUE.)
+call output_db_diagnostics(waltim,CL_called_from,khandle,dbname,LLiotrace,CLmode,io_filesize,io_filesize_default, &
+                           io_grpsize,hc32,LL_first_time,.TRUE.)
 
 ! Intialize a few things
 datavolume(:) = 0    ! Total volume of data stored on disk (by this PE)
@@ -253,14 +254,16 @@ endif
 !************************************************************
 allocate(iope_map(npools+1,nactive_tables))
 iope_map(:,:) = -1 ! Means: Any PE
-call assign_iopes(iope_map, ioaid, istat, io_filesize, this_io_grpsize, npools, global_pool_offset, LL_include_tbl, ntables, active_table_id,.FALSE.)
+call assign_iopes(iope_map, ioaid, istat, io_filesize, this_io_grpsize, npools, global_pool_offset, LL_include_tbl, &
+                  ntables, active_table_id,.FALSE.)
 
 !***************************************************************
 ! Calculate output file sizes -> data_bytes
 !***************************************************************
 allocate(data_bytes(nactive_tables))
 data_bytes(:) = 0
-call calculate_size_of_output_file(istat,ioaid,iope_map,this_io_grpsize,global_pool_offset,data_bytes,ntables,npools,NHDR,iwrite_empty, LL_write_empty, active_table_id)
+call calculate_size_of_output_file(istat,ioaid,iope_map,this_io_grpsize,global_pool_offset,data_bytes,ntables,npools,NHDR, &
+                                   iwrite_empty, LL_write_empty, active_table_id)
 
 !***************************************************************
 ! Predefine message tags for all used table,pools combinations 
@@ -276,21 +279,20 @@ msgoff = 0
 nwrite=0
 do jt=1,ntables
   jtact = active_table_id(jt)
-  if (LL_include_tbl(jt).and.LL_write_tbl(jt).and.(maxval(istat(ISTAT_NBYTES,1:npools,jtact))>0).and.maxval(istat(ISTAT_UPDATED,1:npools,jtact))>0)then  ! If table updated, has non-zero data and is write enabled 
+  if (LL_include_tbl(jt).and.LL_write_tbl(jt).and.(maxval(istat(ISTAT_NBYTES,1:npools,jtact))>0).and. &
+      maxval(istat(ISTAT_UPDATED,1:npools,jtact))>0)then  ! If table updated, has non-zero data and is write enabled 
     do j=1,npools
       destPE = fast_physproc(iope_map(j,jtact))
-      !if (destPE/=ODBMP_myproc)then  ! Only get data and send message if iope is not this pe (otherwise, get data in the write loop directly)
-        nw = NHDR + (istat(ISTAT_NBYTES,j,jtact) + sizeof_int - 1)/sizeof_int 
-        if (LL_mypool(j)) then     ! If message needs to be sent for this PE then 
-              msgoff = msgoff + nw ! Add up total volume of data that needs to be sent by this PE as required for jncore allocation
-              n_messages_required = n_messages_required + 1
-        endif
-        nbytes = istat(ISTAT_NBYTES,j,jtact)
-        if (nbytes > 0) then
+      nw = NHDR + (istat(ISTAT_NBYTES,j,jtact) + sizeof_int - 1)/sizeof_int 
+      if (LL_mypool(j)) then     ! If message needs to be sent for this PE then 
+           msgoff = msgoff + nw ! Add up total volume of data that needs to be sent by this PE as required for jncore allocation
+           n_messages_required = n_messages_required + 1
+      endif
+      nbytes = istat(ISTAT_NBYTES,j,jtact)
+      if (nbytes > 0) then
           itags(j,jt) = itag
           itag = itag + 1
-        endif
-      !endif
+      endif
     enddo
   endif
 enddo
@@ -308,17 +310,20 @@ do jt=1,ntables
   jtact = active_table_id(jt)
   io = -1
   call codb_strblank(filename)
-  if (LL_include_tbl(jt).and.LL_write_tbl(jt).and.(maxval(istat(ISTAT_NBYTES,1:npools,jtact))>0).and.maxval(istat(ISTAT_UPDATED,1:npools,jtact))>0)then  ! If table updated, has non-zero data and is write enabled 
+  if (LL_include_tbl(jt).and.LL_write_tbl(jt).and.(maxval(istat(ISTAT_NBYTES,1:npools,jtact))>0).and. &
+      maxval(istat(ISTAT_UPDATED,1:npools,jtact))>0)then  ! If table updated, has non-zero data and is write enabled 
     CLtbl = cltable(jt)(2:) ! Strip off the @
     do j=1,npools
       destPE = fast_physproc(iope_map(j,jtact))
-      if (destPE/=ODBMP_myproc)then  ! Only get data and send message if iope is not this pe (otherwise, get data in the write loop directly)
+      if (destPE/=ODBMP_myproc)then  ! Only get data and send message if iope is not this pe
+                                     ! (otherwise, get data in the write loop directly)
           if (LL_mypool(j)) then
             nbytes = istat(ISTAT_NBYTES,j,jtact)
             if (nbytes > 0) then
               nw = NHDR + (istat(ISTAT_NBYTES,j,jtact) + sizeof_int - 1)/sizeof_int
               call allocate_incore_jncore(incore,jncore,istat,npools,jtact,NHDR,maxbytes)
-              call get_incore_data_for_this_pool_table(khandle,ioaid,istat,NHDR,j,jt,jtact,CLtbl,this_io_grpsize,global_pool_offset,nw,maxbytes,incore)
+              call get_incore_data_for_this_pool_table(khandle,ioaid,istat,NHDR,j,jt,jtact,CLtbl,this_io_grpsize, &
+                                                       global_pool_offset,nw,maxbytes,incore)
               itag = itags(j,jt)
               call send_message_to_pe(nw,incore,jncore,msgoff,destPE,itag,imp_type,jsendreq,LLiomsgpasstrace, CLtbl,nsent)
             endif
@@ -335,7 +340,8 @@ do jt=1,ntables
   jtact = active_table_id(jt)
   io = -1
   nfileno=0
-  if (LL_include_tbl(jt).and.LL_write_tbl(jt).and.(maxval(istat(ISTAT_NBYTES,1:npools,jtact))>0).and.maxval(istat(ISTAT_UPDATED,1:npools,jtact))>0)then  ! If table updated, has non-zero data and is write enabled 
+  if (LL_include_tbl(jt).and.LL_write_tbl(jt).and.(maxval(istat(ISTAT_NBYTES,1:npools,jtact))>0).and. &
+      maxval(istat(ISTAT_UPDATED,1:npools,jtact))>0)then  ! If table updated, has non-zero data and is write enabled 
     CLtbl = cltable(jt)(2:) ! Strip off the @
     call make_temporary_backups_of_table_files(dbname,CLtbl,jt,npools,LL_mypool,LL_has_backup,ioaid,this_io_grpsize)
     call diagnostic_output_table(data_bytes,jtact,CLtbl,CL_called_from)
@@ -354,9 +360,11 @@ do jt=1,ntables
           if (pe/=ODBMP_myproc)then  ! If source pe isn't this pe, then receive message
               call receive_message_for_this_pool_table(pe,nw,itag,j,LLiomsgpasstrace,incore,filename,CLtbl,CL_called_from)
           else  ! if source pe is this pe, then just get data from incore
-              call get_incore_data_for_this_pool_table(khandle,ioaid,istat,NHDR,j,jt,jtact,CLtbl,this_io_grpsize,global_pool_offset,nw,maxbytes,incore)
+              call get_incore_data_for_this_pool_table(khandle,ioaid,istat,NHDR,j,jt,jtact,CLtbl,this_io_grpsize, &
+                                                       global_pool_offset,nw,maxbytes,incore)
           endif
-          call write_pool_to_hc32_file(incore,ioaid,iope_map,io,dbname,Cltbl,j,jt,jtact,NHDR,datavolume,nw,nwrite,nfiles,nfileno,cur_io_grpsize,LLiotrace,hc32,global_pool_offset)
+          call write_pool_to_hc32_file(incore,ioaid,iope_map,io,dbname,Cltbl,j,jt,jtact,NHDR,datavolume,nw,nwrite,nfiles,nfileno, &
+                                       cur_io_grpsize,LLiotrace,hc32,global_pool_offset)
         endif
         ! Close if end of this group (e.g. last pool in current ECMA.x)
         if ((io /= -1).and.(mod(j-global_pool_offset(j), cur_io_grpsize) == 0))then

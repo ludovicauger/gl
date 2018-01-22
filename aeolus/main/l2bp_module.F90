@@ -41,7 +41,6 @@ module L2BP_module
   ! 21-Apr-2006 D. Tan      Interface to AUX_MET EE-format
   ! 28-Apr-2006 P. Poli     Pass RBCfilename to WriteL2Bfile
   ! 02-May-2006 J. de Kloe  added Copy_JobOrderData_Items 
-  ! 12-May-2006 D. Tan      Null use of ParKind1 module
   ! 23-May-2006 D. Tan,     Include L2B_AuxPar argument to subroutines
   ! 22-Jun-2006 D. Tan      Prepare for matchup of L2B BRC and AMD DSR.
   ! 03-Jul-2006 D. Tan      Bugfix to indexing of Raw_Profiles
@@ -231,11 +230,18 @@ module L2BP_module
   ! 13-Jul-2016 J. de Kloe  add a number of safety checks (range checks)
   ! 18-Jul-2016 J. de Kloe  fill Meas_Map_ADS(m)%Start_of_Obs_DateTime
   ! 19-Jul-2016 J. de Kloe  add code to allow reading of optional cal. files
+  ! 04-Oct-2016 M. Rennie   Fill WorkingData with RDB coefficients
+  ! 09-Mar-2017 J. de Kloe  Fill laser_energy_per_measurement in WorkingData
+  ! 14-Jul-2017 J. de Kloe  add reading of AuxCal
+  ! 08-Aug-2017 J. de Kloe  Fill new Workingdata mcpars_rp struct
+  !                         and add a validity check for Mie non-linearity
+  !                         correction data.
+  ! 17-Aug-2017 J. de Kloe  add exporting of Optical Properties results
+  !                         to the L2B product
   !
   !  #]
   !  #[ modules used
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
 
   ! modules defining L2B algoritms
 
@@ -257,7 +263,12 @@ module L2BP_module
                                Delete_AMD_BRC_DataStructure
   USE ReadAMDdata, only: ReadAMDfile, InitReadAMDfileModule
   USE RBC_DataStructure, only: RBC_DataType
-
+  USE AUX_MRC_DataStructure, only: AUX_MRC_DataType, num_freq
+  USE Read_AUX_MRC, only: InitRead_AUX_MRC_fileModule, Read_AUX_MRC_file
+  USE AuxCal_DataStructure, only: AuxCal_DataType, Init_AuxCal_DataStructure, &
+       Delete_AuxCal_DataStructure
+  USE ReadAuxCaldata, only: InitReadAuxCalfileModule, ReadAuxCalfile
+  
   ! routines to classify the atmosphere into cloud/no_cloud etc.
   USE OpticalProperties, only: InitOpticalProperties
 
@@ -324,7 +335,8 @@ module L2BP_module
                       MieRangeGateType, RayleighRangeGateType, &
                       Meas_Level_Data_Type, Mie_Core_Pars_Type, &
                       AllocateMieGroupResults, AllocateRaylGroupResults
-  USE EE_CFI_Datatypes, only: IntAs, IntAuc, IntAus, IntAl, FAdoxy_to_IntAl, &
+  USE EE_CFI_Datatypes, only: IntAs, IntAc, IntAuc, IntAus, IntAl, &
+       FAdoxy_to_IntAl, &
        GetIntAl, IntAul, FAdoxy, SetFAdoFull_or_Missing, DateTime2String, &
        get_averaged_datetime, get_time_difference, DateTimeType, &
        missing_indicator_IntAl, missing_indicator_FAdoxy, &
@@ -362,7 +374,7 @@ module L2BP_module
 
   ! support modules
   USE ProfileInterpolate, only: interp_type_linear, extrap_type_linear, &
-                                extrap_type_none, init_profile
+       extrap_type_none, init_profile, delete_profile
 
   ! define the default integer and real to be used by the program
   USE Numerics, only: r8_, &
@@ -413,6 +425,12 @@ contains
     call InitReadAMDfileModule(error_flag)
     IF (error_flag .ne. no_error) return
 
+    call InitRead_AUX_MRC_fileModule(error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call InitReadAuxCalfileModule(error_flag)
+    IF (error_flag .ne. no_error) return
+    
     call InitClassification(&
               L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Classification_Params, &
               error_flag)
@@ -455,7 +473,7 @@ contains
   !---------------------------------------------------------
   subroutine aeolus_l2bp_setup(filename_JobOrder, &
                                JobOrderData, L2BP_settings, &
-                               RBC, &
+                               RBC, MRC, CAL,&
                                error_flag, standalone_version)
     !  #[ set up of the following datastructures
 
@@ -463,23 +481,26 @@ contains
     !       - L2BP_Settings, including L2B_AuxPar
     !       - RBC
     !       - CLM ! TODO
-    !       - CAL ! TODO
+    !       - CAL
     !       - initialise modules that need this 
 
     character(len=256),       intent(out) :: filename_JobOrder
     TYPE(JobOrderData_type),  intent(out) :: JobOrderData
     TYPE(L2BP_Settings_type), intent(out) :: L2BP_Settings
     TYPE(RBC_DataType),       intent(out) :: RBC
+    TYPE(AuxCal_DataType),    intent(out) :: CAL
     integer,                  intent(out) :: error_flag
     logical, optional,        intent(in)  :: standalone_version
+    TYPE(AUX_MRC_DataType),   pointer     :: MRC ! optional output
 
     ! local variables
     logical :: is_standalone_version
-    integer :: TaskNumber
+    integer :: TaskNumber, AllocStatus
 
     ! init
     error_flag = no_error
-
+    nullify(MRC)
+    
     is_standalone_version = .false.
     IF (present(standalone_version)) is_standalone_version = standalone_version
 
@@ -528,6 +549,13 @@ contains
     !  #[ read the AuxPar file
 
     ! load the L2BAuxPar input file
+
+    ! NOTE: dont move this InitRead_L2B_AuxPar_fileModule into
+    !       Init_Modules ! That wont work.
+    !       Init_Modules is only called below after
+    !       Set_Derived_L2B_Proc_Settings, so Read_L2B_AuxPar_file would
+    !       get an uninitialised version of  this module, and it does
+    !       not allow that.
     call InitRead_L2B_AuxPar_fileModule(error_flag)
     IF (error_flag .ne. no_error) return
 
@@ -601,16 +629,38 @@ contains
     ! screen the RBC input data
     call Screen_RBC_Data(RBC,error_flag)
     IF (error_flag .ne. no_error) return
-    
-    ! TODO: load CLM AND CAL data
 
+    ! TODO: load CLM data
+
+    call Init_AuxCal_DataStructure(CAL, error_flag)
+    IF (error_flag .ne. no_error) return
+    
+    call ReadAuxCalfile(CAL, L2BP_Settings%AuxCalfile%name, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call logmsg(log_progress,"CAL file: "//&
+                trim(L2BP_Settings%AuxCalfile%name)//" loaded")
+
+    ! screening the CAL input data is not yet implemented
+    
     ! load optional input files
     
     if (trim(L2BP_Settings%AUX_MRC_file%name) .ne.  "[undefined]") then
-       call logmsg(log_error, 'Sorry, reading of the optional AUX_MRC '//&
-            'input file has not yet been implemented')
-       error_flag = error_reading_file
-       return
+       allocate(MRC, stat=AllocStatus)
+       IF (AllocStatus.ne.0) then
+          error_flag=error_allocate
+          return
+       end IF
+       
+       call logmsg(log_progress,"loading optional MRC file: "//&
+            trim(L2BP_Settings%AUX_MRC_file%name))
+
+       call Read_AUX_MRC_file(MRC, &
+                              L2BP_Settings%AUX_MRC_file%name, error_flag)
+       IF (error_flag .ne. no_error) return
+
+       call logmsg(log_progress,"MRC file: "//&
+            trim(L2BP_Settings%AUX_MRC_file%name)//" loaded")
     end if
 
     if (trim(L2BP_Settings%AUX_RDB_file%name) .ne.  "[undefined]") then
@@ -637,7 +687,7 @@ contains
   end subroutine aeolus_l2bp_setup
     !  #]
   subroutine aeolus_l2bp_unsetup( &
-                               JobOrderData, L2BP_settings, RBC, &
+                               JobOrderData, L2BP_settings, RBC, CAL, &
                                error_flag, standalone_version)
     !  #[ un-setup, in reverse order, of the following datastructures
 
@@ -646,12 +696,13 @@ contains
     !       - L2BP_Settings%L2B_AuxPar
     !       - RBC
     !       - CLM ! TODO
-    !       - CAL ! TODO
+    !       - CAL
     !       - close down the logging system
 
     TYPE(JobOrderData_type),  intent(inout) :: JobOrderData  ! to be deleted
     TYPE(L2BP_Settings_type), intent(inout) :: L2BP_Settings ! to be deleted
     TYPE(RBC_DataType),       intent(inout) :: RBC           ! to be deleted
+    TYPE(AuxCal_DataType),    intent(inout) :: CAL           ! to be deleted
     integer,                  intent(out)   :: error_flag
     logical,                  intent(in)    :: standalone_version
 
@@ -676,6 +727,9 @@ contains
     ! Unload RBC tables in memory
     call Unload_Rayl_Brill_Tables(RBC)
 
+    ! Unload the CAL tables
+    call Delete_AuxCal_DataStructure(CAL)
+    
     call Delete_L2B_Proc_Settings(L2BP_Settings)
     call Delete_JobOrderData(JobOrderData)
 
@@ -1473,8 +1527,9 @@ contains
 
     ! local variables
     integer :: NumMeasurements, NumMieGroups, NumRayleighGroups
-    integer :: NumMieWindResults, NumRayleighWindResults
-    integer :: NumMieProfiles, NumRayleighProfiles, NumAMDprofiles
+    integer(IntAul) :: NumMieWindResults, NumRayleighWindResults
+    integer(IntAul) :: NumMieProfiles, NumRayleighProfiles
+    integer :: NumAMDprofiles
     real(r8_)       :: Sat_Track
     integer :: Num_Valid_Clear_Mie_Profiles, Num_Valid_Clear_Rayleigh_Prof
     integer :: Num_Valid_Cloud_Mie_Profiles, Num_Valid_Cloud_Rayleigh_Prof
@@ -1651,12 +1706,12 @@ contains
   !---------------------------------------------------------
   ! routines to copy to and from WorkingData
   !---------------------------------------------------------
-  ! a routine to copy all relevant L1B data to the working data.
-  ! In addition it converts missing values to our own convention
-  ! and applies some multiplicative range factors
   subroutine Copy_L1B_fields_to_WorkingData(L1B, Meas_level_data, &
                                             imeas_l1b, error_flag)
-    !  #[
+    !  #[ a routine to copy all relevant L1B data to the working data.
+    ! In addition it converts missing values to our own convention
+    ! and applies some multiplicative range factors
+    
     TYPE(L1B_BRC_DataType),     intent(in)  :: L1B        ! source
     TYPE(Meas_Level_Data_Type),  &
          target, intent(out) :: Meas_level_data           ! destination
@@ -1764,7 +1819,14 @@ contains
     !=============================================================
 
     Meas_Level_Data%nr_of_pulses = L1B%PCD_ADS%npulses
+ 
+    !=============================================================
+    ! copy the needed measurement level PCD data
+    !=============================================================
 
+    Meas_Level_Data%laser_energy_per_measurement = &
+         L1B%PCD_ADS%Measurement_PCD(imeas_l1b)%avg_UV_energy ! [mJ]
+    
     !=============================================================
     ! copy the needed BRC level GWD data
     !=============================================================
@@ -2132,7 +2194,7 @@ contains
   !  #]
   subroutine Copy_L1B_Calib_to_WorkingData(L1B,&
                       L2B_AuxPar,WorkingData,error_flag)
-    !  #[
+    !  #[ copy items from L1B%Cal_ADS to workingdata
     ! make sure only DSR number 1 is used to retrieve this data
     ! since there will be just a single DSR for this dataset
     ! in any L1B file
@@ -2145,9 +2207,14 @@ contains
 
     ! local variables
     integer         :: interp_type, extrap_type
-    integer         :: status
-    type(Mie_Core_Pars_Type), pointer :: mcpars
-    type(Mie_Core_Algorithm_Params_type), pointer :: l2bauxpar_mcpars
+    integer         :: status, ifreq, n_freq_steps
+    type(Mie_Core_Pars_Type), pointer :: mcpars, mcpars_rp
+    type(Mie_Core_Algorithm_Params_type), &
+         pointer :: l2bauxpar_mcpars, l2bauxpar_mcpars_rp
+    real(FAdoxy), dimension(:), pointer :: copied_Meas_Resp
+    real(FAdoxy), dimension(:), pointer :: copied_Meas_Err_Mie_Resp
+    real(FAdoxy), dimension(:), pointer :: copied_Ref_Pulse_Resp
+    real(FAdoxy), dimension(:), pointer :: copied_Ref_Pulse_Err_Mie_Resp
 
     error_flag = no_error
 
@@ -2186,18 +2253,63 @@ contains
        extrap_type = extrap_type_none
     end if
 
+    ! check validity of MRC data
+    n_freq_steps = size(L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%&
+                            Mie_Freq_Step_Res)
+    allocate(copied_Meas_Resp(n_freq_steps), &
+             copied_Meas_Err_Mie_Resp(n_freq_steps), &
+             copied_Ref_Pulse_Resp(n_freq_steps), &
+             copied_Ref_Pulse_Err_Mie_Resp(n_freq_steps), &
+             stat=status)
+    if (status .ne. 0) then
+       call logmsg(log_error, &
+                   "Allocation error in Copy_L1B_Calib_to_WorkingData")
+       error_flag = error_allocate
+       return
+    end if
+
+    copied_Meas_Resp(:) = L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%&
+                              Mie_Freq_Step_Res(:)%Meas_Resp
+    
+    copied_Meas_Err_Mie_Resp(:) = missing_indicator_FAdoxy
+
+    do ifreq=1, n_freq_steps
+       ! only include valid frequencies
+       if (L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%&
+                   Mie_Freq_Step_Res(ifreq)%Meas_Resp_Valid .and. &
+           L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%&
+                   Mie_Freq_Step_Res(ifreq)%Freq_Valid ) then
+          copied_Meas_Err_Mie_Resp(ifreq) = &
+               L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%&
+               Mie_Freq_Step_Res(ifreq)%Meas_Err_Mie_Resp
+       end if
+    end do
+
+    copied_Ref_Pulse_Resp(:) = L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%&
+                                   Mie_Freq_Step_Res(:)%Ref_Pulse_Resp
+
+    do ifreq=1, n_freq_steps
+       ! only include valid frequencies
+       if (L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%&
+                   Mie_Freq_Step_Res(ifreq)%Ref_Pulse_Resp_Valid .and. &
+           L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%&
+                   Mie_Freq_Step_Res(ifreq)%Freq_Valid ) then
+          copied_Ref_Pulse_Err_Mie_Resp(ifreq) = &
+               L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%&
+                   Mie_Freq_Step_Res(ifreq)%Ref_Pulse_Err_Mie_Resp
+       end if
+    end do
+    
     ! Note that Meas_Err_Mie_Resp is the difference of raw response from the
     ! straight-line fit
     call init_profile( &
          WorkingData%L1B_File_Level_Data%mie_meas_nonlin_correct_data, &
-         L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%&
-         Mie_Freq_Step_Res(:)%Meas_Resp, & ! raw_response
-         L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%&
-         Mie_Freq_Step_Res(:)%Meas_Err_Mie_Resp,& ! correction
-         size=size(L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%&
-         Mie_Freq_Step_Res(:)%Meas_Resp), &
+         copied_Meas_Resp, & ! raw_response
+         copied_Meas_Err_Mie_Resp,& ! correction
+         size=n_freq_steps, &
          name="meas_correction_data", &
          error_flag=error_flag,&
+         SkipMissingData         = .true., &
          interpolation_type      = interp_type,&
          extrapolation_type_up   = extrap_type, &
          extrapolation_type_down = extrap_type)
@@ -2213,10 +2325,16 @@ contains
          Mie_Freq_Step_Res(:)%Ref_Pulse_Resp), &
          name="intref_correction_data", &
          error_flag=error_flag,&
+         SkipMissingData         = .true., &
          interpolation_type      = interp_type,&
          extrapolation_type_up   = extrap_type, &
          extrapolation_type_down = extrap_type)
     if (error_flag .ne. no_error) return
+
+    deallocate(copied_Meas_Resp, &
+               copied_Meas_Err_Mie_Resp, &
+               copied_Ref_Pulse_Resp, &
+               copied_Ref_Pulse_Err_Mie_Resp)
 
     ! copy the error quantifiers
     WorkingData%L1B_File_Level_Data%Error_Quantifiers = &
@@ -2257,14 +2375,41 @@ contains
          L1B%Cal_ADS%L1B_Char_Data%Sat_Char_Data%&
          Radiometric_Gain_Rayleigh
 
-    ! use a pointer for sake of shorter notation
+    ! copy the range dependent bias (RDB) coefficients
+    WorkingData%L1B_File_Level_Data%Rayleigh_Slope_OffNadir &
+    = L1B%Cal_ADS%L1B_Char_Data%RDB_Char_Data%&
+      Rayleigh_Slope_OffNadir
+    WorkingData%L1B_File_Level_Data%Mie_Slope_OffNadir &
+    = L1B%Cal_ADS%L1B_Char_Data%RDB_Char_Data%&
+      Mie_Slope_OffNadir
+    WorkingData%L1B_File_Level_Data%Rayleigh_Slope_Nadir &
+    = L1B%Cal_ADS%L1B_Char_Data%RDB_Char_Data%&
+      Rayleigh_Slope_Nadir
+    WorkingData%L1B_File_Level_Data%Mie_Slope_Nadir &
+    = L1B%Cal_ADS%L1B_Char_Data%RDB_Char_Data%&
+      Mie_Slope_Nadir
+    WorkingData%L1B_File_Level_Data%Zero_Reference_Range_OffNadir &
+    = L1B%Cal_ADS%L1B_Char_Data%RDB_Char_Data%&
+      Zero_Reference_Range_OffNadir
+    WorkingData%L1B_File_Level_Data%Zero_Reference_Range_Nadir &
+    = L1B%Cal_ADS%L1B_Char_Data%RDB_Char_Data%&
+      Zero_Reference_Range_Nadir
+
+
+    ! use pointers for sake of shorter notation
     mcpars => WorkingData%L1B_File_Level_Data%Mie_Core_Pars_To_Use
+    mcpars_rp => WorkingData%L1B_File_Level_Data%Mie_Core_Pars_To_Use_rp
 
     if ( .not. L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params%&
-             Copy_L1B_Mie_Core_Algo_Params ) then
-       ! use a pointer for sake of shorter notation
+                          Copy_L1B_Mie_Core_Algo_Params ) then
+       ! use the settings from the L2B AuxPar file
+       ! to define the MieCore parameters
+       
+       ! use pointers for sake of shorter notation
        l2bauxpar_mcpars => L2B_AuxPar%Data%WVM_Params%&
-                             Common_Processing_Params%Mie_Core_Algorithm_Params
+                       Common_Processing_Params%Mie_Core_Algorithm_Params
+       l2bauxpar_mcpars_rp => L2B_AuxPar%Data%WVM_Params%&
+                       Common_Processing_Params%Mie_Core_Algorithm_Params_rp
 
        ! copy settings as defined in the L2B AuxPar file
        mcpars%SNR_threshold               = &
@@ -2291,9 +2436,37 @@ contains
             l2bauxpar_mcpars%Max_Iter_Nonlinear_Optimization
        mcpars%num_spectral_sub_samples    = &
             l2bauxpar_mcpars%Num_Spectral_Sub_Samples
+
+       ! copy settings as defined in the L2B AuxPar file
+       mcpars_rp%SNR_threshold               = &
+            l2bauxpar_mcpars_rp%SNR_Threshold
+       mcpars_rp%start_FWHM                  = &
+            l2bauxpar_mcpars_rp%Start_FWHM
+       mcpars_rp%residual_error_threshold    = &
+            l2bauxpar_mcpars_rp%Residual_Error_Threshold
+       mcpars_rp%max_iterations_Lorentz_fit  = &
+            l2bauxpar_mcpars_rp%Max_Iterations_Lorentz_Fit
+       mcpars_rp%FWHM_upper_threshold        = &
+            l2bauxpar_mcpars_rp%FWHM_Upper_Threshold
+       mcpars_rp%FWHM_lower_threshold        = &
+            l2bauxpar_mcpars_rp%FWHM_Lower_Threshold
+       mcpars_rp%peak_height_upper_threshold = &
+            l2bauxpar_mcpars_rp%Peak_Height_Upper_Threshold
+       mcpars_rp%peak_height_lower_threshold = &
+            l2bauxpar_mcpars_rp%Peak_Height_Lower_Threshold
+       mcpars_rp%peak_location_threshold     = &
+            l2bauxpar_mcpars_rp%Peak_Location_Threshold
+       mcpars_rp%nonlinear_opt_threshold     = &
+            l2bauxpar_mcpars_rp%Nonlinear_Optimization_Thresh
+       mcpars_rp%max_iterations_nonlin_opt   = &
+            l2bauxpar_mcpars_rp%Max_Iter_Nonlinear_Optimization
+       mcpars_rp%num_spectral_sub_samples    = &
+            l2bauxpar_mcpars_rp%Num_Spectral_Sub_Samples       
     else
 
        ! copy settings as defined in the L1B product file
+       ! to define the MieCore parameters
+       
        if ( .not. L1B%MieCorePars_ADS%downhill_simplex_on) then
           call logmsg(log_science_warn, &
                "Beware: currently you are importing L1B "//&
@@ -2326,13 +2499,184 @@ contains
             L1B%MieCorePars_ADS%max_iterations_nonlin_opt
        mcpars%num_spectral_sub_samples    = &
             L1B%MieCorePars_ADS%num_spectral_sub_samples
+
+       if (L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params%&
+                      Copy_MieCoreAlgParams_to_IntRef) then
+          ! copy the measurement MieCore algoritmh parameters over
+          ! to the internal reference MieCore algorithm parameters
+          ! this is needed for now, since the L1BP does not yet fill
+          ! this intref values with proper values
+          mcpars_rp = mcpars
+       else
+          ! copy settings as defined in the L1B product file
+          ! to define the MieCore parameters for the int.ref. pulses
+          mcpars_rp%SNR_threshold               = &
+               L1B%MieCorePars_ADS%SNR_threshold_r_p
+          mcpars_rp%start_FWHM                  = &
+               L1B%MieCorePars_ADS%start_FWHM_r_p
+          mcpars_rp%residual_error_threshold    = &
+               L1B%MieCorePars_ADS%residual_error_threshold_r_p
+          mcpars_rp%max_iterations_Lorentz_fit  = &
+               L1B%MieCorePars_ADS%max_iterations_Lorentz_fit_r_p
+          mcpars_rp%FWHM_upper_threshold        = &
+               L1B%MieCorePars_ADS%FWHM_upper_threshold_r_p
+          mcpars_rp%FWHM_lower_threshold        = &
+               L1B%MieCorePars_ADS%FWHM_lower_threshold_r_p
+          mcpars_rp%peak_height_upper_threshold = &
+               L1B%MieCorePars_ADS%peak_height_upper_threshold_r_p
+          mcpars_rp%peak_height_lower_threshold = &
+               L1B%MieCorePars_ADS%peak_height_lower_threshold_r_p
+          mcpars_rp%peak_location_threshold     = &
+               L1B%MieCorePars_ADS%peak_location_threshold_r_p
+          mcpars_rp%nonlinear_opt_threshold     = &
+               L1B%MieCorePars_ADS%nonlinear_opt_threshold_r_p
+          mcpars_rp%max_iterations_nonlin_opt   = &
+               L1B%MieCorePars_ADS%max_iterations_nonlin_opt_r_p
+          mcpars_rp%num_spectral_sub_samples    = &
+               L1B%MieCorePars_ADS%num_spectral_sub_samples_r_p
+       end if
     end if
 
   end subroutine Copy_L1B_Calib_to_WorkingData
   !  #]
-  ! a routine to copy all relevant L2B results to the L2B structure
+
+  subroutine Copy_MRC_to_WorkingData(MRC, L2B_AuxPar, WorkingData, error_flag)
+    !  #[ copy MRC data to workingdata
+    TYPE(AUX_MRC_DataType), pointer       :: MRC         ! input
+    TYPE(L2B_AuxPar_Type),  intent(in)    :: L2B_AuxPar  ! input
+    TYPE(WorkingDataType),  intent(inout) :: WorkingData ! input/output
+    integer,                intent(out)   :: error_flag  ! output
+
+    ! local variables
+    integer         :: interp_type, extrap_type
+    integer         :: status, ifreq
+    real(FAdoxy), dimension(num_freq) :: Meas_Resp
+    real(FAdoxy), dimension(num_freq) :: Meas_Err_Mie_Response
+    real(FAdoxy), dimension(num_freq) :: Ref_Pulse_Resp
+    real(FAdoxy), dimension(num_freq) :: Ref_Pulse_Err_Mie_Resp
+    
+    ! delete the data that was copied from the L1B product file
+    if (associated(WorkingData%L1B_File_Level_Data%&
+                               mie_meas_nonlin_correct_data)) then
+       call delete_profile(WorkingData%L1B_File_Level_Data%&
+                                       mie_meas_nonlin_correct_data, &
+                           error_flag)
+       deallocate(WorkingData%L1B_File_Level_Data%&
+                              mie_meas_nonlin_correct_data)
+       nullify(WorkingData%L1B_File_Level_Data%&
+                           mie_meas_nonlin_correct_data)
+    end if
+
+    if (associated(WorkingData%L1B_File_Level_Data%&
+                               mie_intref_nonlin_correct_data)) then
+       call delete_profile(WorkingData%L1B_File_Level_Data%&
+                                       mie_intref_nonlin_correct_data, &
+                           error_flag)
+       deallocate(WorkingData%L1B_File_Level_Data%&
+                              mie_intref_nonlin_correct_data)
+       nullify(WorkingData%L1B_File_Level_Data%&
+                           mie_intref_nonlin_correct_data)
+
+    end if
+    
+    allocate(WorkingData%L1B_File_Level_Data%mie_meas_nonlin_correct_data,&
+             WorkingData%L1B_File_Level_Data%mie_intref_nonlin_correct_data,&
+             STAT=status)
+    if (status .ne. 0) then
+       call logmsg(log_error,"Allocation failure in subroutine "//&
+                   "Copy_MRC_to_WorkingData")
+       error_flag = error_allocate
+       return
+    end if
+
+    ! Note that the naming convention in the interpolate module still
+    ! uses the name "profile" but this routine is in fact more generic 
+    ! and can be used for any 2D function described by discrete points
+    ! We could rename it to something like interpolate_data or
+    ! something similar.
+
+    interp_type = interp_type_linear
+
+    if ( L2B_AuxPar%Data%WVM_Params%&
+         Mie_Algorithm_Params%Extrapolate_Mie_CalibrationData) then
+       extrap_type = extrap_type_linear
+    else
+       extrap_type = extrap_type_none
+    end if
+
+    Meas_Err_Mie_Response(:) = missing_indicator_FAdoxy
+    
+    Meas_Resp              = MRC%AUX_MRC_DS%Frequency_Step_Result(:)%&
+                                            Measurement_Response
+    do ifreq=1,num_freq
+       if (MRC%AUX_MRC_DS%Frequency_Step_Result(ifreq)%&
+               Measurement_Response_Valid .and. &
+           MRC%AUX_MRC_DS%Frequency_Step_Result(ifreq)%&
+               Frequency_Valid) then
+          Meas_Err_Mie_Response(ifreq) = &
+               MRC%AUX_MRC_DS%Frequency_Step_Result(ifreq)%&
+               Measurement_Error_Mie_Response
+       end if
+    end do
+
+    Ref_Pulse_Resp         = MRC%AUX_MRC_DS%Frequency_Step_Result(:)%&
+                                            Reference_Pulse_Response
+
+    do ifreq=1,num_freq
+       if (MRC%AUX_MRC_DS%Frequency_Step_Result(ifreq)%&
+               Reference_Pulse_Response_Valid .and. &
+           MRC%AUX_MRC_DS%Frequency_Step_Result(ifreq)%&
+               Frequency_Valid) then
+          Ref_Pulse_Err_Mie_Resp = &
+               MRC%AUX_MRC_DS%Frequency_Step_Result(ifreq)%&
+               Reference_Pulse_Error_Mie_Resp
+       end if
+    end do
+    
+    ! Note that Meas_Err_Mie_Resp is the difference of raw response from the
+    ! straight-line fit
+    call init_profile( &
+         WorkingData%L1B_File_Level_Data%mie_meas_nonlin_correct_data, &
+         Meas_Resp, & ! raw_response
+         Meas_Err_Mie_Response,& ! correction
+         size=size(Meas_Resp), &
+         name="meas_correction_data", &
+         error_flag=error_flag,&
+         SkipMissingData         = .true., &
+         interpolation_type      = interp_type,&
+         extrapolation_type_up   = extrap_type, &
+         extrapolation_type_down = extrap_type)
+    if (error_flag .ne. no_error) return
+
+     call init_profile( &
+         WorkingData%L1B_File_Level_Data%mie_intref_nonlin_correct_data, &
+         Ref_Pulse_Resp, & ! raw_response
+         Ref_Pulse_Err_Mie_Resp,& ! corr.
+         size=size(Ref_Pulse_Resp), &
+         name="intref_correction_data", &
+         error_flag=error_flag,&
+         SkipMissingData         = .true., &
+         interpolation_type      = interp_type,&
+         extrapolation_type_up   = extrap_type, &
+         extrapolation_type_down = extrap_type)
+    if (error_flag .ne. no_error) return
+
+    ! copy the sensitivities
+    ! and convert response slope from units PixelIndex/GHz
+    ! to PixelIndex/Hz.
+    WorkingData%L1B_File_Level_Data%Ref_Pulse_Mean_Sensitivity = &
+         MRC%AUX_MRC_DS%Ref_Pulse_Response_Calibration%&
+         Ref_Pulse_Mean_Sensitivity * 1.e-9_FAdoxy
+
+     WorkingData%L1B_File_Level_Data%Meas_Mean_Sensitivity = &
+          MRC%AUX_MRC_DS%Meas_Response_Calibration%&
+          Measurement_Mean_Sensitivity * 1.e-9_FAdoxy
+    
+  end subroutine Copy_MRC_to_WorkingData
+    !  #]
+  
   subroutine Format_and_Copy_WD_to_L2B_Outp(WorkingData,L2B,error_flag)
-    !  #[
+    !  #[ a routine to copy all relevant L2B results to the L2B structure
     TYPE(WorkingDataType),  intent(in)    :: WorkingData   ! input 
     TYPE(L2BC_BRc_DataType),intent(inout) :: L2B           ! to be filled
     integer,                intent(out)   :: error_flag    ! output
@@ -2356,7 +2700,8 @@ contains
     type(DateTimeType) :: avg_datetime, max_datetime, min_datetime, ref_datetime
     real(FAdoxy) :: avg_datetime_diff, sum_datetime_diffs, timediff
     integer :: mie_group_nr, rayl_group_nr
-    integer :: amd_file_nr, wind_profile_id, wind_result_id
+    integer :: amd_file_nr
+    integer(IntAul) :: wind_profile_id, wind_result_id
     real(FAdoxy) :: min_lat, max_lat, sum_lat
     real(FAdoxy) :: min_lon, max_lon, sum_lon
     integer :: m,r,m1,m2
@@ -2536,12 +2881,14 @@ contains
                FAdoxy_to_IntAl(WD_MieWindResult%&
                                Geoid_Separation) ! [IntAl, m]
 
-          call do_range_check(WD_MieWindResult%wind_result_id, &
-                              'wind_result_id', 'IntAul', error_flag)
-          if (error_flag .ne. no_error) goto 999 ! report the error and exit
-          
+          ! no longer needed since wind_result_id is IntAul now in WorkingData
+          !call do_range_check(WD_MieWindResult%wind_result_id, &
+          !                    'wind_result_id', 'IntAul', error_flag)
+          !if (error_flag .ne. no_error) goto 999 ! report the error and exit
           L2B%Mie_Geoloc_ADS(wind_result_id)%wind_result_id = &
-               int(WD_MieWindResult%wind_result_id, IntAul)
+               !int(WD_MieWindResult%wind_result_id, IntAul)
+               WD_MieWindResult%wind_result_id
+
           L2B%Mie_Geoloc_ADS(wind_result_id)%Start_of_Obs_DateTime = &
                WD_MieWindResult%datetime_start
 
@@ -2592,12 +2939,13 @@ contains
           ! TODO: check if we really want to calculate and report this.
           !L2B_Mie_Wind_QC%Mie_Background_High = ...
 
-          call do_range_check(WD_MieWindResult%wind_result_id, &
-                              'wind_result_id', 'IntAul', error_flag)
-          if (error_flag .ne. no_error) goto 999 ! report the error and exit
-          
+          ! no longer needed since wind_result_id is IntAul now in WorkingData
+          !call do_range_check(WD_MieWindResult%wind_result_id, &
+          !                    'wind_result_id', 'IntAul', error_flag)
+          !if (error_flag .ne. no_error) goto 999 ! report the error and exit
           L2B%Mie_Wind_PCD_ADS(wind_result_id)%wind_result_id = &
-               int(WD_MieWindResult%wind_result_id, IntAul)
+               !int(WD_MieWindResult%wind_result_id, IntAul)
+               WD_MieWindResult%wind_result_id
           
           L2B%Mie_Wind_PCD_ADS(wind_result_id)%Start_of_Obs_DateTime = &
                WD_MieWindResult%datetime_start
@@ -2639,12 +2987,13 @@ contains
           L2B_Mie_WindResult%N_Meas_in_class = &
                WD_MieWindResult%N_Meas_in_class
 
-          call do_range_check(WD_MieWindResult%wind_result_id, &
-                              'wind_result_id', 'IntAul', error_flag)
-          if (error_flag .ne. no_error) goto 999 ! report the error and exit
-          
+          ! no longer needed since wind_result_id is IntAul now in WorkingData
+          !call do_range_check(WD_MieWindResult%wind_result_id, &
+          !                    'wind_result_id', 'IntAul', error_flag)
+          !if (error_flag .ne. no_error) goto 999 ! report the error and exit
           L2B%Mie_Wind_MDS(wind_result_id)%wind_result_id = &
-               int(WD_MieWindResult%wind_result_id, IntAul)
+               !int(WD_MieWindResult%wind_result_id, IntAul)
+               WD_MieWindResult%wind_result_id
           
           L2B%Mie_Wind_MDS(wind_result_id)%Start_of_Obs_DateTime = &
                WD_MieWindResult%datetime_start
@@ -2726,13 +3075,14 @@ contains
                    end if
                 end if
 
-                call do_range_check(WD_MieWindResult%wind_result_id, &
-                              'wind_result_id', 'IntAul', error_flag)
-                if (error_flag .ne. no_error) goto 999 ! report the error/exit
-                
+                ! no longer needed since wind_result_id is IntAul now
+                !call do_range_check(WD_MieWindResult%wind_result_id, &
+                !              'wind_result_id', 'IntAul', error_flag)
+                !if (error_flag .ne. no_error) goto 999 ! report the error/exit
                 L2B_Mie_Profile_MDS%L2B_Wind_Profile%&
                      wind_result_id_number(r) = &
-                     int(WD_MieWindResult%wind_result_id,IntAul)
+                     !int(WD_MieWindResult%wind_result_id,IntAul)
+                     WD_MieWindResult%wind_result_id
              end if
           end do
 
@@ -2793,12 +3143,13 @@ contains
           L2B_Mie_Profile_MDS%L2B_Wind_Profile%num_winds_in_profile = &
                int(WD_MieProfile%num_winds_in_profile, IntAuc)
 
-          call do_range_check(WD_MieProfile%profile_id, &
-                              'profile_id', 'IntAus', error_flag)
-          if (error_flag .ne. no_error) goto 999 ! report the error/exit
-          
+          ! no longer needed since profile_id is IntAul now in WorkingData
+          !call do_range_check(WD_MieProfile%profile_id, &
+          !                    'profile_id', 'IntAul', error_flag)
+          !if (error_flag .ne. no_error) goto 999 ! report the error/exit
           L2B_Mie_Profile_MDS%L2B_Wind_Profile%profile_id_number = &
-               int(WD_MieProfile%profile_id, IntAus)
+               !int(WD_MieProfile%profile_id, IntAul)
+               WD_MieProfile%profile_id
 
           L2B_Mie_Profile_MDS%Start_of_Obs_DateTime = &
                min_datetime
@@ -2992,12 +3343,13 @@ contains
                FAdoxy_to_IntAl(WD_RayleighWindResult%&
                                Geoid_Separation) ! [IntAl, m]
 
-          call do_range_check(WD_RayleighWindResult%wind_result_id, &
-                              'wind_result_id', 'IntAul', error_flag)
-          if (error_flag .ne. no_error) goto 999 ! report the error/exit
-              
+          ! no longer needed since wind_result_id is IntAul now in WorkingData
+          !call do_range_check(WD_RayleighWindResult%wind_result_id, &
+          !                    'wind_result_id', 'IntAul', error_flag)
+          !if (error_flag .ne. no_error) goto 999 ! report the error/exit
           L2B%Rayleigh_Geoloc_ADS(wind_result_id)%wind_result_id = &
-               int(WD_RayleighWindResult%wind_result_id, IntAul)
+               !int(WD_RayleighWindResult%wind_result_id, IntAul)
+               WD_RayleighWindResult%wind_result_id
 
           L2B%Rayleigh_Geoloc_ADS(wind_result_id)%Start_of_Obs_DateTime = &
                WD_RayleighWindResult%datetime_start
@@ -3040,12 +3392,13 @@ contains
           ! TODO: check if we really want to calculate and report this.
           !L2B_Rayleigh_Wind_QC%Rayleigh_Background_High = ...
 
-          call do_range_check(WD_RayleighWindResult%wind_result_id, &
-                              'wind_result_id', 'IntAul', error_flag)
-          if (error_flag .ne. no_error) goto 999 ! report the error/exit
-          
+          ! no longer needed since wind_result_id is IntAul now in WorkingData
+          !call do_range_check(WD_RayleighWindResult%wind_result_id, &
+          !                    'wind_result_id', 'IntAul', error_flag)
+          !if (error_flag .ne. no_error) goto 999 ! report the error/exit
           L2B%Rayleigh_Wind_PCD_ADS(wind_result_id)%wind_result_id = &
-               int(WD_RayleighWindResult%wind_result_id, IntAul)
+               !int(WD_RayleighWindResult%wind_result_id, IntAul)
+               WD_RayleighWindResult%wind_result_id
 
           L2B%Rayleigh_Wind_PCD_ADS(wind_result_id)%Start_of_Obs_DateTime = &
                WD_RayleighWindResult%datetime_start
@@ -3119,12 +3472,13 @@ contains
           L2B_Rayleigh_WindResult%N_Meas_in_class = &
                WD_RayleighWindResult%N_Meas_in_class
 
-          call do_range_check(WD_RayleighWindResult%wind_result_id, &
-                              'wind_result_id', 'IntAul', error_flag)
-          if (error_flag .ne. no_error) goto 999 ! report the error/exit
-          
+          ! no longer needed since wind_result_id is IntAul now in WorkingData
+          !call do_range_check(WD_RayleighWindResult%wind_result_id, &
+          !                    'wind_result_id', 'IntAul', error_flag)
+          !if (error_flag .ne. no_error) goto 999 ! report the error/exit
           L2B%Rayleigh_Wind_MDS(wind_result_id)%wind_result_id = &
-               int(WD_RayleighWindResult%wind_result_id, IntAul)
+               !int(WD_RayleighWindResult%wind_result_id, IntAul)
+               WD_RayleighWindResult%wind_result_id
           
           L2B%Rayleigh_Wind_MDS(wind_result_id)%Start_of_Obs_DateTime = &
                WD_RayleighWindResult%datetime_start
@@ -3208,13 +3562,14 @@ contains
                    end if
                 end if
 
-                call do_range_check(WD_RayleighWindResult%wind_result_id, &
-                              'wind_result_id', 'IntAul', error_flag)
-                if (error_flag .ne. no_error) goto 999 ! report the error/exit
-                
+                ! no longer needed since wind_result_id is IntAul now
+                !call do_range_check(WD_RayleighWindResult%wind_result_id, &
+                !              'wind_result_id', 'IntAul', error_flag)
+                !if (error_flag .ne. no_error) goto 999 ! report the error/exit
                 L2B_Rayleigh_Profile_MDS%L2B_Wind_Profile%&
                      wind_result_id_number(r) = &
-                     int(WD_RayleighWindResult%wind_result_id, IntAul)
+                     !int(WD_RayleighWindResult%wind_result_id, IntAul)
+                     WD_RayleighWindResult%wind_result_id
              end if
           end do
 
@@ -3277,12 +3632,13 @@ contains
           L2B_Rayleigh_Profile_MDS%L2B_Wind_Profile%num_winds_in_profile = &
                int(WD_RayleighProfile%num_winds_in_profile, IntAuc)
 
-          call do_range_check(WD_RayleighProfile%profile_id, &
-                              'profile_id', 'IntAus', error_flag)
-          if (error_flag .ne. no_error) goto 999 ! report the error/exit
-          
+          ! no longer needed since profile_id is IntAul now in WorkingData
+          !call do_range_check(WD_RayleighProfile%profile_id, &
+          !                    'profile_id', 'IntAul', error_flag)
+          !if (error_flag .ne. no_error) goto 999 ! report the error/exit
           L2B_Rayleigh_Profile_MDS%L2B_Wind_Profile%profile_id_number = &
-               int(WD_RayleighProfile%profile_id, IntAus)
+               !int(WD_RayleighProfile%profile_id, IntAul)
+               WD_RayleighProfile%profile_id
 
           L2B_Rayleigh_Profile_MDS%Start_of_Obs_DateTime = &
                min_datetime
@@ -3403,6 +3759,72 @@ contains
           ! L2B%Meas_PCD_ADS(m)%Rayl_Classification_QC%&
           !     L2B_Rayl_Meas_Bin_Classific(r)%
           ! are: flag1, flag2, L2B_Reliability
+
+          ! copy Optical Properties results
+          L2B%Meas_PCD_ADS(m)%Opt_Prop_Result%Opt_Prop_Bin_Result(r)%&
+               extinction_iterative = &
+               WorkingData%Meas_Level_Data(m)%RayleighMeas%RangeGate(r)%&
+               extinction_iterative
+          L2B%Meas_PCD_ADS(m)%Opt_Prop_Result%Opt_Prop_Bin_Result(r)%&
+               scattering_ratio_iterative = &
+               WorkingData%Meas_Level_Data(m)%RayleighMeas%RangeGate(r)%&
+               scattering_ratio_iterative
+          L2B%Meas_PCD_ADS(m)%Opt_Prop_Result%Opt_Prop_Bin_Result(r)%&
+               Xtalk_detected = &
+               WorkingData%Meas_Level_Data(m)%RayleighMeas%RangeGate(r)%&
+               Xtalk_detected
+
+          ! convert FAdoxy to IntAl
+          if (missing_real(WorkingData%Meas_Level_Data(m)%RayleighMeas%&
+                           RangeGate(r)%layer_top)) then
+             L2B%Meas_PCD_ADS(m)%Opt_Prop_Result%Opt_Prop_Bin_Result(r)%&
+                  layer_top = missing_indicator_IntAl
+          else
+             call do_range_check( &
+                  int(WorkingData%Meas_Level_Data(m)%RayleighMeas%RangeGate(r)%&
+                  layer_top), &
+                  'layer_top', 'IntAl', error_flag)
+             if (error_flag .ne. no_error) goto 999 ! report the error/exit
+
+             L2B%Meas_PCD_ADS(m)%Opt_Prop_Result%Opt_Prop_Bin_Result(r)%&
+                  layer_top = &
+                  int(WorkingData%Meas_Level_Data(m)%RayleighMeas%RangeGate(r)%&
+                  layer_top, IntAl)
+          end if
+          
+          ! convert FAdoxy to IntAl
+          if (missing_real(WorkingData%Meas_Level_Data(m)%RayleighMeas%&
+               RangeGate(r)%layer_bottom)) then
+             L2B%Meas_PCD_ADS(m)%Opt_Prop_Result%Opt_Prop_Bin_Result(r)%&
+                  layer_bottom = missing_indicator_IntAl
+          else
+             call do_range_check( &
+                  int(WorkingData%Meas_Level_Data(m)%RayleighMeas%RangeGate(r)%&
+                  layer_bottom), &
+                  'layer_bottom', 'IntAl', error_flag)
+             if (error_flag .ne. no_error) goto 999 ! report the error/exit
+             
+             L2B%Meas_PCD_ADS(m)%Opt_Prop_Result%Opt_Prop_Bin_Result(r)%&
+                  layer_bottom = &
+                  int(WorkingData%Meas_Level_Data(m)%RayleighMeas%RangeGate(r)%&
+                  layer_bottom, IntAl)
+          end if
+          
+          ! convert integer to IntAc
+          call do_range_check( &
+               WorkingData%Meas_Level_Data(m)%RayleighMeas%RangeGate(r)%&
+               layer_method, &
+               'layer_method', 'IntAc', error_flag)
+          if (error_flag .ne. no_error) goto 999 ! report the error/exit
+          
+          L2B%Meas_PCD_ADS(m)%Opt_Prop_Result%Opt_Prop_Bin_Result(r)%&
+               layer_method = &
+               int(WorkingData%Meas_Level_Data(m)%RayleighMeas%RangeGate(r)%&
+                   layer_method, IntAc)
+
+          ! not yet to the L2B product exported results are:
+          ! tau_aerosol_rangegate, tau_layer_bin, attenuation_above
+          ! attenuation_this_bin
        end do
        !  #]
        !  #[ fill: Meas_Map_ADS
@@ -3424,15 +3846,17 @@ contains
                   FAdoxy_to_IntAus(WorkingData%Meas_Level_Data(m)%MieMeas%&
                                                RangeGate(r)%weight)
 
-             call do_range_check( &
-                  WorkingData%Meas_Level_Data(m)%MieMeas%&
-                  RangeGate(r)%Which_L2B_wind_result_id, &
-                  'Which_L2B_wind_result_id', 'IntAul', error_flag)
-             if (error_flag .ne. no_error) goto 999 ! report the error/exit
-             
+             ! no longer needed since wind_result_id is IntAul now
+             !call do_range_check( &
+             !     WorkingData%Meas_Level_Data(m)%MieMeas%&
+             !     RangeGate(r)%Which_L2B_wind_result_id, &
+             !     'Which_L2B_wind_result_id', 'IntAul', error_flag)
+             !if (error_flag .ne. no_error) goto 999 ! report the error/exit
              MieMap%Bin(r)%which_L2B_Wind_id = &
-                  int(WorkingData%Meas_Level_Data(m)%MieMeas%&
-                                  RangeGate(r)%Which_L2B_wind_result_id,IntAul)
+                  !int(WorkingData%Meas_Level_Data(m)%MieMeas%&
+                  !                RangeGate(r)%Which_L2B_wind_result_id,IntAul)
+                  WorkingData%Meas_Level_Data(m)%MieMeas%&
+                                  RangeGate(r)%Which_L2B_wind_result_id
           end if
 
           ! take care of the missing value of -1 in workingdata
@@ -3442,15 +3866,17 @@ contains
                   FAdoxy_to_IntAus(WorkingData%Meas_Level_Data(m)%RayleighMeas%&
                                                RangeGate(r)%weight)
 
-             call do_range_check( &
-                  WorkingData%Meas_Level_Data(m)%RayleighMeas%&
-                  RangeGate(r)%Which_L2B_wind_result_id, &
-                  'Which_L2B_wind_result_id', 'IntAul', error_flag)
-             if (error_flag .ne. no_error) goto 999 ! report the error/exit
-             
+             ! no longer needed since wind_result_id is IntAul now
+             !call do_range_check( &
+             !     WorkingData%Meas_Level_Data(m)%RayleighMeas%&
+             !     RangeGate(r)%Which_L2B_wind_result_id, &
+             !     'Which_L2B_wind_result_id', 'IntAul', error_flag)
+             !if (error_flag .ne. no_error) goto 999 ! report the error/exit
              RaylMap%Bin(r)%which_L2B_Wind_id = &
-                  int(WorkingData%Meas_Level_Data(m)%RayleighMeas%&
-                             RangeGate(r)%Which_L2B_wind_result_id,IntAul)
+                  !int(WorkingData%Meas_Level_Data(m)%RayleighMeas%&
+                  !           RangeGate(r)%Which_L2B_wind_result_id,IntAul)
+                  WorkingData%Meas_Level_Data(m)%RayleighMeas%&
+                             RangeGate(r)%Which_L2B_wind_result_id
           end if
 
        END DO rangegateloop

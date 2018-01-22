@@ -1,4 +1,17 @@
-SUBROUTINE RTTOV_BPR_DEALLOC( ERR )
+! Description:
+!> @file
+!!   Deallocate look-up tables for bpr calculations.
+!
+!> @brief
+!!   Deallocate look-up tables for bpr (back-scattering
+!!   parameter) calculations.
+!!
+!! @details
+!!   This should be called once at the end of processing
+!!   when deallocating other memory.
+!!
+!! @param[out]  err       status on exit
+!
 ! Copyright:
 !    This software was developed within the context of
 !    the EUMETSAT Satellite Application Facility on
@@ -8,9 +21,9 @@ SUBROUTINE RTTOV_BPR_DEALLOC( ERR )
 !    within the NWP SAF. The partners in the NWP SAF are
 !    the Met Office, ECMWF, KNMI and MeteoFrance.
 !
-!    Copyright 2012, EUMETSAT, All Rights Reserved.
+!    Copyright 2015, EUMETSAT, All Rights Reserved.
 !
-! Current Code Owner: SAF NWP
+SUBROUTINE RTTOV_BPR_DEALLOC( ERR )
 
 !INTF_OFF
 USE RTTOV_BPR_MOD
@@ -26,16 +39,16 @@ TRY
 
     IF (PHASE_INIT) THEN
       IF (ASSOCIATED(ARX)) DEALLOCATE(ARX, STAT = ERR)
-      THROWM(err.ne.0,"Deallocation of ARX failed")
+      THROWM(err.NE.0,"Deallocation of ARX failed")
       IF (ASSOCIATED(XARR0)) DEALLOCATE(XARR0, STAT = ERR)
-      THROWM(err.ne.0,"Deallocation of XARR0 failed")
+      THROWM(err.NE.0,"Deallocation of XARR0 failed")
       IF (ASSOCIATED(CXARR0)) DEALLOCATE(CXARR0, STAT = ERR)
-      THROWM(err.ne.0,"Deallocation of CXARR0 failed")
+      THROWM(err.NE.0,"Deallocation of CXARR0 failed")
       IF (ASSOCIATED(MUX)) DEALLOCATE(MUX, STAT = ERR)
-      THROWM(err.ne.0,"Deallocation of MUX failed")
+      THROWM(err.NE.0,"Deallocation of MUX failed")
 
       PHASE_INIT = .FALSE.
     ENDIF
 
 CATCH
-  END SUBROUTINE RTTOV_BPR_DEALLOC
+END SUBROUTINE RTTOV_BPR_DEALLOC

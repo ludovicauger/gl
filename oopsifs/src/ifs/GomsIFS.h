@@ -16,10 +16,11 @@ namespace oops {
 
 namespace ifs {
   class GeometryIFS;
-  class ObsSpaceODB;
-  class VariablesIFS;
+  class IncrementIFS;
   class ModelIFS;
-  class LinearModelIFS;
+  class ObsSpaceODB;
+  class StateIFS;
+  class VariablesIFS;
 
 /// GomsIFS class to handle local model values.
 
@@ -27,21 +28,19 @@ class GomsIFS : private boost::noncopyable, private util::ObjectCounter<GomsIFS>
  public:
   static const std::string classname() {return "ifs::GomsIFS";}
 
-  GomsIFS(const ObsSpaceODB & odb, const VariablesIFS & var,
-          const util::DateTime &, const util::DateTime &,
-          const GeometryIFS & geom, const ModelIFS & model)
-    : gom_(new GomData(odb, var, geom, model))
+  GomsIFS(const ObsSpaceODB & odb, const VariablesIFS & var, const IncrementIFS & dx,
+          const util::DateTime &, const util::DateTime &)
+    : gom_(new GomData(odb, var, dx))
   {}
-
-  GomsIFS(const ObsSpaceODB & odb, const VariablesIFS & var,
-          const util::DateTime &, const util::DateTime &,
-          const GeometryIFS & geom, const LinearModelIFS & linmodel)
-    : gom_(new GomData(odb, var, geom, linmodel))
+  GomsIFS(const ObsSpaceODB & odb, const VariablesIFS & var, const StateIFS & xx,
+          const util::DateTime &, const util::DateTime &)
+    : gom_(new GomData(odb, var, xx))
   {}
 
   ~GomsIFS() {}
 
   void zero() {gom_->zero();}
+  void randomize() {gom_->randomize();}
   double dot_product_with(const GomsIFS & other) const {
     return gom_->dot_product_with(*other.gom_);
   }

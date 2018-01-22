@@ -14,6 +14,7 @@ module L2B_Rayleigh_Wind_PCD_ADS
   !  03-Mar-2014 J. de Kloe move to buffering file IO for binary files
   !  15-Jun-2016 J. de Kloe reduce precision of Scattering_Ratio test print
   !                         to allow the tests to pass on all compilers
+  !  14-Dec-2016 J. de Kloe define bit 8 of flags3
   !
   !  #]
   !  #[ Modules used
@@ -44,7 +45,6 @@ module L2B_Rayleigh_Wind_PCD_ADS
                           error_writing_file
   USE LunManager, only: fileunit_stdout, get_filename
   USE AeolusConstants, only: N_range_gates
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   !  #]
   !  #[ parameter and type definitions
   implicit none
@@ -94,7 +94,7 @@ module L2B_Rayleigh_Wind_PCD_ADS
   ! flags3=>flag 5: t.b.d.
   ! flags3=>flag 6: t.b.d.
   ! flags3=>flag 7: t.b.d.
-  ! flags3=>flag 8: t.b.d.
+  ! flags3=>flag 8: flag as untrusted at user request
   ! note: a SNR threshold test is not (yet) defined for this channel
 
   
@@ -373,9 +373,12 @@ contains
 
     if (ee_bit_test(Rayleigh_Wind_QC%flags3,8)) &
          write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%flags3"//"; bit 8 set: [not yet defined]"
+         trim(prefix)//"%flags3"//"; bit 8 set: the wind was flagged "//&
+         "invalid because the classification cloudy is not trusted for "//&
+         "the Rayleigh channel (the user has set "//&
+         "Flag_Clear_Mie_Results_Invalid to True)"
 
-return
+    return
 
 999 call logmsg(log_error,"ERROR in AsciiWrite_Flags_Mie_Rayl_QC: "//&
          "error while writing to outputfile: "//trim(get_filename(fileunit)))

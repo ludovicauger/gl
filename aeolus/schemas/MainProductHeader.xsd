@@ -69,11 +69,11 @@
 
       <xs:element name="Leap_Utc"            type="DateTime" />
       <xs:element name="Leap_Sign"           type="IntAc"    />
-      <xs:element name="Leap_Err"            type="Boolean"  />
+      <xs:element name="Leap_Err"            type="RelaxedBoolean"  />
 
       <xs:element name="Spare_6"             type="Spare"    />
 
-      <xs:element name="Product_Err"         type="Boolean"     />
+      <xs:element name="Product_Err"         type="RelaxedBoolean"     />
       <xs:element name="Tot_Size"            type="IntAd_bytes" />
       <xs:element name="Sph_Size"            type="IntAl_bytes" />
       <xs:element name="Num_Dsd"             type="IntAl"       />

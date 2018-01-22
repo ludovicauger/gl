@@ -1,5 +1,30 @@
-PROGRAM create_aer_clim_prof
-
+! Description:
+!> @file
+!!   Program to generate climatological aerosol profiles.
+!
+!> @brief
+!!   Program to generate climatological aerosol profiles.
+!!
+!! @details
+!!   Given input pressure, temperature and water vapour
+!!   profiles, generates 10 sets of climatological aerosol
+!!   profiles in output file 'prof_aerosl_cl.dat'.
+!!
+!!   The input files plevs.dat and prof.dat must be in the
+!!   current directory. Examples of these files can be found
+!!   in the RTTOV data/ directory. The program prompts for
+!!   user input for the other parameters.
+!!
+!!   Inputs:
+!!   plevs.dat - number of levels followed by pressure profile (hPa)
+!!   prof.dat - temperature (K) and water vapour (ppmv) profiles
+!!   latitude - latitude of profile (-90 to +90 degrees)
+!!   elevation - surface elevation (km)
+!!   surface level - level number corresponding to the surface
+!!   scale factor - factor by which to scale output aerosol profiles
+!!
+!!   See the rttov_aer_clim_prof.F90 subroutine for more information.
+!
 ! Copyright:
 !    This software was developed within the context of
 !    the EUMETSAT Satellite Application Facility on
@@ -9,33 +34,11 @@ PROGRAM create_aer_clim_prof
 !    within the NWP SAF. The partners in the NWP SAF are
 !    the Met Office, ECMWF, KNMI and MeteoFrance.
 !
-!    Copyright 2010, EUMETSAT, All Rights Reserved.
+!    Copyright 2016, EUMETSAT, All Rights Reserved.
 !
-!    Description:
-!    Given input pressure, temperature and water vapour
-!    profiles, generates 10 sets of climatological aerosol
-!    profiles in output file 'prof_aerosl_cl.dat'.
-!
-!    Inputs:
-!    plevs.dat - number of levels followed by pressure profile (hPa)
-!    prof.dat - temperature (K) and water vapour (ppmv) profiles
-!    latitude - latitude of profile (-90 to +90 degrees)
-!    elevation - surface elevation (km)
-!    surface level - level number corresponding to the surface
-!    scale factor - factor by which to scale output aerosol profiles
-!
-!    History:
-!    Version      Date        Comment
-!    1           04/10/2007   Marco Matricardi. ECMWF.
-!    2           22/02/2013   Updated for RTTOV v11 (JAH)
-!
-!    Code description:
-!      Language:              Fortran 90.
-!      Software Standards:    "European Standards for Writing and Documenting
-!                             Exchangeable Fortran 90 code".
+PROGRAM create_aer_clim_prof
 
-  USE parkind1, ONLY : jprb, jpim
-
+  USE parkind1, ONLY : jprb, jpim, jplm
   USE rttov_const, ONLY: naer_max
 
   IMPLICIT NONE
@@ -43,6 +46,7 @@ PROGRAM create_aer_clim_prof
   INTEGER(jpim)           :: i, j
   INTEGER(jpim)           :: levsurf
   INTEGER(jpim)           :: nlev
+  INTEGER(jpim)           :: gas_units
   REAL(jprb)              :: scalefactor
   REAL(jprb)              :: latitude
   REAL(jprb)              :: elevation
@@ -77,20 +81,8 @@ PROGRAM create_aer_clim_prof
   READ(2,*)(t(i),i=1,nlev)
   READ(2,*)(q(i),i=1,nlev)
 
-  CALL rttov_aer_clim_prof(p, t, q, levsurf, latitude, elevation, scalefactor, aerprof)
-
-!---------Climatological compositions -------------
-!
-!         J=1  -->Continental clean
-!         J=2  -->Continental average
-!         J=3  -->Continental polluted
-!         J=4  -->Urban
-!         J=5  -->Desert
-!         J=6  -->Maritime clean
-!         J=7  -->Maritime polluted
-!         J=8  -->Maritime tropical
-!         J=9  -->Arctic
-!         J=10 -->Antarctic
+  gas_units = 2 ! ppmv over moist air
+  CALL rttov_aer_clim_prof(p, t, q, gas_units, .FALSE._jplm, levsurf, latitude, elevation, scalefactor, aerprof)
 
   DO j = 1, 10
     DO i = 1, nlev-1

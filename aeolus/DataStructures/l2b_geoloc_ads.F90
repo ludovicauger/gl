@@ -11,7 +11,6 @@ module L2B_Geoloc_ADS
   !  Modifications:
   !   20-Jan-2006  J. de Kloe   Original version
   !   30-Jan-2006  P. Poli      added Update_L2B_Geoloc_N_Obs_Actual
-  !   12-May-2006  D. Tan       Null use of ParKind1 module
   !   14-Nov-2006  J. de Kloe   reintroduced the old AsciiWrite routines
   !                             originally written for the L2BtoTXT
   !                             branch of 15-Mar-2006
@@ -50,7 +49,6 @@ module L2B_Geoloc_ADS
   !
   !  #]
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE DirectBinaryIO, only: DirectBinaryIO_fileunit_type
   USE EE_CFI_Datatypes, only: IntAuc, &
        IntAus,  maxlen_IntAus,  SetIntAus_or_missing, &

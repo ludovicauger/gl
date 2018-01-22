@@ -29,7 +29,6 @@ module l2b_wind_profiles_mds
   !
   !  #]
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE DirectBinaryIO, only: DirectBinaryIO_fileunit_type
   USE EE_CFI_Datatypes, only: &
        IntAuc, IntAul, IntAl, missing_indicator_IntAl, &

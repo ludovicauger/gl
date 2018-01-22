@@ -14,14 +14,12 @@ module L2B_parameters
   ! Created:     07-11-2005
   !
   ! Modifications:
-  !      12-May-2006 D. Tan     Null use of ParKind1 module
   !      02-Mar-2007 J. de Kloe small type change for Obs_Type
   !      16-Jan-2008 J. de Kloe phase out integer kind i_ 
   !      23-Apr-2009 D. Tan     Type fix for HP-UX
   !
   !  #] 
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE EE_CFI_Datatypes, only: IntAuc
   !  #]
   !  #[ Parameter definitions

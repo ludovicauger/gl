@@ -1,21 +1,24 @@
-!
-SUBROUTINE rttov_calcsurfrefl_ad( &
-            & coef,               &
-            & profiles,           &
-            & sunglint,           &
-            & sunglint_ad,        &
-            & fresnrefl,          &
-            & fresnrefl_ad,       &
-            & solar,              &
-            & chanprof,           &
-            & refl_norm,          &
-            & calcrefl,           &
-            & emissivity,         &
-            & emissivity_ad,      &
-            & reflectance_ad)
 ! Description:
-! To compute short-wave surface reflectances for all channels and all
-! profiles where required
+!> @file
+!!   AD of calculation of surface BRDF values for solar-affected channels.
+!
+!> @brief
+!!   AD of calculation of surface BRDF values for solar-affected channels.
+!!
+!! @param[in]     coef             optical depth coefficient structure
+!! @param[in]     profiles         input atmospheric profiles and surface variables
+!! @param[in]     sunglint         internal structure for sea surface BRDF model variables
+!! @param[in,out] sunglint_ad      sunglint model increments
+!! @param[in]     fresnrefl        fresnel coefficients
+!! @param[in,out] fresnrefl_ad     fresnel coefficient increments
+!! @param[in]     solar            flags to indicate channels with solar radiation
+!! @param[in]     chanprof         specifies channels and profiles to simulate
+!! @param[in]     refl_norm        normalisation factor for direct solar BRDF
+!! @param[in]     calcrefl         flags to indicate if BRDF should be provided by RTTOV
+!! @param[in,out] emissivity_ad    emissivity increments
+!! @param[in,out] reflectance_ad   BRDF increments
+!! @param[in,out] diffuse_refl_ad  diffuse reflectance increments
+!
 !
 ! Copyright:
 !    This software was developed within the context of
@@ -26,75 +29,78 @@ SUBROUTINE rttov_calcsurfrefl_ad( &
 !    within the NWP SAF. The partners in the NWP SAF are
 !    the Met Office, ECMWF, KNMI and MeteoFrance.
 !
-!    Copyright 2011, EUMETSAT, All Rights Reserved.
+!    Copyright 2016, EUMETSAT, All Rights Reserved.
 !
-! Method:
-!
-! Current Code Owner: SAF NWP
-!
-! History:
-! Version   Date     Comment
-! -------   ----     -------
-!  1.0       05/10/2011  Created (J Hocking)
-!
-! Code Description:
-!   Language:           Fortran 90.
-!   Software Standards: "European Standards for Writing and
-!     Documenting Exchangeable Fortran 90 Code".
-!
-! Declarations:
-! Modules used:
-! Imported Parameters:
-! Imported Type Definitions:
+SUBROUTINE rttov_calcsurfrefl_ad( &
+              coef,               &
+              profiles,           &
+              sunglint,           &
+              sunglint_ad,        &
+              fresnrefl,          &
+              fresnrefl_ad,       &
+              solar,              &
+              chanprof,           &
+              refl_norm,          &
+              calcrefl,           &
+              emissivity_ad,      &
+              reflectance_ad,     &
+              diffuse_refl_ad)
+
   USE rttov_types, ONLY :  &
-       & rttov_chanprof,   &
-       & rttov_coef,       &
-       & rttov_emissivity, &
-       & profile_Type,     &
-       & sunglint_type
+         rttov_chanprof,   &
+         rttov_coef,       &
+         rttov_emissivity, &
+         rttov_profile,    &
+         rttov_sunglint
   USE parkind1, ONLY : jprb, jplm
 !INTF_OFF
-  USE rttov_const, ONLY :     &
-       & pi_r,                &
-       & surftype_sea,        &
-       & surftype_seaice
+  USE rttov_const, ONLY : pi, pi_r, surftype_sea
   USE parkind1, ONLY : jpim
   USE yomhook, ONLY : LHOOK, DR_HOOK
 !INTF_ON
   IMPLICIT NONE
-!subroutine arguments:
+
   TYPE(rttov_chanprof),   INTENT(IN)              :: chanprof(:)
-  TYPE(profile_type),     INTENT(IN)              :: profiles(:)
+  TYPE(rttov_profile),    INTENT(IN)              :: profiles(:)
   TYPE(rttov_coef),       INTENT(IN)              :: coef
-  TYPE(sunglint_type),    INTENT(IN)              :: sunglint
-  TYPE(sunglint_type),    INTENT(INOUT)           :: sunglint_ad
-  REAL(KIND=jprb),        INTENT(IN)              :: fresnrefl(size(chanprof))
-  REAL(KIND=jprb),        INTENT(INOUT)           :: fresnrefl_ad(size(chanprof))
-  LOGICAL(KIND=jplm),     INTENT(IN)              :: solar(size(chanprof))
-  REAL(KIND=jprb),        INTENT(IN)              :: refl_norm(size(chanprof))
-  LOGICAL(KIND=jplm),     INTENT(IN)              :: calcrefl(size(chanprof))
-  TYPE(rttov_emissivity), INTENT(IN),    OPTIONAL :: emissivity(size(chanprof))
-  TYPE(rttov_emissivity), INTENT(INOUT), OPTIONAL :: emissivity_ad(size(chanprof))
-  REAL(KIND=jprb),        INTENT(IN)              :: reflectance_ad(size(chanprof))
+  TYPE(rttov_sunglint),   INTENT(IN)              :: sunglint
+  TYPE(rttov_sunglint),   INTENT(INOUT)           :: sunglint_ad
+  REAL(KIND=jprb),        INTENT(IN)              :: fresnrefl(SIZE(chanprof))
+  REAL(KIND=jprb),        INTENT(INOUT)           :: fresnrefl_ad(SIZE(chanprof))
+  LOGICAL(KIND=jplm),     INTENT(IN)              :: solar(SIZE(chanprof))
+  REAL(KIND=jprb),        INTENT(IN)              :: refl_norm(SIZE(chanprof))
+  LOGICAL(KIND=jplm),     INTENT(IN)              :: calcrefl(SIZE(chanprof))
+  TYPE(rttov_emissivity), INTENT(INOUT), OPTIONAL :: emissivity_ad(SIZE(chanprof))
+  REAL(KIND=jprb),        INTENT(INOUT)           :: reflectance_ad(SIZE(chanprof))
+  REAL(KIND=jprb),        INTENT(INOUT)           :: diffuse_refl_ad(SIZE(chanprof))
 !INTF_END
-!local variables:
+
   INTEGER(KIND=jpim) :: j, prof, chan
   INTEGER(KIND=jpim) :: nchanprof
-  REAL   (KIND=jprb) :: emis, tmp_refl_ad
-  REAL   (KIND=JPRB) :: ZHOOK_HANDLE
+  REAL   (KIND=jprb) :: tmp_refl_ad
+  REAL   (KIND=jprb) :: ZHOOK_HANDLE
 !- End of header --------------------------------------------------------
   IF (LHOOK) CALL DR_HOOK('RTTOV_CALCSURFREFL_AD', 0_jpim, ZHOOK_HANDLE)
 
-  nchanprof = size(chanprof)
+  nchanprof = SIZE(chanprof)
   DO j = 1, nchanprof
 
     IF (.NOT. solar(j)) CYCLE
-    IF (.NOT. calcrefl(j)) CYCLE
 
     prof = chanprof(j)%prof
     chan = chanprof(j)%chan
 
+    IF (.NOT. calcrefl(j)) THEN
+      IF (coef%ss_val_chn(chan) == 2) THEN
+        reflectance_ad(j) = reflectance_ad(j) + diffuse_refl_ad(j) * pi
+        diffuse_refl_ad(j) = 0._jprb ! This is important
+      ENDIF
+      CYCLE
+    ENDIF
+
     IF (profiles(prof)%skin%surftype == surftype_sea) THEN
+
+      IF (coef%ss_val_chn(chan) == 2) diffuse_refl_ad(j) = 0._jprb
 
       ! The output reflectance_ad should not be scaled by cos(sunzenangle)
       ! Only the refl_ad used in the adjoint sea surface model calculation should be scaled
@@ -107,36 +113,13 @@ SUBROUTINE rttov_calcsurfrefl_ad( &
       sunglint_ad%s(prof)%glint = sunglint_ad%s(prof)%glint + tmp_refl_ad * fresnrefl(j)
       fresnrefl_ad(j)           = fresnrefl_ad(j)           + tmp_refl_ad * sunglint%s(prof)%glint
 
-    ELSE IF (profiles(prof)%skin%surftype == surftype_seaice) THEN
-
-      IF (PRESENT(emissivity_ad)) THEN
-
-        IF (PRESENT(emissivity)) THEN
-          emis = emissivity(j)%emis_out
-        ELSE
-          emis = 0._jprb
-        ENDIF
-
-        IF (coef%ss_val_chn(chan) == 1 .AND. emis > 0.0_jprb) THEN
-          emissivity_ad(j)%emis_out = emissivity_ad(j)%emis_out - reflectance_ad(j) * pi_r
-        ENDIF
-
-      ENDIF
-
     ELSE
 
-      IF (PRESENT(emissivity_ad)) THEN
-
-        IF (PRESENT(emissivity)) THEN
-          emis = emissivity(j)%emis_out
-        ELSE
-          emis = 0._jprb
-        ENDIF
-
-        IF (coef%ss_val_chn(chan) == 1 .AND. emis > 0.0_jprb) THEN
-          emissivity_ad(j)%emis_out = emissivity_ad(j)%emis_out - reflectance_ad(j) * pi_r
-        ENDIF
-
+      IF (coef%ss_val_chn(chan) == 2) THEN
+        reflectance_ad(j) = reflectance_ad(j) + diffuse_refl_ad(j) * pi
+        diffuse_refl_ad(j) = 0._jprb ! This is important
+      ELSEIF (coef%ss_val_chn(chan) == 1) THEN
+        emissivity_ad(j)%emis_out = emissivity_ad(j)%emis_out - reflectance_ad(j) * pi_r
       ENDIF
 
     ENDIF

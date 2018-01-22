@@ -5,7 +5,6 @@ module diff_module
   ! written by: J. de Kloe, KNMI
   !
   ! Modifications:
-  !  12-May-2006 D. Tan      Null use of ParKind1 module
   !  18-Jul-2006 J. de Kloe  added reporting of linenumbers
   !  11-Aug-2006 J. de Kloe  repaired a memory leak
   !  17-Aug-2006 P. Poli     changed linenumbers* from pointers to arrays
@@ -66,6 +65,8 @@ module diff_module
   !                          (but still the code may crash if stacksize is
   !                           too small, combined with the ifort compiler)
   !  15-Apr-2014 J. de Kloe  clean-ups to prevent real comparison warnings
+  !  17-Aug-2017 J. de Kloe  adapt to handle cray fortran
+  !                          and phase out the verbosity module
   !
   !  #]
   !  #[ known problems:
@@ -92,14 +93,11 @@ module diff_module
   !      with ifort this gives trouble)
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE ErrorHandler, only: no_error, error_cmdline_options, &
                           error_reading_file, error_opening_file, &
                           error_writing_file, &
                           error_programming, error_allocate, &
                           error_diff_tool_syntax_error
-  USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
-                              VerbosityReport, print_verbosity_setting
   USE LunManager,  only: get_lun, free_lun
   USE numerics,    only: r8_
   USE c_support,   only: get_filesize
@@ -121,21 +119,22 @@ module diff_module
 
   ! a value to remember the module status
   logical, save :: module_is_initialised = .false.
-  ! the default verbosity setting is Error (as silent as possible)
-  integer, private, save :: LocalVerbosity = VerbosityError
 
   ! save some properties for this specific fortran compiler
   integer, private, save :: save_breakpoint_longline
   logical, private, save :: save_breakpoint_adds_space
 
+  logical, parameter :: cray_ftn = .true.
+  logical, save :: debug = .false.
+  
   !  #]
 contains
   !-----------------------------------------------------
-  subroutine Init_diff_module(error_flag,ChoosenVerbosity)
+  subroutine Init_diff_module(error_flag, debug_switch)
     !  #[
-    integer,           intent(out) :: error_flag
-    integer, optional, intent(in)  :: ChoosenVerbosity
-
+    integer, intent(out) :: error_flag
+    logical, optional, intent(in) :: debug_switch
+    
     ! local variables
     character(len=256) :: command, path
     character(len=256) :: filename, test_file, test_file2
@@ -151,10 +150,16 @@ contains
 
     ! init
     error_flag = no_error
+    
     breakpoint_longline   = -1
     breakpoint_adds_space = .false.
-    IF (present(ChoosenVerbosity)) LocalVerbosity = ChoosenVerbosity
 
+    if (present(debug_switch)) then
+       debug = debug_switch
+       if (debug) &
+            print *,"debug prints are activated."
+    end if
+    
     ! safety check
     if ( (tabchar .eq. retchar) .or. &
          (tabchar .eq. newline) .or. &
@@ -212,9 +217,8 @@ contains
     save_breakpoint_longline   = breakpoint_longline
     save_breakpoint_adds_space = breakpoint_adds_space
 
-    IF (LocalVerbosity .ge. VerbosityReport) THEN
+    IF (debug) THEN
        print *,"diff_module module has been initialised"
-       call print_verbosity_setting(LocalVerbosity,ModuleName="diff_module")
        if (save_breakpoint_longline .lt. -1) then
           ! these 2 lines are never executed, and just serve to suppress
           ! a warning about unused variables
@@ -518,6 +522,7 @@ contains
     !  #]
   subroutine load_file(buffer,filename,error_flag)
     !  #[
+
     character(len=1), dimension(:), pointer :: buffer
     character(len=*), intent(in)  :: filename
     integer,      intent(out) :: error_flag
@@ -580,7 +585,7 @@ contains
     close(unit=fileunit)
     call free_lun(fileunit)
 
-!    IF (LocalVerbosity .ge. VerbosityReport) &
+!    IF (debug) &
 !         print *,"buffer1 contains ",linecount1," lines"
 !    END IF
 
@@ -597,9 +602,11 @@ contains
     return
 
   end subroutine load_file
+
     !  #]
   subroutine compare_buffers_binary(buffer1,buffer2,buffers_differ,error_flag)
     !  #[
+
     character(len=1), dimension(:), pointer :: buffer1
     character(len=1), dimension(:), pointer :: buffer2
     logical,          intent(out) :: buffers_differ
@@ -610,7 +617,7 @@ contains
 
     error_flag = no_error
     buffers_differ = .false.
-    IF (LocalVerbosity .ge. VerbosityReport) &
+    IF (debug) &
          print *,"starting binary compare"
 
     ! this exception happens if both files have zero bytes
@@ -642,10 +649,11 @@ contains
     END DO
 
   end subroutine compare_buffers_binary
+
     !  #]
   subroutine compare_buffers_word_by_word(buffer1, buffer2,&
                                           buffers_differ, error_flag)
-    !  #[
+    !  #[ main entry point for text comparisons
     character(len=1), dimension(:), pointer :: buffer1
     character(len=1), dimension(:), pointer :: buffer2
     logical,          intent(out) :: buffers_differ
@@ -670,7 +678,11 @@ contains
     logical :: msg_already_printed
     logical :: handle_broken_lines
     logical :: keep_word1, keep_word2
+    logical :: cray_ftn_keep_word1, cray_ftn_keep_word2
 
+    integer :: cray_ftn_repeats, cray_ftn_exp_repeats
+    character(len=256) tmp_text
+    
     ! init
     error_flag = no_error
     buffers_differ = .false.
@@ -683,7 +695,7 @@ contains
     if (save_breakpoint_longline .gt. 0) &
          handle_broken_lines = .true.
 
-    IF (LocalVerbosity .ge. VerbosityReport) &
+    IF (debug) &
          print *,"starting ascii word-by-word compare"
 
     ! this exception happens if both files have zero bytes
@@ -769,7 +781,7 @@ contains
 
        !  #]
     END DO
-    IF (LocalVerbosity .ge. VerbosityReport) &
+    IF (debug) &
          print *,"buffer1 contains ",linecount1," lines"
 
     ! dito for buffer2
@@ -819,7 +831,7 @@ contains
 
        !  #]
     END DO
-    IF (LocalVerbosity .ge. VerbosityReport) &
+    IF (debug) &
          print *,"buffer2 contains ",linecount2," lines"
 
     ! walk through the buffers, word by word, and compare the words
@@ -828,23 +840,25 @@ contains
     msg_already_printed = .false.
     keep_word1 = .false.
     keep_word2 = .false.
+    cray_ftn_repeats = 0
+    cray_ftn_exp_repeats = 0
     word_loop: DO
        if (keep_word1) then
-          IF (LocalVerbosity .ge. VerbosityReport) &
+          IF (debug) &
                print *,"buffer1, keeping word: ",trim(chararray2string(word1))
        else
           call get_next_word(buffer1,current_pos_buffer1,word1,error_flag)
           if (error_flag .ne. no_error) return
        end if
        if (keep_word2) then
-          IF (LocalVerbosity .ge. VerbosityReport) &
+          IF (debug) &
                print *,"buffer2, keeping word: ",trim(chararray2string(word2))
        else
           call get_next_word(buffer2,current_pos_buffer2,word2,error_flag)
           if (error_flag .ne. no_error) return
        end if
 
-       IF (LocalVerbosity .ge. VerbosityReport) THEN
+       IF (debug) THEN
           print *,"buffer1, word: ",trim(chararray2string(word1))
           print *,"buffer2, word: ",trim(chararray2string(word2))
        END IF
@@ -871,12 +885,13 @@ contains
        !        ichar(word1(size(word1)  )),word1(size(word1)  )
        !END IF
 
-       ! exception when handle_broken_lines is set:
-       ! the output might be broken at for example the 80th 
-       ! character, so glue 2 words from buffer1 together and try again
+       
        IF ( words_differ .and. handle_broken_lines .and. &
             (word1(size(word1)) .eq. newline)      ) THEN
-          !  #[
+          !  #[ exception when handle_broken_lines is set:
+          ! the output might be broken at for example the 80th 
+          ! character, so glue 2 words from buffer1 together and try again
+
           call get_next_word(buffer1,current_pos_buffer1,word1_remainder,&
                              error_flag)
           if (error_flag .ne. no_error) return
@@ -892,7 +907,7 @@ contains
           END IF
           word1_reconstructed(1      :len_w      ) = word1(1:len_w)
           word1_reconstructed(len_w+1:len_w+len_r) = word1_remainder(1:len_r)
-          IF (LocalVerbosity .ge. VerbosityReport) THEN
+          IF (debug) THEN
              print *,"word1               = ["//&
                   chararray2string(word1)//"]"
              print *,"word1_remainder     = ["//&
@@ -909,22 +924,22 @@ contains
           IF (words_differ) THEN
              msg_already_printed = .false.
           ELSE
-             IF (LocalVerbosity .ge. VerbosityReport) THEN
+             IF (debug) THEN
                 print *,"handle_broken_lines: "//&
                      "word reconstruction seems succesfull !!!"
              END IF
           END IF
           deallocate(word1_remainder)
           deallocate(word1_reconstructed)
+
           !  #]
        END IF
 
-       ! exception when handle_broken_lines is set:
-       ! the output might be broken at for example the 80th 
-       ! character, so glue 2 words from buffer2 together and try again
        IF ( words_differ .and. handle_broken_lines .and. &
             (word2(size(word2)) .eq. newline)      ) THEN
-          !  #[
+          !  #[ exception when handle_broken_lines is set:
+          ! the output might be broken at for example the 80th 
+          ! character, so glue 2 words from buffer2 together and try again
           call get_next_word(buffer2,current_pos_buffer2,word2_remainder,&
                              error_flag)
           if (error_flag .ne. no_error) return
@@ -941,7 +956,7 @@ contains
           END IF
           word2_reconstructed(1      :len_w      ) = word2(1:len_w)
           word2_reconstructed(len_w+1:len_w+len_r) = word2_remainder(1:len_r)
-          IF (LocalVerbosity .ge. VerbosityReport) THEN
+          IF (debug) THEN
              print *,"word2               = ["//&
                   chararray2string(word2)//"]"
              print *,"word2_remainder     = ["//&
@@ -958,7 +973,7 @@ contains
           IF (words_differ) THEN
              msg_already_printed = .false.
           ELSE
-             IF (LocalVerbosity .ge. VerbosityReport) THEN
+             IF (debug) THEN
                 print *,"handle_broken_lines: "//&
                      "word reconstruction seems succesfull !!!"
              END IF
@@ -968,7 +983,165 @@ contains
           !  #]
        END IF
 
+       IF (words_differ .and. cray_ftn) THEN
+          !  #[ handle cray fortran, which sometimes adds commas
+          !     when printing a list of numbers
+          !     so try to remove any commas and compare again
+          if (debug) then
+             print *,"entering cray comma check"
+             print *,'word1 = ', word1
+             print *,'word2 = ', word2
+          end if
+          allocate(word1_reconstructed(size(word1)), &
+                   word2_reconstructed(size(word2)),STAT=AllocStatus)
+          IF (AllocStatus .ne. 0) THEN
+             print *,"allocating problem in compare_buffers_word_by_word():"
+             print *,"could not get memory to store the next word"
+             print *,"if this file is very big, increase the limit settings ..."
+             error_flag = error_allocate
+             return
+          END IF
+          word1_reconstructed(:) = word1(:)
+          word2_reconstructed(:) = word2(:)
+          do i=1, size(word1_reconstructed)
+             if (word1_reconstructed(i) .eq. ',') &
+                  word1_reconstructed(i) = ' '
+          end do
+          do i=1, size(word2_reconstructed)
+             if (word2_reconstructed(i) .eq. ',') &
+                  word2_reconstructed(i) = ' '
+          end do
+
+          if (debug) then
+             print *,'word1_reconstructed = ', word1_reconstructed
+             print *,'word2_reconstructed = ', word2_reconstructed
+          end if
+          call compare_words(chararray2string(word1_reconstructed),&
+                             chararray2string(word2_reconstructed),&
+                             words_differ, keep_word1, keep_word2, &
+                             error_flag, silent=.true.)
+          IF (error_flag .ne. no_error) return
+          
+          IF (words_differ) THEN
+             msg_already_printed = .false.
+          ELSE
+             IF (debug) THEN
+                print *,"word comparison, cray comma case, seems succesfull !!!"
+             END IF
+          END IF
+
+          ! make sure removed comma is applied in multi check below as well
+          word1(:) = word1_reconstructed(:)
+          word2(:) = word2_reconstructed(:)
+          
+          deallocate(word1_reconstructed, word2_reconstructed)
+          if (debug) &
+               print *,"finished cray comma check"
+          !  #]
+       END IF
+
+       IF (words_differ .and. cray_ftn) THEN
+          !  #[ handle cray fortran, multiple number check
+          !     when printing a multiple identical numbers
+          !     cry fortran prints n*i in stead of i, i, i, i
+          !     so try to adapt and compare again
+          if (debug) then
+             print *,"entering cray multi check"
+             print *,'word1 = ', word1
+             print *,'word2 = ', word2
+          end if
+          allocate(word1_reconstructed(size(word1)), &
+                   word2_reconstructed(size(word2)),STAT=AllocStatus)
+          IF (AllocStatus .ne. 0) THEN
+             print *,"allocating problem in compare_buffers_word_by_word():"
+             print *,"could not get memory to store the next word"
+             print *,"if this file is very big, increase the limit settings ..."
+             error_flag = error_allocate
+             return
+          END IF
+
+          word1_reconstructed(:) = word1(:)
+          cray_ftn_keep_word1 = .false.
+          multiloop1: do i=1, size(word1)
+             if (word1(i) .eq. '*') then
+                ! split word on '*' character
+                word1_reconstructed(:) = ' '
+                word1_reconstructed(1:size(word1)-i) = word1(i+1:size(word1))
+                cray_ftn_keep_word1 = .true.
+                cray_ftn_repeats = cray_ftn_repeats + 1
+
+                IF (debug) &
+                   print *,"word1(1:i-1) = ", word1(1:i-1)
+                tmp_text = chararray2string(word1(1:i-1))
+                read(tmp_text, *) cray_ftn_exp_repeats
+                IF (debug) &
+                     print *,"cray_ftn_exp_repeats = ", cray_ftn_exp_repeats
+                exit multiloop1
+             end if
+          end do multiloop1
+
+          word2_reconstructed(:) = word2(:)
+          cray_ftn_keep_word2 = .false.
+          multiloop2: do i=1, size(word2)
+             if (word2(i) .eq. '*') then
+                 ! split word on '*' character
+                word2_reconstructed(:) = ' '
+                word2_reconstructed(1:size(word2)-i) = word2(i+1:size(word2))
+                cray_ftn_keep_word2 = .true.
+                cray_ftn_repeats = cray_ftn_repeats + 1
+
+                IF (debug) &
+                     print *,"word2(1:i-1) = ", word2(1:i-1)
+                tmp_text = chararray2string(word2(1:i-1))
+                read(tmp_text, *) cray_ftn_exp_repeats
+                IF (debug) &
+                     print *,"cray_ftn_exp_repeats = ", cray_ftn_exp_repeats
+                exit multiloop2
+             end if
+          end do multiloop2
+
+          if (debug) then
+             print *,'word1_reconstructed = ', word1_reconstructed
+             print *,'word2_reconstructed = ', word2_reconstructed
+             print *,'cray_ftn_keep_word1 = ', cray_ftn_keep_word1
+             print *,'cray_ftn_keep_word2 = ', cray_ftn_keep_word2
+             print *,"cray_ftn_repeats = ", cray_ftn_repeats
+          end if
+          call compare_words(chararray2string(word1_reconstructed),&
+                             chararray2string(word2_reconstructed),&
+                             words_differ, keep_word1, keep_word2, &
+                             error_flag, silent=.true.)
+          IF (error_flag .ne. no_error) return
+          
+          if (cray_ftn_repeats .ne. cray_ftn_exp_repeats) then
+             keep_word1 = cray_ftn_keep_word1 .or. keep_word1
+             keep_word2 = cray_ftn_keep_word2 .or. keep_word2
+          end if
+          if (cray_ftn_repeats .eq. cray_ftn_exp_repeats) then
+             cray_ftn_repeats = 0
+          end if
+          
+          IF (words_differ) THEN
+             msg_already_printed = .false.
+          ELSE
+             IF (debug) THEN
+                print *,"handle_broken_lines: "//&
+                     "word comparison, cray multi case, seems succesfull !!!"
+             END IF
+          END IF
+          
+          deallocate(word1_reconstructed, word2_reconstructed)
+
+          if (debug) then
+             print *,'keep_word1 = ', keep_word1
+             print *,'keep_word2 = ', keep_word2
+             print *,"finished cray multi check"
+          end if
+          !  #]
+       END IF
+       
        IF (words_differ) THEN
+          !  #[ display the details and quit
           IF (.not. msg_already_printed) THEN
 
              ! compare again, but now allow to print the message
@@ -1011,6 +1184,7 @@ contains
           deallocate(linenumbers2)
 
           return
+          !  #]
        END IF
 
        if (.not. keep_word1) deallocate(word1)
@@ -1274,7 +1448,7 @@ contains
           ! to use the default case in these rules below.
           select case (command)
           case(realacc_command_start) 
-             IF (LocalVerbosity .ge. VerbosityReport) &
+             IF (debug) &
                   print *,"Switching to comparing reals (relative)"
              comparing_mode = comparing_reals_rel
              ! get the accuracy
@@ -1282,23 +1456,23 @@ contains
              IF (error_flag .ne. no_error) return
              
              allowed_rel_diff = 1./(10.**acc)
-             IF (LocalVerbosity .ge. VerbosityReport) &
+             IF (debug) &
                   print *,"REALACC = ",acc," Allowed_rel_diff = ",&
                           allowed_rel_diff
              
           case(realabsacc_command_start) 
-             IF (LocalVerbosity .ge. VerbosityReport) &
+             IF (debug) &
                   print *,"Switching to comparing reals (absolute)"
              comparing_mode = comparing_reals_abs
              ! get the accuracy
              call get_real_absacc(word1_input,allowed_abs_diff,error_flag)
              IF (error_flag .ne. no_error) return
              
-             IF (LocalVerbosity .ge. VerbosityReport) &
+             IF (debug) &
                   print *,"REALABSACC = ",allowed_abs_diff
              
           case(ignore_command_start)
-             IF (LocalVerbosity .ge. VerbosityReport) &
+             IF (debug) &
                   print *,"Switching to ignore mode"
              comparing_mode = comparing_switched_off
              
@@ -1320,7 +1494,7 @@ contains
           select case (command)
           case(realacc_command_end) 
              comparing_mode = comparing_text
-             IF (LocalVerbosity .ge. VerbosityReport) &
+             IF (debug) &
                   print *,"Switching to comparing text"
              ! finally check to verify that there is no junk glued to
              ! the end of the ENDREALACC command (which is not permitted!)
@@ -1354,7 +1528,7 @@ contains
           select case (command)
           case(realabsacc_command_end) 
              comparing_mode = comparing_text
-             IF (LocalVerbosity .ge. VerbosityReport) &
+             IF (debug) &
                   print *,"Switching to comparing text"
              ! finally check to verify that there is no junk glued to
              ! the end of the ENDREALABSACC command (which is not permitted!)
@@ -1399,7 +1573,7 @@ contains
              IF (n2 .ge. nc) THEN
                 IF (word2_input(1:nc) .eq. ignore_command_end) THEN
                    comparing_mode = comparing_text
-                   IF (LocalVerbosity .ge. VerbosityReport) &
+                   IF (debug) &
                         print *,"Switching to comparing text"
                 END IF
              END IF
@@ -1523,6 +1697,7 @@ contains
        !  #]
     case(comparing_switched_off)
        !  #[
+
        ! nothing is checked in this case, so just always 
        ! set words_differ to false
        words_differ = .false.
@@ -1575,6 +1750,7 @@ contains
              IF (.not. second_file_ok) words_differ = .true.
           END IF
        END IF
+
        !  #]
     case default
        !  #[
@@ -1600,7 +1776,7 @@ contains
     be_silent = .false.
     IF (present(silent)) be_silent = silent
 
-    IF (LocalVerbosity .ge. VerbosityReport) THEN
+    IF (debug) THEN
        print *,"textcompare for:"
        print *,"     word1 = ["//word1//"]"
        print *," and word2 = ["//word2//"]"
@@ -1654,7 +1830,7 @@ contains
     be_silent = .false.
     IF (present(silent)) be_silent = silent
 
-    IF (LocalVerbosity .ge. VerbosityReport) &
+    IF (debug) &
          print *,"realacc_compare for word1 = ",word1," and word2 = ",word2
 
     nr1_ge_maxreal = .false.
@@ -1666,7 +1842,7 @@ contains
     
     ! catch the read conversion errors in word1
     IF (ios .ne. 0) THEN
-       IF (LocalVerbosity .ge. VerbosityReport) THEN
+       IF (debug) THEN
           print *,"problem interpreting word1, maybe it is out of range?"
           print *,"nr1 = ",nr1," word1 = ",word1
           IF (word1(1:1) .eq. '-') THEN
@@ -1686,7 +1862,7 @@ contains
     
     ! catch the read conversion errors in word2
     IF (ios .ne. 0) THEN
-       IF (LocalVerbosity .ge. VerbosityReport) THEN
+       IF (debug) THEN
           print *,"problem interpreting word2, maybe it is out of range?"
           print *,"nr2 = ",nr2," word2 = ",word2
           print *,"setting this number to huge()"
@@ -1709,7 +1885,7 @@ contains
     IF (nr2 .le. -huge(nr2) ) nr2_le_minreal = .true.
     
     IF ( nr1_ge_maxreal .and. nr2_ge_maxreal) THEN
-       IF (LocalVerbosity .ge. VerbosityReport) THEN
+       IF (debug) THEN
           print *,"nr1 = ",nr1," word1 = ",word1
           print *,"nr2 = ",nr2," word2 = ",word2
           print *,"these huge/inf numbers are assumed to be equal"
@@ -1718,7 +1894,7 @@ contains
     ENDIF
     
     IF ( nr1_le_minreal .and. nr2_le_minreal) THEN
-       IF (LocalVerbosity .ge. VerbosityReport) THEN
+       IF (debug) THEN
           print *,"nr1 = ",nr1," word1 = ",word1
           print *,"nr2 = ",nr2," word2 = ",word2
           print *,"these -huge/-inf numbers are assumed to be equal"
@@ -1779,7 +1955,7 @@ contains
     be_silent = .false.
     IF (present(silent)) be_silent = silent
 
-    IF (LocalVerbosity .ge. VerbosityReport) &
+    IF (debug) &
          print *,"realabsacc_compare for word1 = ",word1," and word2 = ",word2
 
     nr1_ge_maxreal = .false.
@@ -1791,7 +1967,7 @@ contains
     
     ! catch the read conversion errors in word1
     IF (ios .ne. 0) THEN
-       IF (LocalVerbosity .ge. VerbosityReport) THEN
+       IF (debug) THEN
           print *,"problem interpreting word1, maybe it is out of range?"
           print *,"nr1 = ",nr1," word1 = ",word1
           IF (word1(1:1) .eq. '-') THEN
@@ -1811,7 +1987,7 @@ contains
     
     ! catch the read conversion errors in word2
     IF (ios .ne. 0) THEN
-       IF (LocalVerbosity .ge. VerbosityReport) THEN
+       IF (debug) THEN
           print *,"problem interpreting word2, maybe it is out of range?"
           print *,"nr2 = ",nr2," word2 = ",word2
           print *,"setting this number to huge()"
@@ -1834,7 +2010,7 @@ contains
     IF (nr2 .le. -huge(nr2) ) nr2_le_minreal = .true.
     
     IF ( nr1_ge_maxreal .and. nr2_ge_maxreal) THEN
-       IF (LocalVerbosity .ge. VerbosityReport) THEN
+       IF (debug) THEN
           print *,"nr1 = ",nr1," word1 = ",word1
           print *,"nr2 = ",nr2," word2 = ",word2
           print *,"these huge/inf numbers are assumed to be equal"
@@ -1843,7 +2019,7 @@ contains
     ENDIF
     
     IF ( nr1_le_minreal .and. nr2_le_minreal) THEN
-       IF (LocalVerbosity .ge. VerbosityReport) THEN
+       IF (debug) THEN
           print *,"nr1 = ",nr1," word1 = ",word1
           print *,"nr2 = ",nr2," word2 = ",word2
           print *,"these -huge/-inf numbers are assumed to be equal"
@@ -2124,7 +2300,7 @@ contains
        IF (pos_plus1 .ne. 0) THEN
           !  #[ see if it is in a valid position
 
-          IF (LocalVerbosity .ge. VerbosityReport) &
+          IF (debug) &
                print *,"a '+' sign seems to be present inside this string"
 
           IF (pos_plus1 .eq. pos_plus2) THEN
@@ -2179,7 +2355,7 @@ contains
        IF (pos_min1 .ne. 0) THEN
           !  #[ see if it is in a valid position
 
-          IF (LocalVerbosity .ge. VerbosityReport) &
+          IF (debug) &
                print *,"a '-' sign seems to be present inside this string"
 
           IF (pos_min1 .eq. pos_min2) THEN
@@ -2232,7 +2408,7 @@ contains
 
     END IF
 
-    !IF (LocalVerbosity .ge. VerbosityReport) THEN
+    !IF (debug) THEN
     !   if (string_is_a_real) then
     !      print *,"string word_input ["//trim(word_input)//"] is a real number"
     !   else

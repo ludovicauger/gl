@@ -16,7 +16,6 @@ module L2B_Meas_Map_ADS
   !  10-Jan-2006 P. Poli    Added routine Read_Meas_Map
   !  30-Mar-2006 J. de Kloe Added AsciiWrite routines and added
   !                         N_Meas_to_write parameter to Write_Meas_Map
-  !  12-May-2006 D. Tan     Null use of ParKind1 module
   !  16-Jan-2008 J. de Kloe phase out integer kind i_ 
   !  24-Jul-2008 J. de Kloe add some testdata to initialise the map
   !  24-Jul-2008 J. de Kloe added LogWrite_Meas_Map routine
@@ -37,7 +36,6 @@ module L2B_Meas_Map_ADS
   !
   !  #]
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE DirectBinaryIO, only: DirectBinaryIO_fileunit_type
   USE EE_CFI_Datatypes, only: &
        IntAuc, c_bytelen_IntAuc, maxlen_IntAuc, SetIntAuc, &

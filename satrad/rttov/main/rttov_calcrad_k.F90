@@ -1,37 +1,37 @@
-SUBROUTINE rttov_calcrad_k( &
-            & chanprof,       &
-            & profiles,       &
-            & profiles_k,    &
-            & coeffs,         &
-            & auxrad,         &
-            & rad_skin_k,    &
-            & rad_surfair_k, &
-            & rad_air_k)
-!
 ! Description:
-! AD code to convert an array of atmospheric temperatures
-!   to planck radiances in many channels
-! No AD on Rad Cosmic, ad = 0.
+!> @file
+!!   K of radiance calculation
 !
-! derivative of Planck function with respect to temperature is
-!
-!                                     C2 * Nu
-!              C1 * C2 * Nu**4 * Exp( ------- )
-!                                        T
-! B'(T,Nu) = ------------------------------------- dT
-!                     (      C2 * Nu       )**2
-!               T**2 *( Exp( ------- ) - 1 )
-!                     (         T          )
-!
-!
-! which can be reduced to the following, with
-!  C1 = C1 * Nu**3
-!  C2 = C2 * Nu
-!
-!              C2 * B(T,Nu) * (C1 + B(T,Nu))
-!  B'(T,Nu) =  ----------------------------- dT
-!                        C1 * T**2
-!
+!> @brief
+!!   K of radiance calculation
+!!
+!! @details
+!!  The derivative of the Planck function with respect to temperature is
+!!
+!!                                     C2 * Nu
+!!              C1 * C2 * Nu**4 * Exp( ------- )
+!!                                        T
+!! B'(T,Nu) = ------------------------------------- dT
+!!                     (      C2 * Nu       )**2
+!!               T**2 *( Exp( ------- ) - 1 )
+!!                     (         T          )
+!!
+!!
+!! which can be reduced to the following, with
+!!  C1 = C1 * Nu**3
+!!  C2 = C2 * Nu
+!!
+!!              C2 * B(T,Nu) * (C1 + B(T,Nu))
+!!  B'(T,Nu) =  ----------------------------- dT
+!!                        C1 * T**2
+!!
+!! @param[in]     chanprof         specifies channels and profiles to simulate
+!! @param[in]     profiles         input atmospheric profiles and surface variables
+!! @param[in,out] profiles_k       profiles increments
+!! @param[in]     coef             optical depth coefficient structure
+!! @param[in]     thermal          flag to indicate channels with thermal emission
+!! @param[in]     auxrad           auxiliary radiance structure
+!! @param[in]     auxrad_k         auxiliary radiance increments
 !
 ! Copyright:
 !    This software was developed within the context of
@@ -42,92 +42,72 @@ SUBROUTINE rttov_calcrad_k( &
 !    within the NWP SAF. The partners in the NWP SAF are
 !    the Met Office, ECMWF, KNMI and MeteoFrance.
 !
-!    Copyright 2002, EUMETSAT, All Rights Reserved.
+!    Copyright 2016, EUMETSAT, All Rights Reserved.
 !
-! Method: Uses band correction factors to convert T to radiance
-!         which have been precomputed for each channel and are read from
-!         the RT coefficient file.
-!
-! Current Code Owner: SAF NWP
-!
-! History:
-! Version   Date     Comment
-! -------   ----     -------
-! 1.0    01/12/2002  New F90 code with structures (P Brunel A Smith)
-!                      based on PLNCX of previous RTTOV versions
-! 1.1    02/01/2003  Comments added (R Saunders)
-! 1.2    26/09/2003  Multiple polarisations (S English)
-! 1.3    29/03/2005  Add end of header comment (J. Cameron)
-! 1.4    05/02/2007  Removed polarisation index (R Saunders)
-! 1.5    15/08/2009  User defined ToA. Layers distinct from levels (P.Rayer)
-! 1.6    03/11/2009  Transmittances / optical depths on levels (A Geer)
-!
-! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
-!
-!
-! Code Description:
-!   Language:           Fortran 90.
-!   Software Standards: "European Standards for Writing and
-!     Documenting Exchangeable Fortran 90 Code".
-!
-! Declarations:
-! Modules used:
-  USE rttov_types, ONLY : rttov_chanprof, rttov_coef, profile_type, radiance_aux
-  USE parkind1, ONLY : jprb
+SUBROUTINE rttov_calcrad_k( &
+              chanprof,    &
+              profiles,    &
+              profiles_k,  &
+              coef,        &
+              thermal,     &
+              auxrad,      &
+              auxrad_k)
+
+  USE rttov_types, ONLY : rttov_chanprof, rttov_coef, rttov_profile, rttov_radiance_aux
+  USE parkind1, ONLY : jplm
 !INTF_OFF
-  USE parkind1, ONLY : jpim
+  USE parkind1, ONLY : jpim, jprb
   USE rttov_math_mod, ONLY : PLANCK_AD
 !INTF_ON
   IMPLICIT NONE
-!subroutine arguments:
-  TYPE(rttov_chanprof), INTENT(IN)    :: chanprof      (:)
-  TYPE(profile_Type  ), INTENT(IN)    :: profiles  (:)
-  TYPE(profile_Type  ), INTENT(INOUT) :: profiles_k(:)
-  TYPE(rttov_coef    ), INTENT(IN)    :: coeffs
-  TYPE(radiance_aux ),  INTENT(IN)    :: auxrad    ! auxilary profile info
-  REAL(KIND=jprb)     , INTENT(IN)    :: rad_skin_k   (size(chanprof))
-  REAL(KIND=jprb)     , INTENT(IN)    :: rad_surfair_k(size(chanprof))
-  REAL(KIND=jprb),      INTENT(IN)    :: rad_air_k (size(profiles(1)%t), size(chanprof))
+
+  TYPE(rttov_chanprof),     INTENT(IN)    :: chanprof(:)
+  TYPE(rttov_profile),      INTENT(IN)    :: profiles(:)
+  TYPE(rttov_profile),      INTENT(INOUT) :: profiles_k(SIZE(chanprof))
+  TYPE(rttov_coef),         INTENT(IN)    :: coef
+  LOGICAL(KIND=jplm),       INTENT(IN)    :: thermal(SIZE(chanprof))
+  TYPE(rttov_radiance_aux), INTENT(IN)    :: auxrad
+  TYPE(rttov_radiance_aux), INTENT(IN)    :: auxrad_k
 !INTF_END
-!local variables:
+
   REAL   (KIND=jprb) :: t_effective_skin_k, t_effective_s2m_k
-  REAL   (KIND=jprb) :: t_effective_air_k(size(profiles(1)%t))
-  INTEGER(KIND=jpim) :: ichan, chan ! loop indices
-  INTEGER(KIND=jpim) :: nchannels  ! Number of radiances computed
+  REAL   (KIND=jprb) :: t_effective_air_k(SIZE(profiles(1)%t))
+  INTEGER(KIND=jpim) :: ichan, chan
+  INTEGER(KIND=jpim) :: nchanprof
 !- End of header --------------------------------------------------------
-  nchannels = SIZE(chanprof)
-  
-  DO ichan = 1, nchannels
-     chan = chanprof(ichan)%chan
+  nchanprof = SIZE(chanprof)
 
-     CALL PLANCK_AD(coeffs%planck1(chan), coeffs%planck2(chan),&
-                    auxrad%skin_t_eff(ichan), t_effective_skin_k, &
-                    auxrad%skin(ichan), rad_skin_k(ichan), acc= .FALSE.)
+  DO ichan = 1, nchanprof
+    IF (.NOT. thermal(ichan)) CYCLE
+    chan = chanprof(ichan)%chan
 
-     CALL PLANCK_AD(coeffs%planck1(chan), coeffs%planck2(chan), &
-                    auxrad%surf_t_eff(ichan), t_effective_s2m_k, &
-                    auxrad%surfair(ichan), rad_surfair_k(ichan), acc= .FALSE.)
+    CALL PLANCK_AD(coef%planck1(chan), coef%planck2(chan),&
+                   auxrad%skin_t_eff(ichan), t_effective_skin_k, &
+                   auxrad%skin(ichan), auxrad_k%skin(ichan), acc= .FALSE._jplm)
 
-     CALL PLANCK_AD(coeffs%planck1(chan), coeffs%planck2(chan),&
-                    auxrad%air_t_eff(:,ichan), t_effective_air_k(:), &
-                    auxrad%air(:,ichan), rad_air_k(:,ichan), acc= .FALSE.)      
+    CALL PLANCK_AD(coef%planck1(chan), coef%planck2(chan), &
+                   auxrad%surf_t_eff(ichan), t_effective_s2m_k, &
+                   auxrad%surfair(ichan), auxrad_k%surfair(ichan), acc= .FALSE._jplm)
 
-     IF(coeffs%ff_val_bc) THEN
-       profiles_k(ichan)%skin%t = profiles_k(ichan)%skin%t + & 
-         coeffs%ff_bcs(chan) * t_effective_skin_k
-       profiles_k(ichan)%s2m%t = profiles_k(ichan)%s2m%t + &
-         coeffs%ff_bcs(chan) * t_effective_s2m_k
-       profiles_k(ichan)%t(:) = profiles_k(ichan)%t(:) + &
-         coeffs%ff_bcs(chan) * t_effective_air_k(:)
-     ELSE
-       profiles_k(ichan)%skin%t = profiles_k(ichan)%skin%t + & 
-         t_effective_skin_k
-       profiles_k(ichan)%s2m%t = profiles_k(ichan)%s2m%t + &
-         t_effective_s2m_k
-       profiles_k(ichan)%t(:) = profiles_k(ichan)%t(:) + &
-         t_effective_air_k(:)
-     ENDIF
+    CALL PLANCK_AD(coef%planck1(chan), coef%planck2(chan),&
+                   auxrad%air_t_eff(:,ichan), t_effective_air_k(:), &
+                   auxrad%air(:,ichan), auxrad_k%air(:,ichan), acc= .FALSE._jplm)
 
+    IF (coef%ff_val_bc) THEN
+      profiles_k(ichan)%skin%t = profiles_k(ichan)%skin%t + &
+        coef%ff_bcs(chan) * t_effective_skin_k
+      profiles_k(ichan)%s2m%t = profiles_k(ichan)%s2m%t + &
+        coef%ff_bcs(chan) * t_effective_s2m_k
+      profiles_k(ichan)%t(:) = profiles_k(ichan)%t(:) + &
+        coef%ff_bcs(chan) * t_effective_air_k(:)
+    ELSE
+      profiles_k(ichan)%skin%t = profiles_k(ichan)%skin%t + &
+        t_effective_skin_k
+      profiles_k(ichan)%s2m%t = profiles_k(ichan)%s2m%t + &
+        t_effective_s2m_k
+      profiles_k(ichan)%t(:) = profiles_k(ichan)%t(:) + &
+        t_effective_air_k(:)
+    ENDIF
   ENDDO
 
 END SUBROUTINE rttov_calcrad_k

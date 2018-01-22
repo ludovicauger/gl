@@ -182,6 +182,7 @@ REAL(KIND=JPRB) :: ZROG                  ! R/G
 REAL(KIND=JPRB) :: ZM(KLON,KLEV-1)       ! Depth of layer (km)
 REAL(KIND=JPRB) :: ZLC_CF(KLON,KLEV)     ! 3D array of decorrelation scale
 REAL(KIND=JPRB) :: ZALPHA(KLON,KLEV)     ! Calculated overlap randomness
+REAL(KIND=JPRB) :: ZALPHA_TMP(KLEV)      ! Tmp. array of ZALPHA(*,:) for stride-1 access
 REAL(KIND=JPRB) :: ZCLOUD_FRAC(KLEV)     ! Bounded cloud fraction (0-1)
 REAL(KIND=JPRB) :: ZRPI                  ! Reciprocal of Pi
 REAL(KIND=JPRB) :: ZGLAT(KLON)           ! Latitude in degrees
@@ -285,21 +286,24 @@ IF (LDCLDCOVER) THEN
       ! in case of numerical issues beforehand
       ZCLOUD_FRAC(:)=MIN(MAX(PA(JL,:),0.0_JPRB),1.0_JPRB)
 
+      ! Stride-1 access
+      ZALPHA_TMP(:) = ZALPHA(JL,:)
+
       ! Compute total cloud cover
       PCT(JL) = CLOUD_COVER(KLEV, I_OVERLAP_SCHEME,&
            &                ZCLOUD_FRAC,&
-           &                ZALPHA(JL,1:KLEV-1))
+           &                ZALPHA_TMP(1:KLEV-1))
       ! Compute the three sub cloud covers
       PCH(JL) = CLOUD_COVER(I_FIRST_MID-1, I_OVERLAP_SCHEME,&
            &                ZCLOUD_FRAC(1:I_FIRST_MID-1),&
-           &                ZALPHA(JL,1:I_FIRST_MID-2))
+           &                ZALPHA_TMP(1:I_FIRST_MID-2))
       PCM(JL) = CLOUD_COVER(I_FIRST_LOW-I_FIRST_MID,&
            &                I_OVERLAP_SCHEME,&
            &                ZCLOUD_FRAC(I_FIRST_MID:I_FIRST_LOW-1),&
-           &                ZALPHA(JL,I_FIRST_MID:I_FIRST_LOW-2))
+           &                ZALPHA_TMP(I_FIRST_MID:I_FIRST_LOW-2))
       PCL(JL) = CLOUD_COVER(KLEV-I_FIRST_LOW+1, I_OVERLAP_SCHEME,&
            &                ZCLOUD_FRAC(I_FIRST_LOW:KLEV),&
-           &                ZALPHA(JL,I_FIRST_LOW:KLEV-1))
+           &                ZALPHA_TMP(I_FIRST_LOW:KLEV-1))
     ENDDO
 
   ELSEIF (NMCICA == 0) THEN

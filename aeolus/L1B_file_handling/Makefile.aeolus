@@ -4,7 +4,7 @@
 #                                           #
 #    Written by:  Jos de Kloe/David Tan     #
 #    created:     22-Jun-2005               #
-#    last change: 19-Jul-2011               #
+#    last change: 21-Nov-2016               #
 #-------------------------------------------#
 
 # General settings and compiler options
@@ -51,6 +51,7 @@ DEP_OBJECTS1 = $(OBJECTS_SUPPORT) \
                $(OBJECTS_XML) \
                $(OBJECTS_KVT_MODULE) \
                $(OBJECTS_DIRECTBINARYIO)
+DEP_OBJECTS2 = $(DEP_OBJECTS1)
 
 OBJECTS1    = readl1bdata.o $(DEP_OBJECTS1)
 OBJECTS2    = writel1bdata.o $(DEP_OBJECTS1)

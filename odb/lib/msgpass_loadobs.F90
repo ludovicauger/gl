@@ -104,7 +104,8 @@ call ODBMP_sync()
 !***************************************************************
 ! Output diagnostics: database info
 !***************************************************************
-call output_db_diagnostics(waltim,CL_called_from,khandle,dbname,LLiotrace,CLmode,io_filesize,io_filesize_default,io_grpsize,hc32,LL_first_time)
+call output_db_diagnostics(waltim,CL_called_from,khandle,dbname,LLiotrace,CLmode,io_filesize,io_filesize_default, &
+                           io_grpsize,hc32,LL_first_time)
 ! Initialize a few variables
 datavolume(:) = 0
 nfiles = 0 ! no. of opened files on this PE
@@ -223,7 +224,8 @@ call ODBMP_global('MAX', istat)
 !************************************************************
 allocate(iope_map(npools+1,nactive_tables))
 iope_map(:,:) = -1 ! Means: Any PE
-call assign_iopes(iope_map, ioaid, istat, io_filesize, this_io_grpsize, npools, global_pool_offset, LL_include_tbl, ntables, active_table_id, .TRUE.)
+call assign_iopes(iope_map, ioaid, istat, io_filesize, this_io_grpsize, npools, global_pool_offset, LL_include_tbl, &
+                  ntables, active_table_id, .TRUE.)
 
 
 !************************************************************
@@ -231,7 +233,8 @@ call assign_iopes(iope_map, ioaid, istat, io_filesize, this_io_grpsize, npools, 
 !************************************************************
 allocate(data_bytes(nactive_tables))
 data_bytes(:) = 0
-call calculate_table_sizes(dbname, cltable, ioaid, istat, data_bytes, npools, ntables, LL_include_tbl, LL_mypool, LLiotrace, LLiomsgpasstrace, maxbytes, active_table_id)
+call calculate_table_sizes(dbname, cltable, ioaid, istat, data_bytes, npools, ntables, LL_include_tbl, LL_mypool, &
+                           LLiotrace, LLiomsgpasstrace, maxbytes, active_table_id)
 
 !-- Make data_bytes-information available for PE#1
 call ODBMP_global('SUM', data_bytes, LDREPROD=.false., root=1)
@@ -279,7 +282,8 @@ do jt=1,ntables
               if (fast_physproc(iope_map(j,jtact))==ODBMP_myproc) then ! If this task is an iope for this pool/table
   
                 nw = ioaid(j,jt,IOAID_LENGTH)/sizeof_int
-                msgoff = msgoff + nw ! Add up total volume of data that needs to be sent by this PE as required for jncore allocation
+                msgoff = msgoff + nw ! Add up total volume of data that needs to be sent by this
+                                     ! PE as required for jncore allocation
                 n_messages_required = n_messages_required + 1
               endif
             !endif
@@ -363,7 +367,8 @@ do jt=1,ntables
     if (maxval(ioaid(1:npools,jt,IOAID_LENGTH),dim=1)>0) then
       do j=1,npools
         pe = fast_physproc(iope_map(j,jtact))   ! Source PE
-        if (pe /= ODBMP_myproc)then ! If source pe is not this PE, then receive message, otherwise the data has already been put incore so do nothing
+        if (pe /= ODBMP_myproc)then ! If source pe is not this PE, then receive message,
+                                    ! otherwise the data has already been put incore so do nothing
           if (LL_mypool(j)) then
             nw = ioaid(j,jt,IOAID_LENGTH)/sizeof_int
             if (LL_poolmask(j) .AND. nw > 0) then

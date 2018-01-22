@@ -251,6 +251,7 @@ TYPE(FAD) :: YFA_CDUTP ! SURFTIME.PREC.TO
 
 TYPE(FAD) :: YFA_CAPE    ! Convective Available Potential Energy
 TYPE(FAD) :: YFA_ASMC    ! Analysed Surface Moisture Convergence
+TYPE(FAD) :: YFA_VSMC    ! Surface Moisture Convergence for VARPACK
 TYPE(FAD) :: YFA_ACCGREL ! Dummy hail field
 !     ------------------------------------------------------------------
 

@@ -21,7 +21,6 @@ module L1B_PCD_ADS ! L1B Product Confidence Data ADS
   !  21-Feb-2006 P. Poli    Upgrade to DLR IODD L1B-IODD.231105
   !  22-Feb-2006 P. Poli    Upgrade to DLR IODD AE.TN.DLR.APM-L1B.121205
   !  28-Mar-2006 P. Poli    Upgrade to DLR IODD AE.TN.DLR.APM-L1B.150206
-  !  12-May-2006 D. Tan     Null use of ParKind1 module
   !  03-Nov-2006 P. Poli    upgrade to L1BP v1.04 ;
   !                         moved and cleaned-up reading part
   !  06-Nov-2006 P. Poli    removed Mie_Emitted_Std_Dev listed in table 6.7
@@ -65,10 +64,10 @@ module L1B_PCD_ADS ! L1B Product Confidence Data ADS
   !  15-Jan-2014 J. de Kloe adapted to L1B v6.02
   !  06-Mar-2014 J. de Kloe move to buffering file IO for binary files
   !  08-Apr-2014 J. de Kloe remove workaround_allow_nonzerocontent
+  !  24-Jul-2017 M. Rennie  Adapt to L1B v7.00, IODD v4.07
   !
   !  #]
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Numerics, only: i8_, real2txt, is_NaN, is_NegInf, is_PosInf, &
                       missing_real
   USE DataSetDescriptor, only: DSD_type, get_start_of_dsr, get_end_of_dsr
@@ -135,6 +134,13 @@ module L1B_PCD_ADS ! L1B Product Confidence Data ADS
      real(FAdoxy) :: Rayleigh_snr_channel_B         ! [a.u.]
   END TYPE Obs_Alt_Bin_PCD_type
 
+  TYPE RSPT_Temperature_type ! see sec. 6.3.2, table 6-6, of L1B_iodd v4.07
+     real(FAdoxy) :: TC_8_RSPT_1                    ! [Celsius]
+     real(FAdoxy) :: TC_9_RSPT_2                    ! [Celsius]
+     real(FAdoxy) :: TC_10_RSPT_3                   ! [Celsius]
+     real(FAdoxy) :: TC_11_RSPT_4                   ! [Celsius]
+  END TYPE RSPT_Temperature_type
+
   ! define the missing value used in the L1B file for both
   ! the scattering_ratio and refined_scattering_ratio fields
   ! to enable translation to our missing_indicator_FAdoxy value
@@ -158,7 +164,7 @@ module L1B_PCD_ADS ! L1B Product Confidence Data ADS
      real(FAdoxy):: Rayleigh_snr_channel_B   ! [a.u.] set to -1.0 if missing
   END TYPE Meas_Alt_Bin_PCD_type
 
-  TYPE Observation_PCD_type ! see sec. 6.3.2, table 6-4, of L1B_iodd v4.02
+  TYPE Observation_PCD_type ! see sec. 6.3.2, table 6-4, of L1B_iodd v4.07
      integer(IntAl) :: nr_meas_laser_freq_unlocked
      integer(IntAl) :: nr_ref_laser_freq_unlocked
      integer(IntAl) :: nr_sat_not_on_target_meas
@@ -189,6 +195,8 @@ module L1B_PCD_ADS ! L1B Product Confidence Data ADS
      real(FAdoxy)   :: rayleigh_mean_emitted_freq      ! [GHz]
      real(FAdoxy)   :: rayleigh_emitted_freq_std_dev   ! [GHz]
      logical        :: multimode_ratio_quality_flag
+     real(FAdoxy)   :: txa_frequency
+     TYPE(RSPT_Temperature_type), dimension(:), pointer :: RSPT_Temperature
      ! 4-byte spare
   END TYPE Observation_PCD_type
 
@@ -959,6 +967,155 @@ contains
   end subroutine Read_Obs_Alt_Bin_PCD
     !  #]
   !---------------------------------------------------
+  subroutine Init_RSPT_Temperature(RSPT_Temperature)
+    !  #[
+    TYPE(RSPT_Temperature_type), intent(out) :: RSPT_Temperature
+
+    RSPT_Temperature%TC_8_RSPT_1    = missing_indicator_FAdoxy
+    RSPT_Temperature%TC_9_RSPT_2    = missing_indicator_FAdoxy
+    RSPT_Temperature%TC_10_RSPT_3   = missing_indicator_FAdoxy            
+    RSPT_Temperature%TC_11_RSPT_4   = missing_indicator_FAdoxy
+
+  end subroutine Init_RSPT_Temperature
+    !  #]
+  subroutine Print_RSPT_Temperature(RSPT_Temperature, prefix, error_flag)
+    !  #[
+    TYPE(RSPT_Temperature_type), intent(in) :: RSPT_Temperature     ! input
+    character(len=*),           intent(in)  :: prefix        ! input
+    integer,                    intent(out) :: error_flag    ! output
+
+    call AsciiWrite_RSPT_Temperature(RSPT_Temperature, &
+                                    fileunit_stdout, prefix, error_flag)
+
+  end subroutine Print_RSPT_Temperature
+    !  #]  
+  subroutine AsciiWrite_RSPT_Temperature(RSPT_Temperature, &
+                                        fileunit, prefix, error_flag)
+    !  #[
+    TYPE(RSPT_Temperature_type), intent(in) :: RSPT_Temperature     ! input
+    integer,                    intent(in)  :: fileunit      ! input
+    character(len=*),           intent(in)  :: prefix        ! input
+    integer,                    intent(out) :: error_flag    ! output
+
+    ! local variables
+    character(len=maxlen_FAdoxy_full) :: str_FAdoxy
+
+    error_flag = no_error
+
+    write(fileunit,"(a)",err=999) "REALACC(12)"
+
+    call SetFAdoFull_or_Missing(RSPT_Temperature%TC_8_RSPT_1,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%TC_8_RSPT_1      = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(RSPT_Temperature%TC_9_RSPT_2,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%TC_9_RSPT_2      = "//trim(str_FAdoxy)
+         
+    call SetFAdoFull_or_Missing(RSPT_Temperature%TC_10_RSPT_3,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%TC_10_RSPT_3      = "//trim(str_FAdoxy)
+         
+    call SetFAdoFull_or_Missing(RSPT_Temperature%TC_11_RSPT_4,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%TC_11_RSPT_4      = "//trim(str_FAdoxy)         
+
+    write(fileunit,"(a)",err=999) "ENDREALACC"
+
+    return
+
+999 call logmsg(log_error,"ERROR in AsciiWrite_RSPT_Temperature "//&
+         "error while writing to outputfile: "//trim(get_filename(fileunit)))
+    error_flag = error_writing_file
+    return
+    
+  end subroutine AsciiWrite_RSPT_Temperature
+    !  #]  
+  function GetByteSize_RSPT_Temperature() result(c_bytesize)
+    !  #[
+    integer :: c_bytesize ! result
+
+    c_bytesize = 4*c_bytelen_FAdoxy
+                 ! 4 items in total
+
+    ! typical sizes
+    ! memory size = 4*8  = 32 bytes
+    ! file   size = 4*8  = 32 bytes
+  end function GetByteSize_RSPT_Temperature
+    !  #]
+  subroutine Write_RSPT_Temperature(fileunit, RSPT_Temperature, error_flag)
+    !  #[
+    !integer,                    intent(in)  :: fileunit        ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
+    TYPE(RSPT_Temperature_type), intent(in)  :: RSPT_Temperature ! input
+    integer,                    intent(out) :: error_flag       ! result
+
+    error_flag = no_error
+
+    call write_FAdoxy_to_bin_file(fileunit, &
+         RSPT_Temperature%TC_8_RSPT_1, error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call write_FAdoxy_to_bin_file(fileunit, &
+         RSPT_Temperature%TC_9_RSPT_2, error_flag)
+    IF (error_flag .ne. no_error) goto 999    
+
+    call write_FAdoxy_to_bin_file(fileunit, &
+         RSPT_Temperature%TC_10_RSPT_3, error_flag)
+    IF (error_flag .ne. no_error) goto 999
+    
+    call write_FAdoxy_to_bin_file(fileunit, &
+         RSPT_Temperature%TC_11_RSPT_4, error_flag)
+    IF (error_flag .ne. no_error) goto 999    
+
+    return
+
+999 call logmsg(log_error,"ABORTING subroutine RSPT_Temperature")
+    return
+
+  end subroutine Write_RSPT_Temperature
+    !  #]
+  subroutine Read_RSPT_Temperature(fileunit, RSPT_Temperature, error_flag)
+    !  #[
+
+    !integer,                    intent(in)  :: fileunit        ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
+    TYPE(RSPT_Temperature_type), intent(out) :: RSPT_Temperature ! result
+    integer,                    intent(out) :: error_flag      ! result
+
+    ! local variables
+    real(FAdoxy)   :: value_FAdoxy
+
+    error_flag = no_error
+
+    call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
+    IF (error_flag .ne. no_error) return
+    RSPT_Temperature%TC_8_RSPT_1      = value_FAdoxy
+    
+    call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
+    IF (error_flag .ne. no_error) return
+    RSPT_Temperature%TC_9_RSPT_2      = value_FAdoxy
+    
+    call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
+    IF (error_flag .ne. no_error) return
+    RSPT_Temperature%TC_10_RSPT_3      = value_FAdoxy
+
+    call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
+    IF (error_flag .ne. no_error) return
+    RSPT_Temperature%TC_11_RSPT_4      = value_FAdoxy
+
+
+  end subroutine Read_RSPT_Temperature
+    !  #]
+  !---------------------------------------------------
   subroutine Init_Meas_Alt_Bin_PCD(Meas_Alt_Bin_PCD)
     !  #[
     TYPE(Meas_Alt_Bin_PCD_type), intent(out) :: Meas_Alt_Bin_PCD
@@ -1292,7 +1449,8 @@ contains
     integer,                    intent(out) :: error_flag      ! output
 
     ! local variables
-    integer :: AllocStatus, r
+    integer :: AllocStatus, r, i
+    integer, parameter :: N_sensors=6
 
     error_flag = no_error
 
@@ -1344,7 +1502,20 @@ contains
     Observation_PCD%rayleigh_mean_emitted_freq     = missing_indicator_FAdoxy
     Observation_PCD%rayleigh_emitted_freq_std_dev  = missing_indicator_FAdoxy
     Observation_PCD%multimode_ratio_quality_flag   = .FALSE.
+    Observation_PCD%txa_frequency                  = missing_indicator_FAdoxy
+    
+    allocate(Observation_PCD%RSPT_Temperature(N_sensors), stat=AllocStatus)
+    IF (AllocStatus .ne. 0) THEN
+      call logmsg(log_error,"Allocation failure in subroutine "//&
+                            "Init_Observation_PCD()")
+      error_flag = error_allocate
+      return
+    END IF
 
+    DO i=1,N_sensors
+      call Init_RSPT_Temperature(Observation_PCD%RSPT_Temperature(i))
+    END DO  
+  
   end subroutine Init_Observation_PCD
     !  #]
   subroutine Delete_Observation_PCD(Observation_PCD)
@@ -1355,6 +1526,12 @@ contains
        deallocate(Observation_PCD%Obs_Alt_Bin_PCD)
        nullify(Observation_PCD%Obs_Alt_Bin_PCD)
     END IF
+
+    IF (associated(Observation_PCD%RSPT_Temperature)) THEN
+       deallocate(Observation_PCD%RSPT_Temperature)
+       nullify(Observation_PCD%RSPT_Temperature)
+    END IF
+
 
   end subroutine Delete_Observation_PCD
     !  #]
@@ -1587,11 +1764,42 @@ contains
 
     if (Observation_PCD%multimode_ratio_quality_flag) then
        write(fileunit,"(a)",err=999) &
-            trim(prefix)//"%rayleigh_emitted_freq_std_dev  = True"
+            trim(prefix)//"%multimode_ratio_quality_flag  = True"
     else
        write(fileunit,"(a)",err=999) &
-            trim(prefix)//"%rayleigh_emitted_freq_std_dev  = False"
+            trim(prefix)//"%multimode_ratio_quality_flag  = False"
     end if
+
+    write(fileunit,"(a)",err=999) "REALACC(12)"
+
+    call SetFAdoFull_or_Missing(Observation_PCD%txa_frequency,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%txa_frequency          = "//trim(str_FAdoxy)
+
+    write(fileunit,"(a)",err=999) "ENDREALACC"
+
+    IF (associated(Observation_PCD%RSPT_Temperature)) THEN
+       ! get the size of the array
+       s = size(Observation_PCD%RSPT_Temperature)
+       IF (PrintAll .or. (s .le. 1) ) THEN
+          step=1
+       ELSE
+          step=s-1
+       END IF
+       DO r=1,s,step
+          write(str_cntr,"(i2.2)",err=998) r
+          call AsciiWrite_RSPT_Temperature(Observation_PCD%RSPT_Temperature(r),&
+               fileunit, &
+               prefix=trim(prefix)//"%RSPT_Temperature("//trim(str_cntr)//")",&
+               error_flag=error_flag)
+       END DO
+    ELSE
+       write(fileunit,"(a)",err=999) trim(prefix)//&
+            "%RSPT_Temperature(:) [seems not associated]"
+    END IF    
+    
     
     return
 
@@ -1623,15 +1831,18 @@ contains
                  4*c_bytelen_IntAl  + &
                  4*c_bytelen_FAdoxy + &
                  1*c_bytelen_bool   + &
+                 1*c_bytelen_FAdoxy + &
+                 size(Observation_PCD%RSPT_Temperature) * & ! 6
+                   GetByteSize_RSPT_Temperature() + &  !6*32
                  4 ! spare_bytes
-                 ! 22 items in total
+                 ! 35 items in total
 
     ! typical sizes
     ! memory size = 7*4 + 8*8 + 1*4 + 1*4 + 2*8 +
-    !               4100 + 4*4 + 4*8 + 1*4        = 4268 bytes
+    !               4100 + 4*4 + 4*8 + 1*4 +1*8 + 6*32    = 4468 bytes
     !               (25*164)
     ! file   size = 7*4 + 8*8 + 1*4 + 1*1 + 2*8 +
-    !               4050 + 4*4 + 4*8 + 1*1 + 4    = 4216 bytes
+    !               4050 + 4*4 + 4*8 + 1*1 + 1*8 +6*32    = 4416 bytes
     !               (25*162)
 
   end function GetByteSize_Observation_PCD
@@ -1776,6 +1987,25 @@ contains
          Observation_PCD%multimode_ratio_quality_flag, error_flag)
     IF (error_flag .ne. no_error) goto 999
 
+    call write_FAdoxy_to_bin_file(fileunit, &
+         Observation_PCD%txa_frequency, error_flag)
+    IF (error_flag .ne. no_error) goto 999
+    
+    IF (.not. associated(Observation_PCD%RSPT_Temperature)) THEN
+       call logmsg(log_error,"ERROR in Write_Observation_PCD(): "//&
+                   "the datastructure: Observation_PCD%RSPT_Temperature "//&
+                   "seems to be not associated ....")
+       error_flag = error_programming
+       goto 999
+    END IF
+
+    s =  size(Observation_PCD%RSPT_Temperature)
+    DO r=1,s ! N_sensors=6 
+       call Write_RSPT_Temperature(fileunit, Observation_PCD%RSPT_Temperature(r),&
+                                  error_flag)
+       IF (error_flag .ne. no_error) goto 999
+    END DO   
+    
     ! write the 4 byte spare_3
     nr_of_zero_bytes = 4
     call write_SpareBytes_to_bin_file(fileunit,nr_of_zero_bytes,error_flag)
@@ -1978,6 +2208,20 @@ contains
     IF (error_flag .ne. no_error) return
     Observation_PCD%multimode_ratio_quality_flag = value_logical
 
+    ! read txa_frequency
+    call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
+    IF (error_flag .ne. no_error) return
+    Observation_PCD%txa_frequency = value_FAdoxy
+   
+    ! read RSPT_Temperature
+    s =  size(Observation_PCD%RSPT_Temperature)
+    ! read the RSPT_Temperature structure for the 6 sensors
+    DO r=1,s ! 6
+       call Read_RSPT_Temperature(fileunit,Observation_PCD%RSPT_Temperature(r),&
+                                 error_flag)
+       IF (error_flag .ne. no_error) return
+    END DO   
+    
     ! read the 4 byte spare_3
     nr_of_zero_bytes = 4
     call read_SpareBytes_from_bin_file(fileunit,nr_of_zero_bytes,error_flag)

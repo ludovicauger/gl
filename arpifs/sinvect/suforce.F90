@@ -52,7 +52,7 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT   
 USE YOMLCZ   , ONLY : GPFORCEU, GPFORCEV, GPFORCET, GPFORCEQ, GPFORCESP,&
  & YSPFORCE, LFORCEWR  
-USE CONTROL_VECTORS
+USE CONTROL_VECTORS_MOD
 USE VARBC_CLASS, ONLY : CLASS_VARBC
 
 !     -----------------------------------------------------------------
@@ -66,6 +66,10 @@ TYPE(MODEL)      ,INTENT(INOUT) :: YDMODEL
 
 CHARACTER (LEN = 16) ::  CLFILE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+#ifdef __INTEL_COMPILER
+INTRINSIC :: SHAPE ! Fails with Intel compiler as it thinks we use ATLAS shape function
+#endif
+
 
 !     -----------------------------------------------------------------
 

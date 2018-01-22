@@ -36,21 +36,23 @@ SAVE
 !     JPOS2DF : Maximum number of 2D dynamic fields
 !     JPOSDYN : Maximum number of dynamic fields
 !     JPOSGHGFLX : Maximum number of post-processable greenhouse gases
-!     JPOSTRACFLX : Maximum number of post-processable tracers (used for diagnostics only)
 !     JPOSGHG : Maximum number of post-processable greenhouse gases
-!     JPOSTRAC : Maximum number of post-processable tracers (used for diagnostics only)
 !     JPOSAERO: Maximum number of post-processable aerosols
+!     JPOSAERODIAG: Maximum number of aerosol diagnostics per aerosol type
+!     JPOSAERO_WVL_DIAG: Maximum number of aerosol diagnostic wavelengths
+!     JPOSAERO_WVL_DIAG_TYPES: Maximum number of aerosol diagnostic types per wavelength
 !     JPOSAOD:  Maximum number of post-processable Aerosol Optical Depths
 !     JPOSPM:  Maximum number of post-processable Particulate Matter
 !     JPOSERA40 : Maximum number of post-processable ERA40 GFL fields
 !     JPOSNOGW  : Maximum number of post-processable noro gwd scheme fields
 !     JPOSUVP : Maximum number of post-processable fields from UV processor
+!     JPOSAERAOT: Maximum number of post-processable aerosol optical thicknesses
+!     JPOSAERLISI_VAR: Maximum number of post-processable lidar simulator variables
+!     JPOSAERLISI_WVL: Maximum number of post-processable lidar simulator wavelengths
 !     JPOSAEROUT: Maximum number of post-processable output aerosol fields
 !     JPOSSAT   : Maximum number of post-processable simulated satellite fields
 !     JPOSSFX   : Maximum number of PREP fields
 !     JPOSEZDIAG: Maximum number of post-processable diag fields (EZDIAG)
-
-!     JPFPWIDE : minimum width of halos for horizontal interpolations
 
 INTEGER(KIND=JPIM), PARAMETER :: JPOSERA40=14
 INTEGER(KIND=JPIM), PARAMETER :: JPOSNOGW=2
@@ -59,7 +61,6 @@ INTEGER(KIND=JPIM), PARAMETER :: JPOSLEN=20
 INTEGER(KIND=JPIM), PARAMETER :: JPOSDIR=180
 INTEGER(KIND=JPIM), PARAMETER :: JPOSLE=JPMXLE
 INTEGER(KIND=JPIM), PARAMETER :: JPOSGL=JPMXGL
-INTEGER(KIND=JPIM), PARAMETER :: JPFPWIDE=3
 
 INTEGER(KIND=JPIM), PARAMETER :: JPOSCFU=81
 INTEGER(KIND=JPIM), PARAMETER :: JPOSXFU=64
@@ -73,14 +74,19 @@ INTEGER(KIND=JPIM), PARAMETER :: JPOS3S=JPOSLE
 INTEGER(KIND=JPIM), PARAMETER :: JPOSSCVA=5
 INTEGER(KIND=JPIM), PARAMETER :: JPOSGHG=3
 INTEGER(KIND=JPIM), PARAMETER :: JPOSGHGFLX=6
-INTEGER(KIND=JPIM), PARAMETER :: JPOSTRAC=10
-INTEGER(KIND=JPIM), PARAMETER :: JPOSTRACFLX=10
-INTEGER(KIND=JPIM), PARAMETER :: JPOSCHEM=66
+INTEGER(KIND=JPIM), PARAMETER :: JPOSCHEM=100
 INTEGER(KIND=JPIM), PARAMETER :: JPOSAERO=19
 INTEGER(KIND=JPIM), PARAMETER :: JPOSAERO2=2*JPOSAERO
-INTEGER(KIND=JPIM), PARAMETER :: JPOSAEROUT=17
+INTEGER(KIND=JPIM), PARAMETER :: JPOSAERODIAG=8
+INTEGER(KIND=JPIM), PARAMETER :: JPOSAERO_WVL_DIAG=20
+INTEGER(KIND=JPIM), PARAMETER :: JPOSAERO_WVL_DIAG_TYPES=5
+INTEGER(KIND=JPIM), PARAMETER :: JPOSAERAOT=3
+INTEGER(KIND=JPIM), PARAMETER :: JPOSAERLISI_VAR=5
+INTEGER(KIND=JPIM), PARAMETER :: JPOSAERLISI_WVL=3
+INTEGER(KIND=JPIM), PARAMETER :: JPOSAERLISI=JPOSAERLISI_VAR*JPOSAERLISI_WVL
+INTEGER(KIND=JPIM), PARAMETER :: JPOSAEROUT=5
 INTEGER(KIND=JPIM), PARAMETER :: JPOSSAT=20
-INTEGER(KIND=JPIM), PARAMETER :: JPOSAOD=12
+INTEGER(KIND=JPIM), PARAMETER :: JPOSAOD=8
 INTEGER(KIND=JPIM), PARAMETER :: JPOSPM=3
 INTEGER(KIND=JPIM), PARAMETER :: JPOSUVP=2
 INTEGER(KIND=JPIM), PARAMETER :: JPOSVX2=70
@@ -88,21 +94,23 @@ INTEGER(KIND=JPIM), PARAMETER :: JPOSEZDIAG=20
 ! 15 + 1 (Soiltype) +2 (lai) +2(runoff)
 ! + 2 (Non-Hydro) + 4 (Modis-Albedo) + 3 (ocean T)
 ! 14 = 5 + 2 Anton + 5 Philippe + 2 (direct SW)
-! + 5 for Tomas + 6 for land carbon
-! + 7 for convective diagnostics
+! + 7 for Tomas + 6 for land carbon
+! + 9 for convective diagnostics
 ! + 3 downward clearsky SWand LW and direct beam radiation at sfc
 ! + 9 lakes (7 prognostics, 2 ancillary, GpB)
-! + 15 acc precips3/6hr, inst:precip,ptype,pfrac,gust potevap,totcolSLW(RForbes)
-! + 2 GPP/REC flux adjustment coefficients + 4 lightning (Lopez)
+! + 17 precip(10),ptype,pfrac,gust,potevap,totcolSLW,fzra,tpr (RForbes)
+! + 2 GPP/REC flux adjustment coefficients + 4 lightning (Lopez) + 5 ocean
+! + 1 totpreciprate
 INTEGER(KIND=JPIM), PARAMETER :: JPOSFSU=28
 INTEGER(KIND=JPIM), PARAMETER :: JPOSSFX=1000
 INTEGER(KIND=JPIM), PARAMETER :: &
- & JPOSSGP=177+JPOSVX2+JPOSFSU+JPOSGHGFLX+JPOSTRACFLX+JPOSCHEM+JPOSAERO+ &
- & JPOSAOD+JPOSPM+JPOSUVP+10+5+2+2+3+2+5+6+7+3+1+9+16+2+4 
+ & JPOSSGP=177+JPOSVX2+JPOSFSU+JPOSGHGFLX+JPOSCHEM+(JPOSAERO*JPOSAERODIAG)+ &
+ & (JPOSAERO_WVL_DIAG*JPOSAERO_WVL_DIAG_TYPES)+ &
+ & JPOSAOD+JPOSPM+JPOSUVP+10+5+2+2+3+2+7+6+9+3+1+9+17+2+4+5
 INTEGER(KIND=JPIM), PARAMETER :: JPOSPHY=JPOSSGP+JPOSCFU+JPOSXFU+JPOSSFX
 INTEGER(KIND=JPIM), PARAMETER :: &
- & JPOS3DF=101+JPOSSCVA+JPOSVX2+JPOSAERO+JPOSGHG+JPOSTRAC+JPOSERA40+JPOSNOGW &
- &+JPOSUVP+JPOSAEROUT
+ & JPOS3DF=101+JPOSSCVA+JPOSVX2+JPOSAERO+JPOSGHG+JPOSCHEM+JPOSERA40+JPOSNOGW &
+ &+JPOSUVP+JPOSAEROUT+JPOSAERAOT+JPOSAERLISI
 INTEGER(KIND=JPIM), PARAMETER :: JPOS2DF=100+JPOSFSU+JPOSAERO2
 INTEGER(KIND=JPIM), PARAMETER :: JPOSDYN=JPOS3DF+JPOS2DF+JPOSEZDIAG
 

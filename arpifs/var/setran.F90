@@ -1,4 +1,4 @@
-SUBROUTINE SETRAN (KCONSEED,YD_RANDOM_STREAM,KOUTSEED)
+SUBROUTINE SETRAN (KCONSEED,YD_RANDOM_STREAM,KOUTSEED,LABSTIME,PTSTEP)
 
 !*** *SETRAN* - Sets the seed for a random number stream
 
@@ -6,6 +6,7 @@ SUBROUTINE SETRAN (KCONSEED,YD_RANDOM_STREAM,KOUTSEED)
 !   --------
 
 !      To set the seed for a random number stream as a function of NINDAT, NSSSSS and KCONSEED
+!      Also with option to use absolute time
 
 !   Interface.
 !   ----------
@@ -13,6 +14,8 @@ SUBROUTINE SETRAN (KCONSEED,YD_RANDOM_STREAM,KOUTSEED)
 !      CALL SETRAN(...)
 
 !      INPUT: KCONSEED                   - integer to control the seeding
+!      OPTIONAL INPUT: LABSTIME          - use absolute time
+!      OPTIONAL INPUT: PTSTEP            - time step for absolute time calculation
 !      OPTIONAL OUTPUT: YD_RANDOM_STREAM - initialized random number stream
 !      OPTIONAL OUTPUT: KOUTSEED         - a seed constructed from KCONSEED and the model time
 
@@ -46,22 +49,27 @@ SUBROUTINE SETRAN (KCONSEED,YD_RANDOM_STREAM,KOUTSEED)
 !    M.Fisher      2004-05-06 - Added argument yd_random_stream
 !    P.Bechtold    14/05/2012 replace 86400 by RDAY
 !    K. Yessad (July 2014): Move some variables.
+!    S. Lang   (March 2017): added option to use absolute time
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMRIP0  , ONLY : NINDAT   ,NSSSSS
+USE YOMRIP0  , ONLY : NINDAT   ,NSSSSS, RTIMST
 USE YOMCST    ,ONLY : RDAY
+USE YOMCT3   , ONLY : NSTEP
 USE RANDOM_NUMBERS_MIX
+
+USE YOMLUN   , ONLY : NULOUT
 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KCONSEED 
+INTEGER(KIND=JPIM),       INTENT(IN)              :: KCONSEED 
+LOGICAL,                  INTENT(IN),    OPTIONAL :: LABSTIME
+REAL(KIND=JPRB),          INTENT(IN),    OPTIONAL :: PTSTEP
 TYPE(RANDOMNUMBERSTREAM), INTENT(INOUT), OPTIONAL :: YD_RANDOM_STREAM
-INTEGER(KIND=JPIM),INTENT(OUT), OPTIONAL :: KOUTSEED
-
+INTEGER(KIND=JPIM),       INTENT(OUT),   OPTIONAL :: KOUTSEED
 !-----------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IDIGITS, IRADIX, IS, JDIGIT, ISCALE, ISEED
@@ -69,6 +77,7 @@ INTEGER(KIND=JPIM) :: IDIGITS, IRADIX, IS, JDIGIT, ISCALE, ISEED
 REAL(KIND=JPRB) :: ZIRR1, ZS, ZT, ZTIM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+LOGICAL         :: LUSEABSTIME
 !-----------------------------------------------------------------------
 
 #include "fcttim.func.h"
@@ -81,11 +90,23 @@ IRADIX  = RADIX(ZTIM)
 IDIGITS = DIGITS(ZTIM)
 ZIRR1 = 0.5_JPRB*(SQRT(5._JPRB)-1.0_JPRB)
 
+LUSEABSTIME=.FALSE.
+
 !--- generate a unique number from the date and the input KCONSEED
 
-ZTIM = RJUDAT(NCCAA(NINDAT),NMM(NINDAT),NDD(NINDAT))&
- & -1720994.5_JPRB + REAL(NSSSSS,JPRB)/RDAY &
- & -2581470.3_JPRB*KCONSEED  
+IF (PRESENT(LABSTIME) .AND. PRESENT(PTSTEP)) THEN
+  LUSEABSTIME=LABSTIME
+ENDIF
+
+IF (LUSEABSTIME) THEN
+  ZTIM = REAL(RTIMST,JPRB)+REAL(NSTEP,JPRB)*REAL(PTSTEP,JPRB)&
+   & -1720994.5_JPRB &
+   & -2581470.3_JPRB*KCONSEED  
+ELSE
+  ZTIM = RJUDAT(NCCAA(NINDAT),NMM(NINDAT),NDD(NINDAT))&
+   & -1720994.5_JPRB + REAL(NSSSSS,JPRB)/RDAY &
+   & -2581470.3_JPRB*KCONSEED  
+ENDIF
 
 !--- multiply by an irrational number to randomize the bits and scale
 !--- to between 0 and 1.

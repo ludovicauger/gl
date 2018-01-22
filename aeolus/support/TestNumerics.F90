@@ -1,6 +1,5 @@
 PROGRAM testnumerics ! main program
   !  #[ Modifications:
-  !     12-May-2006  D. Tan      Null use of ParKind1 module
   !     18-Oct-2006  J. de Kloe  added NaN and Inf tests
   !     13-Dec-2006  J. de Kloe  added HexValues test
   !     18-Apr-2007  J. de Kloe  removed Arithmetic Exceptions to allow the
@@ -11,7 +10,6 @@ PROGRAM testnumerics ! main program
   !  #]
   !  #[ modules used
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE numerics
   !  #]
   !  #[ define variables for main program

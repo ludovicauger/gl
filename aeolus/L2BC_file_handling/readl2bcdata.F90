@@ -17,7 +17,6 @@ module ReadL2BCdata
   !   02-Mar-2006 J. de Kloe  adapted to changes in the XML_module
   !   29-Mar-2006 J. de Kloe  completed reading PCD ADS
   !   30-Mar-2006 J. de Kloe  added reading Mie MDS and Rayleigh MDS
-  !   12-May-2006 D. Tan      Null use of ParKind1 module
   !   31-Jul-2006 J. de Kloe  renamed set_file_pointer to SetFilePointer
   !   17-Aug-2006 P. Poli     Removed obsolete variables
   !   15-Nov-2006 J. de Kloe  reintroduced the ReadL2Bfile_DBL routine
@@ -66,7 +65,6 @@ module ReadL2BCdata
   !  #]
   !  #[ Modules used:
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE FixedHeader, only: FH_type, Init_FH, Print_FH, get_fh_from_xml_tree, &
                          file_type_L2B_N, file_type_L2C_N
   USE MainProductHeader, only: Print_MPH, &

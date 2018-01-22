@@ -8,7 +8,6 @@ program GenerateRBCdata
   !
   ! Modifications:
   ! D. Tan,     03-May-2006 Rename T1_FP to TA_FP, T2_FP to TB_FP.
-  ! 12-May-2006  D. Tan       Null use of ParKind1 module
   ! 07-Aug-2006  D. Tan       Switch Model_Tenti to select i/o filenames
   ! 30-Oct-2006  J. de Kloe   added r8_ to some constants 
   !                           and added the use_read_grid switch
@@ -34,7 +33,6 @@ program GenerateRBCdata
   !  #]
   !  #[ Modules used
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE WriteRBCdata, only: InitWriteRBCfileModule,WriteRBCfile,Fill_RBC_Headers
   USE RBC_DataStructure, only: RBC_DataType, Init_RBC_DataStructure, &
        Delete_RBC_DataStructure, Init_RBC_DS

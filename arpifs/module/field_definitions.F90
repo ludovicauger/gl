@@ -30,7 +30,7 @@
 
 module field_definitions
 
-use field_definitions_base, only: set_fvar, type_fvar, field_access_base, field_metadata_base
+use field_definitions_base, only: set_fvar, type_fvar, field_access_base, field_metadata_base, jp_name_max_len
 use parkind1, only: jpim, jprb
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCST   , ONLY : RV, RCPV, RCW, RCS
@@ -241,28 +241,32 @@ type, extends(field_access_base) :: field_access
   real(kind=jprb), pointer :: vf_aluvd(:) => null() 
   real(kind=jprb), pointer :: vf_alnip(:) => null() 
   real(kind=jprb), pointer :: vf_alnid(:) => null() 
-  real(kind=jprb), pointer :: vf_fp1(:) => null()    ! surface orography in the 2nd part of FULLPOS-927
-  real(kind=jprb), pointer :: vf_bcbf(:) => null()   ! black carbon biogenic
-  real(kind=jprb), pointer :: vf_bcff(:) => null()   ! black carbon fossil fuel
-  real(kind=jprb), pointer :: vf_bcgf(:) => null()   ! black carbon gfed
-  real(kind=jprb), pointer :: vf_ombf(:) => null()   ! organic matter biogenic
-  real(kind=jprb), pointer :: vf_omff(:) => null()   ! organic matter fossil fuel
-  real(kind=jprb), pointer :: vf_omgf(:) => null()   ! organic matter gfed
-  real(kind=jprb), pointer :: vf_injf(:) => null()   ! height of maximum injection for biomass burning emissions
-  real(kind=jprb), pointer :: vf_so2l(:) => null()   ! sulphate low-level 
-  real(kind=jprb), pointer :: vf_so2h(:) => null()   ! sulphate higher-level 
-  real(kind=jprb), pointer :: vf_sogf(:) => null()   ! sulphate gfed
-  real(kind=jprb), pointer :: vf_soa(:) => null()    ! secondary organic
-  real(kind=jprb), pointer :: vf_volc(:) => null()   ! volcanic continuous
-  real(kind=jprb), pointer :: vf_vole(:) => null()   ! volcanic explosive
-  real(kind=jprb), pointer :: vf_dmso(:) => null()   ! oceanic dms
-  real(kind=jprb), pointer :: vf_aerdep(:) => null() ! dust emission potential 
-  real(kind=jprb), pointer :: vf_aerlts(:) => null() ! dust lifting threshold speed 
-  real(kind=jprb), pointer :: vf_aerscc(:) => null() ! dust soil clay content
-  real(kind=jprb), pointer :: vf_tracflx(:) => null() ! trac emissions 1:ntrac  
+  real(kind=jprb), pointer :: vf_fp1(:) => null()     ! surface orography in the 2nd part of FULLPOS-927
+  real(kind=jprb), pointer :: vf_bcbf(:) => null()    ! black carbon biogenic
+  real(kind=jprb), pointer :: vf_bcff(:) => null()    ! black carbon fossil fuel
+  real(kind=jprb), pointer :: vf_bcgf(:) => null()    ! black carbon gfed
+  real(kind=jprb), pointer :: vf_ombf(:) => null()    ! organic matter biogenic
+  real(kind=jprb), pointer :: vf_omff(:) => null()    ! organic matter fossil fuel
+  real(kind=jprb), pointer :: vf_omgf(:) => null()    ! organic matter gfed
+  real(kind=jprb), pointer :: vf_injf(:) => null()    ! height of maximum injection for biomass burning emissions
+  real(kind=jprb), pointer :: vf_so2l(:) => null()    ! sulphate low-level 
+  real(kind=jprb), pointer :: vf_so2h(:) => null()    ! sulphate higher-level 
+  real(kind=jprb), pointer :: vf_so2dd(:) => null()   ! sulphate dry dep velocity
+  real(kind=jprb), pointer :: vf_sogf(:) => null()    ! sulphate gfed
+  real(kind=jprb), pointer :: vf_soa(:) => null()     ! secondary organic
+  real(kind=jprb), pointer :: vf_volc(:) => null()    ! volcanic continuous
+  real(kind=jprb), pointer :: vf_vole(:) => null()    ! volcanic explosive
+  real(kind=jprb), pointer :: vf_dmso(:) => null()    ! oceanic DMS
+  real(kind=jprb), pointer :: vf_soaco(:) => null()   ! SOA from CO
+  real(kind=jprb), pointer :: vf_volcalti(:) => null()! altitude of volcanoes
+  real(kind=jprb), pointer :: vf_fca1(:) => null()    ! fraction of calcite over dust 1st bin
+  real(kind=jprb), pointer :: vf_fca2(:) => null()    ! fraction of calcite over dust 2st bin
+  real(kind=jprb), pointer :: vf_aerdep(:) => null()  ! dust emission potential 
+  real(kind=jprb), pointer :: vf_aerlts(:) => null()  ! dust lifting threshold speed 
+  real(kind=jprb), pointer :: vf_aerscc(:) => null()  ! dust soil clay content
   real(kind=jprb), pointer :: vf_chemflx(:) => null() ! chemistry emissions
-  real(kind=jprb), pointer :: vf_chemdv(:) => null() ! chemistry deposition velocity
-  real(kind=jprb), pointer :: vf_nudm(:) => null()   ! nudging mask
+  real(kind=jprb), pointer :: vf_chemdv(:) => null()  ! chemistry deposition velocity
+  real(kind=jprb), pointer :: vf_nudm(:) => null()    ! nudging mask
   ! Group VP=VCLIP: deep soil diagnostic fields
   real(kind=jprb), pointer :: vp_tpc(:) => null()
   real(kind=jprb), pointer :: vp_wpc(:) => null()
@@ -282,6 +286,7 @@ type, extends(field_access_base) :: field_access
   real(kind=jprb), pointer :: vn_bas(:) => null() 
   real(kind=jprb), pointer :: vn_acpr(:) => null() 
   real(kind=jprb), pointer :: vn_accpr(:) => null() 
+  real(kind=jprb), pointer :: vn_accpr5(:) => null() 
   ! Group VH=VCLIH: convective cloud diagnostic fields
    real(kind=jprb), pointer :: vh_tcch(:) => null()
    real(kind=jprb), pointer :: vh_scch(:) => null()
@@ -381,6 +386,7 @@ type, extends(field_access_base) :: field_access
    real(kind=jprb), pointer :: vd_mntpr(:) => null() 
    real(kind=jprb), pointer :: vd_mxtpr6(:) => null() 
    real(kind=jprb), pointer :: vd_mntpr6(:) => null() 
+   real(kind=jprb), pointer :: vd_tpr(:) => null() 
    real(kind=jprb), pointer :: vd_lsrr(:) => null() 
    real(kind=jprb), pointer :: vd_crr(:) => null() 
    real(kind=jprb), pointer :: vd_lssfr(:) => null() 
@@ -435,8 +441,9 @@ type, extends(field_access_base) :: field_access
    real(kind=jprb), pointer :: vd_ztwetb0(:) => null() 
    real(kind=jprb), pointer :: vd_ztwetb1(:) => null() 
    real(kind=jprb), pointer :: vd_tcghg(:) => null() 
-   real(kind=jprb), pointer :: vd_tctrac(:) => null() 
    real(kind=jprb), pointer :: vd_tcchem(:) => null() 
+   real(kind=jprb), pointer :: vd_aerodiag(:,:) => null() 
+   real(kind=jprb), pointer :: vd_aero_wvl_diag(:,:) => null() 
    real(kind=jprb), pointer :: vd_100u(:) => null() 
    real(kind=jprb), pointer :: vd_100v(:) => null() 
    real(kind=jprb), pointer :: vd_zust(:) => null() 
@@ -447,16 +454,13 @@ type, extends(field_access_base) :: field_access
    real(kind=jprb), pointer :: vd_dctb(:) => null() 
    real(kind=jprb), pointer :: vd_tplb(:) => null() 
    real(kind=jprb), pointer :: vd_tplt(:) => null() 
-   real(kind=jprb), pointer :: vd_odto(:) => null() 
    real(kind=jprb), pointer :: vd_odss(:) => null() 
    real(kind=jprb), pointer :: vd_oddu(:) => null() 
    real(kind=jprb), pointer :: vd_odom(:) => null() 
    real(kind=jprb), pointer :: vd_odbc(:) => null() 
    real(kind=jprb), pointer :: vd_odsu(:) => null() 
-   real(kind=jprb), pointer :: vd_odto469(:) => null() 
-   real(kind=jprb), pointer :: vd_odto670(:) => null() 
-   real(kind=jprb), pointer :: vd_odto865(:) => null() 
-   real(kind=jprb), pointer :: vd_odto1240(:) => null() 
+   real(kind=jprb), pointer :: vd_odni(:) => null() 
+   real(kind=jprb), pointer :: vd_odam(:) => null() 
    real(kind=jprb), pointer :: vd_odvfa(:) => null() 
    real(kind=jprb), pointer :: vd_odvsu(:) => null() 
    real(kind=jprb), pointer :: vd_aepm1(:) => null() 
@@ -493,6 +497,13 @@ type, extends(field_access_base) :: field_access
   real(kind=jprb), pointer :: vx_xd2(:) => null() 
   real(kind=jprb), pointer :: vx_lsm(:) => null() 
   real(kind=jprb), pointer :: vx_iveg(:) => null() 
+  real(kind=jprb), pointer :: vx_arg(:) => null() 
+  real(kind=jprb), pointer :: vx_rsmin(:) => null() 
+  real(kind=jprb), pointer :: vx_lai(:) => null() 
+  real(kind=jprb), pointer :: vx_veg(:) => null() 
+
+  ! * Group VK=VCLIK: Convective cloud pseudo-historic fields:
+   real(kind=jprb), pointer :: vk_udgro(:) => null()
 
   class(field_access),pointer :: dm => null()
   class(field_access),pointer :: dl => null()
@@ -513,7 +524,7 @@ end type
 
 ! We will always work internally with lists of generic fields, identified 
 ! by their field ID. 
-integer,parameter :: jpnumfids=3500
+integer(kind=jpim),parameter :: jpnumfids=3600
 ! (F2)
 type type_field_id
 !!$  integer(kind=jpim) :: u, v, div,vor,t, pd, vd, nhx, edot,vcasrs,rdlasr,&
@@ -533,459 +544,474 @@ type type_field_id
 !!$    & ws_char, vd_10nu, vd_10nv, vd_upd, vd_z0f, vx_oro, vx_tsc, vx_sno, est, esn, et2, eh2, &
 !!$    & ev1, ez, eh, vvel
 ! From GMV
-integer :: u=1
-integer :: v=2
-integer :: div=3
-integer :: vor=4
-integer :: t=5
-integer :: pd=6
-integer :: vd=7
-integer :: nhx=8
-integer :: edot=9
-integer :: vcasrs=10
-integer :: rdlasr=11
-integer :: sgrtl=12
-integer :: sgrtm=13
-integer :: unl=14
-integer :: unl_si=15
-integer :: vnl=16
-integer :: vnl_si=17
-integer :: tnl=18
-integer :: tnl_si=19
-integer :: spnl=20
-integer :: spnl_si=21
-integer :: vwvnl=22
-integer :: vdnl_si=23
-integer :: pdnl=24
-integer :: pdnl_si=25
-integer :: gw=26
-integer :: curhs=27
-integer :: cvrhs=28
-integer :: ctrhs=29
-integer :: csprhs=30
-integer :: cspdrhs=31
-integer :: csvdrhs=32
-integer :: cunl=33
-integer :: cvnl=34
-integer :: ctnl=35
-integer :: cspnl=36
-integer :: cvwvnl=37
-integer :: cspdnl=38
-integer :: cupt=39
-integer :: cvpt=40
-integer :: ctpt=41
-integer :: cpdpt=42
-integer :: cvdpt=43
-integer :: dphi=44
-integer :: nhxnl=45
-integer :: cnhxnl=46
+integer(kind=jpim) :: u=1
+integer(kind=jpim) :: v=2
+integer(kind=jpim) :: div=3
+integer(kind=jpim) :: vor=4
+integer(kind=jpim) :: t=5
+integer(kind=jpim) :: pd=6
+integer(kind=jpim) :: vd=7
+integer(kind=jpim) :: nhx=8
+integer(kind=jpim) :: edot=9
+integer(kind=jpim) :: vcasrs=10
+integer(kind=jpim) :: rdlasr=11
+integer(kind=jpim) :: sgrtl=12
+integer(kind=jpim) :: sgrtm=13
+integer(kind=jpim) :: unl=14
+integer(kind=jpim) :: unl_si=15
+integer(kind=jpim) :: vnl=16
+integer(kind=jpim) :: vnl_si=17
+integer(kind=jpim) :: tnl=18
+integer(kind=jpim) :: tnl_si=19
+integer(kind=jpim) :: spnl=20
+integer(kind=jpim) :: spnl_si=21
+integer(kind=jpim) :: vwvnl=22
+integer(kind=jpim) :: vdnl_si=23
+integer(kind=jpim) :: pdnl=24
+integer(kind=jpim) :: pdnl_si=25
+integer(kind=jpim) :: gw=26
+integer(kind=jpim) :: curhs=27
+integer(kind=jpim) :: cvrhs=28
+integer(kind=jpim) :: ctrhs=29
+integer(kind=jpim) :: csprhs=30
+integer(kind=jpim) :: cspdrhs=31
+integer(kind=jpim) :: csvdrhs=32
+integer(kind=jpim) :: cunl=33
+integer(kind=jpim) :: cvnl=34
+integer(kind=jpim) :: ctnl=35
+integer(kind=jpim) :: cspnl=36
+integer(kind=jpim) :: cvwvnl=37
+integer(kind=jpim) :: cspdnl=38
+integer(kind=jpim) :: cupt=39
+integer(kind=jpim) :: cvpt=40
+integer(kind=jpim) :: ctpt=41
+integer(kind=jpim) :: cpdpt=42
+integer(kind=jpim) :: cvdpt=43
+integer(kind=jpim) :: dphi=44
+integer(kind=jpim) :: nhxnl=45
+integer(kind=jpim) :: cnhxnl=46
 ! From gfl
-integer :: q=47
-integer :: o3=48 
-integer :: l=49 
-integer :: i=50 
-integer :: a=51 
-integer :: ghg=52 
-integer :: grg=53 
-integer :: aero=54 
-integer :: phys=55 
-integer :: s=56
-integer :: r=57
-integer :: g=58 
-integer :: h=59 
-integer :: lconv=60
-integer :: iconv=61
-integer :: rconv=62
-integer :: sconv=63
-integer :: tke=64
-integer :: tte=65
-integer :: efb1=66
-integer :: efb2=67
-integer :: efb3=68
-integer :: mxl=69
-integer :: src=70
-integer :: shtur=71
-integer :: fqtur=72
-integer :: fstur=73
-integer :: cvv=74
-integer :: cpf=75
-integer :: spf=76
-integer :: cvgq=77
-integer :: uom=78
-integer :: ual=79
-integer :: dom=80
-integer :: dal=81
-integer :: uen=82
-integer :: unebh=83
-integer :: rkth=84
-integer :: rktqv=85
-integer :: rktqc=86
-integer :: lrad=87
-integer :: irad=88
-integer :: rspec=89
-integer :: pre=90
-integer :: pref=91 
-integer :: delp=92 
-integer :: extra3d=93
-integer :: ezdiag=94
-integer :: sp=95 
-integer :: csppt=96
-integer :: dbbc=97
-integer :: gws=98
-integer :: spnl2=99
-integer :: cspnl2=100
-integer :: u_mean=101
-integer :: v_mean=102
-integer :: orog=103
-integer :: cori=104
-integer :: gnordl=105 
-integer :: gnordm=106
-integer :: ccc=107 
-integer :: lcc=108 
-integer :: mcc=109 
-integer :: hcc=110 
-integer :: tcc=111
-integer :: est=159
-integer :: esn=160 
-integer :: et2=161 
-integer :: eh2=162 
-integer :: ev1=163 
-integer :: ez=164
-integer :: eh=165 
-integer :: vvel=166
+integer(kind=jpim) :: q=47
+integer(kind=jpim) :: o3=48 
+integer(kind=jpim) :: l=49 
+integer(kind=jpim) :: i=50 
+integer(kind=jpim) :: a=51 
+!integer(kind=jpim) :: ghg=52   ! }
+!integer(kind=jpim) :: chem=53  ! } Split into 4xxx
+!integer(kind=jpim) :: aero=54  ! }
+integer(kind=jpim) :: phys=55 
+integer(kind=jpim) :: s=56
+integer(kind=jpim) :: r=57
+integer(kind=jpim) :: g=58 
+integer(kind=jpim) :: h=59 
+integer(kind=jpim) :: lconv=60
+integer(kind=jpim) :: iconv=61
+integer(kind=jpim) :: rconv=62
+integer(kind=jpim) :: sconv=63
+integer(kind=jpim) :: tke=64
+integer(kind=jpim) :: tte=65
+integer(kind=jpim) :: efb1=66
+integer(kind=jpim) :: efb2=67
+integer(kind=jpim) :: efb3=68
+integer(kind=jpim) :: mxl=69
+integer(kind=jpim) :: src=70
+integer(kind=jpim) :: shtur=71
+integer(kind=jpim) :: fqtur=72
+integer(kind=jpim) :: fstur=73
+integer(kind=jpim) :: cvv=74
+integer(kind=jpim) :: cpf=75
+integer(kind=jpim) :: spf=76
+integer(kind=jpim) :: cvgq=77
+integer(kind=jpim) :: uom=78
+integer(kind=jpim) :: ual=79
+integer(kind=jpim) :: dom=80
+integer(kind=jpim) :: dal=81
+integer(kind=jpim) :: uen=82
+integer(kind=jpim) :: unebh=83
+integer(kind=jpim) :: rkth=84
+integer(kind=jpim) :: rktqv=85
+integer(kind=jpim) :: rktqc=86
+integer(kind=jpim) :: lrad=87
+integer(kind=jpim) :: irad=88
+integer(kind=jpim) :: rspec=89
+integer(kind=jpim) :: pre=90
+integer(kind=jpim) :: pref=91 
+integer(kind=jpim) :: delp=92 
+integer(kind=jpim) :: extra3d=93
+integer(kind=jpim) :: ezdiag=94
+integer(kind=jpim) :: sp=95 
+integer(kind=jpim) :: csppt=96
+integer(kind=jpim) :: dbbc=97
+integer(kind=jpim) :: gws=98
+integer(kind=jpim) :: spnl2=99
+integer(kind=jpim) :: cspnl2=100
+integer(kind=jpim) :: u_mean=101
+integer(kind=jpim) :: v_mean=102
+integer(kind=jpim) :: orog=103
+integer(kind=jpim) :: cori=104
+integer(kind=jpim) :: gnordl=105 
+integer(kind=jpim) :: gnordm=106
+integer(kind=jpim) :: ccc=107 
+integer(kind=jpim) :: lcc=108 
+integer(kind=jpim) :: mcc=109 
+integer(kind=jpim) :: hcc=110 
+integer(kind=jpim) :: tcc=111
+integer(kind=jpim) :: est=159
+integer(kind=jpim) :: esn=160 
+integer(kind=jpim) :: et2=161 
+integer(kind=jpim) :: eh2=162 
+integer(kind=jpim) :: ev1=163 
+integer(kind=jpim) :: ez=164
+integer(kind=jpim) :: eh=165 
+integer(kind=jpim) :: vvel=166
+
+! * Dynamically-assigned COMPO 3D fields
+integer(kind=jpim) :: compo_3d_first = 1001
+integer(kind=jpim) :: compo_3d_last = 1100
+
   ! Surface (see surface_fields_mix.F90)
   ! Group SB
-integer :: sb_q=1101
-integer :: sb_t=1102
-integer :: sb_tl=1103
+integer(kind=jpim) :: sb_q=1101
+integer(kind=jpim) :: sb_t=1102
+integer(kind=jpim) :: sb_tl=1103
   ! Group SG
-integer :: sg_f=1201 
-integer :: sg_a=1202
-integer :: sg_r=1203
-integer :: sg_t=1204
+integer(kind=jpim) :: sg_f=1201 
+integer(kind=jpim) :: sg_a=1202
+integer(kind=jpim) :: sg_r=1203
+integer(kind=jpim) :: sg_t=1204
 ! Group SL
-integer :: sl_lict=1301
-integer :: sl_lmlt=1302
-integer :: sl_ltlt=1303
-integer :: sl_lblt=1304
-integer :: sl_lshf=1305
-integer :: sl_licd=1306
-integer :: sl_lmld=1307
+integer(kind=jpim) :: sl_lict=1301
+integer(kind=jpim) :: sl_lmlt=1302
+integer(kind=jpim) :: sl_ltlt=1303
+integer(kind=jpim) :: sl_lblt=1304
+integer(kind=jpim) :: sl_lshf=1305
+integer(kind=jpim) :: sl_licd=1306
+integer(kind=jpim) :: sl_lmld=1307
 ! Group RR
-integer :: rr_t=1401
-integer :: rr_w=1402
-integer :: rr_fc=1403 
-integer :: rr_ic=1404
-integer :: rr_fp1=1405
+integer(kind=jpim) :: rr_t=1401
+integer(kind=jpim) :: rr_w=1402
+integer(kind=jpim) :: rr_fc=1403 
+integer(kind=jpim) :: rr_ic=1404
+integer(kind=jpim) :: rr_fp1=1405
 !Group CL
-integer :: cl_tcls=1501
-integer :: cl_hucls=1502 
+integer(kind=jpim) :: cl_tcls=1501
+integer(kind=jpim) :: cl_hucls=1502 
 !Group OM
-integer :: om_to=1601
-integer :: om_so=1602
-integer :: om_uo=1603
-integer :: om_vo=1604
+integer(kind=jpim) :: om_to=1601
+integer(kind=jpim) :: om_so=1602
+integer(kind=jpim) :: om_uo=1603
+integer(kind=jpim) :: om_vo=1604
 ! Group EP
-integer :: ep_ep=1701
+integer(kind=jpim) :: ep_ep=1701
 ! Group X2
-integer :: x2_x2=1801
+integer(kind=jpim) :: x2_x2=1801
 ! Group CI
-integer :: ci_ci=1901
+integer(kind=jpim) :: ci_ci=1901
 ! Group VF
-integer :: vf_z0f=2001 
-integer :: vf_albf=2002 
-integer :: vf_emisf=2003
-integer :: vf_getrl=2004 
-integer :: vf_lsm=2005
-integer :: vf_veg=2006
-integer :: vf_vrlan=2007 
-integer :: vf_vrldi=2008 
-integer :: vf_sig=2009 
-integer :: vf_albsf=2010
-integer :: vf_lan=2011
-integer :: vf_sst=2012 
-integer :: vf_sss=2013 
-integer :: vf_lz0h=2014 
-integer :: vf_cvl=2015
-integer :: vf_cvh=2016
-integer :: vf_tvl=2017 
-integer :: vf_tvh=2018 
-integer :: vf_lail=2019
-integer :: vf_laih=2020 
-integer :: vf_soty=2021
-integer :: vf_clk=2022
-integer :: vf_dl=2023
-integer :: vf_ci=2024 
-integer :: vf_ucur=2025 
-integer :: vf_vcur=2026
-integer :: vf_z0rlf=2027
-integer :: vf_co2o=2028
-integer :: vf_co2b=2029
-integer :: vf_co2a=2030
-integer :: vf_co2f=2031
-integer :: vf_cgpp=2032
-integer :: vf_crec=2033
-integer :: vf_ch4ag=2034
-integer :: vf_ch4f=2035
-integer :: vf_sdfor=2036
-integer :: vf_aluvp=2037 
-integer :: vf_aluvd=2038 
-integer :: vf_alnip=2039
-integer :: vf_alnid=2040
-integer :: vf_fp1=2041    ! surface orography in the 2nd part of FULLPOS-927
-integer :: vf_bcbf=2042   ! black carbon biogenic
-integer :: vf_bcff=2043   ! black carbon fossil fuel
-integer :: vf_bcgf=2044   ! black carbon gfed
-integer :: vf_ombf=2045   ! organic matter biogenic
-integer :: vf_omff=2046   ! organic matter fossil fuel
-integer :: vf_omgf=2047   ! organic matter gfed
-integer :: vf_injf=2048   ! height of maximum injection for biomass burning emissions
-integer :: vf_so2l=2049   ! sulphate low-level 
-integer :: vf_so2h=2050   ! sulphate higher-level 
-integer :: vf_sogf=2051   ! sulphate gfed
-integer :: vf_soa=2052    ! secondary organic
-integer :: vf_volc=2053   ! volcanic continuous
-integer :: vf_vole=2054   ! volcanic explosive
-integer :: vf_dmso=2055   ! oceanic dms
-integer :: vf_aerdep=2056 ! dust emission potential 
-integer :: vf_aerlts=2057 ! dust lifting threshold speed 
-integer :: vf_aerscc=2058 ! dust soil clay content
-integer :: vf_tracflx=2059 ! trac emissions 1:ntrac  
-integer :: vf_chemflx=2060 ! chemistry emissions
-integer :: vf_chemdv=2061 ! chemistry deposition velocity
-integer :: vf_nudm=2062   ! nudging mask
+integer(kind=jpim) :: vf_z0f=2001 
+integer(kind=jpim) :: vf_albf=2002 
+integer(kind=jpim) :: vf_emisf=2003
+integer(kind=jpim) :: vf_getrl=2004 
+integer(kind=jpim) :: vf_lsm=2005
+integer(kind=jpim) :: vf_veg=2006
+integer(kind=jpim) :: vf_vrlan=2007 
+integer(kind=jpim) :: vf_vrldi=2008 
+integer(kind=jpim) :: vf_sig=2009 
+integer(kind=jpim) :: vf_albsf=2010
+integer(kind=jpim) :: vf_lan=2011
+integer(kind=jpim) :: vf_sst=2012 
+integer(kind=jpim) :: vf_sss=2013 
+integer(kind=jpim) :: vf_lz0h=2014 
+integer(kind=jpim) :: vf_cvl=2015
+integer(kind=jpim) :: vf_cvh=2016
+integer(kind=jpim) :: vf_tvl=2017 
+integer(kind=jpim) :: vf_tvh=2018 
+integer(kind=jpim) :: vf_lail=2019
+integer(kind=jpim) :: vf_laih=2020 
+integer(kind=jpim) :: vf_soty=2021
+integer(kind=jpim) :: vf_clk=2022
+integer(kind=jpim) :: vf_dl=2023
+integer(kind=jpim) :: vf_ci=2024 
+integer(kind=jpim) :: vf_ucur=2025 
+integer(kind=jpim) :: vf_vcur=2026
+integer(kind=jpim) :: vf_z0rlf=2027
+integer(kind=jpim) :: vf_co2o=2028
+integer(kind=jpim) :: vf_co2b=2029
+integer(kind=jpim) :: vf_co2a=2030
+integer(kind=jpim) :: vf_co2f=2031
+integer(kind=jpim) :: vf_cgpp=2032
+integer(kind=jpim) :: vf_crec=2033
+integer(kind=jpim) :: vf_ch4ag=2034
+integer(kind=jpim) :: vf_ch4f=2035
+integer(kind=jpim) :: vf_sdfor=2036
+integer(kind=jpim) :: vf_aluvp=2037 
+integer(kind=jpim) :: vf_aluvd=2038 
+integer(kind=jpim) :: vf_alnip=2039
+integer(kind=jpim) :: vf_alnid=2040
+integer(kind=jpim) :: vf_fp1=2041     ! surface orography in the 2nd part of FULLPOS-927
+integer(kind=jpim) :: vf_bcbf=2042    ! black carbon biogenic
+integer(kind=jpim) :: vf_bcff=2043    ! black carbon fossil fuel
+integer(kind=jpim) :: vf_bcgf=2044    ! black carbon gfed
+integer(kind=jpim) :: vf_ombf=2045    ! organic matter biogenic
+integer(kind=jpim) :: vf_omff=2046    ! organic matter fossil fuel
+integer(kind=jpim) :: vf_omgf=2047    ! organic matter gfed
+integer(kind=jpim) :: vf_injf=2048    ! height of maximum injection for biomass burning emissions
+integer(kind=jpim) :: vf_so2l=2049    ! sulphate low-level 
+integer(kind=jpim) :: vf_so2h=2050    ! sulphate higher-level 
+integer(kind=jpim) :: vf_so2dd=2051   ! sulphate dry dep velocity
+integer(kind=jpim) :: vf_sogf=2052    ! sulphate gfed
+integer(kind=jpim) :: vf_soa=2053     ! secondary organic
+integer(kind=jpim) :: vf_volc=2054    ! volcanic continuous
+integer(kind=jpim) :: vf_vole=2055    ! volcanic explosive
+integer(kind=jpim) :: vf_dmso=2056    ! oceanic dms
+integer(kind=jpim) :: vf_soaco=2057   ! soa from co
+integer(kind=jpim) :: vf_volcalti=2058! altitude of volcanoes
+integer(kind=jpim) :: vf_fca1=2059    ! fraction of calcite over dust 1st bin
+integer(kind=jpim) :: vf_fca2=2060    ! fraction of calcite over dust 2st bin
+integer(kind=jpim) :: vf_aerdep=2061  ! dust emission potential 
+integer(kind=jpim) :: vf_aerlts=2062  ! dust lifting threshold speed 
+integer(kind=jpim) :: vf_aerscc=2063  ! dust soil clay content
+integer(kind=jpim) :: vf_chemflx=2064 ! chemistry emissions
+integer(kind=jpim) :: vf_chemdv=2065  ! chemistry deposition velocity
+integer(kind=jpim) :: vf_nudm=2066    ! nudging mask
 ! * Group VP=VCLIP: deep soil diagnostic fields
-integer :: vp_tpc=2101 ! climatological deep layer temperature
-integer :: vp_wpc=2102 ! climatological deep layer moisture
+integer(kind=jpim) :: vp_tpc=2101 ! climatological deep layer temperature
+integer(kind=jpim) :: vp_wpc=2102 ! climatological deep layer moisture
 ! * Group VV=VCLIV: vegetation diagnostic fields:
-integer :: vv_arg=2201
-integer :: vv_sab=2202
-integer :: vv_d2=2203
-integer :: vv_iveg=2204
-integer :: vv_rsmin=2205
-integer :: vv_lai=2206
-integer :: vv_hv=2207 
-integer :: vv_z0h=2208 
-integer :: vv_als=2209
-integer :: vv_alv=2210
+integer(kind=jpim) :: vv_arg=2201
+integer(kind=jpim) :: vv_sab=2202
+integer(kind=jpim) :: vv_d2=2203
+integer(kind=jpim) :: vv_iveg=2204
+integer(kind=jpim) :: vv_rsmin=2205
+integer(kind=jpim) :: vv_lai=2206
+integer(kind=jpim) :: vv_hv=2207 
+integer(kind=jpim) :: vv_z0h=2208 
+integer(kind=jpim) :: vv_als=2209
+integer(kind=jpim) :: vv_alv=2210
 ! * Group VN=VCLIN: cloudiness diagnostic predictors:
 integer :: vn_top=2301
 integer :: vn_bas=2302
 integer :: vn_acpr=2303
 integer :: vn_accpr=2304
+integer :: vn_accpr5=2305
 ! * Group VH=VCLIH: convective cloud diagnostic fields:
-integer :: vh_tcch=2401
-integer :: vh_scch=2402
-integer :: vh_bcch=2403
-integer :: vh_pblh=2404
-integer :: vh_spsh=2405
-integer :: vh_qsh =2406
+integer(kind=jpim) :: vh_tcch=2401
+integer(kind=jpim) :: vh_scch=2402
+integer(kind=jpim) :: vh_bcch=2403
+integer(kind=jpim) :: vh_pblh=2404
+integer(kind=jpim) :: vh_spsh=2405
+integer(kind=jpim) :: vh_qsh =2406
 ! Group VA=VCLIA: aerosol diagnostic fields:
-integer :: va_sea=2501
-integer :: va_lan=2502
-integer :: va_soo=2503
-integer :: va_des=2504
-integer :: va_sul=2505
-integer :: va_vol=2506
+integer(kind=jpim) :: va_sea=2501
+integer(kind=jpim) :: va_lan=2502
+integer(kind=jpim) :: va_soo=2503
+integer(kind=jpim) :: va_des=2504
+integer(kind=jpim) :: va_sul=2505
+integer(kind=jpim) :: va_vol=2506
 ! Group  VG=VCLIG: ice-coupler diagnostic fields
-integer :: vg_icfr=2601
-integer :: vg_soup=2602
-integer :: vg_irup=2603
-integer :: vg_chss=2604
-integer :: vg_evap=2605
-integer :: vg_taux=2606
-integer :: vg_tauy=2607
+integer(kind=jpim) :: vg_icfr=2601
+integer(kind=jpim) :: vg_soup=2602
+integer(kind=jpim) :: vg_irup=2603
+integer(kind=jpim) :: vg_chss=2604
+integer(kind=jpim) :: vg_evap=2605
+integer(kind=jpim) :: vg_taux=2606
+integer(kind=jpim) :: vg_tauy=2607
 !  Group VC=VO3ABC: A,B and C (Climatological ozone profiles) diagnostic fields
-integer :: vc_a=2701
-integer :: vc_b=2702
-integer :: vc_c=2703
+integer(kind=jpim) :: vc_a=2701
+integer(kind=jpim) :: vc_b=2702
+integer(kind=jpim) :: vc_c=2703
 ! Group V2=VDIAGO2: 2-D climatological/diagnostic fields for an ocean mixed layer model (KPP)
-integer :: v2_ocdep=2801
-integer :: v2_ustrc=2802
-integer :: v2_vstrc=2803
+integer(kind=jpim) :: v2_ocdep=2801
+integer(kind=jpim) :: v2_ustrc=2802
+integer(kind=jpim) :: v2_vstrc=2803
 ! Group V3=VDIAGO3: 3-D climatological/diagnostic fields for an ocean mixed layer model (KPP):
-integer :: v3_difm=2901
-integer :: v3_dift=2902
-integer :: v3_difs=2903
-integer :: v3_advt=2904
-integer :: v3_advs=2905
-integer :: v3_tri0=2906
-integer :: v3_tri1=2907
-integer :: v3_swdk=2908
-integer :: v3_zo=2909
-integer :: v3_ho=2910
-integer :: v3_do=2911
-integer :: v3_ho_inv=2912
-integer :: v3_uoc=2913
-integer :: v3_voc=2914
+integer(kind=jpim) :: v3_difm=2901
+integer(kind=jpim) :: v3_dift=2902
+integer(kind=jpim) :: v3_difs=2903
+integer(kind=jpim) :: v3_advt=2904
+integer(kind=jpim) :: v3_advs=2905
+integer(kind=jpim) :: v3_tri0=2906
+integer(kind=jpim) :: v3_tri1=2907
+integer(kind=jpim) :: v3_swdk=2908
+integer(kind=jpim) :: v3_zo=2909
+integer(kind=jpim) :: v3_ho=2910
+integer(kind=jpim) :: v3_do=2911
+integer(kind=jpim) :: v3_ho_inv=2912
+integer(kind=jpim) :: v3_uoc=2913
+integer(kind=jpim) :: v3_voc=2914
 
 ! * Group VD=VDIAG: (ECMWF) diagnostic fields:
-integer :: vd_lsp=3001
-integer :: vd_cp=3002 
-integer :: vd_sf=3003 
-integer :: vd_fzra=3004 
-integer :: vd_bld=3005 
-integer :: vd_sshf=3006 
-integer :: vd_slhf=3007 
-integer :: vd_nee=3008 
-integer :: vd_gpp=3009 
-integer :: vd_rec=3010 
-integer :: vd_msl=3011 
-integer :: vd_sp=3012 
-integer :: vd_tcc=3013 
-integer :: vd_10u=3014 
-integer :: vd_10v=3015 
-integer :: vd_2t=3016 
-integer :: vd_2d=3017 
-integer :: vd_ssr=3018 
-integer :: vd_str=3019 
-integer :: vd_tsr=3020 
-integer :: vd_ttr=3021
-integer :: vd_ewss=3022 
-integer :: vd_nsss=3023 
-integer :: vd_e=3024 
-integer :: vd_pev=3025 
-integer :: vd_ccc=3026 
-integer :: vd_lcc=3027 
-integer :: vd_mcc=3028 
-integer :: vd_hcc=3029 
-integer :: vd_lgws=3030 
-integer :: vd_mgws=3031 
-integer :: vd_gwd=3032 
-integer :: vd_mx2t=3033 
-integer :: vd_mn2t=3034 
-integer :: vd_mx2t6=3035 
-integer :: vd_mn2t6=3036 
-integer :: vd_ro=3037 
-integer :: vd_sro=3038 
-integer :: vd_ssro=3039 
-integer :: vd_alb=3040 
-integer :: vd_iewss=3041 
-integer :: vd_insss=3042 
-integer :: vd_isshf=3043 
-integer :: vd_ie=3044 
-integer :: vd_inee=3045 
-integer :: vd_igpp=3046 
-integer :: vd_irec=3047 
-integer :: vd_csf=3048 
-integer :: vd_lssf=3049 
-integer :: vd_mxtpr=3050 
-integer :: vd_mntpr=3051 
-integer :: vd_mxtpr6=3052 
-integer :: vd_mntpr6=3053 
-integer :: vd_lsrr=3054 
-integer :: vd_crr=3055 
-integer :: vd_lssfr=3056 
-integer :: vd_csfr=3057 
-integer :: vd_ptype=3058 
-integer :: vd_ilspf=3059 
-integer :: vd_z0f=3060 
-integer :: vd_lz0h=3061 
-integer :: vd_tcw=3062 
-integer :: vd_tcwv=3063 
-integer :: vd_tclw=3064 
-integer :: vd_tciw=3065 
-integer :: vd_tcrw=3066 
-integer :: vd_tcsw=3067 
-integer :: vd_tcslw=3068 
-integer :: vd_ssrd=3069
-integer :: vd_strd=3070 
-integer :: vd_ssrdc=3071 
-integer :: vd_strdc=3072 
-integer :: vd_blh=3073 
-integer :: vd_sund=3074 
-integer :: vd_spar=3075 
-integer :: vd_suvb=3076 
-integer :: vd_sfdir=3077 
-integer :: vd_scdir=3078 
-integer :: vd_sdsrp=3079 
-integer :: vd_cape=3080
-integer :: vd_capes=3081
-integer :: vd_tsrc=3082 
-integer :: vd_ttrc=3083 
-integer :: vd_ssrc=3084 
-integer :: vd_strc=3085 
-integer :: vd_es=3086 
-integer :: vd_smlt=3087 
-integer :: vd_10fg=3088 
-integer :: vd_10fg6=3089 
-integer :: vd_10fgcv=3090 
-integer :: vd_i10fg=3091 
-integer :: vd_lspf=3092 
-integer :: vd_tco3=3093 
-integer :: vd_vimd=3094 
-integer :: vd_sparc=3095 
-integer :: vd_stinc=3096 
-integer :: vd_cbase=3097 
-integer :: vd_0degl=3098 
-integer :: vd_visih=3099 
-integer :: vd_cin=3100 
-integer :: vd_kindex=3101 
-integer :: vd_ttindex=3102 
-integer :: vd_cbasea=3103 
-integer :: vd_ctopc=3104 
-integer :: vd_ztwetb0=3105 
-integer :: vd_ztwetb1=3106 
-integer :: vd_tcghg=3107 
-integer :: vd_tctrac=3108 
-integer :: vd_tcchem=3109 
-integer :: vd_100u=3110 
-integer :: vd_100v=3111 
-integer :: vd_zust=3112 
-integer :: vd_10nu=3113 
-integer :: vd_10nv=3114 
-integer :: vd_dndzn=3115 
-integer :: vd_dndza=3116 
-integer :: vd_dctb=3117 
-integer :: vd_tplb=3118 
-integer :: vd_tplt=3119 
-integer :: vd_odto=3120 
-integer :: vd_odss=3121 
-integer :: vd_oddu=3122 
-integer :: vd_odom=3123 
-integer :: vd_odbc=3124 
-integer :: vd_odsu=3125 
-integer :: vd_odto469=3126 
-integer :: vd_odto670=3127 
-integer :: vd_odto865=3128 
-integer :: vd_odto1240=3129 
-integer :: vd_odvfa=3130 
-integer :: vd_odvsu=3131 
-integer :: vd_aepm1=3132 
-integer :: vd_aepm25=3133 
-integer :: vd_aepm10=3134 
-integer :: vd_uvbed=3135 
-integer :: vd_uvbedcs=3136 
-integer :: vd_litoti=3137 
-integer :: vd_litota=3138 
-integer :: vd_licgi=3139 
-integer :: vd_licga=3140 
+integer(kind=jpim) :: vd_lsp=3001
+integer(kind=jpim) :: vd_cp=3002 
+integer(kind=jpim) :: vd_sf=3003 
+integer(kind=jpim) :: vd_fzra=3004 
+integer(kind=jpim) :: vd_bld=3005 
+integer(kind=jpim) :: vd_sshf=3006 
+integer(kind=jpim) :: vd_slhf=3007 
+integer(kind=jpim) :: vd_nee=3008 
+integer(kind=jpim) :: vd_gpp=3009 
+integer(kind=jpim) :: vd_rec=3010 
+integer(kind=jpim) :: vd_msl=3011 
+integer(kind=jpim) :: vd_sp=3012 
+integer(kind=jpim) :: vd_tcc=3013 
+integer(kind=jpim) :: vd_10u=3014 
+integer(kind=jpim) :: vd_10v=3015 
+integer(kind=jpim) :: vd_2t=3016 
+integer(kind=jpim) :: vd_2d=3017 
+integer(kind=jpim) :: vd_ssr=3018 
+integer(kind=jpim) :: vd_str=3019 
+integer(kind=jpim) :: vd_tsr=3020 
+integer(kind=jpim) :: vd_ttr=3021
+integer(kind=jpim) :: vd_ewss=3022 
+integer(kind=jpim) :: vd_nsss=3023 
+integer(kind=jpim) :: vd_e=3024 
+integer(kind=jpim) :: vd_pev=3025 
+integer(kind=jpim) :: vd_ccc=3026 
+integer(kind=jpim) :: vd_lcc=3027 
+integer(kind=jpim) :: vd_mcc=3028 
+integer(kind=jpim) :: vd_hcc=3029 
+integer(kind=jpim) :: vd_lgws=3030 
+integer(kind=jpim) :: vd_mgws=3031 
+integer(kind=jpim) :: vd_gwd=3032 
+integer(kind=jpim) :: vd_mx2t=3033 
+integer(kind=jpim) :: vd_mn2t=3034 
+integer(kind=jpim) :: vd_mx2t6=3035 
+integer(kind=jpim) :: vd_mn2t6=3036 
+integer(kind=jpim) :: vd_ro=3037 
+integer(kind=jpim) :: vd_sro=3038 
+integer(kind=jpim) :: vd_ssro=3039 
+integer(kind=jpim) :: vd_alb=3040 
+integer(kind=jpim) :: vd_iewss=3041 
+integer(kind=jpim) :: vd_insss=3042 
+integer(kind=jpim) :: vd_isshf=3043 
+integer(kind=jpim) :: vd_ie=3044 
+integer(kind=jpim) :: vd_inee=3045 
+integer(kind=jpim) :: vd_igpp=3046 
+integer(kind=jpim) :: vd_irec=3047 
+integer(kind=jpim) :: vd_csf=3048 
+integer(kind=jpim) :: vd_lssf=3049 
+integer(kind=jpim) :: vd_mxtpr=3050 
+integer(kind=jpim) :: vd_mntpr=3051 
+integer(kind=jpim) :: vd_mxtpr6=3052 
+integer(kind=jpim) :: vd_mntpr6=3053 
+integer(kind=jpim) :: vd_tpr=3054 
+integer(kind=jpim) :: vd_lsrr=3055 
+integer(kind=jpim) :: vd_crr=3056
+integer(kind=jpim) :: vd_lssfr=3057 
+integer(kind=jpim) :: vd_csfr=3058
+integer(kind=jpim) :: vd_ptype=3059 
+integer(kind=jpim) :: vd_ilspf=3060 
+integer(kind=jpim) :: vd_z0f=3061 
+integer(kind=jpim) :: vd_lz0h=3062 
+integer(kind=jpim) :: vd_tcw=3063 
+integer(kind=jpim) :: vd_tcwv=3064 
+integer(kind=jpim) :: vd_tclw=3065 
+integer(kind=jpim) :: vd_tciw=3066 
+integer(kind=jpim) :: vd_tcrw=3067 
+integer(kind=jpim) :: vd_tcsw=3068 
+integer(kind=jpim) :: vd_tcslw=3069 
+integer(kind=jpim) :: vd_ssrd=3070
+integer(kind=jpim) :: vd_strd=3071 
+integer(kind=jpim) :: vd_ssrdc=3072 
+integer(kind=jpim) :: vd_strdc=3073 
+integer(kind=jpim) :: vd_blh=3074 
+integer(kind=jpim) :: vd_sund=3075 
+integer(kind=jpim) :: vd_spar=3076 
+integer(kind=jpim) :: vd_suvb=3077 
+integer(kind=jpim) :: vd_sfdir=3078 
+integer(kind=jpim) :: vd_scdir=3079 
+integer(kind=jpim) :: vd_sdsrp=3080 
+integer(kind=jpim) :: vd_cape=3081
+integer(kind=jpim) :: vd_capes=3082
+integer(kind=jpim) :: vd_tsrc=3083
+integer(kind=jpim) :: vd_ttrc=3084 
+integer(kind=jpim) :: vd_ssrc=3085 
+integer(kind=jpim) :: vd_strc=3086 
+integer(kind=jpim) :: vd_es=3087 
+integer(kind=jpim) :: vd_smlt=3088 
+integer(kind=jpim) :: vd_10fg=3089 
+integer(kind=jpim) :: vd_10fg6=3090 
+integer(kind=jpim) :: vd_10fgcv=3091 
+integer(kind=jpim) :: vd_i10fg=3092
+integer(kind=jpim) :: vd_lspf=3093
+integer(kind=jpim) :: vd_tco3=3094 
+integer(kind=jpim) :: vd_vimd=3095 
+integer(kind=jpim) :: vd_sparc=3096 
+integer(kind=jpim) :: vd_stinc=3097 
+integer(kind=jpim) :: vd_cbase=3098 
+integer(kind=jpim) :: vd_0degl=3099 
+integer(kind=jpim) :: vd_visih=3100 
+integer(kind=jpim) :: vd_cin=3101 
+integer(kind=jpim) :: vd_kindex=3102 
+integer(kind=jpim) :: vd_ttindex=3103 
+integer(kind=jpim) :: vd_cbasea=3104 
+integer(kind=jpim) :: vd_ctopc=3105 
+integer(kind=jpim) :: vd_ztwetb0=3106 
+integer(kind=jpim) :: vd_ztwetb1=3107 
+integer(kind=jpim) :: vd_tcghg=3108
+integer(kind=jpim) :: vd_tcchem=3109
+integer(kind=jpim) :: vd_aerodiag=3110
+integer(kind=jpim) :: vd_aero_wvl_diag=3111
+integer(kind=jpim) :: vd_100u=3112 
+integer(kind=jpim) :: vd_100v=3113 
+integer(kind=jpim) :: vd_zust=3114 
+integer(kind=jpim) :: vd_10nu=3115 
+integer(kind=jpim) :: vd_10nv=3116 
+integer(kind=jpim) :: vd_dndzn=3117 
+integer(kind=jpim) :: vd_dndza=3118 
+integer(kind=jpim) :: vd_dctb=3119
+integer(kind=jpim) :: vd_tplb=3120 
+integer(kind=jpim) :: vd_tplt=3121 
+integer(kind=jpim) :: vd_odss=3122 
+integer(kind=jpim) :: vd_oddu=3123 
+integer(kind=jpim) :: vd_odom=3124 
+integer(kind=jpim) :: vd_odbc=3125 
+integer(kind=jpim) :: vd_odsu=3126
+integer(kind=jpim) :: vd_odni=3127
+integer(kind=jpim) :: vd_odam=3128 
+integer(kind=jpim) :: vd_odvfa=3129 
+integer(kind=jpim) :: vd_odvsu=3130 
+integer(kind=jpim) :: vd_aepm1=3131 
+integer(kind=jpim) :: vd_aepm25=3132 
+integer(kind=jpim) :: vd_aepm10=3133 
+integer(kind=jpim) :: vd_uvbed=3134
+integer(kind=jpim) :: vd_uvbedcs=3135 
+integer(kind=jpim) :: vd_litoti=3136
+integer(kind=jpim) :: vd_litota=3137 
+integer(kind=jpim) :: vd_licgi=3138
+integer(kind=jpim) :: vd_licga=3139
 
 ! Group SM=SATSIM: (ECMWF) simulated satellite images
-integer :: sm_clbt=3201
-integer :: sm_csbt=3202
+integer(kind=jpim) :: sm_clbt=3201
+integer(kind=jpim) :: sm_csbt=3202
 
 ! Group WS=WAVES: surface prognostic quantities over sea (used by IFS)
-integer :: ws_char=3301
-integer :: ws_ustokes=3302
-integer :: ws_vstokes=3303
-integer :: ws_phioc=3304
-integer :: ws_phiaw=3305
-integer :: ws_tauoc=3306
-integer :: ws_emean=3307
-integer :: ws_fmean=3308
+integer(kind=jpim) :: ws_char=3301
+integer(kind=jpim) :: ws_ustokes=3302
+integer(kind=jpim) :: ws_vstokes=3303
+integer(kind=jpim) :: ws_phioc=3304
+integer(kind=jpim) :: ws_phiaw=3305
+integer(kind=jpim) :: ws_tauoc=3306
+integer(kind=jpim) :: ws_emean=3307
+integer(kind=jpim) :: ws_fmean=3308
 
 ! * Group VX=VCLIX: auxilary climatological diagnostic fields:
-integer :: vx_oro=3401
-integer :: vx_tsc=3402
-integer :: vx_pws=3403
-integer :: vx_pwp=3404
-integer :: vx_sno=3405
-integer :: vx_tpc=3406
-integer :: vx_sab=3407
-integer :: vx_xd2=3408
-integer :: vx_lsm=3409
-integer :: vx_iveg=3410
+integer(kind=jpim) :: vx_oro=3401
+integer(kind=jpim) :: vx_tsc=3402
+integer(kind=jpim) :: vx_pws=3403
+integer(kind=jpim) :: vx_pwp=3404
+integer(kind=jpim) :: vx_sno=3405
+integer(kind=jpim) :: vx_tpc=3406
+integer(kind=jpim) :: vx_sab=3407
+integer(kind=jpim) :: vx_xd2=3408
+integer(kind=jpim) :: vx_lsm=3409
+integer(kind=jpim) :: vx_iveg=3410
+integer(kind=jpim) :: vx_arg=3411
+integer(kind=jpim) :: vx_rsmin=3412
+integer(kind=jpim) :: vx_lai=3413
+integer(kind=jpim) :: vx_veg=3414
+! * Group VK=VCLIK: Convective cloud pseudo-historic fields:
+integer(kind=jpim) :: vk_udgro=3501
 
 end type type_field_id
 
@@ -1002,14 +1028,14 @@ type(type_field_id), parameter :: fid=type_field_id()
 type(field_metadata) :: main_field_metadata
 
 ! 2nd dimension types
-integer, parameter :: d2none = 0 ! no second dimension
-integer, parameter :: d2full = 1 ! full model levels
-integer, parameter :: d2half = 2 ! half model levels
-integer, parameter :: d2soil = 3 ! soil model levels
-integer, parameter :: nleveltypes_main = 3
+integer(kind=jpim), parameter :: d2none = 0 ! no second dimension
+integer(kind=jpim), parameter :: d2full = 1 ! full model levels
+integer(kind=jpim), parameter :: d2half = 2 ! half model levels
+integer(kind=jpim), parameter :: d2soil = 3 ! soil model levels
+integer(kind=jpim), parameter :: nleveltypes_main = 3
 
 ! 3rd dimension info - AJGDB where does this come from when it's used for real?
-integer, parameter :: nlev_3d = 2
+integer(kind=jpim), parameter :: nlev_3d = 2
 
 #ifndef FIELD_MOD_TEST
 #include "abor1.intfb.h"
@@ -1023,9 +1049,13 @@ contains
 ! ---------------------------------------------------------
 subroutine main_field_set_metadata(this,metadata,kleveltypes)
 class(field_metadata),    intent(in)    :: this
-type(type_fvar), pointer, intent(inout) :: metadata(:)
+type(type_fvar), ALLOCATABLE, intent(inout) :: metadata(:)
 integer(kind=jpim),       intent(  out) :: kleveltypes
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+integer(kind=jpim) :: jfid
+character(len=jp_name_max_len) :: clname
 
+IF (LHOOK) CALL DR_HOOK('FIELD_DEFINITIONS:MAIN_FIELD_SET_METADATA',0,ZHOOK_HANDLE)
 kleveltypes = nleveltypes_main
 
 ! (F5) Increment the total number of fields here
@@ -1087,9 +1117,9 @@ call set_fvar(metadata,fid%o3,  'o3',   2,d2full,'Ozone',3,KGRIB=NGRBO3)
 call set_fvar(metadata,fid%l,   'l',    2,d2full,'Cloud liquid water content',3,PR=0.0_JPRB,PRCP=RCW,KGRIB=NGRBCLWC)
 call set_fvar(metadata,fid%i,   'i',    2,d2full,'Cloud ice content',3,PR=0.0_JPRB,PRCP=RCS,KGRIB=NGRBCIWC)
 call set_fvar(metadata,fid%a,   'a',    2,d2full,'Cloud fraction',3,KGRIB=NGRBCC)
-call set_fvar(metadata,fid%ghg, 'ghg',  2,d2full,'Greenhouse gases',3)         ! NFTBC
-call set_fvar(metadata,fid%grg, 'grg',  2,d2full,'Reactive gases',3)           ! NFTBC
-call set_fvar(metadata,fid%aero,'aero', 2,d2full,'Aerosols',3)                 ! NFTBC
+!call set_fvar(metadata,fid%ghg, 'ghg',  2,d2full,'Greenhouse gases',3)         ! NFTBC
+!call set_fvar(metadata,fid%grg, 'grg',  2,d2full,'Reactive gases',3)           ! NFTBC
+!call set_fvar(metadata,fid%aero,'aero', 2,d2full,'Aerosols',3)                 ! NFTBC
 call set_fvar(metadata,fid%phys,'phys ',2,d2full,'Diagnostic moist physics',3) ! NFTBC
 call set_fvar(metadata,fid%s,   's',    2,d2full,'Snow water content',3,PR=0.0_JPRB,PRCP=RCS,KGRIB=NGRBCSWC)
 call set_fvar(metadata,fid%r,   'r',    2,d2full,'Rain water content',3,PR=0.0_JPRB,PRCP=RCW,KGRIB=NGRBCRWC)
@@ -1233,28 +1263,32 @@ call set_fvar(metadata,fid%vf_aluvp,'vf_aluvp',1,d2none,'MODIS-derived parallel 
 call set_fvar(metadata,fid%vf_aluvd,'vf_aluvd',1,d2none,'MODIS-derived diffuse albedo for shortwave radiation (group VF=VARSF)',20)
 call set_fvar(metadata,fid%vf_alnip,'vf_alnip',1,d2none,'MODIS-derived parallel albedo for longwave radiation (group VF=VARSF)',20)
 call set_fvar(metadata,fid%vf_alnid,'vf_alnid',1,d2none,'MODIS-derived diffuse albedo for longwave radiation  (group VF=VARSF)',20)
-call set_fvar(metadata,fid%vf_fp1 ,   'vf_fp1',1,d2none,' surface orography in the 2nd part of fullpos-927',20)
-call set_fvar(metadata,fid%vf_bcbf ,  'vf_bcbf',1,d2none,' black carbon biogenic',20)
-call set_fvar(metadata,fid%vf_bcff ,  'vf_bcff',1,d2none,' black carbon fossil fuel',20)
-call set_fvar(metadata,fid%vf_bcgf ,  'vf_bcgf',1,d2none,' black carbon gfed',20)
-call set_fvar(metadata,fid%vf_ombf ,  'vf_ombf',1,d2none,' organic matter biogenic',20)
-call set_fvar(metadata,fid%vf_omff ,  'vf_omff',1,d2none,' organic matter fossil fuel',20)
-call set_fvar(metadata,fid%vf_omgf ,  'vf_omgf',1,d2none,' organic matter gfed',20)
-call set_fvar(metadata,fid%vf_injf ,  'vf_injf',1,d2none,' height of maximum injection for biomass burning emissions',20)
-call set_fvar(metadata,fid%vf_so2l ,  'vf_so2l',1,d2none,' sulphate low-level ',20)
-call set_fvar(metadata,fid%vf_so2h ,  'vf_so2h',1,d2none,' sulphate higher-level ',20)
-call set_fvar(metadata,fid%vf_sogf ,  'vf_sogf',1,d2none,' sulphate gfed',20)
-call set_fvar(metadata,fid%vf_soa  ,  'vf_soa',1,d2none,' secondary organic',20)
-call set_fvar(metadata,fid%vf_volc ,  'vf_volc',1,d2none,' volcanic continuous',20)
-call set_fvar(metadata,fid%vf_vole ,  'vf_vole',1,d2none,' volcanic explosive',20)
-call set_fvar(metadata,fid%vf_dmso ,  'vf_dmso',1,d2none,' oceanic dms',20)
-call set_fvar(metadata,fid%vf_aerdep, 'vf_aerdep',1,d2none,' dust emission potential',20) 
-call set_fvar(metadata,fid%vf_aerlts,'vf_aerlts',1,d2none,' dust lifting threshold speed ',20)
-call set_fvar(metadata,fid%vf_aerscc, 'vf_aerscc',1,d2none,' dust soil clay content',20)
-call set_fvar(metadata,fid%vf_tracflx, 'vf_tracflx',1,d2none,' trac emissions 1:ntrac',20)  
+call set_fvar(metadata,fid%vf_fp1 ,    'vf_fp1',1,d2none,' surface orography in the 2nd part of fullpos-927',20)
+call set_fvar(metadata,fid%vf_bcbf ,   'vf_bcbf',1,d2none,' black carbon biogenic',20)
+call set_fvar(metadata,fid%vf_bcff ,   'vf_bcff',1,d2none,' black carbon fossil fuel',20)
+call set_fvar(metadata,fid%vf_bcgf ,   'vf_bcgf',1,d2none,' black carbon gfed',20)
+call set_fvar(metadata,fid%vf_ombf ,   'vf_ombf',1,d2none,' organic matter biogenic',20)
+call set_fvar(metadata,fid%vf_omff ,   'vf_omff',1,d2none,' organic matter fossil fuel',20)
+call set_fvar(metadata,fid%vf_omgf ,   'vf_omgf',1,d2none,' organic matter gfed',20)
+call set_fvar(metadata,fid%vf_injf ,   'vf_injf',1,d2none,' height of maximum injection for biomass burning emissions',20)
+call set_fvar(metadata,fid%vf_so2l ,   'vf_so2l',1,d2none,' sulphate low-level',20)
+call set_fvar(metadata,fid%vf_so2h ,   'vf_so2h',1,d2none,' sulphate higher-level',20)
+call set_fvar(metadata,fid%vf_so2dd ,  'vf_so2dd',1,d2none,' sulphate dry dep velocity',20)
+call set_fvar(metadata,fid%vf_sogf ,   'vf_sogf',1,d2none,' sulphate gfed',20)
+call set_fvar(metadata,fid%vf_soa  ,   'vf_soa',1,d2none,' secondary organic',20)
+call set_fvar(metadata,fid%vf_volc ,   'vf_volc',1,d2none,' volcanic continuous',20)
+call set_fvar(metadata,fid%vf_vole ,   'vf_vole',1,d2none,' volcanic explosive',20)
+call set_fvar(metadata,fid%vf_dmso ,   'vf_dmso',1,d2none,' oceanic DMS',20)
+call set_fvar(metadata,fid%vf_soaco ,  'vf_dmso',1,d2none,' SOA from CO',20)
+call set_fvar(metadata,fid%vf_volcalti,'vf_volcalti',1,d2none,' altitude of volcanoes',20)
+call set_fvar(metadata,fid%vf_fca1,    'vf_fca1',1,d2none,' fraction of calcite over dust 1st bin',20)
+call set_fvar(metadata,fid%vf_fca2,    'vf_fca2',1,d2none,' fraction of calcite over dust 2st bin',20)
+call set_fvar(metadata,fid%vf_aerdep,  'vf_aerdep',1,d2none,' dust emission potential',20) 
+call set_fvar(metadata,fid%vf_aerlts,  'vf_aerlts',1,d2none,' dust lifting threshold speed ',20)
+call set_fvar(metadata,fid%vf_aerscc,  'vf_aerscc',1,d2none,' dust soil clay content',20)
 call set_fvar(metadata,fid%vf_chemflx, 'vf_chemflx',1,d2none,' chemistry emissions',20)
-call set_fvar(metadata,fid%vf_chemdv, 'vf_chemdv',1,d2none,' chemistry deposition velocity',20)
-call set_fvar(metadata,fid%vf_nudm,   'vf_nudm ',1,d2none,' nudging mask',20)
+call set_fvar(metadata,fid%vf_chemdv,  'vf_chemdv',1,d2none,' chemistry deposition velocity',20)
+call set_fvar(metadata,fid%vf_nudm,    'vf_nudm ',1,d2none,' nudging mask',20)
 ! Group VP
 call set_fvar(metadata,fid%vp_tpc,   'vp_tpc',1,d2none,'climatological deep layer temperature',21)
 call set_fvar(metadata,fid%vp_wpc,   'vp_wpc',1,d2none,'climatological deep layer moisture',21)
@@ -1275,6 +1309,7 @@ call set_fvar(metadata,fid%vn_top,'vn_top',1,d2none,'index of convective cloud t
 call set_fvar(metadata,fid%vn_bas,'vn_bas',1,d2none,'index of convective cloud base (group VN=VCLIN)',23)
 call set_fvar(metadata,fid%vn_acpr,'vn_acpr',1,d2none,'averaged cumulative precipitation (group VN=VCLIN)',23)
 call set_fvar(metadata,fid%vn_accpr,'vn_accpr',1,d2none,'accumulated total precipitation for assimilation (group VN=VCLIN)',23)
+call set_fvar(metadata,fid%vn_accpr5,'vn_accpr5',1,d2none,'accumulated total precipitation trajectory for assimilation (group VN=VCLIN)',23)
 ! Group VH
 call set_fvar(metadata,fid%vh_tcch,'vh_tcch',1,d2none,'total convective cloudiness',24)
 call set_fvar(metadata,fid%vh_scch,'vh_scch',1,d2none,'convective cloud summit',24)
@@ -1282,6 +1317,8 @@ call set_fvar(metadata,fid%vh_bcch,'vh_bcch',1,d2none,'convective cloud base',24
 call set_fvar(metadata,fid%vh_pblh,'vh_pblh',1,d2none,'PBL height',24)
 call set_fvar(metadata,fid%vh_spsh,'vh_spsh',1,d2none,'variable for prognostic convection scheme (ALARO)',24)
 call set_fvar(metadata,fid%vh_qsh,'vh_qsh',1,d2none,'surface moisture historic variable (used by TOUCANS)',24)
+! Group VK
+call set_fvar(metadata,fid%vk_udgro,'vk_udgro',1,d2none,'ud top position (accsu)',35)
 ! Group VA
 call set_fvar(metadata,fid%va_sea,'va_sea',1,d2none,'aerosol: sea',25)
 call set_fvar(metadata,fid%va_lan,'va_lan',1,d2none,'aerosol: land',25)
@@ -1375,6 +1412,7 @@ call set_fvar(metadata,fid%vd_mxtpr,'vd_mxtpr',1,d2none,'',30)
 call set_fvar(metadata,fid%vd_mntpr,'vd_mntpr',1,d2none,'',30)
 call set_fvar(metadata,fid%vd_mxtpr6,'vd_mxtpr6',1,d2none,'',30)
 call set_fvar(metadata,fid%vd_mntpr6,'vd_mntpr6',1,d2none,'',30)
+call set_fvar(metadata,fid%vd_tpr,'vd_tpr',1,d2none,'',30)
 call set_fvar(metadata,fid%vd_lsrr,'vd_lsrr',1,d2none,'',30)
 call set_fvar(metadata,fid%vd_crr,'vd_crr',1,d2none,'',30)
 call set_fvar(metadata,fid%vd_lssfr,'vd_lssfr',1,d2none,'',30)
@@ -1429,8 +1467,9 @@ call set_fvar(metadata,fid%vd_ctopc,'vd_ctopc',1,d2none,'',30)
 call set_fvar(metadata,fid%vd_ztwetb0,'vd_ztwetb0',1,d2none,'',30)
 call set_fvar(metadata,fid%vd_ztwetb1,'vd_ztwetb1',1,d2none,'',30)
 call set_fvar(metadata,fid%vd_tcghg,'vd_tcghg',1,d2none,'',30)
-call set_fvar(metadata,fid%vd_tctrac,'vd_tctrac',1,d2none,'',30)
 call set_fvar(metadata,fid%vd_tcchem,'vd_tcchem',1,d2none,'',30)
+call set_fvar(metadata,fid%vd_aerodiag,'vd_aerodiag',1,d2none,'',30)
+call set_fvar(metadata,fid%vd_aero_wvl_diag,'vd_aero_vwl_diag',1,d2none,'',30)
 call set_fvar(metadata,fid%vd_100u,'vd_100u',1,d2none,'',30)
 call set_fvar(metadata,fid%vd_100v,'vd_100v',1,d2none,'',30)
 call set_fvar(metadata,fid%vd_zust,'vd_zust',1,d2none,'',30)
@@ -1441,16 +1480,13 @@ call set_fvar(metadata,fid%vd_dndza,'vd_dndza',1,d2none,'',30)
 call set_fvar(metadata,fid%vd_dctb,'vd_dctb',1,d2none,'',30)
 call set_fvar(metadata,fid%vd_tplb,'vd_tplb',1,d2none,'',30)
 call set_fvar(metadata,fid%vd_tplt,'vd_tplt',1,d2none,'',30)
-call set_fvar(metadata,fid%vd_odto,'vd_odto',1,d2none,'',30)
 call set_fvar(metadata,fid%vd_odss,'vd_odss',1,d2none,'',30)
 call set_fvar(metadata,fid%vd_oddu,'vd_oddu',1,d2none,'',30)
 call set_fvar(metadata,fid%vd_odom,'vd_odom',1,d2none,'',30)
 call set_fvar(metadata,fid%vd_odbc,'vd_odbc',1,d2none,'',30)
 call set_fvar(metadata,fid%vd_odsu,'vd_odsu',1,d2none,'',30)
-call set_fvar(metadata,fid%vd_odto469,'vd_odto469',1,d2none,'',30)
-call set_fvar(metadata,fid%vd_odto670,'vd_odto670',1,d2none,'',30)
-call set_fvar(metadata,fid%vd_odto865,'vd_odto865',1,d2none,'',30)
-call set_fvar(metadata,fid%vd_odto1240,'vd_odto1240',1,d2none,'',30)
+call set_fvar(metadata,fid%vd_odni,'vd_odni',1,d2none,'',30)
+call set_fvar(metadata,fid%vd_odam,'vd_odam',1,d2none,'',30)
 call set_fvar(metadata,fid%vd_odvfa,'vd_odvfa',1,d2none,'',30)
 call set_fvar(metadata,fid%vd_odvsu,'vd_odvsu',1,d2none,'',30)
 call set_fvar(metadata,fid%vd_aepm1,'vd_aepm1',1,d2none,'',30)
@@ -1489,7 +1525,17 @@ call set_fvar(metadata,fid%vx_sab,'vx_sab',1,d2none,'climatologic percentage of 
 call set_fvar(metadata,fid%vx_xd2,'vx_xd2',1,d2none,'climatologic soil depth',34)
 call set_fvar(metadata,fid%vx_lsm,'vx_lsm',1,d2none,'climatologic land sea mask',34)
 call set_fvar(metadata,fid%vx_iveg,'vx_iveg',1,d2none,'climatologic type of vegetation',34)
+call set_fvar(metadata,fid%vx_arg,'vx_arg',1,d2none,'silt percentage within soil',34)
+call set_fvar(metadata,fid%vx_rsmin,'vx_rsmin',1,d2none,'climatologic stomatal minimum resistance',34)
+call set_fvar(metadata,fid%vx_lai,'vx_lai',1,d2none,'leaf area index',34)
+call set_fvar(metadata,fid%vx_veg,'vx_veg',1,d2none,'vegetation cover',34)
 
+
+! Dynamically-assigned COMPO fields in GFL
+do jfid=fid%compo_3d_first, fid%compo_3d_last
+write (clname, fmt='("compo_3d_",I5.5)') jfid
+call set_fvar(metadata,jfid,clname,2,d2full,'Atomospheric composition 3D field',3)
+end do
 
 
 ! Canari 2D and 3D model errors
@@ -1503,6 +1549,7 @@ call set_fvar(metadata,fid%eh, 'eh', 2,d2full,'3D model errors statistics',0)
 ! SLB2 fields (whatever they are - NFTBC AJG)
 call set_fvar(metadata,fid%vvel,'vvel',2,d2full,'Vertical velocity',0)
 
+IF (LHOOK) CALL DR_HOOK('FIELD_DEFINITIONS:MAIN_FIELD_SET_METADATA',1,ZHOOK_HANDLE)
 end subroutine main_field_set_metadata
 
 ! -------------------------------------------------
@@ -1521,21 +1568,21 @@ real(kind=jprb), optional, target, intent(in)    :: storage_1d(:), storage_2d(:,
 logical, optional,                 intent(in)    :: ld_nullify 
 
 logical :: ll_nullify
-real(kind=jprb), pointer :: p1d(:), p2d(:,:),p3d(:,:,:)
+real(kind=jprb), pointer :: z1d(:), z2d(:,:),z3d(:,:,:)
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
-IF (LHOOK) CALL DR_HOOK('FIELD_DEFINITIONS:FIELD_MAP_STORAGE',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('FIELD_DEFINITIONS:MAIN_FIELD_MAP_STORAGE',0,ZHOOK_HANDLE)
 ll_nullify = .false.
 if (present(ld_nullify)) ll_nullify = ld_nullify
 
 if(ll_nullify) then
-  p1d=>null()
-  p2d=>null()
-  p3d=>null()
+  z1d=>null()
+  z2d=>null()
+  z3d=>null()
 else
-  if(present(storage_1d)) p1d => storage_1d
-  if(present(storage_2d)) p2d => storage_2d
-  if(present(storage_3d)) p3d => storage_3d
+  if(present(storage_1d)) z1d => storage_1d
+  if(present(storage_2d)) z2d => storage_2d
+  if(present(storage_3d)) z3d => storage_3d
 endif
 
 ! Field name mapping (F7)
@@ -1543,878 +1590,911 @@ select case(kid)
 
 ! GMV
 case(fid%u)
-  this%u => p2d 
+  this%u => z2d 
 case(fid%v)
-  this%v => p2d 
+  this%v => z2d 
 case(fid%div)
-  this%div => p2d
+  this%div => z2d
 case(fid%vor)
-  this%vor => p2d
+  this%vor => z2d
 case(fid%t)
-  this%t => p2d
+  this%t => z2d
 case(fid%pd)
-  this%pd => p2d 
+  this%pd => z2d 
 case(fid%vd)
-  this%vd => p2d 
+  this%vd => z2d 
 case(fid%nhx)
-  this%nhx => p2d
+  this%nhx => z2d
 case(fid%edot)
-  this%edot => p2d
+  this%edot => z2d
 case(fid%vcasrs)
-  this%vcasrs => p2d
+  this%vcasrs => z2d
 case(fid%rdlasr)
-  this%rdlasr => p2d
+  this%rdlasr => z2d
 case(fid%sgrtl)
-  this%sgrtl => p2d
+  this%sgrtl => z2d
 case(fid%sgrtm)
-  this%sgrtm => p2d
+  this%sgrtm => z2d
 case(fid%unl)
-  this%unl => p2d
+  this%unl => z2d
 case(fid%unl_si)
-  this%unl_si => p2d
+  this%unl_si => z2d
 case(fid%vnl)
-  this%vnl => p2d
+  this%vnl => z2d
 case(fid%vnl_si)
-  this%vnl_si => p2d
+  this%vnl_si => z2d
 case(fid%tnl)
-  this%tnl => p2d
+  this%tnl => z2d
 case(fid%tnl_si)
-  this%tnl_si => p2d
+  this%tnl_si => z2d
 case(fid%spnl)
-  this%spnl => p2d
+  this%spnl => z2d
 case(fid%spnl_si)
-  this%spnl_si => p2d
+  this%spnl_si => z2d
 case(fid%vwvnl)
-  this%vwvnl => p2d
+  this%vwvnl => z2d
 case(fid%vdnl_si)
-  this%vdnl_si => p2d
+  this%vdnl_si => z2d
 case(fid%pdnl)
-  this%pdnl => p2d
+  this%pdnl => z2d
 case(fid%pdnl_si)
-  this%pdnl_si => p2d
+  this%pdnl_si => z2d
 case(fid%gw)
-  this%gw => p2d
+  this%gw => z2d
 case(fid%curhs)
-  this%curhs => p2d
+  this%curhs => z2d
 case(fid%cvrhs)
-  this%cvrhs => p2d
+  this%cvrhs => z2d
 case(fid%ctrhs)
-  this%ctrhs => p2d
+  this%ctrhs => z2d
 case(fid%cspdrhs)
-  this%cspdrhs => p2d
+  this%cspdrhs => z2d
 case(fid%csvdrhs)
-  this%csvdrhs => p2d
+  this%csvdrhs => z2d
 case(fid%cunl)
-  this%cunl => p2d
+  this%cunl => z2d
 case(fid%cvnl)
-  this%cvnl => p2d
+  this%cvnl => z2d
 case(fid%ctnl)
-  this%ctnl => p2d
+  this%ctnl => z2d
 case(fid%cspnl)
-  this%cspnl => p2d
+  this%cspnl => z2d
 case(fid%cvwvnl)
-  this%cvwvnl => p2d
+  this%cvwvnl => z2d
 case(fid%cspdnl)
-  this%cspdnl => p2d
+  this%cspdnl => z2d
 case(fid%cupt)
-  this%cupt => p2d
+  this%cupt => z2d
 case(fid%cvpt)
-  this%cvpt => p2d
+  this%cvpt => z2d
 case(fid%ctpt)
-  this%ctpt=> p2d
+  this%ctpt=> z2d
 case(fid%cpdpt)
-  this%cpdpt => p2d
+  this%cpdpt => z2d
 case(fid%cvdpt)
-  this%cvdpt => p2d
+  this%cvdpt => z2d
 case(fid%dphi)
-  this%dphi => p2d
+  this%dphi => z2d
 case(fid%nhxnl)
-  this%nhxnl => p2d
+  this%nhxnl => z2d
 case(fid%cnhxnl)
-  this%cnhxnl => p2d
+  this%cnhxnl => z2d
 
 ! GFL      
 case(fid%q)
-  this%q  => p2d 
+  this%q  => z2d 
 case(fid%o3)
-  this%o3 => p2d 
+  this%o3 => z2d 
 case(fid%l)
-  this%l  => p2d
+  this%l  => z2d
 case(fid%i)
-  this%i  => p2d
+  this%i  => z2d
 case(fid%a)
-  this%a  => p2d
+  this%a  => z2d
 case(fid%s)
-  this%s  => p2d
+  this%s  => z2d
 case(fid%r)
-  this%r  => p2d
+  this%r  => z2d
 case(fid%g)
-  this%g  => p2d
+  this%g  => z2d
 case(fid%h)
-  this%h  => p2d
+  this%h  => z2d
 case(fid%lconv)
-  this%lconv  => p2d
+  this%lconv  => z2d
 case(fid%iconv)
-  this%iconv  => p2d
+  this%iconv  => z2d
 case(fid%rconv)
-  this%rconv  => p2d
+  this%rconv  => z2d
 case(fid%sconv)
-  this%sconv  => p2d
+  this%sconv  => z2d
 case(fid%tke)
-  this%tke  => p2d
+  this%tke  => z2d
 case(fid%tte)
-  this%tte  => p2d
+  this%tte  => z2d
 case(fid%efb1)
-  this%efb1  => p2d
+  this%efb1  => z2d
 case(fid%efb2)
-  this%efb2  => p2d
+  this%efb2  => z2d
 case(fid%efb3)
-  this%efb3  => p2d
+  this%efb3  => z2d
 case(fid%mxl)
-  this%mxl  => p2d
+  this%mxl  => z2d
 case(fid%src)
-  this%src  => p2d
+  this%src  => z2d
 case(fid%shtur)
-  this%shtur  => p2d
+  this%shtur  => z2d
 case(fid%fqtur)
-  this%fqtur  => p2d
+  this%fqtur  => z2d
 case(fid%fstur)
-  this%fstur  => p2d
+  this%fstur  => z2d
 case(fid%cvv)
-  this%cvv  => p2d
+  this%cvv  => z2d
 case(fid%rkth)
-  this%rkth  => p2d
+  this%rkth  => z2d
 case(fid%rktqv)
-  this%rktqv  => p2d
+  this%rktqv  => z2d
 case(fid%rktqc)
-  this%rktqc  => p2d
+  this%rktqc  => z2d
 case(fid%cpf)
-  this%cpf  => p2d
+  this%cpf  => z2d
 case(fid%spf)
-  this%spf  => p2d
+  this%spf  => z2d
 case(fid%cvgq)
-  this%cvgq  => p2d
+  this%cvgq  => z2d
 case(fid%uom)
-  this%uom  => p2d
+  this%uom  => z2d
 case(fid%ual)
-  this%ual  => p2d
+  this%ual  => z2d
 case(fid%dom)
-  this%dom  => p2d
+  this%dom  => z2d
 case(fid%dal)
-  this%dal  => p2d
+  this%dal  => z2d
 case(fid%uen)
-  this%uen  => p2d
+  this%uen  => z2d
 case(fid%unebh)
-  this%unebh  => p2d
+  this%unebh  => z2d
 case(fid%lrad)
-  this%lrad  => p2d
+  this%lrad  => z2d
 case(fid%irad)
-  this%irad  => p2d
+  this%irad  => z2d
 case(fid%rspec)
-  this%rspec  => p2d
+  this%rspec  => z2d
 case(fid%extra3d)
-  this%extra3d  => p3d
+  this%extra3d  => z3d
 case(fid%ezdiag)
-  this%ezdiag  => p3d
+  this%ezdiag  => z3d
 
 ! Pressure
 case(fid%pre)
-  this%pre  => p2d
+  this%pre  => z2d
 case(fid%pref)
-  this%pref  => p2d
+  this%pref  => z2d
 case(fid%delp)
-  this%delp  => p2d
+  this%delp  => z2d
 
 ! GMVS
 case(fid%sp)
-  this%sp  => p1d
+  this%sp  => z1d
 case(fid%csppt)
-  this%csppt  => p1d
+  this%csppt  => z1d
 case(fid%dbbc)
-  this%dbbc  => p1d
+  this%dbbc  => z1d
 case(fid%gws)
-  this%gws  => p1d
+  this%gws  => z1d
 case(fid%csprhs)
-  this%csprhs => p1d
+  this%csprhs => z1d
 case(fid%spnl2)
-  this%spnl2 => p1d
+  this%spnl2 => z1d
 case(fid%cspnl2)
-  this%cspnl2 => p1d
+  this%cspnl2 => z1d
 
 ! mean winds for lelem
 case(fid%u_mean)
-  this%u_mean => p1d
+  this%u_mean => z1d
 case(fid%v_mean)
-  this%v_mean => p1d
+  this%v_mean => z1d
 
 ! Constants
 case(fid%orog)
-  this%orog  => p1d
+  this%orog  => z1d
 case(fid%cori)
-  this%cori  => p1d
+  this%cori  => z1d
 case(fid%gnordl)
-  this%gnordl  => p1d
+  this%gnordl  => z1d
 case(fid%gnordm)
-  this%gnordm  => p1d
+  this%gnordm  => z1d
 
 !Cloud
 case(fid%ccc)
-  this%ccc  => p1d
+  this%ccc  => z1d
 case(fid%lcc)
-  this%lcc  => p1d
+  this%lcc  => z1d
 case(fid%mcc)
-  this%mcc  => p1d
+  this%mcc  => z1d
 case(fid%hcc)
-  this%hcc  => p1d
+  this%hcc  => z1d
 case(fid%tcc)
-  this%tcc  => p1d
+  this%tcc  => z1d
 
 ! Surface
 
 ! Group SB
 case(fid%sb_t)
-  this%sb_t  => p2d
+  this%sb_t  => z2d
 case(fid%sb_q)
-  this%sb_q  => p2d
+  this%sb_q  => z2d
 case(fid%sb_tl)
-  this%sb_tl  => p2d
+  this%sb_tl  => z2d
 
 ! Group SG
 case(fid%sg_f)
-  this%sg_f  => p1d
+  this%sg_f  => z1d
 case(fid%sg_a)
-  this%sg_a  => p1d
+  this%sg_a  => z1d
 case(fid%sg_r)
-  this%sg_r  => p1d
+  this%sg_r  => z1d
 case(fid%sg_t)
-  this%sg_t  => p1d
+  this%sg_t  => z1d
 
 ! Group SL
 case(fid%sl_lict)
-  this%sl_lict  => p1d
+  this%sl_lict  => z1d
 case(fid%sl_lmlt)
-  this%sl_lmlt  => p1d
+  this%sl_lmlt  => z1d
 case(fid%sl_ltlt)
-  this%sl_ltlt  => p1d
+  this%sl_ltlt  => z1d
 case(fid%sl_lblt)
-  this%sl_lblt  => p1d
+  this%sl_lblt  => z1d
 case(fid%sl_lshf)
-  this%sl_lshf  => p1d
+  this%sl_lshf  => z1d
 case(fid%sl_licd)
-  this%sl_licd  => p1d
+  this%sl_licd  => z1d
 case(fid%sl_lmld)
-  this%sl_lmld  => p1d
+  this%sl_lmld  => z1d
 
 ! Group RR
 case(fid%rr_t)
-  this%rr_t  => p1d
+  this%rr_t  => z1d
 case(fid%rr_w)
-  this%rr_w  => p1d
+  this%rr_w  => z1d
 case(fid%rr_fc)
-  this%rr_fc => p1d
+  this%rr_fc => z1d
 case(fid%rr_ic)
-  this%rr_ic => p1d
+  this%rr_ic => z1d
 case(fid%rr_fp1)
-  this%rr_fp1 => p1d
+  this%rr_fp1 => z1d
 
 ! Group CL
 case(fid%cl_tcls)
-  this%cl_tcls  => p1d
+  this%cl_tcls  => z1d
 case(fid%cl_hucls)
-  this%cl_hucls  => p1d
+  this%cl_hucls  => z1d
 
 ! Group OM
 case(fid%om_to)
-  this%om_to  => p1d
+  this%om_to  => z1d
 case(fid%om_so)
-  this%om_so  => p1d
+  this%om_so  => z1d
 case(fid%om_uo)
-  this%om_uo  => p1d
+  this%om_uo  => z1d
 case(fid%om_vo)
-  this%om_vo  => p1d
+  this%om_vo  => z1d
 
 ! Group EP
 case(fid%ep_ep)
-  this%ep_ep  => p2d
+  this%ep_ep  => z2d
 
 ! Group X2
 case(fid%x2_x2)
-  this%x2_x2  => p2d
+  this%x2_x2  => z2d
 
 ! Group CI
 case(fid%ci_ci)
-  this%ci_ci  => p2d
+  this%ci_ci  => z2d
 
 ! Group VF
 case(fid%vf_z0f)
-  this%vf_z0f  => p1d
+  this%vf_z0f  => z1d
 case(fid%vf_albf)
-  this%vf_albf  => p1d
+  this%vf_albf  => z1d
 case(fid%vf_emisf)
-  this%vf_emisf  => p1d
+  this%vf_emisf  => z1d
 case(fid%vf_getrl)
-  this%vf_getrl  => p1d
+  this%vf_getrl  => z1d
 case(fid%vf_lsm)
-  this%vf_lsm  => p1d
+  this%vf_lsm  => z1d
 case(fid%vf_veg)
-  this%vf_veg  => p1d
+  this%vf_veg  => z1d
 case(fid%vf_vrlan)
-  this%vf_vrlan  => p1d
+  this%vf_vrlan  => z1d
 case(fid%vf_vrldi)
-  this%vf_vrldi  => p1d
+  this%vf_vrldi  => z1d
 case(fid%vf_sig)
-  this%vf_sig  => p1d
+  this%vf_sig  => z1d
 case(fid%vf_albsf)
-  this%vf_albsf  => p1d
+  this%vf_albsf  => z1d
 case(fid%vf_lan)
-  this%vf_lan  => p1d
+  this%vf_lan  => z1d
 case(fid%vf_sst)
-  this%vf_sst  => p1d
+  this%vf_sst  => z1d
 case(fid%vf_sss)
-  this%vf_sss => p1d
+  this%vf_sss => z1d
 case(fid%vf_lz0h)
-  this%vf_lz0h  => p1d
+  this%vf_lz0h  => z1d
 case(fid%vf_cvl)
-  this%vf_cvl  => p1d
+  this%vf_cvl  => z1d
 case(fid%vf_cvh)
-  this%vf_cvh  => p1d
+  this%vf_cvh  => z1d
 case(fid%vf_tvl)
-  this%vf_tvl  => p1d
+  this%vf_tvl  => z1d
 case(fid%vf_tvh)
-  this%vf_tvh  => p1d
+  this%vf_tvh  => z1d
 case(fid%vf_lail)
-  this%vf_lail  => p1d
+  this%vf_lail  => z1d
 case(fid%vf_laih)
-  this%vf_laih  => p1d
+  this%vf_laih  => z1d
 case(fid%vf_soty)
-  this%vf_soty  => p1d
+  this%vf_soty  => z1d
 case(fid%vf_clk)
-  this%vf_clk  => p1d
+  this%vf_clk  => z1d
 case(fid%vf_dl)
-  this%vf_dl  => p1d
+  this%vf_dl  => z1d
 case(fid%vf_ci)
-  this%vf_ci  => p1d
+  this%vf_ci  => z1d
 case(fid%vf_ucur)
-  this%vf_ucur  => p1d
+  this%vf_ucur  => z1d
 case(fid%vf_vcur)
-  this%vf_vcur  => p1d
+  this%vf_vcur  => z1d
 case(fid%vf_z0rlf)
-  this%vf_z0rlf  => p1d
+  this%vf_z0rlf  => z1d
 case(fid%vf_co2o)
-  this%vf_co2o  => p1d
+  this%vf_co2o  => z1d
 case(fid%vf_co2b)
-  this%vf_co2b  => p1d
+  this%vf_co2b  => z1d
 case(fid%vf_co2a)
-  this%vf_co2a  => p1d
+  this%vf_co2a  => z1d
 case(fid%vf_co2f)
-  this%vf_co2f  => p1d
+  this%vf_co2f  => z1d
 case(fid%vf_cgpp)
-  this%vf_cgpp  => p1d
+  this%vf_cgpp  => z1d
 case(fid%vf_crec)
-  this%vf_crec  => p1d
+  this%vf_crec  => z1d
 case(fid%vf_ch4ag)
-  this%vf_ch4ag  => p1d
+  this%vf_ch4ag  => z1d
 case(fid%vf_ch4f)
-  this%vf_ch4f  => p1d
+  this%vf_ch4f  => z1d
 case(fid%vf_sdfor)
-  this%vf_sdfor  => p1d
+  this%vf_sdfor  => z1d
 case(fid%vf_aluvp)
-  this%vf_aluvp  => p1d
+  this%vf_aluvp  => z1d
 case(fid%vf_aluvd)
-  this%vf_aluvd  => p1d
+  this%vf_aluvd  => z1d
 case(fid%vf_alnip)
-  this%vf_alnip  => p1d
+  this%vf_alnip  => z1d
 case(fid%vf_alnid)
-  this%vf_alnid  => p1d
+  this%vf_alnid  => z1d
 case(fid%vf_fp1)
-  this%vf_fp1  => p1d
+  this%vf_fp1  => z1d
 case(fid%vf_bcbf)
-  this%vf_bcbf  => p1d
+  this%vf_bcbf  => z1d
 case(fid%vf_bcff)
-  this%vf_bcff  => p1d
+  this%vf_bcff  => z1d
 case(fid%vf_bcgf)
-  this%vf_bcgf  => p1d
+  this%vf_bcgf  => z1d
 case(fid%vf_ombf)
-  this%vf_ombf  => p1d
+  this%vf_ombf  => z1d
 case(fid%vf_omff)
-  this%vf_omff  => p1d
+  this%vf_omff  => z1d
 case(fid%vf_omgf)
-  this%vf_omgf  => p1d
+  this%vf_omgf  => z1d
 case(fid%vf_injf)
-  this%vf_injf  => p1d
+  this%vf_injf  => z1d
 case(fid%vf_so2l)
-  this%vf_so2l  => p1d
+  this%vf_so2l  => z1d
 case(fid%vf_so2h)
-  this%vf_so2h  => p1d
+  this%vf_so2h  => z1d
+case(fid%vf_so2dd)
+  this%vf_so2dd  => z1d
 case(fid%vf_sogf)
-  this%vf_sogf  => p1d
+  this%vf_sogf  => z1d
 case(fid%vf_soa)
-  this%vf_soa  => p1d
+  this%vf_soa  => z1d
 case(fid%vf_volc)
-  this%vf_volc  => p1d
+  this%vf_volc  => z1d
 case(fid%vf_vole)
-  this%vf_vole  => p1d
+  this%vf_vole  => z1d
 case(fid%vf_dmso)
-  this%vf_dmso  => p1d
+  this%vf_dmso  => z1d
+case(fid%vf_soaco)
+  this%vf_soaco  => z1d
+case(fid%vf_volcalti)
+  this%vf_volcalti  => z1d
+case(fid%vf_fca1)
+  this%vf_fca1  => z1d
+case(fid%vf_fca2)
+  this%vf_fca2  => z1d
 case(fid%vf_aerdep)
-  this%vf_aerdep  => p1d
+  this%vf_aerdep  => z1d
 case(fid%vf_aerlts)
-  this%vf_aerlts  => p1d
+  this%vf_aerlts  => z1d
 case(fid%vf_aerscc)
-  this%vf_aerscc  => p1d
-case(fid%vf_tracflx)
-  this%vf_tracflx  => p1d
+  this%vf_aerscc  => z1d
 case(fid%vf_chemflx)
-  this%vf_chemflx  => p1d
+  this%vf_chemflx  => z1d
 case(fid%vf_chemdv)
-  this%vf_chemdv  => p1d
+  this%vf_chemdv  => z1d
 case(fid%vf_nudm)
-  this%vf_nudm  => p1d
+  this%vf_nudm  => z1d
 
 ! Group VP
 case(fid%vp_tpc)
-  this%vp_tpc  => p1d
+  this%vp_tpc  => z1d
 case(fid%vp_wpc)
-  this%vp_wpc  => p1d
+  this%vp_wpc  => z1d
 
 
 ! Group VV
 case(fid%vv_arg)
-  this%vv_arg  => p1d
+  this%vv_arg  => z1d
 case(fid%vv_sab)
-  this%vv_sab  => p1d
+  this%vv_sab  => z1d
 case(fid%vv_d2)
-  this%vv_d2  => p1d
+  this%vv_d2  => z1d
 case(fid%vv_iveg)
-  this%vv_iveg  => p1d
+  this%vv_iveg  => z1d
 case(fid%vv_rsmin)
-  this%vv_rsmin  => p1d
+  this%vv_rsmin  => z1d
 case(fid%vv_lai)
-  this%vv_lai  => p1d
+  this%vv_lai  => z1d
 case(fid%vv_hv)
-  this%vv_hv  => p1d
+  this%vv_hv  => z1d
 case(fid%vv_z0h)
-  this%vv_z0h  => p1d
+  this%vv_z0h  => z1d
 case(fid%vv_als)
-  this%vv_als  => p1d
+  this%vv_als  => z1d
 case(fid%vv_alv)
-  this%vv_alv  => p1d
+  this%vv_alv  => z1d
 
 ! Group VN
 case(fid%vn_top)
-  this%vn_top  => p1d
+  this%vn_top  => z1d
 case(fid%vn_bas)
-  this%vn_bas  => p1d
+  this%vn_bas  => z1d
 case(fid%vn_acpr)
-  this%vn_acpr  => p1d
+  this%vn_acpr  => z1d
 case(fid%vn_accpr)
-  this%vn_accpr  => p1d
+  this%vn_accpr  => z1d
+case(fid%vn_accpr5)
+  this%vn_accpr5  => z1d
 ! Group VH
 case(fid%vh_tcch)
-  this%vh_tcch  => p1d
+  this%vh_tcch  => z1d
 case(fid%vh_scch)
-  this%vh_scch  => p1d
+  this%vh_scch  => z1d
 case(fid%vh_bcch)
-  this%vh_bcch  => p1d
+  this%vh_bcch  => z1d
 case(fid%vh_pblh)
-  this%vh_pblh  => p1d
+  this%vh_pblh  => z1d
 case(fid%vh_spsh)
-  this%vh_spsh  => p1d
+  this%vh_spsh  => z1d
 case(fid%vh_qsh)
-  this%vh_qsh  => p1d
+  this%vh_qsh  => z1d
+! Group VK
+case(fid%vk_udgro)
+  this%vk_udgro  => z1d
 ! Group VA
 case(fid%va_sea)
-  this%va_sea  => p1d
+  this%va_sea  => z1d
 case(fid%va_lan)
-  this%va_lan  => p1d
+  this%va_lan  => z1d
 case(fid%va_soo)
-  this%va_soo  => p1d
+  this%va_soo  => z1d
 case(fid%va_des)
-  this%va_des  => p1d
+  this%va_des  => z1d
 case(fid%va_sul)
-  this%va_sul  => p1d
+  this%va_sul  => z1d
 case(fid%va_vol)
-  this%va_vol  => p1d
+  this%va_vol  => z1d
 
 ! Group VG
 case(fid%vg_icfr)
-  this%vg_icfr  => p1d
+  this%vg_icfr  => z1d
 case(fid%vg_soup)
-  this%vg_soup  => p1d
+  this%vg_soup  => z1d
 case(fid%vg_irup)
-  this%vg_irup  => p1d
+  this%vg_irup  => z1d
 case(fid%vg_chss)
-  this%vg_chss  => p1d
+  this%vg_chss  => z1d
 case(fid%vg_evap)
-  this%vg_evap  => p1d
+  this%vg_evap  => z1d
 case(fid%vg_taux)
-  this%vg_taux  => p1d
+  this%vg_taux  => z1d
 case(fid%vg_tauy)
-  this%vg_tauy  => p1d
+  this%vg_tauy  => z1d
 
 ! Group VC
 case(fid%vc_a)
-  this%vc_a  => p1d
+  this%vc_a  => z1d
 case(fid%vc_b)
-  this%vc_b  => p1d
+  this%vc_b  => z1d
 case(fid%vc_c)
-  this%vc_c  => p1d
+  this%vc_c  => z1d
 
 ! Group V2
 case(fid%v2_ocdep)
-  this%v2_ocdep  => p1d
+  this%v2_ocdep  => z1d
 case(fid%v2_ustrc)
-  this%v2_ustrc  => p1d
+  this%v2_ustrc  => z1d
 case(fid%v2_vstrc)
-  this%v2_vstrc  => p1d
+  this%v2_vstrc  => z1d
 
 ! Group V3
 case(fid%v3_difm)
-  this%v3_difm  => p2d
+  this%v3_difm  => z2d
 case(fid%v3_dift)
-  this%v3_dift  => p2d
+  this%v3_dift  => z2d
 case(fid%v3_difs)
-  this%v3_difs  => p2d
+  this%v3_difs  => z2d
 case(fid%v3_advt)
-  this%v3_advt  => p2d
+  this%v3_advt  => z2d
 case(fid%v3_advs)
-  this%v3_advs  => p2d
+  this%v3_advs  => z2d
 case(fid%v3_tri0)
-  this%v3_tri0  => p2d
+  this%v3_tri0  => z2d
 case(fid%v3_tri1)
-  this%v3_tri1  => p2d
+  this%v3_tri1  => z2d
 case(fid%v3_swdk)
-  this%v3_swdk  => p2d
+  this%v3_swdk  => z2d
 case(fid%v3_zo)
-  this%v3_zo  => p2d
+  this%v3_zo  => z2d
 case(fid%v3_ho)
-  this%v3_ho  => p2d
+  this%v3_ho  => z2d
 case(fid%v3_do)
-  this%v3_do  => p2d
+  this%v3_do  => z2d
 case(fid%v3_ho_inv)
-  this%v3_ho_inv  => p2d
+  this%v3_ho_inv  => z2d
 case(fid%v3_uoc)
-  this%v3_uoc  => p2d
+  this%v3_uoc  => z2d
 case(fid%v3_voc)
-  this%v3_voc  => p2d
+  this%v3_voc  => z2d
 
 ! Group WS
 case(fid%ws_char)
-  this%ws_char  => p1d
+  this%ws_char  => z1d
 case(fid%ws_ustokes)
-  this%ws_ustokes  => p1d
+  this%ws_ustokes  => z1d
 case(fid%ws_vstokes)
-  this%ws_vstokes  => p1d
+  this%ws_vstokes  => z1d
 case(fid%ws_phioc)
-  this%ws_phioc  => p1d
+  this%ws_phioc  => z1d
 case(fid%ws_phiaw)
-  this%ws_phiaw  => p1d
+  this%ws_phiaw  => z1d
 case(fid%ws_tauoc)
-  this%ws_tauoc  => p1d
+  this%ws_tauoc  => z1d
 case(fid%ws_emean)
-  this%ws_emean  => p1d
+  this%ws_emean  => z1d
 case(fid%ws_fmean)
-  this%ws_fmean  => p1d
+  this%ws_fmean  => z1d
 
 ! Group VD
 case(fid%vd_lsp)
-  this%vd_lsp  => p1d
+  this%vd_lsp  => z1d
 case(fid%vd_cp)
-  this%vd_cp  => p1d
+  this%vd_cp  => z1d
 case(fid%vd_sf)
-  this%vd_sf  => p1d
+  this%vd_sf  => z1d
 case(fid%vd_fzra)
-  this%vd_fzra  => p1d
+  this%vd_fzra  => z1d
 case(fid%vd_bld)
-  this%vd_bld  => p1d
+  this%vd_bld  => z1d
 case(fid%vd_sshf)
-  this%vd_sshf  => p1d
+  this%vd_sshf  => z1d
 case(fid%vd_slhf)
-  this%vd_slhf  => p1d
+  this%vd_slhf  => z1d
 case(fid%vd_nee)
-  this%vd_nee  => p1d
+  this%vd_nee  => z1d
 case(fid%vd_gpp)
-  this%vd_gpp  => p1d
+  this%vd_gpp  => z1d
 case(fid%vd_rec)
-  this%vd_rec  => p1d
+  this%vd_rec  => z1d
 case(fid%vd_msl)
-  this%vd_msl  => p1d
+  this%vd_msl  => z1d
 case(fid%vd_sp)
-  this%vd_sp  => p1d
+  this%vd_sp  => z1d
 case(fid%vd_tcc)
-  this%vd_tcc  => p1d
+  this%vd_tcc  => z1d
 case(fid%vd_10u)
-  this%vd_10u  => p1d
+  this%vd_10u  => z1d
 case(fid%vd_10v)
-  this%vd_10v  => p1d
+  this%vd_10v  => z1d
 case(fid%vd_2t)
-  this%vd_2t  => p1d
+  this%vd_2t  => z1d
 case(fid%vd_2d)
-  this%vd_2d  => p1d
+  this%vd_2d  => z1d
 case(fid%vd_ssr)
-  this%vd_ssr  => p1d
+  this%vd_ssr  => z1d
 case(fid%vd_str)
-  this%vd_str  => p1d
+  this%vd_str  => z1d
 case(fid%vd_tsr)
-  this%vd_tsr  => p1d
+  this%vd_tsr  => z1d
 case(fid%vd_ttr)
-  this%vd_ttr  => p1d
+  this%vd_ttr  => z1d
 case(fid%vd_ewss)
-  this%vd_ewss  => p1d
+  this%vd_ewss  => z1d
 case(fid%vd_nsss)
-  this%vd_nsss  => p1d
+  this%vd_nsss  => z1d
 case(fid%vd_e)
-  this%vd_e  => p1d
+  this%vd_e  => z1d
 case(fid%vd_pev)
-  this%vd_pev  => p1d
+  this%vd_pev  => z1d
 case(fid%vd_ccc)
-  this%vd_ccc  => p1d
+  this%vd_ccc  => z1d
 case(fid%vd_lcc)
-  this%vd_lcc  => p1d
+  this%vd_lcc  => z1d
 case(fid%vd_mcc)
-  this%vd_mcc  => p1d
+  this%vd_mcc  => z1d
 case(fid%vd_hcc)
-  this%vd_hcc  => p1d
+  this%vd_hcc  => z1d
 case(fid%vd_lgws)
-  this%vd_lgws  => p1d
+  this%vd_lgws  => z1d
 case(fid%vd_mgws)
-  this%vd_mgws  => p1d
+  this%vd_mgws  => z1d
 case(fid%vd_gwd)
-  this%vd_gwd  => p1d
+  this%vd_gwd  => z1d
 case(fid%vd_mx2t)
-  this%vd_mx2t  => p1d
+  this%vd_mx2t  => z1d
 case(fid%vd_mn2t)
-  this%vd_mn2t  => p1d
+  this%vd_mn2t  => z1d
 case(fid%vd_mx2t6)
-  this%vd_mx2t6  => p1d
+  this%vd_mx2t6  => z1d
 case(fid%vd_mn2t6)
-  this%vd_mn2t6  => p1d
+  this%vd_mn2t6  => z1d
 case(fid%vd_ro)
-  this%vd_ro  => p1d
+  this%vd_ro  => z1d
 case(fid%vd_sro)
-  this%vd_sro  => p1d
+  this%vd_sro  => z1d
 case(fid%vd_ssro)
-  this%vd_ssro  => p1d
+  this%vd_ssro  => z1d
 case(fid%vd_alb)
-  this%vd_alb  => p1d
+  this%vd_alb  => z1d
 case(fid%vd_iewss)
-  this%vd_iewss  => p1d
+  this%vd_iewss  => z1d
 case(fid%vd_insss)
-  this%vd_insss  => p1d
+  this%vd_insss  => z1d
 case(fid%vd_isshf)
-  this%vd_isshf  => p1d
+  this%vd_isshf  => z1d
 case(fid%vd_ie)
-  this%vd_ie  => p1d
+  this%vd_ie  => z1d
 case(fid%vd_inee)
-  this%vd_inee  => p1d
+  this%vd_inee  => z1d
 case(fid%vd_igpp)
-  this%vd_igpp  => p1d
+  this%vd_igpp  => z1d
 case(fid%vd_irec)
-  this%vd_irec  => p1d
+  this%vd_irec  => z1d
 case(fid%vd_csf)
-  this%vd_csf  => p1d
+  this%vd_csf  => z1d
 case(fid%vd_lssf)
-  this%vd_lssf  => p1d
+  this%vd_lssf  => z1d
 case(fid%vd_mxtpr)
-  this%vd_mxtpr  => p1d
+  this%vd_mxtpr  => z1d
 case(fid%vd_mntpr)
-  this%vd_mntpr  => p1d
+  this%vd_mntpr  => z1d
 case(fid%vd_mxtpr6)
-  this%vd_mxtpr6  => p1d
+  this%vd_mxtpr6  => z1d
 case(fid%vd_mntpr6)
-  this%vd_mntpr6  => p1d
+  this%vd_mntpr6  => z1d
+case(fid%vd_tpr)
+  this%vd_tpr  => z1d
 case(fid%vd_lsrr)
-  this%vd_lsrr  => p1d
+  this%vd_lsrr  => z1d
 case(fid%vd_crr)
-  this%vd_crr  => p1d
+  this%vd_crr  => z1d
 case(fid%vd_lssfr)
-  this%vd_lssfr  => p1d
+  this%vd_lssfr  => z1d
 case(fid%vd_csfr)
-  this%vd_csfr  => p1d
+  this%vd_csfr  => z1d
 case(fid%vd_ptype)
-  this%vd_ptype  => p1d
+  this%vd_ptype  => z1d
 case(fid%vd_ilspf)
-  this%vd_ilspf  => p1d
+  this%vd_ilspf  => z1d
 case(fid%vd_z0f)
-  this%vd_z0f  => p1d
+  this%vd_z0f  => z1d
 case(fid%vd_lz0h)
-  this%vd_lz0h  => p1d
+  this%vd_lz0h  => z1d
 case(fid%vd_tcw)
-  this%vd_tcw  => p1d
+  this%vd_tcw  => z1d
 case(fid%vd_tcwv)
-  this%vd_tcwv  => p1d
+  this%vd_tcwv  => z1d
 case(fid%vd_tclw)
-  this%vd_tclw  => p1d
+  this%vd_tclw  => z1d
 case(fid%vd_tciw)
-  this%vd_tciw  => p1d
+  this%vd_tciw  => z1d
 case(fid%vd_tcrw)
-  this%vd_tcrw  => p1d
+  this%vd_tcrw  => z1d
 case(fid%vd_tcsw)
-  this%vd_tcsw  => p1d
+  this%vd_tcsw  => z1d
 case(fid%vd_tcslw)
-  this%vd_tcslw  => p1d
+  this%vd_tcslw  => z1d
 case(fid%vd_ssrd)
-  this%vd_ssrd  => p1d
+  this%vd_ssrd  => z1d
 case(fid%vd_strd)
-  this%vd_strd  => p1d
+  this%vd_strd  => z1d
 case(fid%vd_ssrdc)
-  this%vd_ssrdc  => p1d
+  this%vd_ssrdc  => z1d
 case(fid%vd_strdc)
-  this%vd_strdc  => p1d
+  this%vd_strdc  => z1d
 case(fid%vd_blh)
-  this%vd_blh  => p1d
+  this%vd_blh  => z1d
 case(fid%vd_sund)
-  this%vd_sund  => p1d
+  this%vd_sund  => z1d
 case(fid%vd_spar)
-  this%vd_spar  => p1d
+  this%vd_spar  => z1d
 case(fid%vd_suvb)
-  this%vd_suvb  => p1d
+  this%vd_suvb  => z1d
 case(fid%vd_sfdir)
-  this%vd_sfdir  => p1d
+  this%vd_sfdir  => z1d
 case(fid%vd_scdir)
-  this%vd_scdir  => p1d
+  this%vd_scdir  => z1d
 case(fid%vd_sdsrp)
-  this%vd_sdsrp  => p1d
+  this%vd_sdsrp  => z1d
 case(fid%vd_cape)
-  this%vd_cape  => p1d
+  this%vd_cape  => z1d
 case(fid%vd_capes)
-  this%vd_capes  => p1d
+  this%vd_capes  => z1d
 case(fid%vd_tsrc)
-  this%vd_tsrc  => p1d
+  this%vd_tsrc  => z1d
 case(fid%vd_ttrc)
-  this%vd_ttrc  => p1d
+  this%vd_ttrc  => z1d
 case(fid%vd_ssrc)
-  this%vd_ssrc  => p1d
+  this%vd_ssrc  => z1d
 case(fid%vd_strc)
-  this%vd_strc  => p1d
+  this%vd_strc  => z1d
 case(fid%vd_es)
-  this%vd_es  => p1d
+  this%vd_es  => z1d
 case(fid%vd_smlt)
-  this%vd_smlt  => p1d
+  this%vd_smlt  => z1d
 case(fid%vd_10fg)
-  this%vd_10fg  => p1d
+  this%vd_10fg  => z1d
 case(fid%vd_10fg6)
-  this%vd_10fg6  => p1d
+  this%vd_10fg6  => z1d
 case(fid%vd_10fgcv)
-  this%vd_10fgcv  => p1d
+  this%vd_10fgcv  => z1d
 case(fid%vd_i10fg)
-  this%vd_i10fg  => p1d
+  this%vd_i10fg  => z1d
 case(fid%vd_lspf)
-  this%vd_lspf  => p1d
+  this%vd_lspf  => z1d
 case(fid%vd_tco3)
-  this%vd_tco3  => p1d
+  this%vd_tco3  => z1d
 case(fid%vd_vimd)
-  this%vd_vimd  => p1d
+  this%vd_vimd  => z1d
 case(fid%vd_sparc)
-  this%vd_sparc  => p1d
+  this%vd_sparc  => z1d
 case(fid%vd_stinc)
-  this%vd_stinc  => p1d
+  this%vd_stinc  => z1d
 case(fid%vd_cbase)
-  this%vd_cbase  => p1d
+  this%vd_cbase  => z1d
 case(fid%vd_0degl)
-  this%vd_0degl  => p1d
+  this%vd_0degl  => z1d
 case(fid%vd_visih)
-  this%vd_visih  => p1d
+  this%vd_visih  => z1d
 case(fid%vd_cin)
-  this%vd_cin  => p1d
+  this%vd_cin  => z1d
 case(fid%vd_kindex)
-  this%vd_kindex  => p1d
+  this%vd_kindex  => z1d
 case(fid%vd_ttindex)
-  this%vd_ttindex  => p1d
+  this%vd_ttindex  => z1d
 case(fid%vd_cbasea)
-  this%vd_cbasea  => p1d
+  this%vd_cbasea  => z1d
 case(fid%vd_ctopc)
-  this%vd_ctopc  => p1d
+  this%vd_ctopc  => z1d
 case(fid%vd_ztwetb0)
-  this%vd_ztwetb0  => p1d
+  this%vd_ztwetb0  => z1d
 case(fid%vd_ztwetb1)
-  this%vd_ztwetb1  => p1d
+  this%vd_ztwetb1  => z1d
 case(fid%vd_tcghg)
-  this%vd_tcghg  => p1d
-case(fid%vd_tctrac)
-  this%vd_tctrac  => p1d
+  this%vd_tcghg  => z1d
 case(fid%vd_tcchem)
-  this%vd_tcchem  => p1d
+  this%vd_tcchem  => z1d
+case(fid%vd_aerodiag)
+  this%vd_aerodiag  => z2d
+case(fid%vd_aero_wvl_diag)
+  this%vd_aero_wvl_diag  => z2d
 case(fid%vd_100u)
-  this%vd_100u  => p1d
+  this%vd_100u  => z1d
 case(fid%vd_100v)
-  this%vd_100v  => p1d
+  this%vd_100v  => z1d
 case(fid%vd_zust)
-  this%vd_zust  => p1d
+  this%vd_zust  => z1d
 case(fid%vd_10nu)
-  this%vd_10nu  => p1d
+  this%vd_10nu  => z1d
 case(fid%vd_10nv)
-  this%vd_10nv  => p1d
+  this%vd_10nv  => z1d
 case(fid%vd_dndzn)
-  this%vd_dndzn  => p1d
+  this%vd_dndzn  => z1d
 case(fid%vd_dndza)
-  this%vd_dndza  => p1d
+  this%vd_dndza  => z1d
 case(fid%vd_dctb)
-  this%vd_dctb  => p1d
+  this%vd_dctb  => z1d
 case(fid%vd_tplb)
-  this%vd_tplb  => p1d
+  this%vd_tplb  => z1d
 case(fid%vd_tplt)
-  this%vd_tplt  => p1d
-case(fid%vd_odto)
-  this%vd_odto  => p1d
+  this%vd_tplt  => z1d
 case(fid%vd_odss)
-  this%vd_odss  => p1d
+  this%vd_odss  => z1d
 case(fid%vd_oddu)
-  this%vd_oddu  => p1d
+  this%vd_oddu  => z1d
 case(fid%vd_odom)
-  this%vd_odom  => p1d
+  this%vd_odom  => z1d
 case(fid%vd_odbc)
-  this%vd_odbc  => p1d
+  this%vd_odbc  => z1d
 case(fid%vd_odsu)
-  this%vd_odsu  => p1d
-case(fid%vd_odto469)
-  this%vd_odto469  => p1d
-case(fid%vd_odto670)
-  this%vd_odto670  => p1d
-case(fid%vd_odto865)
-  this%vd_odto865  => p1d
-case(fid%vd_odto1240)
-  this%vd_odto1240  => p1d
+  this%vd_odsu  => z1d
+case(fid%vd_odni)
+  this%vd_odni  => z1d
+case(fid%vd_odam)
+  this%vd_odam  => z1d
 case(fid%vd_odvfa)
-  this%vd_odvfa  => p1d
+  this%vd_odvfa  => z1d
 case(fid%vd_odvsu)
-  this%vd_odvsu  => p1d
+  this%vd_odvsu  => z1d
 case(fid%vd_aepm1)
-  this%vd_aepm1  => p1d
+  this%vd_aepm1  => z1d
 case(fid%vd_aepm25)
-  this%vd_aepm25  => p1d
+  this%vd_aepm25  => z1d
 case(fid%vd_aepm10)
-  this%vd_aepm10  => p1d
+  this%vd_aepm10  => z1d
 case(fid%vd_uvbed)
-  this%vd_uvbed  => p1d
+  this%vd_uvbed  => z1d
 case(fid%vd_uvbedcs)
-  this%vd_uvbedcs  => p1d
+  this%vd_uvbedcs  => z1d
 case(fid%vd_litoti)
-  this%vd_litoti  => p1d
+  this%vd_litoti  => z1d
 case(fid%vd_litota)
-  this%vd_litota  => p1d
+  this%vd_litota  => z1d
 case(fid%vd_licgi)
-  this%vd_licgi  => p1d
+  this%vd_licgi  => z1d
 case(fid%vd_licga)
-  this%vd_licga  => p1d
+  this%vd_licga  => z1d
 
 ! Group SM
 case(fid%sm_clbt)
-  this%sm_clbt  => p2d
+  this%sm_clbt  => z2d
 case(fid%sm_csbt)
-  this%sm_csbt  => p2d
+  this%sm_csbt  => z2d
 
 ! Group VX
 case(fid%vx_oro)
-  this%vx_oro   => p1d
+  this%vx_oro   => z1d
 case(fid%vx_tsc)
-  this%vx_tsc   => p1d
+  this%vx_tsc   => z1d
+case(fid%vx_pws)
+  this%vx_pws   => z1d
+case(fid%vx_pwp)
+  this%vx_pwp   => z1d
 case(fid%vx_sno)
-  this%vx_sno   => p1d
+  this%vx_sno   => z1d
+case(fid%vx_tpc)
+  this%vx_tpc   => z1d
+case(fid%vx_sab)
+  this%vx_sab   => z1d
+case(fid%vx_xd2)
+  this%vx_xd2   => z1d
+case(fid%vx_lsm)
+  this%vx_lsm   => z1d
+case(fid%vx_iveg)
+  this%vx_iveg  => z1d
+case(fid%vx_arg)
+  this%vx_arg   => z1d
+case(fid%vx_rsmin)
+  this%vx_rsmin => z1d
+case(fid%vx_lai)
+  this%vx_lai   => z1d
+case(fid%vx_veg)
+  this%vx_veg   => z1d
 
 ! SLB2
 case(fid%vvel)
-  this%vvel   => p2d
+  this%vvel   => z2d
 
 case default
 
@@ -2423,7 +2503,7 @@ case default
 end select
 IF (LHOOK) CALL DR_HOOK('FIELD_DEFINITIONS:MAIN_FIELD_MAP_STORAGE',1,ZHOOK_HANDLE)
 
-end subroutine
+end subroutine main_field_map_storage
 
-end module 
+end module field_definitions
 

@@ -1,6 +1,7 @@
 SUBROUTINE MWAVE_OBSOP_TEST (ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, & 
                            & KOBS, KLEV, KMAXCHANNELS, &       ! in: dimensions     
                           &  yd_mwave_phys_fw, yd_mwave_phys_tl, yd_mwave_rad, YDGP5, YDVARBC) ! in: 2d/3d fields, FW/TL
+!DEC$ OPTIMIZE:1
 
 !**** Linearity and adjoint tests of observation operator for 
 !     4D-Var in clouds/precipitation for microwave radiances 
@@ -35,13 +36,13 @@ USE YOMMWAVE, ONLY: MWAVE_PHYS_TYPE, MWAVE_RAD_TYPE, MWAVE_ID, &
  & MWAVE_OK, MWAVE_OK_A1, MWAVE_OK_A3     
 USE YOMCST,   ONLY: RPI
 USE VARBC_CLASS, ONLY : CLASS_VARBC
-USE DBASE_VIEW_MOD, ONLY: DBASE_VIEW
+USE IFS_DBASE_VIEW_MOD, ONLY: IFS_DBASE_VIEW
 USE GOM_PLUS, ONLY: TYPE_GOM_PLUS
 
 IMPLICIT NONE
          
 !* Common variables
-TYPE(DBASE_VIEW), INTENT(INOUT)     :: ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU 
+TYPE(IFS_DBASE_VIEW), INTENT(INOUT)     :: ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU 
 INTEGER (KIND=JPIM), INTENT    (IN) :: KOBS, KLEV, KMAXCHANNELS
 
 TYPE (MWAVE_PHYS_TYPE), INTENT (IN) :: YD_MWAVE_PHYS_FW (KOBS), YD_MWAVE_PHYS_TL (KOBS)

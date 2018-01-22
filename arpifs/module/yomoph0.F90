@@ -2,6 +2,8 @@ MODULE YOMOPH0
 
 USE PARKIND1  ,ONLY : JPIM
 
+USE TYPE_FAOPH, ONLY : TFAOPH
+
 IMPLICIT NONE
 
 SAVE
@@ -14,6 +16,7 @@ SAVE
 ! CFNPL : PFN FOR PRESSURE LEVEL SPECTRAL DATA FILE
 ! CFNVAREPS : pfn for accumulated fields for VAREPS
 ! CFNGG : pfn for trajectory grid point data file
+! CFNUA : pfn for trajectory upper air grid point data file
 ! CFNRF : pfn for background=first guess/reference spectral data file
 ! CFNRFBDP : pfn for boundary pert in grid-point space
 ! CFNAN : pfn for analysis field during simulation spectral data file
@@ -62,6 +65,7 @@ SAVE
 ! CNMCA    : name of standard frame of *FA*
 ! LINC     : incremental switch for files (true : hour, false : time step)
 ! CCLIMINC : suffix in front of month value for climatology files (no month value if empty string)
+! CFPEXTSFX : extension used after the time stamp for the the Surfex files
 ! NTIMEFMT : time format in output files; 0: +HHHH, 1: +HHHH.mm
 ! LBCINC   : incremental switch for input LBC files (true : hour, false : number)
 ! LTIMEP0  : switch for time written out on FA files : .t. => like a forecast.
@@ -69,8 +73,9 @@ SAVE
 ! NCADFORM:format of *FA* frames in new limited area files
 !          0=old format, 1=new format
 
-CHARACTER(LEN=210):: CFNSH
-CHARACTER(LEN=16) :: CFNGG
+CHARACTER(LEN=210) :: CFNSH
+CHARACTER(LEN=210) :: CFNGG
+CHARACTER(LEN=210) :: CFNUA
 CHARACTER(LEN=16) :: CFNISH
 CHARACTER(LEN=16) :: CFNIGG
 CHARACTER(LEN=16) :: CFNIUA
@@ -112,6 +117,7 @@ CHARACTER(LEN=16) :: CFNBGHRGG
 CHARACTER(LEN=256) :: CFNCLIMIN
 CHARACTER(LEN=256) :: CFNCLIMOUT
 CHARACTER(LEN=8) :: CCLIMINC
+CHARACTER(LEN=8)   :: CFPEXTSFX
 
 LOGICAL :: LINC
 INTEGER(KIND=JPIM) :: NTIMEFMT = 0
@@ -123,5 +129,6 @@ LOGICAL :: LTIMEP0
 
 INTEGER(KIND=JPIM) :: NCADFORM
 
+TYPE(TFAOPH) :: YMDLOPH(1)
 !     ------------------------------------------------------------------
 END MODULE YOMOPH0

@@ -8,7 +8,6 @@ program TestSimpleXML
   !  created:     21-05-2005, by: J. de Kloe
   !
   !  Modifications:
-  !  12-May-2006  D. Tan     Null use of ParKind1 module
   !  06-Jun-2007  J. de Kloe added path parameter to xml_set_fixed_header
   !  20-Jul-2007  J. de Kloe added xml_schema_ref in call to 
   !                          xml_tree_create_header()
@@ -24,7 +23,6 @@ program TestSimpleXML
   !  18-Jan-2016  J. de Kloe add some tests for very short tagnames
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   use XML_module, only: Init_XML, xml_node_type, max_str_len, &
        xml_tree_create_header, ee_root_name, xml_load_file, xml_tree_write, &
        xml_node_get_string, xml_tree_read_string_attribute, delete_xml_tree, &

@@ -17,7 +17,6 @@ module L1B_WV_MDS
   !                         Ref AE.TN.DLR.IODD-L1B.050705 (draft).
   !  10-Jan-2006 J. de Kloe new DateTime type
   !  28-Mar-2006 P. Poli    Upgrade to DLR IODD AE.TN.DLR.APM-L1B.150206
-  !  12-May-2006 D. Tan     Null use of ParKind1 module
   !  03-Nov-2006 P. Poli    moved and cleaned-up reading part
   !  03-Jan-2008 J. de Kloe added nullify statements to make the code
   !                         more robust
@@ -56,7 +55,6 @@ module L1B_WV_MDS
   !
   !  #]
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Numerics, only: real2txt
   USE DataSetDescriptor, only: DSD_type, get_start_of_dsr, get_end_of_dsr
   USE DataSetDescriptor, only: Print_DSD ! for debugging

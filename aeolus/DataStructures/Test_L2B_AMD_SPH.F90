@@ -13,7 +13,6 @@ program TestL2B_AMD_SPH
   !    03-Jun-2015 J. de Kloe  adapt to changes in print routines
   !  #] 
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L2B_AMD_SPH, only: L2B_AMD_SPH_type, Init_L2B_AMD_SPH, &
                          Print_L2B_AMD_SPH, Delete_L2B_AMD_SPH, &
                          GetByteSize_AMD_SPH_KVT

@@ -10,8 +10,7 @@ SAVE
 
 !*    Buffer for horizontally post-processed auxilary surface fields
 
-REAL(KIND=JPRB), ALLOCATABLE, TARGET  :: GFPBUF_DEP(:,:,:)
-REAL(KIND=JPRB), POINTER              :: GFPBUF(:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: GFPBUF(:,:,:)
 
 !     ------------------------------------------------------------------
 END MODULE YOMPFPB

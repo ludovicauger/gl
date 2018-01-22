@@ -139,9 +139,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fcobs.func.h"
 
-#include "getdb.h"
-#include "putdb.h"
-
+#include "getdb.intfb.h"
+#include "putdb.intfb.h"
 #include "movpl.intfb.h"
 #include "movpl_no_sq.intfb.h"
 #include "redgl.intfb.h"

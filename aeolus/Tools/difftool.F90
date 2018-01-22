@@ -4,7 +4,6 @@ program Difftool
   !     written by: J. de Kloe, KNMI
   !
   !     Modifications:
-  !     12-May-2006  D. Tan       Null use of ParKind1 module
   !     11-Aug-2006  J. de Kloe removed the stop statement at the end 
   !                             and deallocate the buffers when done
   !     11-Dec-2006  J. de Kloe added -i1/--ifort1  -i2/--ifort2 switches
@@ -17,6 +16,7 @@ program Difftool
   !     13-Feb-2009  J. de Kloe removed the NECSX exception since the missing
   !                             exponent indicator seems to occur more often
   !     14-Nov-2012  J. de Kloe remove unused use imports
+  !     17-Aug-2017  J. de Kloe phase out the verbosity module
   !
   ! a program that basically compares 2 files, and
   ! only prints a warning in case they are not found to be equal.
@@ -58,12 +58,9 @@ program Difftool
   !
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE diff_module, only: Init_diff_module, &
                          load_file, compare_buffers_binary, &
                          compare_buffers_word_by_word
-  USE VerbosityControl, only: VerbosityError, & !VerbosityWarn, &
-                              VerbosityReport, print_verbosity_setting
   USE ErrorHandler, only: no_error, error_cmdline_options
   USE logging, only: program_abort
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
@@ -71,7 +68,8 @@ program Difftool
   !  #[ Variables
   implicit none
 
-  integer :: error_flag, LocalVerbosity
+  integer :: error_flag
+  logical :: debug
   integer :: nr_of_arguments, current_argument_nr
   character(len=256) :: current_argument
   character(len=256) :: filename1
@@ -93,10 +91,9 @@ program Difftool
   filename2_is_defined = .false.
   filename1 = "[undefined]"
   filename2 = "[undefined]"
-  LocalVerbosity = VerbosityError
+  debug = .false.
 
-  call Init_diff_module(error_flag,&
-                        ChoosenVerbosity=VerbosityError)
+  call Init_diff_module(error_flag, debug_switch=debug)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"Init_diff_module")
   !  #]
@@ -109,15 +106,14 @@ program Difftool
      call getarg_aeolus(current_argument_nr,current_argument)
      SELECT CASE (trim(current_argument))
      CASE ("-b","--binary")
-        IF (LocalVerbosity .ge. VerbosityReport) &
+        IF (debug) &
              print *,"assume files are binary, so compare byte by byte"
         compare_binary = .true.
      CASE ("-v","--verbose")
-        LocalVerbosity = VerbosityReport
-        call Init_diff_module(error_flag,&
-                              ChoosenVerbosity=VerbosityReport)
+        debug = .true.
+        call Init_diff_module(error_flag, debug_switch=debug)
         IF (error_flag .ne. no_error) &
-             call program_abort(error_flag,"Init_diff_module [set verbosity]")
+             call program_abort(error_flag, "Init_diff_module [set debug on]")
      CASE ("-h","--help")
         CALL print_usage;
         stop
@@ -148,7 +144,7 @@ program Difftool
   END DO
   !  #]
   !  #[ Load the files and compare them
-  IF (LocalVerbosity .ge. VerbosityReport) THEN
+  IF (debug) THEN
      print *,"Starting difftool:"
      print *,"file1: ",trim(filename1)
      print *,"file2: ",trim(filename2)
@@ -161,7 +157,7 @@ program Difftool
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"load_file")
 
-  IF (LocalVerbosity .ge. VerbosityReport) &
+  IF (debug) &
        print *,"TEST: files succesfully loaded"
 
   IF (compare_binary) THEN
@@ -179,7 +175,7 @@ program Difftool
   IF (buffers_differ) THEN
      print *,"files seem different"
   ELSE
-     IF (LocalVerbosity .ge. VerbosityReport) &
+     IF (debug) &
           print *,"files are identical"
   END IF
 

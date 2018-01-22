@@ -77,6 +77,7 @@ Subroutine RTTVI(                                                             &
   !        14/05/2015  A. Geer      - Pre-OOPS cleaning: remove route that avoids RTTOV internal interpolation
   !        14/10/2015  M. Matricardi- Introduced IASI infrared emissivity atlas
   !        27/10/2015 T.Wilhelmsson - Add central wave numver (pcwn) output
+  !        28/02/2017  C. Lupu      - RTTOV 12.1 updates
   !
   ! Code Description:
   !   Language:          Fortran 90.
@@ -89,7 +90,7 @@ Subroutine RTTVI(                                                             &
   Use MOD_CPARAM, Only : &
        ! Imported Paramters:
        & jpnsat ,     &! Total max sats to be used
-       & coef   
+       & coef, atlas_mw, atlas_ir
 
   USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 #ifdef NECSX
@@ -98,29 +99,43 @@ use rttov_options_default_mod
 
 
   Use rttov_const, Only :        &
-       & errorstatus_fatal      ,&
-       & gas_id_watervapour  ,   &
-       & gas_id_ozone    ,       & 
-       & gas_id_co2  ,           &
+       & errorstatus_fatal,      &
+       & gas_id_watervapour,     &
+       & gas_id_ozone,           & 
+       & gas_id_co2,             &
        & gas_id_n2o,             &
        & gas_id_co,              &
        & gas_id_ch4,             &
-       & q_mixratio_to_ppmv,     &
-       & o3_mixratio_to_ppmv,    &
-       & co2_mixratio_to_ppmv,   &
-       & co_mixratio_to_ppmv,    &
-       & n2o_mixratio_to_ppmv,   &
-       & ch4_mixratio_to_ppmv,   &
+       & mair,                   &
+       & mh2o,                   &
+       & mo3,                    &
+       & mco2,                   &
+       & mch4,                   &
+       & mn2o,                   &
+       & mco,                    &
+       & rgc,                    &
+       & gas_mass,               &    
        & inst_id_ssmis,          &
        & platform_id_dmsp,       &
        & sensor_id_mw,           &
        & sensor_id_ir,           &
        & sensor_id_hi
+       
 
-  Use mod_mwatlas, Only :     &
-      & telsem_mw_atlas_version => mw_atlas_version 
 
   Use rttov_types, Only : rttov_options
+  
+  Use mod_mwatlas_m2, Only :     &
+      & telsem2_atlas_data 
+
+  Use mod_uwiremis_atlas, ONLY : &
+      & uwiremis_atlas_data 
+  
+use mod_rttov_emis_atlas, only : rttov_emis_atlas_data
+
+USE mod_rttov_emis_atlas, ONLY : &
+    uwiremis_atlas_id, telsem2_atlas_id, &
+   & atlas_type_mw, atlas_type_ir
 
   Use rttov_ec_traj, Only: traj, traj_tl, traj_ad
   !
@@ -143,7 +158,8 @@ use rttov_options_default_mod
 #include "rttov_nullify_coef_pccomp.intfb.h"
 #include "rttov_nullify_coef_scatt_ir.intfb.h"
 #include "rttov_nullify_optpar_ir.intfb.h"
-#include "rttov_atlas_setup.intfb.h"
+#include "rttov_setup_emis_atlas.intfb.h"
+#include "rttov_deallocate_emis_atlas.intfb.h"
   !
   ! Subroutine arguments
   ! scalar arguments with intent(in):
@@ -190,6 +206,7 @@ use rttov_options_default_mod
   Integer(Kind=jpim) :: msat                 ! indice for RTTOV ids
 
   type(rttov_options) :: opts                ! RTTOV options
+  
 
   Integer(Kind=jpim) :: err
   Integer(Kind=jpim) :: ig
@@ -198,10 +215,13 @@ use rttov_options_default_mod
   Integer(Kind=jpim) :: iofld               ! counter on reading files
   Integer(Kind=jpim) :: ioproc(nrttovid)    ! io proc dedicated to the reading
   Integer(Kind=jpim) :: imonth, iyear      ! month to get emis atlas values
+  real(kind=jprb)    :: zenangle
   Logical            :: lmwatlas_initialised ! Because the atlas doesn't like being initialised more than once
   Logical            :: liratlas_initialised
   Integer(Kind=jpim) :: ithrmax
 
+  integer (kind=jpim) :: gas_units 
+   
   Character (len=80) :: errMessage
   Character (len=16) :: NameOfRoutine = 'rttvi'
 
@@ -371,7 +391,7 @@ use rttov_options_default_mod
 
      ntoplevels(msat) = 0
 
-     ! Emissivity Atlas Init from TELSEM for any microwave sensor
+     ! Emissivity Atlas Init from TELSEM2 for any microwave sensor
      ! Emissivity Atlas Init for IASI
      If ( ltelsem .and. coef(msat) % coef % id_sensor == sensor_id_mw &
         & .and. .not. lmwatlas_initialised) then
@@ -380,13 +400,16 @@ use rttov_options_default_mod
         iyear  = NANDAT/10000
         imonth = NANDAT/100 - iyear*100
 
-        call rttov_atlas_setup(kerr(msat),               &! out
-                             &  opts,                                           &! in
-                             &  imonth,                   &! in
-                             &  coef(msat) % coef,        &! in
-                             &  mw_atlas_ver=telsem_mw_atlas_version)   ! in, optional
+        call rttov_setup_emis_atlas(kerr(msat),               &! out
+                             &  opts,                         &! in
+                             &  imonth,                       &! in
+                             &  atlas_type_mw,                &!
+                             &  atlas_mw,                     &! inout
+                             &  telsem2_atlas_id,             &! in, optional
+                             &  coefs=coef(msat))                    ! in, optional          
+                       
 
-        THROWM(kerr(msat) /= 0, "Cannot setup TELSEM ATLAS file")
+        THROWM(kerr(msat) /= 0, "Cannot setup TELSEM2 ATLAS file")
 
         lmwatlas_initialised = .true.
     
@@ -396,13 +419,14 @@ use rttov_options_default_mod
       iyear  = NANDAT/10000
       imonth = NANDAT/100 - iyear*100
 
-      call rttov_atlas_setup(kerr(msat),                                     &! out
+      call rttov_setup_emis_atlas(kerr(msat),                                &! out
                           &  opts,                                           &! in
                           &  imonth,                                         &! in
-                          &  coef(msat) % coef,                              &! in
-                          &  ir_atlas_read_std = .FALSE.,                    &! in, optional
-                          &  ir_atlas_single_instrument = .FALSE.,            &! in, optional
-                          &  ir_atlas_ang_corr = .FALSE.)                      ! in, optional
+                          &  atlas_type_ir,                                  &!
+                          &  atlas_ir,                                       &! inout
+                          &  uwiremis_atlas_id,                              &! in, optional                   
+                          &  ir_atlas_read_std = .FALSE.,                    &! in, optional                       
+                          &  ir_atlas_ang_corr = .FALSE.)                     ! in, optional
 
       THROWM(kerr(msat) /= 0, "Cannot setup UW ATLAS file")
 
@@ -410,6 +434,9 @@ use rttov_options_default_mod
 
 
      Endif
+       ! Deallocate emissivity atlas
+!        CALL rttov_deallocate_emis_atlas(atlas_mw)
+!        CALL rttov_deallocate_emis_atlas(atlas_ir)
 
    Endif
   End Do

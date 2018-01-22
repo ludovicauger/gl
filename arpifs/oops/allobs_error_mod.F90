@@ -1,6 +1,8 @@
 MODULE ALLOBS_ERROR_MOD
 
 USE OBSVEC_MOD
+USE ERROR_CORRELATIONS_INFO_MOD, ONLY : ERROR_CORRELATIONS_INFO
+USE PARKIND1,                    ONLY : JPIM
 
 IMPLICIT NONE
 PRIVATE
@@ -11,9 +13,16 @@ PUBLIC :: ALLOBS_ERROR, R_CREATE, R_DELETE, R_LINEARIZE, &
 ! ------------------------------------------------------------------------------
 
 TYPE :: ALLOBS_ERROR
-  TYPE(TYPE_OBSVEC) :: SIGMA
-  TYPE(TYPE_OBSVEC) :: RDIAG
-  TYPE(TYPE_OBSVEC) :: RINVD  ! Could allocate only if used
+  TYPE(TYPE_OBSVEC)                            :: SIGMA
+  TYPE(TYPE_OBSVEC)                            :: RDIAG
+  TYPE(TYPE_OBSVEC)                            :: RINVD  ! Could allocate only if used
+  TYPE(TYPE_OBSVEC)                            :: SEQNOS
+  TYPE(TYPE_OBSVEC)                            :: DATUM_STATUS
+  TYPE(TYPE_OBSVEC)                            :: VERTCO_REF
+  TYPE(ERROR_CORRELATIONS_INFO), ALLOCATABLE   :: INTERCHAN_CORRELATIONS(:)
+  INTEGER(KIND=JPIM), ALLOCATABLE              :: CORRELATION_TYPES(:)
+CONTAINS
+  PROCEDURE                                    :: INTERCHAN_ERROR_COR
 END TYPE ALLOBS_ERROR
 
 ! ------------------------------------------------------------------------------
@@ -23,40 +32,73 @@ CONTAINS
 SUBROUTINE R_CREATE(SELF, ODB)
 USE OBSVEC_MOD
 USE OBS_SPACE_MOD
-USE PARKIND1, ONLY : JPRB
+USE PARKIND1, ONLY : JPRB, JPIM
 USE YOMHOOK,  ONLY : LHOOK, DR_HOOK
 
 IMPLICIT NONE
 TYPE(ALLOBS_ERROR), INTENT(INOUT) :: SELF
-TYPE(OBS_SPACE), INTENT(INOUT)    :: ODB
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+TYPE(OBS_SPACE),    INTENT(INOUT) :: ODB
+REAL(KIND=JPRB)                   :: ZHOOK_HANDLE
+TYPE(TYPE_OBSVEC)                 :: YSENSORS
+INTEGER(KIND=JPIM)                :: I
 
 IF (LHOOK) CALL DR_HOOK('ALLOBS_ERROR_MOD:R_CREATE',0,ZHOOK_HANDLE)
 
+! Setup inter-channel error correlations
+ALLOCATE(SELF%INTERCHAN_CORRELATIONS(2))
+CALL SELF%INTERCHAN_CORRELATIONS(1)%SETUP("rmtberr_iasi.dat",KSENSOR=16)
+CALL SELF%INTERCHAN_CORRELATIONS(2)%SETUP("rmtberr_cris.dat",KSENSOR=27)
+
+! Read extra info required for correlated observation reports
+CALL READ_OBSVEC(SELF%SEQNOS, odb, 'seqno@hdr')
+CALL READ_OBSVEC(SELF%DATUM_STATUS, odb, 'datum_status@body')
+CALL READ_OBSVEC(SELF%VERTCO_REF, odb, 'vertco_reference_1@body')
+
+! Flag which correlation matrices are required for each observations
+CALL READ_OBSVEC(YSENSORS, odb, 'sensor@hdr')
+
+ALLOCATE(SELF%CORRELATION_TYPES(YSENSORS%N_DATUM))
+SELF%CORRELATION_TYPES(:) = -1
+DO I=1,SIZE(SELF%INTERCHAN_CORRELATIONS)
+    WHERE(YSENSORS%VAL == SELF%INTERCHAN_CORRELATIONS(I)%SENSOR) SELF%CORRELATION_TYPES = I  ! TODO: avoid floating point comparison as potentially dangerous
+ENDDO
+
+! Read diagonal obs error from ODB
 CALL READ_OBSVEC(SELF%SIGMA, odb, 'obserror')
 CALL CLONE(SELF%SIGMA, SELF%RDIAG)
 CALL MUL(SELF%RDIAG, SELF%SIGMA)
 CALL CLONE(SELF%RDIAG, SELF%RINVD)
 CALL INVERT(SELF%RINVD)
-  
+ 
 IF (LHOOK) CALL DR_HOOK('ALLOBS_ERROR_MOD:R_CREATE',1,ZHOOK_HANDLE)
 END SUBROUTINE R_CREATE
 
 ! ------------------------------------------------------------------------------
 
 SUBROUTINE R_DELETE(SELF)
-USE PARKIND1, ONLY : JPRB
+USE PARKIND1, ONLY : JPRB, JPIM
 USE YOMHOOK,  ONLY : LHOOK, DR_HOOK
 
 IMPLICIT NONE
 TYPE(ALLOBS_ERROR), INTENT(INOUT) :: SELF
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+INTEGER(KIND=JPIM)                :: I
+REAL(KIND=JPRB)                   :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('ALLOBS_ERROR_MOD:R_DELETE',0,ZHOOK_HANDLE)
 
 CALL DELETE(SELF%SIGMA)
 CALL DELETE(SELF%RDIAG)
 CALL DELETE(SELF%RINVD)
+CALL DELETE(SELF%SEQNOS)
+CALL DELETE(SELF%DATUM_STATUS)
+CALL DELETE(SELF%VERTCO_REF)
+IF(ALLOCATED(SELF%INTERCHAN_CORRELATIONS))THEN
+   DO I = 1,SIZE(SELF%INTERCHAN_CORRELATIONS)
+      CALL SELF%INTERCHAN_CORRELATIONS(I)%DESTROY()
+   ENDDO
+   DEALLOCATE(SELF%INTERCHAN_CORRELATIONS)
+ENDIF
+IF(ALLOCATED(SELF%CORRELATION_TYPES))      DEALLOCATE(SELF%CORRELATION_TYPES)
 
 IF (LHOOK) CALL DR_HOOK('ALLOBS_ERROR_MOD:R_DELETE',1,ZHOOK_HANDLE)
 END SUBROUTINE R_DELETE
@@ -101,18 +143,66 @@ END SUBROUTINE R_MULT
 
 SUBROUTINE R_INVMULT(SELF, DY1, DY2)
 USE OBSVEC_MOD
-USE PARKIND1, ONLY : JPRB
+USE YOMANCS , ONLY : RMDI
+USE PARKIND1, ONLY : JPRB, JPIM
 USE YOMHOOK,  ONLY : LHOOK, DR_HOOK
 
 IMPLICIT NONE
-TYPE(ALLOBS_ERROR), INTENT(IN) :: SELF
+TYPE(ALLOBS_ERROR), INTENT(IN)   :: SELF
 TYPE(TYPE_OBSVEC), INTENT(IN)    :: DY1
 TYPE(TYPE_OBSVEC), INTENT(INOUT) :: DY2
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+INTEGER(KIND=JPIM)               :: I
+INTEGER(KIND=JPIM)               :: J
+INTEGER(KIND=JPIM)               :: N_THIS_REPORT
+INTEGER(KIND=JPIM)               :: I_SEQNO
+REAL(KIND=JPRB)                  :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('ALLOBS_ERROR_MOD:R_INVMULT',0,ZHOOK_HANDLE)
+
 DY2 = DY1
-CALL MUL(DY2, SELF%RINVD)
+IF(ALLOCATED(SELF%CORRELATION_TYPES))THEN
+   I = 1
+   DO WHILE (I < SELF%SIGMA%N_DATUM)
+      IF(SELF%CORRELATION_TYPES(I) == -1)THEN
+   
+         ! Uncorrelated
+         IF(DY1%VAL(I) /= RMDI .AND. SELF%RINVD%VAL(I) /= RMDI) THEN
+            DY2%VAL(I) = DY1%VAL(I) * SELF%RINVD%VAL(I)
+         ELSE
+            DY2%VAL(I) = RMDI
+         ENDIF
+   
+         I = I + 1
+   
+      ELSE
+   
+         ! Correlated
+   
+         ! Find out how many datum in this report  TODO: N_THIS_REPORT = SELF%FIND_N_THIS_REPORT(I)
+         I_SEQNO = SELF%SEQNOS%VAL(I)
+         J = 1
+         DO WHILE(I+J < SELF%SIGMA%N_DATUM)  ! TODO: CHECK EDGE CASES FOR THIS
+            IF(SELF%SEQNOS%VAL(I+J) /= I_SEQNO) EXIT
+            J = J + 1
+         ENDDO
+         N_THIS_REPORT = J
+   
+         ! Normalise
+         DY2%VAL(I:I+N_THIS_REPORT-1) = DY1%VAL(I:I+N_THIS_REPORT-1) / SELF%SIGMA%VAL(I:I+N_THIS_REPORT-1)
+
+         CALL SELF%INTERCHAN_ERROR_COR(SELF%CORRELATION_TYPES(I),I,N_THIS_REPORT,DY2%VAL(I:I+N_THIS_REPORT-1))
+
+         DY2%VAL(I:I+N_THIS_REPORT-1) = DY2%VAL(I:I+N_THIS_REPORT-1) / SELF%SIGMA%VAL(I:I+N_THIS_REPORT-1)
+
+         ! Move onto next report
+         I = I + N_THIS_REPORT
+
+      ENDIF 
+   ENDDO
+ELSE
+   CALL MUL(DY2, SELF%RINVD)
+ENDIF
+
 IF (LHOOK) CALL DR_HOOK('ALLOBS_ERROR_MOD:R_INVMULT',1,ZHOOK_HANDLE)
 END SUBROUTINE R_INVMULT
 
@@ -149,5 +239,130 @@ IF (LHOOK) CALL DR_HOOK('ALLOBS_ERROR_MOD:R_RANDOMIZE',1,ZHOOK_HANDLE)
 END SUBROUTINE R_RANDOMIZE
 
 ! ------------------------------------------------------------------------------
+
+SUBROUTINE INTERCHAN_ERROR_COR(SELF,KCORRELATION_TYPE,K,KLEN,PDEPAR)
+
+!**** *INTERCHAN_ERROR_COR* - 
+
+!     A. COLLARD              ECMWF          13/04/05
+
+!     PURPOSE
+!     -------
+
+!     Pre-multiply the standard-deviation normalised departures PDEPAR
+!     by the inverse of the observation channel error correlation matrix.
+!     
+
+!**   INTERFACE
+!     ---------
+!     *CALL* *INTERCHAN_ERROR_COR(
+!
+!     WHERE KSENSOR  = Sensor Index
+!           KLEN     = Number of data in report
+!           KCHANS   = Channel numbers
+!           KDSTATS  = Datum status
+!           PDEPAR   = On input, departures normalised by std. dev. of 
+!                      obs error.  On output this is pre-multiplied by
+!                      the inverse of the observation error correlation matrix.
+!        INTERCHAN_ERROR_COR is called from OOPS R object
+
+!**   METHOD
+!     ------
+!**   EXTERNALS
+!     ---------
+!**   MODIFICATIONS
+!     -------------
+!     A. Collard      13/04/05 : Original version
+!     C. Lupu         19/11/14 : Updates to sensors and platform lists from rttov_consts
+!     P. Lean         11/10/17 : Moved inside R object for OOPS (+ stopped using global error variables)
+!  -----------------------------------------------------------------------------
+
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMANCS  , ONLY : RMDI
+USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
+USE YOMLUN   , ONLY : NULERR
+
+IMPLICIT NONE
+
+CLASS(ALLOBS_ERROR), INTENT(IN)    :: SELF
+INTEGER(KIND=JPIM), INTENT(IN)     :: KCORRELATION_TYPE
+INTEGER(KIND=JPIM), INTENT(IN)     :: K
+INTEGER(KIND=JPIM), INTENT(IN)     :: KLEN
+REAL(KIND=JPRB)   , INTENT(INOUT)  :: PDEPAR(KLEN)
+INTEGER(KIND=JPIM)                 :: I, J
+INTEGER(KIND=JPIM)                 :: ICHAN, JCHAN
+INTEGER(KIND=JPIM)                 :: INSTA, IDSTA(4)
+INTEGER(KIND=JPIM)                 :: INUMCHANUSED
+INTEGER(KIND=JPIM)                 :: ICHANS(KLEN)
+REAL(KIND=JPRB)                    :: ZHOOK_HANDLE
+REAL(KIND=JPRB)                    :: ZDEPAR_IN(KLEN)
+REAL(KIND=JPRB), ALLOCATABLE       :: ZDEPAR_OUT(:)
+REAL(KIND=JPRB), ALLOCATABLE       :: ZRR(:,:)
+LOGICAL                            :: LLINMASK(KLEN)
+
+#include "abor1.intfb.h"
+#include "cholesky.intfb.h"
+#include "ngedsta.intfb.h"
+
+!     ------------------------------------------------------------------
+
+
+!           1.0.1 Preset
+IF (LHOOK) CALL DR_HOOK('INTERCHAN_ERROR_COR',0,ZHOOK_HANDLE)
+
+! Determine number of non-missing active and not-passive departures 
+! with obs error correlations
+
+INUMCHANUSED = 0
+LLINMASK = .FALSE.
+DO I = 1, KLEN
+  CALL NGEDSTA(NINT(SELF%DATUM_STATUS%VAL(K+I-1),JPIM),INSTA,IDSTA)
+  IF( PDEPAR(I) /= RMDI .AND. IDSTA(1) == 1 .AND. IDSTA(2) == 0 )THEN
+      INUMCHANUSED = INUMCHANUSED + 1
+      ICHANS(INUMCHANUSED) = NINT(SELF%VERTCO_REF%VAL(K+I-1),JPIM)
+      ZDEPAR_IN(INUMCHANUSED) = PDEPAR(I)
+      LLINMASK(I) = .TRUE.
+  ENDIF
+ENDDO
+
+IF(INUMCHANUSED == 0) THEN
+  IF (LHOOK) CALL DR_HOOK('INTERCHAN_ERROR_COR',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
+
+   ! Allocate required arrays
+
+ALLOCATE(ZRR(INUMCHANUSED,INUMCHANUSED))
+ALLOCATE(ZDEPAR_OUT(INUMCHANUSED))
+
+!! Get error correlations from matrix read earlier
+DO I = 1, INUMCHANUSED
+
+  ICHAN = MINLOC(ABS(SELF%INTERCHAN_CORRELATIONS(KCORRELATION_TYPE)%COR_CHAN_IDS - ICHANS(I)),DIM=1)
+  DO J = 1, INUMCHANUSED
+
+    JCHAN = MINLOC(ABS(SELF%INTERCHAN_CORRELATIONS(KCORRELATION_TYPE)%COR_CHAN_IDS - ICHANS(J)),DIM=1)
+
+    ZRR(I,J) = SELF%INTERCHAN_CORRELATIONS(KCORRELATION_TYPE)%CORRELATIONS(ICHAN,JCHAN)
+
+  ENDDO
+
+ENDDO
+
+! Call CHOLESKY routine to calculate ZRR^{-1}.PDEPAR
+CALL CHOLESKY ("solve",          & ! in
+ &   ZRR(:,:),                   & ! in
+ &   ZDEPAR_IN(1:INUMCHANUSED),  & ! in
+ &   INUMCHANUSED,               & ! in
+ &   ZDEPAR_OUT(:))                ! out
+
+PDEPAR(:)=UNPACK(ZDEPAR_OUT(:),LLINMASK,PDEPAR(:))
+
+DEALLOCATE(ZRR)
+DEALLOCATE(ZDEPAR_OUT)
+
+IF (LHOOK) CALL DR_HOOK('INTERCHAN_ERROR_COR',1,ZHOOK_HANDLE)
+
+END SUBROUTINE INTERCHAN_ERROR_COR
 
 END MODULE ALLOBS_ERROR_MOD

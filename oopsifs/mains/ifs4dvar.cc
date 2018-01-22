@@ -16,6 +16,7 @@
 #include "ifs/IfsTraits.h"
 #include "ifs/RunIFS.h"
 #include "ifs/instantiateObsErrorFactory.h"
+#include "ifs/instantiateTlmFactory.h"
 #include "util/Logger.h"
 #include "oops/runs/Variational.h"
 
@@ -27,6 +28,7 @@ int main(int argc, char ** argv) {
   ifs::RunIFS run(argc, argv);
 
   ifs::instantiateObsErrorFactory();
+  ifs::instantiateTlmFactory();
 
   oops::Variational<ifs::IfsTraits> var;
 

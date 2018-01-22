@@ -12,13 +12,16 @@ module L2B_bufr_and_odb
   !                        not written to ODB-2
   ! 21-01-2016: M. Rennie  Allow reading of any filename
   ! 11-04-2016: M. Rennie  Allow for 9 digit retrtype@hdr and some tidying
+  ! 02-11-2016: M. Rennie  If eccodes missing values for obsvalue then
+  !                        don't write to ODB
+  ! 03-11-2016: M.Rennie   Get it working with gfortran
  
 #ifdef ODB_API_SUPPORT
 
   USE eccodes,     only: codes_open_file, codes_bufr_new_from_file, &
                          CODES_END_OF_FILE, codes_set, codes_get, &
                          codes_release, codes_bufr_new_from_file, &
-                         codes_close_file
+                         codes_close_file, CODES_MISSING_DOUBLE
    ! ODB-2 wrapper module
   USE odb2_module, only: ODB2_type, ODB2_write_setup, &
                          ODB2_write_row, ODB2_write_close, &
@@ -37,7 +40,7 @@ module L2B_bufr_and_odb
   ! data to be stored
   TYPE L2B_BUFR_for_ODB_type
 
-    character(len=200)  :: file_name
+    character(len=256)  :: file_name
     integer             :: num_obs, message_num
     TYPE(date_type)     :: ref_date
     TYPE(time_type)     :: ref_time
@@ -50,7 +53,7 @@ module L2B_bufr_and_odb
                                            HLOS_wind_err_array, &
                                            geom_height_array, azimuth_array
 
-    integer, dimension(:), pointer      :: channel_array, class_array, &
+    integer(kind=4), dimension(:), pointer :: channel_array, class_array, &
                                            confid_flag_array, wind_id_array
                                            
     !Not from BUFR file, but convenient to store here
@@ -78,7 +81,7 @@ contains
   ! Modifications:
   !
 
-  integer, intent(in):: num_messages
+  integer(kind=4), intent(in):: num_messages
   TYPE(L2B_BUFR_for_ODB_type), dimension(num_messages), &
                                intent(inout) :: L2B_BUFR_for_ODB  ! input/output
   integer(kind=4)    :: ifile
@@ -89,7 +92,7 @@ contains
   real(kind=8), dimension(:), allocatable :: lat_array,lon_array,time_inc_array, &
                                              HLOS_wind_array, HLOS_wind_err_array, &
                                              geom_height_array, azimuth_array
-  integer, dimension(:), allocatable      :: channel_array, class_array, &
+  integer(kind=4), dimension(:), allocatable  :: channel_array, class_array, &
                                              confid_flag_array, wind_id_array
   integer            :: AllocStatus, ref_year, ref_month, ref_day, ref_hour, ref_minute
   real(kind=8)       :: ref_second
@@ -98,11 +101,11 @@ contains
 
   ! coordinatesSignificance codes in the L2B BUFR
   ! N.B. may not be finalised
-  integer, parameter :: start_ind   = 2
-  integer, parameter :: stop_ind    = 3
+  !integer, parameter :: start_ind   = 2
+  !integer, parameter :: stop_ind    = 3
   integer, parameter :: cog_ind     = 4
-  integer, parameter :: top_ind     = 6
-  integer, parameter :: bottom_ind  = 7
+  !integer, parameter :: top_ind     = 6
+  !integer, parameter :: bottom_ind  = 7
   integer, parameter :: v_cog_ind   = 5
   character(len=1)   :: coord_sig_txt
 
@@ -411,7 +414,7 @@ contains
   
   ! BUFR data passed via this type
 
-  integer, intent(in):: num_messages !input
+  integer(kind=4), intent(in):: num_messages !input
   TYPE(L2B_BUFR_for_ODB_type), dimension(num_messages), &
                                intent(in) :: L2B_BUFR_for_ODB  ! input
   ! ODB 2 variables
@@ -419,8 +422,8 @@ contains
   integer         :: odb_error
 
   ! Date and time variables for ODB
-  TYPE(date_type) :: date_struc
-  TYPE(time_type) :: time_struc
+  !TYPE(date_type) :: date_struc
+  !TYPE(time_type) :: time_struc
   integer         :: date_for_odb !format YYYYMMDD
   integer         :: time_for_odb !format HHMMSS
 
@@ -457,13 +460,13 @@ contains
   integer,   parameter   :: BUFR_cloudy = 1
   ! valid wind result in BUFR
   integer,   parameter   :: BUFR_confid_valid = 0
-  integer,   parameter   :: BUFR_confid_invalid = 1
+  !integer,   parameter   :: BUFR_confid_invalid = 1
  
-  integer                :: i, j, class_val, channel_val, count_good
-  real(r8_), parameter   :: eccodes_null_val = -1.E100_r8_
-  real(r8_), parameter   :: eps = 1.0E-8_r8_
-  real(r8_)              :: diff 
-  
+  integer     :: i, j, class_val, channel_val, count_good
+  !real(r8_), parameter   :: eps = 1.0E-1
+  !real(r8_)   :: diff, diff2
+  real(r8_), parameter  :: local_missing = -1.0E10_r8_  ! gfortran works with this rather
+                                                        ! than CODES_MISSING_DOUBLE 
   !settings for ODB output
   integer, parameter :: Mie_Channel       = 1
   integer, parameter :: Rayleigh_Channel  = 2
@@ -561,16 +564,41 @@ contains
   call logmsg(log_info,"Looping through the BUFR messages")  
   ! loop through BUFR messages  
   do i=1, num_messages
+    print *, 'Message', i, 'of', num_messages
     ! loop through the BUFR extracted observations
     do j=1,L2B_BUFR_for_ODB(i)%num_obs  
-    
-      !  Don't bother to write invalid wind observations to the ODB
-      !  To be verified if this is a sensible decision later
-      ! Check for eccodes missing value in HLOS error estimate
-      diff=abs(L2B_BUFR_for_ODB(i)%HLOS_wind_err_array(j) - eccodes_null_val)
-      if ((diff .lt. eps) .or. (L2B_BUFR_for_ODB(i)%confid_flag_array(j) .ne. BUFR_confid_valid)) then
-        !print *, 'spurious error est: ', L2B_BUFR_for_ODB(i)%HLOS_wind_err_array(j)
-        !print *, 'wind id', L2B_BUFR_for_ODB(i)%wind_id_array(j)
+  
+      !print *, 'Obs',j, 'of', L2B_BUFR_for_ODB(i)%num_obs
+      ! Some QC::
+      ! Don't bother to write invalid wind observations to the ODB
+      ! To be verified if this is a sensible decision later; may be better to pass everything to ODB with ODB missing values
+      ! Check for eccodes missing value in HLOS error estimate or in the HLOS obs value
+      ! and also check the BUFR confidence flag
+      ! TODO: should be checking all variables for eccodes missing and filling in as ODB missing values
+      ! Otherwise may cause IFS crashes
+
+      !diff=abs(real(L2B_BUFR_for_ODB(i)%HLOS_wind_err_array(j),4) - CODES_MISSING_DOUBLE)
+      !diff=abs(L2B_BUFR_for_ODB(i)%HLOS_wind_err_array(j) - local_missing)
+      !print *, 'diff', diff
+      !diff2=abs(real(L2B_BUFR_for_ODB(i)%HLOS_wind_array(j),4) - CODES_MISSING_DOUBLE)
+      !diff2=abs(L2B_BUFR_for_ODB(i)%HLOS_wind_array(j) - local_missing)
+      !print *, 'diff2',diff2
+
+      if (L2B_BUFR_for_ODB(i)%HLOS_wind_err_array(j) .lt. local_missing) then
+        print *, 'Wind id', L2B_BUFR_for_ODB(i)%wind_id_array(j)
+        print *, 'Spurious error est: ', L2B_BUFR_for_ODB(i)%HLOS_wind_err_array(j)
+        CYCLE
+      endif
+  
+      if (L2B_BUFR_for_ODB(i)%HLOS_wind_array(j) .lt. local_missing) then
+        print *, 'Wind id', L2B_BUFR_for_ODB(i)%wind_id_array(j)
+        print *, 'Spurious wind value: ', L2B_BUFR_for_ODB(i)%HLOS_wind_array(j)
+        CYCLE
+      endif
+      
+      if (L2B_BUFR_for_ODB(i)%confid_flag_array(j) .ne. BUFR_confid_valid) then
+        print *, 'Wind id', L2B_BUFR_for_ODB(i)%wind_id_array(j)
+        print *, 'Invalid BUFR confidence flag: ', L2B_BUFR_for_ODB(i)%confid_flag_array(j)
         CYCLE
       endif
       
@@ -612,7 +640,6 @@ contains
                                       L2B_BUFR_for_ODB(i)%file_number   *100000 + &      ! 2 digits needed
                                       L2B_BUFR_for_ODB(i)%wind_id_array(j),ODB_C_DOUBLE) ! 5 digits needed
                                                                                          ! Total=9 digits needed
-
       ODB_settings%one_row(27) = real(distribtype,ODB_C_DOUBLE)         !distribtype@hdr
 
       ! Geolocation information
@@ -709,10 +736,13 @@ contains
       ODB_settings%one_row(35) = real(L2B_BUFR_for_ODB(i)%antime,ODB_C_DOUBLE) !antime@desc, passed into code as argument
       ODB_settings%one_row(36) = transfer(L2B_BUFR_for_ODB(i)%exp_ver, ODB_settings%one_row(35))!expver@desc, passed into code as argument
 
-      call ODB2_write_row(ODB_settings, odb_error)  
+      !print *, 'count_good', count_good
+      !print *, ODB_settings%one_row(:)
+      !print *, ' ' 
+      call ODB2_write_row(ODB_settings, odb_error) 
     
-    end do
-  end do
+    end do  !obs within message
+  end do  ! messages
 
   !close the ODB-2 file
   call logmsg(log_info,"Closing the ODB-2 file")

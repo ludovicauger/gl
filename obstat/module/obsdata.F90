@@ -49,7 +49,8 @@ integer ifov, iansens, ifcsens, icldcover, iqi1, iqi3, ipclear, ioskint, imskint
 integer idprl, ielev, iazim, ipolarisation
 integer idatastream, itbcloud, imodlsm, ireporttype
 integer iscanline
-integer ifcdp1, ifcdp2, ifc1fit, ifc2fit, icomp_method
+integer ifcdp(19),ifcfit(19)
+integer icomp_method
 integer ifar, imiss, ihits, icorn
 integer iobp37, ifgp37
 integer idsta_item,irsta_item,irevt_item,irspe_item,idflg_item, &
@@ -60,7 +61,8 @@ integer ih1dp_item,il2dp_item,ipbgr_item,ipval_item,ibcor_item, &
    &    idate_item,istid_item,ibcctrl_item        
 integer iubfg_item,iwind_item,inccv_item,ibent_item,iafit_item, &
    &    ihbhr_item,isoe_item,ireo3qc_item,ibfit_item,iarfit_item,ibrfit_item,iobsnorm_item
-integer ifcdp1_item, ifcdp2_item, ifc1fit_item, ifc2fit_item, icomp_method_item
+integer ifcdp_item(19),ifcfit_item(19)
+integer icomp_method_item
 integer isigoest_item,isigbest_item,isigaest_item             
 integer irsigoest_item,irsigbest_item,irsigaest_item          
 integer ifov_item, iansens_item, ifcsens_item, icldcover_item, iqi1_item, iqi3_item
@@ -81,6 +83,9 @@ integer :: newpar_item(10)
 integer :: newpar(10)
 integer :: idwak(50),idpak(50),idapak(50)
 integer :: idwak_item(50),idpak_item(50),idapak_item(50)
+
+integer :: nbactive_statblocks         !These variables are introduced to speed up the statistics computation
+integer :: active_statblocks(3000)     ! by restricting the looping on potentially active stat blocks
 
 ! temporary solution to identify parameters in GRIB2 messages
 integer :: statgribParams(1000) ! Index of statistics Parameters inside GRIB2 messages

@@ -78,27 +78,27 @@ INTEGER(KIND=JPIM) :: JL, JR, J1, J2
 
 IF (LHOOK) CALL DR_HOOK('TM5_IBUD',0,ZHOOK_HANDLE )
 
-      DO JR=1_JPIM,NPHOTO !photolysis rates
-         J1=NRJ(JR)
-         DO JL=KIDIA,KFDIA
-               IF(J1 > 0_JPIM) PCR2(JL,JR)=PCR2(JL,JR)+PRJ(JL,JR)*PY(JL,J1)
-         ENDDO
-      ENDDO!JR=1,nj
+ DO JR=1_JPIM,NPHOTO !photolysis rates
+    J1=NRJ(JR)
+    DO JL=KIDIA,KFDIA
+      IF(J1 > 0_JPIM) PCR2(JL,JR)=PCR2(JL,JR)+PRJ(JL,JR)*PY(JL,J1)
+    ENDDO
+ ENDDO!JR=1,nj
 
 
-      DO JR=1_JPIM,NREAC !reactions
-         J1=NRR(JR,1) !make sure J1 > 0
-         J2=NRR(JR,2)
-         IF (J2 > 0_JPIM) THEN
-           DO JL=KIDIA,KFDIA
-             PCR3(JL,JR)= PCR3(JL,JR)+PY(JL,J1)*PY(JL,J2)*PRR(JL,JR)
-           ENDDO
-         ELSE
-           DO JL=KIDIA,KFDIA
-             PCR3(JL,JR)= PCR3(JL,JR)+PY(JL,J1)*PRR(JL,JR)
-           ENDDO
-         ENDIF
-      ENDDO  !JR=1,nreac
+ DO JR=1_JPIM,NREAC !reactions
+    J1=NRR(JR,1) !make sure J1 > 0
+    J2=NRR(JR,2)
+    IF (J2 > 0_JPIM) THEN
+      DO JL=KIDIA,KFDIA
+        PCR3(JL,JR)= PCR3(JL,JR)+PY(JL,J1)*PY(JL,J2)*PRR(JL,JR)
+      ENDDO
+    ELSE
+      DO JL=KIDIA,KFDIA
+        PCR3(JL,JR)= PCR3(JL,JR)+PY(JL,J1)*PRR(JL,JR)
+      ENDDO
+    ENDIF
+ ENDDO  !JR=1,nreac
 
 
 

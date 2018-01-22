@@ -13,7 +13,6 @@ module screening_checks
   !
   !  #]
   !  #[ Modules used:
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE EE_CFI_Datatypes, only: IntAl, SetIntAl, missing_indicator_IntAl,&
                               FAdoxy, missing_indicator_FAdoxy,&
                               maxlen_IntAl,&

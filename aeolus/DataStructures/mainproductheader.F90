@@ -32,7 +32,6 @@ module MainProductHeader
   !    13-Mar-2006 J. de Kloe added routine AsciiWrite_MPH
   !    28-Mar-2006 J. de Kloe Some dummy values for Fill_MPH_Items.
   !    13-Apr-2006 D. Tan     Move inits from Fill_MPH_items to Init_MPH
-  !    12-May-2006 D. Tan     Null use of ParKind1 module
   !    12-May-2006 J. de Kloe made Write_MPH_to_KVT generic
   !    15-Sep-2006 J. de Kloe rephrased an error message (when the
   !                           get_filesize command fails)
@@ -105,7 +104,6 @@ module MainProductHeader
   !  #] 
   !  #[ Modules used
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE XML_module, only: max_str_len, xml_node_type, xml_node_get_string, &
                         xml_tree_add_child, &
                         ee_vh_name, ee_mph_name, check_length_xml_item, &

@@ -4,7 +4,6 @@ program Test_L1B_GWD_ADS
   !     created:     11-07-2005, by: J. de Kloe, KNMI
   !
   ! Modifications
-  !  12-May-2006  D. Tan       Null use of ParKind1 module
   !  17-Oct-2007  J. de Kloe   added a nullify statement
   !  16-Jan-2008  J. de Kloe   phase out integer kind i_ 
   !  07-Nov-2008  J. de Kloe   adapted to changed Print_L1B_GWD_ADS
@@ -13,7 +12,6 @@ program Test_L1B_GWD_ADS
   ! 
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L1B_GWD_ADS
   USE ErrorHandler, only: no_error
   USE Logging, only: program_abort

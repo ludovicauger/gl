@@ -18,7 +18,7 @@ REAL(KIND=JPRB) :: WDXI
 REAL(KIND=JPRB) :: WSXO
 REAL(KIND=JPRB) :: WDXO
 
-!*    Buffer for climatology & geometry fields in post processing geometry
+!*    Buffer for climatology fields in post processing geometry
 
 REAL(KIND=JPRB), ALLOCATABLE :: RFPBUF(:,:,:)
 

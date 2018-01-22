@@ -7,13 +7,11 @@ program Test_L1B_Meas_ADS
   !     Based on Test_L1B_PCD_ADS, by: J. de Kloe, KNMI
   !                                    last change: 01-08-2005
   !     Modifications:
-  !      12-May-2006  D. Tan       Null use of ParKind1 module
   !      17-Oct-2007  J. de Kloe   added a nullify statement
   !      16-Jan-2008  J. de Kloe   phase out integer kind i_ 
   !
   !  #]
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L1B_Meas_ADS
   USE ErrorHandler, only: no_error
   USE Logging, only: program_abort

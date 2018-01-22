@@ -15,18 +15,18 @@ contains
 
 function b2o_non_adaptive_thinning(array, N, apriory_errors) result(mask)
 
-    real(kind=8), intent(in) :: array(:)
-    integer(kind=4), intent(in) :: N
-    real(kind=8), intent(in), dimension(size(array)) :: apriory_errors
+    real(8), intent(in) :: array(:)
+    integer(4), intent(in) :: N
+    real(8), intent(in), dimension(size(array)) :: apriory_errors
     logical, dimension(size(array)) :: mask
 
     type(b2o_heap_node_t) :: node
     type(b2o_heap_t) :: heap
-    real(kind=8) :: error
-    real(kind=8), dimension(size(array)) :: x
-    integer(kind=4), dimension(size(array)) :: points
-    integer(kind=4) :: index, version
-    integer(kind=4) :: i, a, b
+    real(8) :: error
+    real(8), dimension(size(array)) :: x
+    integer(4), dimension(size(array)) :: points
+    integer(4) :: index, version
+    integer(4) :: i, a, b
 
     x = normalized(array)
 
@@ -78,10 +78,10 @@ end function
 
 pure function normalized(array)
 
-    real(kind=8), intent(in) :: array(:)
-    real(kind=8), dimension(size(array)) :: normalized
-    real(kind=8) :: x_min, x_max
-    integer(kind=4) :: i
+    real(8), intent(in) :: array(:)
+    real(8), dimension(size(array)) :: normalized
+    real(8) :: x_min, x_max
+    integer(4) :: i
 
     x_min = huge(x_min)
     x_max = -x_min
@@ -97,9 +97,9 @@ end function
 
 pure function anticipated_error(x, i, a, b) result(e)
 
-    real(kind=8), intent(in) :: x(:)
-    integer(kind=4), intent(in) :: i, a, b
-    real(kind=8) :: e
+    real(8), intent(in) :: x(:)
+    integer(4), intent(in) :: i, a, b
+    real(8) :: e
 
     e = (x(i) - x(a)) * (x(b) - x(i))
 
@@ -107,9 +107,9 @@ end function
 
 pure function left_neighbor(i, array) result(a)
 
-    integer(kind=4), intent(in) :: i
-    integer(kind=4), intent(in) :: array(:)
-    integer(kind=4) :: a
+    integer(4), intent(in) :: i
+    integer(4), intent(in) :: array(:)
+    integer(4) :: a
 
     a = i - 1
     do while (a > 1 .and. array(a) == 0)
@@ -120,9 +120,9 @@ end function
 
 pure function right_neighbor(i, array) result(b)
 
-    integer(kind=4), intent(in) :: i
-    integer(kind=4), intent(in) :: array(:)
-    integer(kind=4) :: b
+    integer(4), intent(in) :: i
+    integer(4), intent(in) :: array(:)
+    integer(4) :: b
 
     b = i + 1;
     do while (b < size(array) .and. array(b) == 0)

@@ -117,6 +117,10 @@ REAL(KIND=JPRB) :: ZALBAN, ZD2BAN, ZEMBAN, ZEPS, ZPOIB1,&
  & ZPOIB2, ZPOID1, ZPOID2, ZWXBAN, ZWXGLA, ZWXMER,&
  & ZWXSUR, ZZ0BAN, ZZHBAN  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+#ifdef __INTEL_COMPILER
+INTRINSIC :: SHAPE ! Fails with Intel compiler as it thinks we use ATLAS shape function
+#endif
+
 
 !     ------------------------------------------------------------------
 

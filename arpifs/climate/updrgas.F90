@@ -28,6 +28,7 @@ SUBROUTINE UPDRGAS(YDERAD,YDERDI,YDRIP)
 !       T Stockdale 2010-04-27  CMIP5 solar forcing data
 !       H Hersbach  2011-04-01  CMIP5-recommended RCP greenhouse gases
 !       K. Yessad (July 2014): Move some variables.
+!       C. Roberts/R. Senan 2017-01-11: CMIP6 forcings 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -41,7 +42,7 @@ USE YOMRIP0  , ONLY : NINDAT
 USE YOMRIP   , ONLY : TRIP
 USE YOERAD   , ONLY : TERAD
 USE YOERDI   , ONLY : TERDI
-USE YOECMIP5 , ONLY : LGHGCMIP5, NRCP
+USE YOECMIP  , ONLY : NGHGCMIP, NRCP, NCMIPFIXYR
 
 !     ------------------------------------------------------------------
 
@@ -64,7 +65,7 @@ REAL(KIND=JPRB) :: ZCO2MCHG, ZCH4MCHG, ZN2OMCHG, ZNO2MCHG, ZC11MCHG, ZC12MCHG
 
 INTEGER(KIND=JPIM) :: JGAS
 REAL(KIND=JPRB) :: ZHVAR(151,5), ZFVAR( 101,4,5), ZINCSOL(154), ZINSOLM(1848)
-REAL(KIND=JPRB) :: ZCMIP5SOL(1851:2008)
+REAL(KIND=JPRB) :: ZCMIP5SOL(1851:2008), ZCMIP6SOL(1850:2100)
 REAL(KIND=JPRB) :: ZFIXNO2, ZCONC(6), ZGRADC, ZSOLINM, ZSOLINY
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -73,7 +74,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "updcal.intfb.h"
 #include "read_cmip5ghg.intfb.h"
+#include "read_cmip6ghg.intfb.h"
 #include "fcttim.func.h"
+#include "read_cmip6sol.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('UPDRGAS',0,ZHOOK_HANDLE)
@@ -1153,14 +1156,28 @@ IF (.NOT.LHGHG) THEN
 
 ELSE
 
-!*         2.2   CONCENTRATIONS AS DEFINED IN "ENSEMBLES" PROJECT
+!*         2.2   CONCENTRATIONS AS DEFINED IN "ENSEMBLES"/CMIP
 !                ------------------------------------------------
-  IF (LGHGCMIP5) THEN
-     ISCEN=NRCP
-!    Overwrite data with CMIP5-recommended set
-     CALL READ_CMIP5GHG(ZHVAR,ZFVAR)
+  
+  IF (NGHGCMIP == 0) THEN
+    ! Use default GHG values
+    ISCEN=NSCEN
+  ELSEIF (NGHGCMIP == 5) THEN
+    ! Overwrite data with CMIP5-recommended set
+    ISCEN=NRCP
+    CALL READ_CMIP5GHG(ZHVAR,ZFVAR)
+  ELSEIF (NGHGCMIP == 6) THEN
+    ISCEN=NRCP
+    ! Overwrite data with CMIP6-recommended set
+    CALL READ_CMIP6GHG(ZHVAR,ZFVAR)
   ELSE
-     ISCEN=NSCEN
+    CALL ABOR1(' UPDRGAS: Value of NGHGCMIP not recognized.')
+  ENDIF
+
+  IF ( ( NGHGCMIP /= 0 ) .AND. (NCMIPFIXYR > 0 )) THEN 
+     IYR=NCMIPFIXYR
+     IYR1=NCMIPFIXYR
+     IYR2=NCMIPFIXYR
   ENDIF
 
   IF (IYR1 <  1850) IYR1=1850
@@ -1192,12 +1209,13 @@ ELSE
     ZSOLINY=ZINCSOL(151)
 
   ENDIF
-!  WRITE(NULOUT,*)"UPDRGAS, DATE AND GHG CONCENTRATIONS: ",IYR,IMN,IDY,ZCONC
+  WRITE(NULOUT,*)"UPDRGAS, DATE AND GHG CONCENTRATIONS: ",IYR,IMN,IDY,ZCONC
 
   IF(NHINCSOL == 3) THEN
 !-- Solar constant for NHINCSOL=3. After 2008, use a 13 year repeat cycle
 !   as specified in CMIP5. Accurate enough for the next few years.
 !   Also apply factor 0.9965, to correct to TIM scale
+    IF (NCMIPFIXYR>0) IYR=NCMIPFIXYR
     IRFY1=IYR
     IF(IYR < 1851) THEN
       CALL ABOR1(' UPDRGAS: solar data not available')
@@ -1206,6 +1224,20 @@ ELSE
       IRFY1=MOD((IYR-2009),13)+1996
     ENDIF
     ZSOLINY=ZCMIP5SOL(IRFY1)*0.9965
+    WRITE(NULOUT,*)"UPDRGAS, USING CMIP5 TOTAL SOLAR IRRADIANCE: ",IYR,ZSOLINY
+
+  ELSE IF (NHINCSOL == 4) THEN
+!-- Solar constant for NHINCSOL=4. Read CMIP6 TSI values from file.
+    CALL READ_CMIP6SOL(ZCMIP6SOL)
+    IF (NCMIPFIXYR>0) IYR=NCMIPFIXYR
+    
+    IF ((IYR >= 1850) .AND. (IYR <= 2100)) THEN
+       ZSOLINY=ZCMIP6SOL(IYR)
+       WRITE(NULOUT,*)"UPDRGAS, USING CMIP6 TOTAL SOLAR IRRADIANCE: ",IYR,ZSOLINY
+    ELSE
+       CALL ABOR1(' UPDRGAS: Invalid year for NHINCSOL=4. Must be in range 1850-2100.')
+    ENDIF
+       
   ENDIF
 
   RCARDI  = ZCONC(1) * 1.E-06_JPRB * ZCO2RMWG
@@ -1222,6 +1254,8 @@ ELSE
   ELSEIF (NHINCSOL == 2) THEN
     RSOLINC=ZSOLINM
   ELSEIF (NHINCSOL == 3) THEN
+    RSOLINC=ZSOLINY
+  ELSEIF (NHINCSOL == 4) THEN
     RSOLINC=ZSOLINY
   ELSE
     CALL ABOR1(' UPDRGAS: invalid value for NHINCSOL')

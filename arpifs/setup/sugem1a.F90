@@ -65,6 +65,10 @@ INTEGER(KIND=JPIM) :: IISMAX,JGL,JM
 LOGICAL :: LL_FROM_CL, LL_RECOMPUTE_NMENG, LLP
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+#ifdef __INTEL_COMPILER
+INTRINSIC :: SHAPE ! Fails with Intel compiler as it thinks we use ATLAS shape function
+#endif
+
 
 !     ------------------------------------------------------------------
 

@@ -7,7 +7,8 @@
 #include "ifs/GeometryIFS.h"
 #include "ifs/GomsIFS.h"
 #include "ifs/IncrementIFS.h"
-#include "ifs/LinearModelIFS.h"
+#include "ifs/IncrEnsCtlVecIFS.h"
+#include "ifs/IncrModCtlVecIFS.h"
 #include "ifs/LocalizationMatrixIFS.h"
 #include "ifs/LocationsIFS.h"
 #include "ifs/ModelBias.h"
@@ -17,6 +18,7 @@
 #include "ifs/ObsBias.h"
 #include "ifs/ObsBiasIncrement.h"
 #include "ifs/ObsBiasCovariance.h"
+#include "ifs/ObsBiasCtlVec.h"
 #include "ifs/ObsSpaceODB.h"
 #include "ifs/ObsVector.h"
 #include "ifs/StateIFS.h"
@@ -26,7 +28,6 @@ namespace ifs {
 
 struct IfsTraits {
   static std::string name() {return "IFS";}
-  static const std::string nameCovar;
 
   typedef ifs::GeometryIFS            Geometry;
   typedef ifs::VariablesIFS           Variables;
@@ -34,7 +35,8 @@ struct IfsTraits {
   typedef ifs::StateIFS               State;
   typedef ifs::ModelIFS               Model;
   typedef ifs::IncrementIFS           Increment;
-  typedef ifs::LinearModelIFS         LinearModel;
+  typedef ifs::IncrEnsCtlVecIFS       IncrEnsCtlVec;
+  typedef ifs::IncrModCtlVecIFS       IncrModCtlVec;
   typedef ifs::ErrorCovariance3D      Covariance;
 
   typedef ifs::ModelBias              ModelAuxControl;
@@ -47,6 +49,7 @@ struct IfsTraits {
   typedef ifs::ObsVector              ObsVector;
 
   typedef ifs::ObsBias                ObsAuxControl;
+  typedef ifs::ObsBiasCtlVec          ObsAuxCtlVec;
   typedef ifs::ObsBiasIncrement       ObsAuxIncrement;
   typedef ifs::ObsBiasCovariance      ObsAuxCovariance;
 
@@ -56,7 +59,6 @@ struct IfsTraits {
   typedef ifs::LocalizationMatrixIFS  LocalizationMatrix;
 };
 
-const std::string IfsTraits::nameCovar = "IFSError";
 
 }  // namespace ifs
 

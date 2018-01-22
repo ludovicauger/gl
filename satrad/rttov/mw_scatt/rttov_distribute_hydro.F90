@@ -20,7 +20,7 @@ subroutine rttov_distribute_hydro( ncol, icol, nlev, cwc, cic, cc, rain, sp, &
 !
 
 Use parkind1, only: jpim, jprb
-Use rttov_types, only : profile_cloud_type  
+Use rttov_types, only : rttov_profile_cloud 
 !INTF_OFF
 USE YOMHOOK, ONLY: LHOOK , DR_HOOK
 !INTF_ON
@@ -38,7 +38,7 @@ real(kind=jprb),    intent(in) :: sp(nlev)   ! Snow water content (large-scale) 
 real(kind=jprb),    intent(in) :: crain(nlev)! Rain water content (convective)  [kg/kg]
 real(kind=jprb),    intent(in) :: csp(nlev)  ! Snow water content (convective)  [kg/kg]
 real(kind=jprb),    intent(in) :: convection_fraction ! Convective precipitation fraction [0-1]
-type (profile_cloud_type), intent(out) :: cld_profile
+type (rttov_profile_cloud), intent(out) :: cld_profile
 
 !INTF_END
 

@@ -16,6 +16,12 @@
 #    07-Dec-2012 J. de Kloe add compatibility to older 'head'        #
 #                           as is used on the MF NEC machine.        #
 #    27-Jun-2014 J. de Kloe add a simple progress indicator          #
+#    09-Dec-2016 J. de Kloe add a trick using split to prevent       #
+#                           the very ugly errors                     #
+#                             od: write error                        #
+#                             od: write error: Broken pipe           #
+#                           that we have had for a long time for     #
+#                           testcases using hexdump/od               #
 #                                                                    #
 #--------------------------------------------------------------------#
 
@@ -25,8 +31,11 @@
 #
 # method: 
 #  ==>create hexdumps (now using od) from the output and the expected file
-#  ==>take only the first n lines
-#  ==>take lines m1 to m2
+#  ==>use split to split the text output over many small files holding
+#     at most m2 lines of text
+#  ==>discard all these small files except for the first one
+#  ==>then take only the first n lines
+#  ==>and take lines m1 to m2
 #  ==>glue the 2 pieces together (this allows cutting the datetimestamp!)
 #  ==>take a diff from the 2 constructed hexdump files
 #  ==>if the files are identical the test passes, if not, it fails
@@ -108,16 +117,33 @@ if ( $status != 0 ) then
   exit
 endif
 
+# note:
+# the ugly "od: write error; od: write error: Broken pipe"
+# warning errors are triggered if od produces lengthy output
+# while the head at the other side of the pipe is already terminated.
+#
+# This is prevented by splitting the output in many small files
+# of m2 lines, and then discarding all except the first one.
+# The comparing is done using only the first m2 lines anyway,
+# so this should be safe.
+
+od -t x1 -A n $1 | split -l $6 -d -a 3 - tmp_od_output1_
+mv tmp_od_output1_000 temp.hexdump
+\rm -f tmp_od_output1_*
 
 #hexdump -C $1 | ${HEAD} ${HEADOPT}$6 > temp.hexdump
-od -t x1 -A n  $1 | ${HEAD} ${HEADOPT}$6 > temp.hexdump
+#od -t x1 -A n  $1 | ${HEAD} ${HEADOPT}$6 > temp.hexdump
 ${HEAD} ${HEADOPT}$4      temp.hexdump > part1.hexdump
 ${TAIL} ${TAILOPT}$npart2 temp.hexdump > part2.hexdump
 cat part1.hexdump part2.hexdump > $1.hexdump
 \rm -f temp.hexdump part1.hexdump part2.hexdump
 
+od -t x1 -A n $2 | split -l $6 -d -a 3 - tmp_od_output2_
+mv tmp_od_output2_000 temp.hexdump
+\rm -f tmp_od_output2_*
+
 #hexdump -C $2 | ${HEAD} ${HEADOPT}$6 > temp.hexdump
-od -t x1 -A n $2 | ${HEAD} ${HEADOPT}$6 > temp.hexdump
+#od -t x1 -A n $2 | ${HEAD} ${HEADOPT}$6 > temp.hexdump
 ${HEAD} ${HEADOPT}$4      temp.hexdump > part1.hexdump
 ${TAIL} ${TAILOPT}$npart2 temp.hexdump > part2.hexdump
 cat part1.hexdump part2.hexdump > $2.hexdump

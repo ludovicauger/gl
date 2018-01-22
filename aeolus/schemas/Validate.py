@@ -15,11 +15,12 @@
 #  #]
 #  #[ imported modules
 import os, sys, string
-try:
-    from xml.parsers.expat import ExpatError
-except:
-    print "Error: this script needs the module: xml.parsers.expeat"
-    print "Please install this module and try again"
+
+#try:
+#    from xml.parsers.expat import ExpatError
+#except:
+#    print "Error: this script needs the module: xml.parsers.expeat"
+#    print "Please install this module and try again"
 
 try:
     from minixsv import pyxsval, \

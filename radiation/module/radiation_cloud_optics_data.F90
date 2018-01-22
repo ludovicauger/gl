@@ -37,7 +37,7 @@ contains
        &                        iverbose)
 
     use yomhook,  only : lhook, dr_hook
-    use easy_netcdf, only : netcdf_file
+    use easy_netcdf_read_mpi, only : netcdf_file
 
     class(cloud_optics_type), intent(inout) :: this
     character(len=*), intent(in)            :: liq_file_name, ice_file_name

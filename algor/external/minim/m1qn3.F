@@ -1,7 +1,9 @@
       SUBROUTINE M1QN3 (YDGEOMETRY,YDFIELDS,YDMTRAJ,SIMUL,PROSCA,CTONB, &
      &                  CTCAB,N,X,F,G,DXMIN,DF1,                        &
      &                  EPSG,IMPRES,IO,MODE,NITER,NSIM,IZ,M,MMEMO,      &
-     &                  RZDIAG,YBAR,SBAR,YDVARBC)
+     &                  RZDIAG,YBAR,SBAR,YDJOT,                         &
+     &                  YDVARBC,YDTCV5,YDGOM,                           &
+     &                  YDTCV,YDTCV_BGC,YDGOM5,YDODB)
 !AUTOPROMOTE
       USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
@@ -76,7 +78,12 @@
       USE FIELDS_MOD , ONLY : FIELDS
       USE MTRAJ_MOD  , ONLY : MTRAJ
       USE VARBC_CLASS,ONLY: CLASS_VARBC
-      USE CONTROL_VECTORS
+      USE TOVSCV_MOD         , ONLY : TOVSCV
+      USE TOVSCV_BGC_MOD     , ONLY : TOVSCV_BGC
+      USE JO_TABLE_MOD       , ONLY : JO_TABLE
+      USE SUPERGOM_CLASS     , ONLY : CLASS_SUPERGOM
+      USE DBASE_MOD          , ONLY : DBASE
+      USE CONTROL_VECTORS_MOD
 !
       IMPLICIT NONE
 !
@@ -99,7 +106,13 @@
       TYPE(GEOMETRY),   INTENT(INOUT) :: YDGEOMETRY
       TYPE(FIELDS),     INTENT(INOUT) :: YDFIELDS
       TYPE(MTRAJ),      INTENT(INOUT) :: YDMTRAJ
+      TYPE(JO_TABLE)   ,INTENT(INOUT) :: YDJOT
       TYPE(CLASS_VARBC),INTENT(INOUT) :: YDVARBC
+      TYPE(CLASS_SUPERGOM),INTENT(INOUT) :: YDGOM, YDGOM5
+      TYPE(TOVSCV)     ,INTENT(INOUT) :: YDTCV5
+      TYPE(TOVSCV)     ,INTENT(INOUT) :: YDTCV
+      TYPE(TOVSCV_BGC) ,INTENT(INOUT) :: YDTCV_BGC
+      CLASS(DBASE)     ,INTENT(INOUT) :: YDODB
       TYPE (CONTROL_VECTOR) :: X
       TYPE (CONTROL_VECTOR) :: G
       TYPE (CONTROL_VECTOR),DIMENSION(MMEMO) :: YBAR
@@ -256,7 +269,8 @@
      &             CTCAB,N,X,F,G,DXMIN,DF1,EPSG,                        &
      &             IMPRES,IO,MODE,NITER,NSIM,INMEMO,IZ(3),IZ(4),IZ(5),  &
      &             RZD,RZGG,RZDIAG,RZAUX,ALPHA,                         &
-     &             YBAR,SBAR,YDVARBC)
+     &             YBAR,SBAR,YDJOT,YDVARBC,YDTCV5,YDGOM,YDTCV,YDTCV_BGC,&
+     &             YDGOM5,YDODB)
 
 !=========== uncomment the following if you require m1qn3 to
 !=========== input and output the (y,s) pairs w.r.t. the prosca inner

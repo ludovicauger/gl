@@ -7,7 +7,6 @@ program test_ee_xml
   !     created by:  J. de Kloe
   !
   !     Modifications:
-  !     12-May-2006  D. Tan       Null use of ParKind1 module
   !     25-Jul-2006  J. de Kloe   added call to xml_tree_print()
   !     11-Jun-2007  J. de Kloe   adapted to changed xml_interface
   !     20-Jul-2007  J. de Kloe   added call to xml_tree_set_schema()
@@ -20,7 +19,6 @@ program test_ee_xml
   !     14-Sep-2015  J. de Kloe   add comment on failed schema handling call
   !  #]
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE XML_module
   USE ErrorHandler, only: no_error
   USE Logging, only: program_abort

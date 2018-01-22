@@ -35,14 +35,14 @@ class AllObs : private boost::noncopyable, private util::ObjectCounter<AllObs> {
   ~AllObs();
 
 // Obs Operators
-  void obsEquiv(const GomsIFS &, ObsVector &, const ObsBias &, const ModelIFS &) const;
+  void obsEquiv(const GomsIFS &, ObsVector &, const ObsBias &) const;
 
 // Other
   void generateObsError(const eckit::Configuration &);
   boost::shared_ptr<const VariablesIFS> variables() const {return inputs_;}
 
   const ObsSpaceODB & odb() const {return odb_;}
-  const F90obop * hop() const {return f90oper_;}
+  const F90obop  hop() const {return f90oper_;}
 
   friend std::ostream & operator<< (std::ostream & os, const AllObs & obs) {
     obs.print(os); return os;
@@ -52,7 +52,7 @@ class AllObs : private boost::noncopyable, private util::ObjectCounter<AllObs> {
   AllObs(ObsSpaceODB &);
   void print(std::ostream &) const;
 
-  F90obop * f90oper_;
+  F90obop f90oper_;
   ObsSpaceODB & odb_;
   boost::shared_ptr<const VariablesIFS> inputs_;
 };

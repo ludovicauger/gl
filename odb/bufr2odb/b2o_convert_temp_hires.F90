@@ -22,25 +22,35 @@ real(kind=b2o_double) :: lat2, lon2
 real(kind=b2o_double) :: stalt, stalt2
 real(kind=b2o_double) :: position_error_tolerance
 real(kind=b2o_double) :: height_error_tolerance
-real(kind=b2o_double) :: press
 
-integer(kind=b2o_int) :: statid_aux, ios
-integer(kind=b2o_int) :: date, time
-integer(kind=b2o_int) :: n_entries
-integer(kind=b2o_int) :: n_variables
-integer(kind=b2o_int) :: iobs, jobs, k
+integer(kind=b2o_int) :: ios
+integer(kind=b2o_int) :: date, time, new_date, new_time
+integer(kind=b2o_int), parameter :: n_variables = 9
+integer(kind=b2o_int) :: i, j, k
+integer(kind=b2o_int) :: jobs
 integer(kind=b2o_int) :: n_levels
-integer(kind=b2o_int) :: significance
 integer(kind=b2o_int) :: report_event1
 integer(kind=b2o_int) :: n_max_levels
+integer(kind=b2o_int) :: n_seconds_from_full_hour
+integer(kind=b2o_int) :: batch_interval
 
-character(len=16) :: statid, s_levels
+character(len=16) :: statid, s_levels, s_batch_interval
 
-logical, allocatable :: mask(:)
+logical, allocatable :: select_mask(:), batch_mask(:)
+
+integer(kind=b2o_int), allocatable :: significancies(:), levels(:), flags(:)
+real(kind=b2o_double), allocatable :: windDirections(:)
+real(kind=b2o_double), allocatable :: windSpeeds(:)
+real(kind=b2o_double), allocatable :: geopotentialHeights(:)
+real(kind=b2o_double), allocatable :: airTemperatures(:)
+real(kind=b2o_double), allocatable :: dewpointTemperatures(:)
+real(kind=b2o_double), allocatable :: pressures(:)
 real(kind=b2o_double), allocatable :: priorities(:)
-real(kind=b2o_double), pointer :: pressures(:)
+real(kind=b2o_double), allocatable :: timePeriods(:)
+real(kind=b2o_double), allocatable :: latitudeDisplacements(:), longitudeDisplacements(:)
+real(kind=b2o_double), allocatable :: seconds(:), lats(:), lons(:)
 
-real(kind=b2o_double) :: ZHOOK_HANDLE
+real(kind=b2o_double) :: zhook_handle
 
 !--------------------------------------------------------------------------------------
 
@@ -50,16 +60,20 @@ position_error_tolerance = handle%options%position_error_tolerance
 height_error_tolerance = handle%options%height_error_tolerance
 
 call get_environment_variable("B2O_TEMP_MAX_LEVELS", s_levels, status=ios)
-
-if (ios == 0) then
+if (ios == 0 .and. len_trim(s_levels) > 0) then
   read(s_levels, *) n_max_levels
 else
   n_max_levels = 5000
 end if
 
-n_variables = 9  
-n_levels = b2o_get_int(handle, 031002)
-n_entries = n_variables * n_levels
+call get_environment_variable("B2O_TEMP_BATCH_INTERVAL", s_batch_interval, status=ios)
+if (ios == 0 .and. len_trim(s_batch_interval) > 0) then
+  read(s_batch_interval, *) batch_interval
+else
+  batch_interval = 24 * 60 * 60
+end if
+
+n_levels = b2o_get_int(handle, "extendedDelayedDescriptorReplicationFactor")
 
 if (n_levels <= 0 .or. n_levels == ODB_MISSING_INT) then
   call b2o_log(handle, B2O_WARNING, "Invalid number of levels")
@@ -68,7 +82,123 @@ if (n_levels <= 0 .or. n_levels == ODB_MISSING_INT) then
   return
 end if
 
-call b2o_reserve(handle, n_entries)
+call b2o_get_array(handle, "windDirection", windDirections, n_levels)
+call b2o_get_array(handle, "windSpeed", windSpeeds, n_levels)
+call b2o_get_array(handle, "nonCoordinateGeopotentialHeight", geopotentialHeights, n_levels)
+call b2o_get_array(handle, "airTemperature", airTemperatures, n_levels)
+call b2o_get_array(handle, "dewpointTemperature", dewpointTemperatures, n_levels)
+call b2o_get_array(handle, "pressure", pressures, n_levels)
+call b2o_get_array(handle, "extendedVerticalSoundingSignificance", significancies, n_levels)
+call b2o_get_array(handle, "timePeriod", timePeriods, n_levels)
+call b2o_get_array(handle, "latitudeDisplacement", latitudeDisplacements, n_levels)
+call b2o_get_array(handle, "longitudeDisplacement", longitudeDisplacements, n_levels)
+
+lat = b2o_get_lat(handle)
+lon = b2o_get_lon(handle)
+
+! Some BUFR messages come with invalid location so we need a special
+! treatment in those cases. We use supplementary latitude and longitude
+! information provided at the end of the message (only available in
+! local ECMWF templates).
+
+lat2 = b2o_get_lat(handle, rank=2)
+lon2 = b2o_get_lon(handle, rank=2)
+
+report_event1 = 0
+
+if (any((/lat, lon/) .eq. ODB_MISSING_REAL)) then
+  call b2o_log(handle, B2O_DEBUG, "Station position missing: using rank=2 value")
+  report_event1 = b2o_set_bits(1, 22, 1, report_event1)
+  lat = lat2
+  lon = lon2
+else if (all((/lat2, lon2/) .ne. ODB_MISSING_REAL)) then
+  if (any((/abs(lat-lat2), abs(lon-lon2)/) .gt. position_error_tolerance)) then
+    call b2o_log(handle, B2O_DEBUG, "Station position incorrect: using rank=2 value")
+    report_event1 = b2o_set_bits(1, 22, 1, report_event1)
+    lat = lat2
+    lon = lon2
+  end if
+end if
+
+statid = ' '
+if (handle%subtype == 111) then
+  call b2o_get_string(handle, "shipOrMobileLandStationIdentifier", statid)
+else if (handle%subtype == 230) then
+  call b2o_get_string(handle, "aircraftFlightNumber", statid)
+else
+  statid = b2o_get_station_id(handle, status)
+  if (status /= B2O_SUCCESS) return
+end if
+
+call b2o_log(handle, B2O_DEBUG, "Converting radiosonde '" // trim(statid) // "'")
+
+stalt  = b2o_get_real(handle, "height")
+stalt2 = b2o_get_real_if_defined(handle, "heightOfStation")
+
+if (stalt == ODB_MISSING_REAL) then
+  stalt = stalt2
+  call b2o_log(handle, B2O_DEBUG, "Station altitude missing: using rank=2 value")
+  report_event1 = b2o_set_bits(1, 21, 1, report_event1)
+else if (stalt2 /= ODB_MISSING_REAL) then
+  if (abs(stalt-stalt2) > height_error_tolerance) then
+    stalt = stalt2
+    report_event1 = b2o_set_bits(1, 21, 1, report_event1)
+    call b2o_log(handle, B2O_DEBUG, "Station altitude incorrect: using rank=2 value")
+  end if
+end if
+
+flags = b2o_flag_8042(pressures, significancies)
+priorities = priority(flags)
+
+select_mask = b2o_compose(thin, distinct, sanitize, pressures)
+
+windDirections         = pack(windDirections, select_mask)
+windSpeeds             = pack(windSpeeds, select_mask)
+geopotentialHeights    = pack(geopotentialHeights, select_mask)
+airTemperatures        = pack(airTemperatures, select_mask)
+dewpointTemperatures   = pack(dewpointTemperatures, select_mask)
+pressures              = pack(pressures, select_mask)
+significancies         = pack(significancies, select_mask)
+flags                  = pack(flags, select_mask)
+timePeriods            = pack(timePeriods, select_mask)
+latitudeDisplacements  = pack(latitudeDisplacements, select_mask)
+longitudeDisplacements = pack(longitudeDisplacements, select_mask)
+
+! Fill potential gaps in the displacement arrays (default to 0.d0 if all missing).
+
+call b2o_locf(timePeriods, 0.d0)
+call b2o_locf(latitudeDisplacements, 0.d0)
+call b2o_locf(longitudeDisplacements, 0.d0)
+
+! Compute time offset with respect to the nearest full hour. This is needed so that
+! batch intervals are aligned with full hours.
+
+date = b2o_get_date(handle)
+time = b2o_get_time(handle)
+
+n_seconds_from_full_hour = b2o_time_diff(date, time, date, time / 10000 * 10000)
+timePeriods = timePeriods + n_seconds_from_full_hour
+
+if (batch_interval == 0) then
+    batch_mask = spread(.true., 1, size(timePeriods))
+else
+    batch_mask = b2o_partition_by(batch_number, timePeriods)
+end if
+
+seconds  = b2o_map(b2o_first, timePeriods, batch_mask) - n_seconds_from_full_hour
+lats     = b2o_map(b2o_first, latitudeDisplacements,  batch_mask) + lat
+lons     = b2o_map(b2o_first, longitudeDisplacements, batch_mask) + lon
+
+levels = b2o_map(b2o_count, spread(.true., 1, size(batch_mask)), batch_mask)
+
+if (.not.size(levels) > 0) then
+  call b2o_log(handle, B2O_WARNING, "Invalid number of levels")
+  status = B2O_SKIP_MESSAGE
+  if (lhook) call dr_hook("b2o_convert_temp_hires", 1, zhook_handle)
+  return
+end if
+
+call b2o_reserve(handle, levels(:) * n_variables)
 
 hdr => b2o_use_table(handle, "hdr")
 conv => b2o_use_table(handle, "conv")
@@ -76,151 +206,61 @@ conv_body => b2o_use_table(handle, "conv_body")
 body => b2o_use_table(handle, "body")
 errstat => b2o_use_table(handle, "errstat")
 
-iobs = 0
 jobs = 0
+k = 0
 
-subset_loop: do while (b2o_next_subset(handle))
+report_loop: do i = 1, size(levels)
 
-  iobs = iobs + 1
+  call b2o_time_inc(date, time, int(seconds(i)), new_date, new_time)
 
-  statid = ' '
-!        Check for missing block and station number
-  if (b2o_any_missing(handle, (/001001, 001002/))) then
-    if (handle%subtype == 111) then
-      call b2o_get_string(handle, 001011, statid)
-    else
-      call b2o_log(handle, B2O_WARNING, "Missing block or station number")
-      status = B2O_SKIP_MESSAGE
-      exit subset_loop
-    end if
-  else if (b2o_get_real(handle, 001001) > 99. .or. b2o_get_real(handle, 001002) > 999.) then
-    call b2o_log(handle, B2O_WARNING, "Block/station number greater than 99/999")
-    status = B2O_SKIP_MESSAGE
-    exit subset_loop
-  else
-    statid_aux = b2o_get_int(handle, 001001) * 1000 + b2o_get_int(handle, 001002)
-    write(statid,'(i5.5)',iostat=ios) statid_aux
-    if (ios /= 0) then
-      call b2o_log(handle, B2O_WARNING, "Invalid station identifier format")
-      status = B2O_SKIP_MESSAGE
-      exit subset_loop
-    end if
-  end if
+  hdr(i,hdr_date) = new_date
+  hdr(i,hdr_time) = new_time
+  hdr(i,hdr_statid) = transfer(statid,to_double)
+  hdr(i,hdr_lat) = lats(i)
+  hdr(i,hdr_lon) = lons(i)
+  hdr(i,hdr_stalt) = stalt
+  hdr(i,hdr_numlev) = levels(i)
+  hdr(i,hdr_report_event1) = report_event1
+  hdr(i,hdr_reportno) = handle%message_number
 
-  call b2o_log(handle, B2O_DEBUG, "Converting radiosonde '" // trim(statid) // "'")
+  conv(i,conv_sonde_type) = b2o_get_real(handle, "radiosondeType")
 
-  if (.not.b2o_get_datetime(handle, date, time)) then
-    status = B2O_SKIP_MESSAGE
-    exit subset_loop
-  end if
+  level_loop: do j = 1, levels(i)
 
-  ! Some BUFR messages come with invalid location so we need a special
-  ! treatment in those cases. We use supplementary latitude and longitude
-  ! information provided at the end of the message (only available in
-  ! local ECMWF templates).
-
-  report_event1 = 0
-
-  if (b2o_get_location(handle, lat, lon)) then
-    if (b2o_get_location(handle, lat2, lon2, rank=2)) then
-      if (any((/abs(lat-lat2), abs(lon-lon2)/) .gt. position_error_tolerance)) then
-        call b2o_log(handle, B2O_DEBUG, "Station position incorrect: using rank=2 value")
-        call b2o_set_bits(report_event1, 1, 22, 1)
-        lat = lat2
-        lon = lon2
-      end if
-    end if
-  else if (b2o_get_location(handle, lat, lon, rank=2)) then
-    call b2o_log(handle, B2O_DEBUG, "Station position missing: using rank=2 value")
-    call b2o_set_bits(report_event1, 1, 22, 1)
-  else
-    call b2o_log(handle, B2O_WARNING, "Failed to convert location")
-    status = B2O_SKIP_MESSAGE
-    exit subset_loop
-  end if
-
-  stalt  = b2o_get_real(handle, 007007)
-  stalt2 = b2o_get_real(handle, 007001)
-
-  if (stalt == ODB_MISSING_REAL) then
-    stalt = stalt2
-    call b2o_log(handle, B2O_DEBUG, "Station altitude missing: using rank=2 value")
-    call b2o_set_bits(report_event1, 1, 21, 1)
-  else if (stalt2 /= ODB_MISSING_REAL) then
-    if (abs(stalt-stalt2) > height_error_tolerance) then
-      stalt = stalt2
-      call b2o_set_bits(report_event1, 1, 21, 1)
-      call b2o_log(handle, B2O_DEBUG, "Station altitude incorrect: using rank=2 value")
-    end if
-  end if
-
-  hdr(iobs,i_date) = date
-  hdr(iobs,i_time) = time
-  hdr(iobs,i_statid) = transfer(statid,to_double)
-  hdr(iobs,i_lat) = lat
-  hdr(iobs,i_lon) = lon
-  hdr(iobs,i_stalt) = stalt
-  hdr(iobs,i_numlev) = n_levels
-  hdr(iobs,i_report_event1) = report_event1
-
-  conv(iobs,idx_conv%n_sonde_type) = b2o_get_real(handle, 002011)
-
-  allocate(priorities(n_levels))
-  allocate(mask(n_levels))
-
-  level_loop: do k = 1, n_levels
-
-    press = b2o_get_real(handle, 007004, rank=k)
-
-    significance = b2o_f008042(press, b2o_get_int(handle, 008042, rank=k))
-
-    priorities(k) = priority(significance)
+    k = k + 1
 
     ! Wind direction, speed and (reserved) u/v components
 
-    call convert(handle, 011001, g_dd)
-    call convert(handle, 011002, g_ff)
-    call convert(handle, 0, g_u)
-    call convert(handle, 0, g_v)
+    call append(g_dd, windDirections(k))
+    call append(g_ff, windSpeeds(k))
+    call append(g_u,  ODB_MISSING_REAL)
+    call append(g_v,  ODB_MISSING_REAL)
 
     ! Geopotential
 
-    call convert(handle, 010009, g_z)
+    call append(g_z, geopotentialHeights(k))
 
-    ! Temperature, dew point and (reserved) relative and specific humidity
+    ! Temperatures, dew point and (reserved) relative and specific humidity
 
-    call convert(handle, 012101, g_t)
-    call convert(handle, 012103, g_td)
-    call convert(handle, 0, g_rh)
-    call convert(handle, 0, g_q)
+    call append(g_t,  airTemperatures(k))
+    call append(g_td, dewPointTemperatures(k))
+    call append(g_rh, ODB_MISSING_REAL)
+    call append(g_q,  ODB_MISSING_REAL)
 
   end do level_loop
 
-  pressures => body(1:n_entries:n_variables,j_press)
-
-  mask = b2o_compose(thin, select_distinct, trim_top, sanitize, pressures)
-
-  hdr(iobs,i_numlev) = b2o_pack(handle, spread(mask, 1, n_variables)) / n_variables
-
-  deallocate(priorities)
-  deallocate(mask)
-
-end do subset_loop
+end do report_loop
 
 if (lhook) call dr_hook('b2o_convert_temp_hires',1,zhook_handle)
 
 contains
 
-subroutine convert(handle, descriptor, varno)
+subroutine append(varno, obsvalue)
 
-    type(b2o_handle_t), intent(in) :: handle
-    integer(kind=b2o_int), intent(in) :: descriptor
-    integer(kind=b2o_int), intent(in) :: varno
-    real(kind=b2o_double) :: obsvalue
+    integer(b2o_int), intent(in) :: varno
+    real(b2o_double), value :: obsvalue
 
     jobs = jobs + 1
-
-    obsvalue = b2o_get_real(handle, descriptor, rank=k)
 
     ! Convert geopotential height to geopotential
 
@@ -230,17 +270,17 @@ subroutine convert(handle, descriptor, varno)
         end if
     end if
 
-    body(jobs,j_varno) = varno
-    body(jobs,j_vertco_type) = g_pressure
-    body(jobs,j_press) = press
-    body(jobs,j_obsvalue) = obsvalue
-    conv_body(jobs,idx_conv_body%n_level) = significance ! from outer scope
+    body(jobs,body_varno) = varno
+    body(jobs,body_vertco_type) = g_pressure
+    body(jobs,body_vertco_reference_1) = pressures(k)
+    body(jobs,body_obsvalue) = obsvalue
+    conv_body(jobs,conv_body_level) = flags(k)
 
 end subroutine
 
-function priority(significance)
+elemental function priority(significance)
 
-    ! Returns relative priority of the level given its significance flags
+    ! Returns relative priority of the level given its significancies flags
 
     integer(b2o_int), intent(in) :: significance
     real(b2o_double) :: priority
@@ -271,19 +311,7 @@ function sanitize(array, global_mask) result(mask)
 
 end function
 
-function trim_top(array, global_mask) result(mask)
-
-    ! Returns a mask with all levels above the top pressure being stripped.
-
-    real(b2o_double), intent(in) :: array(:)
-    logical, intent(in) :: global_mask(:)
-    logical, dimension(size(array)) :: mask
-
-    mask = array > 1000
-
-end function
-
-function select_distinct(array, global_mask) result(mask)
+function distinct(array, global_mask) result(mask)
 
     real(b2o_double), intent(in) :: array(:)
     logical, intent(in) :: global_mask(:)
@@ -292,7 +320,7 @@ function select_distinct(array, global_mask) result(mask)
 
     interface
 
-    function select_distinct_helper(array, priorities) result(mask)
+    function distinct_helper(array, priorities) result(mask)
         use b2o_common
         real(b2o_double), intent(in) :: array(:)
         real(b2o_double), intent(in), dimension(size(array)) :: priorities
@@ -301,10 +329,10 @@ function select_distinct(array, global_mask) result(mask)
 
     end interface
 
-    mask = select_distinct_helper(array, pack(priorities, global_mask))
+    mask = distinct_helper(array, pack(priorities, global_mask))
 
-    write(s_levels, "(i0)") n_levels
-    write(s_distinct_levels, "(i0)") count(mask)
+    write (s_levels, "(i0)") n_levels
+    write (s_distinct_levels, "(i0)") count(mask)
     call b2o_log(handle, B2O_DEBUG, "Found " // trim(s_distinct_levels) // &
         & " distinct levels out of the total " // trim(s_levels) // " levels")
 
@@ -329,9 +357,20 @@ function thin(array, global_mask) result(mask)
 
 end function
 
+pure function batch_number(time_offset)
+
+    ! Returns batch number given the offset (in seconds) from the full hour.
+    ! Note: -1 is used to get right-inclusive, half-closed intervals.
+
+    real(b2o_double), intent(in) :: time_offset
+    real(b2o_double) :: batch_number
+    batch_number = (int(time_offset) - 1) / batch_interval
+
+end function
+
 end subroutine b2o_convert_temp_hires
 
-function select_distinct_helper(array, priorities) result(mask)
+function distinct_helper(array, priorities) result(mask)
 
     use b2o_common
     use b2o_functional
@@ -372,4 +411,4 @@ pure function identity(x)
 
 end function
 
-end function select_distinct_helper
+end function distinct_helper

@@ -24,7 +24,6 @@ module L2B_Meas_PCD_ADS
   !                             rearranged looping in read/write routines
   !  29-Mar-2006 J. de Kloe     added all AsciiWrite* routines
   !  26-Apr-2006 D. Tan         Remove Gross_Error_Probab. (IODD Draft 1.0D)
-  !  12-May-2006 D. Tan         Null use of ParKind1 module
   !  29-Jun-2006 G.J. Marseille L1B_Rayleigh_Currupt => L1B_Rayleigh_Corrupt
   !  08-Mar-2007 J. de Kloe     reintroduced asciiwrite code from march-2006
   !                             and several clean-ups
@@ -96,7 +95,8 @@ module L2B_Meas_PCD_ADS
   !  02-Jun-2016 J. de Kloe add optical properties section
   !  15-Jun-2016 J. de Kloe reduce precision of backscatter_ratio test print
   !                         to allow the tests to pass on all compilers
-  !
+  !  17-Aug-2017 J. de Kloe make sure Opt.Prop. results can be stored
+  !                         on range bin level for each measurement
   !  #]
   !  #[ Modules used
   USE l2b_auxpar_datastructure, only: get_scat_ratio_method_text, &
@@ -130,7 +130,6 @@ module L2B_Meas_PCD_ADS
                           error_writing_file
   USE LunManager, only: fileunit_stdout, get_filename
   USE AeolusConstants, only: N_range_gates
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   !  #]
   !  #[ parameter and type definitions
   implicit none
@@ -445,7 +444,7 @@ module L2B_Meas_PCD_ADS
   
   ! Information taken from Rayleigh Channel as derived by the
   ! Iterative Optical Properties algorithm by G.J. Marseille
-  TYPE Opt_Prop_Result_Type
+  TYPE Opt_Prop_Bin_Result_Type
      !  #[ new struct to store Opt.Prop. results
      real(FAdoxy) :: extinction_iterative       ! [1/m]
      real(FAdoxy) :: scattering_ratio_iterative ! [no unit]
@@ -465,8 +464,16 @@ module L2B_Meas_PCD_ADS
      ! so they are to be stored in the L2B_Grouping_ADS_type
 
      ! and 1spare byte
+  END type Opt_Prop_Bin_Result_Type
+  !  #]
+  
+  TYPE Opt_Prop_Result_Type
+     !  #[ range bin array for Opt.Prop. results
+     TYPE(Opt_Prop_Bin_Result_Type), &
+          dimension(N_range_gates) :: Opt_Prop_Bin_Result
+     ! 5 spare bytes
   END type Opt_Prop_Result_Type
-    !  #]
+  !  #]
 
   !  #]
   !---------------------------------------------------------------------
@@ -2841,34 +2848,34 @@ contains
   ! subroutines for the Opt_Prop_Result datastructure
   !---------------------------------------------------------------------
   !  #[
-  subroutine Init_Opt_Prop_Result(Opt_Prop_Result)
+  subroutine Init_Opt_Prop_Bin_Result(Opt_Prop_Bin_Result)
     !  #[
-    TYPE(Opt_Prop_Result_Type), intent(out) :: Opt_Prop_Result
+    TYPE(Opt_Prop_Bin_Result_Type), intent(out) :: Opt_Prop_Bin_Result
 
-    Opt_Prop_Result%extinction_iterative       = missing_indicator_FAdoxy
-    Opt_Prop_Result%scattering_ratio_iterative = missing_indicator_FAdoxy
-    Opt_Prop_Result%Xtalk_detected = .false.
-    Opt_Prop_Result%layer_top      = missing_indicator_IntAl
-    Opt_Prop_Result%layer_bottom   = missing_indicator_IntAl
-    Opt_Prop_Result%layer_method   = missing_indicator_IntAc
+    Opt_Prop_Bin_Result%extinction_iterative       = missing_indicator_FAdoxy
+    Opt_Prop_Bin_Result%scattering_ratio_iterative = missing_indicator_FAdoxy
+    Opt_Prop_Bin_Result%Xtalk_detected = .false.
+    Opt_Prop_Bin_Result%layer_top      = missing_indicator_IntAl
+    Opt_Prop_Bin_Result%layer_bottom   = missing_indicator_IntAl
+    Opt_Prop_Bin_Result%layer_method   = missing_indicator_IntAc
     
-  end subroutine Init_Opt_Prop_Result
+  end subroutine Init_Opt_Prop_Bin_Result
     !  #]
-  subroutine Print_Opt_Prop_Result(Opt_Prop_Result, prefix, error_flag)
+  subroutine Print_Opt_Prop_Bin_Result(Opt_Prop_Bin_Result, prefix, error_flag)
     !  #[
-    TYPE(Opt_Prop_Result_Type), intent(in) :: Opt_Prop_Result
+    TYPE(Opt_Prop_Bin_Result_Type), intent(in) :: Opt_Prop_Bin_Result
     character(len=*), intent(in)  :: prefix     ! input
     integer,          intent(out) :: error_flag ! output
     
-    call AsciiWrite_Opt_Prop_Result(Opt_Prop_Result, &
+    call AsciiWrite_Opt_Prop_Bin_Result(Opt_Prop_Bin_Result, &
          fileunit_stdout, prefix, error_flag)
     
-  end subroutine Print_Opt_Prop_Result
+  end subroutine Print_Opt_Prop_Bin_Result
     !  #]
-  subroutine AsciiWrite_Opt_Prop_Result(Opt_Prop_Result, &
-                                        fileunit, prefix, error_flag)
+  subroutine AsciiWrite_Opt_Prop_Bin_Result(Opt_Prop_Bin_Result, &
+                                            fileunit, prefix, error_flag)
     !  #[
-    TYPE(Opt_Prop_Result_Type), intent(in) :: Opt_Prop_Result
+    TYPE(Opt_Prop_Bin_Result_Type), intent(in) :: Opt_Prop_Bin_Result
     integer,          intent(in)  :: fileunit   ! input
     character(len=*), intent(in)  :: prefix     ! input
     integer,          intent(out) :: error_flag ! output
@@ -2880,13 +2887,13 @@ contains
 
     write(fileunit,"(a)",err=999) "REALACC(12)"
     
-    call SetFAdoFull_or_Missing(Opt_Prop_Result%extinction_iterative,&
+    call SetFAdoFull_or_Missing(Opt_Prop_Bin_Result%extinction_iterative,&
                                 str_FAdoxy, error_flag)
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%extinction_iterative = "//trim(str_FAdoxy)//" [1/m]"
     
-    call SetFAdoFull_or_Missing(Opt_Prop_Result%scattering_ratio_iterative,&
+    call SetFAdoFull_or_Missing(Opt_Prop_Bin_Result%scattering_ratio_iterative,&
                                 str_FAdoxy, error_flag)
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
@@ -2894,7 +2901,7 @@ contains
 
     write(fileunit,"(a)",err=999) "ENDREALACC"
     
-    if (Opt_Prop_Result%Xtalk_detected) then
+    if (Opt_Prop_Bin_Result%Xtalk_detected) then
        write(fileunit,"(a)",err=999) trim(prefix)//"%Xtalk_detected = .true."
     else
        write(fileunit,"(a)",err=999) trim(prefix)//"%Xtalk_detected = .false."
@@ -2902,13 +2909,13 @@ contains
 
     write(fileunit,"(a)",err=999) "REALACC(6)"
     
-    call SetIntAl_or_Missing(Opt_Prop_Result%layer_top,&
+    call SetIntAl_or_Missing(Opt_Prop_Bin_Result%layer_top,&
                              str_IntAl, error_flag)
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%layer_top = "//trim(str_IntAl)//" [m]"
     
-    call SetIntAl_or_Missing(Opt_Prop_Result%layer_bottom,&
+    call SetIntAl_or_Missing(Opt_Prop_Bin_Result%layer_bottom,&
                              str_IntAl, error_flag)
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
@@ -2916,7 +2923,7 @@ contains
 
     write(fileunit,"(a)",err=999) "ENDREALACC"
     
-    call SetIntAc_or_Missing(Opt_Prop_Result%layer_method,&
+    call SetIntAc_or_Missing(Opt_Prop_Bin_Result%layer_method,&
                              str_IntAc, error_flag)
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
@@ -2924,14 +2931,14 @@ contains
     
     return
 
-999 call logmsg(log_error,"ERROR in AsciiWrite_Opt_Prop_Result "//&
+999 call logmsg(log_error,"ERROR in AsciiWrite_Opt_Prop_Bin_Result "//&
          "error while writing to outputfile: "//trim(get_filename(fileunit)))
     error_flag = error_writing_file
     return
 
-  end subroutine AsciiWrite_Opt_Prop_Result
+  end subroutine AsciiWrite_Opt_Prop_Bin_Result
     !  #]
-  function GetByteSize_Opt_Prop_Result() result(c_bytesize)
+  function GetByteSize_Opt_Prop_Bin_Result() result(c_bytesize)
     !  #[
     integer :: c_bytesize ! result
 
@@ -2946,12 +2953,13 @@ contains
     ! typical sizes
     ! memory size = 2*8+1*4+2*4+1*1   = 29 bytes
     ! file   size = 2*8+1*1+2*4+1*1+1 = 27 bytes
-  end function GetByteSize_Opt_Prop_Result
+  end function GetByteSize_Opt_Prop_Bin_Result
     !  #]
-  subroutine write_Opt_Prop_Result(fileunit, Opt_Prop_Result, error_flag)
+  subroutine write_Opt_Prop_Bin_Result(fileunit, Opt_Prop_Bin_Result, &
+                                       error_flag)
     !  #[
     TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit ! input
-    TYPE(Opt_Prop_Result_Type), intent(in)  :: Opt_Prop_Result ! input
+    TYPE(Opt_Prop_Bin_Result_Type), intent(in)  :: Opt_Prop_Bin_Result ! input
     integer,                    intent(out) :: error_flag ! output
 
     ! local variable
@@ -2960,27 +2968,27 @@ contains
     error_flag = no_error
 
     call write_FAdoxy_to_bin_file(fileunit, &
-         Opt_Prop_Result%extinction_iterative, error_flag)
+         Opt_Prop_Bin_Result%extinction_iterative, error_flag)
     IF (error_flag .ne. no_error) goto 998
 
     call write_FAdoxy_to_bin_file(fileunit, &
-         Opt_Prop_Result%scattering_ratio_iterative, error_flag)
+         Opt_Prop_Bin_Result%scattering_ratio_iterative, error_flag)
     IF (error_flag .ne. no_error) goto 998
 
     call write_Boolean_to_bin_file(fileunit, &
-         Opt_Prop_Result%Xtalk_detected, error_flag)
+         Opt_Prop_Bin_Result%Xtalk_detected, error_flag)
     IF (error_flag .ne. no_error) goto 998
 
     call write_IntAl_to_bin_file(fileunit, &
-         Opt_Prop_Result%layer_top, error_flag)
+         Opt_Prop_Bin_Result%layer_top, error_flag)
     IF (error_flag .ne. no_error) goto 998
     
     call write_IntAl_to_bin_file(fileunit, &
-         Opt_Prop_Result%layer_bottom, error_flag)
+         Opt_Prop_Bin_Result%layer_bottom, error_flag)
     IF (error_flag .ne. no_error) goto 998
 
     call write_IntAc_to_bin_file(fileunit, &
-         Opt_Prop_Result%layer_method, error_flag)
+         Opt_Prop_Bin_Result%layer_method, error_flag)
     IF (error_flag .ne. no_error) goto 998
 
     ! 1 spare byte
@@ -2991,42 +2999,42 @@ contains
     return
 
 998 call logmsg(log_error,&
-                "ABORTING subroutine write_Opt_Prop_Result")
+                "ABORTING subroutine write_Opt_Prop_Bin_Result")
     return
     
-  end subroutine write_Opt_Prop_Result
+  end subroutine write_Opt_Prop_Bin_Result
     !  #]
-  subroutine Read_Opt_Prop_Result(fileunit, Opt_Prop_Result, error_flag)
+  subroutine Read_Opt_Prop_Bin_Result(fileunit, Opt_Prop_Bin_Result, error_flag)
     !  #[
     TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit ! input
-    TYPE(Opt_Prop_Result_Type), intent(out) :: Opt_Prop_Result ! output
+    TYPE(Opt_Prop_Bin_Result_Type), intent(out) :: Opt_Prop_Bin_Result ! output
     integer,                    intent(out) :: error_flag ! output
 
     ! local variable
     integer :: nr_spare_bytes
 
     call read_FAdoxy_from_bin_file(fileunit, &
-         Opt_Prop_Result%extinction_iterative, error_flag)
+         Opt_Prop_Bin_Result%extinction_iterative, error_flag)
     IF (error_flag .ne. no_error) goto 998
     
     call read_FAdoxy_from_bin_file(fileunit, &
-         Opt_Prop_Result%scattering_ratio_iterative, error_flag)
+         Opt_Prop_Bin_Result%scattering_ratio_iterative, error_flag)
     IF (error_flag .ne. no_error) goto 998
 
     call read_Boolean_from_bin_file(fileunit, &
-         Opt_Prop_Result%Xtalk_detected, error_flag)
+         Opt_Prop_Bin_Result%Xtalk_detected, error_flag)
     IF (error_flag .ne. no_error) goto 998
 
     call read_IntAl_from_bin_file(fileunit, &
-         Opt_Prop_Result%layer_top, error_flag)
+         Opt_Prop_Bin_Result%layer_top, error_flag)
     IF (error_flag .ne. no_error) goto 998
     
     call read_IntAl_from_bin_file(fileunit, &
-         Opt_Prop_Result%layer_bottom, error_flag)
+         Opt_Prop_Bin_Result%layer_bottom, error_flag)
     IF (error_flag .ne. no_error) goto 998
     
     call read_IntAc_from_bin_file(fileunit, &
-         Opt_Prop_Result%layer_method, error_flag)
+         Opt_Prop_Bin_Result%layer_method, error_flag)
     IF (error_flag .ne. no_error) goto 998
     
 
@@ -3037,11 +3045,151 @@ contains
 
     return
 
+998 call logmsg(log_error,"ABORTING subroutine Read_Opt_Prop_Bin_Result")
+    return
+
+  end subroutine Read_Opt_Prop_Bin_Result
+    !  #]
+
+  !---------------------------------------------------------------------
+  subroutine  Init_Opt_Prop_Result(Opt_Prop_Result)
+    !  #[
+    TYPE(Opt_Prop_Result_Type), intent(out) :: Opt_Prop_Result ! output
+
+    ! local variable
+    integer :: r
+
+    DO r=1,N_range_gates
+       call Init_Opt_Prop_Bin_Result(Opt_Prop_Result%Opt_Prop_Bin_Result(r))
+    END DO
+
+  end subroutine Init_Opt_Prop_Result
+    !  #]
+  subroutine Print_Opt_Prop_Result(Opt_Prop_Result,prefix,PrintAll,error_flag)
+    !  #[
+    TYPE(Opt_Prop_Result_Type), &
+                      intent(in)  :: Opt_Prop_Result ! input
+    character(len=*), intent(in)  :: prefix     ! input
+    logical,          intent(in)  :: PrintAll   ! input
+    integer,          intent(out) :: error_flag ! output
+
+    call AsciiWrite_Opt_Prop_Result(Opt_Prop_Result,fileunit_stdout,&
+                                      prefix,PrintAll,error_flag)
+
+  end subroutine Print_Opt_Prop_Result
+    !  #]
+  subroutine AsciiWrite_Opt_Prop_Result(Opt_Prop_Result,fileunit,&
+                                        prefix,PrintAll,error_flag)
+    !  #[
+    TYPE(Opt_Prop_Result_Type), intent(in)  :: Opt_Prop_Result
+    integer,                    intent(in)  :: fileunit   ! input
+    character(len=*),           intent(in)  :: prefix     ! input
+    logical,                    intent(in)  :: PrintAll   ! input
+    integer,                    intent(out) :: error_flag ! output
+
+
+    ! local variables
+    integer          :: r,step
+    character(len=2) :: str_cntr
+
+    error_flag = no_error
+
+    ! get the size of the array
+    IF (PrintAll) THEN
+       step=1
+    ELSE
+       step=N_range_gates-1
+    END IF
+    DO r=1,N_range_gates,step
+       write(str_cntr,"(i2.2)",err=998) r
+       call AsciiWrite_Opt_Prop_Bin_Result(&
+            Opt_Prop_Result%Opt_Prop_Bin_Result(r),fileunit,&
+            prefix=trim(prefix)//"%Opt_Prop_Bin_Result("//&
+            trim(str_cntr)//")",error_flag=error_flag)
+       IF (error_flag .ne. no_error) return
+    END DO
+
+    return
+
+998 call logmsg(log_error,"conversion error in "//&
+         "AsciiWrite_Opt_Prop_Result: "//&
+         "could not convert the counter m to a string ..")
+    error_flag = error_writing_file
+    return
+
+  end subroutine AsciiWrite_Opt_Prop_Result
+    !  #]
+  function GetByteSize_Opt_Prop_Result() result(c_bytesize)
+    !  #[
+    integer :: c_bytesize ! result
+
+    c_bytesize = N_range_gates*GetByteSize_Opt_Prop_Bin_Result() + &
+                 5 ! spare_bytes
+
+    ! typical sizes
+    ! memory size = 24*29    = 696 bytes
+    ! file   size = 24*27 +5 = 653 bytes
+  end function GetByteSize_Opt_Prop_Result
+    !  #]
+  subroutine Write_Opt_Prop_Result(fileunit, Opt_Prop_Result, error_flag)
+    !  #[
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
+    TYPE(Opt_Prop_Result_Type), intent(in)  :: Opt_Prop_Result  ! input
+    integer, intent(out) :: error_flag       ! output
+
+    ! local variable
+    integer :: r,nr_spare_bytes
+
+    error_flag = no_error
+
+    DO r=1, N_range_gates
+       call Write_Opt_Prop_Bin_Result(fileunit, &
+            Opt_Prop_Result%Opt_Prop_Bin_Result(r), error_flag)
+       IF (error_flag .ne. no_error) goto 998
+    END DO
+
+    ! 5 spare bytes
+    nr_spare_bytes = 5
+    call write_SpareBytes_to_bin_file(fileunit,nr_spare_bytes,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    
+    return
+
+998 call logmsg(log_error,"ABORTING subroutine Write_Opt_Prop_Result")
+    return
+
+  end subroutine Write_Opt_Prop_Result
+    !  #]
+  subroutine Read_Opt_Prop_Result(fileunit, Opt_Prop_Result, error_flag)
+    !  #[
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
+    TYPE(Opt_Prop_Result_Type), intent(inout) :: Opt_Prop_Result ! input
+    integer, intent(out)   :: error_flag             ! output
+
+    ! local variable
+    integer :: r,nr_spare_bytes
+
+    error_flag = no_error
+
+    DO r=1,N_range_gates
+       call Read_Opt_Prop_Bin_Result(fileunit, &
+            Opt_Prop_Result%Opt_Prop_Bin_Result(r), error_flag)
+       IF (error_flag .ne. no_error) goto 998
+    END DO
+
+    ! 5 spare bytes
+    nr_spare_bytes = 5
+    call read_SpareBytes_from_bin_file(fileunit,nr_spare_bytes,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
+    return
+
 998 call logmsg(log_error,"ABORTING subroutine Read_Opt_Prop_Result")
     return
 
   end subroutine Read_Opt_Prop_Result
     !  #]
+
   !  #]
   !---------------------------------------------------------------------
   ! subroutines for the L2B_Meas_PCD_ADS datastructure    
@@ -3129,7 +3277,7 @@ contains
     IF (error_flag .ne. no_error) return
 
     call AsciiWrite_Opt_Prop_Result(L2B_MEAS_PCD_ADS%Opt_Prop_Result, &
-         fileunit,trim(prefix)//"%Opt_Prop_Result", error_flag)
+         fileunit,trim(prefix)//"%Opt_Prop_Result", PrintAll, error_flag)
     IF (error_flag .ne. no_error) return
     
     return

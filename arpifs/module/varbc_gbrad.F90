@@ -23,7 +23,7 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 USE YOMLUN  , ONLY : NULOUT, NULNAM
 USE YOMANCS , ONLY : RMDI 
 USE VARBC_PRED, ONLY: JPMXNPARAM
-USE VARBC_TABLE, ONLY: CSTART_ZERO, JPMXNQCPARMS
+USE VARBC_TABLE, ONLY: JPSTART_ZERO, JPMXNQCPARMS
 
 USE YOMDB
 
@@ -102,9 +102,8 @@ NAMELIST /NAMVARBC_GBRAD/ YCONFIG, &
                       & NCSTART_GBRAD 
 !-----------------------------------------------------------------------
 
-#include "getdb.h"
-#include "putdb.h"
-
+#include "getdb.intfb.h"
+#include "putdb.intfb.h"
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 
@@ -206,7 +205,7 @@ LCONST = .FALSE.
 
 ! Cold start option:
 ! ------------------
-NCSTART_GBRAD = CSTART_ZERO
+NCSTART_GBRAD = JPSTART_ZERO
 
 WRITE(NULOUT,'(a)') MYNAME//': Reading namelist NAMVARBC_GBRAD, first iteration'
 CALL POSNAM(NULNAM,'NAMVARBC_GBRAD')

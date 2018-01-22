@@ -95,7 +95,6 @@ subroutine aeolus_l2bp_primary_ec( &
   
   !
   !   Declarations from ECMWF IFS/IFSAUX
-  Use parkind1, Only : JPIM, JPRB
   !  #]
   IMPLICIT NONE
   INTERFACE
@@ -180,7 +179,6 @@ subroutine aeolus_l2bp_primary_ec( &
        
        !
        !   Declarations from ECMWF IFS/IFSAUX
-       Use parkind1, Only : JPIM, JPRB
        
        !  USE YOMLUN_IFSAUX, ONLY : NULOUT
        !  USE YOMDB

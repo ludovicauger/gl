@@ -49,10 +49,12 @@ program L2C_Processor
   !  11-Apr-2016 M. Rennie     Ensure can handle 9 digit retrtype@hdr and
   !                            use same baseline as input L2B file
   !  03-Jun-2016 J. de Kloe    capital P for all L2C_Processor occurrences
+  !  06-Mar-2017 M. Rennie     A bit more log progress
+  !  26-Apr-2017 M. Rennie     Fill in VecWind_MDS wind_result_id and 
+  !                            Start_of_Obs_Datetime
   !
   !  #]
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE AeolusConstants, only: pi
   USE L2BC_DataStructure, only: L2BC_HDR_DataType, &
                                 L2BC_BRC_DataType, &
@@ -554,6 +556,8 @@ program L2C_Processor
             !print *, 'distance', distance
         
             if ((time_diff .le. time_thresh).and.(distance .le. dist_thresh)) then                         
+             !print *, 'distance', distance
+             !print *, 'time_diff', time_diff
 
              call logmsg(log_info,"Found Mie match.")
               odb_ob_found=.true.
@@ -663,6 +667,10 @@ program L2C_Processor
 
               ! Mie_VecWind_MDS:
 
+              L2BC%Mie_VecWind_MDS(iwind)%wind_result_id = wind_id_odb
+              L2BC%Mie_VecWind_MDS(iwind)%Start_of_Obs_DateTime = &
+              L2BC%Mie_Geoloc_ADS(iwind)%Start_of_Obs_DateTime
+
               L2BC%Mie_VecWind_MDS(iwind)% &
               Height_Bin_VecWind%Validity_Flag=.true.
 
@@ -719,6 +727,8 @@ program L2C_Processor
             !print *, 'distance', distance
         
             if ((time_diff .le. time_thresh).and.(distance .le. dist_thresh)) then                     
+              !print *, 'distance', distance
+              !print *, 'time_diff', time_diff
           
               call logmsg(log_info,"Found Rayleigh match.")
               odb_ob_found=.true.
@@ -820,6 +830,10 @@ program L2C_Processor
 
               ! Rayleigh_VecWind_MDS:
 
+              L2BC%Rayleigh_VecWind_MDS(iwind)%wind_result_id = wind_id_odb
+              L2BC%Rayleigh_VecWind_MDS(iwind)%Start_of_Obs_DateTime = &
+              L2BC%Rayleigh_Geoloc_ADS(iwind)%Start_of_Obs_DateTime
+
               L2BC%Rayleigh_VecWind_MDS(iwind)% &
               Height_Bin_VecWind%Validity_Flag=.true.
 
@@ -863,6 +877,8 @@ program L2C_Processor
     write(str_cntr,"(i6)",err=999) ct_not_found
     call logmsg(log_progress, trim(str_cntr) //" ODB rows could not find a match within this L2B file")
 
+    write(str_cntr,"(i6)",err=999) iodb - ct_not_found
+    call logmsg(log_progress, trim(str_cntr) //" ODB rows could find a match within this L2B file")
 
     if (ct_not_found .eq. iodb) then
       call logmsg(log_error,"Could not find any matches between ODB obs and L2B obs!!" //&  
@@ -944,7 +960,7 @@ program L2C_Processor
        L2C_flag          = .true.)
   call catch_error(error_flag, "WriteL2BCfile")
 
-  call logmsg(log_progress,"Successfully writing L2C product file named: "//&
+  call logmsg(log_progress,"Successfully written L2C product file named: "//&
               trim(L2BC_Headers%FH%File_Name))
   !  #]
   !  #[ test prints for the header fields

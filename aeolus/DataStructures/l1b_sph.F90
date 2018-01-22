@@ -17,7 +17,6 @@ module L1B_SPH
   ! 19-Oct-2005  D. Tan       Add Measurement_DSD + Geoid_Model_DSD
   ! 02-Mar-2006  J. de Kloe   adapted to changes in XML_module
   ! 13-Mar-2006  J. de Kloe   added error_flag/prefix to print_DSD 
-  ! 12-May-2006  D. Tan       Null use of ParKind1 module
   ! 03-Nov-2006  P. Poli      upgrade to L1BP v1.04 ;
   !                           moved and cleaned-up reading part
   ! 07-May-2007  J. de Kloe   added dsd handling in Read_L1B_SPH_KVT
@@ -62,7 +61,6 @@ module L1B_SPH
   !
   !  #] 
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE XML_module, only: xml_node_type, xml_node_get_string, &
                         ee_h_name, ee_vh_name, ee_sph_name, &
                         check_length_xml_item, xml_tree_read_string_attribute, &

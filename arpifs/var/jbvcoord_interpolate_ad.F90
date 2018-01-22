@@ -75,10 +75,10 @@ IENDC = KNUMB
 
 !       Read the fractional level numbers from the buffer
 
-Z_LEVEL (:,:,1) = YD_JB_STRUCT%JB_DATA%GPBUF_JBVCOORD (:,                          1:  YDGEOMETRY%YRDIMV%NFLEVG, &
- &                                                     1+(KSTGLO-1)/YDGEOMETRY%YRDIM%NPROMA)
-Z_LEVEL (:,:,2) = YD_JB_STRUCT%JB_DATA%GPBUF_JBVCOORD (:, YDGEOMETRY%YRDIMV%NFLEVG+1:2*YDGEOMETRY%YRDIMV%NFLEVG, &
- &                                                     1+(KSTGLO-1)/YDGEOMETRY%YRDIM%NPROMA)
+Z_LEVEL (:,:,1) = YD_JB_STRUCT%JB_DATA%JBVCOORD%BUF (:,                          1:  YDGEOMETRY%YRDIMV%NFLEVG, &
+ &                                                   1+(KSTGLO-1)/YDGEOMETRY%YRDIM%NPROMA)
+Z_LEVEL (:,:,2) = YD_JB_STRUCT%JB_DATA%JBVCOORD%BUF (:, YDGEOMETRY%YRDIMV%NFLEVG+1:2*YDGEOMETRY%YRDIMV%NFLEVG, &
+ &                                                   1+(KSTGLO-1)/YDGEOMETRY%YRDIM%NPROMA)
 
 
 !       Interpolate all fields in PGP3JB

@@ -40,7 +40,6 @@ module Match_AMD_Module
   !
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE AMD_DataStructure, only: AMD_BRC_DataType
   USE ReadAMDdata, only: ReadAMDfile
   USE L1B_Geoloc_ADS, only: Rangebin_Meas_Geoloc_type, &

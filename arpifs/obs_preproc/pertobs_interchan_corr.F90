@@ -60,10 +60,9 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZRRSTD(:)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "getdb.h"
-#include "putdb.h"
-#include "abortdb.h"
-
+#include "getdb.intfb.h"
+#include "putdb.intfb.h"
+#include "abortdb.intfb.h"
 #include "cholesky.intfb.h"
 #include "ngedsta.intfb.h"
 #include "ngersta.intfb.h"

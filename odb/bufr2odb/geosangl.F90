@@ -23,24 +23,24 @@ REAL(KIND=JPRD) :: zenith ! zenith angle             (deg)
 !
 ! Local variables
 !
-REAL(KIND=JPRD), parameter :: rearth = 6378.170   ! earth equatorial radius (km)
+REAL(KIND=JPRD), parameter :: rearth = 6378.170_JPRD   ! earth equatorial radius (km)
 REAL(KIND=JPRD) :: pi
 REAL(KIND=JPRD) :: rlat, rlon, rsatlon, rsatlat    ! angles in radians
 REAL(KIND=JPRD) :: ds, a , rm, rl, tb, b, z        ! for trigonometry
 !
 
-pi  = acos(-1.)
+pi  = acos(-1._JPRD)
 
 ! conversion to radians
-rsatlon = satlon  /180.*pi
-rsatlat = satlat  /180.*pi
-rlon = lon/180.*pi
-rlat = lat/180.*pi
+rsatlon = satlon  /180._JPRD*pi
+rsatlat = satlat  /180._JPRD*pi
+rlon = lon/180._JPRD*pi
+rlat = lat/180._JPRD*pi
 
 !Distance on the ground
-ds = rearth * 2. * &
-     asin(((1-sin(rlat)*sin(rsatlat) -  &
-     cos(rlat)*cos(rsatlat)*cos( rlon - rsatlon ))/2)**(.5))
+ds = rearth * 2._JPRD * &
+     asin(((1._JPRD-sin(rlat)*sin(rsatlat) -  &
+     cos(rlat)*cos(rsatlat)*cos( rlon - rsatlon ))/2._JPRD)**(.5_JPRD))
 
 !Easy trigonometry
 a = ds / rearth
@@ -50,6 +50,6 @@ tb = rl / (rearth + satalt - rm)
 b = atan(tb)
 z = a + b
 
-zenith = z/pi*180.  !! in degrees
+zenith = z/pi*180._JPRD  !! in degrees
 
 END SUBROUTINE geosangl

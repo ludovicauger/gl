@@ -74,6 +74,9 @@ INTEGER(KIND=JPIM) :: ISMAX,ISPEC2, INUMP, IGPTOT, IPROCM
 INTEGER(KIND=JPIM), POINTER :: IMYMS(:),INASM0G(:),INASM0(:),ISPZERO(:)
 REAL(KIND=JPRB), POINTER :: ZLAPDI(:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZSPECG(:),ZSPA(:,:),ZSPDIV(:,:)
+#ifdef __INTEL_COMPILER
+INTRINSIC :: SHAPE ! Fails with Intel compiler as it thinks we use ATLAS shape function
+#endif
 
 LOGICAL :: LLSQRT, LLRED
 #include "inv_trans.h"

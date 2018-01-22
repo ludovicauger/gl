@@ -56,8 +56,8 @@ USE YOMGEM    , ONLY : TGEM
  INTEGER(KIND=JPIM), DIMENSION(YDGEM%NGPTOT) :: IPOS_OBS
  REAL(KIND=JPRB),    DIMENSION(YDGEM%NGPTOT) :: ZDIST, ZSEQNO 
 
-#include "getdb.h"
-#include "putdb.h"
+#include "getdb.intfb.h"
+#include "putdb.intfb.h"
 !
 #include "openmp_obs.h"
 

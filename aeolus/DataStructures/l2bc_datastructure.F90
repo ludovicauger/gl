@@ -12,7 +12,6 @@ module L2BC_DataStructure
   !  11-Jan-2006 J. de Kloe Added the new DateTime type 
   !  22-Feb-2006 J. de Kloe Precision r8_ for lat1, lon1, lat2, lon2
   !  06-Mar-2006 J. de Kloe removed program_abort
-  !  12-May-2006 D. Tan     Null use of ParKind1 module
   !  27-Jun-2006 D. Tan     More geolocation params in L2B_ObsRangeGateType
   !  23-Oct-2006 D. Tan     Rename to L2BC_DataStructure
   !  24-Oct-2006 D. Tan     Working elements transferred to WorkingDataType
@@ -112,11 +111,12 @@ module L2BC_DataStructure
   !  24-Jun-2015 J. de Kloe convert several prints to logmsg calls
   !  12-Jul-2016 M. Rennie  change num_measurements from IntAus to IntAul 
   !  13-Jul-2016 J. de Kloe add range checking to Fill*SPH subroutines
+  !  28-Sep-2016 M. Rennie  Range check on NumMeasurements to IntAul
+  !  21-Jun-2017 J. de Kloe adapt datatype for *_id to IntAul
   !
   !  #]
   !  #[ modules used
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE FixedHeader, only: FH_type, Init_FH, Print_FH, Fill_FH_items, &
                          file_type_L2B_N, file_type_L2C_N, AsciiWrite_FH, &
                          maxlen_file_type, maxlen_system, maxlen_creator, &
@@ -455,16 +455,17 @@ contains
     integer,         intent(in)  :: NumMeasurements        ! input
     integer,         intent(in)  :: NumMieGroups           ! input
     integer,         intent(in)  :: NumRayleighGroups      ! input
-    integer,         intent(in)  :: NumMieWindResults      ! input
-    integer,         intent(in)  :: NumRayleighWindResults ! input
-    integer,         intent(in)  :: NumMieProfiles         ! input
-    integer,         intent(in)  :: NumRayleighProfiles    ! input
+    integer(IntAul), intent(in)  :: NumMieWindResults      ! input
+    integer(IntAul), intent(in)  :: NumRayleighWindResults ! input
+    integer(IntAul), intent(in)  :: NumMieProfiles         ! input
+    integer(IntAul), intent(in)  :: NumRayleighProfiles    ! input
     integer,         intent(in)  :: NumAMDprofiles  ! input
     integer,         intent(out) :: error_flag      ! output
     logical,optional,intent(in)  :: L2C_flag        ! optional input
 
     ! local variable
-    integer :: i, AllocStatus
+    integer(IntAul) :: i
+    integer :: AllocStatus
     logical :: L2C_flag_local
     
     ! interpret optional arugment(s)
@@ -1830,7 +1831,8 @@ contains
     integer,  intent(out) :: error_flag           ! output
 
     ! local variables
-    integer :: ds_index, wind_id, i, rangebin
+    integer(IntAul) :: ds_index
+    integer :: wind_id, i, rangebin
     character(len=maxlen_IntAs)  :: str_IntAs
     character(len=1)             :: Validity_Flag
     character(len=50)            :: ds_index_txt, wind_id_txt
@@ -1911,7 +1913,8 @@ contains
     integer,  intent(out) :: error_flag           ! output
 
     ! local variables
-    integer :: ds_index, wind_id, i, rangebin
+    integer(IntAul) :: ds_index
+    integer :: wind_id, i, rangebin
     character(len=maxlen_IntAs)  :: str_IntAs
     character(len=1)             :: Validity_Flag
     character(len=50)            :: ds_index_txt, wind_id_txt
@@ -1992,7 +1995,8 @@ contains
     integer, intent(out) :: error_flag  ! output
 
     ! local variables
-    integer :: idsr, Obs_Type, s, r, wind_id
+    integer :: idsr, Obs_Type, s, r
+    integer(IntAul) :: wind_id
     logical :: valid, surface_reached
     logical :: valid_clear_windresult_present
     logical :: valid_cloud_windresult_present
@@ -2163,7 +2167,8 @@ contains
     integer, intent(out) :: error_flag  ! output
 
     ! local variables
-    integer :: idsr, Obs_Type, s, r, wind_id
+    integer :: idsr, Obs_Type, s, r
+    integer(IntAul) :: wind_id
     logical :: valid, surface_reached
     logical :: valid_clear_windresult_present
     logical :: valid_cloud_windresult_present
@@ -2644,10 +2649,10 @@ contains
     integer,         intent(in)  :: NumMeasurements        ! input
     integer,         intent(in)  :: NumMieGroups           ! input
     integer,         intent(in)  :: NumRayleighGroups      ! input
-    integer,         intent(in)  :: NumMieWindResults      ! input
-    integer,         intent(in)  :: NumRayleighWindResults ! input
-    integer,         intent(in)  :: NumMieProfiles         ! input
-    integer,         intent(in)  :: NumRayleighProfiles    ! input
+    integer(IntAul), intent(in)  :: NumMieWindResults      ! input
+    integer(IntAul), intent(in)  :: NumRayleighWindResults ! input
+    integer(IntAul), intent(in)  :: NumMieProfiles         ! input
+    integer(IntAul), intent(in)  :: NumRayleighProfiles    ! input
     integer,         intent(in)  :: NumAMDprofiles         ! input
     integer(IntAl),  intent(in)  :: lat_start, lat_stop ! input
     integer(IntAl),  intent(in)  :: lon_start, lon_stop ! input
@@ -2698,7 +2703,7 @@ contains
     SPH_Descriptor = "AEOLUS_L2B_SPECIFIC_HEADER"
 
     call do_range_check(NumMeasurements, 'NumMeasurements', &
-                        'IntAus', error_flag)
+                        'IntAul', error_flag)
     if (error_flag .ne. no_error) goto 999 ! report the error and exit
 
     call do_range_check(NumMieGroups, 'NumMieGroups', &
@@ -2709,19 +2714,19 @@ contains
                         'IntAus', error_flag)
     if (error_flag .ne. no_error) goto 999 ! report the error and exit
     
-    call do_range_check(NumMieWindResults, 'NumMieWindResults', &
+    call do_range_check(int(NumMieWindResults), 'NumMieWindResults', &
                         'IntAul', error_flag)
     if (error_flag .ne. no_error) goto 999 ! report the error and exit
     
-    call do_range_check(NumRayleighWindResults, 'NumRayleighWindResults', &
+    call do_range_check(int(NumRayleighWindResults), 'NumRayleighWindResults', &
                         'IntAul', error_flag)
     if (error_flag .ne. no_error) goto 999 ! report the error and exit
 
-    call do_range_check(NumMieProfiles, 'NumMieProfiles', &
+    call do_range_check(int(NumMieProfiles), 'NumMieProfiles', &
                         'IntAus', error_flag)
     if (error_flag .ne. no_error) goto 999 ! report the error and exit
 
-    call do_range_check(NumRayleighProfiles, 'NumRayleighProfiles', &
+    call do_range_check(int(NumRayleighProfiles), 'NumRayleighProfiles', &
                         'IntAus', error_flag)
     if (error_flag .ne. no_error) goto 999 ! report the error and exit
 
@@ -2826,7 +2831,7 @@ contains
     call Fill_L2B_SPH_items(L2BC_Headers%SPH, SPH_Descriptor, &
          int(NumMeasurements,IntAul), &
          int(NumMieGroups,IntAus), int(NumRayleighGroups,IntAus), &
-         int(NumMieWindResults,IntAul), int(NumRayleighWindResults,IntAul), &
+         NumMieWindResults, NumRayleighWindResults, &
          int(NumMieProfiles,IntAus), int(NumRayleighProfiles,IntAus), &
          int(NumAMDprofiles,IntAus), &
          lat_start, lon_start, lat_stop, lon_stop, Sat_Track, &

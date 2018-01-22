@@ -20,7 +20,6 @@ module WindResultExtraction
   !  #]
   !  #[ modules used
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L2B_Geoloc_ADS, only: WindResult_Geolocation_type
   USE L2B_Mie_Wind_PCD_ADS, only: Mie_Wind_QC_Type
   USE L2B_Rayleigh_Wind_PCD_ADS, only: Rayleigh_Wind_QC_Type

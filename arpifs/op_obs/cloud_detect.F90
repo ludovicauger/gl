@@ -8,7 +8,8 @@ SUBROUTINE CLOUD_DETECT( &
 &    K__CLOUD_FLAG, &
 &    K__MINLEV,     &
 &    K__MAXLEV,     &
-&    K__IMAGER_FLAG )
+&    K__IMAGER_FLAG,&
+&    P__LSM )
 
 !*** *CLOUD_DETECT* - Cloud flagging for AIRS/IASI using digital filter 
 !                     or other METHODS
@@ -36,6 +37,7 @@ SUBROUTINE CLOUD_DETECT( &
 !          K__MAXLEV      : level corresponding to the lower extent of cloud
 !                           search (surface)
 !          K__IMAGER_FLAG : Input cloud flag based on collocated imager data
+!          P__LSM         : Land-sea mask (0.0=sea, 1.0=land)
 
 !**  EXTERNALS
 !    ---------
@@ -61,6 +63,7 @@ SUBROUTINE CLOUD_DETECT( &
 !        J. Letertre-Danczak 21-Jan-2015 change aerosol condition for IASI
 !        J. Letertre-Danczak 28-Oct-2015 delete aerosol detect under cloud detection
 !        R. Eresmaa          18-Aug-2016 Add trace gas detection
+!        R. Eresmaa          24-Feb-2017 Set land-sensitive channels always cloudy
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -85,6 +88,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: P__OBSBTS(K__NCHANS)  ! Observed radiances
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P__CHAN_LEVEL(K__NCHANS) ! channel level
 INTEGER(KIND=JPIM),INTENT(OUT)   :: K__CLOUD_FLAG(K__NCHANS) ! cloud flags
 INTEGER(KIND=JPIM),INTENT(IN)    :: K__IMAGER_FLAG ! Input flag from imager data
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P__LSM    ! Land-sea mask
 
 !* 0.2 local variables
 INTEGER(KIND=JPIM)              :: IST,ICOUNT,J,I_K,JBAND,JBAND2,ICHAN
@@ -102,6 +106,7 @@ INTEGER(KIND=JPIM)              :: I__BANDNUMBER(K__NCHANS) ! Channel band indic
 INTEGER(KIND=JPIM), ALLOCATABLE :: I__INDEX(:),IDCHAN(:),I__CLOUD_FLAG(:)
 INTEGER(KIND=JPIM)              :: I__WINDOWBOUNDS(2)  ! Boundary of window
 INTEGER(KIND=JPIM)              :: I__WINDOW_CHANS(2)  ! Boundary of longwave window
+REAL(KIND=JPRB)                 :: Z__MIDTROP_THRESHOLD   ! Channel rank separator
 
 !* 0.31 Trace gas detection parameters
 INTEGER(KIND=JPIM)          :: I__NUM_TRACE_GAS_CHECKS    ! # of trace gases
@@ -141,6 +146,7 @@ I__BANDS          => S__CLOUD_DETECT_SETUP(K__SENSOR) % N__BANDS
 I__WINDOW_WIDTH   => S__CLOUD_DETECT_SETUP(K__SENSOR) % N__WINDOW_WIDTH
 I__BANDTOUSE      => S__CLOUD_DETECT_SETUP(K__SENSOR) % N__BANDTOUSE
 LL__DO_CROSSBAND  =  S__CLOUD_DETECT_SETUP(K__SENSOR) % L__DO_CROSSBAND
+Z__MIDTROP_THRESHOLD = S__CLOUD_DETECT_SETUP(K__SENSOR) % R__MIDTROP_THRESHOLD
 
 ! Initialise
 K__CLOUD_FLAG(:)=1       ! intialise ALL channels to cloudy
@@ -301,6 +307,14 @@ ENDDO BAND_LOOP                      ! Loop over band
 
 ! Nullify pointers
 NULLIFY(I__BAND_SIZE, I__BANDS, I__WINDOW_WIDTH, I__BANDTOUSE)
+
+
+!------------------------------------------------------------------
+! Set land-surface-sensitive channels cloudy
+IF (P__LSM>0.5_JPRB) THEN
+  WHERE (P__CHAN_LEVEL(:)>Z__MIDTROP_THRESHOLD*MAXVAL(P__CHAN_LEVEL(:))) &
+&   K__CLOUD_FLAG(:)=1
+ENDIF
 
 
 !------------------------------------------------------------------

@@ -32,6 +32,8 @@ SUBROUTINE MWAVE_OBSOP_AD (ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, &
 !     13-Jan-2015     A. Geer   Variable zenith angles for Windsat and GMI
 !     13-Jan-2015     A. Geer   "Clear-sky in all-sky" option
 !     28-Jul-2015     A. Geer   Pre-OOPS cleaning: VarBC moved to hopad 
+!     14-Oct-2016     P. Weston Relax coast screening for sounder channels
+!     28-Feb-2017     C. Lupu   RTTOV 12.1 updates
 
 !**** MODULES      
 
@@ -42,18 +44,19 @@ USE YOMHOOK ,   ONLY: LHOOK, DR_HOOK
 !* IFS
 USE YOMMWAVE,   ONLY: MWAVE_PHYS_TYPE, MWAVE_RAD_TYPE, MWAVE_ID, & 
                     & RLIMIT_OBS_ERR, MWAVE_LAND, MWAVE_OCEAN, MWAVE_COAST, MWAVE_NEGATIVE_Q, &
-                    & MWAVE_OK, MWAVE_OK_A1, LDREVISED_AZIMUTH
+                    & MWAVE_OK, MWAVE_OK_A1, MWAVE_CHAN_TROP, &
+                    & MWAVE_SEA_ICE_ASSIM, MWAVE_SNOW_ASSIM
 USE PARMWAVE,   ONLY: RMISSING_ANGLE, IMWAVE_CFRAC, RMOSTLY_OCEAN, RMOSTLY_LAND
 USE YOMCST  ,   ONLY: RG
 USE YOMANCS,    ONLY: RMDI
 USE YOMVAR,     ONLY: LREPRO4DVAR
-USE DBASE_VIEW_MOD, ONLY: DBASE_VIEW
+USE IFS_DBASE_VIEW_MOD, ONLY: IFS_DBASE_VIEW
 USE YOMCOCTP,   ONLY: NSSMI
 
 IMPLICIT NONE
           
 !* Common variables
-TYPE(DBASE_VIEW), INTENT(INOUT)        :: ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU 
+TYPE(IFS_DBASE_VIEW), INTENT(INOUT)        :: ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU 
 INTEGER (KIND=JPIM), INTENT    (IN)    :: KOBS, KLEV, KMAXCHANNELS
 INTEGER (KIND=JPIM), INTENT    (IN)    :: KBL
 
@@ -67,6 +70,7 @@ INTEGER (KIND=JPIM) :: IPROF, INPROC, INRT, I, INCHAN, ICH, JSAT, JDUPLICATE, IR
 INTEGER (KIND=JPIM) :: IDUPLICATE
 INTEGER (KIND=JPIM), DIMENSION (KOBS) :: JRT
 INTEGER (KIND=JPIM), DIMENSION (KOBS) :: JPROF
+INTEGER (KIND=JPIM)                   :: fastem_version       = 6 
 
 REAL    (KIND=JPRB), DIMENSION (KOBS,KLEV+1) :: ZPHYS_PH_FW
 REAL    (KIND=JPRB), DIMENSION (KOBS,KLEV)   :: ZPHYS_RAIN_FW, ZPHYS_SNOW_FW, ZPHYS_CRAIN_FW, ZPHYS_CSNOW_FW
@@ -124,14 +128,26 @@ DO I = 1, KOBS
 
 !* Re-check land-sea contamination (resolution dependent) and for negative q after screening
   IF (MWAVE_ID(JSAT) % OBS_OVER_LAND) THEN
-  
-    WHERE ( ( YD_MWAVE_PHYS_FW (I) % LSM > RMOSTLY_OCEAN ) .AND. ( BTEST(YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_OCEAN) ) ) &
-      & YD_MWAVE_RAD (I) % SCREEN(:) = IBSET (YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_COAST)
+
+    WHERE (MWAVE_ID(JSAT) % CHANTYPE(:) < MWAVE_CHAN_TROP)
+      WHERE ( ( YD_MWAVE_PHYS_FW (I) % LSM > RMOSTLY_OCEAN ) .AND. ( BTEST(YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_OCEAN) ) ) &
+        & YD_MWAVE_RAD (I) % SCREEN(:) = IBSET (YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_COAST)
 
 
-    WHERE ( ( YD_MWAVE_PHYS_FW (I) % LSM <= RMOSTLY_LAND ) .AND. ( BTEST(YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_LAND) ) ) &
-      & YD_MWAVE_RAD (I) % SCREEN(:) = IBSET (YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_COAST)
-  
+      WHERE ( ( YD_MWAVE_PHYS_FW (I) % LSM <= RMOSTLY_LAND ) .AND. ( BTEST(YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_LAND) ) ) &
+        & YD_MWAVE_RAD (I) % SCREEN(:) = IBSET (YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_COAST)
+    ENDWHERE
+
+    WHERE ( BTEST(YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_SNOW_ASSIM) )
+      WHERE ( ( YD_MWAVE_PHYS_FW (I) % LSM <= RMOSTLY_LAND ) .AND. ( BTEST(YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_LAND) ) ) &
+        & YD_MWAVE_RAD (I) % SCREEN(:) = IBSET (YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_COAST)
+    ENDWHERE
+
+    WHERE ( BTEST(YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_SEA_ICE_ASSIM) )
+      WHERE ( ( YD_MWAVE_PHYS_FW (I) % LSM > RMOSTLY_OCEAN ) .AND. ( BTEST(YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_OCEAN) ) ) &
+        & YD_MWAVE_RAD (I) % SCREEN(:) = IBSET (YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_COAST)
+    ENDWHERE
+
   ELSE
 
     ! obs over land not active - "mwave_coast" applies to both coast and land surfaces and means the data are rejected
@@ -241,7 +257,7 @@ DO I = 1, KOBS
       ZRAD_ZEN  (INRT,1:INCHAN) = YD_MWAVE_RAD (I) % ZENITH (1:INCHAN)
       ZPHYS_LAT (INRT) = YD_MWAVE_RAD (I) % LAT 
 
-      IF ( YD_MWAVE_RAD (I) % AZIMUTH /= RMISSING_ANGLE .AND. LDREVISED_AZIMUTH) THEN 
+      IF ( YD_MWAVE_RAD (I) % AZIMUTH /= RMISSING_ANGLE .AND. fastem_version==6) THEN 
         ZRAD_AZI (INRT) = YD_MWAVE_RAD (I) % AZIMUTH
       ELSE
         ! Set azimuth angle to RMDI to trigger FASTEM-2 behaviour, i.e.
@@ -312,7 +328,6 @@ IF (INRT > 0) THEN
   CALL MWAVE_OBSOP_RTTOV_AD (KLEV, INRT, & ! in: levels, profiles
     &  INCHAN                           , &  ! in: channels
     &  LLUSE_CHANNEL  (1:INRT,1:INCHAN), & ! in: which channels to do computations for
-    &  LDREVISED_AZIMUTH              , &  ! in: new RWD ocean emis scheme
     &  JSAT                             , &  ! in: satellite/sensor index
     &  ZPHYS_P_FW    (1:INRT,:)       , &  ! in: pressure
     &  ZPHYS_PH_FW   (1:INRT,:)       , &  ! in: pressure half levels

@@ -40,6 +40,7 @@
 #   25-Jun-2015 J. de Kloe  add a remark on gfortran default options
 #   20-Jan-2016 J. de Kloe  added code coverage flags
 #   24-Mar-2016 J. de Kloe  add -ffpe-trap option to gfortran when debugging
+#   21-Nov-2016 J. de Kloe  add empty definitions for user variables
 #
 ##############################################################
 
@@ -414,7 +415,8 @@ case "LINUX":
       else
         set F90FLAGS = "${F90FLAGS} -fbounds-check "
       endif
-      set F90FLAGS = "${F90FLAGS} -ftrapv -fbacktrace -Wall -Wextra -ffpe-trap=invalid,zero,overflow "
+      # set F90FLAGS = "${F90FLAGS} -ftrapv -fbacktrace -Wall -Wextra -ffpe-trap=invalid,zero,overflow"
+      set F90FLAGS = "${F90FLAGS} -ftrapv -fbacktrace -Wall -Wextra -ffpe-trap=invalid,zero,overflow -fdefault-integer-8 -finit-real=nan -finit-integer=-1 -finit-character=81 -finit-logical=false"
 
       # other usefull debug options:
       # -ffpe-trap= means do not stop when a floating point exception occurs
@@ -746,6 +748,23 @@ echo "#"                                                                     >> 
 echo "# a user may use one of the "MY" flags specified below to add his own" >> ${file}
 echo "# options to each of these commands, or may leave them undefined"      >> ${file}
 echo ""                                                                      >> ${file}
+echo ""                                                                      >> ${file}
+echo "# Add empty definitions for all variables that may be set"             >> ${file}
+echo "# manually by the user."                                               >> ${file}
+echo "# This is useful to illustrate which variables a user may set,"        >> ${file}
+echo "# and to prevent warnings in case the --warn-undefined-variables"      >> ${file}
+echo "# option to the make command is used."                                 >> ${file}
+echo ""                                                                      >> ${file}
+echo "MYF90FLAGS="                                                           >> ${file}
+echo "MYLINKFLAGS="                                                          >> ${file}
+echo "MYSHLINKFLAGS="                                                        >> ${file}
+echo "MYF77FLAGS="                                                           >> ${file}
+echo "MYCFLAGS="                                                             >> ${file}
+echo "MYRMFLAGS="                                                            >> ${file}
+echo "MYARFLAGS="                                                            >> ${file}
+echo "MYLNFLAGS="                                                            >> ${file}
+echo "LIB="                                                                  >> ${file}
+echo "INC="                                                                  >> ${file}
 echo ""                                                                      >> ${file}
 echo "LINK       = ${LINK}"                                                  >> ${file}
 echo "LINKFLAGS  = ${LINKFLAGS}"                                             >> ${file}

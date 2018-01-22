@@ -8,7 +8,6 @@ program TestReadL1Bdata
   !  28-Sep-2005  P. Poli     Compatibility with NAGware Fortran 
   !                           compile (f95)
   !  26-Oct-2005  J. de Kloe  added test for allocation of working arrays
-  !  12-May-2006  D. Tan      Null use of ParKind1 module
   !  23-Nov-2006  J. de Kloe  added loop to read all BRC's in the file
   !  29-Aug-2007  D. Tan      Phase out L1B-working.
   !  31-Aug-2007  P. Poli     Introduce L1B_Headers
@@ -40,7 +39,6 @@ program TestReadL1Bdata
   !
   !  #]
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L1B_DataStructure, only: L1B_HDR_DataType, L1B_BRC_DataType, &
        Init_L1B_HDR_DataStructure, Init_L1B_BRC_DataStructure, &
        Delete_L1B_HDR_DataStructure, Delete_L1B_BRC_DataStructure, &

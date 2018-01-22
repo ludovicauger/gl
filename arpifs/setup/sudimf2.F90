@@ -42,13 +42,14 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NCONF, LNHDYN, LR3D, LR2D
 USE YOMDYNA  , ONLY : LNHX, LRUBC
 USE PARDIM   , ONLY : JPNPPM
+USE YOMACV   , ONLY : LJB_ACV, NACV
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 TYPE(MODEL_GENERAL_CONF_TYPE),INTENT(INOUT):: YDML_GCONF
-INTEGER(KIND=JPIM) :: IFD2DD, IFD2DU, IWIND
+INTEGER(KIND=JPIM) :: IFD2DD, IFD2DU, IFD2DA, IWIND
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -83,8 +84,13 @@ ELSEIF (ANY(SPREAD(NCONF,1,3) == (/923,931,932/))) THEN
   IFD2DD=0
   IFD2DU=0
 ENDIF
+IF (LJB_ACV) THEN 
+  IFD2DA=NACV
+ELSE 
+  IFD2DA=0
+ENDIF
 
-NFD2D=IFD2DD+IFD2DU
+NFD2D=IFD2DD+IFD2DU+IFD2DA
 
 !     ------------------------------------------------------------------
 !*       3. Initialize the number of fields in model

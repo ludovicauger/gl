@@ -24,10 +24,6 @@ Use rttov_types, only : rttov_coefs, rttov_scatt_coef, rttov_options, rttov_chan
 
 use mod_rttovscatt_test, only: kproma, zenangle, ioout, ioout2
 
-#ifdef NECSX
-use rttov_options_default_mod
-#endif
-
 implicit none
 
 #include "rttov_read_coefs.intfb.h"
@@ -57,18 +53,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !* Read coefficient filename
 IF (LHOOK) CALL DR_HOOK('RTTOVSCATT_TEST',0_jpim,ZHOOK_HANDLE)
 
-! Compiler workaround. REK (11-Apr-2012)
-#ifdef NECSX
-  call rttov_options_default(opts)
-#endif
-
 read (*,'(a)') coef_filename
 read (*,*) zenangle
   
 !* Read coefficients
 call rttov_read_coefs (errorstatus,coef_rttov, opts, file_coef = coef_filename)
 
-call rttov_read_scattcoeffs (errorstatus, coef_rttov%coef, coef_scatt)
+call rttov_read_scattcoeffs (errorstatus, opts_scatt, coef_rttov, coef_scatt)
   
 n_chan=coef_rttov%coef%fmv_chn   ! channels on  instrument
 nchannels = kproma * n_chan ! total channels to simulate
@@ -83,7 +74,7 @@ emissivity = 0.0_JPRB
 
 call rttov_scatt_setupindex ( kproma, &  ! in  
         & n_chan,       & ! in 
-        & coef_rttov%coef,   & ! in
+        & coef_rttov,   & ! in
         & nchannels,   & ! in
         & chanprof,    & ! out
         & frequencies)   ! out

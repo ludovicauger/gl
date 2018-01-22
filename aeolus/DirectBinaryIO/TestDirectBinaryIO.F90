@@ -4,7 +4,6 @@ program TestDirectBinaryIO
   !     split 12-07-2005 from the KVT_module by J. de Kloe, KNMI
   !
   !     Modifications:
-  !     12-May-2006  D. Tan      Null use of ParKind1 module
   !     16-Jan-2008  J. de Kloe  phase out integer kind i_ 
   !     12-mar-2008  J. de Kloe  added Close_DirectBinaryIO_module call,
   !                              added standalone_version switch in
@@ -15,7 +14,6 @@ program TestDirectBinaryIO
   !
   !  #]
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   ! the module to be tested
   USE DirectBinaryIO
 

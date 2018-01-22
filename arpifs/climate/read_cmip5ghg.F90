@@ -39,12 +39,13 @@ SUBROUTINE READ_CMIP5GHG (PHVAR,PFVAR)
 
 !     MODIFIED:
 !     F. Vana  05-Mar-2015  Support for single precision
+!     C. Roberts - support for unified YOECMIP module.
 
 !-----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPRD, JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOECMIP5 , ONLY : GHGDATADIR
+USE YOECMIP  , ONLY : GHGDATADIR
 USE YOMLUN   , ONLY : FOPEN
 
 IMPLICIT NONE

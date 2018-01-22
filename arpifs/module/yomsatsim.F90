@@ -6,6 +6,7 @@ IMPLICIT NONE
 SAVE
 
 INTEGER(KIND=JPIM) :: NINST                   ! Number of instruments
+INTEGER(KIND=JPIM), ALLOCATABLE :: NTOPLEVELS(:) ! Number of RTTOV levels above IFS top
 INTEGER(KIND=JPIM), ALLOCATABLE :: NCHAN(:)   ! Number of channels per instrument
 
 INTEGER(KIND=JPIM), ALLOCATABLE :: MSATID(:)  ! WMO satellite ID

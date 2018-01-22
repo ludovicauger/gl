@@ -3,7 +3,7 @@
 #                                          #
 #    Written by:  Jos de Kloe              #
 #    created:     10-Nov-2006              #
-#    last change: 16-Jun-2016              #
+#    last change: 21-Nov-2016              #
 #------------------------------------------#
 
 # General settings and compiler options
@@ -124,8 +124,8 @@ $(OBJECTS_L2B_AUXPAR_FILE_HANDLING):
 $(OBJECTS_INPUT_SCREENING):
 	cd $(DEP_INPUT_SCREENING); $(MAKE) -f Makefile.aeolus
 
-$(OBJECTS_RBC_FILE_HANDLING):
-	cd $(DEP_RBC_FILE_HANDLING); $(MAKE) -f Makefile.aeolus
+#$(OBJECTS_RBC_FILE_HANDLING):
+#	cd $(DEP_RBC_FILE_HANDLING); $(MAKE) -f Makefile.aeolus
 
 #--------------------------------------------------------------------
 # a rule to create the Makeoptions file, in case it is missing

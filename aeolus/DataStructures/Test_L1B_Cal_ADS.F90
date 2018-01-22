@@ -4,14 +4,12 @@ program Test_L1B_Cal_ADS
   !     created:     21-02-2006, by: P. Poli, Meteo France
   !
   ! Modifications:
-  !  12-May-2006 D. Tan     Null use of ParKind1 module
   !  16-Jan-2008 J. de Kloe phase out integer kind i_
   !  27-Oct-2008 J. de Kloe adapted to new interface of Init_L1B_Cal_ADS
   !  20-Jun-2012 J. de Kloe adapted to changed interface
   !
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L1B_Cal_ADS
   USE ErrorHandler, only: no_error
   USE Logging, only: program_abort

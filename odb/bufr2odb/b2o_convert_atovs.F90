@@ -15,57 +15,66 @@ real(kind=b2o_double), pointer :: sat(:,:)
 real(kind=b2o_double), pointer :: rad(:,:)
 real(kind=b2o_double), pointer :: rad_body(:,:)
 
-real(kind=b2o_double) :: lat, lon
 real(kind=b2o_double) :: bufrtype, subtype
 integer(kind=b2o_int) :: satid
-integer(kind=b2o_int) :: date, time
 integer(kind=b2o_int) :: satinst
 integer(kind=b2o_int) :: iobs, jobs, k
 integer(kind=b2o_int) :: n_channels
-integer(kind=b2o_int) :: n_entries
 character(len=128) :: message
 character(len=16) :: statid
 
-real(kind=b2o_double) :: ZHOOK_HANDLE
+real(kind=b2o_double) :: zhook_handle
 
 LOGICAL :: lallsky
 
 ! External function
 
-real(kind=b2o_double) :: DATASTREAM
+real(b2o_double) :: datastream
 
 !--------------------------------------------------------------------------------------
 
 if (lhook) call dr_hook('b2o_convert_atovs',0,zhook_handle)
 
-if (.not.b2o_is_missing(handle, 002048)) then
-  satinst = b2o_get_int(handle, 002048)
-elseif (.not.b2o_is_missing(handle, 002019)) then
-  satinst = b2o_get_int(handle, 002019)
+if (b2o_is_defined(handle, "satelliteSensorIndicator")) then
+  satinst = b2o_get_int(handle, "satelliteSensorIndicator")
+elseif (b2o_is_defined(handle, "satelliteInstruments")) then ! SAPHIR
+  satinst = b2o_get_int(handle, "satelliteInstruments")
+#ifdef DMIATOVS
+elseif (b2o_is_defined(handle, "tovsOrAtovsOrAvhrrInstrumentationChannelNumber", rank=1)) then
+  k = b2o_get_int(handle, "tovsOrAtovsOrAvhrrInstrumentationChannelNumber", rank=1)
+  if (k == 1) then
+    satinst = 3
+  elseif (k == 43) then
+    if (satid > 14 .and. satid < 18) then ! AMSU-B from NOAA15 through NOAA17
+      satinst = 4
+    else
+      satinst = 11
+    endif
+  endif
+#endif
 else
-  satinst=-1
+  satinst = -1
 endif
 
 select case (satinst)
-case (0)    ; n_channels=20 ! HIRS
-case (1)    ; n_channels=4  ! MSU
-case (2)    ; n_channels=3  ! SSU
-case (3)    ; n_channels=15 ! AMSU-A
-case (4,11) ; n_channels=5  ! AMSU-B/MHS
-case (5)    ; n_channels=5  ! AVHRR
-case (6)    ; n_channels=7  ! SSMI/BT
-case (7,8)  ; n_channels=8  ! VTPR
-case (941)  ; n_channels=6  ! SAPHIR
+case (0)    ; n_channels = 20 ! HIRS
+case (1)    ; n_channels = 4  ! MSU
+case (2)    ; n_channels = 3  ! SSU
+case (3)    ; n_channels = 15 ! AMSU-A
+case (4,11) ; n_channels = 5  ! AMSU-B/MHS
+case (5)    ; n_channels = 5  ! AVHRR
+case (6)    ; n_channels = 7  ! SSMI/BT
+case (7,8)  ; n_channels = 8  ! VTPR
+case (941)  ; n_channels = 6  ! SAPHIR
 case default
-  write(message, "(a,i0)") "Unexpected satellite sensor: ", satinst
+  write (message, "(a,i0)") "Unexpected satellite sensor: ", satinst
   call b2o_log(handle, B2O_ERROR, message)
   call b2o_exit(B2O_VALUE_ERROR)
 end select
 
 lallsky = handle%allsky
-n_entries = n_channels
 
-call b2o_reserve(handle, n_entries)
+call b2o_reserve(handle, n_channels)
 
 hdr => b2o_use_table(handle, "hdr")
 sat => b2o_use_table(handle, "sat")
@@ -82,78 +91,67 @@ subset_loop: do while (b2o_next_subset(handle))
   iobs = iobs + 1
 
   statid = ' '
-  if (b2o_is_present(handle, 001007)) then
-    satid = b2o_get_int(handle, 001007)
-    write(statid,'(i8)') satid
-  end if
-
-  if (.not.b2o_get_datetime(handle, date, time) .or. &
-    & .not.b2o_get_location(handle, lat, lon)) then
-    status = B2O_SKIP_MESSAGE
-    exit subset_loop
+  if (b2o_is_defined(handle, "satelliteIdentifier")) then
+    satid = b2o_get_int(handle, "satelliteIdentifier")
+    write (statid,'(i8)') satid
   end if
 
   if (lallsky) then ! AMSU-A all-sky
-    hdr(iobs,i_distribtype) = 2 ! call grid_nearest but not redistribte on model grid
+    hdr(iobs,hdr_distribtype) = 2 ! call grid_nearest but don't redistribute on model grid
   else
-    hdr(iobs,i_distribtype) = 0
+    hdr(iobs,hdr_distribtype) = 0
   end if
-  hdr(iobs,i_date) = date
-  hdr(iobs,i_time) = time
-  hdr(iobs,i_statid) = transfer(statid,to_double)
-  hdr(iobs,i_lat) = lat
-  hdr(iobs,i_lon) = lon
-  hdr(iobs,i_stalt) = b2o_get_real(handle, 007001)
-  hdr(iobs,i_numlev) = n_entries
 
-  hdr(iobs,i_sensor) = satinst
+  hdr(iobs,hdr_date) = b2o_get_date(handle)
+  hdr(iobs,hdr_time) = b2o_get_time(handle)
+  hdr(iobs,hdr_lat) = b2o_get_lat(handle)
+  hdr(iobs,hdr_lon) = b2o_get_lon(handle)
+  hdr(iobs,hdr_statid) = transfer(statid,to_double)
+  hdr(iobs,hdr_stalt) = b2o_get_real(handle, "heightOfStation")
+  hdr(iobs,hdr_numlev) = n_channels
+  hdr(iobs,hdr_sensor) = satinst
+
   if (satinst == 11) then
-    hdr(iobs,i_sensor) = 15 ! MHS RTTOV ID
+    hdr(iobs,hdr_sensor) = 15 ! MHS RTTOV ID
   elseif (satinst == 941) then
-    hdr(iobs,i_sensor) = 34 ! SAPHIR RTTOV ID
+    hdr(iobs,hdr_sensor) = 34 ! SAPHIR RTTOV ID
   end if
 
   channel_loop: do k = 1, n_channels
 
-    if (b2o_is_missing(handle, 002150, rank=k)) then
+    if (b2o_is_missing(handle, "tovsOrAtovsOrAvhrrInstrumentationChannelNumber", rank=k)) then
       exit channel_loop
     end if
 
-    if (b2o_is_present(handle, 012063, rank=k)) then
+    if (b2o_is_defined(handle, "brightnessTemperature", rank=k)) then
 
       ! Brightness temperature
 
       jobs = jobs + 1
 
-      body(jobs,j_varno) = g_rawbt
-      body(jobs,j_vertco_type) = g_tovs_cha
-      body(jobs,j_obsvalue) = b2o_get_real(handle, 012063, rank=k)
-      if (satinst == 3 .or. (satinst == 11 .and. lallsky) .or. satinst == 941) then ! SAPHIR, AMSU-A or MHS in allsky
-        body(jobs,j_press) = k
-      else if (.not.b2o_is_missing(handle, 002150, rank=k)) then
-        body(jobs,j_press) = b2o_get_real(handle, 002150, rank=k)
+      body(jobs,body_varno) = g_rawbt
+      body(jobs,body_vertco_type) = g_tovs_cha
+      body(jobs,body_obsvalue) = b2o_get_real(handle, "brightnessTemperature", rank=k)
+      if (satinst == 3 .or. (satinst == 11 .and. lallsky) .or. satinst == 941) then ! AMSU-A, MHS in all-sky, or SAPHIR
+        body(jobs,body_vertco_reference_1) = k
       else
-        body(jobs,j_press) = k
+        body(jobs,body_vertco_reference_1) = b2o_get_int(handle, "tovsOrAtovsOrAvhrrInstrumentationChannelNumber", rank=k, default=k)
       end if
 
-    else if (b2o_is_present(handle, 014045)) then ! will account for HIRS radiance
+    else if (b2o_is_defined(handle, "channelRadiance")) then ! will account for HIRS radiance
 
       ! Radiance
 
       jobs = jobs + 1
 
-      body(jobs,j_varno) = g_rawbt
-      body(jobs,j_vertco_type) = g_tovs_cha
-      if (b2o_is_present(handle, 014045, rank=k)) then
-        body(jobs,j_obsvalue) = b2o_get_real(handle, 014045, rank=k)
+      body(jobs,body_varno) = g_rawbt
+      body(jobs,body_vertco_type) = g_tovs_cha
+      if (b2o_is_defined(handle, "channelRadiance", rank=k)) then
+        body(jobs,body_obsvalue) = b2o_get_real(handle, "channelRadiance", rank=k)
       else ! HIRS radiance in channel 20
-        body(jobs,j_obsvalue) = b2o_get_real(handle, 014045)
+        body(jobs,body_obsvalue) = b2o_get_real(handle, "channelRadiance")
       end if
-      if (.not.b2o_is_missing(handle, 002150, rank=k)) then
-        body(jobs,j_press) = b2o_get_real(handle, 002150, rank=k)
-      else
-        body(jobs,j_press) = k
-      end if
+      body(jobs,body_vertco_reference_1) = b2o_get_int(handle, "tovsOrAtovsOrAvhrrInstrumentationChannelNumber", rank=k, default=k)
 
     else
       call b2o_log(handle, B2O_ERROR, "Brightness temperature or radiance not found")
@@ -162,66 +160,65 @@ subset_loop: do while (b2o_next_subset(handle))
 
   end do channel_loop
 
-  sat(iobs,k_satid) = satid
-  sat(iobs,k_gen_centre) = b2o_get_real(handle, 001033)
-  sat(iobs,k_gen_subcentre) = b2o_get_real(handle, 001034)
+  sat(iobs,sat_satellite_identifier) = b2o_get_int(handle, "satelliteIdentifier")
+  sat(iobs,sat_gen_centre) = b2o_get_real(handle, "centre")
+  sat(iobs,sat_gen_subcentre) = b2o_get_real(handle, "subCentre")
 
-  bufrtype = handle%ksec1(6)
-  subtype = handle%subtype
-  sat(iobs,k_datastream) = datastream(bufrtype, subtype, &
-   &   sat(iobs,k_gen_centre),sat(iobs,k_gen_subcentre),&
-   &   sat(iobs,k_satid))
+  call codes_get(handle%bufr_id, "dataCategory", bufrtype)
+  call codes_get(handle%bufr_id, "dataSubCategory", subtype)
+  sat(iobs,sat_datastream) = datastream(bufrtype, subtype, &
+   &   sat(iobs,sat_gen_centre),sat(iobs,sat_gen_subcentre),&
+   &   sat(iobs,sat_satellite_identifier))
 
-  if (.not.b2o_is_missing(handle, 007024)) then
-    sat(iobs,k_zenith) = b2o_get_real(handle, 007024)
-  elseif (.not.b2o_is_missing(handle, 025081)) then
-    sat(iobs,k_zenith) = b2o_get_real(handle, 025081)
+  if (.not.b2o_is_missing(handle, "satelliteZenithAngle")) then
+    sat(iobs,sat_zenith) = b2o_get_real(handle, "satelliteZenithAngle")
+  elseif (.not.b2o_is_missing(handle, "incidenceAngle")) then
+    sat(iobs,sat_zenith) = b2o_get_real(handle, "incidenceAngle") ! for SAPHIR?
   else
-    satinst=-1
+    satinst = -1
   endif
 
-  if(satinst/=941) then
-    sat(iobs,k_azimuth) = b2o_get_real(handle, 005021)
+  if (satinst /= 941) then
+    sat(iobs,sat_azimuth) = b2o_get_real(handle, "bearingOrAzimuth")
   else
     ! SAPHIR quick workaround for lack of azimuth angle (it doesn't matter
     ! too much because even channel 6 is essentially insensitive to the surface)
-    sat(iobs,k_azimuth) = 0.0
+    sat(iobs,sat_azimuth) = 0.0
   endif
 
-  if (b2o_is_missing(handle, 007025)) then
-    call b2o_solar_zenith(hdr(iobs,i_date), hdr(iobs,i_time), lat, lon, sat(iobs,k_solar_zenith))
+  if (b2o_is_missing(handle, "solarZenithAngle")) then
+    call b2o_solar_zenith(hdr(iobs,hdr_date), hdr(iobs,hdr_time), hdr(iobs,hdr_lat), hdr(iobs,hdr_lon), sat(iobs,sat_solar_zenith))
   else
-    sat(iobs,k_solar_zenith) = b2o_get_real(handle, 007025)
+    sat(iobs,sat_solar_zenith) = b2o_get_real(handle, "solarZenithAngle")
   end if
 
-  if (b2o_is_missing(handle, 005022)) then
-    call b2o_solar_azimuth(hdr(iobs,i_date), hdr(iobs,i_time), lat, lon, sat(iobs,k_solar_azimuth))
+  if (b2o_is_missing(handle, "solarAzimuth")) then
+    call b2o_solar_azimuth(hdr(iobs,hdr_date), hdr(iobs,hdr_time), hdr(iobs,hdr_lat), hdr(iobs,hdr_lon), sat(iobs,sat_solar_azimuth))
   else
-    sat(iobs,k_solar_azimuth) = b2o_get_real(handle, 005022)
+    sat(iobs,sat_solar_azimuth) = b2o_get_real(handle, "solarAzimuth")
   end if
 
-  sat(iobs,k_zenith) = b2o_get_real(handle, 007024)
+  sat(iobs,sat_zenith) = b2o_get_real(handle, "satelliteZenithAngle")
 
   ! Handle cases of strange azimuth angles
   ! All global NOAA data and the non-AAPP EARS/RARS stations provide
   ! "relative azimuth" angle
-  if (   (satid > 205 .and. satid < 224 .and. sat(iobs,k_datastream) == 0) &
-   & .or.(sat(iobs,k_datastream) > 0 &
-   &      .and. (     sat(iobs,k_gen_subcentre) == 70 & ! Monterey
-   &             .or. sat(iobs,k_gen_subcentre) == 80 & ! Wallops
-   &             .or. sat(iobs,k_gen_subcentre) == 90 & ! Gilmore Creek
-   &             .or. sat(iobs,k_gen_subcentre) == 120& ! Ewa Beach
-   &             .or. sat(iobs,k_gen_subcentre) == 130)))then ! Miami
-    sat(iobs,k_azimuth) = b2o_get_real(handle, 005021) + sat(iobs,k_solar_azimuth)
-    if(sat(iobs,k_azimuth) > 360.0) sat(iobs,k_azimuth) = sat(iobs,k_azimuth) -  360.0
+  if (   (satid > 205 .and. satid < 224 .and. sat(iobs,sat_datastream) == 0) &
+   & .or.(sat(iobs,sat_datastream) > 0 &
+   &      .and. (     sat(iobs,sat_gen_subcentre) == 70 & ! Monterey
+   &             .or. sat(iobs,sat_gen_subcentre) == 80 & ! Wallops
+   &             .or. sat(iobs,sat_gen_subcentre) == 90 & ! Gilmore Creek
+   &             .or. sat(iobs,sat_gen_subcentre) == 120& ! Ewa Beach
+   &             .or. sat(iobs,sat_gen_subcentre) == 130)))then ! Miami
+    sat(iobs,sat_azimuth) = b2o_get_real(handle, "bearingOrAzimuth") + sat(iobs,sat_solar_azimuth)
+    if (sat(iobs,sat_azimuth) > 360.0_B2O_DOUBLE) sat(iobs,sat_azimuth) = sat(iobs,sat_azimuth) -  360.0_B2O_DOUBLE
   else
-    sat(iobs,k_azimuth) = b2o_get_real(handle, 005021)
+    sat(iobs,sat_azimuth) = b2o_get_real(handle, "bearingOrAzimuth")
   endif
 
-
-  rad(iobs,idx_rad%r_scanline) = b2o_get_int(handle, 005041)
-  rad(iobs,idx_rad%r_scanpos) = b2o_get_int(handle, 005043)
-  rad(iobs,idx_rad%r_orbit) = b2o_get_int(handle, 005040)
+  rad(iobs,radiance_scanline) = b2o_get_int(handle, "scanLineNumber")
+  rad(iobs,radiance_scanpos) = b2o_get_int(handle, "fieldOfViewNumber")
+  rad(iobs,radiance_orbit) = b2o_get_int(handle, "orbitNumber")
 
 end do subset_loop
 

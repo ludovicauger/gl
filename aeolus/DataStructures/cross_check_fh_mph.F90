@@ -13,7 +13,6 @@ module cross_check_fh_mph
   !
   !  #]
   !  #[ Modules used
-  use ParKind1, only: ! For compatability with ECMWF-IFS build.
   use EE_CFI_Datatypes, only: DateTimeType, Convert_KVT_to_Num_DateTime, &
        Compare_DateTimes
   use FixedHeader, only: FH_type, Convert_FH_XML_to_Num_DateTime

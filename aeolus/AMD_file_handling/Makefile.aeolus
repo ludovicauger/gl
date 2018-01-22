@@ -5,7 +5,7 @@
 #                                          #
 #    Written by:  Jos de Kloe/David Tan    #
 #    created:     02-Feb-2006              #
-#    last change: 03-Aug-2015              #
+#    last change: 14-Sep-2016              #
 #------------------------------------------#
 
 # General settings and compiler options
@@ -66,6 +66,7 @@ EXECUTABLE2 = TestReadAMDdata
 EXECUTABLE3 = ConvertKnmiAscToAMD
 EXECUTABLE4 = TestWriteAMDdata
 EXECUTABLE5 = ConvertAMDtoKnmiAsc
+EXECUTABLE6 = Convert_E2S_xml_profile_to_AMD
 
 # objects needed by the executables
 DEP_OBJECTS = $(OBJECTS_SUPPORT) \
@@ -84,9 +85,11 @@ OBJECTS2    = readamddata.o  $(DEP_OBJECTS)
 OBJECTS3    = writeamddata.o $(DEP_OBJECTS)
 OBJECTS4    = writeamddata.o $(DEP_OBJECTS)
 OBJECTS5    = readamddata.o  $(DEP_OBJECTS)
+OBJECTS6    = writeamddata.o $(DEP_OBJECTS)
 
 # make all test programs when make is used without options
-all: $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3) $(EXECUTABLE4) $(EXECUTABLE5)
+all: $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3) $(EXECUTABLE4) \
+     $(EXECUTABLE5) $(EXECUTABLE6)
 
 # link the first executable
 $(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1)
@@ -118,6 +121,12 @@ $(EXECUTABLE5): $(EXECUTABLE5).o $(OBJECTS5)
 	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE5) \
                 $(EXECUTABLE5).o $(OBJECTS5) $(LIBS_DIR) $(LIBS)
 
+# link the sixth executable
+$(EXECUTABLE6): $(EXECUTABLE6).o $(OBJECTS6)
+	@echo linking the program
+	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE6) \
+                $(EXECUTABLE6).o $(OBJECTS6) $(LIBS_DIR) $(LIBS)
+
 # make all needed object files
 $(EXECUTABLE1).o: $(EXECUTABLE1).F90 $(OBJECTS1)
 
@@ -128,6 +137,8 @@ $(EXECUTABLE3).o: $(EXECUTABLE3).F90 $(OBJECTS3)
 $(EXECUTABLE4).o: $(EXECUTABLE4).F90 $(OBJECTS4)
 
 $(EXECUTABLE5).o: $(EXECUTABLE5).F90 $(OBJECTS5)
+
+$(EXECUTABLE6).o: $(EXECUTABLE6).F90 $(OBJECTS6)
 
 # make the Write_AMD_module module
 writeamddata.o: writeamddata.F90 $(DEP_OBJECTS)

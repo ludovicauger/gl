@@ -19,7 +19,7 @@ PARAMETER               (MM0=1)
 PARAMETER               (DD0=1)
 
 CONTAINS
-
+! test 1
 !!==================================================
 SUBROUTINE HH2DATE(INHH,L24H,YYYYMMDD,HHOUT)     !!  Return YYYYMMDD and HHMM for INMI
 

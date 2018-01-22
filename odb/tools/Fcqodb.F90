@@ -24,10 +24,11 @@ USE FCQODB_MODULE
 USE YOMDB
 
 implicit none
-#include "opendb.h"
-#include "getatdb.h"
-#include "putatdb.h"
-#include "closedb.h"
+
+#include "opendb.intfb.h"
+#include "getatdb.intfb.h"
+#include "putatdb.intfb.h"
+#include "closedb.intfb.h"
 #include "abor1.intfb.h"
 
 ! definitions odb

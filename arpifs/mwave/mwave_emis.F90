@@ -35,6 +35,8 @@ SUBROUTINE MWAVE_EMIS (ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, &
 !     13-Jan-2015    Alan Geer  Variable zenith angles for Windsat and GMI
 !     28-Jul-2015    Alan Geer  Pre-OOPS cleaning: main VarBC work moved to hop
 !     15-Jun-2016    P. Weston  Add support for AMSU-A all sky over land
+!     14-Oct-2016    P. Weston  Relax missing emissivity check for high peaking channels, use dummy emissivity instead
+!     28-Feb-2017    C. Lupu RTTOV 12.1 updates
 
 !**** MODULES      
 
@@ -47,7 +49,7 @@ USE VARBC_CLASS, ONLY : CLASS_VARBC
 USE YOMMWAVE,   ONLY: MWAVE_PHYS_TYPE, MWAVE_RAD_TYPE, MWAVE_ID, &
                     & MWAVE_LAND, MWAVE_SERIOUS, IDEMIS_ASSIGN, MWAVE_EM_RET_FAILURE, MWAVE_TAU, &
                     & EMIS_FROM_ATLAS, EMIS_FROM_RETRIEVAL_AND_ATLAS,  &
-                    & MWAVE_SEA_ICE_ASSIM, MWAVE_SNOW_ASSIM, LDREVISED_AZIMUTH
+                    & MWAVE_SEA_ICE_ASSIM, MWAVE_SNOW_ASSIM, MWAVE_CHAN_MIDATMOS
 USE PARMWAVE,   ONLY: RMISSING_ANGLE, IMWAVE_CFRAC, RMWAVE_NO_EMIS 
 USE YOMCST  ,   ONLY: RG
 USE RTTOV_CONST,    ONLY: INST_ID_SSMIS, INST_ID_MHS, INST_ID_MWHS2, INST_ID_ATMS, INST_ID_AMSUA, INST_ID_SAPHIR
@@ -56,13 +58,13 @@ USE YOMCOCTP,   ONLY: NSSMI
 USE YOMVAR,     ONLY: LVARBC
 USE GOM_PLUS, ONLY: TYPE_GOM_PLUS
 USE VARBC_PRED, ONLY: TYPE_VARBC_PRED
-USE DBASE_VIEW_MOD, ONLY: DBASE_VIEW
+USE IFS_DBASE_VIEW_MOD, ONLY: IFS_DBASE_VIEW
 
 
 IMPLICIT NONE
           
 !* Common variables
-TYPE(DBASE_VIEW), INTENT(INOUT)        :: ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU 
+TYPE(IFS_DBASE_VIEW), INTENT(INOUT)        :: ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU 
 INTEGER (KIND=JPIM), INTENT    (IN)    :: KOBS, KLEV, KMAXCHANNELS
 TYPE (MWAVE_PHYS_TYPE), INTENT (INOUT) :: YD_MWAVE_PHYS_FW (KOBS)
 TYPE (MWAVE_RAD_TYPE) , INTENT (INOUT) :: YD_MWAVE_RAD     (KOBS)
@@ -72,7 +74,9 @@ TYPE(CLASS_VARBC), INTENT(IN) :: YDVARBC
 !* OTHER
 INTEGER (KIND=JPIM) :: IPROF, INPROC, INRT, I, INCHAN, ICH, JSAT, IRT
 INTEGER (KIND=JPIM), DIMENSION (KOBS) :: JPROF, JRT
+INTEGER (KIND=JPIM)               :: fastem_version       = 6 
 
+REAL    (KIND=JPRB) :: ZDUMMY_EMIS
 REAL    (KIND=JPRB), DIMENSION (KOBS,KLEV+1) :: ZPHYS_PH_FW
 REAL    (KIND=JPRB), DIMENSION (KOBS,KLEV)   :: ZPHYS_RAIN_FW, ZPHYS_SNOW_FW, ZPHYS_CRAIN_FW, ZPHYS_CSNOW_FW
 REAL    (KIND=JPRB), DIMENSION (KOBS,KLEV)   :: ZPHYS_CWC_FW, ZPHYS_CIC_FW , ZPHYS_CC_FW
@@ -275,7 +279,7 @@ DO I = 1, KOBS
     ZPHYS_LAT (INRT) = YD_MWAVE_RAD (I) % LAT 
     ZPHYS_LON (INRT) = YD_MWAVE_RAD (I) % LON
 
-    IF ( YD_MWAVE_RAD (I) % AZIMUTH /= RMISSING_ANGLE .AND. LDREVISED_AZIMUTH) THEN 
+    IF ( YD_MWAVE_RAD (I) % AZIMUTH /= RMISSING_ANGLE .AND. fastem_version==6) THEN 
       ! Windsat requires azimuth angle for emissivity calculation
       ZRAD_AZI (INRT) = YD_MWAVE_RAD (I) % AZIMUTH
     ELSE
@@ -310,7 +314,6 @@ IF (INRT > 0) THEN
   CALL MWAVE_EMIS_RTTOV (KLEV, INRT,   &  ! in: levels, profiles
     &  INCHAN                           , &  ! in: channels
     &  JSAT                             , &  ! in: satellite/sensor index
-    &  LDREVISED_AZIMUTH              , &  ! in: new RWD ocean emis scheme
     &  ZPHYS_P_FW    (1:INRT,:)       , &  ! in: pressure
     &  ZPHYS_PH_FW   (1:INRT,:)       , &  ! in: pressure half levels
     &  ZPHYS_T_FW    (1:INRT,:)       , &  ! in: temperature
@@ -471,6 +474,10 @@ IF (INRT > 0) THEN
        ENDDO
     ENDIF
 
+    ! Set dummy emissivity value for use with high peaking channels when emissivity retrieval fails
+    ZDUMMY_EMIS = 0.55_JPRB * (1.0_JPRB - YD_MWAVE_PHYS_FW (I) % LSM) &
+                & + 0.95_JPRB * YD_MWAVE_PHYS_FW (I) % LSM
+
     ! Final emissivity assignments
     DO ICH = 1, INCHAN
 
@@ -485,8 +492,12 @@ IF (INRT > 0) THEN
           ELSE
 
             ! Atlas values are missing.
-            YD_MWAVE_RAD (I) % EMIS_RTIN (ICH) = RMWAVE_NO_EMIS
-            YD_MWAVE_RAD (I) % SCREEN (ICH) = IBSET (YD_MWAVE_RAD(I) % SCREEN(ICH), MWAVE_EM_RET_FAILURE)
+            IF ( MWAVE_ID(JSAT) % CHANTYPE(ICH) == MWAVE_CHAN_MIDATMOS) THEN
+              YD_MWAVE_RAD (I) % EMIS_RTIN (ICH) = ZDUMMY_EMIS
+            ELSE
+              YD_MWAVE_RAD (I) % EMIS_RTIN (ICH) = RMWAVE_NO_EMIS
+              YD_MWAVE_RAD (I) % SCREEN (ICH) = IBSET (YD_MWAVE_RAD(I) % SCREEN(ICH), MWAVE_EM_RET_FAILURE)
+            ENDIF
 
           ENDIF 
         ELSEIF( LLRETOK(ICH) ) THEN
@@ -503,8 +514,12 @@ IF (INRT > 0) THEN
         ELSE
 
           ! No decent retrieval available.
-          YD_MWAVE_RAD (I) % EMIS_RTIN (ICH) = RMWAVE_NO_EMIS
-          YD_MWAVE_RAD (I) % SCREEN (ICH) = IBSET (YD_MWAVE_RAD(I) % SCREEN(ICH), MWAVE_EM_RET_FAILURE)
+          IF ( MWAVE_ID(JSAT) % CHANTYPE(ICH) == MWAVE_CHAN_MIDATMOS) THEN
+            YD_MWAVE_RAD (I) % EMIS_RTIN (ICH) = ZDUMMY_EMIS
+          ELSE
+            YD_MWAVE_RAD (I) % EMIS_RTIN (ICH) = RMWAVE_NO_EMIS
+            YD_MWAVE_RAD (I) % SCREEN (ICH) = IBSET (YD_MWAVE_RAD(I) % SCREEN(ICH), MWAVE_EM_RET_FAILURE)
+          ENDIF
 
         ENDIF
       ELSE
@@ -513,8 +528,12 @@ IF (INRT > 0) THEN
         IF( YD_MWAVE_RAD(I) % EMIS_ATLAS(ICH) /= RMDI .AND. .NOT. LLSNOW_OR_ICE) THEN
           YD_MWAVE_RAD(I)  % EMIS_RTIN (ICH) = YD_MWAVE_RAD(I) % EMIS_ATLAS (ICH)
         ELSE
-          YD_MWAVE_RAD (I) % EMIS_RTIN (ICH) = RMWAVE_NO_EMIS
-          YD_MWAVE_RAD (I) % SCREEN (ICH) = IBSET (YD_MWAVE_RAD(I) % SCREEN(ICH), MWAVE_EM_RET_FAILURE)
+          IF ( MWAVE_ID(JSAT) % CHANTYPE(ICH) == MWAVE_CHAN_MIDATMOS) THEN
+            YD_MWAVE_RAD (I) % EMIS_RTIN (ICH) = ZDUMMY_EMIS
+          ELSE
+            YD_MWAVE_RAD (I) % EMIS_RTIN (ICH) = RMWAVE_NO_EMIS
+            YD_MWAVE_RAD (I) % SCREEN (ICH) = IBSET (YD_MWAVE_RAD(I) % SCREEN(ICH), MWAVE_EM_RET_FAILURE)
+          ENDIF
         ENDIF
 
       ENDIF

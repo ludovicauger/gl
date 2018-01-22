@@ -24,13 +24,13 @@ subroutine perm_water (f_ghz, t_k, perm_re, perm_im)
 use parkind1, only: jprb
 
 implicit none
-	
+
 !* common variables
 real (kind=jprb), intent ( in) :: f_ghz, t_k
 real (kind=jprb), intent (out) :: perm_re, perm_im
 
 !INTF_END
-	
+
 !* local variables
 real (kind=jprb)  :: eps0, eps1, eps2, fp, fs, fac1, fac2, fac3, fac4, fac5, fac6
 real (kind=jprb)  :: theta
@@ -42,15 +42,15 @@ fac2  = fac1 * fac1
 eps0 = 77.66_jprb + 103.3_jprb * fac1
 eps1 = 5.48_jprb
 eps2 = 3.51_jprb
-      
+
 fp = 20.09_jprb -  142.0_jprb * fac1 + 294.0_jprb * fac2
 fs = 590.0_jprb - 1500.0_jprb * fac1
-     
+
 fac3 = f_ghz / fp
 fac4 = 1.0_jprb + fac3 * fac3
 fac5 = f_ghz / fs
 fac6 = 1.0_jprb + fac5 * fac5
-     
+
 perm_re = (eps0 - eps1) / fac4 + (eps1 - eps2) / fac6 + eps2
 perm_im = (eps0 - eps1) * fac3 / fac4 + (eps1 - eps2) * fac5 / fac6
 

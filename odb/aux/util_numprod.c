@@ -12,9 +12,11 @@ extern FILE *pbfp(integer4 khandle);
 
 #define len3oct(p) ( 256*(256*(integer4)*((p)) + (integer4)*((p+1)) ) + (integer4)*((p+2)) )
 
+#if !defined(DARWIN)
 #if !defined(FOPEN64)
 #if defined(_ABI64) || defined(__64BIT__)
 #define FOPEN64
+#endif
 #endif
 #endif
 

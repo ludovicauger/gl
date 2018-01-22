@@ -67,6 +67,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB      ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMMP0    ,ONLY : LOUTPUT, NPRINTLEV
 USE YOMLUN    ,ONLY : NULOUT
+USE SUVFE_HLP ,ONLY : MULPOL, DPOL, IPOL, GLOBAL2LOCAL
 
 ! --------------------------------------------------------------------------
 

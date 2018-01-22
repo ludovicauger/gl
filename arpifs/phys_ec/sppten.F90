@@ -55,7 +55,8 @@ SUBROUTINE SPPTEN (YDECLDP,YGFL,KIDIA,KFDIA,KLON,KLEV,KSDTN2D,PTSPHY,&
 !    Dec2015 S.Massart: perturbation of GFL tendencies
 !    Dec2015 A.Innes: CHEM tracers
 !    Jan2016 S.Lang    : modifications for SPPTGFIX
-!    SJ Lock : Jan-2016, Enabled independent perturbation patterns (iSPPT)
+!    Jan-2016, SJ Lock : Enabled independent perturbation patterns (iSPPT)
+!    Feb-2016, SJ Lock : LSPPTGFL, modifications to CHEM perturbations
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -135,8 +136,6 @@ REAL(KIND=JPRB), DIMENSION(KLEV) :: ZRX
 INTEGER(KIND=JPIM) :: JEXT,ITRC
 REAL(KIND=JPRB) :: ZPERT_GFL
 REAL(KIND=JPRB), DIMENSION(:), ALLOCATABLE :: ZDZPGFL
-LOGICAL :: LLGFLTEN
-
 
 #include "abor1.intfb.h"
 #include "fcttre.func.h"
@@ -156,16 +155,11 @@ LOGICAL :: LLGFLTEN
 !     r  : random number, 0<r<1
 
 IF (LHOOK) CALL DR_HOOK('SPPTEN',0,ZHOOK_HANDLE)
-ASSOCIATE(NSSOPT=>YDECLDP%NSSOPT,NGEMS=>YGFL%NGEMS,NGHG=>YGFL%NGHG,YGHG=>YGFL%YGHG,NTRAC=>YGFL%NTRAC, &
- & YTRAC=>YGFL%YTRAC, &
-       &  NAERO=>YGFL%NAERO,YAERO=>YGFL%YAERO,NCHEM=>YGFL%NCHEM,YCHEM=>YGFL%YCHEM)
-LLGFLTEN = .FALSE.
-IF (NGHG >0 .OR. NCHEM >0 .OR. NAERO > 0.) LLGFLTEN = .TRUE.
-IF ((NGEMS > 0) .AND. (NGHG >0)) THEN
-  LLGFLTEN = .TRUE. 
-ENDIF 
+ASSOCIATE(NSSOPT=>YDECLDP%NSSOPT,NGEMS=>YGFL%NGEMS,NGHG=>YGFL%NGHG,YGHG=>YGFL%YGHG, &
+  &  NAERO=>YGFL%NAERO,YAERO=>YGFL%YAERO,NCHEM=>YGFL%NCHEM,YCHEM=>YGFL%YCHEM,LSPPTGFL=>YGFL%LSPPTGFL)
 
-IF (LLGFLTEN) THEN
+IF (LSPPTGFL) THEN
+  !for CHEM perturbations
   ALLOCATE(ZDZPGFL(KTRAC))
 ENDIF
 
@@ -195,15 +189,12 @@ DO JK=1,KLEV
       ENDDO
     ENDIF
 
-    IF (LLGFLTEN) THEN
+    !Extract tendencies for CHEM perturbations
+    IF (LSPPTGFL) THEN
       ITRC=0
       DO JEXT=1,NGHG
         ITRC=ITRC+1
         ZDZPGFL(ITRC)=PTENC(JL,JK, ITRC)-PTENGFL(JL,JK,YGHG(JEXT)%MP1)
-      ENDDO
-      DO JEXT=1,NTRAC
-        ITRC=ITRC+1
-        ZDZPGFL(ITRC)=PTENC(JL,JK, ITRC)-PTENGFL(JL,JK,YTRAC(JEXT)%MP1)
       ENDDO
       DO JEXT=1,NAERO
         ITRC=ITRC+1
@@ -284,7 +275,8 @@ DO JK=1,KLEV
       ZQP1 (JL,JK)=ZQP1 (JL,JK) + ZPERT*PPHY_Q(JL,JK,J2D)*PTSPHY
     ENDDO
 
-    IF (LLGFLTEN) THEN !Perturb CHEM tendencies
+    !Perturb CHEM tendencies
+    IF (LSPPTGFL) THEN 
       J2D=1                        !temporary fix: always use pattern number 1
       ZPERT_GFL=PMULNOISE(JL,J2D)
       ZFACT = 1._JPRB+ZPERT_GFL
@@ -292,11 +284,6 @@ DO JK=1,KLEV
       DO JEXT=1,NGHG
         ITRC=ITRC+1
         PTENC(JL,JK, ITRC) = PTENGFL(JL,JK,YGHG(JEXT)%MP1)&
-        &                   +  ZFACT * ZDZPGFL(ITRC)
-      ENDDO
-      DO JEXT=1,NTRAC
-        ITRC=ITRC+1
-        PTENC(JL,JK, ITRC) = PTENGFL(JL,JK,YTRAC(JEXT)%MP1)&
         &                   +  ZFACT * ZDZPGFL(ITRC)
       ENDDO
       DO JEXT=1,NAERO
@@ -313,10 +300,10 @@ DO JK=1,KLEV
           PTENC(JL,JK, ITRC) = PTENGFL(JL,JK,YCHEM(JEXT)%MP1)&
         &                   +  ZFACT * ZDZPGFL(ITRC)
         ELSE
-          PTENC(JL,JK, ITRC) = PTENGFL(JL,JK,YCHEM(JEXT)%MP1)
+          PTENC(JL,JK, ITRC) = PTENGFL(JL,JK,YCHEM(JEXT)%MP1) &
+        &                            + ZDZPGFL(ITRC)
         ENDIF
       ENDDO
-
     ENDIF
 
     ! ------------------------------
@@ -472,7 +459,7 @@ IF (YSPPT_CONFIG%LSPPTGFIX) THEN
   ENDDO
 ENDIF
 
-IF (LLGFLTEN) THEN
+IF (LSPPTGFL) THEN
   DEALLOCATE(ZDZPGFL)
 ENDIF
 

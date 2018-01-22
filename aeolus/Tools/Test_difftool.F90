@@ -22,19 +22,17 @@ program Test_difftool
   !                          always returns exponent indicators in uppercase)
   ! 06-Dec-2010 J. de Kloe   Added tests for the new escape_commands() function
   ! 14-Nov-2012 J. de Kloe   remove unused use imports
+  ! 17-Aug-2017 J. de Kloe   phase out the verbosity module
   !
   !  #]
   !  #[ modules used
   USE diff_module, only: Init_diff_module, get_real_acc, split_complex_word, &
                          determine_is_complex,determine_is_real, escape_commands
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Compiler_Features, only: newline
   USE ErrorHandler, only: no_error, error_programming, &
                           error_diff_tool_syntax_error
   USE logging, only: program_abort
-  USE VerbosityControl, only: VerbosityReport
-  ! print_verbosity_setting, VerbosityError, VerbosityWarn, &
   !  #]
   !  #[ variables
   implicit none
@@ -54,7 +52,7 @@ program Test_difftool
 
   error_flag = no_error
   problem_found = .false.
-  call Init_diff_module(error_flag,ChoosenVerbosity=VerbosityReport)
+  call Init_diff_module(error_flag, debug_switch=.true.)
   if (error_flag .ne. no_error) &
        call program_abort(error_flag,"Init_diff_module")
   !  #]

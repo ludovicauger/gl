@@ -7,7 +7,6 @@ program TestHeightConv
   !     05-Dec-2011  M. Rennie      First version
 
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   Use height_conv, only: geop_to_geom, geom_to_geop
   Use Numerics, only: r8_
 

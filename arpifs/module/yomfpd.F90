@@ -17,12 +17,8 @@ SAVE
 
 ! NLAT : number of latitudes, poles are not included if Gaussian grid.
 ! NLON : number of longitudes.
-! RLATC : domain centre  !
-! RLONC : domain centre  !
-! RLATN : northern limit !
-! RLATS : southern limit !  IN DEGREES !!!!!
-! RLONW : western limit  !
-! RLONE : eastern limit  !
+! RLATC : domain centre  ! IN DEGREES !!!!!
+! RLONC : domain centre  ! IN DEGREES !!!!!
 
 ! RDELX and RDELY: resolution in x and y:
 !  given in metres if the arrival domain is LELAM
@@ -38,6 +34,13 @@ SAVE
 ! NFPBZONL : half-width of relaxation zone (I) zonal dimension
 ! NFPBZONG : half-width of relaxation zone (I) meridional dimension
 
+!========== FOR FRANGP0025 without missing data =====
+
+! NFPRLX : number of rows of I for interpolation and post-processing in x dir, first point
+! NFPRLY : number of rows of I for interpolation and post-processing in y dir
+! NFPRUX : number of rows of I for interpolation and post-processing in x dir, last point
+! NFPRUY : number of rows of I for interpolation and post-processing in y dir
+
 !========== DEFINITION OF BOYD DOMAIN =============
 
 !     NFPBWX     : width of Boyd extension zone in x direction
@@ -46,10 +49,6 @@ SAVE
 
 INTEGER(KIND=JPIM) :: NLAT(JPOSDOM)
 INTEGER(KIND=JPIM) :: NLON(JPOSDOM)
-REAL(KIND=JPRB) :: RLATN(JPOSDOM)
-REAL(KIND=JPRB) :: RLATS(JPOSDOM)
-REAL(KIND=JPRB) :: RLONW(JPOSDOM)
-REAL(KIND=JPRB) :: RLONE(JPOSDOM)
 
 INTEGER(KIND=JPIM) :: NFPLUX
 INTEGER(KIND=JPIM) :: NFPGUX
@@ -67,6 +66,11 @@ INTEGER(KIND=JPIM) :: NFPNOEXTZG
 
 INTEGER(KIND=JPIM) :: NFPBZONL
 INTEGER(KIND=JPIM) :: NFPBZONG
+
+INTEGER(KIND=JPIM) :: NFPRLX
+INTEGER(KIND=JPIM) :: NFPRUX
+INTEGER(KIND=JPIM) :: NFPRLY
+INTEGER(KIND=JPIM) :: NFPRUY
 
 !     ------------------------------------------------------------------
 END MODULE YOMFPD

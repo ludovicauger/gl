@@ -1,4 +1,4 @@
-SUBROUTINE SPCMASCOR(YDLAP,YDDYN,YDSPEC)
+SUBROUTINE SPCMASCOR(YDLAP,YDDYN,PSPSP)
 
 !**** *SPCMASCOR* - MASS CORRECTION IN SPECTRAL SPACE.
 !                   "MASCOR" cheap formulation of mass corrector.
@@ -44,7 +44,6 @@ USE YOMMP0             , ONLY : NPRINTLEV
 USE YOMCT3             , ONLY : NSTEP
 USE YOMDYN             , ONLY : TDYN
 USE YOMLAP             , ONLY : TLAP
-USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
 !     ------------------------------------------------------------------
 
@@ -52,7 +51,7 @@ IMPLICIT NONE
 
 TYPE(TLAP)          ,INTENT(IN)    :: YDLAP
 TYPE(TDYN)          ,INTENT(IN)    :: YDDYN
-TYPE(SPECTRAL_FIELD),INTENT(INOUT) :: YDSPEC
+REAL(KIND=JPRB)     ,INTENT(INOUT) :: PSPSP(:) 
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -70,17 +69,17 @@ IF (NPRINTLEV >= 1 ) THEN
   WRITE(NULERR,*) '   Current mass = ',YDDYN%GMASS0
   WRITE(NULERR,*) '   Increment    = ',YDDYN%GMASSINC
   WRITE(NULERR,*) '   Uncorrected value:'
-  WRITE(NULERR,*) '   ln(ps) (m=0,n=0) = ',YDSPEC%SP(YDLAP%NASM0(0))
-  WRITE(NULERR,*) '   Equiv.  mass = ',EXP(YDSPEC%SP(YDLAP%NASM0(0)))
+  WRITE(NULERR,*) '   ln(ps) (m=0,n=0) = ',PSPSP(YDLAP%NASM0(0))
+  WRITE(NULERR,*) '   Equiv.  mass = ',EXP(PSPSP(YDLAP%NASM0(0)))
 ENDIF
 
 ! * apply mass correction.
-YDSPEC%SP(YDLAP%NASM0(0))=YDSPEC%SP(YDLAP%NASM0(0))-YDDYN%GMASSINC
+PSPSP(YDLAP%NASM0(0))=PSPSP(YDLAP%NASM0(0))-YDDYN%GMASSINC
 
 IF ( NPRINTLEV >= 1 ) THEN
   WRITE(NULERR,*) '   Corrected value:'
-  WRITE(NULERR,*) '   ln(ps) (m=0,n=0) = ',YDSPEC%SP(YDLAP%NASM0(0))
-  WRITE(NULERR,*) '   Equiv.  mass = ',EXP(YDSPEC%SP(YDLAP%NASM0(0)))
+  WRITE(NULERR,*) '   ln(ps) (m=0,n=0) = ',PSPSP(YDLAP%NASM0(0))
+  WRITE(NULERR,*) '   Equiv.  mass = ',EXP(PSPSP(YDLAP%NASM0(0)))
   WRITE(NULERR,*)'*** SPCMASCOR at step ',NSTEP,' ***  END  ***'
 ENDIF
 

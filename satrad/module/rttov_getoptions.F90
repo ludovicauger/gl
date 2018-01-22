@@ -1,6 +1,14 @@
-Module Rttov_GetOptions
 ! Description:
-!   Functions to handle program arguments
+!> @file
+!!   Defines functions to handle program arguments
+!
+!> @brief
+!!   Defines functions to handle program arguments
+!!
+!! @details
+!!   These functions and subroutines are used internally to
+!!   process arguments passed to RTTOV executables on the
+!!   commandline.
 !
 ! Copyright:
 !    This software was developed within the context of
@@ -11,910 +19,921 @@ Module Rttov_GetOptions
 !    within the NWP SAF. The partners in the NWP SAF are
 !    the Met Office, ECMWF, KNMI and MeteoFrance.
 !
-!    Copyright 2010, EUMETSAT, All Rights Reserved.
+!    Copyright 2015, EUMETSAT, All Rights Reserved.
 !
-! Method:
-!
-! Current Code Owner: SAF NWP
-!
-! History:
-! Version   Date     Comment
-! -------   ----     -------
-! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
-!
-!
-! Code Description:
-!   Language:           Fortran 90.
-!   Software Standards: "European Standards for Writing and
-!     Documenting Exchangeable Fortran 90 Code".
-Use parkind1, only: jpim, jprb, jplm
+MODULE rttov_getoptions
 
-Use rttov_unix_env, Only: rttov_iargc, rttov_getarg, &
-  rttov_basename, rttov_countwords, rttov_getenv,    &
-  rttov_isalpha, rttov_isdigit, rttov_exit
+  USE parkind1, ONLY : jpim, jprb, jplm
 
-Implicit None
+  USE rttov_unix_env, ONLY : rttov_iargc, rttov_getarg, &
+    rttov_basename, rttov_countwords, rttov_getenv,     &
+    rttov_isalpha, rttov_isdigit, rttov_exit
 
-Interface GetOption
-  Module Procedure GetOptionS, GetOptionSL, &
-                   GetOptionI, GetOptionIL, &
-                   GetOptionR, GetOptionRL, &
-                   GetOptionB
-                   
-End Interface
+  IMPLICIT NONE
 
-!! @todo : list with fixed size
+  INTERFACE GetOption
+    MODULE PROCEDURE GetOptionS, GetOptionSL, &
+                     GetOptionI, GetOptionIL, &
+                     GetOptionR, GetOptionRL, &
+                     GetOptionB
 
-Public :: GetOption, InitOptions, CheckOptions, AddGroup
+  END INTERFACE
 
-Integer, Parameter :: argsizemax = 256
+  !! @todo : list with fixed size
 
-Character(len=argsizemax), Pointer :: myargs(:) => NULL()
-Logical(Kind=jplm), Pointer :: check_args(:) => NULL()
-Logical(Kind=jplm) :: lhelp  = .false., lshell = .false.
+  PUBLIC :: GetOption, InitOptions, InitOptionsStr, CheckOptions, AddGroup
 
-Character(Len=1056) :: message_opt = ""
+  INTEGER, PARAMETER :: argsizemax = 256
 
+  CHARACTER(LEN=argsizemax), POINTER :: myargs(:) => NULL()
+  LOGICAL(KIND=jplm), POINTER :: check_args(:) => NULL()
+  LOGICAL(KIND=jplm) :: lhelp  = .FALSE., lshell = .FALSE.
 
-Type rttov_opt
-  Character(Len=32) :: key, type
-  Character(Len=1024) :: use
-  Logical(Kind=jplm) :: group = .false.
-End Type
+  CHARACTER(LEN=1056) :: message_opt = ""
+  INTEGER(KIND=jpim) :: sepind(0:1024)
 
-Integer(Kind=jpim) :: nopt_seen
-Type(rttov_opt), Pointer :: opt_seen(:) => NULL()
+  TYPE rttov_opt
+    CHARACTER(LEN=32)   :: key, type
+    CHARACTER(LEN=1024) :: use
+    LOGICAL(KIND=jplm)  :: group = .FALSE.
+  END TYPE
 
-Private
+  INTEGER(KIND=jpim) :: nopt_seen
+  TYPE(rttov_opt), POINTER :: opt_seen(:) => NULL()
 
-Contains
+  PRIVATE
 
-Subroutine AddGroup( use )
-Character(Len=*), Intent(in) :: use
+CONTAINS
 
-Call init_opt_seen()
-nopt_seen = nopt_seen + 1
-Call grow_opt_seen()
+SUBROUTINE AddGroup(use)
+  CHARACTER(LEN=*), INTENT(IN) :: use
 
-opt_seen(nopt_seen)%group = .true.
-opt_seen(nopt_seen)%use = use
+  CALL init_opt_seen()
+  nopt_seen = nopt_seen + 1
+  CALL grow_opt_seen()
 
+  opt_seen(nopt_seen)%group = .TRUE.
+  opt_seen(nopt_seen)%use = use
 
-End Subroutine
+END SUBROUTINE
 
-Character(len=argsizemax) Function get_env_opt( key )
-Character(Len=*), Intent(in) :: key
-Character(len=argsizemax) :: key_env, val_env
-Integer(Kind=jpim) :: i, n
-Character :: c
+CHARACTER(LEN=argsizemax) FUNCTION get_env_opt(key)
+  CHARACTER(LEN=*), INTENT(IN) :: key
 
-key_env = key(3:)
+  CHARACTER(LEN=argsizemax) :: key_env, val_env
+  INTEGER(KIND=jpim) :: i, n
+  CHARACTER :: c
 
-n = len(Trim(key_env))
-do i = 1, n
-  c = key_env(i:i)
-  if((.not.rttov_isalpha(c)) .and. &
-     (.not.rttov_isdigit(c)) .and. &
-     (c .ne. '_' )) then
-    key_env(i:i) = '_'
-  endif
-enddo
+  key_env = key(3:)
 
-val_env = ""
-Call rttov_getenv( 'rttov_opt_'//Trim(key_env), val_env )
+  n = LEN(TRIM(key_env))
+  DO i = 1, n
+    c = key_env(i:i)
+    IF ((.NOT.rttov_isalpha(c)) .AND. &
+        (.NOT.rttov_isdigit(c)) .AND. &
+        (c .NE. '_')) THEN
+      key_env(i:i) = '_'
+    ENDIF
+  ENDDO
 
-!Print *, " key = ", Trim(key_env), " val = ", Trim(val_env)
+  val_env = ""
+  CALL rttov_getenv('rttov_opt_'//TRIM(key_env), val_env)
+  !PRINT *, " key = ", TRIM(key_env), " val = ", TRIM(val_env)
+  get_env_opt = val_env
 
-get_env_opt = val_env
+END FUNCTION
 
-End Function
+SUBROUTINE mygetarg(i, s)
+  INTEGER(KIND=jpim), INTENT(IN)  :: i
+  CHARACTER(LEN=*),   INTENT(OUT) :: s
 
-Subroutine mygetarg( i, s )
-  Integer(Kind=jpim), Intent(in)  :: i
-  Character(Len=*),      Intent(out) :: s
-!
-  If( associated( myargs ) ) Then
-    if( i .le. ubound( myargs, 1 ) ) then
+  IF (ASSOCIATED(myargs)) THEN
+    IF (i .LE. UBOUND(myargs, 1)) THEN
       s = myargs(i)
-    else
+    ELSE
       s = ""
-    endif
-  Else
-    call rttov_getarg( i, s )
-  Endif
-End Subroutine
+    ENDIF
+  ELSE
+    CALL rttov_getarg(i, s)
+  ENDIF
+END SUBROUTINE
 
-Integer function myiargc()
-  Integer :: n
-  if( associated(myargs) ) then
-    n = ubound( myargs, 1 )
-  else
+INTEGER FUNCTION myiargc()
+  INTEGER :: n
+  IF (ASSOCIATED(myargs)) THEN
+    n = UBOUND(myargs, 1)
+  ELSE
     n = rttov_iargc()
-  endif
+  ENDIF
   myiargc = n
-End function
+END FUNCTION
 
-Subroutine addopt_shell( key, type, mnd, use )
-  character*(*), intent(in) :: key, type, use
-  logical(kind=jplm), intent(in) :: mnd
-  optional :: use, mnd
-!
-  character(len=argsizemax) :: str
-  integer :: nn, n, n1, i1, i2, k
-  character(len=argsizemax), pointer :: myargs1(:)
+SUBROUTINE addopt_shell(key, type, mnd, use)
+  CHARACTER(LEN=*),   INTENT(IN) :: key, type, use
+  LOGICAL(KIND=jplm), INTENT(IN) :: mnd
+  OPTIONAL :: use, mnd
+
+  CHARACTER(LEN=argsizemax) :: str
+  INTEGER :: nn, n, n1, i1, i2, k
+  CHARACTER(LEN=argsizemax), POINTER :: myargs1(:)
 
   myargs1 => NULL()
 
-  If( Present( use ) ) Write( *, '("> ",A)' ) Trim(use)
-  If( Present( mnd ) ) Then
-    If( mnd ) Write( *, * ) "[Mandatory]"
-  endif 
-  Write( *, * ) "* Option: [", type, "]", " ", Trim(key)
-  Read( *, '(A)' ) str
+  IF (PRESENT(use)) WRITE(*, '("> ",A)') TRIM(use)
+  IF (PRESENT(mnd)) THEN
+    IF (mnd) WRITE(*, *) "[Mandatory]"
+  ENDIF
+  WRITE(*, *) "* Option: [", type, "]", " ", TRIM(key)
+  READ(*, '(A)') str
 
-! Print *, "str = ",Trim(str)
-  if( Trim(str) .ne. "" )  then
-    If( type .eq. 'flag' ) Then
+! PRINT *, "str = ",TRIM(str)
+  IF (TRIM(str) .NE. "") THEN
+    IF (type .EQ. 'flag') THEN
       nn = 0
-    Else
-      nn = rttov_countwords( str )
-    EndIf
-    n  = ubound( myargs, 1 )
+    ELSE
+      nn = rttov_countwords(str)
+    ENDIF
+    n  = UBOUND(myargs, 1)
     n1 = n + nn + 1
 
 !
 ! realloc myargs
 !
-    allocate( myargs1(0:n1) )
+    ALLOCATE(myargs1(0:n1))
     myargs1(0:n) = myargs(0:n)
-    deallocate( myargs )
+    DEALLOCATE(myargs)
     myargs => myargs1
     myargs(n+1) = key
 
 !
 ! parse argument list
 !
-    if( type .ne. 'flag' ) Then
+    IF (type .NE. 'flag') THEN
       k = 1
       i1 = 1
-      loop_i1 : do 
-        do
-          if( i1 .gt. len(str)) exit loop_i1
-          if( str(i1:i1) .ne. ' ' ) exit
+      loop_i1 : DO
+        DO
+          IF (i1 .GT. LEN(str)) EXIT loop_i1
+          IF (str(i1:i1) .NE. ' ') EXIT
           i1 = i1+1
-        enddo
+        ENDDO
         i2 = i1+1
-        do
-          if( i2 .gt. len(str)) exit
-          if( str(i2:i2) .eq. ' ' ) exit
+        DO
+          IF (i2 .GT. LEN(str)) EXIT
+          IF (str(i2:i2) .EQ. ' ') EXIT
           i2 = i2+1
-        enddo
-!Print *, i1, i2
+        ENDDO
+!PRINT *, i1, i2
         myargs(n+1+k) = str(i1:i2-1)
-!Print *, k, Trim(myargs(n+1+k))
+!PRINT *, k, TRIM(myargs(n+1+k))
         k = k+1
         i1 = i2+1
-      enddo loop_i1
-    endif
-  endif
+      ENDDO loop_i1
+    ENDIF
+  ENDIF
 
-End Subroutine
+END SUBROUTINE
 
-Subroutine init_opt_seen()
+SUBROUTINE init_opt_seen()
 
-  If( .not. associated( opt_seen ) ) Then
+  IF (.NOT. ASSOCIATED(opt_seen)) THEN
     nopt_seen = 0
-    Allocate( opt_seen( 32 ) )
-  EndIf
+    ALLOCATE(opt_seen(32))
+  ENDIF
 
-End Subroutine
+END SUBROUTINE
 
-Subroutine grow_opt_seen()
-  Integer(Kind=jpim) :: n
-  Type(rttov_opt), Pointer :: opt_seen1(:)
+SUBROUTINE grow_opt_seen()
+  INTEGER(KIND=jpim) :: n
+  TYPE(rttov_opt), POINTER :: opt_seen1(:)
 
-  n = size( opt_seen )
-  If( nopt_seen .ge. n ) Then ! realloc data
+  n = SIZE(opt_seen)
+  IF (nopt_seen .GE. n) THEN ! realloc data
     opt_seen1 => opt_seen
-    allocate( opt_seen( 2 * n ) )
+    ALLOCATE(opt_seen(2 * n))
     opt_seen(1:nopt_seen) = opt_seen1(1:nopt_seen)
-    deallocate( opt_seen1 )
-  EndIf
+    DEALLOCATE(opt_seen1)
+  ENDIF
 
-End Subroutine
+END SUBROUTINE
 
-Subroutine addopt( key, type, use )
-  character*(*), intent(in) :: key, type, use
-  optional :: use
+SUBROUTINE addopt(key, type, use)
+  CHARACTER(LEN=*), INTENT(IN) :: key, type, use
+  OPTIONAL :: use
 
-  Call init_opt_seen()
+  CALL init_opt_seen()
 
   nopt_seen = nopt_seen + 1
 
-  Call grow_opt_seen()
+  CALL grow_opt_seen()
 
   opt_seen(nopt_seen)%key  = key
   opt_seen(nopt_seen)%type = type
 
-  If( Present( use ) ) then
+  IF (PRESENT(use)) THEN
     opt_seen(nopt_seen)%use  = use
-  else
+  ELSE
     opt_seen(nopt_seen)%use  = ''
-  endif
+  ENDIF
 
-End Subroutine
+END SUBROUTINE
 
-Subroutine InitOptions( Message )
- Character(Len=*), optional, intent(in) :: Message
- integer(kind=jpim) :: n, i
- character(len=32) :: str
- n = rttov_iargc()
+SUBROUTINE InitOptions(Message)
+  CHARACTER(LEN=*), OPTIONAL, INTENT(IN) :: Message
+  INTEGER(KIND=jpim) :: n, i
+  CHARACTER(LEN=32) :: str
+  n = rttov_iargc()
 
- allocate( myargs(0:n) )
- do i = 0, n
-   call rttov_getarg( i, myargs(i) )
- enddo
+  ALLOCATE(myargs(0:n))
+  DO i = 0, n
+    CALL rttov_getarg(i, myargs(i))
+  ENDDO
 
- If( Present( Message ) ) Then
+  IF (PRESENT(Message)) THEN
   message_opt = Message
- Else
+  ELSE
   message_opt = ""
- EndIf
+  ENDIF
 
- if( n .eq. 1 ) then
-   call mygetarg( 1_jpim, str )
-   if( trim( str ) .eq. '--help' ) then
-     lhelp = .true.
-     return
-   else if( trim( str ) .eq. '--shell' ) then
-     lshell = .true.
-     return
-   endif
- endif
+  IF (n .EQ. 0) THEN
+    lhelp = .TRUE.
+    RETURN
+  ENDIF
 
- lhelp = .false.
- allocate( check_args( n ) )
- check_args = .FALSE.
+  IF (n .EQ. 1) THEN
+    CALL mygetarg(1_jpim, str)
+    IF (TRIM(str) .EQ. '--help') THEN
+      lhelp = .TRUE.
+      RETURN
+    ELSE IF (TRIM(str) .EQ. '--shell') THEN
+      lshell = .TRUE.
+      RETURN
+    ENDIF
+  ENDIF
 
-End Subroutine
+  lhelp = .FALSE.
+  ALLOCATE(check_args(n))
+  check_args = .FALSE.
 
+END SUBROUTINE
 
+SUBROUTINE InitOptionsStr(fromstr, Message)
+  CHARACTER(LEN=*), OPTIONAL, INTENT(IN) :: Message
+  CHARACTER(LEN=*), INTENT(IN) :: fromstr
 
-Subroutine CheckOptions()
- integer(kind=jpim) :: i, n, is, ns, ks
- character(len=argsizemax) :: opt, prog
- logical(kind=jplm) :: pb
- character(len=10) :: fmt
+  INTEGER(KIND=jpim) :: n, i
+  CHARACTER(LEN=32) :: str
+  CHARACTER(LEN=LEN(fromstr)) :: nstr
 
- integer(kind=jpim), parameter :: lgline = 130
- integer(kind=jpim) :: halflgline = lgline/2
- character(len=lgline+14) :: buf
- character(len=3) :: buffmt
+  sepind(0)=0
 
- character(len=lgline*20) line_opt
- integer(kind=jpim) :: sepind(lgline*20)
- integer(kind=jpim) :: nbsep
- integer(kind=jpim) :: l, i1, i2
+  nstr = ADJUSTL(fromstr)
+  CALL nseparators(' ', TRIM(nstr), n, sepind(1:100))
 
- call mygetarg( 0_jpim, prog )
+  ALLOCATE(myargs(0:n))
+  myargs(0) = "fromstring"
+  DO i = 1, n
+    myargs(i)= ADJUSTL(nstr(sepind(i-1_jpim)+1:sepind(i)))
+  ENDDO
 
- if( lhelp ) then
-   Print *, "Program: ", Trim(rttov_basename( prog ))
-   if( Trim(message_opt) .ne. "" ) Then
-     call nseparators(';', message_opt, nbsep, sepind)
-     i1 = 0_jpim
-     i2 = 0_jpim
-     do l = 1, nbsep
-       i1 = i2 + 1_jpim
-       i2 = sepind(l)
-       If( message_opt(i2:i2) .eq. ";" ) Then
-         line_opt=message_opt(i1:i2-1)
-       Else
-         line_opt=message_opt(i1:i2)
-       EndIf
-       ns = Len(line_opt)
+  IF (PRESENT(Message)) THEN
+   message_opt = Message
+  ELSE
+   message_opt = ""
+  ENDIF
 
-       do is = 1, ns / lgline
-         ks = Len( Trim(line_opt(1+(is-1)*lgline:is*lgline)) )
-         If( ks .gt. 0 ) Then
-           If( is .eq. 1 ) Then
-             Write( *, '("    ")', advance = 'no' )
-           Else
-             Write( *, '("  > ")', advance = 'no' )
-           EndIf
-           Write( fmt, '("(A",I3.3,")")' ) ks
-           Write( *, fmt ) Trim(line_opt(1+(is-1)*lgline:is*lgline))
-         EndIf
-       enddo
-     enddo
-   endif
+  IF (n .EQ. 1) THEN
+    CALL mygetarg(1_jpim, str)
+    IF (TRIM(str) .EQ. '--help') THEN
+      lhelp = .TRUE.
+      RETURN
+    ELSE IF (TRIM(str) .EQ. '--shell') THEN
+      lshell = .TRUE.
+      RETURN
+    ENDIF
+  ENDIF
 
-   write(buffmt, '(i3)') len(buf)
+  lhelp = .FALSE.
+  ALLOCATE(check_args(n))
+  check_args = .FALSE.
+END SUBROUTINE
 
-   do i = 1, nopt_seen
+SUBROUTINE CheckOptions()
+  INTEGER(KIND=jpim) :: i, n, is, ns, ks
+  CHARACTER(LEN=argsizemax) :: opt, prog
+  LOGICAL(KIND=jplm) :: pb
+  CHARACTER(LEN=10) :: fmt
 
-     if(opt_seen(i)%group) then
-       Write( *, * ) 
-       If( Trim(opt_seen(i)%use) .ne. "" ) &
-         Write( *, * ) '* '//Trim(opt_seen(i)%use)
-       cycle
-     endif
+  INTEGER(KIND=jpim), PARAMETER :: lgline = 130
+  INTEGER(KIND=jpim) :: halflgline = lgline/2
+  CHARACTER(LEN=lgline+14) :: buf
+  CHARACTER(LEN=3) :: buffmt
 
-     buf = ""
+  CHARACTER(LEN=lgline*20) line_opt
+  INTEGER(KIND=jpim) :: sepind(lgline*20)
+  INTEGER(KIND=jpim) :: nbsep
+  INTEGER(KIND=jpim) :: l, i1, i2
 
-     write( buf, '(A32,"   ",A15)' ) &
-         Trim(opt_seen(i)%key), &
-         Trim(opt_seen(i)%type)
+  CALL mygetarg(0_jpim, prog)
 
-     If( Trim(opt_seen(i)%use) .ne. '' ) Then
-       call nseparators(';',opt_seen(i)%use, nbsep, sepind)
-       i1 = 0_jpim
-       i2 = 0_jpim
-       do l = 1, nbsep
-         i1 = i2 + 1_jpim
-         i2 = sepind(l)
-       
-         If( opt_seen(i)%use(i2:i2) .eq. ";" ) Then
-           line_opt=opt_seen(i)%use(i1:i2-1)
-         Else
-           line_opt=opt_seen(i)%use(i1:i2)
-         EndIf
-         ns = Len(line_opt)
+  IF (lhelp) THEN
+    PRINT *, "Program: ", TRIM(rttov_basename(prog))
+    IF (TRIM(message_opt) .NE. "") THEN
+      CALL nseparators(';', message_opt, nbsep, sepind)
+      i1 = 0_jpim
+      i2 = 0_jpim
+      DO l = 1, nbsep
+        i1 = i2 + 1_jpim
+        i2 = sepind(l)
+        IF (message_opt(i2:i2) .EQ. ";") THEN
+          line_opt=message_opt(i1:i2-1)
+        ELSE
+          line_opt=message_opt(i1:i2)
+        ENDIF
+        ns = LEN(line_opt)
 
-         do is = 1, ns / halflgline
-           ks = Len(Trim(line_opt(1+(is-1)*halflgline:is*halflgline)))
-           If( ks .gt. 0 ) Then
-             If( is .eq. 1 .and. l .eq. 1) Then
-               buf = Trim(buf)//" :   "//Trim(line_opt(1+(is-1)*halflgline:is*halflgline))
-             Elseif( is.eq.1 ) Then
+        DO is = 1, ns / lgline
+          ks = LEN(TRIM(line_opt(1+(is-1)*lgline:is*lgline)))
+          IF (ks .GT. 0) THEN
+            IF (is .EQ. 1) THEN
+              WRITE(*, '("    ")', advance = 'no')
+            ELSE
+              WRITE(*, '("  > ")', advance = 'no')
+            ENDIF
+            WRITE(fmt, '("(A",I3.3,")")') ks
+            WRITE(*, fmt) TRIM(line_opt(1+(is-1)*lgline:is*lgline))
+          ENDIF
+        ENDDO
+      ENDDO
+    ENDIF
+
+    WRITE(buffmt, '(i3)') LEN(buf)
+
+    DO i = 1, nopt_seen
+
+      IF (opt_seen(i)%group) THEN
+        WRITE(*, *)
+        IF (TRIM(opt_seen(i)%use) .NE. "") &
+          WRITE(*, *) '* '//TRIM(opt_seen(i)%use)
+        cycle
+      ENDIF
+
+      buf = ""
+
+      WRITE(buf, '(A32,"   ",A15)') &
+          TRIM(opt_seen(i)%key), &
+          TRIM(opt_seen(i)%type)
+
+      IF (TRIM(opt_seen(i)%use) .NE. '') THEN
+        CALL nseparators(';',opt_seen(i)%use, nbsep, sepind)
+        i1 = 0_jpim
+        i2 = 0_jpim
+        DO l = 1, nbsep
+          i1 = i2 + 1_jpim
+          i2 = sepind(l)
+
+          IF (opt_seen(i)%use(i2:i2) .EQ. ";") THEN
+            line_opt=opt_seen(i)%use(i1:i2-1)
+          ELSE
+            line_opt=opt_seen(i)%use(i1:i2)
+          ENDIF
+          ns = LEN(line_opt)
+
+          DO is = 1, ns / halflgline
+            ks = LEN(TRIM(line_opt(1+(is-1)*halflgline:is*halflgline)))
+            IF (ks .GT. 0) THEN
+              IF (is .EQ. 1 .AND. l .EQ. 1) THEN
+                buf = TRIM(buf)//" :   "//TRIM(line_opt(1+(is-1)*halflgline:is*halflgline))
+              ELSEIF (is.EQ.1) THEN
 !                     000000000011111111112222222222333333333344444444445555555555
 !                     012345678901234567890123456789012345678901234567890123456789
-               buf = "                                                       "&
-                     //Trim(line_opt(1+(is-1)*halflgline:is*halflgline))
-             Else
-               buf = "                                                     > "&
-                     //Trim(line_opt(1+(is-1)*halflgline:is*halflgline))
-             EndIf
-             Write( *, '(A'//Trim(buffmt)//')' ) buf
-           EndIf
-         enddo
-       enddo
-     Else
-       write( *, '(A'//Trim(buffmt)//')' ) buf
-       write( *, * )
-     EndIf
-
-   enddo
-   stop
- else if( associated( check_args ) ) then
-   n = size( check_args )
-   pb = .FALSE.
-   do i = 1, n
-     if( .not. check_args(i) ) then
-       call mygetarg( i, opt )
-       if( opt(1:2) .eq. '--' ) then
-         print *, 'Invalid option: ', Trim(opt)
-         pb = .TRUE.
-         check_args(i) = .True.
-       endif
-     endif
-   enddo
-
-   do i = 1, n
-     if( .not. check_args(i) ) then
-       call mygetarg( i, opt )
-       print *, 'Garbage in options:`', Trim(opt), "'"
-       pb = .TRUE.
-       Exit
-     endif
-   enddo
-
-   if( pb ) call rttov_exit(1_jpim)
-
-   deallocate( check_args )
- else if( lshell ) then
-   open( 77, file = Trim(prog)//'.sh', form = 'formatted' )
-   write( 77, '("#!/bin/sh")' )
-   write( 77, * )
-   write( 77, '(A)', advance = 'no' ) Trim(prog)
-   n = ubound( myargs, 1 )
-   do i = 1, n
-     if( myargs(i) .eq. '--shell' ) cycle
-     if( myargs(i)(1:2) .eq. '--' ) then
-       write( 77, '(" \")' )
-       write( 77, '("    ")', advance = 'no' )
-     endif
-     write( 77, '(" ",A)', advance = 'no' ) Trim(myargs(i))
-   enddo
-   write( 77, * )
-   close(77)
- endif
-
-
-
- if( associated( opt_seen ) ) deallocate( opt_seen )
- if( associated( myargs ) ) deallocate( myargs )
-End Subroutine
-
-
-Subroutine Check_mnd( key, mnd, use )
- Character(Len=*),           Intent(in) :: key
- Character(Len=*), optional, Intent(in) :: use
- Logical(Kind=jplm), optional, Intent(in) :: mnd
-!
- Character(len=argsizemax) :: prog
-
- If( Present( mnd ) ) Then
-   If( mnd ) Then
-     Call mygetarg( 0_jpim, prog )
-     Write( *, '("PROGRAM: ",(a))' ) Trim( prog )
-     Write( *, '("ERROR:   Option `",(a),"'' is mandatory")' ) Trim( key )
-     If( Present( use ) ) Write( *, '("         ",(a)," : ",(a))' ) Trim( key ), Trim( use )
-     Call rttov_exit(1_jpim)
-   EndIf
- EndIf
-
-End Subroutine
-
-Subroutine FindArgIndex( key, i, n )
- Character(Len=*),      Intent(in)  :: key
- Integer(Kind=jpim), Intent(out) :: i, n
- Character(len=argsizemax) :: arg
-
- n = myiargc()
- Do i = 1, n
-   Call mygetarg( i, arg )
-   If( Trim( arg ) .eq. Trim( key ) ) Return
- EndDo
- i = -1_jpim
-End Subroutine
-
-Subroutine FindNextArgIndex( i, j )
- Integer(Kind=jpim), Intent(in)  :: i
- Integer(Kind=jpim), Intent(out) :: j
-!
- Character(len=argsizemax) :: arg
- Integer(Kind=jpim) :: n
-
- n = myiargc()
- Do j = i+1, n
-  Call mygetarg( j, arg )
-  If( arg(1:2) .eq. '--' ) Exit
- EndDo
-
-End Subroutine
-
-Subroutine GetOptionS( key, val, mnd, use )
-!
- Character(Len=*), Intent(in)  :: key
- Character(Len=*), Intent(inout) :: val
- Logical(Kind=jplm), Intent(in), optional :: mnd
- Character(Len=*), Intent(in), optional :: use
-!
- Integer(Kind=jpim) :: i, n
- Character(len=argsizemax) :: arg
- Logical(Kind=jplm) :: lshell1
- Logical(Kind=jplm) :: found
-
- lshell1 = lshell
-
- if( lhelp ) then
-   Call addopt( key, 'string', use )
-   return
- else if( lshell ) then
-   lshell = .false.
-   call addopt_shell( key, 'string', mnd, use )
- endif
-
- Call FindArgIndex( key, i, n )
-
- found = ( 0 .lt. i ) .and. ( i .lt. n )
-
- If( found ) Then
-   if( associated( check_args ) ) Then
-     check_args(i)   = .TRUE.
-     check_args(i+1) = .TRUE.
-   EndIf
-   Call mygetarg( i+1_jpim, val )
- Else
-   arg = get_env_opt( key )
-   found = arg .ne. ""
-   If( found ) val = arg
- EndIf
-
- If( .not. found ) &
-   Call check_mnd( key, mnd, use )
-
- lshell = lshell1
-
-End Subroutine
-
-Subroutine GetOptionI( key, val, mnd, use )
-!
- Character(Len=*),      Intent(in)  :: key
- Integer(Kind=jpim), Intent(inout) :: val
- Logical(Kind=jplm), optional, Intent(in) :: mnd
- Character(Len=*), optional, Intent(in) :: use
-!
- Character(len=argsizemax) :: sval
- Integer :: err
- Logical(Kind=jplm) :: lshell1
-
- lshell1 = lshell
- 
- if( lhelp ) then
-   Call addopt( key, 'integer', use )
-   return
- else if( lshell ) then
-   lshell = .false.
-   call addopt_shell( key, 'integer', mnd, use )
- endif
- 
- sval = ""
- Call GetOptionS( key, sval, mnd, use )
- If( Trim( sval ) .ne. "" ) Then
-   Read( sval, *, iostat = err ) val
-   If( err .ne. 0 ) Then
-     Print *, "Error while parsing option "//Trim(key)
-     Call rttov_exit(1_jpim)
-   EndIf
- EndIf
-
- lshell = lshell1
-
-End Subroutine
-
-Subroutine GetOptionR( key, val, mnd, use )
-!
- Character(Len=*),   Intent(in)  :: key
- Real(Kind=jprb), Intent(inout) :: val
- Logical(Kind=jplm), optional, Intent(in) :: mnd
- Character(Len=*), optional, Intent(in) :: use
-!
- Character(len=argsizemax) :: sval
- Integer :: err
- Logical(Kind=jplm) :: lshell1
-
- lshell1 = lshell
- 
- if( lhelp ) then
-   Call addopt( key, 'real', use )
-   return
- else if( lshell ) then
-   lshell = .false.
-   call addopt_shell( key, 'real', mnd, use )
- endif
- 
- sval = ""
- Call GetOptionS( key, sval, mnd, use )
- If( Trim( sval ) .ne. "" ) Then
-   Read( sval, *, iostat = err ) val
-   If( err .ne. 0 ) Then
-     Print *, "Error while parsing option "//Trim(key)
-     Call rttov_exit(1_jpim)
-   EndIf
- EndIf
-
- lshell = lshell1
-
-End Subroutine
-
-Subroutine ReadASLFromString( val, sval )
- Character(len=*), Intent(out) :: val(:)
- Character(Len=*), Intent(in) :: sval
-!
- Integer(Kind=jpim) :: i, j, k, n
-
- n = len( sval )
-
- i = 1
- k = 1
- do1 : do 
-   do
-     if( i .gt. n ) exit do1
-     if( sval(i:i) .ne. ' ' ) exit
-     i = i + 1
-   enddo
-   j = i
-   do
-     if( j .gt. n ) exit 
-     if( sval(j:j) .eq. ' ' ) exit
-     j = j + 1
-   enddo
-
-   val(k) = sval(i:j-1)
-   i = j
-   k = k + 1
- enddo do1
-
-
-End Subroutine
-
-Subroutine ReadSLFromString( val, sval )
- Character(len=*), Pointer :: val(:)
- Character(Len=*), Intent(in) :: sval
-!
- Integer(Kind=jpim) :: n
-
- n = rttov_countwords( sval )
- allocate( val( n ) )
-
- Call ReadASLFromString( val, sval )
-
-End Subroutine
-
-Subroutine ReadSLFromFile( val, sval )
- Character(len=*), Pointer :: val(:)
- Character(Len=*), Intent(in) :: sval
-!
- Integer(Kind=jpim) :: k, n
- Integer(Kind=jpim) :: ioerr
- Character(len=4096) :: buffer
-
-
- Open( 77, file = Trim(sval), form = 'formatted', status = 'old', iostat = ioerr )
- If( ioerr .ne. 0 ) Then
-   Print '( "Could not open ",A, " for reading")', Trim(sval)
-   Call rttov_exit(1_jpim)
- EndIf
- n = 0_jpim
- Do 
-   Read( 77, '(A)', end = 500 ) buffer
-   n = n + Rttov_CountWords( buffer )
- EndDo
-
- 500 Continue
-
- Rewind( 77 )
-
- Allocate( val( n ) )
- 
- k = 1
- Do 
-   Read( 77, '(A)', end = 600 ) buffer
-   n = rttov_countwords( buffer )
-   Call ReadASLFromString( val(k:k+n-1), buffer )
-   k = k + n
- EndDo
-
- 600 Continue
-
-
- Close( 77 )
- 
-End Subroutine
-
-Subroutine GetOptionSL( key, val, mnd, use )
-!
- Character(Len=*), Intent(in) :: key
- Character(len=*), Pointer :: val(:)
- Logical(Kind=jplm), optional, Intent(in) :: mnd
- Character(Len=*), optional, Intent(in) :: use
-!
- Integer(Kind=jpim) :: i, j, k, n
- Character(len=argsizemax) :: arg
- Character(len=argsizemax) :: sval
- Logical(Kind=jplm) :: lshell1
- Logical(Kind=jplm) :: found
-
- lshell1 = lshell
- 
- if( lhelp ) then
-   Call addopt( key, 'string-list', use )
-   return
- else if( lshell ) then
-   lshell = .false.
-   call addopt_shell( key, 'string-list', mnd, use )
- endif
- 
- Call FindArgIndex( key, i, n )
-
- found = i >= 0
-
- If( found ) Then
-
-   Call FindNextArgIndex( i, j )
-
-   Allocate( val( j - i - 1 ) )
-   
-   if( associated( check_args ) ) &
-     check_args(i) = .TRUE.
-   
-   Do k = i+1, j-1
-     if( associated( check_args ) ) &
-       check_args(k)   = .TRUE.
-     Call mygetarg( k, arg )
-     val(k-i) = arg
-   EndDo
-
-   If((size(val) .eq. 1).and.(val(1)(1:7).eq.'file://')) Then
-     arg = val(1)(8:)
-     deallocate(val)
-     Call ReadSLFromFile( val, arg )
-   EndIf
-
- EndIf
- 
- If(.not. found) Then
-   sval = get_env_opt( key )
-   found = sval .ne. ""
-   if( found ) &
-     call ReadSLFromString( val, sval )
- EndIf
-
- If( .not. found ) &
-   Call check_mnd( key, mnd, use )
-
- lshell = lshell1
-
-End Subroutine
-
-Subroutine GetOptionIL( key, val, mnd, use )
-!
- Character(Len=*),      Intent(in) :: key
- Integer(Kind=jpim), Pointer    :: val(:)
- Logical(Kind=jplm), optional, Intent(in) :: mnd
- Character(Len=*), optional, Intent(in) :: use
-!
- Character(len=argsizemax), Pointer :: sval(:) => NULL()
- Integer(kind=jpim) :: i, n
- Integer :: err
- Logical(Kind=jplm) :: lshell1
-
- lshell1 = lshell
-
- if( lhelp ) then
-   Call addopt( key, 'integer-list', use )
-   return
- else if( lshell ) then
-   lshell = .false.
-   call addopt_shell( key, 'integer-list', mnd, use )
- endif
- 
- Call GetOptionSL( key, sval, mnd, use )
-
- If( .Not. Associated( sval ) ) goto 999
-
- n = Size( sval )
- Allocate( val( n ) )
- Do i = 1, n
-   Read( sval( i ), *, iostat = err ) val( i )
-   If( err .ne. 0 ) Then
-     Print *, "Error while parsing option "//Trim(key)
-     Call rttov_exit(1_jpim)
-   EndIf
- EndDo
-
- Deallocate( sval )
-
-999 continue
- lshell = lshell1
-
-End Subroutine
-
-Subroutine GetOptionRL( key, val, mnd, use )
-!
- Character(Len=*),   Intent(in) :: key
- Real(Kind=jprb), Pointer    :: val(:)
- Logical(Kind=jplm), optional, Intent(in) :: mnd
- Character(Len=*), optional, Intent(in) :: use
-!
- Character(len=argsizemax), Pointer :: sval(:) => NULL()
- Integer(kind=jpim) :: i, n
- Integer :: err
- Logical(Kind=jplm) :: lshell1
-
- lshell1 = lshell
-
- if( lhelp ) then
-   Call addopt( key, 'real-list', use )
-   return
- else if( lshell ) then
-   lshell = .false.
-   call addopt_shell( key, 'real-list', mnd, use )
- endif
- 
- Call GetOptionSL( key, sval, mnd, use )
-
- If( .Not. Associated( sval ) ) goto 999
-
- n = Size( sval )
- Allocate( val( n ) )
- Do i = 1, n
-   Read( sval( i ), *, iostat = err ) val( i )
-   If( err .ne. 0 ) Then
-     Print *, "Error while parsing option "//Trim(key)
-     Call rttov_exit(1_jpim)
-   EndIf
- EndDo
-
- Deallocate( sval )
-
-999 continue
- lshell = lshell1
-
-End Subroutine
-
-Subroutine GetOptionB( key, val, use )
-!
- Character(Len=*), Intent(in)  :: key
- Logical(Kind=jplm), Intent(inout) :: val
- Character(Len=*), optional, Intent(in) :: use
-!
- Logical(Kind=jplm) :: lshell1
- Logical(Kind=jplm) :: found
- Character(len=argsizemax) :: sval
- Integer(Kind=jpim) :: i, n
- 
- lshell1 = lshell
-
- if( lhelp ) then
-   Call addopt( key, '(flag)', use )
-   return
- else if( lshell ) then
-   lshell = .false.
-   call addopt_shell( key, '(flag)', .false._jplm, use )
- endif
- 
- Call FindArgIndex( key, i, n )
- found = i > 0
- if( found .and. associated( check_args ) ) Then
-   check_args(i)   = .TRUE.
-   val = .true.
- Else
-   sval = get_env_opt( key )
-   If( sval .ne. "" ) &
-     Read( sval, * ) val
- EndIf
-
- lshell = lshell1
-
-End Subroutine
-
-
-
-Subroutine nseparators(sep, line, nbsep, sepind)
-
- character(len=1), intent(in) :: sep
- character(len=*), intent(in) :: line
- integer, intent(out) :: nbsep
- integer, intent(out) :: sepind(:)
-
- integer(kind=jpim) :: l, last, ns
-
- nbsep     = 0_jpim
- sepind(:) = 0_jpim
-
- if( Trim(line) .ne. "" ) Then
-   ns = Len(line)
-   
-   l         = 1_jpim
-   last      = 0_jpim
-
-   do while ( l .gt. 0_jpim )
-     l = index(line(last+1_jpim:ns), sep)
-     if (l .gt. 0) then
-       nbsep = nbsep + 1_jpim
-       sepind(nbsep) = l + last
-       last = sepind(nbsep)
-       if( nbsep .gt. 1 ) then
-         if( last .eq. sepind(nbsep-1)+1 ) then
-           sepind(nbsep) = 0
-           nbsep = nbsep -1
-           !last = sepind(nbsep)
-         endif
-       endif
-     endif
-   enddo
-   
-   if( last .ne. ns ) then
-     nbsep = nbsep + 1_jpim
-     sepind(nbsep) = ns
-   endif
-   
- endif
- 
-End Subroutine
-
-
-End Module
+                buf = "                                                       "&
+                      //TRIM(line_opt(1+(is-1)*halflgline:is*halflgline))
+              ELSE
+                buf = "                                                     > "&
+                      //TRIM(line_opt(1+(is-1)*halflgline:is*halflgline))
+              ENDIF
+              WRITE(*, '(A'//TRIM(buffmt)//')') buf
+            ENDIF
+          ENDDO
+        ENDDO
+      ELSE
+        WRITE(*, '(A'//TRIM(buffmt)//')') buf
+        WRITE(*, *)
+      ENDIF
+
+    ENDDO
+    stop
+  ELSE IF (ASSOCIATED(check_args)) THEN
+    n = SIZE(check_args)
+    pb = .FALSE.
+    DO i = 1, n
+      IF (.NOT. check_args(i)) THEN
+        CALL mygetarg(i, opt)
+        IF (opt(1:2) .EQ. '--') THEN
+          PRINT *, 'Invalid option: ', TRIM(opt)
+          pb = .TRUE.
+          check_args(i) = .TRUE.
+        ENDIF
+      ENDIF
+    ENDDO
+
+    DO i = 1, n
+      IF (.NOT. check_args(i)) THEN
+        CALL mygetarg(i, opt)
+        PRINT *, 'Garbage in options:`', TRIM(opt), "'"
+        pb = .TRUE.
+        EXIT
+      ENDIF
+    ENDDO
+
+    IF (pb) CALL rttov_exit(1_jpim)
+
+    DEALLOCATE(check_args)
+  ELSE IF (lshell) THEN
+    OPEN(77, file = TRIM(prog)//'.sh', form = 'formatted')
+    WRITE(77, '("#!/bin/sh")')
+    WRITE(77, *)
+    WRITE(77, '(A)', advance = 'no') TRIM(prog)
+    n = UBOUND(myargs, 1)
+    DO i = 1, n
+      IF (myargs(i) .EQ. '--shell') cycle
+      IF (myargs(i)(1:2) .EQ. '--') THEN
+        WRITE(77, '(" \")')
+        WRITE(77, '("    ")', advance = 'no')
+      ENDIF
+      WRITE(77, '(" ",A)', advance = 'no') TRIM(myargs(i))
+    ENDDO
+    WRITE(77, *)
+    CLOSE(77)
+  ENDIF
+
+  IF (ASSOCIATED(opt_seen)) DEALLOCATE(opt_seen)
+  IF (ASSOCIATED(myargs)) DEALLOCATE(myargs)
+END SUBROUTINE
+
+SUBROUTINE Check_mnd(key, mnd, use)
+  CHARACTER(LEN=*),             INTENT(IN) :: key
+  CHARACTER(LEN=*),   OPTIONAL, INTENT(IN) :: use
+  LOGICAL(KIND=jplm), OPTIONAL, INTENT(IN) :: mnd
+
+  CHARACTER(LEN=argsizemax) :: prog
+
+  IF (PRESENT(mnd)) THEN
+    IF (mnd) THEN
+      CALL mygetarg(0_jpim, prog)
+      WRITE(*, '("PROGRAM: ",(a))') TRIM(prog)
+      WRITE(*, '("ERROR:   Option `",(a),"'' is mandatory")') TRIM(key)
+      IF (PRESENT(use)) WRITE(*, '("         ",(a)," : ",(a))') TRIM(key), TRIM(use)
+      CALL rttov_exit(1_jpim)
+    ENDIF
+  ENDIF
+END SUBROUTINE
+
+SUBROUTINE FindArgIndex(key, i, n)
+  CHARACTER(LEN=*),   INTENT(IN)  :: key
+  INTEGER(KIND=jpim), INTENT(OUT) :: i, n
+  CHARACTER(LEN=argsizemax) :: arg
+
+  n = myiargc()
+  DO i = 1, n
+    CALL mygetarg(i, arg)
+    IF (TRIM(ADJUSTL(arg)) .EQ. TRIM(ADJUSTL(key))) RETURN
+  ENDDO
+  i = -1_jpim
+END SUBROUTINE
+
+SUBROUTINE FindNextArgIndex(i, j)
+  INTEGER(KIND=jpim), INTENT(IN)  :: i
+  INTEGER(KIND=jpim), INTENT(OUT) :: j
+
+  CHARACTER(LEN=argsizemax) :: arg
+  INTEGER(KIND=jpim) :: n
+
+  n = myiargc()
+  DO j = i+1, n
+    CALL mygetarg(j, arg)
+    IF (arg(1:2) .EQ. '--') EXIT
+  ENDDO
+END SUBROUTINE
+
+SUBROUTINE GetOptionS(key, val, mnd, use, exists)
+  CHARACTER(LEN=*),   INTENT(IN)              :: key
+  CHARACTER(LEN=*),   INTENT(INOUT)           :: val
+  LOGICAL(KIND=jplm), INTENT(IN),    OPTIONAL :: mnd
+  CHARACTER(LEN=*),   INTENT(IN),    OPTIONAL :: use
+  LOGICAL(KIND=jplm), INTENT(INOUT), OPTIONAL :: exists
+
+  INTEGER(KIND=jpim) :: i, n
+  CHARACTER(LEN=argsizemax) :: arg
+  LOGICAL(KIND=jplm) :: lshell1
+  LOGICAL(KIND=jplm) :: found
+
+  lshell1 = lshell
+
+  IF (lhelp) THEN
+    CALL addopt(key, 'string', use)
+    RETURN
+  ELSE IF (lshell) THEN
+    lshell = .FALSE.
+    CALL addopt_shell(key, 'string', mnd, use)
+  ENDIF
+
+  CALL FindArgIndex(key, i, n)
+
+  found = (0 .LT. i) .AND. (i .LT. n)
+
+  IF (found) THEN
+    IF (ASSOCIATED(check_args)) THEN
+      check_args(i)   = .TRUE.
+      check_args(i+1) = .TRUE.
+    ENDIF
+    CALL mygetarg(i+1_jpim, val)
+  ELSE
+    arg = get_env_opt(key)
+    found = arg .NE. ""
+    IF (found) val = arg
+  ENDIF
+
+  IF (.NOT. found) &
+    CALL check_mnd(key, mnd, use)
+
+  IF (PRESENT(exists)) exists = found
+
+  lshell = lshell1
+
+END SUBROUTINE
+
+SUBROUTINE GetOptionI(key, val, mnd, use, exists)
+  CHARACTER(LEN=*),   INTENT(IN)              :: key
+  INTEGER(KIND=jpim), INTENT(INOUT)           :: val
+  LOGICAL(KIND=jplm), INTENT(IN),    OPTIONAL :: mnd
+  CHARACTER(LEN=*),   INTENT(IN),    OPTIONAL :: use
+  LOGICAL(KIND=jplm), INTENT(INOUT), OPTIONAL :: exists
+
+  CHARACTER(LEN=argsizemax) :: sval
+  INTEGER :: err
+  LOGICAL(KIND=jplm) :: lshell1
+
+  lshell1 = lshell
+
+  IF (lhelp) THEN
+    CALL addopt(key, 'INTEGER', use)
+    RETURN
+  ELSE IF (lshell) THEN
+    lshell = .FALSE.
+    CALL addopt_shell(key, 'INTEGER', mnd, use)
+  ENDIF
+
+  sval = ""
+  CALL GetOptionS(key, sval, mnd, use, exists)
+  IF (TRIM(sval) .NE. "") THEN
+    READ(sval, *, iostat = err) val
+    IF (err .NE. 0) THEN
+      PRINT *, "Error while parsing option "//TRIM(key)
+      CALL rttov_exit(1_jpim)
+    ENDIF
+  ENDIF
+
+  lshell = lshell1
+
+END SUBROUTINE
+
+SUBROUTINE GetOptionR(key, val, mnd, use, exists)
+  CHARACTER(LEN=*),   INTENT(IN)              :: key
+  REAL(KIND=jprb),    INTENT(INOUT)           :: val
+  LOGICAL(KIND=jplm), INTENT(IN),    OPTIONAL :: mnd
+  CHARACTER(LEN=*),   INTENT(IN),    OPTIONAL :: use
+  LOGICAL(KIND=jplm), INTENT(INOUT), OPTIONAL :: exists
+
+  CHARACTER(LEN=argsizemax) :: sval
+  INTEGER :: err
+  LOGICAL(KIND=jplm) :: lshell1
+
+  lshell1 = lshell
+
+  IF (lhelp) THEN
+    CALL addopt(key, 'real', use)
+    RETURN
+  ELSE IF (lshell) THEN
+    lshell = .FALSE.
+    CALL addopt_shell(key, 'real', mnd, use)
+  ENDIF
+
+  sval = ""
+  CALL GetOptionS(key, sval, mnd, use, exists)
+  IF (TRIM(sval) .NE. "") THEN
+    READ(sval, *, iostat = err) val
+    IF (err .NE. 0) THEN
+      PRINT *, "Error while parsing option "//TRIM(key)
+      CALL rttov_exit(1_jpim)
+    ENDIF
+  ENDIF
+
+  lshell = lshell1
+
+END SUBROUTINE
+
+SUBROUTINE ReadASLFromString(val, sval)
+  CHARACTER(LEN=*), INTENT(OUT) :: val(:)
+  CHARACTER(LEN=*), INTENT(IN) :: sval
+
+  INTEGER(KIND=jpim) :: i, j, k, n
+
+  n = LEN(sval)
+  i = 1
+  k = 1
+  do1 : DO
+    DO
+      IF (i .GT. n) EXIT do1
+      IF (sval(i:i) .NE. ' ') EXIT
+      i = i + 1
+    ENDDO
+    j = i
+    DO
+      IF (j .GT. n) EXIT
+      IF (sval(j:j) .EQ. ' ') EXIT
+      j = j + 1
+    ENDDO
+    val(k) = sval(i:j-1)
+    i = j
+    k = k + 1
+  ENDDO do1
+END SUBROUTINE
+
+SUBROUTINE ReadSLFromString(val, sval)
+  CHARACTER(LEN=*), POINTER    :: val(:)
+  CHARACTER(LEN=*), INTENT(IN) :: sval
+
+  INTEGER(KIND=jpim) :: n
+
+  n = rttov_countwords(sval)
+  ALLOCATE(val(n))
+
+  CALL ReadASLFromString(val, sval)
+END SUBROUTINE
+
+SUBROUTINE ReadSLFromFile(val, sval)
+  CHARACTER(LEN=*), POINTER    :: val(:)
+  CHARACTER(LEN=*), INTENT(IN) :: sval
+
+  INTEGER(KIND=jpim) :: k, n
+  INTEGER(KIND=jpim) :: ioerr
+  CHARACTER(LEN=4096) :: buffer
+
+  OPEN(77, file = TRIM(sval), form = 'formatted', status = 'old', iostat = ioerr)
+  IF (ioerr .NE. 0) THEN
+    PRINT '( "Could not open ",A, " for reading")', TRIM(sval)
+    CALL rttov_exit(1_jpim)
+  ENDIF
+  n = 0_jpim
+  DO
+    READ(77, '(A)', end = 500) buffer
+    n = n + Rttov_CountWords(buffer)
+  ENDDO
+
+  500 CONTINUE
+
+  REWIND(77)
+
+  ALLOCATE(val(n))
+  k = 1
+  DO
+    READ(77, '(A)', end = 600) buffer
+    n = rttov_countwords(buffer)
+    CALL ReadASLFromString(val(k:k+n-1), buffer)
+    k = k + n
+  ENDDO
+
+  600 CONTINUE
+
+  CLOSE(77)
+END SUBROUTINE
+
+SUBROUTINE GetOptionSL(key, val, mnd, use, exists)
+
+  CHARACTER(LEN=*),             INTENT(IN)    :: key
+  CHARACTER(LEN=*),             POINTER       :: val(:)
+  LOGICAL(KIND=jplm), OPTIONAL, INTENT(IN)    :: mnd
+  CHARACTER(LEN=*),   OPTIONAL, INTENT(IN)    :: use
+  LOGICAL(KIND=jplm), OPTIONAL, INTENT(INOUT) :: exists
+
+  INTEGER(KIND=jpim) :: i, j, k, n
+  CHARACTER(LEN=argsizemax) :: arg
+  CHARACTER(LEN=argsizemax) :: sval
+  LOGICAL(KIND=jplm) :: lshell1
+  LOGICAL(KIND=jplm) :: found
+
+  lshell1 = lshell
+
+  IF (lhelp) THEN
+    CALL addopt(key, 'string-list', use)
+    RETURN
+  ELSE IF (lshell) THEN
+    lshell = .FALSE.
+    CALL addopt_shell(key, 'string-list', mnd, use)
+  ENDIF
+
+  CALL FindArgIndex(key, i, n)
+
+  found = i >= 0
+
+  IF (found) THEN
+
+    CALL FindNextArgIndex(i, j)
+
+    ALLOCATE(val(j - i - 1))
+
+    IF (ASSOCIATED(check_args)) &
+      check_args(i) = .TRUE.
+
+    DO k = i+1, j-1
+      IF (ASSOCIATED(check_args)) &
+        check_args(k)   = .TRUE.
+      CALL mygetarg(k, arg)
+      val(k-i) = arg
+    ENDDO
+
+    IF ((SIZE(val) .EQ. 1).AND.(val(1)(1:7).EQ.'file://')) THEN
+      arg = val(1)(8:)
+      DEALLOCATE(val)
+      CALL ReadSLFromFile(val, arg)
+    ENDIF
+
+  ENDIF
+
+  IF (.NOT. found) THEN
+    sval = get_env_opt(key)
+    found = sval .NE. ""
+    IF (found) CALL ReadSLFromString(val, sval)
+  ENDIF
+
+  IF (.NOT. found) CALL check_mnd(key, mnd, use)
+
+  IF (PRESENT(exists)) exists = found
+
+  lshell = lshell1
+
+END SUBROUTINE
+
+SUBROUTINE GetOptionIL(key, val, mnd, use, exists)
+  CHARACTER(LEN=*),             INTENT(IN)    :: key
+  INTEGER(KIND=jpim),           POINTER       :: val(:)
+  LOGICAL(KIND=jplm), OPTIONAL, INTENT(IN)    :: mnd
+  CHARACTER(LEN=*),   OPTIONAL, INTENT(IN)    :: use
+  LOGICAL(KIND=jplm), OPTIONAL, INTENT(INOUT) :: exists
+
+  CHARACTER(LEN=argsizemax), POINTER :: sval(:) => NULL()
+  INTEGER(KIND=jpim) :: i, n
+  INTEGER :: err
+  LOGICAL(KIND=jplm) :: lshell1
+
+  lshell1 = lshell
+
+  IF (lhelp) THEN
+    CALL addopt(key, 'integer-list', use)
+    RETURN
+  ELSE IF (lshell) THEN
+    lshell = .FALSE.
+    CALL addopt_shell(key, 'integer-list', mnd, use)
+  ENDIF
+
+  CALL GetOptionSL(key, sval, mnd, use, exists)
+
+  IF (.NOT. ASSOCIATED(sval)) goto 999
+
+  n = SIZE(sval)
+  ALLOCATE(val(n))
+  DO i = 1, n
+    READ(sval(i), *, iostat = err) val(i)
+    IF (err .NE. 0) THEN
+      PRINT *, "Error while parsing option "//TRIM(key)
+      CALL rttov_exit(1_jpim)
+    ENDIF
+  ENDDO
+
+  DEALLOCATE(sval)
+
+  999 CONTINUE
+  lshell = lshell1
+END SUBROUTINE
+
+SUBROUTINE GetOptionRL(key, val, mnd, use, exists)
+  CHARACTER(LEN=*),             INTENT(IN)    :: key
+  REAL(KIND=jprb),              POINTER       :: val(:)
+  LOGICAL(KIND=jplm), OPTIONAL, INTENT(IN)    :: mnd
+  CHARACTER(LEN=*),   OPTIONAL, INTENT(IN)    :: use
+  LOGICAL(KIND=jplm), OPTIONAL, INTENT(INOUT) :: exists
+
+  CHARACTER(LEN=argsizemax), POINTER :: sval(:) => NULL()
+  INTEGER(KIND=jpim) :: i, n
+  INTEGER :: err
+  LOGICAL(KIND=jplm) :: lshell1
+
+  lshell1 = lshell
+
+  IF (lhelp) THEN
+    CALL addopt(key, 'real-list', use)
+    RETURN
+  ELSE IF (lshell) THEN
+    lshell = .FALSE.
+    CALL addopt_shell(key, 'real-list', mnd, use)
+  ENDIF
+
+  CALL GetOptionSL(key, sval, mnd, use, exists)
+
+  IF (.NOT. ASSOCIATED(sval)) goto 999
+
+  n = SIZE(sval)
+  ALLOCATE(val(n))
+  DO i = 1, n
+    READ(sval(i), *, iostat = err) val(i)
+    IF (err .NE. 0) THEN
+      PRINT *, "Error while parsing option "//TRIM(key)
+      CALL rttov_exit(1_jpim)
+    ENDIF
+  ENDDO
+
+  DEALLOCATE(sval)
+
+  999 CONTINUE
+  lshell = lshell1
+END SUBROUTINE
+
+SUBROUTINE GetOptionB(key, val, use, exists)
+  CHARACTER(LEN=*),             INTENT(IN)    :: key
+  LOGICAL(KIND=jplm),           INTENT(INOUT) :: val
+  CHARACTER(LEN=*),   OPTIONAL, INTENT(IN)    :: use
+  LOGICAL(KIND=jplm), OPTIONAL, INTENT(INOUT) :: exists
+
+  LOGICAL(KIND=jplm) :: lshell1
+  LOGICAL(KIND=jplm) :: found
+  CHARACTER(LEN=argsizemax) :: sval
+  INTEGER(KIND=jpim) :: i, n
+
+  lshell1 = lshell
+
+  IF (lhelp) THEN
+    CALL addopt(key, '(flag)', use)
+    RETURN
+  ELSE IF (lshell) THEN
+    lshell = .FALSE.
+    CALL addopt_shell(key, '(flag)', .FALSE._jplm, use)
+  ENDIF
+
+  CALL FindArgIndex(key, i, n)
+  found = i > 0
+  IF (found .AND. ASSOCIATED(check_args)) THEN
+    check_args(i)   = .TRUE.
+    val = .TRUE.
+  ELSE
+    sval = get_env_opt(key)
+    IF (sval .NE. "") READ(sval, *) val
+  ENDIF
+
+  IF (PRESENT(exists)) exists = found
+
+  lshell = lshell1
+END SUBROUTINE
+
+SUBROUTINE nseparators(sep, line, nbsep, sepind)
+  CHARACTER(LEN=1),   INTENT(IN)  :: sep
+  CHARACTER(LEN=*),   INTENT(IN)  :: line
+  INTEGER(KIND=jpim), INTENT(OUT) :: nbsep
+  INTEGER(KIND=jpim), INTENT(OUT) :: sepind(:)
+
+  INTEGER(KIND=jpim) :: l, last, ns
+
+  nbsep     = 0_jpim
+  sepind(:) = 0_jpim
+
+  IF (TRIM(line) .NE. "") THEN
+    ns = LEN(line)
+
+    l         = 1_jpim
+    last      = 0_jpim
+
+    DO WHILE (l .GT. 0_jpim)
+      l = INDEX(line(last+1_jpim:ns), sep)
+      IF (l .GT. 0) THEN
+        nbsep = nbsep + 1_jpim
+        sepind(nbsep) = l + last
+        last = sepind(nbsep)
+        IF (nbsep .GT. 1) THEN
+          IF (last .EQ. sepind(nbsep-1)+1) THEN
+            sepind(nbsep) = 0
+            nbsep = nbsep -1
+            !last = sepind(nbsep)
+          ENDIF
+        ENDIF
+      ENDIF
+    ENDDO
+
+    IF (last .NE. ns) THEN
+      nbsep = nbsep + 1_jpim
+      sepind(nbsep) = ns
+    ENDIF
+  ENDIF
+END SUBROUTINE
+
+END MODULE

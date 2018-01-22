@@ -540,7 +540,7 @@ STORE_TABLE: do jt=1,ntables
             else
               if(msgsnd .gt. 0) then
                 if(JWRITE>0) t0=timef()
-                  CALL mpl_wait(jncore, KREQUEST=JSENDREQ(1:msgsnd),CDSTRING="MSGPASS_STOREDATA Wait")
+                  CALL mpl_wait(KREQUEST=JSENDREQ(1:msgsnd),CDSTRING="MSGPASS_STOREDATA Wait")
                 if(JWRITE>0) ttwait(jt)=ttwait(jt)+timef()-t0
               endif
               msgsnd=0
@@ -563,7 +563,7 @@ STORE_TABLE: do jt=1,ntables
           if (LLiomsgpasstrace) &
             & write(0,'(i5,a,i5,a,2i12)') &
             & ODBMP_myproc,':STORE: Sent to ',destPE,', tag,isendreq=',itag,isendreq
-!J          if (iwrite_empty /= 2 .and. imp_type == JP_NON_BLOCKING_STANDARD) CALL mpl_wait(incore, KREQUEST=ISENDREQ)
+!J          if (iwrite_empty /= 2 .and. imp_type == JP_NON_BLOCKING_STANDARD) CALL mpl_wait(KREQUEST=ISENDREQ)
 !J      endif  ! Am sending always
       endif
     endif ! if (nbytes > 0 .OR. (nbytes <= 0 .AND. ...
@@ -656,7 +656,7 @@ STORE_TABLE: do jt=1,ntables
   enddo STORE_WHILE
   if(msgsnd.ge.1) then
     if(JWRITE>0) t0=timef()
-    CALL mpl_wait(jncore, KREQUEST=JSENDREQ(1:msgsnd),CDSTRING="MSGPASS_STOREDATA Wait")
+    CALL mpl_wait(KREQUEST=JSENDREQ(1:msgsnd),CDSTRING="MSGPASS_STOREDATA Wait")
     if(JWRITE>0) ttwait(jt)=ttwait(jt)+timef()-t0
     msgsnd=0
     msgoff=0

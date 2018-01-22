@@ -116,7 +116,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-- the variable defining the tropospheric
 !-- background as read from the namelist (or default in suecrad)
 !-- YRERAD%TRBKG
-
+!-- the variable defining the stratospheric
+!-- background as read from the namelist (or default in suecrad)
+!-- YRERAD%STBKG
 
 IF (LHOOK) CALL DR_HOOK('SUAERV',0,ZHOOK_HANDLE)
 ZHSS=MAX(1.0_JPRB,8434._JPRB/1000._JPRB)
@@ -141,7 +143,7 @@ DO JK=2,KLEV+1
 ENDDO
 PTRBGA= YDERAD%TRBKG/(101325._JPRB-19330._JPRB)
 PVOBGA= 0.007_JPRB/19330._JPRB
-PSTBGA= 0.0045_JPRB/19330._JPRB !original 0.045, here reduced
+PSTBGA= YDERAD%STBKG/19330._JPRB !original 0.045, here reduced, now defined in namelist or suecrad
 PAEOPS= 0.05_JPRB
 PAEOPL= 0.2_JPRB
 PAEOPU= 0.1_JPRB

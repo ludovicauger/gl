@@ -4,7 +4,6 @@ program Test_L1B_WV_MDS
   !     created: 04-Aug-2005, by: J. de Kloe, KNMI
   !
   ! Modifications:
-  !  12-May-2006  D. Tan       Null use of ParKind1 module
   !  17-Oct-2007  J. de Kloe   added a nullify statement
   !  16-Jan-2008  J. de Kloe   phase out integer kind i_ 
   !  18-Nov-2010  J. de Kloe   adapt to changed interface of l1b_wv_mds
@@ -12,7 +11,6 @@ program Test_L1B_WV_MDS
   !
   !  #]
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L1B_WV_MDS
   USE ErrorHandler, only: no_error
   USE Logging, only: program_abort

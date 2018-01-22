@@ -9,7 +9,6 @@ program Test_L2B_AuxPar_DataStructure
   !
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE EE_CFI_Datatypes, only: FAdoxy
   USE FixedHeader, only: Init_FH
   USE MainProductHeader, only: Init_MPH

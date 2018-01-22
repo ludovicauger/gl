@@ -4,7 +4,6 @@ program TestArraytools
   ! written by: P. Poli
   ! 
   ! Modifications:
-  ! 12-May-2006 D. Tan      Null use of ParKind1 module
   ! 08-Jun-2006 J. de Kloe  added use of the write_complex_number() function
   ! 25-Jul-2006 J. de Kloe  removed bug in call to cmplx()
   ! 16-Jan-2008 J. de Kloe  phase out integer kind i_ 
@@ -21,7 +20,6 @@ program TestArraytools
   ! 20-Jun_2012 J. de Kloe  move to finvert_simple
   ! 25-Feb-2014 J. de Kloe  add explicit r8_ type kind to cmplx() call
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   Use Arraytools
   USE StringTools, only: write_complex_number
   Use Numerics, only: r8_

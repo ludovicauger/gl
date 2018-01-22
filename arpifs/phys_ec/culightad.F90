@@ -436,7 +436,7 @@ DO JL=KIDIA,KFDIA
         ! New lightning parameterization (Ph. Lopez, 2015; flash/km2/day).
         IF (ZCDEPTH5(JL) > 4.0_JPRB .AND. PCAPE5(JL) > 175._JPRB .AND. ZCBASEH5(JL) > 0.1_JPRB .AND.&
           & KCTOP(JL) < IFREEZ15 .AND. PCDEPTH5(JL) > 1.0_JPRB) THEN
-          ZA = 32.4021_JPRB
+          ZA = 37.4892_JPRB
           ZSQRT15(JL) = SQRT(PCAPE5(JL)) 
           IF (ZCBASEH5(JL) < ZHBMAX) THEN
             PLIGH_TOT5(JL) = ZA * ZCHARGE5(JL) * ZSQRT15(JL) * ZCBASEH5(JL)**2
@@ -659,7 +659,7 @@ DO JL=KIDIA,KFDIA
         ! New lightning parameterization (Ph. Lopez, 2015; flash/km2/day).
         IF (ZCDEPTH5(JL) > 4.0_JPRB .AND. PCAPE5(JL) > 175._JPRB .AND. ZCBASEH5(JL) > 0.1_JPRB .AND.&
           & KCTOP(JL) < IFREEZ15 .AND. PCDEPTH5(JL) > 1.0_JPRB) THEN
-          ZA = 32.4021_JPRB
+          ZA = 37.4892_JPRB
           IF (ZCBASEH5(JL) < ZHBMAX) THEN
             ZCHARGE(JL) = ZCHARGE(JL) + ZA * ZSQRT15(JL) * ZCBASEH5(JL)**2 * PLIGH_TOT(JL)
             PCAPE(JL)   = PCAPE(JL)   + ZA * ZCHARGE5(JL) * 0.5_JPRB / ZSQRT15(JL) * ZCBASEH5(JL)**2 * PLIGH_TOT(JL)

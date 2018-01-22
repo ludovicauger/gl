@@ -4,6 +4,7 @@
 #include <iostream>
 #include <string>
 #include <boost/noncopyable.hpp>
+#include <boost/scoped_ptr.hpp>
 
 #include "ifs/IfsFortran.h"
 #include "util/ObjectCounter.h"
@@ -31,19 +32,20 @@ class ObsBias : private boost::noncopyable,
   ObsBias & operator+=(const ObsBiasIncrement &);
 
 /// I/O and diagnostics
-  void read(const eckit::Configuration &) {}
-  void write(const eckit::Configuration &) const {}
-  double norm() const {return 0.0;}
+  void read(const eckit::Configuration &);
+  void write(const eckit::Configuration &) const; 
+  double norm() const;
   friend std::ostream & operator<< (std::ostream & os, const ObsBias & xx) {
     xx.print(os); return os;
   }
 
-  F90obias ** toFortran() {return &f90bias_;}
-  const F90obias * const * toFortran() const {return &f90bias_;}
-
+  int toFortran() {return f90bias_;}
+  const int toFortran() const {return f90bias_;}
+  const int toFortran2() const {return f90bias2_;}
  private:
   void print(std::ostream &) const;
-  F90obias * f90bias_;
+  int f90bias_;
+  int f90bias2_;
 };
 
 // -----------------------------------------------------------------------------

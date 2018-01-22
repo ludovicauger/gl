@@ -77,7 +77,7 @@ if (ll_liu_dda) then
     do i_dia = 1, size(Dinmeters)
 
       ! The Liu coefficients are in SI, so convert dia_froz to metres
-      density(i_dia) = 6.0_JPRB/pi*x*(Dinmeters(i_dia)/100.0_JPRB)**(y-3.0_JPRB)
+      density(i_dia) = 6.0_JPRB/pi*x*(Dinmeters(i_dia))**(y-3.0_JPRB)
 
     enddo 
 

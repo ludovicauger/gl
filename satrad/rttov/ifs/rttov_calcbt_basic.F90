@@ -26,6 +26,7 @@ SUBROUTINE rttov_calcbt_basic(chanprof, coeffs, rad, tb)
 ! Version   Date     Comment
 ! -------   ----     -------
 ! 2     08-Mar-2011  N Bormann: RTTOV-10
+! 3     28-Feb-2017  C Lupu: RTTOV 12.1 updates
 !
 ! Code Description:
 !   Language:           Fortran 90.
@@ -35,7 +36,7 @@ SUBROUTINE rttov_calcbt_basic(chanprof, coeffs, rad, tb)
 ! Declarations:
 ! Modules used:
 ! Imported Type Definitions:
-  USE rttov_types, ONLY : rttov_chanprof, rttov_coef, radiance_Type
+  USE rttov_types, ONLY : rttov_chanprof, rttov_coef, rttov_radiance
 !INTF_OFF
   USE rttov_const, ONLY : sensor_id_po
   USE YOMANCS, ONLY : RMDI

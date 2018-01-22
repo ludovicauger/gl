@@ -13,7 +13,7 @@ SUBROUTINE CPEDIA(YDVAB,YDECUMF,YDML_GCONF,KPROMA,KIDIA,KFDIA,KFLEVG,KFPSAT,&
  & PVSTRG ,PRUISS ,PRUISP,&
  & PINEE  ,PIGPP  ,PIREC,&
  & PRESH  ,PRESF  ,PDELP,&
- & PU     ,PV     ,PT     ,PQ     ,PO3    ,PGHG   ,PTRAC  ,PCHEM ,PAERO,&
+ & PU     ,PV     ,PT     ,PQ     ,PO3    ,PGHG   ,PCHEM ,PAERO,&
  & PA     ,PL     ,PR     ,PI     ,PS     ,PTENQ ,POROG,&
  & PDLSP  ,PDCP   ,PDSF   ,PDFZRA ,PDBLD  ,PSUND,&
  & PITTRC ,PITSRC ,PISTRC ,PISSRC ,PIES   ,PISMLT,PI10FG, PILSPF,&
@@ -22,7 +22,8 @@ SUBROUTINE CPEDIA(YDVAB,YDECUMF,YDML_GCONF,KPROMA,KIDIA,KFDIA,KFLEVG,KFPSAT,&
  & PVLSPF ,PVVIMD ,&
  & PDSSHF ,PDSLHF ,PDSP   ,PDMSL  ,&
  & PDSSR  ,PDSTR  ,PDSSRD ,PDSTRD ,PDSSRDC,PDSTRDC,PDTSR  ,PDTTR,&
- & PDUVDF ,PDPARF ,PDCAPE ,PDCAPES,PDPARCF,PDTINCF,PDFDIR,PDDSRP,PDCDIR,&
+ & PDUVDF ,PDPARF ,PDCAPE ,PDCAPES,PDMXCAP6,PDMXCAPS6,&
+ & PDPARCF,PDTINCF,PDFDIR,PDDSRP,PDCDIR,&
  & PDCBASE,PD0DEGL,PDVISIH,&
  & PDCIN  ,PDKINDEX,PDTTINDEX,&
  & PDCBASEA,PDCTOPC, PDZTWETB0, PDZTWETB1,&
@@ -30,10 +31,10 @@ SUBROUTINE CPEDIA(YDVAB,YDECUMF,YDML_GCONF,KPROMA,KIDIA,KFDIA,KFLEVG,KFPSAT,&
  & PDMGWS ,PDGWD  ,PDMX2T ,PDMN2T ,PDMX2T6,PDMN2T6,PDRO,PDSSRO,PDSRO,&
  & PDNEE  ,PDGPP  ,PDREC,&
  & PDCSF  ,PDLSSF ,PDMXTPR ,PDMNTPR ,PDMXTPR6,PDMNTPR6,&
- & PDLSRR,PDCRR,PDLSSFR,PDCSFR,PDPTYPE,PVILSPF,&
- & PDIEWSS,PDINSSS,PDISSHF,PDIE   ,&
+ & PDTPR  ,PDLSRR ,PDCRR  ,PDLSSFR,PDCSFR,PDPTYPE,PVILSPF,&
+ & PDIEWSS,PDINSSS,PDISSHF,PDIE   ,PDVIWVE,PDVIWVN,&
  & PDTCW  ,PDTCWV ,PDTCLW ,PDTCIW ,PDTCRW ,PDTCSW ,PDTCSLW, PDTCO3,&
- & PDTCGHG,PDTCTRAC,PDTCCHEM,PDTCAERO,&
+ & PDTCGHG,PDTCCHEM,PDTCAERO,&
  & PLITOTI,PLITOTA,PLICGI ,PLICGA ,PDCLBT ,PDCSBT)
 
 !**** *CPEDIA* - DIAGNOSTIC FIELDS FROM ECMWF PHYSICS
@@ -116,7 +117,6 @@ SUBROUTINE CPEDIA(YDVAB,YDECUMF,YDML_GCONF,KPROMA,KIDIA,KFDIA,KFLEVG,KFPSAT,&
 !        PQ       : Q
 !        PO3      : ozone mixing ratio
 !        PGHG(NGHG): GHG mixing ratio
-!        PTRAC(NTRAC): TRAC mixing ratio
 !        PCHEM(NCHEM_TC): CHEM mixing ratio
 !        PAERO(NACTAERO): AERO mixing ratio
 !        PL       : Cloud liquid water
@@ -156,7 +156,9 @@ SUBROUTINE CPEDIA(YDVAB,YDECUMF,YDML_GCONF,KPROMA,KIDIA,KFDIA,KFLEVG,KFPSAT,&
 !        PDUVDF   : surface UV                            (output)
 !        PDPARF   : surface PAR                           (output)
 !        PDCAPE   : CAPE                                  (output)
-!        PDCAPES  : CAPE-SHEAR                            (output)
+!        PDCAPES  : CAPE-Shear                            (output)
+!        PDMXCAP6 : max CAPE since last 6 hours           (output)
+!        PDMXCAPS6: max CAPE-Shear since last 6 hours     (output)
 !        PDPARCF  : surface clear-sky PAR                 (output)
 !        PDTINCF  : TOA incident solar radiation          (output)
 !        PDCBASE  : cloud base height                     (output)
@@ -188,14 +190,15 @@ SUBROUTINE CPEDIA(YDVAB,YDECUMF,YDML_GCONF,KPROMA,KIDIA,KFDIA,KFLEVG,KFPSAT,&
 !        PDSSRO   : Sub-surface runoff                    (output)
 !        PDCSF    ; convective snow fall                  (output)
 !        PDLSSF   : large scale snow fall                 (output)
-!        PDMXTPR   : max precip rate since prev postproces (output)
-!        PDMNTPR   : min precip rate since prev postproces (output)
-!        PDMXTPR6  : max precip rate in last 6 hours       (output)
-!        PDMNTPR6  : min precip rate in last 6 hours       (output)
-!        PDLSRR: large scale rainfall rate             (output)
-!        PDCRR: convective rainfall rate              (output)
-!        PDLSSFR: large scale snowfall rate             (output)
-!        PDCSFR: convective snowfall rate              (output)
+!        PDMXTPR  : max precip rate since prev postproces (output)
+!        PDMNTPR  : min precip rate since prev postproces (output)
+!        PDMXTPR6 : max precip rate in last 6 hours       (output)
+!        PDMNTPR6 : min precip rate in last 6 hours       (output)
+!        PDTPR    : total precipiation rate               (output)
+!        PDLSRR   : large scale rainfall rate             (output)
+!        PDCRR    : convective rainfall rate              (output)
+!        PDLSSFR  : large scale snowfall rate             (output)
+!        PDCSFR   : convective snowfall rate              (output)
 !        PDPTYPE  : precipitation type                    (output)
 !        PVILSPF  : large scale precip fraction (inst)    (output)
 !        PDIE     : instantaneous water vapour flux over  (output)
@@ -204,6 +207,8 @@ SUBROUTINE CPEDIA(YDVAB,YDECUMF,YDML_GCONF,KPROMA,KIDIA,KFDIA,KFLEVG,KFPSAT,&
 !                   surface level.
 !        PDIEWSS  : instantaneous surface u-stress        (output)
 !        PDINSSS  : instantaneous surface v-stress        (output)
+!        PDVIWVE  : eastward water vapour flux            (output)
+!        PDVIWVN  : northward water vapour flux           (output)
 !        PDTCW    : total column water (all phases)       (output)
 !        PDTCWV   : total column water vapour             (output)
 !        PDTCLW   : total column liquid water             (output)
@@ -213,7 +218,6 @@ SUBROUTINE CPEDIA(YDVAB,YDECUMF,YDML_GCONF,KPROMA,KIDIA,KFDIA,KFLEVG,KFPSAT,&
 !        PDTCSLW  : total column supercooled liquid water (output)
 !        PDTCO3   : total column ozone                    (output)
 !        PDTCGHG  : total column GHG fields               (output)
-!        PDTCTRAC : total column TRAC fields              (output)
 !        PDTCCHEM : total column CHEM fields              (output)
 !        PDTCAERO : total column AERO fields              (output)
 !        PLITOTI  : inst. total lightning flash density   (output)
@@ -279,6 +283,8 @@ SUBROUTINE CPEDIA(YDVAB,YDECUMF,YDML_GCONF,KPROMA,KIDIA,KFDIA,KFLEVG,KFPSAT,&
 !      R. Forbes    : 10-Jan-2015 Add freezing rain FZRA
 !      P. Lopez     : Nov 2015 Added lightning fields (including time averaging between pp steps)
 !      P. Bechtold  : 10-Nov-2015 Add CBASEA, CTOPC, ZTWETB0-1
+!      R. Forbes    : 10-Apr-2017 Add total precipitation rate
+!      P. Bechtold  : 29-Apr-2017 Add MXCAP6, MXCAPS6
 !     ------------------------------------------------------------------
 
 USE MODEL_GENERAL_CONF_MOD , ONLY : MODEL_GENERAL_CONF_TYPE
@@ -293,7 +299,7 @@ USE YOMCST                 , ONLY : RTT
 USE YOECUMF                , ONLY : TECUMF
 USE IOSTREAM_MIX           , ONLY : RMDI
 USE YOM_GRIB_CODES         , ONLY : NGRBMX2T, NGRBMN2T, NGRB10FG, NGRBMXTPR, NGRBMNTPR, &
- &                                  NGRBCLBT, NGRBCSBT, NGRBCAPES
+ &                                  NGRBCLBT, NGRBCSBT, NGRBCAPES, NGRBMXCAPS6
 USE YOMCT1                 , ONLY : N1POS
 USE YOMCT2                 , ONLY : NSTAR2
 USE YOMCT3                 , ONLY : NSTEP
@@ -371,7 +377,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KPROMA,KFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ(KPROMA,KFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PO3(KPROMA,KFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGHG(KPROMA,KFLEVG,YDML_GCONF%YGFL%NGHG)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTRAC(KPROMA,KFLEVG,YDML_GCONF%YGFL%NTRAC)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCHEM(KPROMA,KFLEVG,YDML_GCONF%YGFL%NCHEM_TC)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAERO(KPROMA,KFLEVG,YDML_GCONF%YGFL%NACTAERO)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTENQ(KPROMA,KFLEVG)
@@ -426,6 +431,8 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDUVDF(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDPARF(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDCAPE(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDCAPES(KPROMA)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDMXCAP6(KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDMXCAPS6(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDPARCF(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDTINCF(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDCBASE(KPROMA), PD0DEGL(KPROMA), PDVISIH(KPROMA)
@@ -456,8 +463,9 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDMXTPR(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDMNTPR(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDMXTPR6(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDMNTPR6(KPROMA)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDLSRR(KPROMA)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDCRR(KPROMA)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDTPR(KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDLSRR(KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDCRR(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDLSSFR(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDCSFR(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDPTYPE(KPROMA)
@@ -466,6 +474,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIEWSS(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDINSSS(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDISSHF(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIE(KPROMA)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDVIWVE(KPROMA)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDVIWVN(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDTCW(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDTCWV(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDTCLW(KPROMA)
@@ -475,7 +485,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDTCSW(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDTCSLW(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDTCO3(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDTCGHG(KPROMA,YDML_GCONF%YGFL%NGHG)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDTCTRAC(KPROMA,YDML_GCONF%YGFL%NTRAC)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDTCCHEM(KPROMA,YDML_GCONF%YGFL%NCHEM_TC)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDTCAERO(KPROMA,YDML_GCONF%YGFL%NACTAERO)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLITOTI(KPROMA)
@@ -489,14 +498,14 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDCSBT(KPROMA,KFPSAT)
 
 
 INTEGER(KIND=JPIM), EXTERNAL :: ISRCHEQ
-REAL(KIND=JPRB) :: ZTB    (KPROMA),ZPRESBH(KPROMA),ZPRESBF(KPROMA)
-REAL(KIND=JPRB) :: ZTSTAR (KPROMA),ZT0    (KPROMA)
-REAL(KIND=JPRB) :: ZWCH   (KPROMA,0:KFLEVG)
-REAL(KIND=JPRB) :: ZWVLI  (KPROMA,KFLEVG)
-REAL(KIND=JPRB) :: ZCLD   (KPROMA,KFLEVG)
+REAL(KIND=JPRB) :: ZTB(KPROMA), ZPRESBH(KPROMA), ZPRESBF(KPROMA)
+REAL(KIND=JPRB) :: ZTSTAR(KPROMA), ZT0(KPROMA), ZCAPES(KPROMA)
+REAL(KIND=JPRB) :: ZWCH(KPROMA,0:KFLEVG)
+REAL(KIND=JPRB) :: ZWVLI(KPROMA,KFLEVG)
+REAL(KIND=JPRB) :: ZCLD(KPROMA,KFLEVG)
 REAL(KIND=JPRB) :: ZTOTPREC
-INTEGER(KIND=JPIM) :: IMN2T, IMX2T, I10FG, IMNTPR, IMXTPR, ICAPES, ICLBT, ICSBT
-INTEGER(KIND=JPIM) :: JK, JROF, JGHG, JTRAC , JCHEM, JAERO
+INTEGER(KIND=JPIM) :: IMN2T, IMX2T, I10FG, IMNTPR, IMXTPR, ICAPES, IMXCAPS6, ICLBT, ICSBT
+INTEGER(KIND=JPIM) :: JK, JROF, JGHG, JCHEM, JAERO
 INTEGER(KIND=JPIM) :: JSTEP, NSTEPAVG
 INTEGER(KIND=JPIM) :: IPOSTS(0:(YDML_GCONF%YRRIP%NSTOP+1)/NFRPOS)
 
@@ -520,11 +529,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('CPEDIA',0,ZHOOK_HANDLE)
 ASSOCIATE(NACTAERO=>YDML_GCONF%YGFL%NACTAERO, NCHEM_TC=>YDML_GCONF%YGFL%NCHEM_TC, NGHG=>YDML_GCONF%YGFL%NGHG, &
- & NTRAC=>YDML_GCONF%YGFL%NTRAC, YAERO=>YDML_GCONF%YGFL%YAERO, YCHEM=>YDML_GCONF%YGFL%YCHEM, &
- & YGHG=>YDML_GCONF%YGFL%YGHG, &
+ & YAERO=>YDML_GCONF%YGFL%YAERO, YCHEM=>YDML_GCONF%YGFL%YCHEM, YGHG=>YDML_GCONF%YGFL%YGHG, &
  & YI=>YDML_GCONF%YGFL%YI, YL=>YDML_GCONF%YGFL%YL, YO3=>YDML_GCONF%YGFL%YO3, YR=>YDML_GCONF%YGFL%YR, &
  & YS=>YDML_GCONF%YGFL%YS, &
- & YTRAC=>YDML_GCONF%YGFL%YTRAC, &
  & RBASE0=>YDECUMF%RBASE0, RMINCIN=>YDECUMF%RMINCIN, &
  & TSTEP=>YDML_GCONF%YRRIP%TSTEP )
 !     ------------------------------------------------------------------
@@ -715,6 +722,14 @@ IF(LDMLPP ) THEN
   ENDIF
 ENDIF
 
+IF(LECFPOS) THEN
+   IMXCAPS6 = ISRCHEQ(NFPPHY,MFPPHY,1,NGRBMXCAPS6)
+   IF(IMXCAPS6 <= NFPPHY) LLCAPES=.TRUE.
+ELSE
+   IMXCAPS6 = ISRCHEQ(NO2DGG,M2DGGP,1,NGRBMXCAPS6)
+   IF(IMXCAPS6 <= NO2DGG) LLCAPES=.TRUE.
+ENDIF
+
 DO JROF=KIDIA,KFDIA
 
   ! Calculate total precipitation rate and check positive
@@ -769,12 +784,14 @@ DO JROF=KIDIA,KFDIA
   PVI10FG(JROF) = PI10FG(JROF)
 
   ! Instantaneous precipitation variables
-  PDLSRR(JROF) = PFPLSL(JROF,KFLEVG)
+  PDTPR(JROF)   = PFPLSL(JROF,KFLEVG) + PFPLSN(JROF,KFLEVG) &
+     &          + PFPLCL(JROF,KFLEVG) + PFPLCN(JROF,KFLEVG)
+  PDLSRR(JROF)  = PFPLSL(JROF,KFLEVG)
   PDLSSFR(JROF) = PFPLSN(JROF,KFLEVG)
-  PDCRR(JROF) = PFPLCL(JROF,KFLEVG)
-  PDCSFR(JROF) = PFPLCN(JROF,KFLEVG)
-  PVILSPF(JROF)   = PILSPF(JROF)
-  PDPTYPE(JROF)   = PPRECTYPE(JROF)
+  PDCRR(JROF)   = PFPLCL(JROF,KFLEVG)
+  PDCSFR(JROF)  = PFPLCN(JROF,KFLEVG)
+  PVILSPF(JROF) = PILSPF(JROF)
+  PDPTYPE(JROF) = PPRECTYPE(JROF)   
 
 ENDDO
 
@@ -791,11 +808,24 @@ CALL PPPMER(KPROMA,KIDIA,KFDIA,ZPRESBH,POROG,ZTSTAR,ZT0,PDMSL)
 !*       1.4  TOTAL COLUMN WATER VAPOUR, CAPE, CLOUD BASE, 0DEGL,  WATER, ICE, LIQUID
 !                                         CIN, KINDEX    ,TTINDEX
 
+IF (LLCAPES) CALL CAPESHEAR(YDVAB,KPROMA,KIDIA,KFDIA,KFLEVG,PRESH,PRESF,PU,PV,PCAPE,ZCAPES)
+
+DO JROF=KIDIA,KFDIA
+   IF(LDRS6.OR.LDFSTEP) THEN
+      PDMXCAP6(JROF) = PCAPE(JROF)
+      IF (LLCAPES) PDMXCAPS6(JROF)= ZCAPES(JROF)
+   ELSE
+      PDMXCAP6(JROF) = MAX(PCAPE(JROF),PDMXCAP6(JROF))
+      IF (LLCAPES) PDMXCAPS6(JROF)= MAX(ZCAPES(JROF),PDMXCAPS6(JROF))
+   ENDIF
+ENDDO
+
 IF(LDMLPP ) THEN
   CALL GPPWC(KPROMA,KIDIA,KFDIA,KFLEVG,ZWCH,PQ,PRESH)
   DO JROF=KIDIA,KFDIA
     PDTCWV (JROF)=ZWCH(JROF,KFLEVG)
     PDCAPE (JROF)=PCAPE(JROF)
+    PDCAPES(JROF)=ZCAPES(JROF)
     PDCBASE(JROF)=PCBASE(JROF)
     PD0DEGL(JROF)=P0DEGL(JROF)
     PDVISIH(JROF)=PVISIH(JROF)
@@ -808,10 +838,6 @@ IF(LDMLPP ) THEN
     PDZTWETB1(JROF)=PZTWETB(JROF,2)
   ENDDO
 
-  IF (LLCAPES) THEN
-    CALL CAPESHEAR(YDVAB,KPROMA,KIDIA,KFDIA,KFLEVG,PRESH,PRESF,PU,PV,PCAPE,PDCAPES)
-  ENDIF
-
   ! Trigger bitmap in GRIB fields
   DO JROF=KIDIA,KFDIA
     IF(PCBASE(JROF) ==  RBASE0)  PDCBASE(JROF) = RMDI
@@ -819,6 +845,29 @@ IF(LDMLPP ) THEN
     IF(PCTOPC(JROF) ==  RBASE0)  PDCTOPC(JROF) = RMDI
     IF(PCIN(JROF)   == -RMINCIN) PDCIN(JROF)   = RMDI
   ENDDO
+
+  ! Vertically integrated eastward water vapour flux
+  DO JK=1,KFLEVG
+    DO JROF=KIDIA,KFDIA
+      ZCLD(JROF,JK)=PQ(JROF,JK)*PV(JROF,JK)
+    ENDDO
+  ENDDO
+  CALL GPPWC(KPROMA,KIDIA,KFDIA,KFLEVG,ZWCH,ZCLD,PRESH)
+  DO JROF=KIDIA,KFDIA
+    PDVIWVE(JROF)=ZWCH(JROF,KFLEVG)
+  ENDDO
+
+  ! Vertically integrated northward water vapour flux
+  DO JK=1,KFLEVG
+    DO JROF=KIDIA,KFDIA
+      ZCLD(JROF,JK)=PQ(JROF,JK)*PU(JROF,JK)
+    ENDDO
+  ENDDO
+  CALL GPPWC(KPROMA,KIDIA,KFDIA,KFLEVG,ZWCH,ZCLD,PRESH)
+  DO JROF=KIDIA,KFDIA
+    PDVIWVN(JROF)=ZWCH(JROF,KFLEVG)
+  ENDDO
+
 
   ! Total column liquid water content
   IF (YL%LACTIVE) THEN
@@ -949,17 +998,6 @@ DO JGHG=1,NGHG
   ENDDO
 ENDDO
 
-!*       1.6b  TOTAL COLUMN Diagnostic Tracers fields
-
-DO JTRAC=1,NTRAC
-  IF(YTRAC(JTRAC)%LACTIVE) THEN
-    CALL GPPWC(KPROMA,KIDIA,KFDIA,KFLEVG,ZWCH,PTRAC(:,:,JTRAC),PRESH)
-  ENDIF
-  DO JROF=KIDIA,KFDIA
-    PDTCTRAC(JROF,JTRAC)=ZWCH(JROF,KFLEVG)
-  ENDDO
-ENDDO
-
 !*       1.7  TOTAL COLUMN CHEM fields
 
 DO JCHEM=1,NCHEM_TC
@@ -983,7 +1021,7 @@ DO JAERO=1,NACTAERO
 ENDDO
 
 
-!*       1.8  SIMULATED SATELLITE images
+!*       1.9  SIMULATED SATELLITE images
 
 IF (LDMLPP) THEN
   LLCLBT =.FALSE.

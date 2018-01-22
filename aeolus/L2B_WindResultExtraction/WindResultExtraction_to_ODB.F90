@@ -35,7 +35,6 @@ program WindResultExtraction_to_ODB
   !
   !  #]
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE WindResultExtraction, only: WindResultIteratorType, WindResultType, &
        init_WindResultIterator, extract_next_windresult, get_num_wind_results
   USE L2BC_DataStructure, only: L2BC_HDR_DataType, L2BC_BRC_DataType, &
@@ -443,6 +442,11 @@ program WindResultExtraction_to_ODB
 
         ODB_settings%one_row(37) = real(0,ODB_C_DOUBLE)     !aeolus_hdrflag@aeolus_hdr, needed to create aeolus_hdr table
         !fill aeolus_l2c table with missing, to be filled in within ifstraj
+        ! JK: note that gfortran sees a possible problem here,
+        ! since the missing value of 2147483647_r8_ gets converted
+        ! to a 4 byte real which has only 6 significant digits
+        ! (or is this just a mistake in our dummy definition of
+        !  ODB_C_DOUBLE in ../ODB2_file_handling/dummy_odb2_module.F90 ?)
         ODB_settings%one_row(8:18) = real(missing_real,ODB_C_DOUBLE)
 
         !fill description info
@@ -568,6 +572,11 @@ program WindResultExtraction_to_ODB
 
         ODB_settings%one_row(37) = real(0,ODB_C_DOUBLE)     !aeolus_hdrflag@aeolus_hdr, needed to create aeolus_hdr table
         !fill aeolus_l2c table with missing, to be filled in within ifstraj
+        ! JK: note that gfortran sees a possible problem here,
+        ! since the missing value of 2147483647_r8_ gets converted
+        ! to a 4 byte real which has only 6 significant digits
+        ! (or is this just a mistake in our dummy definition of
+        !  ODB_C_DOUBLE in ../ODB2_file_handling/dummy_odb2_module.F90 ?)
         ODB_settings%one_row(8:18) = real(missing_real,ODB_C_DOUBLE)
 
         !fill description info

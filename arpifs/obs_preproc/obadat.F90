@@ -42,7 +42,7 @@ USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIMO  , ONLY : NOBTOT, NOBSLN, NACTIM
-USE YOMCT0   , ONLY : LECMWF, NCONF, LCANARI, LOBSC1, LNOBGON, LSCREEN
+USE YOMCT0   , ONLY : LECMWF, NCONF, LCANARI, LOBSC1, LSCREEN
 USE YOMECTAB , ONLY : NTSLPT, NTSLTOB, NTSLTOBOFF, NTSLTOV,&
  & NTSLTOVOFF, NTSLNTV, NTSLNTVOFF, NTSLSCA, NTSLSCAOFF  
 USE YOMCMDDR , ONLY : NLEND1I, NCD1OT, NCD1OD, NCD1NPU,&
@@ -74,7 +74,6 @@ INTEGER(KIND=JPIM) :: IHHMNSS, IHHMOD, IMNMOD, ISSMOD, IUPTRA
 CHARACTER (LEN = 40) ::  CLREM1,CLREM2,CLREM3,CLREM4,CLREM5,CLREM6
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "init_odb_tables.h"
 
 !     ------------------------------------------------------------------
 
@@ -88,6 +87,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ifsodbddr1s.intfb.h"
 #include "ifsodbddr2f.intfb.h"
 #include "ifsodbddr2s.intfb.h"
+#include "init_odb_tables.intfb.h"
 #include "posnam.intfb.h"
 #include "rd_obs_boxes.intfb.h"
 #include "readoba.intfb.h"
@@ -102,8 +102,6 @@ ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YR
 
 !*       0.       INITIAL DEFINITIONS
 !                 -------------------
-
-LECFIO = .TRUE.
 
 CLREM1 = '****************************************'
 CLREM2 = '*                                      *'
@@ -123,16 +121,8 @@ CALL SUANCT
 
 CALL READOBA(YDGEOMETRY,YDODB)
 
-IF (LECFIO) THEN
-  IDDR1(:)=MOBDD1(:)
-  IDDR2(:)=MOBDD2(:)
-ELSE
-  IF ( LNOBGON ) THEN
-    GOTO 2000
-  ELSE
-    CALL ABOR1('OBADAT: PROBLEM OPENING CMAFILE ')
-  ENDIF
-ENDIF
+IDDR1(:)=MOBDD1(:)
+IDDR2(:)=MOBDD2(:)
 
 !*          1.1.1 GET NAMELISTS AND FIX DDRS HERE FOR NOW
 
@@ -216,12 +206,7 @@ IF ( LCANARI .AND. (NANDAT /= NINDAT.OR.NANTIM /= IHHMNSS) ) THEN
    & 'd''obs. : ',I8,'     heure fichier d''obs. : ',I6,/,&
    & ' date modele         : ',I8,'     heure modele     ',&
    & '    : ',I6,//)  
-  LECFIO = .FALSE.
-  IF ( LNOBGON ) THEN
-    GOTO 2000
-  ELSE
-    CALL ABOR1('SUBROUTINE OBADAT')
-  ENDIF
+  CALL ABOR1('SUBROUTINE OBADAT')
 ELSEIF ( .NOT.LECMWF .AND. (NCONF == 1.OR.NCONF == 302) .AND. (NANDAT /= NINDAT.OR.NANTIM /= IHHMNSS) ) THEN
   WRITE (NULOUT,132) NANDAT,NANTIM,NINDAT,IHHMNSS
   132 FORMAT(//,' Incoherences date ou heure ',//,' date fichier ',&
@@ -270,12 +255,7 @@ IF((NCONF == 131.AND. NUPTRA+1 > NRESUPD) .OR.&
   WRITE(NULERR,'('' *** ERROR IN OBADAT'')')
   WRITE(NULERR,'('' NUPTRA TOO BIG. CMA RE-USED? '')')
   WRITE(NULERR,*) ' NUPTRA: ',NUPTRA,' NRESUPD: ',NRESUPD
-  LECFIO = .FALSE.
-  IF ( LNOBGON ) THEN
-    GOTO 2000
-  ELSE
-    CALL ABOR1('OBADAT: NUPTRA TOO BIG. CMA RE-USED? ')
-  ENDIF
+  CALL ABOR1('OBADAT: NUPTRA TOO BIG. CMA RE-USED? ')
 ENDIF
 
 !*          1.10.4  NO. OF 1D VAR RETRIEVED LEVELS (TOVS & SSMI)
@@ -378,47 +358,21 @@ ENDIF
 
 !- Update DDRs
 
-IF (LECFIO) THEN
-  MOBDD1(:)=IDDR1(:)
-  MOBDD2(:)=IDDR2(:)
-ENDIF
+
+MOBDD1(:)=IDDR1(:)
+MOBDD2(:)=IDDR2(:)
 
 !*          1.8   LOOP OVER ALL FILES
-
-IF ( .NOT. LECFIO ) GOTO 2000
 
 CALL RD_OBS_BOXES(KWINLEN)
 
 !     ------------------------------------------------------------------
 !*          2.  INITIALISATIONS AND PRINTS IF UNSUCCESSFUL READING
-!*              OF CMA FILES IN OPERATIONAL MODE ( LNOBGON = .T. )
+!*              OF CMA FILES IN OPERATIONAL MODE 
 !               --------------------------------------------------
-
-2000 CONTINUE
 
 CALL SUOBSADDR(-1)
 
-IF (LNOBGON) THEN
-  IF ( .NOT.LECFIO .OR. NOBTOT == 0 ) THEN
-    WRITE(NULERR,*) CLREM1
-    WRITE(NULERR,*) CLREM2
-    WRITE(NULERR,*) CLREM3
-    WRITE(NULERR,*) CLREM4
-    WRITE(NULERR,*) CLREM2
-    WRITE(NULERR,*) CLREM1
-
-    WRITE(NULERR,*) CLREM1
-    WRITE(NULERR,*) CLREM2
-    WRITE(NULERR,*) CLREM5
-    WRITE(NULERR,*) CLREM6
-    WRITE(NULERR,*) CLREM2
-    WRITE(NULERR,*) CLREM1
-
-    NOBTOT = 1
-    NACTIM = 1
-    NOBSLN = 1
-  ENDIF
-ENDIF
 
 !     ------------------------------------------------------------------
 !*          3.  OTHERS PRINTS

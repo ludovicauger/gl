@@ -17,6 +17,7 @@ MODULE YOMTRAJ
 !        F. Vana  28-Nov-2013 : Redesigned trajectory handling
 !        M. Janiskova  03-May-2012: fields for surface scheme
 !        M/ Fisher 9 July 2015: Moved BCKG into YOMSPJB and made TRAJEC and BCKG the same type.
+!        E. Holm  22 July 2016: Hacked BACKGR04-10, need to do neater!
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPRM
@@ -43,10 +44,11 @@ REAL(KIND=JPRB) :: TSTEP_TRAJ       ! Time interval between saved trajectory ste
 INTEGER(KIND=JPIM) :: NSMAX_TRAJ    ! Spectral truncation for trajectory
 
 
-! * NSMAX_BACKGR00 to NSMAX_BACKGR03: Spectral truncation for background state
+! * NSMAX_BACKGR00 to NSMAX_BACKGR10: Spectral truncation for background state
 !   for the various inner loops.
 INTEGER(KIND=JPIM) :: NSMAX_BACKGR00, NSMAX_BACKGR01, NSMAX_BACKGR02, &
- & NSMAX_BACKGR03
+ & NSMAX_BACKGR03, NSMAX_BACKGR04, NSMAX_BACKGR05, NSMAX_BACKGR06, &
+ & NSMAX_BACKGR07, NSMAX_BACKGR08, NSMAX_BACKGR09, NSMAX_BACKGR10
 
 ! * NSPTRAJ          : number of spectral fields stored in the trajectory
 ! * NGPTRAJ          : number of grid-point fields stored in the trajectory
@@ -69,7 +71,7 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: MSTEPTRAJW(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: MSTEPTRAJR(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: MIOTRAJMAIN(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: MIOTRAJSURF(:)
-INTEGER(KIND=JPIM), PARAMETER :: MKINDTRAJ = JPRM
+INTEGER(KIND=JPIM), PARAMETER :: MKINDTRAJ = JPRB
 
 ! For no packing, replace previous line by
 ! INTEGER, PARAMETER :: MKINDTRAJ = JPRB
@@ -134,8 +136,6 @@ TYPE TRAJ_PHYS_TLAD_TYPE
   !  surface scheme
   REAL (KIND=JPRB), DIMENSION (:,:), POINTER :: PFRSOTI5,PAHFSTI5,PEVAPTI5
   REAL (KIND=JPRB), DIMENSION (:), POINTER :: PEVAPSNW5,PFPLSL5,PFPLSN5,PFRTH5
-  !   accumulated precipitation for radar precipitation assimilation
-  REAL (KIND=JPRB), DIMENSION (:), POINTER :: GBRAD_RR
   ! MF fields
   REAL(KIND=JPRB), DIMENSION(:,:), POINTER  :: PCVGQMF,PTENDUMF,PTENDVMF,PTENDHMF,PTENDQMF,&
    & PTENDQLMF, PTENDQIMF
@@ -165,7 +165,7 @@ TYPE TRAJ_SLAG_TYPE
    &  PURL05=>NULL(), PVRL05=>NULL(), PWRL05=>NULL(), PURL5=>NULL(), PVRL5=>NULL(), PWRL5=>NULL(), &
    &  PKAPPA5=>NULL(), PKAPPAT5=>NULL(), PTT15=>NULL(), PQT15=>NULL(), PWRL95=>NULL()
   REAL(KIND=MKINDTRAJ), DIMENSION(:,:,:), POINTER :: PGFLL95=>NULL()
-  REAL(KIND=JPRB), DIMENSION(:), POINTER :: IGFLL95=>NULL() ! flag identifying trajectory content
+  INTEGER(KIND=JPIM), DIMENSION(:), POINTER :: IGFLL95=>NULL() ! flag identifying trajectory content
   REAL(KIND=MKINDTRAJ), DIMENSION(:), POINTER :: PX95=>NULL()
   ! quantities required by 2D model only
   REAL(KIND=MKINDTRAJ), DIMENSION(:), POINTER :: PUT95=>NULL(), PVT95=>NULL(), PSPNLT95=>NULL()       ! NTRSLTYPE=1
@@ -187,7 +187,6 @@ TYPE TRAJ_TYPE
   TYPE (TRAJ_PHYS_TLAD_TYPE)  , POINTER :: PHYS_TLAD(:)
   TYPE (TRAJ_RAINGG_TLAD_TYPE), POINTER :: RAINGG_TLAD(:)
   TYPE (TRAJ_MAIN_TYPE)       , POINTER :: MAIN(:)
-  LOGICAL                               :: LEGBRAD_RESH
 END TYPE TRAJ_TYPE
 
 !-----------------------------------------------------------------------

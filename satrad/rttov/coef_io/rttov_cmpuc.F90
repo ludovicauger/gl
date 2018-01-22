@@ -1,111 +1,91 @@
+! Description:
+!> @file
+!!   Compare two strings after removing all spaces and converting them to upper
+!!   case.
 !
-Function rttov_cmpuc (String1, String2)
-  ! Description:
-  !   compare 2 strings after removing all spaces, and upcase characters
-  !
-  ! Copyright:
-  !
-  !    This software was developed within the context of
-  !    the EUMETSAT Satellite Application Facility on
-  !    Numerical Weather Prediction (NWP SAF), under the
-  !    Cooperation Agreement dated 25 November 1998, between
-  !    EUMETSAT and the Met Office, UK, by one or more partners
-  !    within the NWP SAF. The partners in the NWP SAF are
-  !    the Met Office, ECMWF, KNMI and MeteoFrance.
-  !
-  !    Copyright 2002, EUMETSAT, All Rights Reserved.
-  !
-  ! Current Code Owner: SAF NWP
-  !
-  ! History:
-  ! Version   Date     Comment
-  ! -------   ----     -------
-  
-  use parkind1, Only: jplm
-!INTF_OFF
-  use parkind1, Only: jpim
-!INTF_ON
-  Implicit None
-  !
-  ! Method:
-  !   reduce string 1 , upcase string 1
-  !   same for string 2
-  !   compare strings
-  !
-  ! Current Code Owner: P. Brunel
-  !
-  ! History:
-  ! Version  Date      Comment
-  !
-  !  1.0    08/03/01  F90 Original P. Brunel
-  !  1.1    01/12/02  Change name  P. Brunel
-  !
-  ! Code Description:
-  !   FORTRAN 90
-  !
-  ! Declarations
-  !
-  !
-  ! Function arguments
-  !   Scalar arguments with intent(in):
-  Character (len=*) , Intent (in) :: string1
-  Character (len=*) , Intent (in) :: string2
-  Logical(Kind=jplm) :: rttov_cmpuc
+!> @brief
+!!   Compare two strings after removing all spaces and converting them to upper
+!!   case.
+!!
+!! @details
+!!   Returns TRUE if strings are identical.
+!!
+!! @param[in]    string1          first string
+!! @param[in]    string2          second string
+!
+! Copyright:
+!    This software was developed within the context of
+!    the EUMETSAT Satellite Application Facility on
+!    Numerical Weather Prediction (NWP SAF), under the
+!    Cooperation Agreement dated 25 November 1998, between
+!    EUMETSAT and the Met Office, UK, by one or more partners
+!    within the NWP SAF. The partners in the NWP SAF are
+!    the Met Office, ECMWF, KNMI and MeteoFrance.
+!
+!    Copyright 2016, EUMETSAT, All Rights Reserved.
+!
+FUNCTION rttov_cmpuc(string1, string2)
 
+  USE parkind1, ONLY: jplm
+!INTF_OFF
+  USE parkind1, ONLY: jpim
+!INTF_ON
+  IMPLICIT NONE
+
+  CHARACTER(LEN=*), INTENT(IN) :: string1
+  CHARACTER(LEN=*), INTENT(IN) :: string2
+  LOGICAL(KIND=jplm) :: rttov_cmpuc
 !INTF_END
 
-  ! Local variables
-  Character (len = Len(string1)) :: wstr1  ! working string 1
-  Character (len = Len(string2)) :: wstr2  ! working string 2
-  Integer(Kind=jpim) :: pos                ! position of space character
-  Integer(Kind=jpim) :: cur_char           ! ASCII indice for current character
-  Integer(Kind=jpim) :: amin               ! ASCII indice for 'a'
-  Integer(Kind=jpim) :: amaj               ! ASCII indice for 'A'
-  Integer(Kind=jpim) :: zmin               ! ASCII indice for 'z'
-  Integer(Kind=jpim) :: i                  ! loop indice
-  !- End of header --------------------------------------------------------
+  CHARACTER(LEN=LEN(string1)) :: wstr1  ! working string 1
+  CHARACTER(LEN=LEN(string2)) :: wstr2  ! working string 2
+  INTEGER(KIND=jpim) :: pos             ! position of space character
+  INTEGER(KIND=jpim) :: cur_char        ! ASCII indice for current character
+  INTEGER(KIND=jpim) :: amin            ! ASCII indice for 'a'
+  INTEGER(KIND=jpim) :: amaj            ! ASCII indice for 'A'
+  INTEGER(KIND=jpim) :: zmin            ! ASCII indice for 'z'
+  INTEGER(KIND=jpim) :: i               ! loop indice
+!- End of header --------------------------------------------------------
 
-  amin = Ichar('a')
-  zmin = Ichar('z')
-  amaj = Ichar('A')
+  amin = ICHAR('a')
+  zmin = ICHAR('z')
+  amaj = ICHAR('A')
 
   ! reduce string 1
   wstr1 = string1
   ! remove all spaces
-  Do
-     pos = Index (wstr1(1:len_Trim(wstr1)) , ' ')
-     If( pos == 0 ) Exit
-     wstr1(pos:) = wstr1(pos+1:)
-  End Do
+  DO
+    pos = INDEX(wstr1(1:LEN_TRIM(wstr1)), ' ')
+    IF (pos == 0) EXIT
+    wstr1(pos:) = wstr1(pos+1:)
+  ENDDO
 
   ! reduce string 2
   wstr2 = string2
   ! remove all spaces
-  Do
-     pos = Index (wstr2(1:len_Trim(wstr2)), ' ')
-     If( pos == 0 ) Exit
-     wstr2(pos:) = wstr2(pos+1:)
-  End Do
+  DO
+    pos = INDEX(wstr2(1:LEN_TRIM(wstr2)), ' ')
+    IF (pos == 0) EXIT
+    wstr2(pos:) = wstr2(pos+1:)
+  ENDDO
 
   ! upcase string 1
-  Do i = 1, Len(wstr1)
-     cur_char = Ichar(wstr1(i:i))
-     If( cur_char >= amin .And. cur_char <= zmin ) Then
-        wstr1(i:i) = Char(cur_char + amaj-amin)
-     Endif
-  End Do
+  DO i = 1, LEN(wstr1)
+    cur_char = ICHAR(wstr1(i:i))
+    IF (cur_char >= amin .AND. cur_char <= zmin) THEN
+      wstr1(i:i) = CHAR(cur_char + amaj - amin)
+    ENDIF
+  ENDDO
 
   ! upcase string 2
-  Do i = 1, Len(wstr2)
-     cur_char = Ichar(wstr2(i:i))
-     If( cur_char >= amin .And. cur_char <= zmin ) Then
-        wstr2(i:i) = Char(cur_char + amaj-amin)
-     Endif
-  End Do
+  DO i = 1, LEN(wstr2)
+    cur_char = ICHAR(wstr2(i:i))
+    IF (cur_char >= amin .AND. cur_char <= zmin) THEN
+      wstr2(i:i) = CHAR(cur_char + amaj - amin)
+    ENDIF
+  ENDDO
 
   ! compare the 2 working strings
-  rttov_cmpuc = wstr2 .Eq. wstr1
+  rttov_cmpuc = wstr2 .EQ. wstr1
 
-
-
-End Function rttov_cmpuc
+END FUNCTION rttov_cmpuc

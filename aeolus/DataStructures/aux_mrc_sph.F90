@@ -17,7 +17,6 @@ module AUX_MRC_SPH
   !  #] 
   !  #[ Modules used
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE XML_module, only: max_str_len, xml_node_type, &
        ee_sph_name, ee_vh_name, check_length_xml_item, &
        xml_node_get_string

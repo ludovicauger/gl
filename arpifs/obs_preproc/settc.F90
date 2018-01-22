@@ -78,9 +78,8 @@ INTEGER(KIND=JPIM) :: JJ, IRECVCOUNTS(NPROC)
 REAL(KIND=JPRB), ALLOCATABLE :: ZSENDBUF(:), ZRECVBUF(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "getdb.h"
-#include "putdb.h"
-
+#include "getdb.intfb.h"
+#include "putdb.intfb.h"
 #include "abor1.intfb.h"
 #include "reftim.intfb.h"
 

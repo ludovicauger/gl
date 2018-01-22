@@ -53,6 +53,7 @@ MODULE GOM_MOD
 ! 03-Apr-2016  Alan Geer         Works under supergom now
 ! 07-Apr-2016  Alan Geer         Self-checksum using SHA256 - defence against OOPS
 !                                passing us a duff pointer
+! 24-May-2017  Philippe Lopez    Moved accumulated precipitation from model to GOM.
 
 !----------------------------------------------------------------------------
 
@@ -61,14 +62,18 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE PARDIMO  , ONLY : JPNOTP
 USE YOMGLOBS , ONLY : TGLOBS
 USE YOMMP0   , ONLY : NPRCIDS, MYPROC, NPROC
-USE YOMLUN   , ONLY : NULOUT 
+USE YOMLUN   , ONLY : NULOUT
 USE MPL_MODULE,ONLY : MPL_SEND, MPL_RECV, MPL_WAIT, MPL_ALLREDUCE, &
  & JP_BLOCKING_STANDARD, JP_NON_BLOCKING_STANDARD,MPL_COMM_OML, &
- & MPL_GATHERV
+ & MPL_GATHERV, MPL_BYTES
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE YOMLOCS, ONLY : TOBSLOCS
 USE ECSORT_MIX , ONLY : KEYSORT
+#ifdef __PGI
+USE, INTRINSIC :: ISO_C_BINDING
+#else
 USE ISO_C_BINDING, ONLY : C_LOC, C_SIZEOF, C_INT8_T, C_INT64_T
+#endif
 USE SHA256_WRAPPER, ONLY : SHA256_HASH
 USE TESTVAR_MIX, ONLY : LGOM_CHECKSUM
 
@@ -106,7 +111,7 @@ PUBLIC GOM_INITIALISE, GOM_DESTROY, &
   & GOM_MESSAGE_PASSING, GOM_MESSAGE_PASSING_AD, &
   & GOM_MODEL_GET, GOM_MODEL_SET, &
   & GOM_GET, GOM_SET, &
-  & GOM_SET_ALL, GOM_COPY, GOM_PRINT_RMS, GOM_DOTPROD, &
+  & GOM_SET_ALL, GOM_SET_RANDOM,GOM_COPY, GOM_PRINT_RMS, GOM_DOTPROD, &
   & GOM_IS_INTERPOLATED, GOM_SET_INTERPOLATED, GOM_SET_INTERP_TYPE, &
   & GOM_PRE_INTERP_ACCESS, GOM_PRE_ON, &
   & GOM_SENDOBS_NUMBER, GOM_SENDOBS_DETAILS, & 
@@ -128,11 +133,12 @@ TYPE TYPE_GOM_INTERP
   INTEGER(KIND=JPIM) :: SET_ZERO   
   INTEGER(KIND=JPIM) :: SET_ONE    
   INTEGER(KIND=JPIM) :: SET_LAT               ! Returns the latitude to interpolate to
-  INTEGER(KIND=JPIM) :: SET_LON               ! Returns the longitude to interpolate to     
+  INTEGER(KIND=JPIM) :: SET_LON               ! Returns the longitude to interpolate to  
 END TYPE
 
-INTEGER(KIND=JPIM), PARAMETER :: NGOMVAR = 67 ! Number of GOM variables (GOM**1)
- 
+!LLL INTEGER(KIND=JPIM), PARAMETER :: NGOMVAR = 67 ! Number of GOM variables (GOM**1)
+INTEGER(KIND=JPIM), PARAMETER :: NGOMVAR = 70 ! Number of GOM variables (GOM**1)
+
 TYPE TYPE_GVAR
   CHARACTER(LEN=10)  :: VAR_NAME
   INTEGER(KIND=JPIM) :: NDIMS
@@ -205,6 +211,9 @@ TYPE TYPE_GOM
   TYPE(TYPE_GOM_STORE) :: POST ! After interpolation on my PE
   TYPE(TYPE_GOM_STORE) :: POOL ! In observation space on my PE
 
+  ! Interpolation settings
+  INTEGER(KIND=JPIM),PUBLIC :: NOBSHOR ! 201 Bilinear, 203 BiCubic
+
   ! Interpolation settings on a per obstype, per variable basis
   INTEGER(KIND=JPIM) :: INTERP_TYPE(JPNOTP,NGOMVAR)
   LOGICAL            :: LINTERP(JPNOTP,NGOMVAR)
@@ -226,11 +235,14 @@ TYPE(TYPE_GOM_INTERP), PARAMETER :: GINTERP=TYPE_GOM_INTERP(1,2,3,4,5,6,7,8,9,10
 
 ! One ID name for each variable in the GOMS. (GOM**2)
 TYPE TYPE_GOM_ID
-  INTEGER(KIND=JPIM) :: LAT, LON, U, V, T, Q, O3, L, I, A, GHG,  AERO, PHYS, S, R, G,  &
+!LLL  INTEGER(KIND=JPIM) :: LAT, LON, U, V, T, Q, O3, L, I, A, GHG,  AERO, PHYS, S, R, G,  &
+  INTEGER(KIND=JPIM) :: LAT, LON, U, V, T, Q, O3, L, I, A, GHG,  AERO, PHYS, S, R, G, PREC_ACCUM,  &
     & UL, VL, TL, QL, SP, OROG, CORI, GNORDL, GNORDM, SB_Q, SG_F, RR_T, RR_W, RR_IC, CL_TCLS, &
     & CL_HUCLS, X2_PRWA, X2_PRSN, VF_Z0F, VF_ALBF, VF_EMISF, VF_LSM, VF_VEG, VF_CVL, &
-    & VF_CVH, VF_TVL, VF_TVH, VF_CI, VF_UCUR, VF_VCUR, VV_ARG, VV_SAB, VV_HV, VV_Z0H, &
-    & WS_CHAR, VD_10NU, VD_10NV, VD_UPD, VD_Z0F, VX_ORO, VX_TSC, VX_SNO, EST, ESN, ET2, EH2, &
+!LLL    & VF_CVH, VF_TVL, VF_TVH, VF_CI, VF_UCUR, VF_VCUR, VV_ARG, VV_SAB, VV_HV, VV_Z0H, &
+    & VF_CVH, VF_TVL, VF_TVH, VF_CI, VF_UCUR, VF_VCUR, VF_SDFOR, VV_ARG, VV_SAB, VV_HV, VV_Z0H, &
+!LLL    & WS_CHAR, VD_10NU, VD_10NV, VD_UPD, VD_Z0F, VX_ORO, VX_TSC, VX_SNO, EST, ESN, ET2, EH2, &
+    & WS_CHAR, VD_10NU, VD_10NV, VD_UPD, VD_Z0F, VD_2T, VX_ORO, VX_TSC, VX_SNO, EST, ESN, ET2, EH2, &
     & EV1, EZ, EH, RR_T_OCEAN, CHEM_ASSIM
 END TYPE
 
@@ -238,7 +250,8 @@ END TYPE
 ! in the type definition above, e.g. u=1, v=2 etc. which would be better)
 TYPE(TYPE_GOM_ID), PARAMETER :: GID=TYPE_GOM_ID(1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,&
   & 16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,&
-  & 43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67)
+!LLL  & 43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67)
+  & 43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70)
 
 ! GOM**4 GOM names and number of dimensions
 ! NOTE: due to Fortran 90 rules, each string here must be padded to 10 characters.
@@ -261,6 +274,9 @@ TYPE(TYPE_GVAR), PARAMETER :: GVAR(NGOMVAR) = (/&
   & TYPE_GVAR('s         ',2),&! Snow water content
   & TYPE_GVAR('r         ',2),&! Rain water content
   & TYPE_GVAR('g         ',2),&! Graupel water content
+!LLL
+  & TYPE_GVAR('prec_accum',1),&! Accumulated precipitation
+!LLL
   ! Lowest model level  
   ! (used by surface operators to save interpolating whole profile) 
   & TYPE_GVAR('ul        ',1),&! Lowest model level U
@@ -302,6 +318,9 @@ TYPE(TYPE_GVAR), PARAMETER :: GVAR(NGOMVAR) = (/&
   & TYPE_GVAR('vf_ci     ',1),&! Sea ice fraction (group VF=VARSF)
   & TYPE_GVAR('vf_ucur   ',1),&! U-component of the ocean current (group VF=VARSF)
   & TYPE_GVAR('vf_vcur   ',1),&! V-component of the ocean current (group VF=VARSF)
+!LLL
+  & TYPE_GVAR('vf_sdfor  ',1),&! Standard deviation of filtered orography (group VF=VARSF)
+!LLL
   ! Group VV
   & TYPE_GVAR('vv_arg    ',1),&! Silt percentage within soil (group VV=VCLIV)
   & TYPE_GVAR('vv_sab    ',1),&! Percentage of sand within the soil (group VV=VCLIV)
@@ -309,10 +328,16 @@ TYPE(TYPE_GVAR), PARAMETER :: GVAR(NGOMVAR) = (/&
   & TYPE_GVAR('vv_z0h    ',1),&! Gravity times roughness length for heat (group VV=VCLIV)
   ! Group WS
   & TYPE_GVAR('ws_char   ',1),&! Charnock parameter as modified by the wave model (group WS=WAVES)
+!LLL
+  ! Group VD
+!LLL
   & TYPE_GVAR('vd_10nu   ',1),&! 10m neutral U-wind (group VD=VDIAG)
   & TYPE_GVAR('vd_10nv   ',1),&! 10m neutral V-wind (group VD=VDIAG)
   & TYPE_GVAR('vd_upd    ',1),&! Indicates if model has run - neutral wind hack
   & TYPE_GVAR('vd_z0f    ',1),&! Gravity times surface roughness length (group VD=VDIAG)
+!LLL
+  & TYPE_GVAR('vd_2t     ',1),&! 2m temperature (group VD=VDIAG)
+!LLL
   ! Group VX
   & TYPE_GVAR('vx_oro    ',1),&! Climatological surface geopotential (group VX=VCLIX)
   & TYPE_GVAR('vx_tsc    ',1),&! Climatological surface temperature (group VX=VCLIX)
@@ -608,7 +633,7 @@ SUBROUTINE GOM_MAKE_POST_INTERP(KLEV,KTSLOT,G,LDAD)
 
 INTEGER(KIND=JPIM), INTENT(IN) :: KLEV       ! Number of vertical levels
 INTEGER(KIND=JPIM), INTENT(IN) :: KTSLOT     ! Timeslot 
-TYPE(TYPE_GOM),     INTENT(INOUT) :: G
+TYPE(TYPE_GOM),TARGET,INTENT(INOUT) :: G
 LOGICAL, OPTIONAL,  INTENT(IN) :: LDAD       ! If we are in the adjoint, ldad = true
 
 INTEGER(KIND=JPIM) :: INOBS_POST, IOBS, IOFFTS, IRET
@@ -758,8 +783,13 @@ IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_MODEL_SET_2D',0,ZHOOK_HANDLE)
 
 IF (G%PRE%ON(KID)) THEN
 
-  IF ((G%PRE%IEND(KID)-G%PRE%ISTART(KID)+1)/=SIZE(PMODEL_FIELDS)) &
-    & CALL ABOR1('GOM: variable size mismatch') 
+!LLL  IF ((G%PRE%IEND(KID)-G%PRE%ISTART(KID)+1)/=SIZE(PMODEL_FIELDS)) &
+!LLL    & CALL ABOR1('GOM: variable size mismatch') 
+  IF ((G%PRE%IEND(KID)-G%PRE%ISTART(KID)+1)/=SIZE(PMODEL_FIELDS)) THEN
+    WRITE(0,*) 'GOM: variable size mismatch for KID =',KID
+    CALL ABOR1('GOM: variable size mismatch') 
+  ENDIF
+!LLL
 
   G%PRE%STORAGE(KROF,G%PRE%ISTART(KID):G%PRE%IEND(KID)) = PMODEL_FIELDS(:)
 
@@ -1133,8 +1163,7 @@ DO JROC = 1,NPROC
   ISEND = MOD(MYPROC+JROC-1,NPROC)+1
   IF(G%GLOB%NOBSSEND(ISEND,KTSLOT) > 0) THEN
 
-    CALL MPL_WAIT(G%POST%STORAGE, KREQUEST=ISENDREQ(JROC), &
-    & CDSTRING='GOM_MOD:GOM_MESSAGE_PASSING: WAIT FOR SEND' )  
+    CALL MPL_WAIT(KREQUEST=ISENDREQ(JROC),CDSTRING='GOM_MOD:GOM_MESSAGE_PASSING: WAIT FOR SEND' )  
 
   ENDIF
 ENDDO
@@ -1161,7 +1190,7 @@ INTEGER(KIND=JPIM), INTENT(IN) :: KTAG    ! Tag ID to use in message passing
 TYPE(TYPE_GOM), INTENT(INOUT)  :: G
 
 INTEGER(KIND=JPIM) :: IOBS,IBUFSIZE,IOBS_GLOB,IOBS_POOL,IOBS_POST,IOBSIZE
-INTEGER(KIND=JPIM) :: ISEND,IRECV,JROC,ICOUNT,INPROF,IVAR
+INTEGER(KIND=JPIM) :: ISEND,IRECV,JROC,ICOUNT,INPROF,IVAR,IBYTES
 INTEGER(KIND=JPIM) :: ISENDREQ(NPROC)
 INTEGER(KIND=JPIM) :: IRECVREQ(NPROC)
 LOGICAL            :: LLAD
@@ -1273,15 +1302,15 @@ ENDDO
 DO JROC = 1,NPROC
   ISEND = MOD(MYPROC+JROC-1,NPROC)+1
   IF(G%GLOB%NOBSSENDAD(ISEND,KTSLOT) > 0) THEN
-    CALL MPL_WAIT(ZSEND_BUF, KREQUEST=ISENDREQ(JROC), &
-    & CDSTRING='GOM_MOD:GOM_MESSAGE_PASSING_AD:' )
+    CALL MPL_WAIT(KREQUEST=ISENDREQ(JROC),CDSTRING='GOM_MOD:GOM_MESSAGE_PASSING_AD:' )
   ENDIF
 ENDDO
 DO JROC = 1,NPROC
   IRECV = MOD(-JROC-1+MYPROC+NPROC,NPROC)+1
   IF(G%GLOB%NOBSRECVAD(IRECV,KTSLOT) > 0) THEN
-    CALL MPL_WAIT(ZRECV_BUF, KREQUEST=IRECVREQ(JROC), &
-    & KOUNT=ICOUNT,CDSTRING='GOM_MOD:GOM_MESSAGE_PASSING_AD:' )
+    IBYTES = MPL_BYTES(ZRECV_BUF(1))
+    CALL MPL_WAIT(KREQUEST=IRECVREQ(JROC),KOUNT=ICOUNT,KBYTES=IBYTES, &
+                & CDSTRING='GOM_MOD:GOM_MESSAGE_PASSING_AD:' )
     IF(ICOUNT /= JRCVSIZE(JROC)) THEN
       WRITE(SERR,'(3i15)') ICOUNT, JRCVSIZE(JROC)
       CALL ABOR1('GOM_MESSAGE_PASSING_AD: size of send or receive vector incorrect'//TRIM(SERR))
@@ -1482,6 +1511,21 @@ G%POOL%STORAGE(:) = PVAL
 
 IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_SET_ALL',1,ZHOOK_HANDLE)
 END SUBROUTINE GOM_SET_ALL
+! ------------------------------------------------------
+! Sets all GOM pool variables to random numbers
+! ------------------------------------------------------
+SUBROUTINE GOM_SET_RANDOM(G)
+
+TYPE(TYPE_GOM),  INTENT(INOUT) :: G
+
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+
+IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_SET_RANDOM',0,ZHOOK_HANDLE)
+
+CALL RANDOM_NUMBER(G%POOL%STORAGE(:))
+
+IF (LHOOK) CALL DR_HOOK('GOM_MOD:GOM_SET_RANDOM',1,ZHOOK_HANDLE)
+END SUBROUTINE GOM_SET_RANDOM
 
 ! --------------------------------------------------------
 ! Copies GOM pool variables from one structure to another
@@ -1542,7 +1586,7 @@ INTEGER(KIND=JPIM) :: IMYHASH(NHASH)
 INTEGER(KIND=JPIM), TARGET :: IHASH_PE(NHASH,NPROC)
 INTEGER(KIND=JPIM) :: IALLHASH(NHASH), IRECVCT(NPROC)
 
-INTEGER(C_INT8_T) :: IBLOCK(64,JPNOTP,NGOMVAR)
+INTEGER(C_INT8_T)  :: IBLOCK(64,JPNOTP,NGOMVAR)
 INTEGER(C_INT64_T) :: ILEN_BLOCK(JPNOTP,NGOMVAR)
 INTEGER(KIND=JPIM), TARGET :: IMYHASH_2D(NHASH,JPNOTP,NGOMVAR)
 INTEGER(KIND=JPIM), TARGET :: IHASH_PE_2D(NHASH,JPNOTP,NGOMVAR,NPROC)
@@ -1672,7 +1716,7 @@ INBYTES = C_SIZEOF(IHASH_PE_2D(:,IOBTYP,IVAR,IPROC))
 ENDIF
 
 ! Compulsory hash over the full GOM storage area (not broken down by variable)
-#if defined(__GFORTRAN__)
+#if defined(__GFORTRAN__) || defined(__PGI)
 INBYTES = SIZE(S%STORAGE)*JPRB
 #else
 INBYTES = C_SIZEOF(S%STORAGE)
@@ -2381,7 +2425,7 @@ END SUBROUTINE GOM_SENDOBS_DETAILS
 ! --------------------------------------------------------------
 FUNCTION GOM_SELF_CHECKSUM(G)
 
-TYPE(TYPE_GOM), INTENT(IN) :: G    ! GOM structure 
+TYPE(TYPE_GOM), INTENT(IN),TARGET :: G    ! GOM structure 
 INTEGER(KIND=JPIM)         :: GOM_SELF_CHECKSUM(NHASH)
 
 INTEGER(C_INT8_T)  :: IBLOCK(64)
@@ -2391,7 +2435,7 @@ INTEGER(C_INT64_T) :: INBYTES
 IF(.NOT.ASSOCIATED(G%GLOB)) CALL ABOR1('GOM_SELF_CHECKSUM: globstab not associated')
 
 ! AJGDB : won't work properly with gfortran, which needs to get with F2008 before it can do this...
-#if !defined (__GFORTRAN__)
+#if !defined (__GFORTRAN__) && !defined(__PGI)
 INBYTES = C_SIZEOF(G%GLOB%NOBSSEND)
 CALL SHA256_HASH(C_LOC(G%GLOB%NOBSSEND(1,1)),INBYTES,GOM_SELF_CHECKSUM,IBLOCK,ILEN_BLOCK,1)
 INBYTES = C_SIZEOF(G%GLOB%NSTASEND)

@@ -27,11 +27,14 @@ program L2B_ee2bufr
   ! 12-Aug-2015 J. de Kloe  adapt to changed interface
   ! 06-Oct-2015 J. de Kloe  add replace_overflow switch
   ! 11-Mar-2016 J. de Kloe  ensure lons are in range -180...+180
+  ! 07-Sep-2016 J. de Kloe  set BTABLE_LOCAL_VERSION and BCODE_CENTRE to zero
+  !                         to use the official WMO BUFR table files
+  ! 15-Jun-2017 J. de Kloe  adapt template to allow storing satellite range
+  !                         for the lower orbit
   !
   !  #]
   !  #[ modules used
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   use adm_bufr_descr_codes, only: DD_satellite_identifier, &
        DD_satellite_instruments, DD_id_of_originating_center, &
        DD_id_of_originating_subcenter, DD_year, DD_month, DD_day, &
@@ -45,8 +48,9 @@ program L2B_ee2bufr
        ADM_bin_integration_length, ADM_deriv_wind_to_pressure, &
        ADM_deriv_wind_to_temperature, ADM_deriv_wind_to_backsc_ratio, &
        DD_pressure, DD_temperature, ADM_backscatter_ratio, &
-       ADM_L2B_WIND_INFO, ADM_coordinate_label, DD_time_increment, &
+       ADM_coordinate_label, DD_time_increment, &
        DD_wind_id, DD_profile_id
+       ! ADM_L2B_WIND_INFO
   use bufrwrapper, only: BufrFileType, BufrMessageType, mode_write, &
        InitBufrWrapperModule, ExpandDescriptorList, jkey, &
        InitBufrFile, OpenBufrFile, CloseBufrFile, &
@@ -106,8 +110,8 @@ program L2B_ee2bufr
   integer, parameter :: BTABLE_MASTER         =   0
   integer, parameter :: BTABLE_MASTER_VERSION =  26
   ! master version 26 was proposed by Enrico 28-7-2015
-  integer, parameter :: BTABLE_LOCAL_VERSION  =   2
-  integer, parameter :: BCODE_CENTRE      =   98 ! ECMWF
+  integer, parameter :: BTABLE_LOCAL_VERSION  =   0 ! 2
+  integer, parameter :: BCODE_CENTRE      =       0 ! 98 ! ECMWF
   integer, parameter :: BCODE_SUBCENTRE   =    0 ! L2B processing facility = ? 
 
   ! See BUFR Table A and Common Code Table C-13 for these codes.
@@ -488,7 +492,8 @@ contains
     
     ! estimate needed memory buffer size in bits
     bufrheadersize = 20000*8 ! just a silly guess
-    
+
+    ! size of each variable in bits
     subsetsize = 10 + & ! sat_id
                  11 + & ! instr_id
                  8  + & ! orig_center
@@ -511,7 +516,8 @@ contains
                  26*3 + & ! alt
                  16*3 + & ! azi
                  15*3 + & ! elev
-                 18*3 + & ! satrange
+                 ! 18*3 + & ! satrange 
+                 19*3 + & ! satrange (changed due to lower orbit !)
                  26 + & ! int_length
                  16 + & ! HLOS_vel
                  15 + & ! HLOS_vel_error
@@ -718,12 +724,12 @@ contains
     logical :: split_needed
     TYPE(DateTimeType) :: first_profile_datetime, last_profile_datetime
     TYPE(DateTimeType) :: This_DateTime
-    real(r8_) :: time_step, dt_wind
+    real(r8_) :: time_step !, dt_wind
     integer :: actual_num_subsets
     integer(IntAul) :: profile_id !  for debugging only
     TYPE(time_type) :: This_Time, Reference_Time
     integer :: This_Hour, Reference_Hour
-    integer, save :: last_profile_id_checked = -1
+    integer(IntAul), save :: last_profile_id_checked = -1
     integer :: num_winds_in_profile
     integer, save :: num_profiles_in_bufrmsg = 0
     logical :: check_profile
@@ -773,7 +779,7 @@ contains
        ! the current wind result as fall-back
        time_step = get_time_difference(Reference_DateTime, This_DateTime)
     end if
-    dt_wind = get_time_difference(Reference_DateTime, This_DateTime)
+    ! dt_wind = get_time_difference(Reference_DateTime, This_DateTime)
 
     profile_id = get_profile_id(L2B, iwind,channel)
     
@@ -913,12 +919,84 @@ contains
     integer,               intent(out)   :: num_defined_descr
     integer,               intent(out)   :: error_flag
 
+    !
+    ! ADM_sat_range change:
+    !
+    !# original definition is scale=0, refvalue=380000, width: 18
+    !# min_val = (0    +refvalue)*10^(-scale) = 380000 m = 380 km
+    !# max_val = (2^n-1+refvalue)*10^(-scale) = 642143 m ~ 642 km
+    !
+    !# updated definition is scale=1, refvalue=380000, width: 23
+    !# min_val = (0    +refvalue)*10^(-scale) = 38000 m = 38 km
+    !# max_val = (2^n-1+refvalue)*10^(-scale) = 876860 m ~ 877 km
+
+    
+    ! special table C descriptors
+    integer, parameter:: DD_add_5_bits_to_data_width = 201133
+    integer, parameter:: DD_add_1_to_scale_factor    = 202129
+    integer, parameter:: DD_undo_data_width_change   = 201000
+    integer, parameter:: DD_undo_scale_factor_change = 202000
+    
+    ! the original sequence 340013 holds 51 descriptors:
+    ! after the range adaptation, 12 descriptors have been added
+    integer :: i
+    integer, parameter :: num_descriptors = 63
+    integer, dimension(num_descriptors), parameter :: descr_list = &
+         (/ DD_satellite_identifier, DD_satellite_instruments, &
+         DD_id_of_originating_center, DD_id_of_originating_subcenter, &
+         DD_year, DD_month, DD_day, DD_hour, DD_minute, &
+         DD_seconds_within_a_minute, DD_profile_id, DD_wind_id, &
+         ADM_receiver_channel, ADM_L2B_bin_classification, &
+         ! the next 4 items are 3 times repeated
+         ADM_coordinate_label, DD_latitude_high_accuracy, &
+         DD_longitude_high_accuracy, DD_time_increment, &
+         ! 2nd repeat
+         ADM_coordinate_label, DD_latitude_high_accuracy, &
+         DD_longitude_high_accuracy, DD_time_increment, &
+         ! 3rd repeat
+         ADM_coordinate_label, DD_latitude_high_accuracy, &
+         DD_longitude_high_accuracy, DD_time_increment, &
+         ! the next 9 items are 3 times repeated
+         ADM_coordinate_label, DD_altitude, DD_bearing_or_azimuth, &
+         DD_elevation, &
+         DD_add_5_bits_to_data_width, DD_add_1_to_scale_factor, &
+              ADM_sat_range, &
+         DD_undo_scale_factor_change, DD_undo_data_width_change, &
+         ! 2nd repeat
+         ADM_coordinate_label, DD_altitude, DD_bearing_or_azimuth, &
+         DD_elevation, &
+         DD_add_5_bits_to_data_width, DD_add_1_to_scale_factor, &
+              ADM_sat_range, &
+         DD_undo_scale_factor_change, DD_undo_data_width_change, &
+         ! 3rd repeat
+         ADM_coordinate_label, DD_altitude, DD_bearing_or_azimuth, &
+         DD_elevation, &
+         DD_add_5_bits_to_data_width, DD_add_1_to_scale_factor, &
+              ADM_sat_range, &
+         DD_undo_scale_factor_change, DD_undo_data_width_change, &
+         !
+         ADM_bin_integration_length, ADM_hlos_velocity, &
+         ADM_hlos_velocity_error, ADM_wind_validity_code, &
+         DD_pressure, DD_temperature, ADM_backscatter_ratio, &
+         ADM_deriv_wind_to_pressure, ADM_deriv_wind_to_temperature, &
+         ADM_deriv_wind_to_backsc_ratio  /)
+    
     ! init
     error_flag        = no_error
 
-    call AddBufrDescriptor(BufrMsg,ADM_L2B_WIND_INFO,error_flag)
-    if (error_flag .ne. no_error) return
+    ! due to the lower orbit we no longer can use the D table descriptor
+    
+    ! call AddBufrDescriptor(BufrMsg,ADM_L2B_WIND_INFO,error_flag)
+    ! if (error_flag .ne. no_error) return
 
+    ! in stead we have to explicitely give the list of B table descriptors
+    ! and add the modification descriptors to the sat_range element
+
+    do i=1, num_descriptors
+       call AddBufrDescriptor(BufrMsg, descr_list(i), error_flag)
+       if (error_flag .ne. no_error) return
+    end do
+    
     num_defined_descr = 51 ! after descriptor expansion !
 
   end subroutine define_descr_list_l2b
@@ -937,7 +1015,8 @@ contains
     
     ! local variables
     real(r8_) :: val
-    integer   :: obs_type, profile_id
+    integer   :: obs_type
+    integer(IntAul) :: profile_id
     type(L2B_Geoloc_ADS_type), pointer :: Geoloc
     Type(date_type) :: ref_date
     Type(time_type) :: ref_time
@@ -1506,7 +1585,8 @@ contains
     integer(IntAul) :: profile_id ! result
     
     ! local variables
-    integer :: iprof, iwind_in_prof, this_wind_id, wind_result_id
+    integer :: iprof, iwind_in_prof
+    integer(IntAul) :: this_wind_id, wind_result_id
     integer :: NumMieProfiles
 
     NumMieProfiles = size(L2B%Mie_Wind_Profile_MDS)
@@ -1542,7 +1622,8 @@ contains
     integer(IntAul) :: profile_id ! result
 
     ! local variables
-    integer :: iprof, iwind_in_prof, this_wind_id, wind_result_id
+    integer :: iprof, iwind_in_prof
+    integer(IntAul) :: this_wind_id, wind_result_id
     integer :: NumRayleighProfiles
 
     NumRayleighProfiles = size(L2B%Rayleigh_Wind_Profile_MDS)
@@ -1576,7 +1657,8 @@ contains
 
     ! local variable
     integer(IntAul) :: profile_id
-    integer :: i, this_wind_id
+    integer :: i
+    integer(IntAul) :: this_wind_id
     TYPE(DateTimeType) :: This_DateTime
 
     first_profile_datetime = missing_indicator_DateTime

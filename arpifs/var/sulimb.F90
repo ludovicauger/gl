@@ -1,4 +1,4 @@
-SUBROUTINE SULIMB
+SUBROUTINE SULIMB(YDJOT)
 
 !**** *SULIMB  - Set up all the logistic for limb observations.
 !****              
@@ -45,13 +45,15 @@ USE YOMANCS  , ONLY : NMDI
 USE YOMCOCTP , ONLY : NLIMB, CCMOOTP, NGPSRO, NLRAD
 USE YOMMP0   , ONLY : NPRINTLEV
 USE YOMCT0   , ONLY : LALLOPR
-USE YOMCOSJO , ONLY : JOT, NJOTTSZ, NJOTISZ, NPRTBINS
+USE JO_TABLE_MOD , ONLY : JO_TABLE
 USE YOMNMEV  , ONLY : NODEV1
 USE YOMDB
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
+
+TYPE(JO_TABLE), INTENT(INOUT)  :: YDJOT
 
 LOGICAL :: LLP, LLABORT
 
@@ -66,10 +68,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "getdb.h"
-#include "putdb.h"
-#include "abortdb.h"
-
+#include "getdb.intfb.h"
+#include "putdb.intfb.h"
+#include "abortdb.intfb.h"
 #include "rtl_setup.intfb.h"
 
 #include "openmp_obs.h"
@@ -88,7 +89,7 @@ IU = NULOUT
 
 IRET = 0
 NLIMBGRP=0
-JOT(NLIMB)%SIZE=0
+YDJOT%JOT(NLIMB)%SIZE=0
 
 !     1.1   ODB is asked to deliver a unique list of
 !           satid, codetype and sensor, for obstype=limb.
@@ -165,31 +166,31 @@ IF (LLABORT) CALL ABORTDB('SULIMB', 'ISENSOR(S) OUT OF RANGE', -1)
 
 !     1.4   Fill JO-Table structure JOT
 
-JOT(NLIMB)%SIZE = NLIMBGRP
-JOT(NLIMB)%NAME = CCMOOTP(NLIMB)
-IF( NLIMBGRP > 0 ) ALLOCATE(JOT(NLIMB)%JOST(NLIMBGRP))
-NJOTTSZ = NJOTTSZ + NLIMBGRP*NJOTISZ
+YDJOT%JOT(NLIMB)%SIZE = NLIMBGRP
+YDJOT%JOT(NLIMB)%NAME = CCMOOTP(NLIMB)
+IF( NLIMBGRP > 0 ) ALLOCATE(YDJOT%JOT(NLIMB)%JOST(NLIMBGRP))
+YDJOT%NJOTTSZ = YDJOT%NJOTTSZ + NLIMBGRP*YDJOT%NJOTISZ
 
 DO J=1,NLIMBGRP
-  ALLOCATE(JOT(NLIMB)%JOST(J)%COST (JPXVAR,NPRTBINS))
-  ALLOCATE(JOT(NLIMB)%JOST(J)%COUNT(JPXVAR,NPRTBINS))
-  ALLOCATE(JOT(NLIMB)%JOST(J)%COUNTALL(JPXVAR,NPRTBINS))
-  ALLOCATE(JOT(NLIMB)%JOST(J)%EVENT1(JPXVAR,NODEV1))
-  ALLOCATE(JOT(NLIMB)%JOST(J)%OBIMPACT(JPXVAR,NPRTBINS))
+  ALLOCATE(YDJOT%JOT(NLIMB)%JOST(J)%COST (JPXVAR,YDJOT%NPRTBINS))
+  ALLOCATE(YDJOT%JOT(NLIMB)%JOST(J)%COUNT(JPXVAR,YDJOT%NPRTBINS))
+  ALLOCATE(YDJOT%JOT(NLIMB)%JOST(J)%COUNTALL(JPXVAR,YDJOT%NPRTBINS))
+  ALLOCATE(YDJOT%JOT(NLIMB)%JOST(J)%EVENT1(JPXVAR,NODEV1))
+  ALLOCATE(YDJOT%JOT(NLIMB)%JOST(J)%OBIMPACT(JPXVAR,YDJOT%NPRTBINS))
 
   ICDTYP = Y_LIMBGRP_TABLE(J)%CODETYPE
   ISATID = Y_LIMBGRP_TABLE(J)%BUFRSATID
-  JOT(NLIMB)%JOST(J)%CODETYPE    = ICDTYP
-  JOT(NLIMB)%JOST(J)%COST(:,:)   = 0.0_JPRB
-  JOT(NLIMB)%JOST(J)%OBSERR(:)   = 0.0_JPRB
-  JOT(NLIMB)%JOST(J)%BGERR(:)    = 0.0_JPRB
-  JOT(NLIMB)%JOST(J)%OBIMPACT(:,:) = 0.0_JPRB
-  JOT(NLIMB)%JOST(J)%COUNT(:,:)    = 0
-  JOT(NLIMB)%JOST(J)%COUNTALL(:,:) = 0
-  JOT(NLIMB)%JOST(J)%STATUS(:,:)   = 0
-  JOT(NLIMB)%JOST(J)%EVENT1(:,:)   = 0
-  JOT(NLIMB)%JOST(J)%SNAME(1:32) = '                                '
-  WRITE(JOT(NLIMB)%JOST(J)%SNAME(12:16),'(I5)') Y_LIMBGRP_TABLE(J)%BUFRSATID  
+  YDJOT%JOT(NLIMB)%JOST(J)%CODETYPE    = ICDTYP
+  YDJOT%JOT(NLIMB)%JOST(J)%COST(:,:)   = 0.0_JPRB
+  YDJOT%JOT(NLIMB)%JOST(J)%OBSERR(:)   = 0.0_JPRB
+  YDJOT%JOT(NLIMB)%JOST(J)%BGERR(:)    = 0.0_JPRB
+  YDJOT%JOT(NLIMB)%JOST(J)%OBIMPACT(:,:) = 0.0_JPRB
+  YDJOT%JOT(NLIMB)%JOST(J)%COUNT(:,:)    = 0
+  YDJOT%JOT(NLIMB)%JOST(J)%COUNTALL(:,:) = 0
+  YDJOT%JOT(NLIMB)%JOST(J)%STATUS(:,:)   = 0
+  YDJOT%JOT(NLIMB)%JOST(J)%EVENT1(:,:)   = 0
+  YDJOT%JOT(NLIMB)%JOST(J)%SNAME(1:32) = '                                '
+  WRITE(YDJOT%JOT(NLIMB)%JOST(J)%SNAME(12:16),'(I5)') Y_LIMBGRP_TABLE(J)%BUFRSATID  
 
 ENDDO
 
@@ -218,26 +219,26 @@ DO J=1,NLIMBGRP
 
         SELECT CASE (JISERIES)
          CASE (11)
-           JOT(NLIMB)%JOST(J)%SNAME(1:8) = 'ENVISAT '
+           YDJOT%JOT(NLIMB)%JOST(J)%SNAME(1:8) = 'ENVISAT '
          CASE (9)
-           JOT(NLIMB)%JOST(J)%SNAME(1:8) = 'EOS     '
+           YDJOT%JOT(NLIMB)%JOST(J)%SNAME(1:8) = 'EOS     '
         END SELECT
 
-        WRITE(JOT(NLIMB)%JOST(J)%SNAME(9:10),'(I2)') &
+        WRITE(YDJOT%JOT(NLIMB)%JOST(J)%SNAME(9:10),'(I2)') &
            &  Y_LIMBGRP_TABLE(J)%RTID  
-        JOT(NLIMB)%JOST(J)%SNAME(18:24) = 'SENSOR='
+        YDJOT%JOT(NLIMB)%JOST(J)%SNAME(18:24) = 'SENSOR='
 
         SELECT CASE (ISENSOR)
          CASE (MSENSOR_MIPAS)
-           JOT(NLIMB)%JOST(J)%SNAME(25:29) = 'MIPAS'
+           YDJOT%JOT(NLIMB)%JOST(J)%SNAME(25:29) = 'MIPAS'
          CASE (MSENSOR_MLS)
-           JOT(NLIMB)%JOST(J)%SNAME(25:27) = 'MLS'
+           YDJOT%JOT(NLIMB)%JOST(J)%SNAME(25:27) = 'MLS'
         END SELECT
 
       ENDIF
     ENDDO
   ELSEIF ( Y_LIMBGRP_TABLE(J)%CODETYPE == NGPSRO ) THEN
-!!!    JOT(NLIMB)%jost(J)%sname(1:5)  = 'GPSRO'
+!!!    YDJOT%JOT(NLIMB)%jost(J)%sname(1:5)  = 'GPSRO'
 
 
 ! setting the GPSRO names in the JOT tables
@@ -246,75 +247,75 @@ DO J=1,NLIMBGRP
     SELECT CASE (Y_LIMBGRP_TABLE(J)%BUFRSATID)  
     CASE (MMETOP_1)
     
-      JOT(NLIMB)%JOST(J)%SNAME(1:8) = 'METOP-1 '
-      JOT(NLIMB)%JOST(J)%SNAME(18:24) = 'SENSOR='              
-      JOT(NLIMB)%JOST(J)%SNAME(25:28) = 'GRAS'   
+      YDJOT%JOT(NLIMB)%JOST(J)%SNAME(1:8) = 'METOP-1 '
+      YDJOT%JOT(NLIMB)%JOST(J)%SNAME(18:24) = 'SENSOR='              
+      YDJOT%JOT(NLIMB)%JOST(J)%SNAME(25:28) = 'GRAS'   
        
     CASE (MMETOP_2)
     
-      JOT(NLIMB)%JOST(J)%SNAME(1:8) = 'METOP-2 '
-      JOT(NLIMB)%JOST(J)%SNAME(18:24) = 'SENSOR='              
-      JOT(NLIMB)%JOST(J)%SNAME(25:28) = 'GRAS'   
+      YDJOT%JOT(NLIMB)%JOST(J)%SNAME(1:8) = 'METOP-2 '
+      YDJOT%JOT(NLIMB)%JOST(J)%SNAME(18:24) = 'SENSOR='              
+      YDJOT%JOT(NLIMB)%JOST(J)%SNAME(25:28) = 'GRAS'   
        
     CASE (MMETOP_3)
     
-      JOT(NLIMB)%JOST(J)%SNAME(1:8) = 'METOP-3 '
-      JOT(NLIMB)%JOST(J)%SNAME(18:24) = 'SENSOR='              
-      JOT(NLIMB)%JOST(J)%SNAME(25:28) = 'GRAS'   
+      YDJOT%JOT(NLIMB)%JOST(J)%SNAME(1:8) = 'METOP-3 '
+      YDJOT%JOT(NLIMB)%JOST(J)%SNAME(18:24) = 'SENSOR='              
+      YDJOT%JOT(NLIMB)%JOST(J)%SNAME(25:28) = 'GRAS'   
 
     CASE (MCHAMP)
-      JOT(NLIMB)%JOST(J)%SNAME(1:5)  = 'CHAMP'           
+      YDJOT%JOT(NLIMB)%JOST(J)%SNAME(1:5)  = 'CHAMP'           
 
     CASE (MTERRASARX)
-      JOT(NLIMB)%JOST(J)%SNAME(1:10) = 'TERRASAR-X'
+      YDJOT%JOT(NLIMB)%JOST(J)%SNAME(1:10) = 'TERRASAR-X'
       
     CASE (MTANDEMX)
-      JOT(NLIMB)%JOST(J)%SNAME(1:8)  = 'TANDEM-X'
+      YDJOT%JOT(NLIMB)%JOST(J)%SNAME(1:8)  = 'TANDEM-X'
 
     CASE (MPAZ)
-      JOT(NLIMB)%JOST(J)%SNAME(1:3)  = 'PAZ'
+      YDJOT%JOT(NLIMB)%JOST(J)%SNAME(1:3)  = 'PAZ'
 
     CASE (MOCEANSAT_2)
-      JOT(NLIMB)%JOST(J)%SNAME(1:10) = 'OCEANSAT-2'
+      YDJOT%JOT(NLIMB)%JOST(J)%SNAME(1:10) = 'OCEANSAT-2'
 
     CASE (MGRACE_A)
-      JOT(NLIMB)%JOST(J)%SNAME(1:7)  = 'GRACE-A'           
+      YDJOT%JOT(NLIMB)%JOST(J)%SNAME(1:7)  = 'GRACE-A'           
 
     CASE (MGRACE_B)
-      JOT(NLIMB)%JOST(J)%SNAME(1:7)  = 'GRACE-B'           
+      YDJOT%JOT(NLIMB)%JOST(J)%SNAME(1:7)  = 'GRACE-B'           
 
     CASE (MCOSMIC_1)
-      JOT(NLIMB)%JOST(J)%SNAME(1:8)  = 'COSMIC-1'           
+      YDJOT%JOT(NLIMB)%JOST(J)%SNAME(1:8)  = 'COSMIC-1'           
 
     CASE (MCOSMIC_2)
-      JOT(NLIMB)%JOST(J)%SNAME(1:8)  = 'COSMIC-2'           
+      YDJOT%JOT(NLIMB)%JOST(J)%SNAME(1:8)  = 'COSMIC-2'           
 
     CASE (MCOSMIC_3)
-      JOT(NLIMB)%JOST(J)%SNAME(1:8)  = 'COSMIC-3'           
+      YDJOT%JOT(NLIMB)%JOST(J)%SNAME(1:8)  = 'COSMIC-3'           
 
     CASE (MCOSMIC_4)
-      JOT(NLIMB)%JOST(J)%SNAME(1:8)  = 'COSMIC-4'           
+      YDJOT%JOT(NLIMB)%JOST(J)%SNAME(1:8)  = 'COSMIC-4'           
 
     CASE (MCOSMIC_5)
-      JOT(NLIMB)%JOST(J)%SNAME(1:8)  = 'COSMIC-5'           
+      YDJOT%JOT(NLIMB)%JOST(J)%SNAME(1:8)  = 'COSMIC-5'           
 
     CASE (MCOSMIC_6)
-      JOT(NLIMB)%JOST(J)%SNAME(1:8)  = 'COSMIC-6'
+      YDJOT%JOT(NLIMB)%JOST(J)%SNAME(1:8)  = 'COSMIC-6'
       
     CASE (MCNOFS)
-      JOT(NLIMB)%JOST(J)%SNAME(1:6)  = 'C/NOFS'
+      YDJOT%JOT(NLIMB)%JOST(J)%SNAME(1:6)  = 'C/NOFS'
       
     CASE (MCOMS_1)
-      JOT(NLIMB)%JOST(J)%SNAME(1:6)  = 'COMS-1'
+      YDJOT%JOT(NLIMB)%JOST(J)%SNAME(1:6)  = 'COMS-1'
                  
     CASE (MCOMS_2)
-      JOT(NLIMB)%JOST(J)%SNAME(1:6)  = 'COMS-2'
+      YDJOT%JOT(NLIMB)%JOST(J)%SNAME(1:6)  = 'COMS-2'
       
     CASE (MSACC)
-      JOT(NLIMB)%JOST(J)%SNAME(1:5)  = 'SAC-C'
+      YDJOT%JOT(NLIMB)%JOST(J)%SNAME(1:5)  = 'SAC-C'
 
     CASE DEFAULT 
-      JOT(NLIMB)%JOST(J)%SNAME(1:5)  = 'GPSRO'
+      YDJOT%JOT(NLIMB)%JOST(J)%SNAME(1:5)  = 'GPSRO'
     
     END SELECT    
 
@@ -334,7 +335,7 @@ CALL GSTATS(1797,1)
 
 DO J=1,NLIMBGRP
   WRITE(IU,'(1x,2A,9(/A,I7))')&
-   & ' JOT-sname: ',JOT(NLIMB)%jost(J)%sname,&
+   & ' JOT-sname: ',YDJOT%JOT(NLIMB)%jost(J)%sname,&
    & ' Y_LIMBGRP_TABLE%satgroup: ',  Y_LIMBGRP_TABLE(J)%satgroup,&
    & '                %codetype: ',  Y_LIMBGRP_TABLE(J)%codetype,&
    & '                %bufrsatid: ', Y_LIMBGRP_TABLE(J)%bufrsatid,&

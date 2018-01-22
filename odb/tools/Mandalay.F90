@@ -348,10 +348,10 @@ USE VARNO_MODULE, ONLY : VARNO
 USE YOMCOCTP, ONLY : NSATOB, NSATEM, NGTHR1, NGTHR2, NGTHRB, NRADAR
 
 implicit none
-#include "opendb.h"
-#include "getdb.h"
-#include "putdb.h"
-#include "closedb.h"
+#include "opendb.intfb.h"
+#include "getdb.intfb.h"
+#include "putdb.intfb.h"
+#include "closedb.intfb.h"
 
 character(len=20), INTENT(IN) :: CD_DBNAME
 character :: ch1*8,ch2*2, chtitre*100

@@ -1,7 +1,11 @@
-!
-SUBROUTINE rttov_init_ircld(irclds)
 ! Description:
-!   Initialise ircld structure
+!> @file
+!!   Initialise internal ircld structure.
+!
+!> @brief
+!!   Initialise internal ircld structure.
+!!
+!! @param[in,out] ircld          ircld structure to initialise
 !
 ! Copyright:
 !    This software was developed within the context of
@@ -12,63 +16,35 @@ SUBROUTINE rttov_init_ircld(irclds)
 !    within the NWP SAF. The partners in the NWP SAF are
 !    the Met Office, ECMWF, KNMI and MeteoFrance.
 !
-!    Copyright 2007, EUMETSAT, All Rights Reserved.
+!    Copyright 2015, EUMETSAT, All Rights Reserved.
 !
-! Method:
-!
-! Current Code Owner: SAF NWP
-!
-! History:
-! Version   Date     Comment
-! -------   ----     -------
-!  1.0       22/20/2002  Creation
-!  1.1       02/12/2009  Increased the dimensions of cldtyp (Marco Matricardi)
-!
-! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
-!
-!
-! Code Description:
-!   Language:           Fortran 90.
-!   Software Standards: "European Standards for Writing and
-!     Documenting Exchangeable Fortran 90 Code".
-!
-! Declarations:
-! Modules used:
-! Imported Parameters:
-! Imported Type Definitions:
-  USE rttov_types, ONLY : ircld_Type
+SUBROUTINE rttov_init_ircld(ircld)
+
+  USE rttov_types, ONLY : rttov_ircld
 !INTF_OFF
-  USE parkind1, ONLY : jprb
-  USE parkind1, ONLY : jpim
+  USE parkind1, ONLY : jprb, jpim
 !INTF_ON
   IMPLICIT NONE
-! subroutine arguments
-! scalar arguments with intent(out):
-  TYPE(ircld_Type), INTENT(INOUT) :: irclds
+
+  TYPE(rttov_ircld), INTENT(INOUT) :: ircld
 !INTF_END
-  irclds%xstrclr = 0._jprb
-  IF (Associated(irclds%icldarr)   ) irclds%icldarr    = 0_jpim
-  IF (Associated(irclds%xstrref1)  ) irclds%xstrref1   = 0._jprb
-  IF (Associated(irclds%xstrref2)  ) irclds%xstrref2   = 0._jprb
-  IF (Associated(irclds%cldtyp)    ) irclds%cldtyp     = 0_jpim
-  IF (Associated(irclds%indexstr)  ) irclds%indexstr   = 0_jpim
-  IF (Associated(irclds%icount1ref)) irclds%icount1ref = 0_jpim
-  IF (Associated(irclds%iloopin)   ) irclds%iloopin    = 0_jpim
-  IF (Associated(irclds%iflag)     ) irclds%iflag      = 0_jpim
-  IF (Associated(irclds%xstr)      ) irclds%xstr       = 0._jprb
-  IF (Associated(irclds%xstrminref)) irclds%xstrminref = 0._jprb
-  IF (Associated(irclds%xstrref)   ) irclds%xstrref    = 0._jprb
-  IF (Associated(irclds%cldcfr)    ) irclds%cldcfr     = 0._jprb
-  IF (Associated(irclds%maxcov)    ) irclds%maxcov     = 0._jprb
-  IF (Associated(irclds%xstrmax)   ) irclds%xstrmax    = 0._jprb
-  IF (Associated(irclds%xstrmin)   ) irclds%xstrmin    = 0._jprb
-  IF (Associated(irclds%a)         ) irclds%a          = 0._jprb
-  IF (Associated(irclds%ntotref)   ) irclds%ntotref    = 0._jprb
-  IF (Associated(irclds%tave)      ) irclds%tave       = 0._jprb
-  IF (Associated(irclds%wmixave)   ) irclds%wmixave    = 0._jprb
-  IF (Associated(irclds%xpresave)  ) irclds%xpresave   = 0._jprb
-  IF (Associated(irclds%ppv)       ) irclds%ppv        = 0._jprb
-  IF (Associated(irclds%esw)       ) irclds%esw        = 0._jprb
-  IF (Associated(irclds%esi)       ) irclds%esi        = 0._jprb
-  IF (Associated(irclds%flag)      ) irclds%flag       = .FALSE.
+  ircld%xstrclr = 0._jprb
+  IF (ASSOCIATED(ircld%icldarr)   ) ircld%icldarr    = 0_jpim
+  IF (ASSOCIATED(ircld%xstrref1)  ) ircld%xstrref1   = 0._jprb
+  IF (ASSOCIATED(ircld%xstrref2)  ) ircld%xstrref2   = 0._jprb
+  IF (ASSOCIATED(ircld%cldtyp)    ) ircld%cldtyp     = 0_jpim
+  IF (ASSOCIATED(ircld%indexstr)  ) ircld%indexstr   = 0_jpim
+  IF (ASSOCIATED(ircld%icount1ref)) ircld%icount1ref = 0_jpim
+  IF (ASSOCIATED(ircld%iloopin)   ) ircld%iloopin    = 0_jpim
+  IF (ASSOCIATED(ircld%iflag)     ) ircld%iflag      = 0_jpim
+  IF (ASSOCIATED(ircld%xstr)      ) ircld%xstr       = 0._jprb
+  IF (ASSOCIATED(ircld%xstrminref)) ircld%xstrminref = 0._jprb
+  IF (ASSOCIATED(ircld%xstrref)   ) ircld%xstrref    = 0._jprb
+  IF (ASSOCIATED(ircld%cldcfr)    ) ircld%cldcfr     = 0._jprb
+  IF (ASSOCIATED(ircld%maxcov)    ) ircld%maxcov     = 0._jprb
+  IF (ASSOCIATED(ircld%xstrmax)   ) ircld%xstrmax    = 0._jprb
+  IF (ASSOCIATED(ircld%xstrmin)   ) ircld%xstrmin    = 0._jprb
+  IF (ASSOCIATED(ircld%a)         ) ircld%a          = 0._jprb
+  IF (ASSOCIATED(ircld%ntotref)   ) ircld%ntotref    = 0._jprb
+  IF (ASSOCIATED(ircld%flag)      ) ircld%flag       = .FALSE.
 END SUBROUTINE 

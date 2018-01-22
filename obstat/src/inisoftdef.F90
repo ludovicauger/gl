@@ -35,6 +35,8 @@ integer iauxnbtyp,iodbnbtyp,idimmin,idimmax
 integer iyear,imon,iday,ihour,imin,inyear,inmon,inday,inhour,inmin,iminincr,istep,iret,itwindow
 integer, allocatable :: ichannel(:)
 integer, allocatable :: idummy(:)
+integer, allocatable :: items_in(:)   ! list of specified items
+integer, allocatable :: items_ok(:)   ! list of accepted items
 
 real zzz
 
@@ -589,14 +591,37 @@ read(iunit,err=992,end=992,fmt='(a80)') cline
 read(cline,err=992,end=992,fmt=*) ckey
 if (ckey/='items=') call abor1('inisoft:bad items spec')
 call countlist(cline,inb)
-sta(idx)%nbitm=inb-1
+
+allocate(items_in(inb-1))          ! list of specified items
+allocate(items_ok(inb-1))          ! list of specified items
+
+read(cline,err=992,end=992,fmt=*) ckey, &
+  (items_in(jk),jk=1,inb-1)
+
+!Remove non-defined items (not for gridded statistics)
+sta(idx)%nbitm=1
+do jk=1, inb-1
+  if (ifbkloc(items_in(jk)) /= nindef) then
+    items_ok(sta(idx)%nbitm)=items_in(jk)
+    sta(idx)%nbitm=sta(idx)%nbitm+1
+  endif
+enddo
+sta(idx)%nbitm=sta(idx)%nbitm-1
+!in case all items are not valid keep the first one to avoid failure
+if (sta(idx)%nbitm==0) then
+ sta(idx)%nbitm=1
+ items_ok(sta(idx)%nbitm)=items_in(1)
+endif
+
+
+allocate(sta(idx)%itm(sta(idx)%nbitm))     ! list of accepted items
+sta(idx)%itm(1:sta(idx)%nbitm)=items_ok(1:sta(idx)%nbitm)
+deallocate(items_in,items_ok)
+
 if ( (sta(idx)%nbitm<1).or.(sta(idx)%nbitm>100) ) &
   call abor1('Error inisoftdef: impossible nb items')
-allocate( sta(idx)%itm(sta(idx)%nbitm) )   ! list of items
-allocate( sta(idx)%itm2loc(sta(idx)%nbitm))
+allocate(sta(idx)%itm2loc(sta(idx)%nbitm))
 sta(idx)%itm2loc(:)=nindef
-read(cline,err=992,end=992,fmt=*) ckey, &
-  (sta(idx)%itm(jk),jk=1,sta(idx)%nbitm)
 if (lupdstat) then
   do jk=1,sta(idx)%nbitm
     if ( sta(idx)%itm(jk) < 1 ) then

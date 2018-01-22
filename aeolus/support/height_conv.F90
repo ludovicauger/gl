@@ -11,7 +11,6 @@ MODULE height_conv
   !  #]
   !  #[ USE Definitions
   ! a module that defines some generic numerics tricks
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Numerics, only: r8_
   USE aeolusconstants, only : pi
 

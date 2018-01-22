@@ -1,5 +1,20 @@
-SUBROUTINE rttov_nlte_bias_correction(coef, profiles, angles, chanprof, &
-                                      rad)
+! Description:
+!> @file
+!!   Compute non-LTE bias correction.
+!
+!> @brief
+!!   Compute non-LTE bias correction.
+!!
+!! @details
+!!   This implements the parameterisation developed by Marco Matricardi for
+!!   RTTOV v12.
+!!
+!! @param[in]     opts            options to configure the simulations
+!! @param[in]     coef            RTTOV optical depth coefficient structure
+!! @param[in]     profiles        input atmospheric profiles and surface variables
+!! @param[in]     chanprof        specifies channels and profiles to simulate
+!! @param[in,out] rad             output radiance structure
+!
 ! Copyright:
 !    This software was developed within the context of
 !    the EUMETSAT Satellite Application Facility on
@@ -9,12 +24,11 @@ SUBROUTINE rttov_nlte_bias_correction(coef, profiles, angles, chanprof, &
 !    within the NWP SAF. The partners in the NWP SAF are
 !    the Met Office, ECMWF, KNMI and MeteoFrance.
 !
-!    Copyright 2012, EUMETSAT, All Rights Reserved.
+!    Copyright 2016, EUMETSAT, All Rights Reserved.
 !
-! Current Code Owner: SAF NWP
+SUBROUTINE rttov_nlte_bias_correction(opts, coef, profiles, chanprof, rad)
 
-  USE rttov_types, ONLY : rttov_coef, profile_type, geometry_type, &
-                          rttov_chanprof, radiance_type
+  USE rttov_types, ONLY : rttov_options, rttov_coef, rttov_profile, rttov_chanprof, rttov_radiance
 !INTF_OFF
   USE rttov_const, ONLY : deg2rad
   USE rttov_types, ONLY : rttov_nlte_coef
@@ -22,23 +36,21 @@ SUBROUTINE rttov_nlte_bias_correction(coef, profiles, angles, chanprof, &
 !INTF_ON
   IMPLICIT NONE
 
-  TYPE(rttov_coef),     INTENT(IN)    :: coef   ! nlte_coef structure 
-  TYPE(profile_type),   INTENT(IN)    :: profiles(:) ! Atmospheric profiles 
-  TYPE(geometry_type),  INTENT(IN)    :: angles(:)   ! geometry angles
-  TYPE(rttov_chanprof), INTENT(IN)    :: chanprof(:)   ! geometry angles
-  TYPE(radiance_type),  INTENT(INOUT) :: rad ! radiances (and BTs)
+  TYPE(rttov_options),  INTENT(IN)    :: opts
+  TYPE(rttov_coef),     INTENT(IN)    :: coef
+  TYPE(rttov_profile),  INTENT(IN)    :: profiles(:)
+  TYPE(rttov_chanprof), INTENT(IN)    :: chanprof(:)
+  TYPE(rttov_radiance), INTENT(INOUT) :: rad
 !INTF_END
 
   TYPE(rttov_nlte_coef), POINTER :: nlte_coef  ! nlte_coef structure 
 
-  REAL(jprb)    :: p1, p2, p3, p
-  REAL(jprb)    :: t(coef%nlte_coef%ncoef,SIZE(profiles))
-  REAL(jprb)    :: c(2), z(4,SIZE(profiles)) ! Bilinear interpolation coefs
-  REAL(jprb)    :: d_rad(coef%nlte_coef%ncoef)
+  REAL(jprb)    :: p1, p2, p3, p4, p
+  REAL(jprb)    :: t(3,SIZE(profiles))
+  REAL(jprb)    :: x(coef%nlte_coef%ncoef,SIZE(profiles)), path, znlte
   INTEGER(jpim) :: bounds(2,2,SIZE(profiles))
-  INTEGER(jpim) :: sol(2,SIZE(profiles)), sat(2,SIZE(profiles))
-  INTEGER(jpim) :: isol, isat, i, j, k
-  INTEGER(jpim) :: iprof, prof, chan
+  INTEGER(jpim) :: i, j, k
+  INTEGER(jpim) :: iprof, prof, chan, npred
   LOGICAL(jplm) :: do_nlte(SIZE(profiles))
 
 ! Initialise variables and define macros
@@ -52,8 +64,7 @@ SUBROUTINE rttov_nlte_bias_correction(coef, profiles, angles, chanprof, &
   nlte_coef => coef%nlte_coef
   do_nlte(:) = .TRUE.
 
-  p1 = 0.005_jprb; p2 = 0.2_jprb; p3 = 52.0_jprb
-  t = 0._jprb
+  p1 = 0.005_jprb; p2 = 0.2244_jprb; p3 = 0.3454_jprb ; p4 = 51.5278_jprb
   bounds = -99_jpim
 
 !===============================================================================!
@@ -61,58 +72,24 @@ SUBROUTINE rttov_nlte_bias_correction(coef, profiles, angles, chanprof, &
 !===============================================================================!
   DO iprof = 1, SIZE(profiles)
 
-    ! Initialise to safe values - they will be changed if in range
-    sol(1:2,iprof) = (/nlte_coef%nsol - 1, nlte_coef%nsol/)
-    sat(1:2,iprof) = (/nlte_coef%nsat - 1, nlte_coef%nsat/)
-
-    IF(profiles(iprof)%sunzenangle > nlte_coef%sol_zen_angle(nlte_coef%nsol) &
-      .OR. profiles(iprof)%sunzenangle < 0._jprb) THEN ! sun below horizon do nothing
+    IF (profiles(iprof)%sunzenangle > 90._jprb .OR. profiles(iprof)%sunzenangle < 0._jprb) THEN
       do_nlte(iprof) = .FALSE.
       CYCLE
     ENDIF
-
-    ! find bounds for solar zenith angle
-    DO isol = 1, nlte_coef%nsol
-      IF(nlte_coef%sol_zen_angle(isol) > profiles(iprof)%sunzenangle) THEN
-        sol(2, iprof) = isol
-        sol(1, iprof) = isol - 1 ! safe because sunzenangle always gt 0 here
-        EXIT
-      ENDIF
-    ENDDO
-
-    ! find bounds for viewing angle
-    DO isat = 1, nlte_coef%nsat
-      IF(nlte_coef%sat_zen_angle(isat) > profiles(iprof)%zenangle) THEN
-        sat(2, iprof) = isat
-        sat(1, iprof) = isat - 1
-        EXIT
-      ENDIF
-    ENDDO
-
-    ! Simple linear interpolation just now  
-    c(1) = (angles(iprof)%seczen - nlte_coef%sec_sat(sat(2,iprof))) / &
-           (nlte_coef%sec_sat(sat(1,iprof)) - nlte_coef%sec_sat(sat(2,iprof)))
-
-    c(2) = (COS(profiles(iprof)%sunzenangle * deg2rad) - &
-           nlte_coef%cos_sol(sol(2,iprof))) / &
-           (nlte_coef%cos_sol(sol(1,iprof)) - nlte_coef%cos_sol(sol(2,iprof)))
-
-    z(1:4,iprof) = (/c(1) * c(2), (1 - c(1)) * c(2), &
-                     c(1) * (1 - c(2)), (1 - c(1)) * (1 - c(2))/)
 
     ! find pressure bounds for finding average temperature
     p = 0.; j = 1
     DO WHILE (p < p3)
       p = profiles(iprof)%p(j)
-      
-      IF( p < p1 ) THEN
+
+      IF ( p < p1 ) THEN
         j = j + 1
         CYCLE
-      ELSE IF(p >= p1 .AND. p < p2) THEN ! contribution to t1_avg
-        IF(lb1 < 0) lb1 = j
+      ELSE IF (p >= p1 .AND. p < p2) THEN ! contribution to t1_avg
+        IF (lb1 < 0) lb1 = j
         ub1 = j
-      ELSE IF(p >= p2 .AND. p <= p3) THEN! contribution to t2_avg
-        IF(lb2 < 0) lb2 = j
+      ELSE IF (p >= p3 .AND. p <= p4) THEN! contribution to t2_avg
+        IF (lb2 < 0) lb2 = j
         ub2 = j
       ENDIF
       j = j + 1
@@ -124,9 +101,21 @@ SUBROUTINE rttov_nlte_bias_correction(coef, profiles, angles, chanprof, &
 ! Calc t1 and t2 avg per profile !
 !================================!
   DO iprof = 1, SIZE(profiles)
-    t(1,iprof) = SUM(profiles(iprof)%t(lb1:ub1)) / (ub1 - lb1 + 1)
-    t(2,iprof) = SUM(profiles(iprof)%t(lb2:ub2)) / (ub2 - lb2 + 1)
-    t(3,iprof) = 1.
+    IF (do_nlte(iprof)) THEN
+      t(1,iprof) = SUM(profiles(iprof)%t(lb1:ub1)) / (ub1 - lb1 + 1)
+      t(2,iprof) = SUM(profiles(iprof)%t(lb2:ub2)) / (ub2 - lb2 + 1)
+      t(3,iprof) = 1._jprb
+      path       = 1._jprb / COS(profiles(iprof)%zenangle * deg2rad)
+      x(1,iprof) = 1._jprb
+      x(2,iprof) = COS(profiles(iprof)%sunzenangle * deg2rad)
+      x(3,iprof) = SQRT(COS(profiles(iprof)%sunzenangle * deg2rad))
+      x(4,iprof) = COS(profiles(iprof)%sunzenangle * deg2rad) * path
+      x(5,iprof) = COS(profiles(iprof)%sunzenangle * deg2rad) * t(1,iprof)
+      x(6,iprof) = ((COS(profiles(iprof)%sunzenangle * deg2rad)) * path)**2
+      x(7,iprof) = COS(profiles(iprof)%sunzenangle * deg2rad) * t(2,iprof)
+      x(8,iprof) = path * t(1,iprof)
+      x(9,iprof) = path * t(2,iprof)
+    ENDIF
   ENDDO
 
 !=====================================================================!
@@ -135,21 +124,22 @@ SUBROUTINE rttov_nlte_bias_correction(coef, profiles, angles, chanprof, &
   DO i = 1, SIZE(chanprof)
     prof = chanprof(i)%prof
 
-    IF(do_nlte(prof)) THEN
-      chan = coef%ff_ori_chn(chanprof(i)%chan)
-    
-      IF(chan >= nlte_coef%start_chan .AND. chan <= nlte_coef%end_chan) THEN  
+    IF (do_nlte(prof)) THEN
+      chan = chanprof(i)%chan
+
+      IF (chan >= nlte_coef%start_chan .AND. chan <= nlte_coef%end_chan) THEN
+
         ! corresponding array element for chan
-        k = chan - nlte_coef%start_chan + 1 
+        k = chan - nlte_coef%start_chan + 1
 
-        d_rad(:) = &
-          z(1,prof) * nlte_coef%coef(:, sat(1,prof), sol(1,prof), k) + &
-          z(2,prof) * nlte_coef%coef(:, sat(2,prof), sol(1,prof), k) + &
-          z(3,prof) * nlte_coef%coef(:, sat(1,prof), sol(2,prof), k) + &
-          z(4,prof) * nlte_coef%coef(:, sat(2,prof), sol(2,prof), k)
+        znlte = 0._jprb
+        DO npred = 1, coef%nlte_coef%ncoef
+          znlte = znlte + nlte_coef%coef(npred,1,1,k) * x(npred,prof)
+        ENDDO
 
-        rad%clear(i) = rad%clear(i) + DOT_PRODUCT(d_rad(:), t(:,prof))
-        rad%total(i) = rad%total(i) + DOT_PRODUCT(d_rad(:), t(:,prof))
+        rad%clear(i)  = rad%clear(i)  + znlte
+        rad%total(i)  = rad%total(i)  + znlte
+        IF (.NOT. opts%rt_ir%pc%addpc) rad%cloudy(i) = rad%cloudy(i) + znlte
       ENDIF
     ENDIF
   ENDDO

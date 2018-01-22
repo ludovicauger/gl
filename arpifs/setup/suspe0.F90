@@ -42,6 +42,7 @@ USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIMF  , ONLY : TDIMF
+USE YOMACV   , ONLY : LJB_ACV
 USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
 !      -----------------------------------------------------------------
@@ -64,7 +65,12 @@ ASSOCIATE(NFD2D=>YDDIMF%NFD2D,NPSP=>YDMP%NPSP)
 YDSPEC%SP3D(:,:,:)=0.0_JPRB
 
 IF(NPSP == 1)THEN
-  YDSPEC%SP2D(:,1:NFD2D)=0.0_JPRB
+  IF(LJB_ACV) THEN 
+    YDSPEC%SP2D(:,1)=0.0_JPRB
+    YDSPEC%SP2D(:,3:)=0.0_JPRB
+  ELSE 
+    YDSPEC%SP2D(:,1:NFD2D)=0.0_JPRB
+  ENDIF
 ENDIF
 
 !      -----------------------------------------------------------------

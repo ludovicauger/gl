@@ -3,7 +3,7 @@
 #                                                      # 
 #    Written by:  Jos de Kloe                          #
 #    created:     10-Nov-2006                          #
-#    last change: 13-Jun-2016                          #
+#    last change: 15-Aug-2017                          #
 #------------------------------------------------------#
 
 # implemented tests
@@ -36,7 +36,7 @@ EXECUTABLE1 = Test_Match_AMD_Module
 JOBORDER1 = ../main/JobOrder.test101.xml
 JOBORDER2 = ../main/JobOrder.test102.xml
 JOBORDER3 = ../main/JobOrder.test103.xml
-JOBORDER4 = ../main/JobOrder.test104.xml
+JOBORDER4 = ../main/JobOrder.test102.xml
 
 TESTOUTPUT1         = testoutput1.$(EXECUTABLE1)
 TESTOUTPUT2         = testoutput2.$(EXECUTABLE1)
@@ -50,6 +50,10 @@ TEST1               = test1.done
 TEST2               = test2.done
 TEST3               = test3.done
 TEST4               = test4.done
+
+AUX_PAR_2B_102          = AE_TEST_AUX_PAR_2B_20050101T000000_20110101T000000_0102.EEF
+AUX_PAR_2B_102_match    = AE_TEST_AUX_PAR_2B_20050101T000000_20110101T000000_0102_match.EEF
+AUX_PAR_2B_102_no_match = AE_TEST_AUX_PAR_2B_20050101T000000_20110101T000000_0102_nomatch.EEF
 
 all: $(TEST1) $(TEST2) $(TEST3) $(TEST4)
 
@@ -78,7 +82,9 @@ $(TESTOUTPUT1): $(EXECUTABLE1) $(JOBORDER1)
                                     $(TESTOUTPUT1) > /dev/null
 	@-$(RM) $(RMFLAGS) $(TESTOUTPUT1).tmp
 $(TESTOUTPUT2): $(EXECUTABLE1) $(JOBORDER2)
+	@-$(LN) $(LNFLAGS) $(AUX_PAR_2B_102_match) $(AUX_PAR_2B_102)
 	@-./$(EXECUTABLE1) $(JOBORDER2) > $(TESTOUTPUT2).tmp
+	@-$(RM) $(RMFLAGS) $(AUX_PAR_2B_102)
 	@-../simplify_logging_lines $(TESTOUTPUT2).tmp \
                                     $(TESTOUTPUT2) > /dev/null
 	@-$(RM) $(RMFLAGS) $(TESTOUTPUT2).tmp
@@ -87,6 +93,7 @@ $(TESTOUTPUT3): $(EXECUTABLE1) $(JOBORDER3)
 	@-../simplify_logging_lines $(TESTOUTPUT3).tmp \
                                     $(TESTOUTPUT3) > /dev/null
 	@-$(RM) $(RMFLAGS) $(TESTOUTPUT3).tmp
+
 # note: distance calculations differ by about 10 km for a total
 # AMD-L1B separation of about 5000 km between runs with/without ee_cfi.
 # This makes the warnings issued by this test very irreproducible.
@@ -97,12 +104,15 @@ $(TESTOUTPUT3): $(EXECUTABLE1) $(JOBORDER3)
 # which is why the grep and head -1 is inserted below
 # ofcourse the REALACC commands are removed by this grep as well,
 # so we need to reinsert them.
+
 $(TESTOUTPUT4): $(EXECUTABLE1) $(JOBORDER4)
+	@-$(LN) $(LNFLAGS) $(AUX_PAR_2B_102_no_match) $(AUX_PAR_2B_102)
 	@-./$(EXECUTABLE1) $(JOBORDER4) > $(TESTOUTPUT4).tmp
+	@-$(RM) $(RMFLAGS) $(AUX_PAR_2B_102)
 	@-../simplify_logging_lines $(TESTOUTPUT4).tmp \
                                     $(TESTOUTPUT4).tmp2 > /dev/null
 	@-echo "REALACC(2)" > $(TESTOUTPUT4)
-	@-cat $(TESTOUTPUT4).tmp2 | grep 'Some AMD' | head -1 >> $(TESTOUTPUT4)
+	@-cat $(TESTOUTPUT4).tmp2 | grep 'Some AMD' | tail -1 >> $(TESTOUTPUT4)
 	@-echo "ENDREALACC" >> $(TESTOUTPUT4)
 	@-$(RM) $(RMFLAGS) $(TESTOUTPUT4).tmp $(TESTOUTPUT4).tmp2
 
@@ -115,8 +125,9 @@ $(JOBORDER2):
 	cd ../main; $(MAKE) -f Makefile.aeolus test102.done
 $(JOBORDER3):
 	cd ../main; $(MAKE) -f Makefile.aeolus test103.done
-$(JOBORDER4):
-	cd ../main; $(MAKE) -f Makefile.aeolus test104.done
+# not needed anymore, since $(JOBORDER2) == $(JOBORDER4)
+#$(JOBORDER4):
+#	cd ../main; $(MAKE) -f Makefile.aeolus test104.done
 
 #--------------------------------------------------------------------
 # make symlinks to the executables and datafiles
@@ -133,5 +144,5 @@ clean:
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT1) $(TESTOUTPUT2)
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT3) $(TESTOUTPUT4)
 	@$(RM) $(RMFLAGS) $(TEST1) $(TEST2) $(TEST3) $(TEST4)
-	@$(RM) $(RMFLAGS) $(EXECUTABLE1)
+	@$(RM) $(RMFLAGS) $(EXECUTABLE1) $(AUX_PAR_2B_102)
 #--------------------------------------------------------------------

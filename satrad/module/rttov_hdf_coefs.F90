@@ -1,6 +1,10 @@
-     MODULE RTTOV_HDF_COEFS
-! Description
-! Modules for the HDF5 handling
+! Description:
+!> @file
+!!   Subroutines for HDF5 I/O of coefs structure
+!
+!> @brief
+!!   Subroutines for HDF5 I/O of coefs structure
+!!
 !
 ! Copyright:
 !    This software was developed within the context of
@@ -11,18 +15,31 @@
 !    within the NWP SAF. The partners in the NWP SAF are
 !    the Met Office, ECMWF, KNMI and MeteoFrance.
 !
-!    Copyright 2012, EUMETSAT, All Rights Reserved.
+!    Copyright 2016, EUMETSAT, All Rights Reserved.
 !
-! Current Code Owner: SAF NWP
-!
+     MODULE RTTOV_HDF_COEFS
 #include "throw.h"
       USE RTTOV_TYPES
       USE RTTOV_HDF_MOD
       USE HDF5, only : HID_T
       USE H5LT
+
+      USE RTTOV_CONST, ONLY :  &
+        & gas_id_mixed,           &
+        & gas_id_watervapour,     &
+        & gas_id_ozone,           &
+        & gas_id_wvcont,          &
+        & gas_id_co2,             &
+        & gas_id_n2o,             &
+        & gas_id_co,              &
+        & gas_id_ch4,             &
+        & gas_id_so2
+
+      USE RTTOV_FAST_COEF_UTILS_MOD, ONLY : set_pointers
 !        
       IMPLICIT NONE
 #include "rttov_errorreport.intfb.h"
+#include "rttov_alloc_phfn_int.intfb.h"
 
       PRIVATE
       PUBLIC :: RTTOV_HDF_COEF_WH,      RTTOV_HDF_COEF_RH
@@ -32,30 +49,26 @@
 
       CONTAINS
 
-      SUBROUTINE RTTOV_HDF_COEF_WH(X,LUN,ERR,COMPRESS)
+      SUBROUTINE RTTOV_HDF_COEF_WH(X,LUN,ERR,COMPRESS,FORCE_DOUBLE)
 USE RTTOV_HDF_RTTOV_COEF_IO
 USE RTTOV_HDF_RTTOV_FAST_COEF_IO
 USE RTTOV_HDF_RTTOV_NLTE_COEF_IO
-USE RTTOV_CONST, ONLY : SPEEDL
 
       TYPE(RTTOV_COEF),INTENT(IN)    ::X
       INTEGER(HID_T),INTENT(IN)      ::LUN
       INTEGER(KIND=JPIM),INTENT(OUT) ::ERR
       LOGICAL,INTENT(IN),OPTIONAL    ::COMPRESS
+      LOGICAL,INTENT(IN),OPTIONAL    ::FORCE_DOUBLE
 
 !
       INTEGER(HID_T) :: G_ID_SUB
+
+      TYPE(rttov_fast_coef_hdf_io) :: FAST_COEF_temp
 !
 TRY
 
-        CALL RTTOV_HDF_RTTOV_COEF_WH( x, LUN, ERR, COMPRESS=COMPRESS )
+        CALL RTTOV_HDF_RTTOV_COEF_WH( x, LUN, ERR, COMPRESS=COMPRESS, FORCE_DOUBLE=FORCE_DOUBLE)
         THROWM(ERR.NE.0,"CANNOT WRITE COEF")
-
-        ! Write out speed of light to ensure backward compatibility
-        CALL WRITE_ARRAY_HDF(LUN, 'FC_SPEEDL', &
-          'speed of light - this value no longer used (see rttov_const.F90)', &
-          ERR, R0=SPEEDL, UNITS='cm/s' )
-        THROWM(ERR.NE.0,"CANNOT WRITE "//TRIM('FC_SPEEDL'))
 
         CALL H5LTSET_ATTRIBUTE_STRING_F(LUN, '.', "Description",   &
         "This is a RTTOV coefficient structure" // &
@@ -64,19 +77,97 @@ TRY
 
         CALL MKPAR( LUN, "THERMAL", G_ID_SUB, ERR )
         THROWM(ERR.NE.0,"CANNOT CREATE GROUP THERMAL")
-      
-        CALL RTTOV_HDF_RTTOV_FAST_COEF_WH( x%THERMAL, G_ID_SUB, ERR, COMPRESS=COMPRESS )
-        THROWM(ERR.NE.0,"CANNOT WRITE COEF%THERMAL")
+
+! Move fast_coef structure in to temp for writing
+
+        IF (x%ncmixed > 0_jpim ) &
+          CALL move_fast_coef_hdf(x, x%thermal(:), FAST_COEF_temp%mixedgas, gas_id_mixed)
+        IF (x%ncwater > 0_jpim ) &
+          CALL move_fast_coef_hdf(x, x%thermal(:), FAST_COEF_temp%watervapour, gas_id_watervapour)
+        IF (x%ncozone > 0_jpim ) &
+          CALL move_fast_coef_hdf(x, x%thermal(:), FAST_COEF_temp%ozone, gas_id_ozone)
+        IF (x%ncwvcont > 0_jpim ) &
+          CALL move_fast_coef_hdf(x, x%thermal(:), FAST_COEF_temp%wvcont, gas_id_wvcont)
+        IF (x%ncco2 > 0_jpim ) &
+          CALL move_fast_coef_hdf(x, x%thermal(:), FAST_COEF_temp%co2, gas_id_co2)
+        IF (x%ncn2o > 0_jpim ) &
+          CALL move_fast_coef_hdf(x, x%thermal(:), FAST_COEF_temp%n2o, gas_id_n2o)
+        IF (x%ncco > 0_jpim ) &
+          CALL move_fast_coef_hdf(x, x%thermal(:), FAST_COEF_temp%co, gas_id_co)
+        IF (x%ncch4 > 0_jpim ) &
+          CALL move_fast_coef_hdf(x, x%thermal(:), FAST_COEF_temp%ch4, gas_id_ch4)
+        IF (x%ncso2 > 0_jpim ) &
+          CALL move_fast_coef_hdf(x, x%thermal(:), FAST_COEF_temp%so2, gas_id_so2)
+
+        CALL RTTOV_HDF_RTTOV_FAST_COEF_WH( FAST_COEF_temp, G_ID_SUB, ERR, COMPRESS=COMPRESS, FORCE_DOUBLE=FORCE_DOUBLE )
+        THROWM(ERR.NE.0,"CANNOT WRITE THERMAL COEFFICIENTS")
+
+        IF (x%ncmixed > 0_jpim ) &
+          DEALLOCATE(FAST_COEF_temp%mixedgas)    ; NULLIFY(FAST_COEF_temp%mixedgas)
+        IF (x%ncwater > 0_jpim ) &
+          DEALLOCATE(FAST_COEF_temp%watervapour) ; NULLIFY(FAST_COEF_temp%watervapour)
+        IF (x%ncozone > 0_jpim ) &
+          DEALLOCATE(FAST_COEF_temp%ozone)       ; NULLIFY(FAST_COEF_temp%ozone)
+        IF (x%ncwvcont > 0_jpim ) &
+          DEALLOCATE(FAST_COEF_temp%wvcont)      ; NULLIFY(FAST_COEF_temp%wvcont)
+        IF (x%ncco2 > 0_jpim ) &
+          DEALLOCATE(FAST_COEF_temp%co2)         ; NULLIFY(FAST_COEF_temp%co2)
+        IF (x%ncn2o > 0_jpim ) &
+          DEALLOCATE(FAST_COEF_temp%n2o)         ; NULLIFY(FAST_COEF_temp%n2o)
+        IF (x%ncco > 0_jpim ) &
+          DEALLOCATE(FAST_COEF_temp%co)          ; NULLIFY(FAST_COEF_temp%co)
+        IF (x%ncch4 > 0_jpim ) &
+          DEALLOCATE(FAST_COEF_temp%ch4)         ; NULLIFY(FAST_COEF_temp%ch4)
+        IF (x%ncso2 > 0_jpim ) &
+          DEALLOCATE(FAST_COEF_temp%so2)         ; NULLIFY(FAST_COEF_temp%so2)
 
         CALL H5GCLOSE_F( G_ID_SUB, ERR )
         THROWM(ERR.NE.0,"CANNOT CLOSE GROUP THERMAL")
-      
+
         IF( ASSOCIATED( x%SOLAR ) .AND. x%SOLARCOEF ) THEN
           CALL MKPAR( LUN, "SOLAR", G_ID_SUB, ERR )
           THROWM(ERR.NE.0,"CANNOT CREATE GROUP SOLAR")
-      
-          CALL RTTOV_HDF_RTTOV_FAST_COEF_WH( x%SOLAR, G_ID_SUB, ERR, COMPRESS=COMPRESS )
-          THROWM(ERR.NE.0,"CANNOT WRITE COEF%SOLAR")
+
+          IF (x%ncmixed > 0_jpim ) &
+            CALL move_fast_coef_hdf(x, x%solar(:), FAST_COEF_temp%mixedgas, gas_id_mixed)
+          IF (x%ncwater > 0_jpim ) &
+            CALL move_fast_coef_hdf(x, x%solar(:), FAST_COEF_temp%watervapour, gas_id_watervapour)
+          IF (x%ncozone > 0_jpim ) &
+            CALL move_fast_coef_hdf(x, x%solar(:), FAST_COEF_temp%ozone, gas_id_ozone)
+          IF (x%ncwvcont > 0_jpim ) &
+            CALL move_fast_coef_hdf(x, x%solar(:), FAST_COEF_temp%wvcont, gas_id_wvcont)
+          IF (x%ncco2 > 0_jpim ) &
+            CALL move_fast_coef_hdf(x, x%solar(:), FAST_COEF_temp%co2, gas_id_co2)
+          IF (x%ncn2o > 0_jpim ) &
+            CALL move_fast_coef_hdf(x, x%solar(:), FAST_COEF_temp%n2o, gas_id_n2o)
+          IF (x%ncco > 0_jpim ) &
+            CALL move_fast_coef_hdf(x, x%solar(:), FAST_COEF_temp%co, gas_id_co)
+          IF (x%ncch4 > 0_jpim ) &
+            CALL move_fast_coef_hdf(x, x%solar(:), FAST_COEF_temp%ch4, gas_id_ch4)
+          IF (x%ncso2 > 0_jpim ) &
+            CALL move_fast_coef_hdf(x, x%solar(:), FAST_COEF_temp%so2, gas_id_so2)
+
+          CALL RTTOV_HDF_RTTOV_FAST_COEF_WH( FAST_COEF_temp, G_ID_SUB, ERR, COMPRESS=COMPRESS, FORCE_DOUBLE=FORCE_DOUBLE )
+          THROWM(ERR.NE.0,"CANNOT WRITE SOLAR COEFFICIENTS")
+
+          IF (x%ncmixed > 0_jpim ) &
+            DEALLOCATE(FAST_COEF_temp%mixedgas)    ; NULLIFY(FAST_COEF_temp%mixedgas)
+          IF (x%ncwater > 0_jpim ) &
+            DEALLOCATE(FAST_COEF_temp%watervapour) ; NULLIFY(FAST_COEF_temp%watervapour)
+          IF (x%ncozone > 0_jpim ) &
+            DEALLOCATE(FAST_COEF_temp%ozone)       ; NULLIFY(FAST_COEF_temp%ozone)
+          IF (x%ncwvcont > 0_jpim ) &
+            DEALLOCATE(FAST_COEF_temp%wvcont)      ; NULLIFY(FAST_COEF_temp%wvcont)
+          IF (x%ncco2 > 0_jpim ) &
+            DEALLOCATE(FAST_COEF_temp%co2)         ; NULLIFY(FAST_COEF_temp%co2)
+          IF (x%ncn2o > 0_jpim ) &
+            DEALLOCATE(FAST_COEF_temp%n2o)         ; NULLIFY(FAST_COEF_temp%n2o)
+          IF (x%ncco > 0_jpim ) &
+            DEALLOCATE(FAST_COEF_temp%co)          ; NULLIFY(FAST_COEF_temp%co)
+          IF (x%ncch4 > 0_jpim ) &
+            DEALLOCATE(FAST_COEF_temp%ch4)         ; NULLIFY(FAST_COEF_temp%ch4)
+          IF (x%ncso2 > 0_jpim ) &
+            DEALLOCATE(FAST_COEF_temp%so2)         ; NULLIFY(FAST_COEF_temp%so2)
 
           CALL H5GCLOSE_F( G_ID_SUB, ERR )
           THROWM(ERR.NE.0,"CANNOT CLOSE GROUP SOLAR")
@@ -85,8 +176,8 @@ TRY
         IF( x%NLTECOEF ) THEN
           CALL MKPAR( LUN, "NLTE_COEF", G_ID_SUB, ERR )
           THROWM(ERR.NE.0,"CANNOT CREATE GROUP NLTE_COEF")
-      
-          CALL RTTOV_HDF_RTTOV_NLTE_COEF_WH( x%NLTE_COEF, G_ID_SUB, ERR, COMPRESS=COMPRESS )
+
+          CALL RTTOV_HDF_RTTOV_NLTE_COEF_WH( x%NLTE_COEF, G_ID_SUB, ERR, COMPRESS=COMPRESS, FORCE_DOUBLE=FORCE_DOUBLE )
           THROWM(ERR.NE.0,"CANNOT WRITE COEF%NLTE_COEF")
 
           CALL H5GCLOSE_F( G_ID_SUB, ERR )
@@ -96,12 +187,14 @@ TRY
 CATCH
       END SUBROUTINE
 
-      SUBROUTINE RTTOV_HDF_SCCLDCOEF_WH(X, Y, LUN,ERR,COMPRESS)
+      SUBROUTINE RTTOV_HDF_SCCLDCOEF_WH(X, Y, LUN,ERR,COMPRESS,FORCE_DOUBLE)
       TYPE(RTTOV_COEF_SCATT_IR), INTENT(IN)              :: X
       TYPE(RTTOV_OPTPAR_IR    ), INTENT(IN)              :: Y
       INTEGER(HID_T),INTENT(IN)      ::LUN
       INTEGER(KIND=JPIM),INTENT(OUT) ::ERR
       LOGICAL,INTENT(IN),OPTIONAL    ::COMPRESS
+      LOGICAL,INTENT(IN),OPTIONAL    ::FORCE_DOUBLE
+
 !
       INTEGER(HID_T) :: G_ID_SUB
 !
@@ -115,7 +208,7 @@ TRY
         CALL MKPAR( LUN, "WATERCLOUDS", G_ID_SUB, ERR )
         THROWM(ERR.NE.0,"CANNOT CREATE GROUP WATERCLOUDS")
       
-        CALL RTTOV_HDF_RTTOV_WATERCLOUDS_WH( x, y, G_ID_SUB, ERR, COMPRESS=COMPRESS )
+        CALL RTTOV_HDF_RTTOV_WATERCLOUDS_WH( x, y, G_ID_SUB, ERR, COMPRESS=COMPRESS, FORCE_DOUBLE=FORCE_DOUBLE )
         THROWM(ERR.NE.0,"CANNOT WRITE WATERCLOUDS COEFS")
 
         CALL H5GCLOSE_F( G_ID_SUB, ERR )
@@ -124,7 +217,7 @@ TRY
         CALL MKPAR( LUN, "ICECLOUDS", G_ID_SUB, ERR )
         THROWM(ERR.NE.0,"CANNOT CREATE GROUP ICECLOUDS")
       
-        CALL RTTOV_HDF_RTTOV_ICECLOUDS_WH( x, y, G_ID_SUB, ERR, COMPRESS=COMPRESS )
+        CALL RTTOV_HDF_RTTOV_ICECLOUDS_WH( x, y, G_ID_SUB, ERR, COMPRESS=COMPRESS, FORCE_DOUBLE=FORCE_DOUBLE )
         THROWM(ERR.NE.0,"CANNOT WRITE ICECLOUDS COEFS")
 
         CALL H5GCLOSE_F( G_ID_SUB, ERR )
@@ -133,8 +226,7 @@ TRY
 CATCH
       END SUBROUTINE
 
-      SUBROUTINE RTTOV_HDF_SCAERCOEF_WH(X, Y, LUN,ERR,COMPRESS)
-USE RTTOV_CONST, ONLY: AER_NAME, NAER_MAX
+      SUBROUTINE RTTOV_HDF_SCAERCOEF_WH(X, Y, LUN,ERR,COMPRESS,FORCE_DOUBLE)
 USE RTTOV_UNIX_ENV, ONLY : RTTOV_UPPER_CASE
 
       TYPE(RTTOV_COEF_SCATT_IR), INTENT(IN)              :: X
@@ -142,6 +234,7 @@ USE RTTOV_UNIX_ENV, ONLY : RTTOV_UPPER_CASE
       INTEGER(HID_T),INTENT(IN)      ::LUN
       INTEGER(KIND=JPIM),INTENT(OUT) ::ERR
       LOGICAL,INTENT(IN),OPTIONAL    ::COMPRESS
+      LOGICAL,INTENT(IN),OPTIONAL    ::FORCE_DOUBLE
 
       CHARACTER(LEN=LENSH)  ::SNAME
       CHARACTER(LEN=LENSH)  ::GNAME 
@@ -160,7 +253,7 @@ TRY
         
       sname='FMV_AER_CHN'
       call write_array_hdf(lun,sname,&
-        & 'number of channels for which optical parameters are stored',&
+        & 'Number of channels for which optical parameters are stored',&
         & err,i0=x%FMV_AER_CHN )
       THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
       
@@ -170,23 +263,22 @@ TRY
         & err,i0=x%FMV_AER_PHA_CHN)
       THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
       
-      ! This value is always 0 in HDF files as we store the channels list
-      sname='FMV_AER_PHA_IOFF'
-      call write_array_hdf(lun,sname,&
-        & 'index of channel for solar term',&
-        & err,i0=0_jpim )
-      THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
-      
       sname='FMV_AER_COMP'
       call write_array_hdf(lun,sname,&
-        & 'number of aerosols components',&
+        & 'Number of aerosols components',&
         & err,i0=x%FMV_AER_COMP )
       THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
       
-      sname='FMV_AER_PH'
+      sname='FMV_AER_MAXNMOM'
       call write_array_hdf(lun,sname,&
-        & 'number of angles for phase function for aerosols',&
-        & err,i0=x%FMV_AER_PH )
+        & 'Maximum number of Legendre coefficients for phase functions for aerosols',&
+        & err,i0=x%FMV_AER_MAXNMOM )
+      THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
+
+      sname='AER_NPHANGLE'
+      call write_array_hdf(lun,sname,&
+        & 'Number of phase angles for phase functions for aerosols',&
+        & err,i0=x%AER_NPHANGLE )
       THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
       
       if(associated(x%AER_PHA_CHANLIST))then
@@ -196,20 +288,28 @@ TRY
           & err,i1=x%aer_pha_chanlist )
         THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
       endif
-      
-      sname='FMV_AER_PH_VAL'
-      if(associated(x%FMV_AER_PH_VAL))then
+
+      if(associated(x%AER_PHANGLE))then
+        sname='AER_PHANGLE'
         call write_array_hdf(lun,sname,&
-          & 'Angles for phase function for aerosols',&
-          & err,r1=x%FMV_AER_PH_VAL , units = 'degrees')
+          & 'The phase function angle grid',&
+          & err,r1=x%aer_phangle )
         THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
       endif
       
       sname='FMV_AER_RH'
       if(associated(x%FMV_AER_RH))then
         call write_array_hdf(lun,sname,&
-          & 'number of relative humidity for aerosols',&
+          & 'Number of relative humidity values for aerosols',&
           & err,i1=x%FMV_AER_RH )
+        THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
+      endif
+
+      sname='AER_MMR2ND'
+      if(associated(x%AER_MMR2ND))then
+        call write_array_hdf(lun,sname,&
+          & 'Conversion from MMR to particle density',&
+          & err,r1=x%AER_MMR2ND )
         THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
       endif
       
@@ -239,7 +339,7 @@ TRY
         if(associated(y%optpaer(i)%ABS))then
           call write_array_hdf(g_id_sub,sname,&
             & 'Absorption (channels, humidity)',&
-            & err,r2=y%optpaer(i)%ABS , units = 'm-1',compress=compress)
+            & err,r2=y%optpaer(i)%ABS , units = 'm-1',compress=compress,force_double=force_double)
           THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
         endif
         
@@ -247,7 +347,7 @@ TRY
         if(associated(y%optpaer(i)%SCA))then
           call write_array_hdf(g_id_sub,sname,&
             & 'Scattering (channels, humidity)',&
-            & err,r2=y%optpaer(i)%SCA , units = 'm-1',compress=compress)
+            & err,r2=y%optpaer(i)%SCA , units = 'm-1',compress=compress,force_double=force_double)
           THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
         endif
         
@@ -255,18 +355,34 @@ TRY
         if(associated(y%optpaer(i)%BPR))then
           call write_array_hdf(g_id_sub,sname,&
             & 'Back scattering factor (channels, humidity or nbpr)',&
-            & err,r2=y%optpaer(i)%BPR ,compress=compress)
+            & err,r2=y%optpaer(i)%BPR ,compress=compress,force_double=force_double)
           THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
         endif
         
+        sname='NMOM'
+        if(associated(y%optpaer(i)%NMOM))then
+          call write_array_hdf(g_id_sub,sname,&
+            & 'Number of Legendre coefficients (channels, humidity)',&
+            & err,i2=y%optpaer(i)%NMOM ,compress=compress)
+          THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
+        endif
+        
+        sname='LEGCOEF'
+        if(associated(y%optpaer(i)%LEGCOEF))then
+          call write_array_hdf(g_id_sub,sname,&
+            & 'Phase function Legendre coefficients (1:maxnmom+1, channels, humidity)',&
+            & err,r3=y%optpaer(i)%LEGCOEF ,compress=compress,force_double=force_double)
+          THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
+        endif
+
         sname='PHA'
         if(associated(y%optpaer(i)%PHA))then
           call write_array_hdf(g_id_sub,sname,&
-            & 'Phase function (channels, humidity, angles)',&
-            & err,r3=y%optpaer(i)%PHA ,compress=compress)
+            & 'Phase functions for solar channels (nphangle, channels, humidity)',&
+            & err,r3=y%optpaer(i)%PHA ,compress=compress,force_double=force_double)
           THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
         endif
-        
+
         CALL H5GCLOSE_F( G_ID_SUB, ERR )
         THROWM(ERR.NE.0,"CANNOT CLOSE GROUP "//TRIM(GNAME))
 
@@ -276,14 +392,14 @@ CATCH
       END SUBROUTINE
 
 
-      SUBROUTINE RTTOV_HDF_RTTOV_WATERCLOUDS_WH(X, Y, LUN,ERR,COMPRESS)
-USE RTTOV_CONST, ONLY: WCL_NAME, NWCL_MAX
+      SUBROUTINE RTTOV_HDF_RTTOV_WATERCLOUDS_WH(X, Y, LUN,ERR,COMPRESS,FORCE_DOUBLE)
 USE RTTOV_UNIX_ENV, ONLY : RTTOV_UPPER_CASE
       TYPE(RTTOV_COEF_SCATT_IR), INTENT(IN)              :: X
       TYPE(RTTOV_OPTPAR_IR    ), INTENT(IN)              :: Y
       INTEGER(HID_T),INTENT(IN)      ::LUN
       INTEGER(KIND=JPIM),INTENT(OUT) ::ERR
       LOGICAL,INTENT(IN),OPTIONAL    ::COMPRESS
+      LOGICAL,INTENT(IN),OPTIONAL    ::FORCE_DOUBLE
 
       CHARACTER(LEN=LENSH)  ::SNAME
       CHARACTER(LEN=LENSH)  ::GNAME
@@ -298,7 +414,7 @@ TRY
 ERR=0_JPIM
 sname='FMV_WCL_CHN'
 call write_array_hdf(lun,sname,&
-  & 'number of channels for which optical parameters are stored',&
+  & 'Number of channels for which optical parameters are stored',&
   & err,i0=x%FMV_WCL_CHN )
 THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
 
@@ -308,23 +424,22 @@ call write_array_hdf(lun,sname,&
   & err,i0=x%FMV_WCL_PHA_CHN )
 THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
 
-! This value is always 0 in HDF files as we store the channels list
-sname='FMV_WCL_PHA_IOFF'
-call write_array_hdf(lun,sname,&
-  & 'index of channel for solar term',&
-  & err,i0=0_jpim)
-THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
-
 sname='FMV_WCL_COMP'
 call write_array_hdf(lun,sname,&
-  & 'number of water cloud types',&
+  & 'Number of water cloud types',&
   & err,i0=x%FMV_WCL_COMP )
 THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
 
-sname='FMV_WCL_PH'
+sname='FMV_WCL_MAXNMOM'
 call write_array_hdf(lun,sname,&
-  & 'number of angles for phase function for water cloud types',&
-  & err,i0=x%FMV_WCL_PH )
+  & 'Maximum number of Legendre coefficients for phase functions for water clouds',&
+  & err,i0=x%FMV_WCL_MAXNMOM )
+THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
+
+sname='WCL_NPHANGLE'
+call write_array_hdf(lun,sname,&
+  & 'Number of phase angles for phase functions for water clouds',&
+  & err,i0=x%WCL_NPHANGLE )
 THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
 
 if(associated(x%WCL_PHA_CHANLIST))then
@@ -335,18 +450,18 @@ if(associated(x%WCL_PHA_CHANLIST))then
   THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
 endif
 
-sname='FMV_WCL_PH_VAL'
-if(associated(x%FMV_WCL_PH_VAL))then
+if(associated(x%WCL_PHANGLE))then
+  sname='WCL_PHANGLE'
   call write_array_hdf(lun,sname,&
-    & 'Angles for phase function for water cloud types',&
-    & err,r1=x%FMV_WCL_PH_VAL , units = 'degrees')
+    & 'The phase function angle grid',&
+    & err,r1=x%wcl_phangle )
   THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
 endif
 
 sname='FMV_WCL_RH'
 if(associated(x%FMV_WCL_RH))then
   call write_array_hdf(lun,sname,&
-    & 'number of relative humidity for water clouds',&
+    & 'Number of relative humidity for water clouds',&
     & err,i1=x%FMV_WCL_RH )
   THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
 endif
@@ -354,7 +469,7 @@ endif
 sname='CONFAC'
 if(associated(x%CONFAC))then
   call write_array_hdf(lun,sname,&
-    & 'Conversion from LWC to particule density',&
+    & 'Conversion from LWC to particle density',&
     & err,r1=x%CONFAC )
   THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
 endif
@@ -384,7 +499,7 @@ DO I = 1, x%FMV_WCL_COMP
   if(associated(y%optpwcl(i)%ABS))then
     call write_array_hdf(g_id_sub,sname,&
       & 'Absorption (channels, humidity)',&
-      & err,r2=y%optpwcl(i)%ABS , units = 'm-1',compress=compress)
+      & err,r2=y%optpwcl(i)%ABS , units = 'm-1',compress=compress,force_double=force_double)
     THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
   endif
   
@@ -392,7 +507,7 @@ DO I = 1, x%FMV_WCL_COMP
   if(associated(y%optpwcl(i)%SCA))then
     call write_array_hdf(g_id_sub,sname,&
       & 'Scattering (channels, humidity)',&
-      & err,r2=y%optpwcl(i)%SCA , units = 'm-1',compress=compress)
+      & err,r2=y%optpwcl(i)%SCA , units = 'm-1',compress=compress,force_double=force_double)
     THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
   endif
   
@@ -400,18 +515,34 @@ DO I = 1, x%FMV_WCL_COMP
   if(associated(y%optpwcl(i)%BPR))then
     call write_array_hdf(g_id_sub,sname,&
       & 'Back scattering factor (channels, humidity)',&
-      & err,r2=y%optpwcl(i)%BPR ,compress=compress)
+      & err,r2=y%optpwcl(i)%BPR ,compress=compress,force_double=force_double)
     THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
   endif
   
+  sname='NMOM'
+  if(associated(y%optpwcl(i)%NMOM))then
+    call write_array_hdf(g_id_sub,sname,&
+      & 'Number of Legendre coefficients (channels, humidity)',&
+      & err,i2=y%optpwcl(i)%NMOM ,compress=compress)
+    THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
+  endif
+
+  sname='LEGCOEF'
+  if(associated(y%optpwcl(i)%LEGCOEF))then
+    call write_array_hdf(g_id_sub,sname,&
+      & 'Phase function Legendre coefficients (1:maxnmom+1, channels, humidity)',&
+      & err,r3=y%optpwcl(i)%LEGCOEF ,compress=compress,force_double=force_double)
+    THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
+  endif
+
   sname='PHA'
   if(associated(y%optpwcl(i)%PHA))then
     call write_array_hdf(g_id_sub,sname,&
-      & 'Phase function (channels, humidity, angles)',&
-      & err,r3=y%optpwcl(i)%PHA ,compress=compress)
+      & 'Phase functions for solar channels (nphangle, channels, humidity)',&
+      & err,r3=y%optpwcl(i)%PHA ,compress=compress,force_double=force_double)
     THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
   endif
-  
+
   CALL H5GCLOSE_F( G_ID_SUB, ERR )
   THROWM(ERR.NE.0,"CANNOT CLOSE GROUP "//TRIM(GNAME))
 
@@ -423,19 +554,17 @@ CATCH
       END SUBROUTINE
 
 
-      SUBROUTINE RTTOV_HDF_RTTOV_ICECLOUDS_WH(X, Y, LUN,ERR,COMPRESS)
-USE RTTOV_CONST, ONLY: WCL_NAME
-USE RTTOV_UNIX_ENV, ONLY : RTTOV_UPPER_CASE
+      SUBROUTINE RTTOV_HDF_RTTOV_ICECLOUDS_WH(X, Y, LUN,ERR,COMPRESS,FORCE_DOUBLE)
       TYPE(RTTOV_COEF_SCATT_IR), INTENT(IN)              :: X
       TYPE(RTTOV_OPTPAR_IR    ), INTENT(IN)              :: Y
       INTEGER(HID_T),INTENT(IN)      ::LUN
       INTEGER(KIND=JPIM),INTENT(OUT) ::ERR
       LOGICAL,INTENT(IN),OPTIONAL    ::COMPRESS
+      LOGICAL,INTENT(IN),OPTIONAL    ::FORCE_DOUBLE
 
       CHARACTER(LEN=LENSH)  ::SNAME
       CHARACTER(LEN=LENSH)  ::GNAME
-      CHARACTER(LEN=LENSH)  ::VNAME(x%FMV_ICL_ISHP)
-      INTEGER(KIND=JPIM) :: I
+!       CHARACTER(LEN=LENSH)  ::VNAME(x%FMV_ICL_ISHP)
 
 !
       INTEGER(HID_T) :: G_ID_SUB
@@ -445,7 +574,7 @@ TRY
 ERR=0_JPIM
 sname='FMV_ICL_CHN'
 call write_array_hdf(lun,sname,&
-  & 'number of channels for which optical parameters are stored',&
+  & 'Number of channels for which optical parameters are stored',&
   & err,i0=x%FMV_ICL_CHN )
 THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
 
@@ -455,47 +584,22 @@ call write_array_hdf(lun,sname,&
   & err,i0=x%FMV_ICL_PHA_CHN )
 THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
 
-! This value is always 0 in HDF files as we store the channels list
-sname='FMV_ICL_PHA_IOFF'
+sname='FMV_ICL_MAXNMOM'
 call write_array_hdf(lun,sname,&
-  & 'index of channel for solar term ',&
-  & err,i0=0_jpim )
+  & 'Maximum number of Legendre coefficients for phase functions for ice clouds',&
+  & err,i0=x%FMV_ICL_MAXNMOM )
 THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
 
-sname='ICL_NABS'
+sname='ICL_NPHANGLE'
 call write_array_hdf(lun,sname,&
-  & 'Number of regression coeffs for absorption optical depth',&
-  & err,i0=x%icl_nabs )
+  & 'Number of phase angles for phase functions for ice clouds',&
+  & err,i0=x%ICL_NPHANGLE )
 THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
 
-sname='ICL_NSCA'
+sname='FMV_ICL_NDEFF'
 call write_array_hdf(lun,sname,&
-  & 'Number of regression coeffs for scattering optical depth',&
-  & err,i0=x%icl_nsca )
-THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
-
-sname='ICL_NBPR'
-call write_array_hdf(lun,sname,&
-  & 'Number of regression coeffs for backscatter parameter',&
-  & err,i0=x%icl_nbpr )
-THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
-
-sname='FMV_ICL_ISHP'
-call write_array_hdf(lun,sname,&
-  & 'Number of shapes for which parameters are available',&
-  & err,i0=x%FMV_ICL_ISHP )
-THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
-
-sname='FMV_ICL_COMP'
-call write_array_hdf(lun,sname,&
-  & 'number effective diameter for each size distribution',&
-  & err,i0=x%FMV_ICL_COMP )
-THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
-
-sname='FMV_ICL_PH'
-call write_array_hdf(lun,sname,&
-  & 'number of angles for phase function for ice cloud types',&
-  & err,i0=x%FMV_ICL_PH )
+  & 'Number of effective diameters for ice cloud data',&
+  & err,i0=x%FMV_ICL_NDEFF )
 THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
 
 if(associated(x%ICL_PHA_CHANLIST))then
@@ -506,102 +610,84 @@ if(associated(x%ICL_PHA_CHANLIST))then
   THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
 endif
 
-sname='FMV_ICL_PH_VAL'
-if(associated(x%FMV_ICL_PH_VAL))then
+if(associated(x%ICL_PHANGLE))then
+  sname='ICL_PHANGLE'
   call write_array_hdf(lun,sname,&
-    & 'Angles for phase function for ice cloud types',&
-    & err,r1=x%FMV_ICL_PH_VAL , units = 'degrees')
+    & 'The phase function angle grid',&
+    & err,r1=x%icl_phangle )
   THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
 endif
 
-DO I = 1, x%FMV_ICL_ISHP
-  IF( I .EQ. 1  ) THEN
-    VNAME(I) = "HEXAGONAL"
-  ELSEIF( I .EQ. 2  ) THEN
-    VNAME(I) = "AGGREGATE"
-  ELSE
-    WRITE(VNAME(I),'(I2.2)') I
-  ENDIF
-ENDDO
+  GNAME = "SSEC_ICE"
 
-sname='ICL_NAME'
-call write_array_hdf(lun,sname,&
-  & 'Ice  shape names',&
-  & err,c1=VNAME)
-THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
-
-DO I = 1, x%FMV_ICL_ISHP
-
-  IF( I .EQ. 1  ) THEN
-    GNAME = "HEXAGONAL"
-  ELSEIF( I .EQ. 2  ) THEN
-    GNAME = "AGGREGATE"
-  ELSE
-    WRITE(GNAME,'(I2.2)') I
-  ENDIF
-  
   CALL MKPAR( LUN, TRIM(GNAME), G_ID_SUB, ERR )
   THROWM(ERR.NE.0,"CANNOT CREATE GROUP "//TRIM(GNAME))
-        
-  sname='FMV_ICL_DG'
-  if(associated(x%FMV_ICL_DG))then
-    call write_array_hdf(g_id_sub,sname,&
-      & 'effective diameter for each size distribution',&
-      & err,r1=x%FMV_ICL_DG(:,I) , units = 'microns')
-    THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
-  endif
 
-  sname='FMV_ICL_COMP_NAME'
-  if(associated(x%FMV_ICL_COMP_NAME))then
+  sname='FMV_ICL_DEFF'
+  if(associated(y%optpicl%FMV_ICL_DEFF))then
     call write_array_hdf(g_id_sub,sname,&
-      & 'ice particle type name',&
-      & err,c1=x%FMV_ICL_COMP_NAME(:,I))
+      & 'Effective diameters',&
+      & err,r1=y%optpicl%FMV_ICL_DEFF(:) , units = 'microns')
     THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
   endif
 
   sname='ABS'
-  if(associated(y%optpicl(i)%ABS))then
+  if(associated(y%optpicl%ABS))then
     call write_array_hdf(g_id_sub,sname,&
       & 'Absorption (channels, nabs)',&
-      & err,r2=y%optpicl(i)%ABS , units = 'm-1',compress=compress)
+      & err,r2=y%optpicl%ABS , units = 'm-1',compress=compress,force_double=force_double)
     THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
   endif
   
   sname='SCA'
-  if(associated(y%optpicl(i)%SCA))then
+  if(associated(y%optpicl%SCA))then
     call write_array_hdf(g_id_sub,sname,&
       & 'Scattering (channels, nsca)',&
-      & err,r2=y%optpicl(i)%SCA , units = 'm-1',compress=compress)
+      & err,r2=y%optpicl%SCA , units = 'm-1',compress=compress,force_double=force_double)
     THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
   endif
   
   sname='BPR'
-  if(associated(y%optpicl(i)%BPR))then
+  if(associated(y%optpicl%BPR))then
     call write_array_hdf(g_id_sub,sname,&
       & 'Back scattering factor (channels, nbpr)',&
-      & err,r2=y%optpicl(i)%BPR ,compress=compress)
+      & err,r2=y%optpicl%BPR ,compress=compress,force_double=force_double)
     THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
   endif
   
-  sname='PHA'
-  if(associated(y%optpicl(i)%PHA))then
+  sname='NMOM'
+  if(associated(y%optpicl%NMOM))then
     call write_array_hdf(g_id_sub,sname,&
-      & 'Phase function (channels, n_size_distrib_de, angles)',&
-      & err,r3=y%optpicl(i)%PHA ,compress=compress)
+      & 'Number of Legendre coefficients (channels, 1)',&
+      & err,i2=y%optpicl%NMOM ,compress=compress)
+    THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
+  endif
+
+  sname='LEGCOEF'
+  if(associated(y%optpicl%LEGCOEF))then
+    call write_array_hdf(g_id_sub,sname,&
+      & 'Phase function Legendre coefficients (1:maxnmom+1, channels, deff)',&
+      & err,r3=y%optpicl%LEGCOEF ,compress=compress,force_double=force_double)
+    THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
+  endif
+
+  sname='PHA'
+  if(associated(y%optpicl%PHA))then
+    call write_array_hdf(g_id_sub,sname,&
+      & 'Phase functions for solar channels (nphangle, channels, deff)',&
+      & err,r3=y%optpicl%PHA ,compress=compress,force_double=force_double)
     THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
   endif
   
   CALL H5GCLOSE_F( G_ID_SUB, ERR )
   THROWM(ERR.NE.0,"CANNOT CLOSE GROUP "//TRIM(GNAME))
 
-ENDDO
-
 err=0_jpim 
 
 CATCH
       END SUBROUTINE
       
-      SUBROUTINE RTTOV_HDF_PCCOEF_WH(X,LUN,ERR,COMPRESS)
+      SUBROUTINE RTTOV_HDF_PCCOEF_WH(X,LUN,ERR,COMPRESS,FORCE_DOUBLE)
 USE RTTOV_HDF_RTTOV_COEF_PCC_IO
 USE RTTOV_HDF_RTTOV_COEF_PCC1_IO
 USE RTTOV_HDF_RTTOV_COEF_PCC2_IO
@@ -610,6 +696,7 @@ USE RTTOV_HDF_RTTOV_COEF_PCC2_IO
       INTEGER(HID_T),INTENT(IN)      ::LUN
       INTEGER(KIND=JPIM),INTENT(OUT) ::ERR
       LOGICAL,INTENT(IN),OPTIONAL    ::COMPRESS
+      LOGICAL,INTENT(IN),OPTIONAL    ::FORCE_DOUBLE
 
       CHARACTER(LEN=LENSH)  :: GNAME, GNAME2
       INTEGER(KIND=JPIM)    :: I, J
@@ -618,7 +705,7 @@ USE RTTOV_HDF_RTTOV_COEF_PCC2_IO
 !
 TRY
 
-        CALL RTTOV_HDF_RTTOV_COEF_PCC_WH(X,LUN,ERR, COMPRESS=COMPRESS)
+        CALL RTTOV_HDF_RTTOV_COEF_PCC_WH(X,LUN,ERR, COMPRESS=COMPRESS, FORCE_DOUBLE=FORCE_DOUBLE)
         THROWM(ERR.NE.0,"CANNOT WRITE PC COEF")
         
         CALL H5LTSET_ATTRIBUTE_STRING_F(LUN, '.', "Description",   &
@@ -641,7 +728,7 @@ TRY
             CALL MKPAR( G_ID_SUB2, TRIM(GNAME2), G_ID_SUB3, ERR )
             THROWM(ERR.NE.0,"CANNOT CREATE GROUP PCREG/"//TRIM(GNAME)//'/'//TRIM(GNAME2))
 
-            CALL RTTOV_HDF_RTTOV_COEF_PCC1_WH( X%PCREG(j,i), G_ID_SUB3, ERR , COMPRESS=COMPRESS)
+            CALL RTTOV_HDF_RTTOV_COEF_PCC1_WH( X%PCREG(j,i), G_ID_SUB3, ERR , COMPRESS=COMPRESS, FORCE_DOUBLE=FORCE_DOUBLE)
             THROWM(ERR.NE.0,"CANNOT WRITE PCREG/"//TRIM(GNAME)//'/'//TRIM(GNAME2))
 
             CALL H5GCLOSE_F( G_ID_SUB3, ERR )
@@ -667,7 +754,7 @@ TRY
           CALL MKPAR( G_ID_SUB, TRIM(GNAME), G_ID_SUB2, ERR )
           THROWM(ERR.NE.0,"CANNOT CREATE GROUP EIGEN/"//TRIM(GNAME))
 
-          CALL RTTOV_HDF_RTTOV_COEF_PCC2_WH( X%EIGEN(i), G_ID_SUB2, ERR, COMPRESS=COMPRESS )
+          CALL RTTOV_HDF_RTTOV_COEF_PCC2_WH( X%EIGEN(i), G_ID_SUB2, ERR, COMPRESS=COMPRESS, FORCE_DOUBLE=FORCE_DOUBLE)
           THROWM(ERR.NE.0,"CANNOT WRITE EIGEN/"//TRIM(GNAME))
 
           CALL H5GCLOSE_F( G_ID_SUB2, ERR )
@@ -682,17 +769,8 @@ TRY
 CATCH
       END SUBROUTINE
       
-      SUBROUTINE RTTOV_HDF_COEF_RH(X,LUN,ERR)
+      SUBROUTINE RTTOV_HDF_COEF_RH(X,LUN,ERR,LBL)
       
-USE RTTOV_CONST, ONLY :  &
-       & gas_id_mixed,           &
-       & gas_id_watervapour,     &
-       & gas_id_ozone,           &
-       & gas_id_wvcont,          &
-       & gas_id_co2,             &
-       & gas_id_n2o,             &
-       & gas_id_co,              &
-       & gas_id_ch4
 USE RTTOV_HDF_RTTOV_COEF_IO
 USE RTTOV_HDF_RTTOV_FAST_COEF_IO
 USE RTTOV_HDF_RTTOV_NLTE_COEF_IO
@@ -700,11 +778,13 @@ USE RTTOV_HDF_RTTOV_NLTE_COEF_IO
       TYPE(RTTOV_COEF),INTENT(OUT)    ::X
       INTEGER(HID_T),INTENT(IN)       ::LUN
       INTEGER(KIND=JPIM),INTENT(OUT)  ::ERR
+      LOGICAL(KIND=JPLM),INTENT(IN)   ::LBL
       
       LOGICAL :: LEXT
       INTEGER(HID_T) :: G_ID_SUB
-      INTEGER(KIND=JPIM) :: n
+      INTEGER(KIND=JPIM) :: n, i
 
+      TYPE(rttov_fast_coef_hdf_io) :: FAST_COEF_temp
 TRY
 
 
@@ -742,25 +822,87 @@ TRY
           CASE (gas_id_ch4)
             x%nch4  = x%fmv_var(n)
             x%ncch4 = x%fmv_coe(n)
+          CASE (gas_id_so2)
+            x%nso2  = x%fmv_var(n)
+            x%ncso2 = x%fmv_coe(n)
           END SELECT
         END DO
         x%NLAYERS = x%NLEVELS - 1
-    
 
-        NULLIFY( x%THERMAL)
-        
+        NULLIFY(FAST_COEF_temp%mixedgas)
+        NULLIFY(FAST_COEF_temp%watervapour)
+        NULLIFY(FAST_COEF_temp%ozone)
+        NULLIFY(FAST_COEF_temp%wvcont)
+        NULLIFY(FAST_COEF_temp%co2)
+        NULLIFY(FAST_COEF_temp%n2o)
+        NULLIFY(FAST_COEF_temp%co)
+        NULLIFY(FAST_COEF_temp%ch4)
+        NULLIFY(FAST_COEF_temp%so2)
+
         CALL H5GOPEN_F( LUN, "THERMAL", G_ID_SUB, ERR )
         THROWM(ERR.NE.0,"CANNOT OPEN GROUP THERMAL")
-      
-        ALLOCATE (x%THERMAL, STAT = ERR)
-        THROWM( ERR .NE. 0, "ALLOCATION OF THERMAL FAST COEFS")
-      
-        CALL RTTOV_HDF_RTTOV_FAST_COEF_RH( x%THERMAL, G_ID_SUB, ERR )
+
+!DAR read ALL gases in to temp structure that looks like old fast_coef
+        CALL RTTOV_HDF_RTTOV_FAST_COEF_RH( FAST_COEF_temp, G_ID_SUB, ERR )
         THROWM(ERR.NE.0,"CANNOT READ COEF%THERMAL")
+
+!DAR add code to move read in data to coef structure
+        ALLOCATE (x%thermal(x%fmv_chn), STAT = ERR)
+        THROWM(ERR.NE.0, "allocation of thermal fast coefs")
+        DO i = 1, x%fmv_chn
+          ALLOCATE (x%thermal(i)%gasarray(x%fmv_gas), STAT = ERR)
+          THROWM(ERR.NE.0, "allocation of gasarray")
+          NULLIFY (x%thermal(i)%mixedgas)
+          NULLIFY (x%thermal(i)%watervapour)
+          NULLIFY (x%thermal(i)%ozone)
+          NULLIFY (x%thermal(i)%wvcont)
+          NULLIFY (x%thermal(i)%co2)
+          NULLIFY (x%thermal(i)%n2o)
+          NULLIFY (x%thermal(i)%co)
+          NULLIFY (x%thermal(i)%ch4)
+          NULLIFY (x%thermal(i)%so2)
+        ENDDO
+
+        IF (ASSOCIATED(FAST_COEF_temp%mixedgas)) THEN
+          CALL move_hdf_fast_coef(x, x%thermal, FAST_COEF_temp%mixedgas, gas_id_mixed, lbl_mode = LBL)
+          DEALLOCATE(FAST_COEF_temp%mixedgas)    ; NULLIFY(FAST_COEF_temp%mixedgas)
+        ENDIF
+        IF (ASSOCIATED(FAST_COEF_temp%watervapour)) THEN
+          CALL move_hdf_fast_coef(x, x%thermal, FAST_COEF_temp%watervapour, gas_id_watervapour, lbl_mode = LBL)
+          DEALLOCATE(FAST_COEF_temp%watervapour) ; NULLIFY(FAST_COEF_temp%watervapour)
+        ENDIF
+        IF (ASSOCIATED(FAST_COEF_temp%ozone)) THEN
+          CALL move_hdf_fast_coef(x, x%thermal, FAST_COEF_temp%ozone, gas_id_ozone, lbl_mode = LBL)
+          DEALLOCATE(FAST_COEF_temp%ozone)       ; NULLIFY(FAST_COEF_temp%ozone)
+        ENDIF
+        IF (ASSOCIATED(FAST_COEF_temp%wvcont)) THEN
+          CALL move_hdf_fast_coef(x, x%thermal, FAST_COEF_temp%wvcont, gas_id_wvcont, lbl_mode = LBL)
+          DEALLOCATE(FAST_COEF_temp%wvcont)      ; NULLIFY(FAST_COEF_temp%wvcont)
+        ENDIF
+        IF (ASSOCIATED(FAST_COEF_temp%co2)) THEN
+          CALL move_hdf_fast_coef(x, x%thermal,FAST_COEF_temp%co2, gas_id_co2, lbl_mode = LBL)
+          DEALLOCATE(FAST_COEF_temp%co2)         ; NULLIFY(FAST_COEF_temp%co2)
+        ENDIF
+        IF (ASSOCIATED(FAST_COEF_temp%n2o)) THEN
+          CALL move_hdf_fast_coef(x, x%thermal,FAST_COEF_temp%n2o, gas_id_n2o, lbl_mode = LBL)
+          DEALLOCATE(FAST_COEF_temp%n2o)         ; NULLIFY(FAST_COEF_temp%n2o)
+        ENDIF
+        IF (ASSOCIATED(FAST_COEF_temp%co)) THEN
+          CALL move_hdf_fast_coef(x, x%thermal,FAST_COEF_temp%co, gas_id_co, lbl_mode = LBL)
+          DEALLOCATE(FAST_COEF_temp%co)          ; NULLIFY(FAST_COEF_temp%co)
+        ENDIF
+        IF (ASSOCIATED(FAST_COEF_temp%ch4)) THEN
+          CALL move_hdf_fast_coef(x, x%thermal,FAST_COEF_temp%ch4, gas_id_ch4, lbl_mode = LBL)
+          DEALLOCATE(FAST_COEF_temp%ch4)         ; NULLIFY(FAST_COEF_temp%ch4)
+        ENDIF
+        IF (ASSOCIATED(FAST_COEF_temp%so2)) THEN
+          CALL move_hdf_fast_coef(x, x%thermal,FAST_COEF_temp%so2, gas_id_so2, lbl_mode = LBL)
+          DEALLOCATE(FAST_COEF_temp%so2)         ; NULLIFY(FAST_COEF_temp%so2)
+        ENDIF
 
         CALL H5GCLOSE_F( G_ID_SUB, ERR )
         THROWM(ERR.NE.0,"CANNOT CLOSE GROUP THERMAL")
-        
+
         x%PMC_SHIFT = ASSOCIATED(x%PMC_COEF)
 
         x%SOLARCOEF = .FALSE.
@@ -773,15 +915,67 @@ TRY
           CALL H5GOPEN_F( LUN, "SOLAR", G_ID_SUB, ERR )
           THROWM(ERR.NE.0,"CANNOT OPEN GROUP SOLAR")
 
-          ALLOCATE (x%SOLAR, STAT = ERR)
-          THROWM( ERR .NE. 0, "ALLOCATION OF SOLAR FAST COEFS")
-          
-          CALL RTTOV_HDF_RTTOV_FAST_COEF_RH( x%SOLAR, G_ID_SUB, ERR )
+!DAR read ALL gases in to temp structure that looks like old fast_coef
+          CALL RTTOV_HDF_RTTOV_FAST_COEF_RH( FAST_COEF_temp, G_ID_SUB, ERR )
           THROWM(ERR.NE.0,"CANNOT READ COEF%SOLAR")
+
+!DAR add code to move read in data to coef structure
+          ALLOCATE (x%solar(x%fmv_chn), STAT = ERR)
+          THROWM( ERR .NE. 0, "ALLOCATION OF SOLAR FAST COEFS")
+          DO i = 1, x%fmv_chn
+            ALLOCATE (x%solar(i)%gasarray(x%fmv_gas), STAT = ERR)
+            THROWM(ERR.NE.0, "allocation of gasarray")
+            NULLIFY (x%solar(i)%mixedgas)
+            NULLIFY (x%solar(i)%watervapour)
+            NULLIFY (x%solar(i)%ozone)
+            NULLIFY (x%solar(i)%wvcont)
+            NULLIFY (x%solar(i)%co2)
+            NULLIFY (x%solar(i)%n2o)
+            NULLIFY (x%solar(i)%co)
+            NULLIFY (x%solar(i)%ch4)
+            NULLIFY (x%solar(i)%so2)
+          ENDDO
+
+          IF (ASSOCIATED(FAST_COEF_temp%mixedgas)) THEN
+            CALL move_hdf_fast_coef(x, x%solar, FAST_COEF_temp%mixedgas, gas_id_mixed, lbl_mode = LBL)
+            DEALLOCATE(FAST_COEF_temp%mixedgas)    ; NULLIFY(FAST_COEF_temp%mixedgas)
+          ENDIF
+          IF (ASSOCIATED(FAST_COEF_temp%watervapour)) THEN
+            CALL move_hdf_fast_coef(x, x%solar, FAST_COEF_temp%watervapour, gas_id_watervapour, lbl_mode = LBL)
+            DEALLOCATE(FAST_COEF_temp%watervapour) ; NULLIFY(FAST_COEF_temp%watervapour)
+          ENDIF
+          IF (ASSOCIATED(FAST_COEF_temp%ozone)) THEN
+            CALL move_hdf_fast_coef(x, x%solar, FAST_COEF_temp%ozone, gas_id_ozone, lbl_mode = LBL)
+            DEALLOCATE(FAST_COEF_temp%ozone)       ; NULLIFY(FAST_COEF_temp%ozone)
+          ENDIF
+          IF (ASSOCIATED(FAST_COEF_temp%wvcont)) THEN 
+            CALL move_hdf_fast_coef(x, x%solar, FAST_COEF_temp%wvcont, gas_id_wvcont, lbl_mode = LBL)
+            DEALLOCATE(FAST_COEF_temp%wvcont)      ; NULLIFY(FAST_COEF_temp%wvcont)
+          ENDIF
+          IF (ASSOCIATED(FAST_COEF_temp%co2)) THEN 
+            CALL move_hdf_fast_coef(x, x%solar, FAST_COEF_temp%co2, gas_id_co2, lbl_mode = LBL)
+            DEALLOCATE(FAST_COEF_temp%co2)         ; NULLIFY(FAST_COEF_temp%co2)
+          ENDIF
+          IF (ASSOCIATED(FAST_COEF_temp%n2o)) THEN 
+            CALL move_hdf_fast_coef(x, x%solar, FAST_COEF_temp%n2o, gas_id_n2o, lbl_mode = LBL)
+            DEALLOCATE(FAST_COEF_temp%n2o)         ; NULLIFY(FAST_COEF_temp%n2o)
+          ENDIF
+          IF (ASSOCIATED(FAST_COEF_temp%co)) THEN 
+            CALL move_hdf_fast_coef(x, x%solar, FAST_COEF_temp%co, gas_id_co, lbl_mode = LBL)
+            DEALLOCATE(FAST_COEF_temp%co)          ; NULLIFY(FAST_COEF_temp%co)
+          ENDIF
+          IF (ASSOCIATED(FAST_COEF_temp%ch4)) THEN 
+            CALL move_hdf_fast_coef(x, x%solar, FAST_COEF_temp%ch4, gas_id_ch4, lbl_mode = LBL)
+            DEALLOCATE(FAST_COEF_temp%ch4)         ; NULLIFY(FAST_COEF_temp%ch4)
+          ENDIF
+          IF (ASSOCIATED(FAST_COEF_temp%so2)) THEN
+            CALL move_hdf_fast_coef(x, x%solar, FAST_COEF_temp%so2, gas_id_so2, lbl_mode = LBL)
+            DEALLOCATE(FAST_COEF_temp%so2)         ; NULLIFY(FAST_COEF_temp%so2)
+          ENDIF
 
           CALL H5GCLOSE_F( G_ID_SUB, ERR )
           THROWM(ERR.NE.0,"CANNOT CLOSE GROUP SOLAR")
-          
+
           x%SOLARCOEF = .TRUE.
 
         ENDIF
@@ -846,8 +1040,7 @@ CATCH
       END SUBROUTINE
       
       SUBROUTINE RTTOV_HDF_RTTOV_WATERCLOUDS_RH(X, Y, Z, LUN,ERR)
-USE RTTOV_CONST, ONLY: WCL_NAME, NWCL_MAX, DEG2RAD
-USE RTTOV_UNIX_ENV, ONLY : RTTOV_UPPER_CASE
+      USE RTTOV_UNIX_ENV, ONLY : RTTOV_UPPER_CASE
       TYPE(RTTOV_COEF_SCATT_IR), INTENT(INOUT)        :: X
       TYPE(RTTOV_OPTPAR_IR    ), INTENT(INOUT)        :: Y
       TYPE(RTTOV_COEF    ), INTENT(IN)                :: Z
@@ -857,7 +1050,7 @@ USE RTTOV_UNIX_ENV, ONLY : RTTOV_UPPER_CASE
       CHARACTER(LEN=LENSH)  ::SNAME
       CHARACTER(LEN=LENSH)  ::GNAME
 
-      INTEGER(KIND=JPIM) :: I, ICOUNT, K, N
+      INTEGER(KIND=JPIM) :: I, N
       LOGICAL  :: LEXT
 !
       INTEGER(HID_T) :: G_ID_SUB
@@ -880,17 +1073,18 @@ sname='FMV_WCL_PHA_CHN'
 call read_array_hdf(lun,sname,err,i0=x%FMV_WCL_PHA_CHN)
 THROWM(err.ne.0,"CANNOT READ "//trim(sname))
 
-sname='FMV_WCL_PHA_IOFF'
-call read_array_hdf(lun,sname,err,i0=x%FMV_WCL_PHA_IOFF)
-THROWM(err.ne.0,"CANNOT READ "//trim(sname))
-
 sname='FMV_WCL_COMP'
 call read_array_hdf(lun,sname,err,i0=x%FMV_WCL_COMP)
 THROWM(err.ne.0,"CANNOT READ "//trim(sname))
 
-sname='FMV_WCL_PH'
-call read_array_hdf(lun,sname,err,i0=x%FMV_WCL_PH)
+sname='FMV_WCL_MAXNMOM'
+call read_array_hdf(lun,sname,err,i0=x%FMV_WCL_MAXNMOM)
 THROWM(err.ne.0,"CANNOT READ "//trim(sname))
+
+sname='WCL_NPHANGLE'
+call read_array_hdf(lun,sname,err,i0=x%WCL_NPHANGLE)
+THROWM(err.ne.0,"CANNOT READ "//trim(sname))
+
 
 
 ! Sort out the solar channels/phase functions
@@ -901,7 +1095,6 @@ IF (x%FMV_WCL_PHA_CHN > 0) THEN
     call read_array_hdf(lun,sname,err,pi1=x%WCL_PHA_CHANLIST )
     THROWM(err.ne.0,"CANNOT READ "//trim(sname))
 
-
     IF (x%fmv_wcl_pha_chn > 0) THEN
         ! Copy solar channels to extract into correctly-sized array
         
@@ -909,20 +1102,17 @@ IF (x%FMV_WCL_PHA_CHN > 0) THEN
         ALLOCATE (x%wcl_pha_index(z%fmv_chn))
         x%wcl_pha_index(:) = 0
         x%wcl_pha_index(x%wcl_pha_chanlist(1:x%fmv_wcl_pha_chn)) = &
-            (/ (i, i = 1, x%fmv_wcl_pha_chn) /)
-        
-        ! Reset the solar channel offset if necessary
-        IF (x%fmv_wcl_pha_ioff > 0) THEN
-            x%fmv_wcl_pha_ioff = x%wcl_pha_chanlist(1)
-        ENDIF
+              (/ (i, i = 1, x%fmv_wcl_pha_chn) /)
     ENDIF
 
+    sname='WCL_PHANGLE'
+    call read_array_hdf(lun,sname,err,pr1=x%WCL_PHANGLE)
+    THROWM(err.ne.0,"CANNOT READ "//trim(sname))
+
+    CALL rttov_alloc_phfn_int(err, x%wcl_phangle, x%wcl_phfn_int, 1_jpim)
+    THROWM(err.NE.0, "initialisation of coef_scatt_ir%wcl_phfn_int")
+
 ENDIF
-
-
-sname='FMV_WCL_PH_VAL'
-call read_array_hdf(lun,sname,err,pr1=x%FMV_WCL_PH_VAL)
-THROWM(err.ne.0,"CANNOT READ "//trim(sname))
 
 sname='FMV_WCL_RH'
 call read_array_hdf(lun,sname,err,pi1=x%FMV_WCL_RH)
@@ -935,43 +1125,6 @@ THROWM(err.ne.0,"CANNOT READ "//trim(sname))
 sname='FMV_WCL_COMP_NAME'
 call read_array_hdf(lun,sname,err,pc1=x%fmv_wcl_comp_name)
 THROWM(err.ne.0,"CANNOT READ "//trim(sname))
-
-ALLOCATE (x%fmv_wcl_ph_val_cos(x%fmv_wcl_ph), STAT = ERR)
-THROWM( ERR .NE. 0, "allocation of fmv_wcl_ph_val_cos")
-
-
-    DO i = 1, x%fmv_wcl_ph
-      x%fmv_wcl_ph_val_cos(i) = cos(x%fmv_wcl_ph_val(i) * deg2rad)
-    ENDDO
-
-    x%fmv_wcl_ph_val_min = 99999.0_JPRB
-
-    DO i = 1, x%fmv_wcl_ph - 1
-
-      IF (x%fmv_wcl_ph_val_min > x%fmv_wcl_ph_val(i + 1) - x%fmv_wcl_ph_val(i)) THEN
-        x%fmv_wcl_ph_val_min = x%fmv_wcl_ph_val(i + 1) - x%fmv_wcl_ph_val(i)
-      ENDIF
-
-    ENDDO
-
-    x%fmv_wcl_ph_val_min = x%fmv_wcl_ph_val_min / 2.0_JPRB
-    icount = int (x%fmv_wcl_ph_val(x%fmv_wcl_ph) / x%fmv_wcl_ph_val_min, jpim)
-    ALLOCATE (x%ifmv_wcl_ph_val(icount), STAT = ERR)
-    THROWM( ERR .NE. 0, "allocation of ifmv_wcl_ph_val")
-
-    k = 1
-
-    DO i = 1, icount
-
-      IF (x%fmv_wcl_ph_val(k) >= (i + 1) * x%fmv_wcl_ph_val_min) THEN
-        x%ifmv_wcl_ph_val(i) = k
-      ELSE
-        k = k + 1
-        x%ifmv_wcl_ph_val(i) = k
-      ENDIF
-
-    ENDDO
-
 
 ALLOCATE (y%optpwcl(x%fmv_wcl_comp), STAT = ERR)
 THROWM( ERR .NE. 0, "allocation of optpwcl")
@@ -1004,13 +1157,21 @@ DO I = 1, x%FMV_WCL_COMP
   call read_array_hdf(G_ID_SUB,sname,err,pr2=y%optpwcl(i)%BPR)
   THROWM(err.ne.0,"CANNOT READ "//trim(sname))
   
+  sname='NMOM'
+  call read_array_hdf(G_ID_SUB,sname,err,pi2=y%optpwcl(i)%NMOM)
+  THROWM(err.ne.0,"CANNOT READ "//trim(sname))
+
+  sname='LEGCOEF'
+  call read_array_hdf(G_ID_SUB,sname,err,pr3=y%optpwcl(i)%LEGCOEF)
+  THROWM(err.ne.0,"CANNOT READ "//trim(sname))
+
   sname='PHA'
   call h5lexists_f( G_ID_SUB, sname, lext, err )
   if( lext ) then
   call read_array_hdf(G_ID_SUB,sname,err,pr3=y%optpwcl(i)%PHA)
   THROWM(err.ne.0,"CANNOT READ "//trim(sname))
   endif
-  
+
   CALL H5GCLOSE_F( G_ID_SUB, ERR )
   THROWM(ERR.NE.0,"CANNOT CLOSE GROUP "//TRIM(GNAME))
 
@@ -1022,8 +1183,6 @@ CATCH
       END SUBROUTINE 
       
       SUBROUTINE RTTOV_HDF_RTTOV_ICECLOUDS_RH(X, Y, Z,LUN,ERR)
-USE RTTOV_CONST, ONLY: DEG2RAD
-USE RTTOV_UNIX_ENV, ONLY : RTTOV_UPPER_CASE
       TYPE(RTTOV_COEF_SCATT_IR), INTENT(INOUT)        :: X
       TYPE(RTTOV_OPTPAR_IR    ), INTENT(INOUT)        :: Y
       TYPE(RTTOV_COEF    ), INTENT(IN)                :: Z
@@ -1032,8 +1191,8 @@ USE RTTOV_UNIX_ENV, ONLY : RTTOV_UPPER_CASE
 
       CHARACTER(LEN=LENSH)  ::SNAME
       CHARACTER(LEN=LENSH)  ::GNAME
-      CHARACTER(LEN=LENSH), POINTER  ::VNAME(:)
-      INTEGER(KIND=JPIM) :: I, ICOUNT, K
+!       CHARACTER(LEN=LENSH), POINTER  ::VNAME(:)
+      INTEGER(KIND=JPIM) :: I
       LOGICAL :: LEXT
 
 
@@ -1057,37 +1216,18 @@ sname='FMV_ICL_PHA_CHN'
 call read_array_hdf(lun,sname,err,i0=x%FMV_ICL_PHA_CHN)
 THROWM(err.ne.0,"CANNOT READ "//trim(sname))
 
-sname='FMV_ICL_PHA_IOFF'
-call read_array_hdf(lun,sname,err,i0=x%FMV_ICL_PHA_IOFF)
+sname='FMV_ICL_NDEFF'
+call read_array_hdf(lun,sname,err,i0=x%FMV_ICL_NDEFF)
 THROWM(err.ne.0,"CANNOT READ "//trim(sname))
 
-sname='ICL_NABS'
-call read_array_hdf(lun,sname,err,i0=x%ICL_NABS)
+sname='FMV_ICL_MAXNMOM'
+call read_array_hdf(lun,sname,err,i0=x%FMV_ICL_MAXNMOM)
 THROWM(err.ne.0,"CANNOT READ "//trim(sname))
 
-sname='ICL_NSCA'
-call read_array_hdf(lun,sname,err,i0=x%ICL_NSCA)
+sname='ICL_NPHANGLE'
+call read_array_hdf(lun,sname,err,i0=x%ICL_NPHANGLE)
 THROWM(err.ne.0,"CANNOT READ "//trim(sname))
 
-sname='ICL_NBPR'
-call read_array_hdf(lun,sname,err,i0=x%ICL_NBPR)
-THROWM(err.ne.0,"CANNOT READ "//trim(sname))
-
-sname='FMV_ICL_ISHP'
-call read_array_hdf(lun,sname,err,i0=x%FMV_ICL_ISHP)
-THROWM(err.ne.0,"CANNOT READ "//trim(sname))
-
-sname='FMV_ICL_COMP'
-call read_array_hdf(lun,sname,err,i0=x%FMV_ICL_COMP)
-THROWM(err.ne.0,"CANNOT READ "//trim(sname))
-
-sname='FMV_ICL_PH'
-call read_array_hdf(lun,sname,err,i0=x%FMV_ICL_PH)
-THROWM(err.ne.0,"CANNOT READ "//trim(sname))
-
-!sname='ICL_PHA_CHANLIST'
-!call read_array_hdf(lun,sname,err,pi1=x%ICL_PHA_CHANLIST)
-!THROWM(err.ne.0,"CANNOT READ "//trim(sname))
 
 ! Sort out the solar channels/phase functions
 IF (x%FMV_ICL_PHA_CHN > 0) THEN
@@ -1096,7 +1236,6 @@ IF (x%FMV_ICL_PHA_CHN > 0) THEN
     sname='ICL_PHA_CHANLIST'
     call read_array_hdf(lun,sname,err,pi1=x%ICL_PHA_CHANLIST )
     THROWM(err.ne.0,"CANNOT READ "//trim(sname))
-
 
     IF (x%fmv_icl_pha_chn > 0) THEN
         ! Copy solar channels to extract into correctly-sized array
@@ -1107,112 +1246,62 @@ IF (x%FMV_ICL_PHA_CHN > 0) THEN
         x%icl_pha_index(x%icl_pha_chanlist(1:x%fmv_icl_pha_chn)) = &
               (/ (i, i = 1, x%fmv_icl_pha_chn) /)
 
-        ! Reset the solar channel offset if necessary
-        IF (x%fmv_icl_pha_ioff > 0) THEN
-          x%fmv_icl_pha_ioff = x%icl_pha_chanlist(1)
-        ENDIF
     ENDIF
+
+    sname='ICL_PHANGLE'
+    call read_array_hdf(lun,sname,err,pr1=x%ICL_PHANGLE)
+    THROWM(err.ne.0,"CANNOT READ "//trim(sname))
+
+    CALL rttov_alloc_phfn_int(err, x%icl_phangle, x%icl_phfn_int, 1_jpim)
+    THROWM(err.NE.0, "initialisation of coef_scatt_ir%icl_phfn_int")
 
 ENDIF
 
-
-
-
-sname='FMV_ICL_PH_VAL'
-call read_array_hdf(lun,sname,err,pr1=x%FMV_ICL_PH_VAL)
-THROWM(err.ne.0,"CANNOT READ "//trim(sname))
-
-sname='ICL_NAME'
-call read_array_hdf(lun,sname,err,pc1=VNAME)
-THROWM(err.ne.0,"CANNOT READ "//trim(sname))
-
-ALLOCATE (x%fmv_icl_dg(x%fmv_icl_comp, x%fmv_icl_ishp), STAT = ERR)
-THROWM( ERR .NE. 0, "allocation of fmv_icl_dg")
-
-ALLOCATE (x%fmv_icl_comp_name(x%fmv_icl_comp, x%fmv_icl_ishp), STAT = ERR)
-THROWM( ERR .NE. 0, "allocation of fmv_icl_comp_name")
-
-ALLOCATE (x%fmv_icl_ph_val_cos(x%fmv_icl_ph), STAT = ERR)
-THROWM( ERR .NE. 0, "allocation of fmv_icl_ph_val_cos")
-
-
-    DO i = 1, x%fmv_icl_ph
-      x%fmv_icl_ph_val_cos(i) = cos(x%fmv_icl_ph_val(i) * deg2rad)
-    ENDDO
-
-    x%fmv_icl_ph_val_min = 99999.0_JPRB
-
-    DO i = 1, x%fmv_icl_ph - 1
-
-      IF (x%fmv_icl_ph_val_min > x%fmv_icl_ph_val(i + 1) - x%fmv_icl_ph_val(i)) THEN
-        x%fmv_icl_ph_val_min = x%fmv_icl_ph_val(i + 1) - x%fmv_icl_ph_val(i)
-      ENDIF
-
-    ENDDO
-
-    x%fmv_icl_ph_val_min = x%fmv_icl_ph_val_min / 2.0_JPRB
-    icount = int (x%fmv_icl_ph_val(x%fmv_icl_ph) / x%fmv_icl_ph_val_min, jpim)
-    ALLOCATE (x%ifmv_icl_ph_val(icount), STAT = ERR)
-    THROWM( ERR .NE. 0, "allocation of ifmv_icl_ph_val")
-
-    k = 1
-
-    DO i = 1, icount
-
-      IF (x%fmv_icl_ph_val(k) >= (i + 1) * x%fmv_icl_ph_val_min) THEN
-        x%ifmv_icl_ph_val(i) = k
-      ELSE
-        k = k + 1
-        x%ifmv_icl_ph_val(i) = k
-      ENDIF
-
-    ENDDO
-    
-ALLOCATE (y%optpicl(x%fmv_icl_ishp), STAT = ERR)
+ALLOCATE (y%optpicl, STAT = ERR)
 THROWM( ERR .NE. 0, "allocation of optpicl")
+CALL rttov_hdf_nullify_coef_scatt_ir (y%optpicl)
 
-DO i = 1, x%FMV_ICL_ISHP
-  CALL rttov_hdf_nullify_coef_scatt_ir (y%optpicl(i))
-ENDDO
+ALLOCATE(y%optpicl%fmv_icl_deff(x%fmv_icl_ndeff))
+THROWM( ERR .NE. 0, "allocation of optpicl%fmv_icl_deff")
 
-DO I = 1, x%FMV_ICL_ISHP
+GNAME = 'SSEC_ICE'
 
-  CALL RTTOV_UPPER_CASE(GNAME, VNAME(I))
-        
   CALL H5GOPEN_F( LUN, TRIM(GNAME), G_ID_SUB, ERR )
   THROWM(ERR.NE.0,"CANNOT OPEN GROUP "//TRIM(GNAME))
   
-  sname='FMV_ICL_DG'
-  call read_array_hdf(G_ID_SUB,sname,err,r1=x%FMV_ICL_DG(:,I))
+  sname='FMV_ICL_DEFF'
+  call read_array_hdf(G_ID_SUB,sname,err,r1=y%optpicl%fmv_icl_deff(:))
   THROWM(err.ne.0,"CANNOT READ "//trim(sname))
   
-  sname='FMV_ICL_COMP_NAME'
-  call read_array_hdf(G_ID_SUB,sname,err,c1=x%FMV_ICL_COMP_NAME(:,I))
-  THROWM(err.ne.0,"CANNOT READ "//trim(sname))
-
   sname='ABS'
-  call read_array_hdf(G_ID_SUB,sname,err,pr2=y%optpicl(i)%ABS)
+  call read_array_hdf(G_ID_SUB,sname,err,pr2=y%optpicl%ABS)
   THROWM(err.ne.0,"CANNOT READ "//trim(sname))
   
   sname='SCA'
-  call read_array_hdf(G_ID_SUB,sname,err,pr2=y%optpicl(i)%SCA)
+  call read_array_hdf(G_ID_SUB,sname,err,pr2=y%optpicl%SCA)
   THROWM(err.ne.0,"CANNOT READ "//trim(sname))
   
   sname='BPR'
-  call read_array_hdf(G_ID_SUB,sname,err,pr2=y%optpicl(i)%BPR)
+  call read_array_hdf(G_ID_SUB,sname,err,pr2=y%optpicl%BPR)
   THROWM(err.ne.0,"CANNOT READ "//trim(sname))
-  
+
+  sname='NMOM'
+  call read_array_hdf(G_ID_SUB,sname,err,pi2=y%optpicl%NMOM)
+  THROWM(err.ne.0,"CANNOT READ "//trim(sname))
+
+  sname='LEGCOEF'
+  call read_array_hdf(G_ID_SUB,sname,err,pr3=y%optpicl%LEGCOEF)
+  THROWM(err.ne.0,"CANNOT READ "//trim(sname))
+
   sname='PHA'
   call h5lexists_f( G_ID_SUB, sname, lext, err )
   if( lext ) then
-  call read_array_hdf(G_ID_SUB,sname,err,pr3=y%optpicl(i)%PHA)
+  call read_array_hdf(G_ID_SUB,sname,err,pr3=y%optpicl%PHA)
   THROWM(err.ne.0,"CANNOT READ "//trim(sname))
   endif
-  
+
   CALL H5GCLOSE_F( G_ID_SUB, ERR )
   THROWM(ERR.NE.0,"CANNOT CLOSE GROUP "//TRIM(GNAME))
-
-ENDDO
 
 err=0_jpim 
 
@@ -1220,9 +1309,7 @@ CATCH
       END SUBROUTINE
       
       SUBROUTINE RTTOV_HDF_SCAERCOEF_RH(X, Y, Z, LUN,ERR)
-USE RTTOV_CONST, ONLY: AER_NAME, NAER_MAX, DEG2RAD
-USE RTTOV_UNIX_ENV, ONLY : RTTOV_UPPER_CASE
-
+      USE RTTOV_UNIX_ENV, ONLY : RTTOV_UPPER_CASE
       TYPE(RTTOV_COEF_SCATT_IR), INTENT(INOUT)              :: X
       TYPE(RTTOV_OPTPAR_IR    ), INTENT(INOUT)              :: Y
       TYPE(RTTOV_COEF    ), INTENT(IN)                      :: Z
@@ -1233,7 +1320,7 @@ USE RTTOV_UNIX_ENV, ONLY : RTTOV_UPPER_CASE
       CHARACTER(LEN=LENSH)  ::GNAME 
       !CHARACTER(LEN=4), POINTER     ::VNAME(:)
 
-      INTEGER(KIND=JPIM)    :: I, ICOUNT, K
+      INTEGER(KIND=JPIM)    :: I
       LOGICAL :: LEXT
 !
       INTEGER(HID_T) :: G_ID_SUB
@@ -1253,16 +1340,16 @@ sname='FMV_AER_PHA_CHN'
 call read_array_hdf(lun,sname,err,i0=x%FMV_AER_PHA_CHN)
 THROWM(err.ne.0,"CANNOT READ "//trim(sname))
 
-sname='FMV_AER_PHA_IOFF'
-call read_array_hdf(lun,sname,err,i0=x%FMV_AER_PHA_IOFF)
-THROWM(err.ne.0,"CANNOT READ "//trim(sname))
-
 sname='FMV_AER_COMP'
 call read_array_hdf(lun,sname,err,i0=x%FMV_AER_COMP)
 THROWM(err.ne.0,"CANNOT READ "//trim(sname))
 
-sname='FMV_AER_PH'
-call read_array_hdf(lun,sname,err,i0=x%FMV_AER_PH)
+sname='FMV_AER_MAXNMOM'
+call read_array_hdf(lun,sname,err,i0=x%FMV_AER_MAXNMOM)
+THROWM(err.ne.0,"CANNOT READ "//trim(sname))
+
+sname='AER_NPHANGLE'
+call read_array_hdf(lun,sname,err,i0=x%AER_NPHANGLE)
 THROWM(err.ne.0,"CANNOT READ "//trim(sname))
 
 ! Sort out the solar channels/phase functions
@@ -1273,7 +1360,6 @@ IF (x%FMV_AER_PHA_CHN > 0) THEN
     call read_array_hdf(lun,sname,err,pi1=x%aer_PHA_CHANLIST )
     THROWM(err.ne.0,"CANNOT READ "//trim(sname))
 
-
     IF (x%fmv_aer_pha_chn > 0) THEN
         ! Copy solar channels to extract into correctly-sized array
 
@@ -1283,58 +1369,25 @@ IF (x%FMV_AER_PHA_CHN > 0) THEN
         x%aer_pha_index(x%aer_pha_chanlist(1:x%fmv_aer_pha_chn)) = &
               (/ (i, i = 1, x%fmv_aer_pha_chn) /)
 
-        ! Reset the solar channel offset if necessary
-        IF (x%fmv_aer_pha_ioff > 0) THEN
-          x%fmv_aer_pha_ioff = x%aer_pha_chanlist(1)
-        ENDIF
     ENDIF
 
-ENDIF
+    sname='AER_PHANGLE'
+    call read_array_hdf(lun,sname,err,pr1=x%AER_PHANGLE)
+    THROWM(err.ne.0,"CANNOT READ "//trim(sname))
 
-sname='FMV_AER_PH_VAL'
-call read_array_hdf(lun,sname,err,pr1=x%FMV_AER_PH_VAL)
-THROWM(err.ne.0,"CANNOT READ "//trim(sname))
+    CALL rttov_alloc_phfn_int(err, x%aer_phangle, x%aer_phfn_int, 1_jpim)
+    THROWM(err.NE.0, "initialisation of coef_scatt_ir%aer_phfn_int")
+
+ENDIF
 
 sname='FMV_AER_RH'
 call read_array_hdf(lun,sname,err,pi1=x%FMV_AER_RH)
 THROWM(err.ne.0,"CANNOT READ "//trim(sname))
 
-ALLOCATE (x%fmv_aer_ph_val_cos(x%fmv_aer_ph), STAT = ERR)
-THROWM( ERR .NE. 0, "allocation of fmv_aer_ph_val_cos")
+sname='AER_MMR2ND'
+call read_array_hdf(lun,sname,err,pr1=x%AER_MMR2ND)
+THROWM(err.ne.0,"CANNOT READ "//trim(sname))
 
-
-    DO i = 1, x%fmv_aer_ph
-      x%fmv_aer_ph_val_cos(i) = cos(x%fmv_aer_ph_val(i) * deg2rad)
-    ENDDO
-
-    x%fmv_aer_ph_val_min = 99999.0_JPRB
-
-    DO i = 1, x%fmv_aer_ph - 1
-
-      IF (x%fmv_aer_ph_val_min > x%fmv_aer_ph_val(i + 1) - x%fmv_aer_ph_val(i)) THEN
-        x%fmv_aer_ph_val_min = x%fmv_aer_ph_val(i + 1) - x%fmv_aer_ph_val(i)
-      ENDIF
-
-    ENDDO
-
-    x%fmv_aer_ph_val_min = x%fmv_aer_ph_val_min / 2.0_JPRB
-    icount = int (x%fmv_aer_ph_val(x%fmv_aer_ph) / x%fmv_aer_ph_val_min, jpim)
-    ALLOCATE (x%ifmv_aer_ph_val(icount), STAT = ERR)
-    THROWM( ERR .NE. 0, "allocation of ifmv_aer_ph_val")
-
-    k = 1
-
-    DO i = 1, icount
-
-      IF (x%fmv_aer_ph_val(k) >= (i + 1) * x%fmv_aer_ph_val_min) THEN
-        x%ifmv_aer_ph_val(i) = k
-      ELSE
-        k = k + 1
-        x%ifmv_aer_ph_val(i) = k
-      ENDIF
-
-    ENDDO
-    
 ALLOCATE (y%optpaer(x%fmv_aer_comp), STAT = ERR)
 THROWM( ERR .NE. 0, "allocation of optaer")
 
@@ -1369,13 +1422,21 @@ DO I = 1, x%FMV_AER_COMP
   call read_array_hdf(G_ID_SUB,sname,err,pr2=y%optpaer(i)%BPR)
   THROWM(err.ne.0,"CANNOT READ "//trim(sname))
   
+  sname='NMOM'
+  call read_array_hdf(G_ID_SUB,sname,err,pi2=y%optpaer(i)%NMOM)
+  THROWM(err.ne.0,"CANNOT READ "//trim(sname))
+
+  sname='LEGCOEF'
+  call read_array_hdf(G_ID_SUB,sname,err,pr3=y%optpaer(i)%LEGCOEF)
+  THROWM(err.ne.0,"CANNOT READ "//trim(sname))
+
   sname='PHA'
   call h5lexists_f( G_ID_SUB, sname, lext, err )
   if( lext ) then
   call read_array_hdf(G_ID_SUB,sname,err,pr3=y%optpaer(i)%PHA)
   THROWM(err.ne.0,"CANNOT READ "//trim(sname))
   endif
-  
+
   CALL H5GCLOSE_F( G_ID_SUB, ERR )
   THROWM(ERR.NE.0,"CANNOT CLOSE GROUP "//TRIM(GNAME))
 ENDDO
@@ -1413,7 +1474,7 @@ TRY
 
         !PCREG structure
         CALL H5GOPEN_F( LUN, "PCREG", G_ID_SUB, ERR )
-        THROWM(ERR.NE.0,"CANNOT OPEN GROUP "//TRIM(GNAME))
+        THROWM(ERR.NE.0,"CANNOT OPEN GROUP PCREG")
         
         ALLOCATE (X%PCREG(X%FMV_PC_BANDS,X%FMV_PC_MSETS), STAT = ERR)
         THROWM( ERR .NE. 0, "allocation of coef_pccomp %pcreg")
@@ -1429,6 +1490,8 @@ TRY
             WRITE(GNAME2,'(I2.2)') I
             CALL H5GOPEN_F( G_ID_SUB2, TRIM(GNAME2), G_ID_SUB3, ERR )
             THROWM(ERR.NE.0,"CANNOT OPEN GROUP PCREG/"//TRIM(GNAME)//'/'//TRIM(GNAME2))
+
+            CALL RTTOV_HDF_RTTOV_COEF_PCC1_INIT(X%PCREG(j,i))
 
             CALL RTTOV_HDF_RTTOV_COEF_PCC1_RH( X%PCREG(j,i), G_ID_SUB3, ERR )
             THROWM(ERR.NE.0,"CANNOT READ PCREG/"//TRIM(GNAME)//'/'//TRIM(GNAME2))
@@ -1460,6 +1523,8 @@ TRY
           CALL H5GOPEN_F( G_ID_SUB, TRIM(GNAME), G_ID_SUB2, ERR )
           THROWM(ERR.NE.0,"CANNOT OPEN GROUP EIGEN/"//TRIM(GNAME))
 
+          CALL RTTOV_HDF_RTTOV_COEF_PCC2_INIT(X%EIGEN(i))
+
           CALL RTTOV_HDF_RTTOV_COEF_PCC2_RH( X%EIGEN(i), G_ID_SUB2, ERR )
           THROWM(ERR.NE.0,"CANNOT READ EIGEN/"//TRIM(GNAME))
 
@@ -1475,88 +1540,100 @@ CATCH
       END SUBROUTINE
       
       SUBROUTINE rttov_hdf_nullify_coef_scatt_ir(coef_scatt_ir)
-! Description:
-!   Nullify the IR scattering coefficient structure
-!
-! Copyright:
-!    This software was developed within the context of
-!    the EUMETSAT Satellite Application Facility on
-!    Numerical Weather Prediction (NWP SAF), under the
-!    Cooperation Agreement dated 25 November 1998, between
-!    EUMETSAT and the Met Office, UK, by one or more partners
-!    within the NWP SAF. The partners in the NWP SAF are
-!    the Met Office, ECMWF, KNMI and MeteoFrance.
-!
-!    Copyright 2010, EUMETSAT, All Rights Reserved.
-!
-! Method:
-!
-! Current Code Owner: SAF NWP
-!
-! History:
-! Version   Date     Comment
-! -------   ----     -------
-! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
-!
-!
-! Code Description:
-!   Language:           Fortran 90.
-!   Software Standards: "European Standards for Writing and
-!     Documenting Exchangeable Fortran 90 Code".
-  USE parkind1, ONLY : jpim, jprb
-  USE rttov_types, ONLY : rttov_coef_scatt_ir
-  IMPLICIT NONE
-  TYPE(rttov_coef_scatt_ir), INTENT(INOUT) :: coef_scatt_ir
-  coef_scatt_ir%fmv_aer_chn      = 0_JPIM
-  coef_scatt_ir%fmv_wcl_chn      = 0_JPIM
-  coef_scatt_ir%fmv_icl_chn      = 0_JPIM
-  coef_scatt_ir%fmv_aer_pha_chn  = 0_JPIM
-  coef_scatt_ir%fmv_wcl_pha_chn  = 0_JPIM
-  coef_scatt_ir%fmv_icl_pha_chn  = 0_JPIM
-  coef_scatt_ir%fmv_aer_comp     = 0_JPIM
-  coef_scatt_ir%fmv_wcl_comp     = 0_JPIM
-  coef_scatt_ir%fmv_icl_comp     = 0_JPIM
-  coef_scatt_ir%fmv_icl_ishp     = 0_JPIM
-  coef_scatt_ir%fmv_aer_pha_ioff = 0_JPIM
-  coef_scatt_ir%fmv_wcl_pha_ioff = 0_JPIM
-  coef_scatt_ir%fmv_icl_pha_ioff = 0_JPIM
-  coef_scatt_ir%fmv_aer_ph       = 0_JPIM
-  coef_scatt_ir%fmv_wcl_ph       = 0_JPIM
-  coef_scatt_ir%fmv_icl_ph       = 0_JPIM
-  coef_scatt_ir%icl_nabs         = 0_JPIM
-  coef_scatt_ir%icl_nsca         = 0_JPIM
-  coef_scatt_ir%icl_nbpr         = 0_JPIM
-  NULLIFY (coef_scatt_ir%fmv_aer_comp_name)
-  NULLIFY (coef_scatt_ir%fmv_wcl_comp_name)
-  NULLIFY (coef_scatt_ir%fmv_icl_comp_name)
-  NULLIFY (coef_scatt_ir%fmv_aer_rh)
-  NULLIFY (coef_scatt_ir%fmv_wcl_rh)
-  NULLIFY (coef_scatt_ir%fmv_aer_rh_val)
-  NULLIFY (coef_scatt_ir%fmv_wcl_rh_val)
-  NULLIFY (coef_scatt_ir%fmv_wcl_ph_val_cos)
-  coef_scatt_ir%fmv_wcl_ph_val_min = 0._jprb
-  NULLIFY (coef_scatt_ir%ifmv_wcl_ph_val)
-  NULLIFY (coef_scatt_ir%fmv_aer_ph_val)
-  NULLIFY (coef_scatt_ir%fmv_aer_ph_val_cos)
-  NULLIFY (coef_scatt_ir%ifmv_aer_ph_val)
-  coef_scatt_ir%fmv_aer_ph_val_min = 0._jprb
-  NULLIFY (coef_scatt_ir%fmv_wcl_ph_val)
-  NULLIFY (coef_scatt_ir%fmv_icl_ph_val)
-  NULLIFY (coef_scatt_ir%fmv_icl_ph_val_cos)
-  coef_scatt_ir%fmv_icl_ph_val_min = 0._jprb
-  NULLIFY (coef_scatt_ir%ifmv_icl_ph_val)
-  NULLIFY (coef_scatt_ir%fmv_icl_dg)
-  NULLIFY (coef_scatt_ir%aer_pha_chanlist)
-  NULLIFY (coef_scatt_ir%wcl_pha_chanlist)
-  NULLIFY (coef_scatt_ir%icl_pha_chanlist)
-  NULLIFY (coef_scatt_ir%aer_pha_index)
-  NULLIFY (coef_scatt_ir%wcl_pha_index)
-  NULLIFY (coef_scatt_ir%icl_pha_index)
-  NULLIFY (coef_scatt_ir%abs)
-  NULLIFY (coef_scatt_ir%sca)
-  NULLIFY (coef_scatt_ir%bpr)
-  NULLIFY (coef_scatt_ir%pha)
-  NULLIFY (coef_scatt_ir%confac)
-END SUBROUTINE 
 
-END MODULE
+        USE parkind1, ONLY : jpim
+        USE rttov_types, ONLY : rttov_coef_scatt_ir
+        IMPLICIT NONE
+        TYPE(rttov_coef_scatt_ir), INTENT(INOUT) :: coef_scatt_ir
+        coef_scatt_ir%fmv_aer_chn      = 0_JPIM
+        coef_scatt_ir%fmv_wcl_chn      = 0_JPIM
+        coef_scatt_ir%fmv_icl_chn      = 0_JPIM
+        coef_scatt_ir%fmv_aer_pha_chn  = 0_JPIM
+        coef_scatt_ir%fmv_wcl_pha_chn  = 0_JPIM
+        coef_scatt_ir%fmv_icl_pha_chn  = 0_JPIM
+        coef_scatt_ir%fmv_aer_comp     = 0_JPIM
+        coef_scatt_ir%fmv_wcl_comp     = 0_JPIM
+        coef_scatt_ir%fmv_icl_ndeff    = 0_JPIM
+        NULLIFY (coef_scatt_ir%fmv_aer_comp_name)
+        NULLIFY (coef_scatt_ir%fmv_wcl_comp_name)
+        NULLIFY (coef_scatt_ir%fmv_aer_rh)
+        NULLIFY (coef_scatt_ir%fmv_wcl_rh)
+        NULLIFY (coef_scatt_ir%fmv_aer_rh_val)
+        NULLIFY (coef_scatt_ir%fmv_wcl_rh_val)
+        NULLIFY (coef_scatt_ir%fmv_icl_deff)
+        NULLIFY (coef_scatt_ir%aer_pha_chanlist)
+        NULLIFY (coef_scatt_ir%wcl_pha_chanlist)
+        NULLIFY (coef_scatt_ir%icl_pha_chanlist)
+        NULLIFY (coef_scatt_ir%aer_pha_index)
+        NULLIFY (coef_scatt_ir%wcl_pha_index)
+        NULLIFY (coef_scatt_ir%icl_pha_index)
+        NULLIFY (coef_scatt_ir%aer_phfn_int%iphangle)
+        NULLIFY (coef_scatt_ir%wcl_phfn_int%iphangle)
+        NULLIFY (coef_scatt_ir%icl_phfn_int%iphangle)
+        NULLIFY (coef_scatt_ir%aer_phangle)
+        NULLIFY (coef_scatt_ir%wcl_phangle)
+        NULLIFY (coef_scatt_ir%icl_phangle)
+        NULLIFY (coef_scatt_ir%aer_phfn_int%cosphangle)
+        NULLIFY (coef_scatt_ir%wcl_phfn_int%cosphangle)
+        NULLIFY (coef_scatt_ir%icl_phfn_int%cosphangle)
+        NULLIFY (coef_scatt_ir%abs)
+        NULLIFY (coef_scatt_ir%sca)
+        NULLIFY (coef_scatt_ir%bpr)
+        NULLIFY (coef_scatt_ir%nmom)
+        NULLIFY (coef_scatt_ir%legcoef)
+        NULLIFY (coef_scatt_ir%pha)
+        NULLIFY (coef_scatt_ir%confac)
+        NULLIFY (coef_scatt_ir%aer_mmr2nd)
+      END SUBROUTINE rttov_hdf_nullify_coef_scatt_ir
+
+      SUBROUTINE move_hdf_fast_coef(coef, fast_coef, gas_in, gas_id, lbl_mode)
+
+        TYPE(rttov_coef), INTENT(INOUT) :: coef
+        TYPE(rttov_fast_coef), INTENT(INOUT) :: fast_coef(:)
+        REAL(jprb), INTENT(IN) :: gas_in(:,:,:)
+        INTEGER(jpim), INTENT(IN) :: gas_id
+        LOGICAL(jplm) :: lbl_mode
+
+        INTEGER(jpim) :: gas_pos, ncoef
+        INTEGER(jpim) :: i
+
+        gas_pos = coef%fmv_gas_pos(gas_id)
+        ncoef = coef%fmv_coe(gas_pos)
+
+        DO i = 1, coef%fmv_chn
+          IF (lbl_mode .OR. ANY(gas_in(:, i, :) /= 0._JPRB)) THEN
+            ALLOCATE (fast_coef(i)%gasarray(gas_pos)%coef(ncoef, coef%nlayers))
+            fast_coef(i)%gasarray(gas_pos)%coef = TRANSPOSE(gas_in(:, i , :))
+            CALL set_pointers(fast_coef(i), gas_pos, gas_id)
+          ELSE
+            NULLIFY(fast_coef(i)%gasarray(gas_pos)%coef)
+          ENDIF
+        ENDDO
+
+      END SUBROUTINE move_hdf_fast_coef
+
+      SUBROUTINE move_fast_coef_hdf(coef, fast_coef, gas_in, gas_id)
+        TYPE(rttov_coef), INTENT(IN) :: coef
+        TYPE(rttov_fast_coef), INTENT(IN) :: fast_coef(:)
+        REAL(jprb), INTENT(INOUT), POINTER :: gas_in(:,:,:)
+        INTEGER(jpim), INTENT(IN) :: gas_id
+
+        INTEGER(jpim) :: i, gas_pos, ncoef
+
+        gas_pos = coef%fmv_gas_pos(gas_id)
+        ncoef = coef%fmv_coe(gas_pos)
+
+        ALLOCATE(gas_in(coef%nlayers,coef%fmv_chn,ncoef))
+
+        DO i = 1, coef%fmv_chn
+          IF (ASSOCIATED(fast_coef(i)%gasarray(gas_pos)%coef)) THEN
+            gas_in(:,i,:) = TRANSPOSE(fast_coef(i)%gasarray(gas_pos)%coef)
+          ELSE
+            gas_in(:,i,:) = 0._jprb
+          ENDIF
+        ENDDO
+
+      END SUBROUTINE move_fast_coef_hdf
+
+    END MODULE RTTOV_HDF_COEFS
+

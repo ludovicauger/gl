@@ -1,14 +1,16 @@
-!    Compute principal component scores
-SUBROUTINE rttov_pcscores_ad( &
-            & opts,            &
-            & chanprof,        &
-            & chanprof_pc,     &
-            & pccomp,          &
-            & pccomp_ad,       &
-            & coef_pccomp,     &
-            & radiancedata_ad)
-!     Description:
-!     To compute principal component scores
+! Description:
+!> @file
+!!   AD of calculation of PC scores for PC-RTTOV simulations
+!
+!> @brief
+!!   AD of calculation of PC scores for PC-RTTOV simulations
+!!
+!! @param[in]     opts            options to configure the simulations
+!! @param[in]     chanprof        specifies channels and profiles to simulate
+!! @param[in]     chanprof_pc     internal chanprof structure for PC predictor radiances
+!! @param[in,out] pccomp_ad       PC scores increments
+!! @param[in]     coef_pccomp     PC-RTTOV coefficient structure
+!! @param[in,out] radiance_ad     radiance increments (for predictor channels)
 !
 ! Copyright:
 !    This software was developed within the context of
@@ -19,63 +21,44 @@ SUBROUTINE rttov_pcscores_ad( &
 !    within the NWP SAF. The partners in the NWP SAF are
 !    the Met Office, ECMWF, KNMI and MeteoFrance.
 !
-!    Copyright 2010, EUMETSAT, All Rights Reserved.
+!    Copyright 2016, EUMETSAT, All Rights Reserved.
 !
-!     Method:
-!     See: User's manual and scientific report for PC_RTTOV
-!          (Available from EUMETSAT)
-!
-!     Owner:
-!     EUMETSAT
-!
-!     History:
-!     Version      Date        Comment
-!     1           02/12/2009   Original version: Marco Matricardi. ECMWF.
-!
-! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
-! 2011/11 Introduced PC multiple band and cloudy computations, Marco Matricardi, ECMWF
-!
-!     Code description:
-!       Language:              Fortran 90.
-!       Software Standards:    "European Standards for Writing and Documenting
-!                              Exchangeable Fortran 90 code".
-!
-!     Module used:
+SUBROUTINE rttov_pcscores_ad( &
+             opts,            &
+             chanprof,        &
+             chanprof_pc,     &
+             pccomp_ad,       &
+             coef_pccomp,     &
+             radiance_ad)
+
   USE rttov_types, ONLY :  &
-       & rttov_options,     &
-       & rttov_chanprof,    &
-       & rttov_pccomp,      &
-       & rttov_coef_pccomp, &
-       & radiance_Type
+        rttov_options,     &
+        rttov_chanprof,    &
+        rttov_pccomp,      &
+        rttov_coef_pccomp, &
+        rttov_radiance
 !INTF_OFF
   USE yomhook, ONLY : LHOOK, DR_HOOK
   USE parkind1, ONLY : jpim, jprb
 !INTF_ON
   IMPLICIT NONE
-!subroutine arguments:
-  TYPE(rttov_options    ), INTENT(IN)    :: opts
-  TYPE(rttov_chanprof   ), INTENT(IN)    :: chanprof   (:) ! Channel indices
-  TYPE(rttov_chanprof   ), INTENT(IN)    :: chanprof_pc(:) ! Channel indices
-  TYPE(rttov_pccomp     ), INTENT(INOUT) :: pccomp_ad
-  TYPE(rttov_pccomp     ), INTENT(INOUT) :: pccomp
+  TYPE(rttov_options),     INTENT(IN)    :: opts
+  TYPE(rttov_chanprof),    INTENT(IN)    :: chanprof(:)
+  TYPE(rttov_chanprof),    INTENT(IN)    :: chanprof_pc(:)
+  TYPE(rttov_pccomp),      INTENT(INOUT) :: pccomp_ad
   TYPE(rttov_coef_pccomp), INTENT(IN)    :: coef_pccomp
-  TYPE(radiance_Type    ), INTENT(INOUT) :: radiancedata_ad
+  TYPE(rttov_radiance),    INTENT(INOUT) :: radiance_ad
 !INTF_END
   INTEGER(KIND=jpim) :: i, k, chan, prof
-  INTEGER(KIND=jpim) :: nchannels, nchannels_p    ! Number of radiances computed
+  INTEGER(KIND=jpim) :: nchannels, nchannels_p
   INTEGER(KIND=jpim) :: npcscores, npcscores_p
   INTEGER(KIND=jpim) :: nprofiles
-
-  REAL   (KIND=JPRB) :: noise_r(size(coef_pccomp%noise_r))
-
-  REAL   (KIND=JPRB) :: ZHOOK_HANDLE
+  REAL   (KIND=jprb) :: noise_r(SIZE(coef_pccomp%noise_r))
+  REAL   (KIND=jprb) :: ZHOOK_HANDLE
 !-----End of header-------------------------------------------------------------
-!-------------------------------------------------------------------------------
-!         1.   CALCULATE PRINCIPAL COMPONENT SCORES
-!-------------------------------------------------------------------------------
   IF (LHOOK) CALL DR_HOOK('RTTOV_PCSCORES_AD', 0_jpim, ZHOOK_HANDLE)
-  nchannels = size(chanprof)
-  npcscores = size(chanprof_pc) 
+  nchannels = SIZE(chanprof)
+  npcscores = SIZE(chanprof_pc)
   nprofiles = chanprof(nchannels)%prof
 
   nchannels_p = nchannels / nprofiles 
@@ -92,12 +75,10 @@ SUBROUTINE rttov_pcscores_ad( &
   DO prof = 1, nprofiles
     k = 1
     DO i = (prof-1) * nchannels_p + 1, prof * nchannels_p
-      radiancedata_ad%total(i) = radiancedata_ad%total(i) + &
-         DOT_PRODUCT(&
-         coef_pccomp%pcreg(opts%rt_ir%pc%ipcbnd, opts%rt_ir%pc%ipcreg)% &
-         coefficients_t(1:npcscores_p, k), &
-         pccomp_ad%pcscores((prof-1)*npcscores_p + 1 : prof*npcscores_p)) * &
-         noise_r(k)
+      radiance_ad%total(i) = radiance_ad%total(i) + &
+         DOT_PRODUCT( &
+           coef_pccomp%pcreg(opts%rt_ir%pc%ipcbnd, opts%rt_ir%pc%ipcreg)%coefficients_t(1:npcscores_p, k), &
+           pccomp_ad%pcscores((prof-1)*npcscores_p + 1 : prof*npcscores_p)) * noise_r(k)
       k = k + 1
     ENDDO
   ENDDO

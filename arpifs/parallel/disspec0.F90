@@ -1,4 +1,4 @@
-SUBROUTINE DISSPEC0(YDGEOMETRY,KIOPROC,KSETV,KCH,KIND,KSPEC2,KFIELDS,KPOSSP,KPRTRW, &
+SUBROUTINE DISSPEC0(YDGEOMETRY,KIOPROC,KSETV,KCH,KKIND,KSPEC2,KFIELDS,KPOSSP,KPRTRW, &
  & PSPEC,LDC,KNUM)
 
 !**** *DISSPEC0*  - DISTRIBUTION OF A SET OF GLOBAL SPECTRAL FIELDS          
@@ -18,7 +18,7 @@ SUBROUTINE DISSPEC0(YDGEOMETRY,KIOPROC,KSETV,KCH,KIND,KSPEC2,KFIELDS,KPOSSP,KPRT
 !           - KIOPROC : I/O processor involved
 !           - KSETV   : Set-V involved
 !           - KCH     : chunk number
-!           - KIND    : 0 -> SEND ; 1 -> RECV
+!           - KKIND    : 0 -> SEND ; 1 -> RECV
 !           - KSPEC2  : spectral dimension (send=>global ; recv=>local)
 !           - KFIELDS : number of fields to send/receive
 !           - KPOSSP  : location of first spectral coefficient for each set-W
@@ -76,7 +76,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KPRTRW
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIOPROC 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSETV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCH 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KIND 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KKIND 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPOSSP(KPRTRW+1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPEC(KSPEC2,KFIELDS) 
 LOGICAL,OPTIONAL  ,INTENT(IN)    :: LDC
@@ -127,7 +127,7 @@ ELSE
   LLREORD=.TRUE.
 ENDIF
 
-IF (KIND == 0) THEN
+IF (KKIND == 0) THEN
 
   ! * Reordering (like in SPREORD) when required:
 

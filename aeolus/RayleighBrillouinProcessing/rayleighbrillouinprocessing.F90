@@ -17,7 +17,6 @@ module RayleighBrillouinProcessing
   ! 11-Apr-2006 Paul Poli  Added routine to load RBC data into memory,
   !                        removed previous variables T1,T2 etc..
   !                        and replaced them by variable RBC
-  ! 12-May-2006 D. Tan     Null use of ParKind1 module
   ! 17-Aug-2006 P. Poli    Removed obsolete variables
   ! 30-Jul-2007 P. Poli    Remove variable RBC to make dataflow explicit
   ! 16-Oct-2007 P. Poli    Change RBC default date
@@ -30,11 +29,12 @@ module RayleighBrillouinProcessing
   ! 27-Feb-2014 J. de Kloe adapt to changes in DirectBinary module
   ! 10-Apr-2014 M. Rennie  Pass df/dR_int_ref for error calculation
   ! 06-Feb-2015 M. Rennie  Use frequency to wind factor
+  ! 30-Sep-2016 M. Rennie  Allow control of RB Mie correction via AUX_PAR
+  ! 09-May-2017 J. de Kloe ensure RBC is intent(in) when possible
   !
   !  #]
   !  #[ modules used
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Numerics,        only: r8_
 !  USE AeolusConstants, only:
 !  USE Arraytools,      only:
@@ -74,7 +74,7 @@ contains
   subroutine Rayl_Brill_Proc_Single(RBC, &
                                     RR_RefPulse_in,&
                                     Pmod_in,Tmod_in,RRmes_in,rho_in,&
-                                    freq_to_wind_fac_in, &
+                                    freq_to_wind_fac_in,do_Mie_corr, &
                                     corr0_RefPulse_out,&
                                     corr0_out,corr0dR_out,&
                                     corr0dR_RefPulse_out,corr0dT_out,&
@@ -84,10 +84,11 @@ contains
     ! an array of observations, which makes the interface even more simple
 
     ! interface
-    TYPE(RBC_DataType), intent(inout) :: RBC ! input/output
+    TYPE(RBC_DataType), intent(in) :: RBC                         ! input
     real(r8_), intent(in)  :: RR_RefPulse_in                      ! input
     real(r8_), intent(in)  :: Pmod_in,Tmod_in,RRmes_in,rho_in     ! input
     real(r8_), intent(in)  :: freq_to_wind_fac_in                 ! input
+    logical,   intent(in)  :: do_Mie_corr                         ! input
     real(r8_), intent(out) :: corr0_RefPulse_out                  ! output
     real(r8_), intent(out) :: corr0_out, corr0dR_out, corr0dT_out ! output
     real(r8_), intent(out) :: corr0dR_RefPulse_out                ! output
@@ -138,7 +139,7 @@ contains
 
     ! call the multiple measurement version
     call Rayl_Brill_Proc(RBC, RR_RefPulse, &
-                         Pmod,Tmod,RRmes,rho, freq_to_wind_fac, &
+                         Pmod,Tmod,RRmes,rho, freq_to_wind_fac, do_Mie_corr, &
                          corr0_RefPulse, &
                          corr0,corr0dR,corr0dR_RefPulse, &
                          corr0dT,corr0dP,corr0drho,error_flag)
@@ -162,16 +163,17 @@ contains
   end subroutine Rayl_Brill_Proc_Single
   !  #]
   subroutine Rayl_Brill_Proc(RBC,RR_RefPulse, &
-                             Pmod,Tmod,RRmes,rho, freq_to_wind_fac, &
+                             Pmod,Tmod,RRmes,rho, freq_to_wind_fac, do_Mie_corr, &
                              corr0_RefPulse, &
                              corr0,corr0dR,corr0dR_RefPulse, &
                              corr0dT,corr0dP,corr0drho,error_flag)
     !  #[
     ! interface
-    TYPE(RBC_DataType), intent(inout) :: RBC           ! input/output
+    TYPE(RBC_DataType), intent(in) :: RBC                       ! input
     real(r8_), dimension(:), pointer :: RR_RefPulse             ! input
     real(r8_), dimension(:), pointer :: Pmod,Tmod,RRmes,rho     ! input
     real(r8_), dimension(:), pointer :: freq_to_wind_fac        ! input
+    logical, intent(in)              :: do_Mie_corr             ! input
     real(r8_), dimension(:), pointer :: corr0_RefPulse          ! output
     real(r8_), dimension(:), pointer :: corr0, corr0dR, corr0dT ! output
     real(r8_), dimension(:), pointer :: corr0dR_RefPulse        ! output
@@ -179,7 +181,7 @@ contains
     integer, intent(out) :: error_flag 
 
     ! local variables
-    character(len=256) :: filename ! without extension
+!    character(len=256) :: filename ! without extension
 !    character(len=100) :: filename_transi,filename_spec,filename_grid
     integer :: n_RayleighBrillouin
 
@@ -205,17 +207,19 @@ contains
        return
     end if
 
+! this is old code and should no longer be active (JK, 9-May-2017)
+    
     ! load the datafiles at the first call 
     ! this should be removed later on -- kept if for now 
     ! to prevent many breaks
-    IF (.not.associated(RBC%RBC_DS)) THEN
-
-       filename(:) = ' '
-       filename = 'AE_TEST_AUX_RBC_L2_20071003T123456_20081002T123456_0001'
-       call Load_Rayl_Brill_Tables(RBC, filename, error_flag)
-       if (error_flag .ne. no_error) return
-
-    end IF
+!    IF (.not.associated(RBC%RBC_DS)) THEN
+!
+!       filename(:) = ' '
+!       filename = 'AE_TEST_AUX_RBC_L2_20071003T123456_20081002T123456_0001'
+!       call Load_Rayl_Brill_Tables(RBC, filename, error_flag)
+!       if (error_flag .ne. no_error) return
+!
+!    end IF
 
     ! call the routine that does the actual work
 !    call correction(nfreq,nP,nT,nfr,nRR,nfd,freq,T1,T2,&
@@ -226,7 +230,7 @@ contains
     call correction(RBC, &
                     n_RayleighBrillouin,&
                     RR_RefPulse, &
-                    Pmod,Tmod,RRmes,rho,freq_to_wind_fac,&
+                    Pmod,Tmod,RRmes,rho,freq_to_wind_fac, do_Mie_corr, &
                     corr0_RefPulse, &
                     corr0, &
                     corr0dR, corr0dR_RefPulse,corr0dT,&

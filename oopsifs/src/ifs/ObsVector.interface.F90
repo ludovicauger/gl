@@ -1,376 +1,326 @@
+module obsvec_interface_mod
+use parkind1
+use iso_c_binding
+use obsvec_mod 
+use pm_linked_list_mod
+use odb_list_mod
+implicit none
+save
+
+type(pm_linked_list) :: obsvector_list
+
+private
+public :: get_obsvector
+contains
+! ------------------------------------------------------------------------------
+
+subroutine ifs_obsvec_setup_c(c_self, c_odb) bind(c,name='ifs_obsvec_setup_f90')
+use obs_space_mod
+implicit none
+integer(kind=c_int),intent(inout) :: c_self
+integer(kind=c_int),intent(in)    :: c_odb
+
+type(type_obsvec), pointer :: self
+type(type_obsvec) :: template
+type(obs_space), pointer :: odb
+
+call obsvector_list%add(c_self,template)
+self=>get_obsvector(c_self)
+odb=>get_odb(c_odb)
+
+call allocate_obsvec(self, odb)
+
+end subroutine ifs_obsvec_setup_c
 
 ! ------------------------------------------------------------------------------
 
-SUBROUTINE IFS_OBSVEC_SETUP_C(C_SELF, C_ODB) BIND(C,NAME='ifs_obsvec_setup_f90')
+subroutine ifs_obsvec_delete_c(c_self) bind(c,name='ifs_obsvec_delete_f90')
+implicit none
+integer(kind=c_int),intent(inout) :: c_self
+type(type_obsvec), pointer :: self
 
-USE ISO_C_BINDING
-USE OBSVEC_MOD 
-USE PARKIND1
-USE OBS_SPACE_MOD
+self=>get_obsvector(c_self)
+call delete(self)
+call obsvector_list%remove(c_self)
+c_self=0
 
-IMPLICIT NONE
-TYPE(C_PTR),INTENT(INOUT) :: C_SELF
-TYPE(C_PTR),INTENT(IN) :: C_ODB
-TYPE(TYPE_OBSVEC), POINTER :: SELF
-TYPE(OBS_SPACE), POINTER :: ODB
-
-CALL C_F_POINTER(C_ODB,ODB)
-ALLOCATE(SELF)
-CALL ALLOCATE_OBSVEC(SELF, odb)
-C_SELF = C_LOC(SELF)
-
-END SUBROUTINE IFS_OBSVEC_SETUP_C
+end subroutine ifs_obsvec_delete_c
 
 ! ------------------------------------------------------------------------------
 
-SUBROUTINE IFS_OBSVEC_DELETE_C(C_SELF) BIND(C,NAME='ifs_obsvec_delete_f90')
+subroutine ifs_obsvec_clone_c(c_self,c_other) bind(c,name='ifs_obsvec_clone_f90')
+implicit none
+integer(kind=c_int),intent(inout) :: c_self
+integer(kind=c_int),intent(in)    :: c_other
+type(type_obsvec), pointer :: self, other
+type(type_obsvec) :: template
 
-USE ISO_C_BINDING
-USE OBSVEC_MOD 
-USE PARKIND1
+call obsvector_list%add(c_self,template)
+self=>get_obsvector(c_self)
+other=>get_obsvector(c_other)
+call clone(other,self)
 
-IMPLICIT NONE
-TYPE(C_PTR),INTENT(INOUT) :: C_SELF
-TYPE(TYPE_OBSVEC), POINTER :: SELF
-
-CALL C_F_POINTER(C_SELF,SELF)
-CALL DELETE(SELF)
-WRITE(0,*) 'WARNING - COMMENTED-OUT DEALLOCATE IN obsvecs_interface.F90'
-!DEALLOCATE(SELF)
-
-END SUBROUTINE IFS_OBSVEC_DELETE_C
+end subroutine ifs_obsvec_clone_c
 
 ! ------------------------------------------------------------------------------
 
-SUBROUTINE IFS_OBSVEC_CLONE_C(C_SELF,C_OTHER) BIND(C,NAME='ifs_obsvec_clone_f90')
+subroutine ifs_obsvec_assign_c(c_self,c_other) bind(c,name='ifs_obsvec_assign_f90')
+implicit none
+integer(kind=c_int),intent(inout) :: c_self
+integer(kind=c_int),intent(in)   :: c_other
+type(type_obsvec), pointer :: self, other
 
-USE ISO_C_BINDING
-USE OBSVEC_MOD 
-USE PARKIND1
+self=>get_obsvector(c_self)
+other=>get_obsvector(c_other)
+self = other
 
-IMPLICIT NONE
-TYPE(C_PTR),INTENT(IN)     :: C_SELF
-TYPE(C_PTR),INTENT(INOUT)  :: C_OTHER
-TYPE(TYPE_OBSVEC), POINTER :: SELF, OTHER
-
-CALL C_F_POINTER(C_SELF,SELF)
-ALLOCATE(OTHER)
-CALL CLONE(SELF,OTHER)
-C_OTHER=C_LOC(OTHER)
-
-END SUBROUTINE IFS_OBSVEC_CLONE_C
+end subroutine ifs_obsvec_assign_c
 
 ! ------------------------------------------------------------------------------
 
-SUBROUTINE IFS_OBSVEC_ASSIGN_C(C_SELF,C_OTHER) BIND(C,NAME='ifs_obsvec_assign_f90')
+subroutine ifs_obsvec_zero_c(c_self) bind(c,name='ifs_obsvec_zero_f90')
+implicit none
+integer(kind=c_int),intent(inout) :: c_self
 
-USE ISO_C_BINDING
-USE OBSVEC_MOD 
-USE PARKIND1
+type(type_obsvec), pointer :: self
 
-IMPLICIT NONE
-TYPE(C_PTR),INTENT(INOUT) :: C_SELF
-TYPE(C_PTR),INTENT(IN)  :: C_OTHER
-TYPE(TYPE_OBSVEC), POINTER :: SELF, OTHER
+self=>get_obsvector(c_self)
+call zeros(self)
 
-CALL C_F_POINTER(C_OTHER,OTHER)
-CALL C_F_POINTER(C_SELF,SELF)
-SELF = OTHER
-
-END SUBROUTINE IFS_OBSVEC_ASSIGN_C
+end subroutine ifs_obsvec_zero_c
 
 ! ------------------------------------------------------------------------------
 
-SUBROUTINE IFS_OBSVEC_ZERO_C(C_SELF) BIND(C,NAME='ifs_obsvec_zero_f90')
+subroutine ifs_obsvec_mul_scal_c(c_self,c_zz) bind(c,name='ifs_obsvec_mul_scal_f90')
+implicit none
+integer(kind=c_int),intent(inout) :: c_self
+real(c_double)     ,intent(in)    :: c_zz
 
-USE ISO_C_BINDING
-USE OBSVEC_MOD 
-USE PARKIND1
+type(type_obsvec), pointer :: self
+real(kind=jprb) :: zz
 
-IMPLICIT NONE
+self=>get_obsvector(c_self)
+zz = c_zz
+call mul_scal(self,zz)
 
-TYPE(C_PTR),INTENT(INOUT) :: C_SELF
-
-TYPE(TYPE_OBSVEC), POINTER :: SELF
-
-CALL C_F_POINTER(C_SELF,SELF)
-CALL ZEROS(SELF)
-
-END SUBROUTINE IFS_OBSVEC_ZERO_C
+end subroutine ifs_obsvec_mul_scal_c
 
 ! ------------------------------------------------------------------------------
 
-SUBROUTINE IFS_OBSVEC_MUL_SCAL_C(C_SELF,C_ZZ) BIND(C,NAME='ifs_obsvec_mul_scal_f90')
+subroutine ifs_obsvec_add_c(c_self,c_other) bind(c,name='ifs_obsvec_add_f90')
+implicit none
+integer(kind=c_int),intent(inout) :: c_self
+integer(kind=c_int),intent(in)    :: c_other
 
-USE ISO_C_BINDING
-USE OBSVEC_MOD 
-USE PARKIND1
+type(type_obsvec), pointer :: self, other
 
-IMPLICIT NONE
+self=>get_obsvector(c_self)
+other=>get_obsvector(c_other)
+call add(self,other)
 
-TYPE(C_PTR),INTENT(INOUT) :: C_SELF
-REAL(C_DOUBLE),INTENT(IN)  :: C_ZZ
-TYPE(TYPE_OBSVEC), POINTER :: SELF
-REAL(KIND=JPRB) :: ZZ
-
-CALL C_F_POINTER(C_SELF,SELF)
-ZZ=C_ZZ
-CALL MUL_SCAL(SELF,ZZ)
-
-END SUBROUTINE IFS_OBSVEC_MUL_SCAL_C
+end subroutine ifs_obsvec_add_c
 
 ! ------------------------------------------------------------------------------
 
-SUBROUTINE IFS_OBSVEC_ADD_C(C_SELF,C_OTHER) BIND(C,NAME='ifs_obsvec_add_f90')
+subroutine ifs_obsvec_sub_c(c_self,c_other) bind(c,name='ifs_obsvec_sub_f90')
+implicit none
+integer(kind=c_int),intent(inout) :: c_self
+integer(kind=c_int),intent(in)    :: c_other
 
-USE ISO_C_BINDING
-USE OBSVEC_MOD 
-USE PARKIND1
+type(type_obsvec), pointer :: self, other
 
-IMPLICIT NONE
+self=>get_obsvector(c_self)
+other=>get_obsvector(c_other)
+call sub(self,other)
 
-TYPE(C_PTR),INTENT(INOUT) :: C_SELF
-TYPE(C_PTR),INTENT(IN)  :: C_OTHER
-TYPE(TYPE_OBSVEC), POINTER :: SELF, OTHER
-
-CALL C_F_POINTER(C_SELF,SELF)
-CALL C_F_POINTER(C_OTHER,OTHER)
-CALL ADD(SELF,OTHER)
-
-END SUBROUTINE IFS_OBSVEC_ADD_C
+end subroutine ifs_obsvec_sub_c
 
 ! ------------------------------------------------------------------------------
 
-SUBROUTINE IFS_OBSVEC_SUB_C(C_SELF,C_OTHER) BIND(C,NAME='ifs_obsvec_sub_f90')
+subroutine ifs_obsvec_mul_c(c_self,c_other) bind(c,name='ifs_obsvec_mul_f90')
+implicit none
+integer(kind=c_int),intent(inout) :: c_self
+integer(kind=c_int),intent(in)    :: c_other
 
-USE ISO_C_BINDING
-USE OBSVEC_MOD 
-USE PARKIND1
+type(type_obsvec), pointer :: self, other
 
-IMPLICIT NONE
-TYPE(C_PTR),INTENT(INOUT) :: C_SELF
-TYPE(C_PTR),INTENT(IN)  :: C_OTHER
-TYPE(TYPE_OBSVEC), POINTER :: SELF, OTHER
+self=>get_obsvector(c_self)
+other=>get_obsvector(c_other)
+call mul(self,other)
 
-CALL C_F_POINTER(C_SELF,SELF)
-CALL C_F_POINTER(C_OTHER,OTHER)
-CALL SUB(SELF,OTHER)
-
-END SUBROUTINE IFS_OBSVEC_SUB_C
+end subroutine ifs_obsvec_mul_c
 
 ! ------------------------------------------------------------------------------
 
-SUBROUTINE IFS_OBSVEC_MUL_C(C_SELF,C_OTHER) BIND(C,NAME='ifs_obsvec_mul_f90')
+subroutine ifs_obsvec_div_c(c_self,c_other) bind(c,name='ifs_obsvec_div_f90')
+implicit none
+integer(kind=c_int),intent(inout) :: c_self
+integer(kind=c_int),intent(in)    :: c_other
 
-USE ISO_C_BINDING
-USE OBSVEC_MOD 
-USE PARKIND1
+type(type_obsvec), pointer :: self, other
 
-IMPLICIT NONE
+self=>get_obsvector(c_self)
+other=>get_obsvector(c_other)
+call div(self,other)
 
-TYPE(C_PTR),INTENT(INOUT) :: C_SELF
-TYPE(C_PTR),INTENT(IN)  :: C_OTHER
-TYPE(TYPE_OBSVEC), POINTER :: SELF, OTHER
-
-CALL C_F_POINTER(C_SELF,SELF)
-CALL C_F_POINTER(C_OTHER,OTHER)
-CALL MUL(SELF,OTHER)
-
-END SUBROUTINE IFS_OBSVEC_MUL_C
+end subroutine ifs_obsvec_div_c
 
 ! ------------------------------------------------------------------------------
 
-SUBROUTINE IFS_OBSVEC_DIV_C(C_SELF,C_OTHER) BIND(C,NAME='ifs_obsvec_div_f90')
+subroutine ifs_obsvec_axpy_c(c_self,c_other, c_zz) bind(c,name='ifs_obsvec_axpy_f90')
+implicit none
+integer(kind=c_int),intent(inout) :: c_self
+integer(kind=c_int),intent(in) :: c_other
+real(c_double),intent(in)  :: c_zz
 
-USE ISO_C_BINDING
-USE OBSVEC_MOD 
-USE PARKIND1
+type(type_obsvec), pointer :: self, other
+real(kind=jprb) :: zz
 
-IMPLICIT NONE
-TYPE(C_PTR),INTENT(INOUT) :: C_SELF
-TYPE(C_PTR),INTENT(IN)  :: C_OTHER
-TYPE(TYPE_OBSVEC), POINTER :: SELF, OTHER
+self=>get_obsvector(c_self)
+other=>get_obsvector(c_other)
+zz = c_zz
 
-CALL C_F_POINTER(C_SELF,SELF)
-CALL C_F_POINTER(C_OTHER,OTHER)
-CALL DIV(SELF,OTHER)
+call axpy(self,other,zz)
 
-END SUBROUTINE IFS_OBSVEC_DIV_C
-
-! ------------------------------------------------------------------------------
-
-SUBROUTINE IFS_OBSVEC_AXPY_C(C_SELF,C_OTHER, C_ZZ) BIND(C,NAME='ifs_obsvec_axpy_f90')
-
-USE ISO_C_BINDING
-USE OBSVEC_MOD 
-USE PARKIND1
-
-IMPLICIT NONE
-TYPE(C_PTR),INTENT(INOUT) :: C_SELF
-TYPE(C_PTR),INTENT(IN) :: C_OTHER
-REAL(C_DOUBLE),INTENT(IN)  :: C_ZZ
-TYPE(TYPE_OBSVEC), POINTER :: SELF, OTHER
-REAL(KIND=JPRB) :: ZZ
-
-CALL C_F_POINTER(C_SELF,SELF)
-CALL C_F_POINTER(C_OTHER,OTHER)
-ZZ=C_ZZ
-
-CALL AXPY(SELF,OTHER,ZZ)
-
-END SUBROUTINE IFS_OBSVEC_AXPY_C
+end subroutine ifs_obsvec_axpy_c
 
 ! ------------------------------------------------------------------------------
 
-SUBROUTINE IFS_OBSVEC_DOTPROD_C(C_SELF,C_OTHER, C_ZZ) BIND(C,NAME='ifs_obsvec_dotprod_f90')
+subroutine ifs_obsvec_dotprod_c(c_self,c_other, c_zz) bind(c,name='ifs_obsvec_dotprod_f90')
+implicit none
+integer(kind=c_int),intent(in) :: c_self
+integer(kind=c_int),intent(in) :: c_other
+real(c_double),intent(out)  :: c_zz
 
-USE ISO_C_BINDING
-USE OBSVEC_MOD 
-USE PARKIND1
+type(type_obsvec), pointer :: self, other
+real(kind=jprb) :: zz
 
-IMPLICIT NONE
-TYPE(C_PTR),INTENT(IN) :: C_SELF
-TYPE(C_PTR),INTENT(IN) :: C_OTHER
-REAL(C_DOUBLE),INTENT(OUT)  :: C_ZZ
-TYPE(TYPE_OBSVEC), POINTER :: SELF, OTHER
-REAL(KIND=JPRB) :: ZZ
+self=>get_obsvector(c_self)
+other=>get_obsvector(c_other)
+call dotprod(self,other,zz)
+c_zz=zz
 
-CALL C_F_POINTER(C_SELF,SELF)
-CALL C_F_POINTER(C_OTHER,OTHER)
-CALL DOTPROD(SELF,OTHER,ZZ)
-C_ZZ=ZZ
-
-END SUBROUTINE IFS_OBSVEC_DOTPROD_C
+end subroutine ifs_obsvec_dotprod_c
 
 ! ------------------------------------------------------------------------------
 
-SUBROUTINE IFS_OBSVEC_RANDOM_C(C_SELF) BIND(C,NAME='ifs_obsvec_random_f90')
+subroutine ifs_obsvec_random_c(c_self) bind(c,name='ifs_obsvec_random_f90')
+implicit none
+integer(kind=c_int),intent(inout) :: c_self
 
-USE ISO_C_BINDING
-USE OBSVEC_MOD 
-USE PARKIND1
+type(type_obsvec), pointer :: self
 
-IMPLICIT NONE
-TYPE(C_PTR),INTENT(INOUT) :: C_SELF
-TYPE(TYPE_OBSVEC), POINTER :: SELF
+self=>get_obsvector(c_self)
+call random(self)
 
-CALL C_F_POINTER(C_SELF,SELF)
-CALL RANDOM(SELF)
-
-END SUBROUTINE IFS_OBSVEC_RANDOM_C
+end subroutine ifs_obsvec_random_c
 
 ! ------------------------------------------------------------------------------
 
-SUBROUTINE IFS_OBSVEC_INVERT_C(C_SELF) BIND(C,NAME='ifs_obsvec_invert_f90')
+subroutine ifs_obsvec_invert_c(c_self) bind(c,name='ifs_obsvec_invert_f90')
+implicit none
+integer(kind=c_int),intent(inout) :: c_self
 
-USE ISO_C_BINDING
-USE OBSVEC_MOD 
-USE PARKIND1
+type(type_obsvec), pointer :: self
 
-IMPLICIT NONE
-TYPE(C_PTR),INTENT(INOUT) :: C_SELF
-TYPE(TYPE_OBSVEC), POINTER :: SELF
+self=>get_obsvector(c_self)
+call invert(self)
 
-CALL C_F_POINTER(C_SELF,SELF)
-CALL INVERT(SELF)
-
-END SUBROUTINE IFS_OBSVEC_INVERT_C
+end subroutine ifs_obsvec_invert_c
 
 ! ------------------------------------------------------------------------------
 
-SUBROUTINE IFS_OBSVEC_READ_C(C_ODB, C_SELF, C_NAME, C_LEN) BIND(C,NAME='ifs_obsvec_read_f90')
+subroutine ifs_obsvec_read_c(c_odb, c_self, c_name, c_len) bind(c,name='ifs_obsvec_read_f90')
+use obs_space_mod
+use fckit_c_interop_module
+implicit none
+integer(kind=c_int),intent(in)    :: c_odb
+integer(kind=c_int),intent(inout) :: c_self
+integer(kind=c_int), intent(in)   :: c_len
+character(kind=c_char, len=1), dimension(c_len), intent(in) :: c_name
 
-USE ISO_C_BINDING
-USE OBSVEC_MOD 
-USE OBS_SPACE_MOD
-USE PARKIND1
-USE FCKIT_C_INTEROP_MODULE
+type(obs_space), pointer :: odb
+type(type_obsvec), pointer :: self
+character(len=:),allocatable    :: f_name
 
-IMPLICIT NONE
-TYPE(C_PTR),INTENT(IN) :: C_ODB
-TYPE(C_PTR),INTENT(INOUT) :: C_SELF
-INTEGER(KIND=C_INT), INTENT(IN) :: C_LEN
-CHARACTER(KIND=C_CHAR, len=1), dimension(C_LEN), intent(in) :: C_NAME
+odb=>get_odb(c_odb)
+self=>get_obsvector(c_self)
+f_name=c_str_to_string(c_name)
+call read_obsvec(self,odb,f_name)
 
-TYPE(OBS_SPACE), POINTER :: ODB
-TYPE(TYPE_OBSVEC), POINTER :: SELF
-CHARACTER(LEN=:),allocatable    :: F_NAME
-
-CALL C_F_POINTER(C_ODB,ODB)
-CALL C_F_POINTER(C_SELF,SELF)
-F_NAME=c_str_to_string(C_NAME)
-write(0,*) 'IFS_OBSVEC_READ_C ', C_LEN,' ',C_NAME,' ',F_NAME,len(f_name),size(C_NAME)
-CALL READ_OBSVEC(SELF,odb,F_NAME)
-
-END SUBROUTINE IFS_OBSVEC_READ_C
+end subroutine ifs_obsvec_read_c
 
 ! ------------------------------------------------------------------------------
 
-SUBROUTINE IFS_OBSVEC_WRITE_C(C_ODB, C_SELF, C_NAME, C_LEN) BIND(C,NAME='ifs_obsvec_write_f90')
+subroutine ifs_obsvec_write_c(c_odb, c_self, c_name, c_len) bind(c,name='ifs_obsvec_write_f90')
+! write data to odb
+use obs_space_mod
+use fckit_c_interop_module
+implicit none
+integer(kind=c_int),intent(inout) :: c_odb
+integer(kind=c_int),intent(in)    :: c_self
+integer(kind=c_int),intent(in)    :: c_len
+character(kind=c_char, len=1), dimension(c_len), intent(in) :: c_name
 
-! WRITE data to ODB
+type(obs_space), pointer :: odb
+type(type_obsvec), pointer :: self
+character(len=:),allocatable    :: f_name
 
-USE ISO_C_BINDING
-USE OBSVEC_MOD 
-USE OBS_SPACE_MOD
-USE PARKIND1
-use fckit_C_interop_module
+odb=>get_odb(c_odb)
+self=>get_obsvector(c_self)
+f_name=c_str_to_string(c_name)
+call write_obsvec(self, odb, f_name)
 
-IMPLICIT NONE
-TYPE(C_PTR),INTENT(INOUT) :: C_ODB
-TYPE(C_PTR),INTENT(IN) :: C_SELF
-INTEGER(KIND=C_INT), INTENT(IN) :: C_LEN
-CHARACTER(KIND=C_CHAR, len=1), dimension(C_LEN), intent(in) :: C_NAME
-
-TYPE(OBS_SPACE), POINTER :: ODB
-TYPE(TYPE_OBSVEC), POINTER :: SELF
-CHARACTER(LEN=:),allocatable    :: F_NAME
-
-CALL C_F_POINTER(C_ODB,ODB)
-CALL C_F_POINTER(C_SELF,SELF)
-F_NAME=c_str_to_string(C_NAME)
-CALL WRITE_OBSVEC(SELF, odb, F_NAME)
-
-END SUBROUTINE IFS_OBSVEC_WRITE_C
+end subroutine ifs_obsvec_write_c
 
 ! ------------------------------------------------------------------------------
 
-SUBROUTINE IFS_OBSVEC_MINMAXAVG_C(C_SELF, C_MIN, C_MAX, C_AVG) BIND(C,NAME='ifs_obsvec_minmaxavg_f90')
-USE ISO_C_BINDING
-USE OBSVEC_MOD
-USE PARKIND1
+subroutine ifs_obsvec_minmaxavg_c(c_self, c_min, c_max, c_avg) bind(c,name='ifs_obsvec_minmaxavg_f90')
+implicit none
+integer(kind=c_int), intent(in)  :: c_self
+real(c_double)     , intent(out) :: c_min, c_max, c_avg
 
-IMPLICIT NONE
-TYPE(C_PTR), INTENT(IN)     :: C_SELF
-REAL(C_DOUBLE), INTENT(OUT) :: C_MIN, C_MAX, C_AVG
-TYPE(TYPE_OBSVEC), POINTER :: SELF
-REAL(KIND=JPRB) :: ZMIN, ZMAX, ZAVG
+type(type_obsvec), pointer :: self
+real(kind=jprb) :: zmin, zmax, zavg
 
-CALL C_F_POINTER(C_SELF,SELF)
-CALL MINMAXAVG(SELF, ZAVG, ZMIN, ZMAX)
-C_AVG=ZAVG
-C_MIN=ZMIN
-C_MAX=ZMAX
+self=>get_obsvector(c_self)
+call minmaxavg(self, zavg, zmin, zmax)
+c_avg=zavg
+c_min=zmin
+c_max=zmax
 
-END SUBROUTINE IFS_OBSVEC_MINMAXAVG_C
+end subroutine ifs_obsvec_minmaxavg_c
 
 ! ------------------------------------------------------------------------------
 
-SUBROUTINE IFS_OBSVEC_NOBS_C(C_SELF, C_NOBS) BIND(C,NAME='ifs_obsvec_nobs_f90')
-USE ISO_C_BINDING
-USE OBSVEC_MOD
-USE PARKIND1
+subroutine ifs_obsvec_nobs_c(c_self, c_nobs) bind(c,name='ifs_obsvec_nobs_f90')
+implicit none
+integer(kind=c_int), intent(in)  :: c_self
+integer(c_int)     , intent(out) :: c_nobs
 
-IMPLICIT NONE
-TYPE(C_PTR), INTENT(IN)     :: C_SELF
-INTEGER(C_INT), INTENT(OUT) :: C_NOBS
-TYPE(TYPE_OBSVEC), POINTER :: SELF
-INTEGER(KIND=JPIM) :: IOBS
+type(type_obsvec), pointer :: self
+integer(kind=jpim) :: iobs
 
-CALL C_F_POINTER(C_SELF,SELF)
-CALL NOBS(SELF, IOBS)
-C_NOBS=IOBS
+self=>get_obsvector(c_self)
+call nobs(self, iobs)
+c_nobs = iobs
 
-END SUBROUTINE IFS_OBSVEC_NOBS_C
-
+end subroutine ifs_obsvec_nobs_c
 ! ------------------------------------------------------------------------------
+
+function  get_obsvector(c_self)
+integer(kind=c_int), intent(in) :: c_self
+type(type_obsvec),pointer ::  get_obsvector
+class(*),pointer :: this=>null()
+
+call obsvector_list%get(c_self,this)
+select type(self => this)
+type is (type_obsvec)
+  get_obsvector=>self
+class default
+  call abor1('get_obsvector : unexpected type ')
+end select
+
+end function get_obsvector
+! ------------------------------------------------------------------------------
+end module obsvec_interface_mod

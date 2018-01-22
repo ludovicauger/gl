@@ -13,6 +13,7 @@ type pm_link
   type(pm_link),pointer :: next => null()
   contains
   procedure :: make_link
+  procedure :: insert_link
   procedure :: get_key
   procedure :: get_next
   procedure :: point_object
@@ -33,6 +34,19 @@ self%next => next
 allocate(self%object,source=object)
 
 end subroutine make_link
+!=========================================================================
+subroutine insert_link(self,key,object,next)
+! Create a link type
+class(pm_link),intent(inout) :: self
+integer,intent(in) :: key
+class(*),pointer,intent(in) :: object
+type(pm_link),pointer,intent(in) :: next
+
+self%key = key
+self%next => next
+self%object => object
+
+end subroutine insert_link
 !=========================================================================
 function get_key(self)
 ! Return Key of link
@@ -55,11 +69,15 @@ class(*),pointer :: point_object
 point_object => self%object
 end function point_object
 !=========================================================================
-subroutine delete_link(self,prev,head)
+subroutine delete_link(self,prev,head,ldealloc)
 ! Remove it self from linked list
 class(pm_link),intent(inout) :: self
 type(pm_link),pointer,optional,intent(inout) :: prev
 type(pm_link),pointer,optional,intent(inout) :: head
+logical,optional , intent(in) :: ldealloc
+logical :: lldealloc
+
+if(present(ldealloc)) lldealloc = ldealloc
 
 !reconnect the list
 if(present(prev)) then
@@ -74,7 +92,9 @@ endif
 !remove the node and set key to 0
 self%key = 0
 self%next => null()
-if(associated(self%object)) deallocate(self%object)
+if(lldealloc) then
+  if(associated(self%object)) deallocate(self%object)
+endif
 
 end subroutine delete_link
 !=========================================================================

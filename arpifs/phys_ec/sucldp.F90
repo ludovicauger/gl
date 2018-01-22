@@ -57,6 +57,8 @@ SUBROUTINE SUCLDP(YDSTA,YDDIMV,YDECLDP)
 !        T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !        R.Forbes      15-Jan-2015 Included parameters for ice, snow and rain freezing
 !        R.Forbes      15-Dec-2015 Included parameters for rain fallspeed
+!        R.Forbes      15-Apr-2017 Removed erroneous lines for RCL_FAC1,RCL_FAC2
+!                                  and modified turbulent erosion coefficients
 !     ------------------------------------------------------------------
 
 USE YOMSTA   , ONLY : TSTA
@@ -201,11 +203,10 @@ RAMIN=1.E-8_JPRB
 RLMIN=1.E-8_JPRB
 
 !---------------------------------------------------------
-! Mixing coefficient for turbulence
-! Note: this is modified in cloudsc for convective points
+! Coefficients for cloud edge turbulent erosion
 !---------------------------------------------------------
-RCLDIFF=3.E-6_JPRB*RPLRG*RPLDARE
-RCLDIFF_CONVI=7.0_JPRB ! increased RCLDIFF in convection by factor RCLDIFF_CONVI
+RCLDIFF       = 10.0E-6_JPRB*RPLRG*RPLDARE
+RCLDIFF_CONVI = 10.0_JPRB ! increased RCLDIFF in convection by factor RCLDIFF_CONVI
 
 !--------------------------------
 ! Rain auto conversion constants
@@ -249,7 +250,7 @@ RCCN=125.0_JPRB
 ! Default ice deposition variables
 !---------------------------------------------------
 RCLDTOPCF       = 0.01_JPRB   ! Cloud fraction threshold that defines cloud top 
-RDEPLIQREFRATE  = 0.1_JPRB    ! Fraction of deposition rate in cloud top layer
+RDEPLIQREFRATE  = 0.5_JPRB    ! Fraction of deposition rate in cloud top layer
 RDEPLIQREFDEPTH = 500.0_JPRB/RPLRG  ! Depth of supercooled liquid water layer (m)
 
 !------------------------------
@@ -420,10 +421,6 @@ RCL_X1S = 2.0E6_JPRB ! m-4
 RCL_X2S = 0.0_JPRB
 RCL_X3S = 1.0_JPRB
 RCL_X4S = 0.0_JPRB
-
-! Other constants
-RCL_FAC1 = RPI*RDENSWAT*RCL_X1R*FCGENERALIZED_GAMMA(RCL_BR+1._JPRB+RCL_X4R)
-RCL_FAC2 = 1.0_JPRB/(RCL_BR+1._JPRB+RCL_X4R-RCL_X2R)
 
 ! Gamma functions 
 ZGAMMA1S = FCGENERALIZED_GAMMA(RCL_BS+1.0_JPRB+RCL_X4S)

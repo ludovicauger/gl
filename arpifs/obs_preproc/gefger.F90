@@ -95,7 +95,7 @@ USE RTTOV_CONST, ONLY : INST_ID_MVIRI,INST_ID_VTPR1,INST_ID_VTPR2,INST_ID_HIRS,I
 USE YOMCOCTP , ONLY : NSATEM ,NSSMI  ,NGTHRB ,NTCWC ,NSATOB ,NLIMB, NALLSKY
 USE YOMANCS  , ONLY : RMDI     ,RDEGREES
 USE YOMNMEV  , ONLY : ND1EVENT
-USE YOMGRIB  , ONLY : NGRBT, NGRBU, NGRBV, NGRBQ, NGRBLNSP, NGRBGH,&
+USE YOM_GRIB_CODES  , ONLY : NGRBT, NGRBU, NGRBV, NGRBQ, NGRBLNSP, NGRBGH,&
  & NGRBBTMP, NGRBTCWV, NGRBO3, NGRBTCO3, NGRBR                                
 USE YOMDB
 USE YOMSCC   , ONLY : LSCDPR
@@ -164,9 +164,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fcobs.func.h"
 #include "fcttrm.func.h"
 
-#include "getdb.h"
-#include "putdb.h"
-
+#include "getdb.intfb.h"
+#include "putdb.intfb.h"
 #include "abor1.intfb.h"
 !#include "gphpre.intfb.h"
 #include "ngedsta.intfb.h"

@@ -52,7 +52,6 @@ module Classification
   !                   L1B%Geoloc_ADS%Meas_Geoloc(m)%Line_of_Sight_Velocity by
   !                   L1B%Geoloc_ADS%Meas_Geoloc(m)%AOCS_LOS_Velocity
   ! 23-Feb-2006 David Tan, Add placeholder Rayleigh hlos error estimates
-  ! 12-May-2006  D. Tan       Null use of ParKind1 module
   ! 15-May-2006 David Tan, Revise centre-of-gravity calculations
   ! 16-May-2006 David Tan, Fill some Rayleigh Geoloc parameters
   ! 18-May-2006 David Tan, ILIAD error: prototype Rayleigh response error
@@ -113,7 +112,6 @@ module Classification
   !  #]
   !  #[ Modules used:
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L2B_AuxPar_DataStructure, only: &
        Classification_Params_type, Class_No_Clouds, Class_Backscat_Ratio, &
        Class_Ext_Threshold, Class_Layer_Detected, &

@@ -12,7 +12,6 @@ program TestL2BC_SPH
   !    18-Nov-2010  J. de Kloe adapted to changed interface of l2bc_sph
   !  #] 
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L2BC_SPH, only: L2BC_SPH_type, Init_L2BC_SPH, Print_L2BC_SPH, &
                       GetByteSize_L2BC_SPH_KVT
   USE ErrorHandler, only: no_error

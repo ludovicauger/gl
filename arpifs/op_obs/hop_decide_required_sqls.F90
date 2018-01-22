@@ -61,11 +61,13 @@ lltcwv      = .false.
 
 llecma       = (trim(cl_dbname) == "ECMA")
 
+! Obstype
 llsatob      = (iobstype == nsatob)
 llsatem      = (iobstype == nsatem)
 llallsky     = (iobstype == nallsky)
 llscatt      = (iobstype == nscatt)
 
+! Codetype
 if (llsatem) then
   llrad1c    = (icodetype == ngthrb)
   llresat    = (icodetype == nstresat)

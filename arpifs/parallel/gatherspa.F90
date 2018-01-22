@@ -202,7 +202,7 @@ ENDDO
 
 !    2.2    Wait for all the message passing to complete
 DO JROC=1,NPROC-1
-  CALL MPL_WAIT(ZSPAS,KREQUEST=ISENDREQ(JROC),CDSTRING='GATHERSPA:: WAIT')
+  CALL MPL_WAIT(KREQUEST=ISENDREQ(JROC),CDSTRING='GATHERSPA:: WAIT')
 ENDDO
 
 !     ------------------------------------------------------------------

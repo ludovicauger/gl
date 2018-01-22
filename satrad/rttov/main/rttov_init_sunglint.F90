@@ -1,6 +1,16 @@
-SUBROUTINE rttov_init_sunglint(sunglint)
 ! Description:
-!   Initialise sunglint structure
+!> @file
+!!   Initialise internal sunglint structure.
+!
+!> @brief
+!!   Initialise internal sunglint structure.
+!!
+!! @details
+!!   This subroutine is primarily intended for use by the AD/K models
+!!   and as such only the members which are required to be initialised
+!!   by these models are set to zero.
+!!
+!! @param[in,out] sunglint    sunglint structure
 !
 ! Copyright:
 !    This software was developed within the context of
@@ -11,27 +21,15 @@ SUBROUTINE rttov_init_sunglint(sunglint)
 !    within the NWP SAF. The partners in the NWP SAF are
 !    the Met Office, ECMWF, KNMI and MeteoFrance.
 !
-!    Copyright 2010, EUMETSAT, All Rights Reserved.
+!    Copyright 2015, EUMETSAT, All Rights Reserved.
 !
-! Method:
-!
-! Current Code Owner: SAF NWP
-!
-! History:
-! Version   Date     Comment
-! -------   ----     -------
-! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
-!
-!
-! Code Description:
-!   Language:           Fortran 90.
-!   Software Standards: "European Standards for Writing and
-!     Documenting Exchangeable Fortran 90 Code".
-  USE rttov_types, ONLY : sunglint_type
+SUBROUTINE rttov_init_sunglint(sunglint)
+
+  USE rttov_types, ONLY : rttov_sunglint
 !INTF_OFF
   USE parkind1, ONLY : jprb
 !INTF_ON
-  TYPE(sunglint_type), INTENT(INOUT) :: sunglint
+  TYPE(rttov_sunglint), INTENT(INOUT) :: sunglint
 !INTF_END
   sunglint%s%CSI         = 0._jprb
   sunglint%s%ALFA        = 0._jprb
@@ -59,6 +57,7 @@ SUBROUTINE rttov_init_sunglint(sunglint)
   sunglint%s%GAMMA_SQ    = 0._jprb
   sunglint%s%GLINT       = 0._jprb
   sunglint%s%OMEGA       = 0._jprb
-  sunglint%BETA          = 0._jprb
-  sunglint%PSI           = 0._jprb
+  ! beta and psi are direct-model-only variables
+!   sunglint%BETA          = 0._jprb
+!   sunglint%PSI           = 0._jprb
 END SUBROUTINE 

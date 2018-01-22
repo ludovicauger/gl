@@ -334,7 +334,7 @@ USE DDH_MIX                , ONLY : ADD_FIELD_3D, NEW_ADD_FIELD_3D, TYP_DDH, ADD
 
 IMPLICIT NONE
 
-TYPE(TVAB)                   , INTENT(INOUT) :: YDVAB
+TYPE(TVAB)                   , INTENT(IN)    :: YDVAB
 TYPE(TGMV)                   , INTENT(INOUT) :: YDGMV
 TYPE(TDPHY)                  , INTENT(IN)    :: YDDPHY
 TYPE(MODEL_DIAGNOSTICS_TYPE) , INTENT(INOUT) :: YDML_DIAG

@@ -33,6 +33,10 @@ TYPE(MODEL_DIAGNOSTICS_TYPE) ,INTENT(INOUT):: YDML_DIAG
 TYPE(MODEL_GENERAL_CONF_TYPE),INTENT(IN):: YDML_GCONF
 INTEGER(KIND=JPIM) :: IFLSUR, ITPEC2, IPROMA, IFLEVG  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+#ifdef __INTEL_COMPILER
+INTRINSIC :: SHAPE ! Fails with Intel compiler as it thinks we use ATLAS shape function
+#endif
+
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUALDYN_DDH',0,ZHOOK_HANDLE)

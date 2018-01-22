@@ -2,7 +2,7 @@
       
       USE PARKIND1  ,ONLY : JPIM     ,JPRD
 !     USE YOMLUN    ,ONLY : NULOUT, NULERR
-      USE BUFR_MODULE
+      USE BUFR_MOD
 
       IMPLICIT NONE
 

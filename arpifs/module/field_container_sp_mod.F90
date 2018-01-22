@@ -135,7 +135,7 @@ END SUBROUTINE FIELD_OPEN_FAC
 
 !===============================================================================
 SUBROUTINE MAP_NAMES_TO_STORAGE(SELF, KFIDS, MFAC, LD_RELEASE)
-CLASS(FIELD_CONTAINER_SP), INTENT(INOUT) :: SELF
+CLASS(FIELD_CONTAINER_SP),TARGET,INTENT(INOUT) :: SELF
 INTEGER(KIND=JPIM),            INTENT(IN)    :: KFIDS(:)
 CLASS(FIELD_ACCESS_BASE), OPTIONAL, INTENT(INOUT) :: MFAC
 LOGICAL, OPTIONAL,             INTENT(IN)    :: LD_RELEASE ! Indicates when access is being closed
@@ -184,7 +184,7 @@ END SUBROUTINE FIELD_CLOSE_FAC
 FUNCTION FIELD_ITERATED(SELF, ITERATOR,KFIDS, FIELD_1D, FIELD_2D,KOTID)
 !===============================================================================
 INTEGER(KIND=JPIM) :: FIELD_ITERATED
-CLASS(FIELD_CONTAINER_SP), INTENT(IN) :: SELF
+CLASS(FIELD_CONTAINER_SP),TARGET, INTENT(IN) :: SELF
 TYPE(TYPE_ITERATOR) :: ITERATOR
 INTEGER(KIND=JPIM), OPTIONAL, TARGET,INTENT(IN)    :: KFIDS(:)    ! list of field IDs (otherwise make all fields)
 REAL(KIND=JPRB), POINTER, OPTIONAL                  :: FIELD_1D(:)   ! 1D field
@@ -294,7 +294,7 @@ NULLIFY(PFIELD)
 END SUBROUTINE FIELD_CLOSE_ONE_2D
 !=======================================================================================
 SUBROUTINE FMAP_1D(SELF, KFID, PFIELD)
-CLASS(FIELD_CONTAINER_SP),        INTENT(IN) :: SELF
+CLASS(FIELD_CONTAINER_SP),TARGET,INTENT(IN) :: SELF
 INTEGER(KIND=JPIM),           INTENT(IN)    :: KFID ! field ID
 REAL(KIND=JPRB), POINTER                    :: PFIELD(:)
 
@@ -306,7 +306,7 @@ ENDIF
 END SUBROUTINE FMAP_1D
 !=======================================================================================
 SUBROUTINE FMAP_2D(SELF, KFID, PFIELD)
-CLASS(FIELD_CONTAINER_SP),        INTENT(IN) :: SELF
+CLASS(FIELD_CONTAINER_SP),TARGET,INTENT(IN) :: SELF
 INTEGER(KIND=JPIM),           INTENT(IN)    :: KFID ! field ID
 REAL(KIND=JPRB), POINTER                    :: PFIELD(:,:)
 

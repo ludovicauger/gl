@@ -282,7 +282,6 @@ IF (ANY(ISNAN(SELF%PTT15   ))) WRITE(0,*) 'semilag traj NaN in PTT15    in blk '
 IF (ANY(ISNAN(SELF%PQT15   ))) WRITE(0,*) 'semilag traj NaN in PQT15    in blk ',KBLKNUM
 IF (ANY(ISNAN(SELF%PWRL95  ))) WRITE(0,*) 'semilag traj NaN in PWRL95   in blk ',KBLKNUM
 IF (ANY(ISNAN(SELF%PGFLL95 ))) WRITE(0,*) 'semilag traj NaN in PGFLL95  in blk ',KBLKNUM
-IF (ANY(ISNAN(SELF%IGFLL95 ))) WRITE(0,*) 'semilag traj NaN in IGFLL95  in blk ',KBLKNUM
 IF (ANY(ISNAN(SELF%PX95    ))) WRITE(0,*) 'semilag traj NaN in PX95     in blk ',KBLKNUM
 !!IF (ANY(ISNAN(SELF%PUT95   ))) WRITE(0,*) 'semilag traj NaN in PUT95'   !! these are all 2D traj arrays
 !!IF (ANY(ISNAN(SELF%PVT95   ))) WRITE(0,*) 'semilag traj NaN in PVT95'

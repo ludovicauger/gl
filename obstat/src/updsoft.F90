@@ -44,7 +44,7 @@ use obstat_funcs
 
 implicit none
 
-integer k1,k2,k3,jd,ityp,ipar,iins,istream,iitm,iitmloc,js,istatus,iflag,ifac
+integer k1,k2,k3,jd,ityp,ipar,iins,istream,iitm,iitmloc,js,idx,istatus,iflag,ifac
 integer jj,ibin,ibin2,ibinfv,ibin3,nbint,nbintsc,jp,ji,j2,ip
 integer ihhmm1,iyyyymmdd1,imin1,imin2,ihour1,ihour2,iday1,iday2,ihhmm,itime,ia,iflag_typ,iflag_pos
 integer imon1,imon2,iyear1,iyear2,imindiff,idatumevent
@@ -241,10 +241,15 @@ loopdata : do jd=1,nbdata
 ! Extend the stat array to cope with data non defined in stat.ref 
   if (lalldata) then
     call addstat(jd,ityp,ipar,iins)
+    nbactive_statblocks=insdef
+    do js=1, insdef 
+      active_statblocks(js)=js
+    enddo
   endif
 
 
-  loopstat : do js=1,insdef
+  loopstat : do idx=1,nbactive_statblocks
+    js=active_statblocks(idx)
 
     if (iverb>2) print*,'updsoft: loopstat index js=',js
 
@@ -847,32 +852,20 @@ loopdata : do jd=1,nbdata
     endif
 
     ! ifc1fit=normalised forecast 1 fit i.e. fc departure div by sigma-o
-    if (ifcdp1 /= nindef .and. iober /= nindef) then
-     if ((rfbk(jd,ifcdp1)/=rindef).and.(rfbk(jd,iober)/=rindef)) then
-      if (rfbk(jd,iober)>abs(rfbk(jd,ifcdp1))/10000.) then
-        zvitem(ifc1fit)=rfbk(jd,ifcdp1)/rfbk(jd,iober)
+    do ik=1, nbr_fcdepar
+     if (ifcdp(ik) /= nindef .and. iober /= nindef) then
+      if ((rfbk(jd,ifcdp(ik))/=rindef).and.(rfbk(jd,iober)/=rindef)) then
+       if (rfbk(jd,iober)>abs(rfbk(jd,ifcdp(ik)))/10000.) then
+        zvitem(ifcfit(ik))=rfbk(jd,ifcdp(ik))/rfbk(jd,iober)
         if (lwind) then
-          if (rfbk(j2,ifcdp1)/=rindef) then 
-            zvitem2(ifc1fit)=rfbk(j2,ifcdp1)/rfbk(jd,iober)
+          if (rfbk(j2,ifcdp(ik))/=rindef) then 
+            zvitem2(ifcfit(ik))=rfbk(j2,ifcdp(ik))/rfbk(jd,iober)
           endif
         endif
+       endif
       endif
      endif
-    endif
-
-    ! ifc2fit=normalised forecast 2 fit i.e. fc departure div by sigma-o
-    if (ifcdp2 /= nindef .and. iober /= nindef) then
-     if ((rfbk(jd,ifcdp2)/=rindef).and.(rfbk(jd,iober)/=rindef)) then
-      if (rfbk(jd,iober)>abs(rfbk(jd,ifcdp2))/10000.) then
-        zvitem(ifc2fit)=rfbk(jd,ifcdp2)/rfbk(jd,iober)
-        if (lwind) then
-          if (rfbk(j2,ifcdp2)/=rindef) then 
-            zvitem2(ifc2fit)=rfbk(j2,ifcdp2)/rfbk(jd,iober)
-          endif
-        endif
-      endif
-     endif
-    endif
+    enddo
 
    !ifar false alarm rate (for ims snow cover)
     zvitem(ifar)=rindef
@@ -1176,7 +1169,7 @@ loopdata : do jd=1,nbdata
           enddo
          endif
         else
-         if ( iitm .ge. 100 ) then
+         if (any(iitm==newpar_item)) then
           zitem=rindef
           if ( iitmloc /= nindef ) then
             if ( isqlloc(iitmloc) == nindef ) then
@@ -1229,7 +1222,7 @@ loopdata : do jd=1,nbdata
         ! Get the item value
         iitm=sta(js)%itm(ji)
         iitmloc=ifbkloc(iitm)
-        if ( iitm .ge. 100 ) then
+        if (any(iitm==newpar_item)) then
           zitem=rindef
           if ( iitmloc /= nindef ) then
             if ( isqlloc(iitmloc) == nindef ) then
@@ -1485,7 +1478,7 @@ loopdata : do jd=1,nbdata
         ! Get the item value
         iitm=sta(js)%itm(ji)
         iitmloc=ifbkloc(iitm)
-        if ( iitm .ge. 100 ) then
+        if (any(iitm==newpar_item)) then
           zitem=rindef
           if ( iitmloc /= nindef) then
             if ( isqlloc(iitmloc) == nindef ) then
@@ -2454,7 +2447,7 @@ loopdata : do jd=1,nbdata
             if (iitmloc == nindef) then
               call abor1('Statistics requested for an undefined item. Check your params.txt and your query')
             endif
-            if ( iitm .ge. 100 ) then    ! user defined diagnostics (specified in params.txt)
+            if (any(iitm==newpar_item)) then    ! user defined diagnostics (specified in params.txt)
               zitem=rindef
               if ( iitmloc /= nindef ) then
                 if ( isqlloc(iitmloc) == nindef ) then
@@ -2721,7 +2714,7 @@ loopdata : do jd=1,nbdata
   
                   iitm=sta(js)%scatitemx(jj)
                   iitmloc=ifbkloc(iitm)
-                  if ( iitm .ge. 100 ) then
+                  if (any(iitm==newpar_item)) then
                     zitem=rindef
                     if ( iitmloc /= nindef ) then
                       if ( isqlloc(iitmloc) == nindef ) then
@@ -2762,7 +2755,7 @@ loopdata : do jd=1,nbdata
   
                   iitm=sta(js)%scatitemy(jj)
                   iitmloc=ifbkloc(iitm)
-                  if ( iitm .ge. 100 ) then
+                  if (any(iitm==newpar_item)) then
                     zitem=rindef
                     if ( iitmloc /= nindef ) then
                       if ( isqlloc(iitmloc) == nindef ) then

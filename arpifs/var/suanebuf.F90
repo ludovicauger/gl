@@ -49,7 +49,7 @@ USE YOMANEB  , ONLY : ANEBUF, DERZANEBUF, DERMANEBUF, DERZMANEBUF,&
  & NANERADS ,NANERADL ,NANEBGHG ,NANEBAERO ,NANEBCHEM
 USE YOMVAR   , ONLY : NBGVECS  ,NOANEF   ,LAVCGL   ,LBGOBS, LDIAG_LCT
 USE YOMJG    , ONLY : TYPE_JB_STRUCT
-USE YOMGRIB  , ONLY : NGRBO3, NGRBAERLG
+USE YOM_GRIB_CODES  , ONLY : NGRBO3, NGRBAERLG
 
 !     ------------------------------------------------------------------
 
@@ -65,6 +65,10 @@ LOGICAL :: LLP, LLO3, LLAERO
 
 INTEGER(KIND=JPIM) :: IANEINDEX
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+#ifdef __INTEL_COMPILER
+INTRINSIC :: SHAPE ! Fails with Intel compiler as it thinks we use ATLAS shape function
+#endif
+
 
 #include "abor1.intfb.h"
 

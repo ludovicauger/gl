@@ -149,6 +149,19 @@ LOGICAL :: LOPT_SCALAR
 LOGICAL :: LOPT_RS6K
 LOGICAL :: LSCMEC
 
+! Use of synchronization/blocking in Transpose (some networks do get flooded)
+! 0 = Post IRECVs up-front, use ISENDs, use WAITANY to recv data (default)
+! 1 = Use ISENDs, use blocking RECVs, add barrier at the end of each cycle
+! 2 = Use buffered SENDs, use blocking RECVs, add barrier at the end of each cycle
+INTEGER(KIND=JPIM) :: NTRANS_SYNC_LEVEL = 0
+
+! Use of synchronization/blocking in SLCOMM(s) (some networks do get flooded)
+! 0 = Post IRECVs and ISENDs followed by WAITALLs (default)
+! 1 = Use ISENDs, but use blocking RECVs
+! 2 = Use buffered SENDs and blocking RECVs
+INTEGER(KIND=JPIM) :: NSLCOMM_SYNC_LEVEL = 0
+
+
 INTEGER(KIND=JPIM) :: NPROC
 INTEGER(KIND=JPIM) :: NPRGPNS
 INTEGER(KIND=JPIM) :: NPRGPEW

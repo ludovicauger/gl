@@ -1,20 +1,15 @@
 SUBROUTINE IFS_INIT(CDEXPV)
-!
-! Copyright 2011 ECMWF
-! 
-! This software was developed at ECMWF for evaluation
-! and may be used for academic and research purposes only.
-! The software is provided as is without any warranty.
-! 
-! This software can be used, copied and modified but not
-! redistributed or sold. This notice must be reproduced
-! on each copy made.
-!
+
+! Initialization of IFS invoked from OOPS
+! Initialises global modules, constants etc. and message passing
+
+
+
 
 
 USE PARKIND1,   ONLY : JPRB, JPIM
 USE YOMHOOK,    ONLY : LHOOK, DR_HOOK
-USE YOMCT0,     ONLY : LELAM, NCONF
+USE YOMCT0,     ONLY : LELAM, NCONF,LGRIB_API
 USE YOMCT3,     ONLY : NSTEP
 USE YOMLUN,     ONLY : NULNAM, NULOUT
 USE YOMMP0,     ONLY : MYPROC, NPROC, NPRINTLEV,LOUTPUT
@@ -22,11 +17,12 @@ USE YOMNUD,     ONLY : LNUDG
 USE YOMRIP0,    ONLY : NINDAT, NSSSSS
 USE YOMINI,     ONLY : LDFI
 USE YOMOBS,     ONLY : LVDFTRAJ
+USE GRIB_HANDLES_MOD, ONLY : READ_GRIB_SAMPLES
 USE YOMARG,     ONLY : CNMEXP
 USE MPL_MODULE, ONLY : MPL_NPROC, MPL_MYRANK
-#ifdef WITH_FCKIT
+!!!#ifdef WITH_FCKIT
 USE FCKIT_LOG_MODULE, ONLY : LOG
-#endif
+!!!#endif
 
 IMPLICIT NONE
 
@@ -68,7 +64,7 @@ MYPROC=MPL_MYRANK()
 
 !*    Initialize YOMLUN (sets up NULOUT and other constatns)
 CALL SULUN
-#ifdef WITH_FCKIT
+!!!#ifdef WITH_FCKIT
 IF(LOUTPUT) THEN
   CALL LOG%SET_FORTRAN_UNIT(UNIT=NULOUT,STYLE=LOG%PREFIX)
 !  IF(MYPROC == 1) CALL LOG%ADD_STDOUT(STYLE=LOG%PREFIX)
@@ -76,7 +72,7 @@ ELSE
   CALL LOG%RESET()
 ENDIF
 CALL LOG%INFO('LOGGER RE-CONFIGURED BY IFS_INIT')
-#endif
+!!!#endif
 WRITE(NULOUT,*) '--- End of logical units setup ------',CLINE
 
 !*    Prints quantities computed in SUMPINI (printings must be done after calling SULUN).
@@ -156,6 +152,12 @@ ENDIF
 
 !* Initialize YOMRINC (bit odd here but ...) MH
 CALL SURINC
+
+! Read GRIB API samples (templates)
+
+IF(LGRIB_API) THEN
+  CALL READ_GRIB_SAMPLES
+ENDIF
 
 IF (LHOOK) CALL DR_HOOK('IFS_INIT',1,ZHOOK_HANDLE)
 

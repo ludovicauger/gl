@@ -14,8 +14,6 @@ SUBROUTINE SCALEAE(YDGEOMETRY,PSCALE)
 
 !   Externals.
 !   ----------
-!      SC2RDG
-!      SC2WRG
 
 !   Reference.
 !   ----------

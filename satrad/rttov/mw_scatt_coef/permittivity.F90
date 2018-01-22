@@ -44,7 +44,7 @@ complex (kind=jprb) :: perm_froz
 #include "perm_water.intfb.h"
 #include "perm_ice.intfb.h"
 #include "mg_ellips.intfb.h"
-! #include "density_all.intfb.h"
+! #include "density_all.interface"
 
 !* permittivities
 if (i_type == i_rain .or. i_type == i_clw) then
@@ -54,17 +54,17 @@ if (i_type == i_rain .or. i_type == i_clw) then
   permittivity = cmplx (perm_re, perm_im, jprb)
 
 else
- 
+
   !* Frozen
   call perm_ice (f_ghz, temp, perm_re, perm_im)
   perm_froz = cmplx (perm_re, perm_im, jprb)
-  
+
   fv_ice = (density - density_air) / (density_ice - density_air)
   fv_air = 1.0_jprb - fv_ice
-  
+
   call mg_ellips (fv_air, perm_froz, perm_air, permittivity)
 
 end if
-	      	
+
 return
 end function permittivity

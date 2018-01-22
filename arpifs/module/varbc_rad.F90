@@ -36,7 +36,6 @@ USE PARCMA  , ONLY : JPMXTOCH
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 USE YOMLUN  , ONLY : NULOUT, NULNAM
 USE YOMANCS , ONLY : RMDI 
-USE YOMCOSJO, ONLY : JOT
 USE YOMCOCTP, ONLY : NSATEM, NGTHRB
 USE YOMCT0  , ONLY : LECMWF
 USE YOMSATS , ONLY : SATGRP_TABLE, NSATGRP, AIRSCHAN, IASICHAN, &
@@ -51,7 +50,7 @@ USE RTTOV_CONST, ONLY : INST_ID_HIRS, INST_ID_MSU, INST_ID_SSU, &
                    & INST_ID_SAPHIR, INST_ID_MWTS2, INST_ID_GMI, INST_ID_MWHS2, &
                    & INST_ID_AHI, NINST
 USE VARBC_PRED, ONLY: JPMXNPARAM
-USE VARBC_TABLE, ONLY: CSTART_ZERO, CSTART_MODE, JPMXNQCPARMS 
+USE VARBC_TABLE, ONLY: JPSTART_ZERO, JPSTART_MODE, JPMXNQCPARMS 
 
 USE YOMDB
 
@@ -173,9 +172,8 @@ NAMELIST /NAMVARBC_RAD/ YCONFIG, &
                 & LCONST, LINCR, LMASKRS, LCLD_AIRS, NCLD_AIRS, NCSTART_RAD
 !-----------------------------------------------------------------------
 
-#include "getdb.h"
-#include "putdb.h"
-
+#include "getdb.intfb.h"
+#include "putdb.intfb.h"
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 #include "read_iasichans.intfb.h"
@@ -805,10 +803,10 @@ LCLD_AIRS = .FALSE.
 ! Cold start option:
 ! ------------------
 IF(LECMWF)THEN
-  NCSTART_RAD = CSTART_MODE
+  NCSTART_RAD = JPSTART_MODE
 ELSE
   ! Meteo France
-  NCSTART_RAD = CSTART_ZERO
+  NCSTART_RAD = JPSTART_ZERO
 ENDIF
 
 WRITE(NULOUT,'(a)') MYNAME//': Reading namelist NAMVARBC_RAD, first iteration'
@@ -982,7 +980,7 @@ DO J = 1, NSATGRP
   IF (SATGRP_TABLE(J)%BUFRID  /=IBUFRID) CYCLE  
   IF (SATGRP_TABLE(J)%SENSOR  /=ISENSOR) CYCLE 
   WRITE(CLDESC,'(a,4x,a,4x,a,i0)') 'Tb', &
-           &  TRIM(JOT(NSATEM)%JOST(J)%SNAME), 'channel=', ICHANNL 
+           &  TRIM(SATGRP_TABLE(J)%SNAME), 'channel=', ICHANNL 
 ENDDO
 
 ILEN = LEN(CLDESC)

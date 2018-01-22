@@ -51,7 +51,6 @@ module Construct_Obs
   !  #]
   !  #[ Modules used:
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L2B_Parameters, only: nr_of_classes, GetClassTypeText
   USE Working_DataStructure, only: WorkingDataType, &
        get_Rayl_nr_of_cloud_points, get_Rayl_nr_of_clear_points, &
@@ -64,7 +63,7 @@ module Construct_Obs
        AddMieProfileToGroup, AddMieWindResultToGroup, &
        AddRaylProfileToGroup, AddRaylWindResultToGroup
   USE EE_CFI_Datatypes,  only: IntAuc,IntAc,IntAus, maxval_IntAul, &
-                               missing_indicator_IntAus
+       missing_indicator_IntAus, IntAul
 
   !support modules
   USE Numerics, only: r8_, missing_real
@@ -95,7 +94,8 @@ contains
     ! local variables
     integer :: r,m,class, count
     integer :: nr_cases_of_this_class
-    integer :: id, first_meas, last_meas
+    integer(IntAul) :: id
+    integer :: first_meas, last_meas
     character(len=30) :: class_str, profile_id_str, id_str
     TYPE(RayleighProfileType),    pointer :: new_RayleighProfile
     TYPE(RayleighWindResultType), pointer :: new_wind_result
@@ -144,7 +144,7 @@ contains
                   "generated! The profile_id field can no longer "//&
                   "be updated, and not all results can be stored in "//&
                   "the output product. Probably you are feeding the "//&
-                  "processor to much data at once, or you try to use "//&
+                  "processor too much data at once, or you try to use "//&
                   "too small accumulation length. Please select part "//&
                   "of the input data using the timewindow settings "//&
                   "in the joborder file or adjust grouping or other "//&
@@ -201,7 +201,7 @@ contains
                         "generated! The wind_result_id field can no longer "//&
                         "be updated, and not all results can be stored in "//&
                         "the output product. Probably you are feeding the "//&
-                        "processor to much data at once, or you try to use "//&
+                        "processor too much data at once, or you try to use "//&
                         "too small accumulation length. Please select part "//&
                         "of the input data using the timewindow settings "//&
                         "in the joborder file or adjust grouping or other "//&
@@ -280,7 +280,8 @@ contains
     ! local variables
     integer :: r,m,class
     integer :: nr_cases_of_this_class
-    integer :: id, first_meas, last_meas
+    integer(IntAul) :: id
+    integer :: first_meas, last_meas
     character(len=35) :: class_str, profile_id_str, id_str
     TYPE(MieProfileType),    pointer :: new_MieProfile
     TYPE(MieWindResultType), pointer :: new_wind_result
@@ -329,7 +330,7 @@ contains
                   "generated! The profile_id field can no longer "//&
                   "be updated, and not all results can be stored in "//&
                   "the output product. Probably you are feeding the "//&
-                  "processor to much data at once, or you try to use "//&
+                  "processor too much data at once, or you try to use "//&
                   "too small accumulation length. Please select part "//&
                   "of the input data using the timewindow settings "//&
                   "in the joborder file or adjust grouping or other "//&
@@ -386,7 +387,7 @@ contains
                         "generated! The wind_result_id field can no longer "//&
                         "be updated, and not all results can be stored in "//&
                         "the output product. Probably you are feeding the "//&
-                        "processor to much data at once, or you try to use "//&
+                        "processor too much data at once, or you try to use "//&
                         "too small accumulation length. Please select part "//&
                         "of the input data using the timewindow settings "//&
                         "in the joborder file or adjust grouping or other "//&

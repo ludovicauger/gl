@@ -42,7 +42,7 @@ class AllObsCovariance : public oops::ObsErrorBase<IfsTraits>,
  private:
   void print(std::ostream &) const;
 
-  F90rmat * self_;
+  F90rmat self_;
 };
 
 // -----------------------------------------------------------------------------

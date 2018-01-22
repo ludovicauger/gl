@@ -1,4 +1,4 @@
-SUBROUTINE SUAFN(YDPHNC,YGFL,YDPHY,KFLEVG,KSFXPRE_CNT)
+SUBROUTINE SUAFN(LDNEWCL,YGFL,KSFXPRE_CNT,KFPCONF)
 
 !**** *SUAFN*  - INITIALIZE ARPEGE FIELD DESCRIPTORS
 
@@ -12,8 +12,11 @@ SUBROUTINE SUAFN(YDPHNC,YGFL,YDPHY,KFLEVG,KSFXPRE_CNT)
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
-!        KFLEVG : number of vertical levels in the model
-!        KSFXPRE_CNT : number of 'PREP' fields for Surfex (if active)
+!           KSFXPRE_CNT : number of 'PREP' fields for Surfex (if active)
+!           KFPCONF : configuration of the post-processing :
+!                     0 : vertical interpolation only (<CFPFMT='MODEL'>)
+!                     1 : gridpoint post-processing, possibly with spectral filters (<NFPOS=1>)
+!                     2 : gridpoint/spectral post-processing (spectral outputs possible) (<NFPOS=2>)
 
 !        IMPLICIT ARGUMENTS
 !        --------------------
@@ -44,28 +47,28 @@ SUBROUTINE SUAFN(YDPHNC,YGFL,YDPHY,KFLEVG,KSFXPRE_CNT)
 !      R. El Khatib 17-Aug-2016 No printouts if no Fullpos
 !     ------------------------------------------------------------------
 
-USE YOMPHY   , ONLY : TPHY
 USE YOM_YGFL , ONLY : TYPE_GFLD
-USE YOPHNC   , ONLY : TPHNC
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULNAM
 USE YOMAFN
+USE YOMFPC   , ONLY : NFPSURFEX
+USE YOMFPIOS , ONLY : CFPSFXFNAME
 
 IMPLICIT NONE
 
-TYPE(TPHNC)        ,INTENT(INOUT):: YDPHNC
-TYPE(TPHY)         ,INTENT(INOUT):: YDPHY
-TYPE(TYPE_GFLD)    ,INTENT(INOUT):: YGFL
-INTEGER(KIND=JPIM), INTENT(IN) :: KFLEVG
-INTEGER(KIND=JPIM), INTENT(IN) :: KSFXPRE_CNT
+LOGICAL            ,INTENT(IN) :: LDNEWCL
+TYPE(TYPE_GFLD)    ,INTENT(IN) :: YGFL
+INTEGER(KIND=JPIM), INTENT(OUT) :: KSFXPRE_CNT
+INTEGER(KIND=JPIM), INTENT(IN) :: KFPCONF
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "namafn.nam.h"
 
 #include "posnam.intfb.h"
+#include "sufpcsfx.h"
 #include "suafn1.intfb.h"
 #include "suafn2.intfb.h"
 #include "suafn3.intfb.h"
@@ -73,10 +76,16 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SUAFN',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
+IF (NFPSURFEX >= 2) THEN
+  CALL SUFPCSFX(CFPSFXFNAME,KSFXPRE_CNT)
+ELSE
+  KSFXPRE_CNT = 0
+ENDIF
+
 !*       1. SET DEFAULT VALUES
 !           -------------------
 
-CALL SUAFN1(YDPHNC,YGFL,YDPHY,KFLEVG)
+CALL SUAFN1(LDNEWCL,YGFL,KFPCONF)
 
 !*       2. READ NAMELIST
 !           -------------
@@ -84,10 +93,11 @@ CALL SUAFN1(YDPHNC,YGFL,YDPHY,KFLEVG)
 CALL POSNAM(NULNAM,'NAMAFN')
 READ(NULNAM,NAMAFN)
 
+
 !*       3. SET EQUIVALENCES
 !           ----------------
 
-CALL SUAFN2(KSFXPRE_CNT)
+CALL SUAFN2(KSFXPRE_CNT,KFPCONF)
 
 !*       4. PRINT OUT FINAL VALUES
 !           ----------------------

@@ -726,6 +726,11 @@ GHG_LOOP: DO JGHG=1,JPGHG
         ! IASI CH4
         IF ((INSTYP == 221)  .AND. (IVNM == 188)) THEN 
           ZGHGOERR = ZGHGOERR * RCOEFIASICH4
+          IF ( (ABS(ZLAT) > 30._JPRB) .AND. (ABS(ZLAT) <= 60._JPRB)) THEN 
+            ZGHGOERR = ZGHGOERR * ABS(ZLAT) / 30._JPRB
+          ELSE IF ( ABS(ZLAT) > 60._JPRB ) THEN
+            ZGHGOERR = ZGHGOERR * 2._JPRB
+          ENDIF
         ENDIF
         ! SCIAMACHY CO2
         IF ((INSTYP == MSENSOR_SCIAMACHY)  .AND. (IVNM == 186)) THEN 
@@ -894,6 +899,10 @@ AOD_LOOP: DO JAOD   = MLNKH2B(KTSP ),MLNKH2B(KTSP +1)-1
 
     ZAODPERR = RMDI
     ZAODOERR  = 0.1_JPRB
+
+    IF(ISFIND == 5) THEN   ! check surface flag indicator to select AOD over ocean only 
+      ZAODOERR  = 0.05_JPRB 
+    ENDIF
 
 ! BEN - for now this should work, but needs to introduce check on instrument
     IF(ROBODY(IAOD,MDBOER) /= RMDI) THEN

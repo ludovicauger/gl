@@ -13,7 +13,6 @@ module RBC_Table_Dimensions
   !
   !  #]
   !  #[ modules used
-  USE ParKind1, only:     ! For compatability with ECMWF-IFS build.
   USE Numerics, only: r8_
   !  #]
   !  #[ global constants

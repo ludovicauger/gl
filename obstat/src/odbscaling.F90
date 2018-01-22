@@ -44,12 +44,11 @@ do jj=1,kindata
 
     if (podb(jj,ifgdp)>= -zindef) podb(jj,ifgdp)=-podb(jj,ifgdp)  ! Temporary fix for GPS
     if (podb(jj,iandp)>= -zindef) podb(jj,iandp)=-podb(jj,iandp)  ! Temporary fix for GPS
-    if (ifcdp1 /= nindef)  then
-       if (podb(jj,ifcdp1)>= -zindef) podb(jj,ifcdp1)=-podb(jj,ifcdp1) 
-    endif
-    if (ifcdp2 /= nindef) then
-       if (podb(jj,ifcdp2) >= -zindef) podb(jj,ifcdp2)=-podb(jj,ifcdp2) 
-    endif
+    do ii=1, nbr_fcdepar 
+     if (ifcdp(ii) /= nindef)  then
+       if (podb(jj,ifcdp(ii))>= -zindef) podb(jj,ifcdp(ii))=-podb(jj,ifcdp(ii)) 
+     endif
+    enddo
   endif
 
   if (itype==1.or.itype==57) then
@@ -106,12 +105,11 @@ do jj=1,kindata
     if (ibcctrl/=nindef) then
      if (podb(jj,ibcctrl)>=zindef) podb(jj,ibcctrl)=podb(jj,ibcctrl)*zmult
     endif
-    if (ifcdp1 /= nindef) then
-      if (podb(jj,ifcdp1)>=zindef) podb(jj,ifcdp1)=podb(jj,ifcdp1)*zmult
-    endif
-    if (ifcdp2 /= nindef) then
-      if (podb(jj,ifcdp2)>=zindef) podb(jj,ifcdp2)=podb(jj,ifcdp2)*zmult
-    endif
+    do ii=1, nbr_fcdepar 
+     if (ifcdp(ii) /= nindef) then
+      if (podb(jj,ifcdp(ii))>=zindef) podb(jj,ifcdp(ii))=podb(jj,ifcdp(ii))*zmult
+     endif
+    enddo
   endif
 enddo
 

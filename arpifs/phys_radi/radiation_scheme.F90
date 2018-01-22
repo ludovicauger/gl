@@ -43,7 +43,8 @@ SUBROUTINE RADIATION_SCHEME &
 !
 ! MODIFICATIONS
 ! -------------
-!   R. Hogan  2017-03-03   Read configuration data from YRADIATION object
+!   2017-03-03  R. Hogan  Read configuration data from YRADIATION object
+!   2017-05-11  R. Hogan  Pass KIDIA,KFDIA to get_layer_mass
 !
 !-----------------------------------------------------------------------
 
@@ -404,7 +405,7 @@ ENDDO
 
 ! Compute the dry mass of each layer neglecting humidity effects, in
 ! kg m-2, needed to scale some of the aerosol inputs
-CALL THERMODYNAMICS%GET_LAYER_MASS(ZLAYER_MASS)
+CALL THERMODYNAMICS%GET_LAYER_MASS(KIDIA,KFDIA,ZLAYER_MASS)
 
 ! Copy over aerosol mass mixing ratio
 IF (YDMODEL%YRML_PHY_RAD%YREAERATM%LAERCCN .OR. YDMODEL%YRML_PHY_RAD%YREAERATM%LAERRRTM .OR. YDMODEL%YRML_PHY_RAD%YRERAD%NAERMACC == 1) THEN

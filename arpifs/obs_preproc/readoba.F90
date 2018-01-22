@@ -40,7 +40,7 @@ USE YOMOBA   , ONLY : ROBDD1, ROBDD2, MOBDD1, MOBDD2, COBDD1, COBDD2
 USE YOMCMDDR
 USE YOMLUN   , ONLY : NULOUT, NULERR
 USE YOMDB
-USE YOMCMA   , ONLY : LECFIO, NRESUPD
+USE YOMCMA   , ONLY : NRESUPD
 USE MPL_MODULE
 USE YOMMP0   , ONLY : NPRINTLEV, MYPROC, NPROC
 USE YOMOBS   , ONLY : LMKCMARPL, LRPLSWAPOUT
@@ -78,19 +78,20 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "getdb.h"
-#include "putdb.h"
-#include "abortdb.h"
-#include "opendb.h"
-#include "closedb.h"
-#include "getactivedb.h"
-#include "shuffle_odb.h"
-#include "matchupdb.h"
-#include "grid_nearest.h"
-#include "distribute_odb.h"
+#include "getactivedb.func.h"
 
+#include "getdb.intfb.h"
+#include "putdb.intfb.h"
+#include "abortdb.intfb.h"
+#include "opendb.intfb.h"
+#include "closedb.intfb.h"
+#include "shuffle_odb.intfb.h"
+#include "matchupdb.intfb.h"
+#include "grid_nearest.intfb.h"
+#include "distribute_odb.intfb.h"
 #include "abor1.intfb.h"
 #include "convddr.intfb.h"
+#include "ref_time.intfb.h"
 
 #include "openmp_obs.h"
 
@@ -125,8 +126,7 @@ IF (CL_DBNAME /= ' ') THEN
   CALL GSTATS(1791,1)
   IF (MYPROC == 1) THEN
     WRITE(NULERR,*) 'READOBA: Opened ODB-database="'//TRIM(CL_DBNAME)//&
-     & ' with mode="'//TRIM(CL_DBMODE)//'" : npools & $NMXUPD are ',INFO(1:2),&
-     & ' LECFIO=',LECFIO  
+     & ' with mode="'//TRIM(CL_DBMODE)//'" : npools & $NMXUPD are ',INFO(1:2)
   ENDIF
 
   ! Attach dbase object to existing ODB handle:

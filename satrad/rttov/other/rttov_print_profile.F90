@@ -1,157 +1,171 @@
+! Description:
+!> @file
+!!   Print out the contents of a profile structure.
 !
-Subroutine rttov_print_profile (profile, lu, text)
-  ! Description:
-  ! print a profile structure
-  !
-  ! Copyright:
-  !    This software was developed within the context of
-  !    the EUMETSAT Satellite Application Facility on
-  !    Numerical Weather Prediction (NWP SAF), under the
-  !    Cooperation Agreement dated 25 November 1998, between
-  !    EUMETSAT and the Met Office, UK, by one or more partners
-  !    within the NWP SAF. The partners in the NWP SAF are
-  !    the Met Office, ECMWF, KNMI and MeteoFrance.
-  !
-  !    Copyright 2007, EUMETSAT, All Rights Reserved.
-  !
-  ! Method:
-  !
-  ! Current Code Owner: SAF NWP
-  !
-  ! History:
-  ! Version   Date     Comment
-  ! -------   ----     -------
-  !  1.0       21/12/2007  New code 
-  !
-  ! Code Description:
-  !   Language:           Fortran 90.
-  !   Software Standards: "European Standards for Writing and
-  !     Documenting Exchangeable Fortran 90 Code".
-  !
-  ! Declarations:
-  ! Modules used:
-  ! Imported Parameters:
+!> @brief
+!!   Print out the contents of a profile structure.
+!!
+!! @details
+!!   If not supplied the output is written to the error_unit
+!!   as set by rttov_errorhandling or the default if unset.
+!!
+!!   The optional text argument is printed at the top of the
+!!   output.
+!!
+!! @param[in]   profile   RTTOV profile structure
+!! @param[in]   lu        logical unit for output, optional
+!! @param[in]   text      additional text to print, optional
+!
+! Copyright:
+!    This software was developed within the context of
+!    the EUMETSAT Satellite Application Facility on
+!    Numerical Weather Prediction (NWP SAF), under the
+!    Cooperation Agreement dated 25 November 1998, between
+!    EUMETSAT and the Met Office, UK, by one or more partners
+!    within the NWP SAF. The partners in the NWP SAF are
+!    the Met Office, ECMWF, KNMI and MeteoFrance.
+!
+!    Copyright 2015, EUMETSAT, All Rights Reserved.
+!
+SUBROUTINE rttov_print_profile(profile, lu, text)
 
-  ! Imported Type Definitions:
-  Use rttov_types, Only :  &
-        & profile_Type
-
-  Use parkind1, Only : jpim
-
+  USE rttov_types, ONLY : rttov_profile
+  USE parkind1, ONLY : jpim
 !INTF_OFF
-  Use rttov_global, Only : &
-        & error_unit
-  Use rttov_const, Only :  &
-        & aer_name
+  USE rttov_global, ONLY : error_unit
+  USE rttov_const, ONLY : aer_name, gas_unit_specconc, gas_unit_ppmv
 !INTF_ON
 
-  Implicit None
+  IMPLICIT NONE
 
-  ! subroutine arguments
-  Type( profile_Type ), Intent(in)          :: profile ! profile
-  Integer(Kind=jpim),   Intent(in),optional :: lu      ! logical unit for print
-  Character(Len=*),     Intent(in),optional :: text    ! text for print
-
+  TYPE(rttov_profile), INTENT(IN)           :: profile ! profile
+  INTEGER(KIND=jpim),  INTENT(IN), OPTIONAL :: lu      ! logical unit for print
+  CHARACTER(LEN=*),    INTENT(IN), OPTIONAL :: text    ! text for print
 !INTF_END
-  Integer(Kind=jpim)  :: iu  ! logical unit for print
-  Integer(kind=jpim)  :: l   ! level
 
-
+  INTEGER(KIND=jpim)  :: iu  ! logical unit for print
+  INTEGER(KIND=jpim)  :: l   ! level
+  CHARACTER(LEN=7)    :: gas_units
 
   iu = error_unit
-  If( Present( lu ) ) iu = lu
+  IF (PRESENT(lu)) iu = lu
 
-  If( Present( text ) ) Then 
-    write(iu,'(/,a,a)') "RTTOV  profile structure: ",TRIM(text)
-  Else
-    write(iu,'(/,a)') "RTTOV  profile structure"
-  End If
-  write(iu,'(2x,a,a)')                      "id        ", TRIM(profile%id)
-  write(iu,'(2x,a,i4.4,"/",i2.2,"/",i2.2)') "date      ", profile%date
-  write(iu,'(2x,a,i2.2,":",i2.2,":",i2.2)') "time      ", profile%time
-  write(iu,'(2x,a,i4)') "number of levels ", profile%nlevels
-  write(iu,'(2x,a,i4)') "number of layers ", profile%nlayers
-  write(iu,'(a)') "Viewing conditions "
-  write(iu,'(2x,a,f10.3)') "zenangle     ", profile%zenangle
-  write(iu,'(2x,a,f10.3)') "azangle      ", profile%azangle
-  write(iu,'(2x,a,f10.3)') "sunzenangle  ", profile%sunzenangle
-  write(iu,'(2x,a,f10.3)') "sunazangle   ", profile%sunazangle
-  write(iu,'(2x,a,f10.3)') "elevation    ", profile%elevation
-  write(iu,'(2x,a,f10.3)') "latitude     ", profile%latitude
-  write(iu,'(2x,a,f10.3)') "longitude    ", profile%longitude
-  write(iu,'(2x,a,e14.6)') "snow_frac (0 - 1)       ", profile%snow_frac
-  write(iu,'(2x,a,e14.6)') "soil_moisture (m^3/m^3) ", profile%soil_moisture
-  write(iu,'(2x,a,e14.6)') "Earth magnetic field   ", profile%be
-  write(iu,'(2x,a,e14.6)') "cos of Earth magnetic field and wave propagation ", profile%cosbk
+  IF (profile%gas_units == gas_unit_specconc) THEN
+    gas_units = '(kg/kg)'
+  ELSE
+    gas_units = '(ppmv) '
+  ENDIF
 
-  write(iu,'(a)') "Black body cloud"
-  write(iu,'(2x,a,e14.6)') "cloud top pressure  (hPa) ",  profile%ctp
-  write(iu,'(2x,a,e14.6)') "cloud fraction (0 - 1)    ",  profile%cfraction    
+  IF (PRESENT(text)) THEN
+    WRITE(iu,'(/,a,a)') "RTTOV  profile structure: ", TRIM(text)
+  ELSE
+    WRITE(iu,'(/,a)') "RTTOV  profile structure"
+  ENDIF
+  WRITE(iu,'(2x,a,a)')                      "id        ", TRIM(profile%id)
+  WRITE(iu,'(2x,a,i4.4,"/",i2.2,"/",i2.2)') "date      ", profile%date
+  WRITE(iu,'(2x,a,i2.2,":",i2.2,":",i2.2)') "time      ", profile%time
+  WRITE(iu,'(2x,a,i4)') "number of levels ", profile%nlevels
+  WRITE(iu,'(2x,a,i4)') "number of layers ", profile%nlayers
+  WRITE(iu,'(a)') "Viewing conditions "
+  WRITE(iu,'(2x,a,f10.3)') "zenangle     ", profile%zenangle
+  WRITE(iu,'(2x,a,f10.3)') "azangle      ", profile%azangle
+  WRITE(iu,'(2x,a,f10.3)') "sunzenangle  ", profile%sunzenangle
+  WRITE(iu,'(2x,a,f10.3)') "sunazangle   ", profile%sunazangle
+  WRITE(iu,'(2x,a,f10.3)') "elevation    ", profile%elevation
+  WRITE(iu,'(2x,a,f10.3)') "latitude     ", profile%latitude
+  WRITE(iu,'(2x,a,f10.3)') "longitude    ", profile%longitude
+  WRITE(iu,'(2x,a,e14.6)') "Earth magnetic field   ", profile%be
+  WRITE(iu,'(2x,a,e14.6)') "cos of Earth magnetic field and wave propagation ", profile%cosbk
 
-  write(iu,'(a)') "Skin parameters"
-  write(iu,'(2x,a,i4)')    "surface type 0=land, 1=sea, 2=sea-ice    ", profile%skin%surftype
-  write(iu,'(2x,a,i4)')    "water type  0=fresh water, 1=ocean water ", profile%skin%watertype
-  write(iu,'(2x,a,e14.6)') "radiative skin temperature (K)           ", profile%skin%t
-  write(iu,'(2x,a,e14.6)') "salinity (%o)                            ", profile%skin%salinity
-  write(iu,'(2x,a)')       "land/sea-ice surface parameters for fastem"
-  write(iu,'(10x,10f10.4)')  profile%skin%fastem(:)
+  WRITE(iu,'(a)') "Black body cloud"
+  WRITE(iu,'(2x,a,e14.6)') "cloud top pressure  (hPa) ",  profile%ctp
+  WRITE(iu,'(2x,a,e14.6)') "cloud fraction (0 - 1)    ",  profile%cfraction
 
-  write(iu,'(a)') "2m air parameters"
-  write(iu,'(2x,a,e14.6)') "surface pressure (hPa) ",profile%s2m%p
-  write(iu,'(2x,a,e14.6)') "temperature (K)        ",profile%s2m%t
-  write(iu,'(2x,a,e14.6)') "water vapour (ppmv)    ",profile%s2m%q
-  write(iu,'(2x,a,e14.6)') "ozone (ppmv)           ",profile%s2m%o
-  write(iu,'(2x,a,e14.6)') "U wind component (m/s) ",profile%s2m%u
-  write(iu,'(2x,a,e14.6)') "V wind component (m/s) ",profile%s2m%v
-  write(iu,'(2x,a,e14.6)') "Wind fetch (m)         ",profile%s2m%wfetc
- 
+  WRITE(iu,'(a)') "Skin parameters"
+  WRITE(iu,'(2x,a,i4)')    "surface type 0=land, 1=sea, 2=sea-ice    ", profile%skin%surftype
+  WRITE(iu,'(2x,a,i4)')    "water type  0=fresh water, 1=ocean water ", profile%skin%watertype
+  WRITE(iu,'(2x,a,e14.6)') "radiative skin temperature (K)           ", profile%skin%t
+  WRITE(iu,'(2x,a,e14.6)') "snow_fraction (0 - 1)                    ", profile%skin%snow_fraction
+  WRITE(iu,'(2x,a,e14.6)') "soil_moisture (m^3/m^3)                  ", profile%skin%soil_moisture
+  WRITE(iu,'(2x,a,e14.6)') "salinity (%o)                            ", profile%skin%salinity
+  WRITE(iu,'(2x,a,e14.6)') "foam fraction (0 - 1)                    ", profile%skin%foam_fraction
+  WRITE(iu,'(2x,a)')       "land/sea-ice surface parameters for fastem"
+  WRITE(iu,'(10x,10f10.4)')  profile%skin%fastem(:)
 
-  write(iu,'(/,a5,a9,1x,a14,1x,a14)',advance='no') "level", "Pressure", "Temp", "WV (ppmv)"
-  If (Associated (profile%o3))  write(iu,'(1x,a14)',advance='no') "O3 (ppmv)"
-  If (Associated (profile%co2)) write(iu,'(1x,a14)',advance='no') "CO2 (ppmv)"
-  If (Associated (profile%n2o)) write(iu,'(1x,a14)',advance='no') "N2O (ppmv)"
-  If (Associated (profile%co))  write(iu,'(1x,a14)',advance='no') "CO (ppmv)"
-  If (Associated (profile%ch4)) write(iu,'(1x,a14)',advance='no') "CH4 (ppmv)"
-  If (Associated (profile%clw)) write(iu,'(1x,a14)',advance='no') "CLW (ppmv)"
-  write(iu,'(a)',advance='yes')
+  WRITE(iu,'(a)') "2m air parameters"
+  WRITE(iu,'(2x,a,e14.6)') "surface pressure (hPa) ",profile%s2m%p
+  WRITE(iu,'(2x,a,e14.6)') "temperature (K)        ",profile%s2m%t
+  WRITE(iu,'(2x,a,e14.6)') "water vapour "//gas_units//"   ",profile%s2m%q
+  WRITE(iu,'(2x,a,e14.6)') "ozone "//gas_units//"          ",profile%s2m%o
+  WRITE(iu,'(2x,a,e14.6)') "U wind component (m/s) ",profile%s2m%u
+  WRITE(iu,'(2x,a,e14.6)') "V wind component (m/s) ",profile%s2m%v
+  WRITE(iu,'(2x,a,e14.6)') "Wind fetch (m)         ",profile%s2m%wfetc
 
-  do l = 1, profile%nlevels
-   write(iu,'(i4,f12.4,e14.6,1x,e14.6)',advance='no') l, profile%p(l), profile%t(l), profile%q(l)
-   If (Associated (profile%o3)) &
-   write(iu,'(1x,e14.6)',advance='no') profile%o3(l)
-   If (Associated (profile%co2)) &
-   write(iu,'(1x,e14.6)',advance='no') profile%co2(l)
-   If (Associated (profile%n2o)) &
-   write(iu,'(1x,e14.6)',advance='no') profile%n2o(l)
-   If (Associated (profile%co)) &
-   write(iu,'(1x,e14.6)',advance='no') profile%co(l)
-   If (Associated (profile%ch4)) &
-   write(iu,'(1x,e14.6)',advance='no') profile%ch4(l)
-   If (Associated (profile%clw)) &
-   write(iu,'(1x,e14.6)',advance='no') profile%clw(l)
-   write(iu,'(a)',advance='yes')
-  end do
+  IF (profile%gas_units == gas_unit_ppmv) THEN
+    WRITE(iu, '(/,a)') "Gas units: ppmv wrt moist air"
+  ELSE IF (profile%gas_units == gas_unit_specconc) THEN
+    WRITE(iu, '(/,a)') "Gas units: kg/kg wrt moist air"
+  ELSE
+    WRITE(iu, '(/,a)') "Gas units: ppmv wrt dry air"
+  ENDIF
+  WRITE(iu,'(a5,a9,1x,a14,1x,a14)',advance='no') "level", "Pressure", "Temp", "WV "//gas_units
+  IF (ASSOCIATED(profile%o3))  WRITE(iu,'(1x,a14)', advance='no') "O3 "//gas_units
+  IF (ASSOCIATED(profile%co2)) WRITE(iu,'(1x,a14)', advance='no') "CO2 "//gas_units
+  IF (ASSOCIATED(profile%n2o)) WRITE(iu,'(1x,a14)', advance='no') "N2O "//gas_units
+  IF (ASSOCIATED(profile%co))  WRITE(iu,'(1x,a14)', advance='no') "CO "//gas_units
+  IF (ASSOCIATED(profile%ch4)) WRITE(iu,'(1x,a14)', advance='no') "CH4 "//gas_units
+  IF (ASSOCIATED(profile%so2)) WRITE(iu,'(1x,a14)', advance='no') "SO2 "//gas_units
+  IF (ASSOCIATED(profile%clw)) WRITE(iu,'(1x,a14)', advance='no') "CLW (kg/kg)"
+  WRITE(iu,'(a)', advance='yes')
 
-  if( Associated(profile%aerosols) ) then
-    write(iu,'(/,a)') "Aerosols"
-    write(iu,'(a5,1x,a21,2x,a)') "layer","Pressure  top  bottom",&
-                       &"Aerosols mean number density in units of cm-3"
-    write(iu,'(29x,20a14)') aer_name
-    do l = 1, profile%nlayers
-      write(iu,'(1x,i4,1x,f10.4,1x,f10.4,2x,20e14.6)') &
+  DO l = 1, profile%nlevels
+    WRITE(iu,'(i4,f12.4,e14.6,1x,e14.6)', advance='no') l, profile%p(l), profile%t(l), profile%q(l)
+    IF (ASSOCIATED(profile%o3)) &
+    WRITE(iu,'(1x,e14.6)', advance='no') profile%o3(l)
+    IF (ASSOCIATED(profile%co2)) &
+    WRITE(iu,'(1x,e14.6)', advance='no') profile%co2(l)
+    IF (ASSOCIATED(profile%n2o)) &
+    WRITE(iu,'(1x,e14.6)', advance='no') profile%n2o(l)
+    IF (ASSOCIATED(profile%co)) &
+    WRITE(iu,'(1x,e14.6)', advance='no') profile%co(l)
+    IF (ASSOCIATED(profile%ch4)) &
+    WRITE(iu,'(1x,e14.6)', advance='no') profile%ch4(l)
+    IF (ASSOCIATED(profile%so2)) &
+    WRITE(iu,'(1x,e14.6)', advance='no') profile%so2(l)
+    IF (ASSOCIATED(profile%clw)) &
+    WRITE(iu,'(1x,e14.6)', advance='no') profile%clw(l)
+    WRITE(iu,'(a)', advance='yes')
+  ENDDO
+
+  IF (ASSOCIATED(profile%aerosols)) THEN
+    WRITE(iu,'(/,a)') "Aerosols"
+    IF (profile%mmr_cldaer) THEN
+      WRITE(iu,'(a5,1x,a21,2x,a)') "layer","Pressure  top  bottom", &
+                         & "Aerosols mass mixing ratio in units of kg/kg"
+    ELSE
+      WRITE(iu,'(a5,1x,a21,2x,a)') "layer","Pressure  top  bottom", &
+                         & "Aerosols mean number density in units of cm-3"
+    ENDIF
+    WRITE(iu,'(29x,20a14)') aer_name
+    DO l = 1, profile%nlayers
+      WRITE(iu,'(1x,i4,1x,f10.4,1x,f10.4,2x,20e14.6)') &
            & l, profile%p(l), profile%p(l+1), profile%aerosols(:,l)
-    end do
-  end if
+    ENDDO
+  ENDIF
 
-  if( Associated(profile%cloud) ) then 
-    write(iu,'(/,a)') "Clouds"
-    write(iu,'(2x,a,i4)') "sheme iwc to eff diameter ", profile%idg
-    write(iu,'(2x,a,i4)') "ice crystals shape        ", profile%ish
-    write(iu,'(a5,1x,a21,a)') "layer", "Pressure  top  bottom", "  Cloud (g/m3)"
-    do l = 1, profile%nlayers
-      write(iu,'(1x,i4,1x,f10.4,1x,f10.4,2x,10e14.6)') l, profile%p(l), profile%p(l+1), profile%cloud(:,l)
-      write(iu,'(22x,"cfrac",2x,f14.6)')  profile%cfrac(l)
-      write(iu,'(22x,"icede",2x,f14.6)')  profile%icede(l)
-    end do
-  end if
-End Subroutine rttov_print_profile
+  IF (ASSOCIATED(profile%cloud)) THEN
+    WRITE(iu,'(/,a)') "Clouds"
+    WRITE(iu,'(2x,a,i4)') "ice cloud scheme          ", profile%ice_scheme
+    WRITE(iu,'(2x,a,i4)') "iwc to eff diameter param ", profile%idg
+    IF (profile%mmr_cldaer) THEN
+      WRITE(iu,'(a5,1x,a21,a)') "layer", "Pressure  top  bottom", "  Cloud (kg/kg)"
+    ELSE
+      WRITE(iu,'(a5,1x,a21,a)') "layer", "Pressure  top  bottom", "  Cloud (g/m3)"
+    ENDIF
+    DO l = 1, profile%nlayers
+      WRITE(iu,'(1x,i4,1x,f10.4,1x,f10.4,2x,10e14.6)') l, profile%p(l), profile%p(l+1), profile%cloud(:,l)
+      WRITE(iu,'(22x,"cfrac",2x,f14.6)') profile%cfrac(l)
+      WRITE(iu,'(22x,"icede",2x,f14.6)') profile%icede(l)
+    ENDDO
+  ENDIF
+END SUBROUTINE rttov_print_profile

@@ -108,7 +108,7 @@ integer gpsvertbin      ! vertical bins for GPSRO
 
 ! ---- hard-coded parameters ----
 integer :: jmaxsize=10000000                  ! max array size allowed
-integer :: maxstats=2000                      ! max number of stat blocks
+integer :: maxstats=3000                      ! max number of stat blocks
 integer :: jbytpw=4                           ! number of bytes per word
 real    :: rindef            ! undefined value, real (see iniglob)
 integer :: nindef            ! undefined value, integer (see iniglob)
@@ -133,6 +133,8 @@ integer :: iunituserinterface=652  ! fortran unit for user fb data interface
 integer, allocatable :: loffset(:)   ! offset wrt 1st channel/layer/level for the geoplots case 
 real    :: ztiny            ! smallest real allowed as denominator
 real    :: zhuge            ! big real used for min,max and plot boundaries
+
+integer :: nbr_fcdepar=19       ! number of forecast departure steps`
 
 ! ----- general-purpose data ----------
 character (len=160), allocatable :: cval(:)  ! generic character array for i/o

@@ -32,7 +32,7 @@
 
 if( NOT IFS_FOUND )
 
-  set( IFS_SEARCH_LIBRARIES ifs surf trans ecfftw wam odbport odb ECMA CCMA satrad algor ifsaux aeolus radiation )
+  set( IFS_SEARCH_LIBRARIES ifs crm surf trans ecfftw wam odbport odb ifsobs ECMA CCMA satrad algor ifsaux aeolus radiation )
   set( IFS_DUMMMY_LIBRARIES dummy odbdummy )
 
   set( IFS_EXP_LIBRARY_SEARCH_PATHS  $ENV{IFS_SOURCE_DIR} $ENV{LIBS} ${IFS_EXP_LIBRARY_DIR} $ENV{IFS_EXP_LIBRARY_DIR} $ENV{XLIB} )
@@ -106,6 +106,8 @@ if( NOT IFS_FOUND )
 
     mark_as_advanced( IFS_LIBRARY_${_dum_lib} )
   endforeach()
+
+  list( APPEND IFS_LIBRARIES "-L/usr/local/apps/parmetis/4.0.3/CRAY/83/lib -lparmetis -lmetis" )
 
   if( NOT DEFINED IFS_INCLUDE_DIR )
     if( DEFINED ENV{IFS_INCLUDE_DIR} )

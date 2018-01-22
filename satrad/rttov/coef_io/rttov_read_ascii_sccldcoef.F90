@@ -1,22 +1,22 @@
-!
-SUBROUTINE rttov_read_ascii_sccldcoef( &
-            & err,           &
-            & coef,          &
-            & coef_scatt_ir, &
-            & optp,          &
-            & file_lu,       &
-            & channels)
 ! Description:
+!> @file
+!!   Read an ASCII cloud coefficient file, optionally extracting a subset of channels.
 !
-! Read an ASCII coefficient file and fills coeff structure
-!   arrays according to the optional list of channels.
-!
-! The user can provide an optional list of channels in "channels" argument
-!  array to reduce the output coefficient structure to this list. This
-! can be important for reducing the memory allocation required when running
-! with advanced IR sounders (e.g. AIRS or IASI). If the user
-!  wants all channels the "channels" argument shall not be present.
-!
+!> @brief
+!!   Read an ASCII cloud coefficient file, optionally extracting a subset of channels.
+!!
+!! @details
+!!   The file unit must be open when this subroutine is called.
+!!
+!!   Note that after reading a subset of channels RTTOV will identify them by
+!!   indexes 1...SIZE(channels), not by the original channel numbers.
+!!
+!! @param[out]    err             status on exit
+!! @param[in]     coef            RTTOV optical depth coefficient structure
+!! @param[in,out] coef_scatt_ir   RTTOV cloud coef_scatt_ir coefficient structure
+!! @param[in,out] optp            RTTOV cloud optp coefficient structure
+!! @param[in]     file_id         logical unit for input sccldcoef file
+!! @param[in]     channels        list of channels to read, optional
 !
 ! Copyright:
 !    This software was developed within the context of
@@ -27,185 +27,129 @@ SUBROUTINE rttov_read_ascii_sccldcoef( &
 !    within the NWP SAF. The partners in the NWP SAF are
 !    the Met Office, ECMWF, KNMI and MeteoFrance.
 !
-!    Copyright 2002, EUMETSAT, All Rights Reserved.
+!    Copyright 2016, EUMETSAT, All Rights Reserved.
 !
-! Method:
-!
-! Current Code Owner: SAF NWP
-!
-! History:
-! Version   Date     Comment
-! -------   ----     -------
-!  1.0       01/12/2002  New F90 code with structures (P Brunel A Smith)
-!  1.1       02/01/2003  A few comments added (R Saunders)
-!  1.2       24/01/2003  Add return when section END encountered (P Brunel)
-!                        any I/O error is coded as fatal
-!                        Add GAZ_UNITS section
-!  1.3       02/06/2004  New format for FMV section with RTTOV8 (P. Brunel)
-!  1.4       15/06/2004  Corrected array dimension for coef % fmv_gas_pos (R Saunders)
-!  1.5        June 2005  Added Additional arrays for RTTOV8M Marco Matricardi
-!  1.6       05/12/2005  Corrected some array types for optical  const (R Saunders)
-!  1.7       19/03/2007  Reduced no of continuation lines to below 39 (R Saunders)
-!  1.8       12/12/2007  Add option of using top level (R Saunders)
-!  1.9       01/11/2007  Removed hardcoded section length (A Geer)
-!  1.10      26/06/2008  Introduced the case where no channels are available for the
-!                        phase function in the solar range (M. Matricardi)
-!  1.11      27/02/2009  Profile levels to include ToA. Allocate coef arrays
-!                        according to number of layers, not levels (P. Rayer)
-!  1.12      06/03/2009  Separation of flags for IncZeeman and IncTop.
-!                        Conditionals depending on coef % id_comp_lvl == 9
-!                        extended to >= 9 (P. Rayer)
-!  1.13      08/06/2009  Made interim fix to allocate cloud/aerosol arrays with right shape (R Saunders)
-!                        Ideally the channel order in all IR files needs to be in frequency not wavelength
-!  1.14      02/12/2009  Introduced principal component capability. Marco Matricardi. ECMWF
-!
-! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
-!
-!
-! Code Description:
-!   Language:           Fortran 90.
-!   Software Standards: "European Standards for Writing and
-!     Documenting Exchangeable Fortran 90 Code".
-!
-! Declarations:
-! Modules used:
-! Imported Parameters:
+SUBROUTINE rttov_read_ascii_sccldcoef( &
+              err,           &
+              coef,          &
+              coef_scatt_ir, &
+              optp,          &
+              file_id,       &
+              channels)
+!INTF_OFF
 #include "throw.h"
-! Imported Type Definitions:
-  USE rttov_types, ONLY :  &
-       & rttov_coef,          &
-       & rttov_optpar_ir,     &
-       & rttov_coef_scatt_ir
+!INTF_ON
+  USE rttov_types, ONLY : rttov_coef, rttov_optpar_ir, rttov_coef_scatt_ir
   USE parkind1, ONLY : jpim
 !INTF_OFF
-  USE rttov_const, ONLY :  &
-       & deg2rad,          &
-       & lensection,       &
-       & errorstatus_fatal
+  USE rttov_const, ONLY : lensection, errorstatus_fatal
   USE parkind1, ONLY : jprb, jplm
 !INTF_ON
   IMPLICIT NONE
-! subroutine arguments
-! scalar arguments with intent(in):
-  INTEGER(KIND=jpim)       , INTENT(IN)                :: file_lu       ! file logical unit number
-  INTEGER(KIND=jpim)       , OPTIONAL     , INTENT(IN) :: channels   (:)! list of channels to extract
-! scalar arguments with intent(inout):
-  TYPE(rttov_coef         ), INTENT(INOUT)             :: coef          ! coefficients
-  TYPE(rttov_optpar_ir    ), INTENT(INOUT)             :: optp
-  TYPE(rttov_coef_scatt_ir), INTENT(INOUT)             :: coef_scatt_ir
-! scalar arguments with intent(out):
-  INTEGER(KIND=jpim)       , INTENT(OUT)               :: err           ! return code
+
+  INTEGER(KIND=jpim),        INTENT(OUT)          :: err
+  TYPE(rttov_coef),          INTENT(IN)           :: coef
+  TYPE(rttov_coef_scatt_ir), INTENT(INOUT)        :: coef_scatt_ir
+  TYPE(rttov_optpar_ir),     INTENT(INOUT)        :: optp
+  INTEGER(KIND=jpim),        INTENT(IN)           :: file_id
+  INTEGER(KIND=jpim),        INTENT(IN), OPTIONAL :: channels(:)
 !INTF_END
+
 #include "rttov_errorreport.intfb.h"
 #include "rttov_skipcommentline.intfb.h"
 #include "rttov_findnextsection.intfb.h"
 #include "rttov_nullify_coef_scatt_ir.intfb.h"
-! Local Scalars:
+#include "rttov_alloc_phfn_int.intfb.h"
+
   INTEGER(KIND=jpim) :: file_channels
   INTEGER(KIND=jpim) :: n_phase_channels
   LOGICAL(KIND=jplm) :: all_channels
   INTEGER(KIND=jpim) :: io_status
-  INTEGER(KIND=jpim) :: i, j, k, n, nrh, nr, icount
+  INTEGER(KIND=jpim) :: i, j, k, n, nrh, ideff
   INTEGER(KIND=jpim), ALLOCATABLE :: list_of_channels(:)
   INTEGER(KIND=jpim), ALLOCATABLE :: phase_channels(:)     ! Solar channel numbers in original file
   INTEGER(KIND=jpim), ALLOCATABLE :: phase_channels_ext(:) ! Solar channel numbers to extract
   INTEGER(KIND=jpim), ALLOCATABLE :: phase_ext_index(:)    ! Indexes of phase data to extract
-! pointers for generic inputs
-  REAL   (KIND=jprb), POINTER :: abs_wcl_array(:, :   )
-  REAL   (KIND=jprb), POINTER :: sca_wcl_array(:, :   )
-  REAL   (KIND=jprb), POINTER :: bpr_wcl_array(:, :   )
-  REAL   (KIND=jprb), POINTER :: pha_wcl_array(:, :, :)
-  REAL   (KIND=jprb), POINTER :: abs_icl_array(:, :   )
-  REAL   (KIND=jprb), POINTER :: sca_icl_array(:, :   )
-  REAL   (KIND=jprb), POINTER :: bpr_icl_array(:, :   )
-  REAL   (KIND=jprb), POINTER :: pha_icl_array(:, :, :)
-  CHARACTER(LEN = 32)         :: wcl_comp_name
-  CHARACTER(LEN = 32)         :: icl_comp_name
-  CHARACTER(LEN = lensection) :: section
+
+  REAL(KIND=jprb),    POINTER :: abs_wcl_array(:,:)
+  REAL(KIND=jprb),    POINTER :: sca_wcl_array(:,:)
+  REAL(KIND=jprb),    POINTER :: bpr_wcl_array(:,:)
+  INTEGER(KIND=jpim), POINTER :: nmom_wcl_array(:,:)
+  REAL(KIND=jprb),    POINTER :: legcoef_wcl_array(:,:,:)
+  REAL(KIND=jprb),    POINTER :: pha_wcl_array(:,:,:)
+  REAL(KIND=jprb),    POINTER :: abs_icl_array(:,:)
+  REAL(KIND=jprb),    POINTER :: sca_icl_array(:,:)
+  REAL(KIND=jprb),    POINTER :: bpr_icl_array(:,:)
+  INTEGER(KIND=jpim), POINTER :: nmom_icl_array(:,:)
+  REAL(KIND=jprb),    POINTER :: legcoef_icl_array(:,:,:)
+  REAL(KIND=jprb),    POINTER :: pha_icl_array(:,:,:)
+  CHARACTER(LEN=32)           :: wcl_comp_name
+  CHARACTER(LEN=lensection)   :: section
 !- End of header --------------------------------------------------------
   TRY
-! 0 Initialise variables
-!---------------------------------------------
-! test presence of channels argument
 
-  IF (Present(channels)) THEN
-    all_channels = .FALSE.
-  ELSE
-    all_channels = .TRUE.
-  ENDIF
-
-!read the file
+  all_channels = .NOT. PRESENT(channels)
 
   readfile : DO
-    CALL rttov_findnextsection(file_lu, io_status, section)
-    IF (io_status < 0) EXIT!end-of-file
+    CALL rttov_findnextsection(file_id, io_status, section)
+    IF (io_status < 0) EXIT !end-of-file
 
-    SELECT CASE (Trim(section))
+    SELECT CASE (TRIM(section))
+
+    CASE ('AEROSOLS_COMPONENTS')
+      ! Aerosol/cloud files have very similar formats which could cause confusion
+      ! (reported by v12 beta tester). This check helps prevent that.
+      err = errorstatus_fatal
+      THROWM(err.NE.0, "Trying to read aerosol coefficient file as a cloud file")
 
     CASE ('WATERCLOUD_TYPES')
 
-      CALL rttov_skipcommentline(file_lu, ERR)
+      CALL rttov_skipcommentline(file_id, err)
+      THROWM(err.NE.0, "io status while reading section "//section)
 
-      THROWM(err.ne.0,"io status while reading section "//section)
-
-! number of channels for which optical parameters are stored
-      READ (file_lu,  * , iostat=ERR)coef_scatt_ir%fmv_wcl_chn
-
-      THROWM(err.ne.0,"io status while reading section "//section)
+      ! Number of channels for which optical parameters are stored
+      READ (file_id,  * , iostat=err) coef_scatt_ir%fmv_wcl_chn
+      THROWM(err.NE.0, "io status while reading section "//section)
 
       IF (coef%fmv_ori_nchn /= coef_scatt_ir%fmv_wcl_chn) THEN
         err = errorstatus_fatal
-        THROWM(err.ne.0,"Incompatible channels between rtcoef and sccldcoef files")
+        THROWM(err.NE.0, "Incompatible channels between rtcoef and sccldcoef files")
       ENDIF
 
       IF (.NOT. all_channels) THEN
-        ALLOCATE (list_of_channels(size(channels)))
+        ALLOCATE (list_of_channels(SIZE(channels)))
         list_of_channels = channels
       ELSE
         ALLOCATE (list_of_channels(coef%fmv_chn))
         list_of_channels = (/(i, i = 1, coef%fmv_chn)/)
       ENDIF
 
-! Take care of the user list of channels
-! file_channels store the number of channels in the file
-! coef % fmv_chn is the number of channels that the user requests
+      ! Take care of the user list of channels
+      ! file_channels store the number of channels in the file
+      ! coef_scatt_ir%fmv_wcl_chn is the number of channels that the user requests
       file_channels = coef_scatt_ir%fmv_wcl_chn
 
       IF (.NOT. all_channels) THEN
-        coef_scatt_ir%fmv_wcl_chn = Size(channels)
+        coef_scatt_ir%fmv_wcl_chn = SIZE(channels)
       ENDIF
 
-! Number of channels for which phase function values are stored
-      READ (file_lu,  * , iostat=ERR)n_phase_channels
+      ! Number of channels for which phase functions are stored
+      READ (file_id,  * , iostat=err) n_phase_channels
+      THROWM(err.NE.0, "io status while reading section "//section)
 
-      THROWM(err.ne.0,"io status while reading section "//section)
+      ! Max number of Leg. coefs stored for each phase function
+      READ (file_id,  * , iostat=err) coef_scatt_ir%fmv_wcl_maxnmom
+      THROWM(err.NE.0, "io status while reading section "//section)
 
-! index of first channel for which phase function values are available
-      READ (file_lu,  * , iostat=ERR)coef_scatt_ir%fmv_wcl_pha_ioff
-
-      THROWM(err.ne.0,"io status while reading section "//section)
-
-! Sort out the solar channels/phase functions
-      ! If coef_scatt_ir%fmv_wcl_pha_ioff > 0 then the phase functions are stored for a
-      ! contiguous set of channels in the coef file.
-      ! If coef_scatt_ir%fmv_wcl_pha_ioff == 0 then the channel numbers for which phase
-      ! functions are stored are explicitly listed in the coef file.
+      ! Sort out the solar channels/phase functions
       IF (n_phase_channels > 0) THEN
-        ALLOCATE(phase_channels(n_phase_channels))
 
-        ! Determine the solar channel numbers
-        IF (coef_scatt_ir%fmv_wcl_pha_ioff > 0) THEN
-          ! This maintains backward compatibility
-          phase_channels(:) = (/ (i, i = coef_scatt_ir%fmv_wcl_pha_ioff, &
-                                         coef_scatt_ir%fmv_wcl_pha_ioff + n_phase_channels - 1) /)
-          coef_scatt_ir%fmv_wcl_pha_ioff = 0   ! Don't use this any more
-        ELSE
-          ! The solar channel indexes are written in the file
-          CALL rttov_skipcommentline(file_lu, ERR)
-          THROWM(err.ne.0,"io status while reading section "//section)
-          READ (file_lu,  *, iostat=ERR)phase_channels(:)
-          THROWM(err.ne.0,"io status while reading section "//section)
-        ENDIF
+        ! Read the solar channel numbers
+        ALLOCATE(phase_channels(n_phase_channels))
+        CALL rttov_skipcommentline(file_id, err)
+        THROWM(err.NE.0, "io status while reading section "//section)
+        READ (file_id,  *, iostat=err) phase_channels(:)
+        THROWM(err.NE.0, "io status while reading section "//section)
 
         ! Determine solar channels/phase functions to be extracted
         ALLOCATE (phase_channels_ext(n_phase_channels))
@@ -246,299 +190,243 @@ SUBROUTINE rttov_read_ascii_sccldcoef( &
         !   phase_ext_index(:)                = list of indexes into the phase fns which are to be extracted to pha
         !   coef_scatt_ir%wcl_pha_index(:)    = indexes for each extracted channel into the pha array
 
-        IF (ALLOCATED(phase_channels)) DEALLOCATE(phase_channels)
+        ! Read phase function angle data
+        READ (file_id,  *, iostat=err) coef_scatt_ir%wcl_nphangle
+        THROWM(err.NE.0, "io status while reading section "//section)
+        ALLOCATE(coef_scatt_ir%wcl_phangle(coef_scatt_ir%wcl_nphangle), STAT = err)
+        THROWM(err.NE.0, "allocation of wcl_phangle")
+        CALL rttov_skipcommentline(file_id, err)
+        THROWM(err.NE.0, "io status while reading section "//section)
+        READ (file_id,  *, iostat=err) coef_scatt_ir%wcl_phangle(:)
+        THROWM(err.NE.0, "io status while reading section "//section)
+
+        CALL rttov_alloc_phfn_int(err, coef_scatt_ir%wcl_phangle, coef_scatt_ir%wcl_phfn_int, 1_jpim)
+        THROWM(err.NE.0, "initialisation of coef_scatt_ir%wcl_phfn_int")
+
       ELSE
         coef_scatt_ir%fmv_wcl_pha_chn = 0
+        coef_scatt_ir%wcl_nphangle = 0
       ENDIF
 
-! number of water cloud types
-      READ (file_lu,  * , iostat=ERR)coef_scatt_ir%fmv_wcl_comp
+      ! Number of water cloud types
+      READ (file_id,  * , iostat=err) coef_scatt_ir%fmv_wcl_comp
+      THROWM(err.NE.0, "io status while reading section "//section)
 
-      THROWM(err.ne.0,"io status while reading section "//section)
+      ALLOCATE (coef_scatt_ir%fmv_wcl_comp_name(coef_scatt_ir%fmv_wcl_comp), STAT = err)
+      THROWM(err.NE.0, "allocation of fmv_wcl_comp_name")
 
-! number of angles for phase function for water cloud types
-      READ (file_lu,  * , iostat=ERR)coef_scatt_ir%fmv_wcl_ph
+      ALLOCATE (coef_scatt_ir%fmv_wcl_rh(coef_scatt_ir%fmv_wcl_comp), STAT = err)
+      THROWM(err.NE.0, "allocation of fmv_wcl_rh")
 
-      THROWM(err.ne.0,"io status while reading section "//section)
+      ALLOCATE (coef_scatt_ir%confac(coef_scatt_ir%fmv_wcl_comp), STAT = err)
+      THROWM(err.NE.0, "allocation of confac")
 
-      ALLOCATE (coef_scatt_ir%fmv_wcl_ph_val(coef_scatt_ir%fmv_wcl_ph), STAT = ERR)
-
-      THROWM( ERR .NE. 0, "allocation of fmv_wcl_ph_val")
-
-      ALLOCATE (coef_scatt_ir%fmv_wcl_ph_val_cos(coef_scatt_ir%fmv_wcl_ph), STAT = ERR)
-
-      THROWM( ERR .NE. 0, "allocation of fmv_wcl_ph_val_cos")
-
-      coef_scatt_ir%fmv_wcl_ph_val = 0.
-      READ (file_lu,  * , iostat=ERR)(coef_scatt_ir%fmv_wcl_ph_val(i), i = 1, coef_scatt_ir%fmv_wcl_ph)
-
-      THROWM(err.ne.0,"io status while reading section "//section)
-
-
-      DO i = 1, coef_scatt_ir%fmv_wcl_ph
-        coef_scatt_ir%fmv_wcl_ph_val_cos(i) = cos(coef_scatt_ir%fmv_wcl_ph_val(i) * deg2rad)
-      ENDDO
-
-      coef_scatt_ir%fmv_wcl_ph_val_min = 99999.0_JPRB
-
-      DO i = 1, coef_scatt_ir%fmv_wcl_ph - 1
-
-        IF (coef_scatt_ir%fmv_wcl_ph_val_min > coef_scatt_ir%fmv_wcl_ph_val(i + 1) - &
-                                               coef_scatt_ir%fmv_wcl_ph_val(i)) THEN
-          coef_scatt_ir%fmv_wcl_ph_val_min = coef_scatt_ir%fmv_wcl_ph_val(i + 1) - coef_scatt_ir%fmv_wcl_ph_val(i)
-        ENDIF
-
-      ENDDO
-
-      coef_scatt_ir%fmv_wcl_ph_val_min = coef_scatt_ir%fmv_wcl_ph_val_min / 2.0_JPRB
-      icount = int (coef_scatt_ir%fmv_wcl_ph_val(coef_scatt_ir%fmv_wcl_ph) / coef_scatt_ir%fmv_wcl_ph_val_min, jpim)
-      ALLOCATE (coef_scatt_ir%ifmv_wcl_ph_val(icount), STAT = ERR)
-
-      THROWM( ERR .NE. 0, "allocation of ifmv_wcl_ph_val")
-
-      k = 1
-
-      DO i = 1, icount
-
-        IF (coef_scatt_ir%fmv_wcl_ph_val(k) >= (i + 1) * coef_scatt_ir%fmv_wcl_ph_val_min) THEN
-          coef_scatt_ir%ifmv_wcl_ph_val(i) = k
-        ELSE
-          k = k + 1
-          coef_scatt_ir%ifmv_wcl_ph_val(i) = k
-        ENDIF
-
-      ENDDO
-
-! allocate arrays of FAST_MODEL_VARIABLES section
-      ALLOCATE (coef_scatt_ir%fmv_wcl_comp_name(coef_scatt_ir%fmv_wcl_comp), STAT = ERR)
-
-      THROWM( ERR .NE. 0, "allocation of fmv_wcl_comp_name")
-
-      ALLOCATE (coef_scatt_ir%fmv_wcl_rh(coef_scatt_ir%fmv_wcl_comp), STAT = ERR)
-
-      THROWM( ERR .NE. 0, "allocation of fmv_wcl_rh")
-
-      ALLOCATE (coef_scatt_ir%confac(coef_scatt_ir%fmv_wcl_comp), STAT = ERR)
-
-      THROWM( ERR .NE. 0, "allocation of confac")
-
-      ALLOCATE (optp%optpwcl(coef_scatt_ir%fmv_wcl_comp), STAT = ERR)
-
-      THROWM( ERR .NE. 0, "allocation of fmv_wcl_comp")
+      ALLOCATE (optp%optpwcl(coef_scatt_ir%fmv_wcl_comp), STAT = err)
+      THROWM(err.NE.0, "allocation of fmv_wcl_comp")
 
       DO n = 1, coef_scatt_ir%fmv_wcl_comp
-        CALL rttov_nullify_coef_scatt_ir (optp%optpwcl(n))
+        CALL rttov_nullify_coef_scatt_ir(optp%optpwcl(n))
 
-        READ (file_lu, '(a5)', iostat=ERR)wcl_comp_name
+        READ (file_id, '(a5)', iostat=err) wcl_comp_name
+        THROWM(err.NE.0, "io status while reading section "//section)
         coef_scatt_ir%fmv_wcl_comp_name(n) = TRIM(ADJUSTL(wcl_comp_name))
-        THROWM(err.ne.0,"io status while reading section "//section)
 
-        READ (file_lu,  * , iostat=ERR)coef_scatt_ir%fmv_wcl_rh(n)
+        READ (file_id,  * , iostat=err) coef_scatt_ir%fmv_wcl_rh(n)
+        THROWM(err.NE.0, "io status while reading section "//section)
 
-        THROWM(err.ne.0,"io status while reading section "//section)
+        ALLOCATE (optp%optpwcl(n)%fmv_wcl_rh_val(coef_scatt_ir%fmv_wcl_rh(n)), STAT = err)
+        THROWM(err.NE.0, "allocation of fmv_wcl_rh_val")
 
-        ALLOCATE (optp%optpwcl(n)%fmv_wcl_rh_val(coef_scatt_ir%fmv_wcl_rh(n)), STAT = ERR)
+        READ (file_id,  * , iostat=err) (optp%optpwcl(n)%fmv_wcl_rh_val(i), i = 1, coef_scatt_ir%fmv_wcl_rh(n))
+        THROWM(err.NE.0, "io status while reading section "//section)
 
-        THROWM( ERR .NE. 0, "allocation of fmv_wcl_rh_val")
-
-        READ (file_lu,  * , iostat=ERR)(optp%optpwcl(n)%fmv_wcl_rh_val(i), i = 1, coef_scatt_ir%fmv_wcl_rh(n))
-
-        THROWM(err.ne.0,"io status while reading section "//section)
-
-        READ (file_lu,  * , iostat=ERR)coef_scatt_ir%confac(n)
-
-        THROWM(err.ne.0,"io status while reading section "//section)
-
-! Transfer information to some "classical" variables
-! with more common names
-! Note that the number of levels is taken from the Mixed Gases line
+        READ (file_id,  * , iostat=err) coef_scatt_ir%confac(n)
+        THROWM(err.NE.0, "io status while reading section "//section)
       ENDDO
 
       DEALLOCATE (list_of_channels)
+
     CASE ('WATERCLOUD_PARAMETERS')
-      CALL rttov_skipcommentline(file_lu, ERR)
-
-      THROWM(err.ne.0,"io status while reading section "//section)
-
-! loop on cloud types
+      CALL rttov_skipcommentline(file_id, err)
+      THROWM(err.NE.0, "io status while reading section "//section)
 
       DO n = 1, coef_scatt_ir%fmv_wcl_comp
-        ALLOCATE (optp%optpwcl(n)%abs(coef_scatt_ir%fmv_wcl_chn, coef_scatt_ir%fmv_wcl_rh(n)), STAT = ERR)
+        ALLOCATE (optp%optpwcl(n)%abs(coef_scatt_ir%fmv_wcl_chn, coef_scatt_ir%fmv_wcl_rh(n)), STAT = err)
+        THROWM(err.NE.0, "allocation of optpwcl(n)%abs")
 
-        THROWM( ERR .NE. 0, "allocation of optpwcl(n) % abs")
+        ALLOCATE (optp%optpwcl(n)%sca(coef_scatt_ir%fmv_wcl_chn, coef_scatt_ir%fmv_wcl_rh(n)), STAT = err)
+        THROWM(err.NE.0, "allocation of optpwcl(n)%sca")
 
-        ALLOCATE (optp%optpwcl(n)%sca(coef_scatt_ir%fmv_wcl_chn, coef_scatt_ir%fmv_wcl_rh(n)), STAT = ERR)
+        ALLOCATE (optp%optpwcl(n)%bpr(coef_scatt_ir%fmv_wcl_chn, coef_scatt_ir%fmv_wcl_rh(n)), STAT = err)
+        THROWM(err.NE.0, "allocation of optpwcl(n)%bpr")
 
-        THROWM( ERR .NE. 0, "allocation of optpwcl(n) % sca")
+        ALLOCATE (optp%optpwcl(n)%nmom(coef_scatt_ir%fmv_wcl_chn, coef_scatt_ir%fmv_wcl_rh(n)), STAT = err)
+        THROWM(err.NE.0, "allocation of optp%optpwcl(n)%nmom")
 
-        ALLOCATE (optp%optpwcl(n)%bpr(coef_scatt_ir%fmv_wcl_chn, coef_scatt_ir%fmv_wcl_rh(n)), STAT = ERR)
-
-        THROWM( ERR .NE. 0, "allocation of optpwcl(n) % bpr")
+        ALLOCATE (optp%optpwcl(n)%legcoef(1:coef_scatt_ir%fmv_wcl_maxnmom+1, &
+                                          coef_scatt_ir%fmv_wcl_chn, &
+                                          coef_scatt_ir%fmv_wcl_rh(n)), STAT = err)
+        THROWM(err.NE.0, "allocation of optp%optpwcl(n)%legcoef")
 
         IF (coef_scatt_ir%fmv_wcl_pha_chn > 0) THEN
-          ALLOCATE (optp%optpwcl(n)%pha(coef_scatt_ir%fmv_wcl_pha_chn, coef_scatt_ir%fmv_wcl_rh(n), &
-                                        coef_scatt_ir%fmv_wcl_ph), STAT = ERR)
-
-          THROWM( ERR .NE. 0, "allocation of optpwcl(n) % pha")
+          ALLOCATE (optp%optpwcl(n)%pha(coef_scatt_ir%wcl_nphangle, &
+                                        coef_scatt_ir%fmv_wcl_pha_chn, &
+                                        coef_scatt_ir%fmv_wcl_rh(n)), STAT = err)
+          THROWM(err.NE.0, "allocation of optp%optpwcl(n)%pha")
         ENDIF
 
         IF (all_channels) THEN
           abs_wcl_array => optp%optpwcl(n)%abs
           sca_wcl_array => optp%optpwcl(n)%sca
           bpr_wcl_array => optp%optpwcl(n)%bpr
+          nmom_wcl_array => optp%optpwcl(n)%nmom
+          legcoef_wcl_array => optp%optpwcl(n)%legcoef
           pha_wcl_array => optp%optpwcl(n)%pha
         ELSE
-          ALLOCATE (abs_wcl_array(file_channels, coef_scatt_ir%fmv_wcl_rh(n)), STAT = ERR)
+          ALLOCATE (abs_wcl_array(file_channels, coef_scatt_ir%fmv_wcl_rh(n)), STAT = err)
+          THROWM(err.NE.0, "allocation of abs_wcl_array")
 
-          THROWM( ERR .NE. 0, "allocation of abs_wcl_array")
+          ALLOCATE (sca_wcl_array(file_channels, coef_scatt_ir%fmv_wcl_rh(n)), STAT = err)
+          THROWM(err.NE.0, "allocation of sca_wcl_array")
 
-          ALLOCATE (sca_wcl_array(file_channels, coef_scatt_ir%fmv_wcl_rh(n)), STAT = ERR)
+          ALLOCATE (bpr_wcl_array(file_channels, coef_scatt_ir%fmv_wcl_rh(n)), STAT = err)
+          THROWM(err.NE.0, "allocation of bpr_wcl_array")
 
-          THROWM( ERR .NE. 0, "allocation of sca_wcl_array")
+          ALLOCATE (nmom_wcl_array(file_channels, coef_scatt_ir%fmv_wcl_rh(n)), STAT = err)
+          THROWM(err.NE.0, "allocation of nmom_wcl_array")
 
-          ALLOCATE (bpr_wcl_array(file_channels, coef_scatt_ir%fmv_wcl_rh(n)), STAT = ERR)
-
-          THROWM( ERR .NE. 0, "allocation of bpr_wcl_array")
+          ALLOCATE (legcoef_wcl_array(1:coef_scatt_ir%fmv_wcl_maxnmom+1, file_channels, &
+                                      coef_scatt_ir%fmv_wcl_rh(n)), STAT = err)
+          THROWM(err.NE.0, "allocation of legcoef_wcl_array")
 
           IF (n_phase_channels > 0) THEN
-            ALLOCATE (pha_wcl_array(n_phase_channels, coef_scatt_ir%fmv_wcl_rh(n), coef_scatt_ir%fmv_wcl_ph), &
-                      STAT = ERR)
-
-            THROWM( ERR .NE. 0, "allocation of pha_wcl_array")
+            ALLOCATE (pha_wcl_array(coef_scatt_ir%wcl_nphangle, n_phase_channels, &
+                                    coef_scatt_ir%fmv_wcl_rh(n)), STAT = err)
+            THROWM(err.NE.0, "allocation of pha_wcl_array")
           ENDIF
         ENDIF
 
 
         DO nrh = 1, coef_scatt_ir%fmv_wcl_rh(n)
-          CALL rttov_skipcommentline(file_lu, ERR)
+          CALL rttov_skipcommentline(file_id, err)
+          THROWM(err.NE.0, "io status while reading section "//section)
 
-          THROWM(err.ne.0,"io status while reading section "//section)
+          READ (file_id,  * , iostat=err)wcl_comp_name
+          THROWM(err.NE.0, "io status while reading section "//section)
 
-! read dummy string of gas name or filename of the sub_coefficient file
-          READ (file_lu,  * , iostat=ERR)wcl_comp_name
+          READ (file_id,  * , iostat=err)(abs_wcl_array(i,nrh), i = 1, file_channels)
+          THROWM(err.NE.0, "io status while reading section "//section)
 
-          THROWM(err.ne.0,"io status while reading section "//section)
+          READ (file_id,  * , iostat=err)(sca_wcl_array(i,nrh), i = 1, file_channels)
+          THROWM(err.NE.0, "io status while reading section "//section)
 
-          READ (file_lu,  * , iostat=ERR)(abs_wcl_array(i, nrh), i = 1, file_channels)
+          READ (file_id,  * , iostat=err)(bpr_wcl_array(i,nrh), i = 1, file_channels)
+          THROWM(err.NE.0, "io status while reading section "//section)
 
-          THROWM(err.ne.0,"io status while reading section "//section)
+          k = 1
+          DO i = 1, file_channels
+            READ (file_id,  * , iostat=err) nmom_wcl_array(i,nrh)
+            THROWM(err.NE.0, "io status while reading nmom_wcl_array section "//section)
 
-          READ (file_lu,  * , iostat=ERR)(sca_wcl_array(i, nrh), i = 1, file_channels)
+            legcoef_wcl_array(:, i, nrh) = 0
+            READ (file_id,  * , iostat=err) (legcoef_wcl_array(j,i,nrh), j = 1, nmom_wcl_array(i, nrh) + 1)
+            THROWM(err.NE.0, "io status while reading legcoef_wcl_array section "//section)
 
-          THROWM(err.ne.0,"io status while reading section "//section)
-
-          READ (file_lu,  * , iostat=ERR)(bpr_wcl_array(i, nrh), i = 1, file_channels)
-
-          THROWM(err.ne.0,"io status while reading section "//section)
-
-          IF (n_phase_channels > 0) THEN
-            READ (file_lu,  * , iostat=ERR)     &
-              & ((pha_wcl_array(i, nrh, j), j = 1, coef_scatt_ir%fmv_wcl_ph), i = 1, n_phase_channels)
-
-            THROWM(err.ne.0,"io status while reading section "//section)
-          ENDIF
-
+            IF (n_phase_channels > 0 .AND. k <= n_phase_channels) THEN
+              IF (phase_channels(k) == i) THEN
+                READ (file_id,  * , iostat=err) (pha_wcl_array(j,k,nrh), j = 1, coef_scatt_ir%wcl_nphangle)
+                THROWM(err.NE.0, "io status while reading pha_wcl_array section "//section)
+                k = k + 1
+              ENDIF
+            ENDIF
+          ENDDO
         ENDDO
 
-
         IF (.NOT. all_channels) THEN
-          optp%optpwcl(n)%abs(:,:)   = abs_wcl_array(channels(:), :)
-          optp%optpwcl(n)%sca(:,:)   = sca_wcl_array(channels(:), :)
-          optp%optpwcl(n)%bpr(:,:)   = bpr_wcl_array(channels(:), :)
-          IF ( coef_scatt_ir%fmv_wcl_pha_chn > 0 ) THEN
-            optp%optpwcl(n)%pha(:,:,:) = pha_wcl_array(phase_ext_index(1:coef_scatt_ir%fmv_wcl_pha_chn), :, :)
+          optp%optpwcl(n)%abs(:,:)  = abs_wcl_array(channels(:), :)
+          optp%optpwcl(n)%sca(:,:)  = sca_wcl_array(channels(:), :)
+          optp%optpwcl(n)%bpr(:,:)  = bpr_wcl_array(channels(:), :)
+          optp%optpwcl(n)%nmom(:,:) = nmom_wcl_array(channels(:),:)
+          optp%optpwcl(n)%legcoef(:,:,:) = legcoef_wcl_array(:,channels(:),:)
+          IF (coef_scatt_ir%fmv_wcl_pha_chn > 0) THEN
+            optp%optpwcl(n)%pha(:,:,:) = pha_wcl_array(:,phase_ext_index(1:coef_scatt_ir%fmv_wcl_pha_chn),:)
           ENDIF
-          DEALLOCATE (abs_wcl_array, STAT = ERR)
 
-          THROWM( ERR .NE. 0, "deallocation of abs_wcl_array")
+          DEALLOCATE (abs_wcl_array, STAT = err)
+          THROWM(err.NE.0, "deallocation of abs_wcl_array")
 
-          DEALLOCATE (sca_wcl_array, STAT = ERR)
+          DEALLOCATE (sca_wcl_array, STAT = err)
+          THROWM(err.NE.0, "deallocation of sca_wcl_array")
 
-          THROWM( ERR .NE. 0, "deallocation of sca_wcl_array")
+          DEALLOCATE (bpr_wcl_array, STAT = err)
+          THROWM(err.NE.0, "deallocation of bpr_wcl_array")
 
-          DEALLOCATE (bpr_wcl_array, STAT = ERR)
+          DEALLOCATE (nmom_wcl_array, STAT = err)
+          THROWM(err.NE.0, "deallocation of nmom_wcl_array")
 
-          THROWM( ERR .NE. 0, "deallocation of bpr_wcl_array")
+          DEALLOCATE (legcoef_wcl_array, STAT = err)
+          THROWM(err.NE.0, "deallocation of legcoef_wcl_array")
 
-          IF (coef_scatt_ir%fmv_wcl_pha_chn > 0) DEALLOCATE (pha_wcl_array, STAT = ERR)
-
-          THROWM( ERR .NE. 0, "deallocation of pha_wcl_array")
-
+          IF (n_phase_channels > 0) THEN
+            DEALLOCATE (pha_wcl_array, STAT = err)
+            THROWM(err.NE.0, "deallocation of pha_wcl_array")
+          ENDIF
         ENDIF
-
       ENDDO
 
       IF (ALLOCATED(phase_ext_index)) DEALLOCATE(phase_ext_index)
+      IF (ALLOCATED(phase_channels))  DEALLOCATE(phase_channels)
 
-!        print*,optpaer%optpar(11) % abs (1,1)
-!        print*,optpaer%optpar(11) % sca (1,1)
-!        print*,optpaer%optpar(11) % pha (1,1,1:208)
-!        print*,optpaer%optpar(11) % pha (3041,1,1:208)
+
 !-------------------------------------------------------
     CASE ('ICECLOUD_TYPES')
 
-      CALL rttov_skipcommentline(file_lu, ERR)
+      CALL rttov_skipcommentline(file_id, err)
+      THROWM(err.NE.0, "io status while reading section "//section)
 
-      THROWM(err.ne.0,"io status while reading section "//section)
-
-! number of channels for which regression coefficients are stored
-      READ (file_lu,  * , iostat=ERR)coef_scatt_ir%fmv_icl_chn
-
-      THROWM(err.ne.0,"io status while reading section "//section)
+      ! Number of channels for which optical parameters are stored
+      READ (file_id,  * , iostat=err) coef_scatt_ir%fmv_icl_chn
+      THROWM(err.NE.0, "io status while reading section "//section)
 
       IF (coef%fmv_ori_nchn /= coef_scatt_ir%fmv_icl_chn) THEN
         err = errorstatus_fatal
-        THROWM(err.ne.0,"Incompatible channels between rtcoef and sccldcoef files")
+        THROWM(err.NE.0, "Incompatible channels between rtcoef and sccldcoef files")
       ENDIF
 
       IF (.NOT. all_channels) THEN
-        ALLOCATE (list_of_channels(size(channels)))
+        ALLOCATE (list_of_channels(SIZE(channels)))
         list_of_channels = channels
       ELSE
         ALLOCATE (list_of_channels(coef%fmv_chn))
         list_of_channels = (/(i, i = 1, coef%fmv_chn)/)
       ENDIF
 
-! Take care of the user list of channels
-! file_channels store the number of channels in the file
-! coef % fmv_chn is the number of channels that the user requests
+      ! Take care of the user list of channels
+      ! file_channels store the number of channels in the file
+      ! coef_scatt_ir%fmv_icl_chn is the number of channels that the user requests
       file_channels = coef_scatt_ir%fmv_icl_chn
 
       IF (.NOT. all_channels) THEN
-        coef_scatt_ir%fmv_icl_chn = Size(channels)
+        coef_scatt_ir%fmv_icl_chn = SIZE(channels)
       ENDIF
 
-! Number of channels for which phase function values are stored
-      READ (file_lu,  * , iostat=ERR)n_phase_channels
+      ! Number of channels for which phase functions are stored
+      READ (file_id,  * , iostat=err) n_phase_channels
+      THROWM(err.NE.0, "io status while reading section "//section)
 
-      THROWM(err.ne.0,"io status while reading section "//section)
+      ! Max number of Leg. coefs stored for each phase function
+      READ (file_id,  * , iostat=err) coef_scatt_ir%fmv_icl_maxnmom
+      THROWM(err.NE.0, "io status while reading section "//section)
 
-! index of first channel for which phase function values are available
-      READ (file_lu,  * , iostat=ERR)coef_scatt_ir%fmv_icl_pha_ioff
-
-      THROWM(err.ne.0,"io status while reading section "//section)
-
-! Sort out the solar channels/phase functions
-      ! If coef_scatt_ir%fmv_icl_pha_ioff > 0 then the phase functions are stored for a
-      ! contiguous set of channels in the coef file.
-      ! If coef_scatt_ir%fmv_icl_pha_ioff == 0 then the channel numbers for which phase
-      ! functions are stored are explicitly listed in the coef file.
+      ! Sort out the solar channels/phase functions
       IF (n_phase_channels > 0) THEN
-        ALLOCATE(phase_channels(n_phase_channels))
 
-        ! Determine the solar channel numbers
-        IF (coef_scatt_ir%fmv_icl_pha_ioff > 0) THEN
-          ! This maintains backward compatibility
-          phase_channels(:) = (/ (i, i = coef_scatt_ir%fmv_icl_pha_ioff, &
-                                         coef_scatt_ir%fmv_icl_pha_ioff + n_phase_channels - 1) /)
-          coef_scatt_ir%fmv_icl_pha_ioff = 0   ! Don't use this any more
-        ELSE
-          ! The solar channel indexes are written in the file
-          CALL rttov_skipcommentline(file_lu, ERR)
-          THROWM(err.ne.0,"io status while reading section "//section)
-          READ (file_lu,  * , iostat=ERR)phase_channels(:)
-          THROWM(err.ne.0,"io status while reading section "//section)
-        ENDIF
+        ! Read the solar channel numbers
+        ALLOCATE(phase_channels(n_phase_channels))
+        CALL rttov_skipcommentline(file_id, err)
+        THROWM(err.NE.0, "io status while reading section "//section)
+        READ (file_id,  * , iostat=err) phase_channels(:)
+        THROWM(err.NE.0, "io status while reading section "//section)
 
         ! Determine solar channels/phase functions to be extracted
         ALLOCATE (phase_channels_ext(n_phase_channels))
@@ -558,7 +446,7 @@ SUBROUTINE rttov_read_ascii_sccldcoef( &
         ENDDO
 
         IF (coef_scatt_ir%fmv_icl_pha_chn > 0) THEN
-          ! Copy solar channels to extract into correctly-sized array
+          ! Copy solar channels to extract into correctly-SIZEd array
           ALLOCATE (coef_scatt_ir%icl_pha_chanlist(coef_scatt_ir%fmv_icl_pha_chn))
           coef_scatt_ir%icl_pha_chanlist(:) = phase_channels_ext(1:coef_scatt_ir%fmv_icl_pha_chn)
 
@@ -579,374 +467,169 @@ SUBROUTINE rttov_read_ascii_sccldcoef( &
         !   phase_ext_index(:)                = list of indexes into the phase fns which are to be extracted to pha
         !   coef_scatt_ir%icl_pha_index(:)    = indexes for each extracted channel into the pha array
 
-        IF (ALLOCATED(phase_channels)) DEALLOCATE(phase_channels)
+        ! Read phase function angle data
+        READ (file_id,  *, iostat=err) coef_scatt_ir%icl_nphangle
+        THROWM(err.NE.0, "io status while reading section "//section)
+        ALLOCATE(coef_scatt_ir%icl_phangle(coef_scatt_ir%icl_nphangle), STAT = err)
+        THROWM(err.NE.0, "allocation of icl_phangle")
+        CALL rttov_skipcommentline(file_id, err)
+        THROWM(err.NE.0, "io status while reading section "//section)
+        READ (file_id,  *, iostat=err) coef_scatt_ir%icl_phangle(:)
+        THROWM(err.NE.0, "io status while reading section "//section)
+
+        CALL rttov_alloc_phfn_int(err, coef_scatt_ir%icl_phangle, coef_scatt_ir%icl_phfn_int, 1_jpim)
+        THROWM(err.NE.0, "initialisation of coef_scatt_ir%icl_phfn_int")
+
       ELSE
         coef_scatt_ir%fmv_icl_pha_chn = 0
       ENDIF
 
-! number of coefficients used in the regression for absorption optical depth
-      READ (file_lu,  * , iostat=ERR)coef_scatt_ir%icl_nabs
+      ! Allocate optical parameter structure
+      ALLOCATE(optp%optpicl, STAT = err)
+      THROWM(err.NE.0, "allocation of optpicl")
+      CALL rttov_nullify_coef_scatt_ir(optp%optpicl)
 
-      THROWM(err.ne.0,"io status while reading section "//section)
+      ! Number of effective diameters
+      READ (file_id,  * , iostat=err) coef_scatt_ir%fmv_icl_ndeff
+      THROWM(err.NE.0, "io status while reading section "//section)
 
-! number of coefficients used in the regression for scattering optical depth
-      READ (file_lu,  * , iostat=ERR)coef_scatt_ir%icl_nsca
-
-      THROWM(err.ne.0,"io status while reading section "//section)
-
-! number of coefficients used in the regression for backscattering parameter
-      READ (file_lu,  * , iostat=ERR)coef_scatt_ir%icl_nbpr
-
-      THROWM(err.ne.0,"io status while reading section "//section)
-
-! number of size distributions used in the regression
-      READ (file_lu,  * , iostat=ERR)coef_scatt_ir%fmv_icl_comp
-
-      THROWM(err.ne.0,"io status while reading section "//section)
-
-! number of ice crystal shapes for which parameters are available
-      READ (file_lu,  * , iostat=ERR)coef_scatt_ir%fmv_icl_ishp
-
-      THROWM(err.ne.0,"io status while reading section "//section)
-
-! allocation of arrays
-      ALLOCATE (coef_scatt_ir%fmv_icl_dg(coef_scatt_ir%fmv_icl_comp, coef_scatt_ir%fmv_icl_ishp), STAT = ERR)
-
-      THROWM( ERR .NE. 0, "allocation of fmv_icl_dg")
-
-      ALLOCATE (coef_scatt_ir%fmv_icl_comp_name(coef_scatt_ir%fmv_icl_comp, 2), STAT = ERR)
-
-      THROWM( ERR .NE. 0, "allocation of fmv_icl_comp_name")
-
-      ALLOCATE (optp%optpicl(coef_scatt_ir%fmv_icl_ishp), STAT = ERR)
-
-      THROWM( ERR .NE. 0, "allocation of optpicl")
+      ! Read effective diameter list
+      CALL rttov_skipcommentline(file_id, err)
+      THROWM(err.NE.0, "io status while reading section "//section)
+      ALLOCATE(optp%optpicl%fmv_icl_deff(coef_scatt_ir%fmv_icl_ndeff))
+      READ (file_id,  * , iostat=err) optp%optpicl%fmv_icl_deff(:)
+      THROWM(err.NE.0, "io status while reading section "//section)
+      CALL rttov_skipcommentline(file_id, err)
+      THROWM(err.NE.0, "io status while reading section "//section)
 
 
-      DO n = 1, coef_scatt_ir%fmv_icl_ishp
-        CALL rttov_nullify_coef_scatt_ir (optp%optpicl(n))
-      ENDDO
+    CASE ('ICECLOUD_PARAMETERS')
+      CALL rttov_skipcommentline(file_id, err)
+      THROWM(err.NE.0, "io status while reading section "//section)
 
-! number of angles for phase function for ice clouds
-      READ (file_lu,  * , iostat=ERR)coef_scatt_ir%fmv_icl_ph
+      ! Allocate arrays for optical parameters
+      ALLOCATE (optp%optpicl%abs(coef_scatt_ir%fmv_icl_ndeff,coef_scatt_ir%fmv_icl_chn), STAT = err)
+      THROWM(err.NE.0, "allocation of optpicl % abs")
 
-      THROWM(err.ne.0,"io status while reading section "//section)
+      ALLOCATE (optp%optpicl%sca(coef_scatt_ir%fmv_icl_ndeff,coef_scatt_ir%fmv_icl_chn), STAT = err)
+      THROWM(err.NE.0, "allocation of optpicl % sca")
 
-      ALLOCATE (coef_scatt_ir%fmv_icl_ph_val(coef_scatt_ir%fmv_icl_ph), STAT = ERR)
+      ALLOCATE (optp%optpicl%bpr(coef_scatt_ir%fmv_icl_ndeff,coef_scatt_ir%fmv_icl_chn), STAT = err)
+      THROWM(err.NE.0, "allocation of optpicl % bpr")
 
-      THROWM( ERR .NE. 0, "allocation of fmv_icl_ph_val")
+        ALLOCATE (optp%optpicl%nmom(1, coef_scatt_ir%fmv_icl_chn), STAT = err)
+        THROWM(err.NE.0, "allocation of optp%optpicl%nmom")
 
-      ALLOCATE (coef_scatt_ir%fmv_icl_ph_val_cos(coef_scatt_ir%fmv_icl_ph), STAT = ERR)
+        ALLOCATE (optp%optpicl%legcoef(1:coef_scatt_ir%fmv_icl_maxnmom+1, &
+                                       coef_scatt_ir%fmv_icl_ndeff, &
+                                       coef_scatt_ir%fmv_icl_chn), STAT = err)
+        THROWM(err.NE.0, "allocation of optp%optpicl%legcoef")
 
-      THROWM( ERR .NE. 0, "allocation of fmv_icl_ph_val_cos")
+      IF (coef_scatt_ir%fmv_icl_pha_chn > 0) THEN
+        ALLOCATE (optp%optpicl%pha(coef_scatt_ir%icl_nphangle, &
+                                   coef_scatt_ir%fmv_icl_ndeff, &
+                                   coef_scatt_ir%fmv_icl_pha_chn), STAT = err)
+        THROWM(err.NE.0, "allocation of optp%optpicl%pha")
+      ENDIF
 
-      coef_scatt_ir%fmv_icl_ph_val = 0.
-      READ (file_lu,  * , iostat=ERR)(coef_scatt_ir%fmv_icl_ph_val(i), i = 1, coef_scatt_ir%fmv_icl_ph)
+      IF (all_channels) THEN
+        abs_icl_array => optp%optpicl%abs
+        sca_icl_array => optp%optpicl%sca
+        bpr_icl_array => optp%optpicl%bpr
+        nmom_icl_array => optp%optpicl%nmom
+        legcoef_icl_array => optp%optpicl%legcoef
+        pha_icl_array => optp%optpicl%pha
+      ELSE
+        ALLOCATE (abs_icl_array(coef_scatt_ir%fmv_icl_ndeff,file_channels), STAT = err)
+        THROWM(err.NE.0, "allocation of abs_icl_array")
 
-      THROWM(err.ne.0,"io status while reading section "//section)
+        ALLOCATE (sca_icl_array(coef_scatt_ir%fmv_icl_ndeff,file_channels), STAT = err)
+        THROWM(err.NE.0, "allocation of sca_icl_array")
 
+        ALLOCATE (bpr_icl_array(coef_scatt_ir%fmv_icl_ndeff,file_channels), STAT = err)
+        THROWM(err.NE.0, "allocation of bpr_icl_array")
 
-      DO i = 1, coef_scatt_ir%fmv_icl_ph
-        coef_scatt_ir%fmv_icl_ph_val_cos(i) = cos(coef_scatt_ir%fmv_icl_ph_val(i) * deg2rad)
-      ENDDO
+        ALLOCATE (nmom_icl_array(1,file_channels), STAT = err)
+        THROWM(err.NE.0, "allocation of nmom_icl_array")
 
-      coef_scatt_ir%fmv_icl_ph_val_min = 99999.0_JPRB
+        ALLOCATE (legcoef_icl_array(1:coef_scatt_ir%fmv_icl_maxnmom+1, &
+                                    coef_scatt_ir%fmv_icl_ndeff, &
+                                    file_channels), STAT = err)
+        THROWM(err.NE.0, "allocation of legcoef_icl_array")
 
-      DO i = 1, coef_scatt_ir%fmv_icl_ph - 1
-
-        IF (coef_scatt_ir%fmv_icl_ph_val_min > coef_scatt_ir%fmv_icl_ph_val(i + 1) - &
-                                               coef_scatt_ir%fmv_icl_ph_val(i)) THEN
-          coef_scatt_ir%fmv_icl_ph_val_min = coef_scatt_ir%fmv_icl_ph_val(i + 1) - coef_scatt_ir%fmv_icl_ph_val(i)
+        IF (n_phase_channels > 0) THEN
+          ALLOCATE (pha_icl_array(coef_scatt_ir%icl_nphangle, &
+                                  coef_scatt_ir%fmv_icl_ndeff, &
+                                  n_phase_channels), STAT = err)
+          THROWM(err.NE.0, "allocation of pha_icl_array")
         ENDIF
+      ENDIF
 
-      ENDDO
+      ! Read the optical parameters for all eff. diameters and channels
+      READ (file_id,  * , iostat=err) abs_icl_array
+      THROW(err.NE.0)
 
-      coef_scatt_ir%fmv_icl_ph_val_min = coef_scatt_ir%fmv_icl_ph_val_min / 2.0_JPRB
-      icount = int (coef_scatt_ir%fmv_icl_ph_val(coef_scatt_ir%fmv_icl_ph) / coef_scatt_ir%fmv_icl_ph_val_min, jpim)
-      ALLOCATE (coef_scatt_ir%ifmv_icl_ph_val(icount), STAT = ERR)
+      READ (file_id,  * , iostat=err) sca_icl_array
+      THROW(err.NE.0)
 
-      THROWM( ERR .NE. 0, "allocation of ifmv_icl_ph_val")
+      READ (file_id,  * , iostat=err) bpr_icl_array
+      THROW(err.NE.0)
 
       k = 1
-
-      DO i = 1, icount
-
-        IF (coef_scatt_ir%fmv_icl_ph_val(k) >= (i + 1) * coef_scatt_ir%fmv_icl_ph_val_min) THEN
-          coef_scatt_ir%ifmv_icl_ph_val(i) = k
-        ELSE
-          k = k + 1
-          coef_scatt_ir%ifmv_icl_ph_val(i) = k
-        ENDIF
-
-      ENDDO
-
-      DEALLOCATE (list_of_channels)
-
-    CASE ('HEXAGONAL_PARAMETERS')
-      CALL rttov_skipcommentline(file_lu, ERR)
-
-      THROWM(err.ne.0,"io status while reading section "//section)
-
-!Read the effective generalized diameter
-
-      DO i = 1, coef_scatt_ir%fmv_icl_comp
-        READ (file_lu,  * , iostat=ERR)coef_scatt_ir%fmv_icl_dg(i, 1)
-
-        THROWM(err.ne.0,"io status while reading section "//section)
-
-      ENDDO
-
-      ALLOCATE (optp%optpicl(1)%abs(coef_scatt_ir%fmv_icl_chn, coef_scatt_ir%icl_nabs), STAT = ERR)
-
-      THROWM( ERR .NE. 0, "allocation of optpicl(1) % abs")
-
-      ALLOCATE (optp%optpicl(1)%sca(coef_scatt_ir%fmv_icl_chn, coef_scatt_ir%icl_nsca), STAT = ERR)
-
-      THROWM( ERR .NE. 0, "allocation of optpicl(1) % sca")
-
-      ALLOCATE (optp%optpicl(1)%bpr(coef_scatt_ir%fmv_icl_chn, coef_scatt_ir%icl_nbpr), STAT = ERR)
-
-      THROWM( ERR .NE. 0, "allocation of optpicl(1) % bpr")
-
-      IF (coef_scatt_ir%fmv_icl_pha_chn > 0) THEN
-        ALLOCATE (optp%optpicl(1)%pha(coef_scatt_ir%fmv_icl_pha_chn, coef_scatt_ir%fmv_icl_comp, &
-                                      coef_scatt_ir%fmv_icl_ph), STAT = ERR)
-
-        THROWM( ERR .NE. 0, "allocation of optpicl(1) % pha")
-      ENDIF
-
-      IF (all_channels) THEN
-        abs_icl_array => optp%optpicl(1)%abs
-        sca_icl_array => optp%optpicl(1)%sca
-        bpr_icl_array => optp%optpicl(1)%bpr
-        pha_icl_array => optp%optpicl(1)%pha
-      ELSE
-        ALLOCATE (abs_icl_array(file_channels, coef_scatt_ir%icl_nabs), STAT = ERR)
-
-        THROWM( ERR .NE. 0, "allocation of abs_icl_array")
-
-        ALLOCATE (sca_icl_array(file_channels, coef_scatt_ir%icl_nsca), STAT = ERR)
-
-        THROWM( ERR .NE. 0, "allocation of sca_icl_array")
-
-        ALLOCATE (bpr_icl_array(file_channels, coef_scatt_ir%icl_nbpr), STAT = ERR)
-
-        THROWM( ERR .NE. 0, "allocation of bpr_icl_array")
-
-        IF (n_phase_channels > 0) THEN
-          ALLOCATE (pha_icl_array(n_phase_channels, coef_scatt_ir%fmv_icl_comp, coef_scatt_ir%fmv_icl_ph), STAT = ERR)
-
-          THROWM( ERR .NE. 0, "allocation of pha_icl_array")
-        ENDIF
-      ENDIF
-
-      CALL rttov_skipcommentline(file_lu, ERR)
-
-      THROWM(err.ne.0,"io status while reading section "//section)
-
-
       DO i = 1, file_channels
-        READ (file_lu,  * , iostat=ERR)(abs_icl_array(i, n), n = 1, coef_scatt_ir%icl_nabs)
+        READ (file_id,  * , iostat=err) nmom_icl_array(1,i)
+        THROWM(err.NE.0, "io status while reading nmom_icl_array section "//section)
 
-        THROWM(err.ne.0,"io status while reading section "//section)
+        legcoef_icl_array(:,:,i) = 0
+        DO ideff = 1, coef_scatt_ir%fmv_icl_ndeff
+          READ (file_id,  * , iostat=err) (legcoef_icl_array(j,ideff,i), j = 1, nmom_icl_array(1,i)+1)
+          THROWM(err.NE.0, "io status while reading legcoef_icl_array section "//section)
+        ENDDO
 
-      ENDDO
-
-
-      DO i = 1, file_channels
-        READ (file_lu,  * , iostat=ERR)(sca_icl_array(i, n), n = 1, coef_scatt_ir%icl_nsca)
-
-        THROWM(err.ne.0,"io status while reading section "//section)
-
-      ENDDO
-
-
-      DO i = 1, file_channels
-        READ (file_lu,  * , iostat=ERR)(bpr_icl_array(i, n), n = 1, coef_scatt_ir%icl_nbpr)
-
-        THROWM(err.ne.0,"io status while reading section "//section)
-
-      ENDDO
-
-
-      DO nr = 1, coef_scatt_ir%fmv_icl_comp
-        CALL rttov_skipcommentline(file_lu, ERR)
-
-        THROWM(err.ne.0,"io status while reading section "//section)
-
-        READ (file_lu,  '(a17)', iostat=ERR)icl_comp_name
-        coef_scatt_ir%fmv_icl_comp_name(nr, 1) = TRIM(ADJUSTL(icl_comp_name))
-        THROWM(err.ne.0,"io status while reading section "//section)
-
-
-        IF (n_phase_channels > 0) THEN
-          READ (file_lu,  * , iostat=ERR)     &
-            & ((pha_icl_array(i, nr, j), j = 1, coef_scatt_ir%fmv_icl_ph), i = 1, n_phase_channels)
-
-          THROWM(err.ne.0,"io status while reading section "//section)
+        IF (n_phase_channels > 0 .AND. k <= n_phase_channels) THEN
+          IF (phase_channels(k) == i) THEN
+            DO ideff = 1, coef_scatt_ir%fmv_icl_ndeff
+              READ (file_id,  * , iostat=err) (pha_icl_array(j,ideff,k), j = 1, coef_scatt_ir%icl_nphangle)
+              THROWM(err.NE.0, "io status while reading pha_icl_array section "//section)
+            ENDDO
+            k = k + 1
+          ENDIF
         ENDIF
-
       ENDDO
-
 
       IF (.NOT. all_channels) THEN
-        optp%optpicl(1)%abs(:,:)   = abs_icl_array(channels(:), :)
-        optp%optpicl(1)%sca(:,:)   = sca_icl_array(channels(:), :)
-        optp%optpicl(1)%bpr(:,:)   = bpr_icl_array(channels(:), :)
-        IF ( coef_scatt_ir%fmv_icl_pha_chn > 0 ) THEN
-          optp%optpicl(1)%pha(:,:,:) = pha_icl_array(phase_ext_index(1:coef_scatt_ir%fmv_icl_pha_chn), :, :)
+        optp%optpicl%abs(:,:)  = abs_icl_array(:,channels(:))
+        optp%optpicl%sca(:,:)  = sca_icl_array(:,channels(:))
+        optp%optpicl%bpr(:,:)  = bpr_icl_array(:,channels(:))
+        optp%optpicl%nmom(:,:) = nmom_icl_array(:,channels(:))
+        optp%optpicl%legcoef(:,:,:) = legcoef_icl_array(:,:,channels(:))
+        IF (coef_scatt_ir%fmv_icl_pha_chn > 0) THEN
+          optp%optpicl%pha(:,:,:) = pha_icl_array(:,:,phase_ext_index(1:coef_scatt_ir%fmv_icl_pha_chn))
         ENDIF
-        DEALLOCATE (abs_icl_array, STAT = ERR)
 
-        THROWM( ERR .NE. 0, "deallocation of abs_icl_array")
+        DEALLOCATE (abs_icl_array, STAT = err)
+        THROWM(err.NE.0, "deallocation of abs_icl_array")
 
-        DEALLOCATE (sca_icl_array, STAT = ERR)
+        DEALLOCATE (sca_icl_array, STAT = err)
+        THROWM(err.NE.0, "deallocation of sca_icl_array")
 
-        THROWM( ERR .NE. 0, "deallocation of sca_icl_array")
+        DEALLOCATE (bpr_icl_array, STAT = err)
+        THROWM(err.NE.0, "deallocation of bpr_icl_array")
 
-        DEALLOCATE (bpr_icl_array, STAT = ERR)
+        DEALLOCATE (nmom_icl_array, STAT = err)
+        THROWM(err.NE.0, "deallocation of nmom_icl_array")
 
-        THROWM( ERR .NE. 0, "deallocation of bpr_icl_array")
-
-        IF (coef_scatt_ir%fmv_icl_pha_chn > 0) DEALLOCATE (pha_icl_array, STAT = ERR)
-
-        THROWM( ERR .NE. 0, "deallocation of pha_icl_array")
-
-      ENDIF
-
-    CASE ('AGGREGATE_PARAMETERS')
-      CALL rttov_skipcommentline(file_lu, ERR)
-
-      THROWM(err.ne.0,"io status while reading section "//section)
-
-!Read the effective generalized diameter
-
-      DO i = 1, coef_scatt_ir%fmv_icl_comp
-        READ (file_lu,  * , iostat=ERR)coef_scatt_ir%fmv_icl_dg(i, 2)
-
-        THROWM(err.ne.0,"io status while reading section "//section)
-
-      ENDDO
-
-      ALLOCATE (optp%optpicl(2)%abs(coef_scatt_ir%fmv_icl_chn, coef_scatt_ir%icl_nabs), STAT = ERR)
-
-      THROWM( ERR .NE. 0, "allocation of optpicl(2) % abs")
-
-      ALLOCATE (optp%optpicl(2)%sca(coef_scatt_ir%fmv_icl_chn, coef_scatt_ir%icl_nsca), STAT = ERR)
-
-      THROWM( ERR .NE. 0, "allocation of optpicl(2) % sca")
-
-      ALLOCATE (optp%optpicl(2)%bpr(coef_scatt_ir%fmv_icl_chn, coef_scatt_ir%icl_nbpr), STAT = ERR)
-
-      THROWM( ERR .NE. 0, "allocation of optpicl(2) % bpr")
-
-      IF (coef_scatt_ir%fmv_icl_pha_chn > 0) THEN
-        ALLOCATE (optp%optpicl(2)%pha(coef_scatt_ir%fmv_icl_pha_chn, coef_scatt_ir%fmv_icl_comp, &
-                                      coef_scatt_ir%fmv_icl_ph), STAT = ERR)
-
-        THROWM( ERR .NE. 0, "allocation of optpicl(2) % pha")
-      ENDIF
-
-      IF (all_channels) THEN
-        abs_icl_array => optp%optpicl(2)%abs
-        sca_icl_array => optp%optpicl(2)%sca
-        bpr_icl_array => optp%optpicl(2)%bpr
-        pha_icl_array => optp%optpicl(2)%pha
-      ELSE
-        ALLOCATE (abs_icl_array(file_channels, coef_scatt_ir%icl_nabs), STAT = ERR)
-
-        THROWM( ERR .NE. 0, "allocation of abs_icl_array")
-
-        ALLOCATE (sca_icl_array(file_channels, coef_scatt_ir%icl_nsca), STAT = ERR)
-
-        THROWM( ERR .NE. 0, "allocation of sca_icl_array")
-
-        ALLOCATE (bpr_icl_array(file_channels, coef_scatt_ir%icl_nbpr), STAT = ERR)
-
-        THROWM( ERR .NE. 0, "allocation of bpr_icl_array")
+        DEALLOCATE (legcoef_icl_array, STAT = err)
+        THROWM(err.NE.0, "deallocation of legcoef_icl_array")
 
         IF (n_phase_channels > 0) THEN
-          ALLOCATE (pha_icl_array(n_phase_channels, coef_scatt_ir%fmv_icl_comp, coef_scatt_ir%fmv_icl_ph), STAT = ERR)
-
-          THROWM( ERR .NE. 0, "allocation of pha_icl_array")
+          DEALLOCATE (pha_icl_array, STAT = err)
+          THROWM(err.NE.0, "deallocation of pha_icl_array")
         ENDIF
-      ENDIF
-
-      CALL rttov_skipcommentline(file_lu, ERR)
-
-      THROWM(err.ne.0,"io status while reading section "//section)
-
-
-      DO i = 1, file_channels
-        READ (file_lu,  * , iostat=ERR)(abs_icl_array(i, n), n = 1, coef_scatt_ir%icl_nabs)
-
-        THROWM(err.ne.0,"io status while reading section "//section)
-
-      ENDDO
-
-
-      DO i = 1, file_channels
-        READ (file_lu,  * , iostat=ERR)(sca_icl_array(i, n), n = 1, coef_scatt_ir%icl_nabs)
-
-        THROWM(err.ne.0,"io status while reading section "//section)
-
-      ENDDO
-
-
-      DO i = 1, file_channels
-        READ (file_lu,  * , iostat=ERR)(bpr_icl_array(i, n), n = 1, coef_scatt_ir%icl_nsca)
-
-        THROWM(err.ne.0,"io status while reading section "//section)
-
-      ENDDO
-
-
-      DO nr = 1, coef_scatt_ir%fmv_icl_comp
-        CALL rttov_skipcommentline(file_lu, ERR)
-
-        THROWM(err.ne.0,"io status while reading section "//section)
-
-        READ (file_lu,  '(a17)', iostat=ERR)icl_comp_name
-        coef_scatt_ir%fmv_icl_comp_name(nr, 2) = TRIM(ADJUSTL(icl_comp_name))
-        THROWM(err.ne.0,"io status while reading section "//section)
-
-
-        IF (n_phase_channels > 0) THEN
-          READ (file_lu,  * , iostat=ERR)     &
-            & ((pha_icl_array(i, nr, j), j = 1, coef_scatt_ir%fmv_icl_ph), i = 1, n_phase_channels)
-        ENDIF
-
-        THROWM(err.ne.0,"io status while reading section "//section)
-
-      ENDDO
-
-
-      IF (.NOT. all_channels) THEN
-        optp%optpicl(2)%abs(:,:)   = abs_icl_array(channels(:), :)
-        optp%optpicl(2)%sca(:,:)   = sca_icl_array(channels(:), :)
-        optp%optpicl(2)%bpr(:,:)   = bpr_icl_array(channels(:), :)
-        IF ( coef_scatt_ir%fmv_icl_pha_chn > 0 ) THEN
-          optp%optpicl(2)%pha(:,:,:) = pha_icl_array(phase_ext_index(1:coef_scatt_ir%fmv_icl_pha_chn), :, :)
-        ENDIF
-        DEALLOCATE (abs_icl_array, STAT = ERR)
-
-        THROWM( ERR .NE. 0, "deallocation of abs_icl_array")
-
-        DEALLOCATE (sca_icl_array, STAT = ERR)
-
-        THROWM( ERR .NE. 0, "deallocation of sca_icl_array")
-
-        DEALLOCATE (bpr_icl_array, STAT = ERR)
-
-        THROWM( ERR .NE. 0, "deallocation of bpr_icl_array")
-
-        IF (coef_scatt_ir%fmv_icl_pha_chn > 0) DEALLOCATE (pha_icl_array, STAT = ERR)
-
-        THROWM( ERR .NE. 0, "deallocation of pha_icl_array")
-
       ENDIF
 
       IF (ALLOCATED(phase_ext_index)) DEALLOCATE(phase_ext_index)
+      IF (ALLOCATED(phase_channels))  DEALLOCATE(phase_channels)
 
     CASE ('END')
       RETURN

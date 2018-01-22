@@ -14,6 +14,7 @@ namespace eckit {
 namespace ifs {
   class GeometryIFS;
   class IncrementIFS;
+  class IncrEnsCtlVecIFS;
 
 /// Localization matrix for IFS model.
 
@@ -27,6 +28,8 @@ class LocalizationMatrixIFS : private boost::noncopyable,
   LocalizationMatrixIFS(const GeometryIFS &, const eckit::Configuration &);
   ~LocalizationMatrixIFS();
   void multiply(IncrementIFS &) const;
+  void multiplySqrt(const IncrEnsCtlVecIFS &, IncrementIFS &) const {}
+  void multiplySqrtTrans(const IncrementIFS &, IncrEnsCtlVecIFS &) const {}
 
   friend std::ostream & operator<< (std::ostream & os, const LocalizationMatrixIFS & cov) {
     cov.print(os); return os;
@@ -34,7 +37,7 @@ class LocalizationMatrixIFS : private boost::noncopyable,
 
  private:
   void print(std::ostream &) const;
-  F90bmat * ftnSelf_;
+  F90locali  ftnSelf_;
 };
 
 // -----------------------------------------------------------------------------

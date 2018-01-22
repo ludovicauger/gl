@@ -51,6 +51,10 @@ INTEGER(KIND=JPIM) :: IU, JGLLOC, IGLGLO
 LOGICAL :: LLP
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+#ifdef __INTEL_COMPILER
+INTRINSIC :: SHAPE ! Fails with Intel compiler as it thinks we use ATLAS shape function
+#endif
+
 
 !    -------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUGEM3',0,ZHOOK_HANDLE)

@@ -12,7 +12,6 @@ program test_c_support
   !
   !  #]
   !  #[ use statements
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE c_support, only: get_filesize, get_hostname, get_process_id, &
                        remove_file, is_dir, system_cmd, &
                        open_dir_for_listing_sorted, &

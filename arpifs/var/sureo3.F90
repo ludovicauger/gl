@@ -140,8 +140,8 @@ NAMELIST  /REO3_THIN_IN/  ISENSOR,IVARNO,ZMIND,ZFIND
 NAMELIST  /CH4_BCOR_IN/  ISAT_ID,ISENSOR,IVARNO,IPREDS,CLPRED_NAMES, &
  & ZPRED_MIN,ZPRED_MAX,CLBCOR_INST  
 
-#include "getdb.h"
-#include "putdb.h"
+#include "getdb.intfb.h"
+#include "putdb.intfb.h"
 
 #include "openmp_obs.h"
 

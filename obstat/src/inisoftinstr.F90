@@ -129,7 +129,7 @@ do js=1,insdef
        if (allocated(iireporttype)) stax(jx)%reportype(1:stax(jx)%nbins)=sta(js)%reportype(1:stax(js)%nbins)
     endif
     stax(jx)%expendedfrom=js
-    if (jx>ix1) stax(jx)%lexpended=.true.
+    if (jx>ix1 .and. stax(jx)%instrum(1)/=-1) stax(jx)%lexpended=.true.
     if (iverb>3) print*,'inisoftinstr: transferred stat arrays to index ',jx
   enddo loopstat1
 enddo 

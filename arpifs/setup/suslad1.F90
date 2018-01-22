@@ -63,6 +63,10 @@ INTEGER(KIND=JPIM) :: IMAP(YDGEOMETRY%YRDIM%NDLON)
 
 LOGICAL :: LLUSED(YDGEOMETRY%YRDIM%NDLON)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+#ifdef __INTEL_COMPILER
+INTRINSIC :: SHAPE ! Fails with Intel compiler as it thinks we use ATLAS shape function
+#endif
+
 
 !     ------------------------------------------------------------------
 

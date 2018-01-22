@@ -13,15 +13,16 @@ module screening_amd_data
   ! 18-Jul-2016 J. de Kloe  fill AMD_InputScreening%profile_datetime
   !                         and a few small clean-ups 
   ! 22-Aug-2016 M. Rennie   Fix on whether to screen nadir/off-nadir
-  !  
+  ! 21-Jun-2016 J. de Kloe  add 2 missing checks on pressure
+  !
   !  #]
   !  #[ Modules used:
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE AMD_DataStructure, only: AMD_HDR_DataType, &
                                AMD_BRC_DataType
   USE Working_DataStructure, only: AMD_InputScreeningType, &
        AMD_no_problem_detected, AMD_T_out_of_bounds_off_nadir, &
-       AMD_T_out_of_bounds_nadir
+       AMD_T_out_of_bounds_nadir, AMD_P_out_of_bounds_off_nadir, &
+       AMD_P_out_of_bounds_nadir
   USE ErrorHandler, only: no_error !, error_programming
   USE L2B_Proc_Settings, only: scientific_debug
   USE screening_checks, only: CheckResultType, &
@@ -132,7 +133,7 @@ contains
           ! the value is not OK
           problem_detected_in_T_off_nadir=.true.
         endif
-    
+        !  #]
         !  #[ screen: Pressure off-nadir
         !IntAul values for pressure, unit Pa
         val_IntAul     = AMD_profile%Met_MDS_off_nadir%Met_Layer(i)%pbase
@@ -146,7 +147,7 @@ contains
           ! the value is not OK
           problem_detected_in_P_off_nadir=.true.
         endif
-
+        !  #]
       end do  ! loop over levels
     end if  ! check that this profile is filled
 
@@ -154,8 +155,6 @@ contains
     if ( AMD_iBRC .le. num_nadir_profiles ) then
       ! loop over model levels
       do i=1, num_levs
-
-        !  #]
         !  #[ screen: Temperature nadir
         !IntAus values for temperature, unit 0.01K
         val_IntAus     = AMD_profile%Met_MDS_nadir%Met_Layer(i)%T
@@ -186,7 +185,6 @@ contains
         endif
 
         !  #]
-    
       end do  ! loop over levels
     end if  ! check this profile is filled
 
@@ -198,14 +196,29 @@ contains
            'AMD_T_out_of_bounds_off_nadir')
     endif
 
+    if (problem_detected_in_P_off_nadir) then
+      AMD_InputScreening%valid_profile    = .false.
+      AMD_InputScreening%detected_problem = AMD_P_out_of_bounds_off_nadir
+      call logmsg(log_science_warn, 'AMD_InputScreening%detected_problem: '//&
+           'AMD_P_out_of_bounds_off_nadir')
+    endif
+
     ! TODO: Given that only off-nadir profiles should be used in the L2Bp
     ! then it is wise to potentially overwrite the valid_profile result for 
     ! the off-nadir with the nadir result.  Should have seperate QC for nadir/off-nadir
+
     if (problem_detected_in_T_nadir) then
       AMD_InputScreening%valid_profile    = .false.
       AMD_InputScreening%detected_problem = AMD_T_out_of_bounds_nadir
       call logmsg(log_science_warn, 'AMD_InputScreening%detected_problem: '//&
            'AMD_T_out_of_bounds_nadir')
+    endif
+
+    if (problem_detected_in_P_nadir) then
+      AMD_InputScreening%valid_profile    = .false.
+      AMD_InputScreening%detected_problem = AMD_P_out_of_bounds_nadir
+      call logmsg(log_science_warn, 'AMD_InputScreening%detected_problem: '//&
+           'AMD_P_out_of_bounds_nadir')
     endif
 
   end subroutine Screen_AMD_Data

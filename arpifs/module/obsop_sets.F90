@@ -22,7 +22,7 @@ module obsop_sets
 
 !   Niels Bormann    01-Feb-2016 Include zenith angle when available
 !   A. Geer          04-Apr-2016 Use type-bound procedures for a tidier object
-
+!   P. Lean          23-Mar-2017 Added set boundaries for OOPS Jo-table
 !------------------------------------------------------------------------
 
 use parkind1, only : jpim, jprb
@@ -54,6 +54,8 @@ type, public :: type_set_info
   integer(kind=jpim) :: codetype_sat  ! limited to satellites, used for odb access
   integer(kind=jpim) :: sensor        ! true sensor ID, satellites only (else -1)
   integer(kind=jpim) :: sensor_safe   ! sensor ID range limited to 0:NINST-1 for use with e.g. VarQC arrays
+  integer(kind=jpim) :: start_global_row ! index of first row in set in the global observation vector
+  integer(kind=jpim) :: end_global_row   ! index of last row in set in the global observation vector
   integer(kind=jpim), pointer :: mapomm(:) ! points to the GOM indices needed to create a GOM_PLUS
   real(kind=jprb), pointer :: zenith(:) ! zenith angle in degrees for SATEMS
 end type
@@ -98,6 +100,7 @@ subroutine make_sets(this,ydodb,ktslotno,kobtot,kofftot,ldthsafe_replication)
 
   integer(kind=jpim) :: kset
   integer(kind=jpim), allocatable :: itypob(:),ilnset(:),imxbdy(:),isumbdy(:),itslset(:)
+  integer(kind=jpim) :: iglobal
 
   real(kind=jprb) :: zhook_handle
   if (lhook) call dr_hook('make_sets%class_obsop_sets',0,zhook_handle)
@@ -121,39 +124,49 @@ subroutine make_sets(this,ydodb,ktslotno,kobtot,kofftot,ldthsafe_replication)
 
   allocate(this%yset_info(this%ntotal_sets))
 
-  do kset=1,this%ntotal_sets 
-    associate(info=>this%yset_info(kset))
+  iglobal = 1
 
-    info%id    = kset
-    info%lnset = ilnset(kset)
-    info%mxbdy = imxbdy(kset)
-    info%sumbdy= isumbdy(kset)
-    info%tslot = itslset(kset)
-    info%obstype = mod(itypob(kset),100)
-    info%group = mod(itypob(kset)/100,100)
+  do kset=1,this%ntotal_sets 
+    associate(this_info=>this%yset_info(kset))
+
+    this_info%id    = kset
+    this_info%lnset = ilnset(kset)
+    this_info%mxbdy = imxbdy(kset)
+    this_info%sumbdy= isumbdy(kset)
+    this_info%tslot = itslset(kset)
+    this_info%obstype = mod(itypob(kset),100)
+    this_info%group = mod(itypob(kset)/100,100)
 
     if(.not. lcanari .and. &
-    & (info%obstype == nsatem .or. info%obstype == nallsky)) then
-      info%codetype_sat = satgrp_table(info%group)%codetype
-    elseif(info%obstype == nsatob)then
-      info%codetype_sat = satobgrp_table(info%group)%codetype
-    elseif(info%obstype == nlidar .and. (info%group == 1 ))then ! aeolus dwl
-      info%codetype_sat = ndwlpcd  
-    elseif(info%obstype == nlimb)then
-      info%codetype_sat = y_limbgrp_table(info%group)%codetype  
+    & (this_info%obstype == nsatem .or. this_info%obstype == nallsky)) then
+      this_info%codetype_sat = satgrp_table(this_info%group)%codetype
+    elseif(this_info%obstype == nsatob)then
+      this_info%codetype_sat = satobgrp_table(this_info%group)%codetype
+    elseif(this_info%obstype == nlidar .and. (this_info%group == 1 ))then ! aeolus dwl
+      this_info%codetype_sat = ndwlpcd  
+    elseif(this_info%obstype == nlimb)then
+      this_info%codetype_sat = y_limbgrp_table(this_info%group)%codetype  
     else
-      info%codetype_sat=-1
+      this_info%codetype_sat=-1
     endif
 
-    info%sensor = -1
-    if ( any(info%codetype_sat == (/ngthrb,nssmi,ntcwc/)) ) info%sensor=satgrp_table(info%group)%sensor
+    this_info%sensor = -1
+    if ( any(this_info%codetype_sat == (/ngthrb,nssmi,ntcwc/)) ) this_info%sensor=satgrp_table(this_info%group)%sensor
 
-    info%sensor_safe=1
-    if((info%obstype == nsatem .or. info%obstype == nallsky)) &
-    & info%sensor_safe=satgrp_table(info%group)%sensor_safe
+    this_info%sensor_safe=1
+    if((this_info%obstype == nsatem .or. this_info%obstype == nallsky)) &
+    & this_info%sensor_safe=satgrp_table(this_info%group)%sensor_safe
 
-    info%mapomm=>this%mmapomm(1:info%lnset,kset)
-    info%zenith=>this%zenith(1:info%lnset,kset)
+    this_info%start_global_row = iglobal
+    this_info%end_global_row   = iglobal + this_info%sumbdy - 1
+    iglobal = iglobal + this_info%sumbdy
+
+    this_info%start_global_row = iglobal
+    this_info%end_global_row   = iglobal + this_info%sumbdy - 1
+    iglobal = iglobal + this_info%sumbdy
+
+    this_info%mapomm=>this%mmapomm(1:this_info%lnset,kset)
+    this_info%zenith=>this%zenith(1:this_info%lnset,kset)
 
     end associate
   enddo
@@ -209,41 +222,41 @@ function name(this,kset,cdbasename)
   integer(kind=jpim) :: isensor, icodetype, isatid, imethod
   real(kind=jprb) :: zhook_handle
 
+  associate(this_info=>this%yset_info(kset))
+
   if (lhook) call dr_hook('name%class_obsop_sets',0,zhook_handle)
 
-  associate(info=>this%yset_info(kset))
-
-  if ((info%obstype == nsatem) .or. (info%obstype == nallsky)) then
+  if ((this_info%obstype == nsatem) .or. (this_info%obstype == nallsky)) then
 
     ! ATOVS
-    isensor = satgrp_table(info%group)%sensor
-    icodetype = satgrp_table(info%group)%codetype
-    isatid = satgrp_table(info%group)%bufrid
+    isensor = satgrp_table(this_info%group)%sensor
+    icodetype = satgrp_table(this_info%group)%codetype
+    isatid = satgrp_table(this_info%group)%bufrid
     if (isensor >= 0 .and. isensor <= ninst-1) then
       write(name,clformat)&
-          & trim(cdbasename),'>OBSGRP=',trim(inst_name(isensor)),isatid,isensor,icodetype,info%obstype
+          & trim(cdbasename),'>OBSGRP=',trim(inst_name(isensor)),isatid,isensor,icodetype,this_info%obstype
     else
       write(name,clformat)&
-          & trim(cdbasename),'>OBSGRP=','<UNDEF>',isatid,isensor,icodetype,info%obstype
+          & trim(cdbasename),'>OBSGRP=','<UNDEF>',isatid,isensor,icodetype,this_info%obstype
     endif
 
-  elseif (info%obstype == nsatob) then 
+  elseif (this_info%obstype == nsatob) then 
 
     ! satob
-    imethod = satobgrp_table(info%group)%method
-    icodetype = satobgrp_table(info%group)%codetype
-    isatid = satobgrp_table(info%group)%bufrid
+    imethod = satobgrp_table(this_info%group)%method
+    icodetype = satobgrp_table(this_info%group)%codetype
+    isatid = satobgrp_table(this_info%group)%bufrid
     if (imethod >= 0 .and. imethod <= mxmethod) then
       write(name,clformat)&
-          & trim(cdbasename),'>OBSGRP=',trim(chmethod(imethod)),isatid,imethod,icodetype,info%obstype
+          & trim(cdbasename),'>OBSGRP=',trim(chmethod(imethod)),isatid,imethod,icodetype,this_info%obstype
     else
       write(name,clformat)&
-          & trim(cdbasename),'>OBSGRP=','<UNDEF>',isatid,imethod,icodetype,info%obstype
+          & trim(cdbasename),'>OBSGRP=','<UNDEF>',isatid,imethod,icodetype,this_info%obstype
     endif
 
   else 
     ! any other obs.type
-    write(name,'(a,a,i2.2)') trim(cdbasename),'>OBSGRP=',info%obstype
+    write(name,'(a,a,i2.2)') trim(cdbasename),'>OBSGRP=',this_info%obstype
   endif
 
   if (lhook) call dr_hook('name%class_obsop_sets',1,zhook_handle)

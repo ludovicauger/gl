@@ -9,13 +9,13 @@ SUBROUTINE rttov_nullify_prof( &
 ! Method:
 !
 ! Imported Type Definitions:
-  USE rttov_types, ONLY : profile_Type
+  USE rttov_types, ONLY : rttov_profile
   USE parkind1, ONLY : jpim
   IMPLICIT NONE
 ! subroutine arguments
 ! scalar arguments with intent(out):
   INTEGER(KIND=jpim) , INTENT(IN)              :: nprof          ! number of profiles
-  TYPE(profile_Type ), INTENT(INOUT)           :: profiles(nprof)! profiles
+  TYPE(rttov_profile ), INTENT(INOUT)           :: profiles(nprof)! profiles
 !INTF_END
 ! Local Arrays and Scalars:
   INTEGER(KIND=jpim) :: j

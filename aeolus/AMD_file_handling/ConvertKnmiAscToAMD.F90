@@ -52,7 +52,6 @@ program ConvertKnmiAscToAMD
   USE MainProductHeader, only: maxlen_Baseline
 
   ! support modules
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
   USE ErrorHandler, only: no_error, error_cmdline_options, &
        request_program_to_stop, error_allocate, error_reading_file

@@ -1,6 +1,13 @@
-SUBROUTINE rttov_init_rad(rad, rad2)
 ! Description:
-!   Initialise radiance structure
+!> @file
+!!   Initialise a radiance structure.
+!
+!> @brief
+!!   Initialise a radiance structure and optionally also a
+!!   secondary radiance structure.
+!!
+!! @param[in,out]  rad   Radiance structure to initialise
+!! @param[in,out]  rad2  Secondary radiance structure to initialise, optional
 !
 ! Copyright:
 !    This software was developed within the context of
@@ -11,30 +18,21 @@ SUBROUTINE rttov_init_rad(rad, rad2)
 !    within the NWP SAF. The partners in the NWP SAF are
 !    the Met Office, ECMWF, KNMI and MeteoFrance.
 !
-!    Copyright 2010, EUMETSAT, All Rights Reserved.
+!    Copyright 2015, EUMETSAT, All Rights Reserved.
 !
-! Method:
-!
-! Current Code Owner: SAF NWP
-!
-! History:
-! Version   Date     Comment
-! -------   ----     -------
-! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
-!
-!
-! Code Description:
-!   Language:           Fortran 90.
-!   Software Standards: "European Standards for Writing and
-!     Documenting Exchangeable Fortran 90 Code".
-  USE rttov_types, ONLY : radiance_type, radiance2_type
+SUBROUTINE rttov_init_rad(rad, rad2)
+
+  USE rttov_types, ONLY : rttov_radiance, rttov_radiance2
 !INTF_OFF
   USE parkind1, ONLY : jprb
 !INTF_ON
+
   IMPLICIT NONE
-  TYPE(radiance_type),  INTENT(INOUT)           :: rad
-  TYPE(radiance2_type), INTENT(INOUT), OPTIONAL :: rad2
+
+  TYPE(rttov_radiance),  INTENT(INOUT)           :: rad
+  TYPE(rttov_radiance2), INTENT(INOUT), OPTIONAL :: rad2
 !INTF_END
+
   rad%clear       = 0._jprb
   rad%total       = 0._jprb
   rad%bt_clear    = 0._jprb

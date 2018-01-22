@@ -1,19 +1,19 @@
-SUBROUTINE GETFPLUN(KUNIT)
+SUBROUTINE GETFPLUN(KDOM,KUNIT)
 
 !**** *GETFPLUN*  - GET FULLPOS LOGICAL UNIT NUMBERS
 
 !     PURPOSE.
 !     --------
-!           To get the logical unit numbers reserved to Fullpos files (as many
-!           as possible subdomains)
+!           To get the logical unit number of the file reserved to a Fullpos subdomain
 
 !**   INTERFACE.
 !     ----------
-!       *CALL* *GETFPLUN(KUNIT)*
+!       *CALL* *GETFPLUN(KDOM,KUNIT)*
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
-!            KUNIT  : logical unit numbers
+!            KDOM   : domain index
+!            KUNIT  : logical unit number
 
 !        IMPLICIT ARGUMENTS
 !        --------------------
@@ -38,11 +38,11 @@ SUBROUTINE GETFPLUN(KUNIT)
 
 !     MODIFICATIONS.
 !     --------------
+!        R. El Khatib 17-May-2017 return only the logical unit number corresponding to the domain index given in argument
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-USE PARFPOS  , ONLY : JPOSDOM
 USE YOMLUN   , ONLY : NULFP01  ,NULFP02  ,NULFP03 ,NULFP04  ,NULFP05  ,NULFP06  ,NULFP07  ,&
  & NULFP08 ,NULFP09  ,NULFP10  ,NULFP11  ,NULFP12 ,NULFP13  ,NULFP14  ,NULFP15  
 
@@ -50,38 +50,55 @@ USE YOMLUN   , ONLY : NULFP01  ,NULFP02  ,NULFP03 ,NULFP04  ,NULFP05  ,NULFP06  
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),  INTENT(OUT) :: KUNIT(:) 
+INTEGER(KIND=JPIM),  INTENT(IN)  :: KDOM
+INTEGER(KIND=JPIM),  INTENT(OUT) :: KUNIT
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: IULFP(JPOSDOM)
-
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GETFPLUN',0,ZHOOK_HANDLE)
 
-IF (SIZE(KUNIT) > JPOSDOM) THEN
-  CALL ABOR1('GETFPLUN : KUNIT TOO BIG')
-ELSE
-  IULFP(01)=NULFP01
-  IULFP(02)=NULFP02
-  IULFP(03)=NULFP03
-  IULFP(04)=NULFP04
-  IULFP(05)=NULFP05
-  IULFP(06)=NULFP06
-  IULFP(07)=NULFP07
-  IULFP(08)=NULFP08
-  IULFP(09)=NULFP09
-  IULFP(10)=NULFP10
-  IULFP(11)=NULFP11
-  IULFP(12)=NULFP12
-  IULFP(13)=NULFP13
-  IULFP(14)=NULFP14
-  IULFP(15)=NULFP15
-  KUNIT(:)=IULFP(1:SIZE(KUNIT))
-ENDIF
+SELECT CASE (KDOM)
+  CASE (:0)
+    CALL ABOR1('GETFPLUN : KDOM NEGATIVE OR NULL')
+  CASE(01)
+    KUNIT=NULFP01
+  CASE(02)
+    KUNIT=NULFP02
+  CASE(03)
+    KUNIT=NULFP03
+  CASE(04)
+    KUNIT=NULFP04
+  CASE(05)
+    KUNIT=NULFP05
+  CASE(06)
+    KUNIT=NULFP06
+  CASE(07)
+    KUNIT=NULFP07
+  CASE(08)
+    KUNIT=NULFP08
+  CASE(09)
+    KUNIT=NULFP09
+  CASE(10)
+    KUNIT=NULFP10
+  CASE(11)
+    KUNIT=NULFP11
+  CASE(12)
+    KUNIT=NULFP12
+  CASE(13)
+    KUNIT=NULFP13
+  CASE(14)
+    KUNIT=NULFP14
+  CASE(15)
+    KUNIT=NULFP15
+  CASE DEFAULT
+    CALL ABOR1('GETFPLUN : KDOM TOO BIG')
+END SELECT
 
 IF (LHOOK) CALL DR_HOOK('GETFPLUN',1,ZHOOK_HANDLE)
 

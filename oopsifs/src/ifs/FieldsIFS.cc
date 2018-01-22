@@ -23,17 +23,10 @@ using oops::Log;
 namespace ifs {
 // -----------------------------------------------------------------------------
   FieldsIFS::FieldsIFS(const GeometryIFS & geom, const VariablesIFS & vars, const ModelIFS & model)
-    : geom_(new GeometryIFS(geom)), vars_(new VariablesIFS(vars)) , model_(new ModelIFS(model) ),linmodel_()
+    : geom_(new GeometryIFS(geom)), vars_(new VariablesIFS(vars)), model_()
 {
-  //model_ = & model;
+  model_.reset(new ModelIFS(model));
   ifs_field_create_f90(flds_, geom_->toFortran(), vars_->toFortran(), model_->toFortran());
-}
-// -----------------------------------------------------------------------------
-  FieldsIFS::FieldsIFS(const GeometryIFS & geom, const VariablesIFS & vars, const LinearModelIFS & linmodel)
-    : geom_(new GeometryIFS(geom)), vars_(new VariablesIFS(vars)) , linmodel_(new LinearModelIFS(linmodel) ),model_()
-{
-  //model_ = & model;
-  ifs_field_create_f90(flds_, geom_->toFortran(), vars_->toFortran(), linmodel_->toFortran());
 }
 // -----------------------------------------------------------------------------
   FieldsIFS::FieldsIFS(const GeometryIFS & geom, const VariablesIFS & vars)
@@ -47,7 +40,6 @@ namespace ifs {
 FieldsIFS::FieldsIFS(const FieldsIFS & other, const bool copyFields)
   : geom_(other.geom_), vars_(other.vars_) //, model_(new ModelIFS(*other.model_))  //, model_(other.model_)
 {
-  //model_ = other.model_;
   if (other.model_) {
     other.model_->check_contents("FieldIFS copy-cons after inherited new model, other.model_ : ");
     model_.reset(new ModelIFS(*other.model_));
@@ -90,6 +82,10 @@ FieldsIFS & FieldsIFS::operator*=(const double & zz) {
 // -----------------------------------------------------------------------------
 void FieldsIFS::zero() {
   ifs_field_zero_f90(flds_);
+}
+// -----------------------------------------------------------------------------
+void FieldsIFS::random() {
+  ifs_field_random_f90(flds_);
 }
 // -----------------------------------------------------------------------------
 void FieldsIFS::axpy(const double & zz, const FieldsIFS & rhs) {
@@ -146,18 +142,12 @@ void FieldsIFS::setModel(const ModelIFS & mod ) {
   ifs_field_set_model_f90(flds_, mod.toFortran());
 }
 // -----------------------------------------------------------------------------
-//void FieldsIFS::setModel(const int mod ) const {
-void FieldsIFS::setModel(const LinearModelIFS & mod ) {
-  //  model_.reset( new ModelIFS(mod) );
-  linmodel_.reset( new LinearModelIFS(mod) );
-  ifs_field_set_model_f90(flds_, mod.toFortran());
-}
-// -----------------------------------------------------------------------------
 void FieldsIFS::write(const eckit::Configuration & config,
-                      const util::DateTime & time, const util::Duration & step) const {
+                      const util::DateTime & time, const util::Duration & step,
+                      const util::Duration & anoffset) const {
   const eckit::Configuration * conf = &config;
   const util::DateTime * pt = &time;
-  ifs_field_write_file_f90(flds_, &conf, &pt, step.toSeconds());
+  ifs_field_write_file_f90(flds_, &conf, &pt, step.toSeconds(),anoffset.toSeconds());
 }
 // -----------------------------------------------------------------------------
 double FieldsIFS::norm() const {

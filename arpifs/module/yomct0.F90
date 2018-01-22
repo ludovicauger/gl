@@ -135,9 +135,6 @@ SAVE
 ! ----- type of equations:
 ! LNHDYN    : .T. if 3-D non-hydrostatic dynamics is active
 
-! ----- split ECMWF physics:
-! LSLPHY    : for split physics (one part at t-Dt, one part at t+Dt);
-!             can be used only at ECMWF with the ECMWF package.
 
 ! ----- way of computing initial state:
 ! N2DINI    : 1 initialization for 2D with Haurwitz wave
@@ -195,7 +192,6 @@ SAVE
 !========== ASSIMILATION SWITCHES =============================================
 
 ! L4DVAR  : .T. => 4DVAR (occurs only if NSTOP>1 and NCONF=131)
-! LNOBGON : .F. if eq. .T. no stop if unsuccessful reading of CMA files
 ! LCANARI : .T. = term to control French OI
 ! NTASKS_CANARI : Number of tasks for CANARI.
 ! LGUESS  : .T. = term of first guess included
@@ -327,7 +323,6 @@ LOGICAL :: LREGETA
 LOGICAL :: LVFE_REGETA
 INTEGER(KIND=JPIM) :: NQUAD
 LOGICAL :: LNHDYN
-LOGICAL :: LSLPHY
 INTEGER(KIND=JPIM) :: N2DINI
 INTEGER(KIND=JPIM) :: N3DINI
 LOGICAL :: LSPRT
@@ -361,7 +356,6 @@ INTEGER(KIND=JPIM) :: NDHPTS(0:JPNPST)
 
 ! * Assimilation:
 LOGICAL :: L4DVAR=.FALSE.
-LOGICAL :: LNOBGON
 LOGICAL :: LCANARI
 INTEGER(KIND=JPIM) :: NTASKS_CANARI
 LOGICAL :: LGUESS

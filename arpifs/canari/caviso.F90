@@ -56,8 +56,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------------
 
 #include "qabitu.func.h"
-#include "getdb.h"
-#include "putdb.h"
+
+#include "getdb.intfb.h"
+#include "putdb.intfb.h"
 
 #include "openmp_obs.h"
 

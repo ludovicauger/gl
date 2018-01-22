@@ -16,7 +16,7 @@ NAMELIST/NAMCT0/LFDBOP,LFBDAP &
               &,NDHPTS &
               &,NFRMASSCON,NMASSCONS &
               &,LIOLEVG, NUNDEFLD &
-              &,LGUESS,LOBS,LOBSC1,LSIMOB,LNOBGON &
+              &,LGUESS,LOBS,LOBSC1,LSIMOB &
               &,LSCREEN,L_SPLIT_SCREEN,L_SCREEN_CALL, LSCREEN_OPENMP &
               &,LMONITORING &
               &,LINFLAT,LINFLP9,LINFLF1 &
@@ -26,11 +26,10 @@ NAMELIST/NAMCT0/LFDBOP,LFBDAP &
               &,LREGETA,LVFE_REGETA &
               &,LREFOUT &
               &,LOLDPP, NOPT_MEMORY &
-              &,LREFGEN,LSLPHY &
+              &,LREFGEN &
               &,LTRAJNH &
               &,LBACKG,LSPBSBAL,LAROME &
-              &,NFRCORM,LSFORC,LSFORCS,LCALLSFX,LSFXLSM,CMETER,CEVENT&
-              &,LWRSPECA_GP,LSUSPECA_GP,LWRSPECA_GP_UV,LSUSPECA_GP_UV&
+              &,NFRCORM,LSFORC,LSFORCS,LCALLSFX,LSFXLSM,CMETER,CEVENT &
+              &,LWRSPECA_GP,LSUSPECA_GP,LWRSPECA_GP_UV,LSUSPECA_GP_UV &
               &,LGRIB_API,LCOUPLO4, L4DVAR, L_OOPS
-
 !     ------------------------------------------------------------------

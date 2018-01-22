@@ -17,8 +17,8 @@ USE VARNO_MODULE, ONLY : VARNO
 
 implicit none
 
-#include "getdb.h"
-#include "putdb.h"
+#include "getdb.intfb.h"
+#include "putdb.intfb.h"
 
 CHARACTER(LEN=4)  ,INTENT(IN)    :: CD_NOMBASE 
 INTEGER(KIND=JPIM)               :: icq(30), ilela(30)

@@ -3,13 +3,14 @@
 !     --------------------------------------------------------
 NAMELIST/NAMPAR1/ LSPLIT,LEQ_REGIONS,NSLPAD,&
       &NSTRIN,NSTROUT,NFLDIN,NCOMBFLEN,&
-      &NOUTTYPE,LPPTSF,NPPBUFLEN,NPPFILES,&
+      &NOUTTYPE,&
       &LSLONDEM,LSPLITOUT,NWRTOUT,&
       &LSLDEBUG,&
       &LSYNC_SLCOM,LSYNC_TRANS,&
       &M_BARRINC_DIWRGRID,L_GATHERV_WRGP,&
-      &NDISTIO, &
-      &LUSEWRGRIDALL
+      &NDISTIO,&
+      &LUSEWRGRIDALL,&
+      &NTRANS_SYNC_LEVEL,NSLCOMM_SYNC_LEVEL
 !     ------------------------------------------------------------------
 
 

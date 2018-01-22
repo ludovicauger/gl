@@ -22,20 +22,20 @@ class GeometryF90 : private boost::noncopyable,
 
   explicit GeometryF90(const eckit::Configuration & conf) {
     const eckit::Configuration * configc = &conf;
-    ifs_geo_setup_f90(&f90geom_, &configc);
+    ifs_geo_setup_f90(f90geom_, &configc);
   }
 
   ~GeometryF90() {
-    ifs_geo_delete_f90(&f90geom_);
+    ifs_geo_delete_f90(f90geom_);
   }
 
   void print(std::ostream & os) const {
     os << "GeometryIFS should print something here.";
   }
 
-  const F90geom * const * toFortran() const {return &f90geom_;}
+  const F90geom toFortran() const {return f90geom_;}
  private:
-  F90geom * f90geom_;
+  F90geom  f90geom_;
 };
 
 // -----------------------------------------------------------------------------
@@ -48,7 +48,7 @@ class GeometryIFS : private util::ObjectCounter<GeometryIFS> {
   GeometryIFS(const GeometryIFS & other): geom_(other.geom_) {}
   ~GeometryIFS() {}
 
-  const F90geom * const * toFortran() const {return geom_->toFortran();}
+  const F90geom toFortran() const {return geom_->toFortran();}
 
   friend std::ostream & operator<< (std::ostream & os, const GeometryIFS & res) {
     res.geom_->print(os); return os;

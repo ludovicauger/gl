@@ -1,13 +1,16 @@
-Subroutine rttov_checkpcchan( &
-       & nprofiles,         &
-       & nchannels,         &
-       & opts,              &
-       & chanprof,          &
-       & coefs,             &
-       & ERR                &
-       & )
 ! Description:
-!   Checks input channel list against PC regression channel set
+!> @file
+!!   Check input channel list against PC regression channel set
+!
+!> @brief
+!!   Check input channel list against PC regression channel set
+!!
+!! @param[in]     nprofiles            number of input profiles
+!! @param[in]     nchanprof            number of channels being simulated
+!! @param[in]     opts                 options to configure the simulations
+!! @param[in]     chanprof             specifies channels and profiles to simulate
+!! @param[in]     coefs                coefficients structure for instrument to simulate
+!! @param[out]    err                  status on exit
 !
 ! Copyright:
 !    This software was developed within the context of
@@ -18,86 +21,68 @@ Subroutine rttov_checkpcchan( &
 !    within the NWP SAF. The partners in the NWP SAF are
 !    the Met Office, ECMWF, KNMI and MeteoFrance.
 !
-!    Copyright 2010, EUMETSAT, All Rights Reserved.
+!    Copyright 2015, EUMETSAT, All Rights Reserved.
 !
-! Method:
-!
-! Current Code Owner: SAF NWP
-!
-! History:
-! Version   Date     Comment
-! -------   ----     -------
-! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
-!
-!
-! Code Description:
-!   Language:           Fortran 90.
-!   Software Standards: "European Standards for Writing and
-!     Documenting Exchangeable Fortran 90 Code".
+SUBROUTINE rttov_checkpcchan( &
+         nprofiles,         &
+         nchanprof,         &
+         opts,              &
+         chanprof,          &
+         coefs,             &
+         err)
 !INTF_OFF
 #include "throw.h"
 !INTF_ON
-
-Use parkind1, only : jpim
-
-Use rttov_types, only: rttov_options, rttov_chanprof, rttov_coefs
-
+USE parkind1, ONLY : jpim
+USE rttov_types, ONLY: rttov_options, rttov_chanprof, rttov_coefs
 !INTF_OFF
-Use parkind1, Only : &
-    jpim
-
+USE parkind1, ONLY : jpim
 !INTF_ON
 
-Implicit None
-INTEGER(KIND=jpim)     , INTENT(IN)    :: nprofiles
-INTEGER(KIND=jpim)     , INTENT(IN)    :: nchannels
-TYPE(rttov_options)    , INTENT(IN)    :: opts
-TYPE(rttov_chanprof)   , INTENT(IN)    :: chanprof(:)
-TYPE(rttov_coefs   )   , INTENT(IN)    :: coefs
-INTEGER(KIND=jpim)     , INTENT(OUT)   :: ERR
+  IMPLICIT NONE
+  INTEGER(KIND=jpim),   INTENT(IN)  :: nprofiles
+  INTEGER(KIND=jpim),   INTENT(IN)  :: nchanprof
+  TYPE(rttov_options),  INTENT(IN)  :: opts
+  TYPE(rttov_chanprof), INTENT(IN)  :: chanprof(:)
+  TYPE(rttov_coefs),    INTENT(IN)  :: coefs
+  INTEGER(KIND=jpim),   INTENT(OUT) :: err
 !INTF_END
 
-INTEGER(KIND=jpim) :: prof
-INTEGER(KIND=jpim) :: i
-INTEGER(KIND=jpim) :: dc(nchannels/nprofiles)
+  INTEGER(KIND=jpim) :: prof
+  INTEGER(KIND=jpim) :: i
+  INTEGER(KIND=jpim) :: dc(nchanprof/nprofiles)
 !-----End of header-------------------------------------------------------------
 
-TRY
+  TRY
 
-    ! test if the number of channels per profile is compatible
-    ! with the regression set
-    IF( nchannels/nprofiles .ne. coefs%coef_pccomp%pcreg(opts%rt_ir%pc%ipcbnd,opts%rt_ir%pc%ipcreg)%fmv_pc_npred ) THEN
-      ERR = 1_jpim
-    ENDIF
-    THROWM( ERR .NE. 0 , "PC calc; invalid number of regression channels")
+  ! Test if the number of channels per profile is compatible with the regression set
+  IF (nchanprof/nprofiles .NE. coefs%coef_pccomp%pcreg(opts%rt_ir%pc%ipcbnd,opts%rt_ir%pc%ipcreg)%fmv_pc_npred) THEN
+    err = 1_jpim
+  ENDIF
+  THROWM(err.NE.0, "PC calc; invalid number of regression channels")
 
-    IF ( chanprof(1)%chan .eq. 1 .AND. chanprof(nchannels)%chan .eq. nchannels/nprofiles ) THEN
+  IF (chanprof(1)%chan == 1 .AND. chanprof(nchanprof)%chan == nchanprof/nprofiles) THEN
 
-      ! test if channels are [1..N] 
-      DO prof = 1, nprofiles
-        i=1 + (prof-1)*(nchannels/nprofiles)
-        dc = coefs%coef%ff_ori_chn(chanprof(i:i+(nchannels/nprofiles)-1)%chan) - &
-           & coefs%coef_pccomp%pcreg(opts%rt_ir%pc%ipcbnd,opts%rt_ir%pc%ipcreg)%predictindex(:)
-        IF( ANY (dc .ne. 0_jpim )) THEN
-          ERR = 1_jpim
-        ENDIF
-      ENDDO
+    ! Test if channels are [1..N]
+    DO prof = 1, nprofiles
+      i = 1 + (prof-1) * (nchanprof/nprofiles)
+      dc = coefs%coef%ff_ori_chn(chanprof(i:i+(nchanprof/nprofiles)-1)%chan) - &
+           coefs%coef_pccomp%pcreg(opts%rt_ir%pc%ipcbnd,opts%rt_ir%pc%ipcreg)%predictindex(:)
+      IF (ANY(dc .NE. 0_jpim)) err = 1_jpim
+    ENDDO
 
-    ELSE
+  ELSE
 
-      ! test if channels are exactly the same as the predictors
-      DO prof = 1, nprofiles
-        i=1 + (prof-1)*(nchannels/nprofiles)
-        dc = chanprof(i:i+(nchannels/nprofiles)-1)%chan - &
-           & coefs%coef_pccomp%pcreg(opts%rt_ir%pc%ipcbnd,opts%rt_ir%pc%ipcreg)%predictindex(:)
-        IF( ANY (dc .ne. 0_jpim )) THEN
-          ERR = 1_jpim
-        ENDIF
-      ENDDO
+    ! Test if channels are exactly the same as the predictors
+    DO prof = 1, nprofiles
+      i = 1 + (prof-1) * (nchanprof/nprofiles)
+      dc = chanprof(i:i+(nchanprof/nprofiles)-1)%chan - &
+           coefs%coef_pccomp%pcreg(opts%rt_ir%pc%ipcbnd,opts%rt_ir%pc%ipcreg)%predictindex(:)
+      IF (ANY(dc .NE. 0_jpim)) err = 1_jpim
+    ENDDO
 
-    ENDIF
+  ENDIF
+  THROWM(err.NE.0, "PC calc; invalid regression channels indices")
 
-    THROWM( ERR .NE. 0 , "PC calc; invalid regression channels indices")
-
-CATCH
-End Subroutine
+  CATCH
+END SUBROUTINE

@@ -82,11 +82,12 @@ SUBROUTINE LARCHE2(KPROMA,KSTART,KPROF,&
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCSGEOM, ONLY : TCSGEOM
-USE YOMGSGEOM, ONLY : TGSGEOM
-USE YOMJFH   , ONLY : N_VMASS
+USE PARKIND1  , ONLY : JPIM, JPRB
+USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
+USE YOMCSGEOM , ONLY : TCSGEOM
+USE YOMGSGEOM , ONLY : TGSGEOM
+USE YOMJFH    , ONLY : N_VMASS
+USE LARCHE_HLP, ONLY : JFH_VMOD, JFH_VIF2
 
 !     ------------------------------------------------------------------
 
