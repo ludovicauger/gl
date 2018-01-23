@@ -393,9 +393,9 @@ IF (TSPHY > 0.0_JPRB) THEN
     
       ZDZ(JLON)   = ZFVEL(JLON,JLEV)*TSPHY
     
-      ZWORK3(JLON) = MAX(0.0_JPRB,ZDPSG(JLON,JLEV)*MAX(0._JPRB,1._JPRB-ZP1)*ZQPR(JLON,JLEV) + &
+      ZWORK3(JLON) = MAX(0.0_JPRB,ZDPSG(JLON,JLEV)*ZQPR(JLON,JLEV) + &
        &              TSPHY*(PFPLSL(JLON,JLEV-1)) + ZAUTOL(JLON,JLEV))
-      ZQPSTOT(JLON) = MAX(0.0_JPRB,ZDPSG(JLON,JLEV)*MAX(0._JPRB,1._JPRB-ZP1)*ZQPS(JLON,JLEV) + &
+      ZQPSTOT(JLON) = MAX(0.0_JPRB,ZDPSG(JLON,JLEV)*ZQPS(JLON,JLEV) + &
        &              TSPHY*(PFPLSN(JLON,JLEV-1)) + ZAUTOI(JLON,JLEV))
 
 !  New formulation which does not take into account initial contents

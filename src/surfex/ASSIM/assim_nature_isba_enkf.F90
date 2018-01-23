@@ -41,7 +41,6 @@ USE MODI_ABOR1_SFX
 USE MODI_ADD_FORECAST_TO_DATE_SURF
 !
 USE MODI_OUTER_PRODUCT
-USE MODE_EKF
 USE MODE_RANDOM
 !
 ! -----------------------------------------------------------

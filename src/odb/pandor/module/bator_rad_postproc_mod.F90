@@ -28,7 +28,7 @@ USE PARKIND1, ONLY            : JPIM, JPRB, JPIB
 USE YOMHOOK, ONLY             : LHOOK, DR_HOOK
 USE BATOR_MODULE, ONLY        : BATOUT, ZENT, ZENTSUP, ZWAGON, CLSID, &
                               & NCIOCH, NCIDAT, NCIETM, NCINLV, NCILON, NCILAT, &
-                              & RABSO, RABSI, ABOR1, NMxChan, NULOBI, RADIANS
+                              & RABSO, NABSI, ABOR1, NMxChan, NULOBI, RADIANS
 USE BATOR_DATETIME_MOD, ONLY  : TDate, NewDate, DiffDate, ReturnDateArray
 USE YOMCST, ONLY              : RPI
 
@@ -821,7 +821,7 @@ SUBROUTINE RadAvgBodies(KPREVOBS, KPREVW, KOBS, KW, AVGDEF, KSCANLINEIDX, KSCANP
         IPREDDATE =IDATE
         IPREDSCAN = INT(ZENTSUP(JHDR, KSCANPOSIDX))
         IMAPLINE = 1
-        IMAP(:, :) = RABSI
+        IMAP(:, :) = NABSI
         LLRESET = .FALSE.
       ENDIF
 

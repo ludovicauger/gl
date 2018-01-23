@@ -3,18 +3,19 @@ MODULE BATOR_INIT_MOD
 USE PARKIND1, ONLY     : JPIM, JPRB, JPIB
 USE YOMHOOK, ONLY      : LHOOK, DR_HOOK
 USE BATOR_MODULE, ONLY : TS_SSMIS, TS_IASI, TS_SSMI, TS_AMSUA, TS_GEOWIND, TS_CRIS, &
-                       & TS_AMSUB, TS_HIRS, TS_AIRS, TS_ATMS, TS_SEVIRI, SATOBSSEL, &
+                       & TS_AMSUB, TS_HIRS, TS_AIRS, TS_ATMS, TS_SEVIRI, SATOBSSEL,HRADARSEL, &
                        & SATOBSSID, SATOBSSURF, SATOBSSENS, SATOBSWIND, nmxsat, &
-                       & TS_GMI, NFTS_SEVIRI,NF_SATOBSSEL,&
+                       & TS_GMI, NSeviri,NSevSel, HODIM, HMTVZA,HMTVZASEL,&
                        & inbobs, zdataloc, inbpool, nciotp, zsampl_radar, &
-                       & abor1, netconfig, INbTypeNetcdf,&
-                       & INbTypeObs, tconfig, TS_Gpssol,INbAllowedGpssol,GpssolMethod,&
+                       & abor1, NetConfig, INbTypeNetcdf, hdfconfig, INbTypeHdf5,&
+                       & INbTypeBufr, tconfig, TS_Gpssol,INbAllowedGpssol,GpssolMethod,&
                        & zent, ncinlv, ncioch, zwagon, ncivnm, &
-                       & batnam, batout,  inbslot, ndate,  &
+                       & batnam, batout,  inbslot, ndate, MinSeviriSatid,MaxSeviriSatid, &
+                       & MinMtvzaSatid, MaxMtvzaSatid, &
                        & idatdeb, idatfin, nreso, ncietm, ncidat, itnbopo, &
                        & inbotp, sigmao_coef, NScaWSolMax_DcdAscat, NReadMode_SatobFreq, LSCAT_REORDER,&
-                       & llprint, nbsaut, ectero, nfreq_sev, nfreqvert_tphr, nlon_grib, nlat_grib,&
-                       & lscat_uvbycell, ecterr_ascat25_uvbycell, ecterr_oscat50_uvbycell,&
+                       & llprint, ectero, nfreq_sev, nfreqvert_tphr, nlon_grib, nlat_grib, &
+                       & lscat_uvbycell, ecterr_ascat25_uvbycell, ecterr_oscat50_uvbycell, &
                        & ecterr_hscat50_uvbycell, ecterr_rscat50_uvbycell, ecterr_sscat50_uvbycell,&
                        & nulobi, nulfln, ipactif, ippassif, nabsi, rabsi, ratmsz, ratmsz, &
                        & rdtdz, ncisid, ncilon, ncilat, ncirln, ncilbo, ncilet, nabso, rabso, &
@@ -23,7 +24,7 @@ USE BATOR_MODULE, ONLY : TS_SSMIS, TS_IASI, TS_SSMI, TS_AMSUA, TS_GEOWIND, TS_CR
                        & jpxrads, naeolus_hdrperbrc, idx_aeolus_hdr, idx_aeolus_hdr_cal, &
                        & idx_aeolus_1b, idx_aeolus_2b, idx_aeolus_auxmet, naeolus_variable, &
                        & naeolus_spectrometer, naeolus_tripod_corr, LVARBC_APD, &
-                       & llignore_tpd, ll_applyqc1, ll_applyqc2, ll_applyqc3, NbMaxLevels, &
+                       & llignore_tpd, ll_applyqc1, ll_applyqc2, ll_applyqc3, NbGpsroMaxLevels, &
                        & NbTempMaxLevels,TempSondOrTraj,TempSondSplit, NbMinLevelHr, &
                        & ElimTemp0, ElimPilot0, LPacome, Origine,&
                        & LPERTOBS, NMEMBER, SATMINALTI,  &
@@ -94,7 +95,7 @@ SUBROUTINE bator_initloc
 
   REAL(KIND=JPRB)     :: Z_VAL
   REAL(KIND=JPRB)     :: ZHOOK_HANDLE
-  INTEGER(KIND=JPIM)  :: xx, iretalloc
+  INTEGER(KIND=JPIM)  :: xx, iretalloc, iret
 
 #include "bator_namelist.nam.h"
 
@@ -131,12 +132,6 @@ SUBROUTINE bator_initloc
   IPPASSIF(VARNO%RR)    = 1   ! RR
   IPPASSIF(VARNO%N)     = 1   ! nebulosite totale
   IPPASSIF(VARNO%SFALL) = 1   ! quantite de neige
-
-! valeurs manquantes
-  NABSI    = 999999           !  input
-  RABSI    = 1.7000E+38_JPRB  !  input
-  NABSO    =  2147483647      ! output = nmdi
-  RABSO    = -2147483647_JPRB ! output = rmdi
 
 ! constantes yomnumc
   RADIANS = RPI / 180.
@@ -438,17 +433,18 @@ SUBROUTINE bator_initloc
   LSCAT_REORDER(:)=.FALSE.
   ASCAT_XYGRID=25000._JPRB
 
-  INbTypeObs       = 100   ! nombre de blocs de donnees BUFR contenus dans param.cfg par defaut
-  INbTypeNetcdf    = 1     ! nombre de blocs de donnees NETCDF contenus dans param.cfg par defaut
-  INbAllowedGpssol = 500   ! nombre de GPSSOL autorise par defaut dans list.gpssol
+  INbTypeBufr      = 0     ! nombre de blocs de donnees BUFR contenus dans param.cfg par defaut
+  INbTypeNetcdf    = 0     ! nombre de blocs de donnees NETCDF contenus dans param.cfg par defaut
+  InbTypeHdf5      = 0     ! nombre de blocs de donnees HDF5 contenus dans param.cfg par defaut
+!  INbAllowedGpssol = 500   ! nombre de GPSSOL autorise par defaut dans list.gpssol
   GpssolMethod     = 'NULL'! methode de selection des Gpssol : 'MEAN' pour moyenne/Timeslot,
                            !'CENT' pour l'obs la plus proche du centre du timeslot
 
-  llignore_tpd = .FALSE.   ! activate tangent point drift (gpsro)
-  ll_applyqc1  = .TRUE.    ! see SUBROUTINE Gpsro in bator_decodbufr_mod.F90 
-  ll_applyqc2  = .TRUE.    ! see SUBROUTINE Gpsro in bator_decodbufr_mod.F90
-  ll_applyqc3  = .TRUE.    ! see SUBROUTINE Gpsro in bator_decodbufr_mod.F90
-  NbMaxLevels  = 300       ! (gpsro max number of levels)
+  llignore_tpd      = .FALSE.   ! activate tangent point drift (gpsro)
+  ll_applyqc1       = .TRUE.    ! see SUBROUTINE Gpsro in bator_decodbufr_mod.F90 
+  ll_applyqc2       = .TRUE.    ! see SUBROUTINE Gpsro in bator_decodbufr_mod.F90
+  ll_applyqc3       = .TRUE.    ! see SUBROUTINE Gpsro in bator_decodbufr_mod.F90
+  NbGpsroMaxLevels  = 300       ! (gpsro max number of levels)
 
   NbTempMaxLevels = 5000   ! tempomm max number of levels
   TempSondOrTraj  = .TRUE. ! true = sondage vertical, false = trajectoire
@@ -488,7 +484,6 @@ SUBROUTINE bator_initloc
     TS_SEVIRI(xx)%t_satsens = SATOBSSENS(-9,.TRUE.)
     TS_GMI(xx)%t_select     = SATOBSSEL(1,0,-9,-9,.FALSE.,9,-9,.TRUE.)
     TS_GMI(xx)%t_satsens    = SATOBSSENS(-9,.TRUE.)
-    NFTS_SEVIRI(xx)         = NF_SATOBSSEL(1,8,-9,.TRUE.)
   ENDDO
 
   TS_GEOWIND(:)%t_select%QiTemplate(254) = 3
@@ -513,10 +508,88 @@ SUBROUTINE bator_initloc
   LPERTOBS=.FALSE.
   NMEMBER=0
 
-  OPEN (BATNAM,FILE='NAMELIST',STATUS='OLD',FORM='FORMATTED',ERR=901)
-  READ (BATNAM,NADIRS,ERR=902,END=903)
-901 CONTINUE
-  CLOSE(BATNAM)
+! Lecture des namelists BATOR
+  open(batnam,file='NAMELIST',STATUS='OLD',FORM='FORMATTED',IOSTAT=iret)
+  if (iret /= 0) then
+    write(batout,'(/,"** WARNING - BATOR : fichier NAMELIST absent ou incorrect.",/)')
+  else
+    read(batnam,NML=NADIRS,IOSTAT=iret)                                      ! directives generales
+    select case (iret)
+    case (:-1)
+      write(batout,'(/,"** WARNING - BATOR : NADIRS vide.",/)')
+    case (1:)
+      write(batout,'(/,"** WARNING - BATOR : NADIRS incorrecte.",/)')
+    case default
+      write(batout,'("*** INFO - BATOR : lecture namelist NADIRS OK.")')
+    end select
+
+    if (MinSeviriSatid == 0 .and. MaxSeviriSatid == 0) then
+      write(batout,'(/,"*** INFO - BATOR : MinSeviriSatid and MaxSeviriSatid = 0.")')
+    else
+      if (MinSeviriSatid < 0 .or. MaxSeviriSatid < 0 .or. MaxSeviriSatid < MinSeviriSatid) then
+        CALL Abor1("** ERROR : MinSeviriSatid ou MaxSeviriSatid incorrect")
+      else
+        allocate(NSeviri(MinSeviriSatid:MaxSeviriSatid),STAT=iretalloc)
+        if (iretalloc /= 0) CALL Abor1("** ERROR : bator_initloc can't allocate NSeviri(:)")
+      endif
+    endif
+
+    rewind(batnam)
+    read(batnam, NML=NETCDF,IOSTAT=iret)                                     ! pour obs au format NETCDF
+    select case (iret)
+    case (:-1)
+      write(batout,'(/,"** WARNING - BATOR : NETCDF vide.",/)')
+    case (1:)
+      write(batout,'(/,"** WARNING - BATOR : NETCDF incorrecte.",/)')
+    case default
+      write(batout,'("*** INFO - BATOR : lecture namelist NETCDF OK.")')
+    end select
+
+    if ( MinMtvzaSatid == 0 .and. MaxMtvzaSatid == 0) then
+      write(batout,'(/,"*** INFO - BATOR : MinMtvzaSatid and MaxMtvzaSatid = 0.")')
+    else
+      if (MinMtvzaSatid < 0 .or. MaxMtvzaSatid < 0 .or. MaxMtvzaSatid < MinMtvzaSatid) then
+        CALL Abor1("** ERROR : MinMtvzaSatid ou MaxMtvzaSatid incorrect")
+      else
+        allocate(HMtvza(MinMtvzaSatid:MaxMtvzaSatid),STAT=iretalloc)
+        if (iretalloc /= 0) CALL Abor1("** ERROR : bator_initloc can't allocate HMtvza(:)")
+      endif
+    endif
+
+    rewind(batnam)
+    read(batnam,NML=HDF5,IOSTAT=iret)                                        ! pour obs au format HDF5
+    select case (iret)
+    case (:-1)
+      write(batout,'(/,"** WARNING - BATOR : HDF5 vide.",/)')
+    case (1:)
+      write(batout,'(/,"** WARNING - BATOR : HDF5 incorrecte.",/)')
+    case default
+      write(batout,'("*** INFO - BATOR : lecture namelist HDF5 OK.")')
+    end select
+
+    rewind(batnam)
+    read(batnam, NML=BUFR,IOSTAT=iret)                                       ! pour obs au format BUFR
+    select case (iret)
+    case (:-1)
+      write(batout,'(/,"** WARNING - BATOR : BUFR vide.",/)')
+    case (1:)
+      write(batout,'(/,"** WARNING - BATOR : BUFR incorrecte.",/)')
+    case default
+      write(batout,'("*** INFO - BATOR : lecture namelist BUFR OK.")')
+    end select
+    
+    rewind(batnam)
+    read(batnam, NML=GRIB,IOSTAT=iret)                                       ! pour obs au format GRIB
+    select case (iret)
+    case (:-1)
+      write(batout,'(/,"** WARNING - BATOR : GRIB vide.",/)')
+    case (1:)
+      write(batout,'(/,"** WARNING - BATOR : GRIB incorrecte.",/)')
+    case default
+      write(batout,'("*** INFO - BATOR : lecture namelist GRIB OK.")')
+    end select
+  endif
+  CLOSE(batnam)
 
 ! Modification des sigmaos par le coefficient SIGMAO_COEF
   ECTERO(NSYNOP,2,41:42,1)    = ECTERO(NSYNOP,2,41:42,1) * SIGMAO_COEF(NSYNOP)
@@ -531,10 +604,29 @@ SUBROUTINE bator_initloc
   ECTERO(NSCATT,NSCAT3SQ,124:125,1) = ECTERO(NSCATT,NSCAT3SQ,124:125,1) * SIGMAO_COEF(NSCATT)
   ECTERO(NSCATT,NSCAT6SQ,124:125,1:4) = ECTERO(NSCATT,NSCAT6SQ,124:125,1:4) * SIGMAO_COEF(NSCATT) !CP 1:OSCAT,2:HSCAT,3:RSCAT,4:SSCAT
 
-  ALLOCATE(tconfig(INbTypeObs),STAT=iretalloc)
-  IF (iretalloc /=0) CALL Abor1("** ERROR : bator_initloc can't allocate tconfig(:)")
-  ALLOCATE(netconfig(INbTypeNetcdf),STAT=iretalloc)
-  IF (iretalloc /=0) CALL Abor1("** ERROR : bator_initloc can't allocate netconfig(:)")
+  IF (INbTypeBufr > 0) THEN
+   ALLOCATE(tconfig(INbTypeBufr),STAT=iretalloc)
+    IF (iretalloc /=0) CALL Abor1("** ERROR : bator_initloc can't allocate tconfig(:)")
+  ELSE
+    WRITE(batout,'("*WARNING - BATOR : No BUFR file will be decoded. INbTypeBufr = 0")')
+  ENDIF
+  IF (INbTypeNetcdf > 0) THEN
+    ALLOCATE(netconfig(INbTypeNetcdf),STAT=iretalloc)
+    IF (iretalloc /=0) CALL Abor1("** ERROR : bator_initloc can't allocate netconfig(:)")
+  ELSE
+    WRITE(batout,'("*WARNING - BATOR : No NETCDF file will be decoded. INbTypeNetcdf = 0")')
+  ENDIF
+  IF (INbTypeHdf5 > 0) THEN
+    ALLOCATE(hdfconfig(INbTypeHdf5),STAT=iretalloc)
+    IF (iretalloc /=0) CALL Abor1("** ERROR : bator_initloc can't allocate hdfconfig(:)")
+  ELSE
+    WRITE(batout,'("*WARNING - BATOR : No HDF5 file will be decoded. INbTypeHdf5 = 0")')
+  ENDIF
+
+!  ALLOCATE(tconfig(INbTypeBufr),STAT=iretalloc)
+!  IF (iretalloc /=0) CALL Abor1("** ERROR : bator_initloc can't allocate tconfig(:)")
+!  ALLOCATE(netconfig(INbTypeNetcdf),STAT=iretalloc)
+!  IF (iretalloc /=0) CALL Abor1("** ERROR : bator_initloc can't allocate netconfig(:)")
 
 ! Initialization of idx_aeolus* pointers
 ! aeolus_hdr pointers
@@ -822,6 +914,10 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
         knbw   =  6
         kilsup = 10
         kilw   =  7
+      CASE ('amsr')
+        knbw   = 14
+        kilsup = 10
+        kilw   =  7
       CASE ('amsub')
         knbw   =  5
         kilsup = 10
@@ -855,11 +951,11 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
         knbw   = TS_SEVIRI(-1)%t_select%nbchannels
         kilsup = 9
         kilw   = 7
-      CASE ('gpsro') ! Allow for a maximum of 'NbMaxLevels' levels per profile.
+      CASE ('gpsro') ! Allow for a maximum of 'NbGpsroMaxLevels' levels per profile.
         knbw   =   1
         kilw   =   9
         kilsup =   5
-        kcoobs =   NbMaxLevels
+        kcoobs =   NbGpsroMaxLevels
       CASE ('ssmi')
         knbw   =  7
         kilsup = 10
@@ -960,9 +1056,23 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
   ELSEIF (TRIM(kcdata) == 'NETCDF') THEN
     SELECT CASE (kctype)
       CASE ('seviri')
-        knbw   =  8
-        kilsup = 12
+        knbw   =  maxval(NSEVIRI(:)%NbChannels)
+        kilsup = maxval(NSEVIRI(:)%NbSupp)
         kilw   =  7
+      CASE DEFAULT
+        WRITE(cl_error,'("Fichier BATORMAP incorrect : type ",A16," inconnu.")') kctype
+        CALL Abor1(TRIM(cl_error))
+    END SELECT
+  ELSEIF (TRIM(kcdata) == 'HDF5') THEN
+    SELECT CASE (trim(kctype))
+      CASE ('odim')
+        knbw = HODIM%NbWagon
+        kilsup = HODIM%NbSupp
+        kilw = 12
+      CASE ('mtvza')
+        kilw = 7
+        knbw  = maxval(HMTVZA(:)%NbWagon)
+        kilsup = maxval(HMTVZA(:)%NbSupp)
       CASE DEFAULT
         WRITE(cl_error,'("Fichier BATORMAP incorrect : type ",A16," inconnu.")') kctype
         CALL Abor1(TRIM(cl_error))

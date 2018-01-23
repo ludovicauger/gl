@@ -300,7 +300,11 @@ ELSE
         ZDTOT(:,JPATCH) = ZDTOT(:,JPATCH) + ZDEPTH(:,JLAYER,JPATCH) * ZW(:,1,JPATCH) / ZWRHO(:,JPATCH)
       ENDWHERE
     END DO
-    CALL SNOW3LGRID(ZDEPTH(:,:,JPATCH),ZDTOT(:,JPATCH))
+    IF (TPSNOW%NLAYER > 1) THEN
+      CALL SNOW3LGRID(ZDEPTH(:,:,JPATCH),ZDTOT(:,JPATCH))
+    ELSE
+      ZDEPTH(:,1,JPATCH)=ZDTOT(:,JPATCH)
+    ENDIF
   END DO
   !
   !* snow content profile for each grid level
@@ -430,3 +434,5 @@ IF (LHOOK) CALL DR_HOOK('PREP_HOR_SNOW_FIELDS',1,ZHOOK_HANDLE)
 !----------------------------------------------------------------------------
 !
 END SUBROUTINE PREP_HOR_SNOW_FIELDS
+
+

@@ -27,6 +27,7 @@ PROGRAM Bator
 !          07/07/2011 F. Guillaume       : call to ReadGpssolWhiteList
 !          29/07/2015 F. Guillaume       : call to ReadNetcfdConfig and add NETCDF format.
 !          02/03/2016 F. Guillaume       : variables d'environnement revues
+!          02/10/2017 F. Guillaume       : call to InitHdf5 and ReadHdf5Config
 !***************************************************************************************************
 
 USE PARKIND1,           ONLY : jpim, jprb, jpib
@@ -34,6 +35,7 @@ USE YOMHOOK,            ONLY : lhook, Dr_Hook
 USE BATOR_MODULE
 USE BATOR_DECODBUFR_MOD
 USE BATOR_DECODNETCDF_MOD
+USE BATOR_DECODHDF5_MOD
 USE BATOR_ECRITURES_MOD
 USE BATOR_IMPR_MOD
 USE BATOR_INIT_MOD
@@ -195,9 +197,11 @@ IMPLICIT NONE
  ENDDO
 
  CALL Bufr_Alloc
+ CALL InitHdf5(0)
  CALL Bator_Initloc
- CALL ReadNetcfdConfig
  CALL ReadBufrConfig
+ CALL ReadNetcfdConfig
+ CALL ReadHdf5Config
  CALL ReadGpssolWhiteList(INbAllowedGpssol,TS_Gpssol,GpssolMethod)
  CALL Bator_LecLndiap
  CALL Bator_LecLloc
@@ -257,16 +261,18 @@ IMPLICIT NONE
    CASE('GRIB')
      CALL Bator_LecGrib0(numfic)
    CASE('NETCDF')
-     CALL Bator_LecNetcdf0(numfic)
+     CALL PrefetchNetcdf(numfic)
+   CASE('HDF5')
+     CALL PrefetchHdf5(numfic)
    CASE DEFAULT
      WRITE (cl_error,FMT='("** ERROR - BATOR : ",A,".",A," has unknown type.")') TRIM(TREF_FICOBS(numfic)%format),&
                                                                                & TRIM(TREF_FICOBS(numfic)%nomfic)
      CALL Abor1(TRIM(cl_error))
    END SELECT
-   WRITE(batout,'("*** INFO - BATOR : Prelecture de ",A,".",A," - NbOBS=",I9," NbWag=",I10)')TRIM(TREF_FICOBS(numfic)%format),&
-                                                                                           & TREF_FICOBS(numfic)%nomfic,&
-                                                                                           & TREF_FICOBS(numfic)%nbobs,&
-                                                                                           & TREF_FICOBS(numfic)%nbwag
+   WRITE(batout,'("*** INFO - BATOR : File ",A,".",A," prefetched - NbOBS=",I9," NbWag=",I10)') TRIM(TREF_FICOBS(numfic)%format),&
+                                                                                                   & TREF_FICOBS(numfic)%nomfic,&
+                                                                                                   & TREF_FICOBS(numfic)%nbobs,&
+                                                                                                   & TREF_FICOBS(numfic)%nbwag
    INBOBS = INBOBS + TREF_FICOBS(numfic)%nbobs
    INBWTOT = INBWTOT + TREF_FICOBS(numfic)%nbwag
  ENDDO 
@@ -279,7 +285,7 @@ IMPLICIT NONE
    ilnsup = MAX0(IABS(ilnsup),IABS(TREF_FICOBS(jfic)%ilsup))
    ilw = MAX0(ilw,IABS(TREF_FICOBS(jfic)%ilwag))
  ENDDO
- IF (INBOBS > 0) THEN
+ IF (INBOBS > 0 .AND. INBWTOT > 0) THEN
    ALLOCATE(CLSID(INBOBS),STAT=iretalloc)    ! obsoul
    IF (iretalloc /= 0) CALL Abor1('** ERROR - BATOR : cannot allocate memory for CLSID(:)')
    CLSID(:)='xxxxxTBD'
@@ -313,18 +319,29 @@ IMPLICIT NONE
  DO jfic = 1, inbfic_loc(myproc)
    numfic = fic_list(myproc,jfic)
    WRITE(nomfic,'(A,".",A)') TRIM(TREF_FICOBS(numfic)%format),TRIM(TREF_FICOBS(numfic)%nomfic)
-   WRITE(batout,'(/,"*** INFO - BATOR : Traitement de ",A/)') nomfic
    SELECT CASE (TRIM(TREF_FICOBS(numfic)%format))
    CASE('OBSOUL')
+     WRITE(batout,'(/,"*** INFO - BATOR : reading data from ",A/)') nomfic
      CALL bator_lecobsoul(numfic,trim(nomfic),jobs,jw,TabSlots) 
    CASE('BUFR')
+     WRITE(batout,'(/,"*** INFO - BATOR : reading data from ",A/)') nomfic
      CALL ExpandBufrFile(TRIM(nomfic),jobs,jw,jfic,TabSlots,iret)
    CASE('GRIB')
-    CALL bator_lecgrib(numfic,trim(nomfic),jobs,jw,AnalysisDate)
+     WRITE(batout,'(/,"*** INFO - BATOR : reading data from ",A/)') nomfic
+     CALL bator_lecgrib(numfic,trim(nomfic),jobs,jw,AnalysisDate)
    CASE('NETCDF')
-     CALL ExpandNetcdfFile(TRIM(nomfic),jobs,jw,jfic,TabSlots,iret)
+     IF (TREF_FICOBS(numfic)%Valide) THEN
+       WRITE(batout,'(/,"*** INFO - BATOR : reading data from ",A/)') nomfic
+       CALL ExpandNetcdfFile(TRIM(nomfic),jobs,jw,jfic,TabSlots,iret)
+     ENDIF
+   CASE('HDF5')
+     IF (TREF_FICOBS(numfic)%Valide) THEN
+       WRITE(batout,'(/,"*** INFO - BATOR : reading data from ",A/)') nomfic
+       CALL ExpandHdf5File(trim(nomfic),jobs,jw,jfic,TabSlots,AnalysisDate)
+     ENDIF
    END SELECT
- ENDDO 
+ ENDDO
+
  INBOBS = jobs 
  INBWTOT = jw
 
@@ -413,7 +430,7 @@ IMPLICIT NONE
      WRITE(BATOUT,804) NUMPOOL
      CYCLE
    ENDIF
-   IF (mctx_debug_proc > 0) WRITE(BATOUT,*) ' **** Traitement du pool :',NUMPOOL,' ****'
+   IF (mctx_debug_proc > 0) WRITE(BATOUT,*) '*** INFO - BATOR : processing pool ',NUMPOOL,'.'
    INBWAG = pool_balance_nwagons_odb(jpool)
    IF (INBWAG < 0 ) CALL Abor1('** ERROR - BATOR : nombre de wagon > 2147483647')
    ilzw = 3   ! dimensionnement du tableau de travail 
@@ -434,8 +451,9 @@ IMPLICIT NONE
  IF (INBOBS > 0) call pool_balance_free
  WRITE(BATOUT,*)
 
-! 11 fermeture base de donnees
-!-----------------------------
+! 11 fermeture base de donnees & librairies
+!------------------------------------------
+ call InitHdf5(1)
  CALL closedb(.TRUE.)
  CALL MPL_END(ierr)
 

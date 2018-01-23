@@ -222,6 +222,13 @@ SAVE
 !                      T0    = Icing temperature of the layer (resp. TSRESERV1 or TSRESERV2)
 !                      delta = threshold of T0 (resp. TDELTA1 or TDELTA2)
 
+! Options for Interoperability SURFEX -> ISBA
+!    RWPITPN : minimum deep soil temperature for melting of frozen water
+!    RWPITPX : maximum deep soil temperature for melting of frozen water
+!    RSNSTPN : minimum deep soil temperature for melting of snow
+!    RSNSTPX : minimum deep soil temperature for melting of snow
+!    RSNSMOD : Reference snow depth for normalization
+
 CHARACTER (LEN = JPOSDIR) ::  CFPDIR
 CHARACTER (LEN = 5) ::  CFPFMT
 CHARACTER (LEN = 8) ::  CFPIDEN
@@ -340,6 +347,11 @@ INTEGER(KIND=JPIM) :: NFPBOYD
 LOGICAL :: LCRITSNOWTEMP
 LOGICAL            :: LWIDER_DOM
 REAL(KIND=JPRB)    :: RWIDOM
+REAL(KIND=JPRB) :: RWPITPN
+REAL(KIND=JPRB) :: RWPITPX
+REAL(KIND=JPRB) :: RSNSTPN
+REAL(KIND=JPRB) :: RSNSTPX
+REAL(KIND=JPRB) :: RSNSMOD
 REAL(KIND=JPRB) :: TSRESERV1
 REAL(KIND=JPRB) :: TSRESERV2
 REAL(KIND=JPRB) :: TDELTA1

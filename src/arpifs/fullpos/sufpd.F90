@@ -69,6 +69,7 @@ SUBROUTINE SUFPD(YDDIM,YDEGEO)
 !      R. El Khatib 27-Sep-2013 Boyd periodization in Fullpos-2
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !      LF. Meunier  20-Jul-2015 Introduce ATOURX01 domain
+!      I. Etchevers 29-Sep-2017 Post-Processing in I-zone for FRANGP0025
 !     ------------------------------------------------------------------
 
 USE YOMDIM   , ONLY : TDIM
@@ -82,7 +83,8 @@ USE YOMFPD   , ONLY : NLAT     ,NLON     ,RLATC    ,RLONC    ,RDELX    ,RDELY   
  & RLONW    ,RLONE    ,RLATS    ,RLATN    ,&
  & NFPBWX, NFPBLX, NFPBUX, NFPBEX,&
  & NFPBWY, NFPBLY, NFPBUY, NFPBEY, RFPBSCAL,&
- & NFPNOEXTZG, NFPNOEXTZL, NFPBZONL, NFPBZONG
+ & NFPNOEXTZG, NFPNOEXTZL, NFPBZONL, NFPBZONG,&
+ & NFPRLX, NFPRLY, NFPRUX, NFPRUY
 USE YEMGEO   , ONLY : TEGEO
 USE YOMCT0   , ONLY : LELAM, LRPLANE, NFPOS
 USE YOMCST   , ONLY : RPI      ,RA
@@ -552,6 +554,11 @@ NFPBUX=NFPLUX
 NFPBUY=NFPGUX
 RFPBSCAL=3.
 
+NFPRLX=0
+NFPRLY=0
+NFPRUX=0
+NFPRUY=0
+
 !*       2. READ NAMELIST
 !           -------------
 
@@ -744,4 +751,6 @@ IF (IERR > 0) CALL ABOR1('SUFPD: ABOR1 CALLED')
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUFPD',1,ZHOOK_HANDLE)
 END SUBROUTINE SUFPD
+
+
 
