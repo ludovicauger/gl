@@ -2,7 +2,7 @@
  ============================================================
  | HISTORY OF NAMELIST MODIFICATIONS FROM CY36 TO CY45T1    |
  |----------------------------------------------------------|
- | Last update of this file: 17 Oct 2017                    |
+ | Last update of this file: 23 Jan 2018                    |
  ============================================================
 
  This content gives information in order to adapt namelists to a new cycle.
@@ -1357,6 +1357,7 @@
 
   NAMAFN              : delvar: TFP_CPF, TFP_SPF
                         addvar: GFP_XUGST2, GFP_XVGST2, TFP_VSMC
+                        addvar: GFP_X10NU, GFP_X10NV
 
   NAMCT0              : addvar: LNHEE (replaces LNHDYN), LNHQE
                         replace: LNHDYN (T vs F) by LNHEE (T vs F)
@@ -1410,6 +1411,7 @@
   NAMSCC              : addvar: LSSCATAZI, LSSCAT_OUTERSWATH_REJ
 
   NAMVAR              : delvar: LFEMARSF, LFEMARSF_RAW, LFEMARSD, LFEMARSD_WRITERAW
+                        addvar: LFAMEMBERS
 
   NAMXFU              : delvar: LGUSTBYPOS
                         addvar: LXXGST2
