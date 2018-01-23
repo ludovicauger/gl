@@ -48,6 +48,18 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
 
      SELECT CASE(readkey(j)%ppp)
 
+     CASE(17)
+
+        !
+        ! Dew point temperature
+        !
+        IF ( readkey(j)%ttt == 105 .AND. &
+             readkey(j)%lll ==   2 ) THEN
+
+          CALL prep_rh2m_to_td2m(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
+
+        ENDIF 
+
      CASE(65)
 
         !
@@ -365,14 +377,6 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
           ENDIF
 
        ENDIF
-
-     CASE(17)
-
-          !
-          ! Calculate dewpoint
-          !
-
-          CALL dewpoint(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
 
      CASE(144)
 
