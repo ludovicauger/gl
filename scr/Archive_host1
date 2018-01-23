@@ -104,7 +104,7 @@ if [ $THIS_ARCH == "main" ] ; then
 
    # Archive observations and feedback data
    [ $is_coldstart != "yes" ] && {
-       for F in $( ls -1 | grep odb ) ; do
+       for F in $( ls -1 | grep odb | grep -v stuff ) ; do
           LIST_OF_FILES="$LIST_OF_FILES bdstrategy $F"
        done
    }
@@ -197,15 +197,30 @@ elif [ $THIS_ARCH == "postp" ] ; then
    cp $EXTRARCH/vfld${VFLDEXP}${DTG}.tar.gz $PARCH/.
  fi
 
+ cd $EXTRARCH || exit 
+
  CDTG=`echo $DTG | awk '{print substr($1,1,8)}'`00
  LDTG=`mandtg $DTG + $LL`  # SDTG of last observation
 
- while [ $CDTG -le $LDTG ]
- do
-  DATE=`mandtg -date $CDTG`
-  [[ -s $EXTRARCH/vobs${DATE}.tar.gz ]] && cp $EXTRARCH/vobs${DATE}.tar.gz $PARCH/.
-  CDTG=`mandtg $CDTG + 24`
- done
+ if [ ${ENSMBR} -lt 0 -o ${ENSMBR} -eq ${ENSCTL} ] ; then
+  while [ $CDTG -le $LDTG ]
+  do
+   DATE=`mandtg -date $CDTG`
+   if [ -s $EXTRARCH/vobs${DATE}.tar.gz ] ; then
+    if [ -s $PARCH/vobs${DATE}.tar.gz ] ; then
+      mkdir tmp$$
+      cd tmp$$
+      tar -zxvf $PARCH/vobs${DATE}.tar.gz
+      tar -zxvf $EXTRARCH/vobs${DATE}.tar.gz
+      tar -zcvf $EXTRARCH/vobs${DATE}.tar.gz vobs${DATE}??
+      cd -
+      rm -rf tmp$$
+    fi
+    cp $EXTRARCH/vobs${DATE}.tar.gz $PARCH/.
+   fi
+   CDTG=`mandtg $CDTG + 24`
+  done
+ fi
 
  #
  # Archive vfld/vobs on ECFS if we are at the end of the month
@@ -228,16 +243,18 @@ elif [ $THIS_ARCH == "postp" ] ; then
      Access_lpfs -mkdir ${ECFSLOC}:${HM_EXP}/vfld
      Access_lpfs -to $PARCH/$FILE.tar ${ECFSLOC}:${HM_EXP}/vfld/$FILE.tar
      rm -f $FILE.tar
-     [[ $NM -ne $MM ]] && rm -f ${FILE}*
+     [[ 10#$NM -ne 10#$MM ]] && rm -f ${FILE}*
    fi
 
    if [ $OBSEXTR = bufr ] ; then
+    if [ ${ENSMBR} -lt 0 -o ${ENSMBR} -eq ${ENSCTL} ] ; then
      FILE=vobs${YY}${MM}
      tar cvf $FILE.tar ${FILE}*
      Access_lpfs -mkdir ${ECFSLOC}:${HM_EXP}/vobs
      Access_lpfs -to $PARCH/$FILE.tar ${ECFSLOC}:${HM_EXP}/vobs/$FILE.tar
      rm -f $FILE.tar
-     [[ $NM -ne $MM ]] && rm -f ${FILE}*
+     [[ 10#$NM -ne 10#$MM ]] && rm -f ${FILE}*
+    fi
    fi
 
  fi

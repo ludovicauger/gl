@@ -12,6 +12,32 @@ ECF_NAME=%ECF_NAME% export ECF_NAME   # The name of this current task
 ECF_PASS=%ECF_PASS%  export ECF_PASS  # A unique password
 ECF_RID=$$ export ECF_RID
 
+is_ecflow_alive() {
+
+ PING_COUNT=1
+ while true
+ do
+    # Ping the server. If it responds, break the loop.
+    ecflow_client --host=$ECF_NODE --port=$ECF_PORT --ping && break
+
+    # Try to ping the server 5 timesthen give up.
+    echo "The ecflow server did not respond to the ping request on attempt ${{PING_COUNT}}."
+    PING_COUNT=$((PING_COUNT+1))
+    if [ ${PING_COUNT} -gt 5 ]
+    then
+        echo "Ran out of patience while pinging ecflow server!"
+        # <<<Send a mail here to inform of the failure>>>
+        # Break the while loop (don't keep the script active indefinitely)
+        break
+    fi
+
+    # Sleep for 2 minutes
+    echo "Try pinging again in 2 minutes..."
+    sleep 120
+ done
+
+}
+
 
 # Define the path where to find ecflow_client
 # make sure client and server use the *same* version.
@@ -20,6 +46,7 @@ ECF_RID=$$ export ECF_RID
 PATH=/usr/local/apps/ecflow/%ECF_VERSION%/bin:$PATH export PATH
 
 # Tell ecFlow we have started
+is_ecflow_alive
 ecflow_client --init=$$
 ecflow_client --alter add variable ECF_KILL_CMD "$killcmd" %ECF_NAME%
 

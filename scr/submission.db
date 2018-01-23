@@ -81,13 +81,16 @@ if ( $is_coldstart eq 'yes' and
   $complete = 1 if ($SMSNAME =~ m~/odb2ascii~);
   $complete = 1 if ($SMSNAME =~ m~Perturbations/RunBgpert~);
   $complete = 1 if ($SMSNAME =~ m~Perturbations/BlendBgpert~);
-  $complete = 1 if ($SMSNAME =~ m~Perturbations/PertSFC~);
   $complete = 1 if ($SMSNAME =~ m~/plotstat~);
   $complete = 1 if ($SMSNAME =~ m~MakeCycleInput/Hour/Cycle/Observations~);
   $complete = 1 if ($SMSNAME =~ m~Obsmonitor~);
 
 } else {
-  $complete = 1 if ( &Env('ANASURF',$ensmbr) ne 'none' and ($SMSNAME =~ m~Boundaries/Prep_ini_surfex~ )) ;
+  $complete = 1 if (( &Env('ANASURF',$ensmbr) ne 'none' or 
+                     ( $ensmbr >= 0 and &Env('ANASURF',$ensmbr) eq 'none' 
+                       and &Env('ENSCTL',$ensmbr) != $ensmbr )
+                    ) and ($SMSNAME =~ m~Prep_ini_surfex~ )) ;
+
   $complete = 1 if ($SMSNAME =~ m~Festat~ && $dtg ne $ENV{DTGEND} ) ;
   $complete = 1 if ($SMSNAME =~ m~Forecasting/Dfi~);   # Turn off ALARO fdfi after cold start
 }

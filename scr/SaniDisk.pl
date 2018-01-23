@@ -93,7 +93,7 @@ if ( $CLEANING_LEVEL eq "default" ) {
  $keep_cycle= &Env('FCINT','max');
  $keep_archive=18;
  $keep_extr=24*2;
- $keep_bd=12;
+ $keep_bd=24;
  $keep_ob=24*2;
  $keep_log=24*7;
 

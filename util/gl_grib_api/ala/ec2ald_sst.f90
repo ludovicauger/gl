@@ -44,9 +44,9 @@ SUBROUTINE ec2ald_sst(infile,outfile)
  REAL(KIND=jprb)   :: wx,wy,fmin,fmax,fmean,fstd
 
  REAL(KIND=jprb),    ALLOCATABLE ::  allfld(:,:,:),                         &
-                         fullfld(:,:,:),rdum(:,:),rlsm(:,:)
+                         fullfld(:,:,:),rdum(:,:),frsea(:,:)
 
- LOGICAL, ALLOCATABLE :: ltmp(:,:), mask1(:,:),mask2(:,:), outlsm(:,:)
+ LOGICAL, ALLOCATABLE :: ltmp(:,:), mask1(:,:),mask2(:,:), seamap(:,:)
 
  LOGICAL :: lwrap = .FALSE.
  LOGICAL :: lexist,lspectral,sst_is_lsm
@@ -158,10 +158,10 @@ SUBROUTINE ec2ald_sst(infile,outfile)
  !
  ALLOCATE(fullfld(ingeo%nlon, ingeo%nlat,nreadkey),  &
            allfld(outgeo%nlon,outgeo%nlat,nreadkey), &
-             rlsm(outgeo%nlon,outgeo%nlat),          &
+            frsea(outgeo%nlon,outgeo%nlat),          &
             mask1(intpgeo%nlon,intpgeo%nlat),        &
             mask2(intpgeo%nlon,intpgeo%nlat),        &
-           outlsm(intpgeo%nlon,intpgeo%nlat))
+           seamap(intpgeo%nlon,intpgeo%nlat))
 
   allfld = 0._jprb
  fullfld = 0._jprb
@@ -173,15 +173,20 @@ SUBROUTINE ec2ald_sst(infile,outfile)
  CALL lfinim(iret,faunit,0)         ! lower print level
  CALL lfimst(iret,faunit,0)         ! do not print stats
 
- CALL fanion(iret,faunit,'SURF',0,'IND.TERREMER',&
+ CALL fanion(iret,faunit,'SFX.',0,'FRAC_SEA',&
              lexist,lspectral,       &
              kngrib,knbits,kstron,puila)
 
- CALL facile(iret,faunit,'SURF',0,'IND.TERREMER',&
-             rlsm,.FALSE.)
- ! Translate lsm to logical mask
- outlsm = ( rlsm(1:intpgeo%nlon,1:intpgeo%nlat) > 0.5_jprb )
+ CALL facile(iret,faunit,'SFX.',0,'FRAC_SEA',&
+             frsea,.FALSE.)
 
+ ! Translate lsm to logical mask which is true where
+ ! we have sea points
+ seamap = .FALSE.
+ WHERE ( frsea(1:intpgeo%nlon,1:intpgeo%nlat) >  0.0_jprb .AND. &
+         frsea(1:intpgeo%nlon,1:intpgeo%nlat) <= 1.0_jprb )
+  seamap = .TRUE.
+ ENDWHERE
 
  !
  ! Read ECMWF SST, SIC
@@ -194,7 +199,7 @@ SUBROUTINE ec2ald_sst(infile,outfile)
     ! Store position of fields
     SELECT CASE(TRIM(readkey(j)%faname))
 
-    CASE('SURFIND.TERREMER')
+    CASE('SFX.FRAC_SEA')
       klsm = j
     CASE('SURFSEA.TEMPERA')
       ksst = j
@@ -267,7 +272,7 @@ SUBROUTINE ec2ald_sst(infile,outfile)
     IF (j /= kts) THEN
        IF ( klsm /= -1 .AND. .NOT. sst_is_lsm) THEN
          WRITE(6,*) 'Define interpolation mask from lsm'
-         ltmp = (     fullfld(1:ingeo%nlon,1:ingeo%nlat,klsm) <= 0.5_jprb )
+         ltmp = (     fullfld(1:ingeo%nlon,1:ingeo%nlat,klsm) <= 0.1_jprb )
        ELSE
          WRITE(6,*) 'Define interpolation mask from SST missing values over land'
          ltmp = ( ABS(fullfld(1:ingeo%nlon,1:ingeo%nlat,ksst)-rmisval) > eps )
@@ -334,12 +339,12 @@ SUBROUTINE ec2ald_sst(infile,outfile)
    ! Mask 1 tells you where you have your missing data
    ! Mask 2 tells which data you can use when searching
 
-   mask1 = .FALSE.
+   mask1 = .TRUE.
    mask2 = .FALSE.
-   WHERE( ABS(allfld(1:intpgeo%nlon,1:intpgeo%nlat,jj)-missing_data) < 1._jprb .AND. .NOT. outlsm )
-     mask1 = .TRUE.
+   WHERE( ABS(allfld(1:intpgeo%nlon,1:intpgeo%nlat,jj)-missing_data) < 1._jprb .AND. seamap )
+     mask1 = .FALSE.
    ENDWHERE
-   WHERE( ABS(allfld(1:intpgeo%nlon,1:intpgeo%nlat,jj)-missing_data) > 1._jprb .AND. outlsm )
+   WHERE( ABS(allfld(1:intpgeo%nlon,1:intpgeo%nlat,jj)-missing_data) > 1._jprb .AND. seamap )
      mask2 = .TRUE.
    ENDWHERE
 
@@ -350,9 +355,12 @@ SUBROUTINE ec2ald_sst(infile,outfile)
    CALL calc_fld_stat(intpgeo%nlon,intpgeo%nlat, &
                       allfld(intpgeo%nlon,intpgeo%nlat,jj),&
                       missing_data,fmin,fmean,fmax,fstd,.TRUE.)
-   WRITE(6,*)'After filling missing data'
+   WRITE(6,*)'After filling missing data',jj
    WRITE(6,*)' FMIN =', FMIN, ' FMEAN =', FMEAN, ' FMAX =', FMAX
 
+   WHERE( .NOT. seamap ) 
+     allfld(1:intpgeo%nlon,1:intpgeo%nlat,jj) = missing_data
+   ENDWHERE
 
  ENDDO
 

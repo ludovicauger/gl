@@ -40,6 +40,7 @@ foreach $var ( qw/ HM_LIB
                    HH_LIST LL_LIST
                    ECOCLIMAP_DATA_PATH GMTED2010_DATA_PATH
                    PGD_DATA_PATH E923_DATA_PATH
+                   BDSTRATEGY
                    FREQ_RESET_GUST
                    ARCHIVE_FORMAT MAKEGRIB_VERSION CONVERTFA
                    / ) {
@@ -139,7 +140,11 @@ $dtg = $ENV{DTG};
 $playfile = $ENV{PLAYFILE} or $playfile="harmonie";
 if ( ($BDINT lt 3) && ($HOST_MODEL eq "ifs")  && ($dtg lt 2011111512) &&
 ($playfile eq "harmonie")) {
-  $error .= "ERROR: BDINT must >= 3 to use $HOST_MODEL LBCs before 2011111512\n       Please change value of BDINT in sms/config_exp.h\n\n";
+  $error .= "ERROR: BDINT must be >= 3 to use $HOST_MODEL LBCs before 2011111512\n       Please change value of BDINT in sms/config_exp.h\n\n";
+};
+
+if ( ($BDINT lt 3) && ($BDSTRATEGY eq "eps_ec") ) {
+  $error .= "ERROR: BDINT must be >= 3 for BDSTRATEGY=$BDSTRATEGY \n       Please change value of BDINT in sms/config_exp.h\n\n";
 };
 
 #

@@ -1,5 +1,4 @@
-#!/bin/sh
-set -x 
+#!/bin/bash
 #-----------------------------------------------------
 #   Extract and create obs statistics from ODB
 # 
@@ -17,11 +16,25 @@ set -x
 . header.sh
 . include.ass || exit 1
 
+function gather_logs {
+
+  # Gather all logfiles and store them in EXTRARACH
+
+  LOGDIR=$EXTRARCH/$OBSMON_EXP/$basedir/$DTG/
+  [ -d $LOGDIR ] || mkdir -p $LOGDIR
+  for obtype in $obtypes; do
+    echo "Gather all logfiles for $obtype"
+    ls -1 $WRK/obsmon/$basedir/${base}_${obtype}_*/monitor_stat.log | xargs tar -zcf $LOGDIR/logs_${obtype}.tar.gz
+  done
+
+}
+
 if [ "$#" -ne "1" -a "$#" -ne "2" ]; then
   echo "Usage: $0 BASE [obtype/sfc]"
   exit 1
 else
 
+  maxPartsAtSameTime=${maxPartsAtSameTime:-50}
   # Set base
   BASE=$1
   base=`echo $BASE | tr '[:upper:]' '[:lower:]'`
@@ -350,15 +363,7 @@ else
                 if [ "$ret" -ne "0" ]; then
                   echo "ERROR:"
                   echo "PID $pid returned with error $ret"
-
-                  for obtype in $obtypes; do
-                    echo "Gather all logfiles for $obtype"
-                    for f in `ls -1 $WRK/obsmon/$basedir/${base}_${obtype}_*/monitor_stat.log`; do
-                      echo
-                      echo $f
-                      cat $f
-                    done
-                  done
+                  gather_logs
                   exit 1
                 fi
               done
@@ -395,32 +400,18 @@ else
       if [ "$ret" -ne "0" ]; then
         echo "ERROR:"
         echo "PID $pid returned with error $ret"
-
-        for obtype in $obtypes; do
-          echo "Gather all logfiles for $obtype"
-          for f in `ls -1 $WRK/obsmon/$basedir/${base}_${obtype}_*/monitor_stat.log`; do
-            echo
-            echo $f
-            cat $f
-          done
-        done
+        gather_logs
         exit 1
       fi
     done
     date
 
     # Gather all logfiles
-    for obtype in $obtypes; do
-      echo "Gather all logfiles for $obtype"
-      for f in `ls -1 $WRK/obsmon/$basedir/${base}_${obtype}_*/monitor_stat.log`; do
-        echo
-        echo $f
-        cat $f
-      done
-    done
+    gather_logs
   fi
   date
 
+  # Make a large SQLITE database from the small ones
   for obtype in $obtypes; do
     [ -f ${base}_${obtype}_$DTG.sql ] && rm ${base}_${obtype}_$DTG.sql
     for f in `ls -1 ${base}_${obtype}_*/$DTG/*.db`; do 

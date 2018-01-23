@@ -55,12 +55,8 @@ $host=`hostname` or $host="default";
 chomp $host; 
 # Met Éireann PCs
 if ( $host =~ /realin/ ) { $host="realin"; }
-# Force ecgaNN hostname to ecgate
-if ( $host =~ /ecga/ ) { $host="ecgate"; }
-# Force ecgbNN hostname to ecgate
-if ( $host =~ /ecgb/ ) { $host="ecgate"; }
-# Force service1 and service2 hostname to vilje
-if ( $host =~ /service/ ) { $host="vilje"; }
+# Force ecg* hostname to ecgate
+if ( $host =~ /ecg[a|b]/ ) { $host="ecgate"; }
 
 # Set experiment name
 my $EXP; 
@@ -93,17 +89,10 @@ my %host_defs = (
    'CONVERTFA'      => 'yes',
    'INT_SINI_FILE'  => '$ARCHIVE_ROOT/$YY/$MM/$DD/$HH/SURFXINI.$SURFEX_OUTPUT_FORMAT',
    'INT_BDFILE'     => '$ARCHIVE_ROOT/$YY/$MM/$DD/$HH/ELSCF${CNMEXP}ALBC@NNN@',
-   'BDDIR'          => '$HM_REV/testbed_data/$BDLIB/',
-   'OBDIR'          => '$HM_REV/testbed_data/observations/',
-   'CLIMDIR'        => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
-   'SMSTASKMAX'     => '-1',
-  },
-
-  'ecgate' => {
-   'BINDIR'     => '$HM_COMDAT/'.$EXP.'/bin',
    'BDDIR'      => '$HM_DATA/../'.$EXP.'/$BDLIB/$DOMAIN',
    'OBDIR'      => '$HM_DATA/../'.$EXP.'/observations/$DOMAIN',
-   'LARGE_EC_BD' => 'no',
+   'CLIMDIR'        => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
+   'SMSTASKMAX'     => '-1',
    'ARCHIVE_ECMWF'  => 'no',
   },
 
@@ -186,10 +175,11 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'ALARO_3DVAR'}{'DOMAIN'}  = 'IRELAND150';
 
  # AROME SURFEX 2 patches
- $test_defs{'AROME_3DVAR_2P'}{'config'}      = 'AROME_3DVAR' ;
- $test_defs{'AROME_3DVAR_2P'}{'NPATCH'}      = '2' ;
+ $test_defs{'AROME_3DVAR_2P'}{'config'}       = 'AROME_3DVAR' ;
+ $test_defs{'AROME_3DVAR_2P'}{'NPATCH'}       = '2' ;
  $test_defs{'AROME_3DVAR_2P'}{'LISBA_CANOPY'} = '.FALSE.' ;
- $test_defs{'AROME_3DVAR_2P'}{'CLIMDIR'}    = '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/2P';
+ $test_defs{'AROME_3DVAR_2P'}{'CLIMDIR'}      = '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/2P';
+ $test_defs{'AROME_3DVAR_2P'}{'OBSMONITOR'}   = 'no' ;
 
  # AROME -> AROME_BD_ARO
  $test_defs{'AROME_BD_ARO_2P'}{'config'}     = 'AROME_3DVAR' ;
@@ -244,6 +234,7 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'HarmonEPS'}{'IO_SERVER_BD'}   = 'yes' ;
  $test_defs{'HarmonEPS'}{'ENSMSEL'}        = '0-3' ;
  $test_defs{'HarmonEPS'}{'ENSINIPERT'}     = 'bnd' ;
+ $test_defs{'HarmonEPS'}{'PERTSURF'}       = 'model' ;
  $test_defs{'HarmonEPS'}{'DFI'}            = 'none' ;
  $test_defs{'HarmonEPS'}{'LL_LIST'}        = '06' ;
  $test_defs{'HarmonEPS'}{'OBSMONITOR'}     = 'no' ;
@@ -686,20 +677,6 @@ sub submission_host_defs{
            'nprocy' =>  '2',
            'nproc_io' =>  '2',
            'nproc_festat' =>  '1',
-         },
-       },
-    },
-    'ecgate' => {
-       'SMALL' => {
-         '1D' => {
-           'nprocx' =>  '1',
-           'nprocy' =>  '4',
-           'nproc_io' =>  '2',
-         },
-         '2D' => {
-           'nprocx' =>  '2',
-           'nprocy' =>  '2',
-           'nproc_io' =>  '2',
          },
        },
        'BIG' => {

@@ -8,11 +8,11 @@
 !     Ulf Andrae, SMHI, 2005 - 2017
 !
 !     Added the possibility of reading several files
-!     fort.10 fort.11 fort.12 etc are handled IF they exist
+!     fort.10 fort.11 fort.12 etc are handled if they exist
 !     However they must have the same geometry. The multi-level
 !     data must be in fort.10
 !
-!     Recommended USE for Hirlam:
+!     Recommended use for Hirlam:
 !     fort.10    model level data (history file)
 !     fort.11    md-file from postprocessing
 !
@@ -26,7 +26,7 @@
      &                             clear_rotation
       USE grib_api_list,    ONLY : glist,lgribprint,clear_grib_api_head
       USE namelist_control, ONLY : printlev,polster_projlat,            &
-     &                             input_FORMAT,                        &
+     &                             input_format,                        &
      &                             rmisval
 #ifdef ALADIN
       USE spectral,         ONLY : clear_spectral
@@ -203,6 +203,7 @@
       LOGICAL            :: laladin = .FALSE.
       LOGICAL            :: lnamex  = .FALSE.
       LOGICAL            :: lhcorr  = .FALSE.
+      LOGICAL            :: is_analysis = .FALSE.
       CHARACTER(LEN=50)  :: exp   = 'EXP'
       CHARACTER(LEN=10)  :: cdate = 'YYYYMMDDHH'
       CHARACTER(LEN=20)  :: fldname = 'fldextr.dat'
@@ -226,11 +227,12 @@
       namelist/namfld/laladin,exp,nlev_t,pres_t,                        &
      &                model,iexclude,land_limit,lmrgp,                  &
      &                scan_radius,polster_projlat,lhcorr,               &
-     &                search_radius,input_FORMAT,toplev
+     &                search_radius,input_format,toplev,                &
+     &                is_analysis
 
 !-------------------------------------------------------------------------------
 #ifdef ALADIN
-!     Make sure Dr Hook does not CALL MPI init
+!     Make sure Dr Hook does not call MPI init
       CALL c_drhook_not_mpi()
 #endif
 
@@ -260,9 +262,10 @@
       scan_radius   = 5
       search_radius = 0
       lmaxmin       = .FALSE.
-      input_FORMAT  = 'FA'
+      input_format  = 'FA'
 
       rmisval = err_ind
+      is_analysis = .FALSE.
 !
       inquire(file=fldname,exist=lnamex)
 !
@@ -299,7 +302,7 @@
 !
 !
 !     Input data is always GRIB unless we run HARMONIE
-      IF ( model /= 1 .AND. model /= 3 ) input_FORMAT ='GRIB'
+      IF ( model /= 1 .AND. model /= 3 ) input_format ='GRIB'
 !
 !
 !-------------------------------------------------------------------------------
@@ -364,7 +367,7 @@
            nlev_first = modgeo%nlev
          ENDIF
 
-         IF (TRIM(input_FORMAT) =='FA') THEN
+         IF (TRIM(input_format) =='FA') THEN
             !
             ! Use only the inner part of the model
             ! and to match with the surfex file.
@@ -506,7 +509,7 @@
 
       mask = .TRUE.
 
-      end IF    ! End of first_file
+      ENDIF    ! End of first_file
       !
       ! Read model fields
       !
@@ -612,7 +615,7 @@
 
 !
 #ifdef ALADIN
-      IF ( input_FORMAT == 'FA' ) CALL clear_spectral
+      IF ( input_format == 'FA' ) CALL clear_spectral
 #endif
 !
 !-------------------------------------------------------------------------------
@@ -890,13 +893,6 @@
 
       IF ( j > maxsvar ) CALL abort
 
-      t2m_up_max = err_ind
-      t2m_up_min = err_ind
-      w10m_up_max = err_ind
-      w10m_up_min = err_ind
-      prec_up_max = err_ind
-      prec_up_min = err_ind
-
       if (lmaxmin ) then
         t2m_up_max = err_ind
         t2m_up_min = err_ind
@@ -1085,7 +1081,7 @@
       IF ( found_any_plev ) THEN
 
 !        c
-!        c Calculate q from rh IF needed
+!        c Calculate q from rh if needed
 !        c
 
          DO j=1,nlev_t
@@ -1123,7 +1119,7 @@
 !
 ! Horizontal interpolation for TEMP stations
 !
-!     Do not USE the land sea mask for upper air fields
+!     Do not use the land sea mask for upper air fields
 !
       mask = .TRUE.
       CALL horint_t(modgeo%nlon,modgeo%nlat,nlev_t,                     &
@@ -1236,6 +1232,7 @@
      &      nn_s(j) = float(nint(ntotal_s(j)*8._jprb))
 
             pp_s(j) = pmsl_s(j)*0.01_jprb
+            IF ( .NOT. is_analysis ) &
             rr_s(j) = accprt_s(j)
             fi_s(j) = fi_s(j) / gravit
 !
@@ -1275,7 +1272,7 @@
      &              fi_t(j,jlev) < fis_t(j)) ) THEN
 
                    !
-                   ! Do not USE pressure levels below
+                   ! Do not use pressure levels below
                    ! model topography
                    !
 
@@ -1333,9 +1330,11 @@
       filnam = ' '
       IF (lmaxmin ) then
          filnam = 'vups'
+      ELSEIF ( is_analysis .and. key%endstep == 0 ) then
+         filnam = 'vfld'//TRIM(exp)//TRIM(cdate)
       ELSE
          filnam = 'vfld'//TRIM(exp)//TRIM(cdate)//TRIM(cff)
-      end if
+      ENDIF
 
       WRITE(6,*)'OUTPUT TO:',TRIM(filnam)
 
@@ -1344,7 +1343,7 @@
 !
       useful_sv = .FALSE.
       DO j=1,maxsvar
-        useful_sv(j) =(ANY(ABS(allvar(j,:)-err_ind)>1.e-6_jprb))
+        useful_sv(j) =(ANY(ABS(allvar(j,1:n_s)-err_ind)>1.e-6_jprb))
       ENDDO
       n_v_useful = count(useful_sv)
       ALLOCATE(wvar(n_v_useful))
@@ -1360,7 +1359,7 @@
         IF (inside_t(j)) n_t_inside = n_t_inside + 1
       ENDDO
 !
-      open(16,file=filnam,form='FORMATted',status='unknown')
+      open(16,file=filnam,form='formatted',status='unknown')
 !
       IF (lmaxmin ) then
 

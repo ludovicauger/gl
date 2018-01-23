@@ -28,7 +28,7 @@ $bdstrategy = "";
 @ensbdmbr = ();
 $ensctrl = -1;
 
-@non_scda_strategies = ('enda','eps_ec','era');
+@non_scda_strategies = ('enda','eps_ec','era','eps_ec_oper');
 @non_eps_strategies = ('simulate_operational');
 
 $do_scda     = 1;
@@ -42,7 +42,7 @@ while ( <FILE> ) {
  #
  # Only parse the boundary definition lines
  #
- if ( /STRATEGY:/  ) {
+ if ( /BDSTRATEGY:/  ) {
     
     # Extract the strategy
     @TMP = split(' ');
@@ -59,7 +59,7 @@ while ( <FILE> ) {
     $TMP[1] =~ s/ //g;
     $TMP[1] = $TMP[1]*1;
     if ( $TMP[1] > 0 ) { 
-      unless ( grep /$TMP[1]/,@ensbdmbr) { push @ensbdmbr, $TMP[1] ; }
+      unless ( grep /\b$TMP[1]\b/,@ensbdmbr) { push @ensbdmbr, $TMP[1] ; }
       $is_ensemble = 1;
     } elsif ( $TMP[1] == 0 ) {
       $ensctrl = 0;
@@ -89,8 +89,10 @@ while ( <FILE> ) {
     $bdfile     = $TMP[2];
 
 #   Extract everything to make it more robust
-    next if ( -s $int_bdfile );
-    next if ( -s $bdfile );
+    unless ( $ENV{MARS_GET_CLUSTER} ) {
+      next if ( -s $int_bdfile );
+      next if ( -s $bdfile );
+    }
 
     #
     # Extract date/time information and add to stage list
@@ -114,7 +116,7 @@ while ( <FILE> ) {
     # Separate 00/12 and 06/18 following ECMWFs STREAM convention
 
     if ( ( $hh == 06 || $hh == 18 ) && $host_model eq "ifs" && $do_scda )  {
-       unless ( grep /$hh/,@{ $scda_hours{$dtg} }) { push @{ $scda_hours{$dtg} }, $hh; }
+       unless ( grep /$hh/,@{ $scda_hours{$dtg} }) { push @{ $scda_hours{$dtg} }, $hh; print "Added $hh to scda_hours \n" ;}
     } else {
        unless ( grep /$hh/,@{ $oper_hours{$dtg} }) { push @{ $oper_hours{$dtg} }, $hh; }
     }
@@ -133,7 +135,7 @@ for $myhash ( sort keys %{date_hash} ) {
  $ensmbr="";
  if ( $is_ensemble ) { 
     if (scalar(@ensbdmbr) > 0 ) { 
-      $ensmbr = ' -m '. join('/', sort @ensbdmbr); 
+      $ensmbr = ' -m '. join('/',sort { $a <=> $b } @ensbdmbr);
     }
     $number = ".[number]"; 
  }
@@ -146,12 +148,17 @@ for $myhash ( sort keys %{date_hash} ) {
   $date = int ($dtg/100) ;
   $basecall="MARS_get_bd -c $mcmd -d $date -l $ll -f $ofile -k $date_hash{$myhash}";
 
-  $basefile="$ENV{WRK}/mars_prefetch_[date]_[time]+[step]" ;
+  $basefile="$ENV{WRK}/mars_prefetch_[levtype]_[date]_[time]+[step]" ;
 
   if ( exists ( $oper_hours{$dtg} ) ) {
 
      $hh = join("/", @{ $oper_hours{$dtg} } );
-     $syscall = "$basecall -h $hh $ensmbr -s OPER -t ${basefile}${number}" ;
+     if ( $ENV{MARS_GET_CLUSTER} ) {
+       $clusterinfo='-m 1/TO/50';
+     } else {
+       $clusterinfo='';
+     }
+     $syscall = "$basecall -h $hh $ensmbr -s OPER $clusterinfo -t ${basefile}${number}" ;
      print "$syscall \n";
      system("$syscall");
 

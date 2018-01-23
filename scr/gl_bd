@@ -106,6 +106,8 @@ LDEMAND_ALL_LEVELS=T
 if [ $BDSTRATEGY = "eps_ec" ]; then
   LSWICONV=F
   LDEMAND_ALL_LEVELS=F
+elif [ $BDSTRATEGY = "eps_ec_oper" ] ; then
+  LDEMAND_ALL_LEVELS=F
 elif [ $DTG -lt 2007060500 -a $HOST_MODEL = "ifs" -o $BDSTRATEGY = "era" ] ; then
   LOLDTESSEL=T
 fi

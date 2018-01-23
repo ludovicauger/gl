@@ -23,22 +23,26 @@ endif
 
 OBSXLINK  := xtr grb mod
 XTOOLLINK := sal $(GENLINK)
+CLULINK   := clu
 
 LIBSGEN   := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(GENLINK))
 LIBSGL    := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(GLLINK))
 LIBSOBSX  := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(OBSXLINK))
 LIBSXTOOL := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(XTOOLLINK))
+LIBSCLU := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(CLULINK))
 
 #default: gl fldextr obsextr domain_prop xtool
-default: gl_grib_api domain_prop_grib_api fldextr_grib_api xtool_grib_api obsextr
+default: gl_grib_api domain_prop_grib_api fldextr_grib_api xtool_grib_api obsextr cluster
 
 all: default htbextr
+
 
 clean:
 	-$(RM) -rf $(ARCH)
 
 GENLIBS   := mod grb 
 OBSXLIBS  := mod xtr grb
+CLULIBS   := clu
 
 ifeq ($(NETCDFFLAG),-DUSE_NETCDF)
    GLLIBS := netcdf xtr
@@ -53,7 +57,7 @@ else
    XTOOLLIBS  := sal 
 endif
 
-$(GENLIBS): depf90mod.x ./$(ARCH)/lib 
+$(CLULIBS) $(GENLIBS): depf90mod.x ./$(ARCH)/lib 
 	test -d $(ARCH)/$@ || $(MKDIR) $(ARCH)/$@
 	$(MAKE) -C $(ARCH)/$@ -f $(ROOTDIR)/makegl.mk ARCH=$(ARCH) TOROOT=.. $@
 
@@ -70,7 +74,7 @@ prg : depf90mod.x ./$(ARCH)/lib mod
 	$(MAKE) -C $(ARCH)/$@ -f $(ROOTDIR)/makegl.mk ARCH=$(ARCH) TOROOT=.. $@
 
 
-.PHONY : $(GENLIBS) $(GLLIBS) $(XTOOLLIBS) prg
+.PHONY : $(CLULIBS) $(GENLIBS) $(GLLIBS) $(XTOOLLIBS) prg
 
 gl_grib_api: $(GENLIBS) $(GLLIBS) ./$(ARCH)/prg
 	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSGL) $(FALIB) $(LIBSGL) $(GRIBLIB)" LD="$(LD)" DEPS="$+" $@
@@ -89,6 +93,9 @@ xtool_grib_api: $(GENLIBS) $(XTOOLLIBS) ./$(ARCH)/prg
 
 domain_prop_grib_api: $(GENLIBS) $(GLLIBS) ./$(ARCH)/prg
 	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSGL) $(FALIB) $(LIBSGL) $(FALIB) $(LIBSGL) $(GRIBLIB)" LD="$(LD)" DEPS="$+" $@
+
+cluster: $(CLULIBS) ./$(ARCH)/prg
+	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSCLU) $(GRIBLIB)" LD="$(LD)" DEPS="$+" $@
 
 # MISC tasks
 ./$(ARCH):

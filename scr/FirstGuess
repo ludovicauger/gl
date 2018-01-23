@@ -1,5 +1,4 @@
 #!/bin/bash
-
 #
 # Extract first guess for upper air and SURFEX depending on
 # SIMULATION_TYPE (nwp|climate) 
@@ -81,6 +80,9 @@ function Update_is_coldstart() {
 # Check first guess
 is_coldstart=$( cat $WRK/is_coldstart )
 
+FIRST_FG=${FIRST_FG:-none}
+FIRST_FGS=${FIRST_FGS:-none}
+
 if [ $SIMULATION_TYPE = nwp ] && [ $ANAATMO = 3DVAR -o $ANAATMO = 4DVAR -o $ANASURF != none  ]; then
 
    FGDTG=$( mandtg $DTG + -$FCINT )
@@ -116,7 +118,7 @@ if [ $SIMULATION_TYPE = nwp ] && [ $ANAATMO = 3DVAR -o $ANAATMO = 4DVAR -o $ANAS
       done
    fi
 
-   if [ "$FIRST_FG" -a $DTG -eq $DTGBEG ] ; then
+   if [ "$FIRST_FG" != none -a $DTG -eq $DTGBEG ] ; then
       # Redefine FG if given by user
       [[ -s $FIRST_FG ]] || { echo "Could not find first FG $FIRST_FG" ; exit 1 ; }
       FG=$FIRST_FG
@@ -211,16 +213,18 @@ if [ $SIMULATION_TYPE = nwp ] && [ $ANAATMO = 3DVAR -o $ANAATMO = 4DVAR -o $ANAS
       fi
       done
 
-    fi
 
-      if [ "$FIRST_FGS" -a $DTG -eq $DTGBEG ] ; then
+    fi
+      if [ "$FIRST_FGS" != none -a $DTG -eq $DTGBEG ] ; then
          # Redefine FGS if given by user
          [[ -s $FIRST_FGS ]] || { echo "Could not find first FGS '$FIRST_FGS'" ; exit 1 ; }
          FGS=$FIRST_FGS
       fi
 
       fail=0
-      if [ -s $FGS ] ; then
+      if [ $ANASURF = none -a ${ENSMBR--1} -ne ${ENSCTL--1} ] ; then
+         echo "Surfex first guess is copied from control"
+      elif [ -s $FGS ] ; then
 
          ln -sf $FGS $WRK/first_guess_sfx
 
@@ -278,7 +282,7 @@ else
 
    FG=$( grep "000|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
 
-   if [ "$FIRST_FG" -a $DTG -eq $DTGBEG ] ; then
+   if [ "$FIRST_FG" != none -a $DTG -eq $DTGBEG ] ; then
       # Redefine FG if given by user
       [[ -s $FIRST_FG ]] || { echo "Could not find first FG $FIRST_FG" ; exit 1 ; }
       FG=$FIRST_FG
@@ -336,7 +340,7 @@ else
 
       FGS=$( grep "SURFEX_INI|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
 
-      if [ "$FIRST_FGS" -a $DTG -eq $DTGBEG ] ; then
+      if [ "$FIRST_FGS" != none -a $DTG -eq $DTGBEG ] ; then
          # Redefine FGS if given by user
          [[ -s $FIRST_FGS ]] || { echo "Could not find first FGS $FIRST_FGS" ; exit 1 ; }
          FGS=$FIRST_FGS
@@ -372,9 +376,13 @@ else
         fi
       fi
 
-      [[ -s $FGS ]] || Update_is_coldstart "yes"
-      echo "Use $FGS as SURFEX forecast start file"
-      ln -sf $FGS $WRK/fc_start_sfx
+      if [ $ANASURF = none -a ${ENSMBR--1} -ne ${ENSCTL--1} ] ; then
+         echo "Surfex first guess is copied from control"
+      else
+        [[ -s $FGS ]] || Update_is_coldstart "yes"
+        echo "Use $FGS as SURFEX forecast start file"
+        ln -sf $FGS $WRK/fc_start_sfx
+      fi
 
    fi
 

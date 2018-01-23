@@ -101,6 +101,9 @@
   'LELAM' => '.TRUE.,',
   'LECMWF'=> '.FALSE.',
  },
+ NAMGRIB=>{
+  'NENSFNB' => $ENV{ENSMBR},
+ },
 );
 
 ######################
@@ -670,6 +673,23 @@
 'XMULAF' => '-1.85,',
 'LWMOCLOUD' => '.TRUE.,',
 },
+ NAMSPSDT=>{
+  'LSPSDT' => ("$ENV{LSPSDT}" or '.FALSE.').',',
+  'NSCALES_SDT' => '1,',
+  'SDEV_SDT(1)' => ("$ENV{SDEV_SDT}" or '0.50').',',
+  'TAU_SDT(1)' => ("$ENV{TAU_SDT}" or '28800').',',
+  'XLCOR_SDT(1)' => ("$ENV{XLCOR_SDT}" or '500000').',',
+  'XCLIP_RATIO_SDT' => ("$ENV{XCLIP_RATIO_SDT}" or '2.0').',',
+  'CSPEC_SHAPE_SDT' => '\'WeaverCourtier1\',',
+  'LWRITE_ARP' => '.FALSE.',
+  'LSPG_SDT' => ("$ENV{LSPG_SDT}" or '.FALSE.').',',
+  'SPGQ_SDT' => ("$ENV{SPGQ_SDT}" or '0.5').',',
+  'SPGLAMBDA_SDT' => ("$ENV{SPGLAMBDA_SDT}" or '-999.0').',',
+  'SPGMU_SDT' => ("$ENV{SPGMU_SDT}" or '-999.0').',',
+  'SPGSIGMA_SDT' => ("$ENV{SPGSIGMA_SDT}" or '-999.0').',',
+  'SPGADTMIN_SDT' => ("$ENV{SPGADTMIN_SDT}" or '0.1').',',
+  'SPGADTMAX_SDT' => ("$ENV{SPGADTMAX_SDT}" or '3.0').',',
+ },
  NAMTOPH=>{
 'ETCVIM' => '5000.,',
 'ETNEBU' => '5000.,',
@@ -952,9 +972,6 @@
   'YUOM_NL%LREQOUT' => '.FALSE.,',
   'YUOM_NL%LSLHD' => '.FALSE.,',
   'YUOM_NL%NREQIN' => '0,',
- },
- NAMGRIB=>{
-  'NENSFNB' => $ENV{ENSMBR},
  },
  NAMOPH=>{
   'LINC' => 'LLINC,',

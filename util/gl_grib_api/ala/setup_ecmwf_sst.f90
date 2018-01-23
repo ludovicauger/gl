@@ -82,7 +82,7 @@ SUBROUTINE setup_ecmwf_sst(nreadkey,climgeo)
      readkey(iis:iie)%tri       = 0
  END SELECT
  readkey(iis:iie)%faname = (/ &
-  'SURFIND.TERREMER',&
+  'SFX.FRAC_SEA    ',&
   'SURFSEA.ICECONC ',&
   'SURFSEA.TEMPERA ',&
   'SURFTEMPERATURE '/)

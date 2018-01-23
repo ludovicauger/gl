@@ -229,6 +229,13 @@ if [ $PHYSICS = "arome" ] ; then
  fi
 fi
 
+# Get resolution dependent SPPT settings in case of SPG
+spgparam=$CLIMDIR/SPG_param.sh
+if [ -s $spgparam ]; then
+    export SPGLAMBDA_SDT SPGMU_SDT SPGSIGMA_SDT
+. $spgparam
+fi
+
 #  Get namelist name
 NAMELIST=$WRK/$WDIR/namelist_forecast
 Get_namelist forecast "$NAMELIST"
@@ -269,7 +276,7 @@ sed -e "s/BDINT/$LBDINT/" \
 
 # Setup inline fullpos ( amendment to fort.4 )
 if [ "$POSTP" == inline ]; then  
-  Setup_inline_postp
+  Setup_inline_postp || exit
 fi
 
 #

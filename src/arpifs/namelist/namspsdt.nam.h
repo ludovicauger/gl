@@ -1,5 +1,5 @@
 !     ----------------------------------------------------------------
-NAMELIST /NAMSPSDT/ LSPSDT, SDEV_SDT,TAU_SDT,&
+NAMELIST /NAMSPSDT/ LSPSDT,LSPG_SDT, SDEV_SDT,TAU_SDT,&
                    &NSCALES_SDT, &
                    &LRDPATINIT_SDT, LWRPATTRUN_SDT, NHOUR_PATTRUN,&
                    &CIPATINIT_SDT, COPATTRUN_SDT, &
@@ -12,6 +12,8 @@ NAMELIST /NAMSPSDT/ LSPSDT, SDEV_SDT,TAU_SDT,&
                    &LQPERTLIMIT2, NQSAT_SDT, XMEANRED_THICKNESS_SDT,&
                    &LTAPER_BL0, XSIGMATOP , XSIGMABOT, &
                    &LTAPER_ST0, XPRESSTOP_ST0 , XPRESSBOT_ST0,&
-                   &NSEED_SDT, LUSESETRAN_SDT, LRESETSEED_SDT
+                   &NSEED_SDT, LUSESETRAN_SDT, LRESETSEED_SDT,&
+                   &SPGMU_SDT,SPGLAMBDA_SDT,SPGSIGMA_SDT,SPGQ_SDT,&
+                   &SPGADTMAX_SDT,SPGADTMIN_SDT
 !     ----------------------------------------------------------------
 

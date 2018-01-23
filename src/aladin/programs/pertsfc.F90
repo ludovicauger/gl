@@ -22,12 +22,13 @@ program pertsfc
   implicit none
   integer(kind=jpim),parameter :: maxfld=100                ! maximum number of perturbed fields
   character(len=11), parameter :: cfdir = 'PERTSFC.dir'
-  character(len=200) :: cfsfc,cparname(maxfld),ctype,creq
-  real(kind=jprb) :: zpertstd(maxfld)
+  character(len=200) :: cfsfc,cparname(maxfld),ctype,creq,cnondef,cdum
+  real(kind=jprb) :: zpertstd(maxfld),zlow(maxfld),zhigh(maxfld),zclip_arr(maxfld)
   real(kind=jprb),allocatable :: zpat(:,:)
   integer(kind=jpib) :: icadim(5)
   integer(kind=jpim) :: iret,inrec,ilen,icomment,idummy
   integer(kind=jpim) :: jpar,ii,inbpar,inx,iny,imb,iradius,inbiter
+  integer(kind=jpim) :: iradius_arr(maxfld),inbiter_arr(maxfld)
   integer(kind=jpim) :: iseed,ios
   integer(kind=jpim),allocatable :: iseeds(:)
   real(kind=jprb) :: zclip
@@ -44,20 +45,40 @@ program pertsfc
   read(ilun,*),cfsfc          ; print*,'    surfexfile= ',trim(cfsfc)
   read(ilun,*),iseed          ; print*,'    random seed=',iseed
   read(ilun,*),imb            ; print*,'    memberindex=',imb
-  read(ilun,*),iradius        ; print*,'    filter radius=',iradius
-  read(ilun,*),inbiter        ; print*,'    filter nbiteration=',inbiter
-  read(ilun,*),zclip          ; print*,'    filter clipping value=',zclip
+  read(ilun,*),iradius        ; print*,'    filter default radius=',iradius
+  read(ilun,*),inbiter        ; print*,'    filter default iterations=',inbiter
+  read(ilun,*),zclip          ; print*,'    filter default clipping value=',zclip
   ii=1
   LOOPDIR : do
     if(ii>maxfld) call abor1('pertsfc error: too many directives, please increase maxfld.')
 !!OV    read(ilun,*,err=999,end=999) cparname(ii),zpertstd(ii)
     read(ilun,'(A)',err=999,end=999) creq
     if ( creq(1:1) == '#' ) cycle LOOPDIR
-    read(creq,*,err=999,end=999) cparname(ii),zpertstd(ii)
+    read(creq,*,err=999,end=999) cparname(ii),zpertstd(ii),zlow(ii),zhigh(ii), &
+         iradius_arr(ii),inbiter_arr(ii),zclip_arr(ii)
     ctype='multiplicative'
     if(zpertstd(ii)<0.) ctype='additive'
-    print'(''     we perturb '',a,'' with '',a,'' stdev= '',f15.5)', &
-          trim(cparname(ii)),trim(ctype),zpertstd(ii)
+    cnondef=' '
+    if(iradius_arr(ii)<=0) then
+       iradius_arr(ii)=iradius
+    else
+       write(cdum,'(a,i3)') ', radius=',iradius_arr(ii)
+       cnondef=trim(cnondef)//trim(cdum)
+    endif
+    if(inbiter_arr(ii)<=0) then
+       inbiter_arr(ii)=inbiter
+    else
+       write(cdum,'(a,i3)') ', iter=',inbiter_arr(ii)
+       cnondef=trim(cnondef)//trim(cdum)
+    endif
+    if(zclip_arr(ii)<=0.) then
+       zclip_arr(ii)=zclip
+    else
+       write(cdum,'(a,f10.5)') ', clip=',zclip_arr(ii)
+       cnondef=trim(cnondef)//trim(cdum)
+    endif
+    print'(''     we perturb '',a,'' with '',a,'' stdev= '',f10.5,'', interval=['',f10.5,'' -'',f10.5,'']'',a)', &
+          trim(cparname(ii)),trim(ctype),abs(zpertstd(ii)),zlow(ii),zhigh(ii),trim(cnondef)
     ii=ii+1
   enddo LOOPDIR
   999 continue
@@ -117,30 +138,31 @@ program pertsfc
     print*,'    processing param no.',jpar,' name=',trim(creq),' mb=',imb
     zpat(:,:)=0.                               ! security
 
-    ! WARNING we must call genpat for each parameter
-    call genpat(zpat,inx,iny,trim(creq),iradius,inbiter,zclip)        ! generate random pattern
+    ! WARNING we must call genpat (generate random pattern) for each parameter
+    call genpat(zpat,inx,iny,trim(creq),iradius_arr(jpar),inbiter_arr(jpar),zclip_arr(jpar))
 
     select case(trim(creq))
       case('VEG')
-        call applypert('VEG','',zpertstd(jpar),zpat,inx,iny,0.01_jprb,0.95_jprb)
+        call applypert('VEG','',zpertstd(jpar),zpat,inx,iny,zlow(jpar),zhigh(jpar))
       case('LAI')
-        call applypert('LAI','',zpertstd(jpar),zpat,inx,iny,0.1_jprb,6.0_jprb)
+        call applypert('LAI','',zpertstd(jpar),zpat,inx,iny,zlow(jpar),zhigh(jpar))
       case('CV')
-        call applypert('CV' ,'',zpertstd(jpar),zpat,inx,iny,0.5e-5_jprb,4.e-5_jprb)
+        call applypert('CV' ,'',zpertstd(jpar),zpat,inx,iny,zlow(jpar),zhigh(jpar))
       case('Z0')
-        call applypert('Z0VEG','PERTZ0LAND',zpertstd(jpar),zpat,inx,iny,0.05_jprb,4.0_jprb)
-        call applypert('SST','PERTSEAFLUX',zpertstd(jpar),zpat,inx,iny,0.05_jprb,4.0_jprb)
+        call applypert('Z0VEG','PERTZ0LAND',zpertstd(jpar),zpat,inx,iny,zlow(jpar),zhigh(jpar))
+        call applypert('SST','PERTSEAFLUX',zpertstd(jpar),zpat,inx,iny,zlow(jpar),zhigh(jpar))
       case('ALB')
-        call applypert('ALBNIR_ISBA','PERTALB',zpertstd(jpar),zpat,inx,iny,0.5_jprb,1.5_jprb)
+        call applypert('ALBNIR_ISBA','PERTALB',zpertstd(jpar),zpat,inx,iny,zlow(jpar),zhigh(jpar))
+      case('SST')
+        call applypert('SST','' ,zpertstd(jpar),zpat,inx,iny,zlow(jpar),zhigh(jpar))
       case('TS')
-        call applypert('SST','' ,zpertstd(jpar),zpat,inx,iny,272.0_jprb,350.0_jprb)
-        call applypert('TG1','' ,zpertstd(jpar),zpat,inx,iny,240.0_jprb,350.0_jprb)
-        call applypert('TG2','' ,zpertstd(jpar),zpat,inx,iny,240.0_jprb,350.0_jprb)
+        call applypert('TG1','' ,zpertstd(jpar),zpat,inx,iny,zlow(jpar),zhigh(jpar))
+        call applypert('TG2','' ,zpertstd(jpar),zpat,inx,iny,zlow(jpar),zhigh(jpar))
       case('WG')
-        call applypert('WG1','' ,zpertstd(jpar),zpat,inx,iny,0.001_jprb,0.6_jprb)
-        call applypert('WG2','' ,zpertstd(jpar),zpat,inx,iny,0.001_jprb,0.6_jprb)
+        call applypert('WG1','' ,zpertstd(jpar),zpat,inx,iny,zlow(jpar),zhigh(jpar))
+        call applypert('WG2','' ,zpertstd(jpar),zpat,inx,iny,zlow(jpar),zhigh(jpar))
       case('SNOW')
-        call applypert('WSN_VEG1',''  ,zpertstd(jpar),zpat,inx,iny,0.1_jprb,500.0_jprb)
+        call applypert('WSN_VEG1',''  ,zpertstd(jpar),zpat,inx,iny,zlow(jpar),zhigh(jpar))
       case default ; call abor1('error, unsupported parameter name.')
     end select
 

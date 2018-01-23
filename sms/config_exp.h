@@ -184,13 +184,18 @@ BDSTRATEGY=simulate_operational # Which boundary strategy to follow
                                 # RCR_operational      : Mimic the behaviour of the RCR runs, ie
                                 #                        12h old boundaries at 00 and 12 and
                                 #                        06h old boundaries at 06 and 18
+
+                                # Special ensemble strategies 
+                                # Only meaningful with ENSMSEL non-empty, i.e., ENSSIZE > 0
+            
                                 # enda                 : use ECMWF ENDA data for running ensemble data assimilation
                                 #                        or generation of background statistic.
                                 #                        Note that only LL up to 9h is supported
                                 #                        with this you should set your ENSMSEL members
-                                # eps_ec               : ECMWF EPS members from the GLAMEPS ECFS archive.
+                                # eps_ec               : ECMWF ENS members from the GLAMEPS ECFS archive.
                                 #                        Data available from 2013 and onwards
-                                #                        Only meaningful with ENSMSEL non-empty, i.e., ENSSIZE > 0
+                                # eps_ec_oper          : ECMWF ENS members from the operational archives
+                                #                        note that data has a limited lifetime in MARS
 
 BDINT=1                         # Boundary interval in hours
 PERTDIA_BDINT=6                 # Perturbation diagnostics interval
@@ -210,6 +215,26 @@ ENSMDAFAIL=0                            # Failure tolerance for members doing ow
 SLAFK=1.0                               # best set in harmonie.pm
 SLAFLAG=0                               # --- " ---
 SLAFDIFF=0                              # --- " ---
+
+ENS_BD_CLUSTER=no                       # Switch on clustering for ENS data. Only has a meaning if BDSTRATEGY=eps_ec_oper
+REARCHIVE_EPS_EC_OPER=no                # Rearchive ENS data on ECFS
+USE_REARCHIVE_EPS_EC_OPER=no            # Use rearchived ENS data on ECFS
+ECFS_EPS_EC_BD_PATH=${ECFSLOC}:/$USER/harmonie/$EXP    # Location for rearchiving
+
+# **** SPPT Stochastic Perturbed Parameterisation Tendencies ****
+SPPT=no                                 # Activate SPPT (no/yes)
+export LSPSDT='.FALSE.' 
+if [ "$SPPT" == yes ]; then             # Options to be written to NAMSPSDT
+  LSPSDT='.TRUE.'                       # Dflt   Mihaly
+  SDEV_SDT=0.20                         # 0.50   0.20
+  TAU_SDT=28800                         # 28800            (8 hours)
+  XLCOR_SDT=2000000                     # 500000 2000000   (500 km)
+  XCLIP_RATIO_SDT=5.0                   # 2.0    5.0
+  LSPG_SDT='.FALSE.'                    # .TRUE. to activate SPG
+  SPGQ_SDT=0.5                          # only used for LSPG_SDT=T
+  SPGADTMIN_SDT=0.15                    # -"-
+  SPGADTMAX_SDT=3.0                     # -"-
+fi
 
 # *** This part is for EDA with observations perturbation
 PERTATMO=none                           # ECMAIN  : In-line observation perturbation using the default IFS way.
@@ -392,10 +417,15 @@ export MAIL_ON_ABORT
 export USE_MSG MSG_PATH
 export VERT_DISC ALARO_VERSION NAMELIST_BASE
 
-export PERTATMO PERTSURF SLAFLAG SLAFK SLAFDIFF
+export PERTATMO PERTSURF SLAFLAG SLAFK SLAFDIFF SPPT
 export MODIFY_LAKES
 export ENSMSEL ENSBDMBR ENSINIPERT ENSCTL ENSMFAIL ENSMDAFAIL FESTAT
 export PERTDIA_BDINT MULTITASK
+export ENS_BD_CLUSTER REARCHIVE_EPS_EC_OPER USE_REARCHIVE_EPS_EC_OPER ECFS_EPS_EC_BD_PATH
+if [ "$SPPT" == yes ]; then
+  export LSPSDT SDEV_SDT TAU_SDT XLCOR_SDT XCLIP_RATIO_SDT
+  export LSPG_SDT SPGQ_SDT SPGADTMIN_SDT SPGADTMAX_SDT
+fi
 
 # Define your testbed list here
 # The definition of the different configurations can be found in scr/Harmonie_testbed.pl

@@ -50,7 +50,6 @@ $submit_type ='#PBS ' ;
 'TASK_PER_NODE'    => $submit_type.'-l EC_tasks_per_node=1',
 'THREADS_PER_TASK' => $submit_type.'-l EC_threads_per_task=1',
 'NOTIFICATION'     => $submit_type.'-m n',
-'ENV'              => $submit_type.'-v OMP_NUM_THREADS=1',
 'OUTPUT'           => $submit_type."-o ${jobout_host1}",
 'ERROR'            => $submit_type.'-j oe',
 'SUBMIT'           => "$RSH $ENV{HOST1} 'qsub -' < $jobfile-q",
@@ -64,13 +63,14 @@ $submit_type ='#PBS ' ;
 'ZMPPEXEC_CONV'    => 'export MPPEXEC_CONV="mpiexec -n 1"' ,
 'ZMPPGL'           => 'export MPPGL="mpiexec -n 1"' ,
 'ZHUGEPAGES'       => 'export LOADHUGEPAGES="no"' ,
+'ZZOMP'            => 'export OMP_NUM_THREADS=1',
 'ZZEMPTY'           => ''
 );
 if ( $ENV{SCHEDULER} eq 'ECFLOW' ) {
   delete $serial_cca_job{'VIEW'};
   $jobout_running = $jobout_host1.'.running';
   $serial_cca_job{'ZVIEW'} = 'ln -sf /nfs/moms/$HOST/var/spool/PBS/spool/$PBS_JOBID.OU '.$jobout_running;
-  $serial_cca_job{'TRAILER'} = "[ -L $jobout_running ] && rm -f $jobout_running"; #should be in trap handler
+  $serial_cca_job{'TRAILER'} = "rm -f $jobout_running"; #should be in trap handler
 }
 
 #
@@ -199,7 +199,8 @@ $par_job{'ZHUGEPAGES'}    = 'export LOADHUGEPAGES="yes"' ;
 
 # Serial batch jobs on cca
 @serial_cca_list = ('default','Soda_oi_main','Testbed_comp','Makeup_configure',
-                    'Boundary_strategy','Prepare_cycle','FirstGuess');
+                    'Boundary_strategy','Prepare_cycle','FirstGuess',
+                    'Prefetch_boundaries','MARS_stage_bd');
 
 @serial_cca_aprun_list = ('Listen','Listen4Makegrib',
                           'odb2ascii','Addsurf','gl_bd',
@@ -230,6 +231,13 @@ $par_job{'ZHUGEPAGES'}    = 'export LOADHUGEPAGES="yes"' ;
              'Makeup',
              'Screening','Minim','Canari','Festat','RunBgpert',
 	         '4DVprolog','4DVtraj','4DVminim','4DVscreen',
+             'obsmon_stat_ecma', 'obsmon_stat_ccma',
+             'obsmon_stat_sfc','obsmon_stat_synop_sfc','obsmon_stat_synop', 
+             'obsmon_stat_aircraft', 'obsmon_stat_temp', 'obsmon_stat_pilot',
+             'obsmon_stat_amv',
+             'obsmon_stat_amsua','obsmon_stat_amsub', 'obsmon_stat_atms',
+             'obsmon_stat_iasi','obsmon_stat_paob', 'obsmon_stat_scatt',
+             'obsmon_stat_radar','obsmon_stat_limb',
              'fph2l','fpl2h_fg','fpl2h_an');
 
 
@@ -297,7 +305,6 @@ $job_list{'Dfi'}{'ZMPPEXEC'}      = 'export MPPEXEC=\'eval yt() { aprun -n 1 -N 
 $job_list{'Forecast'}{'TASK_PER_NODE'} = $submit_type.'-l EC_tasks_per_node=1:'.$tasks_low ;
 $job_list{'Forecast'}{'TOTAL_TASKS'}   = $submit_type.'-l EC_total_tasks=1:'.$nproc_fc ;
 $job_list{'Forecast'}{'RESOURCES'}     = $submit_type.'-l EC_memory_per_task='.$memory_low.'MB' ;
-$job_list{'Forecast'}{'ENV'}           = $submit_type.'-v OMP_NUM_THREADS=1:'.$ompthr_fc ;
 if ( $ompthr_fc > 1 ){
  $job_list{'Forecast'}{'ZZOMPNES'}         = 'export OMP_NESTED=false';
  $job_list{'Forecast'}{'ZZOMPDYN'}         = 'export OMP_DYNAMIC=false';
@@ -309,8 +316,6 @@ if ( $ompthr_fc > 1 ){
 }
 $job_list{'Forecast'}{'ZMPPEXEC'}      = 'export MPPEXEC=\'eval yt() { aprun -n 1 -N 1 $bind "$@" : -n '.($nproc_fc - 1).' $bind "$@"; }; yt\'' ;
 $job_list{'Forecast'}{'ZZOMP'}         = 'export OMP_NUM_THREADS='.$ompthr_fc;
-$job_list{'Forecast'}{'ZZENV'}         = 'export XLSMPOPTS="STACK=134217728"';
-$job_list{'Forecast'}{'ZZMPI1'}        = 'export MP_TASK_AFFINITY=MCM';
 $job_list{'Forecast'}{'ZNPROC_IO'}     = 'export NPROC_IO='.$nproc_io;
 
 $job_list{'Listen'}{'ZNPROC_IO'}       = 'export NPROC_IO='.$nproc_io;
@@ -341,13 +346,37 @@ $job_list{'Makeup'}{'RESOURCES'}     = $submit_type.'-l EC_memory_per_task=1000M
 $job_list{'Makeup'}{'ZNPROC'}        = 'export NPROC=16' ;
 $job_list{'Makeup'}{'CLASS'}         = $submit_type.'-q nf' ;
 
+# Cheap obsmon tasks
+for $task ( 'obsmon_stat_ecma', 'obsmon_stat_ccma',
+            'obsmon_stat_sfc','obsmon_stat_synop_sfc','obsmon_stat_synop', 
+            'obsmon_stat_temp', 'obsmon_stat_pilot',
+            'obsmon_stat_amv','obsmon_stat_atms',
+            'obsmon_stat_paob', 'obsmon_stat_scatt',
+            'obsmon_stat_radar','obsmon_stat_limb' ){
+ $job_list{$task}{'TASK_PER_NODE'} = $submit_type.'-l EC_tasks_per_node=8' ;
+ $job_list{$task}{'TOTAL_TASKS'}   = $submit_type.'-l EC_total_tasks=8' ;
+ $job_list{$task}{'RESOURCES'}     = $submit_type.'-l EC_memory_per_task=1000MB' ;
+ $job_list{$task}{'ZmaxPartsAtSameTime'} = 'export maxPartsAtSameTime=8' ;
+ $job_list{$task}{'CLASS'}         = $submit_type.'-q nf' ;
+}
+
+# Heavy obsmon tasks
+for $task ( 'obsmon_stat_amsua','obsmon_stat_amsub', 'obsmon_stat_iasi',
+            'obsmon_stat_aircraft' ){
+ $job_list{$task}{'TASK_PER_NODE'} = $submit_type.'-l EC_tasks_per_node=36' ;
+ $job_list{$task}{'TOTAL_TASKS'}   = $submit_type.'-l EC_total_tasks=36' ;
+ $job_list{$task}{'RESOURCES'}     = $submit_type.'-l EC_memory_per_task=1600MB' ;
+ $job_list{$task}{'ZmaxPartsAtSameTime'} = 'export maxPartsAtSameTime=36' ;
+ $job_list{$task}{'CLASS'}         = $submit_type.'-q nf' ;
+}
+
 # Prep_ini_surfex
 #
 for $task ( 'Prep_ini_surfex','4DVprolog_surfex'){
  $job_list{$task}{'RESOURCES'}        = $submit_type.'-l EC_memory_per_task='. int(20000/$ompthr_pis) .'MB' ;
  $job_list{$task}{'ENV'}              = $submit_type.'-v OMP_NUM_THREADS='.$ompthr_pis;
  $job_list{$task}{'THREADS_PER_TASK'} = $submit_type.'-l EC_threads_per_task='.$ompthr_pis;
- $job_list{$task}{'ZOMP_NUM_THREADS'} = 'export OMP_NUM_THREADS='.$ompthr_pis;
+ $job_list{$task}{'ZZOMP'}            = 'export OMP_NUM_THREADS='.$ompthr_pis;
  $job_list{$task}{'ZOMP_STACKSIZE'}   = 'export OMP_STACKSIZE=128m';
  $job_list{$task}{'CLASS'}            = $submit_type.'-q nf';
  $job_list{$task}{'ZDR_HOOK_NOT_MPI'} = 'export DR_HOOK_NOT_MPI=0' ;
@@ -361,7 +390,7 @@ for $task ('Listen4Makegrib','gl_bd','Fldextr') {
   $job_list{$task}{'TASK_PER_NODE'}    = $submit_type.'-l EC_tasks_per_node=1' ;
   $job_list{$task}{'TOTAL_TASKS'}      = $submit_type.'-l EC_total_tasks=1' ;
   $job_list{$task}{'THREADS_PER_TASK'} = $submit_type.'-l EC_threads_per_task='.$ompthr_gl;
-  $job_list{$task}{'ZOMP_NUM_THREADS'} = 'export OMP_NUM_THREADS='.$ompthr_gl;
+  $job_list{$task}{'ZZOMP'}            = 'export OMP_NUM_THREADS='.$ompthr_gl;
   $job_list{$task}{'ZOMP_STACKSIZE'}   = 'export OMP_STACKSIZE=128m';
 }
 $job_list{'Listen4Makegrib'}{'ZLISTENER_MAXPIDS'}   = 'export LISTENER_MAXPIDS=2';
@@ -434,6 +463,22 @@ $job_list{$task}{'ZNPROCX'}       = 'export NPROCX=1' ;
 $job_list{$task}{'ZNPROCY'}       = 'export NPROCY='.$npools_canari ;
 $job_list{$task}{'ZMPPEXEC'}      = 'export MPPEXEC="aprun -n '.$npools_canari.'"' ;
 $job_list{$task}{'ZNPOOLS'}       = 'export NPOOLS='.$npools_canari ;
+
+# Walltime
+$job_list{Prefetch_boundaries}{'WALLTIME'}      = $submit_type.'-l walltime=06:00:00';
+$job_list{Prefetch_boundaries}{'TASK_PER_NODE'} = $submit_type.'-l EC_tasks_per_node=36' ;
+$job_list{Prefetch_boundaries}{'TOTAL_TASKS'}   = $submit_type.'-l EC_total_tasks=36' ;
+$job_list{Prefetch_boundaries}{'RESOURCES'}     = $submit_type.'-l EC_memory_per_task=2000MB' ;
+$job_list{Prefetch_boundaries}{'HYPERTHREADS'}  = $submit_type.'-l EC_hyperthreads=2' ;
+$job_list{Prefetch_boundaries}{'CLASS'}         = $submit_type.'-q nf';
+
+
+$job_list{MARS_stage_bd}{'WALLTIME'}      = $submit_type.'-l walltime=06:00:00';
+$job_list{MARS_stage_bd}{'TASK_PER_NODE'} = $submit_type.'-l EC_tasks_per_node=4' ;
+$job_list{MARS_stage_bd}{'TOTAL_TASKS'}   = $submit_type.'-l EC_total_tasks=4' ;
+$job_list{MARS_stage_bd}{'RESOURCES'}     = $submit_type.'-l EC_memory_per_task=2000MB' ;
+$job_list{MARS_stage_bd}{'HYPERTHREADS'}  = $submit_type.'-l EC_hyperthreads=2' ;
+$job_list{MARS_stage_bd}{'CLASS'}         = $submit_type.'-q nf';
 
 
 ###########################

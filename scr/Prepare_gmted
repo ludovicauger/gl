@@ -25,12 +25,12 @@ $BINDIR/domain_prop_grib_api -MAX_EXTR \
 -NLON $NLON -NLAT $NLAT \
 -LATC $LATC -LONC $LONC \
 -LAT0 $LAT0 -LON0 $LON0 \
--GSIZE $GSIZE 2>/dev/null | awk '{print int($1)}' > foo || error_exit "Program domain_prop_grib_api failed"
+-GSIZE $GSIZE 2> foo_error > foo || { ERRORMSG=$( cat foo_error ) ; error_exit "$ERRORMSG" ; }
 
- EAST=$( tail -1 foo | head -1 | sed 's/ //g' )
-NORTH=$( tail -2 foo | head -1 | sed 's/ //g' )
- WEST=$( tail -3 foo | head -1 | sed 's/ //g' )
-SOUTH=$( tail -4 foo | head -1 | sed 's/ //g' )
+ EAST=$( tail -1 foo | head -1 | awk '{print int($1)}' | sed 's/ //g' )
+NORTH=$( tail -2 foo | head -1 | awk '{print int($1)}' | sed 's/ //g' )
+ WEST=$( tail -3 foo | head -1 | awk '{print int($1)}' | sed 's/ //g' )
+SOUTH=$( tail -4 foo | head -1 | awk '{print int($1)}' | sed 's/ //g' )
 
 # Find the latitudes
 GMTED2010_INPUT_LATS=""
