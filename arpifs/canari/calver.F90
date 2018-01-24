@@ -1,4 +1,4 @@
-SUBROUTINE CALVER(YDDIMV,KDLEN,KDBDY,KSET,KMXCOUNT,KPNLV,PRES,KCOUNT,PRESF5,KCMXXX,YDGOM)
+SUBROUTINE CALVER(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU,YDGP5,KDLEN,KDBDY,KSET,KMXCOUNT,KPNLV,PRES,KCOUNT,PRESF5)
 !-----------------------------------------------------------------------
 ! Vertical interpolation of the model errors to observation points.
 !-----------------------------------------------------------------------
@@ -17,7 +17,6 @@ SUBROUTINE CALVER(YDDIMV,KDLEN,KDBDY,KSET,KMXCOUNT,KPNLV,PRES,KCOUNT,PRESF5,KCMX
 !     A. Geer         12-Oct-2015   Temporarily broken during OOPS obsop refactoring
 !-----------------------------------------------------------------------
 
-USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -29,13 +28,17 @@ USE QALBAR   , ONLY : LRESCPL
 USE QALORI   , ONLY : QCAOBS   ,QCAOBSET
 USE QACOST   , ONLY : TYPE_QACOST
 USE VARNO_MODULE, ONLY : VARNO
-USE GOM_MOD  , ONLY : TYPE_GOM, GOM_GET, GID
+USE GOM_MOD  , ONLY : TYPE_GOM, GOM, GOM_GET, GID
+USE GOM_PLUS , ONLY : TYPE_GOM_PLUS, IH
+USE OBSOP_SETS, ONLY: TYPE_SET_INFO
+USE ODB_INTERFACE, ONLY: AVIEW
 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
+TYPE(TYPE_GOM_PLUS), INTENT(IN)  :: YDGP5      ! Model variables at observation locations
+TYPE(AVIEW), INTENT(INOUT)       :: ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KMXCOUNT 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDBDY
@@ -43,15 +46,13 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSET
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPNLV(KDLEN,KDBDY) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRES(KDLEN,KMXCOUNT) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCOUNT(KDLEN) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESF5(KDLEN,YDDIMV%NFLEVG) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KCMXXX 
-TYPE(TYPE_GOM)    ,INTENT(IN)    :: YDGOM
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESF5(KDLEN,YDGP5%NFLEVG) 
 
 !-----------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZPHI(0:YDDIMV%NFLEVG,1) , ZHUM(0:YDDIMV%NFLEVG,1) , ZSTRET(2)
+REAL(KIND=JPRB) :: ZPHI(0:YDGP5%NFLEVG,1) , ZHUM(0:YDGP5%NFLEVG,1) , ZSTRET(2)
 
-INTEGER(KIND=JPIM) :: IPOSM, IBODY, ICMXXX, IGPTSK, IPOS,&
+INTEGER(KIND=JPIM) :: IPOSM, IBODY, IGPTSK, IPOS,&
  & INUMB, IPB, JJPB, JOBS, JWAG
 
 TYPE(TYPE_QACOST)  :: YLCOST
@@ -68,16 +69,15 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cainsu.intfb.h"
 
 #include "qavari.func.h"
-#include "openmp_obs.h"
+!#include "openmp_obs.h"
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CALVER',0,ZHOOK_HANDLE)
-ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG)
+ASSOCIATE(NFLEVG=>YDGP5%NFLEVG)
 !-----------------------------------------------------------------------
 
 IGPTSK = 1
 ZQVAL  = RMDI
-ICMXXX = KCMXXX
 
 !-----------------------------------------------------------------------
 !  - 1 -  Interpolation verticale du guess aux points d'obs.
@@ -90,12 +90,14 @@ IF ( .NOT. LRESCPL ) RETURN
 
 ! AJGDB: Previously accessed via a use statement from the now-vanished YOMOBSET , ONLY : MLNSET
 ! When refactored for OOPS, this should probably just be YDGP5%NDLEN (see hop):
-DO JOBS = 1 , 0
-! AJGDB DO JOBS = 1 , MLNSET(KSET)
-  IPOSM     = ROBHDR(JOBS,MDB_MAPOMM_AT_INDEX)
-  LLGOT     = GOM_GET(YDGOM, IPOSM, GID%CORI, ZRCORI)
+!DO JOBS = 1 , 0
+DO JOBS = 1 , KDLEN
+!  IPOSM     = ROBHDR(JOBS,MDB_MAPOMM_AT_INDEX)
+  IPOSM     = ROBHDR%DATA(JOBS,ROBHDR%MAPOMM_AT_INDEX)
+  LLGOT     = GOM_GET(GOM, IPOSM, GID%CORI, ZRCORI)
   ZRCORI(1) = MAX( ZRCORI(1), ROMEGA )
-  ZLAT      = ROBHDR(JOBS,MDBLAT)
+!  ZLAT      = ROBHDR(JOBS,MDBLAT)
+  ZLAT      = ROBHDR%DATA(JOBS,ROBHDR%LAT_AT_HDR)
   IPOS      = QCAOBSET(KSET,JOBS)
   ZSTRET(1) = QCAOBS(1,IPOS)
   ZSTRET(2) = QCAOBS(2,IPOS)
@@ -103,7 +105,7 @@ DO JOBS = 1 , 0
 !  - 1.2 -  boucle sur les wagons
 
   DO JWAG = 1 , KCOUNT(JOBS)
-    IBODY = MLNKH2B(JOBS)+KPNLV(JOBS,JWAG)-1
+    IBODY = ROBODY%MLNKH2B(JOBS)+KPNLV(JOBS,JWAG)-1
     Z_PRESLOG(1) = LOG(PRES(JOBS,JWAG))
     CALL CAINSU(ZLAT,Z_PRESLOG,ZSTRET,1,YLCOST)
     ZKZ  = YLCOST%PPOVZ(1)
@@ -128,15 +130,15 @@ DO JOBS = 1 , 0
 !  et des champs de surface
 !  --------------------------------------------------
 
-    LLGOT = GOM_GET(YDGOM, IPOSM, GID%EH,  ZHUM(1:NFLEVG,:))
-    LLGOT = GOM_GET(YDGOM, IPOSM, GID%EZ,  ZPHI(1:NFLEVG,:))
-    LLGOT = GOM_GET(YDGOM, IPOSM, GID%EST, ZSST(:))
-    LLGOT = GOM_GET(YDGOM, IPOSM, GID%ESN, ZSN(:))
-    LLGOT = GOM_GET(YDGOM, IPOSM, GID%ET2, ZT2(:))
-    LLGOT = GOM_GET(YDGOM, IPOSM, GID%EH2, ZH2(:))
-    LLGOT = GOM_GET(YDGOM, IPOSM, GID%EV1, ZV1(:))
+    LLGOT = GOM_GET(GOM, IPOSM, GID%EH,  ZHUM(1:NFLEVG,:))
+    LLGOT = GOM_GET(GOM, IPOSM, GID%EZ,  ZPHI(1:NFLEVG,:))
+    LLGOT = GOM_GET(GOM, IPOSM, GID%EST, ZSST(:))
+    LLGOT = GOM_GET(GOM, IPOSM, GID%ESN, ZSN(:))
+    LLGOT = GOM_GET(GOM, IPOSM, GID%ET2, ZT2(:))
+    LLGOT = GOM_GET(GOM, IPOSM, GID%EH2, ZH2(:))
+    LLGOT = GOM_GET(GOM, IPOSM, GID%EV1, ZV1(:))
 
-    INUMB = ROBODY(IBODY,MDBVNM)
+    INUMB = ROBODY%DATA(IBODY,ROBODY%varno_at_body)
 
 !   on ne veut pas de Q et de pwc pour le moment
 
@@ -190,29 +192,29 @@ DO JOBS = 1 , 0
 !  calcul et saisie de la valeur finale dans ROBODY
 !  ------------------------------------------------
     IF ( INUMB == VARNO%RH ) THEN
-      ROBODY(IBODY,ICMXXX) = ZQVAL
+      ROBODY%DATA(IBODY,ROBODY%fg_error_at_errstat) = ZQVAL
     ELSEIF ( INUMB == VARNO%U) THEN
-      ROBODY(IBODY,ICMXXX) = FSIGU(ZQVAL/ZRCORI(1),ZA2,ZNU2)
-      ROBODY(IBODY+1,ICMXXX) = ROBODY(IBODY,ICMXXX)
+      ROBODY%DATA(IBODY,ROBODY%fg_error_at_errstat) = FSIGU(ZQVAL/ZRCORI(1),ZA2,ZNU2)
+      ROBODY%DATA(IBODY+1,ROBODY%fg_error_at_errstat) = ROBODY%DATA(IBODY,ROBODY%fg_error_at_errstat)
     ELSEIF ( INUMB == VARNO%Z .OR. INUMB == VARNO%DZ  ) THEN
-      ROBODY(IBODY,ICMXXX) = ZQVAL
+      ROBODY%DATA(IBODY,ROBODY%fg_error_at_errstat) = ZQVAL
     ELSEIF ( INUMB == VARNO%T) THEN
-      ROBODY(IBODY,ICMXXX) = FSIGT(ZQVAL/RD,ZKZ)
+      ROBODY%DATA(IBODY,ROBODY%fg_error_at_errstat) = FSIGT(ZQVAL/RD,ZKZ)
     ELSEIF ( INUMB == VARNO%TS) THEN
-      ROBODY(IBODY,ICMXXX) = ZSST(1)
+      ROBODY%DATA(IBODY,ROBODY%fg_error_at_errstat) = ZSST(1)
     ELSEIF ( INUMB == VARNO%SDEPTH .OR. INUMB == VARNO%RR .OR.&
        & INUMB == VARNO%SFALL                          ) THEN
-      ROBODY(IBODY,ICMXXX) = ZSN(1)
+      ROBODY%DATA(IBODY,ROBODY%fg_error_at_errstat) = ZSN(1)
     ELSEIF ( INUMB == VARNO%RH2M) THEN
-      ROBODY(IBODY,ICMXXX) = ZH2(1)
+      ROBODY%DATA(IBODY,ROBODY%fg_error_at_errstat) = ZH2(1)
     ELSEIF ( INUMB == VARNO%T2M) THEN
-      ROBODY(IBODY,ICMXXX) = ZT2(1)
+      ROBODY%DATA(IBODY,ROBODY%fg_error_at_errstat) = ZT2(1)
     ELSEIF ( INUMB == VARNO%U10M) THEN
-      ROBODY(IBODY,ICMXXX) = ZV1(1)
-      ROBODY(IBODY+1,ICMXXX) = ROBODY(IBODY,ICMXXX)
+      ROBODY%DATA(IBODY,ROBODY%fg_error_at_errstat) = ZV1(1)
+      ROBODY%DATA(IBODY+1,ROBODY%fg_error_at_errstat) = ROBODY%DATA(IBODY,ROBODY%fg_error_at_errstat)
     ELSEIF ( INUMB == VARNO%SCATU) THEN
-      ROBODY(IBODY,ICMXXX) = ZV1(1)
-      ROBODY(IBODY+1,ICMXXX) = ROBODY(IBODY,ICMXXX)
+      ROBODY%DATA(IBODY,ROBODY%fg_error_at_errstat) = ZV1(1)
+      ROBODY%DATA(IBODY+1,ROBODY%fg_error_at_errstat) = ROBODY%DATA(IBODY,ROBODY%fg_error_at_errstat)
     ELSE
       WRITE(NULOUT,FMT='('' Erreur dans CALVER '')')
       CALL ABOR1('CALVER')

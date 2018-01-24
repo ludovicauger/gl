@@ -77,7 +77,7 @@ type, public :: class_obsop_sets
 
 end type
 
-#include "castor.intfb.h"
+!#include "castor.intfb.h"
 #include "ecset.intfb.h"
 
 contains
@@ -101,12 +101,12 @@ allocate(this%mmxbdy(nmxset))
 allocate(this%mlnset(nmxset))
 allocate(this%mtslset(nmxset))
 
-if(lcanari)then
-  call castor(this%mtypob,this%mlnset,this%ntotal_sets,this%mmxbdy)
-else
+!if(lcanari)then
+!  call castor(this%mtypob,this%mlnset,this%ntotal_sets,this%mmxbdy)
+!else
   call ecset(ktslotno,kobtot,kofftot,this%ntotal_sets,& 
     this%mtypob,this%mlnset,this%mmxbdy,this%mtslset,this%mmapomm)
-endif
+!endif
 
 allocate(this%yset_info(this%ntotal_sets))
 

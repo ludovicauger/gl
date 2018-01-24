@@ -43,6 +43,7 @@ USE MODI_CHOLDC
 USE MODI_CHOLSL
 !
 USE MODI_OUTER_PRODUCT
+USE MODE_EKF
 USE MODE_RANDOM
 !
 ! -----------------------------------------------------------

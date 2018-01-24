@@ -14,6 +14,7 @@ CREATE VIEW hop_canari_robhdr AS
          abnob, mapomm,
          codetype,
          lat,
+         lon,
          stalt,
   FROM   index, hdr
   WHERE  kset = $kset
