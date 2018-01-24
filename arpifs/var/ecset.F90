@@ -637,8 +637,8 @@ IF(.NOT.ASSOCIATED(KMAPOMM)) THEN
   ENDDO
   
   DEALLOCATE(ISORTSEQNO)
-ELSE
-  CALL ABOR1('ECSET AJGDB: no worries, but this is not how things are supposed to work!')
+!ELSE
+!  CALL ABOR1('ECSET AJGDB: no worries, but this is not how things are supposed to work!')
 ENDIF
 
 DEALLOCATE(ISORTSETS)
