@@ -17,8 +17,9 @@ IF (100 <= KNGRIB .AND. KNGRIB <= 200) THEN
   INGRIB_GP = FALGRA_GP (KNGRIB)
   
   LLFALGRA_SP = &
-   & (INGRIB_SP - 100 ==  1) .OR. &      ! GRIB2 complex packing
-   & (INGRIB_SP - 100 ==  2)             ! GRIB0 
+   & (INGRIB_SP - 100 ==  1) .OR. &      ! GRIB2 complex packing (bug)
+   & (INGRIB_SP - 100 ==  2) .OR. &      ! GRIB0 
+   & (INGRIB_SP - 100 ==  3)             ! GRIB2 complex packing
   
   LLFALGRA_GP = &
    & ((INGRIB_GP-100) / 20 ==  1) .OR. & ! GRIB2 simple packing
