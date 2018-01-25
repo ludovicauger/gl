@@ -13,6 +13,7 @@ CREATE VIEW cancer_robody AS
          vertco_reference_1,
          vertco_reference_2,
          mf_log_p,
+         obsvalue,
          an_depar,
          fg_depar,
          mf_stddev,

@@ -34,6 +34,9 @@ CREATE VIEW robody AS
          obs_corr_ev[1:$NUMEV],          // r/o
          obs_corr_mask@errstat,          // r/o
          an_sens_obs UPDATED,            // r/o
+         mf_log_p UPDATED,
+         mf_stddev UPDATED,
+         mf_vertco_type UPDATED,
          vertco_reference_1,
          vertco_reference_2,
          varbc_ix READONLY,                     // r/o
