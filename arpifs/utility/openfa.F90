@@ -353,6 +353,12 @@ ELSE
           WRITE(NULOUT,*)'OPENFA : BACKGROUND FILE FOR IAU'
           WRITE(NULOUT,*)'         NO ABORT FOR THE TIME BEING'
           WRITE(NULOUT,*)'         EXECUTION CONTINUING'
+        ELSEIF (KFILE == 20) THEN
+          ! pb: no ABOR1 for the time being but some more severe ABOR1
+          !     can be coded in the future when optimising this case.
+          WRITE(NULOUT,*)'OPENFA : ENSEMBLE MEMBERS'
+          WRITE(NULOUT,*)'         NO ABORT FOR THE TIME BEING'
+          WRITE(NULOUT,*)'         EXECUTION CONTINUING'
         ELSEIF (KFILE == 50) THEN
           ! ky: no ABOR1 for the time being but some more severe ABOR1
           !     can be coded in the future when optimising this case.
