@@ -38,6 +38,7 @@ MODULE BATOR_MODULE
 !          17/08/2015 F. Guillaume : addind NFTS_SEVIRI, NF_SATOBSEL, INbTypeNetcdf (format netcdf)
 !          26/07/2017 F. Guillaume : adding Template in ref_ficobs & increase dimension of tref_* 
 !          28/07/2017 F. Guillaume : changing INbTypeObs in INbtypeBufr
+!          20/12/2017 V. Pourret   : adding aeolus tables
 !**************************************************************************************************
 
 USE PARKIND1, ONLY : JPIM, JPRB, JPIB
@@ -491,6 +492,14 @@ LOGICAL :: LSSMIS_MANDATORY_AVG
 LOGICAL :: LAMSUB_MANDATORY_AVG
 LOGICAL :: LSAPHIR_MANDATORY_AVG
 
+! aeolus declarations V. Pourret 12/2017
+REAL(KIND=JPRB),allocatable :: aeolus_hdr(:,:)
+REAL(KIND=JPRB),allocatable :: aeolus_auxmet(:,:)
+REAL(KIND=JPRB),allocatable :: aeolus_body(:,:)
+REAL(KIND=JPRB),allocatable :: aeolus_errstat(:,:)
+REAL(KIND=JPRB),allocatable :: aeolus_sat(:,:)
+
+
 ! aeolus declarations
 INTEGER(KIND=JPIM),PARAMETER :: naeolus_channel  =  2
 INTEGER(KIND=JPIM),PARAMETER :: naeolus_profile  = 24
@@ -502,10 +511,9 @@ INTEGER(KIND=JPIM),PARAMETER :: naeolus_tripod_corr  =  16
 INTEGER(KIND=JPIM),PARAMETER :: naeolus_frequency_step =  60 ! Not a constant; can be changed via ODB_getval()
 INTEGER(KIND=JPIM),PARAMETER :: naeolus_variable = 1
 
-REAL(KIND=JPRB),allocatable :: aeolus_hdr(:,:)
+
 REAL(KIND=JPRB),allocatable :: aeolus_hdr_cal(:,:)
 REAL(KIND=JPRB),allocatable :: aeolus_1b(:,:)
-REAL(KIND=JPRB),allocatable :: aeolus_auxmet(:,:)
 REAL(KIND=JPRB),allocatable :: aeolus_2b(:,:)
 
 ! types spécifiques aeolus
