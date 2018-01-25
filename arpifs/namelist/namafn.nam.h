@@ -77,7 +77,7 @@ NAMELIST/NAMAFN/ &
 & TFP_CUF1  ,TFP_CUF2  ,TFP_CUF3  ,TFP_CUF4  ,TFP_CUF5  ,TFP_VEIN  , &
 & TFP_GHG   ,TFP_AERO  ,TFP_RKTH  ,TFP_RKTQV ,TFP_RKTQC , &
 & TFP_LRAD  ,TFP_IRAD  ,TFP_TTE   ,TFP_MXL   ,TFP_SHTUR ,TFP_FQTUR , &
-& TFP_FSTUR , &
+& TFP_FSTUR , TFP_HTPW1, TFP_HTPW2, &
 & TFP_DAL   ,TFP_DOM   ,TFP_UAL   ,TFP_UOM   ,TFP_UEN   ,TFP_UNEBH , &
 & TFP_LCL   ,TFP_FCL   ,TFP_EL    ,&
 & TFP_MSAT7C1  ,TFP_MSAT7C2  ,&
@@ -91,3 +91,5 @@ NAMELIST/NAMAFN/ &
 & TFP_EDR      ,TFP_MSLNH    ,TFP_SPNH
 
 !    -----------------------------------------------------------------
+
+
