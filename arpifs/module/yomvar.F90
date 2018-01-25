@@ -209,6 +209,7 @@ SAVE
 ! LCONSTANTZFCE : .F. = specify that the variance is constant (and equal to 1) when doing a randomisation of B matrix 
 ! LUSEWAVRENORM : .F. = use renormalisation coefficients to renormalise the correlation matrix
 ! LWRISB_VPROF:.T. = write vertical profile of sigmab from writesd/fltbgerr (in bgvecs and bgevecs)
+! LFAMEMBERS : .T. = read ensemble members in FA format (no need for femars/readvec anymore)
 ! LFEMARSF   : .T. = write ARPEGE full field in GRIB format (to be used in femars)
 ! LFEMARSF_RAW:.T. = write ARPEGE full field in RAW  format (to be used in femars)
 ! LFEMARSD   : .T. = write ARPEGE difference field in GRIB format (to be used in femars)
@@ -347,6 +348,7 @@ LOGICAL :: LUSEWAVRENORM
 LOGICAL :: LCONSTANTZFCE
 LOGICAL :: LWRISB_VPROF
 LOGICAL :: LDIAG_LCT
+LOGICAL :: LFAMEMBERS
 LOGICAL :: LFEMARSF
 LOGICAL :: LFEMARSF_RAW
 LOGICAL :: LFEMARSD

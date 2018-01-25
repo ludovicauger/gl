@@ -62,7 +62,7 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,R4IES   ,&
 USE YOMGRIB, ONLY: NGRBVO, NGRBD, NGRBT, NGRBQ, NGRBO3, NGRBLNSP
 USE SPECTRAL_FIELDS_MOD
 USE YOMDYN   , ONLY : YRDYN
-USE YOMVAR, ONLY : LFEMARSF_RAW
+USE YOMVAR, ONLY : LFAMEMBERS, LFEMARSF_RAW
 
 !     ------------------------------------------------------------------
 
@@ -119,6 +119,7 @@ INTEGER(KIND=JPIM) :: JFILE, INFCDIFFS, INFCDIFFSR, IN_BGDATESR, JLEV_HSTRATO
 #include "gatherspa.intfb.h"
 #include "pregprh.intfb.h"
 #include "readvec.intfb.h"
+#include "suensmem.intfb.h"
 #include "scalefe.intfb.h"
 #include "sqrtfe.intfb.h"
 !#include "stepo.intfb.h"
@@ -249,7 +250,11 @@ IF (YD_JB_STRUCT%WJBCONF%LJBWFDMEM) THEN
       CLFILE = YD_JB_STRUCT%WJBCONF%CINBGSTATES
       WRITE (CLFILE(7:16),'(''m'',I3.3,''_d'',I3.3,'' '')') JMEMBER,JDATE
       WRITE (NULOUT,*) 'member ',JMEMBER,' date ',JDATE,' file ',CLFILE
-      CALL READVEC(YDGEOMETRY,CLFILE)
+      IF (LFAMEMBERS) THEN
+        CALL SUENSMEM(YDGEOMETRY,JMEMBER,YD_JB_STRUCT%JB_DATA%SPJB%SP3D(:,:,1:CVA_DATA%NVA3D),YD_JB_STRUCT%JB_DATA%SPJB%SP2D(:,1:CVA_DATA%NVA2D))
+      ELSE
+        CALL READVEC(YDGEOMETRY,CLFILE)
+      ENDIF
     ELSE
       WRITE (NULOUT,*) 'member ',JMEMBER,' date ',JDATE,' file ',JFILE
       CALL READTMP(YDMP,JFILE,YD_JB_STRUCT%JB_DATA%SPJB)
@@ -285,7 +290,11 @@ DO JDATE=1,IN_BGDATESR
           CLFILE = YD_JB_STRUCT%WJBCONF%CINBGSTATES
           WRITE (CLFILE(7:16),'(''m'',I3.3,''_d'',I3.3,'' '')') JMEMBER,JDATE
           WRITE (NULOUT,*) 'member ',JMEMBER,' date ',JDATE,' file ',CLFILE
-          CALL READVEC(YDGEOMETRY,CLFILE)
+          IF (LFAMEMBERS) THEN
+            CALL SUENSMEM(YDGEOMETRY,JMEMBER,YD_JB_STRUCT%JB_DATA%SPJB%SP3D(:,:,1:CVA_DATA%NVA3D),YD_JB_STRUCT%JB_DATA%SPJB%SP2D(:,1:CVA_DATA%NVA2D))
+          ELSE
+            CALL READVEC(YDGEOMETRY,CLFILE)
+          ENDIF
         ELSE
           JFILE=(JDATE-1)*IN_BGDATESR+JMEMBER
           WRITE (NULOUT,*) 'member ',JMEMBER,' date ',JDATE,' file ',JFILE
@@ -297,7 +306,11 @@ DO JDATE=1,IN_BGDATESR
           CLFILE = YD_JB_STRUCT%WJBCONF%CINBGSTATES
           WRITE (CLFILE(7:16),'(''m'',I3.3,''_d'',I3.3,'' '')') 1,JDATE
           WRITE (NULOUT,*) 'member ','1',' date ',JDATE,' file ',CLFILE
-          CALL READVEC(YDGEOMETRY,CLFILE)
+          IF (LFAMEMBERS) THEN
+            CALL SUENSMEM(YDGEOMETRY,JMEMBER,YD_JB_STRUCT%JB_DATA%SPJB%SP3D(:,:,1:CVA_DATA%NVA3D),YD_JB_STRUCT%JB_DATA%SPJB%SP2D(:,1:CVA_DATA%NVA2D))
+          ELSE
+            CALL READVEC(YDGEOMETRY,CLFILE)
+          ENDIF
         ELSE
           JFILE=(JDATE-1)*IN_BGDATESR+1
           WRITE (NULOUT,*) 'member ','1',' date ',JDATE,' file ',JFILE
