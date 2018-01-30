@@ -96,7 +96,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "append_num.h"
 
-#include "abortdb.intfb.h"
 #include "abor1.intfb.h"
 !#include "calver.intfb.h"
 #include "hinth.intfb.h"

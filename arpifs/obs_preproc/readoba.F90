@@ -82,9 +82,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "getdb.intfb.h"
 #include "putdb.intfb.h"
-#include "abortdb.intfb.h"
 #include "opendb.intfb.h"
-#include "closedb.intfb.h"
 #include "shuffle_odb.intfb.h"
 #include "matchupdb.intfb.h"
 #include "grid_nearest.intfb.h"

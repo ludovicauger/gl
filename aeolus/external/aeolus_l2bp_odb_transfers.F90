@@ -114,6 +114,7 @@ subroutine aeolus_l2bp_ODB_Transfers(JOBS,JMASTER,&
 !
 !   Declarations from ECMWF IFS/IFSAUX
 
+  USE PARKIND1, ONLY : JPIM, JPRB
   USE YOMLUN_IFSAUX, ONLY : NULOUT, NULERR
 !  USE YOMDB
 

@@ -26,7 +26,6 @@ implicit none
 
 #include "setactivedb.intfb.h"
 #include "getdb.intfb.h"
-#include "putdb.intfb.h"
 #include "abortdb.intfb.h"
 #include "putatdb.intfb.h"
 #include "mapdb.intfb.h"

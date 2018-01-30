@@ -25,7 +25,6 @@ implicit none
 #include "putdb.intfb.h"
 #include "swapoutdb.intfb.h"
 #include "closedb.intfb.h"
-#include "storedb.intfb.h"
 #include "abortdb.intfb.h"
 #include "obsproc_init.intfb.h"
 

@@ -64,9 +64,6 @@ INTEGER(KIND=JPIM) :: INPROCA, INPROCB, IWTMETHOD, INPES_CCMA
 LOGICAL :: LLWTINDEP, LLWTREMAP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "getdb.intfb.h"
-#include "putdb.intfb.h"
-#include "abortdb.intfb.h"
 #include "closedb.intfb.h"
 #include "swapoutdb.intfb.h"
 #include "revmatchupdb.intfb.h"

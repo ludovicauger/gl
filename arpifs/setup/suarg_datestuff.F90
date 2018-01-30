@@ -134,8 +134,6 @@ INTEGER(KIND=JPIM) :: I, JGRIB, IFILE, ITYPEOFGRID, IPLPRESENT, IDZONL, ISTROE
 #include "mod_ini.intfb.h"
 #include "updcal.intfb.h"
 #include "namarg.nam.h"
-#include "posnam.intfb.h"
-#include "suoph0.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUARG_datestuff',0,ZHOOK_HANDLE)

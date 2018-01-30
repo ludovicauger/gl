@@ -179,6 +179,7 @@ subroutine aeolus_l2bp_primary_ec( &
        
        !
        !   Declarations from ECMWF IFS/IFSAUX
+       USE PARKIND1, ONLY : JPIM, JPRB
        
        !  USE YOMLUN_IFSAUX, ONLY : NULOUT
        !  USE YOMDB

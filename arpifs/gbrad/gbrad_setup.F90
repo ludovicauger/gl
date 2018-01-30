@@ -23,7 +23,7 @@ IMPLICIT NONE
 
 REAL (KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "abor1.intfb.h"
+!#include "abor1.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK ('GBRAD_SETUP',0,ZHOOK_HANDLE)
 !* Set default constants

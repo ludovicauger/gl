@@ -150,6 +150,7 @@ SUBROUTINE rttov_read_coefs(err, coefs, opts,  &
 #include "rttov_dealloc_coef_scatt_ir.intfb.h"
 #include "rttov_dealloc_optpar_ir.intfb.h"
 #include "rttov_dealloc_coef_pccomp.intfb.h"
+#include "rttov_dealloc_coefs.intfb.h"
 
 #ifdef _RTTOV_HDF
 #include "rttov_hdf_load.intfb.h"

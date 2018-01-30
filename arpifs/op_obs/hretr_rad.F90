@@ -160,7 +160,6 @@ INTEGER(KIND=JPIM)    :: IDX_CLDNE_1, IDX_CLDNE_2, IDX_CLDNE_3
 
 !     ------------------------------------------------------------------
 
-#include "abortdb.intfb.h"
 #include "abor1.intfb.h"
 #include "aerosol_detect.intfb.h"
 #include "hirs_cld.intfb.h"

@@ -48,14 +48,14 @@ MODULE mod_cnrm_mw_atlas
         inst_id_atms,      &
         inst_name
 
-!#ifdef _RTTOV_HDF
-!  USE hdf5
-!  USE rttov_hdf_mod, ONLY : &
-!    open_hdf,             &
-!    close_hdf,            &
-!    is_hdf_open,          &
-!    is_hdf_64bit_reals
-!#endif
+#ifdef _RTTOV_HDF
+  USE hdf5
+  USE rttov_hdf_mod, ONLY : &
+    open_hdf,             &
+    close_hdf,            &
+    is_hdf_open,          &
+    is_hdf_64bit_reals
+#endif
 
   IMPLICIT NONE
 

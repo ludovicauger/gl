@@ -28,7 +28,6 @@ INTEGER(KIND=JPIM) :: IOBS, IRET, INFO(0)
 
 #include "getdb.intfb.h"
 #include "putdb.intfb.h"
-#include "abortdb.intfb.h"
 
 #include "openmp_obs.h"
 

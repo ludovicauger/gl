@@ -58,7 +58,6 @@ IMPLICIT NONE
 #include "init_odb_tables.intfb.h"
 #include "updcal2.intfb.h"
 #include "update_ddr_odb.intfb.h"
-#include "wtfunc_obsort.intfb.h"
 
 CLASS(DBASE), INTENT(INOUT) :: YDODB
 TYPE(GEOMETRY), INTENT(IN) :: YDGEOMETRY

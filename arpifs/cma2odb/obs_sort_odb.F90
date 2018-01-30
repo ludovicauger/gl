@@ -32,7 +32,7 @@ INTEGER(KIND=JPIM), intent(in)    :: log_io, knumtsl
 #include "abortdb.intfb.h"
 #include "print_obs_odb.intfb.h"
 #include "globe_split_odb.intfb.h"
-#include "print_split_odb.intfb.h"
+!#include "print_split_odb.intfb.h"
 #include "ref_time.intfb.h"
 #include "check_duplicates_odb.intfb.h"
 

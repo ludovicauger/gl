@@ -66,7 +66,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "getdb.intfb.h"
 #include "putdb.intfb.h"
-#include "abortdb.intfb.h"
 #include "abor1.intfb.h"
 
 #include "openmp_obs.h"

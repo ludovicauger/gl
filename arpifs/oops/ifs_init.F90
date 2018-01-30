@@ -20,9 +20,9 @@ USE YOMOBS,     ONLY : LVDFTRAJ
 USE GRIB_HANDLES_MOD, ONLY : READ_GRIB_SAMPLES
 USE YOMARG,     ONLY : CNMEXP
 USE MPL_MODULE, ONLY : MPL_NPROC, MPL_MYRANK
-!!!#ifdef WITH_FCKIT
+#ifdef WITH_FCKIT
 USE FCKIT_LOG_MODULE, ONLY : LOG
-!!!#endif
+#endif
 
 IMPLICIT NONE
 
@@ -64,7 +64,7 @@ MYPROC=MPL_MYRANK()
 
 !*    Initialize YOMLUN (sets up NULOUT and other constatns)
 CALL SULUN
-!!!#ifdef WITH_FCKIT
+#ifdef WITH_FCKIT
 IF(LOUTPUT) THEN
   CALL LOG%SET_FORTRAN_UNIT(UNIT=NULOUT,STYLE=LOG%PREFIX)
 !  IF(MYPROC == 1) CALL LOG%ADD_STDOUT(STYLE=LOG%PREFIX)
@@ -72,7 +72,7 @@ ELSE
   CALL LOG%RESET()
 ENDIF
 CALL LOG%INFO('LOGGER RE-CONFIGURED BY IFS_INIT')
-!!!#endif
+#endif
 WRITE(NULOUT,*) '--- End of logical units setup ------',CLINE
 
 !*    Prints quantities computed in SUMPINI (printings must be done after calling SULUN).

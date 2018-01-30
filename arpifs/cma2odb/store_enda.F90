@@ -20,7 +20,6 @@ implicit none
 #include "putdb.intfb.h"
 #include "getatdb.intfb.h"
 #include "putatdb.intfb.h"
-#include "abortdb.intfb.h"
 
 #include "append_num.h"
 

@@ -17,11 +17,8 @@ implicit none
 #include "setactivedb.intfb.h"
 #include "getdb.intfb.h"
 #include "putdb.intfb.h"
-#include "swapoutdb.intfb.h"
 #include "append_num.h"
 #include "closedb.intfb.h"
-#include "storedb.intfb.h"
-#include "addpoolsdb.intfb.h"
 #include "abortdb.intfb.h"
 #include "obsproc_init.intfb.h"
 

@@ -300,7 +300,6 @@ REAL(KIND=JPRB), ALLOCATABLE       :: ZDEPAR_OUT(:)
 REAL(KIND=JPRB), ALLOCATABLE       :: ZRR(:,:)
 LOGICAL                            :: LLINMASK(KLEN)
 
-#include "abor1.intfb.h"
 #include "cholesky.intfb.h"
 #include "ngedsta.intfb.h"
 

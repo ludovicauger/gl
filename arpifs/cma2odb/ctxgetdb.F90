@@ -34,7 +34,6 @@ USE odb_module
 implicit none
 
 #include "abortdb.intfb.h"
-#include "intcoldb.intfb.h"
 #include "mapvardb.intfb.h"
 #include "addviewdb.intfb.h"
 

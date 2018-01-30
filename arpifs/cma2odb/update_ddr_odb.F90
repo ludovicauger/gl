@@ -19,9 +19,6 @@ USE odb_module
 IMPLICIT NONE
 
 #include "setactivedb.intfb.h"
-#include "getdb.intfb.h"
-#include "abortdb.intfb.h"
-#include "putdb.intfb.h"
 #include "shuffle_rest.intfb.h"
 #include "tslotindex.intfb.h"
 #include "mypoolsdb.intfb.h"

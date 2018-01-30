@@ -69,10 +69,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 
-#include "accnemoflux.intfb.h"
-
-!     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('ACCNEMOFLUX_LAYER',0,ZHOOK_HANDLE)
 ASSOCIATE(YSD_VD=>YDSURF%YSD_VD)
 CALL ABOR1('ACCNEMOFLUX_LAYER IS OBSOLETE AND SHOULD NOT BE CALLED')

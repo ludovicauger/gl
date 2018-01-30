@@ -84,7 +84,9 @@ USE YOMCLMICST         , ONLY : SETUP_CLMICST
 USE MPL_MODULE         , ONLY : MPL_COMM
 USE ELBC0A_MOD         , ONLY : SUELBC0A
 USE INTDYN_MOD         , ONLY : SUINTDYN
+#ifdef WITH_FCKIT
 USE FCKIT_MODULE       , ONLY : FCKIT_LOG
+#endif
 #ifdef WITH_ATLAS
 USE ATLAS_MODULE       , ONLY : ATLAS_LIBRARY
 #endif
@@ -104,7 +106,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "su0phy.intfb.h"
 #include "suallo.intfb.h"
 #include "suarg.intfb.h"
-#include "suarg_datestuff.intfb.h"
 #include "suchet.intfb.h"
 #include "sucst.intfb.h"
 #include "suct0.intfb.h"
@@ -159,6 +160,7 @@ CALL SUMPINI
 
 !*    Initialize YOMLUN and FCKIT_LOG
 CALL SULUN
+#ifdef WITH_FCKIT
 IF(LOUTPUT) THEN
   CALL FCKIT_LOG%SET_FORTRAN_UNIT(UNIT=NULOUT,STYLE=FCKIT_LOG%PREFIX)
   IF(MYPROC == 1) CALL FCKIT_LOG%ADD_STDOUT(STYLE=FCKIT_LOG%PREFIX)
@@ -166,6 +168,7 @@ ELSE
   CALL FCKIT_LOG%RESET()
 ENDIF
 CALL FCKIT_LOG%INFO("fcKit logging setup",FLUSH=.TRUE.)
+#endif
 WRITE(NULOUT,*) '--- End of logical units setup ------',CLINE
 
 !*    Initialize computer time

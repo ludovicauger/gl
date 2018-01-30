@@ -12,7 +12,6 @@ use odb_module
 implicit none
 
 #include "getdb.intfb.h"
-#include "abortdb.intfb.h"
 #include "putdb.intfb.h"
 
 INTEGER(KIND=JPIM), intent(in) :: klog_io, khandle
