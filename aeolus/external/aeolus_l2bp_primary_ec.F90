@@ -73,6 +73,7 @@ subroutine aeolus_l2bp_primary_ec( &
      ! Modules used:
      !  #]
   !  #[ Declarations from Aeolus project (modules used)
+  USE PARKIND1, ONLY : JPIM, JPRB
   USE YOMLUN_IFSAUX,    ONLY : NULOUT, NULERR
   USE EE_CFI_Datatypes, ONLY : maxlen_IntAuc, IntAuc, GetIntAuc
   USE Logging,          ONLY : logmsg,log_error
