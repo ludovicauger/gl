@@ -297,6 +297,15 @@ DO JOBS = 1 , NOBTOT
       IRG = 23 + IFLGLNB
     ENDIF
 
+    IF ( IBAD == 0 .AND. IFLGLNB == 0 .AND. IRG < 0 ) THEN
+      write(0,*) '  cas obs residu indetermine --> a ne pas utiliser '
+      ZRG=0.0_JPRB
+      IBAD=1
+      IRG=24
+      IFLGLNB=1
+      IFLG = KBIT1OU0(IFLG,IFLGLNB,NCLNIN)
+    ENDIF
+
     INBCLL(INM,ITY(JOBS),IRG) = INBCLL(INM,ITY(JOBS),IRG) + 1
 
     IF ( ZRG >= RCOEFK(ITY(JOBS),INMS) )&
@@ -436,7 +445,7 @@ CALL CASND1(IREJL,IREJG,IDIM,13)
 
 IF (MYPROC == 1) THEN
 
-  WRITE (NULOUT,411) IWAG
+  WRITE (NULOUT,411) IWAG,MYPROC
 
   DO JTY = 1 , JPNOTP
     IF ( .NOT.LLTYP(JTY) ) CYCLE
@@ -506,7 +515,7 @@ CALL PUTDB('CANCER', 0, IRET, INFO, 0, ZINFO, 0)
 411 FORMAT(/,'   ******************************************',/,&
  & '   * Impression des diagnostics des residus *',/,&
  & '   ******************************************',//,&
- & ' nombre total de wagons : ',I8,/)  
+ & ' nombre total de wagons : ',I8,' MYPROC = ',I3/)  
 412 FORMAT(/,12X,'Type d''observations numero ',I2,/)
 413 FORMAT(1X)
 414 FORMAT(/,' Elimination des SYNOP sur relief:',/,&

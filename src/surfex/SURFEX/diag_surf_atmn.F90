@@ -60,6 +60,15 @@ USE MODI_MINZS_VERT_SHIFT
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
+#define TOUCANS
+#ifdef TOUCANS
+USE YOMPHY   , ONLY : YRPHY
+USE YOMLUN   , ONLY : NULOUT
+#endif
+
+USE MODD_SURF_ATM, ONLY : LDRAG_COEF_ARP
+USE MODI_ABOR1_SFX
+
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -87,6 +96,13 @@ INTEGER :: JSW                          ! number of spectral whort wave bands
 !
 REAL, DIMENSION(SIZE(U%XSEA),NTILESFC) :: ZFRAC_TILE! fraction of each tile
 INTEGER, DIMENSION(5) :: IFACT
+
+#ifdef TOUCANS
+LOGICAL , POINTER ::  LPTKE
+LOGICAL , POINTER ::  LCOEFKTKE
+LOGICAL , POINTER ::  LMSE
+#endif
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------------
 ! Preliminaries: Tile related operations
@@ -94,6 +110,15 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 IF (LHOOK) CALL DR_HOOK('DIAG_SURF_ATM_N',0,ZHOOK_HANDLE)
 CPROGNAME = HPROGRAM
+
+#ifdef TOUCANS
+LPTKE => YRPHY%LPTKE
+LCOEFKTKE => YRPHY%LCOEFKTKE
+IF ((LPTKE.OR.LCOEFKTKE).AND.(.NOT.DGU%LCOEF)) &
+ & CALL ABOR1_SFX('ALARO-0-1 PTKE+SURFEX then LCOEF should be T in EXSEG1.nam namelist')
+IF ((LPTKE.OR.LCOEFKTKE).AND.(.NOT.LDRAG_COEF_ARP)) &
+ & CALL ABOR1_SFX('TOUCANS Stab.Fun in SURFEX LDRAG_COEF_ARP should be at T')
+#endif
 !
 ! FLAGS for the various surfaces:
 !

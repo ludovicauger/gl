@@ -24,6 +24,8 @@ USE YOMMP0,   ONLY : NPROC
 USE YOMLUN,   ONLY : NULOUT   
 USE YOMDIMF,  ONLY : YRDIMF
 USE YOMJG,    ONLY : JB_STRUCT
+USE YOMCVA,   ONLY : CVA_DATA
+USE YOMVAR,   ONLY : LFAMEMBERS
 USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=)
 USE MPL_MODULE
 
@@ -58,6 +60,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
  
 #include "gatherspa.intfb.h"
 #include "readvec.intfb.h"
+#include "suensmem.intfb.h"
 #include "balstat.intfb.h"
 #include "balverti.intfb.h"
 #include "balomega.intfb.h"
@@ -119,7 +122,11 @@ DO JMEMBER=1,JB_STRUCT%WJBCONF%N_BGMEMBERS
   WRITE (CLFILE(7:16),'(''m'',I3.3,''_d'',I3.3,'' '')') JMEMBER,JDATE
  
   WRITE (NULOUT,*) 'reading member ',JMEMBER,' from file ',CLFILE
-  CALL READVEC(YDGEOMETRY,CLFILE)
+    IF (LFAMEMBERS) THEN
+      CALL SUENSMEM(YDGEOMETRY,JMEMBER,JB_STRUCT%JB_DATA%SPJB%SP3D(:,:,1:CVA_DATA%NVA3D),JB_STRUCT%JB_DATA%SPJB%SP2D(:,1:CVA_DATA%NVA2D))
+    ELSE
+      CALL READVEC(YDGEOMETRY,CLFILE)
+    ENDIF
 
   !   transform balanced surface pressure, temperature and divergence to unbalanced parts
     

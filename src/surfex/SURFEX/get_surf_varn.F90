@@ -203,7 +203,7 @@ IF ( PRESENT(PT2M) .OR. PRESENT(PQ2M) ) THEN
    CALL GET_FLUX_n(DGU, &
                    HPROGRAM, KI, ZFIELD1, ZFIELD1, ZFIELD1, ZFIELD1, ZFIELD1, ZFIELD2, &
                                  ZFIELD3, ZFIELD4, ZFIELD4, ZFIELD4, ZFIELD4, ZFIELD4, &
-                                 ZFIELD4, ZFIELD4, ZFIELD4                             )
+                                 ZFIELD4, ZFIELD4, ZFIELD4, ZFIELD4                    )
    !
    IF (PRESENT(PT2M)   ) PT2M    = ZFIELD2
    IF (PRESENT(PQ2M)   ) PQ2M    = ZFIELD3

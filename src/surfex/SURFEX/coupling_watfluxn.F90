@@ -248,7 +248,7 @@ CALL ADD_FORECAST_TO_DATE_SURF(WM%W%TTIME%TDATE%YEAR,WM%W%TTIME%TDATE%MONTH,WM%W
 !
 CALL WATER_FLUX(WM%W%XZ0, PTA, ZEXNA, PRHOA, WM%W%XTS, ZEXNS, ZQA, PRAIN,    &
                 PSNOW, XTT, ZWIND, PZREF, PUREF, PPS, GHANDLE_SIC, &
-                ZQSAT, PSFTH, PSFTQ, ZUSTAR, ZCD, ZCDN, ZCH, ZRI,  &
+                ZQSAT, WM%AT, PSFTH, PSFTQ, ZUSTAR, ZCD, ZCDN, ZCH, ZRI,  &
                 ZRESA_WATER, ZZ0H                                  )  
 !
 !-------------------------------------------------------------------------------------
@@ -273,7 +273,7 @@ ZTRAD  = WM%W%XTS
 IF(LCPL_SEAICE)THEN   
   CALL COUPLING_ICEFLUX_n(KI, PTA, ZEXNA, PRHOA, WM%W%XTICE, ZEXNS,      &
                             ZQA, PRAIN, PSNOW, ZWIND, PZREF, PUREF, &
-                            PPS, WM%W%XTS, XTT, ZSFTH_ICE, ZSFTQ_ICE     )  
+                            PPS, WM%W%XTS, XTT, WM%AT, ZSFTH_ICE, ZSFTQ_ICE     )  
 ENDIF
 !
 !-------------------------------------------------------------------------------------

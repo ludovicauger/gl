@@ -11,7 +11,7 @@ SUBROUTINE DRAG_MEB(LFORC_MEASURE,                                     &
                     PSNOWSWE,                                          &
                     PWR, PCHIP, PTSTEP, PRS_VG, PRS_VN,                &
                     PPSN, PPALPHAN, PZREF, PUREF, PH_VEG, PDIRCOSZW,   &
-                    PPSNCV, PDELTA, PLAI, OMEB_LITTER,                 &
+                    PPSNCV, PDELTA, PLAI, OMEB_LITTER, YDATMTURB,      &
                     PCH, PCD, PCDN, PRI, PRA, PVELC,                   &
                     PCDSNOW, PCHSNOW, PRISNOW, PUSTAR2SNOW,            &
                     PHUG, PHUGI, PHV, PHVG, PHVN, PHU, PQS, PRS,       &
@@ -71,6 +71,7 @@ USE MODD_ISBA_PAR, ONLY : XWGMIN, XFLXMAX
 USE MODD_SURF_ATM, ONLY : LDRAG_COEF_ARP, XRIMAX, LRRGUST_ARP, XRRSCALE,   &
                           XRRGAMMA, XUTILGUST, LCPL_ARP
 USE MODD_MEB_PAR,  ONLY : XKDELTA_WR
+USE MODD_SURF_ATM_TURB_n, ONLY : SURF_ATM_TURB_t
 !
 USE MODI_SURFACE_CDCH_1DARP
 USE MODI_WIND_THRESHOLD
@@ -167,6 +168,9 @@ REAL, DIMENSION(:), INTENT(IN)    :: PDELTA, PLAI
 !                                     PLAI     = vegetation LAI (m2 m-2)
 !
 LOGICAL,              INTENT(IN)    :: OMEB_LITTER   ! Flag for litter
+!
+TYPE(SURF_ATM_TURB_t), INTENT(IN) :: YDATMTURB ! atmospheric turbulence parameters
+!
 REAL, DIMENSION(:), INTENT(OUT)  :: PDELTAVK
 !                                     PDELTAVK = fraction of the canopy foliage covered
 !                                                by intercepted water *including* K-factor (-)
@@ -381,7 +385,7 @@ CALL PREPS_FOR_MEB_DRAG(.TRUE.,LFORC_MEASURE,            &
                    PZ0_MEBV, PZ0H_MEBV, PZ0EFF_MEBV,     &
                    PH_VEG, PZREF,                        &
                    PTC, PTA, PQC, PQA, PUREF, PVMOD,     &
-                   PEXNA, PEXNS, PDIRCOSZW, ZDISPH,      &
+                   PEXNA, PEXNS, PDIRCOSZW, ZDISPH,YDATMTURB,      &
                    PVELC, ZVMOD, ZRICN, ZRA_C_A,         &
                    ZCHCN,ZCDNCN,ZCDCN                    )
 !
@@ -442,7 +446,7 @@ CALL PREPS_FOR_MEB_DRAG(.FALSE.,LFORC_MEASURE,                           &
                    PZ0_MEBN, PZ0H_MEBN, PZ0EFF_MEBN,                     &
                    PH_VEG, PZREF,                                        &
                    PSNOWTEMP, PTA, PQSATN, PQA, PUREF, PVMOD,            &
-                   PEXNA, PEXNS, PDIRCOSZW, ZDISPH,                      &
+                   PEXNA, PEXNS, PDIRCOSZW, ZDISPH,YDATMTURB,            &
                    ZVELC, ZVMOD, ZRINN, ZRANN,                           &
                    ZCHNN,ZCDNNN,ZCDNN                                    )
 !
@@ -485,7 +489,7 @@ CALL PREPS_FOR_MEB_DRAG(.FALSE.,LFORC_MEASURE,            &
                    PZ0_WITH_SNOW, PZ0H_WITH_SNOW, PZ0EFF, &
                    PH_VEG, PZREF,                         &
                    ZTEFF, PTA, PQS, PQA, PUREF, PVMOD,    &
-                   PEXNA, PEXNS, PDIRCOSZW, ZDISPH,       &
+                   PEXNA, PEXNS, PDIRCOSZW, ZDISPH, YDATMTURB, &
                    ZVELC, ZVMOD, PRI, PRA,                &
                    PCH,PCDN,PCD                           )
 !

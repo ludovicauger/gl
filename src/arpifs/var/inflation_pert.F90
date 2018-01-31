@@ -62,7 +62,7 @@ USE YOMDIMF  , ONLY : YRDIMF
 USE YOMSP    , ONLY : SPA3
 USE YOM_YGFL , ONLY : YGFL
 USE YOMMP0   , ONLY : MYPROC
-USE YOMVAR   , ONLY : LWRIBVEC, MBGVEC
+USE YOMVAR   , ONLY : LWRIBVEC, MBGVEC, LFAMEMBERS
 USE YOMJG    , ONLY : JB_STRUCT
 USE YOMGRIB  , ONLY : NGRBQ, NGRBVO, NGRBD, NGRBT, NGRBLNSP
 USE YOMCST   , ONLY : RPI
@@ -117,6 +117,7 @@ CHARACTER (LEN = 25) ::  CLFILE
 #include "suspqlim_part1.intfb.h"
 #include "suspqlim_part2.intfb.h"
 #include "readvec.intfb.h"
+#include "suensmem.intfb.h"
 #include "wrmlpp.intfb.h"
 #include "ppclose.intfb.h"
 #include "ppflush.intfb.h"
@@ -201,7 +202,11 @@ LSPRT=.FALSE.
     CLFILE = JB_STRUCT%WJBCONF%CINBGSTATES
     WRITE (CLFILE(7:10),'(''m'',I3.3)') JMEMBER
     WRITE (NULOUT,*) 'reading member ',JMEMBER,' from file ',CLFILE
-    CALL READVEC(YDGEOMETRY,CLFILE,LDJB=.FALSE.)
+    IF (LFAMEMBERS) THEN
+      CALL SUENSMEM(YDGEOMETRY,JMEMBER,SPA3%SP3D(:,:,1:NS3D),SPA3%SP2D(:,1:NS2D))
+    ELSE
+      CALL READVEC(YDGEOMETRY,CLFILE,LDJB=.FALSE.)
+    ENDIF
 
     ZAPA3(:,:,:,JMEMBER) = SPA3%SP3D(:,:,:)
     IF (NPSP == 1) ZAPA2(:,:,JMEMBER) =  SPA3%SP2D(:,:)
@@ -435,7 +440,11 @@ LSPRT=.FALSE.
     JMEMBER=0
     WRITE (CLFILE(7:10),'(''m'',I3.3)') JMEMBER
     WRITE (NULOUT,*) 'reading ens. mean, i.e. member ',JMEMBER,' from file ',CLFILE
-    CALL READVEC(YDGEOMETRY,CLFILE,LDJB=.FALSE.)
+    IF (LFAMEMBERS) THEN
+      CALL SUENSMEM(YDGEOMETRY,JMEMBER,SPA3%SP3D(:,:,1:NS3D),SPA3%SP2D(:,1:NS2D))
+    ELSE
+      CALL READVEC(YDGEOMETRY,CLFILE,LDJB=.FALSE.)
+    ENDIF
 
     ZAVGPA3(:,:,:) = SPA3%SP3D(:,:,:)
     IF (NPSP == 1) ZAVGPA2(:,:) =  SPA3%SP2D(:,:)

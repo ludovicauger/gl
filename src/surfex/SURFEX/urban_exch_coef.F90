@@ -1,6 +1,6 @@
 !     #########
 SUBROUTINE URBAN_EXCH_COEF(HZ0H, PZ0_O_Z0H, PTG, PQS, PEXNS, PEXNA, PTA, PQA,   &
-                             PZREF, PUREF, PVMOD, PZ0,                            &
+                             PZREF, PUREF, PVMOD, PZ0,YDATMTURB,                &
                              PRI, PCD, PCDN, PAC, PRA, PCH                        )  
 !          #######################################################################
 !
@@ -45,6 +45,7 @@ SUBROUTINE URBAN_EXCH_COEF(HZ0H, PZ0_O_Z0H, PTG, PQS, PEXNS, PEXNA, PTA, PQA,   
 !
 !-------------------------------------------------------------------------------
 
+USE MODI_SURFACE_CDCH_1DARP
 USE MODI_SURFACE_RI
 USE MODI_SURFACE_CD
 USE MODI_SURFACE_AERO_COND
@@ -59,6 +60,8 @@ USE PARKIND1  ,ONLY : JPRB
 USE MODI_FLXSURF3BX
 !
 USE MODI_INIT_SURFCONSPHY
+USE MODD_SURF_ATM,   ONLY : LDRAG_COEF_ARP
+USE MODD_SURF_ATM_TURB_n, ONLY : SURF_ATM_TURB_t
 !
 IMPLICIT NONE
 !
@@ -81,6 +84,8 @@ REAL, DIMENSION(:), INTENT(IN)    :: PUREF    ! reference height of the wind
 !                                             ! NOTE this is different from ZZREF
 !                                             ! ONLY in stand-alone/forced mode,
 !                                             ! NOT when coupled to a model (MesoNH)
+TYPE(SURF_ATM_TURB_t), INTENT(IN) :: YDATMTURB ! atmospheric turbulence parameters
+!
 REAL, DIMENSION(:), INTENT(OUT)   :: PRI      ! Richardson number
 !
 REAL, DIMENSION(:), INTENT(OUT)   :: PCD      ! drag coefficient for momentum
@@ -114,13 +119,21 @@ IF (HZ0H=='MASC95') THEN
   ZZ0H = PZ0 / PZ0_O_Z0H ! fixed ratio for MASC95
   ZDIRCOSZW=1.           ! no orography slope effect taken into account in TEB
 !
-  CALL SURFACE_RI(PTG, PQS, PEXNS, PEXNA, PTA, PQA,   &
+  IF (LDRAG_COEF_ARP) THEN
+    CALL SURFACE_CDCH_1DARP(PZREF, PZ0, ZZ0H, PVMOD, PTA, PTG, &
+     & PQA, PQS, YDATMTURB, PCD, PCDN, PCH, PRI              )  
+    PRA(:) = 1. / ( PCH(:) * PVMOD(:) )
+    PAC(:) = 1. / ( PRA(:) ) 
+  ELSE
+!
+    CALL SURFACE_RI(PTG, PQS, PEXNS, PEXNA, PTA, PQA,   &
                     PZREF, PUREF, ZDIRCOSZW, PVMOD, PRI )  
 !
-  CALL SURFACE_CD(PRI, PZREF, PUREF, PZ0, ZZ0H, PCD, PCDN)
+    CALL SURFACE_CD(PRI, PZREF, PUREF, PZ0, ZZ0H, PCD, PCDN)
 !
-  CALL SURFACE_AERO_COND(PRI, PZREF, PUREF, PVMOD, PZ0, ZZ0H, PAC, PRA, PCH)
+    CALL SURFACE_AERO_COND(PRI, PZREF, PUREF, PVMOD, PZ0, ZZ0H, PAC, PRA, PCH)
 !
+  ENDIF
 !
 !*      2.     Brutsaert 1982  or Kanda 2007 exchange coefficients
 !              ---------------------------------------------------

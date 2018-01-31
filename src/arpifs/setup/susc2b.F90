@@ -70,6 +70,7 @@ SUBROUTINE SUSC2B(YDGEOMETRY)
 !        J. Masek, 2013-11: Allocation of ACRANEB2 intermittent storage.
 !        K. Yessad (July 2014): Move some variables.
 !        R. El Khatib 07-Mar-2016 Pruning of ISP
+!        2017-12, J. Masek: Shifted dimensioning of YRTRC%GMU0.
 ! End Modifications
 !     ------------------------------------------------------------------
 
@@ -570,11 +571,11 @@ IF (LRAY.AND.NRAY > 1 ) THEN
 
   ! storage for solar gaseous transmissions
   IF (NSORAYFR /= 1) THEN
-    ALLOCATE(YRTRC%GDEOSI  (NPROMM,0:NFLEVG,2,NGPBLKS))
-    ALLOCATE(YRTRC%GUEOSI  (NPROMM,0:NFLEVG,2,NGPBLKS))
-    ALLOCATE(YRTRC%GMU0    (NPROMM,NSORAYFR  ,NGPBLKS))
-    ALLOCATE(YRTRC%GMU0_MIN(NPROMM           ,NGPBLKS)) 
-    ALLOCATE(YRTRC%GMU0_MAX(NPROMM           ,NGPBLKS))
+    ALLOCATE(YRTRC%GDEOSI  (NPROMM,0:NFLEVG,  2,NGPBLKS))
+    ALLOCATE(YRTRC%GUEOSI  (NPROMM,0:NFLEVG,  2,NGPBLKS))
+    ALLOCATE(YRTRC%GMU0    (NPROMM,0:NSORAYFR-1,NGPBLKS))
+    ALLOCATE(YRTRC%GMU0_MIN(NPROMM             ,NGPBLKS)) 
+    ALLOCATE(YRTRC%GMU0_MAX(NPROMM             ,NGPBLKS))
     IF (LLP) THEN 
       WRITE(IU,9) 'GDEOSI   ',SIZE(YRTRC%GDEOSI  ),SHAPE(GDEOSI  )
       WRITE(IU,9) 'GUEOSI   ',SIZE(YRTRC%GUEOSI  ),SHAPE(GUEOSI  ) 

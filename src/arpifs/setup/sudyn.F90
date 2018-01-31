@@ -110,6 +110,7 @@ SUBROUTINE SUDYN(YDGEOMETRY,KULOUT)
 !   K. Yessad (Oct 2013): use LSETTLSV instead of LSETTLST for vertical SL displacement.
 !   K. Yessad (July 2014): some reorganisation in the set-up.
 !   M. Diamantakis (Feb 2015): change NITMP defaults
+!   2017-12, J. Masek: Safety for SW/LW intermittency with DFI.
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -126,6 +127,7 @@ USE YOMDYNA  , ONLY : LSLHD, LSLHD_STATIC, LSLHD_W, LSLHD_SVD, LNH_PDVD, LPC_FUL
 USE YOMRIP   , ONLY : YRRIP
 USE YOMDYN   , ONLY : YRDYN
 USE YOMCST   , ONLY : RD
+USE YOMDFI   , ONLY : RTDFI
 USE YOMVERT  , ONLY : VP00
 USE YOMINI   , ONLY : LDFI
 USE YOMCVER  , ONLY : LVERTFE, LRNHC1
@@ -237,7 +239,7 @@ ASSOCIATE(LMPA=>YRARPHY%LMPA, &
  & YQ=>YGFL%YQ, YCVGQ=>YGFL%YCVGQ, YQ_NL=>YGFL%YQ_NL, &
  & LSDDH=>YRLDDH%LSDDH, LRSLDDH=>YRLDDH%LRSLDDH, &
  & LMPHYS=>YRPHY%LMPHYS, NSORAYFR=>YRPHY%NSORAYFR, NRAY=>YRPHY%NRAY, &
- & NTHRAYFR=>YRPHY%NTHRAYFR, &
+ & NRAUTOEV=>YRPHY%NRAUTOEV, NTHRAYFR=>YRPHY%NTHRAYFR, &
  & NSTOP=>YRRIP%NSTOP, TSTEP=>YRRIP%TSTEP, &
  & STPREH=>YDSTA%STPREH)
 
@@ -1356,6 +1358,10 @@ IF ( NRAY > 1 ) THEN
   IF ( NTHRAYFR < 0 ) THEN
     NTHRAYFR=-NTHRAYFR*ZSTPHR+0.5_JPRB
     WRITE(KULOUT,'('' NTHRAYFR converted to timesteps = '',I5)') NTHRAYFR
+  ENDIF
+  IF ( (NSORAYFR /= 1.OR.NTHRAYFR /= 1.OR.NRAUTOEV > 1).AND. &
+   & LDFI.AND.RTDFI /= TSTEP ) THEN
+    CALL ABOR1('SUDYN: ACRANEB2 intermittency not allowed for RTDFI /= TSTEP!')
   ENDIF
 ENDIF
 

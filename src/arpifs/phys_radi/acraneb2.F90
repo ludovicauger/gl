@@ -120,7 +120,8 @@ SUBROUTINE ACRANEB2( &
 !                         overlap.
 !   2016-09, J. Masek     Revised true direct solar flux, proper calculation
 !                         of sunshine duration.
-!
+!   2017-12, J. Masek     Optimized SW/LW intermittency in the last timestep,
+!                         prevented extrapolation of SW gaseous transmissions.
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -170,7 +171,7 @@ REAL(KIND=JPRB),INTENT(IN)    :: PDECRD(KLON)
 REAL(KIND=JPRB),INTENT(IN)    :: PCLCT(KLON)
 REAL(KIND=JPRB),INTENT(INOUT) :: PGDEOSI(KLON,0:KLEV,2)
 REAL(KIND=JPRB),INTENT(INOUT) :: PGUEOSI(KLON,0:KLEV,2)
-REAL(KIND=JPRB),INTENT(INOUT) :: PGMU0(KLON,YRPHY%NSORAYFR)
+REAL(KIND=JPRB),INTENT(INOUT) :: PGMU0(KLON,0:YRPHY%NSORAYFR-1)
 REAL(KIND=JPRB),INTENT(INOUT) :: PGMU0_MIN(KLON)
 REAL(KIND=JPRB),INTENT(INOUT) :: PGMU0_MAX(KLON)
 REAL(KIND=JPRB),INTENT(INOUT) :: PGDEOTI(KLON,0:KLEV)
@@ -302,7 +303,7 @@ ASSOCIATE(TSPHY=>YRPHY2%TSPHY, &
  & NPHYREP=>YRPHY%NPHYREP, LRPROX=>YRPHY%LRPROX, NSORAYFR=>YRPHY%NSORAYFR, &
  & RIP0LU=>YRRIP%RIP0LU, RCODEC=>YRRIP%RCODEC, RSIDEC=>YRRIP%RSIDEC, &
  & RCOVSR=>YRRIP%RCOVSR, RSIVSR=>YRRIP%RSIVSR, TSTEP=>YRRIP%TSTEP, &
- & RSUNDUR=>YRERDI%RSUNDUR)
+ & NSTOP=>YRRIP%NSTOP, RSUNDUR=>YRERDI%RSUNDUR)
 
 !     I - CALCUL DES PARAMETRES DERIVES, CONSTANTES DE SECURITE (POUR
 !     L'EPAISSEUR EN PRESSION DE LA COUCHE "AU DESSUS DU SOMMET DU
@@ -332,15 +333,19 @@ ZTRLI=EXP(ZARGLI)
 
 ! What to compute for gases in solar band:
 !   ICALS = 0 => transmissions for current sun elevation
-!   ICALS = 1 => transmissions for min/max sun elevation
-!   ICALS = 2 => interpolated transmissions between min/max values
-ICALS=0
-IF (NSORAYFR > 1) THEN
-  IF (MOD(KSTEP,NSORAYFR) == 0) THEN
-    ICALS=1
+!   ICALS = 1 => transmissions for min/max sun elevation, plus
+!                interpolated transmissions between min/max values
+!   ICALS = 2 => interpolated transmissions between min/max values only
+IF (NSORAYFR == 1) THEN
+  ICALS=0
+ELSEIF (MOD(KSTEP,NSORAYFR) == 0) THEN
+  IF ( KSTEP == NSTOP ) THEN
+    ICALS=0
   ELSE
-    ICALS=2
+    ICALS=1
   ENDIF
+ELSE
+  ICALS=2
 ENDIF
 
 ! What to update for gases in thermal band:
@@ -353,7 +358,8 @@ IF (MOD(KSTEP,NTHRAYFR) == 0) THEN
   LLAUTO=.FALSE.
 ENDIF
 IF (NRAUTOEV > 0) THEN
-  IF (MOD(KSTEP,NTHRAYFR*NRAUTOEV) == 0) THEN
+  IF (MOD(KSTEP,NTHRAYFR*NRAUTOEV) == 0.AND. &
+   & (KSTEP < NSTOP.OR.NSTOP == 0)) THEN
     ICALT=2
     LLAUTO=.TRUE.
   ENDIF
@@ -407,6 +413,36 @@ ENDDO
 !     IF MOON IS UP AND SUN IS DOWN, ZMU0 AND ZII0 ARE RELATIVE TO THE MOON.
 !-------------------------------------------------------------------------------
 
+! detemine mu_0 and its min/max values within intermittency window
+IF ( ICALS == 1 ) THEN
+  DO JLON=KIDIA,KFDIA
+    PGMU0_MIN(JLON)=1._JPRB
+    PGMU0_MAX(JLON)=0._JPRB
+    ZCOLON(JLON)=COS(PGELAM(JLON))
+    ZSILON(JLON)=SIN(PGELAM(JLON))
+    ZCOLAT(JLON)=SQRT(1.0_JPRB-PGEMU(JLON)**2)
+  ENDDO
+  ZCOVSR=RCOVSR
+  ZSIVSR=RSIVSR
+  ZCODT =COS(2._JPRB*RPI*TSTEP/RDAY)
+  ZSIDT =SIN(2._JPRB*RPI*TSTEP/RDAY)
+  DO JSTEP=0,MIN(NSORAYFR-1,NSTOP-KSTEP)
+    DO JLON=KIDIA,KFDIA
+      ! store mu0 in global storage, so that it is not affected by change
+      ! in solar declination in the following model steps
+      PGMU0(JLON,JSTEP)=MAX( RSIDEC*PGEMU(JLON)   &
+       & -RCODEC*ZCOVSR*ZCOLAT(JLON)*ZCOLON(JLON) &
+       & +RCODEC*ZSIVSR*ZCOLAT(JLON)*ZSILON(JLON) &
+       & ,0.0_JPRB)
+      PGMU0_MIN(JLON)=MIN(PGMU0_MIN(JLON),PGMU0(JLON,JSTEP))
+      PGMU0_MAX(JLON)=MAX(PGMU0_MAX(JLON),PGMU0(JLON,JSTEP))
+    ENDDO
+    ZCOVSR_NEW=ZCOVSR*ZCODT-ZSIVSR*ZSIDT
+    ZSIVSR    =ZSIVSR*ZCODT+ZCOVSR*ZSIDT
+    ZCOVSR    =ZCOVSR_NEW
+  ENDDO
+ENDIF
+
 IF (LRAYLU) THEN
 
   ! get current solar/lunar mu0 and intensity (lunar when sun is down)
@@ -416,7 +452,7 @@ IF (LRAYLU) THEN
     ZII0(JLON)=ZSOLLEV*RII0+(1._JPRB-ZSOLLEV)*RIP0LU
   ENDDO
 
-ELSEIF ( ICALS < 2 ) THEN
+ELSEIF ( ICALS == 0 ) THEN
 
   ! get current solar mu0 and intensity
   DO JLON=KIDIA,KFDIA
@@ -424,7 +460,7 @@ ELSEIF ( ICALS < 2 ) THEN
     ZII0(JLON)=RII0
   ENDDO
 
-ELSEIF ( ICALS == 2 ) THEN
+ELSE
 
   ! get precalculated mu0 from global storage and current intensity
   ISTEP=MOD(KSTEP,NSORAYFR)
@@ -455,36 +491,6 @@ ENDDO
 
 !     II.4 - COMPUTATION OF DAY/NIGHT LIMITS.
 !-------------------------------------------------------------------------------
-
-! detemine mu_0 and its min/max values within intermittency window
-IF ( ICALS == 1 ) THEN
-  DO JLON=KIDIA,KFDIA
-    PGMU0_MIN(JLON)=1._JPRB
-    PGMU0_MAX(JLON)=0._JPRB
-    ZCOLON(JLON)=COS(PGELAM(JLON))
-    ZSILON(JLON)=SIN(PGELAM(JLON))
-    ZCOLAT(JLON)=SQRT(1.0_JPRB-PGEMU(JLON)**2)
-  ENDDO
-  ZCOVSR=RCOVSR
-  ZSIVSR=RSIVSR
-  ZCODT =COS(2._JPRB*RPI*TSTEP/RDAY)
-  ZSIDT =SIN(2._JPRB*RPI*TSTEP/RDAY)
-  DO JSTEP=1,NSORAYFR
-    ZCOVSR_NEW=ZCOVSR*ZCODT-ZSIVSR*ZSIDT
-    ZSIVSR    =ZSIVSR*ZCODT+ZCOVSR*ZSIDT
-    ZCOVSR    =ZCOVSR_NEW
-    DO JLON=KIDIA,KFDIA
-      ! store mu0 in global storage, so that it is not affected by change
-      ! in solar declination in the following model steps
-      PGMU0(JLON,JSTEP)=MAX( RSIDEC*PGEMU(JLON)&
-       & -RCODEC*ZCOVSR*ZCOLAT(JLON)*ZCOLON(JLON)&
-       & +RCODEC*ZSIVSR*ZCOLAT(JLON)*ZSILON(JLON)&
-       & ,0.0_JPRB)
-      PGMU0_MIN(JLON)=MIN(PGMU0_MIN(JLON),PGMU0(JLON,JSTEP))
-      PGMU0_MAX(JLON)=MAX(PGMU0_MAX(JLON),PGMU0(JLON,JSTEP))
-    ENDDO
-  ENDDO
-ENDIF
 
 ! compute day/night limits
 IF (.NOT.LRAYPL.OR.(NPHYREP /= 0 .AND. NPHYREP /= -4)) THEN
@@ -586,7 +592,7 @@ IF ( ICALS > 0 ) THEN
 ENDIF
 
 ! compute optical depths
-IF (ICALS == 0) THEN
+IF ( ICALS == 0 ) THEN
 
   ! compute current optical depths
   CALL ACRANEB_TRANSS(KIDIA,KFDIA,KLON,KTDIA,KLEV,KJN,IIDIA,IFDIA,IAUCR,&

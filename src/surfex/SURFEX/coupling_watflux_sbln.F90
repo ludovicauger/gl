@@ -106,7 +106,6 @@ REAL, DIMENSION(KI), INTENT(IN)  :: PCO2      ! CO2 concentration in the air    
 REAL, DIMENSION(KI), INTENT(IN)  :: PSNOW     ! snow precipitation                    (kg/m2/s)
 REAL, DIMENSION(KI), INTENT(IN)  :: PRAIN     ! liquid precipitation                  (kg/m2/s)
 !
-!
 REAL, DIMENSION(KI), INTENT(OUT) :: PSFTH     ! flux of heat                          (W/m2)
 REAL, DIMENSION(KI), INTENT(OUT) :: PSFTQ     ! flux of water vapor                   (kg/m2/s)
 REAL, DIMENSION(KI), INTENT(OUT) :: PSFU      ! zonal momentum flux                   (Pa)
@@ -211,7 +210,7 @@ IF (WM%W%LSBL) THEN
 !
   IF(ANY(WM%WSB%XT(:,:) == XUNDEF)) THEN
     CALL INIT_WATER_SBL(WM%WSB%NLVL, PPA, PPS, PTA, PQA, PRHOA, PU, PV, PRAIN, PSNOW,  &
-                        PSFTH, PSFTQ, PZREF, PUREF, WM%W%XTS, WM%W%XZ0, WM%WSB%XZ,     &
+                        PSFTH, PSFTQ, PZREF, PUREF, WM%W%XTS, WM%W%XZ0, WM%WSB%XZ, WM%AT, &
                         WM%WSB%XT, WM%WSB%XQ, WM%WSB%XU, WM%WSB%XTKE, WM%WSB%XP)
   ENDIF
 !

@@ -9,6 +9,7 @@
                      PASNOW_ROAD, PTSSNOW_ROAD, PESNOW_ROAD,                   &
                      PPEW_A_COEF, PPEW_B_COEF,                                 &
                      PPEW_A_COEF_LOWCAN, PPEW_B_COEF_LOWCAN,                   &
+                     YDATMTURB,                                                &
                      PPS, PPA, PEXNS, PEXNA, PTA, PQA, PRHOA, PLW_RAD,         &
                      PRR, PSR, PZREF, PUREF,                                   &
                      PVMOD, PH_TRAFFIC, PLE_TRAFFIC, PH_INDUSTRY, PLE_INDUSTRY,&
@@ -237,6 +238,7 @@ USE MODD_CSTS,         ONLY : XTT, XSTEFAN, XCPD, XLVTT
 USE MODD_SURF_PAR,     ONLY : XUNDEF
 USE MODD_SNOW_PAR,     ONLY : XEMISSN, XANSMAX_ROOF, &
                           XANSMAX_ROAD,XWCRN_ROOF,XWCRN_ROAD
+USE MODD_SURF_ATM_TURB_n, ONLY : SURF_ATM_TURB_t
 !
 USE MODE_THERMOS
 USE MODE_SURF_SNOW_FRAC
@@ -313,6 +315,7 @@ REAL, DIMENSION(:), INTENT(IN)    :: PPEW_A_COEF   ! implicit coefficients
 REAL, DIMENSION(:), INTENT(IN)    :: PPEW_B_COEF   ! for wind coupling
 REAL, DIMENSION(:), INTENT(IN)    :: PPEW_A_COEF_LOWCAN ! implicit coefficients for wind coupling
 REAL, DIMENSION(:), INTENT(IN)    :: PPEW_B_COEF_LOWCAN ! between low canyon wind and road
+TYPE(SURF_ATM_TURB_t), INTENT(IN) :: YDATMTURB ! atmospheric turbulence parameters
 REAL, DIMENSION(:), INTENT(IN)    :: PPS           ! pressure at the surface
 REAL, DIMENSION(:), INTENT(IN)    :: PPA           ! pressure at the first atmospheric level
 REAL, DIMENSION(:), INTENT(IN)    :: PEXNS         ! surface exner function
@@ -776,7 +779,7 @@ ZWS_ROAD_MAX(:) = ZWS_ROAD_MAX(:) * PDF_ROAD(:)
                 PWS_ROOF, PWS_ROAD,                                  &
                 ZWS_ROOF_MAX, ZWS_ROAD_MAX,                          &
                 PPEW_A_COEF, PPEW_B_COEF,                            &
-                PPEW_A_COEF_LOWCAN, PPEW_B_COEF_LOWCAN,              &
+                PPEW_A_COEF_LOWCAN, PPEW_B_COEF_LOWCAN,YDATMTURB,    &
                 PQSAT_ROOF, PQSAT_ROAD, PDELT_ROOF, PDELT_ROAD,      &
                 PCD, PCDN, PAC_ROOF, PAC_ROOF_WAT,                   &
                 PAC_WALL, PAC_ROAD, PAC_ROAD_WAT, PAC_TOP,           &
