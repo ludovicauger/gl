@@ -16,8 +16,8 @@ contains
 
 subroutine ifs_error_covariance_3d_setup_c(c_self, c_conf, c_geom) &
          & bind(c,name='ifs_error_covariance_3d_setup_f90')
-use config_mod, only : config_get_string
-!use fckit_log_module, only : log
+use fckit_configuration_module
+use fckit_log_module, only : log
 
 implicit none
 integer(kind=c_int), intent(inout) :: c_self
@@ -27,13 +27,12 @@ integer(kind=c_int), intent(in)    :: c_geom  !< Geometry not used
 type(error_covariance_3d) :: template
 type(error_covariance_3d), pointer :: self
 
-integer, parameter :: max_string_length=200 ! Yuk!
-character(len=max_string_length) :: clnamelist, record
+character(len=:),allocatable :: clnamelist
+type(fckit_configuration) :: yconfig
 
-clnamelist = config_get_string(c_conf, len(clnamelist), "namelist");
-write(record,*)'ifs_error_covariance_3d_setup: namelists will be read from ', &
-             & trim(clnamelist)
-!call log%info(record)
+yconfig = fckit_configuration(c_conf)
+if(.not.yconfig%get("namelist",clnamelist)) call abor1('ifs_error_covariance_3d_setup_c : namelist name missing')
+call log%info('ifs_error_covariance_3d_setup: namelists will be read from '//clnamelist)
 
 call error_covariance_3d_list%add(c_self,template)
 self=>get_error_covariance_3d(c_self)
@@ -61,11 +60,11 @@ end subroutine ifs_error_covariance_3d_delete_c
 
 subroutine ifs_error_covariance_3d_linearize_c(c_self, c_xb ,c_fg, c_resol, c_conf) &
          & bind(c,name='ifs_error_covariance_3d_linearize_f90')
-use config_mod, only : config_get_string
 use geometry_interface_mod
 use geometry_mod
 use fields_mod
 use fields_list_mod
+use fckit_configuration_module
 use yomlun
 
 implicit none
@@ -79,10 +78,11 @@ type(error_covariance_3d), pointer :: self
 type(geometry), pointer :: geom
 class(*),pointer :: this_xb=>null()
 class(*),pointer :: this_fg=>null()
-integer, parameter :: max_string_length=200 ! Yuk!
-character(len=max_string_length) :: clnamelist, record
+character(len=:),allocatable :: clnamelist
+type(fckit_configuration) :: yconfig
+yconfig = fckit_configuration(c_conf)
 
-clnamelist = config_get_string(c_conf, len(clnamelist), "namelist");
+if(.not.yconfig%get("namelist",clnamelist)) call abor1('ifs_error_covariance_3d_linearize_c : namelist name missing')
 
 self=>get_error_covariance_3d(c_self)
 call fields_list%get(c_xb, this_xb)

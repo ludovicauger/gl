@@ -40,7 +40,6 @@ SUBROUTINE HJO(ROBHDR,ROBODY, &
 !       18-Aug-2006  S.Saarinen    : More vectorization by use of MBODYJOBS
 !       03-Mar-2006  Gabor Radnoti : Correlated obs errors
 !       22-Nov-2007  H.Hersbach    : Flag non-closest ambiguities for scatterometer wind
-!       27-Avr-2007  C.Payan       : 0.25_jprb replaced by WSCAT5_FAC in NSCAT5 case
 !       10-Avr-2008  K. Scipal     : assured that combination of Jo's under point 1.4 is
 !                                    only carried out if scat information is wind and   
 !                                    not soil moisture
@@ -77,14 +76,14 @@ USE YOMCOCTP , ONLY : NSCATT   ,NSYNOP   ,NDRIBU   ,NTEMP    ,NTDROP   ,&
  & NGTHRB   ,NSATEM   , NALLSKY, &
  & MSQBYCTP ,NSATOB  ,NSCAT5   ,NSCAT6   ,NLIMB  ,NSSMI, NTCWC
 USE JO_TABLE_MOD, ONLY : JO_TABLE
-USE YOMCOSJO , ONLY : LQSCATT  ,LSCATT_UPWDFLAG ,LVARQCG  ,LVARQC   ,NITERQC  ,&
+USE YOMCOSJO , ONLY : LSCATT_UPWDFLAG ,LVARQCG  ,LVARQC   ,NITERQC  ,&
  & LTC      ,RAQC     ,RLQC     ,FJOS     ,FJCVARBC, FJOADJ, &
  & LIC_OBSERR_COR_RAD1C, &
  & NTCOBS_L ,NTCONM_L ,RTCNDP   ,RTCNDPHR ,NTCIXG_L ,&
  & LVARQC_RAD1C ,RAQC_RAD1C ,RLQC_RAD1C   ,&
  & NVAR_Z,NVAR_PS,NVAR_U,NVAR_RAD, &
  & LQVARQC  ,LOBSCOR,  OBSCOR_SCALPR,  NBCORBLK,  OBSCOR_EIGVAL,  OBSCOR_TRUN, &
- & NRITZ_OBSCOR, WSCAT5_FAC ,WSCAT6_FAC, LHUBERMINQC, RHUBERLEFT, RHUBERRIGHT, OBSCOR_AUX
+ & NRITZ_OBSCOR, LHUBERMINQC, RHUBERLEFT, RHUBERRIGHT, OBSCOR_AUX
 USE YOMVAR   , ONLY : NITER    ,NSIM4D   ,NITER4D  ,NUPTRA   ,&
  & NSIM4DL   ,MUPTRA  
 USE YOMNMEV  , ONLY : ND1EVENT
@@ -163,7 +162,8 @@ ZFJOAD(:,:)=RMDI
 
 ILEN=YDSET%LNSET
 IMXBDY=YDSET%MXBDY
-LL_AMBIG_REM=YDSET%OBSTYPE == NSCATT .AND. .NOT.LQSCATT
+!LL_AMBIG_REM=YDSET%OBSTYPE == NSCATT .AND. .NOT.LQSCATT
+LL_AMBIG_REM=YDSET%OBSTYPE == NSCATT .AND. LOBSC1
 
 ! Pick up indices of first element of required ODB array columns
 IDX_HIRES_AT_UPDATE_1 = ROBODY%GET_COLUMN_INDEX("hires@update_1")
@@ -674,17 +674,6 @@ IF(.NOT.LOBSC1) THEN
 
     IF (PHOFX(JOBS,JBODY) == RMDI) CYCLE
 
-    IF(YDSET%OBSTYPE == NSCATT .AND. KCDTYP(JOBS) == NSCAT5) THEN
-!     Because QuikSCAT is used at 50 km res. the weights
-!     are reduced by a factor initialized in defrun
-      ZOM1DEP(JOBS,JBODY)=ZOM1DEP(JOBS,JBODY)*WSCAT5_FAC
-    ENDIF
-
-    IF(YDSET%OBSTYPE == NSCATT .AND. KCDTYP(JOBS) == NSCAT6) THEN
-!     Because OCEANSAT2 is used at 50 km res. the weights
-!     are reduced by a factor initialized in defrun
-      ZOM1DEP(JOBS,JBODY)=ZOM1DEP(JOBS,JBODY)*WSCAT6_FAC
-    ENDIF
 
     IF (LTESTADJH) THEN
       IF (PHOFX(JOBS,JBODY)/=RMDI .AND. ROBODY%ERRSTAT%FINAL_OBS_ERROR(IBODY)/=RMDI) THEN
@@ -774,14 +763,6 @@ DO JBODY=1,IMXBDY
     IF(JBODY > KCMBDY(JOBS)) CYCLE
 
     IF(ZFJOS(JOBS,JBODY) /= RMDI) THEN
-      IF(YDSET%OBSTYPE == NSCATT .AND. KCDTYP(JOBS) == NSCAT5) THEN
-!       Because QuikSCAT is used at 50 km res. the weights are reduced by a factor
-        ZFJOS(JOBS,JBODY)=ZFJOS(JOBS,JBODY)*WSCAT5_FAC
-      ENDIF
-      IF(YDSET%OBSTYPE == NSCATT .AND. KCDTYP(JOBS) == NSCAT6) THEN
-!       Because OCEANSAT is used at 50 km res. the weights are reduced by a factor
-        ZFJOS(JOBS,JBODY)=ZFJOS(JOBS,JBODY)*WSCAT6_FAC
-      ENDIF
       IABNOB = ROBHDR%INDEX%ABNOB(JOBS)
       FJOS(IABNOB) = FJOS(IABNOB) + ZFJOS(JOBS,JBODY)
       ! Add up the CVARBC cost function contributions per observation-hdr entry

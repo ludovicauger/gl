@@ -147,7 +147,7 @@ subroutine create(this,ydgeometry,ydmodel,ydobslocs,ldobstl,ldcasig)
   if (lhook) call dr_hook('create%class_supergom',0,zhook_handle)
 
   allocate(this%gom)
-  call su_surf_flds(ydgeometry%yrdimv,ysurf,ydmodel)
+  call su_surf_flds(ydgeometry%yrdimv,ysurf,ydmodel,ldverbose=.false.)
   call sugoms(ydgeometry,ysurf,ydmodel%yrml_phy_g%yrdphy,ydmodel%yrml_gconf,ydmodel%yrml_dyn%yrslrep,ydmodel%yrml_phy_mf%yrphy, &
  & ydobslocs,this%gom,ldobstl,ldcasig)
 ! DEALLOCATE YSURF now

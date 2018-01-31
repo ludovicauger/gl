@@ -139,7 +139,7 @@ USE VARBC_CLASS     , ONLY : CLASS_VARBC
 USE TOVSCV_MOD      , ONLY : TOVSCV,CREATE_TOVSCV
 USE TOVSCV_BGC_MOD  , ONLY : TOVSCV_BGC,CREATE_TOVSCV_BGC
 USE YOMSPJB         , ONLY : BACKGROUND, ALLOCATE_JB_REF_STATE
-USE YOMACV          , ONLY : LJB_ACV, NACV
+USE YOMACV          , ONLY : LJB_ACV
 USE MPL_MODULE      , ONLY : MPL_END, MPL_BARRIER
 USE IOSTREAM_MIX    , ONLY : IOSTREAM_STATS,YGBH
 USE DBASE_MOD       , ONLY : DBASE
@@ -169,7 +169,7 @@ CHARACTER (LEN = 35) ::  CLINE
 CHARACTER(LEN=40) :: CLFILE
 CHARACTER (LEN=3)  :: CLMAX
 
-INTEGER(KIND=JPIM) :: ICONF, IFACTD, INIMES, IACV
+INTEGER(KIND=JPIM) :: ICONF, IFACTD, INIMES
 
 LOGICAL :: LLIMST, LLDIMO, LL_ALLOC_RLANBUF
 
@@ -225,7 +225,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sufdb.intfb.h"
 #include "suiau.intfb.h"
 #include "suinfce.intfb.h"
-#include "suinep.intfb.h"
 #include "sufw.intfb.h"
 #include "suios.intfb.h"
 #include "sujb.intfb.h"
@@ -274,6 +273,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suallr.intfb.h"
 #include "fp_serv_suiosctmpl.intfb.h"
 #include "fp_serv_cpfpfilter.intfb.h"
+#include "setacv.intfb.h"
 
 !!$#include "transinvh.intfb.h"
 !!$#include "suinif.intfb.h"
@@ -898,11 +898,10 @@ IF (LBACKG) THEN
      ENDIF
      
      IF (.NOT.LELAM .AND. LJB_ACV) THEN 
-       WRITE(NULOUT,*) '---- Set up ensemble perturbation --',CLINE
-       DO IACV = 1, NACV
-         CALL SUINEP(YDGEOMETRY,JB_STRUCT,IACV)
-       ENDDO
+       WRITE(NULOUT,*) '---- Set up augmented control variable --',CLINE
+       CALL SETACV(YDGEOMETRY, YDMTRAJ, YDFIELDS, YDMODEL, BACKGROUND, JB_STRUCT)
      ENDIF  
+
      
   ENDIF
 

@@ -10,7 +10,7 @@ private
 contains
 ! ------------------------------------------------------------------------------
 subroutine obs_bias_increment_setup_c(c_self, c_conf) bind(c,name='ifs_obs_bias_increment_setup_f90')
-use config_mod, only : config_get_string
+use fckit_configuration_module
 use yomvar,only : lvarbc
 implicit none
 integer(kind=c_int), intent(inout) :: c_self
@@ -20,13 +20,15 @@ type(class_varbc), pointer :: self
 type(class_varbc) :: template
 integer(kind=c_int) :: kparam ! should be passed to obsbiasincrement?
 real(kind=jprb), allocatable :: self_params(:) 
-character(len=64) :: clfname
+character(len=:),allocatable  :: clfname
+type(fckit_configuration) :: yconfig
 
+yconfig = fckit_configuration(c_conf)
 call obsbias_increment_list%add(c_self,template)
 self=>get_obsbias_increment(c_self)
 
-clfname = config_get_string(c_conf, len(clfname), "filename");
 if(lvarbc) then
+  if(.not.yconfig%get("filename",clfname)) call abor1('obs_bias_increment_setup_c : filename missing')
   call self%setup_min(kparam,cdfilename=trim(clfname))
   allocate(self_params(self%nobparam))
   self_params = 0.0_jprb

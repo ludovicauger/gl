@@ -13,25 +13,25 @@ contains
 ! ------------------------------------------------------------------------------
 
 subroutine ifs_geo_setup_c(c_self, c_conf) bind(c,name='ifs_geo_setup_f90')
-use config_mod, only : config_get_string
 use geometry_setup_mod, only : geometry_setup
 use fckit_log_module, only : log
+use fckit_configuration_module
+
 implicit none
 integer(kind=c_int), intent(inout) :: c_self
-type(c_ptr), intent(in)    :: c_conf  !< XML configuration
+type(c_ptr),          intent(in)   :: c_conf  ! configuration
 
 type(geometry) :: template
 type(geometry), pointer :: self
-integer, parameter :: max_string_length=200 ! Yuk!
-character(len=max_string_length) :: clnamelist, clorofile, record
+character(len=:),allocatable :: clnamelist, clorofile
+type(fckit_configuration) :: yconfig
 
-write(record,*)'ifs_geo_setup: getting namelist '
-clnamelist = config_get_string(c_conf, len(clnamelist), "namelist");
-write(record,*)'ifs_geo_setup: getting orofile '
-clorofile = config_get_string(c_conf, len(clorofile), "orogfile");
 
-write(record,*)'ifs_geo_setup: namelists will be read from ',trim(clnamelist)
-call log%info(record)
+yconfig = fckit_configuration(c_conf)
+if(.not.yconfig%get("namelist",clnamelist)) call abor1('ifs_geo_setup_c : namelist name missing')
+if(.not.yconfig%get("orogfile",clorofile)) call abor1('ifs_geo_setup_c : orogfile name missing')
+
+call log%info('ifs_geo_setup: namelists will be read from '//clnamelist//' orog from '//clorofile)
 
 call geometry_list%add(c_self,template)
 self=>get_geometry(c_self)

@@ -11,7 +11,7 @@ private
 contains
 ! ------------------------------------------------------------------------------
 subroutine obsbias_tcv_increment_setup_c(c_self, c_conf) bind(c,name='obsbias_tcv_increment_setup_f90')
-use config_mod, only : config_get_string
+use fckit_configuration_module
 
 implicit none
 integer(kind=c_int), intent(inout) :: c_self

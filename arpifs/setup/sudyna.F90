@@ -85,7 +85,6 @@ USE YOMDYNA  , ONLY : LGWADV, LRDBBC, NPDVAR, NVDVAR, &
  &                    LCOMAD_W,LCOMAD_T,LCOMAD_SPD,LCOMAD_SVD,LCOMAD_SP,LCOMAD_GFL,&
  &                    LPC_FULL, LPC_CHEAP, LNESC, LNESCT, LNESCV, LSETTLST, LSETTLSV, LSETTLS, LELTRA, &
  &                    LSLINL, LSLINLC2,LDRY_ECMWF
-USE YOMACV   , ONLY : LJB_ACV, NACV, RACVS, MGRBACV, MHYBRIDVAR
 
 !------------------------------------------------------------------
 
@@ -95,7 +94,7 @@ INTEGER(KIND=JPIM), INTENT(IN)    :: KULOUT
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: IERR, IACV
+INTEGER(KIND=JPIM) :: IERR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -106,7 +105,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "namdyna.nam.h"
 
-NAMELIST/NAMACV/ LJB_ACV, NACV, RACVS
 
 !     ------------------------------------------------------------------
 
@@ -220,10 +218,6 @@ ELSE
   LDRY_ECMWF=.FALSE.
 ENDIF
 
-LJB_ACV = .FALSE. 
-NACV = 1_JPIM
-RACVS = 1._JPRB
-
 !     ------------------------------------------------------------------
 
 !*       2.    Modify default values.
@@ -233,9 +227,6 @@ RACVS = 1._JPRB
 
 CALL POSNAM(NULNAM,'NAMDYNA')
 READ(NULNAM,NAMDYNA)
-
-CALL POSNAM(NULNAM,'NAMACV')
-READ(NULNAM,NAMACV)
 
 !*       2.2   Reset variables and test.
 
@@ -331,12 +322,6 @@ LNHX=LNHDYN.AND.(NVDVAR==4).AND. &
 !     for spectral transforms, so for the time being LNHXDER is set = LNHX.
 !!neu LNHXDER=LNHDYN.AND.(NVDVAR==4).AND.(.NOT.(LGWADV))
 LNHXDER=LNHX
-
-ALLOCATE(MGRBACV(NACV))
-MGRBACV(:) = -99_JPIM
-IF (LJB_ACV) THEN 
-  MGRBACV(:) = (/ (NGRBALPHA + IACV - 1_JPIM, IACV = 1, NACV) /)
-ENDIF
 
 ALLOCATE(MHYBRIDVAR(5))
 MHYBRIDVAR = (/NGRBLNSP,NGRBQ,NGRBT,NGRBD,NGRBVO/)
@@ -788,9 +773,6 @@ WRITE(UNIT=KULOUT,FMT='('' LELTRA = '',L2)') LELTRA
 WRITE(UNIT=KULOUT,FMT='('' LSLINLC2 = '',L2)') LSLINLC2
 WRITE(UNIT=KULOUT,FMT='('' LSLINL = '',L2)') LSLINL
 WRITE(UNIT=KULOUT,FMT='('' LDRY_ECMWF= '',L2)') LDRY_ECMWF
-WRITE(UNIT=KULOUT,FMT='('' LJB_ACV = '',L2)') LJB_ACV
-WRITE(UNIT=KULOUT,FMT='('' NACV = '',I3)') NACV
-WRITE(UNIT=KULOUT,FMT='('' RACVS = '',E10.4)') RACVS
 
 CALL PRT_CVER
 

@@ -14,7 +14,7 @@ subroutine odb_setup_c(c_self, c_geom, c_len, c_conf) bind(c,name='odb_setup_f90
 use parkind1, only : jpim
 use geometry_mod
 use geometry_interface_mod
-use config_mod, only : config_get_string
+use fckit_configuration_module
 implicit none
 
 integer(kind=c_int), intent(inout) :: c_self
@@ -26,13 +26,13 @@ type(obs_space), pointer :: self
 type(geometry) , pointer :: geom
 type(obs_space) :: template
 integer(kind=jpim) :: ilen
-integer, parameter :: max_string_length=200 ! yuk!
-character(len=max_string_length) :: clnamelist
+character(len=:),allocatable  :: clnamelist
+type(fckit_configuration) :: yconfig
 
-
+yconfig = fckit_configuration(c_conf)
 geom=>get_geometry(c_geom)
 ilen = c_len
-clnamelist = config_get_string(c_conf, len(clnamelist), "naml_obs_setup")
+if(.not.yconfig%get("naml_obs_setup",clnamelist)) call abor1('obs_setup_c : naml_obs_setup filename missing')
 call odb_list%add(c_self,template)
 self=>get_odb(c_self)
 call self%setup(geom, ilen,trim(clnamelist))

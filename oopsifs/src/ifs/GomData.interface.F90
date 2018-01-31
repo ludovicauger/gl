@@ -16,7 +16,6 @@ public get_gom
 contains
 ! ------------------------------------------------------------------------------
 subroutine ifs_gom_create_c(c_self, c_odb, c_var, c_fields) bind(c,name='ifs_gom_create_f90')
-use config_mod
 use geometry_mod
 use type_model, only : model
 use obs_space_mod

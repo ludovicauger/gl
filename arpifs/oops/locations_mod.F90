@@ -53,9 +53,7 @@ integer(kind=jpim) :: islot, ibgn, iend, ihalf, tnow, jslot
 ibgn = -1
 iend = -1
 
-write(nulout,*)'locations:create: window length = ',odb%nwinlen
-write(nulout,*)'locations:create: number slots = ',odb%nactim
-write(nulout,*)'locations:create: current slot = ',tbgn,tend
+write(nulout,*)'locations:create: window length = ',odb%nwinlen,' number slots = ',odb%nactim,' current slot = ',tbgn,tend
 
 if (odb%nactim > 1) then
   islot = odb%nwinlen / (odb%nactim-1)
@@ -82,8 +80,7 @@ enddo
 self%obslocs%ntslotnos = ibgn + 1
 self%obslocs%ntslotnoe = iend
 
-write(nulout,*)'locations:create: islot, ibgn, iend = ', islot, ibgn, iend
-write(nulout,*)'locations:create: ntslotno s, e = ', self%obslocs%ntslotnos, self%obslocs%ntslotnoe
+write(nulout,*)'locations:create: islot, ibgn, iend = ', islot, ibgn, iend,' ntslotno s, e = ', self%obslocs%ntslotnos, self%obslocs%ntslotnoe
 
 if (ibgn < 0 .or. ibgn >= odb%nactim) call abor1('Error slot begin')
 if (iend <= 0 .or. iend > odb%nactim) call abor1('Error slot end')

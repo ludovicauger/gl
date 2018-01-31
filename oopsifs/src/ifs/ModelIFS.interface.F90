@@ -13,9 +13,9 @@ use model_mod
 use geometry_mod
 use geometry_interface_mod
 use duration_mod
-use config_mod      , only : config_get_string
 use fckit_log_module, only : log
 use parkind1        , only : jprb
+use fckit_configuration_module
 
 implicit none
 integer(kind=c_int), intent(inout) :: c_self
@@ -26,27 +26,29 @@ logical(c_bool), intent(in)        :: c_linear
 class(model), pointer :: self
 type(model) :: template
 type(geometry), pointer :: geom
-character(len=20) :: ststep
+character(len=:),allocatable :: ststep
 type(duration) :: dtstep
 real(kind=jprb) :: zdt
 integer, parameter :: max_string_length=200 ! Yuk!
-character(len=max_string_length) :: clnamelist, record
+character(len=max_string_length) :: record
+character(len=:),allocatable :: clnamelist
 logical :: llinear
+type(fckit_configuration) :: yconfig
 ! Get configuration items
 
+yconfig = fckit_configuration(c_conf)
 geom=>get_geometry(c_geom)
 llinear = c_linear
-ststep = config_get_string(c_conf, len(ststep), "tstep")
+if(.not.yconfig%get("tstep",ststep)) call abor1('ifs_setup_c : tstep missing from config')
 dtstep = trim(ststep)
 zdt = duration_seconds(dtstep)
 
-clnamelist = config_get_string(c_conf, len(clnamelist), "namelist");
+if(.not.yconfig%get("namelist",clnamelist)) call abor1('ifs_setup_c : namelist name missing from config')
 if(llinear) then
-  write(record,*)'ifs_setup(linear) : namelists will be read from ',trim(clnamelist)
+  call log%info('ifs_setup(linear) : namelists will be read from '//clnamelist)
 else
-  write(record,*)'ifs_setup(non-linear) : namelists will be read from ',trim(clnamelist)
+  call log%info('ifs_setup(non-linear) : namelists will be read from '//clnamelist)
 endif
-call log%info(trim(record))
 
 ! Create model
 call model_list%add(c_self,template)
@@ -91,19 +93,16 @@ class(model), pointer       :: self
 integer, parameter :: max_string_length=200 ! Yuk!
 character(len=max_string_length) :: record
 
-call log%info("          ")
-call log%info("          ")
+
 write(record,*) c_str_to_string(c_str_arg)
-call log%info(trim(record))
+!call log%info(trim(record))
 
 self=>get_model(c_self)
 write(record,*) 'checking model contents rtdt : ',self%yrml_gconf%yrrip%rtdt
-call log%info(trim(record))
+!call log%info(trim(record))
 write(record,*) 'checking model contents yrdyn%sidelp : ',self%yrml_dyn%yrdyn%sidelp(1:3)
-call log%info(trim(record))
+!call log%info(trim(record))
 
-call log%info("          ")
-call log%info("          ")
 
 end subroutine ifs_check_model_c
 
