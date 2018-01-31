@@ -61,7 +61,7 @@ IMPLICIT NONE
 !*    0.1    Declaration of arguments
 !            ------------------------
 !
- CHARACTER(LEN=6),      INTENT(IN)     :: HPROGRAM ! host program
+CHARACTER(LEN=6),      INTENT(IN)     :: HPROGRAM ! host program
 INTEGER,               INTENT(IN)     :: KLUOUT   ! output listing
 INTEGER,               INTENT(IN)     :: KNPTS    ! number of points to interpolate with
 INTEGER,DIMENSION(:),  INTENT(INOUT)  :: KCODE    ! code for each point
@@ -110,7 +110,7 @@ IF (LHOOK) CALL DR_HOOK('INTERPOL_NPTS',0,ZHOOK_HANDLE)
 
 IL = SIZE(PFIELD,1)
 !
- CALL GET_INTERP_HALO(HPROGRAM,CGRID,IHALO)
+CALL GET_INTERP_HALO(HPROGRAM,CGRID,IHALO)
 !
 INEAR_NBR = (2*IHALO+1)**2
 !
@@ -239,7 +239,7 @@ IF(MINVAL(KCODE).EQ.-4.AND.MAXVAL(KCODE).GT.0) THEN
           ZXBOXPLUS=ZXBOX(JBOX+1)+ZDX
       END SELECT
       CALL NEAREST_NEIGHBOUR(ZXBOX(JBOX),ZXBOX(JBOX+1),ZYBOX(JJBOX),ZYBOX(JJBOX+1), &
-                             ZXBOXPLUS, ZXBOXMINUS, ZYBOXPLUS,ZYBOXMINUS)
+                             ZXBOXPLUS,ZXBOXMINUS,ZYBOXPLUS,ZYBOXMINUS)
     END DO
   END DO
   DEALLOCATE(ZXBOX)
@@ -279,6 +279,7 @@ INTEGER, DIMENSION(1) :: JDISTMIN           ! Point number with a minimum distan
 INTEGER :: JJL, JJP ! Additional loop indexes
 REAL, DIMENSION(:,:), ALLOCATABLE   :: ZDDISTMATRIX ! Matrix of distances between points with data
                                                     ! and without data
+INTEGER :: IXD(IL), IXN(IL)                         ! Indices to points with data(D), no data(N)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE 
 
 !------------------------------------------------------------------------------
@@ -293,6 +294,7 @@ DO JL=1,IL
      PY(JL).LE.PYBOXLEFT) THEN
      IF(KCODE(JL).EQ.-4) THEN
        NNODATA=NNODATA+1
+       IXN(NNODATA) = JL
      END IF
   END IF
 END DO
@@ -308,6 +310,7 @@ DO JL=1,IL
      PY(JL).LE.PYBOXPLUS) THEN
      IF(KCODE(JL).GE.0) THEN
        NDATA=NDATA+1
+       IXD(NDATA) = JL
      END IF
   END IF 
 END DO
@@ -318,38 +321,28 @@ END IF
 ALLOCATE (ZDDISTMATRIX(NNODATA,NDATA))
 ALLOCATE (DINDEX(NNODATA,NDATA))
 ALLOCATE (NINDEX(NNODATA,NDATA))
-JJP=0
-DO JJL=1,IL
-  IF(PX(JJL).GE.PXBOXMINUS.AND. &
-     PX(JJL).LE.PXBOXPLUS.AND. &
-     PY(JJL).GE.PYBOXMINUS.AND. &
-     PY(JJL).LE.PYBOXPLUS) THEN
-    IF(KCODE(JJL).GE.0) THEN
-      JJP=JJP+1
-      JP=0
-      DO JL=1,IL
-        IF(PX(JL).GE.PXBOXRIGHT.AND. &
-           PX(JL).LE.PXBOXLEFT.AND.  &
-           PY(JL).GE.PYBOXRIGHT.AND. &
-           PY(JL).LE.PYBOXLEFT) THEN
-           IF(KCODE(JL).EQ.-4) THEN
-             JP=JP+1
-             ZDDISTMATRIX(JP,JJP) = ( ( PX(JJL)-PX(JL) ) ** 2 ) + &
-                                    ( ( PY(JJL)-PY(JL) ) ** 2 ) 
-             DINDEX(JP,JJP) = JJL
-             NINDEX(JP,JJP) = JL   
-          END IF
-        END IF
-      END DO
-    END IF
-  END IF
+!$OMP PARALLEL PRIVATE(JJP,JJL,JP,JL,JDISTMIN)
+!$OMP DO
+DO JJP=1,NDATA
+  JJL = IXD(JJP)
+  DO JP=1,NNODATA
+    JL = IXN(JP)
+    ZDDISTMATRIX(JP,JJP) = ( ( PX(JJL)-PX(JL) ) ** 2 ) + &
+                           ( ( PY(JJL)-PY(JL) ) ** 2 ) 
+    DINDEX(JP,JJP) = JJL
+    NINDEX(JP,JJP) = JL   
+  END DO
 END DO
+!$OMP END DO
+!$OMP DO
 DO JP=1,NNODATA
   JDISTMIN=MINLOC(ZDDISTMATRIX(JP,:))
   JJP=JDISTMIN(1)
   PFIELD(NINDEX(JP,JJP),:) = PFIELD(DINDEX(JP,JJP),:)
   KCODE(NINDEX(JP,JJP)) = 0
 END DO
+!$OMP END DO
+!$OMP END PARALLEL
 DEALLOCATE (ZDDISTMATRIX)
 DEALLOCATE (NINDEX)
 DEALLOCATE (DINDEX)
