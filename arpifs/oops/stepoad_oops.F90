@@ -93,7 +93,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "cainin.intfb.h"
-#include "opdis.intfb.h"
 #include "scan2mad_oops.intfb.h"
 #include "spcmad.intfb.h"
 #include "spnorm.intfb.h"

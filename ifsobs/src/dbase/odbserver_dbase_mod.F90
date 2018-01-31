@@ -1,4 +1,5 @@
 module odbserver_dbase_mod
+#ifdef ODB_API_SUPPORT
     use, intrinsic :: iso_c_binding
 
     use odb_c_binding
@@ -782,5 +783,6 @@ contains
 
     end subroutine odbserver_destroy
 
+#endif
 end module odbserver_dbase_mod
 

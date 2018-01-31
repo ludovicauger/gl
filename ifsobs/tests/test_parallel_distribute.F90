@@ -1,4 +1,5 @@
 program main
+#ifdef ODB_API_SUPPORT
    use odb2_dbase_mod
    use dbase_view_mod
    use dbase_view_distribute_mod
@@ -160,4 +161,5 @@ program main
    call myview%destroy()
    call mpl_end()
 
+#endif
 end program main

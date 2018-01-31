@@ -1,4 +1,5 @@
 module odb2_dbase_mod
+#ifdef ODB_API_SUPPORT
     use, intrinsic :: iso_c_binding
 
     use odb_c_binding
@@ -679,5 +680,6 @@ contains
 
     end subroutine odb2_destroy
 
+#endif
 end module odb2_dbase_mod
 

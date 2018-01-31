@@ -95,10 +95,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "scan2mtl_oops.intfb.h"
-#include "spnorm.intfb.h"
-#include "gpnorm_gmv.intfb.h"
-#include "gpnorm_gfl.intfb.h"
-
 
 !     ------------------------------------------------------------------
 

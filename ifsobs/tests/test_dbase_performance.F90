@@ -1,4 +1,5 @@
 program main
+#ifdef ODB_API_SUPPORT
  ! Performance test for dbase:
  !   Create some dummy data into a view
  !   Import the view into the dbase
@@ -216,4 +217,5 @@ contains
 
  end subroutine setup_dummy_view
 
+#endif
 end program main

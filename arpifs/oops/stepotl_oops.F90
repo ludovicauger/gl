@@ -94,7 +94,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "user_clock.h"
 
 #include "abor1.intfb.h"
-#include "opdis.intfb.h"
 #include "scan2mtl_oops.intfb.h"
 #include "spcm.intfb.h"
 #include "transdirh.intfb.h"

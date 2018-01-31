@@ -1,4 +1,5 @@
 program main
+#ifdef ODB_API_SUPPORT
   use dbase_view_mod
   use odb2_dbase_mod 
   use ifsobs_abort_mod
@@ -471,4 +472,5 @@ program main
 
   write(0,*) 'COMPLETE: All dbase_view unit tests completed successfully.'
 
+#endif
 end program main
