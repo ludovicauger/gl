@@ -36,8 +36,7 @@ class(variables), pointer :: vars
 class(model)    , pointer :: model_obj
 class(*),pointer :: this=>null()
 !!
-integer, parameter :: max_string_length=200 ! Yuk!
-character(len=max_string_length) :: record
+character(len=200) :: record
 
 !!
 
@@ -579,17 +578,17 @@ end subroutine ifs_field_change_resol_c
 subroutine ifs_field_read_file_c(c_fld,c_conf,c_dt,cstep) bind(c,name='ifs_field_read_file_f90')
 use iso_c_binding
 use parkind1, only : jpim
-use config_mod
 use fields_mod
 use fields_io_mod
 use datetime_mod
 use datetime_tmp_mod
+use fckit_configuration_module
 
 implicit none
-integer(kind=c_int), intent(in) :: c_fld  !< Fields
-type(c_ptr), intent(in)    :: c_conf !< Configuration
+integer(kind=c_int),     intent(in)    :: c_fld  !< Fields
+type(c_ptr),             intent(in)    :: c_conf !< Configuration
 ! The DateTime pointer is intent(in) but the DateTime value can change...
-type(c_ptr), intent(in)    :: c_dt   !< DateTime
+type(c_ptr),             intent(in)    :: c_dt   !< DateTime
 integer(kind=c_int64_t), intent(inout) :: cstep  !< Forecast step
 
 type(datetime) :: fdate
@@ -597,13 +596,15 @@ type(datetime_tmp) :: dtime
 class(*),pointer :: this_fld=>null()
 logical :: lexp
 integer(kind=jpim) :: ifile, istep
-character(len=4) :: sexp
+character(len=:),allocatable :: sexp
 character(len=21) :: cldate
+type(fckit_configuration) :: yconfig
 
+yconfig = fckit_configuration(c_conf)
 call fields_list%get(c_fld,this_fld)
 
-ifile = config_get_int(c_conf, "ifile")
-sexp = config_get_string(c_conf, len(sexp), "expver")
+if(.not.yconfig%get("ifile",ifile)) call abor1('ifs_field_read_file_c : ifile missing')
+if(.not.yconfig%get("expver",sexp)) call abor1('ifs_field_read_file_c : experiment name missing')
 
 !call c_f_datetime(c_dt, fdate)
 !call datetime_to_ifs(fdate, dtime%ndate, dtime%nsecs)
@@ -628,12 +629,12 @@ end subroutine ifs_field_read_file_c
 subroutine ifs_field_write_file_c(c_fld,c_conf,c_dt,cstep,anoffset) bind(c,name='ifs_field_write_file_f90')
 use iso_c_binding
 use parkind1, only : jpim
-use config_mod
 use fields_mod
 use fields_io_mod
 use datetime_mod
 use datetime_tmp_mod
 use fckit_log_module, only : log
+use fckit_configuration_module
 
 implicit none
 integer(kind=c_int), intent(in) :: c_fld  !< Fields
@@ -648,12 +649,12 @@ type(datetime_tmp) :: dtime
 integer(kind=jpim) :: istep
 integer(kind=jpim) :: i_anoffset
 character(len=21) :: cldate
-integer, parameter :: max_string_length=200 ! Yuk!
-character(len=max_string_length) :: clnamelist
-character(len=max_string_length) :: record
+character(len=:),allocatable :: clnamelist
 integer(kind=jpim),save :: invocation=0
 character(len=32) :: clfname
+type(fckit_configuration) :: yconfig
 
+yconfig = fckit_configuration(c_conf)
 call log%info("Enter ifs_field_write_file_c")
 call fields_list%get(c_fld,this_fld)
 call c_f_datetime(c_dt, fdate)
@@ -663,7 +664,7 @@ select type(fld => this_fld)
 type is (fields)
   istep = cstep
   i_anoffset = anoffset
-  clnamelist = config_get_string(c_conf, len(clnamelist), "namelist");
+  if(.not.yconfig%get("namelist",clnamelist)) call abor1('ifs_field_write_file_c : namelist name missing')
   call write_fields_fp(fld, dtime, istep,clnamelist,i_anoffset)
 type is (fields_base)
   write(clfname,'(a,i2.2)') 'OOPS_increment_',invocation

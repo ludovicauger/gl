@@ -112,6 +112,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sudimf1.intfb.h"
 #include "sudimf2.intfb.h"
 #include "sudim_traj.intfb.h"
+#include "suacv.intfb.h"
 #include "sudyna.intfb.h"
 #include "suechk.intfb.h"
 #include "suect0.intfb.h"
@@ -207,6 +208,10 @@ IF (LELAM)  CALL SUECT0(NULOUT)
 !*    Initialize Ensemble Kalman Filter options
 WRITE(NULOUT,*) '--- Set up ENKF options ---------',CLINE
 CALL SETUP_ENKF
+
+!*    Initialize Augmented control variable options
+WRITE(NULOUT,*) '--- Set up ENKF options ---------',CLINE
+CALL SUACV(NULOUT)
 
 !     Initialize MASS VF Option
 WRITE(NULOUT,*) '--- Set up MASS VF Option ---------',CLINE

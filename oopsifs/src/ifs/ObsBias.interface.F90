@@ -10,7 +10,7 @@ public :: get_obsbias
 contains
 ! ------------------------------------------------------------------------------
 subroutine obs_bias_setup_c(c_self, c_conf) bind(c,name='ifs_obs_bias_setup_f90')
-use config_mod, only : config_get_string
+use fckit_configuration_module
 use yomvar,only : lvarbc
 implicit none
 integer(kind=c_int), intent(inout) :: c_self
@@ -19,12 +19,15 @@ type(c_ptr), intent(in)    :: c_conf
 type(class_varbc), pointer :: self
 type(class_varbc) :: template
 integer(kind=c_int) :: kparam ! should be passed to obsbiasincrement?
-character(len=64) :: clfname
+character(len=:),allocatable  :: clfname
+type(fckit_configuration) :: yconfig
+
+yconfig = fckit_configuration(c_conf)
 call obsbias_list%add(c_self,template)
 self=>get_obsbias(c_self)
 if(lvarbc) then
-  clfname = config_get_string(c_conf, len(clfname), "filename");
-  call self%setup_traj(cdfilename=trim(clfname))
+  if(.not.yconfig%get("filename",clfname)) call abor1('obs_bias_setup_c : filename missing')
+  call self%setup_traj(cdfilename=clfname)
 else
   self%nobparam=0
 endif
@@ -74,18 +77,21 @@ end subroutine obs_bias_add_increment_c
 ! ------------------------------------------------------------------------------
 
 subroutine obs_bias_write_c(c_self, c_conf) bind(c,name='ifs_obs_bias_write_f90')
-use config_mod, only : config_get_string
+use fckit_configuration_module
 use varbc_setup, only :  varbc_save
 implicit none
 integer(kind=c_int), intent(inout) :: c_self
 type(c_ptr), intent(in)    :: c_conf
 type(class_varbc), pointer :: self
-character(len=64) :: clfname
+character(len=:),allocatable  :: clfname
+type(fckit_configuration) :: yconfig
+
+yconfig = fckit_configuration(c_conf)
 
 self=>get_obsbias(c_self)
 if(self%nobparam>0) then
-  clfname = config_get_string(c_conf, len(clfname), "filename");
-  call self%finalise_traj(cdfilename=trim(clfname))
+  if(.not.yconfig%get("filename",clfname)) call abor1('obs_bias_write_c : filename missing')
+  call self%finalise_traj(cdfilename=clfname)
 endif
 
 end subroutine obs_bias_write_c

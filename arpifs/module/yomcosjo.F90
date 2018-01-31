@@ -25,8 +25,6 @@ SAVE
 !     D. VASILJEVIC    90/02/21  ECMWF
 
 !     modif. M.Jurasek 04/05/12  added radar reflectivity
-!            C.Payan   07/04/27  added WSCAT5_FAC (reduction factor for
-!            Quikscat)
 !            K. Scipal 08/05/05 added scat soil moisture
 !        Y.Tremolet    29-May-2008 Print Jo table by bins
 !        C.Payan       Feb-2011 37t1 SIGMAO_COEF defined now by obstype
@@ -121,19 +119,14 @@ INTEGER(KIND=JPIM) , DIMENSION(NVNUMAX  ,JPNOTP  ) :: NOTVAR
 
 !*       1.3.2 ARRAY HOLDING SUB-OBS. TYPES POINTERS
 
-!     LQSCATT     L    .T.=>Scatterometer cost is quadratic.
+!                      Scatterometer cost is quadratic.
 !                      Only the ambiguous wind nearer the
 !                      high resolution first guess is used.
 !     LSCATT_UPWDFLAG     L    .T.=>depar2big flag updated at each trajectory!
 !                        Useful for Jo and other diagnostics (trHK,...)
 !                        default value .F. in defrun
-!     WSCAT5_FAC  R    reduction factor for NSCAT5 (Qscat data),used in hjo 
-!                      default (historical) value WSCAT5_FAC=0.25_jprb in defrun
-!     WSCAT6_FAC  R    reduction factor for NSCAT6 (Oscat/Hscat/Rscat/Sscat data),used in hjo 
-!                      default (historical) value WSCAT6_FAC=0.25_jprb in defrun
 
-LOGICAL :: LQSCATT ,LSCATT_UPWDFLAG
-REAL(KIND=JPRB) :: WSCAT5_FAC,WSCAT6_FAC
+LOGICAL :: LSCATT_UPWDFLAG
 
 !* Variational Quality Control
 !     NITERQC     I    ITERATION NO. AT WHICH VARQC KICKS IN

@@ -20,7 +20,7 @@ contains
 ! ------------------------------------------------------------------------------
 
 subroutine ifs_variables_create_c(c_self, c_conf) bind(c,name='ifs_variables_create_f90')
-use config_mod
+use fckit_configuration_module
 use field_definitions, only : fid
 use parkind1, only : jpim
 implicit none
@@ -30,8 +30,11 @@ type(c_ptr), intent(in)    :: c_conf
 class(variables), pointer :: self
 type(variables) :: template
 integer(kind=jpim) :: ivar, ids(6)
+type(fckit_configuration) :: yconfig
 
-ivar = config_get_int(c_conf, "variables")
+yconfig = fckit_configuration(c_conf)
+
+if(.not.yconfig%get("variables",ivar)) call abor1('ifs_variables_create: variables misssing from config ')
 if (ivar<0 .or. ivar>3) call abor1_ftn("ifs_variables_create: variables invalid")
 
 call vars_list%add(c_self,template)

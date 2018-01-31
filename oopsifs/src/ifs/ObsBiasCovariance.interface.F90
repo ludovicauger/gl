@@ -12,7 +12,7 @@ contains
 ! ------------------------------------------------------------------------------
 subroutine ifs_obs_bias_covariance_setup_c(c_self, c_conf) &
          & bind(c,name='ifs_obs_bias_covariance_setup_f90')
-use config_mod, only : config_get_string
+use fckit_configuration_module
 use yomvar,only : lvarbc
 implicit none
 integer(kind=c_int), intent(inout)    :: c_self
@@ -20,13 +20,16 @@ type(c_ptr), intent(in)    :: c_conf
 type(class_varbc) :: template
 type(class_varbc), pointer :: self
 integer(kind=c_int) :: kparam ! should be passed to obsbiasincrement?
-character(len=64) :: clfname
+character(len=:),allocatable  :: clfname
+type(fckit_configuration) :: yconfig
+
+yconfig = fckit_configuration(c_conf)
 
 call obsbias_covariance_list%add(c_self,template)
 self=>get_obsbias_covariance(c_self)
 
 if(lvarbc) then
-  clfname = config_get_string(c_conf, len(clfname), "filename");
+  if(.not.yconfig%get("filename",clfname)) call abor1('ifs_obs_bias_covariance_setup_c : filename missing')
   call self%setup_min(kparam,cdfilename=trim(clfname))
 else
   self%nobparam=0

@@ -10,7 +10,7 @@ private
 contains
 ! ------------------------------------------------------------------------------
 subroutine obsbias_tcv_setup_c(c_self, c_conf) bind(c,name='obsbias_tcv_setup_f90')
-use config_mod, only : config_get_string
+use fckit_configuration_module
 use yomvar,only : lvarbc
 implicit none
 integer(kind=c_int), intent(inout) :: c_self
@@ -77,19 +77,22 @@ end subroutine obsbias_tcv_copy_c
 ! ------------------------------------------------------------------------------
 
 subroutine obsbias_tcv_write_c(c_self, c_conf) bind(c,name='obsbias_tcv_write_f90')
-use config_mod, only : config_get_string
+use fckit_configuration_module
 implicit none
 integer(kind=c_int), intent(inout) :: c_self
 type(c_ptr), intent(in)    :: c_conf
 type(tovscv), pointer :: self
-character(len=64) :: clfname
+character(len=:),allocatable  :: clfname
+type(fckit_configuration) :: yconfig
+
+!yconfig = fckit_configuration(c_conf)
 
 self=>get_obsbias_tcv(c_self)
 
 end subroutine obsbias_tcv_write_c
 ! ------------------------------------------------------------------------------
 subroutine obsbias_tcv_read_c(c_self, c_conf) bind(c,name='obsbias_tcv_read_f90')
-use config_mod, only : config_get_string
+use fckit_configuration_module
 implicit none
 integer(kind=c_int), intent(inout) :: c_self
 type(c_ptr), intent(in)    :: c_conf
