@@ -536,7 +536,7 @@ PROJ=${PROJ:="ifsaux algor trans etrans surf arpifs aladin coupling blacklist mp
 [[ $monitor -eq 0  ]] || PROJ="$PROJ utilmonitor"
 [[ $oulan -eq 0  ]] || PROJ="$PROJ utiloulan"
 INCLPROJ="$PROJ"
-INCL="module include interface common namelist function ddh lfi fa mt fi_pthread hack io_serv"
+INCL="module include interface common namelist function ddh lfi lfi_alt fa mt fi_pthread hack io_serv"
 [[ $utilgl -eq 0 ]] || INCL="$INCL mod inc"
 [[ $monitor -eq 0 ]] || INCL="$INCL mod"
 
