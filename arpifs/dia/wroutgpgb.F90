@@ -52,6 +52,8 @@ SUBROUTINE WROUTGPGB(PGGFLD,KGPTOT,KGGMAX,KGRIBIO,CDLEVTYPE,CDMODE,KRESOL,CDFN,P
 !       T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !       K. Yessad (July 2014): Move some variables.
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
+!      Ph. Lopez 24-Feb-2017 Added option to write out trajectory GP fields 
+!                            in TL evolution experiments (conf 501 with LDTLEVOL=T). 
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB

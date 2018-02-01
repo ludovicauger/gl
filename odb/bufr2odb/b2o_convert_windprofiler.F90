@@ -16,18 +16,14 @@ real(kind=b2o_double), pointer :: conv(:,:)
 real(kind=b2o_double), pointer :: conv_body(:,:)
 real(kind=b2o_double), pointer :: body(:,:)
 
-real(kind=b2o_double) :: lat, lon
 
-integer(kind=b2o_int) :: statid_aux, ios
-integer(kind=b2o_int) :: date, time
-integer(kind=b2o_int) :: variables
+integer(kind=b2o_int) :: n_variables
 integer(kind=b2o_int) :: iobs, jobs, k
-integer(kind=b2o_int) :: levels
-integer(kind=b2o_int) :: d_levels, d_height
-character(len=16) :: statid
+integer(kind=b2o_int) :: n_levels
+character(len=64) :: k_levels
 real(kind=b2o_double) :: height
 
-real(kind=b2o_double) :: ZHOOK_HANDLE
+real(kind=b2o_double) :: zhook_handle
 
 !--------------------------------------------------------------------------------------
 
@@ -35,27 +31,28 @@ if (lhook) call dr_hook('b2o_convert_windprofiler',0,zhook_handle)
 
 select case (handle%subtype)
 case (95)
-    variables = 2
-    levels = 43
+    n_variables = 2
+    n_levels = 43
 case (96)
-    variables = 4
-    if (.not.b2o_which_present(handle, (/031001, 031002/), d_levels)) then
-        call b2o_log(handle, B2O_WARNING, "Number of levels descriptor not found")
+    n_variables = 4
+    if (.not.b2o_which_defined(handle, (/"delayedDescriptorReplicationFactor        ", &
+          & "extendedDelayedDescriptorReplicationFactor"/), k_levels)) then
+        call b2o_log(handle, B2O_WARNING, "Number of n_levels descriptor not found")
         status = B2O_SKIP_MESSAGE
         if (lhook) call dr_hook('b2o_convert_windprofiler',1,zhook_handle)
         return
     end if
-    levels = b2o_get_int(handle, d_levels)
+    n_levels = b2o_get_int(handle, k_levels)
 end select
 
-if (levels <= 0 .or. levels == ODB_MISSING_INT) then
+if (n_levels <= 0 .or. n_levels == ODB_MISSING_INT) then
     call b2o_log(handle, B2O_WARNING, "Invalid number of levels")
     status = B2O_SKIP_MESSAGE
     if (lhook) call dr_hook('b2o_convert_windprofiler',1,zhook_handle)
     return
 end if
 
-call b2o_reserve(handle, variables * levels)
+call b2o_reserve(handle, n_variables * n_levels)
 
 hdr => b2o_use_table(handle, "hdr")
 conv => b2o_use_table(handle, "conv")
@@ -70,73 +67,42 @@ subset_loop: do while (b2o_next_subset(handle))
 
   iobs = iobs + 1
 
-  statid = ' '
-  if (b2o_is_present(handle, 001001)) then
-    if (b2o_any_missing(handle, (/001001, 001002/))) then
-      call b2o_log(handle, B2O_WARNING, "Block or station number missing")
-      status = B2O_SKIP_MESSAGE
-      exit subset_loop
-    else if(b2o_get_real(handle, 001001) > 99. .or. b2o_get_real(handle, 001002) > 999) then
-      call b2o_log(handle, B2O_WARNING, "Block/station number greater than 99/999")
-      status = B2O_SKIP_MESSAGE
-      exit subset_loop
-    end if 
-    statid_aux = b2o_get_int(handle, 001001) * 1000 + b2o_get_int(handle, 001002)
-    write (statid,'(i5.5)',iostat=ios) statid_aux
-    if (ios /= 0) then
-      call b2o_log(handle, B2O_WARNING, "Invalid format of station identifier")
-      status = B2O_SKIP_MESSAGE
-      exit subset_loop
-    end if
-  else
-    call b2o_log(handle, B2O_WARNING, "Block number is missing")
-    status = B2O_SKIP_MESSAGE
-    exit subset_loop
-  end if
-
-  if (.not.b2o_get_datetime(handle, date, time) .or. &
-    & .not.b2o_get_location(handle, lat, lon)) then
-    status = B2O_SKIP_MESSAGE
-    exit subset_loop
-  end if
-
-  hdr(iobs,i_date) = date
-  hdr(iobs,i_time) = time
-  hdr(iobs,i_statid) = transfer(statid,to_double)
-  hdr(iobs,i_lat) = lat
-  hdr(iobs,i_lon) = lon
-  hdr(iobs,i_stalt) = b2o_get_real(handle, 007001)
-  hdr(iobs,i_numlev) = levels
+  hdr(iobs,hdr_date) = b2o_get_date(handle)
+  hdr(iobs,hdr_time) = b2o_get_time(handle)
+  hdr(iobs,hdr_lat) = b2o_get_lat(handle)
+  hdr(iobs,hdr_lon) = b2o_get_lon(handle)
+  hdr(iobs,hdr_statid) = transfer(b2o_get_station_id(handle, status), to_double)
+  if (status /= B2O_SUCCESS) exit subset_loop
+  hdr(iobs,hdr_stalt) = b2o_get_real(handle, "heightOfStation")
+  hdr(iobs,hdr_numlev) = n_levels
 
   select case (handle%subtype)
   case (95)
 
-  level_loop1: do k = 1, levels
+  level_loop1: do k = 1, n_levels
 
-    height = b2o_get_real(handle, 007006, rank=k)
+    height = b2o_get_real(handle, "heightAboveStation", rank=k)
 
-    call convert(handle, 011003, g_u)
-    call convert(handle, 011004, g_v)
+    call append("u", g_u)
+    call append("v", g_v)
 
   end do level_loop1
 
   case (96)
 
-  if (.not.b2o_which_present(handle, (/007007, 010007/), d_height)) then
-    call b2o_log(handle, B2O_WARNING, "Height descriptor not found")
-    status = B2O_SKIP_MESSAGE
-    if (lhook) call dr_hook('b2o_convert_windprofiler',1,zhook_handle)
-    return
-  end if
+  level_loop2: do k = 1, n_levels
 
-  level_loop2: do k = 1, levels
+    if (b2o_is_defined(handle, "height")) then
+      height = b2o_get_real(handle, "height", rank=k)
+    else ! different template
+      height = b2o_get_real(handle, "nonCoordinateHeight", rank=k)
+    end if
 
-    height = b2o_get_real(handle, d_height, rank=k)
+    call append("windDirection", g_dd)
+    call append("windSpeed", g_ff)
 
-    call convert(handle, 011001, g_dd)
-    call convert(handle, 011002, g_ff)
-    call convert(handle, 0, g_u)
-    call convert(handle, 0, g_v)
+    call reserve(g_u)
+    call reserve(g_v)
 
   end do level_loop2
 
@@ -150,31 +116,31 @@ if (lhook) call dr_hook('b2o_convert_windprofiler',1,zhook_handle)
 
 contains
 
-subroutine convert(handle, descriptor, varno)
+subroutine append(key, varno)
 
-    implicit none
-    type(b2o_handle_t), intent(in) :: handle
-    integer(kind=b2o_int), intent(in) :: descriptor
-    integer(kind=b2o_int), intent(in) :: varno
-    integer(kind=b2o_int) :: m
-    real(kind=b2o_double) :: datum_qcflag
+    character(len=*), intent(in) :: key
+    integer(b2o_int), intent(in) :: varno
 
     jobs = jobs + 1
 
-    datum_qcflag = 0
+    body(jobs,body_varno) = varno
+    body(jobs,body_vertco_type) = g_gpheight
+    body(jobs,body_vertco_reference_1) = height
+    body(jobs,body_obsvalue) = b2o_get_real(handle, key, rank=k)
+    conv_body(jobs,conv_body_datum_qcflag) = b2o_get_int_if_defined(handle, "windDirection->associatedField", rank=k, default=0)
 
-    if (descriptor /= 0) then
-        m = 2 * (k-1) + 1
-        if (b2o_is_present(handle, 031021, rank=m)) then
-            datum_qcflag = b2o_get_int(handle, 031021, rank=m, offset=1)
-        end if
-    end if
+end subroutine
 
-    body(jobs,j_varno) = varno
-    body(jobs,j_vertco_type) = g_gpheight
-    body(jobs,j_press) = height ! from outer scope
-    body(jobs,j_obsvalue) = b2o_get_real(handle, descriptor, rank=k)
-    conv_body(jobs,idx_conv_body%n_datum_qcflag) = datum_qcflag
+subroutine reserve(varno)
+
+    integer(b2o_int), intent(in) :: varno
+
+    jobs = jobs + 1
+
+    body(jobs,body_varno) = varno
+    body(jobs,body_vertco_type) = g_gpheight
+    body(jobs,body_vertco_reference_1) = height
+    conv_body(jobs,conv_body_datum_qcflag) = 0
 
 end subroutine
 

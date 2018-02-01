@@ -7,9 +7,9 @@
 #include <boost/noncopyable.hpp>
 #include <boost/scoped_ptr.hpp>
 
-#include "ifs/GeometryIFS.h"
-#include "ifs/ModelIFS.h"
-#include "ifs/IfsFortran.h"
+#include "oops/interface/LinearModelBase.h"
+
+#include "ifs/IfsTraits.h"
 
 #include "util/Duration.h"
 #include "util/ObjectCounter.h"
@@ -20,21 +20,16 @@ namespace eckit {
 }
 
 namespace ifs {
-  class IncrementIFS;
-  class ModelBias;
-  class ModelBiasIncrement;
-  class StateIFS;
 
 // -----------------------------------------------------------------------------
 /// IFS linear model definition.
 
-class LinearModelIFS : private boost::noncopyable,
+class LinearModelIFS : public oops::LinearModelBase<IfsTraits>,
                        private util::ObjectCounter<LinearModelIFS> {
  public:
   static const std::string classname() {return "ifs::LinearModelIFS";}
 
   LinearModelIFS(const GeometryIFS &, const eckit::Configuration &);
-  LinearModelIFS(const LinearModelIFS & );
   ~LinearModelIFS();
 
 /// Model trajectory computation

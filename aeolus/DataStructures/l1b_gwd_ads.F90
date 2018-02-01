@@ -15,7 +15,6 @@ module L1B_GWD_ADS
   ! Modifications:
   !  10-Jan-2006 J. de Kloe new DateTime type
   !  28-Mar-2006 P. Poli    Upgrade to DLR IODD AE.TN.DLR.APM-L1B.150206
-  !  12-May-2006 D. Tan     Null use of ParKind1 module
   !  03-Nov-2006 P. Poli    upgrade to L1BP v1.04 ;
   !                         moved and cleaned-up reading part
   !  03-Jan-2008 J. de Kloe added nullify statements to make the code
@@ -52,7 +51,6 @@ module L1B_GWD_ADS
   !
   !  #]
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Numerics, only: i8_, real2txt, missing_real
   USE DataSetDescriptor, only: DSD_type
   USE EE_CFI_Datatypes, only: DateTimeType, Construct_KVT_DateTime, &

@@ -1,3 +1,0 @@
-DEP_LITETESTDATA= ../LiteTestData/
-OBJECTS_LITETESTDATA = \
-   $(DEP_LITETESTDATA)litedatamodule.o

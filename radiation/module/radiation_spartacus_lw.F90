@@ -243,7 +243,7 @@ contains
 
     ! In the optically thin limit, the flux near the edge is greater
     ! than that in the interior
-    real(jprb), parameter :: side_emiss_thin = 1.4107
+    real(jprb), parameter :: side_emiss_thin = 1.4107_jprb
 
     real(jprb) :: aspect_ratio
 

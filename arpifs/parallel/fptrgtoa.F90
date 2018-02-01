@@ -81,8 +81,6 @@ INTEGER(KIND=JPIM) :: ISENDS(NPROC), IREQRCV(NPROC), IOFFSEND(NPROC)
 INTEGER(KIND=JPIM), ALLOCATABLE :: IBLOC_ARR(:) ! bloc number
 INTEGER(KIND=JPIM), ALLOCATABLE :: IGP_DEP(:), IGP_ARR(:) ! location in the current bloc
 
-REAL(KIND=JPRB) :: ZDUM(2)
-
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -217,7 +215,7 @@ ENDDO
 !      1.5 Wait completion of sends
 
 IF (IRSND > 0) THEN
-  CALL MPL_WAIT(ZDUM,KREQUEST=IREQSND(1:IRSND),CDSTRING='FPTRGTOA_COMM: WAIT FOR SENDS')
+  CALL MPL_WAIT(KREQUEST=IREQSND(1:IRSND),CDSTRING='FPTRGTOA_COMM: WAIT FOR SENDS')
 ENDIF
 
 ! ---------------------------------------------------------------------

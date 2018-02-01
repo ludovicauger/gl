@@ -80,6 +80,8 @@ MODULE SURFACE_FIELDS_MIX
 !        L. Gerard (Mar 2016) add VK group for deep convection prognostic fields
 !        R. El Khatib 09-Sep-2016 Extend VCLIX
 !        S. Rémy, 16/9/2016 add nitrate and ammonium optical depths
+!        S. Rémy, 21/4/2017 add altitude of volcanoes
+!        S. Rémy, 25/4/2017 add calcite fraction over dust 1 and 2
 !-------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -319,10 +321,12 @@ TYPE TYPE_SFL_VARSF
   TYPE(TYPE_SURF_MTL_2D), POINTER :: YVOLE   ! volcanic explosive
   TYPE(TYPE_SURF_MTL_2D), POINTER :: YDMSO   ! oceanic DMS
   TYPE(TYPE_SURF_MTL_2D), POINTER :: YSOACO  ! SOA from CO
+  TYPE(TYPE_SURF_MTL_2D), POINTER :: YVOLCALTI  ! Altitude of volcanoes
+  TYPE(TYPE_SURF_MTL_2D), POINTER :: YFCA1   ! Fraction of calcite over dust 1st bin
+  TYPE(TYPE_SURF_MTL_2D), POINTER :: YFCA2   ! Fraction of calcite over dust 2nd bin
   TYPE(TYPE_SURF_MTL_2D), POINTER :: YAERDEP ! dust emission potential 
   TYPE(TYPE_SURF_MTL_2D), POINTER :: YAERLTS ! dust lifting threshold speed 
   TYPE(TYPE_SURF_MTL_2D), POINTER :: YAERSCC ! dust soil clay content
-  TYPE(TYPE_SURF_MTL_2D), POINTER :: YTRACFLX(:) ! TRAC emissions 1:NTRAC  
   TYPE(TYPE_SURF_MTL_2D), POINTER :: YCHEMFLX(:) ! chemistry emissions
   TYPE(TYPE_SURF_MTL_2D), POINTER :: YCHEMDV(:) ! chemistry deposition velocity
   TYPE(TYPE_SURF_MTL_2D), POINTER :: YNUDM   ! nudging mask
@@ -357,6 +361,7 @@ TYPE TYPE_SFL_VCLIN
   TYPE(TYPE_SURF_MTL_2D), POINTER :: YBAS    ! index of convective cloud base
   TYPE(TYPE_SURF_MTL_2D), POINTER :: YACPR   ! averaged convective precipitaion rate
   TYPE(TYPE_SURF_MTL_2D), POINTER :: YACCPR  ! accumulated total precipitaion for assimilation
+  TYPE(TYPE_SURF_MTL_2D), POINTER :: YACCPR5 ! accumulated total precipitaion for assimilation (trajectory)
   TYPE(TYPE_SURF_MTL_2D), POINTER :: YVN(:) => NULL()
 END TYPE TYPE_SFL_VCLIN
 
@@ -491,6 +496,7 @@ TYPE TYPE_SFL_VDIAG
   TYPE(TYPE_SURF_MTL_2D), POINTER :: YMNTPR     ! Min precip rate since last post-processing
   TYPE(TYPE_SURF_MTL_2D), POINTER :: YMXTPR6(:) ! Max precip rate in last 6 hours
   TYPE(TYPE_SURF_MTL_2D), POINTER :: YMNTPR6(:) ! Min precip rate in last 6 hours
+  TYPE(TYPE_SURF_MTL_2D), POINTER :: YTPR       ! Total precipitation rate 
   TYPE(TYPE_SURF_MTL_2D), POINTER :: YLSRR      ! Large scale rain rate 
   TYPE(TYPE_SURF_MTL_2D), POINTER :: YCRR       ! Convective rain rate 
   TYPE(TYPE_SURF_MTL_2D), POINTER :: YLSSFR     ! Large scale snowfall rate 
@@ -499,6 +505,8 @@ TYPE TYPE_SFL_VDIAG
   TYPE(TYPE_SURF_MTL_2D), POINTER :: YILSPF     ! Large-scale precipitation fraction (inst.)
   TYPE(TYPE_SURF_MTL_2D), POINTER :: YZ0F       ! Gravity * surface roughness length
   TYPE(TYPE_SURF_MTL_2D), POINTER :: YLZ0H      ! Logarithm of z0 times heat flux
+  TYPE(TYPE_SURF_MTL_2D), POINTER :: YVIWVE     ! Vertical integral of eastward water vapour flux
+  TYPE(TYPE_SURF_MTL_2D), POINTER :: YVIWVN     ! Vertical integral of northward water vapour flux
   TYPE(TYPE_SURF_MTL_2D), POINTER :: YTCW       ! Total water content in a vertical column
   TYPE(TYPE_SURF_MTL_2D), POINTER :: YTCWV      ! Total water vapor content in a vertical column
   TYPE(TYPE_SURF_MTL_2D), POINTER :: YTCLW      ! Total liquid water content in a vertical column
@@ -518,7 +526,9 @@ TYPE TYPE_SFL_VDIAG
   TYPE(TYPE_SURF_MTL_2D), POINTER :: YSCDIR     ! Surface clear-sky direct downward SW radiation
   TYPE(TYPE_SURF_MTL_2D), POINTER :: YSDSRP     ! Surface total-sky direct beam downward SW radiation
   TYPE(TYPE_SURF_MTL_2D), POINTER :: YCAPE      ! Conv.avail.potential energy (CAPE)
-  TYPE(TYPE_SURF_MTL_2D), POINTER :: YCAPES     ! CAPE-SHEAR
+  TYPE(TYPE_SURF_MTL_2D), POINTER :: YCAPES     ! CAPE-Shear
+  TYPE(TYPE_SURF_MTL_2D), POINTER :: YMXCAP6(:) ! Bins for maximum CAPE in last 6 hours
+  TYPE(TYPE_SURF_MTL_2D), POINTER :: YMXCAPS6(:)! Bins for maximum CAPE-Shear in last 6 hours
   TYPE(TYPE_SURF_MTL_2D), POINTER :: YTSRC      ! Top solar radiation clear sky
   TYPE(TYPE_SURF_MTL_2D), POINTER :: YTTRC      ! Top thermal radiation clear sky
   TYPE(TYPE_SURF_MTL_2D), POINTER :: YSSRC      ! Surface solar radiation clear sky
@@ -545,9 +555,9 @@ TYPE TYPE_SFL_VDIAG
   TYPE(TYPE_SURF_MTL_2D), POINTER :: YZTWETB0   ! Height of 0 deg wet bulb temperature
   TYPE(TYPE_SURF_MTL_2D), POINTER :: YZTWETB1   ! Height of 1 deg wet bulb temperature
   TYPE(TYPE_SURF_MTL_2D), POINTER :: YTCGHG(:)  ! Total column greenhouse gases
-  TYPE(TYPE_SURF_MTL_2D), POINTER :: YTCTRAC(:) ! Total column tracers
   TYPE(TYPE_SURF_MTL_2D), POINTER :: YTCCHEM(:) ! Total column chemistry
-  TYPE(TYPE_SURF_MTL_2D), POINTER :: YTCAERO(:) ! Total column aerosol
+  TYPE(TYPE_SURF_MTL_2D), POINTER :: YAERODIAG(:,:)! Per-aerosol-type diagnostics
+  TYPE(TYPE_SURF_MTL_2D), POINTER :: YAERO_WVL_DIAG(:,:)! Per-wavelength aerosol optical diagnostics
   TYPE(TYPE_SURF_MTL_2D), POINTER :: Y100U      ! 100m zonal wind
   TYPE(TYPE_SURF_MTL_2D), POINTER :: Y100V      ! 100m meridional wind
   TYPE(TYPE_SURF_MTL_2D), POINTER :: YZUST      ! Friction velocity
@@ -558,7 +568,6 @@ TYPE TYPE_SFL_VDIAG
   TYPE(TYPE_SURF_MTL_2D), POINTER :: YDCTB      ! Duct base height
   TYPE(TYPE_SURF_MTL_2D), POINTER :: YTPLB      ! Trapping layer base height
   TYPE(TYPE_SURF_MTL_2D), POINTER :: YTPLT      ! Trapping layer top height
-  TYPE(TYPE_SURF_MTL_2D), POINTER :: YODTO      ! optical depth total aerosols    
   TYPE(TYPE_SURF_MTL_2D), POINTER :: YODSS      ! optical depth sea salt aerosols    
   TYPE(TYPE_SURF_MTL_2D), POINTER :: YODDU      ! optical depth dust aerosols    
   TYPE(TYPE_SURF_MTL_2D), POINTER :: YODOM      ! optical depth organic m. aerosols    
@@ -566,10 +575,6 @@ TYPE TYPE_SFL_VDIAG
   TYPE(TYPE_SURF_MTL_2D), POINTER :: YODSU      ! optical depth sulphate aerosols    
   TYPE(TYPE_SURF_MTL_2D), POINTER :: YODNI      ! optical depth nitrate aerosols    
   TYPE(TYPE_SURF_MTL_2D), POINTER :: YODAM      ! optical depth ammonium aerosols    
-  TYPE(TYPE_SURF_MTL_2D), POINTER :: YODTO469   ! optical depth total aerosols @ 469 nm    
-  TYPE(TYPE_SURF_MTL_2D), POINTER :: YODTO670   ! optical depth total aerosols @ 670 nm   
-  TYPE(TYPE_SURF_MTL_2D), POINTER :: YODTO865   ! optical depth total aerosols @ 865 nm   
-  TYPE(TYPE_SURF_MTL_2D), POINTER :: YODTO1240  ! optical depth total aerosols @ 1240 nm   
   TYPE(TYPE_SURF_MTL_2D), POINTER :: YODVFA     ! optical depth volcanic flying ash    
   TYPE(TYPE_SURF_MTL_2D), POINTER :: YODVSU     ! optical depth volcanic sulphate aerosols    
   TYPE(TYPE_SURF_MTL_2D), POINTER :: YAEPM1     ! particulate matter le 1 um    
@@ -660,6 +665,16 @@ END TYPE TYPE_SFL_SFLUX
 TYPE TYPE_SFL_SFORC
   TYPE(TYPE_SURF_MTL_2D), POINTER :: YSFO(:) => NULL()
 END TYPE TYPE_SFL_SFORC
+
+! * Group OC=OCE: ocean model fields :
+TYPE TYPE_SFL_OCE
+  TYPE (TYPE_SURF_MTL_2D), POINTER :: YICTH   ! ice thickness
+  TYPE (TYPE_SURF_MTL_2D), POINTER :: Y20D    ! 20 degree isotherm 
+  TYPE (TYPE_SURF_MTL_2D), POINTER :: YSSH    ! sea level
+  TYPE (TYPE_SURF_MTL_2D), POINTER :: YMLD    ! mixed layer depth
+  TYPE (TYPE_SURF_MTL_2D), POINTER :: YSSS    ! sea surface salinity
+  TYPE (TYPE_SURF_MTL_2D), POINTER :: YOC(:) => NULL()
+END TYPE TYPE_SFL_OCE
 
 ! End of type definitions
 
@@ -841,6 +856,11 @@ REAL(KIND=JPRB),ALLOCATABLE :: SD_PF (:,:,:,:)
 TYPE(TYPE_SURF_GEN)     :: YSD_PFD
 TYPE(TYPE_SFL_VEXTRA)   :: YSD_PF
 
+! Ocean fields from the ocean model
+REAL(KIND=JPRB), ALLOCATABLE :: SD_OC (:,:,:)
+TYPE(TYPE_SURF_GEN)          :: YSD_OCD 
+TYPE(TYPE_SFL_OCE)           :: YSD_OC
+
 END TYPE TSURF
 
 !-------------------------------------------------------------------------
@@ -997,18 +1017,21 @@ END SUBROUTINE SETUP_SFLP3
 
 !=========================================================================
 
-SUBROUTINE FINALISE_SFLP3(YDSURF,YDSC,YD)
+SUBROUTINE FINALISE_SFLP3(YDSURF,YDSC,YD,LDVERBOSE)
 ! Finalise 3-D surface field group
 TYPE(TSURF), INTENT(INOUT)           :: YDSURF
 TYPE(TYPE_SURF_GEN),INTENT(INOUT)    :: YDSC
 TYPE(TYPE_SURF_MTL_3D),INTENT(INOUT) :: YD(:)
-
+LOGICAL,OPTIONAL,INTENT(IN)          :: LDVERBOSE
 INTEGER(KIND=JPIM) :: JFLD, JLEV
+LOGICAL :: LLVERBOSE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SURFACE_FIELDS_MIX:FINALISE_SFLP3',0,ZHOOK_HANDLE)
 
+LLVERBOSE =  .TRUE.
+IF(PRESENT(LDVERBOSE)) LLVERBOSE=LDVERBOSE
 YDSC%FINALISED=.TRUE.
 YDSC%NUMFLDS = YDSC%IPTR-1
 
@@ -1052,17 +1075,19 @@ DO JFLD=1,YDSC%NUMFLDS
     YD(JFLD)%MP1 = NUNDEFLD
   ENDIF
 
-  DO JLEV=1,YDSC%NLEVS
-    IF(YDSC%LMTL) THEN
-      WRITE(NULOUT,'(1X,A,2I4,1X,A,6I6)')&
-       & YDSC%CGRPNAME(1:6),JFLD,JLEV,YD(JFLD)%CNAME(JLEV),YD(JFLD)%IGRBCODE(JLEV),&
-       & YD(JFLD)%MP0,YD(JFLD)%MP9,YD(JFLD)%MP1,YD(JFLD)%ITRAJ,YD(JFLD)%NREQIN(JLEV)
-    ELSE
-      WRITE(NULOUT,'(1X,A,2I4,1X,A,4I6)')&
-       & YDSC%CGRPNAME(1:6),JFLD,JLEV,YD(JFLD)%CNAME(JLEV),YD(JFLD)%IGRBCODE(JLEV),&
-       & YD(JFLD)%MP,YD(JFLD)%ITRAJ,YD(JFLD)%NREQIN(JLEV)
-    ENDIF
-  ENDDO
+  IF(LLVERBOSE) THEN
+    DO JLEV=1,YDSC%NLEVS
+      IF(YDSC%LMTL) THEN
+        WRITE(NULOUT,'(1X,A,2I4,1X,A,6I6)')&
+         & YDSC%CGRPNAME(1:6),JFLD,JLEV,YD(JFLD)%CNAME(JLEV),YD(JFLD)%IGRBCODE(JLEV),&
+         & YD(JFLD)%MP0,YD(JFLD)%MP9,YD(JFLD)%MP1,YD(JFLD)%ITRAJ,YD(JFLD)%NREQIN(JLEV)
+      ELSE
+        WRITE(NULOUT,'(1X,A,2I4,1X,A,4I6)')&
+         & YDSC%CGRPNAME(1:6),JFLD,JLEV,YD(JFLD)%CNAME(JLEV),YD(JFLD)%IGRBCODE(JLEV),&
+         & YD(JFLD)%MP,YD(JFLD)%ITRAJ,YD(JFLD)%NREQIN(JLEV)
+      ENDIF
+    ENDDO
+  ENDIF
 
 ENDDO
 
@@ -1202,19 +1227,23 @@ END SUBROUTINE SETUP_SFLP2
 
 !=========================================================================
 
-SUBROUTINE FINALISE_SFLP2(YDSURF,YDSC,YD)
+SUBROUTINE FINALISE_SFLP2(YDSURF,YDSC,YD,LDVERBOSE)
 ! Finalise 2-D surface field group
 TYPE(TSURF), INTENT(INOUT)           :: YDSURF
 TYPE(TYPE_SURF_GEN),INTENT(INOUT)    :: YDSC
 TYPE(TYPE_SURF_MTL_2D),INTENT(INOUT) :: YD(:)
+LOGICAL,OPTIONAL,INTENT(IN)          :: LDVERBOSE
 
 INTEGER(KIND=JPIM) :: JFLD
+LOGICAL :: LLVERBOSE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SURFACE_FIELDS_MIX:FINALISE_SFLP2',0,ZHOOK_HANDLE)
 
+LLVERBOSE =  .TRUE.
+IF(PRESENT(LDVERBOSE)) LLVERBOSE=LDVERBOSE
 YDSC%FINALISED=.TRUE.
 YDSC%NUMFLDS = YDSC%IPTR-1
 
@@ -1258,14 +1287,16 @@ DO JFLD=1,YDSC%NUMFLDS
     YD(JFLD)%MP1 = NUNDEFLD
   ENDIF
 
-  IF(YDSC%LMTL) THEN
-    WRITE(NULOUT,'(1X,A,I4,1X,A,1x,I6,x,5I6)')&
-     & YDSC%CGRPNAME(1:6),JFLD,YD(JFLD)%CNAME,YD(JFLD)%IGRBCODE,&
-     & YD(JFLD)%MP0,YD(JFLD)%MP9,YD(JFLD)%MP1,YD(JFLD)%ITRAJ,YD(JFLD)%NREQIN
-  ELSE
-    WRITE(NULOUT,'(1X,A,I4,1X,A,1x,I6,x,3I6)')&
-     & YDSC%CGRPNAME(1:6),JFLD,YD(JFLD)%CNAME,YD(JFLD)%IGRBCODE,&
-     & YD(JFLD)%MP,YD(JFLD)%ITRAJ,YD(JFLD)%NREQIN
+  IF(LLVERBOSE) THEN
+    IF(YDSC%LMTL) THEN
+      WRITE(NULOUT,'(1X,A,I4,1X,A,1x,I6,x,5I6)')&
+       & YDSC%CGRPNAME(1:6),JFLD,YD(JFLD)%CNAME,YD(JFLD)%IGRBCODE,&
+       & YD(JFLD)%MP0,YD(JFLD)%MP9,YD(JFLD)%MP1,YD(JFLD)%ITRAJ,YD(JFLD)%NREQIN
+    ELSE
+      WRITE(NULOUT,'(1X,A,I4,1X,A,1x,I6,x,3I6)')&
+       & YDSC%CGRPNAME(1:6),JFLD,YD(JFLD)%CNAME,YD(JFLD)%IGRBCODE,&
+       & YD(JFLD)%MP,YD(JFLD)%ITRAJ,YD(JFLD)%NREQIN
+    ENDIF
   ENDIF
 
 ENDDO
@@ -1275,7 +1306,7 @@ END SUBROUTINE FINALISE_SFLP2
 
 !=========================================================================
 
-SUBROUTINE GPPOPER(YDDYN,CDACT,YDSURF,KBL,PSP_SB,PSP_SG,PSP_SL,PSP_RR,PSP_CL,PSP_OM,PSP_EP,PSP_X2,YDCOM)
+SUBROUTINE GPPOPER(YDDYN,CDACT,YDSURF,KBL,PSP_SB,PSP_SG,PSP_SL,PSP_RR,PSP_CL,PSP_OM,PSP_EP,PSP_X2,PSP_OC,YDCOM)
 ! Operations on prognostic surface fields
 USE YOMDYN , ONLY : TDYN
 TYPE(TDYN)                  ,INTENT(INOUT) :: YDDYN
@@ -1289,6 +1320,7 @@ REAL(KIND=JPRB),    OPTIONAL,INTENT(INOUT) :: PSP_RR(:,:)
 REAL(KIND=JPRB),    OPTIONAL,INTENT(INOUT) :: PSP_CL(:,:)
 REAL(KIND=JPRB),    OPTIONAL,INTENT(INOUT) :: PSP_OM(:,:,:)                          !KPP
 REAL(KIND=JPRB),    OPTIONAL,INTENT(INOUT) :: PSP_EP(:,:,:)
+REAL(KIND=JPRB),    OPTIONAL,INTENT(INOUT) :: PSP_OC(:,:)
 REAL(KIND=JPRB),    OPTIONAL,INTENT(INOUT) :: PSP_X2(:,:)
 TYPE(TYPE_SFL_COMM),OPTIONAL,INTENT(INOUT) :: YDCOM
 
@@ -1322,7 +1354,7 @@ END SUBROUTINE GPPOPER
 !=========================================================================
 
 SUBROUTINE GPOPER(YDDIM,YDDYN,CDACT,YDSURF,KBL,PSP_SB,PSP_SG,PSP_SL,PSP_RR,PSP_CL,PSP_OM,&
- & PSD_VF,PSD_VD,PSD_SM,PSD_VV,PSD_WS,PSD_V2,PSD_V3,YDCOM,PFIELD,PFIELD2)
+ & PSD_VF,PSD_VD,PSD_SM,PSD_VV,PSD_WS,PSD_V2,PSD_V3,PSD_OC,YDCOM,PFIELD,PFIELD2)
 
 !Operations on ALL surface groups
 
@@ -1347,7 +1379,8 @@ REAL(KIND=JPRB),    OPTIONAL,INTENT(INOUT) :: PSD_VV(:,:)
 REAL(KIND=JPRB),    OPTIONAL,INTENT(INOUT) :: PSD_WS(:,:)
 REAL(KIND=JPRB),    OPTIONAL,INTENT(INOUT) :: PSD_V2(:,:)
 REAL(KIND=JPRB),    OPTIONAL,INTENT(INOUT) :: PSD_V3(:,:,:)
-TYPE(TYPE_SFL_COMM),OPTIONAL,INTENT(INOUT)   :: YDCOM
+REAL(KIND=JPRB),    OPTIONAL,INTENT(INOUT) :: PSD_OC(:,:)
+TYPE(TYPE_SFL_COMM),OPTIONAL,INTENT(INOUT) :: YDCOM
 REAL(KIND=JPRB),    OPTIONAL,INTENT(INOUT) :: PFIELD(:,:)
 REAL(KIND=JPRB),    OPTIONAL,INTENT(INOUT) :: PFIELD2(:,:)
 
@@ -1434,6 +1467,9 @@ IF(PRESENT(KBL)) THEN
   IF(YDSURF%YSD_V3D%NDIM > 0) THEN !KPP
     CALL GPOPER_3(YDDYN,CDACT,YDSURF%SD_V3(:,:,:,KBL),YDSURF%YSD_V3D,YDSURF%YSD_V3%YV3,YDCOM,PFIELD,PFIELD2)
   ENDIF
+  IF(YDSURF%YSD_OCD%NDIM > 0) THEN !KPP
+    CALL GPOPER_2(YDDYN,CDACT,YDSURF%SD_OC(:,:,KBL)  ,YDSURF%YSD_OCD,YDSURF%YSD_OC%YOC,YDCOM,PFIELD,PFIELD2)
+  ENDIF  
   IF(YDSURF%YSD_VDD%NDIM > 0) THEN
     CALL GPOPER_2(YDDYN,CDACT,YDSURF%SD_VD(:,:,KBL),YDSURF%YSD_VDD,YDSURF%YSD_VD%YVD,YDCOM,PFIELD,PFIELD2)
   ENDIF
@@ -1494,7 +1530,7 @@ ELSE
   ENDIF
   IF(YDSURF%YSP_OMD%NDIM > 0) THEN
     IF(PRESENT(PSP_OM))&
-    & CALL GPOPER_3(YDDYN,CDACT,YDSURF%SP_OM(:,:,:,KBL),YDSURF%YSP_OMD,YDSURF%YSP_OM%YOM,YDCOM,PFIELD,PFIELD2)
+    & CALL GPOPER_3(YDDYN,CDACT,PSP_OM,YDSURF%YSP_OMD,YDSURF%YSP_OM%YOM,YDCOM,PFIELD,PFIELD2)
   ENDIF
   ! diagnostic groups:
   IF(YDSURF%YSD_VFD%NDIM > 0) THEN
@@ -1511,11 +1547,15 @@ ELSE
   ENDIF
   IF(YDSURF%YSD_SMD%NDIM > 0) THEN
     IF(PRESENT(PSD_SM))&
-    & CALL GPOPER_3(YDDYN,CDACT,YDSURF%SD_SM(:,:,:,KBL),YDSURF%YSD_SMD,YDSURF%YSD_SM%YSM,YDCOM,PFIELD,PFIELD2)
+    & CALL GPOPER_3(YDDYN,CDACT,PSD_SM,YDSURF%YSD_SMD,YDSURF%YSD_SM%YSM,YDCOM,PFIELD,PFIELD2)
   ENDIF
   IF(YDSURF%YSD_WSD%NDIM > 0) THEN
     IF(PRESENT(PSD_WS))&
      & CALL GPOPER_2(YDDYN,CDACT,PSD_WS,YDSURF%YSD_WSD,YDSURF%YSD_WS%YWS,YDCOM,PFIELD,PFIELD2)
+  ENDIF
+  IF(YDSURF%YSD_OCD%NDIM > 0) THEN
+    IF(PRESENT(PSD_OC))&
+     & CALL GPOPER_2(YDDYN,CDACT,PSD_OC,YDSURF%YSD_OCD,YDSURF%YSD_OC%YOC,YDCOM,PFIELD,PFIELD2)
   ENDIF
 ENDIF
 END ASSOCIATE
@@ -2020,6 +2060,7 @@ ALLOCATE(YDSURF%SD_SFL(NPROMA,YDSURF%YSD_SFLD%NDIM,NGPBLKS))
 ALLOCATE(YDSURF%SD_SFO(NPROMA,YDSURF%YSD_SFOD%NDIM,NGPBLKS))
 ALLOCATE(YDSURF%SD_PF(NPROMA,YDSURF%YSD_PFD%NLEVS,YDSURF%YSD_PFD%NDIM,NGPBLKS))
 ALLOCATE(YDSURF%SD_DI(NPROMA,YDSURF%YSD_DID%NLEVS,YDSURF%YSD_DID%NDIM,NGPBLKS))
+ALLOCATE(YDSURF%SD_OC(NPROMA,YDSURF%YSD_OCD%NDIM,NGPBLKS))
 
 IF(ALLOCATED(YDSURF%SP_SL)) YDSURF%SP_SL = 0.0_JPRB
 IF(ALLOCATED(YDSURF%SP_RR)) YDSURF%SP_RR = 0.0_JPRB
@@ -2062,6 +2103,7 @@ IF (ALLOCATED(SELF%SD_VA))  SELF%SD_VA  = 0.0_JPRB
 IF (ALLOCATED(SELF%SD_VC))  SELF%SD_VC  = 0.0_JPRB
 IF (ALLOCATED(SELF%SD_V2))  SELF%SD_V2  = 0.0_JPRB
 IF (ALLOCATED(SELF%SD_V3))  SELF%SD_V3  = 0.0_JPRB
+IF (ALLOCATED(SELF%SD_OC))  SELF%SD_OC  = 0.0_JPRB
 IF (ALLOCATED(SELF%SD_VD))  SELF%SD_VD  = 0.0_JPRB
 IF (ALLOCATED(SELF%SD_SM))  SELF%SD_SM  = 0.0_JPRB
 IF (ALLOCATED(SELF%SD_WS))  SELF%SD_WS  = 0.0_JPRB
@@ -2246,6 +2288,14 @@ IF (ALLOCATED(SELF%SD_V3) .AND. ALLOCATED(RHS%SD_V3)) THEN
     SELF%SD_V3 = RHS%SD_V3
   ELSE
     CALL ABOR1("SURFACE_FIELDS_MIX:COPY SD_V3 different shapes")
+  ENDIF
+ENDIF
+
+IF (ALLOCATED(SELF%SD_OC) .AND. ALLOCATED(RHS%SD_OC)) THEN
+  IF (ALL(SHAPE(SELF%SD_OC) == SHAPE(RHS%SD_OC))) THEN
+    SELF%SD_OC = RHS%SD_OC
+  ELSE
+    CALL ABOR1("SURFACE_FIELDS_MIX:COPY SD_OC different shapes")
   ENDIF
 ENDIF
 

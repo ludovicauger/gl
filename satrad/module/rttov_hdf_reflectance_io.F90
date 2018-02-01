@@ -1,3 +1,22 @@
+! Description:
+!> @file
+!!   Subroutines for HDF5 I/O of reflectance structure
+!
+!> @brief
+!!   Subroutines for HDF5 I/O of reflectance structure
+!!
+!
+! Copyright:
+!    This software was developed within the context of
+!    the EUMETSAT Satellite Application Facility on
+!    Numerical Weather Prediction (NWP SAF), under the
+!    Cooperation Agreement dated 25 November 1998, between
+!    EUMETSAT and the Met Office, UK, by one or more partners
+!    within the NWP SAF. The partners in the NWP SAF are
+!    the Met Office, ECMWF, KNMI and MeteoFrance.
+!
+!    Copyright 2016, EUMETSAT, All Rights Reserved.
+!
 module rttov_hdf_reflectance_io
 ! Description
 ! Modules for the HDF5 handling

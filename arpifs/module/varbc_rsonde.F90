@@ -20,7 +20,7 @@ USE PARKIND1  , ONLY : JPIM, JPRB
 USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
 USE YOMLUN    , ONLY : NULOUT, NULNAM
 USE VARBC_PRED, ONLY : JPMXNPARAM
-USE VARBC_TABLE, ONLY: CSTART_ZERO
+USE VARBC_TABLE, ONLY: JPSTART_ZERO
 USE YOMANCS   , ONLY : RMDI
 USE YOMMKODB  , ONLY : NTBMAR, NTFMAR
 
@@ -94,9 +94,8 @@ NAMELIST /NAMVARBC_RSONDE/ YCONFIG                   , &
 
 !-----------------------------------------------------------------------
 
-#include "getdb.h"
-#include "putdb.h"
-
+#include "getdb.intfb.h"
+#include "putdb.intfb.h"
 #include "posnam.intfb.h"
 
 ! ========
@@ -135,7 +134,7 @@ SUBROUTINE CONFIG
   LCONST            = .FALSE.         ! If true  keep all VarBC parameters fixed
   LMODE             = .FALSE.         ! Correct mode rather than mean
   LCOLDSTART_RSONDE = .FALSE.         ! If this is true, then force cold-start
-  NCSTART_RSONDE    = CSTART_ZERO     ! Cold start option
+  NCSTART_RSONDE    = JPSTART_ZERO     ! Cold start option
 
 
 ! Overwrite defaults at will via the namelist

@@ -42,7 +42,6 @@ module L2B_AMD_PCD_ADS
                           error_writing_file
   USE LunManager, only: fileunit_stdout, get_filename
   USE AeolusConstants, only: N_range_gates
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   !  #]
   !  #[ parameter and type definitions
   implicit none

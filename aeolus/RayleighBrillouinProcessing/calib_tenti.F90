@@ -18,7 +18,6 @@ PROGRAM CALIB_TENTI
   ! Modifications:
   !   13-Jun-2005 Paul Poli, METEO FRANCE    Original code from a Matlab
   !                                          code by M.-L. Denneulin
-  !   12-May-2006 D. Tan     Null use of ParKind1 module
   !   26-Jul-2006 P. Poli    Changed call to FSPEC_TENTI4grid into
   !                          call to FSPEC_GAUSS4grid
   !   04-Aug-2006 D. Tan     Switch Model_Tenti to select fspec_*4grid and
@@ -31,7 +30,6 @@ PROGRAM CALIB_TENTI
   !
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Numerics, only: r8_
   USE ErrorHandler, only: no_error
   USE Logging, only: program_abort

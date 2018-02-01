@@ -1,6 +1,6 @@
 !     -----------------------------------------------------------------
 NAMELIST/NAEPHY/&
-       &LEPHYS, LECOND, LECUMF, LEDCLD, LEEVAP &
+ &      LEPHYS, LSLPHY, LECOND, LECUMF, LEDCLD, LEEVAP &
  &,     LEGWDG, LEOZOC, LEQNGT, LERADI, LERADS &
  &,     LESICE, LESURF, LEGWWMS &
  &,     LEVDIF, LE4ALB&

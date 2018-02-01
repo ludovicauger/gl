@@ -1,6 +1,6 @@
-SUBROUTINE CLOUD_LAYER(YDSURF, &
+SUBROUTINE CLOUD_LAYER( &
  ! Input quantities
-  & YDECLDP,YDECUMF,YDEPHLI,YDPHY2,KDIM, LDSLPHY, LDMAINCALL, PAUX, PPERT, STATE, & 
+  & YDSURF, YDECLDP,YDECUMF,YDEPHLI,YDPHY2,KDIM, LDSLPHY, PAUX, PPERT, STATE, & 
   & TENDENCY_CML, TENDENCY_TMP, TENDENCY_DYN, TENDENCY_VDF, PRAD, &
   & PSAVTENDSAT, PSURF, LLKEYS, &
  ! Input/Output quantities
@@ -21,7 +21,6 @@ SUBROUTINE CLOUD_LAYER(YDSURF, &
 !     ==== INPUTS ===
 ! KDIM     : Derived variable for dimensions
 ! LDSLPHY  : key to activate SL physics
-! LDMAINCALL:  key to distinguish between first simplified call or the full one
 ! PAUX     : Derived variables for general auxiliary quantities
 ! PPERT    : Derived variable for incoming perturbations etc... 
 ! state    : Derived variable for model state
@@ -90,7 +89,6 @@ TYPE(TEPHLI),INTENT(INOUT) :: YDEPHLI
 TYPE(TPHY2) ,INTENT(INOUT) :: YDPHY2
 TYPE (DIMENSION_TYPE)          , INTENT (IN)   :: KDIM
 LOGICAL                        , INTENT (IN)   :: LDSLPHY
-LOGICAL                        , INTENT (IN)   :: LDMAINCALL
 TYPE (AUX_TYPE)                , INTENT (IN)   :: PAUX
 TYPE (PERTURB_IN_TYPE)         , INTENT (IN)   :: PPERT
 TYPE (STATE_TYPE)              , INTENT (IN)   :: STATE
@@ -141,8 +139,8 @@ CALL CLOUDSC &
   & PRAD%PHRSW,    PRAD%PHRLW,&
   & PAUX%PVERVEL,  PAUX%PRSF1,    PAUX%PRS1,&
   & PSURF%PSD_VF(:,YSD_VF%YLSM%MP),PAUX%PGAW,     LLKEYS%LLCUM,   PDIAG%ITYPE,&
-  & PDIAG%ZLU,     PDIAG%ZLUDE,    PDIAG%ZSNDE,   PDIAG%PMFU,     PDIAG%PMFD, ZGP2DSPP,&
-  & LDSLPHY,  LDMAINCALL,&
+  & PDIAG%ZLU,     PDIAG%ZLUDE,    PDIAG%ZLUDELI, PDIAG%ZSNDE,   PDIAG%PMFU,     PDIAG%PMFD, ZGP2DSPP,&
+  & LDSLPHY, &
   & STATE%A, &
   & STATE%CLD, &
   & PSAVTENDSAT,&

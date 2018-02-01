@@ -37,7 +37,7 @@ SUBROUTINE SURFEXCDRIVER_CTL(CDCONF &
  & , PDHVEGS, PDHCO2S &
  & , PRPLRG &
 ! LIM switch
- & , LNEMOLIMTHK &
+ & , LSICOUP &
  & , YDCST, YDEXC, YDVEG, YDAGS, YDSOIL, YDFLAKE & 
  & )
 
@@ -58,7 +58,6 @@ USE SURFSEB_CTL_MOD
 USE SRFCOTWO_MOD
 USE VSFLX_MOD
 USE VLAMSK_MOD 
-
 
 !------------------------------------------------------------------------
 
@@ -91,6 +90,7 @@ USE VLAMSK_MOD
 !    Linus Magnusson      10-09-28 Sea-ice
 !    I. Sandu    24-02-2014  Lambda skin values by vegetation type instead of tile
 !    A. Beljaars      26/02/2014  Compute unstressed evaporation
+!    A. Agusti-Panareda 26/10/2017 Call CTESSEL at step 0
 
 !  INTERFACE: 
 
@@ -379,7 +379,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTIS(:,:,:)
 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPLRG
 
-LOGICAL           ,INTENT(IN)    :: LNEMOLIMTHK                          
+LOGICAL           ,INTENT(IN)    :: LSICOUP                          
 
 TYPE(TCST)        ,INTENT(IN)    :: YDCST
 TYPE(TEXC)        ,INTENT(IN)    :: YDEXC
@@ -667,19 +667,20 @@ ENDDO
     IF (LECTESSEL) THEN  ! usage of CTESSEL
 
       IF ( KSTEP == 0 ) THEN
-        PCO2FLUX(KIDIA:KFDIA)=0._JPRB
-        PAG(KIDIA:KFDIA)=0._JPRB
-        PRD(KIDIA:KFDIA)=0._JPRB
-        PAN(KIDIA:KFDIA)=0._JPRB
-        PRSOIL_STR(KIDIA:KFDIA)=0._JPRB
-        PRECO(KIDIA:KFDIA)=0._JPRB
+!orig        PCO2FLUX(KIDIA:KFDIA)=0._JPRB
+!orig        PAG(KIDIA:KFDIA)=0._JPRB
+!orig        PRD(KIDIA:KFDIA)=0._JPRB
+!orig        PAN(KIDIA:KFDIA)=0._JPRB
+!orig        PRSOIL_STR(KIDIA:KFDIA)=0._JPRB
+!orig        PRECO(KIDIA:KFDIA)=0._JPRB
 
         PANDAYVT(KIDIA:KFDIA,:)=0._JPRB
         PANFMVT(KIDIA:KFDIA,:)=0._JPRB
         IF (SIZE(PDHVEGS) > 0) PDHVEGS(KIDIA:KFDIA,:,:)=0._JPRB
         IF (SIZE(PDHCO2S) > 0) PDHCO2S(KIDIA:KFDIA,:,:)=0._JPRB
+      ENDIF
 
-      ELSE
+!orig      ELSE
         CALL SRFCOTWO(KIDIA,KFDIA,KLON,KLEVS,KTILES,&
    & KVEG,KVTTL,KSOTY,& 
    & PTSTEP ,&
@@ -695,7 +696,7 @@ ENDDO
    & PRECO,PCO2FLUX,&
    & PDHCO2S)
 
-      ENDIF
+!orig      ENDIF
     ENDIF
 
 
@@ -728,7 +729,7 @@ CALL VLAMSK(KIDIA,KFDIA,KLON,KTILES,KTVL,KTVH,&
             PTSTEPF,PTSKTI,PTSRF,&
             PSNM,PRSN,PSNTICE,&
             PWSAM1M,KSOTY,&
-            YDCST,YDVEG,YDSOIL,LNEMOLIMTHK,&
+            YDCST,YDVEG,YDSOIL,LSICOUP,&
             PLAMSK)
 
 !! PLAMSK with actual VDF* time-step 
@@ -736,7 +737,7 @@ CALL VLAMSK(KIDIA,KFDIA,KLON,KTILES,KTVL,KTVH,&
             PTSTEP,PTSKTI,PTSRF,&
             PSNM,PRSN,PSNTICE,&
             PWSAM1M,KSOTY,&
-            YDCST,YDVEG,YDSOIL,LNEMOLIMTHK,&
+            YDCST,YDVEG,YDSOIL,LSICOUP,&
             ZLAMSK)
 
 
@@ -870,7 +871,7 @@ IF (KSTEP == 0) THEN
    & ZJS,ZJQ,ZSSK,ZTSK,&
    & ZSSH,ZSLH,ZSTR,ZG0,&
    & ZSL,ZQL,&
-   & LNEMOLIMTHK)  
+   & LSICOUP)  
 
   DO JTILE=1,KTILES
     DO JL=KIDIA,KFDIA

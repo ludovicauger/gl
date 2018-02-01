@@ -35,10 +35,10 @@ Subroutine rttov_emis_retrieval( &
   !   1.0    03/2013   Initial version     Fabrizio Baordo
   !   2.0    06/2013   RTTOV-11            Alan Geer
   
-  Use rttov_types, only : rttov_coefs, profile_type, radiance2_type, rttov_chanprof, &
-          & rttov_emissivity
+  Use rttov_types, only : rttov_coefs, rttov_profile, rttov_radiance2, rttov_chanprof, &
+          & rttov_emissivity 
   Use parkind1, only : jpim, jprb, jplm
-  Use rttov_types, only : profile_scatt_aux,transmission_type, eddington_sfc_type   
+  Use rttov_types, only : rttov_profile_scatt_aux,rttov_transmission, eddington_sfc_type   
 
 !INTF_OFF
   Use rttov_const, Only : tcosmic, ccthres  
@@ -51,11 +51,11 @@ Subroutine rttov_emis_retrieval( &
   Type(rttov_chanprof),     Intent (in)  :: chanprof(:) ! Channel and profile indices
   Logical (Kind=jplm),      Intent (in)  :: lpolarimetric(size(chanprof))
   Type (rttov_coefs),       Intent (in)  :: coef_rttov               ! RTTOV Coefficients
-  Type (profile_Type),      Intent (in)  :: profiles(:)  
-  Type (profile_scatt_aux), Intent (in)  :: scatt_aux  
+  Type (rttov_profile),      Intent (in)  :: profiles(:)  
+  Type (rttov_profile_scatt_aux), Intent (in)  :: scatt_aux  
   Type (rttov_emissivity),  Intent (in)  :: emissivity (size(chanprof))
-  Type (transmission_Type), Intent (in)  :: transmission  
-  Type (radiance2_Type),    Intent (in)  :: radiance                 ! Radiances
+  Type (rttov_transmission), Intent (in)  :: transmission  
+  Type (rttov_radiance2),    Intent (in)  :: radiance                 ! Radiances
   Type (eddington_sfc_type),Intent (in)  :: sfc_terms ! Downward radiance source terms, Upward radiance source terms, Total transmittancs
   Real (Kind=jprb),         Intent (in)  :: obs_tb (size(chanprof))   ! Observed TB 
   Real (Kind=jprb),         Intent (out) :: land_emis (size(chanprof))

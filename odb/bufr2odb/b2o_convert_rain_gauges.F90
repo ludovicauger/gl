@@ -12,14 +12,12 @@ real(kind=b2o_double), pointer :: hdr(:,:)
 real(kind=b2o_double), pointer :: errstat(:,:)
 real(kind=b2o_double), pointer :: body(:,:)
 
-real(kind=b2o_double) :: lat, lon
-integer(kind=b2o_int) :: date, time
 integer(kind=b2o_int) :: n_variables
 integer(kind=b2o_int) :: iobs, jobs
-character(len=16) :: statid
-character(len=20) :: source
 
-real(kind=b2o_double) :: ZHOOK_HANDLE
+character(len=20) :: statid, source
+
+real(kind=b2o_double) :: zhook_handle
 
 !--------------------------------------------------------------------------------------
 
@@ -40,71 +38,45 @@ subset_loop: do while (b2o_next_subset(handle))
 
   iobs = iobs + 1
 
-  call b2o_get_string(handle, 001015, statid)
-  call b2o_get_string(handle, 001220, source)
+  call b2o_get_string(handle, "stationOrSiteName", statid)
+  call b2o_get_string(handle, "radarCompositeName", source)
 
-  if (.not.b2o_get_datetime(handle, date, time) .or. &
-    & .not.b2o_get_location(handle, lat, lon)) then
-    status = B2O_SKIP_MESSAGE
-    exit subset_loop
-  end if
+  hdr(iobs,hdr_distribtype) = 1 ! distribute on model grid
+  hdr(iobs,hdr_date) = b2o_get_date(handle)
+  hdr(iobs,hdr_time) = b2o_get_time(handle)
+  hdr(iobs,hdr_lat) = b2o_get_lat(handle)
+  hdr(iobs,hdr_lon) = b2o_get_lon(handle)
+  hdr(iobs,hdr_source) = transfer(source,to_double) ! rain gauge network name
+  hdr(iobs,hdr_statid) = transfer(statid,to_double)
+  hdr(iobs,hdr_numlev) = 1
+  hdr(iobs,hdr_stalt) = b2o_get_real(handle, "heightOfStation")
 
-  hdr(iobs,i_distribtype) = 1 ! distribute on model grid
-  hdr(iobs,i_date) = date
-  hdr(iobs,i_time) = time
-  hdr(iobs,i_source) = transfer(source,to_double) ! rain gauge network name
-  hdr(iobs,i_statid) = transfer(statid,to_double)
-  hdr(iobs,i_lat) = lat
-  hdr(iobs,i_lon) = lon
-  hdr(iobs,i_numlev) = 1
-
-  if (b2o_is_present(handle, 007001)) then
-    hdr(iobs,i_stalt) = b2o_get_real(handle, 007001)
-  else
-    hdr(iobs,i_stalt) = 0.0_JPRD
-  end if
-
-!      Radar rain rates in m/s
-!      -----------------------
+  ! Radar rain rates in m/s
 
   jobs = jobs + 1
 
-  body(jobs,j_varno) = g_prc
-  body(jobs,j_vertco_type) = g_gpheight
+  body(jobs,body_varno) = g_prc
+  body(jobs,body_vertco_type) = g_gpheight
+  body(jobs,body_vertco_reference_1) = hdr(iobs,hdr_stalt)
+  body(jobs,body_obsvalue) = b2o_get_real(handle, "radarRainfallIntensity")
 
-  if (b2o_is_present(handle, 007001)) then
-    body(jobs,j_press) = b2o_get_real(handle, 007001)
-  else
-    body(jobs,j_press) = 0.0_JPRD
-  end if
-
-  body(jobs,j_obsvalue) = b2o_get_real(handle, 021036)
-
-! Add ln (RR(mm/h) + repslog) ; repslog = 1.0 
+  ! Add ln (RR(mm/h) + repslog) ; repslog = 1.0
 
   jobs = jobs + 1
 
-  body(jobs,j_varno) = g_lnprc
-  body(jobs,j_vertco_type) = g_gpheight
+  body(jobs,body_varno) = g_lnprc
+  body(jobs,body_vertco_type) = g_gpheight
+  body(jobs,body_vertco_reference_1) = hdr(iobs,hdr_stalt)
 
-  if (b2o_is_present(handle, 007001)) then
-    body(jobs,j_press) = b2o_get_real(handle, 007001)
-  else
-    body(jobs,j_press) = 0.0_JPRD
-  end if
-
-  body(jobs,j_rdbflag) = 0
-
-  if (.not.b2o_is_missing(handle, 021036)) then
-     body(jobs,j_obsvalue) = DLOG(b2o_get_real(handle, 021036) * 3.6_JPRD * 1.0e6_JPRD + 1.0_JPRD)
+  if (.not.b2o_is_missing(handle, "radarRainfallIntensity")) then
+     body(jobs,body_obsvalue) = log(b2o_get_real(handle, "radarRainfallIntensity") * 3.6_B2O_DOUBLE * 1.0e6_B2O_DOUBLE + 1.0_B2O_DOUBLE)
   end if
      
-!   Rain gauge wind-induced bias correction (in RR space).
-!LOP    Unit is mm/h to avoid current encoding precision issue on Mars ODB.
-  body(jobs,j_wdeff_bcorr) = b2o_get_real(handle, 021036, +2) * 3.6_JPRD * 1.0_JPRD
+  ! Rain gauge wind-induced bias correction (in RR space).
+  ! Lopez: Unit is mm/h to avoid current encoding precision issue on Mars ODB.
 
-! Rain gauge representativity error.
-  errstat(jobs, m_repres_error) = b2o_get_real(handle, 021036, +1)
+  body(jobs,body_wdeff_bcorr) = b2o_get_real(handle, "totalPrecipitableWaterIndependentEstimateOfError") * 3.6_B2O_DOUBLE * 1.0_B2O_DOUBLE
+  errstat(jobs,errstat_repres_error) = b2o_get_real(handle, "qualityInformation")
 
 end do subset_loop
 

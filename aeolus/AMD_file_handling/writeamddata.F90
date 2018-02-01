@@ -11,7 +11,6 @@ module WriteAMDdata
   !   21-Feb-2006 J. de Kloe adapted to changes in Write_MPH_to_KVT
   !   02-Mar-2006 J. de Kloe adapted to changes in XML_module
   !   30-Mar-2006 D. Tan     Restore writing of AMD()%Met_MDS_nadir
-  !   12-May-2006 D. Tan     Null use of ParKind1 module
   !   31-Jul-2006 J. de Kloe renamed set_file_pointer to SetFilePointer
   !   17-Aug-2006 P. Poli    removed obsolete variables
   !   17-Nov-2006 J. de Kloe removed initialisation of unused filenames
@@ -50,7 +49,6 @@ module WriteAMDdata
   !  #]
   !  #[ Modules used:
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE AMD_DataStructure, only: AMD_HDR_DataType, AMD_BRC_DataType
   USE FixedHeader, only: Copy_FH_to_xml_tree, file_type_AMD
   USE MainProductHeader, only: Copy_MPH_to_xml_tree, &

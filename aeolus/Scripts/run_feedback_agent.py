@@ -86,6 +86,14 @@
 # 13-Jul-2016 J. de Kloe  updated expected number of tests to 350
 # 18-Jul-2016 J. de Kloe  updated expected number of tests to 351
 # 09-Aug-2016 J. de Kloe  updated expected number of tests to 354
+# 15-Aug-2016 J. de Kloe  updated expected number of tests to 358
+# 14-Sep-2016 J. de Kloe  updated expected number of tests to 360
+# 11-Oct-2016 J. de Kloe  updated expected number of tests to 363
+# 18-Nov-2016 J. de Kloe  updated expected number of tests to 365
+# 07-Dec-2016 J. de Kloe  updated expected number of tests to 364
+# 15-Jun-2017 J. de Kloe  updated expected number of tests to 361
+# 27-Jun-2017 J. de Kloe  updated expected number of tests to 362
+# 07-Aug-2017 J. de Kloe  updated expected number of tests to 370
 #
 #  #]
 #  #[ imported modules
@@ -101,7 +109,7 @@ if (not os.path.exists(Destination)):
 from retrieve_compiler_versions import *
 #  #]
 #  #[ settings
-expected_nr_of_testresults = 354
+expected_nr_of_testresults = 370
 contact_info = "kloedej@knmi.nl, or Michael.Rennie@ecmwf.int"
 Tmpfiles     = "../Scripts/TmpFiles"
 TestDirName  = "Test"
@@ -372,8 +380,7 @@ if (problems_found):
                        "../xml_module",
                        "../library_definition",
                        "../support/compiler_features.F90",
-                       "../support/latlon_handling.F90",
-                       "../support/parkind1.F90"]
+                       "../support/latlon_handling.F90"]
     for symlink in SymLinksToCheck:
         if (os.path.exists(symlink)):
             if (os.path.islink(symlink)):

@@ -1,5 +1,6 @@
 SUBROUTINE COBSAD(YDGEOMETRY,YDGMV,YDSURF,YGFL,KSTART,KPROF,YDSL,KSTGLO,KBL,&
- & PGMV,PGMVS,PGFL,PSD_VD,&
+!LLL & PGMV,PGMVS,PGFL,PSD_VD,&
+ & PGMV,PGMVS,PGFL,PSD_VD,PSD_VN,&
  & YDGOM)
 
 !**** *COBSAD* - Extracts adjoints from observation space (GOM) and sums them into
@@ -20,6 +21,9 @@ SUBROUTINE COBSAD(YDGEOMETRY,YDGMV,YDSURF,YGFL,KSTART,KPROF,YDSL,KSTGLO,KBL,&
 !         PGMVS   : GMVS variables                                            (INOUT)
 !         PGFL    : GFL variables                                             (INOUT)
 !         PSD_VD  : Vdiag diagonstic surface variables                        (INOUT)          
+!LLL        
+!         PSD_VN  : Accumulated precipitation variables                       (INOUT) 
+!LLL         
 
 !     Author.
 !     -------
@@ -44,6 +48,7 @@ SUBROUTINE COBSAD(YDGEOMETRY,YDGMV,YDSURF,YGFL,KSTART,KPROF,YDSL,KSTGLO,KBL,&
 !     A.Inness    09-Jan-2013 Introduce CHEM fields
 !     T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     A.Geer      06-Aug-2013 Called only once now, after the physics
+!     Ph. Lopez   24-May-2017 Moved accumulated precipitation from model to GOM.
 !    -------------------------------------------------------------------
 
 USE YOM_YGFL           , ONLY : TYPE_GFLD, JPPHYS
@@ -72,6 +77,9 @@ REAL(KIND=JPRB)   , INTENT(INOUT) :: PGMV(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRD
 REAL(KIND=JPRB)   , INTENT(INOUT) :: PGMVS(YDGEOMETRY%YRDIM%NPROMA,YDGMV%NDIMGMVS) 
 REAL(KIND=JPRB)   , INTENT(INOUT) :: PGFL(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG,YGFL%NDIM) 
 REAL(KIND=JPRB)   , INTENT(INOUT) :: PSD_VD(YDGEOMETRY%YRDIM%NPROMA,YDSURF%YSD_VDD%NDIM)
+!LLL
+REAL(KIND=JPRB)   , INTENT(INOUT) :: PSD_VN(YDGEOMETRY%YRDIM%NPROMA,YDSURF%YSD_VND%NDIM)
+!LLL
 TYPE(TYPE_GOM)    , INTENT(INOUT) :: YDGOM
 
 !    -------------------------------------------------------------------
@@ -92,7 +100,8 @@ ASSOCIATE(NAERO=>YGFL%NAERO, NCHEM=>YGFL%NCHEM, NDIM=>YGFL%NDIM, &
  & NPROMA=>YDDIM%NPROMA, &
  & NFLEVG=>YDDIMV%NFLEVG, &
  & NDIMGMV=>YDGMV%NDIMGMV, NDIMGMVS=>YDGMV%NDIMGMVS, YT0=>YDGMV%YT0, &
- & YSD_VD=>YDSURF%YSD_VD, YSD_VDD=>YDSURF%YSD_VDD)
+!LLL & YSD_VD=>YDSURF%YSD_VD, YSD_VDD=>YDSURF%YSD_VDD)
+ & YSD_VD=>YDSURF%YSD_VD, YSD_VDD=>YDSURF%YSD_VDD, YSD_VN=>YDSURF%YSD_VN)
 !    -------------------------------------------------------------------
 
 !*       1.    SET-UP.
@@ -192,6 +201,14 @@ DO JROF=IST,IEND
         CALL GOM_MODEL_GET(YDGOM, IROF, GID%PHYS, IMP, PGFL(JROF,:,YPHYS(IMP)%MP),1.0_JPRB)
       ENDDO
     ENDIF
+
+!LLL
+    ! Get accumulated precipitation (only possible AFTER the grid point model has run)
+    IF (GOM_PRE_ON(YDGOM,GID%PREC_ACCUM)) THEN
+      PSD_VN(JROF,YSD_VN%YACCPR5%MP)=0.0_JPRB
+      CALL GOM_MODEL_GET(YDGOM, IROF, GID%PREC_ACCUM, PSD_VN(JROF,YSD_VN%YACCPR5%MP),1.0_JPRB)
+    ENDIF
+!LLL
 
 ENDDO
 

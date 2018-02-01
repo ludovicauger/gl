@@ -13,7 +13,6 @@ module WriteRBCdata
   !   02-Mar-2006 J. de Kloe  adapted to changes in the XML_module
   !   07-Mar-2006 J. de Kloe  added writing of binary *.DBL file
   !   27-Mar-2006 D. Tan      added FP_DSD and quality parameters
-  !   12-May-2006 D. Tan      Null use of ParKind1 module
   !   18-Jul-2006 D. Tan      Use RBC_DS_[Name/Type]_RBC_ADS.
   !   17-Nov-2006 J. de Kloe  small interface change in Fill_DSD_items
   !   21-Nov-2006 J. de Kloe  removed filename from 1st Fill_DSD_items call
@@ -46,7 +45,6 @@ module WriteRBCdata
   !  #]
   !  #[ Modules used:
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE RBC_DataStructure, only: RBC_DataType, &
                                GetByteSize_RBC_DataStruct_KVT, &
                                GetByteSize_RBC_DS, Write_RBC_DS

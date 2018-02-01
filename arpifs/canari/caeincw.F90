@@ -16,7 +16,7 @@ SUBROUTINE CAEINCW(YDGEOMETRY,YDSURF)
 !  -----------------
 
 !  SOUS-PROGRAMME APPELE : routines d'utilisation des fichiers LFI
-!  ---------------------   SC2RDG  DIWRGRID
+!  ---------------------   DIWRGRID
 
 !  ARGUMENT D'ENTREE :
 !  -----------------

@@ -39,7 +39,7 @@ class ModelIFS: private boost::noncopyable, private util::ObjectCounter<ModelIFS
   void step(StateIFS &, const ModelBias &) const;
   void finalize(StateIFS &) const;
 
-  int getTrajectory(StateIFS &) const;
+  int getTrajectory(StateIFS & , const int) const;
 
 /// Other utilities
   const util::Duration & timeResolution() const {return tstep_;}

@@ -294,7 +294,7 @@ contains
 
     integer :: i, j, istart, iend
 
-    dest = 0.0
+    dest = 0.0_jprb
 
     istart = lbound(source,1)
     iend   = ubound(source,1)

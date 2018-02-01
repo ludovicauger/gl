@@ -12,7 +12,6 @@ MODULE AeolusConstants
   ! 03-Apr-2006 J. de Kloe  added software_ProcName 
   ! 27-Apr-2006 J. de Kloe  added software_ExecutableName 
   ! 04-May-2006 D. Tan      Software_version 01.00
-  ! 12-May-2006 D. Tan      Null use of ParKind1 module
   ! 22-May-2006 D. Tan      Software_version 01.10
   ! 07-Dec-2006 D. Tan      Software_version 01.20
   ! 28-Mar-2007 D. Tan      Software_version 01.30
@@ -72,30 +71,24 @@ MODULE AeolusConstants
   ! 21-Jun-2016 J. de Kloe  Move to AUX_RBC schema version v3.2.0
   ! 15-Jul-2016 J. de Kloe  Move to AUX_CAL schema version v3.2
   ! 22-Jul-2016 J. de Kloe  Add iodd version for the AUX_MRC file
+  ! 21-Jun-2017 J. de Kloe  move software to version 2.40 (never delivered)
+  ! 14-Jul-2017 J. de Kloe  move software to version 3.00
+  ! 02-Aug-2017 J. de Kloe  update iodd version for L1B and MRC file
+  ! 01-Sep-2017 J. de Kloe  update iodd version for L1B file
   !
   !---------------------------------------------------
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Numerics, only: r8_, i2_
   !  #]
   !  #[ global constants
   IMPLICIT NONE
 
-! TODO:
-! remove the real physical constants like c and kb from this file
-! and move them to a module named PhysicsConstants.F90.  JK. 27-04-2006
-
-! REMARK: I remember having read a requirement that says that we
-!         should read all these constants from an inputfile
-!         but I don't remember exactly where this is stated.
-! TODO: check if this is true. JK. 27-04-2006
-
   ! Software version for the L2BP.
   ! This version is used to fill the version field in the Fixed Header
   ! when writing ee_cfi formatted output files, like the L2B 
   ! or the Aux. Met. Data output files
-  character(len=*), parameter :: software_version  = "02.30"
+  character(len=*), parameter :: software_version  = "03.00"
   ! the next name is used/reported by the Logging module
   character(len=*), parameter :: software_ProcName = "L2BP"
 
@@ -122,8 +115,8 @@ MODULE AeolusConstants
   ! leading in defining the file formats.
   !
   !                                                             ! issue date
-  character(len=*), parameter :: iodd_version_L1B_N   = "04.04" ! 20150226
-  character(len=*), parameter :: iodd_version_L2B_N   = "02.30" ! 20160701??
+  character(len=*), parameter :: iodd_version_L1B_N   = "04.08" ! 20170823
+  character(len=*), parameter :: iodd_version_L2B_N   = "03.00" ! 20160901??
   character(len=*), parameter :: iodd_version_L2C_N   = iodd_version_L2B_N
   character(len=*), parameter :: iodd_version_AuxMet  = "02.20" ! 20150315
   character(len=*), parameter :: iodd_version_AuxRBC  = "3.2.0" ! 20160630
@@ -134,8 +127,8 @@ MODULE AeolusConstants
   character(len=*), parameter :: iodd_version_AuxCal  = "3.2"   ! 20160630
   ! AuxClim production is responsibility of the L2A team, so its
   ! definition should appear in the L2A IODD (but it is not yet in there)
-  character(len=*), parameter :: iodd_version_AuxPar  = "02.30" ! 20160701??
-  character(len=*), parameter :: iodd_version_aux_mrc = iodd_version_L1B_N
+  character(len=*), parameter :: iodd_version_AuxPar  = "03.00" ! 20160901??
+  character(len=*), parameter :: iodd_version_aux_mrc = "04.05" ! 20170721
   
   ! Strings for the Ref_Doc tag
   character(len=*), parameter :: Ref_Doc_Root_L1B  = "L1B IODD Iss. "

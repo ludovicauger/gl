@@ -14,7 +14,6 @@ program Testprogram_L2B_Grouping_ADS
   !
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE l2b_grouping_ads, only: L2B_Grouping_ADS_type, Init_L2B_Grouping_ADS,&
        Print_L2B_Grouping_ADS, Write_L2B_Grouping_ADS, Read_L2B_Grouping_ADS,&
        Get_ByteSize_L2B_Grouping_ADS

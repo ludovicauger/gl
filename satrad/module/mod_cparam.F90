@@ -41,6 +41,8 @@ MODULE MOD_CPARAM
   use rttov_types, only : &  ! for coefficient structure
     & rttov_coefs
 
+  use mod_rttov_emis_atlas, only : rttov_emis_atlas_data
+
   Use parkind1, Only : jpim     ,jprb
   IMPLICIT NONE
 
@@ -54,6 +56,10 @@ MODULE MOD_CPARAM
 
   Real(Kind=jprb), parameter  :: default_ocean_salinity = 35.0_JPRB  ! in %o
 
+  type( rttov_emis_atlas_data ) :: atlas_mw
+  type( rttov_emis_atlas_data ) :: atlas_ir
+  
+ 
   !-----End of header----------------------------------------------------
 
 

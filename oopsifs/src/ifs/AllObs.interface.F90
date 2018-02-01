@@ -1,95 +1,127 @@
+module allobs_interface_mod
+use iso_c_binding
+use allobs_oper_mod
+use obs_space_mod
+use pm_linked_list_mod
+use odb_list_mod
+implicit none
+save
+
+type(pm_linked_list) :: allobs_list
+
+private
+public :: get_allobs
+
+
+! ------------------------------------------------------------------------------
+contains
+! ------------------------------------------------------------------------------
+
+subroutine obs_oper_setup_c(c_self,c_odb) bind(c,name='obs_oper_setup_f90')
+implicit none
+integer(kind=c_int), intent(inout) :: c_self
+integer(kind=c_int), intent(in)    :: c_odb
+
+type(allobs_oper) :: template
+type(allobs_oper), pointer :: self
+type(obs_space), pointer :: odb
+
+odb=>get_odb(c_odb)
+call allobs_list%add(c_self,template)
+self=>get_allobs(c_self)
+call obs_oper_setup(self, odb)
+
+end subroutine obs_oper_setup_c
 
 ! ------------------------------------------------------------------------------
 
-SUBROUTINE OBS_OPER_SETUP_C(C_ODB, C_SELF) BIND(C,NAME='obs_oper_setup_f90')
+subroutine obs_oper_delete_c(c_self) bind(c,name='obs_oper_delete_f90')
+implicit none
+integer(kind=c_int), intent(inout) :: c_self
+type(allobs_oper), pointer :: self
 
-USE ISO_C_BINDING
-USE ALLOBS_OPER_MOD
-USE OBS_SPACE_MOD
+self=>get_allobs(c_self)
+call obs_oper_delete(self)
+call allobs_list%remove(c_self)
+c_self = 0
 
-IMPLICIT NONE
-TYPE(C_PTR), INTENT(IN)    :: C_ODB
-TYPE(C_PTR), INTENT(INOUT) :: C_SELF
-TYPE(ALLOBS_OPER), POINTER :: SELF
-TYPE(OBS_SPACE), POINTER :: ODB
-
-CALL C_F_POINTER(C_ODB,ODB)
-ALLOCATE(SELF)
-CALL OBS_OPER_SETUP(SELF, odb)
-C_SELF = c_loc(SELF)
-
-END SUBROUTINE OBS_OPER_SETUP_C
+end subroutine obs_oper_delete_c
 
 ! ------------------------------------------------------------------------------
 
-SUBROUTINE OBS_OPER_DELETE_C(C_SELF) BIND(C,NAME='obs_oper_delete_f90')
-USE ISO_C_BINDING
-USE ALLOBS_OPER_MOD
-IMPLICIT NONE
-TYPE(C_PTR), INTENT(INOUT) :: C_SELF
-TYPE(ALLOBS_OPER), POINTER :: SELF
+subroutine obs_equiv_c(c_self,c_odb,c_gom,c_ovec,c_bias,c_tcv) bind(c,name='allobs_equiv_f90')
 
-CALL C_F_POINTER(C_SELF,SELF)
-CALL OBS_OPER_DELETE(SELF)
-write(0,*) 'WARNING - COMMENTED-OUT DEALLOCATE IN obs_oper_delete'
-!DEALLOCATE(SELF)
+use obsvec_mod
+use supergom_class
+use model_list_mod
+use obsvec_interface_mod
+use varbc_class  , only : class_varbc
+use gom_list_mod , only : get_gom
+use yomlun       , only : nulout
+use obsbiasllists, only : get_obsbias
+use obsbias_tcvllists,only : get_obsbias_tcv
+use tovscv_mod
+implicit none
 
-END SUBROUTINE OBS_OPER_DELETE_C
+integer(kind=c_int), intent(in) :: c_self
+integer(kind=c_int), intent(in) :: c_odb
+integer(kind=c_int), intent(in) :: c_gom
+integer(kind=c_int), intent(in) :: c_ovec
+integer(kind=c_int), intent(in) :: c_bias
+integer(kind=c_int), intent(in) :: c_tcv
 
-! ------------------------------------------------------------------------------
+type(allobs_oper),     pointer :: self
+class(class_supergom), pointer :: ygom
+type(type_obsvec),     pointer :: ovec
+type(class_varbc),     pointer :: bias
+type(tovscv),          pointer :: ytcv
 
-SUBROUTINE OBS_EQUIV_C(C_SELF,C_ODB,C_GOM,C_OVEC,C_BIAS,C_MODEL) BIND(C,NAME='allobs_equiv_f90')
+self=>get_allobs(c_self)
+!odb=>get_odb(c_odb)
+ygom=>get_gom(c_gom)
+ovec=>get_obsvector(c_ovec)
+bias=>get_obsbias(c_bias)
+ytcv=>get_obsbias_tcv(c_tcv)
 
-USE ISO_C_BINDING
-USE ALLOBS_OPER_MOD
-USE OBSVEC_MOD
-USE VARBC_CLASS, ONLY : CLASS_VARBC
-USE GOM_LIST_MOD, ONLY : GOM_LIST
-USE SUPERGOM_CLASS
-USE YOMLUN   , ONLY : NULOUT
-USE TYPE_MODEL, ONLY : MODEL
-USE MODEL_LIST_MOD
+write(nulout,*)'OBS_EQUIV gom in'
+call ygom%print_rms()
 
-IMPLICIT NONE
+call obs_equiv(self,ovec,bias,ygom,ytcv)
 
-TYPE(C_PTR), INTENT(IN) :: C_SELF
-TYPE(C_PTR), INTENT(IN) :: C_ODB
-INTEGER(KIND=C_INT), INTENT(IN) :: C_GOM
-TYPE(C_PTR), INTENT(INOUT) :: C_OVEC
-TYPE(C_PTR), INTENT(IN) :: C_BIAS
-integer(kind=c_int), intent(in) :: c_model
+call printinfo(ovec, 'OBS_EQUIV out')
 
-TYPE(ALLOBS_OPER), POINTER :: SELF
-CLASS(CLASS_SUPERGOM), POINTER :: YGOM
-TYPE(TYPE_OBSVEC), POINTER :: OVEC
-TYPE(CLASS_VARBC), POINTER :: BIAS
-CLASS(MODEL)     , POINTER :: MODEL_OBJ
-
-CALL C_F_POINTER(C_SELF,SELF)
-!CALL C_F_POINTER(C_ODB,ODB)
-CALL GOM_LIST%GET(C_GOM, YGOM)
-CALL C_F_POINTER(C_OVEC,OVEC)
-CALL C_F_POINTER(C_BIAS,BIAS)
-CALL MODELS_LIST%GET(C_MODEL, MODEL_OBJ)
-
-WRITE(NULOUT,*)'OBS_EQUIV gom in'
-CALL YGOM%PRINT_RMS()
-
-CALL OBS_EQUIV(MODEL_OBJ%YRML_PHY_EC%YREPHY,MODEL_OBJ%YRML_PHY_MF,SELF,OVEC,BIAS,YGOM)
-
-CALL PRINTINFO(OVEC, 'OBS_EQUIV out')
-
-END SUBROUTINE OBS_EQUIV_C
+end subroutine obs_equiv_c
 
 ! ------------------------------------------------------------------------------
 
-SUBROUTINE OBS_SETERROR_C(C_ODB,C_SELF,C_CONF) BIND(C,NAME='allobs_seterror_f90')
-USE ISO_C_BINDING
-IMPLICIT NONE
-TYPE(C_PTR), INTENT(IN) :: C_ODB
-TYPE(C_PTR), INTENT(IN) :: C_SELF
-TYPE(C_PTR), INTENT(IN) :: C_CONF
-CALL ABOR1_FTN("OBS_SETERROR_C not implemented")
-END SUBROUTINE OBS_SETERROR_C
+subroutine obs_seterror_c(c_self,c_odb,c_conf) bind(c,name='allobs_seterror_f90')
+implicit none
+integer(kind=c_int), intent(inout) :: c_self
+integer(kind=c_int), intent(in)    :: c_odb
+type(c_ptr)        , intent(in)    :: c_conf
+
+type(allobs_oper),     pointer :: self
+
+self=>get_allobs(c_self)
+call abor1_ftn("obs_seterror_c not implemented")
+end subroutine obs_seterror_c
 
 ! ------------------------------------------------------------------------------
+function  get_allobs(c_self)
+implicit none
+integer(kind=c_int), intent(in) :: c_self
+type(allobs_oper),pointer :: get_allobs
+class(*)         ,pointer :: this=>null()
+
+call allobs_list%get(c_self,this)
+select type(self => this)
+type is (allobs_oper)
+  get_allobs=>self
+class default
+  call abor1('get_allobs : unexpected type ')
+end select
+
+end function get_allobs
+
+! ------------------------------------------------------------------------------
+end module allobs_interface_mod

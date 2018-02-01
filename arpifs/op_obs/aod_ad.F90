@@ -64,6 +64,7 @@ USE YOMDB
 USE YOMCST        , ONLY : RG
 USE YOMLUN        , ONLY : NULERR
 USE YOEAEROP      , ONLY : ALF_SU, ALF_OM, ALF_DD, ALF_SS, ALF_BC, ALF_NI, ALF_AM
+USE YOEAERATM     , ONLY : YREAERATM
 USE YOEAERSNK     , ONLY : YREAERSNK
 USE YOEAERSRC     , ONLY : YREAERSRC
 USE GOM_PLUS      , ONLY : TYPE_GOM_PLUS, IH
@@ -129,6 +130,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('AOD_AD',0,ZHOOK_HANDLE)
 ASSOCIATE(&
+ & RSS_RH80_MASSFAC=>YREAERATM%RSS_RH80_MASSFAC, &
  & RRHTAB=>YREAERSNK%RRHTAB, &
  & RSSGROWTH_RHTAB=>YREAERSNK%RSSGROWTH_RHTAB, &
  & RSSDENS_RHTAB=>YREAERSNK%RSSDENS_RHTAB, &
@@ -190,7 +192,9 @@ INACTAERO=IAER
 ! Compute total mixing ratio by summing single contributions
     ZAERFT5(:,:) = 0.0_JPRB
     DO JAER=1,INACTAERO
-      ZAERFT5(:,:)=ZAERFT5(:,:)+ ZAERF5(:,:,JAER)
+      IF ((NTYP(JAER) /= 5 .AND. NTYP(JAER) /= 9) .OR. NBIN(JAER) /= 2) THEN
+        ZAERFT5(:,:)=ZAERFT5(:,:)+ ZAERF5(:,:,JAER)
+      ENDIF
     ENDDO
 
 ! BEN the perturbations on the various species are computed from the perturbation
@@ -199,11 +203,13 @@ INACTAERO=IAER
 ZFRACAER5(:,:,:) = 0.0_JPRB
 DO JLEN=1,KLEN
   DO JAER=1,INACTAERO
-    DO JLEV=1,KFLEVG
-      IF(ZAERFT5(JLEN,JLEV) /= 0.0_JPRB) THEN
-        ZFRACAER5(JLEN,JLEV,JAER) = ZAERF5(JLEN,JLEV,JAER)/ZAERFT5(JLEN,JLEV)
-      ENDIF
-    ENDDO
+    IF ((NTYP(JAER) /= 5 .AND. NTYP(JAER) /= 9) .OR. NBIN(JAER) /= 2) THEN
+      DO JLEV=1,KFLEVG
+        IF(ZAERFT5(JLEN,JLEV) /= 0.0_JPRB) THEN
+          ZFRACAER5(JLEN,JLEV,JAER) = ZAERF5(JLEN,JLEV,JAER)/ZAERFT5(JLEN,JLEV)
+        ENDIF
+      ENDDO
+    ENDIF
   ENDDO
 ENDDO
 
@@ -285,9 +291,11 @@ IEFRH=3
       DO JK=1,KFLEVG
       
          IIRH=IRH(JL,JK)
+         ZFAC=1.0_JPRB
 
          IF (ITYP == 1) THEN
           ZALF5(JAER)=ALF_SS(IIRH,IWAVLINDEX,IBIN)
+          ZFAC=RSS_RH80_MASSFAC
          ELSEIF (ITYP == 2) THEN
           ZALF5(JAER)=ALF_DD(IBIN,IWAVLINDEX)
          ELSEIF (ITYP == 3) THEN
@@ -314,12 +322,8 @@ IEFRH=3
 ! convert units from m^2/g to m^2/kg
          ZALF5(JAER)=ZALF5(JAER)*1000._JPRB
 
-         IF (ITYP == 1) THEN
-            ZFAC=RSSDENS_RHTAB(9)/RSSDENS_RHTAB(1)*(RSSGROWTH_RHTAB(9)**3._JPRB)
-            ZAEREXT5=ZAERF5(JL,JK,JAER)*ZFAC*ZALF5(JAER)
-         ELSE
-            ZAEREXT5=ZAERF5(JL,JK,JAER)*ZALF5(JAER)
-         ENDIF
+         ZAEREXT5=ZAERF5(JL,JK,JAER)*ZFAC*ZALF5(JAER)
+
          ZAERTAU5(JL,JAER)  =ZAERTAU5(JL,JAER)+ZAEREXT5 * (ZDP5(JL,JK)/RG)
  
      ENDDO  ! loop over vertical levels
@@ -377,9 +381,11 @@ DO JJ=1,KMXCOUNT
       DO JK=KFLEVG,1,-1
       
          IIRH=IRH(JL,JK)
+         ZFAC=1.0_JPRB
 
          IF (ITYP == 1) THEN
           ZALF5(JAER)=ALF_SS(IIRH,IWAVLINDEX,IBIN)
+          ZFAC=RSS_RH80_MASSFAC
          ELSEIF (ITYP == 2) THEN
           ZALF5(JAER)=ALF_DD(IBIN,IWAVLINDEX)
          ELSEIF (ITYP == 3) THEN
@@ -406,19 +412,14 @@ DO JJ=1,KMXCOUNT
 ! convert units from m^2/g to m^2/kg
             ZALF5(JAER)=ZALF5(JAER)*1000._JPRB
 
-            IF (ITYP == 1) THEN
-              ZFAC=RSSDENS_RHTAB(9)/RSSDENS_RHTAB(1)*(RSSGROWTH_RHTAB(9)**3._JPRB)
-              ZAEREXT5=ZAERF5(JL,JK,JAER)*ZFAC*ZALF5(JAER)
-            ELSE
-              ZAEREXT5=ZAERF5(JL,JK,JAER)*ZALF5(JAER)
-            ENDIF
+            ZAEREXT5=ZAERF5(JL,JK,JAER)*ZFAC*ZALF5(JAER)
  
             ZAEREXT= ZAEREXT + (ZDP5(JL,JK)/RG)* ZAERTAU(JL,JAER)
             ZDP    = ZDP + ZAEREXT5/RG * ZAERTAU (JL,JAER)  
 ! For now set ZDP to zero here and avoid increments in surface pressure
          ZDP= 0.0_JPRB
    
-            ZAERF(JL,JK,JAER) = ZAERF(JL,JK,JAER) + ZALF5(JAER)* ZAEREXT
+            ZAERF(JL,JK,JAER) = ZAERF(JL,JK,JAER) + ZALF5(JAER)*ZFAC*ZAEREXT
             ZAEREXT= 0.0_JPRB
 
             YDGP_AD%PRESH(JL,JK,IH)   = YDGP_AD%PRESH(JL,JK,IH)  + ZDP

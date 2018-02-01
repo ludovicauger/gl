@@ -20,7 +20,6 @@ module L2B_Rayleigh_MDS
   !  06-Jan-2006 J. de Kloe added the new DateTime type
   !  10-Jan-2006 P. Poli    Added reading routines (NOT tested yet)
   !  26-Jan-2006 P. Poli    Removed N_Obs_Max from Rayleigh_MDS
-  !  12-May-2006 D. Tan     Null use of ParKind1 module
   !  23-Feb-2007 J. de Kloe reintroduced the old AsciiWrite routines
   !                         originally written for the L2BtoTXT
   !                         branch of 15-Mar-2006. Removed all 
@@ -54,7 +53,6 @@ module L2B_Rayleigh_MDS
   !
   !  #]
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE DirectBinaryIO, only: DirectBinaryIO_fileunit_type
   USE EE_CFI_Datatypes, only:            c_bytelen_Bool,   &
        IntAuc, maxlen_IntAuc, SetIntAuc_or_missing, c_bytelen_IntAuc, &

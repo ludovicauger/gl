@@ -30,6 +30,7 @@ MODULE YOMSPSDT
 ! -------------
 !    SJ. Lock : Jan-2016 : General tidying & enabling multiple patterns ("iSPPT")
 !    SJ. Lock : Oct-2016 : Option to exclude clear-skies radiation from SPPT
+!     L. Lang : Feb-2017 : Modifications to cycle pattern in data assimilation
 !  
 !-----------------------------------------------------------------------------
 
@@ -48,6 +49,7 @@ SAVE
 
 INTEGER(KIND=JPIM), PARAMETER :: NMAXSCALES_SDT=5  !> max number of pattern-scales
 INTEGER(KIND=JPIM), PARAMETER :: NMAXINDPAT_SDT=6  !> max number of independent patterns
+INTEGER(KIND=JPIM), PARAMETER :: NWRMAX_SDT=20     !> max number of output times
 !=============================================================================
 
 !      1.    TYPE DEFINITIONS
@@ -72,6 +74,7 @@ TYPE TSPPT_CONFIG
   LOGICAL  :: LUSESETRAN_SDT=.TRUE.      !> use setran to modify the seed value
   LOGICAL  :: LRESETSEED_SDT=.FALSE.     !> reset the random number seed to get reproducible results
                                          !     when restart is performed
+  LOGICAL  :: LABSTIMSEED_SDT            !> use absolute time for random number seed (initial time + step)
 
   !I/O:
   LOGICAL  :: LWRITE_ARP                 !> write ARP to GRIB file
@@ -88,8 +91,9 @@ TYPE TSPPT_CONFIG
   INTEGER(KIND=JPIM) :: RESETSEEDFRQ_SDT                   !> LRESETSEED_SDT: frequency (timesteps) for 
                                                            !     resetting the random number seed
 
-  INTEGER(KIND=JPIM) :: NHOUR_PATTRUN                      !> hour that pattern is written to grib file
-  INTEGER(KIND=JPIM) :: NSTEP_PATTRUN                      !> step that pattern is written to grib file
+  INTEGER(KIND=JPIM) :: NWRPATTRUN_SDT                     !> number of output times
+  INTEGER(KIND=JPIM), DIMENSION(NWRMAX_SDT) :: NHOUR_PATTRUN  !> hour that pattern is written to grib file
+  INTEGER(KIND=JPIM), DIMENSION(NWRMAX_SDT) :: NSTEP_PATTRUN  !> step that pattern is written to grib file
 
   INTEGER(KIND=JPIM) :: NCLIP_KIND_SDT                     !> kind of threshold used to define clipping:
                                                            !>   0: use XCLIP_RATIO_SDT

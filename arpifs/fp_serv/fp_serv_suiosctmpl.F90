@@ -624,7 +624,6 @@ REAL (KIND=JPRB)               :: ZSORTL_R (KSZFLDL,JNFLD)
 INTEGER (KIND=JPIM) :: IRECVPROC ! Proc to receive index field from (global comm.)
 INTEGER (KIND=JPIM) :: ISENDPROC ! Proc to send index field to      (global comm.)
 
-REAL (KIND=JPRB)    :: ZDUM (1)
 INTEGER (KIND=JPIM) :: IREQ (2)
 
 INTEGER (KIND=JPIB) :: IMPL      ! Proc number 
@@ -677,7 +676,7 @@ IF (YDFPS%MYPROC_L == 1_JPIM) THEN
                & KREQUEST=IREQ (2))
 ENDIF
 
-CALL MPL_WAIT (ZDUM, KREQUEST=IREQ, CDSTRING='FP_SERV_SUIOSCTMPL:')
+CALL MPL_WAIT (KREQUEST=IREQ, CDSTRING='FP_SERV_SUIOSCTMPL:')
 
 ! Then we distribute remote index field on processors
 

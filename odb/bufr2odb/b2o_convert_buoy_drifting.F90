@@ -14,17 +14,13 @@ real(kind=b2o_double), pointer :: conv(:,:)
 real(kind=b2o_double), pointer :: conv_body(:,:)
 real(kind=b2o_double), pointer :: body(:,:)
 
-real(kind=b2o_double) :: lat, lon
 
 integer(kind=b2o_int) :: ios
-integer(kind=b2o_int) :: date, time
-integer(kind=b2o_int) :: g_bias
-integer(kind=b2o_int) :: descriptor
 integer(kind=b2o_int) :: n_variables
 integer(kind=b2o_int) :: iobs, jobs
 character(len=16) :: statid
 
-real(kind=b2o_double) :: ZHOOK_HANDLE
+real(kind=b2o_double) :: zhook_handle
 
 !--------------------------------------------------------------------------------------
 
@@ -47,16 +43,14 @@ subset_loop: do while (b2o_next_subset(handle))
 
   iobs = iobs + 1
 
-  g_bias = b2o_find_group(handle, 225000, index=4, value=40, last=.true.)
-
-  if (b2o_is_missing(handle, 001087)) then
+  if (b2o_is_missing(handle, "marineObservingPlatformIdentifier")) then
      call b2o_log(handle, B2O_WARNING, "Buoy identifier not found")
      status = B2O_SKIP_MESSAGE
      exit subset_loop
   end if
 
   statid = ''
-  write (statid, '(i7.7)', iostat=ios) b2o_get_int(handle, 001087)
+  write (statid, '(i7.7)', iostat=ios) b2o_get_int(handle, "marineObservingPlatformIdentifier")
 
   if (ios /= 0) then
     call b2o_log(handle, B2O_WARNING, "Failed writing buoy identifier")
@@ -64,43 +58,43 @@ subset_loop: do while (b2o_next_subset(handle))
     exit subset_loop
   end if
 
-  if (.not.b2o_get_datetime(handle, date, time, rank=2) .or. & ! nominal reporting time
-    & .not.b2o_get_location(handle, lat, lon)) then
-    status = B2O_SKIP_MESSAGE
-    exit subset_loop
+  hdr(iobs,hdr_date) = b2o_get_date(handle, rank=2)
+  hdr(iobs,hdr_time) = b2o_get_time(handle, rank=2)
+  hdr(iobs,hdr_lat) = b2o_get_lat(handle)
+  hdr(iobs,hdr_lon) = b2o_get_lon(handle)
+  hdr(iobs,hdr_statid) = transfer(statid,to_double)
+  hdr(iobs,hdr_numlev) = 1
+  hdr(iobs,hdr_stalt) = 0_B2O_DOUBLE
+
+  conv(iobs,conv_anemoht) = b2o_get_real_if_defined(handle, "heightOfSensorAboveWaterSurface")
+
+  call append("directionOfMotionOfMovingObservingPlatform", g_ds)
+  call append("platformDriftSpeed", g_vs)
+  call append("oceanographicWaterTemperature", g_tsts)
+  call append("nonCoordinatePressure", g_ps, ppcode=1) ! station-level pressure
+
+  if (b2o_is_defined(handle, "nonCoordinatePressure->differenceStatisticalValue")) then
+    body(jobs,body_biascorr) = b2o_get_real(handle, "nonCoordinatePressure->differenceStatisticalValue", nesting=-1)
   end if
 
-  hdr(iobs,i_date) = date
-  hdr(iobs,i_time) = time
-  hdr(iobs,i_statid) = transfer(statid,to_double)
-  hdr(iobs,i_lat) = lat
-  hdr(iobs,i_lon) = lon
-  hdr(iobs,i_numlev) = 1
-  hdr(iobs,i_stalt) = 0_B2O_DOUBLE
+  call append("pressureReducedToMeanSeaLevel", g_ps, ppcode=0) ! MSL pressure
 
-  conv(iobs,idx_conv%n_anemoht) = b2o_get_real(handle, 007033)
+  if (b2o_is_defined(handle, "pressureReducedToMeanSeaLevel->differenceStatisticalValue")) then
+    body(jobs,body_biascorr) = b2o_get_real(handle, "pressureReducedToMeanSeaLevel->differenceStatisticalValue", nesting=-1)
+  end if
 
-  ! Direction and speed of motion
+  call append("", g_z)
 
-  call set_variable(handle, 001012, g_ds)
-  call set_variable(handle, 001014, g_vs)
+  if (b2o_is_defined(handle, "windDirection")) then
+    call append("windDirection", g_dd)
+    call append("windSpeed", g_ff)
+  else
+    call append("", g_dd)
+    call append("", g_ff)
+  end if
 
-  ! Sea water temperature
-
-  call set_variable(handle, 022043, g_tsts)
-
-  ! Station level pressure, MSL pressure and (reserved) geopotential
-
-  call set_variable(handle, 010004, g_ps, ppcode=1)
-  call set_variable(handle, 010051, g_ps, ppcode=0)
-  call set_variable(handle, 0, g_z)
-
-  ! Wind direction, speed and (reserved) 10m u/v components
-
-  call set_variable(handle, 011001, g_dd)
-  call set_variable(handle, 011002, g_ff)
-  call set_variable(handle, 0, g_u10m)
-  call set_variable(handle, 0, g_v10m)
+  call append("", g_u10m)
+  call append("", g_v10m)
 
 end do subset_loop
 
@@ -108,31 +102,23 @@ if (lhook) call dr_hook('b2o_convert_buoy_drifting',1,zhook_handle)
 
 contains
 
-subroutine set_variable(handle, descriptor, varno, ppcode)
+subroutine append(key, varno, ppcode)
 
-    implicit none
-    type(b2o_handle_t), intent(inout) :: handle
-    integer(kind=b2o_int), intent(in) :: descriptor
-    integer(kind=b2o_int), intent(in) :: varno
-    integer(kind=b2o_int), intent(in), optional :: ppcode
-    integer(kind=b2o_int) :: ppcode_
-    real(kind=b2o_double) :: hook_handle
-
-    if (lhook) call dr_hook("b2o_convert_buoy_drifting:set_variable", 0, hook_handle)
+    character(len=*), intent(in) :: key
+    integer(b2o_int), intent(in) :: varno
+    integer(b2o_int), intent(in), optional :: ppcode
+    integer(b2o_int) :: ppcode_
 
     jobs = jobs + 1
 
     ppcode_ = 0
     if (present(ppcode)) ppcode_ = ppcode
 
-    body(jobs,j_varno) = varno
-    body(jobs,j_vertco_type) = g_gpheight
-    body(jobs,j_press) = 0_B2O_DOUBLE
-    body(jobs,j_obsvalue) = b2o_get_real(handle, descriptor)
-    body(jobs,j_biascorr) = b2o_get_real(handle, descriptor, group=g_bias)
-    conv_body(jobs,idx_conv_body%n_ppcode) = ppcode_
-
-    if (lhook) call dr_hook("b2o_convert_buoy_drifting:set_variable", 1, hook_handle)
+    body(jobs,body_varno) = varno
+    body(jobs,body_vertco_type) = g_gpheight
+    body(jobs,body_vertco_reference_1) = 0_B2O_DOUBLE
+    body(jobs,body_obsvalue) = b2o_get_real(handle, key)
+    conv_body(jobs,conv_body_ppcode) = ppcode_
 
 end subroutine
 

@@ -5,7 +5,6 @@ program TestReadL2BCdata
   !     created:     02-09-2005
   !
   ! Modifications:
-  !  12-May-2006 D. Tan      Null use of ParKind1 module
   !  17-Nov-2006 J. de Kloe  removed fixed dimensions N_Obs_Mie etc
   !                          since these should be read from the
   !                          input file before use
@@ -42,7 +41,6 @@ program TestReadL2BCdata
   !  #]
   !  #[ Modules used
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L2BC_DataStructure, only: L2BC_HDR_DataType, &
                                 L2BC_BRC_DataType, &
                                 Init_L2BC_HDR_DataStructure, &
@@ -712,7 +710,6 @@ contains ! helper subroutines
     print *,"       [-dsr <which_dataset_record>]"
     print *,"       [-dsr_start <which_dataset_record>]"
     print *,"       [-dsr_stop  <which_dataset_record>]"
-    print *,"       [-dsr <which_dataset_record>]"
     print *,"       [-noheaders]"
     print *,"       [-printall <true|false>]"
     print *,"       [-printalldsrs <true|false>]"

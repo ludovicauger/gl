@@ -59,10 +59,9 @@ INTEGER(KIND=JPIM) :: IRET, INFO(1), IOBSTYPE,ICDTYP_TOVS,JVIEW,ISATGRP
 INTEGER(KIND=JPIM) :: IREPCOUNT, ISENSOR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "getdb.h"
-#include "putdb.h"
-#include "abortdb.h"
-
+#include "getdb.intfb.h"
+#include "putdb.intfb.h"
+#include "abortdb.intfb.h"
 #include "black.intfb.h"
 
 !*
@@ -160,7 +159,7 @@ SUBROUTINE BLACKHAT_CHECK_ERROR(KCASE)
 IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN) :: KCASE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-#include "abortdb.h"
+#include "abortdb.intfb.h"
 IF (LHOOK) CALL DR_HOOK('BLACKHAT:BLACKHAT_CHECK_ERROR',0,ZHOOK_HANDLE)
 IF(IRET /= YDSETINFO%LNSET ) THEN
   WRITE(NULERR,'(a,i1,a)') '*** ERROR IN BLACK(',KCASE,')'

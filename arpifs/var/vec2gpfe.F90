@@ -19,7 +19,7 @@ SUBROUTINE VEC2GPFE(YDGEOMETRY,KNUMB,KSTGLO,PGP3JB,PGP2JB)
 !                     pgp2jb   - gridpoint values of 2d fields
 
 !   Implicit Arguments:
-!                     fcebuf   - gridpoint buffer for background errors
+!                     fce%buf  - gridpoint buffer for background errors
 
 !   Externals.
 !   ----------
@@ -78,7 +78,7 @@ IEND  = KNUMB
 ISTC  = 1
 IENDC = KNUMB
 
-ZFCE = JB_STRUCT%JB_DATA%FCEBUF (:, :, 1+(KSTGLO-1)/YDGEOMETRY%YRDIM%NPROMA)
+ZFCE = JB_STRUCT%JB_DATA%FCE%BUF (:, :, 1+(KSTGLO-1)/YDGEOMETRY%YRDIM%NPROMA)
 
 
 !--- accumulate
@@ -106,8 +106,8 @@ ENDDO
 
 !--- write buffer
 
-JB_STRUCT%JB_DATA%FCEBUF (:, :, 1+(KSTGLO-1)/YDGEOMETRY%YRDIM%NPROMA) = ZFCE
-JB_STRUCT%JB_DATA%LFILLED_FCEBUF = .TRUE.
+JB_STRUCT%JB_DATA%FCE%BUF (:, :, 1+(KSTGLO-1)/YDGEOMETRY%YRDIM%NPROMA) = ZFCE
+JB_STRUCT%JB_DATA%FCE%LFILLED = .TRUE.
 
 
 END ASSOCIATE

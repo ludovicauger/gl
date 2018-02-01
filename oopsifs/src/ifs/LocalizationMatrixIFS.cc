@@ -13,20 +13,20 @@ namespace ifs {
 LocalizationMatrixIFS::LocalizationMatrixIFS(const GeometryIFS & resol,
                                              const eckit::Configuration & conf) {
   const eckit::Configuration * configc = &conf;
-  ifs_localization_setup_f90(&ftnSelf_, &configc, resol.toFortran());
+  ifs_localization_setup_f90(ftnSelf_, &configc, resol.toFortran());
 }
 
 // -----------------------------------------------------------------------------
 
 LocalizationMatrixIFS::~LocalizationMatrixIFS() {
-  ifs_localization_delete_f90(&ftnSelf_);
+  ifs_localization_delete_f90(ftnSelf_);
 }
 
 // -----------------------------------------------------------------------------
 
 void LocalizationMatrixIFS::multiply(IncrementIFS & dx) const {
   dx.zero();
-  ifs_localization_mult_f90(&ftnSelf_, dx.toFortran());
+  ifs_localization_mult_f90(ftnSelf_, dx.toFortran());
 }
 
 // -----------------------------------------------------------------------------

@@ -68,6 +68,10 @@ INTEGER(KIND=JPIM) :: IM, ILEN, JFLD, JMLOC, IFLDL
 INTEGER(KIND=JPIM) :: IRECVSETA,IRECVSETB,IOFF,ILENR,IA,IB,JROC
 INTEGER(KIND=JPIM) :: IRECVCOUNTS(NPROC)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+#ifdef __INTEL_COMPILER
+INTRINSIC :: SHAPE ! Fails with Intel compiler as it thinks we use ATLAS shape function
+#endif
+
 
 #include "pe2set.intfb.h"
 

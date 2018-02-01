@@ -11,7 +11,6 @@ program TestL1B_SPH
   !
   !  #]  
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L1B_SPH, only: L1B_SPH_type, Init_L1B_SPH, Print_L1B_SPH
   USE ErrorHandler, only: no_error
   USE Logging, only: program_abort

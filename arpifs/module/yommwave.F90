@@ -214,7 +214,8 @@ INTEGER (KIND=JPIM), PARAMETER :: NOTSERIOUS = SIGNALLING &
  & + IBSET(0,MWAVE_IFS_SEA_ICE) + IBSET(0,MWAVE_OBS_SEA_ICE) &
  & + IBSET(0,MWAVE_TSFC)        + IBSET(0,MWAVE_NEW_COLD_SECTOR) &
  & + IBSET(0,MWAVE_OROG)        + IBSET(0,MWAVE_EXCESS_SI)       &
- & + IBSET(0,MWAVE_TAU)         + IBSET(0,MWAVE_CLOUD_SCREENING)
+ & + IBSET(0,MWAVE_TAU)         + IBSET(0,MWAVE_CLOUD_SCREENING) &
+ & + IBSET(0,MWAVE_COAST)
 
 ! The following list contains statuses for which no departures should be
 ! calculated, but which should not cause rejection of the whole

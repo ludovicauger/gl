@@ -9,7 +9,7 @@
  *
  */
 
-#if (defined (__GNUC__) && !defined (__INTEL_COMPILER))
+#if defined(__PGI) || (defined (__GNUC__) && !defined (__INTEL_COMPILER))
 
 typedef int integer32;
 typedef long long int integer64;

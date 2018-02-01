@@ -131,13 +131,6 @@ CASE (.TRUE.)
         IERR=IERR+1
       ELSE
         NCPHYFP(I)=J
-        IF ((MFPPHY(JF) == GFP_CLBT%IGRIB .OR. MFPPHY(JF) == GFP_CSBT%IGRIB)) THEN
-          ! Repeat if multiple simulated satellite images are requested
-          DO IK=2,NFPSAT
-            I=I+1
-            NCPHYFP(I)=J
-          ENDDO
-        ENDIF
       ENDIF
     ENDDO
   ENDIF

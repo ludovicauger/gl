@@ -1,6 +1,6 @@
       subroutine read_speed_bias(isat,nwvc,spbin,bias,lspbias)
 
-      USE PARERSCA, ONLY   : jpooceansat2, jphhy2a, jpriss
+      USE PARERSCA, ONLY   : jpooceansat2, jphhy2a, jpriss, jposcatsat1
       
       implicit none
       integer      :: nnode,jhead,isat,nwvc
@@ -20,6 +20,8 @@
       if (isat == jpooceansat2 ) biasfile='oscat_speed.cor'  
       if (isat == jpriss       ) biasfile='rscat_speed.cor' 
       if (isat == jphhy2a      ) biasfile='hscat_speed.cor' 
+      if (isat == jposcatsat1  ) biasfile='sscat_speed.cor' 
+      
       
       print*, 'Opening SPEED BIAS FILE ',biasfile
       

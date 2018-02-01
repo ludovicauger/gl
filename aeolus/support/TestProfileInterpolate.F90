@@ -8,7 +8,6 @@ program TestProfileInterpolate
   ! created:     11-Nov-2004
   !
   ! Modifications:
-  ! 30-Jun-2006  D. Tan       Null use of ParKind1 module
   ! 16-Oct-2007  J. de Kloe   added tests for handling cases with 
   !                           zero or 1 valid datapoints in the profile
   ! 14-Aug-2009  J. de Kloe   add some explicit spaces between numbers
@@ -23,7 +22,6 @@ program TestProfileInterpolate
   !---------------------------------------------------
   !  #]
   !  #[ Used modules
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE ProfileInterpolate, only: init_profile
   USE ProfileInterpolate, only: interpolate, PrintProfile
   USE ProfileInterpolate, only: profile_type

@@ -2,8 +2,9 @@ MODULE YOMAFN
 
 USE PARKIND1, ONLY : JPIM, JPRB
 USE PARFPOS, ONLY : JPOSDYN, JPOSSCVA, JPOSPHY, JPOSVX2, JPOSFSU, &
- & JPOSAERO, JPOSGHG, JPOSCHEM, JPOSTRAC, JPOSERA40, JPOSNOGW, &
- & JPOSAEROUT, JPOSUVP, JPOSSFX, JPOSEZDIAG
+ & JPOSAERO, JPOSGHG, JPOSCHEM, JPOSERA40, JPOSNOGW, &
+ & JPOSAEROUT, JPOSUVP, JPOSSFX, JPOSEZDIAG, JPOSAERODIAG, &
+ & JPOSAERAOT, JPOSAERLISI, JPOSAERO_WVL_DIAG, JPOSAERO_WVL_DIAG_TYPES
 USE FULLPOS_MIX, ONLY : FULLPOS_TYPE
 USE TYPE_FPDSPHYS, ONLY : FPDSPHY
 
@@ -94,7 +95,6 @@ TYPE(FULLPOS_TYPE) :: TFP_FUA(JPOSVX2)       ! Free upper air fields
 TYPE(FULLPOS_TYPE) :: TFP_EXT(JPOSSCVA)      ! Extra-GFL variables (former passive scalars)
 TYPE(FULLPOS_TYPE) :: TFP_EZDIAG(JPOSEZDIAG) ! EZDIAG
 TYPE(FULLPOS_TYPE) :: TFP_GHG(JPOSGHG)       ! Greenhouse Gases
-TYPE(FULLPOS_TYPE) :: TFP_TRAC(JPOSTRAC)     ! Tracers
 TYPE(FULLPOS_TYPE) :: TFP_CHEM(JPOSCHEM)     ! Chemistry fields 
 TYPE(FULLPOS_TYPE) :: TFP_AERO(JPOSAERO)     ! Aerosols
 TYPE(FULLPOS_TYPE) :: TFP_LRCH4              ! CH4 (methane) loss rate
@@ -172,11 +172,13 @@ TYPE(FULLPOS_TYPE) :: TFP_LCL  ! Lifting Condensation level
 TYPE(FULLPOS_TYPE) :: TFP_FCL  ! Free convection level
 TYPE(FULLPOS_TYPE) :: TFP_EL   ! Equilibrium level
 
-TYPE(FULLPOS_TYPE) :: TFP_NOGW(JPOSNOGW)     ! Diagnostic fields for NORO GWD scheme
-TYPE(FULLPOS_TYPE) :: TFP_AEROUT(JPOSAEROUT) ! Aerosol output fields
-TYPE(FULLPOS_TYPE) :: TFP_UVP(JPOSUVP)       ! UV-processor output fields
-TYPE(FULLPOS_TYPE) :: TFP_MSK                ! Mask extra domain
-TYPE(FULLPOS_TYPE) :: TFP_ERA40(JPOSERA40)   ! ERA40 diagnostic fields
+TYPE(FULLPOS_TYPE) :: TFP_NOGW(JPOSNOGW)       ! Diagnostic fields for NORO GWD scheme
+TYPE(FULLPOS_TYPE) :: TFP_AERAOT(JPOSAERAOT)   ! Aerosol optical thicknesses
+TYPE(FULLPOS_TYPE) :: TFP_AERLISI(JPOSAERLISI) ! Aerosol lidar simulator
+TYPE(FULLPOS_TYPE) :: TFP_AEROUT(JPOSAEROUT)   ! Aerosol output fields
+TYPE(FULLPOS_TYPE) :: TFP_UVP(JPOSUVP)         ! UV-processor output fields
+TYPE(FULLPOS_TYPE) :: TFP_MSK                  ! Mask extra domain
+TYPE(FULLPOS_TYPE) :: TFP_ERA40(JPOSERA40)     ! ERA40 diagnostic fields
 
 != All fields for physics ===========================================================:
 
@@ -323,6 +325,7 @@ TYPE(FPDSPHY) :: GFP_MXTPR3               ! Maximum total precip since last 3 ho
 TYPE(FPDSPHY) :: GFP_MNTPR3               ! Minimum total precip since last 3 hours (ECMWF) 
 TYPE(FPDSPHY) :: GFP_MXTPR6               ! Maximum total precip since last 6 hours (ECMWF) 
 TYPE(FPDSPHY) :: GFP_MNTPR6               ! Minimum total precip since last 6 hours (ECMWF) 
+TYPE(FPDSPHY) :: GFP_TPR                  ! Total precipitation rate (ECMWF)
 TYPE(FPDSPHY) :: GFP_LSRR                 ! Large-scale rainfall rate (ECMWF)
 TYPE(FPDSPHY) :: GFP_CRR                  ! Convective rainfall rate (ECMWF)
 TYPE(FPDSPHY) :: GFP_LSSFR                ! Large-scale snowfall rate (ECMWF)
@@ -344,8 +347,6 @@ TYPE(FPDSPHY) :: GFP_CSF                  ! Convective snow fall (ECMWF)
 TYPE(FPDSPHY) :: GFP_LSF                  ! Large scale snowfall (ECMWF)
 TYPE(FPDSPHY) :: GFP_Z0F                  ! Surface roughness (ECMWF)
 TYPE(FPDSPHY) :: GFP_LZ0H                 ! Logarithm of z0 times heat flux (ECMWF)
-TYPE(FPDSPHY) :: GFP_TCW                  ! Total water content in a vertical column (ECMWF)
-TYPE(FPDSPHY) :: GFP_TCWV                 ! Total water vapor content in a vertical column (ECMWF)
 TYPE(FPDSPHY) :: GFP_SSRD                 ! Downward surface solar radiation (ECMWF)
 TYPE(FPDSPHY) :: GFP_STRD                 ! Downward surface thermic radiation (ECMWF)
 TYPE(FPDSPHY) :: GFP_SSRDC                ! Clear-sky downward surface solar radiation (ECMWF)
@@ -353,13 +354,17 @@ TYPE(FPDSPHY) :: GFP_STRDC                ! Clear-sky downward surface thermic r
 TYPE(FPDSPHY) :: GFP_TCO3                 ! Total ozone content in a vertical column (ECMWF)
 TYPE(FPDSPHY) :: GFP_TCGHG(JPOSGHG)       ! Total column greenhouse Gases
 TYPE(FPDSPHY) :: GFP_TCCHEM(JPOSCHEM)     ! Total column chemical fields
-TYPE(FPDSPHY) :: GFP_TCAERO(JPOSAERO)     ! Total column aerosol fields
-TYPE(FPDSPHY) :: GFP_TCTRAC(JPOSTRAC)     ! Total column tracers
+TYPE(FPDSPHY) :: GFP_AERODIAG(JPOSAERO,JPOSAERODIAG)                          ! Per-aerosol-type diagnostic fields
+TYPE(FPDSPHY) :: GFP_AERO_WVL_DIAG(JPOSAERO_WVL_DIAG,JPOSAERO_WVL_DIAG_TYPES) ! Per-aerosol-type diagnostic fields
 
 TYPE(FPDSPHY) :: GFP_SUND                 ! Sunshine duration (ECMWF)
 TYPE(FPDSPHY) :: GFP_CHAR                 ! Charnock parameter (ECMWF)
 TYPE(FPDSPHY) :: GFP_BLH                  ! Height of boundary layer (ECMWF)
 TYPE(FPDSPHY) :: GFP_BV                   ! Budget values
+TYPE(FPDSPHY) :: GFP_VIWVE                ! Vertical integral of eastward water vapour flux (ECMWF)
+TYPE(FPDSPHY) :: GFP_VIWVN                ! Vertical integral of northward water vapour flux (ECMWF)
+TYPE(FPDSPHY) :: GFP_TCW                  ! Total water content in a vertical column (ECMWF)
+TYPE(FPDSPHY) :: GFP_TCWV                 ! Total water vapour content in a vertical column (ECMWF)
 TYPE(FPDSPHY) :: GFP_TCLW                 ! Total column liquid water
 TYPE(FPDSPHY) :: GFP_TCIW                 ! Total column ice water
 TYPE(FPDSPHY) :: GFP_TCRW                 ! Total column rain water
@@ -404,7 +409,9 @@ TYPE(FPDSPHY) :: GFP_O3C                  ! Third ozone profile (C one)
 TYPE(FPDSPHY) :: GFP_SPAR                 ! Surface photo active radiation
 TYPE(FPDSPHY) :: GFP_SUVB                 ! Surface UV-B radiation
 TYPE(FPDSPHY) :: GFP_CAPE                 ! Convective available potential energy (CAPE)
-TYPE(FPDSPHY) :: GFP_CAPES                ! CAPE-shear
+TYPE(FPDSPHY) :: GFP_CAPES                ! CAPE-Shear
+TYPE(FPDSPHY) :: GFP_MXCAP6               ! Maximum Conv.avail.potential energy in last 6h
+TYPE(FPDSPHY) :: GFP_MXCAPS6              ! Maximum CAPE-Shear in last 6h
 TYPE(FPDSPHY) :: GFP_SPARC                ! Surface clear-sky parallel radiation
 TYPE(FPDSPHY) :: GFP_STINC                ! TOA incident solar radiation
 TYPE(FPDSPHY) :: GFP_SFDIR                ! Surface total sky direct shortwave radiation
@@ -434,8 +441,10 @@ TYPE(FPDSPHY) :: GFP_VOLC                 ! Volcanic continuous flux          (E
 TYPE(FPDSPHY) :: GFP_VOLE                 ! Volcanic explosive flux           (ECMWF)
 TYPE(FPDSPHY) :: GFP_SOA                  ! Secondary organic components flux (ECMWF)
 TYPE(FPDSPHY) :: GFP_SOACO                ! SOA from CO                       (ECMWF)
+TYPE(FPDSPHY) :: GFP_VOLCALTI             ! Altitude of volcanoes             (ECMWF)
+TYPE(FPDSPHY) :: GFP_FCA1                 ! Fraction of calcite over dust 1st bin   (ECMWF)
+TYPE(FPDSPHY) :: GFP_FCA2                 ! Fraction of calcite over dust 2nd bin   (ECMWF)
 TYPE(FPDSPHY) :: GFP_BCGF                 ! Black carbon GFED flux            (ECMWF)
-TYPE(FPDSPHY) :: GFP_ODTO                 ! Optical depth total aerosols      (ECMWF)
 TYPE(FPDSPHY) :: GFP_ODSS                 ! Optical depth sea salt aerosols   (ECMWF)
 TYPE(FPDSPHY) :: GFP_ODDU                 ! Optical depth dust aerosols       (ECMWF)
 TYPE(FPDSPHY) :: GFP_ODOM                 ! Optical depth organic matter aerosols (ECMWF)
@@ -443,10 +452,6 @@ TYPE(FPDSPHY) :: GFP_ODBC                 ! Optical depth black C aerosols    (E
 TYPE(FPDSPHY) :: GFP_ODSU                 ! Optical depth sulphate aerosols   (ECMWF)
 TYPE(FPDSPHY) :: GFP_ODNI                 ! Optical depth nitrate aerosols    (ECMWF)
 TYPE(FPDSPHY) :: GFP_ODAM                 ! Optical depth ammonium aerosols   (ECMWF)
-TYPE(FPDSPHY) :: GFP_ODTO469              ! Optical depth total aerosols @ 469 nm  (ECMWF)
-TYPE(FPDSPHY) :: GFP_ODTO670              ! Optical depth total aerosols @ 670 nm  (ECMWF)
-TYPE(FPDSPHY) :: GFP_ODTO865              ! Optical depth total aerosols @ 865 nm  (ECMWF)
-TYPE(FPDSPHY) :: GFP_ODTO1240             ! Optical depth total aerosols @ 1240 nm (ECMWF)
 TYPE(FPDSPHY) :: GFP_ODVFA                ! Optical depth volc.fly ash aeros. (ECMWF)
 TYPE(FPDSPHY) :: GFP_ODVSU                ! Optical depth volc.sulphate aeros.(ECMWF)
 TYPE(FPDSPHY) :: GFP_AEPM1                ! Partic.Matter le 1 um             (ECMWF)
@@ -454,7 +459,6 @@ TYPE(FPDSPHY) :: GFP_AEPM25               ! Partic.Matter le 2.5 um           (E
 TYPE(FPDSPHY) :: GFP_AEPM10               ! Partic.Matter le 10 um            (ECMWF)
 TYPE(FPDSPHY) :: GFP_UVBED                ! UV Biologically Effective Dose    (ECMWF)
 TYPE(FPDSPHY) :: GFP_UVBEDCS              ! UV Biologically Effective Dose Clear Sky (ECMWF)
-TYPE(FPDSPHY) :: GFP_TRACFLX(JPOSTRAC)    ! Surface flux flexible tracers (ECMWF)
 TYPE(FPDSPHY) :: GFP_OMGF                 ! Organic matter GFED flux          (ECMWF)
 TYPE(FPDSPHY) :: GFP_SOGF                 ! Sulphate GFED flux                (ECMWF)
 TYPE(FPDSPHY) :: GFP_DMSO                 ! Oceanic DMS (dimethylsulfide)     (ECMWF)
@@ -480,6 +484,11 @@ TYPE(FPDSPHY) :: GFP_LICGI                ! Cloud-to-ground flash density (insta
 TYPE(FPDSPHY) :: GFP_LICGA                ! Cloud-to-ground lightning flash density (averaged) (ECMWF)
 TYPE(FPDSPHY) :: GFP_CLBT                 ! Cloudy brightness temperature     (ECMWF)
 TYPE(FPDSPHY) :: GFP_CSBT                 ! Clear-sky brightness temperature  (ECMWF)
+TYPE(FPDSPHY) :: GFP_ICTH                 ! Ice thickess (ECMWF)
+TYPE(FPDSPHY) :: GFP_20D                  ! Depth of 20d isotherm
+TYPE(FPDSPHY) :: GFP_SSH                  ! Sea surface height
+TYPE(FPDSPHY) :: GFP_MLD                  ! Mixed layer depth
+TYPE(FPDSPHY) :: GFP_SSS                  ! Sea surface salinity
 
 != Individual surface cumulated fluxes (CFU) ========================================:
 

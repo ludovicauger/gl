@@ -36,14 +36,15 @@ SUBROUTINE SUDEFO_TSTEP(YDDIM,YDRIP)
 ! Modifications
 ! -------------
 !   K. Yessad (Jan 2014): put code in SUDEFO_TSTEP.
+!   O. Marsden(Nov 2017): removed UTSTEP from YOMARG
 ! End Modifications
 !------------------------------------------------------------------------------
 
 USE YOMDIM   , ONLY : TDIM
-USE PARKIND1  ,ONLY : JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPRB
+USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
 
-USE YOMARG   , ONLY : NSUPERSEDE,UTSTEP
+USE YOMARG   , ONLY : NSUPERSEDE
 USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL
 USE YOMRIP   , ONLY : TRIP
 
@@ -51,8 +52,8 @@ USE YOMRIP   , ONLY : TRIP
 
 IMPLICIT NONE
 
-TYPE(TDIM) , INTENT(IN) :: YDDIM
-TYPE(TRIP)  ,INTENT(INOUT):: YDRIP
+TYPE(TDIM) , INTENT(IN)   :: YDDIM
+TYPE(TRIP) , INTENT(INOUT):: YDRIP
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -62,9 +63,8 @@ ASSOCIATE(NSMAX=>YDDIM%NSMAX, &
  & TSTEP=>YDRIP%TSTEP)
 !     ------------------------------------------------------------------
 
-IF (NSUPERSEDE>0 .AND. UTSTEP > 0) THEN
-  TSTEP=UTSTEP
-ELSE
+
+IF (NSUPERSEDE==0 ) THEN
   IF(NSMAX == 639) THEN
     IF(LSLAG) THEN
       IF (LTWOTL) THEN

@@ -37,7 +37,6 @@ module DirectBinaryIO
   ! 07-Mar-2006  P. Poli flag_nocheck added to read_logical1_from_bin_file()
   ! 07-Mar-2006  J. de Kloe added some interface routines to the new
   !                         Buffering module
-  ! 12-May-2006  D. Tan     Null use of ParKind1 module
   ! 27-Jul-2006  J. de Kloe added a first few generic routines
   ! 28-Jul-2006  J. de Kloe added deletion of tempfile and use of pid
   ! 31-Jul-2006  J. de Kloe added generic Set/Get/Advance filepointer
@@ -80,7 +79,6 @@ module DirectBinaryIO
 
   USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
 
   ! define the default integer and real to be used by the module
   USE Numerics, only: i1_, i2_, i4_, i8_, r4_, r8_, &

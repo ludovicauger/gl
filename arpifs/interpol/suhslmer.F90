@@ -65,6 +65,10 @@ LOGICAL :: LLP
 REAL(KIND=JPRB) :: ZD1, ZD2, ZD3, ZD4, ZD5, ZD6
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+#ifdef __INTEL_COMPILER
+INTRINSIC :: SHAPE ! Fails with Intel compiler as it thinks we use ATLAS shape function
+#endif
+
 
 !    -------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUHSLMER',0,ZHOOK_HANDLE)

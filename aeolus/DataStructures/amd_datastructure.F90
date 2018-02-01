@@ -19,7 +19,6 @@ module AMD_DataStructure
   !  J. de Kloe 22-Feb-2006 Change precision, r_ to r8_.
   !  J. de Kloe 06-Mar-2006 removed use of program_abort
   !  D. Tan     14-Mar-2006 Activate nadir datasets.
-  !  D. Tan     12-May-2006 Null use of ParKind1 module
   !  P. Poli    26-Jul-2006 Added reset of AMD%*H_is_available in Delete
   !  P. Poli    17-Aug-2006 Removed obsolete variables
   !  P. Poli    18-Sep-2006 Call routine Fill_L2B_AMD_SPH_items
@@ -76,7 +75,6 @@ module AMD_DataStructure
   !  #]
   !  #[ modules used
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE FixedHeader, only: FH_type, Init_FH, AsciiWrite_FH, &
                          Fill_FH_items, systemstr_LOCAL_MET_INST, &
                          file_type_AMD, maxlen_System

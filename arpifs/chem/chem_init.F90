@@ -1,4 +1,4 @@
- SUBROUTINE CHEM_INIT(YDGEOMETRY,YDML_CHEM,YDML_GCONF)
+ SUBROUTINE CHEM_INIT(YDGEOMETRY,YDML_GCONF,YDML_CHEM)
 
 !**   DESCRIPTION 
 !     ----------
@@ -52,6 +52,9 @@ INTEGER(KIND=JPIM)    :: ICC1, ICC2, ICC3, ICHEM
 !#include "chem_init_mocage.intfb.h"
 !#include "chem_init_mozart.intfb.h"
 #include "tm5_chem_ini.intfb.h"
+#include "bascoe_chem_ini.intfb.h"
+#include "bascoetm5_chem_ini.intfb.h"
+#include "n2o_chem_ini.intfb.h"
 #include "suvolc.intfb.h"
 #include "linco_chem_ini.intfb.h"
 !#include "abor1.intfb.h"
@@ -59,7 +62,7 @@ INTEGER(KIND=JPIM)    :: ICC1, ICC2, ICC3, ICHEM
 
 IF (LHOOK) CALL DR_HOOK('CHEM_INIT',0,ZHOOK_HANDLE)
 ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, &
-  & YDMP=>YDGEOMETRY%YRMP, YGFL=>YDML_GCONF%YGFL,YDCHEM=>YDML_CHEM%YRCHEM,YDCOMPO=>YDML_CHEM%YRCOMPO)
+  & YDMP=>YDGEOMETRY%YRMP, YDCOMPO=>YDML_CHEM%YRCOMPO,YDCHEM=>YDML_CHEM%YRCHEM,YGFL=>YDML_GCONF%YGFL)
 ASSOCIATE(NCHEM=>YGFL%NCHEM, YCHEM=>YGFL%YCHEM, &
  & CHEM_SCHEME=>YDCHEM%CHEM_SCHEME, IEXTR_FREE=>YDCHEM%IEXTR_FREE, &
  & LCHEM_DIA=>YDCOMPO%LCHEM_DIA)
@@ -81,13 +84,29 @@ ASSOCIATE(NCHEM=>YGFL%NCHEM, YCHEM=>YGFL%YCHEM, &
 !         
 !      CALL CHEM_INIT_MOZART
       
+       CASE ("bascoe")
+      
+      CALL BASCOE_CHEM_INI(YGFL)
+
+      CASE ("n2o")
+      
+      CALL N2O_CHEM_INI
+
       CASE ("tm5")         
     
       CALL TM5_CHEM_INI(YGFL)
       
+      CASE ("bascoetm5")
+      
+      CALL BASCOETM5_CHEM_INI(YGFL)
+
       CASE ("linco")         
 
-      CALL LINCO_CHEM_INI(YDGEOMETRY,YDCHEM,YDML_GCONF)
+      CALL LINCO_CHEM_INI(YDGEOMETRY,YDML_GCONF,YDCHEM)
+
+      CASE ("carbontracers") 
+
+      CALL LINCO_CHEM_INI(YDGEOMETRY,YDML_GCONF,YDCHEM)
 
       CASE DEFAULT
 
@@ -101,13 +120,21 @@ IF (LCHEM_DIA) THEN
   ICC3=0
   IEXTR_FREE(:,:)  = -999_JPIM 
   DO ICHEM=1,NCHEM
-  ! Find fields without surface emissions 
-    IF (.NOT. ( YCHEM(ICHEM)%IGRIBSFC > 0 .OR. TRIM(YCHEM(ICHEM)%CNAME) == 'CH4')) THEN 
+  ! Find fields without surface emissions or pseudo-emissions
+    IF (.NOT. ( YCHEM(ICHEM)%IGRIBSFC > 0 .OR. TRIM(YCHEM(ICHEM)%CNAME) == 'CH4'&
+    & .OR. TRIM(YCHEM(ICHEM)%CNAME) == 'N2O'    .OR.  TRIM(YCHEM(ICHEM)%CNAME) == 'CFC11'&
+    & .OR. TRIM(YCHEM(ICHEM)%CNAME) == 'CFC12'  .OR.  TRIM(YCHEM(ICHEM)%CNAME) == 'CFC113'&
+    & .OR. TRIM(YCHEM(ICHEM)%CNAME) == 'CFC114' .OR.  TRIM(YCHEM(ICHEM)%CNAME) == 'CCL4'&
+    & .OR. TRIM(YCHEM(ICHEM)%CNAME) == 'CH3CCL3'.OR.  TRIM(YCHEM(ICHEM)%CNAME) == 'HCFC22'&
+    & .OR. TRIM(YCHEM(ICHEM)%CNAME) == 'HA1301' .OR.  TRIM(YCHEM(ICHEM)%CNAME) == 'HA1211'&
+    & .OR. TRIM(YCHEM(ICHEM)%CNAME) == 'CH3BR'  .OR.  TRIM(YCHEM(ICHEM)%CNAME) == 'CHBR3'&
+    & .OR. TRIM(YCHEM(ICHEM)%CNAME) == 'CH3CL'&
+    & )) THEN 
        ICC1=ICC1+1 
        IEXTR_FREE(1,ICC1)  = ICHEM
      ENDIF 
-  ! Find fields without dry dep 
-    IF( .NOT. YCHEM(ICHEM)%IGRIBDV > 0 ) THEN 
+  ! Find fields without dry dep or nudging at surface
+    IF( .NOT. YCHEM(ICHEM)%IGRIBDV > 0 .OR. TRIM(YCHEM(ICHEM)%CNAME) == 'CH4') THEN 
        ICC2=ICC2+1 
        IEXTR_FREE(2,ICC2)  = ICHEM
      ENDIF 
@@ -118,6 +145,7 @@ IF (LCHEM_DIA) THEN
     ENDIF 
   ENDDO 
 ENDIF
+
 
 END ASSOCIATE
 END ASSOCIATE

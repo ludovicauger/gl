@@ -47,7 +47,6 @@ module Append_L2C
   !
   !  #]
   !  #[ modules used
-  use ParKind1, only:
 
   use Numerics, only: &
       r8_

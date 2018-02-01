@@ -90,7 +90,7 @@ contains
 
 subroutine raddrv_set_metadata(this, metadata, kleveltypes)
 class(raddrv_metadata),   intent(in)    :: this
-type(type_fvar), pointer, intent(inout) :: metadata(:)
+type(type_fvar), allocatable, intent(inout) :: metadata(:)
 integer(kind=jpim),       intent(  out) :: kleveltypes
 
 kleveltypes = nleveltypes_raddrv

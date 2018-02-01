@@ -43,7 +43,7 @@ SUBROUTINE PREDYNFPOS(YDGEOMETRY,YDMDDH,YDML_GCONF,YDSPEC,YDGMV,YDGFL,LDPACK)
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !      R. El khatib 16-May-2014 Optimization of in-line/off-line post-processing reproducibility
 !      A. Geer      27-Jul-2015   VarBC is now an object passed by argument, for OOPS
-
+!      M.Hamrud     12-July-2017  Move conversion Tv to T inside LDSPECTRAL, OOPS already T
 !     ------------------------------------------------------------------
 
 USE MODEL_GENERAL_CONF_MOD , ONLY : MODEL_GENERAL_CONF_TYPE
@@ -123,18 +123,18 @@ ELSE
      & LDVOR=.TRUE.,LDFSCOMP=.FALSE.)
   ENDIF
 
-ENDIF
-
-IF (LSPRT) THEN
+  IF (LSPRT) THEN
   ! Convert Tv into gridpoint T if (lsprt)
 !$OMP PARALLEL DO SCHEDULE(STATIC,1) PRIVATE(JKGLO,ICEND,IBL)
-  DO JKGLO=1,NGPTOT,NPROMA
-    ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
-    IBL=(JKGLO-1)/NPROMA+1
-    CALL CTVTOT(YDGEOMETRY,YDML_GCONF%YGFL,1,ICEND,YDGMV%GMV(1,1,YDGMV%YT0%MT,IBL),YDGFL%GFL(1,1,1,IBL))
-  ENDDO
+    DO JKGLO=1,NGPTOT,NPROMA
+      ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+      IBL=(JKGLO-1)/NPROMA+1
+      CALL CTVTOT(YDGEOMETRY,YDML_GCONF%YGFL,1,ICEND,YDGMV%GMV(1,1,YDGMV%YT0%MT,IBL),YDGFL%GFL(1,1,1,IBL))
+    ENDDO
 !$OMP END PARALLEL DO
+  ENDIF
 ENDIF
+
 
 !     ------------------------------------------------------------------
 END ASSOCIATE

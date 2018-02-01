@@ -16,27 +16,12 @@ SUBROUTINE rttov_scale_radiance_inc( &
 !
 !    Copyright 2010, EUMETSAT, All Rights Reserved.
 !
-! Method:
-!
-! Current Code Owner: SAF NWP
-!
-! History:
-! Version   Date     Comment
-! -------   ----     -------
-! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
-!
-!
-! Code Description:
-!   Language:           Fortran 90.
-!   Software Standards: "European Standards for Writing and
-!     Documenting Exchangeable Fortran 90 Code".
-!
   USE parkind1, ONLY : jprb
-  USE rttov_types, ONLY : radiance_type, rttov_options
+  USE rttov_types, ONLY : rttov_radiance, rttov_options
   IMPLICIT NONE
-  TYPE(radiance_type), INTENT(INOUT) :: radiance_inc
-  REAL(KIND=jprb)    , INTENT(IN)    :: factor
-  TYPE(rttov_options), INTENT(IN)    :: opts
+  TYPE(rttov_radiance), INTENT(INOUT) :: radiance_inc
+  REAL(KIND=jprb),      INTENT(IN)    :: factor
+  TYPE(rttov_options),  INTENT(IN)    :: opts
 !INTF_END
 
   IF (opts%rt_all%switchrad) radiance_inc%bt = radiance_inc%bt * factor

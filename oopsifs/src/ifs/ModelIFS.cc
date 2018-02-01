@@ -23,7 +23,8 @@ ModelIFS::ModelIFS(const GeometryIFS & resol, const eckit::Configuration & confi
   Log::info() << "ModelIFS: tstep is " << tstep_ << std::endl;
 
   const eckit::Configuration * configc = &config;
-  ifs_setup_f90(model_, &configc, geom_.toFortran());
+  bool linear(0);
+  ifs_setup_f90(model_, &configc, geom_.toFortran(),linear);
 
   Log::info() << "ModelIFS created from config, model no " << model_ << std::endl;
 }
@@ -42,6 +43,7 @@ ModelIFS::ModelIFS(const ModelIFS & model)
   Log::info() << "ModelIFS copy-created, copied (pointing to) model no "<< model_ << std::endl;
 }
 // -----------------------------------------------------------------------------
+
 ModelIFS::~ModelIFS() {
   ifs_delete_f90(model_);
 }
@@ -70,7 +72,7 @@ void ModelIFS::step(StateIFS & xx, const ModelBias &) const {
 // -----------------------------------------------------------------------------
 void ModelIFS::finalize(StateIFS & xx) const {}
 // -----------------------------------------------------------------------------
-int ModelIFS::getTrajectory(StateIFS & xx) const {
+int ModelIFS::getTrajectory(StateIFS & xx, const int ilinmodel) const {
   int ftraj = 0;
   util::Duration step(xx.validTime() - xx.refTime());
   int64_t secs = step.toSeconds();
@@ -78,7 +80,7 @@ int ModelIFS::getTrajectory(StateIFS & xx) const {
 
   // xx state was created by change of resolution so likely is not pointing to appropriate model
   xx.getFields_nonconst().setModel(*this); // model_ is an int; we want to pass the modelIfs reference itself
-  ifs_prop_traj_f90(model_, xx.toFortran(), ftraj, &pt, secs);
+  ifs_prop_traj_f90(model_, ilinmodel, xx.toFortran(), ftraj, &pt, secs);
   ASSERT(ftraj != 0);
   xx.validTime() = xx.refTime() + util::Duration(secs);
   return ftraj;

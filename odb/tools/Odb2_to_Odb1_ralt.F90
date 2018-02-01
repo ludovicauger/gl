@@ -6,7 +6,7 @@ PROGRAM odb2odb1_ralt
  USE YOMHOOK, ONLY : LHOOK, DR_HOOK
  use iso_c_binding
  use odb_c_binding
- use odbi
+ use odbi_ralt
 
 
   implicit none

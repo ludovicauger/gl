@@ -44,6 +44,10 @@ TYPE(TDIMF)    ,INTENT(INOUT):: YDDIMF
 LOGICAL :: LLP
 INTEGER(KIND=JPIM) :: IU
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+#ifdef __INTEL_COMPILER
+INTRINSIC :: SHAPE ! Fails with Intel compiler as it thinks we use ATLAS shape function
+#endif
+
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUALCOS',0,ZHOOK_HANDLE)

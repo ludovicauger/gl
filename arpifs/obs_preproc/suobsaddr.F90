@@ -49,9 +49,9 @@ INTEGER(KIND=JPIM) :: IRET, IEXPECT, IMAP, IOTP
 LOGICAL   :: LLABORT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "getdb.h"
-#include "putdb.h"
-#include "abortdb.h"
+#include "getdb.intfb.h"
+#include "putdb.intfb.h"
+#include "abortdb.intfb.h"
 
 #include "openmp_obs.h"
 

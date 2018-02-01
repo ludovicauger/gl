@@ -41,6 +41,10 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZHCOR3(:,:,:)
 INTEGER(KIND=JPIM) :: JL,IL,II,IM,JM,JN,I3D,IO,IQ
 LOGICAL :: LLQ, LLO
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+#ifdef __INTEL_COMPILER
+INTRINSIC :: SHAPE ! Fails with Intel compiler as it thinks we use ATLAS shape function
+#endif
+
 
 #include "abor1.intfb.h"
 #include "sujqdata.intfb.h"

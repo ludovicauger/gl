@@ -44,6 +44,9 @@
 #   09-Mar-2015 J. de Kloe  adapt to new namespace versioning scheme
 #   09-Jul-2015 J. de Kloe  add reading the Processor_Configuration file
 #   02-Nov-2015 J. de Kloe  adapt to changed report generator script
+#   12-Aug-2016 J. de Kloe  add exception for partial joborder files
+#                           created by the template system
+#   10-Aug-2017 J. de Kloe  add checks for xml test files in schemas dir
 #
 #  #]
 #  #[ imported modules
@@ -85,6 +88,8 @@ TestFile5 = "Scripts/L2B_ReportGenerator.py"
 TestFile6 = "Scripts/install_binary_datapack.sc"
 TestFile7 = "Scripts/install_installtest.sc"
 TestFile8 = "ThinLayer/Processor_Configuration_IPF2B_L1B_L2B.xml"
+TestFiles9 = ["schemas/L2B_HDR.xml", "schemas/L2B_HDR_invalid.xml",
+              "schemas/L2C_HDR.xml", "schemas/L2C_HDR_invalid.xml"]
 #  #]
 #  #[ helper functions
 def RemoveXmlNsTag(XmlText):
@@ -440,7 +445,7 @@ print "iodd_version_AuxPar                   = ["+\
 File = os.path.join(RootDir,TestFile5)
 print "testing file: "+File
 
-Command = "grep script_version "+File+\
+Command = "grep SCRIPT_VERSION "+File+\
           " | grep CheckVersionTag | cut -d\'\"\' -f 2 > version.txt"
 os.system(Command)
 
@@ -569,6 +574,23 @@ print "Namespace_Version_L2B_ProcConf = ["+\
 #print " = ["+\
 #      +"]"
 #  #]
+#  #[ check version numbers in file 9 (xml test files in schema dir)
+Version_schemas_XML_TEST = []
+for fn in TestFiles9:
+    File = os.path.join(RootDir, fn)
+    print "testing file: "+File
+    Command = "grep xmlns "+File+\
+              " | grep schemaversion | cut -d\'\"\' -f 4 > version.txt"
+    os.system(Command)
+    v = open("version.txt").read().replace("\n","")
+    Version_schemas_XML_TEST.append((v, fn))
+    Command = "\\rm -rf version.txt"
+    os.system(Command)
+    
+print "Python results:"
+print "Version_schemas_XML_TEST         = ", Version_schemas_XML_TEST
+
+#  #]
 
 #  #[ cross-checking the results
 ProblemsFound = False
@@ -670,6 +692,14 @@ if (float(Version_InstallTest) != float(Version_Processor_ProcConf)):
           Version_InstallTest+"]"
     ProblemsFound = True
 
+for v, fn in Version_schemas_XML_TEST:
+    if v != Version_IODD_L2BC:
+        print "ERROR in CheckVersionNumbers.py:"
+        print "version numbering for xml test file in schemas dir is inconsistent!"
+        print fn+" : ["+v+"]"
+        print "While Version_IODD_L2BC has: ["+Version_IODD_L2BC+"]"
+        ProblemsFound = True
+
 # how to check these?
 #if (Namespace_Version_ALD_U_N_1B_ProcConf != ...
 #if (Namespace_Version_AUX_MET_12_ProcConf != ...
@@ -682,6 +712,7 @@ if (float(Version_InstallTest) != float(Version_Processor_ProcConf)):
 #  #]
 #  #[ check version numbers in all JobOrders in the L2BP
 print "Checking all JobOrder files in this package ..."
+joborder_excepted_files = ['input_section',]
 Command = "find "+RootDir+\
           " | grep JobOrder | grep -i xml > list_of_JobOrderFiles.txt"
 os.system(Command)
@@ -692,6 +723,16 @@ for File in FileList:
     # remove the tailing newline character
     FileName = File.replace("\n","")
     if (debug): print "Checking file: "+FileName
+
+    # skip partial joborder files in the template dir and in Test/main
+    skip_this_file = False
+    for test_str in joborder_excepted_files:
+        if test_str in FileName:
+            skip_this_file = True
+            break
+    if skip_this_file:
+        continue
+    
     ParsedFile = minidom.parse(StringIO(open(FileName).read()))
 
     Xpath = "/Ipf_Job_Order/Ipf_Conf/Processor_Name"

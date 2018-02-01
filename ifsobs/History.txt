@@ -1,0 +1,35 @@
+v0.1.0:           June 2016 
+     -Initial implementation.
+
+v0.2.0:           February 2017
+     -Introduced report/datum based concepts to the dbase_view objects
+     -New parallel functionality; 
+           -ability to do MPI send/receive views
+           -view partitioning, subsetting and aggregation
+     -Improved handling of primary keys in dbase and dbase_view objects
+     -Improved performance in odb1_dbase through caching of column metadata
+     -Made dbase_views extensible to allow application specific extensions
+     -New tools: filter_dbase, map_dbase, partition_dbase
+     -Improved portability; now works with GNU, Cray and Intel compilers
+     -Bug fixes + plugging of memory leaks
+
+v0.3.0:           June 2017
+     -Introduced new column object and associated restructuring of dbase_view objects
+     -Added dbase_view compression (run length encoding) for more efficient message passing of views
+     -Support for BUFR files in map_dbase
+     -Prototype ifsobs dbase
+     -Made partitioning more dynamic
+
+v0.3.1:           June 2017
+     -Move ifsobs into ifs-source repository as a sub-project
+
+v0.3.2:           July 2017
+     -Robustness upgrades;
+          -validate nrows and nreports after repartitioning
+          -deal with repeated primary_key values during view concatenation
+          -improved handling of procid and nproc within dbase objects
+
+v0.3.3:           August 2017
+     -Added support for hdf5 files in map_dbase by introducing an hdf5 data file module
+     -Various minor fixes and improvements
+

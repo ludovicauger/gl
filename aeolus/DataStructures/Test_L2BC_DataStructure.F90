@@ -4,7 +4,6 @@ program TestL2BC_DataStructure
   !     created:     11-07-2005, by: J. de Kloe, KNMI
   !
   !Modifications:
-  !  12-May-2006  D. Tan     Null use of ParKind1 module
   !  20-Oct-2006  D. Tan     Generalize to L2BC_DataStructure
   !  25-Oct-2006  D. Tan     introduce L2C_flag
   !  04-Sep-2007  P. Poli    extra calls to test BRC and HDR 
@@ -19,7 +18,6 @@ program TestL2BC_DataStructure
   !  23-Feb-2012 J. de Kloe  adapt to changes in l2bc_datastructure
   !
   !  #]
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L2BC_Datastructure
   USE L2BC_DS_Settings, only:   Set_Default_L2BCds_Settings, &
                                 Get_Cmdline_Options_L2BCds,  &
@@ -37,10 +35,10 @@ program TestL2BC_DataStructure
   integer, parameter :: N_meas                 = 67
   integer, parameter :: NumMieGroups           = 3
   integer, parameter :: NumRayleighGroups      = 4
-  integer, parameter :: NumMieWindResults      = 14
-  integer, parameter :: NumRayleighWindResults = 38
-  integer, parameter :: NumMieProfiles         = 2
-  integer, parameter :: NumRayleighProfiles    = 5
+  integer(IntAul), parameter :: NumMieWindResults      = 14
+  integer(IntAul), parameter :: NumRayleighWindResults = 38
+  integer(IntAul), parameter :: NumMieProfiles         = 2
+  integer(IntAul), parameter :: NumRayleighProfiles    = 5
   integer, parameter :: NumAMDprofiles         = 127
 
   print *,"test L2BC_DataStructure"

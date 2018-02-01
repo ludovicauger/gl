@@ -12,7 +12,6 @@ program Test_latlon_handling
   !
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE LatLon_Handling, only: InitLatLonhandlingModule, &
                              get_midpoint, get_distance,&
                              latlon2xyz_radius1, xyz2latlon_radius1, &

@@ -79,9 +79,9 @@ USE YOMLUN   , ONLY : NULOUT
 
 IMPLICIT NONE
 
-TYPE(TERAD)       ,INTENT(INOUT):: YDERAD
-TYPE(TERIP)       ,INTENT(INOUT):: YDERIP
-TYPE(TRIP)        ,INTENT(INOUT):: YDRIP
+TYPE(TERAD)       ,INTENT(IN) :: YDERAD
+TYPE(TERIP)       ,INTENT(IN) :: YDERIP
+TYPE(TRIP)        ,INTENT(IN) :: YDRIP
 INTEGER(KIND=JPIM),INTENT(IN) :: KSTART      ! Start column to process
 INTEGER(KIND=JPIM),INTENT(IN) :: KEND        ! Last column to process
 INTEGER(KIND=JPIM),INTENT(IN) :: KCOL        ! Number of columns in arrays

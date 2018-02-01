@@ -54,6 +54,10 @@ REAL(KIND=JPRB),    INTENT(OUT) :: PPROD
 INTEGER(KIND=JPIM) :: IEND, IST, JL, JKGLO, IBL
 INTEGER(KIND=JPIM) :: IPROMA, IGPBLKS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE, ZTMP(1)
+#ifdef __INTEL_COMPILER
+INTRINSIC :: SHAPE ! Fails with Intel compiler as it thinks we use ATLAS shape function
+#endif
+
 
 #include "abor1.intfb.h"
 

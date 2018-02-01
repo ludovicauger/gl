@@ -27,7 +27,7 @@
 !     Modfications:
 !     LF. Meunier       05-03-2015: Add some OpenMP
 !----
-      USE CONTROL_VECTORS
+      USE CONTROL_VECTORS_MOD
       IMPLICIT NONE
 !
 !         arguments

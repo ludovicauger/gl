@@ -8,7 +8,6 @@ program Testprog_RBC_SPH
   !       05-Jul-2011 J. de Kloe adapt to changes in rbc_sph.F90
   !
   !  #]
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE RBC_SPH, only: RBC_SPH_type, Init_RBC_SPH, Print_RBC_SPH, &
                      GetByteSize_RBC_SPH_KVT
   USE ErrorHandler, only: no_error

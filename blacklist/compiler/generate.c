@@ -44,7 +44,7 @@ PRIVATE char *Capitalize(const char *name)
   return Capitalized_name;
 }
 
-PRIVATE BL_close_all(void)
+PRIVATE void BL_close_all(void)
 {
   int j;
   for (j=0; j<cfpcount; j++) {

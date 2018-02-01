@@ -33,7 +33,6 @@ module L2C_MieVec_MDS
   !
   !  #]
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE DirectBinaryIO, only: DirectBinaryIO_fileunit_type
   USE EE_CFI_Datatypes, only: &
        IntAc,  IntAuc, IntAl, &

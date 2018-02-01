@@ -1,69 +1,98 @@
-
-! ------------------------------------------------------------------------------
-
-SUBROUTINE ODB_SETUP_C(C_SELF, C_GEOM, c_len, c_conf) BIND(C,NAME='odb_setup_f90')
-
+module obsspaceodb_interface_mod
 use iso_c_binding
+use obs_space_mod
+use odb_list_mod
+implicit none
+
+private
+
+contains
+
+! ------------------------------------------------------------------------------
+
+subroutine odb_setup_c(c_self, c_geom, c_len, c_conf) bind(c,name='odb_setup_f90')
 use parkind1, only : jpim
-USE GEOMETRY_MOD
-USE OBS_SPACE_MOD
-use config_mod, only : config_get_string
+use geometry_mod
+use geometry_interface_mod
+use fckit_configuration_module
+implicit none
 
-IMPLICIT NONE
-TYPE(C_PTR), INTENT(INOUT) :: C_SELF
-TYPE(C_PTR), INTENT(INOUT) :: C_GEOM
-integer(kind=c_int), intent(in) :: c_len  !< Window length in seconds
-type(c_ptr), intent(in)    :: c_conf  !< configuration
+integer(kind=c_int), intent(inout) :: c_self
+integer(kind=c_int), intent(inout) :: c_geom
+integer(kind=c_int), intent(in)    :: c_len  !< window length in seconds
+type(c_ptr)        , intent(in)    :: c_conf !< configuration
 
-TYPE(OBS_SPACE), POINTER :: SELF
-TYPE(GEOMETRY), POINTER :: GEOM
+type(obs_space), pointer :: self
+type(geometry) , pointer :: geom
+type(obs_space) :: template
 integer(kind=jpim) :: ilen
-integer, parameter :: max_string_length=200 ! Yuk!
-character(len=max_string_length) :: clnamelist
+character(len=:),allocatable  :: clnamelist
+type(fckit_configuration) :: yconfig
 
-ALLOCATE(SELF)
-CALL C_F_POINTER(C_GEOM,GEOM)
+yconfig = fckit_configuration(c_conf)
+geom=>get_geometry(c_geom)
 ilen = c_len
-clnamelist = config_get_string(c_conf, len(clnamelist), "naml_obs_setup");
-CALL SELF%SETUP(GEOM, ilen,trim(clnamelist))
-C_SELF = c_loc(SELF)
+if(.not.yconfig%get("naml_obs_setup",clnamelist)) call abor1('obs_setup_c : naml_obs_setup filename missing')
+call odb_list%add(c_self,template)
+self=>get_odb(c_self)
+call self%setup(geom, ilen,trim(clnamelist))
 
-END SUBROUTINE ODB_SETUP_C
+
+end subroutine odb_setup_c
 
 ! ------------------------------------------------------------------------------
 
-SUBROUTINE ODB_DELETE_C(C_SELF) BIND(C,NAME='odb_delete_f90')
-USE ISO_C_BINDING
+subroutine odb_delete_c(c_self) bind(c,name='odb_delete_f90')
 use odb_module
-USE OBS_SPACE_MOD
+implicit none
+integer(kind=c_int), intent(inout) :: c_self
 
-IMPLICIT NONE
-TYPE(C_PTR), INTENT(INOUT) :: C_SELF
-TYPE(OBS_SPACE), POINTER :: SELF
+type(obs_space), pointer   :: self
+integer(kind=jpim)         :: rc
 
-CALL C_F_POINTER(C_SELF,SELF)
+self=>get_odb(c_self)
+rc = self%odb%close(save=.true.)
+call odb_list%remove(c_self)
 
-write(0,*)'obs_delete: closing ODB'
-CALL CLOSEDB(.TRUE.)
-write(0,*)'obs_delete: ODB closed'
-
-END SUBROUTINE ODB_DELETE_C
+end subroutine odb_delete_c
 
 ! ------------------------------------------------------------------------------
 
-SUBROUTINE OBS_GENERATE_C(C_SELF,C_CONF,C_T1,C_T2) BIND(C,NAME='obs_generate_f90')
-USE ISO_C_BINDING
-IMPLICIT NONE
-TYPE(C_PTR), INTENT(INOUT) :: C_SELF
-TYPE(C_PTR), INTENT(IN) :: C_CONF
-TYPE(C_PTR), INTENT(IN) :: C_T1
-TYPE(C_PTR), INTENT(IN) :: C_T2
+subroutine obs_generate_c(c_self,c_conf,c_t1,c_t2) bind(c,name='obs_generate_f90')
+implicit none
+integer(kind=c_int), intent(in) :: c_self
+type(c_ptr), intent(in) :: c_conf
+type(c_ptr), intent(in) :: c_t1
+type(c_ptr), intent(in) :: c_t2
 
-!TYPE(ZZZZZZZ), POINTER :: SELF
-!CALL C_F_POINTER(C_SELF,SELF)
+!self=>get_odb(c_self)
 
-call abor1_ftn("OBS_GENERATE not implemented")
+call abor1_ftn("obs_generate not implemented")
 
-END SUBROUTINE OBS_GENERATE_C
+end subroutine obs_generate_c
 
 ! ------------------------------------------------------------------------------
+
+subroutine obs_printjo_c(c_self,c_dy,c_grad) bind(c,name='obs_printjo_f90')
+use obsvec_mod
+use obsvec_interface_mod
+
+implicit none
+integer(kind=c_int), intent(in) :: c_self
+integer(kind=c_int), intent(in) :: c_dy
+integer(kind=c_int), intent(in) :: c_grad
+
+type(obs_space)  , pointer :: self
+type(type_obsvec), pointer :: dy
+type(type_obsvec), pointer :: grad
+
+self=>get_odb(c_self)
+dy=>get_obsvector(c_dy)
+grad=>get_obsvector(c_grad)
+
+call self%printjo(dy%val,grad%val)
+
+end subroutine obs_printjo_c
+! ------------------------------------------------------------------------------
+
+end module obsspaceodb_interface_mod

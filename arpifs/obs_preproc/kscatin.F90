@@ -45,6 +45,7 @@ SUBROUTINE KSCATIN  (KSCATP,&
 
 !     G. De Chiara Feb 2015 - Adding RSCAT and HY2A scat data processing
 !     A. Geer      Dec 2016 - Obs cleaning: Use varnos directly
+!     C.Payan/G. De Chiara Sep 2017 - Adding SSCAT scat data processing
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM, JPRB

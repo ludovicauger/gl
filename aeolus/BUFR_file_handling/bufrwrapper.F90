@@ -55,6 +55,7 @@ module BufrWrapper
   !   12-Aug-2015 J. de Kloe   fix year handling in bufr edition 4
   !   08-Sep-2015 J. de Kloe   fix update sequence number in ksec1
   !   06-Oct-2015 J. de Kloe   implement replace_overflow switch
+  !   04-Aug-2017 J. de Kloe   add a workaround for ADM_sat_range
   !
   !  #]
 
@@ -64,7 +65,7 @@ module BufrWrapper
 !       if memory use is really inefficient
 
   !  #[ modules used
-  use ParKind1, only:    ! For compatability with ECMWF-IFS build. 
+  use adm_bufr_descr_codes, only:ADM_sat_range
   use ErrorHandler, only: no_error, error_programming, error_opening_file,&
                           error_closing_file, error_writing_file, &
                           error_reading_file, end_of_file_reached, &
@@ -2965,6 +2966,15 @@ contains
     !    min_val = (0+refvalue)*10^(-scale)
     !    max_val = (2^n-1+refvalue)*10^(-scale)
 
+    ! special workaround for 040035 = satellite range
+    ! this is at the moment a lot quicker and easier than creating
+    ! generic code to handle the descriptor modifications applied here
+    if (descriptor_code .eq. ADM_sat_range) then
+       B_Table_scale           = B_Table_scale + 1
+       !B_Table_reference_value =
+       B_Table_data_width      = B_Table_data_width + 5
+    end if
+    
     min_allowed_value = real(B_Table_reference_value,r8_)*&
                         10._r8_**(-1._r8_*real(B_Table_scale,r8_))
     max_allowed_value = real((2_i8_**B_Table_data_width)-1+B_Table_reference_value,r8_)*&

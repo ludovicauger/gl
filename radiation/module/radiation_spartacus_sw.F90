@@ -98,11 +98,11 @@ contains
 
     ! The tangent of the effective zenith angle for diffuse radiation
     ! that is appropriate for 3D transport
-    real(jprb), parameter :: tan_diffuse_angle_3d = Pi * 0.5
+    real(jprb), parameter :: tan_diffuse_angle_3d = Pi * 0.5_jprb
 
     ! The minimum cosine of solar zenith angle to consider for 3D
     ! effects, equivalent to one solar radius (0.2615 degrees)
-    real(jprb), parameter :: min_mu0_3d = 0.004625
+    real(jprb), parameter :: min_mu0_3d = 0.004625_jprb
 
     ! Optical depth, single scattering albedo and asymmetry factor in
     ! each region and (except for asymmetry) at each g-point
@@ -464,7 +464,7 @@ contains
           if (config%do_3d_effects .and. &
                &  allocated(cloud%inv_cloud_effective_size) .and. &
                &  .not. (nreg == 2 .and. cloud%fraction(jcol,jlev) &
-               &  > 1.0-config%cloud_fraction_threshold)) then
+               &  > 1.0_jprb-config%cloud_fraction_threshold)) then
             if (cloud%inv_cloud_effective_size(jcol,jlev) > 0.0_jprb) then
               ! 3D effects are only simulated if
               ! inv_cloud_effective_size is defined and greater
@@ -742,7 +742,7 @@ contains
           ! thing)
           do jreg = 1,nregActive
             where (Sdn(1:ng3D,jreg,jreg) < 0.0_jprb) &
-                 &  Sdn(1:ng3D,jreg,jreg) = 0.0
+                 &  Sdn(1:ng3D,jreg,jreg) = 0.0_jprb
             where (Sdn(1:ng3D,jreg,jreg) > mu0) &
                  &  Sdn(1:ng3D,jreg,jreg) = mu0
           end do

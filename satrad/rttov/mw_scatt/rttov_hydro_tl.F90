@@ -45,18 +45,18 @@ Subroutine rttov_hydro_tl (&
   ! Declarations:
   ! Modules used:
   ! Imported Type Definitions:
-  Use rttov_types, Only :     &
-       & rttov_scatt_coef    ,&
-       & profile_scatt_aux   ,&
-       & profile_Type        ,&
-       & profile_cloud_Type  
+  Use rttov_types, Only :         &
+       & rttov_scatt_coef,        &
+       & rttov_profile_scatt_aux, &
+       & rttov_profile,           &
+       & rttov_profile_cloud
 
   Use parkind1, Only : jpim, jplm, jprb
 
 !INTF_OFF
   Use rttov_const, Only:      &
-       & rgp,                 &
-       & rm,                  &
+       & rgc,                 &
+       & mair,                &
        & rho_rain,            &
        & rho_snow,            &
        & ccthres 
@@ -69,15 +69,15 @@ Subroutine rttov_hydro_tl (&
   Integer (Kind=jpim), Intent (in) :: nlevels   ! Number of levels
   Integer (Kind=jpim), Intent (in) :: nprofiles ! Number of profiles
   Logical (Kind=jplm), Intent (in) :: usercfrac               ! User has supplied cloud fraction
-  Real (Kind=jprb),           Intent (in)    :: presf(nprofiles,nlevels) ! Pressure levels [hPa]
-  Real (Kind=jprb),           Intent (in)    :: presftl(nprofiles,nlevels) ! Pressure levels [hPa]
-  Type (profile_Type),        Intent (in)    :: profiles (nprofiles)     ! Atmospheric profiles
-  Type (profile_Type),        Intent (in)    :: profiles_tl (nprofiles)  ! Atmospheric profiles
-  Type (rttov_scatt_coef),    Intent (in)    :: coef_scatt               ! RTTOV_SCATT Coefficients
-  Type (profile_cloud_Type),  Intent (in)    :: cld_profiles (nprofiles) ! Cloud profiles 
-  Type (profile_cloud_Type),  Intent (in)    :: cld_profiles_tl (nprofiles) ! Cloud profiles TL
-  Type (profile_scatt_aux),   Intent (inout) :: scatt_aux                ! Auxiliary profile variables
-  Type (profile_scatt_aux),   Intent (inout) :: scatt_aux_tl             ! Auxiliary profile variables
+  Real (Kind=jprb),                 Intent (in)    :: presf(nprofiles,nlevels) ! Pressure levels [hPa]
+  Real (Kind=jprb),                 Intent (in)    :: presftl(nprofiles,nlevels) ! Pressure levels [hPa]
+  Type (rttov_profile),             Intent (in)    :: profiles (nprofiles)     ! Atmospheric profiles
+  Type (rttov_profile),             Intent (in)    :: profiles_tl (nprofiles)  ! Atmospheric profiles
+  Type (rttov_scatt_coef),          Intent (in)    :: coef_scatt               ! RTTOV_SCATT Coefficients
+  Type (rttov_profile_cloud),       Intent (in)    :: cld_profiles (nprofiles) ! Cloud profiles
+  Type (rttov_profile_cloud),       Intent (in)    :: cld_profiles_tl (nprofiles) ! Cloud profiles TL
+  Type (rttov_profile_scatt_aux),   Intent (inout) :: scatt_aux                ! Auxiliary profile variables
+  Type (rttov_profile_scatt_aux),   Intent (inout) :: scatt_aux_tl             ! Auxiliary profile variables
 !INTF_END
 
 !* Local variables
@@ -92,9 +92,9 @@ Subroutine rttov_hydro_tl (&
   
   !- End of header --------------------------------------------------------
 
-  if (lhook) call dr_hook('RTTOV_HYDRO_TL',0,zhook_handle)
+  if (lhook) call dr_hook('RTTOV_HYDRO_TL',0_jpim,zhook_handle)
 
-  de2mr =  1.0E+05_JPRB * rm / rgp
+  de2mr =  1.0E+02_JPRB * mair / rgc
 
   !* Initialise cloud and rain properties of the cloudy/rainy column
   do ilayer=1,nlevels
@@ -297,6 +297,6 @@ Subroutine rttov_hydro_tl (&
     Endif
   Enddo
 
-  if (lhook) call dr_hook('RTTOV_HYDRO_TL',1,zhook_handle)
+  if (lhook) call dr_hook('RTTOV_HYDRO_TL',1_jpim,zhook_handle)
 
 end subroutine rttov_hydro_tl

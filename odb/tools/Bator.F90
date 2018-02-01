@@ -49,16 +49,16 @@ USE CONTEXT,            ONLY : mctx_debug_proc
 USE PARDIMO,            ONLY : jpnotp
 USE MPL_MODULE
 USE ODB_MODULE
-USE BUFR_MODULE
+USE BUFR_MOD
 USE BATOR_DATETIME_MOD, ONLY : TDate, NewDate, PrintDate
 
 IMPLICIT NONE
 
 ! 00 declarations et initialisations
 !-----------------------------------
-#include "opendb.h"
-#include "swapoutdb.h"
-#include "closedb.h"
+#include "opendb.intfb.h"
+#include "swapoutdb.intfb.h"
+#include "closedb.intfb.h"
 
 ! 00a declarations bator
 !----------------------

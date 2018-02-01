@@ -83,7 +83,6 @@ module screening_l1b_data
   !  #]
   !  #[ Modules used:
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE screening_checks, only: CheckResultType, &
                               ThresholdCheck_IntAl, ThresholdCheck_FAdoxy
   USE L1B_DataStructure, only: L1B_BRC_DataType !, L1B_SPH_type

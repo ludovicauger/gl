@@ -271,7 +271,8 @@ elseif(obstype == 'TEMP-q')then
   zscaling=1000.
 elseif(trim(obstype(1:5)) == 'Ozone')then
   ! Use DU for ozone
-  zscaling=10**6/21.415
+  !zscaling=10**6/21.415
+  zscaling=1.
 else
   zscaling=1.
 endif

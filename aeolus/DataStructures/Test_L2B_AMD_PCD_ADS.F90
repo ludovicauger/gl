@@ -15,7 +15,6 @@ program TestL2B_AMD_PCD_ADS
   !
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L2B_AMD_PCD_ADS
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module, &
        OpenDirectBinaryFile, CloseDirectBinaryFile, BigEndian, &

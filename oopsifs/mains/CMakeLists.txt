@@ -21,6 +21,13 @@ ecbuild_add_executable( TARGET    ifs_hofx.x
                         LIBS      oopsifs
                         INCLUDES  ${OOPS_INCLUDE_DIRS} )
 
+if( ODB_FOUND )
+  include( odb_link_schemas )
+  foreach( target ifs_forecast.x ifs4dvar.x ifs_makeobs.x ifs_hofx.x )
+    odb_link_schemas( ${target} ECMA CCMA )
+  endforeach()
+endif()
+
 # ============================  TESTS  ============================ #
 
 list( APPEND ifs_test_input
@@ -31,7 +38,7 @@ list( APPEND ifs_test_input
 file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/testinput)
 foreach(FILENAME ${ifs_test_input})
     execute_process( COMMAND ${CMAKE_COMMAND} -E create_symlink
-           ${CMAKE_SOURCE_DIR}/test/${FILENAME}
+           ${PROJECT_SOURCE_DIR}/test/${FILENAME}
            ${CMAKE_CURRENT_BINARY_DIR}/${FILENAME} )
 endforeach(FILENAME)
 

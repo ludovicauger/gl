@@ -7,7 +7,7 @@ SUBROUTINE rttov_k_bf( &
             & profiles_k,       &
             & coefs,            &
             & transmission,     &
-            & radiancedata,     &
+            & radiance,         &
             & calcemis,         &
             & emissivity,       &
             & emissivity_k,     &
@@ -19,7 +19,8 @@ SUBROUTINE rttov_k_bf( &
             & pccomp,           &
             & profiles_k_pc,    &
             & profiles_k_rec,   &
-            & channels_rec)
+            & channels_rec,     &
+            & nthreads)
 ! Description:
 !   Compute jacobian using brute force
 !
@@ -54,19 +55,21 @@ SUBROUTINE rttov_k_bf( &
 
 ! Imported Type Definitions:
   USE rttov_types, ONLY :  &
-       & rttov_coefs,       &
-       & rttov_options,     &
-       & profile_Type,      &
-       & transmission_Type, &
-       & rttov_chanprof,    &
-       & rttov_emissivity,  &
-       & rttov_reflectance, &
-       & rttov_opt_param,   &
-       & radiance_Type,     &
+       & rttov_coefs,        &
+       & rttov_options,      &
+       & rttov_profile,      &
+       & rttov_transmission, &
+       & rttov_chanprof,     &
+       & rttov_emissivity,   &
+       & rttov_reflectance,  &
+       & rttov_opt_param,    &
+       & rttov_radiance,     &
        & rttov_pccomp
   USE parkind1, ONLY : jpim, jplm
 !INTF_OFF
   USE parkind1, ONLY : jprb
+  USE rttov_types, ONLY :  &
+       & rttov_traj
   USE rttov_chain, ONLY :  &
        & chain,              &
        & pchain,             &
@@ -81,53 +84,60 @@ SUBROUTINE rttov_k_bf( &
 !INTF_ON
   IMPLICIT NONE
 !subroutine arguments:
-  INTEGER(KIND=jpim)     , INTENT(OUT)           :: errorstatus
-  TYPE(rttov_chanprof)   , INTENT(IN)            :: chanprof(:)
-  TYPE(profile_Type  )   , INTENT(IN)   , TARGET :: profiles(:)
-  TYPE(profile_Type  )   , INTENT(INOUT), TARGET :: profiles_k(size(chanprof))
-  TYPE(rttov_options )   , INTENT(IN)            :: opts
-  TYPE(rttov_coefs   )   , INTENT(IN)            :: coefs
-  TYPE(transmission_Type), INTENT(INOUT)         :: transmission                    ! in because of mem allocation
-  TYPE(radiance_Type    ), INTENT(INOUT)         :: radiancedata                    ! in because of mem allocation
-  LOGICAL(KIND=jplm)     , INTENT(IN)   , OPTIONAL         :: calcemis(size(chanprof))
-  TYPE(rttov_emissivity) , INTENT(INOUT), OPTIONAL         :: emissivity(size(chanprof))
-  TYPE(rttov_emissivity) , INTENT(INOUT), OPTIONAL         :: emissivity_k(size(chanprof))
-  LOGICAL(KIND=jplm)     , INTENT(IN)   , OPTIONAL         :: calcrefl(size(chanprof))
-  TYPE(rttov_reflectance), INTENT(INOUT), OPTIONAL         :: reflectance(size(chanprof))
-  TYPE(rttov_reflectance), INTENT(INOUT), OPTIONAL         :: reflectance_k(size(chanprof))
-  TYPE(rttov_opt_param  ), INTENT(IN)   , OPTIONAL         :: aer_opt_param
-  TYPE(rttov_opt_param  ), INTENT(IN)   , OPTIONAL         :: cld_opt_param
-  TYPE(rttov_pccomp     ), INTENT(INOUT), OPTIONAL         :: pccomp
-  TYPE(profile_Type     ), INTENT(INOUT), OPTIONAL, TARGET :: profiles_k_pc(:)
-  TYPE(profile_Type     ), INTENT(INOUT), OPTIONAL, TARGET :: profiles_k_rec(:)
-  INTEGER(KIND=jpim)     , INTENT(IN)   , OPTIONAL         :: channels_rec(:)
+  INTEGER(KIND=jpim)      , INTENT(OUT)           :: errorstatus
+  TYPE(rttov_chanprof)    , INTENT(IN)            :: chanprof(:)
+  TYPE(rttov_profile )    , INTENT(IN)   , TARGET :: profiles(:)
+  TYPE(rttov_profile )    , INTENT(INOUT), TARGET :: profiles_k(size(chanprof))
+  TYPE(rttov_options )    , INTENT(IN)            :: opts
+  TYPE(rttov_coefs   )    , INTENT(IN)   , TARGET :: coefs
+  TYPE(rttov_transmission), INTENT(INOUT)         :: transmission                    ! in because of mem allocation
+  TYPE(rttov_radiance    ), INTENT(INOUT)         :: radiance                        ! in because of mem allocation
+  LOGICAL(KIND=jplm)      , INTENT(IN)   , OPTIONAL         :: calcemis(size(chanprof))
+  TYPE(rttov_emissivity)  , INTENT(INOUT), OPTIONAL         :: emissivity(size(chanprof))
+  TYPE(rttov_emissivity)  , INTENT(INOUT), OPTIONAL         :: emissivity_k(size(chanprof))
+  LOGICAL(KIND=jplm)      , INTENT(IN)   , OPTIONAL         :: calcrefl(size(chanprof))
+  TYPE(rttov_reflectance) , INTENT(INOUT), OPTIONAL         :: reflectance(size(chanprof))
+  TYPE(rttov_reflectance) , INTENT(INOUT), OPTIONAL         :: reflectance_k(size(chanprof))
+  TYPE(rttov_opt_param  ) , INTENT(IN)   , OPTIONAL         :: aer_opt_param
+  TYPE(rttov_opt_param  ) , INTENT(IN)   , OPTIONAL         :: cld_opt_param
+  TYPE(rttov_pccomp     ) , INTENT(INOUT), OPTIONAL         :: pccomp
+  TYPE(rttov_profile    ) , INTENT(INOUT), OPTIONAL, TARGET :: profiles_k_pc(:)
+  TYPE(rttov_profile    ) , INTENT(INOUT), OPTIONAL, TARGET :: profiles_k_rec(:)
+  INTEGER(KIND=jpim)      , INTENT(IN)   , OPTIONAL         :: channels_rec(:)
+  INTEGER(KIND=jpim)      , INTENT(IN)                      :: nthreads
 !INTF_END
 
 #include "rttov_direct.intfb.h"
+#include "rttov_parallel_direct.intfb.h"
 #include "rttov_copy_prof.intfb.h"
 #include "rttov_alloc_prof.intfb.h"
 #include "rttov_alloc_pccomp.intfb.h"
+#include "rttov_alloc_traj.intfb.h"
 #include "rttov_alloc_rad.intfb.h"
 #include "rttov_alloc_transmission.intfb.h"
 #include "rttov_make_profile_inc.intfb.h"
 #include "rttov_errorreport.intfb.h"
 #include "rttov_alloc_pc_dimensions.intfb.h"
 
+  REAL(KIND=jprb), PARAMETER :: demis = -0.01_jprb
+  REAL(KIND=jprb), PARAMETER :: drefl = 0.01_jprb
+
+  TYPE(rttov_traj)       :: traj
   TYPE(rttov_pccomp)     :: pccomp_bf
   TYPE(rttov_chanprof), POINTER :: chanprof_pc(:)
   TYPE(rttov_chanprof), POINTER :: chanprof_in(:)
   REAL(KIND=jprb),      POINTER :: w(:)
   REAL(KIND=jprb),      POINTER :: w_pc(:)
   REAL(KIND=jprb),      POINTER :: w_in(:)
-  TYPE(profile_Type), TARGET :: profiles_bf (size(profiles))
-  TYPE(profile_Type), TARGET :: profiles_inc(size(profiles))
-  LOGICAL(KIND=jplm)      :: calcemis_bf      (size(chanprof))
-  TYPE(rttov_emissivity)  :: emissivity_bf    (size(chanprof))
-  LOGICAL(KIND=jplm)      :: calcrefl_bf      (size(chanprof))
-  TYPE(rttov_reflectance) :: reflectance_bf   (size(chanprof))
-  TYPE(transmission_Type) :: transmission_bf
-  TYPE(radiance_Type    ) :: radiancedata_bf
-  REAL(KIND=jprb)         :: out_bf(size(chanprof))
+  TYPE(rttov_profile), TARGET :: profiles_bf (size(profiles))
+  TYPE(rttov_profile), TARGET :: profiles_inc(size(profiles))
+  LOGICAL(KIND=jplm)       :: calcemis_bf      (size(chanprof))
+  TYPE(rttov_emissivity)   :: emissivity_bf    (size(chanprof))
+  LOGICAL(KIND=jplm)       :: calcrefl_bf      (size(chanprof))
+  TYPE(rttov_reflectance)  :: reflectance_bf   (size(chanprof))
+  TYPE(rttov_transmission) :: transmission_bf
+  TYPE(rttov_radiance    ) :: radiance_bf
+  REAL(KIND=jprb)          :: out_bf(size(chanprof))
   TYPE(chain),  POINTER :: chain_profiles(:)
   TYPE(chain),  POINTER :: chain_profiles_bf(:)
   TYPE(chain),  POINTER :: chain_profiles_k(:)
@@ -143,6 +153,7 @@ SUBROUTINE rttov_k_bf( &
   INTEGER(KIND=jpim) :: iprof, ichan, i
   REAL(KIND=jprb), POINTER :: x_profiles, x_profiles_inc, x_profiles_bf
   INTEGER(KIND=jpim) :: err, nsize
+  REAL   (KIND=jprb) :: emisout(size(chanprof))
   REAL   (KIND=jprb) :: reflout(size(chanprof))
   REAL   (KIND=jprb) :: inc(size(profiles))
   INTEGER(KIND=jpim) :: nprofiles
@@ -183,40 +194,71 @@ TRY
   THROW(err.ne.0)
 
   CALL rttov_alloc_rad( &
-        & err,                          &
-        & nchannels,                    &
-        & radiancedata_bf,              &
-        & profiles(1)%nlevels - 1_jpim, &
+        & err,                 &
+        & nchannels,           &
+        & radiance_bf,         &
+        & profiles(1)%nlevels, &
         & 1_jpim)
   THROW(err.ne.0)
 
-  CALL rttov_alloc_transmission(err, transmission_bf, profiles(1)%nlevels-1_jpim, nchannels, 1_jpim)
+  CALL rttov_alloc_transmission(err, transmission_bf, profiles(1)%nlevels, nchannels, 1_jpim)
   THROW(err.ne.0)
+
+  IF (nthreads <= 0) THEN
+    CALL rttov_alloc_traj(                          &
+        & err,                  nprofiles,          &
+        & nchannels,            opts,               &
+        & profiles(1)%nlevels,  coefs,              &
+        & 1_jpim,               traj = traj)
+    THROW(err.ne.0)
+  ENDIF
 
   CALL rttov_make_profile_inc(profiles_inc, profiles, opts)
 
-  CALL rttov_direct(                     &
-        & errorstatus,                   &
-        & chanprof,                      &
-        & opts,                          &
-        & profiles,                      &
-        & coefs,                         &
-        & transmission,                  &
-        & radiancedata,                  &
-        & calcemis = calcemis,           &
-        & emissivity = emissivity,       &
-        & calcrefl = calcrefl,           &
-        & reflectance = reflectance,     &
-        & aer_opt_param = aer_opt_param, &
-        & cld_opt_param = cld_opt_param, &
-        & pccomp       = pccomp,         &
-        & channels_rec = channels_rec)
+  IF (nthreads <= 0) THEN
+    CALL rttov_direct(                     &
+          & errorstatus,                   &
+          & chanprof,                      &
+          & opts,                          &
+          & profiles,                      &
+          & coefs,                         &
+          & transmission,                  &
+          & radiance,                      &
+          & calcemis = calcemis,           &
+          & emissivity = emissivity,       &
+          & calcrefl = calcrefl,           &
+          & reflectance = reflectance,     &
+          & aer_opt_param = aer_opt_param, &
+          & cld_opt_param = cld_opt_param, &
+          & traj         = traj,           &
+          & pccomp       = pccomp,         &
+          & channels_rec = channels_rec)
+  ELSE
+    CALL rttov_parallel_direct(            &
+          & errorstatus,                   &
+          & chanprof,                      &
+          & opts,                          &
+          & profiles,                      &
+          & coefs,                         &
+          & transmission,                  &
+          & radiance,                      &
+          & calcemis = calcemis,           &
+          & emissivity = emissivity,       &
+          & calcrefl = calcrefl,           &
+          & reflectance = reflectance,     &
+          & aer_opt_param = aer_opt_param, &
+          & cld_opt_param = cld_opt_param, &
+          & pccomp       = pccomp,         &
+          & channels_rec = channels_rec,   &
+          & nthreads = nthreads)
+  ENDIF
 
   IF (errorstatus /= 0) THEN
     err = errorstatus_fatal
     THROW(err.ne.0)
   ENDIF
 
+  emisout(:) = emissivity(:)%emis_out
   reflout(:) = reflectance(:)%refl_out
   
   CALL make_chain_profile (err, chain_profiles, c, "PROFILES", profiles, .false._jplm)
@@ -297,22 +339,43 @@ TRY
       inc(iprof)    = x_profiles_inc
     ENDDO
 
-    CALL rttov_direct(                     &
-          & errorstatus,                   &
-          & chanprof,                      &
-          & opts,                          &
-          & profiles_bf,                   &
-          & coefs,                         &
-          & transmission_bf,               &
-          & radiancedata_bf,               &
-          & calcemis = calcemis,           &
-          & emissivity = emissivity,       &
-          & calcrefl = calcrefl,           &
-          & reflectance = reflectance,     &
-          & aer_opt_param = aer_opt_param, &
-          & cld_opt_param = cld_opt_param, &
-          & pccomp       = pccomp_bf,      &
-          & channels_rec = channels_rec)
+    IF (nthreads <= 0) THEN
+      CALL rttov_direct(                     &
+            & errorstatus,                   &
+            & chanprof,                      &
+            & opts,                          &
+            & profiles_bf,                   &
+            & coefs,                         &
+            & transmission_bf,               &
+            & radiance_bf,                   &
+            & calcemis = calcemis,           &
+            & emissivity = emissivity,       &
+            & calcrefl = calcrefl,           &
+            & reflectance = reflectance,     &
+            & aer_opt_param = aer_opt_param, &
+            & cld_opt_param = cld_opt_param, &
+            & traj         = traj,           &
+            & pccomp       = pccomp_bf,      &
+            & channels_rec = channels_rec)
+    ELSE
+      CALL rttov_parallel_direct(            &
+            & errorstatus,                   &
+            & chanprof,                      &
+            & opts,                          &
+            & profiles_bf,                   &
+            & coefs,                         &
+            & transmission_bf,               &
+            & radiance_bf,                   &
+            & calcemis = calcemis,           &
+            & emissivity = emissivity,       &
+            & calcrefl = calcrefl,           &
+            & reflectance = reflectance,     &
+            & aer_opt_param = aer_opt_param, &
+            & cld_opt_param = cld_opt_param, &
+            & pccomp       = pccomp_bf,      &
+            & channels_rec = channels_rec,   &
+            & nthreads     = nthreads)
+    ENDIF
 
     IF (errorstatus /= 0) THEN
       err = errorstatus_fatal
@@ -357,7 +420,7 @@ TRY
 
     IF (opts%rt_all%switchrad) THEN
       IF (opts%rt_ir%pc%addpc) THEN
-        CALL assign_chain_profile (c_k, (radiancedata_bf%total-radiancedata%total)*w)
+        CALL assign_chain_profile (c_k, (radiance_bf%total-radiance%total)*w)
         IF (opts%rt_ir%pc%addradrec) THEN
           CALL assign_chain_profile (c_k_in, (pccomp_bf%bt_pccomp-pccomp%bt_pccomp)*w_in)
         ELSE
@@ -366,15 +429,15 @@ TRY
       ELSE
         DO ichan = 1, nchannels
           IF (coefs%coef%ss_val_chn(chanprof(ichan)%chan) < 2) THEN
-            out_bf(ichan) = (radiancedata_bf%bt(ichan)-radiancedata%bt(ichan))*w(ichan)
+            out_bf(ichan) = (radiance_bf%bt(ichan)-radiance%bt(ichan))*w(ichan)
           ELSE
-            out_bf(ichan) = (radiancedata_bf%total(ichan)-radiancedata%total(ichan))*w(ichan)
+            out_bf(ichan) = (radiance_bf%total(ichan)-radiance%total(ichan))*w(ichan)
           ENDIF
         ENDDO
         CALL assign_chain_profile (c_k, out_bf)
       ENDIF
     ELSE
-      CALL assign_chain_profile (c_k, (radiancedata_bf%total-radiancedata%total)*w)
+      CALL assign_chain_profile (c_k, (radiance_bf%total-radiance%total)*w)
       IF (opts%rt_ir%pc%addpc) THEN
         IF (opts%rt_ir%pc%addradrec) THEN
           CALL assign_chain_profile (c_k_in, (pccomp_bf%total_pccomp-pccomp%total_pccomp)*w_in)
@@ -410,24 +473,46 @@ TRY
 
   calcemis_bf = .FALSE.
   DO ichan = 1, nchannels
-    emissivity_bf%emis_in         = emissivity%emis_out
-    emissivity_bf(ichan)%emis_in  = emissivity_bf(ichan)%emis_in - 0.01_jprb
-    CALL rttov_direct(                     &
-          & errorstatus,                   &
-          & chanprof,                      &
-          & opts,                          &
-          & profiles,                      &
-          & coefs,                         &
-          & transmission_bf,               &
-          & radiancedata_bf,               &
-          & calcemis = calcemis_bf,        &
-          & emissivity = emissivity_bf,    &
-          & calcrefl = calcrefl,           &
-          & reflectance = reflectance,     &
-          & aer_opt_param = aer_opt_param, &
-          & cld_opt_param = cld_opt_param, &
-          & pccomp       = pccomp_bf,      &
-          & channels_rec = channels_rec)
+    emissivity_bf%emis_in         = emisout
+    emissivity_bf(ichan)%emis_in  = emissivity_bf(ichan)%emis_in + demis
+
+    IF (nthreads <= 0) THEN
+      CALL rttov_direct(                     &
+            & errorstatus,                   &
+            & chanprof,                      &
+            & opts,                          &
+            & profiles,                      &
+            & coefs,                         &
+            & transmission_bf,               &
+            & radiance_bf,                   &
+            & calcemis = calcemis_bf,        &
+            & emissivity = emissivity_bf,    &
+            & calcrefl = calcrefl,           &
+            & reflectance = reflectance,     &
+            & aer_opt_param = aer_opt_param, &
+            & cld_opt_param = cld_opt_param, &
+            & traj         = traj,           &
+            & pccomp       = pccomp_bf,      &
+            & channels_rec = channels_rec)
+    ELSE
+      CALL rttov_parallel_direct(            &
+            & errorstatus,                   &
+            & chanprof,                      &
+            & opts,                          &
+            & profiles,                      &
+            & coefs,                         &
+            & transmission_bf,               &
+            & radiance_bf,                   &
+            & calcemis = calcemis_bf,        &
+            & emissivity = emissivity_bf,    &
+            & calcrefl = calcrefl,           &
+            & reflectance = reflectance,     &
+            & aer_opt_param = aer_opt_param, &
+            & cld_opt_param = cld_opt_param, &
+            & pccomp       = pccomp_bf,      &
+            & channels_rec = channels_rec,   &
+            & nthreads     = nthreads)
+    ENDIF
 
     IF (errorstatus /= 0) THEN
       err = errorstatus_fatal
@@ -436,52 +521,76 @@ TRY
 
     IF (opts%rt_all%switchrad .and. .not. opts%rt_ir%pc%addpc .and. &
         coefs%coef%ss_val_chn(chanprof(ichan)%chan) < 2) THEN
-      emissivity_k(ichan)%emis_in = (radiancedata_bf%bt(ichan) - radiancedata%bt(ichan)) / ( - 0.01_jprb)
+      emissivity_k(ichan)%emis_in = (radiance_bf%bt(ichan) - radiance%bt(ichan)) / demis
     ELSE
-      emissivity_k(ichan)%emis_in = (radiancedata_bf%total(ichan) - radiancedata%total(ichan)) / ( - 0.01_jprb)
+      emissivity_k(ichan)%emis_in = (radiance_bf%total(ichan) - radiance%total(ichan)) / demis
     ENDIF
   ENDDO
 
   IF (opts%rt_ir%addsolar) THEN
-  
+
     ! Reflectances may depend on profile/emis values when calcrefl is true. Therefore we
     ! use the saved reflectances from the original call to rttov_direct.
-    
+
     calcrefl_bf(:) = .FALSE.
+    reflectance_bf%refl_cloud_top = reflectance%refl_cloud_top
     DO ichan = 1, nchannels
       reflectance_bf%refl_in        = reflout
-      reflectance_bf(ichan)%refl_in = reflectance_bf(ichan)%refl_in + 0.01_jprb
-      CALL rttov_direct(                     &
-            & errorstatus,                   &
-            & chanprof,                      &
-            & opts,                          &
-            & profiles,                      &
-            & coefs,                         &
-            & transmission_bf,               &
-            & radiancedata_bf,               &
-            & calcemis = calcemis,           &
-            & emissivity = emissivity,       &
-            & calcrefl = calcrefl_bf,        &
-            & reflectance = reflectance_bf,  &
-            & aer_opt_param = aer_opt_param, &
-            & cld_opt_param = cld_opt_param, &
-            & pccomp       = pccomp_bf,      &
-            & channels_rec = channels_rec)
+      reflectance_bf(ichan)%refl_in = reflectance_bf(ichan)%refl_in + drefl
+
+      IF (nthreads <= 0) THEN
+        CALL rttov_direct(                     &
+              & errorstatus,                   &
+              & chanprof,                      &
+              & opts,                          &
+              & profiles,                      &
+              & coefs,                         &
+              & transmission_bf,               &
+              & radiance_bf,                   &
+              & calcemis = calcemis,           &
+              & emissivity = emissivity,       &
+              & calcrefl = calcrefl_bf,        &
+              & reflectance = reflectance_bf,  &
+              & aer_opt_param = aer_opt_param, &
+              & cld_opt_param = cld_opt_param, &
+              & traj         = traj,           &
+              & pccomp       = pccomp_bf,      &
+              & channels_rec = channels_rec)
+      ELSE
+        CALL rttov_parallel_direct(            &
+              & errorstatus,                   &
+              & chanprof,                      &
+              & opts,                          &
+              & profiles,                      &
+              & coefs,                         &
+              & transmission_bf,               &
+              & radiance_bf,                   &
+              & calcemis = calcemis,           &
+              & emissivity = emissivity,       &
+              & calcrefl = calcrefl_bf,        &
+              & reflectance = reflectance_bf,  &
+              & aer_opt_param = aer_opt_param, &
+              & cld_opt_param = cld_opt_param, &
+              & pccomp       = pccomp_bf,      &
+              & channels_rec = channels_rec,   &
+              & nthreads     = nthreads)
+      ENDIF
+
       IF (errorstatus /= 0) THEN
         err = errorstatus_fatal
         THROW(err.ne.0)
       ENDIF
-      
+
       IF (opts%rt_all%switchrad .and. &
         coefs%coef%ss_val_chn(chanprof(ichan)%chan) < 2) THEN
-        reflectance_k(ichan)%refl_in = (radiancedata_bf%bt(ichan) - radiancedata%bt(ichan)) / ( +0.01_jprb)
+        reflectance_k(ichan)%refl_in = (radiance_bf%bt(ichan) - radiance%bt(ichan)) / drefl
       ELSE
-        reflectance_k(ichan)%refl_in = (radiancedata_bf%total(ichan) - radiancedata%total(ichan)) / ( +0.01_jprb)
+        reflectance_k(ichan)%refl_in = (radiance_bf%total(ichan) - radiance%total(ichan)) / drefl
       ENDIF
     ENDDO
 
   ENDIF
-  
+
     
   IF (opts%rt_ir%pc%addpc) THEN
 
@@ -505,14 +614,23 @@ TRY
   DEALLOCATE (w, STAT = err)
   THROWM(err.ne.0,"Cannot deallocate w")
 
-  CALL rttov_alloc_transmission(err, transmission_bf, profiles(1)%nlevels-1_jpim, nchannels, 0_jpim)
+  IF (nthreads <= 0) THEN
+    CALL rttov_alloc_traj(                          &
+        & err,                  nprofiles,          &
+        & nchannels,            opts,               &
+        & profiles(1)%nlevels,  coefs,              &
+        & 0_jpim,               traj = traj)
+    THROW(err.ne.0)
+  ENDIF
+
+  CALL rttov_alloc_transmission(err, transmission_bf, profiles(1)%nlevels, nchannels, 0_jpim)
   THROW(err.ne.0)
 
   CALL rttov_alloc_rad( &
-        & err,                          &
-        & nchannels,                    &
-        & radiancedata_bf,              &
-        & profiles(1)%nlevels - 1_jpim, &
+        & err,                 &
+        & nchannels,           &
+        & radiance_bf,         &
+        & profiles(1)%nlevels, &
         & 0_jpim)
   THROW(err.ne.0)
 

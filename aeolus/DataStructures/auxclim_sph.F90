@@ -27,7 +27,6 @@ module AuxClim_SPH
   !
   !  #] 
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE XML_module, only: xml_node_type, &
                     max_str_len, xml_node_get_string, &
                     check_length_xml_item, check_string_length, &

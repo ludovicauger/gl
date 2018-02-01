@@ -187,6 +187,7 @@ SUBROUTINE def_sensors(mode,satellite, sensor, csatellite, csensor)
     csens_num(202)="GRAS"
     csens_num(207)="SEVIRI_O3"
     csens_num(220)="GOME-2"
+    csens_num(221)="IASI"
     csens_num(314)="RapidScat"
     csens_num(387)="MLS"
     csens_num(389)="MODIS"
@@ -218,6 +219,10 @@ SUBROUTINE def_sensors(mode,satellite, sensor, csatellite, csensor)
     csens_num(2190)="ASCAT"
 
     !special case
+    if (index(mode,'speed') .ge. 1 .and. satellite .le. 2) csens_num(satellite)="SCAT"
+    if (index(mode,'Slm') .ge. 1 .and. (satellite .eq. 3 .or. satellite .eq. 4)) csens_num(satellite)="ASCAT"
+    if (index(mode,'speed') .ge. 1 .and. (satellite .eq. 3 .or. satellite .eq. 4)) csens_num(satellite)="ASCAT"
+    if (index(mode,'Slm') .ge. 1 .and. satellite .le. 3) csens_num(2002)="ASCAT"
     if (index(mode,'speed') .ge. 1 .and. satellite .le. 2) csens_num(2002)="SCAT"
     if (index(mode,'Slm') .ge. 1 .and. (satellite .eq. 3 .or. satellite .eq. 4)) csens_num(2002)="ASCAT"
     if (index(mode,'Slm') .ge. 1 .and. satellite .le. 3) csens_num(2002)="ASCAT"
@@ -273,6 +278,7 @@ SUBROUTINE params_def(param, gribparam,param_name,param_title)
     gribparams(28)=22
     gribparams(29)=24
     gribparams(32)=26
+    gribparams(33)=180
     gribparams(35)=28
     gribparams(40)=68
     gribparams(51)=34
@@ -282,6 +288,7 @@ SUBROUTINE params_def(param, gribparam,param_name,param_title)
     gribparams(58)=42
     gribparams(59)=44
     gribparams(60)=46
+    gribparams(61)=48
     gribparams(64)=50
     gribparams(65)=52
     gribparams(66)=54
@@ -301,8 +308,54 @@ SUBROUTINE params_def(param, gribparam,param_name,param_title)
     gribparams(97)=110
     gribparams(98)=112
     gribparams(99)=114
+    gribparams(110)=116
+    gribparams(111)=118
+    gribparams(112)=120
+    gribparams(113)=122
+    gribparams(114)=124
+    gribparams(115)=126
+    gribparams(116)=128
+    gribparams(117)=130
+    gribparams(118)=132
+    gribparams(119)=134
+    gribparams(120)=136
+    gribparams(121)=138
+    gribparams(122)=140
+    gribparams(130)=140
+    gribparams(131)=142
+    gribparams(132)=144
+    gribparams(133)=146
+    gribparams(134)=148
+    gribparams(135)=150
+    gribparams(136)=152
+    gribparams(137)=154
+    gribparams(138)=156
+    gribparams(139)=158
+    gribparams(140)=160
+    gribparams(141)=162
+    gribparams(142)=164
     gribparams(401)=400
     gribparams(402)=402
+    gribparams(501)=500
+    gribparams(502)=502
+    gribparams(503)=504
+    gribparams(504)=506
+    gribparams(505)=508
+    gribparams(506)=510
+    gribparams(507)=512
+    gribparams(508)=514
+    gribparams(509)=516
+    gribparams(510)=518
+    gribparams(511)=520
+    gribparams(512)=522
+    gribparams(513)=524
+    gribparams(514)=526
+    gribparams(515)=528
+    gribparams(516)=530
+    gribparams(517)=532
+    gribparams(518)=534
+    gribparams(519)=536
+
 
     gribparam=gribparams(param)
 
@@ -322,6 +375,7 @@ SUBROUTINE params_def(param, gribparam,param_name,param_title)
     params_name(29)="windspeed"
     params_name(31)="bennetts_diag"
     params_name(32)="norm_andep"
+    params_name(33)="sqrt(hbh+r)"
     params_name(35)="norm_fgdep"
     params_name(40)="est_bkg_error"
     params_name(51)="anso"
@@ -331,9 +385,7 @@ SUBROUTINE params_def(param, gribparam,param_name,param_title)
     params_name(58)="fcdep2"
     params_name(59)="norm_fcdep1"
     params_name(60)="norm_fcdep2"
-    params_name(64)="anso_tod"         !analysis obs impact (following R, Todling)
-    params_name(65)="fso_24_tod"       !24 forecast obs impact (following R, Todling)
-    params_name(66)="fso_48_tod"       !48 forecast obs impact (following R, Todling)
+    params_name(61)="selfsens"
     params_name(73)="eda_fg_var"
     params_name(74)="eda_an_var"
     params_name(76)="eda_fgdepvar_m_obsvar"
@@ -344,14 +396,59 @@ SUBROUTINE params_def(param, gribparam,param_name,param_title)
     params_name(91)="fcdep3"
     params_name(92)="fcdep4"
     params_name(93)="fcdep5"
-    params_name(94)="fcdep5"
+    params_name(94)="fcdep6"
     params_name(95)="coastdist"
     params_name(96)="norm_fcdep3"
     params_name(97)="norm_fcdep4"
     params_name(98)="norm_fcdep5"
     params_name(99)="norm_fcdep5"
+    params_name(110)="fcdep7"
+    params_name(111)="fcdep8"
+    params_name(112)="fcdep9"
+    params_name(113)="fcdep10"
+    params_name(114)="fcdep11"
+    params_name(115)="fcdep12"
+    params_name(116)="fcdep13"
+    params_name(117)="fcdep14"
+    params_name(118)="fcdep15"
+    params_name(119)="fcdep16"
+    params_name(120)="fcdep17"
+    params_name(121)="fcdep18"
+    params_name(122)="fcdep19"
+    params_name(130)="norm_fcdep7"
+    params_name(131)="norm_fcdep8"
+    params_name(132)="norm_fcdep9"
+    params_name(133)="norm_fcdep10"
+    params_name(134)="norm_fcdep11"
+    params_name(135)="norm_fcdep12"
+    params_name(136)="norm_fcdep13"
+    params_name(137)="norm_fcdep14"
+    params_name(138)="norm_fcdep15"
+    params_name(139)="norm_fcdep16"
+    params_name(130)="norm_fcdep17"
+    params_name(141)="norm_fcdep18"
+    params_name(142)="norm_fcdep19"
     params_name(401)="modorog"
     params_name(402)="satalt"
+    params_name(501)="anso_tod"       !analysis obs impact (following R, Todling)
+    params_name(502)="fso_24h_tod"    !24h forecast obs impact (following R, Todling)
+    params_name(503)="fso_36h_tod"    !36h forecast obs impact (following R, Todling)
+    params_name(504)="fso_48h_tod"    !48h forecast obs impact (following R, Todling)
+    params_name(505)="fso_60h_tod"    !60h forecast obs impact (following R, Todling)
+    params_name(506)="fso_72h_tod"    !72h forecast obs impact (following R, Todling)
+    params_name(507)="fso_84h_tod"    !84h forecast obs impact (following R, Todling)
+    params_name(508)="fso_96h_tod"       !analysis obs impact (following R, Todling)
+    params_name(509)="fso_108h_tod"    !24h forecast obs impact (following R, Todling)
+    params_name(510)="fso_120h_tod"    !36h forecast obs impact (following R, Todling)
+    params_name(511)="fso_132h_tod"    !48h forecast obs impact (following R, Todling)
+    params_name(512)="fso_144h_tod"    !60h forecast obs impact (following R, Todling)
+    params_name(513)="fso_156h_tod"    !72h forecast obs impact (following R, Todling)
+    params_name(514)="fso_168h_tod"    !84h forecast obs impact (following R, Todling)
+    params_name(515)="fso_180h_tod"    !36h forecast obs impact (following R, Todling)
+    params_name(516)="fso_192h_tod"    !48h forecast obs impact (following R, Todling)
+    params_name(517)="fso_204h_tod"    !60h forecast obs impact (following R, Todling)
+    params_name(518)="fso_216h_tod"    !72h forecast obs impact (following R, Todling)
+    params_name(519)="fso_228h_tod"    !84h forecast obs impact (following R, Todling)
 
     if (params_name(param)=="") then
       write(param_name, '(I3)') param
@@ -375,18 +472,17 @@ SUBROUTINE params_def(param, gribparam,param_name,param_title)
     params_title(29)="windspeed"
     params_title(32)="Bennett''s diagnostic"
     params_title(32)="normalised analysis departure"
+    params_title(33)="SQRT(HBH+R)"
     params_title(35)="normalised first guess departure"
     params_title(40)="estimated background error"
     params_title(51)="analysis observation sensitivity"
     params_title(52)="forecast observation sensitivity"
     params_title(56)="normalised observed value"
-    params_title(57)="forecast departure 1"
-    params_title(58)="forecast departure 2"
-    params_title(59)="normalised forecast departure 1"
-    params_title(60)="normalised forecast departure 2"
-    params_title(64)="observation analysis impact (R.tod)="         !analysis obs impact (following R, Todling)
-    params_title(65)="observation 24 forecast impact (R.tod)="       !24 forecast obs impact (following R, Todling)
-    params_title(66)="observation 48 forecast impact (R.tod)="       !48 forecast obs impact (following R, Todling)
+    params_title(57)="forecast departure 24H"
+    params_title(58)="forecast departure 36H"
+    params_title(59)="normalised forecast departure 24H"
+    params_title(60)="normalised forecast departure 36H"
+    params_title(61)="Self sensitivity"
     params_title(73)="EDA first guess variance"
     params_title(74)="EDA analysis variance"
     params_title(76)="EDA first guess variance minus obs error variance"
@@ -394,19 +490,64 @@ SUBROUTINE params_def(param, gribparam,param_name,param_title)
     params_title(87)="miss"
     params_title(88)="hit"
     params_title(89)="correct nulls"
-    params_title(91)="forecast departure 3"
-    params_title(92)="forecast departure 4"
-    params_title(93)="forecast departure 5"
-    params_title(94)="forecast departure 6"
+    params_title(91)="forecast departure 48H"
+    params_title(92)="forecast departure 60H"
+    params_title(93)="forecast departure 72H"
+    params_title(94)="forecast departure 84H"
     params_title(95)="coast distance"
-    params_title(96)="normalised forecast departure 3"
-    params_title(97)="normalised forecast departure 4"
-    params_title(98)="normalised forecast departure 5"
-    params_title(99)="normalised forecast departure 6"
+    params_title(96)="normalised forecast departure 48H"
+    params_title(97)="normalised forecast departure 60H"
+    params_title(98)="normalised forecast departure 72H"
+    params_title(99)="normalised forecast departure 84H"
+    params_title(110)="Forecast departure 96H"
+    params_title(111)="Forecast departure 108H"
+    params_title(112)="Forecast departure 120H"
+    params_title(113)="Forecast departure 132H"
+    params_title(114)="Forecast departure 144H"
+    params_title(115)="Forecast departure 156H"
+    params_title(116)="Forecast departure 168H"
+    params_title(117)="Forecast departure 180H"
+    params_title(118)="Forecast departure 192H"
+    params_title(119)="Forecast departure 204H"
+    params_title(120)="Forecast departure 216H"
+    params_title(121)="Forecast departure 228H"
+    params_title(122)="Forecast departure 240H"
+    params_title(130)="normalised forecast departure 96H"
+    params_title(131)="normalised forecast departure 108H"
+    params_title(132)="normalised forecast departure 120H"
+    params_title(133)="normalised forecast departure 132H"
+    params_title(134)="normalised forecast departure 144H"
+    params_title(135)="normalised forecast departure 156H"
+    params_title(136)="normalised forecast departure 168H"
+    params_title(137)="normalised forecast departure 180H"
+    params_title(138)="normalised forecast departure 192H"
+    params_title(139)="normalised forecast departure 204H"
+    params_title(140)="normalised Forecast departure 216H"
+    params_title(141)="normalised forecast departure 228H"
+    params_title(142)="normalised forecast departure 240H"
     params_title(401)="Model orography"
     params_title(402)="Station altitude"
+    params_title(501)="observation analysis impact (R.tod)="       !analysis obs impact (following R, Todling)
+    params_title(502)="observation 24h forecast impact (R.tod)="   !24h forecast obs impact (following R, Todling)
+    params_title(503)="observation 36h forecast impact (R.tod)="   !36h forecast obs impact (following R, Todling)
+    params_title(504)="observation 48h forecast impact (R.tod)="   !48h forecast obs impact (following R, Todling)
+    params_title(505)="observation 60h forecast impact (R.tod)="   !60h forecast obs impact (following R, Todling)
+    params_title(506)="observation 72h forecast impact (R.tod)="   !72h forecast obs impact (following R, Todling)
+    params_title(507)="observation 84h forecast impact (R.tod)="   !84h forecast obs impact (following R, Todling)
+    params_title(508)="observation 96h forecast impact (R.tod)="       !analysis obs impact (following R, Todling)
+    params_title(509)="observation 108h forecast impact (R.tod)="   !24h forecast obs impact (following R, Todling)
+    params_title(510)="observation 120h forecast impact (R.tod)="   !36h forecast obs impact (following R, Todling)
+    params_title(511)="observation 132h forecast impact (R.tod)="   !48h forecast obs impact (following R, Todling)
+    params_title(512)="observation 144h forecast impact (R.tod)="   !60h forecast obs impact (following R, Todling)
+    params_title(513)="observation 156h forecast impact (R.tod)="   !72h forecast obs impact (following R, Todling)
+    params_title(514)="observation 168h forecast impact (R.tod)="   !84h forecast obs impact (following R, Todling)
+    params_title(515)="observation 180h forecast impact (R.tod)="       !analysis obs impact (following R, Todling)
+    params_title(516)="observation 192h forecast impact (R.tod)="   !24h forecast obs impact (following R, Todling)
+    params_title(517)="observation 204h forecast impact (R.tod)="   !36h forecast obs impact (following R, Todling)
+    params_title(518)="observation 216h forecast impact (R.tod)="   !48h forecast obs impact (following R, Todling)
+    params_title(519)="observation 228h forecast impact (R.tod)="   !60h forecast obs impact (following R, Todling)
 
-    if (param .ge. 100 .and. param .lt. 400) then       !Userb defined diagnostics
+    if (any(param==newpar_item)) then       !Userb defined diagnostics
       params_title=trim(cobit(param))
       gribparam=statgribParams(param)
       write(param_name, '(I3)') param
@@ -476,9 +617,9 @@ logical             :: luserflags
         do while (ij < 6)
           read(iunitflags,fmt=*,end=100) cuser_flag, iuser_flag, ckey
           if (iuser_flag==iflag) cflag=trim(cuser_flag)
-100       continue
           ij=ij+1
         enddo
+100       continue
         close(iunitflags)
       endif
     else

@@ -4,7 +4,7 @@
 #                                           #
 #    Written by:  Jos de Kloe/David Tan     #
 #    created:     31-Aug-2006               #
-#    last change: 16-Jun-2016               #
+#    last change: 14-Apr-2017               #
 #-------------------------------------------#
 
 # General settings and compiler options
@@ -48,9 +48,6 @@ include ../KVT_module/Objects.txt
 # this defines the DEP_DIRECTBINARYIO and OBJECTS_DIRECTBINARYIO variables
 include ../DirectBinaryIO/Objects.txt
 
-# include a little file defining which LiteTestData objects to use
-include ../LiteTestData/Objects.txt
-
 # include a little file defining which OpticalProperties objects to use
 include ../OpticalProperties/Objects.txt
 
@@ -58,7 +55,7 @@ include ../OpticalProperties/Objects.txt
 include ../MolScat/Objects.txt
 
 # Definition of the objects needed to do BRC grouping
-# include ../L1B_BRC_Grouping/Objects.txt
+include ../L1B_BRC_Grouping/Objects.txt
 
 # include the dependency to the support and other modules 
 # in the compiler options
@@ -71,11 +68,10 @@ MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT) \
               $(MODINCFLAG)$(DEP_RBC_FILE_HANDLING) \
               $(MODINCFLAG)$(DEP_XML) \
               $(MODINCFLAG)$(DEP_KVT_MODULE) \
-              $(MODINCFLAG)$(DEP_LITETESTDATA) \
               $(MODINCFLAG)$(DEP_OPTICALPROPERTIES) \
               $(MODINCFLAG)$(DEP_MOLSCAT_MODULE) \
-              $(MODINCFLAG)$(DEP_DIRECTBINARYIO)
-#               $(MODINCFLAG)$(DEP_BRC_GROUPING)
+              $(MODINCFLAG)$(DEP_DIRECTBINARYIO) \
+              $(MODINCFLAG)$(DEP_BRC_GROUPING)
 MYLINKFLAGS = $(MYF90FLAGS)
 
 # executables to be made by this script
@@ -91,11 +87,10 @@ DEP_OBJECTS  = $(OBJECTS_SUPPORT) \
 	       $(OBJECTS_RBC_FILE_HANDLING) \
                $(OBJECTS_XML) \
                $(OBJECTS_KVT_MODULE) \
-               $(OBJECTS_LITETESTDATA) \
                $(OBJECTS_OPTICALPROPERTIES) \
                $(OBJECTS_MOLSCAT_MODULE) \
-               $(OBJECTS_DIRECTBINARYIO)
-#                $(OBJECTS_BRC_GROUPING)
+               $(OBJECTS_DIRECTBINARYIO) \
+               $(OBJECTS_BRC_GROUPING)
 
 OBJECTS1    = hlos_retrieval.o $(DEP_OBJECTS)
 
@@ -149,17 +144,14 @@ $(OBJECTS_KVT_MODULE):
 $(OBJECTS_DIRECTBINARYIO):
 	cd $(DEP_DIRECTBINARYIO); $(MAKE) -f Makefile.aeolus
 
-$(OBJECTS_LITETESTDATA):
-	cd $(DEP_LITETESTDATA); $(MAKE) -f Makefile.aeolus
-
 $(OBJECTS_OPTICALPROPERTIES):
 	cd $(DEP_OPTICALPROPERTIES); $(MAKE) -f Makefile.aeolus
 
 $(OBJECTS_MOLSCAT_MODULE):
 	cd $(DEP_MOLSCAT_MODULE); $(MAKE) -f Makefile.aeolus
 
-# $(OBJECTS_BRC_GROUPING):
-#	cd $(DEP_BRC_GROUPING); $(MAKE) -f Makefile.aeolus
+$(OBJECTS_BRC_GROUPING):
+	cd $(DEP_BRC_GROUPING); $(MAKE) -f Makefile.aeolus
 
 #--------------------------------------------------------------------
 # a rule to create the Makeoptions file, in case it is missing

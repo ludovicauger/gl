@@ -49,10 +49,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !---------------------------------------------------------------------------
 
-#include "getdb.h"
-#include "putdb.h"
-#include "abortdb.h"
-
+#include "getdb.intfb.h"
+#include "putdb.intfb.h"
+#include "abortdb.intfb.h"
 #include "caapar.intfb.h"
 #include "casnd1.intfb.h"
 #include "caupflg.intfb.h"

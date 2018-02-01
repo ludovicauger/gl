@@ -69,12 +69,13 @@ REAL(KIND=JPRB),  ALLOCATABLE ::  ZLOCGP(:,:,:)  ! (YDGEOMETRY%YRDIM%NPROMA,YDGE
 REAL(KIND=JPRB),  ALLOCATABLE ::  ZWORK(:)
 REAL (KIND=JPRB), ALLOCATABLE ::  ZTROPO(:,:)  ! ((YDGEOMETRY%YRDIM%NPROMA,IBLK) 
 
-REAL(KIND=JPRB) :: ZPTROP
+!REAL(KIND=JPRB) :: ZPTROP
 REAL(KIND=JPRB) :: ZAREA, ZDELTA, ZRESIDUAL   
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 REAL(KIND=JPRB) :: ZMASSADJ=1.0043_JPRB
                            ! adjustment factor when computing total mass
                            ! to conmpensate perfect sphere assumption.
+REAL(KIND=JPRB) :: ZTOUT=6.0_JPRB ! output interval in h 
 
 CHARACTER(LEN=8), DIMENSION(ICCASEMAX), PARAMETER :: &
              & CLCASEN =(/'TOT_MASS','TRP_MASS','NEG_MASS',&
@@ -105,6 +106,7 @@ LOGICAL,  DIMENSION(ICCASEMAX)       :: LLBDG
 !-----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CHEM_MASSDIA',0,ZHOOK_HANDLE)
+
 ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV, &
  & YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP,  YDGSGEOM_NB=>YDGEOMETRY%YRGSGEOM_NB, YDVAB=>YDGEOMETRY%YRVAB, &
  & YDVETA=>YDGEOMETRY%YRVETA, YDVFE=>YDGEOMETRY%YRVFE,  &
@@ -117,7 +119,7 @@ ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV, &
 ASSOCIATE(NACTAERO=>YGFL%NACTAERO, NCHEM=>YGFL%NCHEM, NGHG=>YGFL%NGHG,NUMFLDS=>YGFL%NUMFLDS, &
  & YAERO=>YGFL%YAERO, YCHEM=>YGFL%YCHEM, YGHG=>YGFL%YGHG, YCOMP=>YGFL%YCOMP, &
  & IEXTR_FREE=>YDCHEM%IEXTR_FREE, LCHEM_DIAC=>YDCHEM%LCHEM_DIAC, &
- & SMASSCOR=>YDCHEM%SMASSCOR, &
+ & CHEM_SCHEME=>YDCHEM%CHEM_SCHEME, SMASSCOR=>YDCHEM%SMASSCOR, &
  & NGPBLKS=>YDDIM%NGPBLKS, NPROMA=>YDDIM%NPROMA, &
  & NFLEVG=>YDDIMV%NFLEVG, &
  & NCEXTR=>YDDPHY%NCEXTR, NVEXTR=>YDDPHY%NVEXTR, &
@@ -126,6 +128,13 @@ ASSOCIATE(NACTAERO=>YGFL%NACTAERO, NCHEM=>YGFL%NCHEM, NGHG=>YGFL%NGHG,NUMFLDS=>Y
  & TSTEP=>YDRIP%TSTEP, &
  & SD_XA=>YDSURF%SD_XA)
 !-----------------------------------------------------------------------
+
+! test if output interval time
+IF ( MOD((NSTEP*YDRIP%TSTEP)/3600.0_JPRB,ZTOUT) /= 0.0_JPRB ) THEN
+  IF (LHOOK) CALL DR_HOOK('CHEM_MASSDIA',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
+
 
 ! test if extra fields are defined 
 IF ( NVEXTR < IEXTR_FE ) THEN
@@ -216,10 +225,18 @@ DO ICHEM=1,NCHEM + NACTAERO + NGHG
     CLNAME=YCHEM(ICHEM)%CNAME 
     IGRIBCODE=YCHEM(ICHEM)%IGRBCODE
   ! Find emissions flux within surface fields 
-    IF( YCHEM(ICHEM)%IGRIBSFC > 0 .OR. TRIM(YCHEM(ICHEM)%CNAME) == 'CH4') ICHEMFLX = ICHEM 
+    IF( YCHEM(ICHEM)%IGRIBSFC > 0 .OR. TRIM(YCHEM(ICHEM)%CNAME) == 'CH4' &
+    & .OR. TRIM(YCHEM(ICHEM)%CNAME) == 'N2O'    .OR.  TRIM(YCHEM(ICHEM)%CNAME) == 'CFC11'  &
+    & .OR. TRIM(YCHEM(ICHEM)%CNAME) == 'CFC12'  .OR.  TRIM(YCHEM(ICHEM)%CNAME) == 'CFC113' &
+    & .OR. TRIM(YCHEM(ICHEM)%CNAME) == 'CFC114' .OR.  TRIM(YCHEM(ICHEM)%CNAME) == 'CCL4'   &
+    & .OR. TRIM(YCHEM(ICHEM)%CNAME) == 'CH3CCL3'.OR.  TRIM(YCHEM(ICHEM)%CNAME) == 'HCFC22' &
+    & .OR. TRIM(YCHEM(ICHEM)%CNAME) == 'HA1301' .OR.  TRIM(YCHEM(ICHEM)%CNAME) == 'HA1211' &
+    & .OR. TRIM(YCHEM(ICHEM)%CNAME) == 'CH3BR'  .OR.  TRIM(YCHEM(ICHEM)%CNAME) == 'CHBR3'  &
+    & .OR. TRIM(YCHEM(ICHEM)%CNAME) == 'CH3CL' &
+    & ) ICHEMFLX = ICHEM 
 
   ! Find deposition velocity within surface fields 
-    IF( YCHEM(ICHEM)%IGRIBDV > 0) ICHEMDV = ICHEM 
+    IF( YCHEM(ICHEM)%IGRIBDV > 0 .OR. TRIM(YCHEM(ICHEM)%CNAME) == 'CH4') ICHEMDV = ICHEM 
 
   ! Find wet deposition species in levels in extra field 3 
     IF( YCHEM(ICHEM)%HENRYA > 0) ICHEMSCAV = ICHEM 
@@ -258,19 +275,21 @@ DO ICHEM=1,NCHEM + NACTAERO + NGHG
       CALL ABOR1(" massdia chem not found " // CLNAME )   
    ENDIF  
 
-!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1)  & 
-!$OMP& PRIVATE (ICASE, JSTGLO, ICEND,ISTC, IBL, J, I) &
-!$OMP& PRIVATE ( ZPRH, ZLOCGP,ZPTROP )
 ! loop over differen contributions to mass budget
   DO ICASE= 1,ICCASE
 
-    ZTC(:,ICASE,:)=0.0_JPRB
+    !$OMP PARALLEL DO PRIVATE(IBL)
+    DO IBL=1,NGPBLKS
+      ZTC(:,ICASE,IBL)=0.0_JPRB
+    ENDDO
+    !$OMP END PARALLEL DO
 
     SELECT CASE (TRIM( CLCASEN(ICASE))) 
 
     CASE ('TOT_MASS' ) 
  
 !   copy GFL field to local array 
+       !$OMP PARALLEL DO PRIVATE(JSTGLO,ICEND,ISTC,IBL,JLEV,J)
        DO JSTGLO=1,NGPTOT,NPROMA
         ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
         ISTC=1
@@ -281,7 +300,9 @@ DO ICHEM=1,NCHEM + NACTAERO + NGHG
            ENDDO
          ENDDO
        ENDDO
+       !$OMP END PARALLEL DO
  ! calculate total col
+       !$OMP PARALLEL DO PRIVATE(JSTGLO,ICEND,ISTC,IBL)
        DO JSTGLO=1,NGPTOT,NPROMA
         ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
         ISTC=1
@@ -290,10 +311,12 @@ DO ICHEM=1,NCHEM + NACTAERO + NGHG
         & ZLOCGP(:,:,IBL),ZTC(:,ICASE,IBL))
 
        ENDDO
+       !$OMP END PARALLEL DO
 
   CASE ('TRP_MASS' ) 
 !   copy tropospheric GFL field to local array 
 
+       !$OMP PARALLEL DO PRIVATE(JSTGLO,ICEND,ISTC,IBL,JLEV,J)
        DO JSTGLO=1,NGPTOT,NPROMA
          ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
          ISTC=1
@@ -312,7 +335,9 @@ DO ICHEM=1,NCHEM + NACTAERO + NGHG
            ENDDO
          ENDDO
        ENDDO
+       !$OMP END PARALLEL DO
  ! calculate partial tropospheric col
+       !$OMP PARALLEL DO PRIVATE(JSTGLO,ICEND,ISTC,IBL)
        DO JSTGLO=1,NGPTOT,NPROMA
         ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
         ISTC=1
@@ -321,10 +346,11 @@ DO ICHEM=1,NCHEM + NACTAERO + NGHG
         & ZLOCGP(:,:,IBL),ZTC(:,ICASE,IBL))
 
        ENDDO
+       !$OMP END PARALLEL DO
 
   CASE ('TRPMS_NH' ) 
 !   copy tropospheric GFL field over extra-tropical  NH to local array 
-
+       !$OMP PARALLEL DO PRIVATE(JSTGLO,ICEND,ISTC,IBL,JLEV,J)
        DO JSTGLO=1,NGPTOT,NPROMA
          ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
          ISTC=1
@@ -343,7 +369,10 @@ DO ICHEM=1,NCHEM + NACTAERO + NGHG
            ENDDO
          ENDDO
        ENDDO
+       !$OMP END PARALLEL DO
+
  ! calculate partial tropospheric col over NH
+       !$OMP PARALLEL DO PRIVATE(JSTGLO,ICEND,ISTC,IBL)
        DO JSTGLO=1,NGPTOT,NPROMA
         ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
         ISTC=1
@@ -352,9 +381,11 @@ DO ICHEM=1,NCHEM + NACTAERO + NGHG
         & ZLOCGP(:,:,IBL),ZTC(:,ICASE,IBL))
 
        ENDDO
+       !$OMP END PARALLEL DO
 
   CASE ('TRPMS_SH' ) 
 !   copy tropospheric GFL field over extra-tropical SH to local array 
+       !$OMP PARALLEL DO PRIVATE(JSTGLO,ICEND,ISTC,IBL,JLEV,J)
        DO JSTGLO=1,NGPTOT,NPROMA
          ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
          ISTC=1
@@ -372,7 +403,9 @@ DO ICHEM=1,NCHEM + NACTAERO + NGHG
            ENDDO
          ENDDO
        ENDDO
+       !$OMP END PARALLEL DO
  ! calculate partial tropospheric col over SH
+       !$OMP PARALLEL DO PRIVATE(JSTGLO,ICEND,ISTC,IBL)
        DO JSTGLO=1,NGPTOT,NPROMA
         ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
         ISTC=1
@@ -381,9 +414,11 @@ DO ICHEM=1,NCHEM + NACTAERO + NGHG
         & ZLOCGP(:,:,IBL),ZTC(:,ICASE,IBL))
 
        ENDDO
+       !$OMP END PARALLEL DO
 
    CASE ('NEG_MASS' )
 !   copy GFL field to local array
+       !$OMP PARALLEL DO PRIVATE(JSTGLO,ICEND,ISTC,IBL,JLEV,J)
        DO JSTGLO=1,NGPTOT,NPROMA
         ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
         ISTC=1
@@ -395,8 +430,9 @@ DO ICHEM=1,NCHEM + NACTAERO + NGHG
            ENDDO
          ENDDO
        ENDDO
-
+       !$OMP END PARALLEL DO
  ! caluclate total col
+       !$OMP PARALLEL DO PRIVATE(JSTGLO,ICEND,ISTC,IBL)
        DO JSTGLO=1,NGPTOT,NPROMA
         ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
         ISTC=1
@@ -404,11 +440,12 @@ DO ICHEM=1,NCHEM + NACTAERO + NGHG
          CALL GPTCO3(NPROMA,ISTC,ICEND, NFLEVG,ZDELP(:,:,IBL),&
         & ZLOCGP(:,:,IBL),ZTC(:,ICASE,IBL))      
        ENDDO
-
+       !$OMP END PARALLEL DO
    CASE ('EMIS_FLX' )
 
       IF (ICHEMFLX > 0 ) THEN 
 ! map emissions flux into local array 
+        !$OMP PARALLEL DO PRIVATE(JSTGLO,ICEND,ISTC,IBL)
         DO JSTGLO=1,NGPTOT,NPROMA
           ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
           ISTC=1
@@ -417,13 +454,15 @@ DO ICHEM=1,NCHEM + NACTAERO + NGHG
               ZTC(J,ICASE,IBL) = (SD_XA(J,ICHEMFLX,IEXTR_EM,IBL))  
           ENDDO
         ENDDO
+        !$OMP END PARALLEL DO
       ENDIF
 
   CASE ('EMIS_ATM' )
 !     add air craft emissions 
      IF( TRIM(CLNAME) == "NO")  THEN
       !   3D NO emissions are accumulated in PEXTRA(:,IEXTR_FREE(1,1:2),IEXTR_EM) 
-      !   map emissions flux into local array 
+      !   map emissions flux into local array
+      !$OMP PARALLEL DO PRIVATE(JSTGLO,ICEND,ISTC,IBL)
       DO JSTGLO=1,NGPTOT,NPROMA
         ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
         ISTC=1
@@ -432,11 +471,13 @@ DO ICHEM=1,NCHEM + NACTAERO + NGHG
           ZTC(J,ICASE,IBL) =  SD_XA(J,IEXTR_FREE(1,2),IEXTR_EM,IBL)  
         ENDDO
       ENDDO
+      !$OMP END PARALLEL DO
     ENDIF
 !     add AC emissions as NO2  
      IF( TRIM(CLNAME) == "NO2")  THEN
       !   3D NO emissions are accumulated in PEXTRA(:,IEXTR_FREE(1,1:2),IEXTR_EM) 
       !   map emissions flux into local array 
+      !$OMP PARALLEL DO PRIVATE(JSTGLO,ICEND,ISTC,IBL,J)
       DO JSTGLO=1,NGPTOT,NPROMA
         ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
         ISTC=1
@@ -445,9 +486,11 @@ DO ICHEM=1,NCHEM + NACTAERO + NGHG
           ZTC(J,ICASE,IBL) = SD_XA(J,IEXTR_FREE(1,1),IEXTR_EM,IBL)  
         ENDDO
       ENDDO
+      !$OMP END PARALLEL DO
     ENDIF
-    IF( TRIM(CLNAME) == "CH4")  THEN
+    IF( TRIM(CHEM_SCHEME) == "tm5" .AND.  TRIM(CLNAME) == "CH4")  THEN
     !      see chem_main , UBC CH4 are stored in IEXTR_FREE(1,3) 
+      !$OMP PARALLEL DO PRIVATE(JSTGLO,ICEND,ISTC,IBL,J)
       DO JSTGLO=1,NGPTOT,NPROMA
         ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
         ISTC=1
@@ -456,9 +499,11 @@ DO ICHEM=1,NCHEM + NACTAERO + NGHG
           ZTC(J,ICASE,IBL) = SD_XA(J,IEXTR_FREE(1,3),IEXTR_EM,IBL)   
         ENDDO
       ENDDO
+      !$OMP END PARALLEL DO
     ENDIF
-    IF( TRIM(CLNAME) == "HNO3")  THEN
+    IF(TRIM(CHEM_SCHEME) == "tm5" .AND. TRIM(CLNAME) == "HNO3")  THEN
 !     see chem_main , UBC HNO3 are strored in IEXTR_FREE(1,4) 
+      !$OMP PARALLEL DO PRIVATE(JSTGLO,ICEND,ISTC,IBL,J)
       DO JSTGLO=1,NGPTOT,NPROMA
         ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
         ISTC=1
@@ -467,9 +512,11 @@ DO ICHEM=1,NCHEM + NACTAERO + NGHG
           ZTC(J,ICASE,IBL) = SD_XA(J,IEXTR_FREE(1,4),IEXTR_EM,IBL)   
         ENDDO
       ENDDO
+      !$OMP END PARALLEL DO
     ENDIF
     IF( TRIM(CLNAME) == "CO2_GHG")  THEN
 !     see chem_main , CO2 aircraft emissions are stored  IEXTR_FREE(1,5) 
+      !$OMP PARALLEL DO PRIVATE(JSTGLO,ICEND,ISTC,IBL,J)
       DO JSTGLO=1,NGPTOT,NPROMA
         ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
         ISTC=1
@@ -478,6 +525,7 @@ DO ICHEM=1,NCHEM + NACTAERO + NGHG
           ZTC(J,ICASE,IBL) = SD_XA(J,IEXTR_FREE(1,5),IEXTR_EM,IBL)   
         ENDDO
       ENDDO
+      !$OMP END PARALLEL DO
     ENDIF
 
 
@@ -486,6 +534,7 @@ DO ICHEM=1,NCHEM + NACTAERO + NGHG
 
     IF (ICHEMDV > 0  ) THEN 
 !   map emissions flux into local array 
+      !$OMP PARALLEL DO PRIVATE(JSTGLO,ICEND,ISTC,IBL,J)
       DO JSTGLO=1,NGPTOT,NPROMA
         ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
         ISTC=1
@@ -494,6 +543,7 @@ DO ICHEM=1,NCHEM + NACTAERO + NGHG
               ZTC(J,ICASE,IBL) = (SD_XA(J,ICHEMDV,IEXTR_DD,IBL))  
         ENDDO
       ENDDO
+      !$OMP END PARALLEL DO
     ENDIF
 
 
@@ -501,6 +551,7 @@ DO ICHEM=1,NCHEM + NACTAERO + NGHG
 
     IF (ICHEMSCAV > 0 ) THEN 
 ! map wet depsition flux from extr2d field into local array 
+      !$OMP PARALLEL DO PRIVATE(JSTGLO,ICEND,ISTC,IBL,J)
       DO JSTGLO=1,NGPTOT,NPROMA
         ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
         ISTC=1
@@ -509,10 +560,11 @@ DO ICHEM=1,NCHEM + NACTAERO + NGHG
            ZTC(J,ICASE,IBL)= SD_XA(J,ICHEMSCAV,IEXTR_WD,IBL) 
         ENDDO
       ENDDO
+      !$OMP END PARALLEL DO
     ENDIF 
   
    CASE ('CHEM_TND' ) 
- 
+       !$OMP PARALLEL DO PRIVATE(JSTGLO,ICEND,ISTC,IBL,J)
        DO JSTGLO=1,NGPTOT,NPROMA
          ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
          ISTC=1
@@ -521,9 +573,9 @@ DO ICHEM=1,NCHEM + NACTAERO + NGHG
            ZTC(J,ICASE,IBL) = SD_XA(J,ICHEM,IEXTR_CH, IBL)   
          ENDDO
        ENDDO
-
+       !$OMP END PARALLEL DO
    CASE ('CHEM_TRO' ) 
- 
+       !$OMP PARALLEL DO PRIVATE(JSTGLO,ICEND,ISTC,IBL,J)
        DO JSTGLO=1,NGPTOT,NPROMA
          ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
          ISTC=1
@@ -532,9 +584,9 @@ DO ICHEM=1,NCHEM + NACTAERO + NGHG
            ZTC(J,ICASE,IBL) = SD_XA(J,ICHEM,IEXTR_CHTR, IBL)   
          ENDDO
        ENDDO
-
+       !$OMP END PARALLEL DO
   CASE ('ROH_TEND' ) 
- 
+      !$OMP PARALLEL DO PRIVATE(JSTGLO,ICEND,ISTC,IBL,J)
       DO JSTGLO=1,NGPTOT,NPROMA
         ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
         ISTC=1
@@ -543,9 +595,9 @@ DO ICHEM=1,NCHEM + NACTAERO + NGHG
           ZTC(J,ICASE,IBL) = SD_XA(J,ICHEM,IEXTR_ROH, IBL)   
         ENDDO
       ENDDO
-       
+      !$OMP END PARALLEL DO
  CASE ('ROH_TROP' ) 
- 
+      !$OMP PARALLEL DO PRIVATE(JSTGLO,ICEND,ISTC,IBL,J)
       DO JSTGLO=1,NGPTOT,NPROMA
         ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
         ISTC=1
@@ -553,10 +605,12 @@ DO ICHEM=1,NCHEM + NACTAERO + NGHG
         DO J=ISTC,ICEND
           ZTC(J,ICASE,IBL) = SD_XA(J,ICHEM,IEXTR_ROH_TROP, IBL)   
         ENDDO
-      ENDDO       
+      ENDDO
+      !$OMP END PARALLEL DO
 
   CASE ('ROH_TRNH' ) 
 ! reaction budget with OH, tropospheric NH-extra-tropics only
+      !$OMP PARALLEL DO PRIVATE(JSTGLO,ICEND,ISTC,IBL,J)
       DO JSTGLO=1,NGPTOT,NPROMA
         ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
         ISTC=1
@@ -569,9 +623,10 @@ DO ICHEM=1,NCHEM + NACTAERO + NGHG
           ENDIF
         ENDDO
       ENDDO       
- 
+      !$OMP END PARALLEL DO
   CASE ('ROH_TRSH' ) 
 ! reaction budget with OH, tropospheric SH-extra-tropics only
+      !$OMP PARALLEL DO PRIVATE(JSTGLO,ICEND,ISTC,IBL,J)
       DO JSTGLO=1,NGPTOT,NPROMA
         ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
         ISTC=1
@@ -579,14 +634,16 @@ DO ICHEM=1,NCHEM + NACTAERO + NGHG
         DO J=ISTC,ICEND
           IF (YDGSGEOM_NB%GELAT(J+JSTGLO-1) < (-0.1667_JPRB * RPI)) THEN 
             ZTC(J,ICASE,IBL) = SD_XA(J,ICHEM,IEXTR_ROH_TROP, IBL)   
-          ELSE 
+          ELSE
             ZTC(J,ICASE,IBL) = 0._JPRB
           ENDIF
         ENDDO
-      ENDDO       
+      ENDDO
+      !$OMP END PARALLEL DO
 
   CASE ('PHO_TEND' ) 
     IF (IPHOTO > 0 ) THEN 
+      !$OMP PARALLEL DO PRIVATE(JSTGLO,ICEND,ISTC,IBL,J)
       DO JSTGLO=1,NGPTOT,NPROMA
         ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
         ISTC=1
@@ -595,10 +652,12 @@ DO ICHEM=1,NCHEM + NACTAERO + NGHG
           ZTC(J,ICASE,IBL) = SD_XA(J,IPHOTO,IEXTR_PH, IBL)   
         ENDDO
       ENDDO
+      !$OMP END PARALLEL DO
     ENDIF
 
   CASE ('PHO_TROP' ) 
      IF (IPHOTO > 0 ) THEN 
+       !$OMP PARALLEL DO PRIVATE(JSTGLO,ICEND,ISTC,IBL,J)
        DO JSTGLO=1,NGPTOT,NPROMA
         ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
         ISTC=1
@@ -607,11 +666,13 @@ DO ICHEM=1,NCHEM + NACTAERO + NGHG
           ZTC(J,ICASE,IBL) = SD_XA(J,IPHOTO+NPHOTO,IEXTR_PH, IBL)   
         ENDDO
        ENDDO
+       !$OMP END PARALLEL DO
     ENDIF
 
   CASE ('PHO_TRNH' ) 
  ! reaction budget of photolysis, tropospheric NH-extra-tropics only
      IF (IPHOTO > 0 ) THEN 
+       !$OMP PARALLEL DO PRIVATE(JSTGLO,ICEND,ISTC,IBL,J)
        DO JSTGLO=1,NGPTOT,NPROMA
         ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
         ISTC=1
@@ -624,11 +685,13 @@ DO ICHEM=1,NCHEM + NACTAERO + NGHG
           ENDIF
         ENDDO
        ENDDO
+       !$OMP END PARALLEL DO
      ENDIF 
  
  CASE ('PHO_TRSH' ) 
 ! reaction budget of photolysis, tropospheric SH-extra-tropics only
      IF (IPHOTO > 0 ) THEN 
+       !$OMP PARALLEL DO PRIVATE(JSTGLO,ICEND,ISTC,IBL,J)
        DO JSTGLO=1,NGPTOT,NPROMA
         ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
         ISTC=1
@@ -641,6 +704,7 @@ DO ICHEM=1,NCHEM + NACTAERO + NGHG
           ENDIF
         ENDDO
        ENDDO   
+       !$OMP END PARALLEL DO
      ENDIF 
 
   CASE ('NEGA_FIX' )
@@ -648,6 +712,7 @@ DO ICHEM=1,NCHEM + NACTAERO + NGHG
 ! negative fix addition is stored in extra field iextr_ng , level indicates species 
        
 ! copy GFL field to local array
+       !$OMP PARALLEL DO PRIVATE(JSTGLO,ICEND,ISTC,IBL,J)
        DO JSTGLO=1,NGPTOT,NPROMA
          ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
          ISTC=1
@@ -656,13 +721,14 @@ DO ICHEM=1,NCHEM + NACTAERO + NGHG
             ZTC(J,ICASE,IBL) = SD_XA(J,ICHEM,IEXTR_NG, IBL)
          ENDDO
        ENDDO
+       !$OMP END PARALLEL DO
 
   CASE ('FLUX_ERR' )
 
 ! negative fix addition is stored in extra field iextr_ng , level indicates species 
        
 ! copy GFL field to local array
-
+       !$OMP PARALLEL DO PRIVATE(JSTGLO,ICEND,ISTC,IBL,J)
        DO JSTGLO=1,NGPTOT,NPROMA
          ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
          ISTC=1
@@ -671,6 +737,7 @@ DO ICHEM=1,NCHEM + NACTAERO + NGHG
            ZTC(J,ICASE,IBL) = SD_XA(J,ICHEM,IEXTR_FE, IBL)
          ENDDO
        ENDDO
+       !$OMP END PARALLEL DO
 
   CASE DEFAULT 
 
@@ -679,8 +746,6 @@ DO ICHEM=1,NCHEM + NACTAERO + NGHG
   END SELECT  
 
   ENDDO ! ICASE
-
-!$OMP END PARALLEL DO 
 
   CALL GPNORM1(YDGEOMETRY,ZTC,ICCASE,.FALSE.,PNORMS=ZTM)
 
@@ -709,8 +774,9 @@ DO ICHEM=1,NCHEM + NACTAERO + NGHG
     ELSE
 
       ! write header 
-      IF(ICHEM == 1 .AND. NSTEP == 1 ) WRITE(NULOUT,'(3a13,33a16)') ' MASSDIA ', ' NAME ', '  SIM_HOUR ',CLCASEN(1:ICCASE),&
-     &    'MASS_CHG', 'RESIDUAL','MASS_CHG_r', 'RESIDUAL_r', ' SLMGLO_ER1 ' ,' SLMGLO_ER2 ', ' SLMTRO_ERR1 ' ,' SLMTRO_ERR2 '    
+      IF(ICHEM == 1 .AND. NSTEP*TSTEP/3600.0_JPRB == ZTOUT ) & 
+     &  WRITE(NULOUT,'(3a13,33a16)') ' MASSDIA ', ' NAME ', '  SIM_HOUR ',CLCASEN(1:ICCASE), &
+     &  'MASS_CHG', 'RESIDUAL','MASS_CHG_r', 'RESIDUAL_r', ' SLMGLO_ER1 ' ,' SLMGLO_ER2 ', ' SLMTRO_ERR1 ' ,' SLMTRO_ERR2 '    
 
       ! calculate total mass change in time step
       ZDELTA=ZTM(1,1)-ZINIMASS(ICHEM)
@@ -748,6 +814,7 @@ IF (LCHEM_DIAC .AND. NSTEP > 0) THEN
 ! all budget 
   DO ICASE = 1, NBUD_EXTRA
 !  ! Extra chemistry reaction budgets
+       !$OMP PARALLEL DO PRIVATE(JSTGLO,ICEND,ISTC,IBL,J)
        DO JSTGLO=1,NGPTOT,NPROMA
         ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
         ISTC=1
@@ -756,12 +823,13 @@ IF (LCHEM_DIAC .AND. NSTEP > 0) THEN
           ZTC(J,ICASE,IBL) = SD_XA(J,ICASE,IEXTR_CHEMX, IBL)   
         ENDDO
        ENDDO
+       !$OMP END PARALLEL DO
    ENDDO 
 
    CALL GPNORM1(YDGEOMETRY,ZTC,ICCASE,.FALSE.,PNORMS=ZTM)
    IF (MYPROC == 1) THEN
       ! write header 
-      IF(NSTEP == 1 ) WRITE(NULOUT,'(3a10,20a16)')&
+      IF( NSTEP*TSTEP/3600.0_JPRB == ZTOUT ) WRITE(NULOUT,'(3a10,20a16)')&
        & ' OZONBUD ', ' REGION ', '  SIM_HOUR ',RATNAM(CHEM_BUDG(1:NBUD_EXTRA_CHEM)),"JO2","JA_CH2O"
 
       ZTM(1,1:NBUD_EXTRA) = ZTM(1,1:NBUD_EXTRA) * ZAREA 
@@ -773,6 +841,7 @@ IF (LCHEM_DIAC .AND. NSTEP > 0) THEN
 ! trop budget 
   DO ICASE = 1, NBUD_EXTRA
 !  ! Extra chemistry reaction budgets
+       !$OMP PARALLEL DO PRIVATE(JSTGLO,ICEND,ISTC,IBL,J)
        DO JSTGLO=1,NGPTOT,NPROMA
         ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
         ISTC=1
@@ -781,6 +850,7 @@ IF (LCHEM_DIAC .AND. NSTEP > 0) THEN
           ZTC(J,ICASE,IBL) = SD_XA(J,ICASE+NBUD_EXTRA,IEXTR_CHEMX, IBL)
         ENDDO
        ENDDO
+       !$OMP END PARALLEL DO
    ENDDO
 
 
@@ -796,6 +866,7 @@ IF (LCHEM_DIAC .AND. NSTEP > 0) THEN
 ! extra chemistry budget, tropospheric NH-extra-tropics only
   DO ICASE = 1, NBUD_EXTRA
 !  ! Extra chemistry reaction budgets
+       !$OMP PARALLEL DO PRIVATE(JSTGLO,ICEND,ISTC,IBL,J)
        DO JSTGLO=1,NGPTOT,NPROMA
         ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
         ISTC=1
@@ -808,6 +879,7 @@ IF (LCHEM_DIAC .AND. NSTEP > 0) THEN
           ENDIF
         ENDDO
        ENDDO
+       !$OMP END PARALLEL DO
    ENDDO
 
 
@@ -824,6 +896,7 @@ IF (LCHEM_DIAC .AND. NSTEP > 0) THEN
 ! trop budget SH extratropics 
   DO ICASE = 1, NBUD_EXTRA
 !  ! Extra chemistry reaction budgets
+       !$OMP PARALLEL DO PRIVATE(JSTGLO,ICEND,ISTC,IBL,J)
        DO JSTGLO=1,NGPTOT,NPROMA
         ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
         ISTC=1
@@ -836,6 +909,7 @@ IF (LCHEM_DIAC .AND. NSTEP > 0) THEN
            ENDIF
         ENDDO
        ENDDO
+       !$OMP END PARALLEL DO
    ENDDO
 
    CALL GPNORM1(YDGEOMETRY,ZTC,ICCASE,.FALSE.,PNORMS=ZTM)

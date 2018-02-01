@@ -26,7 +26,6 @@ module DataSetDescriptor
   !    30-Mar-2006  J. de Kloe Adapted Init_DSD to use -1 as missing indicator
   !                            (can be replaced later by NMDI if needed)
   !    18-Apr-2006  J. de Kloe Added the missing_indicator_bytes* parameters
-  !    12-May-2006  D. Tan     Null use of ParKind1 module
   !    17-Jul-2006  D. Tan     added name and type for L1B_Product and 
   !                            CLM_Product, revise names of L2B DataSets
   !    31-Jul-2006  J. de Kloe made Write_DSD_to_KVT_Jos_buff generic
@@ -61,7 +60,6 @@ module DataSetDescriptor
   !                            as required by AE-IPF-239
   !  #]
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE XML_module, only: xml_node_type, max_str_len, &
                         ee_vh_name, ee_sph_name, &
                         xml_tree_set_string_node_value, xml_tree_add_child, &

@@ -1,15 +1,36 @@
-SUBROUTINE rttov_alloc_aux_prof( &
-            & err,       &
-            & nprofiles, &
-            & nlevels,   &
-            & id_sensor, &
-            & aux_prof,  &
-            & opts,      &
-            & asw,       &
-            & init, &
-            alloc_layer_vars)
 ! Description:
-!   Allocates/deallocates the auxiliary profile structure
+!> @file
+!!   Allocate/deallocate internal auxiliary profiles structure.
+!
+!> @brief
+!!   Allocate/deallocate internal auxiliary profiles structure.
+!!
+!! @details
+!!   This structure contains results of various internal calculations
+!!   related to the input profiles. Some data is required only on
+!!   coefficient levels, some only on user levels and some on both:
+!!   - information related to the near-surface level/layer (user and coef
+!!     levels)
+!!   - information related to the near-cloud level/layer (for the simple-
+!!     cloud scheme; user and coef levels)
+!!   - quantities used in predictor calculations (coef levels)
+!!   - debeye calculations for CLW absorption model (for clear-sky MW
+!!     simulations; coef levels)
+!!   - data for relative humidity calculations for interpolation of aerosol
+!!     optical properties (for VIS/IR simulations; user levels)
+!!   - ice cloud effective diameter calculations (for VIS/IR simulations; user
+!!     levels)
+!!
+!! @param[out]    err               status on exit
+!! @param[in]     nprofiles         number of profiles being simulated
+!! @param[in]     nlevels           number of levels in input profiles
+!! @param[in]     id_sensor         ID of sensor type (IR, hi-res IR, MW or polarimeter)
+!! @param[in,out] aux_prof          auxiliary profiles structure to (de)allocate
+!! @param[in]     opts              options to configure the simulations
+!! @param[in]     asw               1_jpim => allocate; 0_jpim => deallocate
+!! @param[in]     init              set .TRUE. to initialise newly allocated structures, optional
+!! @param[in]     alloc_layer_vars  flag to indicate arrays for predictor calculations should be allocated,
+!!                                    only required for aux_prof on coefficient levels, optional
 !
 ! Copyright:
 !    This software was developed within the context of
@@ -20,39 +41,35 @@ SUBROUTINE rttov_alloc_aux_prof( &
 !    within the NWP SAF. The partners in the NWP SAF are
 !    the Met Office, ECMWF, KNMI and MeteoFrance.
 !
-!    Copyright 2010, EUMETSAT, All Rights Reserved.
+!    Copyright 2016, EUMETSAT, All Rights Reserved.
 !
-! Method:
-!
-! Current Code Owner: SAF NWP
-!
-! History:
-! Version   Date     Comment
-! -------   ----     -------
-! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
-!
-!
-! Code Description:
-!   Language:           Fortran 90.
-!   Software Standards: "European Standards for Writing and
-!     Documenting Exchangeable Fortran 90 Code".
+SUBROUTINE rttov_alloc_aux_prof( &
+              err,       &
+              nprofiles, &
+              nlevels,   &
+              id_sensor, &
+              aux_prof,  &
+              opts,      &
+              asw,       &
+              init,      &
+              alloc_layer_vars)
 !INTF_OFF
 #include "throw.h"
 !INTF_ON
-  USE rttov_types, ONLY : rttov_options, profile_aux
+  USE rttov_types, ONLY : rttov_options, rttov_profile_aux
   USE parkind1, ONLY : jpim, jplm
 !INTF_OFF
-  USE rttov_const, ONLY : sensor_id_mw, sensor_id_po
+  USE rttov_const, ONLY : sensor_id_mw, sensor_id_po, naer_max
 !INTF_ON
-  INTEGER(KIND=jpim) , INTENT(OUT)               :: err
-  INTEGER(KIND=jpim) , INTENT(IN)                :: nprofiles
-  INTEGER(KIND=jpim) , INTENT(IN)                :: nlevels
-  INTEGER(KIND=jpim) , INTENT(IN)                :: id_sensor
-  TYPE(profile_aux  ), INTENT(INOUT)             :: aux_prof
-  TYPE(rttov_options), INTENT(IN)                :: opts
-  INTEGER(KIND=jpim) , INTENT(IN)                :: asw
-  LOGICAL(KIND=jpim) , OPTIONAL     , INTENT(IN) :: init
-  LOGICAL(KIND=jplm) , OPTIONAL     , INTENT(IN) :: alloc_layer_vars
+  INTEGER(KIND=jpim),      INTENT(OUT)            :: err
+  INTEGER(KIND=jpim),      INTENT(IN)             :: nprofiles
+  INTEGER(KIND=jpim),      INTENT(IN)             :: nlevels
+  INTEGER(KIND=jpim),      INTENT(IN)             :: id_sensor
+  TYPE(rttov_profile_aux), INTENT(INOUT)          :: aux_prof
+  TYPE(rttov_options),     INTENT(IN)             :: opts
+  INTEGER(KIND=jpim),      INTENT(IN)             :: asw
+  LOGICAL(KIND=jpim),      INTENT(IN),   OPTIONAL :: init
+  LOGICAL(KIND=jplm),      INTENT(IN),   OPTIONAL :: alloc_layer_vars
 !INTF_END
 
 #include "rttov_errorreport.intfb.h"
@@ -70,44 +87,37 @@ SUBROUTINE rttov_alloc_aux_prof( &
   IF (PRESENT(alloc_layer_vars)) alloc_layer_vars1 = alloc_layer_vars
   IF (PRESENT(init)) init1 = init
 
-  IF (asw .EQ. 1) THEN
-    NULLIFY (aux_prof%s)
-    NULLIFY (aux_prof%debye_prof)
-    NULLIFY (aux_prof%dg)
-    NULLIFY (aux_prof%fac1_dg)
-    NULLIFY (aux_prof%fac2_dg)
-    NULLIFY (aux_prof%fac3_dg)
-    NULLIFY (aux_prof%iaernum)
-    NULLIFY (aux_prof%iaertyp)
-    NULLIFY (aux_prof%relhum)
-    NULLIFY (aux_prof%relhumref)
-    NULLIFY (aux_prof%relhumref)
+  IF (asw == 1) THEN
+    CALL nullify_struct()
 
-    ALLOCATE (aux_prof%s(nprofiles), STAT = ERR)
-    THROWM( ERR .NE. 0 , "allocation of aux_prof%s")
-    IF (id_sensor == sensor_id_mw .OR. id_sensor == sensor_id_po) THEN
-      ALLOCATE (aux_prof%debye_prof(5, nlevels, nprofiles), STAT = ERR)
-      THROWM( ERR .NE. 0 , "allocation of aux_prof%debye_prof")
+    ALLOCATE (aux_prof%s(nprofiles), STAT = err)
+    THROWM(err .NE. 0, "allocation of aux_prof%s")
+
+    IF ((id_sensor == sensor_id_mw .OR. id_sensor == sensor_id_po) .AND. opts%rt_mw%clw_data) THEN
+      ALLOCATE (aux_prof%debye_prof(5, nlevels, nprofiles), STAT = err)
+      THROWM(err .NE. 0, "allocation of aux_prof%debye_prof")
     ENDIF
-    IF (opts%rt_ir%addclouds) THEN
-      ALLOCATE (aux_prof%dg(nlevels, nprofiles), STAT = ERR)
-      THROWM( ERR .NE. 0 , "allocation of aux_prof%dg")
-      ALLOCATE (aux_prof%fac1_dg(nlevels, nprofiles), STAT = ERR)
-      THROWM( ERR .NE. 0 , "allocation of aux_prof%fac1_dg")
-      ALLOCATE (aux_prof%fac2_dg(nlevels, nprofiles), STAT = ERR)
-      THROWM( ERR .NE. 0 , "allocation of aux_prof%fac2_dg")
-      ALLOCATE (aux_prof%fac3_dg(nlevels, nprofiles), STAT = ERR)
-      THROWM( ERR .NE. 0 , "allocation of aux_prof%fac3_dg")
+
+    IF (opts%rt_ir%addclouds .AND. .NOT. opts%rt_ir%user_cld_opt_param) THEN
+      ALLOCATE (aux_prof%dg(nlevels, nprofiles),      &
+                aux_prof%fac1_dg(nlevels, nprofiles), &
+                aux_prof%fac2_dg(nlevels, nprofiles), &
+                aux_prof%fac3_dg(nlevels, nprofiles), STAT = err)
+      THROWM(err .NE. 0, "allocation of ice effective diameter aux arrays")
     ENDIF
-    IF (opts%rt_ir%addaerosl) THEN
-      ALLOCATE (aux_prof%iaernum(nlevels, nprofiles), STAT = ERR)
-      THROWM( ERR .NE. 0 , "allocation of aux_prof%iaernum")
-      ALLOCATE (aux_prof%iaertyp(11, nlevels, nprofiles), STAT = ERR)
-      THROWM( ERR .NE. 0 , "allocation of aux_prof%iaertyp")
-      ALLOCATE (aux_prof%relhum(nlevels, nprofiles), STAT = ERR)
-      THROWM( ERR .NE. 0 , "allocation of aux_prof%relhum")
-      ALLOCATE (aux_prof%relhumref(nlevels, nprofiles), STAT = ERR)
-      THROWM( ERR .NE. 0 , "allocation of aux_prof%relhumref")
+
+    IF (opts%rt_ir%addaerosl .AND. .NOT. opts%rt_ir%user_aer_opt_param) THEN
+      ALLOCATE (aux_prof%iaernum(nlayers, nprofiles),           &
+                aux_prof%iaertyp(naer_max, nlayers, nprofiles), &
+                aux_prof%relhum(nlayers, nprofiles),            &
+                aux_prof%relhumref(nlayers, nprofiles),         &
+                aux_prof%tave(nlayers, nprofiles),              &
+                aux_prof%wmixave(nlayers, nprofiles),           &
+                aux_prof%xpresave(nlayers, nprofiles),          &
+                aux_prof%esw(nlayers, nprofiles),               &
+                aux_prof%esi(nlayers, nprofiles),               &
+                aux_prof%ppv(nlayers, nprofiles), STAT = err)
+      THROWM(err .NE. 0, "allocation of aerosol scattering aux arrays")
     ENDIF
 
     IF (alloc_layer_vars1) THEN
@@ -122,39 +132,42 @@ SUBROUTINE rttov_alloc_aux_prof( &
         aux_prof%or_sqrt(nlayers, nprofiles), aux_prof%ow_sqrt(nlayers, nprofiles), &
         aux_prof%wr(nlayers, nprofiles), aux_prof%or(nlayers, nprofiles), &
         aux_prof%tw(nlayers, nprofiles), aux_prof%ww(nlayers, nprofiles), &
-        aux_prof%ow(nlayers, nprofiles), aux_prof%sum(nlayers, 2))
+        aux_prof%ow(nlayers, nprofiles), aux_prof%sum(nlayers, 2), STAT = err)
+      THROWM(err .NE. 0, "allocation of aux_prof layer quantities")
     ENDIF
 
-    IF (init1) THEN
-      CALL rttov_init_aux_prof(aux_prof)
-    ENDIF
+    IF (init1) CALL rttov_init_aux_prof(aux_prof)
   ENDIF
-  IF (asw .EQ. 0) THEN
-    DEALLOCATE (aux_prof%s, STAT = ERR)
-    THROWM( ERR .NE. 0 , "allocation of aux_prof%s")
-    IF (id_sensor == sensor_id_mw .OR. id_sensor == sensor_id_po) THEN
-      DEALLOCATE (aux_prof%debye_prof, STAT = ERR)
-      THROWM( ERR .NE. 0 , "allocation of aux_prof%debye_prof")
+
+  IF (asw == 0) THEN
+    DEALLOCATE (aux_prof%s, STAT = err)
+    THROWM(err .NE. 0, "deallocation of aux_prof%s")
+
+    IF ((id_sensor == sensor_id_mw .OR. id_sensor == sensor_id_po) .AND. opts%rt_mw%clw_data) THEN
+      DEALLOCATE (aux_prof%debye_prof, STAT = err)
+      THROWM(err .NE. 0, "deallocation of aux_prof%debye_prof")
     ENDIF
-    IF (opts%rt_ir%addclouds) THEN
-      DEALLOCATE (aux_prof%dg, STAT = ERR)
-      THROWM( ERR .NE. 0 , "allocation of aux_prof%dg")
-      DEALLOCATE (aux_prof%fac1_dg, STAT = ERR)
-      THROWM( ERR .NE. 0 , "allocation of aux_prof%fac1_dg")
-      DEALLOCATE (aux_prof%fac2_dg, STAT = ERR)
-      THROWM( ERR .NE. 0 , "allocation of aux_prof%fac2_dg")
-      DEALLOCATE (aux_prof%fac3_dg, STAT = ERR)
-      THROWM( ERR .NE. 0 , "allocation of aux_prof%fac3_dg")
+
+    IF (opts%rt_ir%addclouds .AND. .NOT. opts%rt_ir%user_cld_opt_param) THEN
+      DEALLOCATE (aux_prof%dg,      &
+                  aux_prof%fac1_dg, &
+                  aux_prof%fac2_dg, &
+                  aux_prof%fac3_dg, STAT = err)
+      THROWM(err .NE. 0, "deallocation of ice effective diameter aux arrays")
     ENDIF
-    IF (opts%rt_ir%addaerosl) THEN
-      DEALLOCATE (aux_prof%iaernum, STAT = ERR)
-      THROWM( ERR .NE. 0 , "allocation of aux_prof%iaernum")
-      DEALLOCATE (aux_prof%iaertyp, STAT = ERR)
-      THROWM( ERR .NE. 0 , "allocation of aux_prof%iaertyp")
-      DEALLOCATE (aux_prof%relhum, STAT = ERR)
-      THROWM( ERR .NE. 0 , "allocation of aux_prof%relhum")
-      DEALLOCATE (aux_prof%relhumref, STAT = ERR)
-      THROWM( ERR .NE. 0 , "allocation of aux_prof%relhumref")
+
+    IF (opts%rt_ir%addaerosl .AND. .NOT. opts%rt_ir%user_aer_opt_param) THEN
+      DEALLOCATE (aux_prof%iaernum,   &
+                  aux_prof%iaertyp,   &
+                  aux_prof%relhum,    &
+                  aux_prof%relhumref, &
+                  aux_prof%tave,      &
+                  aux_prof%wmixave,   &
+                  aux_prof%xpresave,  &
+                  aux_prof%esw,       &
+                  aux_prof%esi,       &
+                  aux_prof%ppv, STAT = err)
+      THROWM(err .NE. 0, "deallocation of aerosol scattering aux arrays")
     ENDIF
 
     IF (alloc_layer_vars1) THEN
@@ -163,26 +176,36 @@ SUBROUTINE rttov_alloc_aux_prof( &
         aux_prof%dto, aux_prof%tr, aux_prof%tr_r, aux_prof%tw_sqrt, &
         aux_prof%wr_sqrt, aux_prof%wr_rsqrt, aux_prof%tw_4rt, aux_prof%ww_r, aux_prof%ow_rsqrt,&
         aux_prof%ow_r, aux_prof%or_sqrt, aux_prof%ow_sqrt, aux_prof%wr, aux_prof%or, aux_prof%tw, &
-        aux_prof%ww, aux_prof%ow, aux_prof%sum)
-
-      NULLIFY(&
-        aux_prof%t_layer, aux_prof%w_layer, aux_prof%o3_layer, aux_prof%dt, &
-        aux_prof%dto, aux_prof%tr, aux_prof%tr_r, aux_prof%tw_sqrt, &
-        aux_prof%wr_sqrt, aux_prof%wr_rsqrt, aux_prof%tw_4rt, aux_prof%ww_r, aux_prof%ow_rsqrt,&
-        aux_prof%ow_r, aux_prof%or_sqrt, aux_prof%ow_sqrt, aux_prof%wr, aux_prof%or, aux_prof%tw, &
-        aux_prof%ww, aux_prof%ow, aux_prof%sum)
+        aux_prof%ww, aux_prof%ow, aux_prof%sum, STAT = err)
+      THROWM(err .NE. 0, "deallocation of aux_prof layer quantities")
     ENDIF
 
-    NULLIFY (aux_prof%s)
-    NULLIFY (aux_prof%debye_prof)
-    NULLIFY (aux_prof%dg)
-    NULLIFY (aux_prof%fac1_dg)
-    NULLIFY (aux_prof%fac2_dg)
-    NULLIFY (aux_prof%fac3_dg)
-    NULLIFY (aux_prof%iaernum)
-    NULLIFY (aux_prof%iaertyp)
-    NULLIFY (aux_prof%relhum)
-    NULLIFY (aux_prof%relhumref)
+    CALL nullify_struct()
   ENDIF
   CATCH
+CONTAINS
+  SUBROUTINE nullify_struct()
+    NULLIFY (aux_prof%s)
+    NULLIFY (aux_prof%debye_prof)
+    NULLIFY (aux_prof%dg,      &
+             aux_prof%fac1_dg, &
+             aux_prof%fac2_dg, &
+             aux_prof%fac3_dg)
+    NULLIFY (aux_prof%iaernum,   &
+             aux_prof%iaertyp,   &
+             aux_prof%relhum,    &
+             aux_prof%relhumref, &
+             aux_prof%tave,      &
+             aux_prof%wmixave,   &
+             aux_prof%xpresave,  &
+             aux_prof%esw,       &
+             aux_prof%esi,       &
+             aux_prof%ppv)
+    NULLIFY(&
+      aux_prof%t_layer, aux_prof%w_layer, aux_prof%o3_layer, aux_prof%dt, &
+      aux_prof%dto, aux_prof%tr, aux_prof%tr_r, aux_prof%tw_sqrt, &
+      aux_prof%wr_sqrt, aux_prof%wr_rsqrt, aux_prof%tw_4rt, aux_prof%ww_r, aux_prof%ow_rsqrt,&
+      aux_prof%ow_r, aux_prof%or_sqrt, aux_prof%ow_sqrt, aux_prof%wr, aux_prof%or, aux_prof%tw, &
+      aux_prof%ww, aux_prof%ow, aux_prof%sum)
+  END SUBROUTINE nullify_struct
 END SUBROUTINE 

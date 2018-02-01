@@ -15,6 +15,7 @@ list( APPEND ifs_model_files
     FieldsIFS.cc
     FieldsIFS.h
     FieldsIFS.interface.F90
+    FieldsIFS.list.F90
     GeometryIFS.h
     GeometryIFS.interface.F90
     GomData.cc
@@ -25,6 +26,12 @@ list( APPEND ifs_model_files
     IfsTraits.h
     IncrementIFS.cc
     IncrementIFS.h
+    IncrEnsCtlVecIFS.h
+    IncrEnsCtlVecIFS.cc
+    IncrModCtlVecIFS.h
+    IncrModCtlVecIFS.cc
+    IncrModCtlVecIFS.interface.F90
+    IncrModCtlVecLList.F90
     LinearModelIFS.cc
     LinearModelIFS.h
     LinearModelIFS.interface.F90
@@ -47,9 +54,18 @@ list( APPEND ifs_model_files
     ObsBiasCovariance.cc
     ObsBiasCovariance.h
     ObsBiasCovariance.interface.F90
+    ObsBiasCtlVec.cc
+    ObsBiasCtlVec.h
+    ObsBiasCtlVec.interface.F90
     ObsBiasIncrement.cc
     ObsBiasIncrement.h
     ObsBiasIncrement.interface.F90
+    ObsBiasLLists.F90
+    ObsBias2.interface.F90
+    ObsBiasCtlVec2.interface.F90
+    ObsBiasIncrement2.interface.F90
+    ObsBiasCovariance2.interface.F90
+    ObsBiasLLists2.F90
     ObsSpaceODB.cc
     ObsSpaceODB.h
     ObsSpaceODB.interface.F90
@@ -57,6 +73,7 @@ list( APPEND ifs_model_files
     ObsVector.cc
     ObsVector.h
     ObsVector.interface.F90
+    ODB.list.F90
     pm_link_mod.F90
     pm_linked_list_mod.F90
     RunIFS.cc
@@ -70,12 +87,13 @@ list( APPEND ifs_model_files
     VariablesIFS.interface.F90
     ifs_init_wrapper.F90
     instantiateObsErrorFactory.h
+    instantiateTlmFactory.h
     mpi_wrapper.F90
 )
 
 ecbuild_add_library( TARGET   oopsifs
                      SOURCES  ${ifs_model_files} 
                      LIBS     ${OOPS_LIBRARIES} ${IFS_LIBRARIES}
-                     INCLUDES ${OOPS_INCLUDE_DIRS} ${IFS_INCLUDE_DIRS}
+                     PRIVATE_INCLUDES ${OOPS_INCLUDE_DIRS} ${IFS_INCLUDE_DIRS}
                     )
 

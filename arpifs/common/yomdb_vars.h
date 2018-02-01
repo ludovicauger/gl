@@ -782,3 +782,6 @@ INTEGER(KIND=JPIM) :: mdb_uid_at_conv      ! 'unique_identifier@conv'
 !*** New entry for reanalysis [25/06/2012] - added by Paul Poli
 INTEGER(KIND=JPIM) :: mdb_tsix_at_conv     ! 'timeseries_index@conv'
 INTEGER(KIND=JPIM) :: mdb_biasvolatility   ! 'bias_volatility@body'
+
+!*** New entry for radiosonde drift by Tomas Kral [27/02/2017]
+INTEGER(KIND=JPIM) :: mdb_reportno_at_hdr  ! 'reportno@hdr'

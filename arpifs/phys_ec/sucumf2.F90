@@ -185,7 +185,7 @@ RUVPER2=0.3_JPRB
 RMFSOLUV2=1.0_JPRB  ! mass flux solver for momentum
 RMFSOLTQ2=1.0_JPRB  ! mass flux solver for T and q 
 RMFSOLCT2=1.0_JPRB  ! mass flux solver for chemical tracers
-RMFSOLRHS2=1.0_JPRB ! include (1) or not (0) RHS model tendencies in implicit solver
+RMFSOLRHS2=0.0_JPRB ! include (1) or not (0) RHS model tendencies in implicit solver
 
 RCAPDCYCL2=2.0_JPRB ! 0= no CAPE diurnal cycle correction
                     ! 1=    CAPE - HS

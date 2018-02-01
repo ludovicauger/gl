@@ -9,18 +9,18 @@
       <Num_P>104</Num_P>
       <Num_T>201</Num_T>
       <Num_Fd>61</Num_Fd>
-      <Num_Fp>1201</Num_Fp>
+      <Num_FP>1201</Num_FP>
       <Spare_2>
 </Spare_2>
-      <P_Min>1013</P_Min>
-      <P_Max>1013</P_Max>
-      <T_Min>27300</T_Min>
-      <T_Max>27300</T_Max>
-      <Fd_Min>0</Fd_Min>
-      <Fd_Max>0</Fd_Max>
+      <P_Min unit="Pa">1013</P_Min>
+      <P_Max unit="Pa">1013</P_Max>
+      <T_Min unit="10-2K">27300</T_Min>
+      <T_Max unit="10-2K">27300</T_Max>
+      <Fd_Min unit="MHz">0</Fd_Min>
+      <Fd_Max unit="MHz">0</Fd_Max>
       <Spare_3>
 </Spare_3>
-      <List_of_Dsds count="8">
+      <List_of_Dsds count="7">
         <Dsd>
           <Ds_Name>CAL_ADS</Ds_Name>
           <Ds_Type>A</Ds_Type>
@@ -49,18 +49,6 @@
           <Ds_Name>CSR_ADS</Ds_Name>
           <Ds_Type>R</Ds_Type>
           <Filename>CSR_file</Filename>
-          <Ds_Offset unit="bytes">+00000000000020446967</Ds_Offset>
-          <Ds_Size unit="bytes">+0000000000</Ds_Size>
-          <Num_Dsr>+0000000001</Num_Dsr>
-          <Dsr_Size unit="bytes">+0000000000</Dsr_Size>
-          <Byte_Order>3210</Byte_Order>
-          <Spare_1>
-</Spare_1>
-        </Dsd>
-        <Dsd>
-          <Ds_Name>ISR_ADS</Ds_Name>
-          <Ds_Type>R</Ds_Type>
-          <Filename>ISR_file</Filename>
           <Ds_Offset unit="bytes">+00000000000020446967</Ds_Offset>
           <Ds_Size unit="bytes">+0000000000</Ds_Size>
           <Num_Dsr>+0000000001</Num_Dsr>

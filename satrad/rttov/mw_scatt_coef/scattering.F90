@@ -87,7 +87,7 @@ do i_dia = 1, n_dia
     itgr = pi / 4.0_jprb * dia_froz (i_dia) ** 2.0_jprb 
     q_sct(i_dia)  = q_sct(i_dia) * itgr
     q_ext(i_dia)  = q_ext(i_dia) * itgr
-    q_bsct(i_dia) = q_ext(i_dia) * itgr
+    q_bsct(i_dia) = q_bsct(i_dia) * itgr
 
   else
 

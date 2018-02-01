@@ -29,7 +29,7 @@ USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
 USE YOMLUN    , ONLY : NULOUT, NULNAM
 USE YOMSATS   , ONLY : SATREO3GRP_TABLE, NSATREO3GRP
 USE VARBC_PRED, ONLY : JPMXNPARAM
-USE VARBC_TABLE,ONLY : CSTART_MODE, JPMXNQCPARMS
+USE VARBC_TABLE,ONLY : JPSTART_MODE, JPMXNQCPARMS
 USE YOMDB
 
 IMPLICIT NONE
@@ -189,9 +189,8 @@ NAMELIST /NAMVARBC_TO3/ YCONFIG, &
 
 !-----------------------------------------------------------------------
 
-#include "getdb.h"
-#include "putdb.h"
-
+#include "getdb.intfb.h"
+#include "putdb.intfb.h"
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 
@@ -994,7 +993,7 @@ LCONST = .FALSE.
 
 ! Cold start option:
 ! ------------------
-NCSTART_TO3 = CSTART_MODE
+NCSTART_TO3 = JPSTART_MODE
 
 WRITE(NULOUT,'(a)') 'VARBC_TO3:CONFIG: Reading namelist NAMVARBC_TO3, first iteration'
 CALL POSNAM(NULNAM,'NAMVARBC_TO3')

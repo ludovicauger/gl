@@ -16,22 +16,18 @@ real(kind=b2o_double), pointer :: errstat(:,:)
 real(kind=b2o_double), pointer :: sat(:,:)
 real(kind=b2o_double), pointer :: rad(:,:)
 
-real(kind=b2o_double) :: lat, lon
-
-integer(kind=b2o_int) :: satid
-integer(kind=b2o_int) :: date, time
 integer(kind=b2o_int) :: iobs, jobs, k
-integer(kind=b2o_int), parameter :: channels = 9
+integer(kind=b2o_int), parameter :: n_channels = 9
 
 character(len=16) :: statid
 
-real(kind=b2o_double) :: ZHOOK_HANDLE
+real(kind=b2o_double) :: zhook_handle
 
 !--------------------------------------------------------------------------------------
 
 if (lhook) call dr_hook('b2o_convert_tmi_1d',0,zhook_handle)
 
-call b2o_reserve(handle, channels)
+call b2o_reserve(handle, n_channels)
 
 hdr => b2o_use_table(handle, "hdr")
 sat => b2o_use_table(handle, "sat")
@@ -47,52 +43,43 @@ subset_loop: do while (b2o_next_subset(handle))
   iobs = iobs + 1
 
   statid = ' '
-  if (b2o_is_present(handle, 001007)) then
-    satid = b2o_get_int(handle, 001007)
-    write(statid,'(i8)') satid
-  end if
+  write (statid,'(i8)') b2o_get_int(handle, "satelliteIdentifier")
 
-  if (.not.b2o_get_datetime(handle, date, time) .or. &
-    & .not.b2o_get_location(handle, lat, lon)) then
-    status = B2O_SKIP_MESSAGE
-    exit subset_loop
-  end if
+  hdr(iobs,hdr_distribtype) = 2 ! call grid_nearest but don't redistribute on model grid
+  hdr(iobs,hdr_date) = b2o_get_date(handle)
+  hdr(iobs,hdr_time) = b2o_get_time(handle)
+  hdr(iobs,hdr_lat) = b2o_get_lat(handle)
+  hdr(iobs,hdr_lon) = b2o_get_lon(handle)
+  hdr(iobs,hdr_statid) = transfer(statid,to_double)
+  hdr(iobs,hdr_stalt) = b2o_get_real(handle, "heightOfStation")
+  hdr(iobs,hdr_numlev) = n_channels
+  hdr(iobs,hdr_sensor) = 9
 
-  hdr(iobs,i_distribtype) = 2 ! call grid_nearest but not redistribte on model grid
-  hdr(iobs,i_date) = date
-  hdr(iobs,i_time) = time
-  hdr(iobs,i_statid) = transfer(statid,to_double)
-  hdr(iobs,i_lat) = lat
-  hdr(iobs,i_lon) = lon
-  hdr(iobs,i_stalt) = b2o_get_real(handle, 007001)
-  hdr(iobs,i_numlev) = channels
-  hdr(iobs,i_sensor) = 9
-
-  channel_loop: do k = 1, channels
+  channel_loop: do k = 1, n_channels
 
     jobs = jobs + 1
 
-    body(jobs,j_varno) = g_rawbt
-    body(jobs,j_vertco_type) = g_tovs_cha
-    body(jobs,j_press) = k
-    body(jobs,j_obsvalue) = b2o_get_real(handle, 012063, rank=k)
+    body(jobs,body_varno) = g_rawbt
+    body(jobs,body_vertco_type) = g_tovs_cha
+    body(jobs,body_vertco_reference_1) = k
+    body(jobs,body_obsvalue) = b2o_get_real(handle, "brightnessTemperature", rank=k)
 
   end do channel_loop
 
-  sat(iobs,k_satid) = satid
-  sat(iobs,k_satinst) = 365
-  sat(iobs,k_zenith) = b2o_get_real(handle, 007024)
-  sat(iobs,k_azimuth) = b2o_get_real(handle, 005040) / 100.d0
+  sat(iobs,sat_satellite_identifier) = b2o_get_int(handle, "satelliteIdentifier")
+  sat(iobs,sat_satellite_instrument) = 365
+  sat(iobs,sat_zenith) = b2o_get_real(handle, "satelliteZenithAngle")
+  sat(iobs,sat_azimuth) = b2o_get_real(handle, "orbitNumber") / 100.d0
 
-  if (b2o_is_missing(handle, 007024)) then
+  if (b2o_is_missing(handle, "satelliteZenithAngle")) then
     call b2o_log(handle, B2O_WARNING, "b2o_convert_tmi_1d: Zenith Angle not found")
     status = B2O_SKIP_MESSAGE
     exit subset_loop
   end if
 
-  rad(iobs,idx_rad%r_scanline) = b2o_get_int(handle, 005041)
-  rad(iobs,idx_rad%r_scanpos) = b2o_get_int(handle, 030193)
-  rad(iobs,idx_rad%r_typesurf) = b2o_get_int(handle, 013202)
+  rad(iobs,radiance_scanline) = b2o_get_int(handle, "scanLineNumber")
+  rad(iobs,radiance_scanpos)  = b2o_get_int(handle, "positionNumberAlongScan")
+  rad(iobs,radiance_typesurf) = b2o_get_int(handle, "typeOfSurface")
 
 end do subset_loop
 

@@ -10,7 +10,6 @@ program TestAuxiliaryModule
   !     26-Aug-2005 D. Tan       Write 19 profiles to EE files with
   !                              profile number used as version number
   !     01-Sep-2005 J. de Kloe   moved some datastructs to FixedHeader
-  !     12-May-2006 D. Tan       Null use of ParKind1 module
   !     17-Aug-2006 P. Poli      Removed obsolete variables
   !     17-Apr-2007 D. Tan       Remove call to writeauxmetdata - phased out.
   !     08-Aug-2007 D. Tan       New interface to GetAuxiliaryData which
@@ -24,7 +23,6 @@ program TestAuxiliaryModule
   !
   !  #]
   !  #[ Modules used:
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   ! define the default integer and real to be used by the module
 !  USE Numerics, only: r8_
   ! define some parameters for verbosity control

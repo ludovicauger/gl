@@ -1,13 +1,11 @@
 program TestErrorHandler
 
   ! Modifications:
-  !     12-May-2006  D. Tan       Null use of ParKind1 module
   !     24-Nov-2006  J. de Kloe  Added some tests on error codes
   !                              used by the numerics module
   !     13-Dec-2006  J. de Kloe  Added test for error_numerics_hexval
   !     02-Aug-2010  J. de Kloe  adapted to changes in errorhandler module
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   use ErrorHandler
   USE Numerics, only: numerror_numerics_intsize  => error_numerics_intsize, &
                       numerror_numerics_realsize => error_numerics_realsize, &

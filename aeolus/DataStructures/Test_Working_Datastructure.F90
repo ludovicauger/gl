@@ -17,7 +17,6 @@ program Test_Working_DataStructure
   !
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Working_Datastructure, only: WorkingDataType, InitWorkingData, &
        DeleteWorkingData, PrintMieRangeGate, PrintMieMeasurement, &
        PrintRayleighRangeGate, PrintRayleighMeasurement, PrintWorkingData, &

@@ -91,7 +91,7 @@
 !                        documentation correction (above)
 !      C. Payan 11 Dec 2014: HSCAT and RSCAT added
 !      M. Bonavita & E. Holm  Oct. 2015: Changed FG check for dropsondes wind vector to: 10*sqrt(sigma_b**2 + sigma_o**2)
-!      C. Payan 11 Jul 2017: SSCAT (ScatSat-1) added
+!      C. Payan / G. De Chiara Sep 2017: SSCAT (SCATSAT-1) added
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB, JPRD

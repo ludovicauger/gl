@@ -73,6 +73,7 @@ subroutine aeolus_l2bp_primary_ec( &
      ! Modules used:
      !  #]
   !  #[ Declarations from Aeolus project (modules used)
+  USE PARKIND1, ONLY : JPIM, JPRB
   USE YOMLUN_IFSAUX,    ONLY : NULOUT, NULERR
   USE EE_CFI_Datatypes, ONLY : maxlen_IntAuc, IntAuc, GetIntAuc
   USE Logging,          ONLY : logmsg,log_error
@@ -95,7 +96,6 @@ subroutine aeolus_l2bp_primary_ec( &
   
   !
   !   Declarations from ECMWF IFS/IFSAUX
-  Use parkind1, Only : JPIM, JPRB
   !  #]
   IMPLICIT NONE
   INTERFACE
@@ -180,7 +180,7 @@ subroutine aeolus_l2bp_primary_ec( &
        
        !
        !   Declarations from ECMWF IFS/IFSAUX
-       Use parkind1, Only : JPIM, JPRB
+       USE PARKIND1, ONLY : JPIM, JPRB
        
        !  USE YOMLUN_IFSAUX, ONLY : NULOUT
        !  USE YOMDB

@@ -1,4 +1,11 @@
-MODULE RTTOV_BPR_MOD
+! Description:
+!> @file
+!!   Stores pre-calculated data for bpr calculation (rttov_bpr_init/calc)
+!
+!> @brief
+!!   Stores pre-calculated data for bpr calculation (rttov_bpr_init/calc)
+!!
+!
 ! Copyright:
 !    This software was developed within the context of
 !    the EUMETSAT Satellite Application Facility on
@@ -8,9 +15,9 @@ MODULE RTTOV_BPR_MOD
 !    within the NWP SAF. The partners in the NWP SAF are
 !    the Met Office, ECMWF, KNMI and MeteoFrance.
 !
-!    Copyright 2012, EUMETSAT, All Rights Reserved.
+!    Copyright 2015, EUMETSAT, All Rights Reserved.
 !
-! Current Code Owner: SAF NWP
+MODULE RTTOV_BPR_MOD
 
 USE PARKIND1,    ONLY : JPRB, JPIM
 USE RTTOV_CONST, ONLY : PI, DEG2RAD

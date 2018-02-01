@@ -11,7 +11,6 @@ module Read_AUX_MRC
   !
   !  #]
   !  #[ Modules used:
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE FixedHeader, only: FH_type, Init_FH, Print_FH, get_FH_from_xml_tree, &
                          file_type_AUX_MRC
   USE MainProductHeader, only: MPH_type, Init_MPH, Print_MPH, &

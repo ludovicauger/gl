@@ -34,10 +34,10 @@ USE BATOR_DATETIME_MOD, ONLY : TDate,ReturnDateArray
 
 IMPLICIT NONE
 
-#include "getatdb.h"
-#include "putatdb.h"
-#include "getdb.h"
-#include "putdb.h"
+#include "getatdb.intfb.h"
+#include "putatdb.intfb.h"
+#include "getdb.intfb.h"
+#include "putdb.intfb.h"
 
 !=============================================================
 !  D. Puech   CNRM/GMAP/AAD    01/2000

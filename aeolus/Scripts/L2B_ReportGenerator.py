@@ -105,6 +105,14 @@
 #                            (following discussion with Dorit, 1-Jul-2016)
 #   31-Jul-2016 J. de Kloe   ensure Date_Time_of_Operation Start/Stop datetime
 #                            also includes microseconds
+#   11-Oct-2016 J. de Kloe   fix AR 284 (allow absent LIST file,
+#                            rounding of Validity_Stop time)
+#   11-Oct-2016 J. de Kloe   fix AR 285 (datetime format issue)
+#   09-Nov-2016 J. de Kloe   make parameter settings in call of
+#                            xml_encode_datetime() explicit
+#   09-Nov-2016 J. de Kloe   reshuflle code so main loop is defined in a class,
+#                            add some simple internal testcases,
+#                            fix occurence value 60 for seconds
 #
 # General remark:
 #         the "#  #[" and "#  #]" marks are used by the folding feature of the
@@ -124,6 +132,7 @@ import sys                  # system functions
 import os                   # operating system specific functions
 import re                   # regular expression functions
 import time                 # access to current date and time
+import datetime             # combined datetime handling
 import math                 # access to math functions like ceil()
 import getopt               # parse commandline arguments
 from xml.dom import minidom # xml document object model functions
@@ -134,6 +143,17 @@ except:
         pass
 #  #]
 #  #[ constants
+
+# According to L2B SPR 28 the Creator_Version, to be used when the script
+# is run without JobOrder should correspond to the delivery version
+# (so 01.33 for the L2B and 02.01? for the L2A) but since ESA should only
+# use this script with a JobOrder to start with, this is not very relevant
+# and I'll keep a separate version number for this RepGen script for now
+# Note that the Task_Version in the JobOrder file should correspond to this
+# version number, otherwise a warning will be issued
+
+SCRIPT_VERSION = "00.40" # CheckVersionTag [please leave this tag here]
+
 # some file types
 FileType_L2A = "ALD_U_N_2A"
 FileType_L2B = "ALD_U_N_2B"
@@ -572,14 +592,54 @@ def encode_start_stop_datetime(start_datetime, stop_datetime):
     # YYYYMMDD.HHMMSS.YYYYMMDD.HHMMSS
     # 20071002T000002_20071002T000040 (at least for L2B this is the case)
     # (validity start/(validity stop)
+
+    # this just splits the input strings in smaller chuncks
     (start_year, start_month, start_day,
      start_hour, start_minute, start_second) = start_datetime
     (stop_year, stop_month, stop_day,
      stop_hour, stop_minute, stop_second) = stop_datetime
 
+    # convert seconds+microseconds strings to floats
+    start_second_float = float(start_second)
+    stop_second_float = float(stop_second)
+
+    # convert other stop date time elements to integers
+    stop_year_int   = int(stop_year)
+    stop_month_int  = int(stop_month)
+    stop_day_int    = int(stop_day)
+    stop_hour_int   = int(stop_hour)
+    stop_minute_int = int(stop_minute)
+
     # remove microseconds from second string
-    start_second = start_second.split('.')[0]
-    stop_second = stop_second.split('.')[0]
+    # round validity start downwards and validity stop upwards
+    start_second_int = int(math.floor(start_second_float))
+    stop_second_floor_int = int(math.floor(stop_second_float))
+    stop_second_ceil_int = int(math.ceil(stop_second_float))
+
+    # stop seconds need extra care:
+    # add the rounded second using timedelta to take possible
+    # minute, hour and date jumps into account
+    dt_stop_object = datetime.datetime(stop_year_int,
+                                       stop_month_int,
+                                       stop_day_int,
+                                       stop_hour_int,
+                                       stop_minute_int,
+                                       stop_second_floor_int)
+    second_step = stop_second_ceil_int - stop_second_floor_int
+    dt_stop_object += datetime.timedelta(seconds=second_step)
+    
+    start_second = "%02d" % start_second_int
+    stop_datetime =  ["%04d" % dt_stop_object.year,
+                      "%02d" % dt_stop_object.month,
+                      "%02d" % dt_stop_object.day,
+                      "%02d" % dt_stop_object.hour,
+                      "%02d" % dt_stop_object.minute,
+                      "%02d" % dt_stop_object.second]
+
+    # do this once more, but the values should now reflect
+    # the upwards rounded seconds
+    (stop_year, stop_month, stop_day,
+     stop_hour, stop_minute, stop_second) = stop_datetime
     
     start_datetime_str = (start_year+start_month +start_day+"T"+
                           start_hour+start_minute+start_second)
@@ -590,7 +650,8 @@ def encode_start_stop_datetime(start_datetime, stop_datetime):
 
     return start_stop_datetime_str
     #  #]
-def xml_encode_datetime(datetime_in, microseconds=False):
+def xml_encode_datetime(datetime_in, microseconds=False,
+                        include_UTC=True, round_ceil=False):
     #  #[ as used inside xml files
     '''encodes date time information to be used in the FixedHeader'''
     # The Date_Time in the log messages have YET another format ...
@@ -599,12 +660,37 @@ def xml_encode_datetime(datetime_in, microseconds=False):
 
     datetime_copy = list(datetime_in)
     if not microseconds:
-        seconds = datetime_copy[5]
-        seconds = seconds.split('.')[0]
-        datetime_copy[5] = seconds
-    
+        year   = int(datetime_in[0])
+        mont   = int(datetime_in[1])
+        day    = int(datetime_in[2])
+        hour   = int(datetime_in[3])
+        minute = int(datetime_in[4])
+        seconds_and_microseconds = float(datetime_in[5])
+        seconds = int(math.floor(seconds_and_microseconds))
+
+        dt_object = datetime.datetime(year, mont, day,
+                                      hour, minute, seconds)
+        if round_ceil:
+            rounded_seconds = int(math.ceil(seconds_and_microseconds))
+        else:
+            rounded_seconds = int(math.floor(seconds_and_microseconds))
+
+        # add the rounded second using timedelta to take possible
+        # minute, hour and date jumps into account
+        dt_object += datetime.timedelta(seconds=(rounded_seconds-seconds))
+
+        datetime_copy = ["%04d" % dt_object.year,
+                         "%02d" % dt_object.month,
+                         "%02d" % dt_object.day,
+                         "%02d" % dt_object.hour,
+                         "%02d" % dt_object.minute,
+                         "%02d" % dt_object.second]
+
     #(year, month, day, hour, minute, second) = datetime_in
-    xml_datetime_string = "UTC=%s-%s-%sT%s:%s:%s" % tuple(datetime_copy)
+    xml_datetime_string = "%s-%s-%sT%s:%s:%s" % tuple(datetime_copy)
+    if include_UTC:
+        xml_datetime_string = "UTC="+xml_datetime_string
+
     return xml_datetime_string
     #  #]
 def decode_logging_datetime(logging_datetime_str):
@@ -653,19 +739,25 @@ def get_joborder_filename_centerpart(joborder_filename):
     return JobOrderFilenameCenterpart
 
     #  #]
-def check_input_file(inp_file, txt):
+def check_input_file(inp_file, txt, allow_absent=False):
     #  #[
     '''perform several checks on input files'''
     # check to see if it exists
     if not os.path.exists(inp_file):
+        if allow_absent:
+            # nothing more to do
+            return
+        # if we reach this line, the file is required but missing
         raise_error("could not find "+txt+": "+inp_file+"\n"+
                     "Please make sure this file exists before calling "+
                     "the ReportGenerator.")
+
     # check to see if it is a proper file
     if not os.path.isfile(inp_file):
         raise_error(txt+": "+inp_file+"\nseems not a regular file!\n"+
                     "Please make sure this file exists and is readable\n"+
                     "before calling the ReportGenerator.")
+
     # check for proper read permissions
     if not os.access(inp_file, os.R_OK):
         raise_error(txt+": "+inp_file+"\nseems not readable!\n"+
@@ -891,7 +983,8 @@ def JobOrderExtract(xmldoc, JobOrderFile, script_version,
                 print("WARNING: as specified in the JobOrder!")
                 print("WARNING: Inconsistent version numbering may "+
                       "indicate that")
-                print("WARNING: an outdated RepGen script is being used")
+                print("WARNING: an outdated RepGen script or")
+                print("WARNING: an outdated JobOrder file is being used")
                 print("WARNING: TaskVersion   = "+TaskVersion)
                 print("WARNING: script_version = "+script_version)
             #  #]
@@ -1034,9 +1127,19 @@ def ExtractFilesFromListFile(ProductListFileName, Files_and_Types):
     '''
 
     # just copy explicitely mentioned (Physical) files
+    # (for more details on possible filename_type values see:
+    # ESA-ID-ACS-GS-0001_PDS-IPF-Generic-Interface-Guidelines_Iss_2.2_060802.pdf
+    # page 26 (Task Table interface definition)
+    # if we allow additional filename_types then we should probably
+    # add some test code to assure they are used in the correct way
+    # Physical: path/base.ext
+    # Stem:     path/base
+    # Logical:  base
+    # Regexp:   path/R [allowing wildcards etc. in R]
     extracted_files = []
     for fn, filename_type, file_type in Files_and_Types:
         if filename_type == 'Physical':
+        #if filename_type in ['Physical', 'Stem', 'Logical', 'Regexp']:
             # print('added', fn)
             extracted_files.append(fn)
 
@@ -1125,8 +1228,9 @@ def ExtractReportType(ProductListFileName):
         print("WARNING: this list file: "+ProductListFileName)
         print("WARNING: did not contain any "+L2AorL2BorL2CorL1B+
               " product filenames !!!")
-        print("WARNING: either something is wrong with your processor")
-        print("WARNING: or this processing stage did not produce outputs...")
+        print("WARNING: either something is wrong with your processor,")
+        print("WARNING: or this processing stage did not produce outputs,")
+        print("WARNING: or the LIST file could not be found...")
     elif L2AorL2BorL2CorL1B_product != L2AorL2BorL2CorL1B:
         print("WARNING: this list file: "+ProductListFileName)
         print("WARNING: contains "+L2AorL2BorL2CorL1B_product+
@@ -1586,7 +1690,8 @@ def define_ipf_proc(doc, ti, tl):
     # start date/time
     start_date_time = doc.createElement("Start")
     text = doc.createTextNode(xml_encode_datetime(tl.Date_Time_First_Msg,
-                                                  microseconds=True))
+                                                  microseconds=True,
+                                                  include_UTC=False))
     start_date_time.appendChild(text)
     date_time_of_operation.appendChild(start_date_time)
 
@@ -1594,7 +1699,8 @@ def define_ipf_proc(doc, ti, tl):
     stop_date_time = doc.createElement("Stop")
     # store the last DateTime in from the messages
     text = doc.createTextNode(xml_encode_datetime(tl.Date_Time_Last_Msg,
-                                                  microseconds=True))
+                                                  microseconds=True,
+                                                  include_UTC=False))
     stop_date_time.appendChild(text)
     date_time_of_operation.appendChild(stop_date_time)
 
@@ -1657,573 +1763,674 @@ def usage():
     print('--logfile <LOGFILE> manually define the logfile to use')
     print('-v or --verbose print a lot of internal information')
     print('-h or --help    display this help text')
+    print('-t or --test    run the internal unit tests for this script')
     #  #]
 
-def parse_commandline():
-    #  #[ commandline handling
-    '''parse the commandline inputs'''
-
-    # set defaults
-    UseJobOrder = False
-    JobOrderFile = None
-    log_file = None
-    IFS_Mode = False # if True, the script does not read a JobOrder
-
-    # The next 2 switches will allow the log and list files to be missing
-    # in the JobOrder input section of the ReportGenerator.
-    # If they are missing, their name is derived from the JobOrder file.
-    # The 3rd switch allows the report to be written in a different dir
-    # not equal to the location of the other products.
-    # (defined here so it could be turned into a commandline switch
-    #  if needed)
-    allow_missing_list_file = True # False
-    allow_missing_log_file = True # False
-    allow_different_output_dir = False # False
-    verbose = False
-
-    try:
-        # command line handling; the ':' and '=' note that the
-        # options must have a value following it
-        short_options = 'l:vhi'
-        long_options = ['logfile=', 'verbose', 'help', 'ifs_mode']
-        (options, other_args) = getopt.getopt(sys.argv[1:],
-                                              short_options, long_options)
-    except getopt.GetoptError as err:
-        # print help information and exit:
-        print(str(err)) # will print something like "option -a not recognized"
-        usage()
-        sys.exit(2)
-
-    # print('options = ', options)
-    # print('other_args = ', other_args)
-
-    for (opt, value) in options:
-         if   (opt == '-h') or (opt == '--help'):
-             usage()
-             sys.exit(0)
-         elif (opt == '-v') or (opt == '--verbose'):
-             verbose = True
-         elif (opt == '-i') or (opt == '--ifs_mode'):
-              IFS_Mode = True
-         elif (opt == '-l') or (opt == '--logfile'):
-             log_file = value
-
-    if other_args:
-        UseJobOrder = True
-        JobOrderFile = other_args[0]
+class ReportGenerator:
+    def __init__(self):
+        #  #[ init instance; set defaults
         
-    # sanity checks
-    if not UseJobOrder:
-        if log_file is None:
+        # Define some switches that control how the program works.
+        # These are defined here to have the option to add commandline
+        # options for them later.
+        # The 1st switch allows the list file to be absent when running
+        # the ReportGenerator script. Some fields cannot be filled if
+        # this situation occurs.
+        # The next 2 switches will allow the log and list files to be missing
+        # in the JobOrder input section of the ReportGenerator.
+        # If they are missing, their name is derived from the JobOrder file.
+        # The 4th switch allows the report to be written in a different dir
+        # not equal to the location of the other products.
+        # (defined here so it could be turned into a commandline switch
+        #  if needed)
+        self.allow_absent_list_file = True
+        self.allow_missing_list_file = True
+        self.allow_missing_log_file = True
+        self.allow_different_output_dir = False
+
+        # these are already controlled by commandline options
+        self.UseJobOrder = False
+        self.JobOrderFile = None
+        self.log_file = None
+        self.IFS_Mode = False # if True, the script does not read a JobOrder
+        self.run_unit_tests = False
+        self.verbose = False
+        #  #]
+    def parse_commandline(self):
+        #  #[ commandline handling
+        '''parse the commandline inputs'''
+        # todo: replace getopt by argparse
+        try:
+            # command line handling; the ':' and '=' note that the
+            # options must have a value following it
+            short_options = 'l:vhit'
+            long_options = ['logfile=', 'verbose', 'help', 'ifs_mode', 'test']
+            (options, other_args) = getopt.getopt(sys.argv[1:],
+                                                  short_options, long_options)
+        except getopt.GetoptError as err:
+            # print help information and exit:
+            # this will print something like "option -a not recognized"
+            print(str(err))
+            usage()
+            sys.exit(2)
+            
+        # print('options = ', options)
+        # print('other_args = ', other_args)
+        
+        for (opt, value) in options:
+            if   (opt == '-h') or (opt == '--help'):
+                usage()
+                sys.exit(0)
+            elif (opt == '-v') or (opt == '--verbose'):
+                self.verbose = True
+            elif (opt == '-i') or (opt == '--ifs_mode'):
+                self.IFS_Mode = True
+            elif (opt == '-l') or (opt == '--logfile'):
+                self.log_file = value
+            elif (opt == '-t') or (opt == '--test'):
+                self.run_unit_tests = True
+
+        if other_args:
+            self.UseJobOrder = True
+            self.JobOrderFile = other_args[0]
+
+        # sanity checks
+        if (not self.UseJobOrder) and (self.log_file is None):
+            if not self.run_unit_tests:
+                errtxt = ('Either a JobOrder file or a logfile should be '+
+                          ' passed as input to this script.')
+                usage()
+                raise RepGenError(errtxt)
+
+        if self.UseJobOrder and self.log_file:
             errtxt = ('Either a JobOrder file or a logfile should be '+
                       ' passed as input to this script.')
             usage()
             raise RepGenError(errtxt)
 
-    if UseJobOrder and log_file:
-        errtxt = ('Either a JobOrder file or a logfile should be '+
-                  ' passed as input to this script.')
-        usage()
-        raise RepGenError(errtxt)
-        
-    if verbose:
-        # at this point we should have values for:
-        print('-'*25)
-        print('UseJobOrder = ', UseJobOrder)
-        print('JobOrderFile = ', JobOrderFile)
-        print('IFS_Mode = ', IFS_Mode)
-        print('log_file = ', log_file)
-        print("allow_missing_list_file = ", allow_missing_list_file)
-        print("allow_missing_log_file = ", allow_missing_log_file)
-        print("verbose = ", verbose)
-        print('-'*25)
-
-    return (UseJobOrder, JobOrderFile, log_file, IFS_Mode,
-            allow_missing_list_file, allow_missing_log_file,
-            allow_different_output_dir, verbose)
-    #  #]
-
-def report_generator(settings):
-    #  #[ produce the product report
-    '''main function to produce the actual report'''
-    (UseJobOrder, JobOrderFile, log_file, IFS_Mode,
-     allow_missing_list_file, allow_missing_log_file,
-     allow_different_output_dir, verbose) = settings
-
-    #  #[ initialisations
-
-    # According to L2B SPR 28 the Creator_Version, to be used when the script
-    # is run without JobOrder should correspond to the delivery version
-    # (so 01.33 for the L2B and 02.01? for the L2A) but since ESA should only
-    # use this script with a JobOrder to start with, this is not very relevant
-    # and I'll keep a separate version number for this RepGen script for now
-    # Note that the Task_Version in the JobOrder file should correspond to this
-    # version number, otherwise a warning will be issued
-
-    script_version = "00.38" # CheckVersionTag [please leave this tag here]
-    L2AorL2BorL2CorL1B = "L2B"  # only used in case the script is run
-                                # without JobOrder
-
-    # this version number now refers to the version of the PDS-IPF-ICD
-    # Generic Interface Guidelines document, in which the format of the
-    # product report is defined. This way it is generic, and can be used for
-    # both L2A and L2B reports without customisation.
-    nameSpace = "http://www.esa.int/schemas/ae/Product_Report"
-    schema_version = "02.20"
-
-    # get the current gmt date-time value
-    CurrentDateTime = get_current_datetime()
-
-    #  #]
-
-    if UseJobOrder:
-        #  #[ extract some settings from the JobOrder file
-
-        # do some sanity tests on the input file
-        # (existence, read permission etc.)
-        check_input_file(JobOrderFile, "JobOrderFile")
-
-        # parse the xml, and store it, since
-        # we need to write the full joborder xml to the report file
-        comment_nodes_before, JobOrderNodes, comment_nodes_after = \
-                              ParseJobOrder(JobOrderFile)
-
-        # remark: the ProductReportFileName field in the Output block of the
-        # report generator should actually contain the specification of the
-        # output directory where the product report should be written.
-        # This setting is returned in product_dir.
-        # Therefore the result is stored in the dummy variable
-        # DummyProductReportFileName is not used at the moment
-        (product_dir, list_dir, list_file, log_file, taskinfo_list,
-         ProductReportFileType) = JobOrderExtract(JobOrderNodes,
-                                                  JobOrderFile,
-                                                  script_version,
-                                                  allow_missing_log_file,
-                                                  allow_different_output_dir)
-        # taskinfo_list contains:
-        #   Task_Names, Task_Versions,
-        #   Input_Files, Input_Files_and_Types,
-        #   Output_Files, Output_Files_and_Types,
-        
-        # extract the listname from the joborder input file list
-        ProductListFileName = list_file
-
-        if not allow_missing_log_file:
-            if log_file == "[undefined]":
-                raise_error("Sorry, could not find any LOG file in "+
-                            "the JobOrder file:"+JobOrderFile+"\n"+
-                            "Something seems wrong in this JobOrder file, "+\
-                            "please fix it ...")
+        if self.verbose:
+            self.print_settings()
         #  #]
-    else:
-        #  #[ assume some default values
-        product_dir = "./"
-        list_dir = product_dir
-        # log_file is expected to be given on the commandline for this case
-        ProductReportFileType = 'ALD_REP_L2B'
-        taskinfo_list = [TaskInfo(), ]
-        ProductListFileName = os.path.join(list_dir, "DefaultProduct.LIST")
+    def print_settings(self):
+        #  #[ deisplay current settings
+        print('-'*25)
+        print('UseJobOrder = ', self.UseJobOrder)
+        print('JobOrderFile = ', self.JobOrderFile)
+        print('IFS_Mode = ', self.IFS_Mode)
+        print('log_file = ', self.log_file)
+        print('allow_absent_list_file = ', self.allow_absent_list_file)
+        print('allow_missing_list_file = ', self.allow_missing_list_file)
+        print('allow_missing_log_file = ', self.allow_missing_log_file)
+        print('allow_different_output_dir = ',
+              self.allow_different_output_dir)
+        print('verbose = ', self.verbose)
+        print('-'*25)
         #  #]
+    def run(self):
+        #  #[ produce the product report
+        '''main function to produce the actual report'''
 
-    if JobOrderFile is None:
-        # assume current dir.
-        # this happens when we do a test run without joborder input file
-        # using the -l option to feed it directly with a logfile
-        # (needed for the L2C processor [is this still true?])
-        JobOrderFile_path='./'
-    else:
-        JobOrderFile_path, jo_name = os.path.split(JobOrderFile)
-        if JobOrderFile_path=='':
+
+        # initialisations
+        script_version = SCRIPT_VERSION
+        L2AorL2BorL2CorL1B = "L2B"  # only used in case the script is run
+        #                           # without JobOrder
+
+        # this version number now refers to the version of the PDS-IPF-ICD
+        # Generic Interface Guidelines document, in which the format of the
+        # product report is defined. This way it is generic, and can be used for
+        # both L2A and L2B reports without customisation.
+        nameSpace = "http://www.esa.int/schemas/ae/Product_Report"
+        schema_version = "02.20"
+        
+        # get the current gmt date-time value
+        CurrentDateTime = get_current_datetime()
+        
+        if self.UseJobOrder:
+            #  #[ extract some settings from the JobOrder file
+            # do some sanity tests on the input file
+            # (existence, read permission etc.)
+            check_input_file(self.JobOrderFile, "JobOrderFile")
+            
+            # parse the xml, and store it, since
+            # we need to write the full joborder xml to the report file
+            comment_nodes_before, JobOrderNodes, comment_nodes_after = \
+                                  ParseJobOrder(self.JobOrderFile)
+            
+            # remark: the ProductReportFileName field in the Output block of the
+            # report generator should actually contain the specification of the
+            # output directory where the product report should be written.
+            # This setting is returned in product_dir.
+            # Therefore the result is stored in the dummy variable
+            # DummyProductReportFileName is not used at the moment
+            (product_dir, list_dir, list_file, self.log_file, taskinfo_list,
+             ProductReportFileType) = JobOrderExtract(JobOrderNodes,
+                                                      self.JobOrderFile,
+                                                      script_version,
+                                                      self.allow_missing_log_file,
+                                                      self.allow_different_output_dir)
+            # taskinfo_list contains:
+            #   Task_Names, Task_Versions,
+            #   Input_Files, Input_Files_and_Types,
+            #   Output_Files, Output_Files_and_Types,
+            
+            # extract the listname from the joborder input file list
+            ProductListFileName = list_file
+
+            if not self.allow_missing_log_file:
+                if self.log_file == "[undefined]":
+                    raise_error("Sorry, could not find any LOG file in "+
+                                "the JobOrder file:"+self.JobOrderFile+"\n"+
+                                "Something seems wrong in this JobOrder file, "+\
+                                "please fix it ...")
+            #  #]
+        else:
+            #  #[ assume some default values
+            product_dir = "./"
+            list_dir = product_dir
+            # log_file is expected to be given on the commandline for this case
+            ProductReportFileType = 'ALD_REP_L2B'
+            taskinfo_list = [TaskInfo(), ]
+            ProductListFileName = os.path.join(list_dir, "DefaultProduct.LIST")
+            #  #]
+
+        if self.JobOrderFile is None:
+            # assume current dir.
+            # this happens when we do a test run without joborder input file
+            # using the -l option to feed it directly with a logfile
+            # (needed for the L2C processor [is this still true?])
             JobOrderFile_path='./'
+        else:
+            JobOrderFile_path, jo_name = os.path.split(self.JobOrderFile)
+            if JobOrderFile_path=='':
+                JobOrderFile_path='./'
     
-    if allow_missing_list_file:
-        # allow the list file to be missing as input for the report
-        # generation task in the JobOrder file
-        if ProductListFileName == '[undefined]':
-            if verbose:
-                print('Assuming name of JobOrder file can be used to')
-                print('construct the name of the LIST file ...')
+        if self.allow_missing_list_file:
+            # allow the list file to be missing as input for the report
+            # generation task in the JobOrder file
+            if ProductListFileName == '[undefined]':
+                if self.verbose:
+                    print('Assuming name of JobOrder file can be used to')
+                    print('construct the name of the LIST file ...')
 
-            #list_dir = product_dir
-            list_dir = JobOrderFile_path
-            # this one is constructed using the name of the JobOrder file,
-            JobOrderFilenameCenterpart = \
-                    get_joborder_filename_centerpart(JobOrderFile)
-            ProductListFileName = os.path.join(list_dir,
-                                          JobOrderFilenameCenterpart+".LIST")  
+                # list_dir = product_dir
+                list_dir = JobOrderFile_path
+                # this one is constructed using the name of the JobOrder file,
+                JobOrderFilenameCenterpart = \
+                             get_joborder_filename_centerpart(self.JobOrderFile)
+                ProductListFileName = os.path.join(list_dir,
+                             JobOrderFilenameCenterpart+".LIST")  
 
-    if allow_missing_log_file:
-        if log_file == "[undefined]":
-            if verbose:
-                print('Assuming name of JobOrder file can be used to')
-                print('construct the name of the LOG file ...')
+        if self.allow_missing_log_file:
+            if self.log_file == "[undefined]":
+                if self.verbose:
+                    print('Assuming name of JobOrder file can be used to')
+                    print('construct the name of the LOG file ...')
 
-            #list_dir = product_dir
-            log_dir = JobOrderFile_path
-            #log_dir = product_dir
-            # this one is constructed using the name of the JobOrder file,
-            JobOrderFilenameCenterpart = \
-                    get_joborder_filename_centerpart(JobOrderFile)
-            log_file = os.path.join(log_dir,
-                                    JobOrderFilenameCenterpart+".INTERNALLOG")  
+                # list_dir = product_dir
+                log_dir = JobOrderFile_path
+                # log_dir = product_dir
+                # this one is constructed using the name of the JobOrder file,
+                JobOrderFilenameCenterpart = \
+                        get_joborder_filename_centerpart(self.JobOrderFile)
+                self.log_file = os.path.join(log_dir,
+                                   JobOrderFilenameCenterpart+".INTERNALLOG")  
 
-    if UseJobOrder:
-        # find out what type of product report we have to make
-        L2AorL2BorL2CorL1B = ExtractReportType(ProductListFileName)
+        if self.UseJobOrder:
+            # find out what type of product report we have to make
+            L2AorL2BorL2CorL1B = ExtractReportType(ProductListFileName)
 
-    # now use the output filetypes as defined in the joborder for each task
-    # to parse the LIST file, and get the list of output files for each task
-    if verbose:
-        print('-'*50)
-    for ti in taskinfo_list:
-        # these next 2 calls will return an empty list
-        # if the LIST file is not available
-        Output_Files = ExtractFilesFromListFile(ProductListFileName,
-                                                ti.Output_Files_and_Types)
-
-        Input_Files = ExtractFilesFromListFile(ProductListFileName,
-                                               ti.Input_Files_and_Types)
-
-        # ensure outputs are not listed as input
-        for ofn in Output_Files:
-            if ofn in Input_Files:
-                Input_Files.remove(ofn)
-        
-        ti.Output_Files = Output_Files
-        ti.Input_Files = Input_Files
-
-        if verbose:
-            print('ti.Task_Name = ', ti.Task_Name)
-            print('Input_Files = ')
-            for fn in Input_Files:
-                print('               ', fn)
-            print('Output_Files = ')
-            for fn in Output_Files:
-                print('               ', fn)
+        # now use the output filetypes as defined in the joborder for each task
+        # to parse the LIST file, and get the list of output files for each task
+        if self.verbose:
             print('-'*50)
-        
-    if verbose:
-        # at this point we should have values for:
-        print('-'*25)
-        print("product_dir            = ", product_dir)
-        print("list_dir               = ", list_dir)
-        print("ProductReportFileType  = ", ProductReportFileType)
-        print("log_file               = ", log_file)
         for ti in taskinfo_list:
-            print('taskinfo.Task_Name    = ', ti.Task_Name)
-            print('taskinfo.Task_Version = ', ti.Task_Version)
-            print('taskinfo.Input_Files  = ')
-            for fn in ti.Input_Files:
-                print('==>'+fn)
-            #print('taskinfo.Output_Files_and_Types = ')
-            #for fn_ft in ti.Output_Files_and_Types:
-            #    print('==>'+str(fn_ft))
-            print('taskinfo.Output_Files = ')
-            for fn in ti.Output_Files:
-                print('==>'+str(fn))
-        print("ProductListFileName    = ", ProductListFileName)
-        print('-'*25)
+            # these next 2 calls will return an empty list
+            # if the LIST file is not available
+            Output_Files = ExtractFilesFromListFile(ProductListFileName,
+                                                    ti.Output_Files_and_Types)
 
-    # do some sanity tests on the input file (existence, read permission etc.)
-    check_input_file(log_file, "log file")
-    if UseJobOrder:
-        # without a joborder file (i.e. when manually passing
-        # a logfile to this script) the list file is not used
-        check_input_file(ProductListFileName, "list file")
+            Input_Files = ExtractFilesFromListFile(ProductListFileName,
+                                                   ti.Input_Files_and_Types)
 
-    # create the list of messages, and extract some values from them
-    task_log_list = \
-            convert_logfile_to_partial_xml(log_file, product_dir,
-                                           IFS_Mode, verbose)
+            # ensure outputs are not listed as input
+            for ofn in Output_Files:
+                if ofn in Input_Files:
+                    Input_Files.remove(ofn)
 
-    if task_log_list:
-        Overall_Date_Time_First_Msg = task_log_list[0].Date_Time_First_Msg
-        Overall_Date_Time_Last_Msg = task_log_list[-1].Date_Time_Last_Msg
-    else:
-        # this may happen if the log file is empty
-        Overall_Date_Time_First_Msg = get_undefined_datetime()
-        Overall_Date_Time_Last_Msg = get_undefined_datetime()
-        
-    if verbose:
-        # at this point we should have values for:
-        print('-'*25)
-        print('Overall_Date_Time_First_Msg = ', Overall_Date_Time_First_Msg)
-        print('Overall_Date_Time_Last_Msg  = ', Overall_Date_Time_Last_Msg)
-        print('-'*25)
+            ti.Output_Files = Output_Files
+            ti.Input_Files = Input_Files
 
-    if UseJobOrder:
-        #  #[ process joborder contents
-        (JO_ProcessorName, jo_version, jo_order_type,
-         jo_test_switch, jo_proc_station) = \
-         JobOrderExtractConfSettings(JobOrderNodes, L2AorL2BorL2CorL1B)
+            if self.verbose:
+                print('ti.Task_Name = ', ti.Task_Name)
+                print('Input_Files = ')
+                for fn in Input_Files:
+                    print('               ', fn)
+                print('Output_Files = ')
+                for fn in Output_Files:
+                    print('               ', fn)
+                print('-'*50)
 
-        if jo_test_switch.lower() == "true":
-            FileClass = "TEST"
-        else:
-            FileClass = jo_order_type.upper()
-
-        if False:
-            # the old way was to extract start/stop datetime codes
-            # from the product filename as specified in the list file,
-            # i.e. they were based on the data datetime, not on the
-            # actual running datetime of the processor operation.
-            (StartDateTime, StopDateTime) = \
-                            ExtractProductDateTimes(ProductListFileName)
-
-            ProductReportFileName = \
-                   ConstructProductReportFileName(StartDateTime,
-                                                  StopDateTime,
-                                                  CurrentDateTime,
-                                                  FileClass,
-                                                  ProductReportFileType)
-        else:
-            # New way of filling FH file name, according to
-            # AE-IPF-194, 06/03/2015 i.e. use start/stop time of processor
-            # execution to fill datetime of operation
-            ProductReportFileName = \
-                   ConstructProductReportFileName(Overall_Date_Time_First_Msg,
-                                                  Overall_Date_Time_Last_Msg,
-                                                  CurrentDateTime,
-                                                  FileClass,
-                                                  ProductReportFileType)
-        #  #]
-    else:
-        #  #[ in this case the log_file has been read from the commandline
-        # (intended for testing purposes only)
-        ProductReportFileName = "DefaultProduct.REPORT"
-
-        # define some JobOrder (JO) items that we need
-        JO_ProcessorName = "[undefined]" # <IPF_Conf><Processor_Name>
-        jo_version = "[undefined]" # <IPF_Conf><Version>
-        jo_order_type = "[undefined]" # <IPF_Conf><OrderType>
-        jo_test_switch = "[undefined]" # <IPF_Conf><Test>
-        jo_proc_station = "[undefined]" # <IPF_Conf><Processing_Station>
-
-        # other items that need to get a default value
-        FileClass = "TEST"
-        #StartDateTime = get_undefined_datetime()
-        #StopDateTime = get_undefined_datetime()
-        #  #]
-
-    # remove the extension to get the base name
-    ProductReportFileBaseName = os.path.splitext(ProductReportFileName)[0]
-
-    # combine the constructed Product Report name with the product_dir
-    ProductReportFileName = os.path.join(product_dir, ProductReportFileName)
-
-    if verbose:
-        # at this point we should have values for:
-        print('-'*25)
-        print("ProductReportFileName = ", ProductReportFileName)
-        print("ProductReportFileBaseName = ", ProductReportFileBaseName)
-        print("JO_ProcessorName = ", JO_ProcessorName)
-        print("jo_version = ", jo_version)
-        print("jo_order_type = ", jo_order_type)
-        print("jo_test_switch = ", jo_test_switch)
-        print("jo_proc_station = ", jo_proc_station)
-        print("FileClass = ", FileClass)
-        #print("StartDateTime = ", StartDateTime)
-        #print("StopDateTime = ", StopDateTime)
-        print('-'*25)
-
-    #  #[ collect FH inputs
-    # ProductReportFileBaseName was defined above
-
-    ScriptName = os.path.split(sys.argv[0])[1]
-
-    if UseJobOrder:
-        FHfileDescriptionValue = JO_ProcessorName+" Processor Product Report"
-    else:
-        FHfileDescriptionValue = "L2B Processor Product Report"
-
-    FHnotesValue = ("This product report was generated by the script: "+
-                    ScriptName+", version nr: "+script_version)
-    DefaultFHmission = "Aeolus"
-    FHfileClassValue = FileClass
-
-    # ProductReportFileType was defined above
-
-    # Validity period should be the same as operation period
-    # fill the Validity_Period items with special values
-    # that signal begin and end of mission
-    # Note that this is only allowed in the FixedHeader and only
-    # for the ValidityStart/Stop tags.
-    # See Herberts mail of 9-mar-2007
-    DefaultValidityStart = "UTC=0000-00-00T00:00:00"
-    DefaultValidityStop = "UTC=9999-99-99T99:99:99"
-
-    undefined_datetime = get_undefined_datetime()
-    missing_datetime = get_missing_datetime()
-    if Overall_Date_Time_First_Msg in [undefined_datetime, missing_datetime]:
-        ValidityStartString = DefaultValidityStart
-        ValidityStopString = DefaultValidityStop
-    else:
-        ValidityStartString = xml_encode_datetime(Overall_Date_Time_First_Msg)
-        ValidityStopString = xml_encode_datetime(Overall_Date_Time_Last_Msg)
-
-    ProductReportFileVersion = "0001"
-
-    SourceSystemValue = jo_proc_station
-
-    # TaskName = "IPF2_REP_GEN"
-    SourceCreatorValue = JO_ProcessorName #+"/"+TaskName
-    if jo_version == "[undefined]":
-        SourceCreatorVersionValue = script_version
-    else:
-        SourceCreatorVersionValue = jo_version
-
-    CreationDateTime = xml_encode_datetime(CurrentDateTime)
-
-    fh_inputs = (ProductReportFileBaseName, FHfileDescriptionValue,
-                 FHnotesValue, DefaultFHmission, FHfileClassValue,
-                 ProductReportFileType, ValidityStartString,
-                 ValidityStopString, ProductReportFileVersion,
-                 SourceSystemValue, SourceCreatorValue,
-                 SourceCreatorVersionValue, CreationDateTime)
-    #  #]
-
-    print("Current settings for the ReportGenerator:")
-    print("product_dir               = ", product_dir)
-    print("log_file                  = ", log_file)
-    print("list_dir                  = ", list_dir)
-    print("ProductListFileName       = ", ProductListFileName)
-    print("ProductReportFileName     = ", ProductReportFileName)
-    print("ProductReportFileBaseName = ", ProductReportFileBaseName)
-    print("L2AorL2BorL2CorL1B        = ", L2AorL2BorL2CorL1B)
-
-    #  #[ start a new xml document for the output xml file
-    doc = MyMinidomDocument()
-
-    EERoot = doc.createElement("Earth_Explorer_File")
-    doc.appendChild(EERoot)
-
-    EERoot.setAttribute("schemaversion", schema_version)
-    EERoot.setAttribute("xmlns", nameSpace)
-    #  #]
-    #  #[ add Earth Explorer Headers (FH and empty VH)
-    EEheader = doc.createElement("Earth_Explorer_Header")
-    EERoot.appendChild(EEheader)
-
-    Fixedheader = define_fixed_header(doc, fh_inputs)
-    EEheader.appendChild(Fixedheader)
-
-    VariableHeader = doc.createElement("Variable_Header")
-    EEheader.appendChild(VariableHeader)
-    #  #]
-    #  #[ add the Product_Report in a Data block
-    DataBlock = doc.createElement("Data_Block")
-    DataBlock.setAttribute("type", "xml")
-    EERoot.appendChild(DataBlock)
-    ReportRoot = doc.createElement("Product_Report")
-    DataBlock.appendChild(ReportRoot)
-    #  #]
-    #  #[ write the data block, but without the actual log messages
-
-    # fill the Processor name in the output report
-    reportProcessorName = doc.createElement("Processor_Name")
-    if UseJobOrder:
-        text = doc.createTextNode(JO_ProcessorName)
-    else:
-        text = doc.createTextNode('DefaultProduct')
-    reportProcessorName.appendChild(text)
-    ReportRoot.appendChild(reportProcessorName)
-
-    # fill the Processor version in the output report
-    reportProcessorVersion = doc.createElement("Processor_Version")
-    text = doc.createTextNode(jo_version)
-    reportProcessorVersion.appendChild(text)
-    ReportRoot.appendChild(reportProcessorVersion)
-
-    # create the list of IPF processors
-    ListOfIPFprocs = doc.createElement("List_of_Ipf_Procs")
-
-    count = len(task_log_list)
-    ListOfIPFprocs.setAttribute("count", str(count))
-    ReportRoot.appendChild(ListOfIPFprocs)
-
-    if verbose:
-        print('-'*25)
-
-    # loop over all tasks
-    for ti, tl in zip(taskinfo_list, task_log_list):
-
-        if verbose:
+        if self.verbose:
             # at this point we should have values for:
-            print('ProcID = ', tl.ProcID)
-            print('hostname = ', tl.hostname)
-            print('Date_Time_First_Msg = ', tl.Date_Time_First_Msg)
-            print('Date_Time_Last_Msg  = ', tl.Date_Time_Last_Msg)
-            print('NrMsgs_txt = ', tl.NrMsgs_txt)
-            print('synthetic_exit_code = ', tl.synthetic_exit_code)
+            print('-'*25)
+            print("product_dir            = ", product_dir)
+            print("list_dir               = ", list_dir)
+            print("ProductReportFileType  = ", ProductReportFileType)
+            print("log_file               = ", self.log_file)
+            for ti in taskinfo_list:
+                print('taskinfo.Task_Name    = ', ti.Task_Name)
+                print('taskinfo.Task_Version = ', ti.Task_Version)
+                print('taskinfo.Input_Files  = ')
+                for fn in ti.Input_Files:
+                    print('==>'+fn)
+                # print('taskinfo.Output_Files_and_Types = ')
+                # for fn_ft in ti.Output_Files_and_Types:
+                #    print('==>'+str(fn_ft))
+                print('taskinfo.Output_Files = ')
+                for fn in ti.Output_Files:
+                    print('==>'+str(fn))
+            print("ProductListFileName    = ", ProductListFileName)
             print('-'*25)
 
-        Ipf_Proc = define_ipf_proc(doc, ti, tl)
-        ListOfIPFprocs.appendChild(Ipf_Proc)
+        # do some sanity tests on the input file (existence, read permission etc.)
+        check_input_file(self.log_file, "log file")
+        if self.UseJobOrder:
+            # without a joborder file (i.e. when manually passing
+            # a logfile to this script) the list file is not used
+            check_input_file(ProductListFileName, "list file",
+                             allow_absent=self.allow_absent_list_file)
 
-    # Copy of the JobOrder
-    DumpJobOrder = doc.createElement("Job_Order")
-    ReportRoot.appendChild(DumpJobOrder)
-    if UseJobOrder:
-        # comment_nodes and JobOrderNodes have been read above
-        for CommentNode in comment_nodes_before:
-            DumpJobOrder.appendChild(CommentNode)
-        DumpJobOrder.appendChild(JobOrderNodes)
-        for CommentNode in comment_nodes_after:
-            DumpJobOrder.appendChild(CommentNode)
-    else:
-        JobOrderDump = "[no joborder available]"
-        DumpJobOrder.appendChild(doc.createCDATASection(JobOrderDump))
+        # create the list of messages, and extract some values from them
+        task_log_list = \
+                      convert_logfile_to_partial_xml(self.log_file, product_dir,
+                                                     self.IFS_Mode, self.verbose)
 
-    # write the result to a temp file
-    file_temp_2 = product_dir+"report.temp2"
-    file_object_tmp2 = open(file_temp_2, "w")
-    WriteToXmlFile(doc, file_object_tmp2)
-    file_object_tmp2.close()
-    #  #]
-    #  #[ combine the temp files into the result report file
-
-    # insert_marker = "InsertMarker_"+tl.ProcID
-    
-    # combine both temp files and write the results to the report file
-    file_object = open(ProductReportFileName, "w")
-    for line_count, line in enumerate(file(file_temp_2)):
-        if '/InsertMarker_' in line:
-            continue # just skip these lines
-        if 'InsertMarker_' in line:
-            # insert temp file for this task
-            ProcID = line.split('_')[1].replace('>','').strip()
-            for tl in task_log_list:
-                if tl.ProcID == ProcID:
-                    # tmp_filename may be missing in case of a logfile
-                    # that has no logmessages at all (this is possible
-                    # for log level ERROR in case no error occurs...)
-                    if tl.tmp_filename:
-                        tmp_fd = open(tl.tmp_filename)
-                        for line in tmp_fd:
-                            file_object.write("            "+line)
-                        tmp_fd.close()
+        if task_log_list:
+            Overall_Date_Time_First_Msg = task_log_list[0].Date_Time_First_Msg
+            Overall_Date_Time_Last_Msg = task_log_list[-1].Date_Time_Last_Msg
         else:
-            file_object.write(line)
+            # this may happen if the log file is empty
+            Overall_Date_Time_First_Msg = get_undefined_datetime()
+            Overall_Date_Time_Last_Msg = get_undefined_datetime()
 
-    file_object.close()
+        if self.verbose:
+            # at this point we should have values for:
+            print('-'*25)
+            print('Overall_Date_Time_First_Msg = ', Overall_Date_Time_First_Msg)
+            print('Overall_Date_Time_Last_Msg  = ', Overall_Date_Time_Last_Msg)
+            print('-'*25)
 
-    # remove the temporary files
-    for tl in task_log_list:
-        if tl.tmp_filename:
-            os.remove(tl.tmp_filename)
-    os.remove(file_temp_2)
+        if self.UseJobOrder:
+            #  #[ process joborder contents
+            (JO_ProcessorName, jo_version, jo_order_type,
+             jo_test_switch, jo_proc_station) = \
+             JobOrderExtractConfSettings(JobOrderNodes, L2AorL2BorL2CorL1B)
 
-    # write the report file into the product list file (append it)
-    file_object = open(ProductListFileName, "a")
-    file_object.write(os.path.split(ProductReportFileName)[1])
-    file_object.write("\n")
-    file_object.close()
+            if jo_test_switch.lower() == "true":
+                FileClass = "TEST"
+            else:
+                FileClass = jo_order_type.upper()
+
+            if False:
+                # the old way was to extract start/stop datetime codes
+                # from the product filename as specified in the list file,
+                # i.e. they were based on the data datetime, not on the
+                # actual running datetime of the processor operation.
+                (StartDateTime, StopDateTime) = \
+                                ExtractProductDateTimes(ProductListFileName)
+
+                ProductReportFileName = \
+                       ConstructProductReportFileName(StartDateTime,
+                                                      StopDateTime,
+                                                      CurrentDateTime,
+                                                      FileClass,
+                                                      ProductReportFileType)
+            else:
+                # New way of filling FH file name, according to
+                # AE-IPF-194, 06/03/2015 i.e. use start/stop time of processor
+                # execution to fill datetime of operation
+                ProductReportFileName = \
+                       ConstructProductReportFileName(Overall_Date_Time_First_Msg,
+                                                      Overall_Date_Time_Last_Msg,
+                                                      CurrentDateTime,
+                                                      FileClass,
+                                                      ProductReportFileType)
+            #  #]
+        else:
+            #  #[ in this case the log_file has been read from the commandline
+            # (intended for testing purposes only)
+            ProductReportFileName = "DefaultProduct.REPORT"
+            
+            # define some JobOrder (JO) items that we need
+            JO_ProcessorName = "[undefined]" # <IPF_Conf><Processor_Name>
+            jo_version = "[undefined]" # <IPF_Conf><Version>
+            jo_order_type = "[undefined]" # <IPF_Conf><OrderType>
+            jo_test_switch = "[undefined]" # <IPF_Conf><Test>
+            jo_proc_station = "[undefined]" # <IPF_Conf><Processing_Station>
+            
+            # other items that need to get a default value
+            FileClass = "TEST"
+            # StartDateTime = get_undefined_datetime()
+            # StopDateTime = get_undefined_datetime()
+            #  #]
+
+        # remove the extension to get the base name
+        ProductReportFileBaseName = os.path.splitext(ProductReportFileName)[0]
+
+        # combine the constructed Product Report name with the product_dir
+        ProductReportFileName = os.path.join(product_dir, ProductReportFileName)
+
+        if self.verbose:
+            # at this point we should have values for:
+            print('-'*25)
+            print("ProductReportFileName = ", ProductReportFileName)
+            print("ProductReportFileBaseName = ", ProductReportFileBaseName)
+            print("JO_ProcessorName = ", JO_ProcessorName)
+            print("jo_version = ", jo_version)
+            print("jo_order_type = ", jo_order_type)
+            print("jo_test_switch = ", jo_test_switch)
+            print("jo_proc_station = ", jo_proc_station)
+            print("FileClass = ", FileClass)
+            # print("StartDateTime = ", StartDateTime)
+            # print("StopDateTime = ", StopDateTime)
+            print('-'*25)
+
+        #  #[ collect FH inputs
+        # ProductReportFileBaseName was defined above
+
+        ScriptName = os.path.split(sys.argv[0])[1]
+        
+        if self.UseJobOrder:
+            FHfileDescriptionValue = JO_ProcessorName+" Processor Product Report"
+        else:
+            FHfileDescriptionValue = "L2B Processor Product Report"
+
+        FHnotesValue = ("This product report was generated by the script: "+
+                        ScriptName+", version nr: "+script_version)
+        DefaultFHmission = "Aeolus"
+        FHfileClassValue = FileClass
+
+        # ProductReportFileType was defined above
+
+        # Validity period should be the same as operation period
+        # fill the Validity_Period items with special values
+        # that signal begin and end of mission
+        # Note that this is only allowed in the FixedHeader and only
+        # for the ValidityStart/Stop tags.
+        # See Herberts mail of 9-mar-2007
+        DefaultValidityStart = "UTC=0000-00-00T00:00:00"
+        DefaultValidityStop = "UTC=9999-99-99T99:99:99"
+
+        undefined_datetime = get_undefined_datetime()
+        missing_datetime = get_missing_datetime()
+        if Overall_Date_Time_First_Msg in [undefined_datetime, missing_datetime]:
+            ValidityStartString = DefaultValidityStart
+            ValidityStopString = DefaultValidityStop
+        else:
+            ValidityStartString = xml_encode_datetime(Overall_Date_Time_First_Msg,
+                                                      microseconds=False,
+                                                      include_UTC=True,
+                                                      round_ceil=False)
+            ValidityStopString = xml_encode_datetime(Overall_Date_Time_Last_Msg,
+                                                     microseconds=False,
+                                                     include_UTC=True,
+                                                     round_ceil=True)
+
+        ProductReportFileVersion = "0001"
+
+        SourceSystemValue = jo_proc_station
+
+        # TaskName = "IPF2_REP_GEN"
+        SourceCreatorValue = JO_ProcessorName #+"/"+TaskName
+        if jo_version == "[undefined]":
+            SourceCreatorVersionValue = script_version
+        else:
+            SourceCreatorVersionValue = jo_version
+
+        CreationDateTime = xml_encode_datetime(CurrentDateTime,
+                                               microseconds=False,
+                                               include_UTC=True,
+                                               round_ceil=False)
+
+        fh_inputs = (ProductReportFileBaseName, FHfileDescriptionValue,
+                     FHnotesValue, DefaultFHmission, FHfileClassValue,
+                     ProductReportFileType, ValidityStartString,
+                     ValidityStopString, ProductReportFileVersion,
+                     SourceSystemValue, SourceCreatorValue,
+                     SourceCreatorVersionValue, CreationDateTime)
+        #  #]
+
+        print("Current settings for the ReportGenerator:")
+        print("product_dir               = ", product_dir)
+        print("log_file                  = ", self.log_file)
+        print("list_dir                  = ", list_dir)
+        print("ProductListFileName       = ", ProductListFileName)
+        print("ProductReportFileName     = ", ProductReportFileName)
+        print("ProductReportFileBaseName = ", ProductReportFileBaseName)
+        print("L2AorL2BorL2CorL1B        = ", L2AorL2BorL2CorL1B)
+
+        #  #[ start a new xml document for the output xml file
+        doc = MyMinidomDocument()
+
+        EERoot = doc.createElement("Earth_Explorer_File")
+        doc.appendChild(EERoot)
+
+        EERoot.setAttribute("schemaversion", schema_version)
+        EERoot.setAttribute("xmlns", nameSpace)
+        #  #]
+        #  #[ add Earth Explorer Headers (FH and empty VH)
+        EEheader = doc.createElement("Earth_Explorer_Header")
+        EERoot.appendChild(EEheader)
+
+        Fixedheader = define_fixed_header(doc, fh_inputs)
+        EEheader.appendChild(Fixedheader)
+
+        VariableHeader = doc.createElement("Variable_Header")
+        EEheader.appendChild(VariableHeader)
+        #  #]
+        #  #[ add the Product_Report in a Data block
+        DataBlock = doc.createElement("Data_Block")
+        DataBlock.setAttribute("type", "xml")
+        EERoot.appendChild(DataBlock)
+        ReportRoot = doc.createElement("Product_Report")
+        DataBlock.appendChild(ReportRoot)
+        #  #]
+        #  #[ write the data block, but without the actual log messages
+
+        # fill the Processor name in the output report
+        reportProcessorName = doc.createElement("Processor_Name")
+        if self.UseJobOrder:
+            text = doc.createTextNode(JO_ProcessorName)
+        else:
+            text = doc.createTextNode('DefaultProduct')
+        reportProcessorName.appendChild(text)
+        ReportRoot.appendChild(reportProcessorName)
+
+        # fill the Processor version in the output report
+        reportProcessorVersion = doc.createElement("Processor_Version")
+        text = doc.createTextNode(jo_version)
+        reportProcessorVersion.appendChild(text)
+        ReportRoot.appendChild(reportProcessorVersion)
+
+        # create the list of IPF processors
+        ListOfIPFprocs = doc.createElement("List_of_Ipf_Procs")
+
+        count = len(task_log_list)
+        ListOfIPFprocs.setAttribute("count", str(count))
+        ReportRoot.appendChild(ListOfIPFprocs)
+
+        if self.verbose:
+            print('-'*25)
+
+        # loop over all tasks
+        for ti, tl in zip(taskinfo_list, task_log_list):
+
+            if self.verbose:
+                # at this point we should have values for:
+                print('ProcID = ', tl.ProcID)
+                print('hostname = ', tl.hostname)
+                print('Date_Time_First_Msg = ', tl.Date_Time_First_Msg)
+                print('Date_Time_Last_Msg  = ', tl.Date_Time_Last_Msg)
+                print('NrMsgs_txt = ', tl.NrMsgs_txt)
+                print('synthetic_exit_code = ', tl.synthetic_exit_code)
+                print('-'*25)
+
+            Ipf_Proc = define_ipf_proc(doc, ti, tl)
+            ListOfIPFprocs.appendChild(Ipf_Proc)
+
+        # Copy of the JobOrder
+        DumpJobOrder = doc.createElement("Job_Order")
+        ReportRoot.appendChild(DumpJobOrder)
+        if self.UseJobOrder:
+            # comment_nodes and JobOrderNodes have been read above
+            for CommentNode in comment_nodes_before:
+                DumpJobOrder.appendChild(CommentNode)
+            DumpJobOrder.appendChild(JobOrderNodes)
+            for CommentNode in comment_nodes_after:
+                DumpJobOrder.appendChild(CommentNode)
+        else:
+            JobOrderDump = "[no joborder available]"
+            DumpJobOrder.appendChild(doc.createCDATASection(JobOrderDump))
+
+        # write the result to a temp file
+        file_temp_2 = product_dir+"report.temp2"
+        file_object_tmp2 = open(file_temp_2, "w")
+        WriteToXmlFile(doc, file_object_tmp2)
+        file_object_tmp2.close()
+        #  #]
+        #  #[ combine the temp files into the result report file
+
+        # insert_marker = "InsertMarker_"+tl.ProcID
+    
+        # combine both temp files and write the results to the report file
+        file_object = open(ProductReportFileName, "w")
+        for line_count, line in enumerate(file(file_temp_2)):
+            if '/InsertMarker_' in line:
+                continue # just skip these lines
+            if 'InsertMarker_' in line:
+                # insert temp file for this task
+                ProcID = line.split('_')[1].replace('>','').strip()
+                for tl in task_log_list:
+                    if tl.ProcID == ProcID:
+                        # tmp_filename may be missing in case of a logfile
+                        # that has no logmessages at all (this is possible
+                        # for log level ERROR in case no error occurs...)
+                        if tl.tmp_filename:
+                            tmp_fd = open(tl.tmp_filename)
+                            for line in tmp_fd:
+                                file_object.write("            "+line)
+                            tmp_fd.close()
+            else:
+                file_object.write(line)
+
+        file_object.close()
+
+        # remove the temporary files
+        for tl in task_log_list:
+            if tl.tmp_filename:
+                os.remove(tl.tmp_filename)
+        os.remove(file_temp_2)
+
+        # write the report file into the product list file (append it)
+        file_object = open(ProductListFileName, "a")
+        file_object.write(os.path.split(ProductReportFileName)[1])
+        file_object.write("\n")
+        file_object.close()
+        #  #]
+
+        #  #]
+
+def run_tests():
+    #  #[ define and run internal unittests
+    print('running unit tests ...')
+    import unittest   # import the unittest functionality
+    from StringIO import StringIO
+    
+    class CheckDatetimeHandling(unittest.TestCase):
+        def test_decode(self):
+            #  #[ decode a log datetime string
+            logging_datetime_str = '1999-12-31T23:59:59.789000'
+            dt = decode_logging_datetime(logging_datetime_str)
+            expected_result = ('1999','12','31','23','59','59.789000')
+            self.assertEqual(dt, expected_result)
+            #  #]
+        def test_encode_floor(self):
+            #  #[ xml encode a datetime string using floor second rounding
+            logging_datetime_str = '1999-12-31T23:59:59.789000'
+            dt = decode_logging_datetime(logging_datetime_str)
+            xml_dt = xml_encode_datetime(dt,
+                                         microseconds=False,
+                                         include_UTC=True,
+                                         round_ceil=False)
+            expected_result = 'UTC=1999-12-31T23:59:59'
+            self.assertEqual(xml_dt, expected_result)
+            #  #]
+        def test_encode_ceil(self):
+            #  #[ xml encode a datetime string using ceil second rounding
+            logging_datetime_str = '1999-12-31T23:59:59.789000'
+            dt = decode_logging_datetime(logging_datetime_str)
+            xml_dt = xml_encode_datetime(dt,
+                                         microseconds=False,
+                                         include_UTC=True,
+                                         round_ceil=True)
+            expected_result = 'UTC=2000-01-01T00:00:00'
+            self.assertEqual(xml_dt, expected_result)
+            #  #]
+        def test_encode_report_filename(self):
+            #  #[ check date time handling in file name encoding
+            logging_start_datetime_str = '1999-12-31T23:54:32.100000'
+            logging_stop_datetime_str = '1999-12-31T23:59:59.789000'
+
+            # this still includes microseconds
+            dt_start = decode_logging_datetime(logging_start_datetime_str)
+            dt_stop = decode_logging_datetime(logging_stop_datetime_str)
+            dt_current = get_current_datetime()
+            rep_fn = ConstructProductReportFileName(dt_start, dt_stop,
+                                                    dt_current,
+                                                    FileClass='TEST',
+                                                    ProductFileType='ALD_REP_L2B')
+            expected_rep_fn = 'AE_TEST_ALD_REP_L2B_19991231T235432_20000101T000000_0001.EEF'
+            self.assertEqual(rep_fn, expected_rep_fn)
+            #  #]
+
+    #  #[ run the defined tests/test classes
+    # since unittest.main() does its own option parsing
+    # this call does not work properly
+    # unittest.main()
+
+    testclasses = [CheckDatetimeHandling,]
+    suites = [unittest.TestLoader().loadTestsFromTestCase(testclass)
+              for testclass in testclasses]
+    alltests = unittest.TestSuite(suites)
+    fd = StringIO()
+    runner = unittest.TextTestRunner(stream=fd)
+                                     #verbosity=0)
+    test_result = runner.run(alltests)
+    #print('test_res = ', test_result)
+    #print('test_res.testsRun = ', test_result.testsRun)
+    #print('test_res.errors   = ', test_result.errors  )
+    #print('test_res.failures = ', test_result.failures)
+    test_success = test_result.wasSuccessful()
+    if not test_success:
+        print('test_success = ', test_success)
+        print('buffered stderr: ', fd.getvalue())
+    
+    # run only one test case
+    #suite = unittest.TestSuite()
+    #suite.addTest(CheckDatetimeHandling("test_encode_ceil"))
+    #runner = unittest.TextTestRunner()
+    #runner.run(suite)
     #  #]
 
     #  #]
 
 #---------- main program ----------------------
 if __name__ == '__main__':
-    cmdline_settings = parse_commandline()
-    report_generator(cmdline_settings)
+    rep_gen = ReportGenerator()
+    rep_gen.parse_commandline()
+    if rep_gen.run_unit_tests:
+        run_tests()
+    else:
+        rep_gen.run()
     print("done")

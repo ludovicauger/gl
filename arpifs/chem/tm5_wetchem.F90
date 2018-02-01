@@ -58,7 +58,8 @@ REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
 INTEGER(KIND=JPIM)        :: ITEMP,ITER,JL
 REAL(KIND=JPRB)           :: ZX1,ZX2,ZX3,ZB1,ZB2,ZSO2X,ZDSO2,ZDISC,ZDNH3,ZXSO2O3A,ZXSO2O3B
-REAL(KIND=JPRB),PARAMETER :: CO2=3.20E-4,RG=0.08314
+REAL(KIND=JPRB),PARAMETER :: ZCO2=3.90E-4 ! approx Global mean CO2 mixing ratio, 2000-2010 period
+REAL(KIND=JPRB),PARAMETER :: ZRG=0.08314
 REAL(KIND=JPRB)                 :: ZAIRD
 REAL(KIND=JPRB),DIMENSION(KLON) :: ZXLIQ   ! liquid water content 
 REAL(KIND=JPRB),DIMENSION(KLON) :: ZHKSO2  ! Henry's constant for sulfur dioxide
@@ -105,7 +106,7 @@ DO JL=KIDIA,KFDIA
   IF ((ZXLIQ(JL) > 1E-10_JPRB).AND.(PAP(JL) > 0.01_JPRB)) THEN 
     LLCLOUDY(JL)=.TRUE. 
     ZTR=(1._JPRB/ZTEMP-1._JPRB/298_JPRB)
-    ZRT=ZTEMP*RG
+    ZRT=ZTEMP*ZRG
     ITEMP=MIN(NTEMP,MAX(1_JPIM, NINT(ZTEMP-FLOAT(NTLOW))))
     !
     ! Henry and dissociation equilibria
@@ -147,7 +148,7 @@ DO ITER=1,10
             !ZX2 is initial total NHx
             ZX2=(PY0(JL,INH3)+PY0(JL,INH4))/ZXL
             !ZX3 is combined dissolution and solubility const for CO2
-            ZX3=ZDKCO2(JL)*ZHKCO2(JL)*CO2 
+            ZX3=ZDKCO2(JL)*ZHKCO2(JL)*ZCO2 
             ZA1=ZDKH2O(JL)/ZDKNH3(JL)*(1._JPRB+1._JPRB/ZHKNH3(JL)) ! integration constant
             ZA2=PY0(JL,ISO2)/ZXL      !initial SO2
             ZZ =ZA2/(PHPLUS(JL)/ZDKSO2(JL)*(1._JPRB+1._JPRB/ZHKSO2(JL))+&

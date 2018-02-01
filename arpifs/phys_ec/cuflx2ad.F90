@@ -128,6 +128,9 @@ SUBROUTINE CUFLX2AD &
 !        P. Lopez      11-01-2007  Removed switch LPHYLIN
 !        P. Lopez      04-09-2007  Revision to match Tiedtke scheme
 !        P. Lopez      10-05-2016  Added precip glaciation and wet bulb for snow melting.
+!        P. Lopez      12-05-2017  Corrected bug in evaporation (missing 0.5 factor in ZFACT2).
+!                                  Revised downdraught fluxes scaling below cloud base.
+!                                  Added IDBAS (downdraught bottom level).
 
 !----------------------------------------------------------------------
 
@@ -205,6 +208,8 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PMFLXS(KLON,KLEV+1)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRAIN(KLON) 
 
 INTEGER(KIND=JPIM) :: IK, IKB, ITOP, JK, JL
+INTEGER(KIND=JPIM) :: IDBAS(KLON)
+LOGICAL :: LLDDRAF
 
 REAL(KIND=JPRB) :: Z1S5(KLON,KLEV),        Z2S5(KLON,KLEV),&
                  & ZALFAW5(KLON,KLEV),     ZDENOM5(KLON,KLEV),&
@@ -216,6 +221,8 @@ REAL(KIND=JPRB) :: Z1S5(KLON,KLEV),        Z2S5(KLON,KLEV),&
                  & ZSNMLT5(KLON,KLEV),     ZTARG15(KLON),&
                  & ZZP15(KLON,KLEV),       ZZP25(KLON,KLEV),&
                  & ZP15(KLON,KLEV),        ZP25(KLON,KLEV),&
+                 & ZZP35(KLON,KLEV),       ZZP45(KLON,KLEV),&
+                 & ZP35(KLON,KLEV),        ZP45(KLON,KLEV),&
                  & ZFACT25(KLON,KLEV),     ZFACT35(KLON,KLEV),&
                  & ZCONS15(KLON,KLEV),     ZLGLAC15(KLON,KLEV),&
                  & ZRNEW25(KLON,KLEV),     ZMFLXS25(KLON,KLEV),&
@@ -241,7 +248,7 @@ REAL(KIND=JPRB) :: ZCONS1A, ZCONS2, ZTMST,  ZCONS3,   ZSQRP5, &
 REAL(KIND=JPRB) :: Z1S, Z2S, ZALFAW, ZDENOM, ZDRFL1, ZCONS1, &
                  & ZDRFL, ZFAC, ZFOEEWI, ZFOEEWL, ZOEALFA, &
                  & ZOEEWM, ZOELHM, ZPDR, ZPDS, ZRFL, ZRFLN, &
-                 & ZRMIN, ZRNEW, ZSNMLT, ZTARG, ZZP, ZP1, ZP2, &
+                 & ZRMIN, ZRNEW, ZSNMLT, ZTARG, ZZP, ZP1, ZP2, ZP3, ZP4,&
                  & ZFACT1, ZFACT2, ZFACT3, ZTWETB, ZTEN
 
 ! Numerical fit to wet bulb temperature.
@@ -299,6 +306,7 @@ DO JL=KIDIA,KFDIA
   ITOP=MIN(ITOP,KCTOP(JL))
   IF(.NOT.LDCUM(JL).OR.KDTOP(JL) < KCTOP(JL)) LDDRAF(JL)=.FALSE.
   IF(.NOT.LDCUM(JL)) KTYPE(JL)=0
+  IDBAS(JL)=KLEV
   IF(LDLAND(JL)) THEN
     ZRHEBC(JL)=0.7_JPRB
   ELSE
@@ -309,6 +317,7 @@ KTOPM2=MAX(2,ITOP-2)
 ! TO GET IDENTICAL RESULTS FOR DIFFERENT NPROMA FORCE KTOPM2 TO 2
 KTOPM2=2
 DO JK=KTOPM2,KLEV
+  IKB=MIN(JK+1,KLEV)
 !DIR$ IVDEP
 !OCL NOVREC
   DO JL=KIDIA,KFDIA
@@ -337,7 +346,8 @@ DO JK=KTOPM2,KLEV
         PLUDE5(JL,JK)=0.0_JPRB
       ENDIF
 
-      IF(LDDRAF(JL).AND.JK >= KDTOP(JL)) THEN
+      LLDDRAF=LDDRAF(JL).AND.JK >= KDTOP(JL)
+      IF(LLDDRAF) THEN
 ! Store trajectory array for adjoint
         ZMFD15(JL,JK)=PMFD5(JL,JK)
         ZMFDS15(JL,JK)=PMFDS5(JL,JK)
@@ -350,6 +360,9 @@ DO JK=KTOPM2,KLEV
         PMFDS5(JL,JK)=0.0_JPRB
         PMFDQ5(JL,JK)=0.0_JPRB
         PDMFDP5(JL,JK-1)=0.0_JPRB
+      ENDIF
+      IF(LLDDRAF .AND. PMFD5(JL,JK) < 0.0_JPRB .AND. PMFD5(JL,IKB) == 0.0_JPRB) THEN
+        IDBAS(JL)=JK
       ENDIF
     ELSE
       PMFU5(JL,JK)=0.0_JPRB
@@ -411,6 +424,7 @@ DO JK=KTOPM2,KLEV
   DO JL=KIDIA,KFDIA
     IF(LDCUM(JL).AND.JK > KCBOT(JL)+1) THEN
       IKB=KCBOT(JL)+1
+! Scaling of updraughts mass fluxes down to the surface.
       ZP15(JL,JK)=PAPH5(JL,KLEV+1)-PAPH5(JL,JK)
       ZP25(JL,JK)=PAPH5(JL,KLEV+1)-PAPH5(JL,IKB)
       ZZP15(JL,JK)=ZP15(JL,JK)/ZP25(JL,JK)
@@ -425,16 +439,26 @@ DO JK=KTOPM2,KLEV
       PMFUS5(JL,JK)=PMFUS5(JL,IKB)*ZZP25(JL,JK)
       PMFUQ5(JL,JK)=PMFUQ5(JL,IKB)*ZZP25(JL,JK)
       PMFUL5(JL,JK)=0.0_JPRB
-
-! Store trajectory array for adjoint
-      ZMFD25(JL,JK)=PMFD5(JL,IKB+1)
-
-      IF(LDDRAF(JL).AND.PMFD5(JL,IKB+1) == 0.0_JPRB) THEN
-        PMFD5(JL,JK)=PMFD5(JL,IKB)*ZZP25(JL,JK)
-        PMFDS5(JL,JK)=PMFDS5(JL,IKB)*ZZP25(JL,JK)
-        PMFDQ5(JL,JK)=PMFDQ5(JL,IKB)*ZZP25(JL,JK)
-      ENDIF
     ENDIF
+
+! Scaling of downdraughts mass fluxes down to the surface.
+    IK=IDBAS(JL)
+    LLDDRAF=LDDRAF(JL).AND.JK>IK.AND.IK<KLEV
+    IF (LLDDRAF .AND. IK == KCBOT(JL)+1) THEN 
+      ZP35(JL,JK)=PAPH5(JL,KLEV+1)-PAPH5(JL,JK)
+      ZP45(JL,JK)=PAPH5(JL,KLEV+1)-PAPH5(JL,IK)
+      ZZP35(JL,JK)=ZP35(JL,JK)/ZP45(JL,JK)
+
+      IF(KTYPE(JL) == 3) THEN
+        ZZP45(JL,JK)=ZZP35(JL,JK)**2
+      ELSE
+        ZZP45(JL,JK)=ZZP35(JL,JK)
+      ENDIF
+
+      PMFD5(JL,JK)=PMFD5(JL,IK)*ZZP45(JL,JK)
+      PMFDS5(JL,JK)=PMFDS5(JL,IK)*ZZP45(JL,JK)
+      PMFDQ5(JL,JK)=PMFDQ5(JL,IK)*ZZP45(JL,JK)
+   ENDIF
   ENDDO
 ENDDO
 
@@ -552,7 +576,7 @@ DO JK=KTOPM2,KLEV
         ENDIF
         ZPDR5=ZALFAW5(JL,JK)*PDMFDP5(JL,JK)
         ZPDS5=(1.0_JPRB-ZALFAW5(JL,JK))*PDMFDP5(JL,JK)
-        ZDENOM5(JL,JK)=1.0_JPRB/MAX(PMFLXR5(JL,JK)+PMFLXS5(JL,JK),1.E-20_JPRB)
+        ZDENOM5(JL,JK)=1.0_JPRB/MAX(PMFLXR5(JL,JK)+PMFLXS5(JL,JK),1.E-8_JPRB)
         PMFLXR5(JL,JK+1)=PMFLXR5(JL,JK)+ZPDR5&
          & +PDPMEL5(JL,JK)+ZDRFL5(JL,JK)*PMFLXR5(JL,JK)*ZDENOM5(JL,JK)  
         PMFLXS5(JL,JK+1)=PMFLXS5(JL,JK)+ZPDS5&
@@ -656,7 +680,7 @@ DO JK=KLEV,KTOPM2,-1
         ZDENOM=ZDENOM+PMFLXR(JL,JK+1)*ZDRFL5(JL,JK)*PMFLXR5(JL,JK)
         PMFLXR(JL,JK+1)=0.0_JPRB
 
-        IF ((PMFLXR5(JL,JK)+PMFLXS5(JL,JK)) > 1.E-20_JPRB) THEN
+        IF ((PMFLXR5(JL,JK)+PMFLXS5(JL,JK)) > 1.E-8_JPRB) THEN
           PMFLXR(JL,JK)=PMFLXR(JL,JK)-ZDENOM*(ZDENOM5(JL,JK)**2)
           PMFLXS(JL,JK)=PMFLXS(JL,JK)-ZDENOM*(ZDENOM5(JL,JK)**2)
         ENDIF
@@ -732,9 +756,9 @@ DO JK=KLEV,KTOPM2,-1
         ZSQRP5=SQRT(PAPH5(JL,JK)/PAPH5(JL,KLEV+1))
         ZRFL=ZRFL+ZFACT2*ZSQRP5*ZFACT1
         PAPH(JL,JK)=PAPH(JL,JK)+ZFACT2*ZSQRP5&
-         & *ZRFL5(JL,JK)/PAPH5(JL,JK)*ZFACT1  
+         & *ZRFL5(JL,JK)*0.5_JPRB/PAPH5(JL,JK)*ZFACT1  
         PAPH(JL,KLEV+1)=PAPH(JL,KLEV+1)-ZFACT2*ZSQRP5&
-         & *ZRFL5(JL,JK)/PAPH5(JL,KLEV+1)*ZFACT1  
+         & *ZRFL5(JL,JK)*0.5_JPRB/PAPH5(JL,KLEV+1)*ZFACT1  
         ZFACT2=0.0_JPRB
 
         IF (PQSEN5(JL,JK)-PQEN5(JL,JK) > 0.0_JPRB) THEN
@@ -906,26 +930,51 @@ DO JK=KLEV,KTOPM2,-1
 !DIR$ IVDEP
 !OCL NOVREC
   DO JL=KIDIA,KFDIA
+! Scaling of downdraughts mass fluxes down to the surface.
+    IK=IDBAS(JL)
+    LLDDRAF=LDDRAF(JL).AND.JK>IK.AND.IK<KLEV
+    IF (LLDDRAF .AND. IK == KCBOT(JL)+1) THEN 
+
+      ZZP=0.0_JPRB
+      ZP3=0.0_JPRB
+      ZP4=0.0_JPRB
+
+      PMFDQ(JL,IK)=PMFDQ(JL,IK)+PMFDQ(JL,JK)*ZZP45(JL,JK)
+      ZZP=ZZP+PMFDQ(JL,JK)*PMFDQ5(JL,IK)
+      PMFDQ(JL,JK)=0.0_JPRB
+
+      PMFDS(JL,IK)=PMFDS(JL,IK)+PMFDS(JL,JK)*ZZP45(JL,JK)
+      ZZP=ZZP+PMFDS(JL,JK)*PMFDS5(JL,IK)
+      PMFDS(JL,JK)=0.0_JPRB
+
+      PMFD(JL,IK)=PMFD(JL,IK)+PMFD(JL,JK)*ZZP45(JL,JK)
+      ZZP=ZZP+PMFD(JL,JK)*PMFD5(JL,IK)
+      PMFD(JL,JK)=0.0_JPRB
+
+      IF(KTYPE(JL) == 3) THEN
+        ZZP=2.0_JPRB*ZZP*ZZP35(JL,JK)
+      ENDIF
+
+      ZP3=ZP3+ZZP/ZP45(JL,JK)
+      ZP4=ZP4-ZZP*ZP35(JL,JK)/(ZP45(JL,JK)**2)
+      ZZP=0.0_JPRB
+
+      PAPH(JL,KLEV+1)=PAPH(JL,KLEV+1)+ZP4
+      PAPH(JL,IK)=PAPH(JL,IK)-ZP4
+      ZP4=0.0_JPRB
+
+      PAPH(JL,KLEV+1)=PAPH(JL,KLEV+1)+ZP3
+      PAPH(JL,JK)=PAPH(JL,JK)-ZP3
+      ZP3=0.0_JPRB
+    ENDIF
+
     IF(LDCUM(JL).AND.JK > KCBOT(JL)+1) THEN
       IKB=KCBOT(JL)+1
+! Scaling of updraughts mass fluxes down to the surface.
  
       ZZP=0.0_JPRB
       ZP1=0.0_JPRB
       ZP2=0.0_JPRB
-
-      IF(LDDRAF(JL).AND.ZMFD25(JL,JK) == 0.0_JPRB) THEN
-        PMFDQ(JL,IKB)=PMFDQ(JL,IKB)+PMFDQ(JL,JK)*ZZP25(JL,JK)
-        ZZP=ZZP+PMFDQ(JL,JK)*PMFDQ5(JL,IKB)
-        PMFDQ(JL,JK)=0.0_JPRB
-
-        PMFDS(JL,IKB)=PMFDS(JL,IKB)+PMFDS(JL,JK)*ZZP25(JL,JK)
-        ZZP=ZZP+PMFDS(JL,JK)*PMFDS5(JL,IKB)
-        PMFDS(JL,JK)=0.0_JPRB
-
-        PMFD(JL,IKB)=PMFD(JL,IKB)+PMFD(JL,JK)*ZZP25(JL,JK)
-        ZZP=ZZP+PMFD(JL,JK)*PMFD5(JL,IKB)
-        PMFD(JL,JK)=0.0_JPRB
-      ENDIF
 
       PMFUL(JL,JK)=0.0_JPRB
    

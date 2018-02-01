@@ -24,7 +24,6 @@ module FixedHeader
   !   02-Mar-2006 J. de Kloe adapted to changes in XML_module
   !   13-Mar-2006 J. de Kloe added the AsciiWrite_FH routine
   !   26-Apr-2006 D. Tan     New file_type_AMD = AUX_MET_12.
-  !   12-May-2006 D. Tan     Null use of ParKind1 module
   !   25-Oct-2006 D. Tan     Add file_type_2C_[N,R,T].
   !   03-Nov-2006 P. Poli    upgrade to L1BP v1.04
   !   05-Mar-2007 J. de Kloe updated check on value of file_version
@@ -71,7 +70,6 @@ module FixedHeader
   !
   !  #] 
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE XML_module, only: max_str_len, xml_node_type, xml_node_get_string, &
                         xml_set_fixed_header, check_length_xml_item, &
                         ee_fh_name

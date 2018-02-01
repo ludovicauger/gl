@@ -17,7 +17,6 @@ module L1B_Data_Extraction
   !  #]
   !  #[ modules used
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L1B_Geoloc_ADS, only: Geoloc_of_DEM_Intersect_type, &
        Rangebin_Meas_Geoloc_type, Rangebin_Obs_Geoloc_type
   USE L1B_WV_MDS, only: Alt_bin_wind_info_type

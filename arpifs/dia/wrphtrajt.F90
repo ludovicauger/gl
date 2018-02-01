@@ -49,8 +49,8 @@ SUBROUTINE WRPHTRAJT(YDGEOMETRY,YDPHNC,YDEPHY,YDDPHY,KSTA,KEND,PTRAJ_PHYS_TLAD,&
 !        Original : 2000-01-20
 !        Modified : 
 !           P. Lopez   ECMWF  2003-12:   Added arguments PLUDE5 and PLU5.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!           M.Hamrud      01-Oct-2003 CY28 Cleaning
+!           M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !           M. Janiskova  18-Sep-2009: added tendencies needed for non-orog.gwd
 !           M. Janiskova  18-May-2010: Cleaning & saving fields for LEMWAVE
 !           F. Vana  28-Nov-2013 : Redesigned trajectory handling
@@ -72,9 +72,9 @@ IMPLICIT NONE
 
 ! * INPUT:
 TYPE(GEOMETRY)            ,INTENT(IN)    :: YDGEOMETRY
-TYPE(TDPHY)               ,INTENT(INOUT) :: YDDPHY
-TYPE(TEPHY)               ,INTENT(INOUT) :: YDEPHY
-TYPE(TPHNC)               ,INTENT(INOUT) :: YDPHNC
+TYPE(TDPHY)               ,INTENT(IN)    :: YDDPHY
+TYPE(TEPHY)               ,INTENT(IN)    :: YDEPHY
+TYPE(TPHNC)               ,INTENT(IN)    :: YDPHNC
 INTEGER(KIND=JPIM)        ,INTENT(IN)    :: KSTA 
 INTEGER(KIND=JPIM)        ,INTENT(IN)    :: KEND 
 TYPE (TRAJ_PHYS_TLAD_TYPE),INTENT(INOUT) :: PTRAJ_PHYS_TLAD
@@ -199,7 +199,7 @@ IF (LETRAJPT) THEN
 ENDIF
 
 IF (LPRTTRAJ.AND.LLSTR.AND.PTRAJ_PHYS_TLAD%LASTCHUNK)&
-  &  WRITE(NULOUT,*)'GREPTRAJ READ TRAJ_PHYS_TLAD in WRPHTRAJT'
+  &  WRITE(NULOUT,*)'GREPTRAJ WRITE TRAJ_PHYS_TLAD in WRPHTRAJT'
 
 !     ------------------------------------------------------------------
 END ASSOCIATE

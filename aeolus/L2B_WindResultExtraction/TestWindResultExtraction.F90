@@ -15,7 +15,6 @@ program TestWindResultExtraction
   !
   !  #]
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE WindResultExtraction, only: WindResultIteratorType, WindResultType, &
        init_WindResultIterator, extract_next_windresult, get_num_wind_results
   USE L2BC_DataStructure, only: L2BC_HDR_DataType, L2BC_BRC_DataType, &

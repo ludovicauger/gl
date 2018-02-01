@@ -1,6 +1,6 @@
 SUBROUTINE SP2GPMCUF(YDGEOMETRY,PMCUFGP,YDMCUF)
 
-!**** *SP2GPMCUF*  - Convert spectral monitoring of coupling update frequencies into gridpoint fields 
+!**** *SP2GPMCUF*  - Convert spectral monitoring of coupling update frequencies into gridpoint fields
 
 !     Purpose.
 !     --------

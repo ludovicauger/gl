@@ -1,6 +1,8 @@
 !
-Program rttov_test_get_pc_predictindex
+PROGRAM rttov_test_get_pc_predictindex
   ! Description:
+  !   Test program for running rttov_get_pc_predictindex
+  !   subroutine on commandline.
   !
   ! Copyright:
   !    This software was developed within the context of
@@ -13,82 +15,56 @@ Program rttov_test_get_pc_predictindex
   !
   !    Copyright 2002, EUMETSAT, All Rights Reserved.
   !
-  ! Method:
-  !
   ! Current Code Owner: SAF NWP
-  !
-  ! History:
   !
   ! Code Description:
   !   Language:           Fortran 90.
   !   Software Standards: "European Standards for Writing and
   !     Documenting Exchangeable Fortran 90 Code".
   !
-  !
-  ! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
-  !
-  ! Declarations:
-  ! Modules used:
-  ! Imported Type Definitions:
 #include "throw.h"
-   
-  Use parkind1, Only : jpim
-  use rttov_types, Only : rttov_options
-  Use rttov_getoptions
-  use rttov_unix_env, Only : rttov_iargc, rttov_exit
 
-#ifdef NECSX
-use rttov_options_default_mod
-#endif
+  USE parkind1, ONLY : jpim, jplm
+  USE rttov_types, ONLY : rttov_options
+  USE rttov_getoptions
+  USE rttov_unix_env, ONLY : rttov_exit
 
-  Implicit None
+  IMPLICIT NONE
 
 #include "rttov_errorreport.intfb.h"
 #include "rttov_get_pc_predictindex.intfb.h"
 
-  ! Local variables
-  !-------------------
-  Type(rttov_options)  :: opts
-  Integer(Kind=jpim)   :: ERR
-  Integer(Kind=jpim)   :: ipcbnd, ipcreg
-
-  Character(Len=256)   :: f_pccoef_in = ""
-
-  Integer (Kind=jpim), pointer ::predictindex(:)
+  TYPE(rttov_options)  :: opts
+  INTEGER(KIND=jpim)   :: err
+  INTEGER(KIND=jpim)   :: ipcbnd, ipcreg
+  CHARACTER(LEN=256)   :: f_pccoef_in = ""
+  INTEGER(KIND=jpim), POINTER ::predictindex(:)
 
   !- End of header --------------------------------------------------------
-TRY
+  TRY
 
-! Compiler workaround. REK (11-Apr-2012)
-#ifdef NECSX
-  call rttov_options_default(opts)
-#endif
+  CALL initoptions( "This program writes out the selected PC-RTTOV predictor channel set")
 
-  If( rttov_iargc() .eq. 0 ) Then
-    Print *, "Usage:  --pccoef-in  ...  --ipcbnd ... --ipcreg ... "
-    Stop
-  EndIf
-  
-  Call getoption( "--pccoef-in",  f_pccoef_in  )
-  Call getoption( "--ipcbnd",  ipcbnd )
-  Call getoption( "--ipcreg",  ipcreg )
+  CALL getoption( "--pccoef-in",  f_pccoef_in, mnd=.TRUE._jplm, use="PC-RTTOV coefficient file")
+  CALL getoption( "--ipcbnd",  ipcbnd, mnd=.TRUE._jplm, use="PC-RTTOV band (usually 1)")
+  CALL getoption( "--ipcreg",  ipcreg, mnd=.TRUE._jplm, use="PC-RTTOV predictor set index")
 
-  opts%rt_ir%pc%addpc  = f_pccoef_in .ne. ""
+  CALL checkoptions()
+
+  opts%rt_ir%pc%addpc  = f_pccoef_in .NE. ""
   opts%rt_ir%pc%ipcbnd = ipcbnd
   opts%rt_ir%pc%ipcreg = ipcreg
 
-  Call rttov_get_pc_predictindex( &
+  CALL rttov_get_pc_predictindex( &
             & err,           &
             & opts,          &
             & predictindex,  &
             & file_pccoef   = f_pccoef_in)
-!
-  THROW( ERR .ne. 0)
+  THROW(err.NE.0)
 
-  Write( *,*) "number of channels ", size(predictindex)
-  Write( *,*) predictindex
-  Deallocate( predictindex )
+  WRITE(*,*) "Number of channels ", SIZE(predictindex)
+  WRITE(*,*) predictindex
+  DEALLOCATE(predictindex)
 
-PCATCH
-
-End Program
+  PCATCH
+END PROGRAM rttov_test_get_pc_predictindex

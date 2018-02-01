@@ -32,7 +32,6 @@ module L2C_RayleighVec_MDS
   !
   !  #]
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
 
   ! this dependency is not very pretty.
   ! It would be cleaner to have an independant VecWind module

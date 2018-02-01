@@ -74,7 +74,7 @@ ENDIF
 
 CLCONF(1:9)='0M100C000'
 
-CALL STEPO(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,CLCONF,YDVARBC,YGOM5,YDODB)
+CALL STEPO(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,CLCONF,YDVARBC=YDVARBC,YDGOM5=YGOM5,YDODB=YDODB)
 
 !-----------------------------------------------------------------------
 !  - 3 -  Verification des residus et ecriture des flags

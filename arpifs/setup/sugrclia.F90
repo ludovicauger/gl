@@ -83,7 +83,7 @@ TYPE(GEOMETRY)    ,INTENT(IN)    :: YDGEOMETRY
 TYPE(TSURF)       ,INTENT(INOUT) :: YDSURF
 TYPE(TMCC)        ,INTENT(INOUT) :: YDMCC
 TYPE(TRIP)        ,INTENT(INOUT) :: YDRIP
-TYPE(TELBC_MODEL)     ,INTENT(IN)    :: YDML_LBC
+TYPE(TELBC_MODEL) ,INTENT(IN)    :: YDML_LBC
 LOGICAL           ,INTENT(IN)    :: LDINT 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KLI 
 !     ------------------------------------------------------------------

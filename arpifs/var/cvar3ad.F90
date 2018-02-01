@@ -42,9 +42,8 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMJG    , ONLY : TYPE_JB_STRUCT
 USE YOMCT0   , ONLY : LELAM
-USE YOMGRIB  , ONLY : NGRBO3, NGRBQ, NGRBT, NGRBVO
+USE YOM_GRIB_CODES  , ONLY : NGRBO3, NGRBQ, NGRBT, NGRBVO
 USE YOM_YGFL , ONLY : TYPE_GFLD
-USE YOMVAR   , ONLY : NUPTRA
 USE TRAJECTORY_MOD, ONLY: GET_TRAJ_GRID, GET_TRAJ_SPEC
 USE YOMTRAJ  , ONLY : TRAJ_TYPE
 USE JB_CONTROL_VECTORS_MOD
@@ -93,6 +92,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ebalnonlinad.intfb.h"
 #include "ebalomegaad.intfb.h"
 #include "jbchvarad.intfb.h"
+#include "ctvtot5.intfb.h"
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CVAR3AD',0,ZHOOK_HANDLE)
@@ -285,6 +285,7 @@ IF (YD_JB_STRUCT%CONFIG%LJB_NONLINEAR_CVHUM .OR.&
                  & YD_BG%YRGMV%GMV(:,:,YT5%MT,IBL), YD_BG%YRGFL%GFL(:,:,YQ%MP, IBL),&
                  & YD_BG%YRGFL%GFL(:,:,YO3%MP,IBL), YD_BG%YRGMV%GMVS(:,YT5%MSP,IBL),&
                  & YD_JB_STRUCT)
+    CALL CTVTOT5(YDGEOMETRY,1,ICEND,ZGPT(:,:,IBL),YD_BG%YRGFL%GFL(:,:,YQ%MP,IBL))
   ENDDO 
 
 !*         1.5 Transform total T increments to spectral space

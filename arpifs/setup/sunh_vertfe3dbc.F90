@@ -93,6 +93,10 @@ REAL(KIND=JPRB)    :: ZARG, ZSUM
 LOGICAL            :: LLGP_AT01               ! grid points at eta=0 and eta=1
 
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+#ifdef __INTEL_COMPILER
+INTRINSIC :: SHAPE ! Fails with Intel compiler as it thinks we use ATLAS shape function
+#endif
+
 
 !     ------------------------------------------------------------------
 

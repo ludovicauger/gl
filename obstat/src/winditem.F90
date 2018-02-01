@@ -34,7 +34,8 @@ if ((iitmloc==idval).or.(iitmloc==ibcor) .or. (itm==80) .or. (itm==90)) then
 
   !  treatment for all departure data (obs-model)
 elseif ((iitmloc==ifgdp).or.(iitmloc==iandp).or.(iitmloc==il1dp).or. &
-        (iitmloc==ih1dp).or. (iitmloc==il2dp).or.(iitmloc==iubfg)) then
+        (iitmloc==ih1dp).or. (iitmloc==il2dp).or.(iitmloc==iubfg) .or.&
+        any(iitmloc==ifcdp)) then
   if ((uitm==rindef).or.(vitm==rindef)) then
     pitem=rindef
     return

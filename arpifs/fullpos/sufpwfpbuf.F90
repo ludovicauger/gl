@@ -90,6 +90,10 @@ INTEGER(KIND=JPIM) :: IBINL, J
 LOGICAL :: LLML, LLSTD00
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+#ifdef __INTEL_COMPILER
+INTRINSIC :: SHAPE ! Fails with Intel compiler as it thinks we use ATLAS shape function
+#endif
+
 
 !-----------------------------------------------------------------------------
 

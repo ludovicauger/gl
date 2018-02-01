@@ -45,7 +45,7 @@
 !            BC_QCSAPHIR: add fixed bias correction coefficient for SAPHIR quality control    
 !        BRUCE INGLEBY       ECMWF     25/04/2014
 !            BTEM/SURF thinning variables added
-!        C. PAYAN MF                   11/07/2017
+!        C. PAYAN MF / G De Chiara  EC         11/07/2017
 !            LSSCATAZI  : T perform QC on azimuth diversity for ScatSat-1 scat
 !            LSSCAT_OUTERSWATH_REJ added
 

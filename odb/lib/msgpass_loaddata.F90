@@ -594,7 +594,7 @@ LOAD_TABLE: do jt=1,ntables
               if(msgoff+nw > njmax .or. msgsnd .eq. MMSGSND) then
                 if(msgsnd > 0 ) then
 !                   write(0,*)'msgsnd,MMSGSND',msgsnd,MMSGSND
-                  CALL mpl_wait(jncore, KREQUEST=JSENDREQ(1:msgsnd),CDSTRING="MSGPASS_LOADDATA Wait")
+                  CALL mpl_wait(KREQUEST=JSENDREQ(1:msgsnd),CDSTRING="MSGPASS_LOADDATA Wait")
                 endif
                 if(nw .gt. njmax) then
                   njmax=nw
@@ -619,7 +619,7 @@ LOAD_TABLE: do jt=1,ntables
               if (LLiomsgpasstrace) &
                 & write(0,'(i5,a,i5,a,2i12)') &
                 & ODBMP_myproc,':LOAD: Sent to ',destPE,', tag,isendreq=',itag,isendreq
-!J              if (iwrite_empty /=2 .and. imp_type == JP_NON_BLOCKING_STANDARD) CALL mpl_wait(incore, KREQUEST=ISENDREQ)
+!J              if (iwrite_empty /=2 .and. imp_type == JP_NON_BLOCKING_STANDARD) CALL mpl_wait(KREQUEST=ISENDREQ)
               if (LLiomsgpasstrace) &
                 & write(0,'(i5,a,i12)') &
                 & ODBMP_myproc,':LOAD: Wait finished on isendreq=',ISENDREQ
@@ -697,7 +697,7 @@ LOAD_TABLE: do jt=1,ntables
   enddo LOAD_LOOP
 !J---Start----
   if(msgsnd > 0 ) then
-    CALL mpl_wait(jncore, KREQUEST=JSENDREQ(1:msgsnd),CDSTRING="MSGPASS_LOADDATA Wait")
+    CALL mpl_wait(KREQUEST=JSENDREQ(1:msgsnd),CDSTRING="MSGPASS_LOADDATA Wait")
   endif
   msgsnd=0
   msgoff=0

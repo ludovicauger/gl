@@ -20,7 +20,7 @@ SUBROUTINE CACLSST(YDGEOMETRY,YDSURF,YDPHY1)
 !  -----------------
 
 !  SOUS-PROGRAMMES APPELES :  routines d'utilisation des fichiers LFI
-!  -----------------------    INCGPF SC2RDG SC2WRG DISGRID
+!  -----------------------    INCGPF DISGRID
 !                             FAITOU FADIES FACILE FAIRME
 !                             CHIEN CCHIEN UPDCAL
 

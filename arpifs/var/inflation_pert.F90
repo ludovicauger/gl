@@ -65,7 +65,7 @@ USE YOMCT0             , ONLY : LSPRT, LINFLP9, LINFLF1, LECMWF
 USE YOMMP0             , ONLY : MYPROC
 USE YOMVAR             , ONLY : LWRIBVEC, MBGVEC, LFAMEMBERS
 USE YOMJG              , ONLY : JB_STRUCT
-USE YOMGRIB            , ONLY : NGRBQ, NGRBVO, NGRBD, NGRBT, NGRBLNSP
+USE YOM_GRIB_CODES            , ONLY : NGRBQ, NGRBVO, NGRBD, NGRBT, NGRBLNSP
 USE YOMCST             , ONLY : RPI
 USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
@@ -124,8 +124,6 @@ CHARACTER (LEN = 25) ::  CLFILE
 #include "readvec.intfb.h"
 #include "suensmem.intfb.h"
 #include "wrmlpp.intfb.h"
-#include "ppclose.intfb.h"
-#include "ppflush.intfb.h"
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
@@ -262,9 +260,7 @@ LSPRT=.FALSE.
       JMEMBER=0
       WRITE(NULOUT,*)'WRITING ENS MEAN, i.e. MEMBER',JMEMBER
       CALL WRMLPP(YDGEOMETRY,YDGFL,YDGFL5,YDSURF,YDSP,YDCFU,YDXFU,YDMODEL,'A')
-      CALL PPFLUSH
-      CALL PPCLOSE
-    ENDIF
+     ENDIF
 
   ELSE  ! PREPARE AND REALIZE ENSEMBLE INFLATION
 
@@ -548,8 +544,6 @@ LSPRT=.FALSE.
       IF (LWRIBVEC) THEN
         WRITE(NULOUT,*)'WRITING MEMBER',JMEMBER
         CALL WRMLPP(YDGEOMETRY,YDGFL,YDGFL5,YDSURF,YDSP,YDCFU,YDXFU,YDMODEL,'A')
-        CALL PPFLUSH
-        CALL PPCLOSE
       ENDIF
 
     ENDDO !jmember

@@ -31,7 +31,7 @@ USE YOMCOCTP , ONLY : NOOBST, NSATEM, NSCATT, NPAOB, NPILOT, NTEMP, NDRIBU, &
 USE YOMECTAB , ONLY : NTSLPT, NTSLTOB, NTSLTOBOFF, NTSLTOBG, NTSLTOBM, NTSLTOV, &
  & NTSLTOVOFF, NTSLNTV, NOBSPROFS, NTSLNTVOFF, NTSLSCA, NTSLSCAOFF , NTSLPROF, &
  & NOBTOTP, NTSLTOBP
-USE YOMVAR   , ONLY : LTOVSCV, LTSCV
+USE YOMVAR   , ONLY : LTOVSCV
 
 !     ------------------------------------------------------------------
 
@@ -56,11 +56,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "getdb.h"
-#include "putdb.h"
-
 #include "namnprof.nam.h"
 
+#include "getdb.intfb.h"
+#include "putdb.intfb.h"
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 
@@ -230,9 +229,6 @@ NOBNTVBP(:)=IOBSTYPAT(1:NPROC,NSYNOP) + IOBSTYPAT(1:NPROC,NAIREP) +&
   & IOBSTYPAT(1:NPROC,NTEMP)  + IOBSTYPAT(1:NPROC,NPILOT) +&
   & IOBSTYPAT(1:NPROC,NPAOB)
 NOBNTVG = SUM(NOBNTVBP(1:NPROC))
-
-LTSCV = LTSCV .AND. (NOBNTVG>0)
-
 
 
 IOFFTOT = 0

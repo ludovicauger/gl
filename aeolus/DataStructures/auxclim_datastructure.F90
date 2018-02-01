@@ -26,7 +26,6 @@ module AuxClim_DataStructure
   !
   !  #]
   !  #[ modules used 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE FixedHeader, only: FH_type, Init_FH, Fill_FH_items, &
                          AsciiWrite_FH
   USE MainProductHeader, only: MPH_type, Init_MPH, Print_MPH, &

@@ -17,11 +17,7 @@ real(kind=b2o_double), pointer :: sat(:,:)
 real(kind=b2o_double), pointer :: rad(:,:)
 real(kind=b2o_double), pointer :: rad_body(:,:)
 
-real(kind=b2o_double) :: lat, lon
-
 integer(kind=b2o_int) :: channel
-integer(kind=b2o_int) :: satid
-integer(kind=b2o_int) :: date, time
 integer(kind=b2o_int) :: iobs, jobs
 integer(kind=b2o_int) :: n_channels
 integer(kind=b2o_int) :: chan
@@ -29,7 +25,7 @@ integer(kind=b2o_int) :: k
 
 character(len=16) :: statid
 
-real(kind=b2o_double) :: ZHOOK_HANDLE
+real(kind=b2o_double) :: zhook_handle
 
 !--------------------------------------------------------------------------------------
 
@@ -54,38 +50,29 @@ subset_loop: do while (b2o_next_subset(handle))
   iobs = iobs + 1
 
   statid = ' '
-  if (b2o_is_present(handle, 001007)) then
-    satid = b2o_nint(b2o_get_real(handle, 001007))
-    write(statid,'(i8)') satid
-  end if
+  write (statid,'(i8)') b2o_get_int(handle, "satelliteIdentifier")
 
-  if (.not.b2o_get_datetime(handle, date, time) .or. &
-    & .not.b2o_get_location(handle, lat, lon)) then
-    status = B2O_SKIP_MESSAGE
-    exit subset_loop
-  end if
+  hdr(iobs,hdr_distribtype) = 2 ! call grid_nearest but don't redistribute on model grid
+  hdr(iobs,hdr_date) = b2o_get_date(handle)
+  hdr(iobs,hdr_time) = b2o_get_time(handle)
+  hdr(iobs,hdr_lat) = b2o_get_real(handle, "latitude", rank=2)  ! First latitude is spacecraft latitude, so we need the second occurence
+  hdr(iobs,hdr_lon) = b2o_get_real(handle, "longitude", rank=2) ! Same for longitude
+  hdr(iobs,hdr_statid) = transfer(statid,to_double)
+  hdr(iobs,hdr_stalt) = b2o_get_real(handle, "height")
+  hdr(iobs,hdr_numlev) = n_channels
+  hdr(iobs,hdr_sensor) = 71
 
-  hdr(iobs,i_distribtype) = 2 ! call grid_nearest but not redistribte on model grid
-  hdr(iobs,i_date) = date
-  hdr(iobs,i_time) = time
-  hdr(iobs,i_statid) = transfer(statid,to_double)
-  hdr(iobs,i_lat) = b2o_get_real(handle, 005001,rank=2) ! First latitude is spacecraft latitude, so we need the second occurence
-  hdr(iobs,i_lon) = b2o_get_real(handle, 006001,rank=2) ! Same for longitude
-  hdr(iobs,i_stalt) = b2o_get_real(handle, 007002)
-  hdr(iobs,i_numlev) = n_channels
-  hdr(iobs,i_sensor) = 71
-
-  chan = b2o_get_int(handle, 005042)
+  chan = b2o_get_int(handle, "channelNumber")
   if (chan <= 9) then ! This subset contains data for channels 1-9
 
     channel_loop: do channel=1,9
 
         jobs=jobs+1
-        body(jobs,j_varno) = g_rawbt
-        body(jobs,j_vertco_type) = g_tovs_cha
-        body(jobs,j_press) = channel
-        body(jobs,j_obsvalue) = b2o_get_real(handle, 012063, rank=channel)
-        rad_body(jobs,idx_radbody%r_zenith_by_channel) = b2o_get_real(handle, 007024, rank=channel)
+        body(jobs,body_varno) = g_rawbt
+        body(jobs,body_vertco_type) = g_tovs_cha
+        body(jobs,body_vertco_reference_1) = channel
+        body(jobs,body_obsvalue) = b2o_get_real(handle, "brightnessTemperature", rank=channel)
+        rad_body(jobs,radiance_body_zenith_by_channel) = b2o_get_real(handle, "satelliteZenithAngle", rank=channel)
 
     end do channel_loop
 
@@ -93,9 +80,9 @@ subset_loop: do while (b2o_next_subset(handle))
     empty_channel_loop: do channel=10,13
 
         jobs = jobs + 1
-        body(jobs,j_varno) = g_rawbt
-        body(jobs,j_vertco_type) = g_tovs_cha
-        body(jobs,j_press) = channel
+        body(jobs,body_varno) = g_rawbt
+        body(jobs,body_vertco_type) = g_tovs_cha
+        body(jobs,body_vertco_reference_1) = channel
 
     end do empty_channel_loop
 
@@ -104,9 +91,9 @@ subset_loop: do while (b2o_next_subset(handle))
     empty_channel_loop2: do channel=1,9
 
         jobs = jobs + 1
-        body(jobs,j_varno) = g_rawbt
-        body(jobs,j_vertco_type) = g_tovs_cha
-        body(jobs,j_press) = channel  
+        body(jobs,body_varno) = g_rawbt
+        body(jobs,body_vertco_type) = g_tovs_cha
+        body(jobs,body_vertco_reference_1) = channel  
 
     end do empty_channel_loop2
     
@@ -115,11 +102,11 @@ subset_loop: do while (b2o_next_subset(handle))
     channel_loop2: do k=1,4
 
         jobs = jobs + 1
-        body(jobs,j_varno) = g_rawbt
-        body(jobs,j_vertco_type) = g_tovs_cha
-        body(jobs,j_press) = channel
-        body(jobs,j_obsvalue) = b2o_get_real(handle, 012063, rank=k)
-        rad_body(jobs,idx_radbody%r_zenith_by_channel) = b2o_get_real(handle, 007024, rank=k)
+        body(jobs,body_varno) = g_rawbt
+        body(jobs,body_vertco_type) = g_tovs_cha
+        body(jobs,body_vertco_reference_1) = channel
+        body(jobs,body_obsvalue) = b2o_get_real(handle, "brightnessTemperature", rank=k)
+        rad_body(jobs,radiance_body_zenith_by_channel) = b2o_get_real(handle, "satelliteZenithAngle", rank=k)
         channel = channel + 1
 
     end do channel_loop2
@@ -127,19 +114,19 @@ subset_loop: do while (b2o_next_subset(handle))
 
   call b2o_assert(channel-1 == n_channels)
 
-  sat(iobs,k_satid) = satid
-  sat(iobs,k_satinst) = 519
-  sat(iobs,k_zenith) = b2o_get_real(handle, 007024)
-  sat(iobs,k_azimuth) = b2o_get_real(handle, 008201)
+  sat(iobs,sat_satellite_identifier) = b2o_get_int(handle, "satelliteIdentifier")
+  sat(iobs,sat_satellite_instrument) = 519
+  sat(iobs,sat_zenith) = b2o_get_real(handle, "satelliteZenithAngle")
+  sat(iobs,sat_azimuth) = b2o_get_real(handle, "coordinatesSignificance")
 
-  if (b2o_is_missing(handle, 007024)) then
+  if (b2o_is_missing(handle, "satelliteZenithAngle")) then
     call b2o_log(handle, B2O_WARNING, "b2o_convert_gmi: Zenith Angle not found")
     status = B2O_SKIP_MESSAGE
     exit subset_loop
   end if
 
-  rad(iobs,idx_rad%r_scanline) = b2o_get_int(handle, 005041)
-  rad(iobs,idx_rad%r_scanpos) = b2o_get_int(handle, 008201, rank=2) ! Need to find second instance of 8201 as first stores azimuth
+  rad(iobs,radiance_scanline) = b2o_get_int(handle, "scanLineNumber")
+  rad(iobs,radiance_scanpos) = b2o_get_int(handle, "coordinatesSignificance", rank=2) ! Need second instance as first stores azimuth
 
 end do subset_loop
 

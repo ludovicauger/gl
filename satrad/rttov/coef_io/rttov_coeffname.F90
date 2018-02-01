@@ -1,49 +1,55 @@
+! Description:
+!> @file
+!!   Construct an RTTOV coefficient filename based on the platform,
+!!   satellite and instrument ID triplet.
 !
-SUBROUTINE rttov_coeffname (err, instrument, filetype, coeffname)
-  ! Description:
-  !
-  ! Returns the file name of a coefficent file for the instrument given
-  ! in argument excluding the file extension.
-  ! Instrument refers to an array of 3 integers defining the satellite platform,
-  ! satellite number and instrument number.
-  !
-  ! Copyright:
-  !    This software was developed within the context of
-  !    the EUMETSAT Satellite Application Facility on
-  !    Numerical Weather Prediction (NWP SAF), under the
-  !    Cooperation Agreement dated 25 November 1998, between
-  !    EUMETSAT and the Met Office, UK, by one or more partners
-  !    within the NWP SAF. The partners in the NWP SAF are
-  !    the Met Office, ECMWF, KNMI and MeteoFrance.
-  !
-  !    Copyright 2002, EUMETSAT, All Rights Reserved.
-  !
-  ! Method:
-  !
-  ! Current Code Owner: SAF NWP
-  !
-  ! History:
-  ! Version   Date     Comment
-  ! -------   ----     -------
-  !  1.0       01/12/2002  New F90 code with structures (P Brunel A Smith)
-  !  2.0       02/12/2009  Introduced principal component capability. Marco Matricardi. ECMWF
-  !
-  ! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
-  !
-  ! Code Description:
-  !   Language:           Fortran 90.
-  !   Software Standards: "European Standards for Writing and
-  !     Documenting Exchangeable Fortran 90 Code".
-  !
-  ! Declarations:
-  ! Modules used:
-  ! Imported Parameters:
-  !
-
+!> @brief
+!!   Construct an RTTOV coefficient filename based on the platform,
+!!   satellite and instrument ID triplet.
+!!
+!! @details
+!!   This subroutine constructs default RTTOV filenames from the
+!!   satellite/instrument IDs.
+!!
+!!   The instrument argument is a triplet consisting of the platform
+!!   ID, satellite ID and instrument ID.
+!!
+!!   For example, for MSG-3 SEVIRI would the triplet would be (/12, 3, 21/)
+!!   where the platform and instrument IDs are taken from rttov_const.
+!!
+!!   The filetype argument consists of the filename prefix: rtcoef, scaercoef,
+!!   sccldcoef or pccoef.
+!!
+!!   The resulting filename is of the form "rtcoef_platform_satellite_inst",
+!!   for example.
+!!
+!!   Note that no file extension is added. Also note that some RTTOV
+!!   coefficient filenames include additional information (e.g. tags to denote
+!!   Zeeman-compatible coefficients, PC-compatible optical depth coefficients,
+!!   coefficients with shifted spectral responses/passbands, and so on). These
+!!   are not accounted for.
+!!
+!! @param[out]     err              status on exit
+!! @param[in]      instrument       instrument triplet (platform, satellite, instrument)
+!! @param[in]      filetype         string containing file prefix
+!! @param[out]     coeffname        output filename excluding file extension
+!
+! Copyright:
+!    This software was developed within the context of
+!    the EUMETSAT Satellite Application Facility on
+!    Numerical Weather Prediction (NWP SAF), under the
+!    Cooperation Agreement dated 25 November 1998, between
+!    EUMETSAT and the Met Office, UK, by one or more partners
+!    within the NWP SAF. The partners in the NWP SAF are
+!    the Met Office, ECMWF, KNMI and MeteoFrance.
+!
+!    Copyright 2016, EUMETSAT, All Rights Reserved.
+!
+SUBROUTINE rttov_coeffname(err, instrument, filetype, coeffname)
+!INTF_OFF
 #include "throw.h"
-
+!INTF_ON
   USE parkind1, ONLY : jpim
-
 !INTF_OFF
   USE rttov_const, ONLY : &
       nplatforms,         &
@@ -66,8 +72,10 @@ SUBROUTINE rttov_coeffname (err, instrument, filetype, coeffname)
   INTEGER(KIND=jpim) :: sat_id
   INTEGER(KIND=jpim) :: inst
   CHARACTER(LEN=2)   :: ch_sat_id
-  !- End of header --------------------------------------------------------
-TRY
+!- End of header --------------------------------------------------------
+
+  TRY
+
   coeffname = 'no_name'
   err = errorstatus_success
 
@@ -105,5 +113,5 @@ TRY
          & '_'                           // &
          & TRIM(inst_name(inst))
 
-CATCH
+  CATCH
 END SUBROUTINE rttov_coeffname

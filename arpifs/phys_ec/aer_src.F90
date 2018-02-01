@@ -4,10 +4,11 @@ SUBROUTINE AER_SRC &
  &  PALB , PALBD ,PALUVD, PAPHI ,&
  &  PAERDEP, PAERLTS, PAERSCC, PAERGUST, PALTH ,&
  &  PBCBF, PBCFF, PBCGF, POMBF, POMFF, POMGF,&
- &  PSO2L, PSO2H, PSOGF, PSOA , PSOACO, PVOLC, PVOLE, PDMS,&
+ &  PSO2L, PSO2H, PSOGF, PSOA ,&
+ &  PSOACO, PVOLC, PVOLE, PDMS, PVOLCALTI,&
  &  PAPH , PAP  , PCI  , PINJF, PBLH, PDELP, PGELAM, PGELAT, PGEMU , PFRTI , PHSDFOR,&
  &  PLSM , PQ   , PRHO , PSNS  , PT    , PTS   , PTSPHY, PZ0M, KCHEM,&
- &  PWIND, PWS1 ,&
+ &  PWIND, PWS1 , PSST, &
  &  PDMSO, PLDAY, PLISS, PSO2  , PTDMS, PAERFLX, PAERLIF, PAERMAP , PCFLX , PCEN  , PTENC,&
  &  PODMS)
 
@@ -36,6 +37,11 @@ SUBROUTINE AER_SRC &
 !        S.Rémy      20150609  SOA Emissions scaled on CO emissions (Spracklen
 !        et al., 2011)
 !        S.Rémy      20160204  Code cleaning
+!        S.Rémy      20170420  Add Grythe SS emissions from P.Nabat
+!        S.Rémy      20170420  SOA emissions = CO scaled + EDGAR
+!        S.Rémy      20170421  Lifted SO2 emissions above volcanoes
+!        S.Rémy      20170512  Diurnal cycle for BB aerosol emissions +
+!        externalise diurnal cycle
 !-----------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -68,8 +74,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHI(KLON,0:KLEV), PALTH(KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAERDEP(KLON), PAERLTS(KLON), PAERSCC(KLON), PALUVD(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBCBF(KLON), PBCFF(KLON), PBCGF(KLON), POMBF(KLON), POMFF(KLON), POMGF(KLON)
 REAL(KIND=JPRB),   INTENT(IN)    :: PAERGUST(KLON), PHSDFOR(KLON)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSO2L(KLON), PSO2H(KLON), PSOGF(KLON), PSOA(KLON), PSOACO (KLON), PVOLC(KLON), PVOLE(KLON)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDMS(KLON)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSO2L(KLON), PSO2H(KLON), PSOGF(KLON),PSOA(KLON), PSOACO (KLON), PVOLC(KLON), PVOLE(KLON)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDMS(KLON),PVOLCALTI(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAP(KLON,KLEV), PAPH(KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGELAM(KLON), PGELAT(KLON), PGEMU(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFRTI(KLON,KTILES) 
@@ -82,6 +88,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWIND(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWS1(KLON)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSST(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSPHY
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PZ0M(KLON)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCHEM(YDMODEL%YRML_GCONF%YGFL%NCHEM)
@@ -115,7 +122,6 @@ REAL(KIND=JPRB) :: ZQSAT(KLON,KLEV) , ZRHCL(KLON,KLEV), ZTH(KLON,0:KLEV)
 
 !-- various alternate sources can be tested
 REAL(KIND=JPRB) :: ZFLX_SDUST(KLON,9,12), ZFLX_SSALT(KLON,9,3)
-REAL(KIND=JPRB) :: ZLOCALTIM   , ZDIURN(KLON)
 REAL(KIND=JPRB) :: ZSCC2(KLON) , ZDEP2(KLON) , ZLTS2(KLON), ZLTSMIN(KLON), ZLTSMAX(KLON)
 REAL(KIND=JPRB) :: ZBCGF(KLON) , ZOMGF(KLON) , ZSOGF(KLON) , ZSOA(KLON)
 REAL(KIND=JPRB) :: ZSO2L(KLON) , ZSO2H(KLON) , ZSO2HD(KLON)
@@ -135,7 +141,7 @@ INTEGER(KIND=JPIM) :: IVDATES, IVDAY, IVSECND
 INTEGER(KIND=JPIM) :: IYY, IMM, IDD, IMDATE 
 INTEGER(KIND=JPIM) :: IY0, IM0, ID0, INC, IMON(12)
 
-REAL(KIND=JPRB)    :: ZDIST(KLON)   , ZGRDLON(KLON) , ZGELAT(KLON), ZGDLAT(KLON), ZGDLON(KLON)
+REAL(KIND=JPRB)    :: ZDIST(KLON), ZGRDLON(KLON) , ZGELAT(KLON), ZGDLAT(KLON), ZGDLON(KLON)
 REAL(KIND=JPRB)    :: ZVOLCASH(KLON), ZVOLEASH(KLON)
 REAL(KIND=JPRB)    :: ZVOLCSO2(KLON), ZVOLESO2(KLON)
 REAL(KIND=JPRB)    :: ZAREA, ZCIRCLE, ZDEEPLUME, ZDLAT, ZDLON, ZEQUATOR, ZLATSQ, ZLONSQ
@@ -184,8 +190,19 @@ REAL(KIND=JPRB), DIMENSION(ISIZE) :: ZFRAC
 REAL(KIND=JPRB), DIMENSION(KLON,INATS) :: ZALPHAPROP, ZFSOIL, ZFTEX
 
 !-- Injection height for biomass burning emissions
-INTEGER(KIND=JPIM) :: ILINJ1, ILINJ2, IX(1)
-REAL(KIND=JPRB)    :: ZDELP
+INTEGER(KIND=JPIM) :: IX(1)
+INTEGER(KIND=JPIM),DIMENSION(KLON) :: ILINJ1, ILINJ2
+! For flaming fires
+REAL(KIND=JPRB), DIMENSION(KLON)    :: ZDELPFLAM
+! For smouldering fires
+REAL(KIND=JPRB), DIMENSION(KLON)    :: ZDELPSMOL
+! For volcanoes
+INTEGER(KIND=JPIM) :: ILINJ1VOLC, ILINJ2VOLC
+REAL(KIND=JPRB) :: ZDELPVOLC
+REAL(KIND=JPRB), PARAMETER    :: ZINJMIN=200._JPRB
+REAL(KIND=JPRB), PARAMETER    :: ZBLHMIN=1500._JPRB
+! Diurnal cycle
+REAL(KIND=JPRB), DIMENSION(KLON)    :: ZDIURNBB, ZDIURNBF
 
 #ifdef __PGI
 REAL(KIND=JPRB) :: ERF
@@ -205,7 +222,9 @@ REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 #include "surf_inq.h"
 
 #include "aer_ssalt.intfb.h"
+#include "compo_diurnal.intfb.h"
 #include "aer_ssalt_ms.intfb.h"
+#include "aer_ssalt_grythe.intfb.h"
 #include "aer_dmso.intfb.h"
 #include "satur.intfb.h"
 #include "aer_volce.intfb.h"
@@ -256,7 +275,7 @@ ASSOCIATE(YDVAB=>YDGEOMETRY%YRVAB,YDVETA=>YDGEOMETRY%YRVETA,YDVFE=>YDGEOMETRY%YR
  & YDRIP=>YDMODEL%YRML_GCONF%YRRIP,YDEAERSRC=>YDMODEL%YRML_PHY_AER%YREAERSRC,YGFL=>YDMODEL%YRML_GCONF%YGFL, &
  & YDEPHY=>YDMODEL%YRML_PHY_EC%YREPHY,YDEAERATM=>YDMODEL%YRML_PHY_RAD%YREAERATM)
 
-ASSOCIATE(LAERODIU=>YDCOMPO%LAERODIU, LFIRE=>YDCOMPO%LFIRE, LINJ=>YDCOMPO%LINJ, &
+ASSOCIATE(LCOMPO_DCBB=>YDCOMPO%LCOMPO_DCBB, LFIRE=>YDCOMPO%LFIRE, LINJ=>YDCOMPO%LINJ, &
  & NACTAERO=>YGFL%NACTAERO, NAERO=>YGFL%NAERO, &
  & NDGLG=>YDGEOMETRY%YRDIM%NDGLG, &
  & LAERCLIST=>YDEAERATM%LAERCLIST, LAERELVS=>YDEAERATM%LAERELVS, &
@@ -265,6 +284,7 @@ ASSOCIATE(LAERODIU=>YDCOMPO%LAERODIU, LFIRE=>YDCOMPO%LFIRE, LINJ=>YDCOMPO%LINJ, 
  & RDUSRCP=>YDEAERMAP%RDUSRCP, &
  & RRHO_DD=>YDEAERSNK%RRHO_DD, &
  & LOCNDMS=>YDEAERSRC%LOCNDMS, NAERWND=>YDEAERSRC%NAERWND, &
+ & LVOLC_ALTI=>YDCOMPO%LVOLC_ALTI, &
  & NDDUST=>YDEAERSRC%NDDUST, NDMSO=>YDEAERSRC%NDMSO, NSSALT=>YDEAERSRC%NSSALT, &
  & NTYPAER=>YDEAERSRC%NTYPAER, RAERDUB=>YDEAERSRC%RAERDUB, &
  & RBCPHIL=>YDEAERSRC%RBCPHIL, RBCPHOB=>YDEAERSRC%RBCPHOB, &
@@ -280,7 +300,9 @@ ASSOCIATE(LAERODIU=>YDCOMPO%LAERODIU, LFIRE=>YDCOMPO%LFIRE, LINJ=>YDCOMPO%LINJ, 
  & NLOENG=>YDGEOMETRY%YRGEM%NLOENG, &
  & NGLOBALAT=>YDGEOMETRY%YRMP%NGLOBALAT, &
  & NSTASS=>YDRIP%NSTASS, RHGMT=>YDRIP%RHGMT, RSTATI=>YDRIP%RSTATI,&
- & NCHEM=>YGFL%NCHEM, YCHEM=>YGFL%YCHEM, LAERSOA_CHEM=>YDEAERATM%LAERSOA_CHEM)
+ & NCHEM=>YGFL%NCHEM, YCHEM=>YGFL%YCHEM, LAERSOA_CHEM=>YDEAERATM%LAERSOA_CHEM, &
+ & LAERCHEM=>YGFL%LAERCHEM)
+
 ! N.B.: In ECMWF model conventions, flux going upward from the surface 
 ! are negative
 ! All surface fluxes PCFLUX in kg m-2 s-1
@@ -378,19 +400,22 @@ DO JL=KIDIA,KFDIA
   ZA=COS(ZLAT)*SIN(ZDLON/2.0_JPRB)
   ZC=2.0_JPRB * ASIN( MIN(1.0_JPRB,ZA) )
   ZDIST(JL)=RA * ZC /1000.0_JPRB      ! distance in km between longitude points on a given latitude line
-
+ 
   ZGLON(JL)=PGELAM(JL)*ZDEGRAD
   ZGLAT(JL)=ZLAT*ZDEGRAD
   ZGDLAT(JL)=ZDLAT
-  ZGDLON(JL)=360._JPRB*Z1GP 
+  ZGDLON(JL)=360._JPRB*Z1GP
+ ENDDO
 
-  ZLOCALTIM =RHGMT + ZGLON(JL)/360._JPRB*RDAY
-  ZDIURN(JL)=COS( ((ZLOCALTIM-54000._JPRB)/RDAY) * 2._JPRB*RPI)+1._JPRB
-ENDDO
-IF (.NOT.LAERODIU) THEN
-  ZDIURN(KIDIA:KFDIA)=1.0_JPRB
+
+! Diurnal cycle BB
+IF ( LCOMPO_DCBB ) THEN
+  CALL COMPO_DIURNAL(YDRIP, KIDIA, KFDIA, KLON, PGELAM, 0.7_JPRB, 3.0_JPRB, ZDIURNBB)
+ELSE 
+  ZDIURNBB(KIDIA:KFDIA)=1.0_JPRB
 ENDIF
-
+! diurnal cycle bio fuel combustion
+ZDIURNBF(KIDIA:KFDIA)=1.0_JPRB
 
 !*       0.6   EMPIRICAL EFFICIENCY FACTORS FOR SOURCES
 !              ----------------------------------------
@@ -749,8 +774,40 @@ ENDIF
 ! time step
 IF (PTSPHY < 1000) THEN
   ZWNDDU(KIDIA:KFDIA)=1.06_JPRB*ZWNDDU(KIDIA:KFDIA)
-  ZWNDSS(KIDIA:KFDIA)=1.08_JPRB*ZWNDSS(KIDIA:KFDIA)
+  ! correction not needed for Grythe et al scheme
+  IF (NSSALT < 3) THEN
+    ZWNDSS(KIDIA:KFDIA)=1.08_JPRB*ZWNDSS(KIDIA:KFDIA)
+  ENDIF
 ENDIF
+!-----------------------------------------------------------------------
+
+!*       0.9   Preliminary computations for the use of bb injection heights
+!              ------------------------------------------------------
+ILINJ1(:)=KLEV
+ILINJ2(:)=KLEV
+ZDELPFLAM(:)=0.0_JPRB
+ZDELPSMOL(:)=0.0_JPRB
+IF (LINJ) THEN
+  DO JL=KIDIA,KFDIA
+    IF (PINJF(JL) > ZINJMIN) THEN
+      IX=MINLOC( ABS( (PAPHI(JL,1:KLEV)-PAPHI(JL,KLEV))/RG - PINJF(JL)))
+      ILINJ1(JL)=IX(1)
+      ILINJ2(JL)=ILINJ1(JL)
+    ENDIF
+    ! calculate total deltap over injected levels
+    ZDELPFLAM(JL)=0.0_JPRB
+    DO JK = ILINJ1(JL), ILINJ2(JL)
+      ZDELPFLAM(JL) = ZDELPFLAM(JL) + PDELP(JL,JK)
+    ENDDO
+    ZDELPSMOL(JL)=0.0_JPRB
+    DO JK = KLEV-3, KLEV-2
+      ZDELPSMOL(JL) = ZDELPSMOL(JL) + PDELP(JL,JK)
+    ENDDO
+  ENDDO
+ENDIF
+
+
+
 
 !-----------------------------------------------------------------------
 
@@ -771,12 +828,16 @@ IF (NTYPAER(1) /= 0) THEN
 
   ZFLX_SSALT(KIDIA:KFDIA,1:9,1:3)=0.0_JPRB
 
-  CALL AER_SSALT (YDEAERSNK,YDEAERSRC, KIDIA, KFDIA, KLON, KBINSS,&
+  CALL AER_SSALT (YDEAERATM, YDEAERSRC, KIDIA, KFDIA, KLON, KBINSS,&
     & PCI, PLSM, ZWNDSS, ZFLX_SSALT(:,:,1)&
     &)
 
   CALL AER_SSALT_MS (KIDIA, KFDIA, KLON,&
     & PCI, PLSM, ZWNDSS, ZFLX_SSALT(:,:,2)&
+    &)
+
+  CALL AER_SSALT_GRYTHE (YDEAERATM, YDEAERSNK, KIDIA, KFDIA, KLON,&
+    & PCI, PLSM, ZWNDSS, PSST, ZRHCL, ZFLX_SSALT(:,:,3)&
     &)
 
 
@@ -1104,41 +1165,29 @@ ENDIF
 
 IF (NTYPAER(3) /= 0) THEN
   DO JL=KIDIA,KFDIA
-    ZOMSOURC=(POMBF(JL)*ZDIURN(JL)+POMFF(JL))
+    ZOMSOURC=(POMBF(JL)*ZDIURNBF(JL)+POMFF(JL))
     IF (LFIRE) THEN
       IF (POMGF(JL) < 0._JPRB) THEN
-        ZOMGF(JL) = -POMGF(JL)
+        ZOMGF(JL) = -POMGF(JL)*ZDIURNBB(JL)
       ELSE
-        ZOMGF(JL) = POMGF(JL)
+        ZOMGF(JL) = POMGF(JL)*ZDIURNBB(JL)
       ENDIF
       ! Height of injection for biomass burning emissions : update tendency
       IF (LINJ) THEN
-        IF (PINJF(JL) > 200._JPRB .AND. PBLH(JL) > 1500._JPRB) THEN
-          IX=MINLOC( ABS( (PAPHI(JL,1:KLEV)-PAPHI(JL,KLEV))/RG - PINJF(JL)))
-          ILINJ1=IX(1)
-          ILINJ2=ILINJ1
-          ! calculate total deltap over injected levels
-          ZDELP=0.0_JPRB
-          DO JK = ILINJ1, ILINJ2
-             ZDELP = ZDELP + PDELP(JL,JK)
-          ENDDO
-          DO JK = ILINJ1, ILINJ2
+        IF (PINJF(JL) > ZINJMIN .AND. PBLH(JL) > ZBLHMIN) THEN
+          DO JK = ILINJ1(JL), ILINJ2(JL)
             PTENC(JL,JK,KAERO(INBAER+1)) = PTENC(JL,JK,KAERO(INBAER+1)) +&
-            &  ZOMGF(JL) * RG * ROMPHIL *ZDIURN(JL) / ZDELP
+            &  ZOMGF(JL) * RG * ROMPHIL  / ZDELPFLAM(JL)
             PTENC(JL,JK,KAERO(INBAER+2)) = PTENC(JL,JK,KAERO(INBAER+2)) +&
-            &  ZOMGF(JL) * RG * ROMPHOB *ZDIURN(JL) / ZDELP
+            &  ZOMGF(JL) * RG * ROMPHOB / ZDELPFLAM(JL)
           ENDDO
         ELSE
-          ZDELP=0.0_JPRB
-          DO JK = KLEV-3, KLEV-2
-               ZDELP = ZDELP + PDELP(JL,JK)
-          ENDDO
 !DEC$ IVDEP
           DO JK = KLEV-3, KLEV-2
             PTENC(JL,JK,KAERO(INBAER+1)) = PTENC(JL,JK,KAERO(INBAER+1)) +&
-              &  ZOMGF(JL) * RG * ROMPHIL *ZDIURN(JL) / ZDELP
+              &  ZOMGF(JL) * RG * ROMPHIL  / ZDELPSMOL(JL)
             PTENC(JL,JK,KAERO(INBAER+2)) = PTENC(JL,JK,KAERO(INBAER+2)) +&
-            &  ZOMGF(JL) * RG * ROMPHOB *ZDIURN(JL) / ZDELP
+            &  ZOMGF(JL) * RG * ROMPHOB  / ZDELPSMOL(JL)
           ENDDO
       ENDIF
     ELSE 
@@ -1149,7 +1198,7 @@ IF (NTYPAER(3) /= 0) THEN
    ! SOA from CO
     ZSOA(JL)=0._JPRB
     IF (LAERSOA_CHEM) THEN
-      ZSOA(JL)=MAX(PSOACO(JL),PSOA(JL))
+      ZSOA(JL)=PSOACO(JL)+PSOA(JL)
     ELSE
       ZSOA(JL)=PSOA(JL)
     ENDIF
@@ -1167,41 +1216,29 @@ ENDIF
 
 IF (NTYPAER(4) /= 0) THEN
   DO JL=KIDIA,KFDIA    
-    ZBCSOURC=(PBCBF(JL)*ZDIURN(JL)+PBCFF(JL))
+    ZBCSOURC=(PBCBF(JL)*ZDIURNBF(JL)+PBCFF(JL))
     IF (LFIRE) THEN
       IF (PBCGF(JL) < 0._JPRB) THEN
-        ZBCGF(JL) = -PBCGF(JL)
+        ZBCGF(JL) = -PBCGF(JL)*ZDIURNBB(JL)
       ELSE
-        ZBCGF(JL) = PBCGF(JL)
+        ZBCGF(JL) = PBCGF(JL)*ZDIURNBB(JL)
       ENDIF 
       ! Height of injection for biomass burning emissions : update tendency
       IF (LINJ) THEN
-        IF (PINJF(JL) > 200._JPRB .AND. PBLH(JL) > 1500._JPRB) THEN
-          IX=MINLOC( ABS( (PAPHI(JL,1:KLEV)-PAPHI(JL,KLEV))/RG - PINJF(JL)))
-          ILINJ1=IX(1)
-          ILINJ2=ILINJ1
-          ! calculate total deltap over injected levels
-          ZDELP=0.0_JPRB
-          DO JK = ILINJ1, ILINJ2
-             ZDELP = ZDELP + PDELP(JL,JK)
-          ENDDO
-          DO JK = ILINJ1, ILINJ2
+        IF (PINJF(JL) > ZINJMIN .AND. PBLH(JL) > ZBLHMIN) THEN
+          DO JK = ILINJ1(JL), ILINJ2(JL)
             PTENC(JL,JK,KAERO(INBAER+1)) = PTENC(JL,JK,KAERO(INBAER+1)) +&
-            &  ZBCGF(JL) * RG * RBCPHIL *ZDIURN(JL) / ZDELP
+            &  ZBCGF(JL) * RG * RBCPHIL  / ZDELPFLAM(JL)
             PTENC(JL,JK,KAERO(INBAER+2)) = PTENC(JL,JK,KAERO(INBAER+2)) +&
-            &  ZBCGF(JL) * RG * RBCPHOB *ZDIURN(JL) / ZDELP
+            &  ZBCGF(JL) * RG * RBCPHOB  / ZDELPFLAM(JL)
           ENDDO
         ELSE
-          ZDELP=0.0_JPRB
-          DO JK = KLEV-3, KLEV-2
-               ZDELP = ZDELP + PDELP(JL,JK)
-          ENDDO
 !DEC$ IVDEP
           DO JK = KLEV-3, KLEV-2
             PTENC(JL,JK,KAERO(INBAER+1)) = PTENC(JL,JK,KAERO(INBAER+1)) +&
-              &  ZBCGF(JL) * RG * RBCPHIL *ZDIURN(JL) / ZDELP
+              &  ZBCGF(JL) * RG * RBCPHIL / ZDELPSMOL(JL)
             PTENC(JL,JK,KAERO(INBAER+2)) = PTENC(JL,JK,KAERO(INBAER+2)) +&
-            &  ZBCGF(JL) * RG * RBCPHOB *ZDIURN(JL) / ZDELP
+            &  ZBCGF(JL) * RG * RBCPHOB  / ZDELPSMOL(JL)
           ENDDO
       ENDIF
     ELSE 
@@ -1220,6 +1257,15 @@ ENDIF
 !              -----------------------------
 
 IF (NTYPAER(5) /= 0) THEN
+
+ IF (LAERCHEM) THEN
+  
+  DO JL=KIDIA,KFDIA    
+    PCFLX(JL,KAERO(INBAER+1))= 0._JPRB
+  ENDDO
+  INBAER=INBAER+1
+
+ ELSE
 
 !-- originally, quick fix to produce a flux of oceanic DMS, following Liss & Merlivat, 
 !   1986, in "The Role of Air-Sea Exchange in Geochemical Cycling", 
@@ -1254,54 +1300,63 @@ IF (NTYPAER(5) /= 0) THEN
 ! renormalise by the mass of SO2 : no need with MACCity!
       ZSO2L(JL)=PSO2L(JL)
       ZSO2H(JL)=PSO2H(JL)  
-      ZSO2SOURC=(ZSO2L(JL)*ZDIURN(JL)+ZSO2H(JL)) + PDMSO(JL)
-      PSO2(JL)=(ZSO2L(JL)*ZDIURN(JL)+ZSO2H(JL))
+      ZSO2SOURC=(ZSO2L(JL)+ZSO2H(JL)) + PDMSO(JL)
+      PSO2(JL)=(ZSO2L(JL)+ZSO2H(JL))
       IF (LFIRE) THEN
         IF (PSOGF(JL) < 0._JPRB) THEN
-          ZSOGF(JL) = -PSOGF(JL)
+          ZSOGF(JL) = -PSOGF(JL)*ZDIURNBB(JL)
         ELSE
-          ZSOGF(JL) = PSOGF(JL)
+          ZSOGF(JL) = PSOGF(JL)*ZDIURNBB(JL)
         ENDIF
         ZSOGF(JL)=ZSOGF(JL)*ZSO2MSS
         ! Height of injection for biomass burning emissions : update tendancy
         IF (LINJ) THEN
-          IF (PINJF(JL) > 200._JPRB .AND. PBLH(JL) > 1500._JPRB) THEN
-            IX=MINLOC( ABS( (PAPHI(JL,1:KLEV)-PAPHI(JL,KLEV))/RG - PINJF(JL)))
-            ILINJ1=IX(1)
-            ILINJ2=ILINJ1
-            ! calculate total detltap over injected levels
-            ZDELP=0.0_JPRB
-            DO JK = ILINJ1, ILINJ2
-              ZDELP = ZDELP + PDELP(JL,JK)
-            ENDDO
-            DO JK = ILINJ1, ILINJ2
+          IF (PINJF(JL) > ZINJMIN .AND. PBLH(JL) > ZBLHMIN) THEN
+            DO JK = ILINJ1(JL), ILINJ2(JL)
               PTENC(JL,JK,KAERO(INBAER+2)) = PTENC(JL,JK,KAERO(INBAER+2)) +&
-              &  ZSOGF(JL) * RG *ZDIURN(JL) / ZDELP
+              &  ZSOGF(JL) * RG  / ZDELPFLAM(JL)
             ENDDO
           ELSE
-            ZDELP=0.0_JPRB
-            DO JK = KLEV-3, KLEV-2
-               ZDELP = ZDELP + PDELP(JL,JK)
-            ENDDO
             DO JK = KLEV-3, KLEV-2
               PTENC(JL,JK,KAERO(INBAER+2)) = PTENC(JL,JK,KAERO(INBAER+2)) +&
-             &  ZSOGF(JL) * RG *ZDIURN(JL) / ZDELP
+             &  ZSOGF(JL) * RG / ZDELPSMOL(JL)
            ENDDO
          ENDIF
-     ELSE 
+     ELSE
         ZSO2SOURC=ZSO2SOURC+ZSOGF(JL)
      ENDIF
      ENDIF
-      PCFLX(JL,KAERO(INBAER+2))= -ZSO2SOURC
-      PCFLX(JL,KAERO(INBAER+1))= 0._JPRB
+
+     IF (LVOLC_ALTI) THEN
+       IF (PVOLCALTI(JL) > 200._JPRB) THEN
+         IX=MINLOC( ABS( (PAPHI(JL,1:KLEV)-PAPHI(JL,KLEV))/RG - PVOLCALTI(JL)))
+         ILINJ1VOLC=IX(1)-4
+         ILINJ2VOLC=IX(1)-1
+         ! calculate total detltap over injected levels
+         ZDELPVOLC=0.0_JPRB
+         DO JK = ILINJ1VOLC, ILINJ2VOLC
+           ZDELPVOLC = ZDELPVOLC + PDELP(JL,JK)
+         ENDDO
+         DO JK = ILINJ1VOLC, ILINJ2VOLC
+           PTENC(JL,JK,KAERO(INBAER+2)) = PTENC(JL,JK,KAERO(INBAER+2)) +&
+           &  (ZSO2SOURC - ZSOGF (JL))*RG / ZDELPVOLC
+         ENDDO
+         PCFLX(JL,KAERO(INBAER+2))= -ZSOGF(JL)
+       ELSE
+         PCFLX(JL,KAERO(INBAER+2))= -ZSO2SOURC
+       ENDIF
+     ELSE
+       PCFLX(JL,KAERO(INBAER+2))= -ZSO2SOURC
+     ENDIF
+     PCFLX(JL,KAERO(INBAER+1))= 0._JPRB
     ENDDO
   ELSE
     DO JL=KIDIA,KFDIA    
 ! renormalise by the mass of SO2 : no need with MACCity!
       ZSO2L(JL)=PSO2L(JL)
       ZSO2H(JL)=PSO2H(JL)   
-      ZSO2SOURC=ZSO2L(JL)*ZDIURN(JL) + PDMSO(JL)
-      PSO2(JL)=(ZSO2L(JL)*ZDIURN(JL)+ZSO2H(JL))
+      ZSO2SOURC=ZSO2L(JL) + PDMSO(JL)
+      PSO2(JL)=(ZSO2L(JL)+ZSO2H(JL))
       IF (LFIRE) THEN
         IF (PSOGF(JL) < 0._JPRB) THEN
           ZSOGF(JL) = -PSOGF(JL)
@@ -1310,35 +1365,44 @@ IF (NTYPAER(5) /= 0) THEN
         ENDIF
         ZSOGF(JL)=ZSOGF(JL)*ZSO2MSS
         IF (LINJ) THEN
-          IF (PINJF(JL) > 200._JPRB .AND. PBLH(JL) > 1500._JPRB) THEN
-            IX=MINLOC( ABS( (PAPHI(JL,1:KLEV)-PAPHI(JL,KLEV))/RG - PINJF(JL)))
-            ILINJ1=IX(1)
-            ILINJ2=ILINJ1
-            ! calculate total detltap over injected levels
-            ZDELP=0.0_JPRB
-            DO JK = ILINJ1, ILINJ2
-              ZDELP = ZDELP + PDELP(JL,JK)
-            ENDDO
-            DO JK = ILINJ1, ILINJ2
+          IF (PINJF(JL) > ZINJMIN .AND. PBLH(JL) > ZBLHMIN) THEN
+            DO JK = ILINJ1VOLC, ILINJ2VOLC
               PTENC(JL,JK,KAERO(INBAER+2)) = PTENC(JL,JK,KAERO(INBAER+2)) +&
-              &  ZSOGF(JL) * RG *ZDIURN(JL) / ZDELP
+              &  ZSOGF(JL) * RG  / ZDELPFLAM(JL)
             ENDDO
           ELSE
-            ZDELP=0.0_JPRB
-            DO JK = KLEV-3, KLEV-2
-               ZDELP = ZDELP + PDELP(JL,JK)
-            ENDDO
             DO JK = KLEV-3, KLEV-2
               PTENC(JL,JK,KAERO(INBAER+2)) = PTENC(JL,JK,KAERO(INBAER+2)) +&
-             &  ZSOGF(JL) * RG *ZDIURN(JL) / ZDELP
+             &  ZSOGF(JL) * RG  / ZDELPSMOL(JL)
            ENDDO
          ENDIF
-     ELSE 
+     ELSE
         ZSO2SOURC=ZSO2SOURC+ZSOGF(JL)
      ENDIF
      ENDIF
-      PCFLX(JL,KAERO(INBAER+2))= -ZSO2SOURC
-      PCFLX(JL,KAERO(INBAER+1))= 0._JPRB
+     IF (LVOLC_ALTI) THEN
+       IF (PVOLCALTI(JL) > 200._JPRB) THEN
+         IX=MINLOC( ABS( (PAPHI(JL,1:KLEV)-PAPHI(JL,KLEV))/RG - PVOLCALTI(JL)))
+         ILINJ1VOLC=IX(1)-4
+         ILINJ2VOLC=IX(1)-1
+         ! calculate total detltap over injected levels
+         ZDELPVOLC=0.0_JPRB
+         DO JK = ILINJ1VOLC, ILINJ2VOLC
+           ZDELPVOLC = ZDELPVOLC + PDELP(JL,JK)
+         ENDDO
+         DO JK = ILINJ1VOLC, ILINJ2VOLC
+           PTENC(JL,JK,KAERO(INBAER+2)) = PTENC(JL,JK,KAERO(INBAER+2)) +&
+           &  (ZSO2SOURC - ZSOGF (JL))*RG / ZDELPVOLC
+         ENDDO
+         PCFLX(JL,KAERO(INBAER+2))= -ZSOGF(JL)
+       ELSE
+         PCFLX(JL,KAERO(INBAER+2))= -ZSO2SOURC
+       ENDIF
+     ELSE
+       PCFLX(JL,KAERO(INBAER+2))= -ZSO2SOURC
+     ENDIF
+     PCFLX(JL,KAERO(INBAER+1))= 0._JPRB
+
     ENDDO
 !  distributing the elevated source of SO2 over the four lowest layers
 !  original SO2 flux in kg m-2 s-1 (ZSO2H)
@@ -1347,14 +1411,39 @@ IF (NTYPAER(5) /= 0) THEN
     ENDDO
 ! Flux (kg m-2 s-1) = concentration (kg kg-1) DeltaPress(kg m-1 s-2) / [timestep (s) * gravity (m s-2)] 
 ! therefore, increment concentration (kg kg-1 s-1) = flux * timestep * gravity / [DeltaPress * timestep ]
-    DO JK=KLEV,KLEV-3
-      DO JL=KIDIA,KFDIA
-        PTENC(JL,JK,KAERO(INBAER+2))=PTENC(JL,JK,KAERO(INBAER+2))+&
+    DO JL=KIDIA,KFDIA
+     IF (LVOLC_ALTI) THEN
+       IF (PVOLCALTI(JL) > 0._JPRB) THEN
+         IX=MINLOC( ABS( (PAPHI(JL,1:KLEV)-PAPHI(JL,KLEV))/RG - PVOLCALTI(JL)))
+         ILINJ1VOLC=IX(1)-4
+         ILINJ2VOLC=ILINJ1VOLC
+         ! calculate total detltap over injected levels
+         ZDELPVOLC=0.0_JPRB
+         DO JK = ILINJ1VOLC, ILINJ2VOLC
+           ZDELPVOLC = ZDELPVOLC + PDELP(JL,JK)
+         ENDDO
+         DO JK = ILINJ1VOLC, ILINJ2VOLC
+           PTENC(JL,JK,KAERO(INBAER+2)) = PTENC(JL,JK,KAERO(INBAER+2)) +&
+           &  (ZSO2SOURC - ZSOGF (JL))*RG / ZDELPVOLC
+         ENDDO
+         PCFLX(JL,KAERO(INBAER+2))= -ZSOGF(JL)
+         PCFLX(JL,KAERO(INBAER+1))= 0._JPRB
+       ELSE
+         DO JK=KLEV,KLEV-3
+           PTENC(JL,JK,KAERO(INBAER+2))=PTENC(JL,JK,KAERO(INBAER+2))+&
+            & ZSO2HD(JL)*(PAPH(JL,JK)-PAPH(JL,JK-1))*RG
+         ENDDO
+       ENDIF
+     ELSE
+       DO JK=KLEV,KLEV-3
+         PTENC(JL,JK,KAERO(INBAER+2))=PTENC(JL,JK,KAERO(INBAER+2))+&
           & ZSO2HD(JL)*(PAPH(JL,JK)-PAPH(JL,JK-1))*RG
-      ENDDO
+       ENDDO
+     ENDIF
     ENDDO
   ENDIF 
   INBAER=INBAER+2
+ ENDIF
 ENDIF
 !-----------------------------------------------------------------------
 

@@ -47,7 +47,7 @@ SUBROUTINE SCAQC(KLEN,CD_MODE)
 !     2012-10 C.Payan : base 38t1_bf, LOSCAT_OUTERSWATH_REJ added, 
 !                         KNMI lsm and ice flags no longer used, in agreement with PUM 1.1
 !     2014-12 C.Payan : base 40_op2, HSCAT and RSCAT added
-!     2017-07 C.Payan : base 43t2, SSCAT added
+!     2017-09 C.Payan/G. De Chiara : base 43R3, SSCAT added
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB, JPRD
@@ -78,6 +78,7 @@ IMPLICIT NONE
 #include "abor1.intfb.h"
 #include "cmoctmap.intfb.h"
 #include "ngersta.intfb.h"
+#include "srgevent.intfb.h"
 
 !     DUMMY SCALARS
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
@@ -265,8 +266,9 @@ OBS_LOOP1: DO JOBS = 1, KLEN
 ! x x x x                                                             x x x x
 ! 1 2 3 4 5 6 7 8 9101112131415161718192021                                   <-- RapidSCAT (RSCAT))
 ! x x                                  x x  
-! 1 2 3 4 5 6 7 8 91011121314151617181920212223242526272829303132333435363738 <-- ScatSat-1 (SSCAT)
-! x x x x                                                             x x x x
+! 1 2 3 4 5 6 7 8 91011121314151617181920212223242526272829303132333435363738 <-- ScatSAT-1 (SSCAT)
+! x x x x                                                            x x x x
+
 
     IF( (LLQSCAT.AND.(ICELLN <= 4 .OR.  ICELLN >= 35)) .OR. &
       & (LOSCAT_OUTERSWATH_REJ.AND.LLOSCAT.AND. (ICELLN<= 4 .OR. ICELLN>= 33)) .OR. &
@@ -305,7 +307,7 @@ OBS_LOOP1: DO JOBS = 1, KLEN
         ENDIF
       ENDDO BODY_LOOP1
 
-!     Reject report if wind direction difference is less than +/- 135 degrees
+!           1.2.3 Reject report if wind direction difference is less than +/- 135 degrees
       IF (.NOT. LMONITOR_OBSTATFC) THEN
       ZDIF = RPI - ABS(RPI - ABS(ZDIR(1) - ZDIR(2)))
       IF(ZDIF <  3._JPRB*RPI/4._JPRB) THEN
@@ -317,7 +319,7 @@ OBS_LOOP1: DO JOBS = 1, KLEN
       ENDIF
     ENDIF
 
-!*          1.2.3 Reject QuikSCAT/OCEANSAT data (home-made wind processing case)
+!*          1.2.4 Reject QuikSCAT/OCEANSAT data (home-made wind processing case)
 !*                when more than one 25km box is rain contaminated
 !*                do not discriminate on number of 25-cells that
 !*                were removed due to rain contamination
@@ -326,7 +328,8 @@ OBS_LOOP1: DO JOBS = 1, KLEN
     IF(NSCAT5_RQC == 1) THEN
       IF(IBITS(ISCATQC,0,3) > 1_JPIM)  LLREJ=.TRUE.
 
-!*          1.2.5 Reject QuikSCAT data when for one or more 25-cells
+!*          1.2.5 Reject QuikSCAT data 
+!*                when for one or more 25-cells
 !*                the distance-to-cone flag is set.
 
     ELSEIF(NSCAT5_RQC == 2) THEN
@@ -377,7 +380,6 @@ OBS_LOOP1: DO JOBS = 1, KLEN
 !     x       x       x       x       x
     IF(MOD(ICELLN-3,NTHINSCA) /= 0) THEN
       ROBHDR(JOBS,MDBRST)  = ZCHSTAT_REJECT( ROBHDR(JOBS,MDBRST))
-      !ROBHDR(JOBS,MDBREV1) = ZCHEV1( ROBHDR(JOBS,MDBREV1),NR1EVENT%THINNED) !CP
       !CP nr1event%redundant is the usual flag for thinning (check for example in new_thinner.F90) 
       !CP consequently, nr1event%thinned might be removed, also in ODB (see with Peter L)
       ROBHDR(JOBS,MDBREV1) = ZCHEV1( ROBHDR(JOBS,MDBREV1),NR1EVENT%REDUNDANT)
@@ -395,7 +397,6 @@ OBS_LOOP1: DO JOBS = 1, KLEN
 
     IF(MOD(MIN(ICELLN-1,INBINS-ICELLN),NTHINSCA) /= 0) THEN
       ROBHDR(JOBS,MDBRST)  = ZCHSTAT_REJECT( ROBHDR(JOBS,MDBRST))
-      !ROBHDR(JOBS,MDBREV1) = ZCHEV1( ROBHDR(JOBS,MDBREV1),NR1EVENT%THINNED) !CP as for ERS thinning
       ROBHDR(JOBS,MDBREV1) = ZCHEV1( ROBHDR(JOBS,MDBREV1),NR1EVENT%REDUNDANT)
       IDBREV2 = ROBHDR(JOBS,MDBREV2) !CP removal (as for ERS)?
       CALL SRGEVENT('SET E',IDBREV2,NR2EVENT(1,IOTSQNO),1) !CP removal?

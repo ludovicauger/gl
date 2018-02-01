@@ -61,9 +61,9 @@ Subroutine rttov_mieproc (&
   ! Modules used:
   ! Imported Type Definitions:
 
-  Use rttov_types, Only :      &
-       & profile_scatt_aux    ,&
-       & profile_Type   ,&
+  Use rttov_types, Only :         &
+       & rttov_profile_scatt_aux, &
+       & rttov_profile,           &
        & rttov_scatt_coef
 
   Use parkind1, Only : jpim
@@ -83,9 +83,9 @@ Subroutine rttov_mieproc (&
   Integer (Kind=jpim), Intent (in) :: frequencies  (nchannels) ! Frequency indices
   Integer (Kind=jpim), Intent (in) :: lprofiles (nchannels)    ! Profile indices
 
-  Type (profile_Type),      Intent (in)    :: profiles (nprofiles) ! Profiles 
-  Type (rttov_scatt_coef),  Intent (in)    :: coef_scatt           ! RTTOV_SCATT Coefficients
-  Type (profile_scatt_aux), Intent (inout) :: scatt_aux            ! Auxiliary profile variables
+  Type (rttov_profile),           Intent (in)    :: profiles (nprofiles) ! Profiles
+  Type (rttov_scatt_coef),        Intent (in)    :: coef_scatt           ! RTTOV_SCATT Coefficients
+  Type (rttov_profile_scatt_aux), Intent (inout) :: scatt_aux            ! Auxiliary profile variables
 
 !INTF_END
 

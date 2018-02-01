@@ -5,7 +5,6 @@ program TestReadRBCdata
   ! written by: J. de Kloe (KNMI), 16-Feb-2006
   !
   ! Modifications:
-  !     12-May-2006 D. Tan       Null use of ParKind1 module
   !     16-Jan-2008 J. de Kloe   phase out integer kind i_
   !     12-Mar-2008 J. de Kloe   adapted to changed interface of DirectBinaryIO
   !     06-Jul-2011 J. de Kloe   phase out verbosity module
@@ -17,7 +16,6 @@ program TestReadRBCdata
   !  
   !  #]
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE RBC_DataStructure, only: RBC_DataType, Init_RBC_DataStructure, &
                                Delete_RBC_DataStructure, &
                                Check_RBC_DS_with_Dummy_data

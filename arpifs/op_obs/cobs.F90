@@ -2,7 +2,8 @@ SUBROUTINE COBS(YDGEOMETRY,YDGMV,YDSURF,YGFL,YDPHY,KSTART,KPROF,KDIMGMV,YDSL,KST
  & PGMV,PGMVS,PGFL,&
  & YDGOM,LDGP_DONE,LDUPD_DONE,&
  & PSP_SB,PSP_SG,PSP_RR,PSP_CL,PSP_X2,PSP_CI,&
- & PSD_VF,PSD_VV,PSD_VD,PSD_WS,PSD_VX,&
+!LLL & PSD_VF,PSD_VV,PSD_VD,PSD_WS,PSD_VX,&
+ & PSD_VF,PSD_VV,PSD_VD,PSD_WS,PSD_VX,PSD_VN,&
  & PESIG)
 
 !**** *COBS* - PREPARATION FOR HORIZONTAL INTERPOLATION AT OBS. POINTS
@@ -37,6 +38,9 @@ SUBROUTINE COBS(YDGEOMETRY,YDGMV,YDSURF,YGFL,YDPHY,KSTART,KPROF,KDIMGMV,YDSL,KST
 !         PSD_VD  : Vdiag diagnostic surface variables                        (IN)
 !         PSD_WS  : Waves diagnostic surface variables                        (IN)
 !         PSD_VX  : Vclix diagnostic surface variables                        (IN)
+!LLL        
+!         PSD_VN  : Accumulated precipitation variables                       (IN) 
+!LLL         
 !         PB1     : fields buffer for horiz interpolation at obs points       (OUT)
 !         LDGP_DONE: Indicates whether the GP_MODEL has run in this timestep   (IN)
 
@@ -67,6 +71,7 @@ SUBROUTINE COBS(YDGEOMETRY,YDGMV,YDSURF,YGFL,YDPHY,KSTART,KPROF,KDIMGMV,YDSL,KST
 !     A.Inness      09-Jan-2013 Introduce CHEM fields
 !     T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     A.Geer        06-Aug-2013 Called only once now, after GP_MODEL
+!     Ph. Lopez     24-May-2017 Moved accumulated precipitation from model to GOM.
 !    -------------------------------------------------------------------
 
 USE YOM_YGFL           , ONLY : TYPE_GFLD, JPPHYS
@@ -115,7 +120,10 @@ REAL(KIND=JPRB)   , INTENT(IN), OPTIONAL :: PSD_VV(YDGEOMETRY%YRDIM%NPROMA,YDSUR
 REAL(KIND=JPRB)   , INTENT(IN), OPTIONAL :: PSD_VD(YDGEOMETRY%YRDIM%NPROMA,YDSURF%YSD_VDD%NDIM)
 REAL(KIND=JPRB)   , INTENT(IN), OPTIONAL :: PSD_WS(YDGEOMETRY%YRDIM%NPROMA,YDSURF%YSD_WSD%NDIM)
 REAL(KIND=JPRB)   , INTENT(IN), OPTIONAL :: PSD_VX(YDGEOMETRY%YRDIM%NPROMA,YDSURF%YSD_VXD%NDIM)
-REAL(KIND=JPRB)   , INTENT(IN), OPTIONAL    :: PESIG(2*YDGEOMETRY%YRDIMV%NFLEVG+5,YDGEOMETRY%YRDIM%NPROMA) 
+!LLL
+REAL(KIND=JPRB)   , INTENT(IN), OPTIONAL :: PSD_VN(YDGEOMETRY%YRDIM%NPROMA,YDSURF%YSD_VND%NDIM)
+!LLL
+REAL(KIND=JPRB)   , INTENT(IN), OPTIONAL :: PESIG(2*YDGEOMETRY%YRDIMV%NFLEVG+5,YDGEOMETRY%YRDIM%NPROMA) 
 
 !    -------------------------------------------------------------------
 LOGICAL :: LL5
@@ -146,7 +154,9 @@ ASSOCIATE(NPROMA=>YDDIM%NPROMA, &
  & YSP_X2D=>YDSURF%YSP_X2D, YSD_VF=>YDSURF%YSD_VF, YSD_VD=>YDSURF%YSD_VD, &
  & YSP_SG=>YDSURF%YSP_SG, YSP_SB=>YDSURF%YSP_SB, YSP_SGD=>YDSURF%YSP_SGD, &
  & YSP_RRD=>YDSURF%YSP_RRD, YSP_CID=>YDSURF%YSP_CID, YSP_X2=>YDSURF%YSP_X2, &
- & YSD_WS=>YDSURF%YSD_WS, YSD_VVD=>YDSURF%YSD_VVD, &
+!LLL & YSD_WS=>YDSURF%YSD_WS, YSD_VVD=>YDSURF%YSD_VVD, &
+ & YSD_WS=>YDSURF%YSD_WS, YSD_VVD=>YDSURF%YSD_VVD, YSD_VN=>YDSURF%YSD_VN, &
+!LLL
  & NFLEVG=>YDDIMV%NFLEVG, &
  & LFGEL=>YDPHY%LFGEL, NDIM=>YGFL%NDIM, NDIMGMVS=>YDGMV%NDIMGMVS)
 !    -------------------------------------------------------------------
@@ -331,6 +341,10 @@ DO JROF=IST,IEND
         & CALL GOM_MODEL_SET(YDGOM, IROF, GID%VF_UCUR, PSD_VF(JROF,YSD_VF%YUCUR%MP))
     IF (GOM_PRE_ON(YDGOM,GID%VF_VCUR))&
         & CALL GOM_MODEL_SET(YDGOM, IROF, GID%VF_VCUR, PSD_VF(JROF,YSD_VF%YVCUR%MP))
+!LLL
+    IF (GOM_PRE_ON(YDGOM,GID%VF_SDFOR))&
+        & CALL GOM_MODEL_SET(YDGOM, IROF, GID%VF_SDFOR, PSD_VF(JROF,YSD_VF%YSDFOR%MP))
+!LLL
 
     ! * Surface variables (group VV=VCLIV):
     IF (GOM_PRE_ON(YDGOM,GID%VV_ARG))&
@@ -366,6 +380,10 @@ DO JROF=IST,IEND
         & CALL GOM_MODEL_SET(YDGOM, IROF, GID%VD_10NV, PSD_VD(JROF,YSD_VD%Y10NV%MP))
     IF (GOM_PRE_ON(YDGOM,GID%VD_Z0F))&
         & CALL GOM_MODEL_SET(YDGOM, IROF, GID%VD_Z0F, PSD_VD(JROF,YSD_VD%YZ0F%MP))
+!LLL
+    IF (GOM_PRE_ON(YDGOM,GID%VD_2T))&
+        & CALL GOM_MODEL_SET(YDGOM, IROF, GID%VD_2T, PSD_VD(JROF,YSD_VD%Y2T%MP))
+!LLL
 
     ! * Surface variables (group VX=VCLIX):
     IF (GOM_PRE_ON(YDGOM,GID%VX_ORO))&
@@ -396,6 +414,13 @@ DO JROF=IST,IEND
         ENDIF
       ENDDO
     ENDIF
+
+!LLL
+    ! Get accumulated precipitation (obtained before grid point model has run)
+    IF (GOM_PRE_ON(YDGOM,GID%PREC_ACCUM)) THEN
+      CALL GOM_MODEL_SET(YDGOM, IROF, GID%PREC_ACCUM, PSD_VN(JROF,YSD_VN%YACCPR5%MP))
+    ENDIF
+!LLL
 
 ENDDO
 

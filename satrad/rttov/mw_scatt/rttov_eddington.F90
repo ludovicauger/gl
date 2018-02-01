@@ -63,10 +63,10 @@ Subroutine rttov_eddington ( &
   ! Imported Type Definitions:
   
   Use rttov_types, Only :      &
-       & geometry_Type        ,&
-       & profile_Type         ,&
-       & profile_scatt_aux    ,&
-       & eddington_sfc_type    
+       & rttov_geometry       ,&
+       & rttov_profile        ,&
+       & rttov_profile_scatt_aux ,&
+       & eddington_sfc_type
 
   Use parkind1, Only : jpim     ,jprb
 !INTF_OFF
@@ -83,10 +83,10 @@ Subroutine rttov_eddington ( &
   Integer (Kind=jpim), Intent (in) :: nchannels             ! Number of channels*profiles=radiances
   Integer (Kind=jpim), Intent (in) :: lprofiles (nchannels) ! Profile indices
 
-  Type (geometry_Type),       Intent (in)  :: angles    (nprofiles) ! Zenith angles
-  Type (profile_Type),        Intent (in)  :: profiles  (nprofiles) ! Profiles 
-  Type (profile_scatt_aux),   Intent (in)  :: scatt_aux             ! Auxiliary profile variables for RTTOV_SCATT
-  Real (Kind=jprb),           Intent (out) :: cld_bt    (nchannels) ! Radiances
+  Type (rttov_geometry),            Intent (in)  :: angles    (nprofiles) ! Zenith angles
+  Type (rttov_profile),             Intent (in)  :: profiles  (nprofiles) ! Profiles
+  Type (rttov_profile_scatt_aux),   Intent (in)  :: scatt_aux             ! Auxiliary profile variables for RTTOV_SCATT
+  Real (Kind=jprb),                 Intent (out) :: cld_bt    (nchannels) ! Radiances
 
   ! Downward radiance source terms, Upward radiance source terms, Total transmittances
   Type (eddington_sfc_type), optional, Intent (out) :: sfc_terms       
@@ -108,8 +108,6 @@ Subroutine rttov_eddington ( &
   Real (Kind=jprb), Dimension (nchannels,nlevels) :: j_part  ! Part of the linear in tau
 
   Integer (Kind=jpim)  :: ilayer, jlayer, iprof, ichan
-
-  Integer (Kind=jpim)  :: nmaxdim
   
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -177,11 +175,8 @@ Subroutine rttov_eddington ( &
     endif
   End do
 
-  nmaxdim = 2 * (nlevels - minval(scatt_aux % mclayer (:)) + 1)
-
 !* Get D+, D- from boundary conditions
      Call rttov_boundaryconditions (&
-&     nmaxdim,       &! in
 &     nlevels,       &! in
 &     nchannels,     &! in
 &     nprofiles,     &! in

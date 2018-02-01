@@ -45,7 +45,7 @@ contains
   subroutine setup_pdf_sampler(this, file_name, iverbose)
     
     use yomhook,     only : lhook, dr_hook
-    use easy_netcdf, only : netcdf_file
+    use easy_netcdf_read_mpi, only : netcdf_file
 
     class(pdf_sampler_type), intent(inout) :: this
     character(len=*),        intent(in)    :: file_name

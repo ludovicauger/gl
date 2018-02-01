@@ -55,10 +55,9 @@ TYPE(RANDOMNUMBERSTREAM)  :: YDSTREAM
 
 REAL(KIND=JPRB), ALLOCATABLE :: ZRAND(:)
 
-#include "getdb.h"
-#include "putdb.h"
-#include "abortdb.h"
-
+#include "getdb.intfb.h"
+#include "putdb.intfb.h"
+#include "abortdb.intfb.h"
 #include "ngedsta.intfb.h"
 #include "ngersta.intfb.h"
 #include "setran.intfb.h"

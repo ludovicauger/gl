@@ -6,7 +6,7 @@ C
 C     PURPOSE.
 C     --------
 C         PREPROCESSING FOR THE Ku-Band SCATTEROMETERS: 
-C                        OCEANSAT-2 / HY-2A / RapidSCAT
+C                        OCEANSAT-2 / HY-2A / RapidSCAT / ScatSAT-1
 C
 C
 C**   INTERFACE.
@@ -17,7 +17,7 @@ C
 C     METHOD.
 C     -------
 C
-C     Read oceansat/RapidSCAT/HSCAT data on slice level, 
+C     Read oceansat/RapidSCAT/HSCAT/SSCAT data on slice level, 
 C     regroup into wind-vector cells,
 C     and store into intermediate bufr file
 C     which is to be processed in bufr2odb
@@ -49,7 +49,7 @@ C
       USE KSCAT_WIND
       USE OSCAT_BUFR
       USE DATSTAT_SCAT
-      USE PARERSCA, ONLY : JPOOCEANSAT2,JPHHY2A,JPRISS
+      USE PARERSCA, ONLY : JPOOCEANSAT2,JPHHY2A,JPRISS,JPOSCATSAT1
 
       IMPLICIT NONE
 C
@@ -189,7 +189,11 @@ c     HY-2A Scat
 	ELSEIF (ISAT == JPHHY2A) THEN   
 	    ISUBTP = 138
 	    NWVC   = NHWVC
-	ELSE 
+c     ScatSat-1
+	ELSEIF (ISAT == JPOSCATSAT1) THEN 
+	    ISUBTP = 138
+	    NWVC   = NSWVC	
+        ELSE 
 	   WRITE(*,*)'SATID NOT RECOGNIZED: ', ISAT
            CALL ABORT()
 	ENDIF 

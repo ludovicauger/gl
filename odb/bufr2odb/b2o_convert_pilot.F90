@@ -21,23 +21,23 @@ real(kind=b2o_double) :: lat2, lon2
 real(kind=b2o_double) :: position_error_tolerance
 real(kind=b2o_double) :: height_error_tolerance
 real(kind=b2o_double) :: vertco
+real(kind=b2o_double) :: pressure, geopotential
 
 real(kind=b2o_double) :: stalt, stalt2
-integer(kind=b2o_int) :: statid_aux, ios
-integer(kind=b2o_int) :: date, time
-integer(kind=b2o_int), parameter :: variables = 5
+integer(kind=b2o_int), parameter :: n_variables = 5
 integer(kind=b2o_int) :: report_rdbflag, datum_rdbflag
 integer(kind=b2o_int) :: iobs, jobs, k
-integer(kind=b2o_int) :: levels
+integer(kind=b2o_int) :: n_levels
 integer(kind=b2o_int) :: level_flags
-integer(kind=b2o_int) :: d_vertco, vertco_type
-integer(kind=b2o_int) :: d_levels
+integer(kind=b2o_int) :: vertco_type
 integer(kind=b2o_int) :: report_event1
+integer(kind=b2o_int) :: significance
 
-character(len=16) :: statid
-character(len=16) :: units
+character(len=64) :: k_vertco, k_levels, k_significance
 
-real(kind=b2o_double) :: ZHOOK_HANDLE
+logical :: is_tac
+
+real(kind=b2o_double) :: zhook_handle
 
 !--------------------------------------------------------------------------------------
 
@@ -47,20 +47,26 @@ position_error_tolerance = handle%options%position_error_tolerance
 height_error_tolerance = handle%options%height_error_tolerance
 
 select case (handle%subtype)
-case (91,92)   ; d_levels = 031001
-case (112,113) ; d_levels = 031002
+case (91,92)
+  k_levels = "delayedDescriptorReplicationFactor"
+  k_significance = "verticalSoundingSignificance"
+  is_tac = .true.
+case (112,113)
+  k_levels = "extendedDelayedDescriptorReplicationFactor"
+  k_significance = "extendedVerticalSoundingSignificance"
+  is_tac = .false.
 end select
 
-levels = b2o_get_int(handle, d_levels)
+n_levels = b2o_get_int(handle, k_levels)
 
-if (levels <= 0 .or. levels == ODB_MISSING_INT) then
+if (n_levels <= 0 .or. n_levels == ODB_MISSING_INT) then
   call b2o_log(handle, B2O_WARNING, "Invalid number of levels")
   status = B2O_SKIP_MESSAGE
   if (lhook) call dr_hook("b2o_convert_pilot", 1, zhook_handle)
   return
 end if
 
-call b2o_reserve(handle, variables * levels)
+call b2o_reserve(handle, n_variables * n_levels)
 
 hdr => b2o_use_table(handle, "hdr")
 conv => b2o_use_table(handle, "conv")
@@ -75,144 +81,129 @@ subset_loop: do while (b2o_next_subset(handle))
 
   iobs = iobs + 1
 
-  statid = ' '
-  if (b2o_is_present(handle, 001001)) then
-!        Check for missing block and station number
-    if (b2o_any_missing(handle, (/001001, 001002/))) then
-      call b2o_log(handle, B2O_WARNING, "Missing block or station number")
-      status = B2O_SKIP_MESSAGE
-      exit subset_loop
-    else if (b2o_get_real(handle, 001001) > 99. .or. b2o_get_real(handle, 001002) > 999.) then
-      call b2o_log(handle, B2O_WARNING, "Block/station number greater than 99/999")
-      status = B2O_SKIP_MESSAGE
-      exit subset_loop
-    end if
-    statid_aux = b2o_get_int(handle, 001001) * 1000 + b2o_get_int(handle, 001002)
-    write(statid,'(i5.5)',iostat=ios) statid_aux
-    if (ios /= 0) then
-      call b2o_log(handle, B2O_WARNING, "Wrong station id")
-      status = B2O_SKIP_MESSAGE
-      exit subset_loop
-    end if
-  end if
-
   report_rdbflag = 0
-  if (.not.b2o_get_datetime(handle, date, time)) then
-    status = B2O_SKIP_MESSAGE
-    exit subset_loop
-  end if
+  report_event1 = 0
+
+  lat = b2o_get_lat(handle, report_rdbflag)
+  lon = b2o_get_lon(handle, report_rdbflag)
 
   ! Some BUFR messages come with invalid location so we need a special
   ! treatment in those cases. We use supplementary latitude and longitude
   ! information provided at the end of the message (only available in
   ! local ECMWF templates).
 
-  report_event1 = 0
-
-  if (b2o_get_location(handle, lat, lon, report_rdbflag)) then
-    if (b2o_get_location(handle, lat2, lon2, rank=2)) then
+  if (.not.is_tac) then
+    lat2 = b2o_get_lat(handle, rank=2)
+    lon2 = b2o_get_lon(handle, rank=2)
+    if (any((/lat, lon/) .eq. ODB_MISSING_REAL)) then
+      call b2o_log(handle, B2O_DEBUG, "Station position missing: using rank=2 value")
+      report_event1 = b2o_set_bits(1, 22, 1, report_event1)
+      lat = lat2
+      lon = lon2
+    else if (all((/lat2, lon2/) .ne. ODB_MISSING_REAL)) then
       if (any((/abs(lat-lat2), abs(lon-lon2)/) .gt. position_error_tolerance)) then
         call b2o_log(handle, B2O_DEBUG, "Station position incorrect: using rank=2 value")
-        call b2o_set_bits(report_event1, 1, 22, 1)
+        report_event1 = b2o_set_bits(1, 22, 1, report_event1)
         lat = lat2
         lon = lon2
       end if
     end if
-  else if (b2o_get_location(handle, lat, lon, rank=2)) then
-    call b2o_log(handle, B2O_DEBUG, "Station position missing: using rank=2 value")
-    call b2o_set_bits(report_event1, 1, 22, 1)
-  else
-    call b2o_log(handle, B2O_WARNING, "Failed to convert location")
-    status = B2O_SKIP_MESSAGE
-    exit subset_loop
   end if
 
-  hdr(iobs,i_date) = date
-  hdr(iobs,i_time) = time
-  hdr(iobs,i_rdbflag) = report_rdbflag
-  hdr(iobs,i_statid) = transfer(statid,to_double)
-  hdr(iobs,i_lat) = lat
-  hdr(iobs,i_lon) = lon
-  hdr(iobs,i_numlev) = levels
+  hdr(iobs,hdr_date) = b2o_get_date(handle)
+  hdr(iobs,hdr_time) = b2o_get_time(handle)
+  hdr(iobs,hdr_report_rdbflag) = report_rdbflag
+  hdr(iobs,hdr_statid) = transfer(b2o_get_station_id(handle, status), to_double)
+  if (status /= B2O_SUCCESS) exit subset_loop
+  hdr(iobs,hdr_lat) = lat
+  hdr(iobs,hdr_lon) = lon
+  hdr(iobs,hdr_numlev) = n_levels
 
   select case (handle%subtype)
-  case (91,92) ; stalt = b2o_get_real(handle, 007001)
-  case (113)   ; stalt = b2o_get_real(handle, 007030)
+  case (91,92) ; stalt = b2o_get_real(handle, "heightOfStation")
+  case (113)   ; stalt = b2o_get_real(handle, "heightOfStationGroundAboveMeanSeaLevel")
   case (112)
 
-    stalt  = b2o_get_real(handle, 007030)
-    stalt2 = b2o_get_real(handle, 007001)
+    stalt  = b2o_get_real(handle, "heightOfStationGroundAboveMeanSeaLevel")
+    stalt2 = b2o_get_real_if_defined(handle, "heightOfStation")
 
     if (stalt == ODB_MISSING_REAL) then
       stalt = stalt2
-      call b2o_set_bits(report_event1, 1, 21, 1)
+      report_event1 = b2o_set_bits(1, 21, 1, report_event1)
       call b2o_log(handle, B2O_DEBUG, "Station altitude missing: using rank=2 value")
     else if (stalt2 /= ODB_MISSING_REAL) then
       if (abs(stalt-stalt2) > height_error_tolerance) then
         stalt = stalt2
-        call b2o_set_bits(report_event1, 1, 21, 1)
+        report_event1 = b2o_set_bits(1, 21, 1, report_event1)
         call b2o_log(handle, B2O_DEBUG, "Station altitude incorrect: using rank=2 value")
       end if
     end if
 
   end select
 
-  hdr(iobs,i_stalt) = stalt
-  hdr(iobs,i_report_event1) = report_event1
+  hdr(iobs,hdr_stalt) = stalt
+  hdr(iobs,hdr_report_event1) = report_event1
 
-  conv(iobs,idx_conv%n_sonde_type) = b2o_get_real(handle, 002011)
+  conv(iobs,conv_sonde_type) = b2o_get_real(handle, "radiosondeType")
 
-  level_loop: do k = 1, levels
+  ! Vertical coordinate (pressure or geopotential)
+
+  if (.not.b2o_which_defined(handle, (/"pressure          ", "geopotentialHeight"/), k_vertco)) then
+    call b2o_log(handle, B2O_ERROR, "Vertical coordinate not found")
+    status = B2O_SKIP_MESSAGE
+    exit subset_loop
+  end if
+
+  level_loop: do k = 1, n_levels
+
+    vertco = b2o_get_real(handle, k_vertco, rank=k)
+    datum_rdbflag = b2o_get_rdbflag(handle, k_vertco, 27, 0, rank=k)
+
+    select case (k_vertco)
+    case("pressure") ! template BUFR-309050, TAC-301001
+      vertco_type = g_pressure
+      pressure = vertco
+      if (pressure == ODB_MISSING_REAL) then
+        geopotential = b2o_get_real_if_defined(handle, "nonCoordinateGeopotential", rank=k)
+        if (geopotential /= ODB_MISSING_REAL) then
+          pressure = b2o_compute_pressure(geopotential / B2O_GRAVITY) * 100.d0
+        end if
+      end if
+    case("geopotentialHeight") ! template BUFR-309051
+      vertco_type = g_gpheight
+      pressure = ODB_MISSING_REAL
+      if (vertco /= ODB_MISSING_REAL) then
+        pressure = b2o_compute_pressure(vertco) * 100.d0
+        vertco = vertco * B2O_GRAVITY ! convert geopotential height to geopotential
+      end if
+    case default
+      call b2o_assert(.false.)
+    end select
 
     ! Sounding level flags
 
-    level_flags = b2o_get_sounding_level(handle, rank=k)
+    significance = b2o_get_int(handle, k_significance, rank=k)
+    select case (is_tac)
+    case (.true.)  ; level_flags = b2o_flag_8001(pressure, significance)
+    case (.false.) ; level_flags = b2o_flag_8042(pressure, significance)
+    end select
 
-    ! Vertical coordinate (pressure or geopotential)
+    ! Geopotential (or missing value if not present)
 
-    if (b2o_which_present(handle, (/007004, 007009/), d_vertco, rank=k)) then
-
-        select case (d_vertco)
-        case(007004) ; vertco_type = g_pressure
-        case(007009) ; vertco_type = g_gpheight
-        case default
-            call b2o_assert(.false.)
-        end select
-
-        datum_rdbflag = 0
-        vertco = b2o_get_real(handle, d_vertco, rank=k)
-
-        call b2o_get_rdbflag(handle, d_vertco, 27, datum_rdbflag, rank=k)
-        call b2o_get_units(handle, d_vertco, units, rank=k)
-
-        ! Convert geopotential height to geopotential
-
-        if (trim(units) == "GPM" .and. vertco /= ODB_MISSING_REAL) then
-            vertco = vertco * B2O_GRAVITY
-        end if
-
+    if (b2o_is_defined(handle, "nonCoordinateGeopotential", rank=k)) then
+        call append("nonCoordinateGeopotential", g_z)
+    else if (b2o_is_defined(handle, "geopotentialHeight", rank=k)) then
+        call append("geopotentialHeight", g_z, scale_factor=B2O_GRAVITY)
     else
-        call b2o_log(handle, B2O_ERROR, "Vertical coordinate descriptor not found")
-        status = B2O_SKIP_MESSAGE
-        exit level_loop
+        call append("", g_z)
     end if
 
-    ! Save geopotential (or missing value if not present)
+    ! Wind direction, speed and (reserved) u/v components
 
-    if (b2o_is_present(handle, 010003, rank=k)) then
-        call convert(handle, 010003, g_z)
-    else if (b2o_is_present(handle, 007009, rank=k)) then
-        call convert(handle, 007009, g_z, scale_factor=B2O_GRAVITY)
-    else
-        call convert(handle, 0, g_z)
-    end if
-
-    ! Save wind direction, speed and (reserved) u/v components
-
-    call convert(handle, 011001, g_dd)
-    call convert(handle, 011002, g_ff)
-    call convert(handle, 0, g_u)
-    call convert(handle, 0, g_v)
+    call append("windDirection", g_dd)
+    call append("windSpeed", g_ff)
+    call append("", g_u)
+    call append("", g_v)
 
   end do level_loop
 
@@ -222,38 +213,26 @@ if (lhook) call dr_hook('b2o_convert_pilot',1,zhook_handle)
 
 contains
 
-subroutine convert(handle, descriptor, varno, scale_factor)
+subroutine append(key, varno, scale_factor)
 
-    implicit none
-    type(b2o_handle_t), intent(inout) :: handle
-    integer(kind=b2o_int), intent(in) :: descriptor
-    integer(kind=b2o_int), intent(in) :: varno
-    real(kind=b2o_double), intent(in), optional :: scale_factor
-    integer(kind=b2o_int) :: rdbflag
-    real(kind=b2o_double) :: obsvalue
-    real(kind=b2o_double) :: hook_handle
-    character(len=*), parameter :: hook_label = "b2o_convert_pilot:convert"
-
-    if (lhook) call dr_hook(hook_label, 0, hook_handle)
+    character(len=*), intent(in) :: key
+    integer(b2o_int), intent(in) :: varno
+    real(b2o_double), intent(in), optional :: scale_factor
+    real(b2o_double) :: obsvalue
 
     jobs = jobs + 1
 
-    obsvalue = b2o_get_real(handle, descriptor, rank=k)
+    obsvalue = b2o_get_real(handle, key, rank=k)
     if (present(scale_factor).and.(obsvalue /= ODB_MISSING_REAL)) then
         obsvalue = obsvalue * scale_factor
     end if
 
-    rdbflag = datum_rdbflag ! from outer scope
-    call b2o_get_rdbflag(handle, descriptor, 12, rdbflag, rank=k)
-
-    body(jobs,j_varno) = varno
-    body(jobs,j_rdbflag) = rdbflag
-    body(jobs,j_vertco_type) = vertco_type ! from outer scope
-    body(jobs,j_press) = vertco ! from outer scope
-    body(jobs,j_obsvalue) = obsvalue
-    conv_body(jobs,idx_conv_body%n_level) = level_flags ! from outer scope
-
-    if (lhook) call dr_hook(hook_label, 1, hook_handle)
+    body(jobs,body_varno) = varno
+    body(jobs,body_datum_rdbflag) = b2o_get_rdbflag(handle, key, 12, datum_rdbflag, rank=k)
+    body(jobs,body_vertco_type) = vertco_type
+    body(jobs,body_vertco_reference_1) = vertco
+    body(jobs,body_obsvalue) = obsvalue
+    conv_body(jobs,conv_body_level) = level_flags
 
 end subroutine
 

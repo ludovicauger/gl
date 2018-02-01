@@ -18,7 +18,6 @@ module L1B_US_MDS
   !  10-Jan-2006 J. de Kloe new DateTime type
   !  22-Feb-2006 P. Poli    Upgrade to DLR IODD L1B-IODD.231105
   !  28-Mar-2006 P. Poli    Upgrade to DLR IODD AE.TN.DLR.APM-L1B.150206
-  !  12-May-2006 D. Tan     Null use of ParKind1 module
   !  03-Nov-2006 P. Poli    moved and cleaned-up reading part
   !  03-Jan-2008 J. de Kloe added nullify statements to make the code
   !                         more robust
@@ -41,7 +40,6 @@ module L1B_US_MDS
   !
   !  #]
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Numerics, only: i8_, r8_, real2txt
   USE DataSetDescriptor, only: DSD_type, get_start_of_dsr, get_end_of_dsr
   USE EE_CFI_Datatypes, only: &

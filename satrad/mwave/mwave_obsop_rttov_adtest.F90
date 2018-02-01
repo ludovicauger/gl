@@ -1,6 +1,5 @@
     SUBROUTINE mwave_obsop_rttov_adtest (kflevg, kproma, kchannels, & ! in: levels, profiles, max/ #channels        
       &  luse_channel, &  ! in: which channels to do computations for
-      &  lrevised_azimuth, & ! in: M. Kazumori revised rwd for FASTEM-5
       &  ksat,         &  ! in: satellite index
       &  phys_p_fw   , &  ! in: pressure
       &  phys_ph_fw  , &  ! in: pressure half levels
@@ -64,6 +63,7 @@
 !     07-Apr-2010   Alan Geer   Cloud / precip fraction consistent with physics 
 !     08-Mar-2011   Niels Bormann RTTOV-10
 !     13-Jan-2015   Alan Geer   Possibility of multiple zenith angles (Windsat, GMI)
+!     28-Feb-2017   Cristina Lupu RTTOV 12.1 updates
 
 !**** MODULES
 !INTF_OFF
@@ -108,8 +108,7 @@
                                                                       &  phys_tsfc_tl       
     real    (kind=jprb), intent    (in), dimension (kproma)           :: pcfrac_fw, pcfrac_tl
 
-    real    (kind=jprb), intent    (inout), dimension (kproma,kchannels)           :: prad_ee_fw  
-    logical (kind=jplm), intent   (in)                                 :: lrevised_azimuth
+    real    (kind=jprb), intent (inout), dimension (kproma,kchannels) :: prad_ee_fw  
 !INTF_END
   
 !* LOCAL       
@@ -141,7 +140,6 @@
  
     call mwave_obsop_rttov_tl (kflevg, kproma, kchannels,  & ! in: levels, profiles, max/ #channels        
       &  luse_channel, &  ! in: which channels to do computations for
-      &  lrevised_azimuth, & 
       &  ksat         , & ! in: satellite ID
       &  phys_p_fw    , & ! in: pressure
       &  phys_ph_fw   , & ! in: pressure half levels
@@ -217,7 +215,6 @@
 
     call mwave_obsop_rttov_ad (kflevg, kproma, kchannels,    & ! in: levels, profiles, max/ #channels        
       &  luse_channel, &  ! in: which channels to do computations for
-      &  lrevised_azimuth, & 
       &  ksat         , & ! in: satellite/sensor
       &  phys_p_fw    , & ! in: pressure
       &  phys_ph_fw   , & ! in: pressure half levels

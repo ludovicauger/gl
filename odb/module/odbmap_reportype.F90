@@ -50,11 +50,14 @@ end subroutine print
 subroutine load_config_if_required() 
     implicit none
 
-    character(len=128) :: config_filename
+    character(len=:), allocatable :: config_filename
+    integer(kind=4) :: len
 
     ! Check if CodeMappings data structure has already been filled with data
     ! if CodeMappings not yet filled, then load data from the config file
     if (.not.associated(CodeMappings%Entries)) then
+        call get_environment_variable("ODB_CODE_MAPPINGS", length=len)
+        allocate(character(len=len) :: config_filename)
         call get_environment_variable("ODB_CODE_MAPPINGS", config_filename)
         call load_report_type_mappings_from_config(config_filename)
     end if

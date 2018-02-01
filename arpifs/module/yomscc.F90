@@ -41,6 +41,8 @@ SAVE
 !            Updates for RapiSCAT and HY-2A Scat sensors 
 !        CHRIS PAYAN       MF         11/12/2014
 !            base 40_op2, LHSCAT_OUTERSWATH_REJ, LRSCAT_OUTERSWATH_REJ added (H/RSCAT)
+!        CHRIS PAYAN       MF         13/09/2017
+!            base 43t2, LSSCAT_OUTERSWATH_REJ added for ScatSAT-1
 !        CHRIS PAYAN       MF         11/07/2017
 !            base 43t2, updates for ScatSat-1 Scat sensor
 

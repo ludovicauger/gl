@@ -203,6 +203,10 @@ REAL(KIND=JPRB) :: Z1GP, Z1GPMAX, ZANGLEW,  ZANGLEE, ZDISTW, ZDISTE,&
  & ZMAXA, ZMINA, ZISLWM2W, ZISLWM2E
 REAL(KIND=JPRB) :: ZDLON, ZLAT, ZA, ZC, ZDISTKMW, ZDISTKME
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+#ifdef __INTEL_COMPILER
+INTRINSIC :: SHAPE ! Fails with Intel compiler as it thinks we use ATLAS shape function
+#endif
+
 
 !     ------------------------------------------------------------------
 

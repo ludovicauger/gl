@@ -201,6 +201,10 @@ SAVE
 !                      Tlue  = temperature of the layer (surface or deep soil) 
 !                      T0    = Icing temperature of the layer (resp. TSRESERV1 or TSRESERV2)
 !                      delta = threshold of T0 (resp. TDELTA1 or TDELTA2)
+!
+! Options for ocean post processing
+!     LOCEDELAY  : Output ocean fields after WAM/NEMO has been called.
+!
 
 ! Options for Interoperability SURFEX -> ISBA
 !    RWPITPN : minimum deep soil temperature for melting of frozen water
@@ -316,6 +320,7 @@ INTEGER(KIND=JPIM) :: NITERPV
 INTEGER(KIND=JPIM) :: NFPSFXINT = 0
 INTEGER(KIND=JPIM) :: NFPSFXWRT = 0
 LOGICAL            :: LFPPACKING
+LOGICAL            :: LOCEDELAY
 
 !     ------------------------------------------------------------------
 END MODULE YOMFPC

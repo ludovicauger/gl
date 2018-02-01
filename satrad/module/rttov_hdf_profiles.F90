@@ -1,6 +1,10 @@
-     MODULE RTTOV_HDF_PROFILES
-! Description
-! Modules for the HDF5 handling
+! Description:
+!> @file
+!!   Subroutines for HDF5 I/O of profiles structure
+!
+!> @brief
+!!   Subroutines for HDF5 I/O of profiles structure
+!!
 !
 ! Copyright:
 !    This software was developed within the context of
@@ -11,10 +15,9 @@
 !    within the NWP SAF. The partners in the NWP SAF are
 !    the Met Office, ECMWF, KNMI and MeteoFrance.
 !
-!    Copyright 2012, EUMETSAT, All Rights Reserved.
+!    Copyright 2016, EUMETSAT, All Rights Reserved.
 !
-! Current Code Owner: SAF NWP
-!
+     MODULE RTTOV_HDF_PROFILES
 #include "throw.h"
       USE RTTOV_TYPES
       USE RTTOV_HDF_MOD
@@ -23,7 +26,7 @@
 ! 
       USE RTTOV_HDF_PROFILE_IO
       USE RTTOV_HDF_S2M_IO
-      USE RTTOV_HDF_SSKIN_IO
+      USE RTTOV_HDF_SKIN_IO
       !USE RTTOV_HDF_OPTIONS_IO
       !USE RTTOV_HDF_CHANPROF_IO
       !USE RTTOV_HDF_EMISSIVITY_IO
@@ -39,7 +42,7 @@
 CONTAINS
 
       SUBROUTINE RTTOV_HDF_ONE_PROFILE_WH(X,LUN,ERR,COMPRESS)
-      TYPE(PROFILE_TYPE),INTENT(IN)  ::X
+      TYPE(RTTOV_PROFILE),INTENT(IN) ::X
       INTEGER(HID_T),INTENT(IN)      ::LUN
       INTEGER(KIND=JPIM),INTENT(OUT) ::ERR
       LOGICAL,INTENT(IN),OPTIONAL    ::COMPRESS
@@ -68,7 +71,7 @@ TRY
         CALL MKPAR( LUN, "SKIN", G_ID_SUB, ERR )
         THROWM(ERR.NE.0,"CANNOT CREATE GROUP SKIN")
       
-        CALL RTTOV_HDF_sskin_WH( x%SKIN, G_ID_SUB, ERR, COMPRESS=COMPRESS )
+        CALL RTTOV_HDF_skin_WH( x%SKIN, G_ID_SUB, ERR, COMPRESS=COMPRESS )
         THROWM(ERR.NE.0,"CANNOT WRITE PROFILE % SKIN")
 
         CALL H5GCLOSE_F( G_ID_SUB, ERR )
@@ -78,7 +81,7 @@ CATCH
       END SUBROUTINE
 
       SUBROUTINE RTTOV_HDF_ONE_PROFILE_RH(X,LUN,ERR)
-      TYPE(PROFILE_TYPE),INTENT(OUT)  ::X
+      TYPE(RTTOV_PROFILE),INTENT(OUT) ::X
       INTEGER(HID_T),INTENT(IN)       ::LUN
       INTEGER(KIND=JPIM),INTENT(OUT)  ::ERR
 
@@ -101,7 +104,7 @@ TRY
       CALL H5GOPEN_F( LUN, "SKIN", G_ID_SUB, ERR )
       THROWM(ERR.NE.0,"CANNOT OPEN GROUP SKIN")
 
-      CALL RTTOV_HDF_sskin_RH( x%SKIN, G_ID_SUB, ERR )
+      CALL RTTOV_HDF_skin_RH( x%SKIN, G_ID_SUB, ERR )
       THROW(ERR.NE.0)
 
       CALL H5GCLOSE_F( G_ID_SUB, ERR )
@@ -115,7 +118,7 @@ CATCH
 
 
 subroutine rttov_hdf_kmatrix_wh(x,opts,lun,err,compress)
-type(profile_type),   intent(in)  ::x(:)
+type(rttov_profile),  intent(in)  ::x(:)
 type(rttov_options),  intent(in)  ::opts
 integer(hid_t),       intent(in)  ::lun
 integer(kind=jpim),   intent(out) ::err
@@ -180,10 +183,18 @@ sname='NLAYERS'
 call write_array_hdf(lun,sname,'number of atmospheric layers',err,i0=x(1)%NLAYERS )
 THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
 
+sname='GAS_UNITS'
+call write_array_hdf(lun,sname,'units for gas profiles',err,i0=x(1)%GAS_UNITS )
+THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
+
+sname='MMR_CLDAER'
+call write_array_hdf(lun,sname,'units for cloud and aerosol profiles',err,l0=x(1)%MMR_CLDAER )
+THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
+
 sname='P'
 if(associated(x(1)%P))then
   R2LV(P)
-  call write_array_hdf(lun,sname,'pressure (hPa)',err,r2=r2_lev , units = TRIM(sunit)//'hPa',&
+  call write_array_hdf(lun,sname,'pressure',err,r2=r2_lev , units = TRIM(sunit)//'hPa',&
   & compress=compress)
   THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
 endif
@@ -199,7 +210,7 @@ endif
 sname='Q'
 if(associated(x(1)%Q))then
   R2LV(Q)
-  call write_array_hdf(lun,sname,'water vapour (ppmv)',err,r2=r2_lev , units = TRIM(sunit)//'ppmv',&
+  call write_array_hdf(lun,sname,'water vapour',err,r2=r2_lev , units = TRIM(sunit)//'ppmv or kg/kg',&
   & compress=compress)
   THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
 endif
@@ -207,7 +218,7 @@ endif
 sname='O3'
 if(associated(x(1)%O3))then
   R2LV(O3)
-  call write_array_hdf(lun,sname,'ozone (ppmv)',err,r2=r2_lev , units = TRIM(sunit)//'ppmv',&
+  call write_array_hdf(lun,sname,'ozone',err,r2=r2_lev , units = TRIM(sunit)//'ppmv or kg/kg',&
   & compress=compress)
   THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
 endif
@@ -215,7 +226,7 @@ endif
 sname='CO2'
 if(associated(x(1)%CO2))then
   R2LV(CO2)
-  call write_array_hdf(lun,sname,'carbon dioxide (ppmv)',err,r2=r2_lev , units = TRIM(sunit)//'ppmv',&
+  call write_array_hdf(lun,sname,'carbon dioxide',err,r2=r2_lev , units = TRIM(sunit)//'ppmv or kg/kg',&
   & compress=compress)
   THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
 endif
@@ -223,7 +234,7 @@ endif
 sname='N2O'
 if(associated(x(1)%N2O))then
   R2LV(N2O)
-  call write_array_hdf(lun,sname,'N2O (ppmv)',err,r2=r2_lev , units = TRIM(sunit)//'ppmv',&
+  call write_array_hdf(lun,sname,'N2O',err,r2=r2_lev , units = TRIM(sunit)//'ppmv or kg/kg',&
   & compress=compress)
   THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
 endif
@@ -231,7 +242,7 @@ endif
 sname='CO'
 if(associated(x(1)%CO))then
   R2LV(CO)
-  call write_array_hdf(lun,sname,'CO (ppmv)',err,r2=r2_lev , units = TRIM(sunit)//'ppmv',&
+  call write_array_hdf(lun,sname,'CO',err,r2=r2_lev , units = TRIM(sunit)//'ppmv or kg/kg',&
   & compress=compress)
   THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
 endif
@@ -239,7 +250,15 @@ endif
 sname='CH4'
 if(associated(x(1)%CH4))then
   R2LV(CH4)
-  call write_array_hdf(lun,sname,'CH4 (ppmv)',err,r2=r2_lev , units = TRIM(sunit)//'ppmv',&
+  call write_array_hdf(lun,sname,'CH4',err,r2=r2_lev , units = TRIM(sunit)//'ppmv or kg/kg',&
+  & compress=compress)
+  THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
+endif
+
+sname='SO2'
+if(associated(x(1)%SO2))then
+  R2LV(SO2)
+  call write_array_hdf(lun,sname,'SO2',err,r2=r2_lev , units = TRIM(sunit)//'ppmv or kg/kg',&
   & compress=compress)
   THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
 endif
@@ -247,7 +266,7 @@ endif
 sname='CLW'
 if(associated(x(1)%CLW))then
   R2LV(CLW)
-  call write_array_hdf(lun,sname,'cloud liquid water (kg/kg)',err,r2=r2_lev, units = TRIM(sunit)//'ppmv',&
+  call write_array_hdf(lun,sname,'cloud liquid water (kg/kg)',err,r2=r2_lev, units = TRIM(sunit)//'kg/kg',&
   & compress=compress)
   THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
 endif
@@ -257,7 +276,7 @@ if(associated(x(1)%AEROSOLS))then
   nc = size(x(1)%AEROSOLS, 1_jpim)
   allocate(r3_lay(nchn,nc,nlayers))
   R3LA(AEROSOLS)
-  call write_array_hdf(lun,sname,'Aerosols (number density)',err,r3=r3_lay , units = TRIM(sunit)//'number density',&
+  call write_array_hdf(lun,sname,'Aerosols',err,r3=r3_lay , units = TRIM(sunit)//'kg/kg or cm^-3',&
   & compress=compress)
   THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
   deallocate(r3_lay)
@@ -268,7 +287,7 @@ if(associated(x(1)%CLOUD))then
   nc = size(x(1)%CLOUD, 1_jpim)
   allocate(r3_lay(nchn,nc,nlayers))
   R3LA(CLOUD)
-  call write_array_hdf(lun,sname,'Clouds',err,r3=r3_lay , units = TRIM(sunit)//' to be done ',&
+  call write_array_hdf(lun,sname,'Clouds',err,r3=r3_lay , units = TRIM(sunit)//'kg/kg or g/m^3',&
   & compress=compress)
   THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
   deallocate(r3_lay)
@@ -278,7 +297,7 @@ sname='CFRAC'
 if(associated(x(1)%CFRAC))then
   allocate(r2_lay(nchn,nlayers))
   R2LA(CFRAC)
-  call write_array_hdf(lun,sname,'Cloud fraction (0:1)',err,r2=r2_lay, units = TRIM(sunit)//'0:1',&
+  call write_array_hdf(lun,sname,'Cloud fraction (0-1)',err,r2=r2_lay, units = TRIM(sunit)//'0:1',&
   & compress=compress)
   THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
   deallocate(r2_lay)  
@@ -289,7 +308,7 @@ if(associated(x(1)%ICEDE))then
   allocate(r2_lay(nchn,nlayers),  STAT=ERR)
   THROWM(ERR.NE.0,"COULD NOT ALLOCATE R2 ")
   R2LA(ICEDE)
-  call write_array_hdf(lun,sname,'Ice cristals diameter',err,r2=r2_lay , units = TRIM(sunit)//' to be done ',&
+  call write_array_hdf(lun,sname,'Ice crystals diameter',err,r2=r2_lay , units = TRIM(sunit)//'microns',&
   & compress=compress)
   THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
   deallocate(r2_lay)
@@ -299,8 +318,8 @@ sname='IDG'
 call write_array_hdf(lun,sname,'IDG',err,i0=x(1)%IDG )
 THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
 
-sname='ISH'
-call write_array_hdf(lun,sname,'ISH',err,i0=x(1)%ISH )
+sname='ICE_SCHEME'
+call write_array_hdf(lun,sname,'ICE_SCHEME',err,i0=x(1)%ICE_SCHEME )
 THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
 
 sname='ZENANGLE'
@@ -327,16 +346,8 @@ sname='LATITUDE'
 call write_array_hdf(lun,sname,'Latitude (deg)',err,r0=x(1)%LATITUDE , units = 'degree')
 THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
 
-sname='SNOW_FRAC'
-call write_array_hdf(lun,sname,'snow coverage fraction for IR emissivity atlas (0 - 1)',err,r0=x(1)%SNOW_FRAC , units = '0:1')
-THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
-
-sname='SOIL_MOISTURE'
-call write_array_hdf(lun,sname,'soil moisture (m^3/m^3)',err,r0=x(1)%SOIL_MOISTURE , units = 'm^3/m^3')
-THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
-
 sname='BE'
-call write_array_hdf(lun,sname,'Earth magnetic field strength (Gauss)',err,r0=x(1)%BE , units = 'Gauss')
+call write_array_hdf(lun,sname,'Earth magnetic field strength',err,r0=x(1)%BE , units = 'Gauss')
 THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
 
 sname='COSBK'
@@ -345,11 +356,11 @@ call write_array_hdf(lun,sname,'cosine of the angle between the Earth magnetic f
 THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
 
 sname='CTP'
-call write_array_hdf(lun,sname,'Black body cloud top pressure  (hPa)',err,r1=x(:)%CTP , units = TRIM(sunit)//'hPa')
+call write_array_hdf(lun,sname,'Black body cloud top pressure',err,r1=x(:)%CTP , units = TRIM(sunit)//'hPa')
 THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
 
 sname='CFRACTION'
-call write_array_hdf(lun,sname,'Black body cloud fraction (0 - 1) 1 for 100% cloud cover',err,r1=x(:)%CFRACTION , &
+call write_array_hdf(lun,sname,'Black body cloud fraction (0-1), 1 for 100% cloud cover',err,r1=x(:)%CFRACTION , &
                       units = TRIM(sunit)//'0:1')
 THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
 
@@ -359,31 +370,31 @@ CALL MKPAR( LUN, "S2M", G_ID_SUB, ERR )
 THROWM(ERR.NE.0,"CANNOT CREATE GROUP S2M")
 
 sname='T'
-call write_array_hdf(g_id_sub,sname,'temperature (K)',err,r1=x(:)%s2m%T , units = TRIM(sunit)//'K')
+call write_array_hdf(g_id_sub,sname,'temperature',err,r1=x(:)%s2m%T , units = TRIM(sunit)//'K')
 THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
 
 sname='Q'
-call write_array_hdf(g_id_sub,sname,'water vapour (ppmv)',err,r1=x(:)%s2m%Q , units = TRIM(sunit)//'ppmv')
+call write_array_hdf(g_id_sub,sname,'water vapour',err,r1=x(:)%s2m%Q , units = TRIM(sunit)//'ppmv or kg/kg')
 THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
 
 sname='O'
-call write_array_hdf(g_id_sub,sname,'ozone (ppmv)',err,r1=x(:)%s2m%O , units = TRIM(sunit)//'ppmv')
+call write_array_hdf(g_id_sub,sname,'ozone',err,r1=x(:)%s2m%O , units = TRIM(sunit)//'ppmv or kg/kg')
 THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
 
 sname='P'
-call write_array_hdf(g_id_sub,sname,'surface pressure (hPa)',err,r1=x(:)%s2m%P , units = TRIM(sunit)//'hPa')
+call write_array_hdf(g_id_sub,sname,'surface pressure',err,r1=x(:)%s2m%P , units = TRIM(sunit)//'hPa')
 THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
 
 sname='U'
-call write_array_hdf(g_id_sub,sname,'U 10m wind component (m/s)',err,r1=x(:)%s2m%U , units = TRIM(sunit)//'m/s')
+call write_array_hdf(g_id_sub,sname,'U 10m wind component',err,r1=x(:)%s2m%U , units = TRIM(sunit)//'m/s')
 THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
 
 sname='V'
-call write_array_hdf(g_id_sub,sname,'V 10m wind component (m/s)',err,r1=x(:)%s2m%V , units = TRIM(sunit)//'m/s')
+call write_array_hdf(g_id_sub,sname,'V 10m wind component',err,r1=x(:)%s2m%V , units = TRIM(sunit)//'m/s')
 THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
 
 sname='WFETC'
-call write_array_hdf(g_id_sub,sname,'Wind fetch (metres)',err,r1=x(:)%s2m%WFETC , units = TRIM(sunit)//'m')
+call write_array_hdf(g_id_sub,sname,'Wind fetch',err,r1=x(:)%s2m%WFETC , units = TRIM(sunit)//'m')
 THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
 
 CALL H5GCLOSE_F( G_ID_SUB, ERR )
@@ -406,12 +417,24 @@ sname='T'
 call write_array_hdf(g_id_sub,sname,'radiative skin temperature (K)',err,r1=x(:)%skin%T , units = TRIM(sunit)//'K')
 THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
 
+sname='SNOW_FRACTION'
+call write_array_hdf(lun,sname,'snow coverage fraction for IR emissivity atlas (0-1)',err,r0=x(1)%skin%SNOW_FRACTION,units='0:1')
+THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
+
+sname='SOIL_MOISTURE'
+call write_array_hdf(lun,sname,'soil moisture',err,r0=x(1)%skin%SOIL_MOISTURE , units = 'm^3/m^3')
+THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
+
 sname='SALINITY'
 call write_array_hdf(g_id_sub,sname,'practical salinity unit %o',err,r1=x(:)%skin%SALINITY )
 THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
 
+sname='FOAM_FRACTION'
+call write_array_hdf(g_id_sub,sname,'ocean foam coverage fraction passed to FASTEM (0-1)',err,r1=x(:)%skin%FOAM_FRACTION )
+THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
+
 sname='FASTEM'
-call write_array_hdf(g_id_sub,sname,'land/sea-ice surface parameters for fastem',err,r1=x(1)%skin%FASTEM )
+call write_array_hdf(g_id_sub,sname,'land/sea-ice surface parameters for FASTEM',err,r1=x(1)%skin%FASTEM )
 THROWM(err.ne.0,"CANNOT WRITE "//trim(sname))
 
 

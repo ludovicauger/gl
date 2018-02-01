@@ -64,11 +64,11 @@ Subroutine rttov_eddington_ad ( &
   ! Declarations:
   ! Modules used:
   ! Imported Type Definitions:
-   
+
   Use rttov_types, Only :      &
-       & geometry_Type        ,&
-       & profile_Type         ,&
-       & profile_scatt_aux    
+       & rttov_geometry       ,&
+       & rttov_profile        ,&
+       & rttov_profile_scatt_aux
 
   Use parkind1, Only : jpim     ,jprb
 !INTF_OFF
@@ -88,13 +88,13 @@ Subroutine rttov_eddington_ad ( &
   Integer (Kind=jpim), Intent (in) :: nprofilesad  ! Number of profiles in adjoint variables
   Integer (Kind=jpim), Intent (in) :: lprofiles (nchannels) ! Profile indices
 
-  Type (geometry_Type),     Intent (in)    :: angles       (nprofiles) ! Zenith angles
-  Type (profile_Type),      Intent (in)    :: profiles     (nprofiles) ! Profiles 
-  Type (profile_Type),      Intent (inout) :: profiles_ad  (nprofilesad) ! AD by profile or K by channel
-  Type (profile_scatt_aux), Intent (in)    :: scatt_aux                ! Auxiliary profile variables for RTTOV_SCATT
-  Type (profile_scatt_aux), Intent (inout) :: scatt_aux_ad             ! Auxiliary profile variables for RTTOV_SCATT
-  Real (Kind=jprb),         Intent (out)   :: cld_bt       (nchannels) ! Radiances
-  Real (Kind=jprb),         Intent (inout) :: cld_bt_ad    (nchannels) ! Radiances
+  Type (rttov_geometry),          Intent (in)    :: angles       (nprofiles) ! Zenith angles
+  Type (rttov_profile),           Intent (in)    :: profiles     (nprofiles) ! Profiles
+  Type (rttov_profile),           Intent (inout) :: profiles_ad  (nprofilesad) ! AD by profile or K by channel
+  Type (rttov_profile_scatt_aux), Intent (in)    :: scatt_aux                ! Auxiliary profile variables for RTTOV_SCATT
+  Type (rttov_profile_scatt_aux), Intent (inout) :: scatt_aux_ad             ! Auxiliary profile variables for RTTOV_SCATT
+  Real (Kind=jprb),               Intent (out)   :: cld_bt       (nchannels) ! Radiances
+  Real (Kind=jprb),               Intent (inout) :: cld_bt_ad    (nchannels) ! Radiances
 
 !INTF_END
 
@@ -133,7 +133,6 @@ Subroutine rttov_eddington_ad ( &
 
   Integer (Kind=jpim) :: ilayer, jlayer, iprof, ichan
   Integer (Kind=jpim) :: adk, iprofad
-  Integer (Kind=jpim) :: nmaxdim
 
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -206,10 +205,7 @@ Subroutine rttov_eddington_ad ( &
 
   !* Get D+, D- from boundary conditions
 
-  nmaxdim = 2 * (nlevels - minval(scatt_aux % mclayer (:)) + 1)
-
   Call rttov_boundaryconditions (&
-    & nmaxdim,               &! in
     & nlevels,               &! in
     & nchannels,             &! in
     & nprofiles,             &! in
@@ -324,10 +320,7 @@ Subroutine rttov_eddington_ad ( &
     & j_up,                  &! inout
     & j_up_ad)                ! inout 
 
-  nmaxdim = 2 * (nlevels - minval(scatt_aux % mclayer (:)) + 1)
-
-  call rttov_boundaryconditions_ad (&
-    & nmaxdim,               &! in
+  Call rttov_boundaryconditions_ad (&
     & nlevels,               &! in
     & nchannels,             &! in
     & nprofiles,             &! in

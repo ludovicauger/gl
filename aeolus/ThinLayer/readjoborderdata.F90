@@ -8,7 +8,6 @@ module ReadJobOrderData
   ! 
   ! Modifications:
   !     27-Apr-2006 J. de Kloe finished Global_Configuration section
-  !     12-May-2006 D. Tan     Null use of ParKind1 module
   !     07-Aug-2006 J. de Kloe increased maxlen_log_level to 8
   !                            added a check in Check_Output and added a
   !                            forgotten item in Get_Output_from_xml_tree
@@ -25,7 +24,6 @@ module ReadJobOrderData
   !  #]
   !  #[ Modules used:
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE JobOrder_DataStructure, only: JobOrderData_type,Get_JobOrderData_from_xml
   USE XML_module, only: xml_node_type, Init_XML, xml_load_file, delete_xml_tree
   USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error

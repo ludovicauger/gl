@@ -12,7 +12,6 @@ program Test_L2B_Meas_Map_ADS
   !
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L2B_Meas_Map_ADS, only: Meas_Map_Bin_type, &
        Meas_Map_type, L2B_Meas_Map_ADS_type, Init_Meas_Map_Bin, &
        Write_Meas_Map_Bin, Read_Meas_Map_Bin, Get_ByteSize_Meas_Map_Bin, &

@@ -268,8 +268,8 @@ ODB_reserve_mem(int size_elem, int num_elem,
 { 
   double *dp;
   u_ll_t *p;
-  int total_len;
-  int size_in_bytes = size_elem * num_elem;
+  size_t total_len;
+  size_t size_in_bytes = (size_t)size_elem * (size_t)num_elem;
 
   if (!memory_set_up) set_up_memory(var,file,linenum);
 
@@ -347,7 +347,7 @@ void *
 ODB_reserve_zeromem(int size_elem, int num_elem,
 		    const char *var, const char *file, int linenum) 
 { 
-  int size_in_bytes = size_elem * num_elem;
+  size_t  size_in_bytes = (size_t)size_elem * (size_t)num_elem;
   void *p = ODB_reserve_mem(size_elem,num_elem,var,file,linenum);
   if (p && size_in_bytes > 0) codb_zerofill_(p,&size_in_bytes);
   return p;
@@ -533,16 +533,17 @@ codb_strblank_(char *c,
 
 
 void
-codb_zerofill_(void *x, const int *nbytes)
+codb_zerofill_(void *x, const size_t *nbytes)
 {
   /* Initializes array of *nbytes to zero */
-  int len_c = *nbytes;
+  size_t len_c = *nbytes;
   char *c = x;
 #ifdef VPP
   int *d;
   if (len_c >= min_veclen*sizeof(*d)) {
     long long int addr;
-    int j, n, rem;
+    int j, rem;
+    size_t n;
     void *v;
 
     do {

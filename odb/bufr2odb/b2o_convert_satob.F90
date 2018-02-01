@@ -14,25 +14,24 @@ real(kind=b2o_double), pointer :: body(:,:)
 real(kind=b2o_double), pointer :: sat(:,:)
 real(kind=b2o_double), pointer :: satob(:,:)
 
-real(kind=b2o_double) :: lat, lon
 real(kind=b2o_double) :: obsvalue
 real(kind=b2o_double) :: bufrtype, subtype
-integer(kind=b2o_int) :: i
+real(kind=b2o_double) :: ee, freq
 integer(kind=b2o_int) :: satid
-integer(kind=b2o_int) :: date, time
-integer(kind=b2o_int) :: isatinst
+integer(kind=b2o_int) :: satinst
 integer(kind=b2o_int), parameter :: n_variables = 5
 integer(kind=b2o_int) :: rdbflag
 integer(kind=b2o_int) :: iobs, jobs
 character(len=16) :: statid
-integer(kind=b2o_int) :: ID_FREQ
-integer(kind=b2o_int) :: idataproc
-real(kind=b2o_double) :: ZHOOK_HANDLE
-real(kind=b2o_double) , parameter :: epsilon = 0.00001D+15 ! Hz
+integer(kind=b2o_int) :: id_freq
+integer(kind=b2o_int) :: dataproc
+integer(kind=b2o_int) :: master_table
+real(kind=b2o_double) :: zhook_handle
+real(b2o_double) , parameter :: epsilon = 0.00001D+15 ! Hz
 
 ! External function
 
-real(kind=b2o_double) :: DATASTREAM
+real(b2o_double) :: datastream
 
 !--------------------------------------------------------------------------------------
 
@@ -51,187 +50,161 @@ jobs = 0
 
 subset_loop: do while (b2o_next_subset(handle))
 
-! Remap some descriptors so that the following code can be used generically.
-
-do i=1,handle%ktdexl
-    if (handle%unboxed_descriptors(i) == 002020) handle%unboxed_descriptors(i) = 002196
-    if (handle%unboxed_descriptors(i) == 002028) handle%unboxed_descriptors(i) = 002221
-    if (handle%unboxed_descriptors(i) == 002029) handle%unboxed_descriptors(i) = 002222
-    if (handle%unboxed_descriptors(i) == 002152) handle%unboxed_descriptors(i) = 002252
-    if (handle%unboxed_descriptors(i) == 002153) handle%unboxed_descriptors(i) = 002197
-    if (handle%unboxed_descriptors(i) == 002154) handle%unboxed_descriptors(i) = 002198
-    if (handle%unboxed_descriptors(i) == 012071) handle%unboxed_descriptors(i) = 012193
-    if (handle%unboxed_descriptors(i) == 002163) handle%unboxed_descriptors(i) = 002231
-    if (handle%unboxed_descriptors(i) == 002164) handle%unboxed_descriptors(i) = 002232
-    if (handle%unboxed_descriptors(i) == 033035) handle%unboxed_descriptors(i) = 033252
-    if (handle%unboxed_descriptors(i) == 033036) handle%unboxed_descriptors(i) = 033253
-end do
-
   iobs = iobs + 1
 
-  statid = ' '
-  if (b2o_is_present(handle, 001007)) then
+  satid = b2o_get_int(handle, "satelliteIdentifier")
+  dataproc = b2o_get_int(handle, "centre", rank=2)
 
-      satid = b2o_get_int(handle, 001007) ! satellite identifier
-      idataproc = b2o_get_int(handle, 001007, offset=-5, group=2)
-
-         if (satid.eq.783 .or. satid.eq.784) THEN        
-            if (idataproc .eq. 98) THEN
-! skew the satid number to 773/774 for CIMSS MODIS WINDS (MCIDAS)
-               satid=satid-10          
-            end if         
-         end if            
-
-    write(statid,'(i3.3)') satid
-  else
-    call b2o_log(handle, B2O_WARNING, "Satellite identifier not found")
-    status = B2O_SKIP_MESSAGE
-    exit subset_loop
+  ! Skew the satid number to 773/774 for CIMSS MODIS WINDS (MCIDAS)
+  if ((satid == 783 .or. satid == 784) .and. dataproc == 98) then
+    satid = satid - 10
   end if
+
+  statid = ' '
+  write (statid, '(i3.3)') satid
 
   rdbflag = 0
-  if (.not.b2o_get_datetime(handle, date, time) .or. &
-    & .not.b2o_get_location(handle, lat, lon, rdbflag)) then
-    status = B2O_SKIP_MESSAGE
-    exit subset_loop
-  end if
 
-  hdr(iobs,i_date) = date
-  hdr(iobs,i_time) = time
-  hdr(iobs,i_rdbflag) = rdbflag
-  hdr(iobs,i_statid) = transfer(statid,to_double)
-  hdr(iobs,i_lat) = lat
-  hdr(iobs,i_lon) = lon
-  hdr(iobs,i_numlev) = 1
+  hdr(iobs,hdr_date) = b2o_get_date(handle)
+  hdr(iobs,hdr_time) = b2o_get_time(handle)
+  hdr(iobs,hdr_lat) = b2o_get_lat(handle, rdbflag)
+  hdr(iobs,hdr_lon) = b2o_get_lon(handle, rdbflag)
+  hdr(iobs,hdr_report_rdbflag) = rdbflag
+  hdr(iobs,hdr_statid) = transfer(statid,to_double)
+  hdr(iobs,hdr_numlev) = 1
 
-  isatinst=nvind
   if (handle%subtype == 87) then
     select case (satid)
-    case (0:99) ; isatinst=996 ! Eumetsat HD winds
-    case (200:299) ; isatinst=998 ! goes HD winds
-    case (783) ; isatinst=997 ! terra satellite modis winds
-    case (784) ; isatinst=995 ! aqua satellite modis winds
+    case (0:99)    ; satinst = 996 ! Eumetsat HD winds
+    case (200:299) ; satinst = 998 ! goes HD winds
+    case (783)     ; satinst = 997 ! terra satellite modis winds
+    case (784)     ; satinst = 995 ! aqua satellite modis winds
+    case default   ; satinst = ODB_MISSING_INT
     end select
   end if
 
   ! Temperature
 
-  if (b2o_is_present(handle, 012001)) then
+  if (b2o_is_defined(handle, "airTemperature")) then
     if (handle%subtype == 87) then
-      obsvalue = -nvind
+      obsvalue = ODB_MISSING_REAL
     else
-      obsvalue = b2o_get_real(handle, 012001)
+      obsvalue = b2o_get_real(handle, "airTemperature")
     end if
-    call set_variable(handle, 012001, g_t, obsvalue=obsvalue)
+    call append("airTemperature", g_t, obsvalue=obsvalue)
   else
-    call set_variable(handle, 0, g_t) ! coldest cluster temperature
+    call append("", g_t) ! coldest cluster temperature
   end if
 
-  ! Wind direction, speed and u/v components
+  ! Wind direction, speed and (reserved) u/v components
 
-  call set_variable(handle, 011001, g_dd)
-  call set_variable(handle, 011002, g_ff)
-  call set_variable(handle, 0, g_u)
-  call set_variable(handle, 0, g_v)
+  call append("windDirection", g_dd)
+  call append("windSpeed", g_ff)
+  call append("", g_u)
+  call append("", g_v)
 
-  sat(iobs,k_satid) = satid
-  sat(iobs,k_satinst) = isatinst
-  sat(iobs,k_zenith) = b2o_get_real(handle, 007024)
+  sat(iobs,sat_satellite_identifier) = b2o_get_int(handle, "satelliteIdentifier")
+  sat(iobs,sat_satellite_instrument) = satinst
+  sat(iobs,sat_zenith) = b2o_get_real(handle, "satelliteZenithAngle")
 
-  if (b2o_is_present(handle, 001031)) then
-    sat(iobs,k_gen_centre) = b2o_get_real(handle, 001031)
-    sat(iobs,k_gen_subcentre) = handle%ksec1(16)
+  if (b2o_is_defined(handle, "centre")) then
+    sat(iobs,sat_gen_centre) = b2o_get_int(handle, "centre")
+    call codes_get(handle%bufr_id, "bufrHeaderSubCentre", sat(iobs,sat_gen_subcentre))
   else
   end if
 
-  bufrtype = handle%ksec1(6)
-  subtype = handle%subtype
-  sat(iobs,k_datastream) = datastream(bufrtype, subtype, &
-   &   sat(iobs,k_gen_centre),sat(iobs,k_gen_subcentre),&
-   &   sat(iobs,k_satid))
+  call codes_get(handle%bufr_id, "dataCategory", bufrtype)
+  call codes_get(handle%bufr_id, "dataSubCategory", subtype)
+  sat(iobs,sat_datastream) = datastream(bufrtype, subtype, &
+   &   sat(iobs,sat_gen_centre),sat(iobs,sat_gen_subcentre),&
+   &   sat(iobs,sat_satellite_identifier))
 
-  if (b2o_is_present(handle, 002023)) then
-    satob(iobs,idx_satob%l_comp_method) = b2o_get_real(handle, 002023)
-    if (handle%ksec1(15) > 6) then
-!Bufr code table 002023 changed for version of master table > 6
-!IFS expect old code values
-       if (satob(iobs,idx_satob%l_comp_method) == 3) then
-          satob(iobs,idx_satob%l_comp_method) = 0
-       else if(satob(iobs,idx_satob%l_comp_method) == 7) then
-          satob(iobs,idx_satob%l_comp_method) = 3
+  if (b2o_is_defined(handle, "satelliteDerivedWindComputationMethod")) then
+    satob(iobs,satob_comp_method) = b2o_get_int(handle, "satelliteDerivedWindComputationMethod")
+    call codes_get(handle%bufr_id, "masterTablesVersionNumber", master_table)
+    if (master_table > 6) then
+       ! BUFR code table 002023 changed for version of master table > 6
+       ! IFS expects old code values.
+       if (satob(iobs,satob_comp_method) == 3) then
+          satob(iobs,satob_comp_method) = 0
+       else if(satob(iobs,satob_comp_method) == 7) then
+          satob(iobs,satob_comp_method) = 3
        end if
     end if
 
-! map comp. method=8 (reserved value) to 1 = IR as 3.9um IR winds are meant by NOAA/NESDIS or KMA
-! satobfreq.F90 is changed:channel number will be added to the computational method 
-! this remapping from 8 --> 1 is only temporarily!! It should be done during acquisition.
-    if ( (satid.eq.254 .or. satid.eq.256 .or. satid.eq.810 ).and. &
-      (satob(iobs,idx_satob%l_comp_method).eq.8.)) THEN
-         satob(iobs,idx_satob%l_comp_method) = 1.
+    ! Map comp. method=8 (reserved value) to 1 = IR as 3.9um IR winds are meant by NOAA/NESDIS or KMA
+    ! satobfreq.F90 is changed:channel number will be added to the computational method
+    ! this remapping from 8 --> 1 is only temporarily!! It should be done during acquisition.
+    if ((satid == 254 .or. satid == 256 .or. satid == 810 ) .and. &
+      (satob(iobs,satob_comp_method) == 8)) then
+         satob(iobs,satob_comp_method) = 1
     end if
 
-    if(satid.eq.471) then
-       if ( b2o_get_real(handle, 002197) .gt. 0.4357D14-epsilon .and. &
-            b2o_get_real(handle, 002197) .lt. 0.4357D14+epsilon) then
-          satob(iobs,idx_satob%l_comp_method   )=3
-       elseif  (b2o_get_real(handle, 002197) .gt. 0.78299D14-epsilon .and. &
-            b2o_get_real(handle, 002197) .lt. 0.78299D14+epsilon) then
-          satob(iobs,idx_satob%l_comp_method   )=1
-       elseif  (b2o_get_real(handle, 002197) .gt. 0.277D14-epsilon .and. &
-            b2o_get_real(handle, 002197) .lt. 0.277D14+epsilon) then
-          satob(iobs,idx_satob%l_comp_method   )=1
-       elseif  (b2o_get_real(handle, 002197) .gt. 0.4600D15-epsilon .and. &
-            b2o_get_real(handle, 002197) .lt. 0.4600D15+epsilon) then
-          satob(iobs,idx_satob%l_comp_method   )=2
+    if(satid == 471) then
+       freq = b2o_get_real(handle, "satelliteChannelCentreFrequency")
+       if (freq > 0.4357D14-epsilon .and. freq < 0.4357D14+epsilon) then
+          satob(iobs,satob_comp_method) = 3
+       elseif (freq > 0.78299D14-epsilon .and. freq < 0.78299D14+epsilon) then
+          satob(iobs,satob_comp_method) = 1
+       elseif  (freq > 0.277D14-epsilon .and. freq < 0.277D14+epsilon) then
+          satob(iobs,satob_comp_method) = 1
+       elseif  (freq > 0.4600D15-epsilon .and. freq < 0.4600D15+epsilon) then
+          satob(iobs,satob_comp_method) = 2
        endif
     endif
 
-! update of the computational Method for satellites with more than one channel per band (computational Method)
+    ! Update of the computational method for satellites with more than one channel per band.
     if (handle%subtype == 87) then
-      CALL SATOBFREQ(satid,b2o_get_real(handle, 002197),ID_FREQ)
-      satob(iobs,idx_satob%l_comp_method) = satob(iobs,idx_satob%l_comp_method)+ &
-      ID_FREQ*100
+      call satobfreq(satid, b2o_get_real(handle, "satelliteChannelCentreFrequency"), id_freq)
+      satob(iobs,satob_comp_method) = satob(iobs,satob_comp_method) + id_freq * 100
     end if
   end if
 
-! make computation method also available in the header 
-  hdr(iobs,i_sensor) = satob(iobs,idx_satob%l_comp_method)
+  ! Make computation method also available in the header
+  hdr(iobs,hdr_sensor) = satob(iobs,satob_comp_method)
 
-  satob(iobs,idx_satob%l_instdata) = b2o_get_int(handle, 002252)
+  if (b2o_is_defined(handle, "satelliteInstrumentDataUsedInProcessing")) then
+    satob(iobs,satob_instdata) = b2o_get_int(handle, "satelliteInstrumentDataUsedInProcessing")
+  else if (b2o_is_defined(handle, "satelliteInstrumentUsedInDataProcessing")) then
+    satob(iobs,satob_instdata) = b2o_get_int(handle, "satelliteInstrumentUsedInDataProcessing")
+  end if
 
   if (handle%subtype == 87) then
-      satob(iobs,idx_satob%l_dataproc) = idataproc ! Identification of originating/generating centre
-! for each centre the order of QI values is different, but should be harmonized here to the following:
-! QI_fc: Forecast-dependent EUMETSAT QI
-! RFF: Recursive Filter Flag
-! QI_nofc: Forecast-independent EUMETSAT QI
 
-      select case (nint(satob(iobs,idx_satob%l_dataproc)))
+      satob(iobs,satob_dataproc) = dataproc ! identification of originating/generating centre
+
+      ! For each centre the order of QI values is different, but should be harmonized here to the following:
+      ! QI_fc: Forecast-dependent EUMETSAT QI
+      ! RFF: Recursive Filter Flag
+      ! QI_nofc: Forecast-independent EUMETSAT QI
+
+      select case (nint(satob(iobs,satob_dataproc)))
       case (254,34,39,40) ! EUMETSAT, JMA, CMA, KMA
-         satob(iobs,idx_satob%l_QI_fc) = b2o_get_int(handle, 011001, group=2)
-         satob(iobs,idx_satob%l_QI_nofc) = b2o_get_int(handle, 011001, group=5)
+         satob(iobs,satob_qi_fc) = b2o_get_int(handle, "windDirection->percentConfidence")
+         satob(iobs,satob_qi_nofc) = b2o_get_int_if_defined(handle, "windDirection->percentConfidence->percentConfidence")
       case (160) ! NOAA/NESDIS
-         satob(iobs,idx_satob%l_QI_fc) = b2o_get_int(handle, 011001, group=4)
-         satob(iobs,idx_satob%l_RFF) = b2o_get_int(handle, 011001, group=3)
-         satob(iobs,idx_satob%l_QI_nofc) = b2o_get_int(handle, 011001, group=2)
-         if (b2o_has_group(handle, 5)) then                  ! 5th application present - "Expected Error"
-           satob(iobs,idx_satob%l_EE) = &
-            &    (100.0_b2o_double - b2o_get_real(handle, 011001, group=5)) / 10.0_b2o_double
+         ! The QI_fc, RFF, and QI_nofc is not defined for earlier ECMWF's NPP data
+         satob(iobs,satob_qi_fc) = b2o_get_int_if_defined(handle, "windDirection->percentConfidence->percentConfidence->percentConfidence")
+         satob(iobs,satob_rff) = b2o_get_int_if_defined(handle, "windDirection->percentConfidence->percentConfidence")
+         satob(iobs,satob_qi_nofc) = b2o_get_int_if_defined(handle, "windDirection->percentConfidence")
+         ee = b2o_get_real_if_defined(handle, "windDirection->percentConfidence->percentConfidence->percentConfidence->percentConfidence") ! expected error
+         if (ee /= ODB_MISSING_REAL) then
+           satob(iobs,satob_ee) = (100.0_B2O_DOUBLE - ee) / 10.0_B2O_DOUBLE
          end if
-      case (98,173,176) ! CIMSS/WISCONSIN BUFRised at ECMWF
-         satob(iobs,idx_satob%l_QI_fc) = b2o_get_int(handle, 011001, group=2)
-         satob(iobs,idx_satob%l_RFF) = b2o_get_int(handle, 011001, group=3)
+      case (98,173,176) ! CIMSS/WISCONSIN BUFR-ised at ECMWF
+         satob(iobs,satob_qi_fc) = b2o_get_int(handle, "windDirection->percentConfidence")
+         satob(iobs,satob_rff) = b2o_get_int(handle, "windDirection->percentConfidence->percentConfidence")
       case (28) ! IMD
-         satob(iobs,idx_satob%l_QI_nofc) = b2o_get_int(handle, 011001, group=2)
+         satob(iobs,satob_qi_nofc) = b2o_get_int(handle, "windDirection->percentConfidence")
       end select
 
-      satob(iobs,idx_satob%l_segment_size_x) = b2o_get_real(handle, 002221)
-      satob(iobs,idx_satob%l_segment_size_y) = b2o_get_real(handle, 002222)
-      satob(iobs,idx_satob%l_tb) = b2o_get_real(handle, 012193)
-      satob(iobs,idx_satob%l_chan_freq) = b2o_get_real(handle, 002197)
-      satob(iobs,idx_satob%l_ham) = b2o_get_int(handle, 002231)
-      satob(iobs,idx_satob%l_tcm) = b2o_get_int(handle, 002232)
-      satob(iobs,idx_satob%l_ls) = b2o_get_int(handle, 008012)
+      satob(iobs,satob_segment_size_x) = b2o_get_real(handle, "segmentSizeAtNadirInXDirection")
+      satob(iobs,satob_segment_size_y) = b2o_get_real(handle, "segmentSizeAtNadirInYDirection")
+      satob(iobs,satob_tb) = b2o_get_real(handle, "coldestClusterTemperature")
+      satob(iobs,satob_chan_freq) = b2o_get_real(handle, "satelliteChannelCentreFrequency")
+      satob(iobs,satob_height_assignment_method) = b2o_get_int(handle, "heightAssignmentMethod")
+      satob(iobs,satob_tracer_correlation_method) = b2o_get_int(handle, "tracerCorrelationMethod")
+      satob(iobs,satob_land_sea) = b2o_get_int(handle, "landOrSeaQualifier")
   end if
      
 end do subset_loop
@@ -240,54 +213,46 @@ if (lhook) call dr_hook('b2o_convert_satob',1,zhook_handle)
 
 contains
 
-subroutine set_variable(handle, descriptor, varno, obsvalue)
+subroutine append(key, varno, obsvalue)
 
-    implicit none
-    type(b2o_handle_t), intent(inout) :: handle
-    integer(kind=4), intent(in) :: descriptor
-    integer(kind=4), intent(in) :: varno
-    real(kind=8), intent(in), optional :: obsvalue
-    integer(kind=4) :: vertco_type
-    integer(kind=4) :: vertco_desc
-    integer(kind=4) :: rdbflag
-    real(kind=8) :: obsvalue_
-    real(kind=8) :: hook_handle
-
-    if (lhook) call dr_hook("b2o_convert_satob:set_variable", 0, hook_handle)
+    character(len=*), intent(in) :: key
+    integer(b2o_int), intent(in) :: varno
+    real(b2o_double), intent(in), optional :: obsvalue
+    integer(b2o_int) :: vertco_type
+    integer(b2o_int) :: rdbflag
+    real(b2o_double) :: obsvalue_
+    character(len=16) :: k_vertco
 
     jobs = jobs + 1
 
-    if (b2o_is_present(handle, 007002)) then
+    if (b2o_is_defined(handle, "height")) then
         vertco_type = g_gpheight
-        vertco_desc = 007002
-    else if (b2o_is_present(handle, 007004)) then
+        k_vertco = "height"
+    else if (b2o_is_defined(handle, "pressure")) then
         vertco_type = g_pressure
-        vertco_desc = 007004
-    else if (b2o_is_present(handle, 010004)) then
+        k_vertco = "pressure"
+    else if (b2o_is_defined(handle, "pressure")) then
         vertco_type = g_pressure
-        vertco_desc = 010004
+        k_vertco = "pressure"
     else
         call b2o_log(handle, B2O_WARNING, "Cannot find vertical coordinate")
         call b2o_exit(2)
     end if
 
-    rdbflag = 0
-    call b2o_get_rdbflag(handle, vertco_desc, 27, rdbflag)
-    call b2o_get_rdbflag(handle, descriptor, 12, rdbflag)
+    rdbflag = b2o_get_rdbflag(handle, k_vertco, 27, 0)
+    rdbflag = b2o_get_rdbflag(handle, key, 12, rdbflag)
 
     if (present(obsvalue)) then
         obsvalue_ = obsvalue
     else
-        obsvalue_ = b2o_get_real(handle, descriptor)
+        obsvalue_ = b2o_get_real(handle, key)
     end if
 
-    body(jobs,j_varno) = varno
-    body(jobs,j_vertco_type) = vertco_type
-    body(jobs,j_press) = b2o_get_real(handle, vertco_desc)
-    body(jobs,j_rdbflag) = rdbflag
-    body(jobs,j_obsvalue) = obsvalue_
-
-    if (lhook) call dr_hook("b2o_convert_satob:set_variable", 1, hook_handle)
+    body(jobs,body_varno) = varno
+    body(jobs,body_vertco_type) = vertco_type
+    body(jobs,body_vertco_reference_1) = b2o_get_real(handle, k_vertco)
+    body(jobs,body_datum_rdbflag) = rdbflag
+    body(jobs,body_obsvalue) = obsvalue_
 
 end subroutine
 

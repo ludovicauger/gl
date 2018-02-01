@@ -84,10 +84,6 @@ TYPE(TYPE_SET_INFO) :: YSET
 
 !     ------------------------------------------------------------------
 
-#include "getdb.h"
-#include "putdb.h"
-#include "abortdb.h"
-
 #include "gatherbdy.intfb.h"
 #include "gen_corr_pert.intfb.h"
 !#include "ngedsta.intfb.h"

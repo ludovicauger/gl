@@ -12,7 +12,6 @@ module L2B_AuxPar_SPH
   ! Created 05-04-2006 by J. de Kloe
   !
   ! History:
-  !      12-May-2006  D. Tan       Null use of ParKind1 module
   !      09-Mar-2007  D. Tan       Remove un-needed RBC code
   !      07-Jun-2007  J. de Kloe   adapted to changed xml interface
   !      16-Jan-2008  J. de Kloe   phase out integer kind i_ 
@@ -21,7 +20,6 @@ module L2B_AuxPar_SPH
   !
   !  #] 
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE XML_module, only: xml_node_type, &
                     max_str_len, xml_node_get_string, &
                     check_length_xml_item, check_string_length, &

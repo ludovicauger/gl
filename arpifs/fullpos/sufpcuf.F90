@@ -1,3 +1,0 @@
-SUBROUTINE SUFPCUF
-! dead code - inlined in suafn1
-END SUBROUTINE SUFPCUF

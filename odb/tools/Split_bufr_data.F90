@@ -50,7 +50,7 @@ use f90_unix_env,  only: iargc, getarg
 use f90_unix_proc, only: exit
 #endif
 
- USE bufr_module
+ use bufr_mod
 
       implicit none
 

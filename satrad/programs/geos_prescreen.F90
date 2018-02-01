@@ -2,7 +2,7 @@
 PROGRAM GEOS_SCREEN
 !-------------------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRD
-USE BUFR_MODULE, ONLY : BUFR_ROUND
+USE BUFR_MOD, ONLY : BUFR_ROUND
 !
 !**** *BUFR*
 !

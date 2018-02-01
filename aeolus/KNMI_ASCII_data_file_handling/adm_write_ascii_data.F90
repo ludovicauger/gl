@@ -12,7 +12,7 @@ MODULE adm_write_ascii_data
   ! Modifications:
   ! 01-Apr-2005 J. de Kloe   small fileformat change
   ! 10-Sep-2013 J. de Kloe   contributed to the L2BP software package
-  ! 10-Sep-2013 J. de Kloe   updated to use 8 byte reals and added ParKind1
+  ! 10-Sep-2013 J. de Kloe   updated to use 8 byte reals
   ! 11-Sep-2013 J. de Kloe   replace all stops by proper error_flag checks
   ! 25-Feb-2014 J. de Kloe   some clean-ups
   !
@@ -21,7 +21,6 @@ MODULE adm_write_ascii_data
   !  #[ Modules used
 
   ! support modules
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE LunManager, only: get_lun, free_lun
   USE numerics, only: r8_, missing_indicator_integer, &
                       missing_indicator_real, missing_int, missing_real

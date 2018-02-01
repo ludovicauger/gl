@@ -27,7 +27,6 @@ module ProfileInterpolate
   !    created:     11-11-2004
   !
   ! Modifications:
-  !    12-May-2006 D. Tan     Null use of ParKind1 module
   !    18-May-2006 J. de Kloe converted from r_ to r8_ type
   !    25-Jul-2006 J. de Kloe bugfix: added initialisation for
   !                           IsDirectionData and DirectionJump fields
@@ -49,7 +48,6 @@ module ProfileInterpolate
   !---------------------------------------------------
   !  #]
   !  #[ Used modules
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Interp1, only: Spline_Init
   USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,&
        log_science_warn, log_error

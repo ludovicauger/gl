@@ -1,12 +1,21 @@
-SUBROUTINE rttov_profaux_tl( &
-            & opts,    &
-            & prof,    &
-            & prof_tl, &
-            & coef,    &
-            & aux,     &
-            & aux_tl)!
 ! Description:
-! TL of rttov_profaux
+!> @file
+!!   TL of calculation of variables related to the input profiles.
+!
+!> @brief
+!!   TL of calculation of variables related to the input profiles.
+!!
+!> @details
+!!   TL of calculation of variables related to the input profiles.
+!!
+!! @param[in]     opts                 options to configure the simulations
+!! @param[in]     prof                 input profiles
+!! @param[in]     prof_tl              input profile perturbations
+!! @param[in]     prof_int             profiles in internal units
+!! @param[in]     prof_int_tl          profile perturbations in internal units
+!! @param[in]     coef                 optical depth coefficient structure
+!! @param[in]     aux                  auxiliary profile data structure
+!! @param[in,out] aux_tl               auxiliary profile data perturbations
 !
 ! Copyright:
 !    This software was developed within the context of
@@ -17,75 +26,56 @@ SUBROUTINE rttov_profaux_tl( &
 !    within the NWP SAF. The partners in the NWP SAF are
 !    the Met Office, ECMWF, KNMI and MeteoFrance.
 !
-!    Copyright 2002, EUMETSAT, All Rights Reserved.
+!    Copyright 2016, EUMETSAT, All Rights Reserved.
 !
-! Method:
-!
-! Current Code Owner: SAF NWP
-!
-! History:
-! Version   Date     Comment
-! -------   ----     -------
-!  1.0    07/10/2004  Added history
-!  1.1    29/03/2005  Add end of header comment (J. Cameron)
-!  1.2    04/02/2008  opts%lgradp option for TL/AD of pressure levels (N. Bormann)
-!  1.3    15/07/2009  User defined ToA. Layers distinct from levels (P.Rayer)
-!  1.4    02/12/2009  Fixed a number of bugs due to the wrong assumption that cloud
-!                     related quantities are defined on levels (thay are layer
-!                     average quantities). Marco Matricardi
-!
-! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
-!
-!
-!
-! Code Description:
-!   Language:           Fortran 90.
-!   Software Standards: "European Standards for Writing and
-!     Documenting Exchangeable Fortran 90 Code".
-!
-! Declarations:
-! Modules used:
-! Imported Parameters:
+SUBROUTINE rttov_profaux_tl( &
+              opts,        &
+              prof,        &
+              prof_tl,     &
+              prof_int,    &
+              prof_int_tl, &
+              coef,        &
+              aux,         &
+              aux_tl)
+
   USE rttov_types, ONLY :  &
-       & rttov_options, &
-       & rttov_coef,    &
-       & profile_Type,  &
-       & profile_aux
+        rttov_options, &
+        rttov_coef,    &
+        rttov_profile, &
+        rttov_profile_aux
 !INTF_OFF
-  USE rttov_const, ONLY : sensor_id_mw, sensor_id_po, dcoeff, &
-       & dgmin_hex, dgmax_hex, dgmin_agg, dgmax_agg 
+  USE rttov_const, ONLY : sensor_id_mw, sensor_id_po, dcoeff, dgmin_ssec, dgmax_ssec
   USE yomhook, ONLY : LHOOK, DR_HOOK
   USE parkind1, ONLY : jpim, jprb
-  USE rttov_math_mod, ONLY: reciprocal, &
-                            INVSQRT_TL, reciprocal_tl, sqrt_tl
+  USE rttov_math_mod, ONLY: reciprocal, invsqrt_tl, reciprocal_tl, sqrt_tl
+  USE rttov_scattering_mod, ONLY: calc_rel_hum_tl
 !INTF_ON
 
   IMPLICIT NONE
-!subroutine arguments:
-  TYPE(rttov_options), INTENT(IN)    :: opts
-  TYPE(profile_Type ), INTENT(IN)    :: prof   (:)
-  TYPE(profile_Type ), INTENT(IN)    :: prof_tl(:)
-  TYPE(rttov_coef   ), INTENT(IN)    :: coef
-  TYPE(profile_aux  ), INTENT(IN)    :: aux
-  TYPE(profile_aux  ), INTENT(INOUT) :: aux_tl
 
+  TYPE(rttov_options),     INTENT(IN)    :: opts
+  TYPE(rttov_profile),     INTENT(IN)    :: prof(:)
+  TYPE(rttov_profile),     INTENT(IN)    :: prof_tl(:)
+  TYPE(rttov_profile),     INTENT(IN)    :: prof_int(SIZE(prof))
+  TYPE(rttov_profile),     INTENT(IN)    :: prof_int_tl(SIZE(prof))
+  TYPE(rttov_coef),        INTENT(IN)    :: coef
+  TYPE(rttov_profile_aux), INTENT(IN)    :: aux
+  TYPE(rttov_profile_aux), INTENT(INOUT) :: aux_tl
 !INTF_END
-! local
-  INTEGER(KIND=jpim) :: nprofiles
-  INTEGER(KIND=jpim) :: iprof
-  INTEGER(KIND=jpim) :: lev      , lay
-  REAL   (KIND=jprb) :: dp
-  REAL   (KIND=jprb) :: dp_tl
-  REAL   (KIND=jprb) :: v                                                       ! temperature ratio
-  REAL   (KIND=jprb) :: v_tl                                                    ! temperature ratio
-  REAL   (KIND=jprb) :: amcfarq     , bmcfarq     , cmcfarq, zmcfarq, zmcfarq_tl
-  REAL   (KIND=jprb) :: ztempc      , ztempc_tl
-  REAL   (KIND=jprb) :: zradipou_upp, zradipou_low
-  REAL   (KIND=jprb) :: bwyser      , bwyser_tl   , nft
-  REAL(KIND=jprb), PARAMETER :: rtt      = 273.15_JPRB
-  REAL(KIND=jprb), PARAMETER :: rtou_upp =  - 20._JPRB
-  REAL(KIND=jprb), PARAMETER :: rtou_low =  - 60._JPRB
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+  INTEGER(jpim) :: nprofiles
+  INTEGER(jpim) :: iprof
+  INTEGER(jpim) :: lev, lay
+  REAL(jprb) :: dp, dp_tl
+  REAL(jprb) :: v, v_tl
+  REAL(jprb) :: amcfarq, bmcfarq, cmcfarq, zmcfarq, zmcfarq_tl
+  REAL(jprb) :: ztempc, ztempc_tl
+  REAL(jprb) :: zradipou_upp, zradipou_low
+  REAL(jprb) :: bwyser, bwyser_tl, nft
+  REAL(jprb), PARAMETER :: rtt      = 273.15_jprb
+  REAL(jprb), PARAMETER :: rtou_upp =  - 20._jprb
+  REAL(jprb), PARAMETER :: rtou_low =  - 60._jprb
+  REAL(jprb) :: ZHOOK_HANDLE
 
   REAL(jprb) :: tstar_r(prof(1)%nlayers), ostar_r(prof(1)%nlayers)
   REAL(jprb) :: wstar_r(prof(1)%nlayers)
@@ -98,7 +88,7 @@ SUBROUTINE rttov_profaux_tl( &
 ! TL for cloud top and surface levels
 !-----------------------------------------
   IF (LHOOK) CALL DR_HOOK('RTTOV_PROFAUX_TL', 0_jpim, ZHOOK_HANDLE)
-  nprofiles = size(prof)
+  nprofiles = SIZE(prof)
   nlayers = prof(1)%nlayers
   nlevels = prof(1)%nlayers + 1
 
@@ -108,8 +98,8 @@ SUBROUTINE rttov_profaux_tl( &
     IF (opts%interpolation%lgradp) THEN
       dp_tl = prof_tl(iprof)%p(aux%s(iprof)%nearestlev_surf) - prof_tl(iprof)%p(aux%s(iprof)%nearestlev_surf - 1)
       aux_tl%s(iprof)%pfraction_surf = &
-        & (prof_tl(iprof)%p(aux%s(iprof)%nearestlev_surf) - prof_tl(iprof)%s2m%p) / dp -  &
-        & (prof(iprof)%p(aux%s(iprof)%nearestlev_surf) - prof(iprof)%s2m%p) / dp ** 2 * dp_tl
+          (prof_tl(iprof)%p(aux%s(iprof)%nearestlev_surf) - prof_tl(iprof)%s2m%p) / dp -  &
+          (prof(iprof)%p(aux%s(iprof)%nearestlev_surf) - prof(iprof)%s2m%p) * dp_tl / (dp ** 2)
     ELSE
       aux_tl%s(iprof)%pfraction_surf =  - prof_tl(iprof)%s2m%p / dp
     ENDIF
@@ -119,62 +109,54 @@ SUBROUTINE rttov_profaux_tl( &
       IF (opts%interpolation%lgradp) THEN
         dp_tl = prof_tl(iprof)%p(aux%s(iprof)%nearestlev_ctp) - prof_tl(iprof)%p(aux%s(iprof)%nearestlev_ctp - 1)
         aux_tl%s(iprof)%pfraction_ctp = &
-          & (prof_tl(iprof)%p(aux%s(iprof)%nearestlev_ctp) - prof_tl(iprof)%ctp) / dp -  &
-          & (prof(iprof)%p(aux%s(iprof)%nearestlev_ctp) - prof(iprof)%ctp) / dp ** 2 * dp_tl
+            (prof_tl(iprof)%p(aux%s(iprof)%nearestlev_ctp) - prof_tl(iprof)%ctp) / dp -  &
+            (prof(iprof)%p(aux%s(iprof)%nearestlev_ctp) - prof(iprof)%ctp) * dp_tl / (dp ** 2)
       ELSE
         aux_tl%s(iprof)%pfraction_ctp =  - prof_tl(iprof)%ctp / dp
       ENDIF
       aux_tl%s(iprof)%cfraction = prof_tl(iprof)%cfraction
     ELSE
 ! for micro waves do not consider clouds in the RTTOV basis routines
-      aux_tl%s(iprof)%pfraction_ctp = 0._JPRB
-      aux_tl%s(iprof)%cfraction     = 0._JPRB
+      aux_tl%s(iprof)%pfraction_ctp = 0._jprb
+      aux_tl%s(iprof)%cfraction     = 0._jprb
     ENDIF
+
 !--------------------------------------------------
-! TL for debye terms for pewrmittivity calculations
+! TL for debye terms for permittivity calculations
 !--------------------------------------------------
-! Description:
-!   To calculate individual debye terms for temperature
-!   at each level. There are five debye terms. These
-!   will be used in fastem and opdep to calculate
-!   permittivity which is required for surface emissivity
-!   and cloud modelling
-!
-! Method:
-!   The model is a hybrid of LIEBE MPM 1993 and the PIOM laboratory
-!   measurements reported by ELLISON et al. 1999.
-  IF (coef%id_sensor == sensor_id_mw .OR. coef%id_sensor == sensor_id_po) THEN
-    IF (opts%rt_mw%clw_Data) THEN
-      DO lev = coef%mwcldtop, prof(iprof)%nlevels
-        v = 300.0_JPRB / prof(iprof)%t(lev) - 1.0_JPRB
-        v_tl =  - 300.0_JPRB * prof_tl(iprof)%t(lev) / prof(iprof)%t(lev) ** 2
-        aux_tl%debye_prof(1, lev, iprof) =  - dcoeff(2) * v_tl + 2 * dcoeff(3) * v_tl * v
-        aux_tl%debye_prof(2, lev, iprof) = dcoeff(4) * aux_tl%debye_prof(1, lev, iprof)
-        aux_tl%debye_prof(3, lev, iprof) = dcoeff(5) * v_tl
-        aux_tl%debye_prof(4, lev, iprof) = dcoeff(7) * aux_tl%debye_prof(3, lev, iprof)
-        aux_tl%debye_prof(5, lev, iprof) = 0._JPRB
-      ENDDO
+    IF (coef%id_sensor == sensor_id_mw .OR. coef%id_sensor == sensor_id_po) THEN
+      IF (opts%rt_mw%clw_data) THEN
+        DO lev = coef%mwcldtop, prof(iprof)%nlevels
+          v = 300.0_jprb / prof(iprof)%t(lev) - 1.0_jprb
+          v_tl =  - 300.0_jprb * prof_tl(iprof)%t(lev) / prof(iprof)%t(lev) ** 2
+          aux_tl%debye_prof(1, lev, iprof) =  - dcoeff(2) * v_tl + 2 * dcoeff(3) * v_tl * v
+          aux_tl%debye_prof(2, lev, iprof) = dcoeff(4) * aux_tl%debye_prof(1, lev, iprof)
+          aux_tl%debye_prof(3, lev, iprof) = dcoeff(5) * v_tl
+          aux_tl%debye_prof(4, lev, iprof) = dcoeff(7) * aux_tl%debye_prof(3, lev, iprof)
+          aux_tl%debye_prof(5, lev, iprof) = 0._jprb
+        ENDDO
+      ENDIF
     ENDIF
-  ENDIF
+
 !--------------------------------------------------------------
-! TL for ice  water content into effective generalized diameter
+! TL for ice water content into effective generalized diameter
 !--------------------------------------------------------------
-    IF (opts%rt_ir%addclouds .AND. .NOT. opts%rt_ir%user_cld_opt_param .AND. prof(iprof)%ish < 3) THEN
+    IF (opts%rt_ir%addclouds .AND. .NOT. opts%rt_ir%user_cld_opt_param .AND. prof(iprof)%ice_scheme == 1) THEN
 ! Calculate upper and lower limits for Ou-Liou effective size
 !
-      zradipou_upp = 326.3_JPRB + rtou_upp * (12.42_JPRB + rtou_upp * (0.197_JPRB + rtou_upp * 0.0012_JPRB))
-      zradipou_low = 326.3_JPRB + rtou_low * (12.42_JPRB + rtou_low * (0.197_JPRB + rtou_low * 0.0012_JPRB))
+      zradipou_upp = 326.3_jprb + rtou_upp * (12.42_jprb + rtou_upp * (0.197_jprb + rtou_upp * 0.0012_jprb))
+      zradipou_low = 326.3_jprb + rtou_low * (12.42_jprb + rtou_low * (0.197_jprb + rtou_low * 0.0012_jprb))
 !
 ! and convert these to the "generalized" effective size used here (using McFarquhar et al 2003 equation),
 ! not forgetting the factor of 2 to convert from McFarquhar's radius to a diameter
 !
-      zradipou_upp =  - 1.56_JPRB + zradipou_upp * (0.388_JPRB + zradipou_upp * 0.00051_JPRB)
-      zradipou_upp = 2.0_JPRB * zradipou_upp
-      zradipou_low =  - 1.56_JPRB + zradipou_low * (0.388_JPRB + zradipou_low * 0.00051_JPRB)
-      zradipou_low = 2.0_JPRB * zradipou_low
+      zradipou_upp =  - 1.56_jprb + zradipou_upp * (0.388_jprb + zradipou_upp * 0.00051_jprb)
+      zradipou_upp = 2.0_jprb * zradipou_upp
+      zradipou_low =  - 1.56_jprb + zradipou_low * (0.388_jprb + zradipou_low * 0.00051_jprb)
+      zradipou_low = 2.0_jprb * zradipou_low
       DO lay = 1, prof(iprof)%nlayers
         lev = lay + 1
-        IF (prof(iprof)%cloud(6, lay) > 0._jprb) THEN
+        IF (prof_int(iprof)%cloud(6, lay) > 0._jprb) THEN
           ! Use effective diameter from input profile if specified
           IF (prof(iprof)%icede(lay) > 0._jprb) THEN
             aux_tl%dg(lay, iprof) = prof_tl(iprof)%icede(lay)
@@ -183,77 +165,81 @@ SUBROUTINE rttov_profaux_tl( &
   !Scheme by Ou and Liou, 1995, Atmos. Res., 35, 127-138.
               ztempc = prof(iprof)%t(lev) - rtt
               ztempc_tl                  = prof_tl(iprof)%t(lev)
-              aux_tl%fac1_dg(lay, iprof) =      &
-                & ztempc_tl * (12.42_JPRB + 2._JPRB * 0.197_JPRB * ztempc + 3._JPRB * 0.0012_JPRB * ztempc * ztempc)
-              aux_tl%fac2_dg(lay, iprof) = 0.388_JPRB * aux_tl%fac1_dg(lay, iprof) +      &
-                & 0.00051_JPRB * 2 * aux%fac1_dg(lay, iprof) * aux_tl%fac1_dg(lay, iprof)
-              aux_tl%fac3_dg(lay, iprof) = 2.0_JPRB * aux_tl%fac2_dg(lay, iprof)
+              aux_tl%fac1_dg(lay, iprof) = &
+                  ztempc_tl * (12.42_jprb + 2._jprb * 0.197_jprb * ztempc + 3._jprb * 0.0012_jprb * ztempc * ztempc)
+              aux_tl%fac2_dg(lay, iprof) = 0.388_jprb * aux_tl%fac1_dg(lay, iprof) +      &
+                  0.00051_jprb * 2 * aux%fac1_dg(lay, iprof) * aux_tl%fac1_dg(lay, iprof)
+              aux_tl%fac3_dg(lay, iprof) = 2.0_jprb * aux_tl%fac2_dg(lay, iprof)
   !
   ! Take Ou-Liou scheme as being valid only between 20C and 60C
   !
               IF (aux%fac3_dg(lay, iprof) < zradipou_low .OR. aux%fac3_dg(lay, iprof) > zradipou_upp) THEN
-                aux_tl%dg(lay, iprof) = 0._JPRB
+                aux_tl%dg(lay, iprof) = 0._jprb
               ELSE
                 aux_tl%dg(lay, iprof) = aux_tl%fac3_dg(lay, iprof)
               ENDIF
             ELSE IF (prof(iprof)%idg == 2) THEN
   !Scheme by Wyser et al. (see McFarquhar et al. (2003))
-              bwyser    =  - 2.0_JPRB
-              bwyser_tl = 0._JPRB
-              IF (prof(iprof)%t(lev) < 273._JPRB) THEN
-                bwyser    = bwyser + (0.001_JPRB * &
-                  ((273._JPRB - prof(iprof)%t(lev)) ** 1.5_JPRB) * Log10(prof(iprof)%cloud(6, lay) / 50._JPRB))
-                bwyser_tl =  -                                                                                        &
-                  & 0.001_JPRB * 1.5_JPRB * ((273._JPRB - prof(iprof)%t(lev)) ** 0.5_JPRB) * prof_tl(iprof)%t(lev) *  &
-                  & Log10(prof(iprof)%cloud(6, lay) / 50._JPRB) +                                                     &
-                  & 0.001_JPRB * ((273._JPRB - prof(iprof)%t(lev)) ** 1.5_JPRB) * prof_tl(iprof)%cloud(6, lay) /      &
-                  & prof(iprof)%cloud(6, lay) / log(10._JPRB)
+              bwyser    =  - 2.0_jprb
+              bwyser_tl = 0._jprb
+              IF (prof(iprof)%t(lev) < 273._jprb) THEN
+                bwyser    = bwyser + (0.001_jprb * &
+                  ((273._jprb - prof(iprof)%t(lev)) ** 1.5_jprb) * LOG10(prof_int(iprof)%cloud(6, lay) / 50._jprb))
+                bwyser_tl = &
+                    -0.001_jprb * 1.5_jprb * ((273._jprb - prof(iprof)%t(lev)) ** 0.5_jprb) * prof_tl(iprof)%t(lev) * &
+                    LOG10(prof_int(iprof)%cloud(6, lay) / 50._jprb) + &
+                    0.001_jprb * ((273._jprb - prof(iprof)%t(lev)) ** 1.5_jprb) * prof_int_tl(iprof)%cloud(6, lay) / &
+                    prof_int(iprof)%cloud(6, lay) / LOG(10._jprb)
               ENDIF
-              aux_tl%fac1_dg(lay, iprof) =      &
-                & (203.3_JPRB + 2 * bwyser * 37.91_JPRB + 3 * bwyser * bwyser * 2.3696_JPRB) * bwyser_tl
-              nft = (sqrt(3._JPRB) + 4._JPRB) / (3._JPRB * sqrt(3._JPRB))
+              aux_tl%fac1_dg(lay, iprof) = &
+                  (203.3_jprb + 2 * bwyser * 37.91_jprb + 3 * bwyser * bwyser * 2.3696_jprb) * bwyser_tl
+              nft = (SQRT(3._jprb) + 4._jprb) / (3._jprb * SQRT(3._jprb))
               aux_tl%fac2_dg(lay, iprof) = aux_tl%fac1_dg(lay, iprof) / nft
-              aux_tl%dg(lay, iprof)      = 2._JPRB * 4._JPRB * aux_tl%fac2_dg(lay, iprof) * sqrt(3._JPRB) / 9._JPRB
+              aux_tl%dg(lay, iprof)      = 2._jprb * 4._jprb * aux_tl%fac2_dg(lay, iprof) * SQRT(3._jprb) / 9._jprb
             ELSE IF (prof(iprof)%idg == 3) THEN
   !Scheme by Boudala et al., 2002, Int. J. Climatol., 22, 1267-1284.
               ztempc                = prof(iprof)%t(lev) - rtt
               ztempc_tl             = prof_tl(iprof)%t(lev)
-              aux_tl%dg(lay, iprof) = 53.005_JPRB * 0.06_JPRB *                                 &
-                (prof(iprof)%cloud(6, lay) ** (0.06_JPRB - 1)) * prof_tl(iprof)%cloud(6, lay) * &
-                exp(0.013_JPRB * ztempc) + 53.005_JPRB *                                        &
-                ((prof(iprof)%cloud(6, lay)) ** 0.06_JPRB) * 0.013_JPRB * ztempc_tl * exp(0.013_JPRB * ztempc)
+              aux_tl%dg(lay, iprof) = 53.005_jprb * 0.06_jprb * &
+                (prof_int(iprof)%cloud(6, lay) ** (0.06_jprb - 1)) * prof_int_tl(iprof)%cloud(6, lay) * &
+                EXP(0.013_jprb * ztempc) + 53.005_jprb * &
+                ((prof_int(iprof)%cloud(6, lay)) ** 0.06_jprb) * 0.013_jprb * ztempc_tl * EXP(0.013_jprb * ztempc)
             ELSE IF (prof(iprof)%idg == 4) THEN
   ! Scheme by McFarquhar et al. (2003)
-              amcfarq                    = 1.78449_JPRB
-              bmcfarq                    = 0.281301_JPRB
-              cmcfarq                    = 0.0177166_JPRB
-              zmcfarq                    = prof(iprof)%cloud(6, lay)
-              zmcfarq_tl                 = prof_tl(iprof)%cloud(6, lay)
-              aux_tl%fac1_dg(lay, iprof) =                                                                         &
-                & 10.0_JPRB ** (amcfarq + bmcfarq * Log10(zmcfarq) + cmcfarq * Log10(zmcfarq) * Log10(zmcfarq)) *  &
-                & (bmcfarq + 2._JPRB * cmcfarq * Log10(zmcfarq)) / zmcfarq * zmcfarq_tl
-              aux_tl%dg(lay, iprof)      = 2.0_JPRB * aux_tl%fac1_dg(lay, iprof)
+              amcfarq                    = 1.78449_jprb
+              bmcfarq                    = 0.281301_jprb
+              cmcfarq                    = 0.0177166_jprb
+              zmcfarq                    = prof_int(iprof)%cloud(6, lay)
+              zmcfarq_tl                 = prof_int_tl(iprof)%cloud(6, lay)
+              aux_tl%fac1_dg(lay, iprof) = &
+                  10.0_jprb ** (amcfarq + bmcfarq * LOG10(zmcfarq) + cmcfarq * LOG10(zmcfarq) * LOG10(zmcfarq)) * &
+                  (bmcfarq + 2._jprb * cmcfarq * LOG10(zmcfarq)) / zmcfarq * zmcfarq_tl
+              aux_tl%dg(lay, iprof)      = 2.0_jprb * aux_tl%fac1_dg(lay, iprof)
             ELSE
               aux_tl%dg(lay, iprof) = 0._jprb
             ENDIF
           ENDIF
-  ! test and force effective size betwwen values from Table 14 and Table 15 of RTTOV-9 SVR   
-          IF ( aux%dg(lay, iprof) > 0._JPRB ) THEN
-            IF (prof(iprof)%ish == 1_JPIM) THEN
-              IF ( aux%dg(lay, iprof) < dgmin_hex ) aux_tl%dg(lay, iprof) = 0._JPRB
-              IF ( aux%dg(lay, iprof) > dgmax_hex ) aux_tl%dg(lay, iprof) = 0._JPRB
-            ENDIF
-            IF (prof(iprof)%ish == 2_JPIM) THEN
-              IF ( aux%dg(lay, iprof) < dgmin_agg ) aux_tl%dg(lay, iprof) = 0._JPRB
-              IF ( aux%dg(lay, iprof) > dgmax_agg ) aux_tl%dg(lay, iprof) = 0._JPRB
-            ENDIF
-          ENDIF          
+
+          IF (ABS(aux%dg(lay, iprof)) > 0._jprb) THEN
+            IF (aux%dg(lay, iprof) < dgmin_ssec) aux_tl%dg(lay, iprof) = 0._jprb
+            IF (aux%dg(lay, iprof) > dgmax_ssec) aux_tl%dg(lay, iprof) = 0._jprb
+          ENDIF
         ENDIF
       ENDDO
     ENDIF
   ENDDO
 
-  if(aux%on_COEF_levels) THEN
+!-----------------------------------------------------------------------------------------
+! TL of relative humidity calculation
+!-----------------------------------------------------------------------------------------
+  IF (opts%rt_ir%addaerosl .AND. .NOT. opts%rt_ir%user_aer_opt_param) THEN
+    CALL calc_rel_hum_tl(opts, prof, prof_tl, prof_int_tl, aux, aux_tl)
+  ENDIF
+
+!-----------------------------------------------------------------------------------------
+! TL of predictor data
+!-----------------------------------------------------------------------------------------
+  IF (aux%on_coef_levels) THEN
     ! 1 profile layer quantities
 !   the layer number agrees with the level number of its upper boundary
 ! layer N-1 lies between levels N-1 and N
@@ -264,9 +250,9 @@ SUBROUTINE rttov_profaux_tl( &
     !DAR add from set_predictors_7
     DO iprof = 1, nprofiles
       aux_tl%t_layer(1:nlayers, iprof) = &
-        (prof_tl(iprof)%t(1:nlevels-1) + prof_tl(iprof)%t(2:nlevels)) * 0.5_JPRB
+        (prof_tl(iprof)%t(1:nlevels-1) + prof_tl(iprof)%t(2:nlevels)) * 0.5_jprb
       aux_tl%w_layer(1:nlayers, iprof) = &
-        (prof_tl(iprof)%q(1:nlevels-1) + prof_tl(iprof)%q(2:nlevels)) * 0.5_JPRB
+        (prof_tl(iprof)%q(1:nlevels-1) + prof_tl(iprof)%q(2:nlevels)) * 0.5_jprb
 
       IF (opts%rt_all%use_q2m) THEN
         iv3lev = aux%s(iprof)%nearestlev_surf - 1! nearest level above surface
@@ -275,14 +261,14 @@ SUBROUTINE rttov_profaux_tl( &
         IF (iv2lev <= coef%nlevels) THEN
           iv2lay       = iv2lev - 1
           aux_tl%w_layer(iv2lay, iprof) = &
-            (prof_tl(iprof)%s2m%q + prof_tl(iprof)%q(iv3lev)) * 0.5_JPRB
+            (prof_tl(iprof)%s2m%q + prof_tl(iprof)%q(iv3lev)) * 0.5_jprb
         ENDIF
       ENDIF
 
       IF (opts%rt_ir%ozone_Data .AND. coef%nozone > 0) THEN
-!        aux_tl%o3_layer(layer, iprof) = (prof(iprof)%o3(level - 1) + prof(iprof)%o3(level)) * 0.5_JPRB
+!        aux_tl%o3_layer(layer, iprof) = (prof(iprof)%o3(level - 1) + prof(iprof)%o3(level)) * 0.5_jprb
         aux_tl%o3_layer(1:nlayers, iprof) = &
-          (prof_tl(iprof)%o3(1:nlevels-1) + prof_tl(iprof)%o3(2:nlevels)) * 0.5_JPRB
+          (prof_tl(iprof)%o3(1:nlevels-1) + prof_tl(iprof)%o3(2:nlevels)) * 0.5_jprb
       ENDIF
 
 ! 2. calculate, for layers, deviations from reference profile
@@ -301,14 +287,14 @@ SUBROUTINE rttov_profaux_tl( &
       IF (opts%rt_ir%ozone_Data .AND. coef%nozone > 0) THEN
         aux_tl%or(:, iprof) = aux_tl%o3_layer(:, iprof) * ostar_r(:)
       ELSE
-        aux_tl%or(:, iprof) = 0._JPRB
+        aux_tl%or(:, iprof) = 0._jprb
       ENDIF
     ENDDO
 
 ! 4. calculate profile / reference profile sums: tw ww ow
 
     DO iprof = 1, nprofiles
-      aux_tl%tw(1, iprof) = 0._JPRB
+      aux_tl%tw(1, iprof) = 0._jprb
       DO lay = 2, nlayers
         ! cumulate overlying layers: weighting tr relates to same layer as dpp
         ! do not need dpp(0) to start
@@ -318,7 +304,7 @@ SUBROUTINE rttov_profaux_tl( &
     ENDDO
 
     DO iprof = 1, nprofiles
-      sum1 = 0._JPRB
+      sum1 = 0._jprb
       ! cumulating column overlying layer and layer itself
       DO lay = 1, nlayers
         ! cumulate overlying layers: weighting w or wstar relates to layer below dpp
@@ -332,7 +318,7 @@ SUBROUTINE rttov_profaux_tl( &
     IF (coef%nozone > 0) THEN
       IF (opts%rt_ir%ozone_Data) THEN
         DO iprof = 1, nprofiles
-          sum1 = 0._JPRB
+          sum1 = 0._jprb
           DO lay = 1, nlayers
             ! cumulate overlying layers: weighting o or ostar relates to layer below dpp
             ! need dpp(0) to start
@@ -341,7 +327,7 @@ SUBROUTINE rttov_profaux_tl( &
           ENDDO
         ENDDO
       ELSE
-        aux_tl%ow(:, :) = 0._JPRB
+        aux_tl%ow(:, :) = 0._jprb
       ENDIF
     ENDIF
 

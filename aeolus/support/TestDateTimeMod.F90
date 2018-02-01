@@ -5,14 +5,12 @@ program test_DateTimeMod
   !     Written by J. de Kloe, KNMI
   !
   !     Modifications:
-  !     12-May-2006  D. Tan       Null use of ParKind1 module
   !     16-Jan-2008  J. de Kloe   phase out integer kind i_ 
   !     16-May-2011  J. de Kloe   force some real constants to have 8-byte
   !                               precision, and introduce REALACC commands
   !
   !  #]
   !  #[ use statements
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Numerics, only: r8_
   USE DateTimeMod
   !  #]

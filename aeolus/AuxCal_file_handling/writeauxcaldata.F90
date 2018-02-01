@@ -22,7 +22,6 @@ module WriteAuxCaldata
   !  #]
   !  #[ Modules used:
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE AuxCal_DataStructure, only: AuxCal_DataType, &
        GetByteSize_AuxCal_DataStr_KVT, GetByteSize_CAL_DS, Write_CAL_DS
   USE FixedHeader, only: Init_FH, Copy_FH_to_xml_tree, &

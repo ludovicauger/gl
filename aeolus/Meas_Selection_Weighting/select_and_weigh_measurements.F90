@@ -50,7 +50,6 @@ module Select_And_Weigh_Measurements
   !
   !  #]
   !  #[ Modules used:
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L2B_AuxPar_DataStructure, only: L2B_AuxPar_Type, Class_Backscat_Ratio, &
                                       Scat_Ratio_One_If_No_Mie
   USE Working_DataStructure, only: WorkingDataType

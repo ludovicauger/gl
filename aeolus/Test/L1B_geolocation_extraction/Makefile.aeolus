@@ -10,6 +10,7 @@
 #  25-Feb-2014 J. de Kloe  use symlinks to prevent fails for ifort    #
 #  10-Jun-2015 J. de Kloe  add -h option to testcase 1                #
 #  03-Aug-2015 J. de Kloe  suppress unwanted error message on stdout  #
+#  02-Aug-2017 J. de Kloe  adapted to new L1B filenames               #
 #                                                                     #
 #---------------------------------------------------------------------#
 
@@ -25,7 +26,7 @@ EXECUTABLE1 = Extract_Geolocation
 # data file to be used for testing
 # N=30, NumBrc=4, taken from TN3_1_0027
 DATADIR  = ../../input_data/l1b_current_version/Test_TN3_1_0027_Pauls_4BRC_case/
-DATAFILE = AE_TEST_ALD_U_N_1B_20101002T000000059_000131999_017071_0001
+DATAFILE = AE_TEST_ALD_U_N_1B_20151001T010306059_000468000_045489_0001
 DATAFILE_DBL = $(DATAFILE).DBL
 DATAFILE_HDR = $(DATAFILE).HDR
 DATAFILE_TXT = $(DATAFILE).TXT

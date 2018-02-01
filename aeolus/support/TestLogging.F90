@@ -15,7 +15,6 @@ PROGRAM TestLogging ! main program
   !
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Logging
   USE Compiler_Features, only: newline
   USE ErrorHandler, only: no_error, error_allocate

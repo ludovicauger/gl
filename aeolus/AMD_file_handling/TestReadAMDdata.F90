@@ -1,36 +1,36 @@
 program TestReadAMDdata
   !  #[ Documentation
-  !     a test program for the ReadAMDdata module
+  !  a test program for the ReadAMDdata module
   !
-  !     written by: David Tan (ECMWF)
-  !     created:    07-Mar-2006
+  !  written by: David Tan (ECMWF)
+  !  created:    07-Mar-2006
   !
-  !     Modifications:
-  !     07-Mar-2006 D. Tan     Original version
-  !     07-Apr-2006 D. Tan     Add conversion AMD_DataStructure_to_RawProfile
-  !     12-May-2006 D. Tan     Null use of ParKind1 module
-  !     07-Aug-2006 J. de Kloe added proper initialisation and deallocation
-  !                            for the raw_profiles array
-  !     17-Aug-2006 P. Poli    Removed obsolete variables
-  !     19-May-2007 D. Tan     Migrate to Copy_AMD_to_RawProfile
-  !     19-Oct-2007 P. Poli    split AMD_DataType in two parts:
-  !                            AMD_HDR_DataType and AMD_BRC_DataType
-  !     16-Jan-2008 J. de Kloe phase out integer kind i_
-  !     17-Jan-2008 J. de Kloe removed a last few 64bit incompatibilities
-  !     12-Mar-2008 J. de Kloe adapted to changed interface of DirectBinaryIO
-  !     30-Sep-2011 M. Rennie  Whole AMD file is read.  Also avoid fail if
-  !                            only off-nadir or only nadir is present
-  !     06-Oct-2011 J. de Kloe small fix needed for 64-bit compilation
-  !     02-Nov-2012 J. de Kloe remove unused use imports
-  !     27-Feb-2014 J. de Kloe adapt to changes in DirectBinary module
-  !     03-Jun-2015 J. de Kloe add several commandline switches to allow
-  !                            use of new AsciiWrite feature.
-  !     15-Sep-2015 M. Rennie  For AsciiWrite: commandline switches for
-  !                            nadir/offnadir, start/end date-time
+  !  Modifications:
+  !  07-Mar-2006 D. Tan     Original version
+  !  07-Apr-2006 D. Tan     Add conversion AMD_DataStructure_to_RawProfile
+  !  07-Aug-2006 J. de Kloe added proper initialisation and deallocation
+  !                         for the raw_profiles array
+  !  17-Aug-2006 P. Poli    Removed obsolete variables
+  !  19-May-2007 D. Tan     Migrate to Copy_AMD_to_RawProfile
+  !  19-Oct-2007 P. Poli    split AMD_DataType in two parts:
+  !                         AMD_HDR_DataType and AMD_BRC_DataType
+  !  16-Jan-2008 J. de Kloe phase out integer kind i_
+  !  17-Jan-2008 J. de Kloe removed a last few 64bit incompatibilities
+  !  12-Mar-2008 J. de Kloe adapted to changed interface of DirectBinaryIO
+  !  30-Sep-2011 M. Rennie  Whole AMD file is read.  Also avoid fail if
+  !                         only off-nadir or only nadir is present
+  !  06-Oct-2011 J. de Kloe small fix needed for 64-bit compilation
+  !  02-Nov-2012 J. de Kloe remove unused use imports
+  !  27-Feb-2014 J. de Kloe adapt to changes in DirectBinary module
+  !  03-Jun-2015 J. de Kloe add several commandline switches to allow
+  !                         use of new AsciiWrite feature.
+  !  15-Sep-2015 M. Rennie  For AsciiWrite: commandline switches for
+  !                         nadir/offnadir, start/end date-time
+  !  12-Dec-2016 J. de Kloe add default value for PrintAll flag
+  !  20-Jun-2017 J. de Kloe fix memory leak
   !
   !  #]
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE AMD_DataStructure, only: AMD_HDR_DataType, AMD_BRC_DataType, &
        Init_AMD_HDR_DataStructure, Init_AMD_BRC_DataStructure, &
        Delete_AMD_HDR_DataStructure, Delete_AMD_BRC_DataStructure, &
@@ -89,6 +89,7 @@ program TestReadAMDdata
   dsr_start = -1
   dsr_stop  = -1
   PrintHeaders = .true.
+  PrintAll = .true.
   nadir_only = .false.
   offnadir_only =.false. 
   datetime_start='01-JAN-1900 01:01:01.999816'  ! very early default
@@ -517,10 +518,10 @@ program TestReadAMDdata
                     call program_abort(error_flag,"AsciiWrite_AMD_BRC_DataStruct")
         END IF
   
-        print *,"Deleting AMD binary datasets for this DSR..."
-        call Delete_AMD_BRC_DataStructure(AMD)
-        
      END IF
+
+     print *,"Deleting AMD binary datasets for this DSR..."
+     call Delete_AMD_BRC_DataStructure(AMD)
 
   END DO dsr_loop
 

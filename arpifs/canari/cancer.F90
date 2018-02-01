@@ -72,10 +72,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "qastat.func.h"
 #include "qabitu.func.h"
 
-#include "getdb.h"
-#include "putdb.h"
-#include "abortdb.h"
-
+#include "getdb.intfb.h"
+#include "putdb.intfb.h"
+#include "abortdb.intfb.h"
 #include "abor1.intfb.h"
 #include "cainsu.intfb.h"
 #include "casnd1.intfb.h"

@@ -69,6 +69,8 @@ REAL(KIND=JPRB) :: ZSEC, ZDTIME
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "meminfo.intfb.h"
+
 !      ----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('LOGDIS',0,ZHOOK_HANDLE)
 !      ----------------------------------------------------------------

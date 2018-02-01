@@ -7,13 +7,11 @@ program TestMolScat
   !    created:     03-03-2005
   !
   !    Modifications:
-  !     12-May-2006  D. Tan       Null use of ParKind1 module
   !     03-Mar-2015  J. de Kloe   change eps to adapt to changed lambda
   !
   !---------------------------------------------------
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   use MolScat, only: calc_molecular_extinction
   use MolScat, only: calc_molecular_backscatter
   use MolScat, only: InitMolScatModule

@@ -1,5 +1,5 @@
 
-/* defs.h */
+/* bldefs.h */
 
 #include <stdio.h>
 #include <ctype.h>

@@ -23,7 +23,6 @@ module L2B_Proc_Settings
   !                        Read_JobOrderFile routines to their own dirs
   !                        and rearranged a bit.
   ! 09-May-2006 D.Tan      Amend default settings when JobOrder is specified
-  ! 12-May-2006 D. Tan     Null use of ParKind1 module
   ! 23-Jun-2006 J. de Kloe added switches to control particle and molecular
   !                        extinction calculation.
   ! 09-Aug-2006 J. de Kloe removed a number of commandline switches and
@@ -91,6 +90,8 @@ module L2B_Proc_Settings
   ! 19-Nov-2015 J. de Kloe change log levels as suggested by PDGS
   ! 21-Mar-2016 J. de Kloe adapt to new iterative Opt.Prop. algorithm
   ! 19-Jul-2016 J. de Kloe add handling of optional aux cal files
+  ! 14-Jul-2017 J. de Kloe ensure BackscatterRatio_Needed is true by default
+  ! 17-Aug-2017 J. de Kloe add another case in which extinction is needed
   !
   !  #] 
   !  #[ Modules used
@@ -110,7 +111,6 @@ module L2B_Proc_Settings
                          maxlen_file_class, systemstr_ECMWF_IFS, &
                          systemstr_ESRIN_REPR, systemstr_LOCAL_MET_INST
   USE MainProductHeader, only: maxlen_Baseline
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE EE_CFI_Datatypes, only: FAdoxy, SetFAdoFull_or_Missing, DateTimeType,&
                               Convert_JobOrd_to_Num_DateTime, &
                               Construct_KVT_DateTime, InitDateTime, &
@@ -336,6 +336,21 @@ contains
     call Init_L2B_AuxPar(L2BP_Settings%L2B_AuxPar,error_flag)
     IF (error_flag .ne. no_error) return
 
+    ! NOTE (JK, 06-Dec-2007)
+    ! We allways need scattering_ratio for Rayleigh processing,
+    ! so not calculating it is not an option.
+    ! TODO: Therefore the BackscatterRatio_Needed switch may be either
+    ! phased out, or we need to split it, one switch for calculating
+    ! scattering_ratio for classification (that one might be switched off), 
+    ! and another switch for calculating scattering_ratio for Rayleigh 
+    ! processing (has to be done always). But then they may come
+    ! from different sources, and must be stored in different variables,
+    ! the first one on measurement level, the second one on group level.
+
+    ! the next 2 are redefined in Set_Derived_L2B_Proc_Settings
+    Extinction_Needed = .false.
+    BackscatterRatio_Needed = .true.
+    
   end subroutine Init_L2B_Proc_Settings
     !  #]
   subroutine Delete_L2B_Proc_Settings(L2BP_Settings)
@@ -508,12 +523,19 @@ contains
        Extinction_Needed       = .true.
     end select
 
+    if (L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Optical_Properties_Params%&
+             ScatRatio_Method .eq. Scat_Ratio_from_RaylOnly         .or. &
+        L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Optical_Properties_Params%&
+             ScatRatio_Method2 .eq. Scat_Ratio_from_RaylOnly             ) then
+       Extinction_Needed       = .true.
+    end if
+      
     if ( (L2BP_Settings%L2B_AuxPar%Data%WVM_Params%&
          Classification_Params%Classification_Type_Mie .eq. Class_Backscat_Ratio) .or. &
          (L2BP_Settings%L2B_AuxPar%Data%WVM_Params%&
          Classification_Params%Classification_Type_Rayleigh .eq. Class_Backscat_Ratio) ) then
        ! explicitely state that we need the backscatter ratio
-       ! even though it already is set to true
+       ! even though it already is set to true by default
        BackscatterRatio_Needed = .true.
     end if
     

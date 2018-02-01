@@ -4,7 +4,6 @@ include ../library_definition
 
 DEP_SUPPORT = ../support/
 OBJECTS_SUPPORT = \
-   $(DEP_SUPPORT)parkind1.o \
    $(DEP_SUPPORT)c_support.o \
    $(DEP_SUPPORT)datetimemod.o \
    $(DEP_SUPPORT)errorhandler.o \

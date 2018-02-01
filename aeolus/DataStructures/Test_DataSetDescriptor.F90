@@ -7,7 +7,6 @@ program TestDataSetDescriptor
   !       16-Jan-2008 J. de Kloe phase out integer kind i_ 
   !
   !  #] 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE DataSetDescriptor, only: DSD_type, Init_DSD, Print_DSD, &
                                GetByteSize_DSD_KVT
   USE ErrorHandler, only: no_error

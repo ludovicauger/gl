@@ -1,43 +1,32 @@
 
-#include "ifs/LinearModelIFS.h"
-
 #include <boost/shared_ptr.hpp>
 
 #include "eckit/config/LocalConfiguration.h"
 #include "util/Logger.h"
+#include "util/abor1_cpp.h"
+
 #include "ifs/GeometryIFS.h"
 #include "ifs/IncrementIFS.h"
+#include "ifs/LinearModelIFS.h"
 #include "ifs/ModelBias.h"
 #include "ifs/ModelIFS.h"
 #include "ifs/StateIFS.h"
-#include "util/abor1_cpp.h"
+#include "ifs/IfsTraits.h"
 
 using oops::Log;
 
 // -----------------------------------------------------------------------------
 namespace ifs {
+//static oops::LinearModelMaker<IfsTraits, LinearModelIFS> makerIfsTLM_("IfsTLM");
 // -----------------------------------------------------------------------------
 LinearModelIFS::LinearModelIFS(const GeometryIFS & resol, const eckit::Configuration & tlConf)
   : tlm_(0), tstep_(tlConf.getString("tstep")), resol_(resol), traj_(),
     lrmodel_(resol_, eckit::LocalConfiguration(tlConf, "trajectory"))
 {
   const eckit::Configuration * configc = &tlConf;
-  ifs_setup_f90(tlm_, &configc, resol.toFortran());  // Same as NL model?
+  bool linear(1);
+  ifs_setup_f90(tlm_, &configc, resol.toFortran(),linear);  // Same as NL model?
   Log::info() << "LinearModelIFS created" << std::endl;
-}
-// -----------------------------------------------------------------------------
-LinearModelIFS::LinearModelIFS(const LinearModelIFS & other)
-  : lrmodel_( other.lrmodel_ ), resol_(other.resol_) //geom_(other.geom_)
-{
-  Log::info() << "LinearModelIFS::LinearModelIFS copy-constructor" << std::endl;
-  tstep_ = other.tstep_;
-  //Log::info() << "LinearModelIFS: tstep is " << tstep_ << std::endl;
-
-  other.check_contents("LinearModelIFS contents of model before copying in copy-constructor : ");
-  tlm_ = other.tlm_;
-  other.check_contents("LinearModelIFS contents of model after copying in copy-constructor : ");
- 
-  Log::info() << "LinearModelIFS copy-created, copied (pointing to) model no "<< tlm_ << std::endl;
 }
 // -----------------------------------------------------------------------------
 LinearModelIFS::~LinearModelIFS() {
@@ -51,12 +40,12 @@ LinearModelIFS::~LinearModelIFS() {
  void LinearModelIFS::setTrajectory(const StateIFS & xx, StateIFS & xlr, const ModelBias &) {
    //StateIFS xlr(resol_, xx);
    xlr.changeResolution(xx);
-   traj_[xx.validTime()] = lrmodel_.getTrajectory(xlr);
+   traj_[xx.validTime()] = lrmodel_.getTrajectory(xlr, tlm_);
 }
 // -----------------------------------------------------------------------------
 void LinearModelIFS::initializeTL(IncrementIFS & dx) const {
   // dx increment is likely is not pointing to appropriate model
-  dx.getFields_nonconst().setModel(*this); // model_ is an int; we want to pass the modelIfs reference itself
+  //dx.getFields_nonconst().setModel(*this); // model_ is an int; we want to pass the modelIfs reference itself
 
   trajICst itra = traj_.find(dx.validTime());
   if (itra == traj_.end()) {
@@ -86,7 +75,7 @@ void LinearModelIFS::finalizeTL(IncrementIFS & dx) const {
 // -----------------------------------------------------------------------------
 void LinearModelIFS::initializeAD(IncrementIFS & dx) const {
   // dx increment is likely is not pointing to appropriate model
-  dx.getFields_nonconst().setModel(*this); // model_ is an int; we want to pass the modelIfs reference itself
+  //dx.getFields_nonconst().setModel(*this); // model_ is an int; we want to pass the modelIfs reference itself
 
   trajICst itra = traj_.find(dx.validTime());
   if (itra == traj_.end()) {

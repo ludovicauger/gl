@@ -174,7 +174,7 @@ SUBROUTINE RTTOV_LAYERAVG( &
 IF (interp_mode == interp_loglinear) THEN
 
 !-----------------------------------------------------------------------------
-! Log-linear interpolation
+! Linear interpolation
 !-----------------------------------------------------------------------------
 
   jthis = 1
@@ -195,7 +195,7 @@ IF (interp_mode == interp_loglinear) THEN
       kend(ki) = jthis
       pz(jthis, ki) = 1._jprb
     ELSE
-      kstart(ki) = jthis - 1                                 ! Log-linear interpolation using jthis-1 and jthis
+      kstart(ki) = jthis - 1                                 ! Linear interpolation using jthis-1 and jthis
       kend(ki) = jthis
       pz(jthis-1, ki) = (px2(jthis) - px1(ki)) / (px2(jthis) - px2(jthis-1))
       pz(jthis, ki) = 1._jprb - pz(jthis-1, ki)

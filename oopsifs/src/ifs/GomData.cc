@@ -5,7 +5,9 @@
 
 #include "ifs/FieldsIFS.h"
 #include "ifs/IfsFortran.h"
+#include "ifs/IncrementIFS.h"
 #include "ifs/ObsSpaceODB.h"
+#include "ifs/StateIFS.h"
 #include "ifs/VariablesIFS.h"
 #include "util/DateTime.h"
 
@@ -14,19 +16,19 @@ namespace ifs {
 // -----------------------------------------------------------------------------
 
 GomData::GomData(const ObsSpaceODB & odb, const VariablesIFS & var,
-                 const GeometryIFS & geom, const ModelIFS & mdl)
+                 const IncrementIFS & dx)
   : goms_(0), odb_(odb), var_(var)
 {
-  ifs_gom_create_f90(goms_, odb_.toFortran(), var_.toFortran(), geom.toFortran(), mdl.toFortran());
+  ifs_gom_create_f90(goms_, odb_.toFortran(), var_.toFortran(), dx.toFortran());
 }
 
 // -----------------------------------------------------------------------------
 
 GomData::GomData(const ObsSpaceODB & odb, const VariablesIFS & var,
-                 const GeometryIFS & geom, const LinearModelIFS & linmdl)
+                 const StateIFS & xx)
   : goms_(0), odb_(odb), var_(var)
 {
-  ifs_gom_create_f90(goms_, odb_.toFortran(), var_.toFortran(), geom.toFortran(), linmdl.toFortran());
+  ifs_gom_create_f90(goms_, odb_.toFortran(), var_.toFortran(), xx.toFortran());
 }
 
 // -----------------------------------------------------------------------------
@@ -39,6 +41,11 @@ GomData::~GomData() {
 
 void GomData::zero() {
   ifs_gom_zero_f90(goms_);
+}
+
+// -----------------------------------------------------------------------------
+void GomData::randomize() {
+  ifs_gom_random_f90(goms_);
 }
 
 // -----------------------------------------------------------------------------

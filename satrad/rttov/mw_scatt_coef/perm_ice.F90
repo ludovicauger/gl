@@ -24,29 +24,29 @@ subroutine perm_ice (f_ghz, t_k, perm_re, perm_im)
 use parkind1, only: jprb
 
 implicit none
-	
+
 !* common variables
 real (kind=jprb), intent ( in) :: f_ghz, t_k
 real (kind=jprb), intent (out) :: perm_re, perm_im
 
-!INTF_END	
+!INTF_END
 
 !*local variables
 real (kind=jprb) :: tk, tc, theta, alpha, fac, betam, dbeta, beta
-	
+
 tk = min (t_k, 273.16_jprb)
 tc = tk - 273.16_jprb
-     
+
 perm_re = 3.1884_jprb + 9.1e-04_jprb * tc
 
 theta = 300.0_jprb / tk
 alpha = 1.0e-04_jprb * (50.4_jprb + 62.0_jprb * (theta - 1.0_jprb)) * exp (-22.1_jprb * (theta - 1.0_jprb))
-     
+
 fac   = exp (335.0_jprb / tk)
-betam = 0.0207_jprb * fac / (tk * (fac - 1.0_jprb) * (fac - 1.0_jprb)) + 1.16e-11_jprb * f_ghz  * f_ghz 
+betam = 0.0207_jprb * fac / (tk * (fac - 1.0_jprb) * (fac - 1.0_jprb)) + 1.16e-11_jprb * f_ghz  * f_ghz
 dbeta = exp (-10.02_jprb + 0.0364_jprb * tc)
-beta  = betam + dbeta 
-     
+beta  = betam + dbeta
+
 perm_im = alpha / f_ghz + beta * f_ghz
 
 return

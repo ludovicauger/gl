@@ -8,7 +8,6 @@ program Testprog_AUX_MRC_SPH
   ! 19-Jul-2016 J. de Kloe  Initial version
   !
   !  #]
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE AUX_MRC_SPH, only: AUX_MRC_SPH_type, Init_AUX_MRC_SPH, &
        Print_AUX_MRC_SPH
   USE ErrorHandler, only: no_error

@@ -15,7 +15,6 @@ program Test_Screening_AMD_Data
   !
   !  #]
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE AMD_DataStructure, only: AMD_HDR_DataType, &
                                AMD_BRC_DataType, &
                                Init_AMD_HDR_DataStructure, &

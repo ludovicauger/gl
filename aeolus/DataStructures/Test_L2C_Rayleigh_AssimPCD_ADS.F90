@@ -17,7 +17,6 @@ program TestL2C_Rayleigh_AssimPCD_ADS
   !
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L2B_parameters, only: Obs_Type_cloudy_returns, Obs_Type_clear_returns
   USE L2C_Rayleigh_AssimPCD_ADS, only: &
        L2B_Rayleigh_Obs_Screening_Type, Init_L2B_Rayleigh_Obs_Screening, &

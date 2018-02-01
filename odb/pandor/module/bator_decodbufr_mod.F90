@@ -99,7 +99,7 @@ USE VARNO_MODULE, ONLY   : Varno
 USE YOMOBS, ONLY         : LMKCMARPL
 USE YOMERSCA, ONLY       : XLFRMAX ,ASCAT_XYGRID
 USE YOMCST
-USE BUFR_MODULE
+USE BUFR_MOD
 USE BATOR_MODULE, ONLY   : ts_ssmi, ts_amsua, ts_amsub, ts_iasi, ts_hirs, ts_ssmis, ts_airs, ts_seviri,&
                          & satobssel,satobssid,satobssens,satobssurf, ts_geowind, nmxsur, ts_atms, ts_cris, &
                          & batout, rabsi, zent, nciotp, ncirfl, ncioch, clsid, &

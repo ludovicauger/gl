@@ -11,7 +11,6 @@ SUBROUTINE rttov_intavg_chan_tl( &
             & ProfOut_tl,  &
             & OpdepIn,     &
             & OpdepIn_tl,  &
-            & OpdepOut,    &
             & OpdepOut_tl)
 ! Copyright:
 !    This software was developed within the context of
@@ -46,7 +45,6 @@ SUBROUTINE rttov_intavg_chan_tl( &
 ! ProfOut_tl     for target p-levs
 ! OpdepIn        direct for source
 ! OpdepIn_tl     source for interpolator
-! OpdepOut       direct for target
 ! OpdepOut_tl    target for interpolator
 !
 !--------------------------------------------------------------------------
@@ -77,8 +75,8 @@ SUBROUTINE rttov_intavg_chan_tl( &
   USE rttov_types, ONLY :  &
        & rttov_chanprof, &
        & rttov_options,  &
-       & profile_type,   &
-       & opdp_path_type
+       & rttov_profile,  &
+       & rttov_opdp_path
   USE parkind1, ONLY : jpim, jplm
 !INTF_OFF
   USE yomhook, ONLY : LHOOK, DR_HOOK
@@ -92,49 +90,49 @@ SUBROUTINE rttov_intavg_chan_tl( &
 !INTF_ON
   IMPLICIT NONE
 ! --- Subroutine arguments
-  TYPE(rttov_chanprof), INTENT(IN)    :: chanprof(:)
-  TYPE(rttov_options ), INTENT(IN)    :: opts
-  LOGICAL(KIND=jplm)  , INTENT(IN)    :: thermal(size(chanprof)) ! Thermal calculation flag
-  LOGICAL(KIND=jplm)  , INTENT(IN)    :: solar(size(chanprof))   ! Solar calculation flag
-  INTEGER(KIND=jpim)  , INTENT(IN)    :: kni, kno                ! number of levels
-  TYPE(profile_type  ), INTENT(IN)    :: ProfIn    (:)           ! atmospheric profiles
-  TYPE(profile_type  ), INTENT(IN)    :: ProfOut   (size(ProfIn))! atmospheric profiles
-  TYPE(profile_type  ), INTENT(IN)    :: ProfOut_tl(size(ProfIn))! TL of atmospheric profiles
-  TYPE(opdp_path_type), INTENT(IN)    :: OpdepIn                 ! optical depths
-  TYPE(opdp_path_type), INTENT(IN)    :: OpdepIn_tl
-  TYPE(opdp_path_type), INTENT(IN)    :: OpdepOut                ! optical depths
-  TYPE(opdp_path_type), INTENT(INOUT) :: OpdepOut_tl
+  TYPE(rttov_chanprof),  INTENT(IN)    :: chanprof(:)
+  TYPE(rttov_options),   INTENT(IN)    :: opts
+  LOGICAL(KIND=jplm),    INTENT(IN)    :: thermal(SIZE(chanprof)) ! Thermal calculation flag
+  LOGICAL(KIND=jplm),    INTENT(IN)    :: solar(SIZE(chanprof))   ! Solar calculation flag
+  INTEGER(KIND=jpim),    INTENT(IN)    :: kni, kno                ! number of levels
+  TYPE(rttov_profile),   INTENT(IN)    :: ProfIn    (:)           ! atmospheric profiles
+  TYPE(rttov_profile),   INTENT(IN)    :: ProfOut   (SIZE(ProfIn))! atmospheric profiles
+  TYPE(rttov_profile),   INTENT(IN)    :: ProfOut_tl(SIZE(ProfIn))! TL of atmospheric profiles
+  TYPE(rttov_opdp_path), INTENT(IN)    :: OpdepIn                 ! optical depths
+  TYPE(rttov_opdp_path), INTENT(IN)    :: OpdepIn_tl
+  TYPE(rttov_opdp_path), INTENT(INOUT) :: OpdepOut_tl
 !INTF_END
 #include "rttov_layeravg.intfb.h"
 #include "rttov_layeravg_tl.intfb.h"
 ! --- local scalars and arrays
 !
-  INTEGER(KIND=jpim) :: ji, jo, kn, istart(kno, size(ProfIn)), iend(kno, size(ProfIn))
+  INTEGER(KIND=jpim) :: ji, jo, kn, istart(kno, SIZE(ProfIn)), iend(kno, SIZE(ProfIn))
   INTEGER(KIND=jpim) :: prof
   LOGICAL(KIND=jplm) :: llevels_different
-  LOGICAL(KIND=jplm) :: top_flag(size(ProfIn))
+  LOGICAL(KIND=jplm) :: top_flag(SIZE(ProfIn))
   INTEGER(KIND=jpim) :: nprofiles
   INTEGER(KIND=jpim) :: nchannels
   REAL   (KIND=jprb) :: pvlev(kni)
-  REAL   (KIND=jprb) :: zlnpi(kni), zlnpi2(kni-1), zpz(kni, kno, size(ProfIn))
-  REAL   (KIND=jprb) :: zpz_tl(kni, kno, size(ProfIn))
+  REAL   (KIND=jprb) :: zlnpi(kni), zlnpi2(kni-1)
+  REAL   (KIND=jprb), ALLOCATABLE :: zpz(:,:,:)
+  REAL   (KIND=jprb), ALLOCATABLE :: zpz_tl(:,:,:)
   REAL   (KIND=jprb) :: ppo(kno)
   REAL   (KIND=jprb) :: zlnpi_tl(kni), zlnpo_tl(kno), ppo_tl(kno)
   REAL   (KIND=jprb) :: zlnpi2_tl(kni-1), zlnpo2_tl(kno-1)
   REAL   (KIND=jprb) :: zlnpo(kno), zlnpo2(kno-1)
   REAL   (KIND=jprb) :: zdp(kno), zdp_tl(kno)
-  REAL   (KIND=JPRB) :: doddpi(kni-1), doddpo(kno-1)
-  REAL   (KIND=JPRB) :: doddpi_tl(kni-1), doddpo_tl(kno-1)
+  REAL   (KIND=jprb) :: doddpi(kni-1), doddpo(kno-1)
+  REAL   (KIND=jprb) :: doddpi_tl(kni-1), doddpo_tl(kno-1)
   INTEGER(KIND=jpim) :: interp_mode       ! Rochon or log-linear
   LOGICAL(KIND=jplm) :: interp_weightfn   ! Interpolate optical depths or weighting functions
-  REAL   (KIND=JPRB) :: ZHOOK_HANDLE
+  REAL   (KIND=jprb) :: ZHOOK_HANDLE
 !----------------------------------------------------------------------
 !--------------------------------------------------------------------------
 !0. initialization
 !--------------------------------------------------------------------------
   IF (LHOOK) CALL DR_HOOK('RTTOV_INTAVG_CHAN_TL', 0_jpim, ZHOOK_HANDLE)
-  nprofiles         = size(ProfIn)
-  nchannels         = size(chanprof)
+  nprofiles         = SIZE(ProfIn)
+  nchannels         = SIZE(chanprof)
   llevels_different = .FALSE.
   top_flag(:)       = .FALSE.
   IF (opts%interpolation%lgradp) THEN
@@ -160,8 +158,11 @@ SUBROUTINE rttov_intavg_chan_tl( &
       opts%interpolation%interp_mode == interp_rochon_loglinear_wfn) THEN
     interp_mode = interp_loglinear
   ENDIF
+
   IF (opts%interpolation%interp_mode == interp_rochon_wfn .OR. &
       opts%interpolation%interp_mode == interp_rochon_loglinear_wfn) THEN
+    ALLOCATE(zpz(kni-1, kno-1, nprofiles))
+    IF (opts%interpolation%lgradp) ALLOCATE(zpz_tl(kni-1, kno-1, nprofiles))
     interp_weightfn = .TRUE.
     ! If spacetop is false and the output profile extends above the input
     ! profile, set a flag to move the top input pressure to the top output
@@ -171,6 +172,9 @@ SUBROUTINE rttov_intavg_chan_tl( &
         top_flag(prof) = ProfIn(prof)%p(1) > ProfOut(prof)%p(1)
       ENDDO
     ENDIF
+  ELSE
+    ALLOCATE(zpz(kni, kno, nprofiles))
+    IF (opts%interpolation%lgradp) ALLOCATE(zpz_tl(kni, kno, nprofiles))
   ENDIF
 
 !-------------------------------------------
@@ -186,32 +190,32 @@ SUBROUTINE rttov_intavg_chan_tl( &
       IF (interp_weightfn) THEN
         IF (top_flag(prof)) pvlev(1) = ProfOut(prof)%p(1)
       ENDIF
-      zlnpi(1:kni) = log(pvlev(1:kni))
+      zlnpi(1:kni) = LOG(pvlev(1:kni))
 ! target levels
       ppo(1:kno)   = ProfOut(prof)%p(1:kno)
-      zlnpo(1:kno) = log(ppo(1:kno))
+      zlnpo(1:kno) = LOG(ppo(1:kno))
       IF (interp_weightfn) THEN
         zlnpi2(1:kni-1) = 0.5_jprb * (zlnpi(1:kni-1) + zlnpi(2:kni))
         zlnpo2(1:kno-1) = 0.5_jprb * (zlnpo(1:kno-1) + zlnpo(2:kno))
       ENDIF
       IF (opts%interpolation%lgradp) THEN
         ppo_tl(1:kno)   = ProfOut_tl(prof)%p(1:kno)
-        zlnpo_tl(1:kno) = 1._JPRB / ppo(1:kno) * ppo_tl(1:kno)
-        zlnpi_tl        = 0.0_JPRB
+        zlnpo_tl(1:kno) = ppo_tl(1:kno) / ppo(1:kno)
+        zlnpi_tl        = 0.0_jprb
         IF (interp_weightfn) THEN
-          zlnpi2_tl          = 0.0_JPRB
+          zlnpi2_tl          = 0.0_jprb
           zlnpo2_tl(1:kno-1) = 0.5_jprb * (zlnpo_tl(1:kno-1) + zlnpo_tl(2:kno))
-          CALL rttov_layeravg_tl(                 &
-                & zlnpo2,                         &
-                & zlnpo2_tl,                      &
-                & zlnpi2,                         &
-                & zlnpi2_tl,                      &
-                & kno-1,                          &
-                & kni-1,                          &
-                & zpz(1:kni-1, 1:kno-1, prof),    &
-                & zpz_tl(1:kni-1, 1:kno-1, prof), &
-                & istart(1:kno-1, prof),          &
-                & iend(1:kno-1, prof),            &
+          CALL rttov_layeravg_tl(        &
+                & zlnpo2,                &
+                & zlnpo2_tl,             &
+                & zlnpi2,                &
+                & zlnpi2_tl,             &
+                & kno-1_jpim,            &
+                & kni-1_jpim,            &
+                & zpz(:, :, prof),       &
+                & zpz_tl(:, :, prof),    &
+                & istart(1:kno-1, prof), &
+                & iend(1:kno-1, prof),   &
                 & interp_mode)
         ELSE
           CALL rttov_layeravg_tl( &
@@ -221,22 +225,22 @@ SUBROUTINE rttov_intavg_chan_tl( &
                 & zlnpi_tl,           &
                 & kno,                &
                 & kni,                &
-                & zpz(1, 1, prof),    &
-                & zpz_tl(1, 1, prof), &
-                & istart(1, prof),    &
-                & iend(1, prof),      &
+                & zpz(:, :, prof),    &
+                & zpz_tl(:, :, prof), &
+                & istart(:, prof),    &
+                & iend(:, prof),      &
                 & interp_mode)
         ENDIF
       ELSE
         IF (interp_weightfn) THEN
-          CALL rttov_layeravg(                 &
-                & zlnpo2,                      &
-                & zlnpi2,                      &
-                & kno-1,                       &
-                & kni-1,                       &
-                & zpz(1:kni-1, 1:kno-1, prof), &
-                & istart(1:kno-1, prof),       &
-                & iend(1:kno-1, prof),         &
+          CALL rttov_layeravg(           &
+                & zlnpo2,                &
+                & zlnpi2,                &
+                & kno-1_jpim,            &
+                & kni-1_jpim,            &
+                & zpz(:, :, prof),       &
+                & istart(1:kno-1, prof), &
+                & iend(1:kno-1, prof),   &
                 & interp_mode)
         ELSE
           CALL rttov_layeravg( &
@@ -244,9 +248,9 @@ SUBROUTINE rttov_intavg_chan_tl( &
                 & zlnpi,           &
                 & kno,             &
                 & kni,             &
-                & zpz(1, 1, prof), &
-                & istart(1, prof), &
-                & iend(1, prof),   &
+                & zpz(:, :, prof), &
+                & istart(:, prof), &
+                & iend(:, prof),   &
                 & interp_mode)
         ENDIF
       ENDIF
@@ -257,7 +261,7 @@ SUBROUTINE rttov_intavg_chan_tl( &
       IF (opts%interpolation%lgradp) THEN
         IF (interp_weightfn) THEN
           WHERE (zlnpo2(:) > zlnpi2(kni-1))
-            zpz_tl(kni-1, 1:kno-1, prof)   = 0._jprb
+            zpz_tl(kni-1, :, prof)   = 0._jprb
           ENDWHERE
         ELSE
           WHERE (ppo(:) > pvlev(kni))
@@ -314,38 +318,34 @@ SUBROUTINE rttov_intavg_chan_tl( &
           IF (jo < kno) THEN
             IF (opts%interpolation%lgradp) THEN
               doddpo(jo) = &
-                & sum(zpz(istart(jo, prof):iend(jo, prof), jo, prof) * doddpi(istart(jo, prof):iend(jo, prof)))
+                & SUM(zpz(istart(jo, prof):iend(jo, prof), jo, prof) * doddpi(istart(jo, prof):iend(jo, prof)))
             ENDIF
 
             doddpo_tl(jo) = &
-              & sum(zpz(istart(jo, prof):iend(jo, prof), jo, prof) * doddpi_tl(istart(jo, prof):iend(jo, prof)))
+              & SUM(zpz(istart(jo, prof):iend(jo, prof), jo, prof) * doddpi_tl(istart(jo, prof):iend(jo, prof)))
 
             IF (opts%interpolation%lgradp) THEN
               doddpo_tl(jo) = doddpo_tl(jo) + &
-                & sum(zpz_tl(istart(jo, prof):iend(jo, prof), jo, prof) * doddpi(istart(jo, prof):iend(jo, prof)))
+                & SUM(zpz_tl(istart(jo, prof):iend(jo, prof), jo, prof) * doddpi(istart(jo, prof):iend(jo, prof)))
             ENDIF
           ENDIF
 
           IF (jo == 1) THEN
-            IF (opts%interpolation%spacetop) THEN
-              OpdepOut_tl%atm_level(jo, kn) = 0.
+            IF (pvlev(1) >= ppo(1)) THEN
+              OpdepOut_tl%atm_level(jo, kn) = OpdepIn_tl%atm_level(1, kn)
             ELSE
-              IF (pvlev(1) >= ppo(1)) THEN
-                OpdepOut_tl%atm_level(jo, kn) = OpdepIn_tl%atm_level(1, kn)
-              ELSE
-                ! Find the input levels straddling the top-most output level
-                DO ji = 2, kni
-                  IF (pvlev(ji) > ppo(1)) EXIT
-                ENDDO
-                ! Log-linear interpolation of OpdepIn
-                OpdepOut_tl%atm_level(jo, kn) = (OpdepIn_tl%atm_level(ji-1, kn) * log(pvlev(ji)/ppo(1)) + &
-                                                 OpdepIn_tl%atm_level(ji, kn) * log(ppo(1)/pvlev(ji-1))) / &
-                                                 (log(pvlev(ji)/pvlev(ji-1)))
-                IF (opts%interpolation%lgradp) THEN
-                  OpdepOut_tl%atm_level(jo, kn) = OpdepOut_tl%atm_level(jo, kn) + &
-                                                  (OpdepIn%atm_level(ji, kn) - OpdepIn%atm_level(ji-1, kn)) * &
-                                                  (ppo_tl(1) / ppo(1)) / (log(pvlev(ji)/pvlev(ji-1)))
-                ENDIF
+              ! Find the input levels straddling the top-most output level
+              DO ji = 2, kni
+                IF (pvlev(ji) > ppo(1)) EXIT
+              ENDDO
+              ! Log-linear interpolation of OpdepIn
+              OpdepOut_tl%atm_level(jo, kn) = (OpdepIn_tl%atm_level(ji-1, kn) * LOG(pvlev(ji)/ppo(1)) + &
+                                               OpdepIn_tl%atm_level(ji, kn) * LOG(ppo(1)/pvlev(ji-1))) / &
+                                               (LOG(pvlev(ji)/pvlev(ji-1)))
+              IF (opts%interpolation%lgradp) THEN
+                OpdepOut_tl%atm_level(jo, kn) = OpdepOut_tl%atm_level(jo, kn) + &
+                                                (OpdepIn%atm_level(ji, kn) - OpdepIn%atm_level(ji-1, kn)) * &
+                                                (ppo_tl(1) / ppo(1)) / (LOG(pvlev(ji)/pvlev(ji-1)))
               ENDIF
             ENDIF
           ELSE
@@ -378,38 +378,34 @@ SUBROUTINE rttov_intavg_chan_tl( &
           IF (jo < kno) THEN
             IF (opts%interpolation%lgradp) THEN
               doddpo(jo) = &
-                & sum(zpz(istart(jo, prof):iend(jo, prof), jo, prof) * doddpi(istart(jo, prof):iend(jo, prof)))
+                & SUM(zpz(istart(jo, prof):iend(jo, prof), jo, prof) * doddpi(istart(jo, prof):iend(jo, prof)))
             ENDIF
 
             doddpo_tl(jo) = &
-              & sum(zpz(istart(jo, prof):iend(jo, prof), jo, prof) * doddpi_tl(istart(jo, prof):iend(jo, prof)))
+              & SUM(zpz(istart(jo, prof):iend(jo, prof), jo, prof) * doddpi_tl(istart(jo, prof):iend(jo, prof)))
 
             IF (opts%interpolation%lgradp) THEN
               doddpo_tl(jo) = doddpo_tl(jo) + &
-                & sum(zpz_tl(istart(jo, prof):iend(jo, prof), jo, prof) * doddpi(istart(jo, prof):iend(jo, prof)))
+                & SUM(zpz_tl(istart(jo, prof):iend(jo, prof), jo, prof) * doddpi(istart(jo, prof):iend(jo, prof)))
             ENDIF
           ENDIF
 
           IF (jo == 1) THEN
-            IF (opts%interpolation%spacetop) THEN
-              OpdepOut_tl%sun_level_path2(jo, kn) = 0.
+            IF (pvlev(1) >= ppo(1)) THEN
+              OpdepOut_tl%sun_level_path2(jo, kn) = OpdepIn_tl%sun_level_path2(1, kn)
             ELSE
-              IF (pvlev(1) >= ppo(1)) THEN
-                OpdepOut_tl%sun_level_path2(jo, kn) = OpdepIn_tl%sun_level_path2(1, kn)
-              ELSE
-                ! Find the input levels straddling the top-most output level
-                DO ji = 2, kni
-                  IF (pvlev(ji) > ppo(1)) EXIT
-                ENDDO
-                ! Log-linear interpolation of OpdepIn
-                OpdepOut_tl%sun_level_path2(jo, kn) = (OpdepIn_tl%sun_level_path2(ji-1, kn) * log(pvlev(ji)/ppo(1)) + &
-                                             OpdepIn_tl%sun_level_path2(ji, kn) * log(ppo(1)/pvlev(ji-1))) / &
-                                             (log(pvlev(ji)/pvlev(ji-1)))
-                IF (opts%interpolation%lgradp) THEN
-                  OpdepOut_tl%sun_level_path2(jo, kn) = OpdepOut_tl%sun_level_path2(jo, kn) + &
-                                            (OpdepIn%sun_level_path2(ji, kn) - OpdepIn%sun_level_path2(ji-1, kn)) * &
-                                            (ppo_tl(1) / ppo(1)) / (log(pvlev(ji)/pvlev(ji-1)))
-                ENDIF
+              ! Find the input levels straddling the top-most output level
+              DO ji = 2, kni
+                IF (pvlev(ji) > ppo(1)) EXIT
+              ENDDO
+              ! Log-linear interpolation of OpdepIn
+              OpdepOut_tl%sun_level_path2(jo, kn) = (OpdepIn_tl%sun_level_path2(ji-1, kn) * LOG(pvlev(ji)/ppo(1)) + &
+                                           OpdepIn_tl%sun_level_path2(ji, kn) * LOG(ppo(1)/pvlev(ji-1))) / &
+                                           (LOG(pvlev(ji)/pvlev(ji-1)))
+              IF (opts%interpolation%lgradp) THEN
+                OpdepOut_tl%sun_level_path2(jo, kn) = OpdepOut_tl%sun_level_path2(jo, kn) + &
+                                          (OpdepIn%sun_level_path2(ji, kn) - OpdepIn%sun_level_path2(ji-1, kn)) * &
+                                          (ppo_tl(1) / ppo(1)) / (LOG(pvlev(ji)/pvlev(ji-1)))
               ENDIF
             ENDIF
           ELSE
@@ -433,20 +429,20 @@ SUBROUTINE rttov_intavg_chan_tl( &
   ! weights for any channel of sun_level same as for any channel of atm_level
   ! nb there could be a problem with variable incidence angles from raytracing
         IF (thermal(kn)) OpdepOut_tl%atm_level(jo, kn) =      &
-                                     sum(zpz(istart(jo, prof):iend(jo, prof), jo, prof) * &
+                                     SUM(zpz(istart(jo, prof):iend(jo, prof), jo, prof) * &
                                          OpdepIn_tl%atm_level(istart(jo, prof):iend(jo, prof), kn))
         IF (solar(kn)) THEN
-          OpdepOut_tl%sun_level_path2(jo, kn) = sum(zpz(istart(jo, prof):iend(jo, prof), jo, prof) * &
+          OpdepOut_tl%sun_level_path2(jo, kn) = SUM(zpz(istart(jo, prof):iend(jo, prof), jo, prof) * &
                                                     OpdepIn_tl%sun_level_path2(istart(jo, prof):iend(jo, prof), kn))
         ENDIF
 
         IF (opts%interpolation%lgradp) THEN
           IF (thermal(kn)) OpdepOut_tl%atm_level(jo, kn) = OpdepOut_tl%atm_level(jo, kn) +      &
-                                        sum(zpz_tl(istart(jo, prof):iend(jo, prof), jo, prof) * &
+                                        SUM(zpz_tl(istart(jo, prof):iend(jo, prof), jo, prof) * &
                                             OpdepIn%atm_level(istart(jo, prof):iend(jo, prof), kn))
           IF (solar(kn)) THEN
             OpdepOut_tl%sun_level_path2(jo, kn) = OpdepOut_tl%sun_level_path2(jo, kn) +         &
-                                        sum(zpz_tl(istart(jo, prof):iend(jo, prof), jo, prof) * &
+                                        SUM(zpz_tl(istart(jo, prof):iend(jo, prof), jo, prof) * &
                                             OpdepIn%sun_level_path2(istart(jo, prof):iend(jo, prof), kn))
           ENDIF
         ENDIF
@@ -454,6 +450,8 @@ SUBROUTINE rttov_intavg_chan_tl( &
 
     ENDIF
   ENDDO ! channels
+  DEALLOCATE(zpz)
+  IF (opts%interpolation%lgradp) DEALLOCATE(zpz_tl)
 !------------------------------------------------------------
   IF (LHOOK) CALL DR_HOOK('RTTOV_INTAVG_CHAN_TL', 1_jpim, ZHOOK_HANDLE)
 !

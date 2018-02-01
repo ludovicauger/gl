@@ -84,7 +84,6 @@ CLASS(DBASE)                 ,INTENT(INOUT) :: YDODB
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 
-#include "gbrad_setup.intfb.h"
 #include "raingg_setup.intfb.h"
 
 #include "tslvstst.intfb.h"
@@ -101,7 +100,7 @@ ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM, &
  & YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP, YDSTA=>YDGEOMETRY%YRSTA)
 ASSOCIATE(NGPBLKS=>YDDIM%NGPBLKS, &
  & NSTART=>YDML_GCONF%YRRIP%NSTART, NSTOP=>YDML_GCONF%YRRIP%NSTOP, TSTEP=>YDML_GCONF%YRRIP%TSTEP, &
- & LEGBRAD=>YDEPHY%LEGBRAD, LERAINGG=>YDEPHY%LERAINGG,LESMOS=>YDEPHY%LESMOS)
+ & LERAINGG=>YDEPHY%LERAINGG,LESMOS=>YDEPHY%LESMOS)
 
  
 ! BEN - call setup routine for lidar backscattering
@@ -126,10 +125,6 @@ ELSE    ! case 4dvar, call tslvstst to compute ntslvstst
   ENDIF
 ENDIF
 
-
-!*       2.9     Set-up for ground-based radars
-
-IF (LEGBRAD) CALL GBRAD_SETUP(YDEPHY,YDPHY2)
 
 !*       2.10     Set-up for rain gauges
 

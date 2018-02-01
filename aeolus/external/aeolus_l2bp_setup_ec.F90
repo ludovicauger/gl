@@ -30,8 +30,6 @@ subroutine aeolus_l2bp_setup_ec(error_flag)
   USE EE_CFI_Datatypes, only: IntAd ! For dt-debug9 only
 
 !   Declarations from ECMWF IFS/IFSAUX
-  USE ParKind1,      only: ! For compatability with ECMWF-IFS build.
-!  USE PARKIND1,      ONLY: JPIM, JPRB
   USE YOMLUN_IFSAUX, ONLY: NULERR
 
   IMPLICIT NONE

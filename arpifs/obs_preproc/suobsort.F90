@@ -66,6 +66,8 @@ INTERFACE SETPARAM_OBSORT
 END INTERFACE
 
 #include "abor1.intfb.h"
+#include "setup_obsort.intfb.h"
+#include "wtfunc_obsort.intfb.h"
 
 !     ------------------------------------------------------------------
 

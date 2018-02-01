@@ -1,4 +1,4 @@
-SUBROUTINE CSEKF2(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,YDVARBC,YDFPOS)
+SUBROUTINE CSEKF2(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,YDJOT,YDVARBC,YDFPOS)
 
 !**** *CSEKF2*  -  Controls integration job for SEKF at level 2.
 
@@ -55,6 +55,7 @@ USE MTRAJ_MOD    , ONLY : MTRAJ
 USE TYPE_MODEL   , ONLY : MODEL
 USE PARKIND1     , ONLY : JPRB, JPIM
 USE YOMHOOK      , ONLY : LHOOK, DR_HOOK
+USE JO_TABLE_MOD , ONLY : JO_TABLE
 USE YOMSEKF      , ONLY : N_SEKF_CV, N_SEKF_PT, NSEKFQ, VSM_ANAL_INC,&
  &                        SEKF_INC, SEKF_Q, VSM_INC_L1, VSM_INC_L2, NANAL,&
  &                        VSM_INC_L3, SEKF_DEBUG, SEKF_DEBUG_3D, NREF_BLOCK, NREF_GP,&
@@ -73,6 +74,7 @@ TYPE(GEOMETRY)   ,INTENT(INOUT) :: YDGEOMETRY  !! INOUT needed for call to CNT3
 TYPE(FIELDS)     ,INTENT(INOUT) :: YDFIELDS
 TYPE(MTRAJ)      ,INTENT(INOUT) :: YDMTRAJ
 TYPE(MODEL)      ,INTENT(INOUT) :: YDMODEL
+TYPE(JO_TABLE)   ,INTENT(INOUT) :: YDJOT
 TYPE(CLASS_VARBC),INTENT(INOUT) :: YDVARBC
 TYPE (TFPOS)        ,INTENT(IN)   , OPTIONAL :: YDFPOS
 
@@ -91,18 +93,18 @@ CHARACTER (LEN=5) :: CLWR
 
 !     ------------------------------------------------------------------
 
+#include "closedb.intfb.h"
 #include "cnt3.intfb.h"
 #include "su2yom.intfb.h"
 #include "susekf.intfb.h"
 #include "sm_ekf_main.intfb.h"
 #include "obsgen.intfb.h"
+#include "opendb.intfb.h"
 #include "sekf_write.intfb.h"
 #include "sekf_prep_ascat.intfb.h"
 #include "sekf_prep_smos.intfb.h"
 #include "smos_obsop_setup.intfb.h"
 #include "smostb_cdfpar.intfb.h"
-
-#include "opendb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CSEKF2',0,ZHOOK_HANDLE)
@@ -177,7 +179,7 @@ IF (LUSEKF_REF) THEN
       LWFRSTIME=.TRUE.
       NADV_WAVE=0_JPIM
       WRITE(NULOUT,*) 'Coupled Jacobians',N_SEKF_PT,LWFRSTIME,NADV_WAVE
-      CALL CNT3(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,YDVARBC,YDFPOS=YDFPOS)
+      CALL CNT3(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,YDJOT,YDVARBC,YDFPOS=YDFPOS)
     ENDDO
 
 

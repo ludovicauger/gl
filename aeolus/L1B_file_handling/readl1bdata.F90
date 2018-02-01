@@ -19,7 +19,6 @@ module ReadL1Bdata
   !   02-Mar-2006  J. de Kloe  adapted to changed XML_module
   !   28-Mar-2006  P. Poli     Upgrade to DLR IODD AE.TN.DLR.APM-L1B.150206
   !   09-May-2006  D. Tan      Generalize size checks to any N_Meas
-  !   12-May-2006  D. Tan      Null use of ParKind1 module
   !   31-Jul-2006  J. de Kloe  renamed set_file_pointer to SetFilePointer
   !                            and advance_file_pointer to AdvanceFilePointer
   !   17-Aug-2006  P. Poli     Removed obsolete variables
@@ -99,7 +98,6 @@ module ReadL1Bdata
   !  #]
   !  #[ Modules used:
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L1B_DataStructure, only: L1B_HDR_DataType, L1B_BRC_DataType
   USE DataSetDescriptor, only: verify_dataset_nbytes, seek_dataset, &
        get_size_of_one_dsr, get_start_of_ds, get_end_of_ds, &

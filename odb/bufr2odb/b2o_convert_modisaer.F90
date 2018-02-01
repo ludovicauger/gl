@@ -14,28 +14,28 @@ real(kind=b2o_double), pointer :: sat(:,:)
 real(kind=b2o_double), pointer :: resat(:,:)
 real(kind=b2o_double), pointer :: errstat(:,:)
 
-real(kind=b2o_double) :: lat, lon
 
-integer(kind=b2o_int) :: date, time
-integer(kind=b2o_int) :: satid
-integer(kind=b2o_int) :: variables
-integer(kind=b2o_int) :: iobs, jobs, k
-integer(kind=b2o_int) :: channels
+integer(kind=b2o_int) :: n_variables
+integer(kind=b2o_int) :: iobs, jobs, isatid, k, jobs_sav
+integer(kind=b2o_int) :: n_channels
 
 character(len=16) :: statid
 real(kind=b2o_double) :: wavelength
 
-real(kind=b2o_double) :: ZHOOK_HANDLE
+real(kind=b2o_double) :: zhook_handle
 
 !--------------------------------------------------------------------------------------
-
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+! ANTJE: FUDGE PMAP OBS ERROR.
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!
 if (lhook) call dr_hook('b2o_convert_modisaer',0,zhook_handle)
 
-variables=2  ! Optical depth and reflectance (inside wavelength loop)
+n_variables = 2  ! optical depth + reflectance
 
-channels = b2o_get_int(handle, 022094)
+n_channels = b2o_get_int(handle, "totalNumberOfWaveBands")
 
-call b2o_reserve(handle, variables * channels + 2)
+call b2o_reserve(handle, n_variables * n_channels + 2)
 
 hdr => b2o_use_table(handle, "hdr")
 sat => b2o_use_table(handle, "sat")
@@ -50,60 +50,60 @@ subset_loop: do while (b2o_next_subset(handle))
 
   iobs = iobs + 1
 
+  isatid = b2o_get_int(handle, "satelliteIdentifier")
   statid = ' '
-  if (b2o_is_present(handle, 001007)) then
-    satid = b2o_get_int(handle, 001007)
-    write(statid,'(i8)') satid
-  end if
+  write (statid,'(i8)') isatid
 
-  if (.not.b2o_get_datetime(handle, date, time) .or. &
-    & .not.b2o_get_location(handle, lat, lon)) then
-    status = B2O_SKIP_MESSAGE
-    exit subset_loop
-  end if
+  hdr(iobs,hdr_retrtype) = 0
+  hdr(iobs,hdr_date) = b2o_get_date(handle)
+  hdr(iobs,hdr_time) = b2o_get_time(handle)
+  hdr(iobs,hdr_lat) = b2o_get_lat(handle)
+  hdr(iobs,hdr_lon) = b2o_get_lon(handle)
+  hdr(iobs,hdr_statid) = transfer(statid,to_double)
+  hdr(iobs,hdr_numlev) = n_channels
+  hdr(iobs,hdr_sensor) = b2o_get_int(handle, "satelliteInstruments")
 
-  hdr(iobs, i_retrtype) = 0
-  hdr(iobs,i_date) = date
-  hdr(iobs,i_time) = time
-  hdr(iobs,i_statid) = transfer(statid,to_double)
-  hdr(iobs,i_lat) = lat
-  hdr(iobs,i_lon) = lon
-  hdr(iobs,i_numlev) = channels
-  hdr(iobs,i_sensor) = b2o_get_int(handle, 002019)
-
-  wavelength = b2o_get_real(handle, 002071, rank=1)
+  wavelength = b2o_get_real(handle, "spectrographicWavelength", rank=1)
 
   ! Optical depth which is coupled with fine mode aerosol optical depth
 
-  call convert(handle, 015024, g_aerod, 1)
+  call append("opticalDepth", g_aerod, 1)
+  !fudge PMAP observation errors
+  if(isatid==4 .or. isatid==3) then
+    jobs_sav=jobs   
+  endif
 
   ! Fine mode aerosol optical depth
 
-  call convert(handle, 015024, g_rao, 2)
+  call append("opticalDepth", g_rao, 2)
 
   ! Optical depth and reflectance
 
-  channel_loop: do k = 1, channels
+  channel_loop: do k = 1, n_channels
 
-    wavelength = b2o_get_real(handle, 002071, rank=k+1)
+    wavelength = b2o_get_real(handle, "spectrographicWavelength", rank=k+1)
 
-    call convert(handle, 015024, g_od, k+2)
-    call convert(handle, 015042, g_rfltnc, k)
+    call append("opticalDepth", g_od, k+2)
+    if(isatid==4 .or. isatid==3) then
+      errstat(jobs_sav,errstat_obs_error)=errstat(jobs,errstat_obs_error) 
+      print*,'antje fudged error ', jobs_sav,errstat(jobs_sav,errstat_obs_error)
+    endif
+    call append("reflectance", g_rfltnc, k)
 
   end do channel_loop
 
-  resat(iobs,idx_resat%l_instrument_type) = b2o_get_int(handle, 002019)
-  resat(iobs,idx_resat%l_product_type) = b2o_get_int(handle, 002172)
-  resat(iobs,idx_resat%l_cloud_cover) = b2o_get_real(handle, 020010)
-  resat(iobs,idx_resat%l_snow_ice_indicator) = b2o_get_int(handle, 020079)
-  resat(iobs,idx_resat%l_surface_type_indicator) = b2o_get_int(handle, 013040)
+  resat(iobs,resat_instrument_type) = b2o_get_int(handle, "satelliteInstruments")
+  resat(iobs,resat_product_type) = b2o_get_int(handle, "productTypeForRetrievedAtmosphericGases")
+  resat(iobs,resat_cloud_cover) = b2o_get_real(handle, "cloudCoverTotal")
+  resat(iobs,resat_snow_ice_indicator) = b2o_get_int(handle, "snowOrIceCrystalsIndicator")
+  resat(iobs,resat_surface_type_indicator) = b2o_get_int(handle, "surfaceFlag")
 
-  sat(iobs,k_satid) = satid
-  sat(iobs,k_satinst) = b2o_get_real(handle, 002019)
-  sat(iobs,k_solar_zenith) = b2o_get_real(handle, 007025)
-  sat(iobs,k_solar_azimuth) = b2o_get_real(handle, 027193)
-  sat(iobs,k_zenith) = b2o_get_real(handle, 007024)
-  sat(iobs,k_azimuth) = b2o_get_real(handle, 027080)
+  sat(iobs,sat_satellite_identifier) = b2o_get_int(handle, "satelliteIdentifier")
+  sat(iobs,sat_satellite_instrument) = b2o_get_real(handle, "satelliteInstruments")
+  sat(iobs,sat_solar_zenith) = b2o_get_real(handle, "solarZenithAngle")
+  sat(iobs,sat_solar_azimuth) = b2o_get_real(handle, "solarAzimuth")
+  sat(iobs,sat_zenith) = b2o_get_real(handle, "satelliteZenithAngle")
+  sat(iobs,sat_azimuth) = b2o_get_real(handle, "viewingAzimuthAngle")
 
 end do subset_loop
 
@@ -111,21 +111,19 @@ if (lhook) call dr_hook('b2o_convert_modisaer',1,zhook_handle)
 
 contains
 
-subroutine convert(handle, descriptor, varno, k)
+subroutine append(key, varno, k)
 
-    implicit none
-    type(b2o_handle_t), intent(in) :: handle
-    integer(kind=b2o_int), intent(in) :: descriptor
-    integer(kind=b2o_int), intent(in) :: varno
-    integer(kind=b2o_int), intent(in) :: k
+    character(len=*), intent(in) :: key
+    integer(b2o_int), intent(in) :: varno
+    integer(b2o_int), intent(in) :: k
 
     jobs = jobs + 1
 
-    body(jobs,j_varno) = varno
-    body(jobs,j_vertco_type) = g_cha_wavelength
-    body(jobs,j_press) = wavelength ! from outer scope
-    body(jobs,j_obsvalue) = b2o_get_real(handle, descriptor, rank=k)
-    errstat(jobs,m_obs_error) = b2o_get_real(handle, descriptor, rank=k, group=2)
+    body(jobs,body_varno) = varno
+    body(jobs,body_vertco_type) = g_cha_wavelength
+    body(jobs,body_vertco_reference_1) = wavelength
+    body(jobs,body_obsvalue) = b2o_get_real(handle, key, rank=k)
+    errstat(jobs,errstat_obs_error) = b2o_get_real_if_defined(handle, trim(key) // "->firstOrderStatisticalValue", rank=k)
 
 end subroutine
 

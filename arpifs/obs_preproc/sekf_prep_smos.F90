@@ -84,9 +84,10 @@ REAL(KIND=JPRD)                 :: KANG_MIN, KANG_MAX
 
 !     ------------------------------------------------------------------
 
-#include "getdb.h"
-#include "putdb.h"
-!#include "getactivedb.h"
+#include "getdb.intfb.h"
+#include "putdb.intfb.h"
+
+!#include "getactivedb.func.h"
 
 #include "openmp_obs.h"
 

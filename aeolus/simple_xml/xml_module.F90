@@ -24,7 +24,6 @@ module XML_module
   ! 26-Apr-2006 J. de Kloe  Default Do_Allow_xmlns_Attr set to .TRUE.
   !                         to enable JobOrder processing, and
   !                         re-order to_uppercase(trim(.)) (pgf90 bugfix)
-  ! 12-May-2006 D. Tan      Null use of ParKind1 module
   ! 07-Sep-2006 J. de Kloe  made xmlns:/xsi: attribute exception more 
   !                         general
   ! 07-Sep-2006 J. de Kloe  rephrased an error message in case a file
@@ -76,6 +75,9 @@ module XML_module
   ! 15-Jan-2016 J. de Kloe  merge with some fixes from my side
   ! 09-Aug-2016 J. de Kloe  implement workaround_long_path
   !                         in get_xml_node and xml_node_get_string
+  ! 15-Aug-2016 J. de Kloe  reimplement path handling in ee_cfi_wrapper_module
+  !                         so workaround_long_path is no longer needed
+  ! 14-Sep-2016 J. de Kloe  add forgotten call to resetFatalErrorOccurredFlag
   !
   !  #]
   !  #[ Known problems/limitations:
@@ -89,14 +91,13 @@ module XML_module
   !
   !  #]
   !  #[ Modules used:
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE LunManager, only: get_lun, free_lun, fileunit_stdout
   USE ErrorHandler, only: no_error, error_reading_file, error_opening_file,&
                           error_allocate, error_programming, error_xml
   USE c_support, only: get_filesize
   USE Compiler_Features, only: retchar,tabchar,newline
   USE logging, only: logmsg, log_error, log_warn, &
-       CheckIfFatalErrorOccurred, GetFatalError
+       CheckIfFatalErrorOccurred, GetFatalError, resetFatalErrorOccurredFlag
   !  #]
   !  #[ types, variables and parameters
 
@@ -541,8 +542,7 @@ contains
 
     !  #]
   subroutine xml_tree_read_string_attribute(xml_tree,path,attr_name,&
-                                            attr_value,error_flag,silent,&
-                                            workaround_long_path)
+                                            attr_value,error_flag,silent)
     !  #[ read an attribute value
     ! Reading attributes is not yet fully implemented in this module.
     !  especially extending the path with @attr_name
@@ -554,7 +554,6 @@ contains
     character(len=*),    intent(out) :: attr_value
     integer,             intent(out) :: error_flag
     logical, optional,   intent(in)  :: silent
-    logical, optional,   intent(in)  :: workaround_long_path
 
     ! local variables
     type(xml_node_type), pointer :: xml_node
@@ -573,8 +572,7 @@ contains
        return
     end if
 
-    xml_node => get_xml_node(xml_tree, path, &
-                             workaround_long_path=workaround_long_path)
+    xml_node => get_xml_node(xml_tree, path)
     if (CheckIfFatalErrorOccurred()) then
        error_flag = GetFatalError()
        return
@@ -593,15 +591,13 @@ contains
     !  #]
   !----------------------------------------
   ! read a given element
-  subroutine xml_node_get_string(xml_tree,path,node_value,error_flag, &
-                                 workaround_long_path)
+  subroutine xml_node_get_string(xml_tree,path,node_value,error_flag)
     !  #[
 
     type(xml_node_type), pointer     :: xml_tree   ! input
     character(len=*),    intent(in)  :: path       ! input
     character(len=*),    intent(out) :: node_value ! result
     integer,             intent(out) :: error_flag ! result
-    logical,   optional, intent(in)  :: workaround_long_path
     
     ! local variables
     type(xml_node_type), pointer :: xml_node
@@ -620,8 +616,7 @@ contains
        return
     end if
 
-    xml_node => get_xml_node(xml_tree, path, &
-                             workaround_long_path=workaround_long_path)
+    xml_node => get_xml_node(xml_tree, path)
     if (CheckIfFatalErrorOccurred()) then
        error_flag = GetFatalError()
        return
@@ -695,6 +690,7 @@ contains
     xml_node => get_xml_node(xml_tree, path, fail_silently=.true.)
     if (CheckIfFatalErrorOccurred()) then
        error_flag = GetFatalError()
+       call resetFatalErrorOccurredFlag()
        return
     end if
     if (.not. associated(xml_node)) exists = .false.
@@ -2684,8 +2680,7 @@ contains
     
   end subroutine step_to_parent
     !  #]
-  recursive function get_xml_node(xml_node, path, fail_silently, &
-                                  workaround_long_path) &
+  recursive function get_xml_node(xml_node, path, fail_silently) &
        result(found_xml_node)
     !  #[
     ! find the node belonging to the first element of the path
@@ -2694,7 +2689,6 @@ contains
     type(xml_node_type), pointer :: found_xml_node ! result
     
     logical, optional, intent(in) :: fail_silently
-    logical, optional, intent(in) :: workaround_long_path
     
     ! local variables
     integer :: n1, n2, i, n, count, num_matching_tags, ios
@@ -2702,9 +2696,6 @@ contains
     logical :: final_tag, do_fail_silently, test_1, test_2, test_3
     type(xml_node_type), pointer :: this_node
     type(xml_node_type), pointer :: root_node
-    character(len=50) :: txt_max_path_len
-    character(len=50) :: txt_len_path
-    logical :: allow_long_path
     
     do_fail_silently = .false.
     if (present(fail_silently)) do_fail_silently = fail_silently
@@ -2716,33 +2707,6 @@ contains
                    "input node seems not associated !!!")
        nullify(found_xml_node)
        return
-    end if
-
-    ! include/explorer_file_handling.h
-    ! contains this hardcoded constant:
-    ! /* Maximum number of characters in a path */
-    ! #define XF_MAX_PATH_LENGTH  256
-    
-    ! so check for this ee_cfi imposed maximum for requested path
-    allow_long_path = .false.
-    if (present(workaround_long_path)) then
-       if (workaround_long_path) allow_long_path = .true.
-    end if
-    
-    if (.not. allow_long_path) then
-       if (len_trim(path) .gt. max_path_len) then
-          write(txt_max_path_len,*,err=997) max_path_len
-          write(txt_len_path,*,err=998) len_trim(path)
-          call logmsg(log_error,"Error in get_xml_node: "//&
-                      "path names should not be larger than "//&
-                      trim(adjustl(txt_max_path_len))//&
-                      " characters (this is an ee_cfi constraint!) "//&
-                      "The current path is: ["//trim(path)//"] "//&
-                      "and seems to have "//trim(adjustl(txt_len_path))//&
-                      " characters ...")
-          nullify(found_xml_node)
-          return
-       end if
     end if
 
     ! go to the root of the tree
@@ -2856,6 +2820,16 @@ contains
     ! see if a count was present at the end of the tag
     count = 1 ! by default, take the first occurrence
     n = len_trim(tag)
+
+    ! safety check
+    if (n .eq. 0) then
+       call logmsg(log_error, 'ERROR in get_xml_node: '//&
+            'empty tag found, something seems wrong ... '//&
+            'path=['//trim(path)//']', &
+            SignalFatalError=.true.,FatalError=error_programming)
+       return
+    end if
+
     if (tag(n:n) .eq. ']') then
        if (debug) print *,"a count is present !!!"
        ! find the starting bracket for this count
@@ -2904,8 +2878,7 @@ contains
        ! on in the recursive call to this subroutine
        found_xml_node => get_xml_node(this_node%first_child,&
                                       path(4:len_trim(path)), &
-                                      fail_silently=fail_silently, &
-                                      workaround_long_path=workaround_long_path)
+                                      fail_silently=fail_silently)
        return
     end if
 
@@ -2927,8 +2900,7 @@ contains
        ! on in the recursive call to this subroutine
        found_xml_node => get_xml_node(this_node%first_child,&
                                       path(3:len_trim(path)), &
-                                      fail_silently=fail_silently, &
-                                      workaround_long_path=workaround_long_path)
+                                      fail_silently=fail_silently)
        return
     end if
 
@@ -3013,24 +2985,11 @@ contains
        ! on in the recursive call to this subroutine
        found_xml_node => get_xml_node(this_node%first_child,&
                                       path(n2+2:len_trim(path)), &
-                                      fail_silently=fail_silently, &
-                                      workaround_long_path=workaround_long_path)
+                                      fail_silently=fail_silently)
     end if
 
     return
 
-997 call logmsg(log_error,"ERROR in get_xml_node: "//&
-         "could not convert integer max_path_len to string", &
-         SignalFatalError=.true.,FatalError=error_xml)
-    nullify(found_xml_node)
-    return
-    
-998 call logmsg(log_error,"ERROR in get_xml_node: "//&
-         "could not convert integer len_trim(path) to string", &
-         SignalFatalError=.true.,FatalError=error_xml)
-    nullify(found_xml_node)
-    return
-    
 999 call logmsg(log_error,"ERROR in get_xml_node: "//&
          "while reading integer from string: ["//trim(tag(i+1:n-1))//"]", &
          SignalFatalError=.true.,FatalError=error_programming)

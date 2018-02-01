@@ -15,7 +15,6 @@ module L2BC_DS_Settings
   !  #]
   !  #[ modules used
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE ErrorHandler, only: no_error, error_cmdline_options 
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
 

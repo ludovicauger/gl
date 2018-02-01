@@ -24,7 +24,6 @@ namespace ifs {
   class ModelBiasIncrement;
   class StateIFS;
   class VariablesIFS;
-  class ModelIFS;
 
 /// Increment Class: Difference between two states
 /*!
@@ -41,7 +40,6 @@ class IncrementIFS : public oops::GeneralizedDepartures,
   static const std::string classname() {return "ifs::IncrementIFS";}
 
 /// Constructor, destructor
-  IncrementIFS(const GeometryIFS &, const VariablesIFS &, const util::DateTime &, ModelIFS & );
   IncrementIFS(const GeometryIFS &, const VariablesIFS &, const util::DateTime &);
   //  IncrementIFS(const GeometryIFS &, const IncrementIFS &);
   IncrementIFS(const GeometryIFS &, IncrementIFS &); // removal of const, try to put back later
@@ -52,6 +50,7 @@ class IncrementIFS : public oops::GeneralizedDepartures,
   void diff(const StateIFS &, const StateIFS &);
   void zero();
   void zero(const util::DateTime &);
+  void random();
   IncrementIFS & operator =(const IncrementIFS &);
   IncrementIFS & operator+=(const IncrementIFS &);
   IncrementIFS & operator-=(const IncrementIFS &);
@@ -85,12 +84,6 @@ class IncrementIFS : public oops::GeneralizedDepartures,
     return fields_.geometry();
   }
   
-  LinearModelIFS & model() {
-    return (fields_.linmodel());
-  }
-  const LinearModelIFS & model() const {
-    return (fields_.linmodel());
-  }
   /*
   boost::shared_ptr<ModelIFS> model() {
     return fields_.model();

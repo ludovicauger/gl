@@ -1,7 +1,6 @@
 program TestStringTools
 
   ! Modifications:
-  !   12-May-2006  D. Tan       Null use of ParKind1 module
   !   07-Sep-2006  J. de Kloe   added tests for Split_path_and_filename()
   !   08-Sep-2006  J. de Kloe   added tests for Join_path_and_filename()
   !   13-Dec-2006  J. de Kloe   added some trim() statements
@@ -14,7 +13,6 @@ program TestStringTools
   !                             and g95 versions.
   !   20-Jul-2016  J. de Kloe   add test for Split_on_first_space routine
   
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE StringTools
 
   implicit none

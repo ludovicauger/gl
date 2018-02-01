@@ -94,26 +94,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "user_clock.h"
 
 #include "abor1.intfb.h"
-! #include "ecoupl1.intfb.h"
-! #include "espcm.intfb.h"
-! #include "etransdirh.intfb.h"
-! #include "etransinvh.intfb.h"
-! #include "iopack.intfb.h"
-#include "opdis.intfb.h"
 #include "scan2mtl_oops.intfb.h"
-! #include "spcm.intfb.h"
-! #include "spc2m.intfb.h"
-! #include "transdirh.intfb.h"
-! #include "transinvh.intfb.h"
-! #include "ctvtottl.intfb.h"
-! #include "gp_model_tl_oops.intfb.h"
-#include "spnorm.intfb.h"
-#include "gpnorm_gmv.intfb.h"
-#include "gpnorm_gfl.intfb.h"
-#include "suaersn.intfb.h"
-#include "suclopn.intfb.h"
-#include "suswn.intfb.h"
-
 
 !     ------------------------------------------------------------------
 
@@ -136,16 +117,7 @@ ASSOCIATE(NSTART=>YDRIP%NSTART, NSTOP=>YDRIP%NSTOP)
 ! - direct spectral transforms are required
 LL_TST_GPGFL=(CDCONF(7:8) /= '00')
 
-YDMODEL%YRML_PHY_SLIN%YREPHLI%LPHYLIN=.TRUE.
-        IF (YDMODEL%YRML_PHY_SLIN%YRPHNC%LERADSW2 .AND. YDMODEL%YRML_PHY_RAD%YRERAD%NSW > 2) THEN
-!       use only 2 spectral intervals for linearized sw
-          WRITE(NULOUT,*) 'USING 2 SPEC.INTERVALS FOR LINEARIZED SW'
-          YDMODEL%YRML_PHY_RAD%YRERAD%NSW=2
-          CALL SUSWN(YDMODEL%YRML_PHY_RAD%YRERAD,YDMODEL%YRML_PHY_RAD%YRERAD%NTSW,YDMODEL%YRML_PHY_RAD%YRERAD%NSW)
-          CALL SUCLOPN(YDMODEL%YRML_PHY_RAD%YRERAD,YDMODEL%YRML_PHY_RAD%YRERAD%NTSW,YDMODEL%YRML_PHY_RAD%YRERAD%NSW,&
- &                     YDGEOMETRY%YRDIMV%NFLEVG)
-          CALL SUAERSN (YDMODEL%YRML_PHY_RAD%YRERAD%NTSW, YDMODEL%YRML_PHY_RAD%YRERAD%NSW)
-        ENDIF
+
 
 CALL GSTATS(1889,0)
 CALL USER_CLOCK(PELAPSED_TIME=ZWT,PVECTOR_CP=ZVT,PTOTAL_CP=ZCT)
@@ -161,15 +133,12 @@ IF(NSTEP-NSTART <= 10.OR.MOD(NSTEP,IJUM) == 0)THEN
   WRITE(NULOUT,'('' NSTEP ='',I6,'' STEPOTL_TRAJ_OOPS '',A9)') NSTEP,CDCONF
 ENDIF
 CALL GSTATS(1889,1)
-WRITE(NULOUT,*)'SPECTRAL NORM Beginning of STEPOTL'
-CALL SPNORM(YDGEOMETRY,YDMODEL%YRML_GCONF,YDSPEC)
-WRITE(NULOUT,*)'GP NORM Beginning of STEPOTL'
-CALL GPNORM_GMV(YDGEOMETRY,YDFIELDS%YRGMV)
-CALL GPNORM_GFL(YDGEOMETRY,YDFIELDS%YRGFL)
+!!$WRITE(NULOUT,*)'SPECTRAL NORM Beginning of STEPOTL_TRAJ_OOPS'
+!!$CALL SPNORM(YDGEOMETRY,YDMODEL%YRML_GCONF,YDSPEC)
+!!$WRITE(NULOUT,*)'GP NORM Beginning of STEPOTL_TRAJ_OOPS'
+!!$CALL GPNORM_GMV(YDGEOMETRY,YDFIELDS%YRGMV)
+!!$CALL GPNORM_GFL(YDGEOMETRY,YDFIELDS%YRGFL)
 
-IF (LOPDIS) THEN
-  CALL OPDIS(CDCONF,'STEPOTL_TRAJ_OOPS ',ZCT,ZVT,ZWT,RSTART,RTIMEF,NSTEP)
-ENDIF
 
 !        0.1   Define configurations for coupling LBC in LAM
 
@@ -179,23 +148,14 @@ ELSE
   LLCPL=.FALSE.
 ENDIF
 
-IF (CDCONF(7:7)=='D') THEN
-  LL_DFISTEP=.TRUE.
-ELSE
-  LL_DFISTEP=.FALSE.
-ENDIF
+LL_DFISTEP=.FALSE.
 
 !     ------------------------------------------------------------------
 !*       3.    GRIDPOINT COMPUTATIONS.
 !             ------------------------
 
-!!IF(CDCONF(3:8) /= '000000') THEN
-IF(CDCONF(3:7) /= '00000') THEN  !! changed in stepo_oops, is this necessary here?
-  CALL SCAN2MTL_OOPS(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,CDCONF,LL_TST_GPGFL,LL_DFISTEP,PTRAJEC_OOPS)
-ENDIF
 
-YDMODEL%YRML_PHY_SLIN%YREPHLI%LPHYLIN=.FALSE.
-YDMODEL%YRML_PHY_RAD%YRERAD%NSW=6
+CALL SCAN2MTL_OOPS(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,CDCONF,LL_TST_GPGFL,LL_DFISTEP,PTRAJEC_OOPS)
 
 END ASSOCIATE
 END ASSOCIATE

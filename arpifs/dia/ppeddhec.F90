@@ -139,8 +139,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PPEDDHEC',0,ZHOOK_HANDLE)
-ASSOCIATE(NACTAERO=>YDML_GCONF%YGFL%NACTAERO, NGHG=>YDML_GCONF%YGFL%NGHG, NTRAC=>YDML_GCONF%YGFL%NTRAC, &
- & YAERO=>YDML_GCONF%YGFL%YAERO, YGHG=>YDML_GCONF%YGFL%YGHG, YTRAC=>YDML_GCONF%YGFL%YTRAC, &
+ASSOCIATE(NACTAERO=>YDML_GCONF%YGFL%NACTAERO, NGHG=>YDML_GCONF%YGFL%NGHG, &
+ & YAERO=>YDML_GCONF%YGFL%YAERO, YGHG=>YDML_GCONF%YGFL%YGHG, &
  & NFLEVG=>YDDIMV%NFLEVG, &
  & NCSI=>YDDPHY%NCSI, NCSNEC=>YDDPHY%NCSNEC, NTILES=>YDDPHY%NTILES, &
  & PDDHFSVI=>YDML_DIAG%YRTDDH%PDDHFSVI, &
@@ -1722,37 +1722,6 @@ IF ( LHDHKS ) THEN
 
     ENDIF
 
-  ENDIF
-
-  IF(NTRAC > 0 ) THEN
-   WRITE(NULOUT,'(A)') ' '
-    WRITE(NULOUT,'(A,134(''-''))') 'DDH'
-    WRITE(NULOUT,'(A,136X,A)') 'I','I'
-    WRITE(NULOUT,'(A,F9.3,3A,1X,A)')&
-     & 'I TIME =',ZHEURE,'H '&
-     & ,'DDH * Diagnostic Var.,                  AREA                    ',&
-     &CLDOM,'                                 I'
-    WRITE(NULOUT,'(A,136X,A)') 'I','I'
-    WRITE(NULOUT,'(A,136(''-''),A)') 'I','I'
-    WRITE(NULOUT,'(3A)')&
-     & 'I      VAR      I      INITIAL MASS (ATM)     I'&
-     & ,'      CURRENT MASS (ATM)      I     CURRENT - INITIAL       I'&
-     & ,'   INJECTED MASS (SURF)      I'
-    WRITE(NULOUT,'(A,136(''-''),A)') 'I','I'
-
-  DO JVAR=1,NTRAC
-    IDHCS=NDHVS + NDHVFS + NDHFSD + NDHFSP + NDHFFS
-    ZNT0=PDDHFSVI(NDHVFS-NTRAC-JVAR)
-    ZNT1=PDDHCS(NDHVS+NDHVFS-NTRAC-JVAR)
-
-    WRITE(NULOUT,'(A,4(E18.10,A))')&
-     &'I   '//TRIM(YTRAC(JVAR)%CNAME)//' (kg/m2) I     ',ZNT0,'      I      '&
-     &,ZNT1,'      I     ',ZNT1-ZNT0,'      I     '&
-     &,PDDHCS(IDHCS-NTRAC-JVAR),&
-     &'      I'
-   ENDDO
-
-     WRITE(NULOUT,'(A,136(''-''),A)') 'I','I'
   ENDIF
 
 !     FIN BILAN LHDHKS

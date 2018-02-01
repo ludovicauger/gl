@@ -9,6 +9,7 @@
 #include "util/DateTime.h"
 #include "util/Duration.h"
 #include "util/ObjectCounter.h"
+#include "ifs/ObsVector.h"
 
 // Forward declarations
 namespace eckit {
@@ -18,7 +19,7 @@ namespace eckit {
 namespace ifs {
 
 static int nbodb_=0;
-static F90ODB* theodb_=0;
+static F90ODB theodb_=0;
 
 // -----------------------------------------------------------------------------
 class ObsSpaceODB : private boost::noncopyable,
@@ -30,6 +31,7 @@ class ObsSpaceODB : private boost::noncopyable,
   ~ObsSpaceODB();
 
   void generateDistribution(const eckit::Configuration &);
+  void printJo(const ObsVector &, const ObsVector &);
 
   const util::DateTime & windowStart() const {return winbgn_;}
   const util::DateTime & windowEnd() const {return winend_;}
@@ -39,15 +41,15 @@ class ObsSpaceODB : private boost::noncopyable,
     odb.print(os); return os;
   }
 
-  F90ODB ** toFortran() {return &f90odb_;}
-  const F90ODB * const * toFortran() const {return &f90odb_;}
+  F90ODB toFortran() {return f90odb_;}
+  const F90ODB toFortran() const {return f90odb_;}
 
  private:
   void print(std::ostream &) const;
   const util::DateTime winbgn_;
   const util::DateTime winend_;
   const util::Duration winlen_;
-  F90ODB * f90odb_;  // Should be scoped_ptr
+  F90ODB f90odb_;  // Should be scoped_ptr
 };
 // -----------------------------------------------------------------------------
 

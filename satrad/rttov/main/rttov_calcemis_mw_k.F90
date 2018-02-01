@@ -1,3 +1,32 @@
+! Description:
+!> @file
+!!   K of MW surface emissivity calculation
+!
+!> @brief
+!!   K of MW surface emissivity calculation
+!!
+!! @param[in]     opts                options to configure the simulations
+!! @param[in]     profiles            input atmospheric profiles and surface variables
+!! @param[in,out] profiles_k          profile increments
+!! @param[in]     geometry            internal geometry structure
+!! @param[in]     coef                optical depth coefficients structure
+!! @param[in]     chanprof            specifies channels and profiles to simulate
+!! @param[in]     transmission_aux    RTTOV internal auxiliary transmission structure
+!! @param[in,out] transmission_aux_k  auxiliary transmission increments
+!! @param[in]     calcemis            flags for internal RTTOV surface emissivity calculation
+!! @param[in,out] emissivity_k        Jacobians wrt surface emissivities
+!! @param[in,out] reflectivity_k      Jacobians wrt surface reflectances
+!
+! Copyright:
+!    This software was developed within the context of
+!    the EUMETSAT Satellite Application Facility on
+!    Numerical Weather Prediction (NWP SAF), under the
+!    Cooperation Agreement dated 25 November 1998, between
+!    EUMETSAT and the Met Office, UK, by one or more partners
+!    within the NWP SAF. The partners in the NWP SAF are
+!    the Met Office, ECMWF, KNMI and MeteoFrance.
+!
+!    Copyright 2015, EUMETSAT, All Rights Reserved.
 !
 SUBROUTINE rttov_calcemis_mw_k( &
             & opts,               &
@@ -11,66 +40,14 @@ SUBROUTINE rttov_calcemis_mw_k( &
             & calcemis,           &
             & emissivity_k,       &
             & reflectivity_k)
-!
-! Description:
-! K of rttov_calcemis_mw
-! To compute MW surface emissivities for all channels and all
-! profiles if desired
-!
-! Copyright:
-!    This software was developed within the context of
-!    the EUMETSAT Satellite Application Facility on
-!    Numerical Weather Prediction (NWP SAF), under the
-!    Cooperation Agreement dated 25 November 1998, between
-!    EUMETSAT and the Met Office, UK, by one or more partners
-!    within the NWP SAF. The partners in the NWP SAF are
-!    the Met Office, ECMWF, KNMI and MeteoFrance.
-!
-!    Copyright 2002, EUMETSAT, All Rights Reserved.
-!
-! Method:
-! FASTEM-1 English and Hewison 1998.
-! FASTEM-2 Deblonde and English 2001.
-! FASTEM-3 English 2003.
-! http://www.metoffice.com/research/interproj/nwpsaf/rtm/evalfastems.pdf
-! Current Code Owner: SAF NWP
-!
-! History:
-! Version   Date     Comment
-! -------   ----     -------
-!  1.0       01/12/2002  New F90 code with structures (P Brunel A Smith)
-!  1.1       02/01/2003  Comments added (R Saunders)
-!  1.2       26/09/2003  Polarimetric code and Fastem-3 (S. English)
-!  1.3       18/08/2004  Fixed bug in K code (S English)
-!  1.4       29/03/2005  Add end of header comment (J. Cameron)
-!  1.5       14/10/2005  Reintroduce -r 122:123 changes, see -r 133:134).
-!                        Fixing bug in azimuth angles > 270 (J Cameron)
-!  1.6       19/02/2007  Removed polarisation (R Saunders)
-!  1.7       14/03/2007  Added abs for windratio (R Saunders)
-!  1.8       23/10/2007  Now intialised einterpolated (R Saunders)
-!  1.9       08/10/2008  Fixed adjoint/k bug for v < 0.0001; tidied (A Geer)
-!  1.10      10/06/2009  Fixed strange bug related to initialisation of phi and u19 (R Saunders)
-!
-! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
-!
-!
-! Code Description:
-!   Language:           Fortran 90.
-!   Software Standards: "European Standards for Writing and
-!     Documenting Exchangeable Fortran 90 Code".
-!
-! Declarations:
-! Modules used:
-!
-! Imported Parameters:
-! Imported Type Definitions:
+
   USE rttov_types, ONLY :  &
-       & rttov_options,         &
-       & rttov_chanprof,        &
-       & rttov_coef,            &
-       & profile_Type,          &
-       & transmission_Type_aux, &
-       & geometry_Type
+       & rttov_options,          &
+       & rttov_chanprof,         &
+       & rttov_coef,             &
+       & rttov_profile,          &
+       & rttov_transmission_aux, &
+       & rttov_geometry
   USE parkind1, ONLY : jprb, jplm
 !INTF_OFF
   USE rttov_const, ONLY : &
@@ -83,20 +60,21 @@ SUBROUTINE rttov_calcemis_mw_k( &
   USE yomhook, ONLY : LHOOK, DR_HOOK
   USE parkind1, ONLY : jpim
   USE mod_rttov_fastem3_coef, ONLY : fastem3_coef
+  USE rttov_tessem_mod, ONLY : rttov_tessem_ad
 !INTF_ON
   IMPLICIT NONE
 !subroutine arguments:
-  TYPE(rttov_options        ), INTENT(IN)            :: opts
-  TYPE(rttov_chanprof       ), INTENT(IN)            :: chanprof(:)
-  TYPE(profile_Type         ), INTENT(IN)   , TARGET :: profiles(:)
-  TYPE(geometry_Type        ), INTENT(IN)   , TARGET :: geometry(size(profiles))
-  TYPE(rttov_coef           ), INTENT(IN)            :: coef
-  TYPE(transmission_Type_aux), INTENT(IN)            :: transmission_aux
-  LOGICAL(KIND=jplm)         , INTENT(IN)            :: calcemis  (size(chanprof))
-  TYPE(profile_Type         ), INTENT(INOUT), TARGET :: profiles_k(size(chanprof))
-  TYPE(transmission_Type_aux), INTENT(INOUT)         :: transmission_aux_k
-  REAL(KIND=jprb)            , INTENT(INOUT)         :: emissivity_k  (size(chanprof))
-  REAL(KIND=jprb)            , INTENT(INOUT)         :: reflectivity_k(size(chanprof))
+  TYPE(rttov_options),          INTENT(IN)            :: opts
+  TYPE(rttov_chanprof),         INTENT(IN)            :: chanprof(:)
+  TYPE(rttov_profile),          INTENT(IN)   , TARGET :: profiles(:)
+  TYPE(rttov_geometry),         INTENT(IN)   , TARGET :: geometry(size(profiles))
+  TYPE(rttov_coef),             INTENT(IN)            :: coef
+  TYPE(rttov_transmission_aux), INTENT(IN)            :: transmission_aux
+  LOGICAL(KIND=jplm),           INTENT(IN)            :: calcemis  (size(chanprof))
+  TYPE(rttov_profile),          INTENT(INOUT), TARGET :: profiles_k(size(chanprof))
+  TYPE(rttov_transmission_aux), INTENT(INOUT)         :: transmission_aux_k
+  REAL(KIND=jprb),              INTENT(INOUT)         :: emissivity_k  (size(chanprof))
+  REAL(KIND=jprb),              INTENT(INOUT)         :: reflectivity_k(size(chanprof))
 !INTF_END
 
 #include "rttov_fastem5_k.intfb.h"
@@ -164,9 +142,9 @@ SUBROUTINE rttov_calcemis_mw_k( &
   INTEGER(KIND=jpim) :: pol_id                               ! polarisation indice
   INTEGER(KIND=jpim) :: i_freq      , j_stokes, ich          ! indices used in azimuthal emissivity model
   INTEGER(KIND=jpim) :: jcof        , jcofm1
-  TYPE(profile_Type ), POINTER :: prof
-  TYPE(profile_Type ), POINTER :: prof_k
-  TYPE(geometry_Type), POINTER :: geom
+  TYPE(rttov_profile),  POINTER :: prof
+  TYPE(rttov_profile),  POINTER :: prof_k
+  TYPE(rttov_geometry), POINTER :: geom
   REAL   (KIND=jprb) :: tcelsius_k
   REAL   (KIND=jprb) :: tcelsius_sq_k
   REAL   (KIND=jprb) :: tcelsius_cu_k
@@ -208,7 +186,6 @@ SUBROUTINE rttov_calcemis_mw_k( &
   COMPLEX(KIND=jprb) :: perm1_k          , perm2_k
   COMPLEX(KIND=jprb) :: rhth_k           , rvth_k
   COMPLEX(KIND=jprb) :: permittivity_k
-  INTEGER(KIND=jpim) :: wanted_fastem_ver                    ! user fastem version request
   REAL   (KIND=jprb) :: test_variance
 ! rttov_fastem4
   REAL   (KIND=jprb) :: Zenith_Angle     , Salinity        , Transmittance, Rel_Azimuth, Wind_Speed
@@ -219,22 +196,12 @@ SUBROUTINE rttov_calcemis_mw_k( &
   INTEGER(KIND=jpim) :: nchannels   ! Number of radiances computed (channels used * profiles)
   REAL   (KIND=JPRB) :: ZHOOK_HANDLE
 !- End of header --------------------------------------------------------
-! If the coefficent file contains FASTEM 2 it contains also FASTEM 1 but
-! the version choosen is given by coef % fastem_ver value
+! The rttov_check_options subroutine guarantees the selected FASTEM version is valid
   IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMIS_MW_K', 0_jpim, ZHOOK_HANDLE)
   nchannels          = size(chanprof)
-  IF (opts%rt_mw%fastem_version >= 1 .AND. opts%rt_mw%fastem_version <= max_fastem_version) THEN
-    wanted_fastem_ver = opts%rt_mw%fastem_version
-  ELSE
-    wanted_fastem_ver = coef%fastem_ver
-  ENDIF
+
 !If a TL value of emissivity is passed to the routine
 !Loop over channels
-  phi = 0.0_JPRB
-  phi_k              = 0.0_JPRB
-  u19 = 0.0_JPRB
-  efixed_k(:,:,:)    = 0.0_JPRB
-  einterpolated(:,:) = 0.0_JPRB
   DO i = 1, nchannels
     IF (.NOT. calcemis(i)) CYCLE
     chan  = chanprof(i)%chan
@@ -290,7 +257,15 @@ SUBROUTINE rttov_calcemis_mw_k( &
       ENDIF
       windangle        = atan(abs(windratio))
       wind10_direction = quadcof(iquadrant, 1) * pi + windangle * quadcof(iquadrant, 2)
-      SELECT CASE (wanted_fastem_ver)
+      SELECT CASE (opts%rt_mw%fastem_version)
+      CASE (0)
+        emissstokes_k(i,:) = emissstokes_k(i,:) - reflectstokes_k(i,:)
+        emissstokes_k(i,3:4) = 0._jprb
+        CALL rttov_tessem_ad(freq_ghz, prof%zenangle, wind10, prof%skin%t, prof%skin%salinity, &
+                             wind10_k, prof_k%skin%t, prof_k%skin%salinity, &
+                             emissstokes_k(i,2), emissstokes_k(i,1))
+        wind10_sq_k = 0._jprb
+        wind10_direction_k = 0._jprb
       CASE (1:3)
 !Set values for temperature polynomials (convert from kelvin to celsius)
         tcelsius       = prof%skin%t - 273.15_JPRB
@@ -352,7 +327,7 @@ SUBROUTINE rttov_calcemis_mw_k( &
 !Point to correct coefficients for this version. There are 36 altogether.
 !Those for FASTEM-2/3 are stored in section 24:59 of the array, those for
 !FASTEM1 in section 60:95.
-        IF (wanted_fastem_ver == 2 .OR. wanted_fastem_ver == 3) THEN
+        IF (opts%rt_mw%fastem_version == 2 .OR. opts%rt_mw%fastem_version == 3) THEN
           c => fastem3_coef(24:59)
         ELSE
           c => fastem3_coef(60:95)
@@ -374,15 +349,70 @@ SUBROUTINE rttov_calcemis_mw_k( &
 ! to simplify further AD code
         emiss_save(:)      = 1.0 - fresnel(:) * small_rough_cor + large_rough_cor(:)
 !Apply foam correction
-        foam_cor(1)        = c(22) * (wind10 ** c(23))
-        foam_cor(2)        = c(22) * (wind10 ** c(23))
+        IF (.NOT. opts%rt_mw%supply_foam_fraction) THEN
+          foam_cor(1)        = c(22) * (wind10 ** c(23))
+          foam_cor(2)        = c(22) * (wind10 ** c(23))
+        ELSE
+          foam_cor(1)        = prof%skin%foam_fraction
+          foam_cor(2)        = prof%skin%foam_fraction
+        ENDIF
 !Currently ignore foam effects on 3rd and 4th elements.
         foam_cor(3)        = 0.0_JPRB
         foam_cor(4)        = 0.0_JPRB
         emissstokes(i, :)  = emiss_save(:) - foam_cor(:) * emiss_save(:) + foam_cor(:)
         emissstokes(i, 3)  = 0.0
         emissstokes(i, 4)  = 0.0
-        IF ((wanted_fastem_ver == 2 .OR. (wanted_fastem_ver == 3 .AND. geom%seczen <= 2.0_JPRB)) .AND. &
+        IF (opts%rt_mw%fastem_version == 3) THEN
+! Add azimuthal component from Fuzhong Weng (NOAA/NESDIS) based on work by Dr. Gene Poe (NRL)
+! Angle between wind direction and satellite azimuthal view angle
+! Assume 19m wind = 10m wind for now (fix later).
+          phi = pi - wind10_direction + prof%azangle * pi / 180.0_JPRB
+          u19 = wind10
+          DO ich = 0, 15
+            a1e = c(141 + ich * 12) + u19 * (c(142 + ich * 12) + u19 * (c(143 + ich * 12) + u19 * c(144 + ich * 12)))
+            a2e = c(145 + ich * 12) + u19 * (c(146 + ich * 12) + u19 * (c(147 + ich * 12) + u19 * c(148 + ich * 12)))
+            a3e = c(149 + ich * 12) + u19 * (c(150 + ich * 12) + u19 * (c(151 + ich * 12) + u19 * c(152 + ich * 12)))
+            i_freq = int(ich / 4_jpim) + 1                       ! 37, 19, 10, 7 GHz
+            j_stokes                     = mod(ich, 4_jpim) + 1
+            tbfixed(j_stokes, i_freq, 1) = a1e
+            tbfixed(j_stokes, i_freq, 2) = a2e
+            tbfixed(j_stokes, i_freq, 3) = a3e
+          ENDDO
+          DO M = 1, 3
+            DO istokes = 1, 4
+              efixed(1, istokes, M) = tbfixed(istokes, 4, M)! 7   GHz
+              efixed(2, istokes, M) = tbfixed(istokes, 3, M)! 10  GHz
+              efixed(3, istokes, M) = tbfixed(istokes, 2, M)! 19  GHz
+              efixed(4, istokes, M) = tbfixed(istokes, 1, M)! 37  GHz
+            ENDDO
+! Interpolate results to required frequency based on 7, 10, 19, 37 GHz
+            IF (freq_ghz .LE. freqfixed(1)) THEN
+              einterpolated(:, M) = efixed(1, :, M)
+            ELSE IF (freq_ghz .GE. freqfixed(4)) THEN
+              einterpolated(:, M) = efixed(4, :, M)
+            ELSE
+              IF (freq_ghz .LT. freqfixed(2)                                 ) ifreq               = 2
+              IF (freq_ghz .LT. freqfixed(3) .AND. freq_ghz .GE. freqfixed(2)) ifreq               = 3
+              IF (freq_ghz .GE. freqfixed(3)                                 ) ifreq               = 4
+              dfreq               = (freq_ghz - freqfixed(ifreq - 1)) / (freqfixed(ifreq) - freqfixed(ifreq - 1))
+              einterpolated(:, M) = efixed(ifreq - 1, :, M) + dfreq * (efixed(ifreq, :, M) - efixed(ifreq - 1, :, M))
+            ENDIF
+          ENDDO
+          DO istokes = 1, 4
+            azimuthal_emiss = 0.0_JPRB
+            DO M = 1, 3
+              IF (istokes .LE. 2) THEN
+                azimuthal_emiss = azimuthal_emiss +      &
+                  & einterpolated(istokes, M) * cos(m * phi) * (1.0_JPRB - geom%coszen) / (1.0_JPRB - 0.6018_JPRB)
+              ELSE
+                azimuthal_emiss = azimuthal_emiss +      &
+                  & einterpolated(istokes, M) * sin(m * phi) * (1.0_JPRB - geom%coszen) / (1.0_JPRB - 0.6018_JPRB)
+              ENDIF
+            ENDDO
+            emissstokes(i, istokes) = emissstokes(i, istokes) + azimuthal_emiss
+          ENDDO
+        ENDIF
+        IF ((opts%rt_mw%fastem_version == 2 .OR. (opts%rt_mw%fastem_version == 3 .AND. geom%seczen <= 2.0_JPRB)) .AND. &
           & transmission_aux%thermal_path1%tau_surf(0, i) < 0.9999_JPRB .AND. &
           & transmission_aux%thermal_path1%tau_surf(0, i) > 0.00001_JPRB) THEN
 !Convert windspeed to slope variance using the Cox and Munk model
@@ -430,59 +460,9 @@ SUBROUTINE rttov_calcemis_mw_k( &
 ! * Now run K code of fastem
 !
 ! Only apply non-specular correction for Fastem-3 if theta < 60 degrees
-        IF ((wanted_fastem_ver == 2 .OR. (wanted_fastem_ver == 3 .AND. geom%seczen <= 2.0_JPRB)) .AND. &
+        IF ((opts%rt_mw%fastem_version == 2 .OR. (opts%rt_mw%fastem_version == 3 .AND. geom%seczen <= 2.0_JPRB)) .AND. &
           & transmission_aux%thermal_path1%tau_surf(0, i) < 0.9999_JPRB .AND. &
           & transmission_aux%thermal_path1%tau_surf(0, i) > 0.00001_JPRB) THEN
-          IF (wanted_fastem_ver == 3) THEN
-! Add azimuthal component from Fuzhong Weng (NOAA/NESDIS) based on work by Dr. Gene Poe (NRL)
-! Angle between wind direction and satellite azimuthal view angle
-! Assume 19m wind = 10m wind for now (fix later).
-            phi = pi - wind10_direction + prof%azangle * pi / 180.0_JPRB
-            u19 = wind10
-            DO ich = 0, 15
-              a1e = c(141 + ich * 12) + u19 * (c(142 + ich * 12) + u19 * (c(143 + ich * 12) + u19 * c(144 + ich * 12)))
-              a2e = c(145 + ich * 12) + u19 * (c(146 + ich * 12) + u19 * (c(147 + ich * 12) + u19 * c(148 + ich * 12)))
-              a3e = c(149 + ich * 12) + u19 * (c(150 + ich * 12) + u19 * (c(151 + ich * 12) + u19 * c(152 + ich * 12)))
-              i_freq = int(ich / 4_jpim) + 1                       ! 37, 19, 10, 7 GHz
-              j_stokes                     = mod(ich, 4_jpim) + 1
-              tbfixed(j_stokes, i_freq, 1) = a1e
-              tbfixed(j_stokes, i_freq, 2) = a2e
-              tbfixed(j_stokes, i_freq, 3) = a3e
-            ENDDO
-            DO M = 1, 3
-              DO istokes = 1, 4
-                efixed(1, istokes, M) = tbfixed(istokes, 4, M)! 7   GHz
-                efixed(2, istokes, M) = tbfixed(istokes, 3, M)! 10  GHz
-                efixed(3, istokes, M) = tbfixed(istokes, 2, M)! 19  GHz
-                efixed(4, istokes, M) = tbfixed(istokes, 1, M)! 37  GHz
-              ENDDO
-! Interpolate results to required frequency based on 7, 10, 19, 37 GHz
-              IF (freq_ghz .LE. freqfixed(1)) THEN
-                einterpolated(:, M) = efixed(1, :, M)
-              ELSE IF (freq_ghz .GE. freqfixed(4)) THEN
-                einterpolated(:, M) = efixed(4, :, M)
-              ELSE
-                IF (freq_ghz .LT. freqfixed(2)                                 ) ifreq               = 2
-                IF (freq_ghz .LT. freqfixed(3) .AND. freq_ghz .GE. freqfixed(2)) ifreq               = 3
-                IF (freq_ghz .GE. freqfixed(3)                                 ) ifreq               = 4
-                dfreq               = (freq_ghz - freqfixed(ifreq - 1)) / (freqfixed(ifreq) - freqfixed(ifreq - 1))
-                einterpolated(:, M) = efixed(ifreq - 1, :, M) + dfreq * (efixed(ifreq, :, M) - efixed(ifreq - 1, :, M))
-              ENDIF
-            ENDDO
-            DO istokes = 1, 4
-              azimuthal_emiss = 0.0_JPRB
-              DO M = 1, 3
-                IF (istokes .LE. 2) THEN
-                  azimuthal_emiss = azimuthal_emiss +      &
-                    & einterpolated(istokes, M) * cos(m * phi) * (1.0_JPRB - geom%coszen) / (1.0_JPRB - 0.6018_JPRB)
-                ELSE
-                  azimuthal_emiss = azimuthal_emiss +      &
-                    & einterpolated(istokes, M) * sin(m * phi) * (1.0_JPRB - geom%coszen) / (1.0_JPRB - 0.6018_JPRB)
-                ENDIF
-              ENDDO
-              emissstokes(i, istokes) = emissstokes(i, istokes) + azimuthal_emiss
-            ENDDO
-          ENDIF
           zreflmod_v_k                      = reflectstokes_k(i, 1) * (1.0_JPRB - emissstokes(i, 1))
           zreflmod_h_k                      = reflectstokes_k(i, 2) * (1.0_JPRB - emissstokes(i, 2))
           zreflmod_v_k                      = zreflmod_v_k - 0.5_JPRB * reflectstokes_k(i, 3) * emissstokes(i, 3) -      &
@@ -553,7 +533,7 @@ SUBROUTINE rttov_calcemis_mw_k( &
         ELSE
           emissstokes_k(i, :) = emissstokes_k(i, :) - reflectstokes_k(i, :)
         ENDIF
-        IF (wanted_fastem_ver == 3) THEN
+        IF (opts%rt_mw%fastem_version == 3) THEN
           azimuthal_emiss_k = 0.0_JPRB
           phi_k             = 0.0_JPRB
           DO istokes = 1, 4
@@ -620,7 +600,11 @@ SUBROUTINE rttov_calcemis_mw_k( &
           emissstokes_k(i, Ich) = emissstokes_k(i, ich) * (1.0_JPRB - foam_cor(ich))
         ENDDO
 !Apply foam correction
-        wind10_k             = wind10_k + foam_cor_k * c(22) * c(23) * (wind10 ** (c(23) - 1.0_JPRB))
+        IF (.NOT. opts%rt_mw%supply_foam_fraction) THEN
+          wind10_k             = wind10_k + foam_cor_k * c(22) * c(23) * (wind10 ** (c(23) - 1.0_JPRB))
+        ELSE
+          prof_k%skin%foam_fraction = prof_k%skin%foam_fraction + foam_cor_k
+        ENDIF
 !1.3.3) Large scale geometric correction
 !------
         fresnel_v_k          =  - emissstokes_k(i, 1) * small_rough_cor
@@ -713,7 +697,7 @@ SUBROUTINE rttov_calcemis_mw_k( &
         Temperature_k       = 0.0_JPRB
         Salinity_k          = 0.0_JPRB
         CALL rttov_fastem5_k( &
-              & wanted_fastem_ver,&
+              & opts%rt_mw%fastem_version,&
               & freq_ghz,         &
               & Zenith_Angle,     &
               & prof%skin%t,      &
@@ -728,17 +712,19 @@ SUBROUTINE rttov_calcemis_mw_k( &
               & jreflectivity,    &
               & Transmittance,    &
               & Rel_Azimuth,      &
-              & opts%rt_mw%revised_azimuth, &
               & Transmittance_k,  &
-              & Rel_Azimuth_k)! Output
+              & Rel_Azimuth_k,    & ! Output
+              & Supply_Foam_Fraction = opts%rt_mw%supply_foam_fraction, &
+              & Foam_Fraction = prof%skin%foam_fraction, &
+              & Foam_Fraction_k = prof_k%skin%foam_fraction)
         prof_k%skin%salinity              = prof_k%skin%salinity + Salinity_k
         tcelsius_k                        = tcelsius_k + Temperature_k
         wind10_sq_k                       = 0.0_JPRB
-        wind10_direction_k                = wind10_direction_k + Rel_Azimuth_k * 180.0_JPRB / pi
+        wind10_direction_k              = wind10_direction_k + Rel_Azimuth_k * 180.0_JPRB / pi
         wind10_K = wind10_K + Wind_Speed_k
         transmission_aux_k%thermal_path1%tau_surf(0, i) = transmission_aux_k%thermal_path1%tau_surf(0, i) + Transmittance_k
       END SELECT
-      prof_k%skin%t = prof_k%skin%t + tcelsius_k
+      IF (opts%rt_mw%fastem_version > 0) prof_k%skin%t = prof_k%skin%t + tcelsius_k
       windangle_k   = wind10_direction_k * quadcof(iquadrant, 2)
       windratio_k   = 0.0_JPRB
       windratio_k   = windangle_k / (1.0_JPRB + windratio * windratio)
@@ -862,6 +848,6 @@ SUBROUTINE rttov_calcemis_mw_k( &
       prof_k%skin%fastem(5) = prof_k%skin%fastem(5) + large_rough_k
     ENDIF
   ENDDO
-  emissivity_k(:) = emissivity_k(:) - reflectivity_k(:)
+  WHERE (calcemis) emissivity_k(:) = emissivity_k(:) - reflectivity_k(:)
   IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMIS_MW_K', 1_jpim, ZHOOK_HANDLE)
 END SUBROUTINE rttov_calcemis_mw_k

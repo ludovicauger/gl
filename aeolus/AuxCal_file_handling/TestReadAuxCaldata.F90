@@ -10,7 +10,6 @@ program TestReadAuxCaldata
   !
   !  #]
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE AuxCal_DataStructure, only: AuxCal_DataType, Init_AuxCal_DataStructure, &
        Delete_AuxCal_DataStructure, Check_CAL_DS_with_Dummy_data
   USE ReadAuxCaldata, only: ReadAuxCalfile, InitReadAuxCalfileModule

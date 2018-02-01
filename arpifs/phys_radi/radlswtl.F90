@@ -309,7 +309,6 @@ ZREFDE = RRE2DE
 ZDEFRE = 1.0_JPRB / ZREFDE
 
 ZRII0 = 0.0_JPRB
-
 DO JL = KIDIA,KFDIA
   ZFCUP (JL,KLEV+1) = 0.0_JPRB
   ZFCUP5(JL,KLEV+1) = 0.0_JPRB
@@ -1326,27 +1325,29 @@ IF (ZRMUZ > 0.0_JPRB .AND. LERADSW2) THEN
 !   & ZFCDWN , ZFCUP &
    & )  
 
-ENDIF
+
 
 !     ------------------------------------------------------------------
 
 !*         5.     FILL UP THE MODEL NET LW AND SW RADIATIVE FLUXES
 !                 ------------------------------------------------
 
-DO JK = 1 , KLEV+1
-  DO JL = KIDIA,KFDIA
-    ZFSUP  (JL,JK) = ZFSUP(JL,JK)*ZFACT5(JL)
-    ZFSDWN (JL,JK) = ZFSDWN(JL,JK)*ZFACT5(JL)
-    ZFSUP5 (JL,JK) = ZFSUP5(JL,JK) * ZFACT5(JL)
-    ZFSDWN5(JL,JK) = ZFSDWN5(JL,JK) * ZFACT5(JL)
+
+  DO JK = 1 , KLEV+1
+    DO JL = KIDIA,KFDIA
+      ZFSUP  (JL,JK) = ZFSUP(JL,JK)*ZFACT5(JL)
+      ZFSDWN (JL,JK) = ZFSDWN(JL,JK)*ZFACT5(JL)
+      ZFSUP5 (JL,JK) = ZFSUP5(JL,JK) * ZFACT5(JL)
+      ZFSDWN5(JL,JK) = ZFSDWN5(JL,JK) * ZFACT5(JL)
 
 ! diagnostic clear sky quantities
 !    ZFCUP  (JL,JK) = ZFCUP(JL,JK)*ZFACT5(JL)
 !    ZFCDWN (JL,JK) = ZFCDWN(JL,JK)*ZFACT5(JL)
 !    ZFCUP5 (JL,JK) = ZFCUP5(JL,JK) * ZFACT5(JL)
 !    ZFCDWN5(JL,JK) = ZFCDWN5(JL,JK) * ZFACT5(JL)
+    ENDDO
   ENDDO
-ENDDO
+ENDIF
 
 DO JKL = 1 , KLEV+1
   JK = KLEV+1 + 1 - JKL

@@ -20,7 +20,6 @@ module RBC_SPH
   !                           added error_flag to Print_DSD routine
   !    29-Mar-2006 D. Tan     Add FP_DSD + quality params (L2B IODD Version 1.0)
   !    11-Apr-2006 P. Poli    changed Start/Stop laser freq offset to FAdo56
-  !    12-May-2006 D. Tan     Null use of ParKind1 module
   !    17-Aug-2006 P. Poli    Fixed bug in assignment of 
   !                           Total_Num_of_Corrupt_*_RefP
   !    09-Mar-2007 D. Tan     Use ee_sph_name.
@@ -42,7 +41,6 @@ module RBC_SPH
   !
   !  #] 
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE XML_module, only: xml_node_type, &
        max_str_len, xml_node_get_string, &
        check_length_xml_item, check_string_length, &

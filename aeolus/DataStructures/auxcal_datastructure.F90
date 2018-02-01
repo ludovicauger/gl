@@ -16,7 +16,6 @@ module AuxCal_DataStructure
   !
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE DirectBinaryIO, only: DirectBinaryIO_fileunit_type
   USE FixedHeader, only: FH_type, Init_FH, AsciiWrite_FH, Fill_FH_items
   USE MainProductHeader, only: MPH_type, Init_MPH, AsciiWrite_MPH, &
@@ -54,6 +53,10 @@ module AuxCal_DataStructure
   !  #[ Parameter and data type definitions
   implicit none
 
+  ! NOTE: the definition of this one has been moved to
+  ! the AUX_CAL DPM_and_IODD document: AE-TN-MFG-L2P-CAL-004
+  ! latest version is: v3.3, dated 30/06/2016
+  
   ! see L2A IODD v2.4, sec. 4.2.3, table 42
   TYPE Cal_Coeff_Mie_Fd_type
      real(FAdoxy) :: C2
@@ -117,7 +120,7 @@ module AuxCal_DataStructure
   character(len=*), parameter:: not_associated2 = " [seems not associated]"
 
   ! debugging switch
-  logical, parameter :: debug = .true.
+  logical, parameter :: debug = .false.
 
   !  #]
   !  #[ Module interface

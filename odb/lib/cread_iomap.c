@@ -13,7 +13,7 @@ extern void create_iomap_( /* A Fortran routine in "odb/lib/create_iomap.F90" */
     cint_t *kpoolno, cint_t *kfileno, cint_t *koffset, cint_t *klength, cint_t *krows, cint_t *kcols,
     int *kret
     /* Hidden arguments */
-    , int cdfile_len, int cdtbl_len);
+    , long cdfile_len, long cdtbl_len);
 
 PUBLIC void
 cread_iomap_(const int *handle,

@@ -111,7 +111,6 @@ support/compiler_features_hpux.F90
 support/compiler_features_necsx.F90
 support/compiler_features_pgf90.F90
 support/compiler_features_sgi_irix.F90
-support/parkind1_dummy.F90
 BUFR_file_handling/L1B_ee2bufr.F90
 BUFR_file_handling/TestL1B_ee2bufr.F90
 ee_cfi_wrapper_module/ee_xml_wrapper.c
@@ -122,7 +121,6 @@ ee_cfi_wrapper_module/xml_module.F90
 external/compute_groundtrack.c
 external/yomlun_ifsaux_dummy.F90
 external/dummy_odb_module.F90
-support/parkind1_dummy.F90
 support/GetByteSizeInt.c
 support/GetByteSizeLong.c
 AMD_file_handling/ODB_to_AMDdata.F90

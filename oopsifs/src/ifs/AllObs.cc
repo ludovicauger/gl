@@ -19,7 +19,7 @@ namespace ifs {
 // -----------------------------------------------------------------------------
 
 AllObs::AllObs(ObsSpaceODB & odb) : f90oper_(0), odb_(odb), inputs_() {
-  obs_oper_setup_f90(odb_.toFortran(), &f90oper_);
+  obs_oper_setup_f90(f90oper_,odb_.toFortran());
   // Temporary hack for defining variables. YT
 //  const long ilin = 0;  // 1 is for linear
 //  const long ictl = 0;  // 1 is for control variable only
@@ -34,24 +34,24 @@ AllObs::AllObs(ObsSpaceODB & odb) : f90oper_(0), odb_(odb), inputs_() {
 // -----------------------------------------------------------------------------
 
 AllObs::~AllObs() {
-  obs_oper_delete_f90(&f90oper_);
+  obs_oper_delete_f90(f90oper_);
   Log::trace() << "AllObs destructed" << std::endl;
 }
 
 // -----------------------------------------------------------------------------
 
 void AllObs::obsEquiv(const GomsIFS & gom, ObsVector & ovec,
-                      const ObsBias & obc, const ModelIFS & model) const {
+                      const ObsBias & obc) const {
   ASSERT(f90oper_ != 0);
-  allobs_equiv_f90(&f90oper_, odb_.toFortran(), gom.toFortran(), ovec.toFortran(),
-                   obc.toFortran(), model.toFortran());
+  allobs_equiv_f90(f90oper_, odb_.toFortran(), gom.toFortran(), ovec.toFortran(),
+                   obc.toFortran(),obc.toFortran2());
 }
 
 // -----------------------------------------------------------------------------
 
 void AllObs::generateObsError(const eckit::Configuration & conf) {
   const eckit::Configuration * config = &conf;
-  allobs_seterror_f90(odb_.toFortran(), &f90oper_, &config);
+  allobs_seterror_f90(f90oper_,odb_.toFortran(),&config);
 }
 
 // -----------------------------------------------------------------------------

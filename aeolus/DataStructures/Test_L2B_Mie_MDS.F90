@@ -16,7 +16,6 @@ program TestL2B_Mie_MDS
   !
   !  #]   
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L2B_Mie_MDS, only: L2B_Mie_MDS_type, Init_L2B_Mie_MDS, &
        Print_L2B_Mie_MDS, & 
        Write_L2B_Mie_MDS, Read_L2B_Mie_MDS, &

@@ -37,7 +37,9 @@ SAVE
     INTEGER(KIND=JPIM),PARAMETER:: IEXTR_ROH=8,IEXTR_PH=9, IEXTR_ROH_TROP=10, IEXTR_CHEMX=11
 
 TYPE :: TCHEM
-     CHARACTER(LEN=10)    :: CHEM_SCHEME 
+     CHARACTER(LEN=20)    :: CHEM_SCHEME 
+!  mass diagnostics switch  
+     LOGICAL    :: LCHEM_DIA
 !  mass diagnostics switch for specific chemistry budget  (OH PHOTO OH_TROP PHOTO_trop ) 
      LOGICAL    :: LCHEM_DIAC
 !  output of photolysis rates in extra ) 
@@ -67,8 +69,12 @@ TYPE :: TCHEM
     LOGICAL     :: LCHEM_WDFR 
 !  apply htap setting   
     LOGICAL     :: LCHEM_HTAP 
+!  year if pre-historic application (pre 2000)    
+    INTEGER(KIND=JPIM) :: KCHEM_YEARPI 
 ! fixed CH4 value 
     REAL(KIND=JPRB) :: RCH4CONST  
+! variable to select the solver type (CB05-chemistry)
+    INTEGER(KIND=JPIM) :: KCHEM_SOLVE
 ! variable use chemistry o3 in radiation (need NGHGRAD=20,  LEPO3RA=true )
     LOGICAL :: LCHEM_O3RAD
 ! variable use prognostic aersol for photolysis and heterogenous uptake

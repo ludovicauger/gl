@@ -40,10 +40,9 @@ INTEGER(KIND=JPIM) :: JOBS, JSET, JTYP, IRET, INFO(1)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "getdb.h"
-#include "putdb.h"
-#include "abortdb.h"
-
+#include "getdb.intfb.h"
+#include "putdb.intfb.h"
+#include "abortdb.intfb.h"
 #include "abor1.intfb.h"
 
 #include "openmp_obs.h"

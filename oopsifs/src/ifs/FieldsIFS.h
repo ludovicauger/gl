@@ -4,11 +4,10 @@
 #include <string>
 
 #include <boost/shared_ptr.hpp>
+#include <boost/scoped_ptr.hpp>
 
 #include "ifs/GeometryIFS.h"
 #include "ifs/VariablesIFS.h"
-#include "ifs/ModelIFS.h"
-#include "ifs/LinearModelIFS.h"
 #include "util/DateTime.h"
 #include "util/Duration.h"
 #include "util/ObjectCounter.h"
@@ -31,7 +30,6 @@ class FieldsIFS : private util::ObjectCounter<FieldsIFS> {
 
 // Constructors and basic operators
   FieldsIFS(const GeometryIFS &, const VariablesIFS &,  const ModelIFS &);
-  FieldsIFS(const GeometryIFS &, const VariablesIFS &,  const LinearModelIFS &);
   FieldsIFS(const GeometryIFS &, const VariablesIFS &);
   FieldsIFS(const FieldsIFS &, const bool copyFields = true);
   ~FieldsIFS();
@@ -41,6 +39,7 @@ class FieldsIFS : private util::ObjectCounter<FieldsIFS> {
   FieldsIFS & operator-=(const FieldsIFS &);
   FieldsIFS & operator*=(const double &);
   void zero();
+  void random();
   void axpy(const double &, const FieldsIFS &);
   double dot_product_with(const FieldsIFS &) const;
   void schur_product_with(const FieldsIFS &);
@@ -58,9 +57,9 @@ class FieldsIFS : private util::ObjectCounter<FieldsIFS> {
 // Utilities
   //void setModel(const int ) const ; 
   void setModel(const ModelIFS & ) ; 
-  void setModel(const LinearModelIFS & ) ; 
   void read(const eckit::Configuration &, util::DateTime &, util::Duration &);
-  void write(const eckit::Configuration &, const util::DateTime &, const util::Duration &) const;
+  void write(const eckit::Configuration &, const util::DateTime &, const util::Duration &, 
+             const util::Duration &) const;
   double norm() const;
   friend std::ostream & operator<< (std::ostream & os, const FieldsIFS & fld) {
     fld.print(os); return os;
@@ -72,8 +71,6 @@ class FieldsIFS : private util::ObjectCounter<FieldsIFS> {
   //boost::shared_ptr<ModelIFS> model() {return model_;}
   ModelIFS & model() {return *model_;}
   const ModelIFS & model() const {return *model_;}
-  LinearModelIFS & linmodel() {return *linmodel_;}
-  const LinearModelIFS & linmodel() const {return *linmodel_;}
 
  private:
   void print(std::ostream &) const;
@@ -83,7 +80,6 @@ class FieldsIFS : private util::ObjectCounter<FieldsIFS> {
   //ModelIFS * model_;
 //  boost::shared_ptr<ModelIFS> model_;
   boost::scoped_ptr<ModelIFS> model_;
-  boost::scoped_ptr<LinearModelIFS> linmodel_;  // very ugly to have both model and linearmodel; if it works, clean up later
 
 };
 

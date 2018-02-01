@@ -21,7 +21,7 @@ module supergom_class
 use parkind1, only : jpim, jpib, jprb
 use yomhook , only : lhook, dr_hook
 use gom_mod , only : type_gom, gom_set_all, gom_print_rms, gom_get, &
-  & gom_destroy, gom_nflevg, gom_dotprod, nhash, gom_self_checksum, gom_nhoriz
+  & gom_destroy, gom_nflevg, gom_dotprod, nhash, gom_self_checksum, gom_nhoriz,gom_set_random
 use gom_plus, only : type_gom_plus, gom_plus_create, gom_plus_create_ad, &
   & gom_plus_dim_alloc, gom_plus_read_dump, gom_plus_dump, gom_plus_destroy, &
   & gom_plus_zero, gom_plus_copy, gom_plus_make_slant_path, gom_plus_make_slant_path_tl, &
@@ -32,6 +32,7 @@ use surface_fields_mix , only : tsurf
 use obsop_sets, only : type_set_info, class_obsop_sets
 use yomgmv, only : tgmv
 use yomvert, only  : tvertical_geom,alloc_copy_vertical_geom,dealloc_vertical_geom
+use type_model, only : model
 use yomectab, only : tecvar
 !use yom_ygfl, only : ygfl
 use yomlun, only: nulout
@@ -67,6 +68,10 @@ type, public :: class_supergom
   ! yroa : for observations (adjoint)
   type(sl_struct) :: yroa
 
+  ! Very nasty store of the model object still needed to call model_at_obs from OOPS
+  ! Not used by IFS, should be got rid of ASAP (inserted at CY45R1)
+  type(model), pointer :: model_obj_ptr => null()
+
 contains
 
   ! Constructors
@@ -93,6 +98,7 @@ contains
   procedure :: set_zero
   procedure :: dotprod
   procedure :: print_rms
+  procedure :: set_random
 
   ! Dump GOM plus files so that the observation-side supergom can be used offline
   procedure :: offline_dump
@@ -101,6 +107,9 @@ contains
   procedure, private :: grab_model_vert_details
 
   procedure, private :: create_sl_structs
+  
+  procedure :: set_model_obj_ptr
+  procedure :: get_model_obj_ptr
 
   ! Choice of callable destructor, or rely on "final" to call it for you
   procedure :: supergom_destroy 
@@ -138,7 +147,7 @@ subroutine create(this,ydgeometry,ydmodel,ydobslocs,ldobstl,ldcasig)
   if (lhook) call dr_hook('create%class_supergom',0,zhook_handle)
 
   allocate(this%gom)
-  call su_surf_flds(ydgeometry%yrdimv,ysurf,ydmodel)
+  call su_surf_flds(ydgeometry%yrdimv,ysurf,ydmodel,ldverbose=.false.)
   call sugoms(ydgeometry,ysurf,ydmodel%yrml_phy_g%yrdphy,ydmodel%yrml_gconf,ydmodel%yrml_dyn%yrslrep,ydmodel%yrml_phy_mf%yrphy, &
  & ydobslocs,this%gom,ldobstl,ldcasig)
 ! DEALLOCATE YSURF now
@@ -258,9 +267,10 @@ end subroutine create_sl_structs
 !------------------------------------------------------------------------
 ! AJGDB waiting desperately for a proper model state as input here...
 subroutine model_in(this,&
- & ydgeometry,ydgmv,ydsurf,yddyn,ydphy,kdimgmv,ydecvar,ygfl,pgfl,pgmv,pgmvs,&
+ & ydgeometry,ydgmv,ydsurf,ydphy,kdimgmv,ydecvar,ygfl,pgfl,pgmv,pgmvs,&
  & psp_sb,psp_sg,psp_rr,psp_cl,psp_x2,psp_ci,&
- & psd_vf,psd_vv,psd_vd,psd_ws,psd_vx,ldgp_done,ldupd_done)
+!LLL & psd_vf,psd_vv,psd_vd,psd_ws,psd_vx,ldgp_done,ldupd_done)
+ & psd_vf,psd_vv,psd_vd,psd_ws,psd_vx,psd_vn,ldgp_done,ldupd_done)
   use yomdyn   , only : tdyn
   use yomphy   , only : tphy
   use yom_ygfl , only : type_gfld
@@ -268,7 +278,6 @@ subroutine model_in(this,&
   type(geometry)       ,intent(in)    :: ydgeometry
   type(tgmv)           ,intent(inout) :: ydgmv
   type(tsurf)          ,intent(inout) :: ydsurf
-  type(tdyn)           ,intent(inout) :: yddyn
   type(tphy)           ,intent(inout) :: ydphy
   integer(kind=jpim)   ,intent(in)    :: kdimgmv
   type(tecvar)         ,intent(in)    :: ydecvar
@@ -288,6 +297,9 @@ subroutine model_in(this,&
   real(kind=jprb)      ,intent(in)    :: psd_vd(ydgeometry%yrdim%nproma,ydsurf%ysd_vdd%ndim,ydgeometry%yrdim%ngpblks)
   real(kind=jprb)      ,intent(in)    :: psd_ws(ydgeometry%yrdim%nproma,ydsurf%ysd_wsd%ndim,ydgeometry%yrdim%ngpblks)
   real(kind=jprb)      ,intent(in)    :: psd_vx(ydgeometry%yrdim%nproma,ydsurf%ysd_vxd%ndim,ydgeometry%yrdim%ngpblks)
+!LLL
+  real(kind=jprb)      ,intent(in)    :: psd_vn(ydgeometry%yrdim%nproma,ydsurf%ysd_vnd%ndim,ydgeometry%yrdim%ngpblks)
+!LLL
   logical              ,intent(in)    :: ldgp_done ! to handle the last timestep, when gp model does not run
   logical              ,intent(in)    :: ldupd_done ! used by neutral winds (affects scatterometer only)
 
@@ -297,9 +309,9 @@ subroutine model_in(this,&
   if(any(this%gom_checksum /= gom_self_checksum(this%gom)))&
     & call abor1("GOM is invalid: maybe corrupted or a bad pointer")
 
-  call cobsall(ydgeometry,ygfl,yddyn,ydphy,this%yrob,ydgmv,ydsurf,kdimgmv,this%gom,ydecvar,pgfl,pgmv,pgmvs,&
+  call cobsall(ydgeometry,ygfl,ydphy,this%yrob,ydgmv,ydsurf,kdimgmv,this%gom,ydecvar,pgfl,pgmv,pgmvs,&
     &          psp_sb,psp_sg,psp_rr,psp_cl,psp_x2,psp_ci,&
-    &          psd_vf,psd_vv,psd_vd,psd_ws,psd_vx,ldgp_done,ldupd_done)
+    &          psd_vf,psd_vv,psd_vd,psd_ws,psd_vx,psd_vn,ldgp_done,ldupd_done)
 
   if (lhook) call dr_hook('model_in%class_supergom',1,zhook_handle)
 end subroutine model_in
@@ -307,7 +319,7 @@ end subroutine model_in
 !------------------------------------------------------------------------
 ! AJGDB waiting desperately for a proper model state as input here...
 subroutine model_in_tl(this,&
-  & ydgeometry,ydgmv,ydsurf,yddyn,ydphy,ydecvar,ygfl,pgfl,pgmv,pgmvs,psd_vd,ldgp_done,ldupd_done,ydgom5)
+  & ydgeometry,ydgmv,ydsurf,ydphy,ydecvar,ygfl,pgfl,pgmv,pgmvs,psd_vd,psd_vn,ldgp_done,ldupd_done,ydgom5)
   use yomdyn   , only : tdyn
   use yomphy   , only : tphy
   use yom_ygfl , only : type_gfld
@@ -315,7 +327,6 @@ subroutine model_in_tl(this,&
   type(geometry)       , intent(in)    :: ydgeometry
   type(tgmv)           , intent(inout) :: ydgmv
   type(tsurf)          , intent(inout) :: ydsurf
-  type(tdyn)           , intent(inout) :: yddyn
   type(tphy)           , intent(inout) :: ydphy
   type(tecvar)         , intent(in)    :: ydecvar
   type(type_gfld)      , intent(inout) :: ygfl
@@ -325,6 +336,9 @@ subroutine model_in_tl(this,&
                                              & ydgeometry%yrdim%ngpblks)
   real(kind=jprb)      , intent(inout) :: pgmvs(ydgeometry%yrdim%nproma,ydgmv%ndimgmvs,ydgeometry%yrdim%ngpblks)
   real(kind=jprb)      , intent(in)    :: psd_vd(ydgeometry%yrdim%nproma,ydsurf%ysd_vdd%ndim,ydgeometry%yrdim%ngpblks)
+!LLL
+  real(kind=jprb)      , intent(in)    :: psd_vn(ydgeometry%yrdim%nproma,ydsurf%ysd_vnd%ndim,ydgeometry%yrdim%ngpblks)
+!LLL
   logical              , intent(in)    :: ldgp_done ! to handle the last timestep, when gp model does not run
   logical              , intent(in)    :: ldupd_done ! used by neutral winds (affects scatterometer only)
   type(class_supergom) , intent(in)    :: ydgom5 ! Trajectory supergom, actually only needed for compass for rotate_uv
@@ -335,8 +349,8 @@ subroutine model_in_tl(this,&
   if(any(this%gom_checksum /= gom_self_checksum(this%gom))) &
     & call abor1("GOM is invalid: maybe corrupted or a bad pointer")
 
-  call cobsalltl(ydgeometry,ygfl,yddyn,ydphy,this%yrob,ydgmv,ydsurf,this%gom,ydgom5%gom,ydecvar,pgfl,pgmv,pgmvs,psd_vd, &
- & ldgp_done,ldupd_done)
+  call cobsalltl(ydgeometry,ygfl,ydphy,this%yrob,ydgmv,ydsurf,this%gom,ydgom5%gom,ydecvar,pgfl,pgmv,pgmvs,psd_vd, &
+ & psd_vn,ldgp_done,ldupd_done)
 
   if (lhook) call dr_hook('model_in_tl%class_supergom',1,zhook_handle)
 end subroutine model_in_tl
@@ -344,14 +358,13 @@ end subroutine model_in_tl
 !------------------------------------------------------------------------
 ! AJGDB waiting desperately for a proper model state as input here...
 subroutine model_in_ad(this,&
-  & ydgeometry,ydgmv,ydsurf,yddyn,ydecvar,ygfl,pgfl,pgmv,pgmvs,psd_vd,ydgom5)
+  & ydgeometry,ydgmv,ydsurf,ydecvar,ygfl,pgfl,pgmv,pgmvs,psd_vd,psd_vn,ydgom5)
   use yomdyn   , only : tdyn
   use yom_ygfl , only : type_gfld
   class(class_supergom), intent(inout)  :: this
   type(geometry)       , intent(in)     :: ydgeometry
   type(tgmv)           , intent(inout)  :: ydgmv
   type(tsurf)          , intent(inout)  :: ydsurf
-  type(tdyn)           , intent(inout)  :: yddyn
   type(tecvar)         , intent(in)     :: ydecvar
   type(type_gfld)      , intent(inout)  :: ygfl
   real(kind=jprb)      , intent(inout)  :: pgfl(ydgeometry%yrdim%nproma,ydgeometry%yrdimv%nflevg,ygfl%ndim, &
@@ -360,6 +373,9 @@ subroutine model_in_ad(this,&
                                                & ydgeometry%yrdim%ngpblks)
   real(kind=jprb)      , intent(inout)  :: pgmvs(ydgeometry%yrdim%nproma,ydgmv%ndimgmvs,ydgeometry%yrdim%ngpblks)
   real(kind=jprb)      , intent(inout)  :: psd_vd(ydgeometry%yrdim%nproma,ydsurf%ysd_vdd%ndim,ydgeometry%yrdim%ngpblks)
+!LLL
+  real(kind=jprb)      , intent(inout)  :: psd_vn(ydgeometry%yrdim%nproma,ydsurf%ysd_vnd%ndim,ydgeometry%yrdim%ngpblks)
+!LLL
   type(class_supergom) , intent(in)     :: ydgom5 ! Trajectory supergom, actually only needed for compass for rotate_uv
 
   real(kind=jprb) :: zhook_handle
@@ -368,7 +384,7 @@ subroutine model_in_ad(this,&
   if(any(this%gom_checksum /= gom_self_checksum(this%gom))) &
     & call abor1("GOM is invalid: maybe corrupted or a bad pointer")
 
-  call cobsallad(ydgeometry,ygfl,yddyn,this%yroa,ydgmv,ydsurf,this%gom,ydgom5%gom,ydecvar,pgfl,pgmv,pgmvs,psd_vd)
+  call cobsallad(ydgeometry,ygfl,this%yroa,ydgmv,ydsurf,this%gom,ydgom5%gom,ydecvar,pgfl,pgmv,pgmvs,psd_vd,psd_vn)
 
   if (lhook) call dr_hook('model_in_ad%class_supergom',1,zhook_handle)
 end subroutine model_in_ad
@@ -585,6 +601,21 @@ subroutine set_zero(this)
 
   if (lhook) call dr_hook('set_zero%class_supergom',1,zhook_handle)
 end subroutine set_zero
+!------------------------------------------------------------------------
+! Set GOM arrays to random number - used in test of adjoint 
+subroutine set_random(this)
+  class(class_supergom), intent(inout) :: this
+
+  real(kind=jprb) :: zhook_handle
+  if (lhook) call dr_hook('set_random%class_supergom',0,zhook_handle)
+
+  if(any(this%gom_checksum /= gom_self_checksum(this%gom))) &
+    & call abor1("GOM is invalid: maybe corrupted or a bad pointer")
+
+  call gom_set_random(this%gom)
+
+  if (lhook) call dr_hook('set_random%class_supergom',1,zhook_handle)
+end subroutine set_random
 
 !------------------------------------------------------------------------
 ! Dot product of GOM pool (observation-side) arrays - used e.g. in adjoint test
@@ -641,6 +672,38 @@ subroutine grab_model_vert_details(this,ydgeometry)
 
   if (lhook) call dr_hook('grab_model_vert_details%class_supergom',1,zhook_handle)
 end subroutine grab_model_vert_details
+
+!------------------------------------------------------------------------
+! Manage the nasty store of model-model details
+subroutine set_model_obj_ptr(this,ydmodel)
+  class(class_supergom), intent(inout) :: this
+  type(model)          , intent(in),  target :: ydmodel
+
+  real(kind=jprb) :: zhook_handle
+  if (lhook) call dr_hook('set_model_obj_ptr%class_supergom',0,zhook_handle)
+  
+  this%model_obj_ptr => ydmodel
+
+  if (lhook) call dr_hook('set_model_obj_ptr%class_supergom',1,zhook_handle)
+end subroutine set_model_obj_ptr
+
+!------------------------------------------------------------------------
+! Manage the equally nasty retrieve of model-model details
+subroutine get_model_obj_ptr(this,ydmodel_ptr)
+  class(class_supergom), intent(in)    :: this
+  type(model), pointer , intent(inout) :: ydmodel_ptr
+
+  real(kind=jprb) :: zhook_handle
+  if (lhook) call dr_hook('get_model_obj_ptr%class_supergom',0,zhook_handle)
+  
+  if (associated(this%model_obj_ptr)) then
+    ydmodel_ptr => this%model_obj_ptr
+  else
+    call abor1("get_model_obj_ptr@class_supergom : pointer in supergom argument is not associated !")
+  endif
+
+  if (lhook) call dr_hook('get_model_obj_ptr%class_supergom',1,zhook_handle)
+end subroutine get_model_obj_ptr
 
 !------------------------------------------------------------------------
 ! Print GOM norms for diagnostics and logfiles

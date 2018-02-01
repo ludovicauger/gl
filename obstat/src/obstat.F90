@@ -28,7 +28,7 @@ real ztime,ztot
 character (len=8)  :: cdate
 character (len=10) :: ctime
 
-integer :: ij, ik
+integer :: ij, ik, js
 
 
 !    Initializations
@@ -101,6 +101,13 @@ if (lupdstat) then
 
 ! BUFR:    scan the file for data. Read and process one message per call.
 ! ODB/CMA: read and process one pool of CMA/ODB data per call.
+
+
+  !Way of speeding the computation of statistics by restricting loops to active statblocks
+  nbactive_statblocks=insdef
+  do js=1, insdef
+    active_statblocks(js)=js
+  enddo
 
   if (cobsformat=='ODB' .and. (odbfiletype=='MFB' .or. odbfiletype=='OFB')) then
     call odb2read(imaxread)

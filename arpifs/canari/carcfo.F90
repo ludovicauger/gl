@@ -31,9 +31,8 @@ INTEGER(KIND=JPIM) :: INWAG, INFO(1), IRET, IVNM, JW
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "getdb.h"
-#include "putdb.h"
-
+#include "getdb.intfb.h"
+#include "putdb.intfb.h"
 #include "writeoba.intfb.h"
 
 #include "openmp_obs.h"

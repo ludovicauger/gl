@@ -1,14 +1,29 @@
-subroutine rttov_scatt_setupindex (&
-  & nprofiles,  &  ! number of profiles
-  & n_chan,     &  ! number of channels 
-  & coef,       &  ! coef structure read in from rttov coef file
-  & nchannels,  &  ! number of calculated channels
-  & chanprof,   &  ! channels and profile numbers
-  & frequencies, & ! array, frequency number for each "channel"
-  & lchannel_subset) ! OPTIONAL array of logical flags to indicate a subset of channels
-                           
-! See RTTOV User guide for definitions of all these variables.
-
+! Description:
+!> @file
+!!   Set up channel/profile and frequency indices.
+!
+!> @brief
+!!   Set up channel/profile and frequency indices.
+!!
+!! @details
+!!   This subroutine populates the chanprof structure and the frequencies
+!!   array which are inputs to RTTOV-SCATT.
+!!
+!!   If the lchannel_subset array is not specified then nchannels must equal
+!!   nprofiles x n_chan. If the lchannel_subset array is supplied then
+!!   nchannels must be equal to the number of .TRUE. elements of
+!!   lchannel_subset. These .TRUE. elements correspond to the channels to be
+!!   simulated for each profile.
+!!
+!!
+!! @param[in]      nprofiles        Number of profiles
+!! @param[in]      n_chan           Number of channels in coefficient structure
+!! @param[in]      coef_rttov       RTTOV coefficients structure
+!! @param[in]      nchannels        Total number of channels to be simulated
+!! @param[out]     chanprof         List of channels/profiles to simulate
+!! @param[out]     frequencies      Frequency number for each channel being simulated
+!! @param[in]      lchannel_subset  Logical flags to select a subset of channels, optional
+!
 ! Copyright:
 !    This software was developed within the context of
 !    the EUMETSAT Satellite Application Facility on
@@ -18,12 +33,18 @@ subroutine rttov_scatt_setupindex (&
 !    within the NWP SAF. The partners in the NWP SAF are
 !    the Met Office, ECMWF, KNMI and MeteoFrance.
 !
-!    Copyright 2010, EUMETSAT, All Rights Reserved.
+!    Copyright 2015, EUMETSAT, All Rights Reserved.
+!
+subroutine rttov_scatt_setupindex (&
+  & nprofiles,  &  ! number of profiles
+  & n_chan,     &  ! number of channels 
+  & coef_rttov, &  ! coef structure read in from rttov coef file
+  & nchannels,  &  ! number of calculated channels
+  & chanprof,   &  ! channels and profile numbers
+  & frequencies, & ! array, frequency number for each "channel"
+  & lchannel_subset) ! OPTIONAL array of logical flags to indicate a subset of channels
 
 ! P. Bauer, P. Lopez, E. Moreau, D. Salmond   ECMWF    May 2004
-
-! 1. Set up indices for profiles/channels
-
 ! RTTOV_SCATT_SETUPINDEX is called from ONEDVAR_OBSOP_RTTOV, ONEDVAR_OBSOP_RTTOV_GRAD
 
 ! Modifications:
@@ -38,7 +59,7 @@ subroutine rttov_scatt_setupindex (&
 
 !* KIND     
 use parkind1,    only : jpim, jplm
-use rttov_types, only : rttov_coef, rttov_chanprof
+use rttov_types, only : rttov_coefs, rttov_chanprof
 !INTF_OFF
 use parkind1,    only : jprb
 !INTF_ON
@@ -46,7 +67,7 @@ implicit none
 
 integer (kind=jpim), intent ( in) :: nprofiles
 integer (kind=jpim), intent ( in) :: n_chan 
-type   (rttov_coef), intent ( in) :: coef 
+type  (rttov_coefs), intent ( in) :: coef_rttov
 integer (kind=jpim), intent ( in) :: nchannels
 logical (kind=jplm), optional, intent ( in) :: lchannel_subset(nprofiles, n_chan)
  
@@ -73,8 +94,8 @@ do i_prof = 1, nprofiles
   i_freq = 0
   do i_chan = 1, n_chan
    
-    polid = coef % fastem_polar (i_chan) + 1 ! polarisation ID of this channel
-    cwn = coef % ff_cwn(i_chan)
+    polid = coef_rttov % coef % fastem_polar (i_chan) + 1 ! polarisation ID of this channel
+    cwn = coef_rttov % coef % ff_cwn(i_chan)
 
     ! Below is a test to see if this channel represents a new frequency.
     ! The following 3 conditions must all hold in order to be same frequency as 

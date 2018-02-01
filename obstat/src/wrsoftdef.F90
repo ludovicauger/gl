@@ -139,7 +139,7 @@ if (lhuman) then
   enddo
 endif
 
-write(iout,'(''items='',10(i6))')  (sta(idx)%itm(jj),jj=1,sta(idx)%nbitm)
+write(iout,'(''items='',20(i6))')  (sta(idx)%itm(jj),jj=1,sta(idx)%nbitm)
 if (lhuman) then
   do jj=1,sta(idx)%nbitm
     citm=cobit(sta(idx)%itm(jj))

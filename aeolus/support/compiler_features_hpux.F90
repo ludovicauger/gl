@@ -12,7 +12,6 @@ MODULE Compiler_Features
   !
   ! Modifications:
   !    03-Apr-2006 J de Kloe  added flush_aeolus(fileunit)
-  !    12-May-2006 D. Tan     Null use of ParKind1 module
   !    16-Jan-2008 J. de Kloe phase out integer kind i_ 
   !    28-Apr-2009 D. Tan     Copy of gfortran version
   !    29-Apr-2009 J. de Kloe added getenv_aeolus
@@ -22,7 +21,6 @@ MODULE Compiler_Features
 
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Numerics, only: i4_
   !  #]
   !  #[ Variables and parameters

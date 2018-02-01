@@ -65,23 +65,23 @@ INTEGER (KIND = JPIM), INTENT(IN) :: KFDIA
 
 LOGICAL, INTENT(IN):: LDLAKEPOINT (:)
 
-REAL (KIND = JPRD), INTENT(IN) :: PDEPTH_W     (:)  ! The lake depth [m]
+REAL (KIND = JPRB), INTENT(IN) :: PDEPTH_W     (:)  ! The lake depth [m]
 
-REAL (KIND = JPRD), INTENT(IN) :: PI_ATM_FLK   (:)
-REAL (KIND = JPRD), INTENT(IN) :: PH_ICE_P_FLK (:)
-REAL (KIND = JPRD), INTENT(IN) :: PH_ML_P_FLK  (:)                   
+REAL (KIND = JPRB), INTENT(IN) :: PI_ATM_FLK   (:)
+REAL (KIND = JPRB), INTENT(IN) :: PH_ICE_P_FLK (:)
+REAL (KIND = JPRB), INTENT(IN) :: PH_ML_P_FLK  (:)                   
 
 TYPE (ROPTICPAR_MEDIUM), INTENT(IN) :: POPTICPAR_WATER ! Optical characteristics of water
 TYPE (ROPTICPAR_MEDIUM), INTENT(IN) :: POPTICPAR_ICE   ! Optical characteristics of ice
 
 TYPE(TFLAKE), INTENT(IN) :: YDFLAKE
 
-REAL (KIND = JPRD), INTENT(OUT) :: PI_ICE_FLK      (:)
-REAL (KIND = JPRD), INTENT(OUT) :: PI_BOT_FLK      (:)
-REAL (KIND = JPRD), INTENT(OUT) :: PI_W_FLK        (:)
-REAL (KIND = JPRD), INTENT(OUT) :: PI_H_FLK        (:)
-REAL (KIND = JPRD), INTENT(OUT) :: PI_INTM_0_H_FLK (:)
-REAL (KIND = JPRD), INTENT(OUT) :: PI_INTM_H_D_FLK (:)
+REAL (KIND = JPRB), INTENT(OUT) :: PI_ICE_FLK      (:)
+REAL (KIND = JPRB), INTENT(OUT) :: PI_BOT_FLK      (:)
+REAL (KIND = JPRB), INTENT(OUT) :: PI_W_FLK        (:)
+REAL (KIND = JPRB), INTENT(OUT) :: PI_H_FLK        (:)
+REAL (KIND = JPRB), INTENT(OUT) :: PI_INTM_0_H_FLK (:)
+REAL (KIND = JPRB), INTENT(OUT) :: PI_INTM_H_D_FLK (:)
 
 !  Local variables of type REAL
 REAL (KIND = JPRD):: ZDEPTH_W_MAX    ! Maximum lake depth allowed

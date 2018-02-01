@@ -21,10 +21,9 @@ USE PARKIND1  , ONLY : JPIM, JPRB
 USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
 USE YOMLUN    , ONLY : NULOUT, NULNAM
 USE YOMCOCTP  , ONLY : NSATEM, NTCWC
-USE YOMCOSJO  , ONLY : JOT
 USE YOMSATS   , ONLY : SATGRP_TABLE, NSATGRP 
 USE VARBC_PRED, ONLY : JPMXNPARAM
-USE VARBC_TABLE,ONLY : CSTART_ZERO, JPMXNQCPARMS
+USE VARBC_TABLE,ONLY : JPSTART_ZERO, JPMXNQCPARMS
 USE YOMDB
 
 IMPLICIT NONE
@@ -107,9 +106,8 @@ NAMELIST /NAMVARBC_TCWV/ YCONFIG, &
                       & LCONST, NCSTART_TCWV
 !-----------------------------------------------------------------------
 
-#include "getdb.h"
-#include "putdb.h"
-
+#include "getdb.intfb.h"
+#include "putdb.intfb.h"
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 
@@ -181,7 +179,7 @@ LCONST = .FALSE.
 
 ! Cold start option:
 ! ------------------
-NCSTART_TCWV = CSTART_ZERO
+NCSTART_TCWV = JPSTART_ZERO
 
 WRITE(NULOUT,'(a)') myname//': Reading namelist NAMVARBC_TCWV, first iteration'
 CALL POSNAM(NULNAM,'NAMVARBC_TCWV')
@@ -288,7 +286,7 @@ DO J = 1, NSATGRP
   IF (SATGRP_TABLE(J)%BUFRID  /=IBUFRID) CYCLE  
   IF (SATGRP_TABLE(J)%SENSOR  /=ISENSOR) CYCLE 
   WRITE(CLDESC,'(a,4x,a,4x,a,f0.2)') 'TCWV', &
-          & TRIM(JOT(NSATEM)%JOST(J)%SNAME)
+          & TRIM(SATGRP_TABLE(J)%SNAME)
 ENDDO
 
 ILEN = LEN(CLDESC)

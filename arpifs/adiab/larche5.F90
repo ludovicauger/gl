@@ -132,6 +132,7 @@ USE YOMCSGEOM   , ONLY : TCSGEOM
 USE YOMGSGEOM   , ONLY : TGSGEOM
 USE YOMJFH      , ONLY : N_VMASS
 USE INTDYNSL_MOD, ONLY : TSCO,TCCO
+USE LARCHE_HLP  , ONLY : JFH_VMOD
 
 !     ------------------------------------------------------------------
 

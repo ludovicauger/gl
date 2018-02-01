@@ -13,14 +13,12 @@ module DummyAuxiliaryModule
   !
   !     Modified:
   !      J. de Kloe  11-Jun-2006 added the new DateTime type
-  !      D. Tan      12-May-2006 Null use of ParKind1 module
   !      J. de Kloe  26-Oct-2007 made DateTimeType public to allow compilation
   !                              with g95 -std=f95
   !      16-Jan-2008 J. de Kloe  phase out integer kind i_ and real kind r_
   !
   !  #]
   !  #[ Modules used:
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   ! define the datatypes needed for the ee_cfi fileformat
   USE EE_CFI_Datatypes, only: DateTimeType,IncrementDateTime,TestDateTime
   ! define the default integer and real to be used by the module

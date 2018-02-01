@@ -88,9 +88,8 @@ TYPE(TYPE_GOM_PLUS) :: YGP5 ! container for model profiles at obs locations
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 REAL(KIND=JPRB) :: ZHOOK_ECSET_LOOP123
 
-#include "getdb.h"
-#include "putdb.h"
-
+#include "getdb.intfb.h"
+#include "putdb.intfb.h"
 #include "abor1.intfb.h"
 #include "blackhat.intfb.h"
 #include "dupli.intfb.h"
@@ -290,14 +289,14 @@ ILEN = IRET
 WRITE(NULOUT,'(''     REPORTS (SCAT) FOUND: '',I10)') IRET
 CALL FLUSH(NULOUT)
 IF(LLSCAQC) THEN
-  CALL SCAQC(ILEN,'ERS')
-  CALL SCAQC(ILEN,'NSCAT')
-  CALL SCAQC(ILEN,'QSCAT')
-  CALL SCAQC(ILEN,'ASCAT')
-  CALL SCAQC(ILEN,'OSCAT')
-  CALL SCAQC(ILEN,'HSCAT')
-  CALL SCAQC(ILEN,'RSCAT')
-  CALL SCAQC(ILEN,'SSCAT')
+  CALL SCAQC(YDEPHY,ILEN,'ERS')
+  CALL SCAQC(YDEPHY,ILEN,'NSCAT')
+  CALL SCAQC(YDEPHY,ILEN,'QSCAT')
+  CALL SCAQC(YDEPHY,ILEN,'ASCAT')
+  CALL SCAQC(YDEPHY,ILEN,'OSCAT')
+  CALL SCAQC(YDEPHY,ILEN,'HSCAT')
+  CALL SCAQC(YDEPHY,ILEN,'RSCAT')
+  CALL SCAQC(YDEPHY,ILEN,'SSCAT')
 ENDIF
 
 !           4.2.4 PUT THE DB AWAY

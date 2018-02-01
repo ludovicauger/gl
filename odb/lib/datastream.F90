@@ -20,8 +20,9 @@ REAL(KIND=JPRD), INTENT(IN)   :: SATID
 
 DATASTREAM = 0._JPRD          ! Global data is default
 
-IF(          BUFRTYPE    == 3._JPRD            & ! SATEM
- &     .AND. BUFRSUBTYPE == 55._JPRD ) THEN      ! ATOVS
+IF(          BUFRTYPE    == 3._JPRD            &     ! SATEM
+ &     .AND. (     BUFRSUBTYPE == 55._JPRD &         ! ATOVS
+ &            .OR. BUFRSUBTYPE == 154._JPRD ) ) THEN ! VASS
 
   ! Special streams for ATOVS data
   !-------------------------------

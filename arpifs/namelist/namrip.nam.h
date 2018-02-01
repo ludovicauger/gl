@@ -1,4 +1,4 @@
 !     ------------------------------------------------------------------
-NAMELIST/NAMRIP/TSTEP,TSTEP_TRAJ,NSTOP,NFOST
+NAMELIST/NAMRIP/CSTOP,TSTEP,TSTEP_TRAJ,NFOST
 !     ------------------------------------------------------------------
 

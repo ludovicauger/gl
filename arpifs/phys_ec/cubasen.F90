@@ -172,7 +172,7 @@ LOGICAL ::         LL_LDBASE(KLON),&
  & LLDSC(KLON),     LLFIRST(KLON)  
 LOGICAL ::     LLRESET,        LLRESETJL(KLON)
 
-INTEGER(KIND=JPIM) :: ICALL, IK, IS, JK, JL, JKK, JKT1, JKT2, JKT, JKB ! ,IKB
+INTEGER(KIND=JPIM) :: ICALL, IK, IS, JK, JL, JKK, JKT1, JKT2, JKT, JKB
 INTEGER(KIND=JPIM) :: IPENTRORG
 
 REAL(KIND=JPRB)    :: ZS(KLON,KLEV), ZSENH(KLON,KLEV+1), ZQENH(KLON,KLEV+1), ZSUH (KLON,KLEV),&
@@ -291,6 +291,8 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
 
     IF(JKK == KLEV) THEN
 
+      ZTEXC=0.2_JPRB
+      ZQEXC=1.E-4_JPRB
       DO JL=KIDIA,KFDIA
         IF (LLGO_ON(JL)) THEN
           ZRHO  = PAPH(JL,JKK+1)/(RD*(PTEN(JL,JKK)*(1.+RETV*PQEN(JL,JKK))))
@@ -302,8 +304,8 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
           IF( ZKHVFL < 0.0_JPRB ) THEN
             ZWS =1.2_JPRB*ZWS**.3333_JPRB
             ILAB(JL,JKK)= 1
-            ZTEX(JL)   = MAX(-1.5_JPRB*PAHFS(JL,JKK+1)/(ZRHO*ZWS*RCPD*RPLRG*RPLDARE),0.1_JPRB)
-            ZQEX(JL)   = MAX(-1.5_JPRB*PQHFL(JL,JKK+1)/(ZRHO*ZWS*RPLRG*RPLDARE),0.0_JPRB)
+            ZTEX(JL)   = MAX(-1.5_JPRB*PAHFS(JL,JKK+1)/(ZRHO*ZWS*RCPD*RPLRG*RPLDARE),ZTEXC)
+            ZQEX(JL)   = MAX(-1.5_JPRB*PQHFL(JL,JKK+1)/(ZRHO*ZWS*RPLRG*RPLDARE),ZQEXC)
             ZQU (JL,JKK) = ZQENH(JL,JKK) + ZQEX(JL)
             ZSUH (JL,JKK)= ZSENH(JL,JKK) + RCPD*ZTEX(JL)
             ZTU (JL,JKK) = (ZSENH(JL,JKK)-PGEOH(JL,JKK))*ZRCPD + ZTEX(JL)
@@ -387,7 +389,7 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
   DO JK=JKK-1,JKT2,-1
     IS=0
 
-    IF(JKK==KLEV) THEN ! 1/z mixing for shallow
+    IF(JKK==KLEV.OR.KINDEX==KLEV-1) THEN ! 1/z mixing for shallow
 
       DO JL=KIDIA,KFDIA
         IF (LLGO_ON(JL)) THEN
@@ -411,29 +413,16 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
     ELSE
 
       ZXENTRORG=ENTRORG
-      IF(LDMIXS) THEN
-         DO JL=KIDIA,KFDIA
-           IF (LLGO_ON(JL)) THEN
-             !SPP: perturb ENTRORG parameter
-             IF (YSPP_CONFIG%LSPP.AND.YSPP_CONFIG%LPERT_ENTRORG) THEN
-               ZXENTRORG=ZXENTRORG*EXP(ZMU+YSPP_CONFIG%CMPERT_ENTRORG*PGP2DSPP(JL, IPENTRORG))
-             ENDIF
-             ZDZ(JL)    = (PGEOH(JL,JK) - PGEOH(JL,JK+1))*ZRG
-             ZMIX(JL)=0.4_JPRB*ZXENTRORG*ZDZ(JL)*MIN(1.0_JPRB,(PQSEN(JL,JK)/PQSEN(JL,KLEV))**3)
-           ENDIF
-         ENDDO
-      ELSE
-         DO JL=KIDIA,KFDIA
-           IF (LLGO_ON(JL)) THEN
-             !SPP: perturb ENTRORG parameter
-             IF (YSPP_CONFIG%LSPP.AND.YSPP_CONFIG%LPERT_ENTRORG) THEN
-               ZXENTRORG=ZXENTRORG*EXP(ZMU+YSPP_CONFIG%CMPERT_ENTRORG*PGP2DSPP(JL, IPENTRORG))
-             ENDIF
-            ZDZ(JL)    = (PGEOH(JL,JK) - PGEOH(JL,JK+1))*ZRG
-            ZMIX(JL)=ZXENTRORG*ZDZ(JL)*MIN(1.0_JPRB,(PQSEN(JL,JK)/PQSEN(JL,KLEV))**4)
-           ENDIF
-         ENDDO
-      ENDIF
+      DO JL=KIDIA,KFDIA
+        IF (LLGO_ON(JL)) THEN
+          !SPP: perturb ENTRORG parameter
+          IF (YSPP_CONFIG%LSPP.AND.YSPP_CONFIG%LPERT_ENTRORG) THEN
+            ZXENTRORG=ZXENTRORG*EXP(ZMU+YSPP_CONFIG%CMPERT_ENTRORG*PGP2DSPP(JL, IPENTRORG))
+          ENDIF
+          ZDZ(JL)    = (PGEOH(JL,JK) - PGEOH(JL,JK+1))*ZRG
+          ZMIX(JL)=0.4_JPRB*ZXENTRORG*ZDZ(JL)*MIN(1.0_JPRB,(PQSEN(JL,JK)/PQSEN(JL,KLEV))**3)
+        ENDIF
+      ENDDO
 
       DO JL=KIDIA,KFDIA
         IF (LLGO_ON(JL)) THEN
@@ -481,7 +470,8 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
    
    ! update dry static energy after condensation + freezing
    
-        ZSUH(JL,JK)    = RCPD*(ZTU(JL,JK)+RALFDCP*ZLGLAC)+PGEOH(JL,JK)
+        ZTU(JL,JK)     = ZTU(JL,JK)+RALFDCP*ZLGLAC
+        ZSUH(JL,JK)    = RCPD*ZTU(JL,JK)+PGEOH(JL,JK)
          
    ! Buoyancy on half and full levels
             
@@ -548,7 +538,6 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
             IBOTSC(JL) =JK
             ICBOT(JL)  =JK
           ENDIF
-          JKB=ICBOT(JL)
    
         ENDIF
    
@@ -590,7 +579,7 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
       JKT=ICTOP(JL)
       JKB=ICBOT(JL)
       LLDEEP(JL)=PAPH(JL,JKB)-PAPH(JL,JKT)>RDEPTHS
-      IF(LLDEEP(JL)) LLDCUM(JL)=.FALSE. ! no deep allowed for KLEV
+      IF(LLDEEP(JL).AND.KINDEX<KLEV-1) LLDCUM(JL)=.FALSE. ! no deep allowed for KLEV
       LLDEEP(JL)=.FALSE. ! for deep convection start only at level KLEV-1
                          ! and form mixed layer, so go on
       ! test further for deep convective columns as not yet found

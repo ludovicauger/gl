@@ -107,7 +107,7 @@ contains
   subroutine setup_aerosol_optics(this, file_name, ntype, iverbose)
 
     use yomhook,      only : lhook, dr_hook
-    use easy_netcdf,  only : netcdf_file
+    use easy_netcdf_read_mpi,  only : netcdf_file
     use radiation_io, only : nulerr, radiation_abort
 
     class(aerosol_optics_type), intent(inout) :: this

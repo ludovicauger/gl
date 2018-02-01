@@ -34,7 +34,6 @@ MODULE Logging
   ! created:     03-04-2006
   !
   ! Modifications:
-  ! 12-May-2006 D. Tan     Null use of ParKind1 module
   ! 07-Aug-2006 J. de Kloe added init routine, to allow control by
   !                        the ThinLayer/JobOrder system
   ! 27-Jul-2006 P. Poli    Added by default REALACC(6) to all logmsg 
@@ -74,11 +73,12 @@ MODULE Logging
   ! 06-Oct-2015 J. de Kloe add another extra exception in logmsg()
   ! 06-Nov-2015 J. de Kloe implement the custom log_science_warn type
   ! 19-Nov-2015 J. de Kloe change log levels as suggested by PDGS
+  ! 14-Sep-2016 J. de Kloe add resetFatalErrorOccurredFlag routine
+  ! 12-Oct-2016 J. de Kloe add exception for additional warning message
   !
   !---------------------------------------------------
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE ErrorHandler, only: no_error, error_programming, error_opening_file, &
                           get_error_text, abort_with_given_code, &
                           request_program_to_stop, do_abort_on_error, &
@@ -469,7 +469,7 @@ contains
        exc_pos = index(tmp_txt,"log level set to")
        if (exc_pos .gt. 0) exception_found = .true.
 
-       if ((pos .gt. 0) .and. (.not. exception_found))then
+       if ((pos .gt. 0) .and. (.not. exception_found)) then
           msg_text_copy = trim(msg_text_copy)//" ADDITIONAL ERROR: "//&
                "This message contains the word 'error'. This should not "//&
                "occur unless the error type is log_error !!!!"
@@ -482,7 +482,15 @@ contains
     if ( (msg_type .ne. log_warn)        .and. &
          (msg_type .ne. log_science_warn)      ) then
        pos = index(tmp_txt,"warn")
-       if (pos .gt. 0) then
+
+       ! define some exceptions that should not trigger this 
+       ! special warning case. Beware to translate the text to lowercase
+       ! first, before including it below as an exception.
+       exception_found = .false.
+       exc_pos = index(tmp_txt,"Stdout log level set to: WARNING")
+       if (exc_pos .gt. 0) exception_found = .true.
+       
+       if ((pos .gt. 0) .and. (.not. exception_found)) then
           msg_text_copy = trim(msg_text_copy)//" ADDITIONAL WARNING: "//&
                "This message contains the word 'warn'. This should not "//&
                "occur unless the error type is log_warn !!!!"
@@ -711,6 +719,11 @@ contains
     FatalErrorOcc = FatalErrorOccurred
     return
   end function CheckIfFatalErrorOccurred
+    !  #]
+  subroutine resetFatalErrorOccurredFlag()
+    !  #[
+    FatalErrorOccurred = .false.
+  end subroutine resetFatalErrorOccurredFlag
     !  #]
   function GetFatalError() result(error)
     !  #[

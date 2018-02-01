@@ -1,29 +1,61 @@
-!+ routine to read Mie coeficient file
+! Description:
+!> @file
+!!   Read Mie coefficient file.
+!
+!> @brief
+!!   Read Mie coefficient file.
+!!
+!! @details
+!!   Read in the Mietable file corresponding to the RTTOV coefficients
+!!   structure passed in.
+!!
+!!   You can optionally pass in the full path of the Mietable file you wish to
+!!   open using the file_coef argument.
+!!
+!!   You can optionally open the Mietable file before calling this subroutine
+!!   and pass the logical unit number in the file_id argument.
+!!
+!!   If you do not supply either the file_id or file_coef arguments the
+!!   subroutine automatically determines the name of the Mietable
+!!   file from the coef_rttov structure based on the platform and instrument
+!!   names. In this case you should not rename Mietable files and, by default,
+!!   the Mietable file (or a symbolic link to it) is assumed to be present in
+!!   the current directory. However you can use the optional path argument to
+!!   specify the directory containing the Mietable file.
+!!
+!!   In all cases the Mietable file can be in ASCII or binary format: RTTOV will
+!!   determine the format automatically and read it correctly (if you supplied
+!!   the file_id argument the file must be opened in the correct mode).
+!!
+!!
+!! @param[out]     err          status on exit
+!! @param[in]      opts_scatt   RTTOV-SCATT options
+!! @param[in]      coef_rttov   RTTOV coefficients structure
+!! @param[in,out]  coef_scatt   Mietable structure
+!! @param[in]      file_id      logical unit for Mietable file, optional
+!! @param[in]      file_coef    file name of Mietable file, optional
+!! @param[in]      path         directory containing Mietable file (if file_id and file_coef are not supplied), optional
+!
+! Copyright:
+!    This software was developed within the context of
+!    the EUMETSAT Satellite Application Facility on
+!    Numerical Weather Prediction (NWP SAF), under the
+!    Cooperation Agreement dated 25 November 1998, between
+!    EUMETSAT and the Met Office, UK, by one or more partners
+!    within the NWP SAF. The partners in the NWP SAF are
+!    the Met Office, ECMWF, KNMI and MeteoFrance.
+!
+!    Copyright 2015, EUMETSAT, All Rights Reserved.
 !
 Subroutine rttov_read_scattcoeffs  (&
-      & err,   &! out
+      & err,           &! out
+      & opts_scatt,    &! in
       & coef_rttov,    &! in
       & coef_scatt,    &! inout
-      & file_id       ) ! in  
+      & file_id,       &! in
+      & file_coef,     &! in
+      & path)           ! in
 
-  ! Copyright:
-  !    This software was developed within the context of
-  !    the EUMETSAT Satellite Application Facility on
-  !    Numerical Weather Prediction (NWP SAF), under the
-  !    Cooperation Agreement dated 25 November 1998, between
-  !    EUMETSAT and the Met Office, UK, by one or more partners
-  !    within the NWP SAF. The partners in the NWP SAF are
-  !    the Met Office, ECMWF, KNMI and MeteoFrance.
-  !
-  !    Copyright 2002, EUMETSAT, All Rights Reserved.
-  !
-  ! Description:
-  ! to initialise Mie look-up table
-  !
-  ! Method:
-  !
-  ! Current code owner: saf nwp
-  !
   ! History:
   ! version   date        comment
   ! -------   ----        -------
@@ -35,11 +67,12 @@ Subroutine rttov_read_scattcoeffs  (&
   !   1.5    03/2010      Stop adding 1 to nhydro (A Geer)
   !   1.6    04/2010      Add binary option (T Wilhelmsson)
   !   1.7    01/2011      Code cleaning (T Wilhelmsson)
-
+!INTF_OFF
 #include "throw.h"
-  ! Imported Type Definitions:
+!INTF_ON
   Use rttov_types, Only : &
-       & rttov_coef, &
+       & rttov_options_scatt, &
+       & rttov_coefs, &
        & rttov_scatt_coef 
 
   Use parkind1, Only : jpim
@@ -58,38 +91,31 @@ Subroutine rttov_read_scattcoeffs  (&
 !INTF_ON
   Implicit None
 
-  ! subroutine arguments
-  ! scalar arguments with intent(in):
-  Integer(Kind=jpim), Optional, Intent(in) :: file_id  ! file logical unit number
-
-  ! scalar arguments with intent(out):
-  Integer(Kind=jpim), Intent (out) :: err      ! return code
-
-  ! array arguments with intent(in):
-  Type( rttov_coef ), Intent (in) :: coef_rttov        ! clear-sky coefficients
-
-  ! array arguments with intent(inout):
-  Type( rttov_scatt_coef ), Intent (inout) :: coef_scatt ! coefficients
-
+  Integer(Kind=jpim),           Intent(out)   :: err
+  Type(rttov_options_scatt),    Intent(in)    :: opts_scatt
+  Type(rttov_coefs),            Intent(in)    :: coef_rttov
+  Type(rttov_scatt_coef),       Intent(inout) :: coef_scatt
+  Integer(Kind=jpim), Optional, Intent(in)    :: file_id
+  Character(Len=*),   Optional, Intent(in)    :: file_coef
+  Character(Len=*),   Optional, Intent(in)    :: path
 !INTF_END
 
 #include "rttov_errorreport.intfb.h"
 #include "rttov_findnextsection.intfb.h"
 #include "rttov_skipcommentline.intfb.h"
 #include "rttov_opencoeff.intfb.h"
- 
-! local variables
+#include "rttov_nullify_scattcoeffs.intfb.h"
+
   Integer(Kind=jpim)    :: file_lu, io_status, inst, platform, i, j, k
   Logical(Kind=jplm)    :: existence
   Logical(Kind=jplm)    :: file_toclose
   Logical(Kind=jplm)    :: file_open
   Logical(Kind=jplm)    :: file_binary
   Character (len=20)    :: file_form
-  Character (len=32)    :: NameOfRoutine = 'rttov_read_scattcoeffs' ! name for error message
   Character (len=16)    :: bin_check_string
   Real(Kind=jprb)       :: bin_check_number
   Real(Kind=jprb)       :: bin_check_value
-  Character (len=256)   :: coeffname     ! file name for coefficient file
+  Character (len=300)   :: coeffname
   Character (len=lensection) :: section
   Real(kind=jprb)       :: zhook_handle
 
@@ -99,7 +125,7 @@ Subroutine rttov_read_scattcoeffs  (&
 
   If (lhook) Call dr_hook('RTTOV_READ_SCATTCOEFFS',0_jpim,zhook_handle)
 
-  err = errorstatus_success
+  Call rttov_nullify_scattcoeffs(coef_scatt)
 
   If ( Present (file_id) ) Then
     ! Scatt coefficient file has been opened externally
@@ -113,30 +139,66 @@ Subroutine rttov_read_scattcoeffs  (&
     ! Open the scatt coefficients internally
     file_lu = 0
     file_toclose = .True.
-    
-    platform = coef_rttov % id_platform
-    inst     = coef_rttov % id_inst
-    ! Binary filename
-    coeffname = 'mietable_'//Trim(platform_name(platform))//'_'//Trim(inst_name(inst))//'.bin'
-    
-    Inquire( FILE = coeffname, EXIST = existence )
-    If ( existence ) Then        
-      INFO('Open binary Mie coefficient file '//Trim(coeffname))
-      ! Open binary file
-      Call rttov_opencoeff (err, coeffname, file_lu, lbinary = .True.)
-      If ( err /= errorstatus_success ) Then
-        ! Binary open fails, try ASCII access
-        coeffname = 'mietable_'//Trim(platform_name(platform))//'_'//Trim(inst_name(inst))//'.dat'
-        Call rttov_opencoeff (err, coeffname, file_lu)
+
+    If ( Present (file_coef) ) Then
+      ! User supplied file name: check existence
+      Inquire( FILE = file_coef, EXIST = existence )
+      If ( existence ) Then
+        IF (opts_scatt%config%verbose) INFO('Open Mie coefficient file '//Trim(file_coef))
+        ! Try opening as binary file
+        Call rttov_opencoeff (err, file_coef, file_lu, lbinary = .True._jplm)
+        If ( err == 0 ) Then
+          ! Check header string
+          bin_check_string = ''
+          Read(file_lu, iostat=err) bin_check_string, bin_check_number
+          If (bin_check_string /= rttov_magic_string) Then
+            ! Not a binary file: will try as ASCII below
+            err = errorstatus_fatal
+          Else
+            ! This is a binary Mietable file: rewind so it's ready for code below
+            Rewind file_lu
+          Endif
+
+          ! If there was an error close file so we can try again as ASCII
+          If (err /= 0) Close ( unit = file_lu )
+        Endif
+        If (err /= 0) Then
+          ! Binary open failed, try ASCII access
+          Call rttov_opencoeff (err, file_coef, file_lu)
+          THROWM(err /= errorstatus_success, 'Error opening file: '//Trim(file_coef))
+        Endif
+      Else
+        err = errorstatus_fatal
+        THROWM(err /= errorstatus_success, 'File does not exist: '//Trim(file_coef))
       Endif
     Else
-      ! ASCII filename
-      coeffname = 'mietable_'//Trim(platform_name(platform))//'_'//Trim(inst_name(inst))//'.dat'
-      INFO('Open ASCII Mie coefficient file '//Trim(coeffname))
-      Call rttov_opencoeff (err, coeffname, file_lu)
-    Endif
+      ! Construct filename from coef structure
+      platform = coef_rttov % coef % id_platform
+      inst     = coef_rttov % coef % id_inst
+      ! Binary filename
+      coeffname = 'mietable_'//Trim(platform_name(platform))//'_'//Trim(inst_name(inst))//'.bin'
+      If (Present(path)) coeffname = Trim(path)//'/'//coeffname
+      Inquire( FILE = coeffname, EXIST = existence )
+      If ( existence ) Then
+        IF (opts_scatt%config%verbose) INFO('Open binary Mie coefficient file '//Trim(coeffname))
+        ! Open binary file
+        Call rttov_opencoeff (err, coeffname, file_lu, lbinary = .True._jplm)
+        If ( err /= 0 ) Then
+          ! Binary open fails, try ASCII access
+          coeffname = 'mietable_'//Trim(platform_name(platform))//'_'//Trim(inst_name(inst))//'.dat'
+          If (Present(path)) coeffname = Trim(path)//'/'//coeffname
+          Call rttov_opencoeff (err, coeffname, file_lu)
+        Endif
+      Else
+        ! ASCII filename
+        coeffname = 'mietable_'//Trim(platform_name(platform))//'_'//Trim(inst_name(inst))//'.dat'
+        If (Present(path)) coeffname = Trim(path)//'/'//coeffname
+        IF (opts_scatt%config%verbose) INFO('Open ASCII Mie coefficient file '//Trim(coeffname))
+        Call rttov_opencoeff (err, coeffname, file_lu)
+      Endif
 
-    THROWM(err /= errorstatus_success, 'RTTOV_READ_SCATTCOEFFS: Error Opening File '//Trim(coeffname))
+      THROWM(err /= 0, 'Error opening file: '//Trim(coeffname))
+    Endif
   Endif
 
   ! Find out if the file is ascii or binary
@@ -155,8 +217,8 @@ Subroutine rttov_read_scattcoeffs  (&
   If (file_binary) Then
 
     read_binary_file: Do
-      Read(file_lu, iostat=io_status ) bin_check_string, bin_check_number
-      THROWM(io_status /= 0,'io status while reading header')
+      Read(file_lu, iostat=err ) bin_check_string, bin_check_number
+      THROWM(err /= 0,'io status while reading header')
 
       ! Verification of header string
       THROWM(bin_check_string /= rttov_magic_string, 'Wrong header string in file')
@@ -165,14 +227,14 @@ Subroutine rttov_read_scattcoeffs  (&
       ! with exponent 12, which is always Ok for single precision
       bin_check_value = 1._JPRB - Abs ( bin_check_number - rttov_magic_number )
       if (bin_check_value > 1.01_JPRB .Or. bin_check_value < 0.99_JPRB) err = errorstatus_fatal
-      THROWM(err /= errorstatus_success,'File created with a different real precision (R4<->R8)')
+      THROWM(err /= 0,'File created with a different real precision (R4<->R8)')
       
-      Read(file_lu, iostat=io_status) &
+      Read(file_lu, iostat=err) &
         & coef_scatt%mfreqm,      &
         & coef_scatt%mtype,       &
         & coef_scatt%mtemp,       &
         & coef_scatt%mwc        
-      THROWM(io_status /= 0, 'io status while reading DIMENSIONS')
+      THROWM(err /= 0, 'io status while reading DIMENSIONS')
 
       THROWM(coef_scatt%mtype /= 5, 'Wrong no of hydrometeors in parameter file (should be 5)')
       ! liquid prec., solid prec., ice water, liquid water, total ice
@@ -182,10 +244,10 @@ Subroutine rttov_read_scattcoeffs  (&
       Allocate (coef_scatt % ssa(coef_scatt%mfreqm, coef_scatt%mtype, coef_scatt%mtemp, coef_scatt%mwc))
       Allocate (coef_scatt % asp(coef_scatt%mfreqm, coef_scatt%mtype, coef_scatt%mtemp, coef_scatt%mwc))
       
-      Read(file_lu, iostat=io_status) coef_scatt%mie_freq (:)
-      THROWM(io_status /= 0, 'io status while reading FREQUENCIES')
+      Read(file_lu, iostat=err) coef_scatt%mie_freq (:)
+      THROWM(err /= 0, 'io status while reading FREQUENCIES')
       
-      Read(file_lu, iostat=io_status)          &
+      Read(file_lu, iostat=err)            &
         & coef_scatt%conv_rain(:),         &
         & coef_scatt%conv_sp(:),           &
         & coef_scatt%conv_liq(:),          &
@@ -198,15 +260,16 @@ Subroutine rttov_read_scattcoeffs  (&
         & coef_scatt%offset_temp_totalice, &
         & coef_scatt%scale_water,          &
         & coef_scatt%offset_water
-      THROWM(io_status /= 0, 'io status while reading CONVERSIONS')
+      THROWM(err /= 0, 'io status while reading CONVERSIONS')
       
-      Read(file_lu, iostat=io_status) coef_scatt % ext(:,:,:,:)
-      THROWM(io_status /= 0, 'io status while reading EXTINCTION')
+      Read(file_lu, iostat=err) coef_scatt % ext(:,:,:,:)
+      THROWM(err /= 0, 'io status while reading EXTINCTION')
       
-      Read(file_lu, iostat=io_status) coef_scatt % ssa(:,:,:,:)
-      THROWM(io_status /= 0, 'io status while reading ALBEDO')
+      Read(file_lu, iostat=err) coef_scatt % ssa(:,:,:,:)
+      THROWM(err /= 0, 'io status while reading ALBEDO')
       
-      Read(file_lu, iostat=io_status) coef_scatt % asp(:,:,:,:)
+      Read(file_lu, iostat=err) coef_scatt % asp(:,:,:,:)
+      THROWM(err /= 0, 'io status while reading ASP')
       Exit read_binary_file
     Enddo read_binary_file
     
@@ -217,8 +280,8 @@ Subroutine rttov_read_scattcoeffs  (&
       If ( io_status < 0 ) Exit !end-of-file
       
       ! error message if any problem when reading
-      Call rttov_skipcommentline ( file_lu, io_status )
-      THROWM(io_status /= 0, 'io status while reading section '//section)
+      Call rttov_skipcommentline ( file_lu, err )
+      THROWM(err /= 0, 'io status while reading section '//section)
       
       Select Case( Trim(section) )
         

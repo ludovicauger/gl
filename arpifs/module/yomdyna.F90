@@ -82,6 +82,8 @@ LOGICAL :: LNHQE_SIHYD
 ! LSLHDQUAD : internal model switch indicating need to precompute quadratic weights
 ! SLHDKMIN  : minimum value for the kappa function
 ! SLHDKMAX  : maximum value for the kappa function
+! SLHDKREF:    Reference SLHDKMIN to which SLHD interpolation is relaxed
+!               in areas with increased diffusivity (0 stands for Lagrangian cubic)
 ! SLHDEPSH  : dimensionless strength of horizontal Laplacian smoothing
 ! SLHDEPSV  : dimensionless strength of vertical Laplacian smoothing
 ! LSLHDVER  : switch activating vertical dependency of SLHDEPSV to B coefficient
@@ -98,6 +100,7 @@ LOGICAL :: LSLHDQUAD
 LOGICAL :: LSLHDVER
 REAL(KIND=JPRB) :: SLHDKMIN
 REAL(KIND=JPRB) :: SLHDKMAX
+REAL(KIND=JPRB) :: SLHDKREF
 REAL(KIND=JPRB) :: SLHDEPSH
 REAL(KIND=JPRB) :: SLHDEPSV
 

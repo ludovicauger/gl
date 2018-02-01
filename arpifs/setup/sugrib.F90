@@ -39,6 +39,7 @@ SUBROUTINE SUGRIB(YDDIM,YDEPHY,YDDPHY,YDPHY)
 !      M.Leutbecher  28-Mar-2011 correction for VAREPS
 !      G. Radnoti    20-Nov-2012 NWINOFF window offset for long window 4DVAR
 !      R. El Khatib 27-Apr-2015 systematic inquiry of the surface
+!      P. Lopez     27-Apr-2017: added lightning parameters.
 !     ------------------------------------------------------------------
 
 USE YOMDIM            , ONLY : TDIM
@@ -50,7 +51,8 @@ USE YOEPHY            , ONLY : TEPHY
 USE YOMDPHY           , ONLY : TDPHY
 USE YOM_GRIB_CODES    , ONLY : NGRBMX2T, NGRBMN2T, NGRB10FG, NGRBMXTPR, NGRBMNTPR,&
  &                             NGRBSTL1, NGRBSTL2, NGRBSTL3, NGRBSTL4, NGRBSWVL1, NGRBSWVL2, NGRBSWVL3,&
- &                             NGRBSWVL4, NGRBISTL1, NGRBISTL2, NGRBISTL3, NGRBISTL4
+ &                             NGRBSWVL4, NGRBISTL1, NGRBISTL2, NGRBISTL3, NGRBISTL4,&
+ &                             NGRBLITOTA, NGRBLICGA
 USE YOMGRIB           , ONLY : NSTEPLPP, NLOCGRB, NTOTENS, NENSFNB, NWINOFF, NWINOFF_4V,&
  &                             NSMAXNP, NBITSSH, NJDIAG, NJDOMAI, NJITER, NSTREAM, NSYSTEM, NMETHOD,&
  &                             NREFERENCE, NCONSENSUS, NDWD, NMFR, NNCEP, NUKM, NLEG, NSFLEVS
@@ -202,6 +204,8 @@ NSTEPLPP(2,1) = NGRBMN2T
 NSTEPLPP(3,1) = NGRB10FG
 NSTEPLPP(4,1) = NGRBMXTPR
 NSTEPLPP(5,1) = NGRBMNTPR
+NSTEPLPP(6,1) = NGRBLITOTA
+NSTEPLPP(7,1) = NGRBLICGA
 
 !     ------------------------------------------------------------------
 

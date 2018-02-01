@@ -1,25 +1,21 @@
 module linear_model_mod
-
 use fields_base_mod
 use yomlun   , only : nulout
+use pm_linked_list_mod
+implicit none 
+save
 
-! Because all rountines are called from their c binding, everything can be private
+! Because all routines are called from their c binding, everything can be private
 private
 
-#define LISTED_TYPE fields_base
+! Linked list of (temporarely) stored increments (see swap_type)
 
-!> Linked list interface - defines registry_t type
-#include "linkedList.intf.F90"
-
-!> Global registry
-type(registry_t) :: increments_list
+type(pm_linked_list) :: increments_list
 
 ! ------------------------------------------------------------------------------
 contains
 ! ------------------------------------------------------------------------------
 
-!> Linked list implementation
-#include "linkedList.F90"
 
 ! ------------------------------------------------------------------------------
 !> Interfaces to be called from C++ for Fortran handling of IFS TL/AD model
@@ -34,16 +30,16 @@ use yomtraj_oops
 use trajectory_list_mod
 use fields_base_mod
 use fields_mod
+use fields_interface_mod
 use fields_list_mod
+use fields_interface_mod
 use datetime_mod
 use datetime_tmp_mod
-use pm_linked_list_mod
 implicit none
 integer(kind=c_int), intent(in) :: c_self
 integer(kind=c_int), intent(in) :: c_dx
 integer(kind=c_int), intent(in) :: c_traj
 type(c_ptr), intent(in)    :: c_time
-
 class(model), pointer :: self
 class(*), pointer :: dx, dz
 class(traj_type_oops), pointer :: traj
@@ -53,13 +49,15 @@ type(datetime) :: ftime
 type(datetime_tmp) :: reftime
 character(len=21) :: cldate
 
+self=>get_model(c_self)
 ! Convert type and replace so model can run
 write(nulout,*) 'ifs_prepare_integration_tl',c_dx
 call fields_list%get(c_dx, dx)
 select type(dx)
 type is (fields_base)
-  dxb => dx
-  call increments_list%insert(c_dx, dxb)
+  dx%state_model=>self
+  dz => dx
+  call increments_list%insert(c_dx, dz)
   allocate(dx_tmp)
   call swap_type(dx,dx_tmp) 
   dz => dx_tmp
@@ -69,14 +67,14 @@ class default
 end select
 
 ! Get inputs and run TL init
-call models_list%get(c_self, self)
 call fields_list%get(c_dx, dx)
-call traj_list%get(c_traj, traj)
+traj=>get_traj(c_traj)
 call c_f_datetime(c_time, ftime)
 call datetime_to_ifs(ftime, reftime%ndate, reftime%nsecs)
 
 select type(dx)
 type is (fields)
+  dx%state_model=>self
   call model_inittl(self, dx, reftime)
   call setrip0(reftime)
 class default
@@ -99,7 +97,6 @@ use fields_mod
 use fields_list_mod
 use datetime_mod
 use datetime_tmp_mod
-use pm_linked_list_mod
 implicit none
 integer(kind=c_int), intent(in) :: c_self
 integer(kind=c_int), intent(in) :: c_dx
@@ -115,9 +112,9 @@ type(datetime_tmp) :: reftime
 integer(kind=jpim) :: istep
 character(len=21) :: cldate
 
-call models_list%get(c_self, self)
+self=>get_model(c_self)
 call fields_list%get(c_dx, dx)
-call traj_list%get(c_traj, traj)
+traj=>get_traj(c_traj)
 call c_f_datetime(c_time, ftime)
 call datetime_to_ifs(ftime, reftime%ndate, reftime%nsecs)
 istep = c_step
@@ -147,9 +144,9 @@ use trajectory_list_mod
 use fields_mod
 use fields_base_mod
 use fields_list_mod
+use fields_interface_mod
 use datetime_mod
 use datetime_tmp_mod
-use pm_linked_list_mod
 implicit none
 integer(kind=c_int), intent(in) :: c_self
 integer(kind=c_int), intent(in) :: c_dx
@@ -167,14 +164,17 @@ type(datetime_tmp) :: reftime
 character(len=21) :: cldate
 integer(kind=jpim) :: istep
 
+self=>get_model(c_self)
+
 ! Convert type and replace so model can run
 write(nulout,*) 'ifs_prepare_integration_ad_c',c_dx
 call fields_list%get(c_dx, dx)
 select type(dx)
 type is (fields_base)
-  dxb => dx
+  dx%state_model=>self
+  dz => dx
   write(0,*)'ifs_prepare_integration_ad inserting key = ',c_dx
-  call increments_list%insert(c_dx, dxb)
+  call increments_list%insert(c_dx, dz)
   allocate(dx_tmp)
   call swap_type(dx,dx_tmp) 
   dz => dx_tmp
@@ -184,14 +184,13 @@ class default
 end select
 
 ! Get inputs and run AD init
-call models_list%get(c_self, self)
 call fields_list%get(c_dx, dx)
-call traj_list%get(c_traj, traj)
+traj=>get_traj(c_traj)
 call c_f_datetime(c_time, ftime)
 call datetime_to_ifs(ftime, reftime%ndate, reftime%nsecs)
-
 select type(dx)
 type is (fields)
+  dx%state_model=>self
   call model_initad(self, dx, reftime,istep)
 type is (fields_base)
   call abor1('ifs_prepare_integration_ad_c : unexpected fields_base')
@@ -214,9 +213,9 @@ use parkind1, only: jpim
 use fields_mod
 use fields_base_mod
 use fields_list_mod
+use fields_interface_mod
 use datetime_mod
 use datetime_tmp_mod
-use pm_linked_list_mod
 implicit none
 integer(kind=c_int), intent(in) :: c_self
 integer(kind=c_int), intent(in) :: c_dx
@@ -232,9 +231,9 @@ type(datetime_tmp) :: reftime
 integer(kind=jpim) :: istep
 character(len=21) :: cldate
 
-call models_list%get(c_self, self)
+self=>get_model(c_self)
 call fields_list%get(c_dx, dx)
-call traj_list%get(c_traj, traj)
+traj=>get_traj(c_traj)
 call c_f_datetime(c_time, ftime)
 call datetime_to_ifs(ftime, reftime%ndate, reftime%nsecs)
 istep = c_step
@@ -259,12 +258,13 @@ use iso_c_binding
 use fields_base_mod
 use fields_mod
 use fields_list_mod
-use pm_linked_list_mod
+use fields_interface_mod
 implicit none
 integer(kind=c_int), intent(in) :: c_dx
-
-class(*), pointer :: dx, dz
+integer(kind=c_int) :: c_save
+class(*), pointer :: dx, dz,dy
 class(fields_base), pointer :: dx_tmp
+integer(kind=c_int) c_tmp
 
 ! Convert type and replace after model run
 write(nulout,*) 'ifs_finalize_integration_tlm_c',c_dx
@@ -272,10 +272,20 @@ call fields_list%get(c_dx, dx)
 select type(dx)
 type is (fields)
   write(nulout,*)'ifs_finalize_integration_tlm removing key = ',c_dx
-  call increments_list%remove(c_dx, dx_tmp)
-  call swap_type(dx,dx_tmp) 
-  dz => dx_tmp
-  call fields_list%replace(c_dx, dz)
+  call increments_list%get(c_dx,dz)
+  select type(dz)
+  type is (fields_base)
+!   write(0,*) 'swap back to fields_base 0',dz%geom%YRDIM%NPROMA
+    call swap_type(dx,dz)
+!   write(0,*) 'swap back to fields_base 1',dz%geom%YRDIM%NPROMA
+    dy=>dz
+    call fields_list%replace(c_dx, dy)
+    c_tmp= c_dx
+    call increments_list%remove(c_tmp,ldealloc=.false.)
+!   write(0,*) 'swap back to fields_base 2',dz%geom%YRDIM%NPROMA
+  class default
+    call abor1('ifs_finalize_integration_tlm: unexpected input type')
+  end select
 class default
   call abor1('ifs_finalize_integration_tlm: unexpected input type')
 end select
@@ -284,6 +294,7 @@ end select
 call fields_list%get(c_dx, dx)
 select type(dx)
 type is (fields_base)
+! write(0,*) 'swap back to fields_base 3',dx%geom%YRDIM%NPROMA
 class default
   call abor1('ifs_finalize_integration_tlm: unexpected type')
 end select
@@ -301,12 +312,11 @@ implicit none
 integer(kind=c_int), intent(inout) :: c_traj
 class(traj_type_oops), pointer :: traj
 
-call traj_list%get(c_traj, traj)
+traj=>get_traj(c_traj)
 call deallocate_trajectory_oops(traj)
 call traj_list%remove(c_traj)
 
 end subroutine ifs_wipe_traj_c
 
-! ------------------------------------------------------------------------------
 
 end module linear_model_mod

@@ -10,7 +10,6 @@ module L1B_Cal_ADS
   !
   ! Modifications:
   !  28-Mar-2006 P. Poli    Upgrade to DLR IODD AE.TN.DLR.APM-L1B.150206
-  !  12-May-2006 D. Tan     Null use of ParKind1 module
   !  03-Nov-2006 P. Poli    upgrade to L1BP v1.04 ;
   !                         moved and cleaned-up reading part
   !  16-Jan-2008 J. de Kloe phase out integer kind i_ 
@@ -43,7 +42,6 @@ module L1B_Cal_ADS
   !
   !  #]
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Numerics, only: i8_, real2txt
   USE DataSetDescriptor, only: DSD_type, get_start_of_dsr, get_end_of_dsr
   USE EE_CFI_Datatypes, &

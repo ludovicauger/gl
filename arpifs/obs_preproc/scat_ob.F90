@@ -40,7 +40,7 @@ SUBROUTINE SCAT_OB        (KTSLOT, KPOOLNO)
 !        ERSIN    - PROCESS INPUT ERSs AND ASCATs
 !        NSCATIN  - PROCESS INPUT NSCATs
 !        ASCATIN  - PROCESS INPUT ASCATs
-!        KSCATIN  - PROCESS INPUT OCEANSAT-2/HSCAT/RSCAT 
+!        KSCATIN  - PROCESS INPUT OCEANSAT-2/HSCAT/RSCAT/SSCAT 
 !        ABOR1    - ABNORMAL TERMINATION
 !        ABOR1    - ABNORMAL TERMINATION
 
@@ -84,9 +84,8 @@ LOGICAL :: LLMESAGE, LLTAKEN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-#include "getdb.h"
-#include "putdb.h"
-
+#include "getdb.intfb.h"
+#include "putdb.intfb.h"
 #include "abor1.intfb.h"
 #include "cmoctmap.intfb.h"
 #include "ersin.intfb.h"
@@ -194,7 +193,7 @@ OBS_LOOP: DO JOBS = 1, ILEN
       !*    Do the transformation from relative to absolute soil moisture
       IF (LASCATSM) CALL ASCATSM_CDFMATCH(IOBS)
 
-!*          1.3.5 OCEANSAT2/RapidSCAT/HY-2A SCAT
+!*          1.3.5 OCEANSAT2/RapidSCAT/HY-2A/ScatSAT-1 SCAT
 
     ELSEIF( ICDTYPE == NSCAT6 )                 THEN
       IF(LMKCMARPL(NSCAT6SQ,NSCATTSQ)) CALL KSCATIN(IOBS,&

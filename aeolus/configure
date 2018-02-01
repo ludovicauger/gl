@@ -37,6 +37,7 @@
 # 05-Jun-2014 J. de Kloe  add else clause to instruct the user what to do
 #                         in case the getopt command is not present.
 # 20-Jan-2016 J. de Kloe  added code coverage flags
+# 01-Aug-2017 J. de Kloe  add export of settings to file
 #
 ##############################################################################
 
@@ -208,8 +209,18 @@ echo EECFIDIR          = $EECFIDIR
 echo USEDEBUGFLAGS     = $USEDEBUGFLAGS
 echo USECODECOVERAGEFLAGS = $USECODECOVERAGEFLAGS
 
-#TODO:
-#export choices to a file for later use by the install script
+# export configure results to a settings file
+\rm -f config.settings
+set CONFSTATUS = config.settings
+echo "INSTALLDIR           = ${INSTALLDIR}"           >  ${CONFSTATUS}
+echo "USEEECFI             = ${USEEECFI}"             >> ${CONFSTATUS}
+echo "FORTRANCOMPILER      = ${FORTRANCOMPILER}"      >> ${CONFSTATUS}
+echo "BINARYDATAPACKDIR    = ${BINARYDATAPACKDIR}"    >> ${CONFSTATUS}
+echo "TESTDATAPACKDIR      = ${TESTDATAPACKDIR}"      >> ${CONFSTATUS}
+echo "GETOPTCMD            = ${GETOPTCMD}"            >> ${CONFSTATUS}
+echo "EECFIDIR             = ${EECFIDIR}"             >> ${CONFSTATUS}
+echo "USEDEBUGFLAGS        = ${USEDEBUGFLAGS}"        >> ${CONFSTATUS}
+echo "USECODECOVERAGEFLAGS = ${USECODECOVERAGEFLAGS}" >> ${CONFSTATUS}
 
 # make sure all scripts that we might need are executable
 chmod u+x ./Scripts/*

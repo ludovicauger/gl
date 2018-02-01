@@ -21,7 +21,6 @@ program TestL2C_RayleighVec_MDS
   !
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L2C_RayleighVec_MDS, only: L2C_RayleighVec_MDS_type, &
        Init_L2C_RayleighVec_MDS, Print_L2C_RayleighVec_MDS, &
        Get_ByteSize_L2C_RaylVec_MDS

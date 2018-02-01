@@ -138,6 +138,7 @@ subroutine c_b2o_set_code_mappings_file(c_options, c_path) &
 
     use iso_c_binding
     use b2o_common
+    use b2o_utility, only : c_f_string
 
     implicit none
     type(c_ptr) :: c_options
@@ -169,6 +170,7 @@ subroutine c_b2o_set_schema_file(c_options, c_path) &
 
     use iso_c_binding
     use b2o_common
+    use b2o_utility, only : c_f_string
 
     implicit none
     type(c_ptr) :: c_options
@@ -189,7 +191,7 @@ subroutine b2o_set_height_error_tolerance(options, meters)
 
     implicit none
     type(b2o_options_t), intent(inout) :: options
-    real(kind=b2o_double), intent(in) :: meters
+    real(b2o_double), intent(in) :: meters
 
     options%height_error_tolerance = meters
 
@@ -203,7 +205,7 @@ subroutine c_b2o_set_height_error_tolerance(c_options, meters) &
 
     implicit none
     type(c_ptr) :: c_options
-    real(kind=c_double), value :: meters
+    real(c_double), value :: meters
     type(b2o_options_t), pointer :: options
 
     call b2o_assert(c_associated(c_options))
@@ -218,7 +220,7 @@ subroutine b2o_set_thinning_factor(options, factor)
 
     implicit none
     type(b2o_options_t), intent(inout) :: options
-    integer(kind=b2o_int), intent(in) :: factor
+    integer(b2o_int), intent(in) :: factor
 
     options%thinning = factor
 
@@ -232,7 +234,7 @@ subroutine c_b2o_set_thinning_factor(c_options, factor) &
 
     implicit none
     type(c_ptr) :: c_options
-    integer(kind=c_int), value :: factor
+    integer(c_int), value :: factor
     type(b2o_options_t), pointer :: options
 
     call b2o_assert(c_associated(c_options))
@@ -247,7 +249,7 @@ subroutine b2o_set_position_error_tolerance(options, degrees)
 
     implicit none
     type(b2o_options_t), intent(inout) :: options
-    real(kind=b2o_double), intent(in) :: degrees
+    real(b2o_double), intent(in) :: degrees
 
     options%position_error_tolerance = degrees
 
@@ -261,7 +263,7 @@ subroutine c_b2o_set_position_error_tolerance(c_options, degrees) &
 
     implicit none
     type(c_ptr) :: c_options
-    real(kind=c_double), value :: degrees
+    real(c_double), value :: degrees
     type(b2o_options_t), pointer :: options
 
     call b2o_assert(c_associated(c_options))

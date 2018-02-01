@@ -42,7 +42,7 @@ TYPE AUX_TYPE
   REAL(KIND=JPRB), DIMENSION(:), POINTER   :: PGELAM, PGELAT  ! LONGITUDE, LATITUDE (RADIANS)
   REAL(KIND=JPRB), DIMENSION(:), POINTER   :: PGAW         ! GAUSSIAN WEIGHTS - Reduced Grid - ~ grid box area
   REAL(KIND=JPRB), DIMENSION(:), POINTER   :: PCLON, PSLON ! cosine, sine of longitude
-  REAL(KIND=JPRB), DIMENSION(:), POINTER   :: PMU0, PMU0M  ! local cosine of instantaneous (mean) solar zenith angle
+  REAL(KIND=JPRB), DIMENSION(:), POINTER   :: PMU0, PMU0M, PMU0T  ! local cosine of instantaneous (mean; total) solar zenith angle
   REAL(KIND=JPRB), DIMENSION(:), POINTER   :: PGEMU        ! sine of latitude 
   REAL(KIND=JPRB), DIMENSION(:), POINTER   :: POROG        ! orography
   REAL(KIND=JPRB), DIMENSION(:), POINTER   :: PGNORDL,PGNORDM ! Longitudial/latitudial derivatives of orography
@@ -178,9 +178,12 @@ TYPE AUX_DIAG_TYPE
   INTEGER(KIND=JPIM), DIMENSION(:), POINTER :: IPBLTYPE
   ! Convection to cloud communication
   REAL(KIND=JPRB), DIMENSION(:,:), POINTER :: PMFU,PMFD    !  Conv. mass flux up/down
-  REAL(KIND=JPRB), DIMENSION(:,:), POINTER :: ZLUDE      ! DETRAINED LIQUID WATER
+  REAL(KIND=JPRB), DIMENSION(:,:), POINTER :: ZLUDE      ! DETRAINED TOTAL CONDENSATE
+  REAL(KIND=JPRB), DIMENSION(:,:,:),POINTER:: ZLUDELI    ! DETRAINED LIQUID, ICE 
   REAL(KIND=JPRB), DIMENSION(:,:), POINTER :: ZLU        ! LIQUID WATER CONTENT IN UPDRAFTS
+  REAL(KIND=JPRB), DIMENSION(:,:), POINTER :: ZLRAIN     ! RAIN+SNOW WATER CONTENT IN UPDRAFTS
   REAL(KIND=JPRB), DIMENSION(:,:,:),POINTER:: ZSNDE      ! DETRAINED SNOW/RAIN
+  REAL(KIND=JPRB), DIMENSION(:,:,:),POINTER:: PRSUD      ! VOLUME MEAN CONVECTIVE RAIN AND SNOW CONTENT
   ! Lightning fields
   REAL(KIND=JPRB), DIMENSION(:), POINTER :: PLIGH_TOT !  Total lightning density (intra-cloud and cloud-to-ground) (flash/km2/year)
   REAL(KIND=JPRB), DIMENSION(:), POINTER :: PLIGH_CTG !  Cloud-to-ground lightning density (flash/km2/year)
@@ -244,7 +247,6 @@ END TYPE DDH_SURF_TYPE
 
 TYPE GEMS_LOCAL_TYPE
   INTEGER(KIND=JPIM), POINTER                :: ITRAC
-  INTEGER(KIND=JPIM), DIMENSION(:),  POINTER :: ITRACER    ! Index array for flexible tracers
   INTEGER(KIND=JPIM), DIMENSION(:),  POINTER :: IAERO      ! Index array for aerosol tracers
   INTEGER(KIND=JPIM), DIMENSION(:),  POINTER :: ICHEM      ! Index array for chemical species
   REAL(KIND=JPRB), DIMENSION(:,:) ,  POINTER :: ZLRCH4     ! temporal storage for AD code
@@ -253,7 +255,8 @@ TYPE GEMS_LOCAL_TYPE
   REAL(KIND=JPRB), DIMENSION(:,:)  , POINTER :: ZCFLX,ZDDVLC,ZCHEMDV,ZCFLXO
   REAL(KIND=JPRB), DIMENSION(:)    , POINTER :: ZSCAV
 ! - aerosols transport arrays
-  REAL(KIND=JPRB), DIMENSION(:,:,:), POINTER :: ZTAUAER, ZAERFLX, ZAERLISI, ZCAERO, ZAEROP
+  REAL(KIND=JPRB), DIMENSION(:,:,:,:), POINTER :: ZAERLISI
+  REAL(KIND=JPRB), DIMENSION(:,:,:), POINTER :: ZAERAOT, ZTAUAER, ZAERFLX, ZCAERO, ZAEROP
   REAL(KIND=JPRB), DIMENSION(:,:)  , POINTER :: ZAERSRC, ZAERDDP, ZAERSDM, ZAERLIF
   REAL(KIND=JPRB), DIMENSION(:)    , POINTER :: ZAZ0M, ZAZ0H
 ! - DMS-related aerosol local arrays
@@ -261,8 +264,8 @@ TYPE GEMS_LOCAL_TYPE
 !-- other prognostic aerosol-related quantities
   REAL(KIND=JPRB), DIMENSION(:)    , POINTER ::  ZAERWS, ZAERGUST, ZAERUST, ZDIST
   REAL(KIND=JPRB), DIMENSION(:,:)  , POINTER ::  ZAERMAP ! (KDIM%KLON,5)
-!-- combined aerosol optical properties at 2 wavelenghts
-  REAL(KIND=JPRB), DIMENSION(:,:,:), POINTER ::  ZAERTAULT, ZAERTAULB,ZAERASYL ! (KDIM%KLON,KDIM%KLEV,2)
+! - aerosol-chemistry coupling local arrays
+  REAL(KIND=JPRB), DIMENSION(:,:)  , POINTER :: ZSO2TOSO4 ! (KDIM%KLON,KDIM%KLEV) SO2->SO4 oxidation flux from CHEM for use in AER
 
 ! Visibility
   REAL(KIND=JPRB), DIMENSION(:)    , POINTER :: ZCLAERS,  ZPRAERS ! zpraers not used for the moment

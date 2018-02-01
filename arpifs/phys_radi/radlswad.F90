@@ -1144,32 +1144,32 @@ DO JKL = KLEV+1,1,-1
   ENDDO
 ENDDO
 
-DO JL = KIDIA,KFDIA
-  ZFACT5(JL) = ZMU05(JL)*PRII05
-ENDDO
-
-DO JK = KLEV+1,1,-1
-  DO JL = KIDIA,KFDIA
-    ZFSUP  (JL,JK) = ZFSUP(JL,JK)*ZFACT5(JL)
-    ZFSDWN (JL,JK) = ZFSDWN(JL,JK)*ZFACT5(JL)
-
-! diagnostic clear sky quantities
-!    ZFCUP  (JL,JK) = ZFCUP(JL,JK)*ZFACT5(JL)
-!    ZFCDWN (JL,JK) = ZFCDWN(JL,JK)*ZFACT5(JL)
-  ENDDO
-ENDDO
-
-!     ------------------------------------------------------------------
-
-!*         4.     CALL SHORTWAVE RADIATION CODE
-!                 -----------------------------
-
 ZRMUZ=0.0_JPRB
 DO JL = KIDIA,KFDIA
   ZRMUZ = MAX (ZRMUZ, ZMU05(JL))
 ENDDO
 
 IF (ZRMUZ > 0.0_JPRB .AND. LERADSW2) THEN
+  DO JL = KIDIA,KFDIA
+    ZFACT5(JL) = ZMU05(JL)*PRII05
+  ENDDO
+
+  DO JK = KLEV+1,1,-1
+    DO JL = KIDIA,KFDIA
+      ZFSUP  (JL,JK) = ZFSUP(JL,JK)*ZFACT5(JL)
+      ZFSDWN (JL,JK) = ZFSDWN(JL,JK)*ZFACT5(JL)
+
+! diagnostic clear sky quantities
+!    ZFCUP  (JL,JK) = ZFCUP(JL,JK)*ZFACT5(JL)
+!    ZFCDWN (JL,JK) = ZFCDWN(JL,JK)*ZFACT5(JL)
+    ENDDO
+  ENDDO
+
+!     ------------------------------------------------------------------
+
+!*         4.     CALL SHORTWAVE RADIATION CODE
+!                 -----------------------------
+
 
   CALL SWAD &
    & ( YDMODEL%YRML_PHY_RAD,YDPHNC,YDMODEL%YRML_PHY_EC%YRECLD, &
@@ -2078,16 +2078,18 @@ ENDDO
 !*         5.     FILL UP THE MODEL NET LW AND SW RADIATIVE FLUXES
 !                 ------------------------------------------------
 
-DO JK = 1 , KLEV+1
-  DO JL = KIDIA,KFDIA
-    ZFSUP5 (JL,JK) = ZFSUP5(JL,JK) * ZFACT5(JL)
-    ZFSDWN5(JL,JK) = ZFSDWN5(JL,JK) * ZFACT5(JL)
+IF (ZRMUZ >= 0.0_JPRB .AND. LERADSW2) THEN
+  DO JK = 1 , KLEV+1
+    DO JL = KIDIA,KFDIA
+      ZFSUP5 (JL,JK) = ZFSUP5(JL,JK) * ZFACT5(JL)
+      ZFSDWN5(JL,JK) = ZFSDWN5(JL,JK) * ZFACT5(JL)
 
 ! diagnostic clear sky quantities
 !    ZFCUP5 (JL,JK) = ZFCUP5(JL,JK) * ZFACT5(JL)
 !    ZFCDWN5(JL,JK) = ZFCDWN5(JL,JK) * ZFACT5(JL)
+    ENDDO
   ENDDO
-ENDDO
+ENDIF
 
 DO JKL = 1 , KLEV+1
   JK = KLEV+1 + 1 - JKL

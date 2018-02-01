@@ -1,23 +1,32 @@
 module trajectory_list_mod
-
+use iso_c_binding
 use yomtraj_oops
+use pm_linked_list_mod
+implicit none
+save
 
-#define LISTED_TYPE TRAJ_TYPE_oops
-
-!> Linked list interface - defines registry_t type
-#include "linkedList.intf.F90"
-
-!> Global registry
-type(registry_t) :: traj_list
+type(pm_linked_list) :: traj_list
 
 private
-public :: traj_list
+public :: traj_list,get_traj
 
 ! ------------------------------------------------------------------------------
 contains
 ! ------------------------------------------------------------------------------
 
-!> Linked list implementation
-#include "linkedList.F90"
+function  get_traj(c_self)
+integer(kind=c_int), intent(in) :: c_self
+type(traj_type_oops),pointer ::  get_traj
+class(*),pointer :: this=>null()
+
+call traj_list%get(c_self,this)
+select type(self => this)
+type is (traj_type_oops)
+  get_traj=>self
+class default
+  call abor1('get_traj : unexpected type ')
+end select
+
+end function get_traj
 
 end module trajectory_list_mod

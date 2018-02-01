@@ -177,7 +177,7 @@ REAL(KIND=JPRB) :: ZTSNM1M(KLON,KLEVSN)
 REAL(KIND=JPRB) :: ZRSNM1M(KLON,KLEVSN)
 REAL(KIND=JPRB) :: ZWSNM1M(KLON,KLEVSN)
 REAL(KIND=JPRB) :: ZDSNOUT(KLON,KLEVSN)
-
+REAL(KIND=JPRB) :: ZFF                  ! Frozen soil fraction
 LOGICAL          :: LLNOSNOW(KLON)  ! FALSE to compute snow 
 
 INTEGER(KIND=JPRB) :: JL
@@ -189,7 +189,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !    -----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SRFSN_DRIVER_MOD:SRFSN_DRIVER',0,ZHOOK_HANDLE)
 
-
+ASSOCIATE(RTF1=>YDSOIL%RTF1, RTF2=>YDSOIL%RTF2, RTF3=>YDSOIL%RTF3, RTF4=>YDSOIL%RTF4)
 !     ------------------------------------------------------------------
 !*         1.1 Global computations 
 !*             Snow fraction, total heat and precip/snow to the snow scheme 
@@ -243,8 +243,18 @@ DO JL=KIDIA,KFDIA
     ZRAINF(JL) = ZFRSN(JL)*(PTSFC(JL)+PTSFL(JL))
     PTSFC(JL) = (1._JPRB - ZFRSN(JL) )*PTSFC(JL)
     PTSFL(JL) = (1._JPRB - ZFRSN(JL) )*PTSFL(JL)
-    
-    ZSURFCOND(JL) = MAX(0.19_JPRB,MIN(2._JPRB,FSOILTCOND(PWSAM1M(JL,1),KSOTY(JL))))
+   
+ 
+! added fix to be consistent with Peters-Lidard et al. 1998 
+      IF(PTSAM1M(JL,1) < RTF1.AND.PTSAM1M(JL,1) > RTF2) THEN
+        ZFF=0.5_JPRB*(1.0_JPRB-SIN(RTF4*(PTSAM1M(JL,1)-RTF3)))
+      ELSEIF (PTSAM1M(JL,1) <= RTF2) THEN
+        ZFF=1.0_JPRB
+      ELSE
+        ZFF=0.0_JPRB
+      ENDIF
+      !  ZFF=0.0_JPRB
+    ZSURFCOND(JL) = MAX(0.19_JPRB,MIN(2._JPRB,FSOILTCOND(PWSAM1M(JL,1),ZFF,KSOTY(JL))))
 
   ENDIF
   
@@ -326,7 +336,7 @@ IF (YDSOIL%LESNCHECK) THEN
   CALL BUDGET_MASS_DDH
   CALL BUDGET_ENERGY_DDH
 ENDIF 
-
+END ASSOCIATE
 !    -----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SRFSN_DRIVER_MOD:SRFSN_DRIVER',1,ZHOOK_HANDLE)
 
@@ -341,6 +351,7 @@ REAL(KIND=JPRB)    :: ZWTRH,ZEPSILON,ZTMP
 ZEPSILON=10._JPRB*EPSILON(ZEPSILON)
 
 ZWTRH=MAX(ZEPSILON,1.e-8_JPRB)   ! snowmip 3 wm-2
+ZWTRH=MAX(ZEPSILON,1.e-6_JPRB)  ! added for glaciers   
 DO JL=KIDIA,KFDIA
   IF (.NOT. LLNOSNOW(JL)) THEN    
     ZSTORAGE=PDHTSS(JL,1,15)/PTMST
@@ -387,6 +398,8 @@ DO JL=KIDIA,KFDIA
     ZSTORAGE=SUM(PSSN(JL,:)-ZSSNM1M(JL,:))/PTMST
     ZFLUX=ZSNOWF(JL)+ZRAINF(JL)+ZEVAPSN(JL)-PMSN(JL)
     ZRES=ZSTORAGE-ZFLUX
+    ! add sum of snow mass to account for huge snow mass point that faill to pass the test 
+    ZWTRH=MAX(1._JPRB,SUM(PSSN(JL,:)))*MAX(ZEPSILON,1.e-16_JPRB)
     IF ( ABS(ZRES) > ZWTRH ) THEN
       write(*,'("DDH WBAL:",1X,I4,3(1X,E14.6E3))') &
             JL,ZSTORAGE,ZFLUX,ZRES

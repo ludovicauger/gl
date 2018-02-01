@@ -71,29 +71,28 @@ Subroutine rttov_iniscatt_ad (&
   ! Modules used:
   ! Imported Type Definitions:
 
-  Use rttov_types, Only :      &
-       & rttov_coef           ,&
-       & rttov_scatt_coef     ,&
-       & transmission_type    ,&
-       & geometry_Type        ,&
-       & profile_scatt_aux    ,&
-       & profile_Type         ,&
-       & profile_cloud_Type   ,&
-       & rttov_chanprof       ,&
-       & rttov_options    
+  Use rttov_types, Only :           &
+       & rttov_coef                ,&
+       & rttov_scatt_coef          ,&
+       & rttov_transmission        ,&
+       & rttov_geometry            ,&
+       & rttov_profile_scatt_aux   ,&
+       & rttov_profile             ,&
+       & rttov_profile_cloud       ,&
+       & rttov_chanprof            ,&
+       & rttov_options
 
   Use parkind1, Only : jpim, jplm
 !INTF_OFF
-  Use rttov_types, Only :       &
-       & transmission_type_aux
+  Use rttov_types, Only : rttov_transmission_aux
 
   Use rttov_const, Only:      &
        & errorstatus_success, &
        & errorstatus_fatal,   &
        & gravity,             &
        & pressure_top,        &
-       & rgp,                 &
-       & rm,                  &
+       & rgc,                 &
+       & mair,                &
        & adk_adjoint,         &
        & adk_k
 
@@ -105,28 +104,28 @@ Subroutine rttov_iniscatt_ad (&
   Implicit None
 
 !* Subroutine arguments:
+  Type(rttov_options), Intent (in) :: opts       ! RTTOV options
   Integer (Kind=jpim), Intent (in) :: nlevels ! Number of levels
   Integer (Kind=jpim), Intent (in) :: nprofiles  ! Number of profiles
   Integer (Kind=jpim), Intent (in) :: nprofilesad  ! Number of profiles in adjoint
   Integer (Kind=jpim), Intent (in) :: nchannels  ! Number of channels*profiles=radiances
   Integer (Kind=jpim), Intent(out) :: errorstatus             ! Error return code
-  Type(rttov_options), Intent(in)  :: opts
   Type(rttov_chanprof), Intent(in) :: chanprof    (nchannels) ! Channel and profile indices
   Integer (Kind=jpim), Intent (in) :: frequencies (nchannels) ! Frequency indices
   Logical (Kind=jplm), Intent (in) :: calcemiss   (nchannels) ! Emissivity flags
   Logical (Kind=jplm), Intent (in) :: usercfrac               ! User has supplied cloud fraction
 
-  Type (profile_Type),        Intent (in)    :: profiles        (nprofiles)   ! Atmospheric profiles
-  Type (profile_Type),        Intent (inout) :: profiles_ad     (nprofilesad) ! Atmospheric profiles
-  Type (rttov_coef),          Intent (in)    :: coef_rttov                    ! RTTOV Coefficients
-  Type (rttov_scatt_coef),    Intent (in)    :: coef_scatt                    ! RTTOV_SCATT Coefficients
-  Type (profile_cloud_Type),  Intent (in)    :: cld_profiles    (nprofiles)   ! Cloud profiles
-  Type (profile_cloud_Type),  Intent (inout) :: cld_profiles_ad (nprofilesad) ! Cloud profiles
-  Type (transmission_Type),   Intent (in)    :: transmission                  ! Transmittances and optical depths
-  Type (transmission_Type),   Intent (inout) :: transmission_ad               ! Transmittances and optical depths
-  Type (geometry_Type),       Intent (out)   :: angles          (nprofiles)   ! Zenith angles
-  Type (profile_scatt_aux),   Intent (inout) :: scatt_aux                     ! Auxiliary profile variables
-  Type (profile_scatt_aux),   Intent (inout) :: scatt_aux_ad                  ! Auxiliary profile variables
+  Type (rttov_profile),             Intent (in)    :: profiles        (nprofiles)   ! Atmospheric profiles
+  Type (rttov_profile),             Intent (inout) :: profiles_ad     (nprofilesad) ! Atmospheric profiles
+  Type (rttov_coef),                Intent (in)    :: coef_rttov                    ! RTTOV Coefficients
+  Type (rttov_scatt_coef),          Intent (in)    :: coef_scatt                    ! RTTOV_SCATT Coefficients
+  Type (rttov_profile_cloud),       Intent (in)    :: cld_profiles    (nprofiles)   ! Cloud profiles
+  Type (rttov_profile_cloud),       Intent (inout) :: cld_profiles_ad (nprofilesad) ! Cloud profiles
+  Type (rttov_transmission),        Intent (in)    :: transmission                  ! Transmittances and optical depths
+  Type (rttov_transmission),        Intent (inout) :: transmission_ad               ! Transmittances and optical depths
+  Type (rttov_geometry),            Intent (out)   :: angles          (nprofiles)   ! Zenith angles
+  Type (rttov_profile_scatt_aux),   Intent (inout) :: scatt_aux                     ! Auxiliary profile variables
+  Type (rttov_profile_scatt_aux),   Intent (inout) :: scatt_aux_ad                  ! Auxiliary profile variables
 
 !INTF_END
  
@@ -157,9 +156,9 @@ Subroutine rttov_iniscatt_ad (&
   Real    (Kind=jprb), Dimension (nchannels,nlevels)   :: ext_1, ssa_1, asm_1
   Real    (Kind=jprb), Dimension (nchannels,nlevels)   :: ext_2, ssa_2, asm_2
   Real    (Kind=jprb), Dimension (nchannels,nlevels)   :: ext_3, ssa_3, asm_3
-
-  Type (transmission_Type_aux) :: transmissioncld     ! Clear+cloud transmittances with cloud
-  Type (transmission_Type_aux) :: transmissioncld_ad  ! Clear+cloud transmittances with cloud
+ 
+  Type (rttov_transmission_aux) :: transmissioncld     ! Clear+cloud transmittances with cloud
+  Type (rttov_transmission_aux) :: transmissioncld_ad  ! Clear+cloud transmittances with cloud
 
   Character (len=80) :: errMessage
   Character (len=18) :: NameOfRoutine = 'rttov_iniscatt_ad '
@@ -196,7 +195,7 @@ Subroutine rttov_iniscatt_ad (&
 
   errorstatus = errorstatus_success
 
-  dp2dz = -1.0E-03_JPRB * rgp / gravity / rm 
+  dp2dz = - rgc / gravity / mair
 
   scatt_aux % ext (:,:) = 0.0_JPRB
   scatt_aux % ssa (:,:) = 0.0_JPRB
@@ -222,7 +221,9 @@ Subroutine rttov_iniscatt_ad (&
 
 !* Set up geometric variables
   Call rttov_setgeometry ( &
-    & opts,       & ! in
+    & opts,            & ! in
+    & .FALSE._jplm,    & ! in (inc. solar radiation)
+    & .FALSE._jplm,    & ! in (plane-parallel)
     & profiles,        & ! in
     & coef=coef_rttov, & ! in
     & angles=angles)     ! out
@@ -313,7 +314,7 @@ Subroutine rttov_iniscatt_ad (&
         if (scatt_aux % ext (ichan,ilayer) < 1.0E-10_JPRB) scatt_aux % ext (ichan,ilayer) = 1.0E-10_JPRB
      Enddo
 
-  Enddo
+ Enddo
 
 !* Store clear-sky absorption/scattering parameters
   ext_1 (:,:) = scatt_aux % ext (:,:)
@@ -379,7 +380,7 @@ Subroutine rttov_iniscatt_ad (&
        & profiles,             &! in
        & angles,               &! in
        & coef_rttov,           &! in
-       & chanprof,             &! in
+       & chanprof,            &! in
        & transmissioncld,      &! in
        & calcemiss,            &! in
        & scatt_aux % ems_cld,  &! inout
@@ -507,8 +508,8 @@ Subroutine rttov_iniscatt_ad (&
        & coef_scatt,        &! in
        & scatt_aux,         &! inout 
        & scatt_aux_ad)       ! inout 
-
-!* Optical depths in km-1 and at nadir
+       
+  !* Optical depths in km-1 and at nadir
   Do ilayer = 1,nlevels
      Do ichan = 1, nchannels
         iprof = chanprof(ichan) % prof

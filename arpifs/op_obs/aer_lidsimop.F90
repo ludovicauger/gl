@@ -122,7 +122,7 @@ REAL(KIND=JPRB) :: ZAERTMR(KDLEN,KLEV)  ! Total aerosol mixing ratio (control va
 REAL(KIND=JPRB) :: ZBSC(KDLEN,YREAERLID%NWLID,KLEV), ZAEROD(KDLEN,YREAERLID%NWLID,KLEV) 
 REAL(KIND=JPRB) :: ZBSCMOL(KDLEN,YREAERLID%NWLID,KLEV), ZBOLTZ
 
-REAL(KIND=JPRB) :: ZA1, ZA2, ZA3, ZA4, ZAA, ZAN, ZAN2, ZDPG, ZEPSAER, ZFACT, ZMD, ZLIDRAT, &
+REAL(KIND=JPRB) :: ZA1, ZA2, ZA3, ZA4, ZAA, ZAN, ZAN2, ZDPG, ZEPSAER, ZFAC, ZFACT, ZMD, ZLIDRAT, &
   & ZNO2MOL, ZNO2TAU, ZNO2V, ZO3MOL, ZO3TAU, ZO3V, ZREF, ZSIGMA, &
   & ZTAUR, ZTE, ZTE2, &
   & ZTRSOT, ZTRTOT, ZUSOT, ZUTOT, ZWLUM, ZWLCM, ZWL2CM, ZWL4CM, ZWN, ZWN2
@@ -141,6 +141,7 @@ LOGICAL :: LLPHYLIN
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('AER_LIDSIMOP',0,ZHOOK_HANDLE)
 ASSOCIATE( &
+ & RSS_RH80_MASSFAC=>YREAERATM%RSS_RH80_MASSFAC, &
  & JWLID=>YREAERLID%JWLID, NAELID=>YREAERLID%NAELID, NWLID=>YREAERLID%NWLID, &
  & RLICLS=>YREAERLID%RLICLS, RLICO2=>YREAERLID%RLICO2, &
  & RLIDELT=>YREAERLID%RLIDELT, RLINO2=>YREAERLID%RLINO2, RLINS=>YREAERLID%RLINS, &
@@ -414,10 +415,12 @@ DO JWL=2,2   ! For now only 532 nm is computed
 
     DO JK=1,KLEV
       DO JL=1,KLEN
+        ZFAC = 1.0_JPRB
         IF (ITYP == 1) THEN
           ZALF(JAER)=ALF_SS(IRH(JL,JK),IWAVL,IBIN)
           ZOMG(JAER)=OMG_SS(IRH(JL,JK),IWAVL,IBIN)
           ZLIR(JAER)=RALI_SS(IRH(JL,JK),IWAVL,IBIN)
+          ZFAC = RSS_RH80_MASSFAC
         ELSEIF (ITYP == 2) THEN
           ZALF(JAER)=ALF_DD(IBIN,IWAVL)
           ZOMG(JAER)=OMG_DD(IBIN,IWAVL)
@@ -470,12 +473,12 @@ DO JWL=2,2   ! For now only 532 nm is computed
         ENDIF
 
 !-- total aerosol optical depth within a layer (sum on aerosol contribution)
-        ZAEROD(JL,JWL,JK) = ZAEROD(JL,JWL,JK) + ZAERMSS(JL,JK,JAER) * 1.E+03_JPRB * ZALF(JAER)
+        ZAEROD(JL,JWL,JK) = ZAEROD(JL,JWL,JK) + ZAERMSS(JL,JK,JAER) * ZFAC * 1.E+03_JPRB * ZALF(JAER)
 
 !-- back-scatter coefficient computed from:
 !    1/ the extinction coefficient multiplied by the lidar ratio  (= backscatter / extinction)
 !    2/ this extinction coefficient being a layer integral will have to be divided by the geometrical thickness
-        ZBSC(JL,JWL,JK) = ZBSC(JL,JWL,JK) + ZAERMSS(JL,JK,JAER) * 1.E+03_JPRB * ZALF(JAER) * ZLIDRAT
+        ZBSC(JL,JWL,JK) = ZBSC(JL,JWL,JK) + ZAERMSS(JL,JK,JAER) * ZFAC * 1.E+03_JPRB * ZALF(JAER) * ZLIDRAT
       ENDDO
     ENDDO
   ENDDO

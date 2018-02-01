@@ -10,7 +10,6 @@
 !
 module virtual_das
 
-  USE ParKind1,               only: ! For compatability with ECMWF-IFS build.
   USE l1b_datastructure,      only: L1B_HDR_DataType, L1B_BRC_DataType
   USE amd_datastructure,      only: AMD_HDR_DataType, AMD_BRC_DataType
   USE rbc_datastructure,      only: RBC_DataType

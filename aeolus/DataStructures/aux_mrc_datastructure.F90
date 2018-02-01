@@ -6,11 +6,14 @@ module AUX_MRC_DataStructure
   ! created: 20-Jul-2016, by: J. de Kloe, KNMI
   !
   ! Modifications:
-  ! 22-Aug-2016 M. Rennie Fix a number of intent statements
+  ! 12-Aug-2016 J. de Kloe fix some array length checks
+  ! 15-Aug-2016 J. de Kloe reimplement path handling in ee_cfi_wrapper_module
+  !                        so the workaround_long_path is no longer needed
+  ! 22-Aug-2016 M. Rennie  Fix a number of intent statements
+  ! 16-Jun-2017 J. de Kloe add some missing REALACC prints
   !
   !  #]
   !  #[ modules used 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE FixedHeader, only: FH_type, Init_FH, AsciiWrite_FH, &
        Convert_FH_XML_to_Num_DateTime ! only used as workaround!
   USE MainProductHeader, only: MPH_type, Init_MPH, Print_MPH, AsciiWrite_MPH
@@ -399,7 +402,7 @@ contains
                                  "Get_FreqStepGeoloc_from_xmltree")
     FreqStepGeoloc%Start_of_Observ_Time_Last_BRC = &
 !         Convert_XML_to_Num_DateTime(text, path)
-         Convert_FH_XML_to_Num_DateTime(text, path) ! workround !
+         Convert_FH_XML_to_Num_DateTime(text, path) ! workaround !
     if (CheckIfFatalErrorOccurred()) then
        error_flag = GetFatalError()
        return
@@ -1615,8 +1618,7 @@ contains
     path = trim(xml_path)//"/Peak_Position"
     call GetFAdoxy_from_xml_tree(xml_tree, path, &
          MCresult%Peak_Position, error_flag, &
-         unit="ACCD pixel index", &
-         workaround_long_path=.true.)
+         unit="ACCD pixel index")
     IF (error_flag .ne. no_error) return
     
     path = trim(xml_path)//"/FWHM"
@@ -1628,8 +1630,7 @@ contains
     path = trim(xml_path)//"/Amplitude"
     call GetFAdoxy_from_xml_tree(xml_tree, path, &
          MCresult%Amplitude, error_flag, &
-         unit="ACCD counts", &
-         workaround_long_path=.true.)
+         unit="ACCD counts")
     IF (error_flag .ne. no_error) return
     
     path = trim(xml_path)//"/Offset"
@@ -1640,20 +1641,17 @@ contains
     
     path = trim(xml_path)//"/Error_Flag"
     call GetIntAuc_from_xml_tree(xml_tree, path, &
-         MCresult%Error_Flag, error_flag, &
-         workaround_long_path=.true.)
+         MCresult%Error_Flag, error_flag)
     IF (error_flag .ne. no_error) return
 
     path = trim(xml_path)//"/Residual_Error"
     call GetFAdoxy_from_xml_tree(xml_tree, path, &
-         MCresult%Residual_Error, error_flag, &
-         workaround_long_path=.true.)
+         MCresult%Residual_Error, error_flag)
     IF (error_flag .ne. no_error) return
 
     path = trim(xml_path)//"/Num_Iterations"
     call GetIntAuc_from_xml_tree(xml_tree, path, &
-         MCresult%Num_Iterations, error_flag, &
-         workaround_long_path=.true.)
+         MCresult%Num_Iterations, error_flag)
     IF (error_flag .ne. no_error) return
 
   end subroutine Get_MCresult_from_xml_tree
@@ -1774,6 +1772,7 @@ contains
             "unexpected array size: "//trim(attr_value)//&
             " for tagname "//trim(path))
        error_flag = error_reading_file
+       return
     end if
     
     ! this is wrong, should be the same as name above, so without 's'!
@@ -2101,12 +2100,12 @@ contains
     read(attr_value,*,iostat=ios) count
     IF (ios .ne. 0) goto 999
 
-    !if (count .ne.  num_meas_per_freq) then
     if (count .ne.  num_freq) then
        call logmsg(log_error, "ERROR in Get_CalValidityInd_from_xmltree: "//&
             "unexpected array size: "//trim(attr_value)//&
             " for tagname "//trim(path))
        error_flag = error_reading_file
+       return
     end if
 
     do i=1,num_freq
@@ -2248,6 +2247,7 @@ contains
          prefix=trim(prefix)//"%Mie_Response_Calibration_Thresholds", &
          error_flag=error_flag)
 
+    write(fileunit,"(a)",err=999) "REALACC(12)"
     call SetFAdoFull_or_Missing( &
          AUX_MRC_DS%Diff_Offset_Freq_Ref_Meas, &
          str_FAdoxy, error_flag)
@@ -2255,7 +2255,8 @@ contains
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Diff_Offset_Freq_Ref_Meas = "//&
          trim(str_FAdoxy)//" [GHz]"
-
+    write(fileunit,"(a)",err=999) "ENDREALACC"
+    
     s = size(AUX_MRC_DS%Frequency_Step_Geolocation)
     IF (PrintAll .or. (s .le. 1)) THEN
        step=1
@@ -2312,7 +2313,7 @@ contains
                                  "Get_AUX_MRC_DS_from_xmltree")
     AUX_MRC_DS%First_Start_of_Observation_Time = &
 !         Convert_XML_to_Num_DateTime(text, path)
-         Convert_FH_XML_to_Num_DateTime(text, path) ! workround !
+         Convert_FH_XML_to_Num_DateTime(text, path) ! workaround !
     if (CheckIfFatalErrorOccurred()) then
        error_flag = GetFatalError()
        return
@@ -2326,7 +2327,7 @@ contains
                                  "Get_AUX_MRC_DS_from_xmltree")
     AUX_MRC_DS%Last_Start_of_Observation_Time = &
 !         Convert_XML_to_Num_DateTime(text, path)
-         Convert_FH_XML_to_Num_DateTime(text, path) ! workround !
+         Convert_FH_XML_to_Num_DateTime(text, path) ! workaround !
     if (CheckIfFatalErrorOccurred()) then
        error_flag = GetFatalError()
        return
@@ -2354,6 +2355,7 @@ contains
             "unexpected array size: "//trim(attr_value)//&
             " for tagname "//trim(path))
        error_flag = error_reading_file
+       return
     end if
 
     do i=1, num_freq
@@ -2402,12 +2404,12 @@ contains
     read(attr_value,*,iostat=ios) count
     IF (ios .ne. 0) goto 999
 
-    !if (count .ne.  num_freq) then
-    if (count .ne.  num_meas_per_freq) then
+    if (count .ne.  num_freq) then
        call logmsg(log_error, "ERROR in Get_AUX_MRC_DS_From_Xmltree: "//&
             "unexpected array size: "//trim(attr_value)//&
             " for tagname "//trim(path))
        error_flag = error_reading_file
+       return
     end if
 
     do i=1, num_freq

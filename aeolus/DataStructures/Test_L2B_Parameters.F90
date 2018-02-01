@@ -7,11 +7,9 @@ program Test_L2B_Parameters
   ! Created:     07-11-2005
   !
   ! Modifications:
-  !      12-May-2006  D. Tan       Null use of ParKind1 module
   !
   !  #] 
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L2B_Parameters
   !  #]
 

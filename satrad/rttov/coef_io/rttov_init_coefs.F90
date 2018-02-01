@@ -1,7 +1,18 @@
-!
-SUBROUTINE rttov_init_coefs(  ERR, opts, coefs )
 ! Description:
-!   Initialise the coefficients structure.
+!> @file
+!!   Initialise the coefficients structure.
+!
+!> @brief
+!!   Initialise the coefficients structure.
+!!
+!! @details
+!!   This is automatically called after the coefficients are read by
+!!   rttov_read_coefs. It allocates some additional arrays and carries
+!!   out some useful pre-calculations.
+!!
+!! @param[out]     err      status on exit
+!! @param[in]      opts     RTTOV options structure
+!! @param[in,out]  coefs    the coefficients structure to initialise
 !
 ! Copyright:
 !    This software was developed within the context of
@@ -12,78 +23,52 @@ SUBROUTINE rttov_init_coefs(  ERR, opts, coefs )
 !    within the NWP SAF. The partners in the NWP SAF are
 !    the Met Office, ECMWF, KNMI and MeteoFrance.
 !
-!    Copyright 2010, EUMETSAT, All Rights Reserved.
+!    Copyright 2015, EUMETSAT, All Rights Reserved.
 !
-! Method:
-!
-! Current Code Owner: SAF NWP
-!
-! History:
-! Version   Date     Comment
-! -------   ----     -------
-! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
-!
-!
-! Code Description:
-!   Language:           Fortran 90.
-!   Software Standards: "European Standards for Writing and
-!     Documenting Exchangeable Fortran 90 Code".
-! Imported Parameters:
+SUBROUTINE rttov_init_coefs(err, opts, coefs)
+!INTF_OFF
 #include "throw.h"
-! Imported Type Definitions:
-  USE rttov_types, ONLY :  &
-       & rttov_coefs,   &
-       & rttov_options
+!INTF_ON
+  USE rttov_types, ONLY : rttov_coefs, rttov_options
   USE parkind1, ONLY : jpim
 !INTF_OFF
   USE parkind1, ONLY : jprb
   USE yomhook, ONLY : LHOOK, DR_HOOK
 !INTF_ON
   IMPLICIT NONE
-! subroutine arguments
-! scalar arguments with intent(in):
-! scalar arguments with intent(out):
-  INTEGER(KIND=jpim)       , INTENT(OUT)               :: ERR          ! return code
-  TYPE(rttov_options),       INTENT(IN)                :: opts
-  TYPE(rttov_coefs         ), INTENT(INOUT)            :: coefs        ! coefficients
+  INTEGER(KIND=jpim),  INTENT(OUT)   :: err
+  TYPE(rttov_options), INTENT(IN)    :: opts
+  TYPE(rttov_coefs),   INTENT(INOUT) :: coefs
 !INTF_END
   REAL(KIND=jprb) :: ZHOOK_HANDLE
 #include "rttov_errorreport.intfb.h"
 #include "rttov_init_coef.intfb.h"
 #include "rttov_init_coef_optpar_ir.intfb.h"
 #include "rttov_init_coef_pccomp.intfb.h"
-! Local Scalars:
 !- End of header --------------------------------------------------------
   TRY
-!
+
   IF (LHOOK) CALL DR_HOOK('RTTOV_INIT_COEFS', 0_jpim, ZHOOK_HANDLE)
 
   IF (.NOT. coefs%initialised) THEN
 
-    CALL rttov_init_coef(  ERR, coefs%coef )
-    THROW(err.ne.0)
+    CALL rttov_init_coef(err, coefs%coef)
+    THROW(err.NE.0)
 
-    IF( opts%rt_ir%addclouds ) THEN
-      CALL rttov_init_coef_optpar_ir(   &
-              & ERR,                 &
-              & coefs%coef,          &
-              & coefs%optp)
-      THROW(err.ne.0)
+    IF (opts%rt_ir%addclouds) THEN
+      CALL rttov_init_coef_optpar_ir(err, coefs%coef, coefs%optp)
+      THROW(err.NE.0)
     ENDIF
 
-    IF( opts%rt_ir%pc%addpc ) THEN
-      CALL rttov_init_coef_pccomp(   &
-              & ERR,                 &
-              & coefs%coef,          &
-              & coefs%coef_pccomp)
-      THROW(err.ne.0)
+    IF (opts%rt_ir%pc%addpc) THEN
+      CALL rttov_init_coef_pccomp(err, coefs%coef, coefs%coef_pccomp)
+      THROW(err.NE.0)
     ENDIF
 
     coefs%initialised = .TRUE.
-
   ENDIF
 
   IF (LHOOK) CALL DR_HOOK('RTTOV_INIT_COEFS', 1_jpim, ZHOOK_HANDLE)
   CATCH
   IF (LHOOK) CALL DR_HOOK('RTTOV_INIT_COEFS', 1_jpim, ZHOOK_HANDLE)
-END SUBROUTINE 
+END SUBROUTINE

@@ -1,30 +1,15 @@
 #!/bin/sh
 
 # written by: J. de Kloe, KNMI
-# modifications:
-#   15-Jan-2014 updated to L1B v6.02 file format
-#   16-Jan-2014 change Software_version to 02.10
-#   05-Nov-2014 new datapack that includes baseline change
-#   17-Feb-2015 new datapack that includes schemaversion split
-#   27-Feb-2015 update datapack to new L1B v6.04
-#   09-Mar-2015 update expected outputs
-#   09-Jun-2015 some new tests and update expected outputs
-#   08-Jul-2015 cleanup the note.txt file
-#   07-Aug-2015 update expected outputs
-#   18-Jan-2016 update expected outputs
-#   18-Mar-2016 update expected outputs
-#   03-Jun-2016 new format for L2B_AUXPAR and update expected outputs
-#   17-Jun-2016 updated to use L1B v6.06 products
-#   18-Jul-2016 updated to use latest RBC and CAL files
-#               from Alains CAL-30-JUN-2016.tar.gz delivery
-#   10-Aug-2016 upgrade ECMWF BUFR library to bufrdc_000409
+# latest change: 01-Sep-2017
+
+# modifications are recorded in the mercurial repository
+# that holds the datapack files
 
 # it is assumed that this script is called from within the
 # L2BP software root, so no cd .. will be done here.
 
-datapackname=L2BP_Release_2_30_datapack_20160810.tar.gz
-# old        L2BP_Release_2_30_datapack_20160718.tar.gz
-
+datapackname=L2BP_Release_3_00_datapack_20170901.tar.gz
 
 # include Systemsettings that have access to the PYTHON_AVAILABLE variable
 . ./Systemsettings

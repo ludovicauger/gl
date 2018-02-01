@@ -57,9 +57,8 @@ INTEGER(KIND=JPIM)    :: IHDR(KDLEN), INHDR
 
 REAL(KIND=JPRB), ALLOCATABLE  :: ZIGRID(:,:)
 
-#include "getdb.h"
-#include "putdb.h"
-
+#include "getdb.intfb.h"
+#include "putdb.intfb.h"
 #include "ngedsta.intfb.h"
 #include "ngersta.intfb.h"
 #include "suhifce.intfb.h"

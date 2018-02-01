@@ -16,7 +16,6 @@ module L1B_Geoloc_ADS
   !  10-Jan-2006 J. de Kloe new DateTime type
   !  21-Feb-2006 P. Poli    Upgrade to DLR IODD L1B-IODD.231105
   !  28-Mar-2006 P. Poli    Upgrade to DLR IODD AE.TN.DLR.APM-L1B.150206
-  !  12-May-2006 D. Tan     Null use of ParKind1 module
   !  03-Nov-2006 P. Poli    use proper missing real/integer indicators;
   !                         moved and cleaned-up reading part
   !  03-Jan-2008 J. de Kloe added nullify statements to make the code
@@ -44,7 +43,6 @@ module L1B_Geoloc_ADS
   !
   !  #]
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Numerics, only: i8_, real2txt
   USE DataSetDescriptor, only: DSD_type
   USE EE_CFI_Datatypes, only: DateTimeType,Construct_KVT_DateTime, &

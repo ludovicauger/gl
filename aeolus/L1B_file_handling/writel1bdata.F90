@@ -25,7 +25,6 @@ module WriteL1Bdata
   !  #]
   !  #[ Modules used:
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L1B_DataStructure, only: L1B_HDR_DataType, L1B_BRC_DataType
   USE FixedHeader, only: Copy_FH_to_xml_tree, file_type_L1B_N
   USE MainProductHeader, only: Copy_MPH_to_xml_tree, &

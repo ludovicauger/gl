@@ -45,6 +45,8 @@ SUBROUTINE MWAVE_OBSOP (ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, &
 !     13-Jan-2015    Alan Geer  Variable zenith angles for Windsat and GMI
 !     13-Jan-2015    Alan Geer  "Clear-sky in all-sky" option
 !     28-Jul-2015    Alan Geer  Pre-OOPS cleaning: main VarBC work moved to hop
+!     14-Oct-2016    P. Weston  Relax coast screening for sounder channels
+!     28-Feb-2017    C. Lupu    RTTOV 12.1 updates
 
 !**** MODULES      
 
@@ -55,8 +57,9 @@ USE YOMHOOK ,   ONLY: LHOOK, DR_HOOK
 !* IFS
 USE YOMMWAVE,   ONLY: MWAVE_PHYS_TYPE, MWAVE_RAD_TYPE, MWAVE_ID, &
                     & MWAVE_NEGATIVE_Q, NICA_NUMBER, &
-                    & MWAVE_LAND, MWAVE_OCEAN, MWAVE_COAST, MWAVE_CONTAMINATED,&
-                    & MWAVE_SERIOUS, MWAVE_NO_OBS, LDREVISED_AZIMUTH
+                    & MWAVE_LAND, MWAVE_OCEAN, MWAVE_COAST, MWAVE_CONTAMINATED, &
+                    & MWAVE_SERIOUS, MWAVE_NO_OBS, &
+                    & MWAVE_CHAN_TROP, MWAVE_SEA_ICE_ASSIM, MWAVE_SNOW_ASSIM
 USE PARMWAVE,   ONLY: RMISSING_ANGLE, IMWAVE_CFRAC, RMOSTLY_OCEAN, RMOSTLY_LAND
 USE YOMCST  ,   ONLY: RG
 USE YOMCT0  ,   ONLY: LIFSTRAJ
@@ -65,13 +68,13 @@ USE YOMVAR,     ONLY: LVARBC, LREPRO4DVAR
 USE YOMCOCTP,   ONLY: NSSMI
 USE VARBC_PRED, ONLY: TYPE_VARBC_PRED
 USE VARBC_CLASS, ONLY : CLASS_VARBC
-USE DBASE_VIEW_MOD, ONLY: DBASE_VIEW
+USE IFS_DBASE_VIEW_MOD, ONLY: IFS_DBASE_VIEW
 USE GOM_PLUS, ONLY: TYPE_GOM_PLUS
 
 IMPLICIT NONE
           
 !* Common variables
-TYPE(DBASE_VIEW), INTENT(INOUT)        :: ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU 
+TYPE(IFS_DBASE_VIEW), INTENT(INOUT)        :: ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU 
 INTEGER (KIND=JPIM), INTENT    (IN)    :: KOBS, KLEV, KMAXCHANNELS
 TYPE (MWAVE_PHYS_TYPE), INTENT (INOUT) :: YD_MWAVE_PHYS_FW (KOBS)
 TYPE (MWAVE_RAD_TYPE) , INTENT (INOUT) :: YD_MWAVE_RAD     (KOBS)
@@ -82,6 +85,7 @@ TYPE(CLASS_VARBC), INTENT(IN) :: YDVARBC
 INTEGER (KIND=JPIM) :: IPROF, INPROC, INRT, I, INCHAN, ICH, JSAT, JDUPLICATE, IRT
 INTEGER (KIND=JPIM) :: IDUPLICATE
 INTEGER (KIND=JPIM), DIMENSION (KOBS) :: JPROF, JRT
+INTEGER (KIND=JPIM)               :: fastem_version       = 6 
 
 REAL    (KIND=JPRB), DIMENSION (KOBS,KLEV+1) :: ZPHYS_PH_FW
 REAL    (KIND=JPRB), DIMENSION (KOBS,KLEV)   :: ZPHYS_RAIN_FW, ZPHYS_SNOW_FW, ZPHYS_CRAIN_FW, ZPHYS_CSNOW_FW
@@ -148,14 +152,26 @@ DO I = 1, KOBS
 
   !* Re-check land-sea contamination (resolution dependent) and for negative q after screening
   IF ( MWAVE_ID(JSAT) % OBS_OVER_LAND) THEN
-  
-    WHERE ( ( YD_MWAVE_PHYS_FW (I) % LSM > RMOSTLY_OCEAN ) .AND. ( BTEST(YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_OCEAN) ) ) &
-      & YD_MWAVE_RAD (I) % SCREEN(:) = IBSET (YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_COAST)
+
+    WHERE (MWAVE_ID(JSAT) % CHANTYPE(:) < MWAVE_CHAN_TROP)
+      WHERE ( ( YD_MWAVE_PHYS_FW (I) % LSM > RMOSTLY_OCEAN ) .AND. ( BTEST(YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_OCEAN) ) ) &
+        & YD_MWAVE_RAD (I) % SCREEN(:) = IBSET (YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_COAST)
 
 
-    WHERE ( ( YD_MWAVE_PHYS_FW (I) % LSM <= RMOSTLY_LAND ) .AND. ( BTEST(YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_LAND) ) ) &
-      & YD_MWAVE_RAD (I) % SCREEN(:) = IBSET (YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_COAST)
-  
+      WHERE ( ( YD_MWAVE_PHYS_FW (I) % LSM <= RMOSTLY_LAND ) .AND. ( BTEST(YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_LAND) ) ) &
+        & YD_MWAVE_RAD (I) % SCREEN(:) = IBSET (YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_COAST)
+    ENDWHERE
+
+    WHERE ( BTEST(YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_SNOW_ASSIM) )
+      WHERE ( ( YD_MWAVE_PHYS_FW (I) % LSM <= RMOSTLY_LAND ) .AND. ( BTEST(YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_LAND) ) ) &
+        & YD_MWAVE_RAD (I) % SCREEN(:) = IBSET (YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_COAST)
+    ENDWHERE
+
+    WHERE ( BTEST(YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_SEA_ICE_ASSIM) )
+      WHERE ( ( YD_MWAVE_PHYS_FW (I) % LSM > RMOSTLY_OCEAN ) .AND. ( BTEST(YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_OCEAN) ) ) &
+        & YD_MWAVE_RAD (I) % SCREEN(:) = IBSET (YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_COAST)
+    ENDWHERE
+
   ELSE
 
     ! obs over land not active - "mwave_coast" applies to both coast and land surfaces and means the data are rejected
@@ -275,7 +291,7 @@ DO I = 1, KOBS
       ZRAD_ZEN  (INRT,1:INCHAN) = YD_MWAVE_RAD (I) % ZENITH (1:INCHAN)
       ZPHYS_LAT (INRT) = YD_MWAVE_RAD (I) % LAT 
 
-      IF ( YD_MWAVE_RAD (I) % AZIMUTH /= RMISSING_ANGLE .AND. LDREVISED_AZIMUTH) THEN 
+      IF ( YD_MWAVE_RAD (I) % AZIMUTH /= RMISSING_ANGLE .AND. fastem_version==6) THEN 
         ZRAD_AZI (INRT) = YD_MWAVE_RAD (I) % AZIMUTH
       ELSE
         ! Set azimuth angle to RMDI to trigger FASTEM-2 behaviour, i.e.
@@ -325,7 +341,6 @@ IF (INRT > 0) THEN
     &  LLUSE_CHANNEL, &                    ! in: T=simulate this channel
     &  JSAT                             , &  ! in: satellite/sensor index
     &  NICA_NUMBER                    , &  ! in: number of independent columns (normally 1 => no ICA)
-    &  LDREVISED_AZIMUTH              , &  ! in: new RWD ocean emis scheme
     &  ZPHYS_P_FW    (1:INRT,:)       , &  ! in: pressure
     &  ZPHYS_PH_FW   (1:INRT,:)       , &  ! in: pressure half levels
     &  ZPHYS_T_FW    (1:INRT,:)       , &  ! in: temperature

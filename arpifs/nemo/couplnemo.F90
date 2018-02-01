@@ -20,7 +20,7 @@ SUBROUTINE COUPLNEMO(YDGEM,YDMCC,YDRIP,KSTEP)
 !     Method:
 !     ------
 !       
-!     Externals:
+!     Externals:ifs/nemo/couplnemo.F90
 !     ---------
 !
 !     Reference:
@@ -50,6 +50,8 @@ USE YOMGCO   , ONLY : STRSU, STRSV, FCHAS, FRSOS, FHUMS
 USE YOMMCC   , ONLY : TMCC
 ! NEMO time step control
 USE YOMNEMO  , ONLY : NEMOCSTEP, NEMONSTEP
+! Coupling interface
+USE CPLNG
 
 !     -----------------------------------------------------------
 
@@ -63,15 +65,13 @@ INTEGER(KIND=JPIM), INTENT(IN) :: KSTEP
 !     -----------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-REAL(KIND=JPRD) :: ZFCHAS(YDGEM%NGPTOT)
-REAL(KIND=JPRD) :: ZFRSOS(YDGEM%NGPTOT)
-REAL(KIND=JPRD) :: ZSTRSU(YDGEM%NGPTOT)
-REAL(KIND=JPRD) :: ZSTRSV(YDGEM%NGPTOT)
-REAL(KIND=JPRD) :: ZFHUMS(YDGEM%NGPTOT)
+REAL(KIND=JPRD) :: ZRUNOFF(YDGEM%NGPTOT)
+REAL(KIND=JPRD) :: ZOCERUNOFF(YDGEM%NGPTOT)
 REAL(KIND=JPRD) :: ZFACT
-INTEGER(KIND=JPIM) :: JL, JSTPNEMO
-INTEGER(KIND=JPIM) :: IDATE, ITIME
-
+INTEGER(KIND=JPIM) :: JSTPNEMO
+INTEGER(KIND=JPIM) :: JF
+INTEGER(KIND=JPIM) :: IIDATE, IITIME
+INTEGER(KIND=JPIM) :: IL_QS, IL_QNS
 !     -----------------------------------------------------------
 
 #include "sugco0.intfb.h"
@@ -79,68 +79,63 @@ INTEGER(KIND=JPIM) :: IDATE, ITIME
 !     -----------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('COUPLNEMO',0,ZHOOK_HANDLE)
 ASSOCIATE(NGPTOT=>YDGEM%NGPTOT, &
- & DQDT_ICE=>YDMCC%DQDT_ICE, EVAP_ICE=>YDMCC%EVAP_ICE, EVAP_TOT=>YDMCC%EVAP_TOT, &
- & LCC_OCE=>YDMCC%LCC_OCE, LMCCDYNSEAICE=>YDMCC%LMCCDYNSEAICE, &
- & LNEMOFLUXNC=>YDMCC%LNEMOFLUXNC, OCERUNOFF=>YDMCC%OCERUNOFF, &
- & PRCP_LIQ=>YDMCC%PRCP_LIQ, PRCP_SOL=>YDMCC%PRCP_SOL, QNS__ICE=>YDMCC%QNS__ICE, &
- & QNS__OCE=>YDMCC%QNS__OCE, QS___ICE=>YDMCC%QS___ICE, QS___OCE=>YDMCC%QS___OCE, &
- & RUNOFF=>YDMCC%RUNOFF, TAUX_ICE=>YDMCC%TAUX_ICE, TAUX_OCE=>YDMCC%TAUX_OCE, &
- & TAUY_ICE=>YDMCC%TAUY_ICE, TAUY_OCE=>YDMCC%TAUY_OCE, TCC_OCE=>YDMCC%TCC_OCE, &
+ & LMCCDYNSEAICE=>YDMCC%LMCCDYNSEAICE, &
+ & LNEMOFLUXNC=>YDMCC%LNEMOFLUXNC, &
  & TSTEP=>YDRIP%TSTEP,LNEMOATMFLDS=>YDMCC%LNEMOATMFLDS,&
- & TSK_ATM=>YDMCC%TSK_ATM,SST_ATM=>YDMCC%SST_ATM)
+ & LNEMOOCEICEMIX=>YDMCC%LNEMOOCEICEMIX,CPLNG_FLD=>YDMCC%CPLNG_FLD,&
+ & LNEMOQNSICEFILT=>YDMCC%LNEMOQNSICEFILT, &
+ & LNEMOACCUMFLUX=>YDMCC%LNEMOACCUMFLUX, &
+ & CPLNG_NUM_FIELDS=>YDMCC%CPLNG_NUM_FIELDS )
 !     -----------------------------------------------------------
 
 ! Normalize the data
 
 IF (LMCCDYNSEAICE) THEN
 
-   ZFACT=1.0_JPRD/NFRCO
-   ! East-west stress ocean
-   TAUX_OCE(:)=TAUX_OCE(:)*ZFACT
-   ! North-south stress ocean
-   TAUY_OCE(:)=TAUY_OCE(:)*ZFACT
-   ! East-west stress ice
-   TAUX_ICE(:)=TAUX_ICE(:)*ZFACT
-   ! North-south stress ice
-   TAUY_ICE(:)=TAUY_ICE(:)*ZFACT
-   ! Net downward surface solar radiation over ocean
-   QS___OCE(:)=QS___OCE(:)*ZFACT
-   ! Net downward surface solar radiation over sea-ice
-   QS___ICE(:)=QS___ICE(:)*ZFACT
-   ! Net downward surface non-solar heat flux over ocean
-   QNS__OCE(:)=QNS__OCE(:)*ZFACT
-   ! Net downward surface non-solar radiation over sea-ice 
-   QNS__ICE(:)=QNS__ICE(:)*ZFACT
-   ! Liquid precip (rain)
-   PRCP_LIQ(:)=PRCP_LIQ(:)*ZFACT
-   ! Solid precip (snow)
-   PRCP_SOL(:)=PRCP_SOL(:)*ZFACT
-   ! Total evaporation
-   EVAP_TOT(:)=EVAP_TOT(:)*ZFACT
-   ! Ice evaporation (sublimation)
-   EVAP_ICE(:)=EVAP_ICE(:)*ZFACT
-   ! Non-solar heat flux derivative (dQ/dT) over ice
-   DQDT_ICE(:)=DQDT_ICE(:)*ZFACT
+   IF (LNEMOOCEICEMIX) THEN
+      IL_QS=YDMCC%IP_A_QS_MIX
+      IL_QNS=YDMCC%IP_A_QNS_MIX
+   ELSE
+      IL_QS=YDMCC%IP_A_QS_OCE
+      IL_QNS=YDMCC%IP_A_QNS_OCE
+   ENDIF
+
+   IF (LNEMOACCUMFLUX) THEN
+      ZFACT=1.0_JPRD/NFRCO
+      DO JF=1,CPLNG_NUM_FIELDS
+         IF (CPLNG_FLD(JF)%INOUT==CPL_OUT) THEN
+            CPLNG_FLD(JF)%D(:,:,:)=&
+               & CPLNG_FLD(JF)%D(:,:,:)*ZFACT
+         ENDIF
+      ENDDO
+   ENDIF
    ! Something to look at later!!!
-   ! CALL RUNOFF_TO_OCEAN(RUNOFF,OCERUNOFF)
-   ! RUNOFF(:)=RUNOFF(:)*ZFACT
-   ! OCERUNOFF(:)=OCERUNOFF(:)*ZFACT
-   RUNOFF(:)=0.0_JPRD
-   OCERUNOFF(:)=0.0_JPRD
-   ! Total and low cloud cover
-   TCC_OCE(:)=TCC_OCE(:)*ZFACT
-   LCC_OCE(:)=LCC_OCE(:)*ZFACT
+   ZRUNOFF(:)=0.0_JPRD
+   ZOCERUNOFF(:)=0.0_JPRD
 
    ! Update fluxes in the NEMO interface
 
 #ifdef WITH_NEMO
-   CALL NEMOGCMCOUP_LIM2_UPDATE( MYPROC-1, NPROC, MPL_COMM, NGPTOT,&
-      &                          TAUX_OCE, TAUY_OCE, TAUX_ICE, TAUY_ICE,&
-      &                          QS___OCE, QS___ICE, QNS__OCE,&
-      &                          QNS__ICE, DQDT_ICE,&
-      &                          EVAP_TOT, EVAP_ICE, PRCP_LIQ, PRCP_SOL,&
-      &                          RUNOFF, OCERUNOFF, TCC_OCE, LCC_OCE,&
-      &                          KSTEP, LNEMOFLUXNC )
+   CALL NEMOGCMCOUP_LIM2_UPDATE( MYPROC-1, NPROC, MPL_COMM, NGPTOT, &
+      &                          CPLNG_FLD(YDMCC%IP_A_TAUX_OCE)%D(:,1,1), &
+      &                          CPLNG_FLD(YDMCC%IP_A_TAUY_OCE)%D(:,1,1), &
+      &                          CPLNG_FLD(YDMCC%IP_A_TAUX_ICE)%D(:,1,1), &
+      &                          CPLNG_FLD(YDMCC%IP_A_TAUY_ICE)%D(:,1,1), &
+      &                          CPLNG_FLD(IL_QS)%D(:,1,1), &
+      &                          CPLNG_FLD(YDMCC%IP_A_QS_ICE)%D(:,1,1), &
+      &                          CPLNG_FLD(IL_QNS)%D(:,1,1), &
+      &                          CPLNG_FLD(YDMCC%IP_A_QNS_ICE)%D(:,1,1), &
+      &                          CPLNG_FLD(YDMCC%IP_A_DQNS_DT)%D(:,1,1), &
+      &                          CPLNG_FLD(YDMCC%IP_A_EVAP_TOTAL)%D(:,1,1), &
+      &                          CPLNG_FLD(YDMCC%IP_A_EVAP_ICE)%D(:,1,1), &
+      &                          CPLNG_FLD(YDMCC%IP_A_PRECIP_LIQUID)%D(:,1,1), &
+      &                          CPLNG_FLD(YDMCC%IP_A_PRECIP_SOLID)%D(:,1,1), &
+      &                          ZRUNOFF, ZOCERUNOFF, & 
+      &                          CPLNG_FLD(YDMCC%IP_A_TOTAL_CC)%D(:,1,1), &
+      &                          CPLNG_FLD(YDMCC%IP_A_LOW_CC)%D(:,1,1), &
+      &                          CPLNG_FLD(YDMCC%IP_A_IST_ATM)%D(:,1,1), &
+      &                          KSTEP, LNEMOFLUXNC, LNEMOOCEICEMIX, &
+      &                          LNEMOQNSICEFILT )
 #else
    CALL ABOR1('COUPLNEMO: COMPILED WITHOUT WITH_NEMO')
 #endif
@@ -148,20 +143,22 @@ IF (LMCCDYNSEAICE) THEN
 ELSE
 
   ZFACT=1.0_JPRD/(NFRCO*REAL(TSTEP,JPRD))
-  DO JL=1,NGPTOT
-     ZFRSOS(JL)=REAL(FRSOS(JL,1)*ZFACT,JPRD)
-     ZFCHAS(JL)=REAL(FCHAS(JL,1)*ZFACT,JPRD)
-     ZSTRSU(JL)=REAL(STRSU(JL)*ZFACT,JPRD)
-     ZSTRSV(JL)=REAL(STRSV(JL)*ZFACT,JPRD)
-     ZFHUMS(JL)=REAL(FHUMS(JL,1)*ZFACT,JPRD)
-  ENDDO
+  CPLNG_FLD(YDMCC%IP_A_TAUX)%D(:,1,1)=REAL(STRSU(:)*ZFACT,JPRD)
+  CPLNG_FLD(YDMCC%IP_A_TAUY)%D(:,1,1)=REAL(STRSV(:)*ZFACT,JPRD)
+  CPLNG_FLD(YDMCC%IP_A_QS)%D(:,1,1)=REAL(FRSOS(:,1)*ZFACT,JPRD)
+  CPLNG_FLD(YDMCC%IP_A_QNS)%D(:,1,1)=REAL(FCHAS(:,1)*ZFACT,JPRD)
+  CPLNG_FLD(YDMCC%IP_A_WATER)%D(:,1,1)=REAL(FHUMS(:,1)*ZFACT,JPRD)
 
   ! Update fluxes in the NEMO interface
 
 #ifdef WITH_NEMO
-  CALL NEMOGCMCOUP_UPDATE( MYPROC-1, NPROC, MPL_COMM, NGPTOT,&
-    &                      ZSTRSU, ZSTRSV, ZFRSOS, ZFCHAS, ZFHUMS,&
-    &                      KSTEP, LNEMOFLUXNC )
+  CALL NEMOGCMCOUP_UPDATE( MYPROC-1, NPROC, MPL_COMM, NGPTOT, &
+     &                     CPLNG_FLD(YDMCC%IP_A_TAUX)%D(:,1,1), & 
+     &                     CPLNG_FLD(YDMCC%IP_A_TAUY)%D(:,1,1), &
+     &                     CPLNG_FLD(YDMCC%IP_A_QS)%D(:,1,1), &
+     &                     CPLNG_FLD(YDMCC%IP_A_QNS)%D(:,1,1), &
+     &                     CPLNG_FLD(YDMCC%IP_A_WATER)%D(:,1,1), &
+     &                     KSTEP, LNEMOFLUXNC )
 #else
   CALL ABOR1('COUPLNEMO: COMPILED WITHOUT WITH_NEMO')
 #endif
@@ -170,9 +167,10 @@ ENDIF
 
 #ifdef WITH_NEMO
 IF(LNEMOATMFLDS) THEN
-  CALL NEMOGCMCOUP_UPDATE_ADD( MYPROC-1, NPROC, MPL_COMM, NGPTOT,&
-     &                         SST_ATM-273.15, TSK_ATM-273.15,&
-     &                         KSTEP, LNEMOFLUXNC )
+   CALL NEMOGCMCOUP_UPDATE_ADD( MYPROC-1, NPROC, MPL_COMM, NGPTOT, &
+      & CPLNG_FLD(YDMCC%IP_A_SST_ATM)%D(:,1,1)-273.15_JPRD, &
+      & CPLNG_FLD(YDMCC%IP_A_TSK_ATM)%D(:,1,1)-273.15_JPRD, &
+      & KSTEP, LNEMOFLUXNC )
 ENDIF
 #endif
 
@@ -184,7 +182,7 @@ DO JSTPNEMO=NEMOCSTEP,NEMOCSTEP+NEMONSTEP-1
 
    ! Advance the NEMO model 1 time step
 #ifdef WITH_NEMO
-   CALL NEMOGCMCOUP_STEP( JSTPNEMO, IDATE, ITIME )
+   CALL NEMOGCMCOUP_STEP( JSTPNEMO, IIDATE, IITIME )
 #else
   CALL ABOR1('COUPLNEMO: COMPILED WITHOUT WITH_NEMO')
 #endif

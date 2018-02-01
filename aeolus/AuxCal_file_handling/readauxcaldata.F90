@@ -21,7 +21,6 @@ module ReadAuxCaldata
   !
   !  #]
   !  #[ Modules used:
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE FixedHeader, only: Init_FH, Get_FH_from_xml_tree, Print_FH, &
                          file_type_AuxCal
   USE MainProductHeader, only: Init_MPH, Get_MPH_from_xml_tree, Print_MPH, &

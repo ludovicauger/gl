@@ -111,6 +111,10 @@ integer imon1,imon2,iyear1,iyear2,imindiff,iret,itime
 integer imin1,imin2,ihour1,ihour2,iday1,iday2
 integer isql, k, j, nb_rows, ierr
 
+integer nbreportypes
+
+integer found_reportypes(100)
+
 integer(kind=C_INT) :: cerr, len_string
 integer(kind=C_INT) :: odb2_type = -1
 integer(kind=C_INT) :: new_dataset
@@ -283,6 +287,10 @@ loop_pool: do while (.not.lend)
   if (idflg/=nindef) odbdata(1:indata,idflg) = int(odbdata(1:indata,idflg))            ! anflag@body
   if (idevt/=nindef) odbdata(1:indata,idevt) = ishft(int(odbdata(1:indata,idevt)),1)   ! event1@body
 
+  nbreportypes=1
+  found_reportypes(:)=-1
+  active_statblocks(:)=-1
+
   ! convert lat/lon to degrees
   !odbdata(1:indata,irlat) = odbdata(1:indata,irlat)*180./rpi
   !odbdata(1:indata,irlon) = odbdata(1:indata,irlon)*180./rpi
@@ -415,6 +423,11 @@ loop_pool: do while (.not.lend)
         iinst=int(odbdata(jj,iretrtypesql)/1000000)                !Aeolus wind
       elseif (int(odbdata(jj,ireporttype)) == 25001) then   !Ground Based Radar rain
         iinst=int(odbdata(jj,iretrtypesql))
+      endif
+      !Save the list of found reportypes
+      if (all(found_reportypes/=int(odbdata(jj,ireporttype)))) then
+        found_reportypes(nbreportypes)=int(odbdata(jj,ireporttype))
+        nbreportypes=nbreportypes+1
       endif
       if ( int(odbdata(jj,ireporttype)) == -1*nindef ) then
          ! there are occasions when a data doesn't contain a valid reportype
@@ -587,6 +600,19 @@ loop_pool: do while (.not.lend)
   ictrep=ictrep+0    ! number of decoded reports (unknown with ODB)
   ictdata=ictdata+inbdata ! total number of decoded data
   nbdata=inbdata
+  if (.not.lalldata) then
+   nbactive_statblocks=0
+   do jj=1, insdef
+    do i=1, sta(jj)%nbins
+     iinst=int(sta(jj)%reportype(i)/10000)
+     if ((any(found_reportypes==iinst) .or. sta(jj)%reportype(i)==999 .or. all(found_reportypes==-1)) &
+           .and. all(jj/=active_statblocks)) then
+       nbactive_statblocks=nbactive_statblocks+1
+       active_statblocks(nbactive_statblocks)=jj
+     endif
+    enddo
+   enddo
+  endif
   if (lprthard) call updhard
   if (lupdsoft) call updsoft
 

@@ -49,8 +49,10 @@ program rttov_scatt_make_coef
 
 use parkind1, only: jprb, jpim, jplm
 
-use mod_mie, only: n_temp, n_type, n_lwc, n_dia, pi, &
-                   temp_offset, lmax, i_snow
+! use mod_mie, only: n_temp, n_type, n_lwc, n_dia, pi, &
+!                    temp_offset, lmax, i_snow
+use mod_mie, only: n_temp, n_type, n_lwc, pi, &
+                   temp_offset, lmax
 
 implicit none
 
@@ -60,15 +62,15 @@ real (kind=jprb)    :: perm_re, perm_im
 real (kind=jprb)    :: wavelength, znorm
 real (kind=jprb)    :: tq_ext, tq_sct, tq_asm, tq_bsct ! Not used except to help loading Liu(2008) parameters
 integer :: nargs
-integer (kind=jpim) :: i_freq, j_freq, i_type, i_mtype, i_temp, i_dia, n_band, i_band
+integer (kind=jpim) :: i_freq, j_freq, i_type, i_mtype, i_temp, n_band, i_band!, i_dia
 integer (kind=jpim) :: n_freq, n_sensor
 integer (kind=jpim) :: is_loaded
 complex (kind=jprb) :: k, perm_wat
-logical (kind=jplm) :: ll_melt, ll_dsd, ll_liu_dda
+logical (kind=jplm) :: ll_melt, ll_dsd!, ll_liu_dda
 
 character(len=lmax) :: line
 character(len=lmax) :: output_dir
-character(len=lmax) :: arg
+! character(len=lmax) :: arg
 character(len=lmax) :: input_file
 
 integer (kind=jpim) :: m_type 
@@ -77,7 +79,11 @@ character, allocatable, dimension (:) :: regime
 integer (kind=jpim), allocatable, dimension (:) :: dens, psd, liu_habit
 
 real (kind=jprb), dimension (:,:,:,:), allocatable :: ext_tab, ssa_tab, asm_tab, zef_tab
-real (kind=jprb), dimension (:), allocatable :: ext_wc, ssa_wc, asm_wc, zef_wc
+real (kind=jprb), dimension (:), allocatable, save :: ext_wc, ssa_wc, asm_wc, zef_wc
+
+#ifndef RTTOV_NAG53
+!$OMP THREADPRIVATE(ext_wc, ssa_wc, asm_wc, zef_wc)
+#endif
 
 !* Interface blocks
 #include "convert_mietable.intfb.h"
@@ -181,11 +187,16 @@ asm_tab = 0.0
 zef_tab = 0.0
 
 ! Initialize arrays over water content
-
+#ifndef RTTOV_NAG53
+!$OMP PARALLEL DEFAULT(SHARED)
+#endif
 allocate(ext_wc(n_lwc)) 
 allocate(ssa_wc(n_lwc)) 
 allocate(asm_wc(n_lwc))
 allocate(zef_wc(n_lwc))
+#ifndef RTTOV_NAG53
+!$OMP END PARALLEL
+#endif
 
 is_loaded = 0_jpim
 
@@ -239,7 +250,9 @@ do i_freq = 1, n_freq
       ! Loop (4) over temperatures. Allow this loop to use multiple threads to
       ! speed computation.
 
-      !$OMP PARALLEL DO PRIVATE( temp ) 
+#ifndef RTTOV_NAG53
+!$OMP PARALLEL DO DEFAULT(SHARED) PRIVATE(i_temp, temp)
+#endif
       do i_temp = 1, n_temp
 
         temp = temp_offset(i_type) + i_temp
@@ -255,7 +268,9 @@ do i_freq = 1, n_freq
         zef_tab(i_freq,i_mtype,i_temp,:) = zef_tab(i_freq,i_mtype,i_temp,:) + zef_wc
 
       end do !(4)
-      !$OMP END PARALLEL DO
+#ifndef RTTOV_NAG53
+!$OMP END PARALLEL DO
+#endif
 
     end do !(3)
 
@@ -281,5 +296,13 @@ close(10)
 call convert_mietable(input_file, ext_tab, ssa_tab, asm_tab)
 
 deallocate(asm_tab, ssa_tab, ext_tab, zef_tab, id_type, liu_habit, psd, dens, regime)
+
+#ifndef RTTOV_NAG53
+!$OMP PARALLEL DEFAULT(SHARED)
+#endif
+deallocate(ext_wc, ssa_wc, asm_wc, zef_wc)
+#ifndef RTTOV_NAG53
+!$OMP END PARALLEL
+#endif
 
 end program rttov_scatt_make_coef

@@ -62,9 +62,8 @@ LOGICAL :: LLMESAGE, LLTAKEN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-#include "getdb.h"
-#include "putdb.h"
-
+#include "getdb.intfb.h"
+#include "putdb.intfb.h"
 #include "cmoctmap.intfb.h"
 #include "tempinmf.intfb.h"
 

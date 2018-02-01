@@ -1,13 +1,22 @@
-!
-SUBROUTINE rttov_alloc_raytracing( &
-            & ERR,          &
-            & nraytracings, &
-            & raytracings,  &
-            & nlevels,      &
-            & asw,          &
-            & init)
 ! Description:
-! allocation/deallocation of a raytracing structure
+!> @file
+!!   Allocate/deallocate internal raytracing structure.
+!
+!> @brief
+!!   Allocate/deallocate internal raytracing structure.
+!!
+!! @details
+!!   The raytracing structure contains information related to the
+!!   calculation of the local angles of the radiation path through
+!!   the atmosphere.
+!!
+!! @param[out]    err            status on exit
+!! @param[in]     nprofiles      number of profiles
+!! @param[in]     addsolar       flag indicating whether solar simulations are being performed
+!! @param[in,out] raytracings    raytracing structure
+!! @param[in]     nlevels        number of nlevels in input profiles
+!! @param[in]     asw            1_jpim => allocate; 0_jpim => deallocate
+!! @param[in]     init           set .TRUE. to initialise newly allocated structures, optional
 !
 ! Copyright:
 !    This software was developed within the context of
@@ -18,92 +27,94 @@ SUBROUTINE rttov_alloc_raytracing( &
 !    within the NWP SAF. The partners in the NWP SAF are
 !    the Met Office, ECMWF, KNMI and MeteoFrance.
 !
-!    Copyright 2007, EUMETSAT, All Rights Reserved.
+!    Copyright 2015, EUMETSAT, All Rights Reserved.
 !
-! Method:
-!
-! Current Code Owner: SAF NWP
-!
-! History:
-! Version   Date     Comment
-! -------   ----     -------
-!  1.0       01/12/2002  New F90 code
-!  1.1       11/10/2007  Add addclouds, addaerosl, init logicals
-!                        nullify unused pointers P.Marguinaud
-!  1.2       02/12/2009  Pathsat, Patsun, Patheff and Ltick are allocated
-!                        on number of layers (Marco Matricardi).
-! Code Description:
-!   Language:           Fortran 90.
-!   Software Standards: "European Standards for Writing and
-!     Documenting Exchangeable Fortran 90 Code".
-!
-! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
-!
-!
-! Declarations:
-! Modules used:
-! Imported Parameters:
+SUBROUTINE rttov_alloc_raytracing( &
+              err,          &
+              nprofiles,    &
+              addsolar,     &
+              raytracings,  &
+              nlevels,      &
+              asw,          &
+              init)
+
 !INTF_OFF
 #include "throw.h"
 !INTF_ON
-! Imported Type Definitions:
-  USE rttov_types, ONLY : raytracing_Type
+
+  USE rttov_types, ONLY : rttov_raytracing
   USE parkind1, ONLY : jpim, jplm
   IMPLICIT NONE
-! subroutine arguments
-! scalar arguments with intent(out):
-  INTEGER(KIND=jpim)   , INTENT(OUT)             :: ERR         ! return code
-  INTEGER(KIND=jpim)   , INTENT(IN)              :: nraytracings
-  INTEGER(KIND=jpim)   , INTENT(IN)              :: nlevels
-  TYPE(raytracing_Type), INTENT(INOUT)           :: raytracings
-  INTEGER(KIND=jpim)   , INTENT(IN)              :: asw         ! 1=allocate, 0=deallocate
-  LOGICAL(KIND=jplm)   , INTENT(IN)   , OPTIONAL :: init
+
+  INTEGER(KIND=jpim),     INTENT(OUT)          :: err
+  INTEGER(KIND=jpim),     INTENT(IN)           :: nprofiles
+  LOGICAL(KIND=jplm),     INTENT(IN)           :: addsolar
+  INTEGER(KIND=jpim),     INTENT(IN)           :: nlevels
+  TYPE(rttov_raytracing), INTENT(INOUT)        :: raytracings
+  INTEGER(KIND=jpim),     INTENT(IN)           :: asw         ! 1=allocate, 0=deallocate
+  LOGICAL(KIND=jplm),     INTENT(IN), OPTIONAL :: init
 !INTF_END
 #include "rttov_errorreport.intfb.h"
 #include "rttov_init_raytracing.intfb.h"
-! Local Arrays and Scalars:
+
   INTEGER(KIND=jpim) :: nlayers
   LOGICAL(KIND=jplm) :: init1
 !- End of header --------------------------------------------------------
+
   TRY
   nlayers = nlevels - 1
   init1   = .FALSE.
-  IF (Present(init)) init1 = init
-!  Allocate section
-  IF (asw .EQ. 1) THEN
-    ALLOCATE (raytracings%HGPL(nlevels, nraytracings), raytracings%DAIR(nlevels, nraytracings),      &
-      & raytracings%DMAIR(nlevels, nraytracings), raytracings%DMAIR_R(nlevels, nraytracings), &
-      raytracings%R(nlevels, nraytracings), raytracings%REFRACTIVITY(nlevels, nraytracings),             &
-      &  raytracings%R_R(nlevels, nraytracings), raytracings%Z_R(nlayers, nraytracings), &
-      & raytracings%RATOESUN(nlayers, nraytracings), raytracings%RATOESAT(nlayers, nraytracings),        &
-      & raytracings%ZASUN(nlayers, nraytracings), raytracings%ZASAT(nlayers, nraytracings),              &
-      & raytracings%INT(nlevels, nraytracings), raytracings%ZTEMP(nlevels, nraytracings), &
-        raytracings%HL(nlevels, nraytracings),                   &
-      & raytracings%PPW(nlevels, nraytracings), raytracings%DISPCO2(nlevels, nraytracings),              &
-      & raytracings%PATHSAT(nlayers, nraytracings), raytracings%PATHSAT_rsqrt(nlayers, nraytracings), & 
-        raytracings%PATHSAT_sqrt(nlayers, nraytracings), raytracings%PATHSUN(nlayers, nraytracings),          &
-      & raytracings%PATHEFF(nlayers, nraytracings), raytracings%LTICK(nlayers, nraytracings),            &
-      & raytracings%CO2_CM(nraytracings), STAT = err)
-    THROWM(err.ne.0,"Allocation of raytracings failed")
+  IF (PRESENT(init)) init1 = init
+
+  IF (asw == 1) THEN
+    ALLOCATE (                                                                                  &
+      & raytracings%HGPL(nlevels, nprofiles), raytracings%DMAIR(nlevels, nprofiles),            &
+      & raytracings%R(nlevels, nprofiles), raytracings%REFRACTIVITY(nlevels, nprofiles),        &
+      & raytracings%R_R(nlevels, nprofiles), raytracings%Z_R(nlayers, nprofiles),               &
+      & raytracings%RATOESAT(nlayers, nprofiles), raytracings%ZASAT(nlayers, nprofiles),        &
+      & raytracings%INT(nlevels, nprofiles), raytracings%ZTEMP(nlevels, nprofiles),             &
+      & raytracings%PPW(nlevels, nprofiles), raytracings%DISPCO2(nlevels, nprofiles),           &
+      & raytracings%PATHSAT(nlayers, nprofiles), raytracings%PATHSAT_rsqrt(nlayers, nprofiles), &
+      & raytracings%PATHSAT_sqrt(nlayers, nprofiles), raytracings%LTICK(nlayers, nprofiles),    &
+      & raytracings%CO2_CM(nprofiles), STAT = err)
+    THROWM(err .NE. 0,"Allocation of raytracing failed")
+
+    IF (addsolar) THEN
+      ALLOCATE (                                    &
+        & raytracings%RATOESUN(nlayers, nprofiles), &
+        & raytracings%ZASUN(nlayers, nprofiles),    &
+        & raytracings%PATHSUN(nlayers, nprofiles),  &
+        & raytracings%PATHEFF(nlayers, nprofiles), STAT = err)
+      THROWM(err .NE. 0,"Allocation of solar raytracing failed")
+    ENDIF
+
+    IF (init1) CALL rttov_init_raytracing(addsolar, raytracings)
   ENDIF
-  IF (asw .EQ. 0) THEN
-    DEALLOCATE (raytracings%HGPL, raytracings%DAIR, raytracings%DMAIR, &
-      raytracings%REFRACTIVITY, raytracings%R, raytracings%RATOESUN,            &
-      & raytracings%DMAIR_R, raytracings%R_R, raytracings%Z_R, &
-      & raytracings%RATOESAT, raytracings%ZASUN, raytracings%ZASAT, raytracings%INT, raytracings%ZTEMP, &
-      & raytracings%HL, raytracings%PPW,  &
-      & raytracings%DISPCO2, raytracings%PATHSAT, &
-      raytracings%PATHSAT_sqrt, raytracings%PATHSAT_rsqrt, &
-      raytracings%PATHSUN, raytracings%PATHEFF, raytracings%LTICK,         &
+
+  IF (asw == 0) THEN
+    DEALLOCATE (                                        &
+      & raytracings%HGPL, raytracings%DMAIR,            &
+      & raytracings%R, raytracings%REFRACTIVITY,        &
+      & raytracings%R_R, raytracings%Z_R,               &
+      & raytracings%RATOESAT, raytracings%ZASAT,        &
+      & raytracings%INT, raytracings%ZTEMP,             &
+      & raytracings%PPW, raytracings%DISPCO2,           &
+      & raytracings%PATHSAT, raytracings%PATHSAT_rsqrt, &
+      & raytracings%PATHSAT_sqrt, raytracings%LTICK,    &
       & raytracings%CO2_CM,  STAT = err)
-    THROWM(err.ne.0,"DeAllocation of raytracings failed")
-  ENDIF
-  IF (asw .EQ. 0) THEN
-    NULLIFY (raytracings%LTICK)
+    THROWM(err .NE. 0,"Deallocation of raytracing failed")
+
+    IF (addsolar) THEN
+      DEALLOCATE (              &
+        & raytracings%RATOESUN, &
+        & raytracings%ZASUN,    &
+        & raytracings%PATHSUN,  &
+        & raytracings%PATHEFF, STAT = err)
+      THROWM(err .NE. 0,"Deallocation of solar raytracing failed")
+    ENDIF
+
     NULLIFY (raytracings%HGPL)
-    NULLIFY (raytracings%DAIR)
     NULLIFY (raytracings%DMAIR)
-    NULLIFY (raytracings%DMAIR_R)
     NULLIFY (raytracings%R)
     NULLIFY (raytracings%REFRACTIVITY)
     NULLIFY (raytracings%R_R)
@@ -114,7 +125,6 @@ SUBROUTINE rttov_alloc_raytracing( &
     NULLIFY (raytracings%ZASAT)
     NULLIFY (raytracings%INT)
     NULLIFY (raytracings%ZTEMP)
-    NULLIFY (raytracings%HL)
     NULLIFY (raytracings%PPW)
     NULLIFY (raytracings%DISPCO2)
     NULLIFY (raytracings%PATHSAT)
@@ -122,10 +132,8 @@ SUBROUTINE rttov_alloc_raytracing( &
     NULLIFY (raytracings%PATHSAT_RSQRT)
     NULLIFY (raytracings%PATHSUN)
     NULLIFY (raytracings%PATHEFF)
+    NULLIFY (raytracings%LTICK)
     NULLIFY (raytracings%CO2_CM)
-  ENDIF
-  IF (init1 .AND. (asw .EQ. 1)) THEN
-    CALL rttov_init_raytracing(raytracings)
   ENDIF
   CATCH
 END SUBROUTINE rttov_alloc_raytracing

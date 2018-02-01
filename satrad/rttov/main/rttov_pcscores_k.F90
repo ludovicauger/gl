@@ -1,14 +1,22 @@
-!    Compute principal component scores
-SUBROUTINE rttov_pcscores_k( &
-            & opts,        &
-            & chanprof,    &
-            & chanprof_pc, &
-            & pccomp,      &
-            & pccomp_k,    &
-            & coef_pccomp, &
-            & total_k_pc)
-!     Description:
-!     To compute principal component scores
+! Description:
+!> @file
+!!   K of calculation of PC scores for PC-RTTOV simulations
+!
+!> @brief
+!!   K of calculation of PC scores for PC-RTTOV simulations
+!!
+!! @details
+!!   This differs to the AD because of the way the PC-RTTOV Jacobians are
+!!   calculated (see rttov_mult_profiles_k). This subroutines calculates
+!!   PC scores Jacobians in the case were reconstructed radiances are not
+!!   computed (cf rttov_pcscores_rec_k).
+!!
+!! @param[in]     opts            options to configure the simulations
+!! @param[in]     chanprof        specifies channels and profiles to simulate
+!! @param[in]     chanprof_pc     internal chanprof structure for PC predictor radiances
+!! @param[in]     pccomp_k        PC scores increments
+!! @param[in]     coef_pccomp     PC-RTTOV coefficient structure
+!! @param[in,out] total_k_pc      Jacobians of PC scores wrt predictor channel radiances
 !
 ! Copyright:
 !    This software was developed within the context of
@@ -19,67 +27,48 @@ SUBROUTINE rttov_pcscores_k( &
 !    within the NWP SAF. The partners in the NWP SAF are
 !    the Met Office, ECMWF, KNMI and MeteoFrance.
 !
-!    Copyright 2010, EUMETSAT, All Rights Reserved.
+!    Copyright 2016, EUMETSAT, All Rights Reserved.
 !
-!     Method:
-!     See: User's manual and scientific report for PC_RTTOV
-!          (Available from EUMETSAT)
-!
-!     Owner:
-!     EUMETSAT
-!
-!     History:
-!     Version      Date        Comment
-!     1           02/12/2009   Oroginal version: Marco Matricardi. ECMWF.
-!
-! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
-! 2011/11 Introduced PC multiple band and cloudy computations, Marco Matricardi, ECMWF
-!
-!     Code description:
-!       Language:              Fortran 90.
-!       Software Standards:    "European Standards for Writing and Documenting
-!                              Exchangeable Fortran 90 code".
-!
-!     Module used:
+SUBROUTINE rttov_pcscores_k( &
+             opts,        &
+             chanprof,    &
+             chanprof_pc, &
+             pccomp_k,    &
+             coef_pccomp, &
+             total_k_pc)
+
   USE rttov_types, ONLY :  &
-       & rttov_options,     &
-       & rttov_chanprof,    &
-       & rttov_pccomp,      &
-       & rttov_coef_pccomp
+        rttov_options,     &
+        rttov_chanprof,    &
+        rttov_pccomp,      &
+        rttov_coef_pccomp
   USE parkind1, ONLY : jprb
 !INTF_OFF
   USE yomhook, ONLY : LHOOK, DR_HOOK
   USE parkind1, ONLY : jpim
 !INTF_ON
   IMPLICIT NONE
-!subroutine arguments:
-  TYPE(rttov_options    ), INTENT(IN)    :: opts
-  TYPE(rttov_chanprof   ), INTENT(IN)    :: chanprof   (:)     ! Channel indices
-  TYPE(rttov_chanprof   ), INTENT(IN)    :: chanprof_pc(:)     ! Channel indices
-  TYPE(rttov_pccomp     ), INTENT(INOUT) :: pccomp_k
-  TYPE(rttov_pccomp     ), INTENT(INOUT) :: pccomp
+  TYPE(rttov_options),     INTENT(IN)    :: opts
+  TYPE(rttov_chanprof),    INTENT(IN)    :: chanprof(:)
+  TYPE(rttov_chanprof),    INTENT(IN)    :: chanprof_pc(:)
+  TYPE(rttov_pccomp),      INTENT(IN)    :: pccomp_k
   TYPE(rttov_coef_pccomp), INTENT(IN)    :: coef_pccomp
-  REAL(KIND=jprb)        , INTENT(INOUT) :: total_k_pc(:, :, :)
+  REAL(KIND=jprb),         INTENT(INOUT) :: total_k_pc(:,:,:)
 !INTF_END
-  INTEGER(KIND=jpim) :: j, chan, chan_pc, prof
-  INTEGER(KIND=jpim) :: nprofiles                ! Number of profiles
-  INTEGER(KIND=jpim) :: nchannels                ! Number of radiances computed (channels used * profiles)
-  INTEGER(KIND=jpim) :: npcscores_p, nchannels_p, i
-
+  INTEGER(KIND=jpim) :: i, j, chan, chan_pc, prof
+  INTEGER(KIND=jpim) :: nprofiles, nchannels
+  INTEGER(KIND=jpim) :: npcscores_p, nchannels_p
   REAL   (KIND=JPRB) :: noise_r(SIZE(coef_pccomp%noise_r))
   REAL   (KIND=JPRB) :: ZHOOK_HANDLE
 !-----End of header-------------------------------------------------------------
-!-------------------------------------------------------------------------------
-!         1.   CALCULATE PRINCIPAL COMPONENT SCORES
-!-------------------------------------------------------------------------------
   IF (LHOOK) CALL DR_HOOK('RTTOV_PCSCORES_K', 0_jpim, ZHOOK_HANDLE)
 
-  npcscores_p = size(total_k_pc, 2)
-  nprofiles   = size(total_k_pc, 3)
-  nchannels   = size(chanprof)
+  npcscores_p = SIZE(total_k_pc, 2)
+  nprofiles   = SIZE(total_k_pc, 3)
+  nchannels   = SIZE(chanprof)
 
   nchannels_p = nchannels / nprofiles 
-  
+
   DO i = 1, nchannels_p
     chan = chanprof(i)%chan
     noise_r(i) = coef_pccomp%noise_r(chan)

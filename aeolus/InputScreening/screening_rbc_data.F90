@@ -26,7 +26,6 @@ module screening_rbc_data
   !
   !  #]
   !  #[ Modules used:
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE screening_checks,  only: CheckResultType, &
                                ThresholdCheck_IntAl, ThresholdCheck_FAdoxy
   USE RBC_DataStructure, only: RBC_DataType, Spec_Grid_PTF_type, &
@@ -580,7 +579,7 @@ contains
     integer(IntAs) :: value_Num_FP, error_count
     integer(IntAus):: value_USR, value_df
     real(FAdoxy)   :: value_FSR
-    real(r8_)      :: local_FSR, local_USR, local_df
+    real(r8_)      :: local_FSR, local_df ! local_USR, 
     integer(IntAd) :: value_F_FP_min, value_F_FP_max, step, prev_step
     character(maxlen_IntAd) :: txtval_F_FP, txtval_F_FP_min, txtval_F_FP_max
     character(maxlen_IntAd) :: txtval_step, txtval_prev_step
@@ -610,7 +609,7 @@ contains
     if (error_flag .ne. no_error) return
 
     local_FSR=value_FSR*1.e9_r8_  ! convert from [GHz] to [Hz]
-    local_USR=real(value_USR,r8_)*1.e6_r8_ ! convert from [MHz] to [Hz]
+    ! local_USR=real(value_USR,r8_)*1.e6_r8_ ! convert from [MHz] to [Hz]
     local_df=real(value_df,r8_)*1.e6_r8_ ! convert from [MHz] to [Hz]
 
     ! min/max value for F_FP are not stored in the RBC file

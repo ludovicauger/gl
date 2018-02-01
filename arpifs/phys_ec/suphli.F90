@@ -65,7 +65,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "posnam.intfb.h"
 
-LOGICAL, POINTER :: LPHYLIN, LTLEVOL
+LOGICAL, POINTER :: LPHYLIN, LTLEVOL, LOPPTWINS
 
 #include "naephli.nam.h"
 
@@ -89,12 +89,15 @@ ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG, &
  & LERADLW2=>YDPHNC%LERADLW2, LH2OCO2=>YDPHNC%LH2OCO2, LWLOPT=>YDPHNC%LWLOPT, &
  & LWSOPT=>YDPHNC%LWSOPT, LERADI2=>YDPHNC%LERADI2, &
  & STZ=>YDSTA%STZ)
-! Associate pointers for variables in namelist
-LPHYLIN => YDEPHLI%LPHYLIN
-LTLEVOL => YDEPHLI%LTLEVOL
 
-LPHYLIN = .FALSE.
-LTLEVOL = .FALSE.
+! Associate pointers for variables in namelist
+LPHYLIN   => YDEPHLI%LPHYLIN
+LTLEVOL   => YDEPHLI%LTLEVOL
+LOPPTWINS => YDEPHLI%LOPPTWINS
+
+LPHYLIN   = .FALSE.
+LTLEVOL   = .FALSE.
+LOPPTWINS = .FALSE.
 
 CALL POSNAM(NULNAM,'NAEPHLI')
 READ(NULNAM,NAEPHLI)
@@ -164,19 +167,19 @@ ENDIF
 !     in LW radiation
 
 IF(LERADI2) THEN
-LH2OCO2 = .TRUE.
+  LH2OCO2 = .TRUE.
 
 !     Optimized version for TL/AD of LW radiation
 
-LWLOPT = .TRUE.
+  LWLOPT = .TRUE.
 
 !     Optimized version for TL/AD of SW radiation
 
-LWSOPT = .TRUE.
+  LWSOPT = .TRUE.
 ELSE
-LH2OCO2=.FALSE.
-LWLOPT=.FALSE.
-LWSOPT=.FALSE.
+  LH2OCO2=.FALSE.
+  LWLOPT=.FALSE.
+  LWSOPT=.FALSE.
 ENDIF
 
 !     Level hight up to which cloud effects on LW radiation are accounted

@@ -1,6 +1,12 @@
-SUBROUTINE rttov_nullify_coef_pccomp(coef_pccomp)
 ! Description:
-!   Nullify the PC coefficient structure
+!> @file
+!!   Nullify/zero a PC-RTTOV coefficients structure.
+!
+!> @brief
+!!   Nullify/zero a PC-RTTOV coefficients structure.
+!!
+!!
+!! @param[in,out]  coef_pccomp     the PC coefficients structure to nullify/zero
 !
 ! Copyright:
 !    This software was developed within the context of
@@ -11,22 +17,9 @@ SUBROUTINE rttov_nullify_coef_pccomp(coef_pccomp)
 !    within the NWP SAF. The partners in the NWP SAF are
 !    the Met Office, ECMWF, KNMI and MeteoFrance.
 !
-!    Copyright 2010, EUMETSAT, All Rights Reserved.
+!    Copyright 2016, EUMETSAT, All Rights Reserved.
 !
-! Method:
-!
-! Current Code Owner: SAF NWP
-!
-! History:
-! Version   Date     Comment
-! -------   ----     -------
-! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
-!
-!
-! Code Description:
-!   Language:           Fortran 90.
-!   Software Standards: "European Standards for Writing and
-!     Documenting Exchangeable Fortran 90 Code".
+SUBROUTINE rttov_nullify_coef_pccomp(coef_pccomp)
 !INTF_OFF
   USE parkind1, ONLY : jpim, jprb
 !INTF_ON
@@ -35,26 +28,26 @@ SUBROUTINE rttov_nullify_coef_pccomp(coef_pccomp)
   TYPE(rttov_coef_pccomp), INTENT(INOUT) :: coef_pccomp
 !INTF_END
 
-  coef_pccomp%fmv_pc_comp_pc    = 0_JPIM
-  coef_pccomp%fmv_pc_cld        = 0_JPIM
-  coef_pccomp%fmv_pc_msets      = 0_JPIM
-  coef_pccomp%fmv_pc_bands      = 0_JPIM
-  coef_pccomp%fmv_pc_mnum       = 0_JPIM
-  coef_pccomp%fmv_pc_mchn       = 0_JPIM
-  coef_pccomp%fmv_pc_nchn       = 0_JPIM
-  coef_pccomp%fmv_pc_nchn_noise = 0_JPIM
-  coef_pccomp%fmv_pc_nche       = 0_JPIM
-  coef_pccomp%fmv_pc_gas        = 0_JPIM
-  coef_pccomp%fmv_pc_nlev       = 0_JPIM
+  coef_pccomp%fmv_pc_comp_pc    = 0_jpim
+  coef_pccomp%fmv_pc_cld        = 0_jpim
+  coef_pccomp%fmv_pc_msets      = 0_jpim
+  coef_pccomp%fmv_pc_bands      = 0_jpim
+  coef_pccomp%fmv_pc_mnum       = 0_jpim
+  coef_pccomp%fmv_pc_mchn       = 0_jpim
+  coef_pccomp%fmv_pc_nchn       = 0_jpim
+  coef_pccomp%fmv_pc_nchn_noise = 0_jpim
+  coef_pccomp%fmv_pc_nche       = 0_jpim
+  coef_pccomp%fmv_pc_gas        = 0_jpim
+  coef_pccomp%fmv_pc_nlev       = 0_jpim
 
-  coef_pccomp%lim_pc_prfl_pmin  = 0._JPRB
-  coef_pccomp%lim_pc_prfl_pmax  = 0._JPRB
-  coef_pccomp%lim_pc_prfl_tsmin = 0._JPRB
-  coef_pccomp%lim_pc_prfl_tsmax = 0._JPRB
-  coef_pccomp%lim_pc_prfl_skmin = 0._JPRB
-  coef_pccomp%lim_pc_prfl_skmax = 0._JPRB
-  coef_pccomp%lim_pc_prfl_wsmin = 0._JPRB
-  coef_pccomp%lim_pc_prfl_wsmax = 0._JPRB
+  coef_pccomp%lim_pc_prfl_pmin  = 0._jprb
+  coef_pccomp%lim_pc_prfl_pmax  = 0._jprb
+  coef_pccomp%lim_pc_prfl_tsmin = 0._jprb
+  coef_pccomp%lim_pc_prfl_tsmax = 0._jprb
+  coef_pccomp%lim_pc_prfl_skmin = 0._jprb
+  coef_pccomp%lim_pc_prfl_skmax = 0._jprb
+  coef_pccomp%lim_pc_prfl_wsmin = 0._jprb
+  coef_pccomp%lim_pc_prfl_wsmax = 0._jprb
 
   NULLIFY (coef_pccomp%fmv_pc_sets)
   NULLIFY (coef_pccomp%eigen)
@@ -90,4 +83,4 @@ SUBROUTINE rttov_nullify_coef_pccomp(coef_pccomp)
   NULLIFY (coef_pccomp%planck1_in)
   NULLIFY (coef_pccomp%planck2_in)
   NULLIFY (coef_pccomp%pcreg)
-END SUBROUTINE 
+END SUBROUTINE

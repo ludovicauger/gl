@@ -1,14 +1,42 @@
-!
-SUBROUTINE rttov_get_pc_predictindex( &
-            & err,           &
-            & opts,          &
-            & predictindex,  &
-            & form_pccoef,   &
-            & file_pccoef,   &
-            & file_id_pccoef,& 
-            & instrument)
 ! Description:
-!   Read channel indices of selected PC predictor set
+!> @file
+!!   Obtain the channel indices of the PC-RTTOV predictor channels
+!!   for a given PC coefficient file and the specified PC regression
+!!   set.
+!
+!> @brief
+!!   Obtain the channel indices of the PC-RTTOV predictor channels.
+!!
+!! @details
+!!   PC-RTTOV uses standard RTTOV radiances for a subset of instrument
+!!   channels to calculate the PC scores for the whole spectrum. The
+!!   chanprof array must be populated with the indices of these specific
+!!   predictor channels. This subroutine can be used to obtain the
+!!   channel indices from a PC coefficient file given the selected
+!!   regression set and band specified in opts%rt_ir%pc%ipcreg and
+!!   opts%rt_ir%pc%ipcbnd respectively.
+!!
+!!   The predictindex argument should be passed in as an unallocated
+!!   pointer. If the subroutine runs successfully then on exit the array
+!!   will have been allocated and will contain the channel indices.
+!!
+!!   The pccoef file can be read either by specifying filenames explicitly
+!!   (the recommended method), by opening the file(s) and passing the
+!!   relevant logical unit number(s), or by specifying the instrument
+!!   ID triplet so that RTTOV can construct the filenames (see
+!!   rttov_const.F90 for the platform and instrument IDs).
+!!
+!!   RTTOV can normally detect the format of coefficient files so
+!!   the file format argument is not usually required.
+!!
+!!
+!! @param[out]    err             status on exit
+!! @param[in]     opts            options to configure the simulations
+!! @param[out]    predictindex    unallocated pointer, allocated on exit containing the predictor channel indices
+!! @param[in]     form_pccoef     format of PC-RTTOV pccoef file, optional
+!! @param[in]     file_pccoef     file name of PC-RTTOV pccoef file, optional
+!! @param[in]     file_id_pccoef  file name of PC-RTTOV pccoef file, optional
+!! @param[in]     instrument      (platform,satellite,instrument) ID triplet, optional
 !
 ! Copyright:
 !    This software was developed within the context of
@@ -19,25 +47,27 @@ SUBROUTINE rttov_get_pc_predictindex( &
 !    within the NWP SAF. The partners in the NWP SAF are
 !    the Met Office, ECMWF, KNMI and MeteoFrance.
 !
-!    Copyright 2010, EUMETSAT, All Rights Reserved.
+!    Copyright 2015, EUMETSAT, All Rights Reserved.
 !
-! Current Code Owner: SAF NWP
-!
-! Code Description:
-!   Language:           Fortran 90.
-!   Software Standards: "European Standards for Writing and
-!     Documenting Exchangeable Fortran 90 Code".
-
+SUBROUTINE rttov_get_pc_predictindex( &
+              err,           &
+              opts,          &
+              predictindex,  &
+              form_pccoef,   &
+              file_pccoef,   &
+              file_id_pccoef,&
+              instrument)
+!INTF_OFF
 #include "throw.h"
-
+!INTF_ON
   USE rttov_types, ONLY : rttov_options
   USE parkind1, ONLY : jpim
 !INTF_OFF
-  USE rttov_const, ONLY :    & 
-       & rttov_magic_string, &
-       & rttov_magic_number, &
-       & lensection,         &
-       & errorstatus_fatal  ! PGI v2013 complains if this is not explicitly USEd
+  USE rttov_const, ONLY :    &
+         rttov_magic_string, &
+         rttov_magic_number, &
+         lensection,         &
+         errorstatus_fatal  ! PGI v2013 complains if this is not explicitly USEd
   USE parkind1, ONLY : jprb, jplm
   USE rttov_coef_io_mod, ONLY : getlun, closelun
 #ifdef _RTTOV_HDF
@@ -45,13 +75,13 @@ SUBROUTINE rttov_get_pc_predictindex( &
 #endif
 !INTF_ON
   IMPLICIT NONE
-INTEGER(KIND=jpim),  INTENT(OUT)          :: err
-TYPE(rttov_options), INTENT(IN)           :: opts
-INTEGER(KIND=jpim),  POINTER              :: predictindex(:)
-CHARACTER(LEN=*),    INTENT(IN), OPTIONAL :: form_pccoef
-CHARACTER(LEN=*),    INTENT(IN), OPTIONAL :: file_pccoef
-INTEGER(KIND=jpim),  INTENT(IN), OPTIONAL :: file_id_pccoef
-INTEGER(KIND=jpim),  INTENT(IN), OPTIONAL :: instrument(3)
+  INTEGER(KIND=jpim),  INTENT(OUT)          :: err
+  TYPE(rttov_options), INTENT(IN)           :: opts
+  INTEGER(KIND=jpim),  POINTER              :: predictindex(:)
+  CHARACTER(LEN=*),    INTENT(IN), OPTIONAL :: form_pccoef
+  CHARACTER(LEN=*),    INTENT(IN), OPTIONAL :: file_pccoef
+  INTEGER(KIND=jpim),  INTENT(IN), OPTIONAL :: file_id_pccoef
+  INTEGER(KIND=jpim),  INTENT(IN), OPTIONAL :: instrument(3)
 !INTF_END
 
 #include "rttov_errorreport.intfb.h"
@@ -87,10 +117,10 @@ INTEGER(KIND=jpim),  INTENT(IN), OPTIONAL :: instrument(3)
 
   IF (opts%rt_ir%addclouds) THEN
     CALL getlun(err, file_id_pccoef1, file_pccoef1, form_pccoef1, .FALSE._jplm, "pccoefcld",&
-      & file_id_pccoef, file_pccoef, form_pccoef, instrument )
+        file_id_pccoef, file_pccoef, form_pccoef, instrument )
   ELSE
     CALL getlun(err, file_id_pccoef1, file_pccoef1, form_pccoef1, .FALSE._jplm, "pccoef",&
-      & file_id_pccoef, file_pccoef, form_pccoef, instrument )
+        file_id_pccoef, file_pccoef, form_pccoef, instrument )
   ENDIF
   THROW(err .NE. 0)
 
@@ -168,8 +198,8 @@ INTEGER(KIND=jpim),  INTENT(IN), OPTIONAL :: instrument(3)
 
     ! Verification of single/double precision using a 5 digit number
     ! with exponent 12, which is always OK for single precision
-    bin_check_value = 1._JPRB - ABS(bin_check_number - rttov_magic_number)
-    IF (bin_check_value > 1.01_JPRB .OR. bin_check_value < 0.99_JPRB) err = errorstatus_fatal
+    bin_check_value = 1._jprb - ABS(bin_check_number - rttov_magic_number)
+    IF (bin_check_value > 1.01_jprb .OR. bin_check_value < 0.99_jprb) err = errorstatus_fatal
     THROWM(err .NE. 0, 'File created with a different real precision (R4<->R8)')
 
     READ (file_id_pccoef1, iostat=err)fmv_pc_comp_pc

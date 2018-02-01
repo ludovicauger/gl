@@ -36,7 +36,9 @@ SUBROUTINE SUALDYNB(YDGEOMETRY,YDML_GCONF,YDDYN)
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   F. Vana 13-Jan-2009 : Recognized special case LSLHD_STATIC
 !   K. Yessad (July 2014): Move some variables.
+!   F. Vana and M. Diamantakis (Aug 2016): Simplified LSETTLSVF scheme
 !   K. Yessad (June 2017): Introduce NHQE model.
+
 !     ------------------------------------------------------------------
 
 USE MODEL_GENERAL_CONF_MOD , ONLY : MODEL_GENERAL_CONF_TYPE
@@ -60,6 +62,10 @@ INTEGER(KIND=JPIM) :: IU,IVTHS,IL
 
 LOGICAL :: LLP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+#ifdef __INTEL_COMPILER
+INTRINSIC :: SHAPE ! Fails with Intel compiler as it thinks we use ATLAS shape function
+#endif
+
 
 !     ------------------------------------------------------------------
 
@@ -145,8 +151,6 @@ ENDIF
 !     because they are passed to SLag routines via dummy arg.
 ALLOCATE(YDDYN%SLHDA(NGPTOT))
 ALLOCATE(YDDYN%SLHDD0(NGPTOT))
-
-IF (YDDYN%LSETTLSVF) ALLOCATE(YDDYN%RSETTLF(NFLEVG))
 
 !     ------------------------------------------------------------------
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)

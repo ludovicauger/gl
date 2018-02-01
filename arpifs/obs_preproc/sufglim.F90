@@ -32,7 +32,7 @@ SUBROUTINE SUFGLIM
 !      G. De Chiara (Nov 2011)  - Add OSCAT, backphased on 38t1_op by CP (under LECWMF key)
 !                     Tuning by namelist NAMTHLIM added
 !      C.Payan 2014-12 : base 40_op2, HSCAT and RSCAT added
-!      C.Payan 2017-07 : base 43t2, SSCAT added
+!      C.Payan / G. De Chiara Sep 2017 : SSCAT added, based on 43R3
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB

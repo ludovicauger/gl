@@ -14,17 +14,15 @@ real(kind=b2o_double), pointer :: errstat(:,:)
 real(kind=b2o_double), pointer :: conv(:,:)
 real(kind=b2o_double), pointer :: conv_body(:,:)
 
-real(kind=b2o_double) :: lat, lon
-integer(kind=b2o_int) :: date, time
 integer(kind=b2o_int) :: n_variables
-integer(kind=b2o_int) :: rdbflag
+integer(kind=b2o_int) :: report_rdbflag, datum_rdbflag
 integer(kind=b2o_int) :: iobs, jobs
-real(kind=b2o_double) :: level
+real(kind=b2o_double) :: pressure
 
 character(len=8) :: statid
 character(len=64) :: message
 
-real(kind=b2o_double) :: ZHOOK_HANDLE
+real(kind=b2o_double) :: zhook_handle
 !--------------------------------------------------------------------------------------
 
 if (lhook) call dr_hook('b2o_convert_acars',0,zhook_handle)
@@ -49,51 +47,43 @@ subset_loop: do while (b2o_next_subset(handle))
 
   iobs = iobs + 1
 
-  ! Extract registration number or flight number
-
-  call b2o_get_string(handle, 001008, statid)
+  call b2o_get_string(handle, "aircraftRegistrationNumberOrOtherIdentification", statid)
   if (len_trim(statid) == 0) then
-    call b2o_get_string(handle, 001006, statid)
+    call b2o_get_string(handle, "aircraftFlightNumber", statid)
   end if
 
-  rdbflag = 0
-  if (.not.b2o_get_datetime(handle, date, time) .or. &
-    & .not.b2o_get_location(handle, lat, lon, rdbflag)) then
-    status = B2O_SKIP_MESSAGE
-    exit subset_loop
-  end if
+  report_rdbflag = 0
 
-  hdr(iobs,i_date) = date
-  hdr(iobs,i_time) = time
-  hdr(iobs,i_rdbflag) = rdbflag
-  hdr(iobs,i_statid) = transfer(statid, to_double)
-  hdr(iobs,i_lat) = lat
-  hdr(iobs,i_lon) = lon
-  hdr(iobs,i_numlev) = 1
+  hdr(iobs,hdr_date) = b2o_get_date(handle)
+  hdr(iobs,hdr_time) = b2o_get_time(handle)
+  hdr(iobs,hdr_lat) = b2o_get_lat(handle, report_rdbflag)
+  hdr(iobs,hdr_lon) = b2o_get_lon(handle, report_rdbflag)
+  hdr(iobs,hdr_report_rdbflag) = report_rdbflag
+  hdr(iobs,hdr_statid) = transfer(statid, to_double)
+  hdr(iobs,hdr_numlev) = 1
 
-  conv(iobs,idx_conv%n_flight_phase) = b2o_get_int(handle, 008004)
+  conv(iobs,conv_flight_phase) = b2o_get_int(handle, "phaseOfAircraftFlight")
 
-  rdbflag = 0
-  call b2o_get_rdbflag(handle, 007004, 27, rdbflag)
-  level = b2o_get_real(handle, 007004)
+  pressure = b2o_get_real(handle, "pressure")
+  datum_rdbflag = b2o_get_rdbflag(handle, "pressure", 27, 0)
 
   select case (handle%subtype)
   case (145) ! ACARS
-    call convert(handle, 012001, g_t, rdbflag)
-    call convert(handle, 011001, g_dd, rdbflag)
-    call convert(handle, 011002, g_ff, rdbflag)
-    call convert(handle,      0, g_u, rdbflag)
-    call convert(handle,      0, g_v, rdbflag)
+    call append("airTemperature", g_t)
+    call append("windDirection", g_dd)
+    call append("windSpeed", g_ff)
+    call append("", g_u)
+    call append("", g_v)
   case (149) ! ACARS+MR
-    call convert(handle, 011001, g_dd, rdbflag)
-    call convert(handle, 011002, g_ff, rdbflag)
-    call convert(handle,      0, g_u, rdbflag)
-    call convert(handle,      0, g_v, rdbflag)
-    call convert(handle, 012001, g_t, rdbflag)
-    call convert(handle, 013002, g_humidity_mixing_ratio, rdbflag)
-    call convert(handle, 013003, g_rh, rdbflag)
-    call convert(handle,      0, g_q, rdbflag)
-    call convert(handle, 020041, g_airframe_icing, rdbflag)
+    call append("windDirection", g_dd)
+    call append("windSpeed", g_ff)
+    call append("", g_u)
+    call append("", g_v)
+    call append("airTemperature", g_t)
+    call append("mixingRatio", g_humidity_mixing_ratio)
+    call append("relativeHumidity", g_rh)
+    call append("", g_q)
+    call append("airframeIcing", g_airframe_icing)
   end select
 
 end do subset_loop
@@ -102,21 +92,17 @@ if (lhook) call dr_hook('b2o_convert_acars',1,zhook_handle)
 
 contains
 
-subroutine convert(handle, descriptor, varno, rdbflag)
+subroutine append(key, varno)
 
-    implicit none
-    type(b2o_handle_t), intent(inout) :: handle
-    integer(kind=b2o_int), intent(in) :: descriptor
-    integer(kind=b2o_int), intent(in) :: varno
-    integer(kind=b2o_int), value :: rdbflag
-    real(kind=b2o_double) :: obsvalue
+    character(len=*), intent(in) :: key
+    integer(b2o_int), intent(in) :: varno
+    real(b2o_double) :: obsvalue
 
     jobs = jobs + 1
 
-    call b2o_get_rdbflag(handle, descriptor, 12, rdbflag)
-    obsvalue = b2o_get_real(handle, descriptor)
+    obsvalue = b2o_get_real(handle, key)
 
-    ! Dismiss unreasonable relative humidity values (TODO: delegate to COPE)
+    ! Dismiss unreasonable relative humidity values
     if (varno == g_rh .and. obsvalue /= ODB_MISSING_REAL) then
         if (0.d0 > obsvalue .or. obsvalue > 100.d0) then
             obsvalue = ODB_MISSING_REAL
@@ -125,11 +111,11 @@ subroutine convert(handle, descriptor, varno, rdbflag)
         end if
     end if
 
-    body(jobs,j_varno) = varno
-    body(jobs,j_vertco_type) = g_pressure
-    body(jobs,j_press) = level ! from outer scope
-    body(jobs,j_rdbflag) = rdbflag
-    body(jobs,j_obsvalue) = obsvalue
+    body(jobs,body_varno) = varno
+    body(jobs,body_vertco_type) = g_pressure
+    body(jobs,body_vertco_reference_1) = pressure
+    body(jobs,body_datum_rdbflag) = b2o_get_rdbflag(handle, key, 12, datum_rdbflag)
+    body(jobs,body_obsvalue) = obsvalue
 
 end subroutine
 

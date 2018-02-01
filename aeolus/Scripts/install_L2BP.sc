@@ -24,6 +24,12 @@
 # J. de Kloe   20-Jan-2016 add LIST files to template system
 # J. de Kloe   08-Jun-2016 some minor clean-ups and renames
 # J. de Kloe   09-Aug-2016 adapt to new AUX_CAL file name
+# J. de Kloe   12-Aug-2016 merge 2 logfiles in run_test_3.sc
+# J. de Kloe   15-Sep-2016 adapt to changed names of L2B BUFR tables
+# J. de Kloe   08-Jun-2017 phase out run_L2BP.sc and run_L2B_ee2bufr.sc scripts
+# J. de Kloe   15-Jun-2017 phase out L1B_ee2bufr and TestL1B_ee2bufr
+# J. de Kloe   16-Jun-2017 update to changed template for joborder file
+# J. de Kloe   07-Aug-2017 move some files to the other datapack
 #
 ##############################################################################
 
@@ -85,12 +91,12 @@ end
 ##############################################################################
 # 2. copy the executables to the bin dir
 ##############################################################################
+
+#  BUFR_file_handling/L1B_ee2bufr
+
 foreach PATH_AND_EXECUTABLE ( \
   main/L2B_processor \
   Scripts/L2B_ReportGenerator.py      \
-  Scripts/run_L2BP.sc                 \
-  Scripts/run_L2B_ee2bufr.sc          \
-  BUFR_file_handling/L1B_ee2bufr      \
   BUFR_file_handling/L2B_ee2bufr      \
   )
   
@@ -138,7 +144,6 @@ foreach PATH_AND_EXECUTABLE ( \
   Test/simplify_logging_lines         \
   AMD_file_handling/TestReadAMDdata   \
   AMD_file_handling/ConvertKnmiAscToAMD  \
-  BUFR_file_handling/TestL1B_ee2bufr     \
   L1B_file_handling/TestReadL1Bdata      \
   L1B_geolocation_extraction/Extract_Geolocation     \
   L2BC_file_handling/TestReadL2BCdata                \
@@ -202,8 +207,8 @@ cd ${CURRENT_DIR}
 foreach TEST_FILE ( \
   BUFR_tables/B0000000000098015001.TXT \
   BUFR_tables/D0000000000098015001.TXT \
-  BUFR_tables/B0000000000098026002.TXT \
-  BUFR_tables/D0000000000098026002.TXT \
+  BUFR_tables/B0000000000000026000.TXT \
+  BUFR_tables/D0000000000000026000.TXT \
  ) \
 
   if (!(-e "${TEST_FILE}")) then
@@ -239,7 +244,13 @@ chmod a+r ${BUFR_TABLES_DIR}/*
 ##############################################################################
 
 # provide the data that we use for test 101 in main:
-set L1BDIR     = input_data/l1b_current_version/Test_TN3_1_0105
+#
+# dont use this one, since it is only provided by the
+# L2BP_Release_*_datapack_*.tar.gz file which is not required
+# for installation only
+#set L1BDIR     = input_data/l1b_current_version/Test_TN3_1_0105
+# in stead use this one:
+set L1BDIR     = input_data/l1b_current_version_2nd_link/Test_TN3_1_0105
 set AUXRBCDIR  = RayleighBrillouinProcessing
 set AUXCLMDIR  = AuxClim_file_handling
 set AUXCALDIR  = input_data/aux_cal
@@ -382,6 +393,7 @@ chmod a+r ${GAUS_RBC_DIR}/*
 cp templates/JobOrder.template_l2b_processor_only.xml ${TEMPLATE_DIR}
 cp templates/JobOrder.template_l2b_processor_and_repgen.xml ${TEMPLATE_DIR}
 cp templates/JobOrder.template_l2b_processor_and_l2b_ee2bufr_and_repgen.xml ${TEMPLATE_DIR}
+cp templates/JobOrder.template_input_section.xml ${TEMPLATE_DIR}
 
 set CURRENT_DIR = `pwd`
 cd ${EXAMPLE_TESTCASE_DIR}
@@ -401,8 +413,12 @@ set VAL_JO_AUXCLMFILE      = AE_TEST_AUX_CLM_L2_20010312T123456_20110312T123456_
 set VAL_JO_AUXCALFILE      = AE_TEST_AUX_CAL_L2_20101002T000000_20101002T002912_0001
 set VAL_JO_L2BAUXPAR       = AE_TEST_AUX_PAR_2B_20050101T000000_99991231T235959_0000.EEF
 set VAL_JO_L2B_LOGFILENAME = l2b_logfile.log
-set VAL_JO_L2B_EE2BUFR_LOGFILENAME = l2b_ee2bufr_logfile.log
 set VAL_JO_L2B_PRODUCT_FILENAME = AE_TEST_ALD_U_N_2B_20101002T000000_20101002T000136_0001
+set VAL_JO_N_INPUT_FILES   = 6
+
+# note, these test joborder files do not yet use additional extra
+# optional inputs, so there is no need to replace the
+# JO_PLACEHOLDER_FOR_OPTIONAL_INPUT_FILES tag with real content
 
 set TESTNAME_1 = 'run_l2b_processor_only'
 set TESTNAME_2 = 'run_l2b_processor_and_report_generator'
@@ -410,6 +426,7 @@ set TESTNAME_3 = 'run_l2b_processor_l2b_ee2bufr_and_report_generator'
 set JOBORDERTEMPLATEFILE_1 = JobOrder.template_l2b_processor_only.xml
 set JOBORDERTEMPLATEFILE_2 = JobOrder.template_l2b_processor_and_repgen.xml
 set JOBORDERTEMPLATEFILE_3 = JobOrder.template_l2b_processor_and_l2b_ee2bufr_and_repgen.xml
+set JOBORDER_INPUTSECTION_TEMPLATEFILE = JobOrder.template_input_section.xml
 set JOBORDER_1           = JobOrder.${TESTNAME_1}.xml
 set JOBORDER_2           = JobOrder.${TESTNAME_2}.xml
 set JOBORDER_3           = JobOrder.${TESTNAME_3}.xml
@@ -456,7 +473,8 @@ cat ${TEMPLATE_DIR}/${JOBORDERTEMPLATEFILE_1} | \
       sed -e "s/JO_AUXMETFILENAME/${VAL_JO_AUXMETFILE}/g" | \
       sed -e "s/JO_AUXRBCFILENAME/${VAL_JO_AUXRBCFILE}/g" | \
       sed -e "s/JO_AUXCLMFILENAME/${VAL_JO_AUXCLMFILE}/g" | \
-      sed -e "s/JO_AUXCALFILENAME/${VAL_JO_AUXCALFILE}/g" > ${EXAMPLE_TESTCASE_DIR}/${JOBORDER_1}
+      sed -e "s/JO_AUXCALFILENAME/${VAL_JO_AUXCALFILE}/g" | \
+      sed -e "s/JO_N_INPUT_FILES/${VAL_JO_N_INPUT_FILES}/g" > ${EXAMPLE_TESTCASE_DIR}/${JOBORDER_1}
 
 echo "Creating JobOrder file: ${EXAMPLE_TESTCASE_DIR}/${JOBORDER_2}"
 \rm -f ${EXAMPLE_TESTCASE_DIR}/${JOBORDER_2}
@@ -522,7 +540,7 @@ echo "creating example runscript: ${TESTSCRIPT_3}"
 echo "#\!/bin/bash" > ${TESTSCRIPT_3}
 echo "export BUFR_TABLES=../../BUFR_tables/" >> ${TESTSCRIPT_3}
 echo "../../bin/L2B_processor ${JOBORDER_3} > ${VAL_JO_L2B_LOGFILENAME}" >> ${TESTSCRIPT_3}
-echo "../../bin/L2B_ee2bufr ${JOBORDER_3} > ${VAL_JO_L2B_EE2BUFR_LOGFILENAME}" >> ${TESTSCRIPT_3}
+echo "../../bin/L2B_ee2bufr ${JOBORDER_3} >> ${VAL_JO_L2B_LOGFILENAME}" >> ${TESTSCRIPT_3}
 echo "../../bin/L2B_ReportGenerator.py ${JOBORDER_3}" >> ${TESTSCRIPT_3}
 echo "echo test 3 finished" >> ${TESTSCRIPT_3}
 chmod u+x ${TESTSCRIPT_3}

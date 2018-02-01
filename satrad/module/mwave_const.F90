@@ -28,4 +28,5 @@ logical, parameter :: ll_adtest = .false.
 type (rttov_coefs)     , target, allocatable :: coef_rttov(:) ! absorption   
 type (rttov_scatt_coef), target, allocatable :: coef_scatt(:) ! scattering
    
+   
 end module mwave_const

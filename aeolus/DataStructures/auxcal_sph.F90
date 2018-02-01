@@ -17,16 +17,18 @@ module AuxCal_SPH
   ! 19-Nov-2014  J. de Kloe   update to CAL IODD v2.5, dd. 6-Oct-2014
   !                           and implement needed workarounds
   ! 15-Jul-2016  J. de Kloe   Update to CAL IODD v3.3, dd. 30-Jun-2016
+  ! 21-Nov-2016  J. de Kloe   fix dsd count in Copy_AuxCal_SPH_to_xml_tree
+  ! 07-Dec-2016  J. de Kloe   add units in xml to some SPH items
+  ! 11-Aug-2017  J. de Kloe   converted prints to logmsg calls
   !
   !  #] 
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE XML_module, only: xml_node_type, &
-                    max_str_len, xml_node_get_string, &
-                    check_length_xml_item, check_string_length, &
-                    xml_tree_set_string_node_value, xml_tree_add_child, &
-                    ee_vh_name, ee_sph_name, xml_add_SPH_item, &
-                    xml_tree_add_and_set_attribute
+       max_str_len, xml_node_get_string, &
+       check_length_xml_item, check_string_length, &
+       xml_tree_set_string_node_value, xml_tree_add_child, &
+       ee_vh_name, ee_sph_name, xml_add_SPH_item, &
+       xml_tree_add_and_set_attribute, xml_tree_read_string_attribute
   USE EE_CFI_Datatypes, only: IntAl,  maxlen_IntAl,  SetIntAl, &
                               IntAus,  maxlen_IntAus,  SetIntAus, &
                               IntAul,  maxlen_IntAul,  SetIntAul, &
@@ -125,8 +127,8 @@ contains
     
     error_flag = no_error
     IF (.not. associated(AuxCal_SPH)) THEN
-       print *,"ERROR in Init_AuxCal_SPH():"
-       print *,"The pointer to this AuxCal_SPH seems not associated !!"
+       call logmsg(log_error, "ERROR in Init_AuxCal_SPH(): "//&
+            "The pointer to this AuxCal_SPH seems not associated !!")
        error_flag = error_programming
        return
     END IF
@@ -346,8 +348,8 @@ contains
 
     error_flag = no_error
     IF (.not. associated(AuxCal_SPH)) THEN
-       print *,"ERROR in Fill_AuxCal_SPH_items():"
-       print *,"The pointer to this AuxCal_SPH seems not associated !!"
+       call logmsg(log_error, "ERROR in Fill_AuxCal_SPH_items(): "//&
+            "The pointer to this AuxCal_SPH seems not associated !!")
        error_flag = error_programming
        return
     END IF
@@ -447,27 +449,33 @@ contains
     IF (error_flag .ne. no_error) return
 
     call xml_add_SPH_item(xml_tree, path_in, "P_Min",&
-                          Remove_Plus_Sign(AuxCal_SPH%P_Min),error_flag )
+                          Remove_Plus_Sign(AuxCal_SPH%P_Min),error_flag, &
+                          phys_unit="Pa")
     IF (error_flag .ne. no_error) return
 
     call xml_add_SPH_item(xml_tree, path_in, "P_Max",&
-                          Remove_Plus_Sign(AuxCal_SPH%P_Max),error_flag )
+                          Remove_Plus_Sign(AuxCal_SPH%P_Max),error_flag, &
+                          phys_unit="Pa")
     IF (error_flag .ne. no_error) return
 
     call xml_add_SPH_item(xml_tree, path_in, "T_Min",&
-                          Remove_Plus_Sign(AuxCal_SPH%T_Min),error_flag )
+                          Remove_Plus_Sign(AuxCal_SPH%T_Min),error_flag, &
+                          phys_unit="10-2K")
     IF (error_flag .ne. no_error) return
 
     call xml_add_SPH_item(xml_tree, path_in, "T_Max",&
-                          Remove_Plus_Sign(AuxCal_SPH%T_Max),error_flag )
+                          Remove_Plus_Sign(AuxCal_SPH%T_Max),error_flag, &
+                          phys_unit="10-2K")
     IF (error_flag .ne. no_error) return
 
     call xml_add_SPH_item(xml_tree, path_in, "Fd_Min",&
-                          Remove_Plus_Sign(AuxCal_SPH%Fd_Min),error_flag )
+                          Remove_Plus_Sign(AuxCal_SPH%Fd_Min),error_flag, &
+                          phys_unit="MHz")
     IF (error_flag .ne. no_error) return
 
     call xml_add_SPH_item(xml_tree, path_in, "Fd_Max",&
-                          Remove_Plus_Sign(AuxCal_SPH%Fd_Max),error_flag )
+                          Remove_Plus_Sign(AuxCal_SPH%Fd_Max),error_flag, &
+                          phys_unit="MHz" )
     IF (error_flag .ne. no_error) return
 
     ! Spare_3
@@ -480,7 +488,7 @@ contains
     IF (error_flag .ne. no_error) return
 
     path_dsd = trim(path)//"/List_of_Dsds"
-    call xml_tree_add_and_set_attribute(xml_tree,path_dsd,"count","8",&
+    call xml_tree_add_and_set_attribute(xml_tree,path_dsd,"count","7",&
                                         error_flag)
 
     call Add_DSD_to_xml_SPH(xml_tree, path_in, AuxCal_SPH%CAL_ADS_DSD, 1, &
@@ -526,21 +534,22 @@ contains
     ! local variables
     character(len=max_str_len) :: path
     character(len=max_str_len) :: text
+    character(len=max_str_len) :: expected_unit, attr_value
     integer                    :: AllocStatus
 
     ! init
     error_flag = no_error
 
     IF (.not. associated(AuxCal_SPH)) THEN
-       print *,"ERROR in Get_AuxCal_SPH_from_xml_tree():"
-       print *,"the pointer AuxCal_SPH seems not associated !!!"
+       call logmsg(log_error, "ERROR in Get_AuxCal_SPH_from_xml_tree(): "//&
+            "the pointer AuxCal_SPH seems not associated !!!")
        error_flag = error_programming
        return
     END IF
 
     IF (.not. associated(xml_tree)) THEN
-       print *,"ERROR in Get_AuxCal_SPH_from_xml_tree():"
-       print *,"the pointer xml_tree seems not associated !!!"
+       call logmsg(log_error, "ERROR in Get_AuxCal_SPH_from_xml_tree(): "//&
+            "the pointer xml_tree seems not associated !!!")
        error_flag = error_programming
        return
     END IF
@@ -602,6 +611,18 @@ contains
          check_length_xml_item(text,path,maxlen_IntAus,&
                                "Get_AuxCal_SPH_from_xml_tree")
 
+    call xml_tree_read_string_attribute(xml_tree,path,"unit",attr_value,&
+                                        error_flag)
+    IF (error_flag .ne. no_error) return
+    expected_unit = 'Pa'
+    if (trim(attr_value) .ne. trim(expected_unit)) then
+       call logmsg(log_error,"ERROR in unit attribute for path:"//&
+            trim(path)//" expected unit ["//trim(expected_unit)//&
+            "] differs from actual unit ["//trim(attr_value)//"]")
+       error_flag = error_reading_file
+       return
+    end if
+    
     path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//"/P_Max"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
@@ -609,6 +630,18 @@ contains
          check_length_xml_item(text,path,maxlen_IntAul,&
                                "Get_AuxCal_SPH_from_xml_tree")
 
+    call xml_tree_read_string_attribute(xml_tree,path,"unit",attr_value,&
+                                        error_flag)
+    IF (error_flag .ne. no_error) return
+    expected_unit = 'Pa'
+    if (trim(attr_value) .ne. trim(expected_unit)) then
+       call logmsg(log_error,"ERROR in unit attribute for path:"//&
+            trim(path)//" expected unit ["//trim(expected_unit)//&
+            "] differs from actual unit ["//trim(attr_value)//"]")
+       error_flag = error_reading_file
+       return
+    end if
+    
     path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//"/T_Min"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
@@ -616,6 +649,18 @@ contains
          check_length_xml_item(text,path,maxlen_IntAus,&
                                "Get_AuxCal_SPH_from_xml_tree")
 
+    call xml_tree_read_string_attribute(xml_tree,path,"unit",attr_value,&
+                                        error_flag)
+    IF (error_flag .ne. no_error) return
+    expected_unit = '10-2K'
+    if (trim(attr_value) .ne. trim(expected_unit)) then
+       call logmsg(log_error,"ERROR in unit attribute for path:"//&
+            trim(path)//" expected unit ["//trim(expected_unit)//&
+            "] differs from actual unit ["//trim(attr_value)//"]")
+       error_flag = error_reading_file
+       return
+    end if
+    
     path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//"/T_Max"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
@@ -623,6 +668,18 @@ contains
          check_length_xml_item(text,path,maxlen_IntAus,&
                                "Get_AuxCal_SPH_from_xml_tree")
 
+    call xml_tree_read_string_attribute(xml_tree,path,"unit",attr_value,&
+                                        error_flag)
+    IF (error_flag .ne. no_error) return
+    expected_unit = '10-2K'
+    if (trim(attr_value) .ne. trim(expected_unit)) then
+       call logmsg(log_error,"ERROR in unit attribute for path:"//&
+            trim(path)//" expected unit ["//trim(expected_unit)//&
+            "] differs from actual unit ["//trim(attr_value)//"]")
+       error_flag = error_reading_file
+       return
+    end if
+    
     path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//"/Fd_Min"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
@@ -630,6 +687,18 @@ contains
          check_length_xml_item(text,path,maxlen_IntAl,&
                                "Get_AuxCal_SPH_from_xml_tree")
 
+    call xml_tree_read_string_attribute(xml_tree,path,"unit",attr_value,&
+                                        error_flag)
+    IF (error_flag .ne. no_error) return
+    expected_unit = 'MHz'
+    if (trim(attr_value) .ne. trim(expected_unit)) then
+       call logmsg(log_error,"ERROR in unit attribute for path:"//&
+            trim(path)//" expected unit ["//trim(expected_unit)//&
+            "] differs from actual unit ["//trim(attr_value)//"]")
+       error_flag = error_reading_file
+       return
+    end if
+    
     path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//"/Fd_Max"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
@@ -637,6 +706,18 @@ contains
          check_length_xml_item(text,path,maxlen_IntAl,&
                                "Get_AuxCal_SPH_from_xml_tree")
 
+    call xml_tree_read_string_attribute(xml_tree,path,"unit",attr_value,&
+                                        error_flag)
+    IF (error_flag .ne. no_error) return
+    expected_unit = 'MHz'
+    if (trim(attr_value) .ne. trim(expected_unit)) then
+       call logmsg(log_error,"ERROR in unit attribute for path:"//&
+            trim(path)//" expected unit ["//trim(expected_unit)//&
+            "] differs from actual unit ["//trim(attr_value)//"]")
+       error_flag = error_reading_file
+       return
+    end if
+    
     ! Spare_3: no need to read this one
 
     !  #[ load the CAL_ADS DSD
@@ -779,6 +860,7 @@ contains
     integer(i8_)      :: filepos_end,filepos_start
     integer           :: nbytes_written, nbytes_expected
     character(len=30) :: filepos_txt
+    character(len=30) :: txt_nbytes_written, txt_nbytes_expected
 
     !---------------------------------
     ! Writing the AuxCal SPH KVT elements
@@ -786,8 +868,8 @@ contains
 
     error_flag = no_error
     IF (.not. associated(AuxCal_SPH)) THEN
-       print *,"ERROR in Write_AuxCal_SPH_to_KVT():"
-       print *,"The pointer to this AuxCal_SPH seems not associated !!"
+       call logmsg(log_error, "ERROR in Write_AuxCal_SPH_to_KVT(): "//&
+            "The pointer to this AuxCal_SPH seems not associated !!")
        error_flag = error_programming
        return
     END IF
@@ -953,11 +1035,13 @@ contains
     nbytes_expected = GetByteSize_AuxCal_SPH_KVT()
 
     IF (nbytes_written .ne. nbytes_expected) THEN
-       print *,"ERROR in Write_AuxCal_SPH_to_KVT():"
-       print *,"nbytes_written  = ",nbytes_written
-       print *,"nbytes_expected = ",nbytes_expected
-       print *,"something went wrong when writing the AuxCal_SPH to the KVT"
-       print *,"part of the binary file, probably a programming error ..."
+       write(txt_nbytes_written,*,err=980) nbytes_written
+       write(txt_nbytes_expected,*,err=981) nbytes_expected
+       call logmsg(log_error,"ERROR in Write_AuxCal_SPH_to_KVT():"//&
+            " nbytes_written  = "//trim(txt_nbytes_written)//&
+            " nbytes_expected = "//trim(txt_nbytes_expected)//&
+            " something went wrong when writing the AuxCal_SPH to the KVT"//&
+            " part of the binary file, probably a programming error ...")
        error_flag = error_programming
        return
     END IF
@@ -966,11 +1050,22 @@ contains
     ! done
     !------------------------------
     return
-
-998 print *,"ABORTING subroutine Write_AuxCal_SPH_to_KVT"
+    
+980 call logmsg(log_error,"ERROR in Write_AuxCal_SPH_to_KVT: "//&
+                "could not convert nbytes_written into a string")
+    error_flag = error_writing_file
     return
 
-999 print *,"could nog convert filepos_start or filepos_end to a string"
+981 call logmsg(log_error,"ERROR in Write_AuxCal_SPH_to_KVT: "//&
+                "could not convert nbytes_expected into a string")
+    error_flag = error_writing_file
+    return
+
+998 call logmsg(log_error, "ABORTING subroutine Write_AuxCal_SPH_to_KVT")
+    return
+
+999 call logmsg(log_error, &
+                "could nog convert filepos_start or filepos_end to a string")
     error_flag = error_programming
     return
 
@@ -1009,8 +1104,8 @@ contains
 
     error_flag = no_error
     IF (.not. associated(AuxCal_SPH)) THEN
-       print *,"ERROR in Read_AuxCal_SPH_from_KVT():"
-       print *,"The pointer to this AuxCal_SPH seems not associated !!"
+       call logmsg(log_error, "ERROR in Read_AuxCal_SPH_from_KVT(): "//&
+            "The pointer to this AuxCal_SPH seems not associated !!")
        error_flag = error_programming
        return
     END IF
@@ -1019,11 +1114,12 @@ contains
     IF (present(Compare)) do_Compare = Compare
 
     IF (do_Compare) THEN
-       print *,"Read_AuxCal_SPH_from_KVT: "//&
-            "reading and comparing AuxCal SPH-KVT items"
-       print *,"with the XML items in memory"
+       call logmsg(log_info, "Read_AuxCal_SPH_from_KVT: "//&
+            "reading and comparing AuxCal SPH-KVT items "//&
+            "with the XML items in memory")
     ELSE
-       print *,"Read_AuxCal_MPH_from_KVT: reading AuxCal SPH-KVT items "
+       call logmsg(log_info, "Read_AuxCal_MPH_from_KVT: "//&
+            "reading AuxCal SPH-KVT items")
     END IF
 
     ! read the SPH_Descriptor 
@@ -1287,7 +1383,8 @@ end if
        ! without reading the HDR files.
        allocate(AuxCal_SPH%CAL_ADS_DSD,STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Read_AuxCal_SPH_from_KVT()"
+          call logmsg(log_error, &
+               "Allocation failure in subroutine Read_AuxCal_SPH_from_KVT()")
           error_flag = error_allocate
           goto 998
        END IF
@@ -1316,7 +1413,8 @@ end if
        ! without reading the HDR files.
        allocate(AuxCal_SPH%PAR_ADS_DSD,STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Read_AuxCal_SPH_from_KVT()"
+          call logmsg(log_error, &
+               "Allocation failure in subroutine Read_AuxCal_SPH_from_KVT()")
           error_flag = error_allocate
           goto 998
        END IF
@@ -1345,7 +1443,8 @@ end if
        ! without reading the HDR files.
        allocate(AuxCal_SPH%CSR_ADS_DSD,STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Read_AuxCal_SPH_from_KVT()"
+          call logmsg(log_error, &
+               "Allocation failure in subroutine Read_AuxCal_SPH_from_KVT()")
           error_flag = error_allocate
           goto 998
        END IF
@@ -1374,7 +1473,8 @@ end if
        ! without reading the HDR files.
        allocate(AuxCal_SPH%MRC_ADS_DSD,STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Read_AuxCal_SPH_from_KVT()"
+          call logmsg(log_error, &
+               "Allocation failure in subroutine Read_AuxCal_SPH_from_KVT()")
           error_flag = error_allocate
           goto 998
        END IF
@@ -1403,7 +1503,8 @@ end if
        ! without reading the HDR files.
        allocate(AuxCal_SPH%RRC_ADS_DSD,STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Read_AuxCal_SPH_from_KVT()"
+          call logmsg(log_error, &
+               "Allocation failure in subroutine Read_AuxCal_SPH_from_KVT()")
           error_flag = error_allocate
           goto 998
        END IF
@@ -1432,7 +1533,8 @@ end if
        ! without reading the HDR files.
        allocate(AuxCal_SPH%MT1_ADS_DSD,STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Read_AuxCal_SPH_from_KVT()"
+          call logmsg(log_error, &
+               "Allocation failure in subroutine Read_AuxCal_SPH_from_KVT()")
           error_flag = error_allocate
           goto 998
        END IF
@@ -1461,7 +1563,8 @@ end if
        ! without reading the HDR files.
        allocate(AuxCal_SPH%MT2_ADS_DSD,STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Read_AuxCal_SPH_from_KVT()"
+          call logmsg(log_error, &
+               "Allocation failure in subroutine Read_AuxCal_SPH_from_KVT()")
           error_flag = error_allocate
           goto 998
        END IF
@@ -1490,7 +1593,7 @@ end if
     !------------------------------
     return
 
-998 print *,"ABORTING subroutine Read_AuxCal_SPH_from_KVT"
+998 call logmsg(log_error, "ABORTING subroutine Read_AuxCal_SPH_from_KVT")
     return
 
   end subroutine Read_AuxCal_SPH_from_KVT

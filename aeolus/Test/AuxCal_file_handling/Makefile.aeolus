@@ -4,7 +4,7 @@
 #                                                          #
 #    Written by:  Jos de Kloe/David Tan                    #
 #    created:     08-Jul-2011                              #
-#    last change: 18-Jul-2016                              #
+#    last change: 09-Dec-2016                              #
 #----------------------------------------------------------#
 
 # implemented tests:
@@ -121,14 +121,6 @@ $(EXECUTABLE1):
 $(EXECUTABLE2): 
 	@-../check_executable_exists $(TESTINGDIR)$(EXECUTABLE2)
 	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(EXECUTABLE2) $(EXECUTABLE2)
-$(EXPECTEDOUTPUTFILE1HDR):
-	@-../check_datafile_exists $(TESTINGDIR)/$(OUTPUTFILE1HDR)
-	@$(LN) $(LNFLAGS) $(TESTINGDIR)/$(OUTPUTFILE1HDR) \
-                          $(EXPECTEDOUTPUTFILE1HDR)
-$(EXPECTEDOUTPUTFILE1DBL):
-	@-../check_datafile_exists $(TESTINGDIR)/$(OUTPUTFILE1DBL)
-	@$(LN) $(LNFLAGS) $(TESTINGDIR)/$(OUTPUTFILE1DBL) \
-                          $(EXPECTEDOUTPUTFILE1DBL)
 
 #--------------------------------------------------------------------
 # some code to clean up 
@@ -140,6 +132,5 @@ clean:
 	@$(RM) $(RMFLAGS) $(OUTPUTFILE1).DBL
 	@$(RM) $(RMFLAGS) $(TEST1) $(TEST2) $(TEST3) $(TEST4) $(TEST5) 
 	@$(RM) $(RMFLAGS) $(EXECUTABLE1) $(EXECUTABLE2)
-	@$(RM) $(RMFLAGS) *.tmp *.hexdump
-	@$(RM) $(RMFLAGS) $(EXPECTEDOUTPUTFILE1HDR) $(EXPECTEDOUTPUTFILE1DBL)
+	@$(RM) $(RMFLAGS) *.tmp *.hexdump tmp_od_output*
 #--------------------------------------------------------------------

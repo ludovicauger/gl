@@ -42,18 +42,13 @@ Use rttov_types, only :   &
   & rttov_chanprof       ,&
   & rttov_options        ,&
   & rttov_options_scatt  ,&
-  & profile_type         ,&
-  & profile_cloud_type   ,&
-  & radiance_type        ,&
+  & rttov_profile        ,&
+  & rttov_profile_cloud  ,&
+  & rttov_radiance       ,&
   & rttov_emissivity
 
 
 Use parkind1, only: jpim, jprb, jplm
-
-#ifdef NECSX
-use rttov_options_default_mod
-#endif
-
 
     IMPLICIT NONE
   
@@ -69,19 +64,19 @@ use rttov_options_default_mod
 #include "rttov_alloc_prof.intfb.h"
 #include "rttov_alloc_scatt_prof.intfb.h"      
 
-logical (kind=jplm) , allocatable :: calcemiss   (:)
+logical (kind=jplm)       , allocatable :: calcemiss   (:)
 type (rttov_emissivity)   , allocatable :: emissivity  (:), emissivity_k (:)
-integer (kind=jpim) , allocatable :: frequencies (:)
+integer (kind=jpim)       , allocatable :: frequencies (:)
 type (rttov_chanprof)     , allocatable :: chanprof    (:) ! Channel and profile indices
-type (profile_type)       , allocatable :: profiles    (:), profiles_k    (:)
-type (profile_cloud_type) , allocatable :: cld_profiles(:), cld_profiles_k(:)
+type (rttov_profile)      , allocatable :: profiles    (:), profiles_k    (:)
+type (rttov_profile_cloud), allocatable :: cld_profiles(:), cld_profiles_k(:)
 
-integer (kind=jpim)  :: errorstatus
-type (radiance_type) :: radiance, radiance_k  
-type (rttov_options) :: opts     ! Defaults to everything optional switched off
+integer (kind=jpim)        :: errorstatus
+type (rttov_radiance)      :: radiance, radiance_k
+type (rttov_options)       :: opts     ! Defaults to everything optional switched off
 type (rttov_options_scatt) :: opts_scatt
-type (rttov_coefs     ) :: coef_rttov        
-type (rttov_scatt_coef) :: coef_scatt
+type (rttov_coefs     )    :: coef_rttov
+type (rttov_scatt_coef)    :: coef_scatt
 
 integer (kind=jpim) :: instrument (3)
 integer (kind=jpim) :: ilev, iprof, ichan, nprof, nchan, nlev, nchannels, err
@@ -92,11 +87,6 @@ character (len=256) :: outstring
 ! -------------------------------------------------------------------------------------
 ! Forward calculation 
 ! -------------------------------------------------------------------------------------
-
-! Compiler workaround. REK (11-Apr-2012)
-#ifdef NECSX
-  call rttov_options_default(opts)
-#endif
 
 ! Open input file
 open (fin, file = 'example_rttovscatt.asc', action='READ')
@@ -114,7 +104,7 @@ read (fin,*) nlev
 ! Read / initialise RTTOV coefficients for this instrument
 write(*,*) 'Reading coefficients' 
 call rttov_read_coefs      (err, coef_rttov, opts, instrument=instrument)
-call rttov_read_scattcoeffs (err, coef_rttov%coef, coef_scatt)
+call rttov_read_scattcoeffs (err, opts_scatt, coef_rttov, coef_scatt)
   
 nchan     = coef_rttov%coef%fmv_chn   ! number of channels on instrument
 nchannels = nprof * nchan             ! total channels to simulate
@@ -134,15 +124,15 @@ emissivity % emis_in = 0.0_JPRB
 call rttov_scatt_setupindex ( &
  & nprof,           & ! in  
  & nchan,           & ! in 
- & coef_rttov%coef, & ! in
+ & coef_rttov,      & ! in
  & nchannels,       & ! in
  & chanprof,        & ! out
  & frequencies)       ! out
 
 ! Allocate profiles (input) and radiance (output) structures
 call rttov_alloc_prof      ( err, nprof,     profiles, nlev, opts,         1_jpim, init = .true._jplm)
-call rttov_alloc_scatt_prof(      nprof, cld_profiles, nlev, .false._jplm, 1_jpim, init = .true._jplm)
-call rttov_alloc_rad       ( err, nchannels, radiance, nlev-1_jpim,        1_jpim)   
+call rttov_alloc_scatt_prof( err, nprof, cld_profiles, nlev, .false._jplm, 1_jpim, init = .true._jplm)
+call rttov_alloc_rad       ( err, nchannels, radiance, nlev,               1_jpim)
 
 write(*,*) 'Reading profiles' 
 
@@ -196,7 +186,7 @@ write(*,*) 'Calling forward model'
 
 ! Forward model run
 call rttov_scatt ( &
-  & errorstatus,         &! out 
+  & errorstatus,         &! out
   & opts_scatt,          &! in
   & nlev,                &! in
   & chanprof,            &! in
@@ -228,8 +218,8 @@ write(*,*) 'Calling Jacobian model'
 allocate (profiles_k     (nchannels))
 allocate (cld_profiles_k (nchannels))
 call rttov_alloc_prof      ( err, nchannels,     profiles_k, nlev, opts,         1_jpim, init = .true._jplm)
-call rttov_alloc_scatt_prof(      nchannels, cld_profiles_k, nlev, .false._jplm, 1_jpim, init = .true._jplm)
-call rttov_alloc_rad       ( err, nchannels,     radiance_k, nlev-1_jpim,        1_jpim)   
+call rttov_alloc_scatt_prof( err, nchannels, cld_profiles_k, nlev, .false._jplm, 1_jpim, init = .true._jplm)
+call rttov_alloc_rad       ( err, nchannels,     radiance_k, nlev,               1_jpim)
 call rttov_init_rad        ( radiance_k)
 
 radiance_k % bt(:)       = 1.0_JPRB ! (ACTIVATES K behaviour in adjoint code)
@@ -276,11 +266,11 @@ enddo
 call rttov_dealloc_coefs      ( err,          coef_rttov )
 call rttov_dealloc_scattcoeffs(               coef_scatt )
 call rttov_alloc_prof         ( err, nprof,     profiles, nlev, opts,    0_jpim)
-call rttov_alloc_scatt_prof   (      nprof, cld_profiles, nlev, .false., 0_jpim)
-call rttov_alloc_rad          ( err, nchannels, radiance, nlev-1_jpim,   0_jpim)   
+call rttov_alloc_scatt_prof   ( err, nprof, cld_profiles, nlev, .false., 0_jpim)
+call rttov_alloc_rad          ( err, nchannels, radiance, nlev,          0_jpim)
 call rttov_alloc_prof         ( err, nchannels, profiles_k, nlev, opts,    0_jpim)
-call rttov_alloc_scatt_prof   (      nchannels, cld_profiles_k, nlev, .false., 0_jpim)
-call rttov_alloc_rad          ( err, nchannels, radiance_k, nlev-1_jpim,   0_jpim)  
+call rttov_alloc_scatt_prof   ( err, nchannels, cld_profiles_k, nlev, .false., 0_jpim)
+call rttov_alloc_rad          ( err, nchannels, radiance_k, nlev,          0_jpim)
 deallocate (chanprof, frequencies, emissivity, emissivity_k, calcemiss)
 deallocate (profiles, profiles_k, cld_profiles, cld_profiles_k)
 

@@ -39,6 +39,7 @@ SUBROUTINE SUFPGRIB(YDFPGEO,KFPDOM,YDFPUSERGEO,YDFPOFN)
 !      S. Serrar    : 05-06-23 missing values to -9999.
 !                     (in case section 3 defined for GRIB)
 !      K. Yessad (Jan 2010): remove useless variables.
+!      P. Lopez  27-Apr-2017: added lightning parameters.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB

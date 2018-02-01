@@ -1,820 +1,799 @@
+! Description:
+!> @file
+!!   Check input profile variables on coefficient levels for unphysical
+!!   values and also optionally against the regression limits.
 !
-Subroutine rttov_checkinput( &
-       & opts,        &
-       & prof,        &
-       & coef,        &! in
-       & coef_pccomp, &
-       & ERR          ) ! out
-  ! Description:
-  ! Check input profile/angles
-  ! (i)  Are physically realistic
-  ! (ii) Profile values are within the basis set used to
-  !      generate the coefficients
-  ! Unphysical values return a fatal error status
-  ! Profile values outside the basis set return a warning status
-  !
-  ! Copyright:
-  !    This software was developed within the context of
-  !    the EUMETSAT Satellite Application Facility on
-  !    Numerical Weather Prediction (NWP SAF), under the
-  !    Cooperation Agreement dated 25 November 1998, between
-  !    EUMETSAT and the Met Office, UK, by one or more partners
-  !    within the NWP SAF. The partners in the NWP SAF are
-  !    the Met Office, ECMWF, KNMI and MeteoFrance.
-  !
-  !    Copyright 2002, EUMETSAT, All Rights Reserved.
-  !
-  ! Method: Check input profiles with fixed limits specified
-  !         in constants and coeff file.
-  !
-  ! Current Code Owner: SAF NWP
-  !
-  ! History:
-  ! Version   Date     Comment
-  ! -------   ----     -------
-  !  1.0       01/12/2002  New F90 code with structures (P Brunel A Smith)
-  !  1.1       02/01/2003  More comments added (R Saunders)
-  !  1.2       29/01/2003  More tests and add CO2 (P Brunel)
-  !  1.3       27/06/2005  Uncommented water vapor and ozone profile checks  (R Saunders)
-  !  1.4       23/01/2006  Changes from Marco (R Saunders)
-  !  1.5       25/09/2007  Introduce a maximum number of warning messages (P Brunel)
-  !  1.6       07/12/2007  Remove above; replace with a logical global variable... P.B.
-  !  1.7       12/12/2007  Added limit checking for CH4, N2O, CO (R Saunders)
-  !  1.8       16/01/2008  Added facility to apply regression limits (N Bormann)
-  !  1.9       02/12/2009  Marco Matricardi: Added principal components
-  ! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
-  !
-  ! Code Description:
-  !   Language:           Fortran 90.
-  !   Software Standards: "European Standards for Writing and
-  !     Documenting Exchangeable Fortran 90 Code".
-  !
-  ! Declarations:
-  ! Modules used:
-
+!> @brief
+!!   Check input profile variables on coefficient levels for unphysical
+!!   values and also optionally against the regression limits.
+!!
+!! @details
+!!   This subroutine is called internally within RTTOV only on coefficient
+!!   levels. Therefore it can only check the variables which are appear in
+!!   the profiles structure on coefficient levels. This excludes any VIS/IR
+!!   scattering variables (cfrac, cloud, aerosol) for example.
+!!
+!!   Unphysical values (those which exceed hard limits specified in
+!!   rttov_const) result in a fatal error. Optionally the input gas profiles
+!!   can be compared to the regression limits and warnings can be printed.
+!!   This is only done if the verbose flag is TRUE and the apply_reg_limits
+!!   flag is FALSE. Values are not checked on levels which have been
+!!   extrapolated from the original profile as these are always clipped to
+!!   the regression limits.
+!!
+!!   Optical depth predictors are calculated on all levels so the hard limits
+!!   are checked on all levels to avoid errors. Due to the way the interpolator
+!!   works we need to compare against regression limits on all coefficient
+!!   levels at least as far down as the first user pressure level below the
+!!   surface.
+!!
+!!   Gas profiles are always in units of ppmv over dry air on coefficient
+!!   levels (and the regression limits are in units of ppmv over dry air)
+!!   so all comparisons are carried out in these units and warnings are
+!!   also reported in these units.
+!!
+!!   Users can call rttov_user_profile_checkinput before calling RTTOV to
+!!   check all profile variables (including cloud/aerosol) for problematic
+!!   values. In this case the call to this subroutine is not required and
+!!   it can be disabled by setting the do_checkinput option to FALSE.
+!!
+!! @param[out]    err            status on exit
+!! @param[in]     opts           options to configure the simulations
+!! @param[in]     prof           profiles structure on coefficient levels
+!! @param[in]     prof_user      profiles structure on user levels
+!! @param[in]     coef           rttov_coef coefficient structure
+!! @param[in]     coef_pccomp    PC-RTTOV coefficient structure
+!
+! Copyright:
+!    This software was developed within the context of
+!    the EUMETSAT Satellite Application Facility on
+!    Numerical Weather Prediction (NWP SAF), under the
+!    Cooperation Agreement dated 25 November 1998, between
+!    EUMETSAT and the Met Office, UK, by one or more partners
+!    within the NWP SAF. The partners in the NWP SAF are
+!    the Met Office, ECMWF, KNMI and MeteoFrance.
+!
+!    Copyright 2015, EUMETSAT, All Rights Reserved.
+!
+SUBROUTINE rttov_checkinput( &
+         err,         &
+         opts,        &
+         prof,        &
+         prof_user,   &
+         coef,        &
+         coef_pccomp)
 !INTF_OFF
 #include "throw.h"
 !INTF_ON
 
-  ! Imported Parameters:
+  USE rttov_types, ONLY : &
+      rttov_coef,        &
+      rttov_options,     &
+      rttov_coef_pccomp, &
+      rttov_profile
 
-
-
-
-  ! Imported Type Definitions:
-  Use rttov_types, Only : &
-         & rttov_coef     ,&
-         & rttov_options,  &
-         & rttov_coef_pccomp,   &
-         & profile_Type
-
-
-  Use parkind1, Only : jpim
+  USE parkind1, ONLY : jpim
 
 !INTF_OFF
-Use rttov_const, Only : &
-    nsurftype,&
-    nwatertype,&
-    surftype_sea,&
-    gas_id_watervapour,&
-    gas_id_ozone,&
-    gas_id_co2,&
-    gas_id_co,&
-    gas_id_ch4,&
-    gas_id_n2o,&
-    tmax,&
-    tmin,&
-    qmax,&
-    qmin,&
-    o3max,&
-    o3min,&
-    co2max,&
-    co2min,&
-    comax,&
-    comin,&
-    n2omax,&
-    n2omin,&
-    ch4max,&
-    ch4min,&
-    clwmax,&
-    clwmin,&
-    pmax,&
-    pmin,&
-    wmax,&
-    zenmax,&
-    zenmaxv9,&
-    max_sol_zen,&
-    ctpmax,&
-    ctpmin,&
-    bemax,&
-    bemin,&
-    nish,&
-    nidg
-Use yomhook, Only : &
-    LHOOK,&
-    DR_HOOK
-Use parkind1, Only : &
-    jprb, jplm
+  USE rttov_const, ONLY : &
+      inst_id_pmr,        &
+      nsurftype,          &
+      nwatertype,         &
+      surftype_sea,       &
+      gas_id_watervapour, &
+      gas_id_ozone,       &
+      gas_id_co2,         &
+      gas_id_co,          &
+      gas_id_ch4,         &
+      gas_id_so2,         &
+      gas_id_n2o,         &
+      tmax, tmin,         &
+      qmax, qmin,         &
+      o3max, o3min,       &
+      co2max, co2min,     &
+      comax, comin,       &
+      n2omax, n2omin,     &
+      ch4max, ch4min,     &
+      so2max, so2min,     &
+      clwmax, clwmin,     &
+      pmax, pmin,         &
+      wmax, elevmax,      &
+      zenmax, zenmaxv9,   &
+      ctpmax, ctpmin,     &
+      bemax, bemin,       &
+      nice_scheme, nidg
+  USE yomhook, ONLY : &
+      LHOOK,&
+      DR_HOOK
+  USE parkind1, ONLY : &
+      jprb, jplm
 !INTF_ON
 
+  IMPLICIT NONE
 
-
-  Implicit None
-
-
-  ! subroutine arguments
-  Type(rttov_options),     Intent(in)     :: opts
-  Type(profile_Type),      Intent (inout) :: prof(:)
-  Type(rttov_coef),        Intent (in)    :: coef
-  Type(rttov_coef_pccomp), Intent (in)    :: coef_pccomp
-  Integer(Kind=jpim),      Intent (out)   :: ERR
-
+  INTEGER(KIND=jpim),      INTENT(OUT)   :: err
+  TYPE(rttov_options),     INTENT(IN)    :: opts
+  TYPE(rttov_profile),     INTENT(IN)    :: prof(:)
+  TYPE(rttov_profile),     INTENT(IN)    :: prof_user(:)
+  TYPE(rttov_coef),        INTENT(IN)    :: coef
+  TYPE(rttov_coef_pccomp), INTENT(IN)    :: coef_pccomp
 !INTF_END
 
 #include "rttov_errorreport.intfb.h"
 
-
   !local variables:
-  Real(Kind=jprb)    :: wind, zmax
-  Real(Kind=jprb)    :: dp( coef % nlevels )
-  Integer(Kind=jpim) :: firstlevel,ilev
-  Integer(Kind=jpim) :: ig          ! gas number
-  Integer(kind=jpim) :: nprofiles, iprof
-  character(32)      :: sprof
-  character(128)     :: msg
-  Logical(Kind=jplm) :: ltest(size(prof(1)%p))
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  REAL(KIND=jprb)    :: wind, zmax
+  REAL(KIND=jprb)    :: dp(coef%nlevels)
+  INTEGER(KIND=jpim) :: firstlevel, firstuserlevel, toplevel
+  INTEGER(KIND=jpim) :: ig
+  INTEGER(KIND=jpim) :: nprofiles, iprof
+  CHARACTER(32)      :: sprof
+  CHARACTER(128)     :: msg
+  LOGICAL(KIND=jplm) :: ltest(SIZE(prof(1)%p))
+  REAL(KIND=jprb)    :: ZHOOK_HANDLE
 
   !- End of header --------------------------------------------------------
 TRY
 
   !-------------
-  !0. Initialize
+  ! Initialize
   !-------------
 
 IF (LHOOK) CALL DR_HOOK('RTTOV_CHECKINPUT',0_jpim,ZHOOK_HANDLE)
 
-nprofiles = size(prof)
+nprofiles = SIZE(prof)
 
-Do iprof = 1, nprofiles
+DO iprof = 1, nprofiles
 ! For OpenMP only: Fortran I/O is not thread-safe
 !$OMP CRITICAL
-  write(sprof,'(" (profile number = ",I8,")")') iprof
+  WRITE(sprof,'(" (profile number = ",I8,")")') iprof
 !$OMP END CRITICAL
 
-  !determine first pressure level above the surface (note levels are top down)
-  Do firstlevel = coef % nlevels, 1, -1
-     If ( coef % ref_prfl_p(firstlevel) <= prof(iprof) % s2m % p ) Exit
-  End Do
+  ! Compare profile levels and model levels
+  IF (prof(iprof)%nlevels /= coef%nlevels) THEN
+    err = errorstatus_fatal
+    THROWM(err .NE. 0, "invalid profile number of levels"//sprof)
+  ENDIF
 
-  ! Compare Profile Levels and Model Levels
-  If ( prof(iprof) % nlevels /= coef % nlevels ) Then
-    ERR = ERRORSTATUS_FATAL
-    THROWM( ERR .NE. 0 , "invalid profile number of levels"//sprof)
-  End If
-  
-  dp(:) = abs ( coef % ref_prfl_p(:) - prof(iprof) % p(:) ) / coef % ref_prfl_p(:)
-  If ( Any( dp > 0.01_JPRB ) ) Then
-    ERR = ERRORSTATUS_FATAL
-    THROWM( ERR .NE. 0 , "invalid profile pressure levels"//sprof)
-  End If
-  
+  dp(:) = ABS(coef%ref_prfl_p(:) - prof(iprof)%p(:)) / coef%ref_prfl_p(:)
+  IF (ANY( dp > 0.01_jprb )) THEN
+    err = errorstatus_fatal
+    THROWM(err .NE. 0, "invalid profile pressure levels"//sprof)
+  ENDIF
+
+
+  ! We should check all levels which can contribute to output radiances.
+  ! Exactly which coef levels contribute depends on the user and coef
+  ! levels, the surface pressure, and the interpolation mode used.
+  ! We would like to avoid applying checks to levels which may contain
+  ! extrapolated values below the surface.
+  ! In general we should check down at least as far as the *input*
+  ! pressure level which lies on or below the surface pressure.
+
+  ! Find first user level at or below surface
+  DO firstuserlevel = prof_user(iprof)%nlevels, 2, -1
+    IF (prof_user(iprof)%p(firstuserlevel-1) < prof_user(iprof)%s2m%p) EXIT
+  ENDDO
+
+  ! Find first coef level at or below firstuserlevel
+  DO firstlevel = prof(iprof)%nlevels, 2, -1
+    IF (prof(iprof)%p(firstlevel-1) < prof_user(iprof)%p(firstuserlevel)) EXIT
+  ENDDO
+
+
+  ! When the interpolator is active any extrapolated profile values (where coef
+  ! levels are above the top of the user profile) should be ignored because these
+  ! will be clipped to the regression limits by rttov_apply_reg_limits
+
+  IF (opts%interpolation%addinterp .AND. &
+      prof(iprof)%p(2) < prof_user(iprof)%p(1)) THEN
+
+    ! Determine first coef level below user input profile top level
+    DO toplevel = 3, prof(iprof)%nlevels
+      IF (prof(iprof)%p(toplevel) > prof_user(iprof)%p(1)) EXIT
+    ENDDO
+  ELSE
+    toplevel = 1
+  ENDIF
+
 
   !------------------------------
-  !1. Check for unphysical values
+  ! Check for unphysical values
   !------------------------------
-  ! zenith angle
-  If ( coef % fmv_model_ver == 9 ) Then
+
+  ! Zenith angle
+  IF (coef%fmv_model_ver == 9) THEN
     zmax = zenmaxv9
   Else
     zmax = zenmax
-  End If
-  If ( prof(iprof) % zenangle > zmax .Or. &
-     & prof(iprof) % zenangle < 0._JPRB          ) Then
-    ERR = ERRORSTATUS_FATAL
-    THROWM( ERR .NE. 0 , "invalid zenith angle"//sprof)
-  End If
+  ENDIF
+  IF (prof(iprof)%zenangle > zmax .OR. &
+      prof(iprof)%zenangle < 0._jprb) THEN
+    err = errorstatus_fatal
+    THROWM(err .NE. 0, "invalid zenith angle"//sprof)
+  ENDIF
+
+  ! PMR zenith angle
+  IF (coef%id_inst == inst_id_pmr) THEN
+    IF (prof(iprof)%zenangle > 1E-3_jprb) THEN
+      err = errorstatus_fatal
+      THROWM(err .NE. 0, "For PMR zenith angle must be zero: the angle is part of the channel definition"//sprof)
+    ENDIF
+  ENDIF
 
   ! Solar zenith angle
-  If (opts%rt_ir%addsolar) Then
-    If ( prof(iprof) % sunzenangle > max_sol_zen .Or. &
-       & prof(iprof) % sunzenangle < 0._JPRB          ) Then
-      ERR = ERRORSTATUS_FATAL
-      THROWM( ERR .NE. 0 , "invalid solar zenith angle"//sprof)
-    End If
-  End If
+  IF (opts%rt_ir%addsolar) THEN
+    IF (prof(iprof)%sunzenangle < 0._jprb) THEN
+      err = errorstatus_fatal
+      THROWM(err .NE. 0, "invalid solar zenith angle"//sprof)
+    ENDIF
+  ENDIF
 
-  ! Cloud Fraction
-  If ( prof(iprof) % cfraction > 1._JPRB .Or. &
-     & prof(iprof) % cfraction < 0._JPRB      ) Then
-    ERR = ERRORSTATUS_FATAL
-    THROWM( ERR .NE. 0 , "invalid cloud fraction"//sprof)
-  End If
+  ! Cloud fraction
+  IF (prof(iprof)%cfraction > 1._jprb .OR. &
+      prof(iprof)%cfraction < 0._jprb) THEN
+    err = errorstatus_fatal
+    THROWM(err .NE. 0, "invalid cloud fraction (cfraction)"//sprof)
+  ENDIF
 
   ! Cloud Top Pressure
-  If ( prof(iprof) % cfraction .ne. 0 ) Then
-    If ( prof(iprof) % ctp > ctpmax .Or. &
-       & prof(iprof) % ctp < ctpmin      ) Then
-      ERR = ERRORSTATUS_FATAL
-      THROWM( ERR .NE. 0 , "invalid cloud top pressure"//sprof)
-    End If
-  End If
-  
+  IF (prof(iprof)%cfraction .NE. 0._jprb) THEN
+    IF (prof(iprof)%ctp > ctpmax .OR. &
+        prof(iprof)%ctp < ctpmin) THEN
+      err = errorstatus_fatal
+      THROWM(err .NE. 0, "invalid cloud top pressure (ctp)"//sprof)
+    ENDIF
+  ENDIF
+
   ! Zeeman variables
-  If (coef % inczeeman) Then
+  IF (coef%inczeeman) THEN
     ! Magnetic field strength
-    If ( prof(iprof) % be > bemax .Or. &
-       & prof(iprof) % be < bemin      ) Then
-      ERR = ERRORSTATUS_FATAL
-      THROWM( ERR .NE. 0 , "invalid magnetic field strength"//sprof)
-    End If
+    IF (prof(iprof)%be > bemax .OR. &
+        prof(iprof)%be < bemin) THEN
+      err = errorstatus_fatal
+      THROWM(err .NE. 0, "invalid magnetic field strength"//sprof)
+    ENDIF
 
     ! Cosine of angle between path and mag. field
-    If ( prof(iprof) % cosbk > 1._JPRB  .Or. &
-       & prof(iprof) % cosbk < -1._JPRB      ) Then
-      ERR = ERRORSTATUS_FATAL
-      THROWM( ERR .NE. 0 , "invalid cosbk"//sprof)
-    End If
-  End If
+    IF (prof(iprof)%cosbk > 1._jprb  .OR. &
+        prof(iprof)%cosbk < -1._jprb) THEN
+      err = errorstatus_fatal
+      THROWM(err .NE. 0, "invalid cosbk"//sprof)
+    ENDIF
+  ENDIF
 
-  !1.1 surface variables
-  !---------------------
+
+  ! Surface variables
 
   ! Pressure
-  If ( prof(iprof) % s2m % p > pmax .Or. &
-     & prof(iprof) % s2m % p < pmin      ) Then
-    ERR = ERRORSTATUS_FATAL
-    THROWM( ERR .NE. 0 , "invalid surface pressure"//sprof)
-  End If
+  IF (prof(iprof)%s2m%p > pmax .OR. &
+      prof(iprof)%s2m%p < pmin) THEN
+    err = errorstatus_fatal
+    THROWM(err .NE. 0, "invalid surface pressure"//sprof)
+  ENDIF
 
   ! 2m air temperature
-  If ( prof(iprof) % s2m % t > tmax .Or. &
-     & prof(iprof) % s2m % t < tmin ) Then
-    ERR = ERRORSTATUS_FATAL
-    THROWM( ERR .NE. 0 , "invalid 2m air temperature"//sprof)
-  End If
+  IF (prof(iprof)%s2m%t > tmax .OR. &
+      prof(iprof)%s2m%t < tmin) THEN
+    err = errorstatus_fatal
+    THROWM(err .NE. 0, "invalid 2m air temperature"//sprof)
+  ENDIF
 
-  ! 2m water vapour - only used if opts%rt_all%use_q2m is TRUE
-  If ( opts%rt_all%use_q2m ) Then
-    If ( prof(iprof) % s2m % q > qmax .Or. &
-       & prof(iprof) % s2m % q < qmin      ) Then
-      ERR = ERRORSTATUS_FATAL
-      THROWM( ERR .NE. 0 , "invalid 2m water vapour"//sprof)
-    End If
-  End If
+  ! 2m water vapour - only used IF opts%rt_all%use_q2m is TRUE
+  IF (opts%rt_all%use_q2m) THEN
+    IF (prof(iprof)%s2m%q > qmax .OR. &
+        prof(iprof)%s2m%q < qmin) THEN
+      err = errorstatus_fatal
+      THROWM(err .NE. 0, "invalid 2m water vapour"//sprof)
+    ENDIF
+  ENDIF
 
   !  surface wind speed
-  wind = sqrt(&
-          & prof(iprof) % s2m % u * prof(iprof) % s2m % u + &
-          & prof(iprof) % s2m % v * prof(iprof) % s2m % v   )
-  If ( wind > wmax .Or. &
-     & wind < 0._JPRB      ) Then
-    ERR = ERRORSTATUS_FATAL
-    THROWM( ERR .NE. 0 , "invalid 10m wind speed"//sprof)
-  End If
+  wind = SQRT(prof(iprof)%s2m%u * prof(iprof)%s2m%u + &
+              prof(iprof)%s2m%v * prof(iprof)%s2m%v)
+  IF (wind > wmax .OR. &
+      wind < 0._jprb) THEN
+    err = errorstatus_fatal
+    THROWM(err .NE. 0, "invalid 10m wind speed"//sprof)
+  ENDIF
 
-  If (opts%rt_ir%addsolar) Then
-    If ( prof(iprof) % s2m % wfetc <= 0._JPRB .And. &
-         prof(iprof) % skin % surftype == surftype_sea ) Then
-      ERR = ERRORSTATUS_FATAL
-      THROWM( ERR .NE. 0 , "invalid wfetc"//sprof)
-    End If
-  End If
+  IF (opts%rt_ir%addsolar) THEN
+    IF (prof(iprof)%s2m%wfetc <= 0._jprb .AND. &
+        prof(iprof)%skin%surftype == surftype_sea) THEN
+      err = errorstatus_fatal
+      THROWM(err .NE. 0, "invalid wfetc (wind fetch)"//sprof)
+    ENDIF
+  ENDIF
 
   ! surface skin temperature
-  If ( prof(iprof) % skin % t > tmax .Or. &
-     & prof(iprof) % skin % t < tmin      ) Then
-    ERR = ERRORSTATUS_FATAL
-    THROWM( ERR .NE. 0 , "invalid skin surface temperature"//sprof)
-  End If
+  IF (prof(iprof)%skin%t > tmax .OR. &
+      prof(iprof)%skin%t < tmin) THEN
+    err = errorstatus_fatal
+    THROWM(err .NE. 0, "invalid skin surface temperature"//sprof)
+  ENDIF
 
   ! surface type
-  If ( prof(iprof) % skin % surftype < 0 .Or. &
-     & prof(iprof) % skin % surftype > nsurftype ) Then
-    ERR = ERRORSTATUS_FATAL
-    THROWM( ERR .NE. 0 , "invalid surface type"//sprof)
-  End If
+  IF (prof(iprof)%skin%surftype < 0 .OR. &
+      prof(iprof)%skin%surftype > nsurftype) THEN
+    err = errorstatus_fatal
+    THROWM(err .NE. 0, "invalid surface type"//sprof)
+  ENDIF
 
   ! water type
-  If ( prof(iprof) % skin % watertype < 0 .Or. &
-     & prof(iprof) % skin % watertype > nwatertype ) Then
-    ERR = ERRORSTATUS_FATAL
-    THROWM( ERR .NE. 0 , "invalid water type"//sprof)
-  End If
+  IF (prof(iprof)%skin%watertype < 0 .OR. &
+      prof(iprof)%skin%watertype > nwatertype) THEN
+    err = errorstatus_fatal
+    THROWM(err .NE. 0, "invalid water type"//sprof)
+  ENDIF
 
- ! snow fraction
-  If ( prof(iprof) % snow_frac < 0._jprb .Or. &
-     & prof(iprof) % snow_frac > 1._jprb ) Then
-    ERR = ERRORSTATUS_FATAL
-    THROWM( ERR .NE. 0 , "invalid snow fraction"//sprof)
-  End If
+  ! foam fraction
+  IF (opts%rt_mw%supply_foam_fraction) THEN
+    IF (prof(iprof)%skin%foam_fraction < 0._jprb .OR. &
+        prof(iprof)%skin%foam_fraction > 1._jprb) THEN
+      err = errorstatus_fatal
+      THROWM(err .NE. 0, "invalid foam fraction")
+    ENDIF
+  ENDIF
 
-  !1.2 atmospheric variables
-  !-------------------------
+  ! salinity
+  IF (prof(iprof)%skin%salinity < 0._jprb) THEN
+    err = errorstatus_fatal
+    THROWM(err .NE. 0, "invalid salinity"//sprof)
+  ENDIF
 
-  ! Predictors are calculated on *all* levels so check
-  ! the hard limits on every level to avoid errors.
+  ! snow fraction
+  IF (prof(iprof)%skin%snow_fraction < 0._jprb .OR. &
+      prof(iprof)%skin%snow_fraction > 1._jprb) THEN
+    err = errorstatus_fatal
+    THROWM(err .NE. 0, "invalid snow fraction"//sprof)
+  ENDIF
+
+  ! elevation
+  IF (prof(iprof)%elevation > elevmax) THEN
+    err = errorstatus_fatal
+    THROWM(err .NE. 0, "invalid elevation (units are km)"//sprof)
+  ENDIF
+
+
+  ! Atmospheric variables
+
+  ! Predictors are calculated on *all* levels so check the hard
+  ! limits on every level (to bottom of profile) to avoid errors.
+
+  ltest = .FALSE.
 
   ! temperature
-  ltest = (prof(iprof) % t(:) > tmax)
-  If (Any(ltest)) Then
-    ERR = ERRORSTATUS_FATAL
-    Call print_info("Input temperature profile exceeds allowed maximum:", &
-      (/tmax/), pack(prof(iprof) % p(:), mask=ltest), pack(prof(iprof) % t(:), mask=ltest))
-  End If
+  ltest(toplevel:coef%nlevels) = (prof(iprof)%t(toplevel:coef%nlevels) > tmax)
+  IF (ANY(ltest)) THEN
+    err = errorstatus_fatal
+    CALL print_info("Input temperature profile exceeds allowed maximum:", &
+      (/tmax/), PACK(prof(iprof)%p(toplevel:coef%nlevels), mask=ltest(toplevel:coef%nlevels)), &
+                PACK(prof(iprof)%t(toplevel:coef%nlevels), mask=ltest(toplevel:coef%nlevels)))
+  ENDIF
 
-  ltest = (prof(iprof) % t(:) < tmin)
-  If (Any(ltest)) Then
-    ERR = ERRORSTATUS_FATAL
-    Call print_info("Input temperature profile exceeds allowed minimum:", &
-      (/tmin/), pack(prof(iprof) % p(:), mask=ltest), pack(prof(iprof) % t(:), mask=ltest))
-  End If
-  THROWM( ERR .NE. 0 , "some invalid atmospheric temperature"//sprof)
+  ltest(toplevel:coef%nlevels) = (prof(iprof)%t(toplevel:coef%nlevels) < tmin)
+  IF (ANY(ltest)) THEN
+    err = errorstatus_fatal
+    CALL print_info("Input temperature profile exceeds allowed minimum:", &
+      (/tmin/), PACK(prof(iprof)%p(toplevel:coef%nlevels), mask=ltest(toplevel:coef%nlevels)), &
+                PACK(prof(iprof)%t(toplevel:coef%nlevels), mask=ltest(toplevel:coef%nlevels)))
+  ENDIF
+  THROWM(err .NE. 0, "some invalid atmospheric temperature"//sprof)
 
   ! water vapour
-  ltest = (prof(iprof) % q(:) > qmax)
-  If (Any(ltest)) Then
-    ERR = ERRORSTATUS_FATAL
-    Call print_info("Input water vapour profile exceeds allowed maximum:", &
-      (/qmax/), pack(prof(iprof) % p(:), mask=ltest), pack(prof(iprof) % q(:), mask=ltest))
-  End If
+  ltest(toplevel:coef%nlevels) = (prof(iprof)%q(toplevel:coef%nlevels) > qmax)
+  IF (ANY(ltest)) THEN
+    err = errorstatus_fatal
+    CALL print_info("Input water vapour profile exceeds allowed maximum:", &
+      (/qmax/), PACK(prof(iprof)%p(toplevel:coef%nlevels), mask=ltest(toplevel:coef%nlevels)), &
+                PACK(prof(iprof)%q(toplevel:coef%nlevels), mask=ltest(toplevel:coef%nlevels)))
+  ENDIF
 
-  ltest = (prof(iprof) % q(:) < qmin)
-  If (Any(ltest)) Then
-    ERR = ERRORSTATUS_FATAL
-    Call print_info("Input water vapour profile exceeds allowed minimum:", &
-      (/qmin/), pack(prof(iprof) % p(:), mask=ltest), pack(prof(iprof) % q(:), mask=ltest))
-  End If
-  THROWM( ERR .NE. 0 , "some invalid atmospheric water vapour"//sprof)
+  ltest(toplevel:coef%nlevels) = (prof(iprof)%q(toplevel:coef%nlevels) < qmin)
+  IF (ANY(ltest)) THEN
+    err = errorstatus_fatal
+    CALL print_info("Input water vapour profile exceeds allowed minimum:", &
+      (/qmin/), PACK(prof(iprof)%p(toplevel:coef%nlevels), mask=ltest(toplevel:coef%nlevels)), &
+                PACK(prof(iprof)%q(toplevel:coef%nlevels), mask=ltest(toplevel:coef%nlevels)))
+  ENDIF
+  THROWM(err .NE. 0, "some invalid atmospheric water vapour"//sprof)
 
   ! ozone
-  If ( opts%rt_ir%ozone_Data .And. coef % nozone > 0) Then
-    ltest = (prof(iprof) % o3(:) > o3max)
-    If (Any(ltest)) Then
-      ERR = ERRORSTATUS_FATAL
-      Call print_info("Input ozone profile exceeds allowed maximum:", &
-        (/o3max/), pack(prof(iprof) % p(:), mask=ltest), pack(prof(iprof) % o3(:), mask=ltest))
-    End If
+  IF (opts%rt_ir%ozone_data .AND. coef%nozone > 0) THEN
+    ltest(toplevel:coef%nlevels) = (prof(iprof)%o3(toplevel:coef%nlevels) > o3max)
+    IF (ANY(ltest)) THEN
+      err = errorstatus_fatal
+      CALL print_info("Input ozone profile exceeds allowed maximum:", &
+        (/o3max/), PACK(prof(iprof)%p(toplevel:coef%nlevels), mask=ltest(toplevel:coef%nlevels)), &
+                   PACK(prof(iprof)%o3(toplevel:coef%nlevels), mask=ltest(toplevel:coef%nlevels)))
+    ENDIF
 
-    ltest = (prof(iprof) % o3(:) < o3min)
-    If (Any(ltest)) Then
-      ERR = ERRORSTATUS_FATAL
-      Call print_info("Input ozone profile exceeds allowed minimum:", &
-        (/o3min/), pack(prof(iprof) % p(:), mask=ltest), pack(prof(iprof) % o3(:), mask=ltest))
-    End If
-    THROWM( ERR .NE. 0 , "some invalid atmospheric ozone"//sprof)
-  End If
+    ltest(toplevel:coef%nlevels) = (prof(iprof)%o3(toplevel:coef%nlevels) < o3min)
+    IF (ANY(ltest)) THEN
+      err = errorstatus_fatal
+      CALL print_info("Input ozone profile exceeds allowed minimum:", &
+        (/o3min/), PACK(prof(iprof)%p(toplevel:coef%nlevels), mask=ltest(toplevel:coef%nlevels)), &
+                    PACK(prof(iprof)%o3(toplevel:coef%nlevels), mask=ltest(toplevel:coef%nlevels)))
+    ENDIF
+    THROWM(err .NE. 0, "some invalid atmospheric ozone"//sprof)
+  ENDIF
 
   ! CO2
-  If ( opts%rt_ir%co2_Data .And. coef % nco2 > 0) Then
-    ltest = (prof(iprof) % co2(:) > co2max)
-    If (Any(ltest)) Then
-      ERR = ERRORSTATUS_FATAL
-      Call print_info("Input CO2 profile exceeds allowed maximum:", &
-        (/co2max/), pack(prof(iprof) % p(:), mask=ltest), pack(prof(iprof) % co2(:), mask=ltest))
-    End If
+  IF (opts%rt_ir%co2_data .AND. coef%nco2 > 0) THEN
+    ltest(toplevel:coef%nlevels) = (prof(iprof)%co2(toplevel:coef%nlevels) > co2max)
+    IF (ANY(ltest)) THEN
+      err = errorstatus_fatal
+      CALL print_info("Input CO2 profile exceeds allowed maximum:", &
+        (/co2max/), PACK(prof(iprof)%p(toplevel:coef%nlevels), mask=ltest(toplevel:coef%nlevels)), &
+                    PACK(prof(iprof)%co2(toplevel:coef%nlevels), mask=ltest(toplevel:coef%nlevels)))
+    ENDIF
 
-    ltest = (prof(iprof) % co2(:) < co2min)
-    If (Any(ltest)) Then
-      ERR = ERRORSTATUS_FATAL
-      Call print_info("Input CO2 profile exceeds allowed minimum:", &
-        (/co2min/), pack(prof(iprof) % p(:), mask=ltest), pack(prof(iprof) % co2(:), mask=ltest))
-    End If
-    THROWM( ERR .NE. 0 , "some invalid atmospheric CO2"//sprof)
-  End If
+    ltest(toplevel:coef%nlevels) = (prof(iprof)%co2(toplevel:coef%nlevels) < co2min)
+    IF (ANY(ltest)) THEN
+      err = errorstatus_fatal
+      CALL print_info("Input CO2 profile exceeds allowed minimum:", &
+        (/co2min/), PACK(prof(iprof)%p(toplevel:coef%nlevels), mask=ltest(toplevel:coef%nlevels)), &
+                    PACK(prof(iprof)%co2(toplevel:coef%nlevels), mask=ltest(toplevel:coef%nlevels)))
+    ENDIF
+    THROWM(err .NE. 0, "some invalid atmospheric CO2"//sprof)
+  ENDIF
 
   ! CO
-  If ( opts%rt_ir%co_Data .And. coef % nco > 0) Then
-    ltest = (prof(iprof) % co(:) > comax)
-    If (Any(ltest)) Then
-      ERR = ERRORSTATUS_FATAL
-      Call print_info("Input CO profile exceeds allowed maximum:", &
-        (/comax/), pack(prof(iprof) % p(:), mask=ltest), pack(prof(iprof) % co(:), mask=ltest))
-    End If
+  IF (opts%rt_ir%co_data .AND. coef%nco > 0) THEN
+    ltest(toplevel:coef%nlevels) = (prof(iprof)%co(toplevel:coef%nlevels) > comax)
+    IF (ANY(ltest)) THEN
+      err = errorstatus_fatal
+      CALL print_info("Input CO profile exceeds allowed maximum:", &
+        (/comax/), PACK(prof(iprof)%p(toplevel:coef%nlevels), mask=ltest(toplevel:coef%nlevels)), &
+                   PACK(prof(iprof)%co(toplevel:coef%nlevels), mask=ltest(toplevel:coef%nlevels)))
+    ENDIF
 
-    ltest = (prof(iprof) % co(:) < comin)
-    If (Any(ltest)) Then
-      ERR = ERRORSTATUS_FATAL
-      Call print_info("Input CO profile exceeds allowed minimum:", &
-        (/comin/), pack(prof(iprof) % p(:), mask=ltest), pack(prof(iprof) % co(:), mask=ltest))
-    End If
-    THROWM( ERR .NE. 0 , "some invalid atmospheric CO"//sprof)
-  End If
+    ltest(toplevel:coef%nlevels) = (prof(iprof)%co(toplevel:coef%nlevels) < comin)
+    IF (ANY(ltest)) THEN
+      err = errorstatus_fatal
+      CALL print_info("Input CO profile exceeds allowed minimum:", &
+        (/comin/), PACK(prof(iprof)%p(toplevel:coef%nlevels), mask=ltest(toplevel:coef%nlevels)), &
+                   PACK(prof(iprof)%co(toplevel:coef%nlevels), mask=ltest(toplevel:coef%nlevels)))
+    ENDIF
+    THROWM(err .NE. 0, "some invalid atmospheric CO"//sprof)
+  ENDIF
 
   ! N2O
-  If ( opts%rt_ir%n2o_Data .And. coef % nn2o > 0) Then
-    ltest = (prof(iprof) % n2o(:) > n2omax)
-    If (Any(ltest)) Then
-      ERR = ERRORSTATUS_FATAL
-      Call print_info("Input N2O profile exceeds allowed maximum:", &
-        (/n2omax/), pack(prof(iprof) % p(:), mask=ltest), pack(prof(iprof) % n2o(:), mask=ltest))
-    End If
+  IF (opts%rt_ir%n2o_data .AND. coef%nn2o > 0) THEN
+    ltest(toplevel:coef%nlevels) = (prof(iprof)%n2o(toplevel:coef%nlevels) > n2omax)
+    IF (ANY(ltest)) THEN
+      err = errorstatus_fatal
+      CALL print_info("Input N2O profile exceeds allowed maximum:", &
+        (/n2omax/), PACK(prof(iprof)%p(toplevel:coef%nlevels), mask=ltest(toplevel:coef%nlevels)), &
+                    PACK(prof(iprof)%n2o(toplevel:coef%nlevels), mask=ltest(toplevel:coef%nlevels)))
+    ENDIF
 
-    ltest = (prof(iprof) % n2o(:) < n2omin)
-    If (Any(ltest)) Then
-      ERR = ERRORSTATUS_FATAL
-      Call print_info("Input N2O profile exceeds allowed minimum:", &
-        (/n2omin/), pack(prof(iprof) % p(:), mask=ltest), pack(prof(iprof) % n2o(:), mask=ltest))
-    End If
-    THROWM( ERR .NE. 0 , "some invalid atmospheric N2O"//sprof)
-  End If
+    ltest(toplevel:coef%nlevels) = (prof(iprof)%n2o(toplevel:coef%nlevels) < n2omin)
+    IF (ANY(ltest)) THEN
+      err = errorstatus_fatal
+      CALL print_info("Input N2O profile exceeds allowed minimum:", &
+        (/n2omin/), PACK(prof(iprof)%p(toplevel:coef%nlevels), mask=ltest(toplevel:coef%nlevels)), &
+                    PACK(prof(iprof)%n2o(toplevel:coef%nlevels), mask=ltest(toplevel:coef%nlevels)))
+    ENDIF
+    THROWM(err .NE. 0, "some invalid atmospheric N2O"//sprof)
+  ENDIF
 
   ! CH4
-  If ( opts%rt_ir%ch4_Data .And. coef % nch4 > 0) Then
-    ltest = (prof(iprof) % ch4(:) > ch4max)
-    If (Any(ltest)) Then
-      ERR = ERRORSTATUS_FATAL
-      Call print_info("Input CH4 profile exceeds allowed maximum:", &
-        (/ch4max/), pack(prof(iprof) % p(:), mask=ltest), pack(prof(iprof) % ch4(:), mask=ltest))
-    End If
+  IF (opts%rt_ir%ch4_data .AND. coef%nch4 > 0) THEN
+    ltest(toplevel:coef%nlevels) = (prof(iprof)%ch4(toplevel:coef%nlevels) > ch4max)
+    IF (ANY(ltest)) THEN
+      err = errorstatus_fatal
+      CALL print_info("Input CH4 profile exceeds allowed maximum:", &
+        (/ch4max/), PACK(prof(iprof)%p(toplevel:coef%nlevels), mask=ltest(toplevel:coef%nlevels)), &
+                    PACK(prof(iprof)%ch4(toplevel:coef%nlevels), mask=ltest(toplevel:coef%nlevels)))
+    ENDIF
 
-    ltest = (prof(iprof) % ch4(:) < ch4min)
-    If (Any(ltest)) Then
-      ERR = ERRORSTATUS_FATAL
-      Call print_info("Input CH4 profile exceeds allowed minimum:", &
-        (/ch4min/), pack(prof(iprof) % p(:), mask=ltest), pack(prof(iprof) % ch4(:), mask=ltest))
-    End If
-    THROWM( ERR .NE. 0 , "some invalid atmospheric CH4"//sprof)
-  End If
+    ltest(toplevel:coef%nlevels) = (prof(iprof)%ch4(toplevel:coef%nlevels) < ch4min)
+    IF (ANY(ltest)) THEN
+      err = errorstatus_fatal
+      CALL print_info("Input CH4 profile exceeds allowed minimum:", &
+        (/ch4min/), PACK(prof(iprof)%p(toplevel:coef%nlevels), mask=ltest(toplevel:coef%nlevels)), &
+                    PACK(prof(iprof)%ch4(toplevel:coef%nlevels), mask=ltest(toplevel:coef%nlevels)))
+    ENDIF
+    THROWM(err .NE. 0, "some invalid atmospheric CH4"//sprof)
+  ENDIF
+
+  ! SO2
+  IF (opts%rt_ir%so2_data .AND. coef%nso2 > 0) THEN
+    ltest(toplevel:coef%nlevels) = (prof(iprof)%so2(toplevel:coef%nlevels) > so2max)
+    IF (ANY(ltest)) THEN
+      err = errorstatus_fatal
+      CALL print_info("Input SO2 profile exceeds allowed maximum:", &
+        (/so2max/), PACK(prof(iprof)%p(toplevel:coef%nlevels), mask=ltest(toplevel:coef%nlevels)), &
+                    PACK(prof(iprof)%so2(toplevel:coef%nlevels), mask=ltest(toplevel:coef%nlevels)))
+    ENDIF
+
+    ltest(toplevel:coef%nlevels) = (prof(iprof)%so2(toplevel:coef%nlevels) < so2min)
+    IF (ANY(ltest)) THEN
+      err = errorstatus_fatal
+      CALL print_info("Input SO2 profile exceeds allowed minimum:", &
+        (/so2min/), PACK(prof(iprof)%p(toplevel:coef%nlevels), mask=ltest(toplevel:coef%nlevels)), &
+                    PACK(prof(iprof)%so2(toplevel:coef%nlevels), mask=ltest(toplevel:coef%nlevels)))
+    ENDIF
+    THROWM(err .NE. 0, "some invalid atmospheric SO2"//sprof)
+  ENDIF
 
   ! cloud liquid water
-  If ( opts%rt_mw%clw_Data ) Then
-    ltest = (prof(iprof) % clw(:) > clwmax)
-    If (Any(ltest)) Then
-      ERR = ERRORSTATUS_FATAL
-      Call print_info("Input cloud liquid water profile exceeds allowed maximum:", &
-        (/clwmax/), pack(prof(iprof) % p(:), mask=ltest), pack(prof(iprof) % clw(:), mask=ltest))
-    End If
+  IF (opts%rt_mw%clw_data) THEN
+    ltest(toplevel:coef%nlevels) = (prof(iprof)%clw(toplevel:coef%nlevels) > clwmax)
+    IF (ANY(ltest)) THEN
+      err = errorstatus_fatal
+      CALL print_info("Input cloud liquid water profile exceeds allowed maximum:", &
+        (/clwmax/), PACK(prof(iprof)%p(toplevel:coef%nlevels), mask=ltest(toplevel:coef%nlevels)), &
+                    PACK(prof(iprof)%clw(toplevel:coef%nlevels), mask=ltest(toplevel:coef%nlevels)))
+    ENDIF
 
-    ltest = (prof(iprof) % clw(:) < clwmin)
-    If (Any(ltest)) Then
-      ERR = ERRORSTATUS_FATAL
-      Call print_info("Input cloud liquid water profile exceeds allowed minimum:", &
-        (/clwmin/), pack(prof(iprof) % p(:), mask=ltest), pack(prof(iprof) % clw(:), mask=ltest))
-    End If
-    THROWM( ERR .NE. 0 , "some invalid atmospheric cloud liquid water"//sprof)
-  Endif
+    ltest(toplevel:coef%nlevels) = (prof(iprof)%clw(toplevel:coef%nlevels) < clwmin)
+    IF (ANY(ltest)) THEN
+      err = errorstatus_fatal
+      CALL print_info("Input cloud liquid water profile exceeds allowed minimum:", &
+        (/clwmin/), PACK(prof(iprof)%p(toplevel:coef%nlevels), mask=ltest(toplevel:coef%nlevels)), &
+                    PACK(prof(iprof)%clw(toplevel:coef%nlevels), mask=ltest(toplevel:coef%nlevels)))
+    ENDIF
+    THROWM(err .NE. 0, "some invalid atmospheric cloud liquid water"//sprof)
+  ENDIF
 
 
   ! Cloud parameterisations
   ! Cannot check cloud/cfrac/aerosol profiles as they are not interpolated onto coef levels
-  If ( opts%rt_ir%addclouds .And. .Not. opts%rt_ir%user_cld_opt_param ) Then
-    If ( prof(iprof) % ish < 1_jpim .Or. prof(iprof) % ish > nish ) Then
-      ERR = ERRORSTATUS_FATAL
-      THROWM( ERR .NE. 0 , "invalid ice particle shape (ish)"//sprof)
-    End If
+  IF (opts%rt_ir%addclouds .AND. .NOT. opts%rt_ir%user_cld_opt_param) THEN
+    IF (prof(iprof)%ice_scheme < 1_jpim .OR. prof(iprof)%ice_scheme > nice_scheme) THEN
+      err = errorstatus_fatal
+      THROWM(err .NE. 0, "invalid ice_scheme"//sprof)
+    ENDIF
 
-    If ( prof(iprof) % ish < nish ) Then ! Not Baran scheme
-      If ( prof(iprof) % idg < 1_jpim .Or. prof(iprof) % idg > nidg ) Then
-        ERR = ERRORSTATUS_FATAL
-        THROWM( ERR .NE. 0 , "invalid ice particle parameterisation (idg)"//sprof)
-      End If
-    End If
-  End If
+    IF (prof(iprof)%ice_scheme == 1) THEN ! Not Baran scheme
+      IF (prof(iprof)%idg < 1_jpim .OR. prof(iprof)%idg > nidg) THEN
+        err = errorstatus_fatal
+        THROWM(err .NE. 0, "invalid ice effective diameter parameterisation (idg)"//sprof)
+      ENDIF
+    ENDIF
+  ENDIF
 
-  !-----------------------------
-  !2. Check against basis values
-  !-----------------------------
+  !---------------------------------
+  ! Check against regression limits
+  !---------------------------------
 
+  IF (opts%config%verbose .AND. .NOT. opts%config%apply_reg_limits) THEN
 
-    if(.not.opts%rt_ir%pc%addpc)then
+    ltest = .FALSE.
 
-      If ( opts%config%apply_reg_limits ) Then
-        Do ilev = 1, firstlevel
-          If ( prof(iprof) % t(ilev) > coef % lim_prfl_tmax(ilev) ) Then
-            prof(iprof) % t(ilev) = coef % lim_prfl_tmax(ilev)
-          Else If ( prof(iprof) % t(ilev) < coef % lim_prfl_tmin(ilev) ) Then
-            prof(iprof) % t(ilev) = coef % lim_prfl_tmin(ilev)
-          End If
+    IF (.NOT. opts%rt_ir%pc%addpc) THEN
 
-          ig = coef % fmv_gas_pos( gas_id_watervapour )
-          If ( prof(iprof) % q(ilev) > coef % lim_prfl_gmax(ilev, ig) ) Then
-            prof(iprof) % q(ilev) = coef % lim_prfl_gmax(ilev, ig)
-          Else If ( prof(iprof) % q(ilev) < coef % lim_prfl_gmin(ilev, ig) ) Then
-            prof(iprof) % q(ilev) = coef % lim_prfl_gmin(ilev, ig)
-          End If
-        End Do
+      ltest(toplevel:firstlevel) = (prof(iprof)%t(toplevel:firstlevel) > coef%lim_prfl_tmax(toplevel:firstlevel))
+      IF (ANY(ltest)) THEN
+        CALL print_info("Input temperature profile exceeds upper coef limit"//sprof, &
+          PACK(coef%lim_prfl_tmax(toplevel:firstlevel), mask=ltest(toplevel:firstlevel)), &
+          PACK(prof(iprof)%p(toplevel:firstlevel), mask=ltest(toplevel:firstlevel)), &
+          PACK(prof(iprof)%t(toplevel:firstlevel), mask=ltest(toplevel:firstlevel)))
+      ENDIF
 
-        If ( opts%rt_ir%ozone_Data .And. coef % nozone > 0) Then
-          ig = coef % fmv_gas_pos( gas_id_ozone )
-          Do ilev = 1, firstlevel
-            If ( prof(iprof) % o3(ilev) > coef % lim_prfl_gmax(ilev, ig) ) Then
-              prof(iprof) % o3(ilev) = coef % lim_prfl_gmax(ilev, ig)
-            Else If ( prof(iprof) % o3(ilev) < coef % lim_prfl_gmin(ilev, ig) ) Then
-              prof(iprof) % o3(ilev) = coef % lim_prfl_gmin(ilev, ig)
-            End If
-          End Do
-        End If
+      ltest(toplevel:firstlevel) = (prof(iprof)%t(toplevel:firstlevel) < coef%lim_prfl_tmin(toplevel:firstlevel))
+      IF (ANY(ltest)) THEN
+        CALL print_info("Input temperature profile exceeds lower coef limit"//sprof, &
+          PACK(coef%lim_prfl_tmin(toplevel:firstlevel), mask=ltest(toplevel:firstlevel)), &
+          PACK(prof(iprof)%p(toplevel:firstlevel), mask=ltest(toplevel:firstlevel)), &
+          PACK(prof(iprof)%t(toplevel:firstlevel), mask=ltest(toplevel:firstlevel)))
+      ENDIF
 
-        If ( opts%rt_ir%co2_Data .And. coef % nco2 > 0) Then
-          ig = coef % fmv_gas_pos( gas_id_co2 )
-          Do ilev = 1, firstlevel
-            If ( prof(iprof) % co2(ilev) > coef % lim_prfl_gmax(ilev, ig) ) Then
-              prof(iprof) % co2(ilev) = coef % lim_prfl_gmax(ilev, ig)
-            Else If ( prof(iprof) % co2(ilev) < coef % lim_prfl_gmin(ilev, ig) ) Then
-              prof(iprof) % co2(ilev) = coef % lim_prfl_gmin(ilev, ig)
-            End If
-          End Do
-        End If
+      ig = coef%fmv_gas_pos( gas_id_watervapour )
+      ltest(toplevel:firstlevel) = (prof(iprof)%q(toplevel:firstlevel) > coef%lim_prfl_gmax(toplevel:firstlevel, ig))
+      IF (ANY(ltest)) THEN
+        CALL print_info("Input water vapour profile exceeds upper coef limit"//sprof, &
+          PACK(coef%lim_prfl_gmax(toplevel:firstlevel, ig), mask=ltest(toplevel:firstlevel)), &
+          PACK(prof(iprof)%p(toplevel:firstlevel), mask=ltest(toplevel:firstlevel)), &
+          PACK(prof(iprof)%q(toplevel:firstlevel), mask=ltest(toplevel:firstlevel)))
+      ENDIF
 
-        If ( opts%rt_ir%co_Data .And. coef % nco > 0) Then
-          ig = coef % fmv_gas_pos( gas_id_co )
-          Do ilev = 1, firstlevel
-            If ( prof(iprof) % co(ilev) > coef % lim_prfl_gmax(ilev, ig) ) Then
-              prof(iprof) % co(ilev) = coef % lim_prfl_gmax(ilev, ig)
-            Else If ( prof(iprof) % co(ilev) < coef % lim_prfl_gmin(ilev, ig) ) Then
-              prof(iprof) % co(ilev) = coef % lim_prfl_gmin(ilev, ig)
-            End If
-          End Do
-        End If
+      ltest(toplevel:firstlevel) = (prof(iprof)%q(toplevel:firstlevel) < coef%lim_prfl_gmin(toplevel:firstlevel, ig))
+      IF (ANY(ltest)) THEN
+        CALL print_info("Input water vapour profile exceeds lower coef limit"//sprof, &
+          PACK(coef%lim_prfl_gmin(toplevel:firstlevel, ig), mask=ltest(toplevel:firstlevel)), &
+          PACK(prof(iprof)%p(toplevel:firstlevel), mask=ltest(toplevel:firstlevel)), &
+          PACK(prof(iprof)%q(toplevel:firstlevel), mask=ltest(toplevel:firstlevel)))
+      ENDIF
 
-        If ( opts%rt_ir%n2o_Data .And. coef % nn2o > 0) Then
-          ig = coef % fmv_gas_pos( gas_id_n2o )
-          Do ilev = 1, firstlevel
-            If ( prof(iprof) % n2o(ilev) > coef % lim_prfl_gmax(ilev, ig) ) Then
-              prof(iprof) % n2o(ilev) = coef % lim_prfl_gmax(ilev, ig)
-            Else If ( prof(iprof) % n2o(ilev) < coef % lim_prfl_gmin(ilev, ig) ) Then
-              prof(iprof) % n2o(ilev) = coef % lim_prfl_gmin(ilev, ig)
-            End If
-          End Do
-        End If
+      IF (opts%rt_ir%ozone_data .AND. coef%nozone > 0) THEN
+        ig = coef%fmv_gas_pos( gas_id_ozone )
+        ltest(toplevel:firstlevel) = (prof(iprof)%o3(toplevel:firstlevel) > coef%lim_prfl_gmax(toplevel:firstlevel, ig))
+        IF (ANY(ltest)) THEN
+          CALL print_info("Input ozone profile exceeds upper coef limit"//sprof, &
+            PACK(coef%lim_prfl_gmax(toplevel:firstlevel, ig), mask=ltest(toplevel:firstlevel)), &
+            PACK(prof(iprof)%p(toplevel:firstlevel), mask=ltest(toplevel:firstlevel)), &
+            PACK(prof(iprof)%o3(toplevel:firstlevel), mask=ltest(toplevel:firstlevel)))
+        ENDIF
 
-        If ( opts%rt_ir%ch4_Data .And. coef % nch4 > 0) Then
-          ig = coef % fmv_gas_pos( gas_id_ch4 )
-          Do ilev = 1, firstlevel
-            If ( prof(iprof) % ch4(ilev) > coef % lim_prfl_gmax(ilev, ig) ) Then
-              prof(iprof) % ch4(ilev) = coef % lim_prfl_gmax(ilev, ig)
-            Else If ( prof(iprof) % ch4(ilev) < coef % lim_prfl_gmin(ilev, ig) ) Then
-              prof(iprof) % ch4(ilev) = coef % lim_prfl_gmin(ilev, ig)
-            End If
-          End Do
-        End If
+        ltest(toplevel:firstlevel) = (prof(iprof)%o3(toplevel:firstlevel) < coef%lim_prfl_gmin(toplevel:firstlevel, ig))
+        IF (ANY(ltest)) THEN
+          CALL print_info("Input ozone profile exceeds lower coef limit"//sprof, &
+            PACK(coef%lim_prfl_gmin(toplevel:firstlevel, ig), mask=ltest(toplevel:firstlevel)), &
+            PACK(prof(iprof)%p(toplevel:firstlevel), mask=ltest(toplevel:firstlevel)), &
+            PACK(prof(iprof)%o3(toplevel:firstlevel), mask=ltest(toplevel:firstlevel)))
+        ENDIF
+      ENDIF
 
-      Else
+      IF (opts%rt_ir%co2_data .AND. coef%nco2 > 0) THEN
+        ig = coef%fmv_gas_pos( gas_id_co2 )
+        ltest(toplevel:firstlevel) = (prof(iprof)%co2(toplevel:firstlevel) > coef%lim_prfl_gmax(toplevel:firstlevel, ig))
+        IF (ANY(ltest)) THEN
+          CALL print_info("Input CO2 profile exceeds upper coef limit"//sprof, &
+            PACK(coef%lim_prfl_gmax(toplevel:firstlevel, ig), mask=ltest(toplevel:firstlevel)), &
+            PACK(prof(iprof)%p(toplevel:firstlevel), mask=ltest(toplevel:firstlevel)), &
+            PACK(prof(iprof)%co2(toplevel:firstlevel), mask=ltest(toplevel:firstlevel)))
+        ENDIF
 
-        ltest = .false.
+        ltest(toplevel:firstlevel) = (prof(iprof)%co2(toplevel:firstlevel) < coef%lim_prfl_gmin(toplevel:firstlevel, ig))
+        IF (ANY(ltest)) THEN
+          CALL print_info("Input CO2 profile exceeds lower coef limit"//sprof, &
+            PACK(coef%lim_prfl_gmin(toplevel:firstlevel, ig), mask=ltest(toplevel:firstlevel)), &
+            PACK(prof(iprof)%p(toplevel:firstlevel), mask=ltest(toplevel:firstlevel)), &
+            PACK(prof(iprof)%co2(toplevel:firstlevel), mask=ltest(toplevel:firstlevel)))
+        ENDIF
+      ENDIF
 
-        If ( opts%config%verbose ) Then
+      IF (opts%rt_ir%co_data .AND. coef%nco > 0) THEN
+        ig = coef%fmv_gas_pos( gas_id_co )
+        ltest(toplevel:firstlevel) = (prof(iprof)%co(toplevel:firstlevel) > coef%lim_prfl_gmax(toplevel:firstlevel, ig))
+        IF (ANY(ltest)) THEN
+          CALL print_info("Input CO profile exceeds upper coef limit"//sprof, &
+            PACK(coef%lim_prfl_gmax(toplevel:firstlevel, ig), mask=ltest(toplevel:firstlevel)), &
+            PACK(prof(iprof)%p(toplevel:firstlevel), mask=ltest(toplevel:firstlevel)), &
+            PACK(prof(iprof)%co(toplevel:firstlevel), mask=ltest(toplevel:firstlevel)))
+        ENDIF
 
-          ltest(1:firstlevel) = (prof(iprof) % t(1:firstlevel) > coef % lim_prfl_tmax(1:firstlevel))
-          If (Any(ltest)) Then
-            Call print_info("Input temperature profile exceeds upper coef limit"//sprof, &
-              pack(coef % lim_prfl_tmax(:), mask=ltest), &
-              pack(prof(iprof) % p(:), mask=ltest), pack(prof(iprof) % t(:), mask=ltest))
-          End If
+        ltest(toplevel:firstlevel) = (prof(iprof)%co(toplevel:firstlevel) < coef%lim_prfl_gmin(toplevel:firstlevel, ig))
+        IF (ANY(ltest)) THEN
+          CALL print_info("Input CO profile exceeds lower coef limit"//sprof, &
+            PACK(coef%lim_prfl_gmin(toplevel:firstlevel, ig), mask=ltest(toplevel:firstlevel)), &
+            PACK(prof(iprof)%p(toplevel:firstlevel), mask=ltest(toplevel:firstlevel)), &
+            PACK(prof(iprof)%co(toplevel:firstlevel), mask=ltest(toplevel:firstlevel)))
+        ENDIF
+      ENDIF
 
-          ltest(1:firstlevel) = (prof(iprof) % t(1:firstlevel) < coef % lim_prfl_tmin(1:firstlevel))
-          If (Any(ltest)) Then
-            Call print_info("Input temperature profile exceeds lower coef limit"//sprof, &
-              pack(coef % lim_prfl_tmin(:), mask=ltest), &
-              pack(prof(iprof) % p(:), mask=ltest), pack(prof(iprof) % t(:), mask=ltest))
-          End If
+      IF (opts%rt_ir%n2o_data .AND. coef%nn2o > 0) THEN
+        ig = coef%fmv_gas_pos( gas_id_n2o )
+        ltest(toplevel:firstlevel) = (prof(iprof)%n2o(toplevel:firstlevel) > coef%lim_prfl_gmax(toplevel:firstlevel, ig))
+        IF (ANY(ltest)) THEN
+          CALL print_info("Input N2O profile exceeds upper coef limit"//sprof, &
+            PACK(coef%lim_prfl_gmax(toplevel:firstlevel, ig), mask=ltest(toplevel:firstlevel)), &
+            PACK(prof(iprof)%p(toplevel:firstlevel), mask=ltest(toplevel:firstlevel)), &
+            PACK(prof(iprof)%n2o(toplevel:firstlevel), mask=ltest(toplevel:firstlevel)))
+        ENDIF
 
-          ig = coef % fmv_gas_pos( gas_id_watervapour )
-          ltest(1:firstlevel) = (prof(iprof) % q(1:firstlevel) > coef % lim_prfl_gmax(1:firstlevel, ig))
-          If (Any(ltest)) Then
-            Call print_info("Input water vapour profile exceeds upper coef limit"//sprof, &
-              pack(coef % lim_prfl_gmax(:, ig), mask=ltest), &
-              pack(prof(iprof) % p(:), mask=ltest), pack(prof(iprof) % q(:), mask=ltest))
-          End If
+        ltest(toplevel:firstlevel) = (prof(iprof)%n2o(toplevel:firstlevel) < coef%lim_prfl_gmin(toplevel:firstlevel, ig))
+        IF (ANY(ltest)) THEN
+          CALL print_info("Input N2O profile exceeds lower coef limit"//sprof, &
+            PACK(coef%lim_prfl_gmin(toplevel:firstlevel, ig), mask=ltest(toplevel:firstlevel)), &
+            PACK(prof(iprof)%p(toplevel:firstlevel), mask=ltest(toplevel:firstlevel)), &
+            PACK(prof(iprof)%n2o(toplevel:firstlevel), mask=ltest(toplevel:firstlevel)))
+        ENDIF
+      ENDIF
 
-          ltest(1:firstlevel) = (prof(iprof) % q(1:firstlevel) < coef % lim_prfl_gmin(1:firstlevel, ig))
-          If (Any(ltest)) Then
-            Call print_info("Input water vapour profile exceeds lower coef limit"//sprof, &
-              pack(coef % lim_prfl_gmin(:, ig), mask=ltest), &
-              pack(prof(iprof) % p(:), mask=ltest), pack(prof(iprof) % q(:), mask=ltest))
-          End If
+      IF (opts%rt_ir%ch4_data .AND. coef%nch4 > 0) THEN
+        ig = coef%fmv_gas_pos( gas_id_ch4 )
+        ltest(toplevel:firstlevel) = (prof(iprof)%ch4(toplevel:firstlevel) > coef%lim_prfl_gmax(toplevel:firstlevel, ig))
+        IF (ANY(ltest)) THEN
+          CALL print_info("Input CH4 profile exceeds upper coef limit"//sprof, &
+            PACK(coef%lim_prfl_gmax(toplevel:firstlevel, ig), mask=ltest(toplevel:firstlevel)), &
+            PACK(prof(iprof)%p(toplevel:firstlevel), mask=ltest(toplevel:firstlevel)), &
+            PACK(prof(iprof)%ch4(toplevel:firstlevel), mask=ltest(toplevel:firstlevel)))
+        ENDIF
 
-          If ( opts%rt_ir%ozone_Data .And. coef % nozone > 0) Then
-            ig = coef % fmv_gas_pos( gas_id_ozone )
-            ltest(1:firstlevel) = (prof(iprof) % o3(1:firstlevel) > coef % lim_prfl_gmax(1:firstlevel, ig))
-            If (Any(ltest)) Then
-              Call print_info("Input ozone profile exceeds upper coef limit"//sprof, &
-                pack(coef % lim_prfl_gmax(:, ig), mask=ltest), &
-                pack(prof(iprof) % p(:), mask=ltest), pack(prof(iprof) % o3(:), mask=ltest))
-            End If
+        ltest(toplevel:firstlevel) = (prof(iprof)%ch4(toplevel:firstlevel) < coef%lim_prfl_gmin(toplevel:firstlevel, ig))
+        IF (ANY(ltest)) THEN
+          CALL print_info("Input CH4 profile exceeds lower coef limit"//sprof, &
+            PACK(coef%lim_prfl_gmin(toplevel:firstlevel, ig), mask=ltest(toplevel:firstlevel)), &
+            PACK(prof(iprof)%p(toplevel:firstlevel), mask=ltest(toplevel:firstlevel)), &
+            PACK(prof(iprof)%ch4(toplevel:firstlevel), mask=ltest(toplevel:firstlevel)))
+        ENDIF
+      ENDIF
 
-            ltest(1:firstlevel) = (prof(iprof) % o3(1:firstlevel) < coef % lim_prfl_gmin(1:firstlevel, ig))
-            If (Any(ltest)) Then
-              Call print_info("Input ozone profile exceeds lower coef limit"//sprof, &
-                pack(coef % lim_prfl_gmin(:, ig), mask=ltest), &
-                pack(prof(iprof) % p(:), mask=ltest), pack(prof(iprof) % o3(:), mask=ltest))
-            End If
-          End If
+      IF (opts%rt_ir%so2_data .AND. coef%nso2 > 0) THEN
+        ig = coef%fmv_gas_pos( gas_id_so2 )
+        ltest(toplevel:firstlevel) = (prof(iprof)%so2(toplevel:firstlevel) > coef%lim_prfl_gmax(toplevel:firstlevel, ig))
+        IF (ANY(ltest)) THEN
+          CALL print_info("Input SO2 profile exceeds upper coef limit"//sprof, &
+            PACK(coef%lim_prfl_gmax(toplevel:firstlevel, ig), mask=ltest(toplevel:firstlevel)), &
+            PACK(prof(iprof)%p(toplevel:firstlevel), mask=ltest(toplevel:firstlevel)), &
+            PACK(prof(iprof)%so2(toplevel:firstlevel), mask=ltest(toplevel:firstlevel)))
+        ENDIF
 
-          If ( opts%rt_ir%co2_Data .And. coef % nco2 > 0) Then
-            ig = coef % fmv_gas_pos( gas_id_co2 )
-            ltest(1:firstlevel) = (prof(iprof) % co2(1:firstlevel) > coef % lim_prfl_gmax(1:firstlevel, ig))
-            If (Any(ltest)) Then
-              Call print_info("Input CO2 profile exceeds upper coef limit"//sprof, &
-                pack(coef % lim_prfl_gmax(:, ig), mask=ltest), &
-                pack(prof(iprof) % p(:), mask=ltest), pack(prof(iprof) % co2(:), mask=ltest))
-            End If
+        ltest(toplevel:firstlevel) = (prof(iprof)%so2(toplevel:firstlevel) < coef%lim_prfl_gmin(toplevel:firstlevel, ig))
+        IF (ANY(ltest)) THEN
+          CALL print_info("Input SO2 profile exceeds lower coef limit"//sprof, &
+            PACK(coef%lim_prfl_gmin(toplevel:firstlevel, ig), mask=ltest(toplevel:firstlevel)), &
+            PACK(prof(iprof)%p(toplevel:firstlevel), mask=ltest(toplevel:firstlevel)), &
+            PACK(prof(iprof)%so2(toplevel:firstlevel), mask=ltest(toplevel:firstlevel)))
+        ENDIF
+      ENDIF
 
-            ltest(1:firstlevel) = (prof(iprof) % co2(1:firstlevel) < coef % lim_prfl_gmin(1:firstlevel, ig))
-            If (Any(ltest)) Then
-              Call print_info("Input CO2 profile exceeds lower coef limit"//sprof, &
-                pack(coef % lim_prfl_gmin(:, ig), mask=ltest), &
-                pack(prof(iprof) % p(:), mask=ltest), pack(prof(iprof) % co2(:), mask=ltest))
-            End If
-          End If
+    ELSE ! addpc
 
-          If ( opts%rt_ir%co_Data .And. coef % nco > 0) Then
-            ig = coef % fmv_gas_pos( gas_id_co )
-            ltest(1:firstlevel) = (prof(iprof) % co(1:firstlevel) > coef % lim_prfl_gmax(1:firstlevel, ig))
-            If (Any(ltest)) Then
-              Call print_info("Input CO profile exceeds upper coef limit"//sprof, &
-                pack(coef % lim_prfl_gmax(:, ig), mask=ltest), &
-                pack(prof(iprof) % p(:), mask=ltest), pack(prof(iprof) % co(:), mask=ltest))
-            End If
+      ltest(toplevel:firstlevel) = (prof(iprof)%t(toplevel:firstlevel) > coef_pccomp%lim_pc_prfl_tmax(toplevel:firstlevel))
+      IF (ANY(ltest)) THEN
+        CALL print_info("PC-RTTOV: Input temperature profile exceeds upper coef limit"//sprof, &
+          PACK(coef_pccomp%lim_pc_prfl_tmax(toplevel:firstlevel), mask=ltest(toplevel:firstlevel)), &
+          PACK(prof(iprof)%p(toplevel:firstlevel), mask=ltest(toplevel:firstlevel)), &
+          PACK(prof(iprof)%t(toplevel:firstlevel), mask=ltest(toplevel:firstlevel)))
+      ENDIF
 
-            ltest(1:firstlevel) = (prof(iprof) % co(1:firstlevel) < coef % lim_prfl_gmin(1:firstlevel, ig))
-            If (Any(ltest)) Then
-              Call print_info("Input CO profile exceeds lower coef limit"//sprof, &
-                pack(coef % lim_prfl_gmin(:, ig), mask=ltest), &
-                pack(prof(iprof) % p(:), mask=ltest), pack(prof(iprof) % co(:), mask=ltest))
-            End If
-          End If
+      ltest(toplevel:firstlevel) = (prof(iprof)%t(toplevel:firstlevel) < coef_pccomp%lim_pc_prfl_tmin(toplevel:firstlevel))
+      IF (ANY(ltest)) THEN
+        CALL print_info("PC-RTTOV: Input temperature profile exceeds lower coef limit"//sprof, &
+          PACK(coef_pccomp%lim_pc_prfl_tmin(toplevel:firstlevel), mask=ltest(toplevel:firstlevel)), &
+          PACK(prof(iprof)%p(toplevel:firstlevel), mask=ltest(toplevel:firstlevel)), &
+          PACK(prof(iprof)%t(toplevel:firstlevel), mask=ltest(toplevel:firstlevel)))
+      ENDIF
 
-          If ( opts%rt_ir%n2o_Data .And. coef % nn2o > 0) Then
-            ig = coef % fmv_gas_pos( gas_id_n2o )
-            ltest(1:firstlevel) = (prof(iprof) % n2o(1:firstlevel) > coef % lim_prfl_gmax(1:firstlevel, ig))
-            If (Any(ltest)) Then
-              Call print_info("Input N2O profile exceeds upper coef limit"//sprof, &
-                pack(coef % lim_prfl_gmax(:, ig), mask=ltest), &
-                pack(prof(iprof) % p(:), mask=ltest), pack(prof(iprof) % n2o(:), mask=ltest))
-            End If
+      ig = coef%fmv_gas_pos( gas_id_watervapour )
+      ltest(toplevel:firstlevel) = (prof(iprof)%q(toplevel:firstlevel) > coef_pccomp%lim_pc_prfl_qmax(toplevel:firstlevel))
+      IF (ANY(ltest)) THEN
+        CALL print_info("PC-RTTOV: Input water vapour profile exceeds upper coef limit"//sprof, &
+          PACK(coef_pccomp%lim_pc_prfl_qmax(toplevel:firstlevel), mask=ltest(toplevel:firstlevel)), &
+          PACK(prof(iprof)%p(toplevel:firstlevel), mask=ltest(toplevel:firstlevel)), &
+          PACK(prof(iprof)%q(toplevel:firstlevel), mask=ltest(toplevel:firstlevel)))
+      ENDIF
 
-            ltest(1:firstlevel) = (prof(iprof) % n2o(1:firstlevel) < coef % lim_prfl_gmin(1:firstlevel, ig))
-            If (Any(ltest)) Then
-              Call print_info("Input N2O profile exceeds lower coef limit"//sprof, &
-                pack(coef % lim_prfl_gmin(:, ig), mask=ltest), &
-                pack(prof(iprof) % p(:), mask=ltest), pack(prof(iprof) % n2o(:), mask=ltest))
-            End If
-          End If
+      ltest(toplevel:firstlevel) = (prof(iprof)%q(toplevel:firstlevel) < coef_pccomp%lim_pc_prfl_qmin(toplevel:firstlevel))
+      IF (ANY(ltest)) THEN
+        CALL print_info("PC-RTTOV: Input water vapour profile exceeds lower coef limit"//sprof, &
+          PACK(coef_pccomp%lim_pc_prfl_qmin(toplevel:firstlevel), mask=ltest(toplevel:firstlevel)), &
+          PACK(prof(iprof)%p(toplevel:firstlevel), mask=ltest(toplevel:firstlevel)), &
+          PACK(prof(iprof)%q(toplevel:firstlevel), mask=ltest(toplevel:firstlevel)))
+      ENDIF
 
-          If ( opts%rt_ir%ch4_Data .And. coef % nch4 > 0) Then
-            ig = coef % fmv_gas_pos( gas_id_ch4 )
-            ltest(1:firstlevel) = (prof(iprof) % ch4(1:firstlevel) > coef % lim_prfl_gmax(1:firstlevel, ig))
-            If (Any(ltest)) Then
-              Call print_info("Input CH4 profile exceeds upper coef limit"//sprof, &
-                pack(coef % lim_prfl_gmax(:, ig), mask=ltest), &
-                pack(prof(iprof) % p(:), mask=ltest), pack(prof(iprof) % ch4(:), mask=ltest))
-            End If
+      IF (opts%rt_ir%ozone_data .AND. coef%nozone > 0) THEN
+        ig = coef%fmv_gas_pos( gas_id_ozone )
+        ltest(toplevel:firstlevel) = (prof(iprof)%o3(toplevel:firstlevel) > coef_pccomp%lim_pc_prfl_ozmax(toplevel:firstlevel))
+        IF (ANY(ltest)) THEN
+          CALL print_info("PC-RTTOV: Input ozone profile exceeds upper coef limit"//sprof, &
+            PACK(coef_pccomp%lim_pc_prfl_ozmax(toplevel:firstlevel), mask=ltest(toplevel:firstlevel)), &
+            PACK(prof(iprof)%p(toplevel:firstlevel), mask=ltest(toplevel:firstlevel)), &
+            PACK(prof(iprof)%o3(toplevel:firstlevel), mask=ltest(toplevel:firstlevel)))
+        ENDIF
 
-            ltest(1:firstlevel) = (prof(iprof) % ch4(1:firstlevel) < coef % lim_prfl_gmin(1:firstlevel, ig))
-            If (Any(ltest)) Then
-              Call print_info("Input CH4 profile exceeds lower coef limit"//sprof, &
-                pack(coef % lim_prfl_gmin(:, ig), mask=ltest), &
-                pack(prof(iprof) % p(:), mask=ltest), pack(prof(iprof) % ch4(:), mask=ltest))
-            End If
-          End If
+        ltest(toplevel:firstlevel) = (prof(iprof)%o3(toplevel:firstlevel) < coef_pccomp%lim_pc_prfl_ozmin(toplevel:firstlevel))
+        IF (ANY(ltest)) THEN
+          CALL print_info("PC-RTTOV: Input ozone profile exceeds lower coef limit"//sprof, &
+            PACK(coef_pccomp%lim_pc_prfl_ozmin(toplevel:firstlevel), mask=ltest(toplevel:firstlevel)), &
+            PACK(prof(iprof)%p(toplevel:firstlevel), mask=ltest(toplevel:firstlevel)), &
+            PACK(prof(iprof)%o3(toplevel:firstlevel), mask=ltest(toplevel:firstlevel)))
+        ENDIF
+      ENDIF
 
-        End If ! verbose
-      End If
-    else if(opts%rt_ir%pc%addpc)then
-      If ( opts%config%apply_reg_limits ) Then
-        Do ilev = 1, firstlevel
+      IF ((prof(iprof)%s2m%p < coef_pccomp%lim_pc_prfl_pmin) .OR. &
+          (prof(iprof)%s2m%p > coef_pccomp%lim_pc_prfl_pmax)) THEN
+        msg = "PC-RTTOV: surface pressure outside limits"//sprof
+        WARN(msg)
+      ENDIF
 
-          If ( prof(iprof) % t(ilev) > coef_pccomp % lim_pc_prfl_tmax(ilev) ) Then
-            prof(iprof) % t(ilev) = coef_pccomp % lim_pc_prfl_tmax(ilev)
-          Else If ( prof(iprof) % t(ilev) < coef_pccomp % lim_pc_prfl_tmin(ilev) ) Then
-            prof(iprof) % t(ilev) = coef_pccomp % lim_pc_prfl_tmin(ilev)
-          End If
+      IF ((prof(iprof)%s2m%t < coef_pccomp%lim_pc_prfl_tsmin) .OR. &
+          (prof(iprof)%s2m%t > coef_pccomp%lim_pc_prfl_tsmax)) THEN
+        msg = "PC-RTTOV: surface temperature outside limits"//sprof
+        WARN(msg)
+      ENDIF
 
-          If ( prof(iprof) % q(ilev) > coef_pccomp % lim_pc_prfl_qmax(ilev) ) Then
-            prof(iprof) % q(ilev) = coef_pccomp % lim_pc_prfl_qmax(ilev)
-          Else If ( prof(iprof) % q(ilev) < coef_pccomp % lim_pc_prfl_qmin(ilev) ) Then
-            prof(iprof) % q(ilev) = coef_pccomp % lim_pc_prfl_qmin(ilev)
-          End If
-        End Do
+      IF ((prof(iprof)%skin%t < coef_pccomp%lim_pc_prfl_skmin) .OR.   &
+          (prof(iprof)%skin%t > coef_pccomp%lim_pc_prfl_skmax)) THEN
+        msg = "PC-RTTOV: skin temperature outside limits"//sprof
+        WARN(msg)
+      ENDIF
 
-        If ( opts%rt_ir%ozone_Data .And. coef % nozone > 0) Then
-          Do ilev = 1, firstlevel
-            If ( prof(iprof) % o3(ilev) > coef_pccomp % lim_pc_prfl_ozmax(ilev) ) Then
-              prof(iprof) % o3(ilev) = coef_pccomp % lim_pc_prfl_ozmax(ilev)
-            Else If ( prof(iprof) % o3(ilev) < coef_pccomp % lim_pc_prfl_ozmin(ilev) ) Then
-              prof(iprof) % o3(ilev) = coef_pccomp % lim_pc_prfl_ozmin(ilev)
-            End If
-          End Do
-        End If
+      ! wind was already calculated above
+      IF ((wind < coef_pccomp%lim_pc_prfl_wsmin) .OR.  &
+          (wind > coef_pccomp%lim_pc_prfl_wsmax)) THEN
+        msg = "PC-RTTOV: 10m wind speed outside limits"//sprof
+        WARN(msg)
+      ENDIF
 
-        if( prof(iprof) % s2m % p < coef_pccomp % lim_pc_prfl_pmin) Then
-          prof(iprof) % s2m % p=coef_pccomp % lim_pc_prfl_pmin
-        else if(prof(iprof) % s2m % p > coef_pccomp % lim_pc_prfl_pmax) Then
-          prof(iprof) % s2m % p=coef_pccomp % lim_pc_prfl_pmax
-        endif
-
-        if( prof(iprof) % s2m % t < coef_pccomp % lim_pc_prfl_tsmin) Then
-          prof(iprof) % s2m % t=coef_pccomp % lim_pc_prfl_tsmin
-        else if(prof(iprof) % s2m % t > coef_pccomp % lim_pc_prfl_tsmax) Then
-          prof(iprof) % s2m % t=coef_pccomp % lim_pc_prfl_tsmax
-        endif
-
-        if( prof(iprof) % skin % t < coef_pccomp % lim_pc_prfl_skmin) Then
-          prof(iprof) % skin % t=coef_pccomp % lim_pc_prfl_skmin
-        else if(prof(iprof) % skin % t > coef_pccomp % lim_pc_prfl_skmax) Then
-          prof(iprof) % skin % t=coef_pccomp % lim_pc_prfl_skmax
-        endif
-
-        wind = sqrt(&
-          & prof(iprof) % s2m % u * prof(iprof) % s2m % u + &
-          & prof(iprof) % s2m % v * prof(iprof) % s2m % v   )
-
-        if( wind < coef_pccomp % lim_pc_prfl_wsmin) Then
-          prof(iprof) % s2m % u=sqrt(coef_pccomp % lim_pc_prfl_wsmin**2/2._jprb)
-          prof(iprof) % s2m % v=sqrt(coef_pccomp % lim_pc_prfl_wsmin**2/2._jprb)
-        else if(wind > coef_pccomp % lim_pc_prfl_wsmax) Then
-          prof(iprof) % s2m % u=sqrt(coef_pccomp % lim_pc_prfl_wsmax**2/2._jprb)
-          prof(iprof) % s2m % v=sqrt(coef_pccomp % lim_pc_prfl_wsmax**2/2._jprb)
-        endif
-
-      else
-
-        If ( opts%config%verbose ) Then
-
-          ltest = .false.
-
-          ltest(1:firstlevel) = (prof(iprof) % t(1:firstlevel) > coef_pccomp % lim_pc_prfl_tmax(1:firstlevel))
-          If (Any(ltest)) Then
-            Call print_info("PC-RTTOV: Input temperature profile exceeds upper coef limit"//sprof, &
-              pack(coef_pccomp % lim_pc_prfl_tmax(:), mask=ltest), &
-              pack(prof(iprof) % p(:), mask=ltest), pack(prof(iprof) % t(:), mask=ltest))
-          End If
-
-          ltest(1:firstlevel) = (prof(iprof) % t(1:firstlevel) < coef_pccomp % lim_pc_prfl_tmin(1:firstlevel))
-          If (Any(ltest)) Then
-            Call print_info("PC-RTTOV: Input temperature profile exceeds lower coef limit"//sprof, &
-              pack(coef_pccomp % lim_pc_prfl_tmin(:), mask=ltest), &
-              pack(prof(iprof) % p(:), mask=ltest), pack(prof(iprof) % t(:), mask=ltest))
-          End If
-
-          ig = coef % fmv_gas_pos( gas_id_watervapour )
-          ltest(1:firstlevel) = (prof(iprof) % q(1:firstlevel) > coef_pccomp % lim_pc_prfl_qmax(1:firstlevel))
-          If (Any(ltest)) Then
-            Call print_info("PC-RTTOV: Input water vapour profile exceeds upper coef limit"//sprof, &
-              pack(coef_pccomp % lim_pc_prfl_qmax(:), mask=ltest), &
-              pack(prof(iprof) % p(:), mask=ltest), pack(prof(iprof) % q(:), mask=ltest))
-          End If
-
-          ltest(1:firstlevel) = (prof(iprof) % q(1:firstlevel) < coef_pccomp % lim_pc_prfl_qmin(1:firstlevel))
-          If (Any(ltest)) Then
-            Call print_info("PC-RTTOV: Input water vapour profile exceeds lower coef limit"//sprof, &
-              pack(coef_pccomp % lim_pc_prfl_qmin(:), mask=ltest), &
-              pack(prof(iprof) % p(:), mask=ltest), pack(prof(iprof) % q(:), mask=ltest))
-          End If
-
-          If ( opts%rt_ir%ozone_Data .And. coef % nozone > 0) Then
-            ig = coef % fmv_gas_pos( gas_id_ozone )
-            ltest(1:firstlevel) = (prof(iprof) % o3(1:firstlevel) > coef_pccomp % lim_pc_prfl_ozmax(1:firstlevel))
-            If (Any(ltest)) Then
-              Call print_info("PC-RTTOV: Input ozone profile exceeds upper coef limit"//sprof, &
-                pack(coef_pccomp % lim_pc_prfl_ozmax(:), mask=ltest), &
-                pack(prof(iprof) % p(:), mask=ltest), pack(prof(iprof) % o3(:), mask=ltest))
-            End If
-
-            ltest(1:firstlevel) = (prof(iprof) % o3(1:firstlevel) < coef_pccomp % lim_pc_prfl_ozmin(1:firstlevel))
-            If (Any(ltest)) Then
-              Call print_info("PC-RTTOV: Input ozone profile exceeds lower coef limit"//sprof, &
-                pack(coef_pccomp % lim_pc_prfl_ozmin(:), mask=ltest), &
-                pack(prof(iprof) % p(:), mask=ltest), pack(prof(iprof) % o3(:), mask=ltest))
-            End If
-          End If
-
-          if( (prof(iprof) % s2m % p < coef_pccomp % lim_pc_prfl_pmin).or. &
-          & (prof(iprof) % s2m % p > coef_pccomp % lim_pc_prfl_pmax)) Then
-            msg = "PC-RTTOV: surface pressure outside limits"//sprof
-            WARN(msg)
-          endif
-
-          if( (prof(iprof) % s2m % t < coef_pccomp % lim_pc_prfl_tsmin).or. &
-              & (prof(iprof) % s2m % t > coef_pccomp % lim_pc_prfl_tsmax)) Then
-            msg = "PC-RTTOV: surface temperature outside limits"//sprof
-            WARN(msg)
-          endif
-
-          if( (prof(iprof) % skin % t < coef_pccomp % lim_pc_prfl_skmin).or.   &
-              & (prof(iprof) % skin % t > coef_pccomp % lim_pc_prfl_skmax)) Then
-            msg = "PC-RTTOV: skin temperature outside limits"//sprof
-            WARN(msg)
-          endif
-
-          wind = sqrt(&
-            & prof(iprof) % s2m % u * prof(iprof) % s2m % u + &
-            & prof(iprof) % s2m % v * prof(iprof) % s2m % v   )
-
-          if( (wind < coef_pccomp % lim_pc_prfl_wsmin).or.  &
-              & (wind > coef_pccomp % lim_pc_prfl_wsmax)) Then
-            msg = "PC-RTTOV: 10m wind speed outside limits"//sprof
-            WARN(msg)
-          endif
-
-        EndIf ! verbose
-
-      endif
-
-    Endif
-enddo
+    ENDIF ! addpc
+  ENDIF !verbose and not apply_reg_limits
+ENDDO ! profiles
 
 IF (LHOOK) CALL DR_HOOK('RTTOV_CHECKINPUT',1_jpim,ZHOOK_HANDLE)
 
@@ -832,20 +811,28 @@ CONTAINS
 
     CHARACTER(LEN=256) :: msg2
     INTEGER(KIND=jpim) :: imax, lmax
-TRY
+
     imax = MIN(10, SIZE(levels))
     lmax = MIN(imax, SIZE(limits))
+
+! Replace warn/info macros from throw.h with in-line code because
+! NAG v5.3 complains otherwise.
+
 ! For OpenMP only: Fortran I/O is not thread-safe
 !$OMP CRITICAL
-    WARN(msg1)
+!     WARN(msg1)
+    CALL rttov_errorreport(errorstatus_success, TRIM(msg1), 'rttov_checkinput.F90')
     WRITE(msg2, '(a,10f10.4)') 'Limit   = ',limits(1:lmax)
-    INFO(TRIM(msg2))
+!     INFO(TRIM(msg2))
+    CALL rttov_errorreport(errorstatus_success, TRIM(msg2))
     WRITE(msg2, '(a,10f10.4)') 'p (hPa) = ',levels(1:imax)
-    INFO(TRIM(msg2))
+!     INFO(TRIM(msg2))
+    CALL rttov_errorreport(errorstatus_success, TRIM(msg2))
     WRITE(msg2, '(a,10f10.4)') 'Value   = ',values(1:imax)
-    INFO(TRIM(msg2))
+!     INFO(TRIM(msg2))
+    CALL rttov_errorreport(errorstatus_success, TRIM(msg2))
 !$OMP END CRITICAL
-CATCH
+
   END SUBROUTINE print_info
 
-End Subroutine rttov_checkinput
+END SUBROUTINE rttov_checkinput

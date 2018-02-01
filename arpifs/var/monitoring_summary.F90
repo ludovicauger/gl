@@ -26,9 +26,8 @@ IMPLICIT NONE
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 INTEGER(KIND=JPIM) :: IOBS, IRET, INFO(0)
 
-#include "getdb.h"
-#include "putdb.h"
-#include "abortdb.h"
+#include "getdb.intfb.h"
+#include "putdb.intfb.h"
 
 #include "openmp_obs.h"
 

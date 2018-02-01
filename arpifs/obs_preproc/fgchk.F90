@@ -61,7 +61,7 @@ USE YOMHOOK     , ONLY : LHOOK, DR_HOOK
 USE YOMLUN      , ONLY : NULOUT, NULERR
 USE YOMCOCTP    , ONLY : NGTHRB, NSTRESAT, NSSMI, NTEMP, NPILOT
 USE YOMCT0      , ONLY : LECMWF
-USE YOMANCS     , ONLY : RMDI, NMDI
+USE YOMANCS     , ONLY : RMDI, NMDI, RDEGREES
 USE YOMNMEV     , ONLY : ND1EVENT
 USE YOMCOSJO    , ONLY : RBGQC, RBGQC_RAD1C, NVAR_T, NVAR_Z, &
  &                       NVAR_PS, NVAR_DZ, NVAR_Q, NVAR_H, &
@@ -98,6 +98,7 @@ REAL(KIND=JPRB) :: Z, ZDEP, ZFAC, ZFG, ZFGE, ZFOE, ZLEFT, &
 INTEGER(KIND=JPIM) :: IOBDATE, IOBTIME
 REAL(KIND=JPRB) :: ZFOELIM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRB) :: ZLAT
 
 !     -------------------------------------------------------------------------
 
@@ -117,6 +118,7 @@ IF (LHOOK) CALL DR_HOOK('FGCHK',0,ZHOOK_HANDLE)
 !                 ----------
 
 ICDTYP = ROBHDR(KOBS,MDB_CODETYPE_AT_HDR)
+ZLAT   = ROBHDR(KOBS ,MDBLAT) * RDEGREES
 
 !*
 !     ------------------------------------------------------------------
@@ -191,10 +193,10 @@ ENDIF
 
 !           2.2.8   For reo3 GHG set fg-error = 0.50*ZFG
 IF(ICMVNM == VARNO%GHG1) THEN
-  ZFGE = 0.02_JPRB*ZFG            ! CO2 FIRST GUESS ERROR
+  ZFGE = 0.01_JPRB*ZFG            ! CO2 FIRST GUESS ERROR
 ENDIF
 IF(ICMVNM == VARNO%GHG2) THEN
-  ZFGE = 0.10_JPRB*ZFG            ! CH4 FIRST GUESS ERROR
+  ZFGE = 0.02_JPRB*ZFG            ! CH4 FIRST GUESS ERROR
 ENDIF
 
 !           2.2.9   For aerosol optical depth set fg-error = 0.20*ZFG
@@ -388,10 +390,21 @@ FLAG_LOOP: DO JFLAG = 1, 3
 !              3.2.23   GHG1: CO2   
   ELSEIF(ICMVNM == VARNO%GHG1) THEN
     IVAR=NVAR_GHG(1)
+    ZFAC = 1.20E-10_JPRB/(ZRIGHT*RBGQC(IVAR,IOBTYP,JFLAG))  !    about 8 ppm
 
 !              3.2.24   GHG2: CH4   
   ELSEIF(ICMVNM == VARNO%GHG2) THEN
     IVAR=NVAR_GHG(2)
+    ZFAC = 2.50E-15_JPRB/(ZRIGHT*RBGQC(IVAR,IOBTYP,JFLAG))  !       about 50 ppb
+!    IF ( ABS(ZLAT) < 30._JPRB) THEN
+!      ZFAC = 0.4E-15_JPRB/(ZRIGHT*RBGQC(IVAR,IOBTYP,JFLAG))  !       about 20 ppb
+!    ELSEIF ( ABS(ZLAT) >= 30._JPRB .AND. ABS(ZLAT) < 60._JPRB) THEN
+!          ZFAC = (0.4E-15_JPRB &
+!            & + (2.50E-15_JPRB - 0.4E-15_JPRB) * (ABS(ZLAT) - 30._JPRB) / 30._JPRB) &
+!            & / (ZRIGHT*RBGQC(IVAR,IOBTYP,JFLAG))  !       linear interpolation
+!    ELSEIF (ABS(ZLAT) >= 60._JPRB) THEN 
+!      ZFAC = 2.50E-15_JPRB/(ZRIGHT*RBGQC(IVAR,IOBTYP,JFLAG))  !       about 50 ppb
+!    ENDIF
 
 !              3.2.25  HLoS (LINE-OF-SIGHT) WIND COMPONENT
   ELSEIF(ICMVNM == VARNO%LOS) THEN

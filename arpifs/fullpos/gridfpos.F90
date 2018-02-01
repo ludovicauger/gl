@@ -120,6 +120,9 @@ INTEGER(KIND=JPIM) :: IBL, IEND, JKGLO, JROF, JFLD, IOFF
 LOGICAL :: LLINC, LLBOYD, LLCTLCLIM
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+#ifdef __INTEL_COMPILER
+INTRINSIC :: SHAPE ! Fails with Intel compiler as it thinks we use ATLAS shape function
+#endif
 
 #include "scan2m_hpos.intfb.h"
 #include "fptensor.intfb.h"

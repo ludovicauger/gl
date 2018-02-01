@@ -1,6 +1,0 @@
-To test this module, a large part of the main program is needed,
-because a lot of data must be read first.
-
-Therefore, no separate test program is included for this module,
-but the main L2B_processor program in directory ../main
-should be used for testing.

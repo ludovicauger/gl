@@ -16,7 +16,6 @@ module L2B_Grouping_ADS
   !
   !  #]
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE DirectBinaryIO, only: DirectBinaryIO_fileunit_type
   USE EE_CFI_Datatypes, only: &
        IntAuc, maxlen_IntAuc, SetIntAuc_or_missing, c_bytelen_IntAuc,  &

@@ -43,12 +43,12 @@ SUBROUTINE SURIP(YDDIM,YDRIP)
 !        Y. Bouteloup (Feb 2011) : Add RCODECF  ,RSIDECF  ,RCOVSRF  ,RSIVSRF
 !      K. Yessad (July 2014): Model-independent variables moved in YOMRIP0/SURIP0, encapsulation.
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
+!      O. Marsden      Nov 2017 Removal of NUSTOP and UTSTEP from YOMARG, replaced by CSTOP and TSTEP in YOMRIP
 !     ------------------------------------------------------------------
 
 USE YOMDIM   , ONLY : TDIM
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-USE YOMARG   , ONLY : NUSTOP, UTSTEP
 USE YOMLUN   , ONLY : NULNAM, NULOUT
 USE YOMCT0   , ONLY : NCONF, L4DVAR
 USE YOMRIP0  , ONLY : RTIMST
@@ -59,16 +59,18 @@ USE YOMTRAJ  , ONLY : TSTEP_TRAJ
 
 IMPLICIT NONE
 
-TYPE(TDIM) , INTENT(IN)           :: YDDIM
-TYPE(TRIP) ,INTENT(INOUT), TARGET :: YDRIP
+TYPE(TDIM) , INTENT(IN)            :: YDDIM
+TYPE(TRIP) , INTENT(INOUT), TARGET :: YDRIP
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-REAL(KIND=JPRB), POINTER  :: TSTEP
+REAL(KIND=JPRB)   , POINTER :: TSTEP
 INTEGER(KIND=JPIM), POINTER :: NSTOP
 INTEGER(KIND=JPIM), POINTER :: NFOST
+CHARACTER(LEN=8),   POINTER :: CSTOP
+INTEGER(KIND=JPIM) :: ISECSPERDAY = 3600*24, ISECSPERHOUR = 3600
 
 #include "namrip.nam.h"
 
@@ -95,20 +97,21 @@ ASSOCIATE(NSTADD=>YDRIP%NSTADD, NSTART=>YDRIP%NSTART, NSTASS=>YDRIP%NSTASS, &
 TSTEP => YDRIP%TSTEP
 NSTOP => YDRIP%NSTOP
 NFOST => YDRIP%NFOST
-
+CSTOP => YDRIP%CSTOP
 !     ------------------------------------------------------------------
 
 !*       1.    SET DEFAULT VALUES.
 !              -------------------
-
 ! Timesteps
+TSTEP=600.0_JPRB
 CALL SUDEFO_TSTEP(YDDIM,YDRIP)
 TSTEP_TRAJ=-1._JPRB  ! TSTEP can still be modified
 
 ! First timestep
 NSTART=0
 
-NSTOP=NUSTOP
+!! default value
+CSTOP = '-9' 
 
 NFOST=0
 
@@ -120,12 +123,37 @@ NFOST=0
 CALL POSNAM(NULNAM,'NAMRIP')
 READ(NULNAM,NAMRIP)
 
-!*     2.2   OVERWRITE NAMELIST WITH VALUES COMPUTED IN SUARG
-
-TSTEP=UTSTEP
-NSTOP=NUSTOP
-
-! Actually UTSTEP "is" TSTEP and NUSTOP "is" NSTOP. REK
+!*    2.2
+!*    Compute NSTOP from CSTOP and TSTEP 
+!    -------------------------------------------
+IF (CSTOP /= '-9') THEN
+  IF(CSTOP(1:1) == 't') THEN
+    READ(UNIT=CSTOP(2:),FMT='(I5)') NSTOP
+  ELSE
+    IF(TSTEP > 0.0_JPRB) THEN
+      READ(UNIT=CSTOP(2:),FMT='(I5)') NSTOP
+      IF(CSTOP(1:1) == 'h') THEN
+        NSTOP=NINT(NSTOP*ISECSPERHOUR/TSTEP)
+      ELSEIF(CSTOP(1:1) == 'd') THEN
+        NSTOP=NINT(NSTOP*ISECSPERDAY/TSTEP)
+      ELSE
+        WRITE(NULOUT,*) ' WRONG FORMAT FOR THE FORECAST'
+        WRITE(NULOUT,*) ' SPAN.'
+        WRITE(NULOUT,*) ' IT MUST START WITH EITHER'
+        WRITE(NULOUT,*) '     t  FOR TIME STEPS or'
+        WRITE(NULOUT,*) '     d  FOR DAYS or'
+        WRITE(NULOUT,*) '     h  FOR HOURS'
+        CALL ABOR1('SURIP: ABOR1 CALLED')
+      ENDIF
+    ELSE
+      WRITE(NULOUT,*) '  ERROR'
+      WRITE(NULOUT,*) '  IF YOU SUPPLY THE FORECAST'
+      WRITE(NULOUT,*) '  SPAN OTHER THAN IN TIME STEPS'
+      WRITE(NULOUT,*) '  YOU HAVE TO SUPPLY THE VALUE'
+      WRITE(NULOUT,*) '  OF THE TIME STEP WITH -t ...'
+    ENDIF
+  ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 

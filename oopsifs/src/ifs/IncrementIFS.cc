@@ -8,7 +8,6 @@
 #include "ifs/FieldsIFS.h"
 #include "ifs/GeometryIFS.h"
 #include "ifs/GomsIFS.h"
-#include "ifs/LinearModelIFS.h"
 #include "ifs/LocationsIFS.h"
 #include "ifs/ModelBiasIncrement.h"
 #include "ifs/StateIFS.h"
@@ -24,14 +23,6 @@ namespace ifs {
 /// Constructor, destructor
 // -----------------------------------------------------------------------------
 IncrementIFS::IncrementIFS(const GeometryIFS & resol, const VariablesIFS & vars,
-                           const util::DateTime & vt, ModelIFS & model)
-  : vars_(vars), fields_(resol, vars_, model), reftime_(vt), time_(vt)
-{
-  fields_.zero();
-  Log::trace() << "IncrementIFS constructed." << std::endl;
-}
-// -----------------------------------------------------------------------------
-IncrementIFS::IncrementIFS(const GeometryIFS & resol, const VariablesIFS & vars,
                            const util::DateTime & vt)
   : vars_(vars), fields_(resol, vars_) , reftime_(vt), time_(vt)
 {
@@ -40,7 +31,7 @@ IncrementIFS::IncrementIFS(const GeometryIFS & resol, const VariablesIFS & vars,
 }
 // -----------------------------------------------------------------------------
 IncrementIFS::IncrementIFS(const GeometryIFS & resol, IncrementIFS & other)
-  : vars_(other.vars_), fields_(resol, vars_, other.model()),
+  : vars_(other.vars_), fields_(resol, vars_),
     reftime_(other.reftime_), time_(other.time_)
 {
   fields_.changeResolution(other.fields_);
@@ -98,6 +89,10 @@ void IncrementIFS::zero(const util::DateTime & vt) {
   time_ = vt;
 }
 // -----------------------------------------------------------------------------
+void IncrementIFS::random() {
+  fields_.random();
+}
+// -----------------------------------------------------------------------------
 void IncrementIFS::axpy(const double & zz, const IncrementIFS & dx,
                         const bool check) {
   ASSERT(!check || this->validTime() == dx.validTime());
@@ -136,7 +131,8 @@ void IncrementIFS::read(const eckit::Configuration & files) {
 // -----------------------------------------------------------------------------
 void IncrementIFS::write(const eckit::Configuration & files) const {
   util::Duration step(time_ - reftime_);
-  fields_.write(files, reftime_, step);
+  util::Duration anoffset(0);
+  fields_.write(files, reftime_, step, anoffset);
 }
 // -----------------------------------------------------------------------------
 void IncrementIFS::print(std::ostream & os) const {

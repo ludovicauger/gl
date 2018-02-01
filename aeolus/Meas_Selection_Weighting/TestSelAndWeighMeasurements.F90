@@ -23,7 +23,6 @@ program TestSelAndWeighMeasurements
   !
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Select_And_Weigh_Measurements, only: &
        Select_And_Weigh_Rayleigh_Meas, Select_And_Weigh_Mie_Meas, &
        LogWrite_RayleighSelectionMap,  LogWrite_MieSelectionMap

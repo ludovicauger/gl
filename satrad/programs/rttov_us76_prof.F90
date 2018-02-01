@@ -1,16 +1,35 @@
-SUBROUTINE RTTOV_US76_PROF(ERR, IPROF, NLEVELS, PROFILE)
 ! Description:
-! Returns a profile structure containing one of the 6 US76 Standard Atmospheres
-! 
-! Values have been extrated from LBLRTM v12.1 lblatm.f90 file
-! This is strictly the same profiles as described in
-!  AFGL atmospheric constituent profiles (0-120km)
-!  by Anderson, G. P. 
-!  Hanscom AFB, MA : Optical Physics Division, Air Force Geophysics Laboratory, [1986].
-!  AFGL-TR ; 86-0110. . U.S. Air Force Geophysics Laboratory. Optical Physics Division.
+!> @file
+!!   Returns a profile structure containing one of the 6 US76 Standard Atmospheres
 !
-! All profiles are located over Atlantic Ocean.
-! Original latitude and month are kept.
+!> @brief
+!!   Returns a profile structure containing one of the 6 US76 Standard Atmospheres
+!!
+!! @details
+!!   There are six profiles:
+!!   1 TROPICAL
+!!   2 MIDLATITUDE SUMMER
+!!   3 MIDLATITUDE WINTER
+!!   4 SUBARCTIC SUMMER
+!!   5 SUBARCTIC WINTER
+!!   6 U.S. STANDARD,  1976
+!!
+!!   The iprof argument (1-6) selects the profile. The top-most nlevels are
+!!   returned: this can be between 2 and 50 levels.
+!!
+!!   Profile data have been extracted from LBLRTM v12.1 lblatm.f90 file.
+!!   These are strictly the same profiles as described in
+!!   Anderson, G.P., J.H. Chetwynd. S.A. Clough. E.P. Shettle. F.X. Kneizys,
+!!   1986: AFGL Atmospheric Constituent Profiles (0-120km). Air Force Geophysics
+!!   Laboratory report AFGL-TR-86-0110.
+!!
+!!   All profiles are located over Atlantic Ocean.
+!!   The original latitude and month are kept.
+!!
+!! @param[out]    err       status on exit
+!! @param[in]     iprof     profile to return, 1-6
+!! @param[in]     nlevels   return the top-most nlevels, 2-50
+!! @param[in,out] profile   RTTOV profile structure
 !
 ! Copyright:
 !    This software was developed within the context of
@@ -21,17 +40,19 @@ SUBROUTINE RTTOV_US76_PROF(ERR, IPROF, NLEVELS, PROFILE)
 !    within the NWP SAF. The partners in the NWP SAF are
 !    the Met Office, ECMWF, KNMI and MeteoFrance.
 !
-!    Copyright 2012, EUMETSAT, All Rights Reserved.
+!    Copyright 2015, EUMETSAT, All Rights Reserved.
+!
+SUBROUTINE RTTOV_US76_PROF(ERR, IPROF, NLEVELS, PROFILE)
 
   USE PARKIND1
   USE RTTOV_TYPES
-
+!INTF_OFF
 #include "throw.h"
-
+!INTF_ON
   IMPLICIT NONE
-  INTEGER(KIND=JPIM) , INTENT(OUT)   :: ERR
-  TYPE(PROFILE_TYPE) , INTENT(INOUT) :: PROFILE
-  INTEGER(KIND=JPIM) , INTENT(IN)    :: IPROF, NLEVELS
+  INTEGER(KIND=JPIM),  INTENT(OUT)   :: ERR
+  INTEGER(KIND=JPIM),  INTENT(IN)    :: IPROF, NLEVELS
+  TYPE(RTTOV_PROFILE), INTENT(INOUT) :: PROFILE
 !INTF_END
 
 ! LBLRTM declarations
@@ -63,6 +84,8 @@ SUBROUTINE RTTOV_US76_PROF(ERR, IPROF, NLEVELS, PROFILE)
 
 
   CHARACTER(LEN=24) :: ATMNAM(6)
+
+  REAL(KIND=JPRB) :: SO2(MXZMD)
 
 !   REAL(KIND=JPRB) :: ANO(MXZMD),SO2(MXZMD),ANO2(MXZMD),ANH3(MXZMD),    &
 !     &              HNO3(MXZMD),OH(MXZMD),HF(MXZMD),HCL(MXZMD),         &
@@ -922,17 +945,17 @@ SUBROUTINE RTTOV_US76_PROF(ERR, IPROF, NLEVELS, PROFILE)
 !     &         2.08E+00_JPRB,  4.50E+00_JPRB,  7.98E+00_JPRB,  1.00E+01_JPRB,  1.00E+01_JPRB,&
 !     &         MXZ50*0.0_JPRB /
 ! !
-!   DATA SO2 /  3.00E-04_JPRB,  2.74E-04_JPRB,  2.36E-04_JPRB,  1.90E-04_JPRB,  1.46E-04_JPRB,&
-!     &         1.18E-04_JPRB,  9.71E-05_JPRB,  8.30E-05_JPRB,  7.21E-05_JPRB,  6.56E-05_JPRB,&
-!     &         6.08E-05_JPRB,  5.79E-05_JPRB,  5.60E-05_JPRB,  5.59E-05_JPRB,  5.64E-05_JPRB,&
-!     &         5.75E-05_JPRB,  5.75E-05_JPRB,  5.37E-05_JPRB,  4.78E-05_JPRB,  3.97E-05_JPRB,&
-!     &         3.19E-05_JPRB,  2.67E-05_JPRB,  2.28E-05_JPRB,  2.07E-05_JPRB,  1.90E-05_JPRB,&
-!     &         1.75E-05_JPRB,  1.54E-05_JPRB,  1.34E-05_JPRB,  1.21E-05_JPRB,  1.16E-05_JPRB,&
-!     &         1.21E-05_JPRB,  1.36E-05_JPRB,  1.65E-05_JPRB,  2.10E-05_JPRB,  2.77E-05_JPRB,&
-!     &         3.56E-05_JPRB,  4.59E-05_JPRB,  5.15E-05_JPRB,  5.11E-05_JPRB,  4.32E-05_JPRB,&
-!     &         2.83E-05_JPRB,  1.33E-05_JPRB,  5.56E-06_JPRB,  2.24E-06_JPRB,  8.96E-07_JPRB,&
-!     &         3.58E-07_JPRB,  1.43E-07_JPRB,  5.73E-08_JPRB,  2.29E-08_JPRB,  9.17E-09_JPRB,&
-!     &         MXZ50*0.0_JPRB /
+  DATA SO2 /  3.00E-04_JPRB,  2.74E-04_JPRB,  2.36E-04_JPRB,  1.90E-04_JPRB,  1.46E-04_JPRB,&
+    &         1.18E-04_JPRB,  9.71E-05_JPRB,  8.30E-05_JPRB,  7.21E-05_JPRB,  6.56E-05_JPRB,&
+    &         6.08E-05_JPRB,  5.79E-05_JPRB,  5.60E-05_JPRB,  5.59E-05_JPRB,  5.64E-05_JPRB,&
+    &         5.75E-05_JPRB,  5.75E-05_JPRB,  5.37E-05_JPRB,  4.78E-05_JPRB,  3.97E-05_JPRB,&
+    &         3.19E-05_JPRB,  2.67E-05_JPRB,  2.28E-05_JPRB,  2.07E-05_JPRB,  1.90E-05_JPRB,&
+    &         1.75E-05_JPRB,  1.54E-05_JPRB,  1.34E-05_JPRB,  1.21E-05_JPRB,  1.16E-05_JPRB,&
+    &         1.21E-05_JPRB,  1.36E-05_JPRB,  1.65E-05_JPRB,  2.10E-05_JPRB,  2.77E-05_JPRB,&
+    &         3.56E-05_JPRB,  4.59E-05_JPRB,  5.15E-05_JPRB,  5.11E-05_JPRB,  4.32E-05_JPRB,&
+    &         2.83E-05_JPRB,  1.33E-05_JPRB,  5.56E-06_JPRB,  2.24E-06_JPRB,  8.96E-07_JPRB,&
+    &         3.58E-07_JPRB,  1.43E-07_JPRB,  5.73E-08_JPRB,  2.29E-08_JPRB,  9.17E-09_JPRB,&
+    &         MXZ50*0.0_JPRB /
 ! !
 !   DATA ANO2 / 2.30E-05_JPRB,  2.30E-05_JPRB,  2.30E-05_JPRB,  2.30E-05_JPRB,  2.30E-05_JPRB,&
 !     &         2.30E-05_JPRB,  2.30E-05_JPRB,  2.30E-05_JPRB,  2.30E-05_JPRB,  2.32E-05_JPRB,&
@@ -1184,6 +1207,7 @@ TRY
   PROFILE % N2O = AMOL14(NLEVELS:1:-1)
   PROFILE % CO  = AMOL15(NLEVELS:1:-1)
   PROFILE % CH4 = AMOL16(NLEVELS:1:-1)
+  PROFILE % SO2 = SO2(NLEVELS:1:-1)
   
   ELSEIF ( IPROF .EQ. 2 ) THEN
 ! MidLatitude Summer
@@ -1199,6 +1223,7 @@ TRY
   PROFILE % N2O = AMOL24(NLEVELS:1:-1)
   PROFILE % CO  = AMOL25(NLEVELS:1:-1)
   PROFILE % CH4 = AMOL26(NLEVELS:1:-1)
+  PROFILE % SO2 = SO2(NLEVELS:1:-1)
 
   ELSEIF ( IPROF .EQ. 3 ) THEN
 ! Midlatitude Winter
@@ -1214,6 +1239,7 @@ TRY
   PROFILE % N2O = AMOL34(NLEVELS:1:-1)
   PROFILE % CO  = AMOL35(NLEVELS:1:-1)
   PROFILE % CH4 = AMOL36(NLEVELS:1:-1)
+  PROFILE % SO2 = SO2(NLEVELS:1:-1)
 
   ELSEIF ( IPROF .EQ. 4 ) THEN
 ! Subartic Summer
@@ -1229,6 +1255,7 @@ TRY
   PROFILE % N2O = AMOL44(NLEVELS:1:-1)
   PROFILE % CO  = AMOL45(NLEVELS:1:-1)
   PROFILE % CH4 = AMOL46(NLEVELS:1:-1)
+  PROFILE % SO2 = SO2(NLEVELS:1:-1)
 
   ELSEIF ( IPROF .EQ. 5 ) THEN
 ! Subartic Winter
@@ -1244,6 +1271,7 @@ TRY
   PROFILE % N2O = AMOL54(NLEVELS:1:-1)
   PROFILE % CO  = AMOL55(NLEVELS:1:-1)
   PROFILE % CH4 = AMOL56(NLEVELS:1:-1)
+  PROFILE % SO2 = SO2(NLEVELS:1:-1)
 
   ELSEIF ( IPROF .EQ. 6 ) THEN
 ! US Standard 76
@@ -1259,6 +1287,7 @@ TRY
   PROFILE % N2O = AMOL64(NLEVELS:1:-1)
   PROFILE % CO  = AMOL65(NLEVELS:1:-1)
   PROFILE % CH4 = AMOL66(NLEVELS:1:-1)
+  PROFILE % SO2 = SO2(NLEVELS:1:-1)
 
   ELSE
     ERR = 1

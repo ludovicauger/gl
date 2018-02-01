@@ -41,7 +41,7 @@ USE yomlun,   Only : nulnam
 Use yomhook,  Only : lhook, dr_hook
 Use rttov_const, Only: sensor_id_mw, sensor_id_po,&
  &                     surftype_land, surftype_sea, surftype_seaice,  ERRORSTATUS_SUCCESS,&
- &                     qmin, o3min
+ &                     qmin, o3min, speedl
 Use mod_cparam, Only: coef
 Use eda_rad_aux, Only: maxchans, rad_request
 USE YOMANA  , ONLY : NANDAT 
@@ -483,7 +483,7 @@ If(coutput_mode == "GRIB")Then
     Do iinst = 1, ninst
       Do ichan = 1, req(iinst)%nchan
         freq(req(iinst)%outchannel(ichan)) = &
-         &   coef( req(iinst)%rtidx )%coef%fc_speedl * 1.0e-08_JPRB &
+         &   speedl * 1.0e-08_JPRB &
          & * coef( req(iinst)%rtidx )%coef%ff_cwn(req(iinst)%channel(ichan))
       End Do
     End Do
@@ -702,7 +702,7 @@ Do iinst = 1, ninst
          &     coef( req(iinst)%rtidx )%coef%fmv_chn )
         Allocate(freq(coef( req(iinst)%rtidx )%coef%fmv_chn))
         Do ichan = 1, coef( req(iinst)%rtidx )%coef%fmv_chn
-          freq(ichan) = coef( req(iinst)%rtidx )%coef%fc_speedl &
+          freq(ichan) = speedl &
             * 1.0e-08_JPRB * coef( req(iinst)%rtidx )%coef%ff_cwn(ichan)
         End Do
         Call grib_set(igribsafe,'listOfScaledFrequencies',freq)

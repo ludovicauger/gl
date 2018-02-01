@@ -1,14 +1,22 @@
-!
-SUBROUTINE rttov_alloc_ircld( &
-            & ERR,       &
-            & opts,      &
-            & nircld,    &
-            & irclds,    &
-            & nlayers,   &
-            & asw,       &
-            & init)
 ! Description:
-! allocation/deallocation of a ircld structure
+!> @file
+!!   Allocate/deallocate internal ircld structure.
+!
+!> @brief
+!!   Allocate/deallocate internal ircld structure.
+!!
+!! @details
+!!   The ircld structure contains information about the calculated
+!!   cloud columns ("streams") for cloudy IR scattering calculations.
+!!
+!! @param[out]    err            status on exit
+!! @param[in]     opts           options to configure the simulations
+!! @param[in]     nprofiles      number of profiles being simulated
+!! @param[in,out] ircld          ircld structure to (de)allocate
+!! @param[in]     nlayers        number of layers in input profiles
+!! @param[in]     asw            1_jpim => allocate; 0_jpim => deallocate
+!! @param[in]     init           set .TRUE. to initialise newly allocated structures, optional
+!! @param[in]     direct         set .TRUE. if allocating direct model ircld structure, optional
 !
 ! Copyright:
 !    This software was developed within the context of
@@ -19,285 +27,273 @@ SUBROUTINE rttov_alloc_ircld( &
 !    within the NWP SAF. The partners in the NWP SAF are
 !    the Met Office, ECMWF, KNMI and MeteoFrance.
 !
-!    Copyright 2007, EUMETSAT, All Rights Reserved.
+!    Copyright 2015, EUMETSAT, All Rights Reserved.
 !
-! Method:
-!
-! Current Code Owner: SAF NWP
-!
-! History:
-! Version   Date     Comment
-! -------   ----     -------
-!  1.0       22/20/2002  Creation
-!  1.1       02/12/2009  Increased the dimensions of cldtyp (Marco Matricardi)
-!
-! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
-!
-!
-! Code Description:
-!   Language:           Fortran 90.
-!   Software Standards: "European Standards for Writing and
-!     Documenting Exchangeable Fortran 90 Code".
-!
-! Declarations:
-! Modules used:
-! Imported Parameters:
+SUBROUTINE rttov_alloc_ircld( &
+              err,       &
+              opts,      &
+              nprofiles, &
+              ircld,     &
+              nlayers,   &
+              asw,       &
+              init,      &
+              direct)
 !INTF_OFF
 #include "throw.h"
 !INTF_ON
-! Imported Type Definitions:
-  USE rttov_types, ONLY : ircld_Type, rttov_options
+  USE rttov_types, ONLY : rttov_ircld, rttov_options
   USE parkind1, ONLY : jpim, jplm
 !INTF_OFF
   USE rttov_const, ONLY : ncldtyp
   USE parkind1, ONLY : jprb
 !INTF_ON
   IMPLICIT NONE
-! subroutine arguments
-! scalar arguments with intent(out):
-  INTEGER(KIND=jpim),  INTENT(OUT)             :: ERR      ! return code
-  TYPE(rttov_options), INTENT(IN)              :: opts
-  INTEGER(KIND=jpim),  INTENT(IN)              :: nircld   ! nprofiles
-  INTEGER(KIND=jpim),  INTENT(IN)              :: nlayers  ! number of layers
-  TYPE(ircld_Type),    INTENT(INOUT)           :: irclds
-  INTEGER(KIND=jpim),  INTENT(IN)              :: asw      ! 1=allocate, 0=deallocate
-  LOGICAL(KIND=jplm),  INTENT(IN)   , OPTIONAL :: init
+
+  INTEGER(KIND=jpim),  INTENT(OUT)          :: err
+  TYPE(rttov_options), INTENT(IN)           :: opts
+  INTEGER(KIND=jpim),  INTENT(IN)           :: nprofiles
+  INTEGER(KIND=jpim),  INTENT(IN)           :: nlayers
+  TYPE(rttov_ircld),   INTENT(INOUT)        :: ircld
+  INTEGER(KIND=jpim),  INTENT(IN)           :: asw      ! 1=allocate, 0=deallocate
+  LOGICAL(KIND=jplm),  INTENT(IN), OPTIONAL :: init
+  LOGICAL(KIND=jplm),  INTENT(IN), OPTIONAL :: direct
 !INTF_END
 #include "rttov_errorreport.intfb.h"
 #include "rttov_init_ircld.intfb.h"
-! Local Arrays and Scalars:
-  LOGICAL(KIND=jplm) :: init1
+
+  LOGICAL(KIND=jplm) :: init1, direct1
 !- End of header --------------------------------------------------------
   TRY
-  init1      = .FALSE.
-  IF (Present(init)     ) init1      = init
-  IF (asw .EQ. 1) THEN
-    NULLIFY (irclds%tave)
-    NULLIFY (irclds%wmixave)
-    NULLIFY (irclds%xpresave)
-    NULLIFY (irclds%esw)
-    NULLIFY (irclds%esi)
-    NULLIFY (irclds%ppv)
-    NULLIFY (irclds%icldarr)
-    NULLIFY (irclds%xstrref1)
-    NULLIFY (irclds%xstrref2)
-    NULLIFY (irclds%cldtyp)
-    NULLIFY (irclds%xstr)
-    NULLIFY (irclds%xstrminref)
-    NULLIFY (irclds%xstrref)
-    NULLIFY (irclds%cldcfr)
-    NULLIFY (irclds%maxcov)
-    NULLIFY (irclds%xstrmax)
-    NULLIFY (irclds%xstrmin)
-    NULLIFY (irclds%a)
-    NULLIFY (irclds%ntotref)
-    NULLIFY (irclds%indexstr)
-    NULLIFY (irclds%icount1ref)
-    NULLIFY (irclds%iloopin)
-    NULLIFY (irclds%flag)
-    NULLIFY (irclds%iflag)
-    NULLIFY (irclds%nstream)
-    NULLIFY (irclds%nstreamref)
-    NULLIFY (irclds%iloop)
-    NULLIFY (irclds%icount)
-    NULLIFY (irclds%icounstr)
-    NULLIFY (irclds%icount1)
-    NULLIFY (irclds%xstrclr)
-  ENDIF
-  IF (asw .EQ. 1) THEN
-    IF (opts%rt_ir%addaerosl .AND. .NOT. opts%rt_ir%user_aer_opt_param) THEN
-      ALLOCATE (irclds%tave(nlayers, nircld), irclds%wmixave(nlayers, nircld), irclds%xpresave(nlayers, nircld), &
-        & irclds%esw(nlayers, nircld), irclds%esi(nlayers, nircld), irclds%ppv(nlayers, nircld), STAT = ERR)
-      THROWM( ERR .NE. 0 , "allocation of irclds")
+  init1 = .FALSE.
+  IF (PRESENT(init)) init1 = init
+
+  direct1 = .FALSE.
+  IF (PRESENT(direct)) direct1 = direct
+
+  IF (asw == 1) THEN
+    CALL nullify_struct()
+
+    ! This is used as a lookup: for each channel/layer/stream it tells us
+    ! whether the layer is cloudy or non-cloudy
+    IF (direct1) THEN
+      IF (opts%rt_ir%addclouds) THEN
+        ALLOCATE (ircld%icldarr(0:2*nlayers, nlayers, nprofiles), STAT = err)
+        THROWM(err .NE. 0, "allocation of ircld%icldarr")
+      ELSE
+        ALLOCATE (ircld%icldarr(0:0, nlayers, nprofiles), STAT = err)
+        THROWM(err .NE. 0, "allocation of ircld%icldarr")
+      ENDIF
     ENDIF
+
     IF (opts%rt_ir%addclouds) THEN
       IF (.NOT. opts%rt_ir%user_cld_opt_param) THEN
-        ALLOCATE (irclds%cldtyp(ncldtyp, nlayers, nircld), STAT = err)
-        THROWM( ERR .NE. 0 , "allocation of irclds % cldtyp ")
+        ALLOCATE (ircld%cldtyp(ncldtyp, nlayers, nprofiles), STAT = err)
+        THROWM(err .NE. 0, "allocation of ircld%cldtyp")
       ENDIF
-      ALLOCATE (irclds%icldarr(2*nlayers, nlayers, nircld), STAT = err)
-      THROWM( ERR .NE. 0 , "allocation of irclds % icldarr ")
-      ALLOCATE (irclds%xstrref1(2*nlayers, 2*nlayers, nircld), STAT = err)
-      THROWM( ERR .NE. 0 , "allocation of irclds % xstrref1 ")
-      ALLOCATE (irclds%xstrref2(2*nlayers, 2*nlayers, nircld), STAT = err)
-      THROWM( ERR .NE. 0 , "allocation of irclds % xstrref2 ")
-      ALLOCATE (irclds%xstr(2*nlayers, nircld), STAT = err)
-      THROWM( ERR .NE. 0 , "allocation of irclds % xstr ")
-      ALLOCATE (irclds%xstrminref(nlayers, nircld), STAT = err)
-      THROWM( ERR .NE. 0 , "allocation of irclds % xstrminref ")
-      ALLOCATE (irclds%xstrref(2*nlayers, nircld), STAT = err)
-      THROWM( ERR .NE. 0 , "allocation of irclds % xstrref ")
-      ALLOCATE (irclds%cldcfr(nlayers, nircld), STAT = err)
-      THROWM( ERR .NE. 0 , "allocation of irclds % cldcfr ")
-      ALLOCATE (irclds%maxcov(nlayers, nircld), STAT = err)
-      THROWM( ERR .NE. 0 , "allocation of irclds % maxcov ")
-      ALLOCATE (irclds%xstrmax(nlayers, nircld), STAT = err)
-      THROWM( ERR .NE. 0 , "allocation of irclds % xstrmax ")
-      ALLOCATE (irclds%xstrmin(nlayers, nircld), STAT = err)
-      THROWM( ERR .NE. 0 , "allocation of irclds % xstrmin ")
-      ALLOCATE (irclds%a(2*nlayers, nircld), STAT = err)
-      THROWM( ERR .NE. 0 , "allocation of irclds % a ")
-      ALLOCATE (irclds%ntotref(nlayers, nircld), STAT = err)
-      THROWM( ERR .NE. 0 , "allocation of irclds % ntotref ")
-      ALLOCATE (irclds%indexstr(2*nlayers, nircld), STAT = err)
-      THROWM( ERR .NE. 0 , "allocation of irclds % indexstr ")
-      ALLOCATE (irclds%icount1ref(2*nlayers, nircld), STAT = err)
-      THROWM( ERR .NE. 0 , "allocation of irclds % icount1ref ")
-      ALLOCATE (irclds%iloopin(2*nlayers, nircld), STAT = err)
-      THROWM( ERR .NE. 0 , "allocation of irclds % iloopin ")
-      ALLOCATE (irclds%flag(2*nlayers, nircld), STAT = err)
-      THROWM( ERR .NE. 0 , "allocation of irclds % flag ")
-      ALLOCATE (irclds%iflag(2*nlayers, nircld), STAT = ERR)
-      THROWM( ERR .NE. 0 , "allocation of irclds % iflag")
+      ALLOCATE (ircld%xstr(2*nlayers, nprofiles), STAT = err)
+      THROWM(err .NE. 0, "allocation of ircld%xstr")
+      ALLOCATE (ircld%cldcfr(nlayers, nprofiles), STAT = err)
+      THROWM(err .NE. 0, "allocation of ircld%cldcfr")
+      ALLOCATE (ircld%maxcov(nlayers, nprofiles), STAT = err)
+      THROWM(err .NE. 0, "allocation of ircld%maxcov")
+      ALLOCATE (ircld%xstrmax(nlayers, nprofiles), STAT = err)
+      THROWM(err .NE. 0, "allocation of ircld%xstrmax")
+      ALLOCATE (ircld%xstrmin(nlayers, nprofiles), STAT = err)
+      THROWM(err .NE. 0, "allocation of ircld%xstrmin")
+      ALLOCATE (ircld%a(2*nlayers, nprofiles), STAT = err)
+      THROWM(err .NE. 0, "allocation of ircld%a")
+
+      IF (direct1) THEN
+        ALLOCATE (ircld%xstrref1(2*nlayers, 2*nlayers, nprofiles), STAT = err)
+        THROWM(err .NE. 0, "allocation of ircld%xstrref1")
+        ALLOCATE (ircld%xstrref2(2*nlayers, 2*nlayers, nprofiles), STAT = err)
+        THROWM(err .NE. 0, "allocation of ircld%xstrref2")
+        ALLOCATE (ircld%xstrref(2*nlayers, nprofiles), STAT = err)
+        THROWM(err .NE. 0, "allocation of ircld%xstrref")
+        ALLOCATE (ircld%xstrminref(nlayers, nprofiles), STAT = err)
+        THROWM(err .NE. 0, "allocation of ircld%xstrminref")
+        ALLOCATE (ircld%ntotref(nlayers, nprofiles), STAT = err)
+        THROWM(err .NE. 0, "allocation of ircld%ntotref")
+        ALLOCATE (ircld%indexstr(2*nlayers, nprofiles), STAT = err)
+        THROWM(err .NE. 0, "allocation of ircld%indexstr")
+        ALLOCATE (ircld%icount1ref(2*nlayers, nprofiles), STAT = err)
+        THROWM(err .NE. 0, "allocation of ircld%icount1ref")
+        ALLOCATE (ircld%iloopin(2*nlayers, nprofiles), STAT = err)
+        THROWM(err .NE. 0, "allocation of ircld%iloopin")
+        ALLOCATE (ircld%flag(2*nlayers, nprofiles), STAT = err)
+        THROWM(err .NE. 0, "allocation of ircld%flag")
+        ALLOCATE (ircld%iflag(2*nlayers, nprofiles), STAT = err)
+        THROWM(err .NE. 0, "allocation of ircld%iflag")
+      ENDIF
+
+      IF (direct1) THEN
+        ALLOCATE (ircld%nstreamref(nprofiles), &
+                  ircld%iloop(nprofiles),      &
+                  ircld%icount(nprofiles),     &
+                  ircld%icounstr(nprofiles),   &
+                  ircld%icount1(nprofiles), STAT = err)
+        THROWM(err .NE. 0, "allocation of ircld")
+      ENDIF
     ENDIF
-    ALLOCATE (irclds%nstream(nircld), irclds%nstreamref(nircld), irclds%iloop(nircld), irclds%icount(nircld),      &
-      & irclds%icounstr(nircld), irclds%icount1(nircld), irclds%xstrclr(nircld), STAT = ERR)
-    THROWM( ERR .NE. 0 , "allocation of irclds % ")
-    irclds%NSTREAM = 0_jpim
-    irclds%XSTRCLR = 1._jprb
+
+    ALLOCATE (ircld%xstrclr(nprofiles), STAT = err)
+    THROWM(err .NE. 0, "allocation of ircld%xstrclr")
+    ircld%xstrclr = 1._jprb
+
+    IF (direct1) THEN
+      ALLOCATE (ircld%nstream(nprofiles), STAT = err)
+      THROWM(err .NE. 0, "allocation of ircld%nstream")
+      ircld%nstream = 0_jpim
+    ENDIF
+
+    IF (init1) THEN
+      IF (direct1 .AND. opts%rt_ir%addclouds) THEN
+        ircld%nstreamref = 0_jpim
+        ircld%iloop      = 0_jpim
+        ircld%icount     = 0_jpim
+        ircld%icounstr   = 0_jpim
+        ircld%icount1    = 0_jpim
+      ENDIF
+      CALL rttov_init_ircld(ircld)
+    ENDIF
   ENDIF
-  IF (asw .EQ. 0) THEN
-    IF (Associated(irclds%tave)) THEN
-      DEALLOCATE (irclds%tave, STAT = ERR)
-      THROWM( ERR .NE. 0 , "deallocation of irclds % tave")
+
+  IF (asw == 0) THEN
+    IF (ASSOCIATED(ircld%icldarr)) THEN
+      DEALLOCATE (ircld%icldarr, STAT = err)
+      THROWM(err .NE. 0, "deallocation of ircld%icldarr")
     ENDIF
-    IF (Associated(irclds%wmixave)) THEN
-      DEALLOCATE (irclds%wmixave, STAT = ERR)
-      THROWM( ERR .NE. 0 , "deallocation of irclds % wmixave")
+    IF (ASSOCIATED(ircld%xstrref1)) THEN
+      DEALLOCATE (ircld%xstrref1, STAT = err)
+      THROWM(err .NE. 0, "deallocation of ircld%xstrref1")
     ENDIF
-    IF (Associated(irclds%xpresave)) THEN
-      DEALLOCATE (irclds%xpresave, STAT = ERR)
-      THROWM( ERR .NE. 0 , "deallocation of irclds % xpresave")
+    IF (ASSOCIATED(ircld%xstrref2)) THEN
+      DEALLOCATE (ircld%xstrref2, STAT = err)
+      THROWM(err .NE. 0, "deallocation of ircld%xstrref2")
     ENDIF
-    IF (Associated(irclds%esw)) THEN
-      DEALLOCATE (irclds%esw, STAT = ERR)
-      THROWM( ERR .NE. 0 , "deallocation of irclds % esw")
+    IF (ASSOCIATED(ircld%cldtyp)) THEN
+      DEALLOCATE (ircld%cldtyp, STAT = err)
+      THROWM(err .NE. 0, "deallocation of ircld%cldtyp")
     ENDIF
-    IF (Associated(irclds%esi)) THEN
-      DEALLOCATE (irclds%esi, STAT = ERR)
-      THROWM( ERR .NE. 0 , "deallocation of irclds % esi")
+    IF (ASSOCIATED(ircld%xstr)) THEN
+      DEALLOCATE (ircld%xstr, STAT = err)
+      THROWM(err .NE. 0, "deallocation of ircld%xstr")
     ENDIF
-    IF (Associated(irclds%ppv)) THEN
-      DEALLOCATE (irclds%ppv, STAT = ERR)
-      THROWM( ERR .NE. 0 , "deallocation of irclds % ppv")
+    IF (ASSOCIATED(ircld%xstrminref)) THEN
+      DEALLOCATE (ircld%xstrminref, STAT = err)
+      THROWM(err .NE. 0, "deallocation of ircld%xstrminref")
     ENDIF
-    IF (Associated(irclds%icldarr)) THEN
-      DEALLOCATE (irclds%icldarr, STAT = ERR)
-      THROWM( ERR .NE. 0 , "deallocation of irclds % icldarr")
+    IF (ASSOCIATED(ircld%xstrref)) THEN
+      DEALLOCATE (ircld%xstrref, STAT = err)
+      THROWM(err .NE. 0, "deallocation of ircld%xstrref")
     ENDIF
-    IF (Associated(irclds%xstrref1)) THEN
-      DEALLOCATE (irclds%xstrref1, STAT = ERR)
-      THROWM( ERR .NE. 0 , "deallocation of irclds % xstrref1")
+    IF (ASSOCIATED(ircld%cldcfr)) THEN
+      DEALLOCATE (ircld%cldcfr, STAT = err)
+      THROWM(err .NE. 0, "deallocation of ircld%cldcfr")
     ENDIF
-    IF (Associated(irclds%xstrref2)) THEN
-      DEALLOCATE (irclds%xstrref2, STAT = ERR)
-      THROWM( ERR .NE. 0 , "deallocation of irclds % xstrref2")
+    IF (ASSOCIATED(ircld%maxcov)) THEN
+      DEALLOCATE (ircld%maxcov, STAT = err)
+      THROWM(err .NE. 0, "deallocation of ircld%maxcov")
     ENDIF
-    IF (Associated(irclds%cldtyp)) THEN
-      DEALLOCATE (irclds%cldtyp, STAT = ERR)
-      THROWM( ERR .NE. 0 , "deallocation of irclds % cldtyp")
+    IF (ASSOCIATED(ircld%xstrmax)) THEN
+      DEALLOCATE (ircld%xstrmax, STAT = err)
+      THROWM(err .NE. 0, "deallocation of ircld%xstrmax")
     ENDIF
-    IF (Associated(irclds%xstr)) THEN
-      DEALLOCATE (irclds%xstr, STAT = ERR)
-      THROWM( ERR .NE. 0 , "deallocation of irclds % xstr")
+    IF (ASSOCIATED(ircld%xstrmin)) THEN
+      DEALLOCATE (ircld%xstrmin, STAT = err)
+      THROWM(err .NE. 0, "deallocation of ircld%xstrmin")
     ENDIF
-    IF (Associated(irclds%xstrminref)) THEN
-      DEALLOCATE (irclds%xstrminref, STAT = ERR)
-      THROWM( ERR .NE. 0 , "deallocation of irclds % xstrminref")
+    IF (ASSOCIATED(ircld%a)) THEN
+      DEALLOCATE (ircld%a, STAT = err)
+      THROWM(err .NE. 0, "deallocation of ircld%a")
     ENDIF
-    IF (Associated(irclds%xstrref)) THEN
-      DEALLOCATE (irclds%xstrref, STAT = ERR)
-      THROWM( ERR .NE. 0 , "deallocation of irclds % xstrref")
+    IF (ASSOCIATED(ircld%ntotref)) THEN
+      DEALLOCATE (ircld%ntotref, STAT = err)
+      THROWM(err .NE. 0, "deallocation of ircld%ntotref")
     ENDIF
-    IF (Associated(irclds%cldcfr)) THEN
-      DEALLOCATE (irclds%cldcfr, STAT = ERR)
-      THROWM( ERR .NE. 0 , "deallocation of irclds % cldcfr")
+    IF (ASSOCIATED(ircld%indexstr)) THEN
+      DEALLOCATE (ircld%indexstr, STAT = err)
+      THROWM(err .NE. 0, "deallocation of ircld%indexstr")
     ENDIF
-    IF (Associated(irclds%maxcov)) THEN
-      DEALLOCATE (irclds%maxcov, STAT = ERR)
-      THROWM( ERR .NE. 0 , "deallocation of irclds % maxcov")
+    IF (ASSOCIATED(ircld%icount1ref)) THEN
+      DEALLOCATE (ircld%icount1ref, STAT = err)
+      THROWM(err .NE. 0, "deallocation of ircld%icount1ref")
     ENDIF
-    IF (Associated(irclds%xstrmax)) THEN
-      DEALLOCATE (irclds%xstrmax, STAT = ERR)
-      THROWM( ERR .NE. 0 , "deallocation of irclds % xstrmax")
+    IF (ASSOCIATED(ircld%iloopin)) THEN
+      DEALLOCATE (ircld%iloopin, STAT = err)
+      THROWM(err .NE. 0, "deallocation of ircld%iloopin")
     ENDIF
-    IF (Associated(irclds%xstrmin)) THEN
-      DEALLOCATE (irclds%xstrmin, STAT = ERR)
-      THROWM( ERR .NE. 0 , "deallocation of irclds % xstrmin")
+    IF (ASSOCIATED(ircld%flag)) THEN
+      DEALLOCATE (ircld%flag, STAT = err)
+      THROWM(err .NE. 0, "deallocation of ircld%flag")
     ENDIF
-    IF (Associated(irclds%a)) THEN
-      DEALLOCATE (irclds%a, STAT = ERR)
-      THROWM( ERR .NE. 0 , "deallocation of irclds % a")
+    IF (ASSOCIATED(ircld%iflag)) THEN
+      DEALLOCATE (ircld%iflag, STAT = err)
+      THROWM(err .NE. 0, "deallocation of ircld%iflag")
     ENDIF
-    IF (Associated(irclds%ntotref)) THEN
-      DEALLOCATE (irclds%ntotref, STAT = ERR)
-      THROWM( ERR .NE. 0 , "deallocation of irclds % ntotref")
+
+    IF (ASSOCIATED(ircld%nstream)) THEN
+      DEALLOCATE (ircld%nstream, STAT = err)
+      THROWM(err .NE. 0, "deallocation of ircld%nstream")
     ENDIF
-    IF (Associated(irclds%indexstr)) THEN
-      DEALLOCATE (irclds%indexstr, STAT = ERR)
-      THROWM( ERR .NE. 0 , "deallocation of irclds % indexstr")
+    IF (ASSOCIATED(ircld%nstreamref)) THEN
+      DEALLOCATE (ircld%nstreamref, STAT = err)
+      THROWM(err .NE. 0, "deallocation of ircld%nstreamref")
     ENDIF
-    IF (Associated(irclds%icount1ref)) THEN
-      DEALLOCATE (irclds%icount1ref, STAT = ERR)
-      THROWM( ERR .NE. 0 , "deallocation of irclds % icount1ref")
+    IF (ASSOCIATED(ircld%iloop)) THEN
+      DEALLOCATE (ircld%iloop, STAT = err)
+      THROWM(err .NE. 0, "deallocation of ircld%iloop")
     ENDIF
-    IF (Associated(irclds%iloopin)) THEN
-      DEALLOCATE (irclds%iloopin, STAT = ERR)
-      THROWM( ERR .NE. 0 , "deallocation of irclds % iloopin")
+    IF (ASSOCIATED(ircld%icount)) THEN
+      DEALLOCATE (ircld%icount, STAT = err)
+      THROWM(err .NE. 0, "deallocation of ircld%icount")
     ENDIF
-    IF (Associated(irclds%flag)) THEN
-      DEALLOCATE (irclds%flag, STAT = ERR)
-      THROWM( ERR .NE. 0 , "deallocation of irclds % flag")
+    IF (ASSOCIATED(ircld%icounstr)) THEN
+      DEALLOCATE (ircld%icounstr, STAT = err)
+      THROWM(err .NE. 0, "deallocation of ircld%icounstr")
     ENDIF
-    IF (Associated(irclds%iflag)) THEN
-      DEALLOCATE (irclds%iflag, STAT = ERR)
-      THROWM( ERR .NE. 0 , "deallocation of irclds % iflag")
+    IF (ASSOCIATED(ircld%icount1)) THEN
+      DEALLOCATE (ircld%icount1, STAT = err)
+      THROWM(err .NE. 0, "deallocation of ircld%icount1")
     ENDIF
-    DEALLOCATE ( irclds%nstream, irclds%nstreamref, irclds%iloop, irclds%icount, &
-               & irclds%icounstr, irclds%icount1, irclds%xstrclr, STAT = ERR)
-    THROWM( ERR .NE. 0 , "deallocation of irclds")
-!
-  ENDIF
-  IF (init1 .AND. (asw .EQ. 1)) THEN
-    irclds%nstream    = 0_jpim
-    irclds%nstreamref = 0_jpim
-    irclds%iloop      = 0_jpim
-    irclds%icount     = 0_jpim
-    irclds%icounstr   = 0_jpim
-    irclds%icount1    = 0_jpim
-    CALL rttov_init_ircld(irclds)
-  ENDIF
-  IF (asw .EQ. 0) THEN
-    NULLIFY (irclds%tave)
-    NULLIFY (irclds%wmixave)
-    NULLIFY (irclds%xpresave)
-    NULLIFY (irclds%esw)
-    NULLIFY (irclds%esi)
-    NULLIFY (irclds%ppv)
-    NULLIFY (irclds%icldarr)
-    NULLIFY (irclds%xstrref2)
-    NULLIFY (irclds%cldtyp)
-    NULLIFY (irclds%xstr)
-    NULLIFY (irclds%xstrminref)
-    NULLIFY (irclds%xstrref)
-    NULLIFY (irclds%cldcfr)
-    NULLIFY (irclds%maxcov)
-    NULLIFY (irclds%xstrmax)
-    NULLIFY (irclds%xstrmin)
-    NULLIFY (irclds%a)
-    NULLIFY (irclds%ntotref)
-    NULLIFY (irclds%indexstr)
-    NULLIFY (irclds%icount1ref)
-    NULLIFY (irclds%iloopin)
-    NULLIFY (irclds%flag)
-    NULLIFY (irclds%iflag)
-    NULLIFY (irclds%nstream)
-    NULLIFY (irclds%nstreamref)
-    NULLIFY (irclds%iloop)
-    NULLIFY (irclds%icount)
-    NULLIFY (irclds%icounstr)
-    NULLIFY (irclds%icount1)
-    NULLIFY (irclds%xstrclr)
+    IF (ASSOCIATED(ircld%xstrclr)) THEN
+      DEALLOCATE (ircld%xstrclr, STAT = err)
+      THROWM(err .NE. 0, "deallocation of ircld%xstrclr")
+    ENDIF
+
+    CALL nullify_struct()
+
   ENDIF
   CATCH
+
+CONTAINS
+
+  SUBROUTINE nullify_struct()
+    NULLIFY (ircld%icldarr)
+    NULLIFY (ircld%xstrref1)
+    NULLIFY (ircld%xstrref2)
+    NULLIFY (ircld%cldtyp)
+    NULLIFY (ircld%xstr)
+    NULLIFY (ircld%xstrminref)
+    NULLIFY (ircld%xstrref)
+    NULLIFY (ircld%cldcfr)
+    NULLIFY (ircld%maxcov)
+    NULLIFY (ircld%xstrmax)
+    NULLIFY (ircld%xstrmin)
+    NULLIFY (ircld%a)
+    NULLIFY (ircld%ntotref)
+    NULLIFY (ircld%indexstr)
+    NULLIFY (ircld%icount1ref)
+    NULLIFY (ircld%iloopin)
+    NULLIFY (ircld%flag)
+    NULLIFY (ircld%iflag)
+    NULLIFY (ircld%nstream)
+    NULLIFY (ircld%nstreamref)
+    NULLIFY (ircld%iloop)
+    NULLIFY (ircld%icount)
+    NULLIFY (ircld%icounstr)
+    NULLIFY (ircld%icount1)
+    NULLIFY (ircld%xstrclr)
+  END SUBROUTINE nullify_struct
+
 END SUBROUTINE rttov_alloc_ircld

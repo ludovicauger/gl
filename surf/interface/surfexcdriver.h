@@ -36,7 +36,7 @@ SUBROUTINE SURFEXCDRIVER    (YDSURF, CDCONF &
  & , PDHTLS, PDHTSS, PDHTTS, PDHTIS &
  & , PDHVEGS, PDHCO2S &
  & , PRPLRG &
- & , LNEMOLIMTHK &
+ & , LSICOUP &
  & )
 
 USE PARKIND1, ONLY : JPIM, JPRB
@@ -350,7 +350,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTTS(:,:,:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTIS(:,:,:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPLRG
 
-LOGICAL           ,INTENT(IN)    :: LNEMOLIMTHK
+LOGICAL           ,INTENT(IN)    :: LSICOUP
 
 !------------------------------------------------------------------------
 

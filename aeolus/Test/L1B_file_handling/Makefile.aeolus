@@ -16,6 +16,8 @@
 #    03-Mar-2015 J. de Kloe  adapted to new L1B filenames              #
 #    03-Aug-2015 J. de Kloe  suppress unwanted error message on stdout #
 #    17-Jun-2016 J. de Kloe  adapted to new L1B filenames              #
+#    02-Aug-2017 J. de Kloe  adapted to new L1B filenames              #
+#    01-Aug-2017 J. de Kloe  adapted to changed L1B filename           #
 #                                                                      #
 #----------------------------------------------------------------------#
 
@@ -70,13 +72,14 @@ DATAFILE_B_HDR = $(DATAFILE_B).HDR
 
 # N=30, NumBRC=104, taken from the L1B installtest dataset
 DATADIR_C  = ../../input_data/l1b_current_install_test_file/
-DATAFILE_C = AE_OPER_ALD_U_N_1B_20141002T001612059_003864000_039821_0001
+DATAFILE_C = AE_TEST_ALD_U_N_1B_20141002T001612059_003864000_039821_0001
 DATAFILE_C_DBL = $(DATAFILE_C).DBL
 DATAFILE_C_HDR = $(DATAFILE_C).HDR
 
 # N=30, NumBrc=4, taken from TN3_1_0027
 DATADIR_D  = ../../input_data/l1b_current_version/Test_TN3_1_0027_Pauls_4BRC_case/
-DATAFILE_D = AE_TEST_ALD_U_N_1B_20101002T000000059_000131999_017071_0001
+
+DATAFILE_D = AE_TEST_ALD_U_N_1B_20151001T010306059_000468000_045489_0001
 DATAFILE_D_DBL = $(DATAFILE_D).DBL
 DATAFILE_D_HDR = $(DATAFILE_D).HDR
 DATAFILE_D_TXT = $(DATAFILE_D).TXT
@@ -86,7 +89,7 @@ DATAFILE_WR_DBL = $(DATAFILE_WR).DBL
 DATAFILE_WR_HDR = $(DATAFILE_WR).HDR
 DATAFILE_WR_TXT = $(DATAFILE_WR).TXT
 
-DATAFILE_RW = AE_TEST_ALD_U_N_1B_20101002T000000059_000131999_017071_0002
+DATAFILE_RW = AE_TEST_ALD_U_N_1B_20151001T010306059_000468000_045489_0002
 DATAFILE_RW_HDR = $(DATAFILE_RW).HDR
 DATAFILE_RW_DBL = $(DATAFILE_RW).DBL
 DATAFILE_RW_TXT = $(DATAFILE_RW).TXT

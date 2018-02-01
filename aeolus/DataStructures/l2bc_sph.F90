@@ -21,7 +21,6 @@ module L2BC_SPH
   !   13-Mar-2006 J. de Kloe  added Read_L2B_SPH_from_KVT and 
   !                           GetByteSize_L2B_SPH_KVT routines
   !   26-Apr-2006 D. Tan      Update for IODD Draft 1.0D
-  !   12-May-2006 D. Tan      Null use of ParKind1 module
   !   13-Jul-2006 D. Tan      Re-order DSDs
   !   17-Jul-2006 D. Tan      New L2B DSDs (Aeolus_Level_1B_Product 
   !                           and Clim_Product)
@@ -86,7 +85,6 @@ module L2BC_SPH
   !  #] 
   !  #[ Modules used
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE XML_module, only: max_str_len, xml_node_type, xml_node_get_string, &
                         check_length_xml_item, &
                         check_string_length, xml_tree_set_string_node_value, &
@@ -242,6 +240,8 @@ module L2BC_SPH
      character(len=maxlen_IntAus) :: NumRayleighGroups
      character(len=maxlen_IntAul) :: NumMieWindResults
      character(len=maxlen_IntAul) :: NumRayleighWindResults
+     ! TODO: to make things consistent, the next 2 should have type IntAul
+     ! since the profile_id also has this data type
      character(len=maxlen_IntAus) :: NumMieProfiles
      character(len=maxlen_IntAus) :: NumRayleighProfiles
      character(len=maxlen_IntAus) :: NumAMDprofiles

@@ -1,6 +1,11 @@
-SUBROUTINE rttov_nullify_coef(coef)
 ! Description:
-!   Nullify the coefficient structure
+!> @file
+!!   Nullify/zero the clear-sky optical depth coefficients structure.
+!
+!> @brief
+!!   Nullify/zero the clear-sky optical depth coefficients structure.
+!!
+!! @param[in,out]  coef     the coefficient structure to nullify/zero
 !
 ! Copyright:
 !    This software was developed within the context of
@@ -11,22 +16,10 @@ SUBROUTINE rttov_nullify_coef(coef)
 !    within the NWP SAF. The partners in the NWP SAF are
 !    the Met Office, ECMWF, KNMI and MeteoFrance.
 !
-!    Copyright 2010, EUMETSAT, All Rights Reserved.
+!    Copyright 2015, EUMETSAT, All Rights Reserved.
 !
-! Method:
-!
-! Current Code Owner: SAF NWP
-!
-! History:
-! Version   Date     Comment
-! -------   ----     -------
-! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
-!
-!
-! Code Description:
-!   Language:           Fortran 90.
-!   Software Standards: "European Standards for Writing and
-!     Documenting Exchangeable Fortran 90 Code".
+SUBROUTINE rttov_nullify_coef(coef)
+
 !INTF_OFF
   USE parkind1, ONLY : jpim, jprb
 !INTF_ON
@@ -34,121 +27,104 @@ SUBROUTINE rttov_nullify_coef(coef)
   IMPLICIT NONE
   TYPE(rttov_coef), INTENT(INOUT) :: coef
 !INTF_END
-  coef%id_platform      = 0_JPIM
-  coef%id_sat           = 0_JPIM
-  coef%id_inst          = 0_JPIM
-  coef%id_sensor        = 0_JPIM
-  coef%id_comp_lvl      = 0_JPIM
-  coef%id_creation_date = (/0_JPIM, 0_JPIM, 0_JPIM/)
+  coef%id_platform      = 0_jpim
+  coef%id_sat           = 0_jpim
+  coef%id_inst          = 0_jpim
+  coef%id_sensor        = 0_jpim
+  coef%id_comp_lvl      = 0_jpim
+  coef%id_creation_date = (/0_jpim, 0_jpim, 0_jpim/)
   coef%line_by_line     = 'xxxx'
   coef%readme_srf       = 'xxxx'
   coef%id_creation      = 'xxxx'
   coef%id_Common_name   = 'xxxx'
   coef%fmv_model_def    = 'xxxx'
-  coef%fmv_model_ver    = 0_JPIM
-  coef%id_comp_pc       = 0_JPIM
+  coef%fmv_model_ver    = 0_jpim
+  coef%id_comp_pc       = 0_jpim
   coef%inczeeman        = .FALSE.
-  coef%fmv_ori_nchn     = 0_JPIM
-  coef%fmv_chn          = 0_JPIM
-  coef%fmv_gas          = 0_JPIM
-  coef%nmixed           = 0_JPIM
-  coef%nwater           = 0_JPIM
-  coef%nozone           = 0_JPIM
-  coef%nwvcont          = 0_JPIM
-  coef%nco2             = 0_JPIM
-  coef%nn2o             = 0_JPIM
-  coef%nco              = 0_JPIM
-  coef%nch4             = 0_JPIM
-  coef%nlevels          = 0_JPIM
-  coef%nlayers          = 0_JPIM
-  coef%ncmixed          = 0_JPIM
-  coef%ncwater          = 0_JPIM
-  coef%ncozone          = 0_JPIM
-  coef%ncwvcont         = 0_JPIM
-  coef%ncco2            = 0_JPIM
-  coef%ncn2o            = 0_JPIM
-  coef%ncco             = 0_JPIM
-  coef%ncch4            = 0_JPIM
-  coef%nintmixed        = 0_JPIM
-  coef%nintwater        = 0_JPIM
-  coef%nintozone        = 0_JPIM
-  coef%nintwvcont       = 0_JPIM
-  coef%nintco2          = 0_JPIM
-  coef%nintn2o          = 0_JPIM
-  coef%nintco           = 0_JPIM
-  coef%nintch4          = 0_JPIM
-  coef%ws_nomega        = 1_JPIM                    ! used in automatic array declaration
-  coef%fc_speedl        = 0._JPRB
-  coef%fc_planck_c1     = 0._JPRB
-  coef%fc_planck_c2     = 0._JPRB
-  coef%fc_sat_height    = 0._JPRB
-  coef%fastem_ver       = 0_JPIM
-  coef%ssirem_ver       = 0_JPIM
-  coef%ratoe            = 0._JPRB
-  coef%mwcldtop         = 0_JPIM
-  coef%solarcoef        = .FALSE.                   ! Solar coefs present
+  coef%fc_planck_c1     = 0._jprb
+  coef%fc_planck_c2     = 0._jprb
+  coef%fc_sat_height    = 0._jprb
+  coef%fmv_ori_nchn     = 0_jpim
+  coef%fmv_chn          = 0_jpim
+  coef%fmv_gas          = 0_jpim
+  coef%nmixed           = 0_jpim
+  coef%nwater           = 0_jpim
+  coef%nozone           = 0_jpim
+  coef%nwvcont          = 0_jpim
+  coef%nco2             = 0_jpim
+  coef%nn2o             = 0_jpim
+  coef%nco              = 0_jpim
+  coef%nch4             = 0_jpim
+  coef%nso2             = 0_jpim
+  coef%nlevels          = 0_jpim
+  coef%nlayers          = 0_jpim
+  coef%ncmixed          = 0_jpim
+  coef%ncwater          = 0_jpim
+  coef%ncozone          = 0_jpim
+  coef%ncwvcont         = 0_jpim
+  coef%ncco2            = 0_jpim
+  coef%ncn2o            = 0_jpim
+  coef%ncco             = 0_jpim
+  coef%ncch4            = 0_jpim
+  coef%ncso2            = 0_jpim
+  coef%ws_nomega        = 1_jpim  ! used in automatic array declaration
+  coef%ssirem_ver       = 0_jpim
+  coef%iremis_version   = 0_jpim
+  coef%ratoe            = 0._jprb
+  coef%mwcldtop         = 0_jpim
+  coef%solarcoef        = .FALSE.
   coef%nltecoef         = .FALSE.
   coef%pmc_shift        = .FALSE.
-  coef%pmc_lengthcell   = 0._JPRB
-  coef%pmc_tempcell     = 0._JPRB
-  coef%pmc_betaplus1    = 0._JPRB
-  coef%pmc_nlay         = 0_JPIM
-  coef%pmc_nvar         = 0_JPIM
+  coef%pmc_lengthcell   = 0._jprb
+  coef%pmc_tempcell     = 0._jprb
+  coef%pmc_betaplus1    = 0._jprb
+  coef%pmc_nlay         = 0_jpim
+  coef%pmc_nvar         = 0_jpim
   NULLIFY (coef%fmv_gas_id)
   NULLIFY (coef%fmv_gas_pos)
   NULLIFY (coef%fmv_var)
   NULLIFY (coef%fmv_coe)
-  NULLIFY (coef%fmv_int)
   NULLIFY (coef%fmv_lvl)
-  NULLIFY (coef%gaz_units)
   NULLIFY (coef%ff_ori_chn)
   NULLIFY (coef%ff_val_chn)
   NULLIFY (coef%ff_cwn)
   NULLIFY (coef%ff_bco)
   NULLIFY (coef%ff_bcs)
   NULLIFY (coef%ff_gam)
-  NULLIFY (coef%tt_chn)
   NULLIFY (coef%tt_val_chn)
-  NULLIFY (coef%tt_cwn)
   NULLIFY (coef%tt_a0)
   NULLIFY (coef%tt_a1)
-  NULLIFY (coef%pw_chn)
   NULLIFY (coef%pw_val_chn)
-  NULLIFY (coef%ss_chn)
   NULLIFY (coef%ss_val_chn)
-  NULLIFY (coef%ss_cwn)
   NULLIFY (coef%ss_solar_spectrum)
-  NULLIFY (coef%woc_chn)
-  NULLIFY (coef%woc_cwn)
+  NULLIFY (coef%refl_visnir_ow)
+  NULLIFY (coef%refl_visnir_fw)
   NULLIFY (coef%woc_waopc_ow)
   NULLIFY (coef%woc_waopc_fw)
   NULLIFY (coef%ws_npoint)
   NULLIFY (coef%ws_k_omega)
   NULLIFY (coef%fastem_polar)
-  NULLIFY (coef%ssirem_chn)
   NULLIFY (coef%ssirem_a0)
   NULLIFY (coef%ssirem_a1)
   NULLIFY (coef%ssirem_a2)
   NULLIFY (coef%ssirem_xzn1)
   NULLIFY (coef%ssirem_xzn2)
+  NULLIFY (coef%iremis_coef)
   NULLIFY (coef%ref_prfl_p)
   NULLIFY (coef%ref_prfl_t)
   NULLIFY (coef%ref_prfl_mr)
+  NULLIFY (coef%bkg_prfl_mr)
   NULLIFY (coef%lim_prfl_p)
+  NULLIFY (coef%env_prfl_tmax)
+  NULLIFY (coef%env_prfl_tmin)
+  NULLIFY (coef%env_prfl_gmax)
+  NULLIFY (coef%env_prfl_gmin)
   NULLIFY (coef%lim_prfl_tmax)
   NULLIFY (coef%lim_prfl_tmin)
   NULLIFY (coef%lim_prfl_gmax)
   NULLIFY (coef%lim_prfl_gmin)
   NULLIFY (coef%thermal)
   NULLIFY (coef%solar)
-  NULLIFY (coef%mixedgasint)
-  NULLIFY (coef%watervapourint)
-  NULLIFY (coef%ozoneint)
-  NULLIFY (coef%wvcontint)
-  NULLIFY (coef%co2int)
-  NULLIFY (coef%n2oint)
-  NULLIFY (coef%coint)
-  NULLIFY (coef%ch4int)
   NULLIFY (coef%planck1)
   NULLIFY (coef%planck2)
   NULLIFY (coef%frequency_ghz)
@@ -162,8 +138,10 @@ SUBROUTINE rttov_nullify_coef(coef)
   NULLIFY (coef%n2ostar)
   NULLIFY (coef%costar)
   NULLIFY (coef%ch4star)
+  NULLIFY (coef%so2star)
   NULLIFY (coef%nlte_coef)
   NULLIFY (coef%pmc_coef)
   NULLIFY (coef%pmc_pnominal)
   NULLIFY (coef%pmc_ppmc)
+  NULLIFY (coef%bounds)
 END SUBROUTINE 

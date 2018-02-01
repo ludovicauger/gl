@@ -2,8 +2,8 @@
 # this is a dummy makefile, doing no tests at all ...  #
 #                                                      #
 #    Written by:  Jos de Kloe/David Tan                #
-#    created:     02-08-2005                           #
-#    last change: 12-09-2005                           #
+#    created:     02-Aug-2005                          #
+#    last change: 14-Apr-2017                          #
 #------------------------------------------------------#
 
 # implemented test:
@@ -20,49 +20,17 @@ include  ../../Makeoptions
 DATADIR     = ../../input_rpt/
 
 # tested data files 
-DATAFILE1   = backscatterdata_23layers_adapted_from_amd5_to_amd8.dat
-DATAFILE2   = backscatterdata_convective_clouds_adapted_from_amd5_to_amd8.dat
-DATAFILE3   = backscatterdata_lowcloud_adapted_from_amd5_to_amd8.dat
-DATAFILE4   = backscatterdata_mountains_adapted_from_amd5_to_amd8.dat
-DATAFILE5   = backscatterdata_scene_C_convective_clouds.dat
-DATAFILE6   = backscatterdata_scene_D_mountains.dat
-DATAFILE7   = backscatterdata_scene_H_lowcloud.dat
-DATAFILE8   = backscatterdata_scene_S_desertdust.dat
-DATAFILE9   = elwl_20050621.rpt
+DATAFILE1   = elwl_20050621.rpt
 
 TEST1 = test1.done
-TEST2 = test2.done
-TEST3 = test3.done
-TEST4 = test4.done
-TEST5 = test5.done
-TEST6 = test6.done
-TEST7 = test7.done
-TEST8 = test8.done
-TEST9 = test9.done
 
-all: $(TEST1) $(TEST2) $(TEST3) $(TEST4) $(TEST5) \
-     $(TEST6) $(TEST7) $(TEST8) $(TEST9)
+all: $(TEST1)
+
 #--------------------------------------------------------------------
 # to the actual checks
 #--------------------------------------------------------------------
 $(TEST1):
 	@-../check_exists $(DATADIR)$(DATAFILE1) 1; touch $(TEST1)
-$(TEST2):
-	@-../check_exists $(DATADIR)$(DATAFILE2) 2; touch $(TEST2)
-$(TEST3):
-	@-../check_exists $(DATADIR)$(DATAFILE3) 3; touch $(TEST3)
-$(TEST4):
-	@-../check_exists $(DATADIR)$(DATAFILE4) 4; touch $(TEST4)
-$(TEST5):
-	@-../check_exists $(DATADIR)$(DATAFILE5) 5; touch $(TEST5)
-$(TEST6):
-	@-../check_exists $(DATADIR)$(DATAFILE6) 6; touch $(TEST6)
-$(TEST7):
-	@-../check_exists $(DATADIR)$(DATAFILE7) 7; touch $(TEST7)
-$(TEST8):
-	@-../check_exists $(DATADIR)$(DATAFILE8) 8; touch $(TEST8)
-$(TEST9):
-	@-../check_exists $(DATADIR)$(DATAFILE9) 9; touch $(TEST9)
 
 #--------------------------------------------------------------------
 # some code to clean up 
@@ -70,12 +38,4 @@ $(TEST9):
 .PHONY : clean
 clean:
 	@$(RM) $(RMFLAGS) $(TEST1)
-	@$(RM) $(RMFLAGS) $(TEST2)
-	@$(RM) $(RMFLAGS) $(TEST3)
-	@$(RM) $(RMFLAGS) $(TEST4)
-	@$(RM) $(RMFLAGS) $(TEST5)
-	@$(RM) $(RMFLAGS) $(TEST6)
-	@$(RM) $(RMFLAGS) $(TEST7)
-	@$(RM) $(RMFLAGS) $(TEST8)
-	@$(RM) $(RMFLAGS) $(TEST9)
 #--------------------------------------------------------------------

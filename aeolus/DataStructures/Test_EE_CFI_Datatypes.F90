@@ -12,7 +12,6 @@ program TestEE_CFI_Datatypes
   !
   !  #]
   !  #[ modules used
-  use ParKind1, only:    ! For compatability with ECMWF-IFS build.
   use EE_CFI_Datatypes
   use Logging, only: CheckIfFatalErrorOccurred, GetFatalError
   use ErrorHandler, only: get_error_text

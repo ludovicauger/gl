@@ -70,7 +70,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP
 !     PART:  accumulated real time
 !     KSTEP : model time step
 
-CHARACTER (LEN = 123) ::  CLMESS
+CHARACTER (LEN = 148) ::  CLMESS
 CHARACTER (LEN = 10) ::   CLCP,CLTIME
 INTEGER(KIND=JPIM) :: IVALUES(8)
 
@@ -79,11 +79,16 @@ INTEGER(KIND=JPIM),SAVE :: IFIRST=0
 
 INTEGER(KIND=JPIM) :: IB, IMCP, IMIT, ISCP, ISIT, JSTEP  
 
-INTEGER(KIND=JPIB), EXTERNAL :: GETMAXHWM, GETMAXSTK
-INTEGER(KIND=JPIB) :: IGETHWM, IGETSTK
+INTEGER(KIND=JPIB), EXTERNAL :: GETMAXHWM, GETMAXSTK, GETVMPEAK
+INTEGER(KIND=JPIB) :: IGETHWM, IGETSTK, IGETVMP
+CHARACTER(LEN=2) :: CLHWM, CLSTK, CLVMP
+
+INTEGER(KIND=JPIB) :: IENERGY, IPOWER
 
 REAL(KIND=JPRD) :: ZCP, ZIT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "ec_pmon.intfb.h"
 
 !*         1.     CHECK SWITCHES AND BLANK DISPLAY ARRAY
 !                 ----- -------- --- ----- ------- -----
@@ -133,12 +138,41 @@ IF (MYPROC == 1) THEN
   IMCP=INT(ZCP/60._JPRD)
   ISCP=INT(ZCP-60._JPRD*IMCP)
   WRITE(CLCP  ,'(I7,":",I2.2)') IMCP,ISCP
-!-- Approximate max heap usage over all MPI tasks
-  IGETHWM = NPROC * (GETMAXHWM() / 1073741824_JPIB) ! Display in GBytes
-!-- Approximate max stack size on this MPI task
-  IGETSTK = GETMAXSTK() / 1048576_JPIB              ! Display in MBytes
-  WRITE(CLMESS(36:),209) PVCP,PCP,PRT,CLCP,CLTIME,AVNRMDIV,IGETHWM,IGETSTK
-209 FORMAT(3F9.3,2A10,E21.14,1X,I7,"GB",1X,I7,"MB")
+!-- Approximate max heap usage on *this* MPI task
+  IGETHWM = GETMAXHWM()
+  IF (IGETHWM < 10_JPIB * 1048576_JPIB) THEN
+     CLHWM = "KB" ! Display in KBytes
+     IGETHWM = IGETHWM / 1024_JPIB
+  ELSE
+     CLHWM = "MB" ! Display in MBytes
+     IGETHWM = IGETHWM / 1048576_JPIB
+  ENDIF
+!-- Approximate max stack size on *this* MPI task's master thread
+  IGETSTK = GETMAXSTK()
+  IF (IGETSTK < 10_JPIB * 1048576_JPIB) THEN
+     CLSTK = "KB" ! Display in KBytes
+     IGETSTK = IGETSTK / 1024_JPIB
+  ELSE
+     CLSTK = "MB" ! Display in MBytes
+     IGETSTK = IGETSTK / 1048576_JPIB
+  ENDIF
+!-- Virtual memory peak on *this* MPI-task 
+  IGETVMP = GETVMPEAK()
+  IF (IGETVMP < 10_JPIB * 1073741824_JPIB) THEN
+     CLVMP = "MB" ! Display in MBytes
+     IGETVMP = IGETVMP / 1048576_JPIB
+  ELSE
+     CLVMP = "GB" ! Display in GBytes
+     IGETVMP = IGETVMP / 1073741824_JPIB
+  ENDIF
+  CALL EC_PMON(IENERGY,IPOWER)
+  IENERGY = IENERGY/1000_JPIB ! In kJoules (values are per node -- not per task [Cray])
+  WRITE(CLMESS(36:),209) PVCP,PCP,PRT,CLCP,CLTIME,AVNRMDIV,&
+       & IGETHWM,CLHWM,&
+       & IGETSTK,CLSTK,&
+       & IGETVMP,CLVMP,&
+       & IENERGY,IPOWER
+209 FORMAT(3F9.3,2A10,E21.14,1X,I7,A2,1X,I7,A2,1X,I7,A2,1X,I6,"kJ",1X,I4,"W")
   WRITE(NULSTAT,'(A)') CLMESS
   CALL FLUSH(NULSTAT)
 

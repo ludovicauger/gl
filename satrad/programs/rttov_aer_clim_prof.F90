@@ -1,13 +1,45 @@
-SUBROUTINE rttov_aer_clim_prof( &
-        P,                      &
-        T,                      &
-        Q,                      &
-        LEVSURF,                &
-        LATITUDE,               &
-        ELEVATION,              &
-        SCALEFACTOR,            &
-        AERPROF)
-
+! Description:
+!> @file
+!!   Generates climatological aerosol profiles.
+!
+!> @brief
+!!   Generates climatological aerosol profiles.
+!!
+!! @details
+!!   The inputs are profiles of pressure, temperature
+!!   and water vapour.
+!!
+!!   The outputs are 10 aerosol profiles which can be passed
+!!   to RTTOV IR aerosol scattering calculations. They correspond
+!!   to the following climatological compositions:
+!!
+!!       \li  J=1  -->Continental clean
+!!       \li  J=2  -->Continental average
+!!       \li  J=3  -->Continental polluted
+!!       \li  J=4  -->Urban
+!!       \li  J=5  -->Desert
+!!       \li  J=6  -->Maritime clean
+!!       \li  J=7  -->Maritime polluted
+!!       \li  J=8  -->Maritime tropical
+!!       \li  J=9  -->Arctic
+!!       \li  J=10 -->Antarctic
+!!
+!!   Each climatological composition comprises profiles of each
+!!   of the pre-defined RTTOV aerosol particle types.
+!!
+!! @param[in]   p            input pressure profile (hPa)
+!! @param[in]   t            input temperature profile on levels in p (K)
+!! @param[in]   q            input water vapour profile on levels in p
+!! @param[in]   gas_units    input water vapour units: 0=>ppmv dry; 1=>kg/kg; 2=>ppmv moist
+!! @param[in]   mmr_aer      output aerosol units: .FALSE.=>cm-3; .TRUE.=>kg/kg
+!! @param[in]   levsurf      level number corresponding to the surface (index into p)
+!! @param[in]   latitude     latitude of profile (-90 to +90 degrees)
+!! @param[in]   elevation    surface elevation (km)
+!! @param[in]   scalefactor  factor by which to scale the aerosol profile values
+!! @param[out]  aerprof      generated aerosol profiles, dimensions: (nlayers,10,naer_max)
+!!                              where nlayers=SIZE(p)-1, naer_max is the number of RTTOV aerosol
+!!                              particle types, units: cm-3
+!
 ! Copyright:
 !    This software was developed within the context of
 !    the EUMETSAT Satellite Application Facility on
@@ -17,46 +49,47 @@ SUBROUTINE rttov_aer_clim_prof( &
 !    within the NWP SAF. The partners in the NWP SAF are
 !    the Met Office, ECMWF, KNMI and MeteoFrance.
 !
-!    Copyright 2010, EUMETSAT, All Rights Reserved.
+!    Copyright 2015, EUMETSAT, All Rights Reserved.
 !
-!    Description:
-!    Subroutine to return array containing 10 sets of
-!    climatological aerosol profiles given input profile
-!    and surface parameters.
-!
-!    History:
-!    Version      Date        Comment
-!    1           04/10/2007   Marco Matricardi. ECMWF.
-!    2           22/02/2013   Updated for RTTOV v11 (JAH)
-!
-!     Code description:
-!       Language:              Fortran 90.
-!       Software Standards:    "European Standards for Writing and Documenting
-!                              Exchangeable Fortran 90 code".
+SUBROUTINE rttov_aer_clim_prof( &
+        P,                      &
+        T,                      &
+        Q,                      &
+        GAS_UNITS,              &
+        MMR_AER,                &
+        LEVSURF,                &
+        LATITUDE,               &
+        ELEVATION,              &
+        SCALEFACTOR,            &
+        AERPROF)
 
-  USE parkind1, ONLY : jprb, jpim
+  USE parkind1, ONLY : jprb, jpim, jplm
   USE rttov_const, ONLY: naer_max
 !INTF_OFF
   USE rttov_const, ONLY: &
-    flatt, &
-    omega, &
-    eqrad, &
-    grave, &
-    rgc,   &
-    mair,  &
-    mh2o,  &
-    deg2rad
+    flatt,   &
+    omega,   &
+    eqrad,   &
+    grave,   &
+    rgc,     &
+    mair,    &
+    mh2o,    &
+    deg2rad, &
+    mmr2nd,  &
+    ngases_unit
 !INTF_ON
   IMPLICIT NONE
 
   REAL(jprb),    INTENT(IN)  :: P(:)                           ! Input pressure profile (hPa)
   REAL(jprb),    INTENT(IN)  :: T(SIZE(p))                     ! Input temperature profile (K)
   REAL(jprb),    INTENT(IN)  :: Q(SIZE(p))                     ! Input water vapour profile (ppmv)
+  INTEGER(jpim), INTENT(IN)  :: GAS_UNITS                      ! Input q units: 0=>ppmv dry; 1=>kg/kg; 2=>ppmv moist
+  LOGICAL(jplm), INTENT(IN)  :: MMR_AER                        ! Output aerosol units: .FALSE.=>cm-3; .TRUE.=>kg/kg
   INTEGER(jpim), INTENT(IN)  :: LEVSURF                        ! Surface level
   REAL(jprb),    INTENT(IN)  :: LATITUDE                       ! Latitude for profiles
   REAL(jprb),    INTENT(IN)  :: ELEVATION                      ! Surface elevation (km)
   REAL(jprb),    INTENT(IN)  :: SCALEFACTOR                    ! Factor by which to scale profiles
-  REAL(jprb),    INTENT(OUT) :: AERPROF(SIZE(p)-1,10,naer_max) ! Output aerosol profiles (nlayer, nclim, naertype)
+  REAL(jprb),    INTENT(OUT) :: AERPROF(SIZE(p)-1,10,naer_max) ! Output aerosol profiles (nlayer, nclim, naer_max)
 !INTF_END
 
 ! Note: input/output profiles conform to RTTOV standard (descending levels).
@@ -79,16 +112,21 @@ SUBROUTINE rttov_aer_clim_prof( &
   REAL(jprb)    :: LATR
   REAL(jprb)    :: NDENSST
   REAL(jprb)    :: REARTH
-  REAL(jprb), ALLOCATABLE :: TEMPP(:)
-  REAL(jprb), ALLOCATABLE :: PRES(:)
-  REAL(jprb), ALLOCATABLE :: WATER(:)
-  REAL(jprb), ALLOCATABLE :: DAIR(:)
-  REAL(jprb), ALLOCATABLE :: DMAIR(:)
-  REAL(jprb), ALLOCATABLE :: HGPL(:)
-  REAL(jprb), ALLOCATABLE :: INT(:)
-  REAL(jprb), ALLOCATABLE :: HL(:)
-  REAL(jprb), ALLOCATABLE :: LTICK(:)
-  REAL(jprb), ALLOCATABLE :: HFAC(:)
+  REAL(jprb)    :: TEMPP(SIZE(P))
+  REAL(jprb)    :: PRES(SIZE(P))
+  REAL(jprb)    :: WATER(SIZE(P))
+  REAL(jprb)    :: DAIR(SIZE(P))
+  REAL(jprb)    :: DMAIR(SIZE(P))
+  REAL(jprb)    :: HGPL(SIZE(P))
+  REAL(jprb)    :: INT(SIZE(P))
+  REAL(jprb)    :: HL(SIZE(P))
+  REAL(jprb)    :: LTICK(SIZE(P))
+  REAL(jprb)    :: HFAC(SIZE(P))
+  REAL(jprb)    :: PLAY(SIZE(P)-1)
+  REAL(jprb)    :: TLAY(SIZE(P)-1)
+  REAL(jprb)    :: QLAY(SIZE(P)-1)
+  REAL(jprb)    :: QMR(SIZE(P))
+  REAL(jprb)    :: FACTOR(SIZE(P)-1)
   REAL(jprb)    :: CHEIG   (10,3)
   REAL(jprb)    :: ZFAC    (10,4)
   REAL(jprb)    :: NDENS   (5,10)
@@ -99,14 +137,14 @@ SUBROUTINE rttov_aer_clim_prof( &
 
 !-----End of header-------------------------------------------------------------
 
-  DATA CHEIG/02_jprb,02_jprb,02_jprb,02_jprb,06_jprb,02_jprb,02_jprb,02_jprb,02_jprb,10_jprb,  &
-             12_jprb,12_jprb,12_jprb,12_jprb,12_jprb,12_jprb,12_jprb,12_jprb,12_jprb,12_jprb,  &
-             35_jprb,35_jprb,35_jprb,35_jprb,35_jprb,35_jprb,35_jprb,35_jprb,35_jprb,35_jprb/
+  DATA CHEIG/02._jprb,02._jprb,02._jprb,02._jprb,06._jprb,02._jprb,02._jprb,02._jprb,02._jprb,10._jprb,  &
+             12._jprb,12._jprb,12._jprb,12._jprb,12._jprb,12._jprb,12._jprb,12._jprb,12._jprb,12._jprb,  &
+             35._jprb,35._jprb,35._jprb,35._jprb,35._jprb,35._jprb,35._jprb,35._jprb,35._jprb,35._jprb/
 
-  DATA ZFAC /8_jprb ,8_jprb ,8_jprb ,8_jprb ,2_jprb ,1_jprb ,1_jprb ,1_jprb ,99_jprb,8_jprb,   &
-             8_jprb ,8_jprb ,8_jprb ,8_jprb ,8_jprb ,8_jprb ,8_jprb ,8_jprb ,8_jprb ,8_jprb,   &
-             99_jprb,99_jprb,99_jprb,99_jprb,99_jprb,99_jprb,99_jprb,99_jprb,99_jprb,99_jprb,  &
-             99_jprb,99_jprb,99_jprb,99_jprb,99_jprb,99_jprb,99_jprb,99_jprb,99_jprb,99_jprb/
+  DATA ZFAC /8._jprb ,8._jprb ,8._jprb ,8._jprb ,2._jprb ,1._jprb ,1._jprb ,1._jprb ,99._jprb,8._jprb,   &
+             8._jprb ,8._jprb ,8._jprb ,8._jprb ,8._jprb ,8._jprb ,8._jprb ,8._jprb ,8._jprb ,8._jprb,   &
+             99._jprb,99._jprb,99._jprb,99._jprb,99._jprb,99._jprb,99._jprb,99._jprb,99._jprb,99._jprb,  &
+             99._jprb,99._jprb,99._jprb,99._jprb,99._jprb,99._jprb,99._jprb,99._jprb,99._jprb,99._jprb/
 
   DATA CCOMP/2,1,0,0,0,                                                    &
              2,1,3,0,0,                                                    &
@@ -119,31 +157,35 @@ SUBROUTINE rttov_aer_clim_prof( &
              2,1,4,3,0,                                                    &
              10,4,9,0,0/
 
-  DATA NDENS/2600_jprb , 0.15_jprb   , 0._jprb     , 0._jprb   , 0._jprb,            &
-             7000_jprb , 0.4_jprb    , 8300_jprb   , 0._jprb   , 0._jprb,            &
-             15700_jprb, 0.6_jprb    , 34300_jprb  , 0._jprb   , 0._jprb,            &
-             28000_jprb, 1.5_jprb    , 130000_jprb , 0._jprb   , 0._jprb,            &
-             2000_jprb , 269.5_jprb  , 30.5_jprb   , 0.142_jprb, 0._jprb,            &
-             1500_jprb , 20_jprb     , 3.2e-3_jprb , 0._jprb   , 0._jprb,            &
-             3800_jprb , 20_jprb     , 3.2e-3_jprb , 5180_jprb , 0._jprb,            &
-             590_jprb  , 10_jprb     , 1.3e-3_jprb , 0._jprb   , 0._jprb,            &
-             1300_jprb , 0.01_jprb   , 1.9_jprb    , 5300_jprb , 0._jprb,            &
-             42.9_jprb , 0.47e-1_jprb, 0.53e-2_jprb, 0._jprb   , 0._jprb/
+  DATA NDENS/2600._jprb , 0.15_jprb   , 0._jprb     , 0._jprb   , 0._jprb,            &
+             7000._jprb , 0.4_jprb    , 8300._jprb  , 0._jprb   , 0._jprb,            &
+             15700._jprb, 0.6_jprb    , 34300._jprb , 0._jprb   , 0._jprb,            &
+             28000._jprb, 1.5_jprb    , 130000._jprb, 0._jprb   , 0._jprb,            &
+             2000._jprb , 269.5_jprb  , 30.5_jprb   , 0.142_jprb, 0._jprb,            &
+             1500._jprb , 20._jprb    , 3.2e-3_jprb , 0._jprb   , 0._jprb,            &
+             3800._jprb , 20._jprb    , 3.2e-3_jprb , 5180._jprb, 0._jprb,            &
+             590._jprb  , 10._jprb    , 1.3e-3_jprb , 0._jprb   , 0._jprb,            &
+             1300._jprb , 0.01_jprb   , 1.9_jprb    , 5300._jprb, 0._jprb,            &
+             42.9_jprb  , 0.47e-1_jprb, 0.53e-2_jprb, 0._jprb   , 0._jprb/
 
-  DATA NDENSFT/438_jprb,0.1241_jprb,292_jprb/
+  DATA NDENSFT/438._jprb,0.1241_jprb,292._jprb/
 
-  DATA NDENSST/3_jprb/
+  DATA NDENSST/3._jprb/
 
   DATA CNUM /2,3,3,3,4,3,4,3,4,3/
 
+!-------------------------------------------------------------------------------
+
 
   NLEV = SIZE(P)
-  ALLOCATE(TEMPP(NLEV), PRES(NLEV), WATER(NLEV), DAIR(NLEV), DMAIR(NLEV), &
-           HGPL(NLEV), INT(NLEV), HL(NLEV), LTICK(NLEV), HFAC(NLEV))
   RLEVSURF = NLEV - LEVSURF + 1
 
   AERPROF(:,:,:)=0.
 
+  IF (GAS_UNITS < 0 .OR. GAS_UNITS > ngases_unit) THEN
+    PRINT *, 'Invalid gas_units'
+    RETURN
+  ENDIF
 
 !---------Compute tickness of the layer----------------------------------------
 
@@ -180,9 +222,35 @@ SUBROUTINE rttov_aer_clim_prof( &
 !-------4.  Unpack input profile------------------------------------------------
 
   DO I=1,NLEV
-      PRES(I)  = P(NLEV-I+1)
+    PRES(I)  = P(NLEV-I+1)
+    TEMPP(I) = T(NLEV-I+1)
+
+    ! Q contains input water vapour profile in units of GAS_UNITS
+    ! QMR contains Q in units of kg/kg
+    ! WATER contains Q on reversed levels in units of ppmv moist
+    IF (GAS_UNITS == 2) THEN
+      ! ppmv moist => ppmv dry
+      QMR(I) =  Q(I) / (1._jprb - 1.E-06_jprb * Q(I))
+      ! ppmv dry => kg/kg
+      QMR(I) = QMR(I) / (Mair * 1.E06_jprb / Mh2o + QMR(I))
+
+      ! ppmv moist
       WATER(I) = Q(NLEV-I+1)
-      TEMPP(I) = T(NLEV-I+1)
+    ELSEIF (GAS_UNITS == 1) THEN
+      ! kg/kg
+      QMR(I) = Q(I)
+
+      ! kg/kg => ppmv dry
+      WATER(I) = (1.E06_jprb * Mair / Mh2o) * Q(NLEV-I+1) / (1._jprb - Q(NLEV-I+1))
+      ! ppmv dry => ppmv moist
+      WATER(I) = WATER(I) / (1._jprb + 1.E-06_jprb * WATER(I))
+    ELSE
+      ! ppmv dry => kg/kg
+      QMR(I) = Q(I) / (Mair * 1.E06_jprb / Mh2o + Q(I))
+
+      ! ppmv dry => ppmv moist
+      WATER(I) = Q(NLEV-I+1) / (1._jprb + 1.E-06_jprb * Q(NLEV-I+1))
+    ENDIF
   ENDDO
 
 !-------5.  Calculate density for dry air (ideal gas)---------------------------
@@ -387,9 +455,18 @@ SUBROUTINE rttov_aer_clim_prof( &
       AERPROF(RILAY,J,:) = AERPROF(RILAY,J,:)/LTICK(ILAY)
     ENDDO
 
-  ENDDO ! J
+    IF (MMR_AER) THEN
+      PLAY = 0.5_jprb * 100._jprb * (P(1:NLEV-1) + P(2:NLEV)) ! Units: Pa
+      TLAY = 0.5_jprb * (T(1:NLEV-1) + T(2:NLEV))
+      QLAY = 0.5_jprb * (QMR(1:NLEV-1) + QMR(2:NLEV))
+      FACTOR = (1._jprb + QLAY * (Mair - Mh2o) / Mh2o) * rgc / Mair
+      FACTOR = PLAY / (TLAY * FACTOR)
+      DO ILAY=1,NLEV-1
+        AERPROF(ILAY,J,:) = AERPROF(ILAY,J,:) * MMR2ND(:) / FACTOR(ILAY)
+      ENDDO
+    ENDIF
 
-  DEALLOCATE(TEMPP, PRES, WATER, DAIR, DMAIR, HGPL, INT, HL, LTICK, HFAC)
+  ENDDO ! J
 
 END SUBROUTINE rttov_aer_clim_prof
 

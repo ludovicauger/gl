@@ -10,16 +10,18 @@
 
 subroutine ifs_init_c(c_conf) bind(c,name='ifs_init_f90')
 use iso_c_binding
-use config_mod
+use fckit_configuration_module
 implicit none
 type(c_ptr), intent(in) :: c_conf
-character(len=4) :: expv
+character(len=:),allocatable :: expv
+type(fckit_configuration) :: yconfig
 
-expv = config_get_string(c_conf, len(expv), "expver");
+yconfig = fckit_configuration(c_conf)
+
+if(.not.yconfig%get("expver",expv)) call abor1('ifs_init_c : expver missing from configuration')
 
 CALL IFS_INIT(expv)
 
-return
 end subroutine ifs_init_c
 
 ! ------------------------------------------------------------------------------

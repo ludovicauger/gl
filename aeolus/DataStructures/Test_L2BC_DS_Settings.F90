@@ -10,7 +10,6 @@ program TestL2BC_DS_Settings
   !      16-Jan-2008  J. de Kloe   phase out integer kind i_
   !
   !  #]
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L2BC_DS_Settings, only:   Set_Default_L2BCds_Settings, &
                                 Get_Cmdline_Options_L2BCds,  &
                                 Print_L2BCds_Settings, &

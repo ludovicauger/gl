@@ -46,7 +46,6 @@ USE YOMCT0             , ONLY : LSPRT
 USE YOMCT3             , ONLY : NSTEP
 USE YOMDYNA            , ONLY : LGRADSP
 USE YOMECTAB           , ONLY : YECVAR
-USE YOMVRTL            , ONLY : LIDMODEL
 USE YOMVRTLX           , ONLY : L801TL
 USE TESTVAR_MIX        , ONLY : LTESTADJM
 USE YOMLUN             , ONLY : NULOUT
@@ -75,7 +74,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !    -------------------------------------------------------------------
 
-#include "gp_model_ad_oops.intfb.h"
+#include "gp_model_ad.intfb.h"
 #include "reset_spert.intfb.h"
 #include "lcnorggad.intfb.h"
 
@@ -101,7 +100,8 @@ ASSOCIATE(NDIM0=>YGFL%NDIM0, NDIM5=>YGFL%NDIM5, NUMFLDS=>YGFL%NUMFLDS, &
  & GMVS_DEPART=>YDGMV5%GMVS_DEPART, GMV_DEPART=>YDGMV5%GMV_DEPART, &
  & YT5=>YDGMV5%YT5, &
  & NSTOP=>YDRIP%NSTOP, &
- & SD_VD=>YDSURF%SD_VD, YSD_VDD=>YDSURF%YSD_VDD)
+ & LEGBRAD=>YDEPHY%LEGBRAD, &
+ & SD_VD=>YDSURF%SD_VD, SD_VN=>YDSURF%SD_VN, YSD_VDD=>YDSURF%YSD_VDD, YSD_VN=>YDSURF%YSD_VN)
 !    -------------------------------------------------------------------
 
 !     ------------------------------------------------------------------
@@ -201,7 +201,12 @@ IF (NSTEP == NSTOP .AND. LEPHYS) CALL RESET_SPERT(YDGEOMETRY,YDSURF,YDMODEL%YRML
 CALL GSTATS(35,0)
 
 IF (CDCONF(4:4) /= '0') THEN
-  CALL GP_MODEL_AD_OOPS(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,CDCONF,PTRAJEC_OOPS)
+  CALL GP_MODEL_AD(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,CDCONF,PTRAJEC_OOPS=PTRAJEC_OOPS)
+ENDIF
+
+IF(LEGBRAD)THEN
+  SD_VN(:,YSD_VN%YACCPR%MP,:)=SD_VN(:,YSD_VN%YACCPR%MP,:)+SD_VN(:,YSD_VN%YACCPR5%MP,:)
+  SD_VN(:,YSD_VN%YACCPR5%MP,:)=0.0_JPRB
 ENDIF
 
 CALL GSTATS(35,1)
@@ -243,16 +248,6 @@ IF (L801TL) THEN
 !$OMP END PARALLEL DO
 ENDIF
 
-!*       3.x IDENTITY MODEL
-IF(CDCONF(3:3) /= '0')THEN
-  IF (LIDMODEL .AND. CDCONF(6:6) == 'V') THEN
-!$OMP WORKSHARE
-    GMV(:,:,1:YT0%NDIM,:) = GMV_DEPART(:,:,1:YT0%NDIM,:)
-    GMVS(:,1:YT0%NDIMS,:) = GMVS_DEPART(:,1:YT0%NDIMS,:)
-    GFL(:,:,1:NDIM0,:)    = GFL_DEPART(:,:,1:NDIM0,:)
-!$OMP END WORKSHARE
-  ENDIF
-ENDIF
 
 !    -------------------------------------------------------------------
 END ASSOCIATE

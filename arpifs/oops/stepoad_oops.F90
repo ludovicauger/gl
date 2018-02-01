@@ -53,7 +53,7 @@ USE FIELDS_MOD         , ONLY : FIELDS
 USE MTRAJ_MOD          , ONLY : MTRAJ
 USE PARKIND1           , ONLY : JPRD, JPIM, JPRB
 USE YOMHOOK            , ONLY : LHOOK, DR_HOOK
-USE YOMCT0             , ONLY : LR2D, LOPDIS, LELAM, LSPRT
+USE YOMCT0             , ONLY : LR2D, LELAM, LSPRT
 USE YOMCT3             , ONLY : NSTEP
 USE YOMLUN             , ONLY : NULOUT
 USE YOMTIM             , ONLY : RSTART, RVSTART, RTIMEF
@@ -61,7 +61,7 @@ USE YOMLCZ             , ONLY : LFORCE, YSPFORCE
 USE VARBC_CLASS        , ONLY : CLASS_VARBC
 USE YOMTRAJ_OOPS       , ONLY : TRAJ_TYPE_OOPS
 USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
-USE CONTROL_VECTORS
+USE CONTROL_VECTORS_MOD
 
 !     ------------------------------------------------------------------
 
@@ -93,7 +93,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "cainin.intfb.h"
-#include "opdis.intfb.h"
 #include "scan2mad_oops.intfb.h"
 #include "spcmad.intfb.h"
 #include "spnorm.intfb.h"
@@ -129,8 +128,6 @@ ASSOCIATE(NGPBLKS=>YDDIM%NGPBLKS, NPROMA=>YDDIM%NPROMA, &
 ! - direct spectral transforms are required
 LL_TST_GPGFL=(CDCONF(7:8) /= '00')
 
-YDMODEL%YRML_PHY_RAD%YRERAD%NSW=2
-YDMODEL%YRML_PHY_SLIN%YREPHLI%LPHYLIN=.TRUE.
 
 CALL USER_CLOCK(PELAPSED_TIME=ZWT,PVECTOR_CP=ZVT,PTOTAL_CP=ZCT)
 ZCT=ZCT-RSTART
@@ -143,9 +140,6 @@ ZJUM=10._JPRB**(INT(LOG10(REAL(MAX(NSTOP-NSTART,1),JPRB)))+1)
 IJUM=NINT(MAX(ZJUM/100._JPRB,1.0_JPRB))
 IF(NSTEP-NSTART <= 10.OR.MOD(NSTEP,IJUM) == 0)THEN
   WRITE(NULOUT,'('' NSTEP ='',I6,'' STEPOAD '',A9)') NSTEP,CDCONF
-ENDIF
-IF (LOPDIS) THEN
-  CALL OPDIS(CDCONF,'STEPOAD ',ZCT,ZVT,ZWT,RSTART,RTIMEF,NSTEP)
 ENDIF
 
 !        0.1   Define configurations for coupling LBC in LAM
@@ -229,6 +223,8 @@ IF(CDCONF(9:9) /= '0')THEN
     ENDIF
   ENDIF
 ENDIF
+WRITE(NULOUT,*)'SPECTRAL STEPOAD after SPCMAD'
+CALL SPNORM(YDGEOMETRY,YDMODEL%YRML_GCONF,YDSPEC)
 
 !     ------------------------------------------------------------------
 !*       8.    DIRECT TRANSFORMS.
@@ -252,8 +248,6 @@ IF(CDCONF(3:8) /= '000000') THEN
   CALL SCAN2MAD_OOPS(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,CDCONF,LL_TST_GPGFL,PTRAJEC_OOPS)
 ENDIF
 
-YDMODEL%YRML_PHY_SLIN%YREPHLI%LPHYLIN=.FALSE.
-YDMODEL%YRML_PHY_RAD%YRERAD%NSW=6
 
 !     ------------------------------------------------------------------
 

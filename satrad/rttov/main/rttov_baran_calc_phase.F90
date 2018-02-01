@@ -1,4 +1,14 @@
-SUBROUTINE RTTOV_BARAN_CALC_PHASE( G, PHANGLE, PHASE)
+! Description:
+!> @file
+!!   Compute phase function for ice cloud from Baran parameterisation
+!
+!> @brief
+!!   Compute phase function for ice cloud from Baran parameterisation
+!!
+!! @param[in]     g                asymmetry parameter
+!! @param[in]     phangle          angles on which to calculate phase function (degrees)
+!! @param[out]    phase            phase function
+!
 ! Copyright:
 !    This software was developed within the context of
 !    the EUMETSAT Satellite Application Facility on
@@ -8,37 +18,36 @@ SUBROUTINE RTTOV_BARAN_CALC_PHASE( G, PHANGLE, PHASE)
 !    within the NWP SAF. The partners in the NWP SAF are
 !    the Met Office, ECMWF, KNMI and MeteoFrance.
 !
-!    Copyright 2012, EUMETSAT, All Rights Reserved.
+!    Copyright 2016, EUMETSAT, All Rights Reserved.
 !
-! Current Code Owner: SAF NWP
+SUBROUTINE RTTOV_BARAN_CALC_PHASE( G, PHANGLE, PHASE)
 
-USE PARKIND1, ONLY : JPRB
+  USE PARKIND1, ONLY : JPRB
 !INTF_OFF
-USE PARKIND1, ONLY : JPIM
-USE RTTOV_CONST, ONLY : DEG2RAD
+  USE PARKIND1, ONLY : JPIM
+  USE RTTOV_CONST, ONLY : DEG2RAD
 !INTF_ON
-IMPLICIT NONE
+  IMPLICIT NONE
 
-REAL(KIND=JPRB),INTENT(IN)  :: G          ! Asymetry factor
-REAL(KIND=JPRB),INTENT(IN)  :: PHANGLE(:) ! angles(degrees)
-REAL(KIND=JPRB),INTENT(OUT) :: PHASE(:)   ! phase function
+  REAL(KIND=JPRB),INTENT(IN)  :: G
+  REAL(KIND=JPRB),INTENT(IN)  :: PHANGLE(:)
+  REAL(KIND=JPRB),INTENT(OUT) :: PHASE(:)
 !INTF_END
 
-REAL(KIND=JPRB) :: v  ! angle (rd)
-REAL(KIND=JPRB) :: AA
-REAL(KIND=JPRB) :: BB
-REAL(KIND=JPRB) :: P
-REAL(KIND=JPRB) :: X
-REAL(KIND=JPRB) :: ALPHA
-REAL(KIND=JPRB) :: NORM
-REAL(KIND=JPRB) :: BETA
-REAL(KIND=JPRB) :: DD
+  REAL(KIND=JPRB) :: v  ! angle (rd)
+  REAL(KIND=JPRB) :: AA
+  REAL(KIND=JPRB) :: BB
+  REAL(KIND=JPRB) :: P
+  REAL(KIND=JPRB) :: X
+  REAL(KIND=JPRB) :: ALPHA
+  REAL(KIND=JPRB) :: NORM
+  REAL(KIND=JPRB) :: BETA
+  REAL(KIND=JPRB) :: DD
 
+  INTEGER(KIND=JPIM) :: NPHANGLE
+  INTEGER(KIND=JPIM) :: J
 
-INTEGER(KIND=JPIM) :: NPHANGLE
-INTEGER(KIND=JPIM) :: J
-
-NPHANGLE = SIZE(PHANGLE)
+  NPHANGLE = SIZE(PHANGLE)
 
   AA=1.-G*G
   
@@ -86,7 +95,7 @@ NPHANGLE = SIZE(PHANGLE)
       NORM=0.1481E+03-0.2025E+03*G+0.4949E+02*G*G
       ALPHA=NORM/SQRT(G)
     ENDIF
-    IF ( ( G .LE. 0.9_JPRB ) .AND. ( G .GE. 0.8_JPRB ) ) THEN
+    IF ( ( G .LE. 0.9_JPRB ) .AND. ( G .GT. 0.8_JPRB ) ) THEN
       NORM=0.2771E+03-0.5102E+03*G+0.2329E+03*G*G
       ALPHA=NORM/SQRT(G)
     ENDIF

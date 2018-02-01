@@ -145,6 +145,8 @@ DO JS = 1, NPLATFORMS
        ISATIDS(17,1:2) = (/ 208,17 /)
        ISATIDS(18,1:2) = (/ 209,18 /)
        ISATIDS(19,1:2) = (/ 223,19 /)
+       ISATIDS(20,1:2) = (/ 225,20 /)
+       ISATIDS(21,1:2) = (/ 226,21 /)
       
        ISERIES = PLATFORM_ID_NOAA
 
@@ -192,6 +194,10 @@ DO JS = 1, NPLATFORMS
        ISATIDS( 6,1:2) = (/ 257,13 /)
        ISATIDS( 7,1:2) = (/ 258,14 /)
        ISATIDS( 8,1:2) = (/ 259,15 /)
+       ISATIDS( 9,1:2) = (/ 270,16 /)
+       ISATIDS(10,1:2) = (/ 271,17 /)
+       ISATIDS(11,1:2) = (/ 272,18 /)
+       ISATIDS(12,1:2) = (/ 273,19 /)
 
        ISERIES = PLATFORM_ID_GOES
 
@@ -210,6 +216,7 @@ DO JS = 1, NPLATFORMS
        ISATIDS( 1,1:2) = (/ 520, 1 /)
        ISATIDS( 2,1:2) = (/ 521, 2 /)
        ISATIDS( 3,1:2) = (/ 522, 3 /)
+       ISATIDS( 4,1:2) = (/ 523, 4 /)
 
        ISERIES = PLATFORM_ID_FY3
 

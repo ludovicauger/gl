@@ -48,7 +48,7 @@
 USE PARKIND1  ,ONLY : JPIM     ,JPRD
 
 USE odb_module, only : ODB_tdiff
-USE bufr_module
+use bufr_mod
 
 #ifdef NAG
 use f90_unix_env, only: iargc, getarg

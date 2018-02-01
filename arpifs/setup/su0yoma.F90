@@ -78,14 +78,17 @@ USE YOMLUN             , ONLY : NULOUT, NULNAM
 USE YOMRIP0            , ONLY : NINDAT, NSSSSS
 USE YOMCT0             , ONLY : LMINIM, LELAM, LOBS, LR2D
 USE ENKF_MIX           , ONLY : SETUP_ENKF
-USE YOMMP0             , ONLY : NPRINTLEV
+USE YOMMP0             , ONLY : NPRINTLEV, MYPROC, LOUTPUT
 USE SATS_MIX           , ONLY : SUSATS
 USE YOMCLMICST         , ONLY : SETUP_CLMICST
 USE MPL_MODULE         , ONLY : MPL_COMM
 USE YEMLBC_INIT         , ONLY : SUELBC_INIT
 USE INTDYN_MOD         , ONLY : SUINTDYN
+#ifdef WITH_FCKIT
+USE FCKIT_MODULE       , ONLY : FCKIT_LOG
+#endif
 #ifdef WITH_ATLAS
-USE ATLAS_MODULE       , ONLY : ATLAS_INIT, ATLAS_INFO
+USE ATLAS_MODULE       , ONLY : ATLAS_LIBRARY
 #endif
 
 !     ------------------------------------------------------------------
@@ -109,6 +112,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sudimf1.intfb.h"
 #include "sudimf2.intfb.h"
 #include "sudim_traj.intfb.h"
+#include "suacv.intfb.h"
 #include "sudyna.intfb.h"
 #include "suechk.intfb.h"
 #include "suect0.intfb.h"
@@ -155,22 +159,26 @@ CLINE='----------------------------------'
 !*    Determine if message passing or shared memory version is used
 CALL SUMPINI
 
-!*    Initialize YOMLUN
+!*    Initialize YOMLUN and FCKIT_LOG
 CALL SULUN
+#ifdef WITH_FCKIT
+IF(LOUTPUT) THEN
+  CALL FCKIT_LOG%SET_FORTRAN_UNIT(UNIT=NULOUT,STYLE=FCKIT_LOG%PREFIX)
+  IF(MYPROC == 1) CALL FCKIT_LOG%ADD_STDOUT(STYLE=FCKIT_LOG%PREFIX)
+ELSE
+  CALL FCKIT_LOG%RESET()
+ENDIF
+CALL FCKIT_LOG%INFO("fcKit logging setup",FLUSH=.TRUE.)
+#endif
 WRITE(NULOUT,*) '--- End of logical units setup ------',CLINE
 
 !*    Initialize computer time
 WRITE(NULOUT,*) '------ Set up computer time ---------',CLINE
 CALL SUTIM(NULOUT)
 
-#ifdef WITH_ATLAS
-
-WRITE(NULOUT,*) ! blank line
-
 !*     Initialize Atlas
-CALL ATLAS_INIT( COMM=MPL_COMM, OUTPUT_UNIT=NULOUT )
-CALL ATLAS_INFO()
-
+#ifdef WITH_ATLAS
+CALL ATLAS_LIBRARY%INITIALISE( COMM=MPL_COMM )
 #endif
 
 !*    Prints quantities computed in SUMPINI (printings must be done after calling SULUN).
@@ -200,6 +208,10 @@ IF (LELAM)  CALL SUECT0(NULOUT)
 !*    Initialize Ensemble Kalman Filter options
 WRITE(NULOUT,*) '--- Set up ENKF options ---------',CLINE
 CALL SETUP_ENKF
+
+!*    Initialize Augmented control variable options
+WRITE(NULOUT,*) '--- Set up ENKF options ---------',CLINE
+CALL SUACV(NULOUT)
 
 !     Initialize MASS VF Option
 WRITE(NULOUT,*) '--- Set up MASS VF Option ---------',CLINE
@@ -288,6 +300,10 @@ CALL SUDIM_TRAJ(YDGEOMETRY%YRDIM)
 WRITE(NULOUT,*) '------ Set up YOMRIP variables ',CLINE
 CALL SURIP(YDGEOMETRY%YRDIM,YDMODEL%YRML_GCONF%YRRIP)
 
+!* TEMPORARY HACK OLIVIER
+!*    Initialize remainder of suarg 
+!!call suarg_datestuff(ydmodel%yrml_gconf%yrrip)
+
 !*    Initialize file handling
 WRITE(NULOUT,*) '---- Set up files handling, FA --',CLINE
 CALL SUOPH(YDGEOMETRY)
@@ -306,7 +322,7 @@ CALL SUDIMF1(YDMODEL)
 
 !*    Initialize pointers to save ECMWF physical tendencies
 WRITE(NULOUT,*) '------ Set up pointers to save ECMWF physical tendencies ------',CLINE
-CALL SUSAVTEND(YDMODEL%YRML_PHY_G%YRSLPHY)
+CALL SUSAVTEND(YDMODEL%YRML_PHY_EC%YREPHY%LSLPHY,YDMODEL%YRML_PHY_G%YRSLPHY)
 
 !*    Set up unified_treatment grid-point fields
 WRITE(NULOUT,*) '---- Set up unified_treatment grid-point fields -',CLINE

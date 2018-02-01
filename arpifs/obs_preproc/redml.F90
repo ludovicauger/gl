@@ -50,6 +50,7 @@ SUBROUTINE REDML(KLEN)
 !     2007-Mar-02   D. Tan     Omit Doppler Wind Lidar HLoS codetype.
 !     2011-Jun-03   M. Rennie  Remove checks based on DWL
 !     2014-Oct-02   B. Ingleby Add BTEMTHN
+!     2017-May-09   B. Ingleby Remove 300 level check for BTEMTHN (drift change)
 
 !     ------------------------------------------------------------------
 
@@ -129,17 +130,16 @@ OBS_LOOP1: DO JOBS = 1, ILEN
   CALL NGENADA(JOBS,INADA)
   IF(INADA == 0) CYCLE OBS_LOOP1
 
-!*          1.4   VERTICAL THINNING OF HIGH RESOLUTION REPORTS
+!*          1.4   VERTICAL THINNING OF BUFR RADIOSONDE REPORTS
 
   IF(NBTEMDUP >= 2) THEN
     ! BTEMDUP has already checked for duplicate BTEM reports
     ! Perform thinning within single reports
     ICDTYP = ROBHDR(JOBS,MDB_CODETYPE_AT_HDR)
-    IF (INT(ROBHDR(JOBS,MDB_NUMLEV_AT_HDR)) > 300 .AND. &
-      & ANY(ICDTYP == ICDBUFR(:))) THEN
+    IF (ANY(ICDTYP == ICDBUFR(:))) THEN
       CALL BTEMTHN(JOBS)
+      CYCLE OBS_LOOP1
     ENDIF
-    IF (ANY(ICDTYP == ICDBUFR(:))) CYCLE OBS_LOOP1
   ENDIF
 
 !*          1.5   UPDATE COUNTER

@@ -12,7 +12,6 @@ module kvt_module
   !                         routines that we have now.
   !  13-Mar-3006 J. de Kloe added CompareAsReal option to the 
   !                         Compare_XML_to_KVT_item routine
-  !  12-May-2006 D. Tan     Null use of ParKind1 module
   !  31-Jul-2006 J. de Kloe added buffered versions of the write routines
   !  26-Jun-2007 J. de Kloe activated actual comparing of integer and real
   !                         items in Compare_XML_to_KVT_item_Repl()
@@ -29,7 +28,6 @@ module kvt_module
   !
   !  #]
   !  #[ Modules used:
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE DirectBinaryIO, only: DirectBinaryIO_fileunit_type
   USE Buffering, only: BufferedFile_type, &
                        WriteNextBytesBuffered, ReadNextBytesBuffered

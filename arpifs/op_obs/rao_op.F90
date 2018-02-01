@@ -61,6 +61,7 @@ USE YOMHOOK       , ONLY : LHOOK, DR_HOOK
 USE YOMDB
 USE YOMCST        , ONLY : RG
 USE YOEAEROP      , ONLY : ALF_SU, ALF_OM, ALF_DD, ALF_SS, ALF_BC, ALF_NI, ALF_AM
+USE YOEAERATM     , ONLY : YREAERATM
 USE YOEAERSNK     , ONLY : YREAERSNK
 USE YOEAERSRC     , ONLY : YREAERSRC
 USE GOM_PLUS      , ONLY : TYPE_GOM_PLUS, IH
@@ -104,7 +105,7 @@ REAL(KIND=JPRB), ALLOCATABLE   :: ZAERTAU(:,:)
 REAL(KIND=JPRB), ALLOCATABLE   :: ZAERF(:,:,:) ! aer mixing ratios from traj (interpolated to obs locations)
 REAL(KIND=JPRB), DIMENSION(KLEN,KLEVG) :: ZAERFMR ! fine aer mixing ratios from traj
 REAL(KIND=JPRB), ALLOCATABLE :: ZALF(:)
-REAL(KIND=JPRB)    :: ZRHCL(KLEN,KLEVG), ZAEREXT, ZDP
+REAL(KIND=JPRB)    :: ZRHCL(KLEN,KLEVG), ZAEREXT, ZDP, ZFAC
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -114,6 +115,7 @@ LOGICAL :: LLPHYLIN
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('RAO_OP',0,ZHOOK_HANDLE)
 ASSOCIATE(&
+ & RSS_RH80_MASSFAC=>YREAERATM%RSS_RH80_MASSFAC, &
  & RRHTAB=>YREAERSNK%RRHTAB, &
  & NMAXTAER=>YREAERSRC%NMAXTAER, NTYPAER=>YREAERSRC%NTYPAER)
 
@@ -208,8 +210,10 @@ DO JJ=1,KMXCOUNT
 
 ! Always double check dimensioning of arrays ALF_** in yoeaerop.F90 !!!!!!!!!
 ! It has changed a number of times!!!!!!!!
+         ZFAC=1.0_JPRB
          IF (ITYP == 1) THEN
           ZALF(JAER)=ALF_SS(IRH(JL,JK),IWAVLINDEX,1) !only one bin of SS contributes
+          ZFAC=RSS_RH80_MASSFAC
          ELSEIF (ITYP == 2) THEN                     
           ZALF(JAER)=ALF_DD(1,IWAVLINDEX)            !only one bin of DD contributes
          ELSEIF (ITYP == 3) THEN
@@ -231,7 +235,7 @@ DO JJ=1,KMXCOUNT
             ZALF(JAER)=ZALF(JAER)*1000._JPRB ! conversion from m^2/g to m^2/kg
 
             ZDP=YDGP5%PRESH(JL,JK,IH)-YDGP5%PRESH(JL,JK-1,IH)
-            ZAEREXT=ZAERF(JL,JK,JAER)*ZALF(JAER)
+            ZAEREXT=ZAERF(JL,JK,JAER)*ZFAC*ZALF(JAER)
 
             ZAERTAU(JL,JAER)=ZAERTAU(JL,JAER)+ ZAEREXT*(ZDP/RG)
 

@@ -49,10 +49,11 @@ USE YOMGEM     , ONLY : TGEM
  REAL(KIND=JPRB)                :: ZOBSERR, ZOBS
  REAL(KIND=JPRB)                :: ZHOOK_HANDLE, ZOBSANG
 
-#include "getdb.h"
-#include "putdb.h"
+#include "getdb.intfb.h"
+#include "putdb.intfb.h"
 !
 #include "fcobs.func.h"
+
 #include "openmp_obs.h"
 
  IF (LHOOK) CALL DR_HOOK('SMOS_UPDATE',0,ZHOOK_HANDLE)

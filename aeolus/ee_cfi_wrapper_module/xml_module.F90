@@ -11,7 +11,6 @@ module XML_module
   !   02-Mar-2006 J. de Kloe added xml_tree_add_and_set_attribute
   !                          and added use of the xml_node_type
   !   04-Apr-2006 D. Tan     Cleanup in eof/error handling
-  !   12-May-2006 D. Tan     Null use of ParKind1 module
   !   21-Jul-2006 J. de Kloe adapted to ee_cfi 3.5
   !   28-Jul-2006 J. de Kloe added deletion of tempfile and use of pid
   !   09-Mar-2007 D. Tan     Update ee_mph_name, ee_sph_name, make public
@@ -52,9 +51,14 @@ module XML_module
   !   09-Aug-2016 J. de Kloe add an extra check on the new optional
   !                          workaround_long_path parameter to the
   !                          xml_node_get_string subroutine
+  !   12-Aug-2016 J. de Kloe add a similar optional parameter and check
+  !                          in subroutine xml_tree_read_string_attribute
+  !   15-Aug-2016 J. de Kloe reimplement path handling so the
+  !                          workaround_long_path is no longer needed
+  !   21-Jun-2017 J. de Kloe remove some no longer used variables
+  !
   !  #]
   !  #[ Modules used:
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE ErrorHandler, only: no_error, error_xml, error_reading_file, &
                           error_programming, error_opening_file,&
                           error_allocate, error_c_interface !, &
@@ -63,6 +67,7 @@ module XML_module
   USE LunManager, only: get_lun, free_lun
   USE numerics, only: i2_, i4_, i8_,nbytes_i4_,nbytes_i8_
   USE logging, only: logmsg, log_error
+  USE stringtools, only: split_on_first_delimiter
   !  #]
   !  #[ Parameter/Variable/Type declarations
   implicit none
@@ -1301,7 +1306,7 @@ contains
   end subroutine xml_tree_add_and_set_attribute
     !  #]
   subroutine xml_tree_read_string_attribute(xml_tree,path,attr_name,&
-                                            attr_value,error_flag,silent)
+                                            attr_value, error_flag, silent)
     !  #[ get an attribute value from a given path
     TYPE(xml_node_type), pointer :: xml_tree
     !integer,          intent(in)  :: xml_tree
@@ -1310,7 +1315,7 @@ contains
     character(len=*), intent(out) :: attr_value
     integer,          intent(out) :: error_flag
     logical, optional, intent(in) :: silent
-
+    
     ! local variables
     integer(i2_) :: longsize
     integer :: c_error
@@ -1318,7 +1323,7 @@ contains
     integer(i8_) :: c_error_c8
     integer(i4_) :: x_node_c4
     integer(i8_) :: x_node_c8
-    character(len=max_str_len) :: c_string_attr_value
+    character(len=max_str_len) :: c_string_attr_value, remaining_path
     logical :: be_silent
 
     error_flag = no_error
@@ -1335,6 +1340,11 @@ contains
     END IF
 
     c_error = xml_no_c_error ! init to be sure
+    attr_value(:) = ' '
+    
+    call walk_path_if_needed(xml_tree, path, remaining_path, error_flag)
+    if (error_flag .ne. no_error) return
+       
     ! this code seems not to work with ee_cfi library 3.4
     ! this is a BUG in this library ! (still a problem for 3.7.1)
     !call xf_tree_read_string_attribute(xml_tree,string_f90_to_c(path),&
@@ -1343,13 +1353,13 @@ contains
     if (longsize .eq. nbytes_i4_) then
        x_node_c4 = int(xml_tree%x,i4_)
        call xf_tp_read_string_node_value_c4(x_node_c4, &
-            string_f90_to_c(trim(path)//"/@"//trim(attr_name)), &
+            string_f90_to_c(trim(remaining_path)//"/@"//trim(attr_name)), &
             c_string_attr_value, c_error_c4)
        c_error = int(c_error_c4)
     else
        x_node_c8 = int(xml_tree%x,i8_)
        call xf_tp_read_string_node_value_c8(x_node_c8, &
-            string_f90_to_c(trim(path)//"/@"//trim(attr_name)), &
+            string_f90_to_c(trim(remaining_path)//"/@"//trim(attr_name)), &
             c_string_attr_value, c_error_c8)
        c_error = int(c_error_c8)
     end if
@@ -1359,6 +1369,7 @@ contains
           print *,"occurred when calling: xf_tp_read_string_node_value()"
           !print *,"occurred when calling: xf_tree_read_string_attribute()"
           print *,"with path:          ",trim(path)
+          print *,"and with remaining_path: ",trim(remaining_path)
           print *,"and attribute name: ",trim(attr_name)
           call xml_print_error(c_error)
        end if
@@ -1812,8 +1823,7 @@ contains
   end subroutine xml_tree_set_string_node_value
     !  #]
   !------------------------------------------
-  subroutine xml_node_get_string(xml_tree, path, text, error_flag, &
-                                 workaround_long_path)
+  subroutine xml_node_get_string(xml_tree, path, text, error_flag)
     !  #[
 
     TYPE(xml_node_type), pointer :: xml_tree
@@ -1821,7 +1831,6 @@ contains
     character(len=*),  intent(in)  :: path       ! input
     character(len=*),  intent(out) :: text       ! result
     integer,           intent(out) :: error_flag ! result
-    logical, optional, intent(in)  :: workaround_long_path
 
     ! local variables
     integer(i2_) :: longsize
@@ -1830,22 +1839,11 @@ contains
     integer(i8_) :: c_error_c8
     integer(i4_) :: x_node_c4
     integer(i8_) :: x_node_c8
-    character(len=max_str_len) :: c_string_value
+    character(len=max_str_len) :: c_string_value, remaining_path
     integer :: exp_c_error
     
     error_flag = no_error
     longsize = get_size_of_long()
-
-    if (present(workaround_long_path)) then
-       if (workaround_long_path) then
-          call logmsg(log_error,"ERROR in xml_get_node_string: "//&
-               "the optional parameter workaround_long_path is currently "//&
-               "not yet implemented for the ee_CFI based xml handling. "//&
-               "Please use the simple_xml module if you encounter this error.")
-          error_flag = error_reading_file
-          return
-       end if
-    end if
     
     IF (.not. associated(xml_tree) ) THEN
        print *,"problem: tree seems not associated ..."
@@ -1856,6 +1854,9 @@ contains
     c_error = xml_no_c_error ! init to be sure
     text(:) = ' '
 
+    call walk_path_if_needed(xml_tree, path, remaining_path, error_flag)
+    if (error_flag .ne. no_error) return
+    
     ! name used to be:
     !  xf_tree_path_read_string_node_value_()
     ! but this exceeds the 31 char limit for fortran
@@ -1863,12 +1864,12 @@ contains
     if (longsize .eq. nbytes_i4_) then
        x_node_c4 = int(xml_tree%x,i4_)
        call xf_tp_read_string_node_value_c4(x_node_c4, &
-            string_f90_to_c(path), c_string_value, c_error_c4)
+            string_f90_to_c(remaining_path), c_string_value, c_error_c4)
        c_error = int(c_error_c4)
     else
        x_node_c8 = int(xml_tree%x,i8_)
        call xf_tp_read_string_node_value_c8(x_node_c8, &
-            string_f90_to_c(path), c_string_value, c_error_c8)
+            string_f90_to_c(remaining_path), c_string_value, c_error_c8)
        c_error = int(c_error_c8)
     end if
     IF (c_error .lt. xml_no_c_error) THEN
@@ -1890,6 +1891,7 @@ contains
           print *,"c_error = ",c_error
           print *,"occurred when calling: xf_tp_read_string_node_value()"
           print *,"with path: ",trim(path)
+          print *,"and with remaining_path: ",trim(remaining_path)
           call xml_print_error(c_error)
           error_flag = error_xml
           return
@@ -1897,9 +1899,112 @@ contains
     END IF
 
     text = string_c_to_f90(c_string_value)
-    
+
   end subroutine xml_node_get_string
 
+    !  #]
+
+  subroutine walk_path_if_needed(xml_tree, path_in, path_out, error_flag)
+    !  #[
+    TYPE(xml_node_type), pointer :: xml_tree
+    character(len=*),           intent(in)  :: path_in
+    character(len=max_str_len), intent(out) :: path_out
+    integer,                    intent(out) :: error_flag
+    
+    ! local variables
+    integer(i2_) :: longsize
+    integer :: c_error
+    integer(i4_) :: c_error_c4
+    integer(i8_) :: c_error_c8
+    integer(i4_) :: x_node_c4
+    integer(i8_) :: x_node_c8
+    integer :: max_path_len
+    character(len=max_str_len) :: remaining_path, part1, part2
+    logical :: end_of_path_reached
+
+    error_flag = no_error
+    longsize = get_size_of_long()
+    path_out(:) = ' '
+    part1(:) = ' '
+    part2(:) = ' '
+    remaining_path(:) = ' '
+    remaining_path = path_in
+
+    if (longsize .eq. nbytes_i4_) then
+       max_path_len = int(get_xf_max_path_length_c4())
+    else
+       max_path_len = int(get_xf_max_path_length_c8())
+    end if
+    
+    if (len_trim(path_in) .gt. max_path_len) then
+       ! split the path in segments, and walk the segments.
+       ! This may be slower than the path function, but it works
+       ! for very long paths.
+       end_of_path_reached = .false.
+       do while (.not. end_of_path_reached)
+
+          if (remaining_path(1:1) .eq. '/') then
+             ! special threatment for root
+             call Split_on_first_delimiter(remaining_path(2:), '/', &
+                                           part1, part2)
+             part1 = '/'//trim(part1)
+          else
+             call Split_on_first_delimiter(remaining_path, '/', part1, part2)
+          end if
+
+          ! for debugging only
+          !print *,'part1 = ['//trim(part1)//']'
+          !print *,'part2 = ['//trim(part2)//']'
+
+          ! DUMMYTEST: hardcoded path
+          !part1 = '/Earth_Explorer_File'
+
+          if (len_trim(part1) .gt. max_path_len) then
+             call logmsg(log_error, 'ERROR in walk_path_if_needed: '//&
+                  'current path section is too large and can not be '//&
+                  'processed by the ee_cfi_software xml file handling. '//&
+                  'You could try to use the simple_xml module, but most '//&
+                  'probably this indicates some programming mistake...')
+             error_flag = error_reading_file
+             return
+          end if
+          
+          if (longsize .eq. nbytes_i4_) then
+             x_node_c4 = int(xml_tree%x,i4_)
+             call xf_tree_go_to_path_node_c4(x_node_c4, &
+                          string_f90_to_c(part1), c_error_c4)
+             c_error = int(c_error_c4)
+          else
+             x_node_c8 = int(xml_tree%x,i8_)
+             call xf_tree_go_to_path_node_c8(x_node_c8, &
+                          string_f90_to_c(part1), c_error_c8)
+             c_error = int(c_error_c8)
+          end if
+          IF (c_error .lt. xml_no_c_error) THEN
+             print *,"c_error = ",c_error
+             print *,"occurred when calling: xf_tree_go_to_path_node()"
+             print *,"with path: ",trim(path_in)
+             call xml_print_error(c_error)
+             error_flag = error_xml
+             return
+          END IF
+
+          if (len_trim(part2) .ne. 0) then
+             remaining_path = part2
+          else
+             end_of_path_reached = .true.
+          end if
+       end do
+       
+       ! set the remaining_path to '.' to allow use of the generic call
+       ! to xf_tp_read_string_node_value below
+       remaining_path = '.'
+
+    end if
+
+    path_out = remaining_path
+
+  end subroutine walk_path_if_needed
     !  #]
   subroutine xml_check_node_exists(xml_tree, path, exists, error_flag)
     !  #[
@@ -2195,8 +2300,8 @@ contains
     integer :: pos_xmlns
     integer :: pos_schemaversion
     character(len=512) :: line
-    character(len=512) :: line_xmlns
-    character(len=512) :: line_schemaversion
+!    character(len=512) :: line_xmlns ! not used
+!    character(len=512) :: line_schemaversion ! not used
     !character(len=max_str_len) :: xml_root_name
     
     logical :: attr_found_xmlns
@@ -2257,7 +2362,7 @@ contains
           if (pos+len("xmlns=")-1 .lt. len_trim(line)) then
              if ( line(pos:pos+len("xmlns=")-1) .eq. "xmlns=") then
                 attr_found_xmlns = .true.
-                line_xmlns = line
+!                line_xmlns = line
                 pos_xmlns = pos
              end if
           end if
@@ -2266,7 +2371,7 @@ contains
              if ( line(pos:pos+len("schemaversion=")-1) .eq. &
                   "schemaversion=") then
                 attr_found_schemaversion = .true.
-                line_schemaversion = line
+!                line_schemaversion = line
                 pos_schemaversion = pos
              end if
           end if

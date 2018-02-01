@@ -119,6 +119,10 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZMEANU(:), ZMEANV(:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZABUF(:,:,:), ZAUX(:,:,:)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+#ifdef __INTEL_COMPILER
+INTRINSIC :: SHAPE ! Fails with Intel compiler as it thinks we use ATLAS shape function
+#endif
+
 
 !      -----------------------------------------------------------
 

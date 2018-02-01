@@ -1,41 +1,35 @@
+! Description:
+!> @file
+!!   Executable for converting an ASCII RTTOV-SCATT Mietable file
+!!   to binary format.
+!
+!> @brief
+!!   Executable for converting an ASCII RTTOV-SCATT Mietable file
+!!   to binary format.
+!!
+!! @details
+!!   Usage:
+!!   $ rttov_ascii2bin_scattcoef.exe \-\-coef-in  ... \-\-coef-out  ...
+!!
+!!   The output filename should end in '.bin'
+!!
+!
+! Copyright:
+!    This software was developed within the context of
+!    the EUMETSAT Satellite Application Facility on
+!    Numerical Weather Prediction (NWP SAF), under the
+!    Cooperation Agreement dated 25 November 1998, between
+!    EUMETSAT and the Met Office, UK, by one or more partners
+!    within the NWP SAF. The partners in the NWP SAF are
+!    the Met Office, ECMWF, KNMI and MeteoFrance.
+!
+!    Copyright 2015, EUMETSAT, All Rights Reserved.
 !
 PROGRAM rttov_ascii2bin_scattcoef
-  ! Description:
-  ! converts an ascii RTTOV coefficient file to binary format
-  !
-  ! Copyright:
-  !    This software was developed within the context of
-  !    the EUMETSAT Satellite Application Facility on
-  !    Numerical Weather Prediction (NWP SAF), under the
-  !    Cooperation Agreement dated 25 November 1998, between
-  !    EUMETSAT and the Met Office, UK, by one or more partners
-  !    within the NWP SAF. The partners in the NWP SAF are
-  !    the Met Office, ECMWF, KNMI and MeteoFrance.
-  !
-  !    Copyright 2010, EUMETSAT, All Rights Reserved.
-  !
-  ! Method:
-  !
-  ! Current Code Owner: SAF NWP
-  !
-  ! History:
-  ! Version   Date     Comment
-  ! -------   ----     -------
-  !  1.0   29/04/2010  Based on rttov_ascii2bin_coef (T Wilhelmsson)
-  !  1.1   06/12/2011  Update to RTTOV10 style (T Wilhelmsson)          
-  !
-  ! Code Description:
-  !   Language:           Fortran 90.
-  !   Software Standards: "European Standards for Writing and
-  !     Documenting Exchangeable Fortran 90 Code".
-  !
-  ! Declarations:
-  ! Modules used:
-  ! Imported Type Definitions:
 
 #include "throw.h"
   Use parkind1, Only : jpim, jprb
-  Use rttov_types, Only : rttov_coef, rttov_scatt_coef
+  Use rttov_types, Only : rttov_coefs, rttov_scatt_coef, rttov_options_scatt
   Use rttov_const, Only : rttov_magic_string, rttov_magic_number
   Use rttov_getoptions
   Use rttov_unix_env, Only : rttov_iargc, rttov_exit
@@ -50,7 +44,7 @@ PROGRAM rttov_ascii2bin_scattcoef
   !-------------------
   ! coefficient structure
   
-  Type(rttov_coef )      :: coef_rttov        ! clear-sky coefficients
+  Type(rttov_coefs)      :: coef_rttov        ! clear-sky coefficients
   Type(rttov_scatt_coef) :: coef_scatt        ! coefficients
 
   ! Logical units for input/output
@@ -58,10 +52,8 @@ PROGRAM rttov_ascii2bin_scattcoef
   ! error return code for subroutines
   Integer(Kind=jpim) :: err,io_status
 
+  Type(rttov_options_scatt) :: opts_scatt
   Character (len=256)   :: f_coef_in = '', f_coef_out = ''
-
-
-  Real(KIND=JPRB) :: ZHOOK_HANDLE
 
   !- End of header --------------------------------------------------------
 
@@ -77,10 +69,10 @@ PROGRAM rttov_ascii2bin_scattcoef
 
   file_id = 10
   Call rttov_opencoeff (err, f_coef_in, file_id)
-  THROWM(err /= 0, 'RTTOV_ASCII2BIN_SCATTCOEF: Error opening input file '//f_coef_in)
+  THROWM(err /= 0, 'RTTOV_ASCII2BIN_SCATTCOEF: Error opening input file '//Trim(f_coef_in))
   INFO('Reading from ASCII coefficient file '//f_coef_in)
-  Call rttov_read_scattcoeffs(err, coef_rttov, coef_scatt, file_id)
-  THROWM(err /= 0, 'RTTOV_ASCII2BIN_SCATTCOEF: Error reading file '//f_coef_in)
+  Call rttov_read_scattcoeffs(err, opts_scatt, coef_rttov, coef_scatt, file_id)
+  THROWM(err /= 0, 'RTTOV_ASCII2BIN_SCATTCOEF: Error reading file '//Trim(f_coef_in))
   Close ( unit = file_id )
 
   coef_scatt%conv_rain(:) = 1._JPRB/coef_scatt%conv_rain(:)
@@ -90,7 +82,7 @@ PROGRAM rttov_ascii2bin_scattcoef
 
   INFO('Writing to binary coefficient file '//f_coef_out)
   Call rttov_opencoeff (err, f_coef_out, file_id, for_output=.True., lbinary=.True.)
-  THROWM(err /= 0, 'RTTOV_ASCII2BIN_SCATTCOEF: Error opening output file '//f_coef_out)
+  THROWM(err /= 0, 'RTTOV_ASCII2BIN_SCATTCOEF: Error opening output file '//Trim(f_coef_out))
 
   ! Write a string that could be displayed
   ! Write a real number to be able to check single/double precision

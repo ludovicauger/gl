@@ -1,110 +1,129 @@
-
+module allobstlad_interface_mod
 !> Interfaces to be called from C++ for Fortran handling of
 !> observation operator trajectories.
+use iso_c_binding
+use allobs_oper_mod
+use obs_space_mod
+use allobs_interface_mod
+!use odb_list_mod
+implicit none
+
+private
+ ! NOTE Linked list of objects is shared with allobs, 
+
+contains
+! ------------------------------------------------------------------------------
+
+subroutine obs_equiv_tl_c(c_self,c_odb,c_gom,c_ovec,c_bias,c_gom5,c_tcv,c_tcv5) bind(c,name='allobs_equiv_tl_f90')
+
+use obsvec_mod
+use varbc_class , only : class_varbc
+use yomlun      , only : nulout
+use gom_list_mod, only : get_gom
+use supergom_class
+use obsbiasllists,only : get_obsbias_increment
+use obsbias_tcvllists,only : get_obsbias_tcv,get_obsbias_tcv_increment
+use obsvec_interface_mod
+use tovscv_mod
+
+implicit none
+
+integer(kind=c_int), intent(in) :: c_self
+integer(kind=c_int), intent(in) :: c_odb
+integer(kind=c_int), intent(in) :: c_gom
+integer(kind=c_int), intent(in) :: c_ovec
+integer(kind=c_int), intent(in) :: c_bias
+integer(kind=c_int), intent(in) :: c_gom5
+integer(kind=c_int), intent(in) :: c_tcv
+integer(kind=c_int), intent(in) :: c_tcv5
+
+type(allobs_oper), pointer :: self
+type(type_obsvec), pointer :: ovec
+class(class_supergom), pointer :: ygom
+class(class_supergom), pointer :: ygom5
+type(class_varbc), pointer :: bias
+type(tovscv),      pointer :: ytcv
+type(tovscv),      pointer :: ytcv5
+
+self=>get_allobs(c_self)
+!odb=>get_odb(c_odb)
+ygom=>get_gom(c_gom)
+ovec=>get_obsvector(c_ovec)
+bias=>get_obsbias_increment(c_bias)
+ytcv=>get_obsbias_tcv_increment(c_tcv)
+ytcv5=>get_obsbias_tcv(c_tcv5)
+
+ygom5=>get_gom(c_gom5)
+!!call models_list%get(c_model,model_obj)
+
+write(nulout,*)'OBS_EQUIV_TL gom in'
+call ygom%print_rms()
+write(nulout,*)'OBS_EQUIV_TL gom5'
+call ygom5%print_rms()
+
+call obs_equiv_tl(self,ovec,bias,ygom,ygom5,ytcv,ytcv5)
+
+call printinfo(ovec, 'OBS_EQUIV_TL out')
+
+end subroutine obs_equiv_tl_c
 
 ! ------------------------------------------------------------------------------
 
-SUBROUTINE OBS_EQUIV_TL_C(C_SELF,C_ODB,C_GOM,C_OVEC,C_BIAS,C_GOM5,C_MODEL) BIND(C,NAME='allobs_equiv_tl_f90')
+subroutine obs_equiv_ad_c(c_self,c_odb,c_gom,c_ovec,c_bias,c_gom5,c_tcv,c_tcv5) bind(c,name='allobs_equiv_ad_f90')
 
-USE ISO_C_BINDING
-USE ALLOBS_OPER_MOD
-USE OBSVEC_MOD
-USE TYPE_MODEL  , ONLY : MODEL
-USE VARBC_CLASS , ONLY : CLASS_VARBC
-USE YOMLUN      , ONLY : NULOUT
-USE GOM_LIST_MOD, ONLY : GOM_LIST
-USE SUPERGOM_CLASS
-USE MODEL_LIST_MOD
-USE PM_LINKED_LIST_MOD
+use iso_c_binding
+use allobs_oper_mod
+use obsvec_mod
+use varbc_class, only : class_varbc
+use yommp0   , only : myproc
+use yomlun   , only : nulout
+use supergom_class
+use gom_list_mod, only : get_gom
+use obsbiasllists,only : get_obsbias_increment
+use obsbias_tcvllists,only : get_obsbias_tcv,get_obsbias_tcv_increment
+use obsvec_interface_mod
+use tovscv_mod
 
-IMPLICIT NONE
+implicit none
 
-TYPE(C_PTR), INTENT(IN) :: C_SELF
-TYPE(C_PTR), INTENT(IN) :: C_ODB
-INTEGER(KIND=C_INT), INTENT(IN) :: C_GOM
-TYPE(C_PTR), INTENT(INOUT) :: C_OVEC
-TYPE(C_PTR), INTENT(IN) :: C_BIAS
-INTEGER(KIND=C_INT), INTENT(IN) :: C_GOM5
-INTEGER(KIND=C_INT), INTENT(IN) :: C_MODEL
-
-TYPE(ALLOBS_OPER), POINTER :: SELF
-TYPE(TYPE_OBSVEC), POINTER :: OVEC
-CLASS(CLASS_SUPERGOM), POINTER :: YGOM
-CLASS(CLASS_SUPERGOM), POINTER :: YGOM5
-TYPE(CLASS_VARBC), POINTER :: BIAS
-CLASS(MODEL)     , POINTER :: MODEL_OBJ
-
-CALL C_F_POINTER(C_SELF,SELF)
-!CALL C_F_POINTER(C_ODB,ODB)
-CALL GOM_LIST%GET(C_GOM, YGOM)
-CALL C_F_POINTER(C_OVEC,OVEC)
-CALL C_F_POINTER(C_BIAS,BIAS)
-CALL GOM_LIST%GET(C_GOM5, YGOM5)
-CALL MODELS_LIST%GET(C_MODEL,MODEL_OBJ)
-
-WRITE(NULOUT,*)'OBS_EQUIV_TL gom in'
-CALL YGOM%PRINT_RMS()
-WRITE(NULOUT,*)'OBS_EQUIV_TL gom5'
-CALL YGOM5%PRINT_RMS()
-
-CALL OBS_EQUIV_TL(MODEL_OBJ%YRML_PHY_EC%YREPHY,MODEL_OBJ%YRML_PHY_MF, SELF,OVEC,BIAS,YGOM,YGOM5)
-
-CALL PRINTINFO(OVEC, 'OBS_EQUIV_TL out')
-
-END SUBROUTINE OBS_EQUIV_TL_C
-
-! ------------------------------------------------------------------------------
-
-SUBROUTINE OBS_EQUIV_AD_C(C_SELF,C_ODB,C_GOM,C_OVEC,C_BIAS,C_GOM5,C_MODEL) BIND(C,NAME='allobs_equiv_ad_f90')
-
-USE ISO_C_BINDING
-USE ALLOBS_OPER_MOD
-USE OBSVEC_MOD
-USE VARBC_CLASS, ONLY : CLASS_VARBC
-USE YOMMP0   , ONLY : MYPROC
-USE YOMLUN   , ONLY : NULOUT
-USE SUPERGOM_CLASS
-USE GOM_LIST_MOD, ONLY : GOM_LIST
-USE TYPE_MODEL  , ONLY : MODEL
-USE MODEL_LIST_MOD
-USE PM_LINKED_LIST_MOD
-
-IMPLICIT NONE
-
-TYPE(C_PTR), INTENT(IN) :: C_SELF
-TYPE(C_PTR), INTENT(IN) :: C_ODB
-INTEGER(KIND=C_INT), INTENT(IN) :: C_GOM
-TYPE(C_PTR), INTENT(IN) :: C_OVEC
-TYPE(C_PTR), INTENT(INOUT) :: C_BIAS
-INTEGER(KIND=C_INT), INTENT(IN) :: C_GOM5
-INTEGER(KIND=C_INT), INTENT(IN) :: C_MODEL
+integer(kind=c_int), intent(in) :: c_self
+integer(kind=c_int), intent(in) :: c_odb
+integer(kind=c_int), intent(in) :: c_gom
+integer(kind=c_int), intent(in) :: c_ovec
+integer(kind=c_int), intent(in) :: c_bias
+integer(kind=c_int), intent(in) :: c_gom5
+integer(kind=c_int), intent(in) :: c_tcv
+integer(kind=c_int), intent(in) :: c_tcv5
 
 
-TYPE(ALLOBS_OPER), POINTER :: SELF
-TYPE(TYPE_OBSVEC), POINTER :: OVEC
-CLASS(CLASS_SUPERGOM), POINTER :: YGOM
-CLASS(CLASS_SUPERGOM), POINTER :: YGOM5
-TYPE(CLASS_VARBC), POINTER :: BIAS
-CLASS(MODEL)     , POINTER :: MODEL_OBJ
+type(allobs_oper), pointer :: self
+type(type_obsvec), pointer :: ovec
+class(class_supergom), pointer :: ygom
+class(class_supergom), pointer :: ygom5
+type(class_varbc), pointer :: bias
+type(tovscv),      pointer :: ytcv
+type(tovscv),      pointer :: ytcv5
 
-CALL C_F_POINTER(C_SELF,SELF)
-!CALL C_F_POINTER(C_ODB,ODB)
-CALL GOM_LIST%GET(C_GOM, YGOM)
-CALL C_F_POINTER(C_OVEC,OVEC)
-CALL C_F_POINTER(C_BIAS,BIAS)
-CALL GOM_LIST%GET(C_GOM5, YGOM5)
-CALL MODELS_LIST%GET(C_MODEL, MODEL_OBJ)
+self=>get_allobs(c_self)
+!odb=>get_odb(c_odb)
+ygom=>get_gom(c_gom)
+ovec=>get_obsvector(c_ovec)
+bias=>get_obsbias_increment(c_bias)
+ygom5=>get_gom(c_gom5)
+ytcv=>get_obsbias_tcv_increment(c_tcv)
+ytcv5=>get_obsbias_tcv(c_tcv5)
 
-WRITE(NULOUT,*)'OBS_EQUIV_AD gom 5'
-CALL YGOM5%PRINT_RMS()
+write(nulout,*)'OBS_EQUIV_AD gom 5'
+call ygom5%print_rms()
 
-CALL PRINTINFO(OVEC, 'OBS_EQUIV_AD in')
+call printinfo(ovec, 'OBS_EQUIV_AD in')
 
-CALL OBS_EQUIV_AD(MODEL_OBJ%YRML_PHY_EC%YREPHY,MODEL_OBJ%YRML_PHY_MF, SELF,OVEC,BIAS,YGOM,YGOM5 )
+call obs_equiv_ad(self,ovec,bias,ygom,ygom5,ytcv,ytcv5)
 
-WRITE(NULOUT,*)'OBS_EQUIV_AD gom out'
-CALL YGOM%PRINT_RMS()
+write(nulout,*)'OBS_EQUIV_AD gom out'
+call ygom%print_rms()
 
-END SUBROUTINE OBS_EQUIV_AD_C
+end subroutine obs_equiv_ad_c
 
 ! ------------------------------------------------------------------------------
+end module allobstlad_interface_mod

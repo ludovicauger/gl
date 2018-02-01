@@ -18,7 +18,6 @@ program TestL2B_Rayleigh_MDS
   !
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L2B_Rayleigh_MDS, only: L2B_Rayleigh_MDS_type, Init_L2B_Rayleigh_MDS, &
        Print_L2B_Rayleigh_MDS, &
        Write_L2B_Rayleigh_MDS, Read_L2B_Rayleigh_MDS, &
