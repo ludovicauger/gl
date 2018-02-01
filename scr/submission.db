@@ -1,4 +1,4 @@
-# $Id: submission.db 5251 2007-08-08 12:53:28Z ksa $   -*- cperl -*-
+# $Id$
 # define the  jobs and their submission sequences
 #------------------------------------------------
 # Gerard Cats, July 2004
@@ -87,7 +87,11 @@ if ( $dtg eq $dtgbeg and
   } ;
 
 } else {
-  $complete = 1 if ( &Env('ANASURF',$ensmbr) ne 'none' and ($SMSNAME =~ m~Boundaries/Prep_ini_surfex~ )) ;
+  $complete = 1 if ( ($SMSNAME =~ m~Boundaries/Prep_ini_surfex~ ) and
+                     (&Env('ANASURF',$ensmbr) ne 'none' ) and 
+                     (&Env('ANASURF',$ensmbr) ne 'fgcopy' and $dtg ne $dtgbeg or
+                      &Env('ANASURF',$ensmbr) ne 'fgcopy' )) ;
+
   $complete = 1 if ($SMSNAME =~ m~Festat~ && $dtg ne $ENV{DTGEND} ) ;
 }
 
