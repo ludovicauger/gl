@@ -552,7 +552,7 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
   fi
 fi
 
-if [ "$ANASURF" != "none" ] ; then
+if [ "$ANASURF" != "none" -a "$ANASURF" != "fgcopy" ] ; then
   # First AnSFC for 4DVAR when ANASURF_MODE=before or after is FCINT/2 before DTG
   start_4dv=$(( FCINT / 2 ))
   if [ "$ANAATMO" = "4DVAR" -a "$ANASURF_MODE" = "before" ]; then
