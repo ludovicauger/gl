@@ -2152,9 +2152,6 @@
 'NAENSEMBLE' => '1,',
 'NAEMEMBER' => 'NAEMEMBER,',
  },
- NAMTHLIM=>{
-  'NASCAWVC' => '82,',
- },
  NAMVAR=>{
 'LTOVSCV' => '.TRUE.,',
 'LVARBC' => 'LVARBC,',
@@ -2246,6 +2243,9 @@
   'USURICE' => '0.5,',
   'USURICL' => '1.,',
   'USURID' => '0.1,',
+ },
+ NAERAD=>{
+  'LSRTM' => '.FALSE.,',
  },
  NAMSCC=>{
   'RFIND_RAD1C(1)' => '278000.,',
