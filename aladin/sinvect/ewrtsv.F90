@@ -50,7 +50,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMVAR   , ONLY : NSIM4D, LTWLCZ, LTWGRA
-USE CONTROL_VECTORS
+USE CONTROL_VECTORS_MOD
 
 !     ------------------------------------------------------------------
 

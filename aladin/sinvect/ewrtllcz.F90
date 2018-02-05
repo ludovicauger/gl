@@ -44,7 +44,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN    ,ONLY : NULOUT
 
-USE CONTROL_VECTORS
+USE CONTROL_VECTORS_MOD
 
 !     ------------------------------------------------------------------
 

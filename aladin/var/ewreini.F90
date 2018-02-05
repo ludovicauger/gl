@@ -38,7 +38,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT3   , ONLY : NSTEP
 USE YOMVAR   , ONLY : LTWGRA, LGRASCAL
-USE CONTROL_VECTORS
+USE CONTROL_VECTORS_MOD
 USE VARBC_CLASS,ONLY: CLASS_VARBC
 
 !     ------------------------------------------------------------------

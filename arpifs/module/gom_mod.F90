@@ -137,7 +137,7 @@ TYPE TYPE_GOM_INTERP
 END TYPE
 
 !LLL INTEGER(KIND=JPIM), PARAMETER :: NGOMVAR = 67 ! Number of GOM variables (GOM**1)
-INTEGER(KIND=JPIM), PARAMETER :: NGOMVAR = 71 ! Number of GOM variables (GOM**1)
+INTEGER(KIND=JPIM), PARAMETER :: NGOMVAR = 74 ! Number of GOM variables (GOM**1)
 
 TYPE TYPE_GVAR
   CHARACTER(LEN=10)  :: VAR_NAME
@@ -251,7 +251,7 @@ END TYPE
 TYPE(TYPE_GOM_ID), PARAMETER :: GID=TYPE_GOM_ID(1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,&
   & 16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,&
   & 43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,&
-  & 70,71)
+  & 70,71,72,73,74)
 
 ! GOM**4 GOM names and number of dimensions
 ! NOTE: due to Fortran 90 rules, each string here must be padded to 10 characters.
@@ -303,8 +303,8 @@ TYPE(TYPE_GVAR), PARAMETER :: GVAR(NGOMVAR) = (/&
   & TYPE_GVAR('cl_tcls   ',1),&! 2m temperature (group CL=CLS)
   & TYPE_GVAR('cl_hucls  ',1),&! 2m humidity (group CL=CLS)
   & TYPE_GVAR('cl_ucls   ',1),&! 10m u-wind (group CL=CLS)
-  & TYPE_GVAR('cl_vcls  ',1),&! 10m v-wind (group CL=CLS)
-  & TYPE_GVAR('cl_nucls   ',1),&! 10m neutral u-wind (group CL=CLS)
+  & TYPE_GVAR('cl_vcls   ',1),&! 10m v-wind (group CL=CLS)
+  & TYPE_GVAR('cl_nucls  ',1),&! 10m neutral u-wind (group CL=CLS)
   & TYPE_GVAR('cl_nvcls  ',1),&! 10m neutral v-wind (group CL=CLS)
   ! Group X2
   & TYPE_GVAR('x2_prwa   ',1),&! Liquid precipitation fields in CANARI (group X2=XTRP2)

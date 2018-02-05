@@ -670,7 +670,6 @@ integer(kind=jpim) :: vvel=166
 integer(kind=jpim) :: prehyds=999
 ! * Dynamically-assigned COMPO 3D fields
 integer(kind=jpim) :: compo_3d_first = 1001
-integer(kind=jpim) :: compo_3d_first = 1001
 integer(kind=jpim) :: compo_3d_last = 1100
 
   ! Surface (see surface_fields_mix.F90)

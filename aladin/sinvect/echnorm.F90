@@ -56,7 +56,7 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMCST   , ONLY : RCPD
 USE YOMCVA   , ONLY : SCALP_STRUCT 
 USE YOMLCZ   , ONLY : NEWNORMT0
-USE CONTROL_VECTORS
+USE CONTROL_VECTORS_MOD
 
 !     ------------------------------------------------------------
 
