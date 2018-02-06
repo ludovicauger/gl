@@ -210,7 +210,7 @@ $par_job{'ZHUGEPAGES'}    = 'export LOADHUGEPAGES="yes"' ;
                        'Wrapup','SaniDisk','obsmon_sync_stat');
 
 # Bacjground jobs on cca
-@backg_cca_list= ('Boundary_strategy','Prepare_cycle');
+@backg_cca_list= ();
 
 # Serial batch jobs on cca
 @serial_cca_list = ('default','Soda_oi_main','Testbed_comp','Makeup_configure');
