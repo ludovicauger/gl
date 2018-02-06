@@ -1,4 +1,4 @@
-ARCH=centos6.gfortran.openmpi
+ARCH=redhat7.gfortran.openmpi
 
 
 # CPP
@@ -30,9 +30,10 @@ MKDIR   := mkdir
 RMDIR   := rmdir
 
 # GRIB API
-GRIB_API_PATH     ?= $(HM_LIB)/src/grib_api
-GRIB_API_INCLUDE  ?= -I$(GRIB_API_PATH)/fortran
-GRIB_API_LIB      ?= -L$(GRIB_API_PATH)/fortran/.libs -lgrib_api_f90 -L$(GRIB_API_PATH)/src/.libs -lgrib_api
+#GRIB_API_PATH     ?= $(HM_LIB)/src/grib_api
+GRIB_API_PATH     ?= /opt/metapp/grib_api/1.16.0/gnu
+GRIB_API_INCLUDE  ?= -I$(GRIB_API_PATH)/include
+GRIB_API_LIB      ?= -L$(GRIB_API_PATH)/lib -lgrib_api_f90 -L$(GRIB_API_PATH)/lib -lgrib_api
 
 #
 # ALADIN libraries 
