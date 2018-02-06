@@ -616,9 +616,9 @@ if [[ ( $ODBBASE = all  &&  ( $ANAATMO = 3DVAR || $ANAATMO = 4DVAR )) || $ODBTYP
 fi
 
 if [ "$ODBBASE" != "all" ] ; then
-  canBASES=${types_BASE_can}
-else
   canBASES=${ODBBASE}
+else
+  canBASES=${types_BASE_can}
 fi
 
 if [[ ( $ODBBASE = all  &&  "$ANASURF" != "none" ) || $ODBTYPE = CAN ]]; then
