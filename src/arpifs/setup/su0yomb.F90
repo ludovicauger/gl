@@ -191,6 +191,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "inifger.intfb.h"
 #include "sualcan.intfb.h"
 #include "sualcos.intfb.h"
+#include "sualcosjo.intfb.h"
 #include "sualctv.intfb.h"
 #include "sualdyn_ddh.intfb.h"
 #include "sualfoutc.intfb.h"
@@ -407,7 +408,7 @@ WRITE(NULOUT,*) '-- Set up nudging arrays allocation-',CLINE
 CALL SUALNUD(YDGEOMETRY)
 
 IF ( NCONF == 701 ) THEN
-  CALL SUALCOS(YDGEOMETRY)
+  CALL SUALCOSJO
   CALL SUALGES(YDGEOMETRY,JB_STRUCT)
   IF (LELAM) CALL SUELGES(YDGEOMETRY)
 ENDIF
