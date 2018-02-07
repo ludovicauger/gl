@@ -1631,10 +1631,6 @@
 # Canari
 %canari=(
  NAMPHMSE=>{
-  'LFMREAD' => 'LFMREAD',
-  'LFMWRIT' => 'LFMWRIT',
-  'LFAPGD'  => 'LFAPGD',
-  'CLSURFEX_FNAME'=>'"PREP"',
  },
  NACOBS=>{
 'ORODIF' => '10000.,',

@@ -294,10 +294,10 @@
 %assim_surfex=(
  NAM_NACVEG=>{
    NECHGU      => ''.$ENV{FCINT}.',',
-   RCLIMCA     => '0.,',
-   RCLISST     => '0.05,',
-   SIGH2MO     => '0.10,',
-   SIGT2MO     => '1.0,',
+   XRCLIMCA     => '0.,',
+   XRCLISST     => '0.05,',
+   XSIGH2MO     => '0.10,',
+   XSIGT2MO     => '1.0,',
    LOBS2M      => '.TRUE.,',
    LOBSWG      => '.FALSE.,',
  },
