@@ -151,7 +151,7 @@ if [ $ODB_CCMA_CREATE_DIRECT -eq 1 ];then
   else
     IOBUF=1m
   fi
-  create_ioassign -l "CCMA" -b 8m -n ${NPROC}
+  create_ioassign -l "CCMA" -n ${NPROC}
   grep ECMA ${d_DBVAR}/ECMA/IOASSIGN >> ${IOASSIGN} || true
   cd -
 else
