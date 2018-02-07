@@ -18,15 +18,15 @@ export HM_LIB=$HM_DATA/lib		# directory for scripts, compiled objects, executabl
 export MAKEUP=yes
 
 if [ "$MAKEUP" = "yes" ]; then
-# Set MAKE_OWN_PRECOMPILED=yes if you want to make your own pre-compiled binaries.
-# These will be placed in $PRECOMPILED. If $PRECOMPILED already exists, HARMONIE will be 
-# built on top of PRECOMPILED's compiled binaries.
-export MAKE_OWN_PRECOMPILED=no
-export MAKEUP_BUILD_DIR=$HM_LIB
+  # Set MAKE_OWN_PRECOMPILED=yes if you want to make your own pre-compiled binaries.
+  # These will be placed in $PRECOMPILED. If $PRECOMPILED already exists, HARMONIE will be 
+  # built on top of PRECOMPILED's compiled binaries.
+  export MAKE_OWN_PRECOMPILED=no
+  export MAKEUP_BUILD_DIR=$HM_LIB
   # Path to auxiliry libraries,. GRIB/BUFR/dummies
-export AUXLIBS=$MAKEUP_BUILD_DIR/util/auxlibs/      # directory for auxiliary libraries
-export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_405/bufrtables/                      # directory with BUFR tables
-export BUFRTAB_DIR=$HM_LIB/util/auxlibs/bufr_405/bufrtables/                      # directory with BUFR
+  export AUXLIBS=$MAKEUP_BUILD_DIR/util/auxlibs/      # directory for auxiliary libraries
+  export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_405/bufrtables/                      # directory with BUFR tables
+  export BUFRTAB_DIR=$HM_LIB/util/auxlibs/bufr_405/bufrtables/                      # directory with BUFR
   export LOCAL_DEFINITION_TEMPLATES=$AUXLIBS/gribex_000350/gribtemplates/  # Grib tables
   export ECMWF_LOCAL_TABLE_PATH=$AUXLIBS/gribex_000350/gribtables/         # Grib definitions
 else
@@ -95,10 +95,10 @@ export CDP=${CDP-$HM_LIB/msms/sms_cdp}
 export JOBOUTDIR=$HM_DATA
 
 # Configuration identifier for gmkpack and util config files
-export NETCDF_LIB="-L/opt/netcdf4.3.0/lib/ -lnetcdf -L/opt/netcdf-fortran-4.2/lib/ -lnetcdff -ldl"
-export NETCDF_INCLUDE="-I/opt/netcdf4.3.0/include -I/opt/netcdf-fortran-4.2/include/"
-export HDF5_INCLUDE="-I/opt/hdf5-1.8.11/include/"
-export HDF5_LIB="/opt/hdf5-1.8.11/lib/libhdf5hl_fortran.a /opt/hdf5-1.8.11/lib/libhdf5_fortran.a /opt/hdf5-1.8.11/lib/libhdf5.a"
-export LD_LIBRARY_PATH=/opt/netcdf4.3.0/lib/:/opt/hdf5-1.8.11/lib/:$LD_LIBRARY_PATH
+export NETCDF_LIB="-L/usr/lib/ -lnetcdf -L/usr/lib/ -lnetcdff -ldl"
+export NETCDF_INCLUDE="-I/usr/include"
+export HDF5_INCLUDE="-I/usr/lib/x86_64-linux-gnu/hdf5/serial/include"
+export HDF5_LIB="/usr/lib/x86_64-linux-gnu/hdf5/serial/lib/libhdf5hl_fortran.a /usr/lib/x86_64-linux-gnu/hdf5/serial/lib/libhdf5_fortran.a /usr/lib/x86_64-linux-gnu/hdf5/serial/lib/libhdf5.a"
+export LD_LIBRARY_PATH=/usr/lib/:/opt/hdf5-1.8.11/lib/:$LD_LIBRARY_PATH
 
 export HARMONIE_CONFIG=linux.gfortran.mpi.ubuntu

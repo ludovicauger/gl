@@ -59,6 +59,7 @@ sub get_job
    &build_list() ;
 
    # Job specific changes
+   $job_list{'Makeup'}{'ZNPROC'} = 'export NPROC=8' ;
 
    $job_list{'Bator'}{'ZNPOOLS_CANARI'} = 'export NPOOLS_CANARI='.$nproc ;
 
