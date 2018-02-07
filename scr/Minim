@@ -144,7 +144,7 @@ fi
         -e "s/NCONF=NCONF/NCONF=131/g" \
         -e "s/CNMEXP=CNMEXP/CNMEXP=\"MIN1\"/g" \
         -e "s/CUSTOP=CUSTOP/CUSTOP=\"t0\"/g" \
-        -e "s/TSTEP=TSTEP/TSTEP=$TSTEP/g" \
+        -e "s/UTSTEP=UTSTEP/UTSTEP=$TSTEP/g" \
         -e "s/LSLAG=LSLAG/LSLAG=.TRUE./g" \
         -e "s/LBGPERT=LBGPERT/LBGPERT=$LBGPERT/"  \
         -e "s/NBGVECS=NBGVECS/NBGVECS=$NBGVECS/"  \
