@@ -23,10 +23,6 @@ export PRECOMPILED=
 export MAKE_OWN_PRECOMPILED=no 
 export MAKEUP_BUILD_DIR=$HM_LIB
 export MAKEUP_BUILD_GRIB_API_FLAG="" # Use system library
-export GRIB_API=/opt/metapp/grib_api/1.16.0/gnu
-export GRIB_TEMPLATES_PATH=$GRIB_API/share/grib_api/samples
-export GRIB_SAMPLES_PATH=$GRIB_API/share/grib_api/samples
-export GRIB_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$GRIB_API/share/grib_api/definitions
 
 export SCHEDULER=${SCHEDULER-ECFLOW}
 export ECFLOWUI=${ECFLOWUI-ecflowview}
@@ -42,6 +38,7 @@ module purge
 
 # Load OpenMPI module
 module load mpi/openmpi-x86_64
+module load grib_api/gnu/1.16.0
 
 # Check modules
 module list
@@ -51,10 +48,11 @@ module list
 export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_405/bufrtables/  # directory with BUFR tables
 
 # GRIB_API
-export GRIB_TEMPLATES_PATH=$HM_LIB/util/grib_api/samples
-export GRIB_SAMPLES_PATH=$HM_LIB/util/grib_api/samples
-export GRIB_DEFINITION_PATH=$HM_LIB/util/grib_api/definitions:$HM_LIB/util/gl_grib_api/definitions
-export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:${HM_LIB}/util/grib_api/fortran/.libs:${HM_LIB}/util/grib_api/src/.libs
+export GRIB_API=/opt/metapp/grib_api/1.16.0/gnu
+export GRIB_TEMPLATES_PATH=$GRIB_API/share/grib_api/samples
+export GRIB_SAMPLES_PATH=$GRIB_API/share/grib_api/samples
+#export GRIB_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$GRIB_API/share/grib_api/definitions
+export GRIB_DEFINITION_PATH=$GRIB_API/share/grib_api/definitions
 
 # Climate data location
 export HM_CLDATA=/data/nwp/harmonie_climate/43h1
