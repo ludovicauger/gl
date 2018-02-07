@@ -63,6 +63,7 @@ USE MODD_ASSIM, ONLY : LASSIM, LAROME, LALADSURF, CASSIM_ISBA, NVAR, XF, XF_PATC
                        LEXTRAP_SEA,LEXTRAP_WATER,LEXTRAP_NATURE,LOBSHEADER,NOBSMAX, &
                        CFILE_FORMAT_FG,CFILE_FORMAT_LSM,CFILE_FORMAT_OBS,CFILE_FORMAT_CLIM,&
                        NNCO,LWATERTG2,LOBSNAT
+USE MODD_SURF_ATM_TURB_n, ONLY : SURF_ATM_TURB_t
 !
 USE MODD_FORC_ATM,       ONLY : CSV, XDIR_ALB, XSCA_ALB, XEMIS, XTSRAD, XTSUN, XZS, &
                                 XZREF, XUREF, XTA, XQA, XSV, XU, XV, XSW_BANDS,     &
@@ -220,6 +221,7 @@ LOGICAL :: GFRAC, GDIAG_GRID, GSURF_BUDGET, GRAD_BUDGET, GCOEF,    &
            GSURF_MISC_BUDGET_ISBA, GPGD_TEB, GSURF_MISC_BUDGET_TEB
 !
 REAL(KIND=JPRB)                  :: ZHOOK_HANDLE
+TYPE(SURF_ATM_TURB_t) :: YLSURF_ATM_TURB
 ! ******************************************************************************************
 !
 INFOMPI=1
@@ -449,6 +451,8 @@ DO NIFIC = INB,1,-1
   CALL DEALLOC_SURF_ATM_n(YSURF_CUR)
   !
   IF ( CASSIM_ISBA=='EKF  ' .AND. NIFIC==1 ) LREAD_ALL = .TRUE.
+  !
+  YLSURF_ATM_TURB%LCOEFKTKE=.FALSE.  ! default: don't use TOUCANS turbulence
   !    
   ! Initialize the SURFEX interface
   CALL IO_BUFF_CLEAN
@@ -457,6 +461,7 @@ DO NIFIC = INB,1,-1
                        CSV, XCO2, XRHOA, XZENITH, XAZIM, XSW_BANDS,     &
                        XDIR_ALB, XSCA_ALB, XEMIS, XTSRAD, XTSURF,       &
                        IYEAR, IMONTH, IDAY, ZTIME,                      &
+                       YLSURF_ATM_TURB,                                 &
                        YATMFILE, YATMFILETYPE, YTEST              )
   !
   IF ( CASSIM_ISBA=='EKF  ' .OR. CASSIM_ISBA=='ENKF ' ) THEN
@@ -1119,11 +1124,12 @@ DO IENS = 1,ISIZE
     ! Initialize the SURFEX interface
     CALL IO_BUFF_CLEAN
     CALL INIT_SURF_ATM_n(YSURF_CUR, &
-                            CSURF_FILETYPE,YINIT, LLAND_USE, ISIZE_FULL, ISV, ISW,  &
+                         CSURF_FILETYPE,YINIT, LLAND_USE, ISIZE_FULL, ISV, ISW,  &
                          CSV, XCO2, XRHOA, XZENITH, XAZIM, XSW_BANDS,     &
                          XDIR_ALB, XSCA_ALB, XEMIS, XTSRAD, XTSURF,       &
                          IYEAR, IMONTH, IDAY, ZTIME,                      &
-                          YATMFILE, YATMFILETYPE, YTEST              )
+                         YLSURF_ATM_TURB,                                 &
+                         YATMFILE, YATMFILETYPE, YTEST              )
     !
     !
     DO JL=1,NVAR

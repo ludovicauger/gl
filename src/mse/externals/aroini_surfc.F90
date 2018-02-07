@@ -72,9 +72,9 @@ USE MODD_FROMMPA,  ONLY   : CSV_MSE, NSV_CHEMBEG_MSE, NSV_CHEMEND_MSE, &
                             NSV_DSTDEPBEG_MSE, NSV_DSTDEPEND_MSE,      &
                             NSV_CO2_MSE
 #ifdef USE_SODA
-USE MODD_ASSIM,      ONLY : LASSIM,CASSIM_ISBA,XF,YF_PATCH,&
-                          & INCV,NVAR,NOBSTYPE,XAT2M_ISBA,&
-                          & XAHU2M_ISBA,XVAR,XOBS
+USE MODD_ASSIM,      ONLY : LASSIM,CASSIM_ISBA,XF,XF_PATCH,&
+                          & NNCV,NVAR,NOBSTYPE,XAT2M_ISBA,&
+                          & XAHU2M_ISBA,CVAR,COBS
 #endif
 USE MODD_SURF_ATM_TURB_n, ONLY : SURF_ATM_TURB_t
 USE MODI_GET_FRAC_N
@@ -297,34 +297,34 @@ INTEGER                           :: IOBS
 #ifdef USE_SODA
   ! Assign the control/perturbed state vectors if running EKF
   IF ( LASSIM .AND. CASSIM_ISBA == "EKF" ) THEN
-    IF (SUM(INCV) /= NVAR) THEN
-      WRITE(*,*) 'INCONSISTENCY in set-up of CONTROL VARIABLES',SUM(INCV),NVAR
+    IF (SUM(NNCV) /= NVAR) THEN
+      WRITE(*,*) 'INCONSISTENCY in set-up of CONTROL VARIABLES',SUM(NNCV),NVAR
       CALL ABOR1_SFX('INCONSISTENCY in set-up of CONTROL VARIABLES')
     ENDIF
 
     IF ( ZIVAR == 0 ) THEN   
       ALLOCATE(XF(YSURFEX_ARO_CUR%U%NSIZE_NATURE,YSURFEX_ARO_CUR%IM%I%NPATCH,NVAR+1,NVAR))
-      ALLOCATE(YF_PATCH(YSURFEX_ARO_CUR%U%NSIZE_NATURE,YSURFEX_ARO_CUR%IM%I%NPATCH,NVAR+1,NOBSTYPE))
+      ALLOCATE(XF_PATCH(YSURFEX_ARO_CUR%U%NSIZE_NATURE,YSURFEX_ARO_CUR%IM%I%NPATCH,NVAR+1,NOBSTYPE))
     ENDIF
     IF (( ZIVAR > 0 ) .AND. (ZIVAR <= (NVAR + 1) ))  THEN
       ! Set the global state values for this control value
       ! The control run has index ZIVAR=1
       DO IOBS = 1,NOBSTYPE
-        SELECT CASE (TRIM(XOBS(IOBS)))
+        SELECT CASE (TRIM(COBS(IOBS)))
           CASE("T2M")
-            YF_PATCH(:,:,ZIVAR,IOBS) = XAT2M_ISBA(:,:)
+            XF_PATCH(:,:,ZIVAR,IOBS) = XAT2M_ISBA(:,:)
           CASE("HU2M")
-            YF_PATCH(:,:,ZIVAR,IOBS) = XAHU2M_ISBA(:,:)
+            XF_PATCH(:,:,ZIVAR,IOBS) = XAHU2M_ISBA(:,:)
           CASE("WG1")
-            YF_PATCH(:,:,ZIVAR,IOBS) = YSURFEX_ARO_CUR%IM%I%XWG(:,1,:)
+            XF_PATCH(:,:,ZIVAR,IOBS) = YSURFEX_ARO_CUR%IM%I%XWG(:,1,:)
           CASE DEFAULT
-            CALL ABOR1_SFX("Mapping of "//XOBS(IOBS)//" is not defined in AROINI_SURFC!")
+            CALL ABOR1_SFX("Mapping of "//COBS(IOBS)//" is not defined in AROINI_SURFC!")
         END SELECT
       ENDDO
 
       ! Prognostic fields for assimilation (Control vector)
       DO IIVAR = 1,NVAR
-        SELECT CASE (TRIM(XVAR(IIVAR)))
+        SELECT CASE (TRIM(CVAR(IIVAR)))
           CASE("TG1")
             XF(:,:,ZIVAR,IIVAR) = YSURFEX_ARO_CUR%IM%I%XTG(:,1,:)
           CASE("TG2")
@@ -334,7 +334,7 @@ INTEGER                           :: IOBS
           CASE("WG2")
             XF(:,:,ZIVAR,IIVAR) = YSURFEX_ARO_CUR%IM%I%XWG(:,2,:)
           CASE DEFAULT
-            CALL ABOR1_SFX("Mapping of "//TRIM(XVAR(IIVAR))//" is not defined in AROINI_SURFC!")
+            CALL ABOR1_SFX("Mapping of "//TRIM(CVAR(IIVAR))//" is not defined in AROINI_SURFC!")
         END SELECT
       ENDDO
     ENDIF
