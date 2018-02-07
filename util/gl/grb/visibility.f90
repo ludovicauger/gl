@@ -7,7 +7,7 @@ SUBROUTINE prep_visibility(par_ind,nreadkey,readkey,geo,allfld)
  USE glkind, ONLY: jpim,jprb
  USE typez,            ONLY : geometry,gribkey
  USE griblist,         ONLY : soft_check_key
- USE konstants,        ONLY : pfull
+ USE konstants,        ONLY : pfull,lprep_helpers
 
  IMPLICIT NONE
 
@@ -32,6 +32,8 @@ SUBROUTINE prep_visibility(par_ind,nreadkey,readkey,geo,allfld)
  !
 
  write(*,*)'in to visibility, ppp= ',readkey(par_ind)%ppp
+
+ IF (lprep_helpers) CALL prep_pressure(nreadkey,allfld)
 
  ! 
  ! Get lowest model level parameters
