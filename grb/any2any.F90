@@ -18,7 +18,7 @@ SUBROUTINE any2any(infile,outfile)
  USE output_control,  ONLY : clear_output
 #ifdef ALADIN
  USE spectral,  ONLY : clear_spectral
- USE cadre,     ONLY : clear_cadre,clear_falfi,lxundef_is_set, &
+ USE cadre,     ONLY : clear_cadre,lxundef_is_set, &
                        keep_rotate
 #endif
  USE typez,     ONLY : geometry,gribkey,trans
@@ -466,7 +466,6 @@ SUBROUTINE any2any(infile,outfile)
 
 #ifdef ALADIN
     CALL clear_cadre
-    CALL clear_falfi
     CALL clear_spectral
 #endif
     CALL clear_output
@@ -842,7 +841,6 @@ SUBROUTINE any2any(infile,outfile)
  ! Cleanup
 #ifdef ALADIN
  CALL clear_cadre
-! CALL clear_falfi
  CALL clear_spectral
 #endif
  CALL clear_output
