@@ -21,7 +21,7 @@ is_ecflow_alive() {
     ecflow_client --host=$ECF_NODE --port=$ECF_PORT --ping && break
 
     # Try to ping the server 5 timesthen give up.
-    echo "The ecflow server did not respond to the ping request on attempt ${{PING_COUNT}}."
+    echo "The ecflow server did not respond to the ping request on attempt ${PING_COUNT}."
     PING_COUNT=$((PING_COUNT+1))
     if [ ${PING_COUNT} -gt 5 ]
     then
