@@ -14,13 +14,15 @@ BYTESWAPIO=-fconvert=big-endian
 
 MOD=mod
 
-FOPT=-Ofast -fprotect-parens -fbacktrace -march=native -mtune=native # -flto=$(NPROC)
+FOPT=-Ofast -fprotect-parens -fbacktrace -ffree-line-length-none -march=native -mtune=native # -flto=$(NPROC)
 
 COPT=-Ofast -march=native -mtune=native # -flto=$(NPROC)
 
-CDEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DNO_CURSES
+CDEFS=-DLINUX -DCNL -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DNO_CURSES
+FDEFS=-DLINUX -DCNL -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DNO_CURSES \
+-Din_surfex -DSFX_ARO -DSFX_ASC -DSFX_OL -DSFX_TXT -DSFX_FA -DSFX_LFI -DGRIB_API_1 -DODB_MONITOR -DUSE_HDF5
 
-FDEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -D_RTTOV_DO_DISTRIBCOEF -DFA=fa -DLFI=lfi -DARO=aro -DOL=ol -DASC=asc -DTXT=txt -DODB_MONITOR -DUSE_HDF5 -DGRIB_API_1
+DALADIN=-DALADIN -DPREC32
 
 CC=gcc -g
 CCFLAGS=$(COPT) $(CDEFS)
@@ -44,7 +46,7 @@ SQLITE_INC := -I$(HM_LIB)/util/sqlite3/flibs/
 
 MPIDIR=/usr/lib/openmpi
 
-SYSLIBS=$(GRIB_API_LIB) $(NETCDF_LIB) $(HDF5_LIB) -llapack -lblas -lmpi_f90 -lmpi_f77 -lmpi -lpthread -ldl $(SQLITE_LIB)
+SYSLIBS=$(GRIB_API_LIB) $(NETCDF_LIB) $(HDF5_LIB) -llapack -lblas -lmpi_mpifh -lmpi -lpthread -ldl $(SQLITE_LIB)
 
 INCLDIRS=$(GRIB_API_INCLUDE) $(NETCDF_INCLUDE) $(HDF5_INCLUDE) $(SQLITE_INC)
 
@@ -71,4 +73,4 @@ BUFR_CCFLAGS=-DPOINTER_64 -DINTEGER_IS_INT -DLITTLE_ENDIAN -DTABLE_PATH=\"emos\"
 AUXSOURCES=sources.linux
 
 # comma-separated list of external module references
-EXTMODS=grib_api,netcdf,hdf5,sqlite
+EXTMODS=netcdf,hdf5,iso_c_binding,odb_c_binding,sqlite,globvar1,grib_api

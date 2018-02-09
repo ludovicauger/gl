@@ -1,5 +1,5 @@
 #!/usr/bin/perl
-# $Id: Harmonie 5036 2007-03-29 06:59:45Z xiaohua $
+# $Id$
 
 # Set default HARMONIE release
 
@@ -75,7 +75,7 @@ foreach ( keys %$Req ) {
       push @mis, $file;
    }
 }
-if ( defined @mis ) {
+if ( @mis ) {
    print STDERR "$0: The following start-up files are missing:\n",
                 join(', ', @mis), "\n";
    print STDERR "Run '$0 setup' first:\n",
