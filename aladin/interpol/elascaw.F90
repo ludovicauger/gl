@@ -172,7 +172,6 @@ USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
 ! arp/ifs dependencies to be solved later.
 USE YOMDYNA  , ONLY : LSLHD    ,LSLHDQUAD
-USE YOMDYN   , ONLY : TDYN
 USE YOMMP0   , ONLY : LOPT_SCALAR,NPROC
 
 USE EINT_MOD , ONLY : SL_STRUCT,JPDUP
@@ -289,7 +288,7 @@ FHLO4(PD)=-PD*PD*(1.0_JPRB-PD)
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('ELASCAW',0,ZHOOK_HANDLE)
-ASSOCIATE(RFVV=>YDVSPLIP%RFVV,LSLHDHEAT=>YDDYN%LSLHDHEAT)
+ASSOCIATE(RFVV=>YDVSPLIP%RFVV)
 !     ------------------------------------------------------------------
 
 !*       0.    PRELIMINARY INITIALISATIONS.
@@ -593,22 +592,22 @@ IF (KWIS == 103 .OR. KWIS == 104 .OR. KWIS == 105) THEN
 
   ENDDO
 
-  IF (LLSLHD.AND.LSLHDHEAT) THEN
+  IF (LLSLHD.AND.LDSLHDHEAT) THEN
     ! Computes the weights for heat fields affected by SLHD
     !  all the rest is recomputed once again bellow.
     LLT_SLHD(4)=.FALSE.
 
     ! * Calculation of PCLA and PCLASLD:
-    CALL LASCAW_CLO(YDDYN,KFLEV,&
+    CALL LASCAW_CLO(KFLEV,&
        & KPROMB,KST,KPROF,LLT_SLHD,PDLAT,PDLAMAD,PKAPPAT,ZKHTURB(:,:,1),&
        & PCLA,PCLAMAD(:,:,:,1),PCLASLT(:,:,:))
 
     ! * Calculation of PCLO and PCLOSLD:
-    CALL LASCAW_CLO(YDDYN,KFLEV,&
+    CALL LASCAW_CLO(KFLEV,&
      & KPROMB,KST,KPROF,LLT_SLHD,PDLO(:,:,1),PDLOMAD(:,:,1),&
      & PKAPPAT,ZKHTURB(:,:,1),&
      & PCLO(:,:,:,1:1,1),PCLOMAD(:,:,:,1:1,1),PCLOSLT(:,:,:,1:1))
-    CALL LASCAW_CLO(YDDYN,KFLEV,&
+    CALL LASCAW_CLO(KFLEV,&
      & KPROMB,KST,KPROF,LLT_SLHD,PDLO(:,:,2),PDLOMAD(:,:,2),&
      & PKAPPAT,ZKHTURB(:,:,1),&
      & PCLO(:,:,:,2:2,1),PCLOMAD(:,:,:,2:2,1),PCLOSLT(:,:,:,2:2))
@@ -623,16 +622,16 @@ IF (KWIS == 103 .OR. KWIS == 104 .OR. KWIS == 105) THEN
       ! In this case SLHD weights are of no use.
 
       ! * Calculation of PCLA and PCLASLD:
-      CALL LASCAW_CLO(YDDYN,KFLEV,&
+      CALL LASCAW_CLO(KFLEV,&
        & KPROMB,KST,KPROF,LLT_PHYS,PDLAT,PDLAMAD,ZKHTURB(:,:,JJ),ZKHTURB(:,:,JJ),&
        & ZCLA,PCLAMAD(:,:,:,JJ),PCLA(:,:,:,JJ))
 
       ! * Calculation of PCLO and PCLOSLD:
-      CALL LASCAW_CLO(YDDYN,KFLEV,&
+      CALL LASCAW_CLO(KFLEV,&
        & KPROMB,KST,KPROF,LLT_PHYS,PDLO(:,:,1),PDLOMAD(:,:,1),&
        & ZKHTURB(:,:,JJ),ZKHTURB(:,:,JJ),&
        & ZCLO(:,:,:,1),PCLOMAD(:,:,:,1:1,JJ),PCLO(:,:,:,1:1,JJ))
-      CALL LASCAW_CLO(YDDYN,KFLEV,&
+      CALL LASCAW_CLO(KFLEV,&
        & KPROMB,KST,KPROF,LLT_PHYS,PDLO(:,:,2),PDLOMAD(:,:,2),&
        & ZKHTURB(:,:,JJ),ZKHTURB(:,:,JJ),&
        & ZCLO(:,:,:,2),PCLOMAD(:,:,:,2:2,JJ),PCLO(:,:,:,2:2,JJ))
@@ -646,18 +645,18 @@ IF (KWIS == 103 .OR. KWIS == 104 .OR. KWIS == 105) THEN
       ENDIF
 
       ! * Calculation of PCLA, PCLAMAD and PCLASLD:
-      CALL LASCAW_CLO(YDDYN,KFLEV,&
+      CALL LASCAW_CLO(KFLEV,&
        & KPROMB,KST,KPROF,LLT_SLHD,PDLAT,PDLAMAD,&
        & PKAPPA,ZKHTURB(:,:,JJ),&
        & PCLA(:,:,:,JJ),PCLAMAD(:,:,:,JJ),PCLASLD(:,:,:,JJ))
 
       ! * Calculation of PCLO and PCLOSLD for central lat 1 and 2
       ! (linear int. only for lat 0 and 3)
-      CALL LASCAW_CLO(YDDYN,KFLEV,&
+      CALL LASCAW_CLO(KFLEV,&
        & KPROMB,KST,KPROF,LLT_SLHD,PDLO(:,:,1),PDLOMAD(:,:,1),&
        & PKAPPA,ZKHTURB(:,:,JJ),&
        & PCLO(:,:,:,1:1,JJ),PCLOMAD(:,:,:,1:1,JJ),PCLOSLD(:,:,:,1:1,JJ))
-      CALL LASCAW_CLO(YDDYN,KFLEV,&
+      CALL LASCAW_CLO(KFLEV,&
        & KPROMB,KST,KPROF,LLT_SLHD,PDLO(:,:,2),PDLOMAD(:,:,2),&
        & PKAPPA,ZKHTURB(:,:,JJ),&
        & PCLO(:,:,:,2:2,JJ),PCLOMAD(:,:,:,2:2,JJ),PCLOSLD(:,:,:,2:2,JJ))
@@ -667,7 +666,7 @@ IF (KWIS == 103 .OR. KWIS == 104 .OR. KWIS == 105) THEN
   ENDDO
 
   ! * Calculation of PVINTW and PVINTWSLD:
-  CALL LASCAW_VINTW(YDDYN,&
+  CALL LASCAW_VINTW(LDSLHDHEAT,&
    & KPROMB,KFLEV,KST,KPROF,LLCOMADV,LLT_SLHD(1:3),KLEV,&
    & PLEV,PDVER,PDVERMAD,PSTDDISW,PKAPPA,PKAPPAT,PVETA,ZVCUICO_,ZVSLD_,ZVSLDW_,&
    & PVINTW,PVINTWMAD,PVINTWSLD,PVINTWSLT)
@@ -889,17 +888,17 @@ IF (KWIS == 203) THEN
   ENDDO
 
   ! * Calculation of PCLA and PCLASLD:
-  CALL LASCAW_CLO(YDDYN,KFLEV,&
+  CALL LASCAW_CLO(KFLEV,&
    & KPROMB,KST,KPROF,LLT_SLHD,PDLAT,PDLAMAD,&
    & PKAPPA,ZKHTURB(:,:,1),&
    & PCLA(:,:,:,1),PCLAMAD(:,:,:,1),PCLASLD(:,:,:,1))
 
   ! * Calculation of PCLO and PCLOSLD:
-  CALL LASCAW_CLO(YDDYN,KFLEV,&
+  CALL LASCAW_CLO(KFLEV,&
    & KPROMB,KST,KPROF,LLT_SLHD,PDLO(:,:,1),PDLOMAD(:,:,1),&
    & PKAPPA,ZKHTURB(:,:,1),&
    & PCLO(:,:,:,1:1,1),PCLOMAD(:,:,:,1:1,1),PCLOSLD(:,:,:,1:1,1))
-  CALL LASCAW_CLO(YDDYN,KFLEV,&
+  CALL LASCAW_CLO(KFLEV,&
    & KPROMB,KST,KPROF,LLT_SLHD,PDLO(:,:,2),PDLOMAD(:,:,2),&
    & PKAPPA,ZKHTURB(:,:,1),&
    & PCLO(:,:,:,2:2,1),PCLOMAD(:,:,:,2:2,1),PCLOSLD(:,:,:,2:2,1))

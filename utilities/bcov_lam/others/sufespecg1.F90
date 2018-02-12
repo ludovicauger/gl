@@ -48,7 +48,7 @@ INTEGER(KIND=JPIM) :: IGRIB(NSPEC2G)
 INTEGER(KIND=JPIM) :: IREQSND((NIOKMP-1)*(5*NFLEV+1))
 INTEGER(KIND=JPIM) :: IREQRCV(5*NFLEV+1)
 REAL(KIND=JPRB) :: ZPV(0:2*NFLEV+1)
-REAL(KIND=JPRB) :: ZDUM(2), ZEPS
+REAL(KIND=JPRB) :: ZEPS
 LOGICAL :: LLSCATTER
 REAL(KIND=JPRB), ALLOCATABLE :: ZVOR(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZDIV(:,:)
@@ -172,7 +172,7 @@ ELSE ! if no scatter, each task reads everything for now
       IF (NPRTRW == 1) THEN
 !       Use ZSEC4. Wait send completion before extracting the field and send again
         IF (ISND > 0) THEN
-          CALL MPL_WAIT(ZDUM,KREQUEST=IREQSND(1:ISND),CDSTRING='SUFESPECG1: WAIT FOR SENDS')
+          CALL MPL_WAIT(IREQSND(1:ISND),CDSTRING='SUFESPECG1: WAIT FOR SENDS')
           ISND=0
         ENDIF
       ENDIF
@@ -220,7 +220,7 @@ ELSE ! if no scatter, each task reads everything for now
       IF (NPRTRW > 1) THEN
 !       Use ZSEC4L. Wait send completion before extracting the field and send again
         IF (ISND > 0) THEN
-          CALL MPL_WAIT(ZDUM,KREQUEST=IREQSND(1:ISND),CDSTRING='SUFESPECG1: WAIT FOR SENDS')
+          CALL MPL_WAIT(IREQSND(1:ISND),CDSTRING='SUFESPECG1: WAIT FOR SENDS')
           ISND=0
         ENDIF
       ENDIF
@@ -304,7 +304,7 @@ IF (LLSCATTER .AND. NIOSETK(MYSETK) /= MYSETK) THEN
 ! fill after receptions
 
   IF (IRCV > 0) THEN
-    CALL MPL_WAIT(ZDUM,KREQUEST=IREQRCV(1:IRCV),CDSTRING='SUFESPECG1: WAIT FOR RECVS')
+    CALL MPL_WAIT(IREQRCV(1:IRCV),CDSTRING='SUFESPECG1: WAIT FOR RECVS')
     IRCV=0
   ENDIF
 
