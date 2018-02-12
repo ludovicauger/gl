@@ -1,3 +1,0 @@
-SUBROUTINE IOFPOS
-! dead code - see allfpos
-END SUBROUTINE IOFPOS

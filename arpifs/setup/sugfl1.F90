@@ -376,15 +376,6 @@ CALL SUCTRL_GFLATTR(YDMODEL%YRML_PHY_EC%YREPHY,YDMODEL%YRML_GCONF,YDMODEL%YRML_P
 
 !     ------------------------------------------------------------------
 
-!*       5. FILL SOME GRIB CODES FOR TRAC.
-!           -----------------------------------
-
-!*       5.1  FILL NGRBTRAC, NGRBTRACSFC and NGRBTCTRAC from Namelist input
-
-! Removed as it seemed inconsistent/MH
-
-!     ------------------------------------------------------------------
-
 !*       6. SOME PRINTINGS
 !           --------------
 IF (LTRCMFIX) THEN

@@ -55,7 +55,6 @@
  &NAMARPHY
    CCOUPLING='I',
    LMSE=.TRUE.,
-
  /
  &NAMCA
  /
@@ -119,7 +118,7 @@
    NDHFZTS(9)=-96,
    NFRDHFZ=1,
    NDHFDTS(0)=-7,
-   NDHFDTS(1)=-0,
+   NDHFDTS(1)=0,
    NDHFDTS(2)=-1,
    NDHFDTS(3)=-2,
    NDHFDTS(4)=-3,
@@ -183,7 +182,7 @@
  /
  &NAMCVER
    LVERTFE=.TRUE.,
-   NVSCH=3,
+   NVFE_TYPE=3,
  /
  &NAMCVMNH
    LSMOOTH=.FALSE.,
@@ -475,6 +474,8 @@
  &NAMJG
  /
  &NAMLCZ
+ /
+ &NAMLIMA
  /
  &NAMLSFORC
  /

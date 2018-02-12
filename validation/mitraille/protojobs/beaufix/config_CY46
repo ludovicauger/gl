@@ -1,0 +1,83 @@
+#
+# Mitraillette configuration file for prolix
+#
+
+# Where to find prototype jobs and namelists
+REFDIR=${HOME}/mitraille
+
+# where the prototype job_* files are
+REF_JOBSDIR=$REFDIR/protojobs
+# where the namelists are
+REF_NAMDIR=$REFDIR/namelist
+
+
+# Where to store the output files
+WORKDIR=/scratch/work/${USER}
+
+# Where to put your modified job* files, i.e. the chain-files
+# MITRA_HOME is defined in mitraillette.x as your pwd
+JOB_LOC=$MITRA_HOME
+TMP_LOC=$TMPDIR
+
+# Location of input data: cycle independent data
+# FILE_PATH_DBASE.. for databases to use conf 923.
+# FILE_PATH for other files.
+KYHOME=/home/gmap/mrpm/yessad
+##useless clnameroot=yessad
+FILE_PATH=${KYHOME}/anal_mitraille
+FILE_PATH_DILA=${KYHOME}/dila
+FILE_PATH_DBASE1=${KYHOME}/const/923N/RELIEF_G/GTOPT030
+FILE_PATH_DBASE2=${KYHOME}/const/923N/SURFACE_G/version2/i3e
+FILE_PATH_DBASE3=${KYHOME}/const/923N/N108/i3e
+FILE_PATH_DBASE5=${KYHOME}/const/923N/SURFACE_L/EUROPEb_v1/i3e
+FILE_PATH_DBASE6=${KYHOME}/const/923N/CLIM_G/version2/i3e
+FILE_PATH_DBASE8=${KYHOME}/const/923N/CLIM_G/ozone/ascii
+FILE_PATH_DBASE9=${KYHOME}/const/923N/CLIM_G/aerosols/ascii
+
+# Location of input data: cycle dependent data
+# FILE_PATH_RRTMCST for constant files used in the RRTM radiation scheme.
+# FILE_PATH_ECOCLIMAP for "ecoclimap" files used in SURFEX.
+# FILE_PATH_PGD for databases to make PGD files.
+FILE_PATH_RRTMCST=${KYHOME}/const/rrtm_cst/V02
+FILE_PATH_ECOCLIMAP=${KYHOME}/const/ecoclimap/V8.0
+FILE_PATH_PGD=${KYHOME}/const/mesonh/PGD/V02
+
+# Definition of cp/ecp for files and namelists
+# - for files which are on the local machine.
+CP="/bin/cp"    # 'ln -s' is forbidden for this command
+# - for files which may be either on a storage machine or on the local machine.
+## ECP="/bin/cp"   # 'ln -s' is allowed for this command
+ECP="ln -s"   # 'ln -s' is allowed for this command
+
+# LFITOOLS
+EXEC_IFSAUX_LFITOOLS=${GCOHOME}/tampon/bin/xrd/xr46/xr46_lfitools-main.01.IMPI512IFC1601.2y.exe
+
+# Batch and MPI launch definitions
+SUBMIT=/usr/bin/sbatch
+MPILAUNCH="time /opt/softs/mpiauto/mpiauto --verbose --wrap -np nb_procs -nnp nb_prsno --"
+
+# Machine-depending namelist variables
+LOPT_SCALAR=.TRUE.
+MBX_SIZE=1024000000
+NCOMBFLEN=1800000
+MP_TYPE=2
+
+# BULL specific environment variables
+set -x
+ulimit -s unlimited
+export OMP_STACKSIZE=2G
+export KMP_STACKSIZE=2G
+export KMP_MONITOR_STACKSIZE=2G
+export EC_MPI_ATEXIT=0
+export EC_PROFILE_HEAP=0
+export MPIAUTOCONFIG=mpiauto.TIME.conf
+export OMP_NUM_THREADS=nb_thrd
+export DR_HOOK=1
+export DR_HOOK_IGNORE_SIGNALS=-1
+export DR_HOOK_SILENT=1
+export DR_HOOK_OPT=prof
+export MPL_MBX_SIZE=2048000000
+
+export ZOPT="" # optimisation options when running.
+
+

@@ -482,8 +482,8 @@
    RFP3P(21)=92500.,
    RFP3P(22)=95000.,
    RFP3P(23)=100000.,
-   RFP3PV(1)=1.5E-6,
-   RFP3PV(2)=2.E-6,
+   RFP3PV(1)=0.0000015,
+   RFP3PV(2)=0.000002,
    RFP3I(1)=-273.15,
    RFP3I(2)=-263.15,
    RFP3I(3)=-261.15,
@@ -507,7 +507,7 @@
    NLAT(1)=1101,
    NLON(1)=1601,
    RLONC(1)=5.7,
-   RLATC(1)=44.0,
+   RLATC(1)=44.,
    RDELX(1)=0.005,
    RDELY(1)=0.005,
  /
@@ -620,6 +620,8 @@
  &NAMJG
  /
  &NAMLCZ
+ /
+ &NAMLIMA
  /
  &NAMLSFORC
  /
@@ -768,7 +770,7 @@
  &NAMPHYDS
    CVEXTRDI='EDR',
    NVEXTRDIGB=136,
-   VEXTRDI=0.0,
+   VEXTRDI=0.,
  /
  &NAMPPC
  /

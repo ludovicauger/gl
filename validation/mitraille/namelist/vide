@@ -32,6 +32,8 @@
  /
  &NALORI
  /
+ &NAMACV
+ /
  &NAMAERDET
  /
  &NAMAFN
@@ -289,8 +291,6 @@
  &NAMTRANS
  /
  &NAMTRANS0
- /
- &NAMTS
  /
  &NAMVAR
  /

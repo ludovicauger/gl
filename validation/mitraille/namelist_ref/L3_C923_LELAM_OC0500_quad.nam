@@ -212,6 +212,8 @@
  /
  &NAMLCZ
  /
+ &NAMLIMA
+ /
  &NAMLSFORC
  /
  &NAMMARS
@@ -406,12 +408,12 @@
  &NEMFPEZO
  /
  &NEMGEO
-   ELON0=5.70,
-   ELAT0=44.00,
-   ELONC=5.70,
-   ELATC=44.00,
-   EDELX=500.0,
-   EDELY=500.0,
+   ELON0=5.7,
+   ELAT0=44.,
+   ELONC=5.7,
+   ELATC=44.,
+   EDELX=500.,
+   EDELY=500.,
  /
  &NEMJK
  /

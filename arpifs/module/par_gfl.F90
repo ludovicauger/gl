@@ -10,7 +10,6 @@ USE CRMDIMS   ,ONLY : CRMBUFSIZE
 ! JPAERO : Number of active aerosol fields
 ! JPAEROUT: Number of output aerosol fields
 ! JPUVP : Number of output from UV processor
-! JPTRAC : Number of tracers for diagnostics
 ! JPERA40 : Number of ERA40 diagnostic fields
 ! JPCH4S  : Number of added fields related to methane
 ! JPNOGW  : Number of diagnostic fields for NORO GWD SCHEME
@@ -23,7 +22,6 @@ INTEGER(KIND=JPIM), PARAMETER :: JPCRM=CRMBUFSIZE
 INTEGER(KIND=JPIM), PARAMETER :: JPGFL=2163+JPCRM
 INTEGER(KIND=JPIM), PARAMETER :: JPNAMED_GFL=27
 INTEGER(KIND=JPIM), PARAMETER :: JPGHG=3
-INTEGER(KIND=JPIM), PARAMETER :: JPTRAC=10
 INTEGER(KIND=JPIM), PARAMETER :: JPCHEM=66
 INTEGER(KIND=JPIM), PARAMETER :: JPCHEM_ASSIM=5
 INTEGER(KIND=JPIM), PARAMETER :: JPAERO=19

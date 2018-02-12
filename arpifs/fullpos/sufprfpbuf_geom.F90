@@ -1,3 +1,0 @@
-SUBROUTINE SUFPRFPBUF_GEOM
-        ! dead code - see sufpdistrib
-END SUBROUTINE SUFPRFPBUF_GEOM

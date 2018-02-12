@@ -29,18 +29,10 @@ SUBROUTINE SUDEFO_GFLATTR(YDMODEL)
 !     Author.
 !     -------
 !        K. Yessad (CNRM/GMAP), after old parts 1.1.2a and 1.1.2b of SUDIM1.
+!        Original : 31-01-2007 (CY32T2)
 
 !     Modifications.
 !     --------------
-!      Original : 31-01-2007 (CY32T2)
-!      Modified by P. Tulet : 12-04-07 add CO2
-!      28-Aug-2007 F. Vana: removing LRSPLINE attribute
-!      J.Haseler     27-Feb-2007 Modify defaults for LTRAJIO and LGPINGP
-!      JJMorcrette   20060925    DU, BC, OM, SO2, VOL, SOA climatological flds
-!      JJMorcrette   20061020    diagnostic of aerosol physical fluxes
-!      22-Mar-2007 S.Serrar  : defaults for ERA40 GFL fields
-!      27-Jun-2007 E.Holm    : default option for GFL SL TL/AD LADV5 attribute
-!      18-Dec-2007 Y.Seity   : add Hail
 !      28-Sep-2008 Y.Seity   : add LRDEPOS,NSV_DSTDEPBEG,NSV_DSTDEPEND
 !      JJMorcrette   20090217  PP of aerosol and UV processor outputs 
 !                              (default changed by A. Benedetti on 9-3-2009).
@@ -138,7 +130,7 @@ ASSOCIATE(LRDUST=>YDARPHY%LRDUST, LRDEPOS=>YDARPHY%LRDEPOS, &
 !     ------------------------------------------------------------------
 
 !        1a     Set implicit default values for GFL attributes
-!               (other than "GHG", "TRAC", "CHEM", "AERO", "FORCING",
+!               (other than "GHG", "CHEM", "AERO", "FORCING",
 !               "EASY DIAG" and "EXT").
 
 ! * Default for attribute LGP
@@ -2589,7 +2581,7 @@ YRSPEC_NL%LPHY=.FALSE.
 !     ------------------------------------------------------------------
 
 !        1b     Set implicit default values for GFL attributes
-!               (GHG, TRAC, CHEM, AERO, LRCH4, ERA40,
+!               (GHG, CHEM, AERO, LRCH4, ERA40,
 !               NOGW, UVP, AERAOT, AERLISI, AEROUT, SLDIA, FORC, EZDIAG, EXT)
 
 
@@ -3461,7 +3453,7 @@ YAERO_WVL_DIAG_NL(1)%IGRIBDIAG(JPAERO_WVL_AOD) = 210207
 !     for that purpose in the future
 !     (NCHEMARO variables, JPCHEMARO = max number of AROME chemical variables),
 !     or to dispatch these GFL on some already existing GFL groups like
-!     AERO, GHG, TRAC.
+!     AERO, GHG.
 NSV_CHEMBEG=0
 NSV_CHEMEND=0
 NSV_DSTBEG=0

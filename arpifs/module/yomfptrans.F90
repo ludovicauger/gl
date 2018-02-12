@@ -1,3 +1,0 @@
-MODULE YOMFPTRANS
-        ! dead code
-END MODULE YOMFPTRANS

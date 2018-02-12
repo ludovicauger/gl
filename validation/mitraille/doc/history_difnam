@@ -1,8 +1,8 @@
 
  ============================================================
- | HISTORY OF NAMELIST MODIFICATIONS FROM CY36 TO CY45T1    |
+ | HISTORY OF NAMELIST MODIFICATIONS FROM CY36 TO CY46      |
  |----------------------------------------------------------|
- | Last update of this file: 23 Jan 2018                    |
+ | Last update of this file: 05 Feb 2018                    |
  ============================================================
 
  This content gives information in order to adapt namelists to a new cycle.
@@ -1358,6 +1358,7 @@
   NAMAFN              : delvar: TFP_CPF, TFP_SPF
                         addvar: GFP_XUGST2, GFP_XVGST2, TFP_VSMC
                         addvar: GFP_X10NU, GFP_X10NV
+                        addvar: TFP_HTPW1, TFP_HTPW2
 
   NAMCT0              : addvar: LNHEE (replaces LNHDYN), LNHQE
                         replace: LNHDYN (T vs F) by LNHEE (T vs F)
@@ -1383,7 +1384,7 @@
   NAMFA               : addvar: YFA_ASMC,YFA_VSMC
 
   NAMFPC              : addvar: NSPFILP, NSPFILT, NSPFILV, NSPFILI, NSPFILF, NSPFILH, NSPFILS (coming from NAMFPF)
-                      : addvar: NSPFIL2 
+                        addvar: NSPFIL2 
                         addvar: RWPITPN, RWPITPX, RSNSTPN, RSNSTPX, RSNSMOD
                         addvar: FPRHMIN
 
@@ -1421,6 +1422,98 @@
   NAMLIMA
 
  *** Elements supprimes/removed elements: none
+
+ *** Elements renommes/renamed elements: none
+
+ =======================================================================================================================
+
+ NAMELIST MODIFICATIONS CY45T1 -> CY46
+
+
+ *** Elements modifies/modified elements:
+
+  NAEAER              : delvar: LAERLISI (moved towards NAMGFL)
+                        delvar: LUVINDX, LAERCALIP
+                        delvar: LAERNITRATE (moved towards NAMCOMPO)
+                        addvar: LSEASALT_RH80
+
+  NAEPHLI             : addvar: LOPPTWINS
+
+  NAEPHY              : addvar: LSLPHY (coming from NAMCT0)
+
+  NAERAD              : delvar: LEO3VAR, LGHGCMIP5
+                        addvar: NO3CMIP, NGHGCMIP, STBKG, CSOLARDATA, NCMIPFIXYR
+
+  NAMAFN              : addvar: GFP_SO2DD, GFP_SOACO, GFP_VOLCALTI
+                        addvar: GFP_CAPES, GFP_MXCAP6, GFP_MXCAPS6
+                        addvar: GFP_VIWVE, GFP_VIWVN, GFP_TPR
+                        addvar: TFP_HTPW1, TFP_HTPW2
+
+  NAMARG              : delvar: TSTEP,UTSTEP,CUSTOP (TSTEP and CSTOP in NAMRIP must be used instead)
+
+  NAMCHEM             : addvar: KCHEM_SOLVE, KCHEM_YEARPI
+
+  NAMCLDDET           : addvar: R__MIDTROP_THRESHOLD
+
+  NAMCOMPO            : delvar: LCHEM_DDFLX_DIR, LAERODIU
+                        addvar: LCOMPO_DDFLX_DIR, LCOMPO_DCDD, LCOMPO_DCBB, LVOLC_ALTI
+                        addvar: LAERNITRATE (coming from NAEAER)
+
+  NAMCOSJO            : delvar: NPRTBINS
+                        delvar: LQSCATT, WSCAT5_FAC, WSCAT6_FAC
+
+  NAMCT0              : delvar: LNOBGON
+                        delvar: LSLPHY (moved towards NAEPHY)
+
+  NAMCUMF             : addvar: LSCVLIQ
+
+  NAMDIM_TRAJ         : addvar: NSMAX_BACKGR04, NSMAX_BACKGR05, NSMAX_BACKGR06, NSMAX_BACKGR07
+                        addvar: NSMAX_BACKGR08, NSMAX_BACKGR09, NSMAX_BACKGR10
+
+  NAMDYN              : delvar: SLHDKREF (must go in NAMDYNA?)
+                        delvar: RMAX_SETTLSTF
+                        addvar: RSCALE, RSCALEOFF
+                        renvar: (RPRES_SETTLSTF -> RPRES_SETTLSVF)
+
+  NAMFPC              : addvar: LOCEDELAY
+
+  NAMGFL              : delvar: YTRAC_NL, NTRAC
+                        addvar: LSPPTGFL, LAERCHEM
+                        addvar: LAERLISI (coming from NAEAER)
+                        addvar: LAERAOT, YAERAOT_NL, YAERLISI_NL
+                        addvar: NAERO_WVL_DIAG, NAERO_WVL_DIAG_TYPES, YAERO_WVL_DIAG_NL
+
+  NAMMCC              : addvar: LNEMOOCEICEMIX, LNEMOQNSICEFILT, LNEMOSICOUP, LNEMOGRIBFLDS
+
+  NAMMODERR           : addvar: LTAPERERR, TAPERERR_INI, TAPERERR_END
+
+  NAMMWAVE            : delvar: LDREVISED_AZIMUTH
+
+  NAMOBS              : delvar: NOBSHOR
+
+  NAMPAR1             : delvar: LPPTSF, NPPBUFLEN, NPPFILES
+                        addvar: NTRANS_SYNC_LEVEL, NSLCOMM_SYNC_LEVEL
+
+  NAMRIP              : renvar: (NSTOP -> CSTOP)
+                        ex: replace NSTOP=36 by CSTOP='t36'
+
+  NAMSPP              : addvar: LRDPATINIT, LWRPATTRUN, NWRPATTRUN, NHOUR_PATTRUN
+                        addvar: NSTEP_PATTRUN, LRESETSEED, LABSTIMSEED, RESETSEEDFRQ
+                        addvar: SPP_RDPATINIT, SPP_WRPATTRUN
+
+  NAMSPSDT            : delvar: LSPPTGFIX
+                        addvar: NWRPATTRUN_SDT, LABSTIMSEED_SDT
+
+  NAMVAR              : delvar: LTSCV
+                        addvar: LSLADREP, LVECADIN
+
+ *** Elements ajoutes/added elements: none
+
+  NAMACV
+
+ *** Elements supprimes/removed elements: none
+
+  NAMTS
 
  *** Elements renommes/renamed elements: none
 

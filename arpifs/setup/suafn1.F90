@@ -48,45 +48,7 @@ SUBROUTINE SUAFN1(LDNEWCL,YGFL,KFPCONF)
 
 !     MODIFICATIONS.
 !     --------------
-!        R. El Khatib : 01-05-04 Duration of total precipitations, HUn, HUx
-!        R. El Khatib : 01-08-07 Pruning options
-!        F. Vana      : 02-07-03 Virtual potential temperature
-!        R. El Khatib : 02-09-04 Iso -10 Celsius
-!        D.Dent       : 02--5-15 Extend extra field options 
-!        R. El Khatib : 03-04-17 Fullpos improvemnts
-!        R. El Khatib : 03-05-13 test LECMWF.AND..NOT.LARPEGEF for c901
-!                            + dirty fix yomfpc/namfpc
-!        R. El Khatib : 03-08-08 gfl
-!        R. El Khatib : 03-08-18 Roughness lengths not packed
-!        M.Hamrud     : 03-10-01 CY28 Cleaning
-!        M. Tudor     : 03-10-17 YXPF and YFAXPF in gfl
-!        F. Taillefer : 04-05-26 Add ozone and aerosols fields
-!        Y.Bouteloup  : 04-03-26 introduction of MTS radiance
-!        M. Janiskova : 04-01-28 Cloud variables for stat.cloud schemes
-!        A. Tompkins  : 11-02-04: adding TCLW, TCIW
-!        G. Hello    : 05-01-26: adding snow,rain,graupel,tke
-!        A. Untch : 15-03-2005   Aerosols (ECMWF)
-!        R. Engelen  : 15-03-2005   Greenhouse Gases (ECMWF)
-!        J. Flemming: 11-04-2005 Aerosols replaced with reactive gases
-!        R. El Khatib 10-May-2005 sst for MF, interpolation mask as an integer
-!        R. El Ouaraini : 05-07-28: adding fields for the monitoring of update frequency of the coupling files for Aladin
-!        A. Alias     : 05-12-21 Add sulfate and volcano aerosols fields
-!        M. Bellus : 29-Sep-2006 Add prognostic convection variables (codded by L. Gerard 23-Aug-2005)
-!        S. Serrar    : 05-06-23 CO2 surface fluxes added
-!        S. Serrar    : 05-09-26 Add CO2 and SF6 total column
-!        JJMorcrette 20060721 PP of clear-sky PAR and TOA incident solar radiation
-!        JJMorcrette 20060807 PP of VIMD
-!        R. Engelen   : 02-Jun-06  CO2 replaced by generic GHG
-!        JJMorcrette 20060625 MODIS albedo
-!        JJMorcrette 20060925 DU, BC, OM, SU, VOL, SOA climatological fields
-!        G. Balsamo   20070115 Soil type
-!        S. Serrar    : 20070322  physics tendencies post-processable as GFL fields for ERA40
-!        S. Serrar    : New GEMS variables made post-processable (methane)
-!        Y.Seity  20070115 add graupel and hail in CFU and XFU
-!        G. Hello : 07-02 virtual theta
 !        S. Serrar    :02-05-2008 test on LERA40 replaced by test on NERA40
-!        G. Hello and J. Stein : 09-07 add brightness temperatures
-!        Y. Seity :07-12 GFL Hail (YH)
 !        P. Lopez : 26-Jun-2009 Added 100m wind components
 !        JJMorcrette 20090217: PP of aerosol and UV processor outputs
 !        P. Lopez : 22-Oct-2008 Added ducting diagnostic fields
@@ -96,7 +58,7 @@ SUBROUTINE SUAFN1(LDNEWCL,YGFL,KFPCONF)
 !        K. Yessad (Aug 2009): name TFP_EXT for extra-GFL.
 !        JJMorcrette 20091201 Total and clear-sky direct SW radiation flux at surface 
 !        H. Hersbach   04-Dec-2009 10-m neutral wind and friction velocity
-!        R. Forbes: 01-Mar-10 adding TCRW, TCSW
+!        R. Forbes: 01-Mar-2010 adding TCRW, TCSW
 !        JJMorcrette 20100212: PP of CBASE, 0DEGL and VISIH 
 !        T. Wilhelmsson: 25-Mar-2010 Add 6 hourly min/max fields
 !        O. Spaniel: 28-Sep-2010 cy37 phasing
@@ -116,7 +78,6 @@ SUBROUTINE SUAFN1(LDNEWCL,YGFL,KFPCONF)
 !        R. Forbes :   01-Mar-2014 Added precip rates/type, TCSLW,I10FG,PEV
 !        JJMorcrette 20130730 15-variable aerosol model + oceanic DMS
 !        Y. Bouteloup : 03-Oct-2013 Add TFP for LCONV, ICONV, RCONV and SCONV
-
 !      A.Agusti-Panareda: 30-Oct-2013 Add GPP/REC flux adjustment coeffs 
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !        P. Marguinaud: 01-Oct-2014 Setup of PREP fields to be interpolated
@@ -1181,6 +1142,9 @@ ELSE
   GFP_SOA    =GFP_SU(-9999,IG,12,0,0,1,LLF,LLT,CL,CL)
   GFP_DMSO   =GFP_SU(-9999,IG,12,0,0,1,LLF,LLT,CL,CL)
   GFP_SOACO  =GFP_SU(-9999,IG,12,0,0,1,LLF,LLT,CL,CL)
+  GFP_VOLCALTI=GFP_SU(-9999,IG,12,0,0,1,LLF,LLT,'Volcano Altitude',CL)
+  GFP_FCA1   =GFP_SU(-9999,IG,12,0,0,1,LLF,LLT,'CalciteFraction1',CL)
+  GFP_FCA2   =GFP_SU(-9999,IG,12,0,0,1,LLF,LLT,'CalciteFraction2',CL)
   GFP_INJF   =GFP_SU(-9999,IG,12,0,0,1,LLF,LLT,CL,CL)
 
   !- aerosol optical depths
@@ -1310,6 +1274,8 @@ ELSE
   GFP_IGPP   =GFP_SU(-9999,IG,12,0,0,1,LLF,LLT,CL,CL)
   GFP_IREC   =GFP_SU(-9999,IG,12,0,0,1,LLF,LLT,CL,CL)
   GFP_RSMIN  =GFP_SU(-9999,IG,12,0,0,1,LLF,LLT,'SURFRESI.STO.MIN',CL)
+  GFP_RSN    =GFP_SU(-9999,IG,12,0,0,1,LLF,LLT,'SNOW DENSITY    ',CL)
+  GFP_SNDE   =GFP_SU(-9999,IG,12,0,0,1,LLF,LLT,'SURFDENSIT.NEIGE',CL)
   GFP_SAB    =GFP_SU(-9999,IG,12,0,0,1,LLF,LLT,'SURFPROP.SABLE  ',CL)
   GFP_SD     =GFP_SU(-9999,IG,12,0,1,1,LLF,LLT,'SURFRESERV.NEIGE',CL)
   GFP_SDOG   =GFP_SU(-9999,IG,12,0,0,0,LLF,LLT,'SURFET.GEOPOTENT',CL)
@@ -1319,8 +1285,6 @@ ELSE
   GFP_SLHF   =GFP_SU(-9999,IG,12,0,0,1,LLF,LLT,CL,CL)
   GFP_SLOR   =GFP_SU(-9999,IG,12,0,0,1,LLF,LLT,CL,CL)
   GFP_SMLT   =GFP_SU(-9999,IG,12,0,0,1,LLF,LLT,CL,CL)
-  GFP_RSN    =GFP_SU(-9999,IG,12,0,0,1,LLF,LLT,'SNOW DENSITY    ',CL)
-  GFP_SNDE   =GFP_SU(-9999,IG,12,0,0,1,LLF,LLT,'SURFDENSIT.NEIGE',CL)
   GFP_SOTY   =GFP_SU(-9999,IG,12,0,0,1,LLF,LLT,CL,CL)
   GFP_CLK    =GFP_SU(-9999,IG,12,0,0,1,LLF,LLT,CL,CL)
   GFP_DL     =GFP_SU(-9999,IG,12,0,0,1,LLF,LLT,CL,CL)
@@ -1436,6 +1400,11 @@ ELSE
   GFP_SDSRP  =GFP_SU(-9999,IG,12,0,0,1,LLF,LLT,'SF.TOT.SKY DIRDP',CL)
   GFP_CLBT   =GFP_SU(-9999,IG,12,0,0,0,LLF,LLT,'Cloud BrightTemp',CL)
   GFP_CSBT   =GFP_SU(-9999,IG,12,0,0,0,LLF,LLT,'Clear BrightTemp',CL)
+  GFP_ICTH   =GFP_SU(-9999,IG,12,0,0,0,LLF,LLT,'Ice thickness   ',CL)
+  GFP_MLD    =GFP_SU(-9999,IG,12,0,0,0,LLF,LLT,'Mixed Layer Dep ',CL)
+  GFP_SSH    =GFP_SU(-9999,IG,12,0,0,0,LLF,LLT,'Sea Surf Height ',CL)
+  GFP_20D    =GFP_SU(-9999,IG,12,0,0,0,LLF,LLT,'20degC depth    ',CL)
+  GFP_SSS    =GFP_SU(-9999,IG,12,0,0,0,LLF,LLT,'Sea Surf Salini ',CL)
 
   IF (NFPSURFEX == 2) THEN
     CALL SUAFN1SFX (IG, LLF, LLT, CL)

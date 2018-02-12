@@ -324,7 +324,7 @@
  /
  &NAMCVER
    LVERTFE=.FALSE.,
-   NVSCH=0,
+   NVFE_TYPE=0,
  /
  &NAMCVMNH
    LSMOOTH=.FALSE.,
@@ -756,6 +756,8 @@
  &NAMJG
  /
  &NAMLCZ
+ /
+ &NAMLIMA
  /
  &NAMLSFORC
  /

@@ -162,9 +162,9 @@
    NLAT(1)=1250,
    NLON(1)=1350,
    RLONC(1)=5.7,
-   RLATC(1)=44.0,
-   RDELX(1)=500.0,
-   RDELY(1)=500.0,
+   RLATC(1)=44.,
+   RDELX(1)=500.,
+   RDELY(1)=500.,
    NFPGUX=1239,
    NFPLUX=1339,
    NFPBZONL=30,
@@ -241,6 +241,8 @@
  &NAMJG
  /
  &NAMLCZ
+ /
+ &NAMLIMA
  /
  &NAMLSFORC
  /
