@@ -2973,5 +2973,7 @@ write(6,fmt='(3(A,I3))') 'iniitemloc:Calculated nbfbk_real=',nbfbk_real, &
     & '   nbfbk_int= ',nbfbk_int,'   nvirtual=  ',nvirtual
 
   if (allocated(colname)) deallocate(colname)
+#ifdef ODB_API_SUPPORT
   if (allocated(data_next)) deallocate(data_next)
+#endif
 end subroutine iniitemloc

@@ -136,3 +136,5 @@ BUFR_file_handling/bufr_l2b_wind.F90
 L2C_construction/append_l2c.F90
 BUFR_file_handling/L2BC_ee2bufr.F90
 ODB2_file_handling/odb2_module.F90
+external/aeolus_l2bp_setup_ec.F90
+external/aeolus_l2bp_unsetup_ec.F90

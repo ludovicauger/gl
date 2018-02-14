@@ -46,7 +46,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCVA   , ONLY : CVA_DATA
 USE YOMLUN   , ONLY : NULOUT
 USE YOMJG, ONLY : TYPE_JB_STRUCT
-USE YOMGRIB  , ONLY : NGRBQ
+USE YOM_GRIB_CODES  , ONLY : NGRBQ
 
 !     ------------------------------------------------------------------
 
