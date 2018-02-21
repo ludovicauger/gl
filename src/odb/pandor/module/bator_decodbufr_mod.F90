@@ -47,7 +47,7 @@ MODULE BATOR_DECODBUFR_MOD
 !              Acar    
 !              Amdar   
 !              Amdarv01
-!              Amdarv11
+!              Amdarv10
 !              Airep   
 !              bathy
 !              BuoyOmm
@@ -7120,14 +7120,14 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
         zwagon(kw,3) = rabso
         zwagon(kw,4) = 0
         zwagon(kw,5) = 2048
-      ELSE IF (values(j*kel+tconfig%iindice(007004)) /=rabsi .AND. &
-             & values(j*kel+tconfig%iindice(010009)) /=rabsi .AND. valt /= rabso) THEN
-        kw = kw + 1
-        zwagon(kw,1) = 1
-        zwagon(kw,2) = values(j*kel+tconfig%iindice(007004))
-        zwagon(kw,3) = rabso
-        zwagon(kw,4) = values(j*kel+tconfig%iindice(010009)) * RG
-        zwagon(kw,5) = 2048
+!      ELSE IF (values(j*kel+tconfig%iindice(007004)) /=rabsi .AND. &
+!             & values(j*kel+tconfig%iindice(010009)) /=rabsi .AND. valt /= rabso) THEN
+!        kw = kw + 1
+!        zwagon(kw,1) = 1
+!        zwagon(kw,2) = values(j*kel+tconfig%iindice(007004))
+!        zwagon(kw,3) = rabso
+!        zwagon(kw,4) = values(j*kel+tconfig%iindice(010009)) * RG
+!        zwagon(kw,5) = 2048
       ENDIF
     END SELECT
 
@@ -7371,12 +7371,12 @@ SUBROUTINE Acar(kobs,kw,kel,kfic,tconfig,iterr)
     IF (values(j*kel+tconfig%iindice(007004)) /= rabsi) THEN
       Pres = values(j*kel+tconfig%iindice(007004))
       iflag = 2063
-    ELSE IF (values(j*kel+tconfig%iindice(010070)) /= rabsi) THEN
-      Pres = values(j*kel+tconfig%iindice(010070))
-      iflag = 4111
-    ELSE IF (values(j*kel+tconfig%iindice(007010)) /= rabsi) THEN
-       Pres = values(j*kel+tconfig%iindice(007010))
-       iflag = 4111
+!    ELSE IF (values(j*kel+tconfig%iindice(010070)) /= rabsi) THEN
+!      Pres = values(j*kel+tconfig%iindice(010070))
+!      iflag = 4111
+!    ELSE IF (values(j*kel+tconfig%iindice(007010)) /= rabsi) THEN
+!       Pres = values(j*kel+tconfig%iindice(007010))
+!       iflag = 4111
     ELSE
       iterr(10) = iterr(10) + 1
       CYCLE
@@ -7417,7 +7417,7 @@ SUBROUTINE Acar(kobs,kw,kel,kfic,tconfig,iterr)
 
     zent(kobs,NCIOTP) = 2
     zent(kobs,NCIRFL) = 11111
-    zent(kobs,NCIOCH) = 10000 * i_phase_vol + 1000 * i_trans_system + 145
+    zent(kobs,NCIOCH) = 10000 * i_phase_vol + 1000 * i_trans_system + ksec1(7)
     clsid(kobs)(1:8) = ADJUSTL(s_ident)
     zent(kobs,NCIDAT) = t_date(1)*10000+t_date(2)*100+t_date(3)
     zent(kobs,NCIETM) = t_date(4)*10000+t_date(5)*100+t_date(6)
