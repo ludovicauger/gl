@@ -2225,6 +2225,41 @@ trans_tab( i ) = trans('SWU_SEA_6       ',' ',' ',1,001,119,t%level+6,hag,0,'SW 
 ! Water bodies, not sea
 !
 
+!
+! FLake-related variables
+!
+
+ t%level = 780
+
+i = i + 1
+trans_tab( i ) = trans('T_SNOW          ',' ',' ',1,001,011,t%level,hag,0,'Snow temperature over lakes','')
+i = i + 1
+trans_tab( i ) = trans('T_ICE           ',' ',' ',1,001,012,t%level,hag,0,'Ice temperature over lakes','')
+i = i + 1
+trans_tab( i ) = trans('T_MNW           ',' ',' ',1,001,013,t%level,hag,0,'Mean water temperature','')
+i = i + 1
+trans_tab( i ) = trans('T_WML           ',' ',' ',1,001,014,t%level,hag,0,'Mixed layer temperature','')
+i = i + 1
+trans_tab( i ) = trans('T_BOT           ',' ',' ',1,001,015,t%level,hag,0,'Bottom temperature','')
+i = i + 1
+trans_tab( i ) = trans('T_B1            ',' ',' ',1,001,001,t%level+1,hag,0,'Temperature of extremum in bottom sediments','')
+i = i + 1
+trans_tab( i ) = trans('CT              ',' ',' ',1,001,016,t%level,hag,0,'Shape factor','')
+i = i + 1
+trans_tab( i ) = trans('H_SNOW          ',' ',' ',1,001,017,t%level,hag,0,'Snow thickness over lakes','')
+i = i + 1
+trans_tab( i ) = trans('H_ICE           ',' ',' ',1,001,018,t%level,hag,0,'Ice thickness over lakes','')
+i = i + 1
+trans_tab( i ) = trans('H_ML            ',' ',' ',1,001,019,t%level,hag,0,'Mixed layer depth','')
+i = i + 1
+trans_tab( i ) = trans('H_B1            ',' ',' ',1,001,002,t%level+1,hag,0,'Depth of extremum in bottom sediments','')
+i = i + 1
+trans_tab( i ) = trans('WATER_DEPTH     ',' ',' ',1,001,001,t%level+5,hag,0,'Depth of lakes','')
+
+!
+! in addition to FLake (or instead of it)
+!
+
  t%level = 770
 i = i + 1
 trans_tab( i ) = trans('RI_WAT          ',' ',' ',1,001,001,t%level,hag,0,'Ri num water','')

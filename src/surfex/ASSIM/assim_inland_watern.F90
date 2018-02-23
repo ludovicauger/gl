@@ -71,6 +71,14 @@ END IF
 
 WRITE(*,*) 'UPDATING LST FOR INLAND_WATER: ',TRIM(CWATER)
 
+! DA in vertical for lakes should be called from here.
+! At the moment, do nothing: FLake runs freely
+IF(CWATER=='FLAKE ') THEN
+  WRITE(*,*) 'NO UPDATE: FLAKE RUNS FREELY'
+  IF (LHOOK) CALL DR_HOOK('ASSIM_INLAND_WATER_N',1,ZHOOK_HANDLE)  
+  RETURN
+END IF
+
 ! Set local array from global
 ZLST=XTS
 

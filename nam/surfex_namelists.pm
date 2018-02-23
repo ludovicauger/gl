@@ -77,8 +77,16 @@
  NAM_PGD_SCHEMES=>{
     CNATURE => '"ISBA ",',
     CSEA    => '"SEAFLX",',
-    CWATER  => '"WATFLX",',
+    CWATER  => '"'."$ENV{SURFEX_LAKES}".'",',
     CTOWN   => '"TEB ",',
+ },
+ NAM_FLAKEn=>{
+    LSEDIMENTS => '.FALSE.',
+ },
+ NAM_DATA_FLAKE=>{
+    YWATER_DEPTH         => '"GlobalLakeDepth"',
+    YWATER_DEPTHFILETYPE => '"DIRECT"',
+    YWATER_DEPTH_STATUS  => '"GlobalLakeStatus"',
  },
 );
 
@@ -160,6 +168,9 @@
    NMONTH     =>'NMONTH,',
    NDAY       =>'NDAY,',
    XTIME      =>'XTIME,',
+ },
+ NAM_PREP_FLAKE=>{
+   LCLIM_LAKE   => '.TRUE.,',
  },
 );
 

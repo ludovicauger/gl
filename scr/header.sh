@@ -88,12 +88,24 @@ function Create_param_bin {
   [[ -s $ECODIR/$F.bin ]] || FOUND=0
  done
  
+ case $SURFEX_LAKES in
+  FLAKE)
+   if [ "$ECOCLIMAP_DATA_PATH" != "$HM_CLDATA/ECOCLIMAP/40h1.2" ]; then
+    echo "For FLAKE, ECOCLIMAP parameters should be from ../ECOCLIMAP/40h1.2 "
+    rm -f $LOCKFILE
+    exit 1
+   fi
+     ;;
+ esac
+ 
  if [ $FOUND -eq 0 ] ; then
   for F in $ECOFILES ; do
     FILE=$ECOCLIMAP_DATA_PATH/$F.dat
     [[ -s $FILE ]] || { echo "Could not find $FILE" ; rm -f $LOCKFILE ; exit 1 ; }
     cp $FILE .
+    cp $FILE $CLIMDIR/.
   done
+
   $MPPGL $BINDIR/CONVERT_ECOCLIMAP_PARAM || exit
   mv ecoclimap*.bin $ECODIR/. || exit
  fi

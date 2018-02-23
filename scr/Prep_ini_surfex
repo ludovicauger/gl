@@ -22,6 +22,9 @@ OUTFILE=$2
 # Link Ecoclimap cover files
 ln -sf $CLIMDIR/*.bin .
 
+# File for FLake cold start initial condition
+ln -sf $HM_CLDATA/PGD/LAKE_LTA_NEW.nc .
+
 if [ "$SURFEX_PREP" == yes ]; then
 
   if [ "$HOST_MODEL" = ifs ] || [ "$HOST_MODEL" = hir ]; then

@@ -96,6 +96,7 @@ CISBA="3-L"                             # Type of ISBA scheme in SURFEX. Options
 CROUGH="NONE"                           # SSO scheme used in SURFEX "NONE"|"'Z01D'"|"'BE04'"
 SURFEX_SEA_ICE="none"                   # Treatment of sea ice in surfex (none|sice)
 MODIFY_LAKES=F                          # Use Vanern/VAttern as Sea, requires new climate files
+SURFEX_LAKES="WATFLX"                   # Treatment of lakes in surfex (WATFLX|FLAKE) 
 MASS_FLUX_SCHEME=edmfm                  # Version of EDMF scheme (edkf|edmfm)
                                         # Only applicable if PHYSICS=arome
                                         # edkf is the AROME-MF version
@@ -258,7 +259,8 @@ BDCLIM=$HM_DATA/${BDLIB}/climate        # Boundary climate files (ald2ald,ald2ar
 
 # Physiography input for SURFEX
 ECOCLIMAP_VERSION=2.2                   # Version of ECOCLIMAP for surfex (1,2)
-                                        # Available versions are 1.1-1.5,2.0-2.2
+                                        # Available versions are 1.1-1.5,2.0-2.2, and 2.2.1 if you use FLake
+LDB_VERSION=1.1                         # Lake database version. Highly recommended 1.1 if you use FLake (and not important if you don't use it)
 SOIL_TEXTURE_VERSION=FAO                # Soil texture input data FAO|HWSD_v2
 
 # **** Archiving settings ****
@@ -390,7 +392,7 @@ export ARCHIVE_ROOT EXTRARCH BINDIR HH_LIST LL_LIST WRK CLIMDIR MODEL
 export BDLIB BDDIR BDINT BDSTRATEGY NBDMAX MARS_EXPVER HOST_MODEL
 export GRID_TYPE
 export TFLAG POSTP RCR_POSTP CONVERTFA ARCHIVE_FORMAT MAKEGRIB_LISTENERS GRIB_TIME_UNIT MAKEGRIB_VERSION
-export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM LSMIXBC CISBA INCV INCO CROUGH SURFEX_SEA_ICE TOPO_SOURCE
+export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM LSMIXBC CISBA INCV INCO CROUGH SURFEX_SEA_ICE TOPO_SOURCE SURFEX_LAKES
 export VERITIMES OBSEXTR FLDEXTR FLDEXTR_TASKS VFLDEXP VOBSDIR 
 export SURFEX_OUTPUT_FORMAT SURFEX_INPUT_FORMAT SURFEX_LSELECT
 export BUILD CREATE_CLIMATE VERIFY REVISION BRANCH OPTION PROGRAM OTHER_PROGRAMS BUILD_ROOTPACK VERSION
@@ -409,7 +411,7 @@ export DYNAMICS PHYSICS SURFACE DFI TAUS TSPAN LGRADSP LSPBDC LUNBC
 export CNMEXP RUNNING_MODE MASS_FLUX_SCHEME HARATU
 export INT_BDFILE INT_SINI_FILE
 export TL_TEST AD_TEST CH_RES_SPEC
-export ECOCLIMAP_VERSION SOIL_TEXTURE_VERSION
+export ECOCLIMAP_VERSION SOIL_TEXTURE_VERSION LDB_VERSION
 export SIMULATION_TYPE
 export ARSTRATEGY FREQ_RESET_TEMP FREQ_RESET_GUST
 export IO_SERVER IO_SERVER_BD

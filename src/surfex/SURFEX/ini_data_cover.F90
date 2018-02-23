@@ -101,7 +101,8 @@ USE MODD_DATA_COVER_PAR, ONLY : NVEGTYPE, NVT_NO, NVT_ROCK, NVT_SNOW,     &
                                   NVT_PARK, JPCOVER, NDATA_ROAD_LAYER,    &
                                   NDATA_WALL_LAYER, NDATA_ROOF_LAYER,     &
                                   NDATA_FLOOR_LAYER, CNAMES, NBARE_SOIL,  &
-                                  NROCK, NSEA, NWATER, NPERMSNOW  
+                                  NROCK, NSEA, NWATER, NPERMSNOW,         &
+			                      NNSEA, NNWATER
 !
 USE MODD_WRITE_COVER_TEX,ONLY : CNAME, CLANG
 !
@@ -936,6 +937,19 @@ ENDIF
 !
 !-------------------------------------------------------------------------------
 !
+
+NNSEA = 0
+NNWATER = 0
+DO JCOVER = 1, JPCOVER
+   IF (XDATA_SEA(JCOVER)==1.) THEN
+      NNSEA = NNSEA + 1
+   ENDIF
+   IF (XDATA_WATER(JCOVER)==1.) THEN
+      NNWATER = NNWATER + 1
+   ENDIF   
+END DO
+
+
 ICPT_SEA = 0
 ICPT_WATER = 0
 !

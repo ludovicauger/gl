@@ -52,10 +52,15 @@ IMPLICIT NONE
 !  Albedo for water, ice and snow.
 REAL , PARAMETER ::        &
     albedo_water_ref       = 0.07  ,  &! Water
-    albedo_whiteice_ref    = 0.60  ,  &! White ice
-    albedo_blueice_ref     = 0.10  ,  &! Blue ice
-    albedo_drysnow_ref     = 0.60  ,  &! Dry snow 
-    albedo_meltingsnow_ref = 0.10      ! Melting snow   
+!    albedo_whiteice_ref    = 0.60  ,  &! White ice
+!    albedo_blueice_ref     = 0.10  ,  &! Blue ice
+!    albedo_drysnow_ref     = 0.60  ,  &! Dry snow 
+!    albedo_meltingsnow_ref = 0.10      ! Melting snow 
+! After Tido Semmler  
+   albedo_whiteice_ref    = 0.50  , & ! White ice
+   albedo_blueice_ref     = 0.30  , & ! Blue ice
+   albedo_drysnow_ref     = 0.87  , & ! Dry snow 
+   albedo_meltingsnow_ref = 0.77      ! Melting snow 
 
 !  Empirical parameters.
 REAL , PARAMETER :: &
