@@ -13,7 +13,6 @@ SUBROUTINE CPG_DIA(YDGEOMETRY,YDGMV,YDSURF,YDCFU,YDXFU,YDMODEL,&
  & PCTY0,POMEGA,PKENE0,&
  & PRT0L,PRT0M,PRE0L,PRE0M,&
  & PNHPRE0F,PNHPRE0H,PQCHA0L,PQCHA0M,&
- & PVCRS0,PVCW0F,PRDLR,&
  & PSD_VF,PSP_SG,PSP_SB,PSP_RR,&
  & PDHSF,&
  & PALB,PCAPE,PCLCC,PCLCH,PCLCL,PCLCM,PCLCT,PCLPH,PVEIN,PCT,&
@@ -67,39 +66,34 @@ SUBROUTINE CPG_DIA(YDGEOMETRY,YDGMV,YDSURF,YDCFU,YDXFU,YDMODEL,&
 !        LDLRESET_GST2: .T. if we reset gust2 calculation (cpxfu)
 !        KMEANSTEPS: number of time steps involved in mean cls wind calculation
 !        KIBL      : index into YRGSGEOM/YRCSGEOM types in YDGEOMETRY
-!        POROGL    : zonal component of "rssavnabla(surf orography)"
-!        POROGM    : meridian component of "rssavnabla(surf orography)"
+!        POROGL    : zonal component of "grad(surf orography)"
+!        POROGM    : meridian component of "grad(surf orography)"
 !        PGMV      : upper air GMV variables at time t and t-dt.
 !        PGFL      : unified_treatment grid-point fields at t.
-!        PRE0      : hydrostatic pressure "prehyd" on interlayers at time t.
-!        PRE0F     : hydrostatic pressure "prehyd" on layers at time t.
+!        PRE0      : hydrostatic pressure "prehyd" at half levels at time t.
+!        PRE0F     : hydrostatic pressure "prehyd" at full levels at time t.
 !        PXYB0     : contains pressure depth, "delta", "alpha" at t.
-!        PHI0      : geopotential height "gz" at t on interlayers.
-!        PHIF0     : geopotential height "gz" at t on layers.
-!        PHI0FL    : zonal component of "rssavnabla (gz)" on layers.
-!        PHI0FM    : meridian component of "rssavnabla (gz)" on layers.
+!        PHI0      : geopotential height "gz" at t at half levels.
+!        PHIF0     : geopotential height "gz" at t at full levels.
+!        PHI0FL    : zonal component of "grad(gz)" at full levels.
+!        PHI0FM    : meridian component of "grad(gz)" at full levels.
 !        PRCP0     : contains "cp", "R" and "Kap=R/Cp" at t.
 !        PCTY0     : contains vertical velocities, vertical integral of divergence at t.
-!        POMEGA    : "omega" on layers at t, including the "lrubc" and
-!                    "delta m=1" effects.
+!        POMEGA    : "omega" at full levels at t, including the "lrubc" and "delta m=1" effects.
 !        PKENE0    : kinetic energy at t.
-!        PRT0L     : zonal component of "rssavnabla RT" on layers.
-!        PRT0M     : meridian component of "rssavnabla RT" on layers.
-!        PRE0L     : zonal component of "rssavnabla prehyds" on layers.
-!        PRE0M     : meridian component of "rssavnabla prehyds" on layers.
+!        PRT0L     : zonal component of "grad(RT)" at full levels.
+!        PRT0M     : meridian component of "grad(RT)" at full levels.
+!        PRE0L     : zonal component of "grad(prehyds)" at full levels.
+!        PRE0M     : meridian component of "grad(prehyds)" at full levels.
 !        PNHPRE0F  : "pre" at full levels (time t).
 !        PNHPRE0H  : "pre" at half levels (time t).
 !        PQCHA0L   : zonal comp grad(log(pre/prehyd)).
 !        PQCHA0M   : merid comp grad(log(pre/prehyd)).
-!        PVCRS0    : array containing quantities for LVERCOR=T (for ex. rs/a) at t.
-!        PVCW0F    : pseudo-vertical velocity " W = Drs/Dt " on layers at t.
-!        PRDLR     : array containing "r/a" and "a/r".
 !        PSD_VF    : diagnostic surface fields VF=VARSF.
 !        PSP_SG    : prognostic surface fields SG=SNOWG.
 !        PSP_SB    : prognostic surface fields SB=SOILB.
 !        PSP_RR    : prognostic surface fields RR=RESVR.
-!        PDHSF     : distribution of horizontal mean weights used for
-!                    simplified radiation scheme.
+!        PDHSF     : distribution of horizontal mean weights used for simplified radiation scheme.
 !        ---------------------- output of aplpar ------------------------------
 !        PALB      : model surface shortwave albedo.
 !        PCAPE     : CAPE.
@@ -240,32 +234,6 @@ SUBROUTINE CPG_DIA(YDGEOMETRY,YDGMV,YDSURF,YDCFU,YDXFU,YDMODEL,&
 
 ! Modifications
 ! -------------
-!   04-Jan 2002 K. YESSAD  pruning; thin layer hyp relaxation for SL.
-!      Mar-2002 J. Vivoda  PC schemes for NH dynamics (LPC_XXXX keys)
-!   16-Mar-2003 M. Hamrud  Revised data flow (GFL)
-!   01-Oct-2003 M. Hamrud  CY28 Cleaning
-!   12-Dec_2003 F. Vinit   New Input for CPPHDDH: Surface Albedo, surfaces 
-!                          Roughness diagnosis, surface downwards IR flux,
-!                          surface downwards solar flux. 
-!   09-Jun-2004 J. Masek   NH cleaning (LDFULLIMP)
-!   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme.
-!   26-Mar-2004 Y. Bouteloup  Introduction of MTS radiance
-!   20-Jun-2005 F. Bouyssel Lopez's prognostic scheme
-!   05-10-2005  A. Alias : PDRNSHF added (JF Royer)
-!                          Use of CUMCPL instead of CUMCODM
-!   10-Nov-2005 F. Bouyssel New arguments (PQLI,PQICE) in CPXFU
-!   05-APR-2006 T. Kovacic Introduced changes needed for AROME.
-!   27-Jan-2006 F. Bouyssel New PFPEVPL/N Remove PFPEVPP,PFADVP,PFHMLTS,PFHEVPP
-!   15-Jan-2007 Y. Seity add graupel and hain in CFU/XFU
-!   08-Mar-2007 T. Kovacic  Surface variables and fluxes set to zero for AROME
-!   17-Apr-2007 S. Ivatek-S Over dimensioning of PGPAR to NGPAR+1, boundary
-!                           checking problem if NGPAR=0
-!   16-Mar-2007 T. Kovacic  DDH surface arrays to zero for AROME. 
-!   31-May-2007 T.Kovacic:  New arguments PFCQRNG, PFCQSNG, PFEPFP, PFCMPCQ, 
-!                           PFCMPSN, PFCMPSL.
-!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
-!   04-Dec-2007 F. Bouyssel Bug correction on PQICE,PQLI to have full (stra+conv)
-!                           3D radiative clouds in XFU and CFU diagnostics
 !   04-Mar-2008 Y. Seity  Cleaning MTS pictures (IR and WV) replaced by Fullpos
 !   01-Oct-2008 O.riviere Introduction of new data flow for DDH
 !   K. Yessad (Dec 2008): remove dummy CDLOCK + cleanings
@@ -282,6 +250,7 @@ SUBROUTINE CPG_DIA(YDGEOMETRY,YDGMV,YDSURF,YDCFU,YDXFU,YDMODEL,&
 !   K. Yessad (July 2014): Move some variables, rename some variables.
 !   R. El Khatib 07-Mar-2016 Pruning of ISP
 !   Y. Seity (4-Sept-2017) add LDLRESET_GST* to replace KXXGSTTS
+!   K. Yessad (Feb 2018): remove deep-layer formulations.
 ! End Modifications
 !     ------------------------------------------------------------------
 
@@ -294,14 +263,11 @@ USE YOMGMV             , ONLY : TGMV
 USE PARKIND1           , ONLY : JPIM, JPRB
 USE YOMHOOK            , ONLY : LHOOK, DR_HOOK
 USE YOMCT0             , ONLY : LAROME
-USE YOMDYNA            , ONLY : LVERCOR
 USE YOMCT3             , ONLY : NSTEP
 USE YOMINI             , ONLY : LINITER
 USE YOMLUN             , ONLY : NULOUT
-USE INTDYN_MOD         , ONLY : YYTVC0, YYTTND, YYTCTY0, YYTRCP0, YYTXYB0
-USE PAR_RDLR           , ONLY : JP_DIMR
-USE DDH_MIX            , ONLY : NTOTFIELD, RDDH_FIELD, RESET_DDHFLEX, RDDHSURF_FIELD, &
-                              & TYP_DDH
+USE INTDYN_MOD         , ONLY : YYTTND, YYTCTY0, YYTRCP0, YYTXYB0
+USE DDH_MIX            , ONLY : NTOTFIELD, RDDH_FIELD, RESET_DDHFLEX, RDDHSURF_FIELD, TYP_DDH
 
 !     ------------------------------------------------------------------
 
@@ -350,9 +316,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PNHPRE0F(YDGEOMETRY%YRDIM%NPROMNH,YDGEOMETRY
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PNHPRE0H(YDGEOMETRY%YRDIM%NPROMNH,0:YDGEOMETRY%YRDIMV%NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQCHA0L(YDGEOMETRY%YRDIM%NPROMNH,YDGEOMETRY%YRDIMV%NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQCHA0M(YDGEOMETRY%YRDIM%NPROMNH,YDGEOMETRY%YRDIMV%NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCRS0(YDGEOMETRY%YRDIM%NPROMVC,0:YDGEOMETRY%YRDIMV%NFLEVG,YYTVC0%NDIM)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCW0F(YDGEOMETRY%YRDIM%NPROMVC,YDGEOMETRY%YRDIMV%NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDLR(YDGEOMETRY%YRDIM%NPROMDLR,0:YDGEOMETRY%YRDIMV%NFLEVG,JP_DIMR)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSD_VF(YDGEOMETRY%YRDIM%NPROMA,YDSURF%YSD_VFD%NDIM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSP_SG(YDGEOMETRY%YRDIM%NPROMA,YDSURF%YSP_SGD%NDIM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSP_SB(YDGEOMETRY%YRDIM%NPROMA,YDSURF%YSP_SBD%NLEVS,YDSURF%YSP_SBD%NDIM)
@@ -549,8 +512,8 @@ ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDVAB=>YDGEOMETRY%YR
 ASSOCIATE(NDIM=>YGFL%NDIM, YA=>YGFL%YA, YI=>YGFL%YI, YL=>YGFL%YL, YO3=>YGFL%YO3, &
  & YQ=>YGFL%YQ, YR=>YGFL%YR, YS=>YGFL%YS, &
  & LCUMFU=>YDCFU%LCUMFU, &
- & NPROMA=>YDDIM%NPROMA, NPROMDLR=>YDDIM%NPROMDLR, NPROMM=>YDDIM%NPROMM, &
- & NPROMNH=>YDDIM%NPROMNH, NPROMVC=>YDDIM%NPROMVC, &
+ & NPROMA=>YDDIM%NPROMA, NPROMM=>YDDIM%NPROMM, &
+ & NPROMNH=>YDDIM%NPROMNH, &
  & NFTHER=>YDDIMF%NFTHER, &
  & NFLEVG=>YDDIMV%NFLEVG, &
  & NTSSG=>YDDPHY%NTSSG, NVEXTR=>YDDPHY%NVEXTR, &
@@ -627,8 +590,7 @@ IF ((NSTEP >= 0).AND.LSDDH.AND.(.NOT.LINITER).AND.(.NOT.LDCONFX)) THEN
   
     ! * COMP. OF DYNAMICAL VARIABLES AND FLUX/TENDENCIES
   
-    CALL CPDYDDH(YDVAB,YDGMV,YDMODEL%YRML_GCONF,YDDPHY,YDMODEL%YRML_DIAG,YDPHY,NPROMA,NPROMNH,NPROMVC,NPROMDLR,KST,KEND,NFLEVG,&
-     & PVCRS0,PVCW0F,PRDLR,&
+    CALL CPDYDDH(YDVAB,YDGMV,YDMODEL%YRML_GCONF,YDDPHY,YDMODEL%YRML_DIAG,YDPHY,NPROMA,NPROMNH,KST,KEND,NFLEVG,&
      & YDGSGEOM,YDCSGEOM,PXYB0,&
      & PRCP0,PHI0,PHIF0,PHI0FL,PHI0FM,&
      & PKENE0, PRT0L, PRT0M, POROGL, POROGM,&
@@ -668,8 +630,7 @@ IF ((NSTEP >= 0).AND.LSDDH.AND.(.NOT.LINITER).AND.(.NOT.LDCONFX)) THEN
     ! * COMP. OF DYNAMICAL VARIABLES AND FLUX/TENDENCIES
 
 !CALL POSINSUB('CPG_DIA',IPOS)
-    CALL CPDYDDH(YDVAB,YDGMV,YDMODEL%YRML_GCONF,YDDPHY,YDMODEL%YRML_DIAG,YDPHY,NPROMA,NPROMNH,NPROMVC,NPROMDLR,KST,KEND,NFLEVG,&
-     & PVCRS0,PVCW0F,PRDLR,&
+    CALL CPDYDDH(YDVAB,YDGMV,YDMODEL%YRML_GCONF,YDDPHY,YDMODEL%YRML_DIAG,YDPHY,NPROMA,NPROMNH,KST,KEND,NFLEVG,&
      & YDGSGEOM,YDCSGEOM,PXYB0,&
      & PRCP0,PHI0,PHIF0,PHI0FL,PHI0FM,&
      & PKENE0, PRT0L, PRT0M, POROGL, POROGM,&
@@ -686,8 +647,8 @@ IF ((NSTEP >= 0).AND.LSDDH.AND.(.NOT.LINITER).AND.(.NOT.LDCONFX)) THEN
     ! * COMP. OF PHYS. FIELDS AND SURFACE FLUXES
   
     IF((LMPHYS.OR.LEPHYS).AND..NOT.LMPA.AND..NOT.LFLEXDIA) THEN
-      CALL CPPHDDH (YDMODEL%YRML_DIAG,YDEPHY,YDRIP,YDMODEL%YRML_PHY_MF,NPROMA,NPROMVC,NPROMDLR,KST,KEND,NFLEVG,.TRUE.,&
-       & LVERCOR,PVCRS0,PRDLR,YDGSGEOM,ZUZGEO,ZVMGEO,&
+      CALL CPPHDDH (YDMODEL%YRML_DIAG,YDEPHY,YDRIP,YDMODEL%YRML_PHY_MF,NPROMA,KST,KEND,NFLEVG,.TRUE.,&
+       & YDGSGEOM,ZUZGEO,ZVMGEO,&
        & PSP_SG(1,YSP_SG%YF%MP0),PSP_SB(1,1,YSP_SB%YT%MP0),PSP_RR(1,YSP_RR%YT%MP0),&
        & PSP_SB(1,1,YSP_SB%YQ%MP0),PSP_RR(1,YSP_RR%YW%MP0),PGMV(1,1,YT0%MT),PSD_VF(1,YSD_VF%YLSM%MP),&
        & PDIFCQ, PDIFCS, PDIFTQ, PDIFTS, PFCQNG,&
@@ -734,7 +695,7 @@ IF ((NSTEP >= 0).AND.LSDDH.AND.(.NOT.LINITER).AND.(.NOT.LDCONFX)) THEN
       CALL CPCUDDH_OMP(YDMDDH,YDMODEL%YRML_DIAG%YRTDDH,NPROMA,KST,KEND,NFLEVG,KDDHI,YDDDH,LLDYN)
     ELSE
       CALL CPCUDDH(YDMODEL%YRML_DIAG,YDRIP,NPROMA,KST,KEND,NFLEVG,KDDHI,PDHSF,RDDH_FIELD,RDDHSURF_FIELD,LLDYN,LLPHY,NTOTFIELD)
-    END IF 
+    ENDIF 
   ELSE 
     CALL CPCUDDH(YDMODEL%YRML_DIAG,YDRIP,NPROMA,KST,KEND,NFLEVG,KDDHI,PDHSF,PDHCV,ZDHCS,LLDYN,LLPHY,NDHCVSUN)
   ENDIF 

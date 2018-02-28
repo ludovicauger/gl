@@ -79,12 +79,6 @@ SUBROUTINE LAPINEBTL(YDGEOMETRY,YDGMV,YDEPHY,YDML_GCONF,YDML_DYN,YDPHY,KST,KPROF
 
 !     Modifications.
 !     --------------
-!   Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!   R. El Khatib : 01-08-07 Pruning options
-!   M.Hamrud      01-Oct-2003 CY28 Cleaning
-!   D.Salmond     22-Dec-2003 Karim's Larcin cleaning
-!   Modified 05-01-19 by C. Temperton: cleaning.
-!   F.Vana        01-Jun-2006 LRPLANE=.T.
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   F. Vana       30-Jun-2008 Weights driven interpolation
 !   K. Yessad Nov 2008: rationalisation of dummy argument interfaces
@@ -94,6 +88,7 @@ SUBROUTINE LAPINEBTL(YDGEOMETRY,YDGMV,YDEPHY,YDML_GCONF,YDML_DYN,YDPHY,KST,KPROF
 !   G. Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM and TCSGEOM
 !   G. Mozdzynski (May 2012): further cleaning
 !   T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!   K. Yessad (Feb 2018): remove deep-layer formulations.
 ! End Modifications
 !     ------------------------------------------------------------------
 
@@ -161,7 +156,7 @@ REAL(KIND=JPRB) :: ZINEZV(YDGEOMETRY%YRDIM%NPROMA)
 INTEGER(KIND=JPIM) :: JLEV, JROF,JGFL
 
 LOGICAL :: LL2TLFFO
-LOGICAL :: LLCOMPUTE_OMVAK_O, LLVERCOR, LLADVFW
+LOGICAL :: LLCOMPUTE_OMVAK_O
 
 REAL(KIND=JPRB) :: ZCOPHI, ZDEPI,&
  & ZDSTRET, ZPHI,&
@@ -185,7 +180,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('LAPINEBTL',0,ZHOOK_HANDLE)
 ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP, &
  &   YDVAB=>YDGEOMETRY%YRVAB, YDVETA=>YDGEOMETRY%YRVETA, &
- & YDVFE=>YDGEOMETRY%YRVFE, YDSTA=>YDGEOMETRY%YRSTA,  YDSTADLR=>YDGEOMETRY%YRSTADLR, YDLAP=>YDGEOMETRY%YRLAP, &
+ & YDVFE=>YDGEOMETRY%YRVFE, YDSTA=>YDGEOMETRY%YRSTA, YDLAP=>YDGEOMETRY%YRLAP, &
  & YDCSGLEG=>YDGEOMETRY%YRCSGLEG,  YDVSPLIP=>YDGEOMETRY%YRVSPLIP, YDVSLETA=>YDGEOMETRY%YRVSLETA, &
  & YDHSLMER=>YDGEOMETRY%YRHSLMER,  &
  & YDCSGEOM=>YDGEOMETRY%YRCSGEOM(KIBL), YDGSGEOM=>YDGEOMETRY%YRGSGEOM(KIBL),  YDSPGEOM=>YDGEOMETRY%YSPGEOM,  &
@@ -329,12 +324,7 @@ ENDDO
 
 !        4.2   SPECIAL TREATMENT OF CORIOLIS TERM.
 
-! * Relaxation of thin layer hypothesis is currently not coded in TL code.
-LLVERCOR=.FALSE.
-LLADVFW=.FALSE.
-
-LLCOMPUTE_OMVAK_O= (((&
- & .NOT.LLVERCOR).AND.LADVF).OR.(LLVERCOR.AND.(LADVF.OR.LLADVFW)))  
+LLCOMPUTE_OMVAK_O=LADVF
 
 IF (LLCOMPUTE_OMVAK_O) THEN
   ! * Analytical computation of "2 Omega wedge a k" at "O":
@@ -352,10 +342,6 @@ IF (LLCOMPUTE_OMVAK_O) THEN
      & PCCO(1,1,YDTCCO%M_RLON),PCCO(1,1,YDTCCO%M_RLAT),ZGMV9(1,1,YGP%MU),ZGMV9(1,1,YGP%MV))  
   ENDIF
 ENDIF
-
-! * Replace "2 Omega wedge a k" by "2 Omega wedge rs k" or
-!   "2 Omega wedge (rs-a) k" according to LADVF:
-!   case LVERCOR.AND.LADVFW only ==> TL not yet coded.
 
 IF (LLCOMPUTE_OMVAK_O) THEN
   ! * Add the content of "pu9,pv9" to "pgmvt1(U,V)" (+ trajectory):
@@ -381,20 +367,12 @@ IF (LLCOMPUTE_OMVAK_O) THEN
   ENDDO
 ENDIF
 
-!        4.3   ADD CORIOLIS TERM AT "F" WHEN NOT DONE IN ROUTINE "LATTEX"
-
-! * Involves the cases of lvercor=.true. when "rs/a" is needed at t+dt.
-!   In this case work cannot be done in routine "LATTEX" because
-!   at this stage of calculations "rs/a"(t+dt) is not yet available.
-!   ==> TL not yet coded.
-
 !        4.4   SPECIAL TREATMENT OF CORIOLIS TERM:
 !              CASE "L2TLFF=T".
 
 ! * Refined calculation of the origin point.
 !   Refined treatment of Coriolis term in 2TL scheme (or in 3TL SLI scheme).
 !   Works for the following configurations:
-!    - LVERCOR=.F.
 !    - 3TL SLI scheme, LADVF=.T. or 2TL SL scheme, LADVF=.T.
 !    - NWLAG=3.
 !    - RW2TLFF=1. (RW2TLFF in ]0,1[ not coded in TL code).
@@ -410,17 +388,15 @@ IF (L2TLFF) THEN
         ZQQ5=PCCO5(JROF,JLEV,YDTCCO%M_RQY)*YDGSGEOM%GNORDM(JROF)+PCCO5(JROF,JLEV,YDTCCO%M_RQX)*YDGSGEOM%GNORDL(JROF)
         ZPP=PCCO(JROF,JLEV,YDTCCO%M_RQX)*YDGSGEOM%GNORDM(JROF)-PCCO(JROF,JLEV,YDTCCO%M_RQY)*YDGSGEOM%GNORDL(JROF)
         ZQQ=PCCO(JROF,JLEV,YDTCCO%M_RQY)*YDGSGEOM%GNORDM(JROF)+PCCO(JROF,JLEV,YDTCCO%M_RQX)*YDGSGEOM%GNORDL(JROF)
-        ! * new estimate of trajectory (a/rs)*wind:
+        ! * new estimate of trajectory wind:
         !   at this stage (pgmvt1(U,V)) contains wind;
-        !   (puf,pvf) and (zuz9,zvz9) contain (a/rs)*wind.
+        !   (puf,pvf) and (zuz9,zvz9) contain wind.
         ZUT15=0.5_JPRB*(PB2(JROF,MSLB2U15-1+JLEV) + ZUZ95(JROF,JLEV))
         ZVT15=0.5_JPRB*(PB2(JROF,MSLB2V15-1+JLEV) + ZVZ95(JROF,JLEV))
         ZUT1=0.5_JPRB*(PGMVT1(JROF,JLEV,YT1%MU) + ZUZ9(JROF,JLEV))
         ZVT1=0.5_JPRB*(PGMVT1(JROF,JLEV,YT1%MV) + ZVZ9(JROF,JLEV))
         ! * subtract old estimate of advected Coriolis term:
-        !   ("2 Omega wedge a k", "2 Omega wedge (rs-a) k"
-        !   or "2 Omega wedge rs k" evaluated at O
-        !   according to the value of (LVERCOR,LADVF,LADVFW)). 
+        !   "2 Omega wedge a k" evaluated at O:
         PB2(JROF,MSLB2U15-1+JLEV)=PB2(JROF,MSLB2U15-1+JLEV)&
          & -ZPP5*ZU95(JROF,JLEV)-ZQQ5*ZV95(JROF,JLEV)  
         PB2(JROF,MSLB2V15-1+JLEV)=PB2(JROF,MSLB2V15-1+JLEV)&

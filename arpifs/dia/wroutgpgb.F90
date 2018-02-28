@@ -77,7 +77,7 @@ CHARACTER(LEN=1)  , INTENT(IN) :: CDLEVTYPE
 CHARACTER(LEN=1)  , INTENT(IN) :: CDMODE
 INTEGER(KIND=JPIM), INTENT(IN) :: KRESOL
 CHARACTER(LEN=*)  , INTENT(IN) :: CDFN
-REAL(KIND=JPRB)   , INTENT(IN) :: PTSTEP
+REAL(KIND=JPRB)   , INTENT(IN), OPTIONAL :: PTSTEP
 
 !     ------------------------------------------------------------------
 

@@ -78,12 +78,6 @@ SUBROUTINE ELARCHE(YDML_DYN,KPROMA,KSTART,KPROF,KFLEV,YDSL,YDEGSL,YDEGEO,YDGSGEO
 
 !     Modifications.
 !     --------------
-!    R. El Khatib : 01-12-06 Cleaning sm variables
-!    28 FEB 2002: K. YESSAD: cleaning + pruning + option LVERCOR=T
-!    R. El Khatib : 01-12-06 Cleaning sm variables
-!    A. Bogatchev: 03-09-19 Protection against use of MASS library vector routines
-!    M.Hamrud      01-Oct-2003 CY28 Cleaning
-!    R. El Khatib : 04-08-04 Modified message if MASS library activated.
 !    J-D Gril : 2009-Mar-23 adding Mercator Rotated Tilted Case
 !                          (From P. Benard formulae)
 !    F. Vana   28-Apr-2009 small fix in Lambert/Stereo case
@@ -91,13 +85,13 @@ SUBROUTINE ELARCHE(YDML_DYN,KPROMA,KSTART,KPROF,KFLEV,YDSL,YDEGSL,YDEGEO,YDGSGEO
 !    K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
 !    G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
 !    B. Bochenek (Apr 2015): Phasing: move some variables.
+!    K. Yessad (Feb 2018): remove deep-layer formulations.
 !     -----------------------------------------------------------------
 
 USE MODEL_DYNAMICS_MOD , ONLY : MODEL_DYNAMICS_TYPE
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDYNA  , ONLY : LRWSDLW  ,LVERCOR
 USE YOMCST   , ONLY : ROMEGA   ,RA
 USE YEMGEO   , ONLY : TEGEO
 USE YEMGSL   , ONLY : TEGSL
@@ -153,7 +147,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ELARCHE',0,ZHOOK_HANDLE)
 
 ASSOCIATE( &
- & LADVF=>YDML_DYN%YRDYN%LADVF, LADVFW=>YDML_DYN%YRDYN%LADVFW, &
+ & LADVF=>YDML_DYN%YRDYN%LADVF, &
  & RIPORE=>YDEGSL%RIPORE, RJPORE=>YDEGSL%RJPORE, REGPK=>YDEGSL%REGPK, &
  & RNOBILE=>YDEGSL%RNOBILE, RLON0R=>YDEGSL%RLON0R, RHSUD=>YDEGSL%RHSUD, &
  & RMERCAT=>YDEGSL%RMERCAT, RELONC=>YDEGSL%RELONC, RELATC=>YDEGSL%RELATC, &
@@ -173,8 +167,7 @@ ZEPS    = EPSILON(1.0_JPRB)*100.0_JPRB
 ZDLUN   = REAL(YDSL%NDLUNG,JPRB)
 ZDGUN   = REAL(YDSL%NDGUNG,JPRB)
 
-LLCOMPUTE_OMVAK_O=((.NOT.(LVERCOR.OR.LRWSDLW)).AND.LADVF)&
- & .OR.((LVERCOR.OR.LRWSDLW).AND.(LADVF.OR.LADVFW))
+LLCOMPUTE_OMVAK_O=LADVF
 
 ! ----------------------------------------------------------------------
 

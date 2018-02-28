@@ -64,6 +64,7 @@ SUBROUTINE AC_CLOUD_MODEL(                            &
 !
 !   2009-07, K. Yessad
 !   Remove CDLOCK + some cleanings.
+!   R. El Khatib 05-Feb-2018 fix uninitialized variables
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -170,8 +171,8 @@ ASSOCIATE(FCM_Q_DI=>YDPHY3%FCM_Q_DI, USAI=>YDPHY3%USAI, &
 ! ---------------------------
 
 ! logical keys for skipping points without cloud liquid/ice
-LLQI(:, :) = PQI(:, :) > 0._JPRB
-LLQL(:, :) = PQL(:, :) > 0._JPRB
+LLQI(KIDIA:KFDIA, :) = PQI(KIDIA:KFDIA, :) > 0._JPRB
+LLQL(KIDIA:KFDIA, :) = PQL(KIDIA:KFDIA, :) > 0._JPRB
 
 ! 2. Computation of cloud optical properties
 ! ------------------------------------------

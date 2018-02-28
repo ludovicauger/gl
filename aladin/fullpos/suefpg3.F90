@@ -1,4 +1,4 @@
-SUBROUTINE SUEFPG3(KFPDOM,YDFPUSERGEO,YDGEOMETRY,KGP,KGP_DEP,PLA_DEP,PLO_DEP,LDMASK)
+SUBROUTINE SUEFPG3(KFPBOYD,KFPDOM,YDFPUSERGEO,YDGEOMETRY,KGP,KGP_DEP,LDWIDER,PLA_DEP,PLO_DEP,LDMASK)
 
 !**** *SUEFPG3*  - INITIALIZE OUTPUT GEOMETRY (Full-POS) - special things for Aladin
 
@@ -13,11 +13,13 @@ SUBROUTINE SUEFPG3(KFPDOM,YDFPUSERGEO,YDGEOMETRY,KGP,KGP_DEP,PLA_DEP,PLO_DEP,LDM
 !        EXPLICIT ARGUMENTS
 !        --------------------
 !         INPUT :
+!         KFPBOYD          : use Boyd biperiodicization or not (0)
 !         KFPDOM           : number of subdomains
 !         YDFPUSERGEO      : post-processing geometries
 !         YDGEOMETRY       : model geometry
 !         KGP              : number of points on the complete output grid(s)
 !         KGP_DEP          : number of points on the complete interpolation grid(s)
+!         LDWIDER : .TRUE. if the output domain is allowed to be larger than the input one
 !         PLA_DEP, PLO_DEP : latitudes, longitudes of the interpolation grid 
 
 !        IMPLICIT ARGUMENTS
@@ -48,31 +50,33 @@ SUBROUTINE SUEFPG3(KFPDOM,YDFPUSERGEO,YDGEOMETRY,KGP,KGP_DEP,PLA_DEP,PLO_DEP,LDM
 !      JD. Gril 24-Nov-2004 Modifs for Mercator Rotated Tilted
 !      R. El Khatib 25-Jul-2012 Prune bogussing
 !      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!      R. El Khatib 27-Jul-2016 interpolations over C+I+E ; recode LWIDER_DOM
-!      R. El Khatib 16-Jan-2016 mask I+E zone if LWIDER_DOM  
+!      R. El Khatib 27-Jul-2016 interpolations over C+I+E ; recode LDWIDER
+!      R. El Khatib 16-Jan-2016 mask I+E zone if LDWIDER  
 !      I. Etchevers 29-Sep-2017 Post-Processing in I-zone for FRANGP0025
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+USE PARFPOS  , ONLY : JPROW
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LRPLANE
 USE YOMCST   , ONLY : RPI      ,RA
 USE EGGPACK  , ONLY : LOLA,PARAM_PROJ,XY,XY_STD_TO_NEW_ORIGIN,LATLON_TO_XY,&
                     & XY_TO_LATLON,ANGLE_DOMAIN,REF_DATAS,XY_NEW_TO_STD_ORIGIN
-USE YOMFPC   , ONLY : LWIDER_DOM, NFPBOYD
 USE TYPE_FPUSERGEO, ONLY : TFPUSERGEO
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN) :: KFPBOYD
 INTEGER(KIND=JPIM),INTENT(IN) :: KFPDOM
-TYPE (TFPUSERGEO),  INTENT(IN) :: YDFPUSERGEO(KFPDOM)
-TYPE(GEOMETRY), INTENT(IN) :: YDGEOMETRY
+TYPE (TFPUSERGEO), INTENT(IN) :: YDFPUSERGEO(KFPDOM)
+TYPE(GEOMETRY),    INTENT(IN) :: YDGEOMETRY
 INTEGER(KIND=JPIM),INTENT(IN) :: KGP 
 INTEGER(KIND=JPIM),INTENT(IN) :: KGP_DEP 
+LOGICAL,           INTENT(IN) :: LDWIDER
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLA_DEP(KGP_DEP) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLO_DEP(KGP_DEP)
 LOGICAL           ,INTENT(OUT)   :: LDMASK(KGP)
@@ -83,9 +87,6 @@ INTEGER(KIND=JPIM) :: ICOUNT ! counted number of output points inside the model 
 INTEGER(KIND=JPIM) :: ICOUNT_C, ICOUNT_E ! number of output points if C+I, E outside input model area
 
 INTEGER(KIND=JPIM) :: IERR, IERRMAX, INUM, J, JI, ILON, ILAT
-
-! Support for quadratic interpolations : 2 rows needed around each point
-INTEGER(KIND=JPIM), PARAMETER :: JPROW=2
 
 REAL(KIND=JPRB) :: ZDIF1, ZDIF2, ZEGG, ZXMAX, ZXMIN, ZYMAX, ZYMIN, Z180SPI, ZEPS
 REAL(KIND=JPRB) :: ZXMAX2, ZXMIN2, ZYMAX2, ZYMIN2
@@ -145,7 +146,7 @@ ZYMAXSAFE=REAL(NDGUXG-IROWY+NFPRUY(1),JPRB)*EDELY
 IPTR=0
 IPTR_DEP=0
 DO JDOM=1,KFPDOM
-  IF (NFPBOYD == 0) THEN
+  IF (KFPBOYD == 0) THEN
     ZFPLA(IPTR+1:IPTR+NFPSIZEG(JDOM))=PLA_DEP(IPTR_DEP+1:IPTR_DEP+NFPSIZEG_DEP(JDOM))
     ZFPLO(IPTR+1:IPTR+NFPSIZEG(JDOM))=PLO_DEP(IPTR_DEP+1:IPTR_DEP+NFPSIZEG_DEP(JDOM))
   ELSE
@@ -175,7 +176,7 @@ ICOUNT=0
 IF (CFPGRID(1)=='LALON') THEN
   ! Because of ngptot_cap, use JPROW for security to ensure no point of
   ! the model E-zone in Y direction will be used
-  IF (.NOT.LWIDER_DOM) THEN
+  IF (.NOT.LDWIDER) THEN
     DO JI=1, KGP
       IF (ZFPLA(JI)<ZYMIN2 .OR. ZFPLA(JI)>ZYMAX2 .OR. ZFPLO(JI)<ZXMIN .OR. ZFPLO(JI)>ZXMAX) THEN  
         LDMASK(JI)=.FALSE.
@@ -202,7 +203,7 @@ ELSE
   DO JI=1, KGP
     ILAT=(JI-1)/NLON(1)+1
     ILON=JI-(ILAT-1)*NLON(1)
-    IF ( (NFPBOYD ==0 .OR.(ILAT <= NFPLUX(1) .AND. ILON <= NFPGUX(1))) .AND. &
+    IF ( (KFPBOYD ==0 .OR.(ILAT <= NFPLUX(1) .AND. ILON <= NFPGUX(1))) .AND. &
       & (ZFPLA(JI)<ZYMIN .OR. ZFPLA(JI)>ZYMAX .OR. ZFPLO(JI)<ZXMIN .OR. ZFPLO(JI)>ZXMAX)) THEN  
       LDMASK(JI)=.FALSE.
     ELSE
@@ -212,7 +213,7 @@ ELSE
   ENDDO
 ENDIF
 IF (ICOUNT /= KGP) THEN
-  IF (LWIDER_DOM) THEN
+  IF (LDWIDER) THEN
     ! Recompute the location of points outside the domain to put them inside,
     ! except for Boyd + actual extension zone which needs a larger area anyway
     IF (CFPGRID(1)=='LALON') THEN
@@ -227,7 +228,7 @@ IF (ICOUNT /= KGP) THEN
         ENDIF
       ENDDO
       WRITE(NULOUT,*) 'SUEFPG3 NOTICE : THE OUTPUT POINTS OUTSIDE THE INPUT MODEL DOMAIN HAVE BEEN MOVED TO THE BORDERS'
-    ELSEIF (NFPBOYD ==0 .OR. (NFPLUX(1) == NLON(1) .AND. NFPGUX(1) == NLAT(1)) ) THEN
+    ELSEIF (KFPBOYD ==0 .OR. (NFPLUX(1) == NLON(1) .AND. NFPGUX(1) == NLAT(1)) ) THEN
       DO JI=1, KGP
         IF (.NOT.LDMASK(JI)) THEN
           ZFPLA(JI)=MAX(MIN(ZFPLA(JI),ZYMAX),ZYMIN)
@@ -256,7 +257,7 @@ IF (ICOUNT /= KGP) THEN
         ENDIF
       ENDIF
     ENDDO
-    IF (NFPBOYD ==0 .AND. (NFPLUX(1) /= NLON(1) .AND. NFPGUX(1) /= NLAT(1))) THEN
+    IF (KFPBOYD ==0 .AND. (NFPLUX(1) /= NLON(1) .AND. NFPGUX(1) /= NLAT(1))) THEN
       ICOUNT_C=0
       ICOUNT_E=0
       DO JI=1, KGP

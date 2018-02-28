@@ -1,4 +1,4 @@
-SUBROUTINE SUFPEZO
+SUBROUTINE SUFPEZO(PCO_EZO)
 
 !**** *SUFPEZO*  - Setup of variables related to postprocessing on EZONE ;
 !                  * number of mpi tasks used for computation of E zone
@@ -44,23 +44,27 @@ SUBROUTINE SUFPEZO
 !                              and renamed namelists and functions
 !      R. El Khatib 27-Sep-2013 Boyd periodization in Fullpos-2
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
+!      R. El Khatib 13-Oct-2017 Abandon NSTREFP (NPROC will be used instead)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMMP0   , ONLY : NPROC
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMFPEZO , ONLY : NSTREFP  ,RCO_EZO
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM) :: ISTAT
+REAL(KIND=JPRB),    INTENT(OUT) :: PCO_EZO
+
+! RCO_EZO  : number of rows to shift the virtual extension zone from the limits toward the center of the input domain
+REAL(KIND=JPRB) :: RCO_EZO ! Sorry Doctor : namelist variable
+INTEGER(KIND=JPIM) :: NSTREFP ! dummy for namelist
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "posname.intfb.h"
+#include "posnam.intfb.h"
 
 #include "nemfpezo.nam.h"
 
@@ -73,24 +77,17 @@ IF (LHOOK) CALL DR_HOOK('SUFPEZO',0,ZHOOK_HANDLE)
 
 !*    Set defaults
 
-NSTREFP=0
 RCO_EZO=80.0_JPRB
 
 !*    Read namelist
 
-CALL POSNAME(NULNAM,'NEMFPEZO',ISTAT)
+CALL POSNAM(NULNAM,'NEMFPEZO')
+READ(NULNAM,NEMFPEZO)
 
-IF (ISTAT == 0) THEN
-  READ(NULNAM,NEMFPEZO)
-ENDIF
-
-!*    Controls
-
-IF (NSTREFP <= 0) NSTREFP=NPROC
-NSTREFP=MAX(1,MIN(NSTREFP,NPROC))
+PCO_EZO=RCO_EZO
 
 WRITE(NULOUT,'('' MODULE YOMFPEZO : '')')
-WRITE(UNIT=NULOUT,FMT='('' NSTREFP = '',I5,'' RCO_EZO = '',E13.6)') NSTREFP, RCO_EZO
+WRITE(UNIT=NULOUT,FMT='('' RCO_EZO = '',E13.6)') RCO_EZO
 
 IF (LHOOK) CALL DR_HOOK('SUFPEZO',1,ZHOOK_HANDLE)
 

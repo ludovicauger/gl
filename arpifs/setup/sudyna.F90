@@ -3,19 +3,11 @@
 #endif
 SUBROUTINE SUDYNA(KULOUT)
 
-!**** *SUDYNA*   - Initialize constants and control for the dynamics: part A
+!**** *SUDYNA*   - Initialize constants and control for the dynamics: "IFS_INIT" part
 
 !     Purpose.
 !     --------
-!           Initialize YOMDYNA, a module that controls the
-!           dynamics of the model. The variables initialized here are those
-!           which are used in some other routines called under SU0YOMA and
-!           the initialization of which cannot wait for the call of SUDYN under
-!           SU0YOMB.
-
-!           This routine will later collect the initialization of some
-!           dynamical variables currently set-up in SUCT0 and SUDYN:
-!           most of variables which do not depend on model geometry.
+!           Initialize YOMDYNA, a "IFS_INIT" module that controls the dynamics of the model.
 
 !**   Interface.
 !     ----------
@@ -50,7 +42,6 @@ SUBROUTINE SUDYNA(KULOUT)
 
 ! Modifications
 ! -------------
-!   N. Wedi and K. Yessad Nov-2007: ND4SYS=2 to stabilize NH model
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   30-Jun-2008 J. Masek   New SLHD interpolators.
 !   K. Yessad (Nov 2009): prune lpc_old.
@@ -65,6 +56,7 @@ SUBROUTINE SUDYNA(KULOUT)
 !   F. Vana 13-Feb-2014  LSLHDVER
 !   K. Yessad (Dec 2016): Prune obsolete options.
 !   K. Yessad (June 2017): Introduce NHQE model.
+!   K. Yessad (Feb 2018): remove deep-layer formulations.
 ! End Modifications
 !------------------------------------------------------------------
 
@@ -73,15 +65,14 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMMP0   , ONLY : NPRINTLEV
 USE YOMCT0   , ONLY : LSLAG, LNHDYN, LTWOTL, LRPLANE, LELAM, LECMWF, LR2D, NCONF, LNHEE, LNHQE
 USE YOMCVER  , ONLY : PRT_CVER, SUCVER, LVERTFE
-USE YOM_GRIB_CODES  , ONLY : NGRBQ, NGRBVO, NGRBD, NGRBT, NGRBLNSP, NGRBALPHA
 USE YOMLUN   , ONLY : NULNAM
 USE YOMDYNA  , ONLY : LGWADV, LRDBBC, NPDVAR, NVDVAR, &
  &                    LSLHD, LSLHD_W, LSLHD_T, LSLHD_SPD, LSLHD_SVD, LSLHD_GFL, LSLHD_OLD, &
  &                    LSLHD_STATIC, LSLHDQUAD, SLHDKMIN, SLHDKMAX, SLHDKREF,SLHDEPSH, SLHDEPSV, LSLHDVER, &
  &                    ND4SYS, LNHX, LNHXDER, &
- &                    LVERCOR, LRWSDLW, LRWSDLR, LRWSDLR2, LRWSDLG, NGWADVSI, LSLDIA, L3DTURB, &
- &                    LRALTVDISP,LRPRSLTRJ,LCURVW, &
- &                    LVSPLIP,LAPRXPK,NDLNPR,RHYDR0,NITPRHS,RC_PD1,LGRADSP,LGRADGP,LRUBC, &
+ &                    NGWADVSI, LSLDIA, L3DTURB, &
+ &                    LRALTVDISP,LRPRSLTRJ, &
+ &                    LVSPLIP,LAPRXPK,NDLNPR,RHYDR0,LGRADSP,LGRADGP,LRUBC, &
  &                    LCOMAD,LCOMADH,LCOMADV,&
  &                    LCOMAD_W,LCOMAD_T,LCOMAD_SPD,LCOMAD_SVD,LCOMAD_SP,LCOMAD_GFL,&
  &                    LPC_FULL, LPC_CHEAP, LNESC, LNESCT, LNESCV, LSETTLST, LSETTLSV, LSETTLS, LELTRA, &
@@ -160,14 +151,6 @@ IF (LECMWF) THEN
 ENDIF
 ND4SYS=2
 
-LVERCOR=.FALSE.
-LRWSDLW=.FALSE.
-LRWSDLR=.FALSE.
-LRWSDLR2=.FALSE.
-LRWSDLG=.FALSE.
-NITPRHS=8
-RC_PD1=1.0_JPRB
-
 LSLDIA=.FALSE.
 
 L3DTURB=.FALSE.
@@ -189,7 +172,6 @@ IF (LECMWF) THEN
 ELSE
   LRPRSLTRJ=(NPRINTLEV > 0)
 ENDIF
-LCURVW=.FALSE.
 
 LPC_FULL=.FALSE.
 LPC_CHEAP=.FALSE.
@@ -256,26 +238,6 @@ IF (.NOT.LNHDYN) THEN
   NVDVAR=3
   LSLHD_SPD = .FALSE.
   LSLHD_SVD = .FALSE.
-ENDIF
-
-! * Switch off 'LVERCOR' deep layer model key when not relevant.
-IF (LVERCOR.AND.LR2D) LVERCOR=.FALSE.
-IF (LVERCOR.AND.(NCONF /= 1.AND.NCONF /= 302)) LVERCOR=.FALSE.
-IF (LVERCOR.AND.LNHDYN) LVERCOR=.FALSE.
-
-! * Reset NITPRHS and RC_PD1 to zero when necessary.
-IF (.NOT.LRWSDLR) NITPRHS=0
-IF (.NOT.(LNHEE.AND.(NPDVAR==2).AND.LRWSDLR)) RC_PD1=0.0_JPRB
-
-! * Take account of W vec(V) curvature terms (deep-layer formulations)?
-IF (LVERCOR.OR.LRWSDLW) THEN
-  IF (.NOT.LSLAG) THEN
-    ! LCURVW should be T in this case (namelist value ignored).
-    LCURVW=.TRUE.
-  ENDIF 
-ELSE
-  ! LCURVW should be F in this case (namelist value ignored).
-  LCURVW=.FALSE.
 ENDIF
 
 !*       2.3   Final set up of model internal keys LSLHD and COMAD
@@ -462,34 +424,6 @@ IF ((LSLAG.AND.LNHDYN.AND.(NVDVAR == 4)) .AND. .NOT.(ND4SYS == 1 .OR. ND4SYS == 
   IERR=IERR+1
   WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
   WRITE(KULOUT,*) ' Allowed values for ND4SYS are 1 or 2.'
-ENDIF
-
-!* --- Tests on Wood & Staniforth deep-layer equations keys ---
-
-IF( LRWSDLR2.AND.(.NOT.LRWSDLR) ) THEN
-  IERR=IERR+1
-  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
-  WRITE(KULOUT,*) ' If LRWSDLR2=T, LRWSDLR should be T.'
-ENDIF
-IF( LRWSDLG.AND.(.NOT.LRWSDLR) ) THEN
-  IERR=IERR+1
-  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
-  WRITE(KULOUT,*) ' If LRWSDLG=T, LRWSDLR should be T.'
-ENDIF
-IF( LRWSDLW.AND..NOT.LNHEE ) THEN
-  IERR=IERR+1
-  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
-  WRITE(KULOUT,*) ' LRWSDLW=T requires LNHEE=T.'
-ENDIF
-IF( LRWSDLR.AND..NOT.LNHEE ) THEN
-  IERR=IERR+1
-  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
-  WRITE(KULOUT,*) ' LRWSDLR=T requires LNHEE=T.'
-ENDIF
-IF( LRWSDLG.AND..NOT.LNHEE ) THEN
-  IERR=IERR+1
-  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
-  WRITE(KULOUT,*) ' LRWSDLG=T requires LNHEE=T.'
 ENDIF
 
 !* --- Tests on LSLDIA ---
@@ -686,7 +620,7 @@ IF(JPRB==JPRD)THEN
    WRITE(UNIT=KULOUT,FMT='('' The model is using double precision. '')') 
 ELSE
    WRITE(UNIT=KULOUT,FMT='('' The model is using single precision. '')') 
-END IF
+ENDIF
 WRITE(UNIT=KULOUT,FMT='('' Printings of YOMDYNA/NAMDYNA variables '')')
 WRITE(UNIT=KULOUT,FMT='('' LGWADV = '',L2)') LGWADV
 WRITE(UNIT=KULOUT,FMT='('' NGWADVSI = '',I2)') NGWADVSI
@@ -719,13 +653,6 @@ WRITE(UNIT=KULOUT,FMT='('' LCOMAD_GFL    = '',L2)') LCOMAD_GFL
 WRITE(UNIT=KULOUT,FMT='('' ND4SYS = '',I1)') ND4SYS
 WRITE(UNIT=KULOUT,FMT='('' LNHX = '',L2)') LNHX
 WRITE(UNIT=KULOUT,FMT='('' LNHXDER = '',L2)') LNHXDER
-WRITE(UNIT=KULOUT,FMT='('' LVERCOR = '',L2)') LVERCOR
-WRITE(UNIT=KULOUT,FMT='('' LRWSDLW = '',L2)') LRWSDLW
-WRITE(UNIT=KULOUT,FMT='('' LRWSDLR = '',L2)') LRWSDLR
-WRITE(UNIT=KULOUT,FMT='('' LRWSDLR2 = '',L2)') LRWSDLR2
-WRITE(UNIT=KULOUT,FMT='('' LRWSDLG = '',L2)') LRWSDLG
-WRITE(UNIT=KULOUT,FMT='('' NITPRHS = '',I8)') NITPRHS
-WRITE(UNIT=KULOUT,FMT='('' RC_PD1 = '',E14.8)') RC_PD1
 WRITE(UNIT=KULOUT,FMT='('' LSLDIA = '',L2)') LSLDIA
 WRITE(UNIT=KULOUT,FMT='('' LGRADSP = '',L2)') LGRADSP
 WRITE(UNIT=KULOUT,FMT='('' LGRADGP = '',L2)') LGRADGP
@@ -735,7 +662,6 @@ WRITE(UNIT=KULOUT,FMT='('' LAPRXPK = '',L2,'' NDLNPR = '',I2,'' RHYDR0 = '',E10.
 WRITE(UNIT=KULOUT,FMT='('' LRUBC = '',L2)') LRUBC
 WRITE(UNIT=KULOUT,FMT='('' LRALTVDISP = '',L2)') LRALTVDISP
 WRITE(UNIT=KULOUT,FMT='('' LRPRSLTRJ = '',L2)') LRPRSLTRJ
-WRITE(UNIT=KULOUT,FMT='('' LCURVW = '',L2)') LCURVW
 WRITE(UNIT=KULOUT,FMT='('' LPC_FULL = '',L2)') LPC_FULL
 WRITE(UNIT=KULOUT,FMT='('' LPC_CHEAP = '',L2)') LPC_CHEAP
 WRITE(UNIT=KULOUT,FMT='('' LPC_CHEAP2 = '',L2)') LPC_CHEAP2

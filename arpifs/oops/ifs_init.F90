@@ -9,7 +9,7 @@ SUBROUTINE IFS_INIT(CDEXPV)
 
 USE PARKIND1,   ONLY : JPRB, JPIM
 USE YOMHOOK,    ONLY : LHOOK, DR_HOOK
-USE YOMCT0,     ONLY : LELAM, NCONF,LGRIB_API
+USE YOMCT0,     ONLY : LELAM, LGRIB_API
 USE YOMCT3,     ONLY : NSTEP
 USE YOMLUN,     ONLY : NULNAM, NULOUT
 USE YOMMP0,     ONLY : MYPROC, NPROC, NPRINTLEV,LOUTPUT
@@ -26,7 +26,7 @@ USE FCKIT_LOG_MODULE, ONLY : LOG
 
 IMPLICIT NONE
 
-CHARACTER (LEN=4), INTENT(IN) :: CDEXPV
+CHARACTER (LEN=4), INTENT(IN), OPTIONAL :: CDEXPV
 
 CHARACTER (LEN=35) ::  CLINE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -46,15 +46,18 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "surinc.intfb.h"
 #include "surip0.intfb.h"
 #include "sutrans0.intfb.h"
+#include "suetrans0.intfb.h"
 #include "suvar.intfb.h"
 #include "suvwrk.intfb.h"
+#include "sufp_ctl.intfb.h"
+#include "suppvi.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('IFS_INIT',0,ZHOOK_HANDLE)
 
 
 CLINE='----------------------------------'
 
-CNMEXP = CDEXPV
+IF (PRESENT(CDEXPV)) CNMEXP = CDEXPV
 
 !*    Determine if message passing or shared memory version is used
 CALL SUMPINI
@@ -92,6 +95,14 @@ CALL SUARG
 !*    Initialize level 0 control common
 WRITE(NULOUT,*) '--- Set up control common 0 ---------',CLINE
 CALL SUCT0(NULOUT)
+
+!*    Initialize full post processing module (data shared by all objects)
+WRITE(NULOUT,*) '------ Set up F-post processing module ',CLINE
+CALL SUFP_CTL
+
+!*    Initialize vertical interpolator (used both by obs operators and post-processing)
+WRITE(NULOUT,*) '---- Set up vertical interpolator ---',CLINE
+CALL SUPPVI
 
 ! YOMCT3
 NSTEP      = 0
@@ -140,12 +151,16 @@ CALL SUCST(NULOUT,NINDAT,NSSSSS,NPRINTLEV)  ! Should not have anything time-rela
 
 !*    Initialize file handling
 WRITE(NULOUT,*) '---- Set up files : names, FA --',CLINE
-CALL SUOPH0(CDEXPV,NCONF)
+IF (PRESENT(CDEXPV)) THEN
+  CALL SUOPH0(CDEXPV)
+ELSE
+  CALL SUOPH0(CNMEXP)
+ENDIF
 
 !*    Initialize transform package
 WRITE(NULOUT,*) '------ Initialize transform package --',CLINE
 IF (LELAM) THEN
-  CALL ABOR1 ('SU0YOMA: SUETRANS0 is missing')
+  CALL SUETRANS0('SETUP')
 ELSE
   CALL SUTRANS0('SETUP')
 ENDIF

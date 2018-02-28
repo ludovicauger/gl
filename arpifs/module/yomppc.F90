@@ -1,6 +1,7 @@
 MODULE YOMPPC
 
 USE PARKIND1  ,ONLY : JPIM
+USE PARFPOS   , ONLY : JPOSSGP
 
 IMPLICIT NONE
 
@@ -23,6 +24,10 @@ SAVE
 ! NRSACCOFF: add to time for the NRSACCFRQ>0 option to e.g. allow reset at
 !            at 0z for runs starting at 12z
 
+! Backup from fullpos :
+!     MFPPHY : Gribcodes of physical fields to processed
+!     NFPPHY : useful dimension of CFPPHY
+
 INTEGER(KIND=JPIM), PARAMETER :: JPOPLEV=200
 INTEGER(KIND=JPIM), PARAMETER :: JPO2DGG=161
 INTEGER(KIND=JPIM), PARAMETER :: JPO3DSPM=35
@@ -40,5 +45,8 @@ INTEGER(KIND=JPIM) :: NO3DGGM
 LOGICAL :: LRSUP
 LOGICAL :: LRSACC
 INTEGER(KIND=JPIM) :: NRSACCFRQ, NRSACCOFF
+
+INTEGER(KIND=JPIM) :: MFPPHY(JPOSSGP)
+INTEGER(KIND=JPIM) :: NFPPHY
 !     ------------------------------------------------------------------
 END MODULE YOMPPC

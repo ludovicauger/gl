@@ -1,6 +1,6 @@
-SUBROUTINE FPOSHOR(YDFPGEOMETRY,YDFPSUW,YDFPWSTD,YDFPSTRUCT,YDFPGEO_DEP,PBUF1,CDCONF,KFPCLI,PFP)
+SUBROUTINE FPOSHOR(YDQTYPE,YDNAMFPINT,YDTFP_DYNDS,YDFPGEOMETRY,YDFPWSTD,YDFPSTRUCT,YDFPGEO_DEP,KFLDIN,PBUF1,KFLDOUT,PFP)
 
-!**** *FPOSHOR*  - HORIZONTAL POST-PROCESSING
+!**** *FPOSHOR*  - HORIZONTAL POST-PROCESSING FOR DYNAMICAL FIELDS
 
 !     PURPOSE.
 !     --------
@@ -17,13 +17,8 @@ SUBROUTINE FPOSHOR(YDFPGEOMETRY,YDFPSUW,YDFPWSTD,YDFPSTRUCT,YDFPGEO_DEP,PBUF1,CD
 
 !     All dummy arguments are input ones.
 
+!     KFLDIN : number of fields in input buffer
 !     PBUF1  : buffer 1 which contain the fields to interpolate
-!     CDCONF : configuration of work
-!     KFPCLI : level of climatology usage
-!              A : vertically interpolated fields
-!              P : surface physical fields & fluxes
-!              I : model fields
-!              G : auxilary surface gridpoint fields
 !     PFP  : interpolated fields
 
 !        IMPLICIT ARGUMENTS
@@ -62,70 +57,55 @@ SUBROUTINE FPOSHOR(YDFPGEOMETRY,YDFPSUW,YDFPWSTD,YDFPSTRUCT,YDFPGEO_DEP,PBUF1,CD
 !      R. El Khatib 04-Aug-2016 protection for Boyd biperiodicization
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1     , ONLY : JPIM     ,JPRB
+USE YOMHOOK      , ONLY : LHOOK,   DR_HOOK
 
-USE YOMFPGEO, ONLY : TFPGEO
 USE YOMFPGEOMETRY, ONLY : TFPGEOMETRY
-USE YOMRFPDS , ONLY : NFPVSO
-USE YOMFPC   , ONLY : NFPINPHY, NFPSFXINT, NFPBOYD
-USE PTRFPB2  , ONLY : NFPVT0
-USE YOMFPDIM , ONLY : NFPBFIN  ,NFPBFOUT
-USE EINT_MOD, ONLY : SL_STRUCT
-USE YOMWFPB, ONLY : TFPWSTD, TFPSUW
+USE YOMFPGEO     , ONLY : TFPGEO
+USE EINT_MOD     , ONLY : SL_STRUCT
+USE YOMWFPB      , ONLY : TFPWSTD
+USE FULLPOS_MIX  , ONLY : FULLPOS_TYPE
+USE YOMFPC       , ONLY : TNAMFPINT
+USE TYPE_FPRQDYNS, ONLY : TYPE_FPRQDYN
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE (TFPGEOMETRY),  INTENT(IN) :: YDFPGEOMETRY
-TYPE (TFPSUW),  INTENT(IN) :: YDFPSUW
-TYPE (TFPWSTD),  INTENT(IN) :: YDFPWSTD
+TYPE (TYPE_FPRQDYN),  INTENT(IN) :: YDQTYPE
+TYPE(TNAMFPINT),   INTENT(IN) :: YDNAMFPINT
+TYPE(FULLPOS_TYPE),INTENT(IN) :: YDTFP_DYNDS(:)
+TYPE (TFPGEOMETRY),INTENT(IN) :: YDFPGEOMETRY
+TYPE (TFPWSTD),    INTENT(IN) :: YDFPWSTD
 TYPE(SL_STRUCT),   INTENT(IN) :: YDFPSTRUCT
-TYPE (TFPGEO),  INTENT(IN) :: YDFPGEO_DEP
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PBUF1(YDFPSTRUCT%NASLB1*NFPBFIN) 
-CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFPCLI
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFP(YDFPGEO_DEP%NFPROMA,NFPBFOUT,YDFPGEO_DEP%NFPBLOCS)
+TYPE (TFPGEO),     INTENT(IN) :: YDFPGEO_DEP
+INTEGER(KIND=JPIM),INTENT(IN) :: KFLDIN
+REAL(KIND=JPRB),   INTENT(IN) :: PBUF1(YDFPSTRUCT%NASLB1*KFLDIN) 
+INTEGER(KIND=JPIM),INTENT(IN) :: KFLDOUT
+REAL(KIND=JPRB),   INTENT(OUT) :: PFP(YDFPGEO_DEP%NFPROMA,KFLDOUT,YDFPGEO_DEP%NFPBLOCS)
 
 !     ------------------------------------------------------------------
 
-!     * working arrays:
-INTEGER(KIND=JPIM) :: IL1(YDFPGEO_DEP%NFPROMA,YDFPSTRUCT%NSLWIDE+1)
-INTEGER(KIND=JPIM) :: IS1(YDFPGEO_DEP%NFPROMA,YDFPSTRUCT%NSLWIDE*2)
-
 !     Handling horizontal interpolations of physical fields : 
 !     LLCLI=.T. if the field is overwritten by the climatology
-!     LLNIL=.T. if the field cannot be "directly" interpolated
 !     LLINT=.T. if the field is to be interpolated
-!     IHINTS : number of times a field has been computed
 
-LOGICAL :: LLCLI(NFPBFOUT), LLNIL(NFPBFOUT), LLINT(NFPBFOUT)
-INTEGER(KIND=JPIM) :: IHINTS(NFPBFOUT)
+LOGICAL :: LLCLI(KFLDOUT), LLINT(KFLDOUT)
 
-INTEGER(KIND=JPIM) :: IEND, IST, JBLOC, JFLD, IERR  , IOFF
-
-LOGICAL :: LLINTER  ! .TRUE. if actual interpolation on physical fields
+INTEGER(KIND=JPIM) :: IEND, IST, JBLOC, JFLD, IOFF
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
-#include "fpcliphy.intfb.h"
 #include "fpintdyn.intfb.h"
-#include "fpintphy.intfb.h"
-#include "fpnilphy.intfb.h"
 #include "fpsampl.intfb.h"
-#include "fpscaw.intfb.h"
-#include "fpscax.intfb.h"
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('FPOSHOR',0,ZHOOK_HANDLE)
 ASSOCIATE(LFPOSHOR=>YDFPGEOMETRY%LFPOSHOR, &
- & NAFPB1=>YDFPSTRUCT%NASLB1, NFPWIDE=>YDFPSTRUCT%NSLWIDE, &
- & NFPBLOCS_DEP=>YDFPGEO_DEP%NFPBLOCS, NFPROMA_DEP=>YDFPGEO_DEP%NFPROMA, &
+ & NAFPB1=>YDFPSTRUCT%NASLB1,NFPBLOCS_DEP=>YDFPGEO_DEP%NFPBLOCS, NFPROMA_DEP=>YDFPGEO_DEP%NFPROMA, &
  & NFPEND_DEP=>YDFPGEO_DEP%NFPEND,NFPNUMD_DEP=>YDFPGEO_DEP%NFPNUMD)
 
 !     ------------------------------------------------------------------
@@ -138,29 +118,7 @@ CALL GSTATS(1911,0)
 !           ------------
 
 LLINT(:)=.FALSE.
-
-! * Compute LLCLI:
-IF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
-  ! * LLCLI always .F. in this case.
-  LLCLI(:)=.FALSE.
-ELSE
-  LLCLI(:)=.FALSE.
-  IF (KFPCLI > 0) THEN
-    CALL FPCLIPHY(NFPBFOUT,IST,IEND,NFPROMA_DEP,NFPVSO,LDCLI=LLCLI)
-  ENDIF
-ENDIF
-
-! * Compute LLNIL:
-IF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
-  ! * LLNIL always .F. in this case.
-  LLNIL(:)=.FALSE.
-ELSE
-  LLNIL(:)=.FALSE.
-  IF (LFPOSHOR) THEN
-    LLINTER=NFPINPHY > 0
-    CALL FPNILPHY(NFPBFOUT,IST,IEND,NFPROMA_DEP,NFPVT0,LLINTER,LDNIL=LLNIL)
-  ENDIF
-ENDIF
+LLCLI(:)=.FALSE.
 
 !     ------------------------------------------------------------------
 
@@ -169,9 +127,7 @@ ENDIF
 
 ! These calculations must be done on the departure geometry DM-environment.
 
-IS1(:,:) = HUGE(1_JPIM)
-
-!$OMP PARALLEL PRIVATE(JBLOC,IST,IEND,IL1,IS1,LLINT,JFLD,IOFF)
+!$OMP PARALLEL PRIVATE(JBLOC,IST,IEND,LLINT,JFLD,IOFF)
 !$OMP DO SCHEDULE(DYNAMIC,1)
 DO JBLOC=1,NFPBLOCS_DEP
 
@@ -179,68 +135,19 @@ DO JBLOC=1,NFPBLOCS_DEP
   IEND=NFPEND_DEP(JBLOC)
   IOFF=(JBLOC-1)*NFPROMA_DEP
 
-  CALL FPSCAW(YDFPWSTD,YDFPSTRUCT,NFPROMA_DEP,IST,IEND,IOFF,IL1)  
-
-  IF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
-
     IF (LFPOSHOR) THEN
       ! Interpolate fields :  
-      CALL FPINTDYN(YDFPWSTD,NAFPB1,NFPWIDE,NFPBFOUT,IST,IEND,PFP(:,:,JBLOC),PBUF1,IL1,NFPROMA_DEP,NFPBFIN,&
-       & JBLOC,NFPNUMD_DEP(IOFF+IST:IOFF+IEND))
+      CALL FPINTDYN(YDQTYPE,YDNAMFPINT,YDFPWSTD,NAFPB1,KFLDOUT,IST,IEND,YDTFP_DYNDS(:)%INTER,PBUF1, &
+       & NFPROMA_DEP,KFLDIN,JBLOC,NFPNUMD_DEP(IOFF+IST:IOFF+IEND),PFP(:,:,JBLOC))
     ELSE
       ! Sampling on all fields : 
-      CALL FPSAMPL(YDFPWSTD,NAFPB1,NFPWIDE,NFPBFOUT,IST,IEND,NFPROMA_DEP,NFPBFIN,PBUF1,PFP(:,:,JBLOC),IL1,&
+      CALL FPSAMPL(YDNAMFPINT,YDFPWSTD,NAFPB1,KFLDOUT,IST,IEND,NFPROMA_DEP,KFLDIN,PBUF1,PFP(:,:,JBLOC),&
        & LLCLI,LLINT,JBLOC)
     ENDIF
-
-  ELSE
-
-    IF (NFPBOYD /= 0) THEN
-      ! Initialize non-interpolated fields to avoid computation on NaN values during biperiodicization : 
-      DO JFLD=1,NFPBFOUT
-        IF (LLCLI(JFLD).OR.LLNIL(JFLD)) THEN
-          PFP(IST:IEND,JFLD,JBLOC)=0._JPRB
-        ENDIF
-      ENDDO
-    ENDIF
-
-    ! Compute pronostic fields : 
-    IF (LFPOSHOR) THEN
-      ! Interpolate fields :  
-      IF (NFPSFXINT > 0) THEN
-        CALL FPSCAX(YDFPWSTD,YDFPSTRUCT,NFPROMA_DEP,IST,IEND,IS1,JBLOC)  
-      ENDIF
-      CALL FPINTPHY(YDFPSUW,YDFPWSTD,NAFPB1,NFPWIDE,NFPBFOUT,IST,IEND,PFP(:,:,JBLOC),PBUF1,IL1,IS1,NFPROMA_DEP,NFPBFIN,&
-       & LLCLI,LLNIL,LLINT,JBLOC)
-    ELSE
-      ! Sampling : 
-      CALL FPSAMPL(YDFPWSTD,NAFPB1,NFPWIDE,NFPBFOUT,IST,IEND,NFPROMA_DEP,NFPBFIN,PBUF1,PFP(:,:,JBLOC),IL1,&
-       & LLCLI,LLINT,JBLOC)
-    ENDIF
-
-  ENDIF
 
 ENDDO
 !$OMP END DO
 !$OMP END PARALLEL
-
-!     ------------------------------------------------------------------
-
-!*       3. SOME CHECKINGS ABOUT LLCLI, LLNIL, LLINT
-!           ----------------------------------------
-
-! * Check that all fields have been computed once and only once:
-IF (.NOT.(CDCONF == 'A'.OR.CDCONF == 'I')) THEN
-  IERR=0
-  DO JFLD=1,NFPBFOUT
-    IHINTS(JFLD)=0
-    IF (LLCLI(JFLD)) IHINTS(JFLD)=IHINTS(JFLD)+1
-    IF (LLNIL(JFLD)) IHINTS(JFLD)=IHINTS(JFLD)+1
-    IF (LLINT(JFLD)) IHINTS(JFLD)=IHINTS(JFLD)+1
-    IF (IHINTS(JFLD) > 1) IERR=1
-  ENDDO
-  IF (IERR == 1) CALL ABOR1('FPOSHOR : INTERNAL ERROR ON IHINTS')
-ENDIF
 
 CALL GSTATS(1911,1)
 

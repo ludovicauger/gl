@@ -1,6 +1,6 @@
 MODULE YOMFPCNT
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM
 
 IMPLICIT NONE
 
@@ -16,12 +16,12 @@ SAVE
 ! LFPCNT ! control varying output variables according to time step
 ! LFPNAMELIST ! .TRUE. if concatenated pp namelist file exists.
 
-! NFPFILMAX : maximum filter level (according to the configuration)
-!             1 : spectral fit only
-!             2 : gaussian filter in spectral space
-!             3 : low-pass filter in spectral space
+! CFPNCF : control filename used to monitor output files achievement
+! CNAM   : namelist filename attached to this object
 
-! NSFXPRE_CNT ! number of Surfex PREP fields to remember
+! NFRFPOS    : frequency of post-processing events
+! NFPOSTS    : array containing postprocessing events
+! NFPOSTSMIN : array containing postprocessing events in minutes for sub-hour outputs
 
 TYPE TFPCNT
 
@@ -30,9 +30,12 @@ INTEGER(KIND=JPIM) :: NFPCONF
 LOGICAL :: LFPCNT
 LOGICAL :: LFPNAMELIST
 
-INTEGER(KIND=JPIM) :: NFPFILMAX
+CHARACTER(LEN=180) :: CFPNCF='monitor'
+CHARACTER(LEN=180) :: CNAM=' '
 
-INTEGER(KIND=JPIM) :: NSFXPRE_CNT
+INTEGER(KIND=JPIM) :: NFRFPOS = 0
+INTEGER(KIND=JPIM), ALLOCATABLE :: NFPOSTS(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: NFPOSTSMIN(:)
 
 END TYPE TFPCNT
 

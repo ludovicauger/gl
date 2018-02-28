@@ -68,7 +68,6 @@ SAVE
 ! CFPEXTSFX : extension used after the time stamp for the the Surfex files
 ! NTIMEFMT : time format in output files; 0: +HHHH, 1: +HHHH.mm
 ! LBCINC   : incremental switch for input LBC files (true : hour, false : number)
-! LTIMEP0  : switch for time written out on FA files : .t. => like a forecast.
 ! CFPATH   : directory name (ending with a '/') of time-dependent output files
 ! NCADFORM:format of *FA* frames in new limited area files
 !          0=old format, 1=new format
@@ -125,7 +124,6 @@ INTEGER(KIND=JPIM) :: NTIMEFMT = 0
 
 LOGICAL :: LBCINC
 INTEGER(KIND=JPIM) :: NFDBREF
-LOGICAL :: LTIMEP0
 
 INTEGER(KIND=JPIM) :: NCADFORM
 

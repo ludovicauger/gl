@@ -55,13 +55,13 @@ SUBROUTINE GNHSVD2GW(&
 !   K. Yessad (Dec 2011): Use GPHPRE.
 !   K. Yessad (Dec 2016): Prune obsolete options.
 !   K. Yessad (June 2017): Introduce NHQE model.
+!   K. Yessad (Feb 2018): remove deep-layer formulations.
 !------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1     , ONLY : JPIM, JPRB
 USE YOMHOOK      , ONLY : LHOOK, DR_HOOK
 USE YOMCT0       , ONLY : LNHEE
-USE YOMDYNA      , ONLY : LRWSDLR
 USE YOMCVER      , ONLY : LVERTFE, LVFE_GW
 USE INTDYN_MOD   , ONLY : YYTXYB
 
@@ -100,7 +100,6 @@ REAL(KIND=JPRB) :: ZDVER (YDGEOMETRY%YRDIM%NPROMA,   YDGEOMETRY%YRDIMV%NFLEVG)
 
 ! -----------------------------------------------------------------------------
 
-#include "abor1.intfb.h"
 #include "gnhpre.intfb.h"
 #include "gphpre.intfb.h"
 #include "gpgw.intfb.h"
@@ -112,10 +111,6 @@ ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDVAB=>YDGEOMETRY%YR
 ASSOCIATE(NPROMA=>YDDIM%NPROMA,NFLEVG=>YDDIMV%NFLEVG)
 
 ! -----------------------------------------------------------------------------
-
-IF (LRWSDLR) THEN
-  CALL ABOR1('GNHSVD2GW: LRWSDLR not yet coded')
-ENDIF
 
 ! convert ln(prehyds) to prehyds
 DO JROF = KST, KEND

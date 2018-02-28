@@ -1,5 +1,5 @@
 !OPTION! -O nomove
-SUBROUTINE SUGRCLIA(YDGEOMETRY,YDSURF,YDMCC,YDRIP,YDML_LBC,LDINT,KLI)
+SUBROUTINE SUGRCLIA(YDGEOMETRY,YDSURF,YDMCC,YDRIP,YDML_LBC,LDINT,KLI,KINITMONTH)
 
 !**** *SUGRCLIA*  - Initialize the clim. gridpoint fields from *FA*
 
@@ -15,6 +15,7 @@ SUBROUTINE SUGRCLIA(YDGEOMETRY,YDSURF,YDMCC,YDRIP,YDML_LBC,LDINT,KLI)
 !        ------------------
 !         LDINT   - .TRUE. to make time interpolated fields
 !         KLI     - Number of climatology files actually read
+!         KINITMONTH : month of the initial file ; used to control the climatology, if provided in the interface
 
 !        Implicit arguments :
 !        --------------------
@@ -58,7 +59,6 @@ USE YOMMCC             , ONLY : TMCC
 USE GEOMETRY_MOD       , ONLY : GEOMETRY
 USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE YOMRIP             , ONLY : TRIP
-USE YOMFPC             , ONLY : LFPMOIS
 USE PARKIND1           , ONLY : JPIM, JPRB
 USE YOMHOOK            , ONLY : LHOOK, DR_HOOK
 USE YOMLUN             , ONLY : NULOUT
@@ -86,6 +86,8 @@ TYPE(TRIP)        ,INTENT(INOUT) :: YDRIP
 TYPE(TELBC_MODEL) ,INTENT(IN)    :: YDML_LBC
 LOGICAL           ,INTENT(IN)    :: LDINT 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KLI 
+INTEGER(KIND=JPIM),INTENT(IN), OPTIONAL :: KINITMONTH
+
 !     ------------------------------------------------------------------
 INTEGER(KIND=JPIM) :: IREP, J
 INTEGER(KIND=JPIM) :: IDIM                      ! Number of files to read
@@ -134,7 +136,7 @@ IF (IFNUM > 0) THEN
   ELSE
     IDIM = 1
     IFILE = 10
-    CALL OPENFA(YDGEOMETRY,YDRIP,YDML_LBC%TEFRCL,IFILE(1),IUNTIN(1),KDATE=IDATEF(:,1),LDFPMOIS=LFPMOIS)
+    CALL OPENFA(YDGEOMETRY,YDRIP,YDML_LBC%TEFRCL,IFILE(1),IUNTIN(1),KDATE=IDATEF(:,1),KINITMONTH=KINITMONTH)
   ENDIF
 
   IF (MYPROC == 1) THEN
@@ -155,7 +157,7 @@ IF (IFNUM > 0) THEN
       CALL SUTIMINCLI (NDD(NINDAT), NMM(NINDAT), NCCAA(NINDAT),&
                      & IMMCLI, NULOUT, LLFILE, ZALFA)
     ELSE
-      LLFILE = .TRUE.
+      LLFILE(:) = .TRUE.
     ENDIF
     
   ENDIF
@@ -203,7 +205,9 @@ IF (IFNUM > 0) THEN
   DEALLOCATE (YLFLDSC, ZGPBUFL)
 
   DO J = 1, IDIM
-    CALL FAIRME (IREP, IUNTIN(J), 'KEEP')
+    IF (LLFILE (J)) THEN
+      CALL FAIRME (IREP, IUNTIN(J), 'KEEP')
+    ENDIF
   ENDDO
 
 ENDIF

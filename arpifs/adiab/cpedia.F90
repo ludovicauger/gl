@@ -292,8 +292,7 @@ USE YOMSTA                 , ONLY : NLEXTRAP
 USE YOMVERT                , ONLY : TVAB
 USE PARKIND1               , ONLY : JPIM, JPRB
 USE YOMHOOK                , ONLY : LHOOK, DR_HOOK
-USE YOMPPC                 , ONLY : M2DGGP ,NO2DGG
-USE YOMFPC                 , ONLY : MFPPHY ,NFPPHY
+USE YOMPPC                 , ONLY : M2DGGP ,NO2DGG, MFPPHY ,NFPPHY
 USE YOMCT0                 , ONLY : LECFPOS, NFRPOS, NPOSTS, NPOSTSMIN
 USE YOMCST                 , ONLY : RTT
 USE YOECUMF                , ONLY : TECUMF

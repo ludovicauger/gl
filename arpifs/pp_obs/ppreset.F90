@@ -1,3 +1,0 @@
-SUBROUTINE PPRESET
-! dead code - inlined in su4fpos
-END SUBROUTINE PPRESET

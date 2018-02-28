@@ -34,8 +34,8 @@ SUBROUTINE GP_KAPPAT(&
 !          PTT0L       - zonal derivative of temperature at time t.
 !          PTT0M       - meridional derivative of temperature at time t.
 !          PSPT0       - "ln(prehyds)" at t.
-!          PSPT0L      - semi-reduced zonal derivative of "ln(prehyds)" at t.
-!          PSPT0M      - semi-reduced merid derivative of "ln(prehyds)" at t.
+!          PSPT0L      - zonal derivative of "ln(prehyds)" at t.
+!          PSPT0M      - merid derivative of "ln(prehyds)" at t.
 !          PSLHDA      - Scaling factor of the deformation in f(d) function
 !                        (including the model resolution correction)
 !          PSLHDD0     - Treshold for deformation tensor enhancement
@@ -123,7 +123,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     -------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('GP_KAPPAT',0,ZHOOK_HANDLE)
 ASSOCIATE(YDVAB=>YDGEOMETRY%YRVAB,YDVETA=>YDGEOMETRY%YRVETA,YDVFE=>YDGEOMETRY%YRVFE,YDSTA=>YDGEOMETRY%YRSTA, &
- & YDSTADLR=>YDGEOMETRY%YRSTADLR, &
  & YDLAP=>YDGEOMETRY%YRLAP,YDCSGLEG=>YDGEOMETRY%YRCSGLEG,YDVSPLIP=>YDGEOMETRY%YRVSPLIP,YDVSLETA=>YDGEOMETRY%YRVSLETA, &
  & YDHSLMER=>YDGEOMETRY%YRHSLMER, &
  & YDCSGEOM=>YDGEOMETRY%YRCSGEOM,YDCSGEOM_NB=>YDGEOMETRY%YRCSGEOM_NB,YDGSGEOM=>YDGEOMETRY%YRGSGEOM, &

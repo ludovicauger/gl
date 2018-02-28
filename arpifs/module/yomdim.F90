@@ -52,12 +52,6 @@ TYPE :: TDIM
 ! NPROMM9 : working dimension for Meteo-France physics computations specifically at t9
 ! NPROMNH: working dimension for arrays used only in the non hydrostatic model
 ! NPROMNH9: working dimension for t9 arrays used only in the non hydrostatic model
-! NPROMVC: working dimension for t0 or t1 g.p. arrays used only when LVERCOR=T
-! NPROMVC9: working dimension for t9 g.p. arrays used only when LVERCOR=T 
-! NPROMDLW : working dimension for some g.p. arrays used only when LRWSDLW=T
-! NPROMDLR : working dimension for some g.p. arrays used only when LRWSDLR=T
-! NPROMDLR2: working dimension for some g.p. arrays used only when LRWSDLR2=T
-! NPROMDLG : working dimension for some g.p. arrays used only when LRWSDLG=T
 ! NGPBLKS: number of grid point NPROMA-blocks.
 ! LOPTPROMA : .TRUE. NPROMA will be optimised
 !           : .FALSE. NPROMA will not be optimised (forced by
@@ -94,12 +88,6 @@ INTEGER(KIND=JPIM) :: NPROMM
 INTEGER(KIND=JPIM) :: NPROMM9
 INTEGER(KIND=JPIM) :: NPROMNH
 INTEGER(KIND=JPIM) :: NPROMNH9
-INTEGER(KIND=JPIM) :: NPROMVC
-INTEGER(KIND=JPIM) :: NPROMVC9
-INTEGER(KIND=JPIM) :: NPROMDLW
-INTEGER(KIND=JPIM) :: NPROMDLR
-INTEGER(KIND=JPIM) :: NPROMDLR2
-INTEGER(KIND=JPIM) :: NPROMDLG
 INTEGER(KIND=JPIM) :: NGPBLKS
 LOGICAL :: LOPTPROMA
 

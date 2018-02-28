@@ -80,22 +80,22 @@ SUBROUTINE ELARCHETL(YDML_DYN,KPROMA,KSTART,KPROF,KFLEV,YDSL,YDEGSL,YDEGEO,YDGSG
 !     Author.
 !     -------
 !       Filip Vana
+!       Original : 17-MAY 2006.
 
 !     Modifications.
 !     --------------
-!       Original : 17-MAY 2006.
 !       F. Vana  24-Apr-2009: LMRT code + bugfix
 !       K. Yessad (Aug 2009): always use root (QX,QY) for (p,q) variables names
 !       K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
 !       G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM 
 !       B. Bochenek (Apr 2015): Phasing: move some variables.
+!       K. Yessad (Feb 2018): remove deep-layer formulations.
 ! ----------------------------------------------------------------------
 
 USE MODEL_DYNAMICS_MOD , ONLY : MODEL_DYNAMICS_TYPE
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDYNA  , ONLY : LVERCOR
 USE YOMCST   , ONLY : ROMEGA   ,RA
 USE YEMGEO   , ONLY : TEGEO
 USE YEMGSL   , ONLY : TEGSL
@@ -182,7 +182,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ELARCHETL',0,ZHOOK_HANDLE)
 
 ASSOCIATE( &
- & LADVF=>YDML_DYN%YRDYN%LADVF, LADVFW=>YDML_DYN%YRDYN%LADVFW, &
+ & LADVF=>YDML_DYN%YRDYN%LADVF, &
  & REGPK=>YDEGSL%REGPK, RLON0R=>YDEGSL%RLON0R, RHSUD=>YDEGSL%RHSUD, &
  & RMERCAT=>YDEGSL%RMERCAT, RELONC=>YDEGSL%RELONC, RELATC=>YDEGSL%RELATC, &
  & EDELX=>YDEGEO%EDELX, EDELY=>YDEGEO%EDELY, LMAP=>YDEGEO%LMAP, &
@@ -201,8 +201,7 @@ ZEPS    = EPSILON(1.0_JPRB)*100.0_JPRB
 ZDLUN   = REAL(YDSL%NDLUNG,JPRB)
 ZDGUN   = REAL(YDSL%NDGUNG,JPRB)
 
-LLCOMPUTE_OMVAK_O=&
- & (((.NOT.LVERCOR).AND.LADVF).OR.(LVERCOR.AND.(LADVF.OR.LADVFW)))  
+LLCOMPUTE_OMVAK_O=LADVF
 
 ! ----------------------------------------------------------------------
 

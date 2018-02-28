@@ -13,8 +13,6 @@ SUBROUTINE GNHX(&
 !  - Variables PLL, PLM, PIL, PIM are not used currently, but they
 !    might be needed in corrected version of GPRT.
 !  - The structure of this routine must remain consistent with the one of CPG_GP.
-!  - When LRWSDLR=T, PSP, PSPL, PSPM contain log(presim) and its derivatives,
-!    where d presim/d prehyd = (r**2/a**2)*(G/g).
 !  - In the NHQE model, prognostic T is a modified temperature.
 ! -----
 
@@ -78,13 +76,12 @@ SUBROUTINE GNHX(&
 
 ! Modifications
 ! -------------
-!   21-Aug-2007 K. Yessad     remove useless calculations.
-!   09-Oct-2007 J. Vivoda and K. Yessad: VFE in NH model
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad (March 2009): correct false comments for LRWSDLG=T
 !   K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
 !   K. Yessad (Dec 2011): Use GPHPRE.
 !   K. Yessad (June 2017): Introduce NHQE model.
+!   K. Yessad (Feb 2018): remove deep-layer formulations.
 ! End Modifications
 !---------------------------------------------------------------------
 
@@ -94,9 +91,7 @@ USE PARKIND1     , ONLY : JPIM, JPRB
 USE YOMHOOK      , ONLY : LHOOK, DR_HOOK
 USE YOMCST       , ONLY : RD, RV
 USE YOMCT0       , ONLY : LSPRT, LNHEE
-USE YOMDYNA      , ONLY : LRWSDLR
 USE YOMCVER      , ONLY : LVERTFE, LVFE_X_TERM
-USE PAR_RDLR     , ONLY : JP_DIMR
 USE INTDYN_MOD   , ONLY : YYTHW, YYTXYBDER, YYTXYB
 
 ! -----------------------------------------------------------------------------
@@ -172,13 +167,9 @@ REAL(KIND=JPRB) :: ZLNNHPREFM(KPROMA,YDGEOMETRY%YRDIMV%NFLEVG) ! mer comp grad(Z
 REAL(KIND=JPRB) :: ZQCHAL(KPROMA,YDGEOMETRY%YRDIMV%NFLEVG)     ! zonal comp grad(log(pre/prehyd))
 REAL(KIND=JPRB) :: ZQCHAM(KPROMA,YDGEOMETRY%YRDIMV%NFLEVG)     ! merid comp grad(log(pre/prehyd))
 
-REAL(KIND=JPRB),ALLOCATABLE :: ZRDLR(:,:,:)
-
 ! -----------------------------------------------------------------------------
 
 #include "abor1.intfb.h"
-#include "gnhdlr.intfb.h"
-#include "gnhgrdlr.intfb.h"
 #include "gnhgrpre.intfb.h"
 #include "gnhpre.intfb.h"
 #include "gpgrgeo.intfb.h"
@@ -201,8 +192,6 @@ ASSOCIATE(NFLEVG=>YDGEOMETRY%YRDIMV%NFLEVG,YDDIMV=>YDGEOMETRY%YRDIMV)
 IF ( LNHEE.AND. .NOT.(PRESENT(PSPD).AND.PRESENT(PSPDL).AND.PRESENT(PSPDM)) ) THEN
   CALL ABOR1(' GNHX: missing input PSPD, PSPDL, PSPDM !!!')
 ENDIF
-
-IF (LNHEE.AND.LRWSDLR) ALLOCATE(ZRDLR(KPROMA,0:NFLEVG,JP_DIMR))
 
 ! -----
 ! computation of pressures
@@ -266,19 +255,7 @@ ENDIF
 ! -----
 ! computation of grad(gz), then NHX
 ! -----
-IF (LNHEE.AND.LRWSDLR) THEN
-  ! "r/a", "a/r" and geopotential height.
-  CALL GNHDLR(YDGEOMETRY,KPROMA,NFLEVG,KSTART,KEND,PT,ZR,ZRNHPPI,&
-   & ZXYB(1,1,YYTXYB%M_LNPR),ZXYB(1,1,YYTXYB%M_ALPH),POROG,ZRDLR)
-  ! "grad(r/a)" and gradient of geopotential height.
-  CALL GNHGRDLR(YDGEOMETRY,KPROMA,NFLEVG,KSTART,KEND,&
-   & PT,ZR,ZRNHPPI,ZRTL,ZRTM,&
-   & ZXYB(1,1,YYTXYB%M_LNPR),ZXYB(1,1,YYTXYB%M_ALPH),ZXYBDER,&
-   & ZQCHAL,ZQCHAM,POROGL,POROGM,ZRDLR,&
-   & ZPHIFL,ZPHIFM,ZPHIHL,ZPHIHM)
-  CALL GPXX(YDGEOMETRY,NFLEVG,KPROMA,KSTART,KEND,ZPHIHL,ZPHIHM,ZPHIFL,ZPHIFM,ZXYB(1,1,YYTXYB%M_LNPR),&
-   & ZRT,PUF,PVF,ZUVH(1,0,YYTHW%M_UH),ZUVH(1,0,YYTHW%M_VH),PNHX,LDRWSDLR=LRWSDLR,PRDLR=ZRDLR,PNHPPI=ZNHPPI)
-ELSEIF(LNHEE.AND. .NOT.LRWSDLR) THEN
+IF(LNHEE) THEN
   CALL GPGRGEO(YDGEOMETRY,KPROMA,KSTART,KEND,NFLEVG,&
    & ZRT,ZRTL,ZRTM,&
    & ZXYB(1,1,YYTXYB%M_LNPR),ZXYB(1,1,YYTXYB%M_ALPH),ZXYBDER,&
@@ -297,8 +274,6 @@ ELSE !! case LNHQE, HYD
   CALL GPXX(YDGEOMETRY,NFLEVG,KPROMA,KSTART,KEND,ZPHIHL,ZPHIHM,ZPHIFL,ZPHIFM,ZXYB(1,1,YYTXYB%M_LNPR),&
    & ZRT,PUF,PVF,ZUVH(1,0,YYTHW%M_UH),ZUVH(1,0,YYTHW%M_VH),PNHX)
 ENDIF
-
-IF(ALLOCATED(ZRDLR)) DEALLOCATE(ZRDLR)
 
 ! -----------------------------------------------------------------------------
 

@@ -47,6 +47,8 @@ SAVE
 !     NFPBWY     : width of Boyd extension zone in y direction
 
 
+TYPE TNAMFPD
+
 INTEGER(KIND=JPIM) :: NLAT(JPOSDOM)
 INTEGER(KIND=JPIM) :: NLON(JPOSDOM)
 
@@ -72,5 +74,6 @@ INTEGER(KIND=JPIM) :: NFPRUX
 INTEGER(KIND=JPIM) :: NFPRLY
 INTEGER(KIND=JPIM) :: NFPRUY
 
+END TYPE TNAMFPD
 !     ------------------------------------------------------------------
 END MODULE YOMFPD

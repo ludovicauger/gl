@@ -6,7 +6,6 @@ SUBROUTINE GNHGRPRE(&
 
 ! GNHGRPRE - Computation of the horizontal gradient of the
 !            total pressure "pre" at full levels.
-!            For deep layer equations the gradient computed is rssavnabla.
 
 ! Purpose
 ! -------

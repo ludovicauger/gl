@@ -52,8 +52,8 @@ type, extends(field_access_base) :: field_access
   real(kind=jprb), pointer :: vd(:,:) => null()   
   real(kind=jprb), pointer :: nhx(:,:) => null()
   real(kind=jprb), pointer :: edot(:,:) => null()
-  real(kind=jprb), pointer :: vcasrs(:,:) => null()
-  real(kind=jprb), pointer :: rdlasr(:,:) => null()
+  real(kind=jprb), pointer :: vcasrs(:,:) => null() ! ky: obsolete field (deep-layer models pruned)
+  real(kind=jprb), pointer :: rdlasr(:,:) => null() ! ky: obsolete field (deep-layer models pruned)
   real(kind=jprb), pointer :: sgrtl(:,:) => null()
   real(kind=jprb), pointer :: sgrtm(:,:) => null()
   real(kind=jprb), pointer :: unl(:,:) => null()
@@ -554,8 +554,10 @@ integer(kind=jpim) :: pd=6
 integer(kind=jpim) :: vd=7
 integer(kind=jpim) :: nhx=8
 integer(kind=jpim) :: edot=9
-integer(kind=jpim) :: vcasrs=10
-integer(kind=jpim) :: rdlasr=11
+! ky: GMV fields VCASRS and RDLASR (containing a/r) have been pruned, but how to renumber fields?
+integer(kind=jpim) :: vcasrs=10 ! ky: obsolete field (deep-layer models pruned)
+integer(kind=jpim) :: rdlasr=11 ! ky: obsolete field (deep-layer models pruned)
+! -----------------------------------------------------------------------------------------------
 integer(kind=jpim) :: sgrtl=12
 integer(kind=jpim) :: sgrtm=13
 integer(kind=jpim) :: unl=14
@@ -1076,8 +1078,8 @@ call set_fvar(metadata,fid%pd,'pd',2,d2full,'Pressure Departure (NH only)',1)
 call set_fvar(metadata,fid%vd,'vd',2,d2full,'Vertical Divergence (NH only)',1)
 call set_fvar(metadata,fid%nhx,'nhx',2,d2full,'NHX term (NH only)',1)
 call set_fvar(metadata,fid%edot,'edot',2,d2full,'???',1)
-call set_fvar(metadata,fid%vcasrs,'vcasrs',2,d2full,'???',1)
-call set_fvar(metadata,fid%rdlasr,'rdlasr',2,d2full,'???',1)
+call set_fvar(metadata,fid%vcasrs,'vcasrs',2,d2full,'???',1) ! ky: obsolete field (deep-layer models pruned)
+call set_fvar(metadata,fid%rdlasr,'rdlasr',2,d2full,'???',1) ! ky: obsolete field (deep-layer models pruned)
 call set_fvar(metadata,fid%sgrtl,'sgrtl',2,d2full,'???',1)
 call set_fvar(metadata,fid%sgrtm,'sgrtm',2,d2full,'???',1)
 call set_fvar(metadata,fid%unl,'unl',2,d2full,'???',1)
@@ -1611,9 +1613,9 @@ case(fid%nhx)
   this%nhx => z2d
 case(fid%edot)
   this%edot => z2d
-case(fid%vcasrs)
+case(fid%vcasrs)      ! ky: obsolete field 'vcasrs' (deep-layer models pruned)
   this%vcasrs => z2d
-case(fid%rdlasr)
+case(fid%rdlasr)      ! ky: obsolete field 'rdlasr' (deep-layer models pruned)
   this%rdlasr => z2d
 case(fid%sgrtl)
   this%sgrtl => z2d

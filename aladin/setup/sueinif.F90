@@ -1,4 +1,4 @@
-SUBROUTINE SUEINIF(YDGEOMETRY,YDGFL,YDSURF,YDMODEL,KFIC,LDFIRST,YDSP,YDCFU,YDXFU)
+SUBROUTINE SUEINIF(YDGEOMETRY,YDGFL,YDSURF,YDMODEL,KFIC,LDFIRST,YDSP,YDCFU,YDXFU,YDMCUF,KINITMONTH)
 
 !**** *SUEINIF* - Read data. LAM version of SUINIF.
 !     Purpose : Read initial and lateral boundary data from compacted files.
@@ -34,14 +34,6 @@ SUBROUTINE SUEINIF(YDGEOMETRY,YDGFL,YDSURF,YDMODEL,KFIC,LDFIRST,YDSP,YDCFU,YDXFU
 
 !   Modifications.
 !   -------------
-!    Modified : P. Smolikova 02-09-30 (interface to SUSPEC for d4 in NH)
-!    R. El Khatib : 02-02-19 SPECFITA rewritten
-!    Modified : G. Hello 03-09-19 call to gnhpdvdconv with LNHDYN
-!    Modified : G. Radnoti 03-10-02 LGPUA replaced by YGFL%NUMGPFLDS>0 
-!    M.Hamrud      01-Oct-2003 CY28 Cleaning
-!    A.Bogatchev   21-Feb-2006 Changed call to SUSPEC
-!    A.Bogatchev   20-Oct-2006 replaced NGP wtih  NSURFL
-!    Modified : A. Alias  07-03 Mass correction in ALADIN
 !    R. El Khatib   24-Oct-2008 Merge YEMOP and YOMOP, cleanings, LBCINC
 !    K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !    K. Yessad (Nov 2012): new name SUEINIF.
@@ -51,6 +43,7 @@ SUBROUTINE SUEINIF(YDGEOMETRY,YDGFL,YDSURF,YDMODEL,KFIC,LDFIRST,YDSP,YDCFU,YDXFU
 !    R. El Khatib 13-03-2015 script for real time coupling as variable CSCRIPT_LAMRTC
 !    B. Bochenek (Apr 2015): Phasing: move some variables.
 !    O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now pass
+!    K. Yessad (Feb 2018): remove deep-layer formulations.
 !-----------------------------------------------------------------------
 
 USE TYPE_MODEL   , ONLY : MODEL
@@ -61,15 +54,13 @@ USE YOMCFU   , ONLY : TCFU
 USE YOMXFU   , ONLY : TXFU
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE YOMMCUF  , ONLY : TMCUF
 USE YOMCT0   , ONLY : NCONF    ,LSPRT    ,LFBDAP, CSCRIPT_LAMRTC, &
  & LNHDYN   ,NFRCORM   ,LARPEGEF_RDGP_INIT  
-USE YOMDYNA  , ONLY : LRWSDLR 
 USE YOMMP0   , ONLY : MYPROC
 USE MPL_MODULE, ONLY: MPL_BARRIER
 USE SPECTRAL_FIELDS_DATA, ONLY: SPECTRAL_FIELD
 USE YOMOPH0, ONLY   : LBCINC    ,CETSTAMP
-USE YOMLUN   , ONLY : NULOUT
 
 !----------------------------------------------------------------------
 
@@ -84,6 +75,9 @@ LOGICAL,INTENT(IN)            :: LDFIRST
 TYPE(SPECTRAL_FIELD), INTENT(INOUT)  :: YDSP
 TYPE(TCFU)          , INTENT(INOUT) :: YDCFU
 TYPE(TXFU)          , INTENT(INOUT) :: YDXFU
+TYPE(TMCUF)         , INTENT(INOUT), OPTIONAL :: YDMCUF
+INTEGER(KIND=JPIM), INTENT(IN),    OPTIONAL :: KINITMONTH
+
 !----------------------------------------------------------------------
 LOGICAL :: LLEXIST
 
@@ -97,7 +91,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cormass3a.intfb.h"
 #include "especrt.intfb.h"
 #include "spnh_conv_nhvar.intfb.h"
-#include "spnh_conv_prhs.intfb.h"
 #include "sugrcfu.intfb.h"
 #include "sugridf.intfb.h"
 #include "sugridu.intfb.h"
@@ -150,7 +143,7 @@ IF (KFIC /= 8.OR.NCONF /= 701) THEN
   LLINOR=.TRUE.
   CALL SUSPEC(YDGEOMETRY,YDGFL,YDMODEL%YRML_GCONF,YDMODEL%YRML_DYN%YRDYN,YDMODEL%YRML_LBC,YDSP, &
             & KFILE=IFILE,LDINOR=LLINOR,LDSPOR=LLSPOR, &
-            & LDRDGRIDSP=LARPEGEF_RDGP_INIT)
+            & LDRDGRIDSP=LARPEGEF_RDGP_INIT,YDMCUF=YDMCUF)
   IF(NFRCORM /= 0) THEN
      CALL CORMASS3A(YDGEOMETRY,YDMODEL%YRML_DYN%YREDYN,YDSP)
   ENDIF
@@ -161,7 +154,7 @@ ENDIF
 !        ---------------------
 
 IF (LREASUR.AND.LDFIRST.AND.YDSURF%NSURFL>0) THEN
-  CALL SUGRIDF(YDGEOMETRY,YDSURF,YDMODEL,IFILE,YDSP%OROG,LL_LDSPOR)
+  CALL SUGRIDF(YDGEOMETRY,YDSURF,YDMODEL,IFILE,YDSP%OROG,LL_LDSPOR,KINITMONTH=KINITMONTH)
 ENDIF
 IF (LREACFU.AND.LCUMFU.AND.LDFIRST) THEN
   IF(LFBDAP) THEN
@@ -188,7 +181,6 @@ ENDIF
 !*    4. Convert PD,VD for NH runs
 !        -------------------------
 IF (LNHDYN) THEN
-  IF (LRWSDLR) CALL SPNH_CONV_PRHS(YDGEOMETRY,YDMODEL%YRML_GCONF,.FALSE.,YDSP)
   CALL SPNH_CONV_NHVAR(YDGEOMETRY,YDMODEL%YRML_GCONF,.FALSE.,YDSP)
 ENDIF
 !*    5. Compute spectral coefficients of 'TV'

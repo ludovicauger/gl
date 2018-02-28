@@ -42,7 +42,6 @@ SUBROUTINE SURINC
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT, NULNAM
-USE YOMCT0   , ONLY : LECMWF
 USE YOMRINC  , ONLY : QNLMINQ, QNLCURV
 
 IMPLICIT NONE
@@ -58,15 +57,11 @@ IMPLICIT NONE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "posnam.intfb.h"
+
 IF (LHOOK) CALL DR_HOOK('SURINC',0,ZHOOK_HANDLE)
+
 QNLMINQ=1.0E-8_JPRB
 QNLCURV=2.0E+7_JPRB
-
-!        1.2 Modify default values according to LECMWF
-
-IF (LECMWF) THEN
-ELSE
-ENDIF
 
 !      ----------------------------------------------------------------
 

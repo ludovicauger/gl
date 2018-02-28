@@ -66,8 +66,8 @@ USE YOMVWRK  , ONLY : NTRSLTYPE
 !     -------------------------------------------------------------
 !          YDGSGEOM  : Grid point geometry.
 !          POROG   - grid-point surface orography
-!          POROGL  - zonal component of the orography semi-reduced gradient
-!          POROGM  - merid component of the orography semi-reduced gradient
+!          POROGL  - zonal component of the orography gradient
+!          POROGM  - merid component of the orography gradient
 
 !        INPUT/OUTPUT:
 !          PSPNLT9 - nonlinear term in continuity equation at t-dt.

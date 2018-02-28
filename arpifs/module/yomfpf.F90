@@ -36,6 +36,8 @@ SAVE
 ! NFPGLFI  : granularity factor for LFI filtering matrixes
 ! NFPCMAX  : maximum truncation of the stretched model (> NSMAX*RSTRET)
 
+TYPE TNAMFPF
+
 LOGICAL :: LFPBED
 LOGICAL :: LFPWRFIL
 LOGICAL :: LFPRDFIL
@@ -55,6 +57,8 @@ CHARACTER(LEN=256) :: CFPDILA
 CHARACTER(LEN=256) :: CFPCONT
 CHARACTER(LEN=256) :: CFPMATRD(JPOSDOM)
 CHARACTER(LEN=256) :: CFPMATWR(JPOSDOM)
+
+END TYPE TNAMFPF
 
 !     ------------------------------------------------------------------
 END MODULE YOMFPF

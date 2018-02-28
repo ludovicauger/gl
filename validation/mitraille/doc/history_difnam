@@ -2,7 +2,7 @@
  ============================================================
  | HISTORY OF NAMELIST MODIFICATIONS FROM CY36 TO CY46      |
  |----------------------------------------------------------|
- | Last update of this file: 05 Feb 2018                    |
+ | Last update of this file: 27 Feb 2018                    |
  ============================================================
 
  This content gives information in order to adapt namelists to a new cycle.
@@ -1448,6 +1448,7 @@
                         addvar: GFP_CAPES, GFP_MXCAP6, GFP_MXCAPS6
                         addvar: GFP_VIWVE, GFP_VIWVN, GFP_TPR
                         addvar: TFP_HTPW1, TFP_HTPW2
+                        addvar: GFP_EC20D
 
   NAMARG              : delvar: TSTEP,UTSTEP,CUSTOP (TSTEP and CSTOP in NAMRIP must be used instead)
 
@@ -1470,12 +1471,20 @@
   NAMDIM_TRAJ         : addvar: NSMAX_BACKGR04, NSMAX_BACKGR05, NSMAX_BACKGR06, NSMAX_BACKGR07
                         addvar: NSMAX_BACKGR08, NSMAX_BACKGR09, NSMAX_BACKGR10
 
-  NAMDYN              : delvar: SLHDKREF (must go in NAMDYNA?)
+  NAMDYNA             : delvar: LVERCOR, LRWSDLW, LRWSDLR, LRWSDLR2, LRWSDLG, NITPRHS, LCURVW, RC_PD1
+
+  NAMDYN              : delvar: VCAK, VCTR, VCPR, LADVFW
+                        delvar: SLHDKREF (must go in NAMDYNA?)
                         delvar: RMAX_SETTLSTF
                         addvar: RSCALE, RSCALEOFF
                         renvar: (RPRES_SETTLSTF -> RPRES_SETTLSVF)
 
   NAMFPC              : addvar: LOCEDELAY
+                        addvar: NFRFPOS, NFPOSTS, NFPOSTSMIN
+                        addvar: LCLIMALBEDOS, LCLIMAEROSOL, LCLIMOZONE
+                        addvar: CFPMONIPATH_IN, CFPMONIPATH_OUT
+
+  NAMFPF              : addvar: RFPLTF
 
   NAMGFL              : delvar: YTRAC_NL, NTRAC
                         addvar: LSPPTGFL, LAERCHEM
@@ -1506,6 +1515,8 @@
 
   NAMVAR              : delvar: LTSCV
                         addvar: LSLADREP, LVECADIN
+
+  NAMXFU              : addvar: LXNUVCLS
 
  *** Elements ajoutes/added elements: none
 

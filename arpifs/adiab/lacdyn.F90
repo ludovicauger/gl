@@ -2,28 +2,20 @@ SUBROUTINE LACDYN(YDGEOMETRY,YDGMV,&
  ! --- INPUT ------------------------------------------------------------------
  & YDMODEL,KST,KPROF,PBETADT,PDT,PSLHDA,PSLHDD0,&
  & KIBL,POROGL,POROGM,&
- & PVCRSSA9F,PNHXT9,PVCRS0,PVCW0F,PWDLW0F,PRDLR0,PRDLR9,PNHXT0,&
+ & PNHXT9,PNHXT0,&
  & PRES0,PRDELP0,PCTY0,PUVH0,&
  & PATND,PDBBC,PRDPHI,PGWT0,PGWT9,PGFL,&
  ! --- INPUT/OUTPUT -----------------------------------------------------------
  & KSETTLOFF,PGMV,PGMVS,PB1,PB2,PGMVT1,PGMVT1S,PGWS,PGMVTNDSI,PWRL95)
 
 !**** *LACDYN*   Semi-Lagrangian scheme.
-!                Computation of the t and t-dt useful quantities
-!                 at grid-points.
+!                Computation of the t and t-dt useful quantities at grid-points.
 
 !     Purpose.
 !     --------
 
 !          Dynamic non-linear computations in grid-point space
 !          for hydrostatic and NH primitive equations and SL scheme.
-
-!          Remark (in particular when the thin layer hypothesis is relaxed):
-!          input horizontal derivatives are the semi-reduced ones
-!          (i.e. rssavnabla X = (rs/a) vnabla X = M vnabla' X, where "M" is
-!          the mapping factor and "vnabla'" is the reduced gradient operator
-!          available in spectral space); input divergence and
-!          vorticity are the semi-reduced ones.
 
 !          Additional remarks:
 !          - notation "prehyds" is for hydrostatic surface pressure.
@@ -37,8 +29,7 @@ SUBROUTINE LACDYN(YDGEOMETRY,YDGMV,&
 !            * this routine is called for the predictor of lpc_full.
 !            * this routine is called for the corrector of lpc_full.
 
-!          This subroutine fills the semi-Lagrangian buffers to be
-!          interpolated.
+!          This subroutine fills the semi-Lagrangian buffers to be interpolated.
 
 !**   Interface.
 !     ----------
@@ -58,23 +49,16 @@ SUBROUTINE LACDYN(YDGEOMETRY,YDGMV,&
 !                        (including the model resolution correction)
 !          PSLHDD0     - Threshold for deformation tensor enhancement
 !          KIBL        - index into YDGSGEOM instance in YDGEOMETRY
-!          POROGL      - zonal component of the orography semi-reduced gradient
-!          POROGM      - merid component of the orography semi-reduced gradient
-!          PVCRSSA9F   - "rs/a" at full levels at t-dt.
+!          POROGL      - zonal component of the orography gradient
+!          POROGM      - merid component of the orography gradient
 !          PNHXT9      - "X" at full levels at t-dt, diagnosed in CPG_GP.
-!          PVCRS0      - array containing quantities for LVERCOR=T (for ex. rs/a) at t.
-!          PVCW0F      - pseudo-vertical velocity "W = Drs/Dt" at full lev at t.
-!          PWDLW0F     - vertical velocity "w = Dr/Dt" at full levels at t.
-!          PRDLR0      - array containing "r/a", "a/r", "grad(r/a)" at t.
-!          PRDLR9      - array containing "r/a", "a/r" at t-dt.
 !          PNHXT0      - "X" at full levels at t, diagnosed in CPG_GP.
 !          PRES0       - hydrostatic pressure "prehyd" at half levels at t.
 !          PRDELP0     - 1/(pressure depth of layers) at t.
 !          PCTY0       - contains vertical velocities, vertical integral of divergence at t.
 !          PUVH0       - horizontal wind at time t at half levels.
 !          PATND       - adiabatic Lagrangian tendencies.
-!          PDBBC       - [D (r**2/a**2) (Gw)_surf / Dt]_adiab if lrwsdlr.and.lrwsdlr2=T.
-!                        [D (Gw)_surf / Dt]_adiab otherwise.
+!          PDBBC       - [D (Gw)_surf / Dt]_adiab .
 !          PRDPHI      - pre/(Rd T prehyd [Delta log(prehyd)]) at t.
 !          PGWT0       - [Gw] at t (LGWADV=T only; levels: see CPG_GP).
 !          PGWT9       - [Gw] at t-dt (LGWADV=T only; levels: see CPG_GP).
@@ -88,8 +72,7 @@ SUBROUTINE LACDYN(YDGEOMETRY,YDGMV,&
 !          PB2         - "SLBUF2" buffer.
 !          PGMVT1      - GMV variables at t+dt.
 !          PGMVT1S     - GMVS variables at t+dt.
-!          PGWS        - (r**2/a**2)_surf [Gw]_surf at t if lrwsdlr.and.lrwsdlr2=T
-!                        [Gw]_surf at t otherwise (LRDBBC only).
+!          PGWS        - [Gw]_surf at t (LRDBBC only).
 !          PGMVTNDSI   - GMV: tendency due to linear terms (for DDH).
 !          PWRL95      - store current timestep PGMV(,,YMEDOT%YT9) values before re-setting
 
@@ -116,9 +99,6 @@ SUBROUTINE LACDYN(YDGEOMETRY,YDGMV,&
 
 ! Modifications
 ! -------------
-!   K. Yessad 07-02-2007: Splitting alti/surf for (Gw) in NH+LGWADV.
-!   K. Yessad 07-02-2007: Update some comments.
-!   K. Yessad 07-03-2007: Remove useless (Gw)_surf interpolations in NH+LGWADV.
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad Aug 2008: rationalisation of dummy argument interfaces
 !   09-Sep-2008 J. Masek  Dataflow for flow deformation along pressure levels
@@ -133,6 +113,7 @@ SUBROUTINE LACDYN(YDGEOMETRY,YDGMV,&
 !   K. Yessad (July 2014): Move some variables.
 !   K. Yessad (Dec 2016): Prune obsolete options.
 !   K. Yessad (June 2017): Introduce NHQE model.
+!   K. Yessad (Feb 2018): remove deep-layer formulations.
 ! End Modifications
 !------------------------------------------------------------------
 
@@ -144,8 +125,7 @@ USE YOMHOOK      , ONLY : LHOOK, DR_HOOK
 USE YOMCT0       , ONLY : LNHDYN, LNHEE, LNHQE
 USE YOMDYNA      , ONLY : LGWADV, LRDBBC, LSLHD, &
                         & LCOMAD, LCOMADH, LCOMADV, LPC_FULL, LPC_CHEAP
-USE PAR_RDLR     , ONLY : JP_DIMR0, JP_DIMR9
-USE INTDYN_MOD   , ONLY : YYTVC0, YYTTND, YYTHW0, YYTCTY0
+USE INTDYN_MOD   , ONLY : YYTTND, YYTHW0, YYTCTY0
 
 !   ---------------------------------------------------------------
 
@@ -164,13 +144,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLHDD0(YDGEOMETRY%YRDIM%NPROMA)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIBL
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGL(YDGEOMETRY%YRDIM%NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGM(YDGEOMETRY%YRDIM%NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCRSSA9F(YDGEOMETRY%YRDIM%NPROMVC,YDGEOMETRY%YRDIMV%NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PNHXT9(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCRS0(YDGEOMETRY%YRDIM%NPROMVC,0:YDGEOMETRY%YRDIMV%NFLEVG,YYTVC0%NDIM)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCW0F(YDGEOMETRY%YRDIM%NPROMVC,YDGEOMETRY%YRDIMV%NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PWDLW0F(YDGEOMETRY%YRDIM%NPROMDLW,YDGEOMETRY%YRDIMV%NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDLR0(YDGEOMETRY%YRDIM%NPROMDLR,0:YDGEOMETRY%YRDIMV%NFLEVG,JP_DIMR0)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDLR9(YDGEOMETRY%YRDIM%NPROMDLR,0:YDGEOMETRY%YRDIMV%NFLEVG,JP_DIMR9)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PNHXT0(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRES0(YDGEOMETRY%YRDIM%NPROMA,0:YDGEOMETRY%YRDIMV%NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP0(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
@@ -236,8 +210,8 @@ ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YR
  & YGFL=>YDMODEL%YRML_GCONF%YGFL)
 
 ASSOCIATE(NDIM=>YGFL%NDIM, &
- & NPROMA=>YDDIM%NPROMA, NPROMDLR=>YDDIM%NPROMDLR, NPROMDLW=>YDDIM%NPROMDLW, &
- & NPROMNH=>YDDIM%NPROMNH, NPROMVC=>YDDIM%NPROMVC, &
+ & NPROMA=>YDDIM%NPROMA, &
+ & NPROMNH=>YDDIM%NPROMNH, &
  & NFLEVG=>YDDIMV%NFLEVG, LSLPHY=>YDEPHY%LSLPHY,&
  & NCURRENT_ITER=>YDDYN%NCURRENT_ITER, &
  & NDIMGMV=>YDGMV%NDIMGMV, NDIMGMVS=>YDGMV%NDIMGMVS, YT0=>YDGMV%YT0, &
@@ -251,8 +225,7 @@ ASSOCIATE(NDIM=>YGFL%NDIM, &
 !              ----------------------------
 
 CALL LASURE(YDGEOMETRY,YDMODEL%YRML_PHY_EC%YREPHY,YDDYN,YDMODEL%YRML_DYN%YREDYN,YDMODEL%YRML_PHY_MF%YRPHY,KST,KPROF,PBETADT,PDT, &
- & KIBL,&
- & ZDTS2,ZBT,LL2TLFF1,ZBDT,ZREDIV,ZESGP,ZESGM)
+ & KIBL,ZDTS2,ZBT,LL2TLFF1,ZBDT,ZREDIV,ZESGP,ZESGM)
 
 !     ------------------------------------------------------------------
 
@@ -282,7 +255,7 @@ IF ((NCURRENT_ITER == 0).OR. (&
 
   CALL LAVENT(YDGEOMETRY,YDGMV,YDMODEL%YRML_GCONF%YRRIP,YDMODEL%YRML_DYN,YDMODEL%YRML_PHY_MF%YRPARAR,&
    & KST,KPROF,KSETTLOFF,LL2TLFF1, &
-   & PVCRS0,PRDLR0,ZDTS2,PRDELP0,&
+   & ZDTS2,PRDELP0,&
    & PCTY0(1,0,YYTCTY0%M_EVEL),PATND,PGMV,PB1,PB2,PWRL95)
 
 ENDIF
@@ -294,10 +267,9 @@ ENDIF
 
 !        4.1:  general case:
 
-CALL LATTEX(YDGEOMETRY,YDGMV,YDMODEL%YRML_DIAG%YRLDDH,YDMDDH,YDMODEL%YRML_GCONF,YDMODEL%YRML_DYN,KST,KPROF,ZDTS2,ZBT,ZBDT,ZESGP, &
- & ZESGM,&
+CALL LATTEX(YDGEOMETRY,YDGMV,YDMODEL%YRML_DIAG%YRLDDH,YDMDDH,YDMODEL%YRML_GCONF,YDMODEL%YRML_DYN,KST,KPROF,ZDTS2,ZBT,ZBDT, &
+ & ZESGP,ZESGM,&
  & KIBL,POROGL,POROGM,&
- & PVCRS0,PVCRSSA9F,PRDLR0,PRDLR9,PVCW0F,PWDLW0F,&
  & ZGAGT0L,ZGAGT0M,ZTOD0,ZSPDS0,ZLPD0,&
  & ZGAGT9L,ZGAGT9M,ZTOD9,ZSPDS9,ZLPD9,&
  & PRDELP0,PCTY0(1,0,YYTCTY0%M_EVEL),PATND,&
@@ -312,7 +284,7 @@ IF (LNHDYN.AND.LRDBBC.AND.(.NOT.LGWADV)) THEN
   !   - for LGWADV=T this calculation is not required because
   !     in this case [Gw]_surf(t+dt) is computed by a diagnostic relationship
   !     in routine LAPINEB.
-  CALL LATTE_BBC(YDGEOMETRY,YDGMV,YDMODEL%YRML_DYN,KST,KPROF,ZDTS2,ZESGP,ZESGM,PDBBC,PRDPHI,PRDLR0,&
+  CALL LATTE_BBC(YDGEOMETRY,YDGMV,YDMODEL%YRML_DYN,KST,KPROF,ZDTS2,ZESGP,ZESGM,PDBBC,PRDPHI,&
    & PGWS,PGMVS,PGMV,PB1,PB2)
 ENDIF
 
@@ -322,7 +294,7 @@ ENDIF
 !              ------------------------------------------------------
 
 CALL LATTES(YDGEOMETRY,YDGMV,YDMODEL%YRML_GCONF%YRRIP,YDMODEL%YRML_DYN,KST,KPROF,ZDTS2,ZBDT,ZESGP,ZESGM,&
- & PVCRS0,PRDLR0,KIBL,POROGL,POROGM,&
+ & KIBL,POROGL,POROGM,&
  & ZSDIV0,ZSDIV9,PCTY0(1,0,YYTCTY0%M_PSDVBC),PRES0,PGMVS,&
  & PGMV,PGMVT1S,PB1,PB2)
 

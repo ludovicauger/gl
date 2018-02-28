@@ -60,12 +60,13 @@ SUBROUTINE GNHPREH(&
 !   T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !   K. Yessad (Dec 2016): Prune obsolete options.
 !   J. Vivoda and P. Smolikova (Sep 2017): new options for VFE-NH
+!   K. Yessad (Feb 2018): remove deep-layer formulations.
 ! -----------------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1     , ONLY : JPIM, JPRB
 USE YOMCVER      , ONLY : LVERTFE, LVFE_DELNHPRE, LVFE_ECMWF, NVFE_DERBC
-USE YOMDYNA      , ONLY : NPDVAR, LRWSDLR, RC_PD1
+USE YOMDYNA      , ONLY : NPDVAR
 USE YOMHOOK      , ONLY : LHOOK, DR_HOOK
 
 ! -----------------------------------------------------------------------------
@@ -97,7 +98,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! -----------------------------------------------------------------------------
 
-#include "abor1.intfb.h"
 #include "verdisint.intfb.h"
 
 ! -----------------------------------------------------------------------------
@@ -126,36 +126,20 @@ IF ( NPDVAR == 2 ) THEN
   PNHPREH(KST:KEND,0)=PREH(KST:KEND,0)
 
   ! * Half levels 1 to KFLEV-1:
-  IF (LRWSDLR) THEN
-    DO JLEV=1,KFLEV-1
-      DO JROF=KST,KEND
-        ZSPDH=0.5_JPRB*(PSPD(JROF,JLEV)+PSPD(JROF,JLEV+1))
-        PNHPREH(JROF,JLEV)=EXP(ZSPDH-RC_PD1*YDGEOMETRY%YRSTADLR%RCORPDH(JLEV))*PREH(JROF,JLEV)
-      ENDDO
+  DO JLEV=1,KFLEV-1
+    DO JROF=KST,KEND
+      ZSPDH=0.5_JPRB*(PSPD(JROF,JLEV)+PSPD(JROF,JLEV+1))
+      PNHPREH(JROF,JLEV)=EXP(ZSPDH)*PREH(JROF,JLEV)
     ENDDO
-  ELSE
-    DO JLEV=1,KFLEV-1
-      DO JROF=KST,KEND
-        ZSPDH=0.5_JPRB*(PSPD(JROF,JLEV)+PSPD(JROF,JLEV+1))
-        PNHPREH(JROF,JLEV)=EXP(ZSPDH)*PREH(JROF,JLEV)
-      ENDDO
-    ENDDO
-  ENDIF
+  ENDDO
 
   ! * Surface:
   !   The pressure departure variable is assumed to be constant
   !   under the full level l=nflevg.
-  IF (LRWSDLR) THEN
-    DO JROF=KST,KEND
-      ZSPDH=PSPD(JROF,KFLEV)
-      PNHPREH(JROF,KFLEV)=EXP(ZSPDH-RC_PD1*YDGEOMETRY%YRSTADLR%RCORPDH(KFLEV))*PREH(JROF,KFLEV)
-    ENDDO
-  ELSE
-    DO JROF=KST,KEND
-      ZSPDH=PSPD(JROF,KFLEV)
-      PNHPREH(JROF,KFLEV)=EXP(ZSPDH)*PREH(JROF,KFLEV)
-    ENDDO
-  ENDIF
+  DO JROF=KST,KEND
+    ZSPDH=PSPD(JROF,KFLEV)
+    PNHPREH(JROF,KFLEV)=EXP(ZSPDH)*PREH(JROF,KFLEV)
+  ENDDO
 
 ENDIF
 
@@ -213,11 +197,6 @@ IF (LVERTFE.AND.LVFE_DELNHPRE) THEN
       ! * Computation of the total pressure depth "Delta pre" at full levels.
       !   Calculation is done using the identity:
       !    Delta pre = Delta prehyd * (pre/prehyd) + pre * Delta (log (pre/prehyd))
-
-      IF (LRWSDLR) THEN
-        ! ky: it must be studied in the future if the following code is still valid.
-        CALL ABOR1(' GNHPREH 2.1: case not yet implemented.')
-      ENDIF
 
       DO JLEV=1,KFLEV
         DO JROF=KST,KEND

@@ -1,4 +1,4 @@
-SUBROUTINE SP2GPMCUF(YDGEOMETRY,PMCUFGP,YDMCUF)
+SUBROUTINE SP2GPMCUF(YDGEOMETRY,YDMCUF,PMCUFGP)
 
 !**** *SP2GPMCUF*  - Convert spectral monitoring of coupling update frequencies into gridpoint fields
 
@@ -52,7 +52,7 @@ USE YOMCT0             , ONLY : LELAM
 
 IMPLICIT NONE
 TYPE(GEOMETRY)   ,INTENT(IN)  :: YDGEOMETRY
-TYPE(TMCUF)   ,INTENT(INOUT)  :: YDMCUF
+TYPE(TMCUF)      ,INTENT(IN)  :: YDMCUF
 REAL(KIND=JPRB)  ,INTENT(OUT) :: PMCUFGP(YDGEOMETRY%YRDIM%NPROMA,YDMCUF%NCUFNR,YDGEOMETRY%YRDIM%NGPBLKS)
 
 !     ------------------------------------------------------------------

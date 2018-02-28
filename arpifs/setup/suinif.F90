@@ -1,4 +1,4 @@
-SUBROUTINE SUINIF(YDGEOMETRY,YDGFL,YDSURF,YDSP,YDCFU,YDXFU,YDMODEL,KFILE,LDRDGRIDSP)
+SUBROUTINE SUINIF(YDGEOMETRY,YDGFL,YDSURF,YDSP,YDCFU,YDXFU,YDMODEL,KFILE,LDRDGRIDSP,YDMCUF,KINITMONTH)
 
 !**** *SUINIF*  - Routine to initialize the fields of the model.
 
@@ -46,17 +46,6 @@ SUBROUTINE SUINIF(YDGEOMETRY,YDGFL,YDSURF,YDSP,YDCFU,YDXFU,YDMODEL,KFILE,LDRDGRI
 
 !     Modifications.
 !     --------------
-!        M. Szczech : 01-03-20 Adding argument for the call of ESPECRT
-!        P.Smolikova 02-09-30 : Interface to SUSPEC for d4 in NH
-!        R. El Khatib : 02-02-19 SPECFITA rewritten
-!        G. Hello : 03-09-19 : call to spnh_conv_nhvar (case NH)
-!        M. Janiskova : 03-05 call for sugridu when LENCLD2
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!        M.Hamrud      01-Dec-2005 Generalized IO scheme
-!        M.Hamrud      01-Jul-2006 Revised surface fields
-!        K.Yessad      June 2006   Possibility to read purely gp ARPEGE files
-!        J.Haseler     02-Mar-2007 Trajectory fields may not be available
 !        N.Wedi/K.Yessad (Jan 2008): different dev for NH model and PC scheme
 !        E.Holm        13-Nov-2008 Add high resolution background=12, used
 !                                  by rdfpinc for adding increments
@@ -67,6 +56,7 @@ SUBROUTINE SUINIF(YDGEOMETRY,YDGFL,YDSURF,YDSP,YDCFU,YDXFU,YDMODEL,KFILE,LDRDGRI
 !        K. Yessad (July 2014): Move some variables.
 !        R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !        O. Marsden      Aug 2016 Call cleanups due to removal of SPA3
+!        K. Yessad (Feb 2018): remove deep-layer formulations.
 !     -----------------------------------------------------------------------
 
 USE TYPE_MODEL         , ONLY : MODEL
@@ -77,15 +67,12 @@ USE YOMCFU             , ONLY : TCFU
 USE YOMXFU             , ONLY : TXFU
 USE PARKIND1           , ONLY : JPIM, JPRB
 USE YOMHOOK            , ONLY : LHOOK, DR_HOOK
-USE YOMMP0             , ONLY : NPRINTLEV
-USE YOMCT0             , ONLY : NCONF, LSPRT, LFBDAP,&
- &                              LELAM, LNHDYN, LIFSMIN, LECMWF
-USE YOMDYNA            , ONLY : LRWSDLR
+USE YOMCT0             , ONLY : NCONF, LSPRT, LFBDAP, LELAM, LNHDYN, LIFSMIN, LECMWF
 USE YOMLUN             , ONLY : NULOUT
 USE TRAJECTORY_MOD     , ONLY : LTRAJHR
 !USE SPECTRAL_FIELDS_MOD, ONLY: SPECTRAL_FIELD, ASSIGNMENT(=)
 USE SPECTRAL_FIELDS_MOD
-
+USE YOMMCUF                , ONLY : TMCUF
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -99,6 +86,8 @@ TYPE(TXFU)          , INTENT(INOUT) :: YDXFU
 TYPE(MODEL)         , INTENT(INOUT) :: YDMODEL
 INTEGER(KIND=JPIM)  , INTENT(IN)    :: KFILE
 LOGICAL, OPTIONAL   , INTENT(IN)    :: LDRDGRIDSP
+TYPE(TMCUF)         , INTENT(INOUT), OPTIONAL :: YDMCUF
+INTEGER(KIND=JPIM), INTENT(IN),    OPTIONAL :: KINITMONTH
 
 !     ------------------------------------------------------------------
 
@@ -112,7 +101,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "especrt.intfb.h"
 #include "specrt.intfb.h"
 #include "spnh_conv_nhvar.intfb.h"
-#include "spnh_conv_prhs.intfb.h"
 #include "sugrcfu.intfb.h"
 #include "sugridf.intfb.h"
 #include "sugridu.intfb.h"
@@ -152,7 +140,7 @@ ENDIF
 LLINOR=(NCONF /= 131. .OR. .NOT.LECMWF).AND.(KFILE /= 6.AND. KFILE /= 7)
 
 CALL SUSPEC(YDGEOMETRY,YDGFL,YDMODEL%YRML_GCONF,YDMODEL%YRML_DYN%YRDYN,YDMODEL%YRML_LBC, &
- &          YDSP,KFILE=KFILE,LDRDGRIDSP=LLRDGRIDSP,LDINOR=LLINOR, LDSPOR=LLSPOR)
+ &          YDSP,KFILE=KFILE,LDRDGRIDSP=LLRDGRIDSP,LDINOR=LLINOR, LDSPOR=LLSPOR, YDMCUF=YDMCUF)
 WRITE(NULOUT,'(A,I3,A)') ' SUINIF: SUSPEC(KFILE=',KFILE,') called '
 CALL FLUSH(NULOUT)
 
@@ -163,7 +151,7 @@ CALL FLUSH(NULOUT)
 
 !*       2.1   SURFACE
 IF(LREASUR) THEN
-  CALL SUGRIDF(YDGEOMETRY,YDSURF,YDMODEL,KFILE,YDSP%OROG,LLSPOR)
+  CALL SUGRIDF(YDGEOMETRY,YDSURF,YDMODEL,KFILE,YDSP%OROG,LLSPOR,KINITMONTH=KINITMONTH)
 ENDIF
 
 !*       2.2   OCEAN MIXED LAYER (KPP)
@@ -179,7 +167,6 @@ ENDIF
 !*       2.4   COMPUTE RT FROM T AND Q
 !*       2.5   COMPUTE PD VD for NH case
 IF (LNHDYN) THEN
-  IF (LRWSDLR) CALL SPNH_CONV_PRHS(YDGEOMETRY,YDMODEL%YRML_GCONF,.FALSE.,YDSP)
   CALL SPNH_CONV_NHVAR(YDGEOMETRY,YDMODEL%YRML_GCONF,.FALSE.,YDSP)
 ENDIF
 

@@ -1,4 +1,4 @@
-SUBROUTINE SUGFL1(YDMODEL)
+SUBROUTINE SUGFL1(YDMODEL,KGFLCONF)
 
 !     ----------------------------------------------------------------------
 !**** *SUGFL1 * - Setting up GFL environment: part 1
@@ -16,6 +16,7 @@ SUBROUTINE SUGFL1(YDMODEL)
 
 !        Explicit arguments :
 !        --------------------
+!           KGFLCONF : default configuration of GFL attributes
 
 !        Implicit arguments :
 !        --------------------
@@ -47,6 +48,7 @@ SUBROUTINE SUGFL1(YDMODEL)
 !      F. Vana 20-Sep-2015 Better security for CRM usage.
 !      S. Massart Dec. 2015: add linear carbon monoxide chemical scheme
 !      S.-J. Lock Feb. 2017: LSPPTGFL - switch for SPPT perturbations to chemistry/aerosol tendencies
+!      R. El Khatib 18-Jan-2018 optional argument KGFLCONF
 !      S. Remy (Apr 2017): LVOLC_ALTI added
 
 !     ----------------------------------------------------------------------
@@ -55,7 +57,7 @@ USE TYPE_MODEL , ONLY : MODEL
 USE PARKIND1   , ONLY : JPIM, JPRB
 USE YOMHOOK    , ONLY : LHOOK, DR_HOOK
 USE YOMLUN     , ONLY : NULNAM, NULOUT
-USE YOMCT0     , ONLY : LECMWF
+USE YOMCT0     , ONLY : LECMWF, LARPEGEF
 USE YOMDYNA    , ONLY : LSLDIA
 USE YOM_YGFL   , ONLY : JPCHEM_ASSIM,TYPE_GFL_NAML
 USE YOMANEB    , ONLY : NGRBCHEM
@@ -67,6 +69,8 @@ USE YOE_AERODIAG, ONLY : TYPE_AERO_WVL_DIAG
 IMPLICIT NONE
 
 TYPE(MODEL),INTENT(INOUT), TARGET :: YDMODEL
+INTEGER(KIND=JPIM), INTENT(IN), OPTIONAL :: KGFLCONF
+
 INTEGER(KIND=JPIM) :: JGFL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -306,7 +310,7 @@ NCHEM_FLX=0
 NCHEM_DV=0
 NCHEM_SCV=0
 NCHEM_TC=0
-IF (LECMWF) THEN
+IF (LECMWF .AND. .NOT.LARPEGEF) THEN
   NGFL_PHYS=8
 ELSE
   NGFL_PHYS=0
@@ -340,7 +344,7 @@ NMFDIAGLEV=0
 !             All the GFL attributes defaults computed before reading the
 !             namelist NAMGFL SHOULD be defined in SUDEFO_GFLATTR
 
-CALL SUDEFO_GFLATTR(YDMODEL)
+CALL SUDEFO_GFLATTR(YDMODEL,KGFLCONF)
 
 !     ------------------------------------------------------------------
 

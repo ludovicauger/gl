@@ -114,5 +114,8 @@ INTEGER(KIND=JPIM), PARAMETER :: &
 INTEGER(KIND=JPIM), PARAMETER :: JPOS2DF=100+JPOSFSU+JPOSAERO2
 INTEGER(KIND=JPIM), PARAMETER :: JPOSDYN=JPOS3DF+JPOS2DF+JPOSEZDIAG
 
+! Support for quadratic interpolations : 2 rows needed around each point
+INTEGER(KIND=JPIM), PARAMETER :: JPROW=2
+
 !     ------------------------------------------------------------------
 END MODULE PARFPOS

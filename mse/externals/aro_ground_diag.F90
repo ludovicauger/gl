@@ -151,7 +151,7 @@ REAL, DIMENSION(KLON)    :: ZSURFSWNET
 REAL, DIMENSION(KLON)    :: ZEVAP
 REAL, DIMENSION(KLON)    :: ZSUBL
 !CP neutral wind purpose
-REAL, DIMENSION(KLON)    :: ZBD, ZHG, ZRU, ZLOGU, ZIV, ZU10N, ZV10N
+REAL, DIMENSION(KLON)    :: ZIV
 
 
 !* Other real variables
@@ -170,8 +170,8 @@ REAL, DIMENSION(KLON)    :: ZEMASK  ! E-zone mask
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ARO_GROUND_DIAG',0,ZHOOK_HANDLE)
 
-PBUDLW(:) = 0.0
-PBUDSW(:) = 0.0
+PBUDLW(:) = 0.0_JPRB
+PBUDSW(:) = 0.0_JPRB
 
 YSURFEX_ARO_CUR => YSURFEX_ARO_ALL (KBL)
 
@@ -213,7 +213,7 @@ CALL GET_FLUX_N &
    ZV10M,PSURFLWNET=ZSURFLWNET,PSURFSWNET=ZSURFSWNET,PCD=PCD, &
    PEVAP=ZEVAP,PSUBL=ZSUBL)
 
-PLE= -1.0 * ZLE
+PLE= -1.0_JPRB * ZLE
 
 PTOWN = ZTOWN
 
@@ -264,17 +264,17 @@ DO WHILE(ILEVEL/=ITOP)
 
   !Where interpolation is needed and possible
   !(10m is between ILEVEL and ILEVEL+KORDER or 10m is below the bottom level)
-  WHERE(PHEIGHT(:,ILEVEL)<=10 .AND. &
-                                PHEIGHT(:,ILEVEL+KORDER)>10.)
+  WHERE(PHEIGHT(:,ILEVEL)<=10._JPRB .AND. &
+                                PHEIGHT(:,ILEVEL+KORDER)>10._JPRB)
 
     !Interpolation between ILEVEL and ILEVEL+KORDER
     ZU10M=PUM(:,ILEVEL) + &
           (PUM(:,ILEVEL+KORDER)-PUM(:,ILEVEL)) * &
-          (10.-PHEIGHT(:,ILEVEL)) / &
+          (10._JPRB-PHEIGHT(:,ILEVEL)) / &
           (PHEIGHT(:,ILEVEL+KORDER)-PHEIGHT(:,ILEVEL))
     ZV10M=PVM(:,ILEVEL) + &
           (PVM(:,ILEVEL+KORDER)-PVM(:,ILEVEL)) * &
-          (10.-PHEIGHT(:,ILEVEL)) / &
+          (10._JPRB-PHEIGHT(:,ILEVEL)) / &
           (PHEIGHT(:,ILEVEL+KORDER)-PHEIGHT(:,ILEVEL))
   END WHERE
   ILEVEL=ILEVEL+KORDER !level just higher
@@ -284,45 +284,16 @@ ZVMOD10=SQRT(ZU10M**2 + ZV10M**2)
 ZVMODM = &
           SQRT(PUM(:,IBOT)**2 + PVM(:,IBOT)**2)
 
-WHERE (ZVMODM>0.)
+WHERE (ZVMODM>0._JPRB)
   PU10M = PUM(:,IBOT) * &
                          ZVMOD10 / ZVMODM
   PV10M = PVM(:,IBOT) * &
                          ZVMOD10 / ZVMODM
 ELSE WHERE
-  PU10M = 0.
-  PV10M = 0.
+  PU10M = 0._JPRB
+  PV10M = 0._JPRB
 END WHERE
 
-! Neutral wind computation
-!CP For scatterometry purposes (cy42_op)
-!CP Must be moved on SURFEX routines later (PARAM_CLS/CLS_WIND routines), cy43?
-!CP Computation here with Z0, instead of ZBN
-!CP ZIV result may be higher than 1 (model bottom height lower than 10m)
-ZBD(:)=XKARMAN/SQRT(PCD(:))
-ZHG(:)=10._JPRB * XG
-ZRU(:)=ZHG(:)/PGZ0(:)
-ZLOGU(:)=LOG(1.+ZRU(:))
-!CP test ZIV(:)=MAX(0._JPRB,MIN(1.0_JPRB,ZLOGU(:)/ZBD(:)))
-ZIV(:)=MAX(0._JPRB,ZLOGU(:)/ZBD(:))
-ZU10N(:)=PUM(:,IBOT)*ZIV(:)
-ZV10N(:)=PVM(:,IBOT)*ZIV(:)
-
-!Same trick as for real wind
-!CP warning: ZVMOD10 reused for the neutral case
-ZVMOD10=SQRT(ZU10N**2 + ZV10N**2)
-!CP ZVMODM: already done for real wind
-
-WHERE (ZVMODM>0._JPRB)
-  PU10N = PUM(:,IBOT) * &
-                         ZVMOD10 / ZVMODM
-  PV10N = PVM(:,IBOT) * &
-                         ZVMOD10 / ZVMODM
-ELSE WHERE
-  PU10N = 0._JPRB
-  PV10N = 0._JPRB
-END WHERE
-! End neutral wind computation
 
 !  PGZ0  = XG * PGZ0
 !  PGZ0H = XG * PGZ0H
@@ -332,10 +303,10 @@ PBUDLW = ZSURFLWNET - PLWNET
 PBUDSW = ZSURFSWNET - PSWNET
 
 
-ZDELT = MAX(0.0, SIGN(1.0,XTT-PT2M) )
-PFCLL = - ZLE * ( 1.0 - ZDELT )
+ZDELT = MAX(0.0_JPRB, SIGN(1.0,XTT-PT2M) )
+PFCLL = - ZLE * ( 1.0_JPRB - ZDELT )
 PFCLN = - ZLE * ZDELT
-PFEVL = - PFEV * ( 1.0 - ZDELT )
+PFEVL = - PFEV * ( 1.0_JPRB - ZDELT )
 PFEVN = - PFEV * ZDELT
 
 IF (LELAM) THEN
@@ -347,35 +318,69 @@ IF (LELAM) THEN
   ZDLUX = REAL(KDLUXG)
 
   DO JI=KST,KEND
-    ZEMASK(JI)=MAX(0.0,SIGN(1.0,(PINDX(JI)-ZDLUN)*(ZDLUX-PINDX(JI))))&
-     & *MAX(0.0,SIGN(1.0,(PINDY(JI)-ZDGUN)*(ZDGUX-PINDY(JI))))
+    ZEMASK(JI)=MAX(0.0_JPRB,SIGN(1.0,(PINDX(JI)-ZDLUN)*(ZDLUX-PINDX(JI))))&
+     & *MAX(0.0_JPRB,SIGN(1.0,(PINDY(JI)-ZDGUN)*(ZDGUX-PINDY(JI))))
   ENDDO
 
-  WHERE (ZEMASK(:) == 0.)
-    PQS  (:) = 0.0
-    PGZ0 (:) = 1.0
-    PGZ0H(:) = 0.1
+  WHERE (ZEMASK(:) == 0._JPRB)
+    PQS  (:) = 0.0_JPRB
+    PGZ0 (:) = 1.0_JPRB
+    PGZ0H(:) = 0.1_JPRB
     PT2M (:) = XTT
-    PQ2M (:) = 0.0
-    PRH2M(:) = 0.0
-    PU10M(:) = 0.0
-    PV10M(:) = 0.0
-    PU10N(:) = 0.0
-    PV10N(:) = 0.0
-    PFCLL(:) = 0.0
-    PFCLN(:) = 0.0
-    PSSO_STDEV(:) = 0.0
-    PTWSNOW(:) = 0.0
-    PBUDLW(:) = 0.0
-    PBUDSW(:) = 0.0
-    PLE(:) = 0.0
-    PCD(:) = 0.0
+    PQ2M (:) = 0.0_JPRB
+    PRH2M(:) = 0.0_JPRB
+    PU10M(:) = 0.0_JPRB
+    PV10M(:) = 0.0_JPRB
+    PFCLL(:) = 0.0_JPRB
+    PFCLN(:) = 0.0_JPRB
+    PSSO_STDEV(:) = 0.0_JPRB
+    PTWSNOW(:) = 0.0_JPRB
+    PBUDLW(:) = 0.0_JPRB
+    PBUDSW(:) = 0.0_JPRB
+    PLE(:) = 0.0_JPRB
+    PCD(:) = 0.0_JPRB
   END WHERE
 ENDIF
 
 WHERE (PTWSNOW(:) == XUNDEF)
-  PTWSNOW(:) = 0.0
+  PTWSNOW(:) = 0.0_JPRB
 ENDWHERE
+
+! Neutral wind computation
+!CP For scatterometry purposes (cy42_op)
+!CP Must be moved on SURFEX routines later (PARAM_CLS/CLS_WIND routines), cy43?
+!CP Computation here with Z0, instead of ZBN
+!CP ZIV result may be higher than 1 (model bottom height lower than 10m)
+!CP test ZIV(:)=MAX(0._JPRB,MIN(1.0_JPRB,LOG(1.+10._JPRB*XG/PGZ0(:))*SQRT(PCD(:))/XKARMAN))
+!CP while this computation will be done here, that would be done after the E
+! zone reset in E zone (LELAM case), else PGZ0 "undefined"
+ZIV(:)=MAX(0._JPRB,LOG(1._JPRB+10._JPRB*XG/PGZ0(:))*SQRT(PCD(:))/XKARMAN)
+
+!Same trick as for real wind
+!CP warning: ZVMOD10 reused for the neutral case
+ZVMOD10=SQRT((PUM(:,IBOT)*ZIV(:))**2 + (PVM(:,IBOT)*ZIV(:))**2)
+!CP ZVMODM: already done for real wind
+
+WHERE (ZVMODM>0._JPRB)
+  PU10N = PUM(:,IBOT) * &
+                         ZVMOD10 / ZVMODM
+  PV10N = PVM(:,IBOT) * &
+                         ZVMOD10 / ZVMODM
+ELSE WHERE
+  PU10N = 0._JPRB
+  PV10N = 0._JPRB
+END WHERE
+
+IF (LELAM) THEN
+!  In E zone
+
+  !ZEMASK already defined
+  WHERE (ZEMASK(:) == 0._JPRB)
+    PU10N(:) = 0.0_JPRB
+    PV10N(:) = 0.0_JPRB
+  END WHERE
+ENDIF
+! End neutral wind computation
 
 ! Rotate the wind components (not done now)
 

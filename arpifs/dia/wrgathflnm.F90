@@ -56,7 +56,7 @@ TYPE (IOCPTDESC)      ,INTENT (IN)    :: YDCPDSC (KNFL,KDOM)               ! com
 TYPE (TFAOPH)     ,    INTENT (IN)    :: YDFPOPH(:)
 CHARACTER (LEN=*),     INTENT (IN)    :: CDFPFN(:)
 INTEGER (KIND=JPIM)   ,INTENT (INOUT), OPTIONAL :: KPTR (KDOM)             ! pointers required when KDOM > 1
-INTEGER (KIND=JPIM)   ,INTENT (INOUT), OPTIONAL :: KMASK (KNFL,KDOM)
+INTEGER (KIND=JPIM)   ,INTENT (IN),    OPTIONAL :: KMASK (KNFL,KDOM)
 LOGICAL               ,INTENT (IN)   , OPTIONAL :: LDNORM                  ! gather norms on MPI #1 and print
 TYPE (FACTX)          ,INTENT (INOUT), OPTIONAL :: YDFACTX
 TYPE (FACTX)          ,INTENT (INOUT), OPTIONAL :: YDFACTXS (KDOM)

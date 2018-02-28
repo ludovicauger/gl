@@ -9,7 +9,7 @@ SUBROUTINE LARCINB(YDGEOMETRY,YDGMV,&
  & PGMVTNDSL,PGFLTNDSL,PGMVTNDSI,&
  ! --- OUTPUT --------------------------------------------------------
  & PGMVF,PGMVF_SI,PDP,PGFLF,PCF,PCF_SI,&
- & PRSAF,PUFZ,PVFZ,PUPF,PVPF,PTPF,PGFLPF,PDBBCF,PDPHIF,PGWSF)
+ & PUFZ,PVFZ,PUPF,PVPF,PTPF,PGFLPF,PDBBCF,PDPHIF,PGWSF)
 
 !**** *LARCINB    -  semi-LAgrangian scheme:(Interpolation)
 
@@ -53,7 +53,6 @@ SUBROUTINE LARCINB(YDGEOMETRY,YDGMV,&
 !          PGFLF       - Interpolated quantity at O in the GFL fields.
 !          PCF         - Interpolated 3D quantity at O in the cont. eqn.
 !          PCF_SI      - Interpolated 3D quantity at O in the cont. eqn (SI).
-!          PRSAF       - Interpolated "rs/a" or "r/a" at O.
 !          PUFZ and PVFZ for SL2TL scheme:
 !          PUFZ        - Interpolated U-wind at O for L2TLFF=.T. option.
 !          PVFZ        - Interpolated V-wind at O for L2TLFF=.T. option.
@@ -94,7 +93,6 @@ SUBROUTINE LARCINB(YDGEOMETRY,YDGMV,&
 
 ! Modifications
 ! -------------
-!   28-Aug-2007 F. Vana  removing the 4-points splines.
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   30-Jun-2008 J. Masek   Dataflow for new SLHD interpolators.
 !   17-Sep-2008 F. Vana  updating arguments for LAITRE_GFL
@@ -114,6 +112,7 @@ SUBROUTINE LARCINB(YDGEOMETRY,YDGMV,&
 !   K. Yessad (Dec 2016): Prune obsolete options.
 !   K. Yessad (June 2017): Introduce NHQE model.
 !   K. Yessad (June 2017): alternate "cheap" FULL PC.
+!   K. Yessad (Feb 2018): remove deep-layer formulations.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -126,7 +125,7 @@ USE YOMHOOK                , ONLY : LHOOK, DR_HOOK
 USE YOMCT0                 , ONLY : LNHDYN, LNHEE
 USE YOMCVER                , ONLY : LVFE_GW
 USE YOMDYNA                , ONLY : LGWADV, LRDBBC, NVDVAR, LPC_FULL,&
- &                                  LSLHD_W, LSLHD_T, LSLHD_SPD, LSLHD_SVD, LVERCOR, LRWSDLW, LRWSDLR, ND4SYS, L3DTURB,&
+ &                                  LSLHD_W, LSLHD_T, LSLHD_SPD, LSLHD_SVD, ND4SYS, L3DTURB,&
  &                                  LCOMAD_W, LCOMAD_T, LCOMAD_SPD, LCOMAD_SVD, LCOMAD_SP, LSLINL, LSLINLC2, LPC_CHEAP2
 USE YOMLDDH                , ONLY : TLDDH
 USE YOMMDDH                , ONLY : TMDDH
@@ -161,7 +160,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDP(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIM
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGFLF(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG,YDML_GCONF%YGFL%NUMFLDS) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCF(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCF_SI(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRSAF(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUFZ(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVFZ(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUPF(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
@@ -202,7 +200,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('LARCINB',0,ZHOOK_HANDLE)
 ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP, &
  & YDVAB=>YDGEOMETRY%YRVAB, YDVETA=>YDGEOMETRY%YRVETA, YDVFE=>YDGEOMETRY%YRVFE, YDVSLETA=>YDGEOMETRY%YRVSLETA, &
- & YDSTA=>YDGEOMETRY%YRSTA, YDSTADLR=>YDGEOMETRY%YRSTADLR, YDLAP=>YDGEOMETRY%YRLAP, YDCSGLEG=>YDGEOMETRY%YRCSGLEG,  &
+ & YDSTA=>YDGEOMETRY%YRSTA, YDLAP=>YDGEOMETRY%YRLAP, YDCSGLEG=>YDGEOMETRY%YRCSGLEG,  &
  & YDVSPLIP=>YDGEOMETRY%YRVSPLIP, YDHSLMER=>YDGEOMETRY%YRHSLMER, YDCSGEOM=>YDGEOMETRY%YRCSGEOM, &
  & YDCSGEOM_NB=>YDGEOMETRY%YRCSGEOM_NB,  &
  & YDGSGEOM=>YDGEOMETRY%YRGSGEOM, YDGSGEOM_NB=>YDGEOMETRY%YRGSGEOM_NB,  YDSPGEOM=>YDGEOMETRY%YSPGEOM, &
@@ -213,7 +211,7 @@ ASSOCIATE(NUMFLDS=>YGFL%NUMFLDS, YCOMP=>YGFL%YCOMP, &
  & NPROMA=>YDDIM%NPROMA, &
  & NFTHER=>YDDIMF%NFTHER, &
  & NFLEN=>YDDIMV%NFLEN, NFLEVG=>YDDIMV%NFLEVG, NFLSA=>YDDIMV%NFLSA, &
- & LADVFW=>YDDYN%LADVFW, LQMHP=>YDDYN%LQMHP, LQMHPD=>YDDYN%LQMHPD, &
+ & LQMHP=>YDDYN%LQMHP, LQMHPD=>YDDYN%LQMHPD, &
  & LQMHT=>YDDYN%LQMHT, LQMHVD=>YDDYN%LQMHVD, LQMHW=>YDDYN%LQMHW, &
  & LQMP=>YDDYN%LQMP, LQMPD=>YDDYN%LQMPD, LQMT=>YDDYN%LQMT, LQMVD=>YDDYN%LQMVD, &
  & LQMW=>YDDYN%LQMW, LSPLTHOIGFL=>YDDYN%LSPLTHOIGFL, &
@@ -236,7 +234,7 @@ ASSOCIATE(NUMFLDS=>YGFL%NUMFLDS, YCOMP=>YGFL%YCOMP, &
  & MSLB1GFLSPF9=>YDPTRSLB1%MSLB1GFLSPF9, MSLB1GWS9=>YDPTRSLB1%MSLB1GWS9, &
  & MSLB1NHX9=>YDPTRSLB1%MSLB1NHX9, MSLB1PD0=>YDPTRSLB1%MSLB1PD0, &
  & MSLB1PD9=>YDPTRSLB1%MSLB1PD9, MSLB1PD9_SI=>YDPTRSLB1%MSLB1PD9_SI, &
- & MSLB1RSSA9=>YDPTRSLB1%MSLB1RSSA9, MSLB1SP9=>YDPTRSLB1%MSLB1SP9, &
+ & MSLB1SP9=>YDPTRSLB1%MSLB1SP9, &
  & MSLB1T0=>YDPTRSLB1%MSLB1T0, MSLB1T9=>YDPTRSLB1%MSLB1T9, &
  & MSLB1T9_SI=>YDPTRSLB1%MSLB1T9_SI, MSLB1TF9=>YDPTRSLB1%MSLB1TF9, &
  & MSLB1TP9=>YDPTRSLB1%MSLB1TP9, MSLB1U0=>YDPTRSLB1%MSLB1U0, &
@@ -1028,31 +1026,19 @@ ENDIF
 !              -------------------------------------------------------------
 
 ! * The interpolations are tri-dimensional ones (excepted for
-!   the horizontal quantity "GWD" which requires a horizontal
-!   interpolation).
+!   the horizontal quantity "GWD" which requires a horizontal interpolation).
 !   Remark: the available 3D "high order" interpolators are
 !   LAITRI, LAITQM and LAITQMH (called via LAITRE_GMV and LAITRE_GFL);
 !   the 3D trilinear interpolator is LAITLI;
 !   the available 2D "high order" interpolator is LAIDDI.
 !   The SLHD interpolator is never applied on these variables.
 
-! * Term "rs/a" used for the deep atmosphere formulation of equations:
-!   It requires a "high order" interpolation.
-
-IF ((LVERCOR.OR.(LRWSDLW.AND.LRWSDLR)).AND.LADVFW) THEN
-  CALL LAITRE_GMV(YDML_DYN%YYTLSCAW,YDML_DYN%YYTRSCAW,KASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,IWNT,&
-   & LL_LIN,LCOMAD_W,LLNOSLHD,LLMOM,LQMW,LQMHW,KL0,PLSCAW,PRSCAW,&
-   & PB1(1,MSLB1RSSA9),PRSAF)
-ENDIF
-
 ! * Additional terms required for diagnostic BBC in NH model.
 !   - Quantity "GWS" requires a 2D horizontal "high order" interpolation.
 !   - If NSVDLAG=2, quantities "DBBC" and "DPHI" requires a "high order"
 !     interpolation (SLHD interpolations, vertical Hermite cubic and
-!     vertical spline cubic interpolations are not coded for these
-!     quantities).
-!   - If NSVDLAG=3, quantities "DBBC" and "DPHI" requires a trilinear
-!     interpolation.
+!     vertical spline cubic interpolations are not coded for these quantities).
+!   - If NSVDLAG=3, quantities "DBBC" and "DPHI" requires a trilinear interpolation.
 !   - Note that the calculation which is done for "DBBC" and "DPHI"
 !     only provides the interpolated value for the bottom full layer.
 

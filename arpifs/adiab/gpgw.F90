@@ -6,14 +6,12 @@ SUBROUTINE GPGW(&
  ! --- OUTPUT ----------------------------------------------------------------
  & PGWH,PGWF,&
  ! --- OPTIONAL INPUT --------------------------------------------------------
- & LDVFE,LDRWSDLR,LDRWSDLR2,PRDLR,PRNHPPI,&
+ & LDVFE,PRNHPPI,&
  ! --- OPTIONAL OUTPUT -------------------------------------------------------
  & PGDW&
  & )
 
 ! GPGW - Diagnoses "Gw" from the vertical divergence "dver" or from "-G dw".
-!        If LRWSDLG, this is "Gw" which is diagnosed (the vertically dependent
-!        "g" is not used in this routine).
 
 ! Purpose
 ! -------
@@ -21,11 +19,7 @@ SUBROUTINE GPGW(&
 !   For the finite element vertical discretization (lvertfe=T + lvfe_gw=T), "Gw" is computed only at full levels.
 !   For the finite difference vertical discretization, "Gw" is computed at both half and full levels.
 !   Calculation is done by vertical integration of the formula:
-!    lrwsdlr=F: dver = - G/(RT) (pre/prehyd) (d w / d log(prehyd))
-!    lrwsdlr=T,lrwsdlr2=F:
-!     dver = - G/(RT) (pre/presim) (r**2/a**2) (d w / d log(presim))
-!    lrwsdlr=T,lrwsdlr2=T:
-!     dver = - G/(RT) (pre/presim) (d (r**2/a**2) w / d log(presim))
+!    dver = - G/(RT) (pre/prehyd) (d w / d log(prehyd))
 !   with the following bottom condition:
 !    w_surf = V_surf grad[Phi_s].
 
@@ -66,10 +60,7 @@ SUBROUTINE GPGW(&
 
 !   * OPTIONAL INPUT:
 !   LDVFE        : T if VFE discretisation is used in this routine.
-!   LDRWSDLR     : key for metric terms in Wood and Staniforth DL eqns
-!   LDRWSDLR2    : takes account of the metric terms for conversions between "dver" and "Gw".
-!   PRDLR        : array containing "r/a", "a/r", "grad(r/a)", required for LDRWSDLR=T.
-!   PRNHPPI      : (prehyd/pre) at full layers (presim/pre if ldrwsdlr=T), required for NHEE.
+!   PRNHPPI      : (prehyd/pre) at full layers, required for NHEE.
 
 !   * OPTIONAL OUTPUT:
 !   PGDW         : contains 'G (dw)'.
@@ -93,14 +84,13 @@ SUBROUTINE GPGW(&
 !   K. Yessad (Dec 2016): Prune obsolete options.
 !   K. Yessad (June 2017): Introduce NHQE model.
 !   J. Vivoda and P. Smolikova (Sep 2017): new options for VFE-NH
+!   K. Yessad (Feb 2018): remove deep-layer formulations.
 !------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1     , ONLY : JPIM, JPRB
 USE YOMCT0       , ONLY : LNHDYN
-USE YOMDYNA      , ONLY : LRWSDLR2
 USE YOMCVER      , ONLY : LVERTFE, LVFE_GW, NVFE_INTBC
-USE PAR_RDLR     , ONLY : JP_ASRH, JP_ASRF, JP_RSAH, JP_DIMR
 USE YOMHOOK      , ONLY : LHOOK, DR_HOOK
 
 ! -----------------------------------------------------------------------------
@@ -125,16 +115,13 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PDVER(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGWH(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGWF(KPROMA,KFLEV) 
 LOGICAL,OPTIONAL  ,INTENT(IN)    :: LDVFE
-LOGICAL,OPTIONAL  ,INTENT(IN)    :: LDRWSDLR
-LOGICAL,OPTIONAL  ,INTENT(IN)    :: LDRWSDLR2
-REAL(KIND=JPRB),OPTIONAL,INTENT(IN)  :: PRDLR(KPROMA,0:KFLEV,JP_DIMR)
 REAL(KIND=JPRB),OPTIONAL,INTENT(IN)  :: PRNHPPI(KPROMA,KFLEV) 
 REAL(KIND=JPRB),OPTIONAL,INTENT(OUT) :: PGDW(KPROMA,KFLEV) 
 
 ! -----------------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JLEV, JROF
-LOGICAL            :: LLVFE,LLRWSDLR,LLRWSDLR2
+LOGICAL            :: LLVFE
 REAL(KIND=JPRB) :: ZGDW(KPROMA,KFLEV)
 REAL(KIND=JPRB) :: ZGWH(KPROMA,0:KFLEV)
 REAL(KIND=JPRB) :: ZGWS(KPROMA)
@@ -176,77 +163,26 @@ ELSE
   ENDIF
 ENDIF
 
-IF (PRESENT(LDRWSDLR)) THEN
-  LLRWSDLR=LDRWSDLR
-ELSE
-  LLRWSDLR=.FALSE.
-ENDIF
-IF (LLRWSDLR.AND.(.NOT.PRESENT(PRDLR))) THEN
-  CALL ABOR1('GPGW: if LRWSDLR=T, PRDLR should be present')
-ENDIF
-
-IF (PRESENT(LDRWSDLR2)) THEN
-  LLRWSDLR2=LDRWSDLR2
-ELSE
-  LLRWSDLR2=.FALSE.
-ENDIF
-IF (LLRWSDLR2.AND.(.NOT.LLRWSDLR)) THEN
-  CALL ABOR1('GPGW: (LLRWSDLR,LLRWSDLR2)=(F,T) not possible')
-ENDIF
-
-IF (LLRWSDLR2.AND.LLVFE) THEN
-  CALL ABOR1('GPGW: not yet coded for (LRWSDLR2,LVFE_GW)=(T,T)')
-ENDIF
-
 ! -----------------------------------------------------------------------------
 
 !*      1. Case LDGDWI=F: computes "Gw" from "dver"
 !       -------------------------------------------
 
-! The code takes account of LDRWSDLR2, and the output variable is always "Gw",
-! never "G(r**2/a**2)w". 
-
 IF (.NOT.LDGDWI) THEN
 
-  ! * Transform "dver" into "-G.dw" (or -G.(d(r**2/a**2)w) if LLRWSDLR2=T).
+  ! * Transform "dver" into "-G.dw".
   DO JLEV=1,KFLEV
     DO JROF=KSTART,KEND
       ZGDW(JROF,JLEV)=PDVER(JROF,JLEV)* &
        & PRT(JROF,JLEV)*PLNPR(JROF,JLEV)*ZRNHPPI(JROF,JLEV)
     ENDDO
   ENDDO
-  IF (LLRWSDLR.AND. .NOT.LLRWSDLR2) THEN
-    DO JLEV=1,KFLEV
-      DO JROF=KSTART,KEND
-        ZGDW(JROF,JLEV)=ZGDW(JROF,JLEV)* &
-         & PRDLR(JROF,JLEV,JP_ASRF)*PRDLR(JROF,JLEV,JP_ASRF)
-      ENDDO
-    ENDDO
-  ENDIF
 
-  ! * Compute "Gw" (or "G(r**2/a**2)w" if LLRWSDLR2=T) at the surface
-  !   (free slip boundary condition)
+  ! * Compute "Gw" at the surface (free slip boundary condition)
   DO JROF=KSTART,KEND
     ZGWS(JROF)=PUS(JROF)*POROGL(JROF)+PVS(JROF)*POROGM(JROF)
     PGWH(JROF,KFLEV)=ZGWS(JROF)
   ENDDO
-  IF(LLRWSDLR) THEN
-    ! Take account to the fact that POROG(L,M) contain (r_surf/a)*nabla(Phi_s)
-    ! and that ZGWS=V_surf.nabla(Phi_s): additional multiplication by (a/r_surf).
-    DO JROF=KSTART,KEND
-      ZGWS(JROF)=ZGWS(JROF)*PRDLR(JROF,KFLEV,JP_ASRH)
-      PGWH(JROF,KFLEV)=ZGWS(JROF)
-    ENDDO
-  ENDIF
-  IF(LLRWSDLR.AND.LLRWSDLR2) THEN
-    ! "Gw" -> G(r**2/a**2)w
-    ! Vertical integration provides G(r**2/a**2)w, and this is
-    ! "G(r**2/a**2)w" at the surface which must be computed.
-    DO JROF=KSTART,KEND
-      ZGWS(JROF)=ZGWS(JROF)*PRDLR(JROF,KFLEV,JP_RSAH)*PRDLR(JROF,KFLEV,JP_RSAH)
-      PGWH(JROF,KFLEV)=ZGWS(JROF)
-    ENDDO
-  ENDIF
 
   IF (LLVFE) THEN
 
@@ -285,61 +221,29 @@ IF (.NOT.LDGDWI) THEN
 
   ELSE
 
-    ! * Compute "Gw" (G(r**2/a**2)w if LLRWSDLR2=T) at half levels.
+    ! * Compute "Gw" at half levels.
 
-    ! transform -G.dw into Gw (-G.(d(r**2/a**2)w) -> G(r**2/a**2)w if LLRWSDLR2=T)
+    ! transform -G.dw into Gw
     DO JLEV=KFLEV,1,-1
       DO JROF=KSTART,KEND
         PGWH(JROF,JLEV-1)=PGWH(JROF,JLEV)+ZGDW(JROF,JLEV)
       ENDDO
     ENDDO
 
-    ! * Compute "Gw" (G(r**2/a**2)w if LLRWSDLR2=T) at full levels.
+    ! * Compute "Gw" at full levels.
 
     IF (LDGWF) THEN
       ! k.y.: formula pgwf(jlev)=pgwh(jlev)(1-palph(jlev)/plnpr(jlev))
       ! +pgwh(jlev-1)(palph(jlev)/plnpr(jlev)) must be equivalent.
-      IF (LLRWSDLR.AND. .NOT.LLRWSDLR2) THEN
-        DO JLEV=1,KFLEV
-          DO JROF=KSTART,KEND
-            PGWF(JROF,JLEV)=PGWH(JROF,JLEV)+PDVER(JROF,JLEV)* &
-             & PRT(JROF,JLEV)*PALPH(JROF,JLEV)*ZRNHPPI(JROF,JLEV)* &
-             & PRDLR(JROF,JLEV,JP_ASRF)*PRDLR(JROF,JLEV,JP_ASRF)
-          ENDDO
+      DO JLEV=1,KFLEV
+        DO JROF=KSTART,KEND
+          PGWF(JROF,JLEV)=PGWH(JROF,JLEV)+PDVER(JROF,JLEV)* &
+           & PRT(JROF,JLEV)*PALPH(JROF,JLEV)*ZRNHPPI(JROF,JLEV)
         ENDDO
-      ELSE
-        DO JLEV=1,KFLEV
-          DO JROF=KSTART,KEND
-            PGWF(JROF,JLEV)=PGWH(JROF,JLEV)+PDVER(JROF,JLEV)* &
-             & PRT(JROF,JLEV)*PALPH(JROF,JLEV)*ZRNHPPI(JROF,JLEV)
-          ENDDO
-        ENDDO
-      ENDIF
+      ENDDO
     ENDIF
 
   ENDIF ! test on LLVFE
-
-  ! Convert G(r**2/a**2)w into Gw if relevant.
-  IF(LLRWSDLR.AND.LLRWSDLR2) THEN
-    IF (LLVFE) THEN
-      ! not yet coded, at least multiply PGWF by (a**2/r**2).
-    ELSE
-      DO JLEV=0,KFLEV
-        DO JROF=KSTART,KEND
-          PGWH(JROF,JLEV)=PGWH(JROF,JLEV)* &
-           & PRDLR(JROF,JLEV,JP_ASRH)*PRDLR(JROF,JLEV,JP_ASRH)
-        ENDDO
-      ENDDO
-      IF (LDGWF) THEN
-        DO JLEV=1,KFLEV
-          DO JROF=KSTART,KEND
-            PGWF(JROF,JLEV)=PGWF(JROF,JLEV)* &
-             & PRDLR(JROF,JLEV,JP_ASRF)*PRDLR(JROF,JLEV,JP_ASRF)
-          ENDDO
-        ENDDO
-      ENDIF
-    ENDIF
-  ENDIF
 
 ENDIF
 
@@ -348,41 +252,16 @@ ENDIF
 !*      2. Case LDGDWI=T: computes "Gw" from -G.dw 
 !       ------------------------------------------
 
-! If LLRWSDLR2=T, the input variable is -G.d((r**2/a**2)w) and the output
-!  variable is "G(r**2/a**2)w".
-! If LLRWSDLR2=F, the input variable is -G.dw and the output variable is "Gw".
-! In a LRWSDLR2=T job:
-! * call this part with LDRWSDLR2=F: -G.dw -> Gw
-! * call this part with LDRWSDLR2=T: -G.d((r**2/a**2)w) -> G(r**2/a**2)w
-
 IF (LDGDWI) THEN
 
-  ! * Copy "-G.dw" (-G.d((r**2/a**2)w) if LLRWSDLR2=T).
+  ! * Copy "-G.dw".
   ZGDW(KSTART:KEND,1:KFLEV)=PDVER(KSTART:KEND,1:KFLEV)
 
-  ! * Compute "Gw" (or "G(r**2/a**2)w" if LLRWSDLR2=T) at the surface
-  !   (free slip boundary condition)
+  ! * Compute "Gw" at the surface (free slip boundary condition)
   DO JROF=KSTART,KEND
     ZGWS(JROF)=PUS(JROF)*POROGL(JROF)+PVS(JROF)*POROGM(JROF)
     PGWH(JROF,KFLEV)=ZGWS(JROF)
   ENDDO
-  IF(LLRWSDLR) THEN
-    ! Take account to the fact that POROG(L,M) contain (r_surf/a)*nabla(Phi_s)
-    ! and that ZGWS=V_surf.nabla(Phi_s): additional multiplication by (a/r_surf).
-    DO JROF=KSTART,KEND
-      ZGWS(JROF)=ZGWS(JROF)*PRDLR(JROF,KFLEV,JP_ASRH)
-      PGWH(JROF,KFLEV)=ZGWS(JROF)
-    ENDDO
-  ENDIF
-  IF(LLRWSDLR.AND.LLRWSDLR2) THEN
-    ! "Gw" -> G(r**2/a**2)w
-    ! Vertical integration provides G(r**2/a**2)w, and this is
-    ! "G(r**2/a**2)w" at the surface which must be computed.
-    DO JROF=KSTART,KEND
-      ZGWS(JROF)=ZGWS(JROF)*PRDLR(JROF,KFLEV,JP_RSAH)*PRDLR(JROF,KFLEV,JP_RSAH)
-      PGWH(JROF,KFLEV)=ZGWS(JROF)
-    ENDDO
-  ENDIF
 
   IF (LLVFE) THEN
 
@@ -423,16 +302,16 @@ IF (LDGDWI) THEN
 
   ELSE
 
-    ! * Compute "Gw" (G(r**2/a**2)w if LLRWSDLR2=T) at half levels.
+    ! * Compute "Gw" at half levels.
 
-    ! transform -G.dw into Gw (-G.(d(r**2/a**2)w) -> G(r**2/a**2)w if LLRWSDLR2=T)
+    ! transform -G.dw into Gw
     DO JLEV=KFLEV,1,-1
       DO JROF=KSTART,KEND
         PGWH(JROF,JLEV-1)=PGWH(JROF,JLEV)+ZGDW(JROF,JLEV)
       ENDDO
     ENDDO
 
-    ! * Compute "Gw" (G(r**2/a**2)w if LLRWSDLR2=T) at full levels.
+    ! * Compute "Gw" at full levels.
 
     IF (LDGWF) THEN
       ! k.y.: formula pgwf(jlev)=pgwh(jlev)(1-palph(jlev)/plnpr(jlev))

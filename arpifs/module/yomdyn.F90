@@ -583,22 +583,6 @@ REAL(KIND=JPRB) :: RSCALEOFF
 
 ! -----------------------------------------------------------------------------
 
-!=========== RELAXATION OF THIN LAYER HYPOTHESIS ==============================
-! (for more details about "rs", "Ts" see routines gpvcrs.F90 and gpvcts.F90)
-
-! VCPR    : reference pressure (the pressure layer where "rs=a")
-! VCTR    : reference temperature (VCTR=Ts(pressure=VCPR))
-! VCAK    : coefficient alpha_K used in tha analytic formula of "Ts".
-! LADVFW  : as LADVF but for term "-2 Omega vec W k".
-! Remarks: VCPR,VCTR,VCAK are used for LVERCOR=T only; LADVFW is relevant for
-!  LVERCOR=T or (LRWSDLW.AND.LRWSDLR)=T.
-
-REAL(KIND=JPRB) :: VCPR
-REAL(KIND=JPRB) :: VCTR
-REAL(KIND=JPRB) :: VCAK
-LOGICAL :: LADVFW
-
-
 !=========== VARIABLES FOR ECMWF DIFFUSION SETUP =========================!
 
 ! horizontal diffusion serves 4 purposes, 
@@ -1030,10 +1014,6 @@ CONTAINS
     WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'RSCALE = ', SELF%RSCALE
     WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'RSCALEOFF = ', SELF%RSCALEOFF
     WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'NFLEVSF = ', SELF%NFLEVSF
-    WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'VCPR = ', SELF%VCPR
-    WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'VCTR = ', SELF%VCTR
-    WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'VCAK = ', SELF%VCAK
-    WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'LADVFW = ', SELF%LADVFW
     WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'LHDIFFM = ', SELF%LHDIFFM
     WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'LSPECVIS = ', SELF%LSPECVIS
     WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'NDIFFACT = ', SELF%NDIFFACT

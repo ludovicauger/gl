@@ -31,6 +31,7 @@ PUBLIC TFPFIELDS, ALLOC_FPFIELDS, DEALLOC_FPFIELDS, PRINT_FPFIELDS
 !     MFP3DFF: Gribcodes of  3D dynamics fields to compute on Flight levels
 !     MFP2DF : Gribcodes of  2D dynamics fields to compute
 !     MFPPHY : Gribcodes of  physical fields to processed
+!     MFPSAT : Gribcodes of  simulated satellite pictures to processed
 
 ! Vertical levels
 !     RFP3P  : post-processing pressure levels
@@ -55,8 +56,6 @@ PUBLIC TFPFIELDS, ALLOC_FPFIELDS, DEALLOC_FPFIELDS, PRINT_FPFIELDS
 !     NFPCFU : useful dimension of CFPCFU
 !     NFPXFU : useful dimension of CFPXFU
 !     NFPSAT : useful dimension of MFPSAT
-!     NSFXPRE_CNT : number of Surfex 'PREP' fields, implicitely appended to CFPPHY
-!     NSFXPRE_OFF : offset to the first Surfex 'PREP' field in CFPPHY
 !     NFP3P  : useful dimension of RFP3P
 !     NFP3H  : useful dimension of RFP3H
 !     NFP3I  : useful dimension of RFP3I
@@ -64,35 +63,6 @@ PUBLIC TFPFIELDS, ALLOC_FPFIELDS, DEALLOC_FPFIELDS, PRINT_FPFIELDS
 !     NFP3TH : useful dimension of RFP3TH
 !     NFP3PV : useful dimension of RFP3PV
 !     NFP3S  : useful dimension of NRFP3S
-
-! NFIT*  : keys for spectral fit of post-processed fields
-!          =0 if no spectral fit on this post-processing surface
-!          =1 if spectral fit in the model geometry
-!          =2 if spectral fit in the target geometries
-! NFITP  : P levels
-! NFITT  : THETA levels
-! NFITV  : PV levels
-! NFITI  : T levels
-! NFITF  : Flight levels
-! NFITH  : height levels
-! NFITS  : eta levels
-
-! NFPISF*  : kind of generic spectral filter on post-processing levels
-!          =1 : no filter
-!          =2 : classic (gaussian filter)
-!          =3 : for stretched geometry (applied one the spectrum of homogenous resolution
-! NFPISFP  : P levels
-! NFPISFT  : THETA levels
-! NFPISFV  : PV levels
-! NFPISFI  : T levels
-! NFPISFF  : Flight levels
-! NFPISFH  : height levels
-! NFPISFS  : eta levels
-! NFPISF2  : 2D fields
-
-! Because of obscure historical reasons at ECMWF we can't store spectral fields as level type surface
-! so some spectral fields (151 and 152) are arbitrarely stored at pressure level 1000mb
-!     LFPECMODELGRIB controls this exception.
 
 TYPE TFPFIELDS
 
@@ -111,6 +81,7 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: MFP3DFI(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: MFP3DFF(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: MFP2DF(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: MFPPHY(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: MFPSAT(:)
 
 REAL(KIND=JPRB), ALLOCATABLE :: RFP3P(:)
 REAL(KIND=JPRB), ALLOCATABLE :: RFP3H(:)
@@ -140,27 +111,6 @@ INTEGER(KIND=JPIM) :: NFPPHY  = 0
 INTEGER(KIND=JPIM) :: NFPCFU  = 0
 INTEGER(KIND=JPIM) :: NFPXFU  = 0
 INTEGER(KIND=JPIM) :: NFPSAT  = 0
-INTEGER(KIND=JPIM) :: NSFXPRE_CNT = 0
-INTEGER(KIND=JPIM) :: NSFXPRE_OFF = 0
-
-INTEGER(KIND=JPIM) :: NFITP
-INTEGER(KIND=JPIM) :: NFITT
-INTEGER(KIND=JPIM) :: NFITV
-INTEGER(KIND=JPIM) :: NFITI
-INTEGER(KIND=JPIM) :: NFITF
-INTEGER(KIND=JPIM) :: NFITH
-INTEGER(KIND=JPIM) :: NFITS
-
-INTEGER(KIND=JPIM) :: NFPISFP
-INTEGER(KIND=JPIM) :: NFPISFT
-INTEGER(KIND=JPIM) :: NFPISFV
-INTEGER(KIND=JPIM) :: NFPISFI
-INTEGER(KIND=JPIM) :: NFPISFF
-INTEGER(KIND=JPIM) :: NFPISFH
-INTEGER(KIND=JPIM) :: NFPISFS
-INTEGER(KIND=JPIM) :: NFPISF2
-
-LOGICAL :: LFPECMODELGRIB
 
 END TYPE TFPFIELDS
 
@@ -205,6 +155,8 @@ ALLOCATE(YD%MFP2DF(YD%NFP2DF))
 YD%MFP2DF(:)=HUGE(1)
 ALLOCATE(YD%MFPPHY(YD%NFPPHY))
 YD%MFPPHY(:)=HUGE(1)
+ALLOCATE(YD%MFPSAT(YD%NFPSAT))
+YD%MFPSAT(:)=HUGE(1)
 
 ALLOCATE(YD%RFP3P(YD%NFP3P))
 YD%RFP3P(:)=HUGE(1._JPRB)
@@ -248,6 +200,7 @@ CALL DEALLOCATE_IF_ALLOCATED(YD%MFP3DFI)
 CALL DEALLOCATE_IF_ALLOCATED(YD%MFP3DFF)
 CALL DEALLOCATE_IF_ALLOCATED(YD%MFP2DF)
 CALL DEALLOCATE_IF_ALLOCATED(YD%MFPPHY)
+DEALLOCATE(YD%MFPSAT)
 
 CALL DEALLOCATE_IF_ALLOCATED(YD%RFP3P)
 CALL DEALLOCATE_IF_ALLOCATED(YD%RFP3H)
@@ -278,13 +231,6 @@ WRITE(UNIT=KULOUT,FMT='('' NFP3DF = '',I2 ,'' NFP2DF = '',I2,'' NFPPHY = '',I2, 
 WRITE(UNIT=KULOUT,FMT='('' NFP3P = '',I2,'' NFP3H = '',I2,'' NFP3TH = '',I2, &
  & '' NFP3PV = '',I2,'' NFP3S = '',I3,'' NFP3I = '',I3,'' NFP3F = '',I3)') &
  & YD%NFP3P,YD%NFP3H,YD%NFP3TH,YD%NFP3PV,YD%NFP3S,YD%NFP3I,YD%NFP3F
-  WRITE(UNIT=KULOUT,FMT='('' NFITP = '',I2,'' NFITT = '',I2,'' NFITV = '',I2,&
-   & '' NFITI = '',I2,'' NFITH = '',I2,'' NFITS = '',I2,'' NFITF = '',I2)')&
-   & YD%NFITP, YD%NFITT, YD%NFITV,YD%NFITI, YD%NFITH, YD%NFITS, YD%NFITF
-  WRITE(UNIT=KULOUT,FMT='('' NFPISFP = '',I2,'' NFPISFT = '',I2,'' NFPISFV = '', &
-   & I2,'' NFPISFI = '',I2,'' NFPISFH = '',I2, '' NFPISFS = '',I2, '' NFPISFF = '',I2, &
-   & '' NFPISF2 = '',I2)') &
-   & YD%NFPISFP, YD%NFPISFT, YD%NFPISFV, YD%NFPISFI, YD%NFPISFH, YD%NFPISFS, YD%NFPISFF, YD%NFPISF2
 
 IF (YD%NFP3P > 0) THEN
   WRITE(UNIT=KULOUT,FMT='('' (JL RFP3P)'')')
@@ -376,7 +322,10 @@ ELSE
     WRITE(KULOUT,'('' THE FOLLOWING '',I6,'' PHY.SURFACE FIELDS'','' WILL BE WRITTEN OUT '')') YD%NFPPHY
     WRITE(KULOUT,'(20(1X,I6))') (YD%MFPPHY(J),J=1,YD%NFPPHY)
   ENDIF
-  WRITE(KULOUT,'('' LFPECMODELGRIB = '',L2)') YD%LFPECMODELGRIB 
+  IF (YD%NFPSAT > 0) THEN
+    WRITE(KULOUT,'('' THE FOLLOWING '',I6,'' SIMULATED SATELLITE IMAGES'','' WILL BE WRITTEN OUT '')') YD%NFPSAT
+    WRITE(KULOUT,'(20(1X,I6))') (YD%MFPSAT(J),J=1,YD%NFPSAT)
+  ENDIF
 
 ENDIF
 

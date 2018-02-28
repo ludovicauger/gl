@@ -96,27 +96,20 @@ SUBROUTINE APACHE(LDNEIGE,KPROMA,KSTART,KPROF,KLEV,KOPLEV,KPPGFL,KPPM,YDKC,&
 
 !     MODIFICATIONS.
 !     --------------
-!      M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      R. El Khatib : 01-08-07 Pruning options
-!      Y. Bouteloup : 28-01-05 Introduction of precipitation
-!      G. Hello : 05-01-27 snow, rain, graupel and tke
 !      N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
-!      Y. Seity : 07-12-20 hail
 !      K. Yessad (Aug 2009): rewrite vertical interpolator in post-processing.
 !      K. Yessad (Dec 2011): use GPHPRE.
 !      Y. Seity :01-2012 : add independant options per variable for LESCALE
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !      A. Geer        Dec 2015    PP routines no longer take 0:KFLEVG but 1:KFLEVG
+!      K. Yessad (Feb 2018): remove deep-layer formulations.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCST   , ONLY : RATM, RV, RCPV, RETV, RCW, RCS, RLVTT, RLSTT, RTT,&
  & RALPW, RBETW, RGAMW, RALPS, RBETS, RGAMS, RALPD, RBETD, RGAMD, RG
-USE YOMDYNA  , ONLY : LRWSDLR    
-USE YOMDYNCORE,ONLY : RPLRADI
 USE YOMLUN   , ONLY : NULOUT
-USE YOMPHY   , ONLY : TPHY
 USE YOMSTA   , ONLY : RDTDZ1
 USE YOMPPVI  , ONLY : LESCALE  ,LESCALE_T, LESCALE_Q, LESCALE_U,&
  & LESCALE_PD, LESCALE_GFL, LPPVIVX  ,RPPVIVX  ,RPPVIVP 
@@ -264,31 +257,6 @@ ASSOCIATE(YDVAB=>YDVERT_GEOM%YRVAB)
 IF(LDOBS.AND.LDSPCH) THEN
   WRITE(NULOUT,*) 'OBS-OPERATOR OPTION REQUIRES LDSPCH=.FALSE.!'
   CALL ABOR1(' APACHE 1.1a: Case LDOBS.AND.LDSPCH not supported in APACHE')
-ENDIF
-
-IF ((LRWSDLR.AND.LESCALE).AND.(RPLRADI<0.1_JPRB)) THEN
-  ! ky: this configuration cannot work properly in this case because
-  !  part 3 waits for "presims" in input PEPS2, and PEPS2 actually
-  !  contains a post-processed value of "prehyds".
-  ! In small planet configurations,
-  !  "presims" may be very different from "prehyds" and there is no
-  !  simple algorithm to convert "prehyds" into "presims"
-  !  (the only clean solution would be to use the iterative algorithm
-  !  coded in GHN_CONV_PRHS, and adapted to arrays of length KPROMA
-  !  which may be different from NPROMA or NGPTOT).
-  WRITE (NULOUT,*) ' APACHE: not properly adapted for LRWSDLR=T and RPLRADI<<1!!'
-  CALL ABOR1(' APACHE 1.1b: Case not supported in APACHE')
-ELSEIF (LRWSDLR.AND.LESCALE) THEN
-  ! ky: NH deep-layer model on a real planet.
-  !  "presims" is assumed to be sufficiently close to "prehyds", in
-  !  order to allow to call GPHPRE with "prehyds" instead
-  !  of "presims". Difference presim-prehyd is neglected in calculations
-  !  done in part 3. See remarks in ENDPOS.
-  ! Calculations done in part 3 ignore LRWSDLR=T deep-layer effects.
-  WRITE (NULOUT,*) ''
-  WRITE (NULOUT,*) ' APACHE: calculations in part 3 are only approximative for LRWSDLR=T'
-  WRITE (NULOUT,*) ' Configurations calling APACHE are not recommended for LRWSDLR=T'
-  WRITE (NULOUT,*) ''
 ENDIF
 
 IST = KSTART

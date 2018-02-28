@@ -43,8 +43,8 @@ SUBROUTINE CPG_DYN_TL(YDGEOMETRY,YDGMV,YDGMV5,YDSURF,&
 !                    (including the model resolution correction)
 !        PSLHDD0   : Treshold for deformation tensor enhancement
 !        KIBL      : index into YRCSGEOM/YRGSGEOM instances in YDGEOMETRY
-!        POROGL    : zonal component of "rssavnabla(surf orography)"
-!        POROGM    : meridian component of "rssavnabla(surf orography)"
+!        POROGL    : zonal component of "grad(surf orography)"
+!        POROGM    : meridian component of "grad(surf orography)"
 !        PRE0      : hydrostatic pressure "prehyd" at half levels at time t.
 !        PRDELP0   : 1/(hydrostatic pressure depth of layers) at t.
 !        PHI0      : geopotential height "gz" at t at half levels.

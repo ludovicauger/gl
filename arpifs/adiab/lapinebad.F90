@@ -76,15 +76,10 @@ SUBROUTINE LAPINEBAD(YDGEOMETRY,YDGMV,YDEPHY,YDML_GCONF,YDML_DYN,YDPHY,KST,KPROF
 !     Author.
 !     -------
 !        D. Salmond (ECMWF)
+!        Original : 08/02/05
 
 ! Modifications
 ! -------------
-!   Original : 08/02/05
-!   D.Salmond     08-Feb-2005 New LAPINEBAD
-!   C.Temperton: 03/03/05: Re-use results of LARCHE from LAPINE5
-!   C.Temperton: 07/03/05: Re-use results of LASCAW from LAPINE5
-!   F. Vana :  26/09/06 LRPLANE=.T.
-!   F. Vana :  08-Jan-2007 KDEP array for LAM
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   30-Jun-2008 J. Masek   Argument PCLO5 transferred to LARCINB5.
 !   F. Vana :  13-Aug-2008 Weights driven interpolation
@@ -97,6 +92,7 @@ SUBROUTINE LAPINEBAD(YDGEOMETRY,YDGMV,YDEPHY,YDML_GCONF,YDML_DYN,YDPHY,KST,KPROF
 !   G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM and TCSGEOM
 !   G.Mozdzynski (May 2012): further cleaning
 !   T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!   K. Yessad (Feb 2018): remove deep-layer formulations.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -195,7 +191,7 @@ INTEGER(KIND=JPIM) :: JLEV, JROF, JGFL
 INTEGER(KIND=JPIM) :: IOUT(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
 
 LOGICAL :: LL2TLFFO
-LOGICAL :: LLVERCOR, LLADVFW, LLCOMPUTE_OMVAK_O
+LOGICAL :: LLCOMPUTE_OMVAK_O
 
 REAL(KIND=JPRB) :: ZCOPH, ZDEPI,&
  & ZDSTRET, ZPHI,&
@@ -440,7 +436,6 @@ ENDIF
 ! * Refined calculation of the origin point.
 !   Refined treatment of Coriolis term in 2TL scheme (or in 3TL scheme).
 !   Works for the following configurations:
-!    - LVERCOR=.F.
 !    - 3TL scheme, LADVF=.T. or 2TL SL scheme, LADVF=.T.
 !    - NWLAG=3.
 !    - RW2TLFF=1. (RW2TLFF in ]0,1[ not coded in AD code).
@@ -630,21 +625,9 @@ IF (L2TLFF) THEN
 
 ENDIF
 
-!        4.3   ADD CORIOLIS TERM AT "F" WHEN NOT DONE IN ROUTINE "LATTEX"
-
-! * Involves the cases of lvercor=.true. when "rs/a" is needed at t+dt.
-!   In this case work cannot be done in routine "LATTEX" because
-!   at this stage of calculations "rs/a"(t+dt) is not yet available.
-!   ==> AD not yet coded.
-
 !        4.2   SPECIAL TREATMENT OF CORIOLIS TERM.
 
-! * Relaxation of thin layer hypothesis is currently not coded in TL code.
-LLVERCOR=.FALSE.
-LLADVFW=.FALSE.
-
-LLCOMPUTE_OMVAK_O= (((&
- & .NOT.LLVERCOR).AND.LADVF).OR.(LLVERCOR.AND.(LADVF.OR.LLADVFW)))
+LLCOMPUTE_OMVAK_O=LADVF
 
 IF (LLCOMPUTE_OMVAK_O) THEN
   ! First compute trajectory

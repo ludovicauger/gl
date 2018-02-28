@@ -6,7 +6,7 @@ SUBROUTINE GPXX(&
  ! --- OUTPUT ----------------------------------------------------------------
  & PX,&
  ! --- OPTIONAL INPUT --------------------------------------------------------
- & LDRWSDLR,PRDLR,PNHPPI&
+ & PNHPPI&
  & )
 
 ! GPXX - Diagnose NHX-term
@@ -23,14 +23,6 @@ SUBROUTINE GPXX(&
 !             [ grad[gz]_[lbar-1] (V_[l] - V[lbar-1])
 !             + grad[gz]_[lbar] (V_[lbar] - V_[l]) ]
 !   VFE discretisation is different.
-
-!   For Wood and Staniforth NH deep layer equations (LRWSDLR=T),
-!    quantities based on hydrostatic pressure "prehyd" are now based on
-!    "presim", where d(presim)/d(prehyd)=(r**2/a**2)*(G/g), and NHX writes:
-!    NHX = (r**2/a**2) (pre/presim) (1/(RT)) geograd[Gr] ( d V / d (log(presim)) )
-!    or:
-!    NHX = (r/a) (pre/presim) (1/(RT)) grad[Gr] ( d V / d (log(presim)) )
-!    ("grad" is the semi-reduced gradient, grad=(r/a)geograd).
 
 !   This routine can be used in a NHEE model: PNHPPI should be present in this case.
 
@@ -60,8 +52,6 @@ SUBROUTINE GPXX(&
 !   PX           : NHX-term at full levels.
 
 !   * OPTIONAL INPUT:
-!   LDRWSDLR     : key for metric terms in Wood and Staniforth DL eqns
-!   PRDLR        : array containing "r/a", "a/r", "grad(r/a)" (if LDRWSDLR=T).
 !   PNHPPI       : [pre/prehyd] at full levels (NHEE model).
 
 ! Externals
@@ -79,12 +69,12 @@ SUBROUTINE GPXX(&
 
 ! Modifications
 ! -------------
-!   J. Vivoda and K. Yessad (Oct 2007): VFE for NH model.
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad (March 2009): correct false comments for LRWSDLG=T
 !   J. Vivoda (Oct 2013): new options for VFE-NH
 !   K. Yessad (June 2017): Introduce NHQE model.
 !   J. Vivoda and P. Smolikova (Sep 2017): new options for VFE-NH
+!   K. Yessad (Feb 2018): remove deep-layer formulations.
 ! End Modifications
 !---------------------------------------------------------------------
 
@@ -92,7 +82,6 @@ USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1     , ONLY : JPIM, JPRB
 USE YOMHOOK      , ONLY : LHOOK, DR_HOOK
 USE YOMCVER      , ONLY : LVERTFE, LVFE_X_TERM, NVFE_DERBC
-USE PAR_RDLR     , ONLY : JP_RSAF, JP_DIMR
 
 ! -----------------------------------------------------------------------------
 
@@ -114,8 +103,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PVF(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUH(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVH(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PX(KPROMA,KFLEV) 
-LOGICAL,OPTIONAL  ,INTENT(IN)    :: LDRWSDLR
-REAL(KIND=JPRB),OPTIONAL,INTENT(IN) :: PRDLR(KPROMA,0:KFLEV,JP_DIMR)
 REAL(KIND=JPRB),OPTIONAL,INTENT(IN) :: PNHPPI(KPROMA,KFLEV) 
 
 ! -----------------------------------------------------------------------------
@@ -124,13 +111,11 @@ INTEGER(KIND=JPIM) :: JLEV, JROF
 REAL(KIND=JPRB) :: ZDUF(KPROMA,KFLEV)
 REAL(KIND=JPRB) :: ZDVF(KPROMA,KFLEV)
 REAL(KIND=JPRB) :: ZF(KPROMA,0:KFLEV+1)
-LOGICAL :: LLRWSDLR
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! -----------------------------------------------------------------------------
 
-#include "abor1.intfb.h"
 #include "verdisint.intfb.h"
 
 ! -----------------------------------------------------------------------------
@@ -138,15 +123,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('GPXX',0,ZHOOK_HANDLE)
 
 ! -----------------------------------------------------------------------------
-
-IF (PRESENT(LDRWSDLR)) THEN
-  LLRWSDLR=LDRWSDLR
-ELSE
-  LLRWSDLR=.FALSE.
-ENDIF
-IF (LLRWSDLR.AND.(.NOT.PRESENT(PRDLR))) THEN
-  CALL ABOR1('GPXX: if LRWSDLR=T, PRDLR should be present')
-ENDIF
 
 IF( LVERTFE .AND. LVFE_X_TERM )THEN
 
@@ -215,14 +191,6 @@ ELSE
     ENDDO
   ENDIF
 
-ENDIF
-
-IF (LLRWSDLR) THEN
-  DO JLEV=1,KFLEV
-    DO JROF=KSTART,KEND
-      PX(JROF,JLEV)=PX(JROF,JLEV)*PRDLR(JROF,JLEV,JP_RSAF)
-    ENDDO
-  ENDDO
 ENDIF
 
 ! -----------------------------------------------------------------------------

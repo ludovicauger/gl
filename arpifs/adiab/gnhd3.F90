@@ -4,10 +4,7 @@ SUBROUTINE GNHD3( &
  & PDIV,PNHX,PDVER,PR, &
  & PMAX_D3,LDBOUND_D3, &
  ! --- OUTPUT ----------------------------------------------------------------
- & P3DIVG, &
- ! --- OPTIONAL INPUT --------------------------------------------------------
- & PRDLR &
- & )
+ & P3DIVG)
 
 ! GNHD3 - Diagnose D3-term in the NH model.
 
@@ -15,7 +12,7 @@ SUBROUTINE GNHD3( &
 ! -------
 !   Diagnose D3-term in the NH model from D, NHX, dver, R.
 !    D3 = D + NHX + dver (Rd/R) = D + dqua + dver (Rd/R - 1)
-!   Remember that (thin layer equations):
+!   Remember that:
 !    dver = - (g pre)/(Rd T) (d w/d prehyd)
 !    dver (Rd/R) = - (g pre)/(RT) (d w/d prehyd)
 !    dqua = dver + NHX
@@ -38,9 +35,6 @@ SUBROUTINE GNHD3( &
 !   * OUTPUT:
 !   P3DIVG  - D3-term at full levels.
 
-!   * OPTIONAL INPUT:
-!   PRDLR   - array containing "r/a", "a/r", "grad(r/a)".
-
 ! Externals
 ! ---------
 
@@ -58,13 +52,12 @@ SUBROUTINE GNHD3( &
 ! -------------
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   M. Hortal (May 2015): Limit for increased stability
+!   K. Yessad (Feb 2018): remove deep-layer formulations.
 ! End Modifications
 !---------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMCST   , ONLY : RD
-USE YOMDYNA  , ONLY : LRWSDLR
-USE PAR_RDLR , ONLY : JP_ASRF  ,JP_DIMR
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
 ! -----------------------------------------------------------------------------
@@ -80,9 +73,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PNHX(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDVER(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PR(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMAX_D3
+LOGICAL           ,INTENT(IN)    :: LDBOUND_D3
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: P3DIVG(KPROMA,KFLEV) 
-REAL(KIND=JPRB),OPTIONAL,INTENT(IN)    :: PRDLR(KPROMA,0:KFLEV,JP_DIMR)
-LOGICAL,INTENT(IN) :: LDBOUND_D3
 
 ! -----------------------------------------------------------------------------
 
@@ -92,32 +84,17 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! -----------------------------------------------------------------------------
 
-#include "abor1.intfb.h"
-
-! -----------------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('GNHD3',0,ZHOOK_HANDLE)
 
 ! -----------------------------------------------------------------------------
 
-IF (LRWSDLR) THEN
-  ! Take account to the fact that we need D=nabla.V (geographic div) and
-  ! that PDIV contains (r/a)*nabla.V (semi-reduced div).
-  IF (.NOT.PRESENT(PRDLR)) CALL ABOR1(' GNHD3: PRDLR should be present!')
-  DO JLEV=1,KFLEV
-    DO JROF=KSTART,KEND
-      P3DIVG(JROF,JLEV)=PRDLR(JROF,JLEV,JP_ASRF)*PDIV(JROF,JLEV) &
-       & +PNHX(JROF,JLEV)+PDVER(JROF,JLEV)*(RD/PR(JROF,JLEV))
-    ENDDO
+! Ratio RD/PR is due to current definition of PDVER (with RD)
+DO JLEV=1,KFLEV
+  DO JROF=KSTART,KEND
+    P3DIVG(JROF,JLEV)=PDIV(JROF,JLEV) &
+     & +PNHX(JROF,JLEV)+PDVER(JROF,JLEV)*(RD/PR(JROF,JLEV))
   ENDDO
-ELSE
-  DO JLEV=1,KFLEV
-    DO JROF=KSTART,KEND
-      P3DIVG(JROF,JLEV)=PDIV(JROF,JLEV) &
-       & +PNHX(JROF,JLEV)+PDVER(JROF,JLEV)*(RD/PR(JROF,JLEV))
-    ENDDO
-  ENDDO
-ENDIF
+ENDDO
 
 IF (LDBOUND_D3) THEN
   DO JLEV=1,KFLEV

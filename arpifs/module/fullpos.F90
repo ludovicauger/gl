@@ -5,8 +5,11 @@ USE YOMFPGEOMETRY, ONLY : TFPGEOMETRY
 USE YOMVERT      , ONLY : TVAB
 USE YOMFPFILTERS , ONLY : TFPFILTERS
 USE EINT_MOD     , ONLY : SL_STRUCT
-USE YOMWFPB      , ONLY : TFPWSTD
+USE YOMWFPB      , ONLY : TFPWSTD, TFPSUW
+USE YOMAFN       , ONLY : TAFN
 USE YOMFPOP      , ONLY : TFPIOH
+USE YOMFPC       , ONLY : TNAMFPSCI, TNAMFPINT
+USE TYPE_FPOSBUF , ONLY : FPOSBUF
 
 
 IMPLICIT NONE
@@ -26,7 +29,7 @@ TYPE(TFPCNT) :: YFPCNT
 TYPE(TFPGEOMETRY) :: YFPGEOMETRY
 
 ! Vertical geometry
-TYPE (TVAB) :: YFPVAB
+TYPE(TVAB) :: YFPVAB
 
 ! Spectral filters
 TYPE(TFPFILTERS)  :: YFPFILTERS
@@ -40,7 +43,32 @@ TYPE(TFPWSTD) :: YFPWSTD
 ! I/O handling
 TYPE(TFPIOH) :: YFPIOH
 
+! Fields descriptors
+TYPE(TAFN) :: YAFN
+
+! Scientific parameters
+TYPE(TNAMFPSCI) :: YNAMFPSCI
+
+! Parameters driving the horizontal interpolations
+! Special structure (to be re-worked)
+TYPE(TNAMFPINT) :: YNAMFPINT
+
 END TYPE TFPOS
+
+
+! FULLPOS FIELDS-DEPENDENT OR TIME-DEPENDENT AUXILARY DATA OBJECT
+
+TYPE TFPDATA
+
+! Surface-dependent interpolation weights : logical key to re-initialize and data structure
+LOGICAL :: LFPUPDSUW
+TYPE(TFPSUW) :: YFPSUW
+
+! Output climatology : logical key to re-initialize and data structure
+LOGICAL :: LFPUPDCLI
+TYPE(FPOSBUF) :: YFPCLIMO
+
+END TYPE TFPDATA
 
 !     ------------------------------------------------------------------      
 END MODULE FULLPOS

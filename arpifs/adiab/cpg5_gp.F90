@@ -125,13 +125,10 @@ SUBROUTINE CPG5_GP(YDGEOMETRY,YDGMV5,YDSURF,&
 !     Author.
 !     -------
 !        K. YESSAD, after part 3 of CPGTL and CPGAD.
+!        Original : 08 Jul 2004
 
 ! Modifications
 ! -------------
-!   Original : 08 Jul 2004
-!   S. Ivatek-S.  10-Apr-2007  Initialisation NEC
-!   S. Ivatek-S.  17-Apr-2007  Over dimensioning of PGPNH5 to NFGPNH+1,
-!                          boundary checking problem if NFGPNH=0 bf
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K.Yessad (Aug 2009): remove LPC_OLD in TL and AD codes.
 !   K. Yessad (Jan 2011): introduce INTDYN_MOD structures + cleanings.
@@ -142,6 +139,7 @@ SUBROUTINE CPG5_GP(YDGEOMETRY,YDGMV5,YDSURF,&
 !   F. Vana  28-Nov-2013 : Redesigned trajectory handling.
 !   K. Yessad (July 2014): Move some variables.
 !   K. Yessad (June 2017): Introduce NHQE model.
+!   K. Yessad (Feb 2018): remove deep-layer formulations.
 !     ------------------------------------------------------------------
 
 USE MODEL_DYNAMICS_MOD , ONLY : MODEL_DYNAMICS_TYPE
@@ -153,12 +151,12 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LNHDYN, LTWOTL, LSPRT
 USE YOMDYNA  , ONLY : LRUBC
-USE YOMCT3   , ONLY : NSTEP
+!!! USE YOMCT3   , ONLY : NSTEP
 USE YOMCST   , ONLY : RD, RV
 USE YOMCVER  , ONLY : LVERTFE
 USE YOMSIMPHL, ONLY : TSIMPHL
 USE YOPHLC   , ONLY : TPHLC
-USE INTDYN_MOD,ONLY : YYTVC, YYTHW5, YYTCTY5, YYTXYBDER5,&
+USE INTDYN_MOD,ONLY : YYTHW5, YYTCTY5, YYTXYBDER5,&
  & YYTRCP5, YYTRCP95, YYTXYB5, YYTXYB95, YYTGMVT95, YYTGFLT95
 USE YOMTRAJ  , ONLY : TRAJ_PHYS_TYPE, TRAJ_CST_TYPE, TRAJ_SRFC_TYPE,&
  & NGP5, NTRAJ_CST, LPRTTRAJ
@@ -227,10 +225,10 @@ REAL(KIND=JPRB)     ,INTENT(OUT)   :: PHI5FM(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%
 REAL(KIND=JPRB)     ,INTENT(OUT)   :: PNH15L(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
 REAL(KIND=JPRB)     ,INTENT(OUT)   :: PNH15M(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
 !     ------------------------------------------------------------------
-INTEGER(KIND=JPIM) :: IFLAG, INHFIELDS, IPROMVC
+INTEGER(KIND=JPIM) :: IFLAG
+!!! INTEGER(KIND=JPIM) :: INHFIELDS
 INTEGER(KIND=JPIM) :: JLEV, JROF
 
-LOGICAL :: LLVERCOR
 LOGICAL :: LLSTR
 
 REAL(KIND=JPRB) :: ZGPH5L(YDGEOMETRY%YRDIM%NPROMA,0:YDGEOMETRY%YRDIMV%NFLEVG)
@@ -247,7 +245,6 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZTEMP(:,:),ZTEMPC(:,:)
 REAL(KIND=JPRB) :: ZDUM3(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG,3)
 REAL(KIND=JPRB) :: ZDUM(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
 REAL(KIND=JPRB) :: ZDUMSPT(YDGEOMETRY%YRDIM%NPROMA)
-REAL(KIND=JPRB) :: ZDUM_VCRS(1,0:YDGEOMETRY%YRDIMV%NFLEVG,YYTVC%NDIM)
 REAL(KIND=JPRB) :: ZEPS,ZEPS2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -297,10 +294,6 @@ LLSTR=(ABS(RSTRET-1.0_JPRB)>ZEPS)
 ZDUM3(:,:,:)=0.0_JPRB
 ZDUM(:,:)=0.0_JPRB
 ZDUMSPT(:)=0.0_JPRB
-
-! --- Relaxation of thin layer hypothesis not yet coded ----------------------
-LLVERCOR=.FALSE.
-IPROMVC=1
 
 ! Protection against negative condensed water species after advection
 IF (LPROCLDTL) THEN
@@ -466,9 +459,9 @@ ENDIF
 !*       3.1.6  Solve continuity equation
 !               and compute some vertical velocities.
 
-CALL GPCTY(YDVFE,NPROMA,IPROMVC,KST,KEND,NFLEVG,LLVERCOR,LRUBC,YDVAB,YDVETA,&
+CALL GPCTY(YDVFE,NPROMA,KST,KEND,NFLEVG,LRUBC,YDVAB,YDVETA,&
  & PGMV5(1,1,YT5%MU),PGMV5(1,1,YT5%MV),PGMV5(1,1,YT5%MDIV),ZEVT0,&
- & PXYB5,PRE5L,PRE5M,ZDUM_VCRS,PRPREF5,PCTY5)
+ & PXYB5,PRE5L,PRE5M,PRPREF5,PCTY5)
 
 !*       3.1.7  Integrate Hydrostatics
 !               Computes the geopotential height "gz" and its gradient.

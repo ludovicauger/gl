@@ -68,7 +68,7 @@ USE YOMCT0   , ONLY : NCONF
 USE YOMRIP0  , ONLY : NINDAT, NSSSSS
 USE YOMRIP   , ONLY : TRIP
 USE YOMINI   , ONLY : LDFI
-USE YOMOPH0  , ONLY : CFNISH, LTIMEP0, NTIMEFMT 
+USE YOMOPH0  , ONLY : CFNISH, NTIMEFMT 
 USE FA_MOD   , ONLY : &
                       & JD_YEA, JD_MON, JD_DAY, &  
                       & JD_HOU, JD_MIN, JD_TUN, &  
@@ -189,7 +189,7 @@ IF (KDTIME < 2) THEN
       IDATEP (JD_SET) = IDATEF (JD_SET)
     ENDIF
 
-    IF (LTIMEP0) THEN
+    IF (NCONF == 1 .OR. NCONF == 302) THEN
 !     Time for 4D-Var 
       IDATEP (JD_IAN) = 1
     ELSE

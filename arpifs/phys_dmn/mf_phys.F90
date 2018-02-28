@@ -9,7 +9,7 @@ SUBROUTINE MF_PHYS(YDGEOMETRY,YDGMV,YDSURF,YDCFU,YDXFU,YDMODEL,&
  & KIBL,POROGL,POROGM,&
  & PCUCONVCA,PNLCONVCA,&
  & PGMV,PGMVS,PGFL,PWT0,PWT0L,PWT0M,&
- & PRCP0,PHI0,PHIF0,PRE0,PRE0F,PREPHY0,PREPHY0F,PXYB0,PVCASRS0H,&
+ & PRCP0,PHI0,PHIF0,PRE0,PRE0F,PREPHY0,PREPHY0F,PXYB0,&
  & PWT9,PRCP9,PHI9,PHIF9,PRE9,PRE9F,PREPHY9,PREPHY9F,PXYB9,&
  & PKOZO,PGP2DSDT,&
  & PCTY0,&
@@ -80,24 +80,23 @@ SUBROUTINE MF_PHYS(YDGEOMETRY,YDGMV,YDSURF,YDCFU,YDXFU,YDMODEL,&
 !        PWT0L     : zonal derivative of w-wind at time t.
 !        PWT0M     : merid derivative of w-wind at time t.
 !        PRCP0     : contains "cp", "R" and "Kap=R/Cp" at t.
-!        PHI0      : geopotential height on interlayers at time t.
-!        PHIF0     : geopotential height on layers at time t.
-!        PRE0      : hydrostatic pressure "prehyd" on interlayers at time t.
-!        PRE0F     : hydrostatic pressure "prehyd" on layers at time t.
-!        PREPHY0   : input pressure "pre" for AROME on interlayers at time t.
-!        PREPHY0F  : input pressure "pre" for AROME on layers at time t.
+!        PHI0      : geopotential height at half levels at time t.
+!        PHIF0     : geopotential height at full levels at time t.
+!        PRE0      : hydrostatic pressure "prehyd" at half levels at time t.
+!        PRE0F     : hydrostatic pressure "prehyd" at full levels at time t.
+!        PREPHY0   : input pressure "pre" for AROME at half levels at time t.
+!        PREPHY0F  : input pressure "pre" for AROME at full levels at time t.
 !        PXYB0     : contains pressure depth, "delta", "alpha" at time t.
-!        PVCASRS0H : "a/rs" on interlayers at time t.
 !        PRKQVH    : Rasch-Kristjansson scheme - water vapour tendency
 !        PRKQCH    : Rasch-Kristjansson scheme - condensates tendency
 !        PWT9      : Vertical wind time t-dt.
 !        PRCP9     : contains "cp", "R" and "Kap=R/Cp" at t-dt.
-!        PHI9      : geopotential height on interlayers at time t-dt.
-!        PHIF9     : geopotential height on layers at time t-dt.
-!        PRE9      : hydrostatic pressure "prehyd" on interlayers at time t-dt.
-!        PRE9F     : hydrostatic pressure "prehyd" on layers at time t-dt.
-!        PREPHY9   : input pressure "pre" for AROME on interlayers at time t-dt.
-!        PREPHY9F  : input pressure "pre" for AROME on layers at time t-dt.
+!        PHI9      : geopotential height at half levels at time t-dt.
+!        PHIF9     : geopotential height at full levels at time t-dt.
+!        PRE9      : hydrostatic pressure "prehyd" at half levels at time t-dt.
+!        PRE9F     : hydrostatic pressure "prehyd" at full levels at time t-dt.
+!        PREPHY9   : input pressure "pre" for AROME at half levels at time t-dt.
+!        PREPHY9F  : input pressure "pre" for AROME at full levels at time t-dt.
 !        PXYB9     : contains pressure depth, "delta", "alpha" at time t-dt.
 !        PKOZO     : fields for photochemistery of ozon.
 !        PGP2DSDT  : stochastic physics random pattern.
@@ -262,15 +261,6 @@ SUBROUTINE MF_PHYS(YDGEOMETRY,YDGMV,YDSURF,YDCFU,YDXFU,YDMODEL,&
 
 !     Modifications.
 !     --------------
-!       2007-05-07 Y. Seity  : Add graupel and hail precipitation fluxes
-!       2007-04-17 S.Ivatek-S: Over dimensioning of PGPAR to NGPAR+1, boundary
-!                              checking problem if NGPAR=0
-!       2007-03-12-07 A.Alias : grid point nudging in stretched mode (M.Deque)
-!       2007-04-03 A.Alias : Ts nudging with land-sea mask (M.Deque)
-!       2007-05-07 F. Bouyssel : Change in CPTEND and CPTEND_NEW calling, 
-!                                Add PFCLL, PFCLN in some diagnostics
-!       2007-05-31 T.Kovacic: New arguments PFCQRNG, PFCQSNG (former ZFCQRNG, 
-!                              ZFCQSNG) and  PFEPFP, PFCMPCQ, PFCMPSN, PFCMPSL
 !       N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !       2007-12-18 Y.Seity : Add Hail for AROME (YH)  
 !       4-Mar-2008 Y. Seity : Cleaning IR and WV similated sat pictures
@@ -326,6 +316,7 @@ SUBROUTINE MF_PHYS(YDGEOMETRY,YDGMV,YDSURF,YDCFU,YDXFU,YDMODEL,&
 !       K. Yessad (Dec 2016): Prune obsolete options.
 !       K. Yessad (June 2017): Introduce NHQE model.
 !       2017-09, J. Masek: Shifted dimensioning of PGMU0.
+!       K. Yessad (Feb 2018): remove deep-layer formulations.
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -341,7 +332,7 @@ USE YOMHOOK            , ONLY : LHOOK,   DR_HOOK
 USE YOMCT0             , ONLY : LSLAG, LTWOTL, LNHDYN, LAROME, LSFORCS, LNHEE, LNHQE
 USE YOMCT3             , ONLY : NSTEP 
 USE YOMCVER            , ONLY : LVERTFE  ,LVFE_GWMPA 
-USE YOMDYNA            , ONLY : LGWADV   ,L3DTURB,LVERCOR
+USE YOMDYNA            , ONLY : LGWADV   ,L3DTURB
 USE YOMNUD             , ONLY : NFNUDG   ,LNUDG 
 USE YOMSNU             , ONLY : XPNUDG
 USE MODULE_RADTC_MIX   , ONLY : YM_RADTC
@@ -395,7 +386,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRE0F(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRD
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PREPHY0(YDGEOMETRY%YRDIM%NPROMA,0:YDGEOMETRY%YRDIMV%NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PREPHY0F(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PXYB0(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG,YYTXYB0_PHY%NDIM) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCASRS0H(YDGEOMETRY%YRDIM%NPROMVC,0:YDGEOMETRY%YRDIMV%NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWT9(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRCP9(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG,YYTRCP9%NDIM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PHI9(YDGEOMETRY%YRDIM%NPROMA,0:YDGEOMETRY%YRDIMV%NFLEVG) 
@@ -799,7 +789,7 @@ ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YR
 
 ASSOCIATE(MVTS=>YDPARAR%MVTS, NRR=>YDPARAR%NRR, NGPAR=>YDPARAR%NGPAR, &
  & TSPHY=>YDPHY2%TSPHY, &
- & NPROMVC=>YDDIM%NPROMVC, NPROMA=>YDDIM%NPROMA, NPROMM=>YDDIM%NPROMM, &
+ & NPROMA=>YDDIM%NPROMA, NPROMM=>YDDIM%NPROMM, &
  & NTSSG=>YDDPHY%NTSSG, NVCLIS=>YDDPHY%NVCLIS, &
  & YT1=>YDGMV%YT1, YT0=>YDGMV%YT0, YT9=>YDGMV%YT9, &
  & LMDUST=>YDARPHY%LMDUST, LMPA=>YDARPHY%LMPA, LMSE=>YDARPHY%LMSE, &
@@ -852,7 +842,6 @@ ASSOCIATE(MVTS=>YDPARAR%MVTS, NRR=>YDPARAR%NRR, NGPAR=>YDPARAR%NGPAR, &
  & LRCOEF=>YDRCOEF%LRCOEF, &
  & LTLADDIA=>YDRCOEF%LTLADDIA, &
  & NG3SR=>YDRCOEF%NG3SR, &
-
  & NSTOP=>YDRIP%NSTOP, NLIMA=>YGFL%NLIMA, YLIMA=>YGFL%YLIMA)
 !     ------------------------------------------------------------------
 
@@ -1587,16 +1576,16 @@ IF (LLDIAB.AND.(.NOT.LSIMPH)) THEN
 
   IF (NDPSFI == 1) THEN
     IF (LSLAG .AND. LTWOTL) THEN
-      CALL CPMVVPS(YDVAB,LVERCOR,NPROMA,NPROMVC,KST,KEND,NFLEVG,PDTPHY,&
-       & PVCASRS0H,ZFP,PRE0(1,NFLEVG),PFEVL,PFEVN,&
+      CALL CPMVVPS(YDVAB,NPROMA,KST,KEND,NFLEVG,PDTPHY,&
+       & ZFP,PRE0(1,NFLEVG),PFEVL,PFEVN,&
        & PCTY0(1,0,YYTCTY0%M_EVEL),PCTY0(1,0,YYTCTY0%M_PSDVBC),PB1(1,MSLB1SP9))
     ELSEIF (LSLAG .AND. (.NOT.LTWOTL)) THEN
-      CALL CPMVVPS(YDVAB,LVERCOR,NPROMA,NPROMVC,KST,KEND,NFLEVG,PDTPHY,&
-       & PVCASRS0H,ZFP,PRE9(1,NFLEVG),PFEVL,PFEVN,&
+      CALL CPMVVPS(YDVAB,NPROMA,KST,KEND,NFLEVG,PDTPHY,&
+       & ZFP,PRE9(1,NFLEVG),PFEVL,PFEVN,&
        & PCTY0(1,0,YYTCTY0%M_EVEL),PCTY0(1,0,YYTCTY0%M_PSDVBC),PB1(1,MSLB1SP9))
     ELSE
-      CALL CPMVVPS(YDVAB,LVERCOR,NPROMA,NPROMVC,KST,KEND,NFLEVG,PDTPHY,&
-       & PVCASRS0H,ZFP,PRE9(1,NFLEVG),PFEVL,PFEVN,&
+      CALL CPMVVPS(YDVAB,NPROMA,KST,KEND,NFLEVG,PDTPHY,&
+       & ZFP,PRE9(1,NFLEVG),PFEVL,PFEVN,&
        & PCTY0(1,0,YYTCTY0%M_EVEL),PCTY0(1,0,YYTCTY0%M_PSDVBC),PGMVT1S(1,YT1%MSP))
     ENDIF
   ENDIF
@@ -2066,7 +2055,6 @@ IF (LMPA) THEN
      & PGMV(1,1,YT0%MT),PGFL(1,1,YQ%MP),&
      & PRCP0(1,1,YYTRCP0%M_CP),PRCP0(1,1,YYTRCP0%M_R),PXYB0(1,1,YYTXYB0_PHY%M_ALPH),PXYB0(1,1,YYTXYB0_PHY%M_LNPR),&
      & PGFL(1,1,YL%MP),PGFL(1,1,YI%MP),PGFL(1,1,YR%MP),PGFL(1,1,YS%MP),&
-
      & PGFL(1,1,YG%MP),PGFL(1,1,YH%MP),PGFL(1,1,YLIMA(1)%MP),PGFL(1,1,YTKE%MP),&
      & PGFL(1,1,YEFB1%MP),PGFL(1,1,YEFB2%MP),PGFL(1,1,YEFB3%MP),&
      & PGFL(1,1,YSRC%MP),PGFL(1,1,YEXT(1)%MP),&
@@ -2077,7 +2065,6 @@ IF (LMPA) THEN
      & PGRPROX,PGMIXP,PGFLUXC,PGRSURF,&
      ! outputs
      & PGFLT1(1,1,YLRAD%MP1),PGFLT1(1,1,YIRAD%MP1),PRH,PGFLT1(1,1,YA%MP1),PGFLT1(1,1,YSRC%MP1),&
-
      & ZTENDT, ZTENDGFLR(1,1,1), PTENDU, PTENDV,ZTENDW, ZTENDGFLR(1,1,IPTRLIMA), ZTENDGFLR(1,1,IPTR(YTKE%MP1)),&
      & ZTENDGFLR(1,1,IEFB1),ZTENDGFLR(1,1,IEFB2),ZTENDGFLR(1,1,IEFB3),&
      & ZTENDGFLR(1,1,IPTREXT),&
@@ -2102,7 +2089,6 @@ IF (LMPA) THEN
      & PGMV(1,1,YT9%MT),PGFL(1,1,YQ%MP9),&
      & PRCP9(1,1,YYTRCP9%M_CP),PRCP9(1,1,YYTRCP9%M_R),PXYB9(1,1,YYTXYB9_PHY%M_ALPH),PXYB9(1,1,YYTXYB9_PHY%M_LNPR),&
      & PGFL(1,1,YL%MP9),PGFL(1,1,YI%MP9),PGFL(1,1,YR%MP9),PGFL(1,1,YS%MP9),&
-
      & PGFL(1,1,YG%MP9),PGFL(1,1,YH%MP9),PGFL(1,1,YLIMA(1)%MP9),PGFL(1,1,YTKE%MP9),&
      & PGFL(1,1,YEFB1%MP9),PGFL(1,1,YEFB2%MP9),PGFL(1,1,YEFB3%MP9),&
      & PGFL(1,1,YSRC%MP9),PGFL(1,1,YEXT(1)%MP9),&
@@ -2113,7 +2099,6 @@ IF (LMPA) THEN
      & PGRPROX,PGMIXP,PGFLUXC,PGRSURF,&
      ! outputs
      & PGFLT1(1,1,YLRAD%MP1),PGFLT1(1,1,YIRAD%MP1),PRH,PGFLT1(1,1,YA%MP1),PGFLT1(1,1,YSRC%MP1),&
-
      & ZTENDT, ZTENDGFLR(1,1,1), PTENDU, PTENDV,ZTENDW,  ZTENDGFLR(1,1,IPTRLIMA), ZTENDGFLR(1,1,IPTR(YTKE%MP1)),&
      & ZTENDGFLR(1,1,IEFB1),ZTENDGFLR(1,1,IEFB2),ZTENDGFLR(1,1,IEFB3),&
      & ZTENDGFLR(1,1,IPTREXT),&

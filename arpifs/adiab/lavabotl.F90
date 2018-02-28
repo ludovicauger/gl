@@ -163,7 +163,6 @@ IF (NVLAG == 2.OR.NVLAG == 3) THEN
 ENDIF
 
 ! * P[X]LP95 for [X]=U,V,T,advected GFL: not yet coded.
-! * P[X]L95 for [X]=VCRSSA: not yet coded.
 ! * P[X]L95_SI (GMV equations, code under LSLINL): not yet coded.
 
 
@@ -232,7 +231,6 @@ ENDIF
 !     for whole TL/AD models. 
 !ENDIF
 
-! * P[X]L9 for [X]=VCRSSA: not yet coded.
 ! * P[X]L9_SI (GMV equations, code under LSLINL): not yet coded.
 
 !     ------------------------------------------------------------------

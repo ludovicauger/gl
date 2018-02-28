@@ -22,7 +22,6 @@ SUBROUTINE GPCTYAD(KPROMA,KD,KF,KFLEV,YDVERT_GEOM,&
 !          PU           : U component of the wind, at full levels
 !          PV           : V component of the wind, at full levels
 !          PD           : horizontal divergence of the wind, at full levels
-!                         (semi-reduced divergence (M**2 D')= grad vec(V))
 !          PXYB         : contains pressure depth, "delta", "alpha".
 !          PSPL         : zonal component of "grad prehyds"
 !          PSPM         : meridian component of "grad prehyds"

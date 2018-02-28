@@ -13,15 +13,6 @@ SUBROUTINE PPGEOP(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KPPM,KLEVB,&
 !       IF SO REQUESTED. THE INTERPOLATION IS DONE IN TERMS OF
 !       GEOPOTENTIAL DEPARTURES FROM THE ICAO STANDARD ATMOSPHERE.
 
-!       This routine is designed to work in an hydrostatic model or a
-!       thin-layer NH model. When called in a LRWSDLR=T deep-layer NH
-!       model, conversions are assumed to have been done before entering
-!       this routine (pressures, PLNPR,PALPH) in order this routine
-!       ignores deep-layer effects and works with true pressure based
-!       quantities (for ex PRES should contain "prehyd" and not "presim",
-!       PLNPR should contain delta(log(prehyd)) and not delta(log(presim)).
-!       This assumption also allows to keep the call to GPGEO.
-
 !**   INTERFACE.
 !     ----------
 !        *CALL* *PPGEOP(...)
@@ -84,11 +75,9 @@ SUBROUTINE PPGEOP(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KPPM,KLEVB,&
 
 !     MODIFICATIONS.
 !     --------------
-!      M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-!      R. El Khatib  28-Sep-2004 optional arg. PSTTF
 !      K.Yessad (may 2009): merge PPGEOP_OLD and PPGEOP
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!      K. Yessad (Feb 2018): remove deep-layer formulations.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB

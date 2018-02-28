@@ -111,41 +111,6 @@ REAL(KIND=JPRB) :: SLHDEPSV
 
 LOGICAL :: LGRADSP
 LOGICAL :: LGRADGP
-! ------ Deep-layer equations: White and Bromley formulation ---------
-
-! LVERCOR   : .T. deep layer formulation switched on.
-
-LOGICAL :: LVERCOR
-
-! ------ Deep-layer equations: Wood and Staniforth formulation ---------
-
-! The Wood and Staniforth formulation of deep-layer equations is different
-!  from the White and Bromley one (variable LVERCOR) and is well designed
-!  for the versions of the NH model present in ARPEGE/IFS.
-
-! LRWSDLW   : "w" inertia terms taken into account.
-! LRWSDLR   : metric terms taken into account (elsewhere than in the
-!             conversions between "dver" and "w").
-! LRWSDLR2  : metric terms taken into account also in the conversions
-!             between "dver" and "w" (requires LRWSDLR=T).
-! LRWSDLG   : vertical variations of "g" taken into account (requires LRWSDLR=T)
-! LCURVW    : takes account of inertial curvature term -(w/r) V in the RHS of wind equation,
-!             if "w" terms are activated in the Coriolis term.
-! NITPRHS   : number of iterations in GNH_CONV_PRHS (LRWSDLR=T) to find "r/a".
-!             not relevant if LRWSDLR=F
-! RC_PD1    : coefficient in factor of log(presim/prehyd).
-!             This quantity is used in the PDVD NH model (NPDVAR=2),
-!             for PD variable, when LRWSDLR=T.
-!             In this case, we apply a correction in order to recover
-!             a variable not too far from log(pre/prehyd).
-
-LOGICAL :: LRWSDLW
-LOGICAL :: LRWSDLR
-LOGICAL :: LRWSDLR2
-LOGICAL :: LRWSDLG
-LOGICAL :: LCURVW
-INTEGER(KIND=JPIM) :: NITPRHS
-REAL(KIND=JPRB) :: RC_PD1
 
 ! ------ 3D turbulence ------------------------------------------------------
 

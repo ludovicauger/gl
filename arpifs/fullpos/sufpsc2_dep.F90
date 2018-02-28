@@ -55,13 +55,14 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULNAM
-USE YOMFPSC2 , ONLY : NFPROMA_DEP
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) , INTENT(INOUT) :: KFPROMA_DEP
+
+INTEGER(KIND=JPIM) :: NFPROMA_DEP ! sorry Doctor : namelist variable
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -75,6 +76,7 @@ IF (LHOOK) CALL DR_HOOK('SUFPSC2_DEP',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
+! Default value
 NFPROMA_DEP=KFPROMA_DEP
 
 !      1.2 Read namelist

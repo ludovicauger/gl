@@ -1,11 +1,11 @@
-SUBROUTINE SUFPINIF(YDGEOMETRY,YDMODEL,LDCFU,LDXFU,LDCLI,LDRESET,YDFIELDS)
+SUBROUTINE SUFPINIF(YDGEOMETRY,YDMODEL,LDCLI,LDRESET,YDFIELDS,KINITMONTH)
 
 !**** *SUFPINIF*  - Routine to initialize the fields of the model for the
-!                   post-processing server (nconf=903)
+!                   post-processing server
 
 !     Purpose.
 !     --------
-!           Initialize the fields of the model for the post-processing server (nconf=903)
+!           Initialize the fields of the model for the post-processing server
 
 
 !**   Interface.
@@ -14,10 +14,9 @@ SUBROUTINE SUFPINIF(YDGEOMETRY,YDMODEL,LDCFU,LDXFU,LDCLI,LDRESET,YDFIELDS)
 
 !        Explicit arguments :
 !        --------------------
-!        LDCFU : Cumulated fluxes required
-!        LDXFU : Cumulated fluxes required
 !        LDCLI : Monthly climatology required
 !        LDRESET : (re)set all surface fields to default values
+!        KINITMONTH : month of the initial file ; used to control the climatology, if provided in the interface
 
 !        Implicit arguments :
 !        --------------------
@@ -41,8 +40,9 @@ SUBROUTINE SUFPINIF(YDGEOMETRY,YDMODEL,LDCFU,LDXFU,LDCLI,LDRESET,YDFIELDS)
 
 !     Modifications.
 !     --------------
-!        R. El Khatib 25-Mar-2016 LDCLI
+!      R. El Khatib 25-Mar-2016 LDCLI
 !      R. El Khatib 13-Sep-2016 CFNIUA name of Upper air gp GRIB data for conf 903
+!      K. Yessad (Feb 2018): remove deep-layer formulations.
 !     -----------------------------------------------------------------------
 
 USE TYPE_MODEL   , ONLY : MODEL
@@ -50,8 +50,8 @@ USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1     , ONLY : JPIM, JPRB
 USE YOMHOOK      , ONLY : LHOOK, DR_HOOK
 USE YOMCT0       , ONLY : LELAM, LNHDYN, LARPEGEF_RDGP_INIT, LSPRT
+USE YOMCT3       , ONLY : NSTEP
 USE YOMARG       , ONLY : NGRIBFILE
-USE YOMDYNA      , ONLY : LRWSDLR
 USE FIELDS_MOD   , ONLY : FIELDS
 USE SPECTRAL_FIELDS_MOD
 
@@ -61,11 +61,10 @@ IMPLICIT NONE
 
 TYPE(GEOMETRY) , INTENT(INOUT) :: YDGEOMETRY
 TYPE(MODEL)    , INTENT(INOUT) :: YDMODEL
-LOGICAL        , INTENT(IN)    :: LDCFU
-LOGICAL        , INTENT(IN)    :: LDXFU
 LOGICAL        , INTENT(IN)    :: LDCLI
 LOGICAL        , INTENT(IN)    :: LDRESET
 TYPE(FIELDS)   , INTENT(INOUT) :: YDFIELDS
+INTEGER(KIND=JPIM), INTENT(IN), OPTIONAL :: KINITMONTH
 
 !     ------------------------------------------------------------------
 
@@ -78,7 +77,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "suspec.intfb.h"
 #include "spnh_conv_nhvar.intfb.h"
-#include "spnh_conv_prhs.intfb.h"
 #include "sugridf.intfb.h"
 #include "sugridu.intfb.h"
 #include "sugrido.intfb.h"
@@ -97,6 +95,9 @@ ASSOCIATE(NGPTOT=>YDGEM%NGPTOT, NSPEC2=>YDDIM%NSPEC2, NPROMA=>YDDIM%NPROMA)
 
 CALL GSTATS(14,0)
 
+! Model step remains zero
+NSTEP=0
+
 IFILE=0
 !     ------------------------------------------------------------------
 
@@ -106,7 +107,7 @@ IFILE=0
 
 LLINOR=.TRUE.
 CALL SUSPEC(YDGEOMETRY,YDFIELDS%YRGFL,YDMODEL%YRML_GCONF,YDMODEL%YRML_DYN%YRDYN,YDMODEL%YRML_LBC, & 
- & YDFIELDS%YRSPEC,KFILE=IFILE,LDRDGRIDSP=LARPEGEF_RDGP_INIT,LDINOR=LLINOR,LDSPOR=LLSPOR)
+ & YDFIELDS%YRSPEC,KFILE=IFILE,LDRDGRIDSP=LARPEGEF_RDGP_INIT,LDINOR=LLINOR,LDSPOR=LLSPOR,YDMCUF=YDFIELDS%YMCUF)
 
 !     ------------------------------------------------------------------
 
@@ -116,7 +117,8 @@ CALL SUSPEC(YDGEOMETRY,YDFIELDS%YRGFL,YDMODEL%YRML_GCONF,YDMODEL%YRML_DYN%YRDYN,
 !*       2.1   SURFACE
 
 IF(YDMODEL%YRML_PHY_MF%YRPHY%LREASUR) THEN
-  CALL SUGRIDF(YDGEOMETRY,YDFIELDS%YRSURF,YDMODEL,IFILE,YDFIELDS%YRSPEC%OROG,LLSPOR,LDCLI=LDCLI,LDRESET=LDRESET)
+  CALL SUGRIDF(YDGEOMETRY,YDFIELDS%YRSURF,YDMODEL,IFILE,YDFIELDS%YRSPEC%OROG,LLSPOR, &
+   & LDCLI=LDCLI,LDRESET=LDRESET,KINITMONTH=KINITMONTH)
 ENDIF
 
 !*       2.2   OCEAN MIXED LAYER (KPP)
@@ -137,7 +139,6 @@ ENDIF
 
 !*       2.5   COMPUTE PD VD for NH case
 IF (LNHDYN) THEN
-  IF (LRWSDLR) CALL SPNH_CONV_PRHS(YDGEOMETRY,YDMODEL%YRML_GCONF,.FALSE.,YDFIELDS%YRSPEC)
   CALL SPNH_CONV_NHVAR(YDGEOMETRY,YDMODEL%YRML_GCONF,.FALSE.,YDFIELDS%YRSPEC)
 ENDIF
 
@@ -153,13 +154,13 @@ ENDIF
 
 !*       3.    INITIALIZE CUMULATED FLUXES FROM INPUT FILE
 
-IF(LDCFU) THEN
+IF (YDFIELDS%YRCFU%LCUMFU) THEN
   CALL SUGRCFU(YDGEOMETRY,YDFIELDS%YRCFU,YDMODEL%YRML_GCONF%YRRIP,YDMODEL%YRML_LBC,IFILE)
 ENDIF
 
 !*       4.    INITIALIZE INSTANTANEOUS FLUXES FROM INPUT FILE
 
-IF(LDXFU) THEN
+IF (YDFIELDS%YRXFU%LXFU) THEN
   CALL SUGRXFU(YDGEOMETRY,YDFIELDS%YRXFU,YDMODEL%YRML_GCONF%YRRIP,YDMODEL%YRML_LBC,IFILE)
 ENDIF
 

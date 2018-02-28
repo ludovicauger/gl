@@ -49,10 +49,10 @@ SUBROUTINE LARMES(YDGEOMETRY,YDRIP,YDML_DYN,KST,KPROF,YDSL,KSTABUF,PB1,PB2,&
 !          PSCO     - information about geographic position of interpol. point.
 !          PLEV     - vertical coordinate of the interpolation point.
 !          PCCO     - information about comput. space position of interpol. point.
-!          PUF      - U-comp of "(a/rs)*wind" necessary to
+!          PUF      - U-comp of wind necessary to
 !                     find the position of the origin point,
 !                     in a local repere linked to computational sphere.
-!          PVF      - V-comp of "(a/rs)*wind" necessary to
+!          PVF      - V-comp of wind necessary to
 !                     find the position of the origin point,
 !                     in a local repere linked to computational sphere.
 !          PWF      - interpolated etadot used to find the vertical displacement.
@@ -88,16 +88,6 @@ SUBROUTINE LARMES(YDGEOMETRY,YDRIP,YDML_DYN,KST,KPROF,YDSL,KSTABUF,PB1,PB2,&
 
 !     Modifications.
 !     --------------
-!      M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      M.Hortal      01-Dec-2003 Extra-fields from the dynamics
-!      Modified 05-01-11 by C. Temperton: streamlining.
-!      Modified 05-01-14 by C. Temperton: transfer computations from
-!                              start of LAIDEP to end of LARMES.
-!      F. Vana  2004-Nov: New argument to larcina
-!      O. Spaniel  05-2005: phasing 2005
-!      M.Hortal    22-Nov-2005  Write to NULERR if Max wind too big
-!      F.Vana   09-Jan-2007 New argument to LARCINA
-!      F. Vana  28-Aug-2007: One less dummy array to LARCINA
 !      N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !      30-Jun-2008 J. Masek    Dataflow for new SLHD interpolators.
 !      K. Yessad Nov 2008: rationalisation of dummy argument interfaces
@@ -112,6 +102,7 @@ SUBROUTINE LARMES(YDGEOMETRY,YDRIP,YDML_DYN,KST,KPROF,YDSL,KSTABUF,PB1,PB2,&
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !      S. Malardel (Nov 2013): COMAD weights for SL interpolations
 !      K. Yessad (July 2014): Rename some variables.
+!      K. Yessad (Feb 2018): remove deep-layer formulations.
 ! End Modifications
 !     ------------------------------------------------------------------
 
@@ -121,7 +112,7 @@ USE PARKIND1           , ONLY : JPIM, JPRB
 USE YOMHOOK            , ONLY : LHOOK, DR_HOOK
 USE YOMCST             , ONLY : RPI
 USE YOMCT0             , ONLY : NCONF, LTWOTL
-USE YOMDYNA            , ONLY : LVERCOR, LRWSDLR, LSLDIA, LRALTVDISP, LRPRSLTRJ, LELTRA
+USE YOMDYNA            , ONLY : LSLDIA, LRALTVDISP, LRPRSLTRJ, LELTRA
 USE YOMLUN             , ONLY : NULERR
 USE YOMRIP             , ONLY : TRIP
 USE EINT_MOD           , ONLY : SL_STRUCT
@@ -215,7 +206,7 @@ REAL(KIND=JPRB) :: ZHVETAON,ZHVETAOX
 IF (LHOOK) CALL DR_HOOK('LARMES',0,ZHOOK_HANDLE)
 ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, &
  & YDMP=>YDGEOMETRY%YRMP,  YDSTA=>YDGEOMETRY%YRSTA, YDVAB=>YDGEOMETRY%YRVAB, YDVETA=>YDGEOMETRY%YRVETA, &
- & YDVFE=>YDGEOMETRY%YRVFE,  YDSTADLR=>YDGEOMETRY%YRSTADLR, YDLAP=>YDGEOMETRY%YRLAP, YDCSGLEG=>YDGEOMETRY%YRCSGLEG,  &
+ & YDVFE=>YDGEOMETRY%YRVFE, YDLAP=>YDGEOMETRY%YRLAP, YDCSGLEG=>YDGEOMETRY%YRCSGLEG,  &
  & YDVSPLIP=>YDGEOMETRY%YRVSPLIP, YDVSLETA=>YDGEOMETRY%YRVSLETA, YDHSLMER=>YDGEOMETRY%YRHSLMER,  &
  & YDCSGEOM=>YDGEOMETRY%YRCSGEOM(KIBL), YDGSGEOM=>YDGEOMETRY%YRGSGEOM(KIBL), &
   & YDSPGEOM=>YDGEOMETRY%YSPGEOM, YDDYN=>YDML_DYN%YRDYN,YDPTRSLB1=>YDML_DYN%YRPTRSLB1,  &
@@ -257,22 +248,10 @@ DO JLEV=1,NFLEVG
 ENDDO
 
 IF (ZNOR > ZVMAX1) THEN
-  IF (LVERCOR) THEN
-    WRITE(NULERR,*) ' MAX (a/rs)*V WIND=',SQRT(ZNOR)
-  ELSEIF (LRWSDLR) THEN
-    WRITE(NULERR,*) ' MAX (a/r)*V WIND=',SQRT(ZNOR)
-  ELSE
-    WRITE(NULERR,*) ' MAX V WIND=',SQRT(ZNOR)
-  ENDIF
+  WRITE(NULERR,*) ' MAX V WIND=',SQRT(ZNOR)
 ENDIF
 IF (ZEW > ZVMAX1) THEN
-  IF (LVERCOR) THEN
-    WRITE(NULERR,*) ' MAX (a/rs)*U WIND=',SQRT(ZEW)
-  ELSEIF (LRWSDLR) THEN
-    WRITE(NULERR,*) ' MAX (a/r)*U WIND=',SQRT(ZEW)
-  ELSE
-    WRITE(NULERR,*) ' MAX U WIND=',SQRT(ZEW)
-  ENDIF
+  WRITE(NULERR,*) ' MAX U WIND=',SQRT(ZEW)
 ENDIF
 IF (ZNOR > ZVMAX2) THEN
   ZNOR=0.0_JPRB
@@ -286,23 +265,11 @@ IF (ZNOR > ZVMAX2) THEN
       ENDIF
     ENDDO
   ENDDO
-  IF (LVERCOR) THEN
-    WRITE(NULERR,*) ' (a/rs)*V WIND =',SQRT(ZNOR),' IS TOO STRONG, EXPLOSION.'
-  ELSEIF (LRWSDLR) THEN
-    WRITE(NULERR,*) ' (a/r)*V WIND =',SQRT(ZNOR),' IS TOO STRONG, EXPLOSION.'
-  ELSE
-    WRITE(NULERR,*) ' V WIND =',SQRT(ZNOR),' IS TOO STRONG, EXPLOSION.'
-  ENDIF
+  WRITE(NULERR,*) ' V WIND =',SQRT(ZNOR),' IS TOO STRONG, EXPLOSION.'
   WRITE(NULERR,*) ' LEVEL= ',ILEVEXP,' POINT= ',IROFEXP
   WRITE(NULERR,*) ' LON  = ',ACOS(YDCSGEOM%RCOLON(IROFEXP))*180._JPRB/RPI,' degrees'
   WRITE(NULERR,*) ' LAT  = ',ASIN(YDGSGEOM%GEMU(IROFEXP))*180._JPRB/RPI,' degrees'
-  IF (LVERCOR) THEN
-    CALL ABOR1(' !(a/rs)*V WIND TOO STRONG, EXPLOSION!!!')
-  ELSEIF (LRWSDLR) THEN
-    CALL ABOR1(' !(a/r)*V WIND TOO STRONG, EXPLOSION!!!')
-  ELSE
-    CALL ABOR1(' !V WIND TOO STRONG, EXPLOSION!!!')
-  ENDIF
+  CALL ABOR1(' !V WIND TOO STRONG, EXPLOSION!!!')
 ENDIF
 IF (ZEW > ZVMAX2) THEN
   ZEW=0.0_JPRB
@@ -316,23 +283,11 @@ IF (ZEW > ZVMAX2) THEN
       ENDIF
     ENDDO
   ENDDO
-  IF (LVERCOR) THEN
-    WRITE(NULERR,*) ' (a/rs)*U WIND =',SQRT(ZEW),' IS TOO STRONG, EXPLOSION.'
-  ELSEIF (LRWSDLR) THEN
-    WRITE(NULERR,*) ' (a/r)*U WIND =',SQRT(ZEW),' IS TOO STRONG, EXPLOSION.'
-  ELSE
-    WRITE(NULERR,*) ' U WIND =',SQRT(ZEW),' IS TOO STRONG, EXPLOSION.'
-  ENDIF
+  WRITE(NULERR,*) ' U WIND =',SQRT(ZEW),' IS TOO STRONG, EXPLOSION.'
   WRITE(NULERR,*) ' LEVEL= ',ILEVEXP,' POINT= ',IROFEXP
   WRITE(NULERR,*) ' LON  = ',ACOS(YDCSGEOM%RCOLON(IROFEXP))*180._JPRB/RPI,' degrees'
   WRITE(NULERR,*) ' LAT  = ',ASIN(YDGSGEOM%GEMU(IROFEXP))*180._JPRB/RPI,' degrees'
-  IF (LVERCOR) THEN
-    CALL ABOR1(' !(a/rs)*U WIND TOO STRONG, EXPLOSION!!!')
-  ELSEIF (LRWSDLR) THEN
-    CALL ABOR1(' !(a/r)*U WIND TOO STRONG, EXPLOSION!!!')
-  ELSE
-    CALL ABOR1(' !U WIND TOO STRONG, EXPLOSION!!!')
-  ENDIF
+  CALL ABOR1(' !U WIND TOO STRONG, EXPLOSION!!!')
 ENDIF
 
 !*       1.2   Miscellaneous preliminary initialisations.
@@ -400,7 +355,7 @@ DO JITER=1,NITMP
 
   !*       2.1   DETERMINATION OF THE MEDIUM POINT "M" OR THE ORIGIN POINT "O".
 
-  ! Computation of the norm of the real "(a/rs)*wind" vector.
+  ! Computation of the norm of the real wind vector.
   ! Computation of the angle (PHI=DT . NORM OF V ON RADIUS)**2
   ! then computation of the coordinates of the medium point "M".
   ! If (LLO=T or LELTRA=T) the origin point "O" is computed
@@ -593,12 +548,12 @@ DO JITER=1,NITMP
     ENDIF
   ENDIF
 
-  !*       2.2   DETERMINATION OF THE "(a/rs)*wind" AT "M" OR "O".
+  !*       2.2   DETERMINATION OF THE wind AT "M" OR "O".
 
   IF(JITER /= NITMP) THEN
 
     ! If (LLO=T or LELTRA=T)
-    ! and JITER < NITMP "(a/rs)*wind" is interpolated at
+    ! and JITER < NITMP wind is interpolated at
     ! the origin point "O" instead of at the medium point "M".
     ! In the other cases the wind is interpolated at "M".
 

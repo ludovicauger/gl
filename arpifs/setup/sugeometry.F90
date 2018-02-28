@@ -35,6 +35,7 @@ SUBROUTINE SUGEOMETRY(YDGEOMETRY)
 !     MODIFICATIONS.
 !     --------------
 !     O. Marsden  Aug 2016 Transmit MYLEVS array to trans library, necessary for call to FSPGLH
+!     K. Yessad (Feb 2018): remove deep-layer formulations.
 !     ------------------------------------------------------------------
 
 USE TYPE_GEOMETRY , ONLY : GEOMETRY
@@ -42,8 +43,6 @@ USE PARKIND1 , ONLY : JPIM,JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LELAM
-USE YOMDYNA  , ONLY : LRWSDLR
-USE YOMDYNCORE,ONLY : RPLRADI
 USE YOMVV1   , ONLY : DVALH, DVBH
 USE YOMVERT  , ONLY : VP00
 USE SPGEOM_MOD,ONLY : SUSPGEOM
@@ -87,13 +86,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suelega.intfb.h"
 #include "sump.intfb.h"
 #include "susta.intfb.h"
-#include "sustadlr.intfb.h"
 #include "sutrans.intfb.h"
 #include "suvert.intfb.h"
 #include "suvert2.intfb.h"
-#include "suvertdlr.intfb.h"
 #include "suvv1.intfb.h"
-
 
 !     ------------------------------------------------------------------
 
@@ -101,7 +97,7 @@ IF (LHOOK) CALL DR_HOOK('SUGEOMETRY',0,ZHOOK_HANDLE)
 ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP,  &
  & YDSPGEOM=>YDGEOMETRY%YSPGEOM, YDCSGEOM=>YDGEOMETRY%YRCSGEOM, YDCSGEOM_NB=>YDGEOMETRY%YRCSGEOM_NB,  &
  & YDGSGEOM=>YDGEOMETRY%YRGSGEOM, YDGSGEOM_NB=>YDGEOMETRY%YRGSGEOM_NB, YDHSLMER=>YDGEOMETRY%YRHSLMER,  &
- & YDLAP=>YDGEOMETRY%YRLAP, YDCSGLEG=>YDGEOMETRY%YRCSGLEG, YDSTA=>YDGEOMETRY%YRSTA, YDSTADLR=>YDGEOMETRY%YRSTADLR,  &
+ & YDLAP=>YDGEOMETRY%YRLAP, YDCSGLEG=>YDGEOMETRY%YRCSGLEG, YDSTA=>YDGEOMETRY%YRSTA, &
  & YDVSLETA=>YDGEOMETRY%YRVSLETA, YDVSPLIP=>YDGEOMETRY%YRVSPLIP)
 ASSOCIATE(NDGENG=>YDDIM%NDGENG, NDGLG=>YDDIM%NDGLG, NDGSAG=>YDDIM%NDGSAG, &
  & NDLSUR=>YDDIM%NDLSUR, &
@@ -207,13 +203,6 @@ ENDIF
 !*    Initialize standard atmosphere
 WRITE(NULOUT,*) '---- Set up standard atmosphere -----',CLINE
 CALL SUSTA(YDGEOMETRY)
-IF(LRWSDLR) CALL SUSTADLR(YDGEOMETRY)
-
-!*    Reset vertical geometry for NH deep-layer model and small planet
-IF (LRWSDLR .AND. (RPLRADI /= 1.0_JPRB)) THEN
-  WRITE(NULOUT,*) '---- Reset vertical geometry for RPLRADI/=1 and NH deep-layer -------',CLINE
-  CALL SUVERTDLR(YDGEOMETRY)
-ENDIF
 
 !*    Initialize horizontal geometry (part 1b) and Legendre polynomials
 IF (LELAM) THEN

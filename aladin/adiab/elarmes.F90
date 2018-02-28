@@ -51,10 +51,10 @@ SUBROUTINE ELARMES(YDGEOMETRY,YDML_DYN,YDRIP,KST,KPROF,YDSL,KSTABUF,PGMDTX,PGMDT
 !          PSCO     - information about geographic position of interpol. point.
 !          PLEV     - vertical coordinate of the interpolation point.
 !          PCCO     - information about comput. space position of interpol. point.
-!          PUF      - U-comp of "(a/rs)*wind" necessary to
+!          PUF      - U-comp of wind necessary to
 !                     find the position of the origin point,
 !                     in a local repere linked to computational sphere.
-!          PVF      - V-comp of "(a/rs)*wind" necessary to
+!          PVF      - V-comp of wind necessary to
 !                     find the position of the origin point,
 !                     in a local repere linked to computational sphere.
 !          KL0      - index of the four western points
@@ -89,19 +89,6 @@ SUBROUTINE ELARMES(YDGEOMETRY,YDML_DYN,YDRIP,KST,KPROF,YDSL,KSTABUF,PGMDTX,PGMDT
 
 !     Modifications.
 !     --------------
-!        Modified 02-03-21 by K. YESSAD: pruning and some other cleanings.
-!        O.Spaniel    : 03-04-15 phasing CY26
-!        A. Bogatchev : 03-09-19 removing of KBUF
-!        Modified 2003-08-19 by F. Vana: SL difusion.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        R. Zaaboul   : Dec 2003 correct shape and size for zuseless1/2
-!        A. Bogatchev : 06-Oct-2004 Phasing CY29
-!        F. Vana      : Nov-2004 one more field for spline + cleaning
-!        O. Spaniel   : 05-2005 phasing al30
-!        A. Bogatchev : 21-Feb-2006 Phasing to CY30R2
-!        F. Vana      : 08-Jan-2007 IDEP array (used in adjoint only)
-!        F. Vana      : 28-Aug-2007 removing 3D splines
-!        07-Nov-2007 J. Masek      Dataflow for new SLHD interpolators.
 !        K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !        K. Yessad (Aug 2009): always use root (QX,QY) for (p,q) variables names
 !        K. Yessad (Nov 2009): keep LLO.OR.LELTRA=T only in SL2TL.
@@ -113,6 +100,7 @@ SUBROUTINE ELARMES(YDGEOMETRY,YDML_DYN,YDRIP,KST,KPROF,YDSL,KSTABUF,PGMDTX,PGMDT
 !        S. Malardel and D. Ricard (Nov 2013): COMAD weights for SL interpolations
 !        B. Bochenek (Apr 2015): Phasing: move some variables.
 !        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+!        K. Yessad (Feb 2018): remove deep-layer formulations.
 ! End Modifications
 !     ------------------------------------------------------------------
 
@@ -123,9 +111,7 @@ USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
 
 USE YOMCST    , ONLY : RPI
 USE YOMCT0    , ONLY : NCONF, LTWOTL
-USE YOMDYNA   , ONLY : LELTRA, LRWSDLR, LRALTVDISP, LRPRSLTRJ, LVERCOR
-USE YOMCSGEOM , ONLY : TCSGEOM
-USE YOMGSGEOM , ONLY : TGSGEOM
+USE YOMDYNA   , ONLY : LELTRA, LRALTVDISP, LRPRSLTRJ
 USE YOMLUN    , ONLY : NULERR
 USE YOMRIP    , ONLY : TRIP
 USE EINT_MOD  , ONLY : SL_STRUCT
@@ -271,22 +257,10 @@ DO JLEV=1,NFLEVG
 ENDDO
 
 IF (ZNOR > ZVMAX1) THEN
-  IF (LVERCOR) THEN
-    WRITE(NULERR,*) ' MAX (a/rs)*V WIND=',SQRT(ZNOR)
-  ELSEIF (LRWSDLR) THEN
-    WRITE(NULERR,*) ' MAX (a/r)*V WIND=',SQRT(ZNOR)
-  ELSE
-    WRITE(NULERR,*) ' MAX V WIND=',SQRT(ZNOR)
-  ENDIF
+  WRITE(NULERR,*) ' MAX V WIND=',SQRT(ZNOR)
 ENDIF
 IF (ZEW > ZVMAX1) THEN
-  IF (LVERCOR) THEN
-    WRITE(NULERR,*) ' MAX (a/rs)*U WIND=',SQRT(ZEW)
-  ELSEIF (LRWSDLR) THEN
-    WRITE(NULERR,*) ' MAX (a/r)*U WIND=',SQRT(ZEW)
-  ELSE
-    WRITE(NULERR,*) ' MAX U WIND=',SQRT(ZEW)
-  ENDIF
+  WRITE(NULERR,*) ' MAX U WIND=',SQRT(ZEW)
 ENDIF
 IF (ZNOR > ZVMAX2) THEN
   ZNOR=0.0_JPRB
@@ -300,23 +274,11 @@ IF (ZNOR > ZVMAX2) THEN
       ENDIF
     ENDDO
   ENDDO
-  IF (LVERCOR) THEN
-    WRITE(NULERR,*) ' (a/rs)*V WIND =',SQRT(ZNOR),' IS TOO STRONG, EXPLOSION.'
-  ELSEIF (LRWSDLR) THEN
-    WRITE(NULERR,*) ' (a/r)*V WIND =',SQRT(ZNOR),' IS TOO STRONG, EXPLOSION.'
-  ELSE
-    WRITE(NULERR,*) ' V WIND =',SQRT(ZNOR),' IS TOO STRONG, EXPLOSION.'
-  ENDIF
+  WRITE(NULERR,*) ' V WIND =',SQRT(ZNOR),' IS TOO STRONG, EXPLOSION.'
   WRITE(NULERR,*) ' LEVEL= ',ILEVEXP,' POINT= ',IROFEXP
   WRITE(NULERR,*) ' LON  = ',ACOS(YDCSGEOM%RCOLON(IROFEXP))*180._JPRB/RPI,' degrees'
   WRITE(NULERR,*) ' LAT  = ',ASIN(YDGSGEOM%GEMU(IROFEXP))*180._JPRB/RPI,' degrees'
-  IF (LVERCOR) THEN
-    CALL ABOR1(' !(a/rs)*V WIND TOO STRONG, EXPLOSION!!!')
-  ELSEIF (LRWSDLR) THEN
-    CALL ABOR1(' !(a/r)*V WIND TOO STRONG, EXPLOSION!!!')
-  ELSE
-    CALL ABOR1(' !V WIND TOO STRONG, EXPLOSION!!!')
-  ENDIF
+  CALL ABOR1(' !V WIND TOO STRONG, EXPLOSION!!!')
 ENDIF
 IF (ZEW > ZVMAX2) THEN
   ZEW=0.0_JPRB
@@ -330,23 +292,11 @@ IF (ZEW > ZVMAX2) THEN
       ENDIF
     ENDDO
   ENDDO
-  IF (LVERCOR) THEN
-    WRITE(NULERR,*) ' (a/rs)*U WIND =',SQRT(ZEW),' IS TOO STRONG, EXPLOSION.'
-  ELSEIF (LRWSDLR) THEN
-    WRITE(NULERR,*) ' (a/r)*U WIND =',SQRT(ZEW),' IS TOO STRONG, EXPLOSION.'
-  ELSE
-    WRITE(NULERR,*) ' U WIND =',SQRT(ZEW),' IS TOO STRONG, EXPLOSION.'
-  ENDIF
+  WRITE(NULERR,*) ' U WIND =',SQRT(ZEW),' IS TOO STRONG, EXPLOSION.'
   WRITE(NULERR,*) ' LEVEL= ',ILEVEXP,' POINT= ',IROFEXP
   WRITE(NULERR,*) ' LON  = ',ACOS(YDCSGEOM%RCOLON(IROFEXP))*180._JPRB/RPI,' degrees'
   WRITE(NULERR,*) ' LAT  = ',ASIN(YDGSGEOM%GEMU(IROFEXP))*180._JPRB/RPI,' degrees'
-  IF (LVERCOR) THEN
-    CALL ABOR1(' !(a/rs)*U WIND TOO STRONG, EXPLOSION!!!')
-  ELSEIF (LRWSDLR) THEN
-    CALL ABOR1(' !(a/r)*U WIND TOO STRONG, EXPLOSION!!!')
-  ELSE
-    CALL ABOR1(' !U WIND TOO STRONG, EXPLOSION!!!')
-  ENDIF
+  CALL ABOR1(' !U WIND TOO STRONG, EXPLOSION!!!')
 ENDIF
 
 !*       1.2   Miscellaneous preliminary initialisations.
@@ -627,12 +577,12 @@ DO JITER=1,NITMP
     ENDIF
   ENDIF
 
-  !*       2.2   DETERMINATION OF THE "(a/rs)*wind" AT "M" OR "O".
+  !*       2.2   DETERMINATION OF THE wind AT "M" OR "O".
 
   IF(JITER /= NITMP) THEN
 
     ! If (LLO=T or LELTRA=T)
-    ! and JITER < NITMP "(a/rs)*wind" is interpolated at
+    ! and JITER < NITMP wind is interpolated at
     ! the origin point "O" instead of at the medium point "M".
     ! In the other cases the wind is interpolated at "M".
 

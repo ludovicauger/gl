@@ -2,7 +2,7 @@ SUBROUTINE POSTPHY(YDGEOMETRY,YDSURF,YDMODEL,KPROMA ,KST    ,KEND   ,KFLEVG ,&
  & LDFSTEP,LDMLPP, LDRS6, LDACCRS,&
  & KLEVS  ,KLEVXP ,KFLDXP ,KFPSAT ,KSTGLO,&
  & KFLDXP2,KLEVO  ,PDTPHY,&!KPP, KLEVO
- & PRSAH,PUT9,PVT9,PTT9,PGFL,PAERODDF,PTENQ,&
+ & PUT9,PVT9,PTT9,PGFL,PAERODDF,PTENQ,&
  & PDELP9 ,PDIFTQ ,PDIFCQ ,PDIFTS ,PDIFCS,&
  & PFRSO  ,PFRSOD ,PFRSODC,PFRTH  ,PFRTHD ,PFRTHDC,PUVDF  ,PPARF  ,&
  & PCAPE  ,PPARCF ,PTINCF ,PFDIR  ,PDSRP  ,PCDIR,&
@@ -110,22 +110,6 @@ SUBROUTINE POSTPHY(YDGEOMETRY,YDSURF,YDMODEL,KPROMA ,KST    ,KEND   ,KFLEVG ,&
 
 !     Modifications.
 !     --------------
-!      D.Salmond (15-10-01) FULLIMP mods
-!      R. El Khatib : 01-08-07 Pruning options
-!      JJMorcrette  : 03-05-07 UVB, PAR, CAPE
-!      M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      A.Tompkins   : 04-02-11 Adding TCLW,TCIW
-!      P. Viterbo   : 2004-05-24  Change surface units
-!      S. Serrar    : 2005-Sep-26 Add total column for CO2 and SF6,
-!                     new fields for DDH
-!      D.Salmond       22-Nov-2005 Mods for coarser/finer physics
-!      K. Yessad    : Feb 2006  call to CPQTUV moved in EC_PHYS.
-!      R. Engelen    : 02-Jun-06 CO2 replaced by GHG fields
-!      JJMorcrette  : 20060721 PP of clear-sky PAR, and TOA incident solar radiation
-!      JJMorcrette  : 20060807 PP of VIMD
-!      S. Serrar     : 07-Sep-06 tracers for diagnostics
-!      S. Serrar     : 17-Jul-07 methane included in DDH
-!      JJMorcrette  : 20061002 DDH for aerosol physics
 !      N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !      Y. Takaya    : 01-Feb-2009 ocean mixed layer model fields
 !      JJMorcrette    20100212 PP of CBASE, 0DEGL, VISIH
@@ -145,6 +129,7 @@ SUBROUTINE POSTPHY(YDGEOMETRY,YDSURF,YDMODEL,KPROMA ,KST    ,KEND   ,KFLEVG ,&
 !      R. Forbes    : 10-Jan-2015 Add freezing rain FZRA
 !      P. Lopez     : Nov 2015 Added lightning fields
 !      P. Bechtold:   10-Nov-2015 Add CBASEA, CTOPC, ZTWETB0,1
+!      K. Yessad (Feb 2018): remove deep-layer formulations.
 !     ------------------------------------------------------------------
 
 USE TYPE_MODEL         , ONLY : MODEL
@@ -181,7 +166,6 @@ LOGICAL           ,INTENT(IN)         :: LDRS6
 LOGICAL           ,INTENT(IN)         :: LDACCRS
 INTEGER(KIND=JPIM),INTENT(IN)         :: KSTGLO
 REAL(KIND=JPRB)   ,INTENT(IN)         :: PDTPHY
-REAL(KIND=JPRB)   ,INTENT(IN)         :: PRSAH(YDGEOMETRY%YRDIM%NPROMDLR,0:KFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)         :: PUT9(KPROMA,KFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)         :: PVT9(KPROMA,KFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)         :: PTT9(KPROMA,KFLEVG)
@@ -503,7 +487,6 @@ ASSOCIATE(NACTAERO=>YGFL%NACTAERO, NCHEM_TC=>YGFL%NCHEM_TC, NDIM=>YGFL%NDIM, &
  & NGHG=>YGFL%NGHG, YAERO=>YGFL%YAERO, YCHEM=>YGFL%YCHEM, &
  & YGHG=>YGFL%YGHG, YA=>YGFL%YA, YI=>YGFL%YI, YL=>YGFL%YL, YO3=>YGFL%YO3, &
  & YQ=>YGFL%YQ, YR=>YGFL%YR, YS=>YGFL%YS, &
- & NPROMDLR=>YDDIM%NPROMDLR, &
  & NCSI=>YDDPHY%NCSI, NCSNEC=>YDDPHY%NCSNEC, NTILES=>YDDPHY%NTILES, &
  & LEFLAKE=>YDEPHY%LEFLAKE, LEPHYS=>YDEPHY%LEPHYS, &
  & LHDENT=>YDLDDH%LHDENT, LHDHKS=>YDLDDH%LHDHKS, LHDMCI=>YDLDDH%LHDMCI, &
@@ -1019,7 +1002,7 @@ IF (LSDDH.AND..NOT.LINITER) THEN
 
   CALL CPPHDDHE(YDDIM,YDSURF,YDMODEL%YRML_DIAG,YDDPHY,YDMODEL%YRML_GCONF%YRRIP,YDMODEL%YRML_PHY_MF%YRPHY,KPROMA,KST,KEND,KFLEVG,&
    & PGNORDL,PGNORDM,ZUZGEO ,ZVMGEO ,&
-   & PGELAM ,ZLSM   ,PVFCI  ,PRSAH,&
+   & PGELAM ,ZLSM   ,PVFCI  ,&
    & PDIFCQ ,PDIFCS ,PDIFTQ ,PDIFTS ,PFCQNG ,&
    & PFPLCL ,PFPLCN ,PFPLSL ,PFPLSN ,&
    & PFRSO  ,PFRTH  ,&

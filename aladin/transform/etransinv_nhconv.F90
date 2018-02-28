@@ -56,12 +56,12 @@ SUBROUTINE ETRANSINV_NHCONV(YDGEOMETRY,YGFL,YDSP,&
 
 ! Modifications
 ! -------------
-!   07-Dec-2007 K. Yessad       : Phi-gw NH model.
 !   K. Yessad (Dec 2009): bug correction.
 !   K. Yessad (Jan 2011): merge ESPEREE_DER and ESPEREE.
 !   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !   K. Yessad (Dec 2016): Prune obsolete options.
 !   K. Yessad (June 2017): Introduce NHQE model.
+!   K. Yessad (Feb 2018): remove deep-layer formulations.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -69,8 +69,8 @@ USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
-USE YOMCT0   , ONLY : LNHEE, LNHQE
-USE YOMDYNA  , ONLY : NVDVAR   ,NPDVAR   ,LRWSDLR
+USE YOMCT0   , ONLY : LNHQE
+USE YOMDYNA  , ONLY : NVDVAR   ,NPDVAR
 USE YOM_YGFL , ONLY : TYPE_GFLD
 USE SPECTRAL_FIELDS_DATA, ONLY: SPECTRAL_FIELD
 
@@ -195,34 +195,6 @@ IF ( NVDVAR == 4 ) THEN
     PI (1:NGPTOT,1:NFLEVG)=0.0_JPRB
     PIM(1:NGPTOT,1:NFLEVG)=0.0_JPRB
     PIL(1:NGPTOT,1:NFLEVG)=0.0_JPRB
-  ENDIF
-
-  ! * Rain, graupel and snow for AROME
-  PR(1:NGPTOT,1:NFLEVG) =0.0_JPRB
-  PS(1:NGPTOT,1:NFLEVG) =0.0_JPRB
-  PG(1:NGPTOT,1:NFLEVG) =0.0_JPRB
-
-ELSEIF (LNHEE.AND.LRWSDLR.AND.NVDVAR == 3) THEN
-
-  ! * specific humidity
-  IF (YQ%LSP) THEN
-    CALL ESPEREE(YDGEOMETRY,NFLSUR,NFLEVG,YDSP%Q,PQ)
-  ELSE
-    PQ (1:NGPTOT,1:NFLEVG)=0.0_JPRB
-  ENDIF
-
-  ! * specific mass of liquid
-  IF (YL%LSP) THEN
-    CALL ESPEREE(YDGEOMETRY,NFLSUR,NFLEVG,YDSP%L,PL)
-  ELSE
-    PL (1:NGPTOT,1:NFLEVG)=0.0_JPRB
-  ENDIF
-
-  ! * specific mass of ice
-  IF (YI%LSP) THEN
-    CALL ESPEREE(YDGEOMETRY,NFLSUR,NFLEVG,YDSP%I,PI)
-  ELSE
-    PI (1:NGPTOT,1:NFLEVG)=0.0_JPRB
   ENDIF
 
   ! * Rain, graupel and snow for AROME

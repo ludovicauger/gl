@@ -1,6 +1,7 @@
 MODULE YOM4FPOS
 
-USE PARKIND1  ,ONLY : JPIM
+USE PARKIND1  ,ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 
 IMPLICIT NONE
 
@@ -8,130 +9,162 @@ SAVE
 
 !     ------------------------------------------------------------------
 
-!*    Full-POS working arrays - level 4
-
 ! === DYNAMIC POST-PROCESSING ===
 
-!     DIMENSIONING :
+TYPE TRQ3FP
 
-!     NTFPP  : total number of fields in P levels
-!     NTFPH  : total number of fields in H levels
-!     NTFPTH : total number of fields in THETA levels
-!     NTFPPV : total number of fields in PV levels
-!     NTFPS  : total number of fields in eta levels
-!     NTFPI  : total number of fields in T levels
-!     NTFPF  : total number of fields in F (Flight) levels
+! Number of fields
+INTEGER(KIND=JPIM) :: NPPFIELDG = 0
+! Maximum number of levels (0 may stand for surface fields ?? will see later)
+INTEGER(KIND=JPIM) :: NPXLEV = 0
+! Spectral fit to be perfomed on source geometry (1), target geometry (2), or not (0). What about 2D fields ?
+! Does "2" implies spectral output ?
+INTEGER(KIND=JPIM) :: NFIT = 0
+! Kind of generic spectral filter : 
+! no filter (1), gaussian filter (2) or low-pass filter on homogenous resolution spectrum for for stretched geometry (3)
+INTEGER(KIND=JPIM) :: NSPFIL = 1
+! Possible level values
+REAL(KIND=JPRB), ALLOCATABLE :: ZPXLEV(:)
+! Fields internal codes
+INTEGER(KIND=JPIM), ALLOCATABLE :: ICOD(:)
+! actual number of levels for each field
+INTEGER(KIND=JPIM), ALLOCATABLE :: NPPLEVG(:)
+! level values for each field
+INTEGER(KIND=JPIM), ALLOCATABLE :: ILEV(:,:)
+! number of domains for each level of each field
+INTEGER(KIND=JPIM), ALLOCATABLE :: IDOM(:,:)
+! domain indexes for  each level of each field
+INTEGER(KIND=JPIM), ALLOCATABLE :: IDMP(:,:,:)
 
-!     NOFPP  : total number of P levels for each field 
-!     NOFPH  : total number of H levels for each field 
-!     NOFPTH : total number of THETA levels for each field 
-!     NOFPPV : total number of PV levels for each field 
-!     NOFPS  : total number of eta levels for each field 
-!     NOFPI  : total number of T levels for each field 
-!     NOFPF  : total number of Flight levels for each field
+END TYPE TRQ3FP
 
-!     NAFPP  : total number of subdomains for each P level of each field
-!     NAFPH  : total number of subdomains for each H level of each field
-!     NAFPT  : total number of subdomains for each THETA level of each field
-!     NAFPV  : total number of subdomains for each PV level of each field
-!     NAFPS  : total number of subdomains for each eta level of each field
-!     NAFPI  : total number of subdomains for each T level of each field
-!     NAFPF  : total number of subdomains for each Flight level of each field
+TYPE TRQ2FP
 
-!     NOFP2F : total number of 2D fields 
-!     NOFP2A : total number of subdomains for each 2D field
+INTEGER(KIND=JPIM) :: NPPFIELDG = 0
+INTEGER(KIND=JPIM), ALLOCATABLE :: ICOD(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: IDOM(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: IDMP(:,:)
 
-!     INDEX ARRAYS :
+END TYPE TRQ2FP
 
-!     NCPFP : field pointers in P levels
-!     NCHFP : field pointers in H levels
-!     NCTFP : field pointers in THETA levels
-!     NCVFP : field pointers in PV levels
-!     NCSFP : field pointers in eta levels
-!     NCIFP : field pointers in T levels
-!     NCFFP : field pointers in Flight levels
 
-!     NPFP : P     level pointers for each field
-!     NHFP : H     level pointers for each field
-!     NTFP : THETA level pointers for each field
-!     NVFP : PV    level pointers for each field
-!     NSFP : eta   level pointers for each field
-!     NIFP : T   level pointers for each field
-!     NFFP : F     level pointers for each field
+TYPE TRQFPDYN
 
-!     NIPFP : subdomain index for each P level of each field
-!     NIHFP : subdomain index for each H level of each field
-!     NITFP : subdomain index for each THETA level of each field
-!     NIVFP : subdomain index for each PV level of each field
-!     NISFP : subdomain index for each eta level of each field
-!     NIIFP : subdomain index for each TEMP level of each field
-!     NIFFP : subdomain index for each Flight level of each field
+! Pressure levels
+TYPE(TRQ3FP) :: YPR
+! isentropic (Theta) levels 
+TYPE(TRQ3FP) :: YTH
+! Potential Vorticity levels
+TYPE(TRQ3FP) :: YPV
+! Height (above orography) levels
+TYPE(TRQ3FP) :: YHO
+! Eta (s) levels
+TYPE(TRQ3FP) :: YES
+! Flight (altitude in feet) levels
+TYPE(TRQ3FP) :: YFL
+! isothermic (T) levels
+TYPE(TRQ3FP) :: YIT
+! 2D fields
+TYPE(TRQ2FP) :: Y2D
 
-!     NC2FP : 2-D field pointers
-!     NI2FP : subdomain index for each 2D field
+END TYPE TRQFPDYN
 
-! === PHYSICAL POST-PROCESSING ===
+CONTAINS
 
-!     NFPOSPHY: number of fields
-!     NCPHYFP : Fields codes
-!     NAPHYFP : Number of subdomains for each field
-!     NIPHYFP : Subdomains pointers for each field
+SUBROUTINE ALLOCATE_TRQ3FP(KFIELD,KLEV,KDOM,LDPRINT,KULOUT,YD)
 
-INTEGER(KIND=JPIM),ALLOCATABLE:: NOFPP(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NOFPH(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NOFPS(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NOFPPV(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NOFPTH(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NOFPF(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NOFPI(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NCPFP(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NCHFP(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NCFFP(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NCTFP(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NCVFP(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NCSFP(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NCIFP(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NAFPP(:,:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NAFPH(:,:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NAFPT(:,:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NAFPV(:,:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NAFPS(:,:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NAFPI(:,:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NAFPF(:,:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NIPFP(:,:,:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NIHFP(:,:,:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NITFP(:,:,:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NIVFP(:,:,:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NISFP(:,:,:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NIIFP(:,:,:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NIFFP(:,:,:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NPFP(:,:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NHFP(:,:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NTFP(:,:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NVFP(:,:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NSFP(:,:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NIFP(:,:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NFFP(:,:)
+! To allocate and initialize 3D dynamic fields pp request
 
-INTEGER(KIND=JPIM),ALLOCATABLE:: NOFP2A(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NC2FP(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NI2FP(:,:)
+INTEGER(KIND=JPIM), INTENT(IN) :: KFIELD
+INTEGER(KIND=JPIM), INTENT(IN) :: KLEV
+INTEGER(KIND=JPIM), INTENT(IN) :: KDOM
+LOGICAL,            INTENT(IN) :: LDPRINT
+INTEGER(KIND=JPIM), INTENT(IN) :: KULOUT
+TYPE(TRQ3FP),       INTENT(OUT) :: YD
 
-INTEGER(KIND=JPIM) :: NOFP2F
-INTEGER(KIND=JPIM) :: NTFPP
-INTEGER(KIND=JPIM) :: NTFPH
-INTEGER(KIND=JPIM) :: NTFPF
-INTEGER(KIND=JPIM) :: NTFPTH
-INTEGER(KIND=JPIM) :: NTFPPV
-INTEGER(KIND=JPIM) :: NTFPS
-INTEGER(KIND=JPIM) :: NTFPI
+INTEGER(KIND=JPIM) :: JDOM, JLEV, JFLD
 
-INTEGER(KIND=JPIM),ALLOCATABLE:: NCPHYFP(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NAPHYFP(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NIPHYFP(:,:)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTEGER(KIND=JPIM) :: NFPOSPHY
+IF (LHOOK) CALL DR_HOOK('YOM4FPOS:ALLOCATE_TRQ3FP',0,ZHOOK_HANDLE)
 
+YD%NPXLEV=KLEV
+
+ALLOCATE(YD%ZPXLEV(KLEV))
+IF(LDPRINT) WRITE(KULOUT,'(1X,''ARRAY '',A10,'' ALLOCATED '',8I8)') 'YD%ZPXLEV    ',SIZE(YD%ZPXLEV   ),SHAPE(YD%ZPXLEV   )
+
+YD%NPPFIELDG=KFIELD
+
+ALLOCATE(YD%ICOD(KFIELD))
+IF(LDPRINT) WRITE(KULOUT,'(1X,''ARRAY '',A10,'' ALLOCATED '',8I8)') 'YD%ICOD    ',SIZE(YD%ICOD   ),SHAPE(YD%ICOD   )
+
+ALLOCATE(YD%NPPLEVG(KFIELD))
+YD%NPPLEVG(:)=KLEV
+IF(LDPRINT) WRITE(KULOUT,'(1X,''ARRAY '',A10,'' ALLOCATED '',8I8)') 'YD%NPPLEVG    ',SIZE(YD%NPPLEVG   ),SHAPE(YD%NPPLEVG   )
+
+ALLOCATE(YD%ILEV(KLEV,KFIELD))
+DO JFLD=1,KFIELD
+  DO JLEV=1,KLEV
+    YD%ILEV(JLEV,JFLD)=JLEV
+  ENDDO
+ENDDO
+IF(LDPRINT) WRITE(KULOUT,'(1X,''ARRAY '',A10,'' ALLOCATED '',8I8)') 'YD%ILEV   ',SIZE(YD%ILEV   ),SHAPE(YD%ILEV   )
+
+ALLOCATE(YD%IDOM(KLEV,KFIELD))
+YD%IDOM(:,:)=KDOM
+IF(LDPRINT) WRITE(KULOUT,'(1X,''ARRAY '',A10,'' ALLOCATED '',8I8)') 'YD%IDOM   ',SIZE(YD%IDOM   ),SHAPE(YD%IDOM   )
+
+ALLOCATE(YD%IDMP(KDOM,KLEV,KFIELD))
+DO JFLD=1,KFIELD
+  DO JLEV=1,KLEV
+    DO JDOM=1,KDOM
+      YD%IDMP(JDOM,JLEV,JFLD)=JDOM
+    ENDDO
+  ENDDO
+ENDDO
+IF(LDPRINT) WRITE(KULOUT,'(1X,''ARRAY '',A10,'' ALLOCATED '',8I8)') 'YD%IDMP    ',SIZE(YD%IDMP   ),SHAPE(YD%IDMP   )
+
+IF (LHOOK) CALL DR_HOOK('YOM4FPOS:ALLOCATE_TRQ3FP',1,ZHOOK_HANDLE)
+
+END SUBROUTINE ALLOCATE_TRQ3FP
+
+
+SUBROUTINE ALLOCATE_TRQ2FP(KFIELD,KDOM,LDPRINT,KULOUT,YD)
+
+! To allocate and initialize 2D dynamic fields pp request
+
+INTEGER(KIND=JPIM), INTENT(IN) :: KFIELD
+INTEGER(KIND=JPIM), INTENT(IN) :: KDOM
+LOGICAL,            INTENT(IN) :: LDPRINT
+INTEGER(KIND=JPIM), INTENT(IN) :: KULOUT
+TYPE(TRQ2FP),       INTENT(OUT) :: YD
+
+INTEGER(KIND=JPIM) :: JDOM, JFLD
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+IF (LHOOK) CALL DR_HOOK('YOM4FPOS:ALLOCATE_TRQ2FP',0,ZHOOK_HANDLE)
+
+YD%NPPFIELDG=KFIELD
+
+ALLOCATE(YD%ICOD(KFIELD))
+IF(LDPRINT) WRITE(KULOUT,'(1X,''ARRAY '',A10,'' ALLOCATED '',8I8)') 'YD%ICOD    ',SIZE(YD%ICOD   ),SHAPE(YD%ICOD   )
+
+ALLOCATE(YD%IDOM(KFIELD))
+YD%IDOM(:)=KDOM
+IF(LDPRINT) WRITE(KULOUT,'(1X,''ARRAY '',A10,'' ALLOCATED '',8I8)') 'YD%IDOM   ',SIZE(YD%IDOM   ),SHAPE(YD%IDOM   )
+
+ALLOCATE(YD%IDMP(KDOM,KFIELD))
+DO JFLD=1,KFIELD
+  DO JDOM=1,KDOM
+    YD%IDMP(JDOM,JFLD)=JDOM
+  ENDDO
+ENDDO
+IF(LDPRINT) WRITE(KULOUT,'(1X,''ARRAY '',A10,'' ALLOCATED '',8I8)') 'YD%IDMP    ',SIZE(YD%IDMP   ),SHAPE(YD%IDMP   )
+
+IF (LHOOK) CALL DR_HOOK('YOM4FPOS:ALLOCATE_TRQ2FP',1,ZHOOK_HANDLE)
+
+END SUBROUTINE ALLOCATE_TRQ2FP
 !     ------------------------------------------------------------------
 END MODULE YOM4FPOS
 

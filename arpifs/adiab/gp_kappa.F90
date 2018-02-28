@@ -39,8 +39,8 @@ SUBROUTINE GP_KAPPA(&
 !          PLHU0       - zonal wind time t at half levels.
 !          PLHV0       - meridian wind time t at half levels.
 !          PRES0       - prehyds at t.
-!          PSPT0L      - semi-reduced zonal derivative of "ln(prehyds)" at t.
-!          PSPT0M      - semi-reduced merid derivative of "ln(prehyds)" at t.
+!          PSPT0L      - zonal derivative of "ln(prehyds)" at t.
+!          PSPT0M      - merid derivative of "ln(prehyds)" at t.
 !          PRDELP      - 1/(pressure depth of layers) at t.
 !          PSLHDA      - Scaling factor of the deformation in f(d) function
 !                        (including the model resolution correction)

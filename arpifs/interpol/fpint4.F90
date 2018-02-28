@@ -1,4 +1,4 @@
-SUBROUTINE FPINT4(KASLB1,KSLWIDE,KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF,KDER, &
+SUBROUTINE FPINT4(KASLB1,KFPROW,KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF,KDER, &
  & KDMP,LDML,LDNRST,KBOX,KL0,PWXX,PWXY,LDMASK,PBUF,PROW,PUNDEF)
 
 !**** *FPINT4*  - FULL-POS horizontal interpolator.
@@ -28,7 +28,7 @@ SUBROUTINE FPINT4(KASLB1,KSLWIDE,KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF,KDER, &
 
 !        INPUT:
 !         KASLB1   : size of interpolation buffer (core + halo)
-!         KSLWIDE  : width of halo part of interpolation buffer
+!         KFPROW   : number of raw adresses needed for horizontal interpolations
 !         KFIELDS  : number of fields in row.
 !         KGPST    : first output point in row.
 !         KGPEND   : last output point in row.
@@ -98,7 +98,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KASLB1
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSLWIDE
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFPROW
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELDS
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFPROMA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDBUF
@@ -109,9 +109,9 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KDMP(KFLDBUF)
 LOGICAL           ,INTENT(IN)    :: LDML
 LOGICAL           ,INTENT(IN)    :: LDNRST(KFIELDS)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KBOX(KGPEND)
-INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(KFPROMA,KSLWIDE+1)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PWXX(KGPEND,4)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PWXY(KGPEND,5:16)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(KFPROMA,KFPROW)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PWXX(KFPROMA,4)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PWXY(KFPROMA,5:16)
 LOGICAL           ,INTENT(IN)    :: LDMASK(KFIELDS)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBUF(KASLB1*KFLDBUF)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PROW(KFPROMA,KFIELDS)
@@ -135,6 +135,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     -----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('FPINT4',0,ZHOOK_HANDLE)
 !     -----------------------------------------------------------------------
+
+IF (KFPROW < 4) CALL ABOR1('FPINT4 : KFPROW TOO SMALL') ! because it supports also the multilinear interpolations
 
 LLIZNA = PRESENT (PUNDEF)
 

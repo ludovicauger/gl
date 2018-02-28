@@ -1,10 +1,10 @@
 MODULE YOMFPC
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  , ONLY : JPIM     ,JPRB
+USE YOMCT0    , ONLY : JPNPST
 
-USE PARFPOS, ONLY : JPOS2DF  ,JPOS3DF  ,JPOS3H   ,JPOS3P   ,JPOS3PV  , &
- & JPOS3S   ,JPOS3TH  ,JPOSCFU  ,JPOSDIR  ,JPOSLEN  ,JPOSDOM  , &
- & JPOSSGP  ,JPOSXFU  ,JPOS3I   ,JPOS3F   ,JPOSSAT
+USE PARFPOS, ONLY : JPOSDIR, JPOSLEN  ,JPOSDOM, JPOS2DF  ,JPOS3DF  ,JPOS3H   ,JPOS3P   ,JPOS3PV  , &
+ & JPOS3S   ,JPOS3TH  ,JPOSCFU  ,JPOSSGP  ,JPOSXFU  ,JPOS3I   ,JPOS3F   ,JPOSSAT
 
 IMPLICIT NONE
 
@@ -12,13 +12,44 @@ SAVE
 
 !     ------------------------------------------------------------------
 
+! === TECHNICAL CONSTANTS ===
+
+!     LTRACEFP: trace for Full-POS computations
+!     LALLOFP : trace for Full-POS allocations/deallocations
+!     LFPMOIS: Month contolled against climatology :
+!     L_READ_MODEL_DATE: if: .TRUE. read date from the model
+!               .F. => month of the model (forecast)
+!               .T. => month of the file
+!     LFPPACKING : Enable/disable packing/unpacking of model fields before doing inline post-processing
+!     NFPCHKDAT  : Check the consistency of the date in pp files (1) or not (0)
+!     NFPSFXWRT  : Write Surfex PREP fields after interpolations (0) ; or write interpolated fields directly (1)
+!     LWIDER_DOM  : .TRUE. if the output domain is allowed to be larger than the input one
+!     RWIDOM     : Global missing value
+
+
+! Parameters needed to control different objects simultaneously
+
+!     CFPDIR : prefix for the output files
+!     CFPFMT : format of the output files ('MODEL','GAUSS','LELAM' or 'LALON')
+!     CFPDOM : names of the subdomains
+!     CFPMONIPATH_IN  : pathname of control files in input (allows to support multiple objects)
+!     CFPMONIPATH_OUT : pathname of control file in output (allows to support multiple objects)
+!     NFPGRIB    : level of GRIB coding
+!                0 : no packing at all
+!                1 : standard GRIB-0 encoding
+!                2 : modified GRIB-0 encoding
+!                3 : standard GRIB-1 encoding
+!                4 : hollow fields GRIB-1 encoding
+!              181 : GRIB-2 encoding
+!     NFPOSTS    : array containing postprocessing steps
+!     NFPOSTSMIN : array containing postprocessing steps in minutes for sub-hour outputs
+!     NFRFPOS    : frequency of post-processing events
+
+
 !*    Scientific and technical variables
 
 ! === TECHNICAL VARIABLES ===
 
-!     CFPDIR : prefix (path) for the output files
-!     CFPFMT : format of the output files ('MODEL','GAUSS','LELAM' or 'LALON')
-!     CFPDOM : names of the subdomains
 !     CFP3DF : names 3D dynamics fields to compute
 !     CFP2DF : names 2D dynamics fields to compute
 !     CFPPHY : names of physical fields to be post-processed
@@ -48,13 +79,6 @@ SAVE
 !     MFPSAT : Satellite/channel for simulated satellite images
 !     NRFP3S : post-processing eta levels (CONF. 927 only)
 
-!     LTRACEFP: trace for Full-POS computations
-!     LALLOFP : trace for Full-POS allocations/deallocations
-!     NFPGRIB : level of GRIB coding in output file ARPEGE/ALADIN.
-!               0 : no packing at all
-!               1 : standart GRIB encoding
-!               2 : modified GRIB encoding
-
 !     NFP3DFS: useful dimension of MFP3DFS
 !     NFP3DFH: useful dimension of MFP3DFH
 !     NFP3DFT: useful dimension of MFP3DFT
@@ -64,11 +88,6 @@ SAVE
 !     NFP3DFF: useful dimension of MFP3DFF
 !     NFP2DF : useful dimension of CFP2DF
 !     NFPPHY : useful dimension of CFPPHY
-!     NFPSAT : useful dimension of MFPSAT 
-!     NFPCHKDAT: date control of an existing post-precessing file
-!                =0 no abort if date differs
-!                =1 abort (default)
-!     L_READ_MODEL_DATE: if: .TRUE. read date from the model
 
 !     LFPLOSP : .TRUE. = Fill Ps array with Log(Ps)
 !     LFPRH100 : .TRUE. to convert relative humidity in percent
@@ -112,6 +131,9 @@ SAVE
 !              =3 shifting mean from the climatological fields of the current
 !                 month to the ones of the closest month
 
+!     LCLIMALBEDOS : to read albedos in clim file (for compatibility with old clim files without them)
+!     LCLIMAEROSOL : to read aerosols in clim file (for compatibility with old clim files without them)
+!     LCLIMOZONE   : to read ozone coefficients in clim file (for compatibility with old clim files without them)
 !     NFPINDYN : type of interpolations for dynamical fields
 !     NFPINPHY : type of interpolations for  physical fields
 !                4 for bilinear, 12 for quadratic
@@ -129,9 +151,6 @@ SAVE
 !              cap in the computation of variables on constant PV surfaces
 !     LFPISOPV : .T. => new diagnostic for computing an iso-PV level
 !     NITERPV : Nb of vertical iter (1, 2 or 3) used in iso-PV level computing
-!     LFPMOIS: Month allowed for climatology usage :
-!               .F. => month of the model (forecast)
-!               .T. => month of the file
 !     NFPLAKE : To overwrite created lakes or islands by specific data :
 !               0 => do not overwrite
 !              -1 => overwrite with rhoughly interpolated data
@@ -152,7 +171,6 @@ SAVE
 !                 0 => no mask
 !                 1 => land-sea mask
 !                 2 => land mask, sea mask
-!     LMOCONVAR  : if true mocon is computed from N-1 level parameters (for varpack use)
 !     RENTRA     : entrainement coefficient, if 0, (default) no entrainement is performed,
 !                  allows to have an even more complicated choice of options for cape computation
 !     FPRHMIN,FPRHMAX: min and max allowed values for relative humidity in pp.
@@ -172,11 +190,7 @@ SAVE
 !     RFPBSCAL   : scalar parameter for Boyd periodization ("L" in Boyd's paper)
 !
 !     NFPSFXINT  : 0 = 4 point interpolation for PREP fields, 1 = boxed average
-!     NFPSFXWRT  : 0 = Write PREP fields; 1 = write interpolated fields
-!     LFPPACKING : Enable/disable packing/unpacking of model fields before doing inline post-processing
-!     LWIDER_DOM : key in order to allow post-processing over wider arrival domains
-!                  than the departure domain. 
-!     RWIDOM
+
 
 ! Options for Interoperability IFS+TESSEL -> ARPEGE/AROME+ISBA
 !     TSRESERV1  : Icing temperature for surface soil frost
@@ -213,57 +227,120 @@ SAVE
 !    RSNSTPX : minimum deep soil temperature for melting of snow
 !    RSNSMOD : Reference snow depth for normalization
 
-CHARACTER (LEN = JPOSDIR) ::  CFPDIR
-CHARACTER (LEN = 5) ::  CFPFMT
-CHARACTER (LEN = JPOSLEN) ::  CFPDOM(JPOSDOM)
-CHARACTER (LEN = 12) ::  CFP3DF(JPOS3DF)
-CHARACTER (LEN = 16) ::  CFP2DF(JPOS2DF)
-CHARACTER (LEN = 16) ::  CFPPHY(JPOSSGP)
-CHARACTER (LEN = 16) ::  CFPCFU(JPOSCFU)
-CHARACTER (LEN = 16) ::  CFPXFU(JPOSXFU)
-LOGICAL :: L_READ_MODEL_DATE
-INTEGER(KIND=JPIM) :: MFP3DFS(JPOS3DF)
-INTEGER(KIND=JPIM) :: MFP3DFP(JPOS3DF)
-INTEGER(KIND=JPIM) :: MFP3DFH(JPOS3DF)
-INTEGER(KIND=JPIM) :: MFP3DFT(JPOS3DF)
-INTEGER(KIND=JPIM) :: MFP3DFV(JPOS3DF)
-INTEGER(KIND=JPIM) :: MFP3DFI(JPOS3DF)
-INTEGER(KIND=JPIM) :: MFP3DFF(JPOS3DF)
-INTEGER(KIND=JPIM) :: MFP2DF(JPOS2DF)
-INTEGER(KIND=JPIM) :: MFPPHY(JPOSSGP)
 
-REAL(KIND=JPRB) :: RFP3P(JPOS3P)
-REAL(KIND=JPRB) :: RFP3H(JPOS3H)
-REAL(KIND=JPRB) :: RFP3TH(JPOS3TH)
-REAL(KIND=JPRB) :: RFP3PV(JPOS3PV)
-REAL(KIND=JPRB) :: RFP3I(JPOS3I)
-REAL(KIND=JPRB) :: RFP3F(JPOS3F)
-INTEGER(KIND=JPIM) :: MFPSAT(JPOSSAT)
-INTEGER(KIND=JPIM) :: NRFP3S(JPOS3S)
+LOGICAL :: LTRACEFP = .TRUE.
+LOGICAL :: LALLOFP = .FALSE.
+LOGICAL :: LFPMOIS = .FALSE.
+LOGICAL :: L_READ_MODEL_DATE = .FALSE.
+LOGICAL :: LFPPACKING = .FALSE.
+LOGICAL :: LOCEDELAY = .FALSE.
+LOGICAL :: LWIDER_DOM = .FALSE.
+INTEGER(KIND=JPIM) :: NFPCHKDAT = 1
+INTEGER(KIND=JPIM) :: NFPSFXWRT = 0
+REAL(KIND=JPRB) :: RWIDOM
 
-INTEGER(KIND=JPIM) :: NFP3DFS
-INTEGER(KIND=JPIM) :: NFP3DFP
-INTEGER(KIND=JPIM) :: NFP3DFH
-INTEGER(KIND=JPIM) :: NFP3DFT
-INTEGER(KIND=JPIM) :: NFP3DFV
-INTEGER(KIND=JPIM) :: NFP3DFI
-INTEGER(KIND=JPIM) :: NFP3DFF
-INTEGER(KIND=JPIM) :: NFP2DF
-INTEGER(KIND=JPIM) :: NFPPHY
-INTEGER(KIND=JPIM) :: NFPSAT
-INTEGER(KIND=JPIM) :: NFPGRIB
-INTEGER(KIND=JPIM) :: NFPCLI
-INTEGER(KIND=JPIM) :: NFPINDYN
-INTEGER(KIND=JPIM) :: NFPINPHY
-INTEGER(KIND=JPIM) :: NFPCAPE
-REAL(KIND=JPRB) :: RFPBSCAL
-REAL(KIND=JPRB) :: RFPCORR
-REAL(KIND=JPRB) :: RFPCSAB
-REAL(KIND=JPRB) :: RFPCD2
-REAL(KIND=JPRB) :: RFPVCAP
-REAL(KIND=JPRB) :: RENTRA
-REAL(KIND=JPRB) :: FPRHMIN
-REAL(KIND=JPRB) :: FPRHMAX
+
+TYPE TNAMFPL
+
+CHARACTER (LEN = 12) ::  CFP3DF(JPOS3DF) = ' '
+CHARACTER (LEN = 16) ::  CFPPHY(JPOSSGP) = ' '
+
+INTEGER(KIND=JPIM) :: MFP3DFS(JPOS3DF) = 0
+INTEGER(KIND=JPIM) :: MFP3DFP(JPOS3DF) = 0
+INTEGER(KIND=JPIM) :: MFP3DFH(JPOS3DF) = 0
+INTEGER(KIND=JPIM) :: MFP3DFT(JPOS3DF) = 0
+INTEGER(KIND=JPIM) :: MFP3DFV(JPOS3DF) = 0
+INTEGER(KIND=JPIM) :: MFP3DFI(JPOS3DF) = 0
+INTEGER(KIND=JPIM) :: MFP3DFF(JPOS3DF) = 0
+INTEGER(KIND=JPIM) :: MFP2DF(JPOS2DF) = 0
+
+REAL(KIND=JPRB) :: RFP3P(JPOS3P)   = -9._JPRB
+REAL(KIND=JPRB) :: RFP3H(JPOS3H)   = -9._JPRB
+REAL(KIND=JPRB) :: RFP3TH(JPOS3TH) = -9._JPRB
+REAL(KIND=JPRB) :: RFP3PV(JPOS3PV) = 9999000000._JPRB
+REAL(KIND=JPRB) :: RFP3I(JPOS3I)   = -9999._JPRB
+REAL(KIND=JPRB) :: RFP3F(JPOS3F)   = -9._JPRB
+INTEGER(KIND=JPIM) :: NRFP3S(JPOS3S) = -9
+
+INTEGER(KIND=JPIM) :: NFP3DFS = 0
+INTEGER(KIND=JPIM) :: NFP3DFP = 0
+INTEGER(KIND=JPIM) :: NFP3DFH = 0
+INTEGER(KIND=JPIM) :: NFP3DFT = 0
+INTEGER(KIND=JPIM) :: NFP3DFV = 0
+INTEGER(KIND=JPIM) :: NFP3DFI = 0
+INTEGER(KIND=JPIM) :: NFP3DFF = 0
+INTEGER(KIND=JPIM) :: NFP2DF = 0
+
+INTEGER(KIND=JPIM) :: MFPPHY(JPOSSGP) = -9999
+INTEGER(KIND=JPIM) :: NFPPHY = 0
+INTEGER(KIND=JPIM) :: MFPSAT(JPOSSAT) = -9
+INTEGER(KIND=JPIM) :: NFPSAT = 0
+CHARACTER (LEN = 16) ::  CFPCFU(JPOSCFU) = ' '
+CHARACTER (LEN = 16) ::  CFPXFU(JPOSXFU) = ' '
+CHARACTER (LEN = 16) ::  CFP2DF(JPOS2DF) = ' '
+
+END TYPE TNAMFPL
+
+
+! parameters driving the horizontal interpolations
+! Special structure (to be re-worked)
+
+TYPE TNAMFPINT
+
+LOGICAL :: LFPML_STD = .FALSE.
+LOGICAL :: LFPML_LAN = .FALSE.
+LOGICAL :: LFPML_SEA = .FALSE.
+INTEGER(KIND=JPIM) :: NFPINDYN = 12
+INTEGER(KIND=JPIM) :: NFPINPHY = 12
+INTEGER(KIND=JPIM) :: NFPSFXINT = 0
+REAL(KIND=JPRB) :: RFPCR_STD(2) = (/1._JPRB, 0._JPRB/)
+REAL(KIND=JPRB) :: RFPCR_LAN(2) = (/1._JPRB, 0._JPRB/)
+REAL(KIND=JPRB) :: RFPCR_SEA(2) = (/1._JPRB, 0._JPRB/)
+
+END TYPE TNAMFPINT
+
+TYPE TNAMFPSCI
+
+REAL(KIND=JPRB)    :: RFPVCAP
+REAL(KIND=JPRB)    :: FPRHMAX
+LOGICAL            :: LCRITSNOWTEMP
+LOGICAL            :: LFPRH100
+
+INTEGER(KIND=JPIM) :: NFPSURFEX = 0
+INTEGER(KIND=JPIM) :: NFPBOYD = 0
+REAL(KIND=JPRB)    :: RFPBSCAL = 3._JPRB
+LOGICAL            :: LFPCAPEX = .FALSE.
+INTEGER(KIND=JPIM) :: NFPCLI = 0
+LOGICAL            :: LCLIMALBEDOS = .TRUE.
+LOGICAL            :: LCLIMAEROSOL = .TRUE.
+LOGICAL            :: LCLIMOZONE = .TRUE.
+INTEGER(KIND=JPIM) :: NFPLAKE = 0
+INTEGER(KIND=JPIM) :: NFPMASK = 1
+INTEGER(KIND=JPIM) :: NFPSWI = 0
+INTEGER(KIND=JPIM) :: NFPCAPE = 2
+LOGICAL            :: LFPISOPV = .TRUE.
+INTEGER(KIND=JPIM) :: NITERPV = 3
+REAL(KIND=JPRB)    :: RENTRA = 0.0_JPRB
+REAL(KIND=JPRB)    :: FPRHMIN = 0.0_JPRB
+LOGICAL            :: LSATURCAP = .FALSE.
+LOGICAL            :: LFITBETWEEN = .FALSE.
+LOGICAL            :: LFPQ = .FALSE.
+LOGICAL            :: LFPLOSP = .FALSE.
+LOGICAL            :: LPUTZS = .TRUE.
+LOGICAL            :: LFPCLSTOGMV = .FALSE.
+REAL(KIND=JPRB)    :: TSRESERV1 = 272.15_JPRB ! as used in operation (2016)
+REAL(KIND=JPRB)    :: TSRESERV2 = 269.15_JPRB ! as used in operation (2016)
+REAL(KIND=JPRB)    :: TDELTA1 = 3._JPRB
+REAL(KIND=JPRB)    :: TDELTA2 = 7._JPRB
+REAL(KIND=JPRB)    :: RWPITPN = 273._JPRB
+REAL(KIND=JPRB)    :: RWPITPX = 273._JPRB
+REAL(KIND=JPRB)    :: RSNSTPN = 272._JPRB
+REAL(KIND=JPRB)    :: RSNSTPX = 272._JPRB
+REAL(KIND=JPRB)    :: RSNSMOD = 80._JPRB
+REAL(KIND=JPRB)    :: RFPCORR = 2943._JPRB ! roughly 300.*g
+REAL(KIND=JPRB)    :: RFPCSAB = 0.01_JPRB
+REAL(KIND=JPRB)    :: RFPCD2 = 0.001_JPRB
+
 INTEGER(KIND=JPIM) :: NFITP
 INTEGER(KIND=JPIM) :: NFITT
 INTEGER(KIND=JPIM) :: NFITV
@@ -279,49 +356,22 @@ INTEGER(KIND=JPIM) :: NSPFILF
 INTEGER(KIND=JPIM) :: NSPFILH
 INTEGER(KIND=JPIM) :: NSPFILS
 INTEGER(KIND=JPIM) :: NSPFIL2
-INTEGER(KIND=JPIM) :: NFPSWI
-LOGICAL :: LFITBETWEEN
-LOGICAL :: LSATURCAP
-LOGICAL :: LFPQ
-LOGICAL :: LTRACEFP
-LOGICAL :: LALLOFP
-LOGICAL :: LFPMOIS
-LOGICAL :: LFPLOSP
-LOGICAL :: LFPRH100
-LOGICAL :: LMOCONVAR
-LOGICAL :: LPUTZS
-LOGICAL :: LFPISOPV
-LOGICAL :: LFPCAPEX
-LOGICAL :: LFPML_STD
-LOGICAL :: LFPML_LAN
-LOGICAL :: LFPML_SEA
-LOGICAL :: LFPCLSTOGMV
-INTEGER(KIND=JPIM) :: NFPBOYD
-LOGICAL :: LCRITSNOWTEMP
-LOGICAL            :: LWIDER_DOM
-REAL(KIND=JPRB)    :: RWIDOM
-REAL(KIND=JPRB) :: TSRESERV1
-REAL(KIND=JPRB) :: TSRESERV2
-REAL(KIND=JPRB) :: TDELTA1
-REAL(KIND=JPRB) :: TDELTA2
-REAL(KIND=JPRB) :: RWPITPN
-REAL(KIND=JPRB) :: RWPITPX
-REAL(KIND=JPRB) :: RSNSTPN
-REAL(KIND=JPRB) :: RSNSTPX
-REAL(KIND=JPRB) :: RSNSMOD
-REAL(KIND=JPRB) :: RFPCR_STD(2)
-REAL(KIND=JPRB) :: RFPCR_LAN(2)
-REAL(KIND=JPRB) :: RFPCR_SEA(2)
-INTEGER(KIND=JPIM) :: NFPLAKE
-INTEGER(KIND=JPIM) :: NFPSURFEX
-INTEGER(KIND=JPIM) :: NFPMASK
-INTEGER(KIND=JPIM) :: NFPCHKDAT
-INTEGER(KIND=JPIM) :: NITERPV
-INTEGER(KIND=JPIM) :: NFPSFXINT = 0
-INTEGER(KIND=JPIM) :: NFPSFXWRT = 0
-LOGICAL            :: LFPPACKING
-LOGICAL            :: LOCEDELAY
 
+END TYPE TNAMFPSCI
+
+TYPE TNAMFPOBJ
+
+CHARACTER(LEN=5) :: CFPFMT
+CHARACTER(LEN=JPOSLEN) :: CFPDOM(JPOSDOM)
+CHARACTER(LEN=JPOSDIR) :: CFPDIR = ' '
+CHARACTER(LEN=180) :: CFPMONIPATH_IN = '.'
+CHARACTER(LEN=180) :: CFPMONIPATH_OUT = '.'
+INTEGER(KIND=JPIM) :: NFPGRIB
+INTEGER(KIND=JPIM) :: NFPOSTS(0:JPNPST) = 0
+INTEGER(KIND=JPIM) :: NFPOSTSMIN(0:JPNPST) = 0
+INTEGER(KIND=JPIM) :: NFRFPOS = 1
+
+END TYPE TNAMFPOBJ
 !     ------------------------------------------------------------------
 END MODULE YOMFPC
 

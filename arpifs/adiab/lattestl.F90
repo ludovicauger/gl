@@ -103,6 +103,7 @@ SUBROUTINE LATTESTL(YDGEOMETRY,YDGMV,YDGMV5,YDRIP,YDML_DYN,KST,KPROF,PDTS2,PBDT,
 !      K. Yessad (Oct 2013): allow NESC without ICI-PC scheme.
 !      K. Yessad (July 2014): Move some variables, rename some variables.
 !      K. Yessad (Dec 2016): Prune obsolete options.
+!      K. Yessad (Feb 2018): remove deep-layer formulations.
 ! End Modifications
 !     ------------------------------------------------------------------
 
@@ -163,8 +164,6 @@ REAL(KIND=JPRB) :: ZCMSLP, ZXIGP
 REAL(KIND=JPRB) :: ZXIDT0, ZXIDT9
 
 LOGICAL :: LLCT, LLCTC
-LOGICAL :: LLVERCOR
-LOGICAL :: LLRWSDLR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -177,7 +176,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('LATTESTL',0,ZHOOK_HANDLE)
 ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, &
  & YDMP=>YDGEOMETRY%YRMP,  YDSTA=>YDGEOMETRY%YRSTA, YDVAB=>YDGEOMETRY%YRVAB, YDVETA=>YDGEOMETRY%YRVETA, &
- & YDVFE=>YDGEOMETRY%YRVFE,  YDSTADLR=>YDGEOMETRY%YRSTADLR, YDLAP=>YDGEOMETRY%YRLAP, YDCSGLEG=>YDGEOMETRY%YRCSGLEG,  &
+ & YDVFE=>YDGEOMETRY%YRVFE,  YDLAP=>YDGEOMETRY%YRLAP, YDCSGLEG=>YDGEOMETRY%YRCSGLEG,  &
  & YDVSPLIP=>YDGEOMETRY%YRVSPLIP, YDVSLETA=>YDGEOMETRY%YRVSLETA, YDHSLMER=>YDGEOMETRY%YRHSLMER,  &
  & YDCSGEOM=>YDGEOMETRY%YRCSGEOM, YDCSGEOM_NB=>YDGEOMETRY%YRCSGEOM_NB, YDGSGEOM=>YDGEOMETRY%YRGSGEOM,  &
  & YDGSGEOM_NB=>YDGEOMETRY%YRGSGEOM_NB, &
@@ -208,11 +207,6 @@ ZXIDT0=1.0_JPRB+XIDT
 ZXIDT9=1.0_JPRB+XIDT
 ZXIGP=1.0_JPRB+XIDT
 
-! TL code uses thin layer equations even if the direct code uses deep-layer
-! equations.
-LLVERCOR=.FALSE.
-LLRWSDLR=.FALSE.
-
 ZCMSLP=RCMSLP0/(RD*RTSUR)
 
 !     ------------------------------------------------------------------
@@ -223,28 +217,13 @@ ZCMSLP=RCMSLP0/(RD*RTSUR)
 
 DO JROF=KST,KPROF
   ZRPRES5=1.0_JPRB/PRES5(JROF,NFLEVG)
-  ! calculation of ZSPTB5 would be required for LVERCOR=T
   ZSPTB(JROF)=ZRPRES5*PSDVBC(JROF,NFLEVG)&
    & - ZRPRES5*ZRPRES5*PSDVBC5(JROF,NFLEVG)*PRES0(JROF,NFLEVG)
 ENDDO
-IF (LLVERCOR) THEN
-  ! TL of "zsptb=zsptb*pvcasrs0h(nflevg)**2" not yet coded.
-ENDIF
-
-IF (LLVERCOR) THEN
-  ! TL of calculation of ZVWEI and ZVWEIM not yet coded.
-  ! Calculation of ZVWEI5 would be required (currently not coded).
-ELSE
-  ! ZVWEI5=YRVAB%VDELB; ZVWEI=0; both arrays are useless because:
-  ! * terms containing ZVWEI have been omitted.
-  ! * YRVAB%VDELB is used instead of ZVWEI5.
-ENDIF
 
 ! linear model at time t
 
 DO JROF=KST,KPROF
-  ! calculation of ZSPSI5 and incrementation of ZSPTB5 would be required for
-  ! LVERCOR=T.
   PB2(JROF,MSLB2SPSI)=PBDT(JROF)*PSDIV0(JROF)
   ZSPTB(JROF)=-PDTS2*ZSPTB(JROF)
 ENDDO
@@ -253,7 +232,6 @@ ENDDO
 
 DO JLEV=1,NFLEVG
   DO JROF=KST,KPROF
-    ! calculation of ZMOY1SP5 would be required for LVERCOR=T
     ZMOY1SP(JROF,JLEV)=PDTS2*(&
      & PGMV5(JROF,JLEV,YT5%MU)*PGMVS(JROF,YT0%MSPL)&
      & +PGMV5S(JROF,YT5%MSPL)*PGMV(JROF,JLEV,YT0%MU)&
@@ -262,38 +240,14 @@ DO JLEV=1,NFLEVG
      & +PGMV5S(JROF,YT5%MSPM)*PGMV(JROF,JLEV,YT0%MV)&
      & +ZCMSLP*POROGM(JROF)*PGMV(JROF,JLEV,YT0%MV) )
   ENDDO
-  IF (LLVERCOR) THEN
-    ! TL of multiplication of ZMOY1SP by PVCASRS0F not yet coded.
-  ENDIF
-  IF (LLRWSDLR) THEN
-    ! TL of multiplication of ZMOY1SP by a/r not yet coded.
-  ENDIF
   DO JROF=KST,KPROF
-    ! incrementation of ZMOY1SP5 would be required for LVERCOR=T
     ZMOY1SP(JROF,JLEV)=ZMOY1SP(JROF,JLEV)+ZSPTB(JROF)
   ENDDO
 ENDDO
 
 !*       *   Continuity equation.
 
-! ky: for optimisations aspects, cases .NOT.LVERCOR and LVERCOR have been
-!     separated here, contrary to what has been done in the direct code.
-!     LVERCOR case requires significantly more trajectory calculation and
-!     the code may be significantly more tricky than the non-LVERCOR one.
-
-IF (LTWOTL.AND.LLVERCOR) THEN
-
-  ! TL not yet coded.
-  ! This case requires more trajectory calculation because ZVWEI is not zero.
-  ! Start from the LVERCOR=T direct code to code it.
-
-ELSEIF (LTWOTL.AND. .NOT.LLVERCOR) THEN
-
-  ! LVERCOR=F: ZVWEI=0, ZVWEI5=YRVAB%VDELB and:
-  ! * terms containing ZVWEI have been omitted.
-  ! * YRVAB%VDELB is used instead of ZVWEI5.
-  ! * note that the direct code is mostly linear, so TL code is close to
-  !   direct code (only some constants disappear).
+IF (LTWOTL) THEN
 
   IF(.NOT.LLCT)THEN
 

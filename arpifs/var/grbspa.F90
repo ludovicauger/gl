@@ -1,3 +1,0 @@
-SUBROUTINE GRBSPA
-        ! dead code
-END SUBROUTINE GRBSPA

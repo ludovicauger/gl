@@ -32,6 +32,7 @@ MODULE INTDYN_MOD
 !  K. YESSAD (Feb 2014): some structures have been moved in INTDYNSL_MOD.
 !  F. Vana 13-Feb-2014  SLHD weights for heat variables
 !  K. Yessad (June 2017): Introduce NHQE model.
+!  K. Yessad (Feb 2018): remove deep-layer formulations.
 !-----------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -84,18 +85,6 @@ INTEGER(KIND=JPIM) :: M_KAP         ! "Kap = R/Cp" at full levels
 INTEGER(KIND=JPIM) :: NDIM          ! total number of fields allocated
 END TYPE TRCP
 
-!      1.04  Type TVERCOR: pointers for output of GPVC.. routines (option LVERCOR=T).
-
-TYPE TVERCOR
-INTEGER(KIND=JPIM) :: M_VCRSSAF     ! "rs/a" at full levels
-INTEGER(KIND=JPIM) :: M_VCRSSAH     ! "rs/a" at half levels
-INTEGER(KIND=JPIM) :: M_VCASRSF     ! "a/rs" at full levels
-INTEGER(KIND=JPIM) :: M_VCASRSH     ! "a/rs" at half levels
-INTEGER(KIND=JPIM) :: M_VCRSSAFL    ! zonal derivative of "rs/a" at full levels
-INTEGER(KIND=JPIM) :: M_VCRSSAFM    ! meridian derivative of "rs/a" at full levels
-INTEGER(KIND=JPIM) :: NDIM          ! total number of fields allocated
-END TYPE TVERCOR
-
 !      1.05  Type TNHPRE: pointers for output of GNHPRE, GNHPREH, GNHGRPRE.
 
 ! ??? expected to be coded later
@@ -117,10 +106,7 @@ INTEGER(KIND=JPIM) :: M_EVEL        ! etadot (d prehyd / d eta)
 INTEGER(KIND=JPIM) :: M_VVEL        ! omega / prehyd
 INTEGER(KIND=JPIM) :: M_PSDIV       ! vertical integral of divergence without the "lrubc" contrib
 INTEGER(KIND=JPIM) :: M_PSDVBC      ! vertical integral of divergence with the "lrubc" contrib
-INTEGER(KIND=JPIM) :: M_DIVDP       ! thin layer eqns: grad(vec(V) * (Delta prehyd))
-                                    ! lvercor=T: "grad((rs/a)*vec(V)*(Delta prehyd))"
-                                    ! lrwsdlr=T: "(a/r) grad((a/r)*vec(V)*(Delta presim))"
-                                    !  "grad" is the semi-reduced gradient ((r/a)nabla).
+INTEGER(KIND=JPIM) :: M_DIVDP       ! grad(vec(V) * (Delta prehyd))
 INTEGER(KIND=JPIM) :: NDIM          ! total number of fields allocated
 END TYPE TCTY
 
@@ -140,8 +126,6 @@ INTEGER(KIND=JPIM) :: M_TNDU        ! tendency for U-wind equation
 INTEGER(KIND=JPIM) :: M_TNDV        ! tendency for V-wind equation
 INTEGER(KIND=JPIM) :: M_TNDU_NOC    ! tendency for U-wind equation without Coriolis term
 INTEGER(KIND=JPIM) :: M_TNDV_NOC    ! tendency for V-wind equation without Coriolis term
-INTEGER(KIND=JPIM) :: M_TNDASRU     ! tendency for (a/r)*U-wind equation
-INTEGER(KIND=JPIM) :: M_TNDASRV     ! tendency for (a/r)*V-wind equation
 INTEGER(KIND=JPIM) :: M_TNDT        ! tendency for temperature
 INTEGER(KIND=JPIM) :: M_TNDPD       ! tendency for pressure departure variable
 INTEGER(KIND=JPIM) :: M_TNDVD       ! tendency for vertical divergence variable
@@ -205,13 +189,6 @@ TYPE(TRCP) :: YYTRCP0   ! at t
 TYPE(TRCP) :: YYTRCP5   ! at t (trajectory)
 TYPE(TRCP) :: YYTRCP9   ! at t-dt
 TYPE(TRCP) :: YYTRCP95  ! at t-dt (trajectory)
-
-!      2.04  Type TVERCOR.
-
-TYPE(TVERCOR) :: YYTVC0       ! at t
-TYPE(TVERCOR) :: YYTVC1       ! at t+dt
-TYPE(TVERCOR) :: YYTVCPP      ! for POS
-TYPE(TVERCOR) :: YYTVC        ! for GP.. routines
 
 !      2.05  Type TNHPRE.
 
@@ -297,12 +274,6 @@ CALL SUPTR_TRCP(YYTRCP0)
 CALL SUPTR_TRCP(YYTRCP5)
 CALL SUPTR_TRCP(YYTRCP9)
 CALL SUPTR_TRCP(YYTRCP95)
-
-! Type TVERCOR:
-CALL SUPTR_TVERCOR(YYTVC0)
-CALL SUPTR_TVERCOR(YYTVC1)
-CALL SUPTR_TVERCOR(YYTVCPP)
-CALL SUPTR_TVERCOR(YYTVC)
 
 ! Type TNHPRE:
 ! ??? expected to be coded later
@@ -465,38 +436,6 @@ YD%NDIM=3
 IF (LHOOK) CALL DR_HOOK('INTDYN_MOD:SUPTR_TRCP',1,ZHOOK_HANDLE)
 END SUBROUTINE SUPTR_TRCP
 
-!      3.04  Set-up for type TVERCOR.
-
-SUBROUTINE SUPTR_TVERCOR(YD)
-
-!--------------------------------------------------------------------------
-! Sets-up pointers for TVERCOR structure
-
-! YD       : contains pointers.
-!--------------------------------------------------------------------------
-
-TYPE(TVERCOR),              INTENT(OUT)   :: YD
-
-!--------------------------------------------------------------------------
-
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-!--------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('INTDYN_MOD:SUPTR_TVERCOR',0,ZHOOK_HANDLE)
-!--------------------------------------------------------------------------
-
-YD%M_VCRSSAF=1
-YD%M_VCRSSAH=2
-YD%M_VCASRSF=3
-YD%M_VCASRSH=4
-YD%M_VCRSSAFL=5
-YD%M_VCRSSAFM=6
-YD%NDIM=6
-
-!--------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('INTDYN_MOD:SUPTR_TVERCOR',1,ZHOOK_HANDLE)
-END SUBROUTINE SUPTR_TVERCOR
-
 !      3.05  Set-up for type TNHPRE.
 ! ??? expected to be coded later
 
@@ -592,37 +531,31 @@ IF (LNHEE) THEN
   YD%M_TNDV=2
   YD%M_TNDU_NOC=3
   YD%M_TNDV_NOC=4
-  YD%M_TNDASRU=5
-  YD%M_TNDASRV=6
-  YD%M_TNDT=7
-  YD%M_TNDPD=8
-  YD%M_TNDVD=9
-  YD%M_TNDGW=10
-  YD%NDIM=10
+  YD%M_TNDT=5
+  YD%M_TNDPD=6
+  YD%M_TNDVD=7
+  YD%M_TNDGW=8
+  YD%NDIM=8
 ELSEIF (LNHQE) THEN
   YD%M_TNDU=1
   YD%M_TNDV=2
   YD%M_TNDU_NOC=3
   YD%M_TNDV_NOC=4
-  YD%M_TNDASRU=5
-  YD%M_TNDASRV=6
-  YD%M_TNDT=7
-  YD%M_TNDVD=8
-  YD%M_TNDGW=9
+  YD%M_TNDT=5
+  YD%M_TNDVD=6
+  YD%M_TNDGW=7
   YD%M_TNDPD=1
-  YD%NDIM=9
+  YD%NDIM=7
 ELSE
   YD%M_TNDU=1
   YD%M_TNDV=2
   YD%M_TNDU_NOC=3
   YD%M_TNDV_NOC=4
-  YD%M_TNDASRU=5
-  YD%M_TNDASRV=6
-  YD%M_TNDT=7
+  YD%M_TNDT=5
   YD%M_TNDPD=1
   YD%M_TNDVD=1
   YD%M_TNDGW=1
-  YD%NDIM=7
+  YD%NDIM=5
 ENDIF
 
 !--------------------------------------------------------------------------

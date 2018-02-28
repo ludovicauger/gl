@@ -82,14 +82,6 @@ SUBROUTINE RADCFG(YDGEOMETRY,YDSURF,YDMODEL,KST,KEND,&
 
 !     Modifications.
 !     --------------
-!      Modified : 01-10-10 JJMorcrette: CCNs
-!      R. El Khatib : 01-08-07 Pruning options
-!      M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!      M.Hamrud      15-Jan-2005 Revised GPRCP
-!      M.Hamrud      01-Jul-2006 Revised surface fields
-!      JJMorcrette   20060511 MODIS albedo
-!      G. Balsamo    20070115 Soil type 
 !      N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !      S. Boussetta/G.Balsamo   May 2009   (Add variable LAI)
 !      K. Yessad (Jan 2011): remove useless overdimension.
@@ -97,6 +89,7 @@ SUBROUTINE RADCFG(YDGEOMETRY,YDSURF,YDMODEL,KST,KEND,&
 !      K. Yessad (July 2014): Move some variables.
 !      R. Hogan     (Nov 2014): Removed computation of ZMU0 - not used
 !      R. Hogan     (Apr 2015): Solar zenith angle calculated in cos_sza
+!      K. Yessad (Feb 2018): remove deep-layer formulations.
 !     ------------------------------------------------------------------
 
 USE TYPE_MODEL         , ONLY : MODEL
@@ -106,7 +99,6 @@ USE PARKIND1           , ONLY : JPIM, JPRB
 USE YOMHOOK            , ONLY : LHOOK, DR_HOOK
 USE YOMCT0             , ONLY : LTWOTL
 USE YOMCT3             , ONLY : NSTEP
-USE YOMDYNA            , ONLY : LRWSDLR
 USE INTDYN_MOD         , ONLY : YYTXYB
 
 !     ------------------------------------------------------------------
@@ -168,8 +160,6 @@ REAL(KIND=JPRB) :: ZXYB9  (YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG,YYTX
 
 REAL(KIND=JPRB) :: ZR9(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG),ZCP9(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
 
-REAL(KIND=JPRB),ALLOCATABLE :: ZSPD9(:,:)
-
 INTEGER(KIND=JPIM) ::  IEND, IENDC,  IST, ISTC, JAER, JK, JL, JROF
 INTEGER(KIND=JPIM) ::  IBL
 LOGICAL :: LLFSTEP
@@ -179,7 +169,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "gnhdlrb.intfb.h"
 #include "gphpre.intfb.h"
 #include "gprcp.intfb.h"
 #include "radpar.intfb.h"
@@ -192,7 +181,7 @@ ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YR
  & YDSPGEOM=>YDGEOMETRY%YSPGEOM, YDCSGEOM=>YDGEOMETRY%YRCSGEOM, YDCSGEOM_NB=>YDGEOMETRY%YRCSGEOM_NB, &
  & YDGSGEOM=>YDGEOMETRY%YRGSGEOM, &
  & YDGSGEOM_NB=>YDGEOMETRY%YRGSGEOM_NB, YDHSLMER=>YDGEOMETRY%YRHSLMER,  YDLAP=>YDGEOMETRY%YRLAP,  &
- & YDCSGLEG=>YDGEOMETRY%YRCSGLEG, YDSTA=>YDGEOMETRY%YRSTA, YDSTADLR=>YDGEOMETRY%YRSTADLR,  &
+ & YDCSGLEG=>YDGEOMETRY%YRCSGLEG, YDSTA=>YDGEOMETRY%YRSTA, &
  & YDVAB=>YDGEOMETRY%YRVAB, YDVETA=>YDGEOMETRY%YRVETA, YDVFE=>YDGEOMETRY%YRVFE, YDVSLETA=>YDGEOMETRY%YRVSLETA,  &
  & YDVSPLIP=>YDGEOMETRY%YRVSPLIP, &
   & YDPTRSLB2=>YDMODEL%YRML_DYN%YRPTRSLB2,YDRIP=>YDMODEL%YRML_GCONF%YRRIP,YDERAD=>YDMODEL%YRML_PHY_RAD%YRERAD, &
@@ -255,25 +244,6 @@ PDELP9=ZXYB9(:,:,YYTXYB%M_DELP)
 
 !*       3.3   Compute R, Cp 
 CALL GPRCP(NPROMA,IST,IEND,NFLEVG,PGFL=PGFL,KGFLTYP=9,PCP=ZCP9,PR=ZR9)
-
-!*       3.4   Transform "presim" pressures into "prehyd" pressures
-!              for input to the radiation scheme
-!              (deep-layer NH equations in the dynamics, but physics keeps
-!              the thin layer assumption and should see "prehyd" pressures
-!              only). 
-
-IF (LRWSDLR) THEN
-  ALLOCATE(ZSPD9(NPROMA,NFLEVG))
-  ! Ignore (provisionally) the NH effects in this calculation,
-  ! because GMV attribute YPH9%MSPD is not ready for the time being.
-  ! Normally, ZSPD9 should be <=> PGMV(.,.,YPH9%MSPD,IBL) in RADDRV.
-  ZSPD9(IST:IEND,1:NFLEVG)=0.0_JPRB
-  ! Transform "presim" quantities into "prehyd" quantities.
-  CALL GNHDLRB(YDGEOMETRY,NPROMA,IST,IEND,.TRUE.,POROG,PTT9,ZR9,ZSPD9, &
-   & PPRE9F,PPRE9,PDELP9,ZXYB9(1,1,YYTXYB%M_RDELP),ZXYB9(1,1,YYTXYB%M_LNPR),ZXYB9(1,1,YYTXYB%M_ALPH))
-  DEALLOCATE(ZSPD9)
-  ! PSPT9 should not be used from now on.
-ENDIF
 
 !*       3.5   Astronomy.
 

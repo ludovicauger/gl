@@ -67,6 +67,7 @@ SUBROUTINE HELDSUAREZ(YDVAB,YDDIMV,YDSURF, YDRIP,KIDIA, KFDIA, KLON, KLEV, &
 !      08-01-08 N. Wedi, rewrite, add forcing to other state
 !      K. Yessad (Jan 2011): remove useless overdimension.
 !      K. Yessad (July 2014): Move some variables.
+!      K. Yessad (Feb 2018): remove deep-layer formulations.
 !-----------------------------------------------------------------------
 
 USE YOMVERT            , ONLY : TVAB, VP00
@@ -74,7 +75,6 @@ USE YOMDIMV            , ONLY : TDIMV
 USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDYNA  , ONLY : LRWSDLR
 USE YOMCST   , ONLY : RPI, REA, RG, RD, RDAY, REPSM, RCPD
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT3   , ONLY : NSTEP
@@ -147,11 +147,6 @@ ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG, &
  & TSTEP=>YDRIP%TSTEP, &
  & YSD_X2D=>YDSURF%YSD_X2D, YSD_XAD=>YDSURF%YSD_XAD)
 !     ------------------------------------------------------------------
-
-IF (LRWSDLR) THEN
-  ! call to GPPREF+GPXYB+GPPREH valid for "presim", never for "prehyd".
-  WRITE (NULOUT,*) ' HELDSUAREZ: not properly adapted for LRWSDLR=T!!'
-ENDIF
 
 IPHASE1=2400*60*60
 IPHASE2=(240+24)*60*60

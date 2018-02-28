@@ -66,14 +66,15 @@ SUBROUTINE TRANSINV_NHCONV(YDGEOMETRY,YGFL,YDSP,&
 !   O. Marsden Aug 2016 : Removed use of SPA3, replaced by explicit spectral argument
 !   K. Yessad (Dec 2016): Prune obsolete options.
 !   K. Yessad (June 2017): Introduce NHQE model.
+!   K. Yessad (Feb 2018): remove deep-layer formulations.
 ! End Modifications
 !------------------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1     , ONLY : JPIM, JPRB
 USE YOMHOOK      , ONLY : LHOOK, DR_HOOK
-USE YOMCT0       , ONLY : LNHEE, LNHQE
-USE YOMDYNA      , ONLY : NVDVAR, NPDVAR, LRWSDLR
+USE YOMCT0       , ONLY : LNHQE
+USE YOMDYNA      , ONLY : NVDVAR, NPDVAR
 USE YOM_YGFL     , ONLY : TYPE_GFLD
 USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
@@ -199,34 +200,6 @@ IF ( NVDVAR == 4 ) THEN
     PI (1:NGPTOT,1:NFLEVG)=0.0_JPRB
     PIM(1:NGPTOT,1:NFLEVG)=0.0_JPRB
     PIL(1:NGPTOT,1:NFLEVG)=0.0_JPRB
-  ENDIF
-
-  ! * Rain, graupel and snow for AROME
-  PR(1:NGPTOT,1:NFLEVG) =0.0_JPRB
-  PS(1:NGPTOT,1:NFLEVG) =0.0_JPRB
-  PG(1:NGPTOT,1:NFLEVG) =0.0_JPRB
-
-ELSEIF (LNHEE.AND.LRWSDLR.AND.NVDVAR == 3) THEN
-
-  ! * specific humidity
-  IF (YQ%LSP) THEN
-    CALL SPEREE(YDGEOMETRY,NFLSUR,NFLEVG,YDSP%Q,PQ)
-  ELSE
-    PQ (1:NGPTOT,1:NFLEVG)=0.0_JPRB
-  ENDIF
-
-  ! * specific mass of liquid
-  IF (YL%LSP) THEN
-    CALL SPEREE(YDGEOMETRY,NFLSUR,NFLEVG,YDSP%L,PL)
-  ELSE
-    PL (1:NGPTOT,1:NFLEVG)=0.0_JPRB
-  ENDIF
-
-  ! * specific mass of ice
-  IF (YI%LSP) THEN
-    CALL SPEREE(YDGEOMETRY,NFLSUR,NFLEVG,YDSP%I,PI)
-  ELSE
-    PI (1:NGPTOT,1:NFLEVG)=0.0_JPRB
   ENDIF
 
   ! * Rain, graupel and snow for AROME

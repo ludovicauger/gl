@@ -45,39 +45,6 @@ SUBROUTINE EC_PHYS(YDGEOMETRY,YDGMV,YDSURF,YDMODEL,CDCONF,DIMS,&
 
 !     Modifications.
 !     --------------
-!      Modified 01-11-27 by S. Abdalla: Passing 7 fields to wave model.
-!        D.Salmond (15-10-01) FULLIMP mods
-!        K.YESSAD (04-JAN-2002): Pruning.
-!        JJMorcrette 02-09-30 PAR, UV, CAPE
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hortal      01-Dec-2003 Introduce extra-fields coming from the dynamics
-!        A.Tompkins    03-feb-2004 adding TCLW,TCIW
-!        A.Untch  (Mar-2004) Passed full GFL arrays to callpar
-!        P. Viterbo  24-05-2004  ZENES as callpar/postphy argument; Change surface units
-!        J. Hague      06-Dec-2004  Load balancing for Rain assimilation
-!        J. Hague      17-Feb-2005  Multiple Helpers for Load balancing
-!        S.Serrar      17-Oct-2005  add total column for CO2 and SF6
-!        M. Janiskova  25-Oct-2005  Initialization of GPCLOUDIN used by cloudsttl/ad
-!        D.Salmond     22-Nov-2005  Mods for coarser/finer physics
-!        J. Hague      22-Nov-2005  Clean Load balancing
-!        M.Hamrud      15-Jan-2006  Revised GPRCP
-!        JJMorcrette   20060525     MODIS albedo
-!        R. Engelen    02-Jun-2006  generic GHG total column
-!        A.Geer        04-Apr-2006  1DVar rain assimilation: modified failure codes
-!        M. Ko"hler    06-Jun-2006  Single Column Model option (LSCMEC) 
-!        JJMorcrette 20060721 PP of clear-sky PAR and TOA incident solar radiation
-!        JJMorcrette 20060807 PP of vertically integrated mass divergence VIMD
-!        S. Serrar     07-Sep-2006  changes to include few tracers used for diagnostics
-!        JJMorcrette   20060715     Desert dust climatological fields
-!        M.Hamrud      01-Jul-2006  Revised surface fields
-!        J. Bidlot     01-Dec-2006  add sea ice fraction to the list of fields for WAM
-!        JJMorcrette   20060925     DU, BC, OM, SO2, SOA climatological fields
-!        JJMorcrette   20061002     DDH for aerosol physics
-!        JJMorcrette   20070321     Prognostic aerosols for radiation and clouds
-!        A.Geer        23-Oct-2006  1DVar rain assimilation: more failure information
-!        C.O'Dell      30-Jan-2007  Added zenith & azimuth angles for 1DVar
-!        A.Geer        06-Mar-2007  Multiple sensors and streams in 1DVar
-!        M. Drusch     20-Mar-2007  Add call to save soil moisture for SEKF
 !        A. Geer       15-Apr-2008  Multiple sensors for rainy 4D-Var
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !        A. Beljaars   27-Mar-2009  WST instead of ZIDL to wave model
@@ -118,6 +85,7 @@ SUBROUTINE EC_PHYS(YDGEOMETRY,YDGMV,YDSURF,YDMODEL,CDCONF,DIMS,&
 !        R. Hogan      24-Apr-2015: Solar zenith angle computed in cos_sza
 !        A. Geer       04-Jan-2017 : Remove rainy 1D-Var code
 !        P. Lopez      30-May-2017 : Moved ground-based radars and rain-gauges from model to obs part.
+!        K. Yessad (Feb 2018): remove deep-layer formulations.
 ! End Modifications
 !     -----------------------------------------------------------------------------
 
@@ -130,7 +98,6 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : NFRCO, N6BINS, LTWOTL, LSCREEN
 USE YOMCT3   , ONLY : NSTEP
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDYNA  , ONLY : LRWSDLR
 USE YOMCST   , ONLY : RG, RD, RETV, RCPD
 USE TRAJECTORY_MOD, ONLY : LTRAJSAVE, LTRAJPHYS
 USE YOMANCS  , ONLY : RMDI
@@ -227,10 +194,6 @@ REAL (KIND=JPRB), TARGET :: ZPHYS2_Q    (DIMS%KLON,DIMS%KLEV)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-REAL(KIND=JPRB),ALLOCATABLE :: ZPRS1O(:,:),ZPRSF1O(:,:),ZSPD9(:,:)
-REAL(KIND=JPRB) :: ZASR2(YDGEOMETRY%YRDIM%NPROMDLR,DIMS%KLEV)
-REAL(KIND=JPRB) :: ZRSAH(YDGEOMETRY%YRDIM%NPROMDLR,0:DIMS%KLEV)
-
 !     ------------------------------------------------------------------
 
 TYPE (DDH_SURF_TYPE)  :: ZDDHS
@@ -242,7 +205,6 @@ TYPE (AUX_DIAG_TYPE) :: ZDIAG
 #include "phys_arrays_fin.intfb.h"
 #include "smos_screen.intfb.h"
 #include "cumcoe.intfb.h"
-#include "gnhdlrb.intfb.h"
 #include "gpgeo.intfb.h"
 #include "gphpre.intfb.h"
 #include "gprcp.intfb.h"
@@ -259,7 +221,7 @@ ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YR
  &   YDSPGEOM=>YDGEOMETRY%YSPGEOM, YDCSGEOM=>YDGEOMETRY%YRCSGEOM, YDCSGEOM_NB=>YDGEOMETRY%YRCSGEOM_NB, &
  &   YDGSGEOM=>YDGEOMETRY%YRGSGEOM, YDGSGEOM_NB=>YDGEOMETRY%YRGSGEOM_NB, &
  & YDHSLMER=>YDGEOMETRY%YRHSLMER,  YDLAP=>YDGEOMETRY%YRLAP, YDCSGLEG=>YDGEOMETRY%YRCSGLEG, YDSTA=>YDGEOMETRY%YRSTA, &
- & YDSTADLR=>YDGEOMETRY%YRSTADLR,  YDVAB=>YDGEOMETRY%YRVAB, YDVETA=>YDGEOMETRY%YRVETA,  &
+ & YDVAB=>YDGEOMETRY%YRVAB, YDVETA=>YDGEOMETRY%YRVETA,  &
  & YDVFE=>YDGEOMETRY%YRVFE, YDVSLETA=>YDGEOMETRY%YRVSLETA, YDVSPLIP=>YDGEOMETRY%YRVSPLIP,  &
  & YDRIP=>YDMODEL%YRML_GCONF%YRRIP,YDSLPHY=>YDMODEL%YRML_PHY_G%YRSLPHY,YDERIP=>YDMODEL%YRML_PHY_RAD%YRERIP, &
  & YDEWCOU=>YDMODEL%YREWCOU, YDPHY2=>YDMODEL%YRML_PHY_MF%YRPHY2, &
@@ -269,7 +231,6 @@ ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YR
 ASSOCIATE(NDIM=>YGFL%NDIM, NDIM1=>YGFL%NDIM1, NDIMSLP=>YGFL%NDIMSLP, &
  & NERA40=>YGFL%NERA40, YA=>YGFL%YA, YERA40=>YGFL%YERA40, YI=>YGFL%YI, &
  & YL=>YGFL%YL, YO3=>YGFL%YO3, YQ=>YGFL%YQ, &
- & NPROMDLR=>YDDIM%NPROMDLR, &
  & LEGBRAD=>YDEPHY%LEGBRAD, LERAINGG=>YDEPHY%LERAINGG, &
  & LFPOS_EC_PHYS=>YDEPHY%LFPOS_EC_PHYS, NPRACCL=>YDEPHY%NPRACCL, &
  & LFPOS_ACC_RESET=>YDEPHY%LFPOS_ACC_RESET, &
@@ -412,30 +373,7 @@ CALL GPHPRE(DIMS%KLON,DIMS%KLEV,DIMS%KIDIA,DIMS%KFDIA,YDVAB,PAUX%PAPRS,PXYB=ZXYB
 
 CALL GPRCP(DIMS%KLON,DIMS%KIDIA,DIMS%KFDIA,DIMS%KLEV,PGFL=PGFL,KGFLTYP=9,PR=ZR9)
 
-!*      3.4   Transform "presim" pressures into "prehyd" pressures
-!             for input to the physics
-!             (deep-layer NH equations in the dynamics, but physics keeps
-!             the thin layer assumption and should see "prehyd" pressures
-!             only). 
-
-IF (LRWSDLR) THEN
-  ALLOCATE(ZSPD9(DIMS%KLON,DIMS%KLEV))
-  ! Ignore (provisionally) the NH effects in this calculation,
-  ! because GMV attribute YPH9%MSPD is not ready for the time being.
-  ! Normally, ZSPD9 should be <=> PGMV(.,.,YPH9%MSPD,IBL) in EC_PHYS_DRV.
-  ZSPD9(DIMS%KIDIA:DIMS%KFDIA,1:DIMS%KLEV)=0.0_JPRB
-  ! Transform "presim" quantities into "prehyd" quantities.
-  CALL GNHDLRB(YDGEOMETRY,DIMS%KLON,DIMS%KIDIA,DIMS%KFDIA,.TRUE.,PAUX%POROG,PTT9,ZR9,ZSPD9,&
-   & PAUX%PAPRSF,PAUX%PAPRS,PAUX%PDELP,ZXYB9(1,1,YYTXYB%M_RDELP),ZXYB9(1,1,YYTXYB%M_LNPR),&
-   & ZXYB9(1,1,YYTXYB%M_ALPH),PASR2=ZASR2,PRSAH=ZRSAH)
-  DEALLOCATE(ZSPD9)
-  ! PSPT9 should not be used from now on in the remaining part of EC_PHYS.
-ENDIF
-
 !*      3.5   Integrate Hydrostatics
-
-! ky: this calculation is done according to the thin layer equations 
-!     (LRWSDLR=F) in all cases.
 
 DO JROF=DIMS%KIDIA,DIMS%KFDIA
   PAUX%PAPHI(JROF,DIMS%KLEV) = PAUX%POROG(JROF)
@@ -480,41 +418,6 @@ DO JROF=DIMS%KIDIA,DIMS%KFDIA
   PAUX%PRS1(JROF,DIMS%KLEV) = EXP(PGMVT1S(JROF,YT1%MSP))
 ENDDO
 CALL GPHPRE(DIMS%KLON,DIMS%KLEV,DIMS%KIDIA,DIMS%KFDIA,YDVAB,PAUX%PRS1,PRESF=PAUX%PRSF1)
-
-!*      3.8   Transform "presim" pressures into "prehyd" pressures
-!             for input to the physics
-!             We do the approximation that we can re-use the (a**2/r**2)*(g/G)
-!             previously computed in ZASR2 (even if it is not computed
-!             at the right instant) to avoid tricky calculations.
-!             (if we want to use GNHDLRB, need to change the previous call
-!             of GPPRE into GPPREH+GPXYB+GPPREF+GPRCP).
-
-IF (LRWSDLR) THEN
-  ALLOCATE(ZPRS1O(DIMS%KLON,0:DIMS%KLEV))
-  ALLOCATE(ZPRSF1O(DIMS%KLON,DIMS%KLEV))
-  ! Convert half level pressure:
-  ZPRS1O(DIMS%KIDIA:DIMS%KFDIA,0)=PAUX%PRS1(DIMS%KIDIA:DIMS%KFDIA,0)
-  DO JLEV=1,DIMS%KLEV
-    DO JROF=DIMS%KIDIA,DIMS%KFDIA
-      ZPRS1O(JROF,JLEV)=ZPRS1O(JROF,JLEV-1)+ZASR2(JROF,JLEV)* (&
-       & PAUX%PRS1(JROF,JLEV)-PAUX%PRS1(JROF,JLEV-1))
-    ENDDO
-  ENDDO
-  ! Convert full level pressure:
-  DO JLEV=1,DIMS%KLEV 
-    DO JROF=DIMS%KIDIA,DIMS%KFDIA
-      ZPRSF1O(JROF,JLEV)=ZPRS1O(JROF,JLEV)+ZASR2(JROF,JLEV)* (&
-       & PAUX%PRSF1(JROF,JLEV)-PAUX%PRS1(JROF,JLEV))
-    ENDDO
-  ENDDO
-  ! Memory transfer:
-  PAUX%PRS1(DIMS%KIDIA:DIMS%KFDIA,0:DIMS%KLEV)=ZPRS1O(DIMS%KIDIA:DIMS%KFDIA,0:DIMS%KLEV)
-  PAUX%PRSF1(DIMS%KIDIA:DIMS%KFDIA,1:DIMS%KLEV)=ZPRSF1O(DIMS%KIDIA:DIMS%KFDIA,1:DIMS%KLEV)
-  DEALLOCATE(ZPRS1O)
-  DEALLOCATE(ZPRSF1O)
-  ! PGMVT1S(.,YT1%MSP) should not be used from now on in the remaining part
-  !  of EC_PHYS.
-ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -786,11 +689,8 @@ ENDIF
 
 !*       4.3  NEW T+1, ACC. OF TEND. FOR DIAGNOSTICS
 
-! ky: for lrwsdlr=T, we do the approximation that we can re-use the "r/a"
-!     previously computed in ZRSAH (even if it is not computed at the right
-!     instant) to avoid tricky calculations.
 CALL POSTPHY_LAYER(YDGEOMETRY,YDSURF,YDMODEL,DIMS, LLFSTEP  ,LLMLPP, LLRS6, LLACCRS,&
- & ZRSAH,PUT9,PVT9 ,PTT9, PGFL,ZTENQD,&
+ & PUT9,PVT9 ,PTT9, PGFL,ZTENQD,&
  & PAUX, PRAD, PSURF, FLUX, ZDIAG, ZDDHS)
 
 !*    4.3  Accumulation of coupled fields

@@ -54,8 +54,8 @@ USE YOMGSGEOM, ONLY : TGSGEOM
 !          PSPT0M  - meridian derivative of equivalent height "Phi" at t.
 !          YDGSGEOM- grid point geometry.
 !          POROG   - grid-point surface orography
-!          POROGL  - zonal component of the orography semi-reduced gradient
-!          POROGM  - merid component of the orography semi-reduced gradient
+!          POROGL  - zonal component of the orography gradient
+!          POROGM  - merid component of the orography gradient
 
 !        INPUT/OUTPUT:
 !          PSPNLT9 - nonlinear term in continuity equation at t-dt.

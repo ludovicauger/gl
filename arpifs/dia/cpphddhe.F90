@@ -1,7 +1,7 @@
 SUBROUTINE CPPHDDHE(YDDIM,YDSURF,YDML_DIAG,YDDPHY,YDRIP,YDPHY,KPROMA, KSTART, KPROF, KFLEV, &
  !     INPUT.
  & PNORDL, PNORDM, PUZGEO, PVMGEO,&
- & PLON, PLSM, PVFCI, PRSAH,&
+ & PLON, PLSM, PVFCI, &
  & PDIFCQ, PDIFCS, PDIFTQ, PDIFTS, PFCQNG,&
  & PFPLCL, PFPLCN, PFPLSL, PFPLSN,&
  & PFRSO , PFRTH ,&
@@ -51,9 +51,6 @@ SUBROUTINE CPPHDDHE(YDDIM,YDSURF,YDML_DIAG,YDDPHY,YDRIP,YDPHY,KPROMA, KSTART, KP
 
 ! PLSM       : land-sea mask (values are 0 or 1)
 ! PVFCI      : sea-ice fraction
-
-! - Deep layer eqns arrays.
-! PRSAH      : "r/a" at half levels.
 
 ! - TABLEAUX ISSUS DES PARAMETRISATIONS
 ! - 2D (0:KFLEV) .
@@ -140,12 +137,10 @@ SUBROUTINE CPPHDDHE(YDDIM,YDSURF,YDML_DIAG,YDDPHY,YDRIP,YDPHY,KPROMA, KSTART, KP
 
 !     MODIFICATIONS
 !     -------------
-!      R. El Khatib : 01-08-07 Pruning options
-!      M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      M.Hamrud      20-Apr-2004 Minor optimization.
 !      N. Wedi and K. Yessad (Jan 2008):different dev for NH model and PC scheme
 !      M. Ahlgrimm  31-Oct-2011 add rain, snow and PEXTRA to DDH output
 !      K. Yessad (July 2014): Move some variables.
+!      K. Yessad (Feb 2018): remove deep-layer formulations.
 !     ------------------------------------------------------------------
 
 USE MODEL_DIAGNOSTICS_MOD , ONLY : MODEL_DIAGNOSTICS_TYPE
@@ -153,7 +148,6 @@ USE YOMDIM                , ONLY : TDIM
 USE SURFACE_FIELDS_MIX    , ONLY : TSURF
 USE PARKIND1              , ONLY : JPIM     ,JPRB
 USE YOMHOOK               , ONLY : LHOOK    ,DR_HOOK
-USE YOMDYNA               , ONLY : LVERCOR, LRWSDLR
 USE YOMRIP0               , ONLY : NSSSSS
 USE YOMRIP                , ONLY : TRIP
 USE YOMPHY                , ONLY : TPHY
@@ -181,7 +175,6 @@ REAL(KIND=JPRB)   , INTENT(IN)    :: PVMGEO(KPROMA,KFLEV)
 REAL(KIND=JPRB)   , INTENT(IN)    :: PLON(KPROMA) 
 REAL(KIND=JPRB)   , INTENT(IN)    :: PLSM(KPROMA) 
 REAL(KIND=JPRB)   , INTENT(IN)    :: PVFCI(KPROMA) 
-REAL(KIND=JPRB)   , INTENT(IN)    :: PRSAH(YDDIM%NPROMDLR,0:KFLEV) 
 REAL(KIND=JPRB)   , INTENT(IN)    :: PDIFCQ(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   , INTENT(IN)    :: PDIFCS(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   , INTENT(IN)    :: PDIFTQ(KPROMA,0:KFLEV) 
@@ -245,7 +238,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CPPHDDHE',0,ZHOOK_HANDLE)
-ASSOCIATE(NDPSFI=>YDPHY%NDPSFI, NPROMDLR=>YDDIM%NPROMDLR, &
+ASSOCIATE(NDPSFI=>YDPHY%NDPSFI, &
  & NCSI=>YDDPHY%NCSI, NCSNEC=>YDDPHY%NCSNEC, NTILES=>YDDPHY%NTILES, &
  & LHDHKS=>YDML_DIAG%YRLDDH%LHDHKS, LHDMCI=>YDML_DIAG%YRLDDH%LHDMCI, &
  & NDHAVP=>YDML_DIAG%YRMDDH%NDHAVP, NDHCSSU=>YDML_DIAG%YRMDDH%NDHCSSU, NDHCVSU=>YDML_DIAG%YRMDDH%NDHCVSU, &
@@ -436,18 +429,7 @@ ENDDO
 
 IDHCS = 0
 
-IF (LVERCOR) THEN
-  ! ky: correct code not yet implemented (because PVCRSSAH not yet available in
-  !     the ECMWF lagged physics), run provisionally with the thin layer code.
-  !! ZLSM(KSTART:KPROF)=PLSM(KSTART:KPROF) &
-  !!  & *PVCRSSAH(KSTART:KPROF,KFLEV)*PVCRSSAH(KSTART:KPROF,KFLEV)
-  ZLSM(KSTART:KPROF)=PLSM(KSTART:KPROF)
-ELSEIF (LRWSDLR) THEN
-  ZLSM(KSTART:KPROF)=PLSM(KSTART:KPROF)&
-   & *PRSAH(KSTART:KPROF,KFLEV)*PRSAH(KSTART:KPROF,KFLEV)
-ELSE
-  ZLSM(KSTART:KPROF)=PLSM(KSTART:KPROF)
-ENDIF
+ZLSM(KSTART:KPROF)=PLSM(KSTART:KPROF)
 
 !     NORMAL VARIABLES
 !     ----------------

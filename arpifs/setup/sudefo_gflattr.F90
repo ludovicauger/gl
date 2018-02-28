@@ -1,4 +1,4 @@
-SUBROUTINE SUDEFO_GFLATTR(YDMODEL)
+SUBROUTINE SUDEFO_GFLATTR(YDMODEL,KGFLCONF)
 
 !     ----------------------------------------------------------------------
 !**** *SUDEFO_GFLATTR * - Setting up of the default values for GFL attributes
@@ -12,7 +12,8 @@ SUBROUTINE SUDEFO_GFLATTR(YDMODEL)
 
 !        Explicit arguments :
 !        --------------------
-
+!           KGFLCONF : default configuration of GFL attributes
+!
 !        Implicit arguments :
 !        --------------------
 
@@ -52,6 +53,8 @@ SUBROUTINE SUDEFO_GFLATTR(YDMODEL)
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !      F. Vana & M. Kharoutdinov 09-Feb-2015 CRM fields
 !      Feb 2016 M. Diamantakis New LQML3D attribute for type of QM interpol limiter
+!      R. El Khatib 18-Jan-2018 optional argument KGFLCONF
+!      R. El Khatib 09-Feb-2018 Default setup of chemical species for MF
 !     ----------------------------------------------------------------------
 
 USE TYPE_MODEL , ONLY : MODEL
@@ -77,7 +80,9 @@ USE YOE_AERODIAG , ONLY : NPAERAOT, NPAERLISI_VAR, NPAERLISI_WVL, &
 IMPLICIT NONE
 
 TYPE(MODEL),INTENT(INOUT):: YDMODEL
-INTEGER(KIND=JPIM) :: JGFL, JGFLN, JWVL
+INTEGER(KIND=JPIM), INTENT(IN), OPTIONAL :: KGFLCONF
+
+INTEGER(KIND=JPIM) :: JGFL, JGFLN, ICONF, JWVL
 CHARACTER(LEN=15), DIMENSION(JPGFL) :: CLNAME
 REAL(KIND=JPRB) :: ZREFVALC_USELESS,ZREFVALI_USELESS
 LOGICAL :: LLEC_GPINGP
@@ -129,6 +134,12 @@ ASSOCIATE(LRDUST=>YDARPHY%LRDUST, LRDEPOS=>YDARPHY%LRDEPOS, &
 
 !     ------------------------------------------------------------------
 
+! A way to make the use of NCONF regress for the sake of OOPS ... REK.
+IF (PRESENT(KGFLCONF)) THEN
+  ICONF=KGFLCONF
+ELSE
+  ICONF=NCONF
+ENDIF
 !        1a     Set implicit default values for GFL attributes
 !               (other than "GHG", "CHEM", "AERO", "FORCING",
 !               "EASY DIAG" and "EXT").
@@ -155,7 +166,7 @@ IF (LECMWF) THEN
   YEFB3_NL%LGP = .FALSE.
   YA_NL%LGP = .TRUE.
   YSRC_NL%LGP= .FALSE.
-  IF(ANY(SPREAD(NCONF,1,5) == (/1,302,601,801,903/))) THEN
+  IF(ANY(SPREAD(ICONF,1,4) == (/1,302,601,801/))) THEN
     YO3_NL%LGP= .FALSE.
   ELSE
     YO3_NL%LGP= .TRUE.
@@ -398,7 +409,7 @@ ELSE
 ENDIF
 
 ! * Default for attribute NREQIN
-IF (ANY(SPREAD(NCONF,1,5) == (/1,302,601,801,903/))) THEN
+IF (ANY(SPREAD(ICONF,1,4) == (/1,302,601,801/))) THEN
   IF (LECMWF) THEN
     ! ky: this must be checked by ECMWF
     YQ_NL%NREQIN = 1
@@ -579,7 +590,7 @@ ENDIF
 !   REFVALI is useful only when NREQIN=-1,
 !    but to avoid unitialised values, REFVALI is set to -999 in the other cases.
 ZREFVALI_USELESS=-999._JPRB
-IF (ANY(SPREAD(NCONF,1,5) == (/1,302,601,801,903/))) THEN
+IF (ANY(SPREAD(ICONF,1,4) == (/1,302,601,801/))) THEN
   IF (LECMWF) THEN
     YQ_NL%REFVALI = ZREFVALI_USELESS
     YL_NL%REFVALI = ZREFVALI_USELESS
@@ -886,8 +897,8 @@ ENDIF
 
 ! * Default for attribute LGPINGP
 IF (LECMWF) THEN
-  LLEC_GPINGP=ANY(SPREAD(NCONF,1,5) == (/1,302,601,801,903/)) .OR.&
-   & ((NCONF == 131) .AND. .NOT.LTRAJHR)
+  LLEC_GPINGP=ANY(SPREAD(ICONF,1,4) == (/1,302,601,801/)) .OR.&
+   & ((ICONF == 131) .AND. .NOT.LTRAJHR)
   YQ_NL%LGPINGP = LLEC_GPINGP
   YL_NL%LGPINGP = LLEC_GPINGP
   YLCONV_NL%LGPINGP = .FALSE.
@@ -930,7 +941,7 @@ IF (LECMWF) THEN
   YRKTQC_NL%LGPINGP= .TRUE.
 ELSE
   LLEC_GPINGP=.FALSE.
-  IF (ANY(SPREAD(NCONF,1,5) == (/1,302,601,801,903/))) THEN
+  IF (ANY(SPREAD(ICONF,1,4) == (/1,302,601,801/))) THEN
     YQ_NL%LGPINGP = .TRUE.
     YL_NL%LGPINGP = .FALSE.
     YLCONV_NL%LGPINGP = .FALSE.
@@ -2029,7 +2040,7 @@ YRSPEC_NL%LVSPLIP=.FALSE.
 ! * Default for attribute LQM
 IF (LECMWF) THEN
   ! ky: this must be checked by ECMWF
-  YQ_NL%LQM=LSLAG.AND.(NCONF == 1.OR.NCONF == 302)
+  YQ_NL%LQM=LSLAG.AND.(ICONF == 1.OR.ICONF == 302)
   YL_NL%LQM=LSLAG
   YLCONV_NL%LQM=.FALSE.
   YICONV_NL%LQM=.FALSE.
@@ -2117,7 +2128,7 @@ ELSEIF ((.NOT.LECMWF).AND.LMPA) THEN
 ELSE
   ! * for the time being attribute is let to .F. for ql,qi,qr,qs
   !   but the diabatic SL2TL forecast in the MF operational suite now requires .T.
-  YQ_NL%LQM=LSLAG.AND.(NCONF == 1 .OR. NCONF == 131 .OR. NCONF == 302)
+  YQ_NL%LQM=LSLAG.AND.(ICONF == 1 .OR. ICONF == 131 .OR. ICONF == 302)
   YL_NL%LQM=.FALSE.
   YLCONV_NL%LQM=.FALSE.
   YICONV_NL%LQM=.FALSE.
@@ -2691,11 +2702,7 @@ ENDDO
 
 ! * Defaults for chemical (CHEM) attributes
 DO JGFL=1,JPCHEM
-  IF (LECMWF) THEN
-    YCHEM_NL(JGFL)%LGP    = .TRUE.
-  ELSE
-    YCHEM_NL(JGFL)%LGP    = .FALSE.
-  ENDIF
+  YCHEM_NL(JGFL)%LGP    = .TRUE.
   YCHEM_NL(JGFL)%LSP    = .FALSE.
   YCHEM_NL(JGFL)%NREQIN = 1
   YCHEM_NL(JGFL)%LREQOUT= .TRUE.
@@ -2723,7 +2730,7 @@ DO JGFL=1,JPCHEM
   YCHEM_NL(JGFL)%LT5 =.FALSE.
   YCHEM_NL(JGFL)%LPT =.FALSE.
   YCHEM_NL(JGFL)%LPC =.FALSE.
-  YCHEM_NL(JGFL)%CNAME = 'XXXXXXXXXXXXXXX'
+  WRITE(YCHEM_NL(JGFL)%CNAME(1:12),'(''CHEMICALS'',I3.3)') JGFL
   YCHEM_NL(JGFL)%IGRBCODE = 999
   YCHEM_NL(JGFL)%NCOUPLING= 0
   YCHEM_NL(JGFL)%LSLHD    =.FALSE.

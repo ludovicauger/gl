@@ -9,16 +9,11 @@ SAVE
 ! Type declarations used for GMV (see yomgmv.F90)
 
 ! Modifications:
-! 03/07/16 C. Fischer - add Aladin NHS auxiliary array
-! 03/10/31 M. Tudor   - add physics tendencies for predictor-corrector
-! 20-Feb-2005 Vivoda  - 3TL Eul PC scheme,  GWADV scheme for PC_FULL
-! 16-Jul-2005 R. Brozkova - Cleaning VDAUX; introducing "X" in NFTHER GMV
-! K. Yessad 07-02-2007: Splitting alti/surf for (gw) in NH+LGWADV.
-! K. Yessad 07-03-2007: Remove useless (gw)_surf interpolations in NH+LGWADV.
 ! N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 ! K. Yessad (Sep 2008): remove lpc_xidt
 ! K. Yessad (Jan 2011): add attributes MCSPDPT and MCSVDPT.
 ! K. Yessad (June 2017): Introduce NHQE model.
+! K. Yessad (Feb 2018): remove deep-layer formulations.
 ! End Modifications
 !--------------------------------------------------------------------
 
@@ -74,8 +69,6 @@ INTEGER(KIND=JPIM) :: MTNL       = - HUGE(1_JPIM)
 INTEGER(KIND=JPIM) :: MTNL_SI    = - HUGE(1_JPIM)
 INTEGER(KIND=JPIM) :: MSPNL      = - HUGE(1_JPIM)
 INTEGER(KIND=JPIM) :: MSPNL_SI   = - HUGE(1_JPIM)
-INTEGER(KIND=JPIM) :: MVCASRS    = - HUGE(1_JPIM)
-INTEGER(KIND=JPIM) :: MRDLASR    = - HUGE(1_JPIM)
 INTEGER(KIND=JPIM) :: MVWVNL     = - HUGE(1_JPIM)
 INTEGER(KIND=JPIM) :: MSVDNL_SI  = - HUGE(1_JPIM)
 INTEGER(KIND=JPIM) :: MSPDNL     = - HUGE(1_JPIM)

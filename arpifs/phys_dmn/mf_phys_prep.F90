@@ -12,8 +12,7 @@ SUBROUTINE MF_PHYS_PREP(YDGEOMETRY,YDGMV,&
 
 !     Purpose.
 !     --------
-!         Does preparations for MF physics (some memory transfers
-!          for example)
+!         Does preparations for MF physics (some memory transfers for example)
 
 !**   Interface.
 !     ----------
@@ -38,10 +37,10 @@ SUBROUTINE MF_PHYS_PREP(YDGEOMETRY,YDGMV,&
 !      PNHPRE9F         : "pre" at full levels (time t-dt).
 !      PNHPRE0H         : "pre" at half levels (time t).
 !      PNHPRE9H         : "pre" at half levels (time t-dt).
-!      PRE0F            : "prehyd" or "presim" at full levels at time t.
-!      PRE9F            : "prehyd" or "presim" at full levels at time t-dt.
-!      PRE0             : "prehyd" or "presim" at half levels at time t.
-!      PRE9             : "prehyd" or "presim" at half levels at time t-dt.
+!      PRE0F            : "prehyd" at full levels at time t.
+!      PRE9F            : "prehyd" at full levels at time t-dt.
+!      PRE0             : "prehyd" at half levels at time t.
+!      PRE9             : "prehyd" at half levels at time t-dt.
 !      PXYB0            : contains pressure depth, "delta", "alpha" at time t.
 !      PXYB9            : contains pressure depth, "delta", "alpha" at time t-dt.
 
@@ -85,6 +84,7 @@ SUBROUTINE MF_PHYS_PREP(YDGEOMETRY,YDGMV,&
 !   F. Vana  22-Feb_2011:  Horizontal derivatives of w for 3D TKE shear
 !   R. El Khatib 16-Mar-2012 Cleaning
 !   K. Yessad (June 2017): Introduce NHQE model.
+!   K. Yessad (Feb 2018): remove deep-layer formulations.
 !     -------------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -92,10 +92,9 @@ USE YOMGMV   , ONLY : TGMV
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : LTWOTL, LNHDYN, LNHEE
+USE YOMCT0   , ONLY : LTWOTL, LNHDYN
 USE YOMCST   , ONLY : RG
 USE YOMARPHY , ONLY : TARPHY
-USE YOMDYNA  , ONLY : LRWSDLR
 USE INTDYN_MOD,ONLY : YYTXYB0_PHY,YYTXYB9_PHY,YYTXYB0  ,YYTXYB9
 
 !     -------------------------------------------------------------------------
@@ -145,10 +144,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "gnhdlrb.intfb.h"
-
-!     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('MF_PHYS_PREP',0,ZHOOK_HANDLE)
 ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDOROG=>YDGEOMETRY%YROROG(KIBL))
 ASSOCIATE(YT0=>YDGMV%YT0, YT9=>YDGMV%YT9, &
@@ -161,9 +156,6 @@ ASSOCIATE(YT0=>YDGMV%YT0, YT9=>YDGMV%YT9, &
 
 !        1.    Input for AROME physics: transfer "w" and "pre"
 !              -----------------------------------------------
-
-! This piece of code was in CPG before CY34.
-! Saves "w" and "pre" (input for AROME physics)
 
 ! * Transfer "w" and "grad(w)"
 
@@ -210,53 +202,25 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-!        2.    LRWSDLR=T: restore variables based on "prehyd" 
-!              ----------------------------------------------
-
-! If LRWSDLR=T (NH model only),
-!  input quantities (computed in GPPREH+GPXYB+GPPREF) are
-!  "presim" quantities. MF physics keeps the thin layer assumption for the
-!  time being, so hydrostatic pressures quantities must be transformed
-!  to provide "prehyd"-based quantities to the physics input.
-!  (k.y.: maybe something must be done also for "etadot d prehyd/d eta" and
-!  "omega/prehyd" but I don't know how to proceed). 
-!  We recall that d(presim)/d(prehyd)=(r**2/a**2)*(G/g).
-!  If LRWSDLR=F we do a simple copy.
+!        2.    store variables based on "prehyd" 
+!              ---------------------------------
 
 ! "t" variables.
-IF (LNHEE.AND.LRWSDLR) THEN
-  CALL GNHDLRB(YDGEOMETRY,NPROMA,KST,KEND,.FALSE.,&
-   & POROG,PGMV(1,1,YT0%MT),PR0,PGMV(1,1,YT0%MSPD),PRE0F,PRE0,&
-   & PXYB0(1,1,YYTXYB0%M_DELP),PXYB0(1,1,YYTXYB0%M_RDELP),PXYB0(1,1,YYTXYB0%M_LNPR),PXYB0(1,1,YYTXYB0%M_ALPH),&
-   & PREFO=PREHYD0F_PHY,PREHO=PREHYD0_PHY,&
-   & PDELPO=PXYB0_PHY(1,1,YYTXYB0_PHY%M_DELP),PRDELPO=PXYB0_PHY(1,1,YYTXYB0_PHY%M_RDELP),&
-   & PLNPRO=PXYB0_PHY(1,1,YYTXYB0_PHY%M_LNPR),PALPHO=PXYB0_PHY(1,1,YYTXYB0_PHY%M_ALPH))
-ELSE
-  PREHYD0F_PHY(KST:KEND,1:NFLEVG)=PRE0F(KST:KEND,1:NFLEVG)
-  PREHYD0_PHY(KST:KEND,0:NFLEVG)=PRE0(KST:KEND,0:NFLEVG)
-  PXYB0_PHY(KST:KEND,1:NFLEVG,YYTXYB0_PHY%M_DELP)=PXYB0(KST:KEND,1:NFLEVG,YYTXYB0%M_DELP)
-  PXYB0_PHY(KST:KEND,1:NFLEVG,YYTXYB0_PHY%M_RDELP)=PXYB0(KST:KEND,1:NFLEVG,YYTXYB0%M_RDELP)
-  PXYB0_PHY(KST:KEND,1:NFLEVG,YYTXYB0_PHY%M_LNPR)=PXYB0(KST:KEND,1:NFLEVG,YYTXYB0%M_LNPR)
-  PXYB0_PHY(KST:KEND,1:NFLEVG,YYTXYB0_PHY%M_ALPH)=PXYB0(KST:KEND,1:NFLEVG,YYTXYB0%M_ALPH)
-ENDIF
+PREHYD0F_PHY(KST:KEND,1:NFLEVG)=PRE0F(KST:KEND,1:NFLEVG)
+PREHYD0_PHY(KST:KEND,0:NFLEVG)=PRE0(KST:KEND,0:NFLEVG)
+PXYB0_PHY(KST:KEND,1:NFLEVG,YYTXYB0_PHY%M_DELP)=PXYB0(KST:KEND,1:NFLEVG,YYTXYB0%M_DELP)
+PXYB0_PHY(KST:KEND,1:NFLEVG,YYTXYB0_PHY%M_RDELP)=PXYB0(KST:KEND,1:NFLEVG,YYTXYB0%M_RDELP)
+PXYB0_PHY(KST:KEND,1:NFLEVG,YYTXYB0_PHY%M_LNPR)=PXYB0(KST:KEND,1:NFLEVG,YYTXYB0%M_LNPR)
+PXYB0_PHY(KST:KEND,1:NFLEVG,YYTXYB0_PHY%M_ALPH)=PXYB0(KST:KEND,1:NFLEVG,YYTXYB0%M_ALPH)
 
 ! "t-dt" variables.
 IF (.NOT.LTWOTL) THEN
-  IF (LNHEE.AND.LRWSDLR) THEN
-    CALL GNHDLRB(YDGEOMETRY,NPROMA,KST,KEND,.FALSE.,&
-     & POROG,PGMV(1,1,YT9%MT),PR9,PGMV(1,1,YT9%MSPD),PRE9F,PRE9,&
-     & PXYB9(1,1,YYTXYB9%M_DELP),PXYB9(1,1,YYTXYB9%M_RDELP),PXYB9(1,1,YYTXYB9%M_LNPR),PXYB9(1,1,YYTXYB9%M_ALPH),&
-     & PREFO=PREHYD9F_PHY,PREHO=PREHYD9_PHY,&
-     & PDELPO=PXYB9_PHY(1,1,YYTXYB9_PHY%M_DELP),PRDELPO=PXYB9_PHY(1,1,YYTXYB9_PHY%M_RDELP),&
-     & PLNPRO=PXYB9_PHY(1,1,YYTXYB9_PHY%M_LNPR),PALPHO=PXYB9_PHY(1,1,YYTXYB9_PHY%M_ALPH))
-  ELSE
-    PREHYD9F_PHY(KST:KEND,1:NFLEVG)=PRE9F(KST:KEND,1:NFLEVG)
-    PREHYD9_PHY(KST:KEND,0:NFLEVG)=PRE9(KST:KEND,0:NFLEVG)
-    PXYB9_PHY(KST:KEND,1:NFLEVG,YYTXYB9_PHY%M_DELP)=PXYB9(KST:KEND,1:NFLEVG,YYTXYB9%M_DELP)
-    PXYB9_PHY(KST:KEND,1:NFLEVG,YYTXYB9_PHY%M_RDELP)=PXYB9(KST:KEND,1:NFLEVG,YYTXYB9%M_RDELP)
-    PXYB9_PHY(KST:KEND,1:NFLEVG,YYTXYB9_PHY%M_LNPR)=PXYB9(KST:KEND,1:NFLEVG,YYTXYB9%M_LNPR)
-    PXYB9_PHY(KST:KEND,1:NFLEVG,YYTXYB9_PHY%M_ALPH)=PXYB9(KST:KEND,1:NFLEVG,YYTXYB9%M_ALPH)
-  ENDIF
+  PREHYD9F_PHY(KST:KEND,1:NFLEVG)=PRE9F(KST:KEND,1:NFLEVG)
+  PREHYD9_PHY(KST:KEND,0:NFLEVG)=PRE9(KST:KEND,0:NFLEVG)
+  PXYB9_PHY(KST:KEND,1:NFLEVG,YYTXYB9_PHY%M_DELP)=PXYB9(KST:KEND,1:NFLEVG,YYTXYB9%M_DELP)
+  PXYB9_PHY(KST:KEND,1:NFLEVG,YYTXYB9_PHY%M_RDELP)=PXYB9(KST:KEND,1:NFLEVG,YYTXYB9%M_RDELP)
+  PXYB9_PHY(KST:KEND,1:NFLEVG,YYTXYB9_PHY%M_LNPR)=PXYB9(KST:KEND,1:NFLEVG,YYTXYB9%M_LNPR)
+  PXYB9_PHY(KST:KEND,1:NFLEVG,YYTXYB9_PHY%M_ALPH)=PXYB9(KST:KEND,1:NFLEVG,YYTXYB9%M_ALPH)
 ENDIF
 
 !     ------------------------------------------------------------------

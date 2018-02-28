@@ -95,7 +95,6 @@ LOGICAL :: LLBACKGR
 
 #include "su_surf_flds.intfb.h"
 #include "susc2c.intfb.h"
-#include "sufpc.intfb.h"
 #include "sucfu.intfb.h"
 #include "suxfu.intfb.h"
 
@@ -108,10 +107,6 @@ CALL VARIABLES_CLONE(SELF%VARS, VARS)
 
 
 !IF (HAS_MODEL_FIELDS(SELF%VARS)) THEN
-  !* Initialize full post processing (scientif. and techn. options)
-  !* NEEDED because it drives a bit of the physics diagnostics. REK
-  WRITE(NULOUT,*) '------ Set up F-post processing options --------------'
-  CALL SUFPC(SELF%GEOM)
   !*    Set up for surface grid-point fields, from suyoma:288
   !*    (needs to be executed every time for 3dvar)
   WRITE(NULOUT,*) '---- Set up for surface grid-point fields --------------'

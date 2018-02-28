@@ -162,7 +162,7 @@ TYPE(TRAJ_SRFC_TYPE)     ,INTENT(IN)    :: PTRAJ_SRFC
 TYPE(TRAJ_CST_TYPE)      ,INTENT(IN)    :: PTRAJ_CST
 TYPE(TRAJ_SLAG_TYPE)     ,INTENT(IN)    :: PTRAJ_SLAG
 !     ------------------------------------------------------------------
-! - semi-reduced derivatives of orography.
+! - derivatives of orography.
 REAL(KIND=JPRB) :: ZOROGL(YDGEOMETRY%YRDIM%NPROMA)                          ! cf. POROGL in CPG5_GP.
 REAL(KIND=JPRB) :: ZOROGM(YDGEOMETRY%YRDIM%NPROMA)                          ! cf. POROGM in CPG5_GP.
 ! - trajectory quantities at time t.

@@ -1,9 +1,6 @@
 MODULE GMV_SUBS_MOD
 
 ! Modifications
-!   K. Yessad 07-02-2007: Splitting alti/surf for (gw) in NH+LGWADV.
-!   K. Yessad 07-03-2007: Remove useless (gw)_surf interpolations in NH+LGWADV.
-!   N. Wedi and K. Yessad (Nov 2007): NHX allocated also if (LGWADV+ND4SYS=2).
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad (Sep 2008): remove lpc_xidt.
 !   K. Yessad (Nov 2009): prune lpc_old.
@@ -17,6 +14,7 @@ MODULE GMV_SUBS_MOD
 !   O. Marsden   sept 2016 added call to setup_t0(yt5), to allow cleaning up use of YT5 
 !   K. Yessad (Dec 2016): Prune obsolete options.
 !   K. Yessad (June 2017): Introduce NHQE model.
+!   K. Yessad (Feb 2018): remove deep-layer formulations.
 !-------------------------------------------------------------------------
 
 USE PARKIND1  , ONLY : JPIM, JPRB
@@ -25,7 +23,7 @@ USE TYPE_GMVS , ONLY : TYPE_T0, TYPE_T1, TYPE_T9, TYPE_PH9, TYPE_GP
 USE YOMCT0    , ONLY : LTWOTL, LNHDYN, NCONF, LSLAG, LRSHW, NUNDEFLD, LNHEE, LNHQE, &
  &                     LALLOPR
 USE YOMMP0    , ONLY : NPRINTLEV
-USE YOMDYNA   , ONLY : LGWADV, NVDVAR, LRDBBC, LNHX ,LNHXDER, LVERCOR, LRWSDLR, LGRADSP,&
+USE YOMDYNA   , ONLY : LGWADV, NVDVAR, LRDBBC, LNHX ,LNHXDER, LGRADSP,&
  &                     LPC_FULL, LNESC, LSLINL, LSLINLC2, LNHQE_SIHYD
 USE YOMGMV    , ONLY : TGMV
 USE YOMLUN    , ONLY : NULOUT
@@ -304,8 +302,6 @@ YDT9%MTNL = NUNDEFLD
 YDT9%MTNL_SI = NUNDEFLD
 YDT9%MSPNL = NUNDEFLD
 YDT9%MSPNL_SI = NUNDEFLD
-YDT9%MVCASRS = NUNDEFLD
-YDT9%MRDLASR = NUNDEFLD
 YDT9%MVWVNL = NUNDEFLD
 YDT9%MSVDNL_SI = NUNDEFLD
 YDT9%MSPDNL = NUNDEFLD
@@ -375,14 +371,6 @@ IF (NCONF /= 701) THEN
     ELSE
       IPT    = IPT+1
       YDT9%MEDOT = IPT
-      IF(LVERCOR) THEN
-        IPT   = IPT+1
-        YDT9%MVCASRS=IPT
-      ENDIF
-      IF(LRWSDLR) THEN
-        IPT   = IPT+1
-        YDT9%MRDLASR=IPT
-      ENDIF
       IF( .NOT.LNESC )THEN
         IPT = IPT+1
         YDT9%MUNL = IPT
@@ -539,14 +527,6 @@ IF (NCONF /= 701) THEN
       IPT   = IPT+1
       YDT9%MTM = IPT
     ENDIF
-    IF(LVERCOR.AND.LSLAG) THEN
-      IPT   = IPT+1
-      YDT9%MVCASRS=IPT
-    ENDIF
-    IF(LRWSDLR.AND.LSLAG) THEN
-      IPT   = IPT+1
-      YDT9%MRDLASR=IPT
-    ENDIF
     IF(LNHDYN) THEN
       IPT   = IPT+1
       YDT9%MSPD = IPT
@@ -657,8 +637,7 @@ IF (LLP) WRITE(NULOUT,*)' MU=',YDT9%MU,'MV=',YDT9%MV,&
  & ' MT=',YDT9%MT,' MTL=',YDT9%MTL,' MTM=',YDT9%MTM  
 IF (LLP) WRITE(NULOUT,*)' MEDOT=',YDT9%MEDOT,' MUNL=',YDT9%MUNL,&
  & ' MVNL=',YDT9%MVNL,' MTNL=',YDT9%MTNL  
-IF (LLP) WRITE(NULOUT,*)' MSPNL=',YDT9%MSPNL,' MVCASRS=',YDT9%MVCASRS,&
- & ' MRDLASR=',YDT9%MRDLASR,' MVWVNL=',YDT9%MVWVNL  
+IF (LLP) WRITE(NULOUT,*)' MSPNL=',YDT9%MSPNL,' MVWVNL=',YDT9%MVWVNL  
 IF (LLP) WRITE(NULOUT,*)' MSPNL2=',YDT9%MSPNL2
 IF (LLP) WRITE(NULOUT,*)' MSPDNL=',YDT9%MSPDNL,&
  & ' MDIV=',YDT9%MDIV,' MVOR=',YDT9%MVOR  

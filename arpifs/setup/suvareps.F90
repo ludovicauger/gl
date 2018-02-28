@@ -60,7 +60,7 @@ USE YOM_GRIB_CODES , ONLY : NGRBES   ,NGRBSMLT ,NGRBLSPF ,NGRBLSP  ,NGRBCP   ,&
                     & NGRBVIMD ,NGRBSSRDC,NGRBSTRDC,&
                     & NGRBNEE  ,NGRBGPP  ,NGRBREC
 USE YOMRIP   , ONLY : TRIP
-USE YOMFPC   , ONLY : MFPPHY, NFPPHY
+USE YOMFPC   , ONLY : TNAMFPL
 
 !     -----------------------------------------------------------------
 
@@ -69,10 +69,12 @@ IMPLICIT NONE
 TYPE(TRIP),INTENT(INOUT):: YDRIP
 INTEGER(KIND=JPIM) :: ISECS
 INTEGER(KIND=JPIM) :: JAF,JSFC,IAFAF,IAFGC(NAFVAREPSMAX)
+TYPE(TNAMFPL) :: YLNAMFPC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     -----------------------------------------------------------------
 
+#include "sufpc.intfb.h"
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 #include "namvareps.nam.h"
@@ -80,7 +82,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     -----------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUVAREPS',0,ZHOOK_HANDLE)
-ASSOCIATE(TSTEP=>YDRIP%TSTEP)
+ASSOCIATE(TSTEP=>YDRIP%TSTEP,MFPPHY=>YLNAMFPC%MFPPHY, NFPPHY=>YLNAMFPC%NFPPHY)
 !     -----------------------------------------------------------------
 
 !*    1. Set default values.
@@ -106,6 +108,8 @@ ENDDO
 
 CALL POSNAM(NULNAM,'NAMVAREPS')
 READ(NULNAM,NAMVAREPS)
+
+CALL SUFPC(YDNAMFPL=YLNAMFPC,LDPRINT=.FALSE.)
 
 ISECS=3600.0
 IF( (NFCLENGTH_INI-NFCHO_TRUNC_INI) >= 0 ) THEN

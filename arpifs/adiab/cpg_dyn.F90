@@ -9,8 +9,6 @@ SUBROUTINE CPG_DYN(YDGEOMETRY,YDGMV,&
  & PRE0,PRDELP0,PUVH0,&
  & PHI0,PHIF0,PRCP0,&
  & PCTY0,PKENE0,&
- & PVCRS0,PVCW0F,PWDLW0F,&
- & PVCRSSA9F,PRDLR0,PRDLR9,&
  & PLSM,PTSOL,PQSOL,&
  & PATND,PDBBC,PRDPHI,PGWT0,PGWT9,&
  & PNHXT0,PNHXT9,&
@@ -49,8 +47,8 @@ SUBROUTINE CPG_DYN(YDGEOMETRY,YDGMV,&
 !                    (including the model resolution correction)
 !        PSLHDD0   : Threshold for deformation tensor enhancement
 !        KIBL      : index into YRCSGEOM/YRCSGEOM instances in YDGEOMETRY
-!        POROGL    : zonal component of "rssavnabla(surf orography)"
-!        POROGM    : meridian component of "rssavnabla(surf orography)"
+!        POROGL    : zonal component of "grad(surf orography)"
+!        POROGM    : meridian component of "grad(surf orography)"
 !        PRE0      : hydrostatic pressure "prehyd" at half levels at time t.
 !        PRDELP0   : 1/(hydrostatic pressure depth of layers) at t.
 !        PUVH0     : horizontal wind at time t at half levels.
@@ -59,18 +57,11 @@ SUBROUTINE CPG_DYN(YDGEOMETRY,YDGMV,&
 !        PRCP0     : contains "cp", "R" and "Kap=R/Cp" at t.
 !        PCTY0     : contains vertical velocities, vertical integral of divergence at t.
 !        PKENE0    : kinetic energy at t.
-!        PVCRS0    : array containing quantities for LVERCOR=T (for ex. rs/a) at t.
-!        PVCW0F    : pseudo-vertical velocity " W = Drs/Dt " at full levels at t.
-!        PWDLW0F   : vertical velocity " w = Dr/Dt " at full levels at t.
-!        PVCRSSA9F : "rs/a" at full levels at t-dt.
-!        PRDLR0    : array containing "r/a", "a/r", "grad(r/a)" at t.
-!        PRDLR9    : array containing "r/a", "a/r" at t-dt.
 !        PLSM      : land-sea mask.
 !        PTSOL     : surface temperature.
 !        PQSOL     : surface specific humidity.
 !        PATND     : adiabatic Lagrangian tendencies.
-!        PDBBC     : [D (r**2/a**2) (Gw)_surf / Dt]_adiab if lrwsdlr.and.lrwsdlr2=T.
-!                    [D (Gw)_surf / Dt]_adiab otherwise.
+!        PDBBC     : [D (Gw)_surf / Dt]_adiab .
 !        PRDPHI    : pre/(Rd T prehyd [Delta log(prehyd)]) at t.
 !        PGWT0     : [Gw] at t (LGWADV=T only; levels: see in CPG_GP).
 !        PGWT9     : [Gw] at t-dt (LGWADV=T only; levels: see in CPG_GP).
@@ -81,8 +72,7 @@ SUBROUTINE CPG_DYN(YDGEOMETRY,YDGMV,&
 !     INPUT/OUTPUT:
 !     -------------
 !        PGFLPC    : unified_treatment grid-point fields at t (3TL PC only)
-!        PGWS      : (r**2/a**2)_surf [Gw]_surf at t if lrwsdlr.and.lrwsdlr2=T
-!                    [Gw]_surf at t otherwise (LRDBBC only).
+!        PGWS      : [Gw]_surf at t (LRDBBC only).
 !        PGMV      : GMV variables at t-dt and t.
 !        PGMVS     : GMVS variables at t-dt and t.
 !        PB1       : "SLBUF1" buffer.
@@ -114,34 +104,6 @@ SUBROUTINE CPG_DYN(YDGEOMETRY,YDGMV,&
 
 ! Modifications
 ! -------------
-!   04 JAN 2002: K.YESSAD - pruning; thin layer hyp relaxation for SL.
-!   Modified 03-2002  J.Vivoda : PC schemes for NH dynamics (LPC_XXXX keys)
-!   Modified 02-02-05 by C. Temperton: Changed call to 
-!                        STORE_TRAJ_SLAG (for LSPRT=.T.)
-!   Modified 09-2002  P.Smolikova : variable d4 in NH
-!   Modified 08-2002 C. Smith : use "w" as prognostic variable in the
-!    semi-lag advection of vertical divergence in the NH model.
-!   Modified 01-2003  P.Smolikova : variable d4 in 2tl PC NH
-!   Modified 2003-03-16 M.Hamrud - Revised data flow (GFL)
-!   Modified 2003-07-17 C. Fischer - psvdauxt0* come from pgmv
-!   Modified 2003-08-25 F. Vana - SL diffusion
-!   Modified 2003-08 P. Smolikova : option LRDBBC
-!   01-Oct-2003 M. Hamrud  CY28 Cleaning
-!   M.Hortal 01-Dec-2003 Extra-fields coming from the dynamics
-!      Jan-2004 K. YESSAD  remove PZ(Z)SPT.. arrays and use PGMVS instead.
-!      Jan-2004 K. YESSAD  use PB1 and PB2 as dummy arguments.
-!      Jan-2004 K. YESSAD  make the code valid for any value of NFLSA.
-!   10-Jun-2004 J. Masek   NH cleaning (LPC_NOTR)
-!   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme.
-!   Modified 2004-11 F. Vana - MSLB[1,2]DEF0 replaced by MSLB2KAPPA
-!   12-Jan-2005 K. Yessad: GNHPDVD replaced by GP./GNH. routines in CPG_GP.
-!   20-Feb-2005 J. Vivoda  3TL PC Eulerian scheme, GWADV scheme for PC_FULL
-!   06-Jun-2006 S. Malardel: add calls for large scale forcing (CALL CP_FORCING)
-!   08-Jun-2006 F. Vana   PSLHDA and PSLHDD0 fields to LACDYN
-!   K. Yessad 07-02-2007: Splitting alti/surf for (gw) in NH+LGWADV.
-!   K. Yessad 07-03-2007: Remove useless (gw)_surf interpolations in NH+LGWADV.
-!   17-Apr-2007 S. Ivatek-S Over dimensioning of PGPNH to NFGPNH+1, boundary
-!                           checking problem if NFGPNH=0 bf
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   09-Sep-2008 J. Masek  Dataflow for flow deformation along pressure levels
 !   K. Yessad (Dec 2008): remove dummy CDLOCK + cleanings
@@ -159,6 +121,7 @@ SUBROUTINE CPG_DYN(YDGEOMETRY,YDGMV,&
 !   M. Diamantakis (Dec 2013): code for LSETTLSVF=true
 !   T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !   K. Yessad (July 2014): Move some variables.
+!   K. Yessad (Feb 2018): remove deep-layer formulations.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -169,8 +132,7 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LSLAG, LTWOTL
 USE YOMDYNA  , ONLY : LSLHD, LSLHD_STATIC
-USE PAR_RDLR , ONLY : JP_DIMR0, JP_DIMR9
-USE INTDYN_MOD,ONLY : YYTVC0, YYTTND, YYTHW0, YYTCTY0, YYTRCP0
+USE INTDYN_MOD,ONLY : YYTTND, YYTHW0, YYTCTY0, YYTRCP0
 USE YOMTRAJ  , ONLY : TRAJ_SLAG_TYPE,  LPRTTRAJ, LTRAJSAVE, LTRAJSLAG
 USE YOMLUN   , ONLY : NULOUT
 
@@ -199,12 +161,6 @@ REAL(KIND=JPRB)      ,INTENT(IN)    :: PHIF0(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%
 REAL(KIND=JPRB)      ,INTENT(OUT)   :: PRCP0(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG,YYTRCP0%NDIM)
 REAL(KIND=JPRB)      ,INTENT(IN)    :: PCTY0(YDGEOMETRY%YRDIM%NPROMA,0:YDGEOMETRY%YRDIMV%NFLEVG,YYTCTY0%NDIM)
 REAL(KIND=JPRB)      ,INTENT(IN)    :: PKENE0(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
-REAL(KIND=JPRB)      ,INTENT(IN)    :: PVCRS0(YDGEOMETRY%YRDIM%NPROMVC,0:YDGEOMETRY%YRDIMV%NFLEVG,YYTVC0%NDIM)
-REAL(KIND=JPRB)      ,INTENT(IN)    :: PVCW0F(YDGEOMETRY%YRDIM%NPROMVC,YDGEOMETRY%YRDIMV%NFLEVG) 
-REAL(KIND=JPRB)      ,INTENT(IN)    :: PWDLW0F(YDGEOMETRY%YRDIM%NPROMDLW,YDGEOMETRY%YRDIMV%NFLEVG) 
-REAL(KIND=JPRB)      ,INTENT(IN)    :: PVCRSSA9F(YDGEOMETRY%YRDIM%NPROMVC,YDGEOMETRY%YRDIMV%NFLEVG) 
-REAL(KIND=JPRB)      ,INTENT(IN)    :: PRDLR0(YDGEOMETRY%YRDIM%NPROMDLR,0:YDGEOMETRY%YRDIMV%NFLEVG,JP_DIMR0)
-REAL(KIND=JPRB)      ,INTENT(IN)    :: PRDLR9(YDGEOMETRY%YRDIM%NPROMDLR,0:YDGEOMETRY%YRDIMV%NFLEVG,JP_DIMR9)
 REAL(KIND=JPRB)      ,INTENT(IN)    :: PLSM(YDGEOMETRY%YRDIM%NPROMA) 
 REAL(KIND=JPRB)      ,INTENT(IN)    :: PTSOL(YDGEOMETRY%YRDIM%NPROMA) 
 REAL(KIND=JPRB)      ,INTENT(IN)    :: PQSOL(YDGEOMETRY%YRDIM%NPROMA) 
@@ -252,8 +208,8 @@ ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YR
 
 ASSOCIATE(NDIM=>YGFL%NDIM, NDIM1=>YGFL%NDIM1, NDIMPC=>YGFL%NDIMPC, &
  & NUMFLDS=>YGFL%NUMFLDS, YCOMP=>YGFL%YCOMP, YQ=>YGFL%YQ, &
- & NPROMA=>YDDIM%NPROMA, NPROMDLR=>YDDIM%NPROMDLR, NPROMDLW=>YDDIM%NPROMDLW, &
- & NPROMNH=>YDDIM%NPROMNH, NPROMVC=>YDDIM%NPROMVC, &
+ & NPROMA=>YDDIM%NPROMA, &
+ & NPROMNH=>YDDIM%NPROMNH, &
  & NFLEN=>YDDIMV%NFLEN, NFLEVG=>YDDIMV%NFLEVG, NFLSA=>YDDIMV%NFLSA, &
  & L2TLFF=>YDDYN%L2TLFF, LADVF=>YDDYN%LADVF, LSETTLSVF=>YDDYN%LSETTLSVF, &
  & LSLHDHEAT=>YDDYN%LSLHDHEAT, &
@@ -288,8 +244,7 @@ IF (LSLAG) THEN
    ! --- INPUT ----------------------------------------------------------------
    & YDMODEL,KST,KEND,PBETADT,PDT,PSLHDA,PSLHDD0,&
    & KIBL,POROGL,POROGM,&
-   & PVCRSSA9F,PNHXT9,PVCRS0,PVCW0F,PWDLW0F,PRDLR0,PRDLR9,PNHXT0,&
-   & PRE0,PRDELP0,PCTY0,PUVH0,&
+   & PNHXT9,PNHXT0,PRE0,PRDELP0,PCTY0,PUVH0,&
    & PATND,PDBBC,PRDPHI,PGWT0,PGWT9,PGFL,&
    ! --- INPUT/OUTPUT ---------------------------------------------------------
    & KSETTLOFF,PGMV(1,1,1),PGMVS(1,1),PB1(1,1),PB2(1,1),PGMVT1(1,1,1),&
@@ -331,7 +286,7 @@ IF (.NOT.LSLAG) THEN
    & YDEPHY,YGFL,YDMODEL%YRML_DYN,YDPHY,KST,KEND,PBETADT,PDT,&
    & KIBL,&
    & PGFL,PTSOL,PQSOL,PNHXT0,PKENE0,PCTY0,&
-   & PVCRS0,PRDLR0,PRE0,PRDELP0,PATND,PNHXT9,&
+   & PRE0,PRDELP0,PATND,PNHXT9,&
    ! --- INPUT/OUTPUT ---------------------------------------------
    & PGFLT1,PGMVT1(1,1,1),PGMVT1S(1,1),PGFLPC,PGMV(1,1,1),PGMVS(1,1),&
    ! --- OUTPUT ---------------------------------------------------

@@ -38,7 +38,6 @@ SUBROUTINE GPCTY_FORC(&
 !      Restrictions of use: the code is currently not available for:
 !      * LRUBC=T
 !      * NDPSFI=1
-!      * LVERCOR=T
 
 !**   Interface.
 !     ----------

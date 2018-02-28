@@ -22,7 +22,6 @@ SUBROUTINE GNHPRE(&
 ! ---------
 !   INPUT:
 !    YDGEOMETRY   : structure containing all geometry.
-!                   (but only RCORPDF is used in this routine)
 !    KPROMA       : horizontal dimension.
 !    KFLEV        : number of levels.
 !    KSTART       : start of work.
@@ -60,12 +59,13 @@ SUBROUTINE GNHPRE(&
 !   T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !   K. Yessad (Dec 2016): Prune obsolete options.
 !   K. Yessad (June 2017): Introduce NHQE model.
+!   K. Yessad (Feb 2018): remove deep-layer formulations.
 !------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1     , ONLY : JPIM, JPRB
 USE YOMHOOK      , ONLY : LHOOK, DR_HOOK
-USE YOMDYNA      , ONLY : NPDVAR, LRWSDLR, RC_PD1
+USE YOMDYNA      , ONLY : NPDVAR
 
 ! -----------------------------------------------------------------------------
 
@@ -102,19 +102,11 @@ IF (LHOOK) CALL DR_HOOK('GNHPRE',0,ZHOOK_HANDLE)
 IF ( NPDVAR == 2 ) THEN
 
   ! valid for npdvar=2 only
-  IF (LRWSDLR) THEN
-    DO JLEV=1,KFLEV
-      DO JROF=KSTART,KEND
-        ZNHPPI(JROF,JLEV)=EXP(PSPD(JROF,JLEV)-RC_PD1*YDGEOMETRY%YRSTADLR%RCORPDF(JLEV))
-      ENDDO
+  DO JLEV=1,KFLEV
+    DO JROF=KSTART,KEND
+      ZNHPPI(JROF,JLEV)=EXP(PSPD(JROF,JLEV))
     ENDDO
-  ELSE
-    DO JLEV=1,KFLEV
-      DO JROF=KSTART,KEND
-        ZNHPPI(JROF,JLEV)=EXP(PSPD(JROF,JLEV))
-      ENDDO
-    ENDDO
-  ENDIF
+  ENDDO
 
   ! valid for any npdvar
   IF (PRESENT(PNHPREF)) THEN
@@ -143,16 +135,16 @@ IF ( NPDVAR == 2 ) THEN
   ENDIF
 
   ! valid for npdvar=2 only
-  IF (PRESENT(PEQCHAF).AND.PRESENT(PKAP).AND.(.NOT.LRWSDLR)) THEN
-    ! * LRWSDLR=F only, useful for NHQE.
+  IF (PRESENT(PEQCHAF).AND.PRESENT(PKAP)) THEN
+    ! * useful for NHQE.
     DO JLEV=1,KFLEV
       DO JROF=KSTART,KEND
         PEQCHAF(JROF,JLEV)=EXP( PKAP(JROF,JLEV)*PSPD(JROF,JLEV) )
       ENDDO
     ENDDO
   ENDIF
-  IF (PRESENT(PEIQCHAF).AND.PRESENT(PKAP).AND.(.NOT.LRWSDLR)) THEN
-    ! * LRWSDLR=F only, useful for NHQE.
+  IF (PRESENT(PEIQCHAF).AND.PRESENT(PKAP)) THEN
+    ! * useful for NHQE.
     DO JLEV=1,KFLEV
       DO JROF=KSTART,KEND
         PEIQCHAF(JROF,JLEV)=1.0_JPRB/EXP( PKAP(JROF,JLEV)*PSPD(JROF,JLEV) )

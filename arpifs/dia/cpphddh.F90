@@ -1,7 +1,7 @@
 SUBROUTINE CPPHDDH( &
  !     INPUT.
- & YDML_DIAG,YDEPHY,YDRIP,YDML_PHY_MF,KPROMA,KPROMVC,KPROMDLR,KSTART,KPROF,KFLEV,LDDYN,&
- & LDVERCOR,PVCRS,PRDLR,YDGSGEOM,PUZGEO,PVMGEO,&
+ & YDML_DIAG,YDEPHY,YDRIP,YDML_PHY_MF,KPROMA,KSTART,KPROF,KFLEV,LDDYN,&
+ & YDGSGEOM,PUZGEO,PVMGEO,&
  & PSNS,PTP,PTS,&
  & PWP,PWS,PT0,PLSM,&
  & PDIFCQ, PDIFCS, PDIFTQ, PDIFTS, PFCQNG,&
@@ -39,19 +39,14 @@ SUBROUTINE CPPHDDH( &
 
 ! - DIMENSIONS
 !     KPROMA : DIMENSION HORIZONTALE.
-!     KPROMVC: horizontal dimension for arrays used only if "lvercor=T".
-!     KPROMDLR: horizontal dimension for arrays used only if "lrwsdlr=T".
 !     KSTART : DEBUT DE LA BOUCLE HORIZONTALE.
 !     KPROF  : FIN DE LA BOUCLE HORIZONTALE.
 !     KFLEV  : DIMENSION VERTICALE ET NB DE NIVEAUX
 
 ! - LOGIQUES DE CONTROLE
 !     LDDYN  : activation des DDH pour la dynamique.
-!     LDVERCOR: .T./.F.: hypothese de couche mince abandonnee/appliquee
 
 ! - TABLEAUX DE DONNEES
-!     PVCRS          : array containing quantities for LVERCOR=T (for ex. rs/a) at t.
-!     PRDLR          : array containing "r/a" and "a/r".
 !     YDGSGEOM       : structure for geographical sphere horizontal geometry.
 !     PUZGEO, PVMGEO : VENT ZONAL ET MERIDIEN VRAIS GEOGRAPHIQUES
 !                      (UNIQUEMENT SI LHDHKS OU LHDMCI OU LHDENT VRAIS)
@@ -147,43 +142,11 @@ SUBROUTINE CPPHDDH( &
 !     REMARQUES SUPPLEMENTAIRES
 !     -------------------------
 
-!     L'abandon d'hypothese de couche mince conduit a adopter les conventions
-!     suivantes pour les flux: ce qu'on stocke dans les tableaux contenant les
-!     flux ce sont des quantites extensives (par exemple une masse de vapeur
-!     d'eau) par unite de "pseudo-surface Delta x_a * Delta y_a", la pseudo-
-!     surface etant egale a la vraie surface sur le niveau de pression ou
-!     le pseudo-rayon "rs" vaut exactement le rayon moyen "a". Ce ne sont donc
-!     pas les vrais flux (qui eux devraient etre calcules par rapport a la
-!     vraie surface "S = Delta x Delta y = (rs/a)**2 Delta x_a * Delta y_a"),
-!     mais ces pseudo-flux ont l'avantage de rester des quantites additives
-!     (contrairement aux vrais flux), donc en particulier on peut prendre
-!     la difference de deux pseudo-flux a deux niveaux differents pour calculer
-!     la divergence verticale de flux (et donc la tendance),
-!     ou additionner les pseudo-flux pour
-!     calculer un flux moyen sur une grande surface. C'est cette convention
-!     qui minimise les modifications a apporter dans les DDH (et aussi la
-!     physique) vis a vis de l'abandon d'hypothese de couche mince.
-!     Par abus de langage on appellera "flux" ces pseudo-flux.
-
-!     Une des consequences de cette convention est que dans cette routine
-!     le facteur "rs/a" ne va intervenir qu'a deux endroits:
-!     - dans le calcul des flux lies au moment "MT" (car la definition de "MT"
-!       fait intervenir "rs").
-!     - dans le calcul de moyennes horizontales de champs-sol ou la il faut
-!       ajouter la ponderation par "(rs/a)**2".
-
 !     ORIGINAL
 !     --------
 !     91-03-04, Alain Joly.
 
 !     MODIFICATIONS
-!     -------------
-!   M.Hamrud      01-Oct-2003 CY28 Cleaning
-!   2004-02-03, F. Vinit : ajout de variables et flux free-style pour Meteo-France.
-!   05-06-20, F. Bouyssel: Lopez's prognostic scheme
-!   06-01-25, F.Bouyssel: Add PFPEVPL,N Remove PFHMLTS,PFHEVPP,PFPEVPP,PFADVP
-!   07-05-31, T.Kovacic: Added PFPEVPCL,PFPEVPCN,PFPFPCL,PFPFPCN,PFCQRNG,
-!                                PFCQSNG, PFEPFP, PFCMPCQ, PFCMPSN, PFCMPSL
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   08-12-18 O.Riviere Add new dataflow for DDH under key LFLEXDIA
 !   K. Yessad (Dec 2008): remove dummy CDLOCK + cleanings
@@ -192,7 +155,8 @@ SUBROUTINE CPPHDDH( &
 !   T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !   K. Yessad (July 2014): Move some variables.
 !   R. El Khatib 02-May-2016 Optimizations (make use of memcpy)
-
+!   K. Yessad (Feb 2018): remove deep-layer formulations.
+!   R. El Khatib 05-Feb-2018 Fix uninitialized variables
 !-------------------------------------------------------------------------------
 
 USE MODEL_DIAGNOSTICS_MOD , ONLY : MODEL_DIAGNOSTICS_TYPE
@@ -203,10 +167,7 @@ USE YOMRIP0               , ONLY : NSSSSS
 USE YOMRIP                , ONLY : TRIP
 USE YOMCST                , ONLY : ROMEGA, RA, RG, RCW, RCS, RCPD, RCPV, RLMLT
 USE YOEPHY                , ONLY : TEPHY
-USE YOMDYNA               , ONLY : LRWSDLR
 USE YOMGSGEOM             , ONLY : TGSGEOM
-USE PAR_RDLR              , ONLY : JP_RSAH, JP_DIMR
-USE INTDYN_MOD            , ONLY : YYTVC0
 
 !     ------------------------------------------------------------------
 
@@ -217,15 +178,10 @@ TYPE(MODEL_DIAGNOSTICS_TYPE),INTENT(INOUT) :: YDML_DIAG
 TYPE(MODEL_PHYSICS_MF_TYPE) ,INTENT(IN)    :: YDML_PHY_MF
 TYPE(TRIP)        ,INTENT(IN)    :: YDRIP
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMVC 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMDLR
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 LOGICAL           ,INTENT(IN)    :: LDDYN 
-LOGICAL           ,INTENT(IN)    :: LDVERCOR 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCRS(KPROMVC,0:KFLEV,YYTVC0%NDIM)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDLR(KPROMDLR,0:KFLEV,JP_DIMR)
 TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUZGEO(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVMGEO(KPROMA,KFLEV) 
@@ -579,11 +535,7 @@ IF ( LHDMCI ) THEN
   ZRS=RA
   DO JLEV = 0, KFLEV
     DO JROF=KSTART,KPROF
-      IF (LDVERCOR) THEN
-        ZRS=RA*PVCRS(JROF,JLEV,YYTVC0%M_VCRSSAH)
-      ELSEIF (LRWSDLR) THEN
-        ZRS=RA*PRDLR(JROF,JLEV,JP_RSAH)
-      ENDIF
+      ZRS=RA
 !     FA1TUR
 !     FA2TUR
 !     FA3TUR
@@ -705,15 +657,7 @@ IF ( LHDHKS ) THEN
 !DEC$ IVDEP
   DO JROF=KSTART,KPROF
 
-    IF (LDVERCOR) THEN
-      ZLSM=PLSM(JROF)&
-       & *PVCRS(JROF,KFLEV,YYTVC0%M_VCRSSAH)*PVCRS(JROF,KFLEV,YYTVC0%M_VCRSSAH)  
-    ELSEIF (LRWSDLR) THEN
-      ZLSM=PLSM(JROF)&
-       & *PRDLR(JROF,KFLEV,JP_RSAH)*PRDLR(JROF,KFLEV,JP_RSAH)  
-    ELSE
-      ZLSM=PLSM(JROF)
-    ENDIF
+    ZLSM=PLSM(JROF)
 
 !     VARIABLES
 !     ---------
@@ -772,6 +716,9 @@ IF ( LHDHKS ) THEN
   PDHCS(KSTART:KPROF,NDHVS+7) = PGZ0H(KSTART:KPROF)
   PDHCS(KSTART:KPROF,NDHVS+8) = PALB(KSTART:KPROF)
   PDHCS(KSTART:KPROF,NDHVS+9) = PCLPH(KSTART:KPROF)
+  IF (NDHVFS > 9) THEN
+    PDHCS(KSTART:KPROF,NDHVS+10:NDHVS+NDHVFS) = 0._JPRB
+  ENDIF
   PDHCS(KSTART:KPROF,NDHVS+NDHVFS+NDHFSD+NDHFSP+2) = PFRTHDS(KSTART:KPROF)
 
 

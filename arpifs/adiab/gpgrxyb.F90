@@ -59,8 +59,8 @@ SUBROUTINE GPGRXYB(KPROMA,KD,KF,KFLEV,LDCOEF,YDVAB,PREL,PREM,PXYB,PXYBDER)
 !      grad(alpha) is useless in this case.
 
 !     Notations:
-!      - "grad" is the semi-reduced horizontal gradient operator.
-!        (grad X = (rs/a) vnabla X = M vnabla' X)
+!      - "grad" is the horizontal gradient operator.
+!        (grad X = vnabla X = M vnabla' X)
 !      - "prehyd" is the hydrostatic pressure.
 !      - "prehyds" is the surface hydrostatic pressure.
 

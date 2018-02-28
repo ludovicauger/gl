@@ -7,9 +7,7 @@ SUBROUTINE GNHEE_GRP(&
  & PRNHPPI,PQCHAL,PQCHAM,&
  & PHIHL,PHIHM,PHIFL,PHIFM,&
  ! --- OUTPUT ----------------------------------------------------------------
- & PSGRTL,PSGRTM,&
- ! --- OPTIONAL --------------------------------------------------------------
- & LDRWSDLR,PRDLR)
+ & PSGRTL,PSGRTM)
 
 !**** *GNHEE_GRP* - Computation of the pressure gradient force term used in the
 !                   RHS of the horizontal wind equation in NHEE model.
@@ -18,16 +16,8 @@ SUBROUTINE GNHEE_GRP(&
 !     Purpose.
 !     --------
 
-!     1/ Thin layer equations:
-!        The pressure gradient force term writes:
-!        * for NHEE model:
+!        The pressure gradient force term writes, for NHEE model:
 !          - (d pre/d prehyd) grad[gz] - RT grad[pre]/pre
-
-!     2/ Deep layer equations according to (Wood and Staniforth, 2003) for NHEE model (LRWSDLR=T).
-!        The pressure gradient force term writes:
-!          - (r**2/a**2) (d pre/d presim) grad[Gr] - RT grad[pre]/pre
-!        In this case quantities based on hydrostatic pressure now contain
-!         quantities based on "presim", with d(presim)/d(prehyd)=(r**2/a**2)*(G/g).
 
 !**   Interface.
 !     ----------
@@ -57,13 +47,8 @@ SUBROUTINE GNHEE_GRP(&
 !           PHIFM       : merid component of "grad[gz]" at full levels
 
 !         * OUTPUT:
-!           PSGRTL      : zonal comp. of pressure (semi-reduced) gradient force
-!           PSGRTM      : merid comp. of pressure (semi-reduced) gradient force
-
-!         * OPTIONAL INPUT:
-!           LDRWSDLR    : key for metric terms in Wood and Staniforth DL eqns
-!           PRDLR       : array containing "r/a", "a/r", "grad(r/a)".
-
+!           PSGRTL      : zonal comp. of pressure gradient force
+!           PSGRTM      : merid comp. of pressure gradient force
 
 !        Implicit arguments :   None.
 !        --------------------
@@ -86,13 +71,13 @@ SUBROUTINE GNHEE_GRP(&
 
 !     Modifications.
 !     --------------
+!      K. Yessad (Feb 2018): remove deep-layer formulations.
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1     , ONLY : JPIM, JPRB
 USE YOMHOOK      , ONLY : LHOOK, DR_HOOK
 USE YOMCVER      , ONLY : LVERTFE
-USE PAR_RDLR     , ONLY : JP_RSAF, JP_DIMR 
 USE INTDYN_MOD   , ONLY : YYTXYB, YYTXYBDER
 
 !     ------------------------------------------------------------------
@@ -121,20 +106,12 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PHIFL(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRD
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PHIFM(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSGRTL(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSGRTM(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
-LOGICAL,OPTIONAL  ,INTENT(IN)    :: LDRWSDLR
-REAL(KIND=JPRB),OPTIONAL,INTENT(IN) :: PRDLR(YDGEOMETRY%YRDIM%NPROMA,0:YDGEOMETRY%YRDIMV%NFLEVG,JP_DIMR)
 
 !     ------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZDPRESDPREHYD(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
 INTEGER(KIND=JPIM) :: JLEV, JROF
-LOGICAL :: LLRWSDLR
-REAL(KIND=JPRB) :: ZFAC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-!     ------------------------------------------------------------------
-
-#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -143,26 +120,12 @@ ASSOCIATE(NFLEVG=>YDGEOMETRY%YRDIMV%NFLEVG,NPROMA=>YDGEOMETRY%YRDIM%NPROMA)
 
 !     ------------------------------------------------------------------
 
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF (PRESENT(LDRWSDLR)) THEN
-  LLRWSDLR=LDRWSDLR
-ELSE
-  LLRWSDLR=.FALSE.
-ENDIF
-IF (LLRWSDLR.AND.(.NOT.PRESENT(PRDLR))) THEN
-  CALL ABOR1('GNHEE_GRP: if LRWSDLR=T, PRDLR should be present')
-ENDIF
-
-!     ------------------------------------------------------------------
-
 !*       1.    COMPUTATION OF THE PRESSURE GRADIENT TERM.
 !              ------------------------------------------
 
 ! * SOME PRE-CALCULATIONS:
 
-! * Calculation of "d pre / d prehyd" at full levels (LRWSDLR=F)
-!   or "d pre / d presim" at full levels (LRWSDLR=T):
+! * Calculation of "d pre / d prehyd" at full levels:
 DO JLEV=1,NFLEVG
   DO JROF=KST,KEND
     ZDPRESDPREHYD(JROF,JLEV)=PDELNHPRE(JROF,JLEV)*PXYB(JROF,JLEV,YYTXYB%M_RDELP)
@@ -171,7 +134,7 @@ ENDDO
 
 ! * WE NOW COMPUTE THE PRESSURE GRADIENT TERM:
 
-IF (LVERTFE.AND.(.NOT.LLRWSDLR)) THEN
+IF (LVERTFE) THEN
 
   ! * The pressure gradient term is directly computed at full levels in
   !   this case and no quantity at half layers is computed.
@@ -186,7 +149,7 @@ IF (LVERTFE.AND.(.NOT.LLRWSDLR)) THEN
     ENDDO
   ENDDO
 
-ELSEIF((.NOT.LVERTFE).AND.(.NOT.LLRWSDLR)) THEN
+ELSE
 
   ! * The pressure gradient term calculation requires some calculations on half levels.
 
@@ -255,27 +218,6 @@ ELSEIF((.NOT.LVERTFE).AND.(.NOT.LLRWSDLR)) THEN
        & + PRT(JROF,JLEV)*PQCHAM(JROF,JLEV) &
        & + PRT(JROF,JLEV)*(1.0_JPRB-PRNHPPI(JROF,JLEV))*PXYB(JROF,JLEV,YYTXYB%M_RTGR) &
        & *PREM(JROF)
-    ENDDO
-  ENDDO
-
-ELSEIF(LLRWSDLR) THEN
-
-  ! * The pressure gradient term calculation requires some
-  !   calculations on half levels.
-  !   The specific treatment done for the case 
-  !   ((.NOT.LVERTFE).AND.(.NOT.LLRWSDLR)), which exhibit hydrostatic
-  !   contributions and anhydrostatic departures, is not retained here
-  !   because additional metric terms make no longer convenient
-  !   this discretisation. The discretisation done here is the
-  !   simplest one, close to the one done for VFE+.NOT.LLRWSDLR.
-
-  DO JLEV=1,NFLEVG
-    DO JROF=KST,KEND
-      ZFAC=PRDLR(JROF,JLEV,JP_RSAF)*PRDLR(JROF,JLEV,JP_RSAF)
-      PSGRTL(JROF,JLEV)=ZFAC*ZDPRESDPREHYD(JROF,JLEV)*PHIFL(JROF,JLEV) &
-       & +PRT(JROF,JLEV)*PLNNHPREFL(JROF,JLEV)
-      PSGRTM(JROF,JLEV)=ZFAC*ZDPRESDPREHYD(JROF,JLEV)*PHIFM(JROF,JLEV) &
-       & +PRT(JROF,JLEV)*PLNNHPREFM(JROF,JLEV)
     ENDDO
   ENDDO
 

@@ -53,7 +53,6 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULNAM
-USE YOMFPSC2 , ONLY : NFPROMA, NFPSLWIDE
 
 !     ------------------------------------------------------------------
 
@@ -61,6 +60,8 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM), INTENT(OUT) :: KFPWIDE
 INTEGER(KIND=JPIM), INTENT(INOUT) :: KFPROMA
+
+INTEGER(KIND=JPIM) :: NFPROMA, NFPSLWIDE ! Sorry Doctor : namelist variables
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 

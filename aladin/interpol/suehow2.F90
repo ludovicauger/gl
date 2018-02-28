@@ -1,4 +1,4 @@
-SUBROUTINE SUEHOW2(KLEN,PCR,PRGMSD,PGMSF,KBINL,LDML,&
+SUBROUTINE SUEHOW2(KPROMA,KEND,PCR,PRGMSD,PGMSF,KBINL,LDML,&
  & PDLAT,PDLO,PDELY,PWXX,PWXY)  
 
 !**** *SUEHOW2* - Compute the weights of nearest points.
@@ -38,7 +38,8 @@ SUBROUTINE SUEHOW2(KLEN,PCR,PRGMSD,PGMSF,KBINL,LDML,&
 !        --------------------
 
 !     INPUT:
-!      KLEN      : Length of output vector, to which data are interpolated (DM-local).
+!      KPROMA    : Length of output vector, to which data are interpolated (DM-local).
+!      KEND      : Actual length of output vector, to which data are interpolated (DM-local).
 !      PCR       : Coefficients to compute ZR.
 !      PRGMSD    : 1/(departure local mesh-size) (DM-local).
 !      PGMSF     : Target local mesh-size (DM-local).
@@ -89,17 +90,18 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA
+INTEGER(KIND=JPIM),INTENT(IN)    :: KEND
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCR(2)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRGMSD(KLEN)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMSF(KLEN)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRGMSD(KEND)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMSF(KEND)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KBINL
 LOGICAL           ,INTENT(IN)    :: LDML
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLAT(KLEN,4)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO(KLEN,0:3,4)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLAT(4,KPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO(0:3,4,KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELY
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWXX(KLEN,KBINL)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWXY(KLEN,5:16)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWXX(KPROMA,KBINL)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWXY(KPROMA,5:16)
 
 !     ---------------------------------------------------------------------
 
@@ -109,7 +111,7 @@ REAL(KIND=JPRB) :: ZCXN, ZCXNN, ZCXS, ZCXSS, ZCY, ZDLO1,&
  & ZDLO2, ZDY, ZDY10, ZDY21, ZDY32, ZWXN, ZWXN0, &
  & ZWXN1, ZWXN2, ZWXN3, ZWXNN, ZWXS, ZWXS0, &
  & ZWXS1, ZWXS2, ZWXS3, ZWXSS, ZWY, ZWY0, ZWY1, ZWY2, ZWY3
-REAL(KIND=JPRB) :: ZR(KLEN), ZRW(KLEN,4)
+REAL(KIND=JPRB) :: ZR(KPROMA), ZRW(KPROMA,4)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ---------------------------------------------------------------------
@@ -120,7 +122,7 @@ IF (LHOOK) CALL DR_HOOK('SUEHOW2',0,ZHOOK_HANDLE)
 !           ------------------
 
 IF (LDML) THEN
-  DO JLEN = 1,KLEN
+  DO JLEN = 1,KEND
     ZR(JLEN)=PCR(1)*PRGMSD(JLEN)*PGMSF(JLEN)+PCR(2)
     ZRW(JLEN,4)=0.25_JPRB*MIN(1.0_JPRB,MAX(0.0_JPRB,ZR(JLEN)-2.0_JPRB))
     ZRW(JLEN,2)=(1.0_JPRB/3.0_JPRB)*(1.0_JPRB-ZRW(JLEN,4))*MIN(1.0_JPRB,MAX(0.0_JPRB,ZR(JLEN)-1.0_JPRB))
@@ -136,17 +138,17 @@ ENDIF
 
 IF (KBINL == 4) THEN
 
-  DO JLEN = 1,KLEN
+  DO JLEN = 1,KEND
 
-    ZWY=PDLAT(JLEN,1)/PDELY
+    ZWY=PDLAT(1,JLEN)/PDELY
     ZCY=1.0_JPRB-ZWY
-    !! ZCY=1.0_JPRB-PDLAT(JLEN,1) ! pre-cy37 bugged code
+    !! ZCY=1.0_JPRB-PDLAT(1,JLEN) ! pre-cy37 bugged code
 
-    ZWXN=PDLO(JLEN,1,1)
-    ZCXN=1.0_JPRB-PDLO(JLEN,1,1)
+    ZWXN=PDLO(1,1,JLEN)
+    ZCXN=1.0_JPRB-PDLO(1,1,JLEN)
 
-    ZWXS=PDLO(JLEN,2,1)
-    ZCXS=1.0_JPRB-PDLO(JLEN,2,1)
+    ZWXS=PDLO(2,1,JLEN)
+    ZCXS=1.0_JPRB-PDLO(2,1,JLEN)
 
     PWXX(JLEN,1) = ZCXN*ZCY
     PWXX(JLEN,2) = ZWXN*ZCY
@@ -164,16 +166,16 @@ ENDIF
 
 IF (KBINL == 12) THEN
 
-  DO JLEN = 1,KLEN
+  DO JLEN = 1,KEND
 
-    ZDY   = PDLAT(JLEN,1)
+    ZDY   = PDLAT(1,JLEN)
     ZDY10 = PDELY
     ZDY21 = PDELY
     ZDY32 = PDELY
 
     ! * L - polynom in x- direction; parallel of point 1
 
-    ZDLO1 = PDLO(JLEN,1,1)
+    ZDLO1 = PDLO(1,1,JLEN)
     ZWXN3 = ((1.0_JPRB+ZDLO1)*(ZDLO1)*(ZDLO1-1.0_JPRB))/6._JPRB
     ZWXN2 = - ((1.0_JPRB+ZDLO1)*(ZDLO1)*(ZDLO1-2.0_JPRB))/2.0_JPRB
     ZWXN1 = ((1.0_JPRB+ZDLO1)*(ZDLO1-1.0_JPRB)*(ZDLO1-2.0_JPRB))/2.0_JPRB
@@ -181,7 +183,7 @@ IF (KBINL == 12) THEN
 
     ! * L - polynom in x- direction; parallel of point 3
 
-    ZDLO2 = PDLO(JLEN,2,1)
+    ZDLO2 = PDLO(2,1,JLEN)
     ZWXS3 = ((1.0_JPRB+ZDLO2)*(ZDLO2)*(ZDLO2-1.0_JPRB))/6._JPRB
     ZWXS2 = - ((1.0_JPRB+ZDLO2)*(ZDLO2)*(ZDLO2-2.0_JPRB))/2.0_JPRB
     ZWXS1 = ((1.0_JPRB+ZDLO2)*(ZDLO2-1.0_JPRB)*(ZDLO2-2.0_JPRB))/2.0_JPRB
@@ -199,11 +201,11 @@ IF (KBINL == 12) THEN
 
     ! * Linear parts for extreme rows.
 
-    ZWXNN=PDLO(JLEN,0,1)
-    ZCXNN=1.0_JPRB-PDLO(JLEN,0,1)
+    ZWXNN=PDLO(0,1,JLEN)
+    ZCXNN=1.0_JPRB-PDLO(0,1,JLEN)
 
-    ZWXSS=PDLO(JLEN,3,1)
-    ZCXSS=1.0_JPRB-PDLO(JLEN,3,1)
+    ZWXSS=PDLO(3,1,JLEN)
+    ZCXSS=1.0_JPRB-PDLO(3,1,JLEN)
 
     ! * Weights for 12 points interpolation.
 
@@ -233,21 +235,21 @@ IF (LDML) THEN
   ! * points number 1, 2, 3, 4 (and 5 to 12 if cubic interpolations):
   !   multiply by ZRW(.,1).
   DO JBINL = 1,KBINL
-    DO JLEN = 1,KLEN
+    DO JLEN = 1,KEND
       PWXX(JLEN,JBINL)=ZRW(JLEN,1)*PWXX(JLEN,JBINL)
     ENDDO
   ENDDO
 
   ! * points number 5, 6, 11, 12:
-  DO JLEN = 1,KLEN
-    ZWY=PDLAT(JLEN,2)/PDELY
+  DO JLEN = 1,KEND
+    ZWY=PDLAT(2,JLEN)/PDELY
     ZCY=1.0_JPRB-ZWY
 
-    ZWXN=PDLO(JLEN,1,2)
-    ZCXN=1.0_JPRB-PDLO(JLEN,1,2)
+    ZWXN=PDLO(1,2,JLEN)
+    ZCXN=1.0_JPRB-PDLO(1,2,JLEN)
 
-    ZWXS=PDLO(JLEN,2,2)
-    ZCXS=1.0_JPRB-PDLO(JLEN,2,2)
+    ZWXS=PDLO(2,2,JLEN)
+    ZCXS=1.0_JPRB-PDLO(2,2,JLEN)
 
     PWXY(JLEN, 5)=ZRW(JLEN,2)*ZCXN*ZCY
     PWXY(JLEN, 6)=ZRW(JLEN,2)*ZWXN*ZCY
@@ -256,15 +258,15 @@ IF (LDML) THEN
   ENDDO
 
   ! * points number 7, 8, 9, 10:
-  DO JLEN = 1,KLEN
-    ZWY=PDLAT(JLEN,3)/PDELY
+  DO JLEN = 1,KEND
+    ZWY=PDLAT(3,JLEN)/PDELY
     ZCY=1.0_JPRB-ZWY
 
-    ZWXN=PDLO(JLEN,1,3)
-    ZCXN=1.0_JPRB-PDLO(JLEN,1,3)
+    ZWXN=PDLO(1,3,JLEN)
+    ZCXN=1.0_JPRB-PDLO(1,3,JLEN)
 
-    ZWXS=PDLO(JLEN,2,3)
-    ZCXS=1.0_JPRB-PDLO(JLEN,2,3)
+    ZWXS=PDLO(2,3,JLEN)
+    ZCXS=1.0_JPRB-PDLO(2,3,JLEN)
 
     PWXY(JLEN, 7)=ZRW(JLEN,3)*ZCXN*ZCY
     PWXY(JLEN, 8)=ZRW(JLEN,3)*ZWXN*ZCY
@@ -273,15 +275,15 @@ IF (LDML) THEN
   ENDDO
 
   ! * points number 13, 14, 15, 16:
-  DO JLEN = 1,KLEN
-    ZWY=PDLAT(JLEN,4)/PDELY
+  DO JLEN = 1,KEND
+    ZWY=PDLAT(4,JLEN)/PDELY
     ZCY=1.0_JPRB-ZWY
 
-    ZWXN=PDLO(JLEN,1,4)
-    ZCXN=1.0_JPRB-PDLO(JLEN,1,4)
+    ZWXN=PDLO(1,4,JLEN)
+    ZCXN=1.0_JPRB-PDLO(1,4,JLEN)
 
-    ZWXS=PDLO(JLEN,2,4)
-    ZCXS=1.0_JPRB-PDLO(JLEN,2,4)
+    ZWXS=PDLO(2,4,JLEN)
+    ZCXS=1.0_JPRB-PDLO(2,4,JLEN)
 
     PWXY(JLEN,13)=ZRW(JLEN,4)*ZCXN*ZCY
     PWXY(JLEN,14)=ZRW(JLEN,4)*ZWXN*ZCY

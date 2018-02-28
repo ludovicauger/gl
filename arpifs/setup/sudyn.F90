@@ -4,12 +4,12 @@
 SUBROUTINE SUDYN(YDGEOMETRY,YDMODEL,KULOUT)
 
 !------------------------------------------------------------------------------
-!**** *SUDYN*   - Initialize constants and control for the dynamics
+!**** *SUDYN*   - Initialize constants and control for the dynamics (MODEL object part).
 
 !     Purpose.
 !     --------
-!           Initialize YOMDYN, the common that controls the
-!           dynamics of the model. Initialize semi-implicit
+!           Initialize YOMDYN, the module that controls the
+!           dynamics of the model (MODEL object part). Initialize semi-implicit
 !           including computation of vertical structure matrix.
 !           Also computes vertical modes .
 !**   Interface.
@@ -18,6 +18,7 @@ SUBROUTINE SUDYN(YDGEOMETRY,YDMODEL,KULOUT)
 
 !        Explicit arguments :
 !        --------------------
+!        YDGEOMETRY,YDMODEL
 !        KULOUT : Logical unit for the output
 
 !        Implicit arguments :
@@ -30,8 +31,6 @@ SUBROUTINE SUDYN(YDGEOMETRY,YDMODEL,KULOUT)
 !     Externals.
 !     ----------
 
-!     Called by SU0YOMB.
-
 !     Reference.
 !     ----------
 !        ECMWF Research Department documentation of the IFS
@@ -43,12 +42,6 @@ SUBROUTINE SUDYN(YDGEOMETRY,YDMODEL,KULOUT)
 
 ! Modifications
 ! -------------
-!   31-Jan-2007 K. Yessad: Modularisation (GFL attributes) and big cleaning.
-!   07-Mar-2007 K. Yessad: Remove LREPHD and LVERAVE_HLUV.
-!   28-Aug-2007 F. Vana: Remove LRSPLINE_[x] and better setup for supp. diff.
-!   K. Yessad Aug-2007: allow to relax the C1 constraint (NDLNPR=0) in NH
-!   M. Drusch     22-Jan-2007 introduce nconf 302
-!   J. Vivoda and K. Yessad Oct-2007: VFE for NH model
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   30-Jun-2008 J. Masek   New SLHD interpolators.
 !   01-Jun-2008 F. Vana: Timestep check (to recycle SUTSTEP)
@@ -82,6 +75,7 @@ SUBROUTINE SUDYN(YDGEOMETRY,YDMODEL,KULOUT)
 !   K. Yessad (Dec 2016): Prune obsolete options.
 !   K. Yessad (June 2017): Introduce NHQE model.
 !   2017-09, J. Masek: Safety for SW/LW intermittency with DFI.
+!   K. Yessad (Feb 2018): remove deep-layer formulations.
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -92,7 +86,7 @@ USE YOMHOOK      , ONLY : LHOOK, DR_HOOK
 USE YOMLUN       , ONLY : NULNAM
 USE YOMCT0       , ONLY : LR2D, NCONF, LSLAG, LTWOTL, LNHDYN, LELAM, N2DINI, LECMWF, LNHEE, LNHQE
 USE YOMDYNA      , ONLY : LSLHD, LSLHD_STATIC, LSLHD_W, LSLHD_SVD, LPC_FULL, LRUBC,&
- &                        LVERCOR, LRWSDLW, LRWSDLR, SLHDKMIN, SLHDKMAX, LSLHD_OLD, SLHDEPSH, L3DTURB, LSLHD_T, NDLNPR,&
+ &                        SLHDKMIN, SLHDKMAX, LSLHD_OLD, SLHDEPSH, L3DTURB, LSLHD_T, NDLNPR,&
  &                        LSETTLST, LSETTLSV, LSETTLS, LNHQE_SIHYD
 USE YOMCST       , ONLY : RD
 USE YOMDFI       , ONLY : RTDFI
@@ -111,8 +105,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT
 !     ------------------------------------------------------------------
 
 LOGICAL :: LLOLDALPHA
-LOGICAL :: LL2TLFFX_NOVC
-LOGICAL :: LL2TLFFX_VC
 LOGICAL :: LL2TLFFX
 LOGICAL :: LLSTRSG ! .T. => spherical stretched geometry.
 LOGICAL :: LLCOMPUTE_CVGQ
@@ -131,7 +123,7 @@ REAL(KIND=JPRB), POINTER  :: REPS1, REPS2, REPSP1, REPSM1, REPSM2,&
  & BETADT, XIDT, REFGEO, RW2TLFF, SIPR, SITR, SITRA, SITRUB, SIPRUB, &
  & RRDXTAU, RDAMPVOR, RDAMPDIV, RDAMPT, RDAMPQ, RDAMPO3, RDAMPPD, RDAMPVD,&
  & RDAMPSP, REXPDH, FRANDH, SLEVDH, SLEVDH1, SLEVDH2, SLEVDH3, VNORM,&
- & VMAX1, VMAX2, VESL, RMAX_D3, RCMSLP0, RTEMRB, VETAON, VETAOX, VCPR, VCTR, VCAK,&
+ & VMAX1, VMAX2, VESL, RMAX_D3, RCMSLP0, RTEMRB, VETAON, VETAOX, &
  & SLHDA0, SLHDB, SLHDDIV, SLHDRATDDIV, SLHDHOR, REXPDHS, SLEVDHS, SLEVDHS1,&
  & SLEVDHS2, RDAMPDIVS, SDRED, RDAMPVORS, RDAMPVDS, RRFZ1, RRFPLM, RRFTAU,&
  & RPRES_SVTSM, RPROFHDBT, RPROFHDTP, RPROFHDMX, RPROFHDEX, RCLSTRESS,RCLPOLE,&
@@ -146,7 +138,7 @@ INTEGER(KIND=JPIM), POINTER :: NVLAG, NITMP, NWLAG, NTLAG, NSPDLAG,&
  & NDIFFACT, NVSEPC, NVSEPL, NFLEVSF
 
 LOGICAL, POINTER :: LADVF, LIMPF, LNEWHD,&
- & LQMW, LQMHW, LQMT, LQMHT, LQMP, LQMHP, LQMPD, LQMHPD, LQMVD, LQMHVD,  LADVFW,&
+ & LQMW, LQMHW, LQMT, LQMHT, LQMP, LQMHP, LQMPD, LQMHPD, LQMVD, LQMHVD, &
  & LRHDI_LASTITERPC, LSVTSM, LRDISPE_EC, LHDIFFM, LGPSTRESS,&
  & LMASDRY, LMASCOR, LBOUND_D3, LRFRICISOTR,LRFRIC
 
@@ -267,9 +259,6 @@ RCMSLP0          => YDDYN%RCMSLP0
 RTEMRB           => YDDYN%RTEMRB
 VETAON           => YDDYN%VETAON
 VETAOX           => YDDYN%VETAOX
-VCPR             => YDDYN%VCPR
-VCTR             => YDDYN%VCTR
-VCAK             => YDDYN%VCAK
 SLHDA0           => YDDYN%SLHDA0
 SLHDA0T          => YDDYN%SLHDA0T
 SLHDB            => YDDYN%SLHDB
@@ -330,7 +319,6 @@ LQMPD            => YDDYN%LQMPD
 LQMHPD           => YDDYN%LQMHPD
 LQMVD            => YDDYN%LQMVD
 LQMHVD           => YDDYN%LQMHVD
-LADVFW           => YDDYN%LADVFW
 LRHDI_LASTITERPC => YDDYN%LRHDI_LASTITERPC
 LSVTSM           => YDDYN%LSVTSM
 LRDISPE_EC       => YDDYN%LRDISPE_EC
@@ -752,31 +740,6 @@ ELSE
 ENDIF
 LBOUND_D3=.FALSE.
 
-!*       1.12  Deep-layer equation model.
-
-VCPR=VP00
-IF (LVERCOR) THEN
-  VCAK=1._JPRB
-  VCTR=288.15_JPRB
-  LADVFW=(LADVF.OR.LIMPF)
-ELSEIF (LRWSDLW.AND.(.NOT.LRWSDLR)) THEN
-  VCAK=0._JPRB
-  VCTR=0._JPRB
-  LADVFW=.FALSE.
-ELSEIF (LRWSDLW.AND.LRWSDLR) THEN
-  VCAK=0._JPRB
-  VCTR=0._JPRB
-  LADVFW=(LADVF.OR.LIMPF)
-ELSEIF ((.NOT.LRWSDLW).AND.LRWSDLR) THEN
-  VCAK=0._JPRB
-  VCTR=0._JPRB
-  LADVFW=.FALSE.
-ELSE
-  VCAK=0._JPRB
-  VCTR=0._JPRB
-  LADVFW=.FALSE.
-ENDIF
-
 !*       1.14  Initial values for safe vertical separation for updates
 !              (vectorization of adjoint semi-Lagrangian scheme).
 
@@ -793,7 +756,7 @@ LFINDVSEP=.FALSE.
 !   2 ==> YQ unspecified and YCVGQ grid point, SL computation are performed
 NCOMP_CVGQ=0
 
-!*       1.16  Miscellaneous quantities.
+!*       1.16  Mass corrector.
 
 LMASCOR = .FALSE.
 LMASDRY = .FALSE.
@@ -801,13 +764,16 @@ LGPMASCOR = .FALSE.
 NGPMASCOR = 0
 GPMASSI = 0.0_JPRB
 GMASSI  = 0.0_JPRB
+
+!*       1.17  Miscellaneous quantities.
+
 IF (LECMWF) THEN
   VNORM = 0.04_JPRB
 ELSE
   VNORM = 1._JPRB  
 ENDIF
 
-
+!*       1.18  Rayleigh friction (if active)
 
 !*  Set default behaviour for Rayleigh friction : true if LECMWF and NFLEVG<100, false otherwise
 !*  LRFRICISOTR will only be true if specified so in the namdyn namelist
@@ -815,9 +781,6 @@ ENDIF
 LRFRIC = .FALSE. 
 IF (LECMWF .AND. NFLEVG<=91) LRFRIC = .TRUE.
 LRFRICISOTR=.FALSE.
-
-
-!*       1.18  Rayleigh friction (if active)
 
 !  Defaults still same as 36r1, to be revised later.
 !  Suggested values: RRFZ1=68, RRFPLM=100
@@ -1202,33 +1165,15 @@ ELSE
   ENDIF
 ENDIF
 
-!*       3.09  Deep-layer equations.
-
-! Check consistency of "VCAK", "VCTR" and LADVFW.
-! LVERCOR = .TRUE.  ==> no additional change.
-! LVERCOR = .FALSE. ==> VCAK and VCTR are reset to zero.
-! LVERCOR=LRWSDLW=F ==> LADVFW is reset to .FALSE.
-IF (.NOT.LVERCOR) THEN
-  VCAK=0._JPRB
-  VCTR=0._JPRB
-ENDIF
-IF (.NOT.(LVERCOR.OR.(LRWSDLW.AND.LRWSDLR))) THEN
-  LADVFW=.FALSE.
-ENDIF
-
 !*       3.10  RW2TLFF.
 
 !      Check RW2TLFF and reset if necessary; compute L2TLFF:
 !      Refined computation of 2*Omega*Vec*r can be activated only if:
 !      - Semi-Lagrangian scheme.
-!      - LADVF=T or LADVFW=T.
+!      - LADVF=T.
 !      - NWLAG>=3.
 
-LL2TLFFX_NOVC=&
- & (RW2TLFF > 0._JPRB).AND.(.NOT.(LVERCOR.OR.LRWSDLW.OR.LRWSDLR)).AND.LADVF
-LL2TLFFX_VC=&
- & (RW2TLFF > 0._JPRB).AND.(LVERCOR.OR.LRWSDLW.OR.LRWSDLR).AND.(LADVF.OR.LADVFW)
-LL2TLFFX=LL2TLFFX_NOVC.OR.(LL2TLFFX_VC.AND.(NCONF == 1.OR.NCONF == 302))
+LL2TLFFX=(RW2TLFF > 0._JPRB).AND.LADVF
 IF (LSLAG.AND.(NWLAG >= 3).AND.LL2TLFFX) THEN
   ! * cases where l2tlff=.true. is available and asked for.
   IF (NCONF == 1.OR.NCONF == 302) THEN
@@ -1368,7 +1313,6 @@ ENDIF
 
 IF ( LELAM.AND.(.NOT.YDGEOMETRY%YREGEO%LMAP) ) THEN
   LADVF=.FALSE.
-  LADVFW=.FALSE.
   RW2TLFF=0.0_JPRB
 ENDIF
 
@@ -1377,7 +1321,6 @@ ENDIF
 !*       3B.  SET DIMENSION OF SL WEIGHTS 
 !             ---------------------------
 
-!!! ky: this must be moved just after the call to SUVERT in SU0YOMB.
 ! Used in horizontal part of 3D turbulence and diffusion of phys. tendencies
 IF (LSLAG) THEN
 
@@ -1557,7 +1500,6 @@ ENDIF
 
 WRITE(KULOUT,*) '* SUDYN: change of variable in dynamics.'
 WRITE(UNIT=KULOUT,FMT='('' LADVF = '',L2)') LADVF
-WRITE(UNIT=KULOUT,FMT='('' LADVFW = '',L2)') LADVFW
 WRITE(UNIT=KULOUT,FMT='('' RCMSLP0 ='',E14.8)') RCMSLP0
 
 WRITE(KULOUT,*) '* SUDYN: option LRUBC.'
@@ -1567,11 +1509,6 @@ IF (LRUBC) THEN
   WRITE(UNIT=KULOUT,FMT='('' SITRUB= '',E14.8)') SITRUB
   WRITE(UNIT=KULOUT,FMT='('' SIPRUB= '',E14.8)') SIPRUB
 ENDIF
-
-WRITE(KULOUT,*) '* SUDYN: deep-layer equations.'
-WRITE(UNIT=KULOUT,FMT='('' VCPR ='',E14.8)') VCPR
-WRITE(UNIT=KULOUT,FMT='('' VCAK ='',E14.8)') VCAK
-WRITE(UNIT=KULOUT,FMT='('' VCTR ='',E14.8)') VCTR
 
 WRITE(KULOUT,*) '* SUDYN: miscellaneous.'
 WRITE(UNIT=KULOUT,FMT='('' VNORM  = '',F6.3)') VNORM

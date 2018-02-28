@@ -3,7 +3,7 @@ SUBROUTINE CPEULDYN(YDGEOMETRY,YDGMV,&
  & YDEPHY,YGFL,YDML_DYN,YDPHY,KST,KPROF,PBETADT,PDT,&
  & KIBL,&
  & PGFL,PTSOL,PQSOL,PNHXT0,PKENE,PCTY0,&
- & PVCRS0,PRDLR,PRES0,PRDELP,PATND,PNHXT9,&
+ & PRES0,PRDELP,PATND,PNHXT9,&
  ! --- INPUT/OUTPUT -----------------------------------------------------------
  & PGFLT1,PGMVT1,PGMVT1S,PGFLPC,PGMV,PGMVS,&
  ! --- OUTPUT -----------------------------------------------------------------
@@ -28,8 +28,7 @@ SUBROUTINE CPEULDYN(YDGEOMETRY,YDGMV,&
 !          KST         - first element of work.
 !          KPROF       - depth of work.
 !          PBETADT     - BETADT or 0 according to configuration.
-!          PDT         - SL2TL or first timestep: timestep;
-!                        otherwise 2*timestep.
+!          PDT         - SL2TL or first timestep: timestep; otherwise 2*timestep.
 !          KIBL        - index into YRCSGEOM/YRGSGEOM instances in YDGEOMETRY
 !          PGFL        - GFL variables at t.
 !          PTSOL       - surface temperature.
@@ -37,9 +36,7 @@ SUBROUTINE CPEULDYN(YDGEOMETRY,YDGMV,&
 !          PNHXT0      - term 'X' at time t freshly diagnosed.
 !          PKENE       - kinetic energy.
 !          PCTY0       - contains vertical velocities, vertical integral of divergence at t.
-!          PVCRS0      - array containing quantities for LVERCOR=T (for ex. rs/a) at t.
-!          PRDLR       - array containing "r/a", "a/r", "grad(r/a)".
-!          PRES0       - pressure on an interlayer at t.
+!          PRES0       - pressure at half levels at t.
 !          PRDELP      - 1/(pressure depth of layers) at t.
 !          PATND       - adiabatic Lagrangian tendencies.
 !          PNHXT9      - term 'X' at t-dt.                             
@@ -76,7 +73,6 @@ SUBROUTINE CPEULDYN(YDGEOMETRY,YDGMV,&
 
 ! Modifications
 ! -------------
-!   K. Yessad (Oct 2007) - VFE vertical advections for NH variables
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad (Sep 2008): LREGETA -> LREGETA+LVFE_REGETA.
 !   K. Yessad (Dec 2008): remove dummy CDLOCK
@@ -90,6 +86,7 @@ SUBROUTINE CPEULDYN(YDGEOMETRY,YDGMV,&
 !   K. Yessad (Dec 2016): Prune obsolete options.
 !   K. Yessad (Mar 2017): Vertical-dependent SITRA.
 !   K. Yessad (June 2017): Introduce NHQE model.
+!   K. Yessad (Feb 2018): remove deep-layer formulations.
 ! End Modifications
 !------------------------------------------------------------------
 
@@ -103,11 +100,10 @@ USE YOMCT0             , ONLY : LSPRT, LNHDYN, LNHEE, LNHQE
 USE YOMCVER            , ONLY : LVERTFE
 USE YOEPHY             , ONLY : TEPHY
 USE YOMPHY             , ONLY : TPHY
-USE YOMDYNA            , ONLY : NPDVAR, NVDVAR, LVERCOR, LRWSDLR, RC_PD1, LPC_FULL, LNHQE_SIHYD, LNHQE_C2
+USE YOMDYNA            , ONLY : NVDVAR, LPC_FULL, LNHQE_SIHYD, LNHQE_C2
 USE YOM_YGFL           , ONLY : TYPE_GFLD
 USE YOMCT3             , ONLY : NSTEP
-USE INTDYN_MOD         , ONLY : YYTVC0, YYTTND, YYTCTY0
-USE PAR_RDLR           , ONLY : JP_ASRF, JP_DIMR
+USE INTDYN_MOD         , ONLY : YYTTND, YYTCTY0
 
 !     ------------------------------------------------------------------
 
@@ -130,8 +126,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PQSOL(YDGEOMETRY%YRDIM%NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PNHXT0(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKENE(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCTY0(YDGEOMETRY%YRDIM%NPROMA,0:YDGEOMETRY%YRDIMV%NFLEVG,YYTCTY0%NDIM)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCRS0(YDGEOMETRY%YRDIM%NPROMVC,0:YDGEOMETRY%YRDIMV%NFLEVG,YYTVC0%NDIM)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDLR(YDGEOMETRY%YRDIM%NPROMDLR,0:YDGEOMETRY%YRDIMV%NFLEVG,JP_DIMR)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRES0(YDGEOMETRY%YRDIM%NPROMA,0:YDGEOMETRY%YRDIMV%NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PATND(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG,YYTTND%NDIM)
@@ -188,7 +182,6 @@ REAL(KIND=JPRB) :: ZSPDSI0(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
 REAL(KIND=JPRB) :: ZSVDSI0(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
 REAL(KIND=JPRB) :: ZSPSI0(YDGEOMETRY%YRDIM%NPROMA) 
 
-REAL(KIND=JPRB) :: ZSPDT0(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
 REAL(KIND=JPRB) :: ZSVDT0(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
 
 REAL(KIND=JPRB) :: ZDUDE(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
@@ -227,14 +220,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('CPEULDYN',0,ZHOOK_HANDLE)
 ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, &
- & YDSTADLR=>YDGEOMETRY%YRSTADLR, YDVAB=>YDGEOMETRY%YRVAB, YDVETA=>YDGEOMETRY%YRVETA, &
+ & YDVAB=>YDGEOMETRY%YRVAB, YDVETA=>YDGEOMETRY%YRVETA, &
  & YDVFE=>YDGEOMETRY%YRVFE,YDCSGEOM=>YDGEOMETRY%YRCSGEOM(KIBL), YDGSGEOM=>YDGEOMETRY%YRGSGEOM(KIBL), &
  & YDOROG=>YDGEOMETRY%YROROG(KIBL), YDDYN=>YDML_DYN%YRDYN,YDPTRSLB2=>YDML_DYN%YRPTRSLB2, &
  & YDEDYN=>YDML_DYN%YREDYN)
 
 ASSOCIATE(NDIM=>YGFL%NDIM, NDIM1=>YGFL%NDIM1, NDIMPC=>YGFL%NDIMPC, &
  & NUMFLDS=>YGFL%NUMFLDS, YCOMP=>YGFL%YCOMP, YQ=>YGFL%YQ, &
- & NPROMA=>YDDIM%NPROMA, NPROMDLR=>YDDIM%NPROMDLR, NPROMVC=>YDDIM%NPROMVC, &
+ & NPROMA=>YDDIM%NPROMA, &
  & NFLEVG=>YDDIMV%NFLEVG, &
  & LIMPF=>YDDYN%LIMPF, LSIDG=>YDDYN%LSIDG, NCURRENT_ITER=>YDDYN%NCURRENT_ITER, &
  & SITR=>YDDYN%SITR, &
@@ -312,19 +305,7 @@ IF( NCURRENT_ITER == 0 )THEN
     CALL VERDER(NPROMA,KST,KPROF,NFLEVG,NFLEVG,YDVFE%RDERI,PGMV(1,1,YT0%MV),ZDVDE)
     CALL VERDER(NPROMA,KST,KPROF,NFLEVG,NFLEVG,YDVFE%RDERI,PGMV(1,1,YT0%MT),ZDTDE)
     IF (LNHEE) THEN
-      IF ( NPDVAR == 2 .AND. LRWSDLR )THEN
-        ! d(rcorpdf)/dt = 0, and grad(rcorpdf)=0,
-        ! so some vertical advection terms cancel between here and
-        ! gnh_tndlagadiab_spd, and they are omitted at both locations.
-        DO JLEV=1,NFLEVG
-          DO JROF=KST,KPROF
-            ZSPDT0(JROF,JLEV)=PGMV(JROF,JLEV,YT0%MSPD)-RC_PD1*YDSTADLR%RCORPDF(JLEV)
-          ENDDO
-        ENDDO
-        CALL VERDER(NPROMA,KST,KPROF,NFLEVG,NFLEVG,YDVFE%RDERI,ZSPDT0,ZDSPDDE)
-      ELSE
-        CALL VERDER(NPROMA,KST,KPROF,NFLEVG,NFLEVG,YDVFE%RDERI,PGMV(1,1,YT0%MSPD),ZDSPDDE)
-      ENDIF
+      CALL VERDER(NPROMA,KST,KPROF,NFLEVG,NFLEVG,YDVFE%RDERI,PGMV(1,1,YT0%MSPD),ZDSPDDE)
     ENDIF
     IF (LNHDYN) THEN
       IF( NVDVAR == 4 )THEN
@@ -389,36 +370,17 @@ IF( NCURRENT_ITER == 0 )THEN
 
     IF(LNHEE)THEN
       ! * Pressure departure variable.
-      IF ( NPDVAR == 2 .AND. LRWSDLR )THEN
-        ! d(rcorpdf)/dt = 0, and grad(rcorpdf)=0,
-        ! so some vertical advection terms cancel between here and
-        ! gnh_tndlagadiab_spd, and they are omitted at both locations.
-        DO JLEV=1,NFLEVG-1
-          DO JROF=KST,KPROF
-            ZED=PDT*0.5_JPRB*ZT_EVEL(JROF,JLEV)
-            ZSPDADV(JROF,JLEV)=ZSPDADV(JROF,JLEV)+&
-             & (PGMV(JROF,JLEV,YT0%MSPD)-RC_PD1*YDSTADLR%RCORPDF(JLEV)&
-             & -PGMV(JROF,JLEV+1,YT0%MSPD)+RC_PD1*YDSTADLR%RCORPDF(JLEV+1))&
-             & *ZED*PRDELP(JROF,JLEV)  
-            ZSPDADV(JROF,JLEV+1)=ZSPDADV(JROF,JLEV+1)+&
-             & (PGMV(JROF,JLEV,YT0%MSPD)-RC_PD1*YDSTADLR%RCORPDF(JLEV)&
-             & -PGMV(JROF,JLEV+1,YT0%MSPD)+RC_PD1*YDSTADLR%RCORPDF(JLEV+1))&
-             & *ZED*PRDELP(JROF,JLEV+1)  
-          ENDDO
+      DO JLEV=1,NFLEVG-1
+        DO JROF=KST,KPROF
+          ZED=PDT*0.5_JPRB*ZT_EVEL(JROF,JLEV)
+          ZSPDADV(JROF,JLEV)=ZSPDADV(JROF,JLEV)+&
+           & (PGMV(JROF,JLEV,YT0%MSPD)-PGMV(JROF,JLEV+1,YT0%MSPD))&
+           & *ZED*PRDELP(JROF,JLEV)  
+          ZSPDADV(JROF,JLEV+1)=ZSPDADV(JROF,JLEV+1)+&
+           & (PGMV(JROF,JLEV,YT0%MSPD)-PGMV(JROF,JLEV+1,YT0%MSPD))&
+           & *ZED*PRDELP(JROF,JLEV+1)  
         ENDDO
-      ELSE
-        DO JLEV=1,NFLEVG-1
-          DO JROF=KST,KPROF
-            ZED=PDT*0.5_JPRB*ZT_EVEL(JROF,JLEV)
-            ZSPDADV(JROF,JLEV)=ZSPDADV(JROF,JLEV)+&
-             & (PGMV(JROF,JLEV,YT0%MSPD)-PGMV(JROF,JLEV+1,YT0%MSPD))&
-             & *ZED*PRDELP(JROF,JLEV)  
-            ZSPDADV(JROF,JLEV+1)=ZSPDADV(JROF,JLEV+1)+&
-             & (PGMV(JROF,JLEV,YT0%MSPD)-PGMV(JROF,JLEV+1,YT0%MSPD))&
-             & *ZED*PRDELP(JROF,JLEV+1)  
-          ENDDO
-        ENDDO
-      ENDIF
+      ENDDO
     ENDIF
 
     IF(LNHDYN)THEN
@@ -542,8 +504,7 @@ IF( NCURRENT_ITER == 0 )THEN
       ZED = PDT* PRDELP(JROF,NFLEVG)* ZT_EVEL(JROF,NFLEVG)
       ! * U_surf and V_surf are currently assumed to be zero here
       !   (not consistent with what is done in routine GPUVS)
-      !   Must be changed in the future, using the output of
-      !   routine GPUVS.
+      !   Must be changed in the future, using the output of routine GPUVS.
       ZUADV(JROF,NFLEVG) =ZUADV(JROF,NFLEVG) + ZED* PGMV(JROF,NFLEVG,YT0%MU)
       ZVADV(JROF,NFLEVG) =ZVADV(JROF,NFLEVG) + ZED* PGMV(JROF,NFLEVG,YT0%MV)
       ! * T_surf is contained in array PTSOL.
@@ -634,15 +595,7 @@ ENDIF
 
 IF(NCURRENT_ITER==0)THEN 
 
-  ! for deep-layer formulations, take account of the conversion
-  ! "r/a grad" towards "grad".
-  IF(LVERCOR)THEN
-    ZDTHADV(KST:KPROF,1:NFLEVG)=PDT*PVCRS0(KST:KPROF,1:NFLEVG,YYTVC0%M_VCASRSF)
-  ELSEIF(LRWSDLR) THEN
-    ZDTHADV(KST:KPROF,1:NFLEVG)=PDT*PRDLR(KST:KPROF,1:NFLEVG,JP_ASRF)
-  ELSE ! no deep-layer metric term
-    ZDTHADV(KST:KPROF,1:NFLEVG)=PDT
-  ENDIF
+  ZDTHADV(KST:KPROF,1:NFLEVG)=PDT
 
   ! * GMV hydrostatic variables:
   DO JLEV=1,NFLEVG
@@ -1115,49 +1068,20 @@ DO JLEV=1,NFLEVG
   ENDDO
 ENDDO
 ! Add 'ratath' and 'ratatx' curvature terms:
-IF (LVERCOR) THEN
-  DO JLEV=1,NFLEVG
-    DO JROF=KST,KPROF
-      ZUM(JROF,JLEV)=ZUM(JROF,JLEV)&
-       & +ZFM*PDT*(PVCRS0(JROF,JLEV,YYTVC0%M_VCASRSF)*PKENE(JROF,JLEV)*YDCSGEOM%RATATX(JROF))
-      ZVM(JROF,JLEV)=ZVM(JROF,JLEV)&
-       & -ZFM*PDT*(PVCRS0(JROF,JLEV,YYTVC0%M_VCASRSF)*PKENE(JROF,JLEV)*YDCSGEOM%RATATH(JROF))
-    ENDDO
+DO JLEV=1,NFLEVG
+  DO JROF=KST,KPROF
+    ZUM(JROF,JLEV)=ZUM(JROF,JLEV)+ZFM*PDT*(PKENE(JROF,JLEV)*YDCSGEOM%RATATX(JROF))
+    ZVM(JROF,JLEV)=ZVM(JROF,JLEV)-ZFM*PDT*(PKENE(JROF,JLEV)*YDCSGEOM%RATATH(JROF))
   ENDDO
-ELSEIF (LRWSDLR) THEN
-  DO JLEV=1,NFLEVG
-    DO JROF=KST,KPROF
-      ZUM(JROF,JLEV)=ZUM(JROF,JLEV)&
-       & +ZFM*PDT*(PRDLR(JROF,JLEV,JP_ASRF)*PKENE(JROF,JLEV)*YDCSGEOM%RATATX(JROF))
-      ZVM(JROF,JLEV)=ZVM(JROF,JLEV)&
-       & -ZFM*PDT*(PRDLR(JROF,JLEV,JP_ASRF)*PKENE(JROF,JLEV)*YDCSGEOM%RATATH(JROF))
-    ENDDO
-  ENDDO
-ELSE
-  DO JLEV=1,NFLEVG
-    DO JROF=KST,KPROF
-      ZUM(JROF,JLEV)=ZUM(JROF,JLEV)+ZFM*PDT*(PKENE(JROF,JLEV)*YDCSGEOM%RATATX(JROF))
-      ZVM(JROF,JLEV)=ZVM(JROF,JLEV)-ZFM*PDT*(PKENE(JROF,JLEV)*YDCSGEOM%RATATH(JROF))
-    ENDDO
-  ENDDO
-ENDIF
+ENDDO
 
 !        7.2   Continuity equation.
 
 ! * Add the vertical integral of divergence with the "lrubc" and "delta m=1"
 !   contributions in the continuity equation.
-IF (LVERCOR) THEN
-  ! the vertical integral of divergence has to be multiplied by
-  ! "a**2/rs[surf]**2" before adding.
-  DO JROF=KST,KPROF
-    ZSPM(JROF)=-ZFM*PDT*PVCRS0(JROF,NFLEVG,YYTVC0%M_VCASRSH)*PVCRS0(JROF,NFLEVG,YYTVC0%M_VCASRSH)&
-     & *PCTY0(JROF,NFLEVG,YYTCTY0%M_PSDVBC)/PRES0(JROF,NFLEVG)  
-  ENDDO
-ELSE
-  DO JROF=KST,KPROF
-    ZSPM(JROF)=-ZFM*PDT*PCTY0(JROF,NFLEVG,YYTCTY0%M_PSDVBC)/PRES0(JROF,NFLEVG)  
-  ENDDO
-ENDIF 
+DO JROF=KST,KPROF
+  ZSPM(JROF)=-ZFM*PDT*PCTY0(JROF,NFLEVG,YYTCTY0%M_PSDVBC)/PRES0(JROF,NFLEVG)  
+ENDDO
 
 !        7.3   Temperature and NH variables equations:
 
@@ -1257,8 +1181,7 @@ ENDIF
 IF( LPC_FULL.AND.NCURRENT_ITER == 0 )THEN
 
   ! right hand side of corrector step (this quantity is used
-  ! during corrector and is overwritten at the beginnig of next
-  ! time step) 
+  ! during corrector and is overwritten at the beginnig of next time step) 
   DO JLEV=1,NFLEVG
     DO JROF=KST,KPROF
       PGMV(JROF,JLEV,YT9%MCURHS) =&
@@ -1518,7 +1441,7 @@ ENDIF
 
 ! Here assumption is that content of GFL array is not changed. So, please
 ! do not use for lagged physics (for that purpose please move this part of the
-! code into gpendtr routine).
+! code into CPGLAG routine).
 IF( LPC_FULL )THEN
   IF( NCURRENT_ITER == 0 )THEN
     DO JGFL=1,NUMFLDS

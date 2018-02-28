@@ -4,7 +4,7 @@ SUBROUTINE GNHGW2SVD(&
  ! ----- OUTPUT --------------------------------------------------------------
  & PSVD,&
  ! ----- OPTIONAL INPUT ------------------------------------------------------
- & LDRWSDLR,PRDLR,PNHX,PLNPR,PDEP,PREF,PGWH,PGWF,PGWS,PGWRF,PGWRS,PGDWR&
+ & PNHX,PLNPR,PDEP,PREF,PGWH,PGWF,PGWS,PGWRF,PGWRS,PGDWR&
  & )
 
 !* GNHGW2SVD - Conversion Gw ---> svd.
@@ -12,9 +12,6 @@ SUBROUTINE GNHGW2SVD(&
 ! Purpose
 ! -------
 !   Convert "G times vertical velocity w" to vertical divergence variable svd.
-
-!   Remark for LDRWSDLR=T: (prehyd,prehyds) must be replaced by (presim,presims)
-!    in comments below.
 
 !   For the NHQE (and the HYD too), pre is replaced by prehyd, some terms disappear.
 !   For the NHQE model, T is a modified temperature
@@ -39,8 +36,6 @@ SUBROUTINE GNHGW2SVD(&
 !   PSVD         : vertical divergence variable "svd" (d3 or d4) at full levels
 
 !  OPTIONAL INPUT:
-!   LDRWSDLR     : key for metric terms in Wood and Staniforth DL eqns
-!   PRDLR        : array containing "r/a" and "a/r".
 !   PNHX         : X-term (used only for d4) at full levels
 !   PLNPR        : delta = delta(log(prehyd)) at full levels
 !   PDEP         : "pre - prehyd" at full levels
@@ -67,12 +62,12 @@ SUBROUTINE GNHGW2SVD(&
 
 ! Modifications
 ! -------------
-!   09-Oct-2007 J. Vivoda and K. Yessad  VFE in NH model
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad (Dec 2011): Use GPHPRE.
 !   K. Yessad (Dec 2016): Prune obsolete options.
 !   K. Yessad (June 2017): Introduce NHQE model.
 !   J. Vivoda and P. Smolikova (Sep 2017): new options for VFE-NH
+!   K. Yessad (Feb 2018): remove deep-layer formulations.
 ! End Modifications
 !------------------------------------------------------------------
 
@@ -80,10 +75,8 @@ USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1     , ONLY : JPIM, JPRB
 USE YOMHOOK      , ONLY : LHOOK, DR_HOOK
 USE YOMCT0       , ONLY : LNHEE
-USE YOMDYNA      , ONLY : LRWSDLR2
 USE YOMCVER      , ONLY : LVERTFE, LVFE_GW, NVFE_DERBC
 USE INTDYN_MOD   , ONLY : YYTXYB
-USE PAR_RDLR     , ONLY : JP_RSAH, JP_RSAF, JP_DIMR
 
 ! -----------------------------------------------------------------------------
 
@@ -97,8 +90,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSP (YDGEOMETRY%YRDIM%NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRT (YDGEOMETRY%YRDIM%NPROMA,   YDGEOMETRY%YRDIMV%NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPD(YDGEOMETRY%YRDIM%NPROMA,   YDGEOMETRY%YRDIMV%NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSVD(YDGEOMETRY%YRDIM%NPROMA,   YDGEOMETRY%YRDIMV%NFLEVG)
-LOGICAL,OPTIONAL  ,INTENT(IN)    :: LDRWSDLR
-REAL(KIND=JPRB),OPTIONAL,INTENT(IN) :: PRDLR(YDGEOMETRY%YRDIM%NPROMA,0:YDGEOMETRY%YRDIMV%NFLEVG,JP_DIMR)
 REAL(KIND=JPRB),OPTIONAL,INTENT(IN) :: PNHX(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
 REAL(KIND=JPRB),OPTIONAL,INTENT(IN) :: PLNPR(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
 REAL(KIND=JPRB),OPTIONAL,INTENT(IN) :: PDEP(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
@@ -114,7 +105,6 @@ REAL(KIND=JPRB),OPTIONAL,INTENT(IN) :: PGDWR(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%
 
 INTEGER(KIND=JPIM) :: JLEV, JROF
 LOGICAL :: LLINC
-LOGICAL :: LLRWSDLR
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -142,23 +132,6 @@ ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV, &
 ASSOCIATE(NPROMA=>YDDIM%NPROMA,NFLEVG=>YDDIMV%NFLEVG)
 
 ! -----------------------------------------------------------------------------
-
-! -----
-! preliminary tests 
-! -----
-
-IF (PRESENT(LDRWSDLR)) THEN
-  LLRWSDLR=LDRWSDLR
-ELSE
-  LLRWSDLR=.FALSE.
-ENDIF
-IF (LLRWSDLR.AND.(.NOT.PRESENT(PRDLR))) THEN
-  CALL ABOR1('GNHGW2SVD: if LRWSDLR=T, PRDLR should be present')
-ENDIF
-
-IF (LRWSDLR2.AND.LVFE_GW) THEN
-  CALL ABOR1('GNHGW2SVD: LRWSDLR2=T not yet coded for LVFE_GW')
-ENDIF
 
 ! -----
 ! compute pressures
@@ -199,7 +172,7 @@ ENDIF
 ! transform Gw ---> svd
 ! -----
 
-! transform Gw into -G.dw (-G.d((r**2/a**2)w) if LRWSDLR2=T)
+! transform Gw into -G.dw
 IF( LVERTFE.AND.LVFE_GW )THEN
   IF (.NOT.PRESENT(PGWF)) CALL ABOR1('GNHGW2SVD: missing input PGWF')
   IF (PRESENT(PGWRF).AND.PRESENT(PGDWR)) THEN
@@ -283,18 +256,8 @@ IF( LVERTFE.AND.LVFE_GW )THEN
   ENDIF
 ELSE
   IF (.NOT.PRESENT(PGWH)) CALL ABOR1('GNHGW2SVD: missing input PGWH')
-  ! Gw -> G.(r**2/a**2)w if relevant.
   ZGWH(KST:KEND,0:NFLEVG)=PGWH(KST:KEND,0:NFLEVG)
-  IF (LLRWSDLR.AND.LRWSDLR2) THEN
-    DO JLEV=0,NFLEVG
-      DO JROF=KST,KEND
-        ZGWH(JROF,JLEV)=ZGWH(JROF,JLEV)*&
-         & PRDLR(JROF,JLEV,JP_RSAH)*PRDLR(JROF,JLEV,JP_RSAH)
-      ENDDO
-    ENDDO
-  ENDIF
-  ! Gw (G.(r**2/a**2)w if LRWSDLR2=T) 
-  !  -> "-G.dw" (-G.d((r**2/a**2)w) if LRWSDLR2=T)
+  ! Gw -> "-G.dw"
   DO JLEV=1,NFLEVG
     DO JROF=KST,KEND
       ZGDW(JROF,JLEV)=ZGWH(JROF,JLEV-1)-ZGWH(JROF,JLEV)
@@ -302,7 +265,7 @@ ELSE
   ENDDO
 ENDIF
 
-! transform "-G.dw" (-G.d((r**2/a**2)w) if LRWSDLR2=T) into "dver"
+! transform "-G.dw" into "dver"
 DO JLEV=1,NFLEVG
   DO JROF=KST,KEND
     PSVD(JROF,JLEV)=ZGDW(JROF,JLEV)/&
@@ -310,14 +273,6 @@ DO JLEV=1,NFLEVG
      & (ZPDEP(JROF,JLEV)/ZPREF(JROF,JLEV) + 1.0_JPRB )
   ENDDO
 ENDDO
-IF (LLRWSDLR.AND. .NOT.LRWSDLR2) THEN
-  DO JLEV=1,NFLEVG
-    DO JROF=KST,KEND
-      PSVD(JROF,JLEV)=PSVD(JROF,JLEV)*&
-       & PRDLR(JROF,JLEV,JP_RSAF)*PRDLR(JROF,JLEV,JP_RSAF)
-    ENDDO
-  ENDDO
-ENDIF
 
 ! transform "dver" into "svd" (currently for "d4" only)
 

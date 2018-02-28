@@ -17,9 +17,8 @@ SUBROUTINE CPG_GP(YDGEOMETRY,YDMODEL,YDFIELDS,&
  & PRE0,PRE0L,PRE0M,PRE0F,PNHPRE0F,PNHPRE0H,PXYB0,PUVH0,&
  & PHI0,PHIF0,PHI0FL,PHI0FM,&
  & PRCP0,PCTY0,PGWFT0,PKENE0,PRT0L,PRT0M,&
- & PVCRS0,PVCW0F,PWDLW0F,PRDLR0,PRDLR9,&
  & PRE9,PRE9F,PNHPRE9F,PNHPRE9H,PXYB9,&
- & PHI9,PHIF9,PRCP9,PGWFT9,PVCRSSA9F,&
+ & PHI9,PHIF9,PRCP9,PGWFT9,&
  & PGPAR,PB2,&
  & PGMVT1,PGMVT1S,PGFLT1,&
  & PKOZO,PQS,PQICE,PQLI,PQRAIN,PQSNOW,&
@@ -41,12 +40,6 @@ SUBROUTINE CPG_GP(YDGEOMETRY,YDMODEL,YDFIELDS,&
 !           - sets-up and PB2.
 
 !           Abbreviation "vwv" stands for "vertical wind variable".
-
-!           Most comments stand for thin layer equations.
-!           For deep-layer equations:
-!           * "grad" is the semi-reduced gradient (grad=(r/a)geograd).
-!           * if LRWSDLR=T, hydrostatic pressure quantities are now based on
-!             "presim" instead of "prehyd", where d(presim)/d(prehyd)=(r**2/a**2)*(G/g)
 
 !**   Interface.
 !     ----------
@@ -106,11 +99,6 @@ SUBROUTINE CPG_GP(YDGEOMETRY,YDMODEL,YDFIELDS,&
 !        PKENE0    : kinetic energy at t.
 !        PRT0L     : zonal component of "grad RT" at full levels.
 !        PRT0M     : meridian component of "grad RT" at full levels.
-!        PVCRS0    : array containing quantities for LVERCOR=T (for ex. rs/a) at t.
-!        PVCW0F    : pseudo-vertical velocity " W = Drs/Dt " at full levels at t.
-!        PWDLW0F   : vertical velocity " w = Dr/Dt " at full levels at t.
-!        PRDLR0    : array containing "r/a", "a/r", "grad(r/a)" at t.
-!        PRDLR9    : array containing "r/a", "a/r" at t-dt.
 !        PRE9      : hydrostatic pressure "prehyd" at half levels at t-dt.
 !        PRE9F     : hydrostatic pressure "prehyd" at full levels at time t-dt.
 !        PNHPRE9F  : "pre" at full levels (time t-dt).
@@ -120,7 +108,6 @@ SUBROUTINE CPG_GP(YDGEOMETRY,YDMODEL,YDFIELDS,&
 !        PHIF9     : geopotential height "gz" at t-dt at full levels.
 !        PRCP9     : contains "cp", "R" and "Kap=R/Cp" at t-dt.
 !        PGWFT9    : [Gw] at full levels at t-dt.
-!        PVCRSSA9F : "rs/a" at full levels at t-dt.
 !        PGPAR     : surface fields for AROME.
 !        PB2       : "SLB2" buffer.
 !        PGMVT1    : upper air GMV variables at t+dt.
@@ -133,16 +120,14 @@ SUBROUTINE CPG_GP(YDGEOMETRY,YDMODEL,YDFIELDS,&
 !        PQRAIN    : specific humidity of rain for radiation.
 !        PQSNOW    : specific humidity of snow for radiation.
 !        PATND     : adiabatic Lagrangian tendencies.
-!        PDBBC     : [D (r**2/a**2) (Gw)_surf / Dt]_adiab if lrwsdlr.and.lrwsdlr2=T.
-!                    [D (Gw)_surf / Dt]_adiab otherwise.
+!        PDBBC     : [D (Gw)_surf / Dt]_adiab.
 !        PRDPHI    : pre/(Rd T prehyd [Delta log(prehyd)]) at t.
 !        PGWT0     : [Gw] at t (LGWADV=T only).
 !        PGWT9     : [Gw] at t-dt (LGWADV=T only).
 !                    for PGWT0 and PGWT9:
 !                    * half level 0 to nflevg-1 values if LVFE_GW=F.
 !                    * full level 1 to nflevg values if LVFE_GW=T.
-!        PGWS      : (r**2/a**2)_surf [Gw]_surf at t if lrwsdlr.and.lrwsdlr2=T
-!                    [Gw]_surf at t otherwise (LRDBBC only).
+!        PGWS      : [Gw]_surf at t (LRDBBC only).
 !        PGWFL     : zonal comp grad(Gw) at full level at t.
 !        PGWFM     : meridian comp grad(Gw) at full level at t.
 !        PNHXT0    : term 'NHX' at t.
@@ -173,10 +158,6 @@ SUBROUTINE CPG_GP(YDGEOMETRY,YDMODEL,YDFIELDS,&
 
 ! Modifications
 ! -------------
-!   17-Apr-2007 S.Ivatek-S: Over dimensioning of PGPAR to NGPAR+1 and PGPNH to
-!                NFGPNH+1, boundary checking problem if NGPAR=0 or NFGPNH=0 bf
-!   J. Vivoda and K. Yessad (Oct 2007): VFE for NH model. 
-!   N. Wedi and K. Yessad (Nov 2007): ND4SYS=2 to stabilize NH model.
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad (Sep 2008): prune enhanced diffusion (lfrein).
 !   F. Bouyssel (Nov 2008): Removal of LPROCLD protection
@@ -197,22 +178,22 @@ SUBROUTINE CPG_GP(YDGEOMETRY,YDMODEL,YDFIELDS,&
 !   K. Yessad (July 2014): Move some variables.
 !   K. Yessad (Dec 2016): Prune obsolete options.
 !   K. Yessad (June 2017): Introduce NHQE model.
+!   K. Yessad (Feb 2018): remove deep-layer formulations.
 ! End Modifications
 !     ------------------------------------------------------------------
 
 USE TYPE_MODEL         , ONLY : MODEL
 USE GEOMETRY_MOD       , ONLY : GEOMETRY
-USE SURFACE_FIELDS_MIX , ONLY : TSURF, GPPOPER
+USE SURFACE_FIELDS_MIX , ONLY : GPPOPER
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LSLAG, LTWOTL, LNHDYN, LSFORC, LNHEE, LNHQE
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDYNA  , ONLY : NVDVAR, ND4SYS, LPC_FULL, LVERCOR, LRWSDLR, LNHX
+USE YOMDYNA  , ONLY : NVDVAR, ND4SYS, LPC_FULL, LNHX
 USE YOMGPPB  , ONLY : GPARBUF
 USE YOMNUD   , ONLY : NFNUDG, LNUDG
 USE YOMSNU   , ONLY : XPNUDG
-USE PAR_RDLR , ONLY : JP_DIMR0, JP_DIMR9
-USE INTDYN_MOD,ONLY : YYTVC0, YYTVC, YYTTND, YYTHW0, YYTHW9,&
+USE INTDYN_MOD,ONLY : YYTTND, YYTHW0, YYTHW9,&
  & YYTCTY0, YYTXYBDER0, YYTRCP0, YYTRCP9, YYTXYB0, YYTXYB9
 USE YEMLBC_INIT,ONLY : LTENC
 USE DDH_MIX, ONLY   : TYP_DDH
@@ -270,11 +251,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGWFT0(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YR
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKENE0(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRT0L(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRT0M(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVCRS0(YDGEOMETRY%YRDIM%NPROMVC,0:YDGEOMETRY%YRDIMV%NFLEVG,YYTVC0%NDIM) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVCW0F(YDGEOMETRY%YRDIM%NPROMVC,YDGEOMETRY%YRDIMV%NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWDLW0F(YDGEOMETRY%YRDIM%NPROMDLW,YDGEOMETRY%YRDIMV%NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRDLR0(YDGEOMETRY%YRDIM%NPROMDLR,0:YDGEOMETRY%YRDIMV%NFLEVG,JP_DIMR0) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRDLR9(YDGEOMETRY%YRDIM%NPROMDLR,0:YDGEOMETRY%YRDIMV%NFLEVG,JP_DIMR9) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRE9(YDGEOMETRY%YRDIM%NPROMA,0:YDGEOMETRY%YRDIMV%NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRE9F(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PNHPRE9F(YDGEOMETRY%YRDIM%NPROMNH,YDGEOMETRY%YRDIMV%NFLEVG)
@@ -284,7 +260,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHI9(YDGEOMETRY%YRDIM%NPROMA,0:YDGEOMETRY%YR
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHIF9(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRCP9(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG,YYTRCP9%NDIM)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGWFT9(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVCRSSA9F(YDGEOMETRY%YRDIM%NPROMVC,YDGEOMETRY%YRDIMV%NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPAR(YDGEOMETRY%YRDIM%NPROMA,YDMODEL%YRML_PHY_MF%YRPARAR%NGPAR+1)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PB2(YDGEOMETRY%YRDIM%NPROMA,YDMODEL%YRML_DYN%YRPTRSLB2%NFLDSLB2) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGMVT1(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG,YDFIELDS%YRGMV%YT1%NDIM) 
@@ -313,7 +288,8 @@ TYPE(TYP_DDH)     ,INTENT(INOUT) :: YDDDH
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: IFLAG, INHFIELDS, JGFL
+INTEGER(KIND=JPIM) :: IFLAG, JGFL
+!!! INTEGER(KIND=JPIM) :: INHFIELDS
 LOGICAL :: LLSTR, LLGPXX
 REAL(KIND=JPRB) :: ZEPS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -357,8 +333,8 @@ ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YR
  & YDPHLC=>YDMODEL%YRML_PHY_SLIN%YRPHLC)
 ASSOCIATE(NDIM=>YGFL%NDIM, NDIM1=>YGFL%NDIM1, NUMFLDS=>YGFL%NUMFLDS, &
  & YCOMP=>YGFL%YCOMP, YFORC=>YGFL%YFORC, YQ=>YGFL%YQ, &
- & NPROMA=>YDDIM%NPROMA, NPROMDLR=>YDDIM%NPROMDLR, NPROMDLW=>YDDIM%NPROMDLW, &
- & NPROMNH=>YDDIM%NPROMNH, NPROMVC=>YDDIM%NPROMVC, &
+ & NPROMA=>YDDIM%NPROMA, &
+ & NPROMNH=>YDDIM%NPROMNH, &
  & NFTHER=>YDDIMF%NFTHER, &
  & NFLEVG=>YDDIMV%NFLEVG, &
  & NTOZ1D=>YDDPHY%NTOZ1D, NTOZ2D=>YDDPHY%NTOZ2D, NTOZ3D=>YDDPHY%NTOZ3D, &
@@ -373,7 +349,7 @@ ASSOCIATE(NDIM=>YGFL%NDIM, NDIM1=>YGFL%NDIM1, NUMFLDS=>YGFL%NUMFLDS, &
  & MSLDDH_T=>YDMDDH%MSLDDH_T, MSLDDH_U=>YDMDDH%MSLDDH_U, &
  & MSLDDH_V=>YDMDDH%MSLDDH_V, MSLDDH_VD=>YDMDDH%MSLDDH_VD, &
  & LSPHLC=>YDPHLC%LSPHLC, &
- & MSLB2VCVWEI=>YDPTRSLB2%MSLB2VCVWEI, NFLDSLB2=>YDPTRSLB2%NFLDSLB2, &
+ & NFLDSLB2=>YDPTRSLB2%NFLDSLB2, &
  & YSD_VF=>YDFIELDS%YRSURF%YSD_VF, YSD_VFD=>YDFIELDS%YRSURF%YSD_VFD, YSD_VV=>YDFIELDS%YRSURF%YSD_VV, &
  & YSD_VVD=>YDFIELDS%YRSURF%YSD_VVD, YSP_RR=>YDFIELDS%YRSURF%YSP_RR, YSP_RRD=>YDFIELDS%YRSURF%YSP_RRD, &
  & YSP_SB=>YDFIELDS%YRSURF%YSP_SB, YSP_SBD=>YDFIELDS%YRSURF%YSP_SBD, YSP_SG=>YDFIELDS%YRSURF%YSP_SG, &
@@ -399,9 +375,6 @@ LLSTR=(ABS(RSTRET-1.0_JPRB)>ZEPS)
 
 IF (LTENC.AND..NOT.LTWOTL) THEN
   CALL ABOR1('CPG_GP: ABOR1 CALLED: LTENC.AND..NOT.LTWOTL')
-ENDIF
-IF (LTENC.AND.LRWSDLR) THEN
-  CALL ABOR1('CPG_GP: LRWSDLR not yet coded for LTENC')
 ENDIF
 IF (NSTEP > 0.AND.LTENC) THEN
   CALL ETENC(YDGEOMETRY,YDMODEL%YRML_GCONF%YRRIP,YDMODEL%YRML_LBC,YDFIELDS%YRELBC_FIELDS,&
@@ -531,7 +504,7 @@ ELSEIF (LNHEE) THEN
    ! - OUTPUT .
    & PRE0F,PNHPRE0F,PNHPRE0H,PXYB0,PUVH0,&
    & PHI0,PHIF0,PHI0FL,PHI0FM,PRCP0,PCTY0,PGWFT0,ZGWHT0,PGWT0,PGWS,PGWFL,PGWFM,ZGDW0,PKENE0,&
-   & PRT0L,PRT0M,PWDLW0F,PRDLR0,PRDLR9,&
+   & PRT0L,PRT0M,&
    & PRE9F,PNHPRE9F,PNHPRE9H,PXYB9,PHI9,PHIF9,PRCP9,PGWFT9,ZGWHT9,PGWT9,ZGDW9,&
    & PATND,PDBBC,PRDPHI,PNHXT0,PNHXT9,PQCHA0L,PQCHA0M)
 ELSE
@@ -549,8 +522,8 @@ ELSE
    ! - OUTPUT .
    & PRE0F,PXYB0,PUVH0,&
    & PHI0,PHIF0,PHI0FL,PHI0FM,PRCP0,PCTY0,PGWFT0,ZGWHT0,PKENE0,&
-   & PRT0L,PRT0M,PVCRS0,PVCW0F,&
-   & PRE9F,PXYB9,PHI9,PHIF9,PRCP9,PGWFT9,ZGWHT9,PVCRSSA9F,&
+   & PRT0L,PRT0M,&
+   & PRE9F,PXYB9,PHI9,PHIF9,PRCP9,PGWFT9,ZGWHT9,&
    & PATND,PNHXT0,PNHXT9)  
 ENDIF
 
@@ -572,10 +545,6 @@ CALL GPINISLB(&
  & PB2,PQICE,PQLI,PQRAIN,PQSNOW,&
  & PGWFT0=PGWFT0,PGDW0=ZGDW0,PGWS0=ZGWHT0(1,NFLEVG),&
  & PGWFT9=PGWFT0,PGDW9=ZGDW9,PGWS9=ZGWHT9(1,NFLEVG))
-
-IF (LSLAG.AND.LVERCOR) THEN
-  PB2(KST:KEND,MSLB2VCVWEI:MSLB2VCVWEI+NFLEVG-1)=0.0_JPRB
-ENDIF
 
 IF (NCURRENT_ITER == 0) THEN
   IF (LDLDIAB.OR.LSIMPH) THEN

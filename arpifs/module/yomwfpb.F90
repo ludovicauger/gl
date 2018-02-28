@@ -6,7 +6,7 @@ MODULE YOMWFPB
 
 !                     13       5       6
 
-!          MLAT ->     7       1       2       8
+!          ILAT ->     7       1       2       8
 !                                  x
 !                      9       3       4      10
 
@@ -16,15 +16,9 @@ MODULE YOMWFPB
 ! =======
 
 ! Indexes and weights for horizontal interpolations:
-
-! MLAT  : index of the nearest northern latitude
-! MLON  : index of the pt. 7 (prev. nearest north-western longitude = 1)
-! MLOS  : index of the pt. 9 (prev. nearest south-western longitude = 3)
-! MLONN : index of the pt. 13 (prev. nearest northern longitude from MLON = 5)
-! MLOSS : index of the pt. 15 (prev. nearest southern longitude from MLOS = 11)
+! ML0   : index of the four western points of the 16 points interpolation grid (resp. 13,7,9,15) in a cache-blocked buffer
 ! for surfex
-! MLATA : index of the pt. 1
-! MLONA : index of points of a column of Fullpos halo
+! MS1   : indexes of a column from north to south (MS1 is supposed to contains ML0, but extends over the whole halo height).
 
 ! LWSTD04 : .TRUE. if any bilinear interpolation (*) without any mask
 ! LWSTD12 : .TRUE. if any quadratic interpolation without any mask
@@ -82,19 +76,14 @@ TYPE TFPWSTD
 LOGICAL :: LWSTD04
 LOGICAL :: LWSTD12
 
-REAL(KIND=JPRB), ALLOCATABLE :: WSTD04(:,:)
-REAL(KIND=JPRB), ALLOCATABLE :: WSTD12(:,:)
-REAL(KIND=JPRB), ALLOCATABLE :: WSTDML(:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: WSTD04(:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: WSTD12(:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: WSTDML(:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: RINVGMS(:)
 
-INTEGER(KIND=JPIM), ALLOCATABLE :: MLAT(:)
-INTEGER(KIND=JPIM), ALLOCATABLE :: MLON(:)
-INTEGER(KIND=JPIM), ALLOCATABLE :: MLOS(:)
-INTEGER(KIND=JPIM), ALLOCATABLE :: MLONN(:)
-INTEGER(KIND=JPIM), ALLOCATABLE :: MLOSS(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: ML0(:,:,:)
 ! for surfex 
-INTEGER(KIND=JPIM), ALLOCATABLE :: MLATA(:)
-INTEGER(KIND=JPIM), ALLOCATABLE :: MLONA(:,:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: MS1(:,:,:)
 
 END TYPE TFPWSTD
 
@@ -106,16 +95,16 @@ TYPE TFPSUW
 LOGICAL :: LWLAN04
 LOGICAL :: LWLAN12
 
-REAL(KIND=JPRB), ALLOCATABLE :: WLAN04(:,:)
-REAL(KIND=JPRB), ALLOCATABLE :: WLAN12(:,:)
-REAL(KIND=JPRB), ALLOCATABLE :: WLANML(:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: WLAN04(:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: WLAN12(:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: WLANML(:,:,:)
 
 LOGICAL :: LWSEA04
 LOGICAL :: LWSEA12
 
-REAL(KIND=JPRB), ALLOCATABLE :: WSEA04(:,:)
-REAL(KIND=JPRB), ALLOCATABLE :: WSEA12(:,:)
-REAL(KIND=JPRB), ALLOCATABLE :: WSEAML(:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: WSEA04(:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: WSEA12(:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: WSEAML(:,:,:)
 
 INTEGER(KIND=JPIM), ALLOCATABLE :: MWIC(:,:)
 
@@ -124,7 +113,7 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: MWIC(:,:)
 LOGICAL, ALLOCATABLE :: LPSLSFX (:,:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: NPSLSFX (:,:,:,:)
 
-REAL(KIND=JPRB), ALLOCATABLE :: WSFXPS(:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: WSFXPS(:,:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: SFXMSK(:,:,:)
 
 END TYPE TFPSUW

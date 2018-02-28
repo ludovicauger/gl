@@ -72,11 +72,11 @@ SUBROUTINE SU0YOMA(YDGEOMETRY,YDSURF,YDMODEL)
 USE TYPE_MODEL         , ONLY : MODEL
 USE GEOMETRY_MOD       , ONLY : GEOMETRY
 USE SURFACE_FIELDS_MIX , ONLY : TSURF
-USE PARKIND1           , ONLY : JPRB
+USE PARKIND1           , ONLY : JPIM, JPRB
 USE YOMHOOK            , ONLY : LHOOK, DR_HOOK
 USE YOMLUN             , ONLY : NULOUT, NULNAM
 USE YOMRIP0            , ONLY : NINDAT, NSSSSS
-USE YOMCT0             , ONLY : LMINIM, LELAM, LOBS, LR2D
+USE YOMCT0             , ONLY : LMINIM, LELAM, LOBS, LR2D, NCONF
 USE ENKF_MIX           , ONLY : SETUP_ENKF
 USE YOMMP0             , ONLY : NPRINTLEV, MYPROC, LOUTPUT
 USE SATS_MIX           , ONLY : SUSATS
@@ -99,6 +99,7 @@ TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
 TYPE(TSURF)   , INTENT(INOUT) :: YDSURF
 TYPE(MODEL)   , INTENT(INOUT) :: YDMODEL
 CHARACTER (LEN = 35) ::  CLINE
+INTEGER(KIND=JPIM) :: IGFLCONF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -118,7 +119,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suect0.intfb.h"
 #include "suini.intfb.h"
 #include "sufa.intfb.h"
-#include "sufpc.intfb.h"
+#include "sufp_ctl.intfb.h"
 #include "sugeometry.intfb.h"
 #include "sugfl.intfb.h"
 #include "suiomi.intfb.h"
@@ -312,9 +313,9 @@ CALL SUOPH(YDGEOMETRY)
 WRITE(NULOUT,*) '--- Set up GRIB packing options ---',CLINE
 CALL SUFA
 
-!*    Initialize full post processing (scientif. and techn. options)
-WRITE(NULOUT,*) '------ Set up F-post processing options ',CLINE
-CALL SUFPC(YDGEOMETRY)
+!*    Initialize full post processing module
+WRITE(NULOUT,*) '------ Set up F-post processing module ',CLINE
+CALL SUFP_CTL
 
 !*    Initialize number of fields dimensions (part 1)
 WRITE(NULOUT,*) '------ Set up number of fields dimensions, part 1  ------',CLINE
@@ -326,7 +327,12 @@ CALL SUSAVTEND(YDMODEL%YRML_PHY_EC%YREPHY%LSLPHY,YDMODEL%YRML_PHY_G%YRSLPHY)
 
 !*    Set up unified_treatment grid-point fields
 WRITE(NULOUT,*) '---- Set up unified_treatment grid-point fields -',CLINE
-CALL SUGFL(YDGEOMETRY%YRDIMV,YDMODEL)
+IF (ANY(SPREAD(NCONF,1,5) == (/1,302,601,801,903/))) THEN
+  IGFLCONF=1
+ELSE
+  IGFLCONF=NCONF
+ENDIF
+CALL SUGFL(YDGEOMETRY%YRDIMV,YDMODEL,IGFLCONF)
 
 !*    Set up for surface grid-point fields
 WRITE(NULOUT,*) '---- Set up for surface grid-point fields ----',CLINE

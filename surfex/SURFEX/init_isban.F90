@@ -480,11 +480,11 @@ END IF
 !*       3.     atmospheric turbulence parameters
 !               ---------------------------------
 !
-WRITE (20,*) __FILE__, __LINE__
-WRITE (20,*) '  IM%AT%LCOEFKTKE = ',IM%AT%LCOEFKTKE
+!WRITE (ILUOUT,*) __FILE__, __LINE__
+!WRITE (ILUOUT,*) '  IM%AT%LCOEFKTKE = ',IM%AT%LCOEFKTKE
 IM%AT=YDATMTURB
-WRITE (20,*) '  IM%AT%LCOEFKTKE = ',IM%AT%LCOEFKTKE
-CALL FLUSH(20)
+!WRITE (ILUOUT,*) '  IM%AT%LCOEFKTKE = ',IM%AT%LCOEFKTKE
+!CALL FLUSH(ILUOUT)
 !CALL ABOR1('asdf')
 !
 IF (LHOOK) CALL DR_HOOK('INIT_ISBA_N',1,ZHOOK_HANDLE)

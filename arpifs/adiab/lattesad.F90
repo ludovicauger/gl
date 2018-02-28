@@ -102,6 +102,7 @@ SUBROUTINE LATTESAD(YDGEOMETRY,YDGMV,YDGMV5,YDRIP,YDML_DYN,KST,KPROF,PDTS2,PBDT,
 !      K. Yessad (Oct 2013): allow NESC without ICI-PC scheme.
 !      K. Yessad (July 2014): Move some variables, rename some variables.
 !      K. Yessad (Dec 2016): Prune obsolete options.
+!      K. Yessad (Feb 2018): remove deep-layer formulations.
 ! End Modifications
 !     ------------------------------------------------------------------
 
@@ -162,8 +163,6 @@ REAL(KIND=JPRB) :: ZCMSLP, ZXIGP
 REAL(KIND=JPRB) :: ZXIDT0, ZXIDT9
 
 LOGICAL :: LLCT, LLCTC
-LOGICAL :: LLVERCOR
-LOGICAL :: LLRWSDLR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -176,7 +175,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('LATTESAD',0,ZHOOK_HANDLE)
 ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, &
  & YDMP=>YDGEOMETRY%YRMP,  YDSTA=>YDGEOMETRY%YRSTA, YDVAB=>YDGEOMETRY%YRVAB, YDVETA=>YDGEOMETRY%YRVETA, &
- & YDVFE=>YDGEOMETRY%YRVFE,  YDSTADLR=>YDGEOMETRY%YRSTADLR, YDLAP=>YDGEOMETRY%YRLAP, YDCSGLEG=>YDGEOMETRY%YRCSGLEG,  &
+ & YDVFE=>YDGEOMETRY%YRVFE,  YDLAP=>YDGEOMETRY%YRLAP, YDCSGLEG=>YDGEOMETRY%YRCSGLEG,  &
  & YDVSPLIP=>YDGEOMETRY%YRVSPLIP, YDVSLETA=>YDGEOMETRY%YRVSLETA, YDHSLMER=>YDGEOMETRY%YRHSLMER,  &
  & YDCSGEOM=>YDGEOMETRY%YRCSGEOM, YDCSGEOM_NB=>YDGEOMETRY%YRCSGEOM_NB, YDGSGEOM=>YDGEOMETRY%YRGSGEOM,  &
  & YDGSGEOM_NB=>YDGEOMETRY%YRGSGEOM_NB, &
@@ -207,11 +206,6 @@ ZXIDT0=1.0_JPRB+XIDT
 ZXIDT9=1.0_JPRB+XIDT
 ZXIGP=1.0_JPRB+XIDT
 
-! AD code uses thin layer equations even if the direct code uses deep-layer
-! equations.
-LLVERCOR=.FALSE.
-LLRWSDLR=.FALSE.
-
 ZCMSLP=RCMSLP0/(RD*RTSUR)
 
 ! Initial zeroing of local quantities.
@@ -226,22 +220,6 @@ ZSPT1=0.0_JPRB
 ! 1b. TRAJECTORY
 !############################################
 
-IF (LLVERCOR) THEN 
-  ! Calculation of ZVWEI5 would be required (currently not coded).
-ELSE
-  ! ZVWEI5=YRVAB%VDELB; this array is useless because:
-  ! * YRVAB%VDELB is used instead of ZVWEI5.
-ENDIF
-
-! linear model at time t
-!   if LVERCOR=T (currently not coded):
-!    calculation of ZSPSI5 and incrementation of ZSPTB5 would be required
-
-! nonlinear model at time t
-!   if LVERCOR=T (currently not coded):
-!    calculation of ZMOY1SP5 would be required (currently not coded).
-!    incrementation of ZMOY1SP5 would be required (currently not coded).
-
 !     ------------------------------------------------------------------
 
 !############################################
@@ -250,21 +228,7 @@ ENDIF
 
 !*       *   Continuity equation.
     
-! ky: for optimisations aspects, cases .NOT.LVERCOR and LVERCOR have been
-!     separated here, contrary to what has been done in the direct code.
-!     LVERCOR case requires significantly more trajectory calculation and
-!     the code may be significantly more tricky than the non-LVERCOR one.
-
-IF (LTWOTL.AND.LLVERCOR) THEN
-  
-  ! AD not yet coded.
-  ! This case requires more trajectory calculation because ZVWEI is not zero.
-
-ELSEIF (LTWOTL.AND. .NOT.LLVERCOR) THEN
-
-  ! LVERCOR=F: ZVWEI=0, ZVWEI5=YRVAB%VDELB and:
-  ! * terms containing ZVWEI have been omitted.
-  ! * YRVAB%VDELB is used instead of ZVWEI5.
+IF (LTWOTL) THEN
 
   ! add preliminary quantity for LAPGHY physics
 
@@ -503,12 +467,6 @@ DO JLEV=1,NFLEVG
   DO JROF=KST,KPROF
     ZSPTB(JROF)=ZSPTB(JROF)+ZMOY1SP(JROF,JLEV)
   ENDDO
-  IF (LLRWSDLR) THEN
-    ! AD of multiplication of ZMOY1SP by a/r not yet coded.
-  ENDIF
-  IF (LLVERCOR) THEN
-    ! AD of multiplication of ZMOY1SP by PVCASRS0F not yet coded.
-  ENDIF
   DO JROF=KST,KPROF
     PGMVS(JROF,YT0%MSPL)=PGMVS(JROF,YT0%MSPL)&
      & +PDTS2*PGMV5(JROF,JLEV,YT5%MU)*ZMOY1SP(JROF,JLEV)
@@ -527,16 +485,6 @@ DO JROF=KST,KPROF
   PSDIV0(JROF)=PSDIV0(JROF)+PBDT(JROF)*PB2(JROF,MSLB2SPSI)
 ENDDO
 PB2(KST:KPROF,MSLB2SPSI)=0.0_JPRB
-
-IF (LLVERCOR) THEN
-  ! AD of calculation of ZVWEI and ZVWEIM not yet coded.
-ELSE
-  ! ZVWEI=0. No AD code here.
-ENDIF
-
-IF (LLVERCOR) THEN
-  ! AD of "zsptb=zsptb*pvcasrs0h(nflevg)**2" not yet coded.
-ENDIF
 
 DO JROF=KST,KPROF
   ZRPRES5=1.0_JPRB/PRES5(JROF,NFLEVG)

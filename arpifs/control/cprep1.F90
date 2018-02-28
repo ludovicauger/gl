@@ -477,7 +477,7 @@ DO JFILN=1,JPFILN
 
      CALL IGRIB_GET_VALUE(JGRIB,'values',ZGRBDAT,IERR)
      CALL IGRIB_GET_VALUE(JGRIB,'gridDefinitionTemplateNumber',ISEC2(1),IERR)
-!   il faut un tableau de correspondance o� rester en grib2 
+!   il faut un tableau de correspondance ou rester en grib2 
      IF (ISEC2(1)==50) THEN
       WRITE(NULOUT,*)'ISEC2(1)=50 - Spectral'
      ELSEIF (ISEC2(1)==30) THEN
@@ -486,7 +486,7 @@ DO JFILN=1,JPFILN
       ISEC2(1)=4
      ENDIF
 
-! l� un traitement particulier pour une grille de gauss ou une lambert
+!   un traitement particulier pour une grille de gauss ou une lambert
     WRITE(NULOUT,*)'gridDefinitionTemplateNumber'     ,ISEC2(1)
 
     IF (ISEC2(1)==4) THEN
@@ -511,7 +511,7 @@ DO JFILN=1,JPFILN
         ISEC2(23:)=0
       ENDIF
     ELSEIF(ISEC2(1)==50) THEN
-      WRITE(NULOUT,*) " spectral tout est � faire "
+      WRITE(NULOUT,*) " spectral tout est a faire "
         ISEC2(10)=0
     ENDIF
 
@@ -594,7 +594,7 @@ DO JFILN=1,JPFILN
           WRITE(UNIT=NULOUT,FMT='(A)')&
            & ' GRIDPOINT CLIMATOLOGIC INPUT DATA TO BE READ FROM FILE  '  
   ! Les controles de coherence entre fichier clim et ARP sont faits par OPENFA()
-          CALL OPENFA(YDGEOMETRY,YDML_GCONF%YRRIP,PTEFRCL,10,IUCLIM,IDEB2,IFIN,IINDEX,IDATEC,LDFPMOIS=.FALSE.)
+          CALL OPENFA(YDGEOMETRY,YDML_GCONF%YRRIP,PTEFRCL,10,IUCLIM,IDEB2,IFIN,IINDEX,IDATEC)
 
   ! Initialize Constantes from YOMCLI
           CALL VAL923(.TRUE.)
@@ -1507,7 +1507,7 @@ ELSE
 ENDIF
 
 !formule utilisee (LLSWI=.FALSE.) pour estimer les reservoirs de glace a partir des reservoirs d'eau:
-! T0=TSRESERV1 ou TSRESERV2 : temperature de base proche de 272�
+! T0=TSRESERV1 ou TSRESERV2 : temperature de base proche de 272
 ! delta=TDELTA1 ou TDELTA2  : intervalle autour de la temperature de base
 ! p= proportion de glace prise dans les reservoirs d'eau
 ! Tlue= temperature dans le sol profond ou superficiel

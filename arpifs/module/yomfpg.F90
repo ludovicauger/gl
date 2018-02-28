@@ -46,35 +46,36 @@ SAVE
 
 ! NMFPMAX: Truncation in y
 ! LFPMAP : .T./.F. if the domain is defined through its coordinates/wavelengths
-! FPLX   : wavelength in x
-! FPLY   : wavelength in y
 ! FPLON0 : LA0 geographic longitude of ref. for the projection !
 ! FPLAT0 : FI0 geographic latitude of ref. for the projection  !  IN DEGREES !!!
 ! LFPMRT : If .T. in Mercator case => use of Rotated/Tilted option
-! FPRPK  : K projection parameter and definition
+
+TYPE TNAMFPG
 
 INTEGER(KIND=JPIM) :: NFPMAX(JPOSDOM)
 INTEGER(KIND=JPIM) :: NFPFFTW(JPOSDOM)
 INTEGER(KIND=JPIM) :: NFPRGRI(JPOSGL)
-REAL(KIND=JPRB) :: FPVALH(0:JPOSLE)
-REAL(KIND=JPRB) :: FPVBH(0:JPOSLE)
-
-INTEGER(KIND=JPIM) :: NFPLEV
 INTEGER(KIND=JPIM) :: NFPHTYP
 INTEGER(KIND=JPIM) :: NFPTTYP
 INTEGER(KIND=JPIM) :: NMFPMAX
 REAL(KIND=JPRB) :: FPMUCEN
 REAL(KIND=JPRB) :: FPLOCEN
 REAL(KIND=JPRB) :: FPSTRET
-REAL(KIND=JPRB) :: FPLX
-REAL(KIND=JPRB) :: FPLY
 REAL(KIND=JPRB) :: FPLON0
 REAL(KIND=JPRB) :: FPLAT0
-REAL(KIND=JPRB) :: FPRPK
 REAL(KIND=JPRB) :: FPNLGINC
 LOGICAL :: LFPMAP
 LOGICAL :: LFPMRT
 INTEGER(KIND=JPIM) :: NFPDISTRIB
 
+END TYPE TNAMFPG
+
+TYPE TNAMFPV
+
+INTEGER(KIND=JPIM) :: NFPLEV
+REAL(KIND=JPRB) :: FPVALH(0:JPOSLE)
+REAL(KIND=JPRB) :: FPVBH(0:JPOSLE)
+
+END TYPE TNAMFPV
 !     ------------------------------------------------------------------
 END MODULE YOMFPG

@@ -782,6 +782,7 @@ SUBROUTINE APLPAR(YDGEOMETRY,YDSURF, YDXFU, YDMODEL,KIDIA , KFDIA  , KLON      ,
 !     2017-09, Y.Bouteloup: Phased Francoise's modification on cy45
 !     2017-09, J. Masek: Fix for protected convective cloudiness,
 !                        shifted dimensioning of PGMU0.
+!     R. El Khatib 05-Feb-2018 fix bounds violations
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -1610,9 +1611,8 @@ CHARACTER(LEN=200) :: CLERR
 
 ! Tracers: prognostique aerosols, passive scalars...
 INTEGER(KIND=JPIM) :: INBTRA
-INTEGER(KIND=JPIM) :: INBTRA_DEP
-REAL(KIND=JPRB)          :: ZSTRCTRA(KLON,0:KLEV,YDMODEL%YRML_GCONF%YGFL%NAERO+YDMODEL%YRML_GCONF%YGFL%NGFL_EXT) ! to cover both prog aero and extra gfl cases
-REAL(KIND=JPRB)          :: ZTRA(KLON,KLEV,YDMODEL%YRML_GCONF%YGFL%NAERO+YDMODEL%YRML_GCONF%YGFL%NGFL_EXT)
+REAL(KIND=JPRB), ALLOCATABLE :: ZSTRCTRA(:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZTRA(:,:,:)
 
 CHARACTER (LEN = 20) , POINTER ::   CGMIXLEN
 
@@ -2045,13 +2045,12 @@ IF (LMPHYS) THEN
   INBTRA=0
   IF (LMDUST.AND.(NGFL_EXT/=0)) INBTRA=NGFL_EXT
   IF (NAERO>0)                  INBTRA=NAERO           ! the two cases exclude each other
-  ZSTRCTRA(:,:,:) = 0._JPRB
-  ZTRA(:,:,:)     = 0._JPRB
-  IF(INBTRA == 0) THEN
-    INBTRA_DEP=0
-  ELSE
-    INBTRA_DEP=1
-  ENDIF
+  ALLOCATE(ZSTRCTRA(KLON,0:KLEV,INBTRA)) ! to cover both prog aero and extra gfl cases
+  ALLOCATE(ZTRA    (KLON,  KLEV,INBTRA))
+  IF (INBTRA > 0) THEN
+    ZSTRCTRA(:,:,:) = 0._JPRB
+    ZTRA(:,:,:)     = 0._JPRB
+  ENDIF 
 
 !    ------------------------------------------------------------------
 !      - CHANGEMENTS DE VARIABLES ET INVERSION DES NIVEAUX
@@ -2968,14 +2967,14 @@ IF(LMPHYS) THEN
       & PALPH,PAPHI,PAPHIF,PAPRS,PAPRSF,PCP,PLH,PR,&
       & PDELP,PLNPR,&
       & PQ,ZQI,ZQL,PRR,PS,ZQLIS,PQSAT,PQW,&
-      & PRDELP,PCVGQ,PT,PTW,PU,PV,PTKE,ZTRA(:,:,INBTRA_DEP:INBTRA),&
+      & PRDELP,PCVGQ,PT,PTW,PU,PV,PTKE,ZTRA,&
       & ZQLC, ZQIC, ZQRC, ZQSC, &
       ! - INPUT 1D .
       & PGM, PTS, PQS, PNEIJ, PLSM, ZVETAF, &
       ! - OUTPUT 2D .
       & ZEDMFQ,PDIFCQL,PDIFCQI, PDIFCQLC, PDIFCQIC,&
       & ZEDMFS,ZDIFCVTH,&
-      & PFCCQL,PFCCQN,ZEDMFU,ZEDMFV,ZSTRCTRA(:,:,INBTRA_DEP:INBTRA),&
+      & PFCCQL,PFCCQN,ZEDMFU,ZEDMFV,ZSTRCTRA,&
       & PFIMCC,PFPEVPCL,PFPEVPCN,&
       & PFPLCL,PFPLCN,ZMF_UP,&
       & PFPFPCL,PFPFPCN,&
@@ -2994,14 +2993,14 @@ IF(LMPHYS) THEN
       & PALPH,PAPHI,PAPHIF,PAPRS,PAPRSF,PCP,PLH,PR,&
       & PDELP,PLNPR,&
       & PQ,ZQI,ZQL,PRR,PS,ZQLIS,PQSAT,PQW,&
-      & PRDELP,PCVGQ,PT,PTW,PU,PV,PTKE,ZTRA(:,:,INBTRA_DEP:INBTRA),&
+      & PRDELP,PCVGQ,PT,PTW,PU,PV,PTKE,ZTRA,&
       & ZQLC, ZQIC, ZQRC, ZQSC, &
       ! - INPUT 1D .
       & PGM, PTS, PQS, PNEIJ, PLSM, ZVETAF, &
       ! - OUTPUT 2D .
       & PDIFCQ,PDIFCQL,PDIFCQI, PDIFCQLC, PDIFCQIC,&
       & PDIFCS,ZDIFCVTH,&
-      & PFCCQL,PFCCQN,PSTRCU,PSTRCV,ZSTRCTRA(:,:,INBTRA_DEP:INBTRA),&
+      & PFCCQL,PFCCQN,PSTRCU,PSTRCV,ZSTRCTRA,&
       & PFIMCC,PFPEVPCL,PFPEVPCN,&
       & PFPLCL,PFPLCN,ZMF_UP,&
       & PFPFPCL,PFPFPCN,&

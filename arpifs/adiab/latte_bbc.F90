@@ -1,6 +1,6 @@
 SUBROUTINE LATTE_BBC(YDGEOMETRY,YDGMV, &
  ! --- INPUT --------------------------------------------------
- & YDML_DYN,KST,KPROF,PDTS2,PESGP,PESGM,PDBBC,PRDPHI,PRDLR,&
+ & YDML_DYN,KST,KPROF,PDTS2,PESGP,PESGM,PDBBC,PRDPHI,&
  ! --- INPUT/OUTPUT -------------------------------------------
  & PGWS,PGMVS,PGMV,&
  ! --- OUTPUT -------------------------------------------------
@@ -8,8 +8,7 @@ SUBROUTINE LATTE_BBC(YDGEOMETRY,YDGMV, &
 
 !------------------------------------------------------------------------------
 !**** *LATTE_BBC*   Semi-Lagrangian scheme for NH model.
-!                   Computation of the t and t-dt useful quantities
-!                   at grid-points.
+!                   Computation of the t and t-dt useful quantities at grid-points.
 !                   Additional variables required in the NH
 !                   vertical divergence variable when (LRDBBC,LGWADV)=(T,F).
 
@@ -34,14 +33,11 @@ SUBROUTINE LATTE_BBC(YDGEOMETRY,YDGMV, &
 !                   time-integration steps of a leap-frog scheme.
 !     PESGP       - (1 + uncentering factor).
 !     PESGM       - (1 - uncentering factor).
-!     PDBBC       - [D (r**2/a**2) (Gw)_surf / Dt]_adiab if lrwsdlr.and.lrwsdlr2=T.
-!                   [D (Gw)_surf / Dt]_adiab otherwise.
+!     PDBBC       - [D (Gw)_surf / Dt]_adiab.
 !     PRDPHI      - pre/(Rd T prehyd [Delta log(prehyd)]) at t.
-!     PRDLR       - array containing "r/a", "a/r", "grad(r/a)".
 
 !   INPUT/OUTPUT:
-!     PGWS        - (r**2/a**2)_surf [Gw]_surf at t if lrwsdlr.and.lrwsdlr2=T
-!                   [Gw]_surf at t otherwise (LRDBBC only).
+!     PGWS        - [Gw]_surf at t (LRDBBC only).
 !     PGMVS       - GMVS variables at t-dt and t.
 !     PGMV        - GMV variables at t-dt and t.
 
@@ -67,19 +63,13 @@ SUBROUTINE LATTE_BBC(YDGEOMETRY,YDGMV, &
 
 ! Modifications
 ! -------------
-!   01-Oct-2003 M. Hamrud  CY28 Cleaning
-!   09-Jun-2004 J. Masek   NH cleaning (LFULLIMP)
-!   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme.
-!   12-Jan-2005 K. Yessad
-!    - memory transfer PGWS <-> PGWST9 moved from LACDYN to LATTE_BBC.
-!    - test (.NOT.LGWADV) moved in LACDYN.
-!    - some other cleanings.
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad (Aug 2008): simplify XIDT treatment with PC + cleanings
 !   K. Yessad Aug 2008: rationalisation of dummy argument interfaces
 !   K. Yessad (Dec 2009): LRWSDLR=T in NH model for LGWADV=F.
 !   K. Yessad (Oct 2013): allow NESC without ICI-PC scheme.
 !   K. Yessad (July 2014): Move some variables, rename some variables.
+!   K. Yessad (Feb 2018): remove deep-layer formulations.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -90,8 +80,7 @@ USE PARKIND1           , ONLY : JPIM, JPRB
 USE YOMHOOK            , ONLY : LHOOK, DR_HOOK
 USE YOMCT0             , ONLY : LTWOTL
 USE YOMCT3             , ONLY : NSTEP
-USE YOMDYNA            , ONLY : LRWSDLR, LRWSDLR2, LPC_FULL, LPC_CHEAP, LNESC, LSETTLS
-USE PAR_RDLR           , ONLY : JP_RSAF, JP_DIMR
+USE YOMDYNA            , ONLY : LPC_FULL, LPC_CHEAP, LNESC, LSETTLS
 
 !     ------------------------------------------------------------------
 
@@ -107,7 +96,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PESGP
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PESGM 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDBBC(YDGEOMETRY%YRDIM%NPROMNH) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDPHI(YDGEOMETRY%YRDIM%NPROMNH,YDGEOMETRY%YRDIMV%NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDLR(YDGEOMETRY%YRDIM%NPROMDLR,0:YDGEOMETRY%YRDIMV%NFLEVG,JP_DIMR)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGWS(YDGEOMETRY%YRDIM%NPROMNH) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(YDGEOMETRY%YRDIM%NPROMA,YDGMV%NDIMGMVS)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG,YDGMV%NDIMGMV)
@@ -130,7 +118,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('LATTE_BBC',0,ZHOOK_HANDLE)
 ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, &
   & YDMP=>YDGEOMETRY%YRMP, YDDYN=>YDML_DYN%YRDYN,YDPTRSLB1=>YDML_DYN%YRPTRSLB1,YDPTRSLB2=>YDML_DYN%YRPTRSLB2)
-ASSOCIATE(NPROMA=>YDDIM%NPROMA, NPROMDLR=>YDDIM%NPROMDLR, &
+ASSOCIATE(NPROMA=>YDDIM%NPROMA, &
  & NPROMNH=>YDDIM%NPROMNH, &
  & NFLEVG=>YDDIMV%NFLEVG, NFLSA=>YDDIMV%NFLSA, &
  & NCURRENT_ITER=>YDDYN%NCURRENT_ITER, &
@@ -146,18 +134,8 @@ ASSOCIATE(NPROMA=>YDDIM%NPROMA, NPROMDLR=>YDDIM%NPROMDLR, &
 LLCT = LPC_FULL .AND. NCURRENT_ITER > 0  ! corrector step
 LLCTC= LPC_CHEAP .AND. NCURRENT_ITER > 0
 
-IF (LRWSDLR.AND..NOT.LRWSDLR2) THEN
-  ! compute "(r**2/a**2) pre / (Rd T prehyd delta)" in ZRDPHI.
-  DO JLEV=1,NFLEVG
-    DO JROF=KST,KPROF
-      ZRDPHI(JROF,JLEV)=&
-       & PRDLR(JROF,JLEV,JP_RSAF)*PRDLR(JROF,JLEV,JP_RSAF)*PRDPHI(JROF,JLEV)
-    ENDDO
-  ENDDO
-ELSE
-  ! compute "pre / (Rd T prehyd delta)" in ZRDPHI.
-  ZRDPHI(KST:KPROF,1:NFLEVG)=PRDPHI(KST:KPROF,1:NFLEVG)
-ENDIF
+! compute "pre / (Rd T prehyd delta)" in ZRDPHI.
+ZRDPHI(KST:KPROF,1:NFLEVG)=PRDPHI(KST:KPROF,1:NFLEVG)
 
 !     ------------------------------------------------------------------
 
