@@ -408,11 +408,11 @@ done
  Cat_logs $LOGFILE_SUMMARY $LOGFILE_DETAILS
 
  cat  $LOGFILE_SUMMARY > foo
- cat >> foo << EOF
+ echo "
 
  For more details please check $LOGFILE_DETAILS
 
- EOF
+ " >> foo
 
  # Revision assumed to be *_rev-number of EXP name
  mail -s "Testbed $SMSHOST:$HARMONIE_CONFIG ($EXP built with $METHOD) $STATUS" testbed@hirlam.org < foo
