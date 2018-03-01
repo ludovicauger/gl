@@ -25,7 +25,7 @@
    'HWRITUPTIMES' => { 0 => '00-21:3,24-60:6' },
    'SWRITUPTIMES' => { 0 => '00-06:3' },
    'HH_LIST' => { 0 => '00-21:3' },
-   'LL_LIST' => { 0 => '9,3' },
+   'LL_LIST' => { 0 => '36,3' },
    'LSMIXBC'  => { 0 => 'yes' },
    'ENSCTL'   => [ '000' ],
    'OBSMONITOR' => { 0 => 'obstat' },
@@ -48,12 +48,9 @@
 # so same value will give same date (useful if you want to ensure symmetric (+/-) perturbations).
 #
    'ENSBDMBR' => [ 0 ],
-   'SLAFLAG'  => [    0,   -6,    -6],
-   'SLAFDIFF' => [    0,    6,     6],
-   'SLAFK'    => ['1.0','1.60','-1.60'],
-#   'SLAFLAG'  => [    0,    6,     6,    12,    12,  18,     18,   24,    24,    30,    30],
-#   'SLAFDIFF' => [    0,    6,     6,     6,     6,    6,     6,    6,     6,     6,     6],
-#   'SLAFK'    => ['1.0','1.60','-1.60','1.4','-1.4','1.2','-1.2','1.0','-1.0','0.86','-0.86'],
+   'SLAFLAG'  => [    0,    6,     6,    12,    12,  18,     18,   24,    24,    30,    30],
+   'SLAFDIFF' => [    0,    6,     6,     6,     6,    6,     6,    6,     6,     6,     6],
+   'SLAFK'    => ['1.0','1.60','-1.60','1.4','-1.4','1.2','-1.2','1.0','-1.0','0.86','-0.86'],
 # When using ECMWF ENS the members should be defined
    # 'ENSBDMBR' => [ 0, 1..10 ],
 
