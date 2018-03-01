@@ -72,7 +72,10 @@ endif
                                     ( Hour:HH >  $ENV{EndHour}   ) ) )
       family Cycle
          family Prepare_cycle
+           task CheckMemberOptions
+              complete [ $ENV{ENSMSEL} eq '' ]
            task Prepare_cycle
+              trigger ( CheckMemberOptions == complete )
 loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
   if( $ENV{ENSMSELX} =~ /@EEE@\b/ and '@EEE@' ne '-1' )
            family Mbr@EEE@
@@ -142,25 +145,27 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
     endif
                edit ENSMBR @EEE@
                task Boundary_strategy
-               family LBC0
+    loop(N,0,0,1)
+               family LBC@N@
                  edit LBCN 0
                  trigger ( Boundary_strategy == complete )
                  include bdgen.inc
                endfamily # LBC0
+    endloop
 ifeq($ENV{MULTITASK},yes)
 !! new super-task doing all boundaries (parallel job)
 	       task LBCn_all
-    if( $ENV{BDSTRATEGY} eq 'eps_ec' )
+    if( $ENV{ENSMSEL} ne '' )
                  trigger ( Boundary_strategy == complete and \
-                           LBC0/ExtractBD == complete )
+                           LBC0/gl_bd == complete )
     else
                  trigger ( Boundary_strategy == complete )
     endif
 else
                family LBCn
-      if( $ENV{BDSTRATEGY} eq 'eps_ec' )
+      if( $ENV{ENSMSEL} ne '' )
                  trigger ( Boundary_strategy == complete and \
-                           LBC0/ExtractBD == complete )
+                           LBC0/gl_bd == complete )
       else
                  trigger ( Boundary_strategy == complete )
       endif

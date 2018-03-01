@@ -15,7 +15,7 @@ case $MAKEUP in
                                               # This may take several hours!
                                               # Make sure you have write permissions in ROOTPACK directory defined in Env_system
       REVISION=40h1                           # Revision ( or cycle ) number, has to be set even for the trunk!
-      BRANCH=trunk
+      BRANCH=trunk_16741
       VERSION=01                              # Version of revision/branch to use
       OPTION=x                                # Which gmkpack/arch/SYSTEM.HOST.OPTION file to use
 
@@ -96,7 +96,6 @@ CISBA="3-L"                             # Type of ISBA scheme in SURFEX. Options
 CROUGH="NONE"                           # SSO scheme used in SURFEX "NONE"|"'Z01D'"|"'BE04'"
 SURFEX_SEA_ICE="none"                   # Treatment of sea ice in surfex (none|sice)
 MODIFY_LAKES=F                          # Use Vanern/VAttern as Sea, requires new climate files
-SURFEX_LAKES="WATFLX"                   # Treatment of lakes in surfex (WATFLX|FLAKE) 
 MASS_FLUX_SCHEME=edmfm                  # Version of EDMF scheme (edkf|edmfm)
                                         # Only applicable if PHYSICS=arome
                                         # edkf is the AROME-MF version
@@ -205,7 +204,7 @@ SURFEX_PREP="yes"               # Use offline surfex prep facility (Alt. gl + Fu
 
 # *** Ensemble mode general settings. ***
 # *** For member specific settings use msms/harmonie.pm ***
-ENSMSEL=                                # Ensemble member selection, comma separated list, and/or range(s):
+ENSMSEL=0-2                                # Ensemble member selection, comma separated list, and/or range(s):
                                         # m1,m2,m3-m4,m5-m6:step    mb-me == mb-me:1 == mb,mb+1,mb+2,...,me
                                         # 0=control. ENSMFIRST, ENSMLAST, ENSSIZE derived automatically from ENSMSEL.
 ENSINIPERT=                             # Ensemble perturbation method (bnd). Not yet implemented: etkf, hmsv.
@@ -250,6 +249,9 @@ PERTSURF=none                           # ECMA    : perturb also the surface obs
 
 FESTAT=no                               # Extract differences and do Jb calculations (no|yes)
 
+SCALE_PERT=yes                          # Scale perturbations based on energy norm and
+EREF=35000.                             # energy reference
+
 # **** Climate files **** 
 CREATE_CLIMATE=${CREATE_CLIMATE-yes}    # Run climate generation (yes|no)
 CLIMDIR=$HM_DATA/climate                # Climate files directory 
@@ -259,8 +261,7 @@ BDCLIM=$HM_DATA/${BDLIB}/climate        # Boundary climate files (ald2ald,ald2ar
 
 # Physiography input for SURFEX
 ECOCLIMAP_VERSION=2.2                   # Version of ECOCLIMAP for surfex (1,2)
-                                        # Available versions are 1.1-1.5,2.0-2.2, and 2.2.1 if you use FLake
-LDB_VERSION=1.1                         # Lake database version. Highly recommended 1.1 if you use FLake (and not important if you don't use it)
+                                        # Available versions are 1.1-1.5,2.0-2.2
 SOIL_TEXTURE_VERSION=FAO                # Soil texture input data FAO|HWSD_v2
 
 # **** Archiving settings ****
@@ -302,7 +303,7 @@ if [ -z "$ENSMSEL" ] ; then
 else
   # EPS settings
   HH_LIST="00-18:6"                       # Which cycles to run, replaces FCINT
-  LL_LIST="36"                            # Forecast lengths for the cycles [h], replaces LL, LLMAIN
+  LL_LIST="9"                            # Forecast lengths for the cycles [h], replaces LL, LLMAIN
   HWRITUPTIMES="00-06:3"                  # History file output times
   FULLFAFTIMES=$HWRITUPTIMES              # History FA file IO server gather times
   PWRITUPTIMES="00-48:1"                  # Postprocessing times 
@@ -320,7 +321,7 @@ SURFEX_LSELECT="yes"                    # Only write selected fields in surfex o
                                         # Check nam/surfex_selected_output.pm for details. 
                                         # Not tested with lfi files.
 INT_SINI_FILE=$WRK/SURFXINI.$SURFEX_OUTPUT_FORMAT       # Surfex initial file name and location
-ARCHIVE_ECMWF=yes                       # Archive to $ECFSLOC at ECMWF (yes|no)
+ARCHIVE_ECMWF=no                        # Archive to $ECFSLOC at ECMWF (yes|no)
 
 # **** Postprocessing/output ****
 IO_SERVER=no                            # Use IO server (yes|no). Set the number of cores to be used
@@ -365,7 +366,8 @@ FLDVER=no                               # Main switch for field verification (ye
 FLDVER_HOURS="06 12 18 24 30 36 42 48"  # Hours for field verification
 
 # *** Observation monitoring ***
-OBSMONITOR=obstat:plotlog               # Create Observation statistics plots
+#OBSMONITOR=obstat:plotlog               # Create Observation statistics plots
+OBSMONITOR=obstat                       # Create Observation statistics plots
                                         # Format: OBSMONITOR=Option1:Option2:...:OptionN
                                         # obstat: Daily usage maps and departures
                                         # plotlog: IFS log statistics
@@ -392,7 +394,7 @@ export ARCHIVE_ROOT EXTRARCH BINDIR HH_LIST LL_LIST WRK CLIMDIR MODEL
 export BDLIB BDDIR BDINT BDSTRATEGY NBDMAX MARS_EXPVER HOST_MODEL
 export GRID_TYPE
 export TFLAG POSTP RCR_POSTP CONVERTFA ARCHIVE_FORMAT MAKEGRIB_LISTENERS GRIB_TIME_UNIT MAKEGRIB_VERSION
-export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM LSMIXBC CISBA INCV INCO CROUGH SURFEX_SEA_ICE TOPO_SOURCE SURFEX_LAKES
+export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM LSMIXBC CISBA INCV INCO CROUGH SURFEX_SEA_ICE TOPO_SOURCE
 export VERITIMES OBSEXTR FLDEXTR FLDEXTR_TASKS VFLDEXP VOBSDIR 
 export SURFEX_OUTPUT_FORMAT SURFEX_INPUT_FORMAT SURFEX_LSELECT
 export BUILD CREATE_CLIMATE VERIFY REVISION BRANCH OPTION PROGRAM OTHER_PROGRAMS BUILD_ROOTPACK VERSION
@@ -411,7 +413,7 @@ export DYNAMICS PHYSICS SURFACE DFI TAUS TSPAN LGRADSP LSPBDC LUNBC
 export CNMEXP RUNNING_MODE MASS_FLUX_SCHEME HARATU
 export INT_BDFILE INT_SINI_FILE
 export TL_TEST AD_TEST CH_RES_SPEC
-export ECOCLIMAP_VERSION SOIL_TEXTURE_VERSION LDB_VERSION
+export ECOCLIMAP_VERSION SOIL_TEXTURE_VERSION
 export SIMULATION_TYPE
 export ARSTRATEGY FREQ_RESET_TEMP FREQ_RESET_GUST
 export IO_SERVER IO_SERVER_BD
@@ -429,6 +431,7 @@ if [ "$SPPT" == yes ]; then
   export LSPG_SDT SPGQ_SDT SPGADTMIN_SDT SPGADTMAX_SDT
 fi
 
+export SCALE_PERT EREF
 # Define your testbed list here
 # The definition of the different configurations can be found in scr/Harmonie_testbed.pl
 export TESTBED_LIST="AROME_3DVAR AROME_1D AROME AROME_MUSC \

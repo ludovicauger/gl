@@ -15,22 +15,40 @@ function slaf_strat () {
 
  # Determine the right LL from HH
  HH=$( mandtg -hour $SSDTG )
- LL=$( HH2LL.pl $HH )
+ LL=$( HH2LL.pl $HH $ENSMBR )
 
- # First SLAF file
- DTG=$( mandtg $DTG + -$SLAFLAG )
- LL=$(( $LL + $SLAFLAG ))
- export LLSHIFT=$SLAFLAG
+ if [ $SLAFLAG -gt 48 -a $SLAFDIFF -lt 48 ] ; then
 
- Boundary_strategy.pl >> $LWRK/bdstrat_$MODE
+    SLAFLAG=$(( $SLAFLAG + $SLAFDIFF ))
+    DTG=$( mandtg $DTG + -$SLAFLAG )
+    LL=$(( $LL + $SLAFDIFF ))
+    export LLSHIFT=$SLAFDIFF
 
- # Second SLAF file
- DTG=$( mandtg $DTG + $SLAFDIFF )
- LL=$(( $LL - $SLAFDIFF ))
- export LLSHIFT=$(( $SLAFLAG - $SLAFDIFF ))
+    Boundary_strategy.pl >> $LWRK/bdstrat_$MODE
 
- Boundary_strategy.pl >> $LWRK/bdstrat_$MODE
+    DTG=$( mandtg $DTG + $SLAFDIFF )
+    LL=$(( $LL - $SLAFDIFF ))
+    export LLSHIFT=0
 
+    Boundary_strategy.pl >> $LWRK/bdstrat_$MODE
+
+ else
+
+ #  First SLAF file
+    DTG=$( mandtg $DTG + -$SLAFLAG )
+    LL=$(( $LL + $SLAFLAG ))
+    export LLSHIFT=$SLAFLAG
+
+    Boundary_strategy.pl >> $LWRK/bdstrat_$MODE
+
+ #  Second SLAF file
+    DTG=$( mandtg $DTG + $SLAFDIFF )
+    LL=$(( $LL - $SLAFDIFF ))
+    export LLSHIFT=$(( $SLAFLAG - $SLAFDIFF ))
+
+    Boundary_strategy.pl >> $LWRK/bdstrat_$MODE
+
+ fi
 
  DTG=$SSDTG
  LL=$SSLL
@@ -91,7 +109,7 @@ while [ $LOOP -eq 0 ] ; do
      WRK=$LWRK/mbr$ENSMBR
      INT_BDFILE=${LINT_BDFILE}mbr$ENSMBR
      INT_SINI_FILE=${LINT_SINI_FILE}mbr$ENSMBR
-     LL=$( HH2LL.pl $HH )
+     LL=$( HH2LL.pl $HH $ENSMBR )
      export LL
 
      Boundary_strategy.pl >> $LWRK/bdstrat_$MODE
