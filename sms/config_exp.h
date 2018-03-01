@@ -250,7 +250,7 @@ PERTSURF=none                           # ECMA    : perturb also the surface obs
 
 FESTAT=no                               # Extract differences and do Jb calculations (no|yes)
 
-SCALE_PERT=yes                          # Scale perturbations based on energy norm and
+SCALE_PERT=no                           # Scale perturbations based on energy norm and
 EREF=35000.                             # energy reference
 
 # **** Climate files **** 
