@@ -373,7 +373,7 @@ for $task ( 'obsmon_stat_amsua','obsmon_stat_amsub', 'obsmon_stat_iasi',
 # Prep_ini_surfex
 #
 for $task ( 'Prep_ini_surfex','4DVprolog_surfex'){
- $job_list{$task}{'RESOURCES'}        = $submit_type.'-l EC_memory_per_task='. int(20000/$ompthr_pis) .'MB' ;
+ $job_list{$task}{'RESOURCES'}        = $submit_type.'-l EC_memory_per_task=20000MB' ;
  $job_list{$task}{'ENV'}              = $submit_type.'-v OMP_NUM_THREADS='.$ompthr_pis;
  $job_list{$task}{'THREADS_PER_TASK'} = $submit_type.'-l EC_threads_per_task='.$ompthr_pis;
  $job_list{$task}{'ZZOMP'}            = 'export OMP_NUM_THREADS='.$ompthr_pis;
@@ -385,7 +385,7 @@ for $task ( 'Prep_ini_surfex','4DVprolog_surfex'){
 # gl_bd,Fldextr runs with OpenMP
 for $task ('Listen4Makegrib','gl_bd','Fldextr') {
   $job_list{$task}{'CLASS'}            = $submit_type.'-q nf';
-  $job_list{$task}{'RESOURCES'}        = $submit_type.'-l EC_memory_per_task='. int(20000/$ompthr_gl) .'MB' ;
+  $job_list{$task}{'RESOURCES'}        = $submit_type.'-l EC_memory_per_task=16000MB' ;
   $job_list{$task}{'ENV'}              = $submit_type.'-v OMP_NUM_THREADS='.$ompthr_gl;
   $job_list{$task}{'TASK_PER_NODE'}    = $submit_type.'-l EC_tasks_per_node=1' ;
   $job_list{$task}{'TOTAL_TASKS'}      = $submit_type.'-l EC_total_tasks=1' ;
