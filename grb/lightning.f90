@@ -10,6 +10,7 @@ SUBROUTINE lightning(par_ind,nreadkey,readkey,geo,allfld)
  USE glkind, ONLY: jpim,jprb
  USE typez,            ONLY : geometry,gribkey
  USE griblist,         ONLY : soft_check_key,maxkey
+ USE konstants, ONLY : pi, radi
 
  IMPLICIT NONE
 
@@ -28,7 +29,7 @@ SUBROUTINE lightning(par_ind,nreadkey,readkey,geo,allfld)
                        flashes(geo%nlon,geo%nlat)
 
  REAL(KIND=jprb) :: glim1, glim2, glim3, fact1, fact2, fact3, const1, const2, const3, &
-                    pi, zrad, zarea
+                    zarea
  
  ! ---------------------------------------------------------------------------
 
@@ -53,16 +54,13 @@ SUBROUTINE lightning(par_ind,nreadkey,readkey,geo,allfld)
 
  ngrd = 6
 
- pi   = 4._jprb*ATAN(1._jprb)
- zrad = pi/180._jprb
-
  ! calculation of area in km*km is dependent on geometry
  SELECT CASE ( geo%projection )
 
     CASE(1,3,5,11)
        zarea=REAL((ngrd*2)+1)*0.001_jprb*geo%dlon*REAL((ngrd*2)+1)*0.001_jprb*geo%dlat
     CASE(0,10)
-       zarea=REAL((ngrd*2)+1)*6371._jprb*zrad*geo%dlon*REAL((ngrd*2)+1)*6371._jprb*zrad*geo%dlat
+       zarea=REAL((ngrd*2)+1)*6371._jprb*radi*geo%dlon*REAL((ngrd*2)+1)*6371._jprb*radi*geo%dlat
     CASE DEFAULT
        WRITE(6,*)'Projection ',geo%projection,' not implemented in lightning calculation... abort'
        CALL abort

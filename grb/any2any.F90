@@ -331,11 +331,12 @@ SUBROUTINE any2any(infile,outfile)
        CALL read_musc_atm_ascii(filegeo%nlon,filegeo%nlat,inkey,infldp)
     CASE('FA')
        CALL fread(lunit,filegeo%nlon,filegeo%nlat,inkey,infldp)
-       IF (inkey%ppp == 001 .AND.      &
-           inkey%lll == 000 .AND.      &
-           inkey%ttt == 105 ) THEN
-           IF ( MAXVAL(infld) < 100._jprb ) infld = EXP(infld)
-       ENDIF
+       SELECT CASE(inkey%name)
+       CASE ('SURFPRESSION')
+         IF ( MAXVAL(infld) < 100._jprb ) infld = EXP(infld)
+       CASE('KT273ISOT_ALTIT','KB273ISOT_ALTIT')
+         WHERE(infld < -999._JPRB ) infld = rmisval
+       END SELECT
     CASE('LFI')
        CALL lfiread(lunit,filegeo%nlon,filegeo%nlat,inkey,infldp)
        ! Set missing field indicator

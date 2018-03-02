@@ -10,6 +10,7 @@ SUBROUTINE icing3(par_ind,nreadkey,readkey,geo,allfld)
  USE typez,            ONLY : geometry,gribkey
  USE griblist,         ONLY : soft_check_key
  USE konstants,        ONLY : zz,pfull,lprep_helpers
+ USE namelist_control, ONLY : rmisval
 
  IMPLICIT NONE
 
@@ -131,9 +132,9 @@ SUBROUTINE icing3(par_ind,nreadkey,readkey,geo,allfld)
     ENDDO
 
     icingind(:,:,:) = 0._jprb
-    maxlev(:,:) = -9._jprb
-    base(:,:) = -9._jprb
-    top(:,:) = -9._jprb
+      maxlev(:,:)   = rmisval
+        base(:,:)   = rmisval
+         top(:,:)   = rmisval
     max_growth(:,:) = 0._jprb
     modlev(:,:) = 0
 

@@ -10,6 +10,7 @@ SUBROUTINE maxcat(par_ind,nreadkey,readkey,geo,allfld)
  USE griblist,         ONLY : soft_check_key,maxkey
  USE konstants,        ONLY : rair,gravit,tlapse,refpres, &
                               z => zz, p => pfull,lprep_helpers
+ USE namelist_control, ONLY : rmisval
 
  IMPLICIT NONE
 
@@ -127,10 +128,10 @@ SUBROUTINE maxcat(par_ind,nreadkey,readkey,geo,allfld)
     ENDDO
     
     max_cat(:,:) = 0._jprb
-    maxlev(:,:) = 0._jprb
+    maxlev(:,:) = rmisval
     tlev(:,:) = 0
-    base(:,:) = 0._jprb
-    top(:,:) = 0._jprb
+    base(:,:) = rmisval
+    top(:,:) = rmisval
 
     DO jy = 1,geo%nlat
     
@@ -141,12 +142,14 @@ SUBROUTINE maxcat(par_ind,nreadkey,readkey,geo,allfld)
              IF(ti(jx,jy,jjk) > max_cat(jx,jy))THEN
 
                 max_cat(jx,jy) = ti(jx,jy,jjk)
-                maxlev(jx,jy) = 0.3048_jprb*flevs(jjk)
-                tlev(jx,jy) = jjk
+                 maxlev(jx,jy) = 0.3048_jprb*flevs(jjk)
+                   tlev(jx,jy) = jjk
 
              ENDIF
 
           ENDDO
+
+          IF(max_cat(jx,jy) <= 0._jprb) max_cat(jx,jy) = rmisval
 
        ENDDO
 
@@ -167,10 +170,13 @@ SUBROUTINE maxcat(par_ind,nreadkey,readkey,geo,allfld)
 
              jjk = tlev(jx,jy)
 
-             DO WHILE(ti(jx,jy,jjk) > 0._jprb .AND. jjk >= 1)
+             IF ( jjk > 0 ) THEN
+              DO WHILE(ti(jx,jy,jjk) > 0._jprb)
                 top(jx,jy) = 0.3048_jprb*flevs(jjk)
                 jjk = jjk - 1
-             ENDDO
+                IF ( jjk == 0 ) EXIT
+              ENDDO
+             ENDIF
 
           ENDIF
 

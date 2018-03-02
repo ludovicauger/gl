@@ -227,9 +227,11 @@ SUBROUTINE WGAMMA(y,gamma)
   IMPLICIT NONE
   REAL(KIND=jprb), INTENT(INOUT) :: y
   REAL(KIND=jprb), INTENT(INOUT) :: gamma
+  REAL(KIND=jprb) :: yy
 
-  CALL gammln(y)
-  gamma = EXP(y)
+  yy=y
+  CALL gammln(yy)
+  gamma = EXP(yy)
 
   RETURN
 
