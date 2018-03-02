@@ -25,7 +25,7 @@ gl_with_msg() {
 
 Create_warning() {
     echo " Missing $1 in Makegrib_gribex"
-    echo $( date +"%Y-%m-%d %T" ) DTG=${DTG}: >> $HM_DATA/severe_warnings.txt
+    echo $( date +"%Y-%m-%d %T" ) DTG=${DTG} MBR=${ENSMBR}: >> $HM_DATA/severe_warnings.txt
     echo " Missing $1 in Makegrib_gribex" >> $HM_DATA/severe_warnings.txt
 }
 
@@ -314,6 +314,8 @@ cat >> foo << EOF
 EOF
 
 tail -n +2 namelist_makegrib${MG}_$GTYPE >> foo
+
+Cat_logs foo
 
 $MPPGL $BINARY -s -n foo || exit
 

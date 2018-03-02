@@ -5,7 +5,7 @@ MODULE cadre
  !
  ! FA/LFI file header definitions
  ! 
- ! Ulf Andrae, SMHI, 2005
+ ! Ulf Andrae, SMHI, 2005-2017
  !
 
  USE glkind, ONLY: jpib,jpim,jprb
@@ -72,8 +72,8 @@ MODULE cadre
   
   INTEGER :: ierr
 
-  CALL free_fa(fa_com_default,ierr)
-  CALL free_lfi(lficom_default,ierr)
+  IF ( fa_com_default_init ) CALL free_fa(fa_com_default,ierr)
+  IF ( lficom_default_init ) CALL free_lfi(lficom_default,ierr)
 
   fa_com_default_init = .FALSE.
   lficom_default_init = .FALSE.

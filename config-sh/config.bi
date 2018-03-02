@@ -99,8 +99,14 @@ export NPROMA=-32
 # Disk cleaning levels. See SaniDisk.pl for the options and settings
 export CLEANING_LEVEL=slow
 
+##export SCHEDULER=ECFLOW
+##export ECF_NODE=l1
+##export ECF_HOST=$ECF_NODE
+##export ECF_PORT=9251
+export SCHEDULER=MSMS
+
 # Define hosts and the location of this file on each host
-export HOST0=`hostname`
+export HOST0=${ECF_NODE-`hostname`}
 export HOST_INSTALL=0
 
 export SMSHOST=${SMSHOST-$HOST0}	# default is to run on HOST0
@@ -163,3 +169,6 @@ export EC_PROFILE_HEAP=0
 export BS01PATH=/nobackup/smhid10/sm_uandr/HARMONIE/data/HIROMB
 # NEMO data path
 export NEMO_DATA_PATH=/nobackup/smhid10/sm_uandr/HARMONIE/data/NEMO_KRILL
+
+# To help trap signals with SLURM
+export SCRIPT_RUNNER=BG_and_Wait

@@ -2,8 +2,8 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
  
  ! 
  ! Post process variables from a HARMONIE model state file
- ! or a HIRLAM grib file. The identificaion of paramters are
- ! done throught their GRIB1 paramID.
+ ! or a HIRLAM grib file. The identificaion of parameters are
+ ! done throught their GRIB indicatorOfParameter.
  ! 
  ! Ulf Andrae, SMHI, Jan 2012
  !
@@ -141,6 +141,36 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
         !
 
         CALL cloud_base_top(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
+
+     CASE(121)
+
+        !
+        ! Calculate net latent heat flux
+        !
+
+        inkey%ppp = 121
+        inkey%lll = 000
+        inkey%ttt = 105
+        inkey%tri = 004 
+        CALL soft_check_key(inkey,readkey,nreadkey)
+        ikey = inkey%pos
+
+        i=0
+        inkey%ppp = 132
+        CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
+        IF ( inkey%pos /= -1 ) THEN
+           allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
+           i = i + 1
+        ENDIF
+
+        inkey%ppp = 244
+        CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
+        IF ( inkey%pos /= -1 ) THEN
+           allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
+           i = i + 1
+        ENDIF
+
+        IF ( i /= 2 ) allfld(:,:,ikey) = rmisval
 
      CASE(61,185)
 
@@ -507,8 +537,8 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
 
      CASE(8)
 
-        IF ( readkey(j)%ttt == 200 .AND. &
-             readkey(j)%lll == 27315 ) THEN
+        IF ( readkey(j)%ttt == 4 .AND. &
+             readkey(j)%lll == 0 ) THEN
 
           !
           ! Calculate zero degree isotherm

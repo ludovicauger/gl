@@ -635,6 +635,11 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
 
     SELECT CASE(readkey(i)%ppp)
 
+    CASE(001)
+       CALL xpint(ps,pf,geo%nlon,geo%nlat,geo%nlev,    &
+                  100._jprb*readkey(i)%lll,            &
+                  allfld(:,:,i),1.0_jprb,af,bf)
+
     CASE(006,007)
 
        !

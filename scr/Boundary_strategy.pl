@@ -22,7 +22,13 @@ require($ENV{HM_LIB}.'/msms/harmonie.pm');
 # RCR_operational : Mimic the behaviour of the RCR runs, ie
 #                   12h old boundaries at 00 and 12 and
 #                   06h old boundaries at 06 and 18
-# simulate_operational :  Mimic the behaviour of the operational runs using ECMWF LBC, ie, 6 hour old boundary.
+# simulate_operational :  Mimic the behaviour of the operational runs using ECMWF LBC, ie
+#                      6h old boundaries at 00,06,12,18
+#                      7-11h at the other cycles
+# simulate_metcoop :  Mimic the behaviour of the MetCoOp operational runs using ECMWF LBC ie
+#                      6h old boundaries at 00,06,12,18
+#                      3h old boundaries at 03,09,15,21
+#               
 #
 # The output bdstrategy file has the format of 
 # NNN|YYYYMMDDHH INT_BDFILE BDFILE BDFILE_REQUEST_METHOD
@@ -114,6 +120,8 @@ $rules{'aro'} = $rules{'ald'} ;
 $dtg        = $ENV{DTG} or die "DTG not set, unable to continue \n";;
 $hh         = $dtg % 100 ;
 $ll         = $ENV{LL} ; 
+$ll_break   = $ENV{LL_BREAK} or $ll_break = $ll ;
+$ll_break   = $ll if ( $ll_break < 0 ) ;
 
 if ( $ENV{LLSHIFT} ) { 
   $llshift = $ENV{LLSHIFT};
@@ -211,6 +219,12 @@ if ( ( $strategy eq 'enda' )
    } elsif ( $hh >= 18 && $hh < 24 ) {
      $hh_offset = $hh - 12;
    } ;
+} elsif ( $strategy eq 'simulate_metcoop' ) { 
+   $hh_offset = $bdcycle - $hh % $bdcycle ;
+} elsif ( $strategy eq 'simulate_operational' ) { 
+   $hh_offset = $bdcycle + $hh % $bdcycle ;
+} elsif ( $strategy eq 'eps_ec_oper' ) { 
+   $hh_offset = $bdcycle + $hh % $bdcycle ;
 } else {
    $hh_offset = $hh % $bdcycle;
 }
@@ -227,7 +241,7 @@ print "# BDFILE                is the input boundary file\n";
 print "# BDFILE_REQUEST_METHOD is the method to the request BDFILE from e.g. MARS, ECFS or via scp\n\n";
 
 
-for ($i=0; $i <= $ll + $bdint - 1; $i += $bdint) {
+LL_LOOP : for ($i=0; $i <= $ll + $bdint - 1; $i += $bdint) {
 
   $nsearch = 0;
   $forward_search = 1;
@@ -298,9 +312,8 @@ for ($i=0; $i <= $ll + $bdint - 1; $i += $bdint) {
        last SWITCH;
     }
 
-    if ( $strategy eq 'simulate_operational' || $strategy eq 'eps_ec_oper') { 
+    if ( $strategy eq 'simulate_operational' || $strategy eq 'simulate_metcoop' || $strategy eq 'eps_ec_oper') { 
        if ( $first_dtg == 0 ) { 
-          $hh_offset = $bdcycle + $hh_offset ;
           $mdtg=`mandtg $dtg + -$hh_offset`; chop $mdtg; $first_dtg=$mdtg ;
        } ;
        $mdtg=$first_dtg;
@@ -448,7 +461,19 @@ for ($i=0; $i <= $ll + $bdint - 1; $i += $bdint) {
         for $key ( keys %keywords ) { $ext_bdpath_sfx = change_key($key,$keywords{$key},$ext_bdpath_sfx); } ;
       } ;
      }
-     if ( $nsearch > 25 ) { die "Could not find boundary data for $dtg+$i \nLast search:$bdpath\n" ; } ;
+     if ( $nsearch > 25 ) { 
+       # No file found, break or die depending on ll_break
+       if ( $i > $ll_break ) {
+           open SWF, ">> $ENV{HM_DATA}/severe_warnings.txt";
+           my $warning = &timestamp." Could not find $bdpath\n".&timestamp." Reduced forecast length for mbr$ensmbr in Boundary_strategy.pl\n";
+           print SWF $warning;
+           close SWF;
+         last LL_LOOP ;
+
+       } else {
+         die "Could not find boundary data for $dtg+$i \nLast search:$bdpath\n" ; 
+       }
+     } ;
 
     $nsearch++ ;
 

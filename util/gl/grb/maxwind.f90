@@ -11,6 +11,7 @@ SUBROUTINE maxwind(par_ind,nreadkey,readkey,geo,allfld)
  USE griblist,         ONLY : soft_check_key
  USE konstants,        ONLY : rair,gravit,tlapse,refpres, &
                               p=> pfull
+ USE namelist_control, ONLY : rmisval
 
  IMPLICIT NONE
 
@@ -21,7 +22,7 @@ SUBROUTINE maxwind(par_ind,nreadkey,readkey,geo,allfld)
  REAL(KIND=jprb),    TARGET,    INTENT(INOUT) :: allfld(geo%nlon,geo%nlat,nreadkey)
 
  ! Local
- INTEGER(KIND=jpim) :: i,jx,jy,jk
+ INTEGER(KIND=jpim) :: i,jx,jy,jk,toplev
 
  REAL(KIND=jprb) :: ws, tstandard
 
@@ -43,11 +44,12 @@ SUBROUTINE maxwind(par_ind,nreadkey,readkey,geo,allfld)
  IF(readkey(par_ind)%ppp == 142)THEN
 
     tstandard = 288.15_jprb
+    toplev = 5
 
     key%ttt = 109
     key%tri = 000
 
-    DO i = 5,geo%nlev
+    DO i = toplev,geo%nlev
 
        key%lll = i
 
@@ -72,7 +74,7 @@ SUBROUTINE maxwind(par_ind,nreadkey,readkey,geo,allfld)
     
        DO jx = 1,geo%nlon
 
-          DO jk = 5,geo%nlev
+          DO jk = toplev,geo%nlev
           
              ws = SQRT(u(jx,jy,jk)*u(jx,jy,jk)+v(jx,jy,jk)*v(jx,jy,jk))
 
@@ -95,6 +97,8 @@ SUBROUTINE maxwind(par_ind,nreadkey,readkey,geo,allfld)
 
     ENDDO
 
+    WHERE ( ABS( maxlev(:,:) + 9._jprb ) < 1.e-6_jprb ) maxlev(:,:) = rmisval
+ 
     key%ppp = 142
     key%lll = 0
     key%ttt = 200

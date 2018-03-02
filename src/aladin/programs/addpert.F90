@@ -618,7 +618,7 @@ LOOP_LEVELS: DO JLEV=1,INIVER
        ENDIF
        ! avoid negative Q
        ZGP4(:) = MAX(QLIM,ZGP4(:))
-       ZAF = 0.5_JPRB*(ZVALH(ILEV-1) + ZVALH(ILEV))
+       ZAF = 0.5_JPRB*(ZVALH(ILEV-1) + ZVALH(ILEV))*ZREF
        ZBF = 0.5_JPRB*(ZVBH(ILEV-1) + ZVBH(ILEV))
        IF (ZAF + ZBF*PSREF > PTOP ) THEN
           ! sanity check on RH

@@ -32,62 +32,20 @@ for SST_MODEL in $SST_SOURCES ; do
    SST_FILE=$( grep "000|" $WRK/bdstrategy | awk '{print substr($3,1)}' )
    [[ -s $SST_FILE ]] || { echo "No IFS SST file found $SST_FILE" ; exit 1 ; }
    ;;
-  HIROMB)
-
-   # Analyses are produced at 00, 06, 12 and 18 and are available 5 hours delayed
-   # in summer (May-August)
-
-   if [[ $MM ==  05 || $MM == 06 ||  $MM == 07 || $MM == 08  ]] ; then
-
-    if [[ $HH == 06 || $HH == 03 ]] ; then
-      BHH=00
-    elif [[ $HH == 12 || $HH == 09 ]] ; then
-      BHH=06
-    elif [[ $HH == 18 || $HH == 15 ]] ; then
-      BHH=12
-    elif [[ $HH == 00 || $HH == 21 ]] ; then
-      BHH=18
-    fi
-    if [ $HH == 00 ] ; then 
-      BDTG=$( mandtg $DTG + -24 )
-    else
-      BDTG=$DTG
-    fi
-
-   else
-
-    # Only 12 UTC analysis in winter 
-
-    BHH=12
-    if [ $HH -lt 15 ] ; then 
-     BDTG=$( mandtg $DTG + -24 )
-    else
-     BDTG=$DTG
-    fi
-
-   fi
-
-   BDTG=${BDTG:0:8}$BHH
-   SST_FILE=$SST_DATA_PATH/BS01_${BDTG}00+000H00M
-   ;;
   NEMO)
 
-   if [[ $HH == 06 || $HH == 03 ]] ; then
-     BHH=00
-   elif [[ $HH == 12 || $HH == 09 ]] ; then
-     BHH=06
-   elif [[ $HH == 18 || $HH == 15 ]] ; then
-     BHH=12
-   elif [[ $HH == 00 || $HH == 21 ]] ; then
-     BHH=18
-   fi
-   if [ $HH == 00 ] ; then 
-     BDTG=$( mandtg $DTG + -24 )
-   else
-     BDTG=$DTG
-   fi
-   BDTG=${BDTG:0:8}$BHH
-   SST_FILE=$SST_DATA_PATH/NS01_SURF_${BDTG}00+000H00M
+   case $HH in
+    00|06|12|18)
+     HOFF=06
+     ;;
+    *)
+     HOFF=03
+     ;;
+   esac
+
+   BDTG=$( mandtg $DTG + -$HOFF )
+
+   SST_FILE=$NEMO_DATA_PATH/NS01_SURF_${BDTG}00+000H00M
 
    ;;
   ROMS)

@@ -163,7 +163,7 @@ if ( $@ ) {
 }
 
 # 3.1 parse template file
-PrepDef($msms)  if $prep;
+PrepDef($msms) if $prep;
 
 # 3.2 unless monitoring is explicitly disabled, check if it can be done
 unlink ".xmon.OK";
@@ -1285,7 +1285,7 @@ sub Ldefstatus{
    ErrMsg(3,"family $path cannot start $_; line nr $.\n")
           if ! /suspended/ && $VAR_T{$path} eq "S";
 # only allow suspended or complete
-   ErrMsg(3,"task $path cannot start $_; line nr $.\n")
+   ErrMsg(3,"$path cannot start $_; line nr $.\n")
           unless /suspended/ or /complete/;
 }
 # ------------------------------------------------------------------------------

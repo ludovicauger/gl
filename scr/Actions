@@ -18,7 +18,7 @@ abort () { echo "$timestamp Harmonie:" $* ; exit ; }
 export DTG DTGBEG DTGEND LL PLAYFILE
 
 case ${1?"no action specified"} in
-   start|Start|resume|continue|install|Install|testbed|obsmon|obsmonprod|mitraillette)
+   start|Start|resume|continue|install|Install|climate|testbed|obsmon|obsmonprod|mitraillette)
       resume=
       [ $1 = resume ] && { resume=1; CLEAN=false; export CLEAN; }
       if [ $1 = continue ]; then
@@ -47,7 +47,10 @@ case ${1?"no action specified"} in
          fi
       else
 
-         if [ $1 = install ] || [ $1 = Install ] || [ $1 = testbed ] || [ $1 = mitraillette ]; then
+         if [ $1 = install ] || [ $1 = Install ] || \
+            [ $1 = testbed ] || [ $1 = mitraillette ] || \
+            [ $1 = climate ] \
+            ; then
             if [ -r $HM_WD/progress.log ] ; then
               . $HM_WD/progress.log
               CLEAN=false; export CLEAN
@@ -62,6 +65,9 @@ case ${1?"no action specified"} in
             elif [ $1 = mitraillette ] ; then
                # Run mitraillette
                PLAYFILE=${PLAYFILE-mitraillette}
+            elif [ $1 = climate ] ; then
+               # Run the climate generation
+               PLAYFILE=${PLAYFILE-climate}
             else
                # Install HARMONIE
                PLAYFILE=${PLAYFILE-Install_rootpack}

@@ -193,8 +193,8 @@ else
   LDIRCLSMOD=.FALSE.
 fi
 
-# Snow analysis in CANARI
-if [ "$HH" -eq "06" ]; then
+# Snow analysis in CANARI at 06 only
+if [ "$HH" = "06" ]; then
   LAESNM=.TRUE.
 else
   LAESNM=.FALSE.
@@ -384,7 +384,7 @@ if [ ! -f ICMSHANAL+0000 ]; then
   exit 1
 fi 
 
-[[ -s drhook.prof.1 ]] && { tar cvf ${TASK}_prof.tar drhook.prof.* ; mv ${TASK}_prof.tar $ARCHIVE ; }
+[[ -s drhook.prof.1 ]] && { sleep 5 ; tar cvf ${TASK}_prof.tar drhook.prof.* ; mv ${TASK}_prof.tar $ARCHIVE ; }
 
 Cat_logs NODE.001_01
 if [ "$ANAATMO" == "4DVAR" -a "$ANASURF_MODE_SMS" == "AnSFC" -a "$ANASURF_MODE" == "both" ]; then

@@ -891,7 +891,11 @@
       desc(j) = 'TNP2'
       acct(j) = 0
 
-      IF ( j > maxsvar ) CALL abort
+      IF ( j /=  maxsvar ) THEN
+        WRITE(6,*)'Number of parameters in allvar is not equal to maxsvar (j,maxsvar)',&
+        & j,maxsvar
+        CALL abort
+      ENDIF
 
       if (lmaxmin ) then
         t2m_up_max = err_ind

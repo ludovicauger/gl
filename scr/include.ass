@@ -65,8 +65,6 @@
 #                  stabfiltn_TEST_8.bal.gz      Test structure functions for test domain
 # TEST_2.5       : stabfiltn_TEST_2.5.cv.gz     Test structure functions for test domain
 #                  stabfiltn_TEST_2.5.bal.gz    Test structure functions for test domain
-# METCOOP25      : stabfiltn_MetCoOpHires1_20060920_168.bal.gz
-#                : stabfiltn_MetCoOpHires1_20060920_168.cv.gz
 
 export f_JBCV f_JBBAL JBDIR
 
@@ -270,15 +268,10 @@ elif [ "$DOMAIN" == "TEST_2.5" ]; then
      f_JBCV=stabfiltn_TEST_2.5.cv
      f_JBBAL=stabfiltn_TEST_2.5.bal
    fi
- elif [ "$DOMAIN" == "METCOOP25" ]; then
-#   JBDIR=${JBDIR-"ec:/smz/jbdata"}
-   JBDIR=${JBDIR-"/nobackup/smhid9/sm_ridal/jbdata"}
-   f_JBCV=stabfiltn_MetCoOpHires1_20060920_168.cv
-   f_JBBAL=stabfiltn_MetCoOpHires1_20060920_168.bal
  elif [ "$DOMAIN" = METCOOP25B ]; then
    JBDIR=${JBDIR-"ec:/hirlam/harmonie_jbdata"}
-   f_JBCV=stabfiltn_MetCoOpHires2_128.cv
-   f_JBBAL=stabfiltn_MetCoOpHires2_128.bal
+   f_JBCV=stab_mix_METCOOP25B_janjun_992.cv
+   f_JBBAL=stab_mix_METCOOP25B_janjun_992.bal
  elif [ "$DOMAIN" = METCOOP25C ]; then
    JBDIR=${JBDIR-"ec:/hirlam/harmonie_jbdata"}
    f_JBCV=stabfiltn_METCOOP25C_65_jbconv.cv
@@ -399,52 +392,45 @@ TIMEWINDOW=6
 export REDZONE=100.
 export REDNMC=0.9
 
-if [ "$DOMAIN" = RCR_POLAR ]; then
+case $DOMAIN in
+ RCR_POLAR)
    REDNMC=1.9
-elif [ "$DOMAIN" = SCANDINAVIA_5.5 ]; then
+ ;;
+ SCANDINAVIA_5.5)
    REDNMC=0.6
    REDZONE=250.
-elif [ "$DOMAIN" = METCOOP25B ]; then
+ ;;
+ METCOOP25B|METCOOP25C|SWEDEN_2.5)
    REDNMC=0.6
    REDZONE=150.
-elif [ "$DOMAIN" = METCOOP25C ]; then
+ ;;
+ HarmEPS_1)
    REDNMC=0.6
    REDZONE=150.
-elif [ "$DOMAIN" = HarmEPS_1 ]; then
+ ;;
+ DENMARK)
+   REDNMC=0.6
+ ;;
+ DKCOEXP|DKA|NEA|IGA)
    REDNMC=0.6
    REDZONE=150.
-elif [ "$DOMAIN" = SWEDEN_2.5 ]; then
+ ;;
+ IRELAND25)
+   REDNMC=0.6
+ ;;
+ IBERIAxl_2.5|IBERIAxxm_2.5)
    REDNMC=0.6
    REDZONE=150.
-elif [ "$DOMAIN" = DENMARK ]; then
+ ;;
+ FINLAND)
    REDNMC=0.6
-elif [ "$DOMAIN" = DKCOEXP ]; then
-   REDNMC=0.6
-   REDZONE=150.
-elif [ "$DOMAIN" = DKA ]; then
-   REDNMC=0.6
-   REDZONE=150.
-elif [ "$DOMAIN" = NEA ]; then
-   REDNMC=0.6
-   REDZONE=150.
-elif [ "$DOMAIN" = IGA ]; then
-   REDNMC=0.6
-   REDZONE=150.
-elif [ "$DOMAIN" = IRELAND25 ]; then
-   REDNMC=0.6
-elif [ "$DOMAIN" = IBERIAxl_2.5 ]; then
-   REDNMC=0.6
-   REDZONE=150.
-elif [ "$DOMAIN" = IBERIAxxm_2.5 ]; then
-   REDNMC=0.6
-   REDZONE=150.
-elif [ "$DOMAIN" = FINLAND ]; then
-   REDNMC=0.6
-elif [ "$DOMAIN" = IRELAND25 ]; then
-   REDNMC=0.6
-elif [ "$DOMAIN" = SCANDINAVIA -a "${OLDSTRFUN-no}" = yes ]; then
+ ;;
+ SCANDINAVIA)
+  if [ "${OLDSTRFUN-no}" = yes ]; then
    REDNMC=1.0
-fi
+  fi
+ ;;
+esac
 
 export TIMEWINDOW REDNMC REDZONE
 
@@ -584,10 +570,6 @@ export LVARBC="F"        # T|F
 
 # Start with empty VARBC coefficients
 export VARBC_COLD_START=yes # yes|no
-
-if [ $FCINT -ne "06" ] ; then
-  VARBC_COLD_START=yes # yes|no
-fi
 
 # Make sure ODB always gets valid time information
 # This is used in case a pool as no observations

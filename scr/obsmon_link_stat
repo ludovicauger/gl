@@ -3,11 +3,13 @@
 . header.sh
 . include.ass
 
+export OBSMON_SCR=$HM_LIB/util/monitor/scr/
+
+
 [ -d $WRK ] || mkdir $WRK
 cd $WRK || exit 1
 WDIR=$WRK/obsmon
 
-set -x
 # Find the active observation types and bases
 bases=""
 [ "$ANASURF" != "none" ] && bases="ecma_sfc $bases"

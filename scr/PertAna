@@ -36,6 +36,9 @@ cp $FILE2 FILE2
 [ -s $FILE3 ] || { echo "FILE3=$FILE3 not found, abort!"; exit 1; }
 cp $FILE3 FILE3
 
+echo "Perturbed boundary file: $FILE2"
+echo "Unperturbed reference boundary file: $FILE3"
+
 ## If we have performed analysis ourselves, we don't want to loose it
 if [ "$ANAATMO" != "none" -o "$PERTATMO" != "none" ]; then
    eee=$( perl -e 'printf("%03d",shift)' $ENSMBR )

@@ -79,6 +79,8 @@ if [ "$SURFEX_PREP" == yes ]; then
 #  export DR_HOOK_NOT_MPI=1
   $MPPGL "$BINDIR"/PREP || exit
 
+  [[ $(ls -1 drhook.prof.* 2>/dev/null | wc -l) -gt 0 ]] && tar cvf $ARCHIVE/${TASK}_prof.tar drhook.prof.*
+
   # Cat logs
   Cat_logs OPTIONS.nam LISTING_PREP.txt
   
@@ -226,7 +228,7 @@ else
 
   Cat_logs NODE.001_01 OUTPUT_LISTING
 
-  [[ -s drhook.prof.1 ]] && { tar cvf "${TASK}"_prof.tar drhook.prof.* ; mv "${TASK}"_prof.tar "$ARCHIVE" ; }
+  [[ $(ls -1 drhook.prof.* 2>/dev/null | wc -l) -gt 0 ]] && tar cvf $ARCHIVE/${TASK}_prof.tar drhook.prof.*
 
 fi
 

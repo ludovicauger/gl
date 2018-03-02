@@ -380,7 +380,7 @@ $MPPEXEC $BINDIR/$MODEL || exit
 
 Cat_logs NODE.*
 
-[[ -s drhook.prof.1 ]] && { tar cvf "${TASK}"_prof.tar drhook.prof.* ; mv "${TASK}"_prof.tar "$ARCHIVE" ; }
+[[ -s drhook.prof.1 ]] && { sleep 5 ; tar cvf "${TASK}"_prof.tar drhook.prof.* ; mv "${TASK}"_prof.tar "$ARCHIVE" ; }
 
 # Create a signal file for Listen
 echo COMPLETE > $WRK/fc_complete

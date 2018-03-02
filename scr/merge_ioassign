@@ -67,15 +67,26 @@ for task in $alltasks
 do
   taskdir=${dir}/${dbname}.$task
   if [ ! -d $taskdir ]; then
-    echo "Warning : la base $dbname.$task n'existe pas"
+    echo "Warning : the base $dbname.$task does not exist"
+    if [ $RUNNING_MODE = "operational" ] ; then
+      echo $( date +"%Y-%m-%d %T" ) DTG=${DTG} MBR=${ENSMBR}: >> $HM_DATA/severe_warnings.txt
+      echo "Warning : the base $dbname.$task does not exist" >> $HM_DATA/severe_warnings.txt
+    fi
     continue
   fi
-  realtask=$realtask" "$task
   ddfile_task=$taskdir/$dbname.dd
   if [ ! -f $ddfile_task ]; then
-    echo "Erreur : fichier $dbname.dd de $dbname.$task n'existe pas"
-    exit1
+    if [ $RUNNING_MODE = "operational" ] ; then
+      echo "Warning : file $dbname.dd in $dbname.$task does not exist"
+      echo $( date +"%Y-%m-%d %T" ) DTG=${DTG} MBR=${ENSMBR}: >> $HM_DATA/severe_warnings.txt
+      echo "Warning : file $dbname.dd in $dbname.$task does not exist" >> $HM_DATA/severe_warnings.txt
+      continue
+    else
+      echo "Error : file $dbname.dd in $dbname.$task does not exist"
+      exit 1
+    fi
   fi
+  realtask=$realtask" "$task
   typeset ncount=$(head -5 $ddfile_task | tail -1)
   ((npools+=$ncount))
 done

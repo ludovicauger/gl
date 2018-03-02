@@ -27,7 +27,6 @@ coldstart=no
 echo $coldstart > is_coldstart
 
 # In case of multiple hosts, assumes $WRK=$HM_DATA/$CYCLEDIR on all hosts
-set -x
 snode=${SMSNODE:-${ECF_NODE:-'localhost'}}
 if [ "$HOSTNAME" != "$snode" ]; then
     ${RSH-rsh} $snode $MKDIR $HM_DATA0/$CYCLEDIR

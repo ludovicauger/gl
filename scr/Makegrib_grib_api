@@ -338,7 +338,7 @@ if [ $GTYPE = "ana" ] ; then
     if [ $ANASURF != "none" ] ; then
       if [ $is_coldstart != "yes" ]; then
         if [ -s $WRK/can_oper.dat -a $RUNNING_MODE == "operational" ] ; then
-          echo $( date +"%Y-%m-%d %T" ) >> $HM_DATA/severe_warnings.txt
+          echo $( date +"%Y-%m-%d %T" ) DTG=${DTG} MBR=${ENSMBR}: >> $HM_DATA/severe_warnings.txt
           echo "Surface assimilation failed, no grib file!" >>  $HM_DATA/severe_warnings.txt
         else
 	      gl_with_msg $ARCHIVE/ICMSHANAL+0000 $ARCHIVE/sa${DTG}+${FG}grib namelist_makegrib${MG}_an || exit

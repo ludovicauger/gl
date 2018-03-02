@@ -18,6 +18,9 @@ Workdir $WDIR
 
 trap "Trapbody $WDIR ; exit 1" 0
 
+OBDIR=$( Parse_dates.pl $OBDIR $DTG )
+
+RADARDIR=${RADARDIR:-$OBDIR}
 RADARTMP=$WRK/radardata
 RecreateDir $RADARTMP
 

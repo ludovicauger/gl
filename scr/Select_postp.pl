@@ -61,6 +61,7 @@ $NRFP3S =~ s/NRFP3S=//g;
     CFPFMT => "'LELAM'",
     CFPDOM  => "'$DOMAIN'",
     L_READ_MODEL_DATE => '.TRUE.',
+    LISOT_ABOVEG => '.TRUE.',
             },
 
   CFP2DF => ['SURFPRESSION','MSLPRESSURE'],

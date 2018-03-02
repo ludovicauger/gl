@@ -9,6 +9,7 @@ SUBROUTINE zero_deg_isotherm(par_ind,nreadkey,readkey,geo,allfld)
  USE typez,            ONLY : geometry,gribkey
  USE griblist,         ONLY : soft_check_key
  USE konstants,        ONLY : tzero,pf=>pfull,zz,lprep_helpers
+ USE namelist_control, ONLY : rmisval
 
  IMPLICIT NONE
 
@@ -19,7 +20,7 @@ SUBROUTINE zero_deg_isotherm(par_ind,nreadkey,readkey,geo,allfld)
  REAL(KIND=jprb),    TARGET,    INTENT(INOUT) :: allfld(geo%nlon,geo%nlat,nreadkey)
 
  ! Local
- INTEGER(KIND=jpim) :: i,jx,jy,jk
+ INTEGER(KIND=jpim) :: i,jx,jy,jk,start_search
 
  REAL(KIND=jprb) :: pa, pb, pp, wa, wb, tint, zint
 
@@ -37,10 +38,17 @@ SUBROUTINE zero_deg_isotherm(par_ind,nreadkey,readkey,geo,allfld)
  !
  WRITE(*,*)'in to zero_deg_isotherm, ppp= ',readkey(par_ind)%ppp
 
+ ! Find the 500hPa level
+ DO i=1,geo%nlev
+   IF ( pf(1,1,i) > 50000._jprb ) EXIT
+ ENDDO
+
+ start_search = i
+
  key%ttt = 109
  key%tri = 000
 
- DO i=25,geo%nlev
+ DO i=start_search,geo%nlev
 
     key%lll = i
 
@@ -50,13 +58,14 @@ SUBROUTINE zero_deg_isotherm(par_ind,nreadkey,readkey,geo,allfld)
 
  ENDDO
 
+ allfld(:,:,par_ind) = rmisval
+
  DO jy = 1,geo%nlat
 
     DO jx = 1,geo%nlon
 
-       zdi(jx,jy) = -9._jprb
 
-       jk = 25
+       jk = start_search
 
        DO WHILE(t(jx,jy,jk) < tzero )
           jk = jk + 1
@@ -76,26 +85,18 @@ SUBROUTINE zero_deg_isotherm(par_ind,nreadkey,readkey,geo,allfld)
              pp = pp + 100._jprb
              wa = (pb-pp)/(pb-pa)
              wb = 1._jprb-wa
-             tint = wa*t(jx,jy,jk-1)+wb*t(jx,jy,jk)             
+             tint = wa* t(jx,jy,jk-1)+wb* t(jx,jy,jk)             
              zint = wa*zz(jx,jy,jk-1)+wb*zz(jx,jy,jk)             
 
           ENDDO
 
-          zdi(jx,jy) = zint
+          allfld(jx,jy,par_ind) = zint
 
        ENDIF
 
     ENDDO
 
  ENDDO
-
- IF(readkey(par_ind)%ppp == 189)THEN
-    
-    allfld(:,:,par_ind) = zdi(:,:)
-
- ENDIF
-
- WRITE(6,*)'END zero_deg_'
 
  RETURN
 

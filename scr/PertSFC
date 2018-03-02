@@ -24,6 +24,7 @@ sfxin_dir=$( dirname $sfxin )
 sfxin_base=$( basename $sfxin )
 output=${sfxin_base}_perturbed
 cp $sfxin $output
+echo "Copy $sfxin to $output for surface perturbations"
 
 # Construct directives file
 M=1000000

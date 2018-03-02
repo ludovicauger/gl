@@ -9,6 +9,7 @@ SUBROUTINE boundary_layer_height(par_ind,nreadkey,readkey,geo,allfld)
  USE typez,            ONLY : geometry,gribkey
  USE griblist,         ONLY : soft_check_key,maxkey
  USE konstants,        ONLY : zt
+ USE namelist_control, ONLY : rmisval
 
  IMPLICIT NONE
 
@@ -46,7 +47,7 @@ SUBROUTINE boundary_layer_height(par_ind,nreadkey,readkey,geo,allfld)
 
  ENDDO
 
- pbl(:,:) = -9._jprb
+ pbl(:,:) = rmisval
 
  do jy = 1,geo%nlat
 

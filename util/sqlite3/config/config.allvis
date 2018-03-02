@@ -1,4 +1,5 @@
-ARCH=allvis
+ARCH=krypton
+
 
 # CPP
 MACHINECPP :=

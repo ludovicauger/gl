@@ -24,5 +24,5 @@ echo 'OBS:', "$NUMVAR", 'LIMOBS', $NLIM
 if [ "$NUMVAR" -lt $NLIM ];then
   echo "WARNING: no ${DATYPE} da, too few observations in Bator!"
   echo '1' > "$SFILE"
-  echo $( date +"%Y-%m-%d %T" ) DTG=${DTG}: no ${DATYPE} da, too few observations in Bator! >> $HM_DATA/severe_warnings.txt
+  echo $( date +"%Y-%m-%d %T" ) DTG=${DTG} MBR=${ENSMBR}: no ${DATYPE} da, too few observations in Bator! >> $HM_DATA/severe_warnings.txt
 fi

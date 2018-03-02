@@ -132,8 +132,8 @@ trap "echo ABORTED >> $listenfile ; Trapbody $WDIR ; exit 1" 0
 #############
 # SETTINGS: #
 #############
-# Minimum file age before FAcat (for IO-server files)
-AGELIMIT=15
+# Minimum file age before we start processing the IO-server files
+AGELIMIT=${AGELIMIT-15}
 # Patience in seconds
 patience=7200
 # Patience for a file that is supposed to exist

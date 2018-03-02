@@ -132,10 +132,10 @@
   'NPROMA' => $ENV{NPROMA},
  },
  NAMFPSC2=>{
-  'NFPROMA' => '-30,',
+  'NFPROMA' => $ENV{NPROMA},
  },
  NAMFPSC2_DEP=>{
-  'NFPROMA_DEP'=> '-30,',
+  'NFPROMA_DEP'=> $ENV{NPROMA},
  },
  NAMJFH=>{
   'N_VMASS' => '0,',

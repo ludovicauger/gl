@@ -34,7 +34,6 @@ if [ "$#" -ne "1" -a "$#" -ne "2" ]; then
   exit 1
 else
 
-  maxPartsAtSameTime=${maxPartsAtSameTime:-50}
   # Set base
   BASE=$1
   base=`echo $BASE | tr '[:upper:]' '[:lower:]'`
@@ -51,7 +50,7 @@ else
     sigfile="$WRK/${task}_${base}.tasklist"
     [ -f $sigfile ] && rm $sigfile
   else
-    maxPartsAtSameTime=50
+    maxPartsAtSameTime=${maxPartsAtSameTime:-50}
     if [ "$#" -gt 1 ]; then
       [ "$2" == "sfc" ] && sfc=1
       obtype=$2
@@ -66,26 +65,26 @@ else
   # Get all active obtypes
   obtypes=""
   if [ "$MULTITASK" == "yes" ]; then
-    if [ "$sfc" -eq "1" ]; then
-      [ "$SYNOP_OBS" == 1 -o "$BUOY_OBS" == 1 ] && obtypes="$obtypes synop ship dribu"
+    if [ "$sfc" -eq 1 ]; then
+      [ "$SYNOP_OBS" -eq 1 -o "$BUOY_OBS" -eq 1 ] && obtypes="$obtypes synop ship dribu"
     else
-      [ "$SYNOP_OBS" == 1 -o "$BUOY_OBS" == 1 ] && obtypes="$obtypes synop ship dribu"
-      [ "$AIRCRAFT_OBS" == 1 ] && obtypes="$obtypes aircraft"
-      [ "$AMV_OBS"      == 1 ] && obtypes="$obtypes amv"
-      [ "$TEMP_OBS"     == 1 ] && obtypes="$obtypes temp"
-      [ "$PILOT_OBS"    == 1 ] && obtypes="$obtypes pilot"
-      [ "$AMSUA_OBS"    == 1 ] && obtypes="$obtypes amsua"
-      [ "$AMSUB_OBS"    == 1 ] && obtypes="$obtypes amsub mhs"
-      [ "$IASI_OBS"     == 1 ] && obtypes="$obtypes iasi"
-      [ "$PAOB_OBS"     == 1 ] && obtypes="$obtypes paob"
-      [ "$SCATT_OBS"    == 1 ] && obtypes="$obtypes scatt"
-      [ "$LIMB_OBS"     == 1 ] && obtypes="$obtypes limb"
-      [ "$RADAR_OBS"    == 1 ] && obtypes="$obtypes radar"
+      [ "$SYNOP_OBS" -eq 1 -o "$BUOY_OBS" -eq 1 ] && obtypes="$obtypes synop ship dribu"
+      [ "$AIRCRAFT_OBS" -eq 1 ] && obtypes="$obtypes aircraft"
+      [ "$AMV_OBS"      -eq 1 ] && obtypes="$obtypes amv"
+      [ "$TEMP_OBS"     -eq 1 ] && obtypes="$obtypes temp"
+      [ "$PILOT_OBS"    -eq 1 ] && obtypes="$obtypes pilot"
+      [ "$AMSUA_OBS"    -eq 1 ] && obtypes="$obtypes amsua"
+      [ "$AMSUB_OBS"    -eq 1 ] && obtypes="$obtypes amsub mhs"
+      [ "$IASI_OBS"     -eq 1 ] && obtypes="$obtypes iasi"
+      [ "$PAOB_OBS"     -eq 1 ] && obtypes="$obtypes paob"
+      [ "$SCATT_OBS"    -eq 1 ] && obtypes="$obtypes scatt"
+      [ "$LIMB_OBS"     -eq 1 ] && obtypes="$obtypes limb"
+      [ "$RADAR_OBS"    -eq 1 ] && obtypes="$obtypes radar"
     fi
   else
     obtypes=$obtype
-    [ "$sfc" -eq "1" ] &&  obtypes="synop ship dribu"
-    [ "$obtype" == "amsub" ] &&  obtypes="amsub mhs"
+    [ "$sfc" -eq "1" ] && obtypes="synop ship dribu"
+    [ "$obtype" == "amsub" ] && obtypes="amsub mhs"
   fi
 
   # Set baseroot  
@@ -325,7 +324,6 @@ else
             part=$(( $part + 1 ))
           done
         else
-          set -x
           for channel in $channels; do
 
             # Create and enter working directory

@@ -4,7 +4,7 @@
 MOD=mod
 
 FOPT= -noauto -openmp -openmp-threadprivate=compat -O3 -align all \
-     -fp-model precise -fp-speculation=safe -convert big_endian -assume byterecl -ftz -fpe0
+     -fp-model precise -fp-speculation=safe -convert big_endian -assume byterecl -ftz -fpe0 -CU
 COPT=-O2 -fp-model precise -Nmpi -Nmkl
 
 FDEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DINTEL -DINTEGER_IS_INT  -DREAL_8 -DREAL_BIGGER_THAN_INTEGER -D_RTTOV_DO_DISTRIBCOEF -DNO_CURSES  -DFA=fa -DLFI=lfi -DARO=aro -DOL=ol -DASC=asc -DTXT=txt  -DGRIB_API_1 -DINTEL_BUG_MPOBSEQ -DUSE_HDF5

@@ -1,7 +1,5 @@
 #!/bin/bash
 
-set -x 
-
 . header.sh
 
 cd $WRK
@@ -74,7 +72,7 @@ else
     SHOULD_DO_AN=0
   fi
   if [ -s $WRK/var_oper.dat -a $RUNNING_MODE == "operational" -a $N -eq 0 ] ; then
-    echo $( date +"%Y-%m-%d %T" ) DTG=${DTG}: >> $HM_DATA/severe_warnings.txt
+    echo $( date +"%Y-%m-%d %T" ) DTG=${DTG} MBR=${ENSMBR}: >> $HM_DATA/severe_warnings.txt
     echo "Not enough observations for assimilation. No file produced for Run_fldver!" >>  $HM_DATA/severe_warnings.txt
     SHOULD_DO_AN=0
   fi

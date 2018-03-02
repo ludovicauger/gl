@@ -26,6 +26,10 @@ d_BATOR=$WRK/$WDIR
 #Input directory for radar data
 RADARTMP=$WRK/radardata
 
+# Update OBDIR
+OBDIR=$( Parse_dates.pl $OBDIR $DTG )
+
+
 #------------------------------------------------------------------
 # This function calls BATODB in a cycle to convert ascii OBSOUL
 # files into ECMA ODB sub-bases. When all the sub-bases are 
@@ -364,7 +368,7 @@ if [[ ( $ODBBASE = all  &&  ( $ANAATMO = 3DVAR || $ANAATMO = 4DVAR )) || $ODBTYP
     #-- rename OBSOUL/BUFR file 
 
     if [[ $OFORMAT = "OBSOUL" || $OFORMAT = "BUFR" ||  $OFORMAT = "OPLACE"  ]]; then
-      if [[ $USEOBSOUL -eq  1 ]]; then
+      if [[ $USEOBSOUL -eq 1 ]]; then
         OBSOUL=$WRK/oulan/OBSOUL
         d1=$( head -1 "$OBSOUL" | awk '{print $1}' )
         d2=$( head -1 "$OBSOUL" | awk '{print $2}' )
@@ -381,10 +385,10 @@ if [[ ( $ODBBASE = all  &&  ( $ANAATMO = 3DVAR || $ANAATMO = 4DVAR )) || $ODBTYP
         # SYNOPS
         if [[ $SYNOP_OBS -eq 1 || $AIRCRAFT_OBS -eq 1 || \
                $BUOY_OBS -eq 1 || $TEMP_OBS -eq 1     || $PILOT_OBS -eq 1 ]]; then
-      if [[ $USEOBSOUL -eq 1 ]]; then
+         if [[ $USEOBSOUL -eq 1 ]]; then
           echo "conv     OBSOUL   conv             ${YMD} ${HH}">> refdata
           ln -sf "$OBSOUL" ./OBSOUL.conv
-      else
+         else
           echo "synop    BUFR     synop            ${YMD} ${HH}">> refdata
           echo "buoy     BUFR     buoy             ${YMD} ${HH}">> refdata
           echo "acar     BUFR     acar             ${YMD} ${HH}">> refdata
@@ -409,7 +413,7 @@ if [[ ( $ODBBASE = all  &&  ( $ANAATMO = 3DVAR || $ANAATMO = 4DVAR )) || $ODBTYP
             ln -sf "$WRK"/splitObs/gpsso ./BUFR.gpsso
           fi
           cp "${HM_LIB}"/nam/param_bator.cfg.conv.${CONV_SOURCE} ./param.cfg
-      fi 
+         fi 
         fi
 
         # AMV

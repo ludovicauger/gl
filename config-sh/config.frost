@@ -33,6 +33,7 @@ module load gdal/2.1.0-i1501-netcdf-4.3.2-hdf5-1.8.14
 module load tar/1.29-nsc
 module load metcoop-modules
 module load fimex/0.63.1
+module load ecflow/4.5.0
 
 # Makeup settings
 export MAKEUP=${MAKEUP-yes}
@@ -80,15 +81,17 @@ fi
 # Run time libraries
 export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:$NETCDF_DIR/lib:$HDF5_DIR/lib
 
-
-# Extract version of fortran compiler
-export LIBFRT=INTEL$(ifort -V 2>&1 | cut -s -d ',' -f 2 | cut -s -d ' ' -f 3 | sed 's/\./_/g')
-
 # Climate and satellite data location
-export HM_CLDATA=/home/cooper/harmonie/clim_data/40h1
-export GMTED2010_INPUT_PATH=/home/cooper/harmonie/clim_data/GMTED            # Input data for GMTED topography
+#
 export JBDIR=/home/cooper/harmonie/jb_data/40h1
 export HM_SAT_CONST=/home/cooper/harmonie/sat_const/cy38h1.2
+
+export HM_CLDATA=/home/cooper/harmonie/climate
+export E923_DATA_PATH=$HM_CLDATA/E923_DATA/38h1.1
+export PGD_DATA_PATH=$HM_CLDATA/PGD
+export ECOCLIMAP_DATA_PATH=$HM_CLDATA/ECOCLIMAP/40h1.2
+export GMTED2010_DATA_PATH=$HM_CLDATA/GMTED2010
+
 
 # svn exclude, set this empty if you also would like to syncronize the svn directories
 export RSYNC_EXCLUDE='--exclude=.svn'
@@ -100,8 +103,10 @@ export NPROMA=-32
 # Disk cleaning levels. See SaniDisk.pl for the options and settings
 export CLEANING_LEVEL=slow
 
+export SCHEDULER=ECFLOW
+
 # Define hosts and the location of this file on each host
-export HOST0=`hostname`
+export HOST0=${ECF_NODE-`hostname`}
 export HOST_INSTALL=0
 
 export SMSHOST=${SMSHOST-$HOST0}	# default is to run on HOST0
@@ -127,8 +132,18 @@ export JOBOUTDIR=$HM_DATA                            # directory of job stdout/s
 export PERL_TK=perl                                  # Perl with Tk
 export PERLTKDIR=                                    # the directory of the Perl-Tk toolkit if not in perl
 
+# For ecFlow
+if [ "$SCHEDULER" = "ECFLOW" ]; then
+  export ECF_NODE=l1
+  export ECF_HOST=$ECF_NODE
+  export ECF_PORT=9251
+  JOBOUTDIR=/nobackup/prod1/cooper/ECF               # Common to all experiments
+  HM_EXP=$JOBOUTDIR/$EXP                             # avoids creating $HM_DATA/$EXP
+fi
+
 # GMKPACK, normally only the location of the ROOTPACK should be changed
 if [ "$MAKEUP" != "yes" ]; then
+  export LIBFRT=_please_define_me_
   export ROOTPACK=/nobackup/smhid9/sm_uandr/rootpack
   export GMKROOT=$HM_LIB/util/gmkpack
   export HOMEPACK=$HM_DATA
@@ -162,6 +177,14 @@ export EC_PROFILE_HEAP=0
 
 # HIROMB data
 export BS01PATH=/nobackup/prod1/hiromb/short/output-2
+# NEMO DATA
+export NEMO_DATA_PATH=$HM_DATA/archive/NEMO
 
 # To help trap signals with SLURM
 export SCRIPT_RUNNER=BG_and_Wait
+#export RUNHAR=~/work/harmonie/MEPS2_preop/RUNHAR
+
+# As Soon as Possible Post Processing
+export ASAPPP=no
+# As Late as Possible Post Processing
+export ALAPPP=yes
