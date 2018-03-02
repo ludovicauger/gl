@@ -8,7 +8,7 @@
 
 . header.sh
 
-ARCHIVE_OBSMON=$ARCHIVE_ROOT
+ARCHIVE_OBSMON=$ARCHIVE
 if [ "$OBSMON_EXP_ARCHIVE_ROOT" != "" ]; then
   OBYY=$( mandtg -year   $DTGPP )
   OBMM=$( mandtg -month  $DTGPP )
@@ -78,7 +78,13 @@ for base in $bases; do
       tar xf $ARCHIVE_OBSMON/${baseroot}.tar
     else
       echo "$ARCHIVE_OBSMON/${baseroot}.tar does not exis!"
-      exit 1
+      if [ "$RUNNING_MODE" == "operational" ]; then
+        # Normal exit
+        trap - 0
+        exit
+      else
+        exit 1
+      fi
     fi
   else
     echo "$WRK/$baseroot already exists!"

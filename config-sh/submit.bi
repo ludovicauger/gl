@@ -6,11 +6,6 @@ use List::Util qw(min);
 
 @tmp = split('/',shift) or die "No argument given to get_job \n" ;
 $job = pop @tmp ;
-$job_name= $ENV{EXP} . ':' . $job;
-%PREFIX = ( 'prod' => 'm', 'test' => 'T', 'preop' => 'X', '' => 'U' );
-if ( $ENSMBR >= 0 ) {
-  $job_name = sprintf "%s%d:%s", $PREFIX{$ENV{'MEPS_VERSION'}}, $ENSMBR, $job;
-}
 
 ############################
 # Start of user definitions #
@@ -23,21 +18,12 @@ $submit      = "/usr/bin/sbatch $jobfile-q";
 $SMSHOST     = $ENV{ "HOST$host" };
 $TARGETNODE  = $SMSHOST;
 
-my $is_cooper = ($ENV{USER} eq 'cooper');
-my $is_forecast = ($ENV{USER} eq 'metno_op');
-my $is_priuser = ( $is_cooper || $is_forecast );
-my $is_production = ( $ENV{'MEPS_VERSION'} eq 'prod' || $ENV{'MEPS_VERSION'} eq 'preop' );
-my $is_preop= ( $ENV{'MEPS_VERSION'} eq 'preop' );
-my $is_control = ($ENSMBR == 0);
-my $is_arome_ctl = ($ENSMBR == 0);
-my $is_alaro_ctl = 0;
 #
 # SETTINGS
 #
-
 $ompthreads=1;
 ##Forecast
-$ompth_fc = 2;
+$ompth_fc = 1;
 # use hyper-threading iff omp_threads > 1
 $tpn_fc = ( $ompth_fc == 1 ? 16 : int(32/$ompth_fc) );
 
@@ -48,37 +34,8 @@ $ompth_min = 1;
 $ompth_1nod = 16;
 
 # Number of processors and pools
-if ( $is_arome_ctl ) {
-  if ( $is_production ) {
-    if ( $is_preop ){
-      $nprocx=12;
-      $nprocy=16;
-    }else{
-      $nprocx=12;
-      $nprocy=16;
-    }
-  }else{
-    $nprocx=6;
-    $nprocy=10;
-  }
-}elsif ( $is_alaro_ctl ) {  ## not used
-  if ( $is_production ) {
-    $nprocx=16;
-    $nprocy=33;
-  }else{
-    $nprocx=4;
-    $nprocy=7;
-    $nprocy=8 if ($job eq "Dfi");
-  }
-}else{
-  if ( $is_production ) {
-    $nprocx=12;
-    $nprocy=16;
-  }else{
-    $nprocx=4;
-    $nprocy=7;
- }
-}
+$nprocx=16;
+$nprocy=24;
 if ( $ENV{IO_SERVER} eq 'yes' ) {
   $nproc_io=$tpn_fc;  # always 1 node
 } else {
@@ -96,19 +53,11 @@ if ( $job eq "Forecast" ) {
 
 $nnode_fc = ceil( ($nprocx*$nprocy + $nproc_io) / $tpn_fc);
 
-if ( $is_production ) {
-  $nnode_min = 8;
-}else{
-  $nnode_min= 1;
-}
+$nnode_min = 8;
 $npools = $nnode_min*$ntasks;
 
 # Canari pools, could be different
-if ( $is_production ) {
-  $npools_canari= 128;
-}else{
-  $npools_canari= 16;
-}
+$npools_canari= 128;
 $npools_canari = $nproc if ( $npools_canari > $nproc );
 $nodes_canari= ceil($npools_canari / $maxtasks );
 
@@ -129,7 +78,6 @@ $nodes_canari= ceil($npools_canari / $maxtasks );
    'SUBMIT'          => $submit,
    'SMSHOST'         => $ENV{HOST0},
    'HOST'            => '0',
-   ##'RISK'            => $submit_type.' --qos=risk',
    'NODES'           => $submit_type.'  -N 1',
    'SHARED'          => $submit_type.' --exclusive',
    'TASKS_PER_NODE'  => $submit_type.' --ntasks-per-node=1',
@@ -219,8 +167,6 @@ for my $task ( 'Forecast', 'Dfi' ) {
   $job_list{$task}{'TASKS_PER_NODE'} = $submit_type.' --ntasks-per-node='.$tpn_fc;
   $job_list{$task}{'ZOMP_NUM_THREADS'} = 'export OMP_NUM_THREADS='.$ompth_fc;
   $job_list{$task}{'ZDR_HOOK_IGNORE_SIGNALS'} = 'export DR_HOOK_IGNORE_SIGNALS=8' ;
-  $job_list{$task}{'ZDR_HOOK_OPT'} = 'export DR_HOOK_OPT=prof'; 
-  $job_list{$task}{'ZDR_HOOK_PROFILE'} = 'export DR_HOOK_PROFILE=drhook.prof.%d';
   if ($ompth_fc > 1) {
     $job_list{$task}{'ZMPI5'}         = 'export I_MPI_PIN_DOMAIN=omp:compact';
     $job_list{$task}{'ZKMP_AFFINITY'} = 'export KMP_AFFINITY="granularity=thread,scatter"';
@@ -272,8 +218,6 @@ $job_list{'Makeup_configure'}{'WALLTIME'}= $submit_type.'  -t 1:30:00';
 $job_list{'Prepare_pgd_fa'}{'WALLTIME'}  = $submit_type.'  -t 2:00:00';
 $job_list{'Prepare_pgd_lfi'}{'WALLTIME'} = $submit_type.'  -t 2:00:00';
 $job_list{'Prep_ini_surfex'}{'WALLTIME'} = $submit_type.'  -t 2:00:00';
-$job_list{'Prepare_pgd_fa'}{'FAT_NODE'}  = $submit_type.'  -C fat';
-$job_list{'Prepare_pgd_lfi'}{'FAT_NODE'} = $submit_type.'  -C fat';
 $job_list{'Archive_mars'}{'WALLTIME'}    = $submit_type.'  -t 1:00:00';
 $job_list{'Canari'}{'WALLTIME'}          = $submit_type.'  -t 2:00:00';
 

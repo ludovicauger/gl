@@ -18,6 +18,8 @@ export HM_EXP=$HM_DATA/$EXP
 
 # Load modules needed
 source /usr/share/Modules/init/bash
+module purge
+module load nsc-default
 module load buildenv-intel/2015-1  
 module load netcdf/4.3.2-i1501-hdf5-1.8.14
 module load hdf5/1.8.14-i1501
@@ -85,7 +87,7 @@ export HM_SAT_CONST=/nobackup/smhid13/sm_uandr/HARMONIE/data/sat_const/40h1
 export HM_CLDATA=/nobackup/smhid13/sm_uandr/HARMONIE/data/climate/
 export E923_DATA_PATH=$HM_CLDATA/E923_DATA/38h1.1
 export PGD_DATA_PATH=$HM_CLDATA/PGD
-export ECOCLIMAP_DATA_PATH=$HM_CLDATA/ECOCLIMAP/40h1.2
+export ECOCLIMAP_DATA_PATH=$HM_CLDATA/ECOCLIMAP
 export GMTED2010_DATA_PATH=$HM_CLDATA/GMTED2010
 
 
@@ -169,6 +171,3 @@ export EC_PROFILE_HEAP=0
 export BS01PATH=/nobackup/smhid10/sm_uandr/HARMONIE/data/HIROMB
 # NEMO data path
 export NEMO_DATA_PATH=/nobackup/smhid10/sm_uandr/HARMONIE/data/NEMO_KRILL
-
-# To help trap signals with SLURM
-export SCRIPT_RUNNER=BG_and_Wait

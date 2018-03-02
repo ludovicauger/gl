@@ -263,6 +263,7 @@ BDCLIM=$HM_DATA/${BDLIB}/climate        # Boundary climate files (ald2ald,ald2ar
 # Physiography input for SURFEX
 ECOCLIMAP_VERSION=2.2                   # Version of ECOCLIMAP for surfex (1,2)
                                         # Available versions are 1.1-1.5,2.0-2.2, and 2.2.1 if you use FLake
+ECOCLIMAP_PARAM_VERSION=40h1.1          # Version of ECOCLIMAP param file to be used. For Flake use 40h1.2
 LDB_VERSION=1.1                         # Lake database version. Highly recommended 1.1 if you use FLake (and not important if you don't use it)
 SOIL_TEXTURE_VERSION=FAO                # Soil texture input data FAO|HWSD_v2
 
@@ -409,12 +410,12 @@ export BDFILE NCNAMES
 export ANAATMO ANASURF VLEV VER_SDATE ARCHIVE_ECMWF FLDEXTR SST_SOURCES
 export MAKEODB2
 export NOUTERLOOP ILRES TSTEP4D
-export OBDIR OBSMONITOR
+export OBDIR RADARDIR OBSMONITOR
 export DYNAMICS PHYSICS SURFACE DFI TAUS TSPAN LGRADSP LSPBDC LUNBC
 export CNMEXP RUNNING_MODE MASS_FLUX_SCHEME HARATU
 export INT_BDFILE INT_SINI_FILE
 export TL_TEST AD_TEST CH_RES_SPEC
-export ECOCLIMAP_VERSION SOIL_TEXTURE_VERSION LDB_VERSION
+export ECOCLIMAP_VERSION SOIL_TEXTURE_VERSION LDB_VERSION ECOCLIMAP_PARAM_VERSION
 export SIMULATION_TYPE
 export ARSTRATEGY FREQ_RESET_TEMP FREQ_RESET_GUST
 export IO_SERVER IO_SERVER_BD
