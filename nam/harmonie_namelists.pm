@@ -364,7 +364,7 @@
   'LNEBPAR' => '.FALSE.,',
  },
  NAMCT0=>{
-  'LSPRT'     =>'.FALSE.',
+  'LSPRT'     =>'.TRUE.',
  },
  NAMDDH=>{
   'LHDDOP' => '.FALSE.,',
@@ -2190,7 +2190,7 @@
   'TFP_L%LLGP' => '.TRUE.,',
  },
  NAMCT0=>{
-  'LSPRT'     =>'.TRUE.',
+  'LSPRT'     =>'.FALSE.',
  },
  NAMDPHY=>{
   'LDIRCLSMOD' => '.TRUE.,',
@@ -2395,6 +2395,7 @@
 'NITER' => '50,',
 'NSIMU' => '60,',
 'NUPTRA' => '0,',
+'MUPTRA' => '0,',
 'RCVGE' => '1.E-3,',
 },
  NAMVARBC=>{
@@ -2434,7 +2435,7 @@
   'TFP_L%LLGP' => '.TRUE.,',
  },
  NAMCT0=>{
-  'LSPRT'     =>'.TRUE.',
+  'LSPRT'     =>'.FALSE.',
  },
  NAMDYN=>{
   'SITR' => '270.,',

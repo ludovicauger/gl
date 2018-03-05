@@ -43,9 +43,8 @@ SUBROUTINE calc_fld_stat(nx,ny,fld,misval, &
     fmin = MINVAL(fld,mask)
     fmax = MAXVAL(fld,mask)
     fmen = SUM(fld,mask)/FLOAT(nval)
-    fstd = SQRT( ABS(SUM(fld*fld,mask)/FLOAT(nval) - &
-                (SUM(fld,mask)/FLOAT(nval))**2))
- ELSE 
+    fstd = SQRT( ABS(SUM(fld*fld,mask)/FLOAT(nval) - fmen*fmen) )
+ ELSE
 
     fmin = misval
     fmax = misval
