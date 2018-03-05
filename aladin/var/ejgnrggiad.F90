@@ -67,13 +67,14 @@ SUBROUTINE EJGNRGGIAD(YDGEOMETRY,KNUMB,KSTGLO,PVARGP,&
 !        B. Strajnar & L. Berre: 06-02-2008 Normalization using horizontal maps of forecast errors
 !        A.Bogatchev : 09-05-26 CY36 cleaning
 !        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+!        A. Ambar, Feb-2018: CY46, Coherence with modified modules (FCE%BUF), YOMGRIB replaced by YOM_GRIB_CODES
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
-USE YOMGRIB  , ONLY : NGRBVO, NGRBD, NGRBT, NGRBQ,  NGRBLNSP
+USE YOM_GRIB_CODES , ONLY : NGRBVO, NGRBD, NGRBT, NGRBQ,  NGRBLNSP
 USE YEMVARGP , ONLY : LEVARGP
 USE YOMJG , ONLY : TYPE_JB_STRUCT
                                  ! YD_JB_STRUCT%SPJB_VARS_INFO, N_SPJB_VARS, NOFCEF
@@ -121,7 +122,7 @@ IEND  = KNUMB
 ISTC  = 1
 IENDC = KNUMB
 
-ZFCE = YD_JB_STRUCT%JB_DATA%FCEBUF (:, :, 1+(KSTGLO-1)/YDGEOMETRY%YRDIM%NPROMA)
+ZFCE = YD_JB_STRUCT%JB_DATA%FCE%BUF (:, :, 1+(KSTGLO-1)/YDGEOMETRY%YRDIM%NPROMA)
 
 
 !     Where are the fields I want in FCE arrays ?

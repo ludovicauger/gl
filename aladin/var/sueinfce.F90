@@ -32,6 +32,7 @@ SUBROUTINE SUEINFCE(YDGEOMETRY,YD_JB_STRUCT)
 !     Modifications.
 !     --------------
 !     Y. Michel. 15-03-2017. Use new buffer FCERENBUF rather than ANEBUF
+!     A. Ambar, Feb-2018: CY46, Coherence with modified modules (FCEREN%BUF)
 !-----------------------------------------------------------------------
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -254,7 +255,7 @@ DO JKGLO=1,NGPTOT,NPROMA
          ZFCE(JROF,1+IOFF)=ZGP2STD(JROF,JFIELD,IBL)/ZAVGSIGB2(JFIELD)
       ENDDO
    ENDDO
-   YD_JB_STRUCT%JB_DATA%FCERENBUF(:,:,1+(JKGLO-1)/YDGEOMETRY%YRDIM%NPROMA) = ZFCE
+   YD_JB_STRUCT%JB_DATA%FCEREN%BUF(:,:,1+(JKGLO-1)/YDGEOMETRY%YRDIM%NPROMA) = ZFCE
 ENDDO
 WRITE(NULOUT,*) '<=== SUEINFCE'
 !* Memory deallocation

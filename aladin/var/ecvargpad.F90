@@ -27,6 +27,7 @@ SUBROUTINE ECVARGPAD(YDGEOMETRY,YDSPEC,YD_JB_STRUCT)
 !     --------------
 !     Y. Michel, 15th June 2016: remove use of ETRANSDIR/INV_JB (AD)
 !     Y. Michel. 15-03-2017. Use new buffer FCERENBUF rather than ANEBUF
+!     A. Ambar, Feb-2018: CY46, Coherence with modified modules (FCEREN%BUF)
 !     ------------------------------------------------------------------
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -98,7 +99,7 @@ MESSP_LOOP: DO JKGLO=1,NGPTOT,NPROMA
    IENDC=MIN(NPROMA,NGPTOT-JKGLO+1)
    IBL=(JKGLO-1)/NPROMA+1
    ! READ in the buffer
-   ZFCE=YD_JB_STRUCT%JB_DATA%FCERENBUF(:,:,1+(JKGLO-1)/YDGEOMETRY%YRDIM%NPROMA)
+   ZFCE=YD_JB_STRUCT%JB_DATA%FCEREN%BUF(:,:,1+(JKGLO-1)/YDGEOMETRY%YRDIM%NPROMA)
    !* u,v,t,q
    IOFF_U = YD_JB_STRUCT%SPJB_VARS_INFO(1)%IPTFCE-1
    IOFF_V = YD_JB_STRUCT%SPJB_VARS_INFO(2)%IPTFCE-1
