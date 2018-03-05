@@ -330,6 +330,7 @@ $job_list{'Forecast'}{'ZZOMP'}         = 'export OMP_NUM_THREADS='.$ompthr_fc;
 $job_list{'Forecast'}{'ZZENV'}         = 'export XLSMPOPTS="STACK=134217728"';
 $job_list{'Forecast'}{'ZZMPI1'}        = 'export MP_TASK_AFFINITY=MCM';
 $job_list{'Forecast'}{'ZNPROC_IO'}     = 'export NPROC_IO='.$nproc_io;
+$job_list{'Forecast'}{'ZDR_HOOK_IGN'}  = 'export DR_HOOK_IGNORE_SIGNALS=8' ;
 
 $job_list{'Listen'}{'ZNPROC_IO'}       = 'export NPROC_IO='.$nproc_io;
 

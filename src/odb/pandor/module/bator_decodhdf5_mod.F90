@@ -94,7 +94,7 @@ CONTAINS
 !**************************************************************************************************
 SUBROUTINE InitHdf5(Fct)
   integer(kind=jpim),intent(in) :: Fct
-  integer(kind=jpim)            :: MajNum, MinNum, RelNum, Error
+  integer(kind=jpim)            :: MajNum, MinNum, RelNum, Error, Iversion
   real(kind=jprb)               :: zhook_handle
 
   if (lhook) call dr_hook('InitHdf5',0,zhook_handle)
@@ -104,7 +104,9 @@ SUBROUTINE InitHdf5(Fct)
     call h5open_f(Error)
     if (Error == 0) then
       call h5get_libversion_f(MajNum,MinNum,RelNum,Error)
-      if (Error == 0 .and. MajNum >=1 .and. MinNum > 7 .and. RelNum > 7) then
+      Iversion = 1000*(1000*MajNum + MinNum) + RelNum
+!!OV: only works for MajNum==8      if (Error == 0 .and. MajNum >=1 .and. MinNum > 7 .and. RelNum > 7) then
+      if (Error == 0 .and. Iversion >= 1008008) then
         write(batout,'("*** INFO - BATOR : HDF5 Fortran interface initialized")')
         write(batout, '("*** INFO - BATOR : HDF5 library V.",I1,".",I1,".",I2)') MajNum,MinNum,RelNum
         HdfIntKindType  = h5kind_to_type(jpib,H5_INTEGER_KIND)
@@ -615,7 +617,7 @@ END SUBROUTINE GetDatasetDataspace
 !**************************************************************************************************
 SUBROUTINE ReadDataInt1(IdIn,Inte1Buf,Dimensions,MaxDimensions,WaitedAtomic,Iret)   ! scalar or 1D
   integer(kind=jpim),intent(inout)              :: Iret
-  integer(HID_T),intent(in)                     :: IdIn
+  integer(kind=HID_T),intent(in)                :: IdIn
   integer(kind=jpim),intent(in)                 :: WaitedAtomic
   integer(kind=HSIZE_T),dimension(:),intent(in) :: Dimensions
   integer(kind=HSIZE_T),dimension(:),intent(in) :: MaxDimensions
@@ -628,7 +630,7 @@ SUBROUTINE ReadDataInt1(IdIn,Inte1Buf,Dimensions,MaxDimensions,WaitedAtomic,Iret
   allocate(Inte1Buf(Dimensions(1)),STAT=Error)
   if (Error /= 0) call Abor1("** ERROR - BATOR : cannot allocate Inte1Buf(:)")
   FortPtr = C_LOC(Inte1Buf(1))
-  call h5dread_f(IdIn,HdfIntKindType,FortPtr,Error)
+!!  call h5dread_f(IdIn,HdfIntKindType,FortPtr,Dimensions(1:1),Error)
   if (Error /= 0) Iret = 3
   if (WaitedAtomic == nabso) then
     allocate(Real1Buf(Dimensions(1)),STAT=Error)
@@ -654,7 +656,7 @@ SUBROUTINE ReadDataInt2(IdIn,Inte2Buf,Dimensions,MaxDimensions,WaitedAtomic,Iret
   allocate(Inte2Buf(Dimensions(1),Dimensions(2)),STAT=Error)
   if (Error /= 0) call Abor1("** ERROR - BATOR : cannot allocate Inte2Buf(:)")
   FortPtr = C_LOC(Inte2Buf(1,1))
-  call h5dread_f(IdIn,HdfIntKindType,FortPtr,Error)
+!!  call h5dread_f(IdIn,HdfIntKindType,FortPtr,Dimensions(1:2),Error)
   if (Error /= 0) Iret = 3
   if (WaitedAtomic == nabso) then
     allocate(Real2Buf(Dimensions(1),Dimensions(2)),STAT=Error)
@@ -680,7 +682,7 @@ SUBROUTINE ReadDataInt3(IdIn,Inte3Buf,Dimensions,MaxDimensions,WaitedAtomic,Iret
   allocate(Inte3Buf(Dimensions(1),Dimensions(2),Dimensions(3)),STAT=Error)
   if (Error /= 0) call Abor1("** ERROR - BATOR : cannot allocate Inte3Buf(:)")
   FortPtr = C_LOC(Inte3Buf(1,1,1))
-  call h5dread_f(IdIn,HdfIntKindType,FortPtr,Error)
+!!  call h5dread_f(IdIn,HdfIntKindType,FortPtr,Dimensions(1:3),Error)
   if (Error /= 0) Iret = 3
   if (WaitedAtomic == nabso) then
     allocate(Real3Buf(Dimensions(1),Dimensions(2),Dimensions(3)),STAT=Error)
@@ -717,7 +719,7 @@ SUBROUTINE ReadDataReal1(IdIn,Real1Buf,Dimensions,MaxDimensions,Iret)   ! scalar
   allocate(Real1Buf(Dimensions(1)),STAT=Error)
   if (Error /= 0) call Abor1("** ERROR - BATOR : cannot allocate Real1Buf(:)")
   FortPtr = C_LOC(Real1Buf(1))
-  call h5dread_f(IdIn,HdfRealKindType,FortPtr,Error)
+!!  call h5dread_f(IdIn,HdfRealKindType,FortPtr,Dimensions(1:1),Error)
   if (Error /= 0) Iret = 3
   if (lhook) call dr_hook('ReadDataReal1',1,zhook_handle)
 END SUBROUTINE ReadDataReal1
@@ -736,7 +738,7 @@ SUBROUTINE ReadDataReal2(IdIn,Real2Buf,Dimensions,MaxDimensions,Iret)   ! 2D
   allocate(Real2Buf(Dimensions(1),Dimensions(2)),STAT=Error)
   if (Error /= 0) call Abor1("** ERROR - BATOR : cannot allocate Real2Buf(:)")
   FortPtr = C_LOC(Real2Buf(1,1))
-  call h5dread_f(IdIn,HdfRealKindType,FortPtr,Error)
+!!  call h5dread_f(IdIn,HdfRealKindType,FortPtr,Dimensions(1:2),Error)
   if (Error /= 0) Iret = 3
   if (lhook) call dr_hook('ReadDataReal2',1,zhook_handle)
 END SUBROUTINE ReadDataReal2
@@ -755,7 +757,7 @@ SUBROUTINE ReadDataReal3(IdIn,Real3Buf,Dimensions,MaxDimensions,Iret)   ! 3D
   allocate(Real3Buf(Dimensions(1),Dimensions(2),Dimensions(3)),STAT=Error)
   if (Error /= 0) call Abor1("** ERROR - BATOR : cannot allocate Real3Buf(:)")
   FortPtr = C_LOC(Real3Buf(1,1,1))
-  call h5dread_f(IdIn,HdfRealKindType,FortPtr,Error)
+!!  call h5dread_f(IdIn,HdfRealKindType,FortPtr,Dimensions(1:3),Error)
   if (Error /= 0) Iret = 3
   if (lhook) call dr_hook('ReadDataReal3',1,zhook_handle)
 END SUBROUTINE ReadDataReal3
@@ -868,7 +870,7 @@ SUBROUTINE ReadAttributeStr1(IdIn,TypeId,String1Buf,Dimensions,MaxDimensions,Ire
   call h5tget_size_f(TypeId,Longueur,Error)
   call h5tget_strpad_f(TypeId,TypeString,Error)
   if (TypeString == 0) Longueur = Longueur - 1
-  call h5aread_f(IdIn,TypeId,String1Buf,Dimensions,Error)
+!!  call h5aread_f(IdIn,TypeId,String1Buf,Dimensions(1:1),Error)
   if (Error /= 0 .or. Longueur > LabelLength) then
     Iret = 3
   else
@@ -896,7 +898,7 @@ SUBROUTINE ReadAttributeStr2(IdIn,TypeId,String2Buf,Dimensions,MaxDimensions,Ire
   call h5tget_size_f(TypeId,Longueur,Error)
   call h5tget_strpad_f(TypeId,TypeString,Error)
   if (TypeString == 0) Longueur = Longueur - 1
-  call h5aread_f(IdIn,TypeId,String2Buf,Dimensions,Error)
+!!  call h5aread_f(IdIn,TypeId,String2Buf,Dimensions(1:2),Error)
   if (Error /= 0 .or. Longueur > LabelLength) then
     Iret = 3
   else
@@ -930,7 +932,7 @@ SUBROUTINE ReadAttributeInt1(IdIn,Inte1Buf,Dimensions,MaxDimensions,Iret)   ! sc
   allocate(Inte1Buf(Dimensions(1)),STAT=Error)
   if (Error /= 0) call Abor1("** ERROR - BATOR : cannot allocate Inte1Buf(:)")
   FortPtr = C_LOC(Inte1Buf(1))
-  call h5aread_f(IdIn,HdfIntKindType,FortPtr,Error)
+!!  call h5aread_f(IdIn,HdfIntKindType,FortPtr,Dimensions(1:1),Error)
   if (Error /= 0) Iret = 3
   if (lhook) call dr_hook('ReadAttributeInt1',1,zhook_handle)
 END SUBROUTINE ReadAttributeInt1
@@ -950,7 +952,7 @@ SUBROUTINE ReadAttributeInt2(IdIn,Inte2Buf,Dimensions,MaxDimensions,Iret)   ! 2D
   allocate(Inte2Buf(Dimensions(1),Dimensions(2)),STAT=Error)
   if (Error /= 0) call Abor1("** ERROR - BATOR : cannot allocate Inte2Buf(:)")
   FortPtr = C_LOC(Inte2Buf(1,1))
-  call h5aread_f(IdIn,HdfIntKindType,FortPtr,Error)
+!!  call h5aread_f(IdIn,HdfIntKindType,FortPtr,Dimensions(1:2),Error)
   if (Error /= 0) Iret = 3
   if (lhook) call dr_hook('ReadAttributeInt2',1,zhook_handle)
 END SUBROUTINE ReadAttributeInt2
@@ -980,7 +982,7 @@ SUBROUTINE ReadAttributeReal1(IdIn,Real1Buf,Dimensions,MaxDimensions,Iret)   ! s
   allocate(Real1Buf(Dimensions(1)),STAT=Error)
   if (Error /= 0) call Abor1("** ERROR - BATOR : cannot allocate Real1Buf(:)")
   FortPtr = C_LOC(Real1Buf(1))
-  call h5aread_f(IdIn,HdfRealKindType,FortPtr,Error)
+!!  call h5aread_f(IdIn,HdfRealKindType,FortPtr,Dimensions(1:1),Error)
   if (Error /= 0) Iret = 3
   if (lhook) call dr_hook('ReadAttributeReal1',1,zhook_handle)
 END SUBROUTINE ReadAttributeReal1
@@ -1000,7 +1002,7 @@ SUBROUTINE ReadAttributeReal2(IdIn,Real2Buf,Dimensions,MaxDimensions,Iret)   ! 2
   allocate(Real2Buf(Dimensions(1),Dimensions(2)),STAT=Error)
   if (Error /= 0) call Abor1("** ERROR - BATOR : cannot allocate Real2Buf(:)")
   FortPtr = C_LOC(Real2Buf(1,1))
-  call h5aread_f(IdIn,HdfRealKindType,FortPtr,Error)
+!!  call h5aread_f(IdIn,HdfRealKindType,FortPtr,Dimensions(1:2),Error)
   if (Error /= 0) Iret = 3
   if (lhook) call dr_hook('ReadAttributeReal2',1,zhook_handle)
 END SUBROUTINE ReadAttributeReal2
