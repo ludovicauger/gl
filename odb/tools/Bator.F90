@@ -258,8 +258,6 @@ IMPLICIT NONE
      CALL Bator_LecObsoul0(numfic)
    CASE('BUFR')
      CALL Bator_LecBufr0(numfic)
-   CASE('GRIB')
-     CALL Bator_LecGrib0(numfic)
    CASE('NETCDF')
      CALL PrefetchNetcdf(numfic)
    CASE('HDF5')
@@ -326,9 +324,6 @@ IMPLICIT NONE
    CASE('BUFR')
      WRITE(batout,'(/,"*** INFO - BATOR : reading data from ",A/)') nomfic
      CALL ExpandBufrFile(TRIM(nomfic),jobs,jw,jfic,TabSlots,iret)
-   CASE('GRIB')
-     WRITE(batout,'(/,"*** INFO - BATOR : reading data from ",A/)') nomfic
-     CALL bator_lecgrib(numfic,trim(nomfic),jobs,jw,AnalysisDate)
    CASE('NETCDF')
      IF (TREF_FICOBS(numfic)%Valide) THEN
        WRITE(batout,'(/,"*** INFO - BATOR : reading data from ",A/)') nomfic

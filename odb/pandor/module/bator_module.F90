@@ -112,8 +112,6 @@ REAL(KIND=jprd),PARAMETER       :: RABSO = -2147483647_jprd
 
 ! namelist
 LOGICAL                         :: LLPRINT
-INTEGER(KIND=JPIM)              :: NFREQ_SEV
-INTEGER(KIND=JPIM)              :: NLON_GRIB,NLAT_GRIB
 
 ! zsampl_radar : First arbitrary sampling of radar data (in m)
 REAL(KIND=JPRD)    :: zsampl_radar
