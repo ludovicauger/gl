@@ -124,6 +124,7 @@ endloop
 
          task MARS_stage_bd
             trigger ( Prepare_cycle == complete )
+            complete [ $ENV{COMPCENTRE} ne 'ECMWF' or $ENV{HOST_MODEL} =~ /^a/ or $ENV{HOST_MODEL} eq 'hir' ]
          task Cluster
             trigger ( Prepare_cycle == complete and Climate == complete )
             complete [ $ENV{COMPCENTRE} ne 'ECMWF' or $ENV{HOST_MODEL} =~ /^a/ or $ENV{HOST_MODEL} eq 'hir' or $ENV{ENS_BD_CLUSTER} ne 'yes' ]
