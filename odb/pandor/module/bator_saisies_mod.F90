@@ -105,6 +105,7 @@ SUBROUTINE bator_saisieloco
     ELSEIF ( iotp == NLIMB .AND. icodmes == NGPSRO) THEN ! (gpsro)
       ZDATALOC(jobs,2) = icodmes
       ZDATALOC(jobs,4) = ZENTSUP(jobs,4)     ! gpsro QC flag
+      ZDATALOC(jobs,8) = ZENTSUP(jobs,6)     ! sensor
     ELSE
       ZDATALOC(jobs,2) = icodmes ! because use of ZDATALOC(jobs,2) in ecritures
     ENDIF

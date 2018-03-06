@@ -954,7 +954,7 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
       CASE ('gpsro') ! Allow for a maximum of 'NbGpsroMaxLevels' levels per profile.
         knbw   =   1
         kilw   =   9
-        kilsup =   5
+        kilsup =   6
         kcoobs =   NbGpsroMaxLevels
       CASE ('ssmi')
         knbw   =  7

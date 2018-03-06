@@ -2366,7 +2366,7 @@ SUBROUTINE Gpsro(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
   TYPE(bufrfileconfig), INTENT(IN)                 :: tconfig
   INTEGER(KIND=jpim), DIMENSION(50), INTENT(INOUT) :: iterr
   INTEGER(KIND=jpim)                               :: inddate, satid, iprofile_qc, nblevels, nblevels_bending, nbfreqs, &
-                                                    & isoundingid, IQC1, IQC2, IQC3
+                                                    & isoundingid, sensor, IQC1, IQC2, IQC3
 !  INTEGER(KIND=jpim), DIMENSION(6)                 :: t_date
   LOGICAL, DIMENSION(NbGpsroMaxLevels)             :: lqc2, lqc3
   REAL(KIND=jprb), DIMENSION(NbGpsroMaxLevels)     :: dndz, d2ndz2
@@ -2396,6 +2396,9 @@ SUBROUTINE Gpsro(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
 
 ! - get satid
     satid = NINT(values(j*kel+tconfig%iindice(001007)))
+
+! - get satellite instrument
+    sensor = NINT(values(j*kel+tconfig%iindice(002019)))
 
 ! - get and check per cent confidence (must be 100%)
     zprofile_confidence = values(j*kel+tconfig%iindice(033007))
@@ -2572,6 +2575,7 @@ SUBROUTINE Gpsro(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
       zentsup(kobs,3) = REAL(isoundingid,jprb)
       zentsup(kobs,4) = REAL(iprofile_qc,jprb)
       zentsup(kobs,5) = geoid_undulation
+      zentsup(kobs,6) = sensor
 
       zwagon(kw,1) = Varno%bend_angle
       zwagon(kw,2) = impact
