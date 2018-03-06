@@ -33,21 +33,21 @@ IF (.NOT. LGRIB2_INIT) THEN
   CALL IGRIB_NEW_FROM_SAMPLES (NGRIB2_LATLON,  'regular_ll_pl_grib2')
   CALL IGRIB_NEW_FROM_SAMPLES (NGRIB2_GLO_SH,  'sh_ml_grib2')
   CALL IGRIB_NEW_FROM_SAMPLES (NGRIB2_GLO_GP,  'reduced_gg_ml_grib2')
-  CALL IGRIB_NEW_FROM_SAMPLES (NGRIB2_LAM_GP,  'reduced_gg_ml_grib2')
-  CALL IGRIB_NEW_FROM_SAMPLES (IGRIB2_LAM_BF,  'lambert_bf_grib2', KRET=IRET)
-  IF (IRET == 0) THEN
-    NGRIB2_LAM_BF = IGRIB2_LAM_BF
-    LGRIB2_LAM_BF = .TRUE.
-  ELSE
-    WRITE (FA%NULOUT, '(A)') "FAIGRA: grib_api template `lambert_bf_grib2' was not found; &
-                            &it will not be possible to encode spectral LAM fields with grib_api"
-  ENDIF
+! CALL IGRIB_NEW_FROM_SAMPLES (NGRIB2_LAM_GP,  'reduced_gg_ml_grib2')
+! CALL IGRIB_NEW_FROM_SAMPLES (IGRIB2_LAM_BF,  'lambert_bf_grib2', KRET=IRET)
+! IF (IRET == 0) THEN
+!   NGRIB2_LAM_BF = IGRIB2_LAM_BF
+!   LGRIB2_LAM_BF = .TRUE.
+! ELSE
+!   WRITE (FA%NULOUT, '(A)') "FAIGRA: grib_api template `lambert_bf_grib2' was not found; &
+!                           &it will not be possible to encode spectral LAM fields with grib_api"
+! ENDIF
 
 ! See if lambert_lam is available
-  CALL IGRIB_CLONE (NGRIB2_LAM_GP, IGRIBH)
-  CALL IGRIB_SET_VALUE (IGRIBH, 'gridType', 'lambert_lam', KRET=IRET)
-  LGRIB2_LAM_EX = IRET == 0
-  CALL IGRIB_RELEASE (IGRIBH)
+! CALL IGRIB_CLONE (NGRIB2_LAM_GP, IGRIBH)
+! CALL IGRIB_SET_VALUE (IGRIBH, 'gridType', 'lambert_lam', KRET=IRET)
+! LGRIB2_LAM_EX = IRET == 0
+! CALL IGRIB_RELEASE (IGRIBH)
 
   LGRIB2_INIT = .TRUE.
 ENDIF
