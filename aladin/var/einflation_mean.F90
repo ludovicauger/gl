@@ -35,7 +35,8 @@ SUBROUTINE EINFLATION_MEAN(YDGEOMETRY,YDGFL,YDGFL5,YDGMV,YDGMV5,YDSURF,YDSP, &
 !     --------------
 !     Y. Michel, 11-27-2015 : deal with famous LSPRT key (T<->Tv conversion)
 !     Y. Michel, 02-03-2016 : phasing to cy41, then to cy43 (geometry and setup refactoring)
-!     -------------------------------------------------------------------------
+!     A. Ambar, Feb-2018: CY46, PPFLUSH and PPCLOSE removed, YOMGRIB replaced by YOM_GRIB_CODES
+!     ---------------------------------------------------------------------------------------
 USE TYPE_MODEL   , ONLY : MODEL
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE SURFACE_FIELDS_MIX , ONLY : TSURF
@@ -47,7 +48,7 @@ USE YOMGFL   , ONLY : TGFL
 USE YOMGMV   , ONLY : TGMV
 USE YOMVAR   , ONLY : LWRIBVEC,MBGVEC
 USE YOMJG    , ONLY : JB_STRUCT
-USE YOMGRIB  , ONLY : NGRBVO,NGRBD,NGRBT,NGRBLNSP
+USE YOM_GRIB_CODES  , ONLY : NGRBVO,NGRBD,NGRBT,NGRBLNSP
 USE YOMCFU             , ONLY : TCFU
 USE YOMXFU             , ONLY : TXFU
 USE SPECTRAL_FIELDS_DATA, ONLY: SPECTRAL_FIELD
@@ -88,8 +89,6 @@ CHARACTER (LEN = 25) ::  CLFILE
 
 #include "sueinif.intfb.h"
 #include "wrmlpp.intfb.h"
-#include "ppclose.intfb.h"
-#include "ppflush.intfb.h"
 #include "especrt.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -164,8 +163,6 @@ IF (LSPRT) CALL ESPECRT(YDGEOMETRY,YDGFL,YGFL,0,YDSP)
 IF (LWRIBVEC) THEN
    MBGVEC=0
    CALL WRMLPP(YDGEOMETRY,YDGFL,YDGFL5,YDSURF,YDSP,YDCFU,YDXFU,YDMODEL,'A')
-   CALL PPFLUSH
-   CALL PPCLOSE
 ENDIF
 
 !* Free
