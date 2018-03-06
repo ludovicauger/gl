@@ -1,5 +1,5 @@
 program main
-#ifdef ODB_API_SUPPORT
+#ifdef HAVE_ODB2
  ! Performance test for dbase:
  !   Create some dummy data into a view
  !   Import the view into the dbase
