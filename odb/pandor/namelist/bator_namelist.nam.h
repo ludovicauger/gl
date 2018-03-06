@@ -65,5 +65,3 @@
                    & LSCAT_UVBYCELL, NScaWSolMax_DcdAscat, LSCAT_REORDER, LMKCMARPL, ASCAT_XYGRID, &
                    & LPacome, Origine, &
                    & ZSAMPL_RADAR
-                   
-   NAMELIST / GRIB / NLON_GRIB, NLAT_GRIB, NFREQ_SEV

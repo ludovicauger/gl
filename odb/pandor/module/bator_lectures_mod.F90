@@ -6,7 +6,6 @@ USE YOMCOCTP, ONLY : NSATOB, NGTHRB, NSCATT, NSTB87, NSSMI, NSATEM
 USE BUFR_MOD
 USE BATOR_MODULE
 USE BATOR_INIT_MOD
-USE BATOR_DECODGRIB_MOD
 USE BATOR_SAISIES_MOD
 USE NETCDF
 USE BATOR_DATETIME_MOD
@@ -19,7 +18,6 @@ IMPLICIT NONE
 !  Sous-programmes 
 !     bator_lecobsoul, bator_lecobsoul0
 !     bator_lecbufr0
-!     bator_lecgrib, bator_lecgrib0
 !     bator_leclndiap   : lecture liste noire
 !     bator_leclloc : lecture liste locale  LISTE_LOC
 !     bator_leclnchaine
@@ -402,107 +400,7 @@ END SUBROUTINE bator_lecbufr0
 
 !===============================================================================
 
-SUBROUTINE bator_lecgrib(kfic,nomfic,kobs,kw,AnalysisDate)
-
-!-------------------------------------------------------------
-!  D. Puech   CNRM/GMAP/OBS    07/2004
-!          appel du programme de decodage ad-hoc
-!  F. Guillaume  18/06/2010 call Abor1 instead using STOP
-!-------------------------------------------------------------
-
-  TYPE(TDate),INTENT(IN)            :: AnalysisDate
-  INTEGER(KIND=JPIM), INTENT(IN)    :: kfic
-  INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs
-  INTEGER(KIND=JPIB), INTENT(INOUT) :: kw
-  CHARACTER(LEN=256)                :: cl_error
-  CHARACTER(LEN=*),intent(in)              :: nomfic
-  REAL(KIND=JPRD)                   :: ZHOOK_HANDLE
-
-  IF (LHOOK) CALL DR_HOOK('BATOR_LECGRIB',0,ZHOOK_HANDLE)
- 
-! decodage du buffer
-!---------------------
-  SELECT CASE (TREF_FICOBS(kfic)%type)
-    CASE ('sev')
-      CALL bator_lgrib_sev(kobs,kw,AnalysisDate)
-    CASE ('sevb')
-      CALL bator_lgrib_sevb(kobs,kw,AnalysisDate)
-    CASE DEFAULT
-      WRITE(cl_error,'("ERR : type grib inconnu   cf refdata : ",A8)') TREF_FICOBS(kfic)%type
-      CALL Abor1(TRIM(cl_error))
-  END SELECT
-
-  IF (LHOOK) CALL DR_HOOK('BATOR_LECGRIB',1,ZHOOK_HANDLE)
-  RETURN
-
-END SUBROUTINE bator_lecgrib
-
 !===============================================================================
-
-SUBROUTINE bator_lecgrib0(kfic)
-
-!-------------------------------------------------------------
-!  D. Puech   CNRM/GMAP/OBS    01/2006
-!  Objet : lecture preliminaire 
-!        F. Guillaume  18/06/2010 call Abor1 instead using STOP
-!-------------------------------------------------------------
-
-  INTEGER(KIND=JPIM), INTENT(IN) :: kfic
-  INTEGER(KIND=JPIM)             :: iret, i1, nb1, i2, nb2, inbsaut, inbloc
-  CHARACTER(LEN=12)              :: cgrid
-  CHARACTER(LEN=256)             :: cl_error
-  REAL(KIND=JPRD)                :: ZHOOK_HANDLE
-
-  IF (LHOOK) CALL DR_HOOK('BATOR_LECGRIB0',0,ZHOOK_HANDLE)
-
-  inbsaut = 1
-
-  IF (TREF_FICOBS(kfic)%nbwag < 0) THEN
-    WRITE(cl_error,'("ERR : type GRIB inconnu   cf refdata : ",A8)') TREF_FICOBS(kfic)%type
-    CALL Abor1(TRIM(cl_error))
-  ENDIF
-  SELECT CASE (TREF_FICOBS(kfic)%type)
-    CASE ('sev')
-      cgrid   = 'SPACEMS08'
-      i1      = 2
-      i2      = 3
-      inbsaut = NFREQ_SEV
-      CALL rgb_init(iret)
-      IF (iret < 0) THEN
-        WRITE(cl_error,'("ERR : lecgrib0/rgb_init  iret = ",I3)') iret
-        CALL Abor1(TRIM(cl_error))
-      ENDIF
-      CALL rgb_getparam(cgrid,i1,nb1,iret)
-      nb1 = INT(nb1/inbsaut)
-      IF (iret < 0) THEN
-        WRITE(cl_error,'("ERR : lecgrib0/rgb_getparam",I2," iret=",I3)') i1,iret
-        CALL Abor1(TRIM(cl_error))
-      ENDIF
-      CALL rgb_getparam(cgrid,i2,nb2,iret)
-      nb2 = INT(nb2/inbsaut)
-      IF (iret < 0) THEN
-        WRITE(cl_error,'("ERR : lecgrib0/rgb_getparam",I2," iret=",I3)') i2,iret
-        CALL Abor1(TRIM(cl_error))
-      ENDIF
-    CASE ('sevb')
-      cgrid = 'GRIBEX read'
-      nb1   = NLON_GRIB/NFREQ_SEV
-      nb2   =NLAT_GRIB/NFREQ_SEV
-  END SELECT
- 
-  inbloc                  = nb1*nb2*TREF_FICOBS(kfic)%coobs
-  TREF_FICOBS(kfic)%nbobs = inbloc
-  TREF_FICOBS(kfic)%nbwag = inbloc*TREF_FICOBS(kfic)%nbwag
-  WRITE(BATOUT,601) cgrid,inbloc,TREF_FICOBS(kfic)%nbwag
-
-IF (LHOOK) CALL DR_HOOK('BATOR_LECGRIB0',1,ZHOOK_HANDLE)
-RETURN
-
-!  formats
-!---------------------------------
-601 format(/,'fichier grib ',a15,' : INBOBS = ',i8,' INBWAG = ',i8)
-
-END SUBROUTINE bator_lecgrib0
 
 SUBROUTINE bator_leclndiap
 

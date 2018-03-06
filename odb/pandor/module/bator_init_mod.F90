@@ -14,7 +14,7 @@ USE BATOR_MODULE, ONLY : TS_SSMIS, TS_IASI, TS_SSMI, TS_AMSUA, TS_GEOWIND, TS_CR
                        & MinMtvzaSatid, MaxMtvzaSatid, &
                        & idatdeb, idatfin, nreso, ncietm, ncidat, itnbopo, &
                        & inbotp, sigmao_coef, NScaWSolMax_DcdAscat, NReadMode_SatobFreq, LSCAT_REORDER,&
-                       & llprint, ectero, nfreq_sev, nfreqvert_tphr, nlon_grib, nlat_grib, &
+                       & llprint, ectero, nfreqvert_tphr, &
                        & lscat_uvbycell, ecterr_ascat25_uvbycell, ecterr_oscat50_uvbycell, &
                        & ecterr_hscat50_uvbycell, ecterr_rscat50_uvbycell, ecterr_sscat50_uvbycell,&
                        & nulobi, nulfln, ipactif, ippassif, nabsi, rabsi, ratmsz, ratmsz, &
@@ -421,9 +421,6 @@ SUBROUTINE bator_initloc
 
 ! lecture des namelists
   LLPRINT=.false.
-  NFREQ_SEV=5
-  NLON_GRIB=1150
-  NLAT_GRIB=700
   ZSAMPL_RADAR=5000.
   LVARBC_APD=.FALSE.
 
@@ -576,16 +573,6 @@ SUBROUTINE bator_initloc
       write(batout,'("*** INFO - BATOR : lecture namelist BUFR OK.")')
     end select
     
-    rewind(batnam)
-    read(batnam, NML=GRIB,IOSTAT=iret)                                       ! pour obs au format GRIB
-    select case (iret)
-    case (:-1)
-      write(batout,'(/,"** WARNING - BATOR : GRIB vide.",/)')
-    case (1:)
-      write(batout,'(/,"** WARNING - BATOR : GRIB incorrecte.",/)')
-    case default
-      write(batout,'("*** INFO - BATOR : lecture namelist GRIB OK.")')
-    end select
   endif
   CLOSE(batnam)
 
@@ -1032,21 +1019,6 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
         knbw = 9
         kilw = 7
         kilsup = 10
-      CASE DEFAULT
-        WRITE(cl_error,'("Fichier BATORMAP incorrect : type ",A16," inconnu.")') kctype
-        CALL Abor1(TRIM(cl_error))
-    END SELECT
-  ELSEIF(TRIM(kcdata) == 'GRIB') THEN  
-    kilsup = 0
-    SELECT CASE (kctype)
-      CASE ('sev')
-        knbw   =  8
-        kilsup = 12
-        kilw   =  7
-      CASE ('sevb')
-        knbw   =  8
-        kilsup = 12
-        kilw   =  7
       CASE DEFAULT
         WRITE(cl_error,'("Fichier BATORMAP incorrect : type ",A16," inconnu.")') kctype
         CALL Abor1(TRIM(cl_error))
