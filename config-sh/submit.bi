@@ -63,18 +63,18 @@ $nodes_canari= ceil($npools_canari / $maxtasks );
 
 %backg_job= (
   'ZEMPTY'     => '',
-  'BACKGROUND' => '1',
   'SUBMIT'     => "$jobfile-q > $jobout 2>&1 &",
   'KILL'       => 'KillPid $$',
   'SMSHOST'    => $ENV{HOST0},
   'HOST'       => '0',
   'ZOMP_NUM_THREADS' => 'export OMP_NUM_THREADS=1',
+  'CLIENT'           => "$ENV{HM_LIB}/msms/msms_client",
 );
 
 
 # Create default job with keywords
 %scalar_job = (
-   'BACKGROUND'      => '0',
+   'CLIENT'           => "$ENV{HM_LIB}/msms/msms_client",
    'SUBMIT'          => $submit,
    'SMSHOST'         => $ENV{HOST0},
    'HOST'            => '0',
@@ -305,52 +305,7 @@ $job_list{'obsmon_stat_ccma'}{'NODES'} = $submit_type.' -N 5';
 # End of user definitions
 ##########################
 
- return &return_job($job) or return "# This is a background job";
-
-}
-
-########################################
-########################################
-########################################
-sub return_job
-{
-    my $tmp ;
-    $family = shift ;
-
-    unless ( exists $job_list{$family} ) { $family = 'default'; } ;
-
-    $submit  = $job_list{$family}{'SUBMIT'};
-    $host    = $job_list{$family}{'HOST'};
-    $smshost = $job_list{$family}{'SMSHOST'};
-    $kill    = $job_list{$family}{'KILL'};
-
-    for $role ( sort keys %{ $job_list{$family} } ) {
-       unless ( $role =~ /HOST/ || $role eq 'BACKGROUND'
-		|| $role eq 'SUBMIT' || $role eq 'KILL' ) {
-          $tmp .= "$job_list{$family}{$role} \n";
-       }
-    }
-
-    return ($tmp,$submit,$host,$smshost,$kill);
-}
-########################################
-########################################
-########################################
-sub build_list
-{
-
- foreach $f ( @_) {
-
-    $my_list = $f."_list";
-    $my_job  = $f."_job";
-
-    foreach $job ( @${my_list} ) {
-      for my $key ( keys %${my_job} ) {
-        $job_list{$job}{$key} = ${${my_job}}{$key} ;
-      }
-    }
-
- }
+ return &return_job($job);
 
 }
 

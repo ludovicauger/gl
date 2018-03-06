@@ -26,7 +26,7 @@ NETCDF_INC=-I$(NETCDF_DIR)/include/
 NETCDF_LIB=$(NETCDF_DIR)/lib/libnetcdf.a $(NETCDF_DIR)/lib/libnetcdff.a $(NETCDF_DIR)/lib/libnetcdf.a
 
 HDFINCLUDES := -I$(HDF5_DIR)/include
-HDFLIBS     := $(HDF5_DIR)/lib/libhdf5_fortran.a $(HDF5_DIR)/lib/libhdf5.a $(HDF5_DIR)/lib/libhdf5_fortran.a -L/usr/lib64 -lz
+HDFLIBS     := -L$(HDF5_DIR)/lib -lhdf5_fortran -lhdf5 -L/usr/lib64 -lz -Wl,-rpath=$(HDF5_DIR)/lib
 
 # SQLITE3
 ifneq (,$(findstring obstat,$(OBSMONITOR)))
