@@ -1,5 +1,5 @@
 module odb2_dbase_mod
-#ifdef ODB_API_SUPPORT
+#ifdef HAVE_ODB2
     use, intrinsic :: iso_c_binding
 
     use odb_c_binding

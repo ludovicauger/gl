@@ -1,5 +1,5 @@
 program main
-#ifdef ODB_API_SUPPORT
+#ifdef HAVE_ODB2
    use odb2_dbase_mod
    use dbase_view_mod
    use dbase_view_distribute_mod

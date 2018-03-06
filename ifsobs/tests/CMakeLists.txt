@@ -34,7 +34,7 @@ ecbuild_add_executable(TARGET                    test_dbase_view
                        INCLUDES                  ${ODB_INCLUDE_DIRS}
                        SOURCES                   test_dbase_view.F90
                        LIBS                      ${REQD_LIBS}
-                       CONDITION                 HAVE_FORTRAN)
+                       CONDITION                 HAVE_FORTRAN AND HAVE_ODB_API)
 
 ecbuild_add_executable(TARGET                    test_dbase
                        INCLUDES                  ${ODB_INCLUDE_DIRS}
@@ -52,7 +52,7 @@ ecbuild_add_executable(TARGET                    test_dbase_performance
                        INCLUDES                  ${ODB_INCLUDE_DIRS}
                        SOURCES                   test_dbase_performance.F90
                        LIBS                      ${REQD_LIBS}
-                       CONDITION                 HAVE_FORTRAN)
+                       CONDITION                 HAVE_FORTRAN AND HAVE_ODB_API)
 
 ecbuild_add_executable(TARGET                    test_performance
                        INCLUDES                  ${ODB_INCLUDE_DIRS}
@@ -109,7 +109,7 @@ ecbuild_add_executable(TARGET                    test_parallel_distribute
                        INCLUDES                  ${ODB_INCLUDE_DIRS}
                        SOURCES                   test_parallel_distribute.F90
                        LIBS                      ${REQD_LIBS}
-                       CONDITION                 HAVE_FORTRAN AND ODB_FOUND)
+                       CONDITION                 HAVE_FORTRAN AND HAVE_ODB_API AND ODB_FOUND)
 
 ecbuild_add_executable(TARGET                    test_cope_repartitioning
                        INCLUDES                  ${ODB_INCLUDE_DIRS}
