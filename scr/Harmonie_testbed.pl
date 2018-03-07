@@ -617,7 +617,7 @@ my $HM_WD=$ENV{HM_WD} ;
  # child experiment
  #
 
- my $starter = "unset EXP HM_CLA SMSMETER HM_LIB0 CDP Env_system HM_LIB1 f_JBBAL f_JBCV JBDIR CASE ; ";
+ my $starter = "unset EXP HM_CLA HM_LIB0 CDP Env_system HM_LIB1 f_JBBAL f_JBCV JBDIR CASE ; ";
  if ( -s "config-sh/Harmonie" ){
    $starter .= "config-sh/Harmonie start HM_REV=$HM_LIB ";
  }else{

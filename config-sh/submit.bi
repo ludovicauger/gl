@@ -68,13 +68,11 @@ $nodes_canari= ceil($npools_canari / $maxtasks );
   'SMSHOST'    => $ENV{HOST0},
   'HOST'       => '0',
   'ZOMP_NUM_THREADS' => 'export OMP_NUM_THREADS=1',
-  'CLIENT'           => "$ENV{HM_LIB}/msms/msms_client",
 );
 
 
 # Create default job with keywords
 %scalar_job = (
-   'CLIENT'           => "$ENV{HM_LIB}/msms/msms_client",
    'SUBMIT'          => $submit,
    'SMSHOST'         => $ENV{HOST0},
    'HOST'            => '0',

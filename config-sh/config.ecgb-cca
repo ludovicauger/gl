@@ -140,8 +140,7 @@ RSYNC="rsync -e $RSH"
 # Fewer warnings from Makeup_configure 
 export CPP="cpp -w" 
 
-export SMSMETER CDP
-SMSMETER=${SMSMETER-$HM_LIB/msms/smsmeter}
+export CDP
 CDP=${CDP-$HM_LIB/msms/sms_cdp}
 
 export PERL_TK		# Perl with Tk

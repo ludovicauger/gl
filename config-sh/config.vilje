@@ -137,7 +137,6 @@ export CPP="cpp -w" # Fewer warnings from Makeup_configure
 export RSYNC="rsync"
 
 # For (mini-)SMS and mXCDP
-export SMSMETER=${SMSMETER-$HM_LIB/msms/smsmeter}
 export CDP=${CDP-$HM_LIB/msms/sms_cdp}
 export JOBOUTDIR=$HM_DATA                            # directory of job stdout/stderr files
 export PERL_TK=perl                                  # Perl with Tk

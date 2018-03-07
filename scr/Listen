@@ -189,7 +189,7 @@ mregfile="$WRK/registry_makegrib"
 
 # Starttime. Seconds since 1970
 starttime=$(date +%s)
-echo "Starting SMSMETER at $(date) based on signals from $signalfiles_hi"
+echo "Starting meter at $(date) based on signals from $signalfiles_hi"
 listenhour=$LL
 hourtext="hour"
 LLSET=$LL
@@ -204,8 +204,8 @@ if [ "$TFLAG" == "min" ]; then
     exit 1
   fi
 fi
-$SMSMETER progress -1 -1 $listenhour
-FC_SMSMETER=-1
+meter progress -1 -1 $listenhour
+FC_METER=-1
 
 [ -f $listenfile ] && rm $listenfile
 rm -f $WRK/Makegrib_*_*
@@ -276,11 +276,10 @@ while [ $listenhour -gt 0 ] ; do
 
     if [ "$hourfound" -lt "$FC_STEP" -a $FOUND -eq 1 ]; then
 
-      # Update SMSMETER
-      if [ "$FC_STEP" -gt $FC_SMSMETER ] ; then
-       $SMSMETER progress "$FC_STEP"
-       FC_SMSMETER=$FC_STEP
-       echo "SMSMETER: Forecast $hourtext $FC_STEP" 
+      # Update meter
+      if [ "$FC_STEP" -gt $FC_METER ] ; then
+       meter progress "$FC_STEP"
+       FC_METER=$FC_STEP
       fi
 
       # Loop from last step found to this step in case some steps are in between
@@ -580,7 +579,7 @@ while [ $listenhour -gt 0 ] ; do
   done
 
   if [[ ! "$LIST_HI $LIST_FP $LIST_SFX $LIST_SFXF" =~ [0-9]{1,} ]] && [ -s $WRK/fc_complete ] ; then
-    $SMSMETER progress $LL
+    meter progress $LL
     echo "COMPLETE" >> $listenfile
     echo "Last forecast $hourtext $listenhour found at $(date). Listener ends..."
     echo "Content of listener.txt"

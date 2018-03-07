@@ -81,7 +81,6 @@ export MAKE=make
 export MKDIR="mkdir -p"
 
 # mini-SMS
-export SMSMETER=${SMSMETER-$HM_LIB/msms/smsmeter}
 export CDP=${CDP-$HM_LIB/msms/sms_cdp}
 export JOBOUTDIR=$HM_DATA/sms_logfiles
 
