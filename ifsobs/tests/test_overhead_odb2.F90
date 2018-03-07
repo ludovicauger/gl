@@ -1,4 +1,5 @@
 program main
+#ifdef HAVE_ODB2
  ! Calculates the overhead runtime cost of using ifsobs rather than odb_api directly to run SQL SELECTs.
  !
  ! Method:
@@ -164,4 +165,5 @@ contains
 
  end subroutine parse_user_arguments
 
+#endif
 end program main
