@@ -199,7 +199,7 @@ if [ "$SCHEDULER" = "ECFLOW" ]; then
     ecflowui=${ECFLOWUI:-ecflowview}
     ps -u $myuid | grep -q $ecflowui || $ecflowui >/dev/null 2>&1 &
   }
-  exit
+  exit 0
 elif [ "$SCHEDULER" = "MSMS" ]; then
   if [ "$QSUB" = yes -a -s $HM_LIB/scr/mSMS.job ]; then
    cp $HM_LIB/scr/mSMS.job $HM_DATA
