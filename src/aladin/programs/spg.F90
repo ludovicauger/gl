@@ -695,7 +695,7 @@ Contains
       IF (IFAX(I+1) .GT. 5 .OR. N .LE. 4) IFAX(1) = -99
       IF (IFAX(1) .LE. 0 ) THEN 
         WRITE(6,*) ' SET99 -- INVALID N'
-        STOP'SET99'
+        STOP 'SET99'
       ENDIF
       CALL FFTRIG (TRIGS, N, MODE)
       RETURN
