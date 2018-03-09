@@ -457,6 +457,7 @@
  },
  NAMCT0=>{
   'LAROME' => '.TRUE.,',
+  'LMSGINIT' => '.FALSE.',
   'LNHDYN' => '.TRUE.,',
   'LPC_FULL' => '.FALSE.,',
   'LPC_NESC' => '.FALSE.,',

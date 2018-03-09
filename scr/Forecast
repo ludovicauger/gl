@@ -272,6 +272,7 @@ sed -e "s/BDINT/$LBDINT/" \
     -e "s/LSPBDC=.FALSE./LSPBDC=${lspbdc}/g" \
     -e "s/NFOST=0/NFOST=$NFOST/g" \
     -e "s/GRID_TYPE_LCQ=.FALSE./GRID_TYPE_LCQ=$GRID_TYPE_LCQ/g" \
+    -e "s/LMSGINIT=.FALSE./LMSGINIT=$LMSGINIT/g" \
     "$NAMELIST" > fort.4
 
 # Setup inline fullpos ( amendment to fort.4 )
