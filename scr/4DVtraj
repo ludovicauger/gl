@@ -56,10 +56,17 @@ res=$( echo $ILRES | cut -d, -f$loop )
 
 if [ "$CH_RES_SPEC" = yes ] ; then
 
-  cp   $WRK/anb_hr_begwin ICMSHTRAJINIT
-  cp   $WRK/anb_hr_begwin ICMSHTRAJANIN
-  cp   $WRK/anb_hr_begwin ICMSHTRAJFGIN
-  ln -sf $WRK/anb_hr_begwin ELSCFTRAJALBC000
+  if [ $loop = 1 -a "$FORCE1" = yes ] ; then
+    ln -sf  $WRK/first_guess ICMSHTRAJINIT
+    ln -sf  $WRK/first_guess ICMSHTRAJANIN
+    ln -sf  $WRK/first_guess ICMSHTRAJFGIN
+    ln -sf  $WRK/first_guess ELSCFTRAJALBC000
+  else
+    cp   $WRK/anb_hr_begwin ICMSHTRAJINIT
+    cp   $WRK/anb_hr_begwin ICMSHTRAJANIN
+    cp   $WRK/anb_hr_begwin ICMSHTRAJFGIN
+    ln -sf $WRK/anb_hr_begwin ELSCFTRAJALBC000
+  fi
 
 else
 
@@ -144,6 +151,12 @@ if [ "$SURFACE" == surfex ] ; then
   fi
 fi
 
+if [ "$FORCE1" = yes ] || [ $loop = 2 -a "$FORCE2" = yes ]; then
+  LFORCENL=.TRUE.
+  cp $WRK/fb_hr_begwin  ICMSHFORCIMIN
+else
+  LFORCENL=.FALSE.
+fi
 
 #--- prepare namelist
 NAMELIST=$WRK/$WDIR/namelist_traj4d
@@ -177,6 +190,7 @@ sed \
     -e "s/NBZONVAR_EW=NBZONVAR_EW/NBZONVAR_EW=$NBZONVAR_EW/g" \
     -e "s/NBUPTRA/${IUPTRA}/g" \
     -e "s/LVARBC=LVARBC/LVARBC=$LVARBC/g" \
+    -e "s/LFORCENL=LFORCENL/LFORCENL=$LFORCENL/g" \
    $NAMELIST > fort.4 || \
    { echo "Sorry, no namelist!" ; exit 1 ; }
 

@@ -691,6 +691,12 @@
   'SPGADTMIN_SDT' => ("$ENV{SPGADTMIN_SDT}" or '0.1').',',
   'SPGADTMAX_SDT' => ("$ENV{SPGADTMAX_SDT}" or '3.0').',',
  },
+ NAMSTOPH=>{
+'LFORCENL' => 'LFORCENL,',
+'NFORCESTART' => '0,',
+'NFORCEEND' => '1,',
+'AMAGSTOPH' => '1.0,',
+},
  NAMTOPH=>{
 'ETCVIM' => '5000.,',
 'ETNEBU' => '5000.,',
@@ -2436,6 +2442,10 @@
 'LRTTOV_INTERPOL' => ' .FALSE.,',
 'MEMIS_SW' => '1,',
 },
+ NAMLCZ=>{
+'LFORCE' => 'LFORCE,',
+},
+
  NAMVAR=>{
 'LANOBS' => '.FALSE.,',
 'LBGOBS' => '.FALSE.,',
@@ -2594,11 +2604,30 @@
  
 # 4DVAR minimization
 %minim4d=(
+NAMTESTVAR=>{
+  'NTESTVAR' => '2,',
+  'LADTEST' => '.TRUE.,',
+  'LTLTEST' => '.FALSE.,',
+  'LINTEST' => '.FALSE.,',
+  'LGRTEST' => '.FALSE.,',
+  'LCVTEST' => '.TRUE.,',
+ },
+ NAMARPHY=>{
+  'LKFBCONV' => '.FALSE.,',
+  'LKFBD' => '.FALSE.,',
+  'LKFBS' => '.FALSE.,',
+  'LMFSHAL' => '.TRUE.,',
+  'LMICRO' => '.TRUE.,',
+  'LMPA' => '.FALSE.,',
+  'LMSE' => '.FALSE.,',
+  'LTURB' => '.TRUE.,',
+ },
  NAMCFU=>{
   'LCUMFU' => '.FALSE.,',
   'LRAYS' => '.FALSE.,',
  },
  NAMCT0=>{
+  'LAROME' => '.FALSE.,',
   'LOBS' => '.TRUE.', 
   'NFRHIS' => '1000,',
   'NHISTS' => '0,',
@@ -2613,7 +2642,7 @@
   'N1POS' => '0,',
  },
  NAMDYN=>{
-  'TSTEP_TRAJ' => "$ENV{TSTEP_4D},",
+  'TSTEP_TRAJ' => "$ENV{TSTEPTRAJ},",
  },
  NAMDYNA=>{
   'LGRADSP'  => '.FALSE.,',
@@ -2633,8 +2662,8 @@
   'YL_NL%LSP' => '.FALSE.,',
   'YL_NL%LREQOUT' => '.FALSE.,',
   'YL_NL%NREQIN' => '0,',
-  'YQ_NL%LGP' => '.TRUE.,',
-  'YQ_NL%LSP' => '.FALSE.,',
+  'YQ_NL%LGP' => '.FALSE.,',
+  'YQ_NL%LSP' => '.TRUE.,',
   'YQ_NL%LGPINGP' => '.TRUE.,', 
   'YQ_NL%NREQIN' => '1,',
   'YR_NL%LGP' => '.TRUE.,',
@@ -2703,6 +2732,15 @@
  NAMRES=>{
   'NFRRES' => '10000,',
  },
+ NAMLCZ=>{
+  'LFORCE' => 'LFORCE,',
+ },
+ NAMSTOPH=>{
+  'LFORCENL' => 'LFORCENL,',
+  'NFORCESTART' => '0,',
+  'NFORCEEND' => '2,',
+  'AMAGSTOPH' => '1.0,',
+},
  NAMVAR=>{
   'LTOVSCV' => '.FALSE.,',
   'ALPHAG' => '1.0000000000,', 
@@ -2892,6 +2930,12 @@
   'LRTTOV_INTERPOL' => '.FALSE.,',
   'MEMIS_SW' => '1,',
  },
+NAMSTOPH=>{
+'LFORCENL' => 'LFORCENL,',
+'NFORCESTART' => '0,',
+'NFORCEEND' => '2,',
+'AMAGSTOPH' => '1.0,',
+},
  NAMXFU=>{
   'NRAZTS' => '-1',
  },

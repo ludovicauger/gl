@@ -229,6 +229,15 @@ if [ $PHYSICS = "arome" ] ; then
  fi
 fi
 
+#run fc with tendency increment but not in cold start
+
+if [ -f $WRK/fb_hr_begwin ]; then
+  LFORCENL=.TRUE.
+  cp $WRK/fb_hr_begwin  ICMSHHARMANIN
+else
+  LFORCENL=.FALSE.
+fi
+
 # Get resolution dependent SPPT settings in case of SPG
 spgparam=$CLIMDIR/SPG_param.sh
 if [ -s $spgparam ]; then
@@ -273,6 +282,7 @@ sed -e "s/BDINT/$LBDINT/" \
     -e "s/NFOST=0/NFOST=$NFOST/g" \
     -e "s/GRID_TYPE_LCQ=.FALSE./GRID_TYPE_LCQ=$GRID_TYPE_LCQ/g" \
     -e "s/LMSGINIT=.FALSE./LMSGINIT=$LMSGINIT/g" \
+    -e "s/LFORCENL=LFORCENL/LFORCENL=$LFORCENL/g" \
     "$NAMELIST" > fort.4
 
 # Setup inline fullpos ( amendment to fort.4 )

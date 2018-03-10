@@ -167,6 +167,8 @@ fi
         -e "s/LBGPERT=LBGPERT/LBGPERT=$LBGPERT/"  \
         -e "s/NBGVECS=NBGVECS/NBGVECS=$NBGVECS/"  \
         -e "s/DELTA=DELTA/DELTA=$DELTA/"  \
+        -e "s/LFORCE=LFORCE/LFORCE=.FALSE./"  \
+        -e "s/LFORCENL=LFORCENL/LFORCENL=.FALSE./"  \
         -e "s/LPERTRELAX=LPERTRELAX/LPERTRELAX=$LPERTRELAX/"  \
         $NAMELIST > fort.4 || \
         { echo "Sorry, no namelist!" ; exit 1 ; }

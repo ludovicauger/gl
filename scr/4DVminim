@@ -109,6 +109,38 @@ export ODB_ECMA_CREATE_POOLMASK=1
 export ODB_CCMA_CREATE_POOLMASK=1
 export ODB_CCMA_CREATE_DIRECT=1
 
+#    ***********
+# to prevent aborting when requeuing 4DVminim
+# only transform gpq to spq for 1st time
+if [ ! -f ../ELSCFHARMALBC000_2x_gp ] ; then
+
+# transfer 3 files: IC + 2xBC
+
+# Get LLL info for first guess 
+LLL=$( perl -e "printf('%4.4i', $FCINT -1)" )
+
+INT_BDFILE_STRING=`grep INT_BDFILE: $WRK/bdstrategy  | awk '{print $2}' `
+BDPATH=`dirname $INT_BDFILE_STRING`
+
+#enable requeing 4DVminim
+if [ ! -f ../ELSCFHARMALBC000_2x_gp_gp ] ; then
+  cp $WRK/ELSCF${CNMEXP}_${res}x+$LLL $WRK/ELSCF${CNMEXP}_${res}x+${LLL}_gp || exit 1
+  cp $BDPATH/ELSCFHARMALBC000_2x $BDPATH/ELSCFHARMALBC000_2x_gp || exit 1
+  cp $BDPATH/ELSCFHARMALBC001_2x $BDPATH/ELSCFHARMALBC001_2x_gp || exit 1
+fi
+
+#1st file
+Qtrans -o $WRK/ELSCF${CNMEXP}_${res}x+$LLL
+
+# 2nd file
+Qtrans -o $BDPATH/ELSCFHARMALBC000_2x
+
+#3rd file
+Qtrans -o $BDPATH/ELSCFHARMALBC001_2x
+
+fi # yes/no transform
+#    ***************
+
 IUPTRA=$(( $loop - 1 ))
 
 # Forecast settings shared between Forecast and 4DV[screen|minim|traj]
@@ -161,6 +193,18 @@ LSKIPMIN=.FALSE.
 LCHRESINCR=.FALSE.
 LNHDYN=.FALSE.
 LBBVARBC=.FALSE.
+
+if [ $loop = 1 -a "$FORCE1" = yes ] || [ $loop = 2 -a "$FORCE2" = yes ]; then
+  LFORCE=.TRUE.
+else
+  LFORCE=.FALSE.
+fi
+if [ $loop = 2 -a "$FORCE1" = yes ]; then
+  LFORCENL=.TRUE.
+  cp $WRK/f_lr_begwin  ICMSHFORCIMIN
+else
+  LFORCENL=.FALSE.
+fi
 
 
 NAMELIST=$WRK/$WDIR/namelist_minim4d
@@ -221,12 +265,14 @@ sed \
     -e "s/LCOMAD_SP=.TRUE./LCOMAD_SP=.FALSE./g" \
     -e "s/LCOMAD_GFL=.TRUE./LCOMAD_GFL=.FALSE./g" \
     -e "s/YQ_NL%LCOMAD=.TRUE./YQ_NL%LCOMAD=.FALSE./g" \
+    -e "s/LFORCE=LFORCE/LFORCE=$LFORCE/g" \
+    -e "s/LFORCENL=LFORCENL/LFORCENL=$LFORCENL/g" \
     $NAMELIST > fort.4 || \
     { echo "Sorry, no namelist!" ; exit 1 ; }
 
 # Get first guess and lateral boundaries
-
 LLL=$( perl -e "printf('%4.4i', $FCINT -1)" )
+
 cp $WRK/ELSCF${CNMEXP}_${res}x+$LLL ICMRFMINI0000
 
 if [ $loop -gt 1 ]; then
@@ -296,6 +342,7 @@ Cat_logs fort.4 EXSEG1.nam
 $MPPEXEC $BINDIR/$MODEL || exit 
 
 Cat_logs NODE.001_01
+cp NODE.001_01 ../NODE.001_01_$loop
 
 [[ -s drhook.prof.1 ]] && { tar cvf ${TASK}_prof.tar drhook.prof.* ; mv ${TASK}_prof.tar $ARCHIVE ; }
 
@@ -312,6 +359,12 @@ fi
 cp MXMINI999+0000 ../MXMINI999_${res}x+0000
 cp MXMINI999+0000 $ARCHIVE/an_lowres_$loop
 cp traj0${IUPTRA}+0000000 ../.
+
+# f_lr_begwin is required, in case of T A setup
+if [ $LFORCE = ".TRUE." ]; then
+  cp SVARPE999+0000 $WRK/f_lr_begwin
+fi
+
 
 rm MXMINI999+0000
 if [ "$CH_RES_SPEC" = yes ] ; then
@@ -380,6 +433,8 @@ if [ "$CH_RES_SPEC" = yes ] ; then
             -e "s/CUSTOP=CUSTOP/CUSTOP=\"t0\"/g" \
             -e "s/TSTEP=TSTEP/TSTEP=$TSTEP/g" \
             -e "s/LSLAG=LSLAG/LSLAG=.TRUE./g" \
+            -e "s/LFORCE=LFORCE/LFORCE=$LFORCE/g" \
+            -e "s/LFORCENL=LFORCENL/LFORCENL=$LFORCENL/g" \
             $NAMELIST > fort.4 || \
             { echo "Sorry, no namelist!" ; exit 1 ; }
 
@@ -400,9 +455,13 @@ ls -lrt
         exit 1
   fi
 
-  cp MXMIN1000-0999 $WRK/an_hr_begwin
-  cp MXMIN1000-0999 $ARCHIVE/an_hr_begwin
-
+  if [ $LFORCE = ".TRUE." ]; then
+    cp MXMIN1000-0999 $WRK/f_hr_begwin
+    cp MXMIN1000-0999 $ARCHIVE/f_hr_begwin
+  else
+    cp MXMIN1000-0999 $WRK/an_hr_begwin
+    cp MXMIN1000-0999 $ARCHIVE/an_hr_begwin
+  fi
 
 fi
 

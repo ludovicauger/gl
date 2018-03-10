@@ -47,7 +47,7 @@ USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NCONF, LSLAG, LTWOTL,  LELAM
 USE YOMVAR   , ONLY : LJC
-USE YOMLCZ   , ONLY : LFORCE, YSPFORCE,  LFORCEWR
+USE YOMLCZ   , ONLY : LFORCE, YSPFORCE
 USE YOEPHY   , ONLY : LEPHYS
 USE YOEPHLI  , ONLY : LPHYLIN
 USE TESTVAR_MIX  , ONLY : LTESTADJM
@@ -66,6 +66,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cosjc.intfb.h"
 #include "su3yom.intfb.h"
 #include "lcnorad.intfb.h"
+#include "spnorm.intfb.h"
+#include "gpnorm_gfl.intfb.h"
 
 !      -----------------------------------------------------------
 
@@ -101,13 +103,7 @@ CALL CNT4AD
 !              ---------------
 
 IF(LFORCE) THEN
-  IF (.NOT.LELAM) THEN
     CALL CAIN(YSPFORCE)
-  ELSE
-    LFORCEWR=.TRUE.
-    CALL LCNORAD
-    LFORCEWR=.FALSE.
-  ENDIF
 ENDIF
 
 !*       4.3   Jc COMPUTATION.

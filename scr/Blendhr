@@ -17,9 +17,15 @@ trap "Trapbody $WDIR ; exit 1" 0
 #
 
 # Get the input
-ln -s ../an_hr_begwin FILE1
-ln -s ../first_guess FILE2
-cp    ../an_hr_begwin FILE3
+if [ -f ../f_hr_begwin ]; then
+  ln -s ../f_hr_begwin FILE1
+  ln -s ../first_guess FILE2
+  cp ../f_hr_begwin FILE3
+else
+  ln -s ../an_hr_begwin FILE1
+  ln -s ../first_guess FILE2
+  cp    ../an_hr_begwin FILE3
+fi
 
 # TKE settings
 if [ "$PHYSICS" = alaro ] ; then
@@ -75,8 +81,11 @@ export DR_HOOK_NOT_MPI=1
 
 $MPPGL "$BINDIR"/BLEND  || exit 1
 
-mv FILE3 ../anb_hr_begwin
-
+if [ -f ../f_hr_begwin ]; then
+  mv FILE3 ../fb_hr_begwin
+else
+  mv FILE3 ../anb_hr_begwin
+fi
 
 
 

@@ -72,6 +72,7 @@ sed -e "s/BDINT/$LBDINT/" \
     -e "s/ICLOUDFRACTI/-1/g" \
     -e "s/LCLOUDFRACTI/.FALSE./g" \
     -e "s/ITKE/1/g" \
+    -e "s/LFORCENL=LFORCENL/LFORCENL=.FALSE./g" \
     $NAMELIST > fort.4
 
 Cat_logs fort.4

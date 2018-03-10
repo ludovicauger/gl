@@ -136,14 +136,6 @@ SINGLEOBS=no                            # Run single obs experiment with observa
 USE_MSG=no                              # Use MSG data for adjustment of inital profiles, EXPERIMENTAL! (no|yes)
 MSG_PATH=$SCRATCH/CLOUDS/               # Location of input MSG FA file, expected name is MSGcloudYYYYMMDDHH
 
-# **** 4DVAR ****
-NOUTERLOOP=2                            # 4DVAR outer loops, need to be 1 at present
-ILRES=2,2                               # Resolution (in parts of full) of outer loops
-TSTEP4D=120,120                         # Timestep length (seconds) of outer loops TL+AD
-TL_TEST=yes                             # Only active for playfile tlad_tests
-AD_TEST=yes                             # Only active for playfile tlad_tests
-CH_RES_SPEC=yes                         # yes => change of resolution of the increment spectrally; no => by FULLPOS
-
 # **** DFI setting ****
 TAUS=5400                               # cut-off frequency in second 
 TSPAN=5400                              # 7200s or 5400s
@@ -409,12 +401,10 @@ export FIELDMONITOR MAPBIN
 export BDFILE NCNAMES
 export ANAATMO ANASURF VLEV VER_SDATE ARCHIVE_ECMWF FLDEXTR SST_SOURCES
 export MAKEODB2
-export NOUTERLOOP ILRES TSTEP4D
 export OBDIR RADARDIR OBSMONITOR
 export DYNAMICS PHYSICS SURFACE DFI TAUS TSPAN LGRADSP LSPBDC LUNBC
 export CNMEXP RUNNING_MODE MASS_FLUX_SCHEME HARATU
 export INT_BDFILE INT_SINI_FILE
-export TL_TEST AD_TEST CH_RES_SPEC
 export ECOCLIMAP_VERSION SOIL_TEXTURE_VERSION LDB_VERSION ECOCLIMAP_PARAM_VERSION
 export SIMULATION_TYPE
 export ARSTRATEGY FREQ_RESET_TEMP FREQ_RESET_GUST
@@ -447,6 +437,8 @@ export TESTBED_LIST="AROME_3DVAR AROME_1D AROME AROME_MUSC \
                      HarmonEPS \
                      AROME_EPS_COMP" 
 #                    AROME_CLIMSIM \
+
+export TESTBED_LIST="AROME_3DVAR AROME_4DVAR"
 
 # Let the testbed continue when a child fails
 export CONT_ON_FAILURE=0

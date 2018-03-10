@@ -19,11 +19,13 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMJG    , ONLY : JB_STRUCT
 USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : LELAM
 USE YOMVAR   , ONLY : LJCDFI, NSIM4D, NITER4D, LMODERR
 USE YOMVRTL  , ONLY : LTLINT
 USE YOMCVA   , ONLY : SCALP_STRUCT, CVA_DATA
 USE YOMDIM   , ONLY : NSMAX, NMSMAX
 USE YOMJQ    , ONLY : SPJQMODERR
+USE YOMLCZ   , ONLY : LFORCE, LFORCEWR
 USE YOMMODERR, ONLY : NTYPE_MODERR,SPMODERR, GPMODERR,SPGPMODERR,NDIM_MODERR, &
  & NSERR, NVE2D, NVE3D, NGRBMERRCTL, NVE3SP, NVE2SP, NVE3GP, NVE2GP, &
  & NGRBMERRSP, NGRBMERRGP 
@@ -34,14 +36,15 @@ USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_FIELD, &
  & SELF_SUB, DOT_PRODUCT, SELF_MUL, DEALLOCATE_SPEC, ALLOCATE_SPEC, &
  & RANDOM_SPECTRAL_FIELD
 USE CONTROL_VECTORS
-
+USE YOMGFL   , ONLY : GFL, GFLT1
 IMPLICIT NONE
 
 TYPE(control_vector) :: YLCV_A, YLCV_B, YLCV_X, YLCV_Y
+TYPE(control_vector) :: YL_ZWORK1, YL_ZWORK2
 TYPE(spectral_field) :: YLSP_B, YLSP_X,YLSP_JQ
 TYPE(SPECTRAL_FIELD) :: YLSPEC
 TYPE(GRIDPOINT_FIELD) :: YLGRID
-REAL(KIND=JPRB) :: zz1, zz2, zz3
+REAL(KIND=JPRB) :: zz1, zz2, zz3, zz4
 LOGICAL :: LLDFI,LLSUB,LL1,LL0
 INTEGER(KIND=JPIM) :: iter4d,isim4d,ISEED,jj
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -59,10 +62,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "state2specad.intfb.h"
 #include "caininad.intfb.h"
 #include "cainin.intfb.h"
+#include "cain.intfb.h"
+#include "cainad.intfb.h"
 #include "spec_split.intfb.h"
 #include "spec_concat.intfb.h"
 #include "spec2grid.intfb.h"
 #include "spec2gridad.intfb.h"
+#include "lcnortl.intfb.h"
 ! ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('ADTEST',0,ZHOOK_HANDLE)
@@ -133,6 +139,18 @@ CALL SUCOS
 YLCV_Y=YLCV_A
 CALL CHAVARIN(YLCV_Y)
 
+IF (LFORCE) THEN
+  LFORCEWR=.TRUE.
+  CALL LCNORTL
+  LFORCEWR=.FALSE.
+  IF (.NOT.LELAM) THEN
+    YLCV_Y=0.0_JPRB
+    CALL CAIN(YLCV_Y)
+  ELSE
+    CALL CDSTA
+  ENDIF
+ENDIF 
+
 LTLINT=.TRUE.
 CALL CNT3TL
 LTLINT=.FALSE.
@@ -156,7 +174,11 @@ IF (LMODERR) THEN
 ELSE
   YLSP_X=0.0_JPRB
   CALL STATE2SPEC(YLSP_X)
-  zz1 = DOT_PRODUCT(YLSP_X,YLSP_B,.TRUE.)
+  IF (.NOT.LELAM) THEN
+    zz1 = DOT_PRODUCT(YLSP_X,YLSP_B,.TRUE.)
+  ELSE
+    zz1 = DOT_PRODUCT(YLSP_X,YLSP_B,.FALSE.)
+  ENDIF
 ENDIF
 
 ! ------------------------------------------------------------------
@@ -164,6 +186,9 @@ ENDIF
 ! -----------------------------------------------------
 
 CALL CDSTA
+! make sure all fields are zero
+GFL(:,:,:,:)=0.0_JPRB
+GFLT1(:,:,:,:)=0.0_JPRB
 
 IF (LMODERR) THEN
   YLCV_X=YLCV_B
@@ -189,8 +214,8 @@ LTESTADJM=.false.
 
 YLCV_Y=0.0_JPRB
 CALL CHAVARINAD(YLCV_Y)
-zz2 = DOT_PRODUCT(YLCV_A,YLCV_Y,SCALP_STRUCT%YSCALP)
 
+zz2 = DOT_PRODUCT(YLCV_A,YLCV_Y,SCALP_STRUCT%YSCALP)
 ! ------------------------------------------------------------------
 
 IF (zz1==0.0_JPRB) THEN
