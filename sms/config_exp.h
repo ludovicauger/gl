@@ -438,8 +438,6 @@ export TESTBED_LIST="AROME_3DVAR AROME_1D AROME AROME_MUSC \
                      AROME_EPS_COMP" 
 #                    AROME_CLIMSIM \
 
-export TESTBED_LIST="AROME_3DVAR AROME_4DVAR"
-
 # Let the testbed continue when a child fails
 export CONT_ON_FAILURE=0
 
