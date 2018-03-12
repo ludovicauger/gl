@@ -22,16 +22,20 @@ function dlocvarbc () {
   MM=`mandtg -month $1`
   DD=`mandtg -day $1`
   HH=`mandtg -hour $1`
+  exit_on_error=${3-0}
 
   dloc=$( ArchDir $ARCHIVE_ROOT $YY $MM $DD $HH )
 
-#OV begin
   if [ ! -s "$dloc/VARBC.cycle" ]; then
+    if [ "$RUNNING_MODE" = "operational" ]; then
       dloc=$ARCHIVE_ROOT/VARBC_latest
       [ ${ENSMBR--1} -ge 0 ] && dloc=$dloc/mbr$ENSMBR
       echo "No file available for $YY $MM $DD $HH, switched to $dloc"
+    else
+      echo "Fetch_assim_data: No file available for $YY $MM $DD $HH"
+      [[ $exit_on_error -eq 1 ]] && exit 1
+    fi
   fi
-#OV end
 
  eval $__resultvar="'$dloc'"
 
@@ -124,50 +128,36 @@ if [ $LVARBC = "T" ]; then
    [ "$RUNNING_MODE" = "operational" ] && BEG_DIFF=9999 
 
 
-   if [  $BEG_DIFF -le 30 -a "$VARBC_COLD_START" == "no" ]; then
+   if [ $BEG_DIFF -le $(( 24 + FCINT )) -a "$VARBC_COLD_START" == "no" ]; then
 
      #
      # Start from available data
      #
 
-   [[ $FCINT -eq 6 ]] && hhi='00 06 12 18'
-   [[ $FCINT -eq 3 ]] && hhi='00 03 06 09 12 15 18 21'
+     CHECK_DATE=$PREV_DATE
+     while [ $CHECK_DATE -lt $DTG ] ; do
 
-     for hh in $hhi ; do
+       CH=`mandtg -hour $CHECK_DATE`
 
-       CHECK_DATE=`mandtg $PREV_DATE + $hh`
-
-         dlocvarbc $CHECK_DATE DLOCVARBC
+       dlocvarbc $CHECK_DATE DLOCVARBC
 
        [[ -s ${DLOCVARBC} ]] || mkdir -p ${DLOCVARBC}
 
        # Fetch data 
        if [ ! -s ${DLOCVARBC}/VARBC.cycle ] ; then
-        
-         echo "Fetch the data from $HM_LIB/const/bias_corr"
-         # Set the proper VARBC period for coefficients
-         case $MM in
-           10|11|12|01|02|03)
-             EMONTH=WINTER
-           ;;
-           04|05|06|07|08|09)
-             EMONTH=SUMMER
-           ;;
-           *)
-             echo "This should never happen. MM is $MM"
-             exit 1
-         esac 
 
-         cp $HM_LIB/const/bias_corr/VARBC.cycle.$DOMAIN.$EMONTH.$HH ${DLOCVARBC}/VARBC.cycle || \
-         { echo "Could not find cold start VARBC data VARBC.cycle.$EMONTH.$HH" ; exit 1 ; }
-              ls -lrt ${DLOCVARBC}
+         INFILE=$HM_LIB/const/bias_corr/$DOMAIN/VARBC.cycle.$CH
+
+         cp -v $INFILE ${DLOCVARBC}/VARBC.cycle || \
+         { echo "Could not find cold start VARBC data $INFILE" ; exit 1 ; }
        fi
+       CHECK_DATE=`mandtg $CHECK_DATE + $FCINT`
 
      done
 
    fi
 
-   if [ \( "$VARBC_COLD_START" = "yes" -a $BEG_DIFF -gt 30 \) -o "$VARBC_COLD_START" = "no" ]; then
+   if [ \( "$VARBC_COLD_START" = "yes" -a $BEG_DIFF -gt $(( 24 + FCINT ))  \) -o "$VARBC_COLD_START" = "no" ]; then
 
 
      #
@@ -177,7 +167,7 @@ if [ $LVARBC = "T" ]; then
      maxtries=1
      [ "$RUNNING_MODE" = "operational" ] && maxtries=7
      fetch_varbc_file $PREV_DATE $maxtries FINAL_DTG
-     dlocvarbc $FINAL_DTG VARBC_dir0
+     dlocvarbc $FINAL_DTG VARBC_dir0 1
 
      [ -s $VARBC_dir0/VARBC.cycle -o -s $VARBC_dir0/VARBC.cycle.$HH ] || \
         { echo "You don't have a VARBC table in $VARBC_dir0 from an earlier run" ; exit 1 ; }
@@ -197,8 +187,8 @@ if [ $LVARBC = "T" ]; then
        fetch_varbc_file $PREV_CYC1 1 FINAL_DTG1
        fetch_varbc_file $PREV_CYC2 1 FINAL_DTG2
 
-       dlocvarbc $PREV_CYC1 VARBC_dir1
-       dlocvarbc $PREV_CYC2 VARBC_dir2
+       dlocvarbc $PREV_CYC1 VARBC_dir1 1
+       dlocvarbc $PREV_CYC2 VARBC_dir2 1
 
        hh1=`mandtg -hour $FINAL_DTG1`
        hh2=`mandtg -hour $FINAL_DTG2`
