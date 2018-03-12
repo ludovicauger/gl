@@ -18,17 +18,13 @@ Workdir $WDIR
 
 trap "Trapbody $WDIR ; exit 1" 0
 
-OBDIR=$( Parse_dates.pl $OBDIR $DTG )
-
-RADARDIR=${RADARDIR:-$OBDIR}
+RADARDIR=$( Parse_dates.pl ${RADARDIR:-$OBDIR} $DTG )
 RADARTMP=$WRK/radardata
 RecreateDir $RADARTMP
 
 # Extract time information
 DATE=$( mandtg -date $DTG )
 HH=$( mandtg -hour $DTG )
-echo $DATE
-
 
 #
 # Loop over input data for all datatypes
@@ -39,6 +35,7 @@ echo $DATE
 #
 for FORMAT in OPHDF5 ; do
   case $FORMAT in
+
     OPHDF5)
    # Just copy the files to the workdirectory since we read the OPERA (ODIM) HDF5-files directly
 ##for COUNTRY in DK SE FI NO PL DE BE FR NL EE; do
