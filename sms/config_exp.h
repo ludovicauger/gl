@@ -136,6 +136,17 @@ SINGLEOBS=no                            # Run single obs experiment with observa
 USE_MSG=no                              # Use MSG data for adjustment of inital profiles, EXPERIMENTAL! (no|yes)
 MSG_PATH=$SCRATCH/CLOUDS/               # Location of input MSG FA file, expected name is MSGcloudYYYYMMDDHH
 
+# **** 4DVAR settings ****
+NOUTERLOOP=2                            # 4DVAR outer loops, need to be 1 at present
+ILRES=2,2                               # Resolution (in parts of full) of outer loops
+TSTEP4D=120,120                         # Timestep length (seconds) of outer loops TL+AD
+TSTEPTRAJ=600                           # How often the model state is saved for linearization
+TL_TEST=yes                             # Only active for playfile tlad_tests
+AD_TEST=yes                             # Only active for playfile tlad_tests
+CH_RES_SPEC=yes                         # yes => change of resolution of the increment spectrally; no => by FULLPOS
+FORCE1=no                               # yes => tendency increment; no => analysis increment in loop 1
+FORCE2=no                               # yes => tendency increment; no => analysis increment in loop 2
+
 # **** DFI setting ****
 TAUS=5400                               # cut-off frequency in second 
 TSPAN=5400                              # 7200s or 5400s
@@ -411,6 +422,8 @@ export ARSTRATEGY FREQ_RESET_TEMP FREQ_RESET_GUST
 export IO_SERVER IO_SERVER_BD
 export MAIL_ON_ABORT
 export USE_MSG MSG_PATH
+export NOUTERLOOP ILRES TSTEP4D TSTEPTRAJ TL_TEST AD_TEST CH_RES_SPEC
+export FORCE1 FORCE2
 export VERT_DISC ALARO_VERSION NAMELIST_BASE
 
 export PERTATMO PERTSURF SLAFLAG SLAFK SLAFDIFF SPPT
