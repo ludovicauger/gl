@@ -30,6 +30,7 @@ echo "Copy $sfxin to $output for surface perturbations"
 M=1000000
 e=$( perl -e '$e=shift;$e=~s/^0+//;print $e' "$ENSMBR" )
 iseed=$( perl -e "printf '%d', $M*$e + $DTG % $M" )
+ipatch=${NPATCH:-1}
 # The next three are default values, see table below for overriding per parameter
 iradius=12
 iiter=10
@@ -38,6 +39,7 @@ cat > PERTSFC.dir <<EOF
 '$output'
 $iseed
 $e
+$ipatch
 $iradius
 $iiter
 $zstd_clip
