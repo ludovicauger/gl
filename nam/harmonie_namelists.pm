@@ -3248,6 +3248,9 @@ NANBOB=>{
  NAMCT1=>{
   'N1SFXHIS' => '0,',
  },
+ NAMSTOPH=>{
+ 'LFORCENL' => '.FALSE.,',
+ },
  NAMXFU=>{
   'NRAZTS' => '-1,',
  },
