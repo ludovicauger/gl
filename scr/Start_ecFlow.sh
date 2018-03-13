@@ -23,7 +23,6 @@ ecflow_client --port $ECF_PORT --host $ECF_HOST --ping  || \
 { unset LL_CLA; ecflow_start.sh -d $JOBOUTDIR; }
  
 ## The default values are recovered from ecflow_start.sh 
-## ECF_NODE = ECF_HOST
 
 cd $HM_DATA 
 echo "ecflow_client --port "$ECF_PORT" --host "$ECF_HOST" --begin" $EXP

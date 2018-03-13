@@ -71,7 +71,7 @@ function Find_FG {
 
 function Update_is_coldstart() {
     echo ${1-"yes"} > $WRK/is_coldstart
-    snode=${SMSNODE:-${ECF_NODE:-'localhost'}}
+    snode=${SMSNODE:-${ECF_HOST:-'localhost'}}
     if [ "$HOSTNAME" != "$snode" ]; then
 	${RCP-rcp} $WRK/is_coldstart $snode:$HM_DATA0/$CYCLEDIR
     fi

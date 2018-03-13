@@ -15,7 +15,7 @@ s:smskill:ecf_kill:g
 s:smssubmit:ecf_submit:g
 s:smsstatus:ecf_status:g
 s:SMSNAME:ECF_NAME:g
-s:SMSNODE:ECF_NODE:g
+s:SMSNODE:ECF_HOST:g
 s:SMSPASS:ECF_PASS:g
 s:SMS_PROG:ECF_PORT:g
 s:SMSINCLUDE:ECF_INCLUDE:g
