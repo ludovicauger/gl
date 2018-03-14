@@ -43,6 +43,7 @@ USE MODD_FLOOD_PAR
 USE MODD_SNOW_PAR,  ONLY : XEMISSN, XANSMIN, XANSMAX, &
                            XAGLAMIN, XAGLAMAX, XHGLA, &
                            XWSNV, XZ0SN, XZ0HSN, &
+                           XZ0SN_ICE, XZ0HSN_ICE, &
                            XTAU_SMELT
 !
 USE MODI_GET_LUOUT
@@ -64,7 +65,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 NAMELIST/NAM_SURF_CSTS/ XEMISSN, XANSMIN, XANSMAX, XAGLAMIN, XAGLAMAX, &
                         XALBWAT, XALBCOEF_TA96, XALBSCA_WAT, XEMISWAT, &
                         XALBWATICE, XEMISWATICE, XHGLA, XWSNV, XCFFV,  &
-                        XZ0SN, XZ0HSN, XTAU_SMELT  
+                        XZ0SN, XZ0HSN, XTAU_SMELT, XZ0SN_ICE, XZ0HSN_ICE
 !
 !-------------------------------------------------------------------------------
 !*	 1. Default values
@@ -128,6 +129,14 @@ XZ0SN = 0.001
 ! Roughness length for heat of pure snow surface (m)
 !
 XZ0HSN = 0.0001
+!
+! Roughness length of pure snow in sea ice (m)
+!
+XZ0SN_ICE = 0.001
+!
+! Roughness length for heat of pure snow on sea ice (m)
+!
+XZ0HSN_ICE = 0.0001
 !
 ! Snow Melt timescale with D95 (s): needed to prevent time step 
 ! dependence of melt when snow fraction < unity.

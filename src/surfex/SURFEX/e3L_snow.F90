@@ -74,7 +74,7 @@ MODULE E3L_SNOW
         LSNOW_IDEAL, &
         XWSNOW, XTSNOW, XRSNOW, XASNOW, &
         XSG1SNOW, XSG2SNOW, XHISTSNOW, XAGESNOW
-      USE MODD_SNOW_PAR, ONLY : XZ0SN, XEMISSN
+      USE MODD_SNOW_PAR, ONLY : XEMISSN
       USE MODD_SEAFLUX_N, ONLY: XSST, TTIME
       USE MODD_PREP, ONLY: LINTERP
 
@@ -451,8 +451,8 @@ MODULE E3L_SNOW
       USE MODD_SNOW_PAR,       ONLY: XRHOSMAX_ES,   &
                                      XSNOWDMIN,     &
                                      XRHOSMIN_ES,   &
-                                     XZ0SN,         &
-                                     XZ0HSN
+                                     XZ0SN_ICE,     &
+                                     XZ0HSN_ICE
       USE MODD_SURF_ATM,       ONLY: XRIMAX
       USE MODD_SURF_PAR,       ONLY: XUNDEF
       USE MODD_TYPE_DATE_SURF, ONLY: DATE_TIME
@@ -579,9 +579,9 @@ MODULE E3L_SNOW
             ZP_EXNA    (JJ)   = FORC%EXNA          (JI)
             ZP_DIRCOSZW(JJ)   = 1.
             ZP_ZREF    (JJ)   = FORC%ZREF          (JI)
-            ZP_Z0NAT   (JJ)   = XZ0SN
-            ZP_Z0HNAT  (JJ)   = XZ0HSN
-            ZP_Z0EFF   (JJ)   = XZ0SN
+            ZP_Z0NAT   (JJ)   = XZ0SN_ICE
+            ZP_Z0HNAT  (JJ)   = XZ0HSN_ICE
+            ZP_Z0EFF   (JJ)   = XZ0SN_ICE
             ZP_ALB     (JJ)   = 0.5
             ZP_SOILCOND(JJ)   = SNOW%SOIL_HEAT_COND(JI)
             ZP_D_G     (JJ)   = SNOW%SOIL_DZ       (JI)
@@ -715,8 +715,8 @@ MODULE E3L_SNOW
 
         END IF
         
-        DIAG%PZ0ICE  = XZ0SN
-        DIAG%PZ0HICE = XZ0HSN
+        DIAG%PZ0ICE  = XZ0SN_ICE
+        DIAG%PZ0HICE = XZ0HSN_ICE
         !-----------------------------------------------------------------------
         
         IF( LHOOK ) CALL DR_HOOK( 'E3L_SNOW:INTERNAL_RUN', 1, ZHOOK_HANDLE )

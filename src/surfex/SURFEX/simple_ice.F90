@@ -287,6 +287,16 @@ MODULE SIMPLE_ICE
         LEXTRAPOLATE_FROM_FORECAST = .FALSE.
         !-----------------------------------------------------------------------
 
+        ! Prepare ice and snow models without setting it's state
+        IF( .NOT. ASSOCIATED(M%T) ) THEN
+            CALL M%CONSTRUCT( SIZE( XSST ) )
+            CALL M%GET_MODEL_FIELDS( M%MF )
+        END IF
+        !-----------------------------------------------------------------------
+
+        ALLOCATE( XICE_TUNIF( M%NUM_LAYERS ), TMP( M%NUM_LAYERS + 2 ) )
+        XICE_TUNIF = XUNDEF
+
         !-----------------------------------------------------------------------
         ! Read namelist with prep options for SIMPLE_ICE scheme
         CALL OPEN_NAMELIST( HPROGRAM, INAM  )
@@ -311,16 +321,6 @@ MODULE SIMPLE_ICE
             END IF
         END IF
         
-        !-----------------------------------------------------------------------
-        ! Prepare ice and snow models without setting it's state
-        IF( .NOT. ASSOCIATED(M%T) ) THEN
-            CALL M%CONSTRUCT( SIZE( XSST ) )
-            CALL M%GET_MODEL_FIELDS( M%MF )
-        END IF
-        !-----------------------------------------------------------------------
-        ALLOCATE( XICE_TUNIF( M%NUM_LAYERS ), TMP( M%NUM_LAYERS + 2 ) )
-        
-        XICE_TUNIF = XUNDEF
         
         IF( LFAKE_PREP ) THEN
             WRITE(*,*) 'FAKE PREP: do nothing...'
@@ -621,8 +621,8 @@ MODULE SIMPLE_ICE
                                XUTILGUST,       &
                                XRIMAX  
       
-      USE MODD_SNOW_PAR, ONLY: XZ0SN,   &
-                               XZ0HSN
+      USE MODD_SNOW_PAR, ONLY: XZ0SN_ICE,   &
+                               XZ0HSN_ICE
       
       USE MODE_THERMOS,  ONLY: QSATI,    &
                                DQSATI
@@ -756,8 +756,8 @@ MODULE SIMPLE_ICE
         Z_RI(:) = MIN(Z_RI(:),XRIMAX)
 
         !   Z0 for  sea ice
-        Z_Z0HICE(:) = XZ0HSN
-        Z_Z0ICE (:) = XZ0SN
+        Z_Z0HICE(:) = XZ0HSN_ICE
+        Z_Z0ICE (:) = XZ0SN_ICE
 
         !   Drag coefficient
         Z_VMOD = WIND_THRESHOLD( FORC%V, FORC%UREF )

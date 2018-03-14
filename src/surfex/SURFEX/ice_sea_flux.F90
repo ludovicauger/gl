@@ -54,7 +54,7 @@ USE MODD_CSTS,       ONLY : XG, XCPD
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 USE MODD_SURF_ATM,   ONLY : LDRAG_COEF_ARP, LRRGUST_ARP, XRRSCALE, &
                               XRRGAMMA, XUTILGUST     
-USE MODD_SNOW_PAR,   ONLY : XZ0SN, XZ0HSN
+USE MODD_SNOW_PAR,   ONLY : XZ0SN_ICE, XZ0HSN_ICE
 !
 USE MODI_SURFACE_RI
 USE MODI_SURFACE_AERO_COND
@@ -158,9 +158,9 @@ PQSAT(:) = QSAT(PTICE(:),PPS(:))
 !       2.2    Z0 for  sea ice
 !              --------------------
 !
-PZ0HICE(:) = XZ0HSN
+PZ0HICE(:) = XZ0HSN_ICE
 !
-PZ0ICE (:) = XZ0SN
+PZ0ICE (:) = XZ0SN_ICE
 !
 !       2.3    Drag coefficient
 !              ----------------
