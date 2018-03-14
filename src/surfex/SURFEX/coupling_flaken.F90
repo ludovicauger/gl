@@ -481,7 +481,7 @@ IF (CFLK_FLUX=='FLAKE') THEN  !compute some variables not present in FLake code
   ZQSAT(:) = QSAT(XTS(:),PPS(:))
 ENDIF
 !
- CALL DIAG_INLINE_FLAKE_n(PTA, XTS, ZQA, PPA, PPS, PRHOA, PU, PV, PZREF, PUREF,  &
+ CALL DIAG_INLINE_FLAKE_n(PTSTEP, PTA, XTS, ZQA, PPA, PPS, PRHOA, PU, PV, PZREF, PUREF,  &
                          ZCD, ZCDN, ZCH, ZRI, ZHU, XZ0, ZZ0H, ZQSAT,            &
                          PSFTH, PSFTQ, PSFU, PSFV, PDIR_SW, PSCA_SW, PLW,       &
                          ZDIR_ALB, ZSCA_ALB, ZEMIS, ZTRAD                       )  

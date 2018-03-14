@@ -113,27 +113,10 @@ ELSE IF (CWATER=='FLAKE ') THEN
                         PRN, PH, PLE, PLEI, PGFLUX, PRI, PCD, PCH, PCE,   &
                         PQS, PZ0, PZ0H,                                   &
                         PT2M, PTS, PQ2M, PHU2M, PZON10M, PMER10M,         &
-                        PSWD, PSWU, PLWD, PLWU, PSWBD, PSWBU, PFMU, PFMV  )  
-!
-! new diag not yet inplemeted in flake
-!
-  PRNC     = XUNDEF
-  PHC      = XUNDEF
-  PLEC     = XUNDEF
-  PLEIC    = XUNDEF
-  PGFLUXC  = XUNDEF
-  PSWDC    = XUNDEF
-  PSWUC    = XUNDEF
-  PLWDC    = XUNDEF
-  PLWUC    = XUNDEF
-  PFMUC    = XUNDEF
-  PFMVC    = XUNDEF
-  PT2M_MIN = XUNDEF
-  PT2M_MAX = XUNDEF 
-  PHU2M_MIN= XUNDEF
-  PHU2M_MAX= XUNDEF  
-  PWIND10M = XUNDEF
-  PWIND10M_MAX = XUNDEF  
+                        PSWD, PSWU, PLWD, PLWU, PSWBD, PSWBU, PFMU, PFMV, &
+                        PRNC, PHC, PLEC, PGFLUXC, PSWDC, PSWUC, PLWDC,    &
+                        PLWUC, PFMUC, PFMVC, PT2M_MIN, PT2M_MAX, PLEIC,   &
+                        PHU2M_MIN, PHU2M_MAX, PWIND10M, PWIND10M_MAX      )
 !
 ELSE IF (CWATER=='FLUX  ') THEN
   CALL DIAG_IDEAL_n(HPROGRAM, PQS, PZ0, PZ0H, PH, PLE, PRN, PGFLUX)
