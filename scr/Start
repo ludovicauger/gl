@@ -174,9 +174,6 @@ if [ ! "$resume" ]; then
    [ -d $EXP ] && find $EXP -name '*.[1-9]' -exec rm -f {} \; # old logfiles
 fi
 
-# Check mini-SMS is running on HOST0
-[ "$HOST0" = `hostname` ] || { echo "HOST0 must equal '`hostname`' but it is '$HOST0' - correct in Env_system ($ENV_SYSTEM)" >&2; exit 1; }
-
 export STDOUT_PREFIX=HM_   # So mini-XCdp can find the collected logs
 
 # Disable the old graphics if the HTTP server is enabled
@@ -201,6 +198,9 @@ if [ "$SCHEDULER" = "ECFLOW" ]; then
   }
   exit 0
 elif [ "$SCHEDULER" = "MSMS" ]; then
+  # Check mini-SMS is running on HOST0
+  [ "$HOST0" = `hostname` ] || { echo "HOST0 must equal '`hostname`' but it is '$HOST0' - correct in Env_system ($ENV_SYSTEM)" >&2; exit 1; }  # Disable the old graphics if the HTTP server is enabled
+
   if [ "$QSUB" = yes -a -s $HM_LIB/scr/mSMS.job ]; then
    cp $HM_LIB/scr/mSMS.job $HM_DATA
    # no automatic monitor in this case
@@ -219,20 +219,20 @@ elif [ "$SCHEDULER" = "MSMS" ]; then
   echo "loggings and error messages go to $HM_DATA:"
   echo "   mSMS.log contains log of mini-SMS"
   echo "   $PLAYFILE.log contains log of the run, produced by SMS"
+  # Start standalone monitor talking to mSMS over http connection
+  if [ ${mSMS_WEBPORT-1} -eq 1 ]; then
+      echo "mXCdp.pl started in the background, output in $HM_DATA/mXCdp.log"
+      nohup ${PERL_TK-perl} -S mXCdp.pl > mXCdp.log 2>&1 &
+  else
+      echo "No monitor started for this run, type \"Harmonie mon\" to start it."
+  fi
+
+  if [ "${mSMS_WAIT-no}" = "yes" ]; then
+   wait
+  else
+   true
+  fi
 else
   echo "Unkown scheduler:$SCHEDULER"
   exit 1 
-fi
-
-# Start standalone monitor talking to mSMS over http connection
-if [ ${mSMS_WEBPORT-1} -eq 1 ]; then
-   echo "mXCdp.pl started in the background, output in $HM_DATA/mXCdp.log"
-   nohup ${PERL_TK-perl} -S mXCdp.pl > mXCdp.log 2>&1 &
-else
-   echo "No monitor started for this run, type \"Harmonie mon\" to start it."
-fi
-if [ "${mSMS_WAIT-no}" = "yes" ]; then
-   wait
-else
-   true
 fi

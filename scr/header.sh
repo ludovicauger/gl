@@ -14,7 +14,7 @@ Workdir () {
 Trapbody () {
    _this_=`basename $0`$2
    if [ $RUNNING_MODE = "operational" -a $FORGIVE_ME -eq 1 ] ; then
-    echo $( date +"%Y-%m-%d %T" ) DTG=${DTG}: >> $HM_DATA/severe_warnings.txt
+    echo $( date +"%Y-%m-%d %T" ) DTG=${DTG} MBR=${ENSMBR}: >> $HM_DATA/severe_warnings.txt
     echo "$_this_ failed " >> $HM_DATA/severe_warnings.txt
     exit 0
    else
