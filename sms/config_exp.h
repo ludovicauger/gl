@@ -436,6 +436,8 @@ if [ "$SPPT" == yes ]; then
   export LSPG_SDT SPGQ_SDT SPGADTMIN_SDT SPGADTMAX_SDT
 fi
 export SCALE_PERT EREF
+export XZ0SN XZ0HSN
+export H_TREE_FILE
 
 # Define your testbed list here
 # The definition of the different configurations can be found in scr/Harmonie_testbed.pl

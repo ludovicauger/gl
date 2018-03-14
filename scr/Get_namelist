@@ -128,6 +128,12 @@ else
  SFX_OUTPUT_OPTIONS=""
 fi
 
+if [ -z "$H_TREE_FILE" ] ; then
+ SFX_TREE_OPTIONS=""
+else
+ SFX_TREE_OPTIONS="tree_height_pgd"
+fi
+
 CISBAL=$( echo $CISBA | sed "s/\-//" )
 
 # Extra physics options
@@ -227,7 +233,7 @@ for NAMELIST in $NAMELISTS ; do
     ;;
 
   sfx_pgd)
-    NAMELIST_CONFIG="-n surfex_namelists.pm isba_$CISBAL isba_pgd pgd ${PHYSICS}_pgd"
+    NAMELIST_CONFIG="-n surfex_namelists.pm isba_$CISBAL isba_pgd pgd ${PHYSICS}_pgd $SFX_TREE_OPTIONS"
     ;;
 
   prolog_prep)
