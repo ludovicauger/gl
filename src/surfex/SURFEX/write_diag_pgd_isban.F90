@@ -42,7 +42,8 @@ USE MODD_ISBA_n,     ONLY : NPATCH, CPHOTO, CHORT, CISBA,                       
                               XZ0REL, XVEGTYPE_PATCH, XALBNIR, XALBVIS, XALBUV,     &
                               XPATCH, XWATSUP, TSEED, TREAP, XIRRIG, XD_ICE,        &
                               XROOTFRAC, NWG_LAYER, XDROOT, XDG2,                   &
-                              XWSAT, XWFC, XWWILT, XRUNOFFD, CSOC, XFRACSOC   
+                              XWSAT, XWFC, XWWILT, XRUNOFFD, CSOC, XFRACSOC,        &
+                              XH_TREE
 USE MODD_AGRI,       ONLY : LAGRIP
 !
 USE MODD_DIAG_MISC_ISBA_n,ONLY : LSURF_DIAG_ALBEDO
@@ -302,6 +303,10 @@ YCOMMENT='surface emissivity (-)'
 YRECFM='WRMAX_CF'
 YCOMMENT='coefficient for maximum water interception (-)'
  CALL WRITE_SURF(HPROGRAM,YRECFM,XWRMAX_CF(:,:),IRESP,HCOMMENT=YCOMMENT)
+!
+YRECFM='H_TREE' 
+YCOMMENT='tree height (m)' 
+ CALL WRITE_SURF(HPROGRAM,YRECFM,XH_TREE(:,:),IRESP,HCOMMENT=YCOMMENT) 
 !
 !-------------------------------------------------------------------------------
 !
