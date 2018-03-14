@@ -24,12 +24,15 @@ fi
 
 THIS_ARCH=$1
 
+ENSCTL=${ENSCTL:--1}
+ENSMBR=${ENSMBR:--1}
+
 
 LIST_OF_FILES=""
 
 # Create the directory for this hour
 EARK=${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH
-[ ${ENSMBR--1} -ge 0 ] && EARK=$EARK/mbr$ENSMBR
+[ ${ENSMBR} -ge 0 ] && EARK=$EARK/mbr$ENSMBR
 Access_lpfs -mkdir $EARK
 
 cd $ARCHIVE
@@ -170,7 +173,7 @@ elif [ $THIS_ARCH == "converted" ] ; then
 
   fi
 
- elif [ "${ARSTRATEGY-medium}" = medium -a ${ENSMBR--1} -ge 0 ]; then
+ elif [ "${ARSTRATEGY-medium}" = medium -a ${ENSMBR} -ge 0 ]; then
    # For an EPS run we archive the grib files but not the FA files
    for F in $( find . -name "*grib*" ) ; do
      Access_lpfs -to $F $EARK/$F
