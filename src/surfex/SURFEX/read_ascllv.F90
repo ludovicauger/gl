@@ -30,6 +30,7 @@ USE MODI_OPEN_FILE
 USE MODI_CLOSE_FILE
 USE MODI_PT_BY_PT_TREATMENT
 USE MODI_GET_LUOUT
+USE MODD_SURF_PAR,   ONLY : XUNDEF
 !
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -75,6 +76,8 @@ DO
 !            -----------------------
 !
   READ(IGLB,*,END=99) ZLAT,ZLON,ZVALUE
+!
+  IF (ZVALUE==XUNDEF) CYCLE
 !
 !----------------------------------------------------------------------------
 !
