@@ -653,7 +653,7 @@ endloop # ENSMBR
 
 if( $ENV{FESTAT} eq 'yes' )
       task Femars
-         trigger ( Cycle == active or Cycle == complete )
+         trigger ( Cycle == complete )
       task Festat
          trigger ( Femars == complete )
 endif

@@ -123,7 +123,7 @@ set -e
     NN=$(( $NN + 1 ))
     NNN=`perl -e "printf('%3.3i', '$NN')"`
 
-   $MPPEXEC $BINDIR/MASTERODB -t1. -maladin -eSTAT -fh0 -asli -c001 -vmeteo || exit
+   $MPPEXEC $BINDIR/$MODEL || exit
 
    mv gribdiff $ARCHIVE/ensdiff_${DATE}_${F4}_$NNN || exit
    FILES="$FILES ensdiff_${DATE}_${F4}_$NNN"

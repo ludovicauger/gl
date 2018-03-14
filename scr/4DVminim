@@ -440,8 +440,7 @@ if [ "$CH_RES_SPEC" = yes ] ; then
 
   Cat_logs fort.4
 
-  $MPPEXEC $BINDIR/$MODEL -c131 -maladin -vmeteo -eMIN1 -t001 \
-                            -ft0 -asli -procs ${NPROC} || exit
+  $MPPEXEC $BINDIR/$MODEL || exit 
 
   Cat_logs NODE.001_01
  
