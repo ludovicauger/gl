@@ -174,11 +174,6 @@ if [ ! "$resume" ]; then
    [ -d $EXP ] && find $EXP -name '*.[1-9]' -exec rm -f {} \; # old logfiles
 fi
 
-export STDOUT_PREFIX=HM_   # So mini-XCdp can find the collected logs
-
-# Disable the old graphics if the HTTP server is enabled
-[ ${mSMS_WEBPORT-1} -gt 0 ] && export mXCdp=DISABLE
-
 # Submit mSMS.pl to a batch queuing system if instructed so
 if [ "$SCHEDULER" = "ECFLOW" ]; then
   export ECF_LOGHOST=${ECF_HOST-localhost}
@@ -200,6 +195,8 @@ if [ "$SCHEDULER" = "ECFLOW" ]; then
 elif [ "$SCHEDULER" = "MSMS" ]; then
   # Check mini-SMS is running on HOST0
   [ "$HOST0" = `hostname` ] || { echo "HOST0 must equal '`hostname`' but it is '$HOST0' - correct in Env_system ($ENV_SYSTEM)" >&2; exit 1; }  # Disable the old graphics if the HTTP server is enabled
+  [ ${mSMS_WEBPORT-1} -gt 0 ] && export mXCdp=DISABLE
+  export STDOUT_PREFIX=HM_   # So mini-XCdp can find the collected logs
 
   if [ "$QSUB" = yes -a -s $HM_LIB/scr/mSMS.job ]; then
    cp $HM_LIB/scr/mSMS.job $HM_DATA
