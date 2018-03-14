@@ -98,7 +98,7 @@ IMPLICIT NONE
 !*      0.2    declarations of local variables
 !
 INTEGER :: ILUOUT, INI
-INTEGER :: JP, JL, JJ
+INTEGER :: JP, JL, JJ, JPATCH
 INTEGER :: ISNOW          ! patch number where permanent snow is
 REAL    :: ZWORK, ZLOG, ZWTOT, ZMATPOT
 !
@@ -216,10 +216,16 @@ ENDIF
 ! 
 !*      4.b     Possibility for setting an upper limit on the initial snow water equivalent field 
 IF (LSWEMAX) THEN 
-  SMAX = MAXVAL(TSNOW%WSNOW(:,:,:)) 
-  WRITE(*,*) ' MAX(Snow content (kg/m2)): ', SMAX 
-  WRITE(*,*) ' Set MAX to', XSWEMAX, '(kg/m2)' 
-  TSNOW%WSNOW(:,:,:) = MIN(TSNOW%WSNOW(:,:,:),XSWEMAX) 
+  SMAX = MAXVAL(TSNOW%WSNOW(:,:,:))
+  WRITE(*,*) ' MAX(Snow content (kg/m2)): ', SMAX
+  WRITE(*,*) ' Set MAX to', XSWEMAX, '(kg/m2)'
+  DO JP=1,SIZE(TSNOW%WSNOW,1)
+    DO JPATCH=1,SIZE(TSNOW%WSNOW,3)
+      IF (ANY(TSNOW%WSNOW(JP,:,JPATCH) /= XUNDEF )) THEN
+        TSNOW%WSNOW(JP,:,JPATCH) = MIN(TSNOW%WSNOW(JP,:,JPATCH),XSWEMAX/REAL(TSNOW%NLAYER))
+      ENDIF
+    ENDDO
+  ENDDO
   SMAX = MAXVAL(TSNOW%WSNOW(:,:,:)) 
   WRITE(*,*) ' MAX(Snow content (kg/m2)): ', SMAX 
 ENDIF

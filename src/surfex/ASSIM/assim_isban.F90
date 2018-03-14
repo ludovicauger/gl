@@ -98,16 +98,16 @@ IF (HTEST/='OK') THEN
 END IF
 
 ZSWE=PSWE
+! Snow analysis/update. Store the original field in the surfex fiele
+IF (LAESNM) THEN
+  WRITE(*,*) 'UPDATE SNOW FROM ANALYSED VALUES'
+  CALL ASSIM_ISBA_UPDATE_SNOW(HPROGRAM,KI,ZSWE,HTEST)
+ELSE
+  WRITE(*,*) 'SNOW IS NOT UPDATED FROM ANALYSED VALUES'
+ENDIF
+
 ! Soil assimilation
 IF ( CASSIM_ISBA == 'EKF  ' ) THEN
-
-  ! Snow analysis/update
-  IF (LAESNM) THEN
-    WRITE(*,*) 'UPDATE SNOW FROM ANALYSED CANARI VALUES'
-    CALL ASSIM_ISBA_UPDATE_SNOW(HPROGRAM,KI,ZSWE,ZSWE_ORIG,.TRUE.,.TRUE.,HTEST)
-  ELSE
-    WRITE(*,*) 'SNOW IS NOT UPDATED FROM ANALYSED CANARI VALUES'
-  ENDIF
 
   ! Run EKF for soil
   CALL ASSIM_NATURE_ISBA_EKF(HPROGRAM,KI,   &
@@ -116,29 +116,14 @@ IF ( CASSIM_ISBA == 'EKF  ' ) THEN
 
 ELSEIF ( CASSIM_ISBA == 'OI   ' ) THEN
 
-  ! Snow analysis/update. Store the original field in the surfex file
-  IF (LAESNM) THEN
-    WRITE(*,*) 'UPDATE SNOW FROM ANALYSED CANARI VALUES'
-    CALL ASSIM_ISBA_UPDATE_SNOW(HPROGRAM,KI,ZSWE,ZSWE_ORIG,.TRUE.,.FALSE.,HTEST)
-  ELSE
-    WRITE(*,*) 'SNOW IS NOT UPDATED FROM ANALYSED CANARI VALUES'
-  ENDIF
-
   ! Run OI for soil
   CALL ASSIM_NATURE_ISBA_OI(HPROGRAM, KI,                                  &
                             PCON_RAIN, PSTRAT_RAIN, PCON_SNOW, PSTRAT_SNOW,&
                             PCLOUDS,   PLSM,        PEVAPTR,   PEVAP,      &
                             PSWEC,     PTSC,                               &
-                            PTS,       PT2M,        PHU2M,     ZSWE,       &
+                            PTS,       PT2M,        PHU2M,                 &
                             HTEST )
 
-  ! Snow analysis/update (changed in oi_cacsts). Get the full increment
-  IF (LAESNM) THEN
-    WRITE(*,*) 'UPDATE SNOW FROM ANALYSED OI_CACSTS VALUES'
-    CALL ASSIM_ISBA_UPDATE_SNOW(HPROGRAM,KI,ZSWE,ZSWE_ORIG,.FALSE.,.TRUE.,HTEST)
-  ELSE
-    WRITE(*,*) 'SNOW IS NOT UPDATED FROM ANALYSED OI_CACSTS VALUES'
-  ENDIF
 ELSE
   CALL ABOR1_SFX(CASSIM_ISBA//' is not a defined scheme for ASSIM_ISBA_N')
 ENDIF

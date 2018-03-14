@@ -2,7 +2,7 @@ SUBROUTINE ASSIM_NATURE_ISBA_OI(YPROGRAM, KI,                     &
                                 PRRCL,    PRRSL,  PRRCN,   PRRSN, &
                                 PATMNEB,  PITM,   PEVAPTR, PEVAP, &
                                 PSNC,     PTSC,                   &
-                                PTS_O,    PT2M_O, PHU2M_O, PSWE,  &
+                                PTS_O,    PT2M_O, PHU2M_O,        &
                                 HTEST )
 
 ! ------------------------------------------------------------------------------------------
@@ -66,7 +66,6 @@ REAL, DIMENSION(KI), INTENT(IN) :: PTSC
 REAL, DIMENSION(KI), INTENT(IN) :: PTS_O
 REAL, DIMENSION(KI), INTENT(IN) :: PT2M_O
 REAL, DIMENSION(KI), INTENT(IN) :: PHU2M_O
-REAL, DIMENSION(KI), INTENT(OUT):: PSWE
 CHARACTER(LEN=2),    INTENT(IN) :: HTEST ! must be equal to 'OK'
 
 !    Declarations of local variables
@@ -76,19 +75,20 @@ INTEGER                                  :: IYEAR                      ! current
 INTEGER                                  :: IMONTH                     ! current month (UTC)
 INTEGER                                  :: IDAY                       ! current day (UTC)
 INTEGER                                  :: NSSSSS                     ! current time since start of the run (s)
-
+INTEGER                                  :: IOBS_T2M
+INTEGER                                  :: IOBS_RH2M
 !
 ! Arrays for soil OI analysis
 !
  
 REAL, DIMENSION (KI) :: PWS, PWP, PTS, PTP, PTL, PLAI, PVEG, PRSMIN, PD2, PSAB, PARG,        &
                         PTSUN, PZENITH, PAZIMSOL, PTCLS, PHCLS, PRAIN, PSNOW,                &
-                        PWIND, PSWD, PSWS, PUCLS, PVCLS, PSNS,                               &
+                        PWIND, PSWD, PSWS, PUCLS, PVCLS, ZSNS,                               &
                         ZT2INC, ZH2INC, ZWS, ZWP, ZTL, ZTS, ZTP, ZTCLS, ZHCLS, ZUCLS,        &
                         ZVCLS, PSSTC, PWPINC1, PWPINC2, PWPINC3, PT2MBIAS, PH2MBIAS,         &
                         PALBF, PEMISF, PZ0F, PIVEG, PZ0H,                                    &
                         PTPC, PWSC, PWPC, ZEVAP, ZEVAPTR, PGELAT, PGELAM, PGEMU,             &
-                        ZWSINC, ZWPINC, ZSNS, ZSNSTMP, ZTSINC, ZTPINC, ZTLINC,               &
+                        ZWSINC, ZWPINC, ZTSINC, ZTPINC, ZTLINC,               &
                         PSM_O,  PSIG_SMO, PLSM_O, PWS_O,  ZWGINC
 
 INTEGER              :: JMYPROC
@@ -184,8 +184,66 @@ PGEMU(:)    = SIN(PLAT(:)*XPI/180.)
 ! Number of snow layers
 NLAYER=TSNOW%NLAYER
 
+! First guess
+IF ( LCANOPY) THEN
+  PTCLS(:)=XAT2M_ISBA(:,1)
+  PHCLS(:)=XAHU2M_ISBA(:,1)
+  PUCLS(:)=XAZON10M_ISBA(:,1)
+  PVCLS(:)=XAMER10M_ISBA(:,1)
+ELSE
+  IF ( NPATCH > 2 ) THEN
+    CALL ABOR1_SFX('ABORT: NPATCH > 2 NEED TO DEFINE WHICH PATCH(ES) ARE REPRESENTATIVE FOR OBSERVED T2M')
+  ELSE
+    PTCLS(:)=XAT2M_ISBA(:,1)
+    WHERE(PTCLS(:)==XUNDEF)
+      PTCLS(:)=XAT2M_ISBA(:,2)
+    ENDWHERE
+    PHCLS(:)=XAHU2M_ISBA(:,1)
+    WHERE(PHCLS(:)==XUNDEF)
+      PHCLS(:)=XAHU2M_ISBA(:,2)
+    ENDWHERE
+    PUCLS(:)=XAZON10M_ISBA(:,1)
+    WHERE(PUCLS(:)==XUNDEF)
+      PUCLS(:)=XAZON10M_ISBA(:,2)
+    ENDWHERE
+    PVCLS(:)=XAMER10M_ISBA(:,1)
+    WHERE(PVCLS(:)==XUNDEF)
+      PVCLS(:)=XAMER10M_ISBA(:,2)
+    ENDWHERE
+  ENDIF
+ENDIF
+
+! Screen-level innovations
+IOBS_T2M=0
+ZT2INC=0.
+DO JI=1,KI
+  IF ( PT2M_O(JI) .NE. 999. ) THEN
+    ZT2INC(JI) = PT2M_O(JI) - PTCLS(JI)
+    IOBS_T2M=IOBS_T2M+1
+  ENDIF
+ENDDO
+ZH2INC=0.
+IOBS_RH2M=0
+DO JI=1,KI
+  IF ( PHU2M_O(JI) .NE. 999. ) THEN
+    ZH2INC(JI) = PHU2M_O(JI) - MAX(0.,MIN(1.0,PHCLS(JI)))
+    IOBS_RH2M=IOBS_RH2M+1
+  ENDIF
+ENDDO
+IF ( NPRINTLEV > 0 ) THEN
+  IF ( IOBS_T2M > 0 ) THEN
+    WRITE(*,*) 'Mean T2m increments ',SUM(ZT2INC,MASK=(PT2M_O.NE.999.))/IOBS_T2M,' Obs: ',IOBS_T2M,' patch=',JPATCH
+  ELSE
+    WRITE(*,*) 'No T2M observations'
+  ENDIF
+  IF ( IOBS_RH2M > 0 ) THEN
+    WRITE(*,*) 'Mean HU2m increments',SUM(ZH2INC,MASK=(PHU2M_O.NE.999.))/IOBS_RH2M,' Obs: ',IOBS_RH2M,'patch=',JPATCH
+  ELSE
+    WRITE(*,*) 'No RH2M observations'
+  ENDIF
+ENDIF
+
 ! Loop patches
-ZSNSTMP(:)    =  PSNS(:)
 DO JPATCH=1,NPATCH
 
   WRITE(CPATCH(1:2),'(I2.2)') JPATCH
@@ -199,34 +257,7 @@ DO JPATCH=1,NPATCH
   PTS(:)=XTG(:,1,JPATCH)
   PTP(:)=XTG(:,2,JPATCH)
   PTL(:)=XWGI(:,2,JPATCH)
-  PSNS(:)=TSNOW%WSNOW(:,NLAYER,JPATCH)
-  IF ( LCANOPY) THEN
-    PTCLS(:)=XAT2M_ISBA(:,1)
-    PHCLS(:)=XAHU2M_ISBA(:,1)
-    PUCLS(:)=XAZON10M_ISBA(:,1)
-    PVCLS(:)=XAMER10M_ISBA(:,1)
-  ELSE
-    IF ( NPATCH > 2 ) THEN
-      CALL ABOR1_SFX('ABORT: NPATCH > 2 NEED TO DEFINE WHICH PATCH(ES) ARE REPRESENTATIVE FOR OBSERVED T2M')
-    ELSE
-      PTCLS(:)=XAT2M_ISBA(:,1)
-      WHERE(PTCLS(:)==XUNDEF)
-        PTCLS(:)=XAT2M_ISBA(:,2)
-      ENDWHERE
-      PHCLS(:)=XAHU2M_ISBA(:,1)
-      WHERE(PHCLS(:)==XUNDEF)
-        PHCLS(:)=XAHU2M_ISBA(:,2)
-      ENDWHERE
-      PUCLS(:)=XAZON10M_ISBA(:,1)
-      WHERE(PUCLS(:)==XUNDEF)
-        PUCLS(:)=XAZON10M_ISBA(:,2)
-      ENDWHERE
-      PVCLS(:)=XAMER10M_ISBA(:,1)
-      WHERE(PVCLS(:)==XUNDEF)
-        PVCLS(:)=XAMER10M_ISBA(:,2)
-      ENDWHERE
-    ENDIF
-  ENDIF
+  ZSNS(:)=TSNOW%WSNOW(:,1,JPATCH) ! Only possibly used for relaxation valid for one layer
   PRSMIN(:)=XRSMIN(:,JPATCH)
   PD2(:)=XDG(:,2,JPATCH)
   PLAI(:)=XLAI(:,JPATCH)
@@ -244,23 +275,13 @@ DO JPATCH=1,NPATCH
     WRITE(*,*) 'value in PREP file => TG1       ',JPATCH,SUM(PTS)/KI
     WRITE(*,*) 'value in PREP file => TG2       ',JPATCH,SUM(PTP)/KI
     WRITE(*,*) 'value in PREP file => WGI2      ',JPATCH,SUM(PTL)/KI
-    WRITE(*,*) 'value in PREP file => WSNOW_VEG1',JPATCH,SUM(PSNS)/KI
+    WRITE(*,*) 'value in PREP file => WSNOW_VEG1',JPATCH,SUM(ZSNS)/KI
     WRITE(*,*) 'value in PREP file => LAI       ',JPATCH,SUM(PLAI)/KI
     WRITE(*,*) 'value in PREP file => VEG       ',JPATCH,SUM(PVEG)/KI
     WRITE(*,*) 'value in PREP file => RSMIN     ',JPATCH,SUM(PRSMIN)/KI
     WRITE(*,*) 'value in PREP file => DATA_DG2  ',JPATCH,SUM(PD2)/KI
     WRITE(*,*) 'value in PREP file => SAND      ',JPATCH,SUM(PSAB)/KI
     WRITE(*,*) 'value in PREP file => CLAY      ',JPATCH,SUM(PARG)/KI
-  ENDIF
-
-  ! Screen-level innovations
-
-  ZT2INC(:) = PT2M_O(:) - PTCLS(:)
-  ZH2INC(:) = PHU2M_O(:) - PHCLS(:)
-
-  IF ( NPRINTLEV > 0 ) THEN
-    WRITE(*,*) 'Mean T2m increments  ',SUM(ZT2INC)/KI
-    WRITE(*,*) 'Mean HU2m increments ',SUM(ZH2INC)/KI
   ENDIF
 
   ! ============================================
@@ -283,7 +304,7 @@ DO JPATCH=1,NPATCH
       ZWGINC(JI) = 0.0
     ENDIF
   ENDDO
-  IF ( NPRINTLEV > 0 ) WRITE(*,*) ' NUMBER OF ASCAT OBSERVATIONS AFTER BACKGROUND CHECK  :: ',INOBS
+  IF ( NPRINTLEV > 0 ) WRITE(*,*) ' NUMBER OF ASCAT OBSERVATIONS AFTER BACKGROUND CHECK  :: ',INOBS,' patch:',JPATCH
   !=============================================
 
   ! Interface (define arrays and perform unit conversions)
@@ -338,13 +359,12 @@ DO JPATCH=1,NPATCH
 
   ZEVAP(:)   =  (PEVAP(:)/XLVTT*XDAY)/(NECHGU*3600.) ! conversion W/m2 -> mm/day
   ZEVAPTR(:) =  PEVAPTR(:)*XDAY 
-  ZSNS(:)    =  PSNS(:)
 
   ZTS(:)=PTS(:)
   ZTP(:)=PTP(:)
 
   !  Soil analysis based on optimal interpolation
-  write(*,*) 'PERFORMING OI SOIL ANALYSIS'
+  write(*,*) 'PERFORMING OI SOIL ANALYSIS FOR PATCH ',JPATCH
   CALL OI_CACSTS(KI,ZT2INC,ZH2INC,ZWGINC,PWS_O,                       &
                IDAT,NSSSSS,                                           &
                ZTP,ZWP,ZTL,ZSNS,ZTS,ZWS,                              &
@@ -356,24 +376,22 @@ DO JPATCH=1,NPATCH
                PTSC,PTPC,PWSC,PWPC,PSNC,                              &
                PGELAT,PGELAM,PGEMU)  
 
-  ! Update snow
-  PSWE=ZSNS
-  ! Since snow is modified for some reason in OI_CACSTS 
-  ! we reset PSNS to the initial snow for all patches
-  PSNS(:)=ZSNSTMP(:)
-
   !  Perform soil moisture analyses
-
   ZWSINC(:) = 0.0
   ZWPINC(:) = 0.0
   ZTLINC(:) = 0.0
-  ZWSINC(:) = ZWS(:) - PWS(:)*(RD1*XRHOLW)    
-  ZWPINC(:) = ZWP(:) - PWP(:)*(PD2(:)*XRHOLW) 
-  ZTLINC(:) = ZTL(:) - PTL(:)*(PD2(:)*XRHOLW) 
-
-  PWS(:)  = ZWS(:)/(RD1*XRHOLW)
-  PWP(:)  = ZWP(:)/(PD2(:)*XRHOLW)
-  PTL(:)  = ZTL(:)/(PD2(:)*XRHOLW)
+  WHERE(PWS(:)/=XUNDEF)
+     ZWSINC(:) = ZWS(:) - PWS(:)*(RD1*XRHOLW)    
+     PWS(:)    = ZWS(:)/(RD1*XRHOLW)
+  ENDWHERE
+  WHERE(PWP(:)/=XUNDEF)
+     ZWPINC(:) = ZWP(:) - PWP(:)*(PD2(:)*XRHOLW) 
+     PWP(:)    = ZWP(:)/(PD2(:)*XRHOLW)
+  ENDWHERE
+  WHERE(PTL(:)/=XUNDEF)
+     ZTLINC(:) = ZTL(:) - PTL(:)*(PD2(:)*XRHOLW) 
+     PTL(:)    = ZTL(:)/(PD2(:)*XRHOLW)
+  ENDWHERE
 
   !  Perform temperature analyses
   ZTSINC(:) = 0.0
@@ -402,11 +420,19 @@ DO JPATCH=1,NPATCH
   XTG(:,2,JPATCH)=PTP(:)
   XWGI(:,2,JPATCH)=PTL(:)
   ! Add diagnostic variables
-  XT2M(:,JPATCH)  = PT2M_O(:)
-  XHU2M(:,JPATCH) = PHU2M_O(:)
+  WHERE ( PT2M_O(:) .NE. 999. ) 
+    XT2M(:,JPATCH)  = PT2M_O(:)
+  ENDWHERE
+  WHERE ( PHU2M_O(:) .NE. 999. )
+    XHU2M(:,JPATCH) = PHU2M_O(:)
+  ENDWHERE
   IF(JPATCH==1)THEN
-    XAVG_T2M(:)  = PT2M_O(:)
-    XAVG_HU2M(:) = PHU2M_O(:)
+    WHERE ( PT2M_O(:) .NE. 999. )
+      XAVG_T2M(:)  = PT2M_O(:)
+    ENDWHERE
+    WHERE ( PHU2M_O(:) .NE. 999. )
+      XAVG_HU2M(:) = PHU2M_O(:)
+    ENDWHERE
   ENDIF
 ENDDO
 !
