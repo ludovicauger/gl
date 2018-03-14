@@ -105,7 +105,7 @@ IF (LHOOK) CALL DR_HOOK('DIAG_TOWN_N',0,ZHOOK_HANDLE)
 IF (CTOWN=='TEB   ') THEN
   CALL DIAG_TEB_n(HPROGRAM,                                          &
                     PRN, PH, PLE, PGFLUX, PRI, PCD, PCH, PCE, PQS,     &
-                    PZ0, PZ0H, PT2M, PQ2M, PHU2M, PZON10M, PMER10M,    &
+                    PZ0, PZ0H, PT2M, PTS, PQ2M, PHU2M, PZON10M, PMER10M, &
                     PSWD, PSWU, PLWD, PLWU, PSWBD, PSWBU, PFMU, PFMV   )  
 !
 ! new diag not yet inplemeted for TEB (these diag are required for the climate model)
@@ -119,7 +119,8 @@ IF (CTOWN=='TEB   ') THEN
     ENDWHERE
   ENDIF
 !
-  PTS      = XUNDEF
+! Patrick S.: PTS is now included in call to DIAG_TEB_n
+!  PTS      = XUNDEF
   PRNC     = XUNDEF
   PHC      = XUNDEF
   PLEC     = XUNDEF

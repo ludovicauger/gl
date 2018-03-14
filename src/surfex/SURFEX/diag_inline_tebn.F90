@@ -40,7 +40,8 @@ USE MODD_DIAG_TEB_n, ONLY : N2M, LSURF_BUDGET, LCOEF, LSURF_VARS, &
                               XT2M, XQ2M, XHU2M, XZON10M, XMER10M,  &
                               XRN, XH, XLE, XGFLUX, XRI, XCD, XCH,  &
                               XCE, XZ0, XZ0H, XQS, XSWD, XSWU, XLWD,&
-                              XLWU, XSWBD, XSWBU, XFMU, XFMV, XSFCO2
+                              XLWU, XSWBD, XSWBU, XFMU, XFMV, XSFCO2, &
+                              XDIAG_TS
 !
 USE MODI_CLS_WIND
 USE MODI_PARAM_CLS
@@ -109,6 +110,18 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------------
 !
 IF (LHOOK) CALL DR_HOOK('DIAG_INLINE_TEB_N',0,ZHOOK_HANDLE)
+!
+! * Surface temperature as it is done in SURFEXv8.0
+!
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!Here it is the radiative temperature that is wrong !
+!It should be the arithmetic mean of the surface temperature
+!of each independant energy budget, if there is. See ISBA for more detail.
+!
+XDIAG_TS(:) = PTS(:)
+!
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!
 ZZ0_O_Z0H = 200.
 !
 !* 2m and 10m variables interpolated from canopy if used
