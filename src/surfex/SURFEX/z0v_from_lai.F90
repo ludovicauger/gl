@@ -99,7 +99,7 @@ USE MODD_DATA_COVER_PAR, ONLY : NVT_NO, NVT_ROCK, NVT_SNOW,   &
                                   NVT_C3, NVT_C4, NVT_IRR,      &
                                   NVT_CONI, NVT_TREE, NVT_EVER, &
                                   NVT_TROG, NVT_PARK, NVT_GRAS  
-USE MODD_TREEDRAG,       ONLY : LTREEDRAG
+USE MODD_TREEDRAG,       ONLY : LTREEDRAG, XZ0_LIMIT
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -169,6 +169,7 @@ ZAVG_H = MAX(ZAVG_H,0.00001)
 ZAVG_H = ZZREF / 0.13 * EXP (-1./SQRT(ZAVG_H))
 !
 PZ0  = MAX(0.001, 0.13*ZAVG_H)
+PZ0  = MIN(XZ0_LIMIT, PZ0)
 IF (LHOOK) CALL DR_HOOK('MODI_Z0V_FROM_LAI:Z0V_FROM_LAI_0D',1,ZHOOK_HANDLE)
 !
 !-----------------------------------------------------------------
@@ -210,6 +211,7 @@ END FUNCTION Z0V_FROM_LAI_0D
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    25/03/99
+!!    P. Samuelsson, SMHI  02/2018: Added XZ0_LIMIT
 !!
 !-------------------------------------------------------------------------------
 !
@@ -221,7 +223,7 @@ USE MODD_DATA_COVER_PAR, ONLY : NVT_NO, NVT_ROCK, NVT_SNOW,   &
                                   NVT_C3, NVT_C4, NVT_IRR,      &
                                   NVT_CONI, NVT_TREE, NVT_EVER, &
                                   NVT_TROG, NVT_PARK, NVT_GRAS  
-USE MODD_TREEDRAG,       ONLY : LTREEDRAG
+USE MODD_TREEDRAG,       ONLY : LTREEDRAG, XZ0_LIMIT
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -295,6 +297,7 @@ ZAVG_H = MAX(ZAVG_H,0.00001)
 ZAVG_H(:) = ZZREF / 0.13 * EXP (-1./SQRT(ZAVG_H(:)))
 !
 PZ0 (:) = MAX(0.001, 0.13*ZAVG_H(:))
+PZ0 (:) = MIN(XZ0_LIMIT, PZ0(:))
 IF (LHOOK) CALL DR_HOOK('MODI_Z0V_FROM_LAI:Z0V_FROM_LAI_1D',1,ZHOOK_HANDLE)
 !-----------------------------------------------------------------
 !
@@ -346,7 +349,7 @@ USE MODD_DATA_COVER_PAR, ONLY : NVT_NO, NVT_ROCK, NVT_SNOW,   &
                                   NVT_CONI, NVT_TREE, NVT_EVER, &
                                   NVT_TROG, NVT_PARK, NVT_GRAS  
 USE MODD_SURF_PAR,       ONLY : XUNDEF
-USE MODD_TREEDRAG,       ONLY : LTREEDRAG
+USE MODD_TREEDRAG,       ONLY : LTREEDRAG, XZ0_LIMIT
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -419,6 +422,7 @@ ZAVG_H(:,:) = MAX(ZAVG_H(:,:),0.00001)
 ZAVG_H(:,:) = ZZREF / 0.13 * EXP (-1./SQRT(ZAVG_H(:,:)))
 !
 PZ0 (:,:) = MAX(0.001, 0.13*ZAVG_H(:,:))
+PZ0 (:,:) = MIN(XZ0_LIMIT, PZ0(:,:))
 !
 WHERE (PLAI(:,:) == XUNDEF)
   PZ0(:,:) = XUNDEF
@@ -476,7 +480,7 @@ USE MODD_DATA_COVER_PAR, ONLY : NVT_NO, NVT_ROCK, NVT_SNOW,   &
                                   NVT_CONI, NVT_TREE, NVT_EVER, &
                                   NVT_TROG, NVT_PARK, NVT_GRAS  
 USE MODD_SURF_PAR,       ONLY : XUNDEF
-USE MODD_TREEDRAG,       ONLY : LTREEDRAG
+USE MODD_TREEDRAG,       ONLY : LTREEDRAG, XZ0_LIMIT
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -529,6 +533,7 @@ IF (PVEGTYPE(NVT_SNOW)>0.) ZH(NVT_SNOW) = 0.01                         ! no vege
 ZH(:) = MAX(ZH(:),0.001)
 !
 PZ0 (:) = MAX(0.001, 0.13*ZH(:)) ! rugosite pour chaque vegtype
+PZ0 (:) = MIN(XZ0_LIMIT, PZ0(:))
 !-----------------------------------------------------------------
 !
 WHERE (PLAI(:) == XUNDEF)
