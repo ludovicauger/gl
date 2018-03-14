@@ -3,6 +3,7 @@
                             KSPLITR, PTSTEP, KMI, KRR,                            &
                             PDZZ, PRHODJ, PRHODREF, PEXNREF, PPABST, PCIT, PCLDFR, &
                             PRAINFR, PHLC_HCF, PHLC_LCF, PHLC_HRC, PHLC_LRC,      &
+                            PICLDFR, PWCLDFR, PSSIO, PSSIU, PIFR,                 &
                             PTHT, PRVT, PRCT, PRCM, PRRT, PRRM, PRIT, PRST, PRSM, &
                             PRGT, PRGM, PTHS, PRVS, PRCS, PRRS, PRIS, PRSS, PRGS, &
                             PINPRC, PINPRR, PINPRR3D, PEVAP3D,                    &
@@ -153,6 +154,8 @@
 !!      (K.I Ivarsson 2014) OCND2-option, possible to use derived cloud dropelt conc for cloudphysics,
 !!                      replace XMV/XMD with XEPSILO
 !!      (K.I Ivarsson 2016) LKOGAN-option, possible to use Kogan autoconversion of liquid regardless of OCND2 option.
+!!      (K.I Ivarsson 2018-02 New varibles for input/ output mainly for optimation. Some updates of OCND2 option. 
+!!                          Sedimented ice should be preciptation
 !
 !
 !*       0.    DECLARATIONS
@@ -233,6 +236,15 @@ REAL, DIMENSION(:,:,:),   INTENT(IN)    :: PRSM    ! Snow/aggregate m.r. at t-dt
 REAL, DIMENSION(:,:,:),   INTENT(IN)    :: PRGT    ! Graupel/hail m.r. at t
 REAL, DIMENSION(:,:,:),   INTENT(IN)    :: PRGM    ! Graupel/hail m.r. at t-dt
 REAL, DIMENSION(:,:,:),   INTENT(IN)    :: PSIGS   ! Sigma_s at t
+! input from aro_adjust / condensation with OCND2, dummy if OCND2 = F
+REAL, DIMENSION(:,:,:),   INTENT(IN)    :: PICLDFR ! ice cloud fraction
+REAL, DIMENSION(:,:,:),   INTENT(IN)    :: PWCLDFR ! water or mixed-phase cloud fraction
+REAL, DIMENSION(:,:,:),   INTENT(IN)    :: PSSIO   ! Super-saturation with respect to ice in the  
+                                                   ! supersaturated fraction
+REAL, DIMENSION(:,:,:),   INTENT(IN)    :: PSSIU   ! Sub-saturation with respect to ice in the  
+                                                   ! subsaturated fraction 
+REAL, DIMENSION(:,:,:),   INTENT(INOUT) :: PIFR    ! Ratio cloud ice moist part to dry part 
+! input from aro_adjust / condensation with OCND2 END.
 !
 REAL, DIMENSION(:,:,:),   INTENT(INOUT) :: PTHS    ! Theta source
 REAL, DIMENSION(:,:,:),   INTENT(INOUT) :: PRVS    ! Water vapor m.r. source
@@ -398,6 +410,8 @@ REAL, DIMENSION(:), ALLOCATABLE &
                   ZSSIU,    & ! Sub-saturation with respect to ice in the 
                               ! sub-saturated fraction  of gridbox 
                   ZW2D,     & ! Factor for subgridscale calculations
+                  ZXW2D,    & ! Ratio cloud ice moist part to dry part 
+                  ZXW2D13,  & ! ZXW2D**0.333 or other expression for LMODICEDEP=T
                   ZCRYSHA,  & ! Ice crystal habit factor 
                   ZCI2S,    & ! factor to turn cloud ice with few lagre crystals into snow
                   ZCOLF,    & ! collision factor cloud liquid to snow / graupel
@@ -409,6 +423,7 @@ REAL, DIMENSION(:), ALLOCATABLE &
                   ZBB3W,    & ! as ZBB3 but for liquid
                   ZAM3,     & ! Meyers IN concentration function
                   ZREDIN,   & ! Reduction of IN concentration between 0 and -25 C
+                  ZTIW,     & ! Wet bulb temperature    
 
                   ZARTMP,   & ! temporary work array
 !                          *******  end logical switch OCND2 *******
@@ -428,12 +443,16 @@ REAL            :: ZINVTSTEP
 REAL            :: ZRVSOLD,ZTSP,&
      &ZRSP,ZRISOLD,ZRSSOLD,ZRGSOLD,& ! Function,old ice 
      &ZRISFRC,ZRSSFRC,ZRGSFRC,ZRFRAC,ZRSA,ZRSTS,ZRSB,ZRSDIF,ZR20,  &
-     &ZRSI,ZXW2D,ZXW2D13,ZTC,ZHU,ZTMP,ZQIMAX,ZDICRIT,ZCITRED23,ZCITRED,ZRCW,ZVT,ZST, &
+     &ZRSI,ZRSW,ZTC,ZHU,ZTMP,ZQIMAX,ZDICRIT,ZCITRED23,ZCITRED,ZRCW,ZVT,ZST, &
      &ZREDGR,ZREDSN, &    ! Possible reduction of the rate of graupel,snow growth
            ZRSPO, &! Mixing ratio for saturation point for
                    ! supersaturated part of gridbox
-           ZRSPU   ! Mixing ratio for saturation point for
-                   ! subsaturated part of gridbox
+           ZRSPU, &! Mixing ratio for saturation point for
+                   ! subsaturated part of gridbox 
+            ZKVO, &! factor used for caluclate maximum mass in the ice
+                   ! distubution. 
+         ZTIMESC   ! Timescale for conversion lagre ice crystals to snow.
+                   ! distubution.
 !    *******  end logical switch OCND2 *******
 
      !internal fractions etc, finally saturation ratio over ice 'source' value
@@ -447,7 +466,9 @@ INTEGER                           :: JL       ! and PACK intrinsics
 CHARACTER (LEN=100) :: YCOMMENT   ! Comment string in LFIFM file
 CHARACTER (LEN=16)  :: YRECFM     ! Name of the desired field in LFIFM file
 REAL :: ZCOEFFRCM
-LOGICAL LTEST ! Only for test !
+LOGICAL LLTEST ! Only for test !
+LOGICAL LLCHECK ! Noise check on/off
+LOGICAL LLTIW   ! Use TIW for graupel melting ( set by XFRMIN(18) ~ 1)
 !
 !-------------------------------------------------------------------------------
 !
@@ -456,7 +477,8 @@ LOGICAL LTEST ! Only for test !
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('RAIN_ICE',0,ZHOOK_HANDLE)
-LTEST=.FALSE.
+LLTEST=.FALSE.
+LLCHECK=.TRUE.
 IIB=1+JPHEXT
 IIE=SIZE(PDZZ,1) - JPHEXT
 IJB=1+JPHEXT
@@ -473,25 +495,36 @@ IKTE=IKT-JPVEXT
 !
 ZINVTSTEP=1./PTSTEP
 
-ZXW2D = 10.       ! ratio of cloud ice water mixing ratio wet to dry
-                  ! part of a gridbox
-ZXW2D13 = ZXW2D**0.333
-IF(LMODICEDEP)ZXW2D13 = ZXW2D**XLBEXI 
  
 ZCITRED = 0.1     ! ratio of ice crystal concentration wet to dry
                   ! part of a gridbox
-ZCITRED23 = ZCITRED**0.667 
+ZDICRIT = XFRMIN(15)  ! Critical diameter of ice crystal to define what 
+                      ! is cloud ice and what is snow (m)
 
-ZDICRIT = 0.0001  ! Critical diameter of ice crystal to define what 
-                  ! is cloud ice and what is snow (m)
+ZCITRED23 = ZCITRED**0.667 
+IF(LMODICEDEP)THEN
+  ZCITRED = 1.
+  ZTIMESC = XFRMIN(14)
+  ZDICRIT = (700.*XPI/XAI/6.)**(1./XBI)*ZDICRIT**(3./XBI) ! from spherical diameter to maximum diameter
+  ZCITRED23 = ZCITRED**(1.+ XLBEXI)
+  ZKVO      = ((XALPHAI*XNUI + XBI -1.)/XALPHAI)**(1./XALPHAI)
+  ZKVO =  ZKVO/ZDICRIT*PTSTEP/ZTIMESC
+  PIFR = 1.
+ENDIF
+
 ZREDGR  = 1.      ! Tuning of the deposition of graupel, 1. is ref. value 
 
-ZREDSN  = 1.      ! Tuning of the deposition of graupel, 1. is ref. value
+ZREDSN  = 1.      ! Tuning of the deposition of snow, 1. is ref. value
 
 IF(OCND2) THEN
-   ZREDGR  = 0.25 ! Tuning factor, may be /= 1. 
-   ZREDSN  = 0.1  ! Tuning factor, may be /= 1.
+    IF(.NOT.LMODICEDEP)THEN 
+       ZREDGR  = 0.25 ! Tuning factor, may be /= 1. 
+       ZREDSN  = 0.1  ! Tuning factor, may be /= 1.
+    ENDIF
 ENDIF
+
+LLTIW=.FALSE.
+IF(NINT(XFRMIN(18)) == 1)LLTIW=.TRUE.
 !
 !*       1.3    COMPUTE THE DROPLET NUMBER CONCENTRATION 
 !   	        ----------------------------------------
@@ -521,6 +554,8 @@ IF (OSEDIC.OR.OCND2) THEN
    END DO
 ENDIF
 
+
+
 CALL RAIN_ICE_NUCLEATION
 !
 !
@@ -529,23 +564,43 @@ CALL RAIN_ICE_NUCLEATION
 !
 GMICRO(:,:,:) = .FALSE.
 
- IF ( KRR == 7 ) THEN
-  GMICRO(IIB:IIE,IJB:IJE,IKTB:IKTE) =                          &
+IF(OCND2)THEN
+  IF ( KRR == 7 ) THEN
+    GMICRO(IIB:IIE,IJB:IJE,IKTB:IKTE) =                     &
+                PCIT(IIB:IIE,IJB:IJE,IKTB:IKTE)>XFRMIN(12)    .OR. &
+                PRCT(IIB:IIE,IJB:IJE,IKTB:IKTE)>XFRMIN(13)   .OR. &
+                PRRT(IIB:IIE,IJB:IJE,IKTB:IKTE)>XFRMIN(13)   .OR. &
+                PRIT(IIB:IIE,IJB:IJE,IKTB:IKTE)>XFRMIN(13)   .OR. &
+                PRST(IIB:IIE,IJB:IJE,IKTB:IKTE)>XFRMIN(13)   .OR. &
+                PRGT(IIB:IIE,IJB:IJE,IKTB:IKTE)>XFRMIN(13)   .OR. &
+                PRHT(IIB:IIE,IJB:IJE,IKTB:IKTE)>XFRMIN(13)                    
+  ELSE IF( KRR == 6 ) THEN
+    GMICRO(IIB:IIE,IJB:IJE,IKTB:IKTE) =                     &
+                PCIT(IIB:IIE,IJB:IJE,IKTB:IKTE)>XFRMIN(12)   .OR. &
+                PRCT(IIB:IIE,IJB:IJE,IKTB:IKTE)>XFRMIN(13)   .OR. &
+                PRRT(IIB:IIE,IJB:IJE,IKTB:IKTE)>XFRMIN(13)   .OR. &
+                PRIT(IIB:IIE,IJB:IJE,IKTB:IKTE)>XFRMIN(13)   .OR. &
+                PRST(IIB:IIE,IJB:IJE,IKTB:IKTE)>XFRMIN(13)   .OR. &
+                PRGT(IIB:IIE,IJB:IJE,IKTB:IKTE)>XFRMIN(13)          
+  END IF
+ELSE
+  IF ( KRR == 7 ) THEN
+    GMICRO(IIB:IIE,IJB:IJE,IKTB:IKTE) =                          &
                 PRCT(IIB:IIE,IJB:IJE,IKTB:IKTE)>XRTMIN(2) .OR. &
                 PRRT(IIB:IIE,IJB:IJE,IKTB:IKTE)>XRTMIN(3) .OR. &
                 PRIT(IIB:IIE,IJB:IJE,IKTB:IKTE)>XRTMIN(4) .OR. &
                 PRST(IIB:IIE,IJB:IJE,IKTB:IKTE)>XRTMIN(5) .OR. &
                 PRGT(IIB:IIE,IJB:IJE,IKTB:IKTE)>XRTMIN(6) .OR. &
                 PRHT(IIB:IIE,IJB:IJE,IKTB:IKTE)>XRTMIN(7)
- ELSE IF( KRR == 6 ) THEN
-  GMICRO(IIB:IIE,IJB:IJE,IKTB:IKTE) =                          &
+  ELSE IF( KRR == 6 ) THEN
+    GMICRO(IIB:IIE,IJB:IJE,IKTB:IKTE) =                          &
                 PRCT(IIB:IIE,IJB:IJE,IKTB:IKTE)>XRTMIN(2) .OR. &
                 PRRT(IIB:IIE,IJB:IJE,IKTB:IKTE)>XRTMIN(3) .OR. &
                 PRIT(IIB:IIE,IJB:IJE,IKTB:IKTE)>XRTMIN(4) .OR. &
                 PRST(IIB:IIE,IJB:IJE,IKTB:IKTE)>XRTMIN(5) .OR. &
                 PRGT(IIB:IIE,IJB:IJE,IKTB:IKTE)>XRTMIN(6)
- END IF
-
+  END IF
+ENDIF
 IMICRO = COUNTJV( GMICRO(:,:,:),I1(:),I2(:),I3(:))
 IF( IMICRO >= 0 ) THEN
   ALLOCATE(ZRVT(IMICRO))
@@ -586,22 +641,37 @@ IF( IMICRO >= 0 ) THEN
   ALLOCATE(ZESI(IMICRO))
   ALLOCATE(ZESW(IMICRO))
   ALLOCATE(ZCONCM(IMICRO))
+  IF(LLTIW) ALLOCATE(ZTIW(IMICRO))
   IF (OCND2) THEN
-     ALLOCATE(ZZZ(IMICRO))
-     ALLOCATE(ZDZ(IMICRO))
      ALLOCATE(ZSIFRC(IMICRO))
      ALLOCATE(ZSSIO(IMICRO))
      ALLOCATE(ZSSIU(IMICRO))
      ALLOCATE(ZZWC(IMICRO))
      ALLOCATE(ZW2D(IMICRO))
+     ALLOCATE(ZXW2D(IMICRO))
+     ALLOCATE(ZXW2D13(IMICRO))
      ALLOCATE(ZCRYSHA(IMICRO))
      ALLOCATE(ZCI2S(IMICRO))
-     ALLOCATE(ZARTMP(IMICRO))
+     IF(LLTEST)ALLOCATE(ZARTMP(IMICRO))
      ALLOCATE(ZAA2(IMICRO))
      ALLOCATE(ZBB3(IMICRO))
      ALLOCATE(ZAA2W(IMICRO))
      ALLOCATE(ZBB3W(IMICRO))
   ENDIF
+  IF(OCND2)THEN
+     IF(LMODICEDEP)THEN
+        DO JL=1,IMICRO
+           ZXW2D(JL) = PIFR(I1(JL),I2(JL),I3(JL))
+           ZXW2D13(JL)=ZXW2D(JL)**(-XLBEXI)           
+        ENDDO
+     ELSE
+        DO JL=1,IMICRO
+           ZXW2D(JL) = PIFR(I1(JL),I2(JL),I3(JL))
+           ZXW2D13(JL)=ZXW2D(JL)**0.333
+        ENDDO
+     ENDIF
+  ENDIF
+
   DO JL=1,IMICRO
     ZRVT(JL) = PRVT(I1(JL),I2(JL),I3(JL))
     ZRCT(JL) = PRCT(I1(JL),I2(JL),I3(JL))
@@ -633,7 +703,7 @@ IF( IMICRO >= 0 ) THEN
     ZCOLF(JL)=1. ! No change from orignal when  OCND2 = .FALSE.
     ZACRF(JL)=1. !    "      "       "            "       "
     ZCONCM(JL)=ZCONC3D(I1(JL),I2(JL),I3(JL))*0.000001 ! From m-3 to cm-3
-
+    IF(LLTIW) ZTIW(JL)=TIWMX_TAB(ZPRES(JL),ZZT(JL), ZRVS(JL)*PTSTEP,0._JPRB,ZRSP,ZRSW,0.1_JPRB)
     IF (OCND2) THEN
        ZESI(JL) = ESATI(ZZT(JL))
        ZESW(JL) = ESATW(ZZT(JL))
@@ -641,14 +711,15 @@ IF( IMICRO >= 0 ) THEN
        ZBB3(JL) = BB3(ZZT(JL))
        ZAA2W(JL)= AA2W(ZZT(JL))
        ZBB3W(JL)= BB3W(ZZT(JL))
-       ZZZ(JL) = ZZZZ(I1(JL),I2(JL),I3(JL))
-       ZDZ(JL) = PDZZ(I1(JL),I2(JL),I3(JL))
+       ZSIFRC(JL) = PICLDFR(I1(JL),I2(JL),I3(JL))
+       ZSSIO(JL) = PSSIO(I1(JL),I2(JL),I3(JL))
+       ZSSIU(JL) = PSSIU(I1(JL),I2(JL),I3(JL))
+       ZW2D(JL) = 1./(ZXW2D(JL)*ZSIFRC(JL) + 1. -ZSIFRC(JL))
        ZCOLF(JL)=0.00001
        ZACRF(JL)=0.00001
        IF(ZRCT(JL)>1.0E-10)THEN
           ! mean cloud droplet radius in cm
           ZRCW =  0.1*(0.75*ZRCT(JL)*ZRHODREF(JL)/(XPI*ZCONCM(JL)))**0.333 
-!          ZRCW =  0.1*(0.75*ZRCT(JL)*ZRHODREF(JL)/(XPI*200.))**0.333 
           ! fall speed for mean cloud droplet with cloud droplet radius in cm/s
           IF(ZRCW < 0.0065 )THEN
              ZVT   =  1.19E6*ZRCW**2
@@ -965,7 +1036,7 @@ IF( IMICRO >= 0 ) THEN
 !
   CALL RAIN_ICE_FAST_RI
 
-  IF(OCND2)THEN
+  IF(OCND2.AND.LLCHECK)THEN
 !*       8     This check is mainly for noise reduction:
 !              ----------------------------------------
 ! Do not override saturation point over ice for temperatures below freezing. 
@@ -1119,13 +1190,14 @@ IF( IMICRO >= 0 ) THEN
   DEALLOCATE(ZCONCM)
   DEALLOCATE(ZESI)
   DEALLOCATE(ZESW)
+  IF(LLTIW)DEALLOCATE(ZTIW)
   IF (OCND2) THEN
-     DEALLOCATE(ZZZ)
-     DEALLOCATE(ZDZ)
      DEALLOCATE(ZSIFRC)
      DEALLOCATE(ZSSIO)
      DEALLOCATE(ZSSIU)
      DEALLOCATE(ZW2D)
+     DEALLOCATE(ZXW2D)
+     DEALLOCATE(ZXW2D13)
      DEALLOCATE(ZCRYSHA)
      DEALLOCATE(ZCI2S)
      DEALLOCATE(ZZWC)
@@ -1133,6 +1205,7 @@ IF( IMICRO >= 0 ) THEN
      DEALLOCATE(ZBB3)
      DEALLOCATE(ZAA2W)
      DEALLOCATE(ZBB3W)
+     IF(LLTEST)DEALLOCATE(ZARTMP)
   ENDIF
 
 !
@@ -1975,6 +2048,8 @@ END DO
    PRIS(:,:,:) = PRIS(:,:,:) * ZINVTSTEP
 
 
+   PINPRS(:,:) = ZWSED(:,:,IKB)/XRHOLW  
+
 !
 !*       2.4   for aggregates/snow
 !
@@ -2030,7 +2105,7 @@ END DO
      ENDDO
    ENDIF
 
-   PINPRS(:,:) = ZWSED(:,:,IKB)/XRHOLW                        ! in m/s
+   PINPRS(:,:) = ZWSED(:,:,IKB)/XRHOLW    +  PINPRS(:,:)    ! in m/s (add ice fall)
 
    PRSS(:,:,:) = PRSS(:,:,:) * ZINVTSTEP
 
@@ -2211,14 +2286,8 @@ IF( INEGT >= 1 ) THEN
   ALLOCATE(ZPRES(INEGT));
   IF (OCND2) THEN
      ALLOCATE(ZZZ(INEGT))
-     ALLOCATE(ZDZ(INEGT))
      ALLOCATE(ZSIFRC(INEGT))
-     ALLOCATE(ZSSIO(INEGT))
-     ALLOCATE(ZSSIU(INEGT))
-     ALLOCATE(ZW2D(INEGT))
-     ALLOCATE(ZRVS(INEGT))
      ALLOCATE(ZAM3(INEGT)) 
-     ALLOCATE(ZARTMP(INEGT))
      ALLOCATE(ZREDIN(INEGT))
   ENDIF
   DO JL=1,INEGT
@@ -2227,18 +2296,18 @@ IF( INEGT >= 1 ) THEN
     ZZT(JL) = ZT(I1(JL),I2(JL),I3(JL))
     ZPRES(JL) = PPABST(I1(JL),I2(JL),I3(JL))
     IF (OCND2) THEN
-       ZRVS(JL)= PRVS(I1(JL),I2(JL),I3(JL))
        ZZZ(JL) = ZZZZ(I1(JL),I2(JL),I3(JL))
-       ZDZ(JL) = PDZZ(I1(JL),I2(JL),I3(JL))
        ZESI(JL) = ESATI(ZZT(JL))
        ZESW(JL) = ESATW(ZZT(JL))
        ZAM3(JL) = AM3(ZZT(JL))
        ZREDIN(JL) = REDIN(ZZT(JL))
+       ZSIFRC(JL) = PICLDFR(I1(JL),I2(JL),I3(JL)) 
     ELSE
        ZESI(JL) = EXP( XALPI - XBETAI/ZZT(JL) - XGAMI*ALOG(ZZT(JL) ) )
        ZESW(JL) = EXP( XALPW - XBETAW/ZZT(JL) - XGAMW*ALOG(ZZT(JL) ) )
     ENDIF
   ENDDO
+
   ALLOCATE(ZZW(INEGT))
   ALLOCATE(ZUSW(INEGT))
   ALLOCATE(ZSSI(INEGT))
@@ -2257,12 +2326,13 @@ IF( INEGT >= 1 ) THEN
   ZZW(:) = 0.0
   ZSSI(:) = MIN( ZSSI(:), ZUSW(:) ) ! limitation of SSi according to SSw=0
   IF(OCND2)THEN
-     ZARTMP(:) = -1.
-     CALL ICECLOUD(INEGT,ZPRES,ZZZ,ZDZ,ZZT,ZRVS,PTSTEP,-1.,ZARTMP, &
-          &        ZXW2D,ZSIFRC,ZSSIO,ZSSIU,ZW2D,ZZW)  !note: ZZW is dummy here, not used
-
-     ZZW(:) = ZREDIN(:)* MAX(0.1,((20000.- MIN(20000.,ZZZ(:)))/20000.)**4) &
+     IF(LMODICEDEP)THEN
+       ZZW(:) = 5.*EXP(0.304*(XTT-ZZT(:)))
+       ZZW(:) = MIN(1.,MAX(ZSSI(:)*10.,0.01))*ZZW(:)
+     ELSE
+       ZZW(:) = ZREDIN(:)* MAX(0.1,((20000.- MIN(20000.,ZZZ(:)))/20000.)**4) &
           &   *ZAM3(:)*(0.0001 + 0.9999*ZSIFRC(:))
+     ENDIF
   ELSE
      WHERE( (ZZT(:)<XTT-5.0) .AND. (ZSSI(:)>0.0) )
         ZZW(:) = XNU20 * EXP( XALPHA2*ZSSI(:)-XBETA2 )
@@ -2281,6 +2351,7 @@ IF( INEGT >= 1 ) THEN
 !
 
     ZZW(:) = MIN( ZZW(:),50.E3 ) ! limitation provisoire a 50 l^-1
+
     IF(.NOT.OCND2)THEN
        ZW(:,:,:) = UNPACK( ZZW(:),MASK=GNEGT(:,:,:),FIELD=0.0 )
        ZW(:,:,:) = MAX( ZW(:,:,:) ,0.0 ) *XMNU0/(PRHODREF(:,:,:)*PTSTEP)
@@ -2312,15 +2383,9 @@ IF( INEGT >= 1 ) THEN
   DEALLOCATE(ZESW)
   IF (OCND2) THEN
      DEALLOCATE(ZZZ)
-     DEALLOCATE(ZDZ)
      DEALLOCATE(ZSIFRC)
-     DEALLOCATE(ZSSIO)
-     DEALLOCATE(ZSSIU)
-     DEALLOCATE(ZW2D)
-     DEALLOCATE(ZRVS)
      DEALLOCATE(ZAM3)
      DEALLOCATE(ZREDIN)     
-     DEALLOCATE(ZARTMP)
   ENDIF
 END IF
 !
@@ -2468,6 +2533,7 @@ IMPLICIT NONE
     ZRSS(:)  = ZRSS(:)  + ZZW(:)
     ZRIS(:)  = ZRIS(:)  - ZZW(:)
   END WHERE
+
   IF (LBUDGET_RI) CALL BUDGET (                                                 &
                      UNPACK(ZRIS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),    &
                                                               9,'AGGS_BU_RRI')
@@ -2488,21 +2554,41 @@ IMPLICIT NONE
     ZRIS(:)  = ZRIS(:)  - ZZW(:)
   END WHERE
 
-  IF(OCND2)THEN ! 3.4.5 B: 
+  IF(OCND2 .AND. .NOT. LMODICEDEP)THEN ! 3.4.5 B: 
                 ! Turn ice crystals lagrer than a precribed size into snow:
                 ! (For the moment sperical ice crystals are assumed)
      ALLOCATE(ZBFT(IMICRO))
 
-     ZZW(:)=0._JPRB
-     ZZW(:) = MIN(ZPRES(:)/2._JPRB, ZESI(:))             ! es_i, safety limitation
-
      WHERE (  (ZRIS(:)>0.0_JPRB) .AND.(ZSSI(:)>0.001_JPRB) )
-        ZBFT(:) =   0.5_JPRB*87.5_JPRB*(ZDICRIT)**2*ZAI(:)/ ZSSI(:)
-        ZBFT(:) =   PTSTEP/ MAX(PTSTEP,ZBFT(:)*2._JPRB)
-        ZRSS(:) =   ZRSS(:)  + ZBFT(:)*ZRIS(:)
-        ZRIS(:) =   ZRIS(:)  - ZBFT(:)*ZRIS(:)
+           ZBFT(:) =   0.5_JPRB*87.5_JPRB*(ZDICRIT)**2*ZAI(:)/ ZSSI(:)
+           ZBFT(:) =   PTSTEP/ MAX(PTSTEP,ZBFT(:)*2._JPRB)
+           ZRSS(:) =   ZRSS(:)  + ZBFT(:)*ZRIS(:)
+           ZRIS(:) =   ZRIS(:)  - ZBFT(:)*ZRIS(:)
      END WHERE
 
+     DEALLOCATE(ZBFT)
+  ENDIF
+
+  IF(OCND2 .AND. LMODICEDEP)THEN ! 3.4.5 B: 
+                ! Turn ice to snow if ice crystal distrubution is such that
+                ! the ice crystal diameter for the (mass x N_i) maximum 
+                ! is lagrer than a precribed size. 
+                ! (ZDICRIT) The general gamma function is assumed
+     ALLOCATE(ZBFT(IMICRO))
+
+     WHERE (  ZRIS(:)>XFRMIN(13) .AND.ZCIT(:) > 0. )
+           ZZW2(:) = MIN(1.E8,XLBI*( ZRHODREF(:)*ZRIS(:)* PTSTEP/ZCIT(:) )**XLBEXI) ! LAMBDA for ICE
+           ZBFT(:) = MIN(0.5, 1. - 0.5**( ZKVO /ZZW2(:)))
+           ZBFT(:) = ZBFT(:)*ZRIS(:) 
+           ZRSS(:) =   ZRSS(:)  + ZBFT(:)
+           ZRIS(:) =   ZRIS(:)  - ZBFT(:)
+     END WHERE
+!     DO JL=1,IMICRO
+
+!       IF(ZRIS(JL)>XFRMIN(13) .AND.ZCIT(JL) > 0. ) THEN
+!        print*,'345JL', ZZW2(JL),ZRIS(JL),ZBFT(JL),ZZT(JL)-XTT
+!       ENDIF
+!    ENDDO
      DEALLOCATE(ZBFT)
   ENDIF
 
@@ -2700,7 +2786,7 @@ IMPLICIT NONE
       !Ces variables devraient être sorties de rain_ice_slow et on mettrait le calcul de T^u, T^s
       !et plusieurs versions (comme actuellement, en ciel clair, en ciel nuageux) de ZKA, ZDV, ZCJ dans rain_ice
       !On utiliserait la bonne version suivant l'option NONE, CLFR... dans l'évaporation et ailleurs
-      IF(OCND2.AND.LTEST) THEN
+      IF(OCND2.AND.LLTEST) THEN
          DO JK= 1,IMICRO
             IF((ZRRT(JK)>XRTMIN(3)) .AND. ( ZZW4(JK) > ZCF(JK)) )THEN 
               ! outside the cloud (environment) the use of T^u (unsaturated) instead of T
@@ -3148,6 +3234,9 @@ IMPLICIT NONE
     END DO
     ZZW(:) = UNPACK( VECTOR=ZVEC3(:),MASK=GDRY,FIELD=0.0 )
 !
+    IF(OCND2)THEN
+      ZZW1(:,3) = 0.
+    ELSE 
     WHERE( GDRY(:) )
       ZZW1(:,3) = MIN( ZRSS(:),XFSDRYG*ZZW(:)                         & ! RSDRYG
                                       * EXP( XCOLEXSG*(ZZT(:)-XTT) )  &
@@ -3157,6 +3246,7 @@ IMPLICIT NONE
                             XLBSDRYG2/( ZLBDAG(:)   * ZLBDAS(:)   ) + &
                             XLBSDRYG3/(               ZLBDAS(:)**2) ) )
     END WHERE
+    ENDIF
     DEALLOCATE(IVEC2)
     DEALLOCATE(IVEC1)
     DEALLOCATE(ZVEC3)
@@ -3364,6 +3454,30 @@ IMPLICIT NONE
 !*       6.5    Melting of the graupeln
 !
   ZZW(:) = 0.0
+   IF(LLTIW)THEN
+
+   WHERE( (ZRGT(:)>XRTMIN(6)) .AND. (ZRGS(:)>0.0) .AND. (ZTIW(:)>XTT) )
+    ZZW(:) = ZRVT(:)*ZPRES(:)/(XEPSILO+ZRVT(:)) ! Vapor pressure
+    ZZW(:) =  ZKA(:)*(XTT-ZTIW(:)) +                                 &
+               ( ZDV(:)*(XLVTT + ( XCPV - XCL ) * ( ZTIW(:) - XTT )) &
+                           *(XESTT-ZZW(:))/(XRV*ZTIW(:))             )
+!
+! compute RGMLTR
+!
+    ZZW(:)  = XFRMIN(8)*MIN( ZRGS(:), MAX( 0.0,( -ZZW(:) *                     &
+                           ( X0DEPG*       ZLBDAG(:)**XEX0DEPG +     &
+                             X1DEPG*ZCJ(:)*ZLBDAG(:)**XEX1DEPG ) -   &
+                                     ( ZZW1(:,1)+ZZW1(:,4) ) *       &
+                              ( ZRHODREF(:)*XCL*(XTT-ZTIW(:))) ) /    &
+                                             ( ZRHODREF(:)*XLMTT ) ) )
+
+
+    ZRRS(:) = ZRRS(:) + ZZW(:)
+    ZRGS(:) = ZRGS(:) - ZZW(:)
+    ZTHS(:) = ZTHS(:) - ZZW(:)*(ZLSFACT(:)-ZLVFACT(:)) ! f(L_f*(-RGMLTR))
+  END WHERE
+  ELSE
+
    WHERE( (ZRGT(:)>XRTMIN(6)) .AND. (ZRGS(:)>0.0) .AND. (ZZT(:)>XTT) )
     ZZW(:) = ZRVT(:)*ZPRES(:)/(XEPSILO+ZRVT(:)) ! Vapor pressure
     ZZW(:) =  ZKA(:)*(XTT-ZZT(:)) +                                 &
@@ -3378,10 +3492,14 @@ IMPLICIT NONE
                                      ( ZZW1(:,1)+ZZW1(:,4) ) *       &
                               ( ZRHODREF(:)*XCL*(XTT-ZZT(:))) ) /    &
                                              ( ZRHODREF(:)*XLMTT ) ) )
+
+
     ZRRS(:) = ZRRS(:) + ZZW(:)
     ZRGS(:) = ZRGS(:) - ZZW(:)
     ZTHS(:) = ZTHS(:) - ZZW(:)*(ZLSFACT(:)-ZLVFACT(:)) ! f(L_f*(-RGMLTR))
   END WHERE
+  ENDIF
+
     IF (LBUDGET_TH) CALL BUDGET (                                                 &
                    UNPACK(ZTHS(:),MASK=GMICRO(:,:,:),FIELD=PTHS)*PRHODJ(:,:,:),   &
                                                                 4,'GMLT_BU_RTH')
@@ -3728,10 +3846,22 @@ IMPLICIT NONE
      ! Sub gridscale decomposition into a supersaturation part of the gridbox, 
      ! ZSIFRC with a superaturation ZSSIO and a subsaturated part (1.- ZSIFRC)
      ! with a (negative) superaturation of ZSSIU
-     ZARTMP(:) = -1.
-     CALL ICECLOUD(IMICRO,ZPRES,ZZZ,ZDZ,ZZT,ZRVS,PTSTEP,-1.,ZARTMP, &
-          & ZXW2D,ZSIFRC,ZSSIO,ZSSIU,ZW2D,ZCI2S)  !note: ZCI2S is dummy here, not used
-     DO JK=1,IMICRO
+
+
+     IF(LMODICEDEP)THEN
+      WHERE( ZCIT(:)>0.0 .AND. ZESI(:) < ZPRES(:)*0.5)
+          ZZW(:)= X0DEPI/(XLBI*ZAI(:)) *(ZCIT(:)/ZRHODREF(:))**(1.+XLBEXI) * &
+             & (PTSTEP*MAX(XRTMIN(4)/PTSTEP,ZRIS(:))*ZW2D(:) )**(-XLBEXI)
+          ZZW(:)=  MAX(-ZRIS(:)*ZW2D(:)*(1.-ZSIFRC(:))+ZZW(:)*ZSSIO(:)* ZSIFRC(:)* ZXW2D13(:), &
+        &  ZZW(:)* ( ZSSIO(:)* ZSIFRC(:)* ZXW2D13(:)  + ZCITRED23*ZSSIU(:)* (1.-ZSIFRC(:)) )) 
+
+          ZRIS(:) = ZRIS(:) + ZZW(:)
+          ZRVS(:) = ZRVS(:) - ZZW(:)  ! Budget here: ! cloud ice + vapor = const
+          ZTHS(:) = ZTHS(:) + ZZW(:)*ZLSFACT(:) ! f(L_f*(RCBERI))
+
+      END WHERE
+     ELSE     
+      DO JK=1,IMICRO
 
         ZTC =  MAX(-18.,MIN(-1.,ZZT(JK)-XTT))
         ZHU =  MIN(0.15,MAX(0.,ZSSI(JK)))
@@ -3741,7 +3871,7 @@ IMPLICIT NONE
         ZCI2S(JK) = 0.
         IF(ZRIS(JK)*PTSTEP > 1.0e-12)THEN
             ZCI2S(JK)  =  ZRIS(JK)*(1. - MIN(1., 0.5*ZQIMAX /ZRIS(JK)/PTSTEP))* &
-                &  (1.-ZSIFRC(JK))/(  ZXW2D*ZSIFRC(JK) +  1.-ZSIFRC(JK))
+                &  (1.-ZSIFRC(JK))*ZW2D(JK)
 !                0.5*ZQIMAX /ZRIS(JK)/PTSTEP reduce ice wich a factot of 0.5 when 
 !                ZQIMAX = cloud ice content. 
 !                (1.-ZSIFRC(JK))/(  ZXW2D*ZSIFRC(JK) +  1.-ZSIFRC(JK)) is the ratio for cloudice 
@@ -3749,28 +3879,13 @@ IMPLICIT NONE
         ENDIF
 
 
-     ENDDO
-     IF(LMODICEDEP)THEN
+      ENDDO
       WHERE( ZCIT(:)>0.0 .AND. ZESI(:) < ZPRES(:)*0.5)
-          ZZW(:)= X0DEPI/(XLBI*ZAI(:)) *(ZCIT(:)/ZRHODREF(:))**(1.+XLBEXI) * &
-             & (PTSTEP*ZRIS(:)*ZW2D(:))**(-XLBEXI)* ZW2D(:)
-          ZZW(:)=  MAX(-ZRIS(:), &
-         &  ZZW(:)* ( ZSSIO(:)* ZSIFRC(:)* ZXW2D + ZSSIU(:)* (1.-ZSIFRC(:))* ZXW2D13  ))
-
-          ZRIS(:) = ZRIS(:) + ZZW(:)
-          ZRVS(:) = ZRVS(:) - ZZW(:)  ! Budget here: ! cloud ice + vapor = const
-          ZTHS(:) = ZTHS(:) + ZZW(:)*ZLSFACT(:) ! f(L_f*(RCBERI))
-
-          ZRIS(:) = ZRIS(:) - MIN(ZRIS(:), ZCI2S(:)) ! Treat few large ice crystals as snow
-          ZRSS(:) = ZRSS(:) + MIN(ZRIS(:), ZCI2S(:))
-     END WHERE
-     ELSE
-     WHERE( ZRIT(:)>XRTMIN(4) .AND. ZCIT(:)>0.0 .AND. ZESI(:) < ZPRES(:)*0.5)
         ZZWC(:)=ZCRYSHA(:)*0.878/ZAI(:)*(ZCIT(:)/ZRHODREF(:))**0.667 &
-             &*(ZRIS(:)*PTSTEP*ZW2D(:))**0.333
+             &*(MAX(XRTMIN(4)/PTSTEP,ZRIS(:))*PTSTEP*ZW2D(:))**0.333
 !     Ice supersaturated part of grid box:
         WHERE( ZSSIO(:)>0. .AND. ZSIFRC(:) > 0.02_JPRB )
-           ZZW(:)  = ZZWC(:)*ZXW2D13*ZSSIO(:)
+           ZZW(:)  = ZZWC(:)*ZXW2D13(:)*ZSSIO(:)
            ZRIS(:) = ZRIS(:) + ZZW(:)*ZSIFRC(:)
            ZRVS(:) = ZRVS(:) - ZZW(:)*ZSIFRC(:)  ! Budget here: ! cloud ice + vapor = const
            ZTHS(:) = ZTHS(:) + ZZW(:)*ZLSFACT(:)*ZSIFRC(:) ! f(L_f*(RCBERI)) 
@@ -3785,7 +3900,7 @@ IMPLICIT NONE
            ZRVS(:) = ZRVS(:) - ZZW(:)*(1.-ZSIFRC(:))  
            ZTHS(:) = ZTHS(:) + ZZW(:)*ZLSFACT(:)*(1.-ZSIFRC(:))
         END WHERE
-     END WHERE
+      END WHERE
      ENDIF
   ELSE ! End OCND2
   WHERE( (ZRCS(:)>0.0) .AND. (ZSSI(:)>0.0) .AND. &

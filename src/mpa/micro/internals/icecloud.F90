@@ -81,7 +81,7 @@ IF (LHOOK) CALL DR_HOOK('ICECLOUD',0,ZHOOK_HANDLE)
 
 ZSIGMAX=3.E-4         ! assumed rh variation in x axis direction
 ZSIGMAY=ZSIGMAX            ! assumed rh variation in y axis direction
-ZSIGMAZ=1.6E-2 ! t5
+ZSIGMAZ=1.E-2 
 
 !ZXDIST=DTHETA*110000.
 ZXDIST=2500.

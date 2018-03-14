@@ -1,6 +1,6 @@
 SUBROUTINE VDFHGHTHL (KSTEP, KIDIA , KFDIA  , KLON  , KLEV   , KDRAFT, PTMST,&
                    & PUM1, PVM1, PTM1    , PQM1  , PLM1   , PIM1  , PAM1,&
-                   & PAPHM1  , PAPM1 , PGEOM1 , PGEOH , &
+                   & PAPHM1  , PAPM1 , PGEOM1 , PGEOH , PEXNF, &
                    & PKHFL   , PKQFL , PKUFL  , PKVFL, &
 ! OUTPUT
                    & PMFLX  , &        
@@ -57,6 +57,7 @@ SUBROUTINE VDFHGHTHL (KSTEP, KIDIA , KFDIA  , KLON  , KLEV   , KDRAFT, PTMST,&
 !     *PAPM1*        PRESSURE AT FULL LEVEL AT T-1                PA
 !     *PGEOM1*       GEOPOTENTIAL AT T-1                          M2/S2
 !     *PGEOH*        GEOPOTENTIAL AT HALF LEVEL                   M2/S2
+!     *PEXNF*        EXNER FUNCTION FOR FULL LEVEL PESSURE        
  
 !     *PKHFL*        SURFACE KINEMATIC HEAT FLUX                  K*M/S
 !     *PKQFL*        SURFACE KINEMATIC MOISTURE FLUX              M/S
@@ -91,6 +92,7 @@ SUBROUTINE VDFHGHTHL (KSTEP, KIDIA , KFDIA  , KLON  , KLEV   , KDRAFT, PTMST,&
 !                surface precipitation/snow
 !     Wim de Rooy Modifications for LHARATU July 2015
 !     2011-06: M. Jerczynski - some cleaning to meet norms
+!     2018 -02 K.I Ivarsson  Code optimation 
 
 !     ------------------------------------------------------------------
 
@@ -125,6 +127,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHM1(KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPM1(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEOM1(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEOH(KLON,0:KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEXNF(KLON,1,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKHFL(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKQFL(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKUFL(KLON) 
@@ -155,6 +158,8 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTKE(KLON,KLEV)
 
 REAL(KIND=JPRB)      :: ZPFPLVN(KLON,0:KLEV) 
 REAL(KIND=JPRB)      :: ZPFPLVL(KLON,0:KLEV) 
+REAL(KIND=JPRB)      :: ZEXNH(KLON,0:KLEV) 
+REAL(KIND=JPRB)      :: ZEXNF(KLON,KLEV) 
 REAL(KIND=JPRB)      :: ZKMFL(KLON)
 REAL(KIND=JPRB)      :: ZSLGUH(KLON,0:KLEV,KDRAFT),ZFRACB(KLON,KDRAFT), &
   & ZZPTOP(KLON,KDRAFT),ZZPLCL(KLON,KDRAFT)
@@ -166,6 +171,7 @@ INTEGER(KIND=JPIM)   :: IPBLTYPE(KLON)
 
 REAL(KIND=JPRB)       :: ZRSCP,ZINVATM
 REAL(KIND=JPRB)       :: ZINVDZRHO              !   -1/(dz*rho)
+REAL(KIND=JPRB)       :: ZINVATM27 
 
 REAL(KIND=JPRB)       :: ZHOOK_HANDLE
 INTEGER(KIND=JPIM)    :: JLON,JLEV,JDRAFT
@@ -198,11 +204,25 @@ PTENDTUP=0._JPRB
 PQCUH=0._JPRB
 PQIUH=0._JPRB
 
+ZRSCP=RD/RCPD
+ZINVATM=1/RATM
+ZINVATM27 = ZINVATM**ZRSCP
+
+DO JLON=KIDIA,KFDIA
+  ZEXNH(JLON,0) = ZINVATM27 
+ENDDO
+
+DO JLEV=1,KLEV
+  DO JLON=KIDIA,KFDIA
+    ZEXNF(JLON,JLEV) = PEXNF(JLON,1,JLEV)
+    ZEXNH(JLON,JLEV) = (PAPHM1(JLON,JLEV)*ZINVATM)**ZRSCP
+  ENDDO
+ENDDO
 CALL VDFHGHTNHL ( &
   & KIDIA , KFDIA, KLON, KLEV, KDRAFT, PTMST, KSTEP,&
   & PUM1, PVM1, PTM1, PQM1, PLM1, PIM1, PAM1,&
   & PAPHM1, PAPM1, PGEOM1, PGEOH  , &
-  & ZKMFL   , PKHFL   , PKQFL   , PMFLX  , &
+  & ZKMFL   , PKHFL   , PKQFL   , PMFLX  , ZEXNF , ZEXNH, &
   & PUUH, PVUH, ZSLGUH  , PQTUH   , PTHTVUH, ZFRACB  , &
   & ZZPTOP  , IPTOP   , ZZPLCL  , IPLCL  , IPLZB   , &
   & ZRICUI, &
@@ -216,14 +236,12 @@ CALL VDFHGHTNHL ( &
 !!!! The transformation from sl to thetal is approximate because in MesoNH we use
 !!!!  cp moist and the latente corresponding the T of the env,
 !!!!  but in VDFHGHT we use dry cp and constant latent heat.
-ZRSCP=RD/RCPD
-ZINVATM=1/RATM
 
 DO JDRAFT=2,KDRAFT
   DO JLEV=0,KLEV
     DO JLON=KIDIA,KFDIA
       PTHLUH(JLON,JLEV,JDRAFT) = MAX(0._JPRB,(ZSLGUH (JLON,JLEV,JDRAFT) &
- &     -  PGEOH(JLON,JLEV)) )  / ((max(PAPHM1(JLON,JLEV),1._JPRB)*ZINVATM)**ZRSCP) / RCPD 
+ &     -  PGEOH(JLON,JLEV)) )  / ZEXNH(JLON,JLEV) / RCPD 
     ENDDO
   ENDDO
 ENDDO

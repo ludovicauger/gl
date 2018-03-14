@@ -309,6 +309,7 @@ SUBROUTINE APL_AROME ( KBL, KGPCOMP, KIDIA , KFDIA , KLON ,&
 !                           upper-air precipitation fluxes PFPR.
 !     2013-11, J. Masek: Inclusion of ACRANEB2 radiation scheme.
 !     S. Riette: 2013-11: subgrid precipitation
+!     K.I Ivarsson 2018-02 : Some new variables for microphysics
 ! End modifications
 !-------------------------------------------------------------------------------
 
@@ -700,6 +701,15 @@ LOGICAL :: LLRAD
 TYPE(TYPE_INTPROC), POINTER :: YLRADPROC
 
 REAL(KIND=JPRB)   :: ZCD(KLON)
+! local areas for OCND2 option:
+! ZICLDFR = ice cloud fraction , ZWCLDFR = water or mixed-phase cloud fraction,
+! ZSSIO = Super-saturation with respect to ice in ZICLDFR , 
+! ZSSIU = Sub-saturation with respect to ice outside ZICLDFR,
+! ZIFR = variable used for calulation of subgridscale ice
+REAL(KIND=JPRB),  DIMENSION (KLON,1,KLEV) :: ZICLDFR,ZWCLDFR,ZSSIO,ZSSIU,ZIFR
+! Corresponding 2-D areas :
+REAL(KIND=JPRB),  DIMENSION (KLON,KLEV) :: ZICLDFR2,ZWCLDFR2,ZSSIO2,ZSSIU2,ZIFR2
+! end 
 
 !     --------------------------------------------------------------------------
 
@@ -1313,7 +1323,10 @@ ENDIF
    & ZZI_MFM(KIDIA:KFDIA,:,1:KLEV),ZRC_MF(KIDIA:KFDIA,:,1:KLEV),&
    & ZRI_MF(KIDIA:KFDIA,:,1:KLEV),ZCF_MF(KIDIA:KFDIA,:,1:KLEV),&
    & ZZI_THS(KIDIA:KFDIA,:,1:KLEV),ZZI_RS(KIDIA:KFDIA,:,1:KLEV,:),&
-   & ZSRCS(KIDIA:KFDIA,:,1:KLEV),ZNEBMNH(KIDIA:KFDIA,:,1:KLEV))  
+   & ZSRCS(KIDIA:KFDIA,:,1:KLEV),ZNEBMNH(KIDIA:KFDIA,:,1:KLEV),&  
+   & ZICLDFR(KIDIA:KFDIA,:,1:KLEV),ZWCLDFR(KIDIA:KFDIA,:,1:KLEV),& 
+   & ZSSIO(KIDIA:KFDIA,:,1:KLEV),ZSSIU(KIDIA:KFDIA,:,1:KLEV),& 
+   & ZIFR(KIDIA:KFDIA,:,1:KLEV))
   
   IF (MOD(KSTEP+1,NPRINTFR)==0) THEN
     WRITE(NULOUT,*)'apres aro_adjust sous apl_arome'
@@ -1452,6 +1465,17 @@ ENDIF
       ZDZZ(JLON,1,1)=ZZI_APHIM(JLON,0)*ZINVG-ZZZ(JLON,1,1)
   ENDDO
 
+  IF(LOCND2)THEN
+    DO JLEV=1,KLEV
+       DO JLON = KIDIA,KFDIA
+         ZICLDFR2(JLON,JLEV) = ZICLDFR(JLON,1,JLEV)
+         ZWCLDFR2(JLON,JLEV) = ZWCLDFR(JLON,1,JLEV)
+         ZSSIO2(JLON,JLEV) = ZSSIO(JLON,1,JLEV)
+         ZSSIU2(JLON,JLEV) = ZSSIU(JLON,1,JLEV)
+         ZIFR2(JLON,JLEV) = ZIFR(JLON,1,JLEV)
+       ENDDO
+    ENDDO
+  ENDIF
 ENDIF
 !     END ADJUTMENT LMICRO TRUE
 !     --------------------------------------------------------------------
@@ -2438,8 +2462,8 @@ IF (LMFSHAL) THEN
 
     CALL VDFHGHTHL(KSTEP,KIDIA,KFDIA,KLON,KLEV,INDRAFT,&
      & PDT, PUM, PVM,  &
-     & ZTM,ZQVM,ZQCM,ZQIM,PCLFS, &
-     & PAPRSM, PAPRSFM, ZZI_APHIFM,ZZI_APHIM, &
+     & ZTM,ZQVM,ZQCM,ZQIM,ZWCLDFR2, &
+     & PAPRSM, PAPRSFM, ZZI_APHIFM,ZZI_APHIM, ZZI_EXNREFM, &
      & ZZSFTH(KIDIA:KFDIA),ZZSFRV(KIDIA:KFDIA), &
      & ZZSFU(KIDIA:KFDIA),ZZSFV(KIDIA:KFDIA), &
      & ZMF_UP,ZTHETAL_UP,ZQT_UP,ZTHTV_UP,ZQC_UP,ZQI_UP, &
@@ -2874,6 +2898,9 @@ IF (LMICRO) THEN
    & ZZI_THS(KIDIA:KFDIA,:,1:KLEV),ZZI_RS(KIDIA:KFDIA,:,1:KLEV,:), &
    & ZEVAP(KIDIA:KFDIA,:,1:KLEV), &
    & ZCIT(KIDIA:KFDIA,:,1:KLEV),LOWARM,ZSEA,ZTOWN,&
+   & ZICLDFR(KIDIA:KFDIA,:,1:KLEV),ZWCLDFR(KIDIA:KFDIA,:,1:KLEV),& 
+   & ZSSIO(KIDIA:KFDIA,:,1:KLEV),ZSSIU(KIDIA:KFDIA,:,1:KLEV),& 
+   & ZIFR(KIDIA:KFDIA,:,1:KLEV),&
    & LOCND2, LKOGAN,LMODICEDEP,&
    & ZINPRR_NOTINCR(KIDIA:KFDIA,1),ZACPRR(KIDIA:KFDIA,1),&
    & ZINPRS_NOTINCR(KIDIA:KFDIA,1),ZACPRS(KIDIA:KFDIA,1),&

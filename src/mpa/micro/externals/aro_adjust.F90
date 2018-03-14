@@ -5,7 +5,8 @@
                                   PZZF, PRHODJ, PEXNREF,&
                                   PPABSM, PTHT, PRT, PSIGS, &
                                   PMFCONV, PRC_MF, PRI_MF, PCF_MF, &
-                                  PTHS, PRS,  PSRCS, PCLDFR)
+                                  PTHS, PRS,  PSRCS, PCLDFR, &
+                                  PICLDFR, PWCLDFR, PSSIO, PSSIU, PIFR)
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################################
@@ -70,7 +71,7 @@
 !!      T. Kovacic  11-05-05, Call to budgets for NEGA1_
 !!      S. Riette ice for EDKF
 !!      2012-02 Y. Seity,  add possibility to run with reversed vertical levels
-!!
+!!      2018-02 K.I Ivarsson : More outputs from OCND2 option
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -129,6 +130,15 @@ REAL, DIMENSION(KLON,1,KLEV),   INTENT(OUT)   :: PSRCS ! Second-order flux
                                                  ! s'rc'/2Sigma_s2 at time t+1
                                                  ! multiplied by Lambda_3
 REAL, DIMENSION(KLON,1,KLEV), INTENT(INOUT)   :: PCLDFR! Cloud fraction
+REAL, DIMENSION(KLON,1,KLEV),   INTENT(OUT)  :: PICLDFR ! ice cloud fraction
+REAL, DIMENSION(KLON,1,KLEV),   INTENT(OUT)  :: PWCLDFR ! water or mixed-phase cloud fraction
+REAL, DIMENSION(KLON,1,KLEV),   INTENT(OUT)  :: PSSIO  ! Super-saturation with respect to ice in the  
+                                                       ! supersaturated fraction
+REAL, DIMENSION(KLON,1,KLEV),   INTENT(OUT)  :: PSSIU  ! Sub-saturation with respect to ice in the  
+                                                       ! subsaturated fraction 
+REAL, DIMENSION(KLON,1,KLEV),   INTENT(OUT)  :: PIFR   ! Ratio cloud ice moist part to dry part.
+
+! REAL, DIMENSION (KLON,1),       INTENT(IN)   :: PPBL    ! PBL top above ground (m)
 !
 !
 !*       0.2   Declarations of local variables :
@@ -304,6 +314,8 @@ END SELECT
         & PRHODJ=PRHODJ ,PEXNREF=PEXNREF, PPABSM=PPABSM,   &
         & PSIGS=PSIGS, PMFCONV=PMFCONV, PPABST=PPABSM, PZZ=ZZZ,    &
         & PCF_MF=PCF_MF,PRC_MF=PRC_MF,PRI_MF=PRI_MF, &
+        & PICLDFR=PICLDFR, PWCLDFR=PWCLDFR, & 
+        & PIFR=PIFR, PSSIO=PSSIO, PSSIU=PSSIU  , & 
         & PRVT=PRT(:,:,:,1), PRCT=PRT(:,:,:,2),  PRVS=PRS(:,:,:,1), &
         & PRCS=PRS(:,:,:,2), PTHS=PTHS,PSRCS=PSRCS, PCLDFR=PCLDFR, &
         & PRRT=PRT(:,:,:,3), PRRS=PRS(:,:,:,3), PRIT=PRT(:,:,:,4), &
@@ -319,12 +331,14 @@ END SELECT
         & PRHODJ=PRHODJ ,PEXNREF=PEXNREF, PPABSM=PPABSM,   &
         & PSIGS=PSIGS, PMFCONV=PMFCONV, PPABST=PPABSM, PZZ=ZZZ,    &
         & PCF_MF=PCF_MF,PRC_MF=PRC_MF,PRI_MF=PRI_MF, &
+        & PICLDFR=PICLDFR, PWCLDFR=PWCLDFR, & 
+        & PIFR=PIFR, PSSIO=PSSIO, PSSIU=PSSIU, & 
         & PRVT=PRT(:,:,:,1), PRCT=PRT(:,:,:,2),  PRVS=PRS(:,:,:,1), &
         & PRCS=PRS(:,:,:,2), PTHS=PTHS,PSRCS=PSRCS, PCLDFR=PCLDFR, &
         & PRRT=PRT(:,:,:,3), PRRS=PRS(:,:,:,3), PRIT=PRT(:,:,:,4), &
         & PRIS=PRS(:,:,:,4), PRST=PRT(:,:,:,5), PRSS=PRS(:,:,:,5), &
-        & PRGT=PRT(:,:,:,6), PRGS=PRS(:,:,:,6), PRHT=PRT(:,:,:,7), &
-        & PRHS=PRS(:,:,:,7) )
+        & PRGT=PRT(:,:,:,6), PRGS=PRS(:,:,:,6), &
+        & PRHT=PRT(:,:,:,7), PRHS=PRS(:,:,:,7))
     ENDIF
 !
 !-------------------------------------------------------------------------------
