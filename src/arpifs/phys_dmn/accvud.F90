@@ -77,7 +77,6 @@ SUBROUTINE ACCVUD ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! PTS        : SURFACE TEMPERATURE.
 
 ! PDECRD     : DECORRELATION DEPTH FOR CLOUD OVERLAPS [Pa].
-
 ! - 1D (DIAGNOSTIC) .
 
 ! PTAUX      : CHARACTERISTIC TIME FOR CAPE CONSUMPTION.
@@ -171,8 +170,9 @@ SUBROUTINE ACCVUD ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !       R. Brozkova (Jan 2013): correction of activity and bouyancy indices.
 !       R. Brozkova (Nov 2013): closure modulation dependency on resolution.
 !                               detrainment computation correction.
+!       L. Bengtsson (Aug 2014): Updates to CA scheme
 !       J. Masek (Dec 2016): Exponential-random cloud overlap with variable
-!                            decorrelation depth.
+!                            decorrelation depth. 
 !-----------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB

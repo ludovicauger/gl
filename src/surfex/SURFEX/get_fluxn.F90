@@ -71,8 +71,6 @@ REAL, DIMENSION(KI),  INTENT(OUT)    :: PSURFSWNET   ! SW net at the surface
 !
 REAL, DIMENSION(KI),  INTENT(OUT)    :: PCD       ! exchange coeficient at the surface
 !
-REAL, DIMENSION(KI),  INTENT(OUT)    :: PCD       ! exchange coeficient at the surface
-!
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
@@ -122,6 +120,9 @@ IF (LCOEF) THEN
 ELSE
   PCD      = XUNDEF
 ENDIF
+!
+!
+PCD      = XAVG_CD
 !
 IF (LHOOK) CALL DR_HOOK('GET_FLUX_N',1,ZHOOK_HANDLE)
 !==============================================================================

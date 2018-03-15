@@ -66,7 +66,9 @@ SUBROUTINE bator_initloc
 !  07/12/1999 : Ph. Caille  util. PILOTMOBILs
 !  22/02/1999 : Puech D. : modif init ECTERO airep/tempe  temp/tempe
 !  30/03/2010 F. GUILLAUME : initialisation de NULNAM
-!  13/04/2016 : M.Derkova : correct date handling (after F.Guilaume)
+!  15/01/2015 Guillaume F. : adding NbMinLevelHr
+!  31/03/2015 F. Guillaume : addin ElimTemp0 and ElimPilot0
+!  08/04/2015 F.Guillaume  : adding LPacome and Origine
 !-------------------------------------------------------------
 ! Modifications  ODB
 !  18/01/2000 : Puech D. : utilisation des yom arpege
@@ -964,8 +966,8 @@ SUBROUTINE bator_initdate
                                                               & CenterSlots(j+1,3)
   ENDDO
   CLOSE(55)
-  IDATDEB = IT_DATE_SLOT(0,1)*10000+IT_DATE_SLOT(0,2)/100
-  IDATFIN = IT_DATE_SLOT(INBSLOT,1)*10000+IT_DATE_SLOT(INBSLOT,2)/100
+  IDATDEB = IT_DATE_SLOT(0,1)*10000_JPIB+IT_DATE_SLOT(0,2)/100_JPIB
+  IDATFIN = IT_DATE_SLOT(INBSLOT,1)*10000_JPIB+IT_DATE_SLOT(INBSLOT,2)/100_JPIB
 
   IF (LHOOK) CALL DR_HOOK('BATOR_INITDATE',1,ZHOOK_HANDLE)
 END SUBROUTINE bator_initdate

@@ -1665,9 +1665,9 @@ CHARACTER(LEN=200) :: CLERR
 
 ! ACRANEB/ACRANEB2 local variables
 ! --------------------------------
-REAL(KIND=JPRB) :: ZLAMB           ! proportion of Lambertian scattering
+REAL(KIND=JPRB) :: ZLAMB          ! proportion of Lambertian scattering
 REAL(KIND=JPRB) :: ZSUN            ! flag for sunshine duration
-REAL(KIND=JPRB) :: ZALBDIR  (KLON) ! direct (parallel) surface albedo
+REAL(KIND=JPRB) :: ZALBDIR(KLON)  ! direct (parallel) surface albedo
 REAL(KIND=JPRB) :: ZCLCT_RAD(KLON) ! total cloud cover for radiation
 REAL(KIND=JPRB) :: ZDECRD   (KLON) ! decorrelation depth for cloud overlaps
 REAL(KIND=JPRB) :: ZDECRD_MF(KLON) ! decorrelation depth for cloud overlaps
@@ -1806,7 +1806,6 @@ ELSE
     ZDECRD_MF(JLON)=RDECRD
   ENDDO
 ENDIF
-
 !*        1.1 INITIALISATION DE L'OZONE
 
 IF (LMPHYS) THEN
@@ -3344,7 +3343,7 @@ IF(LMPHYS) THEN
   ENDIF
 
 !         Diagnostique de nebulosite partielle.
-  CALL ACNPART(KIDIA,KFDIA,KLON,NTNEBU,KLEV,&
+  CALL ACNPART ( KIDIA,KFDIA,KLON,NTNEBU,KLEV,&
    & PAPHI,PAPRSF,ZDECRD,PNEB,&
    & PCLCH,PCLCM,PCLCL,PCLCT,ZCLCT_RAD,&
    ! optional arguments (convective cloud cover)
@@ -3385,7 +3384,6 @@ IF(LMPHYS) THEN
          & PFRSO,PFRTH,&
          & ZFRSODS,PFRSOPS,PFRSOLU,PFRTHDS,ZAER,&
          & ZMAK,ZMAN)
-
         ! update sunshine duration [s]
         DO JLON=KIDIA,KFDIA
           IF ( PFRSOPS(JLON) > RSUNDUR*PMU0(JLON) ) THEN
@@ -3821,8 +3819,10 @@ IF(LMPHYS) THEN
         IF (YFQTUR%LGP.AND.YFSTUR%LGP) THEN
           DO JLEV=KTDIA,KLEV
             DO JLON=KIDIA,KFDIA
+
               PFQTUR(JLON,JLEV)=PDIFTQ(JLON,JLEV)
               PFSTUR(JLON,JLEV)=PDIFTS(JLON,JLEV)
+
             ENDDO
           ENDDO
         ENDIF

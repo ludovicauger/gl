@@ -34,7 +34,7 @@ SUBROUTINE APL_AROME ( KBL, KGPCOMP, KIDIA , KFDIA , KLON ,&
  !  - INOUT for CFU XFU
  & PCLCH,PCLCL,PCLCM,PCLCT,PFPLSL,PFPLSN,PFPLSG,PFPLSH,PSTRTU,PSTRTV,PFCS,PFCLL,&
  & PFCLN,PUCLS,PVCLS,PTCLS,PQCLS,PHUCLS,PUGST,PVGST,PFEVL,PFEVN, PPBLH,PSPSG,&
- & PSDUR,PDIAGH,PSFORC,&
+ & PSDUR, PDIAGH, PSFORC, &
 ! daand: radflex
  & YDPROCSET )
 
@@ -185,9 +185,8 @@ SUBROUTINE APL_AROME ( KBL, KGPCOMP, KIDIA , KFDIA , KLON ,&
 ! PFRSODS     : SHORTWAVE DOWNWARD SURFACE RADIATIVE FLUX GLOBAL
 ! PFRSOPT     : SHORTWAVE DOWNWARD TOP RADIATIVE FLUX DIRECT
 ! - 2D (0:1)
-! PFRTHC     : LONGWAVE CLEAR SKY RADIATIVE FLUX
-! PFRSOC     : SHORTWAVE CLEAR SKY RADIATIVE FLUX
-
+! PFRSOC      : SHORTWAVE CLEAR SKY NET RADIATIVE FLUX
+! PFRTHC      : LONGWAVE CLEAR SKY NET RADIATIVE FLUX
 
 ! variables used in input for radiation in case no surface scheme is used 
 
@@ -233,6 +232,7 @@ SUBROUTINE APL_AROME ( KBL, KGPCOMP, KIDIA , KFDIA , KLON ,&
 ! PSPSG      : SNOW COVER
 ! PSDUR      : SUNSHINE DURATION [s]
 ! PDIAGH     : HAIL DIAGNOSTIC
+
 
 !-----------------------------------------------------------------------
 
@@ -314,6 +314,7 @@ SUBROUTINE APL_AROME ( KBL, KGPCOMP, KIDIA , KFDIA , KLON ,&
 !                        by ACNPART), passing of sushine duration, fix of
 !                        E. Gleeson for ACRANEB2 with SURFEX.
 !     2016-12, J. Masek: Proper calculation of sunshine duration in ACRANEB2.
+!     K.I Ivarsson 2018-02 : Some new variables for microphysics
 ! End modifications
 !-------------------------------------------------------------------------------
 
@@ -346,13 +347,14 @@ USE YOMCST   , ONLY : RG       ,RCPD     ,RD       ,RATM     ,RTT      , &
 USE YOERAD   , ONLY : NAER     ,NMODE    ,NRADFR   ,NSW      ,NOZOCL
 USE YOERDI   , ONLY : RCARDI
 USE YOMPHY   , ONLY : LRAYFM   ,LO3ABC   ,LAEROSUL, LAEROVOL ,LRSTAER  , &
-   &                  LRAY     ,NRAY     ,NSORAYFR, LRNUEXP
+   &        LRAY     ,NRAY     ,NSORAYFR ,LHLRADUPD,LRNUEXP
 USE YOMPHY0  , ONLY : XMINLM   ,XMAXLM   ,AERCS1   ,AERCS3   ,AERCS5   , &
    &                  RDECRD1  ,RDECRD2  ,RDECRD3  ,RDECRD4
-USE YOMPHY3  , ONLY : QCO2
+USE YOMPHY2  , ONLY : TSPHY
+USE YOMPHY3  , ONLY : QCO2     ,RII0
 USE YOMLDDH  , ONLY : LFLEXDIA
 USE SURFACE_FIELDS_MIX     , ONLY : YSD_VAD
-USE YOMTOPH  , ONLY : NTQSAT   ,NTRADI   ,NTNEBU
+USE YOMTOPH  , ONLY : NTQSAT   ,NTRADI ,NTNEBU
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LTWOTL, LSFORCS
 USE YOMDYN   , ONLY : TSTEP
@@ -699,7 +701,7 @@ LOGICAL         :: LLAROME
 
 ! ACRANEB2 local variables
 REAL(KIND=JPRB) :: ZEPSNEB
-REAL(KIND=JPRB) :: ZNEB0    (KLON,KLEV)  ! protected cloud fractions
+REAL(KIND=JPRB) :: ZNEB0(KLON,KLEV)
 REAL(KIND=JPRB) :: ZCLCT_RAD(KLON)       ! total cloud cover for radiation
 REAL(KIND=JPRB) :: ZDECRD   (KLON)       ! decorrelation depth
 
@@ -749,7 +751,6 @@ REAL(KIND=JPRB),  DIMENSION (KLON,KLEV) :: ZICLDFR2,ZWCLDFR2,ZSSIO2,ZSSIU2,ZIFR2
 #include "vdfhghthl.intfb.h"
 #include "aro_rainaero.h"
 #include "sppten.intfb.h"
-#include "acnpart.intfb.h"
 
 ! daand: radflex
 #include "apl_arome2intflex.intfb.h"
@@ -1897,17 +1898,15 @@ ENDIF
    & ZZSFSWDIR , ZZSFSWDIF    , &
    & PFRSOPS, ZFRSOFS, PFRSOPT )  
 
+
   ! update sunshine duration [s]
   DO JLON=KIDIA,KFDIA
     PSDUR(JLON)=PSDUR(JLON)+ZSDUR(JLON)*TSTEP
   ENDDO
 
-  ! daand: radflex
-  IF (LRADFLEX) THEN
-    ! store for further calculations and diagnostics
-    PFRSO(:,:,1)=ZFRSO
-    PFRTH(:,:,1)=ZFRTH
-  ENDIF
+  IF (.NOT.LHLRADUPD) THEN 
+! Overwrite surface radiation fluxes, now correctly calculated by radheat,
+! by using old albedo approximations 
 
 ! A rajouter car flux calcules dans radheat pas corrects (cf aplpar)
   DO JLON=KIDIA,KFDIA 
@@ -1970,22 +1969,6 @@ ENDIF
   ENDIF
 
 ENDIF  ! LRAYFM
-
-!     ------------------------------------------------------------------
-!     NEBULOSITE (CONVECTIVE+STRATIFORME) A TROIS NIVEAUX.
-!     DIAGNOSTIC OF THREE LEVELS (CONVECTIVE+STRATIFORM) CLOUDINESS.
-
-! protect cloudiness from being 0 or 1 (needed for ACRANEB2 and ACNPART)
-DO JLEV=KTDIA,KLEV
-  DO JLON=KIDIA,KFDIA
-    ZNEB0(JLON,JLEV)=MAX(ZEPSNEB,MIN(1._JPRB-ZEPSNEB,PCLFS(JLON,JLEV)))
-  ENDDO
-ENDDO
-
-! calculate high, medium, low and total cloud cover
-CALL ACNPART(KIDIA,KFDIA,KLON,NTNEBU,KLEV,&
- & PAPHIM,PAPRSFM,ZDECRD,ZNEB0,&
- & PCLCH,PCLCM,PCLCL,PCLCT,ZCLCT_RAD)
 
 IF (LRAY.AND.NRAY == 2.AND.LRADFLEX) THEN
 
@@ -2142,12 +2125,23 @@ IF (LRAY.AND.NRAY == 2.AND.LRADFLEX) THEN
     ENDIF
   ENDDO
 
-  ! protect cloudiness from being 0 or 1 (needed for maximum-random overlaps)
+!     ------------------------------------------------------------------
+!     NEBULOSITE (CONVECTIVE+STRATIFORME) A TROIS NIVEAUX.
+!     DIAGNOSTIC OF THREE LEVELS (CONVECTIVE+STRATIFORM) CLOUDINESS.
+
+  ! protect cloudiness from being 0 or 1  (needed for ACRANEB2 and ACNPART)
   DO JLEV=KTDIA,KLEV
     DO JLON=KIDIA,KFDIA
       ZNEB0(JLON,JLEV)=MAX(ZEPSNEB,MIN(1._JPRB-ZEPSNEB,PCLFS(JLON,JLEV)))
     ENDDO
   ENDDO
+ 
+  ! calculate high, medium, low and total cloud cover
+  CALL ACNPART(KIDIA,KFDIA,KLON,NTNEBU,KLEV,&
+ & PAPHIM,PAPRSFM,ZDECRD,ZNEB0,&
+ & PCLCH,PCLCM,PCLCL,PCLCT,ZCLCT_RAD)
+
+  ! IF (LMUSCLFA) CALL ECR1D(IMUSCLFA,'PCLCT_apl',PCLCT,1,KLON)
 
   ! daand: radflex
   YLRADPROC => NEWINTPROC(YDPROCSET,'Radiation')
@@ -2158,8 +2152,8 @@ IF (LRAY.AND.NRAY == 2.AND.LRADFLEX) THEN
   IJN=KLON
   CALL ACRANEB2(KIDIA,KFDIA,KLON,NTRADI,KLEV,IJN,KSTEP,&
    & PAPRSM,PAPRSFM,PCPM,PRM,PDELPM,ZNEB0,&
-   & ZQV,ZQCO2,ZQICE,ZQLI,ZQO3,PTM,ZDECRD,ZCLCT_RAD,&
-   & ZALBD,ZALBP,ZEMIS,PGELAM,PGEMU,PMU0,PMU0LU,ZTSURF,&
+   & ZQV,ZQCO2,ZQICE,ZQLIQ,ZQO3,PTM,ZDECRD,ZCLCT_RAD,&
+   & ZALBD1,ZALBP1,ZEMIS,PGELAM,PGEMU,PMU0,PMU0LU,ZTSURF,&
    & PGDEOSI,PGUEOSI,PGMU0,PGMU0_MIN,PGMU0_MAX,&
    & PGDEOTI,PGDEOTI2,PGUEOTI,PGUEOTI2,PGEOLT,PGEOXT,&
    & PGRPROX,PGMIXP,PGFLUXC,PGRSURF,PSDUR,&
@@ -2173,9 +2167,9 @@ IF (LRAY.AND.NRAY == 2.AND.LRADFLEX) THEN
 
   ! extract surface fluxes
   DO JLON=KIDIA,KFDIA
-    ZZSFSWDIR(JLON,1)=ZFRSOPS(JLON)    !           direct surface sw flux
-    ZZSFSWDIF(JLON,1)=ZFRSODS(JLON)    ! downward diffuse surface sw flux
-    PFRSODS(JLON)=ZFRSODS(JLON)+ZFRSOPS(JLON)  ! downward surface sw flux
+     ZFRSOFS(JLON)=ZFRSODS(JLON)
+     PFRSOPS(JLON)=ZFRSOPS(JLON)
+     PFRSODS(JLON)=ZFRSOFS(JLON)+PFRSOPS(JLON)  ! downward surface sw flux
   ENDDO
 
   IF (LLMSE) THEN
@@ -3170,8 +3164,6 @@ IF(LLMSE.OR.LSFORCS) THEN
      ENDDO
   ENDDO
 ENDIF
-
-IF (LMUSCLFA) CALL ECR1D(IMUSCLFA,'PCLCT_apl',PCLCT,1,KLON)
 
 ! initialisations for CFU for Rainfalls
 DO JLEV = 0,KLEV

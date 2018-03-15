@@ -376,9 +376,7 @@ IF ((NSTOP/=0).AND.(NEFRCL/=0)) THEN
         EWB(INSTEP,1,1)=          (ZT-ZT2)*(ZT-ZT3) / (          (ZT1-ZT2)*(ZT1-ZT3))
         EWB(INSTEP,2,1)= (ZT-ZT1)         *(ZT-ZT3) / ((ZT2-ZT1)          *(ZT2-ZT3))
         EWB(INSTEP,3,1)= (ZT-ZT1)*(ZT-ZT2)          / ((ZT3-ZT1)*(ZT3-ZT2)          )
-
       ELSE
-
         ISWP = MOD(INSTEP, NEFRCL) + 1
 
         ZT  = REAL(     ISWP, JPRB)
@@ -406,7 +404,6 @@ IF ((NSTOP/=0).AND.(NEFRCL/=0)) THEN
             EWB(INSTEP,3,1)= (ZT-ZT1)*(ZT-ZT2)         *(ZT-ZT4) / ((ZT3-ZT1)*(ZT3-ZT2)          *(ZT3-ZT4))
             EWB(INSTEP,4,1)= (ZT-ZT1)*(ZT-ZT2)*(ZT-ZT3)          / ((ZT4-ZT1)*(ZT4-ZT2)*(ZT4-ZT3)          )
         ENDIF
-
       ENDIF
     ENDDO
   ELSE

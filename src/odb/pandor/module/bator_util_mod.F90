@@ -25,7 +25,6 @@ MODULE BATOR_UTIL_MOD
 !           07/10/2009 F. Guillaume : supression de la routine bator_ctrltab
 !           18/06/2010 F. Guillaume : call to ABOR1() instead using STOP
 !           26/09/2012 C. Payan     : map_mfids added (mf map_reportype obverse)
-!           13/04/2016 M.Derkova    : correct date handling (after F.Guillaume)
 !**************************************************************************************************
 
 USE PARKIND1, ONLY     : JPIM, JPRB, JPIB
@@ -110,7 +109,7 @@ FUNCTION VerifDate(kdate)
   IF (JulianDate(1) == 9999) THEN
     VerifDate = .FALSE.
   ELSE
-    idate = kdate(1)*100000000+kdate(2)*1000000+kdate(3)*10000+kdate(4)*100 + kdate(5)
+    idate = kdate(1)*100000000_JPIB+kdate(2)*1000000_JPIB+kdate(3)*10000_JPIB+kdate(4)*100_JPIB+kdate(5)
     IF ((idate < IDATDEB).OR.(idate > IDATFIN) .OR. ((idate == IDATFIN).AND.(kdate(6) > 0))) VerifDate = .FALSE.
   ENDIF
 
