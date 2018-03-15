@@ -16,9 +16,9 @@ echo "@@ `date`"
 export TEMPORAIRE=$TMP_LOC
 cd $TEMPORAIRE || exit
 
-MYOWNBIN=my_own_bin
-GOUROUBIN='gourou_bin'
-CYCLE='v_cycle'
+MYOWNBIN=__my_own_bin__
+[ -n "$MY_PRIORITY_MIT_EXE" ] && MYOWNBIN=$MY_PRIORITY_MIT_EXE
+CYCLE='__v_cycle__'
 
 NSMAX=1295
 NDGLG=1296
@@ -47,12 +47,7 @@ echo ""
 echo " Get the executable file "
 echo ""
 set -x
-if [ "$MYOWNBIN" != '' ] ; then
-  $CP $MYOWNBIN ARPEXE
-else
-  gget ${GOUROUBIN}
-  mv ${GOUROUBIN} ARPEXE
-fi
+$CP $MYOWNBIN ARPEXE
 
 set +x
 echo ""
@@ -120,6 +115,6 @@ ls -l
 
 #      Launch the following job
 
-cd $MITRA_HOME
-./test.xmitra_pid
+cd __mitra_home__
+[ ! -n "$MIT_UNCHAINED_JOB" ] && ./test.x__mitra_pid__ 
 echo "@@ `date`"

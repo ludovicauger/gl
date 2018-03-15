@@ -28,10 +28,6 @@ SUBROUTINE GPGW(&
 !   This routine can be used in a NHQE or a hydrostatic model: in this case
 !   the ratio (prehyd/pre) is equal to 1 and PRNHPPI should not be used.
 
-!   Remark about PRT (and product (RT) in the above formulae):
-!    * in the NHQE model this is the moist R which is used, multiplied by a modified temperature.
-!    * in the NHEE model this is currently (Rd T), but that could change in the future.
-
 ! Interface
 ! ---------
 !   * INPUT:
@@ -49,8 +45,8 @@ SUBROUTINE GPGW(&
 !   PALPH        : "alpha" at full layers (computed in GPXYB).
 !   PUS          : surface U wind.
 !   PVS          : surface V wind.
-!   PRT          : (RT) at full layers for HYD and NHQE.
-!                  (Rd T) at full layers for NHEE.
+!   PRT          : (RT) at full levels, with the version of R used to define vertical divergence "dver".
+!                  R may be Rdry or Rmoist according to definition of vertical divergence "dver".
 !   PDVER        : vertical divergence "dver" at full layers.
 
 !   * OUTPUT:

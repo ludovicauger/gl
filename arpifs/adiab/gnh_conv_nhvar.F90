@@ -255,12 +255,12 @@ IF ( LDMODEL_TO_FILE ) THEN
     DO JLEV=1,NFLEVG
 
       IF ( NVDVAR == 3 ) THEN
-        ! dver -> -G(r**2/a**2)(dw) or -G*(d(r**2/a**2)w)
+        ! dver -> -G(dw)
         PSVD(IST:IEND,JLEV) = RD*PT(IST:IEND,JLEV)*&
          & ZXYB(1:IPROMA,JLEV,YYTXYB%M_LNPR)*PSVD(IST:IEND,JLEV)/&
          & ( PSPD(IST:IEND,JLEV)/ZPREF(1:IPROMA,JLEV)+1.0_JPRB )  
       ELSEIF ( NVDVAR == 4 ) THEN
-        ! d4 -> -G(r**2/a**2)(dw) or -G*(d(r**2/a**2)w)
+        ! d4 -> -G(dw)
         PSVD(IST:IEND,JLEV) = (PSVD(IST:IEND,JLEV)-ZX(1:IPROMA,JLEV))*&
          & RD*PT(IST:IEND,JLEV)*ZXYB(1:IPROMA,JLEV,YYTXYB%M_LNPR)/&
          & ( PSPD(IST:IEND,JLEV)/ZPREF(1:IPROMA,JLEV)+1.0_JPRB)  

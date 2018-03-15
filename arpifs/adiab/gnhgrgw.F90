@@ -31,13 +31,6 @@ SUBROUTINE GNHGRGW(&
 !     For the NHQE model, T is a modified temperature
 !     This routine is useless and should not be called in the hydrostatic model.
 
-!     Remark about PRT, PRTL, PRTM:
-!      * in the NHQE model this is the moist R which is used, multiplied by a modified temperature.
-!      * in the NHEE model this is currently (Rd T), but that could change in the future.
-!      * in the NHEE model with lsprt=T there is an approximation, since grad(T) is not
-!        available in this case. Rd*grad(T) is replaced by grad(RT) in the computation of grad(gw).
-
-
 !**   Interface.
 !     ----------
 !        *CALL* *GNHGRGW(...)
@@ -51,12 +44,10 @@ SUBROUTINE GNHGRGW(&
 !        KD           : start of work.
 !        KF           : working length.
 !        LDGWFDER     : compute (PGWFL,PGWFM) in all cases if T
-!        PRT          : (RT) at full levels for NHQE
-!                       (Rd T) at full levels for NHEE
-!        PRTL         : zonal component of "grad (RT)" at full levels for NHQE
-!                       zonal component of "grad (Rd T)" at full levels for NHEE
-!        PRTM         : meridian component of "grad (RT)" at full levels for NHQE
-!                       meridian component of "grad (Rd T)" at full levels for NHEE
+!        PRT          : (RT) at full levels, with the version of R used to define vertical divergence "dver".
+!                       R may be Rdry or Rmoist according to definition of vertical divergence "dver".
+!        PRTL         : zonal component of "grad (RT)" at full levels.
+!        PRTM         : meridian component of "grad (RT)" at full levels.
 !        PDVER        : vertical divergence "dver" at full levels.
 !        PDVERL       : zonal comp. of grad(dver) at full levels.
 !        PDVERM       : merid comp. of grad(dver) at full levels.

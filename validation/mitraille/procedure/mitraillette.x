@@ -2,8 +2,8 @@
 #
 
 #=============================================================================
-#|            PORTABLE MITRAILLETTE. VERSION October 2017                    |
-#|            May be used for cycles CY45T1                                  |
+#|            PORTABLE MITRAILLETTE. VERSION April 2018                      |
+#|            May be used for cycles CY46                                    |
 #=============================================================================
 
 #************************************************************************************************************************
@@ -38,9 +38,10 @@
 #   july 2016 revision (v072016)                                                                                        #
 #   february 2017 revision (v022017; new flexible MITRAILLETTE)                                                         #
 #   october 2017 revision (v102017)                                                                                     #
+#   April 2018 revision (v042018)                                                                                       #
 #*****************                                                                                                      #
 #                                                                                                                       #
-#  Usage :  mitraillette.x CYCLE PRO_FILE 
+#  Usage :  mitraillette.x CYCLE PRO_FILE                                                                               #
 #           mitraillette.x ?                                                                                            #
 #                                                                                                                       #
 #  Localisation        : [machine] ~yessad/mitraille/mitraillette.x                                                     #
@@ -93,16 +94,13 @@
 #                                                                                                                       #
 #  * Output files have a name starting by O[identifier]                                                                 #
 #----------------------------------------                                                                               #
-#  Former four character codes (ex AH1E, AN1E, MHLJ) will progessively disappear.                                       #
-#                                                                                                                       #
+#                                                                                                                       # 
 #************************************************************************************************************************
 
 
 
 # Specifiy and store the current directory
 MITRA_HOME=`pwd`
-echo MITRA_HOME=$MITRA_HOME > mitra_home_location
-MTR_LOC_FILE=$MITRA_HOME/mitra_home_location
 
 # Host specific settings
 
@@ -116,10 +114,18 @@ CYCLE=$1
 PRO_FILE=$2
 
 # Get the configuration
-. ${HOME}/mitraille/protojobs/$HOST/config_${CYCLE}
+if [ ! -n "$MIT_INSTALL_DIR" ] ; then
+ echo "variable MIT_INSTALL_DIR must be defined and exported in your environment"
+ echo " for example: export MIT_INSTALL_DIR=\${HOME}/mitraille (in your ~/.bash_profile)"
+ exit 1
+fi
 
+REF_JOBSDIR=$MIT_INSTALL_DIR/protojobs
+REF_NAMDIR=$MIT_INSTALL_DIR/namelist
 MULTIHEADER=$REF_JOBSDIR/$HOST/multiheader
 JOBTRAILER=$REF_JOBSDIR/$HOST/jobtrailer
+eval WORKDIR=$(echo $(awk -F"=" "\$1==\"WORKDIR\" { print \$2;exit }" ${MIT_INSTALL_DIR}/protojobs/$HOST/config_${CYCLE}))
+SUBMIT=$(awk -F"=" "\$1==\"SUBMIT\" { print \$2;exit }" ${MIT_INSTALL_DIR}/protojobs/$HOST/config_${CYCLE})
 
 # Set up the experiment ID and the resource file
 typeset -Z4 MITRA_PID
@@ -200,10 +206,9 @@ cat << EOCAT | tee -a ${LOG_MIT}
 
 Well, in a brief:
 1) Make your PRO_FILE text file containing lines
-xxxx ref_exe your_exe
+xxxx executable_path_and_name
 where xxxx = mitraillette configuration to run
-      ref_exe = reference binary (to be obtained by gget)
-      your_exe = full path to your binary (optional)
+      executable_path_and_name = full path to the binary
 2) Make directory \$MITRA_HOME/cycle/
 3) If you want to have your own prototype scripts copy them to
 \$MITRA_HOME/cycle/
@@ -225,10 +230,8 @@ fi
 #---------------------------------------------------------------------------------------------------------
 
 #
-# binaries - directories
+# function definitions
 #
-#
-# startup
 
 getjob () {
 if [ -f $MITRA_HOME/$cycle/$2 ] ; then
@@ -252,38 +255,38 @@ getprofil () {
 
 function set_job 
 {
-strJOB_NAME=$1
-strCODE_NAME=$2
-strCOMMENT=$3
-# We distinguish between NBPROCT which matches the namelist variable "NPROC",
-#  and NBPROCS which is the total number of processors which appears in the job header (NBPROCS >= NBPROCT).
- getjob JOB $strJOB_NAME
- getprofil $strJOB_NAME job_maxmem job_walltime job_cputime job_nproc_io job_nprocs job_nnode job_nthreads
+JOB_NAME=$1
+CODE_NAME=$2
+COMMENT=$3
+# We distinguish between NTASKS which matches the namelist variable "NPROC",
+#  and NTASKS_TOT which is the total number of processors which appears in the job header (NTASKS_TOT >= NTASKS).
+ getjob JOB $JOB_NAME
+ getprofil $JOB_NAME job_maxmem job_walltime job_cputime job_nproc_io job_ntasks_tot job_nnode job_nthreads
 
-  NBPROCA=`echo $job_nproc_io | awk '{printf("%d",$0)}'` # matches with namelist variable "NPROC_IO"
-  NBPROCS=`echo $job_nprocs | awk '{printf("%d",$0)}'` # total number of processors
+  NPROC_IO=`echo $job_nproc_io | awk '{printf("%d",$0)}'` # matches with namelist variable "NPROC_IO"
+  NTASKS_TOT=`echo $job_ntasks_tot | awk '{printf("%d",$0)}'` # total number of processors
   NBNODES=`echo $job_nnode | awk '{printf("%d",$0)}'`
-  NB_THREADS=`echo $job_nthreads | awk '{printf("%d",$0)}'`
-  NBPROCT=$(( $NBPROCS - $NBPROCA ))                       # matches with namelist variable "NPROC"
-  NBPRSNO=$(( $NBPROCS / $NBNODES ))
-  NBPROCB=9999 # currently not used, could be affected to a new feature in the future
-  cat $MULTIHEADER $REF_JOBSDIR/$HOST/config_${CYCLE} $MTR_LOC_FILE $JOB $JOBTRAILER | \
-  sed  -e "s/jobname/O${strCODE_NAME}/" -e "s/seqn/$seqn/" \
-       -e "s/nb_procs/${NBPROCS}/" -e "s/nb_proct/${NBPROCT}/" -e "s/nb_proca/${NBPROCA}/" -e "s/nb_procb/${NBPROCB}/" \
-       -e "s/nb_nodes/${NBNODES}/" \
-       -e "s/nb_prsno/${NBPRSNO}/" \
-       -e "s/nb_thrd/${NB_THREADS}/" \
-       -e "s/job_maxmem/$job_maxmem/" -e "s/job_walltime/$job_walltime/" -e "s/job_cputime/$job_cputime/" \
-       -e "s/v_cycle/$CYCLE/" -e "s/gourou_bin/$GL_EGCO/" -e "s/my_own_bin/$UL_MOWN/" \
-       -e "s/nam_path/$nam_path/" -e "s/mitra_pid/$MITRA_PID/" \
-       > ${JOB_DIR}/${strCODE_NAME}.cjob
-  ln -s ${JOB_DIR}/${strCODE_NAME}.cjob ${JOB_DIR}/chainjob_$seqn
-  echo "$seqn : ${strCOMMENT} :  ${strCODE_NAME} " >> $LOG_FILE
+  NBTHREADS=`echo $job_nthreads | awk '{printf("%d",$0)}'`
+  NTASKS=$(( $NTASKS_TOT - $NPROC_IO ))                       # matches with namelist variable "NPROC"
+  cat $MULTIHEADER $REF_JOBSDIR/$HOST/config_${CYCLE} $JOB $JOBTRAILER | \
+  sed  -e "s/__jobname__/O${CODE_NAME}/" \
+       -e "s/__ntasks_tot__/${NTASKS_TOT}/g" -e "s/__ntasks__/${NTASKS}/" -e "s/__nb_proc_io__/${NPROC_IO}/" \
+       -e "s/__nb_nodes__/${NBNODES}/" \
+       -e "s/__nb_threads__/${NBTHREADS}/" \
+       -e "s/__job_maxmem__/${job_maxmem}/" -e "s/__job_walltime__/${job_walltime}/" -e "s/__job_cputime__/${job_cputime}/" \
+       -e "s/__v_cycle__/${CYCLE}/" -e "s/__my_own_bin__/${UL_MOWN}/" \
+       -e "s/__nam_path__/${nam_path}/" -e "s/__mitra_pid__/${MITRA_PID}/" -e "s/__mitra_home__/${mitra_home}/" \
+       -e "s/__mit_unchained_job__/${MIT_UNCHAINED_JOB}/" \
+       > ${JOB_DIR}/${CODE_NAME}.cjob
+  ln -s ${JOB_DIR}/${CODE_NAME}.cjob ${JOB_DIR}/chainjob_$seqn
+  echo "$seqn : ${COMMENT} :  ${CODE_NAME} " >> $LOG_FILE
   seqn=$(( $seqn + 1 ))
 }
 #end function set_job
 
+# startup
 #
+
 # create directory for receiving historical output files
 #
 echo "\n **M_INFO   ** Creating directory OUTPUT_FILES/$CYCLE on WORKDIR $WORKDIR \n" | tee -a ${LOG_MIT}
@@ -311,7 +314,7 @@ LOG_FILE=${LOCAL_DIR}/log_file_${CYCLE}_${MITRA_PID}
 
 echo 00 > rank_file.x${MITRA_PID}
 
-JOB_DIR="${JOB_LOC}/${cycle}/mitraille_${MITRA_PID}"
+JOB_DIR="${MITRA_HOME}/${cycle}/mitraille_${MITRA_PID}"
 mkdir -p $JOB_DIR
 echo "\n **M_INFO   ** Created directory $JOB_DIR \n" | tee -a ${LOG_MIT}
 #
@@ -319,15 +322,15 @@ echo "\n **M_INFO   ** Created directory $JOB_DIR \n" | tee -a ${LOG_MIT}
 # Preparing last job to solve the "qcat -n" bug at the end (old version).
 ##############################################################################################
 
-getprofil endjob job_maxmem job_walltime job_cputime job_nproc_io job_nprocs job_nnode job_nthreads
-NBPROCS_END=`echo $job_nprocs | awk '{printf("%d",$0)}'`
+getprofil endjob job_maxmem job_walltime job_cputime job_nproc_io job_ntasks_tot job_nnode job_nthreads
+NBPROCS_END=`echo $job_ntasks_tot | awk '{printf("%d",$0)}'`
 NBNODES_END=`echo $job_nnode | awk '{printf("%d",$0)}'`
 NB_THREADS_END=`echo $job_nthreads | awk '{printf("%d",$0)}'`
-sed  -e "s/jobname/endjob/" -e "s/seqn//" \
-     -e "s/job_maxmem/$job_maxmem/" -e "s/nb_thrd/${NB_THREADS_END}/" \
-     -e "s/job_walltime/$job_walltime/" -e "s/job_cputime/$job_cputime/" \
-     -e "s/nb_procs/${NBPROCS_END}/" \
-     -e "s/nb_nodes/${NBNODES_END}/" \
+sed  -e "s/__jobname__/endjob/" \
+     -e "s/__job_maxmem__/${job_maxmem}/" -e "s/__nb_threads__/${NB_THREADS_END}/" \
+     -e "s/__job_walltime__/${job_walltime}/" -e "s/__job_cputime__/${job_cputime}/" \
+     -e "s/__ntasks_tot__/${NBPROCS_END}/" \
+     -e "s/__nb_nodes__/${NBNODES_END}/" \
      $MULTIHEADER > job_end.x${MITRA_PID}
 cat >> job_end.x${MITRA_PID} <<PEOF
 
@@ -425,6 +428,7 @@ echo "\n **M_INFO   ** Making scripts for validation \n" | tee -a ${LOG_MIT}
 #---------------------------------------------------------------------------------------------------------
 
 nam_path=$(echo ${REF_NAMDIR}/${cycle} | sed -e 's/\//\\\//g' -e 's/\$/\\\$/g')
+mitra_home=$(echo ${MITRA_HOME} | sed -e 's/\//\\\//g' -e 's/\$/\\\$/g')
 #
 echo "\n **M_INFO   ** Chaining validation jobs for cycle $CYCLE \n" | tee -a ${LOG_MIT}
 #
@@ -437,18 +441,14 @@ echo "\n **M_INFO   ** Profiling of the validation read from $PRO_FILE \n" | tee
 # -------------------------------------------------------------------------------------------------------------------
 
 cat ../${PRO_FILE} | sed "s/\t/ /g" |
-while read VAR1 VAR2 VAR3
+while read VAR1 VAR2
 do
 
-  echo "               *-->$VAR1<-->$VAR2<-->$VAR3<--*" | tee -a ${LOG_MIT}
-  if [ -n "$VAR3" ] ; then
-   # backslash slashes and dollars if present in the MYOWNBIN
-   VAR3=$(echo $VAR3 | sed -e 's/\//\\\//g' -e 's/\$/\\\$/g')
-  fi
+  echo "               *-->$VAR1<-->$VAR2<--*" | tee -a ${LOG_MIT}
+  VAR2=$(echo $VAR2 | sed -e 's/\//\\\//g' -e 's/\$/\\\$/g')
 
   CODE_JOB=$VAR1
-  GL_EGCO=$VAR2 
-  UL_MOWN=$VAR3
+  UL_MOWN=$VAR2
 
   # - Syntax is generally (maximal number of characters of identifier is 60):
   # if [ "$CODE_JOB" = 'identifier' ]                                                   ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "comment on 105 characters                                                                                " ; fi

@@ -20,9 +20,9 @@ echo "@@ `date`"
 export TEMPORAIRE=$TMP_LOC
 cd $TEMPORAIRE || exit
 
-MYOWNBIN=my_own_bin
-GOUROUBIN='gourou_bin'
-CYCLE='v_cycle'
+MYOWNBIN=__my_own_bin__
+[ -n "$MY_PRIORITY_MIT_EXE" ] && MYOWNBIN=$MY_PRIORITY_MIT_EXE
+CYCLE='__v_cycle__'
 
 domain2=OC0500
 
@@ -38,7 +38,7 @@ set -x
 
 VERSION=`echo $CYCLE | tr [A-Z] [a-z]`
 echo $VERSION
-NAM_PATH=nam_path
+NAM_PATH=__nam_path__
 $CP ${NAM_PATH}/${CNMEXPL}.selnam_pgd OPTIONS.nam
 \cat < OPTIONS.nam
 
@@ -85,7 +85,7 @@ echo " Get the executable file "
 echo ""
 set -x
 
-if [ "$MYOWNBIN" != '' ] ; then
+$CP $MYOWNBIN ARPEXE
   $CP $MYOWNBIN PGDEXE
 else
   gget ${GOUROUBIN}
@@ -142,7 +142,7 @@ OUTNAME="${CNMEXPL}"
 # save PGD files
 ## for ifile in PGD*.lfi
 ## do
-##   $CP $ifile ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mitraille_mitra_pid/${OUTNAME}__$ifile
+##   $CP $ifile ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mitraille___mitra_pid__/${OUTNAME}__$ifile
 ## done
 $CP PGD*.lfi ${WORKDIR}/SURFEX_FILES/PGD_${domain2}.lfi
 
@@ -157,6 +157,6 @@ ls -l
 
 #      Launch the following job
 
-cd $MITRA_HOME
-./test.xmitra_pid
+cd __mitra_home__
+[ ! -n "$MIT_UNCHAINED_JOB" ] && ./test.x__mitra_pid__ 
 echo "@@ `date`"

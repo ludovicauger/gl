@@ -94,7 +94,8 @@ SUBROUTINE CPG_GP_NHEE(YDGEOMETRY,YDMODEL,YDGMV,&
 !        PGDW9     : 'g dw' at full levels at t-dt.
 !        PATND     : adiabatic Lagrangian tendencies.
 !        PDBBC     : [D (gw)_surf / Dt]_adiab.
-!        PRDPHI    : pre/(Rd T prehyd [Delta log(prehyd)]) at t.
+!        PRDPHI    : pre/(R T prehyd [Delta log(prehyd)]) at t.
+!                    "R" is the version of R (may be Rdry or Rmoist) used in the definition of vertical divergence "dver".
 !        PNHXT0    : term 'NHX' at t.
 !        PNHXT9    : term 'NHX' at t-dt.
 !        PQCHA0L   : zonal comp grad(log(pre/prehyd)).

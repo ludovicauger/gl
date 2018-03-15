@@ -97,6 +97,7 @@ SUBROUTINE CPG_GP_NHQE(YDGEOMETRY,YDMODEL,YDGMV,&
 !        PATND     : adiabatic Lagrangian tendencies.
 !        PDBBC     : [D(gw)_surf/Dt]_adiab.
 !        PRDPHI    : 1/(R Tt [Delta log(prehyd)]) at t.
+!                    "R" is the version of R (Rmoist in NHQE model) used in the definition of vertical divergence "dver".
 !        PNHXT0    : term 'NHX' at t.
 !        PNHXT9    : term 'NHX' at t-dt.
 !        PQCHA0L   : zonal comp grad(log(pre/prehyd)).

@@ -21,7 +21,7 @@ NAMELIST/NAMCT0/LFDBOP,LFBDAP &
               &,LMONITORING &
               &,LINFLAT,LINFLP9,LINFLF1 &
               &,NCNTVAR, NINTERPTRAJ, NINTERPINCR &
-              &,LSPRT,LNHDYN,LNHEE,LNHQE &
+              &,LSPRT,LNHEE,LNHQE &
               &,LRPLANE,LALLOPR &
               &,LREGETA,LVFE_REGETA &
               &,LREFOUT &

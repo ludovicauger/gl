@@ -16,10 +16,6 @@ SUBROUTINE GNHGW2SVD(&
 !   For the NHQE (and the HYD too), pre is replaced by prehyd, some terms disappear.
 !   For the NHQE model, T is a modified temperature
 
-!   Remark about PRT:
-!    * in the NHQE model this is the moist R which is used, multiplied by a modified temperature.
-!    * in the NHEE model this is currently (Rd T), but that could change in the future.
-
 ! Interface
 ! ---------
 !  INPUT:
@@ -28,8 +24,8 @@ SUBROUTINE GNHGW2SVD(&
 !   KEND         : end of work
 !   KVDVAR       : controls the prognostic variable for "svd" equation.
 !   PSP          : ln(prehyds)
-!   PRT          : (RT) at full levels for NHQE
-!                  (Rd T) at full levels for NHEE
+!   PRT          : (RT) at full levels, with the version of R used to define vertical divergence "dver".
+!                  R may be Rdry or Rmoist according to definition of vertical divergence "dver".
 !   PSPD         : NH pressure departure variable at full levels
 
 !  OUTPUT:

@@ -236,9 +236,9 @@
  &NAMOPTCMEM
  /
  &NAMPAR0
-   MBX_SIZE=substr6,
+   MBX_SIZE=__MBX_SIZE__,
    NOUTPUT=1,
-   NPROC=substrC,
+   NPROC=__NTASKS__,
    LMPOFF=.TRUE.,
  /
  &NAMPAR1

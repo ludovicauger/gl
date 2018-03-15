@@ -121,7 +121,10 @@ SUBROUTINE CPG_GP(YDGEOMETRY,YDMODEL,YDFIELDS,&
 !        PQSNOW    : specific humidity of snow for radiation.
 !        PATND     : adiabatic Lagrangian tendencies.
 !        PDBBC     : [D (Gw)_surf / Dt]_adiab.
-!        PRDPHI    : pre/(Rd T prehyd [Delta log(prehyd)]) at t.
+!        PRDPHI    : HYD: not used.
+!                    NHEE: contains pre/(R T prehyd [Delta log(prehyd)]) at t.
+!                    NHQE: contains 1/(R Tt [Delta log(prehyd)]) at t.
+!                    "R" is the version of R (may be Rdry or Rmoist) used in the definition of vertical divergence "dver".
 !        PGWT0     : [Gw] at t (LGWADV=T only).
 !        PGWT9     : [Gw] at t-dt (LGWADV=T only).
 !                    for PGWT0 and PGWT9:

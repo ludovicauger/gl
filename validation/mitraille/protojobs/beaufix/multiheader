@@ -1,12 +1,12 @@
 #!/bin/bash
 #SBATCH -p normal64
-#SBATCH -J jobname
-#SBATCH -N nb_nodes
-#SBATCH -n nb_procs
-#SBATCH -c nb_thrd
-#SBATCH --time "job_walltime"
+#SBATCH -J __jobname__
+#SBATCH -N __nb_nodes__
+#SBATCH -n __ntasks_tot__
+#SBATCH -c __nb_threads__
+#SBATCH --time "__job_walltime__"
 #SBATCH --exclusiv
-#SBATCH -o jobname.o%j
+#SBATCH -o __jobname__.o%j
 
 #
 # Number of nodes/mpi-tasks/omp-threads:
@@ -14,7 +14,7 @@
 NNODES=$SLURM_JOB_NUM_NODES
 
 # Number of MPI tasks per node:
-MPITASKS_PER_NODE=$((SLURM_NTASKS/SLURM_JOB_NUM_NODES))
+MPITASKS_PER_NODE=$((__ntasks_tot__/__nb_nodes__))
 
 # Total number of MPI tasks:
 MPI_TASKS=$SLURM_NTASKS

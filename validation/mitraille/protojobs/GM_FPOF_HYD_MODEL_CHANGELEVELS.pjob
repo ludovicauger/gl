@@ -23,9 +23,9 @@ echo "@@ `date`"
 export TEMPORAIRE=$TMP_LOC
 cd $TEMPORAIRE || exit
 
-MYOWNBIN=my_own_bin
-GOUROUBIN='gourou_bin'
-CYCLE='v_cycle'
+MYOWNBIN=__my_own_bin__
+[ -n "$MY_PRIORITY_MIT_EXE" ] && MYOWNBIN=$MY_PRIORITY_MIT_EXE
+CYCLE='__v_cycle__'
 CNMEXPS="ARPE"
 
 idate=2005071500
@@ -47,24 +47,24 @@ set -x
 
 VERSION=`echo $CYCLE | tr [A-Z] [a-z]`
 echo $VERSION
-NAM_PATH=nam_path
+NAM_PATH=__nam_path__
 $CP ${NAM_PATH}/${CNMEXPL}_fp.nam ${CNMEXPL}_fp.nam
 $CP ${NAM_PATH}/${CNMEXPL}_fc.nam ${CNMEXPL}_fc.nam
 
 sed \
- -e "s/XNCOMBFLEN/$NCOMBFLEN/" \
- -e "s/XMP_TYPE/$MP_TYPE/" \
- -e "s/XLOPT_SCALAR/$LOPT_SCALAR/" \
- -e "s/substr6/$MBX_SIZE/" \
- -e "s/substrA/nb_proca/" -e "s/substrB/nb_procb/" -e "s/substrC/nb_proct/" \
+ -e "s/__NCOMBFLEN__/$NCOMBFLEN/" \
+ -e "s/__MP_TYPE__/$MP_TYPE/" \
+ -e "s/__LOPT_SCALAR__/$LOPT_SCALAR/" \
+ -e "s/__MBX_SIZE__/$MBX_SIZE/" \
+ -e "s/__NTASK_IO__/__nb_proc_io__/" -e "s/__NTASKS__/__ntasks__/" \
 ${CNMEXPL}_fp.nam > namprovi_fp
 
 sed \
- -e "s/XNCOMBFLEN/$NCOMBFLEN/" \
- -e "s/XMP_TYPE/$MP_TYPE/" \
- -e "s/XLOPT_SCALAR/$LOPT_SCALAR/" \
- -e "s/substr6/$MBX_SIZE/" \
- -e "s/substrA/nb_proca/" -e "s/substrB/nb_procb/" -e "s/substrC/nb_proct/" \
+ -e "s/__NCOMBFLEN__/$NCOMBFLEN/" \
+ -e "s/__MP_TYPE__/$MP_TYPE/" \
+ -e "s/__LOPT_SCALAR__/$LOPT_SCALAR/" \
+ -e "s/__MBX_SIZE__/$MBX_SIZE/" \
+ -e "s/__NTASK_IO__/__nb_proc_io__/" -e "s/__NTASKS__/__ntasks__/" \
 ${CNMEXPL}_fc.nam > namprovi_fc
 
 $CP namprovi_fp namprovi0
@@ -74,7 +74,7 @@ sed -e "s/val_sitr/350./" -e "s/val_sipr/100000./" namprovi_fc > namprovi2
 sed -e "s/val_sitr/300./" -e "s/val_sipr/80000./" namprovi_fc > namprovi3
 
 #      *********************************
-#      *  Get the executable file      *
+#      *  Execution                    *
 #      *********************************
 
 set +x
@@ -82,12 +82,7 @@ echo ""
 echo " Get the executable file "
 echo ""
 set -x
-if [ "$MYOWNBIN" != '' ] ; then
-  $CP $MYOWNBIN  ARPEXE
-else
-  gget ${GOUROUBIN}
-  mv ${GOUROUBIN} ARPEXE
-fi
+$CP $MYOWNBIN ARPEXE
 
 # -----------------------------------------------------------------------------
 # JOB NO 0: FULLPOS
@@ -257,6 +252,6 @@ done # inum
 
 #      Launch the following job
 
-cd $MITRA_HOME
-./test.xmitra_pid
+cd __mitra_home__
+[ ! -n "$MIT_UNCHAINED_JOB" ] && ./test.x__mitra_pid__ 
 echo "@@ `date`"

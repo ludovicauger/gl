@@ -34,7 +34,9 @@ SUBROUTINE LATTE_BBC(YDGEOMETRY,YDGMV, &
 !     PESGP       - (1 + uncentering factor).
 !     PESGM       - (1 - uncentering factor).
 !     PDBBC       - [D (Gw)_surf / Dt]_adiab.
-!     PRDPHI      - pre/(Rd T prehyd [Delta log(prehyd)]) at t.
+!     PRDPHI      - NHEE: contains pre/(R T prehyd [Delta log(prehyd)]) at t.
+!                   NHQE: contains 1/(R Tt [Delta log(prehyd)]) at t.
+!                   "R" is the version of R (may be Rdry or Rmoist) used in the definition of vertical divergence "dver".
 
 !   INPUT/OUTPUT:
 !     PGWS        - [Gw]_surf at t (LRDBBC only).
@@ -134,7 +136,7 @@ ASSOCIATE(NPROMA=>YDDIM%NPROMA, &
 LLCT = LPC_FULL .AND. NCURRENT_ITER > 0  ! corrector step
 LLCTC= LPC_CHEAP .AND. NCURRENT_ITER > 0
 
-! compute "pre / (Rd T prehyd delta)" in ZRDPHI.
+! compute "pre / (R T prehyd delta)" in ZRDPHI.
 ZRDPHI(KST:KPROF,1:NFLEVG)=PRDPHI(KST:KPROF,1:NFLEVG)
 
 !     ------------------------------------------------------------------

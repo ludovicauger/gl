@@ -10,13 +10,13 @@ SUBROUTINE GNH_TNDLAGADIAB_SVD(&
  & )  
 
 !**** *GNH_TNDLAGADIAB_SVD* - Computation of the adiabatic contribution of
-!                             [D (svd) / Dt] in the NH model.
+!                             [D (svd) / Dt] in the NHEE model.
 !                             "svd" is the vertical divergence variable.
 
 !     Purpose.
 !     --------
 
-!     Computation of the adiabatic contribution of [D (svd) / Dt] in the NH model
+!     Computation of the adiabatic contribution of [D (svd) / Dt] in the NHEE model
 !     at full levels.
 !     For svd=d4 (NVDVAR=4) the lagrangian tendency currently computed
 !     is [D (dver) / Dt]_adiab (and not [D (dqua) / Dt]_adiab).
@@ -24,13 +24,14 @@ SUBROUTINE GNH_TNDLAGADIAB_SVD(&
 !      For svd=dver, expression of this tendency is:
 !       [D (dver) / Dt]_adiab =
 !        dver (D-D3)
-!        - [pre/(Rd T)] [ d [ [D (Gw) / Dt]_adiab ] / d prehyd ]
-!        + [pre/(Rd T)] grad(Gw).[ d V / d prehyd ]
+!        - [pre/(R T)] [ d [ [D (Gw) / Dt]_adiab ] / d prehyd ]
+!        + [pre/(R T)] grad(Gw).[ d V / d prehyd ]
 !      which can be rewritten:
 !       [D (dver) / Dt]_adiab =
 !        dver (D-D3)
-!        - [pre/(Rd T prehyd)] [ d [ [D (Gw) / Dt]_adiab ] / d log(prehyd) ]
-!        + [pre/(Rd T prehyd)] grad(Gw).[ d V / d log(prehyd) ]
+!        - [pre/(R T prehyd)] [ d [ [D (Gw) / Dt]_adiab ] / d log(prehyd) ]
+!        + [pre/(R T prehyd)] grad(Gw).[ d V / d log(prehyd) ]
+!      "R" is the version of R (may be Rdry or Rmoist) used in the definition of vertical divergence "dver".
 
 !      Calculation of the Laplacien term with VFE:
 !      the Laplacian term:
@@ -54,7 +55,8 @@ SUBROUTINE GNH_TNDLAGADIAB_SVD(&
 !           PVF       : V-wind at full levels.
 !           PUH       : U-wind at half levels.
 !           PVH       : V-wind at half levels.
-!           PRDPHI    : term "pre / (Rd T prehyd delta)" at full levels.
+!           PRDPHI    : term "pre / (R T prehyd delta)" at full levels.
+!                       "R" is the version of R (may be Rdry or Rmoist) used in the definition of vertical divergence "dver".
 !           PGWH      : Gw at half levels.
 !           PGWF      : Gw at full levels.
 !           PGWHL     : zonal comp. of grad(Gw) at half levels.
@@ -178,7 +180,7 @@ IF (LHOOK) CALL DR_HOOK('GNH_TNDLAGADIAB_SVD',0,ZHOOK_HANDLE)
 ZRG2=RG*RG
 Z2SAG=2.0_JPRB/(RG*RA)
 
-! compute "pre / (Rd T prehyd delta)" in ZRDPHI.
+! compute "pre / (R T prehyd delta)" in ZRDPHI.
 ZRDPHI(KST:KPROF,1:KFLEV)=PRDPHI(KST:KPROF,1:KFLEV)
 
 !     ------------------------------------------------------------------
@@ -277,7 +279,7 @@ ZOTH(KST:KPROF,1:KFLEV)=0.0_JPRB
 
 IF (NVDVAR == 3 .OR. NVDVAR == 4) THEN
 
-  ! Compute (p/(R_dT)) grad(Gw).(dV/dprehyd)
+  ! Compute (p/(RT)) grad(Gw).(dV/dprehyd)
   IF ( LVERTFE .AND. LVFE_Z_TERM ) THEN
     ! vertical derivatives of wind
     ZIN(KST:KPROF,0)       = 0.0_JPRB

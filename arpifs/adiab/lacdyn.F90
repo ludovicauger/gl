@@ -59,7 +59,10 @@ SUBROUTINE LACDYN(YDGEOMETRY,YDGMV,&
 !          PUVH0       - horizontal wind at time t at half levels.
 !          PATND       - adiabatic Lagrangian tendencies.
 !          PDBBC       - [D (Gw)_surf / Dt]_adiab .
-!          PRDPHI      - pre/(Rd T prehyd [Delta log(prehyd)]) at t.
+!          PRDPHI      - HYD: not used.
+!                        NHEE: contains pre/(R T prehyd [Delta log(prehyd)]) at t.
+!                        NHQE: contains 1/(R Tt [Delta log(prehyd)]) at t.
+!                        "R" is the version of R (may be Rdry or Rmoist) used in the definition of vertical divergence "dver".
 !          PGWT0       - [Gw] at t (LGWADV=T only; levels: see CPG_GP).
 !          PGWT9       - [Gw] at t-dt (LGWADV=T only; levels: see CPG_GP).
 !          PGFL        - unified_treatment grid-point fields

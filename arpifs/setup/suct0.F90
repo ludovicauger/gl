@@ -254,7 +254,6 @@ IF (LECMWF) THEN
   LOLDPP  =.TRUE.
   LTWOTL=.TRUE.
   LSPRT =.TRUE.
-  LNHDYN=.FALSE.
   LNHEE=.FALSE.
   LNHQE=.FALSE.
   LTRAJNH=.FALSE.
@@ -366,7 +365,6 @@ ELSE
   ENDIF
   LTWOTL=.TRUE.
   LSPRT =.FALSE.
-  LNHDYN=.FALSE.
   LNHEE=.FALSE.
   LNHQE=.FALSE.
   LTRAJNH=.FALSE.
@@ -568,10 +566,6 @@ READ(NULNAM,NAMCT0)
 !*       3.    RESET VALUES AND TEST.
 !              ----------------------
 
-!! -- ky: provisional resetting: will be removed when removing LNHDYN from NAMCT0 --
-IF (LNHDYN.AND.(.NOT.LNHQE)) LNHEE=.TRUE.
-!! ---------------------------------------------------------------------------------
-
 LNHDYN=(LNHEE.OR.LNHQE)
 
 IERR=0
@@ -710,13 +704,15 @@ ENDIF
 ! * Reset L4DVAR:
 IF (NCONF /= 131) L4DVAR=.FALSE.
 
-! * Consistency between NH keys (in the future, NAMCT0 will contain LNHEE and LNHQE, but no longer LNHDYN):
+! * Consistency between NH keys:
 IF ((LNHEE.OR.LNHQE).AND.(.NOT.LNHDYN)) THEN
+  ! ky: this testing is probably now useless.
   IERR=IERR+1
   WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUCT0: ERROR NR ',IERR,' !!!'
   WRITE (KULOUT,*) ' If (LNHEE.OR.LNHQE), LNHDYN should be T'
 ENDIF
 IF (LNHDYN.AND..NOT.(LNHEE.OR.LNHQE)) THEN
+  ! ky: this testing is probably now useless.
   IERR=IERR+1
   WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUCT0: ERROR NR ',IERR,' !!!'
   WRITE (KULOUT,*) ' LNHDYN=T assumes that LNHEE=T or LNHQE=T'
