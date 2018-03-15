@@ -34,7 +34,7 @@ SUBROUTINE ECOUPL1(LD_DFISTEP)
 !      A.bogatchev 11-04-2013 phasing cy40, coherence with modified modules
 !                             and renamed namelists and functions
 !      B. Bochenek (Oct 2013): LDDFISTEP as an argument, EWB1,EWB2,LESWLS removed
-!      M. Hortal   March 2014: Introduction of upper boundary coupling LUNBC
+!      M.Derkova (Apr 2016) : fix errorneous pointer in Canari (after UAndrae)
 ! ----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

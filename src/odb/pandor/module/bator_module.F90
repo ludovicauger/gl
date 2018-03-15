@@ -27,9 +27,7 @@ MODULE BATOR_MODULE
 !          02/10/2012 Guidard V.   : adding TS_CRIS declaration
 !          20/09/2012 Berre L. Desroziers G. : adding LPERTOBS, NMEMBER
 !          04/09/2013 Meunier LF.  : add threshold for satellite altitude SATMINALTI
-!          15/01/2015 Guillaume F. : adding NbMinLevelHr
-!          31/03/2015 F. Guillaume : adding ElimTemp0 and ElimPilot0
-!          08/04/2015 F.Guillaume  : adding LPacome and Origine
+!          13/04/2016 M.Derkova    : correct date handlink (after F.Guillaume)
 !**************************************************************************************************
 
 USE PARKIND1, ONLY : JPIM, JPRB, JPIB

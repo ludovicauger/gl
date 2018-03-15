@@ -217,6 +217,7 @@ SUBROUTINE CPG(&
 !   M. Ahlgrimm  31-Oct-2011 add rain, snow and PEXTRA to DDH output
 !   T. Wilhelmsson 29-Mar-2012 Remove LCPG_SPLIT option and move OpenMP loop to CPG_DRV
 !   2013-11, J. Masek: Passing intermittency arrays for ACRANEB2.
+!   M.Derkova 13-04-16: bugfix for SPPT after Ch.Wittmann
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -696,7 +697,6 @@ IF( (LMPHYS.OR.LSIMPH) .AND. (NCURRENT_ITER == 0) ) THEN
    & ZW9_PHY,ZRCP9,ZPHI9,ZPHIF9, &
    & ZPREHYD9_PHY,ZPREHYD9F_PHY,ZPRE9_PHY,ZPRE9F_PHY,ZXYB9_PHY, &
    & ZKOZO,PGPSDT2D, &
-   & PFORCEU,PFORCEV,PFORCET,PFORCEQ, &
    & ZCTY0, &
    & ZSLBUF1AU,PB2,&
    & PGMVT1,PGMVT1S,PGFLT1, &

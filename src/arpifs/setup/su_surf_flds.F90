@@ -100,6 +100,7 @@ SUBROUTINE SU_SURF_FLDS
 !                                  for safe bounds checkings later
 !          Y. Bouteloup 27-Nov-2013 Allocation of some surface fields even in AROME if LSFORCS
 !                                   (MUSC surface forcing)
+!      2016-12, J. Masek: Sunshine duration also for LAROME.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -1802,7 +1803,7 @@ IF(LECMWF) THEN
     ENDDO
   ENDIF
 ELSE
-  IF (LMPHYS.AND.(.NOT.LAROME)) THEN
+  IF (LMPHYS) THEN
     YSD_VD%YSUND=> YSD_VD%YVD(YSD_VDD%IPTR)
     CALL SETUP_SFLP2(YSD_VDD,YSD_VD%YSUND,KGRIB=NGRBSUND,CDNAME='SUNSHI. DURATION',&
      & PDEFAULT=0.0_JPRB, KREQIN=-1)

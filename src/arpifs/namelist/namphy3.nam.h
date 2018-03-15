@@ -24,5 +24,5 @@ NAMELIST/NAMPHY3/&
   &,FGTT_D,FGTT_P00,FGTT_P,FGTT_Q               &
   &,FGTT_OA,FGTT_OB,FGTT_OC,FGTT_OD             &
   &,FRS_K_SCAT0,FRS_P_CRIT,FRS_BETA             &
-  &,RLAMB_SOLID,RLAMB_WATER
+  &,RLAMB_SOLID,RLAMB_WATER,RMIXD,RMIXP0
 !     ------------------------------------------------------------------

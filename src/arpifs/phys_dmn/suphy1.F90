@@ -43,7 +43,8 @@ SUBROUTINE SUPHY1(KULOUT)
 !      Modified by E. Bazile   : 04-02-24 Introduce NCHSP.
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad (Jan 2010): remove useless variables.
-!      A. Alias (Oct 2010): Introduction of LALBMERCLIM
+!      A. Alias (Oct 2010): Introduction of LALBMERCLIM.
+ !      M. Dian   (May 2016): Introduction of LCLS_HS, ACLS_HS.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
@@ -73,7 +74,8 @@ USE YOMPHY1  , ONLY : GF3      ,GF4      ,TREF4    ,RCTVEG   ,&
  & WPMX     ,WSMX     ,XCRINR   ,XCRINV   ,LIMC     ,&
  & LIMW     ,LC1VAP   ,NTVGLA   ,NTVMER   ,GCGELS   ,&
  & GVEGMXS  ,GLAIMXS  ,GNEIMXS  ,ALB1     ,ALB2     ,&
- & RLAIMX   ,RLAI     ,NCHSP    ,LALBMERCLIM
+ & RLAIMX   ,RLAI     ,NCHSP    ,LALBMERCLIM        ,&
+ & LCLS_HS, ACLS_HS
 USE YOMVDOZ  , ONLY : VDHJS    ,VDHJH    ,VDHNS    ,VDHNH    ,&
  & VDPJS    ,VDPJH    ,VDPNS    ,VDPNH    ,VDEJS    ,&
  & VDEJH    ,VDENS    ,VDENH    ,VDAJS    ,VDAJH    ,&
@@ -276,6 +278,9 @@ RLAIMX=7._JPRB
 RLAI=3._JPRB
 ! To compute ALBMER for CLIMAT when LRRTM=.T.
 LALBMERCLIM=.FALSE.
+! 2m interpolation (TOUCANS)
+LCLS_HS=.FALSE.
+ACLS_HS=1._JPRB
 
 !        1.2 Modify default values according to LECMWF
 
@@ -390,6 +395,8 @@ WRITE(UNIT=KULOUT,FMT='(&
  & ,'' XCRINR = '',E10.4,'' XCRINV = '',E10.4)')&
  & ALBMAX,ALBMIN,RHOMAX,RHOMIN,TOEXP,TOLIN,WCRINC,WCRING,WNEW,&
  & XCRINR,XCRINV  
+
+WRITE(KULOUT,'(A,L1,A,ES11.4)') ' LCLS_HS = ',LCLS_HS,' ACLS_HS = ',ACLS_HS
 
 WRITE(UNIT=KULOUT,FMT='('' SODELX = ''/5E11.4/5E11.4)') SODELX
 IF(YSP_SBD%NLEVS > 9)  CALL ABOR1(' TOO MANY SOIL LAYERS !')

@@ -721,7 +721,7 @@ if (OBSTYP = satem) then
         ! Blacklist channels depending on the model level top 
         ! Model top below arometop_thld
         if (MODTOP > arometop_thld) then
-          if (PRESS in (10,11,12,13)) then fail(CONSTANT); endif;
+          if (PRESS in (9,10,11,12,13)) then fail(CONSTANT); endif;
         endif;
 
         if (RLSMASK >= 0.5) then    ! terre
@@ -985,44 +985,52 @@ endif;  ! GPSRO
 
     if (SENSOR = iasi) then
 
-       if (PRESS >= 0) then
-          if (RLSMASK >= 0.1) then ! land
-             if PRESS notin (38,   51,   63,   85,  104,  109,  167,  173,  180,  185,
-                            193,  199,  205,  207,  212,  224,  230,  236,  239,  242,
-                            243,  249,  296,  345,  386,  389,  432, 2701, 2819, 2910,
-                           2919, 2991, 2993, 3002, 3098, 3281, 3309, 3442, 3484, 3491,
-                           3499, 3506, 3575, 3582, 3658, 4032) then ! not assimilated
+       ! AROME
+       if (MODTOP > arometop_thld) then
+
+          ! channels assimilated whatever the surface type
+          if (PRESS notin (2701,2910,2991,2993,3002,3008,3014,3027)) then
+             if (RLSMASK >= 0.1) then ! land
                 fail(CONSTANT);
+             else ! sea
+                if (MODTS < 271.45) then ! seaice
+                   fail(CONSTANT);
+                else ! open sea
+                   if PRESS notin (327,345,350,356,375,398,401,404,407,410,428,434,439,445,457,515,1191,1194,1271,2951,2958,3049,3058,3105,5368,5383,5397,5401,5403,5405,5483) then ! not assimilated
+                    fail(CONSTANT);
+                   endif;
+                endif;
              endif;
-!             else
-!                fail(EXPERIMENTAL);
-!             endif;
-          else ! sea
-             if (MODTS < 271.45) then ! seaice
-                if PRESS notin (51,  63,   85,   104,  109,  167,  173, 180,  185,  193,
-                               199,  205,  207,  212,  224,  239, 2701,2819, 2910, 2991,
-                              2993, 3002, 3008,3014) then ! not assimilated
+          endif;
+
+       ! ARPEGE / ALADIN
+       else
+
+          ! channels assimilated whatever the surface type
+          if (PRESS notin (51,57,63,83,87,104,109,111,113,116,122,128,131,133,135,138,141,144,146,148,151,154,157,159,161,163,167,170,173,176,179,180,185,187,193,199,205,207,212,214,219,226,260,265,269,275,294,306,2701,2910,2991,2993,3002,3008,3014,3027)) then
+             if (RLSMASK >= 0.1) then ! land
+                if PRESS notin (210, 217, 222, 224, 230, 232, 236, 239, 242, 243, 246, 249, 252, 254, 262, 267, 280, 282, 296, 299)  then ! not assimilated
                    fail(CONSTANT);
                 endif;
-!                else
-!                   fail(EXPERIMENTAL);
-!                endif;
-             else ! open sea
-                if PRESS notin (38,   51,   63,   85,  104,  109,  167,  173, 180,  185,
-                               193,  199,  205,  207,  212,  224,  230,  236, 239,  242,
-                               243,  249,  296,  333,  337,  345,  352,  386, 389,  432,
-                              2701, 2819, 2910, 2919, 2991, 2993, 3002, 3008,3014, 3098,
-                              3207, 3228, 3281, 3309, 3322, 3438, 3442, 3484,3491, 3499,
-                              3506, 3575, 3582, 3658, 4032) then ! not assimilated
-                   fail(CONSTANT);
+             else ! sea
+                if (MODTS < 271.45) then ! seaice
+                   if PRESS notin (239, 246) then ! not assimilated
+                      fail(CONSTANT);
+                   endif;
+                else ! open sea
+                   if PRESS notin (210, 217, 222, 224, 230, 232, 242, 254, 267, 280, 282, 296, 299, 323, 327,329, 345,347, 350,354, 356,360, 366, 373, 375,383,386, 398,401,404,407,410,414, 426, 428,432,434,439,445,457,515, 1191, 1194,1271,2951,2958,3049,3058,3105,3577,5368,5383,5397,5401,5403,5405,5483) then ! not assimilated
+                     if (SPECIFIC > 0.) then ! we monitor channels
+                       fail(EXPERIMENTAL);
+                     else ! we reject channels
+                       fail(CONSTANT);
+                     endif;
+                   endif;
                 endif;
 !                else
 !                   fail(EXPERIMENTAL);
 !                endif;
              endif;
           endif;
-
-!          fail(EXPERIMENTAL);
 
        endif;
 

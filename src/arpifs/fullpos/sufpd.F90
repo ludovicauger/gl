@@ -59,6 +59,7 @@ SUBROUTINE SUFPD
 !      R. El Khatib : 27-Jul-2012 More prints
 !      R. El Khatib : 05-Sep-2012 Cleanings
 !      R. El Khatib 27-Sep-2013 Boyd periodization in Fullpos-2
+!      M.Derkova    : 13-04-2016 Bugfix Boyd biper (after REK)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -729,6 +730,14 @@ IF (NFPBOYD == -1) THEN
   IF (MODULO(NFPBWX-NFPBEX,2) /= 0 .OR. MODULO(NFPBWY-NFPBEY,2) /=0 ) THEN
     IERR=IERR+1
     WRITE(UNIT=CL,FMT='(''ERROR : NFPBWX-NFPBEX and NFPBWY-NFPBEY should be even numbers'')')
+    WRITE(NULERR,*) CL
+  ENDIF
+ENDIF
+
+IF (NFPBOYD == 1) THEN
+  IF (NFPBEX /= NFPBEY) THEN
+    IERR=IERR+1
+    WRITE(UNIT=CL,FMT='(''ERROR : WITH BOYD, WIDTH OF EXTENSION ZONE SHOULD BE THE SAME IN BOTH DIRECTIONS'')')
     WRITE(NULERR,*) CL
   ENDIF
 ENDIF

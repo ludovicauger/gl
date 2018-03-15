@@ -133,6 +133,7 @@ SUBROUTINE ACDIFV2 ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !        Y. Bouteloup (Nov 2013) LEDKFI case
 !        2014-10, TOUCANS - shear term, - R. Brozkova
+!        2016-12, removed incorrect protection of shear term - R. Brozkova
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -259,8 +260,8 @@ ENDDO
 
 IF (LCOEFKTKE) THEN
   DO JLON=KIDIA,KFDIA
-    PSHEAR(JLON,KLEV)= MAX(PSTRTU(JLON,KLEV)*ZN1(JLON,KLEV)+&
-   & PSTRTV(JLON,KLEV)*ZN2(JLON,KLEV),1E-3_JPRB)
+    PSHEAR(JLON,KLEV)= PSTRTU(JLON,KLEV)*ZN1(JLON,KLEV)+ &
+     &                 PSTRTV(JLON,KLEV)*ZN2(JLON,KLEV)
   ENDDO
 ENDIF
 
@@ -294,8 +295,9 @@ ELSE
        PSTRTU(JLON,JLEV)=PKUROV(JLON,JLEV)*(ZN1(JLON,JLEV)-ZN1(JLON,JLEV+1))
        PSTRTV(JLON,JLEV)=PKUROV(JLON,JLEV)*(ZN2(JLON,JLEV)-ZN2(JLON,JLEV+1))
        IF (LCOEFKTKE) THEN
-         PSHEAR(JLON,JLEV)= MAX(PSTRTU(JLON,JLEV)*(ZN1(JLON,JLEV)-ZN1(JLON,JLEV+1))+&
-        & PSTRTV(JLON,JLEV)*(ZN2(JLON,JLEV)-ZN2(JLON,JLEV+1)),1E-3_JPRB)
+         PSHEAR(JLON,JLEV)=                                      &
+          & PSTRTU(JLON,JLEV)*(ZN1(JLON,JLEV)-ZN1(JLON,JLEV+1))+ &
+          & PSTRTV(JLON,JLEV)*(ZN2(JLON,JLEV)-ZN2(JLON,JLEV+1))
        ENDIF
      ENDDO
    ENDDO

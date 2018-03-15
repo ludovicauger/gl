@@ -4,8 +4,8 @@ SUBROUTINE AC_CLOUD_MODEL2(                          &
  & PNEB     ,PQI      ,PQL      ,PR       ,PAPRSF   ,&
  & PT       ,PDEOSA   ,PBSFSI   ,PBSFSL   ,PBSFTI   ,&
  & PBSFTL   ,PEOASI   ,PEOASL   ,PEOATI   ,PEOATL   ,&
- & PEODSI   ,PEODSL   ,PEODTI   ,PEODTL   ,PUSAI    ,&
- & PUSAL    ,PUSBI    ,PUSBL                         &
+ & PEODSI   ,PEODSL   ,PEODTI   ,PEODTL   ,PEOSIDIR ,&
+ & PEOSLDIR ,PUSAI    ,PUSAL    ,PUSBI    ,PUSBL     &
  & )
 
 ! Purpose:
@@ -41,6 +41,7 @@ SUBROUTINE AC_CLOUD_MODEL2(                          &
 !   PBSF[X][Y] - back scatter fraction beta
 !   PEOA[X][Y] - absorption coefficient k_abs
 !   PEOD[X][Y] - scattering coefficient k_scat (D = diffuse)
+!   PEOS[Y]DIR - extinction coefficient k_ext, not delta-scaled 
 !   PUSA[Y]    - coefficient in numerator of upscatter fraction   (solar band)
 !   PUSB[Y]    - coefficient in denominator of upscatter fraction (solar band)
 
@@ -76,7 +77,15 @@ SUBROUTINE AC_CLOUD_MODEL2(                          &
 !   Ice clouds based on Edwards et al. 2007 data, unified saturation
 !   formula for cloud solar absorption, revised geometry factors for
 !   effective cloud optical depth. Upgraded to AC_CLOUD_MODEL2,
-!   backphasing to cy38t1.
+!
+!   2014-11, J. Masek 
+!   New ice cloud optical properties, explicit conversion of cloud
+!   water content to particle size, separated saturation for ice/liquid clouds,
+!   SW gas-cloud overlap parameterisation.
+! 
+!   2016-12, J. Masek
+!   Unscaled SW extinction coefficients for true direct solar flux.
+!
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -117,30 +126,32 @@ INTEGER(KIND=JPIM),INTENT(IN) :: KIIDIA(KJN)
 INTEGER(KIND=JPIM),INTENT(IN) :: KIFDIA(KJN)
 INTEGER(KIND=JPIM),INTENT(IN) :: KAUCR
 
-REAL(KIND=JPRB),INTENT(IN)  :: PDELP  (KLON,KLEV)
-REAL(KIND=JPRB),INTENT(IN)  :: PNEB   (KLON,KLEV)
-REAL(KIND=JPRB),INTENT(IN)  :: PQI    (KLON,KLEV)
-REAL(KIND=JPRB),INTENT(IN)  :: PQL    (KLON,KLEV)
-REAL(KIND=JPRB),INTENT(IN)  :: PR     (KLON,KLEV)
-REAL(KIND=JPRB),INTENT(IN)  :: PAPRSF (KLON,KLEV)
-REAL(KIND=JPRB),INTENT(IN)  :: PT     (KLON,KLEV)
-REAL(KIND=JPRB),INTENT(IN)  :: PDEOSA (KLON,0:KLEV)
-REAL(KIND=JPRB),INTENT(OUT) :: PBSFSI (KLON,KLEV)
-REAL(KIND=JPRB),INTENT(OUT) :: PBSFSL (KLON,KLEV)
-REAL(KIND=JPRB),INTENT(OUT) :: PBSFTI (KLON,KLEV)
-REAL(KIND=JPRB),INTENT(OUT) :: PBSFTL (KLON,KLEV)
-REAL(KIND=JPRB),INTENT(OUT) :: PEOASI (KLON,KLEV)
-REAL(KIND=JPRB),INTENT(OUT) :: PEOASL (KLON,KLEV)
-REAL(KIND=JPRB),INTENT(OUT) :: PEOATI (KLON,KLEV)
-REAL(KIND=JPRB),INTENT(OUT) :: PEOATL (KLON,KLEV)
-REAL(KIND=JPRB),INTENT(OUT) :: PEODSI (KLON,KLEV)
-REAL(KIND=JPRB),INTENT(OUT) :: PEODSL (KLON,KLEV)
-REAL(KIND=JPRB),INTENT(OUT) :: PEODTI (KLON,KLEV)
-REAL(KIND=JPRB),INTENT(OUT) :: PEODTL (KLON,KLEV)
-REAL(KIND=JPRB),INTENT(OUT) :: PUSAI  (KLON,KLEV)
-REAL(KIND=JPRB),INTENT(OUT) :: PUSAL  (KLON,KLEV)
-REAL(KIND=JPRB),INTENT(OUT) :: PUSBI  (KLON,KLEV)
-REAL(KIND=JPRB),INTENT(OUT) :: PUSBL  (KLON,KLEV)
+REAL(KIND=JPRB),INTENT(IN)  :: PDELP   (KLON,KLEV)
+REAL(KIND=JPRB),INTENT(IN)  :: PNEB    (KLON,KLEV)
+REAL(KIND=JPRB),INTENT(IN)  :: PQI     (KLON,KLEV)
+REAL(KIND=JPRB),INTENT(IN)  :: PQL     (KLON,KLEV)
+REAL(KIND=JPRB),INTENT(IN)  :: PR      (KLON,KLEV)
+REAL(KIND=JPRB),INTENT(IN)  :: PAPRSF  (KLON,KLEV)
+REAL(KIND=JPRB),INTENT(IN)  :: PT      (KLON,KLEV)
+REAL(KIND=JPRB),INTENT(IN)  :: PDEOSA  (KLON,0:KLEV)
+REAL(KIND=JPRB),INTENT(OUT) :: PBSFSI  (KLON,KLEV)
+REAL(KIND=JPRB),INTENT(OUT) :: PBSFSL  (KLON,KLEV)
+REAL(KIND=JPRB),INTENT(OUT) :: PBSFTI  (KLON,KLEV)
+REAL(KIND=JPRB),INTENT(OUT) :: PBSFTL  (KLON,KLEV)
+REAL(KIND=JPRB),INTENT(OUT) :: PEOASI  (KLON,KLEV)
+REAL(KIND=JPRB),INTENT(OUT) :: PEOASL  (KLON,KLEV)
+REAL(KIND=JPRB),INTENT(OUT) :: PEOATI  (KLON,KLEV)
+REAL(KIND=JPRB),INTENT(OUT) :: PEOATL  (KLON,KLEV)
+REAL(KIND=JPRB),INTENT(OUT) :: PEODSI  (KLON,KLEV)
+REAL(KIND=JPRB),INTENT(OUT) :: PEODSL  (KLON,KLEV)
+REAL(KIND=JPRB),INTENT(OUT) :: PEODTI  (KLON,KLEV)
+REAL(KIND=JPRB),INTENT(OUT) :: PEODTL  (KLON,KLEV)
+REAL(KIND=JPRB),INTENT(OUT) :: PEOSIDIR(KLON,KLEV)
+REAL(KIND=JPRB),INTENT(OUT) :: PEOSLDIR(KLON,KLEV)
+REAL(KIND=JPRB),INTENT(OUT) :: PUSAI   (KLON,KLEV)
+REAL(KIND=JPRB),INTENT(OUT) :: PUSAL   (KLON,KLEV)
+REAL(KIND=JPRB),INTENT(OUT) :: PUSBI   (KLON,KLEV)
+REAL(KIND=JPRB),INTENT(OUT) :: PUSBL   (KLON,KLEV)
 
 !-------------------------------------------------------------------------------
 
@@ -149,7 +160,7 @@ INTEGER(KIND=JPIM) :: JB,JLEV,JLEV2,JLON,JN
 
 INTEGER(KIND=JPIM) :: IIDIA(KJN),IFDIA(KJN)
 
-REAL(KIND=JPRB) :: ZARGI,ZARGL,ZA,ZB,ZCI,ZCL
+REAL(KIND=JPRB) :: ZARGI,ZARGL,ZA,ZB,ZCI,ZCL,ZGI0,ZGL0
 REAL(KIND=JPRB) :: ZAI2L,ZDI2L,ZDE,ZRE,ZRHO,ZRRG,ZTRLI
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -443,6 +454,14 @@ ELSE
         PEODSL(JLON,JLEV)=ZEODL(JLON,JLEV,JB)
         PBSFSI(JLON,JLEV)=0.5_JPRB-0.375_JPRB*ZGI(JLON,JLEV,JB)
         PBSFSL(JLON,JLEV)=0.5_JPRB-0.375_JPRB*ZGL(JLON,JLEV,JB)
+
+        ! extinction coefficients, not detla-scaled
+        ZGI0=ZGI(JLON,JLEV,JB)/(1._JPRB-ZGI(JLON,JLEV,JB))
+        ZGL0=ZGL(JLON,JLEV,JB)/(1._JPRB-ZGL(JLON,JLEV,JB))
+        PEOSIDIR(JLON,JLEV)=PEOASI(JLON,JLEV)+ &
+         &                  PEODSI(JLON,JLEV)/(1._JPRB-ZGI0*ZGI0)
+        PEOSLDIR(JLON,JLEV)=PEOASL(JLON,JLEV)+ &
+         &                  PEODSL(JLON,JLEV)/(1._JPRB-ZGL0*ZGL0)
 
         ! coefficients for computation of upscatter fraction
         PUSAI(JLON,JLEV)=2.0_JPRB*PBSFSI(JLON,JLEV)-1.0_JPRB

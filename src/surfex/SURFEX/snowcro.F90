@@ -3016,7 +3016,7 @@ REAL, DIMENSION(:), INTENT(IN)      :: PALBT, PSW_RAD, PEMIST, PLW_RAD,      &
 REAL, DIMENSION(:), INTENT(INOUT)   :: PSNOWTEMP,PLWUPSNOW
 !
 REAL, DIMENSION(:), INTENT(OUT)     :: PRN, PH, PGFLUX, PLES3L, PLEL3L,      &
-                                        PEVAP, PUSTAR 
+                                        PEVAP, PLWUPSNOW, PUSTAR 
 !
 !*      0.2    declarations of local variables
 !
