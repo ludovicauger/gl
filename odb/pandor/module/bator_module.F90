@@ -39,6 +39,7 @@ MODULE BATOR_MODULE
 !          26/07/2017 F. Guillaume : adding Template in ref_ficobs & increase dimension of tref_* 
 !          28/07/2017 F. Guillaume : changing INbTypeObs in INbtypeBufr
 !          20/12/2017 V. Pourret   : adding aeolus tables
+!          15/02/2018 F. Guillaume : add TS_MWRI
 !**************************************************************************************************
 
 USE PARKIND1, ONLY : JPIM, JPRB, JPIB
@@ -480,7 +481,8 @@ TYPE(S_SSMI),DIMENSION(-1:NMxSat)        :: TS_SSMI
 TYPE(S_IASI),DIMENSION(-1:NMxSat)        :: TS_IASI
 TYPE(S_HIRS),DIMENSION(-1:NMxSat)        :: TS_HIRS
 TYPE(S_AMSUA),DIMENSION(-1:NMxSat)       :: TS_AMSUA
-TYPE(S_AMSUB),DIMENSION(-1:NMxSat)       :: TS_AMSUB
+TYPE(S_AMSUB),DIMENSION(-1:NMxSat),target:: TS_MWRI
+TYPE(S_AMSUB),DIMENSION(-1:NMxSat),target:: TS_AMSUB
 TYPE(S_AMSUB),DIMENSION(-1:NMxSat)       :: TS_ATMS
 TYPE(S_AIRS),DIMENSION(-1:NMxSat)        :: TS_AIRS
 TYPE(S_GEOWIND),DIMENSION(-1:NMxSat)     :: TS_GEOWIND
