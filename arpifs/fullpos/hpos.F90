@@ -121,6 +121,7 @@ SUBROUTINE HPOS(YDRQPHY,YDRQCLI,YDNAMFPSCI,YDAFN,LDFPOSHOR,YDGEOMETRY,YDSURF,YDM
 !    R. El Khatib 20-Sep-2016 Split HPOS too big
 !    R. Forbes    10-Apr-2017 Added total precip rate
 !    R. El Khatib 13-Sep-2017 Interoperability Surfex -> ISBA (following Bouyssel, Fischer & Degrauwe, 2017)
+!    R. El Khatib 12-Mar-2018 total albedo
 !     ------------------------------------------------------------------
 
 USE TYPE_MODEL         , ONLY : MODEL
@@ -1190,6 +1191,12 @@ DO JFLD=1,NFIELDG
         PFPBUF1(IST:KEND,IFLD)=PSD_VF(IST:KEND,YSD_VF%YALBSF%MP)
       ELSEIF (IFPSEARCH(YDRQCLI,GFP%BAAL%ICOD) <= 0) THEN
         CALL ABOR1('HPOS : MISSING SOIL SHORTWAVE ALBEDO IN INPUT/OUTPUT DATA')
+      ENDIF
+    ELSEIF (IC == GFP%ALBHIS%ICOD) THEN
+      IF (YSP_SG%YT%LSET) THEN
+        PFPBUF1(IST:KEND,IFLD)=PSP_SG(IST:KEND,YSP_SG%YT%MP0)
+      ELSEIF (IFPSEARCH(YDRQCLI,GFP%ALBHIS%ICOD) <= 0) THEN
+        CALL ABOR1('HPOS : MISSING TOTAL ALBEDO IN INPUT/OUTPUT DATA')
       ENDIF
     ELSEIF (IC == GFP%ASEA%ICOD) THEN
       IF (YSD_VA%YSEA%LSET) THEN

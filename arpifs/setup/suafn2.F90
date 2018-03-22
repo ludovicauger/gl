@@ -109,6 +109,7 @@ SUBROUTINE SUAFN2(YDAFN,KFPCONF)
 !        S.Remy 21-Apr-2017 Add altitude of volcanoes
 !        S. Rémy, 25/4/2017, add fraction of calcite over dust 1 and 2
 !      R. El Khatib 17-Aug-2016 Cleaning
+!        R. El Khatib 12-Mar-2018 total albedo
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -482,6 +483,7 @@ CALL CTRL_GFP(I,IMAX,GFP%ANOR ,GFP_PHYDS)
 CALL CTRL_GFP(I,IMAX,GFP%ARG  ,GFP_PHYDS)
 CALL CTRL_GFP(I,IMAX,GFP%ASN  ,GFP_PHYDS)
 CALL CTRL_GFP(I,IMAX,GFP%BAAL ,GFP_PHYDS)
+CALL CTRL_GFP(I,IMAX,GFP%ALBHIS,GFP_PHYDS)
 CALL CTRL_GFP(I,IMAX,GFP%BLD  ,GFP_PHYDS)
 CALL CTRL_GFP(I,IMAX,GFP%BLH  ,GFP_PHYDS)
 CALL CTRL_GFP(I,IMAX,GFP%BSR  ,GFP_PHYDS)

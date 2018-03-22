@@ -264,6 +264,7 @@ TYPE(FPDSPHY) :: IC                   ! Interception content
 TYPE(FPDSPHY) :: ALSN                 ! Surface snow albedo
 TYPE(FPDSPHY) :: SNDE                 ! Surface snow density
 TYPE(FPDSPHY) :: BAAL                 ! Albedo of the bare surface (old)
+TYPE(FPDSPHY) :: ALBHIS               ! Albedo total
 TYPE(FPDSPHY) :: ALS                  ! Albedo of bare ground
 TYPE(FPDSPHY) :: ALV                  ! Albedo of vegetation
 TYPE(FPDSPHY) :: PSRHU                ! Surface relative moisture

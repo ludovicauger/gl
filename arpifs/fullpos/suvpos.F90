@@ -1,4 +1,4 @@
-SUBROUTINE SUVPOS(YDQTYPE,YD3D,YD2D,YDAFN,KFPCONF,CDVER,CDHOR,LDSURF,LDLOWPASS)
+SUBROUTINE SUVPOS(YDQTYPE,YD3D,YD2D,YDAFN,KFPCONF,CDVER,CDHOR,LDSURF,LDLOWPASS,LDSP,LDSORT)
 
 !**** *SUVPOS*  - INITIALIZE COMMON YOMVPOS
 
@@ -25,6 +25,8 @@ SUBROUTINE SUVPOS(YDQTYPE,YD3D,YD2D,YDAFN,KFPCONF,CDVER,CDHOR,LDSURF,LDLOWPASS)
 !        CDHOR : configuration of horizontal interpolations
 !        LDSURF : .TRUE. to compute surface fields in this scan
 !        LDLOWPASS  : .T. if any low-pass filter active
+!        LDSP : enable/disable spectral output representation
+!        LDSORT : sort output fields following the user request (T) or use the internal post-processing order (F)
 
 !          OUTPUT
 !     ==== 3D VARIABLES ===
@@ -64,6 +66,7 @@ SUBROUTINE SUVPOS(YDQTYPE,YD3D,YD2D,YDAFN,KFPCONF,CDVER,CDHOR,LDSURF,LDLOWPASS)
 !      R. El Khatib : 07-Jul-2014 remove exception on filtering U,V,Psi,Khi for PV surfaces
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !      R. El Khatib 26-Nov-2014 Bugfix for isothermic levels when Vor or Div are in the request list
+!      R. El Khatib 07-Mar-2018 Optional arguments LDSP and LDSORT
 !     ------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -86,13 +89,18 @@ CHARACTER(LEN=1)  ,INTENT(IN)    :: CDVER
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDHOR
 LOGICAL           ,INTENT(IN)    :: LDSURF
 LOGICAL           ,INTENT(IN)    :: LDLOWPASS
+LOGICAL           ,INTENT(IN), OPTIONAL :: LDSP
+LOGICAL           ,INTENT(IN), OPTIONAL :: LDSORT
 
 INTEGER(KIND=JPIM) :: JDOM, J, JLEV, ICOD, I, IB, JJ, IU, IV, ISFPPLEV
 
 ! ISFPPLEV : Filter indicator of the current pp. level
 
 LOGICAL :: LLSUPL  ! a supplementary condition
+LOGICAL :: LLSP, LLSORT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -102,12 +110,20 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SUVPOS',0,ZHOOK_HANDLE)
 ASSOCIATE(TFP=>YDAFN%TFP, TFP_DYNDS=>YDAFN%TFP_DYNDS)
 
+LLSP=.TRUE.
+IF (PRESENT(LDSP)) THEN
+  LLSP=LDSP
+ENDIF
+
+LLSORT=.FALSE.
+IF (PRESENT(LDSORT)) THEN
+  LLSORT=LDSORT
+ENDIF
+
 YDQTYPE%LL(:)=.FALSE.
 
 !*       2.    SETUP REQUEST
 !              -------------
-
-  YDQTYPE%IFIT=YD3D%NFIT
 
 !*       2.2  Request on 2D fields
 
@@ -128,16 +144,24 @@ YDQTYPE%LL(:)=.FALSE.
              & TFP_DYNDS(ICOD)%CLNAME(1:16),CDVER,(INDEX(TFP_DYNDS(ICOD)%CLNIL,CDVER) == 0)
           ENDIF
         ENDIF
-      SELECT CASE (TFP_DYNDS(ICOD)%LLGP)
-      CASE (.TRUE.)
+      IF (TFP_DYNDS(ICOD)%LLGP .OR. .NOT.LLSP) THEN
         IF (ICOD == TFP%ASMC%ICOD .OR. ICOD == TFP%SMC%ICOD .OR. ICOD == TFP%VSMC%ICOD) THEN
-!         Force spectral fit
-          YDQTYPE%ISF(ICOD)=MAX(TFP_DYNDS(ICOD)%ISF,1)
+          IF (LLSP) THEN
+            ! Force spectral fit
+            YDQTYPE%ISF(ICOD)=MAX(TFP_DYNDS(ICOD)%ISF,1)
+          ELSE
+            ! there is a potential confusion between spectral fit and spectral output here :
+            ! spectral fit is needed to build these fields 
+            ! better remove them for now :
+            YDQTYPE%LL(ICOD)=.FALSE.
+            WRITE(NULOUT,'(''SUVPOS : MISSED FIELD '',A16, '' FOR CONFIGURATION '',A1,L2,L2, '' LLSP = '',L2)') &
+             & TFP_DYNDS(ICOD)%CLNAME(1:16),CDVER,(INDEX(TFP_DYNDS(ICOD)%CLNIL,CDVER) == 0),LLSP
+          ENDIF
         ELSE
 !         No spectral fit
           YDQTYPE%ISF(ICOD)=0
         ENDIF
-      CASE DEFAULT
+      ELSE
         YDQTYPE%ISF(ICOD)=TFP_DYNDS(ICOD)%ISF
         IF (YDQTYPE%ISF(ICOD) == 3 .AND. .NOT.LDLOWPASS) THEN
           YDQTYPE%ISF(ICOD)=1
@@ -150,7 +174,7 @@ YDQTYPE%LL(:)=.FALSE.
              & YDQTYPE%ISF(ICOD),TFP_DYNDS(ICOD)%CLNAME(1:16),CDVER
           ENDIF
         ENDIF
-      END SELECT
+      ENDIF
       YDQTYPE%ILEV(ICOD)=1
       YDQTYPE%ILVP(1,ICOD)=1
       YDQTYPE%IDOM(1,ICOD)=YD2D%IDOM(J)
@@ -165,6 +189,8 @@ YDQTYPE%LL(:)=.FALSE.
 
 !*       2.3  Request on 3D fields 
 
+  YDQTYPE%IFIT=YD3D%NFIT
+
 ! Low-pass and gaussian filters are exclusive
   IF (YD3D%NSPFIL== 3 .AND. .NOT.LDLOWPASS) THEN
     ISFPPLEV=1
@@ -176,11 +202,10 @@ YDQTYPE%LL(:)=.FALSE.
     ICOD=YD3D%ICOD(J)
 !   The next line enables to remove automatically the uncomputable fields
     YDQTYPE%LL(ICOD)=(INDEX(TFP_DYNDS(ICOD)%CLNIL,CDVER) == 0)
-    SELECT CASE (TFP_DYNDS(ICOD)%LLGP)
-    CASE (.TRUE.)
-!       No spectral fit
+    IF (TFP_DYNDS(ICOD)%LLGP .OR. .NOT.LLSP) THEN
+!     No spectral fit
       YDQTYPE%ISF(ICOD)=0
-    CASE DEFAULT
+    ELSE
       SELECT CASE (YDQTYPE%IFIT)
       CASE (1,2)
         YDQTYPE%ISF(ICOD)=MAX(TFP_DYNDS(ICOD)%ISF,ISFPPLEV)
@@ -198,7 +223,7 @@ YDQTYPE%LL(:)=.FALSE.
            & YDQTYPE%ISF(ICOD),TFP_DYNDS(ICOD)%CLNAME(1:16),CDVER
         ENDIF
       ENDIF
-    END SELECT
+    ENDIF
     YDQTYPE%ILEV(ICOD)=YD3D%NPPLEVG(J)
   ENDDO
   DO J=1,YD3D%NPPFIELDG
@@ -288,6 +313,36 @@ YDQTYPE%LL(:)=.FALSE.
     ENDDO
   ENDIF
 
+  IF (LLSORT) THEN
+    I=0
+    DO J=1,YD3D%NPPFIELDG
+      ICOD=YD3D%ICOD(J)
+      IF (YDQTYPE%LL(ICOD)) THEN
+        I=I+1
+        YDQTYPE%NFPTRDYN(I)=ICOD
+      ENDIF
+    ENDDO
+    IF (LDSURF) THEN
+      DO J=1,YD2D%NPPFIELDG
+        ICOD=YD2D%ICOD(J)
+        IF (YDQTYPE%LL(ICOD)) THEN
+          I=I+1
+          YDQTYPE%NFPTRDYN(I)=ICOD
+        ENDIF
+      ENDDO
+    ENDIF
+    YDQTYPE%NFPOSDYN=COUNT(YDQTYPE%LL(:).EQV..TRUE.)
+    IF (YDQTYPE%NFPOSDYN /= I) THEN
+      CALL ABOR1('SUVPOS: SORTING FIELDS HAS FAILED BECAUSE CERTAIN FIELDS WERE REJECTED')
+    ENDIF
+  ELSE
+    DO J=1,JPOSDYN
+      IF (YDQTYPE%LL(J)) THEN
+        YDQTYPE%NFPOSDYN=YDQTYPE%NFPOSDYN+1
+        YDQTYPE%NFPTRDYN(YDQTYPE%NFPOSDYN)=J
+      ENDIF
+    ENDDO
+  ENDIF
 
 !     ------------------------------------------------------------------
 
