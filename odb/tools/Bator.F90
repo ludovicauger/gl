@@ -257,13 +257,13 @@ IMPLICIT NONE
    CASE('OBSOUL')
      CALL Bator_LecObsoul0(numfic)
    CASE('BUFR')
-     CALL Bator_LecBufr0(numfic)
+     if (INbTypeBufr > 0) CALL Bator_LecBufr0(numfic)
    CASE('GRIB')
      CALL Bator_LecGrib0(numfic)
    CASE('NETCDF')
-     CALL PrefetchNetcdf(numfic)
+     if (INbTypeNetcdf > 0) CALL PrefetchNetcdf(numfic)
    CASE('HDF5')
-     CALL PrefetchHdf5(numfic)
+     if (INbTypeHdf5 > 0) CALL PrefetchHdf5(numfic)
    CASE DEFAULT
      WRITE (cl_error,FMT='("** ERROR - BATOR : ",A,".",A," has unknown type.")') TRIM(TREF_FICOBS(numfic)%format),&
                                                                                & TRIM(TREF_FICOBS(numfic)%nomfic)
@@ -324,8 +324,10 @@ IMPLICIT NONE
      WRITE(batout,'(/,"*** INFO - BATOR : reading data from ",A/)') nomfic
      CALL bator_lecobsoul(numfic,trim(nomfic),jobs,jw,TabSlots) 
    CASE('BUFR')
-     WRITE(batout,'(/,"*** INFO - BATOR : reading data from ",A/)') nomfic
-     CALL ExpandBufrFile(TRIM(nomfic),jobs,jw,jfic,TabSlots,iret)
+     if (INbTypeBufr > 0) then
+       WRITE(batout,'(/,"*** INFO - BATOR : reading data from ",A/)') nomfic
+       CALL ExpandBufrFile(TRIM(nomfic),jobs,jw,jfic,TabSlots,iret)
+     endif
    CASE('GRIB')
      WRITE(batout,'(/,"*** INFO - BATOR : reading data from ",A/)') nomfic
      CALL bator_lecgrib(numfic,trim(nomfic),jobs,jw,AnalysisDate)
