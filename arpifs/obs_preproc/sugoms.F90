@@ -31,6 +31,8 @@ SUBROUTINE SUGOMS(YDGEOMETRY,YDSURF,YDDPHY,YDML_GCONF,YDSLREP,YDPHY,YDOBSLOCS,YD
 !        N.Bormann    2-Feb-2016 Modifications for slant-path radiative transfer
 !        A.Geer      19-Feb-2016 All gom processing now under "supergom"
 !        Ph. Lopez   24-May-2017 Moved accumulated precipitation from model to GOM.
+!        M. Hamrud   autumn 2017 moved init of NOBSHOR to here, removed it from DEFRUN and from NAMOBS
+!        C. Fischer  23-Feb-2018 adapted NOBSHOR for Arpège and LAM confs (4D-VAR, 3D-VAR, CANARI/OI)
 !     ------------------------------------------------------------------
 
 USE MODEL_GENERAL_CONF_MOD , ONLY : MODEL_GENERAL_CONF_TYPE
@@ -298,29 +300,53 @@ ENDIF
 ! ------------------------------------------------------------------
 ! B) Type of interpolation
 
+! Claude: set a default value (as was in DEFRUN before CY46 for upward compatibility)
+YDGOM%NOBSHOR = 203 ! Bicubic
+
 IF(LDOBSTL) THEN
 
   ! This default in minimisation is a bit odd - I'm not sure the logic is 
   ! or ever was sound (AJGDB) especially since at 38r1 we seem to have 
   ! gone back to "203" for upper air
 
-  YDGOM%NOBSHOR = 201 ! BiLinear
+  ! Claude: tests in 2017 did not show any benefit in Arpège 4D-VAR when testing bilinear,
+  ! so we want to keep bicubic at MF. LAM VARs however always had been using bilinear to avoid
+  ! potential problems when obs points would be close to the limited area border.
+  ! Another thing is that we use the same NOBSHOR for trajectories (compute innovations)
+  ! and for the TL/AD models in the minmizations.
+
+  IF(LECMWF) THEN
+    YDGOM%NOBSHOR = 201 ! BiLinear in IFS
+  ELSE
+    IF(.NOT.LELAM) THEN
+      YDGOM%NOBSHOR = 203 ! Bicubic in Arpège 4D-VAR
+    ELSE
+      YDGOM%NOBSHOR = 201 ! BiLinear in LAM 3D/4D-VAR
+    ENDIF
+  ENDIF
   CALL GOM_SET_INTERP_TYPE(YDGOM,KINTERP_TYPE=GINTERP%DEFAULT) 
 
 ELSE
 
-  IF ((LCANARI.AND.LSLREJ).OR.LRLOI) THEN
-    YDGOM%NOBSHOR = 201 ! BiLinear
+  IF (LCANARI.OR.LRLOI) THEN
+    YDGOM%NOBSHOR = 201 ! BiLinear for Optimal Interpolation (regardless of LSLREJ)
     CALL GOM_SET_INTERP_TYPE(YDGOM, KINTERP_TYPE=GINTERP%BILINEAR_4POINT_LSM)
   ELSE
     IF(LECMWF) THEN
-      YDGOM%NOBSHOR = 201 ! Bicubic
+      YDGOM%NOBSHOR = 201 ! Bilinear
       !Terrible hack to reproduce current IFS behavior at ECMWF
       IF(.NOT.L_OOPS .AND. NCONF == 131) YDGOM%NOBSHOR = 201
     ELSE
-      CALL ABOR1('SUGOMS: Not sure what this should be, meteo france should decide /MH')
+!      CALL ABOR1('SUGOMS: Not sure what this should be, meteo france should decide /MH')
+! => checked by Claude below ... hope this is right for everybody ?
+      IF(.NOT.LELAM) THEN
+        YDGOM%NOBSHOR = 203 ! Bicubic in Arpège 4D-VAR
+      ELSE
+        YDGOM%NOBSHOR = 201 ! BiLinear in LAM 3D/4D-VAR
+      ENDIF
     ENDIF
-    CALL GOM_SET_INTERP_TYPE(YDGOM, KINTERP_TYPE=GINTERP%BILINEAR_4POINT)
+!    CALL GOM_SET_INTERP_TYPE(YDGOM, KINTERP_TYPE=GINTERP%BILINEAR_4POINT)
+    CALL GOM_SET_INTERP_TYPE(YDGOM, KINTERP_TYPE=GINTERP%DEFAULT)
   ENDIF
  
   CALL GOM_SET_INTERP_TYPE(YDGOM, KID=GID%U,    KINTERP_TYPE=GINTERP%DEFAULT) 
