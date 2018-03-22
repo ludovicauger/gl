@@ -66,7 +66,7 @@ INTEGER(KIND=JPIM) :: ILEV, IM, INM, JIR, JLEV, JMLOC, JN
 
 REAL(KIND=JPRB) :: ZMFACT, ZRGEO, ZSIQR, ZQFACT, ZFRAC, ZPRES
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-LOGICAL         :: LINISCAL ! check if one of the blocks is execuded
+LOGICAL         :: LLINISCAL ! check if one of the blocks is execuded
 
 !      -----------------------------------------------------------
 
@@ -93,7 +93,7 @@ ASSOCIATE(NSMAX=>YDGEOMETRY%YRDIM%NSMAX, NUMP=>YDGEOMETRY%YRDIM%NUMP, &
 CALL GSTATS(1830,0)
 YD_JB_STRUCT%JB_DATA%SPJB = 1.0_JPRB
 ZSIQR=1.E-5_JPRB
-LINISCAL=.FALSE.
+LLINISCAL=.FALSE.
 
 !     Energy in configuration 601 - Modification Roberto Buizza
 !     - if NLANNORM=1 norm=total energy with q-term
@@ -108,7 +108,7 @@ LINISCAL=.FALSE.
 IF((NCONF == 131 .AND..NOT.LGUESS).OR.(&
    & NCONF == 601) .OR.&
    & ANY(SPREAD(NCONF,1,4) == (/1,401,501,801/))) THEN  
-  LINISCAL=.TRUE.
+  LLINISCAL=.TRUE.
   YD_JB_STRUCT%JB_DATA%SPJB = 0.0_JPRB
   DO JMLOC=1,NUMP
     IM=MYMS(JMLOC)
@@ -217,7 +217,7 @@ ENDIF
 !           (SCALAR PRODUCT ENSTROPHY OR ENERGY)
 
 IF(ANY(SPREAD(NCONF,1,3) == (/202,422,522/))) THEN
-  LINISCAL=.TRUE.
+  LLINISCAL=.TRUE.
   DO JMLOC=1,NUMP
     IM=MYMS(JMLOC)
     ZMFACT=1.0_JPRB+REAL(MIN(1,IM),JPRB)
@@ -236,7 +236,7 @@ ENDIF
 
 IF(ANY(SPREAD(NCONF,1,3) == (/201,421,521/))) THEN
 !        --- SCALAR PRODUCT ENERGY ---
-  LINISCAL=.TRUE.
+  LLINISCAL=.TRUE.
   ZRGEO=REFGEO
   DO JMLOC=1,NUMP
     IM=MYMS(JMLOC)
@@ -261,7 +261,7 @@ CALL GSTATS(1830,1)
 !*       2.05  Initialize scalar product array.
 !              --------------------------------
 
-IF (LINITCV .AND. LINISCAL) THEN
+IF (LINITCV .AND. LLINISCAL) THEN
   YDJBCTLVEC%DATA=YD_JB_STRUCT%JB_DATA%SPJB
 ENDIF
 
