@@ -102,6 +102,7 @@ SUBROUTINE SUAFN3(YDAFN)
 !      S.Remy : 21-Apr-2017 Add altitude of volcanoes
 !      S. Rémy, 25/4/2017, add fraction of calcite over dust 1 and 2
 !      R. El Khatib 17-Aug-2016 Better interoperability GRIB2 vs FA
+!      R. El Khatib 12-Mar-2018 total albedo
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -429,6 +430,7 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_GFP('Surface snow albedo...............','GFP_ALSN ',GFP%ALSN )
   CALL PRINT_GFP('Surface snow density..............','GFP_SNDE ',GFP%SNDE )
   CALL PRINT_GFP('Surf. albedo for non snowed areas.','GFP_BAAL ',GFP%BAAL )
+  CALL PRINT_GFP('Surf. albedo total................','GFP_ALBHIS',GFP%ALBHIS)
   CALL PRINT_GFP('Surf. albedo for bare ground......','GFP_ALS  ',GFP%ALS  )
   CALL PRINT_GFP('Surf. albedo for vegetation.......','GFP_ALV  ',GFP%ALV  )
   CALL PRINT_GFP('Frozen deep soil wetness..........','GFP_FDSW ',GFP%FDSW )

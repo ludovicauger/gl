@@ -80,6 +80,7 @@ SUBROUTINE FPCORPHY(YDRQCLI,YDNAMFPSCI,YDAFN,YDEPHY,YDPHY,YDPHY1,KST,KEND,KFPROM
 !      R. El Khatib 09-Sep-2016 More interoperability + cleanings
 !      R. El Khatib 09-Sep-2016 use option 1 with the proper arguments instead of 7 for .not.LCRITSNOWTEMP
 !      R. El Khatib 30-Jan-2018 Remove sursaturation of relative moisture even when computed without surface moisture
+!      R. El Khatib 12-Mar-2018 total albedo
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -1620,7 +1621,7 @@ DO JF=1,KFIELDS
 
 !     4.14 Albedo
 
-  ELSEIF (ICOD == GFP%AL%ICOD  .OR. ICOD == GFP%BAAL%ICOD .OR.&
+  ELSEIF (ICOD == GFP%AL%ICOD  .OR. ICOD == GFP%BAAL%ICOD .OR. ICOD == GFP%ALBHIS%ICOD .OR. &
      & ICOD == GFP%ALS%ICOD .OR. ICOD == GFP%ALV%ICOD  ) THEN  
     IF (LMPHYS) THEN
       ICOR=6
