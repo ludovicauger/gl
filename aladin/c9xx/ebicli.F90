@@ -54,6 +54,7 @@ SUBROUTINE EBICLI(YDGEOMETRY,KFLD,KNIV,CDPREF,CDSUFF,KNUM,PFLD,LDBIP,LDWRI,LDPAC
 !      R. El Khatib 08-Dec-2015 new interface to extfpf
 !      R. El Khatib 18-Avr-2016 fix a potential bounds violation with RFPBUF
 !      R. El Khatib 09-Aug-2016 Cleaning of biperiodicization management
+!      R. El Khatib 21-Feb-2018 Fix uninitialized variables
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -393,6 +394,17 @@ IF ((NDGLG > NDGUXG .OR. NDLON > NDLUXG) .AND. ANY(LDBIP)) THEN
       ELSE
         CALL ABOR1('EBICLI : MISSING INPUT FIELD')
       ENDIF
+      ! fill the extension zone with realistic values taken from the border of C+I
+      ! in order to avoid NaNs later
+      DO JGL=1,NDGUXG
+        IOFF=(JGL-1)*NDLON
+        ZREAL(IOFF+NDLUXG+1:IOFF+NDLON,JF)=ZREAL(IOFF+NDLUXG,JF)
+      ENDDO
+      IOFF0=(NDGUXG-1)*NDLON
+      DO JGL=NDGUXG+1,NDGLG
+        IOFF=(JGL-1)*NDLON
+        ZREAL(IOFF+1:IOFF+NDLON,JF)=ZREAL(IOFF0+1:IOFF0+NDLON,JF)
+      ENDDO
     ENDDO
     DO JF=1,NFPBFOUT
       DO JI=1,NFPRGPG
