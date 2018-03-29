@@ -26,6 +26,7 @@ keys_to_move = {('NAEAER', 'LAERLISI'):('NAMGFL', 'LAERLISI'),
                ('NAMARG', 'CUSTOP'):('NAMRIP', 'CSTOP'),
                ('NAMRIP', 'NSTOP'):('NAMRIP', 'CSTOP'),
                ('NAMCT0', 'LSLPHY'):('NAEPHY', 'LSLPHY'),
+               ('NAMCT0', 'LNHDYN'):('NAMCT0', 'LNHEE'),
                ('NAMDYN', 'RPRES_SETTLSTF'):('NAMDYN', 'RPRES_SETTLSVF'),
                }
 

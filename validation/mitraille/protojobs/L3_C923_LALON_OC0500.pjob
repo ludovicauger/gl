@@ -518,6 +518,8 @@ for MM in 01 02 03 04 05 06 07 08 09 10 11 12 ; do
 
 done
 
+$CP ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mitraille___mitra_pid__/${OUTNAME}__CLIM_BDAP_${DOMM}_m01 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/mitraille___mitra_pid__/CLIM_BDAP_${DOMM}_m01
+
 set +x
 echo ""
 echo " Present files on the workdir $TEMPORAIRE "

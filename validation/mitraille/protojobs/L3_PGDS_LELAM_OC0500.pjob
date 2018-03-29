@@ -85,12 +85,7 @@ echo " Get the executable file "
 echo ""
 set -x
 
-$CP $MYOWNBIN ARPEXE
-  $CP $MYOWNBIN PGDEXE
-else
-  gget ${GOUROUBIN}
-  mv ${GOUROUBIN} PGDEXE
-fi
+$CP $MYOWNBIN PGDEXE
 
 set +x
 echo ""

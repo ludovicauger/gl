@@ -2,7 +2,7 @@
  ============================================================
  | HISTORY OF NAMELIST MODIFICATIONS FROM CY36 TO CY46      |
  |----------------------------------------------------------|
- | Last update of this file: 27 Feb 2018                    |
+ | Last update of this file: 26 Mar 2018                    |
  ============================================================
 
  This content gives information in order to adapt namelists to a new cycle.
@@ -1449,6 +1449,7 @@
                         addvar: GFP_VIWVE, GFP_VIWVN, GFP_TPR
                         addvar: TFP_HTPW1, TFP_HTPW2
                         addvar: GFP_EC20D
+                        addvar: GFP_ALBHIS
 
   NAMARG              : delvar: TSTEP,UTSTEP,CUSTOP (TSTEP and CSTOP in NAMRIP must be used instead)
 
@@ -1464,6 +1465,7 @@
                         delvar: LQSCATT, WSCAT5_FAC, WSCAT6_FAC
 
   NAMCT0              : delvar: LNOBGON
+                        delvar: LNHDYN
                         delvar: LSLPHY (moved towards NAEPHY)
 
   NAMCUMF             : addvar: LSCVLIQ
