@@ -1,6 +1,6 @@
 !     #########
 SUBROUTINE PREP_ISBA_EXTERN (DTCO, I, U, &
-                             HPROGRAM,HSURF,HFILE,HFILETYPE,HFILEPGD,HFILEPGDTYPE,KLUOUT,PFIELD,OKEY)
+                             HPROGRAM,HSURF,HFILE,HFILETYPE,HFILEPGD,HFILEPGDTYPE,KLUOUT,PFIELD,PD,OKEY)
 !     #################################################################################
 !
 !!****  *PREP_ISBA_EXTERN* - initializes ISBA fields from operational GRIB
@@ -35,7 +35,7 @@ USE MODD_ISBA_n, ONLY : ISBA_t
 USE MODD_SURF_ATM_n, ONLY : SURF_ATM_t
 !
 USE MODD_PREP,           ONLY : CINGRID_TYPE, CINTERP_TYPE
-USE MODD_PREP_ISBA,      ONLY : XGRID_SOIL, XWR_DEF
+USE MODD_PREP_ISBA,      ONLY : XWR_DEF
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 !
 USE MODE_READ_EXTERN
@@ -44,7 +44,6 @@ USE MODD_TYPE_DATE_SURF
 !
 USE MODI_PREP_GRID_EXTERN
 USE MODI_READ_SURF
-USE MODI_INTERP_GRID_NAT
 USE MODI_OPEN_AUX_IO_SURF
 USE MODI_CLOSE_AUX_IO_SURF
 !
@@ -70,21 +69,18 @@ TYPE(SURF_ATM_t), INTENT(INOUT) :: U
  CHARACTER(LEN=6),   INTENT(IN)  :: HFILEPGDTYPE ! type of input file
 INTEGER,            INTENT(IN)   :: KLUOUT    ! logical unit of output listing
 REAL,DIMENSION(:,:,:), POINTER   :: PFIELD    ! field to interpolate horizontally (on final soil grid)
+REAL,DIMENSION(:,:,:), POINTER   :: PD
 LOGICAL, OPTIONAL,  INTENT(INOUT):: OKEY
 !
 !*      0.2    declarations of local variables
 !
-CHARACTER(LEN=12) :: YRECFM         ! Name of the article to be read
+ CHARACTER(LEN=12) :: YRECFM         ! Name of the article to be read
 INTEGER           :: IRESP          ! reading return code
 INTEGER           :: INI            ! total 1D dimension
 INTEGER           :: IPATCH         ! number of patch
 LOGICAL           :: GGLACIER
-CHARACTER(LEN=3)  :: YPHOTO
+ CHARACTER(LEN=3)  :: YPHOTO
 !
-REAL, DIMENSION(:,:,:), POINTER     :: ZFIELD         ! field read on initial MNH vertical soil grid, all patches
-REAL, DIMENSION(:,:),   POINTER     :: ZFIELD1        ! field read on initial MNH vertical soil grid, one patch
-REAL, DIMENSION(:,:,:), POINTER     :: ZD             ! layer thicknesses
-REAL, DIMENSION(:,:),   POINTER     :: ZD1            ! layer thicknesses, one patch
 REAL, DIMENSION(:,:), ALLOCATABLE   :: ZOUT           !
 REAL, DIMENSION(:), ALLOCATABLE     :: ZMASK
 INTEGER                             :: JPATCH, JL       ! loop counter for patch
@@ -153,31 +149,17 @@ SELECT CASE(HSURF)
      CALL READ_EXTERN_ISBA(U, &
                            DTCO, I, &
                            HFILE,HFILETYPE,HFILEPGD,HFILEPGDTYPE,&
-                           KLUOUT,INI,HSURF,HSURF,ZFIELD,ZD,OKEY)
+                           KLUOUT,INI,HSURF,HSURF,PFIELD,PD,OKEY)
 ! 
-     ALLOCATE(ZFIELD1(SIZE(ZFIELD,1),SIZE(ZFIELD,2)))
-     ALLOCATE(ZD1(SIZE(ZFIELD,1),SIZE(ZFIELD,2)))
-     ALLOCATE(ZOUT(SIZE(ZFIELD,1),SIZE(XGRID_SOIL)))
-     ALLOCATE(PFIELD(SIZE(ZFIELD,1),SIZE(XGRID_SOIL),SIZE(ZFIELD,3)))
-     PFIELD(:,:,:) = XUNDEF
-!
-     DO JPATCH=1,SIZE(ZFIELD,3)
-        ZFIELD1(:,:)=ZFIELD(:,:,JPATCH)
-        ZD1    (:,:)=ZD    (:,:,JPATCH)
-        CALL INTERP_GRID_NAT(ZD1,ZFIELD1,XGRID_SOIL,ZOUT)
-        PFIELD(:,:,JPATCH)=ZOUT(:,:)
-     END DO
-     !
      DO JPATCH=1,SIZE(PFIELD,3)
        DO JL=1,SIZE(PFIELD,2)
-         WHERE (ZMASK(:)==0.) PFIELD(:,JL,JPATCH) = XUNDEF
+         WHERE (ZMASK(:)==0.) 
+           PFIELD(:,JL,JPATCH) = XUNDEF
+           PD    (:,JL,JPATCH) = XUNDEF
+         END WHERE
        ENDDO
      ENDDO
      !
-     DEALLOCATE(ZFIELD)
-     DEALLOCATE(ZOUT)
-     DEALLOCATE(ZFIELD1)
-     DEALLOCATE(ZD)
 !
 !--------------------------------------------------------------------------
 !

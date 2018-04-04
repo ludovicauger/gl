@@ -24,6 +24,7 @@ SUBROUTINE PREP_HOR_ISBA_CC_FIELD (DTCO, U, &
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    05/2014
+!!      Modified    04/2018 S. Faroux  bf
 !!------------------------------------------------------------------
 !
 !
@@ -102,6 +103,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('PREP_HOR_ISBA_CC_FIELD',0,ZHOOK_HANDLE)
 !
 !*      1.     Reading of input file name and type
+!
+NULLIFY (ZFIELDIN)
 !
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
