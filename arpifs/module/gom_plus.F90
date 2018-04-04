@@ -655,9 +655,16 @@ do jobs = 1,gp%ndlen
 
   ! AJGDB L,I,A were always set to 0 when missing in direct and TL case - this could be misleading and we 
   ! could try to remove it in the future. 
-  llgot = gom_get(g, kposm(jobs), gid%l, gp%clwf(jobs,1:gp%nflevg,:))!CPtoclean, pset_missing=0.0_jprb) !CP/AJGBD GOM_MISSING_VALUE used instead of
-  llgot = gom_get(g, kposm(jobs), gid%i, gp%ciwf(jobs,1:gp%nflevg,:))!CPtoclean, pset_missing=0.0_jprb)
-  llgot = gom_get(g, kposm(jobs), gid%a, gp%ccf(jobs,1:gp%nflevg,:))!CPtoclean, pset_missing=0.0_jprb)
+  if (.not.LECMWF) then
+    llgot = gom_get(g, kposm(jobs), gid%l, gp%clwf(jobs,1:gp%nflevg,:))!CPtoclean, pset_missing=0.0_jprb) !CP/AJGBD GOM_MISSING_VALUE used instead of
+    llgot = gom_get(g, kposm(jobs), gid%i, gp%ciwf(jobs,1:gp%nflevg,:))!CPtoclean, pset_missing=0.0_jprb)
+    llgot = gom_get(g, kposm(jobs), gid%a, gp%ccf(jobs,1:gp%nflevg,:))!CPtoclean, pset_missing=0.0_jprb)
+  else
+    ! AJGDB - the slant path code (used only at ECMWF) is incompatible with GOM_MISSING_VALUE
+    llgot = gom_get(g, kposm(jobs), gid%l, gp%clwf(jobs,1:gp%nflevg,:), pset_missing=0.0_jprb)
+    llgot = gom_get(g, kposm(jobs), gid%i, gp%ciwf(jobs,1:gp%nflevg,:), pset_missing=0.0_jprb)
+    llgot = gom_get(g, kposm(jobs), gid%a, gp%ccf(jobs,1:gp%nflevg,:), pset_missing=0.0_jprb)
+  endif
 
   if (gom_is_interpolated(g, gid%s, kobtype))&
     & llgot = gom_get(g, kposm(jobs), gid%s, gp%cswf(jobs,1:gp%nflevg,:), pset_missing=0.0_jprb)

@@ -259,6 +259,9 @@ const st_viz=51;
 !MODEL TOP threshold (in hPa)
 const arometop_thld=0.5;
 
+! Internal variables
+qi=0;
+
 ! External variables (non-special, i.e. related to obs. header & model fields)
 external obstyp;       !  1) = 'OBSTYP'  ! observation type
 external_CHAR statid;  !  2) = 'STATID'  ! station id
@@ -1101,19 +1104,28 @@ if (OBSTYP = satob) then
 
             if (CODTYP = 90) then ! winds in BUFR: QI-blacklist
 
-                if (QI_FC<85 or QI_FC>100) then fail(MONTHLY); endif;
+                if (SATELLITE_IDENTIFIER) in (224,270) then
+                  if (QI_NOFC>100) then fail(MONTHLY); endif;
+                  qi = QI_NOFC - 5;
+                else
+                  if (QI_FC>100) then fail(MONTHLY); endif;
+                  qi = QI_FC;
+                endif;
+
+                if (qi<85) then fail(MONTHLY); endif;
 
                 if RETR_TYP IN (vis,vis1,vis2,vis3) and (PRESS <= 700.) then fail(MONTHLY); endif;
 
                 if RETR_TYP IN (wvcl,wvcl1,wvcl2,wvcl3)  then
                     if (PRESS >  400.) then fail(MONTHLY); endif;
-                    if (PRESS <= 400.) and (abs(LAT) < 20.) and (QI_FC < 90) then
+                    if (PRESS <= 400.) and (abs(LAT) < 20.) and (qi < 90) then
                         fail(MONTHLY); endif;
                 endif;
 
                 if (RLSMASK > satobland) and (PRESS > 700.) then fail(MONTHLY); endif;
                 if (abs(LAT) >= 20.) and (PRESS < 800.) and (PRESS >= 350.) then
                     fail(MONTHLY); endif;
+
             endif;
 
             ! all formats (BUFR,SATOB(ascii))
