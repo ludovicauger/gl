@@ -5757,7 +5757,7 @@ SUBROUTINE Modes(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
   REAL(KIND=jprb),DIMENSION(6)                     :: t_date
   INTEGER(KIND=jpim)                               :: i_phase_vol, i_trans_system
   INTEGER(KIND=jpim)                               :: i_ammend, iden_len, iflag, ichar0
-  REAL(KIND=jprb)                                  :: vlat, vlon, T2m, height, dd, ff
+  REAL(KIND=jprb)                                  :: vlat, vlon, T2m, pres, dd, ff
   REAL(KIND=jprb)                                  :: zhook_handle
   CHARACTER(LEN=8)                                 :: s_ident
 !  print *," lecture BUFR MODES" 
@@ -5794,12 +5794,9 @@ SUBROUTINE Modes(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
 !    print *,t_date(:)," date" 
 
 ! --- recuperation et controle de la pression ou de l'altitude
-    height = rabso
+    pres = rabso
     IF (values(j*kel+tconfig%iindice(007010)) /= rabsi) THEN
-    height = values(j*kel+tconfig%iindice(007010))
-!    print *, "hauteur en m ",height    
-!   calcul de la hauteur géopotentiel    
-    height=geom_to_geop(height,vlat)   
+    pres = values(j*kel+tconfig%iindice(007010))
     iflag = 4111
     ELSE
       iterr(10) = iterr(10) + 1
@@ -5862,7 +5859,7 @@ SUBROUTINE Modes(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
       ff = values(j*kel+tconfig%iindice(011002))
       kw = kw + 1
       zwagon(kw,1) = Varno%u
-      zwagon(kw,2) = height
+      zwagon(kw,2) = pres
       zwagon(kw,3) = ff
       zwagon(kw,4) = dd
       zwagon(kw,5) = iflag
