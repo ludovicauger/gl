@@ -39,6 +39,7 @@ SUBROUTINE BGOBS(YDGEOMETRY,CDCONF,KLEN,KCH,KNRCH,&
 !        A. Geer       14-May-2015  Pre-OOPS cleaning - use GOM_PLUS
 !        A. Geer       02-Nov-2015  Reinstate call to hradp_ml_tl
 !        A. Geer       30-Dec-2015  OOPS: convert to ppnew and remove gemsprofs
+!        V. Guidard    04-Apr-2018  Temporary fix for ozone
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -58,7 +59,7 @@ USE YOMANEB  , ONLY : NANERADS
 USE YOMJG    , ONLY : JB_STRUCT
 USE YOMGRIB  , ONLY : NGRBO3, NGRBAERLG, NGRBAERSM
 USE YOM_YGFL , ONLY : YGFL, JPGHG, JPAERO, JPCHEM_ASSIM
-USE GOM_MOD  , ONLY : TYPE_GOM
+USE GOM_MOD  , ONLY : TYPE_GOM, GOM_MISSING_VALUE
 USE YOEAERLID, ONLY : YREAERLID
 USE INTDYN_MOD,ONLY : YYTXYB
 USE YOEPHY   , ONLY : YREPHY
@@ -227,6 +228,9 @@ YGP %QF(:,1:NFLEVG,IH) = PQF(1:KLEN,:)
 IF(LLO3) THEN
   YGP5%O3F(:,1:NFLEVG,IH) = PO3F5(1:KLEN,:)
   YGP %O3F(:,1:NFLEVG,IH) = PO3F(1:KLEN,:)
+ELSE
+  YGP5%O3F(:,1:NFLEVG,IH) = GOM_MISSING_VALUE
+  YGP %O3F(:,1:NFLEVG,IH) = GOM_MISSING_VALUE
 ENDIF
 YGP5%CLWF(:,1:NFLEVG,IH) = 0.0
 YGP5%CIWF(:,1:NFLEVG,IH) = 0.0

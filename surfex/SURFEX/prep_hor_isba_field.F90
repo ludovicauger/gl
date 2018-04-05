@@ -1,6 +1,6 @@
 !     #########
 SUBROUTINE PREP_HOR_ISBA_FIELD (DTCO, IG, I, UG, U, USS, &
-                                HPROGRAM,HSURF,HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE,OKEY)
+                                HPROGRAM,HSURF,HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE,OKEY,PDIN)
 !     #################################################################################
 !
 !!****  *PREP_HOR_ISBA_FIELD* - reads, interpolates and prepares an ISBA field
@@ -45,9 +45,9 @@ USE MODD_SURF_ATM_GRID_n, ONLY : SURF_ATM_GRID_t
 USE MODD_SURF_ATM_n, ONLY : SURF_ATM_t
 USE MODD_SURF_ATM_SSO_n, ONLY : SURF_ATM_SSO_t
 !
-USE MODD_PREP,     ONLY : XZS_LS, LINTERP, CMASK
+USE MODD_PREP,     ONLY : XZS_LS, LINTERP, CMASK, CINTERP_TYPE
 
-USE MODD_PREP_ISBA, ONLY : XGRID_SOIL, NGRID_LEVEL, LSNOW_IDEAL,    &
+USE MODD_PREP_ISBA, ONLY :LSNOW_IDEAL,    &
                            XWSNOW, XRSNOW, XTSNOW, XLWCSNOW, XASNOW,          &
                            XSG1SNOW, XSG2SNOW, XHISTSNOW, XAGESNOW
 
@@ -70,6 +70,7 @@ USE MODI_PREP_HOR_SNOW_FIELDS
 USE MODI_GET_LUOUT
 USE MODI_PREP_ISBA_EXTERN
 USE MODI_PREP_ISBA_NETCDF
+USE MODI_VEGTYPE_TO_PATCH
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -94,6 +95,7 @@ TYPE(SURF_ATM_SSO_t), INTENT(INOUT) :: USS
  CHARACTER(LEN=6),   INTENT(IN)  :: HPGDFILETYPE! type of the Atmospheric file
 !
 LOGICAL, OPTIONAL,  INTENT(INOUT):: OKEY
+REAL, DIMENSION(:,:,:), POINTER, OPTIONAL :: PDIN
 !
 !*      0.2    declarations of local variables
 !
@@ -106,19 +108,25 @@ LOGICAL, OPTIONAL,  INTENT(INOUT):: OKEY
  CHARACTER(LEN=6)              :: YFILEPGDTYPE ! type of input file
  CHARACTER(LEN=28)             :: YFILEPGD     ! name of file
 REAL, POINTER, DIMENSION(:,:,:)     :: ZFIELDIN  ! field to interpolate horizontally
-REAL, POINTER, DIMENSION(:,:)       :: ZFIELD ! field to interpolate horizontally
+REAL, POINTER, DIMENSION(:,:)       :: ZFIELD, ZPATCH ! field to interpolate horizontally
+!
+REAL, POINTER, DIMENSION(:,:,:) :: ZDIN       ! field to interpolate horizontally
 REAL, ALLOCATABLE, DIMENSION(:,:,:) :: ZFIELDOUTP ! field interpolated   horizontally
 REAL, ALLOCATABLE, DIMENSION(:,:,:) :: ZFIELDOUTV !
+REAL, ALLOCATABLE, DIMENSION(:,:,:) :: ZDOUTP ! field interpolated   horizontally
+REAL, ALLOCATABLE, DIMENSION(:,:,:) :: ZDOUTV !
+!
 REAL, ALLOCATABLE, DIMENSION(:,:,:) :: ZW        ! work array (x, fine   soil grid, npatch)
 REAL, ALLOCATABLE, DIMENSION(:,:,:) :: ZF        ! work array (x, output soil grid, npatch)
 REAL, ALLOCATABLE, DIMENSION(:,:,:) :: ZDG       ! out T grid (x, output soil grid, npatch)
 INTEGER                       :: ILUOUT    ! output listing logical unit
 !
+LOGICAL :: GDIN
 LOGICAL                       :: GUNIF     ! flag for prescribed uniform field
 LOGICAL                       :: GUNIF_SNOW! flag for prescribed uniform field
 INTEGER                       :: JPATCH    ! loop on patches
 INTEGER                       :: JVEGTYPE  ! loop on vegtypes
-INTEGER                       :: INI, INL, INP, JJ, JL! Work integer
+INTEGER                       :: INI, INL, INP, JJ, JL, IP_I, IP_O, JP, JVEG, ICPT ! Work integer
 INTEGER, DIMENSION(SIZE(I%XDG,1),SIZE(I%XDG,3)) :: IWORK
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------------
@@ -132,7 +140,7 @@ IF (LHOOK) CALL DR_HOOK('PREP_HOR_ISBA_FIELD',0,ZHOOK_HANDLE)
  CALL READ_PREP_ISBA_CONF(HPROGRAM,HSURF,YFILE,YFILETYPE,YFILEPGD,YFILEPGDTYPE,&
                          HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE,ILUOUT,GUNIF)
 !
-CMASK = 'NATURE'
+ CMASK = 'NATURE'
 !
 INI=SIZE(IG%XLAT)
 !
@@ -182,25 +190,32 @@ END IF
 !
 !*      3.     Reading of input  configuration (Grid and interpolation type)
 !
+NULLIFY (ZFIELDIN,ZDIN)
+
 IF (GUNIF) THEN
   CALL PREP_ISBA_UNIF(ILUOUT,HSURF,ZFIELDIN)
 ELSE IF (YFILETYPE=='ASCLLV') THEN
   CALL PREP_ISBA_ASCLLV(DTCO, UG, U, USS, &
                         HPROGRAM,HSURF,ILUOUT,ZFIELDIN)
 ELSE IF (YFILETYPE=='GRIB  ') THEN
-  CALL PREP_ISBA_GRIB(HPROGRAM,HSURF,YFILE,ILUOUT,ZFIELDIN,OKEY)
+  CALL PREP_ISBA_GRIB(HPROGRAM,HSURF,YFILE,ILUOUT,ZFIELDIN,ZDIN,OKEY)
 ELSE IF (YFILETYPE=='MESONH' .OR. YFILETYPE=='ASCII ' .OR. YFILETYPE=='LFI   '.OR.YFILETYPE=='FA    ') THEN
    CALL PREP_ISBA_EXTERN(DTCO, I, U, &
-                         HPROGRAM,HSURF,YFILE,YFILETYPE,YFILEPGD,YFILEPGDTYPE,ILUOUT,ZFIELDIN,OKEY)
+                         HPROGRAM,HSURF,YFILE,YFILETYPE,YFILEPGD,YFILEPGDTYPE,ILUOUT,ZFIELDIN,ZDIN,OKEY)
 ELSE IF (YFILETYPE=='BUFFER') THEN
    CALL PREP_ISBA_BUFFER(IG, U, &
-                         HPROGRAM,HSURF,ILUOUT,ZFIELDIN)
+                         HPROGRAM,HSURF,ILUOUT,ZFIELDIN,ZDIN)
 ELSE IF (YFILETYPE=='NETCDF') THEN
    CALL PREP_ISBA_NETCDF(DTCO, U, &
                          HPROGRAM,HSURF,YFILE,ILUOUT,ZFIELDIN)
 ELSE
    CALL ABOR1_SFX('PREP_HOR_ISBA_FIELD: data file type not supported : '//YFILETYPE)
 END IF
+IF (PRESENT(PDIN).AND.ASSOCIATED(ZDIN)) THEN
+  IF (ASSOCIATED(PDIN)) THEN
+    IF (SIZE(PDIN,2)/=SIZE(ZDIN,2)) NULLIFY(PDIN)
+  ENDIF
+ENDIF
 !
 !-------------------------------------------------------------------------------------
 !
@@ -212,25 +227,78 @@ INP = SIZE(ZFIELDIN,3)
 ALLOCATE(ZFIELDOUTP(INI,INL,INP))
 ALLOCATE(ZFIELD(SIZE(ZFIELDIN,1),INL))
 !
+ALLOCATE(ZPATCH(INI,INP))
+ZPATCH(:,:) = 0.
+!
+IF (INP==NVEGTYPE) THEN
+  ZPATCH(:,:) = I%XVEGTYPE(:,:)
+ELSEIF (INP==I%NPATCH) THEN
+  ZPATCH(:,:) = I%XPATCH(:,:)
+ELSEIF (INP<I%NPATCH) THEN
+  DO JP = 1,I%NPATCH
+    DO JVEG = 1,NVEGTYPE
+      IP_I = VEGTYPE_TO_PATCH(JVEG,INP)
+      IP_O = VEGTYPE_TO_PATCH(JVEG,I%NPATCH)
+      !
+      ! pour chaque patch d'entrée à interpoler, le masque
+      ! est la somme des patchs de sortie (plus détaillés) présent sur 
+      ! chaque point
+      IF (IP_O==JP) THEN
+        ZPATCH(:,IP_I) = ZPATCH(:,IP_I) + I%XPATCH(:,IP_O)
+        EXIT
+      ENDIF
+    ENDDO
+  ENDDO
+ELSEIF (INP>I%NPATCH) THEN
+  DO JP = 1,INP
+    DO JVEG = 1,NVEGTYPE
+      IP_I = VEGTYPE_TO_PATCH(JVEG,INP)
+      IP_O = VEGTYPE_TO_PATCH(JVEG,I%NPATCH)
+      !
+      ! pour chaque patch d'entrée à interpoler, le masque
+      ! est le patch de sortie (moins détaillé) présent 
+      ! sur ce point
+      IF (IP_I==JP) THEN
+        ZPATCH(:,IP_I) = I%XPATCH(:,IP_O)
+        EXIT
+      ENDIF
+    ENDDO
+  ENDDO
+ENDIF
+!
+GDIN = .FALSE.
+GDIN = ASSOCIATED(ZDIN)
+IF (SIZE(ZFIELDIN,1)==1) CINTERP_TYPE = "UNIF"
+
 DO JPATCH = 1, INP
+
   ZFIELD=ZFIELDIN(:,:,JPATCH)
-  IF (INP==NVEGTYPE) THEN
-     LINTERP = (I%XVEGTYPE(:,JPATCH) > 0.)
-  ELSEIF(INP==I%NPATCH)THEN
-     LINTERP = (I%XPATCH(:,JPATCH) > 0.)
+  LINTERP(:) = (ZPATCH(:,JPATCH) > 0.)
+  CALL HOR_INTERPOL(DTCO, U, ILUOUT,ZFIELD,ZFIELDOUTP(:,:,JPATCH))
+  IF (PRESENT(PDIN)) THEN
+    IF (GDIN.AND..NOT.ASSOCIATED(PDIN)) THEN
+      IF (JPATCH<=1) ALLOCATE(ZDOUTP(INI,INL,INP))
+      CALL HOR_INTERPOL(DTCO, U, ILUOUT,ZDIN(:,:,JPATCH),ZDOUTP(:,:,JPATCH))
+    ENDIF
   ENDIF
-  CALL HOR_INTERPOL(DTCO, U, &
-                    ILUOUT,ZFIELD,ZFIELDOUTP(:,:,JPATCH))
   LINTERP = .TRUE.
+
 END DO
 !
 DEALLOCATE(ZFIELD)
 !
 ALLOCATE(ZFIELDOUTV(INI,INL,NVEGTYPE))
 !
-CALL PUT_ON_ALL_VEGTYPES(INI,INL,INP,NVEGTYPE,ZFIELDOUTP,ZFIELDOUTV)
+ CALL PUT_ON_ALL_VEGTYPES(INI,INL,INP,NVEGTYPE,ZFIELDOUTP,ZFIELDOUTV)
 !
 DEALLOCATE(ZFIELDOUTP)
+!
+IF (ALLOCATED(ZDOUTP)) ALLOCATE(PDIN(INI,INL,I%NPATCH))
+IF (ALLOCATED(ZDOUTP)) THEN    
+  ALLOCATE(ZDOUTV    (INI,INL,NVEGTYPE))      
+  CALL PUT_ON_ALL_VEGTYPES(INI,INL,INP,NVEGTYPE,ZDOUTP,ZDOUTV)
+  DEALLOCATE(ZDOUTP)
+ENDIF
 !
 !-------------------------------------------------------------------------------------
 !
@@ -239,8 +307,16 @@ DEALLOCATE(ZFIELDOUTP)
 ALLOCATE(ZW (INI,SIZE(ZFIELDOUTV,2),I%NPATCH))
 !
 ZW = 0.
-CALL VEGTYPE_GRID_TO_PATCH_GRID(I%NPATCH,I%XVEGTYPE_PATCH,I%XPATCH,ZFIELDOUTV,ZW)
+ CALL VEGTYPE_GRID_TO_PATCH_GRID(I%NPATCH,I%XVEGTYPE_PATCH,I%XPATCH,ZFIELDOUTV,ZW)
 !
+IF (ALLOCATED(ZDOUTV)) THEN
+  CALL VEGTYPE_GRID_TO_PATCH_GRID(I%NPATCH, I%XVEGTYPE_PATCH, I%XPATCH,&
+                                  ZDOUTV, PDIN)
+ENDIF
+!
+IF (PRESENT(PDIN)) THEN
+  IF (.NOT.ASSOCIATED(PDIN)) ALLOCATE(PDIN(INI,0,0))
+ENDIF
 !-------------------------------------------------------------------------------------
 !
 !*      7.     Return to historical variable
@@ -260,7 +336,14 @@ SELECT CASE (HSURF)
   ALLOCATE(ZF (INI,I%NGROUND_LAYER,I%NPATCH))
   !
   !* interpolates on output levels
-  CALL INIT_FROM_REF_GRID(XGRID_SOIL,ZW,I%XDG,ZF)
+  IF (.NOT.ASSOCIATED(ZDIN)) THEN
+    ALLOCATE(ZDIN(INI,0,0))
+    CALL INIT_FROM_REF_GRID(ZDIN,ZW,I%XDG,ZF)
+  ELSE
+    CALL INIT_FROM_REF_GRID(PDIN,ZW,I%XDG,ZF)
+  ENDIF
+  NULLIFY(ZDIN)
+  
   !
   !* retrieves soil water content from soil relative humidity
   ALLOCATE(I%XWG(INI,I%NGROUND_LAYER,I%NPATCH))
@@ -291,7 +374,13 @@ SELECT CASE (HSURF)
   ALLOCATE(ZF (INI,I%NGROUND_LAYER,I%NPATCH))
   !
   !* interpolates on output levels
-  CALL INIT_FROM_REF_GRID(XGRID_SOIL,ZW,I%XDG,ZF)
+  IF (.NOT.ASSOCIATED(ZDIN)) THEN
+    ALLOCATE(ZDIN(INI,0,0))
+    CALL INIT_FROM_REF_GRID(ZDIN,ZW,I%XDG,ZF)
+  ELSE
+    CALL INIT_FROM_REF_GRID(PDIN,ZW,I%XDG,ZF)
+  ENDIF
+  NULLIFY(ZDIN)
   !
   !* retrieves soil ice content from soil relative humidity
   ALLOCATE(I%XWGI(INI,I%NGROUND_LAYER,I%NPATCH))
@@ -327,25 +416,28 @@ SELECT CASE (HSURF)
   ENDIF
   ALLOCATE(I%XTG(INI,INL,I%NPATCH))
   ALLOCATE(ZDG(SIZE(I%XDG,1),INL,SIZE(I%XDG,3)))
-  IF (I%CISBA=='2-L'.OR.I%CISBA=='3-L') THEN
-     DO JPATCH=1,I%NPATCH
-        ZDG(:,1,JPATCH) = 0.01
-        ZDG(:,2,JPATCH) = 0.40                    ! deep temperature for force-restore taken at 20cm
-        IF(I%CISBA=='3-L') ZDG(:,3,JPATCH) = 5.00   ! climatological temperature, usually not used
-     ENDDO         
-     IF(I%LTEMP_ARP)THEN
-       DO JPATCH=1,I%NPATCH
-          ZDG(:,3,JPATCH) = 1.0
-          DO JL=4,INL
-             ZDG(:,JL,JPATCH) = ZDG(:,JL-1,JPATCH)+1.0
-          ENDDO
-       ENDDO
-     ENDIF
+  IF ( (I%CISBA=='2-L'.OR.I%CISBA=='3-L') .AND. I%LTEMP_ARP ) THEN
+    DO JPATCH=1,I%NPATCH
+      ZDG(:,1,JPATCH) = 0.01
+      ZDG(:,2,JPATCH) = 0.40                    ! deep temperature for force-restore taken at 20cm
+      ZDG(:,3,JPATCH) = 1.0
+      DO JL=4,INL
+        ZDG(:,JL,JPATCH) = ZDG(:,JL-1,JPATCH)+1.0
+      ENDDO
+    ENDDO
   ELSE
     !* diffusion method, the soil grid is the same as for humidity
     ZDG(:,:,:) = I%XDG(:,:,:)
   END IF
-  CALL INIT_FROM_REF_GRID(XGRID_SOIL,ZW,ZDG,I%XTG)
+  IF (.NOT.ASSOCIATED(ZDIN)) THEN
+    ALLOCATE(ZDIN(INI,0,0))
+    CALL INIT_FROM_REF_GRID(ZDIN,ZW,ZDG,I%XTG)
+  ELSE
+    CALL INIT_FROM_REF_GRID(PDIN,ZW,ZDG,I%XTG)
+  ENDIF
+  
+  NULLIFY(ZDIN)
+  
   DEALLOCATE(ZDG)
   !
   !- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -439,28 +531,29 @@ DEALLOCATE(ZW)
 !
 DEALLOCATE(ZFIELDIN )
 DEALLOCATE(ZFIELDOUTV)
+IF (ALLOCATED(ZDOUTV)) DEALLOCATE(ZDOUTV)
 !
 IF (LHOOK) CALL DR_HOOK('PREP_HOR_ISBA_FIELD',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------------
 !
-CONTAINS
+ CONTAINS
 !
 !-------------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------------
 !
-SUBROUTINE INIT_FROM_REF_GRID(PGRID1,PT1,PD2,PT2)
+SUBROUTINE INIT_FROM_REF_GRID(PD1,PT1,PD2,PT2)
 !
 USE MODI_INTERP_GRID_NAT
 !
 REAL, DIMENSION(:,:,:), INTENT(IN)  :: PT1    ! variable profile
-REAL, DIMENSION(:),     INTENT(IN)  :: PGRID1 ! normalized grid
+REAL, DIMENSION(:,:,:), INTENT(IN)  :: PD1 ! normalized grid
 REAL, DIMENSION(:,:,:), INTENT(IN)  :: PD2    ! output layer thickness
 REAL, DIMENSION(:,:,:), INTENT(OUT) :: PT2    ! variable profile
 !
 INTEGER                                  :: JI,JL  ! loop counter
-REAL, DIMENSION(SIZE(PT1,1),SIZE(PT1,2)) :: ZD1 ! input grid
+REAL, DIMENSION(SIZE(PD1,1),SIZE(PD1,2)) :: ZD1 ! input grid
 REAL, DIMENSION(SIZE(PD2,1),SIZE(PD2,2)) :: ZD2 ! output grid
 !
 INTEGER :: ILAYER1, ILAYER2
@@ -471,7 +564,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('INIT_FROM_REF_GRID',0,ZHOOK_HANDLE)
 !
 !- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-IF (SIZE(PT1,2)==3) THEN
+IF (SIZE(PD1,2)==0) THEN
 !- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 !
 !* 1. case with only 3 input levels (typically coming from 'UNIF')
@@ -519,17 +612,17 @@ IF (SIZE(PT1,2)==3) THEN
 !  
 !- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 ELSE
+
+
 !- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 !
 !* 2. case with fine grid as input (general case)
 !     ----------------------------
 !
-  DO JL=1,SIZE(PT1,2)
-     ZD1(:,JL) = PGRID1(JL)
-  ENDDO
 !
   DO JPATCH=1,I%NPATCH
-     ZD2(:,:) = PD2(:,:,JPATCH)
+     ZD1(:,:) = NINT(PD1(:,:,JPATCH)*1.0E+8)/1.0E+8
+     ZD2(:,:) = NINT(PD2(:,:,JPATCH)*1.0E+8)/1.0E+8  
      CALL INTERP_GRID_NAT(ZD1,PT1(:,:,JPATCH),ZD2,PT2(:,:,JPATCH))
   ENDDO
 !

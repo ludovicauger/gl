@@ -1,5 +1,5 @@
 !     #########
-SUBROUTINE PREP_TEB_GRIB(HPROGRAM,HSURF,HFILE,KLUOUT,PFIELD)
+SUBROUTINE PREP_TEB_GRIB(HPROGRAM,HSURF,HFILE,KLUOUT,PFIELD,PD)
 !     #################################################################################
 !
 !!****  *PREP_TEB_GRIB* - prepares TEB field from operational GRIB
@@ -33,8 +33,7 @@ USE MODI_INTERP_GRID
 !
 USE MODD_PREP,       ONLY : CINGRID_TYPE, CINTERP_TYPE
 USE MODD_GRID_GRIB,  ONLY : CGRIB_FILE, NNI
-USE MODD_PREP_TEB,   ONLY : XGRID_ROAD, XGRID_WALL, XGRID_ROOF, XGRID_FLOOR, &
-                            XTI_BLD, XTI_ROAD, XHUI_BLD, XTI_BLD_DEF,        &
+USE MODD_PREP_TEB,   ONLY : XTI_BLD, XTI_ROAD, XHUI_BLD, XTI_BLD_DEF,        &
                             XHUI_BLD_DEF
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 !
@@ -51,6 +50,7 @@ IMPLICIT NONE
  CHARACTER(LEN=28),  INTENT(IN)  :: HFILE     ! name of file
 INTEGER,            INTENT(IN)  :: KLUOUT    ! logical unit of output listing
 REAL,DIMENSION(:,:), POINTER    :: PFIELD    ! field to interpolate horizontally
+REAL,DIMENSION(:,:), POINTER    :: PD
 !
 !*      0.2    declarations of local variables
 !
@@ -59,7 +59,7 @@ TYPE (DATE_TIME)                :: TZTIME_GRIB    ! current date and time
 REAL, DIMENSION(:)  , POINTER   :: ZMASK => NULL()          ! Land mask
 REAL, DIMENSION(:),   POINTER   :: ZFIELD1D => NULL() ! 1D field read
 REAL, DIMENSION(:,:), POINTER   :: ZFIELD => NULL()   ! field read
-REAL, DIMENSION(:,:), POINTER   :: ZD => NULL()             ! depth of field in the soil
+       ! depth of field in the soil
 REAL                            :: ZTI_BLD !indoor air temperature
 !REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
@@ -72,6 +72,9 @@ REAL                            :: ZTI_BLD !indoor air temperature
 !
 IF (TRIM(HFILE).NE.CGRIB_FILE) CGRIB_FILE=""
 !
+NULLIFY(PFIELD)
+NULLIFY(PD)
+
  CALL PREP_GRIB_GRID(HFILE,KLUOUT,YINMODEL,CINGRID_TYPE,TZTIME_GRIB)
 !
  CALL READ_GRIB_LAND_MASK(HFILE,KLUOUT,YINMODEL,ZMASK)
@@ -105,15 +108,14 @@ SELECT CASE(HSURF)
      !* reading of the profile and its depth definition
      SELECT CASE(YINMODEL)
        CASE('ECMWF ')
-         CALL READ_GRIB_TG_ECMWF(HFILE,KLUOUT,YINMODEL,ZMASK,ZFIELD,ZD)
+         CALL READ_GRIB_TG_ECMWF(HFILE,KLUOUT,YINMODEL,ZMASK,PFIELD,PD)
        CASE('ARPEGE','ALADIN','MOCAGE')
-         CALL READ_GRIB_TG_METEO_FRANCE(HFILE,KLUOUT,YINMODEL,ZMASK,ZFIELD,ZD)
+         CALL READ_GRIB_TG_METEO_FRANCE(HFILE,KLUOUT,YINMODEL,ZMASK,PFIELD,PD)
      END SELECT
      !* if deep road temperature is prescribed
      IF (XTI_ROAD/=XUNDEF) THEN
-       ZFIELD(:,2:) = XTI_ROAD 
+       PFIELD(:,2:) = XTI_ROAD 
      END IF
-     CALL TEB_PROFILE_GRIB(XGRID_ROAD)
 !
 !*      3.bis  Profile of temperatures in floors
 !              --------------------------------
@@ -122,20 +124,18 @@ SELECT CASE(HSURF)
      !* reading of the profile and its depth definition
      SELECT CASE(YINMODEL)
        CASE('ECMWF ','ARPEGE','ALADIN','MOCAGE')
-         CALL READ_GRIB_TF_TEB(HFILE,KLUOUT,YINMODEL,ZTI_BLD,ZMASK,ZFIELD,ZD)
+         CALL READ_GRIB_TF_TEB(HFILE,KLUOUT,YINMODEL,ZTI_BLD,ZMASK,PFIELD,PD)
      END SELECT
      !* if deep road temperature is prescribed
      IF (XTI_ROAD/=XUNDEF) THEN
-       ZFIELD(:,2:) = XTI_ROAD 
+       PFIELD(:,2:) = XTI_ROAD 
      END IF
-     CALL TEB_PROFILE_GRIB(XGRID_FLOOR)
 !
 !*      4.     Profile of temperatures in walls
 !              --------------------------------
 
   CASE('T_WALLA','T_WALLB')
-     CALL READ_GRIB_T_TEB(HFILE,KLUOUT,YINMODEL,ZTI_BLD,ZMASK,ZFIELD,ZD)
-     CALL TEB_PROFILE_GRIB(XGRID_WALL)
+     CALL READ_GRIB_T_TEB(HFILE,KLUOUT,YINMODEL,ZTI_BLD,ZMASK,PFIELD,PD)
 
   CASE('T_WIN1')
     SELECT CASE (YINMODEL)
@@ -150,14 +150,13 @@ SELECT CASE(HSURF)
 !              --------------------------------
 !
   CASE('T_ROOF')    
-     CALL READ_GRIB_T_TEB(HFILE,KLUOUT,YINMODEL,ZTI_BLD,ZMASK,ZFIELD,ZD)
-     CALL TEB_PROFILE_GRIB(XGRID_ROOF)
+     CALL READ_GRIB_T_TEB(HFILE,KLUOUT,YINMODEL,ZTI_BLD,ZMASK,PFIELD,PD)
 !
 !*      5.bis    Profile of temperatures in thermal mass
 !              -----------------------------------------
 !
   CASE('T_MASS')    
-     ALLOCATE(PFIELD(NNI,3))
+     ALLOCATE(PFIELD(1,1))
      PFIELD(:,:) = ZTI_BLD
 !
 !*      6.     Canyon air temperature
@@ -178,7 +177,7 @@ SELECT CASE(HSURF)
   CASE('Q_CAN  ')
     SELECT CASE (YINMODEL)
       CASE ('ECMWF ','ARPEGE','ALADIN','MOCAGE')
-        ALLOCATE(PFIELD(NNI,1))
+        ALLOCATE(PFIELD(1,1))
         PFIELD(:,1) = 0.01
     END SELECT
 
@@ -193,7 +192,7 @@ SELECT CASE(HSURF)
        PFIELD(:,1) = ZFIELD1D(:)
        DEALLOCATE(ZFIELD1D)
      ELSE
-       ALLOCATE(PFIELD(NNI,1))
+       ALLOCATE(PFIELD(1,1))
        PFIELD = XTI_ROAD
      END IF
 
@@ -202,22 +201,22 @@ SELECT CASE(HSURF)
 !              --------------------
 
   CASE('TI_BLD ')    
-     ALLOCATE(PFIELD(NNI,1))
+     ALLOCATE(PFIELD(1,1))
      PFIELD = ZTI_BLD
 
   CASE('T_WIN2')
-     ALLOCATE(PFIELD(NNI,1))
+     ALLOCATE(PFIELD(1,1))
      PFIELD = ZTI_BLD
 
   CASE('QI_BLD ')
-     ALLOCATE(PFIELD(NNI,1))
+     ALLOCATE(PFIELD(1,1))
      PFIELD(:,1) = XUNDEF
 
 !*     10.     Other quantities (water reservoirs)
 !              ----------------
 
   CASE DEFAULT
-    ALLOCATE(PFIELD(NNI,1))
+    ALLOCATE(PFIELD(1,1))
     PFIELD = 0.
 
 END SELECT
@@ -227,36 +226,13 @@ DEALLOCATE(ZMASK)
 !*      4.     Interpolation method
 !              --------------------
 !
-CINTERP_TYPE='HORIBL'
+ CINTERP_TYPE='HORIBL'
 !
 !-------------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------------
 !
 !IF (LHOOK) CALL DR_HOOK('PREP_TEB_GRIB',1,ZHOOK_HANDLE)
-CONTAINS
-!
-!-------------------------------------------------------------------------------------
-!-------------------------------------------------------------------------------------
-SUBROUTINE TEB_PROFILE_GRIB(PGRID)
-!-------------------------------------------------------------------------------------
-!
-REAL, DIMENSION(:),   INTENT(IN)  :: PGRID  ! destination grid
-!REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!
-!
-!-------------------------------------------------------------------------------------
-!
-!* interpolation on fine vertical grid
-!IF (LHOOK) CALL DR_HOOK('TEB_PROFILE_GRIB',0,ZHOOK_HANDLE)
-ALLOCATE(PFIELD(SIZE(ZFIELD,1),SIZE(PGRID)))
- CALL INTERP_GRID(ZD,ZFIELD,PGRID,PFIELD)
-!
-!* end
-DEALLOCATE(ZFIELD)
-DEALLOCATE(ZD)
-!IF (LHOOK) CALL DR_HOOK('TEB_PROFILE_GRIB',1,ZHOOK_HANDLE)
-
-END SUBROUTINE TEB_PROFILE_GRIB
+ CONTAINS
 !
 !-------------------------------------------------------------------------------------
 END SUBROUTINE PREP_TEB_GRIB

@@ -41,6 +41,7 @@ SUBROUTINE PREP_ISBA (DTCO, ICP, IG, I, UG, U, USS, &
 !!                              liquid/solid water with DIF (results don't change)
 !!                              if lglacier in input file, do not initialize again
 !!      P. Samuelsson            (10/2014): MEB
+!!      S. Faroux   (04/2018)   bf
 !!------------------------------------------------------------------
 !
 !
@@ -128,6 +129,8 @@ REAL,             DIMENSION(SIZE(I%XLAI,1))   :: ZEMIS     ! emissivity
 REAL,             DIMENSION(SIZE(I%XLAI,1))   :: ZZENITH   ! solar zenithal angle
 REAL,             DIMENSION(SIZE(I%XLAI,1))   :: ZTSURF     ! surface effective temperature
 !
+REAL, DIMENSION(:,:,:), POINTER :: ZDIN => NULL()
+!
 LOGICAL         :: GPERMSNOW
 LOGICAL         :: GTEMP2WGI
 LOGICAL         :: GWG
@@ -173,12 +176,12 @@ ISIZE_LMEB_PATCH=COUNT(I%LMEB_PATCH(:))
 !*      2.1    Soil Water reservoirs
 !
  CALL PREP_HOR_ISBA_FIELD(DTCO, IG, I, UG, U, USS, &
-                          HPROGRAM,'WG     ',HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE,GWG)
+                          HPROGRAM,'WG     ',HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE,GWG,ZDIN)
 !
 !*      2.2    Soil ice reservoirs
 !
  CALL PREP_HOR_ISBA_FIELD(DTCO, IG, I, UG, U, USS, &
-                          HPROGRAM,'WGI    ',HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE,GWGI)
+                          HPROGRAM,'WGI    ',HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE,GWGI,ZDIN)
 !
 !*      2.3    Leaves interception water reservoir
 !
@@ -188,7 +191,7 @@ ISIZE_LMEB_PATCH=COUNT(I%LMEB_PATCH(:))
 !*      2.4    Temperature profile
 !
  CALL PREP_HOR_ISBA_FIELD(DTCO, IG, I, UG, U, USS, &
-                          HPROGRAM,'TG     ',HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE,GTG)
+                          HPROGRAM,'TG     ',HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE,GTG,ZDIN)
 !
 !*      2.5    Snow variables
 !
@@ -462,6 +465,7 @@ IF (I%CRESPSL == 'CNT') THEN
 ENDIF
 !
 !-------------------------------------------------------------------------------------
+ NULLIFY(ZDIN)
  CALL CLEAN_PREP_OUTPUT_GRID
 !-------------------------------------------------------------------------------------
 !

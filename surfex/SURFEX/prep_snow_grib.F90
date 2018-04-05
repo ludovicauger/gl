@@ -34,7 +34,6 @@ USE MODI_PREP_GRIB_GRID
 USE MODI_SNOW_T_WLIQ_TO_HEAT
 !
 USE MODD_PREP,           ONLY : CINGRID_TYPE, CINTERP_TYPE
-USE MODD_PREP_SNOW,      ONLY : NGRID_LEVEL, XGRID_SNOW
 USE MODD_DATA_COVER_PAR, ONLY : NVEGTYPE
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_GRID_GRIB,      ONLY : CGRIB_FILE, NNI
@@ -49,9 +48,9 @@ IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
 !
-CHARACTER(LEN=6),   INTENT(IN)    :: HPROGRAM  ! program calling surf. schemes
-CHARACTER(LEN=10),   INTENT(IN)   :: HSURF     ! type of field
-CHARACTER(LEN=28),  INTENT(IN)    :: HFILE     ! name of file
+ CHARACTER(LEN=6),   INTENT(IN)    :: HPROGRAM  ! program calling surf. schemes
+ CHARACTER(LEN=10),   INTENT(IN)   :: HSURF     ! type of field
+ CHARACTER(LEN=28),  INTENT(IN)    :: HFILE     ! name of file
 INTEGER,            INTENT(IN)    :: KLUOUT    ! logical unit of output listing
 INTEGER,            INTENT(IN)    :: KLAYER    ! Number of layer of output snow scheme
 REAL,DIMENSION(:,:,:), POINTER    :: PFIELD    ! field to interpolate horizontally
@@ -90,11 +89,11 @@ IF (HSURF(7:8)=='RO') THEN
   ! 
   SELECT CASE(HSURF(1:3))
     CASE('DEP')
-      ALLOCATE(PFIELD(NNI,KLAYER,1))
+      ALLOCATE(PFIELD(1,1,1))
     CASE('ALB','WWW')
-      ALLOCATE(PFIELD(NNI,1,1))
+      ALLOCATE(PFIELD(1,1,1))
     CASE('HEA','RHO')
-      ALLOCATE(PFIELD(NNI,NGRID_LEVEL,1))
+      ALLOCATE(PFIELD(1,1,1))
   END SELECT
   !
   PFIELD(:,:,:) = 0.
@@ -145,11 +144,9 @@ ELSE
      !
      CALL SNOW_T_WLIQ_TO_HEAT(ZHEAT,ZRHO,ZFIELD1D)
      !
-     ALLOCATE(PFIELD(SIZE(ZFIELD1D),NGRID_LEVEL,NVEGTYPE))
+     ALLOCATE(PFIELD(SIZE(ZFIELD1D),1,NVEGTYPE))
      DO JVEGTYPE=1,NVEGTYPE
-       DO JLAYER=1,NGRID_LEVEL
-         PFIELD(:,JLAYER,JVEGTYPE)=ZHEAT(:)
-       END DO
+         PFIELD(:,1,JVEGTYPE)=ZHEAT(:)
      END DO
      DEALLOCATE(ZFIELD1D)
      DEALLOCATE(ZHEAT   )
@@ -178,25 +175,25 @@ ELSE
 !*      3.6    SG1: initial grain is partially rounded
 !
   CASE('SG1')
-    ALLOCATE(PFIELD(NNI,NGRID_LEVEL,NVEGTYPE))
+    ALLOCATE(PFIELD(1,1,1))
     PFIELD = -20
 !
 !*      3.7    SG2: initial grain is partially rounded
 !
   CASE('SG2')
-    ALLOCATE(PFIELD(NNI,NGRID_LEVEL,NVEGTYPE))
+    ALLOCATE(PFIELD(1,1,1))
     PFIELD = 80
 !
 !*      3.8    AGE: snow is 3-days old
 !
   CASE('AGE')
-    ALLOCATE(PFIELD(NNI,NGRID_LEVEL,NVEGTYPE))
+    ALLOCATE(PFIELD(1,1,1))
     PFIELD = 3
 !
 !*      3.9    HIS: 0 by default
 !
   CASE('HIS')
-    ALLOCATE(PFIELD(NNI,NGRID_LEVEL,NVEGTYPE))
+    ALLOCATE(PFIELD(1,1,1))
     PFIELD = 0
 !
   END SELECT
@@ -210,7 +207,7 @@ DEALLOCATE(ZMASK)
 !*      4.     Interpolation method
 !              --------------------
 !
-CINTERP_TYPE='HORIBL'
+ CINTERP_TYPE='HORIBL'
 !
 IF (LHOOK) CALL DR_HOOK('PREP_SNOW_GRIB',1,ZHOOK_HANDLE)
 !
