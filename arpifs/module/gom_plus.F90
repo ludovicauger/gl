@@ -655,16 +655,15 @@ do jobs = 1,gp%ndlen
 
   ! AJGDB L,I,A were always set to 0 when missing in direct and TL case - this could be misleading and we 
   ! could try to remove it in the future. 
-  if (.not.LECMWF) then
-    llgot = gom_get(g, kposm(jobs), gid%l, gp%clwf(jobs,1:gp%nflevg,:))!CPtoclean, pset_missing=0.0_jprb) !CP/AJGBD GOM_MISSING_VALUE used instead of
-    llgot = gom_get(g, kposm(jobs), gid%i, gp%ciwf(jobs,1:gp%nflevg,:))!CPtoclean, pset_missing=0.0_jprb)
-    llgot = gom_get(g, kposm(jobs), gid%a, gp%ccf(jobs,1:gp%nflevg,:))!CPtoclean, pset_missing=0.0_jprb)
-  else
-    ! AJGDB - the slant path code (used only at ECMWF) is incompatible with GOM_MISSING_VALUE
+  IF(LECMWF)THEN
     llgot = gom_get(g, kposm(jobs), gid%l, gp%clwf(jobs,1:gp%nflevg,:), pset_missing=0.0_jprb)
     llgot = gom_get(g, kposm(jobs), gid%i, gp%ciwf(jobs,1:gp%nflevg,:), pset_missing=0.0_jprb)
     llgot = gom_get(g, kposm(jobs), gid%a, gp%ccf(jobs,1:gp%nflevg,:), pset_missing=0.0_jprb)
-  endif
+  ELSE
+    llgot = gom_get(g, kposm(jobs), gid%l, gp%clwf(jobs,1:gp%nflevg,:))!CPtoclean, pset_missing=0.0_jprb) !CP/AJGBD GOM_MISSING_VALUE used instead of
+    llgot = gom_get(g, kposm(jobs), gid%i, gp%ciwf(jobs,1:gp%nflevg,:))!CPtoclean, pset_missing=0.0_jprb)
+    llgot = gom_get(g, kposm(jobs), gid%a, gp%ccf(jobs,1:gp%nflevg,:))!CPtoclean, pset_missing=0.0_jprb)
+  ENDIF
 
   if (gom_is_interpolated(g, gid%s, kobtype))&
     & llgot = gom_get(g, kposm(jobs), gid%s, gp%cswf(jobs,1:gp%nflevg,:), pset_missing=0.0_jprb)
@@ -879,9 +878,11 @@ do jhoriz = 1,gp%nhoriz
   ! AJGDB to bit-replicate existing code, no TL of this exists, though that is obviously wrong!
   ! (either L,I,A is never used in assimilation, not thoroughly tested, or there never are negative
   ! values in the direct)
-  !where ( gp%clwf(:,1:gp%nflevg,jhoriz) < 0.0_jprb) gp%clwf(:,1:gp%nflevg,jhoriz) = 0.0_jprb !CPtoclean after testing (set to gom_missing_value)
-  !where ( gp%ciwf(:,1:gp%nflevg,jhoriz) < 0.0_jprb) gp%ciwf(:,1:gp%nflevg,jhoriz) = 0.0_jprb
-  !where ( gp%ccf(:,1:gp%nflevg,jhoriz) < 0.0_jprb) gp%ccf(:,1:gp%nflevg,jhoriz) = 0.0_jprb
+  IF(LECMWF)THEN
+    where ( gp%clwf(:,1:gp%nflevg,jhoriz) < 0.0_jprb) gp%clwf(:,1:gp%nflevg,jhoriz) = 0.0_jprb !CPtoclean after testing (set to gom_missing_value)
+    where ( gp%ciwf(:,1:gp%nflevg,jhoriz) < 0.0_jprb) gp%ciwf(:,1:gp%nflevg,jhoriz) = 0.0_jprb
+    where ( gp%ccf(:,1:gp%nflevg,jhoriz) < 0.0_jprb) gp%ccf(:,1:gp%nflevg,jhoriz) = 0.0_jprb
+  ENDIF
 
   gp%presh(:,gp%nflevg,jhoriz) = exp(gp%presh(:,gp%nflevg,jhoriz))
 
@@ -2272,5 +2273,6 @@ if (lhook) call dr_hook('gom_plus_make_slant_path_ad',1,zhook_handle)
 end subroutine gom_plus_make_slant_path_ad
 
 end module gom_plus
+
 
 
