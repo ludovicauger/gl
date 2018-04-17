@@ -86,16 +86,16 @@
       ENDIF
 
       IF ( do_sfc ) THEN
-         IF ( q2m(1)<  0._jprb .AND.                                    &
-     &        t2m(1)>  0._jprb .AND.                                    &
-     &       rh2m(1)> -1._jprb ) THEN
 !$OMP PARALLEL DO PRIVATE(i)
-            DO i=1,nlon*nlat
+        DO i=1,nlon*nlat
+         IF ( q2m(i)<  0._jprb .AND.                                    &
+     &        t2m(i)>  0._jprb .AND.                                    &
+     &       rh2m(i)> -1._jprb ) THEN
                q2m(i) = 0.622_jprb*rh2m(i)*esat(t2m(i))/                &
      &              (ps(i) -  0.378_jprb*rh2m(i)*esat(t2m(i)))
-            ENDDO
-!$OMP END PARALLEL DO
          ENDIF
+        ENDDO
+!$OMP END PARALLEL DO
       ENDIF
 !
 !  COMPUTATION OF DEW POINT TEMPERATURE with reference HIRLAM scheme
@@ -109,9 +109,9 @@
 
          IF ( found_any_plev ) THEN
             TDPRE=press(j)*100._jprb
-         else
+         ELSE
             TDPRE=afull(j)+bfull(j)*ps(i)
-         endif
+         ENDIF
          IF(q(i,j) .GT. 1.e-16_jprb) THEN
            TD(i,j)=ES2T(Q2E(TDPRE,q(i,j)))
            IF(td(i,j) .LT. 0._jprb) THEN
@@ -129,8 +129,8 @@
       IF ( do_sfc ) THEN
 !$OMP PARALLEL DO PRIVATE(i)
       DO i=1,nlon*nlat
-      IF(td2m(i) .lt. 0._jprb)then
-         if(q2m(i) .GT. 0._jprb) THEN
+      IF(td2m(i) .LT. 0._jprb)THEN
+         IF(q2m(i) .GT. 0._jprb) THEN
             TD2m(i)=ES2T(Q2E(ps(i),q2m(i)))
             IF(td2m(i) .LT. 0._jprb) THEN
                td2m(i)=t2m(i)-100._jprb
@@ -138,7 +138,7 @@
          ELSE
             td2m(i)=t2m(i)-100._jprb
          ENDIF
-      endif
+      ENDIF
       ENDDO
 !$OMP END PARALLEL DO
       ENDIF
@@ -153,15 +153,15 @@
        DO i=1,nlon*nlat
          IF ( found_any_plev ) THEN
             TDPRE=press(j)*100._jprb
-         else
+         ELSE
             TDPRE=afull(j)+bfull(j)*ps(i)
-         endif
-         if( t(i,j) .gt. 0._jprb.and.td(i,j) .gt. 0._jprb) then
+         ENDIF
+         IF( t(i,j) .gt. 0._jprb.and.td(i,j) .gt. 0._jprb) THEN
             rh(i,j) = esat_water(td(i,j))/                              &
      &                        esat_water(t(i,j))
             q(i,j) = 0.622_jprb * esat_water(td(i,j))/                  &
      &           (TDPRE - 0.378_jprb*esat_water(td(i,j)))
-         end if
+         ENDIF
        end do
       end do
 !$OMP END PARALLEL DO
@@ -170,16 +170,16 @@
       IF ( do_sfc ) THEN
 !$OMP PARALLEL DO PRIVATE(i)
       DO i=1,nlon*nlat
-         if(t2m(i) .gt. 0._jprb.and.td2m(i) .gt. 0._jprb) then
+         IF(t2m(i) .gt. 0._jprb.and.td2m(i) .gt. 0._jprb) THEN
             rh2m(i) = esat_water(td2m(i))/                              &
      &                      esat_water(t2m(i))
             q2m(i) = 0.622_jprb * esat_water(td2m(i))/                  &
      &           (ps(i) - 0.378_jprb*esat_water(td2m(i)))
 
-         else
-            write(6,*)'t2m(i)=',t2m(i),' td2m(i)=',td2m(i)
-            write(6,*)'q2m(i)=',q2m(i),' rh2m(i)=',rh2m(i)
-         end if
+         ELSE
+!            write(6,*)'t2m(i)=',t2m(i),' td2m(i)=',td2m(i)
+!            write(6,*)'q2m(i)=',q2m(i),' rh2m(i)=',rh2m(i)
+         ENDIF
       end do
 !$OMP END PARALLEL DO
       ENDIF

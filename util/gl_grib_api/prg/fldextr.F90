@@ -173,7 +173,7 @@
      &     t2m_up_min(n_dim_s)
 !
 
-      INTEGER(KIND=jpim) j,jlev,k,kk,nlev_first,nfile
+      INTEGER(KIND=jpim) j,jlev,k,kk,nlev_first,nfile,npatch
 !
       CHARACTER(len=100) :: filnam
       CHARACTER(len=7) :: filex
@@ -185,6 +185,7 @@
       LOGICAL :: found_any_mlev = .FALSE.
       LOGICAL :: first_file     = .TRUE.
       LOGICAL :: do_temp        = .TRUE.
+      LOGICAL :: found_patch    = .FALSE.
 
       TYPE(geometry)     :: modgeo,syngeo,temgeo
       TYPE(grib_api_key) :: key
@@ -531,7 +532,8 @@
      &            afull,bfull,                                          &
      &            err_ind,found_lsm,                                    &
      &            gid,(model==3),                                       &
-     &            found_any_plev,found_any_mlev,nfile)
+     &            found_any_plev,found_any_mlev,                        &
+     &            found_patch,nfile)
 
          ts_t = ts
          first_file=.FALSE.
@@ -604,6 +606,13 @@
 
       END DO FILE_LOOP
 
+      IF ( found_patch ) THEN
+        npatch = 2
+      ELSE
+        npatch = 0
+      ENDIF
+      WRITE(6,*)'We are running with npatch:',npatch
+
       IF ( ALL(ABS(fis-err_ind) < 1.e-6_jprb) ) THEN
         WRITE(6,*)'Orography missing, abort'
         CALL abort
@@ -638,7 +647,7 @@
           ENDDO
        ELSE
           DO i=0,maxpatch
-           IF (ALL(ABS(t2m(:,:,i)-err_ind)>1.e-6_JPRB)) &
+           IF (ANY(ABS(t2m(:,:,i)-err_ind)>1.e-6_JPRB)) &
            CALL q2td2rh(pres_t,ps,t,q,rh,td,                            &
      &      td2m(:,:,i),t2m(:,:,i),q2m(:,:,i),rh2m(:,:,i),              &
      &      afull,bfull,                                                &
@@ -985,7 +994,7 @@
 
       ENDIF
 
-      DO i=0,maxpatch
+      DO i=0,npatch
        IF ( ALL( ABS(  q2m(:,:,i) - err_ind) < 1.e-6_jprb) .AND.         &
             ALL( ABS( rh2m(:,:,i) - err_ind) > 1.e-6_jprb) .AND.         &
      &      ALL( ABS(   ps(:,:)   - err_ind) > 1.e-6_jprb)      )then
@@ -1014,7 +1023,7 @@
        prec_up_min = err_ind
       endif
 
-      CALL horint_s(modgeo%nlon,modgeo%nlat,maxpatch,                   &
+      CALL horint_s(modgeo%nlon,modgeo%nlat,npatch,maxpatch,            &
      &              pmsl,ntotal,vis,q2m,td2m,                           &
      &              cb,lc,n75,                                          &
      &              t2m,rh2m,u10m,v10m,accprt,                          &
@@ -1043,7 +1052,7 @@
 ! ex: STATION_HEIGHT = 400 masl; MODEL_HEIGHT = 500 masl T2M = 10
 !     T2M_corr=10+(400-500)*(-0.0065)=10+0.6=10.6
       IF ( lhcorr ) THEN
-        DO i=0,maxpatch
+        DO i=0,npatch
          DO j=1,n_s
           IF( inside_s(j) .AND. ntotal_s(j) .ge. 0._jprb ) THEN
               t2m_s(j,i)=t2m_s(j,i)+                                        &
@@ -1153,9 +1162,9 @@
          rp_lat = lat_s(1:n_s)
          rp_lon = lon_s(1:n_s)
 
-         DO i=0,maxpatch
+         DO i=0,npatch
          CALL rotate_winds(modgeo,syngeo,                               &
-     &        u10m_s(1:n_s,i),    v10m_s(1:n_s,i),                          &
+     &        u10m_s(1:n_s,i),    v10m_s(1:n_s,i),                      &
      &        u10m_reg_s(1:n_s,i),v10m_reg_s(1:n_s,i))
          ENDDO
          CALL clear_rotation
@@ -1184,37 +1193,37 @@
 
            IF ( ASSOCIATED(tdp1_s) ) THEN
             IF ( ABS(t2m_s(j,1)-err_ind)>1.e-6_jprb ) THEN
-            ttp1_s(j) = t2m_s(j,1)
-            tdp1_s(j) = td2m_s(j,1)
-            qqp1_s(j) = q2m_s(j,1)
-            IF (rh2m_s(j,1) .gt. 10) then
+             ttp1_s(j) = t2m_s(j,1)
+             tdp1_s(j) = td2m_s(j,1)
+             qqp1_s(j) = q2m_s(j,1)
+             IF (rh2m_s(j,1) .gt. 10) then
                rhp1_s(j)=err_ind
-            ELSE
+             ELSE
                rhp1_s(j) = rh2m_s(j,1)*100._jprb
-            ENDIF
-            ffp1_s(j) = sqrt( u10m_reg_s(j,1)**2 +                          &
-     &                      v10m_reg_s(j,1)**2   )
-            zdd     = atan2(u10m_reg_s(j,1),v10m_reg_s(j,1))
-            ddp1_s(j) = zdd*180._jprb/pi + 180._jprb
-            tmp1_s(j) = tmp_s(j,1)
-            txp1_s(j) = txp_s(j,1)
+             ENDIF
+             ffp1_s(j) = sqrt( u10m_reg_s(j,1)**2 +                          &
+        &                      v10m_reg_s(j,1)**2   )
+             zdd     = atan2(u10m_reg_s(j,1),v10m_reg_s(j,1))
+             ddp1_s(j) = zdd*180._jprb/pi + 180._jprb
+             tmp1_s(j) = tmp_s(j,1)
+             txp1_s(j) = txp_s(j,1)
             ENDIF
 
             IF ( ABS(t2m_s(j,2)-err_ind)>1.e-6_jprb ) THEN
-            ttp2_s(j) = t2m_s(j,2)
-            tdp2_s(j) = td2m_s(j,2)
-            qqp2_s(j) = q2m_s(j,2)
-            IF (rh2m_s(j,2) .gt. 10) then
+             ttp2_s(j) = t2m_s(j,2)
+             tdp2_s(j) = td2m_s(j,2)
+             qqp2_s(j) = q2m_s(j,2)
+             IF (rh2m_s(j,2) .gt. 10) then
                rhp2_s(j)=err_ind
-            ELSE
+             ELSE
                rhp2_s(j) = rh2m_s(j,2)*100._jprb
-            ENDIF
-            ffp2_s(j) = sqrt( u10m_reg_s(j,2)**2 +                          &
-     &                      v10m_reg_s(j,2)**2   )
-            zdd     = atan2(u10m_reg_s(j,2),v10m_reg_s(j,2))
-            ddp2_s(j) = zdd*180._jprb/pi + 180._jprb
-            tmp2_s(j) = tmp_s(j,2)
-            txp2_s(j) = txp_s(j,2)
+             ENDIF
+             ffp2_s(j) = sqrt( u10m_reg_s(j,2)**2 +                          &
+        &                      v10m_reg_s(j,2)**2   )
+             zdd     = atan2(u10m_reg_s(j,2),v10m_reg_s(j,2))
+             ddp2_s(j) = zdd*180._jprb/pi + 180._jprb
+             tmp2_s(j) = tmp_s(j,2)
+             txp2_s(j) = txp_s(j,2)
             ENDIF
            ENDIF
 !

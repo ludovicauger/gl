@@ -1,16 +1,17 @@
  SUBROUTINE GETFA(nlev,nx,ny,mp, &
-                       fis,PS,T,Q,u,v,ts, &
-     &                 t2m,rh2m,u10m,v10m,gus6,accprt, &
-     &                 vis,tmin,tmax,mslp, &
-     &                 ntotal,mask,land_limit, &
-     &                 lc,cb,n75, &
-     &                 fip,tp,qp,rhp,up,vp, &
-     &                 pres_t,nlev_t, &
-     &                 key, &
-     &                 afull,bfull, &
-     &                 err_ind,found_lsm, &
-     &                 fid,larome, &
-     &                 found_any_plev,found_any_mlev,nfile)
+                  fis,PS,T,Q,u,v,ts, &
+     &            t2m,rh2m,u10m,v10m,gus6,accprt, &
+     &            vis,tmin,tmax,mslp, &
+     &            ntotal,mask,land_limit, &
+     &            lc,cb,n75, &
+     &            fip,tp,qp,rhp,up,vp, &
+     &            pres_t,nlev_t, &
+     &            key, &
+     &            afull,bfull, &
+     &            err_ind,found_lsm, &
+     &            fid,larome, &
+     &            found_any_plev,found_any_mlev, &
+     &            found_patch,nfile)
 
 
 !
@@ -31,18 +32,18 @@
       IMPLICIT NONE
 !
 !-------------------------------------------------------------------
-      CHARACTER(LEN=16), PARAMETER :: &
-      patch_name(6) = (/'X001T2M_P   ', &
-                      & 'X001HU2M_P  ', &
-                      & 'X001ZON10M_P', &
-                      & 'X001MER10M_P', &
-                      & 'X001T2MMIN_P', &
-                      & 'X001T2MMAX_P'/)
+      CHARACTER(LEN=12), PARAMETER :: &
+      patch_name(6) = (/'T2M_P   ', &
+                      & 'HU2M_P  ', &
+                      & 'ZON10M_P', &
+                      & 'MER10M_P', &
+                      & 'T2MMIN_P', &
+                      & 'T2MMAX_P'/)
 !
 !    0.1  INPUT AND OUTPUT PARAMETERS
 !
-      INTEGER(KIND=jpim) NLEV,NX,NY,mp,nfile,nlev_t,i,j,k
-      LOGICAL LAROME,found_any_plev,found_any_mlev
+      INTEGER(KIND=jpim) nlev,nx,ny,mp,nfile,nlev_t,i,j,k
+      LOGICAL larome,found_any_plev,found_any_mlev,found_patch
       REAL(KIND=jprb) :: &
      &  accprt(nx,ny),     accprc(nx,ny), &
      &    gus6(nx,ny), &
@@ -70,8 +71,6 @@
 
      REAL(KIND=jprb), SAVE, ALLOCATABLE :: hydro(:,:,:), frland(:,:)
 
-     REAL(KIND=jprb), SAVE, ALLOCATABLE, TARGET :: patches(:,:,:,:)
-
      REAL(KIND=jprb)   , INTENT(IN) :: pres_t(nlev_t)
 
      REAL(KIND=jprb), ALLOCATABLE :: fldwrk(:,:)
@@ -82,7 +81,8 @@
       REAL(KIND=jprb)    afull(NLEV),bfull(NLEV), &
      &        land_limit, &
      &        err_ind
-      INTEGER(KIND=jpim) fid,gid,ipar,i1,i2
+      INTEGER(KIND=jpim) fid,gid,ipar,i1,i2, &
+     &                   ilev,ierr
 
       LOGICAL :: mask(nx,ny),found_lsm
 
@@ -99,20 +99,10 @@
       CHARACTER(LEN=3) :: cpatch
 
 !
-!-----------------------------------------------------------------------
-!
-!    0.3  LOCAL DECLARATIONS
-!
-      INTEGER(KIND=jpim) ILEV,IERR
-!
 !-------------------------------------------------------------------
-
-      IF ( nfile == 1 ) THEN
-        ALLOCATE(patches(nx,ny,6,mp))
-        patches = err_ind
-        rotate_winds=.TRUE.
-      ENDIF
 !
+
+      IF ( nfile == 1 ) rotate_winds=.TRUE.
 
       tcc = err_ind
 
@@ -124,12 +114,12 @@
       CALL grib_new_from_samples(gid,'GRIB1')
       CALL grib_set(gid,'centre',geo%center)
 
-
-!     Prepare the spectral reading
-      IF ( input_format == 'FA' .AND.do_spectral .AND. &
-    &      geo%nlon_e > 0 .AND. geo%nlat_e > 0 ) &
+      ! Prepare the spectral reading
+      IF ( input_format == 'FA' .AND. &
+    &      do_spectral          .AND. &
+    &      geo%nlon_e > 0       .AND. &
+           geo%nlat_e > 0 )           &
     &    CALL setup_spectral(geo)
-
 
 !
 !-----------------------------------------------------------------------
@@ -380,27 +370,25 @@
       CASE(5:16)
        j=MOD((ipar-5),2)+1
        k=INT((ipar-5)/2)+1
-       key%faname = patch_name(k)
+       SELECT CASE(TRIM(patch_name(k)))
+        CASE('T2M_P')
+         fpoint => t2m(:,:,j)
+        CASE('HU2M_P')
+         fpoint => rh2m(:,:,j)
+        CASE('ZON10M_P')
+         fpoint => u10m(:,:,j)
+        CASE('MER10M_P')
+         fpoint => v10m(:,:,j)
+        CASE('T2MMIN_P')
+         fpoint => tmin(:,:,j)
+        CASE('T2MMAX_P')
+         fpoint => tmax(:,:,j)
+       END SELECT
+       key%faname = 'X000'//TRIM(patch_name(k))
        WRITE(key%faname(2:4),'(I3.3)')j
-       fpoint => patches(:,:,k,j)
-       IF ( ANY ( ABS (fpoint(:,:) - err_ind) < 1.e-6_jprb)) THEN
-        IF ( input_format == 'FA' ) THEN 
-         CALL soft_check_key_name(key,glist(fid)%key,glist(fid)%nkey)
-        ELSE
-         CALL fill_grib_info(gid,key)
-         CALL soft_check_key(key,glist(fid)%key,glist(fid)%nkey)
-        ENDIF
-        IF ( key%pos == -1 .AND. j == 1) THEN
-         i1=INDEX(key%faname,'X001')
-         i2=INDEX(key%faname,'_P')
-         key%faname ='SFX.'//key%faname(i1+4:i2-1)//'_ISBA'
-         WRITE(6,*)'Switch name to ',TRIM(key%faname)
-        ENDIF
-       ENDIF
      END SELECT
 
-     IF ( ANY ( ABS (fpoint(:,:) - err_ind) < 1.e-6_jprb)) THEN
-
+     IF ( ALL ( ABS (fpoint(:,:) - err_ind) < 1.e-6_jprb)) THEN
       IF ( input_format == 'FA' ) THEN 
        CALL soft_check_key_name(key,glist(fid)%key,glist(fid)%nkey)
       ELSE
@@ -409,14 +397,21 @@
       ENDIF
 
       IF ( key%pos == -1 ) THEN
-         CALL print_grib_api_key('Not found:',key)
+         WRITE(6,*)'Not found:',TRIM(key%faname),' or similar'
          fpoint = err_ind
       ELSE
          CALL aread(fid,geo%nlon,geo%nlat,key,fldwrk)
          CALL print_grib_api_key('Found:',key)
          fpoint = fldwrk(1:nx,1:ny)
+         found_patch = found_patch .OR. ( ipar > 4 )
       ENDIF
      ENDIF
+
+     ! Fix to handle MAX/MIN values from surfex
+     WHERE( ABS( fpoint-rmisval ) < 1.e-6_jprb ) &
+     fpoint = err_ind
+     WHERE( ABS( fpoint+rmisval ) < 1.e-6_jprb ) &
+     fpoint = err_ind
 
      IF ( ipar < 3 ) THEN
       IF ( ALL( ABS(fpoint-err_ind)>1.e-6 ).AND. &
@@ -429,7 +424,7 @@
 
     ENDDO
 !
-    AROME_CHECK : IF ( LAROME ) THEN
+    AROME_CHECK : IF ( larome ) THEN
 
 !*              5.8.1 accumulated rainfall
 !
@@ -666,8 +661,8 @@
 
      DO i=1,mp
    
-      IF ( ANY ( ABS (patches(:,:,3,i) - err_ind) > 1.e-6_jprb) .AND. &
-         & ANY ( ABS (patches(:,:,4,i) - err_ind) > 1.e-6_jprb) .AND. &
+      IF ( ANY ( ABS (u10m(:,:,i) - err_ind) > 1.e-6_jprb) .AND. &
+         & ANY ( ABS (v10m(:,:,i) - err_ind) > 1.e-6_jprb) .AND. &
            rotate_winds ) THEN
 
        !
@@ -677,9 +672,9 @@
        WRITE(cpatch,'(I3.3)')i
        windkey(1)%faname = 'X'//cpatch//'U10M_P'
        windkey(2)%faname = 'X'//cpatch//'V10M_P'
-       CALL rotate_surfex_winds(2,0,geo,windkey,patches(:,:,3:4,i))
+       CALL rotate_surfex_winds(2,0,geo,windkey, &
+            u10m(:,:,i),v10m(:,:,i))
        rotate_winds=.FALSE.
-
       ENDIF       
 
      ENDDO
@@ -729,9 +724,6 @@
         CALL cloud_base_top(cbgeo,tcc,'cb',3,cb)
         icb = 1
 
-        WRITE(6,*)'Cloud base calculated', MINVAL(cb),MAXVAL(cb)
-
-
       ENDIF
       IF ( in75 == 0 .AND. &
      &     ANY ( ABS ( n75(:,:) - err_ind) < 1.e-6_jprb)) THEN
@@ -739,53 +731,9 @@
         cbgeo = geo
         cbgeo%nlon = nx
         cbgeo%nlat = ny
-        CALL cloud_base_top(cbgeo,tcc,'tcc',0,n75)
-
-        WRITE(6,*)'Automatic station cloud amount calculated', MINVAL(n75),MAXVAL(n75)
+        CALL cloud_base_top(cbgeo,tcc,'tcc',75,n75)
 
      ENDIF
-
-!
-!   Mix T2M and T2M patch 1 if available
-!
-
-     DO i=1,mp
-      DO ipar=1,6
-        SELECT CASE(ipar)
-         CASE(1)
-          fpoint => t2m(:,:,0)
-          ppoint => t2m(:,:,i)
-         CASE(2)
-          fpoint => rh2m(:,:,0)
-          ppoint => rh2m(:,:,i)
-         CASE(3)
-          fpoint => u10m(:,:,0)
-          ppoint => u10m(:,:,i)
-         CASE(4)
-          fpoint => v10m(:,:,0)
-          ppoint => v10m(:,:,i)
-         CASE(5)
-          fpoint => tmin(:,:,0)
-          ppoint => tmin(:,:,i)
-         CASE(6)
-          fpoint => tmax(:,:,0)
-          ppoint => tmax(:,:,i)
-        END SELECT
-        IF ( ANY ( ABS (patches(:,:,ipar,i) - err_ind) > 1.e-6_jprb) ) THEN
-          ppoint = patches(:,:,ipar,i)
-        ELSE
-          CYCLE
-        ENDIF
-        IF ( ANY ( ABS ( fpoint(:,:)        - err_ind) > 1.e-6_jprb) ) THEN
-         WHERE( ABS( patches(:,:,ipar,i)-rmisval ) > 1.e-6_jprb )
-          ppoint = patches(:,:,ipar,i)
-         ELSEWHERE
-          ppoint = fpoint
-         ENDWHERE
-        ENDIF
-      ENDDO
-     ENDDO
-
 
 !
 !-----------------------------------------------------------------------

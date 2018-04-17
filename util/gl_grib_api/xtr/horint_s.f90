@@ -1,4 +1,4 @@
-      subroutine horint_s(nx,ny,mp,                                     &
+      subroutine horint_s(nx,ny,np,mp,                                  &
      &                   pmsl,ntotal,vis,q2m,td2m,                      &
      &                   cb,lc,n75,                                     &
      &                   t2m,rh2m,u10m,v10m,accprt,                     &
@@ -43,7 +43,7 @@
 !
 !     Input and output parameters
 !
-      integer(kind=jpim) nx,ny,mp,kobs,iexclude,n_s,                    &
+      integer(kind=jpim) nx,ny,np,mp,kobs,iexclude,n_s,                 &
      &        scan_radius,search_radius,i
       real(kind=jprb) pmsl(nx,ny),                                      &
      &      fis(nx,ny),                                                 &
@@ -67,7 +67,7 @@
      &     gus1(nx,ny),                                                 &
      &     wmax(nx,ny)
 
-      logical mask(nx,ny),lmrgp
+      logical mask(nx,ny),lmrgp,found_patch
       integer(kind=jpim) maxobs,nobs, ii,jj
       logical inside_obs(maxobs)
       real(kind=jprb) llat(maxobs),llon(maxobs)
@@ -102,7 +102,7 @@
       type(geometry) :: modgeo,obsgeo
       integer(kind=jpim) :: order
       real(kind=jprb) :: err_ind
-      logical :: treat_pmsl
+      logical :: treat_pmsl,mask2(nx,ny)
 !
 !-------------------------------------------------------------------------------
 !
@@ -167,7 +167,23 @@
      &     nobs,1,pmsl_obs(1:nobs))
       endif
 
-      DO i=0,mp
+      DO i=0,np
+
+       IF ( np > 0 .AND. i > 0 ) THEN
+
+        ! Modify mask to exclude points with no
+        ! information for this patch
+        WHERE(ABS( t2m(:,:,i) - err_ind ) > 1.e-6) 
+         mask2 = .TRUE.
+        ELSEWHERE
+         mask2 = .FALSE.
+        ENDWHERE
+        mask2 = (mask2 .AND. mask )
+       
+        CALL setup_weights(1,obsgeo,modgeo,mask2)
+
+       ENDIF
+
       CALL interpolate(order,                                           &
      &     modgeo%nlon,modgeo%nlat,t2m(:,:,i),                          &
      &     nobs,1,t2m_obs(1:nobs,i))
@@ -201,6 +217,10 @@
      &     nobs,1,tx_obs(1:nobs,i))
 
       ENDDO
+
+      ! Restore gridpoint average weights to get a correct inside_1
+      ! array
+      CALL setup_weights(1,obsgeo,modgeo,mask)
 
       !
       ! Do nearest gridpoint interpolation for the
@@ -258,28 +278,28 @@
       IF ( search_radius > 0 ) THEN
 
        search_type = 'MAX'
-       CALL interpolate(-2,                                              &
-     &     modgeo%nlon,modgeo%nlat,t2m(:,:,0),                                 &
+       CALL interpolate(-2,                                             &
+     &     modgeo%nlon,modgeo%nlat,t2m(:,:,0),                          &
      &     nobs,1,t2m_up_max(1:nobs))
 
-       CALL interpolate(-2,                                              &
+       CALL interpolate(-2,                                             &
      &     modgeo%nlon,modgeo%nlat,w10m,                                &
      &     nobs,1,w10m_up_max(1:nobs))
 
-       CALL interpolate(-2,                                              &
+       CALL interpolate(-2,                                             &
      &     modgeo%nlon,modgeo%nlat,accprt,                              &
      &     nobs,1,prec_up_max(1:nobs))
 
        search_type = 'MIN'
-       CALL interpolate(-2,                                              &
+       CALL interpolate(-2,                                             &
      &     modgeo%nlon,modgeo%nlat,t2m,                                 &
      &     nobs,1,t2m_up_min(1:nobs))
 
-       CALL interpolate(-2,                                              &
+       CALL interpolate(-2,                                             &
      &     modgeo%nlon,modgeo%nlat,w10m,                                &
      &     nobs,1,w10m_up_min(1:nobs))
 
-       CALL interpolate(-2,                                              &
+       CALL interpolate(-2,                                             &
      &     modgeo%nlon,modgeo%nlat,accprt,                              &
      &     nobs,1,prec_up_min(1:nobs))
 

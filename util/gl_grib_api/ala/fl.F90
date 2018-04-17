@@ -181,6 +181,8 @@ SUBROUTINE fl(fid)
   rmisval = xundef
   IF (lgribinfo) WRITE(6,*)'Set missing value to',rmisval
 
+ ELSE
+  issurfex=.FALSE.
  ENDIF
 
  !
