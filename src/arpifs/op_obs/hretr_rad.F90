@@ -10,6 +10,7 @@ SUBROUTINE HRETR_RAD(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU,YDSET,YDGP5,YDVARBC)
 !     -------------
 !     A. Geer     05-Oct-2015     First version, extracted from old HRETR
 !     V. Guidard  10-Oct-2016     Separate CO2slicing from surface retrievals + IASI Ts
+!     V. Guidard  04-Apr-2018     Catch-up AIRS and SSMIS stuff 
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
@@ -1356,21 +1357,28 @@ IF (LRTCALC_HRETR(ISENSOR)) THEN
             ENDIF                
 
               IF ((ISENSOR == INST_ID_AIRS).AND.LCO2_DIAG_AIRS) THEN
-                IF((ZEFF_NE(JOBS,3)==0._JPRB) .OR. (YDGP5%LS(JOBS,IH) >= 0.1_JPRB) .OR.&
-                  & (ZEFF_PTOP(JOBS,3)<600_JPRB) .OR. (ZEFF_PTOP(JOBS,3)>950_JPRB)) THEN
+                IF((ZEFF_NE(JOBS,3)<1._JPRB) .OR. &
+                  & (ZEFF_PTOP(JOBS,3)<600_JPRB).OR.(ZEFF_PTOP(JOBS,3)>950_JPRB) .OR.&
+                  & (YDGP5%LS(JOBS,IH) >= 0.1_JPRB) .OR.&
+                  & ((YDGP5%LS(JOBS,IH) < 0.1_JPRB).AND.(ZTS5_UPDATED(JOBS) < 275.))) THEN
                     ! Nothing, we are in the case we do not want to modify anything
                   SATHDR%DATA(JOBS,SATHDR%CLDPTOP_2_AT_RADIANCE)= 500._JPRB
                   SATHDR%DATA(JOBS,SATHDR%CLDNE_2_AT_RADIANCE)= 0._JPRB
                 ELSE
                   SATHDR%DATA(JOBS,SATHDR%CLDPTOP_2_AT_RADIANCE)=ZEFF_PTOP(JOBS,3)
                   SATHDR%DATA(JOBS,SATHDR%CLDNE_2_AT_RADIANCE)=ZEFF_NE(JOBS,3)
-                  IF(ICLDFLG(JOBS,ICOUNT(JOBS)) == 1) THEN
-                    ! White-list activation of cloud-affected radiance
-                    ROBODY%DATA(IBODY,ROBODY%DATUM_EVENT1_AT_BODY) = &
-                      & ZCHEV1(ROBODY%DATA(IBODY,ROBODY%DATUM_EVENT1_AT_BODY),&
-& ND1EVENT%ASSIM_CLD_FLAG)
-                    ROBODY%DATA(IBODY,ROBODY%DATUM_STATUS_AT_BODY)&
-&  = ZCHSTAT_UNREJECT(ROBODY%DATA(IBODY,ROBODY%DATUM_STATUS_AT_BODY))
+                  IF (ICHAN > 251) THEN
+                      ! Nothing, we are in the case we do not want to modify
+                      ! anything
+                    ELSE
+                    IF(ICLDFLG(JOBS,ICOUNT(JOBS)) == 1) THEN
+                      ! White-list activation of cloud-affected radiance
+                      ROBODY%DATA(IBODY,ROBODY%DATUM_EVENT1_AT_BODY) = &
+                        & ZCHEV1(ROBODY%DATA(IBODY,ROBODY%DATUM_EVENT1_AT_BODY),&
+                        & ND1EVENT%ASSIM_CLD_FLAG)
+                      ROBODY%DATA(IBODY,ROBODY%DATUM_STATUS_AT_BODY)&
+                        &  = ZCHSTAT_UNREJECT(ROBODY%DATA(IBODY,ROBODY%DATUM_STATUS_AT_BODY))
+                    ENDIF
                   ENDIF
                 ENDIF
               ENDIF
@@ -1486,7 +1494,8 @@ ENDIF ! IF (LRTCALC_HRETR(ISENSOR)) THEN ...
 IF (ALLOCATED(ZVPOBS)) DEALLOCATE(ZVPOBS)
 
 ! FOR AVERAGED OBS. CHECK STANDARD DEVIATION
-IF( .NOT.LECMWF .AND. ISENSOR == INST_ID_ATMS ) THEN
+IF( .NOT.LECMWF .AND. ((ISENSOR == INST_ID_ATMS).OR.&
+     & (ISENSOR == INST_ID_SSMIS)) ) THEN
   CALL SAT_AVG_STDEV_FILTER(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU,&
                           & JOBS,ISENSOR)
 ENDIF

@@ -126,6 +126,8 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
       ROBHDR(j,MDBSSIA) = INT(ZDATALOC(jobs,8))       ! sensor@hdr
     ELSEIF (icodmes == NSSMI) THEN
       ROBHDR(j,MDBSSIA) = 6
+    ELSEIF (iotp == NLIMB .and. icodmes == NGPSRO) then
+      ROBHDR(j,MDBSSIA) = INT(ZDATALOC(jobs,8))       ! sensor@hdr
     ENDIF
     IF (icodmes==NDWLPCD) THEN 
     ROBHDR(j,MDBRST)              =  ZENTSUP(jobs,7)     ! STATUS_t:report_status@hdr

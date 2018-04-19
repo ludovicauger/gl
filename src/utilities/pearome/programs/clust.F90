@@ -1,533 +1,982 @@
 program clust
 
-!  -  u,v,q,z are extracted from the gribfiles (_griblist) @ 500,700 and 850 hPa for time steps
-!     using grib_api tools
-!  -  the data matrix is built 
-!  -  fields are normalised according to the mean and standard deviation for each column of the
-!     data matrix
-!  -  the hac is done using complete_linkage
-!                                                       ONuissier and FBouttier Jul 2013
-  
+!    Hierarchical clustering for Arome-EPS coupler selection
+!    Jul 2013 O.Nuissier and F.Bouttier - original (complete linkage)
+!    Apr 2017 F.Bouttier - implement more efficient Lance-Williams algorithm with Ward metric
+!                          add protections
+
+!    Method:
+!      - build data vectors by reading selected gribfields from pearp members
+!      - normalize data
+!      - compute clusters using agglomerative clustering
+!      - select representative members
+!      - write cluster data
 
   use grib_api
   USE YOMLUN, ONLY : NULOUT
   implicit none
-  
-  ! gribfilelist definition
-  integer, parameter :: jlun=67
-  integer, parameter :: ilun=68
-  integer, parameter :: klun=69
-  integer, parameter :: mlun=70
-  integer, parameter :: maxmemb=500
-  character(len=300),allocatable :: cgriblist(:)              ! list of input gribfiles
-  character(len=3)   :: cmb,cstep
-  character(len=300) :: ASCII_POPCLUST	       ! output file for population
-  ! gribapi stuff
-  integer :: ifgrib,igribin,iret,npt
-  integer :: iedition,iparcode,ilevcode,icentre,isubcentre,ipid,ilevtype,ilev,imemb
-  real,allocatable 	:: zfld(:)                     ! field values
-  real,allocatable      :: zt(:,:)                     ! field values
-  real,allocatable 	:: zdata(:,:)		       ! the data matrix (nbrmb x dimvar)	
-  real,allocatable 	:: zdatanorm(:,:)	       ! the normalized data matrix (nbrmb x dimvar)
-  real,allocatable 	:: zmatdist(:,:)	       ! the matrix -distance (nbrmb x nbrmb)
-  real,allocatable 	:: zsimimat(:,:)	       ! the similarity - matrix (nbrmb x nbrmb)
-  real,allocatable	:: zmatcent(:,:)	       ! the centroids - matrix (nbrclust x dimvar) 
-  integer,allocatable   :: iclusti(:)		       ! the local matrix for cluster i
-  integer,allocatable	:: iclustj(:)		       ! the local matrix for cluster j
-  integer		:: ncli,nclj		       ! numner of items in clusters i and j  
-  
-  integer :: ncount,ncountmin,ncountmax	       	       ! loop on the step of the clustering		
-  integer,dimension(2)	:: inditem
-  integer,allocatable	:: imapclust(:)	       	       ! the mapping array (nbrmb)	
-  integer,allocatable   :: ipopclust(:)		       ! the partition array (nbrclust)
 
-  real,allocatable	:: zdistini(:)		       ! distance inside a cluster i
-  real                  :: zdistouti		       ! distance outside a cluster i
-  real,allocatable	:: zratioi(:)		       ! ratio zdistini/zdistoutim
-  real			:: zdistoutim		       ! mean distance outside a cluster i
-  integer,allocatable	:: irmi(:)		       ! representative member from a cluster i	
-  integer,dimension(1)  :: imin
+  ! Tech setups
+  integer,parameter  :: nulnam=4
+  integer,parameter  :: maxlen=1000
+  integer, parameter :: ilun=67
+  integer jj,jk,jmb,jclu,jx,j1,j2,jf,jstep
+  integer ii,i1,i2,iclu,idx,idxfld,idxstep,igrib,iwarn
 
-  logical :: lok
+  ! User request
+  character(len=maxlen) :: cgriblist(maxlen)                ! list of input gribfiles
+  integer        :: nmb,nclu,nfldsel,nstepsel       ! nb of members, clusters, fields, steps
+  ! namelist variables
+  integer        :: nbrlevel,nbrpara,nbrtime,nbrmb,nbrclust
+  logical        :: lcheckmb                     ! .T.=abort if files contain out of range member
+  logical        :: ldatadump                    ! .T.=dump data to disk for external diagnostics
+  character(len=maxlen) :: cmetric               ! metric type
+  character(len=maxlen) :: cnorm                 ! normalization type
+  character(len=maxlen) :: calgoclu              ! clustering algorithm
+  character(len=maxlen) :: calgorm               ! representative member picking algorithm
+  character(len=maxlen) :: cfldsel(maxlen)      ! list of nfldsel field-selecting strings 'paramcode.level.levtype.step'
+  integer               :: istepsel(maxlen)        ! list of nstepsel forecast steps (hours)
+  real zlatn,zlats,zlonw,zlone
+  namelist/namclust/nbrlevel,nbrpara,nbrtime,nbrmb,nbrclust,lcheckmb,cfldsel, &
+                   cmetric,cnorm,calgoclu,calgorm, &
+                   zlatn,zlats,zlonw,zlone,ldatadump
 
-  integer 		:: ii,jj,kk,ll,ingrib,jrof,it,irh
-  integer 		:: dimvar	       	       ! number of columns of the data matrix 
-  integer		:: nbrlevel,nbrpara,nbrtime    ! number of levels, parameters and time steps
-  integer		:: nbrmb	               ! number of perturbed members
-  integer :: nbrclust                                  ! number of clusters wished
-  integer		:: loopclustmin,loopclust      ! loop for steps of the clustering
-  real :: zes,zqsat,pespfar,zdelt,ztloc                ! real for Q computation
-  real, parameter :: rv = 18.0153 
-  real, parameter :: rd = 28.9644
-  real, parameter :: retv =  rd/rv-1.0 
-  real, parameter :: ralpw =  .6022274788e+02
-  real, parameter :: rbetw =  .6822400210e+04
-  real, parameter :: rgamw =  .5139266694e+01
-  real, parameter :: ralpd = -.2760156808e+02
-  real, parameter :: rbetd = -.5269788712e+03
-  real, parameter :: rgamd = -.4576133537e+01
-  real, parameter :: rtt = 273.16
+  ! Grib input
+  integer :: nfgrib,nptg             ! number of gribfiles, points per raw gribfield
+  integer :: nxg,nyg,ix1,ix2,iy1,iy2   ! grib 2D dimensions and cropping indices
+  integer :: npt,nx             ! fields per gribfile, points per field, datavector length
+  logical,allocatable :: lreadok(:,:,:)     ! flag read fields
+  integer :: ifgrib,igribin,iret            ! gribapi stuff
+  integer :: icentre,isubcentre,ipid,iedition,ipar,ilev,ilevtype,istep     ! grib header stuff
+  integer :: imb,ioffset                         ! member index, offset of field in data vector
+  real,allocatable :: zfldg(:),zxyg(:,:),zfld(:) ! gribfield values (raw1D, raw2D, cropped1D )
+  character(len=maxlen) :: cgribid               ! gribfield identifier
+  logical lok
 
-interface
-  real function mean(field1din,npts)
-  implicit none
-  real,dimension(:),  intent(in) 	:: field1din
-  integer, intent(in) 			:: npts 	! Number of elements of the 1-d array
+  ! RH-> conversion
+  logical lconvrh                              ! if true, RH is converted to Q
+  real,allocatable :: ztemp(:,:,:)             ! T fields at levels for which RH is read
+  logical,allocatable :: ltempok(:,:)         ! flag for which mb/field T has been read
+  logical,allocatable :: lisrh(:,:,:)           ! flag where are the RH fields to convert to Q
+  integer istepfile,idxt
+  real zpres
 
-  end function mean
+  ! Normalization
+  real     :: zmeanavg,zmeanstd            ! global average & stdev of field
 
-  real function std1d(field1din,npts)
-  implicit none
-  real,dimension(:),  intent(in) 	:: field1din(:)
-  integer, intent(in) 			:: npts	        ! Number of elements of the 1d- array 
-  real					:: mean
+  ! Clustering algorithm
+  real,allocatable :: zdata(:,:)                   ! (nmb,nx) data matrix
+  real,allocatable :: zitemdist(:,:)               ! (nmb,nmb) items distance matrix
+  real,allocatable :: zsimimat(:,:),zsiminew(:,:)  ! (nmb,nmb) cluster similarity matrices
+  real,allocatable :: zcent(:,:)                   ! (nclu,nx) cluster centroids
+  real :: zz,zs,zs2,zavg,zstd,zd
+  integer inbclu,iter,ij,ik,icnt,inditem(2)
+  integer ni,nj,nk,n1,n2
+  integer,allocatable :: iclu1(:),iclu2(:),ipopclu(:),ipopnew(:),imapclu(:),ilist(:)
+  logical :: lbrute                                ! brute-force algorithm (otherwise use Lance-Williams recursion)
 
-  end function std1d
+  ! Representative-member selection algorithm
+  real,allocatable :: zdin(:),zdout(:),zdratio(:)  ! (nmb) distance to own centroid, avg dist to other centroids, ratio
+  integer,allocatable :: irep(:)                   ! (nclu) index of representative member for this cluster
 
-  real function disteuclid(ZA,ZB,npts)
-  implicit none
-  real,dimension(:), intent(in)		:: ZA(:) 	! The two vectors
-  real,dimension(:), intent(in)		:: ZB(:)	! The two vectors
-  integer, intent(in)			:: npts		! Number of components
+  write(nulout,*) '-------------------------------------------------'
+  write(nulout,*) '----- CLUSTERING : setups -----------------------'
+  write(nulout,*) '-------------------------------------------------'
 
-  end function disteuclid
+  nbrlevel=0
+  nbrpara=0
+  nbrtime=0
+  nbrmb=0
+  nbrclust=0
+  lcheckmb=.true.
+  ldatadump=.false.
+  cmetric='nuissier2014'
+  cnorm='bypoint'
+  calgoclu='wardpen'
+  calgorm='centroid'
+  zlatn=9999.
+  zlats=-9999.
+  zlonw=-9999.
+  zlone=9999.
 
-  real function distclust(icli,iclj,ncli,nclj,zmatdist) ! method = "complete-linkage" 
-  implicit none
-  integer,dimension(:), intent(in)      :: icli	        ! The cluster i vector
-  integer,dimension(:), intent(in)	:: iclj		! The cluster j vector
-  integer, intent(in)			:: ncli		! The Ni items of cluster i
-  integer, intent(in)			:: nclj		! The Nj items of cluster j
-  real,dimension(:,:), intent(in)	:: zmatdist	! The distance matrix
+  ! read namelist
+  open(nulnam,file='nampert')
+  rewind(nulnam)
+  read(nulnam,namclust)
+  close(nulnam)
+  write(nulout,'('' [CLUST] /NAMCLUST/ ----------------'')')
+  write(nulout,'('' [CLUST] /NAMCLUST/ NBRLEVEL  = '',I3)') nbrlevel
+  write(nulout,'('' [CLUST] /NAMCLUST/ NBRPARA  = '',I3)') nbrpara
+  write(nulout,'('' [CLUST] /NAMCLUST/ NBRTIME  = '',I3)') nbrtime
+  write(nulout,'('' [CLUST] /NAMCLUST/ NBRMB  = '',I3)') nbrmb
+  write(nulout,'('' [CLUST] /NAMCLUST/ NBRCLUST  = '',I3)') nbrclust
+  write(nulout,'('' [CLUST] /NAMCLUST/ LCHECKMB  = '',L3)') lcheckmb
+  write(nulout,'('' [CLUST] /NAMCLUST/ CMETRIC   = '',A)') trim(cmetric)
+  write(nulout,'('' [CLUST] /NAMCLUST/ CNORM     = '',A)') trim(cnorm)
+  write(nulout,'('' [CLUST] /NAMCLUST/ CALGOCLU  = '',A)') trim(calgoclu)
+  write(nulout,'('' [CLUST] /NAMCLUST/ CALGORM   = '',A)') trim(calgorm)
+  write(nulout,'('' [CLUST] /NAMCLUST/ ZLATN     = '',15F9.3)') zlatn
+  write(nulout,'('' [CLUST] /NAMCLUST/ ZLATS     = '',15F9.3)') zlats
+  write(nulout,'('' [CLUST] /NAMCLUST/ ZLONW     = '',15F9.3)') zlonw
+  write(nulout,'('' [CLUST] /NAMCLUST/ ZLONE     = '',15F9.3)') zlone
+  if(nbrclust>nbrmb) call abor1('namelist error NBRCLUST>NBRMB : cannot compute more clusters than members')
+  if(nbrclust<1)     call abor1('namelist error NBRCLUST<1 : illegal number of clusters')
+  if(zlatn<=zlats)   call abor1('namelist error LATN<=LATS : illegal cropping latitudes')
+  if(zlone<=zlonw)   call abor1('namelist error LONW<=LONE : illegal cropping longitudes')
+  nmb=nbrmb
+  nclu=nbrclust
 
-  end function distclust
-
-
-end interface
-
-  NAMELIST/NAMCLUST/NBRLEVEL,NBRPARA,NBRTIME,NBRMB,NBRCLUST
-
-  WRITE(NULOUT,*) 'WELCOME to hclust fortran program -----'
-
-  ! ---- setup for clustering ----
-
-  !-------------- Read namelists ---------------------------------
-
-
-  OPEN(4,FILE='nampert')
-  REWIND(4)
-  READ(4,NAMCLUST)
-  CLOSE(4)
-
-  WRITE(NULOUT,'('' [CLUST] /NAMCLUST/ ----------------'')')
-  WRITE(NULOUT,'('' [CLUST] /NAMCLUST/ NBRLEVEL  = '',I3)') NBRLEVEL
-  WRITE(NULOUT,'('' [CLUST] /NAMCLUST/ NBRPARA  = '',I3)') NBRPARA
-  WRITE(NULOUT,'('' [CLUST] /NAMCLUST/ NBRTIME  = '',I3)') NBRTIME
-  WRITE(NULOUT,'('' [CLUST] /NAMCLUST/ NBRMB  = '',I3)') NBRMB
-  WRITE(NULOUT,'('' [CLUST] /NAMCLUST/ NBRCLUST  = '',I3)') NBRCLUST
-  
-  if(nbrclust.ge.nbrmb) call abor1('error - you requesting too many clusters, please decrease nbrclust parameter.')
-  if(nbrclust<2) call abor1('error - sorry you must request at least 2 clusters, please increase nbrclust parameter.')	
-
-  if(.not.allocated(zmatdist)) allocate(zmatdist(nbrmb,nbrmb))
-
-  ! ---------- setup gribfile list ------------------------
-  allocate(cgriblist(maxmemb))
-
-
-  ! ----- setup gribfile list ----
-  open(jlun,file="_griblist")
+  ! read gribfile list
+  open(ilun,file='_griblist')
   ii=0
   do
     ii=ii+1
-    if(ii>maxmemb) call abor1('error - too many gribfilenames, please increase maxmemb parameter.')
-    read(jlun,fmt='(a)',end=999,err=998) cgriblist(ii)
+    if(ii>maxlen) call abor1('error - too many gribfilenames, please increase MAXLEN parameter.')
+    read(ilun,fmt='(a)',err=998,end=999) cgriblist(ii)
+    write(nulout,*) ii,' : ',trim(cgriblist(ii))
   enddo
-  close(jlun)
   998 call abor1('error when reading file _griblist')
   999 continue
-  ingrib=ii-1
-  print*,' number of filenames :',ingrib
-  if(ingrib==0) call abor1('error - no filenames specified')
-  do jj=1,ingrib
-    print*,'      ',trim(cgriblist(jj))
+  close(ilun)
+  nfgrib=ii-1
+  write(nulout,*) ' number of gribfiles :',nfgrib
+  if(nfgrib==0) call abor1('error - no filenames specified')
+
+  ! -------Define list of fields used for clustering------------
+  ! gribcodes: U=33 V=34 Z=6 T=11 Q=51 RH=52
+  select case(trim(cmetric))
+    case('nuissier2014')
+      nfldsel=12
+      cfldsel(1:nfldsel)=(/ &
+        '033.500.100', '034.500.100', '052.500.100', '006.500.100', &
+        '033.700.100', '034.700.100', '052.700.100', '006.700.100', &
+        '033.850.100', '034.850.100', '052.850.100', '006.850.100' /)
+      lconvrh=.true.
+      nstepsel=2
+      istepsel(1:nstepsel)=(/9,30/)
+
+    case('bouttier2017')
+      nfldsel=9
+      cfldsel(1:nfldsel)=(/ &
+         '033.850.100', '034.850.100', '006.850.100', '011.850.100', '052.850.100', &
+         '052.700.100', &
+         '033.250.100', '034.250.100', '011.250.100' /)
+      !nstepsel=2
+      !istepsel(1:nstepsel)=(/9,30/)
+      nstepsel=6
+      istepsel(1:nstepsel)=(/12,18,24,30,36,42/)
+      lconvrh=.false.
+
+    case('cludisp')
+      nfldsel=12
+      cfldsel(1:nfldsel)=(/ &
+        '033.500.100', '034.500.100', '051.500.100', '006.500.100', &
+        '033.700.100', '034.700.100', '051.700.100', '006.700.100', &
+        '033.850.100', '034.850.100', '051.850.100', '006.850.100' /)
+      lconvrh=.false.
+      nstepsel=1
+      istepsel(1:nstepsel)=(/30/)
+
+    case default
+      call abor1('error unsupported metric choice cmetric='//trim(cmetric))
+  end select
+  write(nulout,*) 'gribfield selection table:'
+  write(nulout,*) '    step   par.lev.levtype'
+  write(nulout,*) '----------------------------------'
+  do jstep=1,nstepsel
+    do jj=1,nfldsel
+      write(nulout,'(i3,'' :  '',a)') istepsel(jstep),trim(cfldsel(jj))
+    enddo
   enddo
-  print*,''
+  write(nulout,*) '----------------------------------'
 
+  write(nulout,*) '-------------------------------------------------'
+  write(nulout,*) '----- CLUSTERING : load gribfields --------------'
+  write(nulout,*) '-------------------------------------------------'
 
-  ! ---- load fields -----
-  ll=1 		! initialize the reading of block of fields
+  allocate(lreadok(nmb,nfldsel,nstepsel),lisrh(nmb,nfldsel,nstepsel))
+  lreadok(:,:,:)=.false.
+  lisrh(:,:,:)=.false.
+  iwarn=0
 
-  do jj=1,ingrib
-       WRITE(NULOUT,*) '   ---------------- loading gribfile ',trim(cgriblist(jj)),' ----------------'
-       call grib_open_file(ifgrib,trim(cgriblist(jj)),'r')
-       if (ll>nbrpara*nbrlevel*nbrtime)then ! assess the reading of the ith member is finished
-         ll=1
-       endif
-      it=0
-      irh=0
-      ! scan this file
-      gribloop : do
-        call grib_new_from_file(ifgrib,igribin,iret)
-        if (iret==GRIB_END_OF_FILE) exit gribloop
-        call grib_get_size(igribin,'values',npt)
-        if(.not.allocated(zfld)) allocate(zfld(npt))
-        dimvar=npt*nbrlevel*nbrpara*nbrtime
-        if(.not.allocated(zdata)) allocate(zdata(nbrmb,dimvar))
-        if(.not.allocated(zt)) allocate(zt(npt,nbrlevel))
-        if(.not.allocated(zdatanorm)) allocate(zdatanorm(nbrmb,dimvar))	      
+  fileloop : do jf=1,nfgrib
+    write(nulout,*) ''
+    write(nulout,*) '   --- opening gribfile:',trim(cgriblist(jf))
+    call grib_open_file(ifgrib,trim(cgriblist(jf)),'r')
 
-        call grib_get(igribin,'centre',icentre)
-        call grib_get(igribin,'subCentre',isubcentre)
-        call grib_get(igribin,'generatingProcessIdentifier',ipid)
-        imemb=-1
-        if((icentre==85).and.(ipid==211)) imemb=isubcentre-100
-      
-        call grib_get(igribin,'editionNumber',iedition)
-        if(iedition==1)then    ! grib-1
-          call grib_get(igribin,'indicatorOfParameter',iparcode)
-          call grib_get(igribin,'levtype',ilevtype)
-        else                   ! grib-2
-          call grib_get(igribin,'parameterNumber',iparcode)
-          call grib_get(igribin,'typeOfFirstFixedSurface',ilevtype)
+    igrib=1
+    gribloop : do                                       ! scan gribfile
+      call grib_new_from_file(ifgrib,igribin,iret)
+      if (iret==GRIB_END_OF_FILE) exit gribloop
+
+      if(.not.allocated(zfld))then
+
+        ! Setup grib cropping (done only once)
+        call setupcrop(igribin,zlats,zlatn,zlonw,zlone,ix1,ix2,iy1,iy2)
+        call grib_get(igribin,'numberOfPointsAlongAParallel',nxg)
+        call grib_get(igribin,'numberOfPointsAlongAMeridian',nyg)
+        call grib_get_size(igribin,'values',nptg)
+        write(nulout,*) 'allocating, raw grib npoints, nx , ny  =',nptg,nxg,nyg
+        allocate(zfldg(nptg),zxyg(nxg,nyg))
+
+        ! Setup grib buffer (done only once)
+        npt=(ix2-ix1+1)*(iy2-iy1+1)
+        write(nulout,*) 'allocating, cropped fieldsize(cropped)=',npt
+        nx=npt*nstepsel*nfldsel
+        write(nulout,*) '            nbstep=',nstepsel
+        write(nulout,*) '            nbfields=',nfldsel
+        write(nulout,*) '            data vector length=',nx
+        write(nulout,*) '            number of members=',nmb
+        allocate(zfld(npt),zdata(nmb,nx))
+        if(nx<1) call abor1('internal error, nonpositive nx.')
+        if(nfldsel<1) call abor1('internal error, nonpositive nfldsel.')
+
+        ! Setup RH->Q conversion
+        if(lconvrh)then
+          write(nulout,*) 'allocating T array for RH conversion, size=',nmb*nfldsel*npt
+          allocate(ztemp(nmb,nfldsel,npt),ltempok(nmb,nfldsel))
         endif
-        call grib_get(igribin,'level',ilev)
+      endif
 
-        ! do we need to read this field ?
-        lok=.false.
-        if( (iparcode==33).and.( (ilev==500).or.(ilev==700).or.(ilev==850) ).and.(ilevtype==100) ) lok=.true. ! U
-        if( (iparcode==34).and.( (ilev==500).or.(ilev==700).or.(ilev==850) ).and.(ilevtype==100) ) lok=.true. ! V
-        if( (iparcode==52).and.( (ilev==500).or.(ilev==700).or.(ilev==850) ).and.(ilevtype==100) ) lok=.true. ! RH
-        if( (iparcode==6).and.( (ilev==500).or.(ilev==700).or.(ilev==850) ).and.(ilevtype==100)  ) lok=.true.  ! Z
-        if(lok)then
+      ! Identify member index from gribfield header
+      call grib_get(igribin,'centre',icentre)
+      call grib_get(igribin,'subCentre',isubcentre)
+      call grib_get(igribin,'generatingProcessIdentifier',ipid)
+      imb=-1
+      if((icentre==85).and.((ipid==211).or.(ipid==212))) imb=isubcentre-100
+      if((imb<0).or.(imb>nmb))then
+        write(nulout,*) '  unexpected member index in grib:member=',imb,' index in gribfile=',igrib
+        if(lcheckmb) call abor1('error - member index in gribheader is out of expected range (1,NBRMB).')
+      endif
+      if(igrib==1) write(nulout,*) '  grib:member=',imb,' icentre,isubcentre,ipid=',icentre,isubcentre,ipid
+      
+      ! Identify gribfield
+      call grib_get(igribin,'editionNumber',iedition)
+      if (.not.(iedition==1)) call abor1('error only grib edition 1 is supported.')
+      call grib_get(igribin,'indicatorOfParameter',ipar)
+      call grib_get(igribin,'levtype',ilevtype)
+      call grib_get(igribin,'level',ilev)
+      call grib_get(igribin,'endStep',istep)
 
-          ! load field into memory
-          print*,' loading field: mb,code,lev,npts=,ith block',imemb,iparcode,ilev,npt,ll
-          call grib_get(igribin,'values', zfld )
-	  if(iparcode==6) then 
-	    zdata(imemb,((ll-1)*npt+1):(ll*npt))=zfld/10. ! (if not we've got Z*10. from grib_api, don't know why !!)
-          elseif (iparcode==52) then
-            irh=irh+1
-            ! RH is converted to specific humidity
-            zfld=zfld/100
-            do jrof=1,npt
-              ztloc=zt(jrof,irh)
-              zdelt=max(0.0,sign(1.0,rtt-ztloc))
-              zes= EXP (&
-                &( RALPW+zdelt*RALPD )&
-                &- ( RBETW+zdelt*RBETD ) / ztloc &
-                &- ( RGAMW+zdelt*RGAMD ) * LOG(ztloc) ) ! unite : Pa
-              pespfar=zes/(ilev*100)
-              zqsat=pespfar/( 1.0+retv*MAX(0.0,(1.0-pespfar)) )  
-              zdata(imemb,(ll-1)*npt+jrof)=zfld(jrof)*zqsat/(1+retv*zqsat*(1-zfld(jrof)))
-            enddo
-	  else
-	    zdata(imemb,((ll-1)*npt+1):(ll*npt))=zfld
+      ! Locate step in istepsel list
+      idxstep=-1
+      do jj=1,nstepsel
+        if(istep==istepsel(jj)) idxstep=jj
+      enddo
+      if(idxstep==-1)then
+        iwarn=iwarn+1
+        if(iwarn<50) write(nulout,*) 'WARNING unexpected gribfield step=',istep, &
+                                     ' not in istepsel=',istepsel(1:nstepsel)
+        if(iwarn==50) write(nulout,*) 'WARNING ...etc...'
+        cycle gribloop
+      endif
+
+      ! Read this field if it is in cfldsel
+      write(cgribid,'(i3.3,''.'',i3.3,''.'',i3.3)') ipar,ilev,ilevtype
+      if(imb==1) write(nulout,*) igrib,'mb1: checking gribid=',trim(cgribid)
+      idxfld=-1
+      do jj=1,nfldsel
+        if(trim(cgribid)==trim(cfldsel(jj))) idxfld=jj
+      enddo
+      idx=(idxstep-1)*nfldsel+idxfld    ! map (step,field) index to datavector index
+ 
+      ! Read a T field for RH->Q conversion if RH is requested at same level
+      idxt=-1
+      if(lconvrh)then
+        if(igrib==1)then           ! Initialization at beginning of each new file
+          ltempok(:,:)=.false.
+          istepfile=istep
+        else
+          if(istep/=istepfile) call abor1('error - multistep gribfiles are not compatible with RH->Q conversion')
+        endif
+
+        ! Activate loading of T field if there is a matching RH request
+        if(ipar==11)then
+          write(cgribid,'(i3.3,''.'',i3.3,''.'',i3.3)') 52,ilev,ilevtype
+          do jj=1,nfldsel
+            if(trim(cgribid)==trim(cfldsel(jj))) idxt=jj
+          enddo
+        endif
+      endif
+
+      ! Load & crop requested gribfields
+      if((imb>=1).and.(imb<=nmb).and.((idxfld>0).or.(idxt>0)))then
+        call grib_get(igribin,'values', zfldg )
+        zxyg(1:nxg,1:nyg) = reshape( zfldg(:), (/nxg,nyg/) )                ! full 2D field
+        zfld(1:npt )      = reshape( zxyg( ix1:ix2 , iy1:iy2 ), (/npt/) )   ! 1D vector of cropped field values
+
+        if(idxfld>0)then
+          if((imb<=3).or.(imb==nmb)) write(nulout,*) igrib,'  loading field: step,mb,ID,IndexInVector', &
+                                istep,imb,'   ',trim(cgribid),idx,'/',nstepsel*nfldsel
+          zdata(imb,(idx-1)*npt+1:idx*npt)=zfld(1:npt)
+          lreadok(imb,idxfld,idxstep)=.true.
+          if(lconvrh.and.(ipar==52)) lisrh(imb,idxfld,idxstep)=.true.
+        endif
+
+        if(idxt>0)then
+          if((imb<=3).or.(imb==nmb)) write(nulout,*) igrib,'  loading T field t convert RH->Q ',&
+                 'step,mb,ID,idx',istep,imb,'   ',trim(cgribid),idxt
+          ztemp(imb,idxt,:)=zfld(1:npt)       ! storage of T field for RH->Q conversion
+          ltempok(imb,idxt)=.true.
+        endif
+
+      else
+        if(imb==-1) write(nulout,*) igrib,' skipping field from unselected member'
+        if(imb==0) write(nulout,*) igrib,' skipping control member field'
+      endif
+
+      igrib=igrib+1
+    enddo gribloop
+    call grib_close_file(ifgrib)
+    write(nulout,*) 'closing gribfile after scanning ',igrib-1,' fields'
+
+    if(lconvrh)then
+      write(nulout,*) '-- humidity conversion RH->Q --'
+      do jmb=1,nmb
+        do jj=1,nfldsel
+          idx=(idxstep-1)*nfldsel+jj        ! index in datavector
+          if(lisrh(jmb,jj,idxstep))then
+            if(ltempok(jmb,jj))then
+              read( cfldsel(jj)(5:7),*) zpres
+              write(nulout,*) 'convert (RH,T)->Q  step,mb,p=',istep,jmb,zpres,' fldsel=',trim(cfldsel(jj))
+              zfld(:)=zdata(jmb,(idx-1)*npt+1:idx*npt)
+              call convrh2q( zfld(:), ztemp(jmb,jj,:), zpres*100., npt )
+              zdata(jmb,(idx-1)*npt+1:idx*npt)=zfld(:)
+              ltempok(jmb,jj)=.false.
+              lisrh(jmb,jj,idxstep)=.false.
+            else
+              write(nulout,*) 'failing to convert (RH,T)->Q for step,mb,field=',istep,jmb,trim(cfldsel(jj))
+              call abor1('error - RH->Q conversion failed because T field was not found.')
+            endif
           endif
-	  ll=ll+1
-        endif
- 
-        if( (iparcode==11).and.( (ilev==500).or.(ilev==700).or.(ilev==850) ).and.(ilevtype==100) ) then
-          ! T is not saved for the clustering, but it is necessary to convert RH to Q
-          it=it+1
-          print*,'Loading temperature field'
-          call grib_get(igribin,'values', zfld )
-          zt(1:npt,it)=zfld
-        endif
-
-      enddo gribloop
-
-      call grib_close_file(ifgrib)
-
-  enddo  ! memb
-
-  WRITE(NULOUT,*) 'END of the reading :  --------------------------------------------------------' 
-
-  deallocate(cgriblist)
-  deallocate(zt)
-
-  WRITE(NULOUT,*) '   ###########################################################################'
-  WRITE(NULOUT,*) '   ###### Normalization of the ',dimvar,'x',nbrmb,' DATA matrix #######'
-  WRITE(NULOUT,*) '   ###########################################################################' 
-
-
-  do ii=1,dimvar
-    do jj=1,nbrmb
-      ! departure from mean is calculated, then divided by the standard deviation 
-      zdatanorm(jj,ii)=(zdata(jj,ii)-mean(zdata(:,ii),nbrmb))/std1d(zdata(:,ii),nbrmb)
-    enddo
-  enddo
-
-  WRITE(NULOUT,*) 'END of normalization of the DATA matrix :  ----------------------------------'
-
-  WRITE(NULOUT,*) '   ###########################################################################'
-  WRITE(NULOUT,*) '   ################# Calculating the distance - matrix #######################'
-  WRITE(NULOUT,*) '   ###########################################################################' 
-
-  do ii=1,nbrmb
-    do jj=1,nbrmb
-      zmatdist(ii,jj)=disteuclid(zdatanorm(ii,:),zdatanorm(jj,:),dimvar) 
-    enddo
-  enddo
-
-  WRITE(NULOUT,*) 'DISTANCE MATRIX=',zmatdist
-  WRITE(NULOUT,*) 'END of calculation of the matrix - distance :  --------------------------------'
-
-
-  WRITE(NULOUT,*) '   ###########################################################################'
-  WRITE(NULOUT,*) '   ################# Starting the hierarchical clustering  ###################'
-  WRITE(NULOUT,*) '   ###########################################################################' 
-
-
-  loopclust=nbrmb		! We start with nbrmb clusters
-  loopclustmin=nbrclust 	! We stop when there are still the number of desired clusters
-  ncount=1
-
-  do while(loopclust.gt.loopclustmin)
-    if (ncount==1) then
-      WRITE(NULOUT,*) '-------- We are at the :',ncount,'st step of the hclust --------'
-      ! Assigning each item to its own cluster, so that if you have nbrmb items, you first have nbrmb clusters
-      if(.not.allocated(imapclust)) allocate(imapclust(nbrmb))
-      if(.not.allocated(zsimimat)) allocate(zsimimat(nbrmb,nbrmb))
-      zsimimat(:,:)=zmatdist(:,:)  ! At 1st step similarity - matrix == distance - matrix
-      do ii=1,nbrmb
-	imapclust(ii)=ii
+        enddo
       enddo
-       WRITE(NULOUT,*) 'There are still ',loopclust,' clusters !'
-
-       WRITE(NULOUT,*) 'Mapping of the items by clusters : ',imapclust(:)
-       WRITE(NULOUT,*) '++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++'
-       WRITE(NULOUT,*) '++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++'
-       WRITE(NULOUT,*) '++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++'
-
-       ncount=ncount+1
-
     endif
-    ! Update of mapping and loopclust
 
-    if(ncount==2) WRITE(NULOUT,*) '-------- We are at the :',ncount,'nd step of the hclust --------'
-    if(ncount==3) WRITE(NULOUT,*) '-------- We are at the :',ncount,'rd step of the hclust --------'
-    if(ncount>=4) WRITE(NULOUT,*) '-------- We are at the :',ncount,'th step of the hclust --------'	    
+  enddo fileloop
 
-    inditem=minloc(zsimimat(:,:),mask=zsimimat(:,:)>0.)
+  write(nulout,*) 'Checking for missing fields...'
+  lok=.true.
+  do jstep=1,nstepsel
+    do jmb=1,nmb
+      do jj=1,nfldsel
+        if(.not.lreadok(jmb,jj,jstep))then
+          lok=.false.
+          write(nulout,*) 'ERROR missing gribfield: step,mb,gribkey=',istepsel(jstep),jmb,trim(cfldsel(jj))
+        endif
+        if(lconvrh.and.lisrh(jmb,jj,jstep))then
+          lok=.false.
+          write(nulout,*) 'ERROR RH not converted to Q: step,mb,gribkey=',istepsel(jstep),jmb,trim(cfldsel(jj))
+        endif
+      enddo
+    enddo
+  enddo
+  if(lok)then
+    write(nulout,*) '  ...checked ok'
+  else
+    call abor1('error, some requested clustering fields are missing.')
+  endif
 
-    deallocate(zsimimat)  ! the similarity - matrix is deallocated then reallocated further reducing dimension by one at each step
+  write(nulout,*) '-------------------------------------------------'
+  write(nulout,*) '----- CLUSTERING : data matrix normalization-----'
+  write(nulout,*) '-------------------------------------------------'
 
-    WRITE(NULOUT,*) 'Item ',inditem(1),'and',inditem(2),' are grouped'
-    ! Update of the mapping item array (for a couple of grouped clusters such as j>i --> j=i and for clusters k>j --> k=k-1)
-    do kk=1,nbrmb
-      if(imapclust(kk)==max(inditem(1),inditem(2))) imapclust(kk)=min(inditem(1),inditem(2)) ! mapping array updated
-      if(imapclust(kk)>max(inditem(1),inditem(2))) imapclust(kk)=imapclust(kk)-1 ! mapping array updated
+  select case(trim(cnorm))
+    case('bypoint')
+      do jx=1,nx
+        call calcnorm(zdata(:,jx),nmb,zavg,zstd)            ! Calc mean & std.dev at point jx
+        if(zstd>10.*tiny(zstd))then
+          do jmb=1,nmb
+            zdata(jmb,jx) = ( zdata(jmb,jx) - zavg ) / zstd
+          enddo
+        else
+          zdata(:,jx)=0.
+        endif
+      enddo
+    case('byfield')
+      write(nulout,*) 'step     fieldname             average         stdev'
+      do jstep=1,nstepsel
+        do jf=1,nfldsel
+          idx=( (jstep-1)*nfldsel+jf-1 )*npt
+          zmeanavg=0.
+          zmeanstd=0.
+          do jx= idx+1, idx+npt
+            call calcnorm(zdata(:,jx),nmb,zavg,zstd)            ! Calc mean & std.dev at point jx
+            zmeanavg=zmeanavg+zavg
+            zmeanstd=zmeanstd+zstd
+          enddo
+          zmeanavg=zmeanavg/real(npt)                    ! calc average mean & stdev of this field
+          zmeanstd=zmeanstd/real(npt)
+          write(nulout,'(i5,a20,2g15.5)') istepsel(jstep),trim(cfldsel(jf)),zmeanavg,zmeanstd
+          if(zstd>10.*tiny(zstd))then
+            do jx= idx+1, idx+npt
+              do jmb=1,nmb                                       ! Normalize
+                zdata(jmb,jx) = ( zdata(jmb,jx) - zmeanavg ) / zmeanstd
+              enddo
+            enddo
+          else
+            write(nulout,*) 'WARNING - field has null standard deviation.'
+            zdata(:, idx+1:idx+npt ) = 0.
+          endif
+        enddo
+      enddo
+    case default 
+      call abor1('error, unsupported normalization option='//trim(cnorm))
+  end select
+
+
+  write(nulout,*) '-------------------------------------------------'
+  write(nulout,*) '----- CLUSTERING : compute similarity matrix ----'
+  write(nulout,*) '-------------------------------------------------'
+
+  allocate(zitemdist(nmb,nmb),zsimimat(nmb,nmb))
+  zsimimat(:,:)=0.
+  do j1=1,nmb
+    do j2=1,j1-1
+      zsimimat(j1,j2) = distvec( zdata(j1,:) , zdata(j2,:) , nx)   ! distance function
+      zsimimat(j2,j1) = zsimimat(j1,j2)
+    enddo
+  enddo
+  zitemdist(:,:)=zsimimat(:,:)           ! save original distmatrix
+
+  write(nulout,*) 'similarity matrix: (top left 15x15)'
+  do jmb=1,min(nmb,15)
+    write(nulout,fmt='(i3,'':'',15g11.4)') jmb,(zsimimat(jmb,jj),jj=1,min(nmb,15))
+  enddo
+
+
+  write(nulout,*) '-------------------------------------------------'
+  write(nulout,*) '----- CLUSTERING : Agglomerative Clustering  ----'
+  write(nulout,*) '-------------------------------------------------'
+
+  allocate(iclu1(nmb),iclu2(nmb),ipopclu(nmb),ipopnew(nmb),imapclu(nmb))
+  allocate(zsiminew(nmb,nmb))
+
+  ! initialize algorithm
+  ipopclu(:)=1               ! all clusters have 1 member
+  do jmb=1,nmb
+    imapclu(jmb)=jmb          ! all members belong to their own cluster
+  enddo
+
+  inbclu=nmb
+  iter=1
+  do while(inbclu>nclu)
+    write(nulout,*) ''
+    write(nulout,*) '------Clustering iteration no.',iter,'  nb of clusters=',inbclu,'------'
+    write(nulout,*) 'Mapping of items to clusters:'
+    write(nulout,fmt='(50i3)') (imapclu(jmb),jmb=1,nmb)
+
+    ! Locate closest clusters
+    inditem = minloc( zsimimat(1:inbclu,1:inbclu) , mask=zsimimat(1:inbclu,1:inbclu)>0. )
+    i1=inditem(1)
+    i2=inditem(2)
+    if(i2<i1)then
+      i1=inditem(2)
+      i2=inditem(1)
+    endif
+    write(nulout,*) 'Grouping clusters ',i1,' and ',i2,'   dist=',zsimimat(i1,i2)
+
+    ! Update mapping array: delete cluster i2, decrement clusters labels>i2
+    do jj=1,nmb
+      if(imapclu(jj)==i2) imapclu(jj)=i1
+      if(imapclu(jj)>i2)  imapclu(jj)=imapclu(jj)-1
     enddo 
+    write(nulout,*) 'Mapping of items to clusters:'
+    write(nulout,fmt='(50i3)') (imapclu(jmb),jmb=1,nmb)
 
-    loopclust=0
-    do kk=1,nbrmb
-      if(imapclust(kk)>loopclust) loopclust=imapclust(kk) 
-    enddo
-    WRITE(NULOUT,*) 'There are still ',loopclust,' clusters !'
-
-
-    WRITE(NULOUT,*) 'Mapping of the items by clusters : ',imapclust(:)
-    WRITE(NULOUT,*) '++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++'
-    WRITE(NULOUT,*) '++++++++++++++++++++Processing next step....++++++++++++++++++++++++++++++++++'
-    WRITE(NULOUT,*) '++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++'
-
-   
-    if(.not.allocated(zsimimat)) allocate(zsimimat(loopclust,loopclust))
-    if(.not.allocated(iclusti)) allocate(iclusti(loopclust))
-    if(.not.allocated(iclustj)) allocate(iclustj(loopclust))
-
-    zsimimat(:,:)=0.
-    do ii=1,loopclust 
-      do jj=1,loopclust
- 	ncli=0
-	nclj=0
-	if(ii/=jj) then
-	  do kk=1,nbrmb
-  	    if(imapclust(kk)==ii) then
-	      ncli=ncli+1
-	      iclusti(ncli)=kk
-	    else if(imapclust(kk)==jj) then
-	      nclj=nclj+1
-	      iclustj(nclj)=kk
-	    endif
-          enddo
-	  zsimimat(ii,jj)=distclust(iclusti,iclustj,ncli,nclj,zmatdist) ! similarity - matrix updated
-	endif
+    ! Update similarity matrix
+    lbrute=.false.
+    if(lbrute)then             ! brute-force update: recount clusters & recompute whole similarity matrix
+      write(nulout,*) ' *** brute-force update of similarity and population matrices:'
+      inbclu=0
+      do jmb=1,nmb
+        if(imapclu(jmb)>inbclu) inbclu=imapclu(jmb) 
       enddo
-    enddo
+      write(nulout,*) 'new nb of clusters=',inbclu
 
-    ncount=ncount+1 
-  enddo
-
-
-  WRITE(NULOUT,*) '   ###########################################################################'
-  WRITE(NULOUT,*) '   ############ Ending successfully the hierarchical clustering  #############'
-  WRITE(NULOUT,*) '   ###########################################################################' 
-
-  WRITE(NULOUT,*) ' '
-  WRITE(NULOUT,*) ' '
-
-  WRITE(NULOUT,*) '   ###########################################################################'
-  WRITE(NULOUT,*) '   #################### Retrieving items from clustering  ####################'
-  WRITE(NULOUT,*) '   ###########################################################################' 
-
-  if(.not.allocated(ipopclust)) allocate(ipopclust(nbrclust))
-  do ii=1,nbrclust
-    ncount=0
-    do kk=1,nbrmb
-      if(imapclust(kk)==ii) ncount=ncount+1
-    enddo
-    ipopclust(ii)=ncount
-  enddo
-
-  WRITE(NULOUT,*) 'Writing ASCII_POPCLUST output file (nbrows=nbrclust ):  -----------------------' 
-  open(klun,file="ASCII_POPCLUST")
-
-  write(klun,fmt='(I2)') ipopclust
-  close(klun)
-
-
-  WRITE(NULOUT,*) 'END of retrieval of items from clustering:  ---------------------------------'
-
-
-  WRITE(NULOUT,*) ' '
-  WRITE(NULOUT,*) ' '
-
-
-  WRITE(NULOUT,*) '   ###########################################################################'
-  WRITE(NULOUT,*) '   ################# Retrieving Representative Members (RMs) #################'
-  WRITE(NULOUT,*) '   ###########################################################################' 
- 
-  WRITE(NULOUT,*) 'Looking for the centroids of each clusters:  ---------------------------------'
-  ! The centroid is defined averaging all items within a cluster
-
-  if(.not.allocated(zmatcent)) allocate(zmatcent(nbrclust,dimvar))
-
-  do ii=1,nbrclust
-    do jj=1,dimvar
-      ncli=0
-      do kk=1,nbrmb
-        if(imapclust(kk)==ii) then
-	  ncli=ncli+1
-	  iclusti(ncli)=kk
-	endif
+      do jclu=1,nclu            ! Recount populations
+        icnt=0
+        do jmb=1,nmb
+          if(imapclu(jmb)==jclu) icnt=icnt+1
+        enddo
+        ipopclu(jclu)=icnt
       enddo
-      zmatcent(ii,jj)=mean(zdatanorm(iclusti(1:ncli),jj),ncli)
-    enddo
-  enddo  
 
-  deallocate(iclusti)
-  if(.not.allocated(irmi)) allocate(irmi(nbrclust))
+      write(nulout,*) 'Updating similarity matrix...'
+      zsimimat(:,:)=0.
+      do j1=1,inbclu 
+        do j2=1,inbclu
+          n1=0
+          n2=0
+          if(j1/=j2) then
 
-  do ii=1,nbrclust 
-    if(ipopclust(ii)>1) then
-      if(.not.allocated(zdistini)) allocate(zdistini(ipopclust(ii)))
-      if(.not.allocated(zratioi)) allocate(zratioi(ipopclust(ii)))	  
-      if(.not.allocated(iclusti)) allocate(iclusti(ipopclust(ii)))
-      ncli=0	  
-      do kk=1,nbrmb
-        if(imapclust(kk)==ii) then
-	  ncli=ncli+1 
-	  iclusti(ncli)=kk
-	  zdistini(ncli)=disteuclid(zmatcent(ii,:),zdatanorm(kk,:),dimvar)
-          ncount=0
-	  zdistouti=0.
-          do jj=1,nbrclust
-	    if(jj/=ii) then
-	      zdistouti=zdistouti + disteuclid(zmatcent(jj,:),zdatanorm(kk,:),dimvar)
-	      ncount=ncount+1
-	    endif
-          enddo
-	  if(ncount/=0) zdistoutim=zdistouti/ncount
-          zratioi(ncli)=zdistini(ncli)/zdistoutim
-        endif
+            do jj=1,nmb                  ! make lists of cluster items for distclust
+              if(imapclu(jj)==j1) then
+                n1=n1+1
+                iclu1(n1)=jj
+              elseif(imapclu(jj)==j2) then
+                n2=n2+1
+                iclu2(n2)=jj
+              endif
+            enddo
+
+            zsimimat(j1,j2) = distclust(iclu1,iclu2,n1,n2)
+          endif
+        enddo
       enddo
-      imin=minloc(zratioi(:),mask=zratioi(:)>0.)
-      irmi(ii)=iclusti(imin(1))
-      deallocate(zdistini)
-      deallocate(zratioi)
-      deallocate(iclusti)
-    else
-      do kk=1,nbrmb
-	if(imapclust(kk)==ii) irmi(ii)=kk
+
+    else                  ! Lance-Williams update: recompute only modified distances
+      write(nulout,*) ' *** Lance-Williams update of similarity & populations: algo=',trim(calgoclu)
+      ipopnew(:)=ipopclu(:)
+      ipopnew(i1)=ipopclu(i1)+ipopclu(i2)
+
+      ! update distances to merged cluster i1
+      zsiminew(:,:)=zsimimat(:,:)    ! preload with previous distances & pops
+      do jk=1,inbclu
+        ni=ipopclu(i1)
+        nj=ipopclu(i2)
+        nk=ipopclu(jk)
+        zd=0.
+        select case(trim(calgoclu))
+
+          case('complete')                         ! complete-linkage distance = max of intercluster distances
+            zd=max(zsimimat(i1,jk),zsimimat(i2,jk))
+
+          case('single')                         ! single-linkage distance = min of intercluster distances
+            zd=min(zsimimat(i1,jk),zsimimat(i2,jk))
+
+          case('ward')                             ! Ward's algorithm = minimize intracluster variance increase
+            if(ni+nj+nk>0) zd = ( real(ni+nk)*zsimimat(i1,jk) + real(nj+nk)*zsimimat(i2,jk) &
+                                  - real(nk)*zsimimat(i1,i2) ) / real(ni+nj+nk )
+
+          case('wardpen')                             ! Ward, penalizing big clusters
+            if(ni+nj+nk>0) zd = ( real(ni+nk)*zsimimat(i1,jk) + real(nj+nk)*zsimimat(i2,jk) &
+                                  - real(nk)*zsimimat(i1,i2) ) / real(ni+nj+nk )
+            zd=zd*max(1., real(ni+nj)/2. )   ! penalize large clusters (beyond 2)
+
+          case default ; call abor1('error: an unimplemented Lance-Williams algorithm was requested.')
+        end select
+        zsiminew(i1,jk)=zd
+        zsiminew(jk,i1)=zd
+      enddo
+      zsiminew(i1,i1)=0.
+
+      ! relabel clusters above i2, deleting i2 information by downward shift
+      do jj=i2,inbclu-1
+        ipopnew(jj)=ipopclu(jj+1)
+      enddo
+      do jj=1,inbclu-1
+        do jk=1,inbclu-1
+          ij=jj
+          ik=jk
+          if(jj>=i2) ij=jj+1
+          if(jk>=i2) ik=jk+1
+          zsiminew(jj,jk)=zsiminew(ij,ik)
+        enddo
+      enddo
+      zsimimat(:,:)=zsiminew(:,:)
+      ipopclu(:)=ipopnew(:)
+      inbclu=inbclu-1
+    endif
+
+    if((iter<=2).or.(inbclu<=nclu+1)) then
+      write(nulout,*) 'new similarity matrix: (top left 15x15)'
+      do jclu=1,min(inbclu,15)
+        write(nulout,fmt='(i3,'':'',15g11.4)') jmb,(zsimimat(jclu,jj),jj=1,min(inbclu,15))
       enddo
     endif
+    iter=iter+1 
+  enddo
+
+
+  write(nulout,*) '----------------------------------------------------------------------------'
+  write(nulout,*) '----- CLUSTERING : output similarity matrix, optional datavector dump  -----'
+  write(nulout,*) '----------------------------------------------------------------------------'
+
+  write(nulout,*) 'items similarity matrix: written to file ASCII_SIMMAT'
+  open(ilun,file='ASCII_SIMMAT')
+  write(ilun,*) nmb,nmb
+  do jj=1,nmb
+    write(ilun,*) (zitemdist(jj,jmb),jmb=1,nmb)
+  enddo
+  close(ilun)
+
+  if(ldatadump)then
+    write(nulout,*) 'data vector dump: written to file datadump.txt'
+    open(ilun,file='datadump.txt')
+    write(ilun,*) nmb,nx
+    write(ilun,*) (imapclu(jmb),jmb=1,nmb)
+    do jmb=1,nmb
+      do jx=1,nx
+        write(ilun,*) zdata(jmb,jx)
       enddo
+    enddo
+    close(ilun)
+  endif
+
+
+  write(nulout,*) '--------------------------------------------------------'
+  write(nulout,*) '----- CLUSTERING : pick representative members (RMs) ---'
+  write(nulout,*) '--------------------------------------------------------'
+
+  write(nulout,*) 'Computing cluster centroids'
+  allocate(zcent(nclu,nx))
+  zcent(:,:)=0.
+  do jmb=1,nmb
+    iclu=imapclu(jmb)
+    do jx=1,nx
+      zcent(iclu,jx) = zcent(iclu,jx) + zdata(jmb,jx)
+    enddo
+  enddo
+  do jclu=1,nclu
+    icnt=ipopclu(jclu)
+    do jx=1,nx
+      zcent(jclu,jx) = zcent(jclu,jx) / icnt
+    enddo
+  enddo
+
+  write(nulout,*) 'Computing member distances to centroids:'
+  allocate(zdin(nmb),zdout(nmb),zdratio(nmb))
+  do jmb=1,nmb
+    iclu=imapclu(jmb)
+    zd=0.
+    icnt=0.
+    do jclu=1,nclu
+      if(jclu/=iclu)then
+        zd = zd + distvec( zdata(jmb,:) , zcent(jclu,:) , nx)
+        icnt=icnt+1
+      endif
+    enddo
+    if(icnt>0) zd=zd/real(icnt)
+    zdout(jmb) = zd                                           ! average distance to other centroids
+    zdin(jmb) = distvec( zdata(jmb,:) , zcent(iclu,:) , nx)   ! distance to own centroid
+    zdratio(jmb) = zdin(jmb) / ( zdout(jmb) + tiny(zd) )      ! their ratio
+  enddo
+  
+  write(nulout,*) 'idxclu  idxmb    distin   avgdistout    ratio'
+  write(nulout,*) '--------------------------------------------------'
+  do jclu=1,nclu
+    do jmb=1,nmb
+      if(imapclu(jmb)==jclu) write(nulout,'(i3,5x,i3,3x,3g13.4)') jclu,jmb,zdin(jmb),zdout(jmb),zdratio(jmb)
+    enddo
+  enddo
+  write(nulout,*) '--------------------------------------------------'
+
+  write(nulout,*) 'Selecting representative members, RM algorithm=',trim(calgorm)
+  allocate(irep(nclu))
+  do jclu=1,nclu
+    ii=-1
+    zd=huge(zd)
+    do jmb=1,nmb
+      select case(trim(calgorm))
+        case('ratio')    ; zz=zdratio(jmb)
+        case('centroid') ; zz=zdin(jmb)
+        case default ; call abor1('error, an unimplemented RM algorithm was requested.')
+      end select
+
+      if( (imapclu(jmb)==jclu) .and. (zz<=zd) )then
+        ii=jmb
+        zd=zz
+      endif
+    enddo
+    irep(jclu)=ii
+    if(ii<0) call abor1('internal error in RM lookup')
+  enddo
       
-     
-  WRITE(NULOUT,*) 'Writing ASCII_RMCLUST output file (nbrows=nbrclust):  --' 
-  open(mlun,file="ASCII_RMCLUST")
+  write(nulout,*) '----------------------------------------------------------'
+  write(nulout,*) '----- CLUSTERING : output final summary ------------------'
+  write(nulout,*) '----------------------------------------------------------'
+  allocate(ilist(nmb))
+  write(nulout,*) 'Writing ASCII_CLUST output file'
+  write(nulout,*) 'RM     pop     memberlist'
+  open(ilun,file='ASCII_CLUST')
+  do jclu=1,nclu
+    icnt=0
+    do jmb=1,nmb
+      if(imapclu(jmb)==jclu)then
+        icnt=icnt+1
+        ilist(icnt)=jmb
+      endif
+    enddo
+    if(nmb>35) call abor1('error, please increase hardcoded format limit in fortran cluster prog.')
+    write(nulout,fmt='(i3,4x,i3,6x,35(i3,x))') irep(jclu),ipopclu(jclu),(ilist(jj),jj=1,icnt)
+    write(ilun,fmt='(i3,x,i3,35(x,i3))') irep(jclu),ipopclu(jclu),(ilist(jj),jj=1,icnt)
+  enddo
+  close(ilun)
 
-  write(mlun,fmt='(I2)') irmi
-  close(mlun)
+  write(nulout,*) '----------------------------------------------------------'
+  write(nulout,*) '----- CLUSTERING : compute diagnostics  ------------------'
+  write(nulout,*) '----------------------------------------------------------'
+  call diagclu(nmb,nclu,zitemdist,irep,imapclu)
 
-
-  WRITE(NULOUT,*) ' END of hclust fortran program'
   stop
+
+CONTAINS !----------------------------------------------------------------
+
+  subroutine calcnorm(pz,kn,pavg,pstd)            ! Calc mean & std.dev of vector pz
+    integer,intent(in) :: kn
+    real,intent(in) :: pz(kn)            ! input vector
+    real,intent(out) :: pavg,pstd        ! output avg,stdev
+    integer jj
+    real zs,zs2
+    zs=0.
+    zs2=0.
+    do jj=1,kn                                         ! Calc mean & std.dev
+      zs=zs+pz(jj)
+      zs2=zs2+pz(jj)**2
+    enddo
+    pavg=zs/real(kn)
+    pstd=sqrt(sum((pz(:)-pavg)**2)/real(kn))
+    !pstd = sqrt( epsilon(pstd) + zs2 / real(kn) -  pavg**2 )   ! non-debiased stdev
+    return
+  end subroutine calcnorm
+
+  ! -----------------------------------------------------
+
+  real function distclust(icl1,icl2,n1,n2)     ! return distance between two clusters
+    implicit none
+    integer,intent(in):: n1,n2                      ! sizes of clusters 1 and 2
+    integer,dimension(:), intent(in) :: icl1,icl2   ! list items of clusters 1 and 2
+    integer j1,j2
+    real zd,zdmax
+    if(trim(calgoclu)=='complete')then     ! complete-linkage distance = max of intercluster distances
+      zdmax=0.
+      do j1=1,n1
+        do j2=1,n2
+          zd=zitemdist(icl1(j1),icl2(j2))
+          if(zdmax<zd) zdmax=zd
+        enddo
+      enddo
+      distclust=zdmax
+    else
+      call abor1('distclust function error: an unimplemented clustering algorithm was requested')
+    endif
+  end function distclust
+  
+  !----------------------------------------------------------------
+  
+  real function distvec(p1,p2,kn)                ! return distance between data vectors
+    implicit none
+    integer,intent(in) :: kn
+    real,dimension(:), intent(in) :: p1,p2
+    real zd
+    integer jj
+    zd=0.
+    do jj=1,kn
+      zd = zd + ( p1(jj) - p2(jj) )**2
+    enddo
+    distvec = sqrt(zd)
+  end function distvec
+  
+  !----------------------------------------------------------------
+  
+  subroutine abor1(cdmsg)
+    character(len=*) :: cdmsg
+    write(0,*) 'ABORT:',cdmsg
+    stop
+  end subroutine abor1
+  !----------------------------------------------------------------
+
+  subroutine setupcrop(kgribin,plats,platn,plonw,plone,kx1,kx2,ky1,ky2)
+    ! prepare cropping using grib header
+    integer,intent(in) :: kgribin                     ! input grib handle
+    real,intent(in) :: plats,platn,plonw,plone        ! requested cropping lat/lon (deg)
+    integer,intent(out) :: kx1,kx2,ky1,ky2     ! cropping lat/lon indices
+    integer jj,ichk,nxg,nyg
+    real zlat1,zlat2,zlon1,zlon2,zdlon,zdlat,zla,zlo,zeps
+    zeps=epsilon(zeps)
+    write(nulout,*) 'setupcrop: compute field cropping domain'
+
+    ! Define gribmatrix
+    call grib_get(kgribin,'numberOfPointsAlongAParallel',nxg)
+    call grib_get(kgribin,'numberOfPointsAlongAMeridian',nyg)
+    call grib_get(kgribin,'latitudeOfFirstGridPointInDegrees',zlat1)
+    call grib_get(kgribin,'longitudeOfFirstGridPointInDegrees',zlon1)
+    call grib_get(kgribin,'iDirectionIncrementInDegrees',zdlon)
+    call grib_get(kgribin,'jDirectionIncrementInDegrees',zdlat)
+
+    ! Check consistency with rest of gribheader
+    call grib_get(kgribin,'iScansNegatively',ichk)
+    if(ichk/=0) call abor1('setupcrop: unsupported gribvalue: iScansNegatively')
+    call grib_get(kgribin,'jScansPositively',ichk)
+    if(ichk/=0) call abor1('setupcrop: unsupported gribvalue: jScansPositively')
+    call grib_get(kgribin,'jPointsAreConsecutive',ichk)
+    if(ichk/=0) call abor1('setupcrop: unsupported gribvalue: jPointsAreConsecutive')
+    call grib_get(kgribin,'latitudeOfLastGridPointInDegrees',zlat2)
+    call grib_get(kgribin,'longitudeOfLastGridPointInDegrees',zlon2)
+    zla=zlat1-zdlat*(nyg-1)
+    zlo=(zlon1-360)+zdlon*(nxg-1)
+    if(abs(zla-zlat2)>zeps) call abor1('setupcrop: nconsistent latitudeOfLastGridPoint')
+    if(abs(zlo-zlon2)>zeps) call abor1('setupcrop: nconsistent longitudeOfLastGridPoint')
+
+    ! Compute longitude cropping indices
+    kx1=nxg ; kx2=1
+    do jj=1,nxg
+      zlo=(zlon1-360)+zdlon*(jj-1)
+      if( (zlo>=plonw-zeps).and.(zlo<=plone+zeps) )then    ! inside crop domain
+        if(jj<=kx1) kx1=jj
+        if(jj>=kx2) kx2=jj
+      endif
+    enddo
+    write(nulout,'('' setupcrop: lon: W,cropW,cropE,E='',4f15.4)') zlon1,plonw,plone,zlon2
+    write(nulout,'(''            idx: W,cropW,cropE,E='',4i15)')    1,kx1,kx2,nxg
+    write(nulout,*) '                            npt=',kx2-kx1+1,' out of ',nxg
+    if(kx1>kx2) call abor1('setupcrop: error in longitude crop indexing.')
+
+    ! Compute latitude cropping indices
+    ky1=nyg ; ky2=1
+    do jj=1,nyg
+      zla=zlat1-zdlat*(jj-1)
+      if( (zla>=plats-zeps).and.(zla<=platn+zeps) )then    ! inside crop domain
+        if(jj<=ky1) ky1=jj
+        if(jj>=ky2) ky2=jj
+      endif
+    enddo
+    write(nulout,'('' setupcrop: lon: N,cropN,cropS,S='',4f15.4)') zlat1,platn,plats,zlat2
+    write(nulout,'(''            idx: N,cropN,cropS,S='',4i15)')   1,ky1,ky2,nyg
+    write(nulout,*) '                            npt=',ky2-ky1+1,' out of ',nyg
+    if(ky1>ky2) call abor1('setupcrop: error in latitude crop indexing.')
+
+    write(nulout,*) 'setupcrop: return'
+    return
+    end subroutine setupcrop
+
+    !-------------------------------------------------------
+    subroutine convrh2q( phum,pt,pp,kdim )           ! convert RH to Q (AERK formula)
+    integer,intent(in) :: kdim
+    real,intent(inout) :: phum(kdim)    ! RH(0-100) on input, Q on output
+    real,intent(in) :: pt(kdim),pp      ! T(K), p(Pa)
+    real zt,zes,zrh,zq
+    integer jj
+    real,parameter :: za1=610.94
+    real,parameter :: za2=17.625
+    real,parameter :: za3=243.04
+    real,parameter :: rv=461.5249
+    real,parameter :: ra=287.0596
+
+    !write(nulout,*) 'convrh2q: RH min,max=',minval(phum(:)),maxval(phum(:))
+    !write(nulout,*) 'convrh2q: T min,max=',minval(pt(:)),maxval(pt(:))
+    !write(nulout,*) 'convrh2q: p=',pp
+    do jj=1,kdim
+      zt=pt(jj)-273.15
+      zes=za1*exp( za2*zt/(zt+za3) )
+      zrh=min( 1.,max( 0., phum(jj)/100. ) )
+      zq=zes*zrh*ra/(pp*rv)
+      phum(jj)=zq
+    enddo
+    !write(nulout,*) 'convrh2q: Q min,max=',minval(phum(:)),maxval(phum(:))
+    return
+    end subroutine convrh2q
+
+    !------------------------------------------------------
+    subroutine diagclu(kmb,kclu,pdist,krep,kmapclu)   !print clustering diagnostics
+    integer,intent(in) :: kmb,kclu
+    real,intent(in) :: pdist(kmb,kmb)   ! similarity matrix
+    integer,intent(in) :: krep(kclu)     ! RM indices
+    integer,intent(in) :: kmapclu(kmb)      ! membership of each cluster
+    integer,parameter :: krand=10         ! number of random draws
+    integer jmb,jj,jc,iclu,na,inext,in,iclubest,nopt
+    real za,zb,zsil(kmb),zd,zsd,zdmin,zm,zratio,zavgratio
+    
+
+    write(nulout,*) ''
+    write(nulout,*) '---diagnostic: silhouette score (1=perfect, 0=random, <0 =bad)---'
+    ! defined as average over members of (b-a)/max(a,b) where a=intraclass distance, b=nextclass distance
+
+    write(nulout,*) 'silhouette coeffs computation:'
+    do jmb=1,kmb
+      iclu=kmapclu(jmb)
+
+      ! Compute average of intraclass distances
+      za=0.     ! sum of intraclass distances
+      na=0.     ! intraclass sample size
+      do jj=1,nmb
+        if ((kmapclu(jj)==iclu).and.(jj/=jmb)) then     ! other members of same class
+          za=za+pdist(jmb,jj)
+          na=na+1
+        endif
+      enddo
+      if(na>0) za=za/float(na)
+
+      ! locate next-closest class
+      inext=-1
+      zb=huge(zb)
+      do jc=1,kclu
+        if(jc/=iclu)then      ! exclude own cluster
+
+          ! compute avg distance to cluster jc
+          zsd=0.
+          in=0
+          do jj=1,kmb
+            if (kmapclu(jj)==jc) then
+              zsd=zsd+pdist(jmb,jj)
+              in=in+1
+            endif
+          enddo
+          if(in==0) call abor1('diagclu internal error: empty B-cluster')
+          zd=zsd/float(in)
+
+          ! find minimum B-cluster distance
+          if(zd<zb)then
+            zb=zd
+            inext=jc
+          endif
+        endif
+      enddo
+      if(inext<0) call abor1('diagclu internal error: next-cluster lookup failed')
+     
+      zm=max(za,zb)
+      if(zm<tiny(zm))then
+        write(nulout,*) 'WARNING: null silhouette coeffs for member ',jmb,' ???'
+        zsil(jmb)=0.
+      else
+        zsil(jmb)=(zb-za)/zm
+      endif
+      if(na==0) zsil(jmb)=0.            ! neutral score for single-element clusters
+      write(nulout,'(''member,cluster,nextclu='',3(2x,i2),''   b,a,s='',2g15.3,f10.3)') jmb,iclu,inext,zb,za,zsil(jmb)
+    enddo
+    
+    ! silhouette score
+    zs=0.
+    do jmb=1,kmb
+      zs=zs+zsil(jmb)
+    enddo
+    zs=zs/float(kmb)
+    write(nulout,*) 'silhouette score=',zs,'    (1=best, 0=neutral, -1=terrible)'
+
+    ! Representative member optimality score: % of members associated to closest RM
+    write(nulout,*) ''
+    write(nulout,*) '--- diagnostic: RM (representative member) optimality score:---'
+    nopt=0
+    zavgratio=0.
+    do jmb=1,kmb
+      iclu=kmapclu(jmb)
+      zdmin=huge(zd)
+      iclubest=-1
+      do jclu=1,kclu
+        zd=pdist(jmb,krep(jclu))
+        if(zd<zdmin)then
+          zdmin=zd
+          iclubest=jclu
+        endif
+      enddo
+      if(iclubest<0) call abor1('diagclu internal error: could not find closest RM')
+      zd=pdist(jmb,krep(iclu))
+      zratio=(zd+tiny(zd))/(zdmin+tiny(zd))
+      if(iclu==iclubest)then
+        nopt=nopt+1
+        write(nulout,'(''member,cluster=bestclu='',2(2x,i2))') jmb,iclu
+      else
+        zavgratio=zavgratio+zratio
+        write(nulout,'(''member,cluster,bestclu='',3(2x,i2),''   d,dmin,ratio='',2g15.3,f10.3)') &
+               jmb,iclu,iclubest,zd,zdmin,zratio
+      endif
+    enddo
+    write(nulout,*) 'fraction of optimal RM choices=',real(nopt)/real(kmb),'   (1=best, 0=terrible)'
+    if( nopt<kmb ) write(nulout,*) '       average distance loss=',zavgratio/real(kmb-nopt)
+
+    write(nulout,*) ''
+    return
+    end subroutine diagclu
 
 end program clust
-!----------------------------------------------------------------
-!
-real function mean(field1din,npts)
-  implicit none
-  real,dimension(:),  intent(in) 	:: field1din
-  integer, intent(in) 			:: npts 	! Number of elements of the 1d- array
-
-  mean = sum(field1din(1:npts)) / npts
-
-end function mean
-!----------------------------------------------------------------
-real function std1d(field1din,npts)
-  implicit none
-  real,dimension(:),  intent(in) 	:: field1din(:)
-  integer, intent(in) 			:: npts	        ! Number of elements of the 1d- array 
-  real					:: mean
-
-  mean = sum(field1din(1:npts)) / npts
-  std1d = SQRT (sum((field1din(1:npts)-mean)**2) / npts)
-
-end function std1d
-!----------------------------------------------------------------
-real function disteuclid(ZA,ZB,npts)
-  implicit none
-  real,dimension(:), intent(in)		:: ZA(:) 	! The two vectors
-  real,dimension(:), intent(in)		:: ZB(:)	! The two vectors
-  integer, intent(in)			:: npts		! Number of components
-
-  disteuclid = SQRT (sum( (ZA(1:npts)-ZB(1:npts))**2 ) )
-
-end function disteuclid
-!----------------------------------------------------------------
- real function distclust(icli,iclj,ncli,nclj,zmatdist)
-  implicit none
-  integer,dimension(:), intent(in)      :: icli	        ! The cluster i vector
-  integer,dimension(:), intent(in)	:: iclj		! The cluster j vector
-  integer, intent(in)			:: ncli		! The Ni items of cluster i
-  integer, intent(in)			:: nclj		! The Nj items of cluster j
-  real,dimension(:,:), intent(in)	:: zmatdist	! The distance matrix
-  integer				:: ii,jj
-  real					:: zdistmax
-
-  ! We coded the "complete-linkage" as the distance between two clusters i and j. The distance is
-  ! assumed to be the maximum one between each items of i and j
-
-  zdistmax=0.
-  do ii=1,ncli
-    do jj=1,nclj
-      if(zmatdist(icli(ii),iclj(jj))>zdistmax) zdistmax=zmatdist(icli(ii),iclj(jj))
-    enddo
-  enddo
-
-  distclust=zdistmax
-      
-end function distclust
-
-!----------------------------------------------------------------
-subroutine abor1(cdmsg)
-  character(len=*) :: cdmsg
-  print*,'ABORT: ',cdmsg
-  stop
-  return
-end subroutine abor1
-!----------------------------------------------------------------

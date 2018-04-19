@@ -929,7 +929,7 @@ ALLOCATE (ZFIELD(NNI))
  CALL READ_BUFFER_TS(KLUOUT,HINMODEL,ZFIELD)
 !
 PFIELD(:,1) = ZFIELD(:)
-PD    (:,1) = 0.
+PD    (:,1) = 0.25
 DEALLOCATE(ZFIELD)
 !
 !--------------------------------------------------------------------------------
@@ -1004,7 +1004,7 @@ ALLOCATE(PD    (NNI,3))
 ALLOCATE (ZFIELD(NNI))
 !
 PFIELD(:,1) = PTI
-PD    (:,1) = 0.
+PD    (:,1) = 0.25
 DEALLOCATE(ZFIELD)
 !
 !--------------------------------------------------------------------------------

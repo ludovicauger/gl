@@ -36,6 +36,7 @@ SUBROUTINE PERTOBS(YDGEOMETRY)
 !       Apr 2015 - LF. Meunier: No timeslot loop for uncorrelated/interchan pert.
 !       Apr 2015 - LF. Meunier: Bugfix, Optimisation, Open-MP for SATOB pert.
 !       A. Geer     12-Oct-2015   Encapsulate observation sets
+!       B.Menetrier 04-Apr-2018   New openmp directives for SATOB
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -234,7 +235,7 @@ IF (LPERT_SATOB_CORR) THEN
 
     ! Apply the perturbations
 
-  !$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JSET)
+  !$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JSET,YSET,ILEN,IGRP,IOBSTYPE)
     DO JSET=1,ISETOT
       !CP move on here from pertobs_satob_corr, avoids a 2d GENERATE_SETS in PERTOBS_SATOB_CORR
       CALL GET_SET_INFO(YOBSET,JSET,YSET)

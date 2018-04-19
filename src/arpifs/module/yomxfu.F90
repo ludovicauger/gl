@@ -51,7 +51,8 @@ LOGICAL :: LXR                               ! activates radiation XFU if .T.
 LOGICAL :: LXNEBTT                           ! activates total cloudiness XFU if .T.
 LOGICAL :: LXNEBPA                           ! activates partial cloudiness XFU if .T.
 LOGICAL :: LXCLS                             ! activates U, V, T, q and relative humidity at 2 or 10 m (time t-dt) if .T.
-LOGICAL :: LXMWINDCLS                        ! activates mean of U and V at 10 m if .T.
+LOGICAL :: LXMWINDCLS                        ! activates mean of U and V at 10 m if .T., also NU/NV if LXNUVCLS
+LOGICAL :: LXNUVCLS                          ! activates neutral U and V at 10 m (time t-dt) if .T.
 LOGICAL :: LXTTCLS                           ! activates extreme temperatures at 2 m if .T.
 LOGICAL :: LXHHCLS                           ! activates extreme relative moistures at 2 m if .T
 LOGICAL :: LXSOIL                            ! activates soil XFU if .T.
