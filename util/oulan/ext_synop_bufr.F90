@@ -640,7 +640,7 @@ SUBROUTINE EXT_SYNOP_BUFR(N_DIM_S,LAT_S,LON_S,CSTNR_S,ITYPE_S,&
                   WRITE(CSTNR,'(I5.5)') STNR_S
                   CSTNR_S(J_STN) = CSTNR
                 ELSE IF (NCONFIG.eq.2) THEN
-                  CSTNR_S(J_STN) = CSTNR
+                  CSTNR_S(J_STN) = CVALS(1)
                 END IF
                 LAT_S(J_STN) = ZALAT
                 LON_S(J_STN) = ZALON
