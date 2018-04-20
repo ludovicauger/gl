@@ -588,6 +588,12 @@
             NTEM=NTEM+1
             KTYPE=23
 
+            CASE(2007)   !--- TEMP DROP (BUFR)
+           
+            NTEDROPB=NTEDROPB+1
+            NTEM=NTEM+1
+            KTYPE=10
+
             CASE(2106)   !--- TEMP MOBILE
            
             NTEMOBI=NTEMOBI+1

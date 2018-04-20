@@ -152,7 +152,7 @@ Link_bufrtables
 if [[ $USEOBSOUL -eq 0 ]]; then
     # -s1: SYNOP SHIP observations extracted in file named synop
     # -e1 : WIGOS AMDAR will be extracted in <amdar>
-    $BINDIR/ShuffleBufr -i ${BUFRFILE} -s1 -e1 -a || { echo "SHUFFLEBUFR failed" ; exit 1 ; }
+    $BINDIR/ShuffleBufr -i ${BUFRFILE} -s3 -e1 -a || { echo "SHUFFLEBUFR failed" ; exit 1 ; }
 elif [[ $USEOBSOUL -eq 1 ]]; then
     # -s3: SYNOP SHIP observations extracted in file named ship
     # -e2 : WIGOS AMDAR will be extracted in <eamda>

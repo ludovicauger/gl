@@ -390,24 +390,28 @@ if [[ ( $ODBBASE = all  &&  ( $ANAATMO = 3DVAR || $ANAATMO = 4DVAR )) || $ODBTYP
           ln -sf "$OBSOUL" ./OBSOUL.conv
          else
           echo "synop    BUFR     synop            ${YMD} ${HH}">> refdata
+          echo "ship     BUFR     synop            ${YMD} ${HH}">> refdata
           echo "buoy     BUFR     buoy             ${YMD} ${HH}">> refdata
           echo "acar     BUFR     acar             ${YMD} ${HH}">> refdata
           echo "airep    BUFR     airep            ${YMD} ${HH}">> refdata
           echo "amdar    BUFR     amdar            ${YMD} ${HH}">> refdata
           echo "temp     BUFR     temp             ${YMD} ${HH}">> refdata
           echo "temps    BUFR     temp             ${YMD} ${HH}">> refdata
+          echo "tempd    BUFR     temp             ${YMD} ${HH}">> refdata
           echo "pilo     BUFR     profil           ${YMD} ${HH}">> refdata
 #          echo "europ    BUFR     europrofil       ${YMD} ${HH}">> refdata
           if [[ $GNSS_OBS -eq 1 ]]; then
             echo "gpssol   BUFR     gpssol           ${YMD} ${HH}">> refdata
           fi
           ln -sf "$WRK"/splitObs/synop ./BUFR.synop
+          ln -sf "$WRK"/splitObs/ship  ./BUFR.ship
           ln -sf "$WRK"/splitObs/buoy  ./BUFR.buoy
           ln -sf "$WRK"/splitObs/acars ./BUFR.acar
           ln -sf "$WRK"/splitObs/amdar ./BUFR.amdar
           ln -sf "$WRK"/splitObs/airep ./BUFR.airep
           ln -sf "$WRK"/splitObs/temp  ./BUFR.temp 
           ln -sf "$WRK"/splitObs/temps ./BUFR.temps
+          ln -sf "$WRK"/splitObs/tempd ./BUFR.tempd
           ln -sf "$WRK"/splitObs/pilo  ./BUFR.pilo
           if [[ $GNSS_OBS -eq 1 ]]; then
             ln -sf "$WRK"/splitObs/gpsso ./BUFR.gpsso
