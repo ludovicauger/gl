@@ -1506,12 +1506,22 @@ DO JLEV=1,KLEV
   ENDDO
 ENDDO
 
-  ! protect cloudiness from being 0 or 1  (needed for ACRANEB2 and ACNPART)
-  DO JLEV=KTDIA,KLEV
-    DO JLON=KIDIA,KFDIA
-      ZNEB0(JLON,JLEV)=MAX(ZEPSNEB,MIN(1._JPRB-ZEPSNEB,PCLFS(JLON,JLEV)))
-    ENDDO
+
+!     ------------------------------------------------------------------
+!     NEBULOSITE (CONVECTIVE+STRATIFORME) A TROIS NIVEAUX.
+!     DIAGNOSTIC OF THREE LEVELS (CONVECTIVE+STRATIFORM) CLOUDINESS.
+
+! protect cloudiness from being 0 or 1  (needed for ACRANEB2 and ACNPART)
+DO JLEV=KTDIA,KLEV
+  DO JLON=KIDIA,KFDIA
+    ZNEB0(JLON,JLEV)=MAX(ZEPSNEB,MIN(1._JPRB-ZEPSNEB,PCLFS(JLON,JLEV)))
   ENDDO
+ENDDO
+ 
+! calculate high, medium, low and total cloud cover
+CALL ACNPART(KIDIA,KFDIA,KLON,NTNEBU,KLEV,&
+ & PAPHIM,PAPRSFM,ZDECRD,ZNEB0,&
+ & PCLCH,PCLCM,PCLCL,PCLCT,ZCLCT_RAD)
 
  !compute temperature tendency due to microphysics
   IF (LFLEXDIA) ZTENDBKP(:,:)=PTENDT(:,:)
@@ -3153,16 +3163,6 @@ IF(LLMSE.OR.LSFORCS) THEN
      ENDDO
   ENDDO
 ENDIF
-
-!     ------------------------------------------------------------------
-!     NEBULOSITE (CONVECTIVE+STRATIFORME) A TROIS NIVEAUX.
-!     DIAGNOSTIC OF THREE LEVELS (CONVECTIVE+STRATIFORM) CLOUDINESS.
-
-
-  ! calculate high, medium, low and total cloud cover
-  CALL ACNPART(KIDIA,KFDIA,KLON,NTNEBU,KLEV,&
- & PAPHIM,PAPRSFM,ZDECRD,ZNEB0,&
- & PCLCH,PCLCM,PCLCL,PCLCT,ZCLCT_RAD)
 
 ! initialisations for CFU for Rainfalls
 DO JLEV = 0,KLEV
