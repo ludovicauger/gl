@@ -45,6 +45,7 @@
   CSURF_FILETYPE => 'CSURF_FILETYPE,',
    CPGDFILE      => 'CPGDFILE,',
    NHALO         => 0,
+   LFAGMAP       => '.TRUE.',
  },
  NAM_PGD_GRID=>{
    CGRID         => '"CONF PROJ",',
@@ -147,6 +148,7 @@
    CSURF_FILETYPE       => '"LFI   ",',
    CPREPFILE            => '"SURFXINI",',
    CPGDFILE             => '"PGD",',
+   LFAGMAP              => '.TRUE.',
  },
  NAM_PREP_SURF_ATM=>{
    CFILEPGD      =>'"PGD_host",',
@@ -218,6 +220,7 @@
   'LRESTART'            => '.TRUE.,',
   'CPREPFILE'           => '"PREP",',
   'CPGDFILE'            => '"PGD",',
+  'LFAGMAP'             => '.TRUE.',
  },
  NAM_SURF_ATM=>{
    XRIMAX=>'0.0,',
@@ -308,6 +311,7 @@
    LRESTART             => '.TRUE.,',
    XTSTEP_SURF          => '3600.,',
    XTSTEP_OUTPUT        => '3600.,',
+   LFAGMAP              => '.TRUE.',
  },
  NAM_ASSIM=>{
    LASSIM              => '.TRUE.,',
