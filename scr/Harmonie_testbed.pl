@@ -170,6 +170,33 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'AROME_3DVAR'}{'config'}  = 'AROME_3DVAR' ;
  $test_defs{'AROME_3DVAR'}{'DOMAIN'}  = 'IRELAND150';
 
+ # AROME 3DVAR using BATOR
+ $test_defs{'AROME_3DVAR_BATOR'}{'config'}      = 'AROME_3DVAR' ;
+ $test_defs{'AROME_3DVAR_BATOR'}{'DOMAIN'}      = 'SCANDINAVIA' ;
+ $test_defs{'AROME_3DVAR_BATOR'}{'VLEV'}        = 'HIRLAM_60' ;
+ $test_defs{'AROME_3DVAR_BATOR'}{'USEOBSOUL'}   = '0';
+ $test_defs{'AROME_3DVAR_BATOR'}{'CONV_SOURCE'} = 'mcp';
+ $test_defs{'AROME_3DVAR_BATOR'}{'DTG'}         = '2018020509';
+ $test_defs{'AROME_3DVAR_BATOR'}{'DTGEND'}      = '2018020512';
+ $test_defs{'AROME_3DVAR_BATOR'}{'LL_LIST'}     = '3' ;
+
+ # AROME 3DVAR using BATOR and non-conventional obs
+ $test_defs{'AROME_3DVAR_ALLOBS'}{'config'}     = 'AROME_3DVAR' ;
+ $test_defs{'AROME_3DVAR_ALLOBS'}{'DOMAIN'}     = 'SCANDINAVIA' ;
+ $test_defs{'AROME_3DVAR_ALLOBS'}{'VLEV'}       = 'HIRLAM_60' ;
+ $test_defs{'AROME_3DVAR_ALLOBS'}{'USEOBSOUL'}  = '0';
+ $test_defs{'AROME_3DVAR_ALLOBS'}{'CONV_SOURCE'} = 'mcp';
+ $test_defs{'AROME_3DVAR_ALLOBS'}{'ATOVS_SOURCE'} = 'local';
+ $test_defs{'AROME_3DVAR_ALLOBS'}{'AMSUA_OBS'}  = '1';
+ $test_defs{'AROME_3DVAR_ALLOBS'}{'AMSUB_OBS'}  = '1';
+ $test_defs{'AROME_3DVAR_ALLOBS'}{'IASI_OBS'}   = '1';
+ $test_defs{'AROME_3DVAR_ALLOBS'}{'SCATT_OBS'}  = '1';
+ $test_defs{'AROME_3DVAR_ALLOBS'}{'RADAR_OBS'}  = '0';
+ $test_defs{'AROME_3DVAR_ALLOBS'}{'GNSS_OBS'}   = '0';
+ $test_defs{'AROME_3DVAR_ALLOBS'}{'DTG'}        = '2018020509';
+ $test_defs{'AROME_3DVAR_ALLOBS'}{'DTGEND'}     = '2018020512';
+ $test_defs{'AROME_3DVAR_ALLOBS'}{'LL_LIST'}    = '3' ;
+
  # ALARO 3DVAR
  $test_defs{'ALARO_3DVAR'}{'config'}  = 'ALARO_3DVAR' ;
  $test_defs{'ALARO_3DVAR'}{'DOMAIN'}  = 'IRELAND150';
@@ -697,21 +724,27 @@ sub submission_host_defs{
            'nprocx' =>  '1',
            'nprocy' =>  '2',
            'nproc_io' =>  '1',
+           'nproc_festat' =>  '1',
          },
          '2D' => {
            'nprocx' =>  '1',
            'nprocy' =>  '2',
            'nproc_io' =>  '1',
+           'nproc_festat' =>  '1',
          },
        },
        'BIG' => {
          '1D' => {
            'nprocx' =>  '1',
            'nprocy' =>  '2',
+           'nproc_io' =>  '1',
+           'nproc_festat' =>  '1',
          },
          '2D' => {
            'nprocx' =>  '1',
            'nprocy' =>  '2',
+           'nproc_io' =>  '1',
+           'nproc_festat' =>  '1',
          },
        },
     },
@@ -722,11 +755,13 @@ sub submission_host_defs{
            'nprocx' =>  '1',
            'nprocy' =>  '4',
            'nproc_io' =>  '2',
+           'nproc_festat' =>  '1',
          },
          '2D' => {
            'nprocx' =>  '2',
            'nprocy' =>  '2',
            'nproc_io' =>  '2',
+           'nproc_festat' =>  '1',
          },
        },
        'BIG' => {
@@ -734,11 +769,13 @@ sub submission_host_defs{
            'nprocx' =>  '1',
            'nprocy' =>  '8',
            'nproc_io' =>  '2',
+           'nproc_festat' =>  '1',
          },
          '2D' => {
            'nprocx' =>  '2',
            'nprocy' =>  '4',
            'nproc_io' =>  '2',
+           'nproc_festat' =>  '1',
          },
        },
     },
