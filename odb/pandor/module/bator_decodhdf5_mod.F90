@@ -104,7 +104,7 @@ SUBROUTINE InitHdf5(Fct)
     call h5open_f(Error)
     if (Error == 0) then
       call h5get_libversion_f(MajNum,MinNum,RelNum,Error)
-      if (Error == 0 .and. MajNum >=1 .and. MinNum > 7 .and. RelNum > 7) then
+      if (Error == 0 .and. MajNum >=1 .and. ((MinNum == 8 .and. RelNum > 7) .or. MinNum >8)) then
         write(batout,'("*** INFO - BATOR : HDF5 Fortran interface initialized")')
         write(batout, '("*** INFO - BATOR : HDF5 library V.",I1,".",I1,".",I2)') MajNum,MinNum,RelNum
         HdfIntKindType  = h5kind_to_type(jpib,H5_INTEGER_KIND)
