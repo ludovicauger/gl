@@ -44,7 +44,7 @@ USE MODD_SNOW_PAR,  ONLY : XEMISSN, XANSMIN, XANSMAX, &
                            XAGLAMIN, XAGLAMAX, XHGLA, &
                            XWSNV, XZ0SN, XZ0HSN, &
                            XZ0SN_ICE, XZ0HSN_ICE, &
-                           XTAU_SMELT
+                           XTAU_SMELT,D95_ZTN_LIMIT
 !
 USE MODI_GET_LUOUT
 USE MODI_OPEN_NAMELIST
@@ -65,7 +65,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 NAMELIST/NAM_SURF_CSTS/ XEMISSN, XANSMIN, XANSMAX, XAGLAMIN, XAGLAMAX, &
                         XALBWAT, XALBCOEF_TA96, XALBSCA_WAT, XEMISWAT, &
                         XALBWATICE, XEMISWATICE, XHGLA, XWSNV, XCFFV,  &
-                        XZ0SN, XZ0HSN, XTAU_SMELT, XZ0SN_ICE, XZ0HSN_ICE
+                        XZ0SN, XZ0HSN, XTAU_SMELT, XZ0SN_ICE,          &
+                        XZ0HSN_ICE, D95_ZTN_LIMIT
 !
 !-------------------------------------------------------------------------------
 !*	 1. Default values
@@ -142,6 +143,10 @@ XZ0HSN_ICE = 0.0001
 ! dependence of melt when snow fraction < unity.
 !
 XTAU_SMELT = 300.
+!
+! Limit snow temperature in melting calculations
+D95_ZTN_LIMIT = .FALSE.
+!
 !
 !-------------------------------------------------------------------------------
 !*	 2. User values
