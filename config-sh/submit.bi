@@ -23,7 +23,7 @@ $TARGETNODE  = $SMSHOST;
 #
 $ompthreads=1;
 ##Forecast
-$ompth_fc = 1;
+$ompth_fc = 2;
 # use hyper-threading iff omp_threads > 1
 $tpn_fc = ( $ompth_fc == 1 ? 16 : int(32/$ompth_fc) );
 
@@ -218,6 +218,8 @@ $job_list{'Prepare_pgd_lfi'}{'WALLTIME'} = $submit_type.'  -t 2:00:00';
 $job_list{'Prep_ini_surfex'}{'WALLTIME'} = $submit_type.'  -t 2:00:00';
 $job_list{'Archive_mars'}{'WALLTIME'}    = $submit_type.'  -t 1:00:00';
 $job_list{'Canari'}{'WALLTIME'}          = $submit_type.'  -t 2:00:00';
+
+$job_list{'Canari'}{'ZDR_HOOK_IGNORE_SIGNALS'} = 'export DR_HOOK_IGNORE_SIGNALS=8' ;
 
 # Environment variables settings
 $job_list{'Listen2file'}{'ZLISTENER_MAXPIDS'} = 'export LISTENER_MAXPIDS=3';

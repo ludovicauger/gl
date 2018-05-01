@@ -199,7 +199,7 @@ $par_job{'ZZJOBINFO'}       = 'echo "==> JobID:$SLURM_JOB_ID, nodes:$SLURM_JOB_N
 
 # Parallell jobs
 @par_list    = ('Makeup','Dfi','Forecast','Minim','Screening','Canari','Postpp',
-                'gl_bd','Listen4Makegrib','4DVprolog','4DVscreen','4DVminim','4DVtraj',
+                'gl_bd','Listen2file','4DVprolog','4DVscreen','4DVminim','4DVtraj',
                 'TL_test','AD_test','Prep_ini_surfex','Bator',
                 'fph2l','fpl2h_fg','fpl2h_an','obsmon_stat_sfc','obsmon_stat_ecma','obsmon_stat_ccma');
 
@@ -260,7 +260,7 @@ $job_list{'Listen4Postpp'}{'TASKS_PER_NODE'} = $submit_type.' --ntasks-per-node=
 
 # Change timing
 $job_list{'Listen4Postpp'}{'WALLTIME'}   = $submit_type.'  -t 3:30:00';
-$job_list{'Listen4Makegrib'}{'WALLTIME'} = $submit_type.'  -t 3:30:00';
+$job_list{'Listen2file'}{'WALLTIME'}     = $submit_type.'  -t 3:30:00';
 $job_list{'Listen'}{'WALLTIME'}          = $submit_type.'  -t 3:30:00';
 $job_list{'Forecast'}{'WALLTIME'}        = $submit_type.'  -t 3:30:00';
 $job_list{'Climate'}{'WALLTIME'}         = $submit_type.'  -t 2:00:00';
@@ -275,10 +275,10 @@ $job_list{'Prep_ini_surfex'}{'WALLTIME'} = $submit_type.'  -t 2:00:00';
 $job_list{'Archive_mars'}{'WALLTIME'}    = $submit_type.'  -t 1:00:00';
 
 # Environment variables settings
-$job_list{'Listen4Makegrib'}{'ZLISTENER_MAXPIDS'} = 'export LISTENER_MAXPIDS=1';
-$job_list{'Listen4Makegrib'}{'ZMPPEXEC'}          = 'export MPPEXEC="mpprun -np 1"';
-$job_list{'Listen4Makegrib'}{'ZOMP_NUM_THREADS'}  = 'export OMP_NUM_THREADS=16';
-$job_list{'Listen4Makegrib'}{'NTPC'}              = $submit_type.' --ntasks-per-core=2';
+$job_list{'Listen2file'}{'ZLISTENER_MAXPIDS'} = 'export LISTENER_MAXPIDS=1';
+$job_list{'Listen2file'}{'ZMPPEXEC'}          = 'export MPPEXEC="mpprun -np 1"';
+$job_list{'Listen2file'}{'ZOMP_NUM_THREADS'}  = 'export OMP_NUM_THREADS=16';
+$job_list{'Listen2file'}{'NTPC'}              = $submit_type.' --ntasks-per-core=2';
 
 
 # Set NPOOLS correctly
@@ -327,7 +327,7 @@ $job_list{'Fldextr_all'}{'TASKS_PER_NODE'} = $submit_type.' --ntasks-per-node='.
 $job_list{'Fldextr_all'}{'ZOMP_NUM_THREADS'}  = 'export OMP_NUM_THREADS='.$ompth_1nod;
 $job_list{'Fldextr_all'}{'ZKMP_STACKSIZE'}    = 'export KMP_STACKSIZE=128m';
 $job_list{'Fldextr_all'}{'ZKMP_AFFINITY'}     = 'export KMP_AFFINITY=scatter';
-$job_list{'Listen4Makegrib'}{'NODES'}   = $submit_type.' -N '.&Env('MAKEGRIB_LISTENERS',$ENSMBR);
+$job_list{'Listen2file'}{'NODES'}   = $submit_type.' -N '.&Env('MAKEGRIB_LISTENERS',$ENSMBR);
 $job_list{'PertAna'}{'ZOMP_NUM_THREADS'}  = 'export OMP_NUM_THREADS='.$ompth_1nod;
 $job_list{'PertAna'}{'ZKMP_STACKSIZE'}    = 'export KMP_STACKSIZE=128m';
 my $bdint = $ENV{PERTDIA_BDINT} || 1;

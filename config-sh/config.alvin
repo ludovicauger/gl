@@ -13,6 +13,10 @@ export SCRATCH
 SCRATCH=/nobackup/prod1/$USER/harmonie
 [ -d ${SCRATCH}/tmp ] || mkdir -p ${SCRATCH}/tmp
 
+export RUNHAR
+RUNHAR=${RUNHAR:-$HOME/run/$EXP/${DTG:8:2}}
+[ -d $RUNHAR ] || mkdir -p $RUNHAR
+
 # Experiment identifier and directories
 # EXP is defined when an experiment is started by "Harmonie start ..."
 EXP=${EXP?"Give 'experiment' identifier EXP before running this script"}
@@ -24,6 +28,7 @@ export HM_CMODS=	                # user modifications to all experiments, in FPF
 # Load modules needed
 . /usr/share/Modules/init/sh
 module purge
+module load nsc-default
 module load buildenv-intel/2015-1  
 module load netcdf/4.3.2-i1501-hdf5-1.8.14
 module load hdf5/1.8.14-i1501
@@ -89,7 +94,7 @@ export HM_SAT_CONST=/home/cooper/harmonie/sat_const/cy38h1.2
 export HM_CLDATA=/home/cooper/harmonie/climate
 export E923_DATA_PATH=$HM_CLDATA/E923_DATA/38h1.1
 export PGD_DATA_PATH=$HM_CLDATA/PGD
-export ECOCLIMAP_DATA_PATH=$HM_CLDATA/ECOCLIMAP
+export ECOCLIMAP_DATA_PATH=$HM_CLDATA/ECOCLIMAP/40h1.2
 export GMTED2010_DATA_PATH=$HM_CLDATA/GMTED2010
 
 # svn exclude, set this empty if you also would like to syncronize the svn directories
@@ -126,6 +131,7 @@ export CPP="cpp -w" # Fewer warnings from Makeup_configure
 export RSYNC="rsync --no-acls --inplace"
 
 # For (mini-)SMS and mXCDP
+export SMSMETER=${SMSMETER-$HM_LIB/msms/smsmeter}
 export CDP=${CDP-$HM_LIB/msms/sms_cdp}
 export JOBOUTDIR=$HM_DATA                            # directory of job stdout/stderr files
 export PERL_TK=perl                                  # Perl with Tk

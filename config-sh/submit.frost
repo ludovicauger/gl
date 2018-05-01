@@ -50,7 +50,7 @@ $ompth_1nod = 16;
 # Number of processors and pools
 if ( $is_arome_ctl ) {
   if ( $is_production ) {
-      $nprocx=31;
+      $nprocx=36;
       $nprocy=32;
   }else{
     $nprocx=6;
@@ -58,7 +58,7 @@ if ( $is_arome_ctl ) {
   }
 }else{
   if ( $is_production ) {
-    $nprocx=28;
+    $nprocx=26;
     $nprocy=32;
   }else{
     $nprocx=4;
