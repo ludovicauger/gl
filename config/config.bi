@@ -1,4 +1,5 @@
-ARCH=krypton
+ARCH=bi
+MAKEUP=yes
 
 
 # CPP
@@ -35,25 +36,30 @@ RMDIR   := rmdir
 #
 
 ALADINFLAG := -DALADIN
-NETCDFFLAG := -DNETCDF
+NETCDFFLAG := -DUSE_NETCDF
 
 AUXLIBS ?= /home/harmonie/auxlibs/cy38h1
 
 ifeq ($(ALADINFLAG),-DALADIN)
-FAPATH ?= /nobackup/smhid9/sm_uandr/hm_home/krypton_build_trunk_mkp_12201/repository_copy/src
+FAPATH ?= /nobackup/smhid13/sm_uandr/hm_home/bi_trunk/lib/src/
 FAINC_PATH ?= $(FAPATH)
 FALIB_PATH ?= $(FAPATH)
 
 include $(ROOTDIR)/config/mod_inc_list
 
-FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbip.local -larp.local -ltal.local -ltfl.local -lxla.local -lxrd.local -lsurfex.local -lmse.local -Xlinker -\)  -L$(AUXLIBS) -lmpi_serial
+ ifeq ($(MAKEUP),yes)
+  FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbiper -larpifs -ltrans -letrans -lalgor -lifsaux -lsurfex -lmse -Xlinker -\) -lmpi_serial
 
+ else
+  FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbip.local -larp.local -ltal.local -ltfl.local -lxla.local -lxrd.local -lsurfex.local -lmse.local -Xlinker -\)  -L$(AUXLIBS) -lmpi_serial
+
+ endif
 endif
 
-ifeq ($(NETCDFFLAG),-DNETCDF)
+ifeq ($(NETCDFFLAG),-DUSE_NETCDF)
 NCLIB := -L$(NETCDF_DIR)/lib -lnetcdf -lnetcdff -Wl,-rpath=$(NETCDF_DIR)/lib
 NCINC := -I$(NETCDF_DIR)/include/
-NCMOD := -L$(NETCDF_DIR)/include/
+NCMOD := -I$(NETCDF_DIR)/include/
 endif
 
 # Flags
