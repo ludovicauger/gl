@@ -36,6 +36,11 @@ my %STSGNF = ( 'unknown'  => 0, 'complete'=> 1, 'queued'   => 2,
 ## What kind of signal transport?
 my($ua,$whome,$flagdir);
 if ( $ENV{mSMS_SIGNAL_TRANSPORT} eq 'http' ) {
+  ## Hack around the proxy settings at ECMWF
+  if ( exists $ENV{no_proxy} and $ENV{mSMS_URL} =~ m|http://(\w+)\:| ) {
+      my $mhost = $1;
+      $ENV{no_proxy} .= ",$mhost" unless( $ENV{no_proxy} =~ m|\b$mhost\b| );
+  } ## end of hack
   $ua = new LWP::UserAgent();
   if ($ua) {
     $ua->agent("msms_client");
