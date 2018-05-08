@@ -36,7 +36,7 @@
 
       REAL(KIND=jprb),    PARAMETER :: err_ind = -99._jprb
       INTEGER(KIND=jpim), PARAMETER :: version_flag = 4
-      INTEGER(KIND=jpim), PARAMETER :: maxsvar      = 35
+      INTEGER(KIND=jpim), PARAMETER :: maxsvar      = 36
       INTEGER(KIND=jpim), PARAMETER :: n_dim_s      = 20000
       INTEGER(KIND=jpim), PARAMETER :: n_dim_t      = 2000
       INTEGER(KIND=jpim), PARAMETER :: maxpatch     = 2
@@ -117,6 +117,7 @@
      &         tm_s(:),tmp1_s(:),tmp2_s(:),                             &
      &         tx_s(:),txp1_s(:),txp2_s(:),                             &
      &         pp_s(:),                                                 &
+     &         ps_s(:),                                                 &
      &         fi_s(:),                                                 &
      &         rr_s(:),                                                 &
      &         gu_s(:),                                                 &
@@ -153,6 +154,7 @@
      &    fis_t(:)
 !
       REAL(KIND=jprb)     pmsl_s(n_dim_s),                              &
+                           pss_s(n_dim_s),                              &
      &          t2m_s(n_dim_s,0:maxpatch),                              &
      &         td2m_s(n_dim_s,0:maxpatch),                              &
      &          q2m_s(n_dim_s,0:maxpatch),                              &
@@ -756,6 +758,11 @@
       acct(j) = 0
 
       j=j+1
+      ps_s => allvar(j,:)
+      desc(j) = 'PSS'
+      acct(j) = 0
+
+      j=j+1
       pp_s => allvar(j,:)
       desc(j) = 'PS'
       acct(j) = 0
@@ -916,6 +923,7 @@
       endif
 
       pmsl_s   = err_ind
+      pss_s    = err_ind
       ntotal_s = err_ind
       q2m_s    = err_ind
       td2m_s   = err_ind
@@ -1024,7 +1032,7 @@
       endif
 
       CALL horint_s(modgeo%nlon,modgeo%nlat,npatch,maxpatch,            &
-     &              pmsl,ntotal,vis,q2m,td2m,                           &
+     &              ps,pmsl,ntotal,vis,q2m,td2m,                        &
      &              cb,lc,n75,                                          &
      &              t2m,rh2m,u10m,v10m,accprt,                          &
      &              fis,mask,                                           &
@@ -1033,7 +1041,7 @@
      &              n_dim_s,n_s,                                        &
      &              lat_s,lon_s,                                        &
      &              inside_s,                                           &
-     &              pmsl_s,ntotal_s,vis_s,q2m_s,                        &
+     &              pmsl_s,pss_s,ntotal_s,vis_s,q2m_s,                  &
      &              cb_s,lc_s,n75_s,                                    &
      &              td2m_s,t2m_s,rh2m_s,u10m_s,v10m_s,                  &
      &              accprt_s,fi_s,                                      &
@@ -1042,7 +1050,7 @@
      &              w10m_up_max, w10m_up_min,                           &
      &              prec_up_max, prec_up_min,                           &
      &              modgeo,syngeo,iexclude,                             &
-     &              n_s,height_s(1:n_s),lmrgp,                          &
+     &              height_s(1:n_s),lmrgp,                              &
      &              scan_radius,search_radius,err_ind)
 
       DEALLOCATE(t2m,td2m,rh2m,q2m,u10m,v10m,accprt,tmin,tmax)
@@ -1245,6 +1253,7 @@
      &      nn_s(j) = float(nint(ntotal_s(j)*8._jprb))
 
             pp_s(j) = pmsl_s(j)*0.01_jprb
+            ps_s(j) =  pss_s(j)*0.01_jprb
             IF ( .NOT. is_analysis ) &
             rr_s(j) = accprt_s(j)
             fi_s(j) = fi_s(j) / gravit

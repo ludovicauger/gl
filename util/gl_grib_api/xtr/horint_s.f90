@@ -1,5 +1,5 @@
       subroutine horint_s(nx,ny,np,mp,                                  &
-     &                   pmsl,ntotal,vis,q2m,td2m,                      &
+     &                   ps,pmsl,ntotal,vis,q2m,td2m,                   &
      &                   cb,lc,n75,                                     &
      &                   t2m,rh2m,u10m,v10m,accprt,                     &
      &                   fis,mask,                                      &
@@ -12,7 +12,7 @@
      &                   maxobs,nobs,                                   &
      &                   llat,llon,                                     &
      &                   inside_obs,                                    &
-     &                   pmsl_obs,ntotal_obs,vis_obs,q2m_obs,           &
+     &                   pmsl_obs,pss_obs,ntotal_obs,vis_obs,q2m_obs,   &
      &                   cb_obs,lc_obs,n75_obs,                         &
      &                   td2m_obs,t2m_obs,rh2m_obs,                     &
      &                   u10m_obs,v10m_obs,                             &
@@ -25,7 +25,7 @@
      &                   prec_up_max,prec_up_min,                       &
 
      &                   modgeo,obsgeo,iexclude,                        &
-     &                   n_s,height_s,lmrgp,                            &
+     &                   height_s,lmrgp,                                &
      &                   scan_radius,search_radius,                     &
      &                   err_ind)
 !
@@ -43,9 +43,10 @@
 !
 !     Input and output parameters
 !
-      integer(kind=jpim) nx,ny,np,mp,kobs,iexclude,n_s,                 &
-     &        scan_radius,search_radius,i
+      integer(kind=jpim) nx,ny,np,mp,kobs,iexclude,                     &
+     &        scan_radius,search_radius,i,nobs
       real(kind=jprb) pmsl(nx,ny),                                      &
+     &       ps(nx,ny),                                                 &
      &      fis(nx,ny),                                                 &
      &      t2m(nx,ny,0:mp),                                            &
      &     td2m(nx,ny,0:mp),                                            &
@@ -62,17 +63,18 @@
      &       lc(nx,ny),                                                 &
      &      n75(nx,ny),                                                 &
      &   ntotal(nx,ny),                                                 &
-     &   height_s(n_s),                                                 &
      &     gust(nx,ny),                                                 &
      &     gus1(nx,ny),                                                 &
-     &     wmax(nx,ny)
+     &     wmax(nx,ny),                                                 &
+     &   height_s(nobs)
 
       logical mask(nx,ny),lmrgp,found_patch
-      integer(kind=jpim) maxobs,nobs, ii,jj
+      integer(kind=jpim) maxobs,ii,jj
       logical inside_obs(maxobs)
       real(kind=jprb) llat(maxobs),llon(maxobs)
       real(kind=jprb)  fis_obs(maxobs),                                 &
      &     pmsl_obs(maxobs),                                            &
+     &     pss_obs(maxobs),                                             &
      &      t2m_obs(maxobs,0:mp),                                       &
      &     td2m_obs(maxobs,0:mp),                                       &
      &      q2m_obs(maxobs,0:mp),                                       &
@@ -101,8 +103,9 @@
 
       type(geometry) :: modgeo,obsgeo
       integer(kind=jpim) :: order
-      real(kind=jprb) :: err_ind
-      logical :: treat_pmsl,mask2(nx,ny)
+      real(kind=jprb) :: err_ind,lnp(nx,ny), &
+                         ps_obs(nobs)
+      logical :: treat_pmsl,treat_pss,mask2(nx,ny)
 !
 !-------------------------------------------------------------------------------
 !
@@ -111,6 +114,7 @@
       int_print = 0
 !
       treat_pmsl = ALL( pmsl > 0._jprb )
+      treat_pss  = ALL( ps > 0._jprb )
 !
       do ii = 1, nx
       do jj = 1, ny
@@ -161,10 +165,16 @@
       ENDIF
 
       if ( treat_pmsl ) then
-        pmsl = log( pmsl )
+        lnp = log( pmsl )
         CALL interpolate(order,                                         &
-     &     modgeo%nlon,modgeo%nlat,pmsl,                                &
+     &     modgeo%nlon,modgeo%nlat,lnp,                                 &
      &     nobs,1,pmsl_obs(1:nobs))
+      endif
+      if ( treat_pss ) then
+        lnp = log( ps )
+        CALL interpolate(order,                                         &
+     &     modgeo%nlon,modgeo%nlat,lnp,                                 &
+     &     nobs,1,pss_obs(1:nobs))
       endif
 
       DO i=0,np
@@ -311,10 +321,17 @@
         do kobs=1,nobs
          if( inside_obs(kobs) ) pmsl_obs(kobs) = exp(pmsl_obs(kobs))
         end do
-!
-        pmsl = exp( pmsl )
       endif
 !
+      if ( treat_pss ) then
+        do kobs=1,nobs
+         if( inside_obs(kobs) ) then
+           ps_obs(kobs) = exp(pss_obs(kobs))
+         endif
+        end do
+        pss_obs(1:nobs) = ps_obs(1:nobs)
+      endif
+
       CALL clear_interpol
 !
 !-------------------------------------------------------------------------------
