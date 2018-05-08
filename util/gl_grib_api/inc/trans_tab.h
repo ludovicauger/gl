@@ -2380,6 +2380,18 @@ trans_tab( i ) = trans('SWU_WAT_6       ',' ',' ',1,001,119,t%level+6,hag,0,'SW 
 t%level = 800
 
 i = i + 1
+trans_tab( i ) = trans('DSNOW_T_ISBA    ',' ',' ',1,001,066,    0,hag,0,'Snow depth',hgt)
+i = i + 1
+trans_tab( i ) = trans('WSNOW_T_ISBA    ',' ',' ',1,001,013,    0,hag,0,'Total snow reservoir',water)
+i = i + 1
+trans_tab( i ) = trans('TSNOW_T_ISBA    ',' ',' ',1,001,111,    0,hag,0,'Total snow temperature',temp)
+i = i + 1
+trans_tab( i ) = trans('DSN_T_ISBA      ',' ',' ',1,001,066,    0,hag,0,'Snow depth',hgt)
+i = i + 1
+trans_tab( i ) = trans('WSN_T_ISBA      ',' ',' ',1,001,013,    0,hag,0,'Total snow reservoir',water)
+i = i + 1
+trans_tab( i ) = trans('TSN_T_ISBA      ',' ',' ',1,001,111,    0,hag,0,'Total snow temperature',temp)
+i = i + 1
 trans_tab( i ) = trans('RI_ISBA         ',' ',' ',1,001,001,t%level,hag,0,'Ri num isba','')
 i = i + 1
 trans_tab( i ) = trans('RNC_ISBA        ',' ',' ',1,001,002,t%level,hag,4,'Net radiation isba','')
@@ -2563,6 +2575,37 @@ i = i + 1
 trans_tab( i ) = trans('DRAIN_ISBA      ',' ',' ',1,001,129,t%level+1,hag,0,'Drainage - exceedence of field capacity','')
 i = i + 1
 trans_tab( i ) = trans('SNOMLT_ISBA     ',' ',' ',1,001,099,t%level,hag,0,'Snow melt','')
+
+!
+! ISBA - PATCH 1 
+!
+
+t%level = 830
+
+i = i + 1
+trans_tab( i ) = trans('X001TG1         ',' ',' ',1,001,011,t%level,hag,0,'Surface temperature patch','')
+i = i + 1
+trans_tab( i ) = trans('X001TG2         ',' ',' ',1,001,011,t%level+1,hag,0,'Second soil temperature patch','')
+i = i + 1
+trans_tab( i ) = trans('X001WG1         ',' ',' ',1,001,086,t%level,hag,0,'Sfc liq. vol. wat. cont. patch','')
+i = i + 1
+trans_tab( i ) = trans('X001WG2         ',' ',' ',1,001,086,t%level+1,hag,0,'Root liq. vol. wat. cont. patch','')
+i = i + 1
+
+!
+! ISBA - PATCH 2 
+!
+
+t%level = 840
+i = i + 1
+trans_tab( i ) = trans('X002TG1         ',' ',' ',1,001,011,t%level,hag,0,'Surface temperature patch','')
+i = i + 1
+trans_tab( i ) = trans('X002TG2         ',' ',' ',1,001,011,t%level+1,hag,0,'Second soil temperature patch','')
+i = i + 1
+trans_tab( i ) = trans('X002WG1         ',' ',' ',1,001,086,t%level,hag,0,'Sfc liq. vol. wat. cont. patch','')
+i = i + 1
+trans_tab( i ) = trans('X002WG2         ',' ',' ',1,001,086,t%level+1,hag,0,'Root liq. vol. wat. cont. patch','')
+
 
 !
 ! Town Energy Balance model
