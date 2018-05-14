@@ -452,16 +452,17 @@ SUBROUTINE any2harm(infile,outfile)
 
    surfkey%shortname = mlevkey(jj)%shortname
    surfkey%pid       = mlevkey(jj)%pid
-   surfkey%level     = 001
+   surfkey%level     = ingeo%nlev
    IF ( nplev > 0 ) THEN
      surfkey%levtype   = 'isobaricInhPa'
    ELSE
      surfkey%levtype   = 'hybrid'
    ENDIF
    surfkey%tri       = readkey(ii_ps)%tri
-   CALL soft_check_key(surfkey,readkey,nreadkey)
 
-   IF ( readkey(surfkey%pos)%pos /= -1 ) CYCLE
+   CALL soft_check_key(surfkey,glist(gid)%key,glist(gid)%nkey)
+
+   IF ( surfkey%pos /= -1 ) CYCLE
    mlevkey(jj)%intpm = -1
 
  ENDDO

@@ -162,7 +162,7 @@ SUBROUTINE setup_readkey(gid,nreadkey,npppkey,do_plev)
             IF (key%pos == -1 ) THEN
               CALL print_grib_api_key('Not found in file',tmpkey(i))
             ELSE
-              ctmp = 'Found name '//TRIM(key%faname)//' '
+              ctmp = 'Found name '//TRIM(key%faname)//':'
               IF (printlev > 0 ) CALL print_grib_api_key(ctmp,key)
               nreadkey = nreadkey + 1 
               readkey(nreadkey) = key
