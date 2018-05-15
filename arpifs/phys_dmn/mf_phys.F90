@@ -373,6 +373,7 @@ SUBROUTINE MF_PHYS(YDGEOMETRY,YDGMV,YDSURF,&
 !                                        in aplpar.F90 argument.
 !       2016-10, P. Marguinaud : Port to single precision
 !       2017-12, J. Masek: Shifted dimensioning of PGMU0.
+!       2018-05, R. Brozkova: Passing of diagnostic hail from APLPAR.
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -1171,7 +1172,7 @@ IF (LLDIAB.AND.(.NOT.LMPA)) THEN
        & ZQSATS , PRUISL , PRUISP , PRUISS ,&
        & PUCLS  , PVCLS  , PNUCLS , PNVCLS , PTCLS  ,&
        & PQCLS  , PRHCLS , PCLCT  , PCLCH  , PCLCM  , PCLCL  ,&
-       & PCLCC  , PCAPE  , ICLPH  , PCLPH  , PVEIN  , PUGST  , PVGST  ,&
+       & PCLCC  , PCAPE  , ICLPH  , PCLPH  , PVEIN  , PUGST  , PVGST  , PDIAGH,&
        & PGFL(1,1,YEZDIAG(1)%MP), PSP_SG(1,YSP_SG%YF%MP1), ZTENDPTKE, ZKUROV_H, ZKTROV_H,&
        & PDERNSHF, ZTENDEXT_DEP, PSD_VD(1,YSD_VD%YSUND%MP),PTRAJ_PHYS,&
        & ZEDR, YDDDH, PSP_SB(1,1,YSP_SB%YT%MP1), PSP_RR(1,YSP_RR%YW%MP1), &
@@ -1284,7 +1285,7 @@ IF (LLDIAB.AND.(.NOT.LMPA)) THEN
        & ZQSATS , PRUISL , PRUISP , PRUISS ,&
        & PUCLS  , PVCLS  , PNUCLS , PNVCLS , PTCLS  ,&
        & PQCLS  , PRHCLS , PCLCT  , PCLCH  , PCLCM  , PCLCL  ,&
-       & PCLCC  , PCAPE  , ICLPH  , PCLPH  , PVEIN  , PUGST  , PVGST  ,&
+       & PCLCC  , PCAPE  , ICLPH  , PCLPH  , PVEIN  , PUGST  , PVGST  , PDIAGH ,&
        & PGFL(1,1,YEZDIAG(1)%MP), PSP_SG(1,YSP_SG%YF%MP1), ZTENDPTKE, ZKUROV_H, ZKTROV_H ,&
        & PDERNSHF, ZTENDEXT_DEP, PSD_VD(1,YSD_VD%YSUND%MP),PTRAJ_PHYS,&
        & ZEDR,YDDDH, PSP_SB(1,1,YSP_SB%YT%MP1), PSP_RR(1,YSP_RR%YW%MP1), &

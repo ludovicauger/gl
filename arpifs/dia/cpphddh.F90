@@ -192,7 +192,8 @@ SUBROUTINE CPPHDDH( &
 !   T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !   K. Yessad (July 2014): Move some variables.
 !   R. El Khatib 02-May-2016 Optimizations (make use of memcpy)
-
+!   R. Brozkova (May 2018): fix of swapped convective and resolved precipitation
+!                           enthalpy
 !-------------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -462,14 +463,14 @@ IF ( LHDHKS ) THEN
       ENDDO
     ENDIF
     DO JLEV = 0, KFLEV
-!     FCTPRECCSCOL
-      PDHCV(KSTART:KPROF,JLEV,IDH+23) = PFHPCL(KSTART:KPROF,JLEV)
-!     FCTPRECCSCON
-      PDHCV(KSTART:KPROF,JLEV,IDH+24) = PFHPCN(KSTART:KPROF,JLEV)
 !     FCTPRECCSSTL
-      PDHCV(KSTART:KPROF,JLEV,IDH+25) = PFHPSL(KSTART:KPROF,JLEV)
+      PDHCV(KSTART:KPROF,JLEV,IDH+23) = PFHPSL(KSTART:KPROF,JLEV)
 !     FCTPRECCSSTN
-      PDHCV(KSTART:KPROF,JLEV,IDH+26) = PFHPSN(KSTART:KPROF,JLEV)
+      PDHCV(KSTART:KPROF,JLEV,IDH+24) = PFHPSN(KSTART:KPROF,JLEV)
+!     FCTPRECCSCOL
+      PDHCV(KSTART:KPROF,JLEV,IDH+25) = PFHPCL(KSTART:KPROF,JLEV)
+!     FCTPRECCSCON
+      PDHCV(KSTART:KPROF,JLEV,IDH+26) = PFHPCN(KSTART:KPROF,JLEV)
     ENDDO
   ELSE
     DO JLEV = 0, KFLEV
