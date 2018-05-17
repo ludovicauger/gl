@@ -26,7 +26,7 @@ SUBROUTINE INITAPLPAR &
  & PNEIJ  , PVEG   , PQS    , PQSATS , PRUISL , PRUISP , PRUISS , &
  & PUCLS  , PVCLS  , PNUCLS , PNVCLS ,PTCLS  ,&
  & PQCLS  , PRHCLS , PCLCT  , PCLCH  , PCLCM  , PCLCL  , PCLCC  ,&
- & PCAPE  , KCLPH  , PCLPH  , PVEIN  , PUGST  , PVGST  , PTDISS)
+ & PCAPE  , KCLPH  , PCLPH  , PVEIN  , PUGST  , PVGST  , PDIAGH , PTDISS)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -320,6 +320,8 @@ USE YOM_YGFL  ,ONLY : YGFL
 ! PUGST      : U-COMPONENT OF GUSTS (DIAGNOSTIC).
 ! PVGST      : SORTIE DIAGNOSTIQUE DES RAFALES EN Y
 ! PVGST      : V-COMPONENT OF GUSTS (DIAGNOSTIC).
+! PDIAGH     : DIAGNOSTQUE DE LA GRELE.
+! PDIAGH     : HAIL DIAGNOSTICS.
 ! PTDISS     : TKE dissipation tendency (m2/s3)
 
 !     Method.
@@ -346,6 +348,7 @@ USE YOM_YGFL  ,ONLY : YGFL
 !        2011-06: M. Jerczynski - some cleaning to meet norms
 !        R. El Khatib 03-Sep-2014 Use full array syntax for an optimal use of fast memset
 !        P. Marguinaud 04-Oct-2016 Port to single precision
+!        R. Brozkova 05-2018: Initialization of diagnostic hail PDIAGH 
 !     ----------------------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -489,6 +492,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLPH(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVEIN(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUGST(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVGST(KLON)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIAGH(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTDISS(KLON,KLEV)
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KCLPH(KLON)
 
@@ -634,6 +638,7 @@ PCLPH   (:) = 0.0_JPRB
 PVEIN   (:) = 0.0_JPRB
 PUGST   (:) = 0.0_JPRB
 PVGST   (:) = 0.0_JPRB
+PDIAGH  (:) = 0.0_JPRB
 
 KCLPH(:) = KLEV
 

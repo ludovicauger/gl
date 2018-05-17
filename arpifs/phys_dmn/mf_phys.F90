@@ -1033,7 +1033,7 @@ CALL INITAPLPAR ( KST, KEND, NPROMA, NFLEVG, NTSSG, YSP_SBD%NLEVS,&
   & ZNEIJ  , ZVEG   , PQS    , ZQSATS , PRUISL , PRUISP , PRUISS ,&
   & PUCLS  , PVCLS  , PNUCLS , PNVCLS , PTCLS  ,&
   & PQCLS  , PRHCLS , PCLCT  , PCLCH  , PCLCM  , PCLCL  , PCLCC  ,&
-  & PCAPE  , ICLPH  , PCLPH  , PVEIN  , PUGST  , PVGST  , ZEDR)
+  & PCAPE  , ICLPH  , PCLPH  , PVEIN  , PUGST  , PVGST  , PDIAGH , ZEDR)
 
 !*       2.    Complete physics.
 !              -----------------

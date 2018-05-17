@@ -1,7 +1,7 @@
 ALARO-1 bugfix for cy43t2_bf.08
 -------------------------------
 
-Date: 15-May-2018
+Date: 17-May-2018
 -----
 
 Description:
@@ -33,6 +33,7 @@ model configurations:
    (R. Brozkova):
 
      arpifs/phys_dmn/aplpar.F90
+     arpifs/phys_dmn/initaplpar.F90
      arpifs/phys_dmn/mf_phys.F90
 
 5) fix to pass correctly convective and resolved precipitation enthalpy
@@ -68,7 +69,7 @@ Base cycle: cy43t2_bf.07
 Target cycle: cy43t2_bf.08
 -------------
 
-List of modified files (11):
+List of modified files (12):
 ----------------------------
 
 arpifs/dia/cpphddh.F90
@@ -81,6 +82,7 @@ arpifs/phys_dmn/actkecls.F90
 arpifs/phys_dmn/actkehmt.F90
 arpifs/phys_dmn/apl_arome.F90
 arpifs/phys_dmn/aplpar.F90
+arpifs/phys_dmn/initaplpar.F90
 arpifs/phys_dmn/mf_phys.F90
 
 Description of modifications:
@@ -130,8 +132,12 @@ protection of deep convective condensates. Calculation of snow fractions
 over bare ground and vegetation moved to ACSOL (case LVGSN=T). Coding of
 ALARO-1 fixes for option LZ0HSREL=T.
 
+arpifs/phys_dmn/initaplpar.F90
+Added dummy argument PDIAGH, initialized to zero.
+
 arpifs/phys_dmn/mf_phys.F90
-Passing of diagnostic hail (array PDIAGH) from APLPAR.
+Initializing diagnostic hail (array PDIAGH) in INITAPLPAR and filling it 
+in APLPAR.
 
 Validation:
 -----------
