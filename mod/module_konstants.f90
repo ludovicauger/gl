@@ -46,7 +46,8 @@
   REAL(KIND=jprb)            :: RATM      = 100000._jprb
   REAL(KIND=jprb)            :: RV, RD, RETV,RCPD, RKAPPA
 
-  LOGICAL :: lprep_helpers = .TRUE.
+  LOGICAL :: lprep_helpers  = .TRUE.
+  LOGICAL :: input_is_ecmwf = .FALSE.
  
   CONTAINS
 
@@ -91,7 +92,8 @@
      IF ( ALLOCATED(zz) )    DEALLOCATE(zz)
      IF ( ALLOCATED(zt) )    DEALLOCATE(zt)
 
-     lprep_helpers = .TRUE.
+     lprep_helpers  = .TRUE.
+     input_is_ecmwf = .FALSE.
 
   END SUBROUTINE clear_helpers
 
