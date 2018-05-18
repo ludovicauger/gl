@@ -8,7 +8,8 @@ SUBROUTINE prep_pressure(nreadkey,allfld)
 
  USE glkind,           ONLY: jpim,jprb
  USE typez,            ONLY: gribkey
- USE konstants,        ONLY: ps,pfull,phalf,zz,zt,lprep_helpers
+ USE konstants,        ONLY: ps,pfull,phalf,zz,zt,lprep_helpers, &
+                             input_is_ecmwf
  USE griblist,         ONLY: glist,soft_check_key
  USE namelist_control, ONLY: readkey,outgeo
 
@@ -51,6 +52,7 @@ SUBROUTINE prep_pressure(nreadkey,allfld)
        WRITE(6,*)'Could not find PS'
        CALL abort
     ENDIF
+    input_is_ecmwf = .TRUE.
  ENDIF
 
  ps(:,:) = allfld(:,:,key%pos)

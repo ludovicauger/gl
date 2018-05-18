@@ -12,7 +12,7 @@ SUBROUTINE convec_ec(ctype,par_ind,nreadkey,readkey,geo, &
  USE griblist,         ONLY : soft_check_key,print_gribkey
  USE konstants,        ONLY : gravit,rair, R, RMV, RMD, &
                               & RD, RETV, RATM, RKAPPA, &
-                              ps
+                              ps,input_is_ecmwf,lprep_helpers
 
  USE namelist_control, ONLY : printlev
  IMPLICIT NONE
@@ -40,10 +40,13 @@ SUBROUTINE convec_ec(ctype,par_ind,nreadkey,readkey,geo, &
  REAL(KIND=JPRB)                                        :: ZDZ,FOELDCP,FOEEWM 
  LOGICAL,DIMENSION(geo%nlev,geo%nlon,geo%nlat)          :: LLPAP
  LOGICAL,DIMENSION(geo%nlon,geo%nlat)                   :: LLZ
- LOGICAL                                                :: input_is_ecmwf
  TYPE(gribkey)                                          :: key
 
+ !-----------------------------------------------------------------------------------------------
+
  WRITE(6,*)'Calculate ',TRIM(ctype)
+
+ IF ( lprep_helpers ) CALL prep_pressure
 
  IF ( first_call ) THEN
   ALLOCATE( zcin2(geo%nlon,geo%nlat), &
