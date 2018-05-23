@@ -93,7 +93,7 @@ CHARACTER (LEN = 16) :: CLNOMC
 CHARACTER (LEN = 4)  :: CLPREF
 CHARACTER (LEN = 12) :: CLFIELD
 
-LOGICAL :: LLFICP, LLNOTF, LLKEEP, LLEXIST, LLCOSP
+LOGICAL :: LLFICP, LLNOTF, LLKEEP, LLEXIST, LLCOSP, LL_EZONE_NOTIN_PGD
 
 !     ------------------------------------------------------------------
 
@@ -178,6 +178,7 @@ IF (NLISSP == 1) THEN
     NMSMAX= -ITYPTR
     WRITE(NULOUT,'('' NSMAX NMSMAX = '',2I6,'' / '',2I6)')&
          & NSMAX,NMSMAX,ISMAX,IMSMAX
+    LL_EZONE_NOTIN_PGD = INLATI == INLOPA(6) .OR. INXLON == INLOPA(4)  ! E-zone size == 0 // no E-zone
   ELSE
     ISMAX = NSMAX
     NSMAX = ITRONC 
@@ -278,13 +279,17 @@ IF (LELAM) THEN
 !   Gridpoint orography available
     IF (LIPGD) THEN
       CALL FACILE(IREP,INUM,CLPREF,1,'ZS',ZW2,.FALSE.)
-!    There's no extension zone in a PGD file, we have to shift data
+!    A PGD file may not contain extension zone, we may have to shift data
       ZW(:)=0._JPRB
-      DO JY=NDGUXG,NDGUNG,-1
-        DO JX=NDLUXG,NDLUNG,-1
-          ZW((JY-1)*NDLON+JX)=ZW2((JY-NDGUNG)*(NDLUXG-NDLUNG+1)+JX-NDLUNG+1)
+      IF (LL_EZONE_NOTIN_PGD) THEN
+        DO JY=NDGUXG,NDGUNG,-1
+          DO JX=NDLUXG,NDLUNG,-1
+            ZW((JY-1)*NDLON+JX)=ZW2((JY-NDGUNG)*(NDLUXG-NDLUNG+1)+JX-NDLUNG+1)
+          ENDDO
         ENDDO
-      ENDDO
+      ELSE  ! E-zone is present
+        ZW(:) = ZW2(:)
+      ENDIF
       ZRG=1._JPRB
     ELSE
       CALL FACILE(IREP,INUM,'SURF',1,'GEOPOTENTIEL',ZW,.FALSE.)
@@ -413,15 +418,19 @@ IF (LDLSM) THEN
       ELSE
         CALL FACILE(IREP,INUM,CLPREF,1,'COVER002',ZW2,.FALSE.)
       ENDIF
-!    There's no extension zone in a PGD file, we have to shift data
-      DO JY=NDGUXG,NDGUNG,-1
-        DO JX=NDLUXG,NDLUNG,-1
-          ZW((JY-1)*NDLON+JX)=&
-           & ANINT(1._JPRB-(ZW((JY-NDGUNG)*(NDLUXG-NDLUNG+1)+JX-NDLUNG+1)&
-           & +ZW2((JY-NDGUNG)*(NDLUXG-NDLUNG+1)+JX-NDLUNG+1)))
+!    A PGD file may not contain extension zone, we may have to shift data
+      IF (LL_EZONE_NOTIN_PGD) THEN
+        DO JY=NDGUXG,NDGUNG,-1
+          DO JX=NDLUXG,NDLUNG,-1
+            ZW((JY-1)*NDLON+JX)=&
+             & ANINT(1._JPRB-(ZW((JY-NDGUNG)*(NDLUXG-NDLUNG+1)+JX-NDLUNG+1)&
+             & +ZW2((JY-NDGUNG)*(NDLUXG-NDLUNG+1)+JX-NDLUNG+1)))
 !!! this formula presumes that SMASK=0.5
+          ENDDO
         ENDDO
-      ENDDO
+      ELSE  ! E-zone is present
+        ZW(:) = ANINT(1._JPRB - (ZW(:) + ZW2(:)))
+      ENDIF
     ELSE
       CALL FACILE(IREP,INUM,'SURF',1,'IND.TERREMER',ZW,.FALSE.)
     ENDIF
