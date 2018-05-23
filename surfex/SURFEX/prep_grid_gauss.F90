@@ -1,3 +1,7 @@
+!SFX_LIC Copyright 1994-2014 CNRS, Meteo-France and Universite Paul Sabatier
+!SFX_LIC This is part of the SURFEX software governed by the CeCILL-C licence
+!SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
+!SFX_LIC for details. version 1.
 !     #########
       SUBROUTINE PREP_GRID_GAUSS (&
                                   HFILETYPE,HINTERP_TYPE,KNI)
@@ -32,7 +36,6 @@
 !!      Original   06/2003
 !!      M. Jidane    Nov 2013 : correct allocation of NINLO and reading of INLOPA
 !!      F. Taillefer Dec 2013 : debug estimation of XILO2
-!!      S. Faroux    Apr 2018 : bf
 !-------------------------------------------------------------------------------
 !
 !*      0. DECLARATIONS
@@ -122,7 +125,7 @@ ALLOCATE(ZLAT(KNI))
  CALL READ_SURF(HFILETYPE,'LAT_G_XY',ZLAT(:),IRESP,HDIR='-')
 !
 IF (ALLOCATED(XILATARRAY)) DEALLOCATE(XILATARRAY)
-ALLOCATE(XILATARRAY(INLATI))
+ALLOCATE(XILATARRAY(INLATI+1))
 XILATARRAY(1) = ZLAT(1)
 ICPT = 1
 DO JL = 2,KNI
@@ -131,6 +134,7 @@ DO JL = 2,KNI
     XILATARRAY(ICPT) = ZLAT(JL)
   ENDIF
 ENDDO
+XILATARRAY(INLATI+1) = XILATARRAY(INLATI) + XILATARRAY(INLATI)-XILATARRAY(INLATI-1)
 !
 DEALLOCATE(ZLAT)
 !

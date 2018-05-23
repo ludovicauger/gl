@@ -62,9 +62,9 @@ ASSOCIATE(NSMAX=>YDDIM%NSMAX)
 !       Define the wave bands and filters
 
  IF (LECMWF) THEN
-    I_DEFAULT_CUTOFFS=(/512, 399, 319, 255, 215, 159, 127,  95, 63, 47, 31, 21, 15, 10, 7, 5, 3, 2, 1/)
+    I_DEFAULT_CUTOFFS= (/512, 399, 319, 255, 215, 159, 127,  95, 63, 47, 31, 21, 15, 10, 7, 5, 3, 2, 1/)
  ELSE
-    I_DEFAULT_CUTOFFS=(/799, 639, 512, 479, 323, 224, 149, 107, 63, 47, 31, 21, 15, 10, 7, 5, 3, 2, 1/)
+    I_DEFAULT_CUTOFFS=(/1371, 979, 699, 499, 323, 224, 149, 107, 71, 47, 31, 21, 15, 10, 7, 5, 3, 2, 1/)
  ENDIF
 
 ! Modify defaults wave bands IF JB_WAVELET_SCALES has been used 
