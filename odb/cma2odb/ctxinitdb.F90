@@ -939,6 +939,14 @@ if (LLCCMA) then
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
     ctx(idctx,it)%view(1)%putdb = .FALSE.
   enddo
+  
+  CALL next_context('MATCHUP_AEOLUS_L2C', version=0)
+  do it=1,inumt_actual
+     ctx(idctx,it)%PEvar = '$pe'
+     ctx(idctx,it)%view(1)%name = trim(matchup_prefix_)//'matchup_aeolus_l2c'
+     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
+     ctx(idctx,it)%view(1)%putdb = .FALSE.
+  enddo
 
   CALL next_context('MATCHUP_ALLSKY_BODY', version=0)
   do it=1,inumt_actual
@@ -1010,6 +1018,12 @@ else if (LLECMA) then
   do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = trim(matchup_prefix_)//'matchupsink'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
+  enddo
+
+  CALL next_context('MATCHUP_AEOLUS_L2C', version=0)
+  do it=1,inumt_actual
+     ctx(idctx,it)%view(1)%name = trim(matchup_prefix_)//'matchup_aeolus_l2c'
+     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBODY
   enddo
 
   CALL next_context('MATCHUP_ALLSKY_BODY', version=0)

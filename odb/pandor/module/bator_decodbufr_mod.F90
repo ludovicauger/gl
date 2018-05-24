@@ -340,7 +340,7 @@ SUBROUTINE ExpandBufrFile(filename,kobs,kw,kfic,TabSlots,err)
                 CALL airep(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
               ENDIF
             CASE ('amdaromm')
-              IF ( ksec1(6) == 4 .AND. ksec1(7) == 147) THEN
+              IF ( ksec1(6) == 4 .AND. ksec1(7) == NMODES) THEN
                 CALL modes(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
               ELSE
                 CALL amdaromm(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
@@ -4586,6 +4586,7 @@ SUBROUTINE Aeolus(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
   integer,   parameter   :: obstype     = 15         !LIDAR
   integer,   parameter   :: codetype    = 187        !Doppler Wind Lidar
   integer,   parameter   :: varno       = 187        !HLS
+  integer,   parameter   :: sensor      = 130        !sensor
   integer,   parameter   :: vertco_type = 2          !geop. height
   integer,   parameter   :: groupid     = 46         !Doppler Wind Lidar
   integer,   parameter   :: reportype   = 45001      !AEOLUS HLOS Wind Level 2B
@@ -4769,7 +4770,7 @@ SUBROUTINE Aeolus(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     ZENT(kobs,NCINLV)=1                        ! number of bodies per hdr
     ZENT(kobs,NCISTD) = ksec1(5)               ! ??? numero d'amendement
     ZENT(kobs,NCIRLN) = ktdlst(1)              ! ??? type de codage bufr
-!    ZENTSUP(kobs,1)=aeolus_hdr(kobs-iobs0,5)   ! seqno
+    ZENTSUP(kobs,1)=sensor                     ! sensor
     ZENTSUP(kobs,2)=aeolus_hdr(kobs-iobs0,6)   ! groupid
     ZENTSUP(kobs,3)=aeolus_hdr(kobs-iobs0,7)   ! reportype 
     ZENTSUP(kobs,4)=aeolus_hdr(kobs-iobs0,9)   ! codetype

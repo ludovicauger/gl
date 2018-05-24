@@ -142,7 +142,7 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
       isat = NABSO
       isensor = NABSO
       CALL map_mfids(igroupid, isat, iotp, icodmes, isensor, ireportype, isatinst)
-    case (3,7,9,10)        ! satellite data
+    case (3,7,9,10,15)        ! satellite data
       isensor = INT(ZDATALOC(jobs,8))
       read(CLSID(jobs),'(i8)')  isat
       CALL map_mfids(igroupid, isat, iotp, icodmes, isensor, ireportype, isatinst)
