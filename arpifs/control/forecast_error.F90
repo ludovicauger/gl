@@ -122,7 +122,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "estsiga.intfb.h"
 #include "grtest.intfb.h"
 #include "inflcalc.intfb.h"
-#include "einflcalc.intfb.h"
+#include "einflation_calc.intfb.h"
 #include "savmini.intfb.h"
 #include "prt_ctlvec_norms.intfb.h"
 #include "scaas.intfb.h"
@@ -169,7 +169,7 @@ IF (LBACKG) THEN
     CALL SUJBVARENS(YDGEOMETRY)
   ELSE
      IF (JB_STRUCT%CONFIG%LINFLATCALC .AND. LELAM) THEN
-        CALL EINFLCALC(YDGEOMETRY,YDGFL,YDGFL5,YDSURF)
+        CALL EINFLATION_CALC(YDGEOMETRY,YDGFL,YDGFL5,YDSURF)
      ELSE
         IF (LBACKGE) THEN
            WRITE(NULOUT,*) '--- Variational job : Diagnose background ',&
