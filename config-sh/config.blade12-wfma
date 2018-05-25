@@ -95,8 +95,7 @@ RCP=scp
 export PERLTKDIR		# the directory of the Perl-Tk toolkit
 PERLTKDIR=
 
-export SMSMETER CDP
-SMSMETER=${SMSMETER-$HM_LIB/msms/smsmeter}
+export CDP
 CDP=${CDP-$HM_LIB/msms/sms_cdp}
 
 

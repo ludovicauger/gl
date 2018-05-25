@@ -19,6 +19,17 @@ if ( $hh eq '' ) {
 my $mbr = shift;
 if ( $mbr eq '' ) { $mbr=-1; }
 
+## Are we within a warmup period?
+if ( exists $ENV{WARMUP_PERIOD} ) {
+  my $warmup = $ENV{WARMUP_PERIOD} * 24;
+  my $dtgwarm = qx(mandtg $ENV{DTGBEG} + $warmup); chomp $dtgwarm;
+  if ( $ENV{DTG} < $dtgwarm ) {
+    my $fcint = &Env('FCINT',$mbr);
+    print "$fcint";
+    exit 0;
+  }
+}
+
 ## Deduce LL from HH, HH_LIST and LL_LIST
 my @cycles = &expand_list(&Env('HH_LIST',$mbr),"%d");
 my @fclen = split(',',&Env('LL_LIST',$mbr));

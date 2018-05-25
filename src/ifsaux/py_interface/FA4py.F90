@@ -68,7 +68,10 @@ CALL FANERG64(ILEVEL) !Global level of fatal error
 CALL FAITOU64(IRETURNCODE, INUMER, .TRUE., CDFILE, CDSTATE, .FALSE.,& 
               &.FALSE., 0_JPLIKB, 1_JPLIKB, IRECORDNUMBER, CDNOMC)
 IF(IRETURNCODE/=0)THEN
-  CALL WFAIPAR_INTERNAL(INUMER, IRETURNCODE, 'FAITOU')
+  IF (IRETURNCODE > 0 .OR. IRETURNCODE < -50) THEN
+    ! not a LFI error, treated beyond
+    CALL FAIPAR64(INUMER,0_JPLIKB,IRETURNCODE,.FALSE.,'','FAITOU','',.FALSE.)
+  ENDIF
   IF(IRETURNCODE==-60)THEN
     ! Certainly a LFI file opened as a FA file
     ! We must close it to be able to open it again as a LFI file
@@ -846,56 +849,6 @@ KRETURNCODE=INT(IRETURNCODE,8)
 END SUBROUTINE WFAIENC
 
 !_________________________________________________________________________
-
-SUBROUTINE WFAIENO(KRETURNCODE, KNUMER, CDPREF, KNIVAU, CDSUFF, KSIZE, PCHAMP, LDCOSP)
-! ** PURPOSE
-!    Wrapper to FAIENO
-!
-! ** DUMMY ARGUMENTS
-!    KRETURNCODE: error code
-!    KNUMER: logical unit number associated to file
-!    CDPREF: potential prefix of record name
-!    KNIVAU: potential vertical level
-!    CDSUFF: potential suffix of record name
-!    KSIZE: size of PCHAMP
-!    PCHAMP: float values write
-!    LDCOSP: true if spectral
-!
-! ** AUTHOR
-!    9 April 2014, S. Riette
-!
-! ** MODIFICATIONS
-!    11 April 2014, S. Riette: use 64bits FA subroutines
-!    26 sept 2014, S. Riette: use of true logical instead of integer
-!                             suppression of assumed-shape array
-!    14 Jan. 2018, A. Mary: encapsulate FAIPAR calls + FA4PY_MUTE env variable
-!
-! I. Dummy arguments declaration
-USE LFI_PRECISION
-IMPLICIT NONE
-#include "faieno64.h"
-INTEGER(KIND=8), INTENT(OUT) :: KRETURNCODE
-INTEGER(KIND=8), INTENT(IN) :: KNUMER
-CHARACTER(LEN=4), INTENT(IN) :: CDPREF
-INTEGER(KIND=8), INTENT(IN) :: KNIVAU
-CHARACTER(LEN=12), INTENT(IN) :: CDSUFF
-INTEGER(KIND=8), INTENT(IN) :: KSIZE
-REAL(KIND=8), DIMENSION(KSIZE), INTENT(IN) :: PCHAMP
-LOGICAL, INTENT(IN) :: LDCOSP
-!
-! II. Local variables declaration
-INTEGER(KIND=JPLIKB) :: IRETURNCODE
-INTEGER(KIND=JPLIKB) :: INUMER, INIVAU
-!
-! III. Field writing
-INUMER=INT(KNUMER, JPLIKB)
-INIVAU=INT(KNIVAU, JPLIKB)
-CALL FAIENO64(IRETURNCODE, INUMER, CDPREF, INIVAU, CDSUFF, PCHAMP, LDCOSP)
-CALL WFAIPAR_INTERNAL(INUMER, IRETURNCODE, 'FAIENO')
-KRETURNCODE=INT(IRETURNCODE,8)
-END SUBROUTINE WFAIENO
-
-!______________________________________________________________________
 
 SUBROUTINE WFANDAR(KRETURNCODE, KNUMER, KDATEF)
 ! ** PURPOSE

@@ -17,11 +17,10 @@ SUBROUTINE ACDIFV3 ( KIDIA, KFDIA, KLON, KTDIA, KLEV, KSTEP, &
 ! ACDIFV3 - TOM TERMS CORRECTION
 !-------------------------------------------------------------------------------
 
-!-----------------------------------------------------------------------
-
+!-------------------------------------------------------------------------------
 !     Externes.
 !     ---------
-
+ 
 !     Methode.
 !     --------
 
@@ -37,8 +36,11 @@ SUBROUTINE ACDIFV3 ( KIDIA, KFDIA, KLON, KTDIA, KLEV, KSTEP, &
 !                            and various fixes
 !      I. Bastak-Duran, R. Brozkova 19-Jan-2013 : TOMs computations
 !      I. Bastak-Duran 22-October-2014: major rewriting.
-!      P. Smerkol         Sep-2016: Cleaning.
-!-----------------------------------------------------------------------
+!      P. Smerkol         Dec-2016: Cleaning.
+!-------------------------------------------------------------------------------
+
+!---  INTERFACE
+! *CALL* *ACDIFV3*
 
 !--- INPUT ARGUMENTS -----------------------------------------------------------
 
@@ -136,17 +138,14 @@ SUBROUTINE ACDIFV3 ( KIDIA, KFDIA, KLON, KTDIA, KLEV, KSTEP, &
 
 !----- MODULE IMPORTS ----------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
-
-USE YOMCST   , ONLY :  &
- & RG       ,RV       ,RCPV     ,RETV     ,RCW      ,&
- & RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
- & RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
- & RALPD    ,RBETD    ,RGAMD    ,RDT
-USE YOMPHY   , ONLY : YRPHY
-USE YOMPHY0  , ONLY : YRPHY0
-USE YOMPHY2  , ONLY : YRPHY2
+USE PARKIND1, ONLY : JPIM, JPRB
+USE YOMHOOK,  ONLY : LHOOK, DR_HOOK
+USE YOMCST,   ONLY : RG, RD, RV, RCPV, RETV, RCW, RCS, RLVTT, RLSTT, RTT, RALPW, RBETW, RGAMW, RALPS, RBETS,  &
+ &                   RGAMS, RALPD, RBETD, RGAMD, RDT, RCPD, RATM ,RKAPPA
+USE YOMPHY,   ONLY : LDIFCONS, NDIFFNEB, LCOEFK_FLX, LCOEFK_TOMS
+USE YOMPHY0,  ONLY : C_EPSILON, ETKE_KA1, ETKE_KA2, ETKE_KA3, ETKE_CG01, ETKE_CG02, ETKE_CG03, ETKE_BETA_EPS, &
+ &                   ETKE_GAMMA_EPS, ENT_LAMBDA, RDTFAC 
+USE YOMPHY2,  ONLY : TSPHY
 
 !------I/O PARAMETER DECLARATIONS ----------------------------------------------
 
@@ -270,17 +269,6 @@ REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 !---- DR HOOK CALL -------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('ACDIFV3',0,ZHOOK_HANDLE)
-ASSOCIATE(GCISMIN=>YRPHY0%GCISMIN, VKARMN=>YRPHY0%VKARMN, &
- & ENT_LAMBDA=>YRPHY0%ENT_LAMBDA, RDTFAC=>YRPHY0%RDTFAC, &
- & ETKE_KA2=>YRPHY0%ETKE_KA2, ETKE_KA3=>YRPHY0%ETKE_KA3, &
- & ETKE_BETA_EPS=>YRPHY0%ETKE_BETA_EPS, ETKE_KA1=>YRPHY0%ETKE_KA1, &
- & NUPTKE=>YRPHY0%NUPTKE, C_EPSILON=>YRPHY0%C_EPSILON, &
- & ETKE_CG01=>YRPHY0%ETKE_CG01, ETKE_CG03=>YRPHY0%ETKE_CG03, &
- & ETKE_CG02=>YRPHY0%ETKE_CG02, ALMAV=>YRPHY0%ALMAV, &
- & ETKE_GAMMA_EPS=>YRPHY0%ETKE_GAMMA_EPS, &
- & TSPHY=>YRPHY2%TSPHY, &
- & NDIFFNEB=>YRPHY%NDIFFNEB, LCOEFK_FLX=>YRPHY%LCOEFK_FLX, &
- & LCOEFK_TOMS=>YRPHY%LCOEFK_TOMS, LDIFCONS=>YRPHY%LDIFCONS)
 
 !-------------------------------------------------------------------------------
 ! I - Initialization of constants
@@ -928,7 +916,6 @@ IF((.NOT.LCOEFK_FLX).AND.LCOEFK_TOMS.AND.(KSTEP>1)) THEN
 ENDIF
 
 ! ------- DR HOOK --------------------------------------------------------------
-END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACDIFV3',1,ZHOOK_HANDLE)
 
 END SUBROUTINE ACDIFV3

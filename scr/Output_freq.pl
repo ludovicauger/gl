@@ -1,4 +1,5 @@
 #!/usr/bin/perl -w
+use List::Util qw(first);
 
 require($ENV{HM_LIB}.'/scr/utils.pm');
 
@@ -11,6 +12,7 @@ require($ENV{HM_LIB}.'/scr/utils.pm');
 # TFLAG        = output time described based on hours or minutes
 # HWRITUPTIMES = output for history files
 # SWRITUPTIMES = output for surfex files
+# SFXFULLTIMES = output for full surfex files
 # PWRITUPTIMES = output for postprocessed files
 # VERITIMES    = output for verification
 #
@@ -27,6 +29,7 @@ require($ENV{HM_LIB}.'/scr/utils.pm');
 # Output_freq.pl POSTLIST     = returns post-processing list ( hour | time steps )
 # Output_freq.pl TDF_POSTLIST = returns post-processing list for tdf file ( hour based )
 # Output_freq.pl SFXLIST      = returns surfex output list   ( hour | time steps )
+# Output_freq.pl SFXFLIST     = returns surfex full output list   ( hour | time steps )
 # Output_freq.pl PP N         = builds a list of valid output times 
 #                               for individual Postpp call. N=hour. Returns ( hour | minutes )
 # Output_freq.pl PP_TS N      = builds a list of valid output times 
@@ -59,9 +62,10 @@ die("Error in number of arguments \n") if (( @ARGV == 0 ) || ( @ARGV > 2 ) );
 $type="";
 $time="";
 $ll="";
-@valid_arguments = ("TEST", "NHISTS", "NSHISTS", "NPOSTS",
-                    "VERILIST", "POSTLIST", "OUTLIST","SFXLIST",
+@valid_arguments = ("TEST", "NHISTS", "NSHISTS", "NPOSTS","NRAZTS",
+                    "VERILIST", "POSTLIST", "OUTLIST","SFXLIST","SFXFLIST",
                     "PP", "VL", "MG", "PP_TS", "VL_TS", "MG_TS",
+                    "GUSTPERIOD",
                     "TDF_VERILIST","MIN_VERI_DIFF");
 
 if ( @ARGV > 0 ) { 
@@ -83,10 +87,12 @@ if ( ($type eq "TDF_OUTLIST" ) || ($type eq "TDF_POSTLIST" ) || ($type eq "TDF_V
 } ;
 
 # Check that necessary variables exist in environment
-foreach $var ( qw/ TFLAG TSTEP LL
+foreach $var ( qw/ TFLAG TSTEP LL FCINT
                    SIMULATION_TYPE
                    HWRITUPTIMES SWRITUPTIMES PWRITUPTIMES
-                   VERITIMES VERIFY FREQ_RESET
+                   SFXFULLTIMES
+                   VERITIMES VERIFY 
+                   FREQ_RESET_TEMP FREQ_RESET_GUST
                    / ) {
    if ( exists $ENV{$var} ) {
       $$var=$ENV{$var};
@@ -107,7 +113,8 @@ die("TSTEP=$ENV{TSTEP} is negative\n") if ( $ENV{TSTEP} <= 0 );
 # Settings for hourly based and minute (time-step) based output
 if ( $ENV{TFLAG} eq "min" ) {
   $sign="";
-  $fcll=$ENV{LL}*3600/$ENV{TSTEP};                 # time-step of LL 
+  $fcll=$ENV{LL}*3600/$ENV{TSTEP};                 # LL in time steps
+  $FCINT=$FCINT*3600/$ENV{TSTEP};                  # cycle interval in timesteps
   $fcll2=$ENV{LL}*60;                              # LL in minutes
 } else {
   $sign="-";
@@ -128,9 +135,9 @@ $fcll2 += 0;
 #
 if ( $type eq "NRAZTS" ) {
   # Build NRAZTS based on the reset frequency
-  $nrazts=$ENV{FREQ_RESET} or $nrazts=6;
+  $nrazts=$ENV{FREQ_RESET_TEMP} or $nrazts=6;
   if ( $ENV{TFLAG} eq "min" ) {
-    $nrazts=$ENV{FREQ_RESET}*60 or $nrazts=360;
+    $nrazts=$ENV{FREQ_RESET_TEMP}*60 or $nrazts=360;
     $nrazts=($nrazts*60)/$ENV{TSTEP};
   } 
   $nraztslist="";
@@ -171,6 +178,20 @@ if ( $type eq "NRAZTS" ) {
 
   # Make sure we write the last surfex file
   if ( $ENV{SIMULATION_TYPE} eq "climate" ) { $sfxlist=$sfxlist." ".$fcll ; }
+
+# Surfex full files
+  # Create an uniqe list of surfex output times inside the forecast scope
+  # SURFEX output list based on SFXFULLTIMES 
+
+  @sfxflist=split(':',&gen_list($ENV{SFXFULLTIMES}));
+  $sfxflist=&arrange_list(@sfxflist) ;
+
+  # Make sure we write the last surfex file
+  if ( $ENV{SIMULATION_TYPE} eq "climate" ) { 
+   $sfxflist=$sfxflist." ".$fcll ; 
+  } else {
+   $sfxflist=$sfxflist." ".($FCINT, $fcll)[$FCINT > $fcll] ;
+  }
 
 # Verification files
   # Create an uniqe list of verification times inside the forecast scope
@@ -220,6 +241,29 @@ $outlist=join(' ',@outlist);
 ###########################################################################################
 
 #
+# Define and print namelist variable GUSTPERIOD
+#
+
+if ( $type eq "GUSTPERIOD" ) {
+
+  if ( $ENV{TFLAG} eq "min" ) { die "GUSTPERIOD not implemented for minutes \n"; }
+
+  $gustlist=&arrange_list((@histlist,@postlist,@verilist)) ;
+  @gustlist=split(' ',$gustlist);
+
+  $i = first { $gustlist[$_] == $time } 0..$#gustlist;
+
+  if ( $i == 0 ) {
+   print "0\n" ;
+  } else {
+   $x = $gustlist[$i] - $gustlist[$i-1] ;
+   $y = $ENV{FREQ_RESET_GUST} ;
+   $i = ($x, $y)[$x < $y];
+   print "$i\n";
+  }
+}
+
+#
 # Print OUTLIST. The list of hours (time steps if TFLAG=min) that should be written
 #
 if (( $type eq "OUTLIST" ) || ( $type eq "TDF_OUTLIST" ) ){
@@ -264,6 +308,13 @@ if (( $type eq "OUTLIST" ) || ( $type eq "TDF_OUTLIST" ) ){
 #
 if ( $type eq "SFXLIST" ) {
  print "$sfxlist\n";
+}
+
+#
+# Print SFXFLIST. The list of hours ( time steps if TFLAG=min) that should be written
+#
+if ( $type eq "SFXFLIST" ) {
+ print "$sfxflist\n";
 }
 
 #
@@ -561,7 +612,7 @@ sub arrange_list(){
     }
    }
    $vv+=0;
-   $fflist{$vv} = 1 if ( $vv <= $fcll2 ) ;
+   $fflist{$vv} = 1 if ( $vv <= $fcll ) ;
   };
 
   @list=();

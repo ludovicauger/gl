@@ -15,7 +15,7 @@ SUBROUTINE read_vobs
 
  REAL, PARAMETER :: mflag = -99.
 
- INTEGER :: i,ii,k,m,mm,n,m2,           &
+ INTEGER :: i,ii,k,m,mm,n,m2,mmp,m2p,   &
             ierr = 0,                   &
             cdate = 999999,             &
             ctime = 999999,             &
@@ -33,7 +33,7 @@ SUBROUTINE read_vobs
  
  INTEGER, ALLOCATABLE :: inacc(:)
 
- REAL :: lat,lon,hgt,sub,sca
+ REAL :: lat,lon,hgt,sub,sca,rtmp
  REAL, ALLOCATABLE :: val(:)
 
  CHARACTER(LEN=200) :: path,fname =' '
@@ -43,7 +43,7 @@ SUBROUTINE read_vobs
  LOGICAL :: use_stnlist
 
  ! Functions
- INTEGER :: find_var
+ INTEGER :: find_var,find_varprop
 
 !----------------------------------------------------------
 
@@ -277,6 +277,18 @@ SUBROUTINE read_vobs
 
             ! Static pseudo variables
             SELECT CASE(varprop(m)%id)
+              CASE('FFP1','FFP2','DDP1','DDP2','RHP1','RHP2')
+               mm = find_var(ninvar,invar,varprop(m)%id(1:2))
+               IF ( mm > 0 ) THEN
+                IF ( qca(val(mm),mflag)) &
+                obs(stat_i)%o(i)%val(m) = val(mm)
+               ENDIF
+              CASE('QQP1','QQP2')
+               mm = find_var(ninvar,invar,varprop(m)%id(1:2))
+               IF ( mm > 0 ) THEN
+                IF ( qca(val(mm),mflag)) &
+                obs(stat_i)%o(i)%val(m) = val(mm) * 1.e3
+               ENDIF
               CASE('LA')
                obs(stat_i)%o(i)%val(m) = obs(stat_i)%lat
               CASE('HG')
@@ -290,29 +302,46 @@ SUBROUTINE read_vobs
                      qcur(val(mm),varprop(m)%ulim) )     &
                 obs(stat_i)%o(i)%val(m) = val(mm)
                ENDIF
-              CASE('TTHA','TNHA','TXHA')
+              CASE('TTHA','TNHA','TXHA','TTP1','TTP2', &
+                   'TDP1','TDP2','TNP1','TNP2','TXP1','TXP2')
                ! Convert to celcius
                mm = find_var(ninvar,invar,varprop(m)%id(1:2))
+               IF ( mm > 0 ) THEN
                 IF ( qca(val(mm),mflag)            .AND. &
                      qclr(val(mm),varprop(m)%llim) .AND. &
                      qcur(val(mm),varprop(m)%ulim) )     &
-               obs(stat_i)%o(i)%val(m) = val(mm) - tzero
+                obs(stat_i)%o(i)%val(m) = val(mm) - tzero
+               ENDIF
               CASE('TDD')
                mm=find_var(ninvar,invar,varprop(m)%id(1:2))
                m2=find_var(ninvar,invar,'TT')
-               ! Calc dew point deficit
-               IF ( qclr(val(mm),varprop(m)%llim) .AND. &
-                    qcur(val(mm),varprop(m)%ulim) .AND. &
-                    qclr(val(m2),varprop(m)%llim) .AND. &
-                    qcur(val(m2),varprop(m)%ulim) )     &
-                 obs(stat_i)%o(i)%val(m) =              &
-                 val(m2) - val(mm)
+               mmp=find_varprop(varprop(m)%id(1:2))
+               m2p=find_varprop('TT')
+               IF ( mm > 0 .AND. mmp > 0 .AND. &
+                    m2 > 0 .AND. m2p > 0 ) THEN
+                ! Calc dew point deficit
+                IF ( qca(val(mm),mflag)             .AND. &
+                     qca(val(m2),mflag)             .AND. &
+                     qclr(val(mm),varprop(mmp)%llim) .AND. &
+                     qcur(val(mm),varprop(mmp)%ulim) .AND. &
+                     qclr(val(m2),varprop(m2p)%llim) .AND. &
+                     qcur(val(m2),varprop(m2p)%ulim) ) THEN
+                  rtmp = val(m2) - val(mm)
+                  IF ( qclr(rtmp,varprop(m)%llim) .AND. &
+                       qcur(rtmp,varprop(m)%ulim) )     &
+                       obs(stat_i)%o(i)%val(m) = rtmp
+                ENDIF
+               ENDIF
               CASE('NN')
                 IF ( qca(obs(stat_i)%o(i)%val(m),err_ind) ) THEN
                  ! Translate clould cover to discrete eights
                  obs(stat_i)%o(i)%val(m) =              &
                  FLOAT(NINT(obs(stat_i)%o(i)%val(m)))
                 ENDIF
+              CASE('SPS')
+               mm=find_var(ninvar,invar,'PSS')
+               IF ( qca(val(mm),mflag) ) &
+               obs(stat_i)%o(i)%val(m) = val(mm)
             END SELECT
 
           ENDDO PARVER_LOOP

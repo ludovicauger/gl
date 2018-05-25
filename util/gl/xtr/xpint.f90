@@ -60,6 +60,7 @@
 !
 !*    3.  EXTRAPOLATION ABOVE THE HIGHEST ETA LEVEL
 !
+!omp parallel do private(jhor,zpf1)
       DO JHOR=1,nlon*nlat
 !
          zpf1 = af(1) + bf(1)*ps(jhor)
@@ -69,6 +70,7 @@
          ENDIF
 !
       end do
+!omp end parallel
 !
 !----------------------------------------------------------------------
 !

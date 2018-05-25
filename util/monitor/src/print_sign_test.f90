@@ -14,7 +14,7 @@ SUBROUTINE print_sign_test(lunout,nexp,nparver,         &
                   period_freq,period_type,                      &
                   output_type,lprint_seasonal,                  &
                   control_exp_nr,sign_time_diff,err_ind,confint,&
-                  cini_hours
+                  cini_hours,exp_offset
 
  IMPLICIT NONE
 
@@ -158,8 +158,8 @@ SUBROUTINE print_sign_test(lunout,nexp,nparver,         &
     ELSEIF(yymm < 9999 .OR. (period_type == 2 .AND. period_freq == 1)) THEN
        WRITE(wtext,'(A8,I8)')'Period: ',yymm
     ELSEIF(yymm < 999999 ) THEN
-       WRITE(wtext,'(A8,I6,A2,I6)')'Period: ',        &
-       yymm,' -',monincr(yymm,period_freq-1)
+       WRITE(wtext,'(A8,I6,A1,I6)')'Period: ',        &
+       yymm,'-',monincr(yymm,period_freq-1)
     ELSE
        WRITE(wtext,'(A8,I8,A1,I8)')'Period: ',        &
        yymm,'-',yymm2
@@ -170,7 +170,8 @@ SUBROUTINE print_sign_test(lunout,nexp,nparver,         &
     IF ( show_fc_length ) THEN
 
        CALL fclen_header(( .NOT. lfcver .OR. ( nuse_fclen /= nfclengths )), &
-                         maxfclenval,uh(j,:),uf(j,:),varprop(j)%acc,wtext1)
+                         maxfclenval,uh(j,:),uf(j,:),varprop(j)%acc,        &
+                         MAXVAL(exp_offset),wtext1)
        wtext = TRIM(varprop(j)%text)//'   '//TRIM(wtext1)
        WRITE(lunout,'(A,X,A)')'#HEADING_4',TRIM(wtext)
 

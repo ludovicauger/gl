@@ -99,12 +99,11 @@ END MODULE MODI_Z0V_FROM_LAI
 !               ------------
 !
 USE MODD_SURF_PAR,       ONLY : XUNDEF
-USE MODD_DATA_COVER_PAR, ONLY : NVT_NO, NVT_ROCK, NVT_SNOW, NVT_TEBD,     & 
-                                  NVT_BONE, NVT_TRBE, NVT_C3, NVT_C4,     &
-                                  NVT_IRR, NVT_GRAS, NVT_TROG,NVT_PARK,   &
-                                  NVT_TRBD, NVT_TEBE, NVT_TENE, NVT_BOBD, &
-                                  NVT_BOND, NVT_BOGR, NVT_SHRB  
-USE MODI_VEG_HEIGHT_FROM_LAI
+USE MODD_DATA_COVER_PAR, ONLY : NVT_NO, NVT_ROCK, NVT_SNOW,   &
+                                  NVT_C3, NVT_C4, NVT_IRR,      &
+                                  NVT_CONI, NVT_TREE, NVT_EVER, &
+                                  NVT_TROG, NVT_PARK, NVT_GRAS  
+USE MODD_TREEDRAG,       ONLY : LTREEDRAG, XZ0_LIMIT
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -147,6 +146,7 @@ ZAVG_H = MAX(ZAVG_H,0.00001)
 ZAVG_H = ZZREF / 0.13 * EXP (-1./SQRT(ZAVG_H))
 !
 PZ0  = MAX(0.001, 0.13*ZAVG_H)
+PZ0  = MIN(XZ0_LIMIT, PZ0)
 IF (LHOOK) CALL DR_HOOK('MODI_Z0V_FROM_LAI:Z0V_FROM_LAI_0D',1,ZHOOK_HANDLE)
 !
 !-----------------------------------------------------------------
@@ -188,6 +188,7 @@ END FUNCTION Z0V_FROM_LAI_0D
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    25/03/99
+!!    P. Samuelsson, SMHI  02/2018: Added XZ0_LIMIT
 !!
 !-------------------------------------------------------------------------------
 !
@@ -195,12 +196,11 @@ END FUNCTION Z0V_FROM_LAI_0D
 !               ------------
 !
 USE MODD_SURF_PAR,       ONLY : XUNDEF
-USE MODD_DATA_COVER_PAR, ONLY : NVT_NO, NVT_ROCK, NVT_SNOW, NVT_TEBD,     & 
-                                  NVT_BONE, NVT_TRBE, NVT_C3, NVT_C4,     &
-                                  NVT_IRR, NVT_GRAS, NVT_TROG,NVT_PARK,   &
-                                  NVT_TRBD, NVT_TEBE, NVT_TENE, NVT_BOBD, &
-                                  NVT_BOND, NVT_BOGR, NVT_SHRB  
-USE MODI_VEG_HEIGHT_FROM_LAI
+USE MODD_DATA_COVER_PAR, ONLY : NVT_NO, NVT_ROCK, NVT_SNOW,   &
+                                  NVT_C3, NVT_C4, NVT_IRR,      &
+                                  NVT_CONI, NVT_TREE, NVT_EVER, &
+                                  NVT_TROG, NVT_PARK, NVT_GRAS  
+USE MODD_TREEDRAG,       ONLY : LTREEDRAG, XZ0_LIMIT
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -243,6 +243,7 @@ ZAVG_H = MAX(ZAVG_H,0.00001)
 ZAVG_H(:) = ZZREF / 0.13 * EXP (-1./SQRT(ZAVG_H(:)))
 !
 PZ0 (:) = MAX(0.001, 0.13*ZAVG_H(:))
+PZ0 (:) = MIN(XZ0_LIMIT, PZ0(:))
 IF (LHOOK) CALL DR_HOOK('MODI_Z0V_FROM_LAI:Z0V_FROM_LAI_1D',1,ZHOOK_HANDLE)
 !-----------------------------------------------------------------
 !
@@ -295,7 +296,7 @@ USE MODD_DATA_COVER_PAR, ONLY : NVT_NO, NVT_ROCK, NVT_SNOW, NVT_TEBD,     &
                                   NVT_TRBD, NVT_TEBE, NVT_TENE, NVT_BOBD, &
                                   NVT_BOND, NVT_BOGR, NVT_SHRB  
 USE MODD_SURF_PAR,       ONLY : XUNDEF
-USE MODI_VEG_HEIGHT_FROM_LAI
+USE MODD_TREEDRAG,       ONLY : LTREEDRAG, XZ0_LIMIT
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -337,6 +338,7 @@ ZAVG_H(:,:) = MAX(ZAVG_H(:,:),0.00001)
 ZAVG_H(:,:) = ZZREF / 0.13 * EXP (-1./SQRT(ZAVG_H(:,:)))
 !
 PZ0 (:,:) = MAX(0.001, 0.13*ZAVG_H(:,:))
+PZ0 (:,:) = MIN(XZ0_LIMIT, PZ0(:,:))
 !
 WHERE (PLAI(:,:) == XUNDEF)
   PZ0(:,:) = XUNDEF
@@ -395,7 +397,7 @@ USE MODD_DATA_COVER_PAR, ONLY : NVT_NO, NVT_ROCK, NVT_SNOW, NVT_TEBD,     &
                                   NVT_TRBD, NVT_TEBE, NVT_TENE, NVT_BOBD, &
                                   NVT_BOND, NVT_BOGR, NVT_SHRB
 USE MODD_SURF_PAR,       ONLY : XUNDEF
-USE MODI_VEG_HEIGHT_FROM_LAI
+USE MODD_TREEDRAG,       ONLY : LTREEDRAG, XZ0_LIMIT
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -422,7 +424,29 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MODI_Z0V_FROM_LAI:Z0V_FROM_LAI_PATCH',0,ZHOOK_HANDLE)
 ZH_VEG(:) = VEG_HEIGHT_FROM_LAI(PLAI,PH_TREE,PVEGTYPE,OAGRI_TO_GRASS)
 !
-PZ0 (:) = MAX(0.001, 0.13*ZH_VEG(:)) ! rugosite pour chaque vegtype
+IF (PVEGTYPE(NVT_PARK)>0.) ZH(NVT_PARK) = PLAI(NVT_PARK) / 6.          ! irr. grasslands
+IF (PVEGTYPE(NVT_C4  )>0.) ZH(NVT_C4  ) = MIN(2.5, ZALLEN_H(NVT_C4) )  ! C4 types
+IF (PVEGTYPE(NVT_IRR )>0.) ZH(NVT_IRR ) = MIN(2.5, ZALLEN_H(NVT_IRR) ) ! irrigated crops (as C4)
+IF (LTREEDRAG) THEN
+  IF (PVEGTYPE(NVT_TREE)>0.) ZH(NVT_TREE) = PLAI(NVT_TREE) / 6.        ! broadleaf forest
+  IF (PVEGTYPE(NVT_CONI)>0.) ZH(NVT_CONI) = PLAI(NVT_CONI) / 6.        ! coniferous forest
+  IF (PVEGTYPE(NVT_EVER)>0.) ZH(NVT_EVER) = PLAI(NVT_EVER) / 6.        ! euqatorial forest
+ELSE
+  IF (PVEGTYPE(NVT_TREE)>0.) ZH(NVT_TREE) = PH_TREE(NVT_TREE)          ! broadleaf forest
+  IF (PVEGTYPE(NVT_CONI)>0.) ZH(NVT_CONI) = PH_TREE(NVT_CONI)          ! coniferous forest
+  IF (PVEGTYPE(NVT_EVER)>0.) ZH(NVT_EVER) = PH_TREE(NVT_EVER)          ! euqatorial forest
+END IF
+IF (PVEGTYPE(NVT_GRAS)>0.) ZH(NVT_GRAS) = PLAI(NVT_GRAS) / 6.          ! grassland
+IF (PVEGTYPE(NVT_TROG)>0.) ZH(NVT_TROG) = PLAI(NVT_TROG) / 6.          ! tropical grassland
+IF (PVEGTYPE(NVT_C3  )>0.) ZH(NVT_C3  ) = MIN(1. , ZALLEN_H(NVT_C3) )  ! cultures
+IF (PVEGTYPE(NVT_NO  )>0.) ZH(NVT_NO  ) = 0.1                          ! no vegetation (smooth)
+IF (PVEGTYPE(NVT_ROCK)>0.) ZH(NVT_ROCK) = 1.                           ! no vegetation (rocks)
+IF (PVEGTYPE(NVT_SNOW)>0.) ZH(NVT_SNOW) = 0.01                         ! no vegetation (snow)
+!
+ZH(:) = MAX(ZH(:),0.001)
+!
+PZ0 (:) = MAX(0.001, 0.13*ZH(:)) ! rugosite pour chaque vegtype
+PZ0 (:) = MIN(XZ0_LIMIT, PZ0(:))
 !-----------------------------------------------------------------
 !
 WHERE (PLAI(:) == XUNDEF)

@@ -32,13 +32,13 @@ createFiglNamelist (optional input: postion, station number, height)
 
 
 # Make sure that there is consistency between PTA/PQA and PWINDSPEED/PWINDDIR
-# VAR      MODE  FORMAT FILEPATTERN                                                                        T0 TN ST FI LEV  [XML FIMEX CONFIG]                           
-PTA        FIMEX NETCDF /starc/DNMI_AROME_METCOOP/@YYYY@/@MM@/@DD@/t2m500yr_hc_KF_@HH@.nc_@YYYY@@MM@@DD@    4  9  1  6 2M   [config-file]
-PQA        FIMEX NETCDF /starc/DNMI_AROME_METCOOP/@YYYY@/@MM@/@DD@/AROME_MetCoOp_@HH@_fp.nc_@YYYY@@MM@@DD@  4  9  1  6 2M   [config-file]
-PPS        FIMEX NETCDF /starc/DNMI_AROME_METCOOP/@YYYY@/@MM@/@DD@/AROME_MetCoOp_@HH@_fp.nc_@YYYY@@MM@@DD@  4  9  1  6      [config-file]
-PRAIN      FIMEX NETCDF /starc/DNMI_AROME_METCOOP/@YYYY@/@MM@/@DD@/AROME_MetCoOp_@HH@_fp.nc_@YYYY@@MM@@DD@  4  9  1  6      [config-file]
-PWINDSPEED FIMEX NETCDF /starc/DNMI_AROME_METCOOP/@YYYY@/@MM@/@DD@/AROME_MetCoOp_@HH@_DEF.nc_@YYYY@@MM@@DD@ 4  9  1  6 ML65 [config-file]
-PDIR_SW    FIMEX NETCDF /starc/DNMI_AROME_METCOOP/@YYYY@/@MM@/@DD@/AROME_MetCoOp_@HH@_fp.nc_@YYYY@@MM@@DD@  4  9  1  6 ML65 [config-file]
+# VAR      MODE  FORMAT FILEPATTERN                                                                            T0 TN ST FI LEV  [XML FIMEX CONFIG]                           
+PTA        FIMEX NETCDF /lustre/storeB/immutable/short-term-archive/DNMI_AROME_METCOOP/@YYYY@/@MM@/@DD@/t2m500yr_hc_KF_@HH@.nc_@YYYY@@MM@@DD@    4  9  1  6 2M   [config-file]
+PQA        FIMEX NETCDF /lustre/storeB/immutable/short-term-archive/DNMI_AROME_METCOOP/@YYYY@/@MM@/@DD@/AROME_MetCoOp_@HH@_fp.nc_@YYYY@@MM@@DD@  4  9  1  6 2M   [config-file]
+PPS        FIMEX NETCDF /lustre/storeB/immutable/short-term-archive/DNMI_AROME_METCOOP/@YYYY@/@MM@/@DD@/AROME_MetCoOp_@HH@_fp.nc_@YYYY@@MM@@DD@  4  9  1  6      [config-file]
+PRAIN      FIMEX NETCDF /lustre/storeB/immutable/short-term-archive/DNMI_AROME_METCOOP/@YYYY@/@MM@/@DD@/AROME_MetCoOp_@HH@_fp.nc_@YYYY@@MM@@DD@  4  9  1  6      [config-file]
+PWINDSPEED FIMEX NETCDF /lustre/storeB/immutable/short-term-archive/DNMI_AROME_METCOOP/@YYYY@/@MM@/@DD@/AROME_MetCoOp_@HH@_DEF.nc_@YYYY@@MM@@DD@ 4  9  1  6 ML65 [config-file]
+PDIR_SW    FIMEX NETCDF /lustre/storeB/immutable/short-term-archive/DNMI_AROME_METCOOP/@YYYY@/@MM@/@DD@/AROME_MetCoOp_@HH@_fp.nc_@YYYY@@MM@@DD@  4  9  1  6 ML65 [config-file]
 PDIR_LW    ASCII KDVH
 PSCA_LW    ASCII KDVH
 PCO2       ASCII KDVH

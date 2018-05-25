@@ -74,6 +74,7 @@ SUBROUTINE read_vobs_temp
  IF (print_read>1) WRITE(6,*)'TIME:',cdate,ctime/10000
  WRITE(ndate,'(I8.8,I2.2)')cdate,ctime/10000
  path = obspath
+ CALL check_path(cdate,path)
  fname = TRIM(path)//'vobs'//ndate
 
  !
@@ -282,7 +283,8 @@ SUBROUTINE read_vobs_temp
           PARVER_LOOP : DO m=1,nparver
             INVAR_LOOP : DO n=1,ninvar
               IF ( varprop(m)%id == invar(n) .AND. &
-                   (ABS(varprop(m)%lev - val(ipr)) < 1.e-6 ) ) THEN
+                   (ABS(varprop(m)%lev - val(ipr)) < 1.e-6 ) .AND. &
+                   varprop(m)%active ) THEN
 
                 ! Check for missing data flag
                 IF ( .NOT. qca(val(n),mflag) ) CYCLE PARVER_LOOP

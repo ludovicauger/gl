@@ -17,30 +17,17 @@ WRITELIST="-7,0,-1,-2,-3,-4,-5,-6,"
 WRITESLIST="-7,0,-1,-2,-3,-4,-5,-6,"
 N1SFXHIS=1
 
-# Frequency of AROME radiation call in time steps (15 min)
-ZNRADFR=$(( 900 / $TSTEP ))
+# Forecast settings shared between Forecast and 4DV[screen|minim|traj]
+. forecast_model_settings.sh
 
-# Domain dependent settings for transition zones in AROME spectral nudging
-# horizontally it is approximately 50 and 100 km in wavelength
-# vertically a height correspnding to around 50 and 100 hpa
-
-gs=`echo $GSIZE | cut -f 1 -d .`
-ZNEK0=`expr \( $NLON \* $gs \) / 100000  || echo ""`
-ZNEK1=`expr \( $NLON \* $gs \) / 50000 || echo ""`
-
-if [ "$VLEV" = MF_60 ]; then
-   ZNEN1=6
-   ZNEN2=9
-else
-   ZNEN1=3
-   ZNEN2=6
-fi
 
 # Link RRTM files
 ln -s $HM_LIB/const/rrtm_const/* .
 
 # Surfex output format
 if [ $SURFEX_OUTPUT_FORMAT == "lfi" ] ; then
+  echo "Not supported"
+  exit 1
   LFMWRIT=.TRUE.
   LFMREAD=.TRUE.
   LFAPGD=.FALSE.
@@ -48,19 +35,6 @@ else
   LFMWRIT=.FALSE.
   LFMREAD=.FALSE.
   LFAPGD=.TRUE.
-fi
-# vorticity dealiasing
-if [ "${LGRADSP-no}" = yes ]; then
-  lgradsp=.TRUE.
-else
-  lgradsp=.FALSE.
-fi
-
-# upper boundary condition
-if [ "${LUNBC-no}" = yes ]; then
-  lunbc=.TRUE.
-else
-  lunbc=.FALSE.
 fi
 
 #  Get namelist name
@@ -98,10 +72,11 @@ sed -e "s/BDINT/$LBDINT/" \
     -e "s/ICLOUDFRACTI/-1/g" \
     -e "s/LCLOUDFRACTI/.FALSE./g" \
     -e "s/ITKE/1/g" \
+    -e "s/LFORCENL=LFORCENL/LFORCENL=.FALSE./g" \
     $NAMELIST > fort.4
 
 Cat_logs fort.4
-ln -sf $WRK/MUSC.fa   ICMSHMUSCINIT
+ln -sf $WRK/MUSC.atm.ascii.fa   ICMSHMUSCINIT
 
 if [ $SURFACE = "surfex" ] ; then
 
@@ -120,9 +95,9 @@ if [ $SURFACE = "surfex" ] ; then
   "$NAMELIST" > EXSEG1.nam
 
  Cat_logs EXSEG1.nam
- ln -sf $WRK/MUSC.lfi    TEST.lfi
- ln -sf $WRK/PGD.lfi     PGD.lfi
- ln -sf $HM_CLDATA/PGD/*.bin .
+ ln -sf $WRK/MUSC.sfx.ascii.fa            ICMSHMUSCINIT.sfx
+ ln -sf $WRK/MUSC_Const.Clim.sfx.ascii.fa Const.Clim.sfx
+ ln -sf $CLIMDIR/*.bin . || exit 1
 
 fi
 
@@ -131,10 +106,6 @@ $MPPEXEC $BINDIR/$MODEL || exit
 Cat_logs NODE* OUTPUT_LISTING
 
 mv ICMSH* *.lfa $ARCHIVE/.
-
-if [ $SURFACE = "surfex" ] ; then
-   mv AROM* $ARCHIVE/.
-fi
 
 # Normal exit
 cd ..

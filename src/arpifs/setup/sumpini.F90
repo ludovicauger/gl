@@ -67,6 +67,36 @@ SUBROUTINE SUMPINI
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMLUN   , ONLY : NULNAM
+USE YOMCT0   , ONLY : NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   ,NSDITS   , &
+ &                    NDHFGTS  ,NDHFZTS  ,NDHFDTS  ,NDHPTS   ,NMASSCONS, &
+ &                    CNMEXP   ,CFCLASS  ,CTYPE    ,CNPPATH  ,CFDIRLST , &
+ &                    CFPNCF , &
+ &                    NCONF    ,NSTOP    ,N2DINI   ,NSPPR    ,NFRPOS   , &
+ &                    NFRSFXHIS, &
+ &                    NFRISP   ,NFRHIS   ,N3DINI   ,NFRGDI   ,NFRSDI   , &
+ &                    NCNTVAR  ,NFRDHFG  ,NFRDHFZ  ,NFRDHFD  ,NFRDHP   , &
+ &                    NFRCO    ,NPROC    ,NOUTPUT  ,NPRINTLEV,           &
+ &                    NFRMASSCON         ,NPRGPNS  ,NPRGPEW  ,NPRTRW   , &
+ &                    NSPECRESMIN        , &
+ &                    NPRTRNS  ,NPRTRV   ,NPRTRN   ,LGRBOP   , &
+ &                    LARPEGEF ,LSMSSIG  ,LSLAG    ,LTWOTL   , &
+ &                    LARPEGEF_TRAJHR    ,LARPEGEF_TRAJBG,LVFE_REGETA  , &
+ &                    LFDBOP   ,NFPOS    ,LREGETA  ,LSPRT    ,LNHDYN   , &
+ &                    LOLDPP   ,LGUESS   ,LOBS     ,LOBSC1   ,LSIMOB   , &
+ &                    LELAM    ,LRPLANE  ,LFBDAP   ,LMPOFF   ,LBACKG   , &
+ &                    LSCREEN  ,LREFOUT  ,LRUBC    ,LRFRIC   ,LMPDIAG  , &
+ &                    L_SCREEN_CALL, L_SPLIT_SCREEN,LINFLAT  ,LINFLP9  , &
+ &                    LMONITORING                                      , &
+ &                    LINFLF1  ,LALLOPR  ,LNOBGON  ,LREFGEN  ,LRETCFOU , &
+ &                    LWRTCFOU ,LRFOUTCNORM        ,LRGPTCNORM         , &
+ &                    LVERCOR  ,LPC_NESC ,LPC_FULL ,LPC_CHEAP, &
+ &                    LPC_NESCT,NINTERPTRAJ,NINTERPINCR, LSCREEN_OPENMP, &
+ &                    LAROME   ,NFRCORM, LSFORC, LSFORCS, LSCMEC, LCOUPLO4, LSPBSBAL, &
+ &                    NSFXHISTS,LARPEGEF_RDGP_INIT,LARPEGEF_RDGP_TRAJHR, &
+ &                    LARPEGEF_RDGP_TRAJBG,LCALLSFX,LSFXLSM  ,LECMWF, CMETER, CEVENT, &
+ &                    LIOLEVG,LMSGINIT, &
+ &                    LWRSPECA_GP,LSUSPECA_GP,LWRSPECA_GP_UV,LSUSPECA_GP_UV, &
+ &                    NHISTSMIN, NSFXHISTSMIN, NPOSTSMIN
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMMP0   , ONLY : NPROC, NPRGPNS, NPRGPEW, LMPOFF, NSPECRESMIN, NPRTRW, &
  & NPRTRNS, NPRTRV, NPRTRN, NOUTPUT, LOUTPUT, LMPDIAG, &

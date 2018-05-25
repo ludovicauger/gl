@@ -49,7 +49,11 @@ sub get_job
 
    # Scalar jobs
    @scalar_list = ('Climate','Prep_ini_surfex','Prepare_pgd_fa',
-                   'Prepare_pgd_lfi','Postpp','Bator');
+                   'Prepare_pgd_lfi','Postpp',
+                   'Bator','Bator_conv_sfc','Bator_conv',
+                   'Bator_sevb','Bator_amsua','Bator_amsub',
+                   'Bator_atms','Bator_iasi','Bator_paob',
+                   'Bator_ascat','Bator_radar','Bator_gpsro');
 
    # Parallel jobs
    @par_list    = ('Forecast','Canari','Screening','Minim');
@@ -59,7 +63,7 @@ sub get_job
 
    # Job specific changes
 
-   $job_list{'Bator'}{'ZNPOOLS_CANARI'} = 'export NPOOLS_CANARI='.$nproc ;
+       $job_list{$task}{'ZNPOOLS_CANARI'} = 'export NPOOLS_CANARI='.$nproc ;
 
    $job_list{'Canari'}{'ZNPROCX'}       = 'export NPROCX=1' ;
    $job_list{'Canari'}{'ZNPROCY'}       = 'export NPROCY='.$nproc ;

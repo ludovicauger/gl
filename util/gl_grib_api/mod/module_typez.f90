@@ -101,7 +101,7 @@ MODULE typez
     INTEGER(KIND=jpim) :: t2v       ! Table 2 version
     INTEGER(KIND=jpim) :: level     ! Level
     INTEGER(KIND=jpim) :: date      ! Date yyyymmdd
-    INTEGER(KIND=jpim) :: time      ! Time hhmm
+    INTEGER(KIND=jpim) :: time      ! Time hhmmss
     INTEGER(KIND=jpim) :: startstep ! Starting forecast step
     INTEGER(KIND=jpim) :: endstep   ! End forecast step
     INTEGER(KIND=jpim) :: nacc      ! Number of accumulated fields
@@ -111,6 +111,8 @@ MODULE typez
     INTEGER(KIND=jpim) :: nbit      ! Precision
     INTEGER(KIND=jpim) :: marsType  ! marsType
     INTEGER(KIND=jpim) :: tri       ! Time range indicator
+    INTEGER(KIND=jpim) :: member    ! Ensemble member
+    INTEGER(KIND=jpim) :: nmember   ! Number of members in the ensemble
 
     REAL(KIND=jprb)    :: fmin,fmen,fmax,fstd
 
@@ -120,8 +122,8 @@ MODULE typez
  END TYPE grib_api_key   
 
  TYPE fldline
-   INTEGER(KIND=jpim)      :: ks,ke       ! Start and end pointer in the full readkey book keeping
-   REAL(KIND=jprb), POINTER :: fld(:,:,:)  ! Data
+   INTEGER(KIND=jpim)      :: ks,ke                 ! Start and end pointer in the full readkey book keeping
+   REAL(KIND=jprb), POINTER :: fld(:,:,:) => NULL() ! Data
  END TYPE fldline
 
  TYPE grib_api_head
@@ -154,14 +156,14 @@ MODULE typez
                           framework = 'ALD'            ! FA framework
                           
     TYPE(geometry) :: geo,geo_u,geo_v
-    TYPE(grib_api_key), POINTER :: key(:)
+    TYPE(grib_api_key), POINTER :: key(:) => NULL()
 
-    REAL(KIND=jprb),    POINTER :: fld(:,:,:)
+    REAL(KIND=jprb),    POINTER :: fld(:,:,:) => NULL()
 
-    INTEGER(KIND=jpim)          :: ml = 0       ! Max number of lines of fields
-    INTEGER(KIND=jpim)          :: nl = 0       ! field line pointer
-    INTEGER(KIND=jpim), POINTER :: kl(:)        ! Pointer from key to fl
-    TYPE(fldline),      POINTER :: fl(:)
+    INTEGER(KIND=jpim)          :: ml = 0          ! Max number of lines of fields
+    INTEGER(KIND=jpim)          :: nl = 0          ! field line pointer
+    INTEGER(KIND=jpim), POINTER :: kl(:) => NULL() ! Pointer from key to fl
+    TYPE(fldline),      POINTER :: fl(:) => NULL()
 
  END TYPE grib_api_head
 
@@ -188,16 +190,19 @@ MODULE typez
  ! FA 2 NETCDF translation
 
  TYPE nctrans 
-         CHARACTER(LEN=clen) :: full_name =' ' ! Full FA name
-         CHARACTER(LEN=clen) :: ncname =' '    ! NETCDF name
-         CHARACTER(LEN=clen) :: unit =' '      ! Unit as given in NETCDF file
-         CHARACTER(LEN=clen) :: txt =' '       ! NETCDF text
+         CHARACTER(LEN=clen) :: full_name =' '             ! Full FA name
+         CHARACTER(LEN=clen) :: ncname =' '                ! NETCDF name
+         CHARACTER(LEN=clen) :: unit =' '                  ! Unit as given in NETCDF file
+         CHARACTER(LEN=full_name_len) :: s_name =' '       ! NETCDF short name
+         CHARACTER(LEN=full_name_len) :: l_name =' '       ! NETCDF long name
+         CHARACTER(LEN=1)             :: lev_type =' '     ! NETCDF level and type
  END TYPE nctrans 
 
  TYPE lfi_conf_type
    CHARACTER(LEN=100) :: txt
    CHARACTER(LEN=100) :: com
-   INTEGER(KIND=jprb), POINTER :: val(:)
+   INTEGER(KIND=8), POINTER :: val(:) => NULL()
+   LOGICAL :: is_written = .FALSE.
  END TYPE lfi_conf_type
 
  TYPE lfi_header_type

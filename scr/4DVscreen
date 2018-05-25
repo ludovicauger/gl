@@ -222,6 +222,7 @@ sed \
     -e "s/NBZONVAR_EW=NBZONVAR_EW/NBZONVAR_EW=$NBZONVAR_EW/g" \
     -e "s/LPERTURB=LPERTURB/LPERTURB=$LPERTURB/g" \
     -e "s/NAEMEMBER=NAEMEMBER/NAEMEMBER=$ENSMBR/g" \
+    -e "s/LFORCENL=LFORCENL/LFORCENL=.FALSE./g" \
     $NAMELIST > fort.4 || \
     { echo "Sorry, no namelist!" ; exit 1 ; }
 
@@ -229,8 +230,26 @@ sed \
 # Setup SURFEX files if applicable
 #
 if [ "$SURFACE" = surfex ] ; then
+
+  NSTEP_DUMP_STATES="-1"
+
+  lpertsurf=.FALSE.
+  if [ "$PERTSURF" = 'model' ]; then
+      [ "$ENSMBR" != "$ENSCTL" -a $is_coldstart != "yes" ] && lpertsurf=.TRUE.
+  fi
+
   # Copy namelist
-  Get_namelist sfx_forecast $WRK/$WDIR/EXSEG1.nam
+  NAMELIST=$WRK/$WDIR/EXSEG1.nam
+  Get_namelist sfx_forecast $NAMELIST
+
+  sed -e "s/NSTEP_DUMP_STATE=NSTEP_DUMP_STATE/NSTEP_DUMP_STATE=$NSTEP_DUMP_STATES/" \
+      -e "s/LPERTSURF=LPERTSURF/LPERTSURF=$lpertsurf/" \
+      -e "s/LPERTFLUX=LPERTSURF/LPERTFLUX=$lpertsurf/" \
+  $NAMELIST > EXSEG1.nam.tmp || \
+    { echo "Sorry, no namelist!" ; exit 1 ; }
+
+  mv EXSEG1.nam.tmp $NAMELIST
+
 
   # Copy the surfex file
   if [ "$SURFEX_OUTPUT_FORMAT" = lfi ] ; then
@@ -241,7 +260,7 @@ if [ "$SURFACE" = surfex ] ; then
     ln -sf $WRK/fc_start_sfx       ICMSHSCREINIT.sfx
   fi
 
-  ln -sf $HM_CLDATA/PGD/*.bin .
+  ln -sf $CLIMDIR/*.bin .
 
 fi
 

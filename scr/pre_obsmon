@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 #-----------------------------------------------------
 #   Extract and create obs statistics from ODB
 # 
@@ -8,7 +8,7 @@
 
 . header.sh
 
-ARCHIVE_OBSMON=$ARCHIVE_ROOT
+ARCHIVE_OBSMON=$ARCHIVE
 if [ "$OBSMON_EXP_ARCHIVE_ROOT" != "" ]; then
   OBYY=$( mandtg -year   $DTGPP )
   OBMM=$( mandtg -month  $DTGPP )
@@ -33,14 +33,18 @@ if [ "$OBSMON_EXP_ARCHIVE_ROOT" != "" ]; then
 fi
 
 # Find the active bases
-OBSMON_SCR=$HM_LIB/util/monitor/scr/
-conf="$OBSMON_SCR/monitor.inc"
-if [ -f $conf ]; then
-  . $conf || exit 1
-  set_bases
+if [ "$#" -eq 1 ]; then
+  bases=$1
 else
-  echo "Config file $conf not found."
-  exit 1
+  OBSMON_SCR=$HM_LIB/util/monitor/scr/
+  conf="$OBSMON_SCR/monitor.inc"
+  if [ -f $conf ]; then
+    . $conf || exit 1
+    set_bases
+  else
+    echo "Config file $conf not found."
+    exit 1
+  fi
 fi
 
 for base in $bases; do
@@ -71,10 +75,16 @@ for base in $bases; do
   # Untar the ODB unless it already exists
   if [ ! -s $WRK/$baseroot ]; then
     if [ -f $ARCHIVE_OBSMON/${baseroot}.tar ]; then 
-      tar xvf $ARCHIVE_OBSMON/${baseroot}.tar
+      tar xf $ARCHIVE_OBSMON/${baseroot}.tar
     else
       echo "$ARCHIVE_OBSMON/${baseroot}.tar does not exis!"
-      exit 1
+      if [ "$RUNNING_MODE" == "operational" ]; then
+        # Normal exit
+        trap - 0
+        exit
+      else
+        exit 1
+      fi
     fi
   else
     echo "$WRK/$baseroot already exists!"

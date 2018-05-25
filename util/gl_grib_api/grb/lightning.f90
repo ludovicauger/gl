@@ -7,17 +7,17 @@ SUBROUTINE lightning(gid,par_ind,nreadkey,readkey,geo,allfld)
  ! Esbjörn Olsson SMHI, 2013
  ! 
 
- USE glkind, ONLY: jpim,jprb
- USE typez,            ONLY : geometry,grib_api_key
- USE grib_api_list,    ONLY : glist,soft_check_key
+ USE glkind,    ONLY : jpim,jprb
+ USE typez,     ONLY : geometry,grib_api_key
+ USE konstants, ONLY : pi, radi
 
  IMPLICIT NONE
 
  ! Input
- INTEGER(KIND=jpim), INTENT(IN   ) :: par_ind,nreadkey,gid
+ INTEGER(KIND=jpim),      INTENT(IN   ) :: par_ind,nreadkey,gid
  TYPE(grib_api_key),      INTENT(IN   ) :: readkey(nreadkey)
- TYPE(geometry),     INTENT(IN   ) :: geo
- REAL(KIND=jprb),    TARGET,    INTENT(INOUT) :: allfld(geo%nlon,geo%nlat,nreadkey)
+ TYPE(geometry),          INTENT(IN   ) :: geo
+ REAL(KIND=jprb), TARGET, INTENT(INOUT) :: allfld(geo%nlon,geo%nlat,nreadkey)
 
  ! Local
  INTEGER(KIND=jpim) :: jy, ix, ixmax, ixmin, jymax , jymin, nij, ngrd, &
@@ -31,13 +31,11 @@ SUBROUTINE lightning(gid,par_ind,nreadkey,readkey,geo,allfld)
  REAL(KIND=jprb) :: glim1, glim2, glim3, &
                     fact1, fact2, fact3, &
                     const1, const2, const3, &
-                    pi, zrad, zarea
+                    zarea
  
  ! ---------------------------------------------------------------------------
 
  flashes => allfld(:,:,par_ind)
-
- write(*,*)'in to lightning, shortname= ',readkey(par_ind)%shortname
 
  vintg(:,:)   = 0._jprb
  gmean(:,:)   = 0._jprb
@@ -57,16 +55,13 @@ SUBROUTINE lightning(gid,par_ind,nreadkey,readkey,geo,allfld)
 
  ngrd = 6
 
- pi   = 4._jprb*ATAN(1._jprb)
- zrad = pi/180._jprb
-
  ! calculation of area in km*km is dependent on geometry
  SELECT CASE ( geo%gridtype )
 
     CASE('mercator','lambert','polar_stereographic','rotated_mercator')
        zarea=REAL((ngrd*2)+1)*0.001_jprb*geo%dlon*REAL((ngrd*2)+1)*0.001_jprb*geo%dlat
     CASE('regular_ll','rotated_ll')
-       zarea=REAL((ngrd*2)+1)*6371._jprb*zrad*geo%dlon*REAL((ngrd*2)+1)*6371._jprb*zrad*geo%dlat
+       zarea=REAL((ngrd*2)+1)*6371._jprb*radi*geo%dlon*REAL((ngrd*2)+1)*6371._jprb*radi*geo%dlat
     CASE DEFAULT
        WRITE(6,*)'Gridtype ',geo%gridtype,' not implemented in lightning calculation... abort'
        CALL abort

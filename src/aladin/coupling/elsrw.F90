@@ -1,4 +1,4 @@
-SUBROUTINE ELSRW(YDGEOMETRY,YDFIELDS,YDMTRAJ,LDIFI, LDREADCOU)
+SUBROUTINE ELSRW(LDIFI, LDSWAP)
 
 !**** *ELSRW* - Control of time events for large scale fields
 
@@ -64,7 +64,8 @@ TYPE(GEOMETRY), INTENT(INOUT)       :: YDGEOMETRY
 TYPE(FIELDS), INTENT(INOUT)      :: YDFIELDS
 TYPE(MTRAJ), INTENT(INOUT)       :: YDMTRAJ
 LOGICAL           ,INTENT(IN)    :: LDIFI
-LOGICAL, OPTIONAL ,INTENT(OUT)   :: LDREADCOU
+LOGICAL, OPTIONAL ,INTENT(OUT)   :: LDSWAP
+
 !----------------------------------------------------------------------
 INTEGER(KIND=JPIM) :: IFILE
 
@@ -112,9 +113,14 @@ IF (LLREADCOU) THEN
   CALL ERLBC(YDGEOMETRY,YDFIELDS,YDMTRAJ,IFILE)
 ENDIF
 
-IF (PRESENT (LDREADCOU)) LDREADCOU = LLREADCOU
+IF (PRESENT (LDSWAP)) LDSWAP = LLREADCOU
 
-
+!-----------------------------------------------------------------
+!*    3. Compute the weight EWB1 and EWB2
+!        --------------------------------
+!     B. Bochenek (Oct 2013)
+!     Moved to elbc0b_mod
+!     New management for coupling
 !----------------------------------------------------------------------
 END ASSOCIATE
 END ASSOCIATE

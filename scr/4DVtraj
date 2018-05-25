@@ -14,6 +14,7 @@
 #     ICMSHTRAJ+0000 
 ##########################################################
 
+
 . header.sh
 . functions.ksh
 . include.ass
@@ -53,18 +54,39 @@ export IOASSIGN=$WRK/odb_ccma/CCMA/IOASSIGN
 loop=${1?"Loop number not given as input"}
 res=$( echo $ILRES | cut -d, -f$loop )
 
+if [ "$CH_RES_SPEC" = yes ] ; then
+
+  if [ $loop = 1 -a "$FORCE1" = yes ] ; then
+    ln -sf  $WRK/first_guess ICMSHTRAJINIT
+    ln -sf  $WRK/first_guess ICMSHTRAJANIN
+    ln -sf  $WRK/first_guess ICMSHTRAJFGIN
+    ln -sf  $WRK/first_guess ELSCFTRAJALBC000
+  else
+    cp   $WRK/anb_hr_begwin ICMSHTRAJINIT
+    cp   $WRK/anb_hr_begwin ICMSHTRAJANIN
+    cp   $WRK/anb_hr_begwin ICMSHTRAJFGIN
+    ln -sf $WRK/anb_hr_begwin ELSCFTRAJALBC000
+  fi
+
+else
+
+
 # Fetching hr fg, lr fg, lr an
 ln -sf  $WRK/first_guess ICMSHTRAJINIT
 ln -sf  $ARCHIVE/an_begwin ICMSHTRAJANIN
 ln -sf  $WRK/ELSCFHARM_${res}x_hr+0002 ICMSHTRAJFGIN
+ln -sf  $WRK/first_guess ELSCFTRAJALBC000
 
+fi
 # Boundaries
 LLL=$( perl -e "printf('%3.3i', $FCINT - 1)" )
 BDF1=$( grep "000|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
-BDF2=$( grep "${LLL}|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
+BDF2=$( grep "001|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
+BDF3=$( grep "002|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
 ln -sf $WRK/first_guess ELSCFTRAJALBC000
 ln -sf ${BDF1}          ELSCFTRAJALBC001
 ln -sf ${BDF2}          ELSCFTRAJALBC002
+ln -sf ${BDF3}          ELSCFTRAJALBC003
 
 #--- fetching consts
 cp ${HM_LIB}/const/bias_corr/rszcoef_fmt .
@@ -113,6 +135,7 @@ fi
 
 N1SFXHIS=0
 if [ "$SURFACE" == surfex ] ; then
+
   N1SFXHIS=1
  
  # Surfex output format
@@ -128,6 +151,12 @@ if [ "$SURFACE" == surfex ] ; then
   fi
 fi
 
+if [ "$FORCE1" = yes ] || [ $loop = 2 -a "$FORCE2" = yes ]; then
+  LFORCENL=.TRUE.
+  cp $WRK/fb_hr_begwin  ICMSHFORCIMIN
+else
+  LFORCENL=.FALSE.
+fi
 
 #--- prepare namelist
 NAMELIST=$WRK/$WDIR/namelist_traj4d
@@ -136,7 +165,7 @@ Get_namelist traj4d $NAMELIST
 sed \
     -e "s/NCONF=NCONF/NCONF=002/g" \
     -e "s/CNMEXP=CNMEXP/CNMEXP=\"TRAJ\"/g" \
-    -e "s/CUSTOP=CUSTOP/CUSTOP=\"h1\"/g" \
+    -e "s/CUSTOP=CUSTOP/CUSTOP=\"h2\"/g" \
     -e "s/TSTEP=TSTEP/TSTEP=$TSTEP/g" \
     -e "s/LSLAG=LSLAG/LSLAG=.TRUE./g" \
     -e "s/LLINC/$LLINC/" \
@@ -161,15 +190,23 @@ sed \
     -e "s/NBZONVAR_EW=NBZONVAR_EW/NBZONVAR_EW=$NBZONVAR_EW/g" \
     -e "s/NBUPTRA/${IUPTRA}/g" \
     -e "s/LVARBC=LVARBC/LVARBC=$LVARBC/g" \
+    -e "s/LFORCENL=LFORCENL/LFORCENL=$LFORCENL/g" \
    $NAMELIST > fort.4 || \
    { echo "Sorry, no namelist!" ; exit 1 ; }
 
 #
 # Setup SURFEX files if applicable
 #
+LPERTSURF=.FALSE.
 if [ "$SURFACE" = surfex ] ; then
   # Copy namelist
-  Get_namelist sfx_forecast $WRK/$WDIR/EXSEG1.nam
+  NAMELIST="$WRK"/"$WDIR"/namelist_sfx_forecast
+  Get_namelist sfx_forecast $NAMELIST
+
+  sed -e "s/LPERTSURF=LPERTSURF/LPERTSURF=$LPERTSURF/" \
+       -e "s/LPERTFLUX=LPERTSURF/LPERTFLUX=$LPERTSURF/" \
+  $NAMELIST > EXSEG1.nam || \
+    { echo "Sorry, no namelist!" ; exit 1 ; }
 
   # Copy the surfex file
   if [ "$SURFEX_OUTPUT_FORMAT" = lfi ] ; then
@@ -183,7 +220,7 @@ if [ "$SURFACE" = surfex ] ; then
     ls -l "$WRK"/fc_start_sfx
   fi
 
-  ln -sf "$HM_CLDATA"/PGD/*.bin .
+  ln -sf $CLIMDIR/*.bin .
 
 fi
 
@@ -203,6 +240,8 @@ if [ $LVARBC = "T" ]; then
  cp ./VARBC.cycle $WRK/
 fi
 
+
+if [ $loop = $NOUTERLOOP ]; then
 # Store data and update fg and fc_start links
 # SURFEX
 if [ "$SURFEX_OUTPUT_FORMAT" = lfi ] ; then
@@ -212,11 +251,15 @@ else
   FILE=ICMSHTRAJ+0001.sfx
   MM_MAIN=$(mandtg -month "$DTG")
   ln -s "$CLIMDIR"/m"$MM_MAIN" m"$MM_MAIN"
-  conv sfxlfi2fa $FILE AROMOUT_.0001.lfi m"$MM_MAIN"
+  conv sfxlfi2fa $FILE AROMOUT_.0001.lfi m"$MM_MAIN" || exit 1
 fi
 mv $FILE $WRK/.
 ln -sf $WRK/$FILE $WRK/first_guess_sfx
 ln -sf $WRK/$FILE $WRK/fc_start_sfx
+
+ls -lrt
+cp ICMSHTRAJ+0000 ../.
+
 
 # Upper air
 FILE=ICMSHTRAJ+0001
@@ -224,6 +267,8 @@ cp $FILE $ARCHIVE/an
 mv $FILE $WRK/.
 ln -sf $WRK/$FILE $WRK/first_guess
 ln -sf $WRK/$FILE $WRK/fc_start
+
+fi
 
 # Normal exit
 cd $WRK

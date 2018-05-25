@@ -1,0 +1,159 @@
+SUBROUTINE output_2_grib1(inkey,     &
+                          nreadkey,  &
+                          outfile,   &
+                          allfld)
+ 
+ !
+ ! Output to GRIB1
+ !
+ ! Ulf Andrae, 2012, SMHI
+ !
+
+ ! Modules
+
+ USE glkind,           ONLY : jpim,jprb
+ USE typez,            ONLY : geometry,grib_api_key
+ USE grib_api
+#ifdef ALADIN
+ USE cadre,            ONLY : issurfex
+#endif
+ USE namelist_control, ONLY : readkey,outgeo,printlev,stepUnits,&
+                              rmisval
+
+ IMPLICIT NONE
+
+ REAL(KIND=jprb), PARAMETER :: gmisval = -9999._JPRB
+
+ ! Input
+ TYPE (grib_api_key),  INTENT(INOUT) :: inkey
+ INTEGER(KIND=jpim),   INTENT(IN   ) :: nreadkey
+ CHARACTER(LEN=*),     INTENT(INOUT) :: outfile
+ REAL(KIND=jprb),      INTENT(IN   ) :: allfld(outgeo%nlon*outgeo%nlat,nreadkey)
+
+ ! Local
+
+ INTEGER(KIND=jpim) :: j,iret,oid,gid,t2v
+ REAL(KIND=jprb)    :: tmp(outgeo%nlon*outgeo%nlat)
+ LOGICAL :: call_prep = .TRUE.
+
+#ifndef ALADIN
+ LOGICAL :: issurfex = .FALSE.
+#endif
+ !
+
+ ! ----------------------------------------------------------------
+
+ ! Init
+ call_prep = .TRUE.
+
+ !        
+ ! Create a new gribfile
+ !
+
+ IF ( ALL(readkey(1:nreadkey)%pos == -1 )) THEN
+    WRITE(6,*)'No fields found, no output file written'
+    RETURN 
+ ENDIF
+
+ CALL grib_open_file(oid,outfile,'w',iret)
+ IF (iret /= 0 ) THEN
+    WRITE(6,*)'Could not open ',TRIM(outfile),iret
+    CALL abort
+ ENDIF
+
+ IF (printlev > 0 ) WRITE(6,'(2A)')'Writing to:',TRIM(outfile)
+
+ !
+ ! Loop over all fields and write the selected ones
+ !
+
+ DO j=1,nreadkey
+
+    IF ( (readkey(j)%shortname == '#' .AND.      &
+          readkey(j)%pid       <= 0 ) .OR.       &
+         .NOT. readkey(j)%lwrite        ) CYCLE
+
+    inkey%faname    = readkey(j)%faname
+    inkey%shortname = readkey(j)%shortname
+    inkey%pid       = readkey(j)%pid
+    inkey%tri       = readkey(j)%tri
+    inkey%levtype   = readkey(j)%levtype
+    inkey%level     = readkey(j)%level
+    inkey%nbit      = readkey(j)%nbit
+    inkey%unit      = readkey(j)%unit
+    inkey%desc      = readkey(j)%desc
+    inkey%stepunits = readkey(j)%stepunits
+    inkey%startstep = readkey(j)%startstep
+    inkey%endstep   = readkey(j)%endstep
+
+    IF ( call_prep ) THEN
+
+      !
+      ! Set all constant variables for this file
+      !
+
+      inkey%t2v       = readkey(j)%t2v
+
+      CALL grib_new_from_samples(gid,'GRIB1')
+      CALL prep_grib1(gid,inkey,outgeo)
+      call_prep = .FALSE.
+      CALL grib_get(gid,'table2Version'  ,t2v)
+
+    ENDIF
+
+    IF ( inkey%shortname /= 'unknown' .AND. &
+         inkey%shortname /= '#'       .AND. &
+         .NOT.issurfex    ) THEN
+     CALL grib_set(gid,'shortName'  ,inkey%shortname)
+     CALL grib_get(gid,'table2Version'  ,t2v)
+     IF ( t2v /= inkey%t2v ) THEN
+      WRITE(6,*)'table2version changed by grib_api (from/to):',inkey%t2v,t2v
+      CALL abort
+     ENDIF
+    ELSE
+     CALL grib_set(gid,'indicatorOfParameter',inkey%pid)
+    ENDIF
+
+    CALL grib_set(gid,'typeOfLevel'         ,inkey%levtype  )
+    CALL grib_set(gid,'level'               ,inkey%level    )
+
+    CALL grib_set(gid,'timeRangeIndicator'  ,inkey%tri      )
+    CALL grib_set(gid,'stepUnits'           ,stepUnits      )
+    CALL grib_set(gid,'startStep'           ,inkey%startstep)
+    CALL grib_set(gid,'endStep'             ,inkey%endstep  )
+    CALL grib_set(gid,'bitsPerValue'        ,inkey%nbit     )
+
+    ! Set bitmap on/off
+    tmp(:) = allfld(:,j)
+    IF (ANY(ABS(allfld(:,j)-rmisval)<1.e-6_jprb)) THEN
+     WHERE (ABS(allfld(:,j)-rmisval)<1.e-6_jprb) & 
+     tmp(:) = gmisval
+     CALL grib_set(gid,'missingValue',gmisval)
+     CALL grib_set(gid,'bitmapPresent',1)
+    ELSE
+     CALL grib_set(gid,'bitmapPresent',0)
+    ENDIF
+
+    ! Set the data
+    CALL grib_set(gid,'values',tmp)
+
+    ! Update description
+    CALL grib_get(gid,'units',inkey%unit)
+    CALL grib_get(gid,'name',inkey%desc)
+
+    CALL print_grib_api_key('WRITE: ',inkey)
+    CALL grib_write(gid,oid)
+
+ ENDDO
+
+ !
+ ! Close and cleanup
+ !
+ CALL grib_close_file(oid)
+ CALL grib_release(gid)
+
+ IF (printlev > 0 ) WRITE(6,'(2A)')'Completed writing to:',TRIM(outfile)
+
+ RETURN
+
+END SUBROUTINE output_2_grib1

@@ -28,11 +28,16 @@
 . header.sh
 . functions.ksh
 
+My_trap_handler () {
+    Cat_logs NODE.*
+    [ "$RUNNING_MODE" = operational ] && { echo "Screening failed!" >> $WRK/var_oper.dat; }
+}
+
 cd $WRK
 WDIR=`hostname`$$
 Workdir $WDIR
 
-trap "Trapbody $WDIR ; exit 1" 0
+trap "My_trap_handler; Trapbody $WDIR" 0
 
 d_SCREENING=$WRK/$WDIR
 
@@ -83,6 +88,8 @@ ln -sf ./rtcoef_metop_1_iasi_${IASI_RT_COEF}.dat ./rtcoef_metop_1_iasi.dat
 if [ $LVARBC = "T" ]; then
 
   BEG_DIFF=`mandtg $DTG - $DTGBEG`
+  [ "$RUNNING_MODE" = "operational" ] && BEG_DIFF=9999
+
   if [ "$VARBC_COLD_START" == "yes" -a $BEG_DIFF -gt 30 -o "$VARBC_COLD_START" == "no" ]; then
 
     if [ ! -s $WRK/VARBC.cycle ]; then
@@ -90,6 +97,7 @@ if [ $LVARBC = "T" ]; then
       exit 1
     fi
     cp $WRK/VARBC.cycle  ./VARBC.cycle
+
   fi 
 
 fi
@@ -179,7 +187,8 @@ Get_namelist screening $NAMELIST
 LPERTURB=F
 [[ $PERTATMO == "ECMAIN" ]] && LPERTURB=T
 
-if [ "$DTG" != $DTGBEG -a "${INITCLOUDFRACTI-yes}" = yes -a $PHYSICS = "arome" ]; then
+is_coldstart=$( cat $WRK/is_coldstart )
+if [ $is_coldstart != "yes" -a "${INITCLOUDFRACTI-yes}" = yes -a $PHYSICS = "arome" ]; then
    ICLOUDFRACTI="1"
    LCLOUDFRACTI=".TRUE."
 else
@@ -217,7 +226,7 @@ ln -sf ICMSHMIN1INIT ELSCFMIN1ALBC
 Cat_logs fort.4
 
 #--- running the master
-$MPPEXEC $BINDIR/$MODEL -c002 -maladin -vmeteo -eMIN1 -t001 -ft0 -asli -procs ${NPROC} || exit
+$MPPEXEC $BINDIR/$MODEL || exit
 
 Cat_logs NODE.001_01
 

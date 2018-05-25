@@ -19,10 +19,10 @@ USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM), PARAMETER :: NIO_SERV_HDR_TYPE_NON = 0, &
-                               & NIO_SERV_HDR_TYPE_WFL = 1, &  ! Write field
-                               & NIO_SERV_HDR_TYPE_RFL = 2, &  ! Read field
-                               & NIO_SERV_HDR_TYPE_STO = 3, &  ! Stop
-                               & NIO_SERV_HDR_TYPE_CLO = 4     ! Close file
+                               & NIO_SERV_HDR_TYPE_WFL = 1, &
+                               & NIO_SERV_HDR_TYPE_RFL = 2, &
+                               & NIO_SERV_HDR_TYPE_STO = 3, &
+                               & NIO_SERV_HDR_TYPE_CLO = 4
 
 INTEGER(KIND=JPIM), PARAMETER :: NIO_SERV_HDR_IDOM_FPA = 99, & ! All Fullpos domains (full)
                                & NIO_SERV_HDR_IDOM_MDL = 0 , & ! Model domain (full)

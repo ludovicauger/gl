@@ -29,13 +29,17 @@
 
 function set_MARS_param {
 
- REPRES=SH
  SFCTYPE=AN
+ DATABASE=marsod
+ DATABASE_ML=marsod
 
- if [ $BDSTRATEGY == "enda" ] ; then
+ case $BDSTRATEGY in 
+  enda)
+
    #
-   # Ensemble case
+   # EDA case
    #
+
    if [ "$DTG" -lt 2009010100 ]; then
     if [ $1 == "upper_air" ] ; then
       EXPVER=1
@@ -52,41 +56,144 @@ function set_MARS_param {
       STREAM=ENDA
       CLASS=OD
       TYPE=$TYPE
-   else
+   elif [ "$DTG" -le 2013111900 ]; then
       EXPVER=1
       STREAM=ENDA
       CLASS=OD
       TYPE=$TYPE
+   else
+      EXPVER=1
+      STREAM=ELDA
+      CLASS=OD
+      TYPE=$TYPE
+      DLON=0.18
+      DLAT=0.18
    fi
- elif [ $BDSTRATEGY == "eps_ec" ] ; then
-    # expver=frld, class="rd", STREAM=ENFO (Peride: 10.06.2012 - 28.06.2012)
-    EXPVER=${MARS_EXPVER-frld}
-    STREAM=ENFO
-    CLASS=RD
-    TYPE=CF
-    [ $ENSCTRL -gt 0 ] && TYPE=PF
-    SFCTYPE=$TYPE
-    REPRES=GG
- elif [ $BDSTRATEGY == "era" ] ; then
-    CLASS=EI
-    EXPVER=1
-    TYPE=$TYPE
-    STREAM=OPER
- else
-    CLASS=OD
-    EXPVER=1
-    TYPE=$TYPE
- fi
+   ;;
+
+  eps_ec)
+
+   #
+   # Old style ENS case
+   #
+   exit 1
+
+   # expver=frld, class="rd", STREAM=ENFO (Peride: 10.06.2012 - 28.06.2012)
+   EXPVER=${MARS_EXPVER-frld}
+   STREAM=ENFO
+   CLASS=RD
+   TYPE=CF
+   [ $ENSCTRL -gt 0 ] && TYPE=PF
+   SFCTYPE=$TYPE
+   ;;
+
+  eps_ec_oper)
+
+   #
+   # ENS case
+   #
+
+   EXPVER=1
+   STREAM=ENFO
+   CLASS=OD
+   TYPE=CF
+   if [ $ENSCTRL -gt 0 ] ; then
+    TYPE=PF
+    DATABASE_ML="fdb5 prod"
+   fi
+   SFCTYPE=$TYPE
+   if [ "${DATE}${HH}" -ge 2016030800 ]; then
+    DLON=0.18
+    DLAT=0.18
+   else
+    DLON=0.32
+    DLAT=0.32
+   fi
+   ;;
+
+  era)
+
+   #
+   # ERA interim data
+   #
+
+   CLASS=EI
+   EXPVER=1
+   TYPE=$TYPE
+   STREAM=OPER
+   DLON=0.75
+   DLAT=0.75
+   DATABASE=marser
+   DATABASE_ML=marser
+   ;;
+
+  e40)
+
+   #
+   # ERA40 data
+   #
+
+   CLASS=E4
+   EXPVER=1
+   TYPE=$TYPE
+   STREAM=OPER
+   DLON=1.25
+   DLAT=1.25
+   ;;
+
+  *)
+
+   #
+   # Standard HIGHRES case
+   #
+
+   CLASS=OD
+   EXPVER=1
+   TYPE=$TYPE
+
+   if [ "${DATE}${HH}" -ge 2016030800 ]; then
+    DLON=0.09
+    DLAT=0.09
+   elif [ "${DATE}${HH}" -ge 2010012606 ]; then
+    DLON=0.15
+    DLAT=0.15
+   elif [ "${DATE}${HH}" -ge 2006020106 ]; then
+    DLON=0.25
+    DLAT=0.25
+   else
+    DLON=0.50
+    DLAT=0.50
+   fi
+
+   #
+   # Extract Boundary project data (SCDA)
+   # at 06 and 18 UTC OPER else
+   #
+
+   if [ "$STREAM" == "" ] ; then
+    if [ $HH -eq 06 -o $HH -eq 18 ] ; then
+      STREAM=SCDA
+    else
+      STREAM=OPER
+    fi
+   fi
+
+   ;;
+
+  esac
 
 }
 
-export MARS_NLEV=0
+#
+#-------------------------------
+#
 
 function get_nlev {
 
 # Set correct number of vertical levels archived in MARS
 # depending on CLASS,STREAM,EXPVER
 
+export MARS_NLEV=0
 
 case $CLASS in
 
@@ -103,7 +210,11 @@ case $CLASS in
      MARS_NLEV=60
     fi
    ;;
-   ENDA)
+   ENFO)
+     MIN_MARS_LEV=13
+     MARS_NLEV=91
+   ;;
+   ENDA|ELDA)
    # Ensemble data assimilation 
     if [ $DTG -ge 2013062506 ] ; then
      MARS_NLEV=137
@@ -135,10 +246,10 @@ case $CLASS in
 
  ;;
 
- EI)
-  # ERA interim
+ EI|E4)
+   # ERA interim / ERA40
     MARS_NLEV=60
-  ;;
+ ;;
 
  *)
   echo "Cannot handle NLEV settings for CLASS=$CLASS"
@@ -154,6 +265,10 @@ fi
 
 }
 
+#
+#-------------------------------
+#
+
 unset SOURCE
   TARGET=UNDEFINED
     DATE=UNDEFINED
@@ -165,6 +280,8 @@ unset SOURCE
     FILE=marsreq$$
 ENSMBR=${ENSMBR--1}
 [ "$ENSBDMBR" ] && ENSMBR=$ENSBDMBR
+MARS_GET_CLUSTER=${MARS_GET_CLUSTER:-no}
+MIN_MARS_LEV=1
 
 while getopts c:f:d:h:i:l:m:s:t:k: opt; do
    case $opt in
@@ -187,7 +304,7 @@ if [ $TARGET == UNDEFINED -o $DATE == UNDEFINED -o $HH == UNDEFINED -o $LL == UN
 fi
 
 #
-# LL might be of the form 06/12/18 if called with -c STAGE
+# LL might be of the form 00/06/12/18 if called with -c STAGE
 # Check if it is numeric
 #
 
@@ -211,93 +328,34 @@ else
  ENSCTRL=1
 fi
 
-#
-# Extract Boundary project data (SCDA)
-# at 06 and 18 UTC OPER else
-#
 
-if [ "$STREAM" == "" ] ; then
+if [ "$COMMAND" == RETRIEVE -o "$COMMAND" == PREFETCH ] ; then
 
-   if [ $HH -eq 06 -o $HH -eq 18 ] ; then
-      STREAM=SCDA
-   else
-      STREAM=OPER
-   fi
-fi
-
-
-if [ "$COMMAND" == RETRIEVE ] ; then
-
-   MARS_COMMAND=$COMMAND
-
-   LARGE_EC_BD=${LARGE_EC_BD-no}
-
-   if [ $LARGE_EC_BD == no ] ; then
-
-      #
-      # Find proper boundary domain
-      # In case of intermediate domain this should be
-      # use to determine the size of the ECMWF file
-      #
-
-      if [ $SURFACE = "surfex" -a -s $BDCLIM/m$MM ] ; then
-         $BINDIR/domain_prop_grib_api $BDCLIM/m$MM -f -MAX_EXT > $WRK/foo$$ || exit
-      else
-         $BINDIR/domain_prop_grib_api $CLIMDIR/m$MM -f -MAX_EXT > $WRK/foo$$ || exit
-      fi
-
-      EAS=$( tail -1 $WRK/foo$$ | head -1 | sed 's/ //g' )
-      NOR=$( tail -2 $WRK/foo$$ | head -1 | sed 's/ //g' )
-      WES=$( tail -3 $WRK/foo$$ | head -1 | sed 's/ //g' )
-      SOU=$( tail -4 $WRK/foo$$ | head -1 | sed 's/ //g' )
-
-      rm -f $WRK/foo$$
-
-   else
-
-      # Settings for testbed at ECMWF
-      EAS=180.0
-      NOR=90.0
-      WES=-180.0
-      SOU=10.
-
-   fi
+   MARS_COMMAND=RETRIEVE
 
    #
-   # Set output resolution depending on date
+   # Find proper boundary domain
    #
 
-   if [ "${DATE}${HH}" -ge 2010012606 ]; then
-      DLON=0.15
-      DLAT=0.15
-   elif [ "${DATE}${HH}" -ge 2006020106 ]; then
-      DLON=0.25
-      DLAT=0.25
-   else
-      DLON=0.50
-      DLAT=0.50
-   fi
+   $BINDIR/domain_prop_grib_api $CLIMDIR/m$MM -f -MAX_EXT > $WRK/foo$$ || exit
 
-   # Select upper air parameters
-   PARAM_UPPER_AIR="T/U/V/LNSP"
+   EAS=$( tail -1 $WRK/foo$$ | head -1 | sed 's/ //g' )
+   NOR=$( tail -2 $WRK/foo$$ | head -1 | sed 's/ //g' )
+   WES=$( tail -3 $WRK/foo$$ | head -1 | sed 's/ //g' )
+   SOU=$( tail -4 $WRK/foo$$ | head -1 | sed 's/ //g' )
+
+   rm -f $WRK/foo$$
 
 else
 
-  if [ $BDSTRATEGY == "eps_ec" ] ; then
-    PARAM_UPPER_AIR="T/U/V/LNSP"
-  else
-    PARAM_UPPER_AIR="T/VO/D/LNSP"
-  fi
-
-  if [ "$COMMAND" == PREFETCH ] ; then
-   MARS_COMMAND=RETRIEVE
-  else
-   MARS_COMMAND=$COMMAND
-  fi
+  MARS_COMMAND=$COMMAND
 
 fi
 
-set_MARS_param
+
+################################################################
+################################################################
+
 
 #
 # Determine if surface data should be extracted
@@ -310,70 +368,87 @@ KK=`perl -e "printf('%2.2i', '$K')"`
 MARS_FETCH_SURF_HOUR=${MARS_FETCH_SURF_HOUR-ALL}
 if [ $SIMULATION_TYPE == "climate" -o $KK -eq 0 ] ; then
  MARS_GET_SURFACE=yes
+elif [ $MARS_GET_CLUSTER == yes ] ; then
+ MARS_GET_SURFACE=no
 elif [[ $MARS_FETCH_SURF_HOUR =~ $KK ]] || [[ $MARS_FETCH_SURF_HOUR == "ALL" ]] ; then
  MARS_GET_SURFACE=yes
 else
  MARS_GET_SURFACE=no
 fi
 
-
 if [ $MARS_GET_SURFACE == "yes" ] ; then
 
-if [ $BDSTRATEGY == "enda" ]; then
-   if [ $DTG -gt 2006091412 ] ; then
+ #
+ # Surface forecast parameters
+ #
+
+ set_MARS_param
+
+ PARAM="32/33/39/40/41/42/139/141/170/172/183/198/235/236"
+
+ if [ $BDSTRATEGY == "enda" ]; then
 
    cat >> $FILE <<EOF         
 $MARS_COMMAND,
     NUMBER     = $ENSMBR,
 EOF
-   else
-   cat >> $FILE <<EOF         
-$MARS_COMMAND,
-EOF
-   fi
-elif [ $BDSTRATEGY == "eps_ec" ] ; then
+
+ elif [ $BDSTRATEGY == "eps_ec" -o $BDSTRATEGY == "eps_ec_oper" ] ; then
    cat >> $FILE <<EOF
 $MARS_COMMAND,
-    NUMBER = $ENSMBR,
+    NUMBER     = 0,
 EOF
-else
-   cat >> $FILE <<EOF         
+
+ else
+
+   cat >> $FILE <<EOF
 $MARS_COMMAND,
 EOF
 
-fi
+ fi
 
-#
-# Build the MARS retrieveal
-#
-#
-# Surface parameters
-#
+ if [ "$COMMAND" != RETRIEVE ] ; then
+  cat >> $FILE <<EOF         
+    DATABASE   = $DATABASE,
+EOF
+ fi
 
-cat >> $FILE <<EOF         
+ if [ $BDSTRATEGY == "eps_ec_oper" ] ; then
+   TARGETSURFPAR=$( echo $TARGET | perl -pe 's/(.*)(\.\[number\]$)/${1}.0/' )
+  SOURCESURFPAR0=$( echo $SOURCE | perl -pe 's/(.*)(\+\d{1,}(.*)$)/${1}+0${3}/' )
+   SOURCESURFPAR=$( echo $SOURCE | perl -pe 's/(.*)(\.\d{1,}$)/${1}.0/' )
+  SURFTYPE=CF
+ else
+   TARGETSURFPAR=$TARGET
+   SOURCESURFPAR=$SOURCE
+  SOURCESURFPAR0=$( echo $SOURCE | perl -pe 's/(.*)(\+\d{1,}(.*)$)/${1}+0${3}/' )
+  SURFTYPE=$TYPE
+ fi
+
+ cat >> $FILE <<EOF         
     CLASS      = $CLASS,
-    TYPE       = $TYPE,
+    TYPE       = $SURFTYPE,
     STREAM     = $STREAM,
     EXPVER     = $EXPVER,
-    PARAM      = 32/33/39/40/41/42/139/141/170/172/183/198/235/236,
+    PARAM      = $PARAM,
     DATE       = $DATE,
     TIME       = $HH,
     STEP       = $LL,
-    REPRES     = GG,
 EOF
 
-if [ "$COMMAND" == PREFETCH ] ; then
+ if [ "$COMMAND" == PREFETCH ] ; then
 
-cat >> $FILE <<EOF         
+  cat >> $FILE <<EOF         
+    AREA       = $NOR/$WES/$SOU/$EAS,
+    GRID       = $DLON/$DLAT,
     ACCURACY   = 16,
-    TARGET     = "$TARGET",
+    TARGET     = "$TARGETSURFPAR",
     PROCESS    = LOCAL,
 EOF
 
-elif [ "$COMMAND" == RETRIEVE ] ; then
+ elif [ "$COMMAND" == RETRIEVE ] ; then
 
-cat >> $FILE <<EOF         
-    AREA       = $NOR/$WES/$SOU/$EAS,
+  cat >> $FILE <<EOF         
     GRID       = $DLON/$DLAT,
     ACCURACY   = 16,
     TARGET     = "$TARGET",
@@ -382,95 +457,117 @@ EOF
 
    # Use the prefetched file if it is available
    # Make sure we have the 0 hour file ( for e.g. Z )
+   SOURCESURFPAR=$( echo $SOURCESURFPAR | perl -pe 's/prefetch_/prefetch_SFC_/' )
 
-   if [ "$SOURCE" -a -s "$SOURCE" ] ; then
-   SOURCE0=$( echo $SOURCE | perl -pe 's/(.*)(\+\d{1,}(.*)$)/${1}+0${3}/' )
-   [[ -s "$SOURCE0" ]] || { echo "Missing file $SOURCE0, cannot continue" ; exit 1 ; }
-cat >> $FILE <<EOF         
-   SOURCE     = "$SOURCE",
+   if [ "$SOURCESURFPAR" ] ; then
+    cat >> $FILE <<EOF         
+    SOURCE     = "$SOURCESURFPAR",
+EOF
+   else
+    cat >> $FILE <<EOF         
+   AREA       = $NOR/$WES/$SOU/$EAS,
 EOF
    fi
 
-fi
+ fi
 
-cat >> $FILE <<EOF         
+ cat >> $FILE <<EOF         
     LEVTYPE    = SFC 
 EOF
 
+ #
+ # SST and SIC, should always be analysis
+ # Only extract soiltype (43) from the operational suite
+ #
 
-# SST and SIC, should always be analysis
-# Only extract soiltype (43) from the operational suite
-
-SURFPARAM="31/34"
-[ $DTG -gt 2007060500 -a \
+ SURFPARAM="31/34"
+ [ $DTG -gt 2007060500 -a \
   $BDSTRATEGY != "eps_ec" -a \
   $BDSTRATEGY != "era" ] && SURFPARAM="${SURFPARAM}/43"
 
-cat >> $FILE <<EOF         
+ cat >> $FILE <<EOF         
 $MARS_COMMAND,
     TYPE       = $SFCTYPE,
+    NUMBER     = $ENSMBR,
     STEP       = 000,
 EOF
-   if [ "$SOURCE" -a -s "$SOURCE" ] ; then
-cat >> $FILE <<EOF         
-    SOURCE     = "$SOURCE0",
+
+ if [ "$COMMAND" != RETRIEVE ] ; then
+  cat >> $FILE <<EOF         
+    DATABASE   = $DATABASE,
 EOF
-   fi
-cat >> $FILE <<EOF         
+ else
+  SOURCESURFPAR0=$( echo $SOURCESURFPAR0 | perl -pe 's/prefetch_/prefetch_SFC_/' )
+  cat >> $FILE <<EOF         
+    SOURCE     = "$SOURCESURFPAR0",
+EOF
+ fi
+
+ if [ "$COMMAND" == PREFETCH -o $COMMAND == RETRIEVE ] ; then
+  cat >> $FILE <<EOF         
+    TARGET     = "$TARGET",
+EOF
+ fi
+
+ cat >> $FILE <<EOF         
     PARAM      = $SURFPARAM
 EOF
 
 fi
 
+################################################################
+################################################################
 
-# Upper air parameters
-set_MARS_param
+if [ $MARS_GET_CLUSTER == yes ] ; then
+  MARS_GET_UPPER_AIR=no
+else
+  MARS_GET_UPPER_AIR=yes
+fi
 
-if [ $BDSTRATEGY == "enda" ] ; then
-   if [ $DTG -gt 2006091412 ] ; then
 
-   cat >> $FILE <<EOF         
+if [ $MARS_GET_UPPER_AIR == yes ] ; then
+
+ # Upper air parameters
+ set_MARS_param
+
+ if [ "$COMMAND" == RETRIEVE -o "$COMMAND" == PREFETCH ] ; then
+
+   # Select upper air parameters
+   PARAM_UPPER_AIR="Q/T/U/V/LNSP"
+
+ else
+
+  if [ $BDSTRATEGY == "eps_ec" ] ; then
+    PARAM_UPPER_AIR="Q/T/U/V/LNSP"
+  else
+    #PARAM_UPPER_AIR="Q/T/VO/D/LNSP"
+    PARAM_UPPER_AIR="Q/T/U/V/LNSP"
+  fi
+
+ fi
+
+ cat >> $FILE <<EOF         
 $MARS_COMMAND,
+EOF
+
+ if [ "$COMMAND" != RETRIEVE ] ; then
+ cat >> $FILE <<EOF         
+    DATABASE   = $DATABASE_ML,
+EOF
+ fi
+
+ if [ $BDSTRATEGY == "enda" -o \
+      $BDSTRATEGY == "eps_ec" -o \
+      $BDSTRATEGY == "eps_ec_oper" ] ; then
+
+cat >> $FILE <<EOF
     NUMBER     = $ENSMBR,
 EOF
-   else
-   cat >> $FILE <<EOF         
-$MARS_COMMAND,
-EOF
-   fi
-elif [ $BDSTRATEGY == "eps_ec" ] ; then
-cat >> $FILE <<EOF
-$MARS_COMMAND,
-    NUMBER = $ENSMBR,
-EOF
-else
-cat >> $FILE <<EOF
-$MARS_COMMAND,
-EOF
 
-fi
-
-if [ $MARS_GET_SURFACE == "no" ] ; then
-
-# Date information
-
-cat >> $FILE <<EOF
-    DATE       = $DATE,
-    TIME       = $HH,
-EOF
-
-fi
+ fi
 
 
-if [ "$COMMAND" == PREFETCH ] ; then
-
-cat >> $FILE <<EOF         
-    ACCURACY   = 16,
-    TARGET     = "$TARGET",
-    PROCESS    = LOCAL,
-EOF
-
-elif [ "$COMMAND" == RETRIEVE ] ; then
+ if [ "$COMMAND" == PREFETCH ] ; then
 
 cat >> $FILE <<EOF         
     AREA       = $NOR/$WES/$SOU/$EAS,
@@ -480,71 +577,154 @@ cat >> $FILE <<EOF
     PROCESS    = LOCAL,
 EOF
 
-   # Use the prefetched file if it is available
-   # Make sure we have the 0 hour file ( for e.g. Z )
+ elif [ "$COMMAND" == RETRIEVE ] ; then
 
-   if [ "$SOURCE" -a -s "$SOURCE" ] ; then
-   SOURCE0=$( echo $SOURCE | perl -pe 's/(.*)(\+\d{1,}(.*)$)/${1}+0${3}/' )
-   [[ -s "$SOURCE0" ]] || { echo "Missing file $SOURCE0, cannot continue" ; exit 1 ; }
-cat >> $FILE <<EOF         
-   SOURCE     = "$SOURCE",
+   SOURCE=$( echo $SOURCE | perl -pe 's/prefetch_/prefetch_ML_/' )
+
+   cat >> $FILE <<EOF         
+    SOURCE     = "$SOURCE",
+    GRID       = $DLON/$DLAT,
+    ACCURACY   = 16,
+    TARGET     = "$TARGET",
+    PROCESS    = LOCAL,
 EOF
-   fi
 
-fi
+ fi
 
-#
-# Model level fields
-#
+ #
+ # Model level fields
+ #
 
-get_nlev
+ get_nlev
 
-cat >> $FILE <<EOF         
+ # Treat surface pressure separately if level 1 is not in the request
+ [[ $MIN_MARS_LEV -ne 1 ]] && PARAM_UPPER_AIR=$( echo $PARAM_UPPER_AIR | sed "s/\/LNSP//" )
+
+ cat >> $FILE <<EOF         
     CLASS      = $CLASS,
     TYPE       = $TYPE,
     STREAM     = $STREAM,
     EXPVER     = $EXPVER,
     STEP       = $LL,
     LEVTYPE    = ML,
-    LEVELIST   = 1/to/$MARS_NLEV,
-    REPRES     = $REPRES,
+    LEVELIST   = $MIN_MARS_LEV/to/$MARS_NLEV,
     PARAM      = $PARAM_UPPER_AIR
 EOF
 
-# Get specific humidity
-    #PARAM      = Q/CLWC/CIWC
+ if [ $MIN_MARS_LEV -ne 1 ] ; then
 
-cat >> $FILE <<EOF         
-$MARS_COMMAND,
-    REPRES     = GG,
-    PARAM      = Q
+  if [ "$COMMAND" != RETRIEVE ] ; then
+  cat >> $FILE <<EOF         
+    DATABASE   = $DATABASE_ML,
 EOF
+  fi
 
-# Get orography
-LEVCMD="LEVELIST  = 1,"
-if [ $BDSTRATEGY == "enda" -a "$DTG" -lt 2009010100 ]; then
-    TYPE=PF
-elif [ $BDSTRATEGY == "eps_ec" ]; then
-    TYPE=$TYPE
-##    LEVCMD="LEVTYPE   = SFC,"
-else
-    TYPE=AN
-fi
-cat >> $FILE <<EOF         
+  # Get the surface pressure
+  cat >> $FILE <<EOF         
+$MARS_COMMAND,
+    LEVELIST   = 1,
+    PARAM      = LNSP
+EOF
+ fi
+
+fi 
+
+################################################################
+################################################################
+
+if [ $MARS_GET_UPPER_AIR == yes -o $MARS_GET_SURFACE == yes ] ; then
+
+ #
+ # Get orography
+ #
+
+ LEVCMD="LEVELIST  = 1,"
+ DATABASE_ORO=$DATABASE_ML
+ TARGET_ORO=$TARGET
+ SOURCE_ORO=$SOURCESURFPAR0
+ SOURCE_ORO=$( echo $SOURCE_ORO | perl -pe 's/prefetch_SFC_/prefetch_ML_/' )
+ if [ $BDSTRATEGY == "enda" -a "$DTG" -lt 2009010100 ]; then
+  TYPE=PF
+ elif [ $BDSTRATEGY == "eps_ec" -o $BDSTRATEGY == "eps_ec_oper" ]; then
+  TYPE=CF
+  LEVCMD="LEVTYPE    = SFC,"
+  DATABASE_ORO=$DATABASE
+  TARGET_ORO=$( echo $TARGET | perl -pe 's/(.*)(\.\[number\]$)/${1}.0/' )
+  SOURCE_ORO=$( echo $SOURCE_ORO | perl -pe 's/(.*)(\+\d{1,}(.*)$)/${1}+0${3}/' )
+  SOURCE_ORO=$( echo $SOURCE_ORO | perl -pe 's/(.*)(\.\d{1,}$)/${1}.0/' )
+  SOURCE_ORO=$( echo $SOURCE_ORO | perl -pe 's/prefetch_ML_/prefetch_SFC_/' )
+ else
+  TYPE=AN
+ fi
+ cat >> $FILE <<EOF         
 $MARS_COMMAND,
     $LEVCMD
-    REPRES     = $REPRES,
     TYPE       = $TYPE,
     STEP       = 000,
 EOF
-   if [ "$SOURCE" -a -s "$SOURCE" ] ; then
-cat >> $FILE <<EOF         
-   SOURCE     = "$SOURCE0",
+
+ if [ "$COMMAND" != RETRIEVE ] ; then
+  cat >> $FILE <<EOF         
+    DATABASE   = $DATABASE_ORO,
 EOF
-   fi
+ else
+  cat >> $FILE <<EOF         
+    SOURCE     = "$SOURCE_ORO",
+EOF
+ fi
+
+ if [ "$COMMAND" == PREFETCH -o $COMMAND == RETRIEVE ] ; then
 cat >> $FILE <<EOF         
+    TARGET     = "$TARGET_ORO",
+EOF
+ fi
+
+ if [ $BDSTRATEGY == "eps_ec_oper" ] ; then
+  cat >> $FILE <<EOF         
+    NUMBER     = 0,
+EOF
+ fi
+
+ cat >> $FILE <<EOF         
     PARAM      = Z 
 EOF
+
+fi # if [ $MARS_GET_UPPER_AIR == yes -o $MARS_GET_SURFACE == yes ] 
+
+################################################################
+################################################################
+
+if [ $MARS_GET_CLUSTER == yes ] ; then
+
+ #
+ # Clustering data
+ #
+
+ set_MARS_param
+ TARGET=$WRK/cluster_$DATE$HH.$TYPE
+ cat >> $FILE <<EOF         
+$MARS_COMMAND,
+    DATABASE   = $DATABASE,
+    DATE       = $DATE,
+    TIME       = $HH,
+    AREA       = $NOR/$WES/$SOU/$EAS,
+    GRID       = $DLON/$DLAT,
+    ACCURACY   = 16,
+    TARGET     = "$TARGET",
+    PROCESS    = LOCAL,
+    CLASS      = $CLASS,
+    TYPE       = $TYPE,
+    STREAM     = $STREAM,
+    EXPVER     = $EXPVER,
+    NUMBER     = $ENSMBR,
+    STEP       = $LL,
+    LEVTYPE    = PL,
+    LEVELIST   = 925/850/700/500,
+    PARAM      = 129/131/132/133
+EOF
+
+
+ fi # $MARS_GET_CLUSTER == yes 
 
 if [ "$COMMAND" == RETRIEVE ] ; then
  

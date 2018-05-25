@@ -2,7 +2,7 @@ SUBROUTINE VDFEXCUHL(KIDIA  , KFDIA  , KLON   , KLEV   , PTMST  , &
                   &PUM1   , PVM1   , PTM1   , PQM1   , PLM1   , PIM1   , &
                   &PSLGM1 , PQTM1  ,  &
                   &PKMFL  , PKHFL  , PKQFL  ,  &
-                  &PAPHM1 , PAPM1  , PGEOM1 , PGEOH, &
+                  &PAPHM1 , PAPM1  , PGEOM1 , PGEOH, PEXNF, &
                   &PZINV  ,  KPBLTYPE , KDRAFT , &
                   &PQSVAR , PDQSDTEMP , &
                   &ZBUOY_COR, ZEN_CASC , ZWU ,&
@@ -24,6 +24,7 @@ SUBROUTINE VDFEXCUHL(KIDIA  , KFDIA  , KLON   , KLEV   , PTMST  , &
 !     Modified  Geert Lenderink 2005   TKE scheme
 !     Modified  Stephan de Roode 1 September 2005  Extension to moist convection
 !     Modified  Wim de Rooy Implementation LHARATU in Harmonie June 2015
+!     Modified  K.I Ivarsson some optimation Feb. 2018
 
 !     PURPOSE
 !     -------
@@ -68,6 +69,7 @@ SUBROUTINE VDFEXCUHL(KIDIA  , KFDIA  , KLON   , KLEV   , PTMST  , &
 !     *PMCU*         CLOUD-DEPTH AVERAGE MOIST UPDRAFT MASS FLUX 
 !     *PAPHM1*       HALF LEVEL PRESSURE           AT T-1
 !     *PAPM1*        FULL LEVEL PRESSURE           AT T-1
+!     *PEXNF*        EXER FUNCTION FOR FULL LEVEL PRESSURE 
 !     *PRICUI*       RECIPROCAL CUMULUS INVERSION RICHARDSON NUMBER 
 !     *PGEOM1*       GEOPOTENTIAL ON FULL LEVELS   AT T-1
 !     *PGEOH *       GEOPOTENTIAL ON HALF LEVELS   AT T-1
@@ -148,6 +150,7 @@ REAL(KIND=JPRB)   ,INTENT(IN) :: PKQFL     (KLON)
 !REAL(KIND=JPRB)   ,INTENT(IN) :: PMCU      (KLON)
 REAL(KIND=JPRB)   ,INTENT(IN) :: PAPHM1    (KLON,KLEV+1)
 REAL(KIND=JPRB)   ,INTENT(IN) :: PAPM1     (KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN) :: PEXNF     (KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN) :: PGEOM1    (KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN) :: PGEOH    (KLON,0:KLEV)
 !INTEGER(KIND=JPIM),INTENT(IN) :: KVARTOP   (KLON)
@@ -441,7 +444,7 @@ ENDDO
 DO JK = KLEV , 1 , -1
   DO JL = KIDIA , KFDIA
     ZVIRT          = (1.0_JPRB + RETV * PQM1 (JL,JK) - PLM1 (JL,JK) - PIM1(JL,JK))
-    ZTHM1          = PTM1  (JL,JK) * (ZPRES_0 / PAPM1 (JL,JK) ) ** ZKAPPA
+    ZTHM1          = PTM1  (JL,JK) / PEXNF(JL,JK) ! (ZPRES_0 / PAPM1 (JL,JK) ) ** ZKAPPA
     ZTVM1  (JL,JK) = PTM1  (JL,JK) * ZVIRT
     ZTHVM1 (JL,JK) = ZTHM1 * ZVIRT
 !wc
@@ -631,12 +634,12 @@ DO JK = 2, KLEV-1            ! VERTICAL LOOP TOP, DOWN
     ZAVE = 1.0_JPRB
 !cstep : prevent division by zero
 
-    ZLENGTHRH = 1.0_JPRB / ZMIXDWH(JL,JK)**ZAVE &
-          &      + 1.0_JPRB / ZMIXUPH(JL,JK)**ZAVE
-    ZMIXQUADH(JL,JK) = 1.0_JPRB / ZLENGTHRH**(1.0_JPRB/ZAVE)
-    ZLENGTHRM = 1.0_JPRB / ZMIXDWM(JL,JK)**ZAVE &
-          &   + 1.0_JPRB / ZMIXUPM(JL,JK)**ZAVE
-    ZMIXQUADM(JL,JK) = 1.0_JPRB / ZLENGTHRM**(1.0_JPRB/ZAVE)
+    ZLENGTHRH = 1.0_JPRB / ZMIXDWH(JL,JK) &
+          &      + 1.0_JPRB / ZMIXUPH(JL,JK)
+    ZMIXQUADH(JL,JK) = 1.0_JPRB / ZLENGTHRH
+    ZLENGTHRM = 1.0_JPRB / ZMIXDWM(JL,JK) &
+          &   + 1.0_JPRB / ZMIXUPM(JL,JK)
+    ZMIXQUADM(JL,JK) = 1.0_JPRB / ZLENGTHRM
 
   ENDDO
 ENDDO                                  ! END VERTICAL LOOP
@@ -866,12 +869,5 @@ DO JK = ITOP, KLEV-1
 ENDDO
 
 
-DO JK = KLEV,1,-1
-  DO JL = KIDIA,KFDIA
-    ZTKESQ  = SQRT(MAX(PTKE(JL,JK),ZTKEMIN))
-  ENDDO	
-ENDDO
-
-END ASSOCIATE
 RETURN
 END SUBROUTINE VDFEXCUHL

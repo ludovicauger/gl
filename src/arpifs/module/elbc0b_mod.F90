@@ -32,10 +32,6 @@ MODULE ELBC0B_MOD
 ! Daan Degrauwe: Feb 2012 Boyd biperiodization         
 ! T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 ! B. Bochenek (Oct 2013): Weights for LBC interpolation
-! K. Yessad (July 2014): Move some variables.
-! F. Taillefer (Aug 2015)  Add control of no coupling at all in canari by namelist
-! M. Hortal (Dec 2014): Upper boundary relaxation
-! P. Marguinaud (Oct 2016) : Port to single precision
 ! J. Vivoda   (Mar 2017): Fixing bug in options LQCPL and LCCPL
 !-----------------------------------------------------------------------------
 
@@ -197,17 +193,11 @@ INTEGER(KIND=JPIM) :: IA, IGLG, IIA, IJA, IROF, ISUP, IDLST, ICPL
 INTEGER(KIND=JPIM) :: JFLD, JK, JA, JIA, JJA, JLON, JGL
 INTEGER(KIND=JPIM) :: INSTEP, ICANCPL, JLEV
 
-REAL(KIND=JPRB) :: ZA, ZE, ZO, ZRZONG, ZRZONL, ZXA, ZYA, ZDIV, ZREM, ZYAOXA
+REAL(KIND=JPRB) :: ZA, ZE, ZO, ZRZONG, ZRZONL, ZXA, ZYA, ZDIV, ZREM
 REAL(KIND=JPRB) :: ZEPS=1.E-4_JPRB
 REAL(KIND=JPRB) :: ZEPS2=1.E-10_JPRB
 INTEGER(KIND=JPIM) :: INEFRCLDFI, INEFRCLDFIA, ISWP
 REAL(KIND=JPRB) :: ZT, ZT1, ZT2, ZT3, ZT4
-
-!----POINTERS FOR ASSOCIATION --------------------------
-INTEGER(KIND=JPIM),POINTER :: NEFRSPCPL,NEK0,NEK1,NEN1,NEN2
-REAL(KIND=JPRB),POINTER :: EPA_GMV(:),EPA_GMVS(:),EPA_GFL(:)
-REAL(KIND=JPRB),POINTER :: TEFRCL,SPNUDVOR,SPNUDDIV,SPNUDT,SPNUDQ,SPNUDSP,RNUTENC,RTENC
-
 !--------------------------------------------------------------------------
 
 #include "abor1.intfb.h"
@@ -334,16 +324,16 @@ IF ((NSTOP/=0).AND.(YRELBC0B%NEFRCL/=0)) THEN
         YRELBC0B%EWB(INSTEP,1,9)=YRELBC0B%EWB(INSTEP,1,0)+1.0_JPRB/REAL(YRELBC0B%NEFRCL,JPRB)
         YRELBC0B%EWB(INSTEP,2,9)=YRELBC0B%EWB(INSTEP,2,0)-1.0_JPRB/REAL(YRELBC0B%NEFRCL,JPRB)
       ELSE
-        ISWP = MOD(INSTEP, YRELBC0B%NEFRCL) + 1
+        ISWP = MOD(INSTEP, NEFRCL) + 1
 
         ZT  = REAL(    ISWP, JPRB)
-        ZT1 = REAL(-1*YRELBC0B%NEFRCL, JPRB)
-        ZT2 = REAL( 0*YRELBC0B%NEFRCL, JPRB)
-        ZT3 = REAL(+1*YRELBC0B%NEFRCL, JPRB)
+        ZT1 = REAL(-1*NEFRCL, JPRB)
+        ZT2 = REAL( 0*NEFRCL, JPRB)
+        ZT3 = REAL(+1*NEFRCL, JPRB)
 
-        YRELBC0B%EWB(INSTEP,1,1)=          (ZT-ZT2)*(ZT-ZT3) / (          (ZT1-ZT2)*(ZT1-ZT3))
-        YRELBC0B%EWB(INSTEP,2,1)= (ZT-ZT1)         *(ZT-ZT3) / ((ZT2-ZT1)          *(ZT2-ZT3))
-        YRELBC0B%EWB(INSTEP,3,1)= (ZT-ZT1)*(ZT-ZT2)          / ((ZT3-ZT1)*(ZT3-ZT2)          )
+        EWB(INSTEP,1,1)=          (ZT-ZT2)*(ZT-ZT3) / (          (ZT1-ZT2)*(ZT1-ZT3))
+        EWB(INSTEP,2,1)= (ZT-ZT1)         *(ZT-ZT3) / ((ZT2-ZT1)          *(ZT2-ZT3))
+        EWB(INSTEP,3,1)= (ZT-ZT1)*(ZT-ZT2)          / ((ZT3-ZT1)*(ZT3-ZT2)          )
       ENDIF
     ENDDO
   ELSEIF (LCCPL) THEN
@@ -361,49 +351,48 @@ IF ((NSTOP/=0).AND.(YRELBC0B%NEFRCL/=0)) THEN
 
 
         ! KTIMLEV=9
-        YRELBC0B%EWB(INSTEP,1,9)=YRELBC0B%EWB(INSTEP,1,0)+1.0_JPRB/REAL(YRELBC0B%NEFRCL,JPRB)
-        YRELBC0B%EWB(INSTEP,2,9)=YRELBC0B%EWB(INSTEP,2,0)-1.0_JPRB/REAL(YRELBC0B%NEFRCL,JPRB)
+        EWB(INSTEP,1,9)=EWB(INSTEP,1,0)+1.0_JPRB/REAL(NEFRCL,JPRB)
+        EWB(INSTEP,2,9)=EWB(INSTEP,2,0)-1.0_JPRB/REAL(NEFRCL,JPRB)
 
-      ELSEIF (INSTEP<(2*YRELBC0B%NEFRCL))THEN
+      ELSEIF (INSTEP<(2*NEFRCL))THEN
 
-        ISWP = MOD(INSTEP, YRELBC0B%NEFRCL) + 1
+        ISWP = MOD(INSTEP, NEFRCL) + 1
 
         ZT  = REAL(    ISWP, JPRB)
-        ZT1 = REAL(-1*YRELBC0B%NEFRCL, JPRB)
-        ZT2 = REAL( 0*YRELBC0B%NEFRCL, JPRB)
-        ZT3 = REAL(+1*YRELBC0B%NEFRCL, JPRB)
+        ZT1 = REAL(-1*NEFRCL, JPRB)
+        ZT2 = REAL( 0*NEFRCL, JPRB)
+        ZT3 = REAL(+1*NEFRCL, JPRB)
 
-        YRELBC0B%EWB(INSTEP,1,1)=          (ZT-ZT2)*(ZT-ZT3) / (          (ZT1-ZT2)*(ZT1-ZT3))
-        YRELBC0B%EWB(INSTEP,2,1)= (ZT-ZT1)         *(ZT-ZT3) / ((ZT2-ZT1)          *(ZT2-ZT3))
-        YRELBC0B%EWB(INSTEP,3,1)= (ZT-ZT1)*(ZT-ZT2)          / ((ZT3-ZT1)*(ZT3-ZT2)          )
-
+        EWB(INSTEP,1,1)=          (ZT-ZT2)*(ZT-ZT3) / (          (ZT1-ZT2)*(ZT1-ZT3))
+        EWB(INSTEP,2,1)= (ZT-ZT1)         *(ZT-ZT3) / ((ZT2-ZT1)          *(ZT2-ZT3))
+        EWB(INSTEP,3,1)= (ZT-ZT1)*(ZT-ZT2)          / ((ZT3-ZT1)*(ZT3-ZT2)          )
       ELSE
-        ISWP = MOD(INSTEP, YRELBC0B%NEFRCL) + 1
+        ISWP = MOD(INSTEP, NEFRCL) + 1
 
         ZT  = REAL(     ISWP, JPRB)
 
-        IF(INSTEP>=(NSTOP-YRELBC0B%NEFRCL))THEN
+        IF(INSTEP>=(NSTOP-NEFRCL))THEN
 
-            ZT1 = REAL(-1*YRELBC0B%NEFRCL, JPRB)
-            ZT2 = REAL( 0*YRELBC0B%NEFRCL, JPRB)
-            ZT3 = REAL(+1*YRELBC0B%NEFRCL, JPRB)
+            ZT1 = REAL(-1*NEFRCL, JPRB)
+            ZT2 = REAL( 0*NEFRCL, JPRB)
+            ZT3 = REAL(+1*NEFRCL, JPRB)
 
-            YRELBC0B%EWB(INSTEP,1,1)= 0.0_JPRB
-            YRELBC0B%EWB(INSTEP,2,1)=          (ZT-ZT2)*(ZT-ZT3) / (          (ZT1-ZT2)*(ZT1-ZT3))
-            YRELBC0B%EWB(INSTEP,3,1)= (ZT-ZT1)         *(ZT-ZT3) / ((ZT2-ZT1)          *(ZT2-ZT3))
-            YRELBC0B%EWB(INSTEP,4,1)= (ZT-ZT1)*(ZT-ZT2)          / ((ZT3-ZT1)*(ZT3-ZT2)          )
+            EWB(INSTEP,1,1)= 0.0_JPRB
+            EWB(INSTEP,2,1)=          (ZT-ZT2)*(ZT-ZT3) / (          (ZT1-ZT2)*(ZT1-ZT3))
+            EWB(INSTEP,3,1)= (ZT-ZT1)         *(ZT-ZT3) / ((ZT2-ZT1)          *(ZT2-ZT3))
+            EWB(INSTEP,4,1)= (ZT-ZT1)*(ZT-ZT2)          / ((ZT3-ZT1)*(ZT3-ZT2)          )
 
         ELSE
 
-            ZT1 = REAL(-1*YRELBC0B%NEFRCL, JPRB)
-            ZT2 = REAL( 0*YRELBC0B%NEFRCL, JPRB)
-            ZT3 = REAL(+1*YRELBC0B%NEFRCL, JPRB)
-            ZT4 = REAL(+2*YRELBC0B%NEFRCL, JPRB)
+            ZT1 = REAL(-1*NEFRCL, JPRB)
+            ZT2 = REAL( 0*NEFRCL, JPRB)
+            ZT3 = REAL(+1*NEFRCL, JPRB)
+            ZT4 = REAL(+2*NEFRCL, JPRB)
 
-            YRELBC0B%EWB(INSTEP,1,1)=          (ZT-ZT2)*(ZT-ZT3)*(ZT-ZT4) / (          (ZT1-ZT2)*(ZT1-ZT3)*(ZT1-ZT4))
-            YRELBC0B%EWB(INSTEP,2,1)= (ZT-ZT1)         *(ZT-ZT3)*(ZT-ZT4) / ((ZT2-ZT1)          *(ZT2-ZT3)*(ZT2-ZT4))
-            YRELBC0B%EWB(INSTEP,3,1)= (ZT-ZT1)*(ZT-ZT2)         *(ZT-ZT4) / ((ZT3-ZT1)*(ZT3-ZT2)          *(ZT3-ZT4))
-            YRELBC0B%EWB(INSTEP,4,1)= (ZT-ZT1)*(ZT-ZT2)*(ZT-ZT3)          / ((ZT4-ZT1)*(ZT4-ZT2)*(ZT4-ZT3)          )
+            EWB(INSTEP,1,1)=          (ZT-ZT2)*(ZT-ZT3)*(ZT-ZT4) / (          (ZT1-ZT2)*(ZT1-ZT3)*(ZT1-ZT4))
+            EWB(INSTEP,2,1)= (ZT-ZT1)         *(ZT-ZT3)*(ZT-ZT4) / ((ZT2-ZT1)          *(ZT2-ZT3)*(ZT2-ZT4))
+            EWB(INSTEP,3,1)= (ZT-ZT1)*(ZT-ZT2)         *(ZT-ZT4) / ((ZT3-ZT1)*(ZT3-ZT2)          *(ZT3-ZT4))
+            EWB(INSTEP,4,1)= (ZT-ZT1)*(ZT-ZT2)*(ZT-ZT3)          / ((ZT4-ZT1)*(ZT4-ZT2)*(ZT4-ZT3)          )
         ENDIF
       ENDIF
     ENDDO

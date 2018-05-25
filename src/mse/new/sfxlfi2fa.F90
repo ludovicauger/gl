@@ -188,7 +188,10 @@ DO IREC = 1, INALDO
 
 ENDDO
 
-IF (INOTFOUND > 0) STOP
+IF (INOTFOUND > 0) THEN
+  WRITE (*, *) "PLEASE, ADD THESE VARIBALES IN sfxflddesc_mod.F90"
+  STOP 1
+ENDIF
 
 ! Iterate over fields
 

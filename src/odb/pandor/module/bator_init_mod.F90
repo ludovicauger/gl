@@ -713,6 +713,7 @@ SUBROUTINE bator_initloc
   WRITE(BATOUT,'("*** INFO - BATOR : NbTempMaxLevels = ", I5)') NbTempMaxLevels
   WRITE(BATOUT,'("*** INFO - BATOR : TempSondOrTraj  = ", L8)') TempSondOrTraj
   WRITE(BATOUT,'("*** INFO - BATOR : TempSondSplit   = ",L8)') TempSondSplit
+  WRITE(BATOUT,'("*** INFO - BATOR : NFREQVERT_TPHR  = ", I3)') NFREQVERT_TPHR
   WRITE(BATOUT,'("*** INFO - BATOR : NbMinLevelHr    = ",I3.3)') NbMinLevelHr
   WRITE(BATOUT,'("*** INFO - BATOR : LPacome         = ",L8)') LPacome
   WRITE(BATOUT,'("*** INFO - BATOR : Origine         = ",20(I3,1x))') Origine
@@ -846,6 +847,61 @@ SUBROUTINE bator_initgene(TabSlots,AnalysisDate)
   IF (LHOOK) CALL DR_HOOK('BATOR_INITGENE',1,ZHOOK_HANDLE)
 
 END SUBROUTINE bator_initgene
+!===============================================================================
+
+SUBROUTINE bator_initdate
+
+!-------------------------------------------------------------
+!  D. Puech   CNRM/GMAP/AAD    03/2005
+!       initialisation des dates
+!  F. Guillaume : fichier ficdate obligatoire
+!                 rajout de la difference de temps du centre
+!                 du slot / debut du slot en secondes
+!-------------------------------------------------------------
+
+  INTEGER(KIND=JPIM) :: j, iret
+  INTEGER(KIND=JPIM) :: FinSeconds, DebSeconds, JumpDay
+  REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+
+  IF (LHOOK) CALL DR_HOOK('BATOR_INITDATE',0,ZHOOK_HANDLE)
+
+! initialisation itsl   cf to_odb.F90
+  NANDAT = NDATE
+  NANTIM = NRESO*10000
+  IT_DATE_SLOT(:,:)=0
+  CenterSlots(:,:) = 0
+  OPEN(55,FILE='ficdate',ACTION='read',FORM='formatted',STATUS='old',IOSTAT=iret)
+  IF (iret /= 0) THEN
+    CALL Abor1("** ERROR -  BATOR_INITDATE : cannot find ficdate file")
+  ENDIF
+  DO j=0,INBSLOT
+    READ(55,'(i8,i6)') IT_DATE_SLOT(j,1),IT_DATE_SLOT(j,2)
+  ENDDO
+  DO j=0,INBSLOT-1
+    IF (it_date_slot(j,2) > it_date_slot(j+1,2)) THEN 
+      JumpDay = 86400
+    ELSE
+      JumpDay = 0
+    ENDIF
+    DebSeconds = (it_date_slot(j,2)/10000) * 3600 + (MOD(it_date_slot(j,2),10000)/100) * 60
+    FinSeconds = JumpDay + (it_date_slot(j+1,2)/10000) * 3600 + (MOD(it_date_slot(j+1,2),10000)/100) * 60
+    CenterSlots(j+1,3) = MOD(DebSeconds + (FinSeconds - DebSeconds) / 2,86400)
+    CenterSlots(j+1,2) = MOD((CenterSlots(j+1,3) / 3600),24) * 10000 + &
+                       & (MOD(CenterSlots(j+1,3),3600) / 60) * 100
+    IF (it_date_slot(j,2) > CenterSlots(j+1,2)) THEN
+      CenterSlots(j+1,1) = it_date_slot(j+1,1)
+    ELSE
+      CenterSlots(j+1,1) = it_date_slot(j,1)
+    ENDIF
+    WRITE(BATOUT,'("Centerslot(",I2,") ",I8,1X,I6," - sec. ",I5)') j+1, CenterSlots(j+1,1), CenterSlots(j+1,2),&
+                                                              & CenterSlots(j+1,3)
+  ENDDO
+  CLOSE(55)
+  IDATDEB = IT_DATE_SLOT(0,1)*10000_JPIB+IT_DATE_SLOT(0,2)/100_JPIB
+  IDATFIN = IT_DATE_SLOT(INBSLOT,1)*10000_JPIB+IT_DATE_SLOT(INBSLOT,2)/100_JPIB
+
+  IF (LHOOK) CALL DR_HOOK('BATOR_INITDATE',1,ZHOOK_HANDLE)
+END SUBROUTINE bator_initdate
 
 !=============================================================
 
@@ -996,7 +1052,7 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
       CASE ('drift')
         knbw = 4
         kilsup = 0
-      CASE ('temp')
+      CASE ('temp','temptac','tempstac')
         IF (TempSondOrTraj) THEN
           knbw = 6 * NbTempMaxLevels
           kilsup = 0

@@ -4,7 +4,7 @@ SUBROUTINE getgrb_any(gid,nlev,nlon,nlat, &
      ts,ts_t,t2m,q2m,rh2m,                &
      u10m,v10m,                           &
      accprt,ntotal,vis,                   &
-     tmin,tmax,gust,gus6,wmax,            &
+     tmin,tmax,gust,gus1,wmax,            &
      mask,land_limit,                     &
      t,q,u,v,                             &
      fip,tp,qp,rhp,up,vp,                 &
@@ -15,7 +15,7 @@ SUBROUTINE getgrb_any(gid,nlev,nlon,nlat, &
 
   ! 
   ! Read pressure of model level data for verification
-  ! Ulf Andrae, SMHI, 2007-2013
+  ! Ulf Andrae, SMHI, 2007-2016
   !
 
   USE glkind, ONLY: jpim,jprb
@@ -50,23 +50,24 @@ SUBROUTINE getgrb_any(gid,nlev,nlon,nlat, &
        tmin(nlon,nlat),     &
        tmax(nlon,nlat),     &
        gust(nlon,nlat),     &
-       gus6(nlon,nlat),     &
-       wmax(nlon,nlat),     &
-       ! 3D
+       gus1(nlon,nlat),     &
+       wmax(nlon,nlat)
+  REAL(KIND=jprb), TARGET,    INTENT(OUT) :: &
+       up(nlon,nlat,nlev_t),&
+       vp(nlon,nlat,nlev_t),&
+       tp(nlon,nlat,nlev_t),&
+       qp(nlon,nlat,nlev_t),&
+       fip(nlon,nlat,nlev_t),&
+       rhp(nlon,nlat,nlev_t),&
        t(nlon,nlat,toplev:nlev),&
        q(nlon,nlat,toplev:nlev),&
        u(nlon,nlat,toplev:nlev),&
-       v(nlon,nlat,toplev:nlev),&
-       fip(nlon,nlat,nlev_t),&
-       tp(nlon,nlat,nlev_t),&
-       qp(nlon,nlat,nlev_t),&
-       rhp(nlon,nlat,nlev_t),&
-       up(nlon,nlat,nlev_t),&
-       vp(nlon,nlat,nlev_t)
+       v(nlon,nlat,toplev:nlev)
+  REAL(KIND=jprb), TARGET :: tcc(nlon,nlat,toplev:nlev)
 
   REAL(KIND=jprb)   , INTENT(IN) :: pres_t(nlev_t)
   REAL(KIND=jprb)   , INTENT(IN) :: err_ind,land_limit
-
+  REAL(KIND=jprb), POINTER :: fpoint(:,:) => NULL()
   LOGICAL, INTENT(OUT) :: found_any_plev
   LOGICAL, INTENT(OUT) :: mask(nlon,nlat)
   LOGICAL, INTENT(INOUT)  :: found_any_mlev
@@ -77,7 +78,7 @@ SUBROUTINE getgrb_any(gid,nlev,nlon,nlat, &
 
   INTEGER(KIND=jpim),PARAMETER :: ntyp = 5
 
-  INTEGER(KIND=jpim) :: ilev,ityp
+  INTEGER(KIND=jpim) :: ilev,ityp,ipar
   REAL(KIND=jprb) :: accprc(nlon,nlat),    &
        twork(nlon,nlat,ntyp),                  &
        fwork(nlon,nlat,ntyp),work(nlon,nlat)
@@ -104,67 +105,39 @@ SUBROUTINE getgrb_any(gid,nlev,nlon,nlat, &
 
   IF ( .not. found_any_mlev ) THEN  
 
-     key%levtype = 'Pressure'
-     DO ilev=1,nlev_t
+    key%levtype = 'Pressure'
+    DO ilev=1,nlev_t
 
-        key%level = pres_t(ilev)
+      key%level = NINT(pres_t(ilev))
+      DO ipar=1,6
 
-        !
-        ! Temperature
-        !
+        SELECT CASE(ipar)
+          CASE(1)
+           fpoint => tp(:,:,ilev)
+           key%shortname = 't'
+          CASE(2)
+           key%shortname = 'q'
+           fpoint => qp(:,:,ilev)
+          CASE(3)
+           key%shortname = 'u'
+           fpoint => up(:,:,ilev)
+          CASE(4)
+           key%shortname = 'v'
+           fpoint => vp(:,:,ilev)
+          CASE(5)
+           key%shortname = 'z'
+           fpoint => fip(:,:,ilev)
+          CASE(6)
+           key%shortname = 'rh'
+           fpoint => rhp(:,:,ilev)
+        END SELECT
 
-        key%shortname = 't'
-        CALL gread(gid,nlon,nlat,key,tp(:,:,ilev))
-        IF ( key%pos == -1 ) tp(:,:,ilev) = err_ind
+        CALL gread(gid,nlon,nlat,key,fpoint)
+        IF ( key%pos == -1 ) fpoint(:,:) = err_ind
         found_any_plev = ( found_any_plev .OR. ( key%pos /= -1 ) )
 
-        !
-        ! Relative humidity
-        !
-
-        key%shortname = 'r'
-        CALL gread(gid,nlon,nlat,key,rhp(:,:,ilev))
-        IF ( key%pos == -1 ) rhp(:,:,ilev) = err_ind
-        found_any_plev = ( found_any_plev .OR. ( key%pos /= -1 ) )
-
-        !
-        ! Specific humidity
-        !
-
-        key%shortname = 'q'
-        CALL gread(gid,nlon,nlat,key,qp(:,:,ilev))
-        IF ( key%pos == -1 ) qp(:,:,ilev) = err_ind
-        found_any_plev = ( found_any_plev .OR. ( key%pos /= -1 ) )
-
-        !
-        ! U-component
-        !
-
-        key%shortname = 'u'
-        CALL gread(gid,nlon,nlat,key,up(:,:,ilev))
-        IF ( key%pos == -1 ) up(:,:,ilev) = err_ind
-        found_any_plev = ( found_any_plev .OR. ( key%pos /= -1 ) )
-
-        !
-        ! V-component
-        !
-
-        key%shortname = 'v'
-        CALL gread(gid,nlon,nlat,key,vp(:,:,ilev))
-        IF ( key%pos == -1 ) vp(:,:,ilev) = err_ind
-        found_any_plev = ( found_any_plev .OR. ( key%pos /= -1 ) )
-
-
-        !
-        ! Geopotential
-        !
-
-        key%shortname = 'z'
-        CALL gread(gid,nlon,nlat,key,fip(:,:,ilev))
-        IF ( key%pos == -1 ) fip(:,:,ilev) = err_ind
-        found_any_plev = ( found_any_plev .OR. ( key%pos /= -1 ) )
-
-     ENDDO
+      ENDDO
+    ENDDO
 
   END IF
 
@@ -177,44 +150,37 @@ SUBROUTINE getgrb_any(gid,nlev,nlon,nlat, &
      found_any_plev = .FALSE.
 
      key%levtype = 'hybrid'
-     DO ilev=toplev,nlev
+     LEV_LOOP : DO ilev=toplev,nlev
 
-        key%level = ilev
+       key%level = ilev
+       DO ipar=1,5
+         SELECT CASE(ipar)
+          CASE(1)
+           fpoint => t(:,:,ilev)
+           key%shortname = 't'
+          CASE(2)
+           key%shortname = 'q'
+           fpoint => q(:,:,ilev)
+          CASE(3)
+           key%shortname = 'u'
+           fpoint => u(:,:,ilev)
+          CASE(4)
+           key%shortname = 'v'
+           fpoint => v(:,:,ilev)
+          CASE(5)
+           key%shortname = 'tcc'
+           fpoint => tcc(:,:,ilev)
+         END SELECT
 
-        !
-        ! Temperature
-        !
-
-        key%shortname = 't'
-        CALL soft_check_key(key,glist(gid)%key,glist(gid)%nkey,.TRUE.)
-        CALL gread(gid,nlon,nlat,key,t(:,:,ilev))
-        IF ( key%pos == -1 ) t(:,:,ilev) = err_ind 
-        found_any_mlev = ( found_any_mlev .OR. ( key%pos /= -1 ) )
-        !
-        ! Specific humidity
-        !
-
-        key%shortname = 'q'
-        CALL gread(gid,nlon,nlat,key,q(:,:,ilev))
-        IF ( key%pos == -1 ) q = err_ind
-        found_any_mlev = ( found_any_mlev .OR. ( key%pos /= -1 ) )
-        !
-        ! U-component
-        !
-
-        key%shortname = 'u'
-        CALL gread(gid,nlon,nlat,key,u(:,:,ilev))
-        IF ( key%pos == -1 ) u = err_ind
-        found_any_mlev = ( found_any_mlev .OR. ( key%pos /= -1 ) )
-        !
-        ! V-component
-        !
-
-        key%shortname = 'v'
-        CALL gread(gid,nlon,nlat,key,v(:,:,ilev))
-        IF ( key%pos == -1 ) v = err_ind
-        found_any_mlev = ( found_any_mlev .OR. ( key%pos /= -1 ) )
-     ENDDO
+         CALL soft_check_key(key,glist(gid)%key,glist(gid)%nkey,.TRUE.)
+         CALL gread(gid,nlon,nlat,key,fpoint)
+         IF ( key%pos == -1 ) THEN
+          WRITE(6,*)'No model level data found in getfa'
+          found_any_mlev = .FALSE.
+          EXIT LEV_LOOP
+         ENDIF
+       ENDDO
+     ENDDO LEV_LOOP
   ENDIF
 
   ! 
@@ -491,16 +457,16 @@ SUBROUTINE getgrb_any(gid,nlev,nlon,nlat, &
      IF ( key%pos == -1 ) gust = err_ind
   end if
   !
-  ! Gust latest 6 hours
+  ! Gust last hour
   ! 
-  if ( any ( abs (gus6(:,:) - err_ind) < 1.e-6_jprb)) then
+  if ( any ( abs (gus1(:,:) - err_ind) < 1.e-6_jprb)) then
      key%levtype   = 'heightAboveGround'
      key%shortname = 'gust'
      key%level     = 011
      CALL soft_check_key(key,glist(gid)%key,glist(gid)%nkey)
-     CALL gread(gid,nlon,nlat,key,gus6)
+     CALL gread(gid,nlon,nlat,key,gus1)
 
-     IF ( key%pos == -1 ) gus6 = err_ind
+     IF ( key%pos == -1 ) gus1 = err_ind
   end if
 
   ! Max mean wind speed

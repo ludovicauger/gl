@@ -181,7 +181,7 @@ elif [[ $config_only -eq 0 ]] ; then
 fi
 
 #-- Minimize ODB/SQL interference and reduce its compilation times
-ODBS=${ODBS:="RSTBIAS"}
+ODBS=${ODBS:="MTOCOMP"}
 export ODBS
 
 rc=0

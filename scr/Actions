@@ -18,13 +18,19 @@ abort () { echo "$timestamp Harmonie:" $* ; exit ; }
 export DTG DTGBEG DTGEND LL PLAYFILE
 
 case ${1?"no action specified"} in
-   start|Start|resume|continue|install|Install|testbed|obsmon|obsmonprod|mitraillette)
+   start|Start|resume|continue|install|Install|climate|testbed|obsmon|obsmonprod|mitraillette)
       resume=
       [ $1 = resume ] && { resume=1; CLEAN=false; export CLEAN; }
       if [ $1 = continue ]; then
          [ -r $HM_WD/progress.log ] || abort '"continue"' needs but cannot read $HM_WD/progress.log.
          . $HM_WD/progress.log
          CLEAN=false; export CLEAN
+	 # if DTG was given on command line it overrides that from progress.log
+	 if [ ${DTG_CLA-$DTG} -ne $DTG ]; then
+	     DTG=$DTG_CLA
+	     CLEAN=true    # make sure progress.log is recreated
+	     export DTGBEG=${DTGBEG-$DTG}   # should be kept
+	 fi
       fi
       say using $Start to start an experiment.
       if [ "$2" ]
@@ -41,8 +47,16 @@ case ${1?"no action specified"} in
          fi
       else
 
-         if [ $1 = install ] || [ $1 = Install ] || [ $1 = testbed ] || [ $1 = mitraillette ]; then
-            DTG=2008061600
+         if [ $1 = install ] || [ $1 = Install ] || \
+            [ $1 = testbed ] || [ $1 = mitraillette ] || \
+            [ $1 = climate ] \
+            ; then
+            if [ -r $HM_WD/progress.log ] ; then
+              . $HM_WD/progress.log
+              CLEAN=false; export CLEAN
+            else
+              DTG=2008061600
+            fi 
 
             if [ $1 = testbed ] ; then
                # Run HARMONIE testbed
@@ -51,6 +65,9 @@ case ${1?"no action specified"} in
             elif [ $1 = mitraillette ] ; then
                # Run mitraillette
                PLAYFILE=${PLAYFILE-mitraillette}
+            elif [ $1 = climate ] ; then
+               # Run the climate generation
+               PLAYFILE=${PLAYFILE-climate}
             else
                # Install HARMONIE
                PLAYFILE=${PLAYFILE-Install_rootpack}
@@ -164,26 +181,27 @@ case ${1?"no action specified"} in
       shift
       cd $HM_DATA
 
-      mSMS_env=./.mSMS_env_sh
-      if [ -s $mSMS_env ]; then
-	 echo "Sourcing environment of $SCHEDULER"
-         . $mSMS_env  1>/dev/null 2>&1
-      fi
       if [ "$SCHEDULER" == "ECFLOW" ]; then
           ## Recover original HARMONIE system environment
 	  if [ ! -s "$ENV_SYSTEM" ]; then
 	      echo "FATAL ERROR: HARMONIE system environment file '$ENV_SYSTEM' not found!"
 	      exit 1
 	  fi
+	  ecflowui=${ECFLOWUI:-ecflowview}
 	  . $ENV_SYSTEM 1>/dev/null 2>&1
-	  ps -u $USER | grep -q ecflowview
+	  ps -u $USER | grep -q $ecflowui
 	  if [ $? -ne 0 ]; then
-	      set -f; nohup ecflowview 1>../ecflowview.log 2>&1 &
-	      echo "ecflowview started in the background, output in $HM_DATA/../ecflowview.log";
+	      set -f; nohup $ecflowui 1>../$ecflowui.log 2>&1 &
+	      echo "$ecflowui started in the background, output in $HM_DATA/../$ecflowui.log";
 	  else
-	      echo "ecflowview seems to be running already ... ?"
+	      echo "$ecflowui seems to be running already ... ?"
 	  fi
       else
+	  mSMS_env=./.mSMS_env_sh
+	  if [ -s $mSMS_env ]; then
+	      echo "Sourcing environment of $SCHEDULER"
+              . $mSMS_env  1>/dev/null 2>&1
+	  fi
 	  set -f; nohup ${PERL_TK-perl} -S mXCdp.pl $* 1>mXCdp$$.log 2>&1 &
 	  echo "mXCdp.pl started in the background, output in $HM_DATA/mXCdp$$.log"
       fi

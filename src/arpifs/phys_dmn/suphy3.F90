@@ -64,8 +64,41 @@ USE PARKIND1  ,ONLY : JPRD, JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULNAM
-USE YOMPHY   , ONLY : YRPHY
-USE YOMPHY3  , ONLY : YRPHY3
+USE YOMPHY   , ONLY : LCLSATUR ,LRPROX   ,LRSTAER  ,NRAY     ,NRAUTOEV
+USE YOMPHY3  , ONLY : GCA      ,GCB      ,GCC      ,VDP      ,&
+ & VNP      ,BSFSA    ,BSFSI    ,BSFSN    ,BSFTA    ,&
+ & BSFTI    ,BSFTN    ,EARRT    ,EOASA    ,EOASI    ,&
+ & EOASN    ,EOATA    ,EOATI    ,EOATN    ,EODSA    ,&
+ & EODSI    ,EODSN    ,EODTA    ,EODTI    ,EODTN    ,&
+ & EORAY    ,GCD4     ,GCE4     ,QCO2     ,RII0     ,&
+ & USAA     ,USAI     ,USAN     ,USBA     ,USBI     ,&
+ & USBN     ,GIREC1   ,GIREC2   ,GIREC3   ,GIREC4   ,&
+ & FCM_AI   ,FCM_AL                                 ,&
+ & FCM_B_AI ,FCM_B_AL ,FCM_B_BI ,FCM_B_BL           ,&
+ & FCM_IWC2DE         ,FCM_LWC2RE                   ,&
+ & FCM_DEL_AI         ,FCM_DEL_AL                   ,&
+ & FCM_DEL_DI         ,FCM_DEL_DL                   ,&
+ & FCM_MU_AI,FCM_MU_AL,FCM_MU_DI,FCM_MU_DL          ,&
+ & FCM_NU_AI,FCM_NU_AL,FCM_NU_DI,FCM_NU_DL          ,&
+ & FCM_DEL_A,FCM_DEL_D,FCM_MU_A ,FCM_MU_D           ,&
+ & FCM_N_I  ,FCM_N_L  ,FCM_P_AI ,FCM_P_AL ,FCM_P_DI ,&
+ & FCM_P_DL ,FCM_P_GI ,FCM_P_GL ,FCM_Q_AI ,FCM_Q_AL ,&
+ & FCM_Q_DI ,FCM_Q_DL ,FCM_Q_GI ,FCM_Q_GL ,N_SPBAND ,&
+ & REXP_NEB ,FSM_AA   ,FSM_BB   ,FSM_CC   ,FSM_DD   ,&
+ & FSM_EE   ,FSM_FF   ,FSM_GG   ,FSM_HH   ,FSM_II   ,&
+ & GOLCA    ,GOLCB    ,GOLCC                        ,&
+ & FGTS_A   ,FGTS_B   ,FGTS_C   ,FGTS_ALPHA         ,&
+ & FGTS_DELTA0        ,FGTS_D   ,FGTS_P00 ,FGTS_P   ,&
+ & FGTS_Q   ,FGTS_OA  ,FGTS_OB  ,FGTS_OC  ,FGTS_OD  ,&
+ & FGTC_A   ,FGTC_B   ,FGTC_C   ,FGTC_ALPHA         ,&
+ & FGTC_DELTA0        ,FGTC_D   ,FGTC_P00 ,FGTC_P   ,&
+ & FGTC_Q   ,FGTC_OA  ,FGTC_OB  ,FGTC_OC  ,FGTC_OD  ,&
+ & FGTT_A   ,FGTT_B   ,FGTT_C   ,FGTT_ALPHA         ,&
+ & FGTT_DELTA0        ,FGTT_D   ,FGTT_P00 ,FGTT_P   ,&
+ & FGTT_Q   ,FGTT_OA  ,FGTT_OB  ,FGTT_OC  ,FGTT_OD  ,&
+ & FRS_K_SCAT0        ,FRS_P_CRIT         ,FRS_BETA ,&
+ & RMIXD    ,RMIXP0   ,RTL      ,RLAMB_SOLID        ,&
+ & RLAMB_WATER
 
 IMPLICIT NONE
 
@@ -1135,9 +1168,9 @@ ELSE
   FCM_Q_GL(2,3)   = 0.000E+00_JPRB
 ENDIF
 
-! parameters for bracketing (old values)
-RMIXD =2.0_JPRB
-RMIXP0=0.1_JPRB
+! parameters for bracketing (old values for backward compatibility)
+RMIXD =2.0_JPRB  ! [W/m^2]
+RMIXP0=0.1_JPRB  ! [1]
 
 ! default values for NER statistical model
 IF ( LRPROX ) THEN

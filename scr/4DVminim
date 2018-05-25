@@ -109,6 +109,38 @@ export ODB_ECMA_CREATE_POOLMASK=1
 export ODB_CCMA_CREATE_POOLMASK=1
 export ODB_CCMA_CREATE_DIRECT=1
 
+#    ***********
+# to prevent aborting when requeuing 4DVminim
+# only transform gpq to spq for 1st time
+if [ ! -f ../ELSCFHARMALBC000_2x_gp ] ; then
+
+# transfer 3 files: IC + 2xBC
+
+# Get LLL info for first guess 
+LLL=$( perl -e "printf('%4.4i', $FCINT -1)" )
+
+INT_BDFILE_STRING=`grep INT_BDFILE: $WRK/bdstrategy  | awk '{print $2}' `
+BDPATH=`dirname $INT_BDFILE_STRING`
+
+#enable requeing 4DVminim
+if [ ! -f ../ELSCFHARMALBC000_2x_gp_gp ] ; then
+  cp $WRK/ELSCF${CNMEXP}_${res}x+$LLL $WRK/ELSCF${CNMEXP}_${res}x+${LLL}_gp || exit 1
+  cp $BDPATH/ELSCFHARMALBC000_2x $BDPATH/ELSCFHARMALBC000_2x_gp || exit 1
+  cp $BDPATH/ELSCFHARMALBC001_2x $BDPATH/ELSCFHARMALBC001_2x_gp || exit 1
+fi
+
+#1st file
+Qtrans -o $WRK/ELSCF${CNMEXP}_${res}x+$LLL
+
+# 2nd file
+Qtrans -o $BDPATH/ELSCFHARMALBC000_2x
+
+#3rd file
+Qtrans -o $BDPATH/ELSCFHARMALBC001_2x
+
+fi # yes/no transform
+#    ***************
+
 IUPTRA=$(( $loop - 1 ))
 
 # Forecast settings shared between Forecast and 4DV[screen|minim|traj]
@@ -150,6 +182,31 @@ if [ "$SURFACE" == surfex ] ; then
   fi
 fi
 
+LBGPERT=.FALSE.
+LPERTRELAX=.FALSE.
+DELTA=1.
+NBGVECS=0
+
+
+LOBS=.TRUE.
+LSKIPMIN=.FALSE.
+LCHRESINCR=.FALSE.
+LNHDYN=.FALSE.
+LBBVARBC=.FALSE.
+
+if [ $loop = 1 -a "$FORCE1" = yes ] || [ $loop = 2 -a "$FORCE2" = yes ]; then
+  LFORCE=.TRUE.
+else
+  LFORCE=.FALSE.
+fi
+if [ $loop = 2 -a "$FORCE1" = yes ]; then
+  LFORCENL=.TRUE.
+  cp $WRK/f_lr_begwin  ICMSHFORCIMIN
+else
+  LFORCENL=.FALSE.
+fi
+
+
 NAMELIST=$WRK/$WDIR/namelist_minim4d
 Get_namelist minim4d $NAMELIST
 
@@ -166,8 +223,12 @@ sed \
     -e "s/NPROCY/${NPROCY}/g"  \
     -e "s/NREDNMC/${REDNMC}/"  \
     -e "s/NBZONVAR_EW=NBZONVAR_EW/NBZONVAR_EW=$NBZONVAR_EW/g" \
-    -e "s/LVARBC=LVARBC/LVARBC=$LVARBC/"  \
+    -e "s/LBVARBC/$LBBVARBC/" \
     -e "s/NBUPTRA/${IUPTRA}/g" \
+    -e "s/LBOBS/${LOBS}/g" \
+    -e "s/LBSKIPMIN/${LSKIPMIN}/g" \
+    -e "s/LBCHRESINCR/${LCHRESINCR}/g" \
+    -e "s/LBNHDYN/${LNHDYN}/g" \
     -e "s/LLINC/$LLINC/" \
     -e "s/ZNRADFR/$ZNRADFR/g" \
     -e "s/ZNEN1/$ZNEN1/g" \
@@ -191,16 +252,40 @@ sed \
     -e "s/LMSGINIT=.FALSE./LMSGINIT=${LMSGINIT}/g" \
     -e "s/LPERTURB=LPERTURB/LPERTURB=$LPERTURB/g" \
     -e "s/NAEMEMBER=NAEMEMBER/NAEMEMBER=$ENSMBR/g" \
+    -e "s/LBGPERT=LBGPERT/LBGPERT=${LBGPERT}/g" \
+    -e "s/DELTA=DELTA/DELTA=${DELTA}/g" \
+    -e "s/LPERTRELAX=LPERTRELAX/LPERTRELAX=${LPERTRELAX}/g" \
+    -e "s/NBGVECS=NBGVECS/NBGVECS=${NBGVECS}/g" \
+    -e "s/LCOMADH=.TRUE./LCOMADH=.FALSE./g" \
+    -e "s/LCOMADV=.TRUE./LCOMADV=.FALSE./g" \
+    -e "s/LCOMAD_W=.TRUE./LCOMAD_W=.FALSE./g" \
+    -e "s/LCOMAD_T=.TRUE./LCOMAD_T=.FALSE./g" \
+    -e "s/LCOMAD_SPD=.TRUE./LCOMAD_SPD=.FALSE./g" \
+    -e "s/LCOMAD_SVD=.TRUE./LCOMAD_SVD=.FALSE./g" \
+    -e "s/LCOMAD_SP=.TRUE./LCOMAD_SP=.FALSE./g" \
+    -e "s/LCOMAD_GFL=.TRUE./LCOMAD_GFL=.FALSE./g" \
+    -e "s/YQ_NL%LCOMAD=.TRUE./YQ_NL%LCOMAD=.FALSE./g" \
+    -e "s/LFORCE=LFORCE/LFORCE=$LFORCE/g" \
+    -e "s/LFORCENL=LFORCENL/LFORCENL=$LFORCENL/g" \
     $NAMELIST > fort.4 || \
     { echo "Sorry, no namelist!" ; exit 1 ; }
 
 # Get first guess and lateral boundaries
-
 LLL=$( perl -e "printf('%4.4i', $FCINT -1)" )
+
 cp $WRK/ELSCF${CNMEXP}_${res}x+$LLL ICMRFMINI0000
+
+if [ $loop -gt 1 ]; then
+  cp ../MXMINI999_${res}x+0000 ICMSHMINIINIT
+  cp ../MXMINI999_${res}x+0000 ICMSHMINIIMIN
+  cp ../MXMINI999_${res}x+0000 ELSCFMINIALBC000
+else
 cp $WRK/ELSCF${CNMEXP}_${res}x+$LLL ICMSHMINIINIT
 cp $WRK/ELSCF${CNMEXP}_${res}x+$LLL ICMSHMINIIMIN
 cp $WRK/ELSCF${CNMEXP}_${res}x+$LLL ELSCFMINIALBC000
+fi
+
+cp ICMRFMINI0000 $ARCHIVE/bg_lowres_$loop
 
 II=1
 FF=0
@@ -216,27 +301,40 @@ done
 #
 # Setup SURFEX files if applicable
 #
+
+LPERTSURF=.FALSE.
 if [ "$SURFACE" = surfex ] ; then
+
+  
   # Copy namelist
-  Get_namelist sfx_forecast $WRK/$WDIR/EXSEG1.nam
+  
+  NAMELIST=$WRK/$WDIR/EXSEG1.nam
+  Get_namelist sfx_forecast $NAMELIST
+
+   sed -e "s/LPERTSURF=LPERTSURF/LPERTSURF=$LPERTSURF/" \
+       -e "s/LPERTFLUX=LPERTSURF/LPERTFLUX=$LPERTSURF/" \
+  $NAMELIST > EXSEG1.nam || \
+    { echo "Sorry, no namelist!" ; exit 1 ; }
+
 
   # Copy the surfex file
   if [ "$SURFEX_OUTPUT_FORMAT" = lfi ] ; then
     LLL3=$( perl -e "printf('%3.3i', $LLL)" )
     ln -sf $WRK/AROMOUT_${res}x.${LLL3}.lfi TEST.lfi
-    ln -sf $CLIMDIR/../climate_2x/PGD.lfi   .
+    ln -sf ${CLIMDIR}_2x/PGD.lfi   .
   else
-    ln -sf $CLIMDIR/../climate_2x/Const.Clim.sfx  Const.Clim.sfx
+    ln -sf ${CLIMDIR}_2x/Const.Clim.sfx  Const.Clim.sfx
     ln -sf $WRK/ELSCF${CNMEXP}_${res}x+${LLL}.sfx ICMSHMINIINIT.sfx
   fi
 
-  ln -sf $HM_CLDATA/PGD/*.bin .
+  ln -sf $CLIMDIR/*.bin .
 
 fi
 
 
 if [ $loop -gt 1 ]; then
-   cp ../traj00+0000000_$IUPTRA traj00+0000000
+   CLUPTRA=$(( $loop - 2 ))
+   cp ../traj0${CLUPTRA}+0000000 .
 fi
 
 Cat_logs fort.4 EXSEG1.nam
@@ -244,6 +342,7 @@ Cat_logs fort.4 EXSEG1.nam
 $MPPEXEC $BINDIR/$MODEL || exit 
 
 Cat_logs NODE.001_01
+cp NODE.001_01 ../NODE.001_01_$loop
 
 [[ -s drhook.prof.1 ]] && { tar cvf ${TASK}_prof.tar drhook.prof.* ; mv ${TASK}_prof.tar $ARCHIVE ; }
 
@@ -259,7 +358,114 @@ fi
 
 cp MXMINI999+0000 ../MXMINI999_${res}x+0000
 cp MXMINI999+0000 $ARCHIVE/an_lowres_$loop
-cp traj00+0000000 ../traj00+0000000_$loop
+cp traj0${IUPTRA}+0000000 ../.
+
+# f_lr_begwin is required, in case of T A setup
+if [ $LFORCE = ".TRUE." ]; then
+  cp SVARPE999+0000 $WRK/f_lr_begwin
+fi
+
+
+rm MXMINI999+0000
+if [ "$CH_RES_SPEC" = yes ] ; then
+
+############################################################################
+# Change resolution of control vector, convert to increment
+# and add to background
+
+  rm -f fort.4
+
+
+#--- fetching the guess (background)
+  cp ${WRK}/first_guess ./ICMSHMIN1INIT
+
+  if [ ! -f ./ICMSHMIN1INIT ] ; then
+    echo "Sorry, no first-guess!!!"
+    exit 1
+  fi
+
+  ln -sf ICMSHMIN1INIT ICMSHMIN1IMIN
+  ln -sf ICMSHMIN1INIT ICMRFMIN10000
+  ln -sf ICMSHMIN1INIT ELSCFMIN1ALBC000
+  ln -sf ICMSHMIN1INIT ELSCFMIN1ALBC
+
+  if [ "$DTG" != $DTGBEG -a "${INITCLOUDFRACTI-yes}" = yes -a $PHYSICS = "arome" ]; then
+     ICLOUDFRACTI="1"
+     LCLOUDFRACTI=".TRUE."
+  else
+     ICLOUDFRACTI="-1"
+     LCLOUDFRACTI=".FALSE."
+  fi
+  
+  JUPTRA=$(( $loop  )) 
+
+
+  JLOBS=.FALSE.
+  JLSKIPMIN=.TRUE.
+  JLCHRESINCR=.TRUE.
+  JLNHDYN=.FALSE.
+  LBBVARBC=.FALSE.
+  LTOVSCV=.FALSE.
+
+#--- namelist
+        NAMELIST=$WRK/$WDIR/namelist
+        Get_namelist minimization $NAMELIST
+    sed -e "s/NBPROC/${NPROC}/g"  \
+        -e "s/NPROCX/${NPROCX}/g"  \
+        -e "s/NPROCY/${NPROCY}/g"  \
+            -e "s/ICLOUDFRACTI/$ICLOUDFRACTI/g" \
+            -e "s/LCLOUDFRACTI/$LCLOUDFRACTI/g" \
+            -e "s/NREDNMC/${REDNMC}/"  \
+            -e "s/NBZONVAR_EW=NBZONVAR_EW/NBZONVAR_EW=$NBZONVAR_EW/g" \
+            -e "s/LBVARBC/${LBBVARBC}/g" \
+            -e "s/NBUPTRA/${JUPTRA}/g" \
+            -e "s/LBOBS/${JLOBS}/g" \
+            -e "s/LBSKIPMIN/${JLSKIPMIN}/g" \
+            -e "s/LBCHRESINCR/${JLCHRESINCR}/g" \
+            -e "s/LBNHDYN/${JLNHDYN}/g" \
+            -e "s/LBGPERT=LBGPERT/LBGPERT=$LBGPERT/g" \
+            -e "s/DELTA=DELTA/DELTA=$DELTA/g" \
+            -e "s/NBGVECS=NBGVECS/NBGVECS=$NBGVECS/g" \
+            -e "s/LPERTRELAX=LPERTRELAX/LPERTRELAX=$LPERTRELAX/g" \
+            -e "s/LTOVSCV=LTOVSCV/LTOVSCV=$LTOVSCV/g" \
+            -e "s/NCONF=NCONF/NCONF=131/g" \
+            -e "s/CNMEXP=CNMEXP/CNMEXP=\"MIN1\"/g" \
+            -e "s/CUSTOP=CUSTOP/CUSTOP=\"t0\"/g" \
+            -e "s/TSTEP=TSTEP/TSTEP=$TSTEP/g" \
+            -e "s/LSLAG=LSLAG/LSLAG=.TRUE./g" \
+            -e "s/LFORCE=LFORCE/LFORCE=$LFORCE/g" \
+            -e "s/LFORCENL=LFORCENL/LFORCENL=$LFORCENL/g" \
+            $NAMELIST > fort.4 || \
+            { echo "Sorry, no namelist!" ; exit 1 ; }
+
+  Cat_logs fort.4
+
+  $MPPEXEC $BINDIR/$MODEL || exit 
+
+  Cat_logs NODE.001_01
+ 
+   [[ -s drhook.prof.1 ]] && { tar cvf ${TASK}_prof.tar drhook.prof.* ; mv ${TASK}_prof.tar $ARCHIVE ; }
+
+
+ls -lrt
+
+  if [ ! -f MXMIN1000-0999 ]; then
+        echo "No high resolution analysis was obtained!"
+        exit 1
+  fi
+
+  if [ $LFORCE = ".TRUE." ]; then
+    cp MXMIN1000-0999 $WRK/f_hr_begwin
+    cp MXMIN1000-0999 $ARCHIVE/f_hr_begwin
+  else
+    cp MXMIN1000-0999 $WRK/an_hr_begwin
+    cp MXMIN1000-0999 $ARCHIVE/an_hr_begwin
+  fi
+
+fi
+
+
+
 
 # Normal exit
 cd $WRK

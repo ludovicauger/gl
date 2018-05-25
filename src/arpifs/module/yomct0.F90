@@ -434,6 +434,7 @@ LOGICAL :: LCOUPLO4_ENV
 LOGICAL :: LSFORC
 LOGICAL :: LSFORCS
 
+LOGICAL :: LMSGINIT ! switch on cloudmasking if .T.
 ! * SPECTRAL/GRID-POINT IO
 
 ! Write spectral data in GP using WRSPECA_GP

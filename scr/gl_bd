@@ -106,6 +106,8 @@ LDEMAND_ALL_LEVELS=T
 if [ $BDSTRATEGY = "eps_ec" ]; then
   LSWICONV=F
   LDEMAND_ALL_LEVELS=F
+elif [ $BDSTRATEGY = "eps_ec_oper" ] ; then
+  LDEMAND_ALL_LEVELS=F
 elif [ $DTG -lt 2007060500 -a $HOST_MODEL = "ifs" -o $BDSTRATEGY = "era" ] ; then
   LOLDTESSEL=T
 fi
@@ -123,15 +125,24 @@ if [ $MLL -gt 0 -a $SIMULATION_TYPE = "nwp" ] ; then
    echo LSKIP_SURFACE=T, >> naminterp
 fi
 
+if [ $SLAFLAG -gt 48 -a $SLAFDIFF -lt 48 ] ; then
 #
-# Add SLAF perturbations if requested and this is not the initial file
+# Add "random field perturbations" (RFP) if requested and this is not the initial file
 #
-if [ $SLAFLAG -gt 0 ] ; then
+  # First SLAF file
+  SLL=$(( 10#$MLL + $SLAFDIFF ))
+  SLL=`perl -e "printf('%3.3i', '$SLL')"`
+  FILE2=$( grep "${SLL}|" $WRK/bdstrategy_slaf | awk '{print substr($3,1)}' )
 
- 
-  echo LPERT=T, >> naminterp
-  echo SLAFK=$SLAFK >> naminterp
+  # Second SLAF file
+  SLL=$(( 10#$SLL - $SLAFDIFF ))
+  SLL=`perl -e "printf('%3.3i', '$SLL')"`
+  FILE1=$( grep "${SLL}|" $WRK/bdstrategy_slaf_2 | awk '{print substr($3,1)}' )
 
+elif [ $SLAFLAG -gt 0 ] ; then
+#
+# SLAF perturbations
+#
   # First SLAF file
   SLL=$(( 10#$MLL + $SLAFLAG ))
   SLL=`perl -e "printf('%3.3i', '$SLL')"`
@@ -141,14 +152,36 @@ if [ $SLAFLAG -gt 0 ] ; then
   SLL=$(( 10#$SLL - $SLAFDIFF ))
   SLL=`perl -e "printf('%3.3i', '$SLL')"`
   FILE1=$( grep "${SLL}|" $WRK/bdstrategy_slaf_2 | awk '{print substr($3,1)}' )
+fi
 
-  echo "Use the following files for SLAF with SLAFLAG:$SLAFLAG"
-  echo "  1:$FILE1"
-  echo "  2:$FILE2"
+if [ x"$FILE1" = x -o y"$FILE2" = y ]; then
+   echo LPERT=F, >> naminterp
+elif [ ! -s $FILE1 -o ! -s $FILE2 ]; then
+   echo LPERT=F, >> naminterp
+else
 
-  ln -sf $FILE1 file1
-  ln -sf $FILE2 file2
+   echo "Use the following files for SLAF with SLAFLAG:$SLAFLAG"
+   echo "  1:$FILE1"
+   echo "  2:$FILE2"
 
+   [ -s $FILE1 ] || sleep 5  #wait a short while if no file present yet
+   [ -s $FILE2 ] || sleep 5  #wait a short while if no file present yet
+   ls -l $FILE1
+   ls -l $FILE2
+
+   ln -sf $FILE1 file1
+   ln -sf $FILE2 file2
+
+   echo LPERT=T, >> naminterp
+   if [ -s $WRK/tot_energy_norm.out ]; then
+      scalpert=`tail -1 $WRK/tot_energy_norm.out`
+      scalpert=`echo $scalpert`  #remove blanks
+      SLAFK=`echo $SLAFK`  #remove blanks
+      [ ${SLAFK:0:1} = "-" ] && scalpert="-$scalpert"
+   else
+      scalpert=$SLAFK
+   fi
+   echo SLAFK=$scalpert >> naminterp
 fi
 
 # Terminate the namelist

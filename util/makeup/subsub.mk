@@ -201,4 +201,5 @@ offline.o:          FCFLAGS += $(AUTODBLSFX)
 soda.o:             FCFLAGS += $(AUTODBLSFX)
 soda_makeup.o:      FCFLAGS += $(AUTODBLSFX)
 convert_ecoclimap_param.o:          FCFLAGS += $(AUTODBLSFX)
+spg.o:              FCFLAGS += $(AUTODBLSFX)
 

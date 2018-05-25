@@ -20,22 +20,20 @@ SUBROUTINE ASSIM_NATURE_ISBA_EKF (I, &
   
 ! -----------------------------------------------------------------------------
 !
-!
-USE MODD_ISBA_n, ONLY : ISBA_t
-!
-USE MODD_SURFEX_MPI,    ONLY : NRANK, NPIO
-!
-USE MODD_ASSIM,         ONLY : LBEV, LBFIXED, NOBSTYPE, XERROBS, XQCOBS, NNCO, NVAR, NNCV, &
-                               XSCALE_Q, NPRINTLEV, CVAR, XSIGMA, CBIO, XI,        &
-                               XF_PATCH, XF, COBS, XSCALE_QLAI,CFILE_FORMAT_OBS,   &
-                               XALPH,NECHGU, NBOUTPUT, XTPRT, XLAI_PASS, XBIO_PASS,&
-                               NOBS, XYO
-! 
-USE MODD_SURF_PAR,      ONLY : XUNDEF
-!
-!
-#ifdef SFX_ARO
-USE YOMMP0,             ONLY : MYPROC 
+ USE MODD_TYPE_DATE_SURF,ONLY : DATE_TIME
+ USE MODD_ASSIM,         ONLY : LPRT,LSIM,LBEV,LBFIXED,NOBSTYPE,YERROBS,INCO,         &
+                              & IVAR,NVAR,NVARMAX,INCV,SCALE_Q,NPRINTLEV,             &
+                              & NBOUTPUT, PTSTEP_OUTPUT,YF_PATCH,XF,XOBS,XVAR,TPRT,   &
+                              & XSIGMA
+ USE MODD_ISBA_n,        ONLY : XTG,XWG,XSAND,XCLAY,TTIME,NPATCH,XPATCH
+ USE MODN_IO_OFFLINE,    ONLY : CPGDFILE,CPREPFILE
+ USE MODD_SURF_ATM_n,    ONLY : NSIZE_NATURE,NDIM_FULL
+ USE YOMHOOK,            ONLY : LHOOK,DR_HOOK
+ USE PARKIND1,           ONLY : JPRB
+#ifdef ARO
+ USE MODD_IO_SURF_ARO,   ONLY : MYPROC
+#else
+ USE MODD_SURFEX_MPI,    ONLY : MYPROC
 #endif
 !
 USE YOMHOOK,            ONLY : LHOOK,DR_HOOK

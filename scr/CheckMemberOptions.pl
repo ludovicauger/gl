@@ -3,31 +3,104 @@
 ##   open(DEBUG,">$ENV{HM_DATA}/debug.log");
 ##}
 
+my $ensmsel = $ENV{ENSMSEL};
+print STDERR "ENSMSEL = $ensmsel\n";
+if ( $ensmsel ne '' ) {
 # look for suite specific configuration file
-my $suite = $ENV{PLAYFILE} || 'harmonie';
-eval { require $ENV{HM_LIB}."/msms/$suite.pm"; };
-if ( $@ ) {
+ my $suite = $ENV{PLAYFILE} || 'harmonie';
+ eval { require $ENV{HM_LIB}."/msms/$suite.pm"; };
+ if ( $@ ) {
    print STDERR "$@\n";
    print STDERR "No suite specific definitions ($suite.pm) loaded.\n";
    exit 0;
-} else {
+ } else {
    print STDERR "Loaded suite configuration $suite.pm.\n";
-}
+ }
 
 # special handling of FCINT
-unless ( $ENV{FCINT} ) {
+ unless ( $ENV{FCINT} ) {
    $ENV{FCINT} = &Env('FCINT',-1);
-}
+ }
 
-my %DEFENV = %ENV;
+ my %DEFENV = %ENV;
 
-for my $eee ( split(':',$ENV{ENSMSELX}) ) {
+ my @seedarray = split(':',$ENV{ENSMSELX});
+ my @slaflagarray = split(':',$ENV{ENSMSELX});
+
+ my $nyrlag = 4;
+
+ for my $eee ( split(':',$ENV{ENSMSELX}) ) {
    my $file = "# Member specific settings\n";
    for my $var ( sort keys %env ) {
-      $defenv = $ENV{$var};
+      $defenv = $ENV{$var};  #default environment
       $newenv = &Env($var,$eee);
-##      print STDERR "$eee $var '$defenv' -> '$newenv'\n";
+      print STDERR "$eee $var '$defenv' -> '$newenv'\n";
       if ($newenv ne $defenv) {
+         if ($var eq 'SLAFLAG') {
+	     if ($newenv < 0) {
+		 my $startdate = $ENV{StartDate};
+                 my $starthour = $ENV{StartHour};
+                 my $dtg = $ENV{DTG};
+                 print STDERR "DTG = $dtg, ";
+                 if ($dtg eq '' || $dtg eq '00') {
+		     $dtg = 100 * $startdate + $starthour;
+		 }
+		 my $seed = $dtg + $newenv;
+		 print STDERR "Member = $eee, dtg = $dtg, seed = $seed\n";
+		 $seedarray[$eee] = $seed;
+		 srand($seed);
+		 my $newslaflag = 24 * (int(rand 41) - 20);  #+/- 20 days
+		 print STDERR "newslaflag = $newslaflag\n";
+		 my $yearlag = int(rand $nyrlag);  #pick from 3 most recent years
+		 print STDERR "yearlag = $yearlag\n";
+		 if ($yearlag == 0) {
+		     if ($newslaflag < 0) {
+			 $newslaflag = -$newslaflag;
+		     }
+		     while ($newslaflag < 120) {
+			 $newslaflag = 24 * (int(rand 41) - 20);
+			 print STDERR "newslaflag = $newslaflag\n";
+			 if ($newslaflag < 0) {
+			     $newslaflag = -$newslaflag;
+			 }
+		     }
+		 }
+		 $newslaflag = $newslaflag + $yearlag * 8760;
+		 print STDERR "newslaflag = $newslaflag\n";
+		 my $alldiff = 'no';
+		 while ($alldiff eq 'no') {
+		     print STDERR "Test that SLAFLAG = $newslaflag has not been used for other members\n";
+		     $alldiff = 'yes';
+		     for my $fff ( split(':',$ENV{ENSMSELX}) ) {
+			 if ($newslaflag == $slaflagarray[$fff] && $seedarray[$eee] != $seedarray[$fff]) {
+			     $alldiff = 'no';
+			     $newslaflag = 24 * (int(rand 41) - 20);
+			     print STDERR "newslaflag = $newslaflag\n";
+			     $yearlag = int(rand $nyrlag);
+			     if ($yearlag == 0) {
+				 if ($newslaflag < 0) {
+				     $newslaflag = -$newslaflag;
+				 }
+				 while ($newslaflag < 120) {
+				     $newslaflag = 24 * (int(rand 41) - 20);
+				     print STDERR "newslaflag = $newslaflag\n";
+				     if ($newslaflag < 0) {
+					 $newslaflag = -$newslaflag;
+				     }
+				 }
+			     }
+			     $newslaflag = $newslaflag + $yearlag * 8760;
+			     print STDERR "newslaflag = $newslaflag\n";
+			 }
+		     }
+		     if ($alldiff eq 'yes') {
+			 print STDERR "SLAFLAG = $newslaflag is unique!\n";
+		     }
+		 }
+		 $slaflagarray[$eee] = $newslaflag;
+		 $newenv = $newslaflag;
+	     }
+	 }
 	 $file .= "$var=\"$newenv\"\n";
       }
       $ENV{$var} = $newenv;
@@ -68,4 +141,5 @@ for my $eee ( split(':',$ENV{ENSMSELX}) ) {
    print CU $file;
    close CU;
    %ENV = %DEFENV;
+ }
 }

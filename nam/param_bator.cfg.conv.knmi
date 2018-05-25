@@ -1,0 +1,579 @@
+# This is a configuration file to decode bufr-files
+# STRUCTURE DESCRIPTION :
+# elements inside square brackets are optional,
+# comments lines always begin with # character,
+# keywords must be written from the first column.
+# BE CAREFUL : this file is case sensitive
+
+# BEGIN sensor
+# a b c d
+# [codage  n1  desc1]
+# ...
+# [codage  nn   descn]
+# [control n1   val1]
+# ...
+# [control nn   valn]
+# [offset  n1   inc1]
+# ...
+# [offset  nn1   incn]
+# [values  pos1 desc1]
+# ...
+# [values  posn descn]
+# END sensor
+
+# sensor must be in lowercase with name as defined bator_dedbufr_mod
+# a is the number of 'codage' parameter defined
+# b is the number of 'control' parameter defined
+# c is the number of 'offset' parameter defined
+# d is the number of 'values' parameter defined
+# n1... nn = indice (integer)
+# desc1... descn = BUFR descriptor FXY (must be unique)
+# val1... valn = integer value used as reference for control
+# inc1... incn = integer value used as a jump
+# pos1... posn = index in the VALUES array (libemos)
+
+# codage is used to check the BUFR file structure with ktdlst(),
+# control is used to perform tests like number of channels...
+# offset defines a value to perform jump
+# values are descriptors which will be used for decoding BUFR file
+
+#1
+BEGIN synop_7
+10 1 0 21
+codage       1  307005
+codage       2  013020
+codage       3  013013
+codage       4  222000
+codage       5  101049
+codage       6  031031
+codage       7  001031
+codage       8  001201
+codage       9  101049
+codage      10  033007
+control    1       0 iteration's number for RR
+values       1  001001  Wmo block number
+values       2  001002  Wmo station number
+values       3  002001  Type of station
+values       4  004001  Year
+values       9  005001  Latitude (high accuracy)
+values      10  006001  Longitude (high accuracy)
+values      11  007001  Height of station (see note 1)
+values      12  010004  Pressure
+values      13  010051  Pressure reduced to mean sea level
+values      14  010061  3-hour pressure change
+values      15  010063  Characteristic of pressure tendency
+values      16  011011  Wind direction at 10 m
+values      17  011012  Wind speed at 10 m
+values      18  012004  Dry-bulb temperature at 2 m
+values      19  012006  Dew-point temperature at 2 m
+values      20  013003  Relative humidity
+values      21  020001  Horizontal visibility
+values      25  020010  Cloud cover (total)
+values      26  008002  Vertical significance (surface observations)
+values      48  013020  Total precipitation past 24 hours
+values      49  013013  Total snow depth
+END synop_7
+
+#2
+BEGIN synop_8
+10 1 0 21
+codage       1  307005
+codage       2  013021
+codage       3  013013
+codage       4  222000
+codage       5  101049
+codage       6  031031
+codage       7  001031
+codage       8  001201
+codage       9  101049
+codage      10  033007
+control    1       0 iteration's number for RR
+values       1  001001  Wmo block number
+values       2  001002  Wmo station number
+values       3  002001  Type of station
+values       4  004001  Year
+values       9  005001  Latitude (high accuracy)
+values      10  006001  Longitude (high accuracy)
+values      11  007001  Height of station (see note 1)
+values      12  010004  Pressure
+values      13  010051  Pressure reduced to mean sea level
+values      14  010061  3-hour pressure change
+values      15  010063  Characteristic of pressure tendency
+values      16  011011  Wind direction at 10 m
+values      17  011012  Wind speed at 10 m
+values      18  012004  Dry-bulb temperature at 2 m
+values      19  012006  Dew-point temperature at 2 m
+values      20  013003  Relative humidity
+values      21  020001  Horizontal visibility
+values      25  020010  Cloud cover (total)
+values      26  008002  Vertical significance (surface observations)
+values      48  013021  Total precipitation past 24 hours
+values      49  013013  Total snow depth
+END synop_8
+
+#3
+BEGIN synop_8
+10 1 0 21
+codage       1  307005
+codage       2  013022
+codage       3  013013
+codage       4  222000
+codage       5  101049
+codage       6  031031
+codage       7  001031
+codage       8  001201
+codage       9  101049
+codage      10  033007
+control    1       0 iteration's number for RR
+values       1  001001  Wmo block number
+values       2  001002  Wmo station number
+values       3  002001  Type of station
+values       4  004001  Year
+values       9  005001  Latitude (high accuracy)
+values      10  006001  Longitude (high accuracy)
+values      11  007001  Height of station (see note 1)
+values      12  010004  Pressure
+values      13  010051  Pressure reduced to mean sea level
+values      14  010061  3-hour pressure change
+values      15  010063  Characteristic of pressure tendency
+values      16  011011  Wind direction at 10 m
+values      17  011012  Wind speed at 10 m
+values      18  012004  Dry-bulb temperature at 2 m
+values      19  012006  Dew-point temperature at 2 m
+values      20  013003  Relative humidity
+values      21  020001  Horizontal visibility
+values      25  020010  Cloud cover (total)
+values      26  008002  Vertical significance (surface observations)
+values      48  013021  Total precipitation past 24 hours
+values      49  013013  Total snow depth
+END synop_8
+
+#4
+BEGIN synop_8
+10 1 0 21
+codage       1  307005
+codage       2  013023
+codage       3  013013
+codage       4  222000
+codage       5  101049
+codage       6  031031
+codage       7  001031
+codage       8  001201
+codage       9  101049
+codage      10  033007
+control    1       0 iteration's number for RR
+values       1  001001  Wmo block number
+values       2  001002  Wmo station number
+values       3  002001  Type of station
+values       4  004001  Year
+values       9  005001  Latitude (high accuracy)
+values      10  006001  Longitude (high accuracy)
+values      11  007001  Height of station
+values      12  010004  Pressure
+values      13  010051  Pressure reduced to mean sea level
+values      14  010061  3-hour pressure change
+values      15  010063  Characteristic of pressure tendency
+values      16  011011  Wind direction at 10 m
+values      17  011012  Wind speed at 10 m
+values      18  012004  Dry-bulb temperature at 2 m
+values      19  012006  Dew-point temperature at 2 m
+values      20  013003  Relative humidity
+values      21  020001  Horizontal visibility
+values      25  020010  Cloud cover (total)
+values      26  008002  Vertical significance (surface observations)
+values      48  013023  Total precipitation past 24 hours
+values      49  013013  Total snow depth
+END synop_8
+
+#5
+BEGIN synop_8
+10 1 0 22
+codage       1  307007
+codage       2  013020
+codage       3  013013
+codage       4  222000
+codage       5  101034
+codage       6  031031
+codage       7  001031
+codage       8  001201
+codage       9  101034
+codage      10  033007
+control      1       0 iteration's number for RR
+values       1  001001  WMO BLOCK NUMBER
+values       2  001002  WMO STATION NUMBER
+values       4  004001  YEAR
+values       9  005001  LATITUDE (HIGH ACCURACY)
+values      10  006001  LONGITUDE (HIGH ACCURACY)
+values      11  007001  HEIGHT OF STATION (SEE NOTE 1)
+values      12  010004  PRESSURE
+values      13  007004  PRESSURE
+values      14  010003  GEOPOTENTIAL
+values      15  010061  3-HOUR PRESSURE CHANGE
+values      16  010063  CHARACTERISTIC OF PRESSURE TENDENCY
+values      17  011011  WIND DIRECTION AT 10 M
+values      18  011012  WIND SPEED AT 10 M
+values      19  012004  DRY-BULB TEMPERATURE AT 2 M
+values      20  012006  DEW-POINT TEMPERATURE AT 2 M
+values      21  013003  RELATIVE HUMIDITY
+values      22  020001  HORIZONTAL VISIBILITY
+values      26  020010  CLOUD COVER (TOTAL)
+values      27  008002  VERTICAL SIGNIFICANCE (SURFACE OBSERVATIONS)
+values      28  020011  CLOUD AMOUNT
+values      29  020013  HEIGHT OF BASE OF CLOUD
+values      34  013013  TOTAL SNOW DEPTH
+END synop_8
+
+#6
+BEGIN synop_8
+10 1 0 22
+codage       1  307007
+codage       2  013021
+codage       3  013013
+codage       4  222000
+codage       5  101034
+codage       6  031031
+codage       7  001031
+codage       8  001201
+codage       9  101034
+codage      10  033007
+control      1       0 iteration's number for RR
+values       1  001001  WMO BLOCK NUMBER
+values       2  001002  WMO STATION NUMBER
+values       4  004001  YEAR
+values       9  005001  LATITUDE (HIGH ACCURACY)
+values      10  006001  LONGITUDE (HIGH ACCURACY)
+values      11  007001  HEIGHT OF STATION (SEE NOTE 1)
+values      12  010004  PRESSURE
+values      13  007004  PRESSURE
+values      14  010003  GEOPOTENTIAL
+values      15  010061  3-HOUR PRESSURE CHANGE
+values      16  010063  CHARACTERISTIC OF PRESSURE TENDENCY
+values      17  011011  WIND DIRECTION AT 10 M
+values      18  011012  WIND SPEED AT 10 M
+values      19  012004  DRY-BULB TEMPERATURE AT 2 M
+values      20  012006  DEW-POINT TEMPERATURE AT 2 M
+values      21  013003  RELATIVE HUMIDITY
+values      22  020001  HORIZONTAL VISIBILITY
+values      26  020010  CLOUD COVER (TOTAL)
+values      27  008002  VERTICAL SIGNIFICANCE (SURFACE OBSERVATIONS)
+values      28  020011  CLOUD AMOUNT
+values      29  020013  HEIGHT OF BASE OF CLOUD
+values      34  013013  TOTAL SNOW DEPTH
+END synop_8
+
+#7
+BEGIN synop_8
+10 1 0 22
+codage       1  307007
+codage       2  013022
+codage       3  013013
+codage       4  222000
+codage       5  101034
+codage       6  031031
+codage       7  001031
+codage       8  001201
+codage       9  101034
+codage      10  033007
+control      1       0 iteration's number for RR
+values       1  001001  WMO BLOCK NUMBER
+values       2  001002  WMO STATION NUMBER
+values       4  004001  YEAR
+values       9  005001  LATITUDE (HIGH ACCURACY)
+values      10  006001  LONGITUDE (HIGH ACCURACY)
+values      11  007001  HEIGHT OF STATION (SEE NOTE 1)
+values      12  010004  PRESSURE
+values      13  007004  PRESSURE
+values      14  010003  GEOPOTENTIAL
+values      15  010061  3-HOUR PRESSURE CHANGE
+values      16  010063  CHARACTERISTIC OF PRESSURE TENDENCY
+values      17  011011  WIND DIRECTION AT 10 M
+values      18  011012  WIND SPEED AT 10 M
+values      19  012004  DRY-BULB TEMPERATURE AT 2 M
+values      20  012006  DEW-POINT TEMPERATURE AT 2 M
+values      21  013003  RELATIVE HUMIDITY
+values      22  020001  HORIZONTAL VISIBILITY
+values      26  020010  CLOUD COVER (TOTAL)
+values      27  008002  VERTICAL SIGNIFICANCE (SURFACE OBSERVATIONS)
+values      28  020011  CLOUD AMOUNT
+values      29  020013  HEIGHT OF BASE OF CLOUD
+values      34  013013  TOTAL SNOW DEPTH
+END synop_8
+
+#8
+BEGIN synop_8
+10 1 0 22
+codage       1  307007
+codage       2  013023
+codage       3  013013
+codage       4  222000
+codage       5  101034
+codage       6  031031
+codage       7  001031
+codage       8  001201
+codage       9  101034
+codage      10  033007
+control      1       0 iteration's number for RR
+values       1  001001  WMO BLOCK NUMBER
+values       2  001002  WMO STATION NUMBER
+values       4  004001  YEAR
+values       9  005001  LATITUDE (HIGH ACCURACY)
+values      10  006001  LONGITUDE (HIGH ACCURACY)
+values      11  007001  HEIGHT OF STATION (SEE NOTE 1)
+values      12  010004  PRESSURE
+values      13  007004  PRESSURE
+values      14  010003  GEOPOTENTIAL
+values      15  010061  3-HOUR PRESSURE CHANGE
+values      16  010063  CHARACTERISTIC OF PRESSURE TENDENCY
+values      17  011011  WIND DIRECTION AT 10 M
+values      18  011012  WIND SPEED AT 10 M
+values      19  012004  DRY-BULB TEMPERATURE AT 2 M
+values      20  012006  DEW-POINT TEMPERATURE AT 2 M
+values      21  013003  RELATIVE HUMIDITY
+values      22  020001  HORIZONTAL VISIBILITY
+values      26  020010  CLOUD COVER (TOTAL)
+values      27  008002  VERTICAL SIGNIFICANCE (SURFACE OBSERVATIONS)
+values      28  020011  CLOUD AMOUNT
+values      29  020013  HEIGHT OF BASE OF CLOUD
+values      34  013013  TOTAL SNOW DEPTH
+END synop_8
+
+#9
+BEGIN synop_7
+9 1 0 23
+codage     1  308004
+codage     2  012005
+codage     3  222000
+codage     4  101033
+codage     5  031031
+codage     6  001031
+codage     7  001201
+codage     8  101033
+codage     9  033007
+control    1       0 iteration's number for RR
+values     1  001011  Ship or mobile land station identifier
+values     2  001012  Direction of motion of moving observing platform**
+values     3  001013  Speed of motion of moving observing platform*
+values     4  002001  Type of station
+values     5  004001  Year
+values    10  005002  Latitude (coarse accuracy)
+values    11  006002  Longitude (coarse accuracy)
+values    12  010004  Pressure
+values    13  010051  Pressure reduced to mean sea level
+values    14  010061  3-hour pressure change
+values    15  010063  Characteristic of pressure tendency
+values    16  011011  Wind direction at 10 m
+values    17  011012  Wind speed at 10 m
+values    18  012004  Dry-bulb temperature at 2 m
+values    19  012006  Dew-point temperature at 2 m
+values    20  013003  Relative humidity
+values    21  020001  Horizontal visibility
+values    25  020010  Cloud cover (total)
+values    26  008002  Vertical significance (surface observations)
+values    28  020013  Height of base of cloud
+values    32  022042  Sea/water temperature
+values    33  012005  Wet-bulb temperature at 2 m
+values    34  010197  Anemometer height
+END synop_7
+
+#10
+BEGIN buoytac
+8 0 0 18
+codage       1  308003
+codage       2  222000
+codage       3  101032
+codage       4  031031
+codage       5  001031
+codage       6  001201
+codage       7  101032
+codage       8  033007
+values       1  001005  BUOY/PLATFORM IDENTIFIER
+values       2  001012  DIRECTION OF MOTION OF MOVING OBSERVING PLATFORM**
+values       3  001013  SPEED OF MOTION OF MOVING OBSERVING PLATFORM*
+values       4  002001  TYPE OF STATION
+values       5  004001  YEAR
+values      10  005002  LATITUDE (COARSE ACCURACY)
+values      11  006002  LONGITUDE (COARSE ACCURACY)
+values      12  010004  PRESSURE
+values      13  010051  PRESSURE REDUCED TO MEAN SEA LEVEL
+values      14  010061  3-HOUR PRESSURE CHANGE
+values      15  010063  CHARACTERISTIC OF PRESSURE TENDENCY
+values      16  011011  WIND DIRECTION AT 10 M
+values      17  011012  WIND SPEED AT 10 M
+values      18  012004  DRY-BULB TEMPERATURE AT 2 M
+values      19  012006  DEW-POINT TEMPERATURE AT 2 M
+values      20  013003  RELATIVE HUMIDITY
+values      25  020010  CLOUD COVER (TOTAL)
+values      32  022042  SEA/WATER TEMPERATURE
+END buoytac
+
+#11
+BEGIN amdar
+8  0 0  12
+codage     1  311001
+codage     2  222000
+codage     3  101018
+codage     4  031031
+codage     5  001031
+codage     6  001032
+codage     7  101018
+codage     8  033007
+values    -1  012194  Dew-point temperature
+values    -1  004006  Second
+values     1  001006  Aircraft flight number
+values     2  002061  Aircraft navigational system
+values     3  004001  Year
+values     8  005001  Latitude
+values     9  006001  Longitude
+values    11  007002  Height or altitude
+values    12  012001  Temperature/dry-bulb temperature
+values    13  011001  Wind direction
+values    14  011002  Wind speed
+values    18  020041  Airframe icing
+END amdar
+
+#12
+BEGIN acar
+1 0 0 22
+codage     1  311193
+values      -1  004006  Second
+values       1  001006  AIRCRAFT FLIGHT NUMBER
+values       2  001008  AIRCRAFT REGISTRATION NUMBER OR OTHER IDENTIFICATION
+values       3  002061  AIRCRAFT NAVIGATIONAL SYSTEM
+values       4  002062  TYPE OF AIRCRAFT DATA RELAY SYSTEM
+values       7  002070  ORIGINAL SPECIFICATION OF LATITUDE/LONGITUDE
+values       8  002063  AIRCRAFT ROLL ANGLE
+values      10  004001  YEAR
+values      15  005002  LATITUDE (COARSE ACCURACY)
+values      16  006002  LONGITUDE (COARSE ACCURACY)
+values      17  008004  PHASE OF AIRCRAFT FLIGHT
+values      18  007004  PRESSURE
+values      19  008021  TIME SIGNIFICANCE
+values      20  011001  WIND DIRECTION
+values      21  011002  WIND SPEED
+values      22  011031  DEGREE OF TURBULENCE
+values      23  011034  VERTICAL GUST VELOCITY
+values      24  011035  VERTICAL GUST ACCELERATION
+values      25  012001  TEMPERATURE/DRY-BULB TEMPERATURE
+values      26  012003  DEW-POINT TEMPERATURE
+values      27  013003  RELATIVE HUMIDITY
+values      28  020041  AIRFRAME ICING
+END acar
+
+#13
+BEGIN temptac
+10 0 1 22
+codage       1  309007
+codage       2  222000
+codage       3  101000
+codage       4  031002
+codage       5  031031
+codage       6  001031
+codage       7  001032
+codage       8  101000
+codage       9  031002
+codage      10  033007
+offset       1       7  nb of replicated B descriptors
+values      -1  022043  Sea/water temperature
+values      -1  004006  Second
+values       1  001001  Wmo block number
+values       2  001002  Wmo station number
+values       3  002011  Radiosonde type
+values       4  002012  Radiosonde computational method
+values       5  004001  Year
+values      10  005001  Latitude (high accuracy)
+values      11  006001  Longitude (high accuracy)
+values      12  007001  Height of station (see note 1)
+values      13  020010  Cloud cover (total)
+values      14  008002  Vertical significance (surface observations)
+values      15  020011  Cloud amount
+values      16  020013  Height of base of cloud
+values      20  031001  Delayed descriptor replication factor
+values      21  007004  Pressure
+values      22  008001  Vertical sounding significance
+values      23  010003  Geopotential
+values      24  012001  Temperature/dry-bulb temperature
+values      25  012003  Dew-point temperature
+values      26  011001  Wind direction
+values      27  011002  Wind speed
+END temptac
+
+#14
+BEGIN temptac
+16 0 1 22
+codage       1  309007
+codage       2  104000
+codage       3  031001       
+codage       4  007004  
+codage       5  008001
+codage       6  011061   
+codage       7  011062
+codage       8  222000 
+codage       9  101000  
+codage      10  031002  
+codage      11  031031 
+codage      12  001031
+codage      13  001032 
+codage      14  101000 
+codage      15  031002
+codage      16  033007
+offset       1       7  nb of replicated B descriptors
+values      -1  022043  Sea/water temperature
+values      -1  004006  Second
+values       1  001001  Wmo block number
+values       2  001002  Wmo station number
+values       3  002011  Radiosonde type
+values       4  002012  Radiosonde computational method
+values       5  004001  Year
+values      10  005001  Latitude (high accuracy)
+values      11  006001  Longitude (high accuracy)
+values      12  007001  Height of station (see note 1)
+values      13  020010  Cloud cover (total)
+values      14  008002  Vertical significance (surface observations)
+values      15  020011  Cloud amount
+values      16  020013  Height of base of cloud
+values      20  031001  Delayed descriptor replication factor
+values      21  007004  Pressure
+values      22  008001  Vertical sounding significance
+values      23  010003  Geopotential
+values      24  012001  Temperature/dry-bulb temperature
+values      25  012003  Dew-point temperature
+values      26  011001  Wind direction
+values      27  011002  Wind speed
+END temptac
+
+#15
+BEGIN tempstac
+10 0 1 21
+codage       1  309196
+codage       2  222000
+codage       3  101000
+codage       4  031002
+codage       5  031031
+codage       6  001031
+codage       7  001032
+codage       8  101000
+codage       9  031002
+codage      10  033007
+offset       1       7  nb of replicated B descriptors
+values       1  001011  SHIP OR MOBILE LAND STATION IDENTIFIER
+values       2  001012  DIRECTION OF MOTION OF MOVING OBSERVING PLATFORM**
+values       3  001013  SPEED OF MOTION OF MOVING OBSERVING PLATFORM*
+values       4  002011  RADIOSONDE TYPE
+values       5  002012  RADIOSONDE COMPUTATIONAL METHOD
+values       6  004001  YEAR
+values      11  005002  LATITUDE (COARSE ACCURACY)
+values      12  006002  LONGITUDE (COARSE ACCURACY)
+values      13  007001  HEIGHT OF STATION (SEE NOTE 1)
+values      14  020010  CLOUD COVER (TOTAL)
+values      15  008002  VERTICAL SIGNIFICANCE (SURFACE OBSERVATIONS)
+values      16  020011  CLOUD AMOUNT
+values      17  020013  HEIGHT OF BASE OF CLOUD
+values      21  031001  DELAYED DESCRIPTOR REPLICATION FACTOR
+values      22  007004  PRESSURE
+values      23  008001  VERTICAL SOUNDING SIGNIFICANCE
+values      24  010003  GEOPOTENTIAL
+values      25  012001  TEMPERATURE/DRY-BULB TEMPERATURE
+values      26  012003  DEW-POINT TEMPERATURE
+values      27  011001  WIND DIRECTION
+values      28  011002  WIND SPEED
+END tempstac

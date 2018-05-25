@@ -45,19 +45,11 @@ USE MODD_SURF_CONF, ONLY : CPROGNAME
 !
 USE MODD_WATER_PAR
 USE MODD_FLOOD_PAR
-USE MODD_MEB_PAR,   ONLY : XTAU_LW,                            &
-                           XRAGNC_FACTOR, XKDELTA_WR
-USE MODD_SNOW_PAR,  ONLY : XEMISSN, XANSMIN, XANSMAX,          &
-                           XAGLAMIN, XAGLAMAX, XHGLA,          &
-                           XWSNV, XZ0SN, XZ0HSN,               &
-                           XTAU_SMELT,                         &
-                           XALBICE1, XALBICE2, XALBICE3,       &
-                           XRHOTHRESHOLD_ICE, XZ0ICEZ0SNOW,    &
-                           XVAGING_NOGLACIER, XVAGING_GLACIER, &
-                           XPERCENTAGEPORE,                    &
-                           LMEBREC,                            &
-                           XANSFRACMEL, XTEMPANS,              &
-                           XANSMINMEB
+USE MODD_SNOW_PAR,  ONLY : XEMISSN, XANSMIN, XANSMAX, &
+                           XAGLAMIN, XAGLAMAX, XHGLA, &
+                           XWSNV, XZ0SN, XZ0HSN, &
+                           XZ0SN_ICE, XZ0HSN_ICE, &
+                           XTAU_SMELT,D95_ZTN_LIMIT
 !
 USE MODI_GET_LUOUT
 USE MODI_OPEN_NAMELIST
@@ -85,20 +77,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 NAMELIST/NAM_SURF_CSTS/ XEMISSN, XANSMIN, XANSMAX, XAGLAMIN, XAGLAMAX, &
                         XALBWAT, XALBCOEF_TA96, XALBSCA_WAT, XEMISWAT, &
                         XALBWATICE, XEMISWATICE, XHGLA, XWSNV, XCFFV,  &
-                        XZ0SN, XZ0HSN, XTAU_SMELT, XALBSEAICE,         &
-                        XZ0FLOOD, XALBWATSNOW,                         &
-                        LMEBREC,                                       &
-                        XANSFRACMEL, XTEMPANS, XANSMINMEB,             &
-                        XTAU_LW, XRAGNC_FACTOR
-!
-NAMELIST/NAM_SURF_SNOW_CSTS/ XZ0ICEZ0SNOW, XRHOTHRESHOLD_ICE,          &
-                             XALBICE1, XALBICE2, XALBICE3,             &
-                             XVAGING_NOGLACIER, XVAGING_GLACIER,       &
-                             XPERCENTAGEPORE
-!
-NAMELIST/NAM_REPROD_OPER/ LREPROD_OPER, XEVERG_RSMIN, XEVERG_VEG, &
-                          CDGAVG, CDGDIF, CIMPLICIT_WIND, CQSAT,  &
-                          CCHARNOCK
+                        XZ0SN, XZ0HSN, XTAU_SMELT, XZ0SN_ICE,          &
+                        XZ0HSN_ICE, D95_ZTN_LIMIT
 !
 !-------------------------------------------------------------------------------
 !*       0. INIT
@@ -173,56 +153,23 @@ XZ0SN = 0.001
 !
 XZ0HSN = 0.0001
 !
+! Roughness length of pure snow in sea ice (m)
+!
+XZ0SN_ICE = 0.001
+!
+! Roughness length for heat of pure snow on sea ice (m)
+!
+XZ0HSN_ICE = 0.0001
+!
 ! Snow Melt timescale with D95 (s): needed to prevent time step 
 ! dependence of melt when snow fraction < unity.
 !
 XTAU_SMELT = 300.
 !
-! Extinction coefficient for view factor for long-wave radiation 
+! Limit snow temperature in melting calculations
+D95_ZTN_LIMIT = .FALSE.
 !
-XTAU_LW = 0.5   ! -
 !
-! MEB resistance increase factor for canopy air sapce.
-! If=1, then NO effect. It is generally >=1
-! and is needed because the original parameterization
-! does not account for extremely stable conditions,
-! such as over a snowpack.
-!
-XRAGNC_FACTOR= 200. ! -
-!
-! MEB maximum intercepted water fraction (on vegetation)
-!
-XKDELTA_WR   = 0.25 ! -
-!
-! NAM_SURF_SNOW_CSTS
-!
-! Roughness length ratio between ice and snow
-XZ0ICEZ0SNOW = 10.
-!
-! 3 bands spectral albedo for glacier ice (CROCUS)
-! Default values from Lejeune et al 2009 (Zongo, Bolivia)
-XALBICE1 = 0.38
-XALBICE2 = 0.23
-XALBICE3 = 0.08
-!
-! Gerbaux et al 2005 (Saint Sorlin)
-! PALBICE1=0.23
-! PALBICE2=0.16
-! PALBICE3=0.05
-!
-! Density threshold for ice detection kg.m-3
-XRHOTHRESHOLD_ICE = 850.
-!
-! Parameters for ageing effect on albedo
-XVAGING_NOGLACIER = 60.
-XVAGING_GLACIER   = 900.
-
-! percentage of the total pore volume to compute the max liquid water holding capacity   !Pahaut 1976
-XPERCENTAGEPORE = 0.05
-!
-! Roughness length for flood (m)
-!
-XZ0FLOOD = 0.0002
 !-------------------------------------------------------------------------------
 !
 ! * Reproductibility for SURFEX OPER

@@ -127,6 +127,7 @@ REAL    :: ZLATMAX                    ! maximum latitude of mask mesh
 REAL    :: ZSHIFT                     ! shift on longitudes
 REAL    :: ZFACT                      ! Factor integer to real
 !
+
  CHARACTER,        DIMENSION(:), ALLOCATABLE :: IVALUE8 ! value of a data point
  CHARACTER(LEN=2), DIMENSION(:), ALLOCATABLE :: IVALUE16 ! value of a data point
  CHARACTER(LEN=4), DIMENSION(:), ALLOCATABLE :: IVALUE32R ! value of a data point
@@ -147,6 +148,7 @@ LOGICAL                           :: GSWAP              ! T: swap has been done
 INTEGER          :: IRECLENGTH        ! record length
 INTEGER          :: IREC              ! record number
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!
 !----------------------------------------------------------------------------
 !
 IF (LHOOK) CALL DR_HOOK('READ_DIRECT',0,ZHOOK_HANDLE)
@@ -260,6 +262,7 @@ ALLOCATE (ZVALUE64(INBCOL))
 !*    7.2    Openning of direct access file
 !            ------------------------------
 !
+
  CALL OPEN_FILE(HPROGRAM,IGLB,YFILENAME,'UNFORMATTED',           &
                  HACTION='READ',HACCESS='DIRECT',KRECL=IRECLENGTH )  
 !
@@ -320,6 +323,20 @@ DO
     ELSE IF (YTYPE=='INTEGER' .AND. IBITS==16) THEN
       READ(IGLB,REC=IREC) IVALUE16(:)
       ZVALUE(:)=IVALUE16(:)
+      IF(HFIELD=='water depth') THEN
+        IF (      ANY(ZVALUE>16500).OR.ANY(ZVALUE<0)   ) THEN
+          IF (GSWAP) CALL ABOR1_SFX('READ_DIRECT: SWAP ALREADY DONE, CANNOT BE REDONE')
+          LITTLE_ENDIAN_ARCH = .NOT. LITTLE_ENDIAN_ARCH
+          GSWAP = .TRUE.
+          WRITE(ILUOUT,*) '*******************************************************************'
+          WRITE(ILUOUT,*) 'Architecture of the machine needs to swap LITTLE_ENDIAN_ARCH to ', &
+                             LITTLE_ENDIAN_ARCH  
+          WRITE(ILUOUT,*) '*******************************************************************'
+          JLAT = 0
+          CALL REFRESH_PGDWORK
+          EXIT   ! rereads the file
+        END IF
+      ELSE
       IF (      ANY(ABS(ZVALUE)>15000)   ) THEN
         IF (GSWAP) CALL ABOR1_SFX('READ_DIRECT: SWAP ALREADY DONE, CANNOT BE REDONE')
         LITTLE_ENDIAN_ARCH = .NOT. LITTLE_ENDIAN_ARCH
@@ -332,6 +349,7 @@ DO
         CALL REFRESH_PGDWORK
         EXIT   ! rereads the file
       END IF
+    END IF
 
     ELSE IF (YTYPE=='INTEGER' .AND. IBITS==32) THEN
       READ(IGLB,REC=IREC) IVALUE32(:)

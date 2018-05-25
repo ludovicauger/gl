@@ -130,7 +130,7 @@ SUBROUTINE ACRANEB ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KJN,&
 !      2013-11, J. Masek: Changes connected to introduction of ACRANEB2.
 !                         ACRANEB remains frozen version of unmodularized
 !                         original radiation scheme.
-!      2016-10, P. Marguinaud : Port to single precision
+!      2016-12, J. Masek: Tunable bracketing in autoevaluation case.
 ! End Modifications
 !-----------------------------------------------------------------------
 
@@ -140,8 +140,12 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMPHY   , ONLY : YRPHY
 USE YOMRIP   , ONLY : YRRIP
 USE YOMCST   , ONLY : RSIGMA   ,RPI      ,RG       ,RKAPPA
-USE YOMPHY2  , ONLY : YRPHY2
-USE YOMPHY3  , ONLY : YRPHY3
+USE YOMPHY2  , ONLY : TSPHY
+USE YOMPHY3  , ONLY : GCA      ,GCB      ,GCC      ,VDP      ,VNP      , &
+ &                    BSFSA    ,BSFTA    ,EARRT    ,EOASA    ,EOATA    , &
+ &                    EODSA    ,EODTA    ,EORAY    ,GCD4     ,GCE4     , &
+ &                    RII0     ,USAA     ,USBA     ,GOLCA    ,GOLCB    , &
+ &                    GOLCC    ,RMIXD    ,RMIXP0
 
 !-----------------------------------------------------------------------
 

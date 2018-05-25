@@ -129,6 +129,30 @@ ELSE
                     HPROGRAM,YRECFM,S%XSST(:),IRESP)
 !
 ENDIF
+
+IF( LHANDLE_SIC ) THEN
+    WHERE( XSST(:) > XTT - 1 )
+        XSIC = 0.
+    ELSEWHERE
+        XSIC = (XTT - 1.0 - XSST)/0.6
+    END WHERE
+    WHERE( XSIC > 1. ) XSIC = 1.
+END IF
+
+IF (LHANDLE_SIC.AND.LSIC_FROM_FILE) THEN
+  IF(.NOT. LMISSING_ICE_VARIABLES) THEN
+    YRECFM='SIC'
+    CALL READ_SURF(HPROGRAM,YRECFM,XSIC(:),IRESP)
+  ELSE
+    XSIC(:) = 0.0
+  ENDIF
+  ! Consistency check
+  WHERE(XSST(:) > 273.15 .AND. ABS(XSIC(:)) > 0)
+    WHERE( XSIC(:) < 0.001 ) XSIC(:) = 0.0
+    WHERE( XSST(:) > 275.0 ) XSIC(:) = 0.0
+  ENDWHERE
+ENDIF
+
 !
 !* stochastic flux perturbation pattern
 !

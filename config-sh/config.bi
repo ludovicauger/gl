@@ -17,13 +17,17 @@ export HM_LIB=$HM_DATA/lib		                  # Directory for scripts, compiled 
 export HM_EXP=$HM_DATA/$EXP
 
 # Load modules needed
-source /usr/share/Modules/init/bash
+source /usr/share/Modules/init/sh
+module purge
+module load nsc-default
 module load buildenv-intel/2015-1  
 module load netcdf/4.3.2-i1501-hdf5-1.8.14
 module load hdf5/1.8.14-i1501
 module load grib_api/1.23.0-i1501-ecmwf
 module load python/2.7.9-smhi-mkl-1
 module load gdal/2.1.0-i1501-netcdf-4.3.2-hdf5-1.8.14
+module load smhi-modules
+module load ecflow/4.5.0
 
 # Makeup settings
 export MAKEUP=${MAKEUP-yes}
@@ -74,15 +78,17 @@ fi
 export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:$NETCDF_DIR/lib:$HDF5_DIR/lib
 
 
-# Extract version of fortran compiler
-export LIBFRT=INTEL$(ifort -V 2>&1 | cut -s -d ',' -f 2 | cut -s -d ' ' -f 3 | sed 's/\./_/g')
-
 # Climate and satellite data location
 #
 export JBDIR=/home/harmonie/data
 export HM_SAT_CONST=/nobackup/smhid13/sm_uandr/HARMONIE/data/sat_const/40h1
-export HM_CLDATA=/nobackup/smhid13/sm_uandr/HARMONIE/data/harmonie_climate/40h1
-export GMTED2010_INPUT_PATH=/nobackup/smhid13/sm_uandr/HARMONIE/data/harmonie_climate/GMTED
+
+export HM_CLDATA=/nobackup/smhid13/sm_uandr/HARMONIE/data/climate/
+export E923_DATA_PATH=$HM_CLDATA/E923_DATA/38h1.1
+export PGD_DATA_PATH=$HM_CLDATA/PGD
+export ECOCLIMAP_DATA_PATH=$HM_CLDATA/ECOCLIMAP
+export GMTED2010_DATA_PATH=$HM_CLDATA/GMTED2010
+
 
 # svn exclude, set this empty if you also would like to syncronize the svn directories
 export RSYNC_EXCLUDE='--exclude=.svn'
@@ -95,13 +101,25 @@ export NPROMA=-32
 export CLEANING_LEVEL=slow
 
 # Define hosts and the location of this file on each host
-export HOST0=`hostname`
+export HOST0=${ECF_HOST-`hostname`}
 export HOST_INSTALL=0
 
-export SMSHOST=${SMSHOST-$HOST0}	# default is to run on HOST0
+export SCHEDULER=ECFLOW
+if [ "$SCHEDULER" = "ECFLOW" ]; then
+  export ECFLOWUI=ecflowview
+  export ECF_HOST=l1
+  export ECF_PORT=$(( $(id -u) + 10000 ))
+  export JOBOUTDIR=/nobackup/smhid13/$USER/ECF              # Common to all experiments
+  HM_EXP=$JOBOUTDIR/$EXP                             # avoids creating $HM_DATA/$EXP
+else
+  # For (mini-)SMS and mXCDP
+  export CDP=${CDP-$HM_LIB/msms/sms_cdp}
+  export JOBOUTDIR=$HM_DATA                            # directory of job stdout/stderr files
+  export PERL_TK=perl                                  # Perl with Tk
+  export PERLTKDIR=                                    # the directory of the Perl-Tk toolkit if not in perl
+  export SMSHOST=${SMSHOST-$HOST0}	# default is to run on HOST0
+fi
 
-# Obsolescing
-export HM_COMDAT=$HM_DATA/..                      # Location for common data
 
 # Add HARMONIE directories to the path
 export PATH=.:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$ODB_SCRPATH:$PATH
@@ -114,15 +132,11 @@ export MKDIR="mkdir -p"
 export CPP="cpp -w" # Fewer warnings from Makeup_configure
 export RSYNC="rsync --no-acls --inplace"
 
-# For (mini-)SMS and mXCDP
-export SMSMETER=${SMSMETER-$HM_LIB/msms/smsmeter}
-export CDP=${CDP-$HM_LIB/msms/sms_cdp}
-export JOBOUTDIR=$HM_DATA                            # directory of job stdout/stderr files
-export PERL_TK=perl                                  # Perl with Tk
-export PERLTKDIR=                                    # the directory of the Perl-Tk toolkit if not in perl
 
 # GMKPACK, normally only the location of the ROOTPACK should be changed
 if [ "$MAKEUP" != "yes" ]; then
+  # Extract version of fortran compiler
+  export LIBFRT=_not_set_
   export ROOTPACK=/nobackup/smhid13/sm_uandr/rootpack
   export GMKROOT=$HM_LIB/util/gmkpack
   export HOMEPACK=$HM_DATA
@@ -154,7 +168,5 @@ fi
 # Reduce amount of useless zeros at end
 export EC_PROFILE_HEAP=0
 
-# HIROMB data
-export BS01PATH=/nobackup/smhid10/sm_uandr/HARMONIE/data/HIROMB
 # NEMO data path
 export NEMO_DATA_PATH=/nobackup/smhid10/sm_uandr/HARMONIE/data/NEMO_KRILL

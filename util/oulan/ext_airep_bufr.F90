@@ -64,7 +64,7 @@
       INTEGER :: AYEAR,AMONTH,ADAY,AHOUR,AMIN
       CHARACTER(len=10) :: CLDATE
 
-      INTEGER :: STNR,NBAIREP,N_MESS,NBAMDAR,NBEAMDAR,NACAR
+      INTEGER :: STNR,NBAIREP,N_MESS,NBAMDAR,NBEAMDAR,NACAR,NBMODES
       INTEGER :: NSUBMESS(255),NOK(255)
 
       CHARACTER(len=1) :: CMODE
@@ -105,7 +105,7 @@
       INTEGER :: IELE, KEL
       INTEGER :: J,J_STN,J_L,IERR,JLEV,NLEV_OBS
 
-      LOGICAL :: LAIREP,LAMDAR,LEAMDAR,FOUND_ANY,LBUFRVERBOSE,LACAR
+      LOGICAL :: LAIREP,LAMDAR,LEAMDAR,FOUND_ANY,LBUFRVERBOSE,LACAR,LMODES
 
       REAL :: ZALAT,ZALON,ZALATC,ZALONC,ZHEIGHT
 
@@ -140,6 +140,7 @@
       NBAMDAR = 0
       NBEAMDAR = 0
       NBACAR  = 0
+      NBMODES = 0
       N_MESS  = 0
       NSUBMESS = 0
       NOK=0
@@ -226,6 +227,9 @@
       ELSE IF ( trim(CBUFR) .eq. 'eamda') then
         NCONFIG=4
         VERTVAL=7010
+      ELSE IF ( trim(CBUFR) .eq. 'modes') then
+        NCONFIG=6
+        VERTVAL=7002
       ELSE
         WRITE(NULOUT,*) 'NCONFIG: ',NCONFIG
         STOP 'ERROR IN EXT_AIREP_BUFR: NCONFIG'
@@ -250,7 +254,8 @@
         LAMDAR  = .FALSE.
         LEAMDAR = .FALSE.
         LACAR = .FALSE.
-
+        LMODES  = .FALSE.
+        
         CALL PBBUFR(IPOINT,IBUF,IDIMC,ILEN,IERR)
         IF( IERR.EQ.-1 ) THEN
           CALL PBCLOSE(IPOINT,IERR)
@@ -259,7 +264,7 @@
             STOP 'PBCLOSE ERROR'
           END IF
           ITOTNUM = J_STN
-          CALL AIREP_REPORT(N_MESS,NBAIREP,NBAMDAR,NBEAMDAR,NBACAR,   &
+          CALL AIREP_REPORT(N_MESS,NBAIREP,NBAMDAR,NBEAMDAR,NBACAR,NBMODES,   &
           & ITOTNUM,NSKIPPED,NULOUT,CBUFR,NCONFIG,IPH_COUNT)
           RETURN
         ELSE IF( IERR.NE.0 ) THEN
@@ -296,6 +301,8 @@
           LEAMDAR  = .TRUE.
         ELSE IF( KSEC1(6).EQ.4 .AND. KSEC1(7) .EQ. 146) THEN ! WIGOS AMDAR
           LEAMDAR  = .TRUE.
+        ELSE IF( KSEC1(6).EQ.4 .AND. KSEC1(7) .EQ. 147) THEN ! MODES-S EHS
+          LMODES  = .TRUE.
         ELSE IF( KSEC1(6).EQ.4 .AND. KSEC1(7) .EQ. 145) THEN ! ACARS
           LACAR   = .TRUE.
         END IF
@@ -322,6 +329,12 @@
           NSKIPPED(2) = NSKIPPED(2) + 1
         ELSE
           NBEAMDAR=NBEAMDAR +1
+        END  IF
+        IF (.NOT.LMODES .AND. NCONFIG .EQ. 6) THEN
+          SKIPTHIS = .TRUE.
+          NSKIPPED(2) = NSKIPPED(2) + 1
+        ELSE
+          NBMODES=NBMODES +1
         END  IF
 
 !--------------------------------------------------------------------------
@@ -448,7 +461,7 @@
                   ZALON=ZALONC
                 END IF
               END IF ! IF (.NOT.SKIPTHIS)
-              IF (.NOT. VALID_CSTNR(TRIM(CSTNR))) THEN
+              IF (.NOT. VALID_CSTNR(TRIM(CSTNR)) .AND. .NOT. LMODES ) THEN
                 WRITE(NULOUT,*) '---- BAD STID: ',CSTNR
                 SKIPTHIS=.TRUE.
                 NSKIPPED(10) = NSKIPPED(10) + 1
@@ -536,12 +549,12 @@
                     END SELECT
                   END IF
                 END DO
-                IF (NCONFIG < 3 .OR. NCONFIG == 4) THEN
+                IF (NCONFIG < 3 .OR. NCONFIG == 4 .OR. NCONFIG == 6 ) THEN
                   ZZ=ZHGT
                 ELSE
                   ZZ=PHGT
                 ENDIF
-                IF(FOUND_ANY.AND.VALID_CSTNR(TRIM(CSTNR)))THEN
+                IF(FOUND_ANY.AND.( VALID_CSTNR(TRIM(CSTNR)).or.LMODES) )THEN
                   J_STN=J_STN+1
                   I_BL = NINT(VALUES(1+(ISUB-1)*KEL))
                   CSTNR_S(J_STN) = CSTNR
@@ -557,7 +570,7 @@
                      IPHASE_S(J_STN) = 7
                   END IF
                   IPH_COUNT(IPHASE_S(J_STN)-2) = IPH_COUNT(IPHASE_S(J_STN)-2) + 1
-                  IF (NCONFIG < 3 .OR. NCONFIG == 4) THEN
+                  IF (NCONFIG < 3 .OR. NCONFIG == 4 .OR. NCONFIG == 6 ) THEN
                     IF ( ISIST >= 0 .AND. ISIST <= 7) THEN
                        ISIST_S(J_STN) = ISIST
                     ELSE
@@ -605,13 +618,13 @@
 
 !===========================================
 
-      SUBROUTINE AIREP_REPORT(NTOT,NAIR,NAMD,NEAMD,NAC,NVAL,NSKIP,&
+      SUBROUTINE AIREP_REPORT(NTOT,NAIR,NAMD,NEAMD,NAC,NMDS,NVAL,NSKIP,&
       & NOUT,CSYNOP,NCONF,IPC)
 
 ! REPORT NUMBER OF MESSAGES
 
            IMPLICIT NONE
-           INTEGER :: NTOT,NAIR,NAMD,NEAMD,NOUT,NSKIP(10)
+           INTEGER :: NTOT,NAIR,NAMD,NEAMD,NMDS,NOUT,NSKIP(10)
            INTEGER :: NCONF,NVAL,IPC(5),NAC
            CHARACTER(len=*) :: CSYNOP
 
@@ -641,6 +654,9 @@
            ELSE IF (NCONF == 3) THEN
             WRITE (NOUT,*) 'NUMBER OF TOTAL ACAR          : ', NAC
             WRITE (NOUT,*) 'NUMBER OF VALID ACAR          : ', NVAL
+           ELSE IF (NCONF == 5) THEN
+            WRITE (NOUT,*) 'NUMBER OF TOTAL MODE-S EHS    : ', NMDS
+            WRITE (NOUT,*) 'NUMBER OF VALID MODE-S EHS    : ', NVAL
            END IF
            WRITE (NOUT,*) ' '
            WRITE (NOUT,*)  'LEVEL FLIGHT -- ROUTINE       : ',IPC(1)

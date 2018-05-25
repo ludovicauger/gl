@@ -89,8 +89,7 @@ MKDIR="mkdir -p"
 
 # 4.2 For (mini-)SMS
 
-export SMSMETER CDP
-SMSMETER=${SMSMETER-$HM_LIB/msms/smsmeter}
+export CDP
 CDP=${CDP-$HM_LIB/msms/sms_cdp}
 
 export PERL_TK		# Perl with Tk

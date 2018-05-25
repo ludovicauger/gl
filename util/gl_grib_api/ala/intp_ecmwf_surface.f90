@@ -19,7 +19,7 @@ SUBROUTINE intp_ecmwf_surface(gid,nreadkey,maxkey,order,   &
  USE typez,     ONLY : geometry,grib_api_key
  USE konstants, ONLY : gconv,rd1,eps,pi
  USE interpol,  ONLY : setup_interpol,setup_weights,interpolate,        &
-                       int_print,clear_interpol,missing_data,           &
+                       clear_interpol,missing_data,                     &
                        lon_ind,lat_ind
  USE grib_api_list,  ONLY : soft_check_key,glist,soft_check_key_name
  USE namelist_control, ONLY : rmisval, input_source, loldtessel,        &
@@ -296,6 +296,7 @@ ENDIF
       lsm_available = .FALSE.
    ELSE
       WRITE(6,*)'Use LSM as lsm...'
+      lsm_available = .TRUE.
       IF ( lwrap ) CALL wrap_field(filegeo,ingeo,1,1,lsm)
    ENDIF
 

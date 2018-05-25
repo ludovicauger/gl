@@ -9,7 +9,25 @@ Workdir "$WDIR"
 
 trap "Trapbody $WDIR ; exit 1" 0
 
+set -x
+
+## In case of shared workload
+me=${1-1}
+num=${2-1}
+
+ODBTYPE=${3-all}
+ODBBASE=${4-all}
+
+echo "I am number $me out of $num worker(s) for Bator"
+
+# Working directory Bator
 d_BATOR=$WRK/$WDIR
+
+#Input directory for radar data
+RADARTMP=$WRK/radardata
+
+# Update OBDIR
+OBDIR=$( Parse_dates.pl $OBDIR $DTG )
 
 
 #------------------------------------------------------------------
@@ -56,17 +74,18 @@ NPOOLS_CANARI=${NPOOLS_CANARI:-$NPOOLS}
 #-- get blacklist files
 cp "${HM_LIB}"/nam/LISTE_NOIRE_DIAP . || \
                 { echo "No BLACKLIST to run OULAN!" ; exit 1 ; }
+cp "${HM_LIB}"/nam/LISTE_LOC_${DOMAIN}_${HH} ./LISTE_LOC || \
 cp "${HM_LIB}"/nam/LISTE_LOC ./LISTE_LOC || \
                 { echo "No LOCAL_BLACKLIST to run OULAN!" ; exit 1 ; }
 
 # White list for GPS
 ln -sf "${HM_LIB}"/nam/list.gpssol list_gpssol
 
-"$BINDIR"/domain_prop_grib_api "$CLIMDIR"/m"$MM" -f -LOW_LEFT > "$WRK"/foo$$ || exit
-export LON1=$( tail -2 "$WRK"/foo$$ | head -1 | sed 's/ //g' )
-export LAT1=$( tail -1 "$WRK"/foo$$ | head -1 | sed 's/ //g' )
-
-rm -f "$WRK"/foo$$
+tmp=$WRK/foo${me}_$$
+$BINDIR/domain_prop_grib_api $CLIMDIR/m$MM -f -LOW_LEFT > $tmp || exit
+export LON1=$( tail -2 $tmp | head -1 | sed 's/ //g' )
+export LAT1=$( tail -1 $tmp | head -1 | sed 's/ //g' )
+rm -f $tmp
 
 lamflag_namelist () {
 
@@ -109,7 +128,7 @@ lamflag_namelist () {
     LSATOB=T
  fi
 
- if [ "$AMSUA_OBS" -eq 1 -o "$AMSUB_OBS" -eq 1 -o "$SEVIRI_OBS" -eq 1 ] ; then
+ if [ "$AMSUA_OBS" -eq 1 -o "$AMSUB_OBS" -eq 1 -o "$SEVIRI_OBS" -eq 1 -o "$ATMS_OBS" -eq 1 -o "$IASI_OBS" -eq 1 ] ; then
     if [ "$1" = VAR ]; then
        LSATEM=T
     fi
@@ -176,6 +195,7 @@ cat << EOF > ./NAM_lamflag
    LSATEM=$LSATEM,
    LSATOB=$LSATOB,
    LSLIMB=$LSLIMB,
+   LRADAR=$LRADAR,
  /
 EOF
 
@@ -185,7 +205,16 @@ cat ./NAM_lamflag
 #   LMFBUFR=.FALSE., # SAVE FOR LATER
 cat << EOF > ./NAMELIST
  &NADIRS
+   LMFBUFR=.FALSE.,
    ASCAT_XYGRID=12500.,
+   GPSSOLMETHOD="CENT",
+   NbTempMaxLevels=6000,
+   TempSondOrTraj=.FALSE.,
+   TempSondSplit=.FALSE.,
+   ElimTemp0=.FALSE.,
+   ElimPilot0=.FALSE.,
+   NFREQVERT_TPHR=100,
+   NbMinLevelHr=300,
    TS_AMSUA(206)%t_select%ChannelsList(:) = -1,
    TS_AMSUA(206)%t_select%TabFov(:) = -1,
    TS_AMSUA(206)%t_select%TabFovInterlace(:) = -1,
@@ -236,6 +265,13 @@ cat << EOF > ./NAMELIST
    TS_AMSUB(223)%t_select%TabFovInterlace(:) = -1,
    TS_AMSUB(223)%t_select%SclJump = 0,
    TS_AMSUB(223)%t_select%ChannelsList(:) = -1,
+   TS_ATMS(224)%t_select%TabFov(:) = -1,
+   TS_ATMS(224)%t_select%TabFovInterlace(:) = -1,
+   TS_ATMS(224)%t_select%SclJump = 0,
+   TS_ATMS(224)%t_select%ChannelsList(:) = -1,
+   TS_GEOWIND(70)%T_SELECT%CSERIES='MSG',
+   TS_GEOWIND(70)%T_SELECT%ICEPCANAL(1:7)=1,2,0,-9,5,-9,3,
+   TS_GEOWIND(70)%T_SELECT%LCANAL(1:3)=.TRUE.,.TRUE.,.TRUE.,
    TS_IASI(3)%t_select%TabFov(:) = -1,
    TS_IASI(3)%t_select%TabFovInterlace(:) = -1,
    TS_IASI(3)%t_select%SclJump = 0,
@@ -246,6 +282,7 @@ cat << EOF > ./NAMELIST
    TS_IASI(4)%t_select%SclJump = 0,
    TS_IASI(4)%t_select%FovInterlace=.TRUE.,
    TS_IASI(4)%t_select%ChannelsList(:) = -1,
+   SIGMAO_COEF(1:18)=18*1.0,
  /
  &NAMSCEN
  /
@@ -260,7 +297,7 @@ EOF
 # Check if radar data is available
 if [ "$RADAR_OBS" = 1 ] ; then
   RADAR=''
-  for F in $( ls -1 "$WRK"/radardata/ ) ; do
+  for F in $( ls -1 "$RADARTMP" ) ; do
     R=$( echo "$F" | cut -d "_" -f1 ) 
     echo $RADAR | grep -q "$R" || RADAR="$RADAR $R"
   done
@@ -272,11 +309,17 @@ if [ "$RADAR_OBS" = 1 ] ; then
   fi
 fi
 
+
+if [ "$ODBBASE" != "all" ] ; then
+  varBASES=${ODBBASE}
+else
+  varBASES=${types_BASE}
+fi
 # Check bufrtables
 Link_bufrtables
 
-
-if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
+nbase=0
+if [[ ( $ODBBASE = all  &&  ( $ANAATMO = 3DVAR || $ANAATMO = 4DVAR )) || $ODBTYPE = VAR ]]; then
 
   #--- get args
   typeset d_DB
@@ -284,10 +327,13 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
   echo "ODB Dir: $d_DB"
 
   #-- recreate top odb dir
-  RecreateDir "${d_DB}"
+###  RecreateDir "${d_DB}"
+  [ -d $d_DB ] || mkdir -p $d_DB
 
   #-- create ECMA ODB sub-bases with batodb
-  for base in ${types_BASE}; do
+  for base in ${varBASES}; do
+   if [ $(( nbase % num )) -eq $(( me - 1 )) ]; then
+    echo "-----> Worker $me doing VAR base '$base'"
     #--- ODB settings for batodb
     export ODB_CMA=ECMA
     export ODB_SRCPATH_ECMA=${d_DB}/ECMA.${base}
@@ -305,9 +351,9 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
     export BATOR_CENTER_LEN=0
 
     #--- prepare db dir
-    RecreateDir "${d_DB}"/ECMA."${base}"   
+    RecreateDir "${d_DB}/ECMA.${base}"   
     #-- create IOASSIGN file for the given sub-base
-    cd "${d_DB}"/ECMA."${base}"
+    cd ${d_DB}/ECMA.${base}
     export ODB_IOASSIGN_MAXPROC=${NPOOLS}
     if [[ ${BATOR_NBPOOL} -lt 32 ]] || [[ $ODB_IO_METHOD -eq 4 ]] ; then
       IOBUF=8m
@@ -346,47 +392,60 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
         # SYNOPS
         if [[ $SYNOP_OBS -eq 1 || $AIRCRAFT_OBS -eq 1 || \
                $BUOY_OBS -eq 1 || $TEMP_OBS -eq 1     || $PILOT_OBS -eq 1 ]]; then
-      if [[ $USEOBSOUL -eq 1 ]]; then
-          echo "conv     conv     OBSOUL   conv     ">> batormap
+         if [[ $USEOBSOUL -eq 1 ]]; then
+          echo "conv     OBSOUL   conv             ${YMD} ${HH}">> refdata
           ln -sf "$OBSOUL" ./OBSOUL.conv
-      else
-          echo "conv     synop    BUFR     synop            ">> batormap
-          echo "conv     buoy     BUFR     buoy             ">> batormap
-#          echo "conv     acar     BUFR     acar             ">> batormap
-          echo "conv     airep    BUFR     airep            ">> batormap
-          echo "conv     amdar    BUFR     amdar            ">> batormap
-          echo "conv     temp     BUFR     temp             ">> batormap
-          ln -sf "$WRK"/oulan/synop ./BUFR.synop
-          ln -sf "$WRK"/oulan/buoy  ./BUFR.buoy
-#          ln -sf "$WRK"/oulan/acars ./BUFR.acar
-          ln -sf "$WRK"/oulan/amdar ./BUFR.amdar
-          ln -sf "$WRK"/oulan/airep ./BUFR.airep
-          ln -sf "$WRK"/oulan/temp  ./BUFR.temp 
+         else
+          echo "synop    BUFR     synop            ${YMD} ${HH}">> refdata
+          echo "ship     BUFR     synop            ${YMD} ${HH}">> refdata
+          echo "buoy     BUFR     buoy             ${YMD} ${HH}">> refdata
+          echo "acar     BUFR     acar             ${YMD} ${HH}">> refdata
+          echo "airep    BUFR     airep            ${YMD} ${HH}">> refdata
+          echo "amdar    BUFR     amdar            ${YMD} ${HH}">> refdata
+          echo "temp     BUFR     temp             ${YMD} ${HH}">> refdata
+          echo "temps    BUFR     temp             ${YMD} ${HH}">> refdata
+          echo "tempd    BUFR     temp             ${YMD} ${HH}">> refdata
+          echo "pilo     BUFR     profil           ${YMD} ${HH}">> refdata
+#          echo "europ    BUFR     europrofil       ${YMD} ${HH}">> refdata
+          if [[ $GNSS_OBS -eq 1 ]]; then
+            echo "gpssol   BUFR     gpssol           ${YMD} ${HH}">> refdata
+          fi
+          ln -sf "$WRK"/splitObs/synop ./BUFR.synop
+          ln -sf "$WRK"/splitObs/ship  ./BUFR.ship
+          ln -sf "$WRK"/splitObs/buoy  ./BUFR.buoy
+          ln -sf "$WRK"/splitObs/acars ./BUFR.acar
+          ln -sf "$WRK"/splitObs/amdar ./BUFR.amdar
+          ln -sf "$WRK"/splitObs/airep ./BUFR.airep
+          ln -sf "$WRK"/splitObs/temp  ./BUFR.temp 
+          ln -sf "$WRK"/splitObs/temps ./BUFR.temps
+          ln -sf "$WRK"/splitObs/tempd ./BUFR.tempd
+          ln -sf "$WRK"/splitObs/pilo  ./BUFR.pilo
+          if [[ $GNSS_OBS -eq 1 ]]; then
+            ln -sf "$WRK"/splitObs/gpsso ./BUFR.gpsso
+          fi
           cp "${HM_LIB}"/nam/param_bator.cfg.conv.${CONV_SOURCE} ./param.cfg
-      fi 
+         fi 
         fi
 
         # AMV
         if [ "$AMV_OBS" -eq 1 ]; then
-          echo "geow     geowind  BUFR     geowind         " >>batormap
-          ln -sf "$WRK"/oulan/sato7 ./BUFR.geow
+          echo "geow     BUFR     geowind          ${YMD} ${HH}">>refdata
+          if [ "$AMV_SOURCE" = mars ] ; then
+            ln -sf "$WRK"/splitObs/sato7 ./BUFR.geow
+          else
+            ln -sf $OBDIR/amv$DTG ./BUFR.geow
+          fi
           cat "${HM_LIB}"/nam/param_bator.cfg.geow.${AMV_SOURCE} >> ./param.cfg
-        fi
-    
-        # GPS-RO 
-        if [ "$LIMB_OBS" -eq 1 ]; then
-          echo "gpsro    gpsro    BUFR     gpsro           " >>batormap
-          ln -sf "$WRK"/oulan/gpsro ./BUFR.gpsro
-          cat "${HM_LIB}"/nam/param_bator.cfg.gpsro >> ./param.cfg
         fi
 
       # ASCAT observations 
       elif [ "$base" = ascat ] ; then
         # Scatterometer
         if [ "$SCATT_OBS" -eq 1 ]; then
-          echo "ascat    ascat    BUFR     ascat           " >>batormap
-          ln -sf "$WRK"/oulan/ascat ./BUFR.ascat
+          echo "ascat    BUFR     ascat            ${YMD} ${HH}">>refdata
+          #ln -sf "$WRK"/splitObs/ascat ./BUFR.ascat
           cp "${HM_LIB}"/nam/param_bator.cfg ./param.cfg
+          ln -sf $OBDIR/ascat$DTG ./BUFR.ascat
         fi
       elif [ "$base" = sevb ] ; then
        # Seviri                                                                                                                     
@@ -396,39 +455,64 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
           echo "sev      sev      GRIB     sev             " >>batormap
           ln -sf SOME_PATH/SOME_FILE.grib ./GRIB.sevb
         fi
+      elif [ "$base" = gpsro  ] ; then
+        # GPS-RO
+        if [ "$LIMB_OBS" -eq 1 ]; then
+          echo "gpsro    BUFR     gpsro            ${YMD} ${HH}">>refdata
+          ln -sf "$WRK"/splitObs/gpsro ./BUFR.gpsro
+          cp "${HM_LIB}"/nam/param_bator.cfg.gpsro ./param.cfg
+        fi
       # AMSU-A observations
       elif [ "$base" = amsua ] ; then
         # AMSU-A
         if [ "$AMSUA_OBS" -eq 1 ]; then
-          echo "amsua    amsua    BUFR     amsua           " >>batormap
-          ln -sf "$WRK"/oulan/ascat ./BUFR.ascat
-          ln -sf "$WRK"/oulan/amsua ./BUFR.amsua
+          echo "amsua    BUFR     amsua            ${YMD} ${HH}">>refdata
           cp "${HM_LIB}"/nam/param_bator.cfg.amsua."${ATOVS_SOURCE}" ./param.cfg
+          if [ "$ATOVS_SOURCE" = mars ] ; then
+            ln -sf "$WRK"/splitObs/amsua ./BUFR.amsua
+          else
+            ln -sf $OBDIR/amsua$DTG ./BUFR.amsua
+          fi
         fi
       elif [ "$base" = amsub ] ; then
         # AMSU-B
         if [ "$AMSUB_OBS" -eq 1 ]; then
-          echo "amsub    amsub    BUFR     amsub           " >>batormap
-          ln -sf "$WRK"/oulan/amsub ./BUFR.amsub
+          echo "amsub    BUFR     amsub            ${YMD} ${HH}">>refdata
           cp "${HM_LIB}"/nam/param_bator.cfg.amsub."${ATOVS_SOURCE}" ./param.cfg
+          if [ "$ATOVS_SOURCE" = mars ] ; then
+            ln -sf "$WRK"/splitObs/amsub ./BUFR.amsub
+          else
+            ln -sf $OBDIR/amsub$DTG ./BUFR.amsub
+          fi
+        fi
+      elif [ $base = "atms" ] ; then
+        # ATMS
+        if [ $ATMS_OBS -eq 1 ]; then
+          echo "atms     BUFR     atms             ${YMD} ${HH}">>refdata
+          ln -sf $WRK/splitObs/atms ./BUFR.atms
+          cp ${HM_LIB}/nam/param_bator.cfg.atms ./param.cfg
         fi
       # IASI
       elif [ "$base" = iasi  ] ; then
         if [ "$IASI_OBS" -eq 1 ]; then
-          echo "iasi     iasi     BUFR     iasi            " >>batormap
-          ln -sf "$WRK"/oulan/iasi ./BUFR.iasi
-          ln -sf "${HM_SAT_CONST}"/iasichannels ./iasichannels
+          echo "iasi     BUFR     iasi             ${YMD} ${HH}">>refdata
           cp "${HM_LIB}"/nam/param_bator.cfg."${IASI_SOURCE}" ./param.cfg
+          ln -sf "${HM_SAT_CONST}"/iasichannels ./iasichannels
+          if [ "$IASI_SOURCE" = mars ] ; then
+            ln -sf "$WRK"/splitObs/iasi ./BUFR.iasi
+          else
+            ln -sf $OBDIR/iasi$DTG ./BUFR.iasi
+          fi
         fi
       elif [ "$base" = radarv  ] ; then
         if [ "$RADAR_OBS" -eq 1 ]; then
           cp "${HM_LIB}"/nam/param_bator.cfg.radarv ./param.cfg
           echo -e "\n\n\n Radar\n\n\n"
           for R in $RADAR ; do
-            FV=$( find "$WRK"/radardata -name "*${R}_vr.bfr" ) 
-            FR=$( find "$WRK"/radardata -name "*${R}_zh.bfr" ) 
-            H5V=$( find "$WRK"/radardata -name "*${R}_vr.h5" )  
-            H5R=$( find "$WRK"/radardata -name "*${R}_zh.h5" )  
+            FV=$( find "$RADARTMP" -name "*${R}_vr.bfr" ) 
+            FR=$( find "$RADARTMP" -name "*${R}_zh.bfr" ) 
+            H5V=$( find "$RADARTMP" -name "*${R}_vr.h5" )  
+            H5R=$( find "$RADARTMP" -name "*${R}_zh.h5" )  
             echo "Checking for $FV"
             if [ -e "$FV" ]; then
               echo "${R}vr  BUFR     radarv           ${YMD} ${HH}">>batormap
@@ -537,7 +621,8 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
     fi
 
     rm -f ficdate
-
+   fi
+   nbase=$(( nbase + 1 ))
   done
 
   if [ "$BATOR_LAMFLAG" -ne 1 ];then
@@ -552,7 +637,13 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
   fi
 fi
 
-if [ "$ANASURF" != "none" -a "$ANASURF" != "fgcopy" ] ; then
+if [ "$ODBBASE" != "all" ] ; then
+  canBASES=${ODBBASE}
+else
+  canBASES=${types_BASE_can}
+fi
+
+if [[ ( $ODBBASE = all  &&  "$ANASURF" != "none" ) || $ODBTYPE = CAN ]]; then
   # First AnSFC for 4DVAR when ANASURF_MODE=before or after is FCINT/2 before DTG
   start_4dv=$(( FCINT / 2 ))
   if [ "$ANAATMO" = "4DVAR" -a "$ANASURF_MODE" = "before" ]; then
@@ -576,10 +667,13 @@ if [ "$ANASURF" != "none" -a "$ANASURF" != "fgcopy" ] ; then
 
     #-- recreate top odb dir
     echo d_DB "$d_DB"
-    RecreateDir "${d_DB}"
+###    RecreateDir "${d_DB}"
+    [ -d $d_DB ] || mkdir -p $d_DB
 
     #-- create ECMA ODB sub-bases with batodb
-    for base in ${types_BASE_can}; do
+    for base in ${canBASES}; do
+     if [ $(( nbase % num )) -eq $(( me - 1 )) ]; then
+      echo "-----> Worker $me doing CAN base '$base'"
       #--- ODB settings for batodb
       export BATOR_NBSLOT=1
  
@@ -615,9 +709,9 @@ if [ "$ANASURF" != "none" -a "$ANASURF" != "fgcopy" ] ; then
       export BATOR_NBPOOL=${NPOOLS_CANARI}
 
       #--- prepare db dir
-      RecreateDir "${d_DB}"/ECMA."${base}"   
+      RecreateDir "${d_DB}/ECMA.${base}"   
       #-- create IOASSIGN file for the given sub-base
-      cd "${d_DB}"/ECMA."${base}"
+      cd ${d_DB}/ECMA.${base}
       export ODB_IOASSIGN_MAXPROC=${NPOOLS_CANARI}
       if [[ ${BATOR_NBPOOL} -lt 32 ]] || [[ $ODB_IO_METHOD -eq 4 ]] ; then
         IOBUF=8m
@@ -655,8 +749,8 @@ if [ "$ANASURF" != "none" -a "$ANASURF" != "fgcopy" ] ; then
           #--- Get the BUFR mapping file
           cp "${HM_LIB}"/nam/param_bator.cfg ./param.cfg
         else
-          echo "conv     synop    BUFR     synop            ${YMD} ${HH}">> batormap
-          ln -sf "$WRK"/oulan/synop ./BUFR.synop
+          echo "synop    BUFR     synop            ${YMD} ${HH}">> refdata
+          ln -sf "$WRK"/splitObs/synop ./BUFR.synop
           cp "${HM_LIB}"/nam/param_bator.cfg.conv.${CONV_SOURCE} ./param.cfg
         fi
         fi
@@ -698,6 +792,8 @@ if [ "$ANASURF" != "none" -a "$ANASURF" != "fgcopy" ] ; then
          Check_avail_obs "${YMD}${HH}" can "$NPOOLS_CANARI"
       fi
 
+     fi
+     nbase=$(( nbase + 1 ))
     done
   done
 fi 

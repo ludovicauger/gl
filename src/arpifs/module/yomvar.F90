@@ -221,9 +221,9 @@ SAVE
 ! DATE_TIME_WINDOW_END  integer date and time of 4dvar window end
 ! LBGPERT  : .T. = RANDBG perturbations
 ! DELTA : scaling factor of the size of random perturbations
-! LCHRESINCR : .F. : Read control vector, change resolution in control vector
+! LCHRESINCR : .T. : Read control vector, change resolution in control vector
 !                  space, transform to analysis incremnt, add to background
-!                  and write out (HIRLAM)
+!                  and write out (HIRLAM) 
 INTEGER(KIND=JPIM), PARAMETER :: JPNRFT=40
 INTEGER(KIND=JPIM) :: NREFTS(0:JPNRFT)
 INTEGER(KIND=JPIM) :: NANATS(0:JPNRFT)
@@ -356,11 +356,12 @@ LOGICAL :: LFEMARSD_WRITERAW
 LOGICAL :: LTOY42
 LOGICAL :: LSUSPQLIM
 LOGICAL :: LSPINT
-LOGICAL :: LJBIMPACT = .FALSE.
-LOGICAL :: LJCIMPACT = .FALSE.
-LOGICAL :: LMONITOR_OBSTATFC = .FALSE.
-LOGICAL :: LENDA = .FALSE.
-LOGICAL :: LBGPERT = .false.
+LOGICAL :: LJBIMPACT = .false.
+LOGICAL :: LJCIMPACT = .false.
+LOGICAL :: LMONITOR_OBSTATFC = .false.
+LOGICAL :: LENDA = .false.
+LOGICAL :: LBGPERT = .false. 
+LOGICAL :: LODB_UPD_END_TRAJ = .TRUE.
 LOGICAL :: LCHRESINCR
 INTEGER(KIND=JPIM) :: NUPTRA_RANGE = 0
 INTEGER(KIND=JPIM) :: N_INFO_CONTENT_METHOD

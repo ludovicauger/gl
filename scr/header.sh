@@ -14,13 +14,14 @@ Workdir () {
 Trapbody () {
    _this_=`basename $0`$2
    if [ $RUNNING_MODE = "operational" -a $FORGIVE_ME -eq 1 ] ; then
-    echo "$( date +"%Y-%m-%d %T" ) $_this_ failed " >> $HM_DATA/severe_warnings.txt
+    echo $( date +"%Y-%m-%d %T" ) DTG=${DTG} MBR=${ENSMBR}: >> $HM_DATA/severe_warnings.txt
+    echo "$_this_ failed " >> $HM_DATA/severe_warnings.txt
     exit 0
    else
     echo $0 failed
     ls -l
     if [ "$1" ]; then
-      cd ..
+      cd $WRK
       rm -rf Failed_${SMSPARENT}_$_this_
       mv $1 Failed_${SMSPARENT}_$_this_
       echo "$0: moved working directory to `pwd`/Failed_$_this_"
@@ -67,4 +68,36 @@ function conv {
 
   # Diagnostics
   #$BINDIR/lfitools lfidiff --lfi-file-1 $FA --lfi-file-2 $LFI
+}
+
+function Create_param_bin {
+
+ #
+ # Check, convert if needed, and link the input data for ecoclimap covers parameters
+ #
+
+ ECOFILES="ecoclimapI_covers_param ecoclimapII_af_covers_param ecoclimapII_eu_covers_param"
+ ECODIR=${1-$CLIMDIR}
+ 
+ $MKDIR $ECODIR
+ LOCKFILE=$HM_DATA/lock.create_param
+ lockfile.sh $LOCKFILE
+
+ FOUND=1
+ for F in $ECOFILES ; do
+  [[ -s $ECODIR/$F.bin ]] || FOUND=0
+ done
+ 
+ if [ $FOUND -eq 0 ] ; then
+  for F in $ECOFILES ; do
+    FILE=$ECOCLIMAP_DATA_PATH/$ECOCLIMAP_PARAM_VERSION/$F.dat
+    [[ -s $FILE ]] || { echo "Could not find $FILE" ; rm -f $LOCKFILE ; exit 1 ; }
+    cp $FILE .
+    cp $FILE $CLIMDIR/.
+  done
+
+  $MPPGL $BINDIR/CONVERT_ECOCLIMAP_PARAM || exit
+  mv ecoclimap*.bin $ECODIR/. || exit
+ fi
+ rm -f $LOCKFILE
 }

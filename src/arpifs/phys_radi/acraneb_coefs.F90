@@ -89,7 +89,7 @@ SUBROUTINE ACRANEB_COEFS(KLON,KTDIA,KLEV,KJN,KIIDIA,KIFDIA,KAUCR,&
 !   2016-04, J. Masek
 !   Computation of true direct solar flux.
 
-!   2016-09, J. Masek
+!   2016-12, J. Masek 
 !   Proper naming of variables containing delta-unscaled values.
 ! End Modifications
 !-------------------------------------------------------------------------------

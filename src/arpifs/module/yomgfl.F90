@@ -18,9 +18,17 @@ TYPE :: TGFL
 ! GFLSLP     - GFL array for use in semi-lagrangian physics
 ! GFLPT      - physics tendency GFL array
 ! GFLPC      - predictor/corrector auxiliary arrays (3TL)
+! GFL_MSG    - cloudmasking auxiliary array 3D 
 
-! GFL5       - trajectory GFL array
-! GFL_DEPART - used in 3-D FGAT (LIDMODEL)
+!     -------------------------------------------------------------------------
+
+REAL(KIND=JPRB),POINTER :: GFL        (:,:,:,:) => NULL()
+REAL(KIND=JPRB),POINTER :: GFLT1      (:,:,:,:) => NULL()
+REAL(KIND=JPRB),POINTER :: GFLSLP     (:,:,:,:) => NULL()
+REAL(KIND=JPRB),POINTER :: GFLPT      (:,:,:,:) => NULL()
+REAL(KIND=JPRB),POINTER :: GFLPC      (:,:,:,:) => NULL()
+REAL(KIND=JPRB),ALLOCATABLE :: GFL_MSG  (:,:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: GFL_WKA  (:,:)
 
 !     -------------------------------------------------------------------------
 

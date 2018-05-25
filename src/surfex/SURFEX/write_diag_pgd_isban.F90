@@ -48,6 +48,14 @@ USE MODD_DIAG_MISC_ISBA_n, ONLY : DIAG_MISC_ISBA_t
 USE MODD_ISBA_n, ONLY : ISBA_t
 !
 USE MODD_SURF_PAR,   ONLY : XUNDEF, NUNDEF
+USE MODD_ISBA_n,     ONLY : NPATCH, CPHOTO, CHORT, CISBA,                           &
+                              XLAI, XVEG, XZ0,XALBNIR_SOIL,XALBVIS_SOIL,XALBUV_SOIL,&
+                              XRSMIN, XGAMMA, XRGL, XCV, XEMIS, XDG, XWRMAX_CF,     &
+                              XZ0REL, XVEGTYPE_PATCH, XALBNIR, XALBVIS, XALBUV,     &
+                              XPATCH, XWATSUP, TSEED, TREAP, XIRRIG, XD_ICE,        &
+                              XROOTFRAC, NWG_LAYER, XDROOT, XDG2,                   &
+                              XWSAT, XWFC, XWWILT, XRUNOFFD, CSOC, XFRACSOC,        &
+                              XH_TREE
 USE MODD_AGRI,       ONLY : LAGRIP
 !
 !
@@ -467,6 +475,10 @@ IF (ISIZE_LMEB_PATCH>0) THEN
                   HPROGRAM,YRECFM,I%XH_VEG(:,:),IRESP,HCOMMENT=YCOMMENT)
   !
 ENDIF
+!
+YRECFM='H_TREE' 
+YCOMMENT='tree height (m)' 
+ CALL WRITE_SURF(HPROGRAM,YRECFM,XH_TREE(:,:),IRESP,HCOMMENT=YCOMMENT) 
 !
 !-------------------------------------------------------------------------------
 !

@@ -1,8 +1,6 @@
 !     #########
-       SUBROUTINE DIAG_SURF_BUDGETC_FLAKE (DGF, &
-                                           PTSTEP, PRN, PH, PLE, PLEI, PGFLUX, &
-                                            PSWD, PSWU, PLWD, PLWU, PFMU, PFMV,&  
-                                            PEVAP, PSUBL                       )  
+       SUBROUTINE DIAG_SURF_BUDGETC_FLAKE(PTSTEP, PRN, PH, PLE, PLEI, PGFLUX, &
+                                            PSWD, PSWU, PLWD, PLWU, PFMU, PFMV  )  
 !     #########################################################################
 !
 !!****  *DIAG_SURF_BUDGETC_FLAKE * - Computes cumulated diagnostics over water
@@ -26,10 +24,10 @@
 !!      Original    08/2009
 !!------------------------------------------------------------------
 ! 
+USE MODD_DIAG_FLAKE_n, ONLY : XRNC, XHC, XLEC, XGFLUXC, XSWDC,      &
+                                  XSWUC, XLWDC, XLWUC, XFMUC, XFMVC,&
+                                  XLEIC  
 !
-!
-!
-USE MODD_DIAG_FLAKE_n, ONLY : DIAG_FLAKE_t
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -38,17 +36,12 @@ IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
 !
-!
-TYPE(DIAG_FLAKE_t), INTENT(INOUT) :: DGF
-!
 REAL,               INTENT(IN) :: PTSTEP    
 REAL, DIMENSION(:), INTENT(IN) :: PRN      ! net radiation                         (W/m2)
 REAL, DIMENSION(:), INTENT(IN) :: PH       ! sensible heat flux                    (W/m2)
 REAL, DIMENSION(:), INTENT(IN) :: PLE      ! total latent heat flux                (W/m2)
 REAL, DIMENSION(:), INTENT(IN) :: PLEI     ! sublimation latent heat flux          (W/m2)
 REAL, DIMENSION(:), INTENT(IN) :: PGFLUX   ! storage flux                          (W/m2)
-REAL, DIMENSION(:), INTENT(IN) :: PEVAP    ! total evaporation                     (kg/m2/s)
-REAL, DIMENSION(:), INTENT(IN) :: PSUBL    ! sublimation                           (kg/m2/s)
 REAL, DIMENSION(:), INTENT(IN) :: PSWD     ! total incoming short wave radiation (W/m2)
 REAL, DIMENSION(:), INTENT(IN) :: PSWU     ! total upward short wave radiation (W/m2)
 REAL, DIMENSION(:), INTENT(IN) :: PLWD     ! Downward long wave radiation (W/m2)
@@ -64,41 +57,36 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !* total incoming and outgoing SW
 !
 IF (LHOOK) CALL DR_HOOK('DIAG_SURF_BUDGETC_FLAKE',0,ZHOOK_HANDLE)
-DGF%XSWDC(:) = DGF%XSWDC(:) + PSWD(:) * PTSTEP
-DGF%XSWUC(:) = DGF%XSWUC(:) + PSWU(:) * PTSTEP
+XSWDC(:) = XSWDC(:) + PSWD(:) * PTSTEP
+XSWUC(:) = XSWUC(:) + PSWU(:) * PTSTEP
 !
 !*incoming outgoing LW
 !
-DGF%XLWDC(:) = DGF%XLWDC(:) + PLWD(:) * PTSTEP
-DGF%XLWUC(:) = DGF%XLWUC(:) + PLWU(:) * PTSTEP
+XLWDC(:) = XLWDC(:) + PLWD(:) * PTSTEP
+XLWUC(:) = XLWUC(:) + PLWU(:) * PTSTEP
 !
 !* net radiation
 !
-DGF%XRNC(:) = DGF%XRNC(:) + PRN(:) * PTSTEP
+XRNC(:) = XRNC(:) + PRN(:) * PTSTEP
 !
 !* sensible heat flux
 !
-DGF%XHC(:) = DGF%XHC(:) + PH(:) * PTSTEP 
+XHC(:) = XHC(:) + PH(:) * PTSTEP 
 !
 !* latent heat flux
 !
-DGF%XLEC (:) = DGF%XLEC (:) + PLE (:) * PTSTEP 
-DGF%XLEIC(:) = DGF%XLEIC(:) + PLEI(:) * PTSTEP 
-!
-!* evaporation and sublimation (kg/m2)
-!
-DGF%XEVAPC(:) = DGF%XEVAPC(:) + PEVAP(:) * PTSTEP
-DGF%XSUBLC(:) = DGF%XSUBLC(:) + PSUBL(:) * PTSTEP
+XLEC (:) = XLEC (:) + PLE (:) * PTSTEP 
+XLEIC(:) = XLEIC(:) + PLEI(:) * PTSTEP 
 !
 !* storage flux
 !
-DGF%XGFLUXC(:) = DGF%XGFLUXC(:) + PGFLUX(:) * PTSTEP 
+XGFLUXC(:) = XGFLUXC(:) + PGFLUX(:) * PTSTEP 
 !
 !* wind stress
 !
-DGF%XFMUC(:) = DGF%XFMUC(:) + PFMU(:) * PTSTEP 
-DGF%XFMVC(:) = DGF%XFMVC(:) + PFMV(:) * PTSTEP
+XFMUC(:) = XFMUC(:) + PFMU(:) * PTSTEP 
 !
+XFMVC(:) = XFMVC(:) + PFMV(:) * PTSTEP
 IF (LHOOK) CALL DR_HOOK('DIAG_SURF_BUDGETC_FLAKE',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------

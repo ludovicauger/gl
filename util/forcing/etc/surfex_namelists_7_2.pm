@@ -9,9 +9,9 @@
 
 %default=(
  NAM_IO_OFFLINE=>{
-  'CSURF_FILETYPE'      => '"LFI    ",',
-  'CFORCING_FILETYPE'   => '"NETCDF ",',
-  'CTIMESERIES_FILETYPE'=> '"NETCDF ",',
+  'CSURF_FILETYPE'      => '"LFI   ",',
+  'CFORCING_FILETYPE'   => '"NETCDF",',
+  'CTIMESERIES_FILETYPE'=> '"NETCDF",',
   'XTSTEP_SURF'         => "60.,",
   'XTSTEP_OUTPUT'       => '3600.,',
   'LRESTART'            => '.TRUE.,',

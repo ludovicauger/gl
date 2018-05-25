@@ -10,8 +10,7 @@ SUBROUTINE prep_grib2(gid,key,geo)
   USE glkind, ONLY : jpim,jprb
   USE grib_api
   USE typez, ONLY : geometry,grib_api_key
-  USE grib_api_list, ONLY : glist
-  USE namelist_control, ONLY : ahalf,bhalf,outkey
+  USE namelist_control, ONLY : ahalf,bhalf
 
   IMPLICIT NONE
 
@@ -22,16 +21,16 @@ SUBROUTINE prep_grib2(gid,key,geo)
 
   ! Local
   REAL(KIND=jprb), ALLOCATABLE :: pv(:)
+  REAL(KIND=jprb) :: projlon
+
   
 
   !-------------------------------------------------------------
 
-  ! 
-  IF ( key%t2v == 0 ) key%t2v = 253
+  key%gv = 2
 
   ! Set GRIB1 basic stuff
-  CALL grib_set(gid,'editionNumber'                ,2             )
-! CALL grib_set(gid,'table2Version'                ,key%t2v       )
+  CALL grib_set(gid,'editionNumber'                ,key%gv        )
   CALL grib_set(gid,'centre'                       ,geo%center    )
   CALL grib_set(gid,'subCentre'                    ,geo%subcenter )
   CALL grib_set(gid,'generatingProcessIdentifier'  ,geo%process   )
@@ -39,8 +38,6 @@ SUBROUTINE prep_grib2(gid,key,geo)
   ! Set general date/time information
   CALL grib_set(gid,'dataDate'            ,key%date      )
   CALL grib_set(gid,'dataTime'            ,key%time      )
-  CALL grib_set(gid,'startStep'           ,key%startstep )
-  CALL grib_set(gid,'endStep'             ,key%endstep   )
 
   ! Set geometry and scanning direction
   CALL grib_set(gid,'iScansPositively',1)
@@ -72,7 +69,9 @@ SUBROUTINE prep_grib2(gid,key,geo)
       CALL grib_set(gid,'DyInMetres',geo%dlat )
     CASE('lambert')
 
-      CALL grib_set(gid,'LoVInDegrees',geo%projlon )
+      projlon = geo%projlon
+      IF ( projlon < 0._JPRB ) projlon = projlon + 360._jprb
+      CALL grib_set(gid,'LoVInDegrees',projlon )
       CALL grib_set(gid,'Latin1InDegrees',geo%projlat )
       CALL grib_set(gid,'DxInMetres',geo%dlon )
       CALL grib_set(gid,'DyInMetres',geo%dlat )
@@ -93,7 +92,7 @@ SUBROUTINE prep_grib2(gid,key,geo)
     CALL grib_set(gid,'PVPresent',0)
   ELSE
 
-    ALLOCATE(pv((glist(gid)%geo%nlev+1)*2))
+    ALLOCATE(pv((geo%nlev+1)*2))
     pv(1:geo%nlev+1) = ahalf(1:geo%nlev+1)
     pv(geo%nlev+2:)  = bhalf(1:geo%nlev+1)
 

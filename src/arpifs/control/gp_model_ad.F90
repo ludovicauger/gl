@@ -118,7 +118,6 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: IRAINGG_BUF(:,:)
 
 REAL(KIND=JPRB) :: ZZZ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
 !    -------------------------------------------------------------------
 
 #include "call_sl_ad.intfb.h"

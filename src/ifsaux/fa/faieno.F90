@@ -2,8 +2,8 @@
 ! Jan-2011 P. Marguinaud Thread-safe FA
 SUBROUTINE FAIENO_MT64                                           &
 &                     (FA, KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, &
-&                      PCHAMP, LDCOSP, LDUNDF, PUNDF)
-USE FA_MOD, ONLY : FA_COM, FAGR1TAB
+&                      PCHAMP, LDCOSP)
+USE FA_MOD, ONLY : FA_COM
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 USE LFI_PRECISION
@@ -22,21 +22,13 @@ IMPLICIT NONE
 !                                    rangement modele.
 !                LDCOSP (Entree) ==> Vrai si le champ est represente
 !                                    par des coefficients spectraux.
-!                LDUNDF (Entree) ==> Vrai si ce champ a des valeurs 
-!                                    indefinies
-!                PUNDF  (Entree) ==> Dans le cas ou LDUNDF est vrai,
-!                                    valeur non definie
 !
-TYPE(FA_COM)           FA
-INTEGER (KIND=JPLIKB)  KREP                                   !   OUT
-INTEGER (KIND=JPLIKB)  KNUMER                                 ! IN   
-CHARACTER (LEN=*)      CDPREF                                 ! IN   
-INTEGER (KIND=JPLIKB)  KNIVAU                                 ! IN   
-CHARACTER (LEN=*)      CDSUFF                                 ! IN   
-REAL (KIND=JPDBLR)     PCHAMP     (*)                         ! IN   
-LOGICAL                LDCOSP                                 ! IN   
-LOGICAL,               OPTIONAL :: LDUNDF                     ! IN
-REAL (KIND=JPDBLR),    OPTIONAL :: PUNDF                      ! IN
+TYPE(FA_COM) :: FA
+INTEGER (KIND=JPLIKB) KREP, KNUMER, KNIVAU
+!
+REAL (KIND=JPDBLR) PCHAMP (*)
+!
+CHARACTER CDPREF*(*), CDSUFF*(*)
 !
 INTEGER (KIND=JPLIKB) IREP
 INTEGER (KIND=JPLIKB) IRANG, INIMES, INGRIB
@@ -44,12 +36,9 @@ INTEGER (KIND=JPLIKB) ISMAX, IMSMAX
 !
 INTEGER (KIND=JPLIKB) IRANGC
 !
-LOGICAL LLVERF, LLRLFI, LLREORD
+LOGICAL LLVERF, LLRLFI, LDCOSP, LLREORD
 !
 REAL (KIND=JPDBLR), ALLOCATABLE :: ZCHAMP (:)
-LOGICAL               :: LLUNDF                   
-REAL (KIND=JPDBLR)    :: ZUNDF                    
-TYPE (FAGR1TAB)       :: YLGR1TAB
 !
 CHARACTER(LEN=FA%JPLMES) CLMESS 
 CHARACTER(LEN=FA%JPLSPX) CLNSPR
@@ -61,12 +50,6 @@ LOGICAL                  LLFATA
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('FAIENO_MT',0,ZHOOK_HANDLE)
-
-LLUNDF = .FALSE.
-IF (PRESENT (LDUNDF  )) LLUNDF   = LDUNDF
-ZUNDF  = 0._JPDBLR
-IF (PRESENT (PUNDF   )) ZUNDF    = PUNDF 
-
 IREP=0
 LLVERF=.FALSE.
 LLRLFI=.FALSE.
@@ -88,7 +71,7 @@ LLVERF=FA%LFAMUL
 IRANGC=FA%FICHIER(IRANG)%NUCADR
 INGRIB=FA%FICHIER(IRANG)%NFGRIB
 
-LLREORD = LDCOSP .AND. (.NOT.(INGRIB==-1 .OR. INGRIB==3 .OR. FALGRA (INGRIB)))
+LLREORD = LDCOSP .AND. (.NOT.(INGRIB==-1 .OR. INGRIB==3))
 
 IF (LLREORD) THEN
   ISMAX  = FA%CADRE(IRANGC)%NSMAX     
@@ -96,13 +79,11 @@ IF (LLREORD) THEN
   ALLOCATE (ZCHAMP (4 * (IMSMAX+1) * (ISMAX+1))) ! Assez grand
   CALL FAREOR_MT64 (FA, IREP, KNUMER, PCHAMP, ZCHAMP, .FALSE.)
   IF (IREP /= 0) GOTO 1001
-  CALL FAIEN1_MT64 (FA, IREP, KNUMER, CDPREF, KNIVAU, CDSUFF, ZCHAMP, LDCOSP, &
-                  & LLUNDF, ZUNDF, YLGR1TAB)
+  CALL FAIENC_MT64 (FA, IREP, KNUMER, CDPREF, KNIVAU, CDSUFF, ZCHAMP, LDCOSP)
   IF (IREP /= 0) GOTO 1001
   DEALLOCATE (ZCHAMP)
 ELSE
-  CALL FAIEN1_MT64 (FA, IREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, LDCOSP, &
-                  & LLUNDF, ZUNDF, YLGR1TAB)
+  CALL FAIENC_MT64 (FA, IREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, LDCOSP)
 ENDIF
 
 1001 CONTINUE
@@ -135,22 +116,19 @@ CALL FAIPAR_MT64                                       &
 &               (FA, KNUMER,INIMES,IREP,LLFATA,CLMESS, &
 &                CLNSPR, '',LLRLFI)
 !
-
 IF (LHOOK) CALL DR_HOOK('FAIENO_MT',1,ZHOOK_HANDLE)
 
 CONTAINS
 
 #include "facom2.llmoer.h"
 #include "facom2.ixnvms.h"
-#include "falgra.h"
 
-END SUBROUTINE FAIENO_MT64
+END SUBROUTINE
 
 
 
 ! Oct-2012 P. Marguinaud 64b LFI
-SUBROUTINE FAIENO64 (KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, LDCOSP, &
-                   & LDUNDF, PUNDF)
+SUBROUTINE FAIENO64 (KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, LDCOSP)
 USE FA_MOD, ONLY : FA => FA_COM_DEFAULT, &
 &                  FA_COM_DEFAULT_INIT,  &
 &                  NEW_FA_DEFAULT
@@ -164,21 +142,16 @@ INTEGER (KIND=JPLIKB)  KNIVAU                                 ! IN
 CHARACTER (LEN=*)      CDSUFF                                 ! IN   
 REAL (KIND=JPDBLR)     PCHAMP     (*)                         ! IN   
 LOGICAL                LDCOSP                                 ! IN   
-LOGICAL,               OPTIONAL :: LDUNDF                     ! IN
-REAL (KIND=JPDBLR),    OPTIONAL :: PUNDF                      ! IN
-
-#include "faieno_mt64.h"
 
 IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 
-CALL FAIENO_MT64 (FA, KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, LDCOSP, &
-                & LDUNDF, PUNDF)
+CALL FAIENO_MT64 (FA, KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, LDCOSP)
 
-END SUBROUTINE FAIENO64
+END SUBROUTINE
 
 SUBROUTINE FAIENO                                          &
 &           (KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, &
-&            LDCOSP, LDUNDF, PUNDF)
+&            LDCOSP)
 USE FA_MOD, ONLY : FA => FA_COM_DEFAULT, &
 &                  FA_COM_DEFAULT_INIT,  &
 &                  NEW_FA_DEFAULT
@@ -192,20 +165,14 @@ INTEGER (KIND=JPLIKM)  KNIVAU                                 ! IN
 CHARACTER (LEN=*)      CDSUFF                                 ! IN   
 REAL (KIND=JPDBLR)     PCHAMP     (*)                         ! IN   
 LOGICAL                LDCOSP                                 ! IN   
-LOGICAL,               OPTIONAL :: LDUNDF                     ! IN
-REAL (KIND=JPDBLR),    OPTIONAL :: PUNDF                      ! IN
-
-#include "faieno_mt.h"
 
 IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 
-CALL FAIENO_MT (FA, KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, LDCOSP, &
-              & LDUNDF, PUNDF)
+CALL FAIENO_MT (FA, KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, LDCOSP)
 
-END SUBROUTINE FAIENO
+END SUBROUTINE
 
-SUBROUTINE FAIENO_MT (FA, KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, LDCOSP, &
-                    & LDUNDF, PUNDF)
+SUBROUTINE FAIENO_MT (FA, KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, LDCOSP)
 USE FA_MOD, ONLY : FA_COM
 USE LFI_PRECISION
 IMPLICIT NONE
@@ -218,11 +185,6 @@ INTEGER (KIND=JPLIKM)  KNIVAU                                 ! IN
 CHARACTER (LEN=*)      CDSUFF                                 ! IN   
 REAL (KIND=JPDBLR)     PCHAMP     (*)                         ! IN   
 LOGICAL                LDCOSP                                 ! IN   
-LOGICAL,               OPTIONAL :: LDUNDF                     ! IN
-REAL (KIND=JPDBLR),    OPTIONAL :: PUNDF                      ! IN
-
-#include "faieno_mt64.h"
-
 ! Local integers
 INTEGER (KIND=JPLIKB)  IREP                                   !   OUT
 INTEGER (KIND=JPLIKB)  INUMER                                 ! IN   
@@ -232,12 +194,11 @@ INTEGER (KIND=JPLIKB)  INIVAU                                 ! IN
 INUMER     = INT (    KNUMER, JPLIKB)
 INIVAU     = INT (    KNIVAU, JPLIKB)
 
-CALL FAIENO_MT64 (FA, IREP, INUMER, CDPREF, INIVAU, CDSUFF, PCHAMP, LDCOSP, &
-                & LDUNDF, PUNDF)
+CALL FAIENO_MT64 (FA, IREP, INUMER, CDPREF, INIVAU, CDSUFF, PCHAMP, LDCOSP)
 
 KREP       = INT (      IREP, JPLIKM)
 
-END SUBROUTINE FAIENO_MT
+END SUBROUTINE
 
 !INTF KREP            OUT                               
 !INTF KNUMER        IN                                  
@@ -246,6 +207,5 @@ END SUBROUTINE FAIENO_MT
 !INTF CDSUFF        IN                                  
 !INTF PCHAMP        IN    DIMS=*                        
 !INTF LDCOSP        IN                                  
-!INTF LDUNDF        IN                                  
-!INTF PUNDF         IN                                  
+
 

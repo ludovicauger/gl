@@ -31,7 +31,7 @@ LDFLAGS=-fp-stack-check -openmp-lib compat
 # SQLITE3
 ifneq (,$(findstring obstat,$(OBSMONITOR)))
 FDEFS += -DODB_MONITOR
-SQLITE_LIB := -L$(HM_LIB)/util/sqlite3/flibs/ -lfsqlite -L$(HM_LIB)/util/sqlite3/sqlite-autoconf-3080002/lib -lsqlite3
+SQLITE_LIB := $(HM_LIB)/util/sqlite3/flibs/libfsqlite.a $(HM_LIB)/util/sqlite3/sqlite-autoconf-3080002/lib/libsqlite3.a
 SQLITE_INC := -I$(HM_LIB)/util/sqlite3/flibs/
 endif
 

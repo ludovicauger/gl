@@ -108,19 +108,19 @@ while ( not $fc_complete ) {
     chomp $line;
     $lineno++;
     my($task,$ll,$filetype) = split(' ',$line);
-    if ( $task eq $cmd ) {
-      print "<-- $cmd $ll $filetype\n";
-      my $done = grep /\#${cmd}\#${ll}\#${filetype}\#/, @reglines;
+    if ( $task eq $cmd || $task eq "FAcat" ) { 
+      print "<-- $task $ll $filetype\n";
+      my $done = grep /\#${task}\#${ll}\#${filetype}\#/, @reglines;
       my $mine = ( $lineno % $num == $me - 1 );
       if ( $mine and not $done ) {
 	## This is our task
-	my $cmdline = "$cmd $ll $filetype > $WRK/${cmd}_${ll}_${filetype}.log 2>&1";
+	my $cmdline = "$task $ll $filetype > $WRK/${task}_${ll}_${filetype}.log 2>&1";
 	## Avoid too many child processes active at the same time
 	&Wait_for_children($maxpids-1);
 	## Prevent FAcat from running too early
-	&Check_files_ready($last_facat);
-	$ENV{TYPE} = $filetype;   # necessary for FAcat
-	$ENV{PREREQ_COMMAND} = $last_facat;   # for Makegrib/Postpp if io-server
+	#&Check_files_ready($last_facat);
+	#$ENV{TYPE} = $filetype;   # necessary for FAcat
+	#$ENV{PREREQ_COMMAND} = $last_facat;   # for Makegrib/Postpp if io-server
 	## Ready to fork a child worker
 	my $pid = fork();
 	if ( not defined($pid) ) {
@@ -138,18 +138,18 @@ while ( not $fc_complete ) {
 	  $active{$pid} = 1;
 	  $link{$pid} = $link;
 	  $cmdline{$pid} = $cmdline;
-	  $prereq{$pid} = $last_facat;
+	  #$prereq{$pid} = $last_facat;
       if ( $task eq 'Postpp' and $ENV{CONVERTFA} eq 'yes' and $ENV{ARCHIVE_FORMAT} eq 'grib' ) {
 	    $to_pp{$pid} = "Makegrib $ll $filetype";
 	  }
 	  $numpids++;
-	  symlink "$WRK/${cmd}_${ll}_${filetype}.log", $link;
-	  print "--> '$cmd $ll $filetype' executed by child process $pid\n";
+	  symlink "$WRK/${task}_${ll}_${filetype}.log", $link;
+	  print "--> '$task $ll $filetype' executed by child process $pid\n";
 	}
       } elsif ( $mine ) {
-	print "... NOTE: command '$cmd $ll $filetype' found in $regfile\n";
+	print "... NOTE: command '$task $ll $filetype' found in $regfile\n";
       } else {
-	print "... NOTE: command '$cmd $ll $filetype' is not my task.\n";
+	print "... NOTE: command '$task $ll $filetype' is not my task.\n";
       }
     } elsif ( $task eq 'COMPLETE' or $task eq 'ABORTED' ) {
       print "!!! $cmd ". lc($task) . "\n";
@@ -163,10 +163,10 @@ while ( not $fc_complete ) {
       } else {
 	die "!!! Aborting since model aborted!\n";
       }
-    } elsif ( $task eq 'FAcat' ) {
-      $lineno--;
-      print "<-- '$line'\n";
-      $last_facat = $line;
+#    } elsif ( $task eq 'FAcat' ) {
+#      $lineno--;
+#      print "<-- '$line'\n";
+#      $last_facat = $line;
     } else {
       $nbadlin++;
       if ( $nbadlin > 5 ) {
@@ -198,7 +198,7 @@ close(SIGF);
 while ( $retry_failed_tasks > 0 ) {
   for my $pid ( keys %failed ) {
     my $cmdline = $cmdline{$pid};
-    $ENV{PREREQ_COMMAND} = $prereq{$pid};
+    #$ENV{PREREQ_COMMAND} = $prereq{$pid};
     print "--> Retrying failed command: '$cmdline'\n";
     my $rc = system $cmdline;
     my $link = $link{$pid};

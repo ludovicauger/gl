@@ -3,9 +3,7 @@ SUBROUTINE DIAG_TEB_n (DGT, &
                        HPROGRAM,                                               &
                         PRN, PH, PLE, PGFLUX, PRI, PCD, PCH, PCE, PQS,          &
                         PZ0, PZ0H, PT2M, PTS, PQ2M, PHU2M, PZON10M, PMER10M,    &
-                        PSWD, PSWU, PLWD, PLWU, PSWBD, PSWBU, PFMU, PFMV,       &
-                        PT2M_MIN, PT2M_MAX, PHU2M_MIN, PHU2M_MAX,               &
-                        PWIND10M, PWIND10M_MAX                                  )
+                        PSWD, PSWU, PLWD, PLWU, PSWBD, PSWBU, PFMU, PFMV        )  
 !     ###############################################################################
 !
 !!****  *DIAG_TEB_n * - diagnostics for TEB
@@ -36,6 +34,12 @@ SUBROUTINE DIAG_TEB_n (DGT, &
 USE MODD_DIAG_TEB_n, ONLY : DIAG_TEB_t
 !
 USE MODD_SURF_PAR,   ONLY : XUNDEF
+USE MODD_TEB_n,      ONLY : TTIME
+USE MODD_DIAG_TEB_n, ONLY : N2M, LSURF_BUDGET, LCOEF, LSURF_VARS,              &
+                              XRN, XH, XLE, XGFLUX, XRI, XCD, XCH, XCE, XQS,   &
+                              XZ0, XZ0H, XT2M, XQ2M, XHU2M, XZON10M, XMER10M,  &
+                              XSWD, XSWU, XSWBD, XSWBU, XLWD, XLWU, XFMU, XFMV, &
+                              XDIAG_TS
 ! 
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -117,38 +121,15 @@ ELSE
   PFMV     = XUNDEF
 END IF
 !
-IF (DGT%N2M>=1 .OR. DGT%LSURF_BUDGET) THEN
-  PTS = DGT%XDIAG_TS
-ELSE
-  PTS = XUNDEF
-ENDIF
+IF (N2M>=1 .OR. LSURF_BUDGET) PTS = XDIAG_TS
 !
-IF (DGT%N2M>=1) THEN
-  PRI      = DGT%XRI
-  PT2M     = DGT%XT2M
-  PT2M_MIN = DGT%XT2M_MIN
-  PT2M_MAX = DGT%XT2M_MAX
-  PQ2M     = DGT%XQ2M
-  PHU2M    = DGT%XHU2M
-  PHU2M_MIN= DGT%XHU2M_MIN
-  PHU2M_MAX= DGT%XHU2M_MAX
-  PZON10M  = DGT%XZON10M
-  PMER10M  = DGT%XMER10M
-  PWIND10M = DGT%XWIND10M
-  PWIND10M_MAX = DGT%XWIND10M_MAX
-ELSE
-  PRI      = XUNDEF
-  PT2M     = XUNDEF
-  PT2M_MIN = XUNDEF
-  PT2M_MAX = XUNDEF
-  PQ2M     = XUNDEF
-  PHU2M    = XUNDEF
-  PHU2M_MIN= XUNDEF
-  PHU2M_MAX= XUNDEF
-  PZON10M  = XUNDEF
-  PMER10M  = XUNDEF
-  PWIND10M = XUNDEF
-  PWIND10M_MAX = XUNDEF
+IF (N2M>=1) THEN
+  PRI      = XRI
+  PT2M     = XT2M
+  PQ2M     = XQ2M
+  PHU2M    = XHU2M
+  PZON10M  = XZON10M
+  PMER10M  = XMER10M
 END IF
 !
 IF (DGT%LCOEF) THEN

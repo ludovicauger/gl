@@ -1,0 +1,56 @@
+#!/bin/bash
+set -x
+
+[ x$EREF = x -o x$EREF = x0 -o x$EREF = x0. ] && exit 0
+[ $SLAFLAG -gt 0 ] || exit 0
+
+LWRK=$WRK
+
+[ ${WRK: -6:3} = mbr ] || LWRK=$WRK/mbr$ENSMBR
+echo "LWRK = $LWRK"
+cd $LWRK
+WDIR=`hostname`$$
+mkdir $WDIR && cd $WDIR
+
+ensctl=${ENSCTL?"ENSCTL not set - fatal error in CalcNorm"}
+eee=$( perl -e 'printf("%03d",shift)' $ensctl )
+
+if [ $SLAFLAG -gt 48 -a $SLAFDIFF -lt 48 ] ; then  #assuming RFP
+
+   SLL=`perl -e "printf('%3.3i','$SLAFDIFF')"`
+   grep "${SLL}|" $LWRK/bdstrategy_slaf
+   FILE2=$( grep "${SLL}|" $LWRK/bdstrategy_slaf | awk '{print substr($3,1)}' )
+   FILE1=$( grep "000|" $LWRK/bdstrategy_slaf_2 | awk '{print substr($3,1)}' )
+
+else  #assuming SLAF
+
+   SLL=`perl -e "printf('%3.3i','$SLAFLAG')"`
+   grep "${SLL}|" $LWRK/bdstrategy_slaf
+   FILE2=$( grep "${SLL}|" $LWRK/bdstrategy_slaf | awk '{print substr($3,1)}' )
+
+   SLL=$(( SLAFLAG-SLAFDIFF ))
+   SLL=`perl -e "printf('%3.3i', '$SLL')"`
+   FILE1=$( grep "${SLL}|" $LWRK/bdstrategy_slaf_2 | awk '{print substr($3,1)}' )
+
+fi
+
+echo "Use the following files for SLAF with SLAFLAG:$SLAFLAG"
+echo "  1:$FILE1"
+echo "  2:$FILE2"
+
+ln -sf $FILE1 file1
+ln -sf $FILE2 file2
+
+# Calculate norm...
+
+echo $EREF > tot_energy_norm.in
+
+$MPPGL $BINDIR/tot_energy
+
+cp tot_energy_norm.out ../total_energy_norm
+[ x$SCALE_PERT = xyes ] && mv -f tot_energy_norm.out ..  #make energy norm available for later use
+
+cd ..
+rm -fr $WDIR
+trap - 0
+exit

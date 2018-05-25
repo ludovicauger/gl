@@ -40,7 +40,7 @@ FGHH=$(printf "%.2d" "$FGHH")
 log="LISTING_SODA.txt"
 
 # Link Ecoclimap cover files
-ln -sf $HM_CLDATA/PGD/*.bin .
+ln -sf $CLIMDIR/*.bin .
 
 # Find the number of control variables
 INCVARS=`echo $INCV | sed -e 's/,/ /g'`

@@ -52,6 +52,27 @@ USE MODD_DIAG_ISBA_n, ONLY : DIAG_ISBA_t
 USE MODD_ISBA_n, ONLY : ISBA_t
 !
 USE MODD_SURF_PAR,    ONLY : XUNDEF
+USE MODD_ISBA_n,      ONLY : XPATCH, NPATCH, XLE
+USE MODD_DIAG_EVAP_ISBA_n, ONLY : LSURF_BUDGETC                            
+USE MODD_DIAG_ISBA_n, ONLY : N2M, LSURF_BUDGET, LCOEF, LSURF_VARS,            &
+                               XAVG_RN, XAVG_H, XAVG_LE, XAVG_GFLUX, XAVG_RI, &
+                               XAVG_CD, XAVG_CH, XAVG_CE, XAVG_T2M, XAVG_Q2M, &
+                               XAVG_HU2M, XAVG_T2M_MIN, XAVG_T2M_MAX,         &
+                               XAVG_ZON10M, XAVG_MER10M, XAVG_LEI,            &
+                               XAVG_Z0, XAVG_Z0H, XAVG_Z0EFF, XAVG_QS,        &
+                               XAVG_SWBD, XAVG_SWBU, XAVG_SWD, XAVG_SWU,      &
+                               XAVG_LWD, XAVG_LWU, XAVG_FMU, XAVG_FMV,        &
+                               XRN, XH, XGFLUX, XLEI, XRI, XCD, XCH, XCE,     &
+                               XT2M, XQ2M, XHU2M, XZON10M, XMER10M,           &
+                               XZ0_WITH_SNOW, XZ0H_WITH_SNOW, XZ0EFF, XQS,    &
+                               XSWBD, XSWBU, XSWD, XSWU, XLWD, XLWU,          &
+                               XFMU, XFMV, XSWDC, XSWUC, XLWDC, XLWUC,        &
+                               XFMUC, XFMVC, XAVG_SWDC, XAVG_SWUC, XAVG_LWDC, &
+                               XAVG_LWUC, XAVG_FMUC, XAVG_FMVC, XTS, XAVG_TS, &
+                               XTSRAD, XAVG_TSRAD,                            &
+                               XAVG_HU2M_MIN, XAVG_HU2M_MAX, XAVG_WIND10M,    &
+                               XAVG_WIND10M_MAX, XWIND10M, XAVG_SFCO2,        &  
+                               XT2M_MIN, XT2M_MAX
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -267,6 +288,11 @@ IF (.NOT. I%LCANOPY .AND. DGI%N2M>=1) THEN
   DGI%XAVG_HU2M_MAX(:) = MAX(DGI%XAVG_HU2M_MAX(:),DGI%XAVG_HU2M(:))
 !
   DGI%XAVG_WIND10M_MAX(:) = MAX(DGI%XAVG_WIND10M_MAX(:),DGI%XAVG_WIND10M(:))
+!
+! min and max of XT2M
+!
+  XT2M_MIN(:,:) = MIN(XT2M_MIN(:,:),XT2M(:,:))
+  XT2M_MAX(:,:) = MAX(XT2M_MAX(:,:),XT2M(:,:))
 !
 END IF
 !

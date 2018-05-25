@@ -6,8 +6,9 @@ use File::Path ;;
 
 %centres = (
  # Set number if it should be used in paramId 
- eswi => '82' ,
+# eswi => '82' ,
  eidb => '233' ,
+ mcoop => '251' ,
 ) ;
 
 die "Usage: ./gen_table.pl harmonie_grib1_2_grib2 [ hirlam_grib_2_grib2 other_translations... ]\n" if ( scalar(@ARGV) == 0 ) ;
@@ -18,22 +19,23 @@ for $conf (@ARGV) {
  print "$conf \n";
  eval("use $conf" );
 
+ @test =('indicatorOfParameter') ;
  # Consistency checks
  LOOP1 : for $key ( sort keys %harmonie ) {
 
    $skip = 0 ;
-   $id = $harmonie{$key}{paramId} * 1 ;
-
-   if ( $id eq 0 ) {
-     print " Missing paramId for $key $harmonie{$key}{paramId} \n" ;
+   foreach $test (@test) {
+    if  ( exists($harmonie{$key}{$test}) ) {
+     $id = $harmonie{$key}{$test} * 1 ;
+     if ( $id eq 0 ) {
+       print " Non numeric $test for $key $harmonie{$key}{$test} \n" ;
+       $skip = 1;
+     } 
+    } else {
+     print " Missing $test for $key \n" ;
      $skip = 1;
-   } 
-
-   $id = $harmonie{$key}{indicatorOfParameter} * 1 ;
-
-   if ( $id eq 0 ) {
-     print " Missing indicatorOfParameter for $key $harmonie{$key}{indicatorOfParameter} \n" ;
-   } 
+    }
+   }
 
    next LOOP1 if ( $skip ) ;
    for $key2 ( sort keys %harmonie ) {
@@ -58,37 +60,42 @@ for $conf (@ARGV) {
   %grib1=() ;
   %grib2=() ;
   for $key ( sort keys %harmonie ) {
+   die "Could not find shortName for $key\n" unless ( exists($harmonie{$key}{shortName}) ) ;
 
-   $grib1{$key} = {
-    indicatorOfParameter => $harmonie{$key}{indicatorOfParameter},
-    shortName => $harmonie{$key}{shortname},
-    table2Version => $harmonie{$key}{table2Version},
-    name => $harmonie{$key}{comment},
-    units => $harmonie{$key}{units},
-    paramId => $centres{$centre}.$harmonie{$key}{paramId},
-   } ;
-
-   $grib1_table{$harmonie{$key}{indicatorOfParameter}} = {
+   if ( exists($harmonie{$key}{indicatorOfParameter}) ) {
+    $grib1{$key} = {
+     indicatorOfParameter => $harmonie{$key}{indicatorOfParameter},
+     shortName => $harmonie{$key}{shortName},
      table2Version => $harmonie{$key}{table2Version},
-     shortName => $harmonie{$key}{shortname},
      name => $harmonie{$key}{comment},
      units => $harmonie{$key}{units},
-   };
+     paramId => $centres{$centre}.$harmonie{$key}{paramId},
+    } ;
+
+    $grib1_table{$harmonie{$key}{indicatorOfParameter}} = {
+      table2Version => $harmonie{$key}{table2Version},
+      shortName => $harmonie{$key}{shortName},
+      name => $harmonie{$key}{comment},
+      units => $harmonie{$key}{units},
+    };
+   } ;
 
    $grib2{$key} = {
-    shortName => $harmonie{$key}{shortname},
     name => $harmonie{$key}{comment},
-    units => $harmonie{$key}{units},
     paramId => $centres{$centre}.$harmonie{$key}{paramId},
-    discipline => $harmonie{$key}{discipline},
-    parameterCategory => $harmonie{$key}{parameterCategory},
-    parameterNumber => $harmonie{$key}{parameterNumber},
    } ;
+   @test =('units','discipline','parameterCategory','parameterNumber','shortName','typeOfStatisticalProcessing','typeOfFirstFixedSurface') ;
+   foreach $test (@test) {
+    if ( exists($harmonie{$key}{$test}) ) {
+      $grib2{$key}{$test} = $harmonie{$key}{$test};
+    }
+   }
 
   };
  
   # Write the main tables
   for $type (('name','shortName','units','paramId')) {
+    print "create:$type\n";
     &write_grib1($type) ;
     &write_grib2($type) ;
   } 
@@ -138,11 +145,17 @@ sub write_grib2() {
  print FILE "### $model tables ###\n";
 
  for $key ( sort keys %grib2 ) {
-     print FILE "#$grib2{$key}{name}\n";
-     print FILE "\'$grib2{$key}{$target}\' = {\n";
-     print FILE "         discipline = $grib2{$key}{discipline} ;\n";
-     print FILE "         parameterCategory = $grib2{$key}{parameterCategory} ;\n";
-     print FILE "         parameterNumber = $grib2{$key}{parameterNumber} ;\n";
+   print FILE "#$grib2{$key}{name}\n";
+   print FILE "\'$grib2{$key}{$target}\' = {\n";
+   print FILE "         discipline = $grib2{$key}{discipline} ;\n";
+   print FILE "         parameterCategory = $grib2{$key}{parameterCategory} ;\n";
+   print FILE "         parameterNumber = $grib2{$key}{parameterNumber} ;\n";
+   @test =('typeOfStatisticalProcessing','typeOfFirstFixedSurface') ;
+   foreach $test (@test) {
+    if ( exists($grib2{$key}{$test}) ) {
+      print FILE "         $test = $grib2{$key}{$test} ;\n";
+     }
+   }
      print FILE "        }\n";
  } ;
 

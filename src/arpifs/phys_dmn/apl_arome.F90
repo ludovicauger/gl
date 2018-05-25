@@ -12,7 +12,9 @@ SUBROUTINE APL_AROME(YDGEOMETRY,YDSURF, KBL, KGPCOMP, KIDIA , KFDIA , KLON ,&
  & PQCM    , PQIM    ,PQRM   , PQSM, PQGM, PQHM,&
  & PTKEM   , PEFB1   ,PEFB2  , PEFB3,&
  & PSIGM,PSVM,&
- & PUM    , PVM, PWM, PEDR,&
+
+ & PUM    , PVM, PWM, &
+ & PFORCEU,PFORCEV,PFORCET,PFORCEQ,&
  !---------------------------------------------------------------------
  !  - INOUT A S
  & PGPAR, PEMTD, PEMTU, PTRSO,&
@@ -32,10 +34,10 @@ SUBROUTINE APL_AROME(YDGEOMETRY,YDSURF, KBL, KGPCOMP, KIDIA , KFDIA , KLON ,&
  & PEZDIAG,&
  !  - INOUT for CFU XFU
  & PCLCH,PCLCL,PCLCM,PCLCT,PFPLSL,PFPLSN,PFPLSG,PFPLSH,PSTRTU,PSTRTV,PFCS,PFCLL,&
- & PFCLN,PUCLS,PVCLS,PNUCLS,PNVCLS,PTCLS,PQCLS,PHUCLS,PUGST,PVGST,PFEVL,PFEVN, PPBLH,PSPSG,&
- & PSDUR,PDIAGH,PSFORC,&
- ! daand: radflex
- & YDPROCSET ,YDDDH)
+ & PFCLN,PUCLS,PVCLS,PTCLS,PQCLS,PHUCLS,PUGST,PVGST,PFEVL,PFEVN, PPBLH,PSPSG,&
+ & PSDUR, PDIAGH, PSFORC, &
+! daand: radflex
+ & YDPROCSET )
 
 !**** *APL_AROME * - CALL OF PHYSICAL PARAMETERISATIONS FOR ALARO/AROME
 
@@ -311,15 +313,11 @@ SUBROUTINE APL_AROME(YDGEOMETRY,YDSURF, KBL, KGPCOMP, KIDIA , KFDIA , KLON ,&
 !                           upper-air precipitation fluxes PFPR.
 !     2013-11, J. Masek: Inclusion of ACRANEB2 radiation scheme.
 !     S. Riette: 2013-11: subgrid precipitation
-!     K. Yessad (July 2014): Move some variables.
-!     2014-09, C. Wastl: Adaptations for orographic shadowing
-!     2014-11, Y. Seity: add TKE budgets for DDH
-!     2016-03, E. Bazile: Phasing MUSC for surf_ideal_flux
 !     2016-04, J. Masek: LRNUEXP cloud overlap option (COMPUTE_NEB replaced
 !                        by ACNPART), passing of sushine duration, fix of
 !                        E. Gleeson for ACRANEB2 with SURFEX.
-!     2016-09, J. Masek: Proper calculation of sunshine duration in ACRANEB2.
-!     2016-10, P. Marguinaud : Port to single precision
+!     2016-12, J. Masek: Proper calculation of sunshine duration in ACRANEB2.
+!     K.I Ivarsson 2018-02 : Some new variables for microphysics
 ! End modifications
 !-------------------------------------------------------------------------------
 
@@ -329,36 +327,55 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
 ! AROME SPECIFIC
-USE YOMPARAR  ,ONLY : YRPARAR
+USE YOMPARAR  ,ONLY : NGPAR    ,NRR      ,NSV      ,MINPRR   ,MINPRS   , &
+   &        MINPRG   ,MACPRR   ,MACPRG   ,MACPRS   , &
+   &        LDIAGWMAX,NDIAGWMAX,CSUBG_AUCV_RC     ,LOSIGMAS , &
+   &        LOSUBG_COND        ,NSWB_MNH ,MSWDIR   ,MSWDIF   ,MALBDIR  , &
+   &        MALBSCA  ,MVEMIS   ,MVTS     ,NPRINTFR ,NPTP     ,LSQUALL  , &
+   &        NRRI     ,NRRL     ,LOWARM   ,LOLSMC   ,LOTOWNC  ,NSPLITR  , &
+   &        NREFROI2 ,NREFROI1 , XSW_BANDS,MVQS    , &
+   &        LOSEDIC  ,CMF_UPDRAFT,CMF_CLOUD,LMIXUV , &
+   &        CSEDIM   ,VSIGQSAT ,LOCND2,LKOGAN,LMODICEDEP,RADSN,RADGR , LHARATU, &
+   &        LTOTPREC,CSUBG_RC_RR_ACCR, CSUBG_RR_EVAP, CSUBG_RPR_PDF
 
-USE YOMARPHY  ,ONLY : YRARPHY
-USE YOMMSE    ,ONLY : YRMSE
+USE YOMARPHY  ,ONLY : LMICRO   ,LTURB    ,LMSE     ,LKFBCONV ,LUSECHEM , &
+   &        LRDUST   ,LMPA     ,CCOUPLING, LRCO2   ,LMFSHAL  ,LRDEPOS  , &
+   &        LSURFEX_CRITICAL   ,LSURFEX_KFROM, NSURFEX_ITER
+USE YOMMSE    ,ONLY : NSURFEXCTL, XZSEPS
 
 ! OTHERS
-USE YOESW, ONLY : RSUN2
-USE YOMCST   , ONLY : RG       ,RCPD     ,RD       ,RATM     ,RTT      ,&
-          & RCW      ,RCPV     ,RLVTT    ,RCS      ,RLSTT    ,RGAMW    ,&
-          & RBETW    ,RALPW    ,RGAMS    ,RBETS    ,RALPS    ,RGAMD    ,&
-          & RBETD    ,RALPD    ,RETV     ,RV       ,RKAPPA
-USE YOERAD   , ONLY : YRERAD
-USE YOERDI   , ONLY : YRERDI
-USE YOMPHY   , ONLY : YRPHY
-USE YOMPHY0  , ONLY : YRPHY0
-USE YOMPHY3  , ONLY : YRPHY3
-USE YOMLDDH  , ONLY : YRLDDH
-USE YOMTOPH  , ONLY : YRTOPH
+USE YOESW     ,ONLY : RSUN     ,RSUN2
+USE YOMCST   , ONLY : RG       ,RCPD     ,RD       ,RATM     ,RTT      , &
+   &        RCW      ,RCPV     ,RLVTT    ,RCS      ,RLSTT    ,RGAMW    , &
+   &        RBETW    ,RALPW    ,RGAMS    ,RBETS    ,RALPS    ,RGAMD    , &
+   &        RBETD    ,RALPD    ,RETV     ,RV       ,RKAPPA   ,RHOUR
+USE YOERAD   , ONLY : NAER     ,NMODE    ,NRADFR   ,NSW      ,NOZOCL
+USE YOERDI   , ONLY : RCARDI
+USE YOMPHY   , ONLY : LRAYFM   ,LO3ABC   ,LAEROSUL, LAEROVOL ,LRSTAER  , &
+   &        LRAY     ,NRAY     ,NSORAYFR ,LHLRADUPD,LRNUEXP
+USE YOMPHY0  , ONLY : XMINLM   ,XMAXLM   ,AERCS1   ,AERCS3   ,AERCS5   , &
+   &                  RDECRD1  ,RDECRD2  ,RDECRD3  ,RDECRD4
+USE YOMPHY2  , ONLY : TSPHY
+USE YOMPHY3  , ONLY : QCO2     ,RII0
+USE YOMLDDH  , ONLY : LFLEXDIA
+USE SURFACE_FIELDS_MIX     , ONLY : YSD_VAD
+USE YOMTOPH  , ONLY : NTQSAT   ,NTRADI ,NTNEBU
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LTWOTL, LSFORCS
-USE YOMVERT  , ONLY : VP00
-USE YOMRIP0  , ONLY : NINDAT
-USE YOMRIP   , ONLY : YRRIP
-USE YOM_YGFL , ONLY : YGFL
+USE YOMDYN   , ONLY : TSTEP
+USE YOMGEM   , ONLY : NGPTOT
+USE YOMSTA   , ONLY : STPREH
+USE YOMVERT  , ONLY : YRVAB
+USE YOMRIP   , ONLY : NINDAT   ,RHGMT    ,RSOVR    ,RDECLI   ,RCODEC   , &
+   &                  RSIDEC   ,RSTATI
+USE YOM_YGFL , ONLY : NGFL_EXT ,NGFL_EZDIAG, YIRAD, YLRAD
 USE YOMNSV   , ONLY : NSV_CO2
 USE YOMXFU   , ONLY : YRXFU
 USE DDH_MIX, ONLY: ADD_FIELD_3D, NEW_ADD_FIELD_3D, TYP_DDH ! for new diag data flow
 USE YOMPHYDS , ONLY : YRPHYDS
 USE YOMSPSDT , ONLY : LSPSDT,YGPSDT
-USE YOMLSFORC, ONLY : LMUSCLFA, NMUSCLFA, REMIS_FORC, RALB_FORC
+USE YOMLSFORC, ONLY : LMUSCLFA, IMUSCLFA, REMIS_FORC, RALB_FORC
+USE STOPH_MIX, ONLY : LFORCENL, NFORCESTART, NFORCEEND, AMAGSTOPH 
 ! daand: radflex
 USE INTFLEX_MOD, ONLY : LINTFLEX, LRADFLEX,&
                       & TYPE_INTPROC, TYPE_INTPROCSET,&
@@ -429,7 +446,11 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSIGM(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUM(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVM(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWM(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGPAR(KLON,YRPARAR%NGPAR+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFORCEU(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFORCEV(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFORCET(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFORCEQ(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGPAR(KLON,NGPAR+1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEMTD(KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEMTU(KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTRSO(KLON,0:KLEV)
@@ -594,6 +615,9 @@ REAL(KIND=JPRB) :: ZTENDTUP(KLON,KLEV)
 REAL(KIND=JPRB) :: ZTENDQVUP(KLON,KLEV)
 REAL(KIND=JPRB) :: ZSURFPREP(KLON)
 REAL(KIND=JPRB) :: ZSURFSNOW(KLON)
+REAL(KIND=JPRB) :: ZUPGENL(KLON,KLEV)
+REAL(KIND=JPRB) :: ZUPGENN(KLON,KLEV)
+REAL(KIND=JPRB) :: ZCLFR(KLON)
 REAL(KIND=JPRB), DIMENSION (KLON,1) :: ZSSO_STDEV, ZTWSNOW
 ! AJOUT POUR TURB
 !    4D arrays
@@ -685,7 +709,7 @@ LOGICAL         :: LLAROME
 
 ! ACRANEB2 local variables
 REAL(KIND=JPRB) :: ZEPSNEB
-REAL(KIND=JPRB) :: ZNEB0    (KLON,KLEV)  ! protected cloud fractions
+REAL(KIND=JPRB) :: ZNEB0(KLON,KLEV)
 REAL(KIND=JPRB) :: ZCLCT_RAD(KLON)       ! total cloud cover for radiation
 REAL(KIND=JPRB) :: ZDECRD   (KLON)       ! decorrelation depth
 
@@ -695,21 +719,16 @@ REAL(KIND=JPRB)  :: ZFPR(KLON,0:KLEV,YRPARAR%NRR)
 LOGICAL :: LLRAD
 TYPE(TYPE_INTPROC), POINTER :: YLRADPROC
 
-REAL(KIND=JPRB)   :: ZCD(KLON), ZCH(KLON)
-
-!
-! Phaser team note from CY43T1:
-! there was a USE MODD_CTURB for accessing XTKEMIN here, but that created a forbidden
-! dependence of APL_AROME (in "ifsarp") to the Méso-NH/Arome interfaces (in "mpa").
-! There should be no USE MODD_* in APL_*.
-! We decided to change the variable here to a local one, with the classical initial value for TKE.
-!
-REAL(KIND=JPRB) :: ZTKEMIN = 1.E-6
-
-REAL(KIND=JPRB)           :: ZEXNREFM(KLON,KLEV)
-REAL(KIND=JPRB), TARGET   :: ZCON1(KLON,KLEV)
-REAL(KIND=JPRB), TARGET   :: ZCON2(KLON,KLEV)
-REAL(KIND=JPRB), TARGET   :: ZCON3(KLON,KLEV)
+REAL(KIND=JPRB)   :: ZCD(KLON)
+! local areas for OCND2 option:
+! ZICLDFR = ice cloud fraction , ZWCLDFR = water or mixed-phase cloud fraction,
+! ZSSIO = Super-saturation with respect to ice in ZICLDFR , 
+! ZSSIU = Sub-saturation with respect to ice outside ZICLDFR,
+! ZIFR = variable used for calulation of subgridscale ice
+REAL(KIND=JPRB),  DIMENSION (KLON,1,KLEV) :: ZICLDFR,ZWCLDFR,ZSSIO,ZSSIU,ZIFR
+! Corresponding 2-D areas :
+REAL(KIND=JPRB),  DIMENSION (KLON,KLEV) :: ZICLDFR2,ZWCLDFR2,ZSSIO2,ZSSIU2,ZIFR2
+! end 
 
 !     --------------------------------------------------------------------------
 
@@ -746,7 +765,6 @@ REAL(KIND=JPRB), TARGET   :: ZCON3(KLON,KLEV)
 
 !     ------------------------------------------------------------------
 #include "surf_ideal_flux.intfb.h"
-#include "ecr1d.intfb.h"
 #include "fcttrm.func.h"
 !     --------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('APL_AROME',0,ZHOOK_HANDLE)
@@ -1058,7 +1076,14 @@ DO JCHA = 1, 6
   ENDDO
 ENDDO
 
-ZINVG=1._JPRB/RG 
+!        1.4 decorrelation depth for cloud overlaps
+IF ( LRNUEXP ) THEN
+  DO JLON=KIDIA,KFDIA
+    ZDECRD(JLON)=RDECRD1+RDECRD2* &
+     & EXP(-((ASIN(PGEMU(JLON))-RDECRD3*RDECLI)/RDECRD4)**2)
+  ENDDO
+ENDIF
+
 !    ------------------------------------------------------------------
 !     2 - CHANGEMENTS DE VARIABLES ET INVERSION DES NIVEAUX 
 !     --------------------------------------------------------------------
@@ -1383,7 +1408,10 @@ ENDIF
    & ZZI_MFM(KIDIA:KFDIA,:,1:KLEV),ZRC_MF(KIDIA:KFDIA,:,1:KLEV),&
    & ZRI_MF(KIDIA:KFDIA,:,1:KLEV),ZCF_MF(KIDIA:KFDIA,:,1:KLEV),&
    & ZZI_THS(KIDIA:KFDIA,:,1:KLEV),ZZI_RS(KIDIA:KFDIA,:,1:KLEV,:),&
-   & ZSRCS(KIDIA:KFDIA,:,1:KLEV),ZNEBMNH(KIDIA:KFDIA,:,1:KLEV),YDDDH)  
+   & ZSRCS(KIDIA:KFDIA,:,1:KLEV),ZNEBMNH(KIDIA:KFDIA,:,1:KLEV),&  
+   & ZICLDFR(KIDIA:KFDIA,:,1:KLEV),ZWCLDFR(KIDIA:KFDIA,:,1:KLEV),& 
+   & ZSSIO(KIDIA:KFDIA,:,1:KLEV),ZSSIU(KIDIA:KFDIA,:,1:KLEV),& 
+   & ZIFR(KIDIA:KFDIA,:,1:KLEV))
   
   IF (MOD(KSTEP+1,NPRINTFR)==0) THEN
     WRITE(NULOUT,*)'apres aro_adjust sous apl_arome'
@@ -1522,6 +1550,17 @@ ENDIF
       ZDZZ(JLON,1,1)=ZZI_APHIM(JLON,0)*ZINVG-ZZZ(JLON,1,1)
   ENDDO
 
+  IF(LOCND2)THEN
+    DO JLEV=1,KLEV
+       DO JLON = KIDIA,KFDIA
+         ZICLDFR2(JLON,JLEV) = ZICLDFR(JLON,1,JLEV)
+         ZWCLDFR2(JLON,JLEV) = ZWCLDFR(JLON,1,JLEV)
+         ZSSIO2(JLON,JLEV) = ZSSIO(JLON,1,JLEV)
+         ZSSIU2(JLON,JLEV) = ZSSIU(JLON,1,JLEV)
+         ZIFR2(JLON,JLEV) = ZIFR(JLON,1,JLEV)
+       ENDDO
+    ENDDO
+  ENDIF
 ENDIF
 !END ADJUSTMENT LMICRO
 
@@ -1532,7 +1571,24 @@ DO JLEV=1,KLEV
   ENDDO
 ENDDO
 
-  !compute temperature tendency
+
+!     ------------------------------------------------------------------
+!     NEBULOSITE (CONVECTIVE+STRATIFORME) A TROIS NIVEAUX.
+!     DIAGNOSTIC OF THREE LEVELS (CONVECTIVE+STRATIFORM) CLOUDINESS.
+
+! protect cloudiness from being 0 or 1  (needed for ACRANEB2 and ACNPART)
+DO JLEV=KTDIA,KLEV
+  DO JLON=KIDIA,KFDIA
+    ZNEB0(JLON,JLEV)=MAX(ZEPSNEB,MIN(1._JPRB-ZEPSNEB,PCLFS(JLON,JLEV)))
+  ENDDO
+ENDDO
+ 
+! calculate high, medium, low and total cloud cover
+CALL ACNPART(KIDIA,KFDIA,KLON,NTNEBU,KLEV,&
+ & PAPHIM,PAPRSFM,ZDECRD,ZNEB0,&
+ & PCLCH,PCLCM,PCLCL,PCLCT,ZCLCT_RAD)
+
+ !compute temperature tendency due to microphysics
   IF (LFLEXDIA) ZTENDBKP(:,:)=PTENDT(:,:)
 
   DO JLEV = 1,KLEV
@@ -1970,9 +2026,31 @@ ENDIF
    & ZZSFSWDIR , ZZSFSWDIF    ,&
    & PFRSOPS, ZFRSOFS, PFRSOPT )  
 
+
   ! update sunshine duration [s]
   DO JLON=KIDIA,KFDIA
     PSDUR(JLON)=PSDUR(JLON)+ZSDUR(JLON)*TSTEP
+  ENDDO
+
+  IF (.NOT.LHLRADUPD) THEN 
+! Overwrite surface radiation fluxes, now correctly calculated by radheat,
+! by using old albedo approximations 
+
+! A rajouter car flux calcules dans radheat pas corrects (cf aplpar)
+  DO JLON=KIDIA,KFDIA 
+    IF (LLMSE) THEN
+      ZALB(JLON)=0.
+      DO JSW=1,NSW
+        ZALB(JLON)=ZALB(JLON)+ZALBD(JLON,JSW)+ZALBP(JLON,JSW)
+      ENDDO
+      ZALB(JLON)=ZALB(JLON)/FLOAT(NSW*2)
+    ELSE
+      ZALB(JLON)=0.5_JPRB                   !??!
+      IF (LSFORCS) THEN
+         ZALB(JLON)=RALB_FORC
+      ENDIF
+     ENDIF
+     PFRSODS(JLON)=PFRSO(JLON,KLEV,1)/(1.0_JPRB-ZALB(JLON))
   ENDDO
 
   ! daand: radflex
@@ -2193,11 +2271,6 @@ IF (LRAY.AND.NRAY == 2.AND.LRADFLEX) THEN
       ZTSURF(JLON)=288._JPRB
     ENDIF
   ENDDO
-
-!+++ End of redundant input preparations for ACRANEB
-
-  ! initialization of CO2(+), differs from IFS radiation scheme!
-  ZQCO2(:,:)=QCO2
 
   ! daand: radflex
   YLRADPROC => NEWINTPROC(YDPROCSET,'Radiation')
@@ -2555,16 +2628,22 @@ IF (LMFSHAL) THEN
     ZZSFU(:)=ZSFU(:,1)
     ZZSFV(:)=ZSFV(:,1)
 
+    IF(LTOTPREC)THEN
+     ZZI_RSAVE=ZZI_RS
+     ZZI_THSAVE=ZZI_THS
+    ENDIF
+
     CALL VDFHGHTHL(KSTEP,KIDIA,KFDIA,KLON,KLEV,INDRAFT,&
-     & PDT, PUM, PVM,&
-     & ZTM,ZQVM,ZQCM,ZQIM,PCLFS,&
-     & PAPRSM, PAPRSFM, ZZI_APHIFM,ZZI_APHIM,&
-     & ZZSFTH(KIDIA:KFDIA),ZZSFRV(KIDIA:KFDIA),&
-     & ZZSFU(KIDIA:KFDIA),ZZSFV(KIDIA:KFDIA),&
-     & ZMF_UP,ZTHETAL_UP,ZQT_UP,ZTHTV_UP,ZQC_UP,ZQI_UP,&
+     & PDT, PUM, PVM,  &
+     & ZTM,ZQVM,ZQCM,ZQIM,ZWCLDFR2, &
+     & PAPRSM, PAPRSFM, ZZI_APHIFM,ZZI_APHIM, ZZI_EXNREFM, &
+     & ZZSFTH(KIDIA:KFDIA),ZZSFRV(KIDIA:KFDIA), &
+     & ZZSFU(KIDIA:KFDIA),ZZSFV(KIDIA:KFDIA), &
+     & ZMF_UP,ZTHETAL_UP,ZQT_UP,ZTHTV_UP,ZQC_UP,ZQI_UP, &
      & ZU_UP, ZV_UP,&
      & NGFL_EZDIAG, PEZDIAG, &
      & ZTENDQVUP,ZTENDTUP,ZSURFPREP,ZSURFSNOW, &
+     & ZUPGENL,ZUPGENN, ZCLFR, &
      & ZLENGTH_M, ZLENGTH_H, PTKEEDMF)
 
 ! TKE must be greater than its minimum value
@@ -2582,6 +2661,35 @@ ENDWHERE
         PTENDR(JLON,JLEV,1)=PTENDR(JLON,JLEV,1) + ZTENDQVUP(JLON,JLEV)
       ENDDO
     ENDDO
+    
+    IF(LTOTPREC)THEN
+     !Add rain and snow tendencies from the sub-grid scheme to tendencies and sources,
+     !at all vertical levels, instead of diagnosing only surface precip. 
+     !Scale by 2D cloud-fraction from the cloud layer.
+
+     DO JLON = KIDIA, KFDIA
+        ZSURFPREP(JLON)=0.0_JPRB
+        ZSURFSNOW(JLON)=0.0_JPRB
+      DO JLEV= 1, KLEV
+      !Add rain and snow to sources:
+       ZZI_RS(JLON,1,JLEV,3)=ZZI_RSAVE(JLON,1,JLEV,3)+ZUPGENL(JLON,JLEV)
+       ZZI_RS(JLON,1,JLEV,5)=ZZI_RSAVE(JLON,1,JLEV,5)+ZUPGENN(JLON,JLEV)
+       ZZI_THS(JLON,1,JLEV)=ZZI_THSAVE(JLON,1,JLEV)+ZTENDTUP(JLON,JLEV)*(RATM/&
+       & PAPRSFM(JLON,JLEV))**(RD/RCPD)
+      ENDDO
+     ENDDO
+
+     DO JLON = KIDIA, KFDIA
+      DO JLEV= 1, KLEV 
+      !Update rain/snow tendencies:
+       PTENDR(JLON,JLEV,3)=PTENDR(JLON,JLEV,3)+ZUPGENL(JLON,JLEV)
+       PTENDR(JLON,JLEV,5)=PTENDR(JLON,JLEV,5)+ZUPGENN(JLON,JLEV)
+      ENDDO
+     ENDDO 
+
+    ENDIF
+
+
   ELSE
     INDRAFT=1
     IDRAFT=3 ! only a wet updraft
@@ -2992,7 +3100,10 @@ IF (LMICRO) THEN
    & ZZI_THS(KIDIA:KFDIA,:,1:KLEV),ZZI_RS(KIDIA:KFDIA,:,1:KLEV,:),&
    & ZEVAP(KIDIA:KFDIA,:,1:KLEV),&
    & ZCIT(KIDIA:KFDIA,:,1:KLEV),LOWARM,ZSEA,ZTOWN,&
-   & LOCND2,LGRSN,&
+   & ZICLDFR(KIDIA:KFDIA,:,1:KLEV),ZWCLDFR(KIDIA:KFDIA,:,1:KLEV),& 
+   & ZSSIO(KIDIA:KFDIA,:,1:KLEV),ZSSIU(KIDIA:KFDIA,:,1:KLEV),& 
+   & ZIFR(KIDIA:KFDIA,:,1:KLEV),&
+   & LOCND2, LKOGAN,LMODICEDEP,&
    & ZINPRR_NOTINCR(KIDIA:KFDIA,1),ZACPRR(KIDIA:KFDIA,1),&
    & ZINPRS_NOTINCR(KIDIA:KFDIA,1),ZACPRS(KIDIA:KFDIA,1),&
    & ZINPRG_NOTINCR(KIDIA:KFDIA,1),ZACPRG(KIDIA:KFDIA,1),&
@@ -3177,6 +3288,18 @@ IF(LSPSDT) THEN
        & PTENDU,PTENDV,PTENDT,PTENDR(:,:,1) )    ! Inout: (u,v,t,qv) tendencies to perturb
 ENDIF
 
+IF(LFORCENL.AND.(KSTEP*(TSPHY/RHOUR)>=NFORCESTART).AND.&
+              & (KSTEP*(TSPHY/RHOUR)<=NFORCEEND)) THEN
+  DO JLEV=1,KLEV
+    DO JLON=KIDIA,KFDIA
+      PTENDU(JLON,JLEV)=PTENDU(JLON,JLEV)+AMAGSTOPH*PFORCEU(JLON,JLEV)
+      PTENDV(JLON,JLEV)=PTENDV(JLON,JLEV)+AMAGSTOPH*PFORCEV(JLON,JLEV)
+      PTENDT(JLON,JLEV)=PTENDT(JLON,JLEV)+AMAGSTOPH*PFORCET(JLON,JLEV)
+      PTENDR(JLON,JLEV,1)=PTENDR(JLON,JLEV,1)+AMAGSTOPH*PFORCEQ(JLON,JLEV)
+    ENDDO
+  ENDDO
+ENDIF
+
 !    ------------------------------------------------------------------
 !     14 - FINAL CALCULATIONS.
 !     --------------------------------------------------------------------
@@ -3219,7 +3342,6 @@ IF(LLMSE.OR.LSFORCS) THEN
   ENDDO
 ENDIF
 
-IF (LMUSCLFA) CALL ECR1D(NMUSCLFA,'PCLCT_apl',PCLCT,1,KLON)
 ! initialisations for CFU for Rainfalls
 DO JLEV = 0,KLEV
   DO JLON = KIDIA,KFDIA

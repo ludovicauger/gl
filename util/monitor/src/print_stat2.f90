@@ -14,7 +14,8 @@ SUBROUTINE print_stat2(lunout,nexp,nparver,ntimver,   &
                   show_bias,show_rmse,show_stdv,show_obs,       &
                   show_var,show_skw,show_mabe,                  &
                   period_freq,period_type,                      &
-                  output_type,lprint_seasonal,err_ind,cini_hours
+                  output_type,lprint_seasonal,err_ind,          &
+                  cini_hours,exp_offset
 
  IMPLICIT NONE
 
@@ -326,21 +327,22 @@ SUBROUTINE print_stat2(lunout,nexp,nparver,ntimver,   &
     WRITE(lunout,'(A,X,A)')'#HEADING_1',TRIM(wtext)
 
     ! Line 2
+    wtext = ''
     IF (yymm == 0 ) THEN
     ELSEIF(yymm < 13) THEN
 
-       SELECT CASE(period_freq) 
+       SELECT CASE(period_freq)
        CASE(1)
         WRITE(wtext,'(A8,A8)')'Period: ',seasonal_name2(yymm)
        CASE(3)
         WRITE(wtext,'(A8,A8)')'Period: ',seasonal_name1(yymm)
-       END SELECT 
+       END SELECT
 
     ELSEIF(yymm < 9999 .OR. (period_type == 2 .AND. period_freq == 1)) THEN
        WRITE(wtext,'(A8,I8)')'Period: ',yymm
     ELSEIF(yymm < 999999 ) THEN
-       WRITE(wtext,'(A8,I6,A2,I6)')'Period: ',        &
-       yymm,' -',monincr(yymm,period_freq-1)
+       WRITE(wtext,'(A8,I6,A1,I6)')'Period: ',        &
+       yymm,'-',monincr(yymm,period_freq-1)
     ELSE
        WRITE(wtext,'(A8,I8,A1,I8)')'Period: ',        &
        yymm,'-',yymm2
@@ -352,7 +354,7 @@ SUBROUTINE print_stat2(lunout,nexp,nparver,ntimver,   &
     IF ( show_fc_length ) THEN
 
        CALL fclen_header(( .NOT. lfcver .OR. ( nuse_fclen /= nfclengths )), &
-                         maxfclenval,uh(j,:),uf(j,:),varprop(j)%acc,wtext1)
+                         maxfclenval,uh(j,:),uf(j,:),varprop(j)%acc,MAXVAL(exp_offset),wtext1)
        WRITE(lunout,'(A,X,A)')'#HEADING_3',TRIM(wtext1)
 
     ENDIF

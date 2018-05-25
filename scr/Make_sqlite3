@@ -4,14 +4,13 @@
 # Build utilities
 #
 
-
 . header.sh
+
+BUILD_SQLITE3=$( grep BUILD_SQLITE3 $HM_LIB/util/makeup/config.$HARMONIE_CONFIG | cut -d "=" -f2 | sed "s/ //g" )
 
 cd $HM_LIB/util/sqlite3 || exit
 
 [ -d $BINDIR ] || mkdir $BINDIR
-
-BUILD_SQLITE3=$( grep BUILD_SQLITE3 $HM_LIB/util/makeup/config.$HARMONIE_CONFIG | cut -d "=" -f2 | sed "s/ //g" )
 
 if [ $BUILD_SQLITE3 == "no" ]  ; then
    BINSQLITE3=$( grep BINSQLITE3 $HM_LIB/util/makeup/config.$HARMONIE_CONFIG | cut -d "=" -f2 | sed "s/ //g" )

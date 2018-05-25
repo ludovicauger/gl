@@ -41,7 +41,7 @@ SUBROUTINE AC_CLOUD_MODEL2(                          &
 !   PBSF[X][Y] - back scatter fraction beta
 !   PEOA[X][Y] - absorption coefficient k_abs
 !   PEOD[X][Y] - scattering coefficient k_scat (D = diffuse)
-!   PEOS[Y]DIR - SW extinction coefficient k_ext, not delta-scaled 
+!   PEOS[Y]DIR - extinction coefficient k_ext, not delta-scaled 
 !   PUSA[Y]    - coefficient in numerator of upscatter fraction   (solar band)
 !   PUSB[Y]    - coefficient in denominator of upscatter fraction (solar band)
 
@@ -76,14 +76,14 @@ SUBROUTINE AC_CLOUD_MODEL2(                          &
 !   2013-11, J. Masek
 !   Ice clouds based on Edwards et al. 2007 data, unified saturation
 !   formula for cloud solar absorption, revised geometry factors for
-!   effective cloud optical depth. Upgraded to AC_CLOUD_MODEL2.
+!   effective cloud optical depth. Upgraded to AC_CLOUD_MODEL2,
 !
-!   2014-11, J. Masek
+!   2014-11, J. Masek 
 !   New ice cloud optical properties, explicit conversion of cloud
 !   water content to particle size, separated saturation for ice/liquid clouds,
 !   SW gas-cloud overlap parameterisation.
-!
-!   2016-04, J. Masek
+! 
+!   2016-12, J. Masek
 !   Unscaled SW extinction coefficients for true direct solar flux.
 !
 ! End Modifications

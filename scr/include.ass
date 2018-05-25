@@ -42,6 +42,15 @@
 #                : stabfiltn_dem_IBERIA_8Km_2009120100_111.cv.gz
 # IBERIA_2.5     : stabfiltn_dem_IBERIA_arome2.5Km_2009060100_175.bal.gz
 #                : stabfiltn_dem_IBERIA_arome2.5Km_2009060100_175.cv.gz
+# IBERIAxxm_2.5  : stab_structure_1_2012013118_248.bal.gz
+#                : stab_structure_1_2012013118_248.cv.gz
+# IBERIAxl_2.5   : stab_IBERIAxl_2.5_2012010606_248.bal.gz
+#                : stab_IBERIAxl_2.5_2012010606_248.cv.gz
+#                : stab_IBERIAxl_2.5_2012090106_240.bal.gz
+#                : stab_IBERIAxl_2.5_2012090106_240.cv.gz
+# CANARIAS_2.5   : stab_CANARIAS_2.5_2012011006_256.bal.gz
+#                : stab_CANARIAS_2.5_2012011006_256.cv.gz
+#                : stabfiltn_dem_IBERIA_arome2.5Km_2009060100_175.cv.gz
 # FINLAND_2.5    : stabfiltn_FINLAND65_20060920_168.bal.gz
 #                : stabfiltn_FINLAND65_20060920_168.cv.gz
 # IRELAND_2.5    : stabfiltn_ireland25_20060920_168.bal.gz
@@ -56,8 +65,6 @@
 #                  stabfiltn_TEST_8.bal.gz      Test structure functions for test domain
 # TEST_2.5       : stabfiltn_TEST_2.5.cv.gz     Test structure functions for test domain
 #                  stabfiltn_TEST_2.5.bal.gz    Test structure functions for test domain
-# METCOOP25      : stabfiltn_MetCoOpHires1_20060920_168.bal.gz
-#                : stabfiltn_MetCoOpHires1_20060920_168.cv.gz
 
 export f_JBCV f_JBBAL JBDIR
 
@@ -205,6 +212,18 @@ elif [ "$DOMAIN" = IBERIA_2.5 ]; then
      f_JBCV=WGSACVUNB_2.5_65L_1.5kstar_N235
      f_JBBAL=WGSABalances_2.5_65L_1.5kstar_N235
    fi
+elif [ "$DOMAIN" = IBERIAxxm_2.5 ]; then
+   JBDIR=${JBDIR-"ec:/mdy/jb_data"}
+   f_JBCV=stab_structure_1_2012013118_248.cv
+   f_JBBAL=stab_structure_1_2012013118_248.bal
+elif [ "$DOMAIN" = IBERIAxl_2.5 ]; then
+   JBDIR=${JBDIR-"ec:/mdy/jb_data"}
+   f_JBCV=stab_IBERIAxl_2.5_2012090106_240.cv
+   f_JBBAL=stab_IBERIAxl_2.5_2012090106_240.bal
+elif [ "$DOMAIN" = CANARIAS_2.5 ]; then
+   JBDIR=${JBDIR-"ec:/mdk/jb_data"}
+   f_JBCV=stab_CANARIAS_2.5_2012011006_256.cv
+   f_JBBAL=stab_CANARIAS_2.5_2012011006_256.bal
 elif [ "$DOMAIN" = FINLAND ]; then
    f_JBCV=stabfiltn_FINLAND65_20060920_168.cv
    f_JBBAL=stabfiltn_FINLAND65_20060920_168.bal
@@ -249,15 +268,14 @@ elif [ "$DOMAIN" == "TEST_2.5" ]; then
      f_JBCV=stabfiltn_TEST_2.5.cv
      f_JBBAL=stabfiltn_TEST_2.5.bal
    fi
- elif [ "$DOMAIN" == "METCOOP25" ]; then
-#   JBDIR=${JBDIR-"ec:/smz/jbdata"}
-   JBDIR=${JBDIR-"/nobackup/smhid9/sm_ridal/jbdata"}
-   f_JBCV=stabfiltn_MetCoOpHires1_20060920_168.cv
-   f_JBBAL=stabfiltn_MetCoOpHires1_20060920_168.bal
  elif [ "$DOMAIN" = METCOOP25B ]; then
    JBDIR=${JBDIR-"ec:/hirlam/harmonie_jbdata"}
-   f_JBCV=stabfiltn_MetCoOpHires2_128.cv
-   f_JBBAL=stabfiltn_MetCoOpHires2_128.bal
+   f_JBCV=stab_mix_METCOOP25B_janjun_992.cv
+   f_JBBAL=stab_mix_METCOOP25B_janjun_992.bal
+ elif [ "$DOMAIN" = METCOOP25C ]; then
+   JBDIR=${JBDIR-"ec:/hirlam/harmonie_jbdata"}
+   f_JBCV=stabfiltn_METCOOP25C_65_jbconv.cv
+   f_JBBAL=stabfiltn_METCOOP25C_65_jbconv.bal
  elif [ "$DOMAIN" = HarmEPS_1 ]; then
    # Old corrupted structure functions
    #   f_JBCV=stabfiltn_HarmonEPS1_int_128.cv
@@ -270,6 +288,10 @@ elif [ "$DOMAIN" == "TEST_2.5" ]; then
    JBDIR=${JBDIR-"ec:/tu1/jbdata"}
    f_JBCV=stabfiltn_TURKEY25L65_20060920_168.cv
    f_JBBAL=stabfiltn_TURKEY25L65_20060920_168.bal
+ elif [ "$DOMAIN" == "NETHERLANDS" ]; then
+     JBDIR=ec:/nkn/jbdata
+     f_JBCV=stabfiltn_NL800_cy38_FC06.cv
+     f_JBBAL=stabfiltn_NL800_cy38_FC06.bal
  elif [ $JB_INTERPOL == "no" ] ; then
 
    f_JBCV=undefined
@@ -370,43 +392,45 @@ TIMEWINDOW=6
 export REDZONE=100.
 export REDNMC=0.9
 
-if [ "$DOMAIN" = RCR_POLAR ]; then
+case $DOMAIN in
+ RCR_POLAR)
    REDNMC=1.9
-elif [ "$DOMAIN" = SCANDINAVIA_5.5 ]; then
+ ;;
+ SCANDINAVIA_5.5)
    REDNMC=0.6
    REDZONE=250.
-elif [ "$DOMAIN" = METCOOP25B ]; then
+ ;;
+ METCOOP25B|METCOOP25C|SWEDEN_2.5)
    REDNMC=0.6
    REDZONE=150.
-elif [ "$DOMAIN" = HarmEPS_1 ]; then
+ ;;
+ HarmEPS_1)
    REDNMC=0.6
    REDZONE=150.
-elif [ "$DOMAIN" = SWEDEN_2.5 ]; then
+ ;;
+ DENMARK)
+   REDNMC=0.6
+ ;;
+ DKCOEXP|DKA|NEA|IGA)
    REDNMC=0.6
    REDZONE=150.
-elif [ "$DOMAIN" = DENMARK ]; then
+ ;;
+ IRELAND25)
    REDNMC=0.6
-elif [ "$DOMAIN" = DKCOEXP ]; then
-   REDNMC=0.6
-   REDZONE=150.
-elif [ "$DOMAIN" = DKA ]; then
-   REDNMC=0.6
-   REDZONE=150.
-elif [ "$DOMAIN" = NEA ]; then
+ ;;
+ IBERIAxl_2.5|IBERIAxxm_2.5)
    REDNMC=0.6
    REDZONE=150.
-elif [ "$DOMAIN" = IGA ]; then
+ ;;
+ FINLAND)
    REDNMC=0.6
-   REDZONE=150.
-elif [ "$DOMAIN" = IRELAND25 ]; then
-   REDNMC=0.6
-elif [ "$DOMAIN" = FINLAND ]; then
-   REDNMC=0.6
-elif [ "$DOMAIN" = IRELAND25 ]; then
-   REDNMC=0.6
-elif [ "$DOMAIN" = SCANDINAVIA -a "${OLDSTRFUN-no}" = yes ]; then
+ ;;
+ SCANDINAVIA)
+  if [ "${OLDSTRFUN-no}" = yes ]; then
    REDNMC=1.0
-fi
+  fi
+ ;;
+esac
 
 export TIMEWINDOW REDNMC REDZONE
 
@@ -425,21 +449,55 @@ esac
 export NBZONVAR_EW
 
 #---------------------------------------------------
+# USEOBSOUL: HOW TO PROCESS CONVENTIONAL BUFR
+#        1=> BATOR READS OBSOUL FILE
+#        0=> BATOR READS CONVENTIONAL BUFR DIRECTLY 
+#---------------------------------------------------
+export USEOBSOUL=1
+
+#---------------------------------------------------
+# Configure OULAN_BUFR
+#---------------------------------------------------
+
+if  [[  $USEOBSOUL -eq 1  ]]; then
+#---------------------------------------------------
+#--- Verbose Output
+#---------------------------------------------------
+    export LBUFRDEBUGBUOY=0
+    export LBUFRDEBUGSYNOP=0
+    export LBUFRDEBUGPILOT=0
+    export LBUFRDEBUGTEMP=0
+    export DEBUGMESS=36
+
+#---------------------------------------------------
+#--- Process new BUFR formats (1) or not (0)
+#---------------------------------------------------
+    export LNEWSYNOPBUFR=0
+    export LNEWSHIPBUFR=0
+    export LNEWBUOYBUFR=0
+    export LNEWTEMPBUFR=0
+fi
+
+#---------------------------------------------------
 # LIST OBSERVATIONS TO USE (0: NO; 1: YES)
 #---------------------------------------------------
 export SYNOP_OBS=1             # All SYNOP including SHIP
 export AIRCRAFT_OBS=1          # AMDAR, AIREP, ACARS
+export MODESEHS_OBS=0          # Mode-S EHS 
 export BUOY_OBS=1              # BUOY
 export TEMP_OBS=1              # TEMP, TEMPSHIP
 export PILOT_OBS=1             # Pilot, Europrofiler
-export CONV_SOURCE=mars        # mars: data from mars 
-                               # gts: "raw" GTS BUFR, 
-                               # local: DIY -- good luck!
+export CONV_SOURCE=mars        # mars: data from mars
+                               # gts: "raw" GTS BUFR
+                               # knmi: Dutch conventional BUFR
+                               # mcp: MetCoOp conventional BUFR
+                               # metie: Irish conventional BUFR
 export AMV_OBS=0               # Satob geowind
 export AMV_SOURCE=mars         # ears:EUMETCast|mars:MARS|local:NWCSAF (N/A)
 export SEVIRI_OBS=0            # Seviri radiances
 export AMSUA_OBS=0             # AMSU-A
 export AMSUB_OBS=0             # AMSU-B, MHS
+export ATMS_OBS=0              # ATMS
 export ATOVS_SOURCE=mars       # local: EUMETCast; 
                                # mars: data from MARS
                                # hirlam: hirlam radiance template 
@@ -451,11 +509,11 @@ export SCATT_OBS=0             # Scatterometer data not defined everywhere
 export LIMB_OBS=0              # LIMB observations, GPS Radio Occultations
 export RADAR_OBS=0             # Radar 
 export GNSS_OBS=0              # GNSS
+export SGNSS_OBS=0             # slant-GNSS
 
+# 
 #-- choice of ODB bases
 # 
-#-- for conventional observations only
-types_BASE=conv
 if  [[  $IASI_OBS -eq 1  ]]; then
     # adding iasi
     types_BASE="$types_BASE iasi"
@@ -472,6 +530,10 @@ if [[  $AMSUB_OBS -eq 1  ]]; then
     # adding ATOVS amsub/mhs
     types_BASE="$types_BASE amsub"
 fi
+if [[  $ATMS_OBS -eq 1  ]]; then
+    # adding ATMS
+        types_BASE="$types_BASE atms"
+fi
 if [[ ( $SCATT_OBS -eq 1 ) ]]; then
     # adding ascat/qscat
     types_BASE="$types_BASE ascat"
@@ -479,6 +541,10 @@ fi
 if  [[  $RADAR_OBS -eq 1  ]]; then
     # adding radar
     types_BASE="$types_BASE radarv"
+fi
+if  [[  $LIMB_OBS -eq 1  ]]; then
+    # adding GPSro
+    types_BASE="$types_BASE gpsro"
 fi
 
 #---------------------------------------------------
@@ -497,7 +563,7 @@ export LVARBC_GNSS=T            # Switch for GNSS varbc
 # BIAS CORRECTION SETTINGS
 #---------------------------------------------------
 export LVARBC="F"        # T|F
-[ $AMSUA_OBS -eq 1 -o $AMSUB_OBS -eq 1 \
+[ $AMSUA_OBS -eq 1 -o $AMSUB_OBS -eq 1 -o $ATMS_OBS -eq 1  \
   -o $IASI_OBS -eq 1 -o $SEVIRI_OBS -eq 1 \
   -o \( $GNSS_OBS -eq 1 -a $LVARBC_GNSS = T \) ] && LVARBC="T"
 
@@ -505,37 +571,6 @@ export LVARBC="F"        # T|F
 # Start with empty VARBC coefficients
 export VARBC_COLD_START=yes # yes|no
 
-if [ $FCINT -ne "06" ] ; then
-  VARBC_COLD_START=yes # yes|no
-fi
-
-#
-#
-#
-
-#---------------------------------------------------
-# USEOBSOUL: HOW TO PROCESS CONVENTIONAL BUFR
-#        1=> BATOR READS OBSOUL FILE
-#        0=> BATOR READS CONVENTIONAL BUFR DIRECTLY 
-#---------------------------------------------------
-export USEOBSOUL=1
-
-#---------------------------------------------------
-# Configure OULAN_BUFR
-#---------------------------------------------------
-
-#--- Verbose Output
-export LBUFRDEBUGBUOY=0
-export LBUFRDEBUGSYNOP=0
-export LBUFRDEBUGPILOT=0
-export LBUFRDEBUGTEMP=0
-export DEBUGMESS=36
-
-#--- Process new BUFR formats (1) or not (0)
-export LNEWSYNOPBUFR=0
-export LNEWSHIPBUFR=0
-export LNEWBUOYBUFR=0
-export LNEWTEMPBUFR=0
 # Make sure ODB always gets valid time information
 # This is used in case a pool as no observations
 export BASETIME=$DTG

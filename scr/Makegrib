@@ -11,4 +11,4 @@
 
 MAKEGRIB_VERSION=${MAKEGRIB_VERSION:-Makegrib_gribex}
 
-$MAKEGRIB_VERSION ${*} || exit 1
+Makegrib_$MAKEGRIB_VERSION ${*} || exit 1

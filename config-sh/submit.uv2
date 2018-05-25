@@ -115,12 +115,16 @@ $par_job{ZENV9}           = 'export MPI_BUFS_PER_PROC=$((1024*4))' ;
                 'Build_rootpack','Build_pack',
                 'Build_master','Build_others',
                 'Makeup','Makeup_configure',
-                'Prep_ini_surfex','Bator',
+                'Prep_ini_surfex',
+                'Bator','Bator_conv_sfc','Bator_conv',
+                'Bator_sevb','Bator_amsua','Bator_amsub',
+                'Bator_atms','Bator_iasi','Bator_paob',
+                'Bator_ascat','Bator_radar','Bator_gpsro',
                 'Blend','Archive_mars','OI_main','Addsurf',
                 'gl_bd','e927_bd',
                 'Fldver','AccuFldver','PlotFldver',
                 'Prepare_pgd_fa','Prepare_pgd_lfi',
-                'Oulan','odb2ascii');
+                'Prepare_ob','Oulan','odb2ascii');
 
 # Parallell jobs
 @par_list    = ('Dfi','Forecast','Minim','Screening','Canari','Postpp',
@@ -145,7 +149,12 @@ $job_list{'Build_rootpack'}{'NODES'}    =  $submit_type.' -l ncpus=8';
 $job_list{'Build_rootpack'}{'ZGMK_THREADS'} =  'export GMK_THREADS='.$ngmk_threads;
 
 # Bator/Canari
-$job_list{'Bator'}{'ZNPOOLS'} = 'export NPOOLS='.$npools ;
+for $task ( 'Bator','Bator_conv_sfc','Bator_conv',
+            'Bator_sevb','Bator_amsua','Bator_amsub',
+            'Bator_atms','Bator_iasi','Bator_paob',
+            'Bator_ascat','Bator_radar','Bator_gpsro' ){
+    $job_list{$task}{'ZNPOOLS'} = 'export NPOOLS='.$npools ;
+}
 $job_list{'Canari'}{'ZNPOOLS_CANARI'} = 'export NPOOLS_CANARI='.$npools_canari ;
 
 # Variational jobs are 1D

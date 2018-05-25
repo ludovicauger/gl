@@ -8,7 +8,7 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 USE LFI_PRECISION
 IMPLICIT NONE
 !****
-!      Sous-programme de REORDONNANCEMENT des coefficients d'un champ horizontal spectral
+!      Sous-programme de REORDONNACEMENT des coefficients d'un champ horizontal spectral
 !      destine a etre ecrit sur un fichier ARPEGE/ALADIN, ou bien qui vient
 !      d'etre lu.
 !
@@ -112,7 +112,7 @@ ELSE
   ENDDO
 ENDIF
 
-END SUBROUTINE FAREOR_LAM
+END SUBROUTINE
 
 SUBROUTINE FAREOR_GLO
 
@@ -152,13 +152,13 @@ ELSE
   ENDDO
 ENDIF
 
-END SUBROUTINE FAREOR_GLO
+END SUBROUTINE
 
 
 #include "facom2.llmoer.h"
 #include "facom2.ixnvms.h"
 
-END SUBROUTINE FAREOR_MT64
+END SUBROUTINE
 
 ! Oct-2012 P. Marguinaud 64b LFI
 SUBROUTINE FAREOR64                                      &
@@ -180,7 +180,7 @@ IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 CALL FAREOR_MT64                                             &
 &                     (FA,  KREP, KNUMER, PCHAMM, PCHAMF, LDFTOM)
 
-END SUBROUTINE FAREOR64
+END SUBROUTINE
 
 SUBROUTINE FAREOR                                        &
 &                     (KREP, KNUMER, PCHAMM, PCHAMF, LDFTOM)
@@ -201,7 +201,7 @@ IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 CALL FAREOR_MT                                                 &
 &                     (FA,  KREP, KNUMER, PCHAMM, PCHAMF, LDFTOM)
 
-END SUBROUTINE FAREOR
+END SUBROUTINE
 
 SUBROUTINE FAREOR_MT                                         &
 &                     (FA, KREP, KNUMER, PCHAMM, PCHAMF, LDFTOM)
@@ -223,11 +223,11 @@ INTEGER (KIND=JPLIKB)  INUMER                                 ! IN
 INUMER     = INT (    KNUMER, JPLIKB)
 
 CALL FAREOR_MT64                                             &
-&                     (FA, IREP, INUMER, PCHAMM, PCHAMF, LDFTOM)
+&                     (FA, KREP, KNUMER, PCHAMM, PCHAMF, LDFTOM)
 
 KREP       = INT (      IREP, JPLIKM)
 
-END SUBROUTINE FAREOR_MT
+END SUBROUTINE
 
 !INTF KREP            OUT                                                              
 !INTF KNUMER        IN                                                                 

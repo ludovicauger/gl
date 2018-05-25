@@ -190,7 +190,7 @@ SUBROUTINE ACTKEHMT ( KIDIA,KFDIA,KLON,KLEV,LDZ0H,&
 !       I. Bastak-Duran 15-Jul-2012 : major rewriting.
 !       I. Bastak-Duran 20-Oct-2014 : adapting entry/output to ACHMT &
 !                                     new surface handling.
-!       J. Masek           Sep-2016 : Correct interpolation for lowest
+!       J. Masek           Dec-2016 : Correct interpolation for lowest
 !                                     model level below observation height.
 !-----------------------------------------------------------------------
 
@@ -419,6 +419,7 @@ DO JLEV=1,KLEV
   ENDDO
 ENDDO
 
+
 DO JLON=KIDIA,KFDIA
 ! ZU        : MODULE DU VENT DE SURFACE.
 !           : SURFACE WIND SPEED.
@@ -594,9 +595,9 @@ DO JLON=KIDIA,KFDIA
   & +PRS(JLON)*PTS(JLON))  
 
 ! ZSTA      : APPROXIMATION DE DELTA(PHI)*DELTA(LN(THETA)).
-!           : APPROXIMATION OF DELTA(PHI)*DELTA(LN(THETA)).
+!            : APPROXIMATION OF DELTA(PHI)*DELTA(LN(THETA)).
   ZSTA=ZDPHI(JLON,KLEV)*(PR(JLON,KLEV)*PT(JLON,KLEV)+RKAPPA &
-   &  *ZDPHI(JLON,KLEV)-PRS(JLON)*PTS(JLON))*PRTI(JLON)
+   & *ZDPHI(JLON,KLEV)-PRS(JLON)*PTS(JLON))*PRTI(JLON)
 
 !Ri_dry = Ri*,Ri** at surface
   PMRIPP(JLON,KLEV)=ZSTA/ZCIS(JLON)

@@ -1,5 +1,7 @@
 #!/bin/bash
 
+set -x 
+
 #
 # Various tests to check the consistency between gl and gl_grib_api
 #
@@ -9,26 +11,20 @@ ulimit -S -m unlimited || ulimit -m
 
 set -xa
 
-export HM_LIB=/local_disk/dev/gl_grib_api_branch
+export HM_LIB=$HOME//dev/gl_grib_api_branch
 export GRIB_TEMPLATES_PATH=/usr/share/grib_api/samples/
 export GRIB_SAMPLES_PATH=/usr/share/grib_api/samples/
 export GRIB_DEFINITION_PATH=$HM_LIB/definitions:/usr/share/grib_api/definitions
-export LOCAL_DEFINITION_TEMPLATES=/local_disk/local/harmonie/trunk/util/auxlibs/gribex_370/gribtemplates/
-export BUFR_TABLES=/local_disk/scratch/hm_home/testbed_trunk_13211_child/lib/util/auxlibs/bufr_383MF/bufrtables/
+export LOCAL_DEFINITION_TEMPLATES=/local_disk/scratch/hm_home/build_trunk_15857/lib/util/auxlibs/gribex_000370/gribtemplates
+export ECMWF_LOCAL_TABLE_PATH=/local_disk/scratch/hm_home/build_trunk_15857/lib/util/auxlibs/gribex_000370/gribtables
 
-BINDIR=/local_disk/dev/gl_grib_api_branch/redhat64.gfortran447.nompi/bin
-BINDIRGL=/local_disk/dev/gl/redhat64.gfortran447.nompi/bin
-BINDIRGL=/local_disk/dev/gl/redhat64.gfortran447.nompi/bin
+
+BINDIRNEW=/home/a000864/dev/gl_grib_api_branch/redhat70.gfortran482.nompi/bin
+BINDIRREF=/home/a000864/dev/gl_grib_api_meps_preop_grib2/redhat70.gfortran482.nompi/bin
+BINDIRGL=/home/a000864/dev/gl_mcp_preop/redhat70.gfortran482.nompi/bin
 
 rm -f diff.* log.*
 
-ln -sf ../scr/allsynop.list synop.list
-ln -sf ../scr/alltemp.list temp.list
-
-FG=data/ICMSHHARM+0006
-# Get the max ext
-$BINDIRGL/domain_prop $FG -f -MAX_EXT
-$BINDIR/domain_prop_grib_api $FG -f -MAX_EXT
 
 ######################################
 ######################################
@@ -38,337 +34,70 @@ $BINDIR/domain_prop_grib_api $FG -f -MAX_EXT
 ######################################
 ######################################
 
-rm -f MUSC*
-./Harm2musc
-./Harm2musc_gl_grib_api
+#rm -f MUSC*
+#./Harm2musc
+#./Harm2musc_gl_grib_api
 
-$BINDIR/xtool -f -f1 MUSC.fa.gl -f2 MUSC.fa.gl_grib_api -of SCREEN -s > diff.muscfa
-$BINDIR/xtool -l -f1 MUSC_gl.lfi -f2 MUSC_gl_grib_api.lfi -of SCREEN -s > diff.musclfi
-
-###################
-###################
-###################
-# Create single_obs
-###################
-###################
-###################
-
-FG=data/ICMSHHARM+0006
-# Get the domain centre point
-LAT=$( $BINDIRGL/domain_prop -4JB $FG -f | grep ELATC | cut -d"=" -f2  | sed 's/ //g' )
-LON=$( $BINDIRGL/domain_prop -4JB $FG -f | grep ELONC | cut -d"=" -f2  | sed 's/ //g' )
-
-# Extract temperature at 500hPa in the centre of the domain
-cat > namgpt.gl << EOF
- &NAMINTERP
- OUTGEO%NLON       =   1 ,
- OUTGEO%NLAT       =   1,
- OUTGEO%NLEV       =  -1,
- OUTGEO%PROJECTION =   0,
- OUTGEO%ARAKAWA    =  'A',
- ORDER             =   0,
- PPPKEY(1:1)%ppp  = 011,
- PPPKEY(1:1)%lll  = 500,
- PPPKEY(1:1)%ttt  = 100,
- PPPKEY(1:1)%nnn  = 000,
- LINTERP_FIELD     = F,
- GPLAT          = $LAT,
- GPLON          = $LON,
- LWRITE_PPONLY=T,
-/
-EOF
-
-$BINDIRGL/gl -f $FG -n namgpt.gl -s || exit
-mv gp2008100100+006 gp2008100100+006.gl
-
-# Get the domain centre point
-LAT=$( $BINDIR/domain_prop_grib_api -4JB $FG -f | grep ELATC | cut -d"=" -f2  | sed 's/ //g' )
-LON=$( $BINDIR/domain_prop_grib_api -4JB $FG -f | grep ELONC | cut -d"=" -f2  | sed 's/ //g' )
-
-# Extract temperature at 500hPa in the centre of the domain
-cat > namgpt.gl_grib_api << EOF
- &NAMINTERP
- OUTGEO%NLON       =   1 ,
- OUTGEO%NLAT       =   1,
- OUTGEO%NLEV       =  -1,
- OUTGEO%GRIDTYPE   =   'regular_ll',
- OUTGEO%ARAKAWA    =  'A',
- ORDER             =   0,
- PPPKEY(1:1)%shortname  = 't',
- PPPKEY(1:1)%level  = 500,
- PPPKEY(1:1)%levtype  = 'isobaricInhPa',
- PPPKEY(1:1)%nnn  = 000,
- LINTERP_FIELD     = F,
- GPLAT          = $LAT,
- GPLON          = $LON,
- LWRITE_PPONLY=T,
-/
-EOF
-
-$BINDIR/gl_grib_api -f $FG -n namgpt.gl_grib_api -s || exit
-mv gp20081001_0000+006 gp2008100100+006.gl_grib_api
-cat gp2008* > diff.gp
-
-# Check the Climate/PGD file fix
-
-ln -sf data/m08 Const.Clim.08
-ln -sf data/PGD_prel.lfi .
-EZONE=11
+#$BINDIR/xtool -f -f1 MUSC.fa.gl -f2 MUSC.fa.gl_grib_api -of SCREEN -s > diff.muscfa
+#$BINDIR/xtool -l -f1 MUSC_gl.lfi -f2 MUSC_gl_grib_api.lfi -of SCREEN -s > diff.musclfi
 
 
-cat > namfixpgd_gl << EOF
-&naminterp
- INPUT_FORMAT='FA'
- OUTPUT_FORMAT='memory',
- INFILE='Const.Clim.08'
- READKEY(1:1)%NAME='SURFGEOPOTENTIEL',
- ISTOP=-$EZONE,
- JSTOP=-$EZONE,
-/
-&naminterp
- OUTPUT_FORMAT='FIXZS',
- INPUT_FORMAT='lfi'
- INFILE='PGD_prel.lfi'
-/
-&naminterp
- INPUT_FORMAT='memory'
- OUTPUT_FORMAT='lfi',
- OUTFILE='PGD'
-/
-EOF
+if [ 1 -eq 0 ] ;then
 
-cat > namfixpgd_gl_grib_api << EOF
-&naminterp
- INPUT_FORMAT='FA'
- OUTPUT_FORMAT='memory',
- INFILE='Const.Clim.08'
- READKEY(1:1)%FANAME='SURFGEOPOTENTIEL',
- ISTOP=-$EZONE,
- JSTOP=-$EZONE,
-/
-&naminterp
- OUTPUT_FORMAT='FIXZS',
- INPUT_FORMAT='lfi'
- INFILE='PGD_prel.lfi'
-/
-&naminterp
- INPUT_FORMAT='memory'
- OUTPUT_FORMAT='lfi',
- OUTFILE='PGD'
-/
-EOF
-
-$BINDIRGL/gl -n namfixpgd_gl > log.pgdfix.gl || exit 
-mv PGD.lfi PGD.lfi.gl
-$BINDIR/gl_grib_api -n namfixpgd_gl_grib_api > log.pgdfix.gl_grib_api || exit 
-mv PGD.lfi PGD.lfi.gl_grib_api
-$BINDIR/xtool -l -f1 PGD.lfi.gl -f2 PGD.lfi.gl_grib_api -of SCREEN  > diff.fixpgd
-
+#
 # Conversion of LFI to GRIB
+#
 
 $BINDIRGL/gl -c data/AROMOUT_.0006.lfi -o testlfi.gl > log.c_gl
 $BINDIR/gl_grib_api -c data/AROMOUT_.0006.lfi -o testlfi.gl_grib_api > log.c_gl_grib_api
-$BINDIR/xtool -f1 testlfi.gl -f2 testlfi.gl_grib_api -of SCREEN  > diff.clean_convert
+grib_count testlfi.gl
+grib_count testlfi.gl_grib_api
+$BINDIRGL/gl -m testlfi.gl > log.l_gl
+$BINDIRGL/gl -m testlfi.gl_grib_api > log.l_gl_grib_api
+$BINDIRGL/xtool -f1 testlfi.gl -f2 testlfi.gl_grib_api -of SCREEN  > diff.clean_convert
 
 
 
-# Extraction of vobs files
-
-cat << EOF > oextr.dat
-&oextr
-   year    =2008
-   month   =09
-   day     =30
-   hour    =18
-   luse_list = T,
-   nlev_t = 10,
-   PRES_T  =   925.,850.,700.,500.,400.,300.,200.,150.,100.,50.,
-/
-EOF
-
-ln -sf data/obver2008093018 ob2008093018
-$BINDIR/obsextr < oextr.dat > log.obsextr.gl_grib_api || exit
-mv vobs2008093018 vobs2008093018.gl_grib_api
-$BINDIRGL/obsextr < oextr.dat > log.obsextr.gl || exit
-mv vobs2008093018 vobs2008093018.gl
-diff vobs2008* > diff.vobs
-
-
-# Fldextr AROME@06
-rm -f fort.*
-
-ln -sf data/ICMSHHARM+0006 fort.10
-
-cat > fldextr.dat << EOF
- &NAMFLD
-  MODEL   = 3
-  EXP     = 'arome_old'
-  land_limit=0.,
-  iexclude = 0,
-  NLEV_T  = 9,
-  PRES_T  = 1000.,925.,850.,700.,600.,500.,400.,300.,250.,
-  /
-EOF
-$BINDIRGL/fldextr > log_arome_06.fldextr || exit
-
-cat > fldextr.dat << EOF
- &NAMFLD
-  MODEL   = 3
-  EXP     = 'arome_new'
-  land_limit=0.,
-  iexclude = 0,
-  NLEV_T  = 9,
-  PRES_T  = 1000.,925.,850.,700.,600.,500.,400.,300.,250.,
-  /
-EOF
-$BINDIR/fldextr_grib_api > log_arome_06.fldextr_grib_api || exit
-
-diff vfldarome*06 > diff.vfldarome_06
-
-
+#
 # Conversion of FA to GRIB using namelist
+#
 $BINDIRGL/gl        -n namelist_master_gl          -p data/ICMSHHARM+0006 > log_master.gl
 $BINDIR/gl_grib_api -n namelist_master_gl_grib_api -p data/ICMSHHARM+0006 > log_master.gl_grib_api || exit 
 
 N=1
-$BINDIR/xtool -f1 test${N}.gl -f2 test${N}.gl_grib_api -of SCREEN  > diff.${N}
-N=2
-$BINDIR/xtool -f1 test${N}.gl -f2 test${N}.gl_grib_api -of SCREEN  > diff.${N}
-N=3
-$BINDIR/xtool -f1 test${N}.gl -f2 test${N}.gl_grib_api -of SCREEN  > diff.${N}
+for N in 1 2 3 ; do
+ $BINDIRGL/xtool -f1 test${N}.gl -f2 test${N}.gl_grib_api -of SCREEN  > diff.${N}
+done
+
+fi
+
+# Fldextr AROME@06
+rm -f fort.*
+ln -sf ../scr/allsynop.list synop.list
+ln -sf ../scr/alltemp.list temp.list
+
+ln -sf data/ICMSHHARM+0006 fort.10
 
 
-# Fldextr ECMWF@06
-
-ln -sf data/201305141806.mars.grib1 fort.10
+for T in REF NEW ; do
 
 cat > fldextr.dat << EOF
  &NAMFLD
-  MODEL   = 5
-  EXP     = 'ecmwf_old'
+  MODEL   = 3
+  EXP     = 'arome_$T'
   land_limit=0.,
   iexclude = 0,
   NLEV_T  = 9,
   PRES_T  = 1000.,925.,850.,700.,600.,500.,400.,300.,250.,
   /
 EOF
-$BINDIRGL/fldextr > log.fldextr_ecmwf_06 || exit
 
-ln -sf data/201305141806.mars fort.10
-cat > fldextr.dat << EOF
- &NAMFLD
-  MODEL   = 5
-  EXP     = 'ecmwf_new'
-  land_limit=0.,
-  iexclude = 0,
-  NLEV_T  = 9,
-  PRES_T  = 1000.,925.,850.,700.,600.,500.,400.,300.,250.,
-  /
-EOF
-$BINDIR/fldextr_grib_api > log.fldextr_grib_api_ecmwf_06 || exit
-
-diff vfldecmwf_*06 > diff.vfld_ecmwf_06
+A=BINDIR$T
+${!A}/fldextr_grib_api > log_arome_06.fldextr_$T || exit
 
 
-# Fldextr ECMWF@00
+done 
 
-ln -sf data/201305150000.mars.grib1 fort.10
+diff vfldarome*06 > diff.vfldarome_06
 
-cat > fldextr.dat << EOF
- &NAMFLD
-  MODEL   = 5
-  EXP     = 'ecmwf_old'
-  land_limit=0.,
-  iexclude = 0,
-  NLEV_T  = 9,
-  PRES_T  = 1000.,925.,850.,700.,600.,500.,400.,300.,250.,
-  /
-EOF
-$BINDIRGL/fldextr > log.fldextr_ecmwf_00 || exit
-
-ln -sf data/201305150000.mars fort.10
-
-cat > fldextr.dat << EOF
- &NAMFLD
-  MODEL   = 5
-  EXP     = 'ecmwf_new'
-  land_limit=0.,
-  iexclude = 0,
-  NLEV_T  = 9,
-  PRES_T  = 1000.,925.,850.,700.,600.,500.,400.,300.,250.,
-  /
-EOF
-$BINDIR/fldextr_grib_api > log.fldextr_grib_api_ecmwf_00 || exit
-
-diff vfldecmwf_*00 > diff.vfldecmwf_00
-
-
-
-# Fldextr HIRLAM@48
-
-ln -sf data/fc20130604_18+048   fort.10
-ln -sf data/fc20130604_18+048ve fort.11
-
-cat > fldextr.dat << EOF
- &NAMFLD
-  MODEL   = 0
-  EXP     = 'hirlam_old'
-  land_limit=0.,
-  iexclude = 4,
-  NLEV_T  = 9,
-  PRES_T  = 1000.,925.,850.,700.,600.,500.,400.,300.,250.,
-  /
-EOF
-$BINDIRGL/fldextr > log_hirlam_48.fldextr || exit
-
-cat > fldextr.dat << EOF
- &NAMFLD
-  TOPLEV=-1,
-  MODEL   = 0
-  EXP     = 'hirlam_new'
-  land_limit=0.,
-  iexclude = 4,
-  NLEV_T  = 9,
-  PRES_T  = 1000.,925.,850.,700.,600.,500.,400.,300.,250.,
-  /
-EOF
-$BINDIR/fldextr_grib_api > log_hirlam_48.fldextr_grib_api || exit
-
-diff vfldhirlam*48 > diff.vfldhirlam_48
-
-	
-rm -f fldextr.dat fort.*
-
-cat > fldextr.dat << EOF
- &NAMFLD
-  MODEL   = -1
-  EXP     = 'hlold'
-  land_limit=0.01,
-  iexclude = 4,
-  NLEV_T  = 9,
-  PRES_T  = 1000.,925.,850.,700.,600.,500.,400.,300.,250.,
-  /
-EOF
-
-ln -sf 	data/fc20130604_18+048   fort.10
-ln -sf 	data/fc20130604_18+048md fort.11
-$BINDIRGL/fldextr > log.fldextr.gl.hl || exit
-
-cat > fldextr.dat << EOF
- &NAMFLD
-  TOPLEV=-1,
-  MODEL   = -1
-  EXP     = 'hlnew'
-  land_limit=0.01,
-  iexclude = 4,
-  NLEV_T  = 9,
-  PRES_T  = 1000.,925.,850.,700.,600.,500.,400.,300.,250.,
-  /
-EOF
-
-$BINDIR/fldextr_grib_api > log.fldextr.gl_grib_api.hl || exit
-
-diff vfldhl* > diff.vfldhl_06
-
-#rm fort.*
 

@@ -1,7 +1,7 @@
 SUBROUTINE openfa(klun,infile,geo,key,knrec,hnrec)
 
  !
- ! Ulf Andrae, SMHI, 2006-2013
+ ! Ulf Andrae, SMHI, 2006-2017
  !
 
  USE glkind, ONLY: jpim,jprb
@@ -11,10 +11,10 @@ SUBROUTINE openfa(klun,infile,geo,key,knrec,hnrec)
 
  IMPLICIT NONE
 
- INTEGER(KIND=jpim),    INTENT(IN   )  :: klun
- CHARACTER(LEN=*),      INTENT(IN   )  :: infile
- TYPE(geometry),        INTENT(INOUT)  :: geo
- TYPE(grib_api_key),    INTENT(INOUT)  :: key
+ INTEGER(KIND=jpim),    INTENT(IN   ) :: klun
+ CHARACTER(LEN=*),      INTENT(IN   ) :: infile
+ TYPE(geometry),        INTENT(INOUT) :: geo
+ TYPE(grib_api_key),    INTENT(INOUT) :: key
  INTEGER(KIND=jpim),    INTENT(OUT  ) :: knrec
  INTEGER(KIND=jpim),    INTENT(OUT  ) :: hnrec
 
@@ -30,7 +30,7 @@ SUBROUTINE openfa(klun,infile,geo,key,knrec,hnrec)
 
  hnrec = 0
 
- IF ( printlev > 0 ) WRITE(6,'(2A)')'Open:', TRIM(infile)
+ WRITE(6,'(1X,2A)')'Open:', TRIM(infile)
 
  CALL lfiouv(iret,klun,.true.,TRIM(infile),'OLD',.true.,.false.,0,1,knrec)
 

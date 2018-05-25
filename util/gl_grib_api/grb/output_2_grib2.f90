@@ -6,17 +6,17 @@ SUBROUTINE output_2_grib2(inkey,     &
  !
  ! Output to GRIB2
  !
- ! Ulf Andrae, 2013, SMHI
- ! This is so far only a copy of the GRIB1 routine...
+ ! Ulf Andrae, 2017, SMHI
  !
 
  ! Modules
 
- USE glkind, ONLY: jpim,jprb
+ USE glkind,           ONLY : jpim,jprb
  USE typez,            ONLY : geometry,grib_api_key
  USE grib_api
+ USE grib_api_list,    ONLY : lmakemean
  USE namelist_control, ONLY : readkey,outgeo,printlev,  &
-                              rmisval,imisval
+                              rmisval,imisval,typeofgp
 
  IMPLICIT NONE
 
@@ -28,15 +28,32 @@ SUBROUTINE output_2_grib2(inkey,     &
 
  ! Local
 
- INTEGER(KIND=jpim) :: j,iret,iid,oid,in_gribid
+ INTEGER(KIND=jpim) :: j,iret,oid,in_gribid, &
+                       tri2pdtn(0:4),tri2pdtnm(0:4), &
+                       out_gribid, &
+                       d,pc,pn,tosp
+
+ INTEGER(KIND=kindofsize_t) :: byte_size
 
  CHARACTER(LEN=200) :: infile
- LOGICAL :: lbitmap
- 
+
+ CHARACTER(LEN=1), ALLOCATABLE :: message(:)
+ CHARACTER(LEN=5) :: tri2steptype(0:4)
+
+ LOGICAL :: lprint_info
  
  ! ----------------------------------------------------------------
 
- lbitmap = .FALSE.
+ tri2pdtn(0) = 0
+ tri2pdtn(2) = 8
+ tri2pdtn(4) = 8
+
+ tri2pdtnm(0) = 1
+ tri2pdtnm(2) = 11
+ tri2pdtnm(4) = 11
+
+ tri2steptype(0) = 'instant'
+
 
  !        
  ! Create a new gribfile
@@ -46,17 +63,12 @@ SUBROUTINE output_2_grib2(inkey,     &
     WRITE(6,*)'No fields found, no output file written'
     RETURN 
  ENDIF
-
  
- ! Clone a GRIB1 message from a suitable example
- CALL getenv('GRIB_SAMPLES_PATH', infile)
- infile=TRIM(infile)//'/regular_ll_sfc_grib2.tmpl'
- CALL grib_open_file(iid,infile,'r')
- CALL grib_new_from_file(iid,in_gribid)
- CALL grib_close_file(iid)
+ ! Clone a GRIB2 message from a suitable example
+ CALL grib_new_from_samples(in_gribid,'GRIB2')
 
  ! Set all constant variables for this file
- CALL prep_grib2(in_gribid,inkey,outgeo,lbitmap,imisval,rmisval)
+ CALL prep_grib2(in_gribid,inkey,outgeo)
 
 
  CALL grib_open_file(oid,outfile,'w',iret)
@@ -68,59 +80,117 @@ SUBROUTINE output_2_grib2(inkey,     &
  IF (printlev > 0 ) WRITE(6,*)'Writing to:',TRIM(outfile)
 
  !
- ! Check if we have any missing data
- !
-
- DO j=1,nreadkey
-    IF ( ANY(ABS(allfld(:,j)-rmisval)<1.e-6_jprb)) THEN
-       lbitmap = .TRUE.
-       WRITE(6,*)'Bitmap is on and missing data set to',rmisval
-       EXIT
-    ENDIF
- ENDDO
-
- !
  ! Set overall stuff
  !
 
+ CALL grib_get_message_size(in_gribid, byte_size)
+ ALLOCATE(message(byte_size))
+
  DO j=1,nreadkey
 
-    IF ( (readkey(j)%shortname == '#' .AND.      &
-          readkey(j)%pid       <= 0 ) .OR.       &
+  CALL grib_copy_message(in_gribid,message)
+  CALL grib_new_from_message(out_gribid, message)
+
+  IF ( (readkey(j)%shortname == '#' .AND.      &
+        readkey(j)%pid       <= 0 ) .OR.       &
          .NOT. readkey(j)%lwrite        ) CYCLE
 
-    inkey%faname    = readkey(j)%faname
-    !inkey%t2v       = readkey(j)%t2v
-    inkey%t2v       = 2
-    inkey%shortname = readkey(j)%shortname
-    inkey%pid       = readkey(j)%pid
-    inkey%tri       = readkey(j)%tri
-    inkey%levtype   = readkey(j)%levtype
-    inkey%level     = readkey(j)%level
-    inkey%nbit      = readkey(j)%nbit
 
-    IF ( inkey%shortname /= 'unknown' .AND. &
-         inkey%shortname /= '#'       ) CALL grib_set(in_gribid,'shortName'  ,inkey%shortname)
-    !IF ( inkey%pid       /= -1 )        CALL grib_set(in_gribid,'indicatorOfParameter',inkey%pid)
+  inkey%faname    = readkey(j)%faname
+  inkey%shortname = readkey(j)%shortname
+  inkey%pid       = readkey(j)%pid
+  inkey%tri       = readkey(j)%tri
+  inkey%levtype   = readkey(j)%levtype
+  inkey%level     = readkey(j)%level
+  inkey%nbit      = readkey(j)%nbit
+  inkey%member    = readkey(j)%member
+  inkey%nmember   = readkey(j)%nmember
+  inkey%desc      = readkey(j)%desc
+  inkey%unit      = readkey(j)%unit
+  inkey%startstep = readkey(j)%startstep
+  inkey%endstep   = readkey(j)%endstep
 
-    CALL grib_set(in_gribid,'typeOfLevel'         ,inkey%levtype  )
-    CALL grib_set(in_gribid,'level'               ,inkey%level    )
+  !
+  ! Set basic templates 
+  !
+  IF ( inkey%member /= -1 .OR. inkey%nmember > 0 ) THEN
 
-    CALL grib_set(in_gribid,'dataDate'            ,inkey%date     )
-    CALL grib_set(in_gribid,'dataTime'            ,inkey%time     )
-    CALL grib_set(in_gribid,'startStep'           ,inkey%startstep)
-    CALL grib_set(in_gribid,'endStep'             ,inkey%endstep  )
-    CALL grib_set(in_gribid,'bitsPerValue'        ,inkey%nbit     )
-    CALL grib_set(in_gribid,'timeRangeIndicator'  ,inkey%tri      )
+    ! Ensemble forecast
 
-    ! Set the data
-    CALL grib_set(in_gribid,'values',allfld(:,j))
+    IF ( inkey%member > 0 ) THEN
+     CALL grib_set(out_gribid,'typeOfProcessedData',4)
+    ELSE
+     CALL grib_set(out_gribid,'typeOfProcessedData',3)
+    ENDIF
+    CALL grib_set(out_gribid,'productDefinitionTemplateNumber', &
+                  tri2pdtnm(inkey%tri))
+    CALL grib_set(out_gribid,'perturbationNumber', inkey%member    )
+    CALL grib_set(out_gribid,'numberOfForecastsInEnsemble', inkey%nmember    )
 
-    CALL print_grib_api_key('PRINT: ',inkey)
-    CALL grib_write(in_gribid,oid)
+  ELSE
+
+    ! Deterministic forecast or analysis
+
+    CALL grib_set(out_gribid,'typeOfProcessedData',2)
+    CALL grib_set(out_gribid,'productDefinitionTemplateNumber', &
+                  tri2pdtn(inkey%tri))
+  ENDIF
+
+  CALL grib_set(out_gribid,'typeOfGeneratingProcess',typeofgp)
+
+  ! Set shortname
+  IF ( inkey%shortname /= 'unknown' .AND. &
+       inkey%shortname /= '#'       ) THEN
+     CALL grib_set(out_gribid,'shortName'  ,inkey%shortname)
+  ELSE
+     WRITE(6,*)'WARNING: Cannot translate',readkey(j)%pid
+  ENDIF
+
+  ! Level type information
+  CALL grib_set(out_gribid,'typeOfLevel'         ,inkey%levtype  )
+  CALL grib_set(out_gribid,'level'               ,inkey%level    )
+
+  ! Time information
+  CALL grib_set(out_gribid,'startStep'           ,inkey%startstep)
+  CALL grib_set(out_gribid,'endStep'             ,inkey%endstep  )
+
+  ! Precision
+  CALL grib_set(out_gribid,'bitsPerValue'        ,inkey%nbit     )
+
+  ! Set the data
+  CALL grib_set(out_gribid,'values',allfld(:,j))
+
+  CALL grib_get(out_gribid,'discipline',d)
+  CALL grib_get(out_gribid,'parameterCategory',pc)
+  CALL grib_get(out_gribid,'parameterNumber',pn)
+  CALL grib_get(out_gribid,'typeOfStatisticalProcessing',tosp,iret)
+  IF ( iret /= 0 ) tosp = -1 
+
+  IF ( lmakemean )  THEN
+      CALL calc_fld_stat(outgeo%nlon*outgeo%nlat,1, &
+           allfld(:,j),rmisval, &
+           inkey%fmin,inkey%fmen,inkey%fmax,inkey%fstd,.TRUE.)
+  ENDIF
+
+  CALL print_grib_api_key('WRITE: ',inkey)
+  lprint_info = .TRUE.
+  IF ( TRIM(inkey%levtype) == 'hybrid' .AND. inkey%level /= 1 ) lprint_info = .FALSE.
+  IF ( TRIM(inkey%levtype) == 'isobaricInhPa' .AND. inkey%level /= 500 ) lprint_info = .FALSE.
+  IF ( TRIM(inkey%desc) == '#' ) CALL grib_get(out_gribid,'name',inkey%desc)
+  IF ( TRIM(inkey%unit) == '#' ) CALL grib_get(out_gribid,'units',inkey%unit)
+  IF ( lprint_info ) &
+  WRITE(6,'(3(A1,1X,A20,1X),7(A1,1X,I6,1X),5(A,1X))') &
+   '|', inkey%faname,'|',inkey%shortname,'|',inkey%levtype, &
+   '|', inkey%pid,'|',inkey%tri,'|',d,'|',pc,'|',pn,'|',tosp,'|', inkey%level, &
+   '|',inkey%unit,'|',inkey%desc,'|'
+
+  CALL grib_write(out_gribid,oid)
+  CALL grib_release(out_gribid)
 
  ENDDO
+ DEALLOCATE(message)
 
+ CALL grib_release(in_gribid)
  CALL grib_close_file(oid)
 
  RETURN

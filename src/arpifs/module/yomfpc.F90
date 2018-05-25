@@ -183,6 +183,8 @@ SAVE
 !     RFPCR_SEA  : coefficients for the ratio of mesh-sizes used if LFPML_SEA=T
 !     RFPCR_SFX  : coefficients for the ratio of mesh-sizes used if LFPML_SFX=T
 !     LCRITSNOWTEMP: Use a critical surface temperature (0 C) to remove existing snow in input field
+!     LISOT_ABOVEG: Set K[TB][NNN]ISOT_ALTIT to missing value when below the
+!                   orography
 !
 !
 ! Options for Boyd biperiodization (daand, 02/2012)
@@ -345,17 +347,7 @@ LOGICAL :: LFPML_SFX
 LOGICAL :: LFPCLSTOGMV
 INTEGER(KIND=JPIM) :: NFPBOYD
 LOGICAL :: LCRITSNOWTEMP
-LOGICAL            :: LWIDER_DOM
-REAL(KIND=JPRB)    :: RWIDOM
-REAL(KIND=JPRB) :: RWPITPN
-REAL(KIND=JPRB) :: RWPITPX
-REAL(KIND=JPRB) :: RSNSTPN
-REAL(KIND=JPRB) :: RSNSTPX
-REAL(KIND=JPRB) :: RSNSMOD
-REAL(KIND=JPRB) :: TSRESERV1
-REAL(KIND=JPRB) :: TSRESERV2
-REAL(KIND=JPRB) :: TDELTA1
-REAL(KIND=JPRB) :: TDELTA2
+LOGICAL :: LISOT_ABOVEG
 REAL(KIND=JPRB) :: RFPCR_STD(2)
 REAL(KIND=JPRB) :: RFPCR_LAN(2)
 REAL(KIND=JPRB) :: RFPCR_SEA(2)

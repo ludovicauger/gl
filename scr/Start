@@ -86,7 +86,7 @@ if [ "$CLEAN" != false ]; then
 #  create progress log files
    cat << EOD > $HM_WD/progress.log
 DTG=$DTG export DTG
-DTGBEG=$DTG
+DTGBEG=${DTGBEG-$DTG}
 EOD
 fi  # end if-test on CLEAN
 if [ "$CLEAN" != false -o ! -s $HM_WD/progressPP.log ]
@@ -174,33 +174,36 @@ if [ ! "$resume" ]; then
    [ -d $EXP ] && find $EXP -name '*.[1-9]' -exec rm -f {} \; # old logfiles
 fi
 
-# Check mini-SMS is running on HOST0
-[ "$HOST0" = `hostname` ] || { echo "HOST0 must equal '`hostname`' but it is '$HOST0' - correct in Env_system ($ENV_SYSTEM)" >&2; exit 1; }
-
-export STDOUT_PREFIX=HM_   # So mini-XCdp can find the collected logs
-
-# Disable the old graphics if the HTTP server is enabled
-[ ${mSMS_WEBPORT-1} -gt 0 ] && export mXCdp=DISABLE
-
 # Submit mSMS.pl to a batch queuing system if instructed so
 if [ "$SCHEDULER" = "ECFLOW" ]; then
-  cp $HM_LIB/scr/mSMS.job $HM_DATA
-  export ECF_LOGHOST=cca-log
+  export ECF_LOGHOST=${ECF_HOST-localhost}
+  [ "$COMPCENTRE" = "ECMWF" ] && ECF_LOGHOST=cca-log
   myuid=$(id -u)
   export ECF_LOGPORT=$((35000+myuid))
-  export_ENV.pl $HM_DATA/.mSMS_env_sh
+  export_ENV.pl -p $HM_DATA/_ecFlow_submit_env
   ${PERL_TK-perl} -S mSMS.pl $SMSOPTS --prepare $PLAYFILE --debug 0 > ECF.log 2>&1 
-  ./mSMS.job >> ECF.log 2>&1 &
+  $HM_LIB/scr/Start_ecFlow.sh >> ECF.log 2>&1 &
   echo "loggings and error messages go to $HM_DATA:"
   echo "   ECF.log contains log of ecflow"
-  exit
+  ## Start the ecflow gui if not already running (if interactive)
+  tty -s && {
+    export DISPLAY
+    ecflowui=${ECFLOWUI:-ecflowview}
+    ps -u $myuid | grep -q $ecflowui || $ecflowui >/dev/null 2>&1 &
+  }
+  exit 0
 elif [ "$SCHEDULER" = "MSMS" ]; then
+  # Check mini-SMS is running on HOST0
+  [ "$HOST0" = `hostname` ] || { echo "HOST0 must equal '`hostname`' but it is '$HOST0' - correct in Env_system ($ENV_SYSTEM)" >&2; exit 1; }  # Disable the old graphics if the HTTP server is enabled
+  [ ${mSMS_WEBPORT-1} -gt 0 ] && export mXCdp=DISABLE
+  export STDOUT_PREFIX=HM_   # So mini-XCdp can find the collected logs
+
   if [ "$QSUB" = yes -a -s $HM_LIB/scr/mSMS.job ]; then
    cp $HM_LIB/scr/mSMS.job $HM_DATA
    # no automatic monitor in this case
    #[ ${mSMS_WEBPORT-1} -eq 1 ] && export mSMS_WEBPORT=2
    export SMSOPTS
-   export_ENV.pl $HM_DATA/.mSMS_env_sh
+   export_ENV.pl -s $HM_DATA/.mSMS_env_sh
    echo "--prepare" > $HM_DATA/.msmsopts
    env __mSMS__=0 JOBOUTDIR=$HM_DATA perl -S $HM_LIB/scr/Submit.pl -d $HM_DATA $HM_DATA/mSMS.job
    echo "mSMS.pl submitted to batch queuing system,"
@@ -213,20 +216,20 @@ elif [ "$SCHEDULER" = "MSMS" ]; then
   echo "loggings and error messages go to $HM_DATA:"
   echo "   mSMS.log contains log of mini-SMS"
   echo "   $PLAYFILE.log contains log of the run, produced by SMS"
+  # Start standalone monitor talking to mSMS over http connection
+  if [ ${mSMS_WEBPORT-1} -eq 1 ]; then
+      echo "mXCdp.pl started in the background, output in $HM_DATA/mXCdp.log"
+      nohup ${PERL_TK-perl} -S mXCdp.pl > mXCdp.log 2>&1 &
+  else
+      echo "No monitor started for this run, type \"Harmonie mon\" to start it."
+  fi
+
+  if [ "${mSMS_WAIT-no}" = "yes" ]; then
+   wait
+  else
+   true
+  fi
 else
   echo "Unkown scheduler:$SCHEDULER"
   exit 1 
-fi
-
-# Start standalone monitor talking to mSMS over http connection
-if [ ${mSMS_WEBPORT-1} -eq 1 ]; then
-   echo "mXCdp.pl started in the background, output in $HM_DATA/mXCdp.log"
-   nohup ${PERL_TK-perl} -S mXCdp.pl > mXCdp.log 2>&1 &
-else
-   echo "No monitor started for this run, type \"Harmonie mon\" to start it."
-fi
-if [ "${mSMS_WAIT-no}" = "yes" ]; then
-   wait
-else
-   true
 fi

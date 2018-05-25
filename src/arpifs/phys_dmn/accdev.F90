@@ -151,7 +151,7 @@ SUBROUTINE ACCDEV ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !                   call to HLEVAPPREC and HLSNOWMELT
 !     R. Brozkova (Feb 2012): introduction of adjustment after Smith 1990 paper;
 !                     sedimentation of cloud water, treatment of SC condensates.
-!     J. Masek (Apr 2016): Exponential-random cloud overlap with variable
+!     J. Masek (Dec 2016): Exponential-random cloud overlap with variable
 !                          decorrelation depth.
 !-------------------------------------------------------------------------------
 

@@ -87,7 +87,7 @@ $memory_high4 = int(60000/$tasks_high4)-50 ;
    'SUBMIT'          => $submit,
    'SMSHOST'         => $ENV{HOST0},
    'HOST'            => '0',
-   'QUEUE'           => $submit_type.' -p hns',
+   'QUEUE'           => $submit_type.' -p desa',
    'SHARE'           => $submit_type.' --share',
    'NODES'           => $submit_type.' -N 1',
    'TASKS_PER_NODE'  => $submit_type.' --ntasks-per-node=1',
@@ -119,7 +119,7 @@ $memory_high4 = int(60000/$tasks_high4)-50 ;
 $par_job{'NODES'}           = $submit_type.' -N '.$nodes_low;
 $par_job{'SHARE'}           = $submit_type.' --exclusive';
 $par_job{'MEMORY'}          = $submit_type.' --mem=60000';
-$par_job{'QUEUE'}           = $submit_type.' -p hnp';
+$par_job{'QUEUE'}           = $submit_type.' -p desa';
 $par_job{'TASKS_PER_NODE'}  = $submit_type.' --ntasks-per-node='.$tasks_low ;
 $par_job{'WALLTIME'}        = $submit_type.' -t 00:50:00';
 $par_job{'ZNPROC'}          = 'export NPROC='.$nproc ;
@@ -154,13 +154,16 @@ $obsmon_job{'ZMPPGL'}        = 'export MPPGL="mpirun -n 1' ;
                 'Build_rootpack','Build_pack',
                 'Build_master','Build_others',
                 'Makeup','Makeup_configure',
-                'Prep_ini_surfex','Bator',
+                'Prep_ini_surfex','Bator','Bator_conv_sfc','Bator_conv',
+                'Bator_sevb','Bator_amsua','Bator_amsub',
+                'Bator_atms','Bator_iasi','Bator_paob',
+                'Bator_ascat','Bator_radar','Bator_gpsro',
                 'Blend','Archive_mars','OI_main','Addsurf','Interpol_ec_sst',
                 'gl_bd','e927_bd',
                 'Fldver','AccuFldver','PlotFldver',
                 'Makegrib_all',
                 'Prepare_pgd_fa','Prepare_pgd_lfi',
-                'Oulan','odb2ascii');
+                'Prepare_ob','Oulan','odb2ascii');
 
 # Parallell jobs
 @par_list    = ('Dfi','Forecast','Minim','Screening','Canari','Postpp',
@@ -232,10 +235,15 @@ $job_list{'Listen4Makegrib'}{'ZLISTENER_MAXPIDS'} = 'export LISTENER_MAXPIDS=2';
 
 # Set NPOOLS correctly
 #$job_list{'FirstGuess'}{'ZNPOOLS'}     = 'export NPOOLS='.$npools ;
-#$job_list{'Bator'}{'ZNPOOLS'}          = 'export NPOOLS='.$npools ;
+#    $job_list{$task}{'ZNPOOLS'}          = 'export NPOOLS='.$npools ;
 $job_list{'FirstGuess'}{'ZNPOOLS'}     = 'export NPOOLS=1' ;
-$job_list{'Bator'}{'ZNPOOLS'}          = 'export NPOOLS=1' ;
-$job_list{'Bator'}{'ZNPOOLS_CANARI'}   = 'export NPOOLS_CANARI='.$npools_canari ;
+for $task ( 'Bator','Bator_conv_sfc','Bator_conv',
+            'Bator_sevb','Bator_amsua','Bator_amsub',
+            'Bator_atms','Bator_iasi','Bator_paob',
+            'Bator_ascat','Bator_radar','Bator_gpsro' ){
+    $job_list{$task}{'ZNPOOLS'}          = 'export NPOOLS=1' ;
+    $job_list{$task}{'ZNPOOLS_CANARI'}   = 'export NPOOLS_CANARI='.$npools_canari ;
+}
 
 # MPPGL
 $job_list{'Interpol_ec_sst'}{'ZMPPGL'}          = 'export MPPGL="mpirun -n 1"' ;

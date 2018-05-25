@@ -50,15 +50,19 @@ REAL, DIMENSION(:,:), INTENT(OUT) :: PFIELDOUT ! interpolated field
 !*      0.2    declarations of local variables
 !
 
+INTEGER, ALLOCATABLE :: II(:),JJ(:)
+
 REAL,    ALLOCATABLE :: XLAT_IND(:),XLON_IND(:),  &
-                        XRAT_OUT(:),XRON_OUT(:)
+                        XRAT_OUT(:),XRON_OUT(:),  &
+                        W00(:),W01(:),            &
+                        W10(:),W11(:)  
 
 REAL,    ALLOCATABLE :: PFIELDTMP(:)
 
 LOGICAL, ALLOCATABLE :: LMASK(:)
 
-INTEGER :: I,J,II,JJ,IJ,IJ00,IJ01,IJ10,IJ11,INO,JL
-REAL    :: WX,WY,WSUM,W00,W01,W10,W11
+INTEGER :: K,L,IJ,IJ00,IJ01,IJ10,IJ11,INO,JL
+REAL    :: WX,WY,WSUM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------------
@@ -73,35 +77,115 @@ INO = SIZE(XLAT_OUT)
 ALLOCATE(XRAT_OUT(INO),       &
          XRON_OUT(INO),       &
          XLAT_IND(INO),       &
-         XLON_IND(INO))
+         XLON_IND(INO),       &
+               II(INO),       &
+               JJ(INO),       &
+              W00(INO),       &
+              W01(INO),       &
+              W10(INO),       &
+              W11(INO))  
 
 ALLOCATE(LMASK(NNI))
 !
 !*  Transformation of latitudes/longitudes into rotated coordinates
 
-WRITE(KLUOUT,*)'XLAT_OUT',XLAT_OUT(10:10)
-WRITE(KLUOUT,*)'XLON_OUT',XLON_OUT(10:10)
+    CALL REGROT(XLON_OUT,XLAT_OUT,   &
+                XRON_OUT,XRAT_OUT,   &
+                INO,1,INO,1,         &
+                XRLOP,XRLAP,1)  
 
-CALL REGROT_LONLAT_ROT(XLON_OUT,XLAT_OUT,   &
-                       XRON_OUT,XRAT_OUT,   &
-                       INO,1,INO,1,         &
-                       XRLOP,XRLAP,1)  
+    IF ( XRILA1 > XRILA2 .AND. XRILO1 < XRILO2 ) THEN  
+      DO IJ=1,INO
+        XLAT_IND(IJ) = ( XRILA1 - XRAT_OUT(IJ) ) / XRDY + 1.
+        XLON_IND(IJ) = ( XRON_OUT(IJ) - XRILO1 ) / XRDX + 1.
+      ENDDO
+    ELSEIF ( XRILA1 < XRILA2 .AND. XRILO1 < XRILO2 ) THEN
+    DO IJ=1,INO
+       XLAT_IND(IJ) = ( XRAT_OUT(IJ) - XRILA1) / XRDY + 1.
+       XLON_IND(IJ) = ( XRON_OUT(IJ) - XRILO1) / XRDX + 1.
+    ENDDO
+    ELSEIF ( XRILA1 > XRILA2 .AND. XRILO1 > XRILO2 ) THEN
+      DO IJ=1,INO
+        XLAT_IND(IJ) = ( XRILA1 - XRAT_OUT(IJ) ) / XRDY + 1.
+        XLON_IND(IJ) = ( XRILO1 - XRON_OUT(IJ) ) / XRDX + 1.
+      ENDDO
+    ELSEIF ( XRILA1 < XRILA2 .AND. XRILO1 > XRILO2 ) THEN
+      DO IJ=1,INO
+        XLAT_IND(IJ) = ( XRAT_OUT(IJ) - XRILA1 ) / XRDY + 1.
+        XLON_IND(IJ) = ( XRILO1 - XRON_OUT(IJ) ) / XRDX + 1.
+      ENDDO
+    ENDIF
 
-WRITE(KLUOUT,*)'XRAT_OUT',XRAT_OUT(10:10)
-WRITE(KLUOUT,*)'XRON_OUT',XRON_OUT(10:10)
-WRITE(KLUOUT,*)'XRILO1,XRILA1:',XRILO1,XRILA1
-WRITE(KLUOUT,*)'XRILO2,XRILA2:',XRILO2,XRILA2
-WRITE(KLUOUT,*)'XRDX,XRDY:',XRDX,XRDY
+    PFIELDOUT(:,:) = XUNDEF
 
-DO IJ=1,INO
-   XLAT_IND(IJ) = ( XRAT_OUT(IJ) - XRILA1) / XRDY + 1.
-   XLON_IND(IJ) = ( XRON_OUT(IJ) - XRILO1) / XRDX + 1.
-ENDDO
+    DO JL=1,SIZE(PFIELDIN,2)
 
-WRITE(KLUOUT,*)'XLAT_IND',XLAT_IND(10:10)
-WRITE(KLUOUT,*)'XLON_IND',XLON_IND(10:10)
+      LMASK= .TRUE.
+      WHERE ( ABS(PFIELDIN(:,JL)-XUNDEF) < 1.e-6 ) LMASK = .FALSE.
 
-PFIELDOUT(:,:) = XUNDEF
+      DO IJ=1,INO
+
+         II(IJ)  = INT(XLON_IND(IJ))
+         JJ(IJ)  = INT(XLAT_IND(IJ))
+
+         WX  = XLON_IND(IJ) - FLOAT(II(IJ))
+         WY  = XLAT_IND(IJ) - FLOAT(JJ(IJ))
+
+         W00(IJ) = (1.-WX)*(1.-WY)
+         W01(IJ) = (1.-WX)*    WY
+         W10(IJ) =     WX *(1.-WY)
+         W11(IJ) =     WX *    WY
+
+         K    = II(IJ)
+         L    = JJ(IJ)
+         IJ00 = k   + NRX*(l   -1)
+         IJ01 = k   + NRX*(l+1 -1)
+         IJ10 = k+1 + NRX*(l   -1)
+         IJ11 = k+1 + NRX*(l+1 -1)
+
+         IF (.NOT. LMASK(IJ00)) w00(IJ) = 0.
+         IF (.NOT. LMASK(IJ01)) w01(IJ) = 0.
+         IF (.NOT. LMASK(IJ10)) w10(IJ) = 0.
+         IF (.NOT. LMASK(IJ11)) w11(IJ) = 0.
+
+            WSUM = W00(IJ) + W01(IJ) + &
+                   W10(IJ) + W11(IJ)  
+
+            IF ( ABS(WSUM) < 1.e-6 ) CYCLE
+
+            W00(IJ) = W00(IJ) / WSUM
+            W01(IJ) = W01(IJ) / WSUM
+            W10(IJ) = W10(IJ) / WSUM
+            W11(IJ) = W11(IJ) / WSUM
+
+      ENDDO
+
+      !
+      ! Bi linear
+      !
+
+      DO IJ=1,INO
+
+        K    = II(IJ)
+        L    = JJ(IJ)
+        IJ00 = k   + NRX*(l   -1)
+        IJ01 = k   + NRX*(l+1 -1)
+        IJ10 = k+1 + NRX*(l   -1)
+        IJ11 = k+1 + NRX*(l+1 -1)
+
+        WSUM = W00(IJ) + W01(IJ) + &
+               W10(IJ) + W11(IJ)
+        IF ( ABS(WSUM) < 1.e-6 ) THEN
+          PFIELDOUT(IJ,JL) = XUNDEF
+        ELSE
+          PFIELDOUT(IJ,JL) = W00(IJ)*PFIELDIN(IJ00,JL) +       &
+                             W01(IJ)*PFIELDIN(IJ01,JL) +       &
+                             W10(IJ)*PFIELDIN(IJ10,JL) +       &
+                             W11(IJ)*PFIELDIN(IJ11,JL)  
+        ENDIF
+ 
+      ENDDO
+    ENDDO
 
 DO JL=1,SIZE(PFIELDIN,2)
 
@@ -175,7 +259,10 @@ ENDDO
 !
 DEALLOCATE(XRAT_OUT,XRON_OUT,    &
            XLAT_IND,XLON_IND,    &
-           LMASK,PFIELDTMP)  
+           II,JJ,                &
+           W00,W01,W10,W11,      &
+           LMASK,PFIELDTMP)
+
 !
 IF (LHOOK) CALL DR_HOOK('HOR_INTERPOL_ROTLATLON',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------------

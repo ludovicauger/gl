@@ -46,7 +46,6 @@ SUBROUTINE FPFILLB(KST,KND,PGIN,KCOD,PCLI,PAUX,CDCONF,KFIELDS,POUT)
 !      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
 !      R. El Khatib 04-Nov-2015 Bugfix for Tx, Tn
-!      R. El Khatib 09-Sep-2016 Allow NFPCLI=2 again for interoperability
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -155,7 +154,7 @@ CASE ('G','P') ! Fill row with fields from physics
     ELSEIF (IC == GFP_SAB%ICOD) THEN
       IASAB=JF 
     ELSEIF (IC == GFP_X2T%ICOD) THEN
-      IAT2M=JF 
+      IAT2M=JF
     ENDIF
   ENDDO
 !   Search some fields in auxilary row :
@@ -231,7 +230,7 @@ CASE ('G','P') ! Fill row with fields from physics
   IF (IXT2M > 0) THEN
     ZTCLS(KST:KND)=PAUX(KST:KND,IXT2M)
   ELSEIF (IAT2M > 0) THEN
-    ZTCLS(KST:KND)=PGIN(KST:KND,IAT2M)
+   ZTCLS(KST:KND)=PGIN(KST:KND,IAT2M)
   ELSE
     LLTCLS=.FALSE.
   ENDIF
@@ -504,7 +503,7 @@ CASE ('G','P') ! Fill row with fields from physics
           ENDDO
         ELSE
           CALL ABOR1('FPFILLB : CLSTEMPERATURE MISSING !')
-        ENDIF
+         ENDIF
       ENDIF
     ELSEIF(IC == GFP_X2RH%ICOD) THEN
       IF (IANO == 0) THEN

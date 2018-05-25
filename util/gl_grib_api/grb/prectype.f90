@@ -18,11 +18,13 @@ SUBROUTINE prectype(gid,par_ind,nreadkey,readkey,geo,allfld)
  ! Sander Tijm, KNMI, 2012
  ! 
  ! Tuning of thresholds based on observations, Sami Niemela, FMI, 2015
+ !
 
  USE glkind, ONLY: jpim,jprb
  USE typez, ONLY : geometry,grib_api_key
- USE grib_api_list, ONLY : glist,soft_check_key
+ USE grib_api_list, ONLY : soft_check_key
  USE namelist_control, ONLY : rmisval
+ USE konstants,        ONLY : zt
 
  IMPLICIT NONE
 
@@ -38,7 +40,7 @@ SUBROUTINE prectype(gid,par_ind,nreadkey,readkey,geo,allfld)
  INTEGER(KIND=jpim) :: base_ind(geo%nlon,geo%nlat),top_ind(geo%nlon,geo%nlat)
 
  ! Local 1D
- REAL(KIND=jprb)    :: afull,bfull,zdiff,zdry
+ REAL(KIND=jprb)    :: zdry
 
  ! Local 2D
  REAL(KIND=jprb)    :: insr(geo%nlon,geo%nlat),              &
@@ -49,7 +51,6 @@ SUBROUTINE prectype(gid,par_ind,nreadkey,readkey,geo,allfld)
                        t2m(geo%nlon,geo%nlat),               &
                        ptype(geo%nlon,geo%nlat),             &
                        negsg(geo%nlon,geo%nlat),             &
-                       ps(geo%nlon,geo%nlat),                &
                        base(geo%nlon,geo%nlat),              &
                        top(geo%nlon,geo%nlat),               &
                        depth(geo%nlon,geo%nlat),             &
@@ -57,10 +58,7 @@ SUBROUTINE prectype(gid,par_ind,nreadkey,readkey,geo,allfld)
 
 
  ! Local 3D
- REAL(KIND=jprb)    :: cov(geo%nlev,geo%nlon,geo%nlat),      &
-                       t(geo%nlev,geo%nlon,geo%nlat),        &
-                       pf(geo%nlev,geo%nlon,geo%nlat),       &
-                       zz(geo%nlev,geo%nlon,geo%nlat)
+ REAL(KIND=jprb)    :: cov(geo%nlev,geo%nlon,geo%nlat)
 
  LOGICAL :: ldrizzle(geo%nlon,geo%nlat), &
             lrain(geo%nlon,geo%nlat),    &
@@ -96,18 +94,12 @@ SUBROUTINE prectype(gid,par_ind,nreadkey,readkey,geo,allfld)
  depththres = 500._jprb  ! minumum cloud depth (m) for drizzling stratus
  layer      = 2000._jprb ! maximum height (m) from surface to search stratus top
 
- write(*,*)'in to precipitation type, shortname= ',readkey(par_ind)%shortname
-
- afull  = 0._jprb
- bfull  = 0._jprb
- zdiff  = 0._jprb
  zdry   = 0._jprb
 
  instot(:,:) = 0._jprb
  insr(:,:)   = 0._jprb
  inss(:,:)   = 0._jprb
  insg(:,:)   = 0._jprb
- ps(:,:)     = 0._jprb
  base(:,:)   = -9._jprb
  top(:,:)    = -9._jprb
  depth(:,:)  = 0._jprb
@@ -117,9 +109,6 @@ SUBROUTINE prectype(gid,par_ind,nreadkey,readkey,geo,allfld)
  top_ind(:,:)    = -9_jpim
 
  cov(:,:,:)  = 0._jprb
- t(:,:,:)    = 0._jprb
- pf(:,:,:)   = 0._jprb
- zz(:,:,:)   = 0._jprb
 
  vintg(:,:) = 0._jprb
 
@@ -139,13 +128,6 @@ SUBROUTINE prectype(gid,par_ind,nreadkey,readkey,geo,allfld)
  key%tri       = 0
  CALL soft_check_key(key,readkey,nreadkey)
  t2m = allfld(:,:,key%pos)
-
- key%shortname = 'pres'
- key%level     = 0
- key%levtype   = 'heightAboveGround'
- key%tri       = 0
- CALL soft_check_key(key,readkey,nreadkey)
- ps = allfld(:,:,key%pos)
 
  key%shortname = 'rain'
  key%level     = 0
@@ -174,22 +156,19 @@ SUBROUTINE prectype(gid,par_ind,nreadkey,readkey,geo,allfld)
  instot = insr + inss + insg
 
  ! 
- ! Get hybrid level variables (tcc,t)
+ ! Get hybrid level clouds
  !
- key%levtype = 'hybrid'
- key%tri     = 0
+
+ key%shortname = 'tcc'
+ key%levtype   = 'hybrid'
+ key%tri       = 0
 
  DO jk=1,geo%nlev
 
-    key%level     = jk
+    key%level = jk
 
-    key%shortname = 'tcc'
     CALL soft_check_key(key,readkey,nreadkey)
     cov(jk,:,:) = allfld(:,:,key%pos)
-
-    key%shortname = 't'
-    CALL soft_check_key(key,readkey,nreadkey)
-    t(jk,:,:) = allfld(:,:,key%pos)
 
  ENDDO
 
@@ -200,29 +179,12 @@ SUBROUTINE prectype(gid,par_ind,nreadkey,readkey,geo,allfld)
  CALL get_column_integral(gid,'grpl',nreadkey,readkey,geo,allfld,vintg)
  
  ! 
- ! Calclulate pf, cloud base and depth of stratus in meters-
+ ! Calclulate cloud base and depth of stratus in meters-
  ! If stratus is found, calculate the average cloudiness above it
  ! 
 
- do jk = 1,geo%nlev
-    afull = 0.5_jprb*(glist(gid)%ahalf(jk) + glist(gid)%ahalf(jk+1))
-    bfull = 0.5_jprb*(glist(gid)%bhalf(jk) + glist(gid)%bhalf(jk+1))
-    pf(jk,:,:) = afull+bfull*ps(:,:)
- enddo
-
  do jy = 1,geo%nlat
     do jx = 1,geo%nlon
-
-       jk = geo%nlev
-       call thick(ps(jx,jy),t(jk,jx,jy),   &
-            pf(jk,jx,jy),t(jk,jx,jy),pf(jk,jx,jy),zdiff)
-       zz(jk,jx,jy) = zdiff
-
-       do jk = geo%nlev-1,1,-1
-          call thick(pf(jk+1,jx,jy),t(jk+1,jx,jy),    &
-               pf(jk,jx,jy),t(jk,jx,jy),pf(jk,jx,jy),zdiff)
-          zz(jk,jx,jy) = zz(jk+1,jx,jy) + zdiff
-       enddo
 
       ! Search cloud base height
       jk = geo%nlev
@@ -230,7 +192,7 @@ SUBROUTINE prectype(gid,par_ind,nreadkey,readkey,geo,allfld)
              cov(jk,jx,jy) = max(cov(jk,jx,jy),0._jprb)
              n8 = nint(8._jprb*cov(jk,jx,jy))
              if(cov(jk,jx,jy) .ge. stcover ) then
-                base(jx,jy) = zz(jk,jx,jy)
+                base(jx,jy) = zt(jk,jx,jy)
                 base_ind(jx,jy) = jk
              end if
              jk = jk - 1
@@ -239,10 +201,10 @@ SUBROUTINE prectype(gid,par_ind,nreadkey,readkey,geo,allfld)
       ! Search is limited to "layer" height
       jk = base_ind(jx,jy)-1
       if ( jk .gt. 0 ) then
-        do while(top(jx,jy) .lt. 0._jprb .and. jk .ge. 1 .and. zz(jk,jx,jy) .le. layer )
+        do while(top(jx,jy) .lt. 0._jprb .and. jk .ge. 1 .and. zt(jk,jx,jy) .le. layer )
                cov(jk,jx,jy) = max(cov(jk,jx,jy),0._jprb)
                if( cov(jk,jx,jy) .lt. stcover) then
-                  top(jx,jy) = zz(jk+1,jx,jy)
+                  top(jx,jy) = zt(jk+1,jx,jy)
                   top_ind(jx,jy) = jk+1
                end if
                jk = jk - 1
@@ -256,7 +218,7 @@ SUBROUTINE prectype(gid,par_ind,nreadkey,readkey,geo,allfld)
        do while(zdry .lt. drydepth .and. jk .ge. 1)
               cov(jk,jx,jy) = max(cov(jk,jx,jy),0._jprb)
               avgcov(jx,jy) =  avgcov(jx,jy)+cov(jk,jx,jy)
-              zdry = zz(jk,jx,jy)-top(jx,jy)
+              zdry = zt(jk,jx,jy)-top(jx,jy)
               jk = jk - 1
        enddo
        avgcov(jx,jy) = avgcov(jx,jy) / (top_ind(jx,jy)-jk)  
@@ -331,9 +293,9 @@ SUBROUTINE prectype(gid,par_ind,nreadkey,readkey,geo,allfld)
  END WHERE
 
 
- if(readkey(par_ind)%shortname == 'prtp')then
+ IF(readkey(par_ind)%shortname == 'prtp')THEN
     allfld(:,:,par_ind) = ptype(:,:)
- endif
+ ENDIF
 
  RETURN
 

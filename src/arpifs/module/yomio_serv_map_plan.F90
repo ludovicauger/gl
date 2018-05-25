@@ -1,13 +1,5 @@
 MODULE YOMIO_SERV_MAP_PLAN
 
-!**** *YOMIO_SERV_MAP_PLAN*  - IO server plans (send and recv)
-
-!     Author. 
-!     ------- 
-!      Philippe Marguinaud *METEO FRANCE* 
-!      Original : 01-10-2014
-
-
 USE PARKIND1, ONLY : JPIM, JPRB
 USE IOMULTIBUF_MOD, ONLY : IOMULTIBUF
 

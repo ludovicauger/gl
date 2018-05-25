@@ -19,24 +19,38 @@
 ##    value of this &Env call.
 
 %env = (
+   'LSPSDT'   => { 0 => '.FALSE.' },
    'ANAATMO'  => { 0 => '3DVAR' },
+   'ANASURF'  => { 0 => 'CANARI_OI_MAIN' },
    'HWRITUPTIMES' => { 0 => '00-21:3,24-60:6' },
    'SWRITUPTIMES' => { 0 => '00-06:3' },
    'HH_LIST' => { 0 => '00-21:3' },
    'LL_LIST' => { 0 => '36,3' },
    'LSMIXBC'  => { 0 => 'yes' },
-   'ANASURF'  => { 0 => 'CANARI_OI_MAIN' },
    'ENSCTL'   => [ '000' ],
-   'OBSMONITOR' => [ 'obstat' ],
+   'OBSMONITOR' => { 0 => 'obstat' },
 # SLAFLAG: Forecast length to pick your perturbation end point from
 # SLAFDIFF: Hours difference to pick your perturbation start point from
 # SLAFLAG=24, SLAFDIFF=6 will use +24 - +18
 # SLAFDIFF=SLAFLAG will retain the original SLAF construction
 # SLAFK should be tuned so that all members have the same perturbation size
+#
+# If SCALE_PERT = yes (in sms/config_exp.h) then the value of SLAFK is not used.
+# Instead SLAFK is scaled according to a reference level of total energy (EREF)
+# which is tunable.
+# The sign of SLAFK is still used to determine whether the perturbation should
+# be added or subtracted from the control.
+#
+# If SLAFLAG > 48, the perturbation will use a SLAFLAG old forecast with forecast
+# length SLAFDIFF, i.e. the perturbation will not be based on "the error of the day".
+# If SLAFLAG < 0, a random date will be chosen ("random field perturbation").
+# The value of SLAFLAG will be used as seed for the random number generator,
+# so same value will give same date (useful if you want to ensure symmetric (+/-) perturbations).
+#
    'ENSBDMBR' => [ 0 ],
    'SLAFLAG'  => [    0,    6,     6,    12,    12,  18,     18,   24,    24,    30,    30],
    'SLAFDIFF' => [    0,    6,     6,     6,     6,    6,     6,    6,     6,     6,     6],
-   'SLAFK'    => ['0.0','1.75','-1.75','1.5','-1.5','1.2','-1.2','1.0','-1.0','0.9','-0.9'],
+   'SLAFK'    => ['1.0','1.60','-1.60','1.4','-1.4','1.2','-1.2','1.0','-1.0','0.86','-0.86'],
 # When using ECMWF ENS the members should be defined
    # 'ENSBDMBR' => [ 0, 1..10 ],
 
@@ -47,11 +61,7 @@
    'OBDIR'   => '$OBDIR/mbr@EEE@',
    'VFLDEXP' => '${EXP}mbr@EEE@',
    'BDDIR'   => sub { my $mbr = shift;
-		    if ($ENV{COMPCENTRE} eq 'ECMWF') {
-		       return '$BDDIR/mbr'.sprintf('%03d',$mbr);
-		    } else {
 		       return '$BDDIR/mbr'.sprintf('%03d',&Env('ENSBDMBR',$mbr));
-		    }
                   },
    'FCINT' => sub { my $mbr = shift;
 		    my @cycles = &expand_list(&Env('HH_LIST',$mbr),"%d");
@@ -94,8 +104,12 @@ sub Env {
       unless (exists $ENV{$var});
    die "Illegal second argument in &Env('$var','$mbr')\n"
        unless ($mbr =~ /^([+-]?\d+|all|any|min|max|union)$/);
-   return $ENV{$var} if ($mbr == -1);
-   my $dbg = ($DEBUG > 2);
+   unless ( $mbr =~ /[a-z,A-Z]{1,}/ ) {
+    return $ENV{$var} if ($mbr == -1);
+   }
+   if (defined($DEBUG)){
+    my $dbg = ($DEBUG > 2);
+   } else { $dbg = 0 ; }
 
    my %inires = ( 'all'=>1, 'min'=>2147483647, 'max'=>-2147483647 );
    my $result = ( exists $inires{$mbr} ? $inires{$mbr} : 0 );

@@ -18,7 +18,8 @@ SUBROUTINE any2any(infile,outfile)
  USE output_control,  ONLY : clear_output
 #ifdef ALADIN
  USE spectral,  ONLY : clear_spectral
- USE cadre,     ONLY : clear_cadre,clear_falfi,lxundef_is_set
+ USE cadre,     ONLY : clear_cadre,lxundef_is_set, &
+                       keep_rotate
 #endif
  USE typez,     ONLY : geometry,gribkey,trans
 
@@ -42,10 +43,12 @@ SUBROUTINE any2any(infile,outfile)
  USE namelist_control, ONLY : outgeo,readkey,pppkey,                    &
                               order,                                    &
                               input_format,output_format,               &
+                              output_type,                              &
                               gplat,gplon,linterp_field,                &
                               lphys_area,printlev,lpp_2d,               &
                               ldemand_inside,lresample,                 &
-                              rmisval,lcheck_misval,lpgdfile
+                              rmisval,lcheck_misval,lpgdfile,           &
+                              lclear_mem
 
  USE output_control, ONLY : setup_output
 
@@ -94,7 +97,7 @@ SUBROUTINE any2any(infile,outfile)
 
  ! Function
 
- LOGICAL :: geo_diff,rot_diff,keep_rotate
+ LOGICAL :: geo_diff,rot_diff
  
  LOGICAL :: lmakemean_local,lwrap,do_plev,low_mem, &
             has_surfex_winds
@@ -104,7 +107,6 @@ SUBROUTINE any2any(infile,outfile)
  ounit = 31
 
  low_mem = .FALSE.
- keep_rotate = .TRUE.
 
  !
  ! Open infile in order to get geometry and fill file index
@@ -145,6 +147,12 @@ SUBROUTINE any2any(infile,outfile)
  lwrap = .FALSE.
  CALL adjust_area(ingeo,outgeo,lwrap)
  CALL same_geo(ingeo,outgeo,geo_diff,rot_diff)
+ 
+ IF ( output_format == 'MUSC' ) THEN
+   geo_diff=.FALSE.
+   rot_diff=.FALSE.
+ ENDIF
+
 
  !
  ! We cannot yet write to rotated Mercator in GRIB
@@ -174,10 +182,13 @@ SUBROUTINE any2any(infile,outfile)
 
  has_surfex_winds = .FALSE.
  DO j=1,nreadkey
-   IF ( readkey(j)%name(5:10) == 'ZON10M' .OR. &
-        readkey(j)%name(5:10) == 'MER10M' .OR. &
-        readkey(j)%name(1:6 ) == 'ZON10M' .OR. &
-        readkey(j)%name(1:6 ) == 'MER10M' ) THEN
+   IF ( ( readkey(j)%name(5:10) == 'ZON10M'   .OR.  &
+          readkey(j)%name(5:10) == 'MER10M'   .OR.  &
+          readkey(j)%name(1:6 ) == 'ZON10M'   .OR.  &
+          readkey(j)%name(1:6 ) == 'MER10M' ) .AND. &
+          output_format /= 'MEMORY'           .AND. &
+          output_format /= 'MUSC'             .AND. &
+          output_format /= 'LFI' ) THEN
         has_surfex_winds = .TRUE.
         EXIT
    ENDIF
@@ -295,9 +306,10 @@ SUBROUTINE any2any(infile,outfile)
  ! and interpolate or copy them
  !
 
- 
-  j=1
+ j=1
  READ_LOOP : DO 
+
+    IF ( j > nreadkey ) EXIT READ_LOOP
 
     ! Copy key information
     inkey     = readkey(j)
@@ -319,11 +331,12 @@ SUBROUTINE any2any(infile,outfile)
        CALL read_musc_atm_ascii(filegeo%nlon,filegeo%nlat,inkey,infldp)
     CASE('FA')
        CALL fread(lunit,filegeo%nlon,filegeo%nlat,inkey,infldp)
-       IF (inkey%ppp == 001 .AND.      &
-           inkey%lll == 000 .AND.      &
-           inkey%ttt == 105 ) THEN
-           IF ( MAXVAL(infld) < 100._jprb ) infld = EXP(infld)
-       ENDIF
+       SELECT CASE(inkey%name)
+       CASE ('SURFPRESSION')
+         IF ( MAXVAL(infld) < 100._jprb ) infld = EXP(infld)
+       CASE('KT273ISOT_ALTIT','KB273ISOT_ALTIT')
+         WHERE(infld < -999._JPRB ) infld = rmisval
+       END SELECT
     CASE('LFI')
        CALL lfiread(lunit,filegeo%nlon,filegeo%nlat,inkey,infldp)
        ! Set missing field indicator
@@ -424,9 +437,10 @@ SUBROUTINE any2any(infile,outfile)
        ENDIF
 
        j = j + 1
-       IF ( j > nreadkey ) EXIT READ_LOOP
 
  ENDDO READ_LOOP
+
+ IF ( lclear_mem) CALL clear_gribhead(mem)
 
  IF ( low_mem ) THEN
 
@@ -453,7 +467,6 @@ SUBROUTINE any2any(infile,outfile)
 
 #ifdef ALADIN
     CALL clear_cadre
-    CALL clear_falfi
     CALL clear_spectral
 #endif
     CALL clear_output
@@ -480,10 +493,12 @@ SUBROUTINE any2any(infile,outfile)
  !
  ! First rotate SURFEX surface winds from geographical grid to model grid
  !
- IF ( has_surfex_winds .AND. OUTPUT_FORMAT /= 'LFI' ) THEN
+ IF ( keep_rotate  &
+      .AND. has_surfex_winds &
+      .AND. output_format /= 'LFI' &
+      .AND. output_type /= 'APPEND' ) THEN
     CALL rotate_surfex_winds(nreadkey,npppkey, &
                              outgeo,readkey,allfld)
-
     keep_rotate=.FALSE.
  ENDIF
 #endif
@@ -827,7 +842,6 @@ SUBROUTINE any2any(infile,outfile)
  ! Cleanup
 #ifdef ALADIN
  CALL clear_cadre
-! CALL clear_falfi
  CALL clear_spectral
 #endif
  CALL clear_output

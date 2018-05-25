@@ -20,7 +20,7 @@ MODULE data
  INTEGER, PARAMETER :: lunxml  = 47
  INTEGER, PARAMETER :: lunqc   = 48
  INTEGER, PARAMETER :: len_lab = 6
- INTEGER, PARAMETER :: maxexp  = 10     ! Max experiments
+ INTEGER, PARAMETER :: maxexp  = 20     ! Max experiments
  INTEGER, PARAMETER :: mparver = 200    ! Max parameters to verify
  INTEGER, PARAMETER :: maxfclen= 48     ! Maximum number of forecast lengths
  INTEGER, PARAMETER :: maxfclenval= 240 ! Maximum forecast length value in hours
@@ -96,13 +96,14 @@ MODULE data
  CHARACTER(LEN=50) ::  expname(maxexp)='OBS'    ! Name of experiments
  CHARACTER(LEN=50) :: fexpname(maxexp)='#'      ! Name of exp on vfld files
  INTEGER           :: smallest_exp_ind = 0      ! The location of the experiment with the smallest domain
- INTEGER           :: exp_offset(maxexp) = 0    ! Define the offset of initial hours
+ INTEGER           :: exp_offset(maxexp,0:23) = 0    ! Define the offset of initial hours
  CHARACTER(LEN=99) :: statname='statistics.html'! Name of output statistics file
  CHARACTER(LEN=50) :: name='Unknown'            ! Station name
  CHARACTER(LEN=50) :: tag='#'                   ! Tag on plot
  CHARACTER(LEN=50) :: cini_hours=''             ! String for ini hours in file name
  CHARACTER(LEN=99) :: obspath        ='../'     ! Path to observation data
  CHARACTER(LEN=299) :: modpath(maxexp)='../'     ! Path to model data
+ LOGICAL           :: use_analysis(maxexp) = .TRUE.
 
  ! Fc len and times to verify
  INTEGER :: nfclengths          =  0            ! Number of fclengths to verify
@@ -144,7 +145,7 @@ MODULE data
  CHARACTER(LEN=len_lab)      :: varlist(mparver) = '#'
  TYPE(variable)              :: setprop(mparver) = variable(0,0,0,          &
                                                    err_ind,err_ind,err_ind, &
-                                                   '#','#','#')
+                                                   '#','#','#',.TRUE.)
  TYPE(variable), &
  ALLOCATABLE,TARGET          :: varprop(:) 
 
@@ -312,7 +313,7 @@ MODULE data
                  varlist,setprop,                       &
                  lev_lst,                               &
                  name,statname,                         &
-                 obspath,modpath,                       &
+                 obspath,modpath,use_analysis,          &
                  lfcver,leach_station,ltiming,          &
                  lallstat,                              &
                  lplot_seasonal,lprint_seasonal,        &

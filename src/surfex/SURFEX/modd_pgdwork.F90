@@ -113,4 +113,11 @@ REAL,    DIMENSION(:,:), ALLOCATABLE :: XVALLIST
 !                                  ! List of Values encountered in each grid mesh
 !-------------------------------------------------------------------------------
 !
+!
+!*        0.4    Variables for the lake database
+!                ------------------------------------------- 
+!
+REAL, DIMENSION(:), ALLOCATABLE :: XFRAC_LDB   ! Fraction of lakes calculated from the lake database
+!-------------------------------------------------------------------------------
+!
 END MODULE MODD_PGDWORK

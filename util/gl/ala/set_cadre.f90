@@ -229,6 +229,11 @@ SUBROUTINE set_cadre(geo,key)
   IF (.NOT. ALLOCATED(icad7)) ALLOCATE(icad7(11))
   icad7=(/key%yy,key%mm,key%dd,key%hh,0,1,key%ff,0,10,key%ff,0/)
 
+  IF (.NOT. ALLOCATED(icad8)) THEN
+    ALLOCATE(icad8(11))
+    icad8=0
+  ENDIF
+
   RETURN
 
 END SUBROUTINE set_cadre

@@ -685,7 +685,7 @@ if [[ ! -f $modmap ]] ; then
           hasdir=$(echo "$dd" | egrep "/$wa/" 2>/dev/null || :)
         fi
         if [[ X"$hasdir" = X ]] ; then
-          $FIND $dd -maxdepth 1 -type f \( -name '*.F90' -o -name '*.F' -o -name '*.f' -o -name '*.f90' \) -print 2>/dev/null |\
+          $FIND $dd -maxdepth 2 -type f \( -name '*.F90' -o -name '*.F' -o -name '*.f' -o -name '*.f90' \) -print 2>/dev/null |\
             fgrep -v '/.' |\
             $xargs $mgrep -i '^\s*module\s+\S+' |\
             fgrep -iv procedure |\
@@ -893,7 +893,7 @@ do
     for i in \
 	$($FIND . \( -name module -o -name mod $surfex_also \) -type d -print | fgrep -v '.svn' | sed 's|^\./||' | sort) \
 	$($FIND . -type d -print | fgrep -v '.svn' | fgrep -v './man' | sed 's|^\./||' |\
-	egrep -v "(${excl}build|svipc|include|interface|common)" |\
+	egrep -v "(${excl}build|svipc|include|^interface|common)" |\
 	egrep -v '(namelist|function|examples|compiler)' |\
 	egrep -v '(config|options|scripts|perl|prescreen|y2k.obsolete|bufrbase|preodb)' )
     do
@@ -1242,7 +1242,8 @@ echo 'MY_SYSLIBS += $(NETCDF_LIB)' >> $configmk
 echo ""                  >> $configmk
 }
 
-FCLIBS=$($meik fclibs)
+# Make sure it is just a single line (check below)
+FCLIBS=$($meik fclibs | head -1)
 #[[ X"$FCLIBS" != X ]] || FCLIBS=ERROR
 echo "FCLIBS=$FCLIBS"    >> $configmk
 echo ""                  >> $configmk

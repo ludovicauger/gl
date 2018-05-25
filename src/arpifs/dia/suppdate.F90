@@ -56,8 +56,7 @@ SUBROUTINE SUPPDATE(KDTIME,KEVENTTS,KEVENTTSMIN,KDIME,KFREVENT,K1EVENT,KPPDATE)
 !      R. El Khatib : 05-02-21 : bugfixes on this mess ...
 !      F. Taillefer : 21-03-2013 : add case 2 for KDTIME
 !      P. Marguinaud: 10-10-2013 : Avoid reading again input file
-!      K. Yessad (July 2014): Move some variables.
-!      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
+!      M. Derkova   : 14-04-2016 : correct FA timstamp for subhourly outputs (after UAndrae)
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB

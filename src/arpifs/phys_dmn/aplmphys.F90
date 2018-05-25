@@ -171,16 +171,15 @@ SUBROUTINE APLMPHYS ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !        R. Brozkova (Jun 2012): graupel sedimentation
 !        J. Masek (Apr 2016): Exponential-random cloud overlap with variable
 !                             decorrelation depth.
-!        P. Marguinaud (Oct 2016) : Port to single precision
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB      ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RTT
-USE YOMPHY   , ONLY : YRPHY
-USE YOMPHY0  , ONLY : YRPHY0
-USE YOMPHY2  , ONLY : YRPHY2
+USE YOMPHY   , ONLY : LSEDSTA, LSEDLAG, LFSVAR, LFSFIX, LSEDCL, LAB12
+USE YOMPHY0  , ONLY : FSPRAIN  ,TFVR, TFVS, TFVL, TFVI, REVAPN
+USE YOMPHY2  , ONLY : TSPHY
 
 !-----------------------------------------------------------------------
 

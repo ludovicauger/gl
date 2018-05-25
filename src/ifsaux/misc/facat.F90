@@ -45,7 +45,7 @@ IF (N <= 3) THEN
   CALL GETARG(1,CLTOOL)
   CALL GETARG(2,CLFACARG)
   PRINT *, "Usage: "//TRIM(CLPROG)//' '//TRIM(CLTOOL)//" facatarg file1 file2 ... fileN file1+2+..+N "
-  STOP
+  STOP 1
 ENDIF
 
 CALL GETARG(2,CLFACARG)

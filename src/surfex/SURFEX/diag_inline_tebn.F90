@@ -41,6 +41,14 @@ USE MODD_TEB_CANOPY_n, ONLY : TEB_CANOPY_t
 USE MODD_TEB_n, ONLY : TEB_t
 !
 USE MODD_SURF_PAR,   ONLY : XUNDEF
+USE MODD_TEB_n,      ONLY : XT_CANYON, XQ_CANYON
+USE MODD_TEB_CANOPY_n, ONLY : XZ, XU, XP, XT, XQ
+USE MODD_DIAG_TEB_n, ONLY : N2M, LSURF_BUDGET, LCOEF, LSURF_VARS, &
+                              XT2M, XQ2M, XHU2M, XZON10M, XMER10M,  &
+                              XRN, XH, XLE, XGFLUX, XRI, XCD, XCH,  &
+                              XCE, XZ0, XZ0H, XQS, XSWD, XSWU, XLWD,&
+                              XLWU, XSWBD, XSWBU, XFMU, XFMV, XSFCO2, &
+                              XDIAG_TS
 !
 USE MODI_CLS_WIND
 USE MODI_PARAM_CLS
@@ -115,14 +123,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 IF (LHOOK) CALL DR_HOOK('DIAG_INLINE_TEB_N',0,ZHOOK_HANDLE)
 !
-! * Mean surface temperature need to couple with AGCM
+! * Surface temperature as it is done in SURFEXv8.0
 !
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 !Here it is the radiative temperature that is wrong !
 !It should be the arithmetic mean of the surface temperature
 !of each independant energy budget, if there is. See ISBA for more detail.
 !
-DGT%XDIAG_TS(:) = PTS(:)
+XDIAG_TS(:) = PTS(:)
 !
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 !

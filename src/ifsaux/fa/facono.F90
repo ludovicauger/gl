@@ -3,8 +3,8 @@
 SUBROUTINE FACONO_MT64                                             &
 &                     (FA, KREP, KNUMER, CDPREF, KNIVAU, CDSUFF,   &
 &                      PCHAMP, LDCOSP, CDNOMA, KLNOMA, PVALCO,     &
-&                      KLONGD, LDUNDF, PUNDF)
-USE FA_MOD, ONLY : FA_COM, FAGR1TAB
+&                      KLONGD)
+USE FA_MOD, ONLY : FA_COM
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 USE LFI_PRECISION
@@ -28,28 +28,15 @@ IMPLICIT NONE
 !                KLNOMA (Sortie) ==> Nombre de caracteres utiles dans
 !                                    CDNOMA;
 !    ( Tableau ) PVALCO (Sortie) ==> Donnees destinees a l'ecriture;
-!                KLONGD (Entree/Sortie) 
-!                                ==> Nombre de valeurs (mots de 64 bits
+!                KLONGD (Sortie) ==> Nombre de valeurs (mots de 64 bits
 !                                    en principe) a ecrire.
-!                LDUNDF (Entree) ==> Vrai si ce champ a des valeurs 
-!                                    indefinies
-!                PUNDF  (Entree) ==> Dans le cas ou LDUNDF est vrai,
-!                                    valeur non definie
 !
-TYPE(FA_COM)           FA
-INTEGER (KIND=JPLIKB)  KREP                                   !   OUT
-INTEGER (KIND=JPLIKB)  KNUMER                                 ! IN   
-CHARACTER (LEN=*)      CDPREF                                 ! IN   
-INTEGER (KIND=JPLIKB)  KNIVAU                                 ! IN   
-CHARACTER (LEN=*)      CDSUFF                                 ! IN   
-REAL (KIND=JPDBLR)     PCHAMP     (*)                         ! IN   
-LOGICAL                LDCOSP                                 ! IN   
-CHARACTER (LEN=*)      CDNOMA                                 !   OUT
-INTEGER (KIND=JPLIKB)  KLNOMA                                 !   OUT
-REAL (KIND=JPDBLR)     PVALCO     (*)                         !   OUT
-INTEGER (KIND=JPLIKB)  KLONGD                                 !   OUT
-LOGICAL,               OPTIONAL :: LDUNDF                     ! IN
-REAL (KIND=JPDBLR),    OPTIONAL :: PUNDF                      ! IN
+TYPE(FA_COM) :: FA
+INTEGER (KIND=JPLIKB) KREP, KNUMER, KNIVAU, KLNOMA, KLONGD
+!
+REAL (KIND=JPDBLR) PCHAMP (*), PVALCO (*)
+!
+CHARACTER CDPREF*(*), CDSUFF*(*), CDNOMA*(*)
 !
 INTEGER (KIND=JPLIKB) IREP
 INTEGER (KIND=JPLIKB) IRANG, INIMES
@@ -57,17 +44,14 @@ INTEGER (KIND=JPLIKB) IRANGC
 INTEGER (KIND=JPLIKB) ISMAX, IMSMAX
 INTEGER (KIND=JPLIKB) INGRIB
 !
-LOGICAL LLVERF, LLRLFI
+LOGICAL LLVERF, LLRLFI, LDCOSP
 !
 REAL (KIND=JPDBLR), ALLOCATABLE :: ZCHAMP (:)
-LOGICAL               :: LLUNDF                   
-REAL (KIND=JPDBLR)    :: ZUNDF                    
 !
 CHARACTER(LEN=FA%JPLMES) CLMESS 
 CHARACTER(LEN=FA%JPLSPX) CLNSPR
 LOGICAL                  LLFATA
 LOGICAL                  LLREORD
-TYPE (FAGR1TAB)          YLGR1TAB
 
 !**
 !     1.  -  CONTROLES ET INITIALISATIONS.
@@ -75,12 +59,6 @@ TYPE (FAGR1TAB)          YLGR1TAB
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('FACONO_MT',0,ZHOOK_HANDLE)
-
-LLUNDF = .FALSE.
-IF (PRESENT (LDUNDF  )) LLUNDF   = LDUNDF
-ZUNDF  = 0._JPDBLR
-IF (PRESENT (PUNDF   )) ZUNDF    = PUNDF 
-
 IREP=0
 LLRLFI=.FALSE.
 CDNOMA=' '
@@ -101,7 +79,7 @@ LLVERF=FA%LFAMUL
 IRANGC=FA%FICHIER(IRANG)%NUCADR
 INGRIB=FA%FICHIER(IRANG)%NFGRIB
 
-LLREORD = LDCOSP .AND. (.NOT.(INGRIB==-1 .OR. INGRIB==3 .OR. FALGRA (INGRIB)))
+LLREORD = LDCOSP .AND. (.NOT.(INGRIB==-1 .OR. INGRIB==3))
 
 IF (LLREORD) THEN
   ISMAX  = FA%CADRE(IRANGC)%NSMAX     
@@ -109,15 +87,13 @@ IF (LLREORD) THEN
   ALLOCATE (ZCHAMP (4 * (IMSMAX+1) * (ISMAX+1))) ! Assez grand
   CALL FAREOR_MT64 (FA, IREP, KNUMER, PCHAMP, ZCHAMP, .FALSE.)
   IF (IREP /= 0) GOTO 1001
-  CALL FACON1_MT64 (FA, IREP, KNUMER, CDPREF, KNIVAU, CDSUFF, ZCHAMP, &
-                  & LDCOSP, CDNOMA, KLNOMA, PVALCO, KLONGD,           &
-                  & LLUNDF, ZUNDF, YLGR1TAB)
+  CALL FACOND_MT64 (FA, IREP, KNUMER, CDPREF, KNIVAU, CDSUFF, ZCHAMP, &
+                  & LDCOSP, CDNOMA, KLNOMA, PVALCO, KLONGD)
   IF (IREP /= 0) GOTO 1001
   DEALLOCATE (ZCHAMP)
 ELSE
-  CALL FACON1_MT64 (FA, IREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, &
-                  & LDCOSP, CDNOMA, KLNOMA, PVALCO, KLONGD,           &
-                  & LLUNDF, ZUNDF, YLGR1TAB)
+  CALL FACOND_MT64 (FA, IREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, &
+                  & LDCOSP, CDNOMA, KLNOMA, PVALCO, KLONGD)
 ENDIF
 
 
@@ -157,18 +133,18 @@ CONTAINS
 
 #include "facom2.llmoer.h"
 #include "facom2.ixnvms.h"
-#include "falgra.h"
 
-END SUBROUTINE FACONO_MT64
+END SUBROUTINE
+
+
 
 ! Oct-2012 P. Marguinaud 64b LFI
-SUBROUTINE FACONO64                                        &
+SUBROUTINE FACONO64                                      &
 &           (KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, &
-&            LDCOSP, CDNOMA, KLNOMA, PVALCO, KLONGD,       &
-&            LDUNDF, PUNDF)
+&           LDCOSP, CDNOMA, KLNOMA, PVALCO, KLONGD)
 USE FA_MOD, ONLY : FA => FA_COM_DEFAULT, &
-&                  FA_COM_DEFAULT_INIT,  &
-&                  NEW_FA_DEFAULT
+&                   FA_COM_DEFAULT_INIT,  &
+&                   NEW_FA_DEFAULT
 USE LFI_PRECISION
 IMPLICIT NONE
 ! Arguments
@@ -183,27 +159,21 @@ CHARACTER (LEN=*)      CDNOMA                                 !   OUT
 INTEGER (KIND=JPLIKB)  KLNOMA                                 !   OUT
 REAL (KIND=JPDBLR)     PVALCO     (*)                         !   OUT
 INTEGER (KIND=JPLIKB)  KLONGD                                 !   OUT
-LOGICAL,               OPTIONAL :: LDUNDF                     ! IN
-REAL (KIND=JPDBLR),    OPTIONAL :: PUNDF                      ! IN
-
-#include "facono_mt64.h"
 
 IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 
-CALL FACONO_MT64                                               &
+CALL FACONO_MT64                                             &
 &           (FA, KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, &
-&            LDCOSP, CDNOMA, KLNOMA, PVALCO, KLONGD,           &
-&            LDUNDF, PUNDF)
+&           LDCOSP, CDNOMA, KLNOMA, PVALCO, KLONGD)
 
-END SUBROUTINE FACONO64
+END SUBROUTINE
 
-SUBROUTINE FACONO                                          &
+SUBROUTINE FACONO                                        &
 &           (KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, &
-&            LDCOSP, CDNOMA, KLNOMA, PVALCO, KLONGD,       &
-&            LDUNDF, PUNDF)
+&           LDCOSP, CDNOMA, KLNOMA, PVALCO, KLONGD)
 USE FA_MOD, ONLY : FA => FA_COM_DEFAULT, &
-&                  FA_COM_DEFAULT_INIT,  &
-&                  NEW_FA_DEFAULT
+&                   FA_COM_DEFAULT_INIT,  &
+&                   NEW_FA_DEFAULT
 USE LFI_PRECISION
 IMPLICIT NONE
 ! Arguments
@@ -218,24 +188,18 @@ CHARACTER (LEN=*)      CDNOMA                                 !   OUT
 INTEGER (KIND=JPLIKM)  KLNOMA                                 !   OUT
 REAL (KIND=JPDBLR)     PVALCO     (*)                         !   OUT
 INTEGER (KIND=JPLIKM)  KLONGD                                 !   OUT
-LOGICAL,               OPTIONAL :: LDUNDF                     ! IN
-REAL (KIND=JPDBLR),    OPTIONAL :: PUNDF                      ! IN
-
-#include "facono_mt.h"
 
 IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 
-CALL FACONO_MT                                                 &
+CALL FACONO_MT                                               &
 &           (FA, KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, &
-&            LDCOSP, CDNOMA, KLNOMA, PVALCO, KLONGD,           &
-&            LDUNDF, PUNDF)
+&           LDCOSP, CDNOMA, KLNOMA, PVALCO, KLONGD)
 
-END SUBROUTINE FACONO
+END SUBROUTINE
 
-SUBROUTINE FACONO_MT                                           &
+SUBROUTINE FACONO_MT                                         &
 &           (FA, KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, &
-&            LDCOSP, CDNOMA, KLNOMA, PVALCO, KLONGD,           &
-&            LDUNDF, PUNDF)
+&           LDCOSP, CDNOMA, KLNOMA, PVALCO, KLONGD)
 USE FA_MOD, ONLY : FA_COM
 USE LFI_PRECISION
 IMPLICIT NONE
@@ -252,11 +216,6 @@ CHARACTER (LEN=*)      CDNOMA                                 !   OUT
 INTEGER (KIND=JPLIKM)  KLNOMA                                 !   OUT
 REAL (KIND=JPDBLR)     PVALCO     (*)                         !   OUT
 INTEGER (KIND=JPLIKM)  KLONGD                                 !   OUT
-LOGICAL,               OPTIONAL :: LDUNDF                     ! IN
-REAL (KIND=JPDBLR),    OPTIONAL :: PUNDF                      ! IN
-
-#include "facono_mt64.h"
-
 ! Local integers
 INTEGER (KIND=JPLIKB)  IREP                                   !   OUT
 INTEGER (KIND=JPLIKB)  INUMER                                 ! IN   
@@ -267,18 +226,16 @@ INTEGER (KIND=JPLIKB)  ILONGD                                 !   OUT
 
 INUMER     = INT (    KNUMER, JPLIKB)
 INIVAU     = INT (    KNIVAU, JPLIKB)
-ILONGD     = INT (    KLONGD, JPLIKB)
 
-CALL FACONO_MT64                                               &
+CALL FACONO_MT64                                             &
 &           (FA, IREP, INUMER, CDPREF, INIVAU, CDSUFF, PCHAMP, &
-&            LDCOSP, CDNOMA, ILNOMA, PVALCO, ILONGD,           &
-&            LDUNDF, PUNDF)
+&           LDCOSP, CDNOMA, ILNOMA, PVALCO, ILONGD)
 
 KREP       = INT (      IREP, JPLIKM)
 KLNOMA     = INT (    ILNOMA, JPLIKM)
 KLONGD     = INT (    ILONGD, JPLIKM)
 
-END SUBROUTINE FACONO_MT
+END SUBROUTINE
 
 !INTF KREP            OUT                               
 !INTF KNUMER        IN                                  
@@ -290,7 +247,6 @@ END SUBROUTINE FACONO_MT
 !INTF CDNOMA          OUT                               
 !INTF KLNOMA          OUT                               
 !INTF PVALCO          OUT DIMS=*                        
-!INTF KLONGD        INOUT                               
-!INTF LDUNDF        IN                                  
-!INTF PUNDF         IN                                  
+!INTF KLONGD          OUT                               
+
 

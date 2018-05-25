@@ -13,24 +13,81 @@ Workdir $WDIR
 trap "Trapbody $WDIR ; exit 1" 0
 
 #
-
-
  YY=`echo $DTG | awk '{print substr($1,1,4)}'`
  MM=`echo $DTG | awk '{print substr($1,5,2)}'`
  DD=`echo $DTG | awk '{print substr($1,7,2)}'`
  HH=`echo $DTG | awk '{print substr($1,9,2)}'`
 MLL=`echo $SMSPARENT | awk '{print substr($1,4,7)}'`
 
-# Input/output file names and location
- INFILE=$( grep "000|" $WRK/bdstrategy | awk '{print substr($3,1)}' )
+# Output file name
 OUTFILE=ECMWF_CANARI_SST_SIC
 
-
 # Climate file
-ln -sf $CLIMDIR/m$MM climate_aladin
+ln -sf $CLIMDIR/Const.Clim.sfx climate_aladin
 
-# Run the interpolation
-$MPPGL $BINDIR/gl_grib_api -sst $HOST_MODEL $INFILE -o $OUTFILE || exit
+for SST_MODEL in $SST_SOURCES ; do
+
+ case $SST_MODEL in
+  IFS)
+   SST_FILE=$( grep "000|" $WRK/bdstrategy | awk '{print substr($3,1)}' )
+   [[ -s $SST_FILE ]] || { echo "No IFS SST file found $SST_FILE" ; exit 1 ; }
+   ;;
+  NEMO)
+
+   case $HH in
+    00|06|12|18)
+     HOFF=06
+     ;;
+    *)
+     HOFF=03
+     ;;
+   esac
+
+   BDTG=$( mandtg $DTG + -$HOFF )
+
+   SST_FILE=$NEMO_DATA_PATH/NS01_SURF_${BDTG}00+000H00M
+
+   ;;
+  ROMS)
+   SST_FILE=$SST_DATA_PATH/ocean_avg_z.nc
+   ;;
+  *)
+   echo "Cannot handle model $SST_MODEL"
+   exit 1
+   ;;
+ esac
+
+ if [ -s $SST_FILE ] ; then
+  echo "Found $SST_MODEL file $SST_FILE"
+  MERGE_OCEAN_MODELS="${MERGE_OCEAN_MODELS}'$SST_MODEL',"
+  MERGE_OCEAN_FILES="${MERGE_OCEAN_FILES}'$SST_FILE',"
+ else
+  echo "Missing $SST_MODEL file $SST_FILE"
+  [[ $RUNNING_MODE = "operational" ]] && echo "$DTG:Missing $SST_MODEL file $SST_FILE" >> $HM_DATA/severe_warnings.txt
+ fi
+
+done
+
+if [ $SURFEX_SEA_ICE = "sice" ] ; then
+ ADJUST_SST_UNDER_ICE=.FALSE.
+else
+ ADJUST_SST_UNDER_ICE=.TRUE.
+fi
+
+cat > namelist << EOF
+&naminterp
+ MERGE_OCEAN_MODELS=$MERGE_OCEAN_MODELS
+ MERGE_OCEAN_FILES=$MERGE_OCEAN_FILES
+ OUTKEY%DATE=${DTG:0:8}
+ OUTKEY%TIME=${DTG:9:2}00
+ OUTKEY%ENDSTEP=0
+ ADJUST_SST_UNDER_ICE=$ADJUST_SST_UNDER_ICE
+/
+EOF
+
+Cat_logs namelist
+
+$MPPGL $BINDIR/gl_grib_api -sst3 -n namelist -o $OUTFILE || exit
 
 # Archive
 cp $OUTFILE $ARCHIVE/${OUTFILE}_${YY}${MM}${DD}_${HH}

@@ -14,7 +14,14 @@ MODULE lfi_header
  SAVE
 
  INTEGER,           PARAMETER :: maxconf = 1000
+ INTEGER,           PARAMETER :: ntiles = 4
  CHARACTER(LEN=10), PARAMETER :: lfilog = 'lfilog'
+ CHARACTER(LEN=10), PARAMETER :: tiles(ntiles) = (/'SEA   ','WATER ','TOWN  ','NATURE'/)
+ 
+
+ INTEGER(KIND=8) :: ibuf_size = 0
+ INTEGER(KIND=8), ALLOCATABLE :: ibuf_name(:),ibuf_type(:)
+ INTEGER(KIND=8), ALLOCATABLE :: idim1(:),idim2(:)
 
  TYPE (lfi_header_type) :: lfih
 
@@ -24,11 +31,21 @@ MODULE lfi_header
  !-------------------------------------------------------
  !-------------------------------------------------------
 
- SUBROUTINE setup_lfi_header
+ SUBROUTINE setup_lfi_header(nconf)
 
    IMPLICIT NONE
 
-   ALLOCATE(lfih%conf(maxconf))
+   INTEGER(KIND=jpim), OPTIONAL :: nconf
+
+   INTEGER(KIND=jpim) :: iconf
+
+   IF (PRESENT(nconf)) THEN
+    iconf = nconf
+   ELSE
+    iconf = maxconf
+   ENDIF
+
+   ALLOCATE(lfih%conf(iconf))
 
    lfih%conf(:)%txt = '#'
    lfih%conf(:)%com = '-'
@@ -52,6 +69,9 @@ MODULE lfi_header
     
    DEALLOCATE(lfih%conf)
    lfih%nc = 0
+
+   IF (ALLOCATED(idim1)) &
+   DEALLOCATE(idim1,idim2,ibuf_name,ibuf_type)
 
  END SUBROUTINE clear_lfi_header
 

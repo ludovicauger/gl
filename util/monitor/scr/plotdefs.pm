@@ -14,6 +14,8 @@
    'CONT_LIM'    => '1000.,5000.,10000.,20000.',
    'PRE_FCLA'    => '1000.,5000.,10000.,20000.',
    'MAP_BIAS_INTERVAL'=> '-20000.,-10000.,-1000.,0.,1000.,10000.,20000.',
+   'ULIM'              => '6000.',
+   'LLIM'              => '-1.',
  },
 
  'NN'=>{
@@ -28,18 +30,29 @@
    'TEXT'        => 'Mslp',
    'MAP_BIAS_INTERVAL'=> '-1.5,-1.0,-0.5,0.,0.5,1.0,1.5',
  },
+ 'SPS'=>{
+   'TEXT'              => 'Station pressure',
+   'MAP_BIAS_INTERVAL' => '-1.5,-1.0,-0.5,0.,0.5,1.0,1.5',
+   'UNIT'              => 'hPa',
+ },
 
  'TTHA'=>{
-   'TEXT'        => 'T2m, height adjusted',
+   'TEXT'        => 'T2m, height corr.',
    'TEXT_TEMP'   => 'Temperature' ,
-   'MAP_BIAS_INTERVAL'=> '-6.,-4.,-2.,0.,2.,4.,6.',
-   'UNIT',       => 'deg C',
+   'MAP_BIAS_INTERVAL'=> '-8.,-2.,-0.5,0.,0.5,2.,8.',
+   'CONT_CLASS'  => 12,
+   'CONT_LIM'    => '-30.,-20.,-15.,-10.,-5.,0.,5.,10.,15.,20.,25.,30.',
+   'PRE_FCLA'    => '-30.,-20.,-15.,-10.,-5.,0.,5.,10.,15.,20.,25.,30.',
+   'UNIT'       => 'deg C',
  },
 
  'TT'=>{
    'TEXT'        => 'T2m',
    'TEXT_TEMP'   => 'Temperature' ,
-   'MAP_BIAS_INTERVAL'=> '-6.,-4.,-2.,0.,2.,4.,6.',
+   'MAP_BIAS_INTERVAL'=> '-8.,-2.,-0.5,0.,0.5,2.,8.',
+   'CONT_CLASS'  => 12,
+   'CONT_LIM'    => '-30.,-20.,-15.,-10.,-5.,0.,5.,10.,15.,20.,25.,30.',
+   'PRE_FCLA'    => '-30.,-20.,-15.,-10.,-5.,0.,5.,10.,15.,20.,25.,30.',
  },
  
  'TN'=>{
@@ -100,7 +113,7 @@
  'GX'=>{
    'TEXT'        => 'Max Wind Gust',
    'MAP_BIAS_INTERVAL'=> '-10.,-5.,-2.5,0.,2.5,5.,10.',
-   'ACC'         => 6,
+   'ACC'         => 1,
    'ACCTYPE'     => 3,
  },
 
@@ -210,7 +223,11 @@
  'RH'=>{
    'TEXT'        => 'Rh2m',
    'TEXT_TEMP'   => 'Relative humidity' ,
-   'MAP_BIAS_INTERVAL'=> '-15.,-10.,-5.,0.,5.,10.,15.',
+   'CONT_CLASS'  => 7,
+   'CONT_LIM'    => '30.,50.,65.,75.,85.,95.,100.',
+   'PRE_FCLA'    => '30.,50.,65.,75.,85.,95.,100.',
+   'MAP_BIAS_INTERVAL'=> '-25.,-10.,-5.,0.,5.,10.,25.',
+
  },
 
  'GR'=>{ 'TEXT'        => 'Global radation',
@@ -245,3 +262,22 @@
  },
    
 );
+
+# Insert patch info
+ @patchvar = ('TT','TN','TX','DD','FF','RH','QQ','TD');
+ @npatch = (1,2);
+
+foreach $patch ( @patchvar ) { 
+  foreach $n ( @npatch ) { 
+    $lpar = $patch.'P'.$n;
+    unless ( exists $plotdefs{$lpar} ) { 
+      for $role ( sort keys %{ $plotdefs{$patch} } ) {
+          ${plotdefs}{$lpar}{$role}=${plotdefs}{$patch}{$role};
+      } ;
+      $plotdefs{$lpar}{'TEXT'} = $plotdefs{$lpar}{'TEXT'}.' '.$n.' patch';
+    } ;
+  } ;
+} ;
+
+1 ;
+

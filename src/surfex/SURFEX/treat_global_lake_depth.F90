@@ -36,29 +36,24 @@
 !*    0.     DECLARATION
 !            -----------
 !
-!
-!
-!
-USE MODD_DATA_COVER_n, ONLY : DATA_COVER_t
-USE MODD_SURF_ATM_GRID_n, ONLY : SURF_ATM_GRID_t
-USE MODD_SURF_ATM_n, ONLY : SURF_ATM_t
-USE MODD_SURF_ATM_SSO_n, ONLY : SURF_ATM_SSO_t
-!
-USE MODD_SURF_PAR,       ONLY : XUNDEF
+USE MODD_SURF_PAR,       ONLY : XUNDEF, NUNDEF
 USE MODD_PGD_GRID,       ONLY : NL
-USE MODD_PGDWORK,        ONLY : XTNG, NSIZE
+USE MODD_PGDWORK,        ONLY : XTNG, NSIZE, XFRAC_LDB
+USE MODD_FLAKE_n,        ONLY : LKEEP_BAYS_A
+USE MODD_SURF_ATM_n,     ONLY : CWATER, XWATER, XSEA
 USE MODD_DATA_LAKE,      ONLY : CLAKELDB, CSTATUSLDB, NGRADDEPTH_LDB, NGRADSTATUS_LDB 
 !
 USE MODI_GET_LUOUT
 USE MODI_TREAT_FIELD
-USE MODI_PACK_SAME_RANK
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
 USE MODI_ABOR1_SFX
-USE MODI_GET_SURF_MASK_n
-USE MODI_GET_TYPE_DIM_n
+
+USE MODI_INTERPOL_FIELD
+
+
 !
 IMPLICIT NONE
 !
@@ -79,13 +74,10 @@ INTEGER, DIMENSION(:),INTENT(OUT):: KSTATUS   ! physiographic field
 !*    0.2    Declaration of local variables
 !            ------------------------------
 !
-INTEGER                        :: ILU    ! expected physical size of full surface array
 INTEGER                        :: ILUOUT ! output listing logical unit
-INTEGER, DIMENSION(:), POINTER :: IMASK  ! mask for packing from complete field to nature field
 INTEGER                        :: IDIM   !
 INTEGER                        :: JI
 !
- CHARACTER(LEN=6)    :: YMASK
 INTEGER, DIMENSION(NL) :: ISTATUS
 REAL, DIMENSION(NL) :: ZDEPTH, ZSTATUS    ! physiographic field on full grid
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -111,6 +103,8 @@ ZSTATUS(:) = XUNDEF
 !
 ALLOCATE(NSIZE     (NL))
 ALLOCATE(XTNG      (NL,NGRADDEPTH_LDB))
+ALLOCATE(XFRAC_LDB (NL))
+XFRAC_LDB(:) = XUNDEF
 !
 NSIZE  (:) = 0.
 XTNG   (:,:) = 0.
@@ -118,6 +112,8 @@ XTNG   (:,:) = 0.
  CALL TREAT_FIELD(UG, U, USS, &
                   HPROGRAM,'SURF  ','DIRECT','A_LDBD', CLAKELDB,   &
                  'water depth         ',ZDEPTH,'WAT'              ) 
+ CALL INTERPOL_FIELD(HPROGRAM,ILUOUT,NSIZE,ZDEPTH(:),'water depth         ',KNPTS=1)             
+
 !
 DEALLOCATE(XTNG)
 ALLOCATE(XTNG      (NL,NGRADSTATUS_LDB))
@@ -128,7 +124,16 @@ XTNG   (:,:) = 0.
  CALL TREAT_FIELD(UG, U, USS, &
                   HPROGRAM,'SURF  ','DIRECT','A_LDBS', CSTATUSLDB,  &
                  'water status        ',ZSTATUS,'WAT'              )
-!
+!eInterpolation is possible, but only with the nearest neighbour method (KNPTS=1)
+ CALL INTERPOL_FIELD(HPROGRAM,ILUOUT,NSIZE,ZSTATUS(:),'water status        ',KNPTS=1)
+WHERE(ZSTATUS.NE.XUNDEF)
+ ISTATUS = NINT(ZSTATUS)
+ELSEWHERE
+ ISTATUS=NUNDEF
+END WHERE
+ CALL INTERPOL_FIELD(HPROGRAM,ILUOUT,NSIZE,XFRAC_LDB(:),'ldb water fraction  ',KNPTS=1)
+!ek_end
+
 ISTATUS = NINT(ZSTATUS)
 !
 DEALLOCATE(NSIZE)
@@ -136,37 +141,67 @@ DEALLOCATE(XTNG)
 !
 !-------------------------------------------------------------------------------
 !
-!*    5.      Consistancy check
+!*    5.      Consistency check
 !             ------------------
 !
 DO JI = 1, SIZE(ZDEPTH)
-  IF (U%XWATER(JI).GT.0.) THEN
-    IF (ISTATUS(JI).LE.2) ZDEPTH(JI) = 10.
-    IF (ISTATUS(JI)==3.AND.ZDEPTH(JI)==0.) ZDEPTH(JI) = 10.
+
+  IF(XWATER(JI).EQ.0.0.AND.XFRAC_LDB(JI).EQ.0.0) THEN 
+    CYCLE   
+  END IF
+
+  IF(XWATER(JI).EQ.0.0.AND.XFRAC_LDB(JI).GT.0.0) THEN 
+    ZDEPTH(JI) = 0.0
+    ISTATUS(JI) = 0
+    CYCLE
+  END IF
+
+  IF(XWATER(JI).GT.0.0.AND.XFRAC_LDB(JI).EQ.0.0) THEN 
+    IF(XSEA(JI).GT.0.0) THEN
+      IF(LKEEP_BAYS_A) THEN ! Return bays to the sea, if there is sea in the grid box
+        XSEA(JI) = XSEA(JI)+XWATER(JI) 
+        XWATER(JI) = 0.0
+        ZDEPTH(JI) = XUNDEF
+        ISTATUS(JI) = NUNDEF
+      END IF
   ELSE
-    ZDEPTH(JI) = 0.
+      ZDEPTH(JI) = 10.0
+      ISTATUS(JI) = 1
   ENDIF
+    CYCLE       
+  END IF
+
+  IF(XWATER(JI).GT.0.0.AND.XFRAC_LDB(JI).GT.0.0) THEN 
+    IF(XWATER(JI)-XFRAC_LDB(JI).GT.0.0001) THEN
+      IF( XSEA(JI).GT.0.0) THEN
+        IF(LKEEP_BAYS_A) THEN ! Return bays to the sea, if there is sea in the grid box
+          XSEA(JI)=XSEA(JI)+(XWATER(JI)-XFRAC_LDB(JI)) 
+          XWATER(JI)=XFRAC_LDB(JI)
+        END IF     
+      END IF
+    END IF
+    CYCLE
+  END IF 
+
 ENDDO
-!
+
+! additional limitation for the lake depth, if FLake is used 
+IF (CWATER=='FLAKE ') THEN
+  DO JI = 1, SIZE(ZDEPTH)
+    IF(ISTATUS(JI).NE.0.AND.ISTATUS(JI).NE.NUNDEF) THEN
+      ZDEPTH(JI)=MAX(ZDEPTH(JI),1.0)
+      ZDEPTH(JI)=MIN(ZDEPTH(JI),50.0)
+    END IF
+  END DO
+END IF
+
+
 !*    6.      Mask for the field
 !             ------------------
 !
-YMASK='WATER '
- CALL GET_TYPE_DIM_n(DTCO, U, &
-                     YMASK,IDIM)
-IF (IDIM/=SIZE(PDEPTH) .OR. IDIM/=SIZE(KSTATUS)) THEN
-   WRITE(ILUOUT,*)'Wrong dimension of MASK: ',IDIM,SIZE(PDEPTH),SIZE(KSTATUS)
-   CALL ABOR1_SFX('TREAT_GLOBAL_LAKE_DEPTH: WRONG DIMENSION OF MASK')
-ENDIF
-
-ALLOCATE(IMASK(IDIM))
-ILU=0
- CALL GET_SURF_MASK_n(DTCO, U, &
-                      YMASK,IDIM,IMASK,ILU,ILUOUT)
- CALL PACK_SAME_RANK(IMASK,ZDEPTH(:),PDEPTH(:))
- CALL PACK_SAME_RANK(IMASK,ISTATUS(:),KSTATUS(:))
-DEALLOCATE(IMASK)
-!
+PDEPTH=ZDEPTH
+KSTATUS=ISTATUS
+DEALLOCATE(XFRAC_LDB)
 IF (LHOOK) CALL DR_HOOK('TREAT_GLOBAL_LAKE_DEPTH',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------

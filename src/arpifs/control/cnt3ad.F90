@@ -50,7 +50,7 @@ USE MTRAJ_MOD  , ONLY : MTRAJ
 USE PARKIND1 , ONLY : JPRB
 USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NCONF, LSLAG, LTWOTL
+USE YOMCT0   , ONLY : NCONF, LSLAG, LTWOTL,  LELAM
 USE YOMVAR   , ONLY : LJC
 USE YOMLCZ   , ONLY : LFORCE, YSPFORCE
 USE YOEPHY   , ONLY : YREPHY
@@ -75,6 +75,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cnt4ad.intfb.h"
 #include "cosjc.intfb.h"
 #include "su3yom.intfb.h"
+#include "lcnorad.intfb.h"
+#include "spnorm.intfb.h"
+#include "gpnorm_gfl.intfb.h"
 
 !      -----------------------------------------------------------
 
@@ -114,7 +117,7 @@ CALL CNT4AD(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
 !              ---------------
 
 IF(LFORCE) THEN
-  CALL CAIN(YDGEOMETRY,YDGFL,YSPFORCE,YDVARBC)
+    CALL CAIN(YSPFORCE)
 ENDIF
 
 !*       4.3   Jc COMPUTATION.

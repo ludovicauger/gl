@@ -42,50 +42,52 @@
 # Get input
  
 
-$PROJECT = "WebgraF_PROJECT"  ;
-$ENTRY   = "WebgraF_ENTRY"     ;
-$FILE    = "any file" ;
-$DELETE  = "false"    ;
-$GETFILE = "false"    ;
-$LIST    = "false"    ;
-$GETINFO = "false"    ;
-$EXPORT  = "false"    ;
-$CLEAN   = "false"    ;
-$ADDUSER = "false"    ;
-$RENAME  = "false"    ;
-$ADDFILE = "false"    ;
-$INSTALL = "false"    ;
-$ADD_HP  = "false"    ;
-$MESSAGE = "none"     ;
-$NEWNAME = "none"     ;
-$BASNAME = "none"     ;
-$INFO    = "none"     ;
-$BASE    = $WEBGRAF_BASE  ;
-$TRANSPORT  = "false" ;
-$COPY_DIR_BY  = "cp -r" ;
+my $PROJECT = "WebgraF_PROJECT"  ;
+my $ENTRY   = "WebgraF_ENTRY"     ;
+my $FILE    = "any file" ;
+my $DELETE  = "false"    ;
+my $GETFILE = "false"    ;
+my $LIST    = "false"    ;
+my $GETINFO = "false"    ;
+my $EXPORT  = "false"    ;
+my $CLEAN   = "false"    ;
+my $ADDUSER = "false"    ;
+my $RENAME  = "false"    ;
+my $ADDFILE = "false"    ;
+my $INSTALL = "false"    ;
+my $ADD_HP  = "false"    ;
+my $MESSAGE = "none"     ;
+my $NEWNAME = "none"     ;
+my $BASNAME = "none"     ;
+my $INFO    = "none"     ;
+my $BASE    = $WEBGRAF_BASE  ;
+my $TRANSPORT  = "false" ;
+my $COPY_DIR_BY  = "cp -r" ;
+my $PRINT_ACTIVE_BASE="false";
 
 $n = 0 ;
 while ( <@ARGV> ) {
 
-   if ( /-h/) { die $usage ; } ;
-   if ( /-p/) { $PROJECT = $ARGV[($n + 1)] ; $PROJECT = " $PROJECT " ; } ;
-   if ( /-e/) { $ENTRY   = $ARGV[($n + 1)] ; $ENTRY   = " $ENTRY "   ; } ;
-   if ( /-u/) { $WEBUSER = $ARGV[($n + 1)] ; $ADDUSER = "true"       ; } ;
-   if ( /-i/) { $INFO    = $ARGV[($n + 1)] ; $GETINFO = "true"       ; } ;
-   if ( /-n/) { $NEWNAME = $ARGV[($n + 1)] ; $RENAME  = "true"       ; } ;
-   if ( /-c/) { $CLEANAGE= $ARGV[($n + 1)] ; $CLEAN   = "true"       ; } ;
-   if ( /-a/) { $FILE    = $ARGV[($n + 1)] ; $ADDFILE = "true"       ; } ;
-   if ( /-j/) { $HOST_PAGE = $ARGV[($n + 1)] ; $ADD_HP = "true" ; } ;
-   if ( /-f/) { $FILE    = $ARGV[($n + 1)] ; } ;
-   if ( /-fm/) { $FILE    = $ARGV[($n + 1)] ; $COPY_DIR_BY ="mv" ;} ;
-   if ( /-m/) { $MESSAGE = $ARGV[($n + 1)] ; } ;
-   if ( /-d/) { die "USE -r for delete \n" ; } ;
-   if ( /-t/) { $TRANSPORT = "true" ; } ;
-   if ( /-I/) { $INSTALL = "true" ; } ;
-   if ( /-x/) { $EXPORT  = "true" ; } ;
-   if ( /-g/) { $GETFILE = "true" ; } ;
-   if ( /-r/) { $DELETE  = "true" ; } ;
-   if ( /-l/) { $LIST    = "true" ; } ;
+   if ( /^-h/) { die $usage ; } ;
+   if ( /^-p/) { $PROJECT = $ARGV[($n + 1)] ; $PROJECT = " $PROJECT " ; } ;
+   if ( /^-e/) { $ENTRY   = $ARGV[($n + 1)] ; $ENTRY   = " $ENTRY "   ; } ;
+   if ( /^-u/) { $WEBUSER = $ARGV[($n + 1)] ; $ADDUSER = "true"       ; } ;
+   if ( /^-i/) { $INFO    = $ARGV[($n + 1)] ; $GETINFO = "true"       ; } ;
+   if ( /^-n/) { $NEWNAME = $ARGV[($n + 1)] ; $RENAME  = "true"       ; } ;
+   if ( /^-c/) { $CLEANAGE= $ARGV[($n + 1)] ; $CLEAN   = "true"       ; } ;
+   if ( /^-a/) { $FILE    = $ARGV[($n + 1)] ; $ADDFILE = "true"       ; } ;
+   if ( /^-j/) { $HOST_PAGE = $ARGV[($n + 1)] ; $ADD_HP = "true" ; } ;
+   if ( /^-f/) { $FILE    = $ARGV[($n + 1)] ; } ;
+   if ( /^-fm/) { $FILE    = $ARGV[($n + 1)] ; $COPY_DIR_BY ="mv" ;} ;
+   if ( /^-m/) { $MESSAGE = $ARGV[($n + 1)] ; } ;
+   if ( /^-d/) { die "USE -r for delete \n" ; } ;
+   if ( /^-t/) { $TRANSPORT = "true" ; } ;
+   if ( /^-I/) { $INSTALL = "true" ; } ;
+   if ( /^-x/) { $EXPORT  = "true" ; } ;
+   if ( /^-g/) { $GETFILE = "true" ; } ;
+   if ( /^-r/) { $DELETE  = "true" ; } ;
+   if ( /^-l/) { $LIST    = "true" ; } ;
+   if ( /^-v/) { $PRINT_ACTIVE_BASE = "true" ; } ;
 
    if ( /-I/) {
       if ( $ARGV[($n + 1)] ) { 
@@ -107,6 +109,12 @@ while ( <@ARGV> ) {
 if ( ! $CLEANAGE) { $CLEANAGE = 9999 ; } ;
 
 chdir $BASE or die "Could not go to $BASE \n" ;
+
+if ( $PRINT_ACTIVE_BASE =~ /true/ ) {
+ print"$BASE\n";
+ exit ;
+}
+
 
 #
 # Check name
@@ -183,7 +191,7 @@ if ( $EXPORT =~ /true/ ) {
    print " $PROJECT \n" ;
    if ( $PROJECT =~ /WebgraF_PROJECT/ ) {
 	   chdir $WEBGRAF_BASE or die ;
-	   system(" tar cvf $CALLDIR/Install_WebgraF.tar Make_links src src2") ;
+	   system(" tar cf $CALLDIR/Install_WebgraF.tar Make_links src src2") ;
 	   print " Created $CALLDIR/Install_WebgraF.tar \n" ;
 	   exit ;
    } ;
@@ -192,7 +200,7 @@ if ( $EXPORT =~ /true/ ) {
    chdir $PROJECT or die "Could not change dir to $PROJECT \n" ;
 
    if ( $ENTRY   =~ /WebgraF_ENTRY/    ) { 
-	print "Export $PROJECT \n" ;
+	print " Export $PROJECT \n" ;
         @ENTRYS = &get_dir ;
    } else {
 	print "Export $ENTRY @ $PROJECT \n" ;
@@ -223,12 +231,12 @@ if ( $EXPORT =~ /true/ ) {
 	   $WRK =~ s/ //g ;
            symlink $OLDFILE, $NEWFILE ;
            &update_input_list($ENTRY) ;
-	   print "Added $ENTRY to $XPORT \n" ;
+	   print " Added $ENTRY to $XPORT \n" ;
    };
 
    &update_input_list(@ENTRYS) ;
    chdir $BASE or die "Could not change dir to $BASE \n" ;
-   system("tar cvf $CALLDIR/$XPORT.tar $XPORT ") ;
+   system("tar cf $CALLDIR/$XPORT.tar $XPORT ") ;
    system("rm -rf $XPORT ") ;
    exit ;
 
@@ -275,7 +283,7 @@ if ( $ADDFILE =~ /true/ ) {
       };
       chdir $BASE or die "Could not change dir to $BASE \n" ;
       system("rm -rf ___tmp___");
-      print "Added $FILE as $WRK\n";
+      print " Added $FILE as $WRK\n";
       &make_index() ;
 
    } elsif ( $len == 3 ){
@@ -296,7 +304,7 @@ if ( $ADDFILE =~ /true/ ) {
         chdir $WRK or die "Could not go to $WRK \n" ;
 	system ("ln -sf ../src/* .") ;
         system("chmod 777 *") ;
-	print "Added $WRK \n";
+	print " Added $WRK \n";
 	if ( $FILE =~ /WebgraF.tar/ ) { exit ; } ;
       } else {
 	$WRK = $PROJECT ;
@@ -320,7 +328,7 @@ if ( $ADDFILE =~ /true/ ) {
       symlink $OLDFILE, $NEWFILE ;
       &update_input_list(@ENTRYS) ;
 
-      print "Added $FILE as $WRK\n";
+      print " Added $FILE as $WRK\n";
 
       chdir ".." ;
 
@@ -419,7 +427,6 @@ if ( $TRANSPORT =~ /true/) {
       $XPORT=$CALLDIR."/".$PROJECT."___".$ENTRY."___transport.tar" ;
       system("tar cf $XPORT *") ;
    } ;
-   print "Created $XPORT \n";
    exit ;
 } ;
 
@@ -611,7 +618,7 @@ if ( ! grep /$PROJECT/, @PROJECTS ) {
 	mkdir $WRK,0777 ; chdir $WRK ;
 	system ("ln -sf ../src/* .") ;
         system("chmod 777 *") ;
-	print "Added $WRK \n";
+	print " Added $WRK \n";
 	if ( $FILE =~ /WebgraF.tar/ ) { exit ; } ;
 } else {
 	$WRK = $PROJECT ;
@@ -631,7 +638,7 @@ if ( ! grep /$ENTRY/, @ENTRYS ) {
 	$WRK = $ENTRY ;
 	$WRK =~ s/ //g ;
 	mkdir $WRK,0755  ;
-	print "Added $PROJECT/$ENTRY \n";
+	print " Added $PROJECT/$ENTRY \n";
 	@ENTRYS = (@ENTRYS,$ENTRY) ;
 }else {
 	print "Update $PROJECT/$ENTRY \n";

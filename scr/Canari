@@ -194,8 +194,8 @@ else
   LDIRCLSMOD=.FALSE.
 fi
 
-# Snow analysis in CANARI
-if [ "$HH" -eq "06" ]; then
+# Snow analysis in CANARI at 06 only
+if [ "$HH" = "06" ]; then
   LAESNM=.TRUE.
 else
   LAESNM=.FALSE.
@@ -224,7 +224,8 @@ else
   LFAPGD=.TRUE.
 fi
 
-if [ "$DTG" != $DTGBEG -a "${INITCLOUDFRACTI-yes}" = yes -a $PHYSICS = "arome" ]; then
+is_coldstart=$( cat $WRK/is_coldstart )
+if [ $is_coldstart != "yes" -a "${INITCLOUDFRACTI-yes}" = yes -a $PHYSICS = "arome" ]; then
    ICLOUDFRACTI="1"
    LCLOUDFRACTI=".TRUE."
 else
@@ -267,7 +268,7 @@ if [ "$ANASURF" != "CANARI" ]; then
   log="OUTPUT_LISTING.txt"
 
   # Link Ecoclimap cover files
-  ln -sf $HM_CLDATA/PGD/*.bin .
+  ln -sf $CLIMDIR/*.bin .
 
   # Fetch first_guess and result from CANARI
   ln -s $WRK/first_guess          FG_OI_MAIN
@@ -315,6 +316,8 @@ if [ "$ANASURF" != "CANARI" ]; then
   fi
 
   if [ "$ANASURF" == "CANARI_OI_MAIN" ]; then
+
+    lpertsurf=.FALSE.
     NAMELIST=$WRK/$WDIR/namelist_sfx_oi_main
     Get_namelist sfx_oi_main $NAMELIST
 
@@ -322,11 +325,13 @@ if [ "$ANASURF" != "CANARI" ]; then
       -e "s/=LECSST/=$LECSST/" \
       -e "s/=LAESNM/=$LAESNM/" \
       -e "s/CFILE_SIC=CFILE_SIC/CFILE_SIC=\"CFILE_SIC\"/g"\
-      -e "s/CFORECAST_GRIB=CFORECAST_GRIB/CFORECAST_GRIB=\"sst_sic_grib\"/g"\
+      -e "s/LPERTSURF=LPERTSURF/LPERTSURF=$lpertsurf/" \
+      -e "s/LPERTFLUX=LPERTSURF/LPERTFLUX=$lpertsurf/" \
       $NAMELIST > EXSEG1.nam
 
   elif [ "$ANASURF" == "CANARI_EKF_SURFEX" ]; then
 
+    lpertsurf=.FALSE.
     # Find the number of control variables
     INCVARS=`echo $INCV | sed -e 's/,/ /g'`
     EKF_NPERT=0
@@ -343,7 +348,7 @@ if [ "$ANASURF" != "CANARI" ]; then
 
     # Get and modify the namelist
     Get_namelist sfx_ekf_main $NAMELIST
-# Hard code LPERSURF to be .FALSE.
+# Hard code LPERTSURF to be .FALSE.
     lpertsurf=.FALSE.
     sed -e "s/IVAR=VV/IVAR=1/" \
       -e "s/NVAR=NV/NVAR=$EKF_NPERT/" \
@@ -359,7 +364,6 @@ if [ "$ANASURF" != "CANARI" ]; then
       -e "s/=LECSST/=$LECSST/" \
       -e "s/=LAESNM/=$LAESNM/" \
       -e "s/CFILE_SIC=CFILE_SIC/CFILE_SIC=\"CFILE_SIC\"/g"\
-      -e "s/CFORECAST_GRIB=CFORECAST_GRIB/CFORECAST_GRIB=\"sst_sic_grib\"/g"\
        $NAMELIST > EXSEG1.nam
     
     for f in `ls -1 $ARCHIVE/BGROUNDout_ASSIM.*`; do
@@ -371,34 +375,6 @@ if [ "$ANASURF" != "CANARI" ]; then
     done
   fi
 
-  # CFILE_SIC=$( grep "000|" $WRK/bdstrategy | awk '{print substr($3,1)}' )
-  # ln -sf $CFILE_SIC CFILE_SIC
-  $BINDIR/gl -p $WRK/ECMWF_CANARI_SST_SIC -o $WRK/ECMWF_CANARI_SST_SIC.grb
-  ln -sf $WRK/ECMWF_CANARI_SST_SIC.grb CFILE_SIC
-
-  if grep "CSEA_ICE" EXSEG1.nam | awk -F'=' '{print $2}' | grep -qv 'NONE'; then
-  # Forecasts of SIC and TICE_01 to be used in extrapolation 
-    cat > namelist_makegrib_sfx << EOF
-&naminterp
- outkey%yy=$( mandtg -year  $DTG ),
- outkey%mm=$( mandtg -month $DTG ),
- outkey%dd=$( mandtg -day   $DTG ),
- outkey%hh=$( mandtg -hour  $DTG ),
- outkey%mn=00,
- outkey%ff=00,
- time_unit=00,
- readkey(1:2)%ppp =   11,11,
- readkey(1:2)%ttt =  105,105,
- readkey(1:2)%lll =  720,731,
- readkey(1:2)%tri =  0,0,
-/
-EOF
-    #  $BINDIR/gl -p $WRK/very_first_guess_sfx -o sst_sic_grib -c -n namelist_makegrib_sfx || exit
-    RUN="T" && grep "LMISSING_ICE_VARIABLES" EXSEG1.nam | awk -F'=' '{print $2}' | grep -q 'T' && RUN="F"
-    if [ $RUN == "T" ]; then
-      $BINDIR/gl -p $WRK/very_first_guess_sfx -o sst_sic_grib -c -n namelist_makegrib_sfx || exit
-    fi  
-  fi
   # Show namelist
   Cat_logs EXSEG1.nam
 fi
@@ -410,7 +386,7 @@ if [ ! -f ICMSHANAL+0000 ]; then
   exit 1
 fi 
 
-[[ -s drhook.prof.1 ]] && { tar cvf ${TASK}_prof.tar drhook.prof.* ; mv ${TASK}_prof.tar $ARCHIVE ; }
+[[ -s drhook.prof.1 ]] && { sleep 5 ; tar cvf ${TASK}_prof.tar drhook.prof.* ; mv ${TASK}_prof.tar $ARCHIVE ; }
 
 Cat_logs NODE.001_01
 if [ "$ANAATMO" == "4DVAR" -a "$ANASURF_MODE_SMS" == "AnSFC" -a "$ANASURF_MODE" == "both" ]; then

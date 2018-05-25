@@ -175,8 +175,7 @@ fi
 
     Cat_logs fort.4
 
-    $MPPEXEC $BINDIR/$MODEL -c131 -maladin -vmeteo -eMIN1 -t001 \
-                            -ft0 -asli -procs ${NPROC} || exit
+    $MPPEXEC $BINDIR/$MODEL || exit
 
     Cat_logs NODE.001_01
     Cat_logs NODE.012_01

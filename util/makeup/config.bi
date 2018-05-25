@@ -4,13 +4,10 @@
 MOD=mod
 
 FOPT= -noauto -openmp -openmp-threadprivate=compat -O3 -align all \
-     -fp-model precise -fp-speculation=safe -convert big_endian -assume byterecl -ftz -fpe0
+     -fp-model precise -fp-speculation=safe -convert big_endian -assume byterecl -ftz -fpe0 -CU
 COPT=-O2 -fp-model precise -Nmpi -Nmkl
 
-FDEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DINTEL -DINTEGER_IS_INT \
-      -DREAL_8 -DREAL_BIGGER_THAN_INTEGER -D_RTTOV_DO_DISTRIBCOEF -DNO_CURSES  -DFA=fa -DLFI=lfi -DARO=aro -DOL=ol -DASC=asc \
-      -DTXT=txt  -DGRIB_API_1 -DINTEL_BUG_MPOBSEQ -DUSE_HDF5 \
-      -Din_surfex -DSFX_ARO -DSFX_ASC -DSFX_OL -DSFX_TXT -DSFX_FA -DSFX_LFI -DGRIB_API_1 
+FDEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DINTEL -DINTEGER_IS_INT  -DREAL_8 -DREAL_BIGGER_THAN_INTEGER -D_RTTOV_DO_DISTRIBCOEF -DNO_CURSES  -DFA=fa -DLFI=lfi -DARO=aro -DOL=ol -DASC=asc -DTXT=txt  -DGRIB_API_1 -DINTEL_BUG_MPOBSEQ -DUSE_HDF5
 CDEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS \
       -DSTATIC_LINKING -DINTEL -DINTEGER_IS_INT -DREAL_8 -DREAL_BIGGER_THAN_INTEGER \
       -D_RTTOV_DO_DISTRIBCOEF -DNO_CURSES -DUSE_NETCDF
@@ -29,7 +26,7 @@ NETCDF_INC=-I$(NETCDF_DIR)/include/
 NETCDF_LIB=$(NETCDF_DIR)/lib/libnetcdf.a $(NETCDF_DIR)/lib/libnetcdff.a $(NETCDF_DIR)/lib/libnetcdf.a
 
 HDFINCLUDES := -I$(HDF5_DIR)/include
-HDFLIBS     := $(HDF5_DIR)/lib/libhdf5_fortran.a $(HDF5_DIR)/lib/libhdf5.a $(HDF5_DIR)/lib/libhdf5_fortran.a -L/usr/lib64 -lz
+HDFLIBS     := -L$(HDF5_DIR)/lib -lhdf5_fortran -lhdf5 -L/usr/lib64 -lz -Wl,-rpath=$(HDF5_DIR)/lib
 
 # SQLITE3
 ifneq (,$(findstring obstat,$(OBSMONITOR)))
@@ -86,7 +83,7 @@ NPES=16
 AUXSOURCES=sources.linux
 
 # comma-separated list of external module references 
-EXTMODS=netcdf,hdf5,iso_c_binding,odb_c_binding,sqlite,globvar1,ifcore,ifport,grib_api 
+EXTMODS=netcdf,hdf5,ifcore,ifport,sqlite,grib_api
 
 ifeq ($(PROJ),utiloulan)
 FCFLAGS := $(subst -DLITTLE_ENDIAN,,$(FCFLAGS))

@@ -130,18 +130,16 @@ IF (U%CWATER=='WATFLX') THEN
                         PSWD, PSWU, PLWD, PLWU, PSWBD, PSWBU, PFMU, PFMV,   &
                         PRNC, PHC, PLEC, PGFLUXC, PSWDC, PSWUC, PLWDC,      &
                         PLWUC, PFMUC, PFMVC, PT2M_MIN, PT2M_MAX, PLEIC,     &
-                        PHU2M_MIN, PHU2M_MAX, PWIND10M, PWIND10M_MAX,       &
-                        PEVAP, PEVAPC, PSUBL, PSUBLC                        )
-ELSE IF (U%CWATER=='FLAKE ') THEN
-  CALL DIAG_FLAKE_n(DGF, &
-                    HPROGRAM,                                           &
-                        PRN, PH, PLE, PLEI, PGFLUX, PRI, PCD, PCH, PCE, PQS,&
-                        PZ0, PZ0H, PT2M, PTS, PQ2M, PHU2M, PZON10M, PMER10M,&
-                        PSWD, PSWU, PLWD, PLWU, PSWBD, PSWBU, PFMU, PFMV,   &
-                        PRNC, PHC, PLEC, PGFLUXC, PSWDC, PSWUC, PLWDC,      &
-                        PLWUC, PFMUC, PFMVC, PT2M_MIN, PT2M_MAX, PLEIC,     &
-                        PHU2M_MIN, PHU2M_MAX, PWIND10M, PWIND10M_MAX,       &
-                        PEVAP, PEVAPC, PSUBL, PSUBLC                        )  
+                        PHU2M_MIN, PHU2M_MAX, PWIND10M, PWIND10M_MAX        )  
+ELSE IF (CWATER=='FLAKE ') THEN
+  CALL DIAG_FLAKE_n(HPROGRAM,                                           &
+                        PRN, PH, PLE, PLEI, PGFLUX, PRI, PCD, PCH, PCE,   &
+                        PQS, PZ0, PZ0H,                                   &
+                        PT2M, PTS, PQ2M, PHU2M, PZON10M, PMER10M,         &
+                        PSWD, PSWU, PLWD, PLWU, PSWBD, PSWBU, PFMU, PFMV, &
+                        PRNC, PHC, PLEC, PGFLUXC, PSWDC, PSWUC, PLWDC,    &
+                        PLWUC, PFMUC, PFMVC, PT2M_MIN, PT2M_MAX, PLEIC,   &
+                        PHU2M_MIN, PHU2M_MAX, PWIND10M, PWIND10M_MAX      )
 !
 ELSE IF (U%CWATER=='FLUX  ') THEN
   CALL DIAG_IDEAL_n(DGL, HPROGRAM,                                           &

@@ -43,44 +43,49 @@ SUBROUTINE setup_ecmwf_sst(nreadkey,climgeo)
  !
  !   ALADIN     RACMO              ECMWF              DESCRIPTION
  ! 
- ! 1 -          91-102-0           031                Sea Ice Concentration
- ! 2 -          11-102-0           0'v' (K)           SST
- ! 3 -          11-105-0           235 (K)            Surface temperature
+ ! 1 -          91-102-0           xxx                LSM
+ ! 2 -          91-102-0           031                Sea Ice Concentration
+ ! 3 -          11-102-0           0'v' (K)           SST
+ ! 4 -          11-105-0           235 (K)            Surface temperature
  !
 
  iis = 1
- iie = 3
+ iie = 4
  gid = nhead
 
  SELECT CASE(TRIM(input_source))
   CASE('ifs')
      WRITE(6,*)'This is the ECMWF SST converter'
-     readkey(iis:iie)%shortname = (/'ci ','sst','skt'/)
+     readkey(iis:iie)%shortname = (/'lsm','ci ','sst','skt'/)
      readkey(iis:iie)%levtype   = 'surface'
      readkey(iis:iie)%level     = 0
      readkey(iis:iie)%nnn       = 0
-     readkey(iis:iie)%tri       = (/1,1,1/)
+     readkey(iis:iie)%tri       = 1
+     readkey(iis:iie)%loptional = (/.TRUE.,.FALSE.,.FALSE.,.FALSE./)
+     readkey(iis:iie)%lwrite    = (/.FALSE.,.TRUE.,.TRUE.,.TRUE./)
   CASE('racmo')
      WRITE(6,*)'This is the RACMO SST converter'
-     readkey(iis:iie)%shortname = (/'unknown','unknown','unknown'/)
+     readkey(iis:iie)%shortname = 'unknown'
      readkey(iis:iie)%pid       = (/  91, 11, 11 /)
      readkey(iis:iie)%levtype   = (/'meanSea          ',&
+                                    'meanSea          ',&
                                     'meanSea          ',&
                                     'heightAboveGround' /)
      readkey(iis:iie)%level     = 0
      readkey(iis:iie)%nnn       = 0
   CASE DEFAULT
      WRITE(6,*)'This is the default SST converter'
-     readkey(iis:iie)%shortname = (/'ci ','sst','skt'/)
+     readkey(iis:iie)%shortname = (/'lsm','ci ','sst','skt'/)
      readkey(iis:iie)%levtype   = 'surface'
      readkey(iis:iie)%level     = 0
      readkey(iis:iie)%nnn       = 0
      readkey(iis:iie)%tri       = 0
  END SELECT
  readkey(iis:iie)%faname = (/ &
-  'SURFSEA.ICECONC',&
-  'SURFSEA.TEMPERA',&
-  'SURFTEMPERATURE'/)
+  'SFX.FRAC_SEA    ',&
+  'SURFSEA.ICECONC ',&
+  'SURFSEA.TEMPERA ',&
+  'SURFTEMPERATURE '/)
 
  nreadkey = iie
 

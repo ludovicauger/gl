@@ -18,6 +18,8 @@
     'PERIOD_FREQ'      => $ENV{PERIOD_FREQ},
     'OUTPUT_TYPE'      => $ENV{OUTPUT_TYPE},
     'OUTPUT_MODE'      => 2,
+    'USE_ANALYSIS'     => ("$ENV{USE_ANALYSIS}" or '20*F'),
+
  },
 ) ;
 
@@ -81,7 +83,7 @@
  'LSTAT_GEN'     => 'T',
  'LPLOT_STAT'    => 'F',
  'LFCVER'        => 'F',
- 'SHOW_TIMES'    => '00,12',
+ 'SHOW_TIMES'    => '00,01,02,03,04,05,06,07,08,09,10,11,12,13,14,15,16,17,18,19,20,21,22,23',
  'USE_FCLEN' => join(',',split(' ',$ENV{FCLEN_MAP})),
  },
 

@@ -57,7 +57,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 ! Namelist
 !     ------------------------------------------------------------------
-NAMELIST /NAMTHLIM/ RSCAWLI ,RSCAWLO ,RSCAWLH ,RSCAWLR ,RSCAWLS
+NAMELIST /NAMTHLIM/ RSCAWLI ,RSCAWLO,NASCAWVC
 
 #include "posnam.intfb.h"
 
@@ -102,20 +102,7 @@ RH3700 =   3700._JPRB
 !*       3.       LIMITS FOR DATA THINNING
 !                 ------------------------
 
-!*          3.1  TEMP/SYNOP MASS DATA REDUNDANCY REJ. LIMIT (IN PA)
-
-RREDTSL = 5000._JPRB
-
-!*          3.2  SHIP/DRIBU DISTANCE LIMIT (IN M) (= ONE DEGREE AT EQ.)
-
-RSHIDIS = 111000._JPRB
-
-!     ------------------------------------------------------------------
-
-!*       4.       VARIOUS LIMITS FOR SCAT SURFACE WIND DATA
-!                 ------------------------
-
-!*          4.1   SPEED LIMIT FOR USE OF SCATT. WIND (IN M/S)
+!*          3.1.1   SPEED LIMIT FOR USE OF SCATT. WIND (IN M/S)
 
 RSCAWLI = 35._JPRB
 RSCAWLO = 25._JPRB !may also be changed by namelist (NAMTHLIM)
@@ -123,7 +110,25 @@ RSCAWLH = 25._JPRB !may also be changed by namelist (NAMTHLIM)
 RSCAWLR = 25._JPRB !may also be changed by namelist (NAMTHLIM)
 RSCAWLS = 25._JPRB !may also be changed by namelist (NAMTHLIM)
 
-!*          4.2   SEA ICE CONCENTRATION LIMIT FOR USE OF SCATT. WIND
+!*          3.1.2   LIMIT FOR ASCAT AVERAGE MLE
+NASCAWVC    = 42
+
+!        3.1.3      READ NAMELIST NAMTHLIM
+!                 ----------------------
+WRITE(NULOUT,'('' READ NAMELIST NAMTHLIM'')')
+CALL FLUSH(NULOUT)
+CALL POSNAM(NULNAM,'NAMTHLIM')
+READ(NULNAM,NAMTHLIM)
+WRITE(NULOUT,'('' NAMELIST NAMTHLIM READ'')')
+CALL FLUSH(NULOUT)
+WRITE(NULOUT,&
+ & '('' RSCAWLI ='',F6.2,'' RSCAWLO ='',F6.2)') RSCAWLI ,RSCAWLO
+WRITE(NULOUT,&
+ & '('' NASCAWVC ='',I5)') NASCAWVC
+!     ------------------------------------------------------------------
+
+
+!*          3.2   SEA ICE CONCENTRATION LIMIT FOR USE OF SCATT. WIND
 
 !now handled in blacklist
 
@@ -156,9 +161,8 @@ RSCATDIS(17) = 1.42_JPRB
 RSCATDIS(18) = 1.52_JPRB
 RSCATDIS(19) = 1.64_JPRB
 
-!*          4.4   LIMIT FOR ASCAT AVERAGE MLE
+!*          3.4   ALLOCATE ASCAT AVERAGE MLE
 
-NASCAWVC    = 42
 ALLOCATE(RASCADIS(NASCAWVC))
 WRITE(NULOUT,9990) 'RASCADIS ',SIZE(RASCADIS ),SHAPE(RASCADIS )
 
@@ -228,21 +232,7 @@ WRITE(NULOUT,9990) 'RRSCMLE  ',SIZE(RSSCADIS ),SHAPE(RSSCADIS )
 RSSCADIS(:) = 50.0_JPRB
 
 !     ------------------------------------------------------------------
-
-!        5.       READ NAMELIST NAMTHLIM
-!                 ----------------------
-WRITE(NULOUT,'('' READ NAMELIST NAMTHLIM'')')
-CALL FLUSH(NULOUT)
-CALL POSNAM(NULNAM,'NAMTHLIM')
-READ(NULNAM,NAMTHLIM)
-WRITE(NULOUT,'('' NAMELIST NAMTHLIM READ'')')
-CALL FLUSH(NULOUT)
-WRITE(NULOUT,&
- & '('' RSCAWLI ='',F6.2,'' RSCAWLO ='',F6.2,'' RSCAWLH ='',F6.2,'' RSCAWLR ='',F6.2,'' RSCAWLS ='',F6.2)')&
- & RSCAWLI ,RSCAWLO ,RSCAWLH ,RSCAWLR ,RSCAWLS
-!     ------------------------------------------------------------------
-
-!        5.       RETURN
+!        4.       RETURN
 !                 ------
 WRITE(NULOUT,'('' *** FIRST GUESS ERROR LIMITS ARE SET '')')
 WRITE(NULOUT,'('' '')')

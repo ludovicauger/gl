@@ -49,7 +49,7 @@ SUBROUTINE output_2_grib(inkey,         &
     CALL abort
  ENDIF
 
- IF (printlev > 0 ) WRITE(6,*)'Writing to:',TRIM(outfile)
+ WRITE(6,'(2A)')'Writing to:',TRIM(outfile)
 
  do_set_ksec = .TRUE.
 

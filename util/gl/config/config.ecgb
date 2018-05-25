@@ -1,4 +1,5 @@
-ARCH=linuxgfortran
+ARCH=ecgb
+MAKEUP=yes
 
 
 # CPP
@@ -11,7 +12,7 @@ CCFLAGS := -O3 -g  $(MACHINECPP)
 
 # Fortran
 FC := gfortran
-MYFCFLAGS := -O3 -g -fbacktrace -fconvert=big-endian -DLITTLE_ENDIAN
+MYFCFLAGS := -O0 -g -fbacktrace -fconvert=big-endian -DLITTLE_ENDIAN -pedantic  -pedantic-errors -Wall
 
 # Modules
 MODNAME = $(shell echo $(*F) | tr "[:upper:]" "[:lower:]")
@@ -34,29 +35,36 @@ RMDIR   := rmdir
 # To compile without aladin functionality set ALADINFLAG empty
 #
 
-ALADINFLAG := -DNOALADIN
+ALADINFLAG := -DALADIN
+NETCDFFLAG := -DUSE_NETCDF
 
 ifeq ($(ALADINFLAG),-DALADIN)
 
-FAPATH ?= $(ROOTPACK)/$(REVISION)_$(BRANCH).$(VERSION).$(LIBFRT).$(OPTION)
-NETCDF ?= $(HOME)/netcdf
+FAPATH ?= /perm/ms/spsehlam/hlam/precompiled/harmonie_MUSC_cy40h1/makeup.ecgb/src/
 FAINC_PATH ?= $(FAPATH)
 FALIB_PATH ?= $(FAPATH)/lib
 
 include $(ROOTDIR)/config/mod_inc_list
 
-FALIB   := -L$(FALIB_PATH) -lbiper.local -letrans.local -ltrans.local -lalgor.local -larpifs.local -lsurfex.local -lmse.local -lmpa.local -lifsaux.local -L$(AUXLIBS) -lmpidummyR64 -L$(NETCDF)/lib -lnetcdff -lnetcdf
+ifeq ($(MAKEUP),yes)
+ FALIB   := -L$(FAPATH)/src -letrans -ltrans -lalgor -lsurfex -lmse -lmpa -lbiper -larpifs -lifsaux -lmpi_serial $(NETCDF_LIB)
+else
+ FALIB   := -L$(FALIB_PATH) -lbip.local -ltal.local -ltfl.local -lxla.local -larp.local -lsurfex.local -lmse.local -lmpa.local -lxrd.local -L$(AUXLIBS) -lmpidummyR64 $(NETCDFLIB)
+endif
 
 
 endif
 
 # Flags
-FCFLAGS := $(MYFCFLAGS) $(FAMOD) $(FAINC) -I$(NETCDF)/include -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod
-CPPFLAGS := -DSFX_NETCDF $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC) -DLITTLE_ENDIAN
+FCFLAGS := $(MYFCFLAGS)  -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod $(FAMOD) $(FAINC) $(NETCDF_INCLUDE)
+CPPFLAGS := $(NETCDFFLAG) $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC) -DLITTLE_ENDIAN $(NETCDF_INCLUDE)
 
 # depf90mod.x search extensions ( -f is default )
 MODEXTS=-E F90 -E F -E f90
 
 # EMOSLIB
-#EMOSLIB := -L$(AUXLIBS) -lgribexR64 -lbufrR64 -lmpidummyR64
-EMOSLIB=-L/usr/local/apps/libemos/000393/ -lemos.R64.D64.I32
+ifeq ($(MAKEUP),yes)
+ EMOSLIB := -L$(FAPATH) -lgribex
+else
+ EMOSLIB := -L$(AUXLIBS) -lgribexR64 -lbufrR64 -lmpidummyR64
+endif

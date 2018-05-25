@@ -54,7 +54,7 @@ MODULE namelist_control
 
  INTEGER(KIND=jpim) :: nobits_default = 24 ! Default number of bits for encoding GRIB
  INTEGER(KIND=jpim) :: imisval             ! Missing value number for bitmap (en)coding
- REAL(KIND=jprb)    :: rmisval             ! Missing value number for bitmap (en)coding
+ REAL(KIND=jprb)    :: rmisval =-99999._jprb  ! Missing value number for bitmap (en)coding
  REAL(KIND=jprb)    :: misval              ! Missing value number for SAL verification
  INTEGER(KIND=jpim) :: salff               ! Forecast length for SAL verification, 
                                            ! if GRIB file does not contain proper information. 
@@ -101,11 +101,14 @@ MODULE namelist_control
  LOGICAL :: clear_mem_buf                  ! Clear the memory buffer mem when
                                            ! "closing" the buffer with a call to aclose
 
+ LOGICAL :: lclear_mem =.FALSE.            ! Release data stored in the mem buffer
+
  LOGICAL :: skipsurfex                     ! Skip conversion of the surfex
                                            ! fields in a combined FA file
  LOGICAL :: lpgdfile = .FALSE.             ! This is a PGD file so do not rotate anything that 
                                            ! looks like a wind field
                                            ! This is due to dirty SURFEX grib1 conventions
+
 
  CHARACTER(LEN=50) :: climate_file = 'climate_aladin'     ! Name of climate file when creating LBC
  CHARACTER(LEN=20) :: input_format  = 'GRIB'              ! Format of input file
@@ -133,7 +136,7 @@ MODULE namelist_control
            climate_file,                           &
            input_format,output_format,             &
            output_type,                            &
-           clear_mem_buf,                          &
+           clear_mem_buf,lclear_mem,               &
            skipsurfex,                             &
            linterp_field,                          &
            lpp_2d,                                 &
@@ -211,7 +214,7 @@ MODULE namelist_control
        0._jprb,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
   exclkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,-1, 0, &
        0._jprb,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
-   pppkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,-1, 0, &
+   pppkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,0,-1,0,0,-1, 0, &
         0._jprb,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
    atmkey = shortkey(-1,-1,0,'#',.FALSE.)
   mlevkey = shortkey(-1,-1,0,'#',.FALSE.)
@@ -250,7 +253,6 @@ MODULE namelist_control
   lpgdfile      = .FALSE.
 
   ! SAL settings
-  rmisval   = -99999._jprb
   imisval   = -99999
   misval    = -99._jprb
   salff     = -1
@@ -274,7 +276,6 @@ MODULE namelist_control
   sfis   = rmisval
 
   iforce = -1
-  fstart = -1
   maxfl  =  0
 
   ! NETCDF output

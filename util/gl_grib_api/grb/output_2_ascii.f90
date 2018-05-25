@@ -13,7 +13,6 @@ SUBROUTINE output_2_ascii(nreadkey,      &
  USE glkind, ONLY: jpim,jprb
  USE typez,            ONLY : geometry
  USE namelist_control, ONLY : readkey,outgeo,printlev
- USE grib_api_list,         ONLY : do_set_ksec
  USE interpol,         ONLY : lat,lon,clear_interpol,setup_interpol
 
  IMPLICIT NONE

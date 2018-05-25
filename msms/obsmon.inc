@@ -26,6 +26,10 @@
                    task obsmon_stat_amsub
                      edit ARGS amsub
         endif
+	if (( $ENV{ATMS_OBS} == 1 ))
+	           task obsmon_stat_atms
+	             edit ARGS atms
+        endif
         if (( $ENV{IASI_OBS} == 1 ))
                    task obsmon_stat_iasi
                      edit ARGS iasi

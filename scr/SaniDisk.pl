@@ -90,10 +90,10 @@ if ( $CLEANING_LEVEL eq "default" ) {
 } elsif ( $CLEANING_LEVEL eq "fast" ) {
 
  print "Fast disk cleaning applied \n";
- $keep_cycle=0; 
+ $keep_cycle= &Env('FCINT','max');
  $keep_archive=18;
  $keep_extr=24*2;
- $keep_bd=12;
+ $keep_bd=24;
  $keep_ob=24*2;
  $keep_log=24*7;
 
@@ -103,7 +103,7 @@ if ( $CLEANING_LEVEL eq "default" ) {
 } elsif ( $CLEANING_LEVEL eq "slow" ) {
 
  print "Slow disk cleaning applied \n";
- $keep_cycle=0; 
+ $keep_cycle= &Env('FCINT','max');
  $keep_archive=24*30;
  $keep_extr=24*30;
  $keep_bd=24*30;

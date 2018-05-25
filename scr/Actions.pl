@@ -407,7 +407,7 @@ sub Prod{
 #   }
 # continuation? let the continuation file define the environment
    if ( $continue ) {
-      if ( -s $cont_file ) {
+      if ( $ENV{SCHEDULER} ne "ECFLOW" and -s $cont_file ) {
          undef %ENV;
          eval `cat $cont_file`;	# cannot use 'do' to allow exchange of lexicals
          die "$cont_file failed: $@" if $@;
@@ -418,20 +418,26 @@ sub Prod{
    my $action;
    if ( open (PROGRESS, "<progress.log") ) {
       $action = "continue";
-      while ( <PROGRESS> ) {
-         $DTG = $1 if /^\s*DTG=([0-9]{10})/;
+      if (defined $DTG) {
+	 $DTGPP = $DTG unless defined($DTGPP);
+      } else { 
+	 while ( <PROGRESS> ) {
+	    $DTG = $1 if /^\s*DTG=([0-9]{10})/;
+	 }
       }
       close PROGRESS;
    } else {
       $action = "start";
    }
-   $DTGPP = $DTG;
    if ( open (PROGRESS, "<progressPP.log") ) {
-      while ( <PROGRESS> ) {
-         $DTGPP = $1 if /^\s*DTGPP=([0-9]{10})/;
+      unless (defined $DTGPP) { 
+	 while ( <PROGRESS> ) {
+	    $DTGPP = $1 if /^\s*DTGPP=([0-9]{10})/;
+	 }
       }
       close PROGRESS;
    }
+   $DTGPP = $DTG unless defined($DTGPP);
 # execute the schedule (if found)
    if ( -s $schedule ) {
       eval `cat $schedule`;	# cannot use 'do' to allow exchange of lexicals

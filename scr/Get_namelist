@@ -28,6 +28,9 @@ GNSS_OBS=${GNSS_OBS-0}
 LVARBC_GNSS=${LVARBC_GNSS-F}
 LHARATU=${LHARATU-.FALSE.}
 TSTEP_4D=${TSTEP_4D-0}
+CIFDIR=${CIFDIR-''}
+NPROMA=${NPROMA--30}
+NXGSTPERIOD=${NXGSTPERIOD--1}
 
 # Check option
 
@@ -123,6 +126,12 @@ if [ $SURFEX_LSELECT == "yes" ]; then
  SFX_OUTPUT_OPTIONS="-n surfex_selected_output.pm surfex_output"
 else
  SFX_OUTPUT_OPTIONS=""
+fi
+
+if [ -z "$H_TREE_FILE" ] ; then
+ SFX_TREE_OPTIONS=""
+else
+ SFX_TREE_OPTIONS="tree_height_pgd"
 fi
 
 CISBAL=$( echo $CISBA | sed "s/\-//" )
@@ -224,7 +233,7 @@ for NAMELIST in $NAMELISTS ; do
     ;;
 
   sfx_pgd)
-    NAMELIST_CONFIG="-n surfex_namelists.pm isba_$CISBAL isba_pgd pgd ${PHYSICS}_pgd"
+    NAMELIST_CONFIG="-n surfex_namelists.pm isba_$CISBAL isba_pgd pgd ${PHYSICS}_pgd $SFX_TREE_OPTIONS"
     ;;
 
   prolog_prep)

@@ -77,5 +77,15 @@ sub gen_list {
    }
 } ;
 ###################################################################
+sub timestamp {
+   local ($sec,$min,$hour,$mday,$mon,$year,$wday,$yday,$isdst) = gmtime();
+   ( $year += 1900 ) if ( $year < 1900 );
+   $mon ++;
+   foreach ($hour,$min,$sec,$mday,$mon ){
+      $_=sprintf "%2.2d",$_;
+   }
+   return "[$hour:$min:$sec $mday.$mon.$year]";
+} ;
+###################################################################
 
 1;

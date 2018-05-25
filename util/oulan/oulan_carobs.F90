@@ -70,6 +70,8 @@
             KNCMOCH = NAMDAR
          ELSE IF ( CDTYPM.EQ.'ACAR      ' ) THEN
             KNCMOCH = NACARS
+         ELSE IF ( CDTYPM.EQ.'MODES     ' ) THEN
+            KNCMOCH = NMDEHS
          ELSE IF ( CDTYPM.EQ.'SATOB     ' ) THEN
             KNCMOCH = NSTBCD
          ELSE IF ( CDTYPM.EQ.'SATGEO    ' ) THEN

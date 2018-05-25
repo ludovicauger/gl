@@ -24,6 +24,9 @@ export MAKE_OWN_PRECOMPILED=no
 export MAKEUP_BUILD_DIR=$HM_LIB
 export MAKEUP_BUILD_GRIB_API_FLAG=-A # Use system library
 
+export SCHEDULER=${SCHEDULER-ECFLOW}
+export ECFLOWUI=${ECFLOWUI-ecflowview}
+
 # Configuration identifier for makeup and gl_grib_api config files
 export HARMONIE_CONFIG=METIE.redhat7.intel
 
@@ -38,9 +41,6 @@ module load intel/2015-u2
 # Load modules for external libs built with Intel 
 module load hdf5/intel/1.8.16
 module load netcdf/intel/4.1.3
-# Load modules to enable mars
-module load ecaccess/gnu/3.3.0
-module load mars/gnu/20110523
 
 # Check modules
 module list
@@ -56,10 +56,16 @@ export GRIB_DEFINITION_PATH=$HM_LIB/util/grib_api/definitions:$HM_LIB/util/gl_gr
 export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:${HM_LIB}/util/grib_api/fortran/.libs:${HM_LIB}/util/grib_api/src/.libs
 
 # Climate data location
-export HM_CLDATA=/data/nwp/harmonie_climate/40h1
-export GMTED2010_INPUT_PATH=$HM_CLDATA/GMTED            # Input data for GMTED topography
-export HM_SAT_CONST=/data/nwp/harmonie_sat_const
+export HM_CLDATA E923_DATA_PATH PGD_DATA_PATH ECOCLIMAP_DATA_PATH GMTED2010_DATA_PATH
 
+HM_CLDATA=/data/nwp/harmonie_climate
+E923_DATA_PATH=$HM_CLDATA/E923_DATA
+PGD_DATA_PATH=$HM_CLDATA/PGD
+ECOCLIMAP_DATA_PATH=$HM_CLDATA/ECOCLIMAP
+GMTED2010_DATA_PATH=$HM_CLDATA/GMTED # Hires DEM
+
+export HM_SAT_CONST
+HM_SAT_CONST=/data/nwp/harmonie_sat_const
 
 # Jb statistic files
 export JBDIR=/data/nwp/harmonie_jbdata
@@ -101,7 +107,7 @@ SMSHOST=${SMSHOST-$HOST0}	# default is to run on HOST0
 export HM_COMDAT=$HM_DATA/..                      # Location for common data
 
 # Add HARMONIE directories to the path
-export PATH=.:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$GMKROOT/util:$PATH
+export PATH=.:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$GMKROOT/util:/usr/local/bin:$PATH
 
 # Utilities
 
@@ -112,7 +118,6 @@ export WHENCE=which
 
 # mini-SMS
 export SMSFLAGDIR=$HM_DATA
-export SMSMETER=${SMSMETER-$HM_LIB/msms/smsmeter}
 export CDP=${CDP-$HM_LIB/msms/sms_cdp}
 export JOBOUTDIR=$HM_DATA/sms_logfiles
 export SMSTASKMAX=8

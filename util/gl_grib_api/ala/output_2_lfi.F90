@@ -13,7 +13,7 @@ SUBROUTINE output_2_lfi(fid,outkey,nreadkey,outfile,allfld)
  USE typez,            ONLY : grib_api_key
  USE namelist_control, ONLY : outgeo,readkey,printlev,&
                               output_format,rmisval
- USE grib_api_list,    ONLY : glist,lmakemean
+ USE grib_api_list,    ONLY : glist
  USE fa_and_grib,      ONLY : find_grb,trans
  USE lfi_header,       ONLY : lfilog,lfih,clear_lfi_header
  USE cadre,            ONLY : xundef
@@ -56,18 +56,18 @@ SUBROUTINE output_2_lfi(fid,outkey,nreadkey,outfile,allfld)
  ! the first guess and the PGD file case
  !
 
- inature = nr_pts_active('T2M_ISBA',outgeo%nlon,outgeo%nlat,allfld,nreadkey,rmisval)
+ inature = nr_pts_active('FRAC_NATURE',outgeo%nlon,outgeo%nlat,nreadkey,allfld,0.0_jprb)
  IF ( inature < 0) &
- inature = nr_pts_active('FRAC_NATURE',outgeo%nlon,outgeo%nlat,allfld,nreadkey,0.0_jprb)
- itown   = nr_pts_active('T2M_TEB' ,outgeo%nlon,outgeo%nlat,allfld,nreadkey,rmisval)
+ inature = nr_pts_active('T2M_ISBA',outgeo%nlon,outgeo%nlat,nreadkey,allfld,rmisval)
+ itown = nr_pts_active('FRAC_TOWN',outgeo%nlon,outgeo%nlat,nreadkey,allfld,0.0_jprb)
  IF ( itown < 0) &
- itown = nr_pts_active('FRAC_TOWN',outgeo%nlon,outgeo%nlat,allfld,nreadkey,0.0_jprb)
- isea    = nr_pts_active('T2M_SEA' ,outgeo%nlon,outgeo%nlat,allfld,nreadkey,rmisval)
+ itown   = nr_pts_active('T2M_TEB' ,outgeo%nlon,outgeo%nlat,nreadkey,allfld,rmisval)
+ isea = nr_pts_active('FRAC_SEA',outgeo%nlon,outgeo%nlat,nreadkey,allfld,0.0_jprb)
  IF ( isea < 0) &
- isea = nr_pts_active('FRAC_SEA',outgeo%nlon,outgeo%nlat,allfld,nreadkey,0.0_jprb)
- iwater  = nr_pts_active('T2M_WAT' ,outgeo%nlon,outgeo%nlat,allfld,nreadkey,rmisval)
+ isea    = nr_pts_active('T2M_SEA' ,outgeo%nlon,outgeo%nlat,nreadkey,allfld,rmisval)
+ iwater = nr_pts_active('FRAC_WATER',outgeo%nlon,outgeo%nlat,nreadkey,allfld,0.0_jprb)
  IF ( iwater < 0) &
- iwater = nr_pts_active('FRAC_WATER',outgeo%nlon,outgeo%nlat,allfld,nreadkey,0.0_jprb)
+ iwater  = nr_pts_active('T2M_WAT' ,outgeo%nlon,outgeo%nlat,nreadkey,allfld,rmisval)
 
  !
  ! MUSC settings

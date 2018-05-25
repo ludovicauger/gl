@@ -24,55 +24,6 @@ if [ ! -s $ENV_SYSTEM ]; then
 fi
 . $ENV_SYSTEM
 
-
-if [ $SCHEDULER == "ECFLOW" ] ; then
-
- ## Start server and determine ECF_HOST and ECF_PORT
- 
- usernumber=`id -u`
- username=`id -nu`
-
- ## Default ECF_HOST and ECF_PORT   
-
- export ECF_PORT=$((1500+usernumber))
- export ECF_NODE=$(hostname)
-
- ## Checking if the server is running if not start it 
- ecflow_client --port $ECF_PORT --host $ECF_HOST --ping  || \
- ecflow_start.sh -d $JOBOUTDIR
- 
- ## The default values are recovered from ecflow_start.sh 
- ## ECF_NODE = ECF_HOST
-
- cd $HM_DATA 
- echo "ecflow_client --port "$ECF_PORT" --host "$ECF_NODE" --begin" $EXP
-
- ## Delete suite before we launch it
- 
- ecflow_client --port $ECF_PORT --host $ECF_NODE --delete=force yes /$EXP || true
-
- ## Load and play the suite
-
- ecflow_client --port $ECF_PORT --host $ECF_NODE --load=${PLAYFILE}.def
- ecflow_client --port $ECF_PORT --host $ECF_NODE --begin $EXP
-
- ## Set up the server for ecflowview
- 
- echo 'connect:true' > $HOME/.ecflowrc/$username.options 
- grep $username $HOME/.ecflowrc/servers || echo $username $ECF_NODE $ECF_PORT > $HOME/.ecflowrc/servers
-
- ## Start log server (should be externalized to Env_submit for ecgate-cca)
-
- joboutdirh1=$(echo $JOBOUTDIR | sed 's/\/hpc//')
- ssh $ECF_LOGHOST start_logserver -d $joboutdirh1 -m $JOBOUTDIR:$joboutdirh1 -l $joboutdirh1/logsvr.log
- 
- ## Start ecflowview if not already running
- export DISPLAY
- 
- ps -u $username | grep -q ecflowview || ecflowview  
-
-else
-
  ## The old monitor does not work if mSMS.pl runs in a batch job
  export mXCdp=DISABLE
 
@@ -90,4 +41,3 @@ else
 
  ## Start the scheduler (does not really need PERL_TK)
  ${PERL_TK-perl} -S mSMS.pl $SMSOPTS $msmsopts --play $PLAYFILE
-fi

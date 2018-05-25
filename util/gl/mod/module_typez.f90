@@ -186,7 +186,8 @@ MODULE typez
  TYPE lfi_conf_type
    CHARACTER(LEN=100) :: txt
    CHARACTER(LEN=100) :: com
-   INTEGER(KIND=jprb), POINTER :: val(:) => NULL()
+   INTEGER(KIND=8), POINTER :: val(:) => NULL()
+   LOGICAL :: is_written = .FALSE.
  END TYPE lfi_conf_type
 
  TYPE lfi_header_type

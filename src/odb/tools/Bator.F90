@@ -10,7 +10,7 @@ PROGRAM Bator
 !  ZDATALOC : (jobs,i)
 !             1 = nb de wagon apres mise a jour
 !             11-21 : partie optionnelle loco
-!  ITNBDATA : (nbpool,jpnotp,6)
+!  ITNBDATA : (nbpool,jpnotp,12)
 !---------------------------------------------------------------------------------------------------
 ! History :
 !          01/10/2003 M. Hamrud          : CY28 Cleaning
@@ -312,40 +312,37 @@ IMPLICIT NONE
 
 ! 06 lecture  des donnees - reajustement INBOBS 
 !----------------------------------------------
- ALLOCATE(ITNBDATA(INBPOOL,JPNOTP,6),STAT=iretalloc)
- IF (iretalloc /= 0) CALL Abor1('** ERROR - BATOR : cannot allocate memory for ITNBDATA(:,:,:)')
- jobs = 0 
- jw = 0
- DO jfic = 1, inbfic_loc(myproc)
-   numfic = fic_list(myproc,jfic)
-   WRITE(nomfic,'(A,".",A)') TRIM(TREF_FICOBS(numfic)%format),TRIM(TREF_FICOBS(numfic)%nomfic)
-   SELECT CASE (TRIM(TREF_FICOBS(numfic)%format))
-   CASE('OBSOUL')
-     WRITE(batout,'(/,"*** INFO - BATOR : reading data from ",A/)') nomfic
-     CALL bator_lecobsoul(numfic,trim(nomfic),jobs,jw,TabSlots) 
-   CASE('BUFR')
-     if (INbTypeBufr > 0) then
-       WRITE(batout,'(/,"*** INFO - BATOR : reading data from ",A/)') nomfic
-       CALL ExpandBufrFile(TRIM(nomfic),jobs,jw,jfic,TabSlots,iret)
-     endif
-   CASE('GRIB')
-     WRITE(batout,'(/,"*** INFO - BATOR : reading data from ",A/)') nomfic
-     CALL bator_lecgrib(numfic,trim(nomfic),jobs,jw,AnalysisDate)
-   CASE('NETCDF')
-     IF (TREF_FICOBS(numfic)%Valide) THEN
-       WRITE(batout,'(/,"*** INFO - BATOR : reading data from ",A/)') nomfic
-       CALL ExpandNetcdfFile(TRIM(nomfic),jobs,jw,jfic,TabSlots,iret)
-     ENDIF
-   CASE('HDF5')
-     IF (TREF_FICOBS(numfic)%Valide) THEN
-       WRITE(batout,'(/,"*** INFO - BATOR : reading data from ",A/)') nomfic
-       CALL ExpandHdf5File(trim(nomfic),jobs,jw,jfic,TabSlots,AnalysisDate)
-     ENDIF
-   END SELECT
- ENDDO
-
- INBOBS = jobs 
- INBWTOT = jw
+ALLOCATE(ITNBDATA(INBPOOL,JPNOTP,12),STAT=iretalloc)
+IF (iretalloc /= 0) CALL Abor1('** ERROR - BATOR : cannot allocate memory for ITNBDATA(:,:,:)')
+jobs = 0 
+jw = 0
+DO jfic = 1, inbfic_loc(myproc)
+  numfic = fic_list(myproc,jfic)
+  IF (TRIM(TREF_FICOBS(numfic)%format) == 'OBSOUL') THEN
+    WRITE(BATOUT,201) 'OBSOUL.'//TRIM(TREF_FICOBS(numfic)%nomfic)
+    CALL bator_lecobsoul(numfic,jobs,jw) 
+  ELSE IF (TRIM(TREF_FICOBS(numfic)%format) == 'BUFR') THEN
+    WRITE(BATOUT,202) 'BUFR.'//TRIM(TREF_FICOBS(numfic)%nomfic), &
+                     & TRIM(TREF_FICOBS(numfic)%type)
+    CALL bator_lecbufr(numfic,jobs,jw) 
+  ELSE IF (TRIM(TREF_FICOBS(numfic)%format) == 'GRIB') THEN
+    WRITE(BATOUT,203) 'GRIB.'//TRIM(TREF_FICOBS(numfic)%nomfic), &
+                     & TRIM(TREF_FICOBS(numfic)%type)
+    CALL bator_lecgrib(numfic,jobs,jw)
+#ifdef USE_HDF5
+  ELSE IF (TRIM(TREF_FICOBS(numfic)%format) == 'HDF5') THEN
+    WRITE(BATOUT,203) 'HDF5.'//TRIM(TREF_FICOBS(numfic)%nomfic), &
+                       & TRIM(TREF_FICOBS(numfic)%type)
+    write(batout,*) 'KW BEFORE LECHDF5 ',jobs,jw
+    CALL bator_lechdf5(numfic,jobs,jw)
+#endif
+  ELSE
+    WRITE (cl_error,FMT='("** ERROR - BATOR : unknown type ",A)') TRIM(TREF_FICOBS(numfic)%format)
+    CALL Abor1(TRIM(cl_error))
+  ENDIF
+ENDDO 
+INBOBS = jobs 
+INBWTOT = jw
 
 ! 07 Mise en forme des donnees
 !-----------------------------

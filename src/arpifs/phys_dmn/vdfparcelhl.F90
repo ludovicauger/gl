@@ -27,7 +27,7 @@ SUBROUTINE VDFPARCELHL (KIDIA   , KFDIA   , KLON    , KLEV   , KDRAFT, &
 !             Wim de Rooy      18/02/2011     substract geopotential surface for local
 !                                             height above surface. Reset wu values after iteration
 !             Lisa Bengtsson   15/10/2015     Critical cond. function of temperature if LLCRIT=TRUE.
-!                                             
+!             K-I Ivarsson     28/02/2018     Code cleaning (indendation)                                     
 
 !     PURPOSE
 !     -------
@@ -336,10 +336,13 @@ DO IITER=1,INITER
 
             IF (JK+1 >= IITOP ) THEN
                ! below inversion; fixes at top of ~ 1 / 40. better numerics
-               PEPS(JL,JK+1,KD)=0.40_JPRB* ( 1._JPRB/(ZRG*(PGEOH(JL,JK+1)-PGEOH(JL,KLEV)))  &
-               & +1._JPRB/(ZRG*(PGEOH(JL,IITOP)-PGEOH(JL,KLEV))-ZRG*(PGEOH(JL,JK+1)-PGEOH(JL,KLEV)) + 40.) )
-            ELSE 
-               !  something has to be done if z > z_dry inversion (lcl,or blt); take eps(jk+1)=eps(jk+2) ie constant with height 
+                  PEPS(JL,JK+1,KD)= &
+                  & 0.40_JPRB* ( 1._JPRB/(ZRG*(PGEOH(JL,JK+1)-PGEOH(JL,KLEV)))  &
+                  & +1._JPRB/(ZRG*(PGEOH(JL,IITOP)-PGEOH(JL,KLEV)) &
+                  & -ZRG*(PGEOH(JL,JK+1)-PGEOH(JL,KLEV)) + 40.) )
+            else 
+                  !  something has to be done if z > z_dry inversion (lcl,or blt); 
+                  !  take eps(jk+1)=eps(jk+2) ie constant with height 
                PEPS(JL,JK+1,KD) =  MAX(PEPS(JL,JK+2,KD),1E-10_JPRB)
             ENDIF
  
@@ -368,9 +371,11 @@ DO IITER=1,INITER
             ZBUOYRED(JL)=1._JPRB
            ELSE
 
-             ! above LCL; Use 1/z form but now starting at zeps_lcl at cloud base (roughly according to LES)
-             PEPS(JL,JK+1,KD) =  1._JPRB/((MAX(ZRG*PGEOH(JL,JK+1)-ZRG*PGEOH(JL,KPLCL(JL,IPARCEL)),0._JPRB))+1._JPRB/ZEPS_LCL )
-!=====================================now set values vertical velocity eq, for cloudlayer=====================
+                  ! above LCL; Use 1/z form but now starting at zeps_lcl at cloud base 
+                  ! (roughly according to LES)
+                  PEPS(JL,JK+1,KD) =  1._JPRB/ &
+                  & ((MAX(ZRG*PGEOH(JL,JK+1)-ZRG*PGEOH(JL,KPLCL(JL,IPARCEL)),0._JPRB))+1._JPRB/ZEPS_LCL )
+                  !=now set values vertical velocity eq, for cloudlayer===
                  ZMU(JL)=0._JPRB
                   ZB(JL)=1._JPRB
             ZBUOYRED(JL)=0.67_JPRB
@@ -463,7 +468,7 @@ DO IITER=1,INITER
 
 !*         3.4  Updraft microphysics                *experimental* RN 
 !*
-
+     IF ( .NOT. LLDONE_ITER(JL,KD,IITER) ) THEN
       !  Critical updraft condensate [kg/kg] in Sundqvist precipitation generation
        IF(LLCRIT)THEN
         ZTEMPLCL = PTUH(JL,KPLCL(JL,IPARCEL),KD)
@@ -498,6 +503,7 @@ DO IITER=1,INITER
         PSLGUH(JL,JK,KD) = PSLGUH(JL,JK,KD) + ZDZ * &
            & (RLVTT * PUPGENL(JL,JK+1,KD) + RLSTT * PUPGENN(JL,JK+1,KD) )
 
+       ENDIF
       ENDIF
 
 

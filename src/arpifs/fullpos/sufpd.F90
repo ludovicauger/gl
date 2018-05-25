@@ -67,9 +67,7 @@ SUBROUTINE SUFPD(YDDIM,YDEGEO)
 !      R. El Khatib : 05-Sep-2012 Cleanings
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      R. El Khatib 27-Sep-2013 Boyd periodization in Fullpos-2
-!      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
-!      LF. Meunier  20-Jul-2015 Introduce ATOURX01 domain
-!      I. Etchevers 29-Sep-2017 Post-Processing in I-zone for FRANGP0025
+!      M.Derkova    : 13-04-2016 Bugfix Boyd biper (after REK)
 !     ------------------------------------------------------------------
 
 USE YOMDIM   , ONLY : TDIM
@@ -706,6 +704,14 @@ IF (CFPFMT == 'LELAM') THEN
 ENDIF
 
 IF (NFPBOYD /= 0) THEN
+  IF (NFPBEX /= NFPBEY) THEN
+    IERR=IERR+1
+    WRITE(UNIT=CL,FMT='(''ERROR : WITH BOYD, WIDTH OF EXTENSION ZONE SHOULD BE THE SAME IN BOTH DIRECTIONS'')')
+    WRITE(NULERR,*) CL
+  ENDIF
+ENDIF
+
+IF (NFPBOYD == 1) THEN
   IF (NFPBEX /= NFPBEY) THEN
     IERR=IERR+1
     WRITE(UNIT=CL,FMT='(''ERROR : WITH BOYD, WIDTH OF EXTENSION ZONE SHOULD BE THE SAME IN BOTH DIRECTIONS'')')

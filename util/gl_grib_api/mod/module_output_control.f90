@@ -13,6 +13,7 @@ MODULE output_control
  SAVE
 
  LOGICAL :: do_setup_output = .TRUE.
+ LOGICAL :: call_prep = .TRUE.
 
  !--------------------------------------------------
 
@@ -54,7 +55,7 @@ MODULE output_control
 
   SELECT CASE(TRIM(otype))
 
-   CASE('GRIB')
+   CASE('GRIB','GRIB1','GRIB2')
 
     !        
     ! Create a new gribfile
@@ -70,8 +71,10 @@ MODULE output_control
       WRITE(6,*)'Could not open ',TRIM(ofile),iret
       CALL abort
     ELSE
-      WRITE(6,*)'New grib file ',TRIM(ofile),' created'
+      WRITE(6,'(2A)')'Created new grib file ',TRIM(ofile)
     ENDIF
+
+    call_prep = .TRUE.
 
    CASE DEFAULT
 
@@ -79,6 +82,8 @@ MODULE output_control
     CALL abort
 
   END SELECT
+
+  WRITE(6,*)'Setup output for low mem output stream'
 
  END SUBROUTINE setup_output
 

@@ -1,7 +1,10 @@
 #!/bin/bash
+
+set -x 
+
 #
 # A script (template) to extract atmospheric and surface input for MUSC
-# from HARMONIE AROME files by using gl 
+# from HARMONIE AROME files by using gl_grib_api 
 #
 # Prepare boundaries from HIRLAM/ECMWF to ALADIN
 # Arguments :
@@ -20,25 +23,27 @@ trap "Trapbody $WDIR ; exit 1" 0
 #
 
 
- export DR_HOOK=0
- INDIR=""
- OUTDIR=$WRK
+export DR_HOOK=0
+INDIR=""
+OUTDIR=$WRK
 
- while getopts d:o: opt; do
-                case $opt in
-                        d)      INDIR=$OPTARG  ;;
-                        o)      OUTDIR=$OPTARG  ;;
-                esac
- done
-
-#
-
+while getopts d:o: opt; do
+  case $opt in
+    d)      INDIR=$OPTARG  ;;
+    o)      OUTDIR=$OPTARG  ;;
+  esac
+done
 
 # Location and grid size
 LAT=$LAT0
 LON=$LON0
 DLON=$GSIZE
 DLAT=$GSIZE
+
+# Output files
+MUSCATM=MUSC.atm
+MUSCSFX=MUSC.sfx
+MUSCPGD=MUSC_Const.Clim.sfx
 
 case $PHYSICS in
   "arome")
@@ -48,8 +53,9 @@ case $PHYSICS in
     spectralq=1
   ;;
 esac
+
 # Namelist for atmospheric file
-cat > naminterp_fa <<EOF
+cat > naminterp_atm <<EOF
 &NAMINTERP
   OUTPUT_FORMAT     = 'MUSC_FORCING_FA',
   OUTGEO%NLON       =   1 ,
@@ -101,7 +107,7 @@ EOF
 case $PHYSICS in
 
  arome)
-cat >> naminterp_fa << EOF
+cat >> naminterp_atm << EOF
   READKEY(15:24)%faname  = 
     'SURFAEROS.SEA   ',
     'SURFAEROS.LAND  ',
@@ -119,7 +125,7 @@ EOF
  ;;
  alaro)
 
-cat >> naminterp_fa << EOF
+cat >> naminterp_atm << EOF
   READKEY(15:49)%faname  = 
     'SURFAEROS.SEA   ',
     'SURFAEROS.LAND  ',
@@ -167,74 +173,30 @@ EOF
 
 esac
 
-echo "/" >> naminterp_fa
+echo "/" >> naminterp_atm
 
-cat > naminterp_lfi <<EOF
-&NAMINTERP
-  OUTPUT_FORMAT     = 'MUSC_FORCING_LFI',
-  OUTGEO%NLON       =   1 ,
-  OUTGEO%NLAT       =   1,
-  OUTGEO%NLEV       =  -1,
-  OUTGEO%DLON       =   $GSIZE,
-  OUTGEO%DLAT       =   $GSIZE,
-  OUTGEO%PROJECTION =   0,
-  OUTGEO%ARAKAWA    =  'A',
-  ORDER             =   0
-  LINTERP_FIELD     = F,
-  GPLAT          = $LAT0,
-  GPLON          = $LON0,
-/
+# Generate the initial and forcing file for the atmosphere with gl_grib_api
 
-EOF
+Cat_logs naminterp_atm
 
-# Generate the initial and forcing file for the atmosphere with gl
-
-Cat_logs naminterp_fa naminterp_lfi
-
-$BINDIR/gl_grib_api -l -n naminterp_fa $INDIR/ICMSHHARM+0006 -o MUSC.fa  || exit
+$BINDIR/gl_grib_api -l -n naminterp_atm $INDIR/ICMSHHARM+0006 -o $MUSCATM || exit
 
 
-cat > naminterp_atm_ascii << EOF
-&NAMINTERP
-  OUTPUT_FORMAT     = 'MUSC_ATM_ASCII',
-  INPUT_FORMAT      = 'FA',
-  OUTGEO%GRIDTYPE   = '#',
-/
-EOF
-
-$BINDIR/gl_grib_api -l -n naminterp_atm_ascii MUSC.fa -o MUSC.ascii -igd || exit
-
-# Generate MUSC FA file from the MUSC ASCII file
-cat > naminterp_atm_ascii_2_fa << EOF
-&NAMINTERP
-  OUTPUT_FORMAT     = 'MUSC_FORCING_FA',
-  INPUT_FORMAT      = 'MUSC_ATM_ASCII',
-  OUTGEO%GRIDTYPE =  '#',
-/
-EOF
-
-$BINDIR/gl_grib_api -n naminterp_atm_ascii_2_fa MUSC.ascii -o MUSC.fa.ascii.fa -igd || exit
-
-cp MUSC.* $ARCHIVE/.
-mv MUSC.* $WRK/.
+MUSCLIST="$MUSCATM"
 
 
 # Generate the SURFEX initial file if applicable
 
 if [ $SURFACE == "surfex" ] ; then
 
-if [ $SURFEX_INPUT_FORMAT = fa ] ; then
-  # First convert the infile to lfi
-  ln -sf $INDIR/ICMSHHARM+0006.sfx .
-  LFI_INFILE=AROMOUT_.0006.lfi
-  $MPPEXEC $BINDIR/SFXTOOLS sfxfa2lfi --sfx-fa--file ICMSHHARM+0006.sfx --sfx-lfi-file $LFI_INFILE || exit 
-else
-  LFI_INFILE=$INDIR/AROMOUT_.0006.lfi
-fi
+ if [ $SURFEX_INPUT_FORMAT != fa ] ; then
+  echo "SURFEX input in LFI is not supported "
+  exit 1
+ fi
 
-cat > naminterp_lfi <<EOF
+cat > naminterp_sfx <<EOF
 &NAMINTERP
-  OUTPUT_FORMAT     = 'MUSC_FORCING_LFI',
+  OUTPUT_FORMAT     = 'MUSC_FORCING_FA',
   OUTGEO%NLON       =   1 ,
   OUTGEO%NLAT       =   1,
   OUTGEO%NLEV       =  -1,
@@ -249,19 +211,47 @@ cat > naminterp_lfi <<EOF
 /
 EOF
 
-  Cat_logs naminterp_lfi
+  Cat_logs naminterp_sfx
 
-  # Create the initial file
-  $BINDIR/gl_grib_api -l -n naminterp_lfi $LFI_INFILE -o MUSC || exit
-  cp MUSC.lfi $ARCHIVE/.
-  mv MUSC.lfi $WRK/.
+  # Create the initial surfex file
+  $BINDIR/gl_grib_api -l -n naminterp_sfx $INDIR/ICMSHHARM+0006.sfx -o $MUSCSFX || exit
 
   # Create a 1D PGD file required for the forecast
-  $BINDIR/gl_grib_api -l -n naminterp_lfi $BDCLIM/PGD.lfi -o PGD || exit
-  cp PGD.lfi $ARCHIVE/MUSC_PGD.lfi
-  mv PGD.lfi $WRK/.
+  $BINDIR/gl_grib_api -l -n naminterp_sfx $BDCLIM/Const.Clim.sfx -o $MUSCPGD || exit
+
+ MUSCLIST="$MUSCLIST $MUSCSFX $MUSCPGD"
 
 fi
+
+#
+# Generate MUSC_FA -> MUSC ASCII -> MUSC_FA to make sure this functionality always works
+#
+
+for F in $MUSCLIST ; do
+
+cat > naminterp_ascii << EOF
+&NAMINTERP
+  INPUT_FORMAT      = 'FA',
+  OUTPUT_FORMAT     = 'MUSC_ATM_ASCII',
+/
+EOF
+
+ $BINDIR/gl_grib_api -n naminterp_ascii $F -o $F.ascii -igd || exit
+
+cat > naminterp_ascii_2_fa << EOF
+&NAMINTERP
+  INPUT_FORMAT      = 'MUSC_ATM_ASCII',
+  OUTPUT_FORMAT     = 'MUSC_FORCING_FA',
+/
+EOF
+
+ $BINDIR/gl_grib_api -n naminterp_ascii_2_fa ${F}.ascii -o ${F}.ascii.fa -igd || exit
+
+done
+
+# Store and use the result
+cp MUSC* $ARCHIVE/
+mv MUSC* $WRK/.
 
 # Normal exit
 cd ..
