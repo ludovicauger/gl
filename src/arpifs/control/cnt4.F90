@@ -125,14 +125,11 @@ USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
 USE YOMCT3   , ONLY : NSTEP
 USE YOMVAR   , ONLY : NSIMU    ,NSIM4D   ,NFRREF   ,NFRANA   ,&
  & NFRGRA   ,NSIM4DL  ,LTWANA  ,LMODERR  ,LJCDFI
-USE YOMDYN   , ONLY : TSTEP    ,TDT      ,NSITER   ,LSTRHD   ,LSIDG    ,&
- & NCURRENT_ITER,LRHDI_LASTITERPC
-USE YEMDYN   , ONLY : LESIDG
-USE YOMLDDH  , ONLY : LSDDH    ,LHDOUFG  ,LHDOUFZ  ,LHDOUFD  ,LHDOUP
-USE YOMCFU   , ONLY : NFRCFU   ,LCUMFU   ,LREACFU
-USE YOMXFU   , ONLY : NFRXFU   ,LXFU     ,LRESET   ,LREAXFU  ,NFRRAZ   ,&
- & NMEANSTEPS, MEANPERIOD, LXMWINDCLS, NXGSTPERIOD, NXGSTTS  ,LXXGST   ,&
- & LXXDIAGH  , LGUSTBYPOS
+USE YOMDYN   , ONLY : YRDYN
+USE YEMDYN   , ONLY : YREDYN
+USE YOMLDDH  , ONLY : YRLDDH
+USE YOMCFU   , ONLY : YRCFU
+USE YOMXFU   , ONLY : YRXFU, JPFUXT
 USE YOMRES   , ONLY : NFRRES
 USE YOEPHY   , ONLY : YREPHY
 USE YOMCHK   , ONLY : LECHKEVO ,NFRQCHK
@@ -204,27 +201,18 @@ INTEGER(KIND=JPIM) :: IACTIM, ILAG,&
  & ISTOP, ITIME, J, JSTEP, JSITER, JJ, JGFL, IDIGLST, IPERSUB, ISUB
 
 LOGICAL :: LLCFU, LLCOLA,&
- & LLECH, LLECRAD, LLFDBOP, LLKEEP, &
- & LLMLPP, LLSMLPP, LLOVER, LLPISP, &
- & LLPLPP, LLRQCFU, LLRQXFU, LLSLOT, &
- & LLSPNRM, LLGPNRM, LLSTOP, LLSTRC, LLWRRC, LLWRRE, &
- & LLWRRW, LLWRTRA, LLWVTIME, LLXFU, LLOBSC1, &
- & LLTLEVOL,LLASTRAJ,llevs,LLAGHIS, LLMASCOR,&
- & LLMEAN, LLXGSTTS, LLIFI, LLSWAP, LLELSRW
+ & LLECH, LLECRAD, LLFDBOP,&
+ & LLMLPP, LLSMLPP, &
+ & LLPLPP, LLRQCFU, LLRQXFU, LLSLOT,&
+ & LLSPNRM, LLGPNRM, LLSTOP, LLSTRC, LLWRRC, LLWRRE,&
+ & LLWRRW, LLWRTRA, LLWVTIME, LLXFU, LLOBSC1,&
+ & LLTLEVOL,LLASTRAJ,LLEVS,LLAGHIS, LLMASCOR,&
+ & LLMEAN, LLXGSTTS, LLIFI, LLSWAP, LLELSRW,&
+ & LLTIMER, LLDATER,&
+ & LLBEFORE, LLFPOSPHY, LLFPOSXFU
 
-REAL(KIND=JPRB) :: ZCT, ZSEC, ZT1, ZT2, ZVT, ZWT
-
-! - IVALUES: array containing configurations of WRTRA to SPC
-!   1 : configuration of WRTRA      write the trajectory
-!   2 : configuration of LTINV      inverse Legendre transform
-!   3 : configuration of FTINV      inverse Fourier transform
-!   4 : configuration of GPC        grid point computations
-!   5 : configuration of POS        post processing
-!   6 : configuration of OBS        comparison to observations
-!   7 : configuration of FTDIR      direct Fourier transform
-!   8 : configuration of LTDIR      direct Legendre transform
-!   9 : configuration of SPC        spectral space computations
-INTEGER(KIND=JPIM) :: IVALUES(9)
+REAL(KIND=JPRD) :: ZCT, ZT1, ZT2, ZVT, ZWT
+REAL(KIND=JPRB) :: ZMDLTIME
 
 ! - IPOSTS : ARRAY CONTAINING POST-PROCESSING TIME STEPS
 INTEGER(KIND=JPIM) :: IPOSTS(0:YRRIP%NSTOP/NFRPOS)
@@ -325,6 +313,18 @@ LOGICAL :: L_OOPS=.FALSE.
 #include "sugco0.intfb.h"
 #include "io_serv_sync.intfb.h"
 #include "erlbc_post_req.intfb.h"
+#include "pregpfpos.intfb.h"
+#include "gridfpos_savefu.intfb.h"
+#include "suppdate.intfb.h"
+#include "posnam.intfb.h"
+#include "sigpost.intfb.h"
+#include "logdis.intfb.h"
+#include "gribioflush.intfb.h"
+#include "fpwrncf.intfb.h"
+#include "namoops.nam.h"
+#include "fp_serv_sync.intfb.h"
+#include "suinif_fp.intfb.h"
+
 !      ----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CNT4',0,ZHOOK_HANDLE)
 ASSOCIATE(YDGFL5=>YDMTRAJ%YRGFL5,YDGMV5=>YDMTRAJ%YRGMV5, YDGFL=>YDFIELDS%YRGFL,YDGMV=>YDFIELDS%YRGMV, &
@@ -684,7 +684,6 @@ DO
   ENDIF
 
   !*     3.7   Control of time events for lateral boundary fields
-
   LLELSRW = LELAM .AND. (LECOBI.AND.(NSTOP /= 0.OR.LDFI)) .AND. &
          & (NCONF/100 == 0.OR.NCONF/100 == 2.OR.NCONF == 801.OR.&
          & NCONF == 302.OR.NCONF == 501.OR.NCONF == 401.OR.     &
@@ -693,6 +692,12 @@ DO
   IF (LLELSRW) THEN
     LLIFI = .FALSE.
     CALL ELSRW (LLIFI, LLSWAP)
+  ENDIF
+  LLELSRW = LLELSRW .AND. (.NOT. FP_SERV_C001%LFP_SERVER)
+
+  IF (LLELSRW) THEN
+    LLIFI = .FALSE.
+    CALL ELSRW(YDGEOMETRY,YDFIELDS,YDMTRAJ,LLIFI, LLSWAP)
   ENDIF
 
   !*     3.8   Reset time dependent variables
@@ -1341,12 +1346,21 @@ DO
     IO_SERV_C001%LSENTFLD = .FALSE.
   ENDIF
 
+  IF (FP_SERV_C001%LSENTFLD) THEN
+    CALL FP_SERV_SYNC (FP_SERV_C001, NFP_SERV_SYN_TYPE_CLO, 'close')
+    FP_SERV_C001%LSENTFLD = .FALSE.
+  ENDIF
+
   !* 
 
   IF (LLELSRW .AND. IO_SERV_C001%LIO_SERV_RD) THEN
     IF (LLSWAP .OR. (NSTEP == 0)) THEN
-      CALL ERLBC_POST_REQ
+      CALL ERLBC_POST_REQ(YDGEOMETRY,YDGFL,YDGFL5)
     ENDIF
+  ENDIF
+
+  IF (.NOT. FP_SERV_C001%LFP_SERVER) THEN
+    JSTEP = JSTEP + 1
   ENDIF
 
 ENDDO        ! End of main loop over time steps (JSTEP)
@@ -1366,8 +1380,8 @@ IF (LIFSMIN.AND.LTRAJGP.AND.LTRAJHR.AND.LTRAJSAVE) THEN
   CALL READ_TRAJECTORY(YDGEOMETRY,YDFIELDS,YDMTRAJ,NSTAR2,LLASTRAJ,LREADGPTRAJ)
 ENDIF
 
-IF ( ((LLOBSC1.AND.LOBS) .OR. &
-   & ( ((NCONF == 131).AND.LOBSREF) .AND. &
+IF ( ((LLOBSC1.AND.LOBS) .OR. (((&
+   & NCONF == 131).AND.LOBSREF) .AND.&
    & .NOT.(LOBSREF.AND.L131TL.AND.LOBSTL) ) )     ) THEN  
   CALL USER_CLOCK(PELAPSED_TIME=ZWT,PVECTOR_CP=ZVT,PTOTAL_CP=ZCT)
   ZCT=ZCT-RSTART

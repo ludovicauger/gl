@@ -1,6 +1,8 @@
 !     #########
-      SUBROUTINE SOIL_HEATDIF(PTSTEP,PDZG,PDZDIF,PSOILCONDZ,                          &
-                              PSOILHCAPZ,PCT,PTERM1,PTERM2,PTDEEP_A,PTDEEP_B,PTG,PDEEP_FLUX, PFLUX_COR)  
+      SUBROUTINE SOIL_HEATDIF(PTSTEP,PDZG,PDZDIF,PSOILCONDZ,   &
+                              PSOILHCAPZ,PCT,PTERM1,PTERM2,    &
+                              PTDEEP_A,PTDEEP_B,PTG,PDEEP_FLUX,&
+                              PFLUX_COR                        )  
 !     ############################################################################
 !
 !!****  *SOIL_HEATDIF*  
@@ -102,9 +104,6 @@ REAL, DIMENSION(:,:), INTENT(IN)    :: PDZDIF, PDZG
 !
 REAL, DIMENSION(:,:), INTENT(INOUT) :: PTG
 !                                      PTG    = soil temperature (K)
-
-REAL, DIMENSION(:,:), INTENT(IN), OPTIONAL    :: PFLUX_COR
-!                                      PFLUX_COR = correction flux (W/m2)
 !
 REAL, DIMENSION(:), INTENT(OUT)     :: PDEEP_FLUX ! Heat flux at bottom of ISBA (W/m2)
 !
@@ -117,7 +116,7 @@ INTEGER                                  :: INI, INLVLD ! Number of point and gr
 !
 REAL, DIMENSION(SIZE(PTG,1),SIZE(PTG,2)) :: ZTGM, ZDTERM, ZCTERM,   &
                                                     ZFRCV, ZAMTRX, ZBMTRX,     &
-                                                    ZCMTRX, ZFLUX_COR  
+                                                    ZCMTRX  
 !
 REAL :: ZWORK1, ZWORK2
 !
@@ -168,18 +167,12 @@ ZFRCV (:,1) =  PTERM1(:)*ZBMTRX(:,1)
 !
 ! Interior Grid
 !
-
-IF( PRESENT( PFLUX_COR ) ) THEN
-    ZFLUX_COR = PFLUX_COR
-ELSE
-    ZFLUX_COR = 0.
-END IF
 DO JL=2,INLVLD-1
    DO JJ=1,INI
    ZAMTRX(JJ,JL) = -ZDTERM(JJ,JL-1) 
    ZBMTRX(JJ,JL) =  ZCTERM(JJ,JL) + ZDTERM(JJ,JL-1) + ZDTERM(JJ,JL)
    ZCMTRX(JJ,JL) = -ZDTERM(JJ,JL)
-   ZFRCV (JJ,JL) =  ZCTERM(JJ,JL)*ZTGM(JJ,JL) + ZFLUX_COR(JJ,JL)
+   ZFRCV (JJ,JL) =  ZCTERM(JJ,JL)*ZTGM(JJ,JL)+PFLUX_COR(JJ,JL)
    ENDDO
 ENDDO
 !
@@ -204,10 +197,10 @@ WHERE(PTDEEP_B(:) /= XUNDEF)
                      + ZDTERM(:,INLVLD)/(1.+ZDTERM(:,INLVLD)*PTDEEP_A)
    ZFRCV(:,INLVLD)  =  ZCTERM(:,INLVLD)*ZTGM(:,INLVLD) &
                      + ZDTERM(:,INLVLD)*PTDEEP_B(:)/(1.+ZDTERM(:,INLVLD)*PTDEEP_A) &
-                     + ZFLUX_COR(:,INLVLD)
+                     + PFLUX_COR(:,INLVLD)
 ELSEWHERE
    ZBMTRX(:,INLVLD) =  ZCTERM(:,INLVLD) + ZDTERM(:,INLVLD-1) 
-   ZFRCV(:,INLVLD)  =  ZCTERM(:,INLVLD)*ZTGM(:,INLVLD) + ZFLUX_COR(:,INLVLD)
+   ZFRCV(:,INLVLD)  =  ZCTERM(:,INLVLD)*ZTGM(:,INLVLD)+PFLUX_COR(:,INLVLD)
 END WHERE
 !
 ! - - -------------------------------------------------

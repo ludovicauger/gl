@@ -9,31 +9,6 @@ Clean MARS prefetch boundary data from the working directory
 
 if [ $BDSTRATEGY = "eps_ec" ] ; then
   ECFS_cleanbd || exit 
-elif [ $BDSTRATEGY = "eps_ec_oper" ] ; then
-
-  cd $WRK/ || exit 1
-
-  if [ $REARCHIVE_EPS_EC_OPER = yes -a ! -s $WRK/prefetch_from_ecfs ] ; then
-
-    EARK=${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH
-    Access_lpfs -mkdir $EARK
-
-    FILE1=prefetch_part1_$DTG.tar
-    FILE2=prefetch_part2_$DTG.tar
-    FILE3=prefetch_part3_$DTG.tar
-
-    tar cf $FILE1 mars_prefetch_*+?.* mars_prefetch_*+1?.* 
-    tar cf $FILE2 mars_prefetch_*+[23]?.* 
-    tar cf $FILE3 mars_prefetch_*+[45]?.* 
-
-    for F in $FILE1 $FILE2 $FILE3 ; do
-      Access_lpfs -to $F $EARK/$F || exit 1
-    done
-
-  fi
-
-  rm -f mars_prefetch_*
-
 else
   rm -f $WRK/mars_prefetch_*
 fi

@@ -313,14 +313,9 @@ LXCLP  =LXCLP  .AND.LXFU
 LXVEIN =LXVEIN .AND.LXFU
 LXTGST =LXTGST .AND.LXFU
 LXXGST =LXXGST .AND.LXFU
-LXMWINDCLS=LXMWINDCLS.AND.LXFU
-IF(LXXGST)THEN ! If we compute max gusts
-  NXGSTTS=0_JPIM ! by default, next time step is not included in computation
-  IF(NXGSTPERIOD<0)THEN ! if we use the Tn, Tx mechanism
-    NXGSTTS=2_JPIM ! next time step is included
-  ENDIF
-ENDIF
-
+LXXGST2=LXXGST2.AND.LXFU
+!mean winds require instanteneous winds
+LXMWINDCLS=LXMWINDCLS.AND.(LXCLS.OR.LXNUVCLS)
 
 !      ----------------------------------------------------------------
 

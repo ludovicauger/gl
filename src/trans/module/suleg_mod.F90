@@ -237,8 +237,8 @@ CALL GSTATS(1801,2)
 CALL SUGAW(INN,0,INMAX,ZLRMUZ(1:INN),ZW(1:INN),ZANM,ZFN)
 CALL GSTATS(1801,3)
 
-IF (ABS(G%RSTRET-1.0_JPRB)>100._JPRB*EPSILON(1._JPRB)) THEN
-  IF (LLP1) WRITE(NOUT,*) '=== SULEG: Change Gaussian latitudes to the transformed sphere ==='
+IF (ABS(G%RSTRET-1.0_JPRD)>100._JPRD*EPSILON(1._JPRD)) THEN
+  WRITE(NOUT,*) '=== SULEG: Change Gaussian latitudes to the transformed sphere ==='
   INNH=(INN+1)/2
   ZTAN=(1.0_JPRD-G%RSTRET**2)/(1.0_JPRD+G%RSTRET**2)
 ! North hemisphere
@@ -256,7 +256,6 @@ IF (ABS(G%RSTRET-1.0_JPRB)>100._JPRB*EPSILON(1._JPRB)) THEN
 ENDIF
 IF (LLP1) WRITE(NOUT,*) '=== SULEG: Finished Gaussian latitudes ==='
 
-IF (LLP1) WRITE(NOUT,*) '=== SULEG: Finished Gaussian latitudes ==='
 
 !*       3.2   Computes related arrays
 
@@ -379,7 +378,7 @@ IF(.NOT.D%LGRIDONLY) THEN
 
     DEALLOCATE(ZPNMG)
 
-    IF (LLP1) WRITE(NOUT,*) '=== SULEG: Finished RPNM ==='
+    IF(LLP1) WRITE(NOUT,*) '=== SULEG: Finished RPNM ==='
 
   ENDIF
 
@@ -937,8 +936,13 @@ IF(.NOT.D%LGRIDONLY) THEN
 
   ENDIF ! (S%LUSERPNM.OR.S%LUSEFLT)
     
-  IF( S%LUSEFLT ) THEN
-    IF (LLP1) WRITE(NOUT,*) '=== SULEG: Finished SETUP_BUTTERFLY ==='
+  IF( S%LUSEFLT )THEN
+    DEALLOCATE(ZCLONEA)
+    DEALLOCATE(ZCLONES)
+  ENDIF
+
+  IF( LLP1 .AND. S%LUSEFLT ) THEN    
+    WRITE(NOUT,*) '=== SULEG: Finished SETUP_BUTTERFLY ==='
   ENDIF
 
 

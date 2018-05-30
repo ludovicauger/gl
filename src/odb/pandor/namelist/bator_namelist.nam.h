@@ -47,6 +47,24 @@
                      & INbTypeBufr, INbTypeNetcdf, &
                      & INbTypeHdf5, MinSeviriSatid, MaxSeviriSatid ,MinMtvzaSatid, MaxMtvzaSatid,&
                      & LPERTOBS, NMEMBER, &
-                     & NbMinLevelHr, &
-                     & ElimTemp0, ElimPilot0, LPacome, Origine, &
-                     & LMFBUFR
+                     & FORCE_MTD_POOL_BALANCE, PACKETSIZE_POOL_BALANCE,&
+                     & LATMS_MANDATORY_AVG, LSSMIS_MANDATORY_AVG, &
+                     & LAMSUB_MANDATORY_AVG, LSAPHIR_MANDATORY_AVG 
+
+   NAMELIST / NETCDF / NSEVIRI
+
+   NAMELIST / HDF5 / HODIM, HMTVZA
+
+   NAMELIST / BUFR / TS_AMSUA, TS_AMSUB, TS_HIRS, TS_GEOWIND, TS_SEVIRI, TS_ATMS, TS_SSMIS,&
+                   & TS_SSMI, TS_IASI, TS_CRIS, TS_AIRS, TS_GMI, TS_MWRI,&
+                   & NbTempMaxLevels, TempSondOrTraj, TempSondSplit, ElimTemp0, ElimPilot0, NFREQVERT_TPHR,&
+                   & GpssolMethod, &
+                   & NbGpsroMaxLevels, llignore_tpd, ll_applyqc1, ll_applyqc2, ll_applyqc3, &
+                   & ECTERR_ASCAT25_UVBYCELL, ECTERR_OSCAT50_UVBYCELL, &
+                   & ECTERR_HSCAT50_UVBYCELL, ECTERR_RSCAT50_UVBYCELL, &
+                   & ECTERR_SSCAT50_UVBYCELL, &
+                   & LSCAT_UVBYCELL, NScaWSolMax_DcdAscat, LSCAT_REORDER, LMKCMARPL, ASCAT_XYGRID, &
+                   & LPacome, Origine, &
+                   & ZSAMPL_RADAR
+                   
+   NAMELIST / GRIB / NLON_GRIB, NLAT_GRIB, NFREQ_SEV

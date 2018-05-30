@@ -91,50 +91,6 @@ END SUBROUTINE UVCOM
 
 !=====================================================================
 
-FUNCTION VerifDate(kdate)
-
-  LOGICAL                        :: VerifDate
-  INTEGER(KIND=JPIM), INTENT(IN) :: kdate(6)
-  INTEGER(KIND=JPIB) :: idate
-  INTEGER(KIND=JPIM) :: JulianDate(6)
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('VERIFDATE',0,ZHOOK_HANDLE)
-
-  VerifDate = .TRUE.
-
-! tests validite
-  JulianDate(:) = Return_DateArray(New_DateFromArray(kdate(:)))
-  IF (JulianDate(1) == 9999) THEN
-    VerifDate = .FALSE.
-  ELSE
-    idate = kdate(1)*100000000_JPIB+kdate(2)*1000000_JPIB+kdate(3)*10000_JPIB+kdate(4)*100_JPIB+kdate(5)
-    IF ((idate < IDATDEB).OR.(idate > IDATFIN) .OR. ((idate == IDATFIN).AND.(kdate(6) > 0))) VerifDate = .FALSE.
-  ENDIF
-
-  IF (LHOOK) CALL DR_HOOK('VERIFDATE',1,ZHOOK_HANDLE)
-END FUNCTION VerifDate
-
-!=====================================================================
-
-SUBROUTINE bator_formdate(kdate,Kheure,ktdate)
- 
-  INTEGER(KIND=JPIM), INTENT(IN) :: kdate, kheure
-  INTEGER(KIND=JPIM), INTENT(OUT) :: ktdate(6)
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('BATOR_FORMDATE',0,ZHOOK_HANDLE)
-
-  ktdate(1) = INT(kdate/10000)         ! annee
-  ktdate(2) = MOD(INT(kdate/100),100)  ! mois
-  ktdate(3) = MOD(kdate,100)           ! jour
-  ktdate(4) = kheure/10000             ! heure
-  ktdate(5) = MOD(INT(kheure/100),100) ! minutes 
-  ktdate(6) = MOD(kheure,100)          ! secondes
-
-  IF (LHOOK) CALL DR_HOOK('BATOR_FORMDATE',1,ZHOOK_HANDLE)
-END SUBROUTINE bator_formdate
-
-!=====================================================================
-
 SUBROUTINE bator_lamflag
 !**************************************************************************************************
 !**** *BATOR_LAMFLAG* - Select C+I observations and flag them
@@ -1180,10 +1136,6 @@ if ((satid ==  57) .and. (obstype ==  3) .and. (codetype ==  90)) then
   groupid   =    9
   reportype = 8031
 end if
-if ((satid ==  70) .and. (obstype ==  3) .and. (codetype ==  90)) then 
-  groupid   =    9
-  reportype = 8056
-end if
 if ((satid == 171) .and. (obstype ==  3) .and. (codetype ==  90)) then 
   groupid   =    9
   reportype = 8010
@@ -1349,11 +1301,6 @@ if ((sensor == 21) .and. (satid ==  57) .and. (obstype ==  7) .and. (codetype ==
   reportype = 4016
   satinst   =  207
 end if
-if ((sensor == 21) .and. (satid ==  70) .and. (obstype ==  7) .and. (codetype == 210)) then 
-  groupid   =    5
-  reportype = 4023
-  satinst   =  207
-end if
 if ((sensor == 22) .and. (satid == 257) .and. (obstype ==  7) .and. (codetype == 210)) then 
   groupid   =    5
   reportype = 4011
@@ -1400,26 +1347,6 @@ if ((obstype ==  1) .and. (codetype == 110)) then
   groupid   =    17
   reportype = 16012
 endif
-if ((obstype ==  1) .and. (codetype == 170)) then
-  groupid   =    17
-  reportype = 16076
-endif
-if ((obstype ==  1) .and. (codetype == 172)) then
-  groupid   =    17
-  reportype = 16076
-endif
-if ((obstype ==  1) .and. (codetype == 176)) then
-  groupid   =    17
-  reportype = 16076
-endif
-if ((obstype ==  1) .and. (codetype == 178)) then
-  groupid   =    17
-  reportype = 16076
-endif
-if ((obstype ==  1) .and. (codetype == 182)) then
-  groupid   =    17
-  reportype = 16074
-endif
 
 if ((obstype ==  2) .and. (codetype == 141)) then
   groupid   =    17
@@ -1433,22 +1360,6 @@ if ((obstype ==  2) .and. (codetype == 145)) then
   groupid   =    17
   reportype = 16030
 endif
-if ((obstype ==  2) .and. (codetype == 146)) then
-  groupid   =    17
-  reportype = 16082
-endif
-if ((obstype ==  2) .and. (codetype == 147)) then
-  groupid   =    17
-  reportype = 16082
-endif
-if ((obstype ==  2) .and. (codetype == 148)) then
-  groupid   =    17
-  reportype = 16066
-endif
-if ((obstype ==  2) .and. (codetype == 149)) then
-  groupid   =    17
-  reportype = 16067
-endif
 
 if ((obstype ==  4) .and. (codetype ==  63)) then
   groupid   =    17
@@ -1461,14 +1372,6 @@ endif
 if ((obstype ==  4) .and. (codetype == 165)) then
   groupid   =    17
   reportype = 16005
-endif
-if ((obstype ==  4) .and. (codetype == 188)) then
-  groupid   =    17
-  reportype = 16083
-endif
-if ((obstype ==  4) .and. (codetype == 189)) then
-  groupid   =    17
-  reportype = 16084
 endif
 
 if ((obstype ==  5) .and. (codetype ==  36)) then
@@ -1487,14 +1390,6 @@ if ((obstype ==  5) .and. (codetype ==  35)) then
   groupid   =    17
   reportype = 16022
 endif
-if ((obstype ==  5) .and. (codetype ==  109)) then
-  groupid   =    17
-  reportype = 16045
-endif
-if ((obstype ==  5) .and. (codetype ==  111)) then
-  groupid   =    17
-  reportype = 16046
-endif
 
 if ((obstype ==  6) .and. (codetype ==  32)) then
   groupid   =    17
@@ -1507,14 +1402,6 @@ endif
 if ((obstype ==  6) .and. (codetype ==  34)) then
   groupid   =    17
   reportype = 16016
-endif
-if ((obstype ==  6) .and. (codetype ==  112)) then
-  groupid   =    17
-  reportype = 16068
-endif
-if ((obstype ==  6) .and. (codetype ==  113)) then
-  groupid   =    17
-  reportype = 16069
 endif
 if ((obstype ==  6) .and. (codetype == 134)) then
   groupid   =    17

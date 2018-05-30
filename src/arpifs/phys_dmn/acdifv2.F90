@@ -137,6 +137,9 @@ SUBROUTINE ACDIFV2 ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !        Y. Bouteloup (Nov 2013) LEDKFI case
 !        2014-10, TOUCANS - shear term, - R. Brozkova
+!        Y. Bouteloup (July 2016) rename LEDKFI in LEDMFI
+!        Y. Bouteloup (August 2016) Split between turbulent and convectif fluxes
+!                           in LEDMFI case
 !        2016-12, removed incorrect protection of shear term - R. Brozkova
 !-----------------------------------------------------------------------
 
@@ -270,6 +273,13 @@ IF (LCOEFKTKE) THEN
   DO JLON=KIDIA,KFDIA
     PSHEAR(JLON,KLEV)= PSTRTU(JLON,KLEV)*ZN1(JLON,KLEV)+ &
      &                 PSTRTV(JLON,KLEV)*ZN2(JLON,KLEV)
+  ENDDO
+ENDIF
+
+IF  (LEDMFI .AND. LEDMFS) THEN 
+  DO JLON=KIDIA,KFDIA
+     ZEDMFU(JLON,KLEV) = PSTRTU(JLON,KLEV)
+     ZEDMFV(JLON,KLEV) = PSTRTV(JLON,KLEV)
   ENDDO
 ENDIF
 

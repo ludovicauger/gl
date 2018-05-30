@@ -85,15 +85,13 @@ PROGRAM PREGPSSOL
   ! Namelsit variables
   integer(KIND=JPIM) :: IMODEL   ! Model, 2=AROME
   logical :: lstatic_bias        ! Switch for static bais correction
-  real (KIND=JPRB) :: robserrs
 
 
   ! namelist
-  namelist/namgpssol/imodel,lstatic_bias,robserrs
+  namelist/namgpssol/imodel,lstatic_bias
 
   imodel = 2
   lstatic_bias  = .TRUE.
-  robserrs = 0.012
 
   open(lunnam,STATUS='OLD')
   read(lunnam,namgpssol)
@@ -108,7 +106,7 @@ PROGRAM PREGPSSOL
   ENDIF
 
   call READ_LIST_GPSSOL(fic_list_gpssol,nmaxs, &
-    ns,statids,lats,lons,alts,dts,bias,obserrs,robserrs)
+    ns,statids,lats,lons,alts,dts,bias,obserrs)
   
   IF (ns /= 0) THEN
 

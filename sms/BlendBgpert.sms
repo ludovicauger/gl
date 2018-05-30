@@ -5,8 +5,7 @@
 default.sms:  the default SMS container
 %end
 
-is_coldstart=$( cat $WRK/is_coldstart )
-if [ $ENSINIPERT == "randb" -a $is_coldstart != "yes" ] ; then
+if [ $ENSINIPERT == "randb" -a $DTG -ne $DTGBEG ] ; then
   %ENVT% %TASK% %ARGS%
 fi
 

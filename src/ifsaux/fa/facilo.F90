@@ -2,8 +2,8 @@
 ! Jan-2011 P. Marguinaud Thread-safe FA
 SUBROUTINE FACILO_MT64                                             &
 &                     (FA,  KREP, KNUMER, CDPREF, KNIVAU, CDSUFF,  &
-&                      PCHAMP, LDCOSP)
-USE FA_MOD, ONLY : FA_COM
+&                      PCHAMP, LDCOSP, LDUNDF, PUNDF)
+USE FA_MOD, ONLY : FA_COM, FAGR1TAB
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 USE LFI_PRECISION
@@ -23,16 +23,22 @@ IMPLICIT NONE
 !                                    rangement modele.
 !                LDCOSP (Entree) ==> Vrai si le champ est represente
 !                                    par des coefficients spectraux.
+!                LDUNDF (Sortie) ==> Vrai si ce champ a des valeurs 
+!                                    indefinies
+!                PUNDF  (Sortie) ==> Dans le cas ou LDUNDF est vrai,
+!                                    valeur non definie
 !
 !
-TYPE(FA_COM) :: FA
-INTEGER (KIND=JPLIKB) KREP, KNUMER, KNIVAU
-!
-REAL (KIND=JPDBLR) PCHAMP (*)
-!
-LOGICAL LDCOSP
-!
-CHARACTER CDPREF*(*), CDSUFF*(*)
+TYPE(FA_COM)           FA
+INTEGER (KIND=JPLIKB)  KREP                                   !   OUT
+INTEGER (KIND=JPLIKB)  KNUMER                                 ! IN   
+CHARACTER (LEN=*)      CDPREF                                 ! IN   
+INTEGER (KIND=JPLIKB)  KNIVAU                                 ! IN   
+CHARACTER (LEN=*)      CDSUFF                                 ! IN   
+REAL (KIND=JPDBLR)     PCHAMP     (*)                         !   OUT
+LOGICAL                LDCOSP                                 ! IN   
+LOGICAL,               OPTIONAL :: LDUNDF                     !   OUT
+REAL (KIND=JPDBLR),    OPTIONAL :: PUNDF                      !   OUT
 !
 REAL (KIND=JPDBLR), ALLOCATABLE :: ZCHAMP (:)
 INTEGER (KIND=JPLIKB) IRANG, IRANGC, INIMES
@@ -43,13 +49,20 @@ LOGICAL LLEXIST, LLCOSP, LLREORD
 CHARACTER(LEN=FA%JPLSPX) CLNSPR
 CHARACTER(LEN=FA%JPLMES) CLMESS 
 LOGICAL LLRLFI, LLFATA
-
+LOGICAL               :: LLUNDF
+REAL (KIND=JPDBLR)    :: ZUNDF 
+TYPE (FAGR1TAB)       :: YLGR1TAB
 !**
 !     1.  -  CONTROLES ET INITIALISATIONS.
 !-----------------------------------------------------------------------
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('FACILO_MT',0,ZHOOK_HANDLE)
+
+LLUNDF = .FALSE.
+IF (PRESENT (LDUNDF )) LLUNDF = LDUNDF 
+ZUNDF  = 0._JPDBLR
+IF (PRESENT (PUNDF  )) ZUNDF  = PUNDF  
 
 IREP = 0
 LLRLFI=.FALSE.
@@ -77,19 +90,22 @@ IF (LLCOSP .NEQV. LDCOSP) THEN
 ENDIF
 
 IRANGC = FA%FICHIER(IRANG)%NUCADR
-LLREORD = LLCOSP .AND. (.NOT.(INGRIB==-1 .OR. INGRIB==3))
+LLREORD = LLCOSP .AND. (.NOT.(INGRIB==-1 .OR. INGRIB==3 .OR. FALGRA (INGRIB)))
 
 IF (LLREORD) THEN
   ISMAX  = FA%CADRE(IRANGC)%NSMAX     
   IMSMAX = FA%CADRE(IRANGC)%NMSMAX     
   ALLOCATE (ZCHAMP (4 * (IMSMAX+1) * (ISMAX+1))) ! Assez grand
-  CALL FACILE_MT64 (FA, IREP, KNUMER, CDPREF, KNIVAU, CDSUFF, ZCHAMP, LDCOSP)
+
+  CALL FACIL1_MT64 (FA, IREP, KNUMER, CDPREF, KNIVAU, CDSUFF, ZCHAMP, LDCOSP, &
+                  & LLUNDF, ZUNDF, YLGR1TAB)
   IF (IREP /= 0) GOTO 1001
   CALL FAREOR_MT64 (FA, IREP, KNUMER, PCHAMP, ZCHAMP, .TRUE.)
   IF (IREP /= 0) GOTO 1001
   DEALLOCATE (ZCHAMP)
 ELSE
-  CALL FACILE_MT64 (FA,  IREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, LDCOSP)
+  CALL FACIL1_MT64 (FA, IREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, LDCOSP, &
+                  & LLUNDF, ZUNDF, YLGR1TAB)
 ENDIF
 
 1001 CONTINUE
@@ -103,6 +119,9 @@ ELSE
   INIMES=IXNVMS(IRANG)
 ENDIF
 
+IF (PRESENT (LDUNDF  )) LDUNDF   = LLUNDF 
+IF (PRESENT (PUNDF   )) PUNDF    = ZUNDF  
+
 IF (.NOT.LLFATA.AND.INIMES.NE.2)  THEN 
   IF (LHOOK) CALL DR_HOOK('FACILO_MT',1,ZHOOK_HANDLE)
   RETURN
@@ -115,7 +134,7 @@ WRITE (UNIT=CLMESS,FMT='(''KREP='',I5,'', KNUMER='',I3,        &
 &       '', CDSUFF='''''',A,'''''', LDCOSP= '',L1)')            &
 &   KREP,KNUMER,TRIM (CDPREF),KNIVAU,TRIM (CDSUFF),LDCOSP
 
-CALL FAIPAR_MT64                                     &
+CALL FAIPAR_MT64                                       &
 &               (FA, KNUMER,INIMES,KREP,LLFATA,CLMESS, &
 &                CLNSPR, '',LLRLFI)
 
@@ -125,16 +144,17 @@ CONTAINS
 
 #include "facom2.llmoer.h"
 #include "facom2.ixnvms.h"
+#include "falgra.h"
 
-END SUBROUTINE
+END SUBROUTINE FACILO_MT64
 
 ! Oct-2012 P. Marguinaud 64b LFI
-SUBROUTINE FACILO64                                      &
+SUBROUTINE FACILO64                                        &
 &           (KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, &
-&           LDCOSP)
+&           LDCOSP, LDUNDF, PUNDF)
 USE FA_MOD, ONLY : FA => FA_COM_DEFAULT, &
-&                   FA_COM_DEFAULT_INIT,  &
-&                   NEW_FA_DEFAULT
+&                  FA_COM_DEFAULT_INIT,  &
+&                  NEW_FA_DEFAULT
 USE LFI_PRECISION
 IMPLICIT NONE
 ! Arguments
@@ -143,23 +163,27 @@ INTEGER (KIND=JPLIKB)  KNUMER                                 ! IN
 CHARACTER (LEN=*)      CDPREF                                 ! IN   
 INTEGER (KIND=JPLIKB)  KNIVAU                                 ! IN   
 CHARACTER (LEN=*)      CDSUFF                                 ! IN   
-INTEGER (KIND=JPDBLE)  PCHAMP     (*)                         !   OUT
+REAL (KIND=JPDBLR)     PCHAMP     (*)                         !   OUT
 LOGICAL                LDCOSP                                 ! IN   
+LOGICAL,               OPTIONAL :: LDUNDF                     !   OUT
+REAL (KIND=JPDBLR),    OPTIONAL :: PUNDF                      !   OUT
+
+#include "facilo_mt64.h"
 
 IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 
-CALL FACILO_MT64                                             &
+CALL FACILO_MT64                                               &
 &           (FA, KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, &
-&           LDCOSP)
+&           LDCOSP, LDUNDF, PUNDF)
 
-END SUBROUTINE
+END SUBROUTINE FACILO64
 
-SUBROUTINE FACILO                                        &
+SUBROUTINE FACILO                                          &
 &           (KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, &
-&           LDCOSP)
+&           LDCOSP, LDUNDF, PUNDF)
 USE FA_MOD, ONLY : FA => FA_COM_DEFAULT, &
-&                   FA_COM_DEFAULT_INIT,  &
-&                   NEW_FA_DEFAULT
+&                  FA_COM_DEFAULT_INIT,  &
+&                  NEW_FA_DEFAULT
 USE LFI_PRECISION
 IMPLICIT NONE
 ! Arguments
@@ -168,20 +192,24 @@ INTEGER (KIND=JPLIKM)  KNUMER                                 ! IN
 CHARACTER (LEN=*)      CDPREF                                 ! IN   
 INTEGER (KIND=JPLIKM)  KNIVAU                                 ! IN   
 CHARACTER (LEN=*)      CDSUFF                                 ! IN   
-INTEGER (KIND=JPDBLE)  PCHAMP     (*)                         !   OUT
+REAL (KIND=JPDBLR)     PCHAMP     (*)                         !   OUT
 LOGICAL                LDCOSP                                 ! IN   
+LOGICAL,               OPTIONAL :: LDUNDF                     !   OUT
+REAL (KIND=JPDBLR),    OPTIONAL :: PUNDF                      !   OUT
+
+#include "facilo_mt.h"
 
 IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 
 CALL FACILO_MT                                                 &
 &           (FA, KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, &
-&            LDCOSP)
+&            LDCOSP, LDUNDF, PUNDF)
 
-END SUBROUTINE
+END SUBROUTINE FACILO
 
 SUBROUTINE FACILO_MT                                           &
 &           (FA, KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, &
-&           LDCOSP)
+&           LDCOSP, LDUNDF, PUNDF)
 USE FA_MOD, ONLY : FA_COM
 USE LFI_PRECISION
 IMPLICIT NONE
@@ -192,8 +220,13 @@ INTEGER (KIND=JPLIKM)  KNUMER                                 ! IN
 CHARACTER (LEN=*)      CDPREF                                 ! IN   
 INTEGER (KIND=JPLIKM)  KNIVAU                                 ! IN   
 CHARACTER (LEN=*)      CDSUFF                                 ! IN   
-INTEGER (KIND=JPDBLE)  PCHAMP     (*)                         !   OUT
+REAL (KIND=JPDBLR)     PCHAMP     (*)                         !   OUT
 LOGICAL                LDCOSP                                 ! IN   
+LOGICAL,               OPTIONAL :: LDUNDF                     !   OUT
+REAL (KIND=JPDBLR),    OPTIONAL :: PUNDF                      !   OUT
+
+#include "facilo_mt64.h"
+
 ! Local integers
 INTEGER (KIND=JPLIKB)  IREP                                   !   OUT
 INTEGER (KIND=JPLIKB)  INUMER                                 ! IN   
@@ -205,17 +238,19 @@ INIVAU     = INT (    KNIVAU, JPLIKB)
 
 CALL FACILO_MT64                                               &
 &           (FA, IREP, INUMER, CDPREF, INIVAU, CDSUFF, PCHAMP, &
-&            LDCOSP)
+&            LDCOSP, LDUNDF, PUNDF)
 
 KREP       = INT (      IREP, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE FACILO_MT
 
 !INTF KREP            OUT                                                              
 !INTF KNUMER        IN                                                                 
 !INTF CDPREF        IN                                                                 
 !INTF KNIVAU        IN                                                                 
 !INTF CDSUFF        IN                                                                 
-!INTF PCHAMP          OUT DIMS=*                         KIND=JPDBLE                   
+!INTF PCHAMP          OUT DIMS=*                                                       
 !INTF LDCOSP        IN                                                                 
+!INTF LDUNDF        INOUT                                                              
+!INTF PUNDF         INOUT                                                              
 

@@ -20,9 +20,9 @@
 set +x
 set +e
 ####################Check directories!################
-scratch=$HOME/scratch
+scratch=/data/scratch
 uhome=$HOME
-hhome=/home/hirlam
+hhome=/data/hirlam/harmonie
 ######################################################
 
 me=mur43
@@ -32,11 +32,7 @@ action=${2-linkref}
 # linkref | linkown | recompile | envonly
 
 versio=harmonie
-cy=${3-43t1}
-if [ $cy != 43t1 ] 
-then 
-cy=_cy${cy} 
-fi
+cy=${3-43rb}
 versio=${versio}-${cy}
 
 confi=${4-debian-FImpich.gfortran}
@@ -79,7 +75,7 @@ export MU_OUT=${MU_WRK}/OUTPUT
 export MU_IN=${MU_WRK}/muscin
 export ownscr=${basemusc}/scr
 export ownlib=${MU_WRK}/lib
-export ownbin=${MU_WRK}/bin
+export ownbin=${MU_WRK}/lib/bin
 export MYOWNEXE=${ownbin}/MASTER
 
 

@@ -50,19 +50,9 @@ USE MODD_SURF_ATM_SSO_n, ONLY : SURF_ATM_SSO_t
 USE MODD_DATA_LAKE,      ONLY : CLAKELDB, CSTATUSLDB
 USE MODD_DATA_COVER_PAR, ONLY : JPCOVER
 USE MODD_SURF_PAR,       ONLY : XUNDEF
-USE MODD_FLAKE_n,        ONLY : XCOVER, LCOVER, XZS, &
-                                  XWATER_DEPTH  , &
-                                  XWATER_FETCH  , &
-                                  XT_BS         , &
-                                  XDEPTH_BS     , &
-                                  XEXTCOEF_WATER, &
-                                  LKEEP_BAYS_A
-USE MODD_PGD_GRID,       ONLY : NL
-USE MODD_SURF_ATM_n,      ONLY : XSEA, XWATER,           & 
-                                 NSIZE_SEA, NSIZE_WATER, &
-                                 NDIM_SEA, NDIM_WATER  
- 
-USE MODD_FLAKE_GRID_n,  ONLY : CGRID, XGRID_PAR, XLAT, XLON, XMESH_SIZE, NDIM
+!
+USE MODD_PGDWORK,        ONLY : CATYPE
+!
 !
 USE MODI_ABOR1_SFX
 USE MODI_GET_LUOUT
@@ -70,8 +60,7 @@ USE MODI_PGD_FIELD
 
 USE MODI_GET_SURF_SIZE_n
 USE MODI_PACK_PGD
-USE MODI_PACK_SAME_RANK
-USE MODI_SUM_ON_ALL_PROCS
+!
 USE MODI_OPEN_NAMELIST
 USE MODI_CLOSE_NAMELIST
 !
@@ -110,13 +99,6 @@ INTEGER                           :: ILUOUT    ! output listing logical unit
 INTEGER                           :: ILUNAM    ! namelist file logical unit
 LOGICAL                           :: GFOUND    ! flag when namelist is present
 INTEGER,DIMENSION(:),ALLOCATABLE  :: IWATER_STATUS
-REAL, DIMENSION(NL)                :: ZDEPTH    ! physiographic field on full grid
-INTEGER, DIMENSION(NL)             :: ISTATUS
-INTEGER, DIMENSION(:), ALLOCATABLE :: IMASK  ! mask for packing from complete field to nature field
-INTEGER                            :: ILU    ! expected physical size of full surface array
-CHARACTER(LEN=6)                   :: YMASK
-LOGICAL                            :: LKEEP_BAYS ! If we would like to keep bays 
-                                                 ! (otherwise they are turned into lakes in ECOCLIMAP)
 !
 !*    0.3    Declaration of namelists
 !            ------------------------
@@ -147,7 +129,7 @@ NAMELIST/NAM_DATA_FLAKE/ YWATER_DEPTH, YWATER_DEPTH_STATUS, YWATER_DEPTHFILETYPE
                          XUNIF_WATER_FETCH, YT_BS, YT_BSFILETYPE, XUNIF_T_BS,         &
                          YDEPTH_BS, YDEPTH_BSFILETYPE, XUNIF_DEPTH_BS,                &
                          YEXTCOEF_WATER, YEXTCOEF_WATERFILETYPE, XUNIF_EXTCOEF_WATER, &
-                         LKEEP_BAYS
+                         XMAX_DEPTH  
 !-------------------------------------------------------------------------------
 !
 IF (LHOOK) CALL DR_HOOK('PGD_FLAKE',0,ZHOOK_HANDLE)
@@ -176,7 +158,8 @@ YWATER_FETCHFILETYPE   = '      '
 YT_BSFILETYPE          = '      '
 YDEPTH_BSFILETYPE      = '      '
 YEXTCOEF_WATERFILETYPE = '      '
-LKEEP_BAYS = .TRUE.
+!
+XMAX_DEPTH  = 1.E+20
 !
 !-------------------------------------------------------------------------------
 !
@@ -200,14 +183,27 @@ IF (GFOUND) READ(UNIT=ILUNAM,NML=NAM_DATA_FLAKE)
 !*    4.      Number of points and packing
 !             ----------------------------
 !
-
-YMASK        = 'WATER '
-LKEEP_BAYS_A = LKEEP_BAYS
+ CALL GET_SURF_SIZE_n(DTCO, U, &
+                      'WATER ',FG%NDIM)
+!
+ALLOCATE(F%LCOVER     (JPCOVER))
+ALLOCATE(F%XZS        (FG%NDIM))
+ALLOCATE(FG%XLAT       (FG%NDIM))
+ALLOCATE(FG%XLON       (FG%NDIM))
+ALLOCATE(FG%XMESH_SIZE (FG%NDIM))
+!
+ CALL PACK_PGD(DTCO, U, &
+               HPROGRAM, 'WATER ',                    &
+                FG%CGRID,  FG%XGRID_PAR,                     &
+                F%LCOVER, F%XCOVER, F%XZS,                   &
+                FG%XLAT, FG%XLON, FG%XMESH_SIZE                 )  
+!
 !-------------------------------------------------------------------------------
 !
 !*    5.      Water depth
 !             -----------
 !
+ALLOCATE(F%XWATER_DEPTH  (FG%NDIM)) 
 !
 IF (TRIM(YWATER_DEPTH)==TRIM(CLAKELDB) .AND. TRIM(YWATER_DEPTHFILETYPE)=='DIRECT') THEN
   !      
@@ -216,17 +212,9 @@ IF (TRIM(YWATER_DEPTH)==TRIM(CLAKELDB) .AND. TRIM(YWATER_DEPTHFILETYPE)=='DIRECT
      WRITE(ILUOUT,*)'add YWATER_DEPTH_STATUS="GlobalLakeStatus" in NAM_DATA_FLAKE'
      CALL ABOR1_SFX('PGD_FLAKE: STATUS INPUT FILE NAME NOT SET')
   ELSEIF (TRIM(YWATER_DEPTH_STATUS)==TRIM(CSTATUSLDB)) THEN
-     CALL TREAT_GLOBAL_LAKE_DEPTH(HPROGRAM,ZDEPTH(:),ISTATUS(:))  
-     CALL GET_SURF_SIZE_n(YMASK,NDIM)
-     ALLOCATE(XWATER_DEPTH  (NDIM)) 
-     ALLOCATE(IWATER_STATUS  (NDIM))       
-     ALLOCATE(IMASK(NDIM))
-     ILU=0
-     CALL GET_SURF_MASK_n(YMASK,NDIM,IMASK,ILU,ILUOUT)
-     CALL PACK_SAME_RANK(IMASK,ZDEPTH(:),XWATER_DEPTH(:))
-     CALL PACK_SAME_RANK(IMASK,ISTATUS(:),IWATER_STATUS(:))
-     DEALLOCATE(IMASK)
-!ek_end
+     ALLOCATE(IWATER_STATUS  (FG%NDIM))       
+     CALL TREAT_GLOBAL_LAKE_DEPTH(DTCO, UG, U, USS, &
+                                  HPROGRAM,F%XWATER_DEPTH(:),IWATER_STATUS(:))
   ELSE
      WRITE(ILUOUT,*)'Wrong name for Depth Status file :',' expected: ',TRIM(CSTATUSLDB),' input: ',TRIM(YWATER_DEPTH_STATUS)
      CALL ABOR1_SFX('PGD_FLAKE: WRONG STATUS INPUT FILE NAME')
@@ -234,8 +222,22 @@ IF (TRIM(YWATER_DEPTH)==TRIM(CLAKELDB) .AND. TRIM(YWATER_DEPTHFILETYPE)=='DIRECT
   !
 ELSE
   !
-  CALL GET_SURF_SIZE_n(YMASK,NDIM)
-  CALL PGD_FIELD(HPROGRAM,'water depth','WAT',YWATER_DEPTH,YWATER_DEPTHFILETYPE,XUNIF_WATER_DEPTH,XWATER_DEPTH(:))
+  IF(OECOCLIMAP.AND.(.NOT.ORM_RIVER))THEN
+     WRITE(ILUOUT,*)'With this version of Flake, river must be removed'
+     WRITE(ILUOUT,*)'Indeed, river energy budget can not be computed  '
+     WRITE(ILUOUT,*)'using static lake scheme without 2D informations.'
+     WRITE(ILUOUT,*)'Please add LRM_RIVER = T in NAM_COVER            '
+     WRITE(ILUOUT,*)' '
+     WRITE(ILUOUT,*)'If you still want to use Flake to comput river   '
+     WRITE(ILUOUT,*)'energy budget, please use the two files for the  '
+     WRITE(ILUOUT,*)'Kourzeneva 2009 method: ',CLAKELDB(1:LEN_TRIM(CLAKELDB)),' ',&
+                                               CSTATUSLDB(1:LEN_TRIM(CSTATUSLDB))
+     CALL ABOR1_SFX('PGD_FLAKE: WITH THIS VERSION OF FLAKE, LRM_RIVER MUST BE TRUE')         
+  ENDIF
+  !
+  CATYPE='INV'
+  CALL PGD_FIELD(DTCO, UG, U, USS, &
+                 HPROGRAM,'water depth','WAT',YWATER_DEPTH,YWATER_DEPTHFILETYPE,XUNIF_WATER_DEPTH,F%XWATER_DEPTH(:))
   !
 ENDIF
 !
@@ -286,29 +288,7 @@ CATYPE='ARI'
 CALL PGD_FIELD(DTCO, UG, U, USS, &
                  HPROGRAM,'water extinction coefficient','WAT', &
                  YEXTCOEF_WATER,YEXTCOEF_WATERFILETYPE,XUNIF_EXTCOEF_WATER, &
-                 XEXTCOEF_WATER(:))  
-
-!           Packing 
-!
-ALLOCATE(LCOVER     (JPCOVER))
-ALLOCATE(XCOVER     (NDIM,JPCOVER))
-ALLOCATE(XZS        (NDIM))
-ALLOCATE(XLAT       (NDIM))
-ALLOCATE(XLON       (NDIM))
-ALLOCATE(XMESH_SIZE (NDIM)) 
-!
-CALL PACK_PGD(HPROGRAM, 'WATER ',                    &
-               CGRID,  XGRID_PAR,                     &
-               LCOVER, XCOVER, XZS,                   &
-               XLAT, XLON, XMESH_SIZE                 ) 
-! 
-NSIZE_WATER     = COUNT(XWATER (:) > 0.0)
-NSIZE_SEA       = COUNT(XSEA   (:) > 0.0)
-!
-NDIM_WATER     = SUM_ON_ALL_PROCS(HPROGRAM,CGRID,XWATER (:) > 0., 'DIM')
-NDIM_SEA       = SUM_ON_ALL_PROCS(HPROGRAM,CGRID,XSEA   (:) > 0., 'DIM')
-!
-!ek_end
+                 F%XEXTCOEF_WATER(:))  
 !
 !-------------------------------------------------------------------------------
 !

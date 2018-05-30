@@ -32,7 +32,6 @@ NAMELIST/NAMCT0/LFDBOP,LGRBOP,LFBDAP &
               &,LBACKG,LSPBSBAL,LAROME &
               &,NFRCORM,LSFORC,LSFORCS,LCALLSFX,LSFXLSM,CMETER,CEVENT&
               &,LWRSPECA_GP,LSUSPECA_GP,LWRSPECA_GP_UV,LSUSPECA_GP_UV&
-              &,LMSGINIT
-             
+              &,LGRIB_API,LCOUPLO4, L4DVAR
 
 !     ------------------------------------------------------------------

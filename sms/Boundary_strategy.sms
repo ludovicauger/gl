@@ -13,26 +13,7 @@ default.sms:  the default SMS container
 
  cat $WRK/bdstrategy
 
- if [ $SLAFLAG -gt 48 -a $SLAFDIFF -lt 48 ] ; then
-
-   # Create the boundary strategy for the RFP case
-
-   SLAFLAG=$(( $SLAFLAG + $SLAFDIFF ))
-   DTG=$( mandtg $DTG + -$SLAFLAG )
-   LL=$(( $LL + $SLAFDIFF ))
-   export LLSHIFT=$SLAFDIFF
-
-   Boundary_strategy.pl > $ARCHIVE/bdstrategy_slaf || exit 
-   ln -sf $ARCHIVE/bdstrategy_slaf $WRK/bdstrategy_slaf
-
-   DTG=$( mandtg $DTG + $SLAFDIFF )
-   LL=$(( $LL - $SLAFDIFF ))
-   export LLSHIFT=0
-
-   Boundary_strategy.pl > $ARCHIVE/bdstrategy_slaf_2 || exit 
-   ln -sf $ARCHIVE/bdstrategy_slaf_2 $WRK/bdstrategy_slaf_2
-
- elif [ $SLAFLAG -gt 0 ] ; then
+ if [ $SLAFLAG -gt 0 ] ; then
 
    # Create the boundary strategy for the SLAF case
 

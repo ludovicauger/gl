@@ -53,11 +53,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('PREP_VER_FLAKE',0,ZHOOK_HANDLE)
 
 !       1. Check if the shift is needed at all
-IF((ABS(MAXVAL(XZS)) < 0.001).AND.(ABS(MINVAL(XZS))< 0.001)) THEN
+IF((ABS(MAXVAL(F%XZS)) < 0.001).AND.(ABS(MINVAL(F%XZS))< 0.001)) &
         CALL DR_HOOK('PREP_VER_FLAKE',1,ZHOOK_HANDLE)
-  RETURN
-END IF
-
+IF((ABS(MAXVAL(F%XZS)) < 0.001).AND.(ABS(MINVAL(F%XZS))< 0.001)) RETURN
 !
 !*      2.  Shift surface temperature of water
 !

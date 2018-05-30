@@ -337,7 +337,8 @@ END IF
 !*       7.     diagnostics initialization
 !               --------------------------
 !
- CALL DIAG_FLAKE_INIT_n(HPROGRAM,ILU,KSW)
+ CALL DIAG_FLAKE_INIT_n(DGU, FM%DGF, FM%DGMF, FM%F, &
+                        HPROGRAM,ILU,KSW)
 !
 !-------------------------------------------------------------------------------
 !

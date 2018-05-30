@@ -43,8 +43,8 @@ SUBROUTINE SUPHY1(KULOUT)
 !      Modified by E. Bazile   : 04-02-24 Introduce NCHSP.
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad (Jan 2010): remove useless variables.
-!      A. Alias (Oct 2010): Introduction of LALBMERCLIM.
- !      M. Dian   (May 2016): Introduction of LCLS_HS, ACLS_HS.
+!      A. Alias  (Oct 2010): Introduction of LALBMERCLIM.
+!      M. Dian   (May 2016): Introduction of LCLS_HS, ACLS_HS.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
@@ -53,34 +53,8 @@ USE YOMLUN   , ONLY : NULNAM
 USE YOMCST   , ONLY : RPI      ,RDAY     ,RG       ,RCS
 !YT USE SURFACE_FIELDS_MIX , ONLY : YRSURF
 USE YOMCT0   , ONLY : LECMWF
-USE YOMPHY1  , ONLY : GF3      ,GF4      ,TREF4    ,RCTVEG   ,&
- & RGL      ,SODELX   ,GCZ0H    ,ALBGLA   ,ALBMAX   ,&
- & ALBMER   ,ALBMED   ,ALBMIN   ,ALCRIN   ,ALRCN1   ,ALRCN2   ,&
- & EA       ,EC2REF   ,EMCRIN   ,EMMGLA   ,EMMMER   ,&
- & EWFC     ,EWWILT   ,GA       ,GC1      ,GC1S1    ,&
- & GC1S2    ,GC1S3    ,GC1S4    ,GC1Y1    ,GTSVAP   ,&
- & GVEGMX   ,GLAIMX   ,GNEIMX   ,GWPIMX   ,GCGEL    ,&
- & GC2      ,GC2REF   ,GC3      ,GC31     ,GC32     ,&
- & GCONV    ,GF1      ,GWFC     ,GWLEX    ,GWLMX    ,&
- & GWWILT   ,G1B      ,G1CGSAT  ,G1C1SAT  ,G1P      ,&
- & G1WSAT   ,G2B      ,G2CGSAT  ,G2C1SAT  ,G2P      ,&
- & G2WSAT   ,G3CGSAT  ,GSNC1    ,GSNC2    ,HSOL     ,&
- & HSOLIWR  ,HSOLIT0  ,OMTPRO   ,OMWPRO   ,RC1MAX   ,&
- & RCTGLA   ,RCGMAX   ,RD1      ,RD2GLA   ,RD2MER   ,&
- & RHOMAX   ,RHOMIN   ,RSMAX    ,RTINER   ,RZ0GLA   ,&
- & RZ0MER   ,RZHZ0G   ,RZHZ0M   ,&
- & TMERGL   ,TOEXP    ,&
- & TOLIN    ,WCRIN    ,WCRINC   ,WCRING   ,WNEW     ,&
- & WPMX     ,WSMX     ,XCRINR   ,XCRINV   ,LIMC     ,&
- & LIMW     ,LC1VAP   ,NTVGLA   ,NTVMER   ,GCGELS   ,&
- & GVEGMXS  ,GLAIMXS  ,GNEIMXS  ,ALB1     ,ALB2     ,&
- & RLAIMX   ,RLAI     ,NCHSP    ,LALBMERCLIM        ,&
- & LCLS_HS, ACLS_HS
-USE YOMVDOZ  , ONLY : VDHJS    ,VDHJH    ,VDHNS    ,VDHNH    ,&
- & VDPJS    ,VDPJH    ,VDPNS    ,VDPNH    ,VDEJS    ,&
- & VDEJH    ,VDENS    ,VDENH    ,VDAJS    ,VDAJH    ,&
- & VDANS    ,VDANH    ,VDNJS    ,VDNJH    ,VDNNS    ,&
- & VDNNH    ,VOZNJ    ,VOZHS    ,LRDIFOZ  ,LRDEPOZ  
+USE YOMPHY1  , ONLY : YRPHY1
+USE YOMVDOZ  , ONLY : YRVDOZ
 
 !     ------------------------------------------------------------------
 
@@ -538,9 +512,6 @@ RLAIMX=7._JPRB
 RLAI=3._JPRB
 ! To compute ALBMER for CLIMAT when LRRTM=.T.
 LALBMERCLIM=.FALSE.
-! 2m interpolation (TOUCANS)
-LCLS_HS=.FALSE.
-ACLS_HS=1._JPRB
 
 ! 2m interpolation (TOUCANS)
 LCLS_HS=.FALSE.

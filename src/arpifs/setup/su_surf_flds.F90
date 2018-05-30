@@ -104,7 +104,14 @@ SUBROUTINE SU_SURF_FLDS(YDDIMV,YDSURF)
 !          JJMorcrette 20130730 15-variable aerosol model + oceanic DMS
 !          Y. Bouteloup 27-Nov-2013 Allocation of some surface fields even in AROME if LSFORCS
 !                                   (MUSC surface forcing)
-!      2016-12, J. Masek: Sunshine duration also for LAROME.
+!          R. Forbes 01-Jan-2015 Added freezing rain FZRA
+!          S.Remy, 28/1/2015, Injection heights for aerosols and chemical species
+!          A. Agusti-Panareda 30-Oct-2013 Add GPP/REC flux adjustment coefficients
+!          R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
+!          F. Taillefer Feb 2016 Cleaning of the canari fields setup
+!          2016-04, J. Masek: Sunshine duration also for LAROME.
+!          R. El Khatib 09-Sep-2016 Extend VCLIX for interoperability
+!          F. Taillefer Feb 2016 Cleaning of the canari fields setup
 !     ------------------------------------------------------------------
 
 USE YOMDIMV            , ONLY : TDIMV
@@ -113,8 +120,8 @@ USE SURFACE_FIELDS_MIX , ONLY : TSURF, NOFFTRAJ, NOFFTRAJ_CST, NSTRAJGRIB, JPMAX
  & SETUP_SFLP2, FINALISE_SFLP3, FINALISE_SFLP2
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : LECMWF, N3DINI, LFPART2, NCONF, LCANARI, NFPOS, LAROME, & 
- & LSCREEN, LSFORCS, LIFSTRAJ, N6BINS, LR2D, LOBSC1, CNMEXP
+USE YOMCT0   , ONLY : LECMWF, N3DINI, NCONF, LCANARI, NFPOS, LAROME, &
+ & LSCREEN, LSFORCS, LIFSTRAJ, N6BINS, LR2D, LOBSC1
 USE YOMLUN   , ONLY : NULOUT, NULNAM
 USE YOM_YGFL , ONLY : YGFL
 USE YOEWCOU  , ONLY : YREWCOU
@@ -319,8 +326,6 @@ NEXTRPGB => YRPHYDS%NEXTRPGB
 !           -------------------------------------------
 
 LLNOSURF = LR2D
-LLASSIMAROME = LAROME.AND.(.NOT.(LSCREEN .OR. (NCONF == 131) .OR. &
-       & ((NCONF == 001) .AND. (CNMEXP(1:4) == 'TRAJ')) ) )
 ! Invoke some surface fields needed for obs operators in 4DVAR AROME 
 LLASSIMAROME4DV = LAROME .AND. NFPOS == 0 .AND. LMSE .AND. & 
                & (LSCREEN .OR. LOBSC1 .OR. (NCONF == 131) ) 
@@ -823,11 +828,6 @@ ELSE
     CALL SETUP_SFLP2(YSP_CID,YSP_CI%YCI(11),CDNAME='PROFINC.RESERV.3')
     CALL SETUP_SFLP2(YSP_CID,YSP_CI%YCI(12),CDNAME='SURFINC.TEMPERAT')
     CALL SETUP_SFLP2(YSP_CID,YSP_CI%YCI(13),CDNAME='SURFINC.HUMIDITE')
-  ENDIF
-  IF(LCANARI) THEN
-    IF(.NOT. LSOLV) YSP_CI%YCI(14)%IBUGFINDER = 9
-    CALL SETUP_SFLP2(YSP_CID,YSP_CI%YCI(14),CDNAME='SEA.ICECONC     ')
-    IF(.NOT. LSOLV) YSP_CI%YCI(14)%IBUGFINDER = 14
   ENDIF
 ENDIF
 

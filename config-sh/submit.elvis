@@ -35,16 +35,60 @@ my $is_alaro_ctl = 0;
 # SETTINGS
 #
 
+$ompthreads=1;
+##Forecast
+$ompth_fc = $is_control && $is_production ? 2 : 2;
+##$ompth_fc = 1;
+# use hyper-threading iff omp_threads > 1
+$tpn_fc = ( $ompth_fc == 1 ? 16 : int(32/$ompth_fc) );
+
 ##Screening and minimization
 ##$ompth_min = 16;
 $ompth_min = 1;
 
 $ompth_1nod = 16;
 
-$nprocx=2;
-$nprocy=3;
+# Number of processors and pools
+if ( $is_arome_ctl ) {
+  if ( $is_production ) {
+    if ( $is_preop ){
+      $nprocx = 16;
+      $nprocy = 32 / $ompth_fc;
+    }else{
+      $nprocx = 64 / $ompth_fc;
+      $nprocy=48;
+    }
+  }else{
+    $nprocx=6;
+    $nprocy=10;
+  }
+}elsif ( $is_alaro_ctl ) {  ## not used
+  if ( $is_production ) {
+    $nprocx=16;
+    $nprocy=33;
+  }else{
+    $nprocx=4;
+    $nprocy=7;
+    $nprocy=8 if ($job eq "Dfi");
+  }
+}else{
+  if ( $is_production ) {
+    $nprocx=16;
+    $nprocy = 148 / $ompth_fc;
+  }else{
+    $nprocx=4;
+    $nprocy=7;
+  }
+}
 if ( $ENV{IO_SERVER} eq 'yes' ) {
-  $nproc_io=2;
+  if ( $is_production ) {
+    $nproc_io=$tpn_fc;  # always 1 node
+    $nproc_io=0 if ($job eq 'Dfi');
+###    $nproc_io=2*$tpn_fc if ( $is_control );
+  }else{
+    $nproc_io=4;
+    $nproc_io=0 if ($job eq 'Dfi');
+  }
 } else {
   $nproc_io=0;
 }
@@ -52,21 +96,6 @@ $nproc = $nprocx * $nprocy ;
 $maxtasks=16 ;
 $ntasks=16 ;
 
-$ompthreads=1;
-#Forecast
-$ompth_fc = 4;
-# Some trouble with openmp for 1-D runs and for the HarmonEPS test
-if ( $ENV{'ENSMSEL'} ne "" ) { $ompth_fc=1; }
-if ( $nprocx == 1 ) { $ompth_fc=1; }
-
-## use hyper-threading iff omp_threads > 1
-if ( $nproc > $maxtasks ){
-  $tpn_fc = ( $ompth_fc == 1 ? 16 : int(32/$ompth_fc) );
-}else{
-  $tpn_fc = $nproc+$nproc_io;
-}
-
-#
 if ( $job eq "Forecast" ) {
   if ( $nproc + $nproc_io < $maxtasks ) { $ntasks=$nproc + $nproc_io ; } ;
 } else {
@@ -169,21 +198,17 @@ $par_job{'ZZJOBINFO'}       = 'echo "==> JobID:$SLURM_JOB_ID, nodes:$SLURM_JOB_N
 
 @backg_list = ('FirstGuess','Listen','Prepare_cycle','Boundary_strategy','ExtractBD',
 	      'Fetch_assim_data','Archive_odb','Archive_mars','CollectLogs','Tar_vfld',
-	      'Field_monitor','SaniDisk','LogProgress','Wrapup','Create_exp','Follow_exp','Finalize_test_case','Testbed_comp') ;
+	      'Field_monitor','SaniDisk','LogProgress','Wrapup') ;
 
 # Scalar jobs
-@scalar_list = ('default','Build_rootpack','Listen4Postpp',
+@scalar_list = ('default','Build_rootpack',
 	        'Climate','Prepare_pgd_fa','Prepare_pgd_lfi','Addsurf',
 	        'OI_main','gl_bd','LBCn_all','Makeup_configure','Fldextr_all','PertAna','Pertdia');
 
 # Parallell jobs
-@par_list    = ('Makeup','Dfi','Forecast','Minim','Screening','Canari','Postpp',
+@par_list    = ('Makeup','Dfi','Forecast','Minim','Screening','Canari','Postpp','Listen4Postpp',
                 'gl_bd','Listen4Makegrib','4DVprolog','4DVscreen','4DVminim','4DVtraj',
-                'TL_test','AD_test','Prep_ini_surfex',
-                'Bator','Bator_conv_sfc','Bator_conv',
-                'Bator_sevb','Bator_amsua','Bator_amsub',
-                'Bator_atms','Bator_iasi','Bator_paob',
-                'Bator_ascat','Bator_radar','Bator_gpsro',
+                'TL_test','AD_test','Prep_ini_surfex','Bator',
                 'fph2l','fpl2h_fg','fpl2h_an','obsmon_stat_sfc','obsmon_stat_ecma','obsmon_stat_ccma');
 
 
@@ -235,6 +260,8 @@ $job_list{'Listen4Postpp'}{'ZNPROCY'}  = 'export NPROCY=32' ;
 $job_list{'Listen4Postpp'}{'ZNPROC'}   = 'export NPROC=32' ;
 $job_list{'Listen4Postpp'}{'NODES'}    = $submit_type.'  -N 2';
 $job_list{'Listen4Postpp'}{'TASKS_PER_NODE'} = $submit_type.' --ntasks-per-node='.$maxtasks;
+$job_list{'Listen4Postpp'}{'ZMPPEXEC'}          = 'export MPPEXEC="mpprun"';
+$job_list{'Listen4Postpp'}{'ZOMP_NUM_THREADS'}  = 'export OMP_NUM_THREADS=1';
 
 # Change timing
 $job_list{'Listen4Postpp'}{'WALLTIME'}   = $submit_type.'  -t 3:30:00';
@@ -255,22 +282,17 @@ $job_list{'Archive_mars'}{'WALLTIME'}    = $submit_type.'  -t 1:00:00';
 # Environment variables settings
 $job_list{'Listen4Makegrib'}{'ZLISTENER_MAXPIDS'} = 'export LISTENER_MAXPIDS=1';
 $job_list{'Listen4Makegrib'}{'ZMPPEXEC'}          = 'export MPPEXEC="mpprun -np 1"';
-$job_list{'Listen4Makegrib'}{'ZOMP_NUM_THREADS'}  = 'export OMP_NUM_THREADS=16';
-$job_list{'Listen4Makegrib'}{'NTPC'}              = $submit_type.' --ntasks-per-core=2';
+$job_list{'Listen4Makegrib'}{'ZOMP_NUM_THREADS'}  = 'export OMP_NUM_THREADS=1';
+$job_list{'Listen4Makegrib'}{'NTPC'}              = $submit_type.' --ntasks-per-core=1';
 
 
 # Set NPOOLS correctly
 $job_list{'FirstGuess'}{'ZNPOOLS'}         = 'export NPOOLS='.$npools ;
-for $task ( 'Bator','Bator_conv_sfc','Bator_conv',
-            'Bator_sevb','Bator_amsua','Bator_amsub',
-            'Bator_atms','Bator_iasi','Bator_paob',
-            'Bator_ascat','Bator_radar','Bator_gpsro' ){
-    $job_list{$task}{'ZNPOOLS'}          = 'export NPOOLS='.$npools ;
-    $job_list{$task}{'ZNPOOLS_CANARI'}   = 'export NPOOLS_CANARI='.$npools_canari ;
-    $job_list{$task}{'NODES'}            = $submit_type.'  -N 6';
-    $job_list{$task}{'TASKS_PER_NODE'}   = $submit_type.' --ntasks-per-node=1';
-    $job_list{$task}{'ZMPPEXEC'}         = 'export MPPEXEC="mpprun -np 1"';
-}
+$job_list{'Bator'}{'ZNPOOLS'}          = 'export NPOOLS='.$npools ;
+$job_list{'Bator'}{'ZNPOOLS_CANARI'}   = 'export NPOOLS_CANARI='.$npools_canari ;
+$job_list{'Bator'}{'NODES'}            = $submit_type.'  -N 6';
+$job_list{'Bator'}{'TASKS_PER_NODE'}   = $submit_type.' --ntasks-per-node=1';
+$job_list{'Bator'}{'ZMPPEXEC'}         = 'export MPPEXEC="mpprun -np 1"';
 
 # Canari runs with less pools/cores
 $job_list{'Canari'}{'NODES'}           = $submit_type.'  -N '.$nodes_canari;

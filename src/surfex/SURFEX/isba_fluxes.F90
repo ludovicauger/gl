@@ -90,7 +90,7 @@ USE MODD_CSTS,       ONLY : XSTEFAN, XCPD, XLSTT, XLVTT, XCL, XTT, XPI, XDAY, &
                             XCI, XRHOLI, XLMTT, XRHOLW, XG, XCL, XCONDI
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 USE MODD_ISBA_PAR,   ONLY : XWGMIN, XSPHSOIL, XDRYWGHT, XRS_MAX
-USE MODD_SNOW_PAR,   ONLY : XTAU_SMELT, D95_ZTN_LIMIT
+USE MODD_SNOW_PAR,   ONLY : XTAU_SMELT
 !
 USE MODE_THERMOS
 !
@@ -399,11 +399,7 @@ IF( (HSNOW_ISBA == 'D95' .OR. HSNOW_ISBA == 'EBA') .AND. HISBA /= 'DIF' )THEN
 !
     IF (HSNOW_ISBA == 'D95') THEN
 !           
-     IF ( D95_ZTN_LIMIT ) THEN
-      ZTN       (:) = MIN(PTG(:,1), (1.-PVEG(:))*PTG(:,1) + PVEG(:)*PT2M(:)) 
-     ELSE
       ZTN       (:) = (1.-PVEG(:))*PTG(:,1) + PVEG(:)*PT2M(:)
-     ENDIF
 !
 !     Only diag
       PSNOWTEMP (:) = ZTN (:)

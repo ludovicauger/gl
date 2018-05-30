@@ -1,9 +1,11 @@
 !     #########
-       SUBROUTINE DIAG_SURF_BUDGETC_WATFLUX(PTSTEP, PRN, PH, PLE, PLEI, PGFLUX, &
-                                            PSWD, PSWU, PLWD, PLWU, PFMU, PFMV  )  
+       SUBROUTINE DIAG_SURF_BUDGETC_WATER (DGW, &
+                                           PTSTEP, PRN, PH, PLE, PLEI, PGFLUX,  &
+                                            PSWD, PSWU, PLWD, PLWU, PFMU, PFMV,&
+                                            PEVAP, PSUBL                       )  
 !     #########################################################################
 !
-!!****  *DIAG_SURF_BUDGETC_WATFLUX * - Computes cumulated diagnostics over water
+!!****  *DIAG_SURF_BUDGETC_WATER * - Computes cumulated diagnostics over water
 !!
 !!    PURPOSE
 !!    -------
@@ -61,9 +63,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !* total incoming and outgoing SW
 !
-IF (LHOOK) CALL DR_HOOK('DIAG_SURF_BUDGETC_WATFLUX',0,ZHOOK_HANDLE)
-XSWDC(:) = XSWDC(:) + PSWD(:) * PTSTEP
-XSWUC(:) = XSWUC(:) + PSWU(:) * PTSTEP
+IF (LHOOK) CALL DR_HOOK('DIAG_SURF_BUDGETC_WATER',0,ZHOOK_HANDLE)
+DGW%XSWDC(:) = DGW%XSWDC(:) + PSWD(:) * PTSTEP
+DGW%XSWUC(:) = DGW%XSWUC(:) + PSWU(:) * PTSTEP
 !
 !*incoming outgoing LW
 !
@@ -97,9 +99,8 @@ DGW%XGFLUXC(:) = DGW%XGFLUXC(:) + PGFLUX(:) * PTSTEP
 DGW%XFMUC(:) = DGW%XFMUC(:) + PFMU(:) * PTSTEP 
 DGW%XFMVC(:) = DGW%XFMVC(:) + PFMV(:) * PTSTEP
 !
-XFMVC(:) = XFMVC(:) + PFMV(:) * PTSTEP
-IF (LHOOK) CALL DR_HOOK('DIAG_SURF_BUDGETC_WATFLUX',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DIAG_SURF_BUDGETC_WATER',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 !
-END SUBROUTINE DIAG_SURF_BUDGETC_WATFLUX
+END SUBROUTINE DIAG_SURF_BUDGETC_WATER

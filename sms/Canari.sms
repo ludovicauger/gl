@@ -10,7 +10,7 @@ default.sms:  the default SMS container
     echo $( date +"%%Y-%%m-%%d %%T" ) >> $HM_DATA/severe_warnings.txt
     echo "Not enough observations for assimilation in Canari!" >>  $HM_DATA/severe_warnings.txt
  else
-    %ENVT% %TASK%
+    %TASK%
  fi
 
 %include <end.h>

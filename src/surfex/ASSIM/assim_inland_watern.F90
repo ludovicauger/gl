@@ -35,11 +35,7 @@ USE MODD_WATFLUX_n, ONLY : WATFLUX_t
 USE MODD_SURFEX_MPI, ONLY : NRANK, NPIO
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_ASSIM,          ONLY : NPRINTLEV,LEXTRAP_WATER,LWATERTG2
-USE MODN_IO_OFFLINE,     ONLY : CPREPFILE,CPGDFILE
-USE MODD_ISBA_n,         ONLY : XTG,NPATCH
-USE MODD_WATFLUX_n,      ONLY : XTS,XZS
-USE MODD_SURF_ATM_n,     ONLY : CWATER,NR_WATER,NSIZE_WATER,NR_NATURE,NSIZE_NATURE
-USE MODD_SURF_ATM_GRID_n,ONLY : XLAT, XLON
+!
 USE YOMHOOK,             ONLY : LHOOK,DR_HOOK
 USE PARKIND1,            ONLY : JPRB
 !
@@ -70,12 +66,14 @@ REAL(KIND=JPRB), DIMENSION (:), INTENT(IN) ::  PLAT_IN
 !-------------------------------------------------------------------------------------
 !
 REAL, DIMENSION(KI)              :: ZLST
-REAL,ALLOCATABLE,DIMENSION(:)    :: ZTP
-REAL,ALLOCATABLE,DIMENSION(:)    :: ZLON
-REAL,ALLOCATABLE,DIMENSION(:)    :: ZLAT
-REAL,ALLOCATABLE,DIMENSION(:)    :: ZALT
-REAL,ALLOCATABLE,DIMENSION(:)    :: ZLST_IN
-LOGICAL,ALLOCATABLE,DIMENSION(:) :: OINTERP_LST
+REAL, DIMENSION(KI)              :: ZLST0
+REAL, DIMENSION(KI)              :: ZLSTINC
+REAL, DIMENSION(:), ALLOCATABLE  :: ZLST01, ZLST1, ZLON1, ZLAT1, ZALT1 
+!
+LOGICAL,DIMENSION(KI) :: GINTERP_LST
+LOGICAL, DIMENSION(:), ALLOCATABLE :: GINTERP_LST1
+INTEGER  :: IRESP,JI,JJ,IS1,J1
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('ASSIM_INLAND_WATER_N',0,ZHOOK_HANDLE)
 
@@ -83,75 +81,32 @@ IF (HTEST/='OK') THEN
   CALL ABOR1_SFX('ASSIM_INLAND_WATER_n: FATAL ERROR DURING ARGUMENT TRANSFER')
 END IF
 
-WRITE(*,*) 'UPDATING LST FOR INLAND_WATER: ',TRIM(CWATER)
-
-! DA in vertical for lakes should be called from here.
-! At the moment, do nothing: FLake runs freely
-IF(CWATER=='FLAKE ') THEN
-  WRITE(*,*) 'NO UPDATE: FLAKE RUNS FREELY'
-  IF (LHOOK) CALL DR_HOOK('ASSIM_INLAND_WATER_N',1,ZHOOK_HANDLE)  
+IF (NRANK==NPIO) WRITE(*,*) 'UPDATING LST FOR INLAND_WATER: ',TRIM(U%CWATER)
+IF (U%CWATER=="NONE") THEN
+  IF (LHOOK) CALL DR_HOOK('ASSIM_INLAND_WATER_N',1,ZHOOK_HANDLE)
   RETURN
-END IF
-
-! Set local array from global
-ZLST=XTS
-
-IF ( LEXTRAP_WATER ) THEN
-  ALLOCATE(ZALT(KI))
-  ! Set local array from global
-  ZALT=XZS
-
-  ALLOCATE(OINTERP_LST(KI))
-  ALLOCATE(ZLON(KI))
-  ALLOCATE(ZLAT(KI))
-  ALLOCATE(ZLST_IN(KI))
-
-  ! Set longitudes/latitudes for water point
-  DO I=1,KI
-    ZLON(I)=XLON(NR_WATER(I))
-    ZLAT(I)=XLAT(NR_WATER(I))
-  ENDDO
-  OINTERP_LST(:) = .FALSE.
 ENDIF
 !
 !*     ZLST updated!
 !
-
-IF ( LWATERTG2 ) ALLOCATE(ZTP(KI))
-
-DO I=1,KI
-  IF ( LWATERTG2 ) THEN
-
-    ! We do not allow this option if you have more than two patches
-    IF (NPATCH > 2) CALL ABOR1_SFX('ASSIM_INLAND_WATER_n: LWATERTG2 AND NPATCH > 2 IS NOT VALID!')
-
-    ! Set TG2 from global array
-    ZTP(I)=XUNDEF
-    loop: DO J=1,NSIZE_NATURE
-      IF ( NR_WATER(I) == NR_NATURE(J) ) THEN
-        ! Set ZTP to patch 1 for TG2 if defined, otherwise from patch 2
-        IF (XTG(J,2,1) /=XUNDEF) THEN
-          ZTP(I)=XTG(J,2,1)
-        ELSEIF ( NPATCH == 2 .AND. (XTG(J,2,2) /=XUNDEF)) THEN
-          ZTP(I)=XTG(J,2,2)
-        ELSE
-          WRITE(*,*) 'ERROR IN INLAND_WATER XTG: ',XTG(J,2,1),XTG(J,2,2)
-          CALL ABOR1_SFX('ASSIM_INLAND_WATER_n: THIS SHOULD NEVER HAPPEN:-(')
+ZLST(:) = XUNDEF
+IF (.NOT.LWATERTG2 ) THEN
+  !*     ZLST updated from from CANARI analysis
+  DO JI=1,KI
+    IF ( PITM(JI)<0.5 ) ZLST(JI) = PTS_IN(JI)
+  ENDDO
+  !
+ELSE
+  ! Set TG2 from global array
+  DO JI=1,KI
+    IF ( PITM(JI)>0.5 ) THEN
+      !*     ZLST updated from LAND values of climatological TS
+      DO JJ=1,U%NSIZE_NATURE
+        IF ( U%NR_WATER(JI)==U%NR_NATURE(JJ) ) THEN
+          ZLST(JI) = I%XTG(JJ,2,1)
+          EXIT
         ENDIF
-        CYCLE loop
-      ENDIF
-    ENDDO loop
-    !
-    !*     ZLST updated from LAND values of climatological TS
-    !
-    IF (ZTP(I)/=XUNDEF .AND. PITM(I) > 0.5 ) THEN
-      ZLST(I) = ZTP(I)
-    ELSE
-      ! Keep ZLST or do extrapolation from neighbour points
-      IF ( LEXTRAP_WATER ) THEN
-        OINTERP_LST(I) = .TRUE.
-        ZLST(I) = XUNDEF
-      ENDIF
+      ENDDO
     ENDIF
   ENDDO
   !

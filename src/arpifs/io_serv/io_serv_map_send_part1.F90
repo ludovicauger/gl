@@ -29,10 +29,10 @@ USE YOMIO_SERV, ONLY : IO_SERV
 
 USE IOMULTIBUF_MOD, ONLY : IOMULTIBUF
 
-USE YOMIO_SERV_HDR, ONLY : NIO_SERV_HDRG_SIZE,    &
-                         & NIO_SERV_HDR_IDOM_MDL, & 
-                         & NIO_SERV_HDR_TYPE_WFL, &
-                         & IO_SERV_FREEZE_HDRG,   &
+USE YOMIO_SERV_HDR, ONLY : NIO_SERV_HDRG_SIZE,     &
+                         & NIO_SERV_HDR_IDOM_MDL,  &
+                         & NIO_SERV_HDR_TYPE_WFL,  &
+                         & IO_SERV_FREEZE_HDRG,    &
                          & IO_SERV_HDRG
 
 USE YOMMP0, ONLY : NPRINTLEV, MYPROC
@@ -41,6 +41,7 @@ USE YOMLUN, ONLY : NULOUT
 IMPLICIT NONE
 
 TYPE (IO_SERV),               INTENT (INOUT)           :: YDIOS           ! IO server
+TYPE (GEOMETRY),              INTENT (IN)              :: YDGEOMETRY
 TYPE (IOFLDDESC),             INTENT (IN)              :: YDFLDSC (:)     ! Field descriptors
 INTEGER (KIND=JPIM),          INTENT (IN)              :: KTAG            ! Tag
 TYPE (IO_SERV_SEND_PLAN),     INTENT (INOUT)           :: YDIOSMPP        ! Distribution plan
@@ -128,6 +129,14 @@ IF (NPRINTLEV > 0) THEN
    &I6)') MYPROC, IFLDN (IJIO), YDIOSMPP%IPRIO (IJIO), KTAG
   ENDDO
 ENDIF
+IF (YDIOS%LDBUG) THEN
+  DO IJIO = 1, INIO
+    WRITE (CLMESS, '(" MODEL TASK ",I6,&
+   &" WILL SEND ",I6," FIELDS TO IO TASK ",I6," WITH TAG ",&
+   &I6)') MYPROC, IFLDN (IJIO), YDIOSMPP%IPRIO (IJIO), KTAG
+    CALL IO_SERV_LOG (YDIOS, CLMESS)
+  ENDDO
+ENDIF
 
 IF (YDIOS%LFLDDESC_UNIQ) THEN
   CALL IO_SERV_DIST_FLDDESC (YDIOS, YLHDR, INIO, IIO_FLDSC_MIN, IIO_FLDSC_MAX)
@@ -148,7 +157,7 @@ DO JS = 0, 1
   IFDCP (JS) = MODULO (IFDCS(JS)+IMDLP(JS)-IHDRS(JS), IFDCS(JS)+IMDLP(JS))
   IHDRE (JS) = (IHDRS(JS)+IFDCP(JS))/(IFDCS(JS)+IMDLP(JS))
 
-  IF ((IHDRS(JS)+IFDCP(JS)) /= (IFDCS(JS)+IMDLP(JS)) * IHDRE(JS)) &
+  IF ((IHDRS(JS)+IFDCP(JS)) /= (IFDCS(JS)+IMDLP(JS)) * IHDRE(JS))&
    & CALL ABOR1 ('IO_SERV_MAP_SEND_PART1: (IHDRS+IFDCP) /= (IFDCS+IMDLP) x IHDRE')
 
 ENDDO
@@ -165,7 +174,7 @@ DO IJIO = 1, INIO
 
   IF (.NOT. YDIOS%LFLDDESC_UNIQ) THEN
     JS = 1
-  ELSEIF ((IIO_FLDSC_MIN <= IJIO) .AND. &
+  ELSEIF ((IIO_FLDSC_MIN <= IJIO) .AND.&
         & (IJIO <= IIO_FLDSC_MAX)) THEN
     JS = 1
   ELSE

@@ -1,8 +1,8 @@
 !     #########
-SUBROUTINE PREP_HOR_FLAKE_FIELD(HPROGRAM,HSURF, &
-                                YFILE,YFILETYPE, &
-                                YFILEPGD, YFILEPGDTYPE, &
-                                GUNIF,GPROFILE)
+SUBROUTINE PREP_HOR_FLAKE_FIELD (DTCO, UG, U, USS, &
+                                  FG, F, &
+                                 HPROGRAM,HSURF,HATMFILE,HATMFILETYPE,&
+                                HPGDFILE,HPGDFILETYPE,ONOVALUE)
 !     #################################################################################
 !
 !!****  *PREP_HOR_FLAKE_FIELD* - Reads, interpolates and prepares a water field
@@ -82,20 +82,25 @@ TYPE(FLAKE_t), INTENT(INOUT) :: F
 !
  CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
  CHARACTER(LEN=7),   INTENT(IN)  :: HSURF     ! type of field
-CHARACTER(LEN=6),    INTENT(IN)  :: YFILETYPE ! type of input file
-CHARACTER(LEN=28),   INTENT(IN)  :: YFILE     ! name of file
-CHARACTER(LEN=6),    INTENT(IN)  :: YFILEPGDTYPE ! type of input file
-CHARACTER(LEN=28),   INTENT(IN)  :: YFILEPGD     ! name of file
-LOGICAL, INTENT(IN) :: GUNIF ! if the unified field is given
-LOGICAL, INTENT(IN) :: GPROFILE ! if the whole profile is given
+ CHARACTER(LEN=28),  INTENT(IN)  :: HATMFILE    ! name of the Atmospheric file
+ CHARACTER(LEN=6),   INTENT(IN)  :: HATMFILETYPE! type of the Atmospheric file
+ CHARACTER(LEN=28),  INTENT(IN)  :: HPGDFILE    ! name of the Atmospheric file
+ CHARACTER(LEN=6),   INTENT(IN)  :: HPGDFILETYPE! type of the Atmospheric file
+LOGICAL, OPTIONAL, INTENT(OUT) :: ONOVALUE  ! flag for the not given value
 !
 !
 !*      0.2    declarations of local variables
 !
-
+ CHARACTER(LEN=6)              :: YFILETYPE ! type of input file
+ CHARACTER(LEN=28)             :: YFILE     ! name of file
+ CHARACTER(LEN=6)              :: YFILEPGDTYPE ! type of input file
+ CHARACTER(LEN=28)             :: YFILEPGD     ! name of file
 REAL, POINTER, DIMENSION(:,:) :: ZFIELDIN  ! field to interpolate horizontally
 REAL, ALLOCATABLE, DIMENSION(:,:) :: ZFIELDOUT ! field interpolated   horizontally
 INTEGER                       :: ILUOUT    ! output listing logical unit
+!
+LOGICAL                       :: GUNIF     ! flag for prescribed uniform field
+LOGICAL                       :: GDEFAULT  ! flag for prescribed default field
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------------
 !
@@ -103,11 +108,18 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*      1.     Reading of input file name and type
 !
 IF (LHOOK) CALL DR_HOOK('PREP_HOR_FLAKE_FIELD',0,ZHOOK_HANDLE)
-
-  CALL GET_LUOUT(HPROGRAM,ILUOUT)
-
+ CALL GET_LUOUT(HPROGRAM,ILUOUT)
+!
+ CALL READ_PREP_FLAKE_CONF(HPROGRAM,HSURF,YFILE,YFILETYPE,YFILEPGD,YFILEPGDTYPE,&
+                          HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE,ILUOUT,GUNIF)
+!
 CMASK = 'WATER'
-
+!
+GDEFAULT = (YFILETYPE=='      ' .OR. (HSURF(1:2)/='ZS' .AND. HSURF(1:2)/='TS' &
+                .AND. SIZE(FG%XLAT).NE.1)) .AND. .NOT.GUNIF
+IF (PRESENT(ONOVALUE)) ONOVALUE = GDEFAULT
+!
+IF (.NOT. GDEFAULT) THEN
 !
 !-------------------------------------------------------------------------------------
 !
@@ -133,20 +145,18 @@ CMASK = 'WATER'
 !*      4.     Horizontal interpolation
 !
   !ALLOCATE(ZFIELDOUT(SIZE(XLAT),SIZE(ZFIELDIN,2)))
-  ALLOCATE(ZFIELDOUT(SIZE(XLAT),1))
-
-  IF(GUNIF) THEN
-    CALL HOR_INTERPOL(ILUOUT,ZFIELDIN,ZFIELDOUT)
-  ELSE
-    IF(GPROFILE) THEN
-      ZFIELDOUT=ZFIELDIN
-    ELSE
-      IF(HSURF(1:2)=='ZS' .OR. HSURF(1:2)=='TS') THEN
-    CALL HOR_INTERPOL(ILUOUT,ZFIELDIN,ZFIELDOUT)
-      ELSE
-        ZFIELDOUT=XUNDEF
-      END IF
-    END IF
+  ALLOCATE(ZFIELDOUT(SIZE(FG%XLAT),1))
+!
+!Impossible to interpolate lake profiles, only the lake surface temperature! 
+!But in uniform case and 1 point case
+  IF(GUNIF .OR. SIZE(FG%XLAT).EQ.1) THEN
+    CALL HOR_INTERPOL(DTCO, U, &
+                      ILUOUT,ZFIELDIN,ZFIELDOUT)
+  ELSE IF(HSURF(1:2)=='ZS' .OR. HSURF(1:2)=='TS') THEN
+    WRITE(ILUOUT,*) "WARNING! Impossible to interpolate lake profiles in horisontal!"
+    WRITE(ILUOUT,*) "So, interoplate only surface temperature and start from lakes mixed down to the bottom"
+    CALL HOR_INTERPOL(DTCO, U, &
+                      ILUOUT,ZFIELDIN,ZFIELDOUT)
   END IF
 !
 !*      5.     Return to historical variable
@@ -165,11 +175,8 @@ CMASK = 'WATER'
     ALLOCATE(F%XT_ICE(SIZE(ZFIELDOUT,1)))
     F%XT_ICE(:) = ZFIELDOUT(:,1)
    CASE('T_WML  ')
-    ALLOCATE(XT_WML(SIZE(ZFIELDOUT,1)))
-    XT_WML(:) = ZFIELDOUT(:,1)
-   CASE('T_MNW  ')
-    ALLOCATE(XT_MNW(SIZE(ZFIELDOUT,1)))
-    XT_MNW(:) = ZFIELDOUT(:,1)
+    ALLOCATE(F%XT_WML(SIZE(ZFIELDOUT,1)))
+    F%XT_WML(:) = ZFIELDOUT(:,1)
    CASE('T_BOT  ')
     ALLOCATE(F%XT_BOT(SIZE(ZFIELDOUT,1)))
     F%XT_BOT(:) = ZFIELDOUT(:,1)
@@ -194,9 +201,23 @@ CMASK = 'WATER'
   END SELECT
 !*      6.     Deallocations
 !
+  IF (ALL(ZFIELDOUT==XUNDEF)) GDEFAULT = .TRUE.
+!
   DEALLOCATE(ZFIELDIN )
   DEALLOCATE(ZFIELDOUT)
+!
+END IF
 
+!
+IF (GDEFAULT) THEN
+!
+!*      7.    Initial values of FLAKE variables are computed from TS
+!             when uniform values are not prescribed 
+  IF (HSURF(1:2)/='ZS') WRITE(ILUOUT,*) 'NO FILE FOR FIELD ',HSURF, &
+                                        ': UNIFORM DEFAULT FIELD IS PRESCRIBED'
+  
+END IF
+!
 IF (LHOOK) CALL DR_HOOK('PREP_HOR_FLAKE_FIELD',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------

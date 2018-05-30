@@ -2,14 +2,10 @@
 %include <hosts.h>
 
 %manual
-Bator.sms:  possibly split Bator among several workers
+default.sms:  the default SMS container
 %end
 
-if [ $MULTITASK = "yes" ] ; then
- %ENVT% perl -S multi_task.pl -n $HM_LIB/scr/Bator
-else
- %ENVT% Bator %ARGS%
-fi
+ %TASK%
 
 %include <end.h>
 

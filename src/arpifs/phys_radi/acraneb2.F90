@@ -75,12 +75,12 @@ SUBROUTINE ACRANEB2( &
 !   PGRSURF   - corrective ratio for surface CTS contribution
 !   PSDUR     - sunshine duration in seconds
 ! OUTPUT:
-!   PFRSO        - net solar   flux (positive downwards)
-!   PFRTH        - net thermal flux (positive downwards)
-!   PFRSODS      - downward diffuse           solar flux at surface
-!   PFRSOPS      - downward direct (parallel) solar flux at surface
-!   PFRSOLU      - downward direct + diffuse  lunar flux at surface
-!   PFRTHDS      - downward diffuse         thermal flux at surface
+!   PFRSO     - net solar   flux (positive downwards)
+!   PFRTH     - net thermal flux (positive downwards)
+!   PFRSODS   - downward diffuse           solar flux at surface
+!   PFRSOPS   - downward direct (parallel) solar flux at surface
+!   PFRSOLU   - downward direct + diffuse  lunar flux at surface
+!   PFRTHDS   - downward diffuse         thermal flux at surface
 ! INPUT again:
 !   PDAER     - layer optical depths of 6 aerosol types
  
@@ -118,24 +118,24 @@ SUBROUTINE ACRANEB2( &
 !   2014-11, J. Masek     Solar band computation intermittency.
 !   2016-04, J. Masek     True direct solar flux, exponential-random cloud
 !                         overlap.
-!   2016-12, J. Masek     Revised true direct solar flux, proper calculation
+!   2016-09, J. Masek     Revised true direct solar flux, proper calculation
 !                         of sunshine duration.
+!   2017-12, J. Masek     Optimized SW/LW intermittency in the last timestep,
+!                         prevented extrapolation of SW gaseous transmissions.
 ! End Modifications
 !-------------------------------------------------------------------------------
 
 USE PARKIND1 ,ONLY : JPIM     ,JPRB
 USE YOMHOOK  ,ONLY : LHOOK    ,DR_HOOK
-USE YOMCST   ,ONLY : RDAY     ,RG       ,RPI      ,RSIGMA
-USE YOMDYN   ,ONLY : TSTEP
-USE YOMPHY   ,ONLY : LRNUMX   ,LRNUEXP  ,LRAYLU   ,LRAYPL   ,NPHYREP  ,&
-                   & LRPROX   ,LRTPP    ,LRTRUEDIR,NSORAYFR ,NTHRAYFR ,&
-                   & NRAUTOEV
-USE YOMPHY2  ,ONLY : TSPHY
-USE YOMPHY3  ,ONLY : BSFSA    ,BSFTA    ,EARRT    ,EOASA    ,EOATA    ,&
-                   & EODSA    ,EODTA    ,RII0     ,USAA     ,USBA     ,&
-                   & FSM_AA   ,FSM_BB   ,RMIXD    ,RMIXP0   ,RTL
-USE YOMRIP   ,ONLY : RIP0LU   ,RCODEC   ,RSIDEC   ,RCOVSR   ,RSIVSR
-USE YOERDI   ,ONLY : RSUNDUR
+USE YOMCST   ,ONLY : RSIGMA   ,RG       ,RPI      ,RDAY
+
+USE YOMPHY   ,ONLY : YRPHY
+USE YOMPHY2  ,ONLY : YRPHY2
+USE YOMPHY3  ,ONLY : YRPHY3
+USE YOMRIP   ,ONLY : YRRIP
+USE YOERDI   ,ONLY : YRERDI
+
+!-------------------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -188,7 +188,7 @@ REAL(KIND=JPRB),INTENT(INOUT) :: PSDUR(KLON)
 REAL(KIND=JPRB),INTENT(OUT)   :: PFRSO(KLON,0:KLEV) 
 REAL(KIND=JPRB),INTENT(OUT)   :: PFRTH(KLON,0:KLEV) 
 REAL(KIND=JPRB),INTENT(OUT)   :: PFRSODS(KLON) 
-REAL(KIND=JPRB),INTENT(OUT)   :: PFRSOPS(KLON)
+REAL(KIND=JPRB),INTENT(OUT)   :: PFRSOPS(KLON) 
 REAL(KIND=JPRB),INTENT(OUT)   :: PFRSOLU(KLON) 
 REAL(KIND=JPRB),INTENT(OUT)   :: PFRTHDS(KLON) 
 REAL(KIND=JPRB),INTENT(IN)    :: PDAER(KLON,KLEV,6) 
@@ -2080,7 +2080,7 @@ DO JLON=KIDIA,KFDIA
 ENDDO
 
 !     IX.3 - INCOMING SOLAR FLUXES AT UPPER BOUNDARY, CLEARSKY DIRECT
-!            FLUXES AT SURFACE FOR LRTRUEBBC OPTION
+!            FLUXES AT SURFACE FOR LRTRUEBBC OPTION.
 !-------------------------------------------------------------------------------
 
 DO JN=1,IAUCR

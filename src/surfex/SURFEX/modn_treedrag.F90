@@ -18,7 +18,6 @@
 !!    MODIFICATIONS
 !!    -------------
 !!    Original 30/06/11
-!!    P. Samuelsson, SMHI  02/2018: Added XZ0_LIMIT
 !!
 !!    IMPLICIT ARGUMENTS
 !!    ------------------
@@ -31,7 +30,7 @@ USE MODD_TREEDRAG
 IMPLICIT NONE
 SAVE
 NAMELIST /NAM_TREEDRAG/  &
-     LTREEDRAG, XZ0_LIMIT                                         
+     LTREEDRAG                                             
 
 !
 END MODULE MODN_TREEDRAG

@@ -328,7 +328,7 @@ END DO
 !
 ZTRAD = FM%F%XTS
 !
- CALL FLAKE_ALBEDO(KI,PDIR_SW,PSCA_SW,KSW,ZDIR_ALB,ZSCA_ALB,ZGLOBAL_SW,ZALB)
+ CALL FLAKE_ALBEDO(PDIR_SW,PSCA_SW,KSW,ZDIR_ALB,ZSCA_ALB,ZGLOBAL_SW,ZALB)
 !
  CALL FLAKE_INTERFACE( KI, &
 ! Atmospheric forcing:
@@ -465,10 +465,13 @@ IF (FM%F%CFLK_FLUX=='FLAKE') THEN  !compute some variables not present in FLake 
 !
 ENDIF
 !
- CALL DIAG_INLINE_FLAKE_n(PTSTEP, PTA, XTS, ZQA, PPA, PPS, PRHOA, PU, PV, PZREF, PUREF,  &
-                         ZCD, ZCDN, ZCH, ZRI, ZHU, XZ0, ZZ0H, ZQSAT,            &
-                         PSFTH, PSFTQ, PSFU, PSFV, PDIR_SW, PSCA_SW, PLW,       &
-                         ZDIR_ALB, ZSCA_ALB, ZEMIS, ZTRAD                       )  
+ CALL DIAG_INLINE_FLAKE_n(FM%DGF, FM%F, &
+                          PTSTEP, PTA,  ZQA, PPA, PPS, PRHOA, PU,        &
+                            PV, PZREF, PUREF, PRAIN, PSNOW,                  &
+                            ZCD, ZCDN, ZCH, ZRI, ZHU,                  &
+                            ZZ0H, ZQSAT, PSFTH, PSFTQ, PSFU, PSFV,           &
+                            PDIR_SW, PSCA_SW, PLW, ZDIR_ALB, ZSCA_ALB,       &
+                            ZLE, ZLEI, ZSUBL, ZLWUP, ZALB, ZSWE              )  
 !
 !-------------------------------------------------------------------------------------
 !

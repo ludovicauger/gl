@@ -6,12 +6,11 @@ default.sms:  the default SMS container
 %end
 
  # Run full dfi the first cycle
- is_coldstart=$( cat $WRK/is_coldstart )
- if [ $is_coldstart = "yes" ] ; then
+ if [ $DTG -eq $DTGBEG ] ; then
     DFI=fdfi
  fi
 
- %ENVT% %TASK%
+ %TASK%
 
 %include <end.h>
 

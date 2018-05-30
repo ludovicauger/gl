@@ -821,9 +821,17 @@ SUBROUTINE APLPAR(YDGEOMETRY,YDSURF, KIDIA , KFDIA  , KLON      ,&
 !     K. Yessad (July 2014): Move some variables.
 !     2014-09, C. Wastl: Adaptations for orographic shadowing
 !     2014-10, R. Brozkova: phasing TOUCANS.
+!     2016-03, E. Bazile: phasing MUSC for surf_ideal_flux
+!     2016-03, L. Gerard: LNSDO AND LCVCSD
 !     2016-04, J. Masek: Exponential-random cloud overlap with variable
 !                        decorrelation depth.
-!     2016-12, J. Masek: Proper diagnostics of sunshine duration in ACRANEB2.
+!     2016-09, J. Masek: Proper diagnostics of sunshine duration in ACRANEB2.
+!     2016-09, M. Mokhtari & A. Ambar: preliminary calculation for passive scalar
+!     2016-10, P. Marguinaud : Port to single precision
+!     2017-01, J. Masek: Fix for protected convective cloudiness.
+!     2016-06, F.Taillefer: add of aro_ground_diag_2isba call
+!     2017-09, Y.Bouteloup: Phased Francoise's modification on cy43t2_bf
+!     2017-12, J. Masek: Shifted dimensioning of PGMU0.
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -849,32 +857,11 @@ USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
-USE YOMVERT  , ONLY : YRVAB
-USE YOMGEM   , ONLY : TEQC     ,TEQK
-USE YOMPHY   , ONLY : LMPHYS   ,LCAPE    ,LCONDWT   ,&
- &          LCVRA    ,LGWD     ,LGWDC    ,LHMTO    ,LNEBCO   ,&
- &          LNEBN    ,LNEBR    ,NDIFFNEB ,LOZONE   ,LRAY     ,&
- &          LRAYFM   ,LRAYFM15 ,LRRMES   ,LSFHYD   ,LSNV     ,&
- &          LSOLV    ,LSTRA    ,LSTRAS   ,&
- &          LTHERMO  ,LVDIF    ,LO3ABC   ,LRRGUST  ,LVGSN    ,&
- &          LFPCOR   ,LRAYLU   ,CGMIXLEN ,LHUCN    ,LPROCLD,&
- &          LECT     ,LCVPGY   ,LCVRAV3  ,&
- &          LPTKE    ,LRPROX   ,LCVGQD   ,LRCVOTT  ,LNEBCV   ,&
- &          LPHSPSH  ,LSTRAPRO ,LNEWSTAT ,&
- &          LAEROSEA ,LAEROLAN ,LAEROSOO ,LAERODES ,&
- &          LAEROSUL ,LAEROVOL ,LRSTAER  ,LRKCDEV  ,&
- &          L3MT     ,LGPCMT    ,LCVPRO   ,LCDDPRO ,&
- &          LCVPPKF  ,LNEBECT  ,LACDIFUS ,LFLUSO   ,&
- &          LO3FL    ,LECSHAL  ,LECDEEP  ,LCOEFKTKE,&
- &          LEDKF    ,LEDKFI   ,LCOEFK_TOMS ,LADJCLD, NCALLRAD,LNCVPGY,&
- &          LCOEFK_RIS,LCOEFK_PTTE,LCOEFKSURF,LRNUEXP,&
- &          NRAY, NSORAYFR
-USE YOMPHY0  , ONLY : RDECRD   ,RDECRD1  ,RDECRD2  ,RDECRD3  ,RDECRD4
-USE YOERAD   , ONLY : NAER     ,NMODE    ,NRADFR   ,NSW      ,&
- &          NOZOCL
+USE YOMVERT  , ONLY : VP00
+USE YOMPHY   , ONLY : YRPHY
+USE YOERAD   , ONLY : YRERAD
 USE YOMRAD15 , ONLY : NAER15   ,NMODE15  ,NRADFR15 ,LRADAER15
-USE YOMRIP   , ONLY : RDECLI
-USE YOERDI   , ONLY : RCARDI   ,RSUNDUR
+USE YOERDI   , ONLY : YRERDI
 USE YOMRDI15 , ONLY : RCARDI15
 USE YOMCST   , ONLY : RG       ,RSIGMA   ,RV       ,RD       ,&
           & RCPV     ,RETV     ,RCW      ,RCS      ,RLVTT    ,&
@@ -1688,9 +1675,8 @@ CHARACTER (LEN = 20) , POINTER ::   CGMIXLEN
 
 ! ACRANEB/ACRANEB2 local variables
 ! --------------------------------
-REAL(KIND=JPRB) :: ZLAMB          ! proportion of Lambertian scattering
-REAL(KIND=JPRB) :: ZSUN            ! flag for sunshine duration
-REAL(KIND=JPRB) :: ZALBDIR(KLON)  ! direct (parallel) surface albedo
+REAL(KIND=JPRB) :: ZLAMB           ! proportion of Lambertian scattering
+REAL(KIND=JPRB) :: ZALBDIR  (KLON) ! direct (parallel) surface albedo
 REAL(KIND=JPRB) :: ZCLCT_RAD(KLON) ! total cloud cover for radiation
 REAL(KIND=JPRB) :: ZDECRD   (KLON) ! decorrelation depth for cloud overlaps
 REAL(KIND=JPRB) :: ZDECRD_MF(KLON) ! decorrelation depth for cloud overlaps
@@ -1953,6 +1939,7 @@ ELSE
     ZDECRD_MF(JLON)=RDECRD
   ENDDO
 ENDIF
+
 !*        1.1 INITIALISATION DE L'OZONE
 
 IF (LMPHYS) THEN
@@ -2907,7 +2894,7 @@ IF(LMPHYS) THEN
       ENDIF
 
       CALL ACMRIP ( KIDIA,KFDIA,KLON,NTCOEF,KLEV,KSTEP,&
-       & PAPHI, PAPHIF, PAPRS, PAPRSF, &
+       & PAPHI, PAPHIF, PAPRS, PAPRSF,&
        & ZQV, ZQL, ZQI,ZCP,&
        & PALPH,PLNPR,PQSAT,PQW,PTW,&
        & PR, PT, PU, PV, ZLMU,PFPLSH,PFPLCH,&
@@ -3488,6 +3475,14 @@ IF(LMPHYS) THEN
         DO JLON=KIDIA,KFDIA
           ZNEBCH(JLON,JLEV)=ZUNEBH(JLON,JLEV)
         ENDDO
+      ENDDO
+      IF (LCVCSD) THEN
+        DO JLEV=KTDIA,KLEV
+          DO JLON=KIDIA,KFDIA
+            ZNEBC0(JLON,JLEV)=MAX(ZEPSNEB,&
+                            & MIN(1._JPRB-ZEPSNEB,ZUNEBH(JLON,JLEV)))
+          ENDDO
+        ENDDO
       ENDIF
     ENDIF
 
@@ -3540,7 +3535,7 @@ IF(LMPHYS) THEN
   ENDIF
 
 !         Diagnostique de nebulosite partielle.
-  CALL ACNPART ( KIDIA,KFDIA,KLON,NTNEBU,KLEV,&
+  CALL ACNPART(KIDIA,KFDIA,KLON,NTNEBU,KLEV,&
    & PAPHI,PAPRSF,ZDECRD,PNEB,&
    & PCLCH,PCLCM,PCLCL,PCLCT,ZCLCT_RAD,&
    ! optional arguments (convective cloud cover)
@@ -3581,6 +3576,7 @@ IF(LMPHYS) THEN
          & PFRSO,PFRTH,&
          & ZFRSODS,PFRSOPS,PFRSOLU,PFRTHDS,ZAER,&
          & ZMAK,ZMAN)
+
         ! update sunshine duration [s]
         DO JLON=KIDIA,KFDIA
           IF ( PFRSOPS(JLON) > RSUNDUR*PMU0(JLON) ) THEN
@@ -4351,7 +4347,7 @@ IF(LMPHYS) THEN
       CALL ACCDEV ( KIDIA,KFDIA,KLON,NTPLUI,KLEV,&
        & ZVETAF,PAPHI,&
        & PAPRS,PAPRSF,PCP,PDELP,ZQV,ZQI,ZQL,ZQS,ZQR,ZQW,PR,ZT,PTW,ZNEBS,&
-       & ZRHCRI,ZICEFR1,ZQSATS,ZNEBCH,ZRHDFDA,ZRKTTEND,ZRKQVTEND,ZRKQCTEND,&
+       & ZRHCRI,ZICEFR1,ZQSATS,ZUNEBH,ZRHDFDA,ZRKTTEND,ZRKQVTEND,ZRKQCTEND,&
        & ZQLI_CVPP,ZNEB_CVPP,PLSM,PNEIJ,PGM,PTS,ZDECRD_MF,&
        & PFPFPSL,PFPFPSN,PFCSQL,PFCSQN,PFPEVPSL,PFPEVPSN,PFPLSL,PFPLSN,&
        & ZSEDIQL,ZSEDIQI,ZGRVINT)
@@ -4359,7 +4355,7 @@ IF(LMPHYS) THEN
       CALL ACCDEV ( KIDIA,KFDIA,KLON,NTPLUI,KLEV,&
        & ZVETAF,PAPHI,&
        & PAPRS,PAPRSF,PCP,PDELP,ZQV,ZQI,ZQL,ZQS,ZQR,PQW,PR,PT,PTW,ZNEBS,&
-       & ZRHCRI,ZICEFR1,ZQSATS,ZNEBCH,ZRHDFDA,ZRKTTEND,ZRKQVTEND,ZRKQCTEND,&
+       & ZRHCRI,ZICEFR1,ZQSATS,ZUNEBH,ZRHDFDA,ZRKTTEND,ZRKQVTEND,ZRKQCTEND,&
        & ZQLI_CVPP,ZNEB_CVPP,PLSM,PNEIJ,PGM,PTS,ZDECRD_MF,&
        & PFPFPSL,PFPFPSN,PFCSQL,PFCSQN,PFPEVPSL,PFPEVPSN,PFPLSL,PFPLSN,&
        & ZSEDIQL,ZSEDIQI,ZGRVINT)
@@ -4455,18 +4451,19 @@ IF(LMPHYS) THEN
      & PAPRSF, PCP, ZQV, ZT,&
      & ZGEOSLC, ZLH, ZLSCPE, ZQSAT, ZQW, ZRH, ZTW)
 
-    CALL ACCVUD ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
-     & PALPH, PAPHI, PAPHIF, PAPRS, PAPRSF, PCP,PR,&
-     & PCVGQ, PDELP, PLNPR,&
-     & ZQV, ZQI, ZQL, ZQSAT, ZQW,&
-     & PRDELP, ZT, ZTW, PU, PV, PVORT0,&
-     & PDDAL, &
-     & PTS, ZTAUX, PRCORI,PGM,ZDECRD_MF,&
-     & PDIFCQ, PDIFCQL, PDIFCQI, PDIFCS,&
-     & PFCCQL, PFCCQN, PSTRCU, PSTRCV, ZATSLC,&
-     & INLAB, PUNEBH, ZDETFI, ZTU, ZQU, ZUU, ZVU,&
-     & INND,PCAPE,PCUCONVCA,PNLCONVCA,&
-     & ZGEOSLC, PENTCH, PUDAL, PUDOM)
+    IF (.NOT.LCVCSD) THEN
+      CALL ACCVUD ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
+       & PALPH, PAPHI, PAPHIF, PAPRS, PAPRSF, PCP,PR,&
+       & PCVGQ, PDELP, PLNPR,&
+       & ZQV, ZQI, ZQL, ZQSAT, ZQW,&
+       & PRDELP, ZT, ZTW, PU, PV, PVORT0,&
+       & PDDAL,&
+       & PTS, ZTAUX, PRCORI,PGM, ZDECRD_MF,&
+       & PDIFCQ, PDIFCQL, PDIFCQI, PDIFCS,&
+       & PFCCQL, PFCCQN, PSTRCU, PSTRCV, ZATSLC,&
+       & INLAB, PUNEBH, ZDETFI, ZTU, ZQU, ZUU, ZVU,&
+       & INND,PCAPE,PCUCONVCA,PNLCONVCA,&
+       & ZGEOSLC, PENTCH, PUDAL, PUDOM)
 
     ! Initialize temperature correction
       ZTCORR(KIDIA:KFDIA,:)=ZTU(KIDIA:KFDIA,:)-ZT(KIDIA:KFDIA,:)

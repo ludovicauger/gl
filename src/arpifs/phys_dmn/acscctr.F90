@@ -111,13 +111,13 @@ SUBROUTINE ACSCCTR ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 USE PARKIND1, ONLY: JPIM, JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMPHY   , ONLY : NBITER   
+USE YOMPHY   , ONLY : YRPHY
 USE YOMCST   , ONLY : RG       ,RD       ,RV       ,RCPD     ,RDT     ,&
             &RCPV     ,RETV     ,RCW      ,RCS      ,RLVTT    ,&
             &RLSTT    ,RTT      ,RALPW    ,RBETW    ,RGAMW    ,&
             &RALPS    ,RBETS    ,RGAMS    ,RALPD    ,RBETD    ,&
             &RGAMD
-USE YOMPHY0  , ONLY : ETKE_ENTRX, RDTFAC      
+USE YOMPHY0  , ONLY : YRPHY0
 
 !-----------------------------------------------------------------------
 
@@ -174,7 +174,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fctdoi.func.h"
 
 !-----------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('ACSCCTR',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('ACCVUD',0,ZHOOK_HANDLE)
+ASSOCIATE(NBITER=>YRPHY%NBITER, ETKE_ENTRX=>YRPHY0%ETKE_ENTRX, RDTFAC=>YRPHY0%RDTFAC)
 !-----------------------------------------------------------------------
 
 !*
@@ -380,14 +381,10 @@ DO JLEV=KLEV-1,KTDIA,-1
     ZSIG=MAX(0._JPRB,SIGN(1._JPRB,-ZLCL(JLON)))
 
     PQUDEF(JLON,JLEV)=PQLDN(JLON,JLEV)
-!---------------------
-    
-
-
-
   ENDDO
 
 ENDDO
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACSCCTR',1,ZHOOK_HANDLE)
 END SUBROUTINE ACSCCTR

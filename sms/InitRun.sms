@@ -3,7 +3,7 @@
 %include <sms.h>
 
 %comment
-$Id: InitRun.sms 5001 2007-03-13 15:58:01Z towil $
+$Id$
 
 Set up the working directory and the experiment on each of the defined hosts
 MUST be run on the host HOST0
@@ -19,27 +19,28 @@ Needs %Env_system%
 
 # on HOST0 (this host): check Common mods directory
 
+ls $hm_CMODS && {
+   HM_CMODS=$hm_CMODS export HM_CMODS
+}
+
 cd $HM_LIB
 
-# Always resync if HM_WD=HM_REV
-
-if [ $HM_WD == $HM_REV ] ; then
-  rm -f $HM_WD/experiment_is_locked
-fi
-
-# Copy the scripts from $HM_WD to $HM_LIB/scripts
+# Copy the scripts in the order hm_CMODS:$HM_WD to $HM_LIB/scripts
 if [ ! -s $HM_WD/experiment_is_locked ] ; then
    ${RSYNC-rsync} -vau $RSYNC_EXCLUDE $HM_REV/scr/ scr || { echo "rsync reports errors, abort"; exit 1; }
 fi
 
 
-if [ $HM_WD != $HM_REV ] ; then
- # Update before we check the options. HM_WD shoud always be used!
- if ls $HM_WD/scr; then ${RSYNC-rsync} -va $RSYNC_EXCLUDE $HM_WD/scr/ scr; fi
- if ls $HM_WD/sms; then ${RSYNC-rsync} -va $RSYNC_EXCLUDE $HM_WD/sms/ sms; fi
- if ls $HM_WD/msms; then ${RSYNC-rsync} -va $RSYNC_EXCLUDE $HM_WD/msms/ msms; fi
- if ls $HM_WD/ecf; then ${RSYNC-rsync} -va $RSYNC_EXCLUDE $HM_WD/ecf/ ecf; fi
-fi
+# Update possible common modifications
+if ls $hm_CMODS/scr; then ${RSYNC-rsync} -vau $RSYNC_EXCLUDE $hm_CMODS/scr/ scr; fi
+if ls $hm_CMODS/sms; then ${RSYNC-rsync} -vau $RSYNC_EXCLUDE $hm_CMODS/sms/ sms; fi
+if ls $hm_CMODS/msms; then ${RSYNC-rsync} -vau $RSYNC_EXCLUDE $hm_CMODS/msms/ msms; fi
+if ls $hm_CMODS/config-sh; then ${RSYNC-rsync} -vau $RSYNC_EXCLUDE $hm_CMODS/config-sh/ config-sh; fi
+
+# Update before we check the options. HM_WD shoud always be used!
+if ls $HM_WD/scr; then ${RSYNC-rsync} -va $RSYNC_EXCLUDE $HM_WD/scr/ scr; fi
+if ls $HM_WD/sms; then ${RSYNC-rsync} -va $RSYNC_EXCLUDE $HM_WD/sms/ sms; fi
+if ls $HM_WD/msms; then ${RSYNC-rsync} -va $RSYNC_EXCLUDE $HM_WD/msms/ msms; fi
 
 # Check choices in config_exp.h
 # Make choices in include.ass available

@@ -58,7 +58,7 @@ ln -sf $FP_SIGNALS ncf927
 NCONF=001	         	# IFS configuration
 LSLAG=".TRUE."          # SL Advection
 NFOST=0                 # Setings for Linear/Quadratic grid
-GRID_TYPE_LCQ=".FALSE." # Switch  to enable quadratic grid computations
+LBOUND_D3=".FALSE."     # Switch to limit divergence for non-linear grid types
 is_coldstart=$( cat $WRK/is_coldstart )
 
 case $GRID_TYPE in
@@ -97,8 +97,8 @@ NRAZTSLIST=$( perl -S Output_freq.pl NRAZTS )
 HWRITELIST=$( perl -S Output_freq.pl NHISTS )
   D1=`echo $HWRITELIST|tr -cd ,|awk '{ print length}'`
 SWRITELIST=$( perl -S Output_freq.pl NSHISTS )
+  D2=`echo $SWRITELIST|tr -cd ,|awk '{ print length}'`
 SFXFLIST=$( perl -S Output_freq.pl SFXFLIST )
-
 if [ "$IO_SERVER" == no ]; then
   # Create links for output files
   OUTLIST=$( perl -S Output_freq.pl OUTLIST )
@@ -196,7 +196,6 @@ if [ "$POSTP" = inline ]; then
   D3=`echo $NPOSTS|tr -cd ,|awk '{ print length}'`
 fi
 
-
 # 
 # Check if TKE is in the input field
 # Do not use TKE==0.0 from the IFS files since it may give negative values and ABORT 
@@ -278,7 +277,7 @@ sed -e "s/BDINT/$LBDINT/" \
     -e "s/ITKE/$ITKE/g" \
     -e "s/LSPBDC=.FALSE./LSPBDC=${lspbdc}/g" \
     -e "s/NFOST=0/NFOST=$NFOST/g" \
-    -e "s/GRID_TYPE_LCQ=.FALSE./GRID_TYPE_LCQ=$GRID_TYPE_LCQ/g" \
+    -e "s/LBOUND_D3=.FALSE./LBOUND_D3=$LBOUND_D3/g" \
     -e "s/LMSGINIT=.FALSE./LMSGINIT=$LMSGINIT/g" \
     -e "s/LFORCENL=LFORCENL/LFORCENL=$LFORCENL/g" \
     "$NAMELIST" > fort.4
@@ -354,12 +353,10 @@ while [ $FF -le $BDLL ] ; do
   III=$( perl -e "printf('%3.3i', '$II')" )
   FILE=$( grep "${FFF}|" "$WRK"/bdstrategy | awk '{print substr($2,1)}' ) 
   ln -sf "$FILE" ELSCF"${CNMEXP}"ALBC"$III"
-  
   if [ "$IO_SERVER_BD" = yes ] ; then
     FFFF=$( perl -e "printf('%4.4i', '$FF')" )
     ln -sf "$FILE" "${COUPDIR}"/ICMSH"${CNMEXP}"+"$FFFF"
   fi
-  
   if [ "$LSPBDC" = yes ]; then
     ln -sf "${FILE}"_2 ELSCF"${CNMEXP}"ALBC"${III}"_2
   fi

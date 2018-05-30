@@ -14,85 +14,24 @@ SUBROUTINE IO_SERV_RUN (YDIOS)
 
 USE PARKIND1,       ONLY : JPRB, JPIM
 USE YOMHOOK,        ONLY : DR_HOOK, LHOOK
-USE IOFLDDESC_MOD,  ONLY : IOFLDDESC
-USE IOCPTDESC_MOD,  ONLY : IOCPTDESC
-USE YOMIO_SERV,     ONLY : IO_SERV,               &
-                         & NIO_SERV_PROCESS_RECV, &
-                         & NIO_SERV_PROCESS_COMP, &
-                         & NIO_SERV_PROCESS_WRIT, &
-                         & NUNIT
-USE YOMIO_SERV_FALFI,    ONLY : IO_SERV_FALFI
-USE YOMIO_SERV_HDR,      ONLY : IO_SERV_HDRG
-USE OML_MOD, ONLY : OML_NUM_THREADS, OML_MY_THREAD
-USE MPL_BUFFER_METHOD_MOD, ONLY : MPL_BUFFER_METHOD
-USE MPL_DATA_MODULE, ONLY : JP_BLOCKING_BUFFERED
+USE YOMIO_SERV,     ONLY : IO_SERV
+USE MPL_INIT_MOD,   ONLY : MPL_INIT
 
 IMPLICIT NONE
 
 TYPE (IO_SERV), INTENT (INOUT) :: YDIOS
 
 #include "io_serv_recv_setup.intfb.h"
-#include "io_serv_recv_ios.intfb.h"
-#include "io_serv_compress.intfb.h"
-#include "io_serv_write.intfb.h"
-#include "io_serv_close.intfb.h"
-#include "io_serv_create_fa.intfb.h"
-#include "io_serv_destroy_fa.intfb.h"
-
-TYPE (IO_SERV_FALFI)          :: YLFLW
-TYPE (IO_SERV_FALFI), POINTER :: YLFLC (:)
-REAL (KIND=JPRB),     POINTER :: ZFLBUFR (:)
-TYPE (IOFLDDESC),     POINTER :: YLFLDSC (:)
-TYPE (IOCPTDESC),     POINTER :: YLCPDSC (:)
-INTEGER (KIND=JPIM),  POINTER :: IFLDOFF (:)
-INTEGER (KIND=JPIM),  POINTER :: IFLDDOM (:)
-TYPE (IO_SERV_HDRG) :: YLHG
-INTEGER (KIND=JPIM) :: JFLD
-INTEGER (KIND=JPIM) :: IDOM
-INTEGER (KIND=JPIM) :: ITID, JTID
-INTEGER (KIND=JPIM) :: IERR
-LOGICAL :: LLCLOSE
-LOGICAL :: LLEXIT
+#include "io_serv_recv_cleanup.intfb.h"
+#include "io_serv_run_mf.intfb.h"
+#include "io_serv_run_ec.intfb.h"
+#include "io_serv_suiosctmpl.intfb.h"
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('IO_SERV_RUN',0,ZHOOK_HANDLE)
 
-CALL MPL_BUFFER_METHOD (JP_BLOCKING_BUFFERED, KMBX_SIZE=YDIOS%MODELPAR%MBX_SIZE)
-
-! Setup
-
-! Setup receive
-
-CALL IO_SERV_RECV_SETUP (YDIOS)
-  
-! Setup compress
-
-JTID = OML_NUM_THREADS ()
-ALLOCATE (YLFLC (JTID))
-
-DO ITID = 1, JTID
-  CALL IO_SERV_CREATE_FA (YLFLC (ITID), YDIOS%MODELPAR, .TRUE., &
-                        & IERR, YDFAGIOT_ARGS=YDIOS%MODELPAR%YFAGIOT_ARGS)
-ENDDO
-
-! Setup write
-
-CALL IO_SERV_CREATE_FA (YLFLW, YDIOS%MODELPAR, .FALSE., IERR)
-
-! Receive loop
-
-IF (YDIOS%NPROCESS_LEVEL >= NIO_SERV_PROCESS_RECV) THEN
-
-  DO 
-
-    CALL IO_SERV_RECV_IOS (YDIOS, YLHG, LLEXIT, LLCLOSE,       &
-                         & IFLDDOM, IFLDOFF, YLFLDSC, ZFLBUFR, &
-                         & YLFLC)
-  
-    IF (ASSOCIATED (ZFLBUFR)) THEN
-
-      IF (YDIOS%NPROCESS_LEVEL >= NIO_SERV_PROCESS_COMP) THEN
+! Init MPL for the IO server
 
 CALL MPL_INIT (KOUTPUT=1, LDENV=.FALSE.)
 

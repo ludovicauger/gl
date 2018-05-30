@@ -7,6 +7,11 @@ Call MARS to stage boundary data for the current date
 
 %end
 
+export WRK=$HM_DATA
+export StartDate=%StartDate%
+export StartHour=%StartHour%
+export DTG=%YMD%00
+
 MARS_prepare STAGE || exit
 
 %include <end.h>

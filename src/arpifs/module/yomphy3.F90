@@ -202,7 +202,7 @@ TYPE TPHY3
 INTEGER(KIND=JPIM) :: N_SPBAND=N_SPBANDL
 
 ! linearization temperature T0 used in Planck weights [K]
-REAL(KIND=JPRB),PARAMETER :: RTL=255.8_JPRB
+REAL(KIND=JPRB) :: RTL=255.8_JPRB
 
 REAL(KIND=JPRB) :: BSFSA(6)
 REAL(KIND=JPRB) :: BSFSI
@@ -340,6 +340,10 @@ REAL(KIND=JPRB) :: RLAMB_SOLID
 REAL(KIND=JPRB) :: RLAMB_WATER
 REAL(KIND=JPRB) :: RMIXD
 REAL(KIND=JPRB) :: RMIXP0
+
+END TYPE TPHY3
+
+TYPE(TPHY3), POINTER :: YRPHY3 => NULL()
 
 !     ------------------------------------------------------------------
 END MODULE YOMPHY3

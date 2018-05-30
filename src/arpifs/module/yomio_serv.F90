@@ -135,24 +135,27 @@ END TYPE
 
 ! Model parameters passed to io_serv (FA frames + a few module variables)
 TYPE IO_SERV_MODELPAR
-  INTEGER(KIND=JPIM)          :: NTIMEFMT              ! YOMOPH
-  INTEGER(KIND=JPIM)          :: NSMAX                 ! YOMDIM
-  INTEGER(KIND=JPIM)          :: NMSMAX                ! YOMDIM
-  INTEGER(KIND=JPIM)          :: NSEFRE                ! YOMDIM
-  INTEGER(KIND=JPIM)          :: NSPEC2G               ! YOMDIM
-  INTEGER(KIND=JPIM)          :: NSPEC2MX              ! YOMDIM
-  INTEGER(KIND=JPIM)          :: NGPTOTG               ! YOMGEM
-  INTEGER(KIND=JPIM)          :: NGPTOTMX              ! YOMGEM
-  INTEGER(KIND=JPIM), POINTER :: NISMAX (:) => NULL () ! YEMDIM
-  INTEGER(KIND=JPIM), POINTER :: NCPL4M (:) => NULL () ! YEMLAP
-  LOGICAL                     :: LELAM                 ! YOMCT0
-  CHARACTER(LEN=16)           :: CNMEXP                ! YOMCT0
-  INTEGER(KIND=JPIM)          :: NPRTRW                ! YOMCT0
-  INTEGER(KIND=JPIM)          :: NPRTRV                ! YOMCT0
-  LOGICAL                     :: LINC                  ! YOMOP
-  INTEGER(KIND=JPIM)          :: NFPDOM                ! YOMFPC
-  INTEGER(KIND=JPIM)          :: NFPRGPLX              ! YOMFPG
-  INTEGER(KIND=JPIM)          :: MBX_SIZE              ! YOMMP0
+  INTEGER(KIND=JPIM)          :: NTIMEFMT       = 0       ! YOMOPH
+  INTEGER(KIND=JPIM)          :: NSPEC2G        = 0       ! YOMDIM
+  INTEGER(KIND=JPIM)          :: NSPEC2MX       = 0       ! YOMDIM
+  INTEGER(KIND=JPIM)          :: NGPTOTG        = 0       ! YOMGEM
+  INTEGER(KIND=JPIM)          :: NGPTOTMX       = 0       ! YOMGEM
+  LOGICAL                     :: LECMWF         = .FALSE. ! YOMCT0
+  LOGICAL                     :: LARPEGEF       = .TRUE.  ! YOMCT0
+  LOGICAL                     :: LELAM          = .FALSE. ! YOMCT0
+  CHARACTER(LEN=16)           :: CNMEXP         = ''      ! YOMCT0
+  INTEGER(KIND=JPIM)          :: NPRTRW         = 0       ! YOMCT0
+  INTEGER(KIND=JPIM)          :: NPRTRV         = 0       ! YOMCT0
+  LOGICAL                     :: LWRSPECA_GP    = .FALSE. ! YOMCT0
+  LOGICAL                     :: LSUSPECA_GP    = .FALSE. ! YOMCT0
+  LOGICAL                     :: LINC           = .FALSE. ! YOMOP
+  INTEGER(KIND=JPIM)          :: NFPDOM         = 0       ! YOMFPC
+  INTEGER(KIND=JPIM)          :: NFPRGPLX       = 0       ! YOMFPG
+  INTEGER(KIND=JPIM)          :: MBX_SIZE       = 0       ! YOMMP0
+! PROGRID parameters
+  CHARACTER(LEN=64)  :: CMODEL   = ''
+  INTEGER(KIND=JPIM) :: NIDCEN   = 0
+  LOGICAL            :: LEXTERN  = .FALSE.
 ! FA compression defaults
   TYPE (IO_SERV_FAGIOT_ARGS) :: YFAGIOT_ARGS
 ! FA parameters; model
@@ -305,6 +308,15 @@ TYPE IO_SERV
 
   CHARACTER (LEN=256) :: CIFDIR = ''
 
+! Output files directory
+
+  CHARACTER (LEN=256) :: COFDIR = '.'
+
+
+! Output xml files directory
+
+  CHARACTER (LEN=256) :: COXMLDIR = '.'
+
 ! IO server will write
 
   LOGICAL :: LIO_SERV_WR = .FALSE.
@@ -312,6 +324,20 @@ TYPE IO_SERV
 ! IO server will read
 
   LOGICAL :: LIO_SERV_RD = .FALSE.
+
+! Use V-set in output file names
+
+  LOGICAL :: LIO_SERV_UVSIF = .TRUE.
+
+! For FP_SERV
+
+  TYPE (FP_SERV_DINF) :: YGPFSDINF
+
+! Time offset for output files 
+! For instance, ZTDEC=3600 implies that the file written at t=+1h
+! will be named ICMSHFCST+0000
+
+  REAL (KIND=JPRB) :: ZTDEC = 0._JPRB
 
 END TYPE IO_SERV
 

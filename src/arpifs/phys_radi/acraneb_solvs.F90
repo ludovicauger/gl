@@ -34,23 +34,21 @@ SUBROUTINE ACRANEB_SOLVS(KLON,KTDIA,KLEV,KJN,KIIDIA,KIFDIA,KAUCR,&
 !   PB4         - 4th intermediate storage for cloud geometry
 ! INPUT/OUTPUT:
 !   PA1C        - clearsky parallel transmissivity
-!   PA1CUN      - clearsky parallel transmissivity, delta-unscaled
+!   PA1CUN      - clearsky parallel transmissivity, not delta-scaled
 !   PA2C        - clearsky parallel/diffuse transmissivity
 !   PA3C        - clearsky parallel/diffuse reflectivity
 !   PA4C        - clearsky diffuse transmissivity
 !   PA5C        - clearsky diffuse reflectivity
 !   PA1N        - cloudy parallel transmissivity
-!   PA1NUN      - cloudy parallel transmissivity, delta-unscaled
+!   PA1NUN      - cloudy parallel transmissivity, not delta-scaled
 !   PA2N        - cloudy parallel/diffuse transmissivity
 !   PA3N        - cloudy parallel/diffuse reflectivity
 !   PA4N        - cloudy diffuse transmissivity
 !   PA5N        - cloudy diffuse reflectivity
-!   PFPC        - right hand side term for clearsky parallel flux
-!   PFPCUN      - right hand side term for clearsky parallel flux,
-!                 delta-unscaled
-!   PFPN        - right hand side term for cloudy parallel flux
-!   PFPNUN      - right hand side term for cloudy parallel flux,
-!                 delta-unscaled
+!   PFPC        - right hand side term for delta-scaled clearsky parallel flux
+!   PFPCUN      - right hand side term for true clearsky parallel flux
+!   PFPN        - right hand side term for delta-scaled cloudy parallel flux
+!   PFPNUN      - right hand side term for true cloudy parallel flux
 !   PFDC        - right hand side term for clearsky downwards diffusive flux
 !   PFDN        - right hand side term for cloudy downwards difffusive flux
 !   PFMC        - right hand side term for clearsky upwards difffusive flux
@@ -75,19 +73,19 @@ SUBROUTINE ACRANEB_SOLVS(KLON,KTDIA,KLEV,KJN,KIIDIA,KIFDIA,KAUCR,&
 !   Externalized from ACRANEB.
 
 !   2013-11, J. Masek
-!   Phasing to cy40t1.
+!   Backphasing to cy38t1.
 
 !   2016-04, J. Masek
 !   Computation of true direct solar flux.
 
-!   2016-12, J. Masek
+!   2016-09, J. Masek
 !   Proper naming of variables containing delta-unscaled values,
 !   changes needed for sunshine duration.
 ! End Modifications
 !-------------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM    ,JPRB
-USE YOMPHY    ,ONLY : LRNUMX  ,LRTRUEBBC
+USE YOMPHY    ,ONLY : YRPHY
 USE YOMHOOK   ,ONLY : LHOOK   ,DR_HOOK
 
 IMPLICIT NONE

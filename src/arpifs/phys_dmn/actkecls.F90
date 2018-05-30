@@ -123,9 +123,10 @@ SUBROUTINE ACTKECLS ( KIDIA,KFDIA,KLON,KLEV,&
 !      2009-09, Correction of acntcls under LZ0HSREL - J.F. Gueremy
 !      R. Brozkova   17-Nov-2014 Creation of ACTKECLS from ACNTCLS.
 !      M. Dian          May-2016 New 2m interpolation in stable case.
-!      J. Masek         Dec-2016 Correct interpolation when lowest model
+!      J. Masek         Sep-2016 Correct interpolation when lowest model
 !                                level is below observation height.
-!----------------------------------------------------------------------- 
+!-----------------------------------------------------------------------
+
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -134,8 +135,8 @@ USE YOMCST   , ONLY : RV       ,RCPD     ,RCPV     ,RETV     ,&
  & RCW      ,RCS      ,RLVTT    ,RLSTT    ,RTT      ,&
  & RALPW    ,RBETW    ,RGAMW    ,RALPS    ,RBETS    ,&
  & RGAMS    ,RALPD    ,RBETD    ,RGAMD  
-USE YOMPHY0  , ONLY : VKARMN    ,C3TKEFREE
-USE YOMPHY1  , ONLY : LCLS_HS   ,ACLS_HS
+USE YOMPHY0  , ONLY : YRPHY0
+USE YOMPHY1  , ONLY : YRPHY1
 
 !-----------------------------------------------------------------------
 
@@ -182,7 +183,7 @@ INTEGER(KIND=JPIM) :: ILEVV(KLON)  ! nearest full level above wind measurement
 
 REAL(KIND=JPRB) :: ZBD, ZBH, ZBN, ZBNH, ZCORS, ZCORU, ZCPVMD,&
  & ZDELTA, ZEW, ZIV, ZLOGS, ZLOGU, ZRS, ZRU, ZAH, ZSECU, ZDBHX, ZDBHN,&
- & ZCORSG, ZCORSK, ZCORSI, ZIDZDBH, ZWEIGHT, &
+ & ZCORSG, ZCORSK, ZCORSI, ZIDZDBH, ZWEIGHT,&
  & ZAUX, ZEPS1, ZEPS2, ZDS, ZGL, ZGZ0H
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -229,7 +230,7 @@ ENDDO
 !          INTERPOLATION.
 
 DO JLON=KIDIA,KFDIA
-  
+
   !     CALCULS PREPARATOIRES.
   !     PREPARATORY CALCULATIONS.
 
@@ -269,9 +270,9 @@ DO JLON=KIDIA,KFDIA
     ZGZ0H=PDPHI(JLON,KLEV)/(EXP(ZBNH)-1._JPRB)  ! g.z_0H
     ZAUX=MAX(ZEPS2,PDPHI(JLON,KLEV)*ACLS_HS/(ACLS_HS*ZGZ0H+ZGL))
     ZCORSI=(ZBNH-ZBH)*                                              &
-     & LOG(1._JPRB+ZAUX*PDPHIT(JLON)/PDPHI(JLON,KLEV))/LOG(1._JPRB+ZAUX) 
+     & LOG(1._JPRB+ZAUX*PDPHIT(JLON)/PDPHI(JLON,KLEV))/LOG(1._JPRB+ZAUX)
   ENDIF
-  ZCORS=PSTAB(JLON)*ZCORSI+(1.0_JPRB-PSTAB(JLON))*LOG(1.0_JPRB+ZRS  &
+  ZCORS=PSTAB(JLON)*ZCORSI+(1.0_JPRB-PSTAB(JLON))*LOG(1.0_JPRB+ZRS &
    & *(EXP(MAX(0.0_JPRB,ZBNH-ZBH))-1.0_JPRB))
 
   ! interpolation of wind components
@@ -295,14 +296,15 @@ DO JLON=KIDIA,KFDIA
   ENDIF
 
   ! neutral wind components
-  ZIV=MAX(0.0_JPRB,MIN(1.0_JPRB,ZLOGU/ZBD))
-  PUCLN(JLON)=PU(JLON,KLEV)*ZIV
-  PVCLN(JLON)=PV(JLON,KLEV)*ZIV
+  ZIV=MAX(0.0_JPRB,ZLOGU/ZBD)
+  PNUCLS(JLON)=PU(JLON,KLEV)*ZIV
+  PNVCLS(JLON)=PV(JLON,KLEV)*ZIV
 
   ! interpolation of thermodynamic variables
   IF (LBLVAR) THEN
 
     ! copy values from lowest full level
+
     PQCLS(JLON)=PQ(JLON,KLEV)
     PTCLS(JLON)=PT(JLON,KLEV)
 

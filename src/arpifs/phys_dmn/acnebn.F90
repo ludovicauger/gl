@@ -120,8 +120,7 @@ SUBROUTINE ACNEBN ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !      2011-11, Diagnostic convective clouds with LNCVPGY - J.F. Gueremy
 !      2012-01, Cloudiness from PCMT convection scheme - J.M. Piriou.
 !      2012-02, Fully prognostic cloudiness ("stratiform class" + moist deep) - R. Brozkova
-!      2016-12, New tuning for the critical saturation deficit (radiative
-!      cloudiness) - R. Brozkova
+!      2016-10, Port to single precision - P. Marguinaud 
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB      , JPRD
@@ -132,11 +131,8 @@ USE YOMCST   , ONLY : RG       ,RV       ,RCPV     ,RETV     ,&
             &RCW      ,RCS      ,RLVTT    ,RLSTT    ,RTT      ,&
             &RALPW    ,RBETW    ,RGAMW    ,RALPS    ,RBETS    ,&
             &RGAMS    ,RALPD    ,RBETD    ,RGAMD    ,RDT
-USE YOMPHY0  , ONLY : QSNEBC   ,QSNEBS   ,QSSUSC   ,QSSUSS, &
- & QSSC     ,QSUSXC  ,QSUSXS   ,QSSUSV   ,RPHI0    , RPHIR    ,&
- & RDTFAC   ,RQLCV   ,RQICVMAX ,RQICVMIN ,RQICRT1  , RQICRT2  ,&
- & SXNBCO   ,QXRAL   ,QXRHX    ,QXRTGH   ,QSMODC   , HUCREDRA
-USE YOMPHY2  , ONLY : TSPHY
+USE YOMPHY0  , ONLY : YRPHY0
+USE YOMPHY2  , ONLY : YRPHY2
 
 !-----------------------------------------------------------------------
 
@@ -568,10 +564,18 @@ ELSE
         PNEB(JLON,JLEV)=ZNEBS+(1.0_JPRB-ZNEBS)*PNEBC(JLON,JLEV)
       ENDDO
     ENDDO
-  ENDDO
+  ELSE
+    DO JLEV=KTDIA,KLEV
+      DO JLON=KIDIA,KFDIA
+        ZNEBS=MAX(ZEPSNEB,MIN(1.0_JPRB-ZEPSNEB,&
+         & QSNEBS*SQRT(ZQSS(JLON,JLEV)/PQSAT(JLON,JLEV))))
+        PNEBC(JLON,JLEV)=MAX(ZEPSNEB,MIN(1.0_JPRB-ZEPSNEB,&
+         & ZSNEBC(JLON,JLEV)*ZQSC(JLON,JLEV)))
+        PNEB(JLON,JLEV)=ZNEBS+(1.0_JPRB-ZNEBS)*PNEBC(JLON,JLEV)
+      ENDDO
+    ENDDO
+  ENDIF
 ENDIF
-
-
 !-----------------------------------------------------------------------
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACNEBN',1,ZHOOK_HANDLE)

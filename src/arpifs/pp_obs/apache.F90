@@ -103,7 +103,8 @@ SUBROUTINE APACHE(KPROMA,KSTART,KPROF,KLEV,KOPLEV,KPPGFL,KPPM,YDKC,&
 !      K. Yessad (Aug 2009): rewrite vertical interpolator in post-processing.
 !      K. Yessad (Dec 2011): use GPHPRE.
 !      Y. Seity :01-2012 : add independant options per variable for LESCALE
-!      M. Derkova : 14-04-2016 : fix FP inconsistency for RH (after UAndrae)
+!      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!      A. Geer        Dec 2015    PP routines no longer take 0:KFLEVG but 1:KFLEVG
 !     ------------------------------------------------------------------
 
 !!USE GEOMETRY_MOD , ONLY : GEOMETRY

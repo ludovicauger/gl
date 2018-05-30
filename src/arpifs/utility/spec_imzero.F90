@@ -19,15 +19,12 @@ SUBROUTINE SPEC_IMZERO(YDSP)
 USE PARKIND1, ONLY: JPIM, JPRB
 USE YOMHOOK , ONLY: LHOOK, DR_HOOK
 USE YOMCT0  , ONLY: LELAM
-USE YOMMP0, ONLY : MYSETW
-USE YOMMP, ONLY : NPROCM
-USE YOMLAP, ONLY : YRLAP
 USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_FIELD
 
 IMPLICIT NONE
 TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDSP
 
-INTEGER(KIND=JPIM) :: JF, JN, JL, II, JM, IM
+INTEGER(KIND=JPIM) :: JF, JN, JL, II
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! ------------------------------------------------------------------
@@ -35,59 +32,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SPEC_IMZERO',0,ZHOOK_HANDLE)
 
 IF (LELAM) THEN
-!!!!!!For LAM each harmonics (M,N) is represented by group of 4 elements
-!!!!!For wave M=0, #3 and #4 are zeros for each of (NSMAX +1)  N-waves
-!!!!!The address of the JNth (0:NSMAX) N-wave element is JN*4+1,...,JN*4+4  
- IF (MYSETW==NPROCM(0)) THEN
-
-    DO JN=0,YDSP%NSMAX
-     II=4*JN ! II=4*(JN+1-1)
-     IF (YDSP%NS2D>0) THEN 
-      DO JF = 1,YDSP%NS2D
-       YDSP%SP2D(II+3,JF)=0.0_JPRB
-       YDSP%SP2D(II+4,JF)=0.0_JPRB
-      ENDDO
-     ENDIF
-     IF (YDSP%NS3D>0) THEN 
-      DO JF = 1, YDSP%NS3D
-       DO JL= 1, YDSP%NFLEVL
-        YDSP%SP3D(JL,II+3,JF)=0.0_JPRB
-        YDSP%SP3D(JL,II+4,JF)=0.0_JPRB
-        
-       ENDDO
-      ENDDO
-     ENDIF
-    ENDDO
-   
-  ENDIF
-
-!!!! Due to elliptic truncation for each M-wave 
-!!!! there is a different number of N-waves;
-!!!! NESM0(IM) is the address of the first element of the 
-!!!! N=0 group  for M=IM wave; #2 and #4 of this group should be zero
-!!!! Each processor treats NUMP waves
-!!!! The indexes of all M-waves treated by each processor is stored in YRLAP
-  DO JM=1,YDSP%NUMP
-    IM=YRLAP%MYMS(JM)
-    II=YDSP%NESM0(IM)
-    IF (YDSP%NS2D>0) THEN
-    DO JF=1,YDSP%NS2D
-     YDSP%SP2D(II+1,JF)=0.0_JPRB
-     YDSP%SP2D(II+3,JF)=0.0_JPRB
-    ENDDO 
-    ENDIF
-    IF (YDSP%NS3D>0) THEN
-    DO JF=1,YDSP%NS3D
-     DO JL=1,YDSP%NFLEVL
-      YDSP%SP3D(JL,II+1,JF)=0.0_JPRB
-      YDSP%SP3D(JL,II+3,JF)=0.0_JPRB 
-     ENDDO
-    ENDDO
-   ENDIF
-  ENDDO
-
-!!!The mean value: #1 element of group for (M=0,N=0) for
-!!!DIV and VOR should be zero 
   IF (YDSP%NESM0(0) > 0) THEN
 !   Set div, vor mean value to zero.
     IF (ASSOCIATED(YDSP%DIV)) YDSP%DIV(:,YDSP%NESM0(0))=0.0_JPRB

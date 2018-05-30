@@ -63,7 +63,6 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZTMP(:), ZSP(:,:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "inv_transad.h"
-#include "einv_transad.h"
 
 #include "abor1.intfb.h"
 #include "spec2gridad.intfb.h"
@@ -124,18 +123,13 @@ IF (YDVAZG%LINITCV) THEN
     ALLOCATE(ZSP(NFLEVL,NSPEC2))
     ZSP(:,:)=0.0_JPRB
     IF (YQ%LGP) THEN
-      IF(.NOT.LELAM) THEN
-        CALL INV_TRANSAD(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KPROMA=NPROMA,&
+      CALL INV_TRANSAD(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KRESOL=NRESOL,KPROMA=NPROMA,&
        & PGP=GFL(:,:,YQ%MP,:))
-      ELSE
-        CALL EINV_TRANSAD(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KPROMA=NPROMA,&
-       & PGP=GFL(:,:,YQ%MP,:))
-      ENDIF
-      DO js=1,NSPEC2
-        DO jl=1,NFLEVL
-          ii=ii+1
-          YDVAZG%initcv%data(ii) = YDVAZG%initcv%data(ii) &
-           & + ZSP(jl,js) * zmulm(js) * SCALP_STRUCT%YRSCALP%initcv%data(ii)
+      DO JS=1,NSPEC2
+        DO JL=1,NFLEVL
+          II=II+1
+          YDVAZG%INITCV%DATA(II) = YDVAZG%INITCV%DATA(II)&
+           & + ZSP(JL,JS) * ZMULM(JS) * SCALP_STRUCT%YRSCALP%INITCV%DATA(II)
         ENDDO
       ENDDO
     ENDIF

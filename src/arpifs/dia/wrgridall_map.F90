@@ -44,7 +44,7 @@ REAL (KIND=JPRB),    INTENT (IN)    :: PIOPROC2A
 #include "io_serv_map_send_part1.intfb.h"
 #include "io_serv_map_send_part2.intfb.h"
 
-TYPE (IOFLDDESC), ALLOCATABLE :: YLFLDSC (:) 
+TYPE (IOFLDPTR),  ALLOCATABLE :: YLFLDGT (:) 
 TYPE (IO_SERV_SEND_PLAN)      :: YLIOSMPP
 INTEGER (KIND=JPIM)           :: IFNUM
 INTEGER (KIND=JPIM)           :: IFCUR

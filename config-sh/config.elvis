@@ -1,6 +1,6 @@
 #
 # HARMONIE system configuration for
-#          elvis https://www.nsc.liu.se/systems/elvis/
+#          alvin https://www.nsc.liu.se/systems/alvin/
 #
 
 # Identify and describe your system
@@ -21,19 +21,23 @@ export HM_LIB=$HM_DATA/lib		# directory for scripts, compiled objects, executabl
 export HM_EXP=$HM_DATA/$EXP             # experiment archive directory in LPFS
 export HM_CMODS=	                # user modifications to all experiments, in FPFS
 
+export RUNHAR
+RUNHAR=${RUNHAR:-"$HM_DATA/runhar"}
+[ -d $RUNHAR ] || mkdir -p $RUNHAR
+
 # Load modules needed
 . /usr/share/Modules/init/sh
 module purge
 module load buildenv-intel/2015-1  
 module load netcdf/4.3.2-i1501-hdf5-1.8.14
 module load hdf5/1.8.14-i1501
-module load grib_api/1.14.0-i1501
+module load grib_api/1.17.0-i1501
 module load python/2.7.9-smhi-mkl-1
 module load gdal/2.1.0-i1501-netcdf-4.3.2-hdf5-1.8.14
 module load tar/1.29-nsc
-#module load metcoop-modules
+module load met-modules
 #module load fimex/0.63.1
-#module load ecflow/4.5.0
+module load ecflow/4.5.0
 
 # Makeup settings
 export MAKEUP=${MAKEUP-yes}
@@ -41,7 +45,7 @@ export MAKEUP=${MAKEUP-yes}
 # Derived environment variables depending on build options
 if [ "$MAKEUP" = "yes" ]; then
   export MAKEUP_BUILD_DIR=$HM_LIB                  # Build together with source code
-  export MAKEUP_BUILD_GRIB_API_FLAG="-A"
+  export MAKEUP_BUILD_GRIB_API_FLAG=""
   #export PRECOMPILED="not_used"
   #export MAKE_OWN_PRECOMPILED=no
   # Set MAKE_OWN_PRECOMPILED=yes if you want to make your own pre-compiled binaries.
@@ -53,13 +57,20 @@ if [ "$MAKEUP" = "yes" ]; then
   export LOCAL_DEFINITION_TEMPLATES=$HM_LIB/util/auxlibs/gribex_370/gribtemplates/  # Grib tables
   export ECMWF_LOCAL_TABLE_PATH=$HM_LIB/util/auxlibs/gribex_370/gribtables/         # Grib definitions
   # GRIB_API
-  export GRIB_API=$HM_LIB/util/grib_api
-  export GRIB_TEMPLATES_PATH=$GRIB_API/samples
-  export GRIB_SAMPLES_PATH=$GRIB_API/samples
-  export GRIB_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$GRIB_API/definitions
-  export GRIB_API_INCLUDE="-I${GRIB_API}/fortran -I${GRIB_API}/src"
-  export GRIB_API_LIB="-L${GRIB_API}/fortran/.libs -lgrib_api_f90 -L${GRIB_API}/src/.libs -lgrib_api"
-  export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:${GRIB_API}/fortran/.libs:${GRIB_API}/src/.libs
+  export GRIB_API=$( which grib_info | xargs dirname | xargs dirname )
+  export GRIB_TEMPLATES_PATH=$GRIB_API/share/grib_api/samples
+  export GRIB_SAMPLES_PATH=$GRIB_API/share/grib_api/samples
+  export GRIB_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$GRIB_API/share/grib_api/definitions
+  export GRIB_API_INCLUDE="-I${GRIB_API}/include"
+  export GRIB_API_LIB="-L${GRIB_API}/lib -lgrib_api_f90 -lgrib_api"
+  export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:${GRIB_API}/lib
+#  export GRIB_API=$HM_LIB/util/grib_api
+#  export GRIB_TEMPLATES_PATH=$GRIB_API/samples
+#  export GRIB_SAMPLES_PATH=$GRIB_API/samples
+#  export GRIB_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$GRIB_API/definitions
+#  export GRIB_API_INCLUDE="-I${GRIB_API}/fortran -I${GRIB_API}/src"
+#  export GRIB_API_LIB="-L${GRIB_API}/fortran/.libs -lgrib_api_f90 -L${GRIB_API}/src/.libs -lgrib_api"
+#  export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:${GRIB_API}/fortran/.libs:${GRIB_API}/src/.libs
   # ODB
   export ODB_SCRPATH=$HM_LIB/src/odb/scripts
 else
@@ -70,22 +81,12 @@ else
   export LOCAL_DEFINITION_TEMPLATES=$AUXLIBS/gribtemplates/                # Grib tables
   export ECMWF_LOCAL_TABLE_PATH=$AUXLIBS/gribtables/                       # Grib definitions
   # GRIB_API
-  module load grib_api/1.14.0-i1501
-  export GRIB_API=/software/apps/grib_api/1.14.0/i1501/
+  module load grib_api/1.10.4-i1214
+  export GRIB_API=/software/apps/grib_api/1.10.4/i1214
   export GRIB_API_INCLUDE=-I${GRIB_API}/include
-  export GRIB_API_LIB="-L${GRIB_API}/lib -lgrib_api_f90 -lgrib_api -ljasper"
+  export GRIB_API_LIB="-L${GRIB_API}/lib64 -lgrib_api_f90 -lgrib_api -ljasper"
   # ODB
   export ODB_SCRPATH=$HM_LIB/rep_src/src/odb/scripts
-  # Extract version of fortran compiler
-  export LIBFRT=INTEL$(ifort -V 2>&1 | cut -s -d ',' -f 2 | cut -s -d ' ' -f 3 | sed 's/\./_/g')
-  export AUXLIBS=/home/harmonie/auxlibs/cy40_intel15.0.1.133/lib/
-  export ROOTPACK=/nobackup//forsk/sm_tryas/harmonie/rootpack/trunk
-  export GMKROOT=$HM_LIB/util/gmkpack
-  export HOMEPACK=$HM_DATA
-  export HOMEBIN=$HM_DATA/bin
-  export GMKFILE=INTEL.$HARMONIE_CONFIG
-  export GMKTMP=$HM_DATA/gmktmp
-  export PATH=.:$PATH:$GMKROOT/util
 fi
 
 # Run time libraries
@@ -94,15 +95,10 @@ export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:$NETCDF_DIR/lib:$HDF5_DIR/lib
 
 
 # Climate and satellite data location
-export HM_CLDATA E923_DATA_PATH PGD_DATA_PATH ECOCLIMAP_DATA_PATH GMTED2010_DATA_PATH 
-HM_CLDATA=/home/harmonie/clim_data
-E923_DATA_PATH=$HM_CLDATA/38h1.1
-PGD_DATA_PATH=$HM_CLDATA/40h1/PGD
-ECOCLIMAP_DATA_PATH=$HM_CLDATA/ECOCLIMAP
-GMTED2010_DATA_PATH=$HM_CLDATA/GMTED
-export HM_SAT_CONST=/home/harmonie/sat_const/cy38h1.2/
-export JBDIR=/home/harmonie/jb_data/
-
+export HM_CLDATA=/home/harmonie/clim_data/43h1
+export GMTED2010_INPUT_PATH=/home/harmonie/clim_data/GMTED2010            # Input data for GMTED topography
+export JBDIR=/home/harmonie/jb_data/40h1
+export HM_SAT_CONST=/home/harmonie/sat_const/cy38h1.2
 
 # svn exclude, set this empty if you also would like to syncronize the svn directories
 export RSYNC_EXCLUDE='--exclude=.svn'
@@ -114,7 +110,7 @@ export NPROMA=-50
 # Disk cleaning levels. See SaniDisk.pl for the options and settings
 export CLEANING_LEVEL=slow
 
-#export SCHEDULER=ECFLOW
+##export SCHEDULER=ECFLOW
 export SCHEDULER=MSMS
 
 # Define hosts and the location of this file on each host
@@ -138,6 +134,7 @@ export CPP="cpp -w" # Fewer warnings from Makeup_configure
 export RSYNC="rsync --no-acls --inplace"
 
 # For (mini-)SMS and mXCDP
+export SMSMETER=${SMSMETER-$HM_LIB/msms/smsmeter}
 export CDP=${CDP-$HM_LIB/msms/sms_cdp}
 export JOBOUTDIR=$HM_DATA                            # directory of job stdout/stderr files
 export PERL_TK=perl                                  # Perl with Tk
@@ -147,9 +144,21 @@ export PERLTKDIR=                                    # the directory of the Perl
 if [ "$SCHEDULER" = "ECFLOW" ]; then
   export ECF_NODE=l1
   export ECF_HOST=$ECF_NODE
-  export ECF_PORT=9251
-  JOBOUTDIR=/nobackup/prod1/cooper/ECF               # Common to all experiments
+  export ECF_PORT=$(( $(id -u) + 10000 ))
+  JOBOUTDIR=/nobackup/forsk/$USER/ECF                # Common to all experiments
   HM_EXP=$JOBOUTDIR/$EXP                             # avoids creating $HM_DATA/$EXP
+fi
+
+# GMKPACK, normally only the location of the ROOTPACK should be changed
+if [ "$MAKEUP" != "yes" ]; then
+  export LIBFRT=_please_define_me_
+  export ROOTPACK=/nobackup/smhid9/sm_uandr/rootpack
+  export GMKROOT=$HM_LIB/util/gmkpack
+  export HOMEPACK=$HM_DATA
+  export HOMEBIN=$HM_DATA/bin
+  export GMKFILE=INTEL.$HARMONIE_CONFIG
+  export GMKTMP=$HM_DATA/gmktmp
+  export PATH=.:$PATH:$GMKROOT/util
 fi
 
 # Directories to exclude when rsync the repository
@@ -181,7 +190,3 @@ export NEMO_DATA_PATH=$HM_DATA/archive/NEMO
 
 # To help trap signals with SLURM
 export SCRIPT_RUNNER=BG_and_Wait
-
-export PATH=/home/harmonie/mars/bin/:$PATH
-export PYTHONPATH=/home/harmonie/mars/lib:$PYTHONPATH
-

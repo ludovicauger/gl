@@ -281,20 +281,25 @@ SELECT CASE (HGRIDTYPE)
       CALL GRIB_GET(IGRIB,'latitudeOfLastGridPointInDegrees',XILA2)
       CALL GRIB_GET(IGRIB,'longitudeOfLastGridPointInDegrees',XILO2)
 
-       LROTPOLE = .FALSE.
-     !
-     CASE ('ROTLATLON ')
-     !
-     ! 4.2.5 Rotated lat/lon grid (HIRLAM/ECMWF)
-     !
-       IF (ICENTER == 98 ) THEN
-         CALL GRIB_GET(IGRIB,'iScansNegatively',ISCAN)
-         CALL GRIB_GET(IGRIB,'jScansPositively',JSCAN)
-         JSCAN=1-JSCAN
-       ELSE
-         CALL GRIB_GET(IGRIB,'iScansNegatively',ISCAN)
-         CALL GRIB_GET(IGRIB,'jScansNegatively',JSCAN)
-       ENDIF
+      LROTPOLE = .FALSE.
+      !
+   CASE ('ROTLATLON ')
+      !
+      ! 4.2.5 Rotated lat/lon grid (HIRLAM/ECMWF)
+      !
+!OV: not needed (except possibly if grid crosses lon=+/-180 deg.)
+!      IF (ICENTER == 98 ) THEN
+!         CALL GRIB_GET(IGRIB,'iScansNegatively',ISCAN)
+!         CALL GRIB_GET(IGRIB,'jScansPositively',JSCAN)
+!         JSCAN=1-JSCAN
+!      ELSE
+!         CALL GRIB_GET(IGRIB,'iScansNegatively',ISCAN)
+!         CALL GRIB_GET(IGRIB,'jScansNegatively',JSCAN)
+!      ENDIF
+      CALL GRIB_GET(IGRIB,'latitudeOfFirstGridPointInDegrees',XRILA1)   
+      CALL GRIB_GET(IGRIB,'longitudeOfFirstGridPointInDegrees',XRILO1)
+      CALL GRIB_GET(IGRIB,'latitudeOfLastGridPointInDegrees',XRILA2)                 
+      CALL GRIB_GET(IGRIB,'longitudeOfLastGridPointInDegrees',XRILO2)         
 
       CALL GRIB_GET(IGRIB,'latitudeOfSouthernPoleInDegrees',XRLAP)                 
       CALL GRIB_GET(IGRIB,'longitudeOfSouthernPoleInDegrees',XRLOP)
@@ -306,17 +311,17 @@ SELECT CASE (HGRIDTYPE)
       IF ( XRILO2 > 180. ) XRILO2 = XRILO2 - 360.
       IF ( XRLOP  > 180. ) XRLOP  = XRLOP  - 360.
 
-       IF ( XRILO1 > 180. ) XRILO1 = XRILO1 - 360.
-
-     !
-     CASE ('ROTGAUSS  ')
-     ! 4.3 Stretched lat,lon grid (Arpege files)
-     !
-       HGRIDTYPE = 'GAUSS     '
-       CALL GRIB_GET(IGRIB,'latitudeOfFirstGridPointInDegrees',XILA1)
-       CALL GRIB_GET(IGRIB,'longitudeOfFirstGridPointInDegrees',XILO1)
-       CALL GRIB_GET(IGRIB,'latitudeOfLastGridPointInDegrees',XILA2)
-       CALL GRIB_GET(IGRIB,'longitudeOfLastGridPointInDegrees',XILO2)
+      XRDX = SIGN(ZRDX,XRILO2-XRILO1)  ! or possibly SIGN(ZRDX,REAL(1-2*ISCAN))
+      XRDY = SIGN(ZRDY,XRILA2-XRILA1)  ! or possibly SIGN(ZRDY,REAL(1-2*JSCAN))
+      !
+   CASE ('ROTGAUSS  ')
+      ! 4.3 Stretched lat,lon grid (Arpege files)
+      !
+      HGRIDTYPE = 'GAUSS     '
+      CALL GRIB_GET(IGRIB,'latitudeOfFirstGridPointInDegrees',XILA1)
+      CALL GRIB_GET(IGRIB,'longitudeOfFirstGridPointInDegrees',XILO1)
+      CALL GRIB_GET(IGRIB,'latitudeOfLastGridPointInDegrees',XILA2)
+      CALL GRIB_GET(IGRIB,'longitudeOfLastGridPointInDegrees',XILO2)
      
       LROTPOLE = .TRUE.
       CALL GRIB_GET(IGRIB,'stretchingFactor',XCOEF)

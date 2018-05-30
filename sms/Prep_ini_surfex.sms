@@ -9,8 +9,7 @@ default.sms:  the default SMS container
  # Only prepare the surfex file if this is the first cycle
  # or if no cycling of any kind is done
 
- is_coldstart=$( cat $WRK/is_coldstart )
- if [ $is_coldstart = "yes" -o $ANASURF = "none" ] ; then
+ if [ $DTG -eq $DTGBEG -o $ANASURF = "none" ] ; then
 
     SURFFILE=$( grep "SURFEX_INI|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
  
@@ -41,7 +40,7 @@ default.sms:  the default SMS container
       SURFDIR=$( dirname $SURFFILE ) 
       [[ -s $SURFDIR ]] || $MKDIR $SURFDIR
 
-      %ENVT% %TASK% $INFILE $SURFFILE || exit
+      %TASK% $INFILE $SURFFILE || exit
 
     fi
  fi 

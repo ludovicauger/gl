@@ -257,16 +257,7 @@ REAL :: zaux, zcond, zloc, ZTSTEP
 !  Start calculations
 !------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('FLAKE_INTERFACE',0,ZHOOK_HANDLE)
-!albedo_ice   = albedo_whiteice_ref 
-!albedo_ice(:)   = EXP(-c_albice_MR*(tpl_T_f-T_sfc(:))/tpl_T_f)
-!albedo_ice(:)   = albedo_whiteice_ref*(1.-albedo_ice) + albedo_blueice_ref*albedo_ice
-albedo_ice(:)   = EXP(-c_albice_MR*(tpl_T_f-MIN(T_sfc(:),tpl_T_f))/tpl_T_f) ! introduces security here with MIN finction
-albedo_ice(:)   = albedo_whiteice_ref*(1.-albedo_ice(:)) + albedo_blueice_ref*albedo_ice(:)
-! Snow is not considered
-!albedo_snow(:)  = albedo_ice(:)  
-albedo_snow(:)  = EXP(-c_albice_MR*(tpl_T_f-MIN(T_sfc(:),tpl_T_f))/tpl_T_f) ! introduces security here with MIN finction 
-albedo_snow(:)   = albedo_drysnow_ref*(1.-albedo_snow(:)) + albedo_meltingsnow_ref*albedo_snow(:)
-
+!
 !------------------------------------------------------------------------------
 !  Set optical characteristics of the lake water, lake ice and snow
 !------------------------------------------------------------------------------
@@ -303,12 +294,10 @@ opticpar_water(JL) = opticpar_medium(1,                       &
    
 !------------------------------------------------------------------------------
 !  Set the rate of snow accumulation
-!------------------------------------------------------------------------------  
+!------------------------------------------------------------------------------
+   
    dMsnowdt_flk = dMsnowdt_in(JL)  
-! Limitation of the snow depth, not to have too much snow
-   if (h_snow_p_flk.GT.3.0) then
-     dMsnowdt_flk = 0.0
-   end if
+   
 !------------------------------------------------------------------------------
 !  Compute solar radiation fluxes (positive downward)
 !------------------------------------------------------------------------------

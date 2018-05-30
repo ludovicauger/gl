@@ -5,7 +5,7 @@
 default.sms:  the default SMS container
 %end
 
- %ENVT% %TASK% %ARGS%
+ %TASK%
 
 %include <end.h>
 

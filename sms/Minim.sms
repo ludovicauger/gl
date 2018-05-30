@@ -5,12 +5,11 @@
 default.sms:  the default SMS container
 %end
 
- export FORGIVE_ME=1
  if [ -s $WRK/var_oper.dat -a $RUNNING_MODE == "operational" ] ; then
     date +"%%Y-%%m-%%d %%T" >> $HM_DATA/severe_warnings.txt
-    echo "Not enough observations for assimilation in Minim or Screening has failed!" >>  $HM_DATA/severe_warnings.txt
+    echo "Not enough observations for assimilation in Minim!" >>  $HM_DATA/severe_warnings.txt
  else
-    %ENVT% %TASK%
+    %TASK%
  fi
 
 %include <end.h>

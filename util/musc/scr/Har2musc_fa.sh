@@ -2,40 +2,48 @@
 #Har2musc_fa.sh 
 #set -x
 #-----------------------------------
-#sh ./Har2musc_fa.sh norr 57.375 13.55 0006 ICMSHHARM+0006.atm ICMSHHARM+0006.sfx Const.Clim.sfx MUSCIN_norr.atm MUSCIN_norr.sfx MUSCIN_norr.pgd
-#
+#sh ./Har2musc_fa.sh hai43m 65.04 24.56  ICMSHHARM_2017100406+0006_metco ICMSHHARM_2017100406+0006.sfx_metco Const.Clim.sfx_43FI
+#sh ./Har2musc_fa.sh hai40m 65.04 24.56  ICMSHHARM_2017100406+0006_metco ICMSHHARM_2017100406+0006.sfx_metco Const.Clim.sfx_40metco
 #A script (template) to extract atmospheric and surface input for MUSC
-#from HARMONIE AROME/ALADIN files by using gl compiled in this experiment
-#Please obtain the 3D input files from the nearest 3D experiment or ...
-#haratm=${5-ICMSHHARM+${LL}.atm}
-#harsfx=${6-ICMSHHARM+${LL}.sfx}
-#harpgd=${7-Const.Clim.sfx}
+#from HARMONIE AROME/ALADIN files by using gl 
 #
-#$1 = Experiment/location identifier [your choice]
+#$1 = Location/experiment id
 #$2 = Latitude of the point to be picked
-#$3 = Longitude of the point to be picked [defaults: Norrköping]
-#$4 = Input forecast length [default 0006h]
-#$5 = HARMONIE atmospheric output FA file [default: ICMSHHARM+(fc length).atm] 
-#$6 = HARMONIE surface output FA file [default: ICMSHHARM+(fc length).sfx]
-#$7 = HARMONIE PGD physiography file LFI file [default: Const.Clim.sfx]
-#$8 = MUSC atmospheric input FA file [default: MUSCIN_$expid.atm]
-#$9 = MUSC surface input FA file [default: MUSCIN_$expid.sfx]
-#$10 = MUSC PGD physiography file FA file [default: MUSCIN_$expid.pgd]
+#$3 = Longitude of the point to be picked [defaults: Hailuoto Marjaniemi]
+#$4 = HARMONIE atmospheric output FA file [default: ICMSHHARM+(fc length).atm]
+#$5 = HARMONIE surface output FA file [default: ICMSHHARM+(fc length).sfx]     
+#$6 = HARMONIE PGD physiography file LFI file [default: Const.Clim.sfx]	      
+#$7 = MUSC atmospheric input FA file [default: MUSCIN_$id.fa]		      
+#$8 = MUSC surface input FA file [default: MUSCIN_$id.sfx]		      
+#$9 = MUSC PGD physiography file FA file [default: MUSCIN_$id.pgd]           
 
-expid=${1-norr}
-ALAT=${2-57.375}
-ALON=${3-13.55}
-LL=${4-0006}
-haratm=${5-ICMSHHARM+${LL}.atm}
-harsfx=${6-ICMSHHARM+${LL}.sfx}
-harpgd=${7-Const.Clim.sfx}
-muscatm=${8-MUSCIN_${expid}.atm}
-muscsfx=${9-MUSCIN_${expid}.sfx}
-muscpgd=${10-MUSCIN_${expid}.pgd}
+#gl=/data/scratch/musc40h1.radiation/test40rb/lib/bin/gl
+gl=${ownbin}/gl # WE NEED gl WHO UNDERSTANDS MUSC SURFEX FA FORMAT!
 
+
+#Hailuoto Marjaniemi 02873
+eid=${1-hai43m}
+ALAT=${2-65.04}
+ALON=${3-24.56}
+
+LL=0006
+haratm=${4-ICMSHHARM+${LL}.atm}
+harsfx=${5-ICMSHHARM+${LL}.sfx}
+harpgd=${6-Const.Clim.sfx}
+
+muscatm=${7-MUSCIN_${eid}.atm}
+muscsfx=${8-MUSCIN_${eid}.sfx}
+muscpgd=${9-MUSCIN_${eid}.pgd}
+
+#Krasnya Polyana:
+#ALAT=${2-43.683}
+#ALON=${3-40.20}
 #Sodankylä:
 #ALAT=${2-67.362}
 #ALON=${3-26.638}
+#Helsinki:
+#ALAT=${2-60.90}
+#ALON=${3-24.90}
 #Helsinki:
 #ALAT=${2-60.90}
 #ALON=${3-24.90}
@@ -46,9 +54,6 @@ muscpgd=${10-MUSCIN_${expid}.pgd}
 PHYSICS=arome
 SURFACE=surfex
 GSIZE=25000.
-
-#Link the ecoclimap binaries
-ln -s ${MUSC_CONSTANTS}/ecoclimap/*.bin .
 
 # interpolation namelists - note coordinates of the point in both!
 # OUTPUT_FORMAT     = 'MUSC_FORCING_FA',
@@ -187,8 +192,6 @@ cat > naminterp_sfx <<EOF
 /
 EOF
 
-#call gl, which is assumed to be on the PATH
-
 test -e  ${muscatm}      && rm -f ${muscatm}
 test -e  ${muscsfx}      && rm -f ${muscsfx}
 test -e  ${muscpgd}      && rm -f ${muscpgd}
@@ -199,29 +202,16 @@ rm *.des  gl-*log
 
 # HARMONIE ATMOSPHERIC TO MUSC FA
 
-gl -l -n naminterp_atm ${haratm} -o ${muscatm} > gl-atm.log || exit
-
-# Generate atmospheric MUSC ASCII file for further editing etc
-
-test -e  ${muscatm}.ascii && rm -f ${muscatm}.ascii
-cat > naminterp_atm_ascii << EOF
-
-&NAMINTERP
-  OUTPUT_FORMAT     = 'MUSC_ATM_ASCII',
-  INPUT_FORMAT      = 'FA',
-  OUTGEO%PROJECTION =  -1,
-/
-EOF
-
-gl -l -n naminterp_atm_ascii ${muscatm} -o ${muscatm}.ascii -igd > gl-fa2ascii.log || exit
+${gl} -l -n naminterp_atm ${haratm} -o ${muscatm} > gl-atm.log || exit
 
 # Generate MUSC PREP from HARMONIE SFX 
 
-gl -l -n naminterp_sfx ${harsfx} -o ${muscsfx} > gl-sfx.log || exit
+${gl} -l -n naminterp_sfx ${harsfx} -o ${muscsfx} > gl-sfx.log || exit
 
 # Generate MUSC PGD from HARMONIE PGD 
 
-gl -l -n naminterp_sfx ${harpgd} -o ${muscpgd} > gl-pgd.log || exit
+${gl} -l -n naminterp_sfx ${harpgd} -o ${muscpgd} > gl-pgd.log || exit
+
 
 rm -f fort.10 *.des
 
@@ -234,11 +224,11 @@ echo
 echo PLEASE FIND MUSC INITIAL FILES for your experiment: $EXP
 echo
 echo "ATMOSPHERE:  " ${muscatm}
-echo "+ bonus      " ${muscatm}.ascii 
 echo "SURFACE:     " ${muscsfx}
 echo "PHYSIOGRAPHY:" ${muscpgd}
 echo 
+echo
 echo Copy them to your MUSC experiment directory!
 echo $MU_WD
-echo
+echo If needed, convert and edit the files with fa-ascii-fa.sh
 echo ================================================================================

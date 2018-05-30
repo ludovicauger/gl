@@ -9,7 +9,7 @@ MOD=mod
 NPES=4
 
 FOPT=-O0 -fbacktrace -fno-second-underscore -fbounds-check -Wall -pedantic-errors -pedantic \
-     -finit-integer=-666 -finit-real=snan -finit-logical=false -fcheck-array-temporaries 
+     -finit-integer=-666 -finit-real=nan -finit-logical=false -fcheck-array-temporaries -ffree-line-length-none
 
 COPT=-O0 -rdynamic
 
@@ -119,5 +119,6 @@ bufr_filter.o:  FCFLAGS := $(subst -Wall -pedantic-errors -pedantic,,$(FCFLAGS))
 bufr_obs_filter.o:  FCFLAGS := $(subst -Wall -pedantic-errors -pedantic,,$(FCFLAGS))
 bufr_screen_synop_rain_gauges.o :  FCFLAGS := $(subst -Wall -pedantic-errors -pedantic,,$(FCFLAGS))
 do_stat.o :  FCFLAGS := $(subst -Wall -pedantic-errors -pedantic,,$(FCFLAGS))
-facilo.o :  FCFLAGS := $(subst -Wall -pedantic-errors -pedantic,,$(FCFLAGS))
+falais.o :  FCFLAGS := $(subst -Wall -pedantic-errors -pedantic,,$(FCFLAGS))
 fareor.o :  FCFLAGS := $(subst -Wall -pedantic-errors -pedantic,,$(FCFLAGS))
+fasgra.o :  FCFLAGS := $(subst -Wall -pedantic-errors -pedantic,,$(FCFLAGS))

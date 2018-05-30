@@ -304,11 +304,6 @@ WRITE (KLUOUT,'(A)') 'MODE_READ_GRIB:READ_GRIB_LAND_MASK: | Reading land mask fr
 SELECT CASE (HINMODEL)
   CASE ('ECMWF ')
     CALL READ_GRIB(HGRIB,KLUOUT,172,IRET,PMASK) 
-    IF ( IRET /= 0 ) THEN
-      WRITE(KLUOUT,'(A)')' | param 172 not found, try with SHORTNAME=lsm instead '
-      CALL READ_GRIB(HGRIB,KLUOUT,172,IRET,PMASK, &
-           & SHORTNAME='lsm') 
-    ENDIF
   CASE ('ARPEGE','ALADIN','MOCAGE')
     CALL READ_GRIB(HGRIB,KLUOUT,81,IRET,PMASK)          
   CASE ('HIRLAM')        
@@ -590,90 +585,6 @@ IF (SIZE(PMASK)==SIZE(PSST)) &
 !
 IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_SST',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_GRIB_SST
-
-
-!     ###########################
-      SUBROUTINE READ_GRIB_SIC(HGRIB,KLUOUT,HINMODEL,PMASK,PSIC)
-!     ###########################
-
-USE MODD_SURF_PAR,   ONLY : XUNDEF
-USE MODD_GRID_GAUSS, ONLY : NINLA, NINLO
-USE MODD_PREP,       ONLY : CINGRID_TYPE
-
-USE MODD_CSTS,       ONLY : XPI
-
-USE MODI_ABOR1_SFX
-
-USE NN_EXTRAPOLATE
-!
-IMPLICIT NONE
-!
-CHARACTER(LEN=*),     INTENT(IN)  :: HGRIB     ! Grib file name
-INTEGER,              INTENT(IN)  :: KLUOUT    ! logical unit of output listing
-CHARACTER(LEN=6),     INTENT(IN)  :: HINMODEL  ! Grib originating model
-REAL, DIMENSION(:),   INTENT(IN)  :: PMASK     ! grib land mask
-REAL, DIMENSION(:),   POINTER     :: PSIC      ! 
-!
-!* local variables
-!  ---------------
-INTEGER                           :: IL, JL, NUNDEF
-INTEGER(KIND=kindOfInt)           :: IRET
-REAL, POINTER                     :: ZSST     (:),  &       ! surface temperature
-                                     ZLATS_RAW(:),  &
-                                     ZLONS_RAW(:)
-REAL, POINTER                     :: Z_SIC (:,:),   &
-                                     Z_LATS(:,:),   &
-                                     Z_LONS(:,:)
-REAL, ALLOCATABLE                 :: Z_SDF (:,:),   & ! signed distance field
-                                     Z_SDFT(:,:),   &
-                                     Z_UN  (:,:),   &
-                                     Z_UNX (:,:),   &
-                                     Z_UNY (:,:),   &
-                                     Z_DX  (:,:),   &
-                                     Z_DY  (:,:)
-INTEGER :: ILTYPE, ILEV1
-!
-REAL  :: ZMIN, ZMAX  ! Min and max values
-!
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-!-------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_SIC',0,ZHOOK_HANDLE)
-
-write(*,*) HINMODEL
-!
-IF (HINMODEL=='HIRLAM') THEN
-  CALL ABOR1_SFX('MODE_READ_GRIB:READ_GRIB_SIC:OPTION NOT SUPPORTED '//HINMODEL)
-ELSEIF (HINMODEL=='ECMWF' .OR. HINMODEL=='ALADIN') THEN
-  CALL READ_GRIB(HGRIB,KLUOUT,31,IRET,PSIC, PLATS = ZLATS_RAW, PLONS = ZLONS_RAW)
-  IF (IRET /= 0) THEN
-    CALL ABOR1_SFX('MODE_READ_GRIB_SIC: SEA ICE CONCENTRATION MISSING ')
-  END IF
-
-  !CALL READ_GRIB(HGRIB,KLUOUT,235,IRET,ZSST)
-  IF (IRET /= 0) THEN
-    CALL ABOR1_SFX('MODE_READ_GRIB_SST: SEA SURFACE TEMPERATURE MISSING ')
-  END IF
-ELSE
-  CALL ABOR1_SFX('MODE_READ_GRIB:READ_GRIB_SIC:OPTION NOT SUPPORTED '//HINMODEL)
-ENDIF
-
-!IF( CINGRID_TYPE == 'GAUSS     ' .AND. ANY( ABS(PSIC)>1.1 ) ) THEN 
-IF( ANY( ABS(PSIC)>1.1 ) ) THEN 
-!    IF( .NOT. ALL( NINLO(:) == NINLO(1) ) ) THEN
-!        CALL ABOR1_SFX( 'Data on non-uniform grid, cant extrapolate...' )
-!    END IF 
-
-    CALL NEAREST_NEIGHBOUR_EXTRAPOLATE( PSIC, ZLONS_RAW, ZLATS_RAW, PSIC >= 0. .AND. PSIC <= 1. )
-
-!    !DEALLOCATE( ZSST )
-END IF
-
-!IF (SIZE(PMASK)==SIZE(PSIC)) &
-!  WHERE (PMASK(:)/=0.) PSIC = XUNDEF
-!
-IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_SIC',1,ZHOOK_HANDLE)
-END SUBROUTINE READ_GRIB_SIC
 
 !-------------------------------------------------------------------
 !     ###########################

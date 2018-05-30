@@ -1,11 +1,13 @@
 !     #########
-SUBROUTINE DIAG_FLAKE_n(HPROGRAM,                                                 &
+SUBROUTINE DIAG_FLAKE_n (DGF, &
+                         HPROGRAM,                                                 &
                             PRN, PH, PLE, PLEI, PGFLUX, PRI, PCD, PCH, PCE, PQS,    &
                             PZ0, PZ0H, PT2M, PTS, PQ2M, PHU2M, PZON10M, PMER10M,    &
                             PSWD, PSWU, PLWD, PLWU, PSWBD, PSWBU, PFMU, PFMV,       &
                             PRNC, PHC, PLEC, PGFLUXC, PSWDC, PSWUC, PLWDC,          &
                             PLWUC, PFMUC, PFMVC, PT2M_MIN, PT2M_MAX, PLEIC,         &
-                            PHU2M_MIN, PHU2M_MAX, PWIND10M, PWIND10M_MAX            )
+                            PHU2M_MIN, PHU2M_MAX, PWIND10M, PWIND10M_MAX,           &
+                            PEVAP, PEVAPC, PSUBL, PSUBLC                            )
 !     ###############################################################################
 !
 !!****  *DIAG_FLAKE_n * - diagnostics for lakes
@@ -27,20 +29,11 @@ SUBROUTINE DIAG_FLAKE_n(HPROGRAM,                                               
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    01/2004
-!!      Modified    03/2018 : cumulated diag & t2m min/max
+!!       V.Masson   10/2013 Adds min and max 2m parameters
+!!      Modified    04/2013 P.LeMoigne : cumulated diag & t2m min/max
 !!------------------------------------------------------------------
 !
 
-!
-USE MODD_SURF_PAR,     ONLY : XUNDEF
-USE MODD_FLAKE_n,      ONLY : TTIME
-USE MODD_DIAG_FLAKE_n, ONLY : N2M, LSURF_BUDGET, LCOEF, LSURF_BUDGETC, LSURF_VARS, &
-                                  XRN, XH, XLE, XLEI, XGFLUX, XRI, XCD, XCH, XCE,  &
-                                  XQS, XZ0, XZ0H, XT2M, XQ2M, XHU2M, XZON10M, XMER10M,  &
-                                  XSWD, XSWU, XSWBD, XSWBU, XLWD, XLWU, XFMU, XFMV,&
-                                  XRNC, XHC, XLEC, XGFLUXC, XSWDC, XSWUC, XLWDC,   &
-                                  XLWUC, XFMUC, XFMVC, XT2M_MIN, XT2M_MAX, XLEIC,  &
-                                  XDIAG_TS, XHU2M_MIN, XHU2M_MAX, XWIND10M, XWIND10M_MAX  
 !
 !
 USE MODD_DIAG_FLAKE_n, ONLY : DIAG_FLAKE_t
@@ -86,13 +79,15 @@ REAL, DIMENSION(:), INTENT(OUT) :: PLWD     ! incoming long-wave radiation (W/m2
 REAL, DIMENSION(:), INTENT(OUT) :: PLWU     ! upward long-wave radiation (W/m2)
 REAL, DIMENSION(:,:), INTENT(OUT) :: PSWBD  ! incoming short-wave radiation by spectral band (W/m2)
 REAL, DIMENSION(:,:), INTENT(OUT) :: PSWBU  ! upward short-wave radiation by spectral band (W/m2)
-REAL, DIMENSION(:), INTENT(OUT) :: PFMU     ! zonal momentum flux (m2/s2)
-REAL, DIMENSION(:), INTENT(OUT) :: PFMV     ! meridian momentum flux (m2/s2)
+REAL, DIMENSION(:), INTENT(OUT) :: PFMU     ! zonal momentum flux (Pa)
+REAL, DIMENSION(:), INTENT(OUT) :: PFMV     ! meridian momentum flux (Pa)
 REAL, DIMENSION(:), INTENT(OUT) :: PRNC     ! Net radiation       (J/m2)
 REAL, DIMENSION(:), INTENT(OUT) :: PHC      ! Sensible heat flux  (J/m2)
 REAL, DIMENSION(:), INTENT(OUT) :: PLEC     ! Total latent heat flux    (J/m2)
 REAL, DIMENSION(:), INTENT(OUT) :: PLEIC    ! Sublimation latent heat flux    (J/m2)
 REAL, DIMENSION(:), INTENT(OUT) :: PGFLUXC  ! Storage flux        (J/m2)
+REAL, DIMENSION(:), INTENT(OUT) :: PEVAPC   ! Total evapotranspiration  (kg/m2/s)
+REAL, DIMENSION(:), INTENT(OUT) :: PSUBLC   ! Sublimation (kg/m2/s)
 REAL, DIMENSION(:), INTENT(OUT) :: PSWDC    ! incoming short wave radiation (J/m2)
 REAL, DIMENSION(:), INTENT(OUT) :: PSWUC    ! outgoing short wave radiation (J/m2)
 REAL, DIMENSION(:), INTENT(OUT) :: PLWDC    ! incoming long wave radiation (J/m2)
@@ -147,36 +142,21 @@ IF (DGF%LSURF_BUDGETC) THEN
   PFMVC     = DGF%XFMVC
 END IF
 !
-IF (LSURF_BUDGETC) THEN
-  PRNC      = XRNC
-  PHC       = XHC
-  PLEC      = XLEC
-  PLEIC     = XLEIC
-  PGFLUXC   = XGFLUXC
-  PSWDC     = XSWDC
-  PSWUC     = XSWUC
-  PLWDC     = XLWDC
-  PLWUC     = XLWUC
-  PFMUC     = XFMUC
-  PFMVC     = XFMVC
-END IF
+IF (DGF%N2M>=1 .OR. DGF%LSURF_BUDGET .OR. DGF%LSURF_BUDGETC) PTS = DGF%XDIAG_TS
 !
-IF (N2M>=1 .OR. LSURF_BUDGET .OR. LSURF_BUDGETC) PTS = XDIAG_TS
-!
-IF (N2M>=1) THEN
-  PRI      = XRI 
-  PTS      = XTS
-  PT2M     = XT2M
-  PT2M_MIN = XT2M_MIN
-  PT2M_MAX = XT2M_MAX  
-  PQ2M     = XQ2M
-  PHU2M    = XHU2M
-  PHU2M_MIN= XHU2M_MIN
-  PHU2M_MAX= XHU2M_MAX
-  PZON10M  = XZON10M
-  PMER10M  = XMER10M
-  PWIND10M = XWIND10M
-  PWIND10M_MAX = XWIND10M_MAX
+IF (DGF%N2M>=1) THEN
+  PRI      = DGF%XRI
+  PT2M     = DGF%XT2M
+  PT2M_MIN = DGF%XT2M_MIN
+  PT2M_MAX = DGF%XT2M_MAX  
+  PQ2M     = DGF%XQ2M
+  PHU2M    = DGF%XHU2M
+  PHU2M_MIN= DGF%XHU2M_MIN
+  PHU2M_MAX= DGF%XHU2M_MAX
+  PZON10M  = DGF%XZON10M
+  PMER10M  = DGF%XMER10M
+  PWIND10M = DGF%XWIND10M
+  PWIND10M_MAX = DGF%XWIND10M_MAX
 END IF
 !
 IF (DGF%LCOEF) THEN

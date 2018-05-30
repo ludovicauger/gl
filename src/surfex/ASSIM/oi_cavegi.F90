@@ -30,7 +30,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! lecture des coefficients polynomiaux
 !
 IF (LHOOK) CALL DR_HOOK('OI_CAVEGI',0,ZHOOK_HANDLE)
-OPEN(61)
+!
 DO J=1,24
 
   READ(61,'(6X,8F10.4)') PVGAT1(J),PVGAT2(J),PVGAT3(J),&
@@ -46,7 +46,6 @@ DO J=1,24
                          PVGCH1(J),PVGCH2(J)    
 
 ENDDO
-CLOSE(61)
 !
 DO J = 1,24 
 

@@ -34,18 +34,12 @@ USE MODD_SURF_ATM_n, ONLY : SURF_ATM_t
 USE MODD_SURFEX_MPI, ONLY : NRANK, NPIO
 !
 USE MODD_SURF_PAR,       ONLY : XUNDEF
-USE MODD_SURF_ATM_n,     ONLY : CSEA,NR_SEA,XZS,XNATURE
-USE MODD_SEAFLUX_n,      ONLY : XSST, XICE, LHANDLE_SIC, LSIC_FROM_FILE, XSIC
-USE MODD_SURF_ATM_GRID_n,ONLY : XLAT, XLON
-USE MODN_IO_OFFLINE,     ONLY : CPGDFILE,CPREPFILE
+USE MODD_ASSIM,          ONLY : NPRINTLEV,LAESST,LEXTRAP_SEA
+!
+!
 USE YOMHOOK,             ONLY : LHOOK,DR_HOOK
 USE PARKIND1,            ONLY : JPRB
-
-USE MODD_PREP_SEAFLUX,   ONLY : CFILE_SIC,CTYPE_SIC
-USE MODN_PREP_SURF_ATM,  ONLY : CFILE, CFILETYPE, CFILEPGD, CFILEPGDTYPE
-
-USE MODI_GET_LUOUT
-
+!
 USE MODI_ABOR1_SFX
 USE MODI_PACK_SAME_RANK
 USE MODI_OI_HOR_EXTRAPOL_SURF
@@ -74,27 +68,16 @@ REAL(KIND=JPRB), DIMENSION (:), INTENT(IN) ::  PLAT_IN
 !
 !-------------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB)                                 :: ZHOOK_HANDLE
-INTEGER                                         :: IRESP,I
-REAL                                            :: ZFMAX,  &
-                                                   ZFMIN,  &
-                                                   ZFMEAN
-REAL,               DIMENSION( KI )             :: ZT2INC, &
-                                                   ZTCLS,  &
-                                                   ZSST,   &
-                                                   PSST,   &
-                                                   PTS,    &
-                                                   ZSSTINC,&
-                                                   ZSIC
-REAL,   ALLOCATABLE,DIMENSION( : )              :: PLON,   &
-                                                   PLAT,   &
-                                                   ZALT
-LOGICAL,ALLOCATABLE,DIMENSION( : )              :: OINTERP_SST
-
-CHARACTER( LEN = 28 ), SAVE      :: YPGDFILE     = '                            '
-CHARACTER( LEN = 6  ), SAVE      :: YPGDFILETYPE = '      '
-
-INTEGER                          :: ILUOUT
+REAL, DIMENSION(KI) :: ZALT
+REAL, DIMENSION(KI) :: ZSST
+REAL, DIMENSION(KI) :: ZSST0
+REAL, DIMENSION(KI) :: ZSSTINC
+REAL, DIMENSION(:), ALLOCATABLE :: ZSST01, ZSST1, ZLON1, ZLAT1, ZALT1 
+REAL :: ZFMAX, ZFMIN, ZFMEAN
+LOGICAL, DIMENSION(KI) :: GINTERP_SST
+LOGICAL, DIMENSION(:), ALLOCATABLE :: GINTERP_SST1
+INTEGER  :: IRESP, I, J, J1, IS1
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('ASSIM_SEA_N',0,ZHOOK_HANDLE)
 !
@@ -204,21 +187,8 @@ ZSSTINC(:) = ZSST(:) - S%XSST(:)
 IF (KI>0) WRITE(*,*) 'Mean SST increments over SEA   ',SUM(ZSSTINC)/KI
 !
 ! Setting modified variables
-XSST=PSST
-
-write(*,*) 'Updating SEA ICE state.'
-ZSIC = PSIC_IN
-! Consistency check
-WHERE(XSST(:) > 273.15 .AND. ABS(ZSIC(:)) > 0)
-  WHERE( ZSIC(:) < 0.001 ) ZSIC(:) = 0.0
-  WHERE( XSST(:) > 275.0 ) ZSIC(:) = 0.0
-ENDWHERE
-CALL XICE%ASSIM(YPROGRAM, ZSIC)
-
-IF( LHANDLE_SIC .AND. LSIC_FROM_FILE ) THEN
-  XSIC(:) = ZSIC(:)
-END IF
-
+S%XSST(:) = ZSST(:)
+!
 IF (LHOOK) CALL DR_HOOK('ASSIM_SEA_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------

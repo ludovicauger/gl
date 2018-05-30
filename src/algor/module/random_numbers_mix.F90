@@ -139,10 +139,10 @@ SUBROUTINE INITIALIZE_RANDOM_NUMBERS (KSEED, YD_STREAM)
   INTEGER(KIND=JPIM),                INTENT(IN   ) :: KSEED
   TYPE(RANDOMNUMBERSTREAM), INTENT(INOUT) :: YD_STREAM
   
-  INTEGER(KIND=JPIM), PARAMETER     :: jpmask=123459876
-  INTEGER(KIND=JPIM), PARAMETER     :: jpwarmup_shft=64, jpwarmup_lfg=999
-  INTEGER(KIND=JPIM)                :: idum,jk,jj,jbit
-  REAL(KIND=JPRB), DIMENSION(jpwarmup_lfg)   :: zwarmup
+  INTEGER, PARAMETER :: JPMASK=123459876
+  INTEGER(KIND=JPIM), PARAMETER     :: JPWARMUP_SHFT=64, JPWARMUP_LFG=999
+  INTEGER(KIND=JPIM)                :: IDUM,JK,JJ,JBIT
+  REAL(KIND=JPRB), DIMENSION(JPWARMUP_LFG)   :: ZWARMUP
 
   !-------------------------------------------------------------------------------
   ! Initialize the buffer using a binary shift register (Burns and Pryor, 1999).

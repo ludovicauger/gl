@@ -2,10 +2,11 @@
 %include <hosts.h>
 
 %manual
-default.sms:  the default SMS container
+Listen4Makegrib
 %end
 
-%ENVT% %TASK% %ARGS%
+
+%ENVT% perl -S Listen2file.pl Makegrib %ARGS%
 
 %include <end.h>
 

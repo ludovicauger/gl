@@ -28,7 +28,8 @@ SUBROUTINE RRTM_RTRN1A_140GP(YDDIMV,KIDIA,KFDIA,KLEV,K_ISTART,K_IEND,K_ICLDLYR,P
 !      NEC/FC        05-Oct-2009 Optimisations
 !      P.Marguinaud  05-Jul-2011 Fix array bounds + Cleaning
 !     JJMorcrette 20110613 flexible number of g-points
-!      M.Derkova     14-04-2016 Bugfix out of bounds in radcode, after Ulf
+!      Y.Seity       23-Mar-2015 Fix array bounds problem
+!      R. El Khatib  19-may-2016 Optimization for Intel compiler
 ! ---------------------------------------------------------------------------
 
 USE YOMDIMV  , ONLY : TDIMV

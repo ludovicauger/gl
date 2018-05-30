@@ -100,7 +100,7 @@ SUBROUTINE APLMINI ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !     --------------
 !        08-10, Passing q vapour as argument to ACEVMEL - B. Catry
 !        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
-!        J. Masek  (Dec 2016): Exponential-random cloud overlap with variable
+!        J. Masek  (Apr 2016): Exponential-random cloud overlap with variable
 !                              decorrelation depth.
 !-----------------------------------------------------------------------
 
@@ -109,8 +109,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST    ,ONLY : RTT
 
-USE YOMPHY    ,ONLY : LAB12 
-USE YOMPHY0   ,ONLY : REVAPN
+USE YOMPHY    ,ONLY : YRPHY
+USE YOMPHY0   ,ONLY : YRPHY0
 
 !-----------------------------------------------------------------------
 

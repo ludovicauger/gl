@@ -28,7 +28,6 @@
  NAM_ISBA=>{
   CISBA          => '"3-L",',
   NGROUND_LAYER  => '3,',
-  NPATCH         => $ENV{NPATCH},
  },
 );
 
@@ -79,16 +78,8 @@
  NAM_PGD_SCHEMES=>{
     CNATURE => '"ISBA ",',
     CSEA    => '"SEAFLX",',
-    CWATER  => '"'."$ENV{SURFEX_LAKES}".'",',
+    CWATER  => '"WATFLX",',
     CTOWN   => '"TEB ",',
- },
- NAM_FLAKEn=>{
-    LSEDIMENTS => '.FALSE.',
- },
- NAM_DATA_FLAKE=>{
-    YWATER_DEPTH         => '"GlobalLakeDepth"',
-    YWATER_DEPTHFILETYPE => '"DIRECT"',
-    YWATER_DEPTH_STATUS  => '"GlobalLakeStatus"',
  },
 );
 
@@ -112,7 +103,7 @@
     NICE_LAYER             =>'4,',
  },
  NAM_PREP_SEAFLUX=>{
-    CFILE_SIC           =>'"INFILE",',
+    CFILE_SIC           =>'"CFILE_SIC",',
     CTYPE_SIC           =>'"GRIB  "',
  },
  NAM_SIMPLE_ICE=>{
@@ -131,7 +122,7 @@
 
 %isba_prep=(
  NAM_PREP_ISBA=>{
-   LISBA_CANOPY  => $ENV{LISBA_CANOPY}.",",
+   LISBA_CANOPY  => '.TRUE.,',
    LEXTRAP_TG    => '.TRUE.,',
    LEXTRAP_WG    => '.TRUE.,',
    LEXTRAP_WGI   => '.TRUE.,',
@@ -168,9 +159,6 @@
    NMONTH     =>'NMONTH,',
    NDAY       =>'NDAY,',
    XTIME      =>'XTIME,',
- },
- NAM_PREP_FLAKE=>{
-   LCLIM_LAKE   => '.TRUE.,',
  },
 );
 
@@ -238,10 +226,8 @@
    XRIMAX=>'0.0,',
  },
  NAM_DIAG_SURFn=>{
-   N2M      =>'2,',
    LSURF_BUDGET      => '.TRUE.,',
-   LSURF_BUDGETC     => '.TRUE.,',
-   LRESET_BUDGETC    => '.TRUE.,',
+   N2M      =>'2,',
    LCOEF             => '.TRUE.,',
    LSURF_VARS        => '.TRUE.,',
  },
@@ -284,7 +270,6 @@
     LSIC_FROM_FILE         =>'.TRUE.,',
     CSEA_ICE               =>'"SICE",',
     NICE_LAYER             =>'4,',
-    LMISSING_ICE_VARIABLES =>'.FALSE.,',
  },
  NAM_SIMPLE_ICE=>{
    LICE_HAS_SNOW       =>'.FALSE.,',
@@ -297,7 +282,15 @@
  
 },
  NAM_PREP_SEAFLUX=>{
+    CFILE_SIC          => 'CFILE_SIC,',
+    CTYPE_SIC          => '"GRIB  "',
     LSEA_SBL           => '.FALSE.',
+ },
+ NAM_PREP_SIMPLE_ICE=>{
+    LINIT_FROM_SST             =>'.TRUE.,',
+    LPREP_ONLY_NEW_ICE         =>'.TRUE.,',
+    LEXTRAPOLATE_FROM_FORECAST =>'.TRUE.,',
+    CFORECAST_GRIB             =>'CFORECAST_GRIB',
  },
 );
 
@@ -331,15 +324,6 @@
    LECSST              => 'LECSST,',
    LAROME              => 'LAROME,',
    NPRINTLEV           => '1,',
- },
- NAM_DIAG_SURFn=>{
-   N2M                 => '2,',
- },
- NAM_DIAG_SURF_ATMn=>{
-   LT2MMW              => '.TRUE.,',
- },
- NAM_DIAG_ISBAn=>{
-   LPATCH_BUDGET       => '.TRUE.,',
  },
 );
 

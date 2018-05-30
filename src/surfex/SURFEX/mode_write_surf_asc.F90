@@ -249,7 +249,8 @@ IF (LHOOK) CALL DR_HOOK('MODE_WRITE_SURF_ASC:WRITE_SURFC0_ASC',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFC0_ASC
 !
 !     #############################################################
-      SUBROUTINE WRITE_SURFX1_ASC(HREC,PFIELD,KRESP,HCOMMENT,HDIR,PMISS)
+      SUBROUTINE WRITE_SURFX1_ASC (&
+                                   HREC,PFIELD,KRESP,HCOMMENT,HDIR)
 !     #############################################################
 !
 !!****  * - routine to fill a write 1D array for the externalised surface 
@@ -288,7 +289,6 @@ INTEGER,             INTENT(OUT):: KRESP    ! KRESP  : return-code if a problem 
                                             ! 'H' : field with
                                             !       horizontal spatial dim.
                                             ! '-' : no horizontal dim.
-REAL, INTENT(IN), OPTIONAL :: PMISS
 !*      0.2   Declarations of local variables
 !
 INTEGER :: ISIZE, J
@@ -317,11 +317,7 @@ IF (HDIR=='-') THEN
   ZWORK(1:ISIZE) = PFIELD
 ELSE
   ISIZE = SIZE(ZWORK)
-  IF (PRESENT(PMISS)) THEN
-    CALL GATHER_AND_WRITE_MPI(PFIELD,ZWORK,NMASK,PMISS)
-  ELSE
   CALL GATHER_AND_WRITE_MPI(PFIELD,ZWORK,NMASK)
-  END IF
 ENDIF
 !
 IF (NRANK==NPIO) THEN
@@ -353,7 +349,8 @@ IF (LHOOK) CALL DR_HOOK('MODE_WRITE_SURF_ASC:WRITE_SURFX1_ASC',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFX1_ASC
 !
 !     #############################################################
-      SUBROUTINE WRITE_SURFX2_ASC(HREC,PFIELD,KRESP,HCOMMENT,HDIR,PMISS)
+      SUBROUTINE WRITE_SURFX2_ASC (&
+                                   HREC,PFIELD,KRESP,HCOMMENT,HDIR)
 !     #############################################################
 !
 !!****  * - routine to fill a write 2D array for the externalised surface 
@@ -392,7 +389,6 @@ INTEGER,                  INTENT(OUT):: KRESP    ! KRESP  : return-code if a pro
                                                  ! 'H' : field with
                                                  !       horizontal spatial dim.
                                                  ! '-' : no horizontal dim.
-REAL, INTENT(IN), OPTIONAL :: PMISS
 !*      0.2   Declarations of local variables
 ! 
 INTEGER :: ISIZE
@@ -421,11 +417,7 @@ IF (HDIR=='-') THEN
   ZWORK(1:ISIZE,:) = PFIELD(:,:)
 ELSE
   ISIZE = SIZE(ZWORK,1)
-  IF (PRESENT(PMISS)) THEN
-    CALL GATHER_AND_WRITE_MPI(PFIELD,ZWORK,NMASK,PMISS)
-  ELSE
   CALL GATHER_AND_WRITE_MPI(PFIELD,ZWORK,NMASK)
-  END IF
 ENDIF
 !
 IF (NRANK==NPIO) THEN
@@ -457,7 +449,8 @@ IF (LHOOK) CALL DR_HOOK('MODE_WRITE_SURF_ASC:WRITE_SURFX2_ASC',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFX2_ASC
 !
 !     #############################################################
-      SUBROUTINE WRITE_SURFN1_ASC(HREC,KFIELD,KRESP,HCOMMENT,HDIR,KMISS)
+      SUBROUTINE WRITE_SURFN1_ASC (&
+                                   HREC,KFIELD,KRESP,HCOMMENT,HDIR)
 !     #############################################################
 !
 !!****  * - routine to write an integer array
@@ -496,7 +489,6 @@ INTEGER,                INTENT(OUT):: KRESP    ! KRESP  : return-code if a probl
                                                ! 'H' : field with
                                                !       horizontal spatial dim.
                                                ! '-' : no horizontal dim.
-INTEGER, INTENT(IN), OPTIONAL :: KMISS
 !*      0.2   Declarations of local variables
 !
 INTEGER :: ISIZE
@@ -523,11 +515,7 @@ IF (HDIR=='-' .OR. HREC=='-') THEN
   IWORK(1:ISIZE) = KFIELD
 ELSE
   ISIZE = SIZE(IWORK)
-  IF (PRESENT(KMISS)) THEN
-    CALL GATHER_AND_WRITE_MPI(KFIELD,IWORK,NMASK,KMISS)
-  ELSE
   CALL GATHER_AND_WRITE_MPI(KFIELD,IWORK,NMASK)
-  END IF
 ENDIF
 !
 IF (NRANK==NPIO) THEN

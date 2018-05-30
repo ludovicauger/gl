@@ -204,7 +204,7 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
          family Mbr@EEE@
     endif
             edit ENSMBR @EEE@
-if( &Env('ANAATMO','@EEE@') =~ /\b(none|blending)\b/ and &Env('ANASURF','@EEE@') =~ /\b(none|fgcopy)\b/ )
+if( ( &Env('ANAATMO','@EEE@') eq 'none' or &Env('ANAATMO','@EEE@') eq 'blending' ) and &Env('ANASURF','@EEE@') eq 'none' )
             edit _mSMS_skip 1
 endif
             task Prepare_ob
@@ -301,9 +301,9 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
             trigger ( StartData == complete )
 # This Addsurf should use surfex values instead of climate values!!!!
             task Addsurf
-               complete [ ( $ENV{SURFACE} ne "surfex" and &Env('ANAATMO','@EEE@') ne 'blending' and &Env('ANAATMO','@EEE@') ne '4DVAR' ) or ( &Env('ANASURF','@EEE@') =~ /\b(none|fgcopy)\b/ and &Env('ANAATMO','@EEE@') eq 'none' ) ]
+               complete [ ( $ENV{SURFACE} ne "surfex" and &Env('ANAATMO','@EEE@') ne 'blending' and &Env('ANAATMO','@EEE@') ne '4DVAR' ) or ( &Env('ANASURF','@EEE@') eq 'none' and &Env('ANAATMO','@EEE@') eq 'none' ) ]
             family AnSFC
-               complete [ ( &Env('ANASURF_MODE','@EEE@') eq 'after' or  &Env('ANASURF','@EEE@') =~ /\b(none|fgcopy)\b/ ) ]
+               complete [ &Env('ANASURF_MODE','@EEE@') eq 'after' or  &Env('ANASURF','@EEE@') eq 'none' ]
                trigger ( Addsurf == complete )
                include AnSFC.inc
             endfamily # AnSFC
@@ -364,16 +364,16 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
       endloop
     elsif( &Env('ANAATMO','@EEE@') eq 'blending' )
                task Blend_surf
-      if ( ! &Env('ANASURF','@EEE@') =~ /\b(none|fgcopy)\b/ )
+      if ( &Env('ANASURF','@EEE@') ne 'none' )
                   trigger ( ../AnSFC == complete and  ../Addsurf == complete )
       endif
                task Blend
                  trigger ( Blend_surf == complete ) 
     endif
             endfamily # AnUA
-    if( $ENV{ANASURF_MODE} =~ /\b(after|both)\b/ )
+    if( $ENV{ANASURF_MODE} eq "after" or $ENV{ANASURF_MODE} eq "both" )
             family AnSFC2
-               complete [ &Env('ANASURF','@EEE@') =~ /\b(none|fgsurf)\b/ ]
+               complete [ &Env('ANASURF','@EEE@') eq 'none' ]
                trigger ( AnUA == complete )
                include AnSFC.inc
             endfamily # AnSFC2
@@ -458,7 +458,7 @@ endif
                task Listen
                   meter progress -1 $ENV{LLMAX_TS} $ENV{LLMAX_TS}
 
-    if( $ENV{POSTP} =~ /\b(offline|both)\b/ )
+    if($ENV{POSTP} eq 'offline' or $ENV{POSTP} eq 'both' )
                task Listen4Postpp
     endif
     if( ($ENV{CONVERTFA} eq 'yes' and $ENV{ARCHIVE_FORMAT} =~ /GRIB/ ) or ( $ENV{IO_SERVER} eq 'yes' ) )
@@ -472,7 +472,7 @@ else
 	          edit ARGS @N@ $ENV{MAKEGRIB_LISTENERS}
                task Listen2file
                      edit SMSTRIES 2
-      if( $ENV{POSTP} =~ /\b(offline|both)\b/ )
+      if($ENV{POSTP} eq 'offline' or $ENV{POSTP} eq 'both' )
                task Listen4Makegrib_fp
       endif
                endfamily
@@ -559,7 +559,7 @@ ifeq($ENV{MULTITASK},yes)
 else
                  family ECMA
                    edit ODB_TYPE ECMA
-        if (( $ENV{SYNOP_OBS} == 1 || $ENV{BUOY_OBS} == 1 ) and ! ( &Env('ANASURF','@EEE@') =~ /\b(none|fgcopy)\b/ ) )
+        if (( $ENV{SYNOP_OBS} == 1 || $ENV{BUOY_OBS} == 1 ) and ( &Env('ANASURF','@EEE@') ne "none" ))
                    task obsmon_stat_synop_sfc
                      edit ODB_TYPE ECMA
                      edit ARGS sfc

@@ -27,16 +27,16 @@ USE YOMSP , ONLY : SPA3
 USE YOMTAG, ONLY : MTAG_MFIO_WRSPECA_GP
 
 USE IOSPECA_MOD, ONLY : &
-                      & IOSPECA_SELECTD,        &
-                      & IOSPECA_SELECTF,        &
-                      & IOSPECA_CTX,            &
-                      & IOSPECA_START,          &
-                      & IOSPECA_COUNT,          &
-                      & IOSPECA_FINISH,         &
-                      & IOSPECA_VSETOFF,        &
-                      & NSPECACT_WRITE_GP,      &
-                      & IOSPECA_PFCF2UV_GP,     &
-                      & IOSPECA_FLDDESC_SP2GP
+                        & IOSPECA_SELECTD,        &
+                        & IOSPECA_SELECTF,        &
+                        & IOSPECA_CTX,            &
+                        & IOSPECA_START,          &
+                        & IOSPECA_COUNT,          &
+                        & IOSPECA_FINISH,         &
+                        & IOSPECA_VSETOFF,        &
+                        & NSPECACT_WRITE_GP,      &
+                        & IOSPECA_PFCF2UV_GP,     &
+                        & IOSPECA_FLDDESC_SP2GP
 
 USE IOFLDDESC_MOD, ONLY : IOFLDDESC
 
@@ -82,7 +82,7 @@ ELSE
   LLUV = .FALSE.
 ENDIF
 
-CALL IOSPECA_START (NSPECACT_WRITE_GP, YLIOSP)
+CALL IOSPECA_START (YDGEOMETRY, YDGFL, YDGFL5, NSPECACT_WRITE_GP, YLIOSP)
 
 CALL IOSPECA_COUNT (YDGEOMETRY, NSPECACT_WRITE_GP, IFLDSPG)
 
@@ -112,8 +112,8 @@ IF (IFLDSPG > 0) THEN
 
   ALLOCATE (ZSPBUFL (IFLDSPL, YDGEOMETRY%YRDIM%NSPEC2), ZGPBUFL (YDGEOMETRY%YRGEM%NGPTOT, IFLGPOFF + IFLDSPG, 1))
 
-  CALL IOSPECA_SELECTF (NSPECACT_WRITE_GP, YLIOSP, IFLDSPL, IVSETOFF (MYSETV), &
-                      & 0_JPIM, YLFLDSC_SP, ZSPBUFL)
+  CALL IOSPECA_SELECTF (YDGEOMETRY, NSPECACT_WRITE_GP, YLIOSP, IFLDSPL, &
+                      & IVSETOFF (MYSETV), 0_JPIM, YLFLDSC_SP, ZSPBUFL)
 
 ! Spectral to grid-point
 
@@ -156,7 +156,8 @@ IF (IFLDSPG > 0) THEN
 
 ENDIF
 
-CALL IOSPECA_FINISH (NSPECACT_WRITE_GP, YLIOSP)
+CALL IOSPECA_FINISH (YDGEOMETRY, NSPECACT_WRITE_GP, YLIOSP)
+
 
 IF (LHOOK) CALL DR_HOOK ('WRSPECA_GP',1,ZHOOK_HANDLE)
 

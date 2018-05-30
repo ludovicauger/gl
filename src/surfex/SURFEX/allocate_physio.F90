@@ -149,7 +149,6 @@ ALLOCATE(PZ0_O_Z0H               (KLU,KPATCH              ))
 ALLOCATE(PALBNIR_VEG             (KLU,KPATCH              )) 
 ALLOCATE(PALBVIS_VEG             (KLU,KPATCH              )) 
 ALLOCATE(PALBUV_VEG              (KLU,KPATCH              )) 
-ALLOCATE(PH_TREE                 (KLU,KPATCH              ))
 !
 IF (ISIZE_LMEB_PATCH>0 .OR. HPHOTO/='NON') THEN
   ALLOCATE(PBSLAI                  (KLU,KPATCH              )) 
@@ -165,7 +164,6 @@ ELSE
 ENDIF
 !
 IF (HPHOTO/='NON') THEN
-!  ALLOCATE(PH_TREE                 (KLU,KPATCH              )) 
   ALLOCATE(PRE25                   (KLU,KPATCH              )) 
   ALLOCATE(PLAIMIN                 (KLU,KPATCH              )) 
   ALLOCATE(PSEFOLD                 (KLU,KPATCH              )) 
@@ -193,7 +191,6 @@ IF (HPHOTO/='NON') THEN
     ALLOCATE(PCNA_NITRO   (0,0))
   ENDIF
 ELSE
-!  ALLOCATE(PH_TREE    (0,0)) 
   ALLOCATE(PRE25      (0,0))
   ALLOCATE(PLAIMIN    (0,0))
   ALLOCATE(PSEFOLD    (0,0))  

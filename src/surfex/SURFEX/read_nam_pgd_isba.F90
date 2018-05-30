@@ -239,7 +239,7 @@ YGWFILETYPE      = '      '
 YRUNOFFBFILETYPE = '      '
 YWDRAINFILETYPE  = '      ' 
 YPHFILETYPE      = '      '
-YFERTFILETYPE    = '      '
+YPHFILETYPE      = '      '
 !
 LIMP_CLAY        = .FALSE.
 LIMP_SAND        = .FALSE.

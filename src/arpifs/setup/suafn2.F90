@@ -93,7 +93,14 @@ SUBROUTINE SUAFN2
 !        JJMorcrette 20130730 15-variable aerosol model + oceanic DMS
 !      R. El Khatib 17-Jul-2013 FABEC post-processing
 !      R. El Khatib 09-Aug-2013 Bugfix
-!      M. Derkova 13-04-16 bugfix for FP on isothermic levs after REK
+!        A. Agusti-Panareda: 3 Nov 2013 Add GPP/REC flux adjustment coefficients
+!      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
+!      P.Marguinaud 01-Oct-2014 Setup of PREP fields to be interpolated
+!      P.Marguinaud 10-Oct-2014 More fields
+!      R. El Khatib 27-Nov-2014 Discriminate PHY/CFU/XFU by start/end index
+!        R. Forbes  10-Jan-2015 Add freezing rain FZRA
+!        S.Remy 28-Jan-2015 Add injection height for bb emissions
+!      R. El Khatib 17-Aug-2016 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB

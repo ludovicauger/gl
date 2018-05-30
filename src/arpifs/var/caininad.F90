@@ -69,7 +69,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "dir_transad.h"
-#include "edir_transad.h"
 
 #include "abor1.intfb.h"
 #include "grid2specad.intfb.h"
@@ -141,13 +140,8 @@ IF (YDVAZG%LINITCV) THEN
           ZSP(JL,JS) = YDVAZG%INITCV%DATA(II) * ZMULM(JS) * SCALP_STRUCT%YSCALP%INITCV%DATA(II)
         ENDDO
       ENDDO
-      IF(.NOT.LELAM) THEN
-        CALL DIR_TRANSAD(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KPROMA=NPROMA,&
+      CALL DIR_TRANSAD(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KRESOL=NRESOL,KPROMA=NPROMA,&
        & PGP=GFL(:,:,YQ%MP,:))
-      ELSE
-        CALL EDIR_TRANSAD(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KPROMA=NPROMA,&
-       & PGP=GFL(:,:,YQ%MP,:))
-      ENDIF
     ENDIF
     IF (YO3%LGP) THEN
       DO JS=1,NSPEC2

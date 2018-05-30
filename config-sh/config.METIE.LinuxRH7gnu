@@ -13,7 +13,6 @@ export COMPCENTRE=METIE
 EXP=${EXP?"Give 'experiment' identifier EXP before running this script"}
 export HM_DATA=/data/$USER/hm_home/$EXP    # HM_DATA on main HIRLAM host
 export HM_LIB=$HM_DATA/lib		   # directory for scripts, compiled objects, executables
-export HM_EXP=$HM_DATA/archive             # experiment archive directory
 
 # Set MAKE_OWN_PRECOMPILED=yes if you want to make your own pre-compiled binaries.
 # These will be placed in $PRECOMPILED. If $PRECOMPILED already exists, HARMONIE will be 
@@ -24,9 +23,6 @@ export PRECOMPILED=
 export MAKE_OWN_PRECOMPILED=no 
 export MAKEUP_BUILD_DIR=$HM_LIB
 export MAKEUP_BUILD_GRIB_API_FLAG="" # Use system library
-
-export SCHEDULER=${SCHEDULER-ECFLOW}
-export ECFLOWUI=${ECFLOWUI-ecflowview}
 
 export SCHEDULER=${SCHEDULER-ECFLOW}
 export ECFLOWUI=${ECFLOWUI-ecflowview}
@@ -42,6 +38,7 @@ module purge
 
 # Load OpenMPI module
 module load mpi/openmpi-x86_64
+module load grib_api/gnu/1.16.0
 
 # Check modules
 module list
@@ -58,16 +55,9 @@ export GRIB_SAMPLES_PATH=$GRIB_API/share/grib_api/samples
 export GRIB_DEFINITION_PATH=$GRIB_API/share/grib_api/definitions
 
 # Climate data location
-export HM_CLDATA E923_DATA_PATH PGD_DATA_PATH ECOCLIMAP_DATA_PATH GMTED2010_DATA_PATH
-
-HM_CLDATA=/data/nwp/harmonie_climate
-E923_DATA_PATH=$HM_CLDATA/E923_DATA
-PGD_DATA_PATH=$HM_CLDATA/PGD
-ECOCLIMAP_DATA_PATH=$HM_CLDATA/ECOCLIMAP
-GMTED2010_DATA_PATH=$HM_CLDATA/GMTED # Hires DEM
-
-export HM_SAT_CONST
-HM_SAT_CONST=/data/nwp/harmonie_sat_const
+export HM_CLDATA=/data/nwp/harmonie_climate/43h1
+export GMTED2010_INPUT_PATH=$HM_CLDATA/GMTED            # Input data for GMTED topography
+export HM_SAT_CONST=/data/nwp/harmonie_sat_const
 
 # Jb statistic files
 export JBDIR=/data/nwp/harmonie_jbdata
@@ -108,7 +98,7 @@ SMSHOST=${SMSHOST-$HOST0}	# default is to run on HOST0
 export HM_COMDAT=$HM_DATA/..                      # Location for common data
 
 # Add HARMONIE directories to the path
-export PATH=.:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$GMKROOT/util:/usr/local/bin:$PATH
+export PATH=.:$HM_LIB/scr:$HM_DATA/bin:$HM_LIB/msms:$HM_LIB:$GMKROOT/util:/usr/local/bin:$PATH
 
 # Utilities
 
@@ -119,6 +109,7 @@ export WHENCE=which
 
 # mini-SMS
 export SMSFLAGDIR=$HM_DATA
+export SMSMETER=${SMSMETER-$HM_LIB/msms/smsmeter}
 export CDP=${CDP-$HM_LIB/msms/sms_cdp}
 export JOBOUTDIR=$HM_DATA/sms_logfiles
 export SMSTASKMAX=8

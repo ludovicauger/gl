@@ -75,64 +75,7 @@ USE MODN_IO_OFFLINE,     ONLY : LRESTART
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_TYPE_DATE_SURF
 USE MODD_AGRI,           ONLY : LAGRIP
-USE MODD_DIAG_SURF_ATM_n,ONLY : LREAD_BUDGETC
-USE MODD_DIAG_ISBA_n,    ONLY : N2M, LSURF_BUDGET, LCOEF, LSURF_VARS,            &
-                                LPATCH_BUDGET,                                   &
-                                XRN, XH, XGFLUX, XLEI, XRI, XCD, XCH, XCE,       &
-                                XTS, XTSRAD, XT2M, XQ2M, XHU2M,                  &
-                                XZON10M, XMER10M,                                &
-                                XZ0_WITH_SNOW, XZ0H_WITH_SNOW, XZ0EFF, XQS,      &
-                                XSWD, XSWU, XSWBD, XSWBU, XLWD, XLWU, XFMU, XFMV,&
-                                XAVG_RN, XAVG_H, XAVG_LE, XAVG_LEI,              &
-                                XAVG_GFLUX, XAVG_RI, XAVG_CD, XAVG_CH, XAVG_CE,  &
-                                XAVG_T2M, XAVG_Q2M, XAVG_HU2M, XAVG_T2M_MIN,     &
-                                XAVG_ZON10M, XAVG_MER10M, XAVG_T2M_MAX,          &
-                                XAVG_Z0, XAVG_Z0H, XAVG_Z0EFF, XAVG_QS,          &
-                                XAVG_SWD, XAVG_SWU, XAVG_SWBD, XAVG_SWBU,        &
-                                XAVG_LWD, XAVG_LWU, XAVG_FMU, XAVG_FMV,          &
-                                XSWDC, XSWUC, XLWDC, XLWUC, XFMUC, XFMVC,        &
-                                XAVG_SWDC, XAVG_SWUC, XAVG_LWDC, XAVG_LWUC,      &
-                                XAVG_FMUC, XAVG_FMVC, XAVG_TS, XAVG_TSRAD,       &
-                                XAVG_HU2M_MIN, XAVG_HU2M_MAX, XWIND10M,          &
-                                XAVG_WIND10M, XAVG_WIND10M_MAX, XAVG_SFCO2,      &
-                                XT2M_MIN, XT2M_MAX
 !
-USE MODD_DIAG_EVAP_ISBA_n, ONLY : LSURF_EVAP_BUDGET, LSURF_BUDGETC, LRESET_BUDGETC,&
-                                  LWATER_BUDGET,                                   &
-                                  XRNC, XAVG_RNC, XHC, XAVG_HC,                    &
-                                  XLEC, XAVG_LEC, XGFLUXC, XAVG_GFLUXC,            &
-                                  XLEIC, XAVG_LEIC,                                &
-                                  XLEG, XLEGC, XAVG_LEG, XAVG_LEGC,                &
-                                  XLEGI, XLEGIC, XAVG_LEGI, XAVG_LEGIC,            &
-                                  XLEV, XLEVC, XAVG_LEV, XAVG_LEVC,                &
-                                  XLES, XLESC, XAVG_LES, XAVG_LESC,                &
-                                  XLESL, XLESLC, XAVG_LESL, XAVG_LESLC,            &
-                                  XLER, XLERC, XAVG_LER, XAVG_LERC,                &
-                                  XLETR, XLETRC, XAVG_LETR, XAVG_LETRC,            &
-                                  XEVAP, XEVAPC, XAVG_EVAP, XAVG_EVAPC,            &
-                                  XDRAIN, XDRAINC, XAVG_DRAIN, XAVG_DRAINC,        &
-                                  XRUNOFF, XRUNOFFC, XAVG_RUNOFF, XAVG_RUNOFFC,    &
-                                  XHORT, XHORTC, XAVG_HORT, XAVG_HORTC,            &
-                                  XDRIP, XDRIPC, XAVG_DRIP, XAVG_DRIPC,            &
-                                  XMELT, XMELTC, XAVG_MELT, XAVG_MELTC,            &
-                                  XIFLOOD, XIFLOODC, XAVG_IFLOOD, XAVG_IFLOODC,    &
-                                  XPFLOOD, XPFLOODC, XAVG_PFLOOD, XAVG_PFLOODC,    &
-                                  XLE_FLOOD, XLE_FLOODC, XAVG_LE_FLOOD,            &
-                                  XAVG_LE_FLOODC, XLEI_FLOOD, XLEI_FLOODC,         &
-                                  XAVG_LEI_FLOOD, XAVG_LEI_FLOODC,                 &
-                                  XICEFLUXC, XAVG_ICEFLUXC,                        &
-                                  XRRVEG, XRRVEGC, XAVG_RRVEG, XAVG_RRVEGC,        &
-                                  XIRRIG_FLUX, XIRRIG_FLUXC, XAVG_IRRIG_FLUX,      &
-                                  XAVG_IRRIG_FLUXC,                                &
-                                  XGPP,XGPPC,XAVG_GPP,XAVG_GPPC, XRESP_AUTO,       &
-                                  XRESPC_AUTO,XAVG_RESP_AUTO,XAVG_RESPC_AUTO,      &
-                                  XRESP_ECO,XRESPC_ECO,XAVG_RESP_ECO,              &
-                                  XAVG_RESPC_ECO,XDWG,XDWGC,XAVG_DWG,XAVG_DWGC,    &     
-                                  XDWGI,XDWGIC,XAVG_DWGI,XAVG_DWGIC,               &
-                                  XDWR,XDWRC,XAVG_DWR,XAVG_DWRC,                   &
-                                  XDSWE,XDSWEC,XAVG_DSWE,XAVG_DSWEC,               &
-                                  XRAINFALL,XRAINFALLC,XSNOWFALL,XSNOWFALLC,       &
-                                  XWATBUD,XWATBUDC,XAVG_WATBUD,XAVG_WATBUDC
 ! 
 !
 !
@@ -2141,48 +2084,48 @@ IF (DGI%N2M>=1) THEN
   DGI%XAVG_WIND10M_MAX = 0.0
   DGI%XAVG_SFCO2       = XUNDEF
   !
-  ALLOCATE(XRI     (KLU,NPATCH))
-  ALLOCATE(XT2M    (KLU,NPATCH))
-  ALLOCATE(XQ2M    (KLU,NPATCH))
-  ALLOCATE(XHU2M   (KLU,NPATCH))
-  ALLOCATE(XZON10M (KLU,NPATCH))
-  ALLOCATE(XMER10M (KLU,NPATCH))
-  ALLOCATE(XWIND10M(KLU,NPATCH))
-  ALLOCATE(XT2M_MIN(KLU,NPATCH))
-  ALLOCATE(XT2M_MAX(KLU,NPATCH))
+  ALLOCATE(DGI%XRI     (KLU,I%NPATCH))
+  ALLOCATE(DGI%XT2M    (KLU,I%NPATCH))
+  ALLOCATE(DGI%XQ2M    (KLU,I%NPATCH))
+  ALLOCATE(DGI%XHU2M   (KLU,I%NPATCH))
+  ALLOCATE(DGI%XZON10M (KLU,I%NPATCH))
+  ALLOCATE(DGI%XMER10M (KLU,I%NPATCH))
+  ALLOCATE(DGI%XWIND10M(KLU,I%NPATCH))
+  ALLOCATE(DGI%XT2M_MIN(KLU,I%NPATCH))
+  ALLOCATE(DGI%XT2M_MAX(KLU,I%NPATCH))
   !
-  XRI      = XUNDEF
-  XT2M     = XUNDEF
-  XQ2M     = XUNDEF
-  XHU2M    = XUNDEF
-  XZON10M  = XUNDEF
-  XMER10M  = XUNDEF
-  XWIND10M = XUNDEF
-  XT2M_MIN = XUNDEF
-  XT2M_MAX = 0.0
+  DGI%XRI      = XUNDEF
+  DGI%XT2M     = XUNDEF
+  DGI%XQ2M     = XUNDEF
+  DGI%XHU2M    = XUNDEF
+  DGI%XZON10M  = XUNDEF
+  DGI%XMER10M  = XUNDEF
+  DGI%XWIND10M = XUNDEF
+  DGI%XT2M_MIN = XUNDEF
+  DGI%XT2M_MAX = 0.0
 ELSE
-  ALLOCATE(XAVG_RI           (0))
-  ALLOCATE(XAVG_T2M          (0))
-  ALLOCATE(XAVG_T2M_MIN      (0))
-  ALLOCATE(XAVG_T2M_MAX      (0))
-  ALLOCATE(XAVG_Q2M          (0))
-  ALLOCATE(XAVG_HU2M         (0))
-  ALLOCATE(XAVG_HU2M_MIN     (0))
-  ALLOCATE(XAVG_HU2M_MAX     (0))
-  ALLOCATE(XAVG_ZON10M       (0))
-  ALLOCATE(XAVG_MER10M       (0))
-  ALLOCATE(XAVG_WIND10M      (0))
-  ALLOCATE(XAVG_WIND10M_MAX  (0))
+  ALLOCATE(DGI%XAVG_RI           (0))
+  ALLOCATE(DGI%XAVG_T2M          (0))
+  ALLOCATE(DGI%XAVG_T2M_MIN      (0))
+  ALLOCATE(DGI%XAVG_T2M_MAX      (0))
+  ALLOCATE(DGI%XAVG_Q2M          (0))
+  ALLOCATE(DGI%XAVG_HU2M         (0))
+  ALLOCATE(DGI%XAVG_HU2M_MIN     (0))
+  ALLOCATE(DGI%XAVG_HU2M_MAX     (0))
+  ALLOCATE(DGI%XAVG_ZON10M       (0))
+  ALLOCATE(DGI%XAVG_MER10M       (0))
+  ALLOCATE(DGI%XAVG_WIND10M      (0))
+  ALLOCATE(DGI%XAVG_WIND10M_MAX  (0))
 !
-  ALLOCATE(XRI     (0,0))
-  ALLOCATE(XT2M    (0,0))
-  ALLOCATE(XQ2M    (0,0))
-  ALLOCATE(XHU2M   (0,0))
-  ALLOCATE(XZON10M (0,0))
-  ALLOCATE(XMER10M (0,0))
-  ALLOCATE(XWIND10M(0,0))
-  ALLOCATE(XT2M_MIN(0,0))
-  ALLOCATE(XT2M_MAX(0,0))
+  ALLOCATE(DGI%XRI     (0,0))
+  ALLOCATE(DGI%XT2M    (0,0))
+  ALLOCATE(DGI%XQ2M    (0,0))
+  ALLOCATE(DGI%XHU2M   (0,0))
+  ALLOCATE(DGI%XZON10M (0,0))
+  ALLOCATE(DGI%XMER10M (0,0))
+  ALLOCATE(DGI%XWIND10M(0,0))
+  ALLOCATE(DGI%XT2M_MIN(0,0))
+  ALLOCATE(DGI%XT2M_MAX(0,0))
 END IF
 !
 !* miscellaneous surface fields

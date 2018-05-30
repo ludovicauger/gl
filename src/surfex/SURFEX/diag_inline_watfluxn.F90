@@ -48,7 +48,7 @@ USE MODI_PARAM_CLS
 USE MODI_CLS_TQ
 USE MODI_CLS_WIND
 USE MODI_DIAG_SURF_BUDGET_WATER
-USE MODI_DIAG_SURF_BUDGETC_WATFLUX
+USE MODI_DIAG_SURF_BUDGETC_WATER
 USE MODI_DIAG_CPL_ESM_WATER
 ! 
 !
@@ -158,7 +158,7 @@ ENDIF
 !
 IF (DGW%LSURF_BUDGET.OR.DGW%LSURF_BUDGETC) THEN
   !
-  CALL DIAG_SURF_BUDGET_WATER (XTT, PRHOA, PSFTH, PSFTQ,                &
+  CALL  DIAG_SURF_BUDGET_WATER (XTT, W%XTS, PRHOA, PSFTH, PSFTQ,          &
                                   PDIR_SW, PSCA_SW, PLW,                &
                                   PDIR_ALB, PSCA_ALB, PEMIS, PTRAD,     &
                                   PSFZON, PSFMER,                       &
@@ -168,9 +168,11 @@ IF (DGW%LSURF_BUDGET.OR.DGW%LSURF_BUDGETC) THEN
   !
 END IF
 !
-IF(LSURF_BUDGETC)THEN
-  CALL DIAG_SURF_BUDGETC_WATFLUX(PTSTEP, XRN, XH, XLE, XLEI, XGFLUX, &
-                                 XSWD, XSWU, XLWD, XLWU, XFMU, XFMV  )  
+IF(DGW%LSURF_BUDGETC)THEN
+  CALL DIAG_SURF_BUDGETC_WATER(DGW, &
+                               PTSTEP, DGW%XRN, DGW%XH, DGW%XLE, DGW%XLEI, DGW%XGFLUX,  &
+                                 DGW%XSWD, DGW%XSWU, DGW%XLWD, DGW%XLWU, DGW%XFMU, DGW%XFMV,&
+                                 DGW%XEVAP, DGW%XSUBL                       )  
 ENDIF
 !
 IF (DGW%LCOEF) THEN
