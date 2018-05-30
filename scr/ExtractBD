@@ -40,7 +40,7 @@ else
    [[ -s $INT_BDDIR ]] || mkdir -p $INT_BDDIR
 
    [[ -s $FILEDIR ]] || mkdir -p $FILEDIR
-   LOCKFILE=$FULLFILE.lock
+   LOCKFILE=${HM_DATA}/$( echo $FULLFILE | sed "s/\//#/g" ).lock
    trap "rm -f $LOCKFILE" 0
    lockfile.sh $LOCKFILE
    if [ ! -s $FULLFILE ] ; then
