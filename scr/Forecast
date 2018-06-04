@@ -358,8 +358,13 @@ while [ $FF -le $BDLL ] ; do
   ln -sf "$FILE" ELSCF"${CNMEXP}"ALBC"$III"
   
   if [ "$IO_SERVER_BD" = yes ] ; then
-    FFFF=$( perl -e "printf('%4.4i', '$FF')" )
-    ln -sf "$FILE" "${COUPDIR}"/ICMSH"${CNMEXP}"+"$FFFF"
+    if [ $TFLAG == "min" ] ; then
+     IIII=$(( FF * 3600 / TSTEP ))
+     IIII=$( perl -e "printf('%4.4i', '$IIII')" )
+    else
+     IIII=$( perl -e "printf('%4.4i', '$FF')" )
+    fi
+    ln -sf "$FILE" "${COUPDIR}"/ICMSH"${CNMEXP}"+"$IIII" 
   fi
   
   if [ "$LSPBDC" = yes ]; then

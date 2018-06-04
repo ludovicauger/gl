@@ -106,7 +106,16 @@ else
   INPUT_FORMAT="FA"
 
   II=`perl -e "printf('%4.4i', '$vv')"`
-  I3=`perl -e "printf('%3.3i', '$vv')"`
+  if [ $TFLAG == "min" ] ; then
+   VH=$(( vv * TSTEP  ))
+   VH=$(( VH / 3600 ))
+   VM=$(( ( vv * TSTEP - ( VH * 3600 )) / 60 ))
+   VH=`perl -e "printf('%3.3i', '$VH')"`
+   VM=`perl -e "printf('%2.2i', '$VM')"`
+  else
+   VH=`perl -e "printf('%3.3i', '$vv')"`
+   VM=00
+  fi
   export IS_ANALYSIS=.FALSE.
   if [ $N -eq 0 ] ; then
 
@@ -173,8 +182,12 @@ else
        ln -sf $CLIMDIR/m${MM} fort.11
        [[ $NPATCH > 1 ]] && [[ -s $ARCHIVE/ICMSH${CNMEXP}+${II}.sfx ]] && \
        ln -sf $ARCHIVE/ICMSH${CNMEXP}+$II.sfx fort.12
-     elif [ -s $ARCHIVE/fc${DTG}+${I3}grib_fp ] ; then
-       ln -sf $ARCHIVE/fc${DTG}+${I3}grib_fp fort.10
+     elif [ -s $ARCHIVE/fc${DTG}+${VH}grib_fp -o -s $ARCHIVE/fc${DTG}+${VH}h${VM}mgrib_fp ] ; then
+       if [ $TFLAG == "min" ] ; then
+        ln -sf $ARCHIVE/fc${DTG}+${VH}h${VM}mgrib_fp fort.10
+       else
+        ln -sf $ARCHIVE/fc${DTG}+${VH}grib_fp fort.10
+       fi
        MM=$( mandtg -month $DTG )
        if [ ! -s $CLIMDIR/m${MM}.grib ] ; then
         echo "Create climate grib file" 

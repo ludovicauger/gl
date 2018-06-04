@@ -2,5 +2,12 @@
 
 require("$ENV{HM_LIB}/scr/utils.pm");
 
-exit 1 unless ( grep /$ARGV[1]/,split(':',&gen_list($ARGV[0])));
+my @output = split(':',&gen_list($ARGV[0]));
+if ( $ENV{TFLAG} eq 'min' ) {
+ $_ *= 60 for @output ; 
+ $_ /= $ENV{TSTEP} for @output ; 
+ $_  = sprintf("%.3i",$_) for @output ;
+} ;
+
+exit 1 unless ( grep /\b$ARGV[1]\b/,@output);
 
