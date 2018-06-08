@@ -16,6 +16,9 @@ export HM_DATA=/nobackup/smhid13/$USER/hm_home/$EXP	          # HM_DATA on main 
 export HM_LIB=$HM_DATA/lib		                  # Directory for scripts, compiled objects, executables
 export HM_EXP=$HM_DATA/$EXP
 
+# Remove possible user settings
+unset LD_LIBRARY_PATH
+
 # Load modules needed
 source /usr/share/Modules/init/sh
 module purge
