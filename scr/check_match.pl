@@ -2,6 +2,8 @@
 
 require("$ENV{HM_LIB}/scr/utils.pm");
 
+exit 1 if ( $ARGV[0] eq '-1' ) ;
+
 my @output = split(':',&gen_list($ARGV[0]));
 if ( $ENV{TFLAG} eq 'min' ) {
  $_ *= 60 for @output ; 

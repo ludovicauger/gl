@@ -192,20 +192,17 @@ mregfile="$WRK/registry_makegrib"
 starttime=$(date +%s)
 echo "Starting meter at $(date) based on signals from $signalfiles_hi"
 listenhour=$LL
-hourtext="hour"
 LLSET=$LL
 # If TFLAG=min we need to listen for the time step, and not the hour
 if [ "$TFLAG" == "min" ]; then
   if [ "$TSTEP" -gt "0" ]; then
     listenhour=$(( listenhour * 3600 / TSTEP ))
-    hourtext="time step"
     LLSET=$(( LL * 3600 / TSTEP ))
   else
     echo "TSTEP is not gt 0: $TSTEP"
     exit 1
   fi
 fi
-meter progress -1 -1 $LL
 FC_METER=-1
 
 [ -f $listenfile ] && rm $listenfile
@@ -279,12 +276,14 @@ while [ $listenhour -gt 0 ] ; do
 
       # Update meter
       if [ "$FC_STEP" -gt $FC_METER ] ; then
-        meterval=$FC_STEP
-        if [ "$TFLAG" = "min" ]; then
-          totmin=$(( (10#$FC_STEP * TSTEP) / 60 ))
-          meterval=$(( totmin / 60 ))
-        fi
-        meter progress $meterval
+	meterval=10#$FC_STEP
+	if [ "$TFLAG" = "min" ]; then
+	  totmin=$(( (FC_STEP * TSTEP) / 60 ))
+ 	  hh=$(( totmin / 60 ))
+ 	  mm=$(( totmin - hh*60 ))
+ 	  meterval=$(( hh*100 + mm ))
+	fi
+        meter $METER_UNIT $meterval
         FC_METER=$FC_STEP
       fi
 
@@ -444,7 +443,7 @@ while [ $listenhour -gt 0 ] ; do
               wait_t=$(( wait_t + 1 ))
               [ $wait_t -gt $maxwait ] && { echo "No file $FILEIN found on disk, exit" ; exit 1 ; }
             done
-            echo "File $FILEIN ${hourtext}:$FC_STEP found at $(date)"
+            echo "File $FILEIN $FC_STEP found at $(date)"
 
             stat2=$( stat --printf=%Y $FILEIN )
             stat1=0
@@ -586,11 +585,13 @@ while [ $listenhour -gt 0 ] ; do
     meterval=$listenhour
     if [ "$TFLAG" = "min" ]; then
       totmin=$(( (10#$listenhour * TSTEP) / 60 ))
-      meterval=$(( totmin / 60 ))
+      hh=$(( totmin / 60 ))
+      mm=$(( totmin - hh*60 ))
+      meterval=$(( hh*100 + mm ))
     fi
-    meter progress $meterval
+    meter $METER_UNIT $meterval
     echo "COMPLETE" >> $listenfile
-    echo "Last forecast $hourtext $listenhour found at $(date). Listener ends..."
+    echo "Last forecast $listenhour found at $(date). Listener ends..."
     echo "Content of listener.txt"
     cat $listenfile
     echo "Content of regfile:$regfile"

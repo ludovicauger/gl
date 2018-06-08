@@ -501,6 +501,14 @@ if ( not $dry and $ensmbr < 0 ) {
   print CU "  fi\n";
   print CU "fi\n";
 
+  # Update progress meter name
+  if ( $TFLAG eq "min" ) { 
+   $METER_UNIT = "hhmm" ; 
+  } else { 
+   $METER_UNIT = "hh" ; 
+  }
+  print CU "export METER_UNIT=$METER_UNIT\n";
+
   close CU;
 
 }
