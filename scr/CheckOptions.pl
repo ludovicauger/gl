@@ -34,7 +34,7 @@ foreach $var ( qw/ HM_LIB
                    COMPCENTRE VLEV LSMIXBC
                    ENSMSEL ENSINIPERT
                    TESTBED_LIST
-                   HWRITUPTIMES SWRITUPTIMES
+                   HWRITUPTIMES SWRITUPTIMES VERITIMES
                    SURFEX_SEA_ICE
                    SURFEX_OUTPUT_FORMAT SURFEX_LSELECT
                    SFXFULLTIMES
@@ -333,7 +333,7 @@ if ( $SIMULATION_TYPE eq 'nwp' ) {
 }# End check SIMULATION_TYPE
 
 #
-# Check verification options
+# Check verification (extraction) options
 #
 
 if ( $VERIFY eq yes ) {
@@ -346,6 +346,16 @@ if ( $VERIFY eq yes ) {
       $error .= " VOBSDIR should not be none when OBSEXTR is $OBSEXTR \n";
  }
 
+}
+
+if ( $TFLAG eq 'min' ) {
+  
+ for my $ll ( split(':',&gen_list($VERITIMES)) ) {
+   unless ( $ll % 60 == 0 ) {
+     $error .="Sub hourly verification extraction not implemented for VERITIMES=$VERITIMES\n";
+     last ;
+   } 
+ }
 }
 
 
@@ -490,6 +500,14 @@ if ( not $dry and $ensmbr < 0 ) {
   print CU ". \$HM_LIB/sms/config_mbr\$ENSMBR.h\n";
   print CU "  fi\n";
   print CU "fi\n";
+
+  # Update progress meter name
+  if ( $TFLAG eq "min" ) { 
+   $METER_UNIT = "hhmm" ; 
+  } else { 
+   $METER_UNIT = "hh" ; 
+  }
+  print CU "export METER_UNIT=$METER_UNIT\n";
 
   close CU;
 

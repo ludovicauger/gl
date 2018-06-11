@@ -168,7 +168,7 @@ sub Harmonie_domains{
       'GSIZE'  => '11000.',
    },
    'TEST_8'=>{
-      'TSTEP'  => '200',
+      'TSTEP'  => '180',
       'NLON'   => '50',
       'NLAT'   => '50',
       'LONC'   => '14.0',

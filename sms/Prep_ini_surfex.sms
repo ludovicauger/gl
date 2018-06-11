@@ -20,6 +20,17 @@ default.sms:  the default SMS container
     else
       if [ "$SURFEX_PREP" == "yes" -a "$SURFACE" == "surfex" ]; then
         INFILE=$( grep "SURFEX_INI|" $WRK/bdstrategy | awk '{print substr($3,1)}' )
+        if [ ! -s $INFILE ] ; then
+         if [[ $INFILE =~ ICMSHFULL ]] ; then
+          INFILE=$( echo $INFILE | sed "s/ICMSHFULL/ICMSH${CNMEXP}/" )
+         else
+          INFILE=$( echo $INFILE | sed "s/ICMSH${CNMEXP}/ICMSHFULL/" )
+         fi
+         if [ ! -s $INFILE ] ; then
+          echo "Could not find $INFILE"
+          exit 1
+         fi
+        fi
       else
         # Prepare initial surfex file
         case $HOST_MODEL in

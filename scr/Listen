@@ -75,13 +75,14 @@ function check_sig_file () {
   fi
 
   #echo "Signalfile $signalfile found"
-  FC_STEP_LONG=$( cat "$signalfile" )
+  signalline=$( cat "$signalfile" )
+  FC_STEP_LONG=$(( 10#$signalline ))
   # Set minimum first time
   if [ $FC_STEP_MIN -eq -1 ]; then
     FC_STEP_MIN=$FC_STEP_LONG
   fi
   # Adjust minimum if this length is less than previous value
-  [[ 10#$FC_STEP_LONG -lt 10#$FC_STEP_MIN ]] && FC_STEP_MIN=$FC_STEP_LONG
+  [[ $FC_STEP_LONG -lt $FC_STEP_MIN ]] && FC_STEP_MIN=$FC_STEP_LONG
 
  done
 
@@ -191,20 +192,17 @@ mregfile="$WRK/registry_makegrib"
 starttime=$(date +%s)
 echo "Starting meter at $(date) based on signals from $signalfiles_hi"
 listenhour=$LL
-hourtext="hour"
 LLSET=$LL
 # If TFLAG=min we need to listen for the time step, and not the hour
 if [ "$TFLAG" == "min" ]; then
   if [ "$TSTEP" -gt "0" ]; then
     listenhour=$(( listenhour * 3600 / TSTEP ))
-    hourtext="time step"
     LLSET=$(( LL * 3600 / TSTEP ))
   else
     echo "TSTEP is not gt 0: $TSTEP"
     exit 1
   fi
 fi
-meter progress -1 -1 $listenhour
 FC_METER=-1
 
 [ -f $listenfile ] && rm $listenfile
@@ -278,8 +276,15 @@ while [ $listenhour -gt 0 ] ; do
 
       # Update meter
       if [ "$FC_STEP" -gt $FC_METER ] ; then
-       meter progress "$FC_STEP"
-       FC_METER=$FC_STEP
+	meterval=10#$FC_STEP
+	if [ "$TFLAG" = "min" ]; then
+	  totmin=$(( (FC_STEP * TSTEP) / 60 ))
+ 	  hh=$(( totmin / 60 ))
+ 	  mm=$(( totmin - hh*60 ))
+ 	  meterval=$(( hh*100 + mm ))
+	fi
+        meter $METER_UNIT $meterval
+        FC_METER=$FC_STEP
       fi
 
       # Loop from last step found to this step in case some steps are in between
@@ -340,7 +345,6 @@ while [ $listenhour -gt 0 ] ; do
               FILEOUT=$FILEINS
             else
               if [ "$IO_SERVER" = yes ] ; then
-                RUNFACAT=0
                 check_match.pl $SFXWFTIMES $FC_STEP3 && RUNFACAT=1
                 while [ $( echo $FILEINS | wc | awk '{print substr($2,1)}' ) -le 1 ] ; do
                  FILEINS="$WRK/forecast/ICMSH${CNMEXP}+$FC_STEP4.sfx"
@@ -366,7 +370,6 @@ while [ $listenhour -gt 0 ] ; do
               exit 1
             else
               if [ "$IO_SERVER" = yes ] ; then
-                 RUNFACAT=1
                  check_match.pl $SFXFWFTIMES $FC_STEP3 && RUNFACAT=1
                  while [ $( echo $FILEINS | wc | awk '{print substr($2,1)}' ) -le 1 ] ; do
                   FILEINS="$WRK/forecast/ICMSHFULL+$FC_STEP4"
@@ -436,28 +439,28 @@ while [ $listenhour -gt 0 ] ; do
           for FILEIN in $FILEINS ; do
             wait_t=0
             while [ ! -s "$FILEIN" ] ; do
-              sleep 5
+              sleep 1
               wait_t=$(( wait_t + 1 ))
               [ $wait_t -gt $maxwait ] && { echo "No file $FILEIN found on disk, exit" ; exit 1 ; }
             done
-            echo "File for $FILEIN $hourtext $FC_STEP found at $(date)"
+            echo "File $FILEIN $FC_STEP found at $(date)"
 
-            MD5SUM2=$( md5sum "$FILEIN" | cut -d" " -f1 )
-            MD5SUM1=0
+            stat2=$( stat --printf=%Y $FILEIN )
+            stat1=0
 
             #
             # Wait until the file status has settled
             #
 
             wait_t=0
-            while [ ! $MD5SUM1 == $MD5SUM2 ] ; do 
-              MD5SUM1=$MD5SUM2
-              sleep 5
+            while [ ! $stat1 == $stat2 ] ; do 
+              stat1=$stat2
+              sleep $sleeptime
               wait_t=$(( wait_t + 1 ))
               [ $wait_t -gt $maxwait ] && { echo "No file found on disk, exit" ; exit 1 ; }
-              MD5SUM2=$( md5sum "$FILEIN" | cut -d" " -f1 )
+              stat2=$( stat --printf=%Y $FILEIN )
             done
-            echo "md5sum for $FILEIN has stabilized at $(date)"
+            echo "stat for $FILEIN has stabilized at $(date)"
           done
          fi
 
@@ -579,9 +582,16 @@ while [ $listenhour -gt 0 ] ; do
   done
 
   if [[ ! "$LIST_HI $LIST_FP $LIST_SFX $LIST_SFXF" =~ [0-9]{1,} ]] && [ -s $WRK/fc_complete ] ; then
-    meter progress $LL
+    meterval=$listenhour
+    if [ "$TFLAG" = "min" ]; then
+      totmin=$(( (10#$listenhour * TSTEP) / 60 ))
+      hh=$(( totmin / 60 ))
+      mm=$(( totmin - hh*60 ))
+      meterval=$(( hh*100 + mm ))
+    fi
+    meter $METER_UNIT $meterval
     echo "COMPLETE" >> $listenfile
-    echo "Last forecast $hourtext $listenhour found at $(date). Listener ends..."
+    echo "Last forecast $listenhour found at $(date). Listener ends..."
     echo "Content of listener.txt"
     cat $listenfile
     echo "Content of regfile:$regfile"

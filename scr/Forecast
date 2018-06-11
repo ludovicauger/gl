@@ -354,8 +354,13 @@ while [ $FF -le $BDLL ] ; do
   FILE=$( grep "${FFF}|" "$WRK"/bdstrategy | awk '{print substr($2,1)}' ) 
   ln -sf "$FILE" ELSCF"${CNMEXP}"ALBC"$III"
   if [ "$IO_SERVER_BD" = yes ] ; then
-    FFFF=$( perl -e "printf('%4.4i', '$FF')" )
-    ln -sf "$FILE" "${COUPDIR}"/ICMSH"${CNMEXP}"+"$FFFF"
+    if [ $TFLAG == "min" ] ; then
+     IIII=$(( FF * 3600 / TSTEP ))
+     IIII=$( perl -e "printf('%4.4i', '$IIII')" )
+    else
+     IIII=$( perl -e "printf('%4.4i', '$FF')" )
+    fi
+    ln -sf "$FILE" "${COUPDIR}"/ICMSH"${CNMEXP}"+"$IIII" 
   fi
   if [ "$LSPBDC" = yes ]; then
     ln -sf "${FILE}"_2 ELSCF"${CNMEXP}"ALBC"${III}"_2
