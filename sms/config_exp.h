@@ -283,12 +283,12 @@ TFLAG="h"                               # Time flag for model output. (h|min)
 
 # **** Cycles to run, and their forecast length ****
 
-# The content of HWRITUPTIMES, VERITIMES, SWRITUPTIMES, PWRITUPTIMES should be: 
+# The unit of HWRITUPTIMES, FULLFATIMES, ..., SFXFWFTIMES should be: 
 #   - hours   if TFLAG="h"
 #   - minutes if TFLAG="min"
  
 # Writeup times of # history,surfex and fullpos files 
-# Comma separated list, and/or range(s):
+# Comma separated list, and/or range(s) like:
 # t1,t2,t3-t4,t5-t6:step    tb-te == tb-te:1 == tb,tb+1,tb+2,...,te
 
 if [ -z "$ENSMSEL" ] ; then
@@ -313,10 +313,10 @@ else
   HWRITUPTIMES="00-06:3"                  # History file output times
   FULLFAFTIMES=$HWRITUPTIMES              # History FA file IO server gather times
   PWRITUPTIMES="00-48:1"                  # Postprocessing times 
-  PFFULLWFTIMES=$PWRITUPTIMES              # Postprocessing FA file IO server gathering times 
+  PFFULLWFTIMES=$PWRITUPTIMES             # Postprocessing FA file IO server gathering times 
   VERITIMES="00-60:3"                     # Verification output times, may change PWRITUPTIMES
   SWRITUPTIMES=$HWRITUPTIMES              # Surfex output times
-  SFXWFTIMES=$SWRITUPTIMES                 # SURFEX FA file IO server gathering times 
+  SFXWFTIMES=$SWRITUPTIMES                # SURFEX FA file IO server gathering times 
   SFXFULLTIMES="00-06:3"                  # Surfex full model state output times
                                           # Only meaningful if SURFEX_LSELECT=yes
   SFXFWFTIMES=$SFXFULLTIMES               # SURFEX full FA file IO server gathering times 
