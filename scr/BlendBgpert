@@ -15,7 +15,7 @@ trap "Trapbody $WDIR ; exit 1" 0
 # FILE2: File which from we should take cloud fields, TKE, ...
 # FILE3: OUTPUTFILE
 
-NBGVECS=4
+NBGVECS=`expr $ENSSIZE - 1`
 echo "NBGVECS=$NBGVECS"
 
  mbr=1
@@ -46,14 +46,32 @@ else
    L_SPEC_NH=F
 fi
 
+
 # AROME cloud variables
-if [ $PHYSICS = arome ] ; then
+is_coldstart=$( cat $WRK/is_coldstart )
+if [ "$PHYSICS" = arome ] ; then
    LAROME=T
    LOPEZ=F
+   if [ $is_coldstart != "yes" -a "${INITCLOUDFRACTI-yes}" = yes ]; then
+     L_CLOUD_FRACTI=T
+   else
+     L_CLOUD_FRACTI=F
+   fi
 else
    LAROME=F
    LOPEZ=T
+   L_CLOUD_FRACTI=F
 fi
+
+if [ ${NBGVECS} -gt 0 -a ${EPERT_MODE} == "before" ] ; then
+ L_SCREEN=.TRUE. 
+else
+ L_SCREEN=.FALSE.
+fi
+
+echo "EPERT_MODE=$EPERT_MODE"
+echo "L_SCREEN=$L_SCREEN"
+
 
 cat > fort.4 <<EOF
 &NAMBLEND
@@ -64,9 +82,11 @@ cat > fort.4 <<EOF
    L_HYDRO=.FALSE., 
    L_LOPEZ=$LOPEZ,
    L_AROME=$LAROME,
+   L_CLOUD_FRACTI=$L_CLOUD_FRACTI,
    L_TKE=$L_TKE,
    L_Q=.FALSE.,
    L_NH=$L_SPEC_NH,
+   L_SCREEN=$L_SCREEN,
 /
 &NAMDYNCORE
 / 

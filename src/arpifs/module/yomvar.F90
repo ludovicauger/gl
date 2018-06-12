@@ -165,7 +165,7 @@ SAVE
 !     2) IF NANATS(0)>0 NANATS(0) SIGNIFICANT NUMBERS IN
 ! NANATS ARE THEN CONSIDERED AND :
 !       ACTION FOR NSIM4D=NANATS(.)*NFRANA
-
+! MSIME : number of the current ensemble member
 !========= WRITES CURRENT GRADIENT ON FILES =================
 
 ! NFRGRA  : frequency of writes, relative to the number of simulations
@@ -210,9 +210,10 @@ SAVE
 ! DATE_TIME_WINDOW_END  integer date and time of 4dvar window end
 ! LBGPERT  : .T. = RANDBG perturbations
 ! DELTA : scaling factor of the size of random perturbations
-! LCHRESINCR : .T. : Read control vector, change resolution in control vector
-!                  space, transform to analysis incremnt, add to background
-!                  and write out (HIRLAM) 
+! LCNTBAL  : .T. = CONTROL STAT BALANCE CONSTRAINT
+! LQBAR : restricted minimization
+! NWQBAR : threshold wavenumber
+! LCVALPHA : .T. = ALPHA control variable
 INTEGER(KIND=JPIM), PARAMETER :: JPNRFT=40
 INTEGER(KIND=JPIM) :: NREFTS(0:JPNRFT)
 INTEGER(KIND=JPIM) :: NANATS(0:JPNRFT)
@@ -232,6 +233,7 @@ INTEGER(KIND=JPIM) :: NFRREF
 INTEGER(KIND=JPIM) :: NFRANA
 INTEGER(KIND=JPIM) :: NFRGRA
 INTEGER(KIND=JPIM) :: NSIM4DL
+INTEGER(KIND=JPIM) :: MSIME
 INTEGER(KIND=JPIM) :: NUPTRA
 INTEGER(KIND=JPIM) :: MUPTRA
 INTEGER(KIND=JPIM) :: NPCVECS
@@ -340,6 +342,9 @@ LOGICAL :: LJCIMPACT = .false.
 LOGICAL :: LMONITOR_OBSTATFC = .false.
 LOGICAL :: LENDA = .false.
 LOGICAL :: LBGPERT = .false. 
+LOGICAL :: LQBAR = .false. 
+LOGICAL :: LCNTBAL = .false.
+LOGICAL :: LCVALPHA = .false.
 LOGICAL :: LODB_UPD_END_TRAJ = .TRUE.
 LOGICAL :: LCHRESINCR
 INTEGER(KIND=JPIM) :: NUPTRA_RANGE = 0
@@ -352,5 +357,6 @@ INTEGER(KIND=JPIM) :: NSELECT
 INTEGER(KIND=JPIM) :: NITER_GUESS_RUNTIME
 INTEGER(KIND=JPIM) :: NFREQ_GUESS_RUNTIME
 INTEGER(KIND=JPIM) :: NMEM_GUESS_RUNTIME
+INTEGER(KIND=JPIM) :: NWQBAR
 !     ------------------------------------------------------------------
 END MODULE YOMVAR

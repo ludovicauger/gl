@@ -45,7 +45,7 @@ SUBROUTINE assign_cv_cv(ydcv1,ydcv2)
 TYPE(control_vector), INTENT(INOUT) :: ydcv1
 TYPE(control_vector), INTENT(IN)    :: ydcv2
 TYPE(spectral_field) :: ylsp1, ylsp2
-LOGICAL :: ll_same_init, ll_same_moderr
+LOGICAL :: ll_same_init, ll_same_moderr, ll_same_alpha
 INTEGER(KIND=JPIM) :: ilen,i1,i2,il1,il2,jj,j
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -75,7 +75,13 @@ ELSE
   ll_same_moderr = .true.
 ENDIF
 
-IF (ll_same_init .AND. ll_same_moderr) THEN
+IF (ydcv1%nalpha>0) THEN
+  ll_same_alpha = (ydcv1%nca2d==ydcv2%nca2d)
+ELSE
+  ll_same_alpha = .true.
+ENDIF
+
+IF (ll_same_init .AND. ll_same_moderr .and. ll_same_alpha) THEN
   CALL GSTATS(1460,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(j)
   DO j=1,SIZE(ydcv1%data)
@@ -150,6 +156,12 @@ ELSE
   ENDIF
   IF (ydcv1%ltscv) THEN
       ydcv1%tscv(:) = ydcv2%tscv(:)
+  ENDIF
+
+  IF (ydcv1%nalpha>0) THEN
+   IF (ll_same_alpha) THEN
+    ydcv1%alpha(:) = ydcv2%alpha(:)
+   ENDIF
   ENDIF
 
 ENDIF
@@ -229,6 +241,18 @@ ELSEIF (SIZE(pvec) == ydcv%nsizeg) then
     ENDDO
     CALL deallocate_spec(ylsp)
   ENDIF
+
+  IF (ydcv%nalpha>0) THEN
+    CALL allocate_spec(ylsp,ydcv%nsmax,ydcv%nmsmax, &
+                     & 0,ydcv%nca2d,0,ydcv%struct%ngrba)
+    ilen=ylsp%nspsizeg
+    il=ylsp%nspsizel
+    ylsp=pvec(ioff+1:ioff+ilen)
+      ydcv%alpha(1:il)=ylsp
+      ioff=ioff+ilen
+    CALL deallocate_spec(ylsp)
+  ENDIF
+
   IF (ydcv%ltovscv) THEN
     jl=0
     DO jf=1,ydcv%struct%NVATOVV

@@ -444,6 +444,14 @@ if [ "$ANASURF" != "CANARI" ]; then
   fi
 fi
 
+cd $WRK
+
+    if [ $ENSINIPERT == "randb" ]; then
+       echo "done" > AnSFC_OK
+    fi
+
+
+
 # Normal exit
 cd ..
 rm -fr $WDIR

@@ -68,10 +68,10 @@ USE YOMSLREP , ONLY : LSLADREP
 USE YOMCT3   , ONLY : NSTEP
 USE YOMCOSJB , ONLY : FJBCOST, LJBZERO, LJPZERO, LJTZERO, LJLZERO
 USE YOMCOSJO , ONLY : LADJOBS
-USE YOMCVA   , ONLY : SCALP_STRUCT, CVA_STRUCT
+USE YOMCVA   , ONLY : SCALP_STRUCT, CVA_STRUCT, CVA_DATA
 USE YOMVAR   , ONLY : NSIMU, NSIM4D, NDIAG, NFRREF, NFRANA, NFRGRA, &
  & NSIM4DL, NITER4D, LTWGRA, LSKIPMIN, LMODERR ,&
- & LGRASCAL, LJCDFI, LMPCGL, LAVCGL, LCONGRAD, LTWLCZ
+ & LGRASCAL, LJCDFI, LMPCGL, LAVCGL, LCONGRAD, LTWLCZ, NWQBAR, LQBAR
 USE YOMSIMPHL, ONLY : LSIMPH, LTRAJPS
 USE YOPHLC   , ONLY : LSPHLC
 USE YOMPHY   , ONLY : LMPHYS, LNEIGE, LCVRA, LGWD, LHMTO, LNEBCO, LRAY, LSFHYD, &
@@ -82,6 +82,7 @@ USE YOMSP    , ONLY : SPA2, SPA3, SPA1
 USE YOMVRTL  , ONLY : L131TL, LTLINT
 USE YOMLCZ   , ONLY : LFORCE, LFORCEWR, YFORINC
 USE YOMJG    , ONLY : JB_STRUCT
+USE YOMJA    ,ONLY : FJACOST, LJAZERO, BETA_ENS, BETA_JB
 USE YOMJQ    , ONLY : FJQCOST, LJQZERO
 USE VARBC_SETUP,ONLY: AFJPCOST
 USE YOMMP    , ONLY : NPSP
@@ -111,9 +112,11 @@ TYPE(control_vector) :: YL_ZWORK
 
 LOGICAL :: LLFIRST, LLINOR, llprt
 
-INTEGER(KIND=JPIM) :: ICONF, J, IDUM, jj, JGFL
+INTEGER(KIND=JPIM) :: ICONF, J, IDUM, jj, JGFL, ISEED, ISEED0
+
 
 REAL(KIND=JPRB) :: ZPSC, zjbtovs, zjblam, zjbpara, zjbcost, zjqcost, zjbts
+REAL(KIND=JPRB) :: zjbca
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -144,6 +147,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "deallt.intfb.h"
 #include "evjq.intfb.h"
 #include "cainin.intfb.h"
+#include "sp_trunc.intfb.h"
+#include "setran.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -208,6 +213,10 @@ IF(LGUESS)THEN
     IF (YDVAZG%nmoderr>0) YDVAZG%moderr(:) = 0.0_JPRB
   ENDIF
 
+  IF(YDVAZG%nalpha>0) THEN
+    IF (LJAZERO.AND.YDVAZG%lalpha) YDVAZG%alpha(:)=0.0_JPRB
+  ENDIF 
+
   IF (YDVAZX%npara>0) THEN
     IF (LJPZERO) THEN
       AFJPCOST=0.0_JPRB
@@ -217,10 +226,32 @@ IF(LGUESS)THEN
     ENDIF
   ENDIF
 
-  CALL CTLVEC_SQNORM(YDVAZG, FJBCOST, FJQCOST, zjbtovs, zjblam, zjbpara, zjbts)
+  CALL CTLVEC_SQNORM(YDVAZG, FJBCOST, FJQCOST, zjbtovs, zjblam, & 
+& zjbpara, zjbts, proda=FJACOST)
+  WRITE(NULOUT,*) 'debug:sim4d:ctlvec_sqnorm:', FJBCOST, NSIM4D
+  WRITE(NULOUT,*) 'debug:sim4d:CTLVEC_SQNORM:FJACOST:',FJACOST, NSIM4D
+   IF (LQBAR) CALL SP_TRUNC(YDVAZX,NWQBAR)
+   IF (LQBAR) CALL SP_TRUNC(YDVAZG,NWQBAR) 
+  CALL CTLVEC_SQNORM(YDVAZG, FJBCOST, FJQCOST, zjbtovs, zjblam, & 
+& zjbpara, zjbts, proda=FJACOST)
+  WRITE(NULOUT,*) 'debug:sim4d:ctlvec_sqnorm:', FJBCOST
+
+
+  IF (YDVAZG%nalpha>0) THEN
+   FJBCOST=FJBCOST*BETA_JB
+   FJACOST=FJACOST*BETA_ENS 
+   WRITE(NULOUT,*) 'debug:sim4d:ctlvec_sqnorm:FJB,FJA', &
+     & FJBCOST, FJACOST, BETA_JB, BETA_ENS  
+  ENDIF
+     
 
   FJBCOST = 0.5_JPRB * (FJBCOST + zjbtovs + zjblam + zjbts)
   FJQCOST = 0.5_JPRB * FJQCOST
+  FJACOST=0.5*FJACOST
+
+ WRITE(NULOUT,*) 'debug:sim4d:CTLVEC_SQNORM:FJBCOST:',FJBCOST
+ WRITE(NULOUT,*) 'debug:sim4d:CTLVEC_SQNORM:FJACOST:',FJACOST 
+
 
 ELSE     ! if not(LGUESS) - it happens e.g. for sensitivity computations
   WRITE(NULOUT,*) '-------Simulator : no Jb, gradient set to zero ------',&
@@ -230,6 +261,8 @@ ENDIF
 CALL GSTATS(49,1)
 
 !        1.4   ALLOCATE ADDITIONAL MEMORY FOR TRAJECTORY.
+
+CALL SETRAN (96753,KOUTSEED=ISEED)
 
 IF(NCONF == 801) CALL SUALLT
 
@@ -396,8 +429,16 @@ IF (NSIM4D==0) CALL FLUSH(NULOUT)
 
 !        5.2   COME BACK TO CONTROL VARIABLE SPACE
 
-CALL GSTATS(50,3)
+CALL GSTATS(50,30)
+IF (YDVAZG%nalpha>0) THEN
+ YDVAZG%alpha(:)=YDVAZG%alpha(:)*BETA_ENS
+ IF (YDVAZG%linitcv) THEN
+  YDVAZG%initcv%data(:)=YDVAZG%initcv%data(:)*BETA_JB
+ ENDIF
+ENDIF
 CALL CHAVARINAD (YDVAZG)
+WRITE(*,*) 'debug:sim4d:gradient after adjoint', LQBAR
+IF (LQBAR) CALL SP_TRUNC(YDVAZG,NWQBAR)
 CALL GSTATS(50,1)
 
 !     ------------------------------------------------------------------
@@ -479,8 +520,10 @@ IF (LMPCGL .AND. .NOT.(LAVCGL .OR. LCONGRAD)) THEN
 ENDIF
 
 IF (NPRTMODERR>=2.AND.(NSIM4D<=2.OR.NSIM4D==NSIM4DL)) THEN
-  CALL CTLVEC_SQNORM(YDVAZG, zjbcost, zjqcost, zjbtovs, zjblam, zjbpara, zjbts)
-  WRITE(NULOUT,*)'SIM4D NORM GRAD IC, MODERR=',SQRT(zjbcost),SQRT(zjqcost)
+  CALL CTLVEC_SQNORM(YDVAZG, zjbcost, zjqcost, zjbtovs, zjblam, &
+& zjbpara, zjbts, proda=zjbca)
+  WRITE(NULOUT,*)'SIM4D NORM GRAD IC, MODERR, ALPHA=',&
+& SQRT(zjbcost),SQRT(zjqcost),SQRT(zjbca)
 ENDIF
 !     ------------------------------------------------------------------
 

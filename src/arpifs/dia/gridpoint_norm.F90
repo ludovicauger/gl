@@ -51,6 +51,7 @@ IF (iflds>0) THEN
     joff=(jb-1)*YDGRID%NPROMA
     jlen=MIN(YDGRID%NPROMA,YDGRID%NGPTOT-joff)
     jn=0
+    IF (YDGRID%NG3D>0) THEN
     DO jf=1,YDGRID%NG3D
       DO jl=1,YDGRID%NFLEVG
         jn=jn+1
@@ -59,12 +60,15 @@ IF (iflds>0) THEN
         ENDDO
       ENDDO
     ENDDO
+    ENDIF
+    IF (YDGRID%NG2D>0) THEN
     DO jf=1,YDGRID%NG2D
       jn=jn+1
       DO jj=1,jlen
         ZGP(jj,jn,jb)=YDGRID%GP2D(jj,jf,jb)
       ENDDO
     ENDDO
+    ENDIF
   ENDDO
 !$OMP END PARALLEL DO
 
@@ -76,22 +80,27 @@ IF (iflds>0) THEN
       WRITE(NULOUT,'(5(1X,A))') 'FLD','LEV', &
         & '       AVERAGE       ','       MINIMUM       ','       MAXIMUM       '
       jn=0
+      IF (YDGRID%NG3D>0) THEN 
       DO jf=1,YDGRID%NG3D
         DO jl=1,YDGRID%NFLEVG
           jn=jn+1
           WRITE(NULOUT,999)YDGRID%NGRIB3(jf),jl,znorms(:,jn)
         ENDDO
       ENDDO
+      ENDIF
+      IF (YDGRID%NG2D>0) THEN
       jl=YDGRID%NFLEVG
       DO jf=1,YDGRID%NG2D
         jn=jn+1
         WRITE(NULOUT,999)YDGRID%NGRIB2(jf),jl,znorms(:,jn)
       ENDDO
+      ENDIF
 999   FORMAT(2(1X,I3),3(1X,ES21.14))
     ELSE
       WRITE(NULOUT,'(4(1X,A))') 'FLD', &
         & '       AVERAGE       ','       MINIMUM       ','       MAXIMUM       '
       jn=0
+      IF (YDGRID%NG3D>0) THEN 
       DO jf=1,YDGRID%NG3D
         zave=SUM(znorms(1,jn+1:jn+YDGRID%NFLEVG))/YDGRID%NFLEVG
         zmin=MINVAL(znorms(2,jn+1:jn+YDGRID%NFLEVG))
@@ -99,10 +108,13 @@ IF (iflds>0) THEN
         jn=jn+YDGRID%NFLEVG
         WRITE(NULOUT,888)YDGRID%NGRIB3(jf),zave,zmin,zmax
       ENDDO
+      ENDIF
+      IF (YDGRID%NG2D>0) THEN
       DO jf=1,YDGRID%NG2D
         jn=jn+1
         WRITE(NULOUT,888)YDGRID%NGRIB2(jf),znorms(:,jn)
       ENDDO
+      ENDIF
 888   FORMAT(1X,I3,3(1X,ES21.14))
     ENDIF
   ENDIF

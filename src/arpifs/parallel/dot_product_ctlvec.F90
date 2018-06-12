@@ -1,5 +1,5 @@
 SUBROUTINE DOT_PRODUCT_CTLVEC(ydcv1,ydcv2,prod1,prod2,prod3,prod4,prod5, &
-  & prod6,ldnorm)
+  & prod6,proda,ldnorm)
 
 !   Purpose.
 !   --------
@@ -28,6 +28,7 @@ SUBROUTINE DOT_PRODUCT_CTLVEC(ydcv1,ydcv2,prod1,prod2,prod3,prod4,prod5, &
 
 USE PARKIND1, ONLY : JPIM, JPRB
 USE YOMHOOK,  ONLY : LHOOK, DR_HOOK
+USE YOMLUN,   ONLY : NULOUT
 USE YOMVAR,   ONLY : LTOVSREP, LTSCV, LREPRO4DVAR
 USE YOMCT0,   ONLY : NPRTRV, NPRTRW, LELAM, NPROC
 USE YOMMP0,   ONLY : MYSETV, MYPROC
@@ -37,9 +38,11 @@ USE YOMDIM,   ONLY : NPROMA
 USE YOMDIMV,  ONLY : NFLEVL, NFLEVG
 USE YOMSATS , ONLY : NVATOVOFF, NVATOVINDX, NVATOVLEN, NVATOVLENP, NVATOVLENG
 USE YOMDIMO,  ONLY : NOBNTV
+USE YOMALPHA, ONLY : NGRBALPCV
 USE YOMJG,    ONLY : JB_STRUCT
 USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR
-USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, INQ_SPEC, DEALLOCATE_SPEC
+USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, INQ_SPEC, DEALLOCATE_SPEC, &
+ & ALLOCATE_SPEC, DOT_PRODUCT, ASSIGNMENT(=)
 USE MPL_MODULE, ONLY : MPL_ALLGATHERV, MPL_ALL_LEVS_COMM, MPL_ALL_MS_COMM, &
  & MPL_ALLREDUCE,MPL_BROADCAST
 
@@ -53,17 +56,20 @@ REAL(KIND=JPRB)   ,INTENT(OUT)  :: PROD3
 REAL(KIND=JPRB)   ,INTENT(OUT)  :: PROD4 
 REAL(KIND=JPRB)   ,INTENT(OUT)  :: PROD5 
 REAL(KIND=JPRB)   ,INTENT(OUT)  :: PROD6 
+REAL(KIND=JPRB)   ,INTENT(OUT) :: PRODA
 LOGICAL           ,INTENT(IN)   :: LDNORM 
-TYPE(SPECTRAL_FIELD) :: ylic, ylme
+TYPE(SPECTRAL_FIELD) :: ylic, ylme, ylca
 INTEGER(KIND=JPIM) :: ioff,ilic,ilme,iltv,ilens,ja,jp,jj,jb,ilevl,ilevg,itvw, &
                     & ileng,ii,IOMASTER, ITAG, JSCALE, JPT, JFLD, JKGLO, &
                     & IGP, IPT, IPT2, IBL, ICEND, IOFFGP, IOFFPT, &
-                    & ifldic,ifldme,is,jcomp,ilts,itsw
+                    & ifldic,ifldme,is,jcomp,ilts,itsw,ifldca,ilca
 INTEGER(KIND=JPIM) :: IOFFPTA(JB_STRUCT%WJBCONF%N_WAVELET_SCALES+1)
 INTEGER(KIND=JPIM) :: ilenr(NPRTRW),idisp(NPRTRW),inumlev(NPRTRV),jdisp(NPRTRV)
 INTEGER(KIND=JPIM) :: IOFFGPX(JB_STRUCT%WJBCONF%N_WAVELET_SCALES+1)
 REAL(KIND=JPRB), ALLOCATABLE :: zprodms(:), zallms(:), zloclevs(:), &
-                              & zalllevs(:),zlocgp(:),zglobgp(:,:),zprodarr(:)
+                              & zalllevs(:),zlocgp(:),zglobgp(:,:),&
+                              & zprodarr(:), zz
+REAL(KIND=JPRB) :: zproda
 REAL(KIND=JPRB) :: ZZLOCGPX(16,NFLEVG*ydcv1%NS3D+ydcv1%NS2D)
 REAL(KIND=JPRB) :: ZZLOCGP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -111,6 +117,20 @@ IF (ydcv1%nmoderr>0) THEN
   inumlev(:)=inumlev(:)+ylme%numll(:)
   WHERE (ylme%ns2l(:)>0) inumlev(:)=inumlev(:)+1
 ENDIF
+
+IF (ydcv1%nalpha>0) THEN
+ CALL inq_spec(ylca,ydcv1%nsmax,ydcv1%nmsmax,0,ydcv1%nca2d,0)
+ ilca =0
+ ifldca = 0
+ IF (ylca%ns2d>0) ifldca = 1
+ ilca = ifldca * ylca%nump
+ ilens = ilens + ilca
+ ilenr(:) = ilenr(:) + ifldca * ylca%numpp(:)
+ ilevl = ilevl + ifldca
+ IF (ydcv1%nca2d>0) ilevg = ilevg + 1
+ WHERE (ylca%ns2l(:)>0) inumlev(:)=inumlev(:)+1
+ENDIF
+
 
 IF (ydcv1%ltovscv) THEN
   IF (LTOVSREP) THEN
@@ -188,6 +208,13 @@ IF (ydcv1%nmoderr>0) THEN
   ioff=ioff+ilme
 ENDIF
 
+ IF (ydcv1%nalpha>0) THEN
+   CALL pack_loc_ms(ylca,ydcv1%alpha(:),ydcv2%alpha(:),&
+    zprodms(ioff+1:ioff+ilca))
+  ioff=ioff+ilca
+ ENDIF
+
+
 IF (ydcv1%ltovscv) THEN
   CALL pack_loc_tovs(ydcv1%tovscv(:),ydcv2%tovscv(:),zprodms(ioff+1:ioff+iltv))
   ioff=ioff+ilts
@@ -228,6 +255,12 @@ IF (ydcv1%nmoderr>0) THEN
   CALL pack_all_ms(ylme,zallms,zloclevs(ioff+1:ioff+ifldme),idisp,ldnorm)
   ioff=ioff+ifldme
 ENDIF
+
+IF (ydcv1%nalpha>0) THEN
+  CALL pack_all_ms(ylca,zallms,zloclevs(ioff+1:ioff+ifldca),idisp,ldnorm)
+  ioff=ioff+ifldca
+ENDIF
+
 IF (ydcv1%ltovscv) THEN
   CALL pack_more_tovs(zallms,zloclevs(ioff+1:ioff+itvw),idisp)
   ioff=ioff+itvw
@@ -452,6 +485,15 @@ ELSE
   prod2=0.0_JPRB
 ENDIF
 
+IF (ydcv1%nalpha>0) THEN
+  CALL sum_all_levs(ylca,zalllevs,jdisp,zproda)
+ELSE
+  zproda=0.0_JPRB
+ENDIF
+
+proda=zproda
+
+
 IF (ydcv1%ltovscv) THEN
   CALL sum_all_tovs(zalllevs,jdisp,prod3)
 ELSE
@@ -485,6 +527,7 @@ IF (ydcv1%ltscv) THEN
 
 IF (ydcv1%linitcv .AND. .not.ydcv1%lwaveletjb) CALL deallocate_spec(ylic)
 IF (ydcv1%nmoderr>0) CALL deallocate_spec(ylme)
+IF (ydcv1%nalpha>0) CALL deallocate_spec(ylca)
 IF (ALLOCATED(zalllevs)) DEALLOCATE(zalllevs)
 CALL GSTATS(1963,1)
 
@@ -509,7 +552,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('DOT_PRODUCT_CTLVEC:PACK_LOC_MS',0,ZHOOK_HANDLE)
-iflds=ydspec%nflevl
+iflds=0
+if (ydspec%ns3d>0) iflds=ydspec%nflevl
 IF (ydspec%ns2d>0) iflds=iflds+1
 
 IF (SIZE(prodms)/=iflds*ydspec%nump) CALL ABOR1('prodms wrong size')
@@ -522,7 +566,11 @@ IF (SIZE(psp2)/=ydspec%nspsizel) CALL ABOR1('psp2 wrong size')
 ! reproducible results, parallelisation on jm will. YT
 j2d=ydspec%ns2d*ydspec%nspec2
 j3d=0
+if (ydspec%ns3d>0) then
 jmoff2d=ydspec%nflevl*ydspec%nump
+else
+jmoff2d=0
+endif
 
 CALL GSTATS(1054,0)
 IF (.NOT.LELAM) THEN
@@ -560,7 +608,7 @@ IF (.NOT.LELAM) THEN
   ENDDO
 !$OMP END PARALLEL DO
 ELSE
-
+if (ydspec%ns3d>0) then
 !$OMP PARALLEL DO SCHEDULE(STATIC)&
 !$OMP&PRIVATE(JM,JF3d,JFOFF3D,JMOFF3D,IM,JS13D,ILEN,JS3D,JSOFF3D,JL3D)
   DO jm=1,ydspec%nump
@@ -580,6 +628,9 @@ ELSE
     ENDDO
   ENDDO
 !$OMP END PARALLEL DO
+endif
+
+if (ydspec%ns2d>0) then
 !$OMP PARALLEL DO SCHEDULE(STATIC)&
 !$OMP&PRIVATE(JM,JF2D,JFOFF2D,IM,ILEN,JS2D,JSOFF2D)
   DO jm=1,ydspec%nump
@@ -594,6 +645,7 @@ ELSE
     ENDDO
   ENDDO
 !$OMP END PARALLEL DO
+endif
 ENDIF
 
 CALL GSTATS(1054,1)
@@ -619,7 +671,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('DOT_PRODUCT_CTLVEC:PACK_ALL_MS',0,ZHOOK_HANDLE)
-iflds=ydspec%nflevl
+iflds=0
+if (ydspec%ns3d>0) iflds=ydspec%nflevl
 IF (ydspec%ns2d>0) iflds=iflds+1
 IF (SIZE(prodsp)/=iflds) CALL ABOR1('prodsp wrong size')
 
@@ -635,6 +688,7 @@ ALLOCATE(zallms(iflds,0:iiismax))
 ! ------------------------------
 DO ja=1,NPRTRW
   jj=kdisp(ja)
+  if (ydspec%ns3d>0) then
   DO jm=1,ydspec%numpp(ja)
     im=ydspec%ms_proc(jm,ja)
     DO jl=1,ydspec%nflevl
@@ -642,6 +696,7 @@ DO ja=1,NPRTRW
       zallms(jl,im)=pallms(jj)
     ENDDO
   ENDDO
+  endif
   IF (ydspec%ns2d>0) THEN
     DO jm=1,ydspec%numpp(ja)
       im=ydspec%ms_proc(jm,ja)
@@ -683,17 +738,19 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('DOT_PRODUCT_CTLVEC:SUM_ALL_LEVS',0,ZHOOK_HANDLE)
-ALLOCATE(zprod3(ydspec%nflevg))
+if (ydspec%ns3d>0) ALLOCATE(zprod3(ydspec%nflevg))
 
 ! Reorder levels for reproducibility
 ! ----------------------------------
 DO jb=1,NPRTRV
   ii=kdisp(jb)
+if (ydspec%ns3d>0) then
   DO jl=1,ydspec%numll(jb)
     il=ydspec%nptrll(jb)+jl-1
     ii=ii+1
     zprod3(il)=prodlevs(ii)
   ENDDO
+endif
   IF (ydspec%ns2l(jb)>0) THEN
     ii=ii+1
     zprod2=prodlevs(ii)
@@ -704,9 +761,11 @@ ENDDO
 ! Sum all levels for 3D fields
 ! ----------------------------
 prod=0.0_JPRB
+if (ydspec%ns3d>0) then
 DO jl=1,ydspec%nflevg
   prod=prod+zprod3(jl)
 ENDDO
+endif
 IF (ydspec%ns2g>0) THEN
   prod=prod+zprod2
 ENDIF
@@ -715,6 +774,8 @@ IF (ALLOCATED(zprod3)) DEALLOCATE(zprod3)
 IF (LHOOK) CALL DR_HOOK('DOT_PRODUCT_CTLVEC:SUM_ALL_LEVS',1,ZHOOK_HANDLE)
 
 END SUBROUTINE SUM_ALL_LEVS
+
+
 
 ! ------------------------------------------------------------------
 

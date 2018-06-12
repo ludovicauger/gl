@@ -30,11 +30,14 @@ PUBLIC CONTROL_VECTOR_DATA_STRUCT, &
 
 TYPE CONTROL_VECTOR_DATA_STRUCT
   INTEGER(KIND=JPIM) :: nsmax, nmsmax, nserr, nmoderr, &
+           & nalpha,&
            & mytovoff, nctl3, nctl2, nctl1, nparam, nscales, &
            & nproma, n_regions_ns, n_regions_ew, &
            & my_region_ns, my_region_ew, myproc,&
            & nlentovscv, nlentovscvg, nvatovv, nflevl, nflevg,&
-           & mytsoff, nobntv, nobntvg, nve3d, nve2d,mysetw,nprtrw,nproc
+           & mytsoff, nobntv, nobntvg, nve3d, nve2d,&
+           & nca2d, &
+           & mysetw,nprtrw,nproc
 
   INTEGER(KIND=JPIM), POINTER :: mylevs(:) => NULL()
   INTEGER(KIND=JPIM), POINTER :: nblocksl(:) => NULL()
@@ -46,8 +49,10 @@ TYPE CONTROL_VECTOR_DATA_STRUCT
   INTEGER(KIND=JPIM), POINTER :: nvatovoff(:) => NULL()
   INTEGER(KIND=JPIM), POINTER :: n_regions(:) => NULL()
   INTEGER(KIND=JPIM), POINTER :: ngrbe(:) => NULL()
+  INTEGER(KIND=JPIM), POINTER :: ngrba(:) => NULL()
 
   LOGICAL :: linitcv, ltovscv, lelam, lwaveletjb, ltscv,lrepro
+  LOGICAL :: lalpha
 END TYPE CONTROL_VECTOR_DATA_STRUCT
 
 TYPE(CONTROL_VECTOR_DATA_STRUCT), POINTER :: CTLVEC_STRUCT
@@ -59,6 +64,7 @@ CONTAINS
 SUBROUTINE SETUP_CTLVEC(handle,kctl3,kctl2,kctl1,&
                       & kgrb,ldinit,ksmax,kmsmax, &
                       & kmerr,kve3d,kve2d,kserr,kgrbe,kparam,ldlam, &
+                      & ldalpha, kalpha,kva2d,kgrbacv,&
                       & ldwavelet, ldtovs,klentovscv,klentovscvg, &
                       & klentovscvp, kvatovv,kvatovoff, &
                       & kproma,kflevl,kflevg,kylevs, &
@@ -75,6 +81,12 @@ INTEGER(KIND=JPIM), INTENT(IN) :: kgrb(kctl3+kctl2)
 INTEGER(KIND=JPIM), INTENT(IN) :: ksmax,kmsmax,kmerr,kserr,kparam
 INTEGER(KIND=JPIM), INTENT(IN) :: kve3d,kve2d
 INTEGER(KIND=JPIM), INTENT(IN) :: kgrbe(kve3d+kve2d)
+
+INTEGER(KIND=JPIM),  INTENT(IN) :: kalpha
+LOGICAL,  INTENT(IN) :: ldalpha
+INTEGER(KIND=JPIM),  INTENT(IN) :: kva2d
+INTEGER(KIND=JPIM),  INTENT(IN) :: kgrbacv(kva2d)
+
 LOGICAL, INTENT(IN) :: ldinit, ldtovs, ldwavelet
 LOGICAL, INTENT(IN),OPTIONAL :: ldts
 INTEGER(KIND=JPIM), INTENT(IN) :: klentovscv, klentovscvg, kvatovv
@@ -114,6 +126,19 @@ handle%nlentovscv =klentovscv
 handle%nlentovscvg=klentovscvg
 handle%nvatovv=kvatovv
 handle%nproc=kproc
+IF (ldalpha) THEN
+ handle%lalpha=ldalpha
+ handle%nalpha=kalpha
+ handle%nca2d=kva2d
+ IF (handle%nca2d>0) THEN
+  ALLOCATE(handle%ngrba(handle%nca2d))
+  handle%ngrba(:)=kgrbacv(:) 
+ ENDIF
+ELSE
+ handle%lalpha=.FALSE.
+ handle%nalpha=0
+ handle%nca2d=0 
+ENDIF
 if (handle%ltovscv) then
   ALLOCATE(handle%nlentovscvp(kproc))
   ALLOCATE(handle%nvatovoff(kproc))
@@ -173,6 +198,8 @@ write(*,*)'SETUP_CTLVEC: LINITCV, LWAVELETJB, LREPRO=', &
           & handle%LINITCV,handle%LWAVELETJB,handle%LREPRO
 write(*,*)'SETUP_CTLVEC: NMODERR, NPARAM=',handle%NMODERR,handle%NPARAM
 write(*,*)'SETUP_CTLVEC: LTOVSCV, LELAM =',handle%LTOVSCV,handle%LELAM
+write(*,*)'SETUP_CTLVEC: LALPHA,NALPHA,NCA2d =', handle%LALPHA, handle%NALPHA, &
+          & handle%NCA2D
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_DATA_MIX:SETUP_CTLVEC',1,ZHOOK_HANDLE)
@@ -204,6 +231,12 @@ IF (handle%lwaveletjb) THEN
     DEALLOCATE (handle%ngptotl)
     DEALLOCATE (handle%ngptotg)
   ENDIF
+ENDIF
+
+IF (handle%lalpha) THEN
+   IF (handle%nca2d>0) THEN
+     DEALLOCATE(handle%ngrba)
+   ENDIF
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_DATA_MIX:DESTROY_CONTROL_VECTOR_DATA_STRUCT',1,ZHOOK_HANDLE)
