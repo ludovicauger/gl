@@ -482,7 +482,7 @@ while [ $listenhour -gt 0 ] ; do
                  grep "Makegrib $FC_STEP_LOOP $TYPE" $listenfile > /dev/null 2>&1 || ret=1
                  if [ $ret -eq 1 ]; then
                   if [ "$IO_SERVER" = yes ] ; then
-                    [[ $FILEINS == "" ]] || { echo "$FILEINS" > $WRK/Makegrib_${FC_STEP4}_${TYPE} ; }
+                    [[ $FILEINS == "" ]] || { echo "$FILEINS" > $WRK/Makegrib_${FC_STEP4}_${TYPE} ; sync ; }
                   fi  
                   echo "Makegrib $FC_STEP_LOOP $TYPE" >> $listenfile
                  fi
@@ -519,7 +519,7 @@ while [ $listenhour -gt 0 ] ; do
                  grep "Makegrib $FC_STEP_LOOP $TYPE" $listenfile > /dev/null 2>&1 || ret=1
                  if [ $ret -eq 1 ]; then
                   if [ "$IO_SERVER" = yes ] ; then
-                    [[ $FILEINS == "" ]] || { echo "$FILEINS" > $WRK/Makegrib_${FC_STEP4}_${TYPE} ; }
+                    [[ $FILEINS == "" ]] || { echo "$FILEINS" > $WRK/Makegrib_${FC_STEP4}_${TYPE} ; sync ; }
                   fi  
                   echo "Makegrib $FC_STEP_LOOP $TYPE" >> $listenfile
                  fi
