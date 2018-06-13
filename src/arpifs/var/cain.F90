@@ -66,6 +66,7 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZSP(:,:)
 !     ------------------------------------------------------------------
 
 #include "inv_trans.h"
+#include "einv_trans.h"
 
 #include "abor1.intfb.h"
 #include "spec2grid.intfb.h"
@@ -127,8 +128,13 @@ IF (YDVAZX%LINITCV) THEN
           ZSP(JL,JS)=YDVAZX%INITCV%DATA(II)
         ENDDO
       ENDDO
-      CALL INV_TRANS(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KRESOL=NRESOL,KPROMA=NPROMA,&
+      IF(.NOT.LELAM) THEN
+        CALL INV_TRANS(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KRESOL=NRESOL,KPROMA=NPROMA,&
        & PGP=GFL(:,:,YQ%MP,:))
+      ELSE
+        CALL EINV_TRANS(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KRESOL=NRESOL,KPROMA=NPROMA,&
+       & PGP=GFL(:,:,YQ%MP,:))
+      ENDIF
     ENDIF
     IF (YO3%LGP) THEN
       DO JS=1,NSPEC2

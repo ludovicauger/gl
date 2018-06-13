@@ -160,7 +160,7 @@ DO JLEN=1,KLEN ! loop over model columns of observations
          IF (IMIN > IMAX) THEN
             WRITE(NULOUT,*)"!!!! PB Calcul IMIN IMAX !!!!!!!!!!!!!!"
             WRITE(NULOUT,*)"IMIN=",IMIN, "IMAX=",IMAX
-            WRITE(NULOUT,*)"JLEN:",JLEN,"JCOUNT:",JCOUNT,"ZTEMP1=",ZTEMP1, "ZTEMP2=",ZTEMP2
+            !WRITE(NULOUT,*)"JLEN:",JLEN,"JCOUNT:",JCOUNT,"ZTEMP1=",ZTEMP1, "ZTEMP2=",ZTEMP2
          ENDIF
       ENDDO
    ENDIF

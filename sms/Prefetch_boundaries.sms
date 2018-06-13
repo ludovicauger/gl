@@ -3,16 +3,56 @@
 
 %manual
 
-Call MARS to prefetch boundary data for the current date
+Call MARS/ECFS to prefetch boundary data for the current date
 
 %end
 
 if [ $BDSTRATEGY = "eps_ec" ] ; then
-  ECFS_getbd || exit 
-else
-  MARS_prepare PREFETCH || exit
-fi
 
+  # Extract data from the GLAMEPS ECFS archive
+  ECFS_getbd || exit 
+
+elif [ $BDSTRATEGY = "eps_ec_oper" -a $USE_REARCHIVE_EPS_EC_OPER = "yes" ] ; then
+
+  # Check if we have something archived on ECFS
+
+  HH=${DTG:8:2}
+  if [ $(( 10#$HH % 06 )) -ne 0 ] ; then
+   DIFF=$(( 10#$HH % 06 ))
+   NDTG=$( mandtg $DTG + -$DIFF )
+  else
+   NDTG=$DTG
+  fi
+  
+  YY=${NDTG:0:4}
+  MM=${NDTG:4:2}
+  DD=${NDTG:6:2}
+  HH=${NDTG:8:2}
+
+  EARK=${ECFSLOC}:${HM_EXP}
+  EARK=${ECFS_EPS_EC_BD_PATH:-$EARK}
+  EARK=${EARK}/$YY/$MM/$DD/$HH
+
+  cd $WRK
+
+  for FILE in prefetch_part1_$NDTG.tar \
+              prefetch_part2_$NDTG.tar \
+              prefetch_part3_$NDTG.tar ; do
+
+   signal=0
+   Access_lpfs -from $EARK/$FILE $WRK/$FILE > /dev/null 2>&1 || { echo "Could not find $FILE in $EARK on ECFS" ; exit 1 ; }
+   tar xf $FILE
+   rm -f $FILE
+  done
+
+  touch $WRK/prefetch_from_ecfs
+  
+else
+
+  # Extract data from MARS
+  MARS_prepare PREFETCH || exit
+
+fi
 
 %include <end.h>
 

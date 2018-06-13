@@ -105,6 +105,7 @@ USE YOMVAR   , ONLY : JPNRFT   ,NREFTS   ,NANATS   ,NGRATS   ,&
  & LENDA, LMONITOR_OBSTATFC, LSLADREP, LVECADIN, &
  & LWRISB_VPROF, LTOY42, LSUSPQLIM, LSPINT, DATE_TIME_WINDOW_END, LCHRESINCR
 USE YOMVRTLX, ONLY : LMINI, L801TL
+
 !     -------------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -417,6 +418,7 @@ LSUSPQLIM=(.NOT.LELAM)
 DATE_TIME_WINDOW_END=0 ! not DOCTOR compliant name, name must start by N
 LMONITOR_OBSTATFC=.FALSE.
 LENDA=.FALSE.
+LCHRESINCR = .FALSE.
 LCHRESINCR = .FALSE.
 
 !      ----------------------------------------------------------------

@@ -713,6 +713,7 @@ SUBROUTINE bator_initloc
   WRITE(BATOUT,'("*** INFO - BATOR : NbTempMaxLevels = ", I5)') NbTempMaxLevels
   WRITE(BATOUT,'("*** INFO - BATOR : TempSondOrTraj  = ", L8)') TempSondOrTraj
   WRITE(BATOUT,'("*** INFO - BATOR : TempSondSplit   = ",L8)') TempSondSplit
+  WRITE(BATOUT,'("*** INFO - BATOR : NFREQVERT_TPHR  = ", I3)') NFREQVERT_TPHR
   WRITE(BATOUT,'("*** INFO - BATOR : NbMinLevelHr    = ",I3.3)') NbMinLevelHr
   WRITE(BATOUT,'("*** INFO - BATOR : LPacome         = ",L8)') LPacome
   WRITE(BATOUT,'("*** INFO - BATOR : Origine         = ",20(I3,1x))') Origine

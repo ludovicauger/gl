@@ -512,6 +512,9 @@ RLAIMX=7._JPRB
 RLAI=3._JPRB
 ! To compute ALBMER for CLIMAT when LRRTM=.T.
 LALBMERCLIM=.FALSE.
+! 2m interpolation (TOUCANS)
+LCLS_HS=.FALSE.
+ACLS_HS=1._JPRB
 
 ! 2m interpolation (TOUCANS)
 LCLS_HS=.FALSE.

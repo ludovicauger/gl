@@ -1,0 +1,19 @@
+%include <sms.h>
+%include <hosts.h>
+
+%manual
+default.sms:  the default SMS container
+%end
+
+perl -S CheckMemberOptions.pl || exit
+
+#On ECMWF copy config_mbr*.h to HOST1
+if [ $COMPCENTRE = ECMWF ] ; then
+   ${RSYNC-rsync} -vau $HM_LIB0/sms/config_mbr*.h $HOST1:$HM_LIB1/sms
+fi
+
+%include <end.h>
+
+%comment
+$Id$
+%end

@@ -67,6 +67,7 @@ SUBROUTINE PPOBSAC(YDGP5,KDLEN,KLEN,KDCOUNT,CDPAR,PINTH,KOBSTYPE,KCOUNT,KFLEVG,&
 !     T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     A. Geer     12-Aug-2015 Pre-OOPS: - profile variables intent(inout) - Meteo-France to fix.
 !                                       - Remove direct acces to GOM arrays
+!     M. Derkova 13-04-16   : call ACTKECHMT instead of ACHMT if LCOEFKSURF (forgotten for ALARO-1)
 !****-------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -258,6 +259,7 @@ ELSE
     & ZGZ0,ZGZ0H,ZHQ,ZHU,ZNEIJ,ZQCLS,ZQS,ZQSATS,ZRHCLS,ZRS,ZRTI,&
     & ZSTAB,ZTCLS,ZUCLS,ZVCLS,ZNUCLS,ZNVCLS,ZPCLS,ZVEG,ZXDROV,ZXHROV,ZURAF,ZVRAF)
   ENDIF
+ENDIF
 
 ENDIF
 

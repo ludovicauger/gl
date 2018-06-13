@@ -8,8 +8,8 @@ USE PARERSCA, ONLY : JPAMETOPA,JPAMETOPB,JPAMETOPC, &
 USE YOMCMA, ONLY   : NO1DVLV, NO1DVVA, NO1DVSLV, NO1DVLVS, NO1DVVAS, NO1DSLVS
 USE YOMCOCTP, ONLY : NGTHRB, NSATOB, NSATEM, NSYNOP, NRADAR, NPGPS, &
                    & NPILOT, NTEMP, NDRIBU, NSTB87, NSCATT, NSHSCD, NATSHS, NSSMI , NLIMB, &
-                   & NWPPCD, NEWPPCD, NDWLPCD, NSHRED, NABSCD, NAIREP, NPAOB, MSQBYCTP, &
-                   & NSCAT3 ,NSCAT6, NLIDAR
+                   & NWPPCD, NEWPPCD, NDWLPCD, NSHRED, NABSCD, NAIREP, NPAOB, MSQBYCTP,&
+                   & NSCAT3 ,NSCAT6, NMDEHS, NLIDAR
 USE YOMDB
 USE CONTEXT, ONLY  : mctx_debug_proc
 USE YOMERSCA, ONLY : ASCAT_XYGRID
@@ -1615,6 +1615,10 @@ SUBROUTINE bator_ecrerrstat(kpool)
           ROBODY(iwagon,MDBOER) = zouave(inivo) * (&
                 & (zlogp(inivo)-LOG(zpress))*ECTERO(iotp,istp,iovnm,inivo+1) + &
                 & (LOG(zpress)-zlogp(inivo+1))*ECTERO(iotp,istp,iovnm,inivo))
+        ENDIF
+! Mode-S EHS temperature needs larger obs-error
+        IF (icodmes == NMDEHS.AND.iovnm==2 ) THEN
+           ROBODY(iwagon,MDBOER)=1.5_JPRB*ROBODY(iwagon,MDBOER)
         ENDIF
 ! DOPPLER WIND
       ELSEIF ((iotp == NRADAR).AND.(iovnm == VARNO%DOPP)) THEN

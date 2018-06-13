@@ -97,6 +97,14 @@ REAL, SAVE       :: XZ0SN
 ! Roughness length for heat of pure snow surface (m)
 !
 REAL, SAVE       :: XZ0HSN
+ !
+! Roughness length of pure snow on sea ice (m)
+!
+REAL, SAVE       :: XZ0SN_ICE
+!
+! Roughness length for heat of pure snow on sea ice (m)
+!
+REAL, SAVE       :: XZ0HSN_ICE
 !
 ! Roughness length ratio between ice and snow
 REAL, SAVE       :: XZ0ICEZ0SNOW
@@ -106,6 +114,8 @@ REAL, SAVE       :: XZ0ICEZ0SNOW
 !
 REAL, SAVE       :: XTAU_SMELT
 !
+!
+LOGICAL, SAVE    :: D95_ZTN_LIMIT
 !--------------------------------------------------------------------------------
 ! Snow on the ground: PARAMETER
 !--------------------------------------------------------------------------------

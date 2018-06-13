@@ -100,6 +100,7 @@ SUBROUTINE SUAFN2
 !      R. El Khatib 27-Nov-2014 Discriminate PHY/CFU/XFU by start/end index
 !        R. Forbes  10-Jan-2015 Add freezing rain FZRA
 !        S.Remy 28-Jan-2015 Add injection height for bb emissions
+!      M. Derkova 13-Apr-16 bugfix for FP on isothermic levs after REK
 !      R. El Khatib 17-Aug-2016 Cleaning
 !     ------------------------------------------------------------------
 

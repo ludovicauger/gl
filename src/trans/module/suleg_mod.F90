@@ -238,7 +238,7 @@ CALL SUGAW(INN,0,INMAX,ZLRMUZ(1:INN),ZW(1:INN),ZANM,ZFN)
 CALL GSTATS(1801,3)
 
 IF (ABS(G%RSTRET-1.0_JPRD)>100._JPRD*EPSILON(1._JPRD)) THEN
-  WRITE(NOUT,*) '=== SULEG: Change Gaussian latitudes to the transformed sphere ==='
+  IF (LLP1) WRITE(NOUT,*) '=== SULEG: Change Gaussian latitudes to the transformed sphere ==='
   INNH=(INN+1)/2
   ZTAN=(1.0_JPRD-G%RSTRET**2)/(1.0_JPRD+G%RSTRET**2)
 ! North hemisphere
@@ -255,7 +255,6 @@ IF (ABS(G%RSTRET-1.0_JPRD)>100._JPRD*EPSILON(1._JPRD)) THEN
   ENDDO
 ENDIF
 IF (LLP1) WRITE(NOUT,*) '=== SULEG: Finished Gaussian latitudes ==='
-
 
 !*       3.2   Computes related arrays
 

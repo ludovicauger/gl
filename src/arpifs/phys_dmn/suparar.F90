@@ -270,9 +270,21 @@ LOLSMC=.FALSE.
 LOTOWNC=.FALSE.
 
 LOCND2=.FALSE.
-LGRSN=.FALSE.
+LKOGAN=.FALSE.
+LMODICEDEP=.FALSE.
 RADGR=0._JPRB
 RADSN=0._JPRB
+
+! Tuning and modication of graupeln etc:
+RFRMIN(1:6)=0.
+RFRMIN(7:9)=1.
+RFRMIN(10) =10.
+RFRMIN(11) =1.
+RFRMIN(12) =100.
+RFRMIN(13) =1.0E-15
+RFRMIN(14) =120.
+RFRMIN(15) =1.0E-4
+RFRMIN(16:20)=0. 
 
 ! default option for Mass Flux Scheme (Pergaud et al)
 CMF_UPDRAFT = 'EDKF'
@@ -282,6 +294,7 @@ LMIXUV= .TRUE.
 
 !default option in EDMFm mass-flux scheme:
 LLCRIT=.FALSE.
+LTOTPREC=.FALSE.
 
 !  Default for Mass Flux Scheme tuning variables
 
@@ -527,11 +540,14 @@ WRITE(UNIT=KULOUT,FMT='(''XA1 = '',F6.3,'' XB = '',F6.3,'' XC = '',F6.3,&
 
 WRITE(UNIT=KULOUT,FMT='('' XLINI = '',f6.2)') XLINI
 WRITE(UNIT=KULOUT,FMT=*) 'XCQVR=',XCQVR,' GQVPLIM=',GQVPLIM,' GQVTOP=',GQVTOP,' LQVTOP=',LQVTOP
+WRITE(UNIT=KULOUT,FMT='('' LLCRIT = '',L5)') LLCRIT
+WRITE(UNIT=KULOUT,FMT='('' LTOTPREC = '',L5)') LTOTPREC
 WRITE(UNIT=KULOUT,FMT='('' LOCND2 = '',L5)') LOCND2
-WRITE(UNIT=KULOUT,FMT='('' LGRSN = '',L5)') LGRSN
+WRITE(UNIT=KULOUT,FMT='('' LKOGAN = '',L5)') LKOGAN
+WRITE(UNIT=KULOUT,FMT='('' LMODICEDEP = '',L5)') LMODICEDEP
 WRITE(UNIT=KULOUT,FMT='('' RADSN = '',f6.2)') RADSN
 WRITE(UNIT=KULOUT,FMT='('' RADGR = '',f6.2)') RADGR
-
+WRITE(UNIT=KULOUT,FMT='('' RFRMIN = '',20E10.3)') RFRMIN
 
 ! -----------------------------------------------------------------------
 END ASSOCIATE

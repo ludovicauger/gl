@@ -53,7 +53,6 @@ $NRFP3S =~ s/NRFP3S=//g;
 %namfpc = (
 
   GENERAL => {
-    NMAXFPHOLD => '5',
     LFPCAPEX =>'.TRUE.',
     LFPMOIS => '.FALSE.',
     NFPCLI => '1',
@@ -212,10 +211,9 @@ if ( $ENV{ENSMBR} < 0 or $ENV{ENSMBR} == $ENV{ENSCTL} ) {
 
 } else {
 
-    # EPS members
     %namfpdyp = (
 
-      # Minimum for verification
+      # Perturbed members: Minimum for verification
       GEOPOTENTIEL   => [@namfpdyp_lev],
       TEMPERATURE    => [@namfpdyp_lev],
       'WIND.U.PHYS'  => [@namfpdyp_lev],
@@ -347,22 +345,8 @@ for $files ("select_p1","select_p0") {
 }
 
 #
-# Generate selection namelist for sub-hourly timesteps (select_p2)
+# Generate selection namelist for sub-hourly timesteps ( select_p2)
 #
- 
-# Empty namelists
-%namsats  = ();
-%namfpc   = ();
-%namppc   = ();
-%namfpdy2 = ();
-%namfpdyf = ();
-%namfpdyh = ();
-%namfpdyt = ();
-%namfpdys = ();
-%namfpdyv = ();
-%namfpdyi = ();
-%namfpdyp = ();
-
 
 #
 # First the selection of the parameters
@@ -382,10 +366,6 @@ for $files ("select_p2") {
     LIQUID_WATER  => [$nrfp3s[-1]],
     TKE           => [$nrfp3s[-1]],
 
-  );
-
-  %namfpdy2 = (
-    CL2DF => ['SURFPRESSION','MSLPRESSURE'],
   );
 
   %namfpphy = (
@@ -410,13 +390,14 @@ for $files ("select_p2") {
   }
 
 #
-# Second the creation of the namelist. 
+# Second the creation of the namelist. Note that for this a small subroutine write_few has been
+# added at the bottom of this script
 #
 
   open OUT, "> $files" ;
 
-  for $namelist ( @slev ) { &write_slev($namelist); }
-  for $namelist ( @mlev ) { &write_mlev($namelist); }
+  for $namelist ( @slev ) { &write_few($namelist); }
+  for $namelist ( @mlev ) { &write_few($namelist); }
 
   close OUT;
 
@@ -503,6 +484,47 @@ for $key ( sort keys %${nam} ) {
 } ;
 print OUT "\/\n";
 
+ 
+}
+############################################################
+############################################################
+############################################################
+sub write_few {
+
+$nam = shift ;
+
+$NAM= uc $nam;
+print OUT "\&$NAM\n";
+if ( $NAM eq 'NAMFPPHY' ) {
+     $i = 0;
+     for $key ( sort keys %${nam} ) {
+         for $role (  @{ ${$nam}{$key} } ) {
+            $i++ ;
+            print OUT " $key($i)=\'$role\',\n";
+            $dkey = $key ;
+            $dkey =~ s/CL/CLD/g;
+            print OUT " $dkey($i)=\'$DOMAIN\',\n";
+         }
+         $i = 0;
+     }
+} ;
+if ( $NAM eq 'NAMFPDYS' ) {
+     $i = 0;
+     for $key ( sort keys %${nam} ) {
+         $i++ ;
+         print OUT " CL3DF($i)=\'$key\',\n";
+         $nlist = scalar(@{${$nam}{$key}}) ;
+         $list = sprintf "@{${$nam}{$key}}";
+         $list =~ s/ /,/g ;
+         print OUT " IL3DF(1:$nlist,$i)=$list,\n";
+         $j = 0;
+         foreach (@{${$nam}{$key}}) {
+           $j++ ;
+           print OUT " CLD3DF($j,$i)=\'$DOMAIN\',\n";
+         }
+     }
+} ;
+print OUT "\/\n";
  
 }
 ############################################################

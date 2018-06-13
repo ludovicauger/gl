@@ -98,10 +98,6 @@ SAVE
 !     LFPLOSP : .TRUE. = Fill Ps array with Log(Ps)
 !     LFPRH100 : .TRUE. to convert relative humidity in percent
 
-!     NMAXFPHOLD : Max dimension for FPHOLD cache, should correspond to the
-!     number of different data streams. > 0 avoids readind the namelists over
-!     and over again
-
 ! === SCIENTIFIC VARIABLES ===
 
 !     NFIT*  : keys for spectral fit of post-processed fields
@@ -187,6 +183,8 @@ SAVE
 !     RFPCR_SEA  : coefficients for the ratio of mesh-sizes used if LFPML_SEA=T
 !     RFPCR_SFX  : coefficients for the ratio of mesh-sizes used if LFPML_SFX=T
 !     LCRITSNOWTEMP: Use a critical surface temperature (0 C) to remove existing snow in input field
+!     LISOT_ABOVEG: Set K[TB][NNN]ISOT_ALTIT to missing value when below the
+!                   orography
 !
 !
 ! Options for Boyd biperiodization (daand, 02/2012)
@@ -360,6 +358,7 @@ REAL(KIND=JPRB) :: TSRESERV1
 REAL(KIND=JPRB) :: TSRESERV2
 REAL(KIND=JPRB) :: TDELTA1
 REAL(KIND=JPRB) :: TDELTA2
+LOGICAL :: LISOT_ABOVEG
 REAL(KIND=JPRB) :: RFPCR_STD(2)
 REAL(KIND=JPRB) :: RFPCR_LAN(2)
 REAL(KIND=JPRB) :: RFPCR_SEA(2)
@@ -371,7 +370,10 @@ INTEGER(KIND=JPIM) :: NFPSURFEX
 INTEGER(KIND=JPIM) :: NFPMASK
 INTEGER(KIND=JPIM) :: NFPCHKDAT
 INTEGER(KIND=JPIM) :: NITERPV
-INTEGER(KIND=JPIM) :: NMAXFPHOLD
+INTEGER(KIND=JPIM) :: NFPSFXINT = 0
+INTEGER(KIND=JPIM) :: NFPSFXWRT = 0
+LOGICAL            :: LFPPACKING
+
 
 !     ------------------------------------------------------------------
 END MODULE YOMFPC

@@ -44,6 +44,7 @@ SUBROUTINE GETSATID(KLEN,KBUFID,KSERIESID,KSATNO)
 ! C. Lupu       (Nov 2014) Updates to sensors and platform lists from rttov_consts
 ! V. Guidard    (Spt 2015) Add HIMAWARI
 ! F Suzat   (Fev 2016) Add SSMIS F19
+! J. Letertre-Danczak (Feb 2016) add MSG4
 ! ----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -177,6 +178,7 @@ DO JS = 1, NPLATFORMS
        ISATIDS(10,1:2) = (/ 56, 9 /)   ! MSG-2 (operational status)
        ISATIDS(11,1:2) = (/ 73, 10 /)   ! MSG-3 (pre operational status)
        ISATIDS(12,1:2) = (/ 57, 10 /)   ! MSG-3 (operational status)
+       ISATIDS(13,1:2) = (/ 70, 11 /)   ! MSG-4 (operational status)
 
        ISERIES = PLATFORM_ID_METEOSAT
 

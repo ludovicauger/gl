@@ -145,6 +145,7 @@ PRINT *, '  lfidiff         Make the difference between two LFI files'
 PRINT *, ' '
 PRINT *, '  --help to print this help again'
 
+STOP 1
 END SUBROUTINE USAGE
 
 SUBROUTINE LC (CLSTR)

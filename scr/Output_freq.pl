@@ -1,5 +1,4 @@
-#!/usr/bin/perl
-
+#!/usr/bin/perl -w
 use List::Util qw(first);
 
 require($ENV{HM_LIB}.'/scr/utils.pm');
@@ -92,7 +91,7 @@ foreach $var ( qw/ TFLAG TSTEP LL FCINT
                    SIMULATION_TYPE
                    HWRITUPTIMES SWRITUPTIMES PWRITUPTIMES
                    SFXFULLTIMES
-                   VERITIMES VERIFY POSTP
+                   VERITIMES VERIFY 
                    FREQ_RESET_TEMP FREQ_RESET_GUST
                    / ) {
    if ( exists $ENV{$var} ) {
@@ -108,15 +107,15 @@ if ( @lackenv ) {
    die "\n$0 failed\n";
 }
 
-die("MOD(TSTEP,3600) is not zero\n") if ( 3600 % $TSTEP != 0 );
-die("TSTEP=$TSTEP is negative\n") if ( $TSTEP <= 0 );
+die("MOD(TSTEP,3600) is not zero\n") if ( 3600 % $ENV{TSTEP} != 0 );
+die("TSTEP=$ENV{TSTEP} is negative\n") if ( $ENV{TSTEP} <= 0 );
 
 # Settings for hourly based and minute (time-step) based output
-if ( $TFLAG eq "min" ) {
+if ( $ENV{TFLAG} eq "min" ) {
   $sign="";
-  $fcll=$ll*3600/$TSTEP;                      # LL in time steps
-  $FCINT=$FCINT*3600/$TSTEP;                  # cycle interval in timesteps
-  $fcll2=$ll*60;                              # LL in minutes
+  $fcll=$ENV{LL}*3600/$ENV{TSTEP};                 # LL in time steps
+  $FCINT=$FCINT*3600/$ENV{TSTEP};                  # cycle interval in timesteps
+  $fcll2=$ENV{LL}*60;                              # LL in minutes
 } else {
   $sign="-";
   $fcll=$ll ;
@@ -136,15 +135,15 @@ $fcll2 += 0;
 #
 if ( $type eq "NRAZTS" ) {
   # Build NRAZTS based on the reset frequency
-  $nrazts=$FREQ_RESET_TEMP or $nrazts=6;
-  if ( $TFLAG eq "min" ) {
-    $nrazts=$FREQ_RESET_TEMP*60 or $nrazts=360;
-    $nrazts=($nrazts*60)/$TSTEP;
+  $nrazts=$ENV{FREQ_RESET_TEMP} or $nrazts=6;
+  if ( $ENV{TFLAG} eq "min" ) {
+    $nrazts=$ENV{FREQ_RESET_TEMP}*60 or $nrazts=360;
+    $nrazts=($nrazts*60)/$ENV{TSTEP};
   } 
   $nraztslist="";
   for ( $ii=0; $ii<=$fcll; $ii=$ii+$nrazts ) {
     # If TFLAG=min can only write full minutes 
-    if ( $TFLAG eq "min" ) {
+    if ( $ENV{TFLAG} eq "min" ) {
       if ( ($ii * 60 ) % 60 == 0 ) {
         # remove leading zeros
         $ii += 0;
@@ -167,28 +166,28 @@ if ( $type eq "NRAZTS" ) {
 # Historic files
   # Create an uniqe list of times inside the forecast scope for historic files
   # histlist is based on HWRITUPTIMES 
-  @histlist=split(':',&gen_list($HWRITUPTIMES));
+  @histlist=split(':',&gen_list($ENV{HWRITUPTIMES}));
   $histlist=&arrange_list(@histlist) ;
 
 # Surfex files
   # Create an uniqe list of surfex output times inside the forecast scope
   # SURFEX output list based on SWRITUPTIMES 
 
-  @sfxlist=split(':',&gen_list($SWRITUPTIMES));
+  @sfxlist=split(':',&gen_list($ENV{SWRITUPTIMES}));
   $sfxlist=&arrange_list(@sfxlist) ;
 
   # Make sure we write the last surfex file
-  if ( $SIMULATION_TYPE eq "climate" ) { $sfxlist=$sfxlist." ".$fcll ; }
+  if ( $ENV{SIMULATION_TYPE} eq "climate" ) { $sfxlist=$sfxlist." ".$fcll ; }
 
 # Surfex full files
   # Create an uniqe list of surfex output times inside the forecast scope
   # SURFEX output list based on SFXFULLTIMES 
 
-  @sfxflist=split(':',&gen_list($SFXFULLTIMES));
+  @sfxflist=split(':',&gen_list($ENV{SFXFULLTIMES}));
   $sfxflist=&arrange_list(@sfxflist) ;
 
   # Make sure we write the last surfex file
-  if ( $SIMULATION_TYPE eq "climate" ) { 
+  if ( $ENV{SIMULATION_TYPE} eq "climate" ) { 
    $sfxflist=$sfxflist." ".$fcll ; 
   } else {
    $sfxflist=$sfxflist." ".($FCINT, $fcll)[$FCINT > $fcll] ;
@@ -198,27 +197,27 @@ if ( $type eq "NRAZTS" ) {
   # Create an uniqe list of verification times inside the forecast scope
   # verilist is based on VERITIMES 
 
-  @verilist=split(':',&gen_list($VERITIMES));
+  @verilist=split(':',&gen_list($ENV{VERITIMES}));
   $verilist=&arrange_list(@verilist) ;
 
 # Post-processed files
   # Create an uniqe list of post-processing times inside the forecast scope
   # postlist is based on PWRITUPTIMES 
 
-  @postlist=split(':',&gen_list($PWRITUPTIMES));
+  @postlist=split(':',&gen_list($ENV{PWRITUPTIMES}));
   $postlist=&arrange_list((@verilist,@postlist)) ;
 
 # Merging HWRITUPTIMES, PWRITUPTIMES to $outlist
 # PWRITUPTIMES is only added if offline fullpos is used
 
-if ( $TFLAG eq "min" ) {
- $highest=$fcll;
+if ( $ENV{TFLAG} eq "min" ) {
+ $highest=$fcll2*60/$ENV{TSTEP};
 } else {
- $highest=$fcll;
+ $highest=$fcll2;
 }
 
 @outlist=('histlist') ;
-push(@outlist,'postlist') if ( $POSTP eq "offline" ) ;
+push(@outlist,'postlist') if ( $ENV{'POSTP'} eq "offline" ) ;
 
 %fflist = () ;
 for $list (@outlist) {
@@ -247,6 +246,8 @@ $outlist=join(' ',@outlist);
 
 if ( $type eq "GUSTPERIOD" ) {
 
+  if ( $ENV{TFLAG} eq "min" ) { die "GUSTPERIOD not implemented for minutes \n"; }
+
   $gustlist=&arrange_list((@histlist,@postlist,@verilist)) ;
   @gustlist=split(' ',$gustlist);
 
@@ -256,7 +257,7 @@ if ( $type eq "GUSTPERIOD" ) {
    print "0\n" ;
   } else {
    $x = $gustlist[$i] - $gustlist[$i-1] ;
-   $y = $FREQ_RESET_GUST ;
+   $y = $ENV{FREQ_RESET_GUST} ;
    $i = ($x, $y)[$x < $y];
    print "$i\n";
   }
@@ -274,18 +275,18 @@ if (( $type eq "OUTLIST" ) || ( $type eq "TDF_OUTLIST" ) ){
  } elsif ( $type eq "TDF_OUTLIST" ) {
    # The tdf file needs whole hours that should processed.
    # Must loop all values and generate a list for hours if TFLAG=min 
-   if ( $TFLAG eq "min" ) {
+   if ( $ENV{TFLAG} eq "min" ) {
      $last_written=-99;
      $tdf_outlist="";
      @tmp=split(' ',$outlist);
      for ( $ii=0; $ii<@tmp; $ii++ ){
        $ww=$tmp[$ii];
        # This corresponds to the following hour if exact hour
-       if ( (( $ww * $TSTEP ) % 3600 ) == 0 ) {
-         $ww=int(( $ww * $TSTEP ) / 3600. );
+       if ( (( $ww * $ENV{TSTEP} ) % 3600 ) == 0 ) {
+         $ww=int(( $ww * $ENV{TSTEP} ) / 3600. );
        # hour + 1 if not exact
        } else {
-         $ww=int(( $ww * $TSTEP ) / 3600. );
+         $ww=int(( $ww * $ENV{TSTEP} ) / 3600. );
          $ww++;
        }
        # If this hour is not already processed, add it to tdf_outlist
@@ -325,18 +326,18 @@ if (( $type eq "POSTLIST" ) || ( $type eq "TDF_POSTLIST" )) {
   } elsif ( $type eq "TDF_POSTLIST" ) {
     # The tdf file needs whole hours that should be processed.
     # Must loop all values and generate a list for hours if TFLAG=min 
-    if ( $TFLAG eq "min" ) {
+    if ( $ENV{TFLAG} eq "min" ) {
       $last_written=-99;
       $tdf_postlist="";
       @tmp=split(' ',$postlist);
       for ( $ii=0; $ii<@tmp; $ii++ ){
         $pp=$tmp[$ii];
         # This corresponds to the following hour if not exact hour
-        if ( (( $pp * $TSTEP ) % 3600 ) == 0 ) {
-          $pp=int(( $pp * $TSTEP ) / 3600. );
+        if ( (( $pp * $ENV{TSTEP} ) % 3600 ) == 0 ) {
+          $pp=int(( $pp * $ENV{TSTEP} ) / 3600. );
           # hour + 1 if not exact
         } else {
-          $pp=int(( $pp * $TSTEP ) / 3600. );
+          $pp=int(( $pp * $ENV{TSTEP} ) / 3600. );
           $pp++;
         }
         # If this hour is not already processed, add it to tdf_outlist
@@ -409,15 +410,15 @@ if ( ( $type eq "VERILIST" ) || ( $type eq "TDF_VERILIST" ) || ( $type eq "MIN_V
   $min_veri_diff=999 ;
   $veritimes="";
   @tmp=split(' ',$verilist);
-  if ( $TFLAG eq "min" ) {
+  if ( $ENV{TFLAG} eq "min" ) {
     $i=0 ;
     foreach ( @tmp ) {
       # Convert from time step to minute 
-      $vv=$_*$TSTEP/60;
+      $vv=$_*$ENV{TSTEP}/60;
       # Only if full hour do verification
       if ( ( $vv % 60 ) == 0  ) {
         if ( $type eq "VERILIST" ) {
-          $vv_hour=$vv*60/$TSTEP;
+          $vv_hour=$vv*60/$ENV{TSTEP};
         } elsif ( ( $type eq "TDF_VERILIST" ) || ( $type eq "MIN_VERI_DIFF" ) ) {
           $vv_hour=$vv*60/3600;
           if ( $i == 0 ) {
@@ -464,8 +465,8 @@ if ( ( $type eq "PP" ) || ( $type eq "PP_TS") ) {
 
   if ( $time ne "" ){
     @pplist=split(' ',$postlist);
-    if ( $TFLAG eq "min" ) {
-      foreach ( @pplist ) { $_=$_*$TSTEP/60; }
+    if ( $ENV{TFLAG} eq "min" ) {
+      foreach ( @pplist ) { $_=$_*$ENV{TSTEP}/60; }
       $pp_start=($time-1)*60; 
       $pp_end=($time)*60;
     } else {
@@ -477,9 +478,9 @@ if ( ( $type eq "PP" ) || ( $type eq "PP_TS") ) {
       $p=$_;
       if ( $p > $pp_start && $p <= $pp_end ) {
         # If minutely output, check what the user wants back
-        if ( $TFLAG eq "min" ) {
+        if ( $ENV{TFLAG} eq "min" ) {
           if ( $type eq "PP_TS" ) {
-            $p=$p*60/$TSTEP;
+            $p=$p*60/$ENV{TSTEP};
             $pp=$pp.$p." ";
           } elsif ( $type eq "PP" ) {
             $pp=$pp.$p." ";
@@ -511,9 +512,9 @@ if (( $type eq "MG" ) || ( $type eq "MG_TS" )) {
   if ( $time ne "" ) {
 
     @mglist = split(' ',$outlist);
-    if ( $TFLAG eq "min" ) { 
+    if ( $ENV{TFLAG} eq "min" ) { 
       # mglist from t-step to min
-      foreach ( @mglist ) { $_=$_*$TSTEP/60; }
+      foreach ( @mglist ) { $_=$_*$ENV{TSTEP}/60; }
       $mg_start=($time - 1 )*60; 
       $mg_end=($time)*60;
     } else {
@@ -525,9 +526,9 @@ if (( $type eq "MG" ) || ( $type eq "MG_TS" )) {
       $m=$_;
       if ( $m > $mg_start && $m <= $mg_end ) {
         # If minutely output, check what the user wants back
-        if ( $TFLAG eq "min" ) {
+        if ( $ENV{TFLAG} eq "min" ) {
           if ( $type eq "MG_TS" ) {
-            $m=$m*60/$TSTEP;
+            $m=$m*60/$ENV{TSTEP};
             $mg=$mg.$m." ";
           } elsif ( $type eq "MG" ) {
             $mg=$mg.$m." ";
@@ -559,9 +560,9 @@ if (( $type eq "VL" ) || ( $type eq "VL_TS" )) {
   if ( $time ne "" ) {
 
     @vvlist = split(' ',$verilist);
-    if ( $TFLAG eq "min" ) {
+    if ( $ENV{TFLAG} eq "min" ) {
       # vvlist from t-step to min
-      foreach ( @vvlist ) { $_=$_*$TSTEP/60; }
+      foreach ( @vvlist ) { $_=$_*$ENV{TSTEP}/60; }
       $vv_start=($time - 1 )*60;
       $vv_end=($time)*60;
     } else {
@@ -569,13 +570,16 @@ if (( $type eq "VL" ) || ( $type eq "VL_TS" )) {
       $vv_end=$time;
     }
     $vv="";
-    foreach $v ( @vvlist ) {
+    foreach ( @vvlist ) {
+      $v=$_;
       if ( $v > $vv_start && $v <= $vv_end ) {
         # If minutely output, check what the user wants back
-        if ( $TFLAG eq "min" ) {
+        if ( $ENV{TFLAG} eq "min" ) {
           if ( $type eq "VL_TS" ) {
-              $v=$v*60/$TSTEP;
+            if ( ( $v % 60 ) == 0  ) {
+              $v=$v*60/$ENV{TSTEP};
               $vv=$vv.$v." ";
+            }
           } elsif ( $type eq "VL" ) {
             if ( ( $v % 60 ) == 0  ) { $vv=$vv.$v." "; }
           } else {
@@ -601,10 +605,10 @@ sub arrange_list(){
  my $vv ;	
 
   foreach $vv (@list) {
-   if ( $TFLAG eq "min" ) {
+   if ( $ENV{TFLAG} eq "min" ) {
     # Only write output for whole minutes
-    if ( ($vv*60) % $TSTEP == 0 ) {
-      $vv=$vv*60/$TSTEP;
+    if ( ($vv*60) % $ENV{TSTEP} == 0 ) {
+      $vv=$vv*60/$ENV{TSTEP};
     }
    }
    $vv+=0;

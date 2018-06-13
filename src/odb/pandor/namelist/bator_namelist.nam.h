@@ -47,6 +47,7 @@
                      & INbTypeBufr, INbTypeNetcdf, &
                      & INbTypeHdf5, MinSeviriSatid, MaxSeviriSatid ,MinMtvzaSatid, MaxMtvzaSatid,&
                      & LPERTOBS, NMEMBER, &
+                     & NbMinLevelHr, &
                      & FORCE_MTD_POOL_BALANCE, PACKETSIZE_POOL_BALANCE,&
                      & LATMS_MANDATORY_AVG, LSSMIS_MANDATORY_AVG, &
                      & LAMSUB_MANDATORY_AVG, LSAPHIR_MANDATORY_AVG 

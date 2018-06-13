@@ -10,7 +10,7 @@ PROGRAM Bator
 !  ZDATALOC : (jobs,i)
 !             1 = nb de wagon apres mise a jour
 !             11-21 : partie optionnelle loco
-!  ITNBDATA : (nbpool,jpnotp,6)
+!  ITNBDATA : (nbpool,jpnotp,12)
 !---------------------------------------------------------------------------------------------------
 ! History :
 !          01/10/2003 M. Hamrud          : CY28 Cleaning
@@ -312,7 +312,7 @@ IMPLICIT NONE
 
 ! 06 lecture  des donnees - reajustement INBOBS 
 !----------------------------------------------
- ALLOCATE(ITNBDATA(INBPOOL,JPNOTP,6),STAT=iretalloc)
+ ALLOCATE(ITNBDATA(INBPOOL,JPNOTP,12),STAT=iretalloc)
  IF (iretalloc /= 0) CALL Abor1('** ERROR - BATOR : cannot allocate memory for ITNBDATA(:,:,:)')
  jobs = 0 
  jw = 0

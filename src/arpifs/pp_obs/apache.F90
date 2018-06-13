@@ -105,6 +105,7 @@ SUBROUTINE APACHE(KPROMA,KSTART,KPROF,KLEV,KOPLEV,KPPGFL,KPPM,YDKC,&
 !      Y. Seity :01-2012 : add independant options per variable for LESCALE
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !      A. Geer        Dec 2015    PP routines no longer take 0:KFLEVG but 1:KFLEVG
+!      M. Derkova : 14-04-2016 : fix FP inconsistency for RH (after UAndrae)
 !     ------------------------------------------------------------------
 
 !!USE GEOMETRY_MOD , ONLY : GEOMETRY

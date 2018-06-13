@@ -1,0 +1,14 @@
+%include <sms.h>
+%include <hosts.h>
+
+%manual
+Fldextr_all.sms:  Do all Fldextr tasks in one go, to reduce load on batch queueing system
+%end
+
+%ENVT% perl -S multi_task.pl -f 0 -t $LL -s 1 $HM_LIB/scr/Fldextr
+
+%include <end.h>
+
+%comment
+$Id$
+%end

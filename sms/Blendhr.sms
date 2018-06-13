@@ -1,0 +1,16 @@
+%include <sms.h>
+%include <hosts.h>
+
+%manual
+default.sms:  the default SMS container
+%end
+
+if [ $CH_RES_SPEC == "yes" ] ; then
+ %ENVT% %TASK% %ARGS%
+fi
+
+%include <end.h>
+
+%comment
+$Id$
+%end

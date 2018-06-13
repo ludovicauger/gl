@@ -862,6 +862,7 @@ USE YOMPHY   , ONLY : YRPHY
 USE YOERAD   , ONLY : YRERAD
 USE YOMRAD15 , ONLY : NAER15   ,NMODE15  ,NRADFR15 ,LRADAER15
 USE YOERDI   , ONLY : YRERDI
+USE YOMRIP   , ONLY : RDECLI
 USE YOMRDI15 , ONLY : RCARDI15
 USE YOMCST   , ONLY : RG       ,RSIGMA   ,RV       ,RD       ,&
           & RCPV     ,RETV     ,RCW      ,RCS      ,RLVTT    ,&
@@ -1676,7 +1677,11 @@ CHARACTER (LEN = 20) , POINTER ::   CGMIXLEN
 ! ACRANEB/ACRANEB2 local variables
 ! --------------------------------
 REAL(KIND=JPRB) :: ZLAMB           ! proportion of Lambertian scattering
+REAL(KIND=JPRB) :: ZSUN            ! flag for sunshine duration
 REAL(KIND=JPRB) :: ZALBDIR  (KLON) ! direct (parallel) surface albedo
+REAL(KIND=JPRB) :: ZCLCT_RAD(KLON) ! total cloud cover for radiation
+REAL(KIND=JPRB) :: ZDECRD   (KLON) ! decorrelation depth for cloud overlaps
+REAL(KIND=JPRB) :: ZDECRD_MF(KLON) ! decorrelation depth for cloud overlaps
 REAL(KIND=JPRB) :: ZCLCT_RAD(KLON) ! total cloud cover for radiation
 REAL(KIND=JPRB) :: ZDECRD   (KLON) ! decorrelation depth for cloud overlaps
 REAL(KIND=JPRB) :: ZDECRD_MF(KLON) ! decorrelation depth for cloud overlaps
@@ -3583,6 +3588,7 @@ IF(LMPHYS) THEN
             PSDUR(JLON)=PSDUR(JLON)+TSTEP
           ENDIF
         ENDDO
+
       CASE(2)
         CALL ACRANEB2(KIDIA,KFDIA,KLON,NTRADI,KLEV,IJN,KSTEP,&
          & PAPRS,PAPRSF,PCP,PR,PDELP,PNEB,&

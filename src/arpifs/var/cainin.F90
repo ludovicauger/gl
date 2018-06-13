@@ -36,6 +36,7 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIMF  , ONLY : YRDIMF
 USE YOMSP    , ONLY : SPA3
 USE YOM_YGFL , ONLY : YGFL
+USE YOMCT0   , ONLY : LELAM
 USE YOMSATS  , ONLY : TOVSCVX, NVATOVLEN
 USE YOMDIMO  , ONLY : NOBNTV
 USE YOMCVA   , ONLY : CVA_DATA
@@ -58,6 +59,7 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZSP(:,:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "dir_trans.h"
+#include "edir_trans.h"
 
 #include "abor1.intfb.h"
 #include "grid2spec.intfb.h"
@@ -102,8 +104,13 @@ IF (YDVAZX%LINITCV) THEN
   IF (NS3D < CVA_DATA%NVA3D) THEN
     ALLOCATE(ZSP(NFLEVL,NSPEC2))
     IF (YQ%LGP) THEN
-      CALL DIR_TRANS(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KRESOL=NRESOL,KPROMA=NPROMA,&
+      IF (.NOT.LELAM) then
+        CALL DIR_TRANS(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KRESOL=NRESOL,KPROMA=NPROMA,&
        & PGP=GFL(:,:,YQ%MP,:))
+      ELSE                                                                                                      
+        CALL EDIR_TRANS(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KRESOL=NRESOL,KPROMA=NPROMA,&
+       & PGP=GFL(:,:,YQ%MP,:)) 
+      ENDIF
       DO JS=1,NSPEC2
         DO JL=1,NFLEVL
           II=II+1

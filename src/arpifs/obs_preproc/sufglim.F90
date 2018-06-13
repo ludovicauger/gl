@@ -57,7 +57,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 ! Namelist
 !     ------------------------------------------------------------------
-NAMELIST /NAMTHLIM/ RSCAWLI ,RSCAWLO ,RSCAWLH ,RSCAWLR ,RSCAWLS
+NAMELIST /NAMTHLIM/ RSCAWLI ,RSCAWLO ,RSCAWLH ,RSCAWLR ,RSCAWLS,NASCAWVC
 
 #include "posnam.intfb.h"
 
@@ -123,7 +123,25 @@ RSCAWLH = 25._JPRB !may also be changed by namelist (NAMTHLIM)
 RSCAWLR = 25._JPRB !may also be changed by namelist (NAMTHLIM)
 RSCAWLS = 25._JPRB !may also be changed by namelist (NAMTHLIM)
 
-!*          4.2   SEA ICE CONCENTRATION LIMIT FOR USE OF SCATT. WIND
+!*          4.1.2   LIMIT FOR ASCAT AVERAGE MLE
+NASCAWVC    = 42
+
+!        3.1.3      READ NAMELIST NAMTHLIM
+!                 ----------------------
+WRITE(NULOUT,'('' READ NAMELIST NAMTHLIM'')')
+CALL FLUSH(NULOUT)
+CALL POSNAM(NULNAM,'NAMTHLIM')
+READ(NULNAM,NAMTHLIM)
+WRITE(NULOUT,'('' NAMELIST NAMTHLIM READ'')')
+CALL FLUSH(NULOUT)
+WRITE(NULOUT,&
+ & '('' RSCAWLI ='',F6.2,'' RSCAWLO ='',F6.2)') RSCAWLI ,RSCAWLO
+WRITE(NULOUT,&
+ & '('' NASCAWVC ='',I5)') NASCAWVC
+!     ------------------------------------------------------------------
+
+
+!*          3.2   SEA ICE CONCENTRATION LIMIT FOR USE OF SCATT. WIND
 
 !now handled in blacklist
 
@@ -158,7 +176,6 @@ RSCATDIS(19) = 1.64_JPRB
 
 !*          4.4   LIMIT FOR ASCAT AVERAGE MLE
 
-NASCAWVC    = 42
 ALLOCATE(RASCADIS(NASCAWVC))
 WRITE(NULOUT,9990) 'RASCADIS ',SIZE(RASCADIS ),SHAPE(RASCADIS )
 

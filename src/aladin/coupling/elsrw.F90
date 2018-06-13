@@ -65,6 +65,7 @@ TYPE(FIELDS), INTENT(INOUT)      :: YDFIELDS
 TYPE(MTRAJ), INTENT(INOUT)       :: YDMTRAJ
 LOGICAL           ,INTENT(IN)    :: LDIFI
 LOGICAL, OPTIONAL ,INTENT(OUT)   :: LDREADCOU
+
 !----------------------------------------------------------------------
 INTEGER(KIND=JPIM) :: IFILE
 
@@ -113,7 +114,6 @@ IF (LLREADCOU) THEN
 ENDIF
 
 IF (PRESENT (LDREADCOU)) LDREADCOU = LLREADCOU
-
 
 !----------------------------------------------------------------------
 END ASSOCIATE
