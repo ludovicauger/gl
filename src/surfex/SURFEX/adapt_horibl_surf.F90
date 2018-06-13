@@ -1,7 +1,11 @@
+!SFX_LIC Copyright 1994-2014 CNRS, Meteo-France and Universite Paul Sabatier
+!SFX_LIC This is part of the SURFEX software governed by the CeCILL-C licence
+!SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
+!SFX_LIC for details. version 1.
 !     #########
     SUBROUTINE ADAPT_HORIBL_SURF(PILATARRAY,PILA1,PILO1,PILA2,PILO2,KINLA,KINLO,&
                                    KILEN,PARIN,KOLEN,PXOUT,PYOUT,PAROUT,ODVECT, &
-                                   KLUOUT,OINTERP,KLSMIN,KLSMOUT                  )  
+                                   KLUOUT,OINTERP,OGAUSS,KLSMIN,KLSMOUT            )  
 !   ###########################################################################
 !
 !!****  *HORIBL_SURF* - horitontal bilinear interpolation
@@ -85,7 +89,6 @@
 !!                  27/05/1999 (V. Masson) bug in 'grib pole' extrapolation
 !!                             extra latitudes are now computed symetrically
 !!                             to the poles.
-!!                  04/04/2018 (S. Faroux) bf
 !!
 !------------------------------------------------------------------------------
 !
@@ -122,6 +125,7 @@ REAL,    DIMENSION(KOLEN), INTENT(IN)  :: PYOUT   ! Y (lat.) of output points
 REAL,    DIMENSION(KOLEN), INTENT(OUT) :: PAROUT  ! output array
 LOGICAL, DIMENSION(KOLEN), INTENT(IN)  :: OINTERP ! .true. where physical value is needed
 LOGICAL,                   INTENT(IN)  :: ODVECT  ! data is vectorial (True/False)
+LOGICAL,                   INTENT(IN)  :: OGAUSS
 INTEGER,                   INTENT(IN)  :: KLUOUT  ! output listing logical unit
 INTEGER, DIMENSION(KILEN), INTENT(IN), OPTIONAL  :: KLSMIN  ! input land/sea mask
 INTEGER, DIMENSION(KOLEN), INTENT(IN), OPTIONAL  :: KLSMOUT ! output land/sea mask
@@ -179,7 +183,7 @@ INTEGER                            :: JIPOS     ! Input position
 INTEGER                            :: JLOOP1    ! Dummy counter
 !
 !------------------------------------------------------------------------------
-REAL                               :: ZMAX      ! Max of 12 surrounding values
+REAL                               :: ZMAX, ZSUM      ! Max of 12 surrounding values
 REAL                               :: ZMIN      ! Min of 12 surrounding values
 INTEGER                            :: JLOOP2    ! Dummy counter
 INTEGER,    DIMENSION(12)          :: IP        ! Array for IPn
@@ -466,19 +470,34 @@ DO JLOOP1 = 1, KOLEN
     DO JLAT0 = 1,KINLA
       JLAT = MOD(JLAT0+IOS_SAVE-1,KINLA)
       IF (JLAT==0) JLAT = KINLA
-      IF (ZOLA>=(PILATARRAY(JLAT)-ZIDLAT(JLAT)/2.).AND.ZOLA<(PILATARRAY(JLAT)+ZIDLAT(JLAT+1)/2.)) THEN
-        IOS = JLAT
-        EXIT
-      ELSEIF (ZOLA<=(PILATARRAY(JLAT)-ZIDLAT(JLAT)/2.).AND.ZOLA>(PILATARRAY(JLAT)+ZIDLAT(JLAT+1)/2.)) THEN
-        IOS = JLAT
-        EXIT
+      IF (OGAUSS) THEN
+        IF ( ZOLA>=PILATARRAY(JLAT).AND.ZOLA<PILATARRAY(JLAT+1) ) THEN
+          IOS = JLAT
+          EXIT
+        ELSEIF ( ZOLA<=PILATARRAY(JLAT).AND.ZOLA>PILATARRAY(JLAT+1) ) THEN
+          IOS = JLAT
+          EXIT
+        ENDIF
+      ELSE
+        IF (ZOLA>=(PILATARRAY(JLAT)-ZIDLAT(JLAT)/2.).AND.ZOLA<(PILATARRAY(JLAT)+ZIDLAT(JLAT+1)/2.)) THEN
+          IOS = JLAT
+          EXIT
+        ELSEIF (ZOLA<=(PILATARRAY(JLAT)-ZIDLAT(JLAT)/2.).AND.ZOLA>(PILATARRAY(JLAT)+ZIDLAT(JLAT+1)/2.)) THEN
+          IOS = JLAT
+          EXIT
+        ENDIF
       ENDIF
     ENDDO
   ENDIF
   IOS_SAVE = IOS
-  
+
   ZLAS = PILATARRAY(IOS)
  
+  IF (IOS==1) THEN
+   ZLASS = PILATARRAY(1) - ZIDLAT(1)
+ ELSE
+   ZLASS = PILATARRAY(IOS-1)
+  ENDIF 
  IF (IOS>=KINLA) THEN
    ZLAN = PILATARRAY(KINLA) + ZIDLAT(KINLA)
  ELSE
@@ -502,14 +521,6 @@ DO JLOOP1 = 1, KOLEN
     IOS = MAX(IOS,1)
     IOSS = MAX(IOSS,1)
   ENDIF
-
-  !IF (IOSS==0) THEN
-  !  ZLASS=PILATARRAY(1)-ZIDLAT(1)/2.
-  !ELSE
-  !  ZLASS = PILATARRAY(IOS-1)
-  !ENDIF
-  !ZLAN  = PILATARRAY(IOS+1)
-  !ZLANN = PILATARRAY(ION+1)
       !
       ! extra latitudes are computed symetrically compared to the poles
       !
@@ -528,8 +539,7 @@ DO JLOOP1 = 1, KOLEN
      ZLANN = 2. * ZNORTHPOLE - ZLAN
   END IF
 !
-  IF ((IOSS<1).OR.(IONN>IINLA).OR. &
-       (IOSS<1).OR.(IONN>IINLA)) THEN  
+  IF ((IOSS<1).OR.(IONN>IINLA)) THEN  
     WRITE (KLUOUT,'(A)') &
         ' -> [HORIBL_SURF.F90] Input domain is smaller than output one - latitude. Abort'  
       CALL ABOR1_SFX('ADAPT_HORIBLE_SURF: INPUT DOMAIN TOO SMALL - LATITUDE')
@@ -539,7 +549,7 @@ DO JLOOP1 = 1, KOLEN
   ZIDLO = (ZILO2 - ZILO1) / (IINLO(IONN))
   IP1   = INT((ZOLO - ZILO1) / ZIDLO)
   IP2   = IP1  + 1
-  IF (.NOT.GGLOBLON) IP2 = MIN(IONN-1,IP2)
+  IF (.NOT.GGLOBLON) IP2 = MIN(IINLO(IONN)-1,IP2)
   ZLOP1 = ZILO1 + IP1 * ZIDLO
   ZLOP2 = ZLOP1 + ZIDLO
 !
@@ -706,7 +716,7 @@ DO JLOOP1 = 1, KOLEN
   ZW6 = 1. - ZW3 - ZW4 - ZW5
   ZWN  = ZLSMN * (1.+ZLSMNN*(ZOLA -ZLAN )/(ZLAN -ZLANN)) &
                  * (1.+ZLSMS *(ZOLA -ZLAN )/(ZLAN -ZLAS )) &
-                 * (1.+ZLSMSS*(ZOLA -ZLAN )/(ZLAN -ZLASS))  
+                 * (1.+ZLSMSS*(ZOLA -ZLAN )/(ZLAN -ZLASS))
 !
       ! 3.3.3. south
   ZW7  = ZLSM7 * (1.+ZLSM8 *(ZOLO -ZLOP7 )/(ZLOP7 -ZLOP8 )) &
@@ -760,18 +770,19 @@ DO JLOOP1 = 1, KOLEN
   IF (ZW10<1.E-4) ZW10 = 0.
   IF (ZW11<1.E-4) ZW11 = 0.
   IF (ZW12<1.E-4) ZW12 = 0.
-  ZW1 = ZW1 / (ZW1+ZW2+ZW3+ZW4+ZW5+ZW6+ZW7+ZW8+ZW9+ZW10+ZW11+ZW12)
-  ZW2 = ZW2 / (ZW1+ZW2+ZW3+ZW4+ZW5+ZW6+ZW7+ZW8+ZW9+ZW10+ZW11+ZW12)
-  ZW3 = ZW3 / (ZW1+ZW2+ZW3+ZW4+ZW5+ZW6+ZW7+ZW8+ZW9+ZW10+ZW11+ZW12)
-  ZW4 = ZW4 / (ZW1+ZW2+ZW3+ZW4+ZW5+ZW6+ZW7+ZW8+ZW9+ZW10+ZW11+ZW12)
-  ZW5 = ZW5 / (ZW1+ZW2+ZW3+ZW4+ZW5+ZW6+ZW7+ZW8+ZW9+ZW10+ZW11+ZW12)
-  ZW6 = ZW6 / (ZW1+ZW2+ZW3+ZW4+ZW5+ZW6+ZW7+ZW8+ZW9+ZW10+ZW11+ZW12)
-  ZW7 = ZW7 / (ZW1+ZW2+ZW3+ZW4+ZW5+ZW6+ZW7+ZW8+ZW9+ZW10+ZW11+ZW12)
-  ZW8 = ZW8 / (ZW1+ZW2+ZW3+ZW4+ZW5+ZW6+ZW7+ZW8+ZW9+ZW10+ZW11+ZW12)
-  ZW9 = ZW9 / (ZW1+ZW2+ZW3+ZW4+ZW5+ZW6+ZW7+ZW8+ZW9+ZW10+ZW11+ZW12)
-  ZW10 = ZW10 / (ZW1+ZW2+ZW3+ZW4+ZW5+ZW6+ZW7+ZW8+ZW9+ZW10+ZW11+ZW12)
-  ZW11 = ZW11 / (ZW1+ZW2+ZW3+ZW4+ZW5+ZW6+ZW7+ZW8+ZW9+ZW10+ZW11+ZW12)
-  ZW12 = ZW12 / (ZW1+ZW2+ZW3+ZW4+ZW5+ZW6+ZW7+ZW8+ZW9+ZW10+ZW11+ZW12)
+  ZSUM = (ZW1+ZW2+ZW3+ZW4+ZW5+ZW6+ZW7+ZW8+ZW9+ZW10+ZW11+ZW12)
+  ZW1 = ZW1 / ZSUM
+  ZW2 = ZW2 / ZSUM
+  ZW3 = ZW3 / ZSUM
+  ZW4 = ZW4 / ZSUM
+  ZW5 = ZW5 / ZSUM
+  ZW6 = ZW6 / ZSUM
+  ZW7 = ZW7 / ZSUM
+  ZW8 = ZW8 / ZSUM
+  ZW9 = ZW9 / ZSUM
+  ZW10 = ZW10 / ZSUM
+  ZW11 = ZW11 / ZSUM
+  ZW12 = ZW12 / ZSUM
 !
   PAROUT (JOPOS) = ZW1  * ZARIN(IP1 ) + &
                      ZW2  * ZARIN(IP2 ) + &

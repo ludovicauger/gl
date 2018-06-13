@@ -192,6 +192,14 @@ SUBROUTINE ACTKEHMT ( KIDIA,KFDIA,KLON,KLEV,LDZ0H,&
 !                                     new surface handling.
 !       J. Masek           Dec-2016 : Correct interpolation for lowest
 !                                     model level below observation height.
+!       May-2018, J. Masek:
+!       Bug corrections and updates in LZ0HSREL=T branch: consistent
+!       snow fraction for roughness and albedo; single value of dynamical
+!       roughness; quadratic averaging. Corrected also thermal roughness
+!       of snow for LSNV=T and LZ0HSREL=F (missing factor STHER).
+!-----------------------------------------------------------------------
+! WARNING: Argument PGZ0RLF is available only for LSNV=T! For LSNV=F
+! and LZ0HSREL=T it can be reconstructed from PGZ0F, PGZ0HF and STHER.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -211,10 +219,6 @@ USE YOMPHY2  , ONLY : YRPHY2
 USE YOMQNSE  , ONLY : RQNSE_S0,RQNSE_GS1,RQNSE_GS2,RQNSE_GS3,RQNSE_GS4,&
  & RQNSE_GU1,RQNSE_GU2
 USE YOMLOUIS  , ONLY : YRLOUIS
-
-!-----------------------------------------------------------------------
-
-#define FZH(X,Y) 1.0_JPRB+X/Y
 
 !-----------------------------------------------------------------------
 
@@ -310,8 +314,6 @@ REAL(KIND=JPRB) :: ZS_CTHIRD,ZS_CW,ZS_CP,ZS_CQ,ZS_CDIS,ZS_CPHI,ZS_ZSOL,&
  & ZS_CU1,ZS_CU2,ZS_CU3, &
  & ZS_CX1,ZS_CX2,ZS_CX3
 
-REAL(KIND=JPRB) :: ZCDMR(KLON),ZCDNMR(KLON)  
-
 REAL(KIND=JPRB) :: ZAUTKE(KLON), ZATTKE(KLON),ZSIG_AF(KLON)
 REAL(KIND=JPRB) :: ZMRIFPP(KLON),ZCHI3TA(KLON),ZPHI3TA(KLON),&
 & ZFMTKE(KLON),ZFTTKE(KLON),ZDRIFTKE(KLON),ZDCHI3TKE(KLON),&
@@ -319,8 +321,7 @@ REAL(KIND=JPRB) :: ZMRIFPP(KLON),ZCHI3TA(KLON),ZPHI3TA(KLON),&
 & ZFFTKE_DX(KLON),ZFFTKE(KLON)
 REAL(KIND=JPRB) :: ZCDNH(KLON) 
 REAL(KIND=JPRB) :: ZETKE_R(KLON),ZETKE_P(KLON)
-REAL(KIND=JPRB) :: ZCPVMD,ZRVMD,ZGZ0N, ZGZ0MR, ZRZDMR ,&
-& ZWFC, ZWS, ZDEW, ZRZD, ZRZH, Z0CR, ZUZ0CN
+REAL(KIND=JPRB) :: ZCPVMD,ZRVMD,ZGZ0N,ZWFC,ZWS,ZDEW,ZRZD,ZRZH,Z0CR,ZUZ0CN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
@@ -438,22 +439,29 @@ DO JLON=KIDIA,KFDIA
 
   IF (LNEIGE) THEN
     IF (LSNV) THEN
-      PNEIJ(JLON)=PLSM(JLON) *&
+      PNEIJ(JLON)=PLSM(JLON)* &
        & ((1.0_JPRB-PVEG0(JLON))*PNEIJG(JLON) + PVEG0(JLON)*PNEIJV(JLON))  
-      PVEG(JLON)=(1.0_JPRB-PNEIJV(JLON))*PVEG0(JLON)
-      PGZ0(JLON)=SQRT((1.0_JPRB-PNEIJV(JLON))*PGZ0F(JLON)**2+&
-       & PNEIJV(JLON)*(Z0CR**2+PGZ0RLF(JLON)**2))  
+      PVEG (JLON)=(1.0_JPRB-PNEIJV(JLON))*PVEG0(JLON)
+      PGZ0 (JLON)=SQRT((1.0_JPRB-PNEIJV(JLON))*PGZ0F(JLON)**2+ &
+       & PNEIJV(JLON)*(Z0CR**2+PGZ0RLF(JLON)**2))
+    ELSEIF (LZ0HSREL) THEN
+      ! consistent new treatment
+      PNEIJ(JLON)=PNEIJG(JLON)+PVEG0(JLON)*(PNEIJV(JLON)-PNEIJG(JLON))
+      PVEG (JLON)=(1.0_JPRB-PNEIJV(JLON))*PVEG0(JLON)
+      PGZ0 (JLON)=SQRT((1.0_JPRB-PNEIJ(JLON))*PGZ0F(JLON)**2+PNEIJ(JLON)* &
+       & (Z0CR**2+MAX(PGZ0F(JLON)**2-(PGZ0HF(JLON)/STHER)**2,0._JPRB)))
     ELSE
-      PNEIJ(JLON)=PLSM(JLON)*PSNS(JLON)/(PSNS(JLON)+WCRIN)
-      PVEG(JLON)=PVEG0(JLON)
-      PGZ0(JLON)=PGZ0F(JLON)+(Z0CR-PGZ0F(JLON))*PLSM(JLON)&
+      ! inconsistent old treatment
+      PNEIJ(JLON)=PNEIJG(JLON)
+      PVEG (JLON)=PVEG0(JLON)
+      PGZ0 (JLON)=PGZ0F(JLON)+(Z0CR-PGZ0F(JLON))*PLSM(JLON)&
        & *PSNS(JLON)/(PSNS(JLON)+WCRIN*(1+ZUZ0CN*PGZ0F(JLON)))  
     ENDIF
     ZDELT(JLON)=MAX(0.0_JPRB,SIGN(1.0_JPRB,RTT-PTS(JLON)))
   ELSE
     PNEIJ(JLON)=0.0_JPRB
-    PVEG(JLON)=PVEG0(JLON)
-    PGZ0(JLON)=PGZ0F(JLON)
+    PVEG (JLON)=PVEG0(JLON)
+    PGZ0 (JLON)=PGZ0F(JLON)
     ZDELT(JLON)=0.0_JPRB
   ENDIF
 
@@ -466,22 +474,22 @@ DO JLON=KIDIA,KFDIA
     IF (LNEIGE) THEN
       IF (LSNV) THEN
         IF (LZ0HSREL) THEN
-          PGZ0H(JLON)=SQRT((1.0_JPRB-PNEIJV(JLON))*PGZ0HF(JLON)**2 &
-           &+PNEIJV(JLON)*(STHER*Z0CR)**2)
+          PGZ0H(JLON)=SQRT((1.0_JPRB-PNEIJV(JLON))*PGZ0HF(JLON)**2+ &
+           & PNEIJV(JLON)*(Z0CR*STHER)**2)
         ELSE
-          PGZ0H(JLON)=SQRT((1.0_JPRB-PNEIJV(JLON))*PGZ0HF(JLON)**2+&
-           & PNEIJV(JLON)   *&
-           & (Z0CR**2+(PGZ0RLF(JLON)*PGZ0HF(JLON)/PGZ0F(JLON))**2))  
+          PGZ0H(JLON)=SQRT((1.0_JPRB-PNEIJV(JLON))*PGZ0HF(JLON)**2+ &
+           & PNEIJV(JLON)*((Z0CR*STHER)**2+(PGZ0RLF(JLON)*STHER)**2))
         ENDIF
+      ELSEIF (LZ0HSREL) THEN
+        PGZ0H(JLON)=SQRT((1.0_JPRB-PNEIJ(JLON))*PGZ0HF(JLON)**2+ &
+         & PNEIJ(JLON)*(Z0CR*STHER)**2)
       ELSE
-        IF (LZ0HSREL) THEN
-          PGZ0H(JLON)=PGZ0HF(JLON)+(Z0CR*STHER-PGZ0HF(JLON))&
-           &*PLSM(JLON)*PSNS(JLON)/(PSNS(JLON)+WCRIN&
-           &*(1+ZUZ0CN*PGZ0HF(JLON)))
-        ELSE
-          PGZ0H(JLON)=PGZ0HF(JLON)+(Z0CR-PGZ0HF(JLON))*PLSM(JLON)&
-           & *PSNS(JLON)/(PSNS(JLON)+WCRIN*(1+ZUZ0CN*PGZ0HF(JLON)))  
-        ENDIF
+        ! bugged, kept for ALARO-1 backward compatibility: linear
+        ! averaging of roughness between ground with subgrid
+        ! orography and snow without subgrid orography; missing
+        ! factor STHER at Z0CR; third value of snow fraction introduced
+        PGZ0H(JLON)=PGZ0HF(JLON)+(Z0CR-PGZ0HF(JLON))*PLSM(JLON)&
+         & *PSNS(JLON)/(PSNS(JLON)+WCRIN*(1+ZUZ0CN*PGZ0HF(JLON)))
       ENDIF
     ELSE
       PGZ0H(JLON)=PGZ0HF(JLON)
@@ -576,20 +584,8 @@ DO JLON=KIDIA,KFDIA
 ! ZCDNH     : COEFFICIENT THERMIQUE NEUTRE D'ECHANGE EN SURFACE.
 !            : NEUTRAL SURFACE THERMAL EXCHANGE COEFFICIENT.
 
-  ZRZH=FZH(ZDPHI(JLON,KLEV),PGZ0H(JLON))
-  IF (LZ0HSREL.AND.LSNV) THEN
-    ZGZ0MR=PLSM(JLON)*SQRT(MAX(ZGZ0N**2,PGZ0(JLON)**2 &
-     &-PGZ0RLF(JLON)**2))+(1.0_JPRB-PLSM(JLON))*PGZ0(JLON)
-    ZGZ0MR=MAX(ZGZ0MR,PGZ0H(JLON))
-    ZRZDMR=1.0_JPRB+ZDPHI(JLON,KLEV)/ZGZ0MR
-  ELSEIF (LZ0HSREL.AND.(.NOT.LSNV)) THEN
-    ZGZ0MR=PLSM(JLON)*PGZ0H(JLON)/STHER+(1.0_JPRB-PLSM(JLON))*PGZ0(JLON)
-    ZRZDMR=1.0_JPRB+ZDPHI(JLON,KLEV)/ZGZ0MR
-  ELSE
-    ZGZ0MR=PGZ0(JLON)
-    ZRZDMR=ZRZD
-  ENDIF
-  ZCDNH(JLON)=C3TKEFREE*VKARMN**2/(LOG(ZRZH)*LOG(ZRZDMR))
+  ZRZH=1.0_JPRB+ZDPHI(JLON,KLEV)/PGZ0H(JLON)
+  ZCDNH(JLON)=C3TKEFREE*VKARMN**2/(LOG(ZRZH)*LOG(ZRZD))
 
   PRTI(JLON)=2.0_JPRB/(PR(JLON,KLEV)*PT(JLON,KLEV)+RKAPPA*ZDPHI(JLON,KLEV)&
   & +PRS(JLON)*PTS(JLON))  
@@ -1134,14 +1130,9 @@ ENDIF
 
 IF (LDHMT) THEN
 
-  DO JLON=KIDIA,KFDIA
-    ZCDMR(JLON)=PCD(JLON)
-    ZCDNMR(JLON)=PCDN(JLON)
-  ENDDO
-
   CALL ACTKECLS ( KIDIA,KFDIA,KLON,KLEV,&
    & PAPRS,PAPRSF,PCP,PQ,PT,PU,PV,&
-   & PCD,PCDN,ZCDMR,ZCDNMR,ZCDNH,PCH,PCPS,ZDPHI,PDPHIT,PDPHIV,&
+   & PCD,PCDN,ZCDNH,PCH,PCPS,ZDPHI,PDPHIT,PDPHIV,&
    & PQS,PSTAB,PTS,&
    & PQCLS,PRHCLS,PTCLS,PUCLS,PVCLS,PNUCLS,PNVCLS,PZPCLS)
 

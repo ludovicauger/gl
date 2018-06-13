@@ -2239,6 +2239,7 @@ XDATA_ROOT_DEPTHGV(:,:) = XDATA_ROOT_DEPTH(:,:)
 !*    11.    Secondary variables on natural covers
 !            -------------------------------------
 !
+ IF (IDC == 0) THEN
  CALL INI_DATA_PARAM(DTCO%XDATA_VEGTYPE, PSURF=DTCO%XDATA_NATURE, PSURF2=DTCO%XDATA_GARDEN, PH_TREE=XDATA_H_TREE,PLAI=XDATA_LAI, &
                                   PALBNIR_VEG=XDATA_ALBNIR_VEG, PALBVIS_VEG=XDATA_ALBVIS_VEG,                    &
                                   PALBUV_VEG=XDATA_ALBUV_VEG, PRSMIN=XDATA_RSMIN,                                &
@@ -2257,6 +2258,7 @@ XDATA_ROOT_DEPTHGV(:,:) = XDATA_ROOT_DEPTH(:,:)
                                   PRGLGV=XDATA_RGLGV,PGAMMAGV=XDATA_GAMMAGV, PRSMINGV=XDATA_RSMINGV,             &
                                   PROOT_EXTINCTIONGV=XDATA_ROOT_EXTINCTIONGV, PWRMAX_CFGV=XDATA_WRMAX_CFGV,      &
                                   PH_VEG=XDATA_H_VEG, PLAIGV_OUT=XDATA_LAIGV, PZ0LITTER=XDATA_Z0LITTER           )
+ ENDIF
 !
 IDC = 1
 !

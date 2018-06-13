@@ -109,8 +109,6 @@ ELSE
    PSP2(:,1) = SPA3%SP2D(:,1)
 ENDIF
 
-!* TODO: LSPRT to add ?
-
 !-----------------------------------------------------------------------
 END ASSOCIATE
 END ASSOCIATE

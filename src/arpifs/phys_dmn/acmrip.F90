@@ -135,9 +135,10 @@ SUBROUTINE ACMRIP( KIDIA,KFDIA,KLON,KTDIA,KLEV,KSTEP,&
 !                                    and correction.
 !      R. Brozkova, June-2014 : major rewriting.
 !      I. Bastak-Duran, Oct-2014: corrections of Newton loop for SCQ and at the surface.
-!      R. Brozkova, April 2016: mass flux option for non precipitating convection.
+!      R. Brozkova, April-2016: mass flux option for non precipitating convection.
 !      R. Brozkova, Dec-2017: fixed calculation of moist Richardson number at
 !                             lowest model level in case of mass flux scheme.
+!      R. Brozkova, May-2018: corrections in the mass flux option.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -269,9 +270,9 @@ REAL(KIND=JPRB) :: ZS_DC(KLON,0:KLEV),ZS_NX4(KLON,0:KLEV),ZS_B3X(KLON,0:KLEV),&
  &ZS_NSAT(KLON,0:KLEV)
 REAL(KIND=JPRB) :: ZRSTRIS(KLON,0:KLEV),ZQUUDEF(KLON,KLEV),ZQBOXDEF(KLON,KLEV)
 REAL(KIND=JPRB) :: ZDQL,ZRSB(KLON),ZNSD(KLON,0:KLEV)
-REAL(KIND=JPRB) :: ZQLDN(KLON,KLEV), ZCOUNT(KLON,KLEV)
-REAL(KIND=JPRB) :: ZSIGSTAB(KLON),ZINCL1,ZRSH
-REAL(KIND=JPRB) :: ZWDEPTH,ZNTOP(KLON),ZCLEAR(KLON,KLEV) 
+REAL(KIND=JPRB) :: ZQLDN(KLON,KLEV)
+REAL(KIND=JPRB) :: ZSIGSTAB(KLON),ZINCL1,ZRSH,ZCLEAR
+REAL(KIND=JPRB) :: ZWDEPTH,ZNTOP(KLON),ZCLEAL(KLON),ZINCL(KLON),ZCOUNT(KLON) 
 
 REAL(KIND=JPRB) :: ZCP
 REAL(KIND=JPRB) :: ZS_A,ZS_B,ZS_C,  &
@@ -879,12 +880,12 @@ IF(LCOEFK_MSC) THEN
 
     ZRSB(JLON)=0._JPRB
 
-    ZCOUNT(JLON,KLEV)=0.0_JPRB
+    ZCOUNT(JLON)=0.0_JPRB
     ZNTOP(JLON)=0.0_JPRB
     ZSIGSTAB(JLON)=0._JPRB
+    ZCLEAL(JLON)=0._JPRB
+    ZINCL(JLON)=0._JPRB
   ENDDO
-
-  ZCLEAR(1:KLON,1:KLEV)=0.0_JPRB
 
   DO JLEV=KTDIA,KLEV-1
     DO JLON=KIDIA,KFDIA
@@ -900,26 +901,32 @@ IF(LCOEFK_MSC) THEN
   ENDDO
 
 ! shallow convection limitation
-  ZWDEPTH=2500._JPRB
+  ZWDEPTH=2500._JPRB * RG
   DO JLEV=KLEV-1,KTDIA,-1
     DO JLON=KIDIA,KFDIA
-      ZCLEAR(JLON,JLEV)=MAX(0.0_JPRB,SIGN(1.0_JPRB,ZS_NSAT(JLON,JLEV)&
+
+      ! ZS_NSAT is the squared saturated BV frequency*z/g
+      ZCLEAR=MAX(0.0_JPRB,SIGN(1.0_JPRB,ZS_NSAT(JLON,JLEV)&
        & - ZEPS8 ))
-
-      ZSIG=MAX(0.0_JPRB,SIGN(1.0_JPRB,ZCLEAR(JLON,JLEV)-ZCLEAR(JLON,JLEV+1)))
-
+! ZSIG is zero only at the top of a stable layer
+      ZSIG=MAX(0.0_JPRB,SIGN(1.0_JPRB,ZCLEAR-ZCLEAL(JLON)))
+! ZINCL1 is 1 only at the base of a stable layer
       ZINCL1=MAX(0.0_JPRB,SIGN(1.0_JPRB, &
-       & ZCLEAR(JLON,JLEV)-ZCLEAR(JLON,JLEV+1) -0.5_JPRB))
-      ZCOUNT(JLON,JLEV)=ZSIG*(ZCOUNT(JLON,JLEV+1)+ZCLEAR(JLON,JLEV)*ZINCL1&
-       & *ZDPHIA(JLON,JLEV)/RG)
-
-      ZSIG1=MAX(ZSIGSTAB(JLON),&
-       & MAX(0.0_JPRB,SIGN(1.0_JPRB,ZCOUNT(JLON,JLEV)-ZWDEPTH )) )
-
-      ZSIGSTAB(JLON)=ZSIG1
-
-      ZSIG2=MAX(JLEV*ZINCL1,ZNTOP(JLON))*MAX(ZCLEAR(JLON,JLEV),ZSIG1)
-      ZNTOP(JLON)=ZSIG2
+       & ZCLEAR-ZCLEAL(JLON) -0.5_JPRB))
+! Memorize the base of current stable layer in ZINCL (back to zero at top)
+      ZINCL(JLON)=ZSIG*(MAX(ZINCL(JLON),ZINCL1*JLEV))
+! Accumulate thickness of the stable layer
+      ZCOUNT(JLON)=ZSIG*(ZCOUNT(JLON)+ZCLEAR*ZDPHIA(JLON,JLEV))
+! zsigstab goes to 1 once the stable layer has reached zwdepth:
+! after this do not account for any further instability above
+      ZSIGSTAB(JLON)=MAX(ZSIGSTAB(JLON),&
+       & MAX(0.0_JPRB,SIGN(1.0_JPRB,ZCOUNT(JLON)-ZWDEPTH )) )
+! if a thick stable layer starts at the surface, still zntop will
+! prevent the equivalent mass flux scheme to work
+! i.e. this is not a 'top inversion', no shallow convection
+! ZNTOP passes from 0 to ZINCL as soon as ZSIGSTAB=1
+      ZNTOP(JLON)=MAX(ZNTOP(JLON),ZINCL(JLON)*ZSIGSTAB(JLON))
+      ZCLEAL(JLON)=ZCLEAR
 
     ENDDO
   ENDDO
@@ -967,10 +974,7 @@ IF(LCOEFK_MSC) THEN
       PNEBQ(JLON,JLEV)=ZRSTRIS(JLON,JLEV)
       ZSIG= MAX(0.0_JPRB,SIGN(1.0_JPRB,PNEBQ(JLON,JLEV)-ZEPS4) )
 
-! further limitations: no cloud if saturated BVF stable
-      ZSIG1=MAX(0.0_JPRB,SIGN(1.0_JPRB,-ZS_NSAT(JLON,JLEV)*RG**2/ZDPHIA(JLON,JLEV)&
-      & + ZEPS8 ))
-      PNEBQ(JLON,JLEV)=min(1.0_JPRB,PNEBQ(JLON,JLEV)*ZSIG*ZSIG1)
+      PNEBQ(JLON,JLEV)=min(1.0_JPRB,PNEBQ(JLON,JLEV)*ZSIG)
      ! Logical mask for non zero Qhat
       LLQ(JLON,JLEV) = PNEBQ(JLON,JLEV) > 0.0_JPRB
     ENDDO

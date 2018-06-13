@@ -409,6 +409,7 @@ character(len=80),DIMENSION(:),ALLOCATABLE :: VARNAME
 integer ::JLOOP1,JLOOP
 integer ::ID_VARTOGET,ID_VARTOGET1,ID_VARTOGET2
 integer ::NVARDIMS
+integer,DIMENSION(2) :: NVARDIMID
 integer,DIMENSION(2) ::NLEN2D
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
@@ -484,13 +485,17 @@ status=nf_inq_varndims(kcdf_id,ID_VARTOGET,NVARDIMS)
 if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
 !write(0,*) 'variable dimensions number = ',NVARDIMS
 !
+status=nf_inq_vardimid(kcdf_id,ID_VARTOGET,NVARDIMID(1:NVARDIMS))
+if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
+!
 !     4.2      get the variable dimensions length
 !              ----------------------------------
 SELECT CASE (NVARDIMS)
 !CAS 1D
   CASE (1) 
     HACTION='get variable dimensions length'
-    status=nf_inq_dimlen(kcdf_id,NVARDIMS,KDIM)
+    status=nf_inq_dimlen(kcdf_id,NVARDIMID(1),KDIM)
+    print*,'case1 ',kdim
     if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
 !
 !CAS 2D
@@ -498,7 +503,8 @@ SELECT CASE (NVARDIMS)
     KDIM=1
     DO JLOOP=1,NVARDIMS
       HACTION='get variable dimensions length'
-      status=nf_inq_dimlen(kcdf_id,JLOOP,NLEN2D(JLOOP))
+      status=nf_inq_dimlen(kcdf_id,NVARDIMID(JLOOP),NLEN2D(JLOOP))
+      print*,'case2 ',jloop,nlen2d(jloop)
       if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
       KDIM=KDIM*NLEN2D(JLOOP)
     ENDDO
@@ -640,7 +646,7 @@ SELECT CASE (NVARDIMS)
 !CAS 1D
   CASE (1) 
     HACTION='get variable dimensions length'
-    status=nf_inq_dimlen(kcdf_id,NVARDIMS,IDIM)
+    status=nf_inq_dimlen(kcdf_id,NVARDIMID(1),IDIM)
     if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
 !
 !CAS 2D,3D
@@ -711,6 +717,7 @@ character(len=80),DIMENSION(:),ALLOCATABLE :: VARNAME
 integer ::JLOOP1
 integer ::ID_VARTOGET,ID_VARTOGET1,ID_VARTOGET2
 integer ::NVARDIMS
+integer,DIMENSION(2) :: NVARDIMID
 integer ::NLEN
 real,DIMENSION(:),ALLOCATABLE   :: ZVALU
 real :: ZMISS
@@ -775,13 +782,16 @@ HACTION='get variable dimensions number'
 status=nf_inq_varndims(kcdf_id,ID_VARTOGET,NVARDIMS)
 if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
 !
+status=nf_inq_vardimid(kcdf_id,ID_VARTOGET,NVARDIMID(1:NVARDIMS))
+if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
+!
 !     4.2      get the variable dimensions length and values
 !            ----------------------------------------------
 SELECT CASE (NVARDIMS)
 !CAS 1D
   CASE (1) 
     HACTION='get variable dimensions length'
-    status=nf_inq_dimlen(kcdf_id,NVARDIMS,NLEN)
+    status=nf_inq_dimlen(kcdf_id,NVARDIMID(1),NLEN)
     if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
     ALLOCATE(ZVALU(NLEN))
     !write(0,*) 'call GET1DCDF'
@@ -917,13 +927,17 @@ status=nf_inq_varndims(kcdf_id,ID_VARTOGET,NVARDIMS)
 if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
 !write(0,*) 'variable dimensions number = ',NVARDIMS
 !
+ALLOCATE(NVARDIMID(NVARDIMS))
+status=nf_inq_vardimid(kcdf_id,ID_VARTOGET,NVARDIMID)
+if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
+!
 !     4.2      get the variable dimensions length and values
 !              ----------------------------------------------
 SELECT CASE (NVARDIMS)
 !CAS 1D
   CASE (1) 
     HACTION='get variable dimensions length'
-    status=nf_inq_dimlen(kcdf_id,NVARDIMS,NLEN)
+    status=nf_inq_dimlen(kcdf_id,NVARDIMID(1),NLEN)
     if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
     ALLOCATE(ZVALU(NLEN))
     !write(0,*) 'call GET1DCDF'
@@ -933,7 +947,7 @@ SELECT CASE (NVARDIMS)
   CASE (2)
     DO JLOOP=1,NVARDIMS
       HACTION='get variable dimensions length'
-      status=nf_inq_dimlen(kcdf_id,JLOOP,NLEN2D(JLOOP))
+      status=nf_inq_dimlen(kcdf_id,NVARDIMID(JLOOP),NLEN2D(JLOOP))
       if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
     ENDDO
     ALLOCATE(ZVALU2D(NLEN2D(1),NLEN2D(2)))
@@ -1401,3 +1415,5 @@ END SUBROUTINE READ_NETCDF_ZS_SEA
 !------------------------------------------------------------------------------
 !==============================================================================
 END MODULE MODE_READ_NETCDF_MERCATOR
+
+

@@ -72,7 +72,7 @@ USE GOM_MOD , ONLY : GOM, GOM_DESTROY
 USE QALORI   , ONLY : LMESCAN
 USE YOMSP    , ONLY : SPA3
 USE VARBC_CLASS, ONLY : CLASS_VARBC
-
+USE YOMJG, ONLY : JB_STRUCT
 !---------------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -119,6 +119,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cavodk.intfb.h"
 #include "rdfpinc.intfb.h"
 #include "inflation_pert.intfb.h"
+#include "einflation_mean.intfb.h"
 #include "einflation_pert.intfb.h"
 #include "spnorm.intfb.h"
 #include "stepo.intfb.h"
@@ -153,7 +154,11 @@ IF ( LAEINC ) THEN
 
   IF (LINFLAT) THEN
      IF (LELAM) THEN
-        CALL EINFLATION_PERT(YDGEOMETRY,YDGFL,YDGFL5,YDGMV,YDGMV5,YDFIELDS%YRSURF)
+        IF (JB_STRUCT%CONFIG%LENSMEAN_CALC) THEN
+           CALL EINFLATION_MEAN(YDGEOMETRY,YDGFL,YDGFL5,YDGMV,YDGMV5,YDFIELDS%YRSURF)
+        ELSE
+           CALL EINFLATION_PERT(YDGEOMETRY,YDGFL,YDGFL5,YDGMV,YDGMV5,YDFIELDS%YRSURF)
+        ENDIF
      ELSE
         CALL INFLATION_PERT(YDGEOMETRY,YDFIELDS%YRGFL,YDMTRAJ%YRGFL5,YDFIELDS%YRSURF)
      ENDIF
