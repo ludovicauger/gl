@@ -228,19 +228,16 @@ IF(LGUESS)THEN
 
   CALL CTLVEC_SQNORM(YDVAZG, FJBCOST, FJQCOST, zjbtovs, zjblam, & 
 & zjbpara, zjbts, proda=FJACOST)
-  WRITE(NULOUT,*) 'debug:sim4d:ctlvec_sqnorm:', FJBCOST, NSIM4D
-  WRITE(NULOUT,*) 'debug:sim4d:CTLVEC_SQNORM:FJACOST:',FJACOST, NSIM4D
    IF (LQBAR) CALL SP_TRUNC(YDVAZX,NWQBAR)
    IF (LQBAR) CALL SP_TRUNC(YDVAZG,NWQBAR) 
   CALL CTLVEC_SQNORM(YDVAZG, FJBCOST, FJQCOST, zjbtovs, zjblam, & 
 & zjbpara, zjbts, proda=FJACOST)
-  WRITE(NULOUT,*) 'debug:sim4d:ctlvec_sqnorm:', FJBCOST
 
 
   IF (YDVAZG%nalpha>0) THEN
    FJBCOST=FJBCOST*BETA_JB
    FJACOST=FJACOST*BETA_ENS 
-   WRITE(NULOUT,*) 'debug:sim4d:ctlvec_sqnorm:FJB,FJA', &
+   WRITE(NULOUT,*) 'HYBRID ENVAR : FJB,FJA, BETA_JB, BETA_ENS', &
      & FJBCOST, FJACOST, BETA_JB, BETA_ENS  
   ENDIF
      
@@ -249,9 +246,10 @@ IF(LGUESS)THEN
   FJQCOST = 0.5_JPRB * FJQCOST
   FJACOST=0.5*FJACOST
 
- WRITE(NULOUT,*) 'debug:sim4d:CTLVEC_SQNORM:FJBCOST:',FJBCOST
- WRITE(NULOUT,*) 'debug:sim4d:CTLVEC_SQNORM:FJACOST:',FJACOST 
-
+ WRITE(NULOUT,*) 'JB CONTRIBUTION:',FJBCOST
+  IF (YDVAZG%nalpha>0) THEN
+    WRITE(NULOUT,*) 'JA CONTRIBUTION:',FJACOST 
+  ENDIF
 
 ELSE     ! if not(LGUESS) - it happens e.g. for sensitivity computations
   WRITE(NULOUT,*) '-------Simulator : no Jb, gradient set to zero ------',&
@@ -437,7 +435,6 @@ IF (YDVAZG%nalpha>0) THEN
  ENDIF
 ENDIF
 CALL CHAVARINAD (YDVAZG)
-WRITE(*,*) 'debug:sim4d:gradient after adjoint', LQBAR
 IF (LQBAR) CALL SP_TRUNC(YDVAZG,NWQBAR)
 CALL GSTATS(50,1)
 

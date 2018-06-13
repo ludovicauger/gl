@@ -39,21 +39,14 @@ IF (LHOOK) CALL DR_HOOK('SP_TRUNC',0,ZHOOK_HANDLE)
 CALL ALLOCATE_CTLVEC(YLVAZX)
 YLVAZX=YDVAZX
 
-write(NULOUT,*) 'debug:sp_trunc:allocate_ctlvec:  ALLOCATED!'
 
 IF (YLVAZX%LINITCV) THEN
- write(NULOUT,*) 'debug:sp_trunc:LINITCV ', YLVAZX%LINITCV, LELAM
  CALL ALLOCATE_JB_CTLVEC(YJBCV)
  YJBCV=YLVAZX%initcv
- write(NULOUT,*) 'debug:sp_trunc:allocate_jb_ctlvec:  JB_ALLOCATED!'
- write(NULOUT,*) 'debug:sp_trunc:sp_dimensions', YJBCV%nsmax, &
-   & YJBCV%nmsmax, YJBCV%ns3d, YJBCV%ns2d, YJBCV%ns1d, &
-   &   YJBCV%struct%ngrb
  
  CALL ALLOCATE_SPEC(YLSP,YJBCV%nsmax,YJBCV%nmsmax, &
      & YJBCV%ns3d, YJBCV%ns2d, YJBCV%ns1d, YJBCV%struct%ngrb)
  IF (LELAM) THEN
- write(NULOUT,*) 'debug:sp_trunc:spectral field', YLSP%nspec2, YLSP%NUMP
 
 
  DO JF = 1, YLSP%ns2d
@@ -62,8 +55,6 @@ IF (YLVAZX%LINITCV) THEN
   DO JM = 1,YLSP%NUMP
    IM = YRLAP%MYMS(JM)
    KEND=YRLEP%NCPL4M(IM)
-   write(NULOUT,*) 'debug:sp_trunc:spectral field 2D', JF, JM, IM, KEND, &
-    & YRLEP%NESM0(IM)
    DO JN =1, KEND
     INM = YRLEP%NESM0(IM)+JN-1
     IN = INT(JN/4)
@@ -74,7 +65,6 @@ IF (YLVAZX%LINITCV) THEN
     ENDIF
     
    ENDDO 
-  WRITE(NULOUT,*) 'debug:sp_trunc:NN_zERO', IOFF, INM, NN_ZERO 
   ENDDO
    
   
@@ -102,8 +92,6 @@ IF (YLVAZX%LINITCV) THEN
        ENDIF
       ENDDO 
       IOFFB = IOFF+INM*YLSP%nflevl
-      WRITE(NULOUT,*) 'debug:sp_trunc:NN_ZERO', IOFFA,IOFFB, JM, IM, KEND, &
-      & INM, NN_ZERO 
    ENDDO
    
   ENDDO

@@ -81,7 +81,6 @@ IF (LHOOK) CALL DR_HOOK('CAIN',0,ZHOOK_HANDLE)
 
 CALL GSTATS(1838,0)
 
-WRITE(NULOUT,*) 'debug:CAIN:we are in CAIN'
 
 IF (JB_STRUCT%WJBCONF%LJBWAVELET) CALL ABOR1 ('CAIN CANNOT BE USED WITH WAVELET JB')
 
@@ -207,7 +206,6 @@ ENDIF
 
 ! ALPHA control variable 
 !--------------------------------------------------------------
-!WRITE(NULOUT,*) 'debug:CAIN:NALPHA', YDVAZX%nalpha
 IF (YDVAZX%nalpha>0) THEN
  il = ALPHA_CV%nspsizel
  ALPHA_CV = YDVAZX%ALPHA(1:il)
