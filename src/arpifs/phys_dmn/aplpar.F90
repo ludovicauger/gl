@@ -869,7 +869,6 @@ USE YOMPHY   , ONLY : YRPHY
 USE YOERAD   , ONLY : YRERAD
 USE YOMRAD15 , ONLY : NAER15   ,NMODE15  ,NRADFR15 ,LRADAER15
 USE YOERDI   , ONLY : YRERDI
-USE YOMRIP   , ONLY : RDECLI
 USE YOMRDI15 , ONLY : RCARDI15
 USE YOMCST   , ONLY : RG       ,RSIGMA   ,RV       ,RD       ,&
           & RCPV     ,RETV     ,RCW      ,RCS      ,RLVTT    ,&
@@ -1689,10 +1688,6 @@ REAL(KIND=JPRB) :: ZALBDIR  (KLON) ! direct (parallel) surface albedo
 REAL(KIND=JPRB) :: ZCLCT_RAD(KLON) ! total cloud cover for radiation
 REAL(KIND=JPRB) :: ZDECRD   (KLON) ! decorrelation depth for cloud overlaps
 REAL(KIND=JPRB) :: ZDECRD_MF(KLON) ! decorrelation depth for cloud overlaps
-REAL(KIND=JPRB) :: ZCLCT_RAD(KLON) ! total cloud cover for radiation
-REAL(KIND=JPRB) :: ZDECRD   (KLON) ! decorrelation depth for cloud overlaps
-REAL(KIND=JPRB) :: ZDECRD_MF(KLON) ! decorrelation depth for cloud overlaps
-                                   ! in microphysics
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 

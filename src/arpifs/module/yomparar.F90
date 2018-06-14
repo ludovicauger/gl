@@ -56,6 +56,7 @@ LOGICAL :: LOLSMC      ! Land/sea mask for cloud droplet number conc.
 LOGICAL :: LOTOWNC     ! Town mask for cloud droplet number conc.
 
 LOGICAL :: LOCND2      ! Separate solid and liquid phase
+LOGICAL :: LGRSN       ! Turn graupel to snow for high supersaturation wrt ice 
 LOGICAL :: LKOGAN      ! Use Kogan autocoversion of liquid
 LOGICAL :: LMODICEDEP  ! Logical switch for alternative dep/evap of ice
 REAL(KIND=JPRB) :: RADGR,RADSN  ! Tuning of ice for radiation, TO BE REMOVED

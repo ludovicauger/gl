@@ -124,7 +124,7 @@ ASSOCIATE(XDETR_LUP=>YRPARAR%XDETR_LUP, XCMF=>YRPARAR%XCMF, &
  & NPROMA=>YDDIM%NPROMA, &
  & LEDKF=>YRPHY%LEDKF, LCVPPKF=>YRPHY%LCVPPKF, &
  & NFLEVG=>YDDIMV%NFLEVG, &
- & LSDDH=>YRLDDH%LSDDH, TSTEP=>YRRIP%TSTEP )
+ & LSDDH=>YRLDDH%LSDDH, TSTEP=>YRRIP%TSTEP, RFRMIN=>YRPARAR%RFRMIN)
 !     ------------------------------------------------------------------
 !     ------------------------------------------------------------------
 !       1. Initialisation of MesoNH constantes
