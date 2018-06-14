@@ -20,8 +20,10 @@ USE PARKIND1, ONLY: JPIM, JPRB
 USE YOMHOOK , ONLY: LHOOK, DR_HOOK
 USE YOMCT0  , ONLY: LELAM
 USE YOMMP0, ONLY : MYSETW
+#ifdef HIRLAM_PAR
 USE YOMMP, ONLY : NPROCM
 USE YOMLAP, ONLY : YRLAP
+#endif
 USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_FIELD
 
 IMPLICIT NONE
@@ -35,6 +37,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SPEC_IMZERO',0,ZHOOK_HANDLE)
 
 IF (LELAM) THEN
+#ifdef HIRLAM_PAR
 !!!!!!For LAM each harmonics (M,N) is represented by group of 4 elements
 !!!!!For wave M=0, #3 and #4 are zeros for each of (NSMAX +1)  N-waves
 !!!!!The address of the JNth (0:NSMAX) N-wave element is JN*4+1,...,JN*4+4  
@@ -85,6 +88,7 @@ IF (LELAM) THEN
     ENDDO
    ENDIF
   ENDDO
+#endif
 
 !!!The mean value: #1 element of group for (M=0,N=0) for
 !!!DIV and VOR should be zero 

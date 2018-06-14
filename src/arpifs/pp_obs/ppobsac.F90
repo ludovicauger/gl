@@ -261,8 +261,6 @@ ELSE
   ENDIF
 ENDIF
 
-ENDIF
-
 !**---------------------------------------------------------------------
 !**  - 3 - Stockage/initialisation des champs diagnostics
 !**        necessaires a l'analyse.
