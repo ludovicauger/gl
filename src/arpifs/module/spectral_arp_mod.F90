@@ -20,7 +20,9 @@ USE RANDOM_NUMBERS_MIX
 
 IMPLICIT NONE
 PRIVATE
-PUBLIC SPECTRAL_ARP, ALLOCATE_ARP, DEALLOCATE_ARP, SET_ARP, SET_ARP2D, EVOLVE_ARP, SUM_ARPS, SET_SEED_ARP
+PUBLIC SPECTRAL_ARP, ALLOCATE_ARP, DEALLOCATE_ARP, SET_ARP, SET_ARP2D, EVOLVE_ARP, SUM_ARPS, SET_SEED_ARP, &
+     & EVOLVE_ARP_SPG,SPGSOLVER,SPGTRANS, CALC_CORR
+
 
 TYPE SPECTRAL_ARP
   !
@@ -37,6 +39,13 @@ TYPE SPECTRAL_ARP
   !   master seed that generates all other seeds
   !
   INTEGER(KIND=JPIM)   :: ISEED0
+  REAL(KIND=JPRB)      :: SPGMU
+  REAL(KIND=JPRB)      :: SPGLAMBDA
+  REAL(KIND=JPRB)      :: SPGSIGMA
+  REAL(KIND=JPRB)      :: SDEVTOT
+  REAL(KIND=JPRB)      :: SPGQ
+  REAL(KIND=JPRB)      :: SPGA_DT_MAX
+  REAL(KIND=JPRB)      :: SPGA_DT_MIN
   !
   !   initial master seed that generates all other seeds (set by allocate_arp only)
   !
@@ -558,18 +567,141 @@ DO JSTEP=1, ISTEPS
   ENDDO ! JMLOC
 ENDDO ! JSTEP
 
-
-
-
-
-
-
-
 DEALLOCATE(ZNAR2D)
 DEALLOCATE(ZNAR3D)
 
 IF (LHOOK) CALL DR_HOOK('SPECTRAL_ARP_MOD:EVOLVE_ARP',1,ZHOOK_HANDLE)
 END SUBROUTINE EVOLVE_ARP
+!
+!
+!
+SUBROUTINE evolve_arp_spg(ydarp,ydarpp1,ydarpp2,ydarpp3,karp,ldinit)
+! ----------------------------------------------------------------------
+! evolve the SPG field by nsubteps
+! ----------------------------------------------------------------------
+TYPE (SPECTRAL_ARP),          INTENT(INOUT) :: ydarp
+TYPE (SPECTRAL_ARP),OPTIONAL, INTENT(INOUT) :: ydarpp1,ydarpp2,ydarpp3
+INTEGER(KIND=JPIM), OPTIONAL, INTENT(IN)    :: karp
+LOGICAL, OPTIONAL,            INTENT(IN)    :: ldinit
+!
+!   local variables
+!
+LOGICAL :: llinit
+INTEGER(KIND=JPIM) :: isteps,jstep,i
+INTEGER(KIND=JPIM) :: jmloc, im,jir,jn, inm, ilen1, ilen2, idxnar, irmax, inmax, inn
+INTEGER(KIND=JPIM) :: jfld
+INTEGER(KIND=JPIM) :: maxsubsteps 
+REAL(KIND=JPRB)    :: zlimit
+REAL(KIND=JPRB)    :: spgnumber, spgprev1, spgprev2, spgprev3
+REAL(KIND=JPRB)    :: spgrep, spgren, spgimp, spgimn, spggamma
+REAL(KIND=JPRB), DIMENSION(:),     ALLOCATABLE :: znoise
+REAL(KIND=JPRB), DIMENSION(:,:),   ALLOCATABLE :: znar2d
+!
+#include "fkstar.func.h"
+!
+!
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_ARP_MOD:EVOLVE_ARP_SPG',0,ZHOOK_HANDLE)
+IF (PRESENT(ldinit)) THEN
+  llinit=ldinit
+ELSE
+  llinit=.FALSE.
+ENDIF
+IF (PRESENT(karp)) THEN
+  isteps=karp
+ELSE
+  isteps=1
+ENDIF
+
+maxsubsteps=8  ! There should be better defined in the future
+ALLOCATE(znoise(maxsubsteps))
+ALLOCATE(znar2d(ydarp%sf%ns2d,4*(1+ydarp%sf%nsmax)*maxsubsteps))
+
+DO jstep=1, isteps
+  !
+  !   generate new noise and add to spectral field
+  !
+  DO jmloc=1,ydarp%sf%nump
+    im=YDARP%SF%myms(jmloc)
+    !
+    !   generate all random numbers for M=IM and N=M, M+1, ..., NSMAX
+    !    real and imaginary part (factor min(1,im))
+    !
+    !   To avoid code duplication, the innermost part of the loop is shareed by global and lam models,
+    !   only the spectral indexing changes: [FBt]
+    !                       in global                    in lam
+    !      jir:          scans 1 or 2 coeffs       scans 4 coeffs: sinx,cosx,siny,cosy
+    !      n-index:      goes from m to nsmax      goes from 0 to the spectral m-truncation f(n) i.e. the ellipse width
+    !      totalwavenum: is n                      is fkstar(n,m) as in Jb
+    !
+    ilen2=ydarp%sf%ncpl4m(im) ! number of real and imaginary coefficients for M=im
+    DO jfld=1,ydarp%sf%ns2d
+      CALL GAUSSIAN_DISTRIBUTION(  znar2d(jfld,     1:ilen2*maxsubsteps), ydarp%rs2d(jmloc, jfld) )
+    ENDDO
+    irmax=3                  ! lam : 4 spectral coeffs per (n,m)
+    DO jir=0,irmax
+      inmax=ydarp%sf%ncpl4m(im)/4 - 1  ! lam : ncpl4(m)/4 complex coeffs for each m
+      DO jn=0,inmax
+        inn=FKSTAR(jn,im,ydarp%sf%nsmax,ydarp%sf%nmsmax)   ! lam : total wavenumber=f(n,m)
+        inm=ydarp%sf%nesm0(im)+jn*4+jir
+        idxnar=1+jn*4+jir
+        !
+        !   2D fields
+        !
+        DO jfld=1,ydarp%sf%ns2d
+          !
+          !   clipping of forcing noise
+          !
+          IF (ydarp%lclip) THEN
+              IF (llinit) THEN
+                zlimit=4.0_JPRB
+              ELSE
+                zlimit=10.0_JPRB
+              ENDIF
+            do i=1,maxsubsteps
+              znoise(i)=znar2d(jfld,(idxnar-1)*maxsubsteps+i)
+              znoise(i)=MAX(-zlimit,MIN(zlimit, znoise(i)))
+              znoise(i)=ydarp%sdevtot*znoise(i)
+            enddo
+          ENDIF
+          spgprev1=ydarpp1%sf%sp2d( inm, jfld )
+          spgprev2=ydarpp2%sf%sp2d( inm, jfld )
+          spgprev3=ydarpp3%sf%sp2d( inm, jfld )
+          CALL SPGSOLVER (llinit,jn,im,jir,inn,ydarp%sf%nsmax,ydarp%sf%nmsmax,maxsubsteps,&
+               &  ydarp%spgq,ydarp%spgsigma,ydarp%spglambda,&
+               &  ydarp%spgmu,ydarp%spga_dt_max,ydarp%spga_dt_min,znoise(1:maxsubsteps),&
+               &  spgprev1,spgprev2,spgprev3)            
+              ydarpp1%sf%sp2d( inm, jfld ) = spgprev1
+              ydarpp2%sf%sp2d( inm, jfld ) = spgprev2
+              ydarpp3%sf%sp2d( inm, jfld ) = spgprev3
+        ENDDO
+      ENDDO ! JN
+    ENDDO ! JIR
+    DO jir=0,irmax
+      inmax=ydarp%sf%ncpl4m(im)/4 - 1  ! lam : ncpl4(m)/4 complex coeffs for each m
+      DO jn=0,inmax
+        inn=FKSTAR(jn,im,ydarp%sf%nsmax,ydarp%sf%nmsmax)   ! lam : total wavenumber=f(n,m)
+        inm=ydarp%sf%nesm0(im)+jn*4+jir
+        idxnar=1+jn*4+jir
+        DO jfld=1,ydarp%sf%ns2d
+          spgrep=ydarpp1%sf%sp2d( ydarp%sf%nesm0(im)+jn*4  , jfld)
+          spgren=ydarpp1%sf%sp2d( ydarp%sf%nesm0(im)+jn*4+1, jfld)
+          spgimp=ydarpp1%sf%sp2d( ydarp%sf%nesm0(im)+jn*4+2, jfld)
+          spgimn=ydarpp1%sf%sp2d( ydarp%sf%nesm0(im)+jn*4+3, jfld)
+          CALL SPGTRANS (jn,im,jir,inn,ydarp%sf%nsmax,ydarp%sf%nmsmax,&
+             & ydarp%spgq,ydarp%spglambda,ydarp%spgmu,ydarp%spga_dt_max,ydarp%spga_dt_min, &
+             & spgnumber,spgrep,spgren,spgimp,spgimn)
+          ydarp%sf%sp2d( inm, jfld ) = spgnumber
+        ENDDO
+      ENDDO
+    ENDDO
+  ENDDO ! JMLOC
+ENDDO ! JSTEP
+
+DEALLOCATE(ZNAR2D)
+
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_ARP_MOD:EVOLVE_ARP_SPG',1,ZHOOK_HANDLE)
+end SUBROUTINE evolve_arp_spg
 !
 !
 !
@@ -623,6 +755,221 @@ IF (LHOOK) CALL DR_HOOK('SPECTRAL_ARP_MOD:SUM_ARPS',1,ZHOOK_HANDLE)
 
 END SUBROUTINE SUM_ARPS
 
+!
+!
+SUBROUTINE spgsolver (llinit,jn,im,jir,inn,spgnmax,spgmmax,maxsubsteps,q,sigma,lambda,mu,a_dt_max,a_dt_min,randnum,p1,p2,p3)
+
+USE YOMRIP   , ONLY : YRRIP
+
+LOGICAL, OPTIONAL          , INTENT(IN)   :: llinit
+INTEGER(KIND=JPIM)         , INTENT(IN)   :: jn, im, jir, inn   ! 3-dimensional index
+INTEGER(KIND=JPIM)         , INTENT(IN)   :: spgnmax,spgmmax,maxsubsteps
+REAL(KIND=JPRB)            , INTENT(IN)   :: q                  ! smoothness
+REAL(KIND=JPRB)            , INTENT(IN)   :: sigma              ! standart deviation
+REAL(KIND=JPRB)            , INTENT(IN)   :: lambda, mu         ! spatio and temporal pseudoscales
+REAL(KIND=JPRB)            , INTENT(IN)   :: a_dt_max,a_dt_min
+REAL(KIND=JPRB)            , INTENT(INOUT)   :: randnum(:)
+REAL(KIND=JPRB)            , INTENT(INOUT)  :: p1,p2,p3         ! Actual part of random process in previous timesteps
+
+Real(KIND=JPRB), Allocatable    :: xi_nml(:)
+Integer(KIND=JPIM) :: nsubsteps,i         ! number of steps between two answers
+REAL(KIND=JPRB)    :: a_dt_curr,maxwn,currwn
+REAL(KIND=JPRB)    :: spggamma
+Real(KIND=JPRB)    :: delta_t           ! delta_t = timeslice / nsubsteps
+Real(KIND=JPRB)    :: a_nml             ! a_nml = P_dn(n,m,l,...)
+Real(KIND=JPRB)    :: b_nml             ! Var(xi_mnl)
+Real(KIND=JPRB)    :: discr_corr        ! we multiply our field by this factor because the variance in continious case
+                             ! is different from variance of the field, obtained
+                             ! from our discrete integration scheme
+Real(KIND=JPRB)    :: alpha
+!Real :: xi_first(1:3*nsample)     ! Since our differential equation has order
+!three, we should define
+                                  ! three initial steps to start the integration
+Real(KIND=JPRB) :: kappa                     ! parameter of the inegrated equation (1+a_nml*dt)
+Real(KIND=JPRB) :: c1, c2             ! correlation for 1 step and for 2 steps of integration
+
+
+ASSOCIATE(TDT=>YRRIP%TDT)
+
+spggamma=real(spgmmax)/real(spgnmax)
+maxwn=sqrt((real(spgmmax))**2+(real(spgnmax))**2)
+currwn=sqrt((spggamma*real(jn))**2+real(im)**2)
+a_dt_curr=a_dt_min+(currwn/maxwn)**2*(a_dt_max-a_dt_min)
+a_nml = mu * ((1. + ((spggamma*real(jn))**2+real(im)**2) * lambda**2)**q)
+
+If (TDT/4 < a_dt_curr/ a_nml) Then
+  nsubsteps = 4
+Else
+  nsubsteps = 1 + NINT(TDT / (a_dt_curr/ a_nml))
+End If
+
+delta_t = TDT / (nsubsteps * 1.)
+
+IF (nsubsteps.gt.maxsubsteps) THEN
+  CALL ABOR1('    TOO BIG NSUBSTEPS')
+ENDIF
+
+Allocate(xi_nml(1:(nsubsteps+3)))
+
+discr_corr=sqrt(1. + 0.5 * a_nml * delta_t)**5/Sqrt((a_nml * delta_t)**4*1./6.+&
+         & (a_nml * delta_t)**3*2./3.+(a_nml * delta_t)**2*5./3.+(a_nml * delta_t)*2.+1)
+
+Call CALC_CORR(a_nml, delta_t, c1)
+Call CALC_CORR(a_nml, 2*delta_t, c2)
+
+kappa=1+a_nml*delta_t
+IF (llinit) THEN
+  xi_nml(1)=randnum(1)
+  xi_nml(2)=c1*randnum(1)+Sqrt(1-c1**2)*randnum(2)
+  xi_nml(3)=c2*randnum(1)+((c1*(1-c2))/Sqrt(1-c1**2))*randnum(2)+&
+           & Sqrt(1-c2**2-((c1*(1-c2))/Sqrt(1-c1**2))**2)*randnum(3)
+  If ((jir==0).or.(jir==1)) then
+    If ((jn .ne. 0) .OR. (im .ne. 0)) Then
+      xi_nml(1:3)=xi_nml(1:3)*sigma*Sqrt(3./(16.*a_nml**5))* (1. / sqrt(2.))
+    Else
+      xi_nml(1:3)=xi_nml(1:3) * ( sigma / sqrt((16./3.)*a_nml**5) )
+    End If
+  Else
+    xi_nml(1:3)=xi_nml(1:3)*sigma*Sqrt(3./(16.*a_nml**5))* (1. / sqrt(2.)) 
+  End if
+ELSE
+  xi_nml(1)=p3
+  xi_nml(2)=p2
+  xi_nml(3)=p1
+ENDIF
+
+DO i=4,nsubsteps+3
+  alpha=randnum(i)
+  If ((jir==0).or.(jir==1)) then
+    If (jn==0 .and. im==0) Then
+      alpha = alpha * sqrt(delta_t)
+    Else
+      alpha = alpha * sqrt(delta_t) / SQRT(2.0)
+    End If
+  Else
+    alpha = alpha * sqrt(delta_t) / Sqrt(2.)
+  End if
+  xi_nml(i) = (3*kappa**2*xi_nml(i-1)-3*kappa*xi_nml(i-2)+xi_nml(i-3)+sigma*delta_t**2*alpha)/(kappa**3)
+ENDDO
+If ((jir==2).or.(jir==3)) then
+  IF( (jn==0) .and. (im==0) ) THEN
+    xi_nml(:) = 0.0
+  ENDIF
+End if
+p1=xi_nml(nsubsteps+3)
+p2=xi_nml(nsubsteps+2)
+p3=xi_nml(nsubsteps+1)
+
+Deallocate (xi_nml)
+
+END ASSOCIATE
+
+end SUBROUTINE spgsolver
+!
+!
+!
+SUBROUTINE spgtrans (jn,im,jir,inn,spgnmax,spgmmax,q,lambda,mu,a_dt_max,a_dt_min,a1,rep,ren,imp,imn)
+
+USE YOMRIP   , ONLY : YRRIP
+USE YOMCST   , ONLY : RPI
+
+INTEGER(KIND=JPIM)         , INTENT(IN)   :: jn, im, jir, inn   ! 3-dimensional index
+INTEGER(KIND=JPIM)         , INTENT(IN)   :: spgnmax,spgmmax
+REAL(KIND=JPRB)            , INTENT(IN)   :: q                  ! smoothness
+REAL(KIND=JPRB)            , INTENT(IN)   :: lambda, mu         ! spatio and temporal pseudoscales
+REAL(KIND=JPRB)            , INTENT(IN)   :: a_dt_max,a_dt_min
+REAL(KIND=JPRB)            , INTENT(OUT)  :: a1                 ! Actual part of random process xi_nml
+REAL(KIND=JPRB)            , INTENT(IN)   :: rep,ren,imp,imn    ! Actual part of random process in previous timesteps
+
+Integer(KIND=JPIM) :: nsubsteps,i       ! number of steps between two answers
+REAL(KIND=JPRB)    :: a_dt_curr,maxwn,currwn
+REAL(KIND=JPRB)    :: spggamma
+Real(KIND=JPRB)    :: delta_t           ! delta_t = timeslice / nsubsteps
+Real(KIND=JPRB)    :: a_nml             ! a_nml = P_dn(n,m,l,...)
+Real(KIND=JPRB)    :: discr_corr        ! we multiply our field by this factor because the variance in continious case
+                             ! is different from variance of the field, obtained
+                             ! from our discrete integration scheme
+
+ASSOCIATE(TDT=>YRRIP%TDT)
+
+if (jir==0) then
+  if (im==0.or.jn==0) then
+    a1=rep
+  else
+    a1=(rep+ren)/2.0
+  endif
+endif
+
+if (jir==3) then
+  if (im==0.or.jn==0) then
+    a1=rep
+  else
+    a1=(rep-ren)/2.0
+  endif
+endif
+
+if (jir==1) then
+  if (im==0.or.jn==0) then
+    a1=-imp
+  else
+    a1=(-imp-imn)/2.0
+  endif
+endif
+
+if (jir==2) then
+  if (im==0.or.jn==0) then
+    a1=-imp
+  else
+    a1=(-imp+imn)/2.0
+  endif
+endif
+
+spggamma=real(spgmmax)/real(spgnmax)
+maxwn=sqrt((real(spgmmax))**2+(real(spgnmax))**2)
+currwn=sqrt((spggamma*real(jn))**2+real(im)**2)
+a_dt_curr=a_dt_min+(currwn/maxwn)**2*(a_dt_max-a_dt_min)
+a_nml = mu * ((1. + ((spggamma*real(jn))**2+real(im)**2) * lambda**2)**q)
+
+If (TDT/4 < a_dt_curr/ a_nml) Then
+  nsubsteps = 4
+Else
+  nsubsteps = 1 + NINT(TDT / (a_dt_curr/ a_nml))
+End If
+
+delta_t = TDT / (nsubsteps * 1.)
+
+discr_corr=sqrt(1. + 0.5 * a_nml * delta_t)**5/Sqrt((a_nml * delta_t)**4*1./6.+&
+         & (a_nml * delta_t)**3*2./3.+(a_nml * delta_t)**2*5./3.+(a_nml * delta_t)*2.+1)
+
+a1=a1*discr_corr
+a1=a1/((2*RPI)**2)
+
+END ASSOCIATE
+
+end subroutine spgtrans
+!
+!
+!
+Subroutine CALC_CORR(a_mnl, time, corr)
+
+!*********************************************************************************************************
+! PURPOSE
+!
+! We calculate the temporal correlation in spectral space by explicit
+! assymptotic formula
+!
+! Author: D Gayfulin, 2013
+! Current code owner: D. Gayfulin
+! Last update: December, 2013
+
+Real(KIND=JPRB), intent(in) :: a_mnl
+Real(KIND=JPRB), intent(in) :: time
+Real(KIND=JPRB), intent(out):: corr
+
+!===========Exexcution==========================
+corr=(exp(-a_mnl*time))*(1+a_mnl*time+(1./3.)*(a_mnl*time)**2)
+
+End Subroutine CALC_CORR
 ! ------------------------------------------------------------------
 
 END MODULE SPECTRAL_ARP_MOD

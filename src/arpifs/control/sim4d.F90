@@ -161,7 +161,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "dealldfi.intfb.h"
 #include "suspec.intfb.h"
 #include "suslad3.intfb.h"
-#include "cainin.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -363,8 +362,11 @@ IF (L131TL.OR.L801TL) THEN
     IF (LFORCE) THEN
       IF (NSIM4D==NSIM4DL) THEN
         LTWLCZ=.TRUE.
-        CALL CAININ (YFORINC)
-        CALL STEPO('A00000000')
+        WRITE(NULOUT,'("SIM4D: EOIN NOT SURE ABOUT THIS ONE!")')
+!EW        CALL CAININ (YFORINC)
+        CALL CAININ(YDGEOMETRY,YDGFL,YL_ZWORK,YDVARBC)
+!EW        CALL STEPO('A00000000')
+        CALL STEPO(YDGEOMETRY,YDFIELDS,YDMTRAJ,'A00000000', SPA3,YDVARBC)
         LTWLCZ=.FALSE.
       ENDIF
       CALL ALLOCATE_CTLVEC(YL_ZWORK)
