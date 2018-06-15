@@ -843,6 +843,10 @@ ASSOCIATE(LFORCENL=>YRSTOPH%LFORCENL, NFORCESTART=>YRSTOPH%NFORCESTART,&
 
 !     --------------------------------------------------------------------------
 
+#ifdef HIRLAM_PHYSICS
+This routine should be checked if it does what it should. Make sure it aborts when running with HIRLAM_PHYSICS set
+#endif
+
 !    ------------------------------------------------------------------
 !     1 - Initialisations
 !    - --------------------------------------------------------------------

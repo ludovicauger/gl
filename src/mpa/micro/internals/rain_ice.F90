@@ -2701,7 +2701,10 @@ IMPLICIT NONE
 
     ZINHOMFACT=10.
 
+#ifdef HIRLAM_PHYSICS
+    ! This does not end. Was not there in cy40?
     IF(OCND2)THEN
+#endif
     IF(LKOGAN)THEN
        WHERE( ZRCT(:) >  1.0E-8) ! Closely following Kogan autoconversion
           ZZW(:) = 1350.0*XFRMIN(10)* ZCONCM(:)**(-1.79) * &

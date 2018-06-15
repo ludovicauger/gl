@@ -104,6 +104,9 @@ ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM, YDMP=>YDGEOMETRY%YRMP)
 ASSOCIATE(NSMAX=>YDDIM%NSMAX, &
  & TDT=>YRRIP%TDT)
 
+#ifdef HIRLAM_SPTD
+This routine should be checked if it does what it should. Make sure it aborts when running with HIRLAM_SPTD set
+#endif
 !     ------------------------------------------------------------------
 
 !     -----------------------------------------------------------------
