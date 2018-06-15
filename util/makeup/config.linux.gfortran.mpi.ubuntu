@@ -14,18 +14,28 @@ BYTESWAPIO=-fconvert=big-endian
 
 MOD=mod
 
-FOPT=-O2 -fbacktrace -fno-range-check -finit-logical=false
+FOPT=-O2 -fprotect-parens -fbacktrace -march=native -mtune=native -ffpe-trap=invalid,zero,overflow -finit-real=zero -fno-range-check -ffree-line-length-none # -flto=$(NPROC)
 
-COPT=-O2 -march=native -mtune=native
+COPT=-O2 -march=native -mtune=native # -flto=$(NPROC)
 
-CDEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DUSE_SAMIO -DNO_CURSES
+FDEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DINTEL -DINTEGER_IS_INT \
+ -DREAL_8 -DREAL_BIGGER_THAN_INTEGER -D_RTTOV_DO_DISTRIBCOEF -DNO_CURSES -DGRIB_API_1 -DINTEL_BUG_MPOBSEQ -DUSE_HDF5 \
+ -Din_surfex -DSFX_ARO -DSFX_ASC -DSFX_OL -DSFX_TXT -DSFX_FA=sfx_fa -DSFX_LFI -DUSE_SODA
 
-FDEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DUSE_SAMIO -D_RTTOV_DO_DISTRIBCOEF -DODB_MONITOR -DUSE_HDF5 -DGRIB_API_1 -DUSE_SODA -Din_surfex -DSFX_ARO -DSFX_ASC -DSFX_OL -DSFX_TXT -DSFX_FA -DSFX_LFI -DSFX_NC
+SFX_FCFLAGS=-DARO=aro -DOL=ol -DASC=asc -DTXT=txt -DFA=fa -DLFI=lfi
 
-CC=gcc -g
+CDEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS \
+      -DSTATIC_LINKING -DINTEL -DINTEGER_IS_INT -DREAL_8 -DREAL_BIGGER_THAN_INTEGER \
+      -D_RTTOV_DO_DISTRIBCOEF -DNO_CURSES
+
+#CDEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DUSE_SAMIO -DNO_CURSES
+
+#FDEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DUSE_SAMIO -D_RTTOV_DO_DISTRIBCOEF -DFA=fa -DLFI=lfi -DARO=aro -DOL=ol -DASC=asc -DTXT=txt -DODB_MONITOR -DUSE_HDF5 -DGRIB_API_1
+
+CC=mpicc -g
 CCFLAGS=$(COPT) $(CDEFS)
 
-FC=mpifort -g -ffree-form -ffree-line-length-none
+FC=mpif90 -g
 FCFLAGS=$(FOPT) $(FDEFS) $(BYTESWAPIO)
 
 FCFREE=-ffree-form
@@ -42,9 +52,9 @@ SQLITE_INC := -I$(HM_LIB)/util/sqlite3/flibs/
 
 # Assumes OpenMPI
 
-MPIDIR=
+MPIDIR=/usr/lib/openmpi
 
-SYSLIBS=$(GRIB_API_LIB) $(NETCDF_LIB) $(HDF5_LIB) -llapack -lblas -lmpi -lpthread -ldl $(SQLITE_LIB)
+SYSLIBS=$(GRIB_API_LIB) $(NETCDF_LIB) $(HDF5_LIB) -llapack -lblas -lpthread -ldl $(SQLITE_LIB)
 
 INCLDIRS=$(GRIB_API_INCLUDE) $(NETCDF_INCLUDE) $(HDF5_INCLUDE) $(SQLITE_INC)
 
@@ -70,5 +80,13 @@ BUFR_CCFLAGS=-DPOINTER_64 -DINTEGER_IS_INT -DLITTLE_ENDIAN -DTABLE_PATH=\"emos\"
 
 AUXSOURCES=sources.linux
 
+mode_read_surf_lfi.o:  FCFLAGS := $(subst -O3,-O0,$(FCFLAGS))
+
+#facgrm.o
+#mode_read_surf_lfi.o:  FCFLAGS := $(subst -O3,-O0,$(FCFLAGS))
+#facgrm.o:  FCFLAGS := $(subst -O2,-O0,$(FCFLAGS))
+#facgrm.o:  FCFLAGS := $(subst overflow,,$(FCFLAGS))
+#facgrm.o:  FCFLAGS := $(subst -ffpe-trap=invalid,zero,overflow,-ffpe-trap=invalid,zero,$(FCFLAGS))
+
 # comma-separated list of external module references
-EXTMODS=grib_api,netcdf,hdf5,sqlite,iso_c_binding
+EXTMODS=netcdf,hdf5,iso_c_binding,odb_c_binding,globvar1,ifcore,ifport,sqlite,grib_api

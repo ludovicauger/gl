@@ -52,12 +52,28 @@ fi
 export GRIB_API=$HOME/grib_api          # directory for grib_api libraries
 export GRIB_API_LIB="-L$GRIB_API/lib -lgrib_api_f90 -lgrib_api"
 export GRIB_API_INCLUDE=-I$GRIB_API/include
-export GRIB_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$HM_LIB/util/grib_api/definitions
+export GRIB_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$GRIB_API/share/grib_api/definitions/
+#$HM_LIB/util/grib_api/definitions
 
 # Climate data location
 export HM_CLDATA=$HOME/climdata/40h1
 export GMTED2010_INPUT_PATH=$HM_CLDATA/GMTED            # Input data for GMTED topography
 export HM_SAT_CONST=$HOME/const/sat_const
+
+
+ #Climate and satellite data location
+export HM_CLDATA=$HOME/harmonie_input/clim_data/43h1
+export JBDIR=$HOME/harmonie_input/jb_data/40h1
+export HM_SAT_CONST=$HOME/harmonie_input/sat_const/cy38h1.2
+E923_DATA_PATH=$HM_CLDATA
+PGD_DATA_PATH=$HM_CLDATA/PGD
+ECOCLIMAP_DATA_PATH=$HM_CLDATA/PGD
+GMTED2010_DATA_PATH=$HOME/harmonie_input/clim_data/GMTED
+export GMTED2010_INPUT_PATH=$GMTED2010_DATA_PATH
+export HM_SAT_CONST=$HOME/harmonie_input/sat_const/cy38h1.2/
+export JBDIR=$HOME/harmonie_input/jb_data/40h1/
+ 
+export HM_CLDATA E923_DATA_PATH PGD_DATA_PATH ECOCLIMAP_DATA_PATH GMTED2010_DATA_PATH
 
 # Perl and location of Perl-Tk toolkit
 export PERL_TK=perl
@@ -90,14 +106,16 @@ export MKDIR="mkdir -p"
 export CPP="cpp -w" # Fewer warnings from Makeup_configure 
 
 # mini-SMS
+export SMSMETER=${SMSMETER-$HM_LIB/msms/smsmeter}
 export CDP=${CDP-$HM_LIB/msms/sms_cdp}
 export JOBOUTDIR=$HM_DATA
 
+#/usr/lib/x86_64-linux-gnu/hdf5/
 # Configuration identifier for gmkpack and util config files
-export NETCDF_LIB="-L/usr/lib/ -lnetcdf -L/usr/lib/ -lnetcdff -ldl"
-export NETCDF_INCLUDE="-I/usr/include"
-export HDF5_INCLUDE="-I/usr/lib/x86_64-linux-gnu/hdf5/serial/include"
-export HDF5_LIB="/usr/lib/x86_64-linux-gnu/hdf5/serial/lib/libhdf5hl_fortran.a /usr/lib/x86_64-linux-gnu/hdf5/serial/lib/libhdf5_fortran.a /usr/lib/x86_64-linux-gnu/hdf5/serial/lib/libhdf5.a"
-export LD_LIBRARY_PATH=/usr/lib/:/opt/hdf5-1.8.11/lib/:$LD_LIBRARY_PATH
+export NETCDF_LIB="-L/usr/lib/x86_64-linux-gnu/lib/ -lnetcdf -L/usr/lib/x86_64-linux-gnu/lib/ -lnetcdff -ldl"
+export NETCDF_INCLUDE="-I/usr/include -I/usr/include/"
+export HDF5_INCLUDE="-I/usr/include/hdf5/openmpi/"
+export HDF5_LIB="/usr/lib/x86_64-linux-gnu/hdf5/openmpi/lib/libhdf5hl_fortran.a /usr/lib/x86_64-linux-gnu/hdf5/openmpi/lib/libhdf5_fortran.a /usr/lib/x86_64-linux-gnu/hdf5/openmpi/lib/libhdf5.a"
+export LD_LIBRARY_PATH=/usr/lib/x86_64-linux-gnu/lib/:/usr/lib/x86_64-linux-gnu/hdf5/openmpi/lib/:/home/trygveasp/grib_api/lib:$LD_LIBRARY_PATH
 
 export HARMONIE_CONFIG=linux.gfortran.mpi.ubuntu
