@@ -115,7 +115,7 @@ export JOBOUTDIR=$HM_DATA
 export NETCDF_LIB="-L/usr/lib/x86_64-linux-gnu/lib/ -lnetcdf -L/usr/lib/x86_64-linux-gnu/lib/ -lnetcdff -ldl"
 export NETCDF_INCLUDE="-I/usr/include -I/usr/include/"
 export HDF5_INCLUDE="-I/usr/include/hdf5/openmpi/"
-export HDF5_LIB="/usr/lib/x86_64-linux-gnu/hdf5/openmpi/lib/libhdf5hl_fortran.a /usr/lib/x86_64-linux-gnu/hdf5/openmpi/lib/libhdf5_fortran.a /usr/lib/x86_64-linux-gnu/hdf5/openmpi/lib/libhdf5.a"
+export HDF5_LIB="/usr/lib/x86_64-linux-gnu/hdf5/openmpi/lib/libhdf5hl_fortran.a /usr/lib/x86_64-linux-gnu/hdf5/openmpi/lib/libhdf5_fortran.a /usr/lib/x86_64-linux-gnu/hdf5/openmpi/lib/libhdf5.a -lsz -lz"
 export LD_LIBRARY_PATH=/usr/lib/x86_64-linux-gnu/lib/:/usr/lib/x86_64-linux-gnu/hdf5/openmpi/lib/:/home/trygveasp/grib_api/lib:$LD_LIBRARY_PATH
 
 export HARMONIE_CONFIG=linux.gfortran.mpi.ubuntu
