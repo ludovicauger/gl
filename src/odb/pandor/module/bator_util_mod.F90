@@ -91,6 +91,10 @@ END SUBROUTINE UVCOM
 
 !=====================================================================
 
+#ifdef HIRLAM_BATOR
+
+! These two are removed in MF cy43
+
 FUNCTION VerifDate(kdate)
 
   LOGICAL                        :: VerifDate
@@ -132,7 +136,7 @@ SUBROUTINE bator_formdate(kdate,Kheure,ktdate)
 
   IF (LHOOK) CALL DR_HOOK('BATOR_FORMDATE',1,ZHOOK_HANDLE)
 END SUBROUTINE bator_formdate
-
+#endif
 !=====================================================================
 
 SUBROUTINE bator_lamflag

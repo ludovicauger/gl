@@ -82,7 +82,7 @@ USE YOMHOOK , ONLY       : lhook, Dr_Hook
 USE YOMCOCTP, ONLY       : NSCATT ,NSCAT5 ,NSCATTSQ ,NSCAT5SQ ,NSCAT2 ,NSCAT2SQ ,NSCAT3 ,NSCAT3SQ,&
                          & NSCAT6 ,NSCAT6SQ,&
                          & NSYNOP, NSRSCD, NATSCD, NSYRCD, NRADOH, NPGPS,&
-                         & NAIREP, NMODES, NACARS, NAMDAR, NAIRCD,&
+                         & NAIREP, NMDEHS, NACARS, NAMDAR, NAIRCD,&
                          & NDRIBU, NBATHY, NTESAC, NDRBCD,&
                          & NPILOT, NEWPPCD, NWPPCD, NLDPCD, NSHPCD, NMBPLT, NDWLPCD,&
                          & NTEMP, NLDTCD, NSHTCD, NMBTMP, NTDROP,&
@@ -340,7 +340,7 @@ SUBROUTINE ExpandBufrFile(filename,kobs,kw,kfic,TabSlots,err)
                 CALL airep(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
               ENDIF
             CASE ('amdaromm')
-              IF ( ksec1(6) == 4 .AND. ksec1(7) == NMODES) THEN
+              IF ( ksec1(6) == 4 .AND. ksec1(7) == NMDEHS) THEN
                 CALL modes(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
               ELSE
                 CALL amdaromm(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
@@ -5842,7 +5842,7 @@ SUBROUTINE Modes(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
 
     zent(kobs,NCIOTP) = NAIREP
     zent(kobs,NCIRFL) = 11111
-    zent(kobs,NCIOCH) = 10000 * i_phase_vol + 1000 * i_trans_system + NMODES
+    zent(kobs,NCIOCH) = 10000 * i_phase_vol + 1000 * i_trans_system + NMDEHS 
     clsid(kobs)(1:8) = ADJUSTL(s_ident)
     zent(kobs,NCIDAT) = t_date(1)*10000+t_date(2)*100+t_date(3)
     zent(kobs,NCIETM) = t_date(4)*10000+t_date(5)*100+t_date(6)

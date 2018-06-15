@@ -2914,7 +2914,6 @@ NAMSTOPH=>{
   'NFRGRA' => '1000,',
   'NUPTRA' => 'NBUPTRA,',
   'MUPTRA' => '3,',  
-  'LODB_UPD_END_TRAJ' => '.TRUE.,',
  },
  NEMELBC0B=>{
   'TEFRCL' => 3600.*$ENV{BDINT} . ',',

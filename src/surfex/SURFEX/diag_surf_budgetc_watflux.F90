@@ -23,11 +23,14 @@
 !!    -------------
 !!      Original    08/2009
 !!------------------------------------------------------------------
-! 
+!
+#ifdef HIRLAM_SURFEX
+! Should be removed
 USE MODD_DIAG_WATFLUX_n, ONLY : XRNC, XHC, XLEC, XGFLUXC, XSWDC,  &
                                   XSWUC, XLWDC, XLWUC, XFMUC, XFMVC,&
                                   XLEIC  
-!
+#endif
+                          !
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -57,6 +60,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !* total incoming and outgoing SW
 !
 IF (LHOOK) CALL DR_HOOK('DIAG_SURF_BUDGETC_WATFLUX',0,ZHOOK_HANDLE)
+#ifdef HIRLAM_SURFEX
 XSWDC(:) = XSWDC(:) + PSWD(:) * PTSTEP
 XSWUC(:) = XSWUC(:) + PSWU(:) * PTSTEP
 !
@@ -87,6 +91,7 @@ XGFLUXC(:) = XGFLUXC(:) + PGFLUX(:) * PTSTEP
 XFMUC(:) = XFMUC(:) + PFMU(:) * PTSTEP 
 !
 XFMVC(:) = XFMVC(:) + PFMV(:) * PTSTEP
+#endif
 IF (LHOOK) CALL DR_HOOK('DIAG_SURF_BUDGETC_WATFLUX',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
