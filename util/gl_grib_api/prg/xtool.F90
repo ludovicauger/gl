@@ -1263,6 +1263,96 @@ PROGRAM xtool
 
            CALL output_2_fa(outkey,nreadkey,outfile,accfld,1)
 #endif
+         CASE('SCREEN')
+
+          SELECT CASE(TRIM(operator))
+
+          CASE('DIFF')
+
+           IF ( lignore_shortname ) THEN 
+            WRITE(6,'(A16,1X,A2,A10,A7,A20,A40,4A14)')&
+            'FANAME','| ','PID','LEV','TYPE','DESC','BIAS','RMSE','MIN','MAX'
+           ELSE
+            WRITE(6,'(A16,1X,A2,A10,A7,A20,A40,4A14)')&
+            'FANAME','| ','SHORTNAME','LEV','TYPE','DESC','BIAS','RMSE','MIN','MAX'
+           ENDIF
+
+          lsame          = .TRUE.
+          lprint_summary = .TRUE.
+          DO i=1,nreadkey
+
+            IF ( luse(i) ) THEN
+        
+             bias = SUM(accfld(:,:,i)) /                     &
+                    FLOAT(outgeo%nlon*outgeo%nlat)
+             rms  = SQRT (SUM(accfld(:,:,i)*accfld(:,:,i)) / &
+                    FLOAT(outgeo%nlon*outgeo%nlat))
+
+             mindiff = MINVAL(accfld(:,:,i))
+             maxdiff = MAXVAL(accfld(:,:,i))
+             lprint_summary = ( .NOT. ( demand_equal .AND. &
+                                ( ABS(mindiff)< zeps .AND. &
+                                  ABS(maxdiff)< zeps ) ) )
+
+             indsfx = INDEX(readkey(i)%faname,'SFX')
+             indmin = INDEX(readkey(i)%faname,'MIN')
+             indmax = INDEX(readkey(i)%faname,'MAX')
+
+             IF (.NOT.((indsfx > 0 .AND. indmax > 0) .OR. &
+                       (indsfx > 0 .AND. indmin > 0))) THEN
+               lsame = ( lsame .AND. ( ABS(mindiff)< zeps .AND. &
+                                       ABS(maxdiff)< zeps ) )
+             ENDIF
+
+            ELSE
+
+               bias    = missing_data
+               rms     = missing_data
+               mindiff = missing_data
+               maxdiff = missing_data
+
+            ENDIF
+
+            IF ( lprint_summary ) THEN
+             CALL grib_text(readkey(i),arg,unit)
+             IF ( readkey(i)%gv == 1 .AND.  &
+                  readkey(i)%t2v == 0 .AND. &
+                  readkey(i)%faname /= '#' ) THEN
+              WRITE(6,'(A16,1X,A2,77X,4en14.3e3)')    &
+              readkey(i)%faname,'| ',bias,rms,mindiff,maxdiff
+             ELSE
+              IF ( lignore_shortname ) THEN 
+               WRITE(6,'(A16,1X,A2,I10,I6.3,1X,A20,A40,4en14.3e3)')&
+               readkey(i)%faname,'| ',                   &
+               readkey(i)%pid,                           &
+               readkey(i)%level,                         &
+               readkey(i)%levtype,                       &
+               TRIM(arg),bias,rms,mindiff,maxdiff
+              ELSE
+               WRITE(6,'(A16,1X,A2,A10,I6.3,1X,A20,A40,4en14.3e3)')&
+               readkey(i)%faname,'| ',                   &
+               readkey(i)%shortname,                     &
+               readkey(i)%level,                         &
+               readkey(i)%levtype,                       &
+               TRIM(arg),bias,rms,mindiff,maxdiff
+              ENDIF
+             ENDIF
+            ENDIF
+
+          ENDDO
+
+          IF ( demand_equal .AND. .NOT. lsame ) THEN
+             WRITE(6,*)'Files are not equal'
+             CALL flush(6)
+             CALL abort
+          ENDIF
+
+          CASE DEFAULT
+  
+             WRITE(6,*)'NO SCREEN output defined for operator ',TRIM(operator)
+             CALL abort
+  
+          END SELECT
          CASE DEFAULT
 
              WRITE(6,*)'Cannot handle this output format',TRIM(output_format)
@@ -1392,7 +1482,7 @@ PROGRAM xtool
           END SELECT
        CASE DEFAULT
 
-             WRITE(6,*)'Cannot handle this output format',TRIM(output_format)
+             WRITE(6,*)'Cannot handle this output format ','#',TRIM(output_format),'#'
              CALL abort
 
        END SELECT
