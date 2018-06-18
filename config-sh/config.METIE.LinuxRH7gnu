@@ -55,9 +55,16 @@ export GRIB_SAMPLES_PATH=$GRIB_API/share/grib_api/samples
 export GRIB_DEFINITION_PATH=$GRIB_API/share/grib_api/definitions
 
 # Climate data location
-export HM_CLDATA=/data/nwp/harmonie_climate/43h1
-export GMTED2010_INPUT_PATH=$HM_CLDATA/GMTED            # Input data for GMTED topography
-export HM_SAT_CONST=/data/nwp/harmonie_sat_const
+export HM_CLDATA E923_DATA_PATH PGD_DATA_PATH ECOCLIMAP_DATA_PATH GMTED2010_DATA_PATH
+
+HM_CLDATA=/data/nwp/harmonie_climate/43h1
+E923_DATA_PATH=$HM_CLDATA/E923_DATA
+PGD_DATA_PATH=$HM_CLDATA/PGD
+ECOCLIMAP_DATA_PATH=$HM_CLDATA/ECOCLIMAP
+GMTED2010_DATA_PATH=$HM_CLDATA/GMTED # Hires DEM
+
+export HM_SAT_CONST
+HM_SAT_CONST=/data/nwp/harmonie_sat_const
 
 # Jb statistic files
 export JBDIR=/data/nwp/harmonie_jbdata
@@ -108,8 +115,8 @@ export MKDIR="mkdir -p"
 export WHENCE=which
 
 # mini-SMS
-export SMSFLAGDIR=$HM_DATA
-export SMSMETER=${SMSMETER-$HM_LIB/msms/smsmeter}
-export CDP=${CDP-$HM_LIB/msms/sms_cdp}
+#export SMSFLAGDIR=$HM_DATA
+#export SMSMETER=${SMSMETER-$HM_LIB/msms/smsmeter}
+#export CDP=${CDP-$HM_LIB/msms/sms_cdp}
 export JOBOUTDIR=$HM_DATA/sms_logfiles
-export SMSTASKMAX=8
+#export SMSTASKMAX=8
