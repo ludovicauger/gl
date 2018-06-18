@@ -1544,9 +1544,10 @@ SUBROUTINE Odim(FileId,TabSlots,AnalysisDate,Kobs,Kw,Kfic,Conformity)
         else
           allocate(FullDatasetList(NumGDataset)%GData(NData),STAT=Error)
           if (error /= 0)  call Abor1("** ERROR - BATOR : cannot allocate GData(:)")
-          allocate(FullDatasetList(NumGDataset)%GQuality(NQuality),STAT=Error)
-          if (error /= 0)  call Abor1("** ERROR - BATOR : cannot allocate GQuality(:)")
-
+          if (NQuality > 0) then
+            allocate(FullDatasetList(NumGDataset)%GQuality(NQuality),STAT=Error)
+            if (error /= 0)  call Abor1("** ERROR - BATOR : cannot allocate GQuality(:)")
+          endif
           do j=0, NMembers1 - 1
             call h5gget_obj_info_idx_f(FileId,NomMembre,j,NomMembre1,ObjectType,Error)
             if (ObjectType == H5G_GROUP_F .and. NomMembre1(1:len(trim(HODIM%GrpParamName))) == trim(HODIM%GrpParamName)) then
