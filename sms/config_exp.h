@@ -7,7 +7,7 @@
 #
 # **** Build and bin paths ****
 # Definitions about Build, should fit with hm_rev
-BUILD=${BUILD-yes}                     # Turn on or off the compilation and binary build ( yes|no)
+BUILD=${BUILD-yes}                            # Turn on or off the compilation and binary build ( yes|no)
 case $MAKEUP in
    no)
                                               # Definitions about gmkpack, should fit with hm_rev
@@ -32,6 +32,8 @@ case $MAKEUP in
       exit
    ;;
 esac
+
+COMPILE_ENKF="no"                             # Compile enkf code (yes|no)
 
 BINDIR=${BINDIR-$HM_DATA/bin}                 # Binary directory
 
@@ -106,7 +108,7 @@ ALARO_VERSION=0                         # Alaro version (1|0)
 NPATCH=1                                # Number of patches over land in SURFEX (see also LISBA_CANOPY)
 LISBA_CANOPY=".TRUE."                   # Activates surface boundary multi layer scheme over land in SURFEX (must be .FALSE. for NPATCH>1)
 # **** Assimilation ****
-ANAATMO=3DVAR                           # Atmospheric analysis (3DVAR|4DVAR|blending|none)
+ANAATMO=3DVAR                           # Atmospheric analysis (3DVAR|4DVAR|LETKF|blending|none)
 ANASURF=CANARI_OI_MAIN                  # Surface analysis (CANARI|CANARI_OI_MAIN|CANARI_EKF_SURFEX|none)
                                         # CANARI            : Old style CANARI
                                         # CANARI_OI_MAIN    : CANARI + SURFEX OI
@@ -146,6 +148,24 @@ AD_TEST=yes                             # Only active for playfile tlad_tests
 CH_RES_SPEC=yes                         # yes => change of resolution of the increment spectrally; no => by FULLPOS
 FORCE1=no                               # yes => tendency increment; no => analysis increment in loop 1
 FORCE2=no                               # yes => tendency increment; no => analysis increment in loop 2
+
+# **** LETKF **** 
+HYBRID=no                               # Dummy here, needed by CheckOptions.pl
+LETKF_3DSCREEN="yes"                    # Dummy here, needed by include.ass
+LETKF_LAG="no"
+if [ $ANAATMO = LETKF ]; then
+  ANASURF_MODE="after"                  # Highly recommended so far. Better scores than "before". This needs research...
+  ADDITIVE_INFLATION="TRUE"             # Default option... So far better scores
+  HYBRID=no                             # (yes|no) to allow hybrid 3DVAR/LETKF analysis. Gain recentred ensemble method
+  KHYBRID=0.5                           # Weight factor for hybrid analysis (only valid if HYBRID=yes) 
+  LETKF_3DSCREEN="yes"                  # (yes|no) to compute H(x) in Screening (no integration along analysis window, much cheaper computing)
+  LSMIXBC="no"                          # LSMIXBC is yes only for the control member (see harmonie.pm). LSMIX has very positive impact 
+  CH_RES_SPEC=no                        # This is for when using LETKF_3DSCREEN="no"
+  NOUTERLOOP=1                          # This is for when using LETKF_3DSCREEN="no"
+  AI_ARCH=$HM_DATA/add_infl             # archive directory for additive inflation. Useful if one reruns an experiment not to use MARS again
+  LETKF_LAG="yes"                       # (yes|no) to double ensemble size by using ENSSIZE members from previous run
+  LETKF_CONTROL="yes"                   # (yes|no) to use background from control member to construct LETKF analysis (KENDA approximation)
+fi
 
 # **** DFI setting ****
 TAUS=5400                               # cut-off frequency in second 
@@ -243,14 +263,14 @@ fi
 
 # *** This part is for EDA with observations perturbation
 PERTATMO=none                           # ECMAIN  : In-line observation perturbation using the default IFS way.
-                            			# CCMA    : Perturbation of the active observations only (CCMA content)
-	                            		#           before the Minimization, using the PERTCMA executable.
-                            			# none    : no perturbation of upper-air observations
+                                        # CCMA    : Perturbation of the active observations only (CCMA content)
+                                        #           before the Minimization, using the PERTCMA executable.
+                                        # none    : no perturbation of upper-air observations
 
 PERTSURF=none                           # ECMA    : perturb also the surface observation before Canari (recommended
-                            			#         : for EDA to have full perturbation of the initial state).
+                                        #         : for EDA to have full perturbation of the initial state).
                                         # model   : perturb surface fields in grid-point space (recursive filter)
-			                            # none    : no perturbation for surface observations.
+                                        # none    : no perturbation for surface observations.
 
 FESTAT=no                               # Extract differences and do Jb calculations (no|yes)
 
@@ -322,6 +342,12 @@ else
                                           # Only meaningful if SURFEX_LSELECT=yes
   SFXFWFTIMES=$SFXFULLTIMES               # SURFEX full FA file IO server gathering times 
 fi
+# LETKF writeup times
+[ $LETKF_LAG = "yes" ] && LL_LIST="6"
+if [ $LETKF_3DSCREEN = "yes" ]; then
+  HWRITUPTIMES="00-06:3"                  # History file output times
+  SWRITUPTIMES="00-06:3"                  # Surfex ouput times
+fi
 
 SURFEX_OUTPUT_FORMAT=fa                 # Output format for surfex (fa|lfi)
 SURFEX_LSELECT="yes"                    # Only write selected fields in surfex outpute files. (yes|no)
@@ -343,6 +369,10 @@ FREQ_RESET_TEMP=3                       # Reset frequency of max/min temperature
 FREQ_RESET_GUST=1                       # Reset frequency of max/min gust values in hours, controls NXGSTPERIOD
                                         # Set to -1 to get the same frequency _AND_ reset behaviour as for min/max temperature
                                         # See yomxfu.F90 for further information.
+
+# **** Check SP tendency evolution ****
+CHKEVO="no"                             # (yes|no). If "yes" a CHKEVO_SPTEND file is created in $ARCHIVE
+[ $CHKEVO = "yes" ] && POSTP="none"
 
 # **** GRIB ****
 CONVERTFA=no                            # Conversion of FA file to GRIB/nc (yes|no)
@@ -404,6 +434,7 @@ export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM LSMIXBC CISBA INCV INCO CROUGH
 export VERITIMES OBSEXTR FLDEXTR FLDEXTR_TASKS VFLDEXP VOBSDIR 
 export SURFEX_OUTPUT_FORMAT SURFEX_INPUT_FORMAT SURFEX_LSELECT
 export BUILD CREATE_CLIMATE VERIFY REVISION BRANCH OPTION PROGRAM OTHER_PROGRAMS BUILD_ROOTPACK VERSION
+export COMPILE_ENKF
 export HWRITUPTIMES SWRITUPTIMES PWRITUPTIMES FLDVER_HOURS FLDVER SURFEX_PREP HOST_SURFEX 
 export FULLFAFTIMES PFFULLWFTIMES
 export SFXFULLTIMES SFXWFTIMES SFXFWFTIMES
@@ -425,6 +456,8 @@ export MAIL_ON_ABORT
 export USE_MSG MSG_PATH
 export NOUTERLOOP ILRES TSTEP4D TSTEPTRAJ TL_TEST AD_TEST CH_RES_SPEC
 export FORCE1 FORCE2
+export ADDITIVE_INFLATION HYBRID KHYBRID LETKF_3DSCREEN AI_ARCH LETKF_LAG LETKF_CONTROL
+export CHKEVO
 export VERT_DISC ALARO_VERSION NAMELIST_BASE
 
 export PERTATMO PERTSURF SLAFLAG SLAFK SLAFDIFF SPPT
@@ -448,12 +481,13 @@ export TESTBED_LIST="AROME_3DVAR AROME_1D AROME AROME_MUSC \
                      ALARO_3DVAR ALARO_1D ALARO ALARO_MUSC \
                      AROME_BD_ARO AROME_BD_ALA \
                      AROME_EKF AROME_JB \
-                     AROME_4DVAR \
+                     AROME_4DVAR AROME_LETKF \
                      ALARO_3DVAR_OLD ALARO_OLD_MUSC \
                      ALARO1_3DVAR_OLD \
                      HarmonEPS \
                      AROME_EPS_COMP" 
 #                    AROME_CLIMSIM \
+export TESTBED_LIST="AROME_LETKF AROME_3DVAR AROME_4DVAR AROME AROME_MUSC"
 
 # Let the testbed continue when a child fails
 export CONT_ON_FAILURE=0

@@ -2,6 +2,7 @@
 
 . header.sh
 . functions.ksh
+. include.ass
 
 cd "$WRK"
 WDIR=$(hostname)$$

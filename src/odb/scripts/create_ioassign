@@ -49,10 +49,10 @@ expand=0
 alltasks=""
 iobuf=4m
 silence=0
-
 errflg=0
+letkf="no"
 
-FLAGS="b:d:l:n:qt:x"
+FLAGS="b:d:l:n:qt:x:k:"
 
 while getopts $FLAGS option
 do
@@ -64,6 +64,7 @@ do
     q) silence=1;;
     t) alltasks="$alltasks $OPTARG";;
     x) expand=1;;
+    k) letkf=$OPTARG;;
     *) errflg=1; break;;
   esac
 done
@@ -213,6 +214,19 @@ $ioass_cmd -s -a \$ODB_SRCPATH_$dbname/$dbname.flags $dbname.flags          >> $
 $ioass_cmd -s -a \$ODB_SRCPATH_$dbname/$dbname.iomap $dbname.iomap          >> $tmpfile
 #$ioass_cmd -s -a \$ODB_SRCPATH_$dbname/$dbname.iomap.idx $dbname.iomap.idx  >> $tmpfile
 
+# For ANAATMO=LETKF and 4DVtraj CCMA enkf_x tables are written out to the control member mbr000
+if [ $ANAATMO = "LETKF" -a $ENSMBR -ne -1 -a $letkf = "yes" ]; then
+  # Caution! LETKF does not work with expand=1
+  if [[ $expand -ne 0 ]] ; then
+    echo "ERROR: LETKF needs expand=0 to create ioassign"
+    exit 1
+  else 
+    dots="/../../../mbr000/odb_ccma/CCMA"
+  fi
+else
+  dots=""
+fi
+
 #-- dca : direct column access -files (globally one file per table)
 #         only applicable for self-contained databases i.e. $expand == 0
 
@@ -220,7 +234,7 @@ dcadir=dca
 if [[ $expand -eq 0 ]] ; then
   for tbl in $tables
   do
-    $ioass_cmd -s -a \$ODB_SRCPATH_$dbname/$dcadir/$tbl.dca $dbname.$tbl.dca >> $tmpfile
+    $ioass_cmd -s -a \$ODB_SRCPATH_$dbname$dots/$dcadir/$tbl.dca $dbname.$tbl.dca >> $tmpfile
   done
 fi
 
@@ -240,7 +254,7 @@ if [[ $expand -eq 0 ]] ; then # Retain percent-d's
 
   for tbl in $tables
   do
-    $ioass_cmd -s -n $npools $iodef -a \$ODB_DATAPATH_$dbname/%d/$tbl$cmd $dbname.$tbl.%d >> $tmpfile
+    $ioass_cmd -s -n $npools $iodef -a \$ODB_DATAPATH_$dbname$dots/%d/$tbl$cmd $dbname.$tbl.%d >> $tmpfile
   done
 
 #  for tbl in $tables

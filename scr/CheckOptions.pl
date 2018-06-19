@@ -27,13 +27,13 @@ foreach $var ( qw/ HM_LIB
                    FCINT BDINT
                    HOST_MODEL HOST_SURFEX
                    SURFEX_LAKES
-                   NOUTERLOOP ILRES DOMAIN
+                   DOMAIN ILRES NOUTERLOOP
                    TFLAG SCHEDULER
                    f_JBCV f_JBBAL
                    VERIFY OBSEXTR VOBSDIR
                    COMPCENTRE VLEV LSMIXBC
                    ENSMSEL ENSINIPERT
-                   TESTBED_LIST
+                   TESTBED_LIST HYBRID LETKF_3DSCREEN
                    HWRITUPTIMES SWRITUPTIMES VERITIMES
                    SURFEX_SEA_ICE
                    SURFEX_OUTPUT_FORMAT SURFEX_LSELECT
@@ -230,7 +230,7 @@ if ( $SIMULATION_TYPE eq 'nwp' ) {
 
  $bdcycle = &get_bdcycle ;
 
- if ( $ANAATMO =~ /VAR/ ) {
+ if ( $ANAATMO =~ /VAR/ || $ANAATMO eq "LETKF" ) {
    if ( $f_JBBAL eq 'undefined' || $f_JBCV eq 'undefined' ) {
       $error .= " No JB statistics for this DOMAIN=$DOMAIN\n";
       $error .= " Please set f_JBCV and f_JBBAL\n";
@@ -250,7 +250,10 @@ if ( $SIMULATION_TYPE eq 'nwp' ) {
        $error .= " 4D-Var only works for FCINT>=1 at the moment\n";
    }
  }
-
+ 
+ if ( $HYBRID eq 'yes' && $LETKF_3DSCREEN eq "no" ) {
+   $error .= " 3DVAR/LETKF hybrid only works with LETKF_3DSCREEN = yes \n";
+ } 
 
  #
  # Check surface assimilation options

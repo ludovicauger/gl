@@ -15,7 +15,7 @@ CREATE VIEW update_hprior_74 AS
     obsvalue,
     an_depar,
     hprior UPDATED,
-    FROM   timeslot_index, index, hdr, body, ensemble, enkf[min($NMXENKF,74)]
+    FROM   timeslot_index,index,hdr,body,ensemble,enkf[min($NMXENKF,74)]
     WHERE  (($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot))
     AND  kset = $kset
 

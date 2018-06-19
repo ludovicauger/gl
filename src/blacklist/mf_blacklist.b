@@ -329,7 +329,7 @@ if (OBSTYP = synop) then
 
     if VARIAB in (u10m, v10m) then
         if (SPECIFIC > 0.0 ) then
-           if CODTYP in (11, 14, 16) then fail(CONSTANT); endif;
+           if (CODTYP in (11, 14, 16)) then fail(CONSTANT); endif;
            if (RLSMASK > 0.) then fail(CONSTANT); endif;
          end if;
         if (STALT >= 0.) and (abs(STALT - MODORO) > 200.0) then fail(CONSTANT); endif;
@@ -339,11 +339,11 @@ if (OBSTYP = synop) then
         if (PRESS <= 300.) then fail(CONSTANT); endif;
     endif;
 
-   if (VARIAB = rh2m) then
+    if (VARIAB = rh2m) then
 	if (CODTYP in (21, 22, 23, 24)) then fail(CONSTANT); endif;
 	if (RLSMASK < 0.5) then fail(CONSTANT); endif;
         if (STALT >= 0.) and (abs(STALT - MODORO) > 200.0) then fail(CONSTANT); endif;
-   endif;
+    endif;
 
 endif;
 

@@ -12,7 +12,7 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,allfld)
  USE glkind, ONLY: jpim,jprb
  USE typez,            ONLY : gribkey
  USE namelist_control, ONLY : outgeo,readkey,printlev,mars_oro_param,&
-                              output_format,rmisval
+                              output_format,rmisval,letkf,outgeofile
  USE spectral,         ONLY : setup_spectral,gps,do_spectral,nspec,&
       &espareord,sp_oro,spg,clear_spectral
  USE griblist,         ONLY : print_gribkey,glist,lmakemean
@@ -49,6 +49,10 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,allfld)
 
  INTEGER :: nr_pts_active
 
+ TYPE(gribkey) :: dummykey
+ INTEGER(KIND=jpim) :: dummyrec
+ INTEGER(KIND=jpim) :: outgeounit=21
+
  ! ----------------------------------------------------------------
 
  IF (printlev > 0 ) THEN
@@ -70,6 +74,14 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,allfld)
    CALL clear_spectral
  ELSE 
    lmusc = .FALSE.
+ ENDIF
+
+ IF ( TRIM(output_format) == 'FA' .AND. letkf ) THEN
+   outgeo%nlon_e = 11
+   outgeo%nlat_e = 11
+   outgeo%nlon_i = 8
+   outgeo%nlat_i = 8
+   call openfa(outgeounit,trim(outgeofile),outgeo,dummykey,dummyrec)
  ENDIF
 
  IF ( outgeo%truncx == 0 .AND. outgeo%truncy == 0 .AND. .NOT. lmusc ) THEN
@@ -168,7 +180,8 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,allfld)
        !
 
        ! Store logarithm of pressure
-       IF ( TRIM(readkey(j)%name) == 'SURFPRESSION') allfld(:,:,j) = LOG(allfld(:,:,j))
+       IF ( TRIM(readkey(j)%name) == 'SURFPRESSION' .OR. readkey(j)%ppp == 001 )  &
+          allfld(:,:,j) = LOG(allfld(:,:,j))
 
        IF ( lmusc ) THEN
           gpout(1,1:outgeo%nlat) = allfld(1,1,j)

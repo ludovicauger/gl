@@ -1,0 +1,34 @@
+%include <sms.h>
+%include <hosts.h>
+
+%manual
+Climate_ext.sms:  the SMS container to create the model climate file
+%end
+
+LGSIZE=$GSIZE
+LCLIMDIR=$CLIMDIR/ext
+LNLON=$NLON
+LNLAT=$NLAT
+LLONC=$LONC
+LLATC=$LATC
+LLON0=$LON0
+LLAT0=$LAT0
+
+Makdo $LNLON $LNLAT $LLONC $LLATC $LLON0 $LLAT0 $LGSIZE $LCLIMDIR NOTYPE
+
+NLONEXT=`cat $LCLIMDIR/NLONEXT`
+NLATEXT=`cat $LCLIMDIR/NLATEXT`
+NSMAX=`cat $LCLIMDIR/NSMAX`
+NMSMAX=`cat $LCLIMDIR/NMSMAX`
+
+rm -f $LCLIMDIR/NLONEXT $LCLIMDIR/NLATEXT $LCLIMDIR/NSMAX $LCLIMDIR/NMSMAX
+
+Climate $LCLIMDIR $NLONEXT $NLATEXT $NSMAX $NMSMAX
+
+MARS_ext
+
+%include <end.h>
+
+%comment
+$Id$
+%end

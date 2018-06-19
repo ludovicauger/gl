@@ -21,12 +21,15 @@ MOD=mod
 #FOPT=-O3 -ftree-vectorize -fbacktrace -fno-second-underscore
 FOPT=-O2 -fbacktrace -fno-second-underscore
 #FOPT=-O2 -mavx -ftree-vectorize -fbacktrace -fno-second-underscore
+#FOPT=-O2 -fbacktrace -fno-second-underscore -fbounds-check
+#FOPT=-O2 -fbacktrace -fno-second-underscore -fcheck=all   
 
-COPT=-O2 -rdynamic
+COPT=-O2 -rdynamic 
+#COPT=-O2 -rdynamic -fbounds-check
 
 CDEFS=-DLINUX -DCNL -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DNO_CURSES
 FDEFS=-DLINUX -DCNL -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DNO_CURSES \
-      -DFA=fa -DLFI=lfi -DARO=aro -DOL=ol -DASC=asc -DTXT=txt -DGRIB_API_1 -DODB_MONITOR -DUSE_HDF5
+      -DFA=fa -DLFI=lfi -DARO=aro -DOL=ol -DASC=asc -DTXT=txt -DGRIB_API_1 -DODB_MONITOR -DUSE_HDF5 
 
 CC=cc -m64 -g -fopenmp
 CCFLAGS=$(COPT) $(CDEFS) -dynamic
@@ -59,6 +62,9 @@ SYSLIBS += -lz
 #sqlite3
 SYSLIBS+= -L$(ROOT)/../util/sqlite3/flibs/ -lfsqlite \
           /project/hirlam/harmonie/auxlibs/sqlite-autoconf-3080002/lib/libsqlite3.a
+
+#to have memory debugging with ddt compiling with gnu and -g. Path at ECMWF/CCA-CRAY
+#SYSLIBS+= -L/opt/allinea/forge/6.0.3.1/lib/64 -ldmallocth -Wl,--allow-multiple-definition
 
 SQLITE_INC := -I$(ROOT)/../util/sqlite3/flibs/
 BINSQLITE3=/usr/bin/sqlite3

@@ -105,6 +105,8 @@ if [ ${ENSMBR--1} -ge 0 ]; then
   CYCLEDIR=%YMD%_${HH}/mbr$ENSMBR
 fi
 export ENSMBR
+ENSSIZE=%ENSSIZE%
+export ENSSIZE
 
 EXP=%EXP%               export EXP
 export SMSPARENT SMSGRANDPARENT

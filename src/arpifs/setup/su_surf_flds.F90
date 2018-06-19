@@ -100,7 +100,6 @@ SUBROUTINE SU_SURF_FLDS
 !                                  for safe bounds checkings later
 !          Y. Bouteloup 27-Nov-2013 Allocation of some surface fields even in AROME if LSFORCS
 !                                   (MUSC surface forcing)
-!      2016-12, J. Masek: Sunshine duration also for LAROME.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -231,8 +230,9 @@ IF (LHOOK) CALL DR_HOOK('SU_SURF_FLDS',0,ZHOOK_HANDLE)
 LLNOSURF = LR2D
 LLASSIMAROME = LAROME.AND.(.NOT.(LSCREEN .OR. (NCONF == 131) .OR. &
        & ((NCONF == 001) .AND. (CNMEXP(1:4) == 'TRAJ')) ) )
-! Invoke some surface fields needed for obs operators in 4DVAR AROME 
-LLASSIMAROME4DV = LAROME .AND. NFPOS == 0 .AND. LMSE .AND. & 
+! Change of LAROME by .NOT.LECMWF allows either AROME and ALARO physics 
+! in 4DVAR/LETKF assimilation
+LLASSIMAROME4DV = .NOT.LECMWF.AND. NFPOS == 0 .AND. LMSE .AND. &
                & (LSCREEN .OR. LOBSC1 .OR. (NCONF == 131) ) 
 LLCURRENT= LECMWF .AND. LECURR .AND. (.NOT. LMCC04)
 IF (LLCURRENT) THEN

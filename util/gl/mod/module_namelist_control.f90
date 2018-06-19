@@ -101,14 +101,16 @@ MODULE namelist_control
  LOGICAL :: clear_mem_buf                  ! Clear the memory buffer mem when
                                            ! "closing" the buffer with a call to aclose
 
- LOGICAL :: lclear_mem =.FALSE.            ! Release data stored in the mem buffer
-
  LOGICAL :: skipsurfex                     ! Skip conversion of the surfex
                                            ! fields in a combined FA file
  LOGICAL :: lpgdfile = .FALSE.             ! This is a PGD file so do not rotate anything that 
                                            ! looks like a wind field
                                            ! This is due to dirty SURFEX grib1 conventions
 
+ LOGICAL :: lclear_mem =.FALSE.            ! Release data stored in the mem buffer
+
+ LOGICAL :: letkf = .FALSE.
+ CHARACTER(LEN=20) :: outgeofile
 
  CHARACTER(LEN=50) :: climate_file = 'climate_aladin'     ! Name of climate file when creating LBC
  CHARACTER(LEN=20) :: input_format  = 'GRIB'              ! Format of input file
@@ -136,7 +138,7 @@ MODULE namelist_control
            climate_file,                           &
            input_format,output_format,             &
            output_type,                            &
-           clear_mem_buf,lclear_mem,               &
+           clear_mem_buf,                          &
            skipsurfex,                             &
            linterp_field,                          &
            lpp_2d,                                 &
@@ -150,7 +152,7 @@ MODULE namelist_control
            luse_any_sfc_time,                      &
            lskip_surface,                          &
            ldemand_all_levels,                     &
-           lresample,                              &
+           lresample,lclear_mem,                   &
            lnhdyn,lqgp,                            &
            afull,bfull,ahalf,bhalf,                &
            gplat,gplon,                            &
@@ -168,7 +170,8 @@ MODULE namelist_control
            change_keys,do_shp,sfis,                &
            user_trans,                             &
            mlevlist,iforce,fstart,maxfl,           &
-           infile,outfile,cape_version
+           infile,outfile,cape_version,            &
+           letkf,outgeofile
  
  ! --------------------------------------------------------
  ! --------------------------------------------------------
@@ -285,6 +288,9 @@ MODULE namelist_control
 
   !Default CAPE version
   cape_version=0
+
+  letkf = .FALSE.
+  outgeofile = '#'
 
   RETURN
 

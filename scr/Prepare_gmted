@@ -3,6 +3,8 @@
 # Prepare GMTED2010 data to be used as input for PGD
 #
 
+. include.ass
+
 LOCKFILE=$HM_DATA/lock.gmted2010
 
 error_exit() {
@@ -21,6 +23,10 @@ tiflist=$(ls $GMTED2010_DATA_PATH/*.tif | wc -l)
 $MKDIR $CLIMDIR || error_exit "Unable to create $CLIMDIR"
 
 # Find extension of the domain
+if [ $( basename $CLIMDIR ) = "ext" ]; then # For LETKF
+  NLON=`expr $NLON \* 2`
+  NLAT=`expr $NLAT \* 2`
+fi
 $BINDIR/domain_prop_grib_api -MAX_EXTR \
 -NLON $NLON -NLAT $NLAT \
 -LATC $LATC -LONC $LONC \

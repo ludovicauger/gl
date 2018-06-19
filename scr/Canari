@@ -62,7 +62,7 @@ fi
 # ** is done in Pertobs script. There is no need to do it again
 #
 
-if [ "$PERTSURF" != 'ECMA' ]; then
+if [ "$PERTSURF" != 'ECMA' ] || [ $ENSMBR == "000" -a $PERTSURF == "ECMA" ]; then
 
  InitDir ${d_DB} ${d_DBMERGE}
 
@@ -82,6 +82,17 @@ cd ${d_CANARI}
 if [ "$ANAATMO" == "4DVAR" -a "$ANASURF_MODE_SMS" == "AnSFC2" ]; then
   ln -sf $WRK/first_guess ICMSHANALINIT
   ln -sf $WRK/first_guess ELSCFANALALBC000
+  NREQIN=0
+  LREQOUT=.FALSE.
+elif [ $ANAATMO == "LETKF" -a "$ANASURF_MODE_SMS" == "AnSFC" ]; then  
+  INT_BDFILE=$( grep "000|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
+  ln -sf  $WRK/first_guess ICMSHANALINIT
+  ln -sf $INT_BDFILE ELSCFANALALBC000
+  NREQIN=1
+  LREQOUT=.TRUE.
+elif [ "$ANAATMO" == "LETKF" -a "$ANASURF_MODE_SMS" == "AnSFC2" ]; then
+  ln -sf $WRK/fc_start ICMSHANALINIT
+  ln -sf $WRK/fc_start ELSCFANALALBC000
   NREQIN=0
   LREQOUT=.FALSE.
 elif [ "$ANAATMO" == "3DVAR" -a "$ANASURF_MODE_SMS" == "AnSFC2" ]; then
@@ -200,9 +211,12 @@ else
   LAESNM=.FALSE.
 fi
 
-# Large scale mixing of first boundary file
+# Large scale mixing of first boundary file when 3DVAR 
 lsmixbc=.FALSE.
-[ "$LSMIXBC" = yes ] && lsmixbc=.TRUE.
+if [ "$LSMIXBC" = yes -a "$ANASURF_MODE_SMS" == "AnSFC" ]; then 
+ lsmixbc=.TRUE.
+ LSMIXBC="yes"
+fi
 
 # Activate call to SODA from CANARI
 if [ "$ANASURF" != "CANARI" ]; then
@@ -225,11 +239,11 @@ fi
 
 is_coldstart=$( cat $WRK/is_coldstart )
 if [ $is_coldstart != "yes" -a "${INITCLOUDFRACTI-yes}" = yes -a $PHYSICS = "arome" ]; then
-   ICLOUDFRACTI="1"
-   LCLOUDFRACTI=".TRUE."
+  ICLOUDFRACTI="1"
+  LCLOUDFRACTI=".TRUE."
 else
-   ICLOUDFRACTI="-1"
-   LCLOUDFRACTI=".FALSE."
+  ICLOUDFRACTI="-1"
+  LCLOUDFRACTI=".FALSE."
 fi
 
 #--- namelist
@@ -269,8 +283,8 @@ if [ "$ANASURF" != "CANARI" ]; then
   ln -sf $CLIMDIR/*.bin .
 
   # Fetch first_guess and result from CANARI
-  ln -s $WRK/first_guess          FG_OI_MAIN
-  ln -s $WRK/CANARI               CANARI
+  ln -s $WRK/first_guess FG_OI_MAIN
+  ln -s $WRK/CANARI CANARI
 
   #--- ECMWF SST and SIC interpolated to model domain
   if [ "$HOST_MODEL" == "ifs" ] ; then
@@ -285,12 +299,20 @@ if [ "$ANASURF" != "CANARI" ]; then
   # Copy first guess for surfex to PREP.
   # SURFEX need full file because it corrects with increments
   if [ $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
-    cp $WRK/first_guess_sfx PREP.lfi
+    if [ $ANAATMO == "LETKF" -a "$ANASURF_MODE_SMS" == "AnSFC2" ] ; then
+      cp $WRK/first_guess_sfx_can PREP.lfi 
+    else
+      cp $WRK/first_guess_sfx PREP.lfi
+    fi
     if [ "$ANASURF" == "CANARI_EKF_SURFEX" ]; then
       cp $ARCHIVE/PREP_EKF_PERT?.lfi .
     fi
   else
-    cp $WRK/first_guess_sfx ICMSHANALINIT.sfx
+    if [ ${HYBRID} == "yes" -a $ENSMBR == "000" -a "$ANASURF_MODE_SMS" == "AnSFC2" ]; then 
+      cp $WRK/first_guess_sfx_at_an_time ICMSHANALINIT.sfx
+    else
+      cp $WRK/first_guess_sfx ICMSHANALINIT.sfx
+    fi
     if [ "$ANASURF" == "CANARI_EKF_SURFEX" ]; then
       cp $ARCHIVE/PREP_EKF_PERT0.fa ICMSHANALPRT0.sfx
       cp $ARCHIVE/PREP_EKF_PERT1.fa ICMSHANALPRT1.sfx
@@ -426,8 +448,8 @@ if [ "$ANASURF" != "CANARI" ]; then
     mv BGROUNDout_ASSIM.* $ARCHIVE
   fi
   if [ "$SURFEX_OUTPUT_FORMAT" == "fa" ]; then
-    mv ICMSHANAL+0000.sfx $ARCHIVE/ICMSHANAL+0000.sfx
-    ln -sf $ARCHIVE/ICMSHANAL+0000.sfx $ARCHIVE/PREP.fa
+    cp -f ICMSHANAL+0000.sfx $ARCHIVE/ICMSHANAL+0000.sfx
+    cp -f $ARCHIVE/ICMSHANAL+0000.sfx $ARCHIVE/PREP.fa
     ln -sf $ARCHIVE/ICMSHANAL+0000.sfx $WRK/first_guess_sfx
     ln -sf $ARCHIVE/ICMSHANAL+0000.sfx $WRK/fc_start_sfx
   else
@@ -438,10 +460,11 @@ if [ "$ANASURF" != "CANARI" ]; then
   fi
  
   # Redirect first_guess to CANARI output for upper air if LSMIXBC=yes
-  if [ "$LSMIXBC" = "yes" ]; then
+  if [ "$LSMIXBC" = "yes" -a "$ANASURF_MODE_SMS" == "AnSFC" ]; then
     ln -sf $ARCHIVE/ICMSHANAL+0000 $WRK/first_guess
     ln -sf $ARCHIVE/ICMSHANAL+0000 $WRK/fc_start
   fi
+
 fi
 
 cd $WRK

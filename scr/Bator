@@ -318,7 +318,7 @@ fi
 Link_bufrtables
 
 nbase=0
-if [[ ( $ODBBASE = all  &&  ( $ANAATMO = 3DVAR || $ANAATMO = 4DVAR )) || $ODBTYPE = VAR ]]; then
+if [[ ( $ODBBASE = all  &&  ( $ANAATMO = 3DVAR || $ANAATMO = 4DVAR || $ANAATMO = LETKF )) || $ODBTYPE = VAR ]]; then
 
   #--- get args
   typeset d_DB
@@ -342,6 +342,9 @@ if [[ ( $ODBBASE = all  &&  ( $ANAATMO = 3DVAR || $ANAATMO = 4DVAR )) || $ODBTYP
     export IOASSIGN=${d_DB}/ECMA.${base}/IOASSIGN
     export ODB_FEBINPATH=${BINDIR}
     export BATOR_NBPOOL=${NPOOLS}
+    if [[ $ODB_IO_METHOD -eq 4 ]] ; then
+      export ODB_IO_GRPSIZE=${NPOOLS}
+    fi
 
     #--- prepare db dir
     RecreateDir "${d_DB}/ECMA.${base}"   
@@ -541,7 +544,7 @@ if [[ ( $ODBBASE = all  &&  ( $ANAATMO = 3DVAR || $ANAATMO = 4DVAR )) || $ODBTYP
     fi
 
     # Time-slot for 3D-Var
-    if [ "$ANAATMO" = 3DVAR ]; then
+    if [ "$ANAATMO" = 3DVAR ] || [ $ANAATMO == "LETKF" -a $LETKF_3DSCREEN == "yes" ]; then
       export BATOR_NBSLOT=1
       dat=${YMD}${HH}
       echo "$(mandtg "${dat}" + -"${HHTMP2}")${MINTMP}00"  > ficdate
@@ -549,7 +552,7 @@ if [[ ( $ODBBASE = all  &&  ( $ANAATMO = 3DVAR || $ANAATMO = 4DVAR )) || $ODBTYP
     fi
 
     # Time-slots for 4D-Var
-    if [ "$ANAATMO" = 4DVAR ]; then
+    if [ $ANAATMO == "4DVAR" ] || [ $ANAATMO == "LETKF" -a $LETKF_3DSCREEN == "no" ]; then
       export BATOR_NBSLOT=6
       dat=${YMD}${HH}
       case $FCINT in
@@ -562,7 +565,7 @@ if [[ ( $ODBBASE = all  &&  ( $ANAATMO = 3DVAR || $ANAATMO = 4DVAR )) || $ODBTYP
         echo "$(mandtg "${dat}" +  1)3000" >> ficdate
         echo "$(mandtg "${dat}" +  2)3000" >> ficdate
         ;;
-       03|3)
+       03|3|02|2)
         echo "$(mandtg "${dat}" + -1)0000"  > ficdate
         echo "$(mandtg "${dat}" + -1)2000" >> ficdate
         echo "$(mandtg "${dat}" + -1)4000" >> ficdate
@@ -639,10 +642,14 @@ fi
 if [[ ( $ODBBASE = all  &&  "$ANASURF" != "none" ) || $ODBTYPE = CAN ]]; then
   # First AnSFC for 4DVAR when ANASURF_MODE=before or after is FCINT/2 before DTG
   start_4dv=$(( FCINT / 2 ))
-  if [ "$ANAATMO" = "4DVAR" -a "$ANASURF_MODE" = "before" ]; then
-    NANAS="$start_4dv"
-  elif [ "$ANAATMO" = "4DVAR" -a "$ANASURF_MODE" = "both" ]; then
-    NANAS="$start_4dv  0"
+  if [ $ANAATMO == "4DVAR" ] || [ $ANAATMO == "LETKF" ]; then
+    if [ $ANASURF_MODE = "before" ]; then
+      NANAS="$start_4dv"
+    elif [ $ANASURF_MODE = "both" ]; then
+      NANAS="$start_4dv  0"
+    elif [ $ANASURF_MODE = "after" ]; then
+      NANAS="0"
+    fi
   else
     NANAS="0"
   fi
@@ -651,7 +658,7 @@ if [[ ( $ODBBASE = all  &&  "$ANASURF" != "none" ) || $ODBTYPE = CAN ]]; then
     #--- get args
     typeset d_DB
     OBSOUL=$WRK/oulan/OBSOUL
-    if [ "$ANAATMO" == "4DVAR" -a "$ANASURF_MODE" == "both" -a "$AnSFC_TIME" -eq "$start_4dv" ]; then
+    if [ $ANAATMO == "4DVAR" ] && [ "$ANASURF_MODE" == "both" -a "$AnSFC_TIME" -eq "$start_4dv" ]; then
       d_DB=$WRK/odb_can_ori2
     else
       d_DB=$WRK/odb_can_ori
@@ -672,7 +679,7 @@ if [[ ( $ODBBASE = all  &&  "$ANASURF" != "none" ) || $ODBTYPE = CAN ]]; then
       export ODB_CMA=ECMA
       export ODB_SRCPATH_ECMA=${d_DB}/ECMA.${base}
       export ODB_DATAPATH_ECMA=${d_DB}/ECMA.${base}
-      if [ "$ANAATMO" == "4DVAR" -a "$AnSFC_TIME" -eq "$start_4dv" ]; then 
+      if [ $ANAATMO == "4DVAR" ] && [ "$AnSFC_TIME" -eq "$start_4dv" ]; then 
         dat=${YMD}${HH}
         dat=$(mandtg "${dat}" + -$AnSFC_TIME)
         export ODB_ANALYSIS_DATE=$(echo "$dat" | cut -c1-8)
@@ -693,6 +700,9 @@ if [[ ( $ODBBASE = all  &&  "$ANASURF" != "none" ) || $ODBTYPE = CAN ]]; then
       export IOASSIGN=${d_DB}/ECMA.${base}/IOASSIGN
       export ODB_FEBINPATH=${BINDIR}
       export BATOR_NBPOOL=${NPOOLS_CANARI}
+      if [[ $ODB_IO_METHOD -eq 4 ]] ; then
+        export ODB_IO_GRPSIZE=${NPOOLS_CANARI}
+      fi
 
       #--- prepare db dir
       RecreateDir "${d_DB}/ECMA.${base}"   
@@ -704,7 +714,7 @@ if [[ ( $ODBBASE = all  &&  "$ANASURF" != "none" ) || $ODBTYPE = CAN ]]; then
       else
         IOBUF=1m
       fi
-      create_ioassign -l "ECMA" -b 8m -n "${BATOR_NBPOOL}" || \
+      create_ioassign -l "ECMA" -b ${IOBUF} -n "${BATOR_NBPOOL}" || \
                 { echo "IOASSIGN failed!" ; exit 1 ; }
 
       echo " "

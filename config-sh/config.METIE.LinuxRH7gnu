@@ -27,6 +27,7 @@ export MAKEUP_BUILD_GRIB_API_FLAG=-A # Use system library
 
 export SCHEDULER=${SCHEDULER-ECFLOW}
 export ECFLOWUI=${ECFLOWUI-ecflowview}
+export JOB_LIMIT=${JOB_LIMIT-2}  # Maximum number of jobs submitted by ecflow
 
 # Configuration identifier for makeup and gl_grib_api config files
 export HARMONIE_CONFIG=redhat7.gfortran.openmpi

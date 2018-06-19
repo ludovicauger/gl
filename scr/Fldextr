@@ -1,5 +1,7 @@
 #!/bin/bash
 
+set -x 
+
 . header.sh
 
 cd $WRK
@@ -13,8 +15,8 @@ cat > fldextr.dat << EOF
  &NAMFLD
   MODEL  = $MYMODEL,
   EXP    = '$VFLDEXP',
-  NLEV_T = 10,
-  PRES_T = 925.,850.,700.,500.,400.,
+  NLEV_T = 11,
+  PRES_T = 1000.,925.,850.,700.,500.,400.,
            300.,200.,150.,100., 50.,
   LAND_LIMIT = -1.
   IS_ANALYSIS=$IS_ANALYSIS,
@@ -77,6 +79,11 @@ else
     SHOULD_DO_AN=0
   fi
 fi
+# In the case of LETKF_LAG second cycle...
+DTGBEG2=$( mandtg $DTGBEG + $FCINT )
+if [ $LETKF_LAG = "yes" -a $DTG -eq $DTGBEG2 -a $N -eq 0 ] ; then
+    SHOULD_DO_AN=0    
+fi
 
 # Determine experiment name, may be different in case of an ensemble run
 VFLDEXP=${VFLDEXP-$EXP}
@@ -133,6 +140,7 @@ else
       continue
 
      elif [ "$ANAATMO" == "4DVAR" ] ; then
+
         # 4DVAR
         IS_ANALYSIS=.TRUE.
         if [ "$ANASURF_MODE" == "before" ] ; then 
@@ -145,6 +153,11 @@ else
            echo "ANASURF_MODE=$ANASURF_MODE is not coded in Run_fldver"
            exit 1
         fi
+     elif [ $ANAATMO == "LETKF" ] ; then
+
+        # LETKF
+        ln -s $ARCHIVE/LETKFANAL+0000 fort.10
+
      elif [ "$ANAATMO" == "3DVAR" -o "$ANASURF" != "none" ] ; then
 
         # 3DVAR and/or surface assimilation

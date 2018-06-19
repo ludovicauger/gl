@@ -23,10 +23,8 @@ if [ $# -lt 1 ] ; then
 fi
 
 THIS_ARCH=$1
-
 ENSCTL=${ENSCTL:--1}
 ENSMBR=${ENSMBR:--1}
-
 
 LIST_OF_FILES=""
 
@@ -79,6 +77,10 @@ if [ $THIS_ARCH == "main" ] ; then
          LIST_OF_FILES="$LIST_OF_FILES VARBC.cycle"
       fi
 
+      if [ $CHKEVO = "yes" ]; then
+         LIST_OF_FILES="$LIST_OF_FILES CHKEVO_SPTEND"
+      fi      
+
    }
 
  fi 
@@ -98,12 +100,39 @@ if [ $THIS_ARCH == "main" ] ; then
          LIST_OF_FILES="$LIST_OF_FILES VARBC.cycle"
       fi
 
+      if [ $CHKEVO = "yes" ]; then
+         LIST_OF_FILES="$LIST_OF_FILES CHKEVO_SPTEND"
+      fi
+
    }
 
  fi
 
+ if [ $ANAATMO == "LETKF" ] ; then
 
- if [ $ANASURF != none -o $ANAATMO = 3DVAR -o $ANAATMO = 4DVAR ] ; then
+   # Archive LETKF upper air and surface analysis
+
+   [ $DTG -gt $DTGBEG ] && {
+
+      if [ $ENSMBR -eq "000" ]; then
+         LSLETKF=`ls LETKF* *mean *variance *sqewness checkobs_letkf INOVATIONSTATS`
+      else
+         LSLETKF=`ls LETKF*`
+      fi
+
+      if [ $CHKEVO = "yes" ]; then
+         LSLETKF="$LSLETKF CHKEVO_SPTEND"
+      fi
+
+      for F in $LSLETKF ; do
+         Access_lpfs -to $F $EARK/$F
+      done
+
+   }
+
+ fi
+
+ if [ $ANASURF != none -o $ANAATMO = 3DVAR -o $ANAATMO = 4DVAR -o $ANAATMO = LETKF ] ; then
 
    # Archive observations and feedback data
    [ $is_coldstart != "yes" ] && {

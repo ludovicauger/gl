@@ -42,6 +42,13 @@ LCLIMDIR=${5?"Give CLIMDIR in config_exp.h before running Prepare_pgd"}
 ###################################
 
 CLARCH=$HM_EXP/$( echo $LCLIMDIR |  perl -pe "s/(.*)\/($EXP)\/(.*)/\$3/" )
+if [ ${ENSMBR--1} -ge 0 ]; then 
+  if [ $( basename $LCLIMDIR ) = "ext" ]; then
+    CLARCH=$HM_EXP/$( basename $( dirname $( dirname $LCLIMDIR )))/mbr$ENSMBR/ext
+  else
+    CLARCH=$HM_EXP/$( basename $( dirname $LCLIMDIR ))/mbr$ENSMBR
+  fi
+fi
 
 if [[ -s ${LCLIMDIR}/${CPGDFILE}.$TYPE ]]
 then
@@ -73,11 +80,10 @@ fi
 YTOPO=${TOPO_SOURCE-gtopo30}
 
 if [ $YTOPO = "gmted2010" ] ; then
-
+ export CLIMDIR=$LCLIMDIR
  [[ -s $CLIMDIR/$YTOPO.dir ]] || { Prepare_gmted || exit 1 ; }
  ln -sf $CLIMDIR/$YTOPO.dir .
  ln -sf $CLIMDIR/$YTOPO.hdr .
-
 else
  ln -sf $PGD_DATA_PATH/$YTOPO.dir .
  ln -sf $PGD_DATA_PATH/$YTOPO.hdr .

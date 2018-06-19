@@ -137,6 +137,9 @@ LOGICAL :: lswiconv           = .TRUE.    ! Force soil moisture conversion via
 
  LOGICAL :: adjust_sst_under_ice
 
+ LOGICAL :: letkf = .FALSE.                ! When true force a grib infile to have a 
+ CHARACTER(LEN=20) :: outgeofile           ! given output geometry 
+
  CHARACTER(LEN=50) :: climate_file = 'climate_aladin'     ! Name of climate file when creating LBC
  CHARACTER(LEN=20) :: input_format  = 'GRIB'              ! Format of input file
  CHARACTER(LEN=20) :: output_format = 'GRIB'              ! Format of output file
@@ -208,7 +211,8 @@ LOGICAL :: lswiconv           = .TRUE.    ! Force soil moisture conversion via
            plev,nplev,lfind_plev,                  &
            modify_lakes,                           &
            merge_ocean_files, merge_ocean_models,  &
-           adjust_sst_under_ice,cape_version
+           adjust_sst_under_ice,cape_version,      &
+           letkf,outgeofile
  
  ! --------------------------------------------------------
  ! --------------------------------------------------------
@@ -337,6 +341,9 @@ LOGICAL :: lswiconv           = .TRUE.    ! Force soil moisture conversion via
 
   !Default CAPE version
   cape_version=0
+
+  letkf = .FALSE.
+  outgeofile = '#'  
 
   RETURN
 

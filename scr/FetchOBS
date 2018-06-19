@@ -17,7 +17,7 @@
 . header.sh
 
 # We need to set the timewindow from observations
-if [ $ANAATMO = 3DVAR ] || [ $ANAATMO = 4DVAR ] || [ $ANASURF != none ] ; then
+if [ $ANAATMO = 3DVAR ] || [ $ANAATMO = 4DVAR ] || [ $ANAATMO == LETKF ] || [ $ANASURF != none ] ; then
    . include.ass
 else
  SHUFFLE_LMARGIN=-180
@@ -166,8 +166,8 @@ cat << EOF > oextr.dat
    day     =$DD
    hour    =$HH,
    luse_list = T,
-   nlev_t = 10,
-   PRES_T  =   925.,850.,700.,500.,400.,300.,200.,150.,100.,50.,
+   nlev_t = 11,
+   PRES_T  = 1000.,925.,850.,700.,500.,400.,300.,200.,150.,100.,50.,
 /
 EOF
 #
