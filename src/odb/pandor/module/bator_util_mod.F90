@@ -91,54 +91,6 @@ END SUBROUTINE UVCOM
 
 !=====================================================================
 
-#ifdef HIRLAM_BATOR
-
-! These two are removed in MF cy43
-
-FUNCTION VerifDate(kdate)
-
-  LOGICAL                        :: VerifDate
-  INTEGER(KIND=JPIM), INTENT(IN) :: kdate(6)
-  INTEGER(KIND=JPIB) :: idate
-  INTEGER(KIND=JPIM) :: JulianDate(6)
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('VERIFDATE',0,ZHOOK_HANDLE)
-
-  VerifDate = .TRUE.
-
-! tests validite
-  JulianDate(:) = Return_DateArray(New_DateFromArray(kdate(:)))
-  IF (JulianDate(1) == 9999) THEN
-    VerifDate = .FALSE.
-  ELSE
-    idate = kdate(1)*100000000_JPIB+kdate(2)*1000000_JPIB+kdate(3)*10000_JPIB+kdate(4)*100_JPIB+kdate(5)
-    IF ((idate < IDATDEB).OR.(idate > IDATFIN) .OR. ((idate == IDATFIN).AND.(kdate(6) > 0))) VerifDate = .FALSE.
-  ENDIF
-
-  IF (LHOOK) CALL DR_HOOK('VERIFDATE',1,ZHOOK_HANDLE)
-END FUNCTION VerifDate
-
-!=====================================================================
-
-SUBROUTINE bator_formdate(kdate,Kheure,ktdate)
- 
-  INTEGER(KIND=JPIM), INTENT(IN) :: kdate, kheure
-  INTEGER(KIND=JPIM), INTENT(OUT) :: ktdate(6)
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('BATOR_FORMDATE',0,ZHOOK_HANDLE)
-
-  ktdate(1) = INT(kdate/10000)         ! annee
-  ktdate(2) = MOD(INT(kdate/100),100)  ! mois
-  ktdate(3) = MOD(kdate,100)           ! jour
-  ktdate(4) = kheure/10000             ! heure
-  ktdate(5) = MOD(INT(kheure/100),100) ! minutes 
-  ktdate(6) = MOD(kheure,100)          ! secondes
-
-  IF (LHOOK) CALL DR_HOOK('BATOR_FORMDATE',1,ZHOOK_HANDLE)
-END SUBROUTINE bator_formdate
-#endif
-!=====================================================================
-
 SUBROUTINE bator_lamflag
 !**************************************************************************************************
 !**** *BATOR_LAMFLAG* - Select C+I observations and flag them
