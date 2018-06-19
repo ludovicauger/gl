@@ -3,7 +3,7 @@
 !      ####################
 !
 INTERFACE
-      SUBROUTINE RAIN_ICE ( OSEDIC, OCND2, LKOGAN, LMODICEDEP, LGRSN, HSEDIM,      &
+      SUBROUTINE RAIN_ICE ( OSEDIC, OCND2, LKOGAN, LMODICEDEP, HSEDIM,      &
                             HSUBG_AUCV_RC, OWARM, KKA, KKU, KKL,                   &
                             KSPLITR, PTSTEP, KMI, KRR,                             &
                             PDZZ, PRHODJ, PRHODREF, PEXNREF, PPABST, PCIT, PCLDFR, &
@@ -20,7 +20,6 @@ USE DDH_MIX, ONLY : TYP_DDH
 !
 LOGICAL,                  INTENT(IN)    :: OSEDIC ! Switch for droplet sedim.
 LOGICAL,                  INTENT(IN)    :: OCND2  ! Logical switch to separate liquid and ice
-LOGICAL,                  INTENT(IN)    :: LGRSN
 LOGICAL                                 :: LKOGAN ! Logical switch for using Kogan autoconversion of liquid.
 LOGICAL                                 :: LMODICEDEP !  Logical switch for alternative dep/evap of ice
 CHARACTER(LEN=4),         INTENT(IN)    :: HSEDIM ! Sedimentation scheme

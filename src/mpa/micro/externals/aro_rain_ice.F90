@@ -6,7 +6,7 @@
                                   PTHS, PRS, PEVAP,  &
                                   PCIT, OWARM, PSEA, PTOWN,   &
                                   PICLDFR, PWCLDFR, PSSIO, PSSIU, PIFR,  &
-                                  OCND2, LGRSN, LKOGAN, LMODICEDEP,&
+                                  OCND2, LKOGAN, LMODICEDEP,&
                                   PINPRR,PACPRR,PINPRS,PACPRS,                 &
                                   PINPRG,PACPRG,PINPRH,PFPR,     &
                                   CSUBG_RC_RR_ACCR, CSUBG_RR_EVAP, CSUBG_RPR_PDF, YDDDH )
@@ -153,7 +153,6 @@ LOGICAL,                  INTENT(IN)    :: OWARM ! Control of the rain formation
                                                  !  by slow warm microphysical
                                                  !         processes
 LOGICAL,                  INTENT(IN)    :: OCND2 ! Logical switch to separate liquid and ice
-LOGICAL,                  INTENT(IN)    :: LGRSN ! Logical switch to turn graupel to snow for high supersaturation wrt ice 
 LOGICAL,                  INTENT(IN)    :: LKOGAN ! Logical switch for using Kogan autoconversion of liquid
 LOGICAL,                  INTENT(IN)    :: LMODICEDEP ! Logical switch for alternative dep/evap of ice
 REAL, DIMENSION(KLON,1), INTENT(IN)        :: PSEA  ! Land sea mask
@@ -339,7 +338,7 @@ IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)  * PRHODJ(:,:,:), 4,'NEGA_BU_RTH',YDDDH
 !
 !
 IF (KRR==7) THEN
-    CALL RAIN_ICE( OSEDIC=OSEDIC, OCND2=OCND2, LGRSN=LGRSN, LKOGAN=LKOGAN, LMODICEDEP=LMODICEDEP, &
+    CALL RAIN_ICE( OSEDIC=OSEDIC, OCND2=OCND2, LKOGAN=LKOGAN, LMODICEDEP=LMODICEDEP, &
                  &  HSEDIM=CSEDIM, HSUBG_AUCV_RC=CSUBG_AUCV_RC,&
                  &  OWARM=OWARM,KKA=KKA,KKU=KKU,KKL=KKL,KSPLITR=KSPLITR, &
                  &  PTSTEP=2*PTSTEP, &
@@ -364,7 +363,7 @@ IF (KRR==7) THEN
                  &  HSUBG_RC_RR_ACCR=CSUBG_RC_RR_ACCR, HSUBG_RR_EVAP=CSUBG_RR_EVAP, &
                  &  HSUBG_RPR_PDF=CSUBG_RPR_PDF,YDDDH=YDDDH )
 ELSE
-      CALL RAIN_ICE ( OSEDIC=OSEDIC, OCND2=OCND2, LGRSN=LGRSN, LKOGAN=LKOGAN, LMODICEDEP=LMODICEDEP, &
+      CALL RAIN_ICE ( OSEDIC=OSEDIC, OCND2=OCND2, LKOGAN=LKOGAN, LMODICEDEP=LMODICEDEP, &
                  &  HSEDIM=CSEDIM, HSUBG_AUCV_RC=CSUBG_AUCV_RC, &
                  &  OWARM=OWARM,KKA=KKA,KKU=KKU,KKL=KKL,KSPLITR=KSPLITR, &
                  &  PTSTEP=2*PTSTEP, &
