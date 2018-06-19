@@ -444,12 +444,6 @@ else
   FIND=find
 fi
 
-#-- LETKF needs a specific blacklist file
-
-if [ $ANAATMO = "LETKF" ]; then
-  cp -f $ROOT/blacklist/mf_blacklist.b.letkf $ROOT/blacklist/mf_blacklist.b
-fi
-
 #-- Begin
 
 mkfile=.Makefile
