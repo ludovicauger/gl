@@ -481,7 +481,7 @@ export TESTBED_LIST="AROME_3DVAR AROME_1D AROME AROME_MUSC \
                      ALARO_3DVAR ALARO_1D ALARO ALARO_MUSC \
                      AROME_BD_ARO AROME_BD_ALA \
                      AROME_EKF AROME_JB \
-                     AROME_4DVAR AROME_LETKF \
+                     AROME_4DVAR \
                      ALARO_3DVAR_OLD ALARO_OLD_MUSC \
                      ALARO1_3DVAR_OLD \
                      HarmonEPS \
