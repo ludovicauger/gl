@@ -411,9 +411,6 @@ for $task ( 'Prepare_pgd_fa_ext','Prepare_pgd_lfi_ext','Climate_ext' ) {
  $job_list{$task}{'ZDR_HOOK_NOT_MPI'} = 'export DR_HOOK_NOT_MPI=0' ;
  $job_list{$task}{'ZZMODULE_LOAD'} = 'module load gdal/1.11.1 '; 
 }
-$job_list{'Climate_ext'}{'ENV'}              = $submit_type.'-v OMP_NUM_THREADS=8';
-$job_list{'Climate_ext'}{'ZZOMP'}            = 'export OMP_NUM_THREADS=8';
-$job_list{'Climate_ext'}{'CLASS'}            = $submit_type.'-q nf';
 
 for $task ('makeodb2_amsua','makeodb2_amsub','makeodb2_conv',
            'makeodb2_iasi','makeodb2_limb','makeodb2_paob',
