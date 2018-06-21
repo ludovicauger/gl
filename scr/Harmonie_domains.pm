@@ -636,7 +636,7 @@ sub Harmonie_domains{
       'GSIZE'  => '2500.', 
    },
    'NETHERLANDS'=>{
-      'TSTEP'  => '60',
+      'TSTEP'  => '75',
       'NLON'   => '800',
       'NLAT'   => '800',
       'LONC'   => '4.9',
