@@ -80,8 +80,6 @@ function Create_param_bin {
  ECODIR=${1-$CLIMDIR}
  
  $MKDIR $ECODIR
- LOCKFILE=$HM_DATA/lock.create_param
- lockfile.sh $LOCKFILE
 
  FOUND=1
  for F in $ECOFILES ; do
@@ -89,15 +87,21 @@ function Create_param_bin {
  done
  
  if [ $FOUND -eq 0 ] ; then
-  for F in $ECOFILES ; do
-    FILE=$ECOCLIMAP_DATA_PATH/$ECOCLIMAP_PARAM_VERSION/$F.dat
-    [[ -s $FILE ]] || { echo "Could not find $FILE" ; rm -f $LOCKFILE ; exit 1 ; }
-    cp $FILE .
-    cp $FILE $CLIMDIR/.
-  done
 
-  $MPPGL $BINDIR/CONVERT_ECOCLIMAP_PARAM || exit
-  mv ecoclimap*.bin $ECODIR/. || exit
+   LOCKFILE=$HM_DATA/lock.create_param
+   trap "rm -f $LOCKFILE" 0
+   lockfile.sh $LOCKFILE
+
+   for F in $ECOFILES ; do
+     FILE=$ECOCLIMAP_DATA_PATH/$ECOCLIMAP_PARAM_VERSION/$F.dat
+     [[ -s $FILE ]] || { echo "Could not find $FILE" ; rm -f $LOCKFILE ; exit 1 ; }
+     cp $FILE .
+     cp $FILE $CLIMDIR/.
+   done
+
+   $MPPGL $BINDIR/CONVERT_ECOCLIMAP_PARAM || exit
+   mv ecoclimap*.bin $ECODIR/. || exit
+   rm -f $LOCKFILE
+
  fi
- rm -f $LOCKFILE
 }
