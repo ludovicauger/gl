@@ -101,7 +101,7 @@ SUBROUTINE  bator_lhdf5_radar(filename,kobs,kw,kfic)
   real(KIND=jprb)                   :: wavelength, beamwidth, pulsewidth, power, antennagain, radomeloss
   real(KIND=jprb)                   :: pi, cspeed, polarisation
   real(KIND=jprb)                   :: anaprop, zthreshold
-  integer(KIND=jpim)                :: datasets, qualitysets, noquality, restorethresh
+  integer(KIND=HID_T)               :: datasets, qualitysets, noquality, restorethresh
   integer(KIND=jpim)                :: elevindex(TREF_FICOBS(kfic)%nbsubset)
   real(KIND=jprb)                   :: sortangle(TREF_FICOBS(kfic)%nbsubset), &
                                      & sortangle2(TREF_FICOBS(kfic)%nbsubset), sortangle_tmp
@@ -1242,7 +1242,7 @@ subroutine read_hdf5_elevationinfo(filename,groupname,sets,qualitysets)
 
   character(len=20) :: objname
   character(len=4)  :: namecheck
-  integer(HID_T)    :: nmembers,idx, obj_type
+  integer           :: nmembers,idx, obj_type
   integer(HID_T)    :: sets, qualitysets, datano, qualityno
 
 
