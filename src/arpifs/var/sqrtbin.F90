@@ -125,7 +125,7 @@ ELSE
   ENDIF
 ENDIF
 
-CALL SPEC_IMZERO(YDSPEC)
+CALL SPEC_IMZERO(YDGEOMETRY,YDSPEC)
 
 !     ------------------------------------------------------------------
 
