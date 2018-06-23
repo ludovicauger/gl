@@ -44,7 +44,7 @@ SQLITE_INC := -I$(HM_LIB)/util/sqlite3/flibs/
 
 MPIDIR=/usr/lib/openmpi
 
-SYSLIBS=$(GRIB_API_LIB) $(NETCDF_LIB) $(HDF5_LIB) -llapack -lblas -lmpi_f90 -lmpi_f77 -lmpi -lpthread -ldl $(SQLITE_LIB)
+SYSLIBS=$(GRIB_API_LIB) $(NETCDF_LIB) $(HDF5_LIB) -llapack -lblas -lmpi_mpifh -lmpi -lpthread -ldl $(SQLITE_LIB)
 
 INCLDIRS=$(GRIB_API_INCLUDE) $(NETCDF_INCLUDE) $(HDF5_INCLUDE) $(SQLITE_INC)
 
