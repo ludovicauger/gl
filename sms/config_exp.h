@@ -163,7 +163,7 @@ if [ $ANAATMO = LETKF ]; then
   CH_RES_SPEC=no                        # This is for when using LETKF_3DSCREEN="no"
   NOUTERLOOP=1                          # This is for when using LETKF_3DSCREEN="no"
   AI_ARCH=$HM_DATA/add_infl             # archive directory for additive inflation. Useful if one reruns an experiment not to use MARS again
-  LETKF_LAG="yes"                       # (yes|no) to double ensemble size by using ENSSIZE members from previous run
+  LETKF_LAG="no"                        # (yes|no) to double ensemble size by using ENSSIZE members from previous run
   LETKF_CONTROL="yes"                   # (yes|no) to use background from control member to construct LETKF analysis (KENDA approximation)
 fi
 
