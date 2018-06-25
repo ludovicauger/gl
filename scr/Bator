@@ -29,6 +29,16 @@ RADARTMP=$WRK/radardata
 # Update OBDIR
 OBDIR=$( Parse_dates.pl $OBDIR $DTG )
 
+# Set ODB_FEBINPATH (required by ODB software)
+export ODB_FEBINPATH=${BINDIR}
+
+# ODB Debug
+if [ "$ODB_VERBOSE_OUT" -eq 1 ];then
+  export ODB_TRACE_PROC=-1
+  export ODB_TRACE_FILE=${d_BATOR}/trace.%d
+  export ODB_TRACE_FLUSH_FREQ=1
+  export DR_HOOK=1
+fi
 
 #------------------------------------------------------------------
 # This function calls BATODB in a cycle to convert ascii OBSOUL
@@ -88,7 +98,6 @@ export LAT1=$( tail -1 $tmp | head -1 | sed 's/ //g' )
 rm -f $tmp
 
 lamflag_namelist () {
-
 
  # Check which observations to use
 
@@ -215,7 +224,7 @@ cat ./NAM_lamflag
 #HIRLAM:   ELIMPILOT0=.FALSE.,
 
 cat << EOF > ./NAMELIST
- &NADIRS
+&NADIRS
    InbTypeBufr = 200,
    InbTypeNetcdf = 1,
    InbTypeHdf5 = 2,
@@ -230,19 +239,12 @@ cat << EOF > ./NAMELIST
    LATMS_MANDATORY_AVG = .TRUE.,
    LVARBC_APD = .FALSE.,
 /
- &BUFR
+&BUFR
    GPSSOLMETHOD='MEAN',
    NBTEMPMAXLEVELS=8000,
    TEMPSONDSPLIT=.TRUE.,
    NFREQVERT_TPHR=400,
-   LSCAT_UVBYCELL(3)=.TRUE.,
-   LSCAT_UVBYCELL(6)=.TRUE.,
-   ECTERR_RSCAT50_UVBYCELL( 1,125)=1.01,1.00,0.99,0.99,0.98,0.99,1.00,
-   ECTERR_RSCAT50_UVBYCELL( 8,125)=1.01,1.01,1.01,1.00,1.00,0.99,0.98,
-   ECTERR_RSCAT50_UVBYCELL(15,125)=0.97,0.97,0.98,1.00,1.02,1.05,1.09,
-   ECTERR_RSCAT50_UVBYCELL( 1,124)=0.99,0.98,0.97,0.98,0.99,1.01,1.03,
-   ECTERR_RSCAT50_UVBYCELL( 8,124)=1.04,1.04,1.04,1.04,1.04,1.03,1.01,
-   ECTERR_RSCAT50_UVBYCELL(15,124)=0.99,0.97,0.97,0.97,0.98,1.00,1.04,
+   ASCAT_XYGRID=12500.,
    TS_AMSUA(206)%T_SATSID%MODSID=-1,
    TS_AMSUA(206)%T_SELECT%NBCHANNELS=13,
    TS_AMSUA(206)%T_SELECT%CHANNELSLIST(1:13)=1,2,3,4,5,6,7,8,9,10,12,13,15,
@@ -484,61 +486,7 @@ cat << EOF > ./NAMELIST
    TS_GEOWIND(70)%T_SELECT%CSERIES='MSG',
    TS_GEOWIND(70)%T_SELECT%ICEPCANAL(1:7)=1,2,0,-9,5,-9,3,
    TS_GEOWIND(70)%T_SELECT%LCANAL(1:3)=.TRUE.,.TRUE.,.TRUE.,
-   TS_GEOWIND(171)%T_SELECT%ICEPCANAL(1:7)=1,2,0,-9,5,-9,3,
-   TS_GEOWIND(171)%T_SELECT%LCANAL(1:3)=.TRUE.,.TRUE.,.TRUE.,
-   TS_GEOWIND(172)%T_SELECT%ICEPCANAL(1:7)=1,2,0,-9,5,-9,3,
-   TS_GEOWIND(172)%T_SELECT%LCANAL(1:3)=.TRUE.,.TRUE.,.TRUE.,
-   TS_GEOWIND(173)%T_SELECT%CSERIES='HTG',
-   TS_GEOWIND(173)%T_SELECT%ICEPCANAL(1:7)=1,2,0,-9,5,-9,3,
-   TS_GEOWIND(173)%T_SELECT%LCANAL(1:3)=.TRUE.,.TRUE.,.TRUE.,
-   TS_GEOWIND(174)%T_SELECT%CSERIES='HTG',
-   TS_GEOWIND(174)%T_SELECT%ICEPCANAL(1:7)=1,2,0,-9,5,-9,3,
-   TS_GEOWIND(174)%T_SELECT%LCANAL(1:3)=.TRUE.,.TRUE.,.TRUE.,
-   TS_GEOWIND(206)%T_SELECT%DATASTREAM(14:15,176)=1,1,
-   TS_GEOWIND(206)%T_SELECT%ICEPCANAL(1:7)=1,2,0,-9,5,-9,3,
-   TS_GEOWIND(206)%T_SELECT%LCANAL(1)=.TRUE.,
-   TS_GEOWIND(207)%T_SELECT%DATASTREAM(14:15,176)=1,1,
-   TS_GEOWIND(207)%T_SELECT%ICEPCANAL(1:7)=1,2,0,-9,5,-9,3,
-   TS_GEOWIND(207)%T_SELECT%LCANAL(1)=.TRUE.,
-   TS_GEOWIND(208)%T_SELECT%DATASTREAM(14:15,176)=1,1,
-   TS_GEOWIND(208)%T_SELECT%ICEPCANAL(1:7)=1,2,0,-9,5,-9,3,
-   TS_GEOWIND(208)%T_SELECT%LCANAL(1)=.TRUE.,
-   TS_GEOWIND(209)%T_SELECT%DATASTREAM(14:15,176)=1,1,
-   TS_GEOWIND(209)%T_SELECT%ICEPCANAL(1:7)=1,2,0,-9,5,-9,3,
-   TS_GEOWIND(209)%T_SELECT%LCANAL(1)=.TRUE.,
-   TS_GEOWIND(223)%T_SELECT%DATASTREAM(14:15,176)=1,1,
-   TS_GEOWIND(223)%T_SELECT%ICEPCANAL(1:7)=1,2,0,-9,5,-9,3,
-   TS_GEOWIND(223)%T_SELECT%LCANAL(1)=.TRUE.,
-   TS_GEOWIND(224)%T_SELECT%DATASTREAM(14:15,176)=1,1,
-   TS_GEOWIND(224)%T_SELECT%ICEPCANAL(1:7)=1,2,0,-9,5,-9,3,
-   TS_GEOWIND(224)%T_SELECT%LCANAL(1)=.TRUE.,
-   TS_GEOWIND(254)%T_SELECT%CSERIES='GOES-M',
-   TS_GEOWIND(254)%T_SELECT%ICEPCANAL(1:7)=1,2,0,-9,5,-9,3,
-   TS_GEOWIND(254)%T_SELECT%LCANAL(1:3)=.TRUE.,.TRUE.,.TRUE.,
-   TS_GEOWIND(255)%T_SELECT%CSERIES='GOES-M',
-   TS_GEOWIND(255)%T_SELECT%ICEPCANAL(1:7)=1,2,0,-9,5,-9,3,
-   TS_GEOWIND(255)%T_SELECT%LCANAL(1:3)=.TRUE.,.TRUE.,.TRUE.,
-   TS_GEOWIND(256)%T_SELECT%CSERIES='GOES-M',
-   TS_GEOWIND(256)%T_SELECT%ICEPCANAL(1:7)=1,2,0,-9,5,-9,3,
-   TS_GEOWIND(256)%T_SELECT%LCANAL(1:3)=.TRUE.,.TRUE.,.TRUE.,
-   TS_GEOWIND(257)%T_SELECT%CSERIES='GOES-M',
-   TS_GEOWIND(257)%T_SELECT%ICEPCANAL(1:7)=1,2,0,-9,5,-9,3,
-   TS_GEOWIND(257)%T_SELECT%LCANAL(1:3)=.TRUE.,.TRUE.,.TRUE.,
-   TS_GEOWIND(258)%T_SELECT%CSERIES='GOES-M',
-   TS_GEOWIND(258)%T_SELECT%ICEPCANAL(1:7)=1,2,0,-9,5,-9,3,
-   TS_GEOWIND(258)%T_SELECT%LCANAL(1:3)=.TRUE.,.TRUE.,.TRUE.,
-   TS_GEOWIND(259)%T_SELECT%CSERIES='GOES-P',
-   TS_GEOWIND(259)%T_SELECT%ICEPCANAL(1:7)=1,2,0,-9,5,-9,3,
-   TS_GEOWIND(259)%T_SELECT%LCANAL(1:3)=.TRUE.,.TRUE.,.TRUE.,
-   TS_GEOWIND(783)%T_SELECT%DATASTREAM(10:13,176)=1,1,1,1,
-   TS_GEOWIND(783)%T_SELECT%ICEPCANAL(1:7)=1,2,0,-9,5,-9,3,
-   TS_GEOWIND(783)%T_SELECT%LCANAL(1:5)=.TRUE.,.TRUE.,.TRUE.,.FALSE.,.TRUE.,
-   TS_GEOWIND(784)%T_SELECT%DATASTREAM(10:13,176)=1,1,1,1,
-   TS_GEOWIND(784)%T_SELECT%ICEPCANAL(1:7)=1,2,0,-9,5,-9,3,
-   TS_GEOWIND(784)%T_SELECT%LCANAL(1:5)=.TRUE.,.TRUE.,.TRUE.,.FALSE.,.TRUE.,
-   TS_GEOWIND(852)%T_SELECT%ICEPCANAL(1:7)=1,2,0,-9,5,-9,3,
-   TS_GEOWIND(852)%T_SELECT%LCANAL(1)=.TRUE.,
- /
+/
  &HDF5
    HMTVZA(320)%DatasetNameRoot='m_m2_',
    HMTVZA(320)%NbWagon=29,
@@ -560,17 +508,17 @@ cat << EOF > ./NAMELIST
    HMTVZA(320)%SunZenith='m_m2_SunZenith',
    HMTVZA(320)%TbMinAttrib='valid min',
    HMTVZA(320)%TbMaxAttrib='valid max',
- /
- &NETCDF
- /
- &GRIB
- /
- &NAMSCEN
- /
- &NAMDYNCORE
- /
- &NAMSATFREQ
- /
+/
+&NETCDF
+/
+&GRIB
+/
+&NAMSCEN
+/
+&NAMDYNCORE
+/
+&NAMSATFREQ
+/
 EOF
 
 }
@@ -590,7 +538,6 @@ if [ "$RADAR_OBS" = 1 ] ; then
   fi
 fi
 
-
 if [ "$ODBBASE" != "all" ] ; then
   varBASES=${ODBBASE}
 else
@@ -600,6 +547,7 @@ fi
 Link_bufrtables
 
 nbase=0
+
 if [[ ( $ODBBASE = all  &&  ( $ANAATMO = 3DVAR || $ANAATMO = 4DVAR )) || $ODBTYPE = VAR ]]; then
 
   #--- get args
@@ -611,25 +559,32 @@ if [[ ( $ODBBASE = all  &&  ( $ANAATMO = 3DVAR || $ANAATMO = 4DVAR )) || $ODBTYP
 ###  RecreateDir "${d_DB}"
   [ -d $d_DB ] || mkdir -p $d_DB
 
-  #-- create ECMA ODB sub-bases with batodb
+  if [ "$ANAATMO" = 3DVAR ]; then
+    # Time-slot for 3D-Var
+    export BATOR_NBSLOT=1
+  elif [ "$ANAATMO" = 4DVAR ]; then
+    # Time-slots for 4D-Var
+    export BATOR_NBSLOT=6
+  else
+    export BATOR_NBSLOT=1
+  fi
+  export BATOR_NBPOOL=${NPOOLS}
+  export BATOR_WINDOW_LEN=360
+  export BATOR_WINDOW_SHIFT=-180
+  export BATOR_SLOT_LEN=0
+  export BATOR_CENTER_LEN=0
+
+  #-- create ECMA ODB sub-bases
   for base in ${varBASES}; do
    if [ $(( nbase % num )) -eq $(( me - 1 )) ]; then
     echo "-----> Worker $me doing VAR base '$base'"
-    #--- ODB settings for batodb
+    #--- ODB settings
     export ODB_CMA=ECMA
     export ODB_SRCPATH_ECMA=${d_DB}/ECMA.${base}
     export ODB_DATAPATH_ECMA=${d_DB}/ECMA.${base} 
     export ODB_ANALYSIS_DATE=${YMD}
     export ODB_ANALYSIS_TIME=${HH}0000
     export IOASSIGN=${d_DB}/ECMA.${base}/IOASSIGN
-    export ODB_FEBINPATH=${BINDIR}
-    export BATOR_NBPOOL=${NPOOLS}
-
-    export BATOR_NBSLOT=1
-    export BATOR_WINDOW_LEN=60
-    export BATOR_WINDOW_SHIFT=-30
-    export BATOR_SLOT_LEN=0
-    export BATOR_CENTER_LEN=0
 
     #--- prepare db dir
     RecreateDir "${d_DB}/ECMA.${base}"   
@@ -674,6 +629,8 @@ if [[ ( $ODBBASE = all  &&  ( $ANAATMO = 3DVAR || $ANAATMO = 4DVAR )) || $ODBTYP
          else
           echo "conv     synop    BUFR     synop    ">> batormap
           echo "conv     ship     BUFR     synop    ">> batormap
+#          echo "conv     drift    BUFR     drift    ">> batormap
+#          echo "conv     moored   BUFR     moored   ">> batormap
 #          echo "conv     buoy     BUFR     buoy     ">> batormap
           echo "conv     acar     BUFR     acar     ">> batormap
           echo "conv     airep    BUFR     airep    ">> batormap
@@ -685,18 +642,20 @@ if [[ ( $ODBBASE = all  &&  ( $ANAATMO = 3DVAR || $ANAATMO = 4DVAR )) || $ODBTYP
           if [[ $GNSS_OBS -eq 1 ]]; then
             echo "conv     gpssol   BUFR     gpssol   ">> batormap
           fi
-          ln -sf "$WRK"/splitObs/synop ./BUFR.synop
-          ln -sf "$WRK"/splitObs/ship  ./BUFR.ship
-          ln -sf "$WRK"/splitObs/buoy  ./BUFR.buoy
-          ln -sf "$WRK"/splitObs/acars ./BUFR.acar
-          ln -sf "$WRK"/splitObs/amdar ./BUFR.amdar
-          ln -sf "$WRK"/splitObs/airep ./BUFR.airep
-          ln -sf "$WRK"/splitObs/temp  ./BUFR.temp 
-          ln -sf "$WRK"/splitObs/temps ./BUFR.temps
-          ln -sf "$WRK"/splitObs/tempd ./BUFR.tempd
-          ln -sf "$WRK"/splitObs/pilo  ./BUFR.pilo
+          ln -sf "$WRK"/splitObs/synop    ./BUFR.synop
+          ln -sf "$WRK"/splitObs/ship     ./BUFR.ship
+#          ln -sf "$WRK"/splitObs/drift    ./BUFR.drift
+#          ln -sf "$WRK"/splitObs/moored   ./BUFR.moored
+#          ln -sf "$WRK"/splitObs/buoy     ./BUFR.buoy
+          ln -sf "$WRK"/splitObs/acars    ./BUFR.acar
+          ln -sf "$WRK"/splitObs/amdar    ./BUFR.amdar
+          ln -sf "$WRK"/splitObs/airep    ./BUFR.airep
+          ln -sf "$WRK"/splitObs/temp     ./BUFR.temp 
+          ln -sf "$WRK"/splitObs/temps    ./BUFR.temps
+          ln -sf "$WRK"/splitObs/tempd    ./BUFR.tempd
+          ln -sf "$WRK"/splitObs/pilo     ./BUFR.pilo
           if [[ $GNSS_OBS -eq 1 ]]; then
-            ln -sf "$WRK"/splitObs/gpsso ./BUFR.gpsso
+            ln -sf "$WRK"/splitObs/gpsso    ./BUFR.gpsso
           fi
           cp "${HM_LIB}"/nam/param_bator.cfg.conv.${CONV_SOURCE} ./param.cfg
          fi 
@@ -835,68 +794,14 @@ if [[ ( $ODBBASE = all  &&  ( $ANAATMO = 3DVAR || $ANAATMO = 4DVAR )) || $ODBTYP
       exit 1
     fi
 
-    # Time-slot for 3D-Var
-    if [ "$ANAATMO" = 3DVAR ]; then
-      export BATOR_NBSLOT=1
-      dat=${YMD}${HH}
-      echo "$(mandtg "${dat}" + -"${HHTMP2}")${MINTMP}00"  > ficdate
-      echo "$(mandtg "${dat}" +  "${HHTMP}")${MINTMP}00" >> ficdate
-    fi
-
-    # Time-slots for 4D-Var
-    if [ "$ANAATMO" = 4DVAR ]; then
-      export BATOR_NBSLOT=6
-      dat=${YMD}${HH}
-      case $FCINT in
-       06|6)
-        echo "$(mandtg "${dat}" + -3)0000"  > ficdate
-        echo "$(mandtg "${dat}" + -3)3000" >> ficdate
-        echo "$(mandtg "${dat}" + -2)3000" >> ficdate
-        echo "$(mandtg "${dat}" + -1)3000" >> ficdate
-        echo "$(mandtg "${dat}" +  0)3000" >> ficdate
-        echo "$(mandtg "${dat}" +  1)3000" >> ficdate
-        echo "$(mandtg "${dat}" +  2)3000" >> ficdate
-        ;;
-       03|3)
-        echo "$(mandtg "${dat}" + -1)0000"  > ficdate
-        echo "$(mandtg "${dat}" + -1)2000" >> ficdate
-        echo "$(mandtg "${dat}" + -1)4000" >> ficdate
-        echo "$(mandtg "${dat}" + -0)0000" >> ficdate
-        echo "$(mandtg "${dat}" +  0)2000" >> ficdate
-        echo "$(mandtg "${dat}" +  0)4000" >> ficdate
-        echo "$(mandtg "${dat}" +  1)0000" >> ficdate
-        ;;
-       01|1)
-        echo "$(mandtg "${dat}" + -1)2500"  > ficdate
-        echo "$(mandtg "${dat}" + -1)4000" >> ficdate
-        echo "$(mandtg "${dat}" + -1)5000" >> ficdate
-        echo "$(mandtg "${dat}" + -0)0000" >> ficdate
-        echo "$(mandtg "${dat}" +  0)1000" >> ficdate
-        echo "$(mandtg "${dat}" +  1)2000" >> ficdate
-        echo "$(mandtg "${dat}" +  1)3500" >> ficdate
-        ;;
-       *)
-        echo "No handling for $FCINT in 4DVAR"
-        exit 1
-        ;;
-      esac
-    fi
-
     #--- get Namelist
     lamflag_namelist VAR
 
-    if [ "$ODB_VERBOSE_OUT" -eq 1 ];then
-      export ODB_TRACE_PROC=-1
-      export ODB_TRACE_FILE=${d_BATOR}/trace.%d
-      export ODB_TRACE_FLUSH_FREQ=1
-      export DR_HOOK=1
-    fi
-
     if [ "$RUNNING_MODE" == operational ] ; then
        $MPPEXEC "$BINDIR"/BATOR > log"${YMD}${HH}"_var.dat || \
-          { crash_flag=1; [ -s "$WRK"/var_oper.dat ] && rm -f "$WRK"/var_oper.dat; echo "BATODB for var failed!" > "$WRK"/var_oper.dat ; }
+          { crash_flag=1; [ -s "$WRK"/var_oper.dat ] && rm -f "$WRK"/var_oper.dat; echo "BATOR for var failed!" > "$WRK"/var_oper.dat ; }
     else
-       $MPPEXEC "$BINDIR"/BATOR > log"${YMD}${HH}"_var.dat || { echo "BATODB failed!" ; exit 1 ; }
+       $MPPEXEC "$BINDIR"/BATOR > log"${YMD}${HH}"_var.dat || { echo "BATOR failed!" ; exit 1 ; }
     fi
 
     [[ -s drhook.prof.1 ]] && { tar cvf "${TASK}"_prof.tar drhook.prof.* ; mv "${TASK}"_prof.tar "$ARCHIVE" ; }
@@ -907,8 +812,6 @@ if [[ ( $ODBBASE = all  &&  ( $ANAATMO = 3DVAR || $ANAATMO = 4DVAR )) || $ODBTYP
        # Check if we have enough conventional observations
        Check_avail_obs "${YMD}${HH}" var "$NPOOLS"
     fi
-
-    rm -f ficdate
    fi
    nbase=$(( nbase + 1 ))
   done
@@ -958,17 +861,20 @@ if [[ ( $ODBBASE = all  &&  "$ANASURF" != "none" ) || $ODBTYPE = CAN ]]; then
 ###    RecreateDir "${d_DB}"
     [ -d $d_DB ] || mkdir -p $d_DB
 
-    #-- create ECMA ODB sub-bases with batodb
+    #-- Hard-code BATOR environment variables for CANARI
+    export BATOR_NBPOOL=${NPOOLS_CANARI}
+    export BATOR_NBSLOT=1
+    export BATOR_WINDOW_LEN=60
+    export BATOR_WINDOW_SHIFT=-30
+    export BATOR_SLOT_LEN=0
+    export BATOR_CENTER_LEN=0
+
+    #-- create ECMA ODB sub-bases
     for base in ${canBASES}; do
      if [ $(( nbase % num )) -eq $(( me - 1 )) ]; then
       echo "-----> Worker $me doing CAN base '$base'"
-      #--- ODB settings for batodb
-      export BATOR_NBSLOT=1
-      export BATOR_WINDOW_LEN=60
-      export BATOR_WINDOW_SHIFT=-30
-      export BATOR_SLOT_LEN=0
-      export BATOR_CENTER_LEN=0
 
+      #--- ODB settings
       export ODB_CMA=ECMA
       export ODB_SRCPATH_ECMA=${d_DB}/ECMA.${base}
       export ODB_DATAPATH_ECMA=${d_DB}/ECMA.${base}
@@ -991,14 +897,6 @@ if [[ ( $ODBBASE = all  &&  "$ANASURF" != "none" ) || $ODBTYPE = CAN ]]; then
         export ODB_ANALYSIS_TIME=${HH}0000
       fi
       export IOASSIGN=${d_DB}/ECMA.${base}/IOASSIGN
-      export ODB_FEBINPATH=${BINDIR}
-      export BATOR_NBPOOL=${NPOOLS_CANARI}
-
-      export BATOR_NBSLOT=1
-      export BATOR_WINDOW_LEN=60
-      export BATOR_WINDOW_SHIFT=-30
-      export BATOR_SLOT_LEN=0
-      export BATOR_CENTER_LEN=0
 
       #--- prepare db dir
       RecreateDir "${d_DB}/ECMA.${base}"   
@@ -1046,21 +944,8 @@ if [[ ( $ODBBASE = all  &&  "$ANASURF" != "none" ) || $ODBTYPE = CAN ]]; then
         exit 1
       fi
 
-      dat=${YMD}${HH}
-      dat=$(mandtg "${dat}" + -$AnSFC_TIME)
-      echo "$(mandtg "${dat}" + -1)3000"  > ficdate
-      echo "$(mandtg "${dat}" +  0)3000" >> ficdate
-
       #--- get Namelist
       lamflag_namelist "$ANASURF"
-
-      #--- ODB Debug
-      if [ "$ODB_VERBOSE_OUT" -eq 1 ];then
-        export ODB_TRACE_PROC=-1
-        export ODB_TRACE_FILE=${d_BATOR}/trace.%d
-        export ODB_TRACE_FLUSH_FREQ=1
-        export DR_HOOK=1
-      fi
 
       if [ "$RUNNING_MODE" == operational ]; then
          $MPPEXEC "$BINDIR"/BATOR > log"${YMD}${HH}"_can.dat || \
