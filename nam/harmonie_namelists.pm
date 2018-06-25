@@ -706,6 +706,9 @@
  NAMTRANS0=>{
 'RDISTR_E' => '1.,',
 },
+#Eoin: 'LGUSTBYPOS' => '.TRUE.,', removed
+#Eoin: LGUSTBYPOS replaced by LRESET_GST and LRESET_GST2 (src/arpifs/module/yomxfu.F90)
+#Eoin: Option to use LRESET to reset extreme temperatures to zero (src/arpifs/module/yomxfu.F90)
  NAMXFU=>{
 'LXCLP' => '.TRUE.,',
 'LXCLS' => '.TRUE.,',
@@ -722,7 +725,6 @@
 'LXXDIAGH' => '.TRUE.,',
 'LXTTCLS' => '.TRUE.,',
 'NXGSTPERIOD' => $ENV{NXGSTPERIOD},
-'LGUSTBYPOS' => '.TRUE.,',
 'NFRRAZ' => '1,',
 'NRAZTS' => 'NRAZTSLIST',
 },
