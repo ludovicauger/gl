@@ -99,7 +99,7 @@ static void SetMasterThreadsStackSizeBeforeMain()
   char *envmult = getenv("STACKMULT"); /* Becomes new StackMult, if defined and >= 1. Not used in case "envstksz" is defined. */
 
   if (env_ignore) ignore = atoi(env_ignore);
-  if (!envstksz && !envompstksz) ignore = 1;
+  /*OV: if (!envstksz && !envompstksz) ignore = 1; */
 
   if (envstksz || envompstksz) {
     struct rlimit rlim;

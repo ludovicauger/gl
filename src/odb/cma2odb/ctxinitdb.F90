@@ -1001,7 +1001,7 @@ else if (LLECMA) then
   enddo
 
   CALL next_context('MATCHUP_HPRIOR')
-  write(0,*) 'NSIZE_ENSEMBLE ',NSIZE_ENSEMBLE
+  if (ODBMP_myproc == 1) write(0,*) 'NSIZE_ENSEMBLE ',NSIZE_ENSEMBLE
   do it=1,inumt_actual
     CALL append_num(ctx(idctx,it)%view(1)%name, 'matchup_hprior_', NSIZE_ENSEMBLE);
 !    ctx(idctx,it)%view(1)%name = 'matchup_hprior'

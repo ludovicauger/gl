@@ -117,9 +117,9 @@ IF (LCOUPL_TOPD) THEN
   !
   !IF (LBUDGET_TOPD) CALL INIT_BUDGET_COUPL_ROUT(KI)
   !
-ELSE
+!!ELSE
   !
-  WRITE(ILUOUT,*) 'Pas de couplage avec TOPMODEL'
+  !!WRITE(ILUOUT,*) 'Pas de couplage avec TOPMODEL'
   !
 ENDIF
 !
