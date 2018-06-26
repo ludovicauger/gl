@@ -76,8 +76,10 @@ if ( $is_arome_ctl ) {
     $nprocx=16;
     $nprocy = 148 / $ompth_fc;
   }else{
-    $nprocx=4;
-    $nprocy=7;
+##    $nprocx=4;
+##    $nprocy=7;
+    $nprocx=16;
+    $nprocy=24;
   }
 }
 if ( $ENV{IO_SERVER} eq 'yes' ) {
@@ -86,7 +88,8 @@ if ( $ENV{IO_SERVER} eq 'yes' ) {
     $nproc_io=0 if ($job eq 'Dfi');
 ###    $nproc_io=2*$tpn_fc if ( $is_control );
   }else{
-    $nproc_io=4;
+###    $nproc_io=4;
+    $nproc_io=$tpn_fc;  # always 1 node
     $nproc_io=0 if ($job eq 'Dfi');
   }
 } else {
@@ -107,7 +110,7 @@ $nnode_fc = ceil( ($nprocx*$nprocy + $nproc_io) / $tpn_fc);
 if ( $is_production ) {
   $nnode_min = 8;
 }else{
-  $nnode_min= 1;
+  $nnode_min = 4;
 }
 $npools = $nnode_min*$ntasks;
 
@@ -115,7 +118,7 @@ $npools = $nnode_min*$ntasks;
 if ( $is_production ) {
   $npools_canari= 128;
 }else{
-  $npools_canari= 16;
+  $npools_canari= 64;
 }
 $npools_canari = $nproc if ( $npools_canari > $nproc );
 $nodes_canari= ceil($npools_canari / $maxtasks );
@@ -196,12 +199,12 @@ $par_job{'ZZJOBINFO'}       = 'echo "==> JobID:$SLURM_JOB_ID, nodes:$SLURM_JOB_N
 # Jobs deviating from default has to be defined as well
 #
 
-@backg_list = ('FirstGuess','Listen','Prepare_cycle','Boundary_strategy','ExtractBD',
+@backg_list = ('FirstGuess','Prepare_cycle','Boundary_strategy','ExtractBD',
 	      'Fetch_assim_data','Archive_odb','Archive_mars','CollectLogs','Tar_vfld',
 	      'Field_monitor','SaniDisk','LogProgress','Wrapup') ;
 
 # Scalar jobs
-@scalar_list = ('default','Build_rootpack',
+@scalar_list = ('default','Listen','Build_rootpack',
 	        'Climate','Prepare_pgd_fa','Prepare_pgd_lfi','Addsurf',
 	        'OI_main','gl_bd','LBCn_all','Makeup_configure','Fldextr_all','PertAna','Pertdia');
 
