@@ -49,7 +49,7 @@ d_MINIM=$WRK/$WDIR
 
 #--- Get Local vars
 typeset d_DB namel
-d_DB_MINIM=$WRK/odb_ccma      
+d_DB_MINIM=$WRK/odb_ccma
 
 #-- enter the working dir
 cd ${d_MINIM}
@@ -58,25 +58,31 @@ cd ${d_MINIM}
 ln -sf ${HM_LIB}/const/jb_data/$f_JBCV  stabal96.cv
 ln -sf ${HM_LIB}/const/jb_data/$f_JBBAL stabal96.bal
 
-#--- fetching the guess
-LQSPIN=.TRUE.
-LQGPOUT=.TRUE.
 
+#--- spectral q / grid-point q
+if [ "$PHYSICS" == "arome" ]; then
+  LQSPIN=.TRUE.
+  LQGPOUT=.TRUE.
+elif [ "$PHYSICS" == "alaro" ]; then
+  LQSPIN=.TRUE.
+  LQGPOUT=.FALSE.
+else
+  echo "Invalid PHYSICS setting: ${PHYSICS}"
+  exit 1
+fi
+
+#--- fetching the guess
 if [ $LQSPIN == ".TRUE." ] ; then
   cp $WRK/first_guess $WRK/first_guess_gp
   Qtrans -o $WRK/first_guess
 fi
 
-
 cp ${WRK}/first_guess ./ICMSHMIN1INIT
-
 
 if [ ! -f ./ICMSHMIN1INIT ] ; then
   echo "Sorry, no first-guess!!!"
   exit 1
 fi
-
-
 
 NBGVECS=0
 
@@ -89,29 +95,27 @@ ln -sf ICMSHMIN1INIT ICMRFMIN10000
 ln -sf ICMSHMIN1INIT ELSCFMIN1ALBC000
 ln -sf ICMSHMIN1INIT ELSCFMIN1ALBC
 
- mbr=1
-    if [ ${NBGVECS} -gt 0 ]; then
-     while [ ${mbr} -le ${NBGVECS} ]; do
-      mmm=`perl -e "printf \"%03d\",$mbr"`
-      if [ "$mmm" == "${ENSMBR}" ]; then
-       cp ${WRK}/../mbr000/very_first_guess $WRK/ens_member_mmm
-      else
-       cp ${WRK}/../mbr${mmm}/very_first_guess $WRK/ens_member_mmm
-      fi
-      if [ $LQSPIN == ".TRUE." ] ; then
-       cp $WRK/ens_member_mmm $WRK/ens_member_mmm_gp
-       Qtrans -o $WRK/ens_member_mmm
-      fi  
-      cp $WRK/ens_member_mmm ./ICMSHMIN1I${mmm}
-      ln -sf ICMSHMIN1I${mmm} ICMSHMIN1IBDP${mmm}
-      ln -sf ICMSHMIN1I${mmm} ICMRFMIN10${mmm}
-      rm -rf ens_member_mmm
-      rm -rf ens_member_mmm_gp
-      mbr=`expr $mbr + 1`
-     done
-
+mbr=1
+if [ ${NBGVECS} -gt 0 ]; then
+  while [ ${mbr} -le ${NBGVECS} ]; do
+    mmm=`perl -e "printf \"%03d\",$mbr"`
+    if [ "$mmm" == "${ENSMBR}" ]; then
+      cp ${WRK}/../mbr000/very_first_guess $WRK/ens_member_mmm
+    else
+      cp ${WRK}/../mbr${mmm}/very_first_guess $WRK/ens_member_mmm
     fi
-
+    if [ $LQSPIN == ".TRUE." ] ; then
+      cp $WRK/ens_member_mmm $WRK/ens_member_mmm_gp
+      Qtrans -o $WRK/ens_member_mmm
+    fi  
+    cp $WRK/ens_member_mmm ./ICMSHMIN1I${mmm}
+    ln -sf ICMSHMIN1I${mmm} ICMSHMIN1IBDP${mmm}
+    ln -sf ICMSHMIN1I${mmm} ICMRFMIN10${mmm}
+    rm -rf ens_member_mmm
+    rm -rf ens_member_mmm_gp
+    mbr=`expr $mbr + 1`
+  done
+fi
 
 #--- fetching consts
 ln -sf $HM_LIB/const/rrtm_const/MCICA MCICA
@@ -164,16 +168,21 @@ export IOASSIGN=${d_DB_MINIM}/CCMA/IOASSIGN
 
 #--- ODB Debug
 if [ $ODB_VERBOSE_OUT -eq 1 ];then
-     export ODB_TRACE_PROC=-1
-     export ODB_TRACE_FILE=${d_MINIM}/trace.%d
-     export ODB_TRACE_FLUSH_FREQ=1
-     export DR_HOOK=1
+  export ODB_TRACE_PROC=-1
+  export ODB_TRACE_FILE=${d_MINIM}/trace.%d
+  export ODB_TRACE_FLUSH_FREQ=1
+  export DR_HOOK=1
 fi
 
 LBGPERT=.FALSE.
-NBGVECS=0
 LPERTRELAX=.FALSE.
 DELTA=0.
+LCNTBAL=.FALSE.
+LCVALPHA=.FALSE.
+LMODEPS=.FALSE.
+LQBAR=.FALSE.
+NWQBAR=100
+
 JUPTRA=$(( 0  ))
 JLOBS=.TRUE
 JLSKIPMIN=.FALSE.
@@ -181,10 +190,6 @@ JLCHRESINCR=.FALSE.
 JLNHDYN=.FALSE.
 LBBVARBC=.TRUE.
 LTOVSCV=.FALSE.
-LCNTBAL=.FALSE.
-LCVALPHA=.FALSE.
-
-Cat_logs fort.4
 
 #--- namelist
 NAMELIST=$WRK/$WDIR/namelist
@@ -220,7 +225,9 @@ sed -e "s/NBPROC/${NPROC}/g"   \
     -e "s/LFORCENL=LFORCENL/LFORCENL=.FALSE./"  \
     -e "s/LPERTRELAX=LPERTRELAX/LPERTRELAX=$LPERTRELAX/"  \
     $NAMELIST > fort.4 || \
-        { echo "Sorry, no namelist!" ; exit 1 ; }
+    { echo "Sorry, no namelist!" ; exit 1 ; }
+
+Cat_logs fort.4
 
 $MPPEXEC $BINDIR/$MODEL || exit
 
@@ -229,32 +236,31 @@ Cat_logs NODE.001_01
 [[ -s drhook.prof.1 ]] && { tar cvf ${TASK}_prof.tar drhook.prof.* ; mv ${TASK}_prof.tar $ARCHIVE ; }
 
 if [ ! -f MXMIN1999+0000 ]; then
-    echo "Aladin-3dvar didn't produce analysis file!"
-    exit 1
+  echo "Aladin-3dvar didn't produce analysis file!"
+  exit 1
 fi
 
 if [ $LVARBC = "T" ]; then
-    #--- save VARBC tables
-    cp -f VARBC.cycle $ARCHIVE/.
-    if [ "$RUNNING_MODE" = "operational" ]; then
+#--- save VARBC tables
+  cp -f VARBC.cycle $ARCHIVE/.
+  if [ "$RUNNING_MODE" = "operational" ]; then
     HH=${DTG:8:2}
     latest=$ARCHIVE_ROOT/VARBC_latest
     [ ${ENSMBR--1} -ge 0 ] && latest=$latest/mbr$ENSMBR
     [ -d $latest ] || mkdir $latest
     cp -f VARBC.cycle $latest/VARBC.cycle.$HH
-    fi
+  fi
 fi
 
-ln -sf $ARCHIVE/MXMIN1999+0000 $WRK/fc_start
 if [ $LQSPIN = ".TRUE." -a $LQGPOUT = ".TRUE." ] ; then
   cp $WRK/first_guess_gp $WRK/first_guess
-
   cp MXMIN1999+0000 $WRK/MXMIN1999+0000_sp
   mv MXMIN1999+0000 $WRK/MXMIN1999+0000
   Qtrans -r -o $WRK/MXMIN1999+0000
+  mv $WRK/MXMIN1999+0000 $ARCHIVE/MXMIN1999+0000
+else
+  mv MXMIN1999+0000 $ARCHIVE/MXMIN1999+0000
 fi
-
-mv $WRK/MXMIN1999+0000 $ARCHIVE/MXMIN1999+0000
 
 # Point fc_start to the analysis
 ln -sf $ARCHIVE/MXMIN1999+0000 $WRK/fc_start
@@ -264,7 +270,6 @@ cd $WRK
 if [ $ENSINIPERT == "randb" ]; then
   echo "done" > Minim_OK
 fi
-
 
 # Normal exit
 cd ..
