@@ -49,8 +49,8 @@ USE MODD_MEB_PAR,   ONLY : XTAU_LW,                            &
                            XRAGNC_FACTOR, XKDELTA_WR
 USE MODD_SNOW_PAR,  ONLY : XEMISSN, XANSMIN, XANSMAX,          &
                            XAGLAMIN, XAGLAMAX, XHGLA,          &
-                           XWSNV, XZ0SN, XZ0HSN,               &
-                           XTAU_SMELT,                         &
+                           XWSNV, XZ0SN, XZ0HSN, XZ0SN_ICE,    &
+                           XZ0HSN_ICE, XTAU_SMELT,             &
                            XALBICE1, XALBICE2, XALBICE3,       &
                            XRHOTHRESHOLD_ICE, XZ0ICEZ0SNOW,    &
                            XVAGING_NOGLACIER, XVAGING_GLACIER, &
@@ -85,7 +85,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 NAMELIST/NAM_SURF_CSTS/ XEMISSN, XANSMIN, XANSMAX, XAGLAMIN, XAGLAMAX, &
                         XALBWAT, XALBCOEF_TA96, XALBSCA_WAT, XEMISWAT, &
                         XALBWATICE, XEMISWATICE, XHGLA, XWSNV, XCFFV,  &
-                        XZ0SN, XZ0HSN, XTAU_SMELT, XALBSEAICE,         &
+                        XZ0SN, XZ0HSN, XZ0SN_ICE, XZ0HSN_ICE,          & 
+                        XTAU_SMELT, XALBSEAICE,                        &
                         XZ0FLOOD, XALBWATSNOW,                         &
                         LMEBREC,                                       &
                         XANSFRACMEL, XTEMPANS, XANSMINMEB,             &
@@ -168,10 +169,12 @@ XCFFV = 4.0
 ! Roughness length of pure snow surface (m)
 !
 XZ0SN = 0.001
+XZ0SN_ICE = 0.001
 !
 ! Roughness length for heat of pure snow surface (m)
 !
 XZ0HSN = 0.0001
+XZ0HSN_ICE = 0.0001
 !
 ! Snow Melt timescale with D95 (s): needed to prevent time step 
 ! dependence of melt when snow fraction < unity.
