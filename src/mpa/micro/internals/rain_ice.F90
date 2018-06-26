@@ -2307,10 +2307,11 @@ IF( INEGT >= 1 ) THEN
        ZESW(JL) = ESATW(ZZT(JL))
        ZAM3(JL) = AM3(ZZT(JL))
        ZREDIN(JL) = REDIN(ZZT(JL))
-       ZSIFRC(JL) = PICLDFR(I1(JL),I2(JL),I3(JL)) 
-    ELSE
-       ZESI(JL) = EXP( XALPI - XBETAI/ZZT(JL) - XGAMI*ALOG(ZZT(JL) ) )
-       ZESW(JL) = EXP( XALPW - XBETAW/ZZT(JL) - XGAMW*ALOG(ZZT(JL) ) )
+       ZSIFRC(JL) = PICLDFR(I1(JL),I2(JL),I3(JL))
+!! OV: these arrays are not allocated if OCND2=F 
+!!    ELSE
+!!       ZESI(JL) = EXP( XALPI - XBETAI/ZZT(JL) - XGAMI*ALOG(ZZT(JL) ) )
+!!       ZESW(JL) = EXP( XALPW - XBETAW/ZZT(JL) - XGAMW*ALOG(ZZT(JL) ) )
     ENDIF
   ENDDO
 
