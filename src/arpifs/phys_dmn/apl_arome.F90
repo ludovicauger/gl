@@ -1383,7 +1383,7 @@ ENDIF
     WRITE(NULOUT,*)'avant aro_adjust sous apl_arome'
     WRITE(NULOUT,*)'JLEV   ZZZF   RHODJM   EXNREFM   ',&
      & '    PABSM       THM      SIGM         MFM    '   
-    DO JLEV=1,KLEV+1 
+    DO JLEV=1,KLEV 
       WRITE(NULOUT,'(I2,x,7f10.3)')JLEV,ZZZF(NPTP,1,JLEV),ZZI_RHODJM(NPTP,1,JLEV),&
        & ZZI_EXNREFM(NPTP,1,JLEV),&
        & ZZI_PABSM(NPTP,1,JLEV), ZZI_THM(NPTP,1,JLEV), ZZI_SIGM(NPTP,1,JLEV),&
@@ -1424,7 +1424,7 @@ ENDIF
     WRITE(NULOUT,*)'apres aro_adjust sous apl_arome'
     WRITE(NULOUT,*)'JLEV   ZZZF   RHODJM   EXNREFM   ',&
      & '    PABSM       THM      SIGM         MFM    '   
-    DO JLEV=1,KLEV+1 
+    DO JLEV=1,KLEV 
       WRITE(NULOUT,'(I2,x,7f10.3)')JLEV,ZZZF(NPTP,1,JLEV),ZZI_RHODJM(NPTP,1,JLEV),&
        & ZZI_EXNREFM(NPTP,1,JLEV),&
        & ZZI_PABSM(NPTP,1,JLEV), ZZI_THM(NPTP,1,JLEV), ZZI_SIGM(NPTP,1,JLEV),&
@@ -3043,7 +3043,7 @@ IF (LMICRO) THEN
     WRITE(NULOUT,*)'avant rain_ice sous apl_arome'
     WRITE(NULOUT,*)'JLEV   ZZZF      ZZZ      ZRHODREF',&
      & '    ZRHODJ      ZZI_PABSM        ZZI_THS       ZZI_THM      '   
-    DO JLEV=1,KLEV+1 
+    DO JLEV=1,KLEV 
       WRITE(NULOUT,'(I2,x,7f10.3)')JLEV,ZZZF(NPTP,1,JLEV),ZZZ(NPTP,1,JLEV),&
        & ZZI_RHODREFM(NPTP,1,JLEV),&
        & ZZI_RHODJM(NPTP,1,JLEV), ZZI_PABSM(NPTP,1,JLEV), ZZI_THS(NPTP,1,JLEV),&
