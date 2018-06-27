@@ -376,6 +376,9 @@ if [ "$CH_RES_SPEC" = yes ] ; then
 
   rm -f fort.4
 
+  cp $WRK/first_guess $WRK/first_guess_gp
+  Qtrans -o $WRK/first_guess
+
   #--- fetching the guess (background)
   cp ${WRK}/first_guess ./ICMSHMIN1INIT
 
