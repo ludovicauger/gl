@@ -2156,7 +2156,7 @@ write (Batout,'("*** INFO - BATOR : task",17x,": ",A/)')      trim(FullDatasetLi
     if (associated(SelectedElangles(i)%VRAD)) nullify(SelectedElangles(i)%VRAD)
     if (associated(SelectedElangles(i)%FLAG)) nullify(SelectedElangles(i)%FLAG)
   enddo
-  do i=1,NbSelectedElangles
+  do i=1,size(Radar%FinalElev)
     if (associated(Radar%FinalElev(i)%DBZH)) deallocate(Radar%FinalElev(i)%DBZH%Values)
     nullify(Radar%FinalElev(i)%DBZH)
     if (associated(Radar%FinalElev(i)%TH))   deallocate(Radar%FinalElev(i)%TH%Values)
