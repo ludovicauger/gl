@@ -30,7 +30,7 @@ SUBROUTINE RELNEW(YDGEOMETRY,LDLSM,LDFIT,KPDG,PZR,PZM)
 !     EXTERNALS.
 !     ----------
 
-!     FAITOU , FACILE , FACIES , FANION , FAIRME
+!     FAITOU , FACILE , FACIES , FANION , FAIRME, FALIMU
 !     CHIEN  , CCHIEN 
 !     REESPE , SPEREE , EREESPE , SPEREEE , SPREORD
 !     LFINFO
@@ -82,6 +82,7 @@ REAL(KIND=JPRB) :: ZEPS,ZSLAPO,ZCLOPO,ZSLOPO,ZCODIL,ZPREF
 REAL(KIND=JPRB) :: ZRG
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+INTEGER(KIND=JPIM) :: IMAXLEV, IMAXTRUNC, IMAXGL, IMAXLON
 INTEGER(KIND=JPIM),ALLOCATABLE :: INLOPA(:),INOZPA(:),IMENG(:)
 INTEGER(KIND=JPIM) :: IADL(YDGEOMETRY%YRDIM%NDGLG)
 INTEGER(KIND=JPIM) :: IADR, IARI, IARP, IDEB, IINF, ILONG, IMES,&
@@ -93,7 +94,7 @@ CHARACTER (LEN = 16) :: CLNOMC
 CHARACTER (LEN = 4)  :: CLPREF
 CHARACTER (LEN = 12) :: CLFIELD
 
-LOGICAL :: LLFICP, LLNOTF, LLKEEP, LLEXIST, LLCOSP
+LOGICAL :: LLFICP, LLNOTF, LLKEEP, LLEXIST, LLCOSP, LL_EZONE_NOTIN_PGD
 
 !     ------------------------------------------------------------------
 
@@ -152,38 +153,48 @@ CALL FAITOU(IREP,INUM,.TRUE.,'Neworog','OLD',.TRUE.,.TRUE.,IMES,&
  & IARP,IARI,CLNOMC)  
 
 ! Check the spectral resolution if required and limit controls
-IF (NLISSP == 1) THEN
+! or
+! Check if Ezone is in PGD
+IF (NLISSP == 1 .OR. (LELAM .AND. LIPGD)) THEN
+  CALL FALIMU(IMAXLEV,IMAXTRUNC,IMAXGL,IMAXLON)
   IF (LELAM) THEN
-    ALLOCATE ( INLOPA (8) )
-    ALLOCATE ( INOZPA (2*NSMAX+4) )
-    ALLOCATE ( ZSINLA (18) )
+    ALLOCATE ( INLOPA (IMAXGL) )
+    ALLOCATE ( INOZPA (IMAXGL) )
+    ALLOCATE ( ZSINLA (IMAXGL) )
   ELSE
     ALLOCATE ( INLOPA (NDGNH) )
     ALLOCATE ( INOZPA (NDGNH) )
     ALLOCATE ( IMENG  (NDGNH) )
     ALLOCATE ( ZSINLA (NDGNH) )
   ENDIF
-  ALLOCATE ( ZAHYBR (0:100) )
-  ALLOCATE ( ZBHYBR (0:100) )
+  ALLOCATE ( ZAHYBR (0:IMAXLEV) )
+  ALLOCATE ( ZBHYBR (0:IMAXLEV) )
   CALL FACIES(CLNOMC,ITYPTR,ZSLAPO,ZCLOPO,ZSLOPO,ZCODIL,ITRONC,&
    & INLATI,INXLON,INLOPA,INOZPA,ZSINLA,INIVER,ZPREF,&
    & ZAHYBR,ZBHYBR,LLKEEP)
 
-  WRITE(NULOUT,&
-       &'('' IMPORTING OROGRAPHY WITH REDUCED SPECTRAL RESOLUTION '')')
-  IF (LELAM) THEN
-    ISMAX = NSMAX
-    IMSMAX= NMSMAX
-    NSMAX = ITRONC 
-    NMSMAX= -ITYPTR
-    WRITE(NULOUT,'('' NSMAX NMSMAX = '',2I6,'' / '',2I6)')&
-         & NSMAX,NMSMAX,ISMAX,IMSMAX
-  ELSE
-    ISMAX = NSMAX
-    NSMAX = ITRONC 
-    IMENG(:)=NMENG(1:NDGNH)
-    NMENG(1:NDGNH)=INOZPA(:)    
-    WRITE(NULOUT,'('' NSMAX = '',I6,'' / '',I6)') NSMAX,ISMAX
+  ! Is E-zone in PGD ?
+  IF (LELAM .AND. LIPGD) THEN
+    LL_EZONE_NOTIN_PGD = INLATI == INLOPA(6) .OR. INXLON == INLOPA(4)  ! E-zone size == 0 // no E-zone
+  ENDIF
+  ! smoother orography
+  IF (NLISSP == 1) THEN
+    WRITE(NULOUT,&
+         &'('' IMPORTING OROGRAPHY WITH REDUCED SPECTRAL RESOLUTION '')')
+    IF (LELAM) THEN
+      ISMAX = NSMAX
+      IMSMAX= NMSMAX
+      NSMAX = ITRONC 
+      NMSMAX= -ITYPTR
+      WRITE(NULOUT,'('' NSMAX NMSMAX = '',2I6,'' / '',2I6)')&
+           & NSMAX,NMSMAX,ISMAX,IMSMAX
+    ELSE
+      ISMAX = NSMAX
+      NSMAX = ITRONC 
+      IMENG(:)=NMENG(1:NDGNH)
+      NMENG(1:NDGNH)=INOZPA(:)    
+      WRITE(NULOUT,'('' NSMAX = '',I6,'' / '',I6)') NSMAX,ISMAX
+    ENDIF
   ENDIF
 
   DEALLOCATE ( INLOPA )
@@ -278,13 +289,17 @@ IF (LELAM) THEN
 !   Gridpoint orography available
     IF (LIPGD) THEN
       CALL FACILE(IREP,INUM,CLPREF,1,'ZS',ZW2,.FALSE.)
-!    There's no extension zone in a PGD file, we have to shift data
+!    A PGD file may not contain extension zone, we may have to shift data
       ZW(:)=0._JPRB
-      DO JY=NDGUXG,NDGUNG,-1
-        DO JX=NDLUXG,NDLUNG,-1
-          ZW((JY-1)*NDLON+JX)=ZW2((JY-NDGUNG)*(NDLUXG-NDLUNG+1)+JX-NDLUNG+1)
+      IF (LL_EZONE_NOTIN_PGD) THEN
+        DO JY=NDGUXG,NDGUNG,-1
+          DO JX=NDLUXG,NDLUNG,-1
+            ZW((JY-1)*NDLON+JX)=ZW2((JY-NDGUNG)*(NDLUXG-NDLUNG+1)+JX-NDLUNG+1)
+          ENDDO
         ENDDO
-      ENDDO
+      ELSE  ! E-zone is present
+        ZW(:) = ZW2(:)
+      ENDIF
       ZRG=1._JPRB
     ELSE
       CALL FACILE(IREP,INUM,'SURF',1,'GEOPOTENTIEL',ZW,.FALSE.)
@@ -413,15 +428,19 @@ IF (LDLSM) THEN
       ELSE
         CALL FACILE(IREP,INUM,CLPREF,1,'COVER002',ZW2,.FALSE.)
       ENDIF
-!    There's no extension zone in a PGD file, we have to shift data
-      DO JY=NDGUXG,NDGUNG,-1
-        DO JX=NDLUXG,NDLUNG,-1
-          ZW((JY-1)*NDLON+JX)=&
-           & ANINT(1._JPRB-(ZW((JY-NDGUNG)*(NDLUXG-NDLUNG+1)+JX-NDLUNG+1)&
-           & +ZW2((JY-NDGUNG)*(NDLUXG-NDLUNG+1)+JX-NDLUNG+1)))
+!    A PGD file may not contain extension zone, we may have to shift data
+      IF (LL_EZONE_NOTIN_PGD) THEN
+        DO JY=NDGUXG,NDGUNG,-1
+          DO JX=NDLUXG,NDLUNG,-1
+            ZW((JY-1)*NDLON+JX)=&
+             & ANINT(1._JPRB-(ZW((JY-NDGUNG)*(NDLUXG-NDLUNG+1)+JX-NDLUNG+1)&
+             & +ZW2((JY-NDGUNG)*(NDLUXG-NDLUNG+1)+JX-NDLUNG+1)))
 !!! this formula presumes that SMASK=0.5
+          ENDDO
         ENDDO
-      ENDDO
+      ELSE  ! E-zone is present
+        ZW(:) = ANINT(1._JPRB - (ZW(:) + ZW2(:)))
+      ENDIF
     ELSE
       CALL FACILE(IREP,INUM,'SURF',1,'IND.TERREMER',ZW,.FALSE.)
     ENDIF
