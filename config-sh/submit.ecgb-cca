@@ -286,9 +286,14 @@ $job_list{'4DVminim'}{'ZMPPEXEC'}      = 'export MPPEXEC="aprun -n '.$nproc4.'"'
 $job_list{'4DVminim'}{'ZMTM'}          = 'export MPI_TYPE_MAX=250000' ;
 $job_list{'4DVminim'}{'ZZOMP'}         = 'export OMP_NUM_THREADS=1' ;
 
+# LETKF related tasks
+$job_list{'Hybrid'}{'ZZMODULE_LOAD'} = 'module load cdo/1.8.2';
+$job_list{'LSmix'}{'ZZMODULE_LOAD'} = 'module load cdo/1.8.2';
+
 # in LETKF OMP_NUM_THREADS=4,8,12... saves memory and can avoid OOM killing, if happens
 $job_list{'LETKF'}{'ENV'}           = $submit_type.'-v OMP_NUM_THREADS=1' ;
 $job_list{'LETKF'}{'ZZOMP'}         = 'export OMP_NUM_THREADS=1';
+$job_list{'LETKF'}{'ZZMODULE_LOAD'} = 'module load cdo/1.8.2';
 
 # in FGerror OMP_NUM_THREADS=4,8,12... Caution! OMP_NUM_THREADS=8 can give memory problems..
 $job_list{'FGerror'}{'ENV'}           = $submit_type.'-v OMP_NUM_THREADS=1' ;
@@ -406,6 +411,7 @@ for $task ( 'Prepare_pgd_lfi','Prepare_pgd_fa','Prepare_pgd_lfi_Lowres',
  $job_list{$task}{'ZZMODULE_LOAD'} = 'module load gdal/1.11.1 ';
 }
 
+# climate extended tasks (for LETKF)
 for $task ( 'Prepare_pgd_fa_ext','Prepare_pgd_lfi_ext','Climate_ext' ) { 
  $job_list{$task}{'RESOURCES'} = $submit_type.'-l EC_memory_per_task=15000MB' ;
  $job_list{$task}{'ZDR_HOOK_NOT_MPI'} = 'export DR_HOOK_NOT_MPI=0' ;
