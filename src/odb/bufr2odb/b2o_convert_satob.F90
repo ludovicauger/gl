@@ -246,13 +246,13 @@ subroutine set_variable(handle, descriptor, varno, obsvalue)
     type(b2o_handle_t), intent(inout) :: handle
     integer(kind=4), intent(in) :: descriptor
     integer(kind=4), intent(in) :: varno
-    real(kind=8), intent(in), optional :: obsvalue
+    real(kind=b2o_double), intent(in), optional :: obsvalue
     integer(kind=4) :: vertco_type
     integer(kind=4) :: vertco_desc
     integer(kind=4) :: rdbflag
-    real(kind=8) :: press
-    real(kind=8) :: obsvalue_
-    real(kind=8) :: hook_handle
+    real(kind=b2o_double) :: press
+    real(kind=b2o_double) :: obsvalue_
+    real(kind=b2o_double) :: hook_handle
 
     if (lhook) call dr_hook("b2o_convert_satob:set_variable", 0, hook_handle)
 

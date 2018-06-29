@@ -1,4 +1,5 @@
 program odb2mysql
+use parkind1, only : jprb
 use odb_module
 use mpl_module
 implicit none
@@ -11,7 +12,7 @@ character(len=255) a_out, dbname, refcol, master_table, master_col, wishlist, mi
 character(len=255) viewname, tblname
 character(len=64), allocatable :: cvar(:), ctypes(:), cwish(:)
 logical, allocatable :: use_this(:)
-real(8), allocatable :: rmin(:), rmax(:), a(:), b(:), awish(:), bwish(:)
+real(kind=jprb), allocatable :: rmin(:), rmax(:), a(:), b(:), awish(:), bwish(:)
 
 rc = ODB_init(myproc=myproc,nproc=nproc)
 ime = myproc
@@ -211,25 +212,26 @@ subroutine process_table(h, jp, irefcol, &
                          master_table, tblname, viewname, ctypes, &
                          nvars, use_this, rmin, rmax, a, b, itotal, &
                          subname)
+use parkind1, only : jprb
 use odb_module
 implicit none
 integer, intent(in) :: h, jp, nvars, irefcol
 character(len=*),intent(in) :: master_table, tblname, viewname, ctypes(nvars), subname
 logical, intent(in) :: use_this(nvars)
-real(8), intent(inout) :: rmin(nvars), rmax(nvars)
+real(kind=jprb), intent(inout) :: rmin(nvars), rmax(nvars)
 integer, intent(inout) :: itotal
-real(8), intent(in)    :: a(nvars), b(nvars)
+real(kind=jprb), intent(in)    :: a(nvars), b(nvars)
 integer nrows, ncols, nra, jrow, jcol
 integer rc, idx, ival, istart
 integer nrows_tbl, ncols_tbl
-real(8), allocatable :: x(:,:),z(:)
+real(kind=jprb), allocatable :: x(:,:),z(:)
 character(len=maxstrlen) rowbuf
 character(len=1), parameter :: bslash = char(92)
 character(len=1), parameter :: tab = char(9)
 character(len=1), parameter :: nl = char(10)
 character(len=2) mysql_null
 character(len=8) string
-real(8) xval
+real(kind=jprb) xval
 
 if (subname /= 'PROCESS_TABLE') then
   write(0,*)'process_table: Invalid parameter list'

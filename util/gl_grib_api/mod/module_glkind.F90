@@ -8,9 +8,10 @@ MODULE glkind
 ! Ulf Andrae, SMHI, 2009
 !
 #ifdef ALADIN
- USE parkind1, ONLY : jpib,jpim,jprb
+ USE parkind1, ONLY : jpib,jpim,jprb,jprd
 #else
  INTEGER, PARAMETER :: jprb = SELECTED_REAL_KIND(13,300)
+ INTEGER, PARAMETER :: jprd = SELECTED_REAL_KIND(13,300)
  INTEGER, PARAMETER :: jpim = SELECTED_INT_KIND(9)
  INTEGER, PARAMETER :: jpib = SELECTED_INT_KIND(12)
 #endif

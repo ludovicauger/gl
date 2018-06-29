@@ -222,11 +222,11 @@ IF (IRESP.NE.0) THEN
     ENDIF
   ENDDO
   WRITE (ILUPRI,*) ' exit from FMREAD with IRESP:',IRESP
-  !WRITE (ILUPRI,*) '   | HFILEM = ',HFILEM
+  WRITE (ILUPRI,*) '   | HFILEM = ',HFILEM
   WRITE (ILUPRI,*) '   | HRECFM = ',HRECFM
-  !WRITE (ILUPRI,*) '   | KLENG  = ',KLENG
-  !WRITE (ILUPRI,*) '   | KGRID  = ',KGRID
-  !WRITE (ILUPRI,*) '   | KLENCH  = ',KLENCH
+  WRITE (ILUPRI,*) '   | KLENG  = ',KLENG
+  WRITE (ILUPRI,*) '   | KGRID  = ',KGRID
+  WRITE (ILUPRI,*) '   | KLENCH  = ',KLENCH
   ! Suppression OBLIGATOIRE de l'impression suivante car pb qd IWORK non alloue
   ! (IRESP=-47)
   !WRITE (ILUPRI,*) '   | KLENCH  = ',IWORK(23)

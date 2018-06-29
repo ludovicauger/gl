@@ -162,7 +162,7 @@ function c_b2o_iterator_next(c_iterator, row) result(status) &
 
     implicit none
     type(c_ptr) :: c_iterator
-    real(kind=c_double), dimension(*) :: row
+    real(kind=b2o_double), dimension(*) :: row
     integer(kind=c_int) :: status
     type(b2o_iterator_t), pointer :: iterator
     real(kind=b2o_double) :: hook_handle

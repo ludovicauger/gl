@@ -1,5 +1,6 @@
 PROGRAM POPULATE_DB
 
+use parkind1, only : jprb
 use odb_module
 IMPLICIT NONE
 INTEGER(4)           :: myproc, nproc, npools
@@ -12,10 +13,10 @@ INTEGER(4)           :: I_missing_ind
 INTEGER(4)           :: no_rows_table_1,no_cols_table_1
 INTEGER(4)           :: no_rows_table_2,no_cols_table_2
 INTEGER(4)           :: nolevels, no_country_groups, no_of_sondes
-REAL(8)              :: zname, R_missing_ind
-REAL(8)              :: ZLEV(16)
-REAL(8), ALLOCATABLE :: X1(:,:)
-REAL(8), ALLOCATABLE :: X2(:,:)
+REAL(KIND=JPRB)              :: zname, R_missing_ind
+REAL(KIND=JPRB)              :: ZLEV(16)
+REAL(KIND=JPRB), ALLOCATABLE :: X1(:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: X2(:,:)
 CHARACTER(LEN=64)    :: DB_NAME, TABLE_1, TABLE_2
 CHARACTER(LEN=64)    :: CL_ARGUMENT(30)
 CHARACTER(LEN= 8)    :: clname

@@ -8,7 +8,7 @@ MODULE cadre
  ! Ulf Andrae, SMHI, 2005-2017
  !
 
- USE glkind, ONLY: jpib,jpim,jprb
+ USE glkind, ONLY: jpib,jpim,jprb,jprd
 
  IMPLICIT NONE
 
@@ -23,9 +23,9 @@ MODULE cadre
  INTEGER(KIND=JPIB), ALLOCATABLE :: icad1(:),icad3(:), &
                                     icad6(:),icad7(:), &
                                     icad8(:)
-    REAL(KIND=JPRB), ALLOCATABLE :: zcad2(:), &
+    REAL(KIND=JPRD), ALLOCATABLE :: zcad2(:), &
                                     zcad4(:),zcad5(:)
-    REAL(KIND=JPRB), ALLOCATABLE :: saved_zcad4(:)
+    REAL(KIND=JPRD), ALLOCATABLE :: saved_zcad4(:)
 
  REAL(KIND=jprb) :: xundef
 

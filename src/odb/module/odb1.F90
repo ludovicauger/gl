@@ -6,6 +6,8 @@
 !-----------------------------------------------------------------------------------------
 
 module odb1
+   use parkind1, only : jprb
+
 !! Contains information of an odb-1 database
    implicit none
 
@@ -20,12 +22,12 @@ module odb1
      integer                     :: nrow                 ! Number of rows
      character(len=128), pointer :: cname(: ) => NULL()  ! column names
      character(len=128), pointer :: ctype(:)  => NULL()  ! column data type
-     real*8            , pointer :: data(:,:) => NULL()  ! data
+     real(kind=jprb), pointer    :: data(:,:) => NULL()  ! data
    end type odb1_table
 
    type todb1                     ! Contents of odb1 file for database dbname
      integer                     :: iundef
-     real*8                      :: rundef
+     real(kind=jprb)             :: rundef
      integer                     :: handle
      integer                     :: npools
      character(len=64)           :: dbname
@@ -105,7 +107,7 @@ subroutine odb1_alloc_data(tbl,nrow)
   type (odb1_table) :: tbl
   integer           :: nrow,j
 
-  real*8 :: rblank8
+  real(kind=jprb) :: rblank8
   rblank8 = transfer(cblank8,rblank8)
 
   if (tbl%ncol<=0) call abort() 
@@ -127,7 +129,7 @@ subroutine odb1_add_block(tbl,data,irow,icol,nrow,ncol)
 
   type (odb1_table) :: tbl
   integer           :: irow,icol,ncol,nrow
-  real*8            :: data(nrow,ncol)
+  real(kind=jprb)   :: data(nrow,ncol)
 
   integer           :: irowe,icole
 
@@ -234,7 +236,7 @@ subroutine odb1_set_value(db1,cvalue)
 
   type (odb1_table), pointer :: tbl
   character(len=128)         :: column,table,child
-  real*8                     :: value
+  real(kind=jprb)            :: value
   integer                    :: i,j,k
   logical                    :: llink
 
@@ -397,7 +399,7 @@ subroutine odb1_open(db1,dbname,npools,myproc,nproc)
   integer :: iret, ihandle, io_method, ntables, ncols,nrows,i 
   character(len=20)  :: copen
   character(len=64)  :: chviewname
-  real*8,allocatable :: data(:,:)
+  real(kind=jprb),allocatable :: data(:,:)
 
   character(len=128), allocatable :: ctable(:)
 

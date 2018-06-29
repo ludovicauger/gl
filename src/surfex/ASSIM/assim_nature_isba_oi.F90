@@ -106,6 +106,11 @@ IF (HTEST/='OK') THEN
   CALL ABOR1_SFX('ASSIM_NATURE_ISBA_OI: FATAL ERROR DURING ARGUMENT TRANSFER')
 END IF
 
+IF(KI==0) THEN
+   CALL DR_HOOK('ASSIM_NATURE_ISBA_OI',1,ZHOOK_HANDLE)
+   RETURN
+ENDIF
+
 IF ( NPRINTLEV > 0 ) THEN 
   WRITE(*,*) '--------------------------------------------------------------------------'
   WRITE(*,*) '|                                                                        |'

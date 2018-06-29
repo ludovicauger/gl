@@ -7,7 +7,7 @@ SUBROUTINE makelfi(outfile,outgeo,  &
  ! Ulf Andrae, SMHI, 2011
  !
 
- USE glkind,     ONLY : jpim,jprb
+ USE glkind,     ONLY : jpim,jprb,jprd
  USE typez,      ONLY : geometry,grib_api_key
  USE lfi_header, ONLY : lfih,lfilog
  USE konstants,  ONLY : radi
@@ -62,34 +62,34 @@ SUBROUTINE makelfi(outfile,outgeo,  &
 
 
  CALL get_lfih_ind('RPK',i)
- lfih%conf(i)%val = TRANSFER(SIN(outgeo%projlat*radi),1_jprb)
+ lfih%conf(i)%val = TRANSFER(SIN(outgeo%projlat*radi),1_jprd)
  CALL get_lfih_ind('LATORI',i)
- lfih%conf(i)%val = TRANSFER(south,1_jprb)
+ lfih%conf(i)%val = TRANSFER(south,1_jprd)
  CALL get_lfih_ind('LONORI',i)
- lfih%conf(i)%val = TRANSFER(west,1_jprb)
+ lfih%conf(i)%val = TRANSFER(west,1_jprd)
  CALL get_lfih_ind('LAT0',i)
- lfih%conf(i)%val = TRANSFER(outgeo%projlat,1_jprb)
+ lfih%conf(i)%val = TRANSFER(outgeo%projlat,1_jprd)
  CALL get_lfih_ind('LON0',i)
- lfih%conf(i)%val = TRANSFER(outgeo%projlon,1_jprb)
+ lfih%conf(i)%val = TRANSFER(outgeo%projlon,1_jprd)
 
  CALL get_lfih_ind('XHAT',i)
  DEALLOCATE(lfih%conf(i)%val)
  ALLOCATE(lfih%conf(i)%val(outgeo%nlon+2))
  delta = -outgeo%dlon/2._jprb
- lfih%conf(i)%val(1) = TRANSFER(delta,1_JPRB)
+ lfih%conf(i)%val(1) = TRANSFER(delta,1_JPRD)
  DO j=1,outgeo%nlon+1
     delta = delta + outgeo%dlon
-    lfih%conf(i)%val(j+1) = TRANSFER(delta,1_JPRB)
+    lfih%conf(i)%val(j+1) = TRANSFER(delta,1_JPRD)
  ENDDO
  
  CALL get_lfih_ind('YHAT',i)
  DEALLOCATE(lfih%conf(i)%val)
  ALLOCATE(lfih%conf(i)%val(outgeo%nlat+2))
  delta = -outgeo%dlat/2._jprb
- lfih%conf(i)%val(1) = TRANSFER(delta,1_JPRB)
+ lfih%conf(i)%val(1) = TRANSFER(delta,1_JPRD)
  DO j=1,outgeo%nlat+1
     delta = delta + outgeo%dlat
-    lfih%conf(i)%val(j+1) = TRANSFER(delta,1_JPRB)
+    lfih%conf(i)%val(j+1) = TRANSFER(delta,1_JPRD)
  ENDDO
 
  ! Dimensions

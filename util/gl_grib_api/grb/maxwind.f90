@@ -86,7 +86,7 @@ SUBROUTINE maxwind(par_ind,nreadkey,readkey,geo,allfld)
           ENDDO
 
           IF(maxlev(jx,jy) < 23400._jprb)THEN
-             maxlev(jx,jy) = 10769._jprb+6381.6_jprb*dlog(23452._jprb/maxlev(jx,jy))
+             maxlev(jx,jy) = 10769._jprb+6381.6_jprb*log(23452._jprb/maxlev(jx,jy))
           ELSE 
              maxlev(jx,jy) = (tstandard/tlapse)*(1.-(maxlev(jx,jy)/refpres)**((rair*tlapse)/gravit))
           ENDIF

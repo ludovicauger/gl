@@ -1,5 +1,6 @@
 PROGRAM UPDATE_COUNTRY_DB
 
+use parkind1, only : jprb
 use odb_module
 IMPLICIT NONE
 INTEGER(4)              :: myproc, nproc, narg, jarg, iargc
@@ -25,15 +26,15 @@ INTEGER(4)              :: N_T (283), N_RH(283)
 INTEGER(4)              :: offset, index_1, index_2, index_21
 INTEGER(4), ALLOCATABLE :: iLNKH2B (  :)
 INTEGER(4), ALLOCATABLE :: mhdr    (  :)
-REAL(8)   , ALLOCATABLE :: hdr     (:,:), body   (:,:)
-REAL(8)   , ALLOCATABLE :: hdr_11  (:,:)
-REAL(8)   , ALLOCATABLE :: hdr_12  (:,:)
-REAL(8)                 :: Z_T_DEP_U (283,16,5), Z_T_DEP_C (283,16,5), Z_T_BIAS (283,16,5)
+REAL(KIND=JPRB)   , ALLOCATABLE :: hdr     (:,:), body   (:,:)
+REAL(KIND=JPRB)   , ALLOCATABLE :: hdr_11  (:,:)
+REAL(KIND=JPRB)   , ALLOCATABLE :: hdr_12  (:,:)
+REAL(KIND=JPRB)                 :: Z_T_DEP_U (283,16,5), Z_T_DEP_C (283,16,5), Z_T_BIAS (283,16,5)
 INTEGER(4)              :: N_T_DEP   (283,16,5)
-REAL(8)                 :: Z_RH_DEP_U(283,16,5), Z_RH_DEP_C(283,16,5), Z_RH_BIAS(283,16,5)
+REAL(KIND=JPRB)                 :: Z_RH_DEP_U(283,16,5), Z_RH_DEP_C(283,16,5), Z_RH_BIAS(283,16,5)
 INTEGER(4)              :: N_RH_DEP  (283,16,5)
 INTEGER(4)              :: ILEV    ( 16)
-REAL(8)                 :: zstid, R_missing_ind, R_input_missing_ind
+REAL(KIND=JPRB)                 :: zstid, R_missing_ind, R_input_missing_ind
 CHARACTER(LEN=64)       :: DBNAME, table_1, table_2
 CHARACTER(LEN=64)       :: DBNAME_11, table_11
 CHARACTER(LEN=64)       :: DBNAME_12, table_12

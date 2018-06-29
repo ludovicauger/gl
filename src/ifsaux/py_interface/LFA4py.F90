@@ -87,11 +87,12 @@ subroutine wlfaecrr(kul, cdna, preel, klong)
 ! klong            length of article to write.
 ! Output:
 ! --------------------------------------------------------------------------
+USE PARKIND1, ONLY : JPRB
 implicit none
 #include"lfatail.h"
 integer(kind=8), intent(in) :: kul, klong
 character*(*), intent(in)   :: cdna
-real(kind=8), intent(out)   :: preel(klong)
+real(kind=jprb), intent(out)   :: preel(klong)
 
 integer(kind=jpintusr) :: iul, ilong
 real(kind=jpreeusr)    :: zreel(klong)
@@ -174,12 +175,13 @@ subroutine wlfalecr(kreturncode, kul, cdna, kdimb, preel, klong)
 ! preel(1,klong)   real elements read.
 ! klong            number of real elements read.
 ! --------------------------------------------------------------------------
+USE PARKIND1, ONLY : JPRB
 implicit none
 #include"lfatail.h"
 integer(kind=8), intent(in) :: kul, kdimb
 character*(*), intent(in) :: cdna
 integer(kind=8), intent(out) :: kreturncode
-real(kind=8), intent(out) :: preel(kdimb)
+real(kind=jprb), intent(out) :: preel(kdimb)
 integer(kind=8), intent(out) :: klong
 
 real(kind=jpreeusr)    :: zreel(kdimb)

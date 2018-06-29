@@ -42,6 +42,7 @@ PROGRAM Ps_bias_correction
 !          NONE.
 !---------------------------------------------------------------------------
 
+use parkind1, only : jprb
 use odb_module
 use mpl_module
 use PsBIAS_table_var_index
@@ -53,8 +54,8 @@ INTEGER(4) :: ic, narg, jarg, jarg1, ipool_rq
 INTEGER(4) :: bias_days_limit, valid_date, sample_size
 INTEGER(4) :: AB_no_stat
 
-REAL(8) bias_value_limit, STD_MULTIPLE, alt_m_mo_limit, alt_limit
-REAL(8) AB_RADIUS, AB_STD_MULT, AB_RNLAT, AB_RSLAT, AB_RWLON, AB_RELON
+REAL(kind=jprb) bias_value_limit, STD_MULTIPLE, alt_m_mo_limit, alt_limit
+REAL(kind=jprb) AB_RADIUS, AB_STD_MULT, AB_RNLAT, AB_RSLAT, AB_RWLON, AB_RELON
 
 CHARACTER(LEN=64) CL_Ps_BIAS_DB_NAME
 CHARACTER(LEN=64) CL_PS_BIAS_VIEW_1 , CL_PS_BIAS_VIEW_2, CL_PS_BIAS_TABLE1, CL_PS_BIAS_TABLE2
@@ -641,6 +642,7 @@ SUBROUTINE Ps_BIAS(CD_Ps_BIAS_DB_NAME,&
 !          NONE.
 !---------------------------------------------------------------------------
 
+use parkind1, only : jprb
 use odb_module
 use PsBIAS_table_var_index
 use PsBIAS_view_var_index
@@ -649,10 +651,10 @@ IMPLICIT NONE
 
 INTEGER(4) :: myproc,nproc,npools,kout
 
-REAL(8),          ALLOCATABLE :: zhdr             (:,:)
-REAL(8),          ALLOCATABLE :: zhdr_row         (  :)
-REAL(8),          ALLOCATABLE :: zbody            (:,:)
-REAL(8),          ALLOCATABLE :: zbody_row        (:,:)
+REAL(kind=jprb),          ALLOCATABLE :: zhdr             (:,:)
+REAL(kind=jprb),          ALLOCATABLE :: zhdr_row         (  :)
+REAL(kind=jprb),          ALLOCATABLE :: zbody            (:,:)
+REAL(kind=jprb),          ALLOCATABLE :: zbody_row        (:,:)
 INTEGER(4),       ALLOCATABLE :: Ihdr             (  :)
 INTEGER(4),       ALLOCATABLE :: iLNKH2B          (  :)
 INTEGER(4),       ALLOCATABLE :: P_codetypes      (  :)
@@ -663,22 +665,22 @@ INTEGER(4),       ALLOCATABLE :: times            (  :)
 INTEGER(4),       ALLOCATABLE :: dates            (  :)
 character(len=8), ALLOCATABLE :: clident          (  :)
 
-REAL(8),          ALLOCATABLE :: ecma_robhdr      (:,:)
-REAL(8),          ALLOCATABLE :: ecma_robody      (:,:)
-REAL(8),          ALLOCATABLE :: ecma_ZLAT        (:  )
-REAL(8),          ALLOCATABLE :: ecma_ZLON        (:  )
-REAL(8),          ALLOCATABLE :: ecma_zalt        (:  )
-REAL(8),          ALLOCATABLE :: ecma_zmodoro     (:  )
-REAL(8),          ALLOCATABLE :: ecma_zanmh       (:  )
-REAL(8),          ALLOCATABLE :: ecma_zbarh       (:  )
-REAL(8),          ALLOCATABLE :: ecma_ZV          (:  )
-REAL(8),          ALLOCATABLE :: ecma_ZP          (:  )
-REAL(8),          ALLOCATABLE :: ecma_ZOMF        (:  )
-REAL(8),          ALLOCATABLE :: ecma_ZOMA        (:  )
-REAL(8),          ALLOCATABLE :: ecma_BICO        (:  )
-REAL(8),          ALLOCATABLE :: ecma_ZFER        (:  )
+REAL(kind=jprb),          ALLOCATABLE :: ecma_robhdr      (:,:)
+REAL(kind=jprb),          ALLOCATABLE :: ecma_robody      (:,:)
+REAL(kind=jprb),          ALLOCATABLE :: ecma_ZLAT        (:  )
+REAL(kind=jprb),          ALLOCATABLE :: ecma_ZLON        (:  )
+REAL(kind=jprb),          ALLOCATABLE :: ecma_zalt        (:  )
+REAL(kind=jprb),          ALLOCATABLE :: ecma_zmodoro     (:  )
+REAL(kind=jprb),          ALLOCATABLE :: ecma_zanmh       (:  )
+REAL(kind=jprb),          ALLOCATABLE :: ecma_zbarh       (:  )
+REAL(kind=jprb),          ALLOCATABLE :: ecma_ZV          (:  )
+REAL(kind=jprb),          ALLOCATABLE :: ecma_ZP          (:  )
+REAL(kind=jprb),          ALLOCATABLE :: ecma_ZOMF        (:  )
+REAL(kind=jprb),          ALLOCATABLE :: ecma_ZOMA        (:  )
+REAL(kind=jprb),          ALLOCATABLE :: ecma_BICO        (:  )
+REAL(kind=jprb),          ALLOCATABLE :: ecma_ZFER        (:  )
 
-REAL(8),          ALLOCATABLE :: ZGLMLR           (:,:)
+REAL(kind=jprb),          ALLOCATABLE :: ZGLMLR           (:,:)
 
 INTEGER(4),       ALLOCATABLE :: ecma_MLNKH2B     (:  )
 INTEGER(4),       ALLOCATABLE :: ecma_MOBHDR      (:  )
@@ -751,26 +753,26 @@ character(len=8)  clstid
 character(len=8)  CAMBPL(9)
 character(len=8)  CL_PSDB_MODE
 
-REAL(8) lat, lon, value, pressure
-REAL(8) barh, anmh, bias_correc, modoro, alt
-REAL(8) bias_estimate, bias_estimate_old
-REAL(8) variance     , variance_old
-REAL(8) obs_err      , obs_err_old
-REAL(8) departure    , departure_old
-REAL(8) W1
-REAL(8) kl_bias_estimate, kl_bias_estimate_old
-REAL(8) kl_variance     , kl_variance_old
-REAL(8) kl_obs_err      , kl_obs_err_old
-REAL(8) kl_W1
-REAL(8) covariance
-REAL(8) oi_bias_estimate, oi_bias_estimate_old
-REAL(8) oi_variance     , oi_variance_old
-REAL(8) oi_obs_err      , oi_obs_err_old
-REAL(8) oi_W1
-REAL(8) SIGMA_Q         , BIAS_ERR_E
-REAL(8) STD_MULTIPLE
-REAL(8) rmdi
-REAL(8) bias_applied, BIAS_VALUE_LIMIT, alt_m_mo_limit, alt_limit
+REAL(KIND=JPRB) lat, lon, value, pressure
+REAL(KIND=JPRB) barh, anmh, bias_correc, modoro, alt
+REAL(KIND=JPRB) bias_estimate, bias_estimate_old
+REAL(KIND=JPRB) variance     , variance_old
+REAL(KIND=JPRB) obs_err      , obs_err_old
+REAL(KIND=JPRB) departure    , departure_old
+REAL(KIND=JPRB) W1
+REAL(KIND=JPRB) kl_bias_estimate, kl_bias_estimate_old
+REAL(KIND=JPRB) kl_variance     , kl_variance_old
+REAL(KIND=JPRB) kl_obs_err      , kl_obs_err_old
+REAL(KIND=JPRB) kl_W1
+REAL(KIND=JPRB) covariance
+REAL(KIND=JPRB) oi_bias_estimate, oi_bias_estimate_old
+REAL(KIND=JPRB) oi_variance     , oi_variance_old
+REAL(KIND=JPRB) oi_obs_err      , oi_obs_err_old
+REAL(KIND=JPRB) oi_W1
+REAL(KIND=JPRB) SIGMA_Q         , BIAS_ERR_E
+REAL(KIND=JPRB) STD_MULTIPLE
+REAL(KIND=JPRB) rmdi
+REAL(KIND=JPRB) bias_applied, BIAS_VALUE_LIMIT, alt_m_mo_limit, alt_limit
 LOGICAL LDKALMAN, LDOI, LLBIAS, LLPRINT, LLPRINT_E, LLPRINT_C
 LOGICAL Lview1_DONE, Lview2_DONE, ldb_empty, llrecold
 LOGICAL l_zero_cold_start, l_milan_values_4_cold, L_kl_NEW_c
@@ -1806,19 +1808,20 @@ SUBROUTINE KALMAN_BIAS_COR(CDSTID,Kdate,Ktime         ,&
 !                      filtering)
 !     Pw              = weight
 !
+use parkind1, only : jprb
 IMPLICIT NONE
 
 INTEGER(4) Kdate, Ktime, kl_flg, dep_flag
 INTEGER(4) KOUT
 
-REAL(8) :: PB           , PB_OLD
-REAL(8) :: PD           , PD_OLD
-REAL(8) :: PSIGMA_BIAS  , PSIGMA_BIAS_OLD
-REAL(8) :: PSIGMA_OBS   , PSIGMA_OBS_OLD
-REAL(8) :: PC, pw
-REAL(8) :: ZB_G, limit
-REAL(8) :: ZSIGMA_BIAS_G
-rEAL(8) :: ZF1, ZF2, ZW1, ZA, ZW, ZSIGMA_BACKGROUND
+REAL(KIND=JPRB) :: PB           , PB_OLD
+REAL(KIND=JPRB) :: PD           , PD_OLD
+REAL(KIND=JPRB) :: PSIGMA_BIAS  , PSIGMA_BIAS_OLD
+REAL(KIND=JPRB) :: PSIGMA_OBS   , PSIGMA_OBS_OLD
+REAL(KIND=JPRB) :: PC, pw
+REAL(KIND=JPRB) :: ZB_G, limit
+REAL(KIND=JPRB) :: ZSIGMA_BIAS_G
+real(kind=jprb) :: ZF1, ZF2, ZW1, ZA, ZW, ZSIGMA_BACKGROUND
 character(len=8) :: CDSTID
 LOGICAL LDPRINT, L_kl_NEW_c, ld_cold
 IF(LDPRINT) THEN
@@ -1993,15 +1996,16 @@ sUBROUTINE OI_BIAS_COR(CDSTID,Kdate,Ktime         ,&
 !
 !-----------------------------------------------------------------------
 !
+use parkind1, only : jprb
 IMPLICIT NONE
 INTEGER(4) :: Kdate, Ktime, oi_flg, dep_flag
 INTEGER(4) :: KOUT
-REAL(8)   :: PB, PB_OLD, PW1, PD, PD_OLD, PSIGMA_Q, PBIAS_ERR_E
-REAL(8)   :: ZSIGMA_O_QC, ZSIGMA_B_QC, ZW2, ZW3, ZW4
-rEAL(8)   :: ZT1, ZT2
-REAL(8)   :: PSIGMA_OBS, PSIGMA_OBS_OLD, PSIGMA_BIAS, PSIGMA_BIAS_OLD
-REAL(8)   :: ZSIGMA_OBS_G, ZSIGMA_BIAS_G
-REAL(8)   :: ZEPS, ZT_NU, ZBIAS_ERR_E_G, ZSIGMA_Q_G
+REAL(KIND=JPRB)   :: PB, PB_OLD, PW1, PD, PD_OLD, PSIGMA_Q, PBIAS_ERR_E
+REAL(KIND=JPRB)   :: ZSIGMA_O_QC, ZSIGMA_B_QC, ZW2, ZW3, ZW4
+real(kind=jprb)   :: ZT1, ZT2
+REAL(KIND=JPRB)   :: PSIGMA_OBS, PSIGMA_OBS_OLD, PSIGMA_BIAS, PSIGMA_BIAS_OLD
+REAL(KIND=JPRB)   :: ZSIGMA_OBS_G, ZSIGMA_BIAS_G
+REAL(KIND=JPRB)   :: ZEPS, ZT_NU, ZBIAS_ERR_E_G, ZSIGMA_Q_G
 LOGICAL      LDPRINT, LDBIAS, ld_cold
 character(len=8) :: CDSTID
 IF(LDPRINT) THEN
@@ -2173,13 +2177,14 @@ SUBROUTINE get_db(cdbname,kh,&
 !          NONE.
 !---------------------------------------------------------------------------
 
+use parkind1, only : jprb
 USE odb_module
 use PsBIAS_view_var_index
 implicit none
 INTEGER(4) krows_body, kcols_body
 INTEGER(4) krows_hdr , kcols_hdr
-REAL(8)    phdr   (krows_hdr ,0:kcols_hdr )
-REAL(8)    pbody  (krows_body,0:kcols_body)
+REAL(KIND=JPRB)    phdr   (krows_hdr ,0:kcols_hdr )
+REAL(KIND=JPRB)    pbody  (krows_body,0:kcols_body)
 INTEGER(4) khdr   (krows_hdr            )
 INTEGER(4) KLNKH2B(krows_hdr+1          )
 INTEGER(4) jp, ih, istart_col
@@ -2750,13 +2755,14 @@ SUBROUTINE match_station_in_odb_space(Kout,ld_match_reduced_level,ld_match_stati
 
 !          NONE.
 !---------------------------------------------------------------------------
+use parkind1, only : jprb
 IMPLICIT NONE
 
 INTEGER, EXTERNAL :: IYMD2CD
 INTEGER(4) :: jsta, IRET, kout, jpr
 INTEGER(4) :: klen, Kmatch_reduced_level, Kmatch_station_level, kcount
 INTEGER(4) :: DATE, time, obs_type, code_type
-REAL(8)  bias_correction_list(klen)
+REAL(KIND=JPRB)  bias_correction_list(klen)
 INTEGER(4) :: pressure_code_list(klen)
 INTEGER(4) :: date_list         (klen)
 INTEGER(4) :: time_list         (klen)
@@ -3004,13 +3010,14 @@ SUBROUTINE match_station_in_bufr_space(Kout,ld_match_reduced_level,ld_match_stat
 
 !          NONE.
 !---------------------------------------------------------------------------
+use parkind1, only : jprb
 IMPLICIT NONE
 
 INTEGER, EXTERNAL :: IYMD2CD
 INTEGER(4) :: jsta, IRET, kout, jpr
 INTEGER(4) :: klen, Kmatch_reduced_level, Kmatch_station_level, kcount
 INTEGER(4) :: DATE, time, obs_type, code_type
-REAL(8)  bias_correction_list(klen)
+REAL(KIND=JPRB)  bias_correction_list(klen)
 INTEGER(4) :: pressure_code_list(klen)
 INTEGER(4) :: date_list         (klen)
 INTEGER(4) :: time_list         (klen)
@@ -3200,11 +3207,12 @@ SUBROUTINE update_db(cdbname  ,kh        ,&
                     &kmyproc  ,knproc    ,kpool    ,&
                     &phdr     ,krows_hdr ,kcols_hdr,&
                     &pbody    ,krows_body,kcols_body,kout)
+use parkind1, only : jprb
 USE odb_module
 implicit none
 INTEGER(4) krows_hdr ,kcols_hdr,krows_body,kcols_body
-REAL(8)  phdr (krows_hdr ,0:kcols_hdr )
-REAL(8)  pbody(krows_body,0:kcols_body)
+REAL(KIND=JPRB)  phdr (krows_hdr ,0:kcols_hdr )
+REAL(KIND=JPRB)  pbody(krows_body,0:kcols_body)
 INTEGER(4) kpool,kh,kout
 INTEGER(4) kmyproc, knproc
 INTEGER(4) ic, jp,ih,jb,jphr,jphc,jpbr,jpbc
@@ -3230,14 +3238,15 @@ END SUBROUTINE update_db
 !
 !
 SUBROUTINE feedrow(kh,cdtblname,kpoolno,kd,p,kout)
+use parkind1, only : jprb
 USE odb_module
 implicit none
 INTEGER(4), intent(in)      :: kh,kpoolno,kd,kout
-REAL(8),intent(in)          :: p(0:kd)
+REAL(KIND=JPRB),intent(in)          :: p(0:kd)
 character(len=*),intent(in) :: cdtblname
 INTEGER(4)                  :: ip, ic, jpr
 INTEGER(4)                  :: irows, icols, iadd
-REAL(8), ALLOCATABLE        :: x(:,:)
+REAL(KIND=JPRB), ALLOCATABLE        :: x(:,:)
 
 ip = kpoolno
 write(kout,'('' feedrow; START FEED: '',A)') trim(cdtblname)
@@ -3301,6 +3310,7 @@ SUBROUTINE put_bias(bias_correction,pressure_code,&
 
 !          NONE.
 !---------------------------------------------------------------------------
+use parkind1, only : jprb
 USE odb_module
 implicit none
 INTEGER(4) :: NTDLST ( 20000), NTDEXP( 20000)
@@ -3308,8 +3318,8 @@ INTEGER(4) :: NTDLEN, NTDEXL
 INTEGER(4) :: IDIM1 ,IDIM2
 INTEGER(4) :: pressure_code
 INTEGER(4) :: js
-REAL(8)    :: bias_correction
-REAL(8)    :: VALUES(80000)
+REAL(KIND=JPRB)    :: bias_correction
+REAL(KIND=JPRB)    :: VALUES(80000)
 CHARACTER(LEN=64) CNAMES( 20000)
 
 !---------------------------------------------------------------------------
@@ -3338,14 +3348,15 @@ END SUBROUTINE put_bias
 !
 !
 SUBROUTINE feedbody(kh,cdtblname,kpoolno,kd,p,k_history_len,kout)
+use parkind1, only : jprb
 USE odb_module
 implicit none
 INTEGER(4), intent(in)      :: kh,kpoolno,kd,k_history_len,kout
-REAL(8),intent(in)          :: p(k_history_len,0:kd)
+REAL(KIND=JPRB),intent(in)          :: p(k_history_len,0:kd)
 character(len=*),intent(in) :: cdtblname
 INTEGER(4)                  :: ip, ic, jpr
 INTEGER(4)                  :: irows, icols, iadd
-REAL(8), ALLOCATABLE        :: x(:,:)
+REAL(KIND=JPRB), ALLOCATABLE        :: x(:,:)
 ip = kpoolno
 write(kout,'('' feedbody; START FEED: '',A)') trim(cdtblname)
 ic = ODB_getsize(kh,cdtblname,irows,icols,poolno=ip)
@@ -3368,6 +3379,7 @@ SUBROUTINE append_db(cdbname,kh,&
                     &CDTBLE1,ptble1,kcols_tble1,&
                     &CDTBLE2,ptble2,kcols_tble2,&
                     &kmyproc,knproc,kpool,k_history_len,kout)
+use parkind1, only : jprb
 USE odb_module
 implicit none
 INTEGER(4) :: kmyproc, knproc, kpool, k_history_len, kout
@@ -3375,8 +3387,8 @@ INTEGER(4) :: jp, kh, ip, jc
 INTEGER(4) :: kcols_tble1, kcols_tble2
 INTEGER(4) :: irows_tble1, icols_tble1
 INTEGER(4) :: irows_tble2, icols_tble2
-REAL(8)       ptble1(0:kcols_tble1)
-REAL(8)       ptble2(k_history_len,0:kcols_tble2)
+REAL(KIND=JPRB)       ptble1(0:kcols_tble1)
+REAL(KIND=JPRB)       ptble2(k_history_len,0:kcols_tble2)
 INTEGER(4) :: nra, ic
 character(len=64) :: cdbname, cdtble1, cdtble2
 write(kout,'('' APPEND DB '')')
@@ -3399,10 +3411,11 @@ END SUBROUTINE append_db
 !
 !
 SUBROUTINE update_col(pxy,px,krows,kcols,kpos)
+use parkind1, only : jprb
 implicit none
 INTEGER(4), intent(in) :: krows,kcols,kpos
-REAL(8), intent(in)    :: px(kcols)
-REAL(8), intent(inout) :: pxy(krows,0:kcols)
+REAL(KIND=JPRB), intent(in)    :: px(kcols)
+REAL(KIND=JPRB), intent(inout) :: pxy(krows,0:kcols)
 INTEGER(4) jc
 column_loop: do jc = 1 , kcols
   print *,jc,px(jc),kpos,pxy(kpos,jc)
@@ -3499,13 +3512,14 @@ subroutine hdr_body_update(ipos,pmdi,cdstid,LDKALMAN,LDOI,ldcold,k_history_len,&
 
 !          NONE.
 !---------------------------------------------------------------------------
+use parkind1, only : jprb
 USE odb_module
 USE PsBIAS_view_var_index
 IMPLICIT NONE
 INTEGER(4) Irows_view1, Icols_view1, Irows_view2, Icols_view2
-REAL(8) zhdr (Irows_view1,0:Icols_view1)
-REAL(8) zbody(Irows_view2,0:Icols_view2)
-REAL(8) lat, LON
+REAL(KIND=JPRB) zhdr (Irows_view1,0:Icols_view1)
+REAL(KIND=JPRB) zbody(Irows_view2,0:Icols_view2)
+REAL(KIND=JPRB) lat, LON
 INTEGER(4) ILNKH2B(Irows_view1+1)
 INTEGER(4) jb, ib, ipos, k_history_len
 INTEGER(4) date, time, OBTYPE, cdTYPE
@@ -3525,30 +3539,30 @@ INTEGER(8) current_DATE, current_TIME, current_DATE_TIME, IN_date, IN_TIME, in_D
 
 character(len=8)  cdstid, clstid
 
-REAL(8) zstid
-REAL(8) departure    , departure_old
+REAL(KIND=JPRB) zstid
+REAL(KIND=JPRB) departure    , departure_old
 
-REAL(8) kl_bias_estimate, kl_bias_estimate_old
-REAL(8) kl_variance     , kl_variance_old
-REAL(8) kl_obs_err      , kl_obs_err_old
-REAL(8) kl_W1
-REAL(8) covariance
-REAL(8) oi_bias_estimate, oi_bias_estimate_old
-REAL(8) oi_variance     , oi_variance_old
-REAL(8) oi_obs_err      , oi_obs_err_old
-REAL(8) oi_W1
-REAL(8) oi_q            , oi_e
-REAL(8) bias_applied
+REAL(KIND=JPRB) kl_bias_estimate, kl_bias_estimate_old
+REAL(KIND=JPRB) kl_variance     , kl_variance_old
+REAL(KIND=JPRB) kl_obs_err      , kl_obs_err_old
+REAL(KIND=JPRB) kl_W1
+REAL(KIND=JPRB) covariance
+REAL(KIND=JPRB) oi_bias_estimate, oi_bias_estimate_old
+REAL(KIND=JPRB) oi_variance     , oi_variance_old
+REAL(KIND=JPRB) oi_obs_err      , oi_obs_err_old
+REAL(KIND=JPRB) oi_W1
+REAL(KIND=JPRB) oi_q            , oi_e
+REAL(KIND=JPRB) bias_applied
 
-REAL(8) value       , pressure
-REAL(8) alt         , modoro         , anmh           , barh
-REAL(8) pmdi
-REAL(8) b_dep     (k_history_len)
-REAL(8) b_kl_bias (k_history_len), b_kl_w      (k_history_len), b_kl_v      (k_history_len)
-REAL(8) b_kl_o_e  (k_history_len), b_kl_c      (k_history_len)
-REAL(8) b_oi_bias (k_history_len), b_oi_w      (k_history_len), b_oi_v      (k_history_len)
-REAL(8) b_oi_o_e  (k_history_len), b_oi_q      (k_history_len), b_oi_e      (k_history_len)
-REAL(8) B_biascorr(k_history_len), B_biascorr_a(k_history_len)
+REAL(KIND=JPRB) value       , pressure
+REAL(KIND=JPRB) alt         , modoro         , anmh           , barh
+REAL(KIND=JPRB) pmdi
+REAL(KIND=JPRB) b_dep     (k_history_len)
+REAL(KIND=JPRB) b_kl_bias (k_history_len), b_kl_w      (k_history_len), b_kl_v      (k_history_len)
+REAL(KIND=JPRB) b_kl_o_e  (k_history_len), b_kl_c      (k_history_len)
+REAL(KIND=JPRB) b_oi_bias (k_history_len), b_oi_w      (k_history_len), b_oi_v      (k_history_len)
+REAL(KIND=JPRB) b_oi_o_e  (k_history_len), b_oi_q      (k_history_len), b_oi_e      (k_history_len)
+REAL(KIND=JPRB) B_biascorr(k_history_len), B_biascorr_a(k_history_len)
 
 
 LOGICAL LDKALMAN, LDOI, ldcold
@@ -3823,14 +3837,15 @@ subroutine hdr_body_append(cdstid,pmdi,nrows_tble1,LDKALMAN,LDOI,k_history_len,&
 
 !          NONE.
 !---------------------------------------------------------------------------
+use parkind1, only : jprb
 USE PsBIAS_table_var_index
 IMPLICIT NONE
 INTEGER(4) k_history_len
-REAL(8) lat, LON, modoro, alt, anmh, barh
-REAL(8) zstid
+REAL(KIND=JPRB) lat, LON, modoro, alt, anmh, barh
+REAL(KIND=JPRB) zstid
 INTEGER(4) nrows_tble1, icols_tble1, icols_tble2
-REAL(8) zhdr_row (0:icols_tble1)
-REAL(8) zbody_row(k_history_len,0:icols_tble2)
+REAL(KIND=JPRB) zhdr_row (0:icols_tble1)
+REAL(KIND=JPRB) zbody_row(k_history_len,0:icols_tble2)
 INTEGER(4) date, time, OBTYPE, cdTYPE
 INTEGER(4) ppcode, vert_co_type , varno
 INTEGER(4) bcinfo
@@ -3841,21 +3856,21 @@ character(len=8)  cdstid
 
 INTEGER(4) bufr_type,bufr_subtype,station_type, inst_type
 
-REAL(8) departure       , departure_old
+REAL(KIND=JPRB) departure       , departure_old
 
-REAL(8) kl_bias_estimate, kl_bias_estimate_old
-REAL(8) bias_applied
-REAL(8) kl_variance     , kl_variance_old
-REAL(8) kl_obs_err      , kl_obs_err_old
-REAL(8) kl_W1
-REAL(8) covariance
-REAL(8) oi_bias_estimate, oi_bias_estimate_old
-REAL(8) oi_variance     , oi_variance_old
-REAL(8) oi_obs_err      , oi_obs_err_old
-REAL(8) oi_W1
-REAL(8) SIGMA_Q      , BIAS_ERR_E
-REAL(8) value        , pressure
-REAL(8) pmdi
+REAL(KIND=JPRB) kl_bias_estimate, kl_bias_estimate_old
+REAL(KIND=JPRB) bias_applied
+REAL(KIND=JPRB) kl_variance     , kl_variance_old
+REAL(KIND=JPRB) kl_obs_err      , kl_obs_err_old
+REAL(KIND=JPRB) kl_W1
+REAL(KIND=JPRB) covariance
+REAL(KIND=JPRB) oi_bias_estimate, oi_bias_estimate_old
+REAL(KIND=JPRB) oi_variance     , oi_variance_old
+REAL(KIND=JPRB) oi_obs_err      , oi_obs_err_old
+REAL(KIND=JPRB) oi_W1
+REAL(KIND=JPRB) SIGMA_Q      , BIAS_ERR_E
+REAL(KIND=JPRB) value        , pressure
+REAL(KIND=JPRB) pmdi
 
 LOGICAL LDKALMAN, LDOI
 
@@ -4113,11 +4128,12 @@ subroutine get_ecma_conv(kh,cdview1,cdview2,kpool,&
 
 !          NONE.
 !---------------------------------------------------------------------------
+use parkind1, only : jprb
 use odb_MODULE
 use ECMA_view_var_index
 implicit none
 integer(4) ic, j, nrows1, ncols1, nrows2, ncols2,itotnrows1
-real(8)  robhdr(nrows1, 0:ncols1), robody(nrows2, 0:ncols2)
+real(kind=jprb)  robhdr(nrows1, 0:ncols1), robody(nrows2, 0:ncols2)
 integer(4) MLNKH2B(nrows1+1), MOBHDR(nrows1)
 integer(4) IOBTYPEA(itotnrows1), ICDTYPEA(itotnrows1)
 integer(4) IDATEA  (itotnrows1), ITIMEA(itotnrows1)
@@ -4144,15 +4160,15 @@ integer(4) synop, dribu, ps_varno
 character(len=64) cdview1,cdview2
 character(len=8) CLSTIDA(itotnrows1)
 character(len=8) CLSTID
-real(8) zpi,zdg,zlat, zlon, zalt, zmodoro, zanm_h, zbar_h, rnlat,rslat,rwlon,relon
-real(8) zlata(itotnrows1), zlona(itotnrows1)
-real(8) zalta(itotnrows1), zmodoroa(itotnrows1), zanm_ha(itotnrows1), zbar_ha(itotnrows1)
-real(8) zva(itotnrows1), zpa(itotnrows1)
-real(8) zomfa(itotnrows1), zfera(itotnrows1)
-real(8) bicoa(itotnrows1), zomaa(itotnrows1)
-real(8) zv, zp, zomf, zfge, bico, zomfaux
-real(8) zprl, zoma, zoer, zfer, zper, zrer, rmdi
-real(8) alt_m_mo_limit, alt_limit, ref, limit
+real(kind=jprb) zpi,zdg,zlat, zlon, zalt, zmodoro, zanm_h, zbar_h, rnlat,rslat,rwlon,relon
+real(kind=jprb) zlata(itotnrows1), zlona(itotnrows1)
+real(kind=jprb) zalta(itotnrows1), zmodoroa(itotnrows1), zanm_ha(itotnrows1), zbar_ha(itotnrows1)
+real(kind=jprb) zva(itotnrows1), zpa(itotnrows1)
+real(kind=jprb) zomfa(itotnrows1), zfera(itotnrows1)
+real(kind=jprb) bicoa(itotnrows1), zomaa(itotnrows1)
+real(kind=jprb) zv, zp, zomf, zfge, bico, zomfaux
+real(kind=jprb) zprl, zoma, zoer, zfer, zper, zrer, rmdi
+real(kind=jprb) alt_m_mo_limit, alt_limit, ref, limit
 
 logical ll_include_gross_error
 
@@ -4581,11 +4597,12 @@ subroutine GET_OLD_BIAS_PARAMS(kpos,pmdi,ldcold,LDKALMAN,LDOI,&
 !          NONE.
 !---------------------------------------------------------------------------
 
+use parkind1, only : jprb
 USE PsBIAS_view_var_index
 IMPLICIT NONE
 INTEGER(4) Irows_view1, Icols_view1, Irows_view2, Icols_view2
-REAL(8) zhdr (Irows_view1,0:Icols_view1)
-REAL(8) zbody(Irows_view2,0:Icols_view2)
+REAL(KIND=JPRB) zhdr (Irows_view1,0:Icols_view1)
+REAL(KIND=JPRB) zbody(Irows_view2,0:Icols_view2)
 INTEGER(4) ILNKH2B(Irows_view1+1)
 INTEGER(4) Ihdr   (Irows_view1  )
 INTEGER(4) kdate, ktime, kpos
@@ -4593,18 +4610,18 @@ INTEGER(4) ipos, jbias, jb
 INTEGER(4) info_tmp, kl_bias_flag, OI_bias_flag
 character(len=8)  clstid
 
-REAL(8) departure       , departure_old
-REAL(8) kl_bias_estimate, kl_bias_estimate_old
-REAL(8) kl_variance     , kl_variance_old
-REAL(8) kl_obs_err      , kl_obs_err_old
-REAL(8) kl_W1
-REAL(8) covariance
-REAL(8) oi_bias_estimate, oi_bias_estimate_old
-REAL(8) oi_variance     , oi_variance_old
-REAL(8) oi_obs_err      , oi_obs_err_old
-REAL(8) oi_W1
-REAL(8) SIGMA_Q      , BIAS_ERR_E
-REAL(8) pmdi
+REAL(KIND=JPRB) departure       , departure_old
+REAL(KIND=JPRB) kl_bias_estimate, kl_bias_estimate_old
+REAL(KIND=JPRB) kl_variance     , kl_variance_old
+REAL(KIND=JPRB) kl_obs_err      , kl_obs_err_old
+REAL(KIND=JPRB) kl_W1
+REAL(KIND=JPRB) covariance
+REAL(KIND=JPRB) oi_bias_estimate, oi_bias_estimate_old
+REAL(KIND=JPRB) oi_variance     , oi_variance_old
+REAL(KIND=JPRB) oi_obs_err      , oi_obs_err_old
+REAL(KIND=JPRB) oi_W1
+REAL(KIND=JPRB) SIGMA_Q      , BIAS_ERR_E
+REAL(KIND=JPRB) pmdi
 
 LOGICAL ldcold, ldkalman, ldoi
 LOGICAL ll_cold_start_flagged
@@ -4734,26 +4751,27 @@ subroutine cold_start(departure         ,departure_old         ,&
 !          NONE.
 !---------------------------------------------------------------------------
 
+use parkind1, only : jprb
 IMPLICIT NONE
 
 INTeger(4) kout
 
-REAL(8) departure       , departure_old
+REAL(KIND=JPRB) departure       , departure_old
 
-REAL(8) kl_bias_estimate, kl_bias_estimate_old
-REAL(8) kl_variance     , kl_variance_old
-REAL(8) kl_obs_err      , kl_obs_err_old
-REAL(8) kl_departure    , kl_departure_old
-REAL(8) kl_W1
-REAL(8) covariance
+REAL(KIND=JPRB) kl_bias_estimate, kl_bias_estimate_old
+REAL(KIND=JPRB) kl_variance     , kl_variance_old
+REAL(KIND=JPRB) kl_obs_err      , kl_obs_err_old
+REAL(KIND=JPRB) kl_departure    , kl_departure_old
+REAL(KIND=JPRB) kl_W1
+REAL(KIND=JPRB) covariance
 
-REAL(8) oi_bias_estimate,oi_bias_estimate_old
-REAL(8) oi_variance     , oi_variance_old
-REAL(8) oi_obs_err      , oi_obs_err_old
-REAL(8) oi_W1
-REAL(8) SIGMA_Q      , BIAS_ERR_E
-REAL(8) oi_ERR_MOD   , oi_ERR_OBS, q_mod
-REAL(8) kl_ERR_MOD   , KL_ERR_OBS
+REAL(KIND=JPRB) oi_bias_estimate,oi_bias_estimate_old
+REAL(KIND=JPRB) oi_variance     , oi_variance_old
+REAL(KIND=JPRB) oi_obs_err      , oi_obs_err_old
+REAL(KIND=JPRB) oi_W1
+REAL(KIND=JPRB) SIGMA_Q      , BIAS_ERR_E
+REAL(KIND=JPRB) oi_ERR_MOD   , oi_ERR_OBS, q_mod
+REAL(KIND=JPRB) kl_ERR_MOD   , KL_ERR_OBS
 
 LOGICAL LLPRINT_E, LLPRINT_C
 LOGICAL ld_zero_cold_start, ld_milan_values_4_cold
@@ -5247,12 +5265,13 @@ subroutine long_term_stat(pmdi,kout,max_body_len,&
 
 !          NONE.
 !---------------------------------------------------------------------------
+use parkind1, only : jprb
 USE PsBIAS_view_var_index
 IMPLICIT NONE
 INTEGER(4) Irows_view1, Icols_view1, Irows_view2, Icols_view2
 INTEGER(4) max_body_len, kout, sample_size,in_sample_size
-REAL(8) zhdr (Irows_view1,0:Icols_view1)
-REAL(8) zbody(Irows_view2,0:Icols_view2)
+REAL(KIND=JPRB) zhdr (Irows_view1,0:Icols_view1)
+REAL(KIND=JPRB) zbody(Irows_view2,0:Icols_view2)
 INTEGER(4) ILNKH2B(Irows_view1+1)
 INTEGER(4) jb, ib, jpos, ipos, itake, iset, jc, ic
 INTEGER(4) b_date (max_body_len), b_time(max_body_len)
@@ -5262,15 +5281,15 @@ INTEGER(4) cold, dupli, q_dupli, CODE_SW, inst_CH, ps_code_ch, KL_FLG, OI_FLG, A
 INTEGER(4) icount_start, icount_END
 
 
-REAL(8) pmdi
-REAL(8) b_dep    (max_body_len)
-REAL(8) b_kl_bias(max_body_len), b_kl_w (max_body_len), b_kl_v(max_body_len)
-REAL(8) b_kl_o_e (max_body_len), b_kl_c (max_body_len)
-REAL(8) b_oi_bias(max_body_len), b_oi_w (max_body_len), b_oi_v(max_body_len)
-REAL(8) b_oi_o_e (max_body_len), b_oi_q (max_body_len), b_oi_e(max_body_len)
-REAL(8) mean_dep, dep_m_mean_sq, mean_kl_bias, std, rms, mean_oi_bias, dep_acc
-REAL(8) dep_acc_sq, oi_bias_acc , kl_bias_acc, kl_bias, oi_bias
-REAL(8) zmin_bias_val, min_bias, STD_MULTIPLE
+REAL(KIND=JPRB) pmdi
+REAL(KIND=JPRB) b_dep    (max_body_len)
+REAL(KIND=JPRB) b_kl_bias(max_body_len), b_kl_w (max_body_len), b_kl_v(max_body_len)
+REAL(KIND=JPRB) b_kl_o_e (max_body_len), b_kl_c (max_body_len)
+REAL(KIND=JPRB) b_oi_bias(max_body_len), b_oi_w (max_body_len), b_oi_v(max_body_len)
+REAL(KIND=JPRB) b_oi_o_e (max_body_len), b_oi_q (max_body_len), b_oi_e(max_body_len)
+REAL(KIND=JPRB) mean_dep, dep_m_mean_sq, mean_kl_bias, std, rms, mean_oi_bias, dep_acc
+REAL(KIND=JPRB) dep_acc_sq, oi_bias_acc , kl_bias_acc, kl_bias, oi_bias
+REAL(KIND=JPRB) zmin_bias_val, min_bias, STD_MULTIPLE
 
 LOGICAL ll_mix_stat, ll_oi_stat, ll_bias_min
 LOGICAL ll_leave_out_flagged
@@ -5556,12 +5575,13 @@ subroutine Existing_station_stat(ipos,pmdi,kout,max_body_len,&
 
 !          NONE.
 !---------------------------------------------------------------------------
+use parkind1, only : jprb
 USE PsBIAS_view_var_index
 IMPLICIT NONE
 INTEGER(4) Irows_view1, Icols_view1, Irows_view2, Icols_view2
 INTEGER(4) max_body_len,kout
-REAL(8) zhdr (Irows_view1,0:Icols_view1)
-REAL(8) zbody(Irows_view2,0:Icols_view2)
+REAL(KIND=JPRB) zhdr (Irows_view1,0:Icols_view1)
+REAL(KIND=JPRB) zbody(Irows_view2,0:Icols_view2)
 INTEGER(4) ILNKH2B(Irows_view1+1)
 INTEGER(4) jb, ib, jpos, ipos, itake, iset, jc, ic
 INTEGER(4) b_date (max_body_len), b_time(max_body_len)
@@ -5570,15 +5590,15 @@ INTEGER(4) jstd, jsr, jcal, icount, imiss
 INTEGER(4) cold, dupli, q_dupli, CODE_SW, inst_CH, ps_code_ch, KL_FLG, OI_FLG, AUX
 INTEGER(4) icount_start, icount_END, SAMPLE_SIZE, in_sample_size
 
-REAL(8) pmdi
-REAL(8) b_dep    (max_body_len)
-REAL(8) b_kl_bias(max_body_len), b_kl_w (max_body_len), b_kl_v(max_body_len)
-REAL(8) b_kl_o_e (max_body_len), b_kl_c (max_body_len)
-REAL(8) b_oi_bias(max_body_len), b_oi_w (max_body_len), b_oi_v(max_body_len)
-REAL(8) b_oi_o_e (max_body_len), b_oi_q (max_body_len), b_oi_e(max_body_len)
-REAL(8) mean_dep, dep_m_mean_sq, mean_kl_bias, std, rms, mean_oi_bias, dep_acc
-REAL(8) dep_acc_sq, oi_bias_acc , kl_bias_acc, kl_bias, oi_bias
-REAL(8) zmin_bias_val, min_bias, std_multiple
+REAL(KIND=JPRB) pmdi
+REAL(KIND=JPRB) b_dep    (max_body_len)
+REAL(KIND=JPRB) b_kl_bias(max_body_len), b_kl_w (max_body_len), b_kl_v(max_body_len)
+REAL(KIND=JPRB) b_kl_o_e (max_body_len), b_kl_c (max_body_len)
+REAL(KIND=JPRB) b_oi_bias(max_body_len), b_oi_w (max_body_len), b_oi_v(max_body_len)
+REAL(KIND=JPRB) b_oi_o_e (max_body_len), b_oi_q (max_body_len), b_oi_e(max_body_len)
+REAL(KIND=JPRB) mean_dep, dep_m_mean_sq, mean_kl_bias, std, rms, mean_oi_bias, dep_acc
+REAL(KIND=JPRB) dep_acc_sq, oi_bias_acc , kl_bias_acc, kl_bias, oi_bias
+REAL(KIND=JPRB) zmin_bias_val, min_bias, std_multiple
 
 LOGICAL ll_mix_stat, ll_oi_stat, ll_bias_min
 LOGICAL ll_leave_out_flagged
@@ -5836,12 +5856,13 @@ subroutine New_station_stat(pmdi,kout,max_body_len,&
 
 !          NONE.
 !---------------------------------------------------------------------------
+use parkind1, only : jprb
 USE PsBIAS_view_var_index
 IMPLICIT NONE
 INTEGER(4) Irows_view1, Icols_view1, Irows_view2, Icols_view2
 INTEGER(4) max_body_len, kout, sample_size, in_sample_size
-REAL(8) zhdr (0:Icols_view1)
-REAL(8) zbody(max_body_len,0:Icols_view2)
+REAL(KIND=JPRB) zhdr (0:Icols_view1)
+REAL(KIND=JPRB) zbody(max_body_len,0:Icols_view2)
 INTEGER(4) jb, ib, jpos, ipos, itake, iset, jc, ic
 INTEGER(4) b_date (max_body_len), b_time(max_body_len)
 INTEGER(4) B_bcinfo (max_body_len)
@@ -5849,15 +5870,15 @@ INTEGER(4) jstd, jsr, jcal, icount, imiss
 INTEGER(4) cold, dupli, q_dupli, CODE_SW, inst_CH, ps_code_ch, KL_FLG, OI_FLG, AUX
 INTEGER(4) icount_start, icount_END
 
-REAL(8) pmdi
-REAL(8) b_dep    (max_body_len)
-REAL(8) b_kl_bias(max_body_len), b_kl_w (max_body_len), b_kl_v(max_body_len)
-REAL(8) b_kl_o_e (max_body_len), b_kl_c (max_body_len)
-REAL(8) b_oi_bias(max_body_len), b_oi_w (max_body_len), b_oi_v(max_body_len)
-REAL(8) b_oi_o_e (max_body_len), b_oi_q (max_body_len), b_oi_e(max_body_len)
-REAL(8) mean_dep, dep_m_mean_sq, mean_kl_bias, std, rms, mean_oi_bias, dep_acc
-REAL(8) dep_acc_sq, oi_bias_acc , kl_bias_acc, kl_bias, oi_bias
-REAL(8) zmin_bias_val, min_bias, STD_MULTIPLE
+REAL(KIND=JPRB) pmdi
+REAL(KIND=JPRB) b_dep    (max_body_len)
+REAL(KIND=JPRB) b_kl_bias(max_body_len), b_kl_w (max_body_len), b_kl_v(max_body_len)
+REAL(KIND=JPRB) b_kl_o_e (max_body_len), b_kl_c (max_body_len)
+REAL(KIND=JPRB) b_oi_bias(max_body_len), b_oi_w (max_body_len), b_oi_v(max_body_len)
+REAL(KIND=JPRB) b_oi_o_e (max_body_len), b_oi_q (max_body_len), b_oi_e(max_body_len)
+REAL(KIND=JPRB) mean_dep, dep_m_mean_sq, mean_kl_bias, std, rms, mean_oi_bias, dep_acc
+REAL(KIND=JPRB) dep_acc_sq, oi_bias_acc , kl_bias_acc, kl_bias, oi_bias
+REAL(KIND=JPRB) zmin_bias_val, min_bias, STD_MULTIPLE
 
 LOGICAL ll_mix_stat, ll_oi_stat, ll_bias_min
 LOGICAL ll_leave_out_flagged
@@ -6115,6 +6136,7 @@ subroutine extract_bias(kout,pmdi,&
 
 !          NONE.
 !---------------------------------------------------------------------------
+use parkind1, only : jprb
 USE PsBIAS_view_var_index
 IMPLICIT NONE
 INTEGER, EXTERNAL :: IYMD2CD
@@ -6129,12 +6151,12 @@ INTEGER(4) seqno_list        (KLEN)
 INTEGER(4) bias_correction_on, pressure_code, VALID_DATE, date, days_limit, bias_flag, info_tmp
 INTEGER(4) century_day_ref, century_day_NEW, iret
 
-REAL(8) pmdi
-REAL(8) bias_correction_list (KLEN)
-REAL(8) lat_list             (KLEN)
-REAL(8) lon_list             (KLEN)
-REAL(8) bias_correction, bias_limit
-REAL(8) zhdr (Irows_view1,0:Icols_view1)
+REAL(KIND=JPRB) pmdi
+REAL(KIND=JPRB) bias_correction_list (KLEN)
+REAL(KIND=JPRB) lat_list             (KLEN)
+REAL(KIND=JPRB) lon_list             (KLEN)
+REAL(KIND=JPRB) bias_correction, bias_limit
+REAL(KIND=JPRB) zhdr (Irows_view1,0:Icols_view1)
 
 LOGICAL ll_mix_stat, ll_oi_stat, ll_bias_min
 LOGICAL LDODB_OBS_CODE_TYPES
@@ -6286,6 +6308,7 @@ subroutine store_bias(pmdi,nmdi,kcount,LDODB_OBS_CODE_TYPES,&
 
 !          NONE.
 !---------------------------------------------------------------------------
+use parkind1, only : jprb
 use odb_module
 USE PsBIAS_view_var_index
 IMPLICIT NONE
@@ -6318,11 +6341,11 @@ INTEGER(4) bufr_LAND_SURFACE, bufr_LAND_manual, bufr_LAND_automatic,bufr_LAND_AB
           &                   bufr_SEA_DRIBU, bufr_SEA_BATHY, bufr_SEA_TESAC
 INTEGER(4) reduced_press_code,station_level_press_code,day_limit
 
-REAL(8) pmdi
-REAL(8) bias_correction_list(KLEN)
-REAL(8) bias_correction
+REAL(KIND=JPRB) pmdi
+REAL(KIND=JPRB) bias_correction_list(KLEN)
+REAL(KIND=JPRB) bias_correction
 
-REAL(8) VALUES(80000)
+REAL(KIND=JPRB) VALUES(80000)
 
 
 CHARACTER(LEN=8) clident
@@ -6591,11 +6614,12 @@ END SUBROUTINE store_bias
 !
 !
 subroutine bias_change(pmdi,pd,pb,flag)
+use parkind1, only : jprb
 IMPLICIT NONE
 INTEGER(4) flag
 
-REAL(8) pmdi
-REAL(8) pD, pb, limit
+REAL(KIND=JPRB) pmdi
+REAL(KIND=JPRB) pD, pb, limit
 
 limit             = 2000.
 if(pd > (pb+limit) .OR. &
@@ -6608,10 +6632,11 @@ END SUBROUTINE bias_change
 !
 !
 SUBROUTINE check_departure(departure,bias_estimate,dep_FLAG)
+use parkind1, only : jprb
 IMPLICIT NONE
 INTEGER(4) dep_FLAG
 
-REAL(8) departure, bias_estimate, limit
+REAL(KIND=JPRB) departure, bias_estimate, limit
 
 limit             = 2500
 if(departure > (bias_estimate+limit) .OR. &
@@ -6676,14 +6701,15 @@ SUBROUTINE maintenance_ps_db(CD_Ps_BIAS_DB_NAME,&
 
 !          NONE.
 !---------------------------------------------------------------------------
+use parkind1, only : jprb
 use odb_module
 IMPLICIT NONE
 
 INTEGER(4) :: myproc,nproc,npools,kout
 INTEGER(4) :: no_of_biased_stations
 
-REAL(8),          ALLOCATABLE :: zhdr        (:,:)
-REAL(8),          ALLOCATABLE :: zbody       (:,:)
+REAL(KIND=JPRB),          ALLOCATABLE :: zhdr        (:,:)
+REAL(KIND=JPRB),          ALLOCATABLE :: zbody       (:,:)
 INTEGER(4),       ALLOCATABLE :: Ihdr        (  :)
 INTEGER(4),       ALLOCATABLE :: iLNKH2B     (  :)
 INTEGER(4),       ALLOCATABLE :: list        (  :)
@@ -6739,13 +6765,13 @@ character(len=19) TITLE_4
 character(len=31) TITLE_5,TITLE_6
 character(len=8), ALLOCATABLE :: station_list(:)
 
-REAL(8),          ALLOCATABLE :: bias_correction_list(:)
-REAL(8),          ALLOCATABLE :: lat_LIST            (:)
-REAL(8),          ALLOCATABLE :: lon_LIST            (:)
-REAL(8) rmdi
-REAL(8) bias_value_limit, std_multiple
-REAL(8) AB_RADIUS, AB_STD_MULT
-REAL(8) AB_RNLAT, AB_RSLAT, AB_RWLON, AB_RELON
+REAL(KIND=JPRB),          ALLOCATABLE :: bias_correction_list(:)
+REAL(KIND=JPRB),          ALLOCATABLE :: lat_LIST            (:)
+REAL(KIND=JPRB),          ALLOCATABLE :: lon_LIST            (:)
+REAL(KIND=JPRB) rmdi
+REAL(KIND=JPRB) bias_value_limit, std_multiple
+REAL(KIND=JPRB) AB_RADIUS, AB_STD_MULT
+REAL(KIND=JPRB) AB_RNLAT, AB_RSLAT, AB_RWLON, AB_RELON
 
 lOGICAL Lview1_DONE, Lview2_DONE, ldb_empty, ldb_populate
 lOGICAL ld_redo_bias, ld_redo_stat, ld_update_db
@@ -7263,13 +7289,14 @@ subroutine redo_bias(pmdi,max_body_len,ldkalman,ldoi,&
                     &zbody,Irows_view2,Icols_view2,&
                     &ILNKH2B,&
                     &cdstidrq,day_limit,kout)
+use parkind1, only : jprb
 USE PsBIAS_view_var_index
 IMPLICIT NONE
 INTEGER, EXTERNAL :: IYMD2CD
 INTEGER(4) Irows_view1, Icols_view1, Irows_view2, Icols_view2
 INTEGER(4) max_body_len, kout, day_limit
-REAL(8) zhdr (Irows_view1,0:Icols_view1)
-REAL(8) zbody(Irows_view2,0:Icols_view2)
+REAL(KIND=JPRB) zhdr (Irows_view1,0:Icols_view1)
+REAL(KIND=JPRB) zbody(Irows_view2,0:Icols_view2)
 INTEGER(4) ILNKH2B(Irows_view1+1)
 INTEGER(4) jb, ib, jpos, ipos, itake, iset, jpick, ipick, jc, ic
 INTEGER(4) b_date (max_body_len), b_time   (max_body_len)
@@ -7283,23 +7310,23 @@ INTEGER(4) cold, dupli, q_dupli, CODE_SW, inst_CH, ps_code_ch, KL_FLG, OI_FLG, A
 INTEGER(4) century_day_ref, century_day_NEW, IRET
 INTEGER(4) dep_FLAG
 
-REAL(8) pmdi
-REAL(8) b_dep    (max_body_len)
-REAL(8) b_kl_bias(max_body_len), b_kl_w(max_body_len),b_kl_v(max_body_len)
-REAL(8) b_kl_o_e(max_body_len), b_kl_c(max_body_len)
-REAL(8) b_oi_bias(max_body_len), b_oi_w(max_body_len),b_oi_v(max_body_len), b_oi_o_e(max_body_len)
-REAL(8) b_oi_q(max_body_len), b_oi_e(max_body_len)
-REAL(8) kl_bias_estimate, kl_bias_estimate_old
-REAL(8) departure, departure_old
-REAL(8) kl_variance, kl_variance_old
-REAL(8) kl_obs_err, kl_obs_err_OLD
-REAL(8) kl_w1
-REAL(8) oi_bias_estimate, oi_bias_estimate_old
-REAL(8) oi_variance, oi_variance_old
-REAL(8) oi_obs_err, oi_obs_err_OLD
-REAL(8) oi_w1
-REAL(8) covariance,SIGMA_Q, BIAS_ERR_E
-REAL(8) dep_acc_sq, oi_bias_acc , kl_bias_acc, kl_bias, oi_bias
+REAL(KIND=JPRB) pmdi
+REAL(KIND=JPRB) b_dep    (max_body_len)
+REAL(KIND=JPRB) b_kl_bias(max_body_len), b_kl_w(max_body_len),b_kl_v(max_body_len)
+REAL(KIND=JPRB) b_kl_o_e(max_body_len), b_kl_c(max_body_len)
+REAL(KIND=JPRB) b_oi_bias(max_body_len), b_oi_w(max_body_len),b_oi_v(max_body_len), b_oi_o_e(max_body_len)
+REAL(KIND=JPRB) b_oi_q(max_body_len), b_oi_e(max_body_len)
+REAL(KIND=JPRB) kl_bias_estimate, kl_bias_estimate_old
+REAL(KIND=JPRB) departure, departure_old
+REAL(KIND=JPRB) kl_variance, kl_variance_old
+REAL(KIND=JPRB) kl_obs_err, kl_obs_err_OLD
+REAL(KIND=JPRB) kl_w1
+REAL(KIND=JPRB) oi_bias_estimate, oi_bias_estimate_old
+REAL(KIND=JPRB) oi_variance, oi_variance_old
+REAL(KIND=JPRB) oi_obs_err, oi_obs_err_OLD
+REAL(KIND=JPRB) oi_w1
+REAL(KIND=JPRB) covariance,SIGMA_Q, BIAS_ERR_E
+REAL(KIND=JPRB) dep_acc_sq, oi_bias_acc , kl_bias_acc, kl_bias, oi_bias
 
 lOGICAL LLPRINT_E, LLPRINT_C, L_kl_NEW_c, ll_cold, llbias
 lOGICAL ll_gap_only, l_zero_cold_start, l_milan_values_4_cold, ll_cold_done
@@ -7562,13 +7589,14 @@ subroutine diagno(kmdi,pmdi,kout,max_body_len,LD_GLO,cddo,&
                  &clstat_list,list,entry,ps_code,&
                  &ILNKH2B,&
                  &CDSTIDRQ)
+use parkind1, only : jprb
 USE PsBIAS_view_var_index
 IMPLICIT NONE
 INTEGER, EXTERNAL :: IYMD2CD
 INTEGER(4) Irows_view1, Icols_view1, Irows_view2, Icols_view2
 INTEGER(4) max_body_len
-REAL(8) zhdr (Irows_view1,0:Icols_view1)
-REAL(8) zbody(Irows_view2,0:Icols_view2)
+REAL(KIND=JPRB) zhdr (Irows_view1,0:Icols_view1)
+REAL(KIND=JPRB) zbody(Irows_view2,0:Icols_view2)
 INTEGER(4) ILNKH2B(Irows_view1+1)
 INTEGER(4) list(Irows_view1),entry(Irows_view1,10),ps_code(Irows_view1,10)
 INTEGER(4) jb, ib, jpos, ipos, itake, iset, jpick, ipick, jc, ic
@@ -7590,25 +7618,25 @@ INTEGER(4) IfinfD, ifgcfD, idecfD, ivacfD, iblkfD, irdbpfD, irdbvfD
 INTEGER(4) icnd1, icnd2, IRET, igap_count, i_bias_on, I_sample
 INTEGER(4) jblanc, jdash, icount_dash, ibi_on, I_S_S
 
-REAL(8) pmdi
-REAL(8) b_dep    (max_body_len)
-REAL(8) b_kl_bias(max_body_len), b_kl_w(max_body_len),b_kl_v(max_body_len)
-REAL(8) b_kl_o_e (max_body_len), b_kl_c(max_body_len)
-REAL(8) b_oi_bias(max_body_len), b_oi_w(max_body_len),b_oi_v(max_body_len)
-REAL(8) b_oi_o_e (max_body_len), b_oi_q(max_body_len), b_oi_e(max_body_len)
-REAL(8) B_bias   (max_body_len), B_bias_app(max_body_len)
-REAL(8) kl_bias_estimate, kl_bias_estimate_old
-REAL(8) departure, departure_old
-REAL(8) kl_variance, kl_variance_old
-REAL(8) kl_obs_err, kl_obs_err_OLD
-REAL(8) kl_w1
-REAL(8) oi_bias_estimate, oi_bias_estimate_old
-REAL(8) oi_variance, oi_variance_old
-REAL(8) oi_obs_err, oi_obs_err_OLD
-REAL(8) oi_w1
-REAL(8) dep_cor
-REAL(8) covarinace,SIGMA_Q, BIAS_ERR_E
-REAL(8) dep_acc_sq, oi_bias_acc , kl_bias_acc, kl_bias, oi_bias
+REAL(KIND=JPRB) pmdi
+REAL(KIND=JPRB) b_dep    (max_body_len)
+REAL(KIND=JPRB) b_kl_bias(max_body_len), b_kl_w(max_body_len),b_kl_v(max_body_len)
+REAL(KIND=JPRB) b_kl_o_e (max_body_len), b_kl_c(max_body_len)
+REAL(KIND=JPRB) b_oi_bias(max_body_len), b_oi_w(max_body_len),b_oi_v(max_body_len)
+REAL(KIND=JPRB) b_oi_o_e (max_body_len), b_oi_q(max_body_len), b_oi_e(max_body_len)
+REAL(KIND=JPRB) B_bias   (max_body_len), B_bias_app(max_body_len)
+REAL(KIND=JPRB) kl_bias_estimate, kl_bias_estimate_old
+REAL(KIND=JPRB) departure, departure_old
+REAL(KIND=JPRB) kl_variance, kl_variance_old
+REAL(KIND=JPRB) kl_obs_err, kl_obs_err_OLD
+REAL(KIND=JPRB) kl_w1
+REAL(KIND=JPRB) oi_bias_estimate, oi_bias_estimate_old
+REAL(KIND=JPRB) oi_variance, oi_variance_old
+REAL(KIND=JPRB) oi_obs_err, oi_obs_err_OLD
+REAL(KIND=JPRB) oi_w1
+REAL(KIND=JPRB) dep_cor
+REAL(KIND=JPRB) covarinace,SIGMA_Q, BIAS_ERR_E
+REAL(KIND=JPRB) dep_acc_sq, oi_bias_acc , kl_bias_acc, kl_bias, oi_bias
 
 lOGICAL LLPRINT_E, L_kl_NEW_c, ll_cold, llbias
 LOGICAL ld_glo, LL_GAP_SET
@@ -8022,6 +8050,7 @@ SUBROUTINE POPULATE_PS_DB(CDdbname,&
 
 !          NONE.
 !---------------------------------------------------------------------------
+use parkind1, only : jprb
 use odb_module
 
 IMPLICIT NONE
@@ -8042,7 +8071,7 @@ character(len=64) CDdbname, cdview1, cdview2, Cdtable1, Cdtable2
 character(len=8)  clstid
 character(len=8)  CL_PSDB_MODE
 
-REAL(8) rmdi
+REAL(KIND=JPRB) rmdi
 LOGICAL ldb_empty
 
 !---------------------------------------------------------------------------
@@ -8289,9 +8318,10 @@ SUBROUTINE populate_db(cdbname,kh,&
 
 !          NONE.
 !---------------------------------------------------------------------------
+use parkind1, only : jprb
 USE odb_module
 implicit none
-REAL(8)       pmdi
+REAL(KIND=JPRB)       pmdi
 INTEGER(4) :: kmyproc, knproc, kpool, K_no_stations, K_i_history_len
 INTEGER(4) :: jp, kh, ip, jc, kout
 INTEGER(4) :: irows_tble1, icols_tble1
@@ -8315,6 +8345,7 @@ END SUBROUTINE populate_db
 !
 !
 SUBROUTINE populaterow(kh,cdtblname,kpoolno,kr,kd,pmdi,K_no_stations,K_i_history_len,kout)
+use parkind1, only : jprb
 USE odb_module
 USE PsBIAS_table_var_index
 implicit none
@@ -8322,11 +8353,11 @@ INTEGER(4), intent(in)      :: kh,kpoolno,kd,kr,K_no_stations,K_i_history_len,ko
 character(len=*),intent(in) :: cdtblname
 INTEGER(4)                  :: ip, ic, jset
 INTEGER(4)                  :: irows, icols, iadd
-REAL(8) zstid
-REAL(8), ALLOCATABLE        :: x(:,:)
+REAL(KIND=JPRB) zstid
+REAL(KIND=JPRB), ALLOCATABLE        :: x(:,:)
 character(len=8)  clstid
 
-REAL(8)       pmdi
+REAL(KIND=JPRB)       pmdi
 ip = kpoolno
 write(kOUT,'('' START to POPULATE TABLE: '',A)') trim(cdtblname)
 ic = ODB_getsize(kh,cdtblname,irows,icols,poolno=ip)
@@ -8353,14 +8384,15 @@ END SUBROUTINE populaterow
 !
 !
 SUBROUTINE populatebody(kh,cdtblname,kpoolno,kr,kd,pmdi,K_no_stations,K_i_history_len,kout)
+use parkind1, only : jprb
 USE odb_module
 implicit none
 INTEGER(4), intent(in)      :: kh,kpoolno,kd,kr,K_no_stations,K_i_history_len,kout
 character(len=*),intent(in) :: cdtblname
 INTEGER(4)                  :: ip, ic, ilen
 INTEGER(4)                  :: irows, icols, iadd
-REAL(8), ALLOCATABLE        :: x(:,:)
-REAL(8)       pmdi
+REAL(KIND=JPRB), ALLOCATABLE        :: x(:,:)
+REAL(KIND=JPRB)       pmdi
 ip = kpoolno
 write(kout,'('' START to POPULATE TABLE: '',A)') trim(cdtblname)
 ic = ODB_getsize(kh,cdtblname,irows,icols,poolno=ip)
@@ -9232,6 +9264,7 @@ SUBROUTINE GETSTID(NOUT,nmdi,KBOBTYP,KBCDTYP,&
 !-----------------------------------------------------------------------
 
 
+use parkind1, only : jprb
 USE odb_module
 IMPLICIT NONE
 
@@ -9257,9 +9290,9 @@ CHARACTER*(*)CDVALS (KDIM1)
 
 !-----------------------------------------------------------------------
 
-REAL(8) :: PVALUES(KDIM1)
+REAL(KIND=JPRB) :: PVALUES(KDIM1)
 
-REAL(8) :: RMDB, EPSBUFR, RUPMLIM, RDWMLIM
+REAL(KIND=JPRB) :: RMDB, EPSBUFR, RUPMLIM, RDWMLIM
 
 
 !     LOCAL INTEGER SCALARS
@@ -9435,6 +9468,7 @@ SUBROUTINE GET_DATE_TIME(NOUT,nmdi,KBOBTYP,KBCDTYP,&
 !-----------------------------------------------------------------------
 
 
+use parkind1, only : jprb
 USE odb_module
 IMPLICIT NONE
 
@@ -9461,9 +9495,9 @@ INTEGER(4) :: bufr_LAND_SURFACE,bufr_LAND_manual,bufr_LAND_automatic,bufr_LAND_A
 
 !-----------------------------------------------------------------------
 
-REAL(8) :: PVALUES(KDIM1)
+REAL(KIND=JPRB) :: PVALUES(KDIM1)
 
-REAL(8) :: RMDB, EPSBUFR, RUPMLIM, RDWMLIM
+REAL(KIND=JPRB) :: RMDB, EPSBUFR, RUPMLIM, RDWMLIM
 
 
 !     LOCAL INTEGER SCALARS
@@ -9626,6 +9660,7 @@ SUBROUTINE GET_obs_code_type(KOUT,KBOBTYP,KBCDTYP,KOBS_TYPE,KCODE_TYPE)
 !-----------------------------------------------------------------------
 
 
+use parkind1, only : jprb
 USE odb_module
 IMPLICIT NONE
 
@@ -9647,7 +9682,7 @@ INTEGER(4) :: KOUT
 !-----------------------------------------------------------------------
 
 
-REAL(8) :: RMDB, EPSBUFR, RUPMLIM, RDWMLIM
+REAL(KIND=JPRB) :: RMDB, EPSBUFR, RUPMLIM, RDWMLIM
 
 
 !     LOCAL INTEGER SCALARS
@@ -9783,6 +9818,7 @@ subroutine anti_buddy_check(kout,pmdi,&
                            &seqno_list,station_list,bias_correction_list,&
                            &lat_list,lon_list,large_sc_bias_list,mark_up_list)
 
+use parkind1, only : jprb
 USE PsBIAS_view_var_index
 IMPLICIT NONE
 INTEGER(4) jpos, ipos,klen, KCOUNT, kout, icount, i_stat_lim
@@ -9792,13 +9828,13 @@ INTEGER(4) mark_up_list      (KLEN)
 INTEGER(4) AB_no_stat
 INTEGER(4) JLIST_1
 
-REAL(8) pmdi, r_dis, r_dis_sq, std_multi, bg_const
-REAL(8) AB_RADIUS, AB_STD_MULT
-REAL(8) AB_RNLAT,AB_RSLAT,AB_RWLON,AB_RELON
-REAL(8) bias_correction_list (KLEN)
-REAL(8) lat_list             (KLEN)
-REAL(8) lon_list             (KLEN)
-REAL(8) rlatn, rlats, rlonw, rlone
+REAL(KIND=JPRB) pmdi, r_dis, r_dis_sq, std_multi, bg_const
+REAL(KIND=JPRB) AB_RADIUS, AB_STD_MULT
+REAL(KIND=JPRB) AB_RNLAT,AB_RSLAT,AB_RWLON,AB_RELON
+REAL(KIND=JPRB) bias_correction_list (KLEN)
+REAL(KIND=JPRB) lat_list             (KLEN)
+REAL(KIND=JPRB) lon_list             (KLEN)
+REAL(KIND=JPRB) rlatn, rlats, rlonw, rlone
 
 
 LOGICAL ld_anti_buddy_2d, ld_anti_buddy_stat_an
@@ -9889,12 +9925,13 @@ END SUBROUTINE anti_buddy_check
 subroutine station_distance(kout,&
                            &plat1,plon1,plat2,plon2,&
                            &pdist)
+use parkind1, only : jprb
 IMPLICIT NONE
 INTEGER(4) kout
-REAL(8) plat1, plon1, plat2, plon2, pdist
-REAL(8) R_Earth, zpi, zdg
-REAL(8) zlat1, zlon1, zlat2, zlon2
-REAL(8) zt1, zt2, zt3, zt
+REAL(KIND=JPRB) plat1, plon1, plat2, plon2, pdist
+REAL(KIND=JPRB) R_Earth, zpi, zdg
+REAL(KIND=JPRB) zlat1, zlon1, zlat2, zlon2
+REAL(KIND=JPRB) zt1, zt2, zt3, zt
 
 R_Earth =   6371.
 zpi     = 2.*ASIN(1.)
@@ -9923,15 +9960,16 @@ subroutine bias_2d_anal(kout,pmdi,kcount_in,&
                        &k_seqno,Cd_station_list,p_bias,&
                        &p_lat,p_lon,large_sc_bias_list,mark_up_list,&
                        &std_multi,k_stat_lim,p_dis,p_dis_sq,bg_const )
+use parkind1, only : jprb
 IMPLICIT NONE
 INTEGER(4) kcount_in, kout, k_stat_lim
 INTEGER(4) icount_c_b, icount_c_UN, icount_c, icount_unc, icount_out, icount_loc
 INTEGER(4) jlist_1, jlist_2
 INTEGER(4) large_sc_bias_list(kcount_in), k_seqno(kcount_in), mark_up_list(kcount_in)
-REAL(8)    p_bias(kcount_in), p_lat(kcount_in), p_lon(kcount_in)
-REAL(8)    std_multi, p_dis, p_dis_sq, bg_const, pmdi
-REAL(8)    W_T_D_SUM, W, D, A_B, W_SUM, zbias_acc, zbias_acc_sq
-REAL(8)    znom, dnom, zdistance, zbias_av, std, av_m, av_p
+REAL(KIND=JPRB)    p_bias(kcount_in), p_lat(kcount_in), p_lon(kcount_in)
+REAL(KIND=JPRB)    std_multi, p_dis, p_dis_sq, bg_const, pmdi
+REAL(KIND=JPRB)    W_T_D_SUM, W, D, A_B, W_SUM, zbias_acc, zbias_acc_sq
+REAL(KIND=JPRB)    znom, dnom, zdistance, zbias_av, std, av_m, av_p
 CHARACTER(LEN=8 ) Cd_station_list(kcount_in)
 
 
@@ -10035,15 +10073,16 @@ subroutine bias_stat_anal(kout,pmdi,kcount_in,&
                           &p_lat,p_lon,large_sc_bias_list,mark_up_list,&
                           &std_multi,k_stat_lim,p_dis      )
 
+use parkind1, only : jprb
 IMPLICIT NONE
 INTEGER(4) kcount_in, kout, k_stat_lim
 INTEGER(4) large_sc_bias_list(kcount_in), k_seqno(kcount_in), mark_up_list(kcount_in)
 INTEGER(4) icount_c_b, icount_c_UN, icount_c, icount_unc, icount_out, icount_loc
 INTEGER(4) jacc, JLIST_1, JLIST_2
-REAL(8)    p_bias(kcount_in), p_lat(kcount_in), p_lon(kcount_in)
-REAL(8)    std_multi, p_dis, pmdi, zdistance
-REAL(8)    bias, zbias_av, zbias_acc, zbias_acc_sq
-REAL(8)    rms, znom, dnom, std, av_p, av_m
+REAL(KIND=JPRB)    p_bias(kcount_in), p_lat(kcount_in), p_lon(kcount_in)
+REAL(KIND=JPRB)    std_multi, p_dis, pmdi, zdistance
+REAL(KIND=JPRB)    bias, zbias_av, zbias_acc, zbias_acc_sq
+REAL(KIND=JPRB)    rms, znom, dnom, std, av_p, av_m
 
 CHARACTER(LEN=8 ) Cd_station(kcount_in)
 
@@ -10160,9 +10199,10 @@ END SUBROUTINE bias_stat_anal
 subroutine CHAREA(plat,plon,&
                  &RNLAT,RSLAT,RWLON,RELON,&
                  &LDOK)
+use parkind1, only : jprb
 IMPLICIT NONE
-REAL(8)    plat, plon
-REAL(8)    RNLAT, RSLAT, RWLON, RELON
+REAL(KIND=JPRB)    plat, plon
+REAL(KIND=JPRB)    RNLAT, RSLAT, RWLON, RELON
 logical    LDOK
 
 LDOK = .false.

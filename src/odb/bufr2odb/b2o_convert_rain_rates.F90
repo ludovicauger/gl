@@ -102,7 +102,7 @@ subset_loop: do while (b2o_next_subset(handle))
 
 
   if (.not.b2o_is_missing(handle, 021036)) then
-     body(jobs,j_obsvalue) = DLOG(b2o_get_real(handle, 021036) * 3.6_JPRB * 1.0e6_JPRB + 1._JPRB)
+     body(jobs,j_obsvalue) = LOG(b2o_get_real(handle, 021036) * 3.6_JPRB * 1.0e6_JPRB + 1._JPRB)
   end if
 
 end do subset_loop

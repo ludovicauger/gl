@@ -37,8 +37,8 @@ REAL                               :: XRILA2   ! Lat. (y) of last input point
 REAL                               :: XRILO2   ! Lon. (x) of last input point
 REAL                               :: XRLAP    ! Latitude of rotated pole
 REAL                               :: XRLOP    ! Longitude of rotated pole
-REAL                               :: XRDY     ! Grid size in Y-direction in degrees
-REAL                               :: XRDX     ! Grid size in X-direction in degrees
+REAL                               :: XRDY     ! Grid distance in Y-direction in degrees, NB: negative if XRILA2 < XRILA1
+REAL                               :: XRDX     ! Grid distance in X-direction in degrees, NB: negative if XRILO2 < XRILO1
 !
 LOGICAL                            :: LRROTPOLE! .TRUE. if pole is rotated
 

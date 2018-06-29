@@ -551,15 +551,17 @@ end subroutine
 subroutine b2o_solar_azimuth(date, time, lat, lon, azimuth) &
     & bind(c, name="codb_solar_azimuth_")
     use, intrinsic :: iso_c_binding
-    real(kind=c_double), intent(in)  :: date, time, lat, lon
-    real(kind=c_double), intent(out) :: azimuth
+    use b2o_common, only : b2o_double
+    real(kind=b2o_double), intent(in)  :: date, time, lat, lon
+    real(kind=b2o_double), intent(out) :: azimuth
 end subroutine
 
 subroutine b2o_solar_zenith(date, time, lat, lon, zenith) &
     & bind(c, name="codb_solar_zenith_")
     use, intrinsic :: iso_c_binding
-    real(kind=c_double), intent(in)  :: date, time, lat, lon
-    real(kind=c_double), intent(out) :: zenith
+    use b2o_common, only : b2o_double
+    real(kind=b2o_double), intent(in)  :: date, time, lat, lon
+    real(kind=b2o_double), intent(out) :: zenith
 end subroutine
 
 subroutine c_f_string(c_string, f_string)

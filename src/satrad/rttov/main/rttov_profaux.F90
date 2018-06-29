@@ -371,7 +371,7 @@ SUBROUTINE rttov_profaux( &
     CALL reciprocal(aux%tr, aux%tr_r)
 
     aux%tw_sqrt = SQRT(aux%tw)
-    aux%tw_sqrt(1,:) = 1e-100_jprb ! DARFIX used for division later...
+    aux%tw_sqrt(1,:) = 1e-35_jprb ! DARFIX used for division later...
     aux%tw_4rt = SQRT(aux%tw_sqrt)
 
     CALL INVSQRT(aux%wr, aux%wr_rsqrt)

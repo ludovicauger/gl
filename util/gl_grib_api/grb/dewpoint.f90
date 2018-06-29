@@ -64,7 +64,7 @@ SUBROUTINE dewpoint(par_ind,nreadkey,readkey,geo,allfld)
 
     DO ix = 1,geo%nlon
 
-       alfa = dlog(rvair*ps(ix,jy)*q2m(ix,jy)/c1es/(q2m(ix,jy)*(rvair-rair)+rair))
+       alfa = log(rvair*ps(ix,jy)*q2m(ix,jy)/c1es/(q2m(ix,jy)*(rvair-rair)+rair))
 
        td2m(ix,jy) = (c3es*tzero-c4es*alfa)/(c3es-alfa)
        td2m(ix,jy) = min(td2m(ix,jy),t2m(ix,jy))

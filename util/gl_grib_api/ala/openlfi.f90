@@ -7,7 +7,7 @@ SUBROUTINE openlfi(fid)
  ! Ulf Andrae, SMHI, 2005,2013
  !
 
- USE glkind, ONLY: jpim,jprb
+ USE glkind, ONLY: jpim,jprb,jprd
  USE typez, ONLY : grib_api_key,geometry
  USE lfi_header
  USE grib_api_list, ONLY : glist,lgribinfo,lgribprint,&
@@ -28,7 +28,7 @@ SUBROUTINE openlfi(fid)
  
  INTEGER(KIND=jpim) :: iret,ilen,ipos,ii,jj,n,i,j,&
                        icc,knrec,gid
- INTEGER(KIND=jprb),ALLOCATABLE :: zz(:)
+ INTEGER(KIND=jpib),ALLOCATABLE :: zz(:)
  INTEGER(KIND=jpim), POINTER :: klun
 
  CHARACTER(LEN=17 ) :: cname
@@ -112,7 +112,7 @@ SUBROUTINE openlfi(fid)
    SELECT CASE (TRIM(cname))
 
    CASE('RPK')
-     rpk = TRANSFER(zz(ii),1.0_jprb)
+     rpk = TRANSFER(zz(ii),1.0_jprd)
      IF ( rpk == 0.0_jprb ) THEN
         ! Mercator
         geo%gridtype = 'mercator'
@@ -126,7 +126,7 @@ SUBROUTINE openlfi(fid)
         WRITE(6,*)'Cannot handle this projection',rpk
      ENDIF
 
-     IF (lgribinfo) WRITE(6,*)'  ',TRIM(cname),' ',TRANSFER(zz(ii),1.0_jprb)
+     IF (lgribinfo) WRITE(6,*)'  ',TRIM(cname),' ',TRANSFER(zz(ii),1.0_jprd)
      CALL store_conf(cname,com,ilen,ii,zz)
    CASE('DTCUR%TDATE')
          IF (outkey%date == -1) THEN
@@ -144,14 +144,14 @@ SUBROUTINE openlfi(fid)
           ! not the forecast length
           ! Use namelist variables to set correct time
           !
-          k%time = FLOOR(TRANSFER(zz(ii),1.0_jprb))/36+ &
-                   MOD(NINT(TRANSFER(zz(ii),1.0_jprb)),3600)/60
+          k%time = FLOOR(TRANSFER(zz(ii),1.0_jprd))/36+ &
+                   MOD(NINT(TRANSFER(zz(ii),1.0_jprd)),3600)/60
           k%endstep = 0
          ELSE
           k%time    = outkey%time
           k%endstep = outkey%endstep
          ENDIF
-         IF (lgribinfo) WRITE(6,*)'  ',TRIM(cname),' ',TRANSFER(zz(ii),1.0_jprb)
+         IF (lgribinfo) WRITE(6,*)'  ',TRIM(cname),' ',TRANSFER(zz(ii),1.0_jprd)
          CALL store_conf(cname,com,ilen,ii,zz)
    CASE('VERSION')
          lfi_version = zz(ii)
@@ -169,33 +169,33 @@ SUBROUTINE openlfi(fid)
          icc = icc + 1
          CALL store_conf(cname,com,ilen,ii,zz)
    CASE('LATORI','LATOR')
-         geo%south    = TRANSFER(zz(ii  ),1.0_jprb)
-         IF (lgribinfo) WRITE(6,*)'  ',TRIM(cname),' ',TRANSFER(zz(ii),1.0_jprb)
+         geo%south    = TRANSFER(zz(ii  ),1.0_jprd)
+         IF (lgribinfo) WRITE(6,*)'  ',TRIM(cname),' ',TRANSFER(zz(ii),1.0_jprd)
          CALL store_conf(cname,com,ilen,ii,zz)
    CASE('LONORI','LONOR')
-         geo%west     = TRANSFER(zz(ii  ),1.0_jprb)
-         IF (lgribinfo) WRITE(6,*)'  ',TRIM(cname),' ',TRANSFER(zz(ii),1.0_jprb)
+         geo%west     = TRANSFER(zz(ii  ),1.0_jprd)
+         IF (lgribinfo) WRITE(6,*)'  ',TRIM(cname),' ',TRANSFER(zz(ii),1.0_jprd)
          CALL store_conf(cname,com,ilen,ii,zz)
    CASE('LAT0')
-         geo%projlat  = TRANSFER(zz(ii  ),1.0_jprb)
-         geo%projlat2 = TRANSFER(zz(ii  ),1.0_jprb)
-         IF (lgribinfo) WRITE(6,*)'  ',TRIM(cname),' ',TRANSFER(zz(ii),1.0_jprb)
+         geo%projlat  = TRANSFER(zz(ii  ),1.0_jprd)
+         geo%projlat2 = TRANSFER(zz(ii  ),1.0_jprd)
+         IF (lgribinfo) WRITE(6,*)'  ',TRIM(cname),' ',TRANSFER(zz(ii),1.0_jprd)
          CALL store_conf(cname,com,ilen,ii,zz)
    CASE('LON0')
-         geo%projlon  = TRANSFER(zz(ii  ),1.0_jprb)
-         IF (lgribinfo) WRITE(6,*)'  ',TRIM(cname),' ',TRANSFER(zz(ii),1.0_jprb)
+         geo%projlon  = TRANSFER(zz(ii  ),1.0_jprd)
+         IF (lgribinfo) WRITE(6,*)'  ',TRIM(cname),' ',TRANSFER(zz(ii),1.0_jprd)
          CALL store_conf(cname,com,ilen,ii,zz)
    CASE('XHAT')
-         geo%dlon = TRANSFER(zz(ii+1),1.0_jprb) - &
-                               TRANSFER(zz(ii  ),1.0_jprb) 
-         IF (lgribinfo) WRITE(6,*)'  ',TRIM(cname),' ',TRANSFER(zz(ii),1.0_jprb)
-         IF (lgribinfo) WRITE(6,*)'  ',TRIM(cname),' ',TRANSFER(zz(ii+1),1.0_jprb)
+         geo%dlon = TRANSFER(zz(ii+1),1.0_jprd) - &
+                               TRANSFER(zz(ii  ),1.0_jprd) 
+         IF (lgribinfo) WRITE(6,*)'  ',TRIM(cname),' ',TRANSFER(zz(ii),1.0_jprd)
+         IF (lgribinfo) WRITE(6,*)'  ',TRIM(cname),' ',TRANSFER(zz(ii+1),1.0_jprd)
          CALL store_conf(cname,com,ilen,ii,zz)
    CASE('YHAT')
-         geo%dlat = TRANSFER(zz(ii+1),1.0_jprb) - &
-                               TRANSFER(zz(ii  ),1.0_jprb) 
-         IF (lgribinfo) WRITE(6,*)'  ',TRIM(cname),' ',TRANSFER(zz(ii),1.0_jprb)
-         IF (lgribinfo) WRITE(6,*)'  ',TRIM(cname),' ',TRANSFER(zz(ii+1),1.0_jprb)
+         geo%dlat = TRANSFER(zz(ii+1),1.0_jprd) - &
+                               TRANSFER(zz(ii  ),1.0_jprd) 
+         IF (lgribinfo) WRITE(6,*)'  ',TRIM(cname),' ',TRANSFER(zz(ii),1.0_jprd)
+         IF (lgribinfo) WRITE(6,*)'  ',TRIM(cname),' ',TRANSFER(zz(ii+1),1.0_jprd)
          CALL store_conf(cname,com,ilen,ii,zz)
    CASE DEFAULT
       IF ( (ilen-ii+1) ==           &
@@ -241,7 +241,7 @@ SUBROUTINE openlfi(fid)
          jj=geo%nlon*geo%nlat
          DO j=1,geo%nlat
           DO i=1,geo%nlon
-              yy(i,j)=TRANSFER(zz( (j-1)*(geo%nlon+2) + i + ii ),1.0_jprb)
+              yy(i,j)=TRANSFER(zz( (j-1)*(geo%nlon+2) + i + ii ),1.0_jprd)
           ENDDO
          ENDDO
 
