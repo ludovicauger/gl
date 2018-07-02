@@ -20,14 +20,14 @@
 
 %env = (
    'LSPSDT'   => { 0 => '.FALSE.' },
-   #'ANAATMO'  => { 0 => '3DVAR' },
-   #'ANASURF'  => { 0 => 'CANARI_OI_MAIN' },
-   #'HWRITUPTIMES' => { 0 => '00-21:3,24-60:6' },
-   #'SWRITUPTIMES' => { 0 => '00-06:3' },
-   #'HH_LIST' => { 0 => '00-21:3' },
-   #'LL_LIST' => { 0 => '36,3' },
+   'ANAATMO'  => { 0 => '3DVAR' },
+   'ANASURF'  => { 0 => 'CANARI_OI_MAIN' },
+   'HWRITUPTIMES' => { 0 => '00-21:3,24-60:6' },
+   'SWRITUPTIMES' => { 0 => '00-06:3' },
+   'HH_LIST' => { 0 => '00-21:3' },
+   'LL_LIST' => { 0 => '36,3' },
    'LSMIXBC'  => { 0 => 'yes' },
-   #'PHYSICS' => [ "arome", "alaro" ],  # Use this for multi-model (in LETKF, HarmonEPS, ...).
+   'PHYSICS' => [ "arome", "alaro" ],  # Use this for multi-model (in LETKF, HarmonEPS, ...).
    'ENSCTL'   => [ '000' ],
    'OBSMONITOR' => { 0 => 'obstat' },
 # SLAFLAG: Forecast length to pick your perturbation end point from
