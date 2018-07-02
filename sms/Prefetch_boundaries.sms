@@ -7,10 +7,6 @@ Call MARS/ECFS to prefetch boundary data for the current date
 
 %end
 
-# Dummy to avoid conflicts in MARS parallel request
-
-MARS_dummy
-
 # Start prefetch
 
 if [ $BDSTRATEGY = "eps_ec" ] ; then
