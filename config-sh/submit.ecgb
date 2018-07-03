@@ -1,17 +1,16 @@
-sub get_job
-{
-
+# -*- cperl -*-
+sub get_job {
 
 @tmp = split('/',shift) or die "No argument given to get_job \n" ;
 $job = pop @tmp ;
 
-# Define submission type and command for ecgb and c2a
+# Define submission type and command for ecgb and cca
 
 # ecgb SLURM
 $submit_type_ecgb ='#SBATCH ' ;
 
-# c2a loadleveler
-$submit_type ='# @ ' ;
+# cca PBS
+$submit_type ='#PBS ' ;
 
 #
 # Define the default background job with keywords
@@ -24,60 +23,8 @@ $submit_type ='# @ ' ;
 'SUBMIT'     => "$jobfile-q > $jobout 2>&1 &",
 'KILL'       => 'KillPid $$',
 'HOST'       => '0',
+'CLIENT'     => 'msms_client',
 ) ;
-
-#
-# Define the default background jobs on C2A
-#
-
- $jobout_c2a = $jobout ;
- $jobout_c2a =~ s/c2a\///;
-
- $backg_host = $ENV{HOST1} ;
- $backg_host =~ s/\-batch//;
-
-%backg_c2a_job= (
-'ZEMPTY'     => '',
-'SMSHOST'    => $ENV{HOST1},
-'SUBMIT'     => "$RSH $backg_host 'bash -s' < $jobfile-q > $jobout 2>&1 &",
-'KILL'       => "$RSH \${HOSTNAME-`uname -n`} $HM_LIB1/scr/KillPid \$\$",
-'HOST'       => '1',
-) ;
-
-$backg_c2a_job{'SUBMIT'} =~ s/gpfs\///g ;
-$backg_c2a_job{'ZPERM'} = "export PERM=$ENV{PERM}" ;
-
-
-#
-# Define the default serial c2a batch job with keywords
-#
-
-
-%serial_c2a_job = (
-'HOST'          => '1',
-'SMSHOST'       => $ENV{HOST1},
-'NODE'          => $submit_type.'node             = 1',
-'RSS'           => $submit_type.'rss_limit        = 25gb',
-'RESOURCES'     => $submit_type.'resources        = ConsumableCPUs(1) ConsumableMemory(12000 MB)',
-'JOB_TYPE'      => $submit_type.'job_type         = parallel',
-'INPUT'         => $submit_type.'input            = /dev/null',
-'CLASS'         => $submit_type.'class            = ns',
-'TASK_PER_NODE' => $submit_type.'tasks_per_node   = 1',
-'NOTIFICATION'  => $submit_type.'notification     = never',
-'ENV'           => $submit_type.'environment      = OMP_NUM_THREADS = 1',
-'OUTPUT'        => $submit_type.'output           = '.$jobout_c2a,
-'ERROR'         => $submit_type.'error            = '.$jobout_c2a,
-'ACCOUNT'       => '',
-'SUBMIT'        => "$RSH $ENV{HOST1} '/usr/lpp/LoadL/full/bin/llsubmit -' < $jobfile-q",
-'KILL'          => "$RSH $ENV{HOST1} /usr/lpp/LoadL/full/bin/llcancel \$LOADL_STEP_ID",
-'ZA_QUEUE'      => $submit_type.'queue',
-'ZNPROC'        => 'export NPROC=1' ,
-'ZNPROCX'       => 'export NPROCX=1' ,
-'ZNPROCY'       => 'export NPROCY=1' ,
-'ZMPPEXEC '     => 'export MPPEXEC=""' ,
-'ZMPPGL'        => 'export MPPGL=""' ,
-'ZEMPTY'        => ''
-);
 
 #
 # Define the default serial batch job for ecgate
@@ -86,10 +33,11 @@ $backg_c2a_job{'ZPERM'} = "export PERM=$ENV{PERM}" ;
 %serial_ecgate_job = (
 'SUBMIT'        => "sbatch $jobfile-q",
 'KILL'          => "scancel \$SLURM_JOB_ID",
+'CLIENT'        => 'msms_client',
 'HOST'          => '0',
 'OUTPUT'        => $submit_type_ecgb.' --output='.$jobout,
 'ERROR'         => $submit_type_ecgb.' --error='.$jobout,
-'ERROR'         => $submit_type_ecgb.' --job-name='.$job,
+'NAME'          => $submit_type_ecgb.' --job-name='.$job,
 'ZNPROC'        => 'export NPROC=1' ,
 'ZNPROCX'       => 'export NPROCX=1' ,
 'ZNPROCY'       => 'export NPROCY=1' ,
@@ -98,73 +46,6 @@ $backg_c2a_job{'ZPERM'} = "export PERM=$ENV{PERM}" ;
 'SMSHOST'       => $ENV{HOST0},
 'ZEMPTY'        => ''
 );
-
-#
-# Define the default parallell batch job with keywords
-# Parallell jobs will run on C2A
-#
-
-# Number of processors, OpenMP threads and pools
-if ( $job eq 'Forecast' ) {
- $nprocx=16;
- $nprocy=16;
-} else {
- $nprocx=8;
- $nprocy=16;
-}
-
-if ( $ENV{IO_SERVER} eq "yes" ){
-  $nproc_io=2;
-}else{
-  $nproc_io=0;
-}
-$nproc = $nprocx * $nprocy ;
-$nproc_fc=$nproc+$nproc_io;
-$ompthr_fc = 1 ;
-$taskspn = 64 / $ompthr_fc;
-
-# Forecast and less memory consuming tasks
-$nodes_low = int(($nproc_fc-1) / $taskspn ) + 1 ;
-$tasks_low = $nproc_fc / $nodes_low ;
-$memory_low = int(50000/$tasks_low)-50 ;
-
-# Assimilation and more memory consuming tasks
-$nodes_high = int(($nproc_fc-1) / 30) + 1 ;
-$tasks_high = int( $nproc_fc / $nodes_high ) ;
-$nproc_high =  $nodes_high * $tasks_high ;
-$memory_high = int(50000/$tasks_high)-50 ;
-$npools= $nproc_high ;
-
-# Canari pools, could be different
-$npools_canari= 4;
-
-# OI_main/SODA omp threads
-$ompthr_oim = 12;
-
-#4DVAR low resolution jobs
-$nprocx4 = $nprocx ;
-$nprocy4 = $nprocy / 2 ;
-$nproc4  = $nprocx4 * $nprocy4 ;
-
-$nodes_high4 = int(($nproc4-1) / 64) + 1 ;
-$tasks_high4 = int( $nproc4 / $nodes_high4 ) ;
-$nproc4 = $nodes_high4 * $tasks_high4 ;
-$memory_high4 = int(50000/$tasks_high4)-50 ;
-
-# Copy the serial c2a job
-%par_job = %serial_c2a_job ;
-
-$par_job{'HOST'}          = 1 ;
-$par_job{'CLASS'}         = $submit_type.'class          = np' ;
-$par_job{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = '.$tasks_low ;
-$par_job{'RESOURCES'}     = $submit_type.'resources      = ConsumableCPUs(1) ConsumableMemory('.$memory_low.' MB)' ;
-$par_job{'NODE'}          = $submit_type.'node           = '.$nodes_low;
-$par_job{'ACCOUNT'}       = $submit_type.'account_no     = '.$ENV{HL_ACCOUNT} ;
-$par_job{'NETWORK'}       = $submit_type.'network.MPI      = sn_all,,us';
-$par_job{'ZNPROC'}        = 'export NPROC='.$nproc;
-$par_job{'ZNPROCX'}       = 'export NPROCX='.$nprocx;
-$par_job{'ZNPROCY'}       = 'export NPROCY='.$nprocy;
-$par_job{'ZNPOOLS'}       = 'export NPOOLS='.$npools;
 
 #
 # Build list of jobs 
@@ -177,7 +58,10 @@ $par_job{'ZNPOOLS'}       = 'export NPOOLS='.$npools;
 #
 
 # Batch jobs on ecgate
-@serial_ecgate_list= ('mSMS','Make_gl_ecgate','Make_monitor',
+@serial_ecgate_list= ('default','mSMS',
+                'Make_gl_simple',
+                'Make_gl_grib_api_simple',
+                'Make_monitor_no_obsmon',
                 'Archive_log','Archive_ecgate',
                 'CollectLogs','Finalize_test_case',
                 'obs_usage_timeseries','sabimon',
@@ -186,171 +70,21 @@ $par_job{'ZNPOOLS'}       = 'export NPOOLS='.$npools;
 
 # Background jobs on ecgate
 @backg_ecgate_list  = ('InitRun','LogProgress','Create_exp',
-                       'SaniDisk');
-
-# Bacjground jobs on c2a
-@backg_c2a_list= ('Wait4file','Boundary_strategy','Prepare_cycle',
-                  'Fetch_assim_data','Archive_fc','Archive_c2a','Cleancycle', 
-                  'Makeup_sync','Makeup_configure','Wrapup',
-                  'ExtractBDclim','Finalize_test_case_host1',
-                  'SaniDisk_host1',
-                  'Build_gmkpack');
-
-# Serial batch jobs on c2a
-@serial_c2a_list = ('default','Listen',
-                'Bator','Bator_conv_sfc','Bator_conv',
-                'Bator_sevb','Bator_amsua','Bator_amsub',
-                'Bator_atms','Bator_iasi','Bator_paob',
-                'Bator_ascat','Bator_radar','Bator_gpsro',
-                'Prep_ini_surfex',
-                'Soda_oi_main','gl_bd','Testbed_comp',
-                'Prepare_pgd_fa','Prepare_pgd_lfi');
-
-# Parallel batch jobs on c2a
-@par_list = ('Dfi','Forecast','Listen4Postpp','e927_bd','Screening','Minim','Build_rootpack',
-	     '4DVprolog','4DVtraj','4DVminim','4DVscreen','fph2l','fpl2h_fg','fpl2h_an','Makeup','Canari');
-
-
-# First guess must be submitted if it is a single obs experiment
-if ( $ENV{SINGLEOBS} ) {
-  if ( $ENV{SINGLEOBS}  == "yes") {
-     @serial_c2a_list = (@serial_c2a_list,'FirstGuess') ;
-  } else {
-     @backg_c2a_list = (@backg_c2a_list,'FirstGuess') ;
-  } ;
-} else {
-  @backg_c2a_list = (@backg_c2a_list,'FirstGuess') ;
-};
-
+                       'Wrapup','SaniDisk','obsmon_sync_stat','CheckMemberOptions');
 
 # Define and fill the job list.
 %job_list    = () ;
-&build_list(('backg_ecgate','backg_c2a','serial_c2a','par','serial_ecgate')) ;
+&build_list(('backg_ecgate','serial_ecgate'));
 
 #
 # Make task specific changes
 #
-
 # mini-SMS itself
-$job_list{'mSMS'}{'NAME'}  = $submit_type_ecgb.'--job-name='.$ENV{EXP};
-$job_list{'mSMS'}{'ENV'}   = $submit_type_ecgb.'--export=NONE';
-$job_list{'mSMS'}{'WDIR'}  = $submit_type_ecgb.'--workdir='.$ENV{HM_DATA};
+$job_list{'mSMS'}{'QUEUE'} = $submit_type_ecgb.' --qos=minisms';
+$job_list{'mSMS'}{'NAME'}  = $submit_type_ecgb.' --job-name='.$ENV{EXP};
+$job_list{'mSMS'}{'ENV'}   = $submit_type_ecgb.' --export=NONE';
+$job_list{'mSMS'}{'WDIR'}  = $submit_type_ecgb.' --workdir='.$ENV{HM_DATA};
 $job_list{'mSMS'}{'ZEMPTY'}= 'cd '.$ENV{HM_DATA};
-
-
-# Screening/Minim
-$job_list{'Screening'}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = '.$tasks_high ;
-$job_list{'Screening'}{'NODE'}          = $submit_type.'node           = '.$nodes_high ;
-$job_list{'Screening'}{'RESOURCES'}     = $submit_type.'resources      = ConsumableCPUs(1) ConsumableMemory('.$memory_high.' MB)' ;
-$job_list{'Screening'}{'ZNPROCX'}       = 'export NPROCX=1';
-$job_list{'Screening'}{'ZNPROCY'}       = 'export NPROCY='.$nproc_high ;
-$job_list{'Screening'}{'ZNPROC'}        = 'export NPROC='.$nproc_high ;
-
-$job_list{'Minim'}{'TASK_PER_NODE'}     = $submit_type.'tasks_per_node = '.$tasks_high ;
-$job_list{'Minim'}{'NODE'}              = $submit_type.'node           = '.$nodes_high ;
-$job_list{'Minim'}{'RESOURCES'}         = $submit_type.'resources      = ConsumableCPUs(1) ConsumableMemory('.$memory_high.' MB)' ;
-$job_list{'Minim'}{'ZNPROCX'}           = 'export NPROCX=1';
-$job_list{'Minim'}{'ZNPROCY'}           = 'export NPROCY='.$nproc_high ;
-$job_list{'Minim'}{'ZNPROC'}            = 'export NPROC='.$nproc_high ;
-
-# 4D-Var
-$job_list{'4DVtraj'}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = '.$tasks_high ;
-$job_list{'4DVtraj'}{'NODE'}          = $submit_type.'node           = '.$nodes_high ;
-$job_list{'4DVtraj'}{'RESOURCES'}     = $submit_type.'resources      = ConsumableCPUs(1) ConsumableMemory('.$memory_high.' MB)' ;
-
-$job_list{'4DVminim'}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = '.$tasks_high4 ;
-$job_list{'4DVminim'}{'NODE'}          = $submit_type.'node           = '.$nodes_high4 ;
-$job_list{'4DVminim'}{'RESOURCES'}     = $submit_type.'resources      = ConsumableCPUs(1) ConsumableMemory('.$memory_high4.' MB)' ;
-$job_list{'4DVminim'}{'ZNPROCX'}       = 'export NPROCX=1' ;
-$job_list{'4DVminim'}{'ZNPROCY'}       = 'export NPROCY='.$nproc4 ;
-$job_list{'4DVminim'}{'ZNPROC'}        = 'export NPROC='.$nproc4 ;
-
-$job_list{'4DVscreen'}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = '.$tasks_high ;
-$job_list{'4DVscreen'}{'NODE'}          = $submit_type.'node           = '.$nodes_high ;
-$job_list{'4DVscreen'}{'RESOURCES'}     = $submit_type.'resources      = ConsumableCPUs(1) ConsumableMemory('.$memory_high.' MB)' ;
-
-# Forecast/Dfi
-$job_list{'Dfi'}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = '.$tasks_low ;
-$job_list{'Dfi'}{'NODE'}          = $submit_type.'node           = '.$nodes_low ;
-$job_list{'Dfi'}{'RESOURCES'}     = $submit_type.'resources      = ConsumableCPUs(1) ConsumableMemory('.$memory_low.' MB)' ;
-$job_list{'Forecast'}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = '.$tasks_low ;
-$job_list{'Forecast'}{'NODE'}          = $submit_type.'node           = '.$nodes_low ;
-$job_list{'Forecast'}{'RESOURCES'}     = $submit_type.'resources      = ConsumableCPUs('.$ompthr_fc.') ConsumableMemory('.$memory_low.' MB)' ;
-$job_list{'Forecast'}{'ENV'}           = $submit_type."environment    = OMP_NUM_THREADS=$ompthr_fc";
-$job_list{'Forecast'}{'ZZOMP'}         = 'export OMP_NUM_THREADS='.$ompthr_fc;
-$job_list{'Forecast'}{'ZZENV'}         = 'export XLSMPOPTS="STACK=134217728"';
-$job_list{'Forecast'}{'ZZMPI1'}        = 'export MP_TASK_AFFINITY=MCM';
-$job_list{'Forecast'}{'ZNPROC_IO'}     = 'export NPROC_IO='.$nproc_io;
-$job_list{'Listen'}{'ZNPROC_IO'}       = 'export NPROC_IO='.$nproc_io;
-
-# Soda_oi_main/SODA
-$job_list{'Soda_oi_main'}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = 1' ;
-$job_list{'Soda_oi_main'}{'NODE'}          = $submit_type.'node           = 1' ;
-$job_list{'Soda_oi_main'}{'RESOURCES'}     = $submit_type.'resources      = ConsumableCPUs('.$ompthr_oim.') ConsumableMemory(12000 MB)' ;
-$job_list{'Soda_oi_main'}{'ENV'}           = $submit_type."environment    = OMP_NUM_THREADS=$ompthr_oim";
-$job_list{'Soda_oi_main'}{'ZZOMP'}         = 'export OMP_NUM_THREADS='.$ompthr_oim;
-
-# Build_rootpack
-$job_list{'Build_rootpack'}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = 16' ;
-$job_list{'Build_rootpack'}{'NODE'}          = $submit_type.'node = 1' ;
-$job_list{'Build_rootpack'}{'RESOURCES'}     = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(3000 MB)' ;
-$job_list{'Build_rootpack'}{'ZNPROC'}        = 'export NPROC=16' ;
-$job_list{'Build_rootpack'}{'ZGMK_THREADS'}  = 'export GMK_THREADS=16' ;
-
-# Makeup
-$job_list{'Makeup'}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = 16' ;
-$job_list{'Makeup'}{'NODE'}          = $submit_type.'node = 1' ;
-$job_list{'Makeup'}{'RESOURCES'}     = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(1000 MB)' ;
-$job_list{'Makeup'}{'ZNPROC'}        = 'export NPROC=16' ;
-
-# Prep_ini_surfex
-$job_list{'Prep_ini_surfex'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(12) ConsumableMemory(16000 MB)' ;
-$job_list{'Prep_ini_surfex'}{'ENV'}       = $submit_type."environment = OMP_NUM_THREADS=12";
-
-# PGD
-$job_list{'Prepare_pgd_lfi'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(16000 MB)' ;
-$job_list{'Prepare_pgd_fa'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(16000 MB)' ;
-
-# Postpp etc.
-for $task ( 'Listen4Postpp','fph2l' ) {
-    $job_list{$task}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = 4' ;
-    $job_list{$task}{'NODE'}          = $submit_type.'node = 1' ;
-    $job_list{$task}{'RESOURCES'}     = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(12000 MB)' ;
-    $job_list{$task}{'ZNPROC'}        = 'export NPROC=4' ;
-    $job_list{$task}{'ZNPROCX'}       = 'export NPROCX=1' ;
-    $job_list{$task}{'ZNPROCY'}       = 'export NPROCY=4' ;
-}
-
-for $task ( '4DVprolog','fpl2h_fg','fpl2h_an' ) {
-    $job_list{$task}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = 12' ;
-    $job_list{$task}{'NODE'}          = $submit_type.'node = 1' ;
-    $job_list{$task}{'RESOURCES'}     = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(4000 MB)' ;
-    $job_list{$task}{'ZNPROC'}        = 'export NPROC=12' ;
-    $job_list{$task}{'ZNPROCX'}       = 'export NPROCX=1' ;
-    $job_list{$task}{'ZNPROCY'}       = 'export NPROCY=12' ;
-}
-
-# Set NPOOLS correctly
-$job_list{'FirstGuess'}{'ZNPOOLS'}  = 'export NPOOLS='.$npools ;
-for $task ( 'Bator','Bator_conv_sfc','Bator_conv',
-            'Bator_sevb','Bator_amsua','Bator_amsub',
-            'Bator_atms','Bator_iasi','Bator_paob',
-            'Bator_ascat','Bator_radar','Bator_gpsro' ){
-    $job_list{$task}{'ZNPOOLS'}   = 'export NPOOLS='.$npools ;
-    $job_list{$task}{'ZNPOOLS_CANARI'}   = 'export NPOOLS_CANARI='.$npools_canari ;
-}
-
-$task = 'Canari' ;
-$job_list{$task}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node ='.$npools_canari ;
-$job_list{$task}{'NODE'}          = $submit_type.'node = 1' ;
-$job_list{$task}{'RESOURCES'}     = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(8000 MB)' ;
-$job_list{$task}{'ZNPROC'}        = 'export NPROC='.$npools_canari ;
-$job_list{$task}{'ZNPROCX'}       = 'export NPROCX=1' ;
-$job_list{$task}{'ZNPROCY'}       = 'export NPROCY='.$npools_canari ;
-$job_list{$task}{'ZNPOOLS'}       = 'export NPOOLS='.$npools_canari ;
-
-# Set Memory correctly
-    $job_list{$task}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(16000 MB)' ;
 
 ###########################
 # End of user definitions #
@@ -358,62 +92,15 @@ $job_list{$task}{'ZNPOOLS'}       = 'export NPOOLS='.$npools_canari ;
 
  return &return_job($job) ;
 
- 1;
-
-} ;
+}
 ########################################
 ########################################
 ########################################
-sub print_job
-{
-    $family = shift ;
-    for $role ( sort keys %{ $job_list{$family} } ) {
-         print "$job_list{$family}{$role} \n";
-    } ;
-};
-########################################
-########################################
-########################################
-sub return_job
-{
-    my $tmp ;
-    $family = shift ;
-
-    unless ( exists $job_list{$family} ) { $family = 'default'; } ;
-
-    $submit  = $job_list{$family}{'SUBMIT'};
-    $host    = $job_list{$family}{'HOST'};
-    $smshost = $job_list{$family}{'SMSHOST'};
-    $kill    = $job_list{$family}{'KILL'};
-
-    for $role ( sort keys %{ $job_list{$family} } ) {
-       unless ( $role =~ /HOST/ || $role eq 'BACKGROUND'
-		|| $role eq 'SUBMIT' || $role eq 'KILL' ) {
-          $tmp .= "$job_list{$family}{$role} \n";
-       }
-    }
-
-    return ($tmp,$submit,$host,$smshost,$kill);
-};
-########################################
-########################################
-########################################
-sub build_list
-{
-
- foreach $f ( @_) {
-
-    $my_list = $f."_list";
-    $my_job  = $f."_job";
-
-    foreach $job ( @${my_list} ) {
-      for my $key ( keys %${my_job} ) {
-        $job_list{$job}{$key} = ${${my_job}}{$key} ;
-      } ;
-    } ;
-
- } ;
-
-} ;
+sub print_job {
+  $family = shift ;
+  for $role ( sort keys %{ $job_list{$family} } ) {
+    print "$job_list{$family}{$role} \n";
+  }
+}
 
 1;
