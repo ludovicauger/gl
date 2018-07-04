@@ -1,0 +1,37 @@
+#!/bin/bash
+
+#
+# Build utilities
+#
+
+
+. header.sh
+
+if [ "$MAKEUP" = "yes" ]; then
+
+module unload gsl
+module load gsl/1.15
+
+ROOTDIR=$HM_LIB export ROOTDIR
+
+export BUILD_DIR=${MAKEUP_BUILD_DIR-$ROOTDIR/$HARMONIE_CONFIG}
+
+cd $HM_LIB/util/RadarDAbyFA/ || exit
+
+$MAKE ARCH=$HARMONIE_CONFIG || exit 1
+
+[[ -s $BINDIR ]] || mkdir -p $BINDIR
+
+# Copy binaries to main bin directory
+[[ -s ./bin ]] && cp bin/* $BINDIR/.
+[[ -s ./$HARMONIE_CONFIG/bin ]] && cp ./$HARMONIE_CONFIG/bin/* $BINDIR/.
+
+trap - 0
+exit
+
+else
+
+echo "Sorry, RadarFA-build currently only implemented for MAKEUP"
+exit 1
+
+fi

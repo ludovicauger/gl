@@ -12,22 +12,25 @@ if ( $ENV{MAKEUP} eq 'yes' )
          trigger ( Makeup_configure == complete and Utilities/Make_sqlite3 == complete )
       family Utilities
          task Make_sqlite3
+           complete [ $ENV{OBSMONITOR} !~ /obstat/ ]
   if ( $ENV{HOST1} )
          task Make_monitor_no_obsmon
          task Make_gl_grib_api_simple
-         task Make_gl_simple
   endif
          task Make_gl_grib_api
             trigger ( ../Makeup == complete )
+         task Make_FldAlgn
+            complete [ $ENV{COMPILE_DABYFA} eq 'no' ]
+            trigger ( ../Makeup == complete and Make_gl_grib_api == complete )
          task Make_conrad
-           complete [ $ENV{RADAR_OBS} eq '0' ]
-          trigger ( ../Makeup == complete )
+            complete [ $ENV{RADAR_OBS} eq '0' ]
+            trigger ( ../Makeup == complete )
          task Make_cloudinfo
-           complete [ $ENV{USE_MSG} eq 'no' ]
-           trigger ( ../Makeup == complete )
+            complete [ $ENV{USE_MSG} eq 'no' ]
+            trigger ( ../Makeup == complete )
          task Make_forcing
-           complete [ $ENV{ANASURF} ne 'CANARI_EKF_SURFEX' and $ENV{PLAYFILE} ne 'testbed' ]
-           trigger ( ../Makeup == complete )
+            complete [ $ENV{ANASURF} ne 'CANARI_EKF_SURFEX' and $ENV{PLAYFILE} ne 'testbed' ]
+            trigger ( ../Makeup == complete )
       endfamily # Utilities
 else
       family Rootpack_family
@@ -53,7 +56,8 @@ else
             trigger ( ../Build_master == complete )
          task Make_conrad
            complete [ $ENV{RADAR_OBS} eq '0' ]
-         task Make_sqlite3
+        task Make_sqlite3
+           complete [ $ENV{OBSMONITOR} !~ /obstat/ ]
          task Make_monitor
            trigger ( ../Build_master == complete and Make_sqlite3 == complete )
          task Make_oulan
