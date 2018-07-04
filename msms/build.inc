@@ -56,8 +56,7 @@ else
             trigger ( ../Build_master == complete )
          task Make_conrad
            complete [ $ENV{RADAR_OBS} eq '0' ]
-        task Make_sqlite3
-           complete [ $ENV{OBSMONITOR} !~ /obstat/ ]
+         task Make_sqlite3
          task Make_monitor
            trigger ( ../Build_master == complete and Make_sqlite3 == complete )
          task Make_oulan
