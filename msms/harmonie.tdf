@@ -354,7 +354,7 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
             family AnUA
                complete [ &Env('ANAATMO','@EEE@') eq 'none' ]
     if( &Env('ANAATMO','@EEE@') =~ /VAR/ or &Env('ANAATMO','@EEE@') eq 'LETKF' )
-      if ( $ENV{LSMIXBC} eq "yes" or ( $ENV{HYBRID} eq 'yes' and '@EEE@' eq '000' ) )
+      if ( &Env('LSMIXBC','@EEE@') eq 'yes' or ( $ENV{HYBRID} eq 'yes' and '@EEE@' eq '000' ) )
                trigger ( AnSFC == complete and Addsurf == complete )
       else
                trigger ( Addsurf == complete )
