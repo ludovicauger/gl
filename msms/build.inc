@@ -12,10 +12,10 @@ if ( $ENV{MAKEUP} eq 'yes' )
          trigger ( Makeup_configure == complete and Utilities/Make_sqlite3 == complete )
       family Utilities
          task Make_sqlite3
-           complete [ $ENV{OBSMONITOR} !~ /obstat/ ]
   if ( $ENV{HOST1} )
          task Make_monitor_no_obsmon
          task Make_gl_grib_api_simple
+         task Make_gl_simple
   endif
          task Make_gl_grib_api
             trigger ( ../Makeup == complete )
