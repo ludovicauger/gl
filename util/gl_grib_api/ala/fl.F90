@@ -6,7 +6,7 @@ SUBROUTINE fl(fid)
  ! Ulf Andrae, SMHI, 2005,2013
  !
 
- USE glkind, ONLY: jpim,jprb
+ USE glkind, ONLY: jpim,jpib,jprb
  USE cadre,  ONLY : xundef,set_lfi_xundef,issurfex
  USE typez
  USE grib_api_list, ONLY : glist,lgribprint,lmakemean,lgribinfo
@@ -43,7 +43,7 @@ SUBROUTINE fl(fid)
  REAL(KIND=jprb), ALLOCATABLE :: wrk(:)
  REAL(KIND=jprb), ALLOCATABLE :: gpwrk(:),wrk2(:)
 
- INTEGER(KIND=jprb),ALLOCATABLE :: zz(:)
+ INTEGER(KIND=jpib),ALLOCATABLE :: zz(:)
  CHARACTER(LEN=32), ALLOCATABLE :: sfxname(:)
  CHARACTER(LEN=2),  ALLOCATABLE :: sfxtype(:)
 
@@ -222,14 +222,14 @@ SUBROUTINE fl(fid)
       SELECT CASE(sfxname(jj))
       CASE('DX','DY','XX','YY')
         ALLOCATE(zz(1))
-        zz=-1_JPRB
+        zz=-1_JPIB
         CALL store_conf(sfxname(jj),sfxtype(jj),1,0,zz)
         DEALLOCATE(zz)
       CASE DEFAULT
        SELECT CASE(sfxtype(jj))
        CASE('X1','X2')
          ALLOCATE(zz(1))
-         zz=-1_JPRB
+         zz=-1_JPIB
          CALL store_conf(sfxname(jj),sfxtype(jj),1,0,zz)
          DEALLOCATE(zz)
        CASE DEFAULT

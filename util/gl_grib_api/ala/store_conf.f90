@@ -8,7 +8,7 @@ SUBROUTINE store_conf(cname,com,ilen,ii,zz)
  ! Ulf Andrae, SMHI, 2011-2017
  !
 
- USE glkind,     ONLY : jpim,jprb
+ USE glkind,     ONLY : jpim,jpib
  USE lfi_header, ONLY : lfih,maxconf
  USE grib_api_list,   ONLY : lgribinfo
  USE namelist_control, ONLY : input_format
@@ -19,7 +19,7 @@ SUBROUTINE store_conf(cname,com,ilen,ii,zz)
  CHARACTER(LEN=*),   INTENT(IN) :: cname
  CHARACTER(LEN=*),   INTENT(IN) :: com
  INTEGER(KIND=jpim), INTENT(IN) :: ilen,ii
- INTEGER(KIND=jprb), INTENT(IN) :: zz(ilen)
+ INTEGER(KIND=jpib), INTENT(IN) :: zz(ilen)
 
  INTEGER            :: ind,add,i
  CHARACTER(LEN=32)  :: ctmp

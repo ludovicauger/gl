@@ -62,34 +62,34 @@ SUBROUTINE makelfi(outfile,outgeo,  &
 
 
  CALL get_lfih_ind('RPK',i)
- lfih%conf(i)%val = TRANSFER(SIN(outgeo%projlat*radi),1_jprd)
+ lfih%conf(i)%val = TRANSFER(REAL(SIN(outgeo%projlat*radi),JPRD),1_jprd)
  CALL get_lfih_ind('LATORI',i)
- lfih%conf(i)%val = TRANSFER(south,1_jprd)
+ lfih%conf(i)%val = TRANSFER(REAL(south,JPRD),1_jprd)
  CALL get_lfih_ind('LONORI',i)
- lfih%conf(i)%val = TRANSFER(west,1_jprd)
+ lfih%conf(i)%val = TRANSFER(REAL(west,JPRD),1_jprd)
  CALL get_lfih_ind('LAT0',i)
- lfih%conf(i)%val = TRANSFER(outgeo%projlat,1_jprd)
+ lfih%conf(i)%val = TRANSFER(REAL(outgeo%projlat,JPRD),1_jprd)
  CALL get_lfih_ind('LON0',i)
- lfih%conf(i)%val = TRANSFER(outgeo%projlon,1_jprd)
+ lfih%conf(i)%val = TRANSFER(REAL(outgeo%projlon,JPRD),1_jprd)
 
  CALL get_lfih_ind('XHAT',i)
  DEALLOCATE(lfih%conf(i)%val)
  ALLOCATE(lfih%conf(i)%val(outgeo%nlon+2))
  delta = -outgeo%dlon/2._jprb
- lfih%conf(i)%val(1) = TRANSFER(delta,1_JPRD)
+ lfih%conf(i)%val(1) = TRANSFER(REAL(delta,JPRD),1_JPRD)
  DO j=1,outgeo%nlon+1
     delta = delta + outgeo%dlon
-    lfih%conf(i)%val(j+1) = TRANSFER(delta,1_JPRD)
+    lfih%conf(i)%val(j+1) = TRANSFER(REAL(delta,JPRD),1_JPRD)
  ENDDO
  
  CALL get_lfih_ind('YHAT',i)
  DEALLOCATE(lfih%conf(i)%val)
  ALLOCATE(lfih%conf(i)%val(outgeo%nlat+2))
  delta = -outgeo%dlat/2._jprb
- lfih%conf(i)%val(1) = TRANSFER(delta,1_JPRD)
+ lfih%conf(i)%val(1) = TRANSFER(REAL(delta,JPRD),1_JPRD)
  DO j=1,outgeo%nlat+1
     delta = delta + outgeo%dlat
-    lfih%conf(i)%val(j+1) = TRANSFER(delta,1_JPRD)
+    lfih%conf(i)%val(j+1) = TRANSFER(REAL(delta,JPRD),1_JPRD)
  ENDDO
 
  ! Dimensions

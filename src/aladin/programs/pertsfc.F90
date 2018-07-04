@@ -17,7 +17,7 @@ program pertsfc
   !  Purpose: randomly perturb fields in Surfex FA file - F.Bouttier CNRM Aug 2014
   !  Method: read fields, perturb them using recursive filters & clipping, write them
 
-  use parkind1, only : jpim,jpib,jprb
+  use parkind1, only : jpim,jpib,jprb,jprd
   use globvar,only: ilun,imnbuf,cformat,isfxnew
   implicit none
   integer(kind=jpim),parameter :: maxfld=100                ! maximum number of perturbed fields
@@ -190,7 +190,7 @@ subroutine applypert(cdreq,cdwrit,pstd,ppat,knx,kny,kpatch,pclip1,pclip2)  ! App
   !   * perturbations are either multiplicative or additive
   !   * perturbations are either written as new fields, or applied to preexisting fields
 
-  use parkind1, only : jpim,jprb
+  use parkind1, only : jpim,jpib,jprb,jprd
   use globvar,only: ilun,imnbuf,cformat,zfabuf, &
                     isfxnew,csfxold,csfxnew
   implicit none
@@ -199,7 +199,7 @@ subroutine applypert(cdreq,cdwrit,pstd,ppat,knx,kny,kpatch,pclip1,pclip2)  ! App
   real(kind=jprb),intent(in) :: ppat(knx,kny),pstd                   ! random pattern and requested stdev of perturbation
   integer(kind=jpim),intent(in) :: knx,kny,kpatch
   real(kind=jprb),intent(in) :: pclip1,pclip2                        ! do not perturb values outside this clipping interval
-  integer(kind=jpim) :: iret,ilen,icomment,idummy,ifoo,ilev,ilev1,ilev2
+  integer(kind=jpim) :: iret,ilen,icomment,idummy,ilev,ilev1,ilev2
   integer(kind=jpim) :: ingrib,inbits,istron,ipuila,ipuilam   ! grib coding options in FA software
   real(kind=jprb) :: zval,znew,zminold,zmaxold,zminnew,zmaxnew
   logical lwritepat               ! true means we only write the clipped perturbation pattern
@@ -274,7 +274,7 @@ subroutine applypert(cdreq,cdwrit,pstd,ppat,knx,kny,kpatch,pclip1,pclip2)  ! App
         zval=zfabuf(jx,jy)
       else
         ii=icomment+1+ jy*(knx+2) + jx      ! convert LFI ints to reals
-        zval=transfer(imnbuf(ii),zval)
+        zval=transfer(imnbuf(ii),1.0_jprd)
       endif
 
       if( lwritepat )then
@@ -311,7 +311,7 @@ subroutine applypert(cdreq,cdwrit,pstd,ppat,knx,kny,kpatch,pclip1,pclip2)  ! App
       if(trim(cformat)=='fa') then
         zfabuf(jx,jy)=znew
       else
-        imnbuf(ii)=transfer(znew,ifoo)           ! convert reals to LFI ints
+        imnbuf(ii)=transfer(real(znew,jprd),1_jpib)           ! convert reals to LFI ints
       endif
     enddo
    enddo
