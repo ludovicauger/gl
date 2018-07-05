@@ -715,7 +715,7 @@
 !
       call bfact_conv(nsmax_jb_in,nmsmax_jb_in,ispec2_in,lxy_in,bfact_in,&
          &      nsmax_jb_out,nmsmax_jb_out,ispec2_out,lxy_out,bfact_out,&
-         &      1.5)
+         &      1.5_8)
 !
       write(nulout,*)' bfactor_in'
       call bfact_print(nulout,nsmax_jb_in,nmsmax_jb_in,ispec2_in,bfact_in)

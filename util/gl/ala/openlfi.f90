@@ -7,7 +7,7 @@ SUBROUTINE openlfi(klun,infile)
  ! Ulf Andrae, SMHI, 2005
  !
 
- USE glkind, ONLY: jpim,jprb
+ USE glkind, ONLY: jpim,jprb,jprd
  USE typez
  USE lfi_header
  USE griblist
@@ -35,7 +35,7 @@ SUBROUTINE openlfi(klun,infile)
  CHARACTER(LEN=16 ) :: cname
  CHARACTER(LEN=120) :: com
 
- INTEGER(KIND=jprb),ALLOCATABLE :: zz(:)
+ INTEGER(KIND=jpib),ALLOCATABLE :: zz(:)
  REAL(KIND=jprb),   ALLOCATABLE :: yy(:,:)
 
  REAL(KIND=jprb) :: wx,wy,wxi,wyi,rpk
@@ -113,7 +113,7 @@ SUBROUTINE openlfi(klun,infile)
      lpgdfile = .TRUE.
      CALL store_conf(cname,com,ilen,ii,zz)
    CASE('RPK')
-     rpk = TRANSFER(zz(ii),1.0_jprb)
+     rpk = TRANSFER(zz(ii),1.0_jprd)
      IF ( rpk == 0.0_jprb ) THEN
         ! Mercator
         glist%geo%projection = 1
@@ -147,15 +147,15 @@ SUBROUTINE openlfi(klun,infile)
           ! not the forecast length
           ! Use namelist variables to set correct time
           !
-          k%hh = FLOOR(TRANSFER(zz(ii),1.0_jprb))/3600
-          k%mn = MOD(NINT(TRANSFER(zz(ii),1.0_jprb)),3600)/60
+          k%hh = FLOOR(TRANSFER(zz(ii),1.0_jprd))/3600
+          k%mn = MOD(NINT(TRANSFER(zz(ii),1.0_jprd)),3600)/60
           k%ff = 0
          ELSE
           k%hh = outkey%hh
           k%mn = outkey%mn
           k%ff = outkey%ff
          ENDIF
-         IF (lgribinfo) WRITE(6,*)'  ',TRIM(cname),' ',TRANSFER(zz(ii),1.0_jprb)
+         IF (lgribinfo) WRITE(6,*)'  ',TRIM(cname),' ',TRANSFER(zz(ii),1.0_jprd)
          CALL store_conf(cname,com,ilen,ii,zz)
    CASE('VERSION')
          lfi_version = zz(ii)
@@ -173,21 +173,21 @@ SUBROUTINE openlfi(klun,infile)
          icc = icc + 1
          CALL store_conf(cname,com,ilen,ii,zz)
    CASE('LATORI','LATOR')
-         glist%geo%south    = TRANSFER(zz(ii  ),1.0_jprb)
-         IF (lgribinfo) WRITE(6,*)'  ',TRIM(cname),' ',TRANSFER(zz(ii),1.0_jprb)
+         glist%geo%south    = TRANSFER(zz(ii  ),1.0_jprd)
+         IF (lgribinfo) WRITE(6,*)'  ',TRIM(cname),' ',TRANSFER(zz(ii),1.0_jprd)
          CALL store_conf(cname,com,ilen,ii,zz)
    CASE('LONORI','LONOR')
-         glist%geo%west     = TRANSFER(zz(ii  ),1.0_jprb)
-         IF (lgribinfo) WRITE(6,*)'  ',TRIM(cname),' ',TRANSFER(zz(ii),1.0_jprb)
+         glist%geo%west     = TRANSFER(zz(ii  ),1.0_jprd)
+         IF (lgribinfo) WRITE(6,*)'  ',TRIM(cname),' ',TRANSFER(zz(ii),1.0_jprd)
          CALL store_conf(cname,com,ilen,ii,zz)
    CASE('LAT0')
-         glist%geo%projlat  = TRANSFER(zz(ii  ),1.0_jprb)
-         glist%geo%projlat2 = TRANSFER(zz(ii  ),1.0_jprb)
-         IF (lgribinfo) WRITE(6,*)'  ',TRIM(cname),' ',TRANSFER(zz(ii),1.0_jprb)
+         glist%geo%projlat  = TRANSFER(zz(ii  ),1.0_jprd)
+         glist%geo%projlat2 = TRANSFER(zz(ii  ),1.0_jprd)
+         IF (lgribinfo) WRITE(6,*)'  ',TRIM(cname),' ',TRANSFER(zz(ii),1.0_jprd)
          CALL store_conf(cname,com,ilen,ii,zz)
    CASE('LON0')
-         glist%geo%projlon  = TRANSFER(zz(ii  ),1.0_jprb)
-         IF (lgribinfo) WRITE(6,*)'  ',TRIM(cname),' ',TRANSFER(zz(ii),1.0_jprb)
+         glist%geo%projlon  = TRANSFER(zz(ii  ),1.0_jprd)
+         IF (lgribinfo) WRITE(6,*)'  ',TRIM(cname),' ',TRANSFER(zz(ii),1.0_jprd)
          CALL store_conf(cname,com,ilen,ii,zz)
    CASE('XHAT')
          glist%geo%dlon     = TRANSFER(zz(ii+1),1.0_jprb) - &
@@ -196,10 +196,10 @@ SUBROUTINE openlfi(klun,infile)
          IF (lgribinfo) WRITE(6,*)'  ',TRIM(cname),' ',TRANSFER(zz(ii+1),1.0_jprb)
          CALL store_conf(cname,com,ilen,ii,zz)
    CASE('YHAT')
-         glist%geo%dlat     = TRANSFER(zz(ii+1),1.0_jprb) - &
-                              TRANSFER(zz(ii  ),1.0_jprb) 
-         IF (lgribinfo) WRITE(6,*)'  ',TRIM(cname),' ',TRANSFER(zz(ii),1.0_jprb)
-         IF (lgribinfo) WRITE(6,*)'  ',TRIM(cname),' ',TRANSFER(zz(ii+1),1.0_jprb)
+         glist%geo%dlat     = TRANSFER(zz(ii+1),1.0_jprd) - &
+                              TRANSFER(zz(ii  ),1.0_jprd) 
+         IF (lgribinfo) WRITE(6,*)'  ',TRIM(cname),' ',TRANSFER(zz(ii),1.0_jprd)
+         IF (lgribinfo) WRITE(6,*)'  ',TRIM(cname),' ',TRANSFER(zz(ii+1),1.0_jprd)
          CALL store_conf(cname,com,ilen,ii,zz)
    CASE DEFAULT
       IF ( (ilen-ii+1) ==                   &
@@ -237,7 +237,7 @@ SUBROUTINE openlfi(klun,infile)
         jj=glist%geo%nlon*glist%geo%nlat
         DO j=1,glist%geo%nlat
           DO i=1,glist%geo%nlon
-              yy(i,j)=TRANSFER(zz( (j-1)*(glist%geo%nlon+2) + i + ii ),1.0_jprb)
+              yy(i,j)=TRANSFER(zz( (j-1)*(glist%geo%nlon+2) + i + ii ),1.0_jprd)
           !   WRITE(6,*) (j-1)*(glist%geo%nlon+2) + i + ii,yy(i,j),i,j
           ENDDO
         ENDDO

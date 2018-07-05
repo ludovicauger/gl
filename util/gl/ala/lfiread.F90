@@ -6,7 +6,7 @@ SUBROUTINE lfiread(lunit,nlon,nlat,inkey,fld)
  ! Ulf Andrae, SMHI, 2005
  !
 
- USE glkind, ONLY: jpim,jprb
+ USE glkind, ONLY: jpim,jpib,jprb,jprd
  USE typez
  USE fa_and_grib
  USE griblist
@@ -26,7 +26,7 @@ SUBROUTINE lfiread(lunit,nlon,nlat,inkey,fld)
 
  CHARACTER(len=30) :: txt
 
- INTEGER(KIND=jprb), ALLOCATABLE :: zz(:)
+ INTEGER(KIND=jpib), ALLOCATABLE :: zz(:)
  TYPE(trans) :: t
 
  !---------------------------------------------------------------
@@ -59,7 +59,7 @@ SUBROUTINE lfiread(lunit,nlon,nlat,inkey,fld)
  ! Copy to field
  DO j=1,nlat
     DO i=1,nlon
-       fld(i,j)=TRANSFER(zz( (j-1)*(nlon+2) + i + istart ),1.0_jprb)
+       fld(i,j)=TRANSFER(zz( (j-1)*(nlon+2) + i + istart ),1.0_jprd)
     ENDDO
  ENDDO
 
