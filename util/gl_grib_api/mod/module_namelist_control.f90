@@ -82,6 +82,10 @@ MODULE namelist_control
 
  INTEGER(jpim)     :: maxfl = 0            ! Maximum number of field lines
 
+ INTEGER(jpim)     :: npts_coast_ex        ! Number of points to exclude along
+                                           ! coastlines in case of ECMWF data and usage of LSM.
+                                           ! Check merge_ifs.f90 for details
+
  INTEGER(KIND=jpim) :: plev(maxplev),nplev ! Input pressure levels to be used for 
                                            ! interpolation to model levels
  LOGICAL :: lfind_plev                     ! Search for pressure levels in the input file
@@ -206,6 +210,7 @@ LOGICAL :: lswiconv           = .TRUE.    ! Force soil moisture conversion via
            user_trans,input_source,                &
            mlevlist,forc_interv,forc_tstep,        &
            yforcing_filetype,fstart,maxfl,         &
+           npts_coast_ex,                          &
            force,iforce,                           &
            infile,outfile,                         &
            plev,nplev,lfind_plev,                  &
@@ -318,6 +323,7 @@ LOGICAL :: lswiconv           = .TRUE.    ! Force soil moisture conversion via
   force  = '#'
   iforce = -1
   maxfl  =  0
+  npts_coast_ex = 0
 
   ! NETCDF output
   start_date = -1

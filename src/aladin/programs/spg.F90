@@ -2264,9 +2264,9 @@ Print *, 'The internal parameters are defined'
 l_open = .false.
 inquire(ofilid,opened=l_open)
 if (l_open) then
-   write(ofilid,'(A,G11.5)') 'SPGLAMBDA_SDT=',la
-   write(ofilid,'(A,G11.5)') 'SPGMU_SDT=',mu
-   write(ofilid,'(A,G11.5)') 'SPGSIGMA_SDT=',sigma
+   write(ofilid,'(A,E11.5)') 'SPGLAMBDA_SDT=',la
+   write(ofilid,'(A,E11.5)') 'SPGMU_SDT=',mu
+   write(ofilid,'(A,E11.5)') 'SPGSIGMA_SDT=',sigma
    close(ofilid)
 endif
 if (nsample <= 0) return

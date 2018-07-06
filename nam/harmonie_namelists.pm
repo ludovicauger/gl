@@ -88,6 +88,16 @@
 # Oulan
 # Bator
 
+## Utility function to avoid some warnings about missing env. variables
+sub Env_or {
+    my($var,$default) = @_;
+    if (exists $ENV{$var}) {
+	return $ENV{$var} . ',';
+    } else {
+	$default = '0' unless $default;
+	return "$default" . ',';
+    }
+}
 
 ############################################
 # Namelist settings for all configurations #
@@ -675,21 +685,22 @@
 'LWMOCLOUD' => '.TRUE.,',
 },
  NAMSPSDT=>{
-  'LSPSDT' => ("$ENV{LSPSDT}" or '.FALSE.').',',
+  'LSPSDT' => &Env_or('LSPSDT','.FALSE.'),
   'NSCALES_SDT' => '1,',
-  'SDEV_SDT(1)' => ("$ENV{SDEV_SDT}" or '0.50').',',
-  'TAU_SDT(1)' => ("$ENV{TAU_SDT}" or '28800').',',
-  'XLCOR_SDT(1)' => ("$ENV{XLCOR_SDT}" or '500000').',',
-  'XCLIP_RATIO_SDT' => ("$ENV{XCLIP_RATIO_SDT}" or '2.0').',',
-  'CSPEC_SHAPE_SDT' => '\'WeaverCourtier1\',',
+  'SDEV_SDT(1)' => &Env_or('SDEV_SDT','0.50'),
+  'TAU_SDT(1)' => &Env_or('TAU_SDT','28800'),
+  'XLCOR_SDT(1)' => &Env_or('XLCOR_SDT','500000'),
+  'XCLIP_RATIO_SDT' => &Env_or('XCLIP_RATIO_SDT','2.0'),
+  'CSPEC_SHAPE_SDT' => "'WeaverCourtier1',",
   'LWRITE_ARP' => '.FALSE.',
-  'LSPG_SDT' => ("$ENV{LSPG_SDT}" or '.FALSE.').',',
-  'SPGQ_SDT' => ("$ENV{SPGQ_SDT}" or '0.5').',',
-  'SPGLAMBDA_SDT' => ("$ENV{SPGLAMBDA_SDT}" or '-999.0').',',
-  'SPGMU_SDT' => ("$ENV{SPGMU_SDT}" or '-999.0').',',
-  'SPGSIGMA_SDT' => ("$ENV{SPGSIGMA_SDT}" or '-999.0').',',
-  'SPGADTMIN_SDT' => ("$ENV{SPGADTMIN_SDT}" or '0.1').',',
-  'SPGADTMAX_SDT' => ("$ENV{SPGADTMAX_SDT}" or '3.0').',',
+  'LSPG_SDT' => &Env_or('LSPG_SDT','.FALSE.'),
+  'SPGQ_SDT' => &Env_or('SPGQ_SDT','0.5'),
+  'SPGLAMBDA_SDT' => &Env_or('SPGLAMBDA_SDT','-999.0'),
+  'SPGMU_SDT' => &Env_or('SPGMU_SDT','-999.0'),
+  'SPGSIGMA_SDT' => &Env_or('SPGSIGMA_SDT','-999.0'),
+  'SPGADTMIN_SDT' => &Env_or('SPGADTMIN_SDT','0.1'),
+  'SPGADTMAX_SDT' => &Env_or('SPGADTMAX_SDT','3.0'),
+  'NSEED_SDT' => 100*abs($ENV{ENSMBR}) + $ENV{DTG} % 1000,
  },
  NAMSTOPH=>{
  'LFORCENL' => 'LFORCENL,',

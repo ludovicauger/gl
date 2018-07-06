@@ -17,7 +17,8 @@ SUBROUTINE ec2ald_sst(infile,outfile)
  USE interpol,  ONLY : setup_interpol,setup_weights,interpolate,        &
                        int_print,missing_data
  USE namelist_control, ONLY : outgeo,readkey,order,climate_file,        &
-                              printlev,outkey,rmisval
+                              printlev,outkey,rmisval,                  &
+                              npts_coast_ex
  USE cadre,     ONLY : use_saved_cadre
  USE konstants, ONLY : eps 
 
@@ -36,7 +37,8 @@ SUBROUTINE ec2ald_sst(infile,outfile)
             knrec,                   &
             ksst,kice,kts,klsm,      &
             mr,gid,hnrec,igrib,      &
-            fillpoint(2),marstype
+            fillpoint(2),marstype,   &
+            imin,imax,jmin,jmax
 
  INTEGER(KIND=jpim) :: ibari,ibari2
  INTEGER(KIND=jpim) :: kngrib,knbits,kstron,puila
@@ -65,7 +67,6 @@ SUBROUTINE ec2ald_sst(infile,outfile)
     WRITE(6,*)'Climate geometry:'
     CALL print_geo(climgeo)
  ENDIF
-
 
  !
  ! Open infile in order to get geometry and fill file index
@@ -251,6 +252,35 @@ SUBROUTINE ec2ald_sst(infile,outfile)
  ENDDO
 
  CALL grib_close_file(glist(gid)%unit,iret)
+
+ ! Adjust lsm if available
+
+ IF ( klsm /= -1 .AND. npts_coast_ex > 0 ) THEN
+
+   WRITE(6,*)'Check coastal values with npts_coast_ex=',npts_coast_ex
+
+   ALLOCATE(rdum(ingeo%nlon,ingeo%nlat))
+   rdum = fullfld(1:ingeo%nlon,1:ingeo%nlat,klsm) 
+   DO j=1,ingeo%nlat
+    DO i=1,ingeo%nlon
+
+       IF ( fullfld(i,j,klsm) < 0.9_jprb ) CYCLE
+
+       imin=MAX(1,i-npts_coast_ex)
+       imax=MIN(ingeo%nlon,i+npts_coast_ex)
+       jmin=MAX(1,j-npts_coast_ex)
+       jmax=MIN(ingeo%nlat,j+npts_coast_ex)
+
+       IF ( ANY(fullfld(imin:imax,jmin:jmax,klsm) < 0.9_JPRB ) ) &
+                   rdum(imin:imax,jmin:jmax) = 1.0_JPRB 
+
+    ENDDO
+   ENDDO
+
+   fullfld(1:ingeo%nlon,1:ingeo%nlat,klsm) = rdum
+   DEALLOCATE(rdum)
+
+ ENDIF
 
  !
  ! Setup interpolation

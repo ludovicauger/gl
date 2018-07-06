@@ -5,6 +5,7 @@
 #
 
 . header.sh
+. functions.ksh
 
 cd $WRK
 WDIR=`hostname`$$
@@ -22,6 +23,60 @@ MLL=`echo $SMSPARENT | awk '{print substr($1,4,7)}'`
 # Output file name
 OUTFILE=ECMWF_CANARI_SST_SIC
 
+if [ $BDSTRATEGY = "eps_ec_oper" ] ; then
+
+ #
+ # This is to make sure that we get use analysis data on best possible 
+ # resolution for the SST interpolation. SST from FC files and using LSM mask gives
+ # worse results
+ #
+
+ $BINDIR/domain_prop_grib_api $CLIMDIR/m$MM -f -MAX_EXT > $WRK/foo$$ || exit
+
+ EAS=$( tail -1 $WRK/foo$$ | head -1 | sed 's/ //g' )
+ NOR=$( tail -2 $WRK/foo$$ | head -1 | sed 's/ //g' )
+ WES=$( tail -3 $WRK/foo$$ | head -1 | sed 's/ //g' )
+ SOU=$( tail -4 $WRK/foo$$ | head -1 | sed 's/ //g' )
+
+
+ MDTG=$( echo $INFILE | perl -pe 's/(.*)fc((\d){8})_((\d){2})+(.*)/$2$4/' )
+ MARS_DATE=${MDTG:0:8}
+ MARS_HOUR=${MDTG:8:2}
+
+ SST_ECMWF=sst_sic.grib
+
+ case $MARS_HOUR in
+  00|12)
+   STREAM=OPER
+   ;;
+  06|18)
+   STREAM=SCDA
+   ;;
+ esac
+
+ MARS_OD_resolution ${MARS_DATE}${MARS_HOUR}
+
+ cat > marsreq << EOF
+RETRIEVE,
+  CLASS    = OD,
+  STREAM   = $STREAM,
+  TYPE     = AN,
+  EXPVER   = 1,
+  DATE     = $MARS_DATE,
+  TIME     = $MARS_HOUR,
+  STEP     = 000,
+  LEVTYPE  = SFC,
+  PARAM    = 31/34/235/172,
+  AREA     = $NOR/$WES/$SOU/$EAS,
+  GRID     = $DLON/$DLAT,
+  TARGET   = "$INFILE",
+  PROCESS  = LOCAL,
+  ACCURACY = 16
+EOF
+
+ mars marsreq || exit 
+
+fi
 # Climate file
 ln -sf $CLIMDIR/Const.Clim.sfx climate_aladin
 
@@ -30,6 +85,7 @@ for SST_MODEL in $SST_SOURCES ; do
  case $SST_MODEL in
   IFS)
    SST_FILE=$( grep "000|" $WRK/bdstrategy | awk '{print substr($3,1)}' )
+   SST_FILE=${SST_ECMWF:-$SST_FILE}
    [[ -s $SST_FILE ]] || { echo "No IFS SST file found $SST_FILE" ; exit 1 ; }
    ;;
   NEMO)

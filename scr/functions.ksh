@@ -74,3 +74,23 @@ function ArchDir {
     fi
     echo $adir/
 }
+
+#-------------------------------------------------------------------------------
+
+function MARS_OD_resolution {
+
+   if [ $1 -ge 2016030800 ]; then
+    DLON=0.09
+    DLAT=0.09
+   elif [ $1 -ge 2010012606 ]; then
+    DLON=0.15
+    DLAT=0.15
+   elif [ $1 -ge 2006020106 ]; then
+    DLON=0.25
+    DLAT=0.25
+   else
+    DLON=0.50
+    DLAT=0.50
+   fi
+
+}
