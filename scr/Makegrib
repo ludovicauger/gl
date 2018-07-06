@@ -9,6 +9,6 @@
 # grib_api version of gl is available when using Makegrib_grib_api
 #
 
-MAKEGRIB_VERSION=${MAKEGRIB_VERSION:-Makegrib_gribex}
+MAKEGRIB_VERSION=${MAKEGRIB_VERSION:-gribex}
 
 Makegrib_$MAKEGRIB_VERSION ${*} || exit 1
