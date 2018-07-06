@@ -4,7 +4,7 @@ SUBROUTINE get_stagger(gid)
  ! information from the U/V fields
  !
 
- USE glkind, ONLY : jpim
+ USE glkind, ONLY : jpim,jprb
  USE grib_api_list
 
  IMPLICIT NONE
@@ -21,18 +21,20 @@ SUBROUTINE get_stagger(gid)
 
  ELSE
 
-   IF ( ABS(glist(gid)%geo%west  - glist(gid)%geo_u%west  ) > 1.e-6 .AND. &
-        ABS(glist(gid)%geo%south - glist(gid)%geo_v%south ) > 1.e-6 ) THEN
+   IF ( ABS(glist(gid)%geo%west  - glist(gid)%geo_u%west  ) > 1.e-5_jprb .AND. &
+        ABS(glist(gid)%geo%south - glist(gid)%geo_v%south ) > 1.e-5_jprb ) THEN
 
      glist(gid)%geo%arakawa = 'C'
 
-   ELSEIF ( ABS(glist(gid)%geo%west  - glist(gid)%geo_u%west  ) < 1.e-6 .AND.  &
-            ABS(glist(gid)%geo%south - glist(gid)%geo_v%south ) < 1.e-6 ) THEN
+   ELSEIF ( ABS(glist(gid)%geo%west  - glist(gid)%geo_u%west  ) < 1.e-5_jprb .AND.  &
+            ABS(glist(gid)%geo%south - glist(gid)%geo_v%south ) < 1.e-5_jprb ) THEN
 
      glist(gid)%geo%arakawa = 'A'
  
    ELSE 
-     WRITE(6,*)'This case is not coded in get_stagger'
+     WRITE(6,*)'This case is not coded in get_stagger:'
+     write(6,*)'west, U-west: ',glist(gid)%geo%west,glist(gid)%geo_u%west
+     write(6,*)'south,V-south:',glist(gid)%geo%south,glist(gid)%geo_v%south
      CALL abort
    ENDIF
 
