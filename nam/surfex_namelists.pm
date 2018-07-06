@@ -258,6 +258,9 @@
  NAM_SSOn=>{
    CROUGH   => "'".$ENV{CROUGH}."'",
    XFRACZ0  => '15.,',
+   XSOROT   => $ENV{GSIZE}.",", 
+   XVOROT   => '8.,', 
+   XCOROT   => '100.,',  
  },
  NAM_SEAFLUXn=>{
   CSEA_FLUX => '"ECUME",',
