@@ -439,9 +439,38 @@ if [[ ( $ODBBASE = all  &&  ( $ANAATMO = 3DVAR || $ANAATMO = 4DVAR || $ANAATMO =
         # Scatterometer
         if [ "$SCATT_OBS" -eq 1 ]; then
           echo "ascat    BUFR     ascat            ${YMD} ${HH}">>refdata
-          #ln -sf "$WRK"/splitObs/ascat ./BUFR.ascat
-          cp "${HM_LIB}"/nam/param_bator.cfg ./param.cfg
-          ln -sf $OBDIR/ascat$DTG ./BUFR.ascat
+	  # -- GJM; get ASCAT KNMI level-2 product from ECFS
+	  echo "== GJM - Bator: get ASCAT KNMI level-2 from ECFS"
+	  ls -l $WRK/oulan
+	  RetrieveAscat_ecfs ${YMD} ${HH} $WRK/oulan/ascat
+	  
+          ln -sf $WRK/oulan/ascat ./BUFR.ascat
+          cp ${HM_LIB}/nam/param_bator.cfg ./param.cfg
+        fi
+      # QUIKSCAT observations 
+      elif [ $base = "qscat" ] ; then
+        # Scatterometer
+        if [ $SCATT_OBS -eq 1 ]; then
+          echo "qscat    BUFR     qscat            ${YMD} ${HH}">>refdata
+	  # -- GJM; get QUIKSCAT KNMI level-2 product from ECFS
+	  echo "== GJM - Bator: get QUIKSCAT KNMI level-2 from ECFS"
+	  ls -l $WRK/oulan
+	  Retrieve_SWS_ecfs ECMWF ${YMD} ${HH} $WRK/oulan/qscat
+          ln -sf $WRK/oulan/qscat ./BUFR.qscat
+	  cp ${HM_LIB}/nam/param_bator.cfg ./param.cfg
+        fi
+	
+      # OSCAT observations 
+      elif [ $base = "oscat" ] ; then
+        # Scatterometer
+        if [ $SCATT_OBS -eq 1 ]; then
+          echo "oscat    BUFR     oscat            ${YMD} ${HH}">>refdata
+	  # -- GJM; get OSCAT KNMI level-2 product from ECFS
+	  echo "== GJM - Bator: get OSCAT KNMI level-2 from ECFS"
+	  ls -l $WRK/oulan
+	  RetrieveOscat_ecfs ${YMD} ${HH} $WRK/oulan/oscat
+          ln -sf $WRK/oulan/oscat ./BUFR.oscat
+          cp ${HM_LIB}/nam/param_bator.cfg ./param.cfg
         fi
       elif [ "$base" = sevb ] ; then
        # Seviri                                                                                                                     
