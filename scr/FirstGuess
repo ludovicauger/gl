@@ -232,8 +232,8 @@ EOF
       if [[ ! -s $CLIMDIR/geometry.fa ]] ; then
          $BINDIR/gl -f $FGLETKF -n namfa2fa -o $CLIMDIR/geometry.fa -s
       fi       
-      if [ $ENSMBR -ne "000" ]; then
-         # When LETKF and ENSMBR != 000 background ensemble is copied to letkf/fg_stdv work dirs
+      if [ $ENSMBR -ne $ENSCTL ]; then
+         # When LETKF and ENSMBR != ENSCTL background ensemble is copied to letkf/fg_stdv work dirs
          $BINDIR/gl -f $FGLETKF -o $WRK/../letkf/XB.$ENSMBR -s -n namfa2grb
          cp -f $WRK/../letkf/XB.$ENSMBR $WRK/../fg_stdv/fcerr_in.$ENSMBR  
 	 if [ $LETKF_LAG = "yes" ]; then
@@ -244,7 +244,7 @@ EOF
 	    cp -f $WRK/../letkf/XB.$ENSMBRLAG $WRK/../fg_stdv/fcerr_in.$ENSMBRLAG	 
 	 fi      
       else
-         # When LETKF and ENSMBR = 000 (control), some geometries are needed
+         # When LETKF and ENSMBR = ENSCTL (control), some geometries are needed
          if [[ ! -s $CLIMDIR/geopotential ]] ; then
             $BINDIR/gl -f $CLIMDIR/geometry.fa -o $CLIMDIR/geopotential -s -n namfa2grb2
          fi
@@ -296,7 +296,7 @@ EOF
         done
       fi
       
-      if [ $ANAATMO == "LETKF" -a $ENSMBR == "000" ]; then
+      if [ $ANAATMO == "LETKF" -a $ENSMBR == $ENSCTL ]; then
         Find_FG $FGDTG $FCINT "sfx"
         fgs_found=$?
         if [ $fgs_found -eq 1 ]; then
@@ -321,7 +321,7 @@ EOF
 	 if [ $ANAATMO == "LETKF" -a $LETKF_LAG = "yes" ] ; then      
            ln -sf ${FGLAG}.sfx $WRK/first_guess_sfx_lag      
          fi
-         if [ $ANAATMO == "LETKF" -a $ENSMBR == "000" ]; then
+         if [ $ANAATMO == "LETKF" -a $ENSMBR == $ENSCTL ]; then
            ln -sf $FGSL $WRK/first_guess_sfx_at_an_time
          fi
          if [ $ANAATMO == "LETKF" -a $SURFEX_OUTPUT_FORMAT == "lfi" ]; then

@@ -21,7 +21,7 @@ Workdir $WDIR
 trap "Trapbody $WDIR ; exit 1" 0
 
 #-- Change type of level for Surface Pressure before gl
-if [ $ENSMBR -ne "000" ]; then
+if [ $ENSMBR -ne $ENSCTL ]; then
   grib_set -s indicatorOfTypeOfLevel=105 -w indicatorOfParameter=1 $d_LETKF/analysis.$ENSMBR analysis.$ENSMBR
 else
   grib_set -s indicatorOfTypeOfLevel=105 -w indicatorOfParameter=1 $d_LETKF/analysis.mean analysis.mean
@@ -50,7 +50,7 @@ cat > namgrb2fa <<EOF
 /
 EOF
 
-if [ $ENSMBR -ne "000" ]; then
+if [ $ENSMBR -ne $ENSCTL ]; then
   $BINDIR/gl analysis.$ENSMBR -n namgrb2fa -o $WRK/LETKFANALUA -s
 else
   $BINDIR/gl analysis.mean -n namgrb2fa -o $WRK/LETKFANALUA -s
@@ -62,7 +62,7 @@ FILE1=$WRK/first_guess_at_an_time
 FILE2=$WRK/LETKFANALUA
 FILE3=$WRK/letkf_analysis
 Blend $FILE1 $FILE2 $FILE3
-if [ $ENSMBR == "000" ]; then
+if [ $ENSMBR == $ENSCTL ]; then
   FILE1=$WRK/first_guess_at_an_time
   FILE2=$WRK/LETKFBACKUA
   FILE3=$WRK/letkf_background
@@ -72,14 +72,14 @@ fi
 # Add climatic surface fields 
 FILE3=$WRK/letkf_analysis
 Addsurfcan $FILE3
-if [ $ENSMBR == "000" ]; then
+if [ $ENSMBR == $ENSCTL ]; then
   FILE3=$WRK/letkf_background
   Addsurfcan $FILE3
 fi
 
 # Store LETKF upper air analysis with all fields necessary to start forecast. 
 cp $WRK/letkf_analysis $ARCHIVE/LETKFANAL+0000
-if [ $ENSMBR == "000" ]; then
+if [ $ENSMBR == $ENSCTL ]; then
   cp $WRK/letkf_background $ARCHIVE/LETKFBACK+0000
 fi
 

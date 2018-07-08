@@ -82,17 +82,17 @@ my $DECOMPOSITION = '2D';
 my %host_defs = (
 
   'default' => {
-   'LL_LIST'          => $ll,
+   'LL_LIST'         => $ll,
    'BINDIR'         => '$HM_DATA/../'.$EXP.'/bin',
    'BUILD'          => 'no',
    'BUILD_ROOTPACK' => 'no',
    'CONVERTFA'      => 'yes',
    'INT_SINI_FILE'  => '$ARCHIVE_ROOT/$YY/$MM/$DD/$HH/SURFXINI.$SURFEX_OUTPUT_FORMAT',
    'INT_BDFILE'     => '$ARCHIVE_ROOT/$YY/$MM/$DD/$HH/ELSCF${CNMEXP}ALBC@NNN@',
-   'BDDIR'      => '$HM_DATA/../'.$EXP.'/$BDLIB/$DOMAIN',
-   'OBDIR'      => '$HM_DATA/../'.$EXP.'/observations/$DOMAIN',
+   'BDDIR'          => '$HM_DATA/../'.$EXP.'/$BDLIB/$DOMAIN',
+   'OBDIR'          => '$HM_DATA/../'.$EXP.'/observations/$DOMAIN',
    'CLIMDIR'        => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
-   'SMSTASKMAX'     => '-1',
+   'TASK_LIMIT'     => '-1',
    'ARCHIVE_ECMWF'  => 'no',
   },
 
@@ -122,13 +122,13 @@ my %host_defs = (
    'BDDIR'      => '/disk1/testbed_data/38h1/$BDLIB/',
    'OBDIR'      => '/disk1/testbed_data/38h1/observations/',
    'JBDIR'      => '/disk1/testbed_data/38h1/jbdata',
-   'SMSTASKMAX'=> '2',
+   'TASK_LIMIT'=> '2',
   },
   'pc4161' => {
    'BDDIR'      => '/disk1/HM_const/testbed_data/38h1/$BDLIB/',
    'OBDIR'      => '/disk1/HM_const/testbed_data/38h1/observations/',
    'JBDIR'      => '/disk1/HM_const/testbed_data/38h1/jbdata',
-   'SMSTASKMAX' => '2',
+   'TASK_LIMIT' => '2',
   },
  );
 
@@ -281,7 +281,7 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'HarmonEPS'}{'CLIMDIR'}        = '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/EPS';
  $test_defs{'HarmonEPS'}{'INT_SINI_FILE'}  = '$WRK/SURFXINI.$SURFEX_OUTPUT_FORMAT';
  $test_defs{'HarmonEPS'}{'INT_BDFILE'}     = '$WRK/ELSCF${CNMEXP}ALBC@NNN@';
- $test_defs{'HarmonEPS'}{'USE_SMSTASKMAX'} =  $host_defs{$host}{'SMSTASKMAX'};
+ $test_defs{'HarmonEPS'}{'USE_TASK_LIMIT'} =  $host_defs{$host}{'TASK_LIMIT'};
  $test_defs{'HarmonEPS'}{'PFFULLWTIMES' }  = '00' ;
  $test_defs{'HarmonEPS'}{'VERITIMES' }     = '00-60:1' ;
  
@@ -550,7 +550,7 @@ my $HM_WD=$ENV{HM_WD} ;
  #
 
  my @exclude=("description","config","harmonie.pm",
-              "DTG","DTGEND","DECOMPOSITION", "SMSTASKMAX") ;
+              "DTG","DTGEND","DECOMPOSITION", "TASK_LIMIT") ;
  
  if ( exists($test_defs{$config}{'harmonie.pm'} )) {
   @exclude = (@exclude,&update_harmonie_pm($HM_WD));
@@ -670,10 +670,10 @@ my $HM_WD=$ENV{HM_WD} ;
  $starter .= "DTG=$test_defs{$config}{'DTG'} DTGBEG=$test_defs{$config}{'DTG'} DTGEND=$test_defs{$config}{'DTGEND'} ";
  $starter .= "PLAYFILE=$test_defs{$config}{'PLAYFILE'} "; 
  $starter .= "AUTOEXIT=1 SCHEDULER=$ENV{SCHEDULER} CLEAN=true " ;
- # Set SMSTASKMAX if wanted
- if ( defined($test_defs{$config}{'USE_SMSTASKMAX'}) ){
-   if ( $test_defs{$config}{'USE_SMSTASKMAX'} > 0 ) {
-     $starter .= "SMSTASKMAX=$test_defs{$config}{'SMSTASKMAX'} ";
+ # Set TASK_LIMIT if wanted
+ if ( defined($test_defs{$config}{'USE_TASK_LIMIT'}) ){
+   if ( $test_defs{$config}{'USE_TASK_LIMIT'} > 0 ) {
+     $starter .= "TASK_LIMIT=$test_defs{$config}{'TASK_LIMIT'} ";
    }
  }
 

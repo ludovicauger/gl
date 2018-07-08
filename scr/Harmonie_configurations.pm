@@ -78,7 +78,7 @@ sub Harmonie_configurations{
       'SURFEX_LSELECT'  => '"no"',
     },
 
-    # AROME LETKF (can be done also ALARO and multi-model)
+    # AROME LETKF 
     'AROME_LETKF' => {
       'description' => 'Standard LETKF AROME settings',
       'DOMAIN'      => 'DKCOEXP',
@@ -106,12 +106,14 @@ sub Harmonie_configurations{
       'SFXWFTIMES'  => '"00-03:1"', 
       'SFXFULLTIMES' => '"00-03:1"',
       'BDSTRATEGY'  => 'simulate_operational',
-      'ENSMSEL'     => '0-10',
+      'ENSMSEL'     => '0-4',
       'ENSINIPERT'  => '',
       'PERTSURF'    => 'ECMA',
       'SURFEX_LSELECT'  => '"no"',
       'ECFSLOC'     => '"ec"',
       'LL_LIST'     => '"3"',
+      'harmonie.pm' => ['ANAATMO'],
+        'ANAATMO'    => 'LETKF',
     },   
 
    # AROME Structure function derivation

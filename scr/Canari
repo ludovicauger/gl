@@ -62,7 +62,7 @@ fi
 # ** is done in Pertobs script. There is no need to do it again
 #
 
-if [ "$PERTSURF" != 'ECMA' ] || [ $ENSMBR == "000" -a $PERTSURF == "ECMA" ]; then
+if [ "$PERTSURF" != 'ECMA' ] || [ $ENSMBR == $ENSCTL -a $PERTSURF == "ECMA" ]; then
 
  InitDir ${d_DB} ${d_DBMERGE}
 
@@ -308,7 +308,7 @@ if [ "$ANASURF" != "CANARI" ]; then
       cp $ARCHIVE/PREP_EKF_PERT?.lfi .
     fi
   else
-    if [ ${HYBRID} == "yes" -a $ENSMBR == "000" -a "$ANASURF_MODE_SMS" == "AnSFC2" ]; then 
+    if [ ${HYBRID} == "yes" -a $ENSMBR == $ENSCTL -a "$ANASURF_MODE_SMS" == "AnSFC2" ]; then 
       cp $WRK/first_guess_sfx_at_an_time ICMSHANALINIT.sfx
     else
       cp $WRK/first_guess_sfx ICMSHANALINIT.sfx

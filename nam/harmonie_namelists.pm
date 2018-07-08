@@ -3043,7 +3043,7 @@ NAMTESTVAR=>{
   'YCONTROL%CBALANCE' => '"none",',
   'YCONTROL%LELAM' => '.true.,',
   'YCONTROL%LSMIX' => 'LSMIXBC,',
-  #'YCONTROL%HYBRID' => 'LHYBRID,',
+  'YCONTROL%HYBRID' => 'LHYBRID,',
  },
 );
  

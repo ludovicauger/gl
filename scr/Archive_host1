@@ -123,8 +123,8 @@ if [ $THIS_ARCH == "main" ] ; then
 
    [ $DTG -gt $DTGBEG ] && {
 
-      if [ $ENSMBR -eq "000" ]; then
-         LSLETKF=`ls LETKF* *mean *variance *sqewness checkobs_letkf INOVATIONSTATS`
+      if [ $ENSMBR -eq $ENSCTL ]; then
+         LSLETKF=`ls LETKF* analysis.incr *mean *variance *sqewness checkobs_letkf INOVATIONSTATS`
       else
          LSLETKF=`ls LETKF*`
       fi

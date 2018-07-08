@@ -14,7 +14,7 @@ fi
 
 %ENVT% Addsurf
 
-if [ $ANAATMO = "LETKF" -a $LETKF_LAG = "yes" -a $ENSMBR -ne "000" ] ; then
+if [ $ANAATMO = "LETKF" -a $LETKF_LAG = "yes" -a $ENSMBR -ne $ENSCTL ] ; then
    Addsurf -i $WRK/first_guess_lag -o $WRK/first_guess_lag
 fi
 

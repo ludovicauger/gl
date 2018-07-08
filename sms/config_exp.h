@@ -157,7 +157,7 @@ LETKF_LAG="no"
 if [ $ANAATMO = LETKF ]; then
   ANASURF_MODE="after"                  # Highly recommended so far. Better scores than "before". This needs research...
   ADDITIVE_INFLATION="TRUE"             # Default option... So far better scores
-  HYBRID=no                             # (yes|no) to allow hybrid 3DVAR/LETKF analysis. Gain recentred ensemble method
+  HYBRID=yes                            # (yes|no) to allow hybrid 3DVAR/LETKF analysis. Gain recentred ensemble method
   KHYBRID=0.5                           # Weight factor for hybrid analysis (only valid if HYBRID=yes) 
   LETKF_3DSCREEN="yes"                  # (yes|no) to compute H(x) in Screening (no integration along analysis window, much cheaper computing)
   LSMIXBC="no"                          # LSMIXBC is yes only for the control member (see harmonie.pm). LSMIX has very positive impact 
