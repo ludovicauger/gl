@@ -1,6 +1,7 @@
 # Config file for gl using grib_api
 ARCH=ecgb
-MAKEUP ?= yes
+MAKEUP=yes
+
 
 # CPP
 MACHINECPP :=
@@ -20,7 +21,7 @@ MODEXT := mod
 
 # Link
 LD          := $(FC)
-LDFLAGS     := $(MYFCFLAGS)
+LDFLAGS     := -g -fbacktrace 
 
 # AR
 AR      := ar
@@ -36,39 +37,30 @@ RMDIR   := rmdir
 #
 
 ALADINFLAG ?= -DALADIN
+NETCDFFLAG := -DUSE_NETCDF
 
 ifeq ($(ALADINFLAG),-DALADIN)
 
+ FAPATH     ?= /scratch/ms/spsehlam/hlam/hm_home/43h1pa1_ecgb
+ FAINC_PATH ?= $(FAPATH)/lib/src
+ FALIB_PATH ?= $(FAPATH)/lib/src
+
+ include $(ROOTDIR)/config/mod_inc_list
+
  ifeq ($(MAKEUP),yes)
-  FAPATH     ?= /scratch/ms/se/snh/harmonie/branches/harmonie-43h1.pre-alpha.1_musc/makeup.ecgb/src
-  FAINC_PATH ?= $(FAPATH)
-  FALIB_PATH ?= $(FAPATH)
   FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbiper -lifsaux -letrans -ltrans -lalgor -larpifs -lmse -lmpi_serial -lgribex -lbufr -lodb -Xlinker -\)
-
-  # EMOSLIB
-  EMOSLIB := -L$(FAPATH) -lbufr
-
  else
-
-  FAPATH ?= $(ROOTPACK)/$(REVISION)_$(BRANCH).$(VERSION).$(LIBFRT).$(OPTION)
-  FAINC_PATH ?= $(FAPATH)/src
-  FALIB_PATH ?= $(FAPATH)/lib
-  # EMOSLIB
-  EMOSLIB := -L$(AUXLIBS) -lbufrR64 -lmpidummyR64
-
   FALIB   := -L$(FALIB_PATH) -Wl,--start-group -lbiper.local -larpifs.local -letrans.local -ltrans.local -lalgor.local -lifsaux.local -lmse.local -lmpa.local -Wl,--end-group
-
+  EMOSLIB := -L$(AUXLIBS) -lbufrR64 -lmpidummyR64
  endif
 
 endif
 
-include $(ROOTDIR)/config/mod_inc_list
-
-GRIBLIB := $(GRIB_API_LIB) $(EMOSLIB)
+GRIBLIB := $(GRIB_API_LIB) $(EMOSLIB) $(NETCDF_LIB)
 
 # Flags
-FCFLAGS := $(MYFCFLAGS) -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod  $(FAMOD) $(FAINC) $(GRIB_API_INCLUDE)
-CPPFLAGS := $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC)  
+FCFLAGS := $(MYFCFLAGS) -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod $(FAMOD) $(FAINC) $(NETCDF_INCLUDE) $(GRIB_API_INCLUDE)
+CPPFLAGS := $(NETCDFFLAG) $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC) $(NETCDF_INCLUDE)
 
 # depf90mod.x search extensions ( -f is default )
 MODEXTS=-E F90 -E F -E f90

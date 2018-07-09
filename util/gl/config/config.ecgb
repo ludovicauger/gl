@@ -1,3 +1,4 @@
+# Config file for gl using gribex
 ARCH=ecgb
 MAKEUP=yes
 
@@ -12,7 +13,7 @@ CCFLAGS := -O3 -g  $(MACHINECPP)
 
 # Fortran
 FC := gfortran
-MYFCFLAGS := -O0 -g -fbacktrace -fconvert=big-endian -DLITTLE_ENDIAN -pedantic  -pedantic-errors -Wall
+MYFCFLAGS := -O3 -g -fbacktrace -fconvert=big-endian  -Wall -pedantic-errors -pedantic
 
 # Modules
 MODNAME = $(shell echo $(*F) | tr "[:upper:]" "[:lower:]")
@@ -35,36 +36,30 @@ RMDIR   := rmdir
 # To compile without aladin functionality set ALADINFLAG empty
 #
 
-ALADINFLAG := -DALADIN
+ALADINFLAG ?= -DALADIN
 NETCDFFLAG := -DUSE_NETCDF
 
 ifeq ($(ALADINFLAG),-DALADIN)
 
-FAPATH ?= /perm/ms/spsehlam/hlam/precompiled/harmonie_MUSC_cy40h1/makeup.ecgb/src/
-FAINC_PATH ?= $(FAPATH)
-FALIB_PATH ?= $(FAPATH)/lib
+ FAPATH     ?= /scratch/ms/spsehlam/hlam/hm_home/43h1pa1_ecgb
+ FAINC_PATH ?= $(FAPATH)/lib/src
+ FALIB_PATH ?= $(FAPATH)/lib/src
 
-include $(ROOTDIR)/config/mod_inc_list
+ include $(ROOTDIR)/config/mod_inc_list
 
-ifeq ($(MAKEUP),yes)
- FALIB   := -L$(FAPATH)/src -letrans -ltrans -lalgor -lsurfex -lmse -lmpa -lbiper -larpifs -lifsaux -lmpi_serial $(NETCDF_LIB)
-else
- FALIB   := -L$(FALIB_PATH) -lbip.local -ltal.local -ltfl.local -lxla.local -larp.local -lsurfex.local -lmse.local -lmpa.local -lxrd.local -L$(AUXLIBS) -lmpidummyR64 $(NETCDFLIB)
-endif
-
+ ifeq ($(MAKEUP),yes)
+  FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbiper -lifsaux -letrans -ltrans -lalgor -larpifs -lmse -lmpi_serial -lgribex -lbufr -lodb -Xlinker -\)
+  EMOSLIB := $(NETCDF_LIB) $(GRIB_API_LIB)
+ else
+  FALIB   := -L$(FALIB_PATH) -Wl,--start-group -lbiper.local -larpifs.local -letrans.local -ltrans.local -lalgor.local -lifsaux.local -lmse.local -lmpa.local -Wl,--end-group
+  EMOSLIB := -L$(AUXLIBS) -lbufrR64 -lmpidummyR64 $(NETCDF_LIB)
+ endif
 
 endif
 
 # Flags
-FCFLAGS := $(MYFCFLAGS)  -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod $(FAMOD) $(FAINC) $(NETCDF_INCLUDE)
-CPPFLAGS := $(NETCDFFLAG) $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC) -DLITTLE_ENDIAN $(NETCDF_INCLUDE)
+FCFLAGS := $(MYFCFLAGS) -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod $(FAMOD) $(FAINC) $(NETCDF_INCLUDE)
+CPPFLAGS := $(NETCDFFLAG) $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC) $(NETCDF_INCLUDE)
 
 # depf90mod.x search extensions ( -f is default )
 MODEXTS=-E F90 -E F -E f90
-
-# EMOSLIB
-ifeq ($(MAKEUP),yes)
- EMOSLIB := -L$(FAPATH) -lgribex
-else
- EMOSLIB := -L$(AUXLIBS) -lgribexR64 -lbufrR64 -lmpidummyR64
-endif
