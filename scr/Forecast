@@ -161,13 +161,7 @@ if [ "$SURFACE" == surfex ] ; then
       else
         ln -sf "$ARCHIVE"/"${CFPATH}${CNMEXP}"+"$IIII".sfx "${CFPATH}${CNMEXP}"+"$IIII".sfx
         if [ $SURFEX_LSELECT = "yes" ] ; then
-          if [ $TFLAG == "min" ] ; then
-            III=$(( FF * TSTEP / 60 ))
-            III=$( perl -e "printf('%3.3i', '$III')" )
-          else
-            III=$( perl -e "printf('%3.3i', '$FF')" )
-          fi
-         
+          III=$( perl -e "printf('%3.3i', '$FF')" )
           check_match.pl $SFXFULLTIMES $III && \
              { ln -sf "$ARCHIVE"/"${CFPATH}FULL"+"$IIII".sfx "${CFPATH}FULL"+"$IIII" ; }
         fi
