@@ -27,7 +27,8 @@ export MAKEUP_BUILD_GRIB_API_FLAG=-A # Use system library
 
 export SCHEDULER=${SCHEDULER-ECFLOW}
 export ECFLOWUI=${ECFLOWUI-ecflowview}
-export JOB_LIMIT=${JOB_LIMIT-2}  # Maximum number of jobs submitted by ecflow
+export TASK_LIMIT=${TASK_LIMIT-2}  # Maximum number of jobs submitted by ecflow
+export JOBOUTDIR=$HM_DATA/task_logfiles
 
 # Configuration identifier for makeup and gl_grib_api config files
 export HARMONIE_CONFIG=redhat7.gfortran.openmpi
@@ -86,12 +87,9 @@ export GMKFILE=GFORTRAN.LINUX-MPI
 export GMKTMP=/tmp
 export LIBFRT=GFORTRAN`gfortran --version | head -1 | sed -e 's/[^0-9 ]//g' | awk '{if ($2=="") print $1""; else print $1"-"$2}'`
 
-
-
 # Perl and location of Perl-Tk toolkit
 export PERL_TK=perl
 export PERLTKDIR=
-
 
 # svn exclude, set this empty if you also would like to syncronize the svn directories
 export RSYNC_EXCLUDE='--exclude=.svn'
@@ -113,9 +111,3 @@ export PATH=.:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$GMKROOT/util:/usr/local/bin:$PAT
 export MAKE=make
 export MKDIR="mkdir -p"
 export WHENCE=which
-
-# mini-SMS
-export SMSFLAGDIR=$HM_DATA
-export CDP=${CDP-$HM_LIB/msms/sms_cdp}
-export JOBOUTDIR=$HM_DATA/sms_logfiles
-export SMSTASKMAX=8
