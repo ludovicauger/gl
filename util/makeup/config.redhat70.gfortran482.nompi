@@ -28,7 +28,7 @@ CCFLAGS=$(COPT) $(CDEFS)
 FC=gfortran -g
 FCFLAGS=$(FOPT) $(FDEFS) $(BYTESWAPIO)
 
-FCFREE=-ffree-form
+FCFREE=-ffree-form -ffree-line-length-none
 FCFIXED=-ffixed-form
 AUTODBL=-fdefault-real-8 -fdefault-double-8 -DREAL_8
 AUTODBLSFX=$(AUTODBL)
@@ -124,3 +124,4 @@ bufr_screen_synop_rain_gauges.o :  FCFLAGS := $(subst -Wall -pedantic-errors -pe
 do_stat.o :  FCFLAGS := $(subst -Wall -pedantic-errors -pedantic,,$(FCFLAGS))
 facilo.o :  FCFLAGS := $(subst -Wall -pedantic-errors -pedantic,,$(FCFLAGS))
 fareor.o :  FCFLAGS := $(subst -Wall -pedantic-errors -pedantic,,$(FCFLAGS))
+spg.o :  FCFLAGS := $(subst -Wall -pedantic-errors -pedantic,,$(FCFLAGS))
