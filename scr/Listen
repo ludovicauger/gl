@@ -39,7 +39,7 @@ function check_sig_exist () {
   sleep "$sleeptime"
   elapsedtime=$(date +%s)
   if [ "$elapsedtime" -gt "$timelimit" ]; then
-    echo "Ran out ouf patience. Time elapsed: $elapsedtime"
+    echo "Ran out ouf patience. Time elapsed: $(( elapsedtime - starttime ))"
     exit 1
   fi
 
@@ -136,7 +136,7 @@ trap "echo ABORTED >> $listenfile ; Trapbody $WDIR ; exit 1" 0
 # Minimum file age before we start processing the IO-server files
 AGELIMIT=${AGELIMIT-15}
 # Patience in seconds
-patience=7200
+patience=${PATIENCE-14400}
 # Patience for a file that is supposed to exist
 maxwait=120
 # Sleep time between checks
@@ -210,8 +210,6 @@ rm -f $WRK/Makegrib_*_*
 rm -f $WRK/FAcat_*_*
 
 timelimit=$(( starttime + patience ))
-elapsedtime=$(date +%s)
-[ "$elapsedtime" -gt "$timelimit" ] && echo "Ran out ouf patience. Time elapsed: $elapsedtime" && exit 1 
 
 # Check the existence of any signalfile
 check_sig_exist "$signalfiles_hi $signalfiles_fp"
@@ -613,7 +611,7 @@ while [ $listenhour -gt 0 ] ; do
     sleep $sleeptime
     elapsedtime=$(date +%s)
     if [ "$elapsedtime" -gt "$timelimit" ]; then
-      echo "Ran out ouf patience. Time elapsed: $elapsedtime"
+      echo "Ran out ouf patience. Time elapsed: $(( elapsedtime - starttime ))"
       exit 1
     fi
   fi

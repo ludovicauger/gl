@@ -10,7 +10,7 @@ use strict;
 use vars qw($opt_F $opt_f $opt_t $opt_s $opt_m $opt_n $opt_x);
 
 ## Configuration (for -F option)
-my $patience = 14400;
+my $patience = $ENV{PATIENCE} || 14400;   # Might be set in the environment
 my $sleeptime = 5;
 my $retry_failed_tasks = 0;   # times to retry
 

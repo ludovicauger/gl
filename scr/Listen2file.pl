@@ -7,7 +7,7 @@
 use strict;
 
 ## Configuration
-my $patience = 14400;
+my $patience = $ENV{PATIENCE} || 14400;      # Might be set in the environment
 my $sleeptime = 5;
 my $retry_failed_tasks = 0;   # times to retry
 my $maxwait = 180;   # max wait for io-server files ready
