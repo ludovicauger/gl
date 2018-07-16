@@ -35,8 +35,8 @@ esac
 
 BINDIR=${BINDIR-$HM_DATA/bin}                 # Binary directory
 
-COMPILE_ENKF="no"                             # Compile enkf code (yes|no)
-COMPILE_DABYFA="no"                           # Compile FA/VC code (yes|no)
+COMPILE_ENKF=${COMPILE_ENKF-"no"}             # Compile LETKF code (yes|no)
+COMPILE_DABYFA=${COMPILE_DABYFA-"no"}         # Compile FA/VC code (yes|no)
 
 # **** Misc, defined first because it's used later ****
 
@@ -157,7 +157,7 @@ LETKF_LAG="no"
 if [ $ANAATMO = LETKF ]; then
   ANASURF_MODE="after"                  # Highly recommended so far. Better scores than "before". This needs research...
   ADDITIVE_INFLATION="TRUE"             # Default option... So far better scores
-  HYBRID=no                             # (yes|no) to allow hybrid 3DVAR/LETKF analysis. Gain recentred ensemble method
+  HYBRID=yes                            # (yes|no) to allow hybrid 3DVAR/LETKF analysis. Gain recentred ensemble method
   KHYBRID=0.5                           # Weight factor for hybrid analysis (only valid if HYBRID=yes) 
   LETKF_3DSCREEN="yes"                  # (yes|no) to compute H(x) in Screening (no integration along analysis window, much cheaper computing)
   LSMIXBC="no"                          # LSMIXBC is yes only for the control member (see harmonie.pm). LSMIX has very positive impact 
@@ -343,6 +343,12 @@ else
                                           # Only meaningful if SURFEX_LSELECT=yes
   SFXFWFTIMES=$SFXFULLTIMES               # SURFEX full FA file IO server gathering times 
 fi
+# LETKF writeup times
+[ $LETKF_LAG = "yes" ] && LL_LIST="6"
+if [ $LETKF_3DSCREEN = "yes" ]; then
+  HWRITUPTIMES="00-06:3"                  # History file output times
+  SWRITUPTIMES="00-06:3"                  # Surfex ouput times
+fi
 
 SURFEX_OUTPUT_FORMAT=fa                 # Output format for surfex (fa|lfi)
 SURFEX_LSELECT="yes"                    # Only write selected fields in surfex outpute files. (yes|no)
@@ -476,7 +482,7 @@ export TESTBED_LIST="AROME_3DVAR AROME_1D AROME AROME_MUSC \
                      ALARO_3DVAR ALARO_1D ALARO ALARO_MUSC \
                      AROME_BD_ARO AROME_BD_ALA \
                      AROME_EKF AROME_JB \
-                     AROME_4DVAR \
+                     AROME_4DVAR AROME_LETKF AROME_HYBRID \
                      ALARO_3DVAR_OLD ALARO_OLD_MUSC \
                      ALARO1_3DVAR_OLD \
                      HarmonEPS \

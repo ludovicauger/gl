@@ -234,3 +234,11 @@ fi
 
 # Reduce amount of useless zeros at end
 export EC_PROFILE_HEAP=0
+
+# 10. Some HPCF dependent compilation libraries
+
+export COMPILE_ENKF="yes"                             # Compile enkf code (yes|no)
+
+# 11. Set a maximum number of TASKS to be submitted to cca/ccb
+
+export TASK_LIMIT=${TASK_LIMIT-20}
