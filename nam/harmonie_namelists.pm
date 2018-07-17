@@ -2501,6 +2501,7 @@
   'LBLVAR' => '.TRUE.,',
   'LNEBN' => '.FALSE.,',
   'LO3ABC' => '.TRUE.,',
+  'LRAY' => '.FALSE.,',
   'LVGSN' => '.TRUE.,',
  },
  NAMPHY0=>{
@@ -2533,6 +2534,7 @@
   'LECT' => '.FALSE.,',
   'LO3ABC' => '.TRUE.,',
   'LO3FL' => '.TRUE.,',
+  'LRAY' => '.FALSE.,',
   'LVGSN' => '.TRUE.,',
  },
  NAMPHY0=>{
