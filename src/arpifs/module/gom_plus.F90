@@ -1423,31 +1423,28 @@ endif
 ! vertical interpolation, not the user!
 
 ! This is a bug in Gfortran 4.9.2 - so we provide a work-around for now
-#if !defined (__GFORTRAN__)
 
-gp%presh(1:,0:,1:)=> gp%store_ua0(:,:,:,1)
-gp%geoph(1:,0:,1:)=> gp%store_ua0(:,:,:,2)
-
-#else
-
+#if defined(__GFORTRAN__) && ((__GNUC__ == 4) && (__GNUC_MINOR__ == 9) && (__GNUC_PATCHLEVEL__ == 2))
 allocate(gp%presh(kdlen,0:kflevg, khoriz))
 allocate(gp%geoph(kdlen,0:kflevg, khoriz))
-
+#else
+gp%presh(1:,0:,1:)=> gp%store_ua0(:,:,:,1)
+gp%geoph(1:,0:,1:)=> gp%store_ua0(:,:,:,2)
 #endif
 
 inppvar = 4
 allocate(gp%store_ppm(kdlen,0:kflevg, kppm, khoriz, inppvar))
 ! This is a bug in Gfortran 4.9.2 - so we provide a work-around for now
-#if !defined (__GFORTRAN__)
-gp%pxp (1:,0:,1:,1:)=> gp%store_ppm(:,:,:,:,1)
-gp%pxpd(1:,0:,1:,1:)=> gp%store_ppm(:,:,:,:,2)
-gp%pxz (1:,0:,1:,1:)=> gp%store_ppm(:,:,:,:,3)
-gp%pxzd(1:,0:,1:,1:)=> gp%store_ppm(:,:,:,:,4)
-#else
+#if defined(__GFORTRAN__) && ((__GNUC__ == 4) && (__GNUC_MINOR__ == 9) && (__GNUC_PATCHLEVEL__ == 2))
 allocate(gp%pxp(kdlen,0:kflevg, kppm, khoriz))
 allocate(gp%pxpd(kdlen,0:kflevg, kppm, khoriz))
 allocate(gp%pxz(kdlen,0:kflevg, kppm, khoriz))
 allocate(gp%pxzd(kdlen,0:kflevg, kppm, khoriz))
+#else
+gp%pxp (1:,0:,1:,1:)=> gp%store_ppm(:,:,:,:,1)
+gp%pxpd(1:,0:,1:,1:)=> gp%store_ppm(:,:,:,:,2)
+gp%pxz (1:,0:,1:,1:)=> gp%store_ppm(:,:,:,:,3)
+gp%pxzd(1:,0:,1:,1:)=> gp%store_ppm(:,:,:,:,4)
 #endif
 
 allocate(gp%pxyb(kdlen, kflevg, kxyb, khoriz))
@@ -1622,7 +1619,7 @@ read(iu) gp%store_sfc
 read(iu) gp%store_ua0
 
 ! This is a bug in Gfortran 4.9.2 - so we provide a work-around for now
-#if defined(__GFORTRAN__)
+#if defined(__GFORTRAN__) && ((__GNUC__ == 4) && (__GNUC_MINOR__ == 9) && (__GNUC_PATCHLEVEL__ == 2))
 
 gp%presh(1:,0:,1:)=gp%store_ua0(:,:,:,1)
 gp%geoph(1:,0:,1:)=gp%store_ua0(:,:,:,2)
@@ -1632,7 +1629,7 @@ gp%geoph(1:,0:,1:)=gp%store_ua0(:,:,:,2)
 read(iu) gp%store_ua1
 read(iu) gp%store_ppm
 
-#if defined(__GFORTRAN__)
+#if defined(__GFORTRAN__) && ((__GNUC__ == 4) && (__GNUC_MINOR__ == 9) && (__GNUC_PATCHLEVEL__ == 2))
 gp%pxp (1:,0:,1:,1:)=gp%store_ppm(:,:,:,:,1)
 gp%pxpd(1:,0:,1:,1:)=gp%store_ppm(:,:,:,:,2)
 gp%pxz (1:,0:,1:,1:)=gp%store_ppm(:,:,:,:,3)
