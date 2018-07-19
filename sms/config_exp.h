@@ -16,7 +16,7 @@ case $MAKEUP in
                                               # Make sure you have write permissions in ROOTPACK directory defined in Env_system
       REVISION=40h1                           # Revision ( or cycle ) number, has to be set even for the trunk!
       BRANCH=main
-      VERSION=01                              # Version of revision/branch to use
+      VERSION=1.1.1                           # Version of revision/branch to use
       OPTION=x                                # Which gmkpack/arch/SYSTEM.HOST.OPTION file to use
 
       # Other things to compile with gmkpack

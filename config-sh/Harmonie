@@ -3,7 +3,7 @@
 
 # Set default HARMONIE release
 
-$Default_release = "/home/ms/spsehlam/hlam/harmonie_release/tags/harmonie-40h1.1" ;
+$Default_release = "/home/ms/spsehlam/hlam/harmonie_release/tags/harmonie-40h1.1.1" ;
 
 # Set $Default_host to the default extension of the config-sh file
 # for your system
