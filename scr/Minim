@@ -135,7 +135,7 @@ fi
     DELTA=0.
 
     JUPTRA=$(( 0  ))
-    JLOBS=.TRUE
+    JLOBS=.TRUE.
     JLSKIPMIN=.FALSE.
     JLCHRESINCR=.FALSE.
     JLNHDYN=.FALSE.
