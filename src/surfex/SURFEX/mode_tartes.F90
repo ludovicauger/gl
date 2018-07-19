@@ -1,3 +1,7 @@
+!SFX_LIC Copyright 1994-2014 CNRS, Meteo-France and Universite Paul Sabatier
+!SFX_LIC This is part of the SURFEX software governed by the CeCILL-C licence
+!SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
+!SFX_LIC for details. version 1.
 MODULE MODE_TARTES
 
 !##########################
@@ -53,7 +57,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 
 
-CONTAINS
+ CONTAINS
 
 SUBROUTINE TARTES(PSNOWSSA,PSNOWRHO,PSNOWDZ,PSNOWG0,PSNOWY0,PSNOWW0,PSNOWB0,PSNOWIMP_DENSITY,&
                   PSNOWIMP_CONTENT,PALB,PSW_RAD_DIF,PSW_RAD_DIR,PCOSZEN,KNLVLS_USE,PSNOWALB, &
@@ -189,7 +193,7 @@ END DO
 !
 !4 Diagnostics
 !4.1 Albedo
-CALL SNOWPACK_ALBEDO(ZXC_DIR(:,1,:),ZXC_DIF(:,1,:),ZXD_DIR(:,1,:),ZXD_DIF(:,1,:),  &
+ CALL SNOWPACK_ALBEDO(ZXC_DIR(:,1,:),ZXC_DIF(:,1,:),ZXD_DIR(:,1,:),ZXD_DIF(:,1,:),  &
                      ZGP_DIR(:,1,:),ZGP_DIF(:,1,:),PCOSZEN,ZMUDIFF,PSW_RAD_DIR,    &
                      PSW_RAD_DIF,PSNOWALB)
 !
@@ -467,7 +471,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 IF (LHOOK) CALL DR_HOOK('SINGLE_SCATTERING_OPTICAL_PARAMETERS',0,ZHOOK_HANDLE)
 !
-CALL SHAPE_PARAMETER_VARIATIONS(PSNOWG0,PSNOWY0,PSNOWW0,PSNOWB0,ZSNOWG00,ZSNOWY,ZSNOWW,ZSNOWB)
+ CALL SHAPE_PARAMETER_VARIATIONS(PSNOWG0,PSNOWY0,PSNOWW0,PSNOWB0,ZSNOWG00,ZSNOWY,ZSNOWW,ZSNOWB)
 !
 DO JL = 1,KMAX_USE
   !
@@ -495,7 +499,7 @@ DO JL = 1,KMAX_USE
 ENDDO
 !
 !adding co- single scattering albedo for impureties
-CALL IMPURITIES_CO_SINGLE_SCATTERING_ALBEDO(PSNOWSSA,PSNOWIMP_DENSITY,PSNOWIMP_CONTENT,&
+ CALL IMPURITIES_CO_SINGLE_SCATTERING_ALBEDO(PSNOWSSA,PSNOWIMP_DENSITY,PSNOWIMP_CONTENT,&
                                             KNLVLS_USE,KMAX_USE,ZIMPCOSSALB)
 !
 ZSNOWCOSSALB = ZSNOWCOSSALB + ZIMPCOSSALB
@@ -926,11 +930,11 @@ IF (LHOOK) CALL DR_HOOK('SOLVES_TWO_STREAM2',0,ZHOOK_HANDLE)
 !
 ! for now we inverse the matrix twice :
 ! to be improved by adding a dimension in tridiag_ground_snowcro
-CALL TRIDIAG_GROUND_SNOWCRO(PDM(:,:,:),PD(:,:,:),PDP(:,:,:), &
+ CALL TRIDIAG_GROUND_SNOWCRO(PDM(:,:,:),PD(:,:,:),PDP(:,:,:), &
                             PVECT_DIR(:,:,:),ZX0_DIR(:,:,:),  &
                             2*KNLVLS_EFF(:,:),0)
 !
-CALL TRIDIAG_GROUND_SNOWCRO(PDM(:,:,:),PD(:,:,:),PDP(:,:,:), &
+ CALL TRIDIAG_GROUND_SNOWCRO(PDM(:,:,:),PD(:,:,:),PDP(:,:,:), &
                             PVECT_DIF(:,:,:),ZX0_DIF(:,:,:),  &
                             2*KNLVLS_EFF(:,:),0)
 !
@@ -1025,6 +1029,7 @@ INTEGER, DIMENSION(:,:), INTENT(IN) :: KNLVLS_EFF !number of effective layers (n
 INTEGER, DIMENSION(:), INTENT(IN)   :: KMAX_EFF !maximum number of effective layers over the domain (nbands)
 REAL, DIMENSION(:,:,:), INTENT(OUT) :: PEPROFILE ! energy absorbed by each layer (W/m^2) npoints,nlayer,nbands)
 !
+REAL :: ZINT1, ZINT2, ZINT3, ZINT4, ZINT5
 REAL :: ZDEXP, ZFDU, ZFDD, ZSTAR
 !
 INTEGER::JB,JL,JJ !loop counter
@@ -1037,36 +1042,45 @@ DO JB = 1,NPNBANDS
   !
   DO JJ =1,SIZE(PEPROFILE,1)
     !
-    ZSTAR = PKESTAR(JJ,1,JB) * PDTAUSTAR(JJ,1,JB)
-    !
-    !surface layer doc equation 64
-    PEPROFILE(JJ,1,JB) = ( PCOSZEN(JJ) - ( PXC(JJ,1,JB)+PXD(JJ,1,JB)+PGP(JJ,1,JB) ) ) + &
-                            ( PXC(JJ,1,JB) * EXP(-ZSTAR) + PXD(JJ,1,JB) * EXP(ZSTAR) + &
-                              PGP(JJ,1,JB) * EXP( -PDTAUSTAR(JJ,1,JB)/PCOSZEN(JJ)) ) - &
-                            ( PXA(JJ,1,JB) * EXP(-ZSTAR) + PXB(JJ,1,JB) * EXP(ZSTAR) + &
-                              PGM(JJ,1,JB) * EXP( -PDTAUSTAR(JJ,1,JB)/PCOSZEN(JJ)) + &
-                               PCOSZEN(JJ) * EXP( -PTAUSTAR (JJ,1,JB)/PCOSZEN(JJ)) ) 
-    !
-    !internal layers
-    ! 
-    DO JL = 2,KMAX_EFF(JB)
-      !  
-      ZSTAR = PKESTAR(JJ,JL,JB) * PDTAUSTAR(JJ,JL,JB)
+    DO JL = 1,KMAX_EFF(JB)
       !
-      IF ( JL<=KNLVLS_EFF(JJ,JB) ) THEN
+      IF (JL==1.OR.JL<=KNLVLS_EFF(JJ,JB)) THEN
         !
-        !last factor in equations 62 and 63
-        ZDEXP = EXP( -PTAUSTAR(JJ,JL  ,JB)/PCOSZEN(JJ) ) - EXP( -PTAUSTAR(JJ,JL-1,JB)/PCOSZEN(JJ) )
+        ZSTAR = PKESTAR(JJ,JL,JB) * PDTAUSTAR(JJ,JL,JB)
+        ZINT1 = EXP(-ZSTAR)
+        ZINT2 = EXP( ZSTAR)
         !
-        !doc equation 62
-        ZFDU = PXC(JJ,JL,JB) * ( EXP(-ZSTAR) -1. ) + &
-               PXD(JJ,JL,JB) * ( EXP( ZSTAR) -1. ) + PGP(JJ,JL,JB) * ZDEXP
-        !
-        !doc equation 63
-        ZFDD = PXA(JJ,JL,JB) * ( EXP(-ZSTAR) -1. ) + &
-               PXB(JJ,JL,JB) * ( EXP( ZSTAR) -1. ) + ( PGM(JJ,JL,JB) + PCOSZEN(JJ) ) * ZDEXP
-        !      
-        PEPROFILE(JJ,JL,JB) = ZFDU - ZFDD !doc equation 61
+        IF (JL==1) THEN
+          !
+          ZINT3 = EXP( -PDTAUSTAR(JJ,JL,JB)/PCOSZEN(JJ))
+          ZINT4 = EXP( -PTAUSTAR (JJ,JL,JB)/PCOSZEN(JJ))
+          !
+          !surface layer doc equation 64
+          PEPROFILE(JJ,1,JB) = ( PCOSZEN(JJ) - ( PXC(JJ,1,JB)+PXD(JJ,1,JB)+PGP(JJ,1,JB) ) ) + &
+                               ( PXC(JJ,1,JB) * ZINT1 + PXD(JJ,1,JB) * ZINT2 + &
+                                 PGP(JJ,1,JB) * ZINT3 ) - &
+                               ( PXA(JJ,1,JB) * ZINT1 + PXB(JJ,1,JB) * ZINT2 + &
+                                 PGM(JJ,1,JB) * ZINT3 + &
+                                 PCOSZEN(JJ) * ZINT4 ) 
+          !
+        ELSE
+          !
+          ZINT5 = EXP( -PTAUSTAR(JJ,JL  ,JB)/PCOSZEN(JJ) )
+          !last factor in equations 62 and 63
+          ZDEXP = ZINT5 - ZINT4
+          ZINT4 = ZINT5
+          !
+          !doc equation 62
+          ZFDU = PXC(JJ,JL,JB) * ( ZINT1 -1. ) + &
+                 PXD(JJ,JL,JB) * ( ZINT2 -1. ) + PGP(JJ,JL,JB) * ZDEXP
+          !
+          !doc equation 63
+          ZFDD = PXA(JJ,JL,JB) * ( ZINT1 -1. ) + &
+                 PXB(JJ,JL,JB) * ( ZINT2 -1. ) + ( PGM(JJ,JL,JB) + PCOSZEN(JJ) ) * ZDEXP
+          !      
+          PEPROFILE(JJ,JL,JB) = ZFDU - ZFDD !doc equation 61
+          !
+        ENDIF
         !
       ELSE
         !
@@ -1202,7 +1216,7 @@ REAL, DIMENSION(:), INTENT(OUT)   :: PRADXS !(npoints,nlayers)
 REAL, DIMENSION(:), INTENT(OUT)   :: PSNOWALB !(npoints,nlayers)
 !
 LOGICAL, INTENT(IN) :: ODEBUG ! Print for debugging
-CHARACTER(3), INTENT(IN)          :: HSNOWMETAMO ! metamorphism scheme
+ CHARACTER(3), INTENT(IN)          :: HSNOWMETAMO ! metamorphism scheme
 !
 !packed variables
 REAL, DIMENSION(SIZE(PSNOWRHO,1),SIZE(PSNOWRHO,2),NPNIMP) :: ZSNOWIMP_DENSITY_P !impurities density (kg/m^3) (npoints,nlayer,ntypes_impurities)
@@ -1401,7 +1415,7 @@ REAL, DIMENSION(:), INTENT(OUT)   :: PRADXS !(npoints,nlayers)
 REAL, DIMENSION(:), INTENT(OUT)   :: PSNOWALB !(npoints,nlayers)
 
 LOGICAL,INTENT(IN) :: ODEBUG ! Print for debugging
-CHARACTER(3), INTENT(IN)          :: HSNOWMETAMO ! metamorphism scheme
+ CHARACTER(3), INTENT(IN)          :: HSNOWMETAMO ! metamorphism scheme
 
 !Local variables
 REAL, DIMENSION(SIZE(PSNOWRHO,1),SIZE(PSNOWRHO,2),NPNBANDS) :: ZSNOWENERGY !(npoints,nlayer,nbands)

@@ -1,3 +1,7 @@
+!SFX_LIC Copyright 1994-2014 CNRS, Meteo-France and Universite Paul Sabatier
+!SFX_LIC This is part of the SURFEX software governed by the CeCILL-C licence
+!SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
+!SFX_LIC for details. version 1.
 !##########################
 MODULE MODE_GRIDTYPE_GAUSS
 !##########################
@@ -34,7 +38,6 @@ CONTAINS
 !!    -------------
 !!      Original    01/2004
 !!      (B. Decharme) 2008 multiples changes
-!!      (S. Faroux  ) 2018 bf
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -580,7 +583,6 @@ SUBROUTINE XY_GAUSS(PCODIL,KSIZE_DLAT,KSIZE_LON,PNODATA,PVALUE,PLAT_XY,PLON_XY)
   !!     MODIFICATION
   !!     ------------
   !!       Original  10/2005
-  !        Modified  04/2018
   !
   !-------------------------------------------------------------------------------
   !
@@ -614,6 +616,8 @@ SUBROUTINE XY_GAUSS(PCODIL,KSIZE_DLAT,KSIZE_LON,PNODATA,PVALUE,PLAT_XY,PLON_XY)
   !*     1.     Preliminary calculations
   !             ------------------------
   !
+  !
+!
 !$OMP PARALLEL PRIVATE(ZHOOK_HANDLE_OMP)
 IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_GAUSS:XY_GAUSS',0,ZHOOK_HANDLE_OMP)
 !$OMP DO PRIVATE(IDN,IDT,ZCOS1, ZV1, ZLAT1, ZCOS2, ZLON1, ZINVC, &
@@ -671,9 +675,9 @@ IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_GAUSS:XY_GAUSS',0,ZHOOK_HANDLE_OMP)
     !
   ENDDO
 !$OMP END DO
-  IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_GAUSS:XY_GAUSS',1,ZHOOK_HANDLE_OMP)  
+IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_GAUSS:XY_GAUSS',1,ZHOOK_HANDLE_OMP)  
 !$OMP END PARALLEL
-    !---------------------------------------------------------------------------------
+!---------------------------------------------------------------------------------
   END SUBROUTINE XY_GAUSS
   !---------------------------------------------------------------------------------
   !############################################################################

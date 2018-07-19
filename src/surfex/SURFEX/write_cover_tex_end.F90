@@ -1,3 +1,7 @@
+!SFX_LIC Copyright 1994-2014 CNRS, Meteo-France and Universite Paul Sabatier
+!SFX_LIC This is part of the SURFEX software governed by the CeCILL-C licence
+!SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
+!SFX_LIC for details. version 1.
 !     #########
       SUBROUTINE WRITE_COVER_TEX_END(HPROGRAM)
 !     ##########################
@@ -45,11 +49,16 @@ USE MODI_CLOSE_WRITE_COVER_TEX_LFI
 #ifdef SFX_MNH
 USE MODI_MNHCLOSE_WRITE_COVER_TEX
 #endif
+#ifdef SFX_ARO
+USE MODI_AROCLOSE_WRITE_COVER_TEX
+#endif
+
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
+!
 !
 !*    0.1    Declaration of arguments
 !            ------------------------

@@ -1,8 +1,12 @@
+!SFX_LIC Copyright 1994-2014 CNRS, Meteo-France and Universite Paul Sabatier
+!SFX_LIC This is part of the SURFEX software governed by the CeCILL-C licence
+!SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
+!SFX_LIC for details. version 1.
 !#########
-SUBROUTINE SFX_OASIS_RECV_OL (F, I, S, U, W, &
-                             HPROGRAM,KI,KSW,PTIMEC,PTSTEP_SURF,   &
-                             KSIZE_OMP,PZENITH,PSW_BANDS,          &
-                             PTSRAD,PDIR_ALB,PSCA_ALB,PEMIS,PTSURF )
+SUBROUTINE SFX_OASIS_RECV_OL (F, IM, S, U, W, &
+                              HPROGRAM,KI,KSW,PTIMEC,PTSTEP_SURF,   &
+                              PZENITH,PSW_BANDS,          &
+                              PTSRAD,PDIR_ALB,PSCA_ALB,PEMIS,PTSURF )
 !#############################################
 !
 !!****  *SFX_OASIS_RECV_OL* - Offline driver that receive coupling fields from oasis
@@ -44,19 +48,16 @@ USE MODD_SFX_OASIS,  ONLY : LCPL_LAND,         &
                             LCPL_GW,LCPL_FLOOD,&
                             LCPL_SEA,          &
                             LCPL_SEAICE
-!                    
+!
 USE MODD_OFF_SURFEX_n, ONLY : GOTO_MODEL
 !
 USE MODD_FLAKE_n, ONLY : FLAKE_t
-USE MODD_ISBA_n, ONLY : ISBA_t
+USE MODD_SURFEX_n, ONLY : ISBA_MODEL_t
 USE MODD_SEAFLUX_n, ONLY : SEAFLUX_t
 USE MODD_SURF_ATM_n, ONLY : SURF_ATM_t
 USE MODD_WATFLUX_n, ONLY : WATFLUX_t
 !
 USE MODD_SURF_PAR,   ONLY : XUNDEF
-!
-USE MODD_SURFEX_OMP, ONLY :  NINDX1SFX, NINDX2SFX, NBLOCK, NBLOCKTOT, &
-                             INIT_DIM, RESET_DIM
 !
 USE MODI_GET_LUOUT
 USE MODI_SFX_OASIS_RECV
@@ -82,7 +83,7 @@ IMPLICIT NONE
 !
 !
 TYPE(FLAKE_t), INTENT(INOUT) :: F
-TYPE(ISBA_t), INTENT(INOUT) :: I
+TYPE(ISBA_MODEL_t), INTENT(INOUT) :: IM
 TYPE(SEAFLUX_t), INTENT(INOUT) :: S
 TYPE(SURF_ATM_t), INTENT(INOUT) :: U
 TYPE(WATFLUX_t), INTENT(INOUT) :: W
@@ -93,7 +94,6 @@ INTEGER,                INTENT(IN)  :: KI          ! number of points on this pr
 INTEGER,                INTENT(IN)  :: KSW         ! number of short-wave spectral bands
 REAL,                   INTENT(IN)  :: PTIMEC      ! Cumulated run time step (s)
 REAL,                   INTENT(IN)  :: PTSTEP_SURF ! Surfex time step
-INTEGER, DIMENSION(:),  INTENT(IN)  :: KSIZE_OMP
 !
 REAL, DIMENSION(KI),    INTENT(IN)  :: PZENITH   ! zenithal angle       (radian from the vertical)
 REAL, DIMENSION(KSW),   INTENT(IN)  :: PSW_BANDS ! mean wavelength of each shortwave band (m)
@@ -111,7 +111,7 @@ REAL, DIMENSION(KI),    INTENT(OUT) :: PTSURF    ! surface effective temperature
 REAL, DIMENSION(KI) :: ZLAND_WTD     ! Land water table depth (m)
 REAL, DIMENSION(KI) :: ZLAND_FWTD    ! Land grid-cell fraction of water table rise (-)
 REAL, DIMENSION(KI) :: ZLAND_FFLOOD  ! Land Floodplains fraction (-)
-REAL, DIMENSION(KI) :: ZLAND_PIFLOOD ! Land Potential flood infiltration(kg/m2/s)
+REAL, DIMENSION(KI) :: ZLAND_PIFLOOD ! Land Potential flood infiltration (kg/m2/s)
 REAL, DIMENSION(KI) :: ZSEA_SST      ! Sea surface temperature (K)
 REAL, DIMENSION(KI) :: ZSEA_UCU      ! Sea u-current stress (Pa)
 REAL, DIMENSION(KI) :: ZSEA_VCU      ! Sea v-current stress (Pa)
@@ -125,7 +125,7 @@ LOGICAL             :: GRECV_LAND
 LOGICAL             :: GRECV_FLOOD
 LOGICAL             :: GRECV_SEA
 !
-INTEGER             :: INKPROMA, ILUOUT
+INTEGER             :: ILUOUT
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
@@ -148,7 +148,7 @@ IF(.NOT.(GRECV_LAND.OR.GRECV_SEA))THEN
   RETURN
 ENDIF
 !
-CALL GET_LUOUT(HPROGRAM,ILUOUT)
+ CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 IF(GRECV_LAND)THEN
   ZLAND_WTD    (:) = XUNDEF
@@ -177,34 +177,13 @@ CALL SFX_OASIS_RECV(HPROGRAM,KI,KSW,ZTIME_CPL,         &
                     ZSEA_VCU     (:),ZSEAICE_SIT  (:), &
                     ZSEAICE_CVR  (:),ZSEAICE_ALB  (:)  )
 !
-!*       3.     Put definitions for exchange of coupling fields :
-!               -------------------------------------------------
-!
-!$OMP PARALLEL PRIVATE(INKPROMA)
-!
-!$ NBLOCK = OMP_GET_THREAD_NUM()
-!
-IF (NBLOCK==NBLOCKTOT) THEN
-   CALL INIT_DIM(KSIZE_OMP,0,INKPROMA,NINDX1SFX,NINDX2SFX)
-ELSE
-   CALL INIT_DIM(KSIZE_OMP,NBLOCK,INKPROMA,NINDX1SFX,NINDX2SFX)
-ENDIF
-!
-IF (NBLOCK==0) THEN
-   CALL GOTO_MODEL(NBLOCKTOT)
-ELSE
-   CALL GOTO_MODEL(NBLOCK)
-ENDIF
-!
 !-------------------------------------------------------------------------------
 ! Put variable over land tile
 !-------------------------------------------------------------------------------
 !
 IF(GRECV_LAND)THEN
-  CALL PUT_SFX_LAND(I, U,                                                                 &
-                    ILUOUT,LCPL_GW,LCPL_FLOOD,                                            &
-                    ZLAND_WTD   (NINDX1SFX:NINDX2SFX),ZLAND_FWTD   (NINDX1SFX:NINDX2SFX), &
-                    ZLAND_FFLOOD(NINDX1SFX:NINDX2SFX),ZLAND_PIFLOOD(NINDX1SFX:NINDX2SFX)  )        
+  CALL PUT_SFX_LAND(IM%O, IM%S, IM%K, IM%NK, IM%NP, U, ILUOUT,LCPL_GW,LCPL_FLOOD, ZLAND_WTD(:),&
+                    ZLAND_FWTD(:), ZLAND_FFLOOD(:),ZLAND_PIFLOOD(:)  )        
 ENDIF
 !
 !-------------------------------------------------------------------------------
@@ -212,11 +191,8 @@ ENDIF
 !-------------------------------------------------------------------------------
 !
 IF(GRECV_SEA)THEN
-  CALL PUT_SFX_SEA(S, U, W,                                                           &
-                   ILUOUT,LCPL_SEAICE,LWATER,                                         &
-                   ZSEA_SST   (NINDX1SFX:NINDX2SFX),ZSEA_UCU   (NINDX1SFX:NINDX2SFX), &
-                   ZSEA_VCU   (NINDX1SFX:NINDX2SFX),ZSEAICE_SIT(NINDX1SFX:NINDX2SFX), &
-                   ZSEAICE_CVR(NINDX1SFX:NINDX2SFX),ZSEAICE_ALB(NINDX1SFX:NINDX2SFX)  )
+  CALL PUT_SFX_SEA(S, U, W, ILUOUT,LCPL_SEAICE,LWATER, ZSEA_SST(:),ZSEA_UCU(:), &
+                   ZSEA_VCU(:),ZSEAICE_SIT(:), ZSEAICE_CVR(:),ZSEAICE_ALB(:)  )
 ENDIF
 !
 !-------------------------------------------------------------------------------
@@ -226,16 +202,9 @@ ENDIF
 GRECV_FLOOD=(GRECV_LAND.AND.LCPL_FLOOD)
 !
 IF(GRECV_SEA.OR.GRECV_FLOOD)THEN     
-  CALL UPDATE_ESM_SURF_ATM_n(F, I, S, U, W, &
-                             HPROGRAM, INKPROMA, KSW, PZENITH(NINDX1SFX:NINDX2SFX), PSW_BANDS, &
-                             PTSRAD(NINDX1SFX:NINDX2SFX), PDIR_ALB(NINDX1SFX:NINDX2SFX,:),     &
-                             PSCA_ALB(NINDX1SFX:NINDX2SFX,:), PEMIS(NINDX1SFX:NINDX2SFX),      &
-                             PTSURF(NINDX1SFX:NINDX2SFX)                                       )                    
+  CALL UPDATE_ESM_SURF_ATM_n(F, IM, S, U, W, HPROGRAM, KI, KSW, PZENITH, PSW_BANDS, &
+                             PTSRAD, PDIR_ALB, PSCA_ALB, PEMIS, PTSURF )                    
 ENDIF
-!
-CALL RESET_DIM(KI,INKPROMA,NINDX1SFX,NINDX2SFX)
-!
-!$OMP END PARALLEL
 !
 !-------------------------------------------------------------------------------
 !

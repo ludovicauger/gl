@@ -1,3 +1,7 @@
+!SFX_LIC Copyright 1994-2014 CNRS, Meteo-France and Universite Paul Sabatier
+!SFX_LIC This is part of the SURFEX software governed by the CeCILL-C licence
+!SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
+!SFX_LIC for details. version 1.
 !     #########
         SUBROUTINE OL_FIND_FILE_READ(HNAME,IFILE_ID)
 !     ###############################
@@ -41,8 +45,9 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
 USE MODI_ABOR1_SFX
+USE NETCDF
+!
 IMPLICIT NONE
-INCLUDE "netcdf.inc"
 
 
 ! 
@@ -79,14 +84,14 @@ IF (.NOT.LFIND_VAR) THEN
 
   JFILE=1
 
-  JRET=NF_NOERR+1
-  DO WHILE  ((JFILE<= SIZE(XID_IN)) .AND. (JRET /= NF_NOERR))
+  JRET=NF90_NOERR+1
+  DO WHILE  ((JFILE<= SIZE(XID_IN)) .AND. (JRET /= NF90_NOERR))
        IFILE_ID=XID_IN(JFILE)
-       JRET=NF_INQ_VARID(IFILE_ID,HNAME_PAS,IVAR_ID)
+       JRET=NF90_INQ_VARID(IFILE_ID,HNAME_PAS,IVAR_ID)
        JFILE=JFILE+1
   ENDDO
 
-  IF (JRET == NF_NOERR) THEN
+  IF (JRET == NF90_NOERR) THEN
     XIN=XIN+1
     ALLOCATE(ITEMP(XIN))
     ALLOCATE(HTEMP(XIN))

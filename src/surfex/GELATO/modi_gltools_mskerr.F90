@@ -1,8 +1,10 @@
-!depfile:modi_gltools_mskerr.F90
+!auto_modi:spll_gltools_mskerr.D
 MODULE MODI_gltools_mskerr
 INTERFACE
 SUBROUTINE gltools_mskerr  &
         ( href,hfile,hword )
+  USE modd_glt_param
+  IMPLICIT NONE
   CHARACTER(LEN=*), INTENT(in) ::  &
         href
   CHARACTER(LEN=*), INTENT(in) ::  &
@@ -10,9 +12,12 @@ SUBROUTINE gltools_mskerr  &
   CHARACTER(LEN=*), INTENT(in) ::  &
         hword
 END SUBROUTINE gltools_mskerr
-
 END INTERFACE
 END MODULE MODI_gltools_mskerr
+!SFX_LIC Copyright 1994-2014 CNRS, Meteo-France and Universite Paul Sabatier
+!SFX_LIC This is part of the SURFEX software governed by the CeCILL-C licence
+!SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
+!SFX_LIC for details. version 1.
 !GLT_LIC The GELATO model is a seaice model used in stand-alone or embedded mode. 
 !GLT_LIC  It has been developed by Meteo-France. The holder of GELATO is Meteo-France.
 !GLT_LIC  

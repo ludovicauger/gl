@@ -1,3 +1,7 @@
+!SFX_LIC Copyright 1994-2014 CNRS, Meteo-France and Universite Paul Sabatier
+!SFX_LIC This is part of the SURFEX software governed by the CeCILL-C licence
+!SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
+!SFX_LIC for details. version 1.
 !     #########
       SUBROUTINE OPEN_NAMELIST(HPROGRAM,KLUNAM,HFILE)
 !     #######################################################
@@ -51,6 +55,9 @@ USE MODI_OPEN_NAMELIST_NC
 #ifdef SFX_MNH
 USE MODI_MNHOPEN_NAMELIST
 #endif
+#ifdef SFX_ARO
+USE MODI_AROOPEN_NAMELIST
+#endif
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -77,10 +84,9 @@ IF (LHOOK) CALL DR_HOOK('OPEN_NAMELIST',0,ZHOOK_HANDLE)
 IF (PRESENT(HFILE)) THEN
   YFILE = HFILE
 ELSE
-  YFILE = '                           '
+  YFILE = '                            '
 END IF
 
-!$OMP SINGLE
 IF (HPROGRAM=='MESONH') THEN
 #ifdef SFX_MNH
   CALL MNHOPEN_NAMELIST(HPROGRAM,KLUNAM,YFILE)
@@ -110,7 +116,6 @@ ELSE IF (HPROGRAM=='NC    ') THEN
   CALL OPEN_NAMELIST_NC(HPROGRAM,KLUNAM,YFILE)
 #endif
 END IF
-!$OMP END SINGLE COPYPRIVATE(KLUNAM)
 !
 IF (LHOOK) CALL DR_HOOK('OPEN_NAMELIST',1,ZHOOK_HANDLE)
 !

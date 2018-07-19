@@ -1,3 +1,7 @@
+!SFX_LIC Copyright 1994-2014 CNRS, Meteo-France and Universite Paul Sabatier
+!SFX_LIC This is part of the SURFEX software governed by the CeCILL-C licence
+!SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
+!SFX_LIC for details. version 1.
 !     #########
       SUBROUTINE GET_NEAR_MESHES_IGN(KGRID_PAR,KL,PGRID_PAR,KNEAR_NBR,KNEAR)
 !     ##############################################################
@@ -34,6 +38,7 @@
 !*    0.     DECLARATION
 !            -----------
 !
+USE MODD_SURFEX_MPI, ONLY : NINDEX, NRANK, NNUM
 USE MODE_GRIDTYPE_IGN
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -62,7 +67,7 @@ INTEGER,DIMENSION(KL) :: INDZDIS
 
 REAL :: ZMAXVALDIS
 
-INTEGER :: JP
+INTEGER :: JP, ID, ISIZE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !----------------------------------------------------------------------------
@@ -73,16 +78,22 @@ IF (LHOOK) CALL DR_HOOK('GET_NEAR_MESHES_IGN_1',0,ZHOOK_HANDLE)
 !
 KNEAR(:,:) = 0
 !
+ISIZE = MIN(KNEAR_NBR,KL)
+!
 ! calcul de la distance de tous les points 2 à 2
 !
 !
 IF (LHOOK) CALL DR_HOOK('GET_NEAR_MESHES_IGN_1',1,ZHOOK_HANDLE)
 IF (LHOOK) CALL DR_HOOK('GET_NEAR_MESHES_IGN_2',0,ZHOOK_HANDLE)
 !
-!$OMP PARALLEL DO PRIVATE(JP,ZDIS)
+!$OMP PARALLEL DO PRIVATE(JP,ZDIS,ZMAXVALDIS,INDZDIS,ID)
 !
 DO JP=1,KL
   !
+  IF (NINDEX(JP)==NRANK) THEN 
+    !
+    ID = NNUM(JP)
+    !
     ! distance du point JP à tous les autres points
     ZDIS(:) = SQRT((ZX(:)-ZX(JP))**2 + (ZY(:)-ZY(JP))**2)
     ! distance maximale entre JP et les autres moints
@@ -90,7 +101,9 @@ DO JP=1,KL
     ZDIS(JP) = ZMAXVALDIS
 
     CALL QUICK_SORT(ZDIS, INDZDIS)
-    KNEAR(JP,:) = INDZDIS(1:KNEAR_NBR)
+    KNEAR(ID,1:ISIZE) = INDZDIS(1:ISIZE)
+    !
+  ENDIF
   !
 ENDDO
 !$OMP END PARALLEL DO

@@ -14,11 +14,12 @@ MODULE MODD_TRIP_PAR
 !!
 !!    AUTHOR
 !!    ------
-!!	B. Decharme   *Meteo France*
+!!      B. Decharme   *Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------
 !!      Original  22/05/08
+!!      09/16   B. Decharme  limit wtd to -1000m
 !-------------------------------------------------------------------------------
 !
 !*       0.   DECLARATIONS
@@ -26,18 +27,27 @@ MODULE MODD_TRIP_PAR
 !
 IMPLICIT NONE
 !
-INTEGER, SAVE :: NTRIPTAB
+INTEGER, SAVE :: NDIMTAB
+INTEGER, SAVE :: NUNDEF
 !
-REAL, SAVE    :: XM_EXP
+REAL, SAVE    :: XM
+REAL, SAVE    :: XVELMIN
+REAL, SAVE    :: XHSMIN
 !
-REAL, SAVE    :: XTRIP_UNDEF
-REAL, SAVE    :: XRHOLW_T
-REAL, SAVE    :: XDAY_T 
-REAL, SAVE    :: XSEA_T 
-REAL, SAVE    :: XYEAR_T 
+REAL, SAVE    :: XUNDEF
+REAL, SAVE    :: XRHOLW
+REAL, SAVE    :: XDAY 
+REAL, SAVE    :: XSEA 
+REAL, SAVE    :: XYEAR 
 !
-REAL, SAVE    :: XRAD_T
-REAL, SAVE    :: XPI_T 
+REAL, SAVE    :: XRAD
+REAL, SAVE    :: XPI 
+!
+LOGICAL, SAVE :: LNCPRINT
+!
+REAL, SAVE    :: XTIME_DIAG
+!
+REAL, SAVE    :: XGWDZMAX
 !
 !--------------------------------------------------------------------------------
 !

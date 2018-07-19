@@ -1,3 +1,7 @@
+!SFX_LIC Copyright 1994-2014 CNRS, Meteo-France and Universite Paul Sabatier
+!SFX_LIC This is part of the SURFEX software governed by the CeCILL-C licence
+!SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
+!SFX_LIC for details. version 1.
 ! File %M% from Library %Q%
 ! Version %I% from %G% extracted: %H%
 !------------------------------------------------------------------------------
@@ -116,8 +120,8 @@ REAL , PARAMETER ::        &
     tpl_c_S           = 2.1E+03    ,  &! Specific heat of snow [J kg^{-1} K^{-1}]
     tpl_kappa_w       = 5.46E-01   ,  &! Molecular heat conductivity of water [J m^{-1} s^{-1} K^{-1}]
     tpl_kappa_I       = 2.29       ,  &! Molecular heat conductivity of ice [J m^{-1} s^{-1} K^{-1}]
-    tpl_kappa_S_min   = 1.1        ,  &! Minimum molecular heat conductivity of snow [J m^{-1} s^{-1} K^{-1}]
-    tpl_kappa_S_max   = 1.1        ,  &! Maximum molecular heat conductivity of snow [J m^{-1} s^{-1} K^{-1}]
+    tpl_kappa_S_min   = 0.2        ,  &! Minimum molecular heat conductivity of snow [J m^{-1} s^{-1} K^{-1}]
+    tpl_kappa_S_max   = 1.5        ,  &! Maximum molecular heat conductivity of snow [J m^{-1} s^{-1} K^{-1}]
     tpl_Gamma_kappa_S = 1.3            ! Empirical parameter [J m^{-2} s^{-1} K^{-1}]   
                                        ! in the expression for the snow heat conductivity 
 

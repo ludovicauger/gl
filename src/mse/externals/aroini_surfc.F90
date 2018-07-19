@@ -1,5 +1,5 @@
 SUBROUTINE AROINI_SURFC (KSV, KSWB, PCO2, PMU0, PDIR_ALB, PSCA_ALB, PEMIS, &
-                       & PTSRAD, PSW_BANDS, OMCC03, PITM, YDSURF_ATM_TURB, LDOUT)
+                       & PTSRAD, PSW_BANDS, OMCC03, PITM, LDOUT)
 USE PARKIND1, ONLY : JPRB, JPIM
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
@@ -57,10 +57,13 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !
 !
+USE MODD_ISBA_n, ONLY : ISBA_PE_t
 USE MODD_SURFEX_ARO, ONLY : YSURFEX_ARO_ALL, YSURFEX_ARO_CUR
 USE MODD_SURF_PAR,   ONLY   : XUNDEF, NUNDEF
+USE MODD_TYPE_DATE_SURF, ONLY : DATE
 !
 USE MODD_IO_SURF_ARO, ONLY : NGPTOT, NPROMA, NBLOCKTOT, NGPTOT_CAP, &
+                           & SURFEX_FIELD_BUF_RESET,                &
                            & SURFEX_FIELD_BUF_DEALLOC,              &
                            & YSURFEX_CACHE_IN,                      &
                            & NDATE_IN, XTIME_IN,          MYPROC
@@ -70,16 +73,14 @@ USE MODD_FROMMPA,  ONLY   : CSV_MSE, NSV_CHEMBEG_MSE, NSV_CHEMEND_MSE, &
                             NSV_DSTBEG_MSE, NSV_DSTEND_MSE,            &
                             NSV_DSTDEPBEG_MSE, NSV_DSTDEPEND_MSE,      &
                             NSV_CO2_MSE
-#ifdef USE_SODA
 USE MODD_ASSIM,      ONLY : LASSIM,CASSIM_ISBA,XF,XF_PATCH,&
                           & NNCV,NVAR,NOBSTYPE,XAT2M_ISBA,&
                           & XAHU2M_ISBA,CVAR,COBS
-#endif
-USE MODD_SURF_ATM_TURB_n, ONLY : SURF_ATM_TURB_t
 USE MODI_GET_FRAC_N
 USE MODI_READ_ALL_NAMELISTS
 USE MODI_INI_CSTS
 USE MODI_INIT_SURF_ATM_N
+USE MODI_ADD_FORECAST_TO_DATE_SURF
 USE MODD_IO_SURF_FA,  ONLY : NUNIT_FA
 !
 USE MODI_INI_SUN
@@ -102,13 +103,14 @@ REAL(KIND=JPRB),     INTENT(OUT), OPTIONAL         :: PTSRAD    (:)   !   (NGPTO
 REAL(KIND=JPRB),     INTENT(IN),  OPTIONAL, TARGET :: PSW_BANDS (:)   !   (KSWB)        ! centers of spectral bands
 REAL(KIND=JPRB),     INTENT(OUT), OPTIONAL         :: PITM      (:)   !   (NGPTOT)      ! land-sea mask
 LOGICAL,             INTENT(IN),  OPTIONAL         :: OMCC03                            ! Oceanic variables are given by the coupler
-TYPE(SURF_ATM_TURB_t), INTENT(IN), OPTIONAL        :: YDSURF_ATM_TURB                   ! Atmospheric turbulence parameters
 LOGICAL,             INTENT(IN),  OPTIONAL         :: LDOUT
 
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
+TYPE(ISBA_PE_t), POINTER :: PEK
+
 INTEGER            :: IGPCOMP        ! DIM of array excepted upper E aladin zone
 
 REAL, DIMENSION(NGPTOT) :: ZCO2
@@ -124,6 +126,7 @@ INTEGER :: IREP
 INTEGER       :: IBLOCK
 INTEGER       :: ISV
 INTEGER       :: ISWB
+INTEGER       :: JP
 REAL, POINTER :: ZSW_BANDS (:)
 REAL, TARGET  :: ZSW_BANDS0 (1)
 REAL, POINTER :: ZMU0 (:)
@@ -131,7 +134,8 @@ REAL, TARGET  :: ZMU00 (NGPTOT)
 REAL          :: ZCO20
 INTEGER,SAVE  :: ZIVAR=0 
 INTEGER       :: IRESP
-TYPE(SURF_ATM_TURB_t) :: YLSURF_ATM_TURB
+REAL          :: ZDURATION       ! duration of run (s)
+TYPE(DATE)    :: TDATE_END
 !
 !-------------------------------------------------------------------------------
 
@@ -171,6 +175,10 @@ ENDIF
 
 IGPCOMP=MIN(NGPTOT,NGPTOT_CAP)
 
+! Set a "dummy" duration of run corresponding to 32 days just to cover the
+! need for climate runs which normally run one month at the time. 
+ZDURATION = 86400.0*32.0
+
 ALLOCATE(YSV(ISV))
 
 !
@@ -186,9 +194,6 @@ ZZENITH (:) = ACOS( ZMU0 (:) )
 !
 ZAZIM   (:) = 0. !Azimuthal angle is not used in SURFEX
 !
-YLSURF_ATM_TURB%LCOEFKTKE=.FALSE.  ! default: don't use TOUCANS turbulence
-IF (PRESENT(YDSURF_ATM_TURB)) YLSURF_ATM_TURB=YDSURF_ATM_TURB  ! atmospheric turbulence parameters
-
 ! Externalised Surface Initialisation
 !
 ! fixed options : SIZE(CSV_MSE,1) passive scalar
@@ -232,25 +237,21 @@ ZNATURE = 0.
 ZWATER  = 0.
 ZTOWN   = 0.
 
-IF (NBLOCKTOT >= 1) THEN
-  CALL PROCESS_SURFEX_BLOCK (1)
-ENDIF
+CALL PROCESS_SURFEX_BLOCK (1)
 
-!$OMP PARALLEL DO
 DO IBLOCK = 2, NBLOCKTOT
+
+  CALL SURFEX_FIELD_BUF_RESET (YSURFEX_CACHE_IN)
   CALL PROCESS_SURFEX_BLOCK (IBLOCK)
+
 END DO
-!$OMP END PARALLEL DO
 
 IF (LLOUT .AND. PRESENT (PITM)) &
 & PITM(:) = ZNATURE(:) + ZTOWN(:)
 
 DEALLOCATE(YSV)
 
-IF (NBLOCKTOT >= 1) THEN
-  YSURFEX_ARO_CUR => YSURFEX_ARO_ALL (1)
-ENDIF
-
+YSURFEX_ARO_CUR => YSURFEX_ARO_ALL (1)
 
 IF (LHOOK) CALL DR_HOOK('AROINI_SURFC',1,ZHOOK_HANDLE)
 
@@ -273,6 +274,12 @@ INTEGER                           :: IOBS
   NINDX2   = MIN(NBLOCK*NPROMA,IGPCOMP)
   NKPROMA  = NINDX2-NINDX1+1
 
+! Define TDATE_END
+  TDATE_END%YEAR = NDATE_IN(1)
+  TDATE_END%MONTH = NDATE_IN(2)
+  TDATE_END%DAY = NDATE_IN(3)
+  CALL ADD_FORECAST_TO_DATE_SURF(TDATE_END%YEAR, TDATE_END%MONTH, TDATE_END%DAY, ZDURATION)
+
   YSURFEX_ARO_CUR => YSURFEX_ARO_ALL (NBLOCK)
 
   CALL INIT_SURF_ATM_N (YSURFEX_ARO_CUR, 'AROME ', 'ALL', LLAND_USE, NKPROMA, ISV, ISWB,            &
@@ -280,8 +287,7 @@ INTEGER                           :: IOBS
                       & ZZENITH(NINDX1:NINDX2), ZAZIM(NINDX1:NINDX2), ZSW_BANDS,                    &
                       & ZW1(1:NKPROMA,1:ISWB), ZW2(1:NKPROMA,1:ISWB),                               &
                       & ZW3(1:NKPROMA),        ZW4(1:NKPROMA),        ZW5(1:NKPROMA),               &
-                      & NDATE_IN(1), NDATE_IN(2), NDATE_IN(3), XTIME_IN,                            &
-                      & YLSURF_ATM_TURB,                                                            &
+                      & NDATE_IN(1), NDATE_IN(2), NDATE_IN(3), XTIME_IN, TDATE_END,                 &
                       & '                            ','      ',  'OK')
 
   IF (LLOUT) THEN
@@ -297,7 +303,6 @@ INTEGER                           :: IOBS
   CALL GET_FRAC_N(YSURFEX_ARO_CUR%U, 'AROME ',NKPROMA,ZSEA   (NINDX1:NINDX2),ZWATER(NINDX1:NINDX2), &
                   ZNATURE(NINDX1:NINDX2),ZTOWN (NINDX1:NINDX2)  )
 
-#ifdef USE_SODA
   ! Assign the control/perturbed state vectors if running EKF
   IF ( LASSIM .AND. CASSIM_ISBA == "EKF" ) THEN
     IF (SUM(NNCV) /= NVAR) THEN
@@ -306,44 +311,50 @@ INTEGER                           :: IOBS
     ENDIF
 
     IF ( ZIVAR == 0 ) THEN   
-      ALLOCATE(XF(YSURFEX_ARO_CUR%U%NSIZE_NATURE,YSURFEX_ARO_CUR%IM%I%NPATCH,NVAR+1,NVAR))
-      ALLOCATE(XF_PATCH(YSURFEX_ARO_CUR%U%NSIZE_NATURE,YSURFEX_ARO_CUR%IM%I%NPATCH,NVAR+1,NOBSTYPE))
+      ALLOCATE(XF(YSURFEX_ARO_CUR%U%NSIZE_NATURE,YSURFEX_ARO_CUR%IM%O%NPATCH,NVAR+1,NVAR))
+      ALLOCATE(XF_PATCH(YSURFEX_ARO_CUR%U%NSIZE_NATURE,YSURFEX_ARO_CUR%IM%O%NPATCH,NVAR+1,NOBSTYPE))
     ENDIF
     IF (( ZIVAR > 0 ) .AND. (ZIVAR <= (NVAR + 1) ))  THEN
-      ! Set the global state values for this control value
-      ! The control run has index ZIVAR=1
-      DO IOBS = 1,NOBSTYPE
-        SELECT CASE (TRIM(COBS(IOBS)))
-          CASE("T2M")
-            XF_PATCH(:,:,ZIVAR,IOBS) = XAT2M_ISBA(:,:)
-          CASE("HU2M")
-            XF_PATCH(:,:,ZIVAR,IOBS) = XAHU2M_ISBA(:,:)
-          CASE("WG1")
-            XF_PATCH(:,:,ZIVAR,IOBS) = YSURFEX_ARO_CUR%IM%I%XWG(:,1,:)
-          CASE DEFAULT
-            CALL ABOR1_SFX("Mapping of "//COBS(IOBS)//" is not defined in AROINI_SURFC!")
-        END SELECT
-      ENDDO
 
-      ! Prognostic fields for assimilation (Control vector)
-      DO IIVAR = 1,NVAR
-        SELECT CASE (TRIM(CVAR(IIVAR)))
-          CASE("TG1")
-            XF(:,:,ZIVAR,IIVAR) = YSURFEX_ARO_CUR%IM%I%XTG(:,1,:)
-          CASE("TG2")
-            XF(:,:,ZIVAR,IIVAR) = YSURFEX_ARO_CUR%IM%I%XTG(:,2,:)
-          CASE("WG1")
-            XF(:,:,ZIVAR,IIVAR) = YSURFEX_ARO_CUR%IM%I%XWG(:,1,:)
-          CASE("WG2")
-            XF(:,:,ZIVAR,IIVAR) = YSURFEX_ARO_CUR%IM%I%XWG(:,2,:)
-          CASE DEFAULT
-            CALL ABOR1_SFX("Mapping of "//TRIM(CVAR(IIVAR))//" is not defined in AROINI_SURFC!")
-        END SELECT
-      ENDDO
+        ! Set the global state values for this control value
+        ! The control run has index ZIVAR=1
+        DO IOBS = 1,NOBSTYPE
+          SELECT CASE (TRIM(COBS(IOBS)))
+            CASE("T2M")
+              XF_PATCH(:,:,ZIVAR,IOBS) = XAT2M_ISBA(:,:)
+            CASE("HU2M")
+              XF_PATCH(:,:,ZIVAR,IOBS) = XAHU2M_ISBA(:,:)
+            CASE("WG1")
+              DO JP=1,YSURFEX_ARO_CUR%IM%O%NPATCH
+                PEK => YSURFEX_ARO_CUR%IM%NPE%AL(JP)
+                XF_PATCH(:,JP,ZIVAR,IOBS) = PEK%XWG(:,1)
+              ENDDO
+            CASE DEFAULT
+              CALL ABOR1_SFX("Mapping of "//COBS(IOBS)//" is not defined in AROINI_SURFC!")
+          END SELECT
+        ENDDO
+
+        ! Prognostic fields for assimilation (Control vector)
+        DO IIVAR = 1,NVAR
+          DO JP=1,YSURFEX_ARO_CUR%IM%O%NPATCH
+            PEK => YSURFEX_ARO_CUR%IM%NPE%AL(JP)
+            SELECT CASE (TRIM(CVAR(IIVAR)))
+              CASE("TG1")
+                XF(:,JP,ZIVAR,IIVAR) = PEK%XTG(:,1)
+              CASE("TG2")
+                XF(:,JP,ZIVAR,IIVAR) = PEK%XTG(:,2)
+              CASE("WG1")
+                XF(:,JP,ZIVAR,IIVAR) = PEK%XWG(:,1)
+              CASE("WG2")
+                XF(:,JP,ZIVAR,IIVAR) = PEK%XWG(:,2)
+              CASE DEFAULT
+                CALL ABOR1_SFX("Mapping of "//TRIM(CVAR(IIVAR))//" is not defined in AROINI_SURFC!")
+            END SELECT
+          ENDDO
+        ENDDO
     ENDIF
     ZIVAR=ZIVAR+1
   ENDIF  
-#endif
 
 END SUBROUTINE PROCESS_SURFEX_BLOCK
 

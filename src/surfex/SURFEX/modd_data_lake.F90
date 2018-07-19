@@ -1,3 +1,7 @@
+!SFX_LIC Copyright 1994-2014 CNRS, Meteo-France and Universite Paul Sabatier
+!SFX_LIC This is part of the SURFEX software governed by the CeCILL-C licence
+!SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
+!SFX_LIC for details. version 1.
 !     #####################
         MODULE MODD_DATA_LAKE
 !     #####################
@@ -11,7 +15,7 @@ INTEGER, PARAMETER :: NLONG=360, & ! Number of grid boxes of the "lake grid" in 
 REAL, PARAMETER :: XFIRSTLAT=-60.   ! The first latitude of the "lake grid", deg. 
 !
 INTEGER, PARAMETER :: NGRADDEPTH_LTA = 12 ! Number of gradations for Depth
-INTEGER, PARAMETER :: NGRADSTATUS_LDB = 12 ! Number of gradations for Status
+INTEGER, PARAMETER :: NGRADSTATUS_LDB = 5 ! Number of gradations for Status
 INTEGER, PARAMETER :: NGRADDEPTH_LDB = 21 ! Number of gradations for Depth
 !
 REAL, DIMENSION(NGRADDEPTH_LTA), PARAMETER :: XCENTRGRADDEPTH_LTA = &  ! Central values for the gradations in depth, m
@@ -20,13 +24,12 @@ REAL, DIMENSION(NGRADDEPTH_LTA), PARAMETER :: XCENTRGRADDEPTH_LTA = &  ! Central
 REAL, DIMENSION(NGRADDEPTH_LDB), PARAMETER :: XCENTRGRADDEPTH_LDB = &  ! Central values for the gradations for status
       (/0., 1., 3., 5., 7., 10., 14., 18., 22., 27., 33., 39., 50., 70., 100., 150., 250., 400., 600., 1000., 1600./)
 ! Central values for the gradations for depth
-INTEGER, DIMENSION(NGRADSTATUS_LDB), PARAMETER :: NCENTRGRADSTATUS_LDB = (/0, 1, 2, 3, 4, 5, 6, 7, 102, 103, 123, 124/)
+INTEGER, DIMENSION(NGRADSTATUS_LDB), PARAMETER :: NCENTRGRADSTATUS_LDB = (/0, 1, 2, 3, 4/)
 !
 REAL, DIMENSION(NGRADDEPTH_LDB+1), PARAMETER :: XBOUNDGRADDEPTH_LDB = & ! Boundaries of gradations for depth
       (/-99999., 0., 2., 4., 6., 8., 12., 16., 20., 24., 30., 36., 42., 58., 82., 118., 182., 318., 482., 718., 1282., 99999.0/)
 ! Boundaries of gradations for status
-REAL, DIMENSION(NGRADSTATUS_LDB+1), PARAMETER :: XBOUNDGRADSTATUS_LDB = & ! Boundaries of gradations for status
-      (/-99999.0, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 102.5, 103.5, 123.5, 99999.0/)
+REAL, DIMENSION(NGRADSTATUS_LDB+1), PARAMETER :: XBOUNDGRADSTATUS_LDB = (/-99999.0, 0.5, 1.5, 2.5, 3.5, 99999.0/)
 !
 REAL, PARAMETER :: XSMALL_DUMMY = -99999.0 ! Small value
 !

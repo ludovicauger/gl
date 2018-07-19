@@ -1,3 +1,7 @@
+!SFX_LIC Copyright 1994-2014 CNRS, Meteo-France and Universite Paul Sabatier
+!SFX_LIC This is part of the SURFEX software governed by the CeCILL-C licence
+!SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
+!SFX_LIC for details. version 1.
 !     #########
       SUBROUTINE END_IO_SURF_n(HPROGRAM)
 !     #######################################################
@@ -51,11 +55,15 @@ USE MODI_END_IO_SURF_OL_n
 #ifdef SFX_MNH
 USE MODI_MNHEND_IO_SURF_n
 #endif
+#ifdef SFX_ARO
+USE MODI_AROEND_IO_SURF_n
+#endif
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
+!
 !
 !*       0.1   Declarations of arguments
 !              -------------------------

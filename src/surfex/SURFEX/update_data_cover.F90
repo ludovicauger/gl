@@ -1,5 +1,9 @@
+!SFX_LIC Copyright 1994-2014 CNRS, Meteo-France and Universite Paul Sabatier
+!SFX_LIC This is part of the SURFEX software governed by the CeCILL-C licence
+!SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
+!SFX_LIC for details. version 1.
 !     #########
-      SUBROUTINE UPDATE_DATA_COVER (DTCO, DTI, IG, I, &
+      SUBROUTINE UPDATE_DATA_COVER (DTCO, DTV, KDIM, KPATCH, OMEB_PATCH, &
                                     KYEAR)
 !     #########################
 !
@@ -31,7 +35,6 @@
 !!
 !!    Original    09/2008
 !!    P. Samuelsson 10/2014 MEB
-!!    P. Marguinaud 10/2016 : Port to single precision
 !----------------------------------------------------------------------------
 !
 !*    0.     DECLARATION
@@ -41,12 +44,11 @@
 !
 USE MODD_DATA_COVER_n, ONLY : DATA_COVER_t
 USE MODD_DATA_ISBA_n, ONLY : DATA_ISBA_t
-USE MODD_ISBA_GRID_n, ONLY : ISBA_GRID_t
-USE MODD_ISBA_n, ONLY : ISBA_t
+USE MODD_SFX_GRID_n, ONLY : GRID_t
 !
 USE MODD_DATA_COVER,     ONLY :   XDATA_LAI, XDATA_H_TREE, &
                                   XDATA_VEG, XDATA_GREEN, XDATA_Z0, XDATA_EMIS_ECO, &
-                                  XDATA_LAIGV, XDATA_Z0LITTER, XDATA_H_VEG, XDATA_LAIMIN
+                                  XDATA_Z0LITTER, XDATA_H_VEG, XDATA_LAIMIN
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -63,14 +65,16 @@ IMPLICIT NONE
 !
 !
 TYPE(DATA_COVER_t), INTENT(INOUT) :: DTCO
-TYPE(DATA_ISBA_t), INTENT(INOUT) :: DTI
-TYPE(ISBA_GRID_t), INTENT(INOUT) :: IG
-TYPE(ISBA_t), INTENT(INOUT) :: I
+TYPE(DATA_ISBA_t), INTENT(INOUT) :: DTV
+INTEGER, INTENT(IN) :: KDIM
+!
+LOGICAL, DIMENSION(:), POINTER :: OMEB_PATCH
+INTEGER, INTENT(IN) :: KPATCH
 !
 INTEGER,             INTENT(IN)    :: KYEAR        ! new year
-
+!
 INTEGER, SAVE :: IYEAR = 0
-
+!
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !
@@ -89,25 +93,22 @@ IF (KYEAR /= DTCO%NYEAR) THEN
 !$OMP CRITICAL
   IF (IYEAR /= KYEAR) THEN
     IYEAR = KYEAR
-    CALL ECOCLIMAP2_LAI(DTCO)
-    CALL INI_DATA_PARAM(DTCO%XDATA_VEGTYPE, PSURF=DTCO%XDATA_NATURE, PSURF2=DTCO%XDATA_GARDEN, &
-               PLAI=XDATA_LAI, PH_TREE=XDATA_H_TREE, PVEG_OUT=XDATA_VEG,        &
-               PGREEN=XDATA_GREEN, PZ0=XDATA_Z0, PEMIS_ECO=XDATA_EMIS_ECO,      &
-               PLAIMIN_OUT=XDATA_LAIMIN,                                        &
-               PLAIGV_OUT=XDATA_LAIGV, PZ0LITTER=XDATA_Z0LITTER,                &
-               PH_VEG=XDATA_H_VEG                                               )
+    CALL ECOCLIMAP2_LAI(DTCO%NYEAR)
+    CALL INI_DATA_PARAM(PLAI=XDATA_LAI, PH_TREE=XDATA_H_TREE, PVEG_OUT=XDATA_VEG,  &
+               PGREEN=XDATA_GREEN, PZ0=XDATA_Z0, PEMIS_ECO=XDATA_EMIS_ECO,         &
+               PLAIMIN_OUT=XDATA_LAIMIN, PZ0LITTER=XDATA_Z0LITTER, PH_VEG=XDATA_H_VEG   )
   ENDIF
 !$OMP END CRITICAL
 !
-  IF (ASSOCIATED(I%LMEB_PATCH)) THEN
-    ISIZE_LMEB_PATCH=COUNT(I%LMEB_PATCH(:))
+  IF (ASSOCIATED(OMEB_PATCH)) THEN
+    ISIZE_LMEB_PATCH=COUNT(OMEB_PATCH(:))
   ELSE
     ISIZE_LMEB_PATCH=0
   END IF
 !
   IF (ISIZE_LMEB_PATCH>0)  THEN
-    CALL FIX_MEB_VEG(DTI, IG, I, &
-                     I%NPATCH)
+    CALL FIX_MEB_VEG(DTV, KDIM, OMEB_PATCH, &
+                     KPATCH)
   ENDIF
 !
 END IF

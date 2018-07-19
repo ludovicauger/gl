@@ -60,9 +60,7 @@ USE MODD_IO_SURF_FA, ONLY : CFILEOUT_FA, NUNIT_FA, &
                           & CFILEIN_FA, LFANOCOMPACT 
 USE MODI_FLAG_UPDATE
 USE MODI_FMWRIT
-USE MODI_RW_PRECIP_N
 USE MODI_DIAG_SURF_ATM_N
-USE MODI_IO_BUFF_CLEAN_N
 USE MODI_WRITE_DIAG_SURF_ATM_N
 USE MODI_WRITE_PGD_SURF_ATM_N
 USE MODI_WRITE_SURF_ATM_N
@@ -133,11 +131,11 @@ ENDIF
 
 DO NBLOCK = 1, NBLOCKTOT
   YSURFEX_ARO_CUR => YSURFEX_ARO_ALL (NBLOCK)
-  CALL FLAG_UPDATE(YSURFEX_ARO_CUR%IM%DGI,              &
-                 & YSURFEX_ARO_CUR%DGU,                 &
+  CALL FLAG_UPDATE(YSURFEX_ARO_CUR%DLO,                 &
+                 & YSURFEX_ARO_CUR%DUO,                 &
                  & .FALSE.,.TRUE.,                      &
-                 & YSURFEX_ARO_CUR%DGU%LPROVAR_TO_DIAG, &
-                 & YSURFEX_ARO_CUR%DGU%LSELECT)
+                 & YSURFEX_ARO_CUR%DUO%LPROVAR_TO_DIAG, &
+                 & YSURFEX_ARO_CUR%DUO%LSELECT)
 ENDDO
 
 !
@@ -243,17 +241,7 @@ NBLOCKTOT = (IGPCOMP-1)/NPROMA + 1
 IF (LLMPA) THEN
   DO NBLOCK = 1,NBLOCKTOT
     YSURFEX_ARO_CUR => YSURFEX_ARO_ALL (NBLOCK)
-    CALL DIAG_SURF_ATM_N(YSURFEX_ARO_CUR%IM%DGEI, &
-                       & YSURFEX_ARO_CUR%FM%DGF,  &
-                       & YSURFEX_ARO_CUR%DGL,     &
-                       & YSURFEX_ARO_CUR%IM%DGI,  &
-                       & YSURFEX_ARO_CUR%SM%DGS,  &
-                       & YSURFEX_ARO_CUR%DGU,     &
-                       & YSURFEX_ARO_CUR%TM%DGT,  &
-                       & YSURFEX_ARO_CUR%WM%DGW,  &
-                       & YSURFEX_ARO_CUR%U,       &
-                       & YSURFEX_ARO_CUR%USS,     &
-                       & 'AROME ')
+    CALL DIAG_SURF_ATM_N(YSURFEX_ARO_CUR, 'AROME ')
   ENDDO
 ENDIF
 !

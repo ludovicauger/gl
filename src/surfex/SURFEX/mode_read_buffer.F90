@@ -1,3 +1,7 @@
+!SFX_LIC Copyright 1994-2014 CNRS, Meteo-France and Universite Paul Sabatier
+!SFX_LIC This is part of the SURFEX software governed by the CeCILL-C licence
+!SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
+!SFX_LIC for details. version 1.
 MODULE MODE_READ_BUFFER
 !     #####################
 !-------------------------------------------------------------------
@@ -929,7 +933,7 @@ ALLOCATE (ZFIELD(NNI))
  CALL READ_BUFFER_TS(KLUOUT,HINMODEL,ZFIELD)
 !
 PFIELD(:,1) = ZFIELD(:)
-PD    (:,1) = 0.25
+PD    (:,1) = 0.
 DEALLOCATE(ZFIELD)
 !
 !--------------------------------------------------------------------------------
@@ -1004,7 +1008,7 @@ ALLOCATE(PD    (NNI,3))
 ALLOCATE (ZFIELD(NNI))
 !
 PFIELD(:,1) = PTI
-PD    (:,1) = 0.25
+PD    (:,1) = 0.
 DEALLOCATE(ZFIELD)
 !
 !--------------------------------------------------------------------------------

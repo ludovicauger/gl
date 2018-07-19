@@ -527,14 +527,16 @@ ILEN=KEND-KST+1
      ZSFTS(KST:KEND,:),ZSFCO2(KST:KEND),&
      ZSFU(KST:KEND), ZSFV(KST:KEND),&
      PTSRAD(KST:KEND), PDIR_ALB(KST:KEND,:),&
-     PSCA_ALB(KST:KEND,:), LWNETF(KST:KEND), PEMIS(KST:KEND),&
+     PSCA_ALB(KST:KEND,:),&
+!     LWNETF(KST:KEND),&  ! ORORAD by A. Mary is not yet availbale in v8.1
+     PEMIS(KST:KEND),&
      ZTSURF(KST:KEND), ZZ0(KST:KEND), ZZ0H(KST:KEND), ZQSURF(KST:KEND), &
      PCFAU(KST:KEND), ZCFBUV(KST:KEND),&
      PCFATH(KST:KEND), ZCFAQ(KST:KEND),&
      PCFBTH(KST:KEND), ZCFBQ(KST:KEND),&
      'OK'                                                                           )
 
-  !LWNETF(KST:KEND) = 0._JPRB
+     LWNETF(KST:KEND) = 0._JPRB ! Activate this line since ORORAD by A. Mary is not yet availbale in v8.1
 
 ! Friction of components along slope axes (U: largest local slope axis, V: zero slope axis)
 

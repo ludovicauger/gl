@@ -1,7 +1,10 @@
-!####################################################################
-SUBROUTINE TRIP_INTERFACE (KLUOUT,KLON,KLAT,ORESTART,KYEAR,KMONTH,  &
-                            KTRIP,PDURATION,PRUNOFF,PDRAIN,PSRC_FLOOD) 
-!####################################################################
+!#################################################################
+SUBROUTINE TRIP_INTERFACE (TPDG, TP, TPG, &
+                           KLISTING,KLON,KLAT,PTIME,PTIMEC,    &
+                           OPRINT,KNB_TSTEP_RUN,KNB_TSTEP_DIAG,&
+                           PTSTEP_RUN,PTSTEP_DIAG,PRUNOFF,     &
+                           PDRAIN,PCALVING,PSRC_FLOOD,OXIOS    )
+!#################################################################
 !
 !!****  *TRIP*  
 !!
@@ -17,305 +20,298 @@ SUBROUTINE TRIP_INTERFACE (KLUOUT,KLON,KLAT,ORESTART,KYEAR,KMONTH,  &
 !!      
 !!    AUTHOR
 !!    ------
-!!	B. Decharme     
+!!      B. Decharme
 !!
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    01/02/05 
 !!      Modif.      28/05/08 
+!!      B. Decharme 10/2016  bug surface/groundwater coupling  
+!!      S.Sénési    08/11/16 : interface to XIOS 
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
 !               ------------
 !
-USE MODD_TRIP_PAR,    ONLY : XRHOLW_T
-USE MODD_TRIP_GRID_n, ONLY : XAREA
-USE MODD_DIAG_TRIP_n
-USE MODD_TRIP_n
 !
 !
+USE MODD_TRIP_DIAG, ONLY : TRIP_DIAG_t
+USE MODD_TRIP,      ONLY : TRIP_t
+USE MODD_TRIP_GRID, ONLY : TRIP_GRID_t
+!
+USE MODN_TRIP_RUN,  ONLY : LDIAG_MISC, LWR_DIAG
+!
+USE MODN_TRIP,      ONLY : CGROUNDW, LFLOOD, XTSTEP
+!
+USE MODD_TRIP_PAR,  ONLY : XRHOLW, XUNDEF
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_TRIP_HS_VEL
 USE MODI_TRIP
-USE MODI_DIAG_TRIP_n
-USE MODI_RESTART_TRIP_n
+USE MODI_TRIP_DIAG_INIT
+USE MODI_TRIP_DIAG
+USE MODI_TRIP_DIAG_WRITE
+USE MODI_TRIP_DIAG_CPL_ESM
+!
+USE MODI_GWF
+USE MODI_GWF_CPL_UPDATE
+!
+USE MODI_ABORT_TRIP
+!
+USE MODI_GWF
 !
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
 !
-LOGICAL, INTENT(IN)                  :: ORESTART
 !
-INTEGER, INTENT(IN)                  :: KLON
-INTEGER, INTENT(IN)                  :: KLAT
-INTEGER, INTENT(IN)                  :: KLUOUT
-INTEGER, INTENT(IN)                  :: KYEAR
-INTEGER, INTENT(IN)                  :: KMONTH
-INTEGER, INTENT(IN)                  :: KTRIP
 !
-REAL,    INTENT(IN)                  :: PDURATION
+TYPE(TRIP_DIAG_t), INTENT(INOUT) :: TPDG
+TYPE(TRIP_t),      INTENT(INOUT) :: TP
+TYPE(TRIP_GRID_t), INTENT(INOUT) :: TPG
 !
-REAL, DIMENSION(KLON,KLAT), INTENT(INOUT)  :: PRUNOFF
-REAL, DIMENSION(KLON,KLAT), INTENT(INOUT)  :: PDRAIN
+INTEGER,              INTENT(IN)    :: KLISTING       !Output file id
+INTEGER,              INTENT(IN)    :: KLON           !Number of longitude
+INTEGER,              INTENT(IN)    :: KLAT           !Number of latittude
+REAL,                 INTENT(INOUT) :: PTIME          !Current time          (s)
+REAL,                 INTENT(INOUT) :: PTIMEC         !Cumulated time        (s)
+LOGICAL,              INTENT(IN)    :: OPRINT         !print option          [-]
+INTEGER,              INTENT(IN)    :: KNB_TSTEP_RUN  !TSTEP_RUN counter     [-]
+REAL,                 INTENT(IN)    :: PTSTEP_RUN     !Run  timestep         [s]
+REAL,                 INTENT(IN)    :: PTSTEP_DIAG    !Diag timestep         [s]
+INTEGER,              INTENT(INOUT) :: KNB_TSTEP_DIAG !DIAG call counter     [-]
+LOGICAL,              INTENT(IN)    :: OXIOS          !Do we use XIOS
 !
-REAL, DIMENSION(KLON,KLAT), INTENT(INOUT),OPTIONAL  :: PSRC_FLOOD
+REAL, DIMENSION(:,:), INTENT(IN)    :: PRUNOFF   !Input surface runoff            [kg/s]
+REAL, DIMENSION(:,:), INTENT(IN)    :: PDRAIN    !Input free drainage             [kg/s]
+REAL, DIMENSION(:,:), INTENT(IN)    :: PCALVING  !Input claving flux from glacier [kg/s]
+REAL, DIMENSION(:,:), INTENT(IN)    :: PSRC_FLOOD! Input P-E-I flood source term  [kg/s]
 !
 !*      0.2    declarations of local variables
 !
-INTEGER, DIMENSION(5,2) :: ISIZE
-INTEGER :: JTSTEP, ITRIP_TSTEP
+REAL, DIMENSION(KLON,KLAT) :: ZRUNOFF    !Input surface runoff          [kg/s]
+REAL, DIMENSION(KLON,KLAT) :: ZDRAIN     !Input drainage + recharge     [kg/s]
+REAL, DIMENSION(KLON,KLAT) :: ZSRC_FLOOD !Input P-E-I flood source term [kg/s]
+!
+REAL, DIMENSION(KLON,KLAT) :: ZSOUT      !streamflow                    [kg/s]
+REAL, DIMENSION(KLON,KLAT) :: ZSIN       !grid-cell input streamflow    [kg/s]
+REAL, DIMENSION(KLON,KLAT) :: ZVEL       !river velocity                [m/s]
+REAL, DIMENSION(KLON,KLAT) :: ZHS        !River heigh                   [m]
+REAL, DIMENSION(KLON,KLAT) :: ZGOUT      !Groundwater outflow           [kg/s]
+REAL, DIMENSION(KLON,KLAT) :: ZGNEG      !Groundwater intflow (neg)     [kg/s]
+REAL, DIMENSION(KLON,KLAT) :: ZWTD       !Water table depth for coupling[m]
+REAL, DIMENSION(KLON,KLAT) :: ZFWTD      !fraction of water table to rise
+REAL, DIMENSION(KLON,KLAT) :: ZQGCELL    !lateral groundwater exchanges [kg/s]
+REAL, DIMENSION(KLON,KLAT) :: ZHGHS      !groundwater minus river heigh [m]
+REAL, DIMENSION(KLON,KLAT) :: ZQFR       !floodplains to river exchange [kg/s]
+REAL, DIMENSION(KLON,KLAT) :: ZQRF       !river to floodplains exchange [kg/s]
+REAL, DIMENSION(KLON,KLAT) :: ZVFIN      !QRF velocity                  [m/s]
+REAL, DIMENSION(KLON,KLAT) :: ZVFOUT     !QFR velocity                  [m/s]
+REAL, DIMENSION(KLON,KLAT) :: ZHSF       !river minus flodd heigh       [m]
+REAL, DIMENSION(KLON,KLAT) :: ZDISCHARGE !river discharges              [kg]
+REAL, DIMENSION(KLON,KLAT) :: ZHG_OLD    !Water table depth at t-1      [m]
+!
+REAL                       :: ZGSTO_ALL  !Global groundwater storage at t    [kg]
+REAL                       :: ZGSTO2_ALL !Global groundwater storage at t-1  [kg]
+REAL                       :: ZGIN_ALL   !Global gw recharge + lateral input [kg/m2/s]
+REAL                       :: ZGOUT_ALL  !Global gw outflow                  [kg/m2/s]
+!
+LOGICAL                    :: GWRDIAG
+!
+INTEGER :: JTSTEP, ITSTEP
+!
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
-!-------------------------------------------------------------------------------
-! Allocate local variables
 !-------------------------------------------------------------------------------
 !
 IF (LHOOK) CALL DR_HOOK('TRIP_INTERFACE',0,ZHOOK_HANDLE)
 !
-ISIZE(:,:) = 0
-!
-IF (LTRIP_DIAG_MISC) THEN
-  ISIZE(1,1) = KLON
-  ISIZE(1,2) = KLAT
-ENDIF
-!
-IF (CGROUNDW/='DEF') THEN
-  ISIZE(2,1) = KLON
-  ISIZE(2,2) = KLAT
-ENDIF
-!
-IF (CVIT=='VAR') THEN
-  ISIZE(3,1) = KLON
-  ISIZE(3,2) = KLAT
-ENDIF
-!
-IF (LFLOODT) THEN
-  !
-  IF (.NOT.PRESENT(PSRC_FLOOD)) THEN
-    WRITE(KLUOUT,*)'!Probleme when you call the coupling_trip_n.f90 routine!!!!'
-    STOP 
-  ENDIF  
-  !  
-  ISIZE(4,1) = KLON
-  ISIZE(4,2) = KLAT
-  !
-  IF(LTRIP_DIAG_MISC)THEN
-    ISIZE(5,1) = KLON
-    ISIZE(5,2) = KLAT
-  ENDIF
-ENDIF
-!
- CALL TRIP_INTERFACE_DIM(ISIZE)
-!
-!-------------------------------------------------------------------------------
-!Write restart
 !-------------------------------------------------------------------------------
 !
-IF(ORESTART.AND.KTRIP==INT(PDURATION/XTSTEP_COUPLING))THEN
-   CALL RESTART_TRIP_n(KLUOUT)
+!*       0.     Initialize local variables:
+!               ---------------------------
+!
+ZSOUT           (:,:) = 0.0
+ZSIN            (:,:) = 0.0
+ZVEL            (:,:) = 0.0
+ZHS             (:,:) = 0.0
+ZGOUT           (:,:) = 0.0
+ZGNEG           (:,:) = 0.0
+ZWTD            (:,:) = 0.0
+ZFWTD           (:,:) = 0.0
+ZQGCELL         (:,:) = 0.0
+ZHGHS           (:,:) = 0.0
+ZQFR            (:,:) = 0.0
+ZQRF            (:,:) = 0.0
+ZVFIN           (:,:) = 0.0
+ZVFOUT          (:,:) = 0.0
+ZHSF            (:,:) = 0.0
+ZDISCHARGE      (:,:) = 0.0
+ZHG_OLD         (:,:) = 0.0
+!
+!-------------------------------------------------------------------------------
+!
+ZGSTO_ALL  = 0.0
+ZGSTO2_ALL = 0.0
+ZGIN_ALL   = 0.0
+ZGOUT_ALL  = 0.0
+!
+!-------------------------------------------------------------------------------
+!
+!Surface runoff treatment
+!
+ZRUNOFF(:,:) = PRUNOFF(:,:)
+!
+!Drainage and Calving treatment 
+!calving over greenland and antarctica directly to ocean
+!
+WHERE(TPG%GMASK(:,:).AND..NOT.TPG%GMASK_GRE(:,:).AND..NOT.TPG%GMASK_ANT(:,:))
+  ZDRAIN(:,:) = PDRAIN(:,:)+PCALVING(:,:)
+ELSEWHERE
+  ZDRAIN(:,:) = PDRAIN(:,:)
+ENDWHERE
+!
+! Flood treatment
+!
+IF(LFLOOD)THEN 
+  ZSRC_FLOOD(:,:) = PSRC_FLOOD(:,:)
+  WHERE(TP%XFFLOOD(:,:)==1.0.AND.ZSRC_FLOOD(:,:)>0.0)
+        ZRUNOFF   (:,:) = ZRUNOFF(:,:) + PSRC_FLOOD(:,:)
+        ZSRC_FLOOD(:,:) = 0.0
+  ENDWHERE
+ELSE
+  ZSRC_FLOOD(:,:) = 0.0
 ENDIF
+!
+!-------------------------------------------------------------------------------
+!
+!*       1.     Initialize local diag :
+!               -----------------------
+!
+CALL TRIP_DIAG_INIT(ZSOUT,ZSIN,ZVEL,ZHS,ZGOUT,ZGNEG,ZHG_OLD,  &
+                    ZWTD,ZFWTD,ZQGCELL,ZHGHS,                  &
+                    ZQFR,ZQRF,ZVFIN,ZVFOUT,ZHSF,ZDISCHARGE,    &
+                    ZGSTO_ALL,ZGSTO2_ALL,ZGIN_ALL,ZGOUT_ALL    )
+!
+!-------------------------------------------------------------------------------
+!
+!*       2.     Initialize river height and velocity :
+!               --------------------------------------
+!
+CALL TRIP_HS_VEL(XTSTEP,TPG%GMASK_VEL,TPG%XLEN,TP%XWIDTH, &
+                 TP%XSLOPEBED,TP%XN,TP%XSURF_STO,ZHS,ZVEL )
+!
+!-------------------------------------------------------------------------------
+!
+!*       3.     Call Groundwater dynamic :
+!               --------------------------
+!
+IF(CGROUNDW=='DIF')THEN
+!
+!  * Groundwater actualization
+!
+  CALL GWF(TPG, &
+           KLON,KLAT,OPRINT,PTSTEP_RUN,XTSTEP,      &
+           TPG%GMASK_GW,TP%XNUM_AQUI,ZDRAIN,        &
+           TPG%XLEN,TP%XWIDTH,TP%XHC_BED,           &
+           TP%XTOPO_RIV,TP%XTAUG,TPG%XAREA,         &
+           TP%XTRANS,TP%XWEFF,TP%XTABGW_F,          &
+           TP%XTABGW_H,ZHS,TP%XHGROUND,ZHG_OLD,     &
+           PSURF_STO=TP%XSURF_STO,PQGCELL=ZQGCELL,  &
+           PWTD=ZWTD,PFWTD=ZFWTD,PHGHS=ZHGHS,       &
+           PGOUT=ZGOUT,PGNEG=ZGNEG,                 &
+           PGSTO_ALL=ZGSTO_ALL,                     &
+           PGSTO2_ALL=ZGSTO2_ALL,                   &
+           PGIN_ALL=ZGIN_ALL,PGOUT_ALL=ZGOUT_ALL    )
+!
+!  * Velocity actualization
+!   
+   CALL TRIP_HS_VEL(XTSTEP,TPG%GMASK_VEL, &
+                    TPG%XLEN,TP%XWIDTH,   &
+                    TP%XSLOPEBED,TP%XN,   &
+                    TP%XSURF_STO,ZHS,ZVEL )  
+!            
+ENDIF
+!
+!-------------------------------------------------------------------------------
+!
+!*       4.     Call Trip river routines and actualisation of diagnostic :
+!               ----------------------------------------------------------
+!
+ITSTEP = INT(PTSTEP_RUN/XTSTEP)
+!
+DO JTSTEP=1,ITSTEP !TRIP time step loop
+!
+  CALL TRIP(KLISTING,CGROUNDW,LFLOOD,OPRINT,XTSTEP,       &
+            TPG%NGRCN,TPG%NSEQ,TPG%NNEXTX,TPG%NNEXTY,     &
+            TPG%NSEQMAX,TPG%XAREA,TPG%XLEN,               &
+            TPG%GMASK_GW,TPG%GMASK_VEL,TPG%GMASK_FLD,     &
+            TP%XTAUG,TP%XFLOOD_LEN,TP%XSLOPEBED,          &
+            TP%XWIDTH,TP%XN,TP%XN_FLOOD,TP%XHC_BED,       &
+            TP%XWFLOOD,TP%XTAB_F,TP%XTAB_H,               &
+            TP%XTAB_VF,ZDRAIN,ZRUNOFF,ZSRC_FLOOD,ZHS,ZVEL,&
+            TP%XGROUND_STO,TP%XSURF_STO,TP%XFLOOD_STO,    &
+            ZSOUT,ZGOUT,TP%XHFLOOD,TP%XFFLOOD,            &
+            ZQFR,ZQRF,ZVFIN,ZVFOUT,ZHSF,ZSIN,KNB_TSTEP_RUN,       &
+            JTSTEP,ITSTEP,ZGSTO_ALL,ZGSTO2_ALL,ZGIN_ALL,ZGOUT_ALL,&
+            TP%XHGROUND,TP%XWEFF)
+!
+!  * Actualisation of diagnostic  
+!
+   IF(CGROUNDW=='DIF')THEN
+      CALL GWF_CPL_UPDATE(TP%XTABGW_H,TP%XTABGW_F,TPG%GMASK_GW,&
+                          TP%XTOPO_RIV,TP%XHC_BED,TP%XHGROUND, &
+                          ZHG_OLD,ZWTD,ZFWTD                   )   
+   ENDIF
+!
+   CALL TRIP_DIAG(TPDG, TP, TPG, &
+                  XTSTEP,ZSOUT,ZSIN,ZVEL,ZHS,ZGOUT,ZGNEG,    &
+                  ZWTD,ZFWTD,ZQGCELL,ZHGHS,                  &
+                  ZQFR,ZQRF,ZVFIN,ZVFOUT,ZHSF,ZSRC_FLOOD,    &
+                  ZDRAIN,ZRUNOFF,ZDISCHARGE                  )
+!
+!  * Velocity actualization
+!   
+   CALL TRIP_HS_VEL(XTSTEP,TPG%GMASK_VEL, &
+                    TPG%XLEN,TP%XWIDTH,   &
+                    TP%XSLOPEBED,TP%XN,   &
+                    TP%XSURF_STO,ZHS,ZVEL )  
+!
+!  * Time actualization  
+!
+   PTIME  = PTIME  + XTSTEP
+   PTIMEC = PTIMEC + XTSTEP
+!
+!  * Write diagnostic  
+!
+   GWRDIAG = (LWR_DIAG.AND.MOD(PTIMEC,PTSTEP_DIAG) == 0.)
+!
+   IF (GWRDIAG) THEN
+      KNB_TSTEP_DIAG = KNB_TSTEP_DIAG + 1
+      CALL TRIP_DIAG_WRITE(TPDG, TPG, &
+                           KLISTING,KLON,KLAT,KNB_TSTEP_DIAG,PTSTEP_DIAG,OXIOS)
+   ENDIF
+!
+!  * end 
+!
+   IF(OPRINT)WRITE(KLISTING,*)' '
+!
+ENDDO ! * End TRIP time step loop
+!
+!
+!-------------------------------------------------------------------------------
+!
+!*       5.      Actualisation of coupling diagnostic:
+!               --------------------------------------
+!
+ CALL TRIP_DIAG_CPL_ESM(TP, TPG, &
+                       PTSTEP_RUN,ZDISCHARGE,PCALVING,ZWTD,ZFWTD)
 !
 IF (LHOOK) CALL DR_HOOK('TRIP_INTERFACE',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
-!
-CONTAINS
-!
-SUBROUTINE TRIP_INTERFACE_DIM(KSIZE)
-!
-IMPLICIT NONE
-!
-INTEGER, DIMENSION(:,:), INTENT(IN) :: KSIZE
-!
-REAL, DIMENSION(KLON,KLAT) :: ZGOUT          
-REAL, DIMENSION(KLON,KLAT) :: ZSOUT   
-REAL, DIMENSION(KLON,KLAT) :: ZSIN
-REAL, DIMENSION(KLON,KLAT) :: ZSURF_STO_OLD  
-REAL, DIMENSION(KLON,KLAT) :: ZQDIS_OLD      
-!
-REAL, DIMENSION(KSIZE(1,1),KSIZE(1,2)) :: ZQIN_OLD
-!
-REAL, DIMENSION(KSIZE(2,1),KSIZE(2,2)) :: ZGROUND_STO_OLD
-REAL, DIMENSION(KSIZE(2,1),KSIZE(2,2)) :: ZQGF_OLD  
-!
-REAL, DIMENSION(KSIZE(3,1),KSIZE(3,2)) :: ZVEL           
-REAL, DIMENSION(KSIZE(3,1),KSIZE(3,2)) :: ZHS            
-REAL, DIMENSION(KSIZE(3,1),KSIZE(3,2)) :: ZVEL_OLD       
-REAL, DIMENSION(KSIZE(3,1),KSIZE(3,2)) :: ZHS_OLD  
-!
-REAL, DIMENSION(KSIZE(4,1),KSIZE(4,2)) :: ZSOURCE
-REAL, DIMENSION(KSIZE(4,1),KSIZE(4,2)) :: ZQFR           
-REAL, DIMENSION(KSIZE(4,1),KSIZE(4,2)) :: ZQRF           
-REAL, DIMENSION(KSIZE(4,1),KSIZE(4,2)) :: ZVFIN
-REAL, DIMENSION(KSIZE(4,1),KSIZE(4,2)) :: ZVFOUT
-REAL, DIMENSION(KSIZE(4,1),KSIZE(4,2)) :: ZHSF
-REAL, DIMENSION(KSIZE(4,1),KSIZE(4,2)) :: ZFLOOD_STO_OLD 
-REAL, DIMENSION(KSIZE(4,1),KSIZE(4,2)) :: ZFF_OLD        
-REAL, DIMENSION(KSIZE(4,1),KSIZE(4,2)) :: ZHF_OLD        
-!
-REAL, DIMENSION(KSIZE(5,1),KSIZE(5,2)) :: ZQFR_OLD       
-REAL, DIMENSION(KSIZE(5,1),KSIZE(5,2)) :: ZQRF_OLD
-REAL, DIMENSION(KSIZE(5,1),KSIZE(5,2)) :: ZVFIN_OLD
-REAL, DIMENSION(KSIZE(5,1),KSIZE(5,2)) :: ZVFOUT_OLD
-REAL, DIMENSION(KSIZE(5,1),KSIZE(5,2)) :: ZWF_OLD
-REAL, DIMENSION(KSIZE(5,1),KSIZE(5,2)) :: ZLF_OLD
-REAL, DIMENSION(KSIZE(5,1),KSIZE(5,2)) :: ZHSF_OLD
-REAL, DIMENSION(KSIZE(5,1),KSIZE(5,2)) :: ZSOURCE_OLD
-!
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!
-IF (LHOOK) CALL DR_HOOK('TRIP_INTERFACE:TRIP_INTERFACE_DIM',0,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
-!Put ISBA variables in TRIP dimension (kg --> kg/s)
-!-------------------------------------------------------------------------------
-!
-PRUNOFF(:,:) = PRUNOFF(:,:) / XTSTEP_COUPLING
-PDRAIN (:,:) = PDRAIN (:,:) / XTSTEP_COUPLING
-!
-!-------------------------------------------------------------
-!
-ZGOUT        (:,:) = 0.0
-ZSIN         (:,:) = 0.0
-ZSOUT        (:,:) = 0.0
-ZSURF_STO_OLD(:,:) = XDIAG_SURF_STO
-ZQDIS_OLD    (:,:) = XDIAG_QDIS
-!
-IF(LTRIP_DIAG_MISC) ZQIN_OLD(:,:) = XDIAG_QIN
-!
-! No groundwater treatement (e.g. permafrost)
-!
-IF(CGROUNDW/='DEF')THEN
-  !
-  ZGROUND_STO_OLD(:,:) = XDIAG_GROUND_STO
-  ZQGF_OLD       (:,:) = XDIAG_QGF 
-  !
-  WHERE(XTAUG(:,:)==0.0)
-    PRUNOFF(:,:) = PRUNOFF(:,:)+PDRAIN(:,:)
-    PDRAIN(:,:)  = 0.0
-  ENDWHERE  
-  !
-ENDIF
-!
-IF(CVIT=='VAR')THEN
-  ZVEL    (:,:) = 0.0
-  ZHS     (:,:) = 0.0
-  ZVEL_OLD(:,:) = XDIAG_VEL
-  ZHS_OLD (:,:) = XDIAG_HS
-ENDIF
-!
-IF(LFLOODT)THEN
-  !  
-  ZSOURCE(:,:) = PSRC_FLOOD(:,:) / XTSTEP_COUPLING
-  WHERE(XFFLOOD(:,:)==1.0.AND.ZSOURCE(:,:)>0.0)
-        PRUNOFF(:,:) = PRUNOFF(:,:) + ZSOURCE(:,:)
-        ZSOURCE(:,:) = 0.0
-  ENDWHERE  
-  !
-  ZQFR          (:,:) = 0.0
-  ZQRF          (:,:) = 0.0
-  ZVFIN         (:,:) = 0.0
-  ZVFOUT        (:,:) = 0.0
-  ZHSF          (:,:) = 0.0
-  ZFLOOD_STO_OLD(:,:) = XDIAG_FLOOD_STO
-  ZFF_OLD       (:,:) = XDIAG_FF
-  ZHF_OLD       (:,:) = XDIAG_HF
-  !
-
-  IF(LTRIP_DIAG_MISC)THEN
-    ZQFR_OLD      (:,:) = XDIAG_QFR
-    ZQRF_OLD      (:,:) = XDIAG_QRF
-    ZVFIN_OLD     (:,:) = XDIAG_VFIN
-    ZVFOUT_OLD    (:,:) = XDIAG_VFOUT
-    ZWF_OLD       (:,:) = XDIAG_WF
-    ZLF_OLD       (:,:) = XDIAG_LF
-    ZHSF_OLD      (:,:) = XDIAG_HSF
-    ZSOURCE_OLD   (:,:) = XDIAG_SOURCE
-  ENDIF
-!
-ENDIF
-!
-!-------------------------------------------------------------------------------
-!Call physical routines
-!-------------------------------------------------------------------------------
-!
-ITRIP_TSTEP = INT(XTSTEP_COUPLING/XTRIP_TSTEP)
-!
-DO JTSTEP=1,ITRIP_TSTEP
-!   
-! * TRIP time step loop
-!
-  CALL TRIP(KLUOUT,CGROUNDW,CVIT,LFLOODT,LPRINT_TRIP,        &
-            XTRIP_TSTEP,IGRCN,ISEQ,INEXTX,INEXTY,ISEQMAX,    &
-            XTAUG,XAREA,XLEN,XFLOOD_LEN,XSLOPEBED,XWIDTH,XN, &
-            XN_FLOOD,XHC_BED,XWFLOOD,XTAB_F,XTAB_H,XTAB_VF,  &
-            PDRAIN,PRUNOFF,ZSOURCE,XGROUND_STO,XSURF_STO,    &
-            XFLOOD_STO,ZSOUT,ZGOUT,ZHS,XHFLOOD,ZVEL,         &
-            XFFLOOD,ZQFR,ZQRF,ZVFIN,ZVFOUT,                  &
-            ZHSF,ZSIN,KTRIP,JTSTEP,ITRIP_TSTEP,ITABMAX       ) 
-!
-! * Actualisation of diagnostic variables   
-!        
-  XDIAG_QDIS(:,:) = XDIAG_QDIS(:,:) + ZSOUT(:,:) * XTRIP_TSTEP / XRHOLW_T
-!   
-  IF(CGROUNDW/='DEF')THEN
-    XDIAG_QGF(:,:) = XDIAG_QGF(:,:)  + ZGOUT(:,:) * XTRIP_TSTEP / XRHOLW_T
-  ENDIF
-!           
-  IF(LTRIP_DIAG_MISC)THEN
-    XDIAG_QIN (:,:) = XDIAG_QIN (:,:) + ZSIN (:,:) * XTRIP_TSTEP / XRHOLW_T
-    IF(LFLOODT)THEN
-      XDIAG_QFR(:,:) = XDIAG_QFR(:,:) + ZQFR(:,:) * XTRIP_TSTEP / XRHOLW_T
-      XDIAG_QRF(:,:) = XDIAG_QRF(:,:) + ZQRF(:,:) * XTRIP_TSTEP / XRHOLW_T
-    ENDIF
-  ENDIF
-!
-ENDDO ! * End TRIP time step loop
-!
-XDIAG_SURF_STO(:,:) = XDIAG_SURF_STO(:,:) + XSURF_STO(:,:) / XAREA(:,:)
-!
-IF(CGROUNDW/='DEF')THEN
-  XDIAG_GROUND_STO(:,:) = XDIAG_GROUND_STO(:,:) + XGROUND_STO(:,:) / XAREA(:,:)
-ENDIF
-!
-IF(CVIT=='VAR')THEN
-   XDIAG_VEL(:,:) = XDIAG_VEL(:,:) + ZVEL(:,:)
-   XDIAG_HS (:,:) = XDIAG_HS (:,:) + ZHS (:,:)
-ENDIF
-
-IF(LFLOODT)THEN
-!          
-   XDIAG_FLOOD_STO(:,:) = XDIAG_FLOOD_STO(:,:) + XFLOOD_STO(:,:) / XAREA(:,:)
-   XDIAG_FF       (:,:) = XDIAG_FF       (:,:) + XFFLOOD (:,:)
-   XDIAG_HF       (:,:) = XDIAG_HF       (:,:) + XHFLOOD (:,:)
-!
-  IF(LTRIP_DIAG_MISC)THEN
-     XDIAG_VFIN  (:,:) = XDIAG_VFIN  (:,:) + ZVFIN     (:,:)
-     XDIAG_VFOUT (:,:) = XDIAG_VFOUT (:,:) + ZVFOUT    (:,:)
-     XDIAG_WF    (:,:) = XDIAG_WF    (:,:) + XWFLOOD   (:,:)
-     XDIAG_LF    (:,:) = XDIAG_LF    (:,:) + XFLOOD_LEN(:,:)
-     XDIAG_HSF   (:,:) = XDIAG_HSF   (:,:) + ZHSF      (:,:)
-     XDIAG_SOURCE(:,:) = XDIAG_SOURCE(:,:) + ZSOURCE   (:,:) * XTSTEP_COUPLING / XAREA(:,:)
-  ENDIF
-!
-! Coupling variables
-!
-  XPIFLOOD(:,:)=XFLOOD_STO(:,:)
-!
-ENDIF       
-!
-!-------------------------------------------------------------------------------
-!Store result
-!-------------------------------------------------------------------------------
-!
-IF(LPRINT_TRIP)WRITE(KLUOUT,*)''
-!
- CALL DIAG_TRIP_n(KLUOUT,KYEAR,KMONTH,KTRIP,PDURATION,      &
-                  ZSURF_STO_OLD,ZQDIS_OLD,ZGROUND_STO_OLD, &
-                  ZQGF_OLD,ZVEL_OLD,ZHS_OLD,ZFLOOD_STO_OLD,&
-                  ZFF_OLD,ZHF_OLD,ZQFR_OLD,ZQRF_OLD,       &
-                  ZVFIN_OLD,ZVFOUT_OLD,ZWF_OLD,ZLF_OLD,    &
-                  ZHSF_OLD,ZQIN_OLD,ZSOURCE_OLD            ) 
-!
-IF (LHOOK) CALL DR_HOOK('TRIP_INTERFACE:TRIP_INTERFACE_DIM',1,ZHOOK_HANDLE)
-!
-END SUBROUTINE TRIP_INTERFACE_DIM
 !
 END SUBROUTINE TRIP_INTERFACE

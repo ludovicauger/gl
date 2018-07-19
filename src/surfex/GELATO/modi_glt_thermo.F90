@@ -1,10 +1,12 @@
-!depfile:modi_glt_thermo.F90
+!auto_modi:spll_glt_thermo.D
 MODULE MODI_glt_thermo
 INTERFACE
 SUBROUTINE glt_thermo  &
   ( tpdom,pustar,tpmxl,tpatm,  &
     tpblkw,tpblki,tpbud,tpdia,tptfl,tpsit,tpsil,tpsit_d )
   USE modd_types_glt
+  USE modd_glt_param
+  IMPLICIT NONE
   TYPE(t_dom), DIMENSION(nx,ny), INTENT(in) ::  &
         tpdom
   REAL, DIMENSION(nx,ny), INTENT(in) ::  &
@@ -30,9 +32,12 @@ SUBROUTINE glt_thermo  &
   TYPE(t_sit), DIMENSION(ntd,nx,ny), OPTIONAL, INTENT(in) ::  &
         tpsit_d
 END SUBROUTINE glt_thermo
-
 END INTERFACE
 END MODULE MODI_glt_thermo
+!SFX_LIC Copyright 1994-2014 CNRS, Meteo-France and Universite Paul Sabatier
+!SFX_LIC This is part of the SURFEX software governed by the CeCILL-C licence
+!SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
+!SFX_LIC for details. version 1.
 !GLT_LIC The GELATO model is a seaice model used in stand-alone or embedded mode. 
 !GLT_LIC  It has been developed by Meteo-France. The holder of GELATO is Meteo-France.
 !GLT_LIC  
@@ -84,8 +89,8 @@ END MODULE MODI_glt_thermo
 !       - if there is a lot of sea ice, there is a possibility for warm 
 ! water advection in this area, hence any place where there is sea ice 
 ! should be treated to avoid losing sea ice
-!       - a reasonable temperature threshold is 1Â°, to include areas 
-! where salinity is zero (freezing point = 0Â°C)
+!       - a reasonable temperature threshold is 1�, to include areas 
+! where salinity is zero (freezing point = 0�C)
 !  
 ! Created : 2009/06 - Reduced grid option introduced - full grid still 
 !   available (D. Salas y Melia)
@@ -274,7 +279,7 @@ SUBROUTINE glt_thermo  &
 ! purely 1d...)
 !
   WHERE( tpdom(:,:)%tmk==1 .AND.  &
-  (tpmxl(:,:)%tml <= 1. .OR. zfsit(:,:)>epsil1) )
+  (tpmxl(:,:)%tml <= 1. .OR. zfsit(:,:)>0.0) )
       isel(:,:) = 1
   ENDWHERE
 !

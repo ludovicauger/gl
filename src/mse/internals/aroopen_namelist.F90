@@ -1,7 +1,21 @@
-!     #######################################################
-      SUBROUTINE AROOPEN_NAMELIST(HPROGRAM,KLUNAM,HFILE)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+!     ################################
+MODULE MODI_AROOPEN_NAMELIST
+!     ################################
+INTERFACE
+SUBROUTINE AROOPEN_NAMELIST(HPROGRAM,KLUNAM,HFILE)
+
+CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! main program
+INTEGER,           INTENT(OUT) :: KLUNAM   ! logical unit of namelist
+CHARACTER(LEN=28), INTENT(IN)  :: HFILE    ! ASCII file to open
+
+END SUBROUTINE AROOPEN_NAMELIST
+END INTERFACE
+END MODULE MODI_AROOPEN_NAMELIST
+
+!     #############################################################
+SUBROUTINE AROOPEN_NAMELIST(HPROGRAM,KLUNAM,HFILE)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *AROOPEN_NAMELIST* - opens namelists files for surface (AROME universe)

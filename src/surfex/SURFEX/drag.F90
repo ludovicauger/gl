@@ -1,14 +1,15 @@
+!SFX_LIC Copyright 1994-2014 CNRS, Meteo-France and Universite Paul Sabatier
+!SFX_LIC This is part of the SURFEX software governed by the CeCILL-C licence
+!SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
+!SFX_LIC for details. version 1.
 !     #########
-    SUBROUTINE DRAG(HISBA, HSNOW_ISBA, HCPSURF, PTSTEP,                  &
-                      PTG, PWG, PWGI,                                    &
-                      PEXNS, PEXNA, PTA, PVMOD, PQA, PRR, PSR,           &
-                      PPS, PRS, PVEG, PZ0, PZ0EFF, PZ0H,                 &
-                      PWFC, PWSAT, PPSNG, PPSNV, PZREF, PUREF,           &
-                      PDIRCOSZW, PDELTA, PF5, YDATMTURB, PRA,            &
-                      PCH, PCD, PCDN, PRI, PHUG, PHUGI,                  &
-                      PHV, PHU, PCPS, PQS, PFFG, PFFV, PFF,              &
-                      PFFG_NOSNOW, PFFV_NOSNOW,                          &
-                      PLEG_DELTA, PLEGI_DELTA, PWR, PRHOA, PLVTT, PQSAT  )  
+    SUBROUTINE DRAG(HISBA, HSNOW_ISBA, HCPSURF, PTSTEP, PTG, PWG, PWGI,  &
+                    PEXNS, PEXNA, PTA, PVMOD, PQA, PRR, PSR, PPS, PRS,   &
+                    PVEG, PZ0, PZ0EFF, PZ0H, PWFC, PWSAT, PPSNG, PPSNV,  &
+                    PZREF, PUREF, PDIRCOSZW, PDELTA, PF5, PRA, PCH, PCD, &
+                    PCDN, PRI, PHUG, PHUGI, PHV, PHU, PCPS, PQS, PFFG,   &
+                    PFFV, PFF, PFFG_NOSNOW, PFFV_NOSNOW, PLEG_DELTA,     &
+                    PLEGI_DELTA, PWR, PRHOA, PLVTT, PQSAT  )  
 !   ############################################################################
 !
 !!****  *DRAG*  
@@ -72,6 +73,7 @@
 !!      (A.Boone)    21/11/11 Add Rs_max limit for dry conditions with Etv
 !!      (B. Decharme)   09/12 limitation of Ri in surface_ri.F90
 !!      (C. Ardilouze)  09/13 Halstead coef set to 0 for very low values
+!!      (B. Decharme)   03/16 Bug in limitation of Er for Interception reservoir
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
@@ -81,7 +83,6 @@ USE MODD_CSTS,     ONLY : XPI, XCPD, XCPV
 USE MODD_ISBA_PAR, ONLY : XWGMIN, XRS_MAX
 USE MODD_SURF_ATM, ONLY : LDRAG_COEF_ARP, LRRGUST_ARP, XRRSCALE,   &
                             XRRGAMMA, XUTILGUST, LCPL_ARP  
-USE MODD_SURF_ATM_TURB_n, ONLY : SURF_ATM_TURB_t
 !
 USE MODI_SURFACE_RI
 USE MODI_SURFACE_AERO_COND
@@ -112,7 +113,7 @@ CHARACTER(LEN=*),     INTENT(IN)  :: HCPSURF    ! option for specific heat Cp:
 !                                               ! 'DRY' = dry Cp
 !                                               ! 'HUM' = Cp as a function of qs
 !
-REAL,                 INTENT(IN) :: PTSTEP      ! timestep of the integration
+REAL,                 INTENT(IN) :: PTSTEP      ! timestep of ISBA (not split time step)
 !
 REAL, DIMENSION(:), INTENT(IN)   :: PTG, PWG, PWGI, PEXNS
 !                                     PTG     = surface temperature
@@ -157,9 +158,6 @@ REAL, DIMENSION(:), INTENT(INOUT) :: PDELTA
 REAL, DIMENSION(:), INTENT(IN)    :: PF5
 !                                     PF5 = water stress function for Hv
 REAL, DIMENSION(:), INTENT(IN)    :: PDIRCOSZW 
-!
-TYPE(SURF_ATM_TURB_t), INTENT(IN) :: YDATMTURB ! atmospheric turbulence parameters
-!
 ! Cosinus of the angle between the normal to the surface and the vertical
 REAL, DIMENSION(:), INTENT(INOUT) :: PRA
 !                                      aerodynamic surface resistance
@@ -233,7 +231,7 @@ PRI(:)      =0.
 !
 ZVMOD = WIND_THRESHOLD(PVMOD,PUREF)
 !
-ZQSAT(:) = QSAT(PTG(:),PPS(:)) 
+ZQSAT(:) = QSAT(PTG(:),PPS(:))
 !
 IF(PRESENT(PQSAT))PQSAT(:)=ZQSAT(:)
 !
@@ -366,7 +364,7 @@ CALL SURFACE_RI(PTG, PQS, PEXNS, PEXNA, PTA, PQA,                    &
 IF (LDRAG_COEF_ARP) THEN
 
    CALL SURFACE_CDCH_1DARP(PZREF, PZ0EFF, PZ0H, ZVMOD, PTA, PTG, &
-                             PQA, PQS, YDATMTURB, PCD, PCDN, PCH, PRI         )  
+                             PQA, PQS, PCD, PCDN, PCH              )  
    PRA(:) = 1. / ( PCH(:) * ZVMOD(:) )
 
 ELSE
@@ -469,6 +467,9 @@ ENDIF
 !*       2.     Interception reservoir consistency:
 !               -----------------------------------
 !
+!  In DRAG, we use the timestep of ISBA (PTSTEP) and not the split time step (ZTSTEP)
+!  because diagnostic canopy evaporation (Er) must be consistent with PWR to
+!  limit negative dripping in hydro_veg
 !
 ZLEV(:)  = PRHOA(:) * PLVTT(:) * PVEG(:) * (1-ZPSNV(:)) * PHV(:) * (ZQSAT(:) - PQA(:)) / PRA(:)
 !
@@ -483,7 +484,7 @@ ZWR_DELTA(:)=1.0
 !
 WHERE( ZZHV(:)>0.0 .AND. ZER(:)/=0.0 .AND. (PWR(:)+ZRRVEG(:))<ZER(:) )
 !
-       ZWR_DELTA(:) = MAX(0.25,MIN(1.0,(PWR(:)+ZRRVEG(:))/ZER(:)))
+       ZWR_DELTA(:) = MAX(0.01,MIN(1.0,(PWR(:)+ZRRVEG(:))/ZER(:)))
 !       
        PDELTA(:) = PDELTA(:) * ZWR_DELTA(:)
 !

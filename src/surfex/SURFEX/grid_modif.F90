@@ -1,5 +1,9 @@
+!SFX_LIC Copyright 1994-2014 CNRS, Meteo-France and Universite Paul Sabatier
+!SFX_LIC This is part of the SURFEX software governed by the CeCILL-C licence
+!SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
+!SFX_LIC for details. version 1.
 !     #########
-      SUBROUTINE GRID_MODIF(KLUOUT,KLUNAM,HGRID,KGRID_PAR,PGRID_PAR,KL)
+      SUBROUTINE GRID_MODIF(U,KLUOUT,KLUNAM,HGRID,KGRID_PAR,PGRID_PAR,KL)
 !     ##########################################################
 !!
 !!    PURPOSE
@@ -35,6 +39,7 @@
 !*    0.     DECLARATION
 !            -----------
 !
+USE MODD_SURF_ATM_n, ONLY : SURF_ATM_t
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -47,6 +52,8 @@ IMPLICIT NONE
 !
 !*    0.1    Declaration of dummy arguments
 !            ------------------------------
+!
+TYPE(SURF_ATM_t), INTENT(INOUT) :: U
 !
 INTEGER,           INTENT(IN)   :: KLUOUT     ! output listing logical unit
 INTEGER,           INTENT(IN)   :: KLUNAM     ! namelist file logical unit
@@ -171,11 +178,11 @@ ALLOCATE(ZGRID_PAR2(IGRID_PAR2))
 !
 SELECT CASE (HGRID)
   CASE ("CONF PROJ ")
-    CALL GRID_MODIF_CONF_PROJ(KLUOUT,KLUNAM,KGRID_PAR,KL,PGRID_PAR, &
+    CALL GRID_MODIF_CONF_PROJ(U,KLUOUT,KLUNAM,KGRID_PAR,KL,PGRID_PAR, &
                                        KGRID_PAR2,KL2,OMODIF,ZGRID_PAR2      )  
 
   CASE ("CARTESIAN ")
-    CALL GRID_MODIF_CARTESIAN(KLUOUT,KLUNAM,KGRID_PAR,KL,PGRID_PAR, &
+    CALL GRID_MODIF_CARTESIAN(U,KLUOUT,KLUNAM,KGRID_PAR,KL,PGRID_PAR, &
                                        KGRID_PAR2,KL2,OMODIF,ZGRID_PAR2      )  
 
 END SELECT

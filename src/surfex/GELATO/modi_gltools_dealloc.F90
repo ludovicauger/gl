@@ -1,14 +1,19 @@
-!depfile:modi_gltools_dealloc.F90
+!auto_modi:spll_gltools_dealloc.D
 MODULE MODI_gltools_dealloc
 INTERFACE
 SUBROUTINE gltools_dealloc(tpglt)
 USE modd_types_glt 
+USE modd_glt_param
+IMPLICIT NONE
 TYPE(t_glt), INTENT(inout) ::  &
     tpglt
 END SUBROUTINE gltools_dealloc
-
 END INTERFACE
 END MODULE MODI_gltools_dealloc
+!SFX_LIC Copyright 1994-2014 CNRS, Meteo-France and Universite Paul Sabatier
+!SFX_LIC This is part of the SURFEX software governed by the CeCILL-C licence
+!SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
+!SFX_LIC for details. version 1.
 !GLT_LIC The GELATO model is a seaice model used in stand-alone or embedded mode. 
 !GLT_LIC  It has been developed by Meteo-France. The holder of GELATO is Meteo-France.
 !GLT_LIC  

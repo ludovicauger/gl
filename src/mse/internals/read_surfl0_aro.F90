@@ -1,3 +1,19 @@
+MODULE MODI_READ_SURFL0_ARO
+!     ################################
+INTERFACE
+SUBROUTINE READ_SURFL0_ARO(HREC,OFIELD,KRESP,HCOMMENT)
+
+CHARACTER(LEN=*),   INTENT(IN)  :: HREC     ! name of the article to be read
+LOGICAL,            INTENT(OUT) :: OFIELD   ! array containing the data field
+INTEGER,            INTENT(OUT) :: KRESP    ! KRESP  : return-code if a problem appears
+CHARACTER(LEN=100), INTENT(OUT) :: HCOMMENT ! comment
+
+END SUBROUTINE READ_SURFL0_ARO
+END INTERFACE
+END MODULE MODI_READ_SURFL0_ARO
+
+!     #############################################################
+
 SUBROUTINE READ_SURFL0_ARO(HREC,OFIELD,KRESP,HCOMMENT)
 USE PARKIND1,   ONLY : JPRB
 USE YOMHOOK ,   ONLY : LHOOK, DR_HOOK

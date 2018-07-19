@@ -1,6 +1,9 @@
+!SFX_LIC Copyright 1994-2014 CNRS, Meteo-France and Universite Paul Sabatier
+!SFX_LIC This is part of the SURFEX software governed by the CeCILL-C licence
+!SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
+!SFX_LIC for details. version 1.
 !     #########
-      SUBROUTINE READ_ISBA_CONF_n (CHI, DGEI, DGI, DGMI, I, &
-                                   HPROGRAM)
+      SUBROUTINE READ_ISBA_CONF_n (CHI, DE, DGO, DMI, IO, HPROGRAM)
 !     #######################################################
 !
 !!****  *READ_ISBA_CONF* - routine to read the configuration for ISBA
@@ -47,9 +50,9 @@
 !
 USE MODD_CH_ISBA_n, ONLY : CH_ISBA_t
 USE MODD_DIAG_EVAP_ISBA_n, ONLY : DIAG_EVAP_ISBA_t
-USE MODD_DIAG_ISBA_n, ONLY : DIAG_ISBA_t
+USE MODD_DIAG_n, ONLY : DIAG_OPTIONS_t
 USE MODD_DIAG_MISC_ISBA_n, ONLY : DIAG_MISC_ISBA_t
-USE MODD_ISBA_n, ONLY : ISBA_t
+USE MODD_ISBA_OPTIONS_n, ONLY : ISBA_OPTIONS_t
 !
 USE MODE_MODELN_SURFEX_HANDLER
 !
@@ -69,7 +72,6 @@ USE MODD_SURF_PAR,   ONLY : XUNDEF
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
-USE MODI_GET_SURF_ATM_SSO_ROUGH
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -77,10 +79,10 @@ IMPLICIT NONE
 !
 !
 TYPE(CH_ISBA_t), INTENT(INOUT) :: CHI
-TYPE(DIAG_EVAP_ISBA_t), INTENT(INOUT) :: DGEI
-TYPE(DIAG_ISBA_t), INTENT(INOUT) :: DGI
-TYPE(DIAG_MISC_ISBA_t), INTENT(INOUT) :: DGMI
-TYPE(ISBA_t), INTENT(INOUT) :: I
+TYPE(DIAG_EVAP_ISBA_t), INTENT(INOUT) :: DE
+TYPE(DIAG_OPTIONS_t), INTENT(INOUT) :: DGO
+TYPE(DIAG_MISC_ISBA_t), INTENT(INOUT) :: DMI
+TYPE(ISBA_OPTIONS_t), INTENT(INOUT) :: IO
 !
  CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling ISBA
 
@@ -92,7 +94,6 @@ TYPE(ISBA_t), INTENT(INOUT) :: I
 LOGICAL           :: GFOUND         ! Return code when searching namelist
 INTEGER           :: ILUOUT         ! logical unit of output file
 INTEGER           :: INAM           ! logical unit of namelist file
- CHARACTER(LEN=4)  :: YROUGH         ! CROUGH from surf_atm
 INTEGER           :: IMI
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
@@ -105,15 +106,15 @@ IF (LHOOK) CALL DR_HOOK('READ_ISBA_CONF_N',0,ZHOOK_HANDLE)
 IMI=GET_CURRENT_MODEL_INDEX_SURFEX()
 !
 IF (IMI.NE.-1 .AND. LNAM_READ) THEN
- CALL INIT_NAM_ISBAn(I)
- CALL INIT_NAM_ISBA_AGSn(I)
- CALL INIT_NAM_SGH_ISBAn(I)
- CALL INIT_NAM_DIAG_ISBAn(DGEI, DGI, DGMI)
- CALL INIT_NAM_DIAG_SURFn(DGEI, DGI)
+ CALL INIT_NAM_ISBAn(IO)
+ CALL INIT_NAM_ISBA_AGSn(IO)
+ CALL INIT_NAM_SGH_ISBAn(IO)
+ CALL INIT_NAM_DIAG_ISBAn(DE, DGO, DMI)
+ CALL INIT_NAM_DIAG_SURFn(DGO)
  CALL INIT_NAM_CH_CONTROLn(CHI)
  CALL INIT_NAM_CH_ISBAn(CHI)
- CALL INIT_NAM_SPINUP_CARB_ISBAn(I)
- CALL INIT_NAM_ISBA_SNOWn(I) 
+ CALL INIT_NAM_SPINUP_CARB_ISBAn(IO)
+ CALL INIT_NAM_ISBA_SNOWn(IO) 
 ENDIF
 !
 IF (LNAM_READ) THEN
@@ -144,9 +145,7 @@ IF (LNAM_READ) THEN
  CALL POSNAM(INAM,'NAM_ISBA_SNOWN',GFOUND,ILUOUT)
  IF (GFOUND) READ(UNIT=INAM,NML=NAM_ISBA_SNOWn) 
  !
- CALL TEST_NAM_VAR_SURF(ILUOUT,'CROUGH',CROUGH,'NONE','Z01D','Z04D','BE04','UNDE')
  CALL TEST_NAM_VAR_SURF(ILUOUT,'CSCOND',CSCOND,'NP89','PL98')
- CALL TEST_NAM_VAR_SURF(ILUOUT,'CALBEDO',CALBEDO,'EVOL','DRY ','WET ','MEAN','USER','CM13')
  CALL TEST_NAM_VAR_SURF(ILUOUT,'CC1DRY',CC1DRY,'DEF ','GB93')
  CALL TEST_NAM_VAR_SURF(ILUOUT,'CSOILFRZ',CSOILFRZ,'DEF','LWT')
  CALL TEST_NAM_VAR_SURF(ILUOUT,'CDIFSFCOND',CDIFSFCOND,'DEF ','MLCH')
@@ -170,15 +169,15 @@ IF (LNAM_READ) THEN
 ENDIF
 !
 IF (IMI.NE.-1) THEN
- CALL UPDATE_NAM_ISBAn(I)
- CALL UPDATE_NAM_ISBA_AGSn(I)
- CALL UPDATE_NAM_SGH_ISBAn(I)
- CALL UPDATE_NAM_DIAG_ISBAn(DGEI, DGI, DGMI)
- CALL UPDATE_NAM_DIAG_SURFn(DGEI, DGI)
+ CALL UPDATE_NAM_ISBAn(IO)
+ CALL UPDATE_NAM_ISBA_AGSn(IO)
+ CALL UPDATE_NAM_SGH_ISBAn(IO)
+ CALL UPDATE_NAM_DIAG_ISBAn(DE, DGO, DMI)
+ CALL UPDATE_NAM_DIAG_SURFn(DGO)
  CALL UPDATE_NAM_CH_CONTROLn(CHI)
  CALL UPDATE_NAM_CH_ISBAn(CHI)
- CALL UPDATE_NAM_SPINUP_CARB_ISBAn(I)
- CALL UPDATE_NAM_ISBA_SNOWn(I) 
+ CALL UPDATE_NAM_SPINUP_CARB_ISBAn(IO)
+ CALL UPDATE_NAM_ISBA_SNOWn(IO) 
 ENDIF
 !
 !-------------------------------------------------------------------------------
@@ -189,20 +188,6 @@ ENDIF
 !
 !-------------------------------------------------------------------------------
 !
-!* coherence check : orographic drag must be done only once
-!
- CALL GET_SURF_ATM_SSO_ROUGH(YROUGH)
-!
-IF (YROUGH/="NONE") THEN
-  IF (LNAM_READ) THEN
-    WRITE(ILUOUT,*) " -------------------------------------------------------------------------- "
-    WRITE(ILUOUT,*) " Orographic roughness is done in SURF_ATM, so it should not be done in ISBA "
-    WRITE(ILUOUT,*) " CROUGH in NAM_ISBAn is set to 'NONE' "
-    WRITE(ILUOUT,*) " "
-    WRITE(ILUOUT,*) " -------------------------------------------------------------------------- "
-  ENDIF
-  CROUGH = "NONE"
-END IF
 IF (LHOOK) CALL DR_HOOK('READ_ISBA_CONF_N',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !

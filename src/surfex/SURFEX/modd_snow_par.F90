@@ -1,3 +1,7 @@
+!SFX_LIC Copyright 1994-2014 CNRS, Meteo-France and Universite Paul Sabatier
+!SFX_LIC This is part of the SURFEX software governed by the CeCILL-C licence
+!SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
+!SFX_LIC for details. version 1.
 !     ######################
       MODULE MODD_SNOW_PAR
 !     ######################
@@ -97,14 +101,6 @@ REAL, SAVE       :: XZ0SN
 ! Roughness length for heat of pure snow surface (m)
 !
 REAL, SAVE       :: XZ0HSN
- !
-! Roughness length of pure snow on sea ice (m)
-!
-REAL, SAVE       :: XZ0SN_ICE
-!
-! Roughness length for heat of pure snow on sea ice (m)
-!
-REAL, SAVE       :: XZ0HSN_ICE
 !
 ! Roughness length ratio between ice and snow
 REAL, SAVE       :: XZ0ICEZ0SNOW
@@ -114,8 +110,6 @@ REAL, SAVE       :: XZ0ICEZ0SNOW
 !
 REAL, SAVE       :: XTAU_SMELT
 !
-!
-LOGICAL, SAVE    :: D95_ZTN_LIMIT
 !--------------------------------------------------------------------------------
 ! Snow on the ground: PARAMETER
 !--------------------------------------------------------------------------------
@@ -351,6 +345,59 @@ REAL, PARAMETER                   :: XSNOWTRANS4 = 0.9259                ! (m)
 REAL, PARAMETER                   :: XSNOWTRANS5 = 1.4493                ! (m)
 !
 !------------------------------------------------------------------------------
+!
+!Parameters for MEPRA grain type
+INTEGER, PARAMETER :: IFR = 0
+INTEGER, PARAMETER :: IFR_LB = 1
+INTEGER, PARAMETER :: ILB = 2
+INTEGER, PARAMETER :: ILB_FIN = 3
+INTEGER, PARAMETER :: ILB_ANG = 4
+INTEGER, PARAMETER :: IROUL = 5
+INTEGER, PARAMETER :: IFIN = 6
+INTEGER, PARAMETER :: IFIN_AR = 7
+INTEGER, PARAMETER :: IFIN_ANG = 8
+INTEGER, PARAMETER :: IPL = 9
+INTEGER, PARAMETER :: IPL_GOB = 10
+INTEGER, PARAMETER :: IGOB = 11
+INTEGER, PARAMETER :: IGEL = 12
+INTEGER, PARAMETER :: IGOB_FON = 13
+INTEGER, PARAMETER :: IRON_ANG = 14
+!
+!------------------------------------------------------------------------------
+!
+! array which describes dendritic grain as a function of dendricity and sphericity
+! these 2 variables are discretised in an 10*10 array ( between 0 and 1 by 0.1 step)
+INTEGER,DIMENSION(100),PARAMETER :: ICRIS_DEND1D=(/&
+             ILB_ANG,ILB_ANG,ILB_ANG,ILB,ILB,ILB,IFR_LB,IFR_LB,IFR,IFR,&
+             ILB_ANG,ILB_ANG,ILB_ANG,ILB,ILB,ILB,IFR_LB,IFR_LB,IFR,IFR,&
+             ILB_ANG,ILB_ANG,ILB_ANG,ILB,ILB,ILB,IFR_LB,IFR_LB,IFR,IFR,&
+             ILB_ANG,ILB_ANG,ILB_ANG,ILB,ILB,ILB,IFR_LB,IFR_LB,IFR,IFR,&
+             ILB_ANG,ILB_ANG,ILB_ANG,ILB,ILB,ILB,IFR_LB,IFR_LB,IFR,IFR,&
+             ILB_FIN,ILB_FIN,ILB_FIN,ILB,ILB,ILB,IFR_LB,IFR_LB,IFR,IFR,&
+             ILB_FIN,ILB_FIN,ILB_FIN,ILB,ILB,ILB,IFR_LB,IFR_LB,IFR,IFR,&
+             ILB_FIN,ILB_FIN,ILB_FIN,ILB,ILB,ILB,IFR_LB,IFR_LB,IFR,IFR,&
+             ILB_FIN,ILB_FIN,ILB_FIN,ILB,ILB,ILB,IFR_LB,IFR_LB,IFR,IFR,&
+             ILB_FIN,ILB_FIN,ILB_FIN,ILB,ILB,ILB,IFR_LB,IFR_LB,IFR,IFR/)
+
+INTEGER,DIMENSION(180),PARAMETER :: ICRIS_NONDEND1D=(/&
+            IPL,IPL,IFIN_ANG,IFIN_ANG,IFIN_ANG,IFIN_ANG,IFIN_ANG,IFIN_ANG,IFIN,IFIN,&
+            IPL,IPL,IFIN_ANG,IFIN_ANG,IFIN_ANG,IFIN_ANG,IFIN_ANG,IFIN_ANG,IFIN,IFIN,&
+            IPL,IPL,IFIN_ANG,IFIN_ANG,IFIN_ANG,IFIN_ANG,IFIN_ANG,IFIN_ANG,IFIN,IFIN,&
+            IPL,IPL,IFIN_ANG,IFIN_ANG,IFIN_ANG,IFIN_ANG,IFIN_ANG,IFIN_ANG,IFIN,IFIN,&
+            IPL_GOB,IPL_GOB,IPL_GOB,IPL_GOB,IPL_GOB,IGOB_FON,IGOB_FON,IGOB_FON,IGOB_FON,IGOB_FON,&
+            IGOB,IGOB,IGOB,IGOB,IGOB,IGOB_FON,IGOB_FON,IGOB_FON,IGOB_FON,IGOB_FON,&
+            IRON_ANG,IRON_ANG,IRON_ANG,IRON_ANG,IRON_ANG,IFIN_AR,IFIN_AR,IFIN_AR,IFIN_AR,IFIN_AR,&
+            IRON_ANG,IRON_ANG,IRON_ANG,IRON_ANG,IRON_ANG,IGEL,IGEL,IGEL,IGEL,IGEL,&
+            IRON_ANG,IRON_ANG,IRON_ANG,IRON_ANG,IRON_ANG,IGEL,IGEL,IGEL,IGEL,IGEL,&
+            IRON_ANG,IRON_ANG,IRON_ANG,IRON_ANG,IRON_ANG,IGOB_FON,IGOB_FON,IGOB_FON,IGOB_FON,IGOB_FON,&
+            IRON_ANG,IRON_ANG,IRON_ANG,IRON_ANG,IRON_ANG,IGOB_FON,IGOB_FON,IGOB_FON,IGOB_FON,IGOB_FON,&
+            IRON_ANG,IRON_ANG,IRON_ANG,IRON_ANG,IRON_ANG,IGOB_FON,IGOB_FON,IGOB_FON,IGOB_FON,IGOB_FON,&
+            IRON_ANG,IRON_ANG,IRON_ANG,IRON_ANG,IRON_ANG,IFIN_AR,IFIN_AR,IFIN_AR,IFIN_AR,IFIN_AR,&
+            IRON_ANG,IRON_ANG,IRON_ANG,IRON_ANG,IRON_ANG,IGEL,IGEL,IGEL,IGEL,IGEL,&
+            IRON_ANG,IRON_ANG,IRON_ANG,IRON_ANG,IRON_ANG,IGEL,IGEL,IGEL,IGEL,IGEL,&
+            IRON_ANG,IRON_ANG,IRON_ANG,IRON_ANG,IRON_ANG,IGOB_FON,IGOB_FON,IGOB_FON,IGOB_FON,IGOB_FON,&
+            IRON_ANG,IRON_ANG,IRON_ANG,IRON_ANG,IRON_ANG,IGOB_FON,IGOB_FON,IGOB_FON,IGOB_FON,IGOB_FON,&
+            IRON_ANG,IRON_ANG,IRON_ANG,IRON_ANG,IRON_ANG,IGOB_FON,IGOB_FON,IGOB_FON,IGOB_FON,IGOB_FON/)
 !
 END MODULE MODD_SNOW_PAR
 

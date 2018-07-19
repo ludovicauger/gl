@@ -1,3 +1,16 @@
+!     ################################
+MODULE MODI_AROOPEN_WRITE_COVER_TEX
+!     ################################
+INTERFACE
+SUBROUTINE AROOPEN_WRITE_COVER_TEX(KTEX)
+
+INTEGER, INTENT(OUT) :: KTEX ! logical unit of Tex file
+
+END SUBROUTINE AROOPEN_WRITE_COVER_TEX
+END INTERFACE
+END MODULE MODI_AROOPEN_WRITE_COVER_TEX
+
+!     #############################################################
 SUBROUTINE AROOPEN_WRITE_COVER_TEX(KTEX)
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK

@@ -1,7 +1,21 @@
-!     ######spl
-      SUBROUTINE AROCLOSE_NAMELIST(HPROGRAM,KLUNAM)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+!     ################################
+MODULE MODI_AROCLOSE_NAMELIST
+!     ################################
+INTERFACE
+
+SUBROUTINE AROCLOSE_NAMELIST(HPROGRAM,KLUNAM)
+
+CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! main program
+INTEGER,           INTENT(IN)  :: KLUNAM   ! logical unit of namelist
+
+END SUBROUTINE AROCLOSE_NAMELIST
+END INTERFACE
+END MODULE MODI_AROCLOSE_NAMELIST
+
+!     #############################################################
+SUBROUTINE AROCLOSE_NAMELIST(HPROGRAM,KLUNAM)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *AROCLOSE_NAMELIST* - closes namelists read by surface in AROME

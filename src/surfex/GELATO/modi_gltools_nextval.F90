@@ -1,7 +1,9 @@
-!depfile:modi_gltools_nextval.F90
+!auto_modi:spll_gltools_nextval.D
 MODULE MODI_gltools_nextval
 INTERFACE
 SUBROUTINE gltools_nextval( klun,hlistfld,klistfound,kok,hpar,hval,hcomment ) 
+USE modd_glt_param
+IMPLICIT NONE
   INTEGER, INTENT(in) ::  &
     klun    
   CHARACTER(80), DIMENSION(:), INTENT(in) ::  &
@@ -15,9 +17,12 @@ SUBROUTINE gltools_nextval( klun,hlistfld,klistfound,kok,hpar,hval,hcomment )
   CHARACTER(1), OPTIONAL, INTENT(in) ::  &
     hcomment
 END SUBROUTINE gltools_nextval
-
 END INTERFACE
 END MODULE MODI_gltools_nextval
+!SFX_LIC Copyright 1994-2014 CNRS, Meteo-France and Universite Paul Sabatier
+!SFX_LIC This is part of the SURFEX software governed by the CeCILL-C licence
+!SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
+!SFX_LIC for details. version 1.
 !GLT_LIC The GELATO model is a seaice model used in stand-alone or embedded mode. 
 !GLT_LIC  It has been developed by Meteo-France. The holder of GELATO is Meteo-France.
 !GLT_LIC  

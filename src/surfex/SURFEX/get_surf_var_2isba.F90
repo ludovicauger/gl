@@ -42,7 +42,7 @@
 !              ------------
 !
 USE MODD_SURF_PAR, ONLY : XUNDEF
-USE MODD_ISBA_n ,ONLY : ISBA_t
+USE MODD_ISBA_n ,ONLY : ISBA_PE_t
 USE MODD_TYPE_SNOW
 USE MODD_SURF_ATM_n, ONLY : SURF_ATM_t
 USE MODD_DIAG_MISC_ISBA_n, ONLY : DIAG_MISC_ISBA_t
@@ -74,7 +74,7 @@ REAL, DIMENSION(KI), INTENT(OUT)  :: PSNA        ! Snow albedo
 REAL, DIMENSION(KI), INTENT(OUT)  :: PSND        ! Snow layer 1 density        (kg/m2)
 REAL, DIMENSION(KI), INTENT(OUT)  :: PHV         ! Halstead coefficient
 TYPE(SURF_ATM_t), INTENT(INOUT) :: U
-TYPE(ISBA_t)    , INTENT(INOUT) :: I
+TYPE(ISBA_PE_t),  INTENT(INOUT) :: I
 TYPE(DIAG_MISC_ISBA_t), INTENT(INOUT) :: DGMI
 !
 !*       0.2   Declarations of local variables
@@ -122,16 +122,16 @@ IMASK(:)=0
 CALL GET_1D_MASK(INATURE, KI, PNATURE, IMASK(1:INATURE))
 
 DO JI = 1, INATURE
-  PTG2(IMASK(JI))  = I%XTG(JI,2,1)
+  PTG2(IMASK(JI))  = I%XTG(JI,2)
   
-  PSWI1(IMASK(JI)) = DGMI%XAVG_SWI(JI,1)
-  PSWI2(IMASK(JI)) = DGMI%XAVG_SWI(JI,2)
+  PSWI1(IMASK(JI)) = DGMI%XSWI(JI,1)
+  PSWI2(IMASK(JI)) = DGMI%XSWI(JI,2)
   
-  PWGI1(IMASK(JI)) = I%XWGI(JI,1,1)
-  PWGI2(IMASK(JI)) = I%XWGI(JI,2,1)
-  PWR(IMASK(JI))   = I%XWR(JI,1)
-  PSNA(IMASK(JI))  = I%TSNOW%ALB(JI,1)
-  PSND(IMASK(JI))  = I%TSNOW%RHO(JI,1,1)
+  PWGI1(IMASK(JI)) = I%XWGI(JI,1)
+  PWGI2(IMASK(JI)) = I%XWGI(JI,2)
+  PWR(IMASK(JI))   = I%XWR(JI)
+  PSNA(IMASK(JI))  = I%TSNOW%ALB(JI)
+  PSND(IMASK(JI))  = I%TSNOW%RHO(JI,1)
 ENDDO
 !
 !==============================================================================

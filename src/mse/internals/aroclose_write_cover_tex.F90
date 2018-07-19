@@ -1,7 +1,19 @@
-!     ######spl
-      SUBROUTINE AROCLOSE_WRITE_COVER_TEX(KTEX)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+!     ################################
+MODULE MODI_AROCLOSE_WRITE_COVER_TEX
+!     ################################
+INTERFACE
+SUBROUTINE AROCLOSE_WRITE_COVER_TEX(KTEX)
+
+INTEGER, INTENT(IN) :: KTEX ! logical unit of Tex file
+
+END SUBROUTINE AROCLOSE_WRITE_COVER_TEX
+END INTERFACE
+END MODULE MODI_AROCLOSE_WRITE_COVER_TEX
+
+!     #############################################################
+SUBROUTINE AROCLOSE_WRITE_COVER_TEX(KTEX)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##################################
 !
 !!****  *AROCLOSE_WRITE_COVER_TEX* - closes cover listing file

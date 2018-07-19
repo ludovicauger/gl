@@ -82,7 +82,7 @@ if [ "$SURFEX_PREP" == yes ]; then
   [[ $(ls -1 drhook.prof.* 2>/dev/null | wc -l) -gt 0 ]] && tar cvf $ARCHIVE/${TASK}_prof.tar drhook.prof.*
 
   # Cat logs
-  Cat_logs OPTIONS.nam LISTING_PREP.txt
+  Cat_logs OPTIONS.nam LISTING_PREP0.txt
   
 else
   #

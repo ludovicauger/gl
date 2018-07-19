@@ -1,3 +1,7 @@
+!SFX_LIC Copyright 1994-2014 CNRS, Meteo-France and Universite Paul Sabatier
+!SFX_LIC This is part of the SURFEX software governed by the CeCILL-C licence
+!SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
+!SFX_LIC for details. version 1.
 !     #########
       SUBROUTINE SET_SURFEX_FILEIN(HPROGRAM,HMASK)
 !     ############################################
@@ -29,6 +33,7 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    05/2011 
+!!      P. Samuelsson  02/2018: Remove obsolete call to SET_SURFEX_FILE_NAME_ARO
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -61,6 +66,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
+!
 !
 !*       0.1   Declarations of arguments
 !              -------------------------
@@ -132,12 +138,6 @@ IF (HPROGRAM=='NC    ' ) THEN
 !
 ENDIF
 
-!
-IF (HPROGRAM=='AROME ' ) THEN
-#ifdef SFX_ARO
-  CALL SET_SURFEX_FILE_NAME_ARO(HMASK)
-#endif  
-ENDIF
 !
 IF (HPROGRAM=='MESONH' ) THEN
 #ifdef SFX_MNH

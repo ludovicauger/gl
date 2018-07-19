@@ -1,3 +1,7 @@
+!SFX_LIC Copyright 1994-2014 CNRS, Meteo-France and Universite Paul Sabatier
+!SFX_LIC This is part of the SURFEX software governed by the CeCILL-C licence
+!SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
+!SFX_LIC for details. version 1.
 !     #########
 SUBROUTINE READ_NAMELISTS_SURF(HPROGRAM)
 !     #######################################################
@@ -15,10 +19,10 @@ USE MODD_SURF_ATM,       ONLY : XCISMIN, XVMODMIN, LALDTHRES,               &
                                    XRZHZ0M, XVZIUSTAR0, LRRGUST_ARP,        &
                                    XRRSCALE, XRRGAMMA, XUTILGUST, LCPL_ARP, &
                                    LQVNPLUS, LVERTSHIFT, LVSHIFT_LW,        &
-                                   LVSHIFT_PRCP,LARP_PN,                    &
+                                   LVSHIFT_PRCP, LARP_PN,                   &
                                    XCO2UNCPL   
 !
-USE MODD_WRITE_SURF_ATM, ONLY : LNOWRITE_CANOPY, LNOWRITE_TEXFILE                                    
+USE MODD_WRITE_SURF_ATM, ONLY : LNOWRITE_CANOPY, LNOWRITE_TEXFILE, LSPLIT_PATCH                                    
 !
 USE MODI_DEFAULT_SURF_ATM
 USE MODI_DEFAULT_WRITE_SURF_ATM
@@ -55,9 +59,9 @@ IF (LHOOK) CALL DR_HOOK('READ_NAMELISTS_SURF',0,ZHOOK_HANDLE)
                          XRZHZ0M, XVZIUSTAR0, LRRGUST_ARP,        &
                          XRRSCALE, XRRGAMMA,XUTILGUST, LCPL_ARP,  &
                          LQVNPLUS, LVERTSHIFT, LVSHIFT_LW,        &
-                         LVSHIFT_PRCP, XCO2UNCPL,LARP_PN          )
+                         LVSHIFT_PRCP, XCO2UNCPL, LARP_PN         )
 !                       
- CALL DEFAULT_WRITE_SURF_ATM(LNOWRITE_CANOPY, LNOWRITE_TEXFILE)
+ CALL DEFAULT_WRITE_SURF_ATM(LNOWRITE_CANOPY, LNOWRITE_TEXFILE, LSPLIT_PATCH)
 !
  CALL READ_DEFAULT_SURF_ATM(HPROGRAM)
 !

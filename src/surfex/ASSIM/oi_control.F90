@@ -1,3 +1,7 @@
+!SFX_LIC Copyright 1994-2014 CNRS, Meteo-France and Universite Paul Sabatier
+!SFX_LIC This is part of the SURFEX software governed by the CeCILL-C licence
+!SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
+!SFX_LIC for details. version 1.
 SUBROUTINE OI_CONTROL (YSC, &
  & P__SURFTEMPERATURE,       &
  & P__SURFPREC_EAU_CON,      &
@@ -56,19 +60,18 @@ USE MODD_ASSIM
 USE MODD_OL_FILEID
 
 USE MODD_SURFEX_MPI, ONLY : NRANK, NPIO
-USE MODD_SURFEX_OMP, ONLY : NINDX2SFX, NWORK, NWORK2, XWORK, XWORK2, XWORK3, &
-                            NWORK_FULL, NWORK2_FULL, XWORK_FULL, XWORK2_FULL
-
 USE MODN_IO_OFFLINE, ONLY : NAM_IO_OFFLINE, CNAMELIST, CSURF_FILETYPE
 
 
 USE MODD_IO_SURF_FA, ONLY : CFILEIN_FA, CFILEIN_FA_SAVE, CDNOMC, &
                             NDGUX,  NDLUX,  PERPK,  PELON0, PELAT0, &
                             PEDELX, PEDELY, PELON1, PELAT1, PEBETA
+#ifdef SFX_ARO
 USE MODD_IO_SURF_ARO,ONLY : NGPTOT, NGPTOT_CAP, NPROMA, NINDX1, NINDX2, NBLOCK, NKPROMA, &
-                                                             YSURFEX_CACHE_OUT,NLUOUT,   &
+                                                             YSURFEX_CACHE_OUT,          &
                             SURFEX_FIELD_BUF_PREALLOC, SURFEX_FIELD_BUF_SET_RECORD
 USE MODD_SURFEX_ARO, ONLY : YSURFEX_ARO_ALL, YSURFEX_ARO_CUR
+#endif
 
 USE MODE_POS_SURF,  ONLY : POSNAM
 
@@ -162,32 +165,38 @@ LOGICAL :: GFOUND
 REAL                               :: PLAT0,PLON0,PRPK,PLATOR,PLONOR,DELX,DELY,PBETA,ZTHRES
 REAL(KIND=JPRB)                    :: Z1S2PI, ZPIS180, ZSCAL, ZRTCLS
 
+INTEGER :: ISIZE_FULL
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! ----------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK ('OI_CONTROL', 0, ZHOOK_HANDLE)
 
-WRITE(NLUOUT,*)'--------------------------------------------------------------------------'
-WRITE(NLUOUT,*)'|                                                                        |'
-WRITE(NLUOUT,*)'|                             ENTER OI_ASSIM                             |'
-WRITE(NLUOUT,*)'|                                                                        |'
-WRITE(NLUOUT,*)'--------------------------------------------------------------------------'
+PRINT *,'--------------------------------------------------------------------------'
+PRINT *,'|                                                                        |'
+PRINT *,'|                             ENTER OI_ASSIM                             |'
+PRINT *,'|                                                                        |'
+PRINT *,'--------------------------------------------------------------------------'
 
-!CALL OPEN_NAMELIST('ASCII ',ILUNAM,CNAMELIST)
-!CALL POSNAM(ILUNAM,'NAM_IO_OFFLINE',GFOUND)
-!IF (GFOUND) READ (UNIT=ILUNAM,NML=NAM_IO_OFFLINE)
-!CALL CLOSE_NAMELIST('ASCII ',ILUNAM)
+! Patrick Samuelsson (SMHI)
+! Next four lines are commented in MF NWP bf4 for cy43t. Hmhm, avoid these
+! comments here since I don't know the reason...
+CALL OPEN_NAMELIST('ASCII ',ILUNAM,CNAMELIST)
+CALL POSNAM(ILUNAM,'NAM_IO_OFFLINE',GFOUND)
+IF (GFOUND) READ (UNIT=ILUNAM,NML=NAM_IO_OFFLINE)
+CALL CLOSE_NAMELIST('ASCII ',ILUNAM)
 
-!CALL READ_ALL_NAMELISTS(YSC,CSURF_FILETYPE,'ALL',.FALSE.)
+CALL READ_ALL_NAMELISTS(YSC,CSURF_FILETYPE,'ALL',.FALSE.)
 
 
 YPROGRAM = 'AROME'
-IGPCOMP = MIN (NGPTOT, NGPTOT_CAP)  
+#ifdef SFX_ARO
+IGPCOMP = MIN (NGPTOT, NGPTOT_CAP)
 NBLOCK   = 1
 NINDX1   = 1 + (NBLOCK - 1) * NPROMA
 NINDX2   = MIN (NBLOCK * NPROMA, IGPCOMP)
 NKPROMA  = NINDX2 - NINDX1 + 1
 YSURFEX_ARO_CUR => YSURFEX_ARO_ALL(NBLOCK)
+#endif
 
 ICURRENT_MODEL = 1
 
@@ -209,7 +218,7 @@ CALL INI_DATA_COVER(YSC%DTCO, YSC%U)
 
 !   Read grid dimension for allocation
 
-CALL INIT_IO_SURF_n(YSC%DTCO, YSC%DGU, YSC%U, &
+CALL INIT_IO_SURF_n(YSC%DTCO, YSC%U, &
                         YPROGRAM,'FULL  ','SURF  ','READ ')
 
 !   Find current time
@@ -229,7 +238,7 @@ IF (NSSSSS > NDAYSEC) NSSSSS = NSSSSS - NDAYSEC
 
 CALL END_IO_SURF_n(YPROGRAM)
 CALL SET_SURFEX_FILEIN(YPROGRAM,'PGD ') ! change input file name to pgd name
-CALL INIT_IO_SURF_n(YSC%DTCO, YSC%DGU, YSC%U, &
+CALL INIT_IO_SURF_n(YSC%DTCO, YSC%U, &
                         YPROGRAM,'FULL  ','SURF  ','READ ')
 
 CALL READ_SURF(&
@@ -243,9 +252,8 @@ CALL READ_SURF(&
 
 CALL READ_SURF(&
                YPROGRAM,'DIM_FULL  ',YSC%U%NDIM_FULL,  IRESP)
-NINDX2SFX = YSC%U%NDIM_FULL
 CALL END_IO_SURF_n(YPROGRAM)
-CALL INIT_IO_SURF_n(YSC%DTCO, YSC%DGU, YSC%U, &
+CALL INIT_IO_SURF_n(YSC%DTCO, YSC%U, &
                         YPROGRAM,'FULL  ','SURF  ','READ ')
 
 CALL READ_SURF(&
@@ -257,27 +265,11 @@ CALL READ_SURF(&
 CALL READ_SURF(&
                YPROGRAM,'DIM_TOWN  ',YSC%U%NDIM_TOWN,  IRESP)
 
-ALLOCATE(NWORK(YSC%U%NDIM_FULL))
-ALLOCATE(XWORK(YSC%U%NDIM_FULL))
-ALLOCATE(NWORK2(YSC%U%NDIM_FULL,10))
-ALLOCATE(XWORK2(YSC%U%NDIM_FULL,10))
-ALLOCATE(XWORK3(YSC%U%NDIM_FULL,10,10))
-IF (NRANK==NPIO) THEN
-  ALLOCATE(NWORK_FULL(YSC%U%NDIM_FULL))
-  ALLOCATE(XWORK_FULL(YSC%U%NDIM_FULL))
-  ALLOCATE(NWORK2_FULL(YSC%U%NDIM_FULL,10))
-  ALLOCATE(XWORK2_FULL(YSC%U%NDIM_FULL,10))
-ELSE
-  ALLOCATE(NWORK_FULL(0))
-  ALLOCATE(XWORK_FULL(0))
-  ALLOCATE(NWORK2_FULL(0,0))
-  ALLOCATE(XWORK2_FULL(0,0))
-ENDIF
 !
 !   Get total dimension of domain (excluding extension zone)
 
-CALL GET_SIZE_FULL_n(YSC%U, &
-                     YPROGRAM,YSC%U%NDIM_FULL,YSC%U%NSIZE_FULL)
+CALL GET_SIZE_FULL_n(YPROGRAM,YSC%U%NDIM_FULL,YSC%U%NSIZE_FULL,ISIZE_FULL)
+YSC%U%NSIZE_FULL = ISIZE_FULL
 
 ISIZE = YSC%U%NSIZE_FULL
 
@@ -322,7 +314,7 @@ CALL GET_1D_MASK( YSC%U%NSIZE_NATURE, ISIZE, YSC%U%XNATURE, YSC%U%NR_NATURE)
 
 ! Allocate arrays
 
-YSC%IM%I%NPATCH = 1
+YSC%IM%O%NPATCH = 1
 
 ALLOCATE (PWS(ISIZE,1))
 ALLOCATE (PWP(ISIZE,1))
@@ -350,7 +342,7 @@ ALLOCATE (ZSST(ISIZE))
 
 CALL END_IO_SURF_n(YPROGRAM)
 CALL SET_SURFEX_FILEIN(YPROGRAM,'PREP') ! change input file name to pgd name
-CALL INIT_IO_SURF_n(YSC%DTCO, YSC%DGU, YSC%U, &
+CALL INIT_IO_SURF_n(YSC%DTCO, YSC%U, &
                         YPROGRAM,'FULL  ','SURF  ','READ ')
 
 IF (YSC%U%NSIZE_NATURE>0 .AND. YSC%U%CNATURE/='NONE') THEN
@@ -395,7 +387,7 @@ IF (YSC%U%NSIZE_TOWN>0 .AND. YSC%U%CTOWN/='NONE' .AND. LAROME) THEN
                YPROGRAM,'BUG',IBUGFIX,IRESP)
   IF (IVERSION>7 .OR. IVERSION==7 .AND. IBUGFIX>=3) THEN
     CALL READ_SURF(&
-               YPROGRAM,'TROAD5',   PTRD3,  IRESP)
+               YPROGRAM,'TROAD3',   PTRD3,  IRESP)
   ELSE
     CALL READ_SURF(&
                YPROGRAM,'T_ROAD3',   PTRD3,  IRESP)
@@ -422,20 +414,20 @@ CALL READ_SURF(&
 
 IF (NPRINTLEV>0) THEN
   JJ = YSC%U%NR_NATURE(1)
-  WRITE(NLUOUT,*)'value in PREP file => WG1       ',PWS(JJ,1)
-  WRITE(NLUOUT,*)'value in PREP file => WG2       ',PWP(JJ,1)
-  WRITE(NLUOUT,*)'value in PREP file => TG1       ',PTS(JJ,1)
-  WRITE(NLUOUT,*)'value in PREP file => TG2       ',PTP(JJ,1)
-  WRITE(NLUOUT,*)'value in PREP file => WGI2      ',PTL(JJ,1)
-  WRITE(NLUOUT,*)'value in PREP file => WSNOW_VEG1',PSNS(JJ,1)
-  WRITE(NLUOUT,*)'value in PREP file => SST       ',PSST(JJ)
-  WRITE(NLUOUT,*)'value in PREP file => LAI       ',PLAI(JJ,1)
-  WRITE(NLUOUT,*)'value in PREP file => VEG       ',PVEG(JJ,1)
-  WRITE(NLUOUT,*)'value in PREP file => RSMIN     ',PRSMIN(JJ,1)
-  WRITE(NLUOUT,*)'value in PREP file => DATA_DG2  ',PD2(JJ,1)
-  WRITE(NLUOUT,*)'value in PREP file => SAND      ',PSAB(JJ)
-  WRITE(NLUOUT,*)'value in PREP file => CLAY      ',PARG(JJ)
-  WRITE(NLUOUT,*)'value in PREP file => ZS        ',ZALT(JJ)
+  PRINT *,'value in PREP file => WG1       ',PWS(JJ,1)
+  PRINT *,'value in PREP file => WG2       ',PWP(JJ,1)
+  PRINT *,'value in PREP file => TG1       ',PTS(JJ,1)
+  PRINT *,'value in PREP file => TG2       ',PTP(JJ,1)
+  PRINT *,'value in PREP file => WGI2      ',PTL(JJ,1)
+  PRINT *,'value in PREP file => WSNOW_VEG1',PSNS(JJ,1)
+  PRINT *,'value in PREP file => SST       ',PSST(JJ)
+  PRINT *,'value in PREP file => LAI       ',PLAI(JJ,1)
+  PRINT *,'value in PREP file => VEG       ',PVEG(JJ,1)
+  PRINT *,'value in PREP file => RSMIN     ',PRSMIN(JJ,1)
+  PRINT *,'value in PREP file => DATA_DG2  ',PD2(JJ,1)
+  PRINT *,'value in PREP file => SAND      ',PSAB(JJ)
+  PRINT *,'value in PREP file => CLAY      ',PARG(JJ)
+  PRINT *,'value in PREP file => ZS        ',ZALT(JJ)
 ENDIF
 
 CALL END_IO_SURF_n(YPROGRAM)
@@ -541,21 +533,21 @@ IF (LOBSWG) THEN
   ENDDO
 990 CONTINUE
   CLOSE(UNIT=111)
-  WRITE(NLUOUT,*)'READ ASCAT SM OK'
+  PRINT *,'READ ASCAT SM OK'
 ELSE
   PSM_O(:)    = 999.0
   PSIG_SMO(:) = 999.0
   PLSM_O(:)   = 0.0
 ENDIF
-WRITE(NLUOUT,*)' NUMBER OF ASCAT OBSERVATIONS AFTER INITIAL CHECKS  :: ',INOBS
+PRINT *,' NUMBER OF ASCAT OBSERVATIONS AFTER INITIAL CHECKS  :: ',INOBS
 INOBS = 0
 
 ! Perform bias correction of SM observations
 
 CALL OI_BC_SOIL_MOISTURE(ISIZE,PSM_O,PSAB,PWS_O)
 
-
 PSNC(:) = P__SURFRESERV_NEIGE (1:ISIZE)
+
 
 PLAT(:) = P__LAT (1:ISIZE)
 PLON(:) = P__LON (1:ISIZE)
@@ -594,7 +586,7 @@ DO JJ = 1, ISIZE
     ZWGINC(JJ) = 0.0
   ENDIF
 ENDDO
-WRITE(NLUOUT,*)' NUMBER OF ASCAT OBSERVATIONS AFTER BACKGROUND CHECK  :: ',INOBS
+PRINT *,' NUMBER OF ASCAT OBSERVATIONS AFTER BACKGROUND CHECK  :: ',INOBS
 
 ! Interface (define arrays and perform unit conversions)
 
@@ -662,10 +654,10 @@ WHERE (LD_MASKEXT (1:ISIZE))
   ZH2INC(:) = 0.0_JPRB
 END WHERE
 
-WRITE(NLUOUT,*)'           '
-WRITE(NLUOUT,*)'Mean T2m increments  ',SUM(ZT2INC)/YSC%U%NDIM_FULL
-WRITE(NLUOUT,*)'Mean HU2m increments ',SUM(ZH2INC)/YSC%U%NDIM_FULL
-WRITE(NLUOUT,*)'           '
+PRINT *,'           '
+PRINT *,'Mean T2m increments  ',SUM(ZT2INC)/YSC%U%NDIM_FULL
+PRINT *,'Mean HU2m increments ',SUM(ZH2INC)/YSC%U%NDIM_FULL
+PRINT *,'           '
 
 !  Soil analysis based on optimal interpolation
 
@@ -723,14 +715,14 @@ WHERE (YSC%U%XNATURE(:)>0.0_JPRB)
   PTP(:,1)  = ZTP(:)
 END WHERE
 
-WRITE(NLUOUT,*) '---------------------------------------------------------------'
-WRITE(NLUOUT,*) 'Mean WS increments over NATURE ',SUM(ZWSINC,YSC%U%XNATURE > 0.0_JPRB)/YSC%U%NSIZE_NATURE
-WRITE(NLUOUT,*) 'Mean WP increments over NATURE ',SUM(ZWPINC,YSC%U%XNATURE > 0.0_JPRB)/YSC%U%NSIZE_NATURE
-WRITE(NLUOUT,*) 'Mean TS increments over NATURE ',SUM(ZTSINC,YSC%U%XNATURE > 0.0_JPRB)/YSC%U%NSIZE_NATURE
-WRITE(NLUOUT,*) 'Mean TP increments over NATURE ',SUM(ZTPINC,YSC%U%XNATURE > 0.0_JPRB)/YSC%U%NSIZE_NATURE
-WRITE(NLUOUT,*) 'Mean TL increments over NATURE ',SUM(ZTLINC,YSC%U%XNATURE > 0.0_JPRB)/YSC%U%NSIZE_NATURE
-WRITE(NLUOUT,*) 'Mean SN increments over NATURE ',SUM(ZSNINC,YSC%U%XNATURE > 0.0_JPRB)/YSC%U%NSIZE_NATURE
-WRITE(NLUOUT,*) '---------------------------------------------------------------'
+PRINT *, '---------------------------------------------------------------'
+PRINT *, 'Mean WS increments over NATURE ',SUM(ZWSINC,YSC%U%XNATURE > 0.0_JPRB)/YSC%U%NSIZE_NATURE
+PRINT *, 'Mean WP increments over NATURE ',SUM(ZWPINC,YSC%U%XNATURE > 0.0_JPRB)/YSC%U%NSIZE_NATURE
+PRINT *, 'Mean TS increments over NATURE ',SUM(ZTSINC,YSC%U%XNATURE > 0.0_JPRB)/YSC%U%NSIZE_NATURE
+PRINT *, 'Mean TP increments over NATURE ',SUM(ZTPINC,YSC%U%XNATURE > 0.0_JPRB)/YSC%U%NSIZE_NATURE
+PRINT *, 'Mean TL increments over NATURE ',SUM(ZTLINC,YSC%U%XNATURE > 0.0_JPRB)/YSC%U%NSIZE_NATURE
+PRINT *, 'Mean SN increments over NATURE ',SUM(ZSNINC,YSC%U%XNATURE > 0.0_JPRB)/YSC%U%NSIZE_NATURE
+PRINT *, '---------------------------------------------------------------'
 
 ZTSINC(:) = 0.0_JPRB
 
@@ -744,7 +736,7 @@ DO JJ = 1, ISIZE
       PSST(JJ) = PTS_O(JJ)
     ELSE
       IF (YSC%U%XNATURE(JJ)>0.0_JPRB) PSST(JJ) = PTP(JJ,1)
-      IF (YSC%U%XNATURE(JJ)==0.0_JPRB) PSST(JJ) = PSST(JJ) + ZRTCLS*(PTCLS(JJ)-PSST(JJ))
+      IF (YSC%U%XNATURE(JJ)==0.0_JPRB) PSST(JJ) = PSST(JJ) + ZRTCLS*(PTCLS(JJ)-PSST(JJ)) 
     ENDIF
   ENDIF
   IF (YSC%U%XWATER(JJ)>0.0_JPRB) THEN
@@ -757,7 +749,7 @@ DO JJ = 1, ISIZE
   ENDIF
 ENDDO
 
-WRITE(NLUOUT,*) 'Mean TS increments over SEA    ',SUM(ZTSINC,YSC%U%XSEA > 0.0_JPRB)/YSC%U%NSIZE_SEA
+PRINT *, 'Mean TS increments over SEA    ',SUM(ZTSINC,YSC%U%XSEA > 0.0_JPRB)/YSC%U%NSIZE_SEA
 
 ! c) Temperature analysis of TOWN points
 
@@ -765,13 +757,12 @@ WHERE (YSC%U%XTOWN(:)>0.0_JPRB)
   PTRD3(:) = PTRD3(:) + ZT2INC(:)*Z1S2PI
 END WHERE
 
-WRITE(NLUOUT,*) '---------------------------------------------------------------'
+PRINT *, '---------------------------------------------------------------'
 
- CALL FLAG_UPDATE(YSC%IM%DGI, YSC%DGU, &
-                  .FALSE.,.FALSE.,.TRUE.,.FALSE.)
-CALL INIT_IO_SURF_n(YSC%DTCO, YSC%DGU, YSC%U, &
-                        YPROGRAM,'FULL  ','SURF  ','WRITE')
+ CALL FLAG_UPDATE(YSC%IM%ID%O, YSC%DUO, .FALSE.,.FALSE.,.TRUE.,.FALSE.)
+CALL INIT_IO_SURF_n(YSC%DTCO, YSC%U, YPROGRAM,'FULL  ','SURF  ','WRITE')
 
+#ifdef SFX_ARO
 ! Count 2D fields in MSE
 ! NINDX1, NINDX2, NKPROMA already set 
   CALL SURFEX_FIELD_BUF_SET_RECORD (YSURFEX_CACHE_OUT, .FALSE.)
@@ -781,20 +772,12 @@ CALL INIT_IO_SURF_n(YSC%DTCO, YSC%DGU, YSC%U, &
   CALL SURFEX_FIELD_BUF_PREALLOC (YSURFEX_CACHE_OUT)
   CALL SURFEX_FIELD_BUF_SET_RECORD (YSURFEX_CACHE_OUT, .TRUE.)
 
+#endif
  CALL WRITE
 
 CALL END_IO_SURF_n(YPROGRAM)
 CALL IO_BUFF_CLEAN
 
-DEALLOCATE(NWORK)
-DEALLOCATE(XWORK)
-DEALLOCATE(NWORK2)
-DEALLOCATE(XWORK2)
-DEALLOCATE(XWORK3)
-DEALLOCATE(NWORK_FULL)
-DEALLOCATE(XWORK_FULL)
-DEALLOCATE(NWORK2_FULL)
-DEALLOCATE(XWORK2_FULL)
 
 ! -------------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK ('OI_CONTROL', 1, ZHOOK_HANDLE)
@@ -811,57 +794,57 @@ CALL DD ('WG1', PWS (:,1))
 
 YVAR='WG1'
 YPREFIX='X_Y_WG1 (m3/m3)                                   '
-CALL WRITE_SURF(YSC%DGU, YSC%U, &
+CALL WRITE_SURF(YSC%DUO%CSELECT,  &
                 YPROGRAM,YVAR,PWS,IRESP,HCOMMENT=YPREFIX)
 
 CALL DD ('WG2', PWP (:,1))
 
 YVAR='WG2'
 YPREFIX='X_Y_WG2 (m3/m3)                                   '
-CALL WRITE_SURF(YSC%DGU, YSC%U, &
+CALL WRITE_SURF(YSC%DUO%CSELECT,  &
                 YPROGRAM,YVAR,PWP,IRESP,HCOMMENT=YPREFIX)
 
 CALL DD ('WGI2', PTL (:,1))
 
 YVAR='WGI2'
 YPREFIX='X_Y_WGI2 (m3/m3)                                  '
-CALL WRITE_SURF(YSC%DGU, YSC%U, &
+CALL WRITE_SURF(YSC%DUO%CSELECT,  &
                 YPROGRAM,YVAR,PTL,IRESP,HCOMMENT=YPREFIX)
 
 CALL DD ('TG1', PTS (:,1))
 
 YVAR='TG1'
-YPREFIX='X_Y_TG1 (K)                                       '
-CALL WRITE_SURF(YSC%DGU, YSC%U, &
+YPREFIX='X_Y_TG1 (K)                                      '
+CALL WRITE_SURF(YSC%DUO%CSELECT,  &
                 YPROGRAM,YVAR,PTS,IRESP,HCOMMENT=YPREFIX)
 
 CALL DD ('TG2', PTP (:,1))
 
 YVAR='TG2'
 YPREFIX='X_Y_TG2 (K)                                       '
-CALL WRITE_SURF(YSC%DGU, YSC%U, &
+CALL WRITE_SURF(YSC%DUO%CSELECT, &
                 YPROGRAM,YVAR,PTP,IRESP,HCOMMENT=YPREFIX)
 
 CALL DD ('SST', PSST)
 
 YVAR='SST'
 YPREFIX='X_Y_SST (K)                                       '
-CALL WRITE_SURF(YSC%DGU, YSC%U, &
+CALL WRITE_SURF(YSC%DUO%CSELECT,  &
                 YPROGRAM,YVAR,PSST,IRESP,HCOMMENT=YPREFIX)
 
 CALL DD ('TS_WATER', PLST)
 
 YVAR='TS_WATER'
 YPREFIX='X_Y_TS_WATER (K)                                  '
-CALL WRITE_SURF(YSC%DGU, YSC%U, &
+CALL WRITE_SURF(YSC%DUO%CSELECT,  &
                 YPROGRAM,YVAR,PLST,IRESP,HCOMMENT=YPREFIX)
 
 IF (YSC%U%NSIZE_TOWN > 0 .AND. LAROME) THEN
-  CALL DD ('TROAD5', PTRD3)
+  CALL DD ('T_ROAD3', PTRD3)
 
-  YVAR='TROAD5'
-  YPREFIX='X_Y_TROAD5 (K)                                   '
-  CALL WRITE_SURF(YSC%DGU, YSC%U, &
+  YVAR='TROAD3'
+  YPREFIX='X_Y_T_ROAD3 (K)                                   '
+  CALL WRITE_SURF(YSC%DUO%CSELECT,  &
                 YPROGRAM,YVAR,PTRD3,IRESP,HCOMMENT=YPREFIX)
 ENDIF
 
@@ -869,7 +852,7 @@ CALL DD ('WSNOW_VEG1', PSNS (:,1))
 
 YVAR='WSN_VEG1'
 YPREFIX='X_Y_WSNOW_VEG1 (kg/m2)                            '
-CALL WRITE_SURF(YSC%DGU, YSC%U, &
+CALL WRITE_SURF(YSC%DUO%CSELECT, &
                 YPROGRAM,YVAR,PSNS,IRESP,HCOMMENT=YPREFIX)
 
 IF (LHOOK) CALL DR_HOOK ('OI_CONTROL:WRITE', 1, ZHOOK_HANDLE)
@@ -886,8 +869,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK ('OI_CONTROL:DD', 0, ZHOOK_HANDLE)
 
+#ifdef SFX_ARO
 IF (LHOOK) CALL DR_HOOK ('OI_CONTROL:DD', 1, ZHOOK_HANDLE)
 RETURN
+#endif
 JN = COUNT (.NOT. LD_MASKEXT)
 ZX (1:JN) = PACK (PX, .NOT. LD_MASKEXT)
 

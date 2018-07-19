@@ -1,3 +1,7 @@
+!SFX_LIC Copyright 1994-2014 CNRS, Meteo-France and Universite Paul Sabatier
+!SFX_LIC This is part of the SURFEX software governed by the CeCILL-C licence
+!SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
+!SFX_LIC for details. version 1.
 !     ################
       MODULE MODD_GRID_ROTLATLON
 !     ################
@@ -37,8 +41,8 @@ REAL                               :: XRILA2   ! Lat. (y) of last input point
 REAL                               :: XRILO2   ! Lon. (x) of last input point
 REAL                               :: XRLAP    ! Latitude of rotated pole
 REAL                               :: XRLOP    ! Longitude of rotated pole
-REAL                               :: XRDY     ! Grid distance in Y-direction in degrees, NB: negative if XRILA2 < XRILA1
-REAL                               :: XRDX     ! Grid distance in X-direction in degrees, NB: negative if XRILO2 < XRILO1
+REAL                               :: XRDY     ! Grid size in Y-direction in degrees
+REAL                               :: XRDX     ! Grid size in X-direction in degrees
 !
 LOGICAL                            :: LRROTPOLE! .TRUE. if pole is rotated
 

@@ -1,18 +1,23 @@
-!depfile:modi_gltools_wriios.F90
+!auto_modi:spll_gltools_wriios.D
 MODULE MODI_gltools_wriios
 INTERFACE
 SUBROUTINE gltools_wriios  &
         ( hnam,pfield,pwgt )
+  USE modd_glt_param
+  IMPLICIT NONE
   CHARACTER(LEN=*), INTENT(IN) :: &
         hnam
-  REAL, DIMENSION(:,:), INTENT(in) ::   &
+  REAL, DIMENSION(:,:), INTENT(in) ::  &
         pfield 
   REAL, DIMENSION(:,:), OPTIONAL, INTENT(in) ::  &
         pwgt
 END SUBROUTINE gltools_wriios
-
 END INTERFACE
 END MODULE MODI_gltools_wriios
+!SFX_LIC Copyright 1994-2014 CNRS, Meteo-France and Universite Paul Sabatier
+!SFX_LIC This is part of the SURFEX software governed by the CeCILL-C licence
+!SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
+!SFX_LIC for details. version 1.
 !GLT_LIC The GELATO model is a seaice model used in stand-alone or embedded mode. 
 !GLT_LIC  It has been developed by Meteo-France. The holder of GELATO is Meteo-France.
 !GLT_LIC  

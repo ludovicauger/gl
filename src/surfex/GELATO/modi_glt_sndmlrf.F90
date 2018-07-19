@@ -1,9 +1,11 @@
-!depfile:modi_glt_sndmlrf.F90
+!auto_modi:spll_glt_sndmlrf.D
 MODULE MODI_glt_sndmlrf
 INTERFACE
 SUBROUTINE glt_sndmlrf( pbathy,tpdom,tpatc,tpml,tpdia,tpsit,tptfl,  &
   pustar,tpall_oce )
   USE modd_types_glt
+  USE modd_glt_param
+  IMPLICIT NONE
   REAL, DIMENSION(nx,ny), INTENT(in) ::  &
         pbathy
   TYPE(t_dom), DIMENSION(nx,ny), INTENT(in) ::  &
@@ -23,9 +25,12 @@ SUBROUTINE glt_sndmlrf( pbathy,tpdom,tpatc,tpml,tpdia,tpsit,tptfl,  &
   TYPE(t_2oc), DIMENSION(nx,ny), INTENT(inout) ::  &
         tpall_oce
 END SUBROUTINE glt_sndmlrf
-
 END INTERFACE
 END MODULE MODI_glt_sndmlrf
+!SFX_LIC Copyright 1994-2014 CNRS, Meteo-France and Universite Paul Sabatier
+!SFX_LIC This is part of the SURFEX software governed by the CeCILL-C licence
+!SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
+!SFX_LIC for details. version 1.
 !GLT_LIC The GELATO model is a seaice model used in stand-alone or embedded mode. 
 !GLT_LIC  It has been developed by Meteo-France. The holder of GELATO is Meteo-France.
 !GLT_LIC  

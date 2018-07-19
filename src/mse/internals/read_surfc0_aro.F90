@@ -1,3 +1,19 @@
+!     ################################
+MODULE MODI_READ_SURFC0_ARO
+!     ################################
+INTERFACE
+SUBROUTINE READ_SURFC0_ARO(HREC,HFIELD,KRESP,HCOMMENT)
+
+CHARACTER(LEN=*),   INTENT(IN)  :: HREC      ! name of the article to be read
+CHARACTER(LEN=40),  INTENT(OUT) :: HFIELD    ! the integer to be read
+INTEGER,            INTENT(OUT) :: KRESP     ! KRESP  : return-code if a problem appears
+CHARACTER(LEN=100), INTENT(OUT) :: HCOMMENT  ! comment
+
+END SUBROUTINE READ_SURFC0_ARO
+END INTERFACE
+END MODULE MODI_READ_SURFC0_ARO
+
+!     #############################################################
 SUBROUTINE READ_SURFC0_ARO(HREC,HFIELD,KRESP,HCOMMENT)
 USE PARKIND1,   ONLY : JPRB
 USE YOMHOOK ,   ONLY : LHOOK, DR_HOOK

@@ -1,3 +1,7 @@
+!SFX_LIC Copyright 1994-2014 CNRS, Meteo-France and Universite Paul Sabatier
+!SFX_LIC This is part of the SURFEX software governed by the CeCILL-C licence
+!SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
+!SFX_LIC for details. version 1.
 !     ################
       MODULE MODD_PREP_TEB
 !     ################
@@ -23,7 +27,6 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original       01/2004
-!!      Modified       04/2018  S Faroux  BF
 !
 !*       0.   DECLARATIONS
 !             ------------
@@ -79,6 +82,14 @@ REAL, DIMENSION(:), POINTER :: XTSNOW_ROAD      ! snow temperature for roads
 REAL, DIMENSION(:), POINTER :: XLWCSNOW_ROAD      ! snow liquid water content     for roads
 REAL, DIMENSION(:), POINTER :: XRSNOW_ROAD      ! snow density     for roads
 REAL              :: XASNOW_ROAD      ! snow albedo      for roads
+!
+!--------------------------------------------------------------------------
+!
+!* normalized dimensions for interpolation grids for roof, wall, and roads
+REAL, DIMENSION(10) :: XGRID_ROOF  = (/ 0., 0.01, 0.02, 0.05, 0.1, 0.2, 0.4, 0.7, 0.9, 1. /)
+REAL, DIMENSION(10) :: XGRID_WALL  = (/ 0., 0.01, 0.02, 0.05, 0.1, 0.2, 0.4, 0.7, 0.9, 1. /)
+REAL, DIMENSION(10) :: XGRID_ROAD  = (/ 0., 0.01, 0.02, 0.05, 0.1, 0.2, 0.4, 0.7, 0.9, 1. /)
+REAL, DIMENSION(10) :: XGRID_FLOOR = (/ 0., 0.01, 0.02, 0.05, 0.1, 0.2, 0.4, 0.7, 0.9, 1. /)
 !
 !--------------------------------------------------------------------------
 !

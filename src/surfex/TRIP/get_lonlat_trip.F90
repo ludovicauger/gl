@@ -1,5 +1,6 @@
 !###############################################
- SUBROUTINE GET_LONLAT_TRIP(KLON,KLAT,PLON,PLAT)
+ SUBROUTINE GET_LONLAT_TRIP (TPG, &
+                             KLON,KLAT,PLON,PLAT)
 !###############################################
 !
 !!****  *GET_LONLAT_TRIP* - routine to get the TRIP longitude and latitude
@@ -23,18 +24,20 @@
 !!
 !!    AUTHOR
 !!    ------
-!!	V. Masson   *Meteo France*	
+!!      B. Decharme   *Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!      Original    01/2004 
+!!      Original    01/2013 
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
 !              ------------
 !
-USE MODE_GRID_TRIP
-USE MODD_TRIP_GRID_n,    ONLY : XGRID_TRIP
+!
+USE MODD_TRIP_GRID, ONLY : TRIP_GRID_t
+!
+USE MODE_TRIP_GRID
 !
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -44,6 +47,9 @@ IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
 !              -------------------------
+!
+!
+TYPE(TRIP_GRID_t), INTENT(INOUT) :: TPG
 !
 INTEGER,               INTENT(IN ) :: KLON
 INTEGER,               INTENT(IN ) :: KLAT
@@ -56,7 +62,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !---------------------------------------------------------------------------
 !
 IF (LHOOK) CALL DR_HOOK('GET_LONLAT_TRIP',0,ZHOOK_HANDLE)
- CALL GET_GRID_TRIP(XGRID_TRIP,PLON=PLON,PLAT=PLAT)
+ CALL GET_TRIP_GRID(TPG%XTRIP_GRID,PLON=PLON,PLAT=PLAT)
 IF (LHOOK) CALL DR_HOOK('GET_LONLAT_TRIP',1,ZHOOK_HANDLE)
 !    
 !---------------------------------------------------------------------------

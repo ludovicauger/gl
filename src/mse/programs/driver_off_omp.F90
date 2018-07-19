@@ -1,3 +1,7 @@
+!SFX_LIC Copyright 1994-2014 CNRS, Meteo-France and Universite Paul Sabatier
+!SFX_LIC This is part of the SURFEX software governed by the CeCILL-C licence
+!SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
+!SFX_LIC for details. version 1.
 ! -------------------------------------------------
 PROGRAM OFFLINE
 !
@@ -5,146 +9,227 @@ PROGRAM OFFLINE
 ! Driver structure
 ! ----------------
 ! 1. Initializations
-! 2. Temporal loops
+! 2. Temporal loo1s
 !   2.a Read forcing
 !   2.b Interpolate forcing in time
 !   2.c Run surface
 !   2.d Write prognostics and diagnostics variables
 !
-! Modifications :
-! P.Marguinaud : 11-0Ã9-2012 : Add orography control threshold
-
+! modifications 
+! 09/2012 G. Pigeon: coherence between radiation and zenith angle because of
+!                    trouble with radiation received by wall in TEB
+! 03/2014 E. Martin change indices names in OMP module according to GMAP changes
+! 05/2014 B. Decharme delete trip
+!                     I5 format to print DAY
+! 04/2013 P. Lemoigne Add XDELTA_OROG to fix the maximum difference allowed between
+!                     forcing and surface file orographies if LSET_FORC_ZS=.F
+! 12/2013 S.Senesi    Add call to Gelato diag files init and close
+! 02/2016: replace DOUBLE PRECISION by REAL to handle problem for promotion of real with GMKPACK or IBM SP
+! 06/2016 S.Senesi    Use XIOS for diags output
 ! -------------------------------------------------
+!
+USE MODD_OFF_SURFEX_n
+!
+USE MODD_TYPE_DATE_SURF, ONLY : DATE
+!
+USE MODD_WRITE_SURF_ATM, ONLY : LFIRST_WRITE, NCPT_WRITE
+!
 USE MODD_FORC_ATM,  ONLY: CSV         ,&! name of all scalar variables
-                           XDIR_ALB    ,&! direct albedo for each band
-                           XSCA_ALB    ,&! diffuse albedo for each band
-                           XEMIS       ,&! emissivity
-                           XTSRAD      ,&! radiative temperature
-                           XTSUN       ,&! solar time                    (s from midnight)
-                           XZS         ,&! orography                             (m)
-                           XZREF       ,&! height of T,q forcing                 (m)
-                           XUREF       ,&! height of wind forcing                (m)
-                           XTA         ,&! air temperature forcing               (K)
-                           XQA         ,&! air humidity forcing                  (kg/m3)
-                           XSV         ,&! scalar variables
-                           XU          ,&! zonal wind                            (m/s)
-                           XV          ,&! meridian wind                         (m/s)
-                           XDIR_SW     ,&! direct  solar radiation (on horizontal surf.)
-                           XSCA_SW     ,&! diffuse solar radiation (on horizontal surf.)
-                           XSW_BANDS   ,&! mean wavelength of each shortwave band (m)
-                           XZENITH     ,&! zenithal angle       (radian from the vertical)
-                           XZENITH2    ,&! zenithal angle       (radian from the vertical)
-                           XAZIM       ,&! azimuthal angle      (radian from North, clockwise)
-                           XLW         ,&! longwave radiation (on horizontal surf.)
-                           XPS         ,&! pressure at atmospheric model surface (Pa)
-                           XPA         ,&! pressure at forcing level             (Pa)
-                           XRHOA       ,&! density at forcing level              (kg/m3)
-                           XCO2        ,&! CO2 concentration in the air          (kg/m3)
-                           XSNOW       ,&! snow precipitation                    (kg/m2/s)
-                           XRAIN       ,&! liquid precipitation                  (kg/m2/s)
-                           XSFTH       ,&! flux of heat                          (W/m2)
-                           XSFTQ       ,&! flux of water vapor                   (kg/m2/s)
-                           XSFU        ,&! zonal momentum flux                   (m/s)
-                           XSFV        ,&! meridian momentum flux                (m/s)
-                           XSFCO2      ,&! flux of CO2                           (kg/m2/s)
-                           XSFTS       ,&! flux of scalar var.                   (kg/m2/s)
-                           XPEW_A_COEF ,&! implicit coefficients
-                           XPEW_B_COEF ,&! needed if HCOUPLING='I'
-                           XPET_A_COEF ,&
-                           XPEQ_A_COEF ,&
-                           XPET_B_COEF ,&
-                           XPEQ_B_COEF 
+                            XDIR_ALB    ,&! direct albedo for each band
+                            XSCA_ALB    ,&! diffuse albedo for each band
+                            XEMIS       ,&! emissivity
+                            XTSRAD      ,&! radiative temperature
+                            XTSUN       ,&! solar time                    (s from midnight)
+                            XZS         ,&! orography                             (m)
+                            XZREF       ,&! height of T,q forcing                 (m)
+                            XUREF       ,&! height of wind forcing                (m)
+                            XTA         ,&! air temperature forcing               (K)
+                            XQA         ,&! air humidity forcing                  (kg/m3)
+                            XSV         ,&! scalar variables
+                            XU          ,&! zonal wind                            (m/s)
+                            XV          ,&! meridian wind                         (m/s)
+                            XDIR_SW     ,&! direct  solar radiation (on horizontal surf.)
+                            XSCA_SW     ,&! diffuse solar radiation (on horizontal surf.)
+                            XSW_BANDS   ,&! mean wavelength of each shortwave band (m)
+                            XZENITH     ,&! zenithal angle       (radian from the vertical)
+                            XZENITH2    ,&! zenithal angle       (radian from the vertical)
+                            XAZIM       ,&! azimuthal angle      (radian from North, clockwise)
+                            XLW         ,&! longwave radiation (on horizontal surf.)
+                            XPS         ,&! pressure at atmospheric model surface (Pa)
+                            XPA         ,&! pressure at forcing level             (Pa)
+                            XRHOA       ,&! density at forcing level              (kg/m3)
+                            XCO2        ,&! CO2 concentration in the air          (kg/m3)
+                            XSNOW       ,&! snow precipitation                    (kg/m2/s)
+                            XRAIN       ,&! liquid precipitation                  (kg/m2/s)
+                            XSFTH       ,&! flux of heat                          (W/m2)
+                            XSFTQ       ,&! flux of water vapor                   (kg/m2/s)
+                            XSFU        ,&! zonal momentum flux                   (m/s)
+                            XSFV        ,&! meridian momentum flux                (m/s)
+                            XSFCO2      ,&! flux of CO2                           (kg/m2/s)
+                            XSFTS       ,&! flux of scalar var.                   (kg/m2/s)
+                            XPEW_A_COEF ,&! implicit coefficients
+                            XPEW_B_COEF ,&! needed if HCOUPLING='I'
+                            XPET_A_COEF ,&
+                            XPEQ_A_COEF ,&
+                            XPET_B_COEF ,&
+                            XPEQ_B_COEF ,&
+                            XTSURF      ,&! effective temperature                  (K)
+                            XZ0         ,&! surface roughness length for momentum  (m)
+                            XZ0H        ,&! surface roughness length for heat      (m)
+                            XQSURF        ! specific humidity at surface           (kg/kg)
 !
-USE MODI_READ_SURF
-USE MODI_OL_READ_ATM_CONF
-USE MODI_COMPARE_OROGRAPHY
-USE MODI_OL_READ_ATM
-USE MODI_OL_ALLOC_ATM
-USE MODI_OL_TIME_INTERP_ATM
-USE MODI_SUNPOS
-USE MODI_OPEN_NAMELIST
-USE MODI_CLOSE_NAMELIST
-USE MODI_READ_ALL_NAMELISTS
-USE MODI_TEST_NAM_VAR_SURF
-USE MODI_GET_SURF_VAR_N
-USE MODI_FLAG_UPDATE
-USE MODI_CLOSE_FILEOUT_OL
-USE MODI_OPEN_FILEIN_OL
-USE MODI_CLOSE_FILEIN_OL
-USE MODI_ADD_FORECAST_TO_DATE_SURF
-USE MODI_ALLOC_SURFEX
-USE MODI_DEALLOC_SURFEX
-USE MODI_DIAG_SURF_ATM_N
-USE MODI_GET_LUOUT
-USE MODI_COUPLING_SURF_ATM_N
-USE MODI_COUPLING_SURF_TRIP_N
-USE MODI_GOTO_TRIP
-USE MODI_INIT_SURF_ATM_N
-USE MODI_INIT_SURF_TRIP_N
-USE MODI_IO_BUFF_CLEAN_N
-USE MODI_OPEN_CLOSE_BIN_ASC_FORC
-USE MODI_WRITE_DIAG_SURF_ATM_N
-USE MODI_WRITE_HEADER_MNH
-USE MODI_WRITE_SURF_ATM_N
-USE MODI_INIT_SURF_LANDUSE_N
-USE MODI_FLAG_DIAG_UPDATE
-!
-
-USE MODD_SURFEX_ARO, ONLY : YSURFEX_ARO_ALL, YSURFEX_ARO_CUR
-!
-USE MODD_SURF_CONF,  ONLY : CPROGNAME
+USE MODD_SURF_CONF,  ONLY : CPROGNAME, CSOFTWARE
 USE MODD_CSTS,       ONLY : XPI, XDAY, XRV, XRD, XG
-USE MODD_IO_SURF_ASC,ONLY : CFILEIN, CFILEIN_SAVE,CFILEOUT,CFILEPGD
+USE MODD_IO_SURF_ASC,ONLY : CFILEIN,CFILEIN_SAVE,CFILEOUT,CFILEPGD
 USE MODD_SURF_PAR
-USE MODD_IO_SURF_FA, ONLY :  CFILEIN_FA, CFILEIN_FA_SAVE,CFILEOUT_FA,&
-                              NUNIT_FA, CDNOMC,&
-                              IVERBFA, LFANOCOMPACT, CFILEPGD_FA
-USE MODD_IO_SURF_LFI,ONLY : CLUOUT_LFI, CFILEIN_LFI_SAVE, CFILEIN_LFI, CFILEOUT_LFI, &
-                             LMNH_COMPATIBLE,CFILEPGD_LFI 
-USE MODD_IO_SURF_OL, ONLY : XSTART, XCOUNT, XSTRIDE,           &
-                             LDEFINED_NATURE, LDEFINED_SEA,    &
-                             LDEFINED_WATER,  LDEFINED_TOWN,   &
-                             LDEFINED_SURF_ATM, LPARTW,        &
-                             XSTARTW, XCOUNTW, LTIME_WRITTEN,  &
-                             NSTEP_OUTPUT 
-!
+USE MODD_IO_SURF_FA, ONLY : CFILEIN_FA, CFILEIN_FA_SAVE,       &
+                            CFILEOUT_FA, NUNIT_FA, CDNOMC,     &
+                            IVERBFA, LFANOCOMPACT, CFILEPGD_FA  
+USE MODD_IO_SURF_LFI,ONLY : CFILEIN_LFI, CFILEIN_LFI_SAVE, CLUOUT_LFI, CFILEOUT_LFI, &
+                            LMNH_COMPATIBLE, CFILEPGD_LFI  
+USE MODD_IO_SURF_NC, ONLY : CFILEIN_NC, CFILEIN_NC_SAVE, CFILEOUT_NC, CLUOUT_NC, &
+                            CFILEPGD_NC, LDEF_nc=>LDEF
+USE MODD_IO_SURF_OL, ONLY : XSTART, XCOUNT, XSTRIDE, LPARTW,    &
+                              XSTARTW, XCOUNTW, LTIME_WRITTEN,  &
+                              NSTEP_OUTPUT, LDEF_ol=>LDEF
 USE MODD_WRITE_BIN,  ONLY : NWRITE
+!
+USE MODD_SURFEX_MPI, ONLY : NCOMM, NPROC, NRANK, NPIO, WLOG_MPI, PREP_LOG_MPI,   &
+                            NINDEX, NSIZE_TASK, XTIME_NPIO_READ, XTIME_NPIO_WRITE, &
+                            XTIME_COMM_READ, XTIME_COMM_WRITE, XTIME_SEA, &
+                            XTIME_NATURE, XTIME_WATER, XTIME_TOWN, &
+                            XTIME_INIT_SEA, XTIME_INIT_WATER, &
+                            XTIME_INIT_NATURE, XTIME_INIT_TOWN, &
+                            XTIME_WRITE, XTIME_CALC,  &
+                            XTIME_CALC_WRITE, IDX_W, END_LOG_MPI
+!
+USE MODD_SURFEX_OMP, ONLY :  NBLOCK, NBLOCKTOT
+!
+USE MODD_COUPLING_TOPD, ONLY : NNB_TOPD, NNB_STP_RESTART, LBUDGET_TOPD, LTOPD_STEP, &
+                               LCOUPL_TOPD, NTOPD_STEP, NYEAR, NMONTH, NDAY, NH, NM
+USE MODD_TOPODYN, ONLY : XTOPD_STEP, NNB_TOPD_STEP, XQTOT, XQB_RUN, XQB_DR
+!
+USE MODD_SLOPE_EFFECT, ONLY: XZS_THREAD,XZS_XY_THREAD,XSLOPANG_THREAD,&
+                             XSLOPAZI_THREAD,XSURF_TRIANGLE_THREAD
+!
+USE MODD_SFX_OASIS, ONLY : LOASIS, XRUNTIME
+!
+USE MODD_XIOS, ONLY : LXIOS, TXIOS_CONTEXT, LXIOS_DEF_CLOSED, LADD_DIM=>LALLOW_ADD_DIM, NTIMESTEP
 !
 USE MODE_POS_SURF
 !
+USE MODE_CRODEBUG
+!
 USE MODN_IO_OFFLINE
-USE MODD_FROMMPA
 !
-! --------------------------------------------------------------------------------------
+USE MODI_GET_LUOUT
+USE MODI_OPEN_NAMELIST
+USE MODI_TEST_NAM_VAR_SURF
+USE MODI_CLOSE_NAMELIST
+USE MODI_READ_ALL_NAMELISTS
+USE MODI_OPEN_CLOSE_BIN_ASC_FORC
+USE MODI_OPEN_FILEIN_OL
+USE MODI_OL_READ_ATM_CONF
+USE MODI_ABOR1_SFX
+USE MODI_OL_ALLOC_ATM
+USE MODI_COMPARE_OROGRAPHY
+USE MODI_SUNPOS
+USE MODI_INIT_INDEX_MPI
+USE MODI_OL_READ_ATM
+USE MODI_IO_BUFF_CLEAN
+USE MODI_INIT_SURF_ATM_n
+USE MODI_INIT_SURF_LANDUSE_n
+USE MODI_OL_TIME_INTERP_ATM
+USE MODI_COUPLING_SURF_ATM_n
+USE MODI_ADD_FORECAST_TO_DATE_SURF
+USE MODI_WRITE_SURF_ATM_n
+USE MODI_WRITE_HEADER_MNH
+USE MODI_FLAG_UPDATE
+USE MODI_FLAG_DIAG_UPDATE
+USE MODI_DIAG_SURF_ATM_n
+USE MODI_WRITE_DIAG_SURF_ATM_n
+USE MODI_GET_SURF_VAR_n
+USE MODI_GATHER_AND_WRITE_MPI
+USE MODI_CLOSE_FILEIN_OL
+USE MODI_CLOSE_FILEOUT_OL
+USE MODI_INIT_OUTPUT_OL_n
+USE MODI_INIT_OUTPUT_NC_n
 !
+USE MODI_WRITE_HEADER_FA
+USE MODI_ABOR1_SFX
+!
+USE MODI_WRITE_DISCHARGE_FILE
+USE MODI_WRITE_BUDGET_COUPL_ROUT
+USE MODI_PREP_RESTART_COUPL_TOPD
+!
+USE MODI_INIT_SLOPE_PARAM
+USE MODI_SLOPE_RADIATIVE_EFFECT
+!
+USE MODI_SFX_OASIS_READ_NAM
+USE MODI_SFX_OASIS_INIT
+USE MODI_SFX_OASIS_DEF_OL
+USE MODI_SFX_OASIS_RECV_OL
+USE MODI_SFX_OASIS_SEND_OL
+USE MODI_SFX_OASIS_END
+!RJ: missing modi
+USE MODI_LOCAL_SLOPE_PARAM
+!
+#ifdef WXIOS
+USE XIOS, ONLY : XIOS_CONTEXT_FINALIZE, XIOS_CLOSE_CONTEXT_DEFINITION, XIOS_UPDATE_CALENDAR
+#endif
+USE MODI_SFX_XIOS_READNAM_OL
+USE MODI_SFX_XIOS_SETUP_OL
+!
+USE MODE_GLT_DIA_LU
+!
+#ifdef SFX_MPI
+#ifdef SFX_MPL
+USE MPL_DATA_MODULE, ONLY : LMPLUSERCOMM, MPLUSERCOMM
+#endif
+#endif
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
+#ifdef AIX64
+!$ USE OMP_LIB
+#endif
+!
 IMPLICIT NONE
+!
+#ifdef SFX_MPI
+INCLUDE 'mpif.h'
+#endif
+!
+#ifndef AIX64
+!$ INCLUDE 'omp_lib.h'
+#endif
 !
 !*      0.    declarations of local variables
 !
-CHARACTER(LEN=3), PARAMETER       :: YINIT     = 'ALL'
+ CHARACTER(LEN=3), PARAMETER       :: YINIT     = 'ALL'
 !
-CHARACTER(LEN=28)                 :: YLUOUT    = 'LISTING_OFFLINE             '
-CHARACTER(LEN=28)                 :: CSFXPREP
-CHARACTER(LEN=28)                 :: CSFXPGD
+ CHARACTER(LEN=28)                 :: YLUOUT    = 'LISTING_OFFLINE             '
 !
 INTEGER                           :: IYEAR               ! current year (UTC)
 INTEGER                           :: IMONTH              ! current month (UTC)
 INTEGER                           :: IDAY                ! current day (UTC)
-REAL                              :: ZTIME               ! current time since start of the run (s)
+INTEGER                           :: IYEAR2              ! current year at end of timestep(UTC)
+INTEGER                           :: IMONTH2             ! current month at end of timestep(UTC)
+INTEGER                           :: IDAY2               ! current day at end of timestep(UTC)
+REAL                              :: ZTIME               ! current time since start of the day (s)
+REAL                              :: ZTIME2              ! current time since start of the day at end of timestep (s)
 REAL                              :: ZTIMEC              ! current duration since start of the run (s)
 !
 INTEGER                           :: IYEAR_OUT           ! output year name
 INTEGER                           :: IMONTH_OUT          ! output month name
 INTEGER                           :: IDAY_OUT            ! output day name
 REAL                              :: ZTIME_OUT           ! output time since start of the run (s)
-INTEGER, DIMENSION(11)            :: IDATEF
 !
-CHARACTER(LEN=28), PARAMETER      :: YATMFILE     = '                            '
-CHARACTER(LEN=6),  PARAMETER      :: YATMFILETYPE = '      '
-CHARACTER(LEN=2),  PARAMETER      :: YTEST        = 'OK'          ! must be equal to 'OK'
+INTEGER, DIMENSION(11)  :: IDATEF
+!
+ CHARACTER(LEN=28), PARAMETER      :: YATMFILE     = '                            '
+ CHARACTER(LEN=6),  PARAMETER      :: YATMFILETYPE = '      '
+ CHARACTER(LEN=2),  PARAMETER      :: YTEST        = 'OK'          ! must be equal to 'OK'
 !
 REAL, DIMENSION(:), POINTER       :: ZLAT                ! latitude                         (rad)
 REAL, DIMENSION(:), POINTER       :: ZLON                ! longitude                        (rad)
@@ -156,7 +241,6 @@ REAL                              :: ZTSTEP              ! atmospheric time-step
 !
 INTEGER                           :: INI                 ! grid dimension
 INTEGER                           :: JLOOP               ! loop counter
-INTEGER                           :: ISCAL               ! Number of scalar species
 INTEGER                           :: IBANDS              ! Number of radiative bands 
 INTEGER                           :: INB_STEP_ATM        ! Number of atmospheric time-steps
 INTEGER                           :: INB_ATM             ! Number of Isba time-steps 
@@ -167,9 +251,8 @@ INTEGER                           :: IDMAX               ! nb of lines to read i
 INTEGER                           :: JFORC_STEP          ! atmospheric loop index
 INTEGER                           :: JSURF_STEP          ! isba loop index
 INTEGER                           :: ICOUNT              ! day counter 
-INTEGER                           :: ITRIP_COUNT         ! day counter
-INTEGER                           :: ITRIP_MONTH
-REAL                              :: ZDURATION           ! duration of run                     (s)
+INTEGER                           :: ITIMESTARTINDEX
+REAL                              :: ZDURATION, ZDURATION2    ! duration of run                     (s)
 !
 REAL, DIMENSION(:,:), ALLOCATABLE :: ZTA                 ! air temperature forcing               (K)
 REAL, DIMENSION(:,:), ALLOCATABLE :: ZQA                 ! air humidity forcing                  (kg/m3)
@@ -186,224 +269,347 @@ INTEGER                           :: ILUOUT              ! ascii output unit num
 INTEGER                           :: ILUNAM              ! namelist unit number
 INTEGER                           :: IRET                ! error return code
 INTEGER                           :: INB 
-CHARACTER(LEN=14)                 :: YTAG                
+INTEGER                           :: INW, JNW
+ CHARACTER(LEN=14)                :: YTAG      
 LOGICAL                           :: GFOUND              ! return logical when reading namelist
+LOGICAL                           :: GSHADOWS    
 REAL, DIMENSION(:),   ALLOCATABLE :: ZSW                 ! total solar radiation (on horizontal surf.)
+REAL, DIMENSION(:),   ALLOCATABLE :: ZCOEF               ! coefficient for solar radiation interpolation near sunset/sunrise
+!
+TYPE(DATE) :: TDATE_END
+! Flag diag :
+!
+INTEGER                           :: I2M, IBEQ, IDSTEQ
+LOGICAL                           :: GFRAC, GDIAG_GRID, GSURF_BUDGET, GRAD_BUDGET, GCOEF,    &
+                                     GSURF_VARS, GDIAG_OCEAN, GDIAG_SEAICE, GWATER_PROFILE,  &
+                                     GINTERPOL_TS, GSURF_EVAP_BUDGET, GFLOOD, GPGD_ISBA,     &
+                                     GCH_NO_FLUX_ISBA, GSURF_MISC_BUDGET_ISBA, GPGD_TEB,     &
+                                     GSURF_MISC_BUDGET_TEB
 !
 ! Inquiry mode arrays:
 !
 REAL, DIMENSION(:), ALLOCATABLE   :: ZSEA, ZWATER, ZNATURE, ZTOWN
+REAL, DIMENSION(:), ALLOCATABLE   :: ZSEA_FULL, ZWATER_FULL, ZNATURE_FULL, ZTOWN_FULL
 REAL, DIMENSION(:), ALLOCATABLE   :: ZT2M, ZQ2M
-REAL, DIMENSION(:), ALLOCATABLE   :: ZZ0, ZZ0H
+REAL, DIMENSION(:), ALLOCATABLE   :: ZZ0, ZZ0H, ZQS
 REAL, DIMENSION(:), ALLOCATABLE   :: ZQS_SEA, ZQS_WATER, ZQS_NATURE, ZQS_TOWN
 REAL, DIMENSION(:), ALLOCATABLE   :: ZPSNG, ZPSNV
 REAL, DIMENSION(:), ALLOCATABLE   :: ZZ0EFF
 REAL, DIMENSION(:), ALLOCATABLE   :: ZZS
-
-REAL, DIMENSION(:), ALLOCATABLE   :: ZDUMMY
+REAL, DIMENSION(:), ALLOCATABLE   :: ZZ0_FULL, ZZ0EFF_FULL, ZZS_FULL
+REAL, DIMENSION(:), ALLOCATABLE :: ZSUMZEN
+INTEGER :: ISERIES, ISIZE
 !
-! omp driver
+! MPI variables
 !
-INTEGER, DIMENSION(:,:),ALLOCATABLE ::NSTA,NONL
-INTEGER, DIMENSION(:),ALLOCATABLE ::NLOENG
-INTEGER, DIMENSION(:),ALLOCATABLE ::INI1
-INTEGER                           ::NSTEP,NSTOP,JJ 
-REAL, DIMENSION(:),   ALLOCATABLE ::ZEMIS,ZVTS,ZITM,ZINDX,ZINDY,&
-                                  & ZLWNET,ZSWNET,ZQSURF,ZGZ0,ZGZ0H,ZZT2M 
-REAL,DIMENSION(:,:),  ALLOCATABLE ::ZALBDIR,ZALBSCA 
-INTEGER                           ::NPROC,NPROC_NS, NPROC_EW
-INTEGER                           ::NRR,NINDAT,IBL,ICEND,IEND,JKGLO
-INTEGER, DIMENSION(:),ALLOCATABLE ::IREGIONS, IPTRFRSTLAT,IFRSTLAT ,ILSTLAT,&
-                          & IPRCIDS 
-REAL, DIMENSION(:),ALLOCATABLE ::ZCFBQ,ZCFBU,ZCFBV
-REAL, DIMENSION(:),ALLOCATABLE ::ZINPRG, ZZCO2, ZQVM
-LOGICAL :: LLMSE_DIAG
-REAL, PARAMETER :: ZZSEPS = 1.E-2
+ CHARACTER(LEN=100) :: YNAME
+ CHARACTER(LEN=10)  :: YRANK
+INTEGER :: ILEVEL, INFOMPI, J
+REAL :: XTIME0, XTIME1, XTIME
+!
+! SFX - OASIS coupling variables
+!
+LOGICAL :: GSAVHOOK
+INTEGER :: IBLOCKTOT, IBLOCK
+!
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-#include "aroini_surfa.h"
-#include "aroini_surfb.h"
-#include "aroini_surfc.h"
-#include "aro_ground_param.h"
-#include "aro_ground_diag.h"
-#include "aro_surf_diag.h"
-#include "abor1.intfb.h"
+!
 ! --------------------------------------------------------------------------------------
 !
+!*     0.1.   MPI, OASIS, XIOS and dr_hook initializations
+!
+CSOFTWARE='OFFLINE'
+!
+INFOMPI=1
+!
+GSAVHOOK = LHOOK
+LHOOK = .FALSE.
+! There are issues with oasis if LHOOK=T during its init phase 
+#ifdef WXIOS
+ CALL SFX_XIOS_READNAM_OL(CNAMELIST)
+#else
+LXIOS=.FALSE.
+#endif
+LHOOK = GSAVHOOK
+!
+!Must be call before DRHOOK !
+ CALL SFX_OASIS_INIT(CNAMELIST,NCOMM)
+#ifdef SFX_MPI
+#ifdef SFX_MPL
+IF (LOASIS.OR.LXIOS) THEN
+  LMPLUSERCOMM = .TRUE.
+  MPLUSERCOMM = NCOMM
+ENDIF
+#endif
+#endif
+!
+#ifdef SFX_MPI
+IF(.NOT.LOASIS.AND..NOT.LXIOS)THEN
+ CALL MPI_INIT_THREAD(MPI_THREAD_MULTIPLE,ILEVEL,INFOMPI)
+ IF (INFOMPI /= MPI_SUCCESS) THEN 
+    CALL ABOR1_SFX('OFFLINE: ERROR WHEN INITIALIZING MPI')
+ ENDIF
+ NCOMM=MPI_COMM_WORLD
+ENDIF
+CALL MPI_COMM_SIZE(NCOMM,NPROC,INFOMPI)
+CALL MPI_COMM_RANK(NCOMM,NRANK,INFOMPI)
+#endif
+!
 IF (LHOOK) CALL DR_HOOK('OFFLINE',0,ZHOOK_HANDLE)
-CALL ALLOC_SURFEX(1)
+!
+!RJ: init modd_surefx_omp
+!$OMP PARALLEL
+!$ NBLOCKTOT = OMP_GET_NUM_THREADS()
+!$ NBLOCK = OMP_GET_THREAD_NUM()
+!$OMP END PARALLEL
+!
+IBLOCKTOT = 1
+IBLOCK = 0
+!
+ CALL PREP_LOG_MPI
+!
+ CALL WLOG_MPI(' ')
+!
+ CALL WLOG_MPI('NBLOCKTOT ',KLOG=NBLOCKTOT)
+!
+#ifdef SFX_MPI
+XTIME0 = MPI_WTIME()
+#endif
 !
 !
-!*      0.    Open ascii file for writing
+!*      0.3.   Open ascii file for writing
 !
-CLUOUT_LFI =  ADJUSTL(ADJUSTR(YLUOUT)//'.txt')
-CALL GET_LUOUT('ASCII ',ILUOUT)
-OPEN(UNIT=ILUOUT,FILE=ADJUSTL(ADJUSTR(YLUOUT)//'.txt'),FORM='FORMATTED',ACTION='WRITE')
+WRITE(YRANK,FMT='(I10)') NRANK
+YNAME=TRIM(YLUOUT)//ADJUSTL(YRANK)
 !
-!*      0.01  Initialisations
+ CLUOUT_LFI =  ADJUSTL(ADJUSTR(YNAME)//'.txt')
+ CLUOUT_NC  =  ADJUSTL(ADJUSTR(YNAME)//'.txt')
 !
-!modd_frommpa variables
-LCARTESIAN_MSE=.FALSE.
-CPROGRAM_MSE='AROME '
-LUSECHEM_MSE=.FALSE.
-LCH_SURFACE_FLUX_MSE=.FALSE.
-
-
-!initialisation
-NI=12
-NJ=8
-NPROMA=96
-NPROC=1
-NPROC_NS=1
-NPROC_EW=1
-LLMSE_DIAG=.TRUE.
-ALLOCATE (INI1(1))
-INI1=INI
+ CALL GET_LUOUT('ASCII ',ILUOUT)
+OPEN(UNIT=ILUOUT,FILE=ADJUSTL(ADJUSTR(YNAME)//'.txt'),FORM='FORMATTED',ACTION='WRITE')
 !
-!*      0.1   Open namelist
 !
-CNAMELIST='EXSEG1.nam'
-CALL OPEN_NAMELIST('ASCII ',ILUNAM,CNAMELIST)
+IF ( NRANK==NPIO ) THEN
+  !
+!RJ: be verbose just for openmp
+  IF(NBLOCKTOT==1) THEN
+!$  WRITE(*,*) "CAUTION: DID YOU THINK TO SET OMP_NUM_THREADS=1?"
+!$  WRITE(*,*) "PLEASE VERIFY OMP_NUM_THREADS IS INITIALIZED : TYPE ECHO $OMP_NUM_THREADS IN A TERMINAL" 
+  !
+!$  WRITE(ILUOUT,*) "CAUTION: DID YOU THINK TO SET OMP_NUM_THREADS=1?"
+!$  WRITE(ILUOUT,*) "PLEASE VERIFY OMP_NUM_THREADS IS INITIALIZED : TYPE ECHO $OMP_NUM_THREADS IN A TERMINAL" 
+  ENDIF
+  !
+ENDIF
 !
-CALL POSNAM(ILUNAM,'NAM_IO_OFFLINE',GFOUND,ILUOUT)
+!*      0.4.   Reads namelists
+!
+ CALL OPEN_NAMELIST('ASCII ',ILUNAM,CNAMELIST)
+!
+ CALL POSNAM(ILUNAM,'NAM_IO_OFFLINE',GFOUND,ILUOUT)
 IF (GFOUND) READ (UNIT=ILUNAM,NML=NAM_IO_OFFLINE)
+ CALL CLOSE_NAMELIST('ASCII ',ILUNAM)
 !
-CALL TEST_NAM_VAR_SURF(ILUOUT,'CSURF_FILETYPE',CSURF_FILETYPE,'ASCII ','LFI   ','FA    ')
-CALL TEST_NAM_VAR_SURF(ILUOUT,'CTIMESERIES_FILETYPE',CTIMESERIES_FILETYPE,'NETCDF','TEXTE ','BINARY',&
-                                                                           'ASCII ','LFI   ','FA    ',&
-                                                                           'NONE  ','OFFLIN') 
-CALL TEST_NAM_VAR_SURF(ILUOUT,'CFORCING_FILETYPE',CFORCING_FILETYPE,'NETCDF','ASCII ','BINARY')
+IF (NPROC==1) THEN 
+  XIO_FRAC=1.
+ELSE
+  XIO_FRAC = MAX(MIN(XIO_FRAC,1.),0.)
+ENDIF
+!
+ CALL TEST_NAM_VAR_SURF(ILUOUT,'CSURF_FILETYPE',CSURF_FILETYPE,'ASCII ','LFI   ','FA    ','NC    ')
+#ifdef WXIOS
+ CALL TEST_NAM_VAR_SURF(ILUOUT,'CTIMESERIES_FILETYPE',CTIMESERIES_FILETYPE,'NETCDF','TEXTE ','BINARY',&
+                                                                            'ASCII ','LFI   ','FA    ',&
+                                                                            'NONE  ','OFFLIN','NC    '&
+                                                                            ,'XIOS  ')
+#else 
+ CALL TEST_NAM_VAR_SURF(ILUOUT,'CTIMESERIES_FILETYPE',CTIMESERIES_FILETYPE,'NETCDF','TEXTE ','BINARY',&
+                                                                            'ASCII ','LFI   ','FA    ',&
+                                                                            'NONE  ','OFFLIN','NC    ')  
+#endif                                                                    
+ CALL TEST_NAM_VAR_SURF(ILUOUT,'CFORCING_FILETYPE',CFORCING_FILETYPE,'NETCDF','ASCII ','BINARY')
+!
+IF (NSCAL>59) CALL ABOR1_SFX("OFFLINE: NSCAL MUST BE LOWER THAN OR EQUAL TO 59")
+!
+!
 IF (CTIMESERIES_FILETYPE=='NETCDF') CTIMESERIES_FILETYPE='OFFLIN'
 !
-CFILEPGD     = ADJUSTL(ADJUSTR(CPGDFILE)//'.txt')
-CFILEPGD_LFI = CPGDFILE
-CFILEPGD_FA  = ADJUSTL(ADJUSTR(CPGDFILE)//'.fa')
-
-CFILEIN     = ADJUSTL(ADJUSTR(CPREPFILE)//'.txt')
-CFILEIN_LFI = CPREPFILE
-CFILEIN_FA  = ADJUSTL(ADJUSTR(CPREPFILE)//'.fa')
-!
-CFILEIN_SAVE     = CFILEIN
-CFILEIN_LFI_SAVE = CFILEIN_LFI
-CFILEIN_FA_SAVE  = CFILEIN_FA
-
-CALL CLOSE_NAMELIST('ASCII ',ILUNAM)
-!
-CALL READ_ALL_NAMELISTS(YSURFEX_ARO_CUR,CSURF_FILETYPE,'ALL',.FALSE.)
-PRINT*,'NPROMA=',NPROMA
-YSURFEX_ARO_CUR => YSURFEX_ARO_ALL (1)
-CALL GOTO_TRIP(1,.TRUE.)
+IF ((TRIM(CTIMESERIES_FILETYPE) /= 'XIOS') .AND. LADD_DIM) THEN
+      CALL ABOR1_SFX('CANNOT YET SET LALLOW_ADD_DIM TO .TRUE. WITHOUT SETTING CTIMESERIES_FILETYPE to XIOS ')
+ENDIF
 !
 !
-!*      0.2   Assume FA filetype consistency 
+ CFILEPGD = ADJUSTL(ADJUSTR(CPGDFILE)//'.txt')
+ CFILEIN  = ADJUSTL(ADJUSTR(CPREPFILE)//'.txt')
+ CFILEIN_SAVE = CFILEIN
 !
-CPROGNAME = CSURF_FILETYPE
+ CFILEPGD_LFI = CPGDFILE
+ CFILEIN_LFI  = CPREPFILE
+ CFILEIN_LFI_SAVE = CFILEIN_LFI
 !
+ CFILEPGD_FA = ADJUSTL(ADJUSTR(CPGDFILE)//'.fa')
+ CFILEIN_FA  = ADJUSTL(ADJUSTR(CPREPFILE)//'.fa')
+ CFILEIN_FA_SAVE  = CFILEIN_FA
+!
+ CFILEPGD_NC = ADJUSTL(ADJUSTR(CPGDFILE)//'.nc')
+ CFILEIN_NC  = ADJUSTL(ADJUSTR(CPREPFILE)//'.nc')
+ CFILEIN_NC_SAVE  = CFILEIN_NC
+!
+!     Allocations of Surfex Types
+ CALL SURFEX_ALLOC_LIST(1)
+ YSC => YSURF_LIST(1)
+!
+!     Reading all namelist (also assimilation)
+ CALL READ_ALL_NAMELISTS(YSC, CSURF_FILETYPE,'ALL',.FALSE.)
+!
+!
+!*      0.5.   Reads SFX - OASIS coupling namelists
+!
+ CALL SFX_OASIS_READ_NAM(CSURF_FILETYPE,XTSTEP_SURF)
+!
+!*      0.6   Assume FA filetype consistency 
+!
+ CPROGNAME = CSURF_FILETYPE
 !
 ! --------------------------------------------------------------------------------------
 !
 !*      1.    Initializations
 !
-!      modd_frommpa variables
-LCARTESIAN_MSE=.FALSE.
-CPROGRAM_MSE='AROME '
-LUSECHEM_MSE=.FALSE.
-LCH_SURFACE_FLUX_MSE=.FALSE.
-!
 !       netcdf file handling
 !
-XSTART            = NUNDEF
-XSTRIDE           = NUNDEF
-XCOUNT            = NUNDEF
-XSTARTW           = 0
-XCOUNTW           = 1
-LPARTW            = .TRUE.
-LDEFINED_SURF_ATM = .FALSE.
-LDEFINED_NATURE   = .FALSE.
-LDEFINED_TOWN     = .FALSE.
-LDEFINED_WATER    = .FALSE.
-LDEFINED_SEA      = .FALSE.
+IF (NRANK==NPIO) THEN
+  !
+  XSTART            = NUNDEF
+  XSTRIDE           = NUNDEF
+  XCOUNT            = NUNDEF
+  XSTARTW           = 0
+  XCOUNTW           = 1
+  LPARTW            = .TRUE.
+  !
+ENDIF
 !
-!       ascii or FA file handling
+#ifdef SFX_MPI
+XTIME = (MPI_WTIME() - XTIME0)
+#endif
+ CALL WLOG_MPI('READ NAMELISTS ',PLOG=XTIME)
+#ifdef SFX_MPI
+XTIME0 = MPI_WTIME()
+#endif
 !
+!
+!       splitting of the grid
+!
+GSHADOWS = LSHADOWS_SLOPE .OR. LSHADOWS_OTHER
+ CALL INIT_INDEX_MPI(YSC%DTCO, YSC%U, YSC%UG, YSC%GCP, CSURF_FILETYPE, 'OFF', YALG_MPI, XIO_FRAC, GSHADOWS)
+!
+ CALL WLOG_MPI(' ')
+ CALL WLOG_MPI('TIME_NPIO_READ init_index ',PLOG=XTIME_NPIO_READ)
+ CALL WLOG_MPI('TIME_COMM_READ init_index ',PLOG=XTIME_COMM_READ)
+XTIME_NPIO_READ = 0.
+XTIME_COMM_READ = 0.
+!
+#ifdef SFX_MPI
+XTIME = (MPI_WTIME() - XTIME0)
+#endif
+ CALL WLOG_MPI(' ')
+ CALL WLOG_MPI('INIT_INDEX_MPI ',PLOG=XTIME)
+ CALL WLOG_MPI(' ')
+#ifdef SFX_MPI
+XTIME0 = MPI_WTIME()
+#endif
+!
+!       forcing file handling
 !
 IF (CFORCING_FILETYPE=='ASCII ' .OR. CFORCING_FILETYPE=='BINARY') CALL OPEN_CLOSE_BIN_ASC_FORC('CONF ',CFORCING_FILETYPE,'R')
 IF (CFORCING_FILETYPE=='NETCDF') CALL OPEN_FILEIN_OL
 !
 !       configuration of run
 !
-CALL OL_READ_ATM_CONF(YSURFEX_ARO_CUR, CSURF_FILETYPE, CFORCING_FILETYPE, &
-                      ZDURATION, ZTSTEP, INI, IYEAR, IMONTH, IDAY,        &
-                      ZTIME, ZLAT, ZLON, ZZS_FORC, ZZREF, ZUREF     ) 
+ CALL OL_READ_ATM_CONF(YSC%DTCO, YSC%U, YSC%UG%G%CGRID, CSURF_FILETYPE, CFORCING_FILETYPE,  &
+                      LDELAYEDSTART_NC, NDATESTOP, ZDURATION, ZTSTEP, INI,  &
+                      IYEAR, IMONTH, IDAY, ZTIME, ZLAT, ZLON, ZZS_FORC,     &
+                      ZZREF, ZUREF, ITIMESTARTINDEX     )
+!
+TDATE_END%YEAR = IYEAR
+TDATE_END%MONTH = IMONTH
+TDATE_END%DAY = IDAY
+ZDURATION2 = ZDURATION
+ CALL ADD_FORECAST_TO_DATE_SURF(TDATE_END%YEAR, TDATE_END%MONTH, TDATE_END%DAY, ZDURATION2)
+!
+ CALL WLOG_MPI(' ')
+ CALL WLOG_MPI('TIME_NPIO_READ forc conf ',PLOG=XTIME_NPIO_READ)
+ CALL WLOG_MPI('TIME_COMM_READ forc conf ',PLOG=XTIME_COMM_READ)
+XTIME_NPIO_READ = 0.
+XTIME_COMM_READ = 0.
+!
+#ifdef SFX_MPI
+XTIME = (MPI_WTIME() - XTIME0)
+#endif
+ CALL WLOG_MPI('OL_READ_ATM_CONF ',PLOG=XTIME)
+ CALL WLOG_MPI(' ')
+#ifdef SFX_MPI
+XTIME0 = MPI_WTIME()
+#endif
 !
 !*     time steps coherence check 
 !
 IF ( (MOD(XTSTEP_OUTPUT,ZTSTEP)*MOD(ZTSTEP,XTSTEP_OUTPUT) /= 0) .OR. (MOD(ZTSTEP,XTSTEP_SURF) /= 0) ) THEN
    WRITE(ILUOUT,*)' FORCING  AND OUTPUT/SURFACE TIME STEP SHOULD BE MULTIPLE', &
-    NINT(ZTSTEP),NINT(XTSTEP_OUTPUT),NINT(XTSTEP_SURF)   
-   CALL ABOR1('OFFLINE: FORCING  AND OUTPUT/SURFACE TIME STEP SHOULD BE MULTIPLE')
+     NINT(ZTSTEP),NINT(XTSTEP_OUTPUT),NINT(XTSTEP_SURF)    
+   CALL ABOR1_SFX('OFFLINE: FORCING  AND OUTPUT/SURFACE TIME STEP SHOULD BE MULTIPLE')
 ENDIF
 !
 IF ( ZTIME /= 0. .AND. MOD(ZTIME,XTSTEP_SURF) /= 0  ) THEN
    WRITE(ILUOUT,*)' INITIAL AND SURFACE TIME STEP SHOULD BE MULTIPLE', &
    NINT(ZTIME),NINT(XTSTEP_SURF)  
-   CALL ABOR1('OFFLINE: INITIAL AND SURFACE TIME STEP SHOULD BE MULTIPLE')
+   CALL ABOR1_SFX('OFFLINE: INITIAL AND SURFACE TIME STEP SHOULD BE MULTIPLE')
+ENDIF
+!
+IF(LOASIS.AND.ZDURATION/=XRUNTIME)THEN
+   WRITE(ILUOUT,*)'Total simulated time given by Forcing field and OASIS namcouple are different'
+   WRITE(ILUOUT,*)'From Forcing (s) : ',ZDURATION, 'From OASIS   (s) : ',XRUNTIME
+   CALL ABOR1_SFX('OFFLINE: TOTAL SIMULATED TIME DIFFERENT BETWEEN FORCING AND OASIS')
 ENDIF
 !
 INB_STEP_ATM  = INT(ZDURATION / ZTSTEP)
 INB_ATM       = INT(ZTSTEP / XTSTEP_SURF)
 NSTEP_OUTPUT  = INT(ZDURATION / XTSTEP_OUTPUT)
 !
-!* opens forcing files (if ASCII or BINARY)
-!
-IF (CFORCING_FILETYPE=='ASCII ' .OR. CFORCING_FILETYPE=='BINARY') CALL OPEN_CLOSE_BIN_ASC_FORC('OPEN ',CFORCING_FILETYPE,'R')
-!
+XTOPD_STEP = 0
+NNB_TOPD_STEP = 0
+NTOPD_STEP = 0
+IF ( LCOUPL_TOPD ) THEN
+  !
+  XTOPD_STEP = FLOAT(NNB_TOPD)* XTSTEP_SURF
+  NNB_TOPD_STEP = INT( ZDURATION / XTOPD_STEP )
+  !
+  IF ( NNB_STP_RESTART==0 .AND. .NOT.LRESTART ) NNB_STP_RESTART = -1
+  !
+  NTOPD_STEP = 1
+  !
+ENDIF
 !
 !       allocation of variables
 !
 IBANDS = 1
-ISCAL  = 0
 !
-CALL OL_ALLOC_ATM(INI,IBANDS,ISCAL)
+ CALL OL_ALLOC_ATM(INI,IBANDS,NSCAL)
 !
-SELECT CASE (IBANDS)
-  CASE (1)
-    XSW_BANDS(1)=999.
-  CASE (2)
-    XSW_BANDS(1)=0.47_JPRB
-    XSW_BANDS(2)=2.345_JPRB
-    XSW_BANDS=XSW_BANDS*0.000001_JPRB
-  CASE (4)
-    XSW_BANDS(1)=0.47_JPRB
-    XSW_BANDS(2)=0.94_JPRB
-    XSW_BANDS(3)=1.785_JPRB
-    XSW_BANDS(4)=3.19_JPRB
-    XSW_BANDS=XSW_BANDS*0.000001_JPRB
-  CASE (6)
-    XSW_BANDS(1)=0.215_JPRB
-    XSW_BANDS(2)=0.345_JPRB
-    XSW_BANDS(3)=0.565_JPRB
-    XSW_BANDS(4)=0.94_JPRB
-    XSW_BANDS(5)=1.785_JPRB
-    XSW_BANDS(6)=3.19_JPRB
-    XSW_BANDS=XSW_BANDS*0.000001_JPRB
-ENDSELECT
-
 XZS   = ZZS_FORC
 XZREF = ZZREF
 XUREF = ZUREF
 !
 !       compare orography
 !
-CALL COMPARE_OROGRAPHY (YSURFEX_ARO_CUR, CSURF_FILETYPE, LSET_FORC_ZS, 200.)
+ CALL COMPARE_OROGRAPHY(YSC%DTCO, YSC%U, CSURF_FILETYPE, LSET_FORC_ZS, XDELTA_OROG)
 !
 !       miscellaneous initialization
 !
 ICOUNT = 0
 ZTIMEC = 0.
 !
-CALL SUNPOS(INI1,IYEAR, IMONTH, IDAY, ZTIME, ZLON, ZLAT, XTSUN, XZENITH, XAZIM)
-
+ CALL SUNPOS(IYEAR, IMONTH, IDAY, ZTIME, ZLON, ZLAT, XTSUN, XZENITH, XAZIM)
+!
 !number of lines read in forcing files
 INB_LINES=1
 IF (NB_READ_FORC.EQ.1) THEN
@@ -416,157 +622,241 @@ ENDIF
 IDMAX=INB_LINES+1
 !effective number of readings of the forcing files
 NB_READ_FORC=CEILING(1.*(INB_STEP_ATM+1)/INB_LINES)
-
+!
+!     open Gelato specific diagnostic files (if requested by 
+!     Gelato wizzard user)
+!
+#if ! defined in_arpege
+ CALL OPNDIA()
+#endif
 !
 !       allocate local atmospheric variables
 !
+IF (.NOT.ALLOCATED(ZTA))    ALLOCATE(ZTA    (INI,INB_LINES+1)) 
+IF (.NOT.ALLOCATED(ZQA))    ALLOCATE(ZQA    (INI,INB_LINES+1))
+IF (.NOT.ALLOCATED(ZWIND))  ALLOCATE(ZWIND  (INI,INB_LINES+1))
+IF (.NOT.ALLOCATED(ZDIR_SW))ALLOCATE(ZDIR_SW(INI,INB_LINES+1))
+IF (.NOT.ALLOCATED(ZSCA_SW))ALLOCATE(ZSCA_SW(INI,INB_LINES+1))
+IF (.NOT.ALLOCATED(ZLW))    ALLOCATE(ZLW    (INI,INB_LINES+1))
+IF (.NOT.ALLOCATED(ZSNOW))  ALLOCATE(ZSNOW  (INI,INB_LINES+1))
+IF (.NOT.ALLOCATED(ZRAIN))  ALLOCATE(ZRAIN  (INI,INB_LINES+1))
+IF (.NOT.ALLOCATED(ZPS))    ALLOCATE(ZPS    (INI,INB_LINES+1))
+IF (.NOT.ALLOCATED(ZCO2))   ALLOCATE(ZCO2   (INI,INB_LINES+1))
+IF (.NOT.ALLOCATED(ZDIR))   ALLOCATE(ZDIR   (INI,INB_LINES+1))
+IF (.NOT.ALLOCATED(ZCOEF))  ALLOCATE(ZCOEF     (INI))
+IF (.NOT.ALLOCATED(ZSUMZEN))ALLOCATE(ZSUMZEN   (INI))
 !
-IF (.NOT.ALLOCATED(ZTA)) ALLOCATE(ZTA    (INB_LINES+1,INI)) 
-IF (.NOT.ALLOCATED(ZQA))ALLOCATE(ZQA    (INB_LINES+1,INI))
-IF (.NOT.ALLOCATED(ZWIND))ALLOCATE(ZWIND  (INB_LINES+1,INI))
-IF (.NOT.ALLOCATED(ZDIR_SW))ALLOCATE(ZDIR_SW(INB_LINES+1,INI))
-IF (.NOT.ALLOCATED(ZSCA_SW))ALLOCATE(ZSCA_SW(INB_LINES+1,INI))
-IF (.NOT.ALLOCATED(ZLW))ALLOCATE(ZLW    (INB_LINES+1,INI))
-IF (.NOT.ALLOCATED(ZSNOW))ALLOCATE(ZSNOW  (INB_LINES+1,INI))
-IF (.NOT.ALLOCATED(ZRAIN))ALLOCATE(ZRAIN  (INB_LINES+1,INI))
-IF (.NOT.ALLOCATED(ZPS))ALLOCATE(ZPS    (INB_LINES+1,INI))
-IF (.NOT.ALLOCATED(ZCO2))ALLOCATE(ZCO2   (INB_LINES+1,INI))
-IF (.NOT.ALLOCATED(ZDIR))ALLOCATE(ZDIR   (INB_LINES+1,INI))
-
 IF (.NOT.ALLOCATED(ZSW))ALLOCATE(ZSW    (INI))
 !
 !      computes initial air co2 concentration and  density
 !
-CALL OL_READ_ATM(CSURF_FILETYPE, CFORCING_FILETYPE, 1,             &
+#ifdef SFX_MPI
+XTIME = (MPI_WTIME() - XTIME0)
+#endif
+ CALL WLOG_MPI('COMPARE_OROGRAPHY SUNPOS ',PLOG=XTIME)
+#ifdef SFX_MPI
+XTIME0 = MPI_WTIME()
+#endif
+!
+!* opens forcing files (if ASCII or BINARY)
+!
+IF (CFORCING_FILETYPE=='ASCII ' .OR. CFORCING_FILETYPE=='BINARY') &
+        CALL OPEN_CLOSE_BIN_ASC_FORC('OPEN ',CFORCING_FILETYPE,'R')
+!
+ CALL OL_READ_ATM(CSURF_FILETYPE, CFORCING_FILETYPE, ITIMESTARTINDEX,&
                   ZTA,ZQA,ZWIND,ZDIR_SW,ZSCA_SW,ZLW,ZSNOW,ZRAIN,ZPS,&
-                  ZCO2,ZDIR,LLIMIT_QAIR                             ) 
-!                 
-XCO2(:)  = ZCO2(1,:)
-XRHOA (:) = ZPS(1,:) / (XRD * ZTA(1,:) * ( 1.+((XRV/XRD)-1.)*ZQA(1,:) ) + XG * XZREF )
-!                 
-
+                  ZCO2,ZDIR,LLIMIT_QAIR                           ) 
+!
+ CALL WLOG_MPI(' ')
+ CALL WLOG_MPI('TIME_NPIO_READ forc ',PLOG=XTIME_NPIO_READ)
+ CALL WLOG_MPI('TIME_COMM_READ forc ',PLOG=XTIME_COMM_READ)
+XTIME_NPIO_READ = 0.
+XTIME_COMM_READ = 0.
+!
+#ifdef SFX_MPI
+XTIME = (MPI_WTIME() - XTIME0)
+#endif
+ CALL WLOG_MPI(' ')
+ CALL WLOG_MPI('OL_READ_ATM0 ',PLOG=XTIME)
+ CALL WLOG_MPI(' ')
+#ifdef SFX_MPI
+XTIME0 = MPI_WTIME()
+#endif
+!
+XCO2(:)  = ZCO2(:,1)
+XRHOA (:) = ZPS(:,1) / (XRD * ZTA(:,1) * ( 1.+((XRV/XRD)-1.)*ZQA(:,1) ) + XG * XZREF )
 !                 
 !       surface Initialisation     
 !
-CALL IO_BUFF_CLEAN_N
-CALL DEALLOC_SURFEX
-
-ALLOCATE(NSTA(NJ,1))
-NSTA=1
-ALLOCATE(NONL(NJ,1))
-NONL=1
-ALLOCATE(NLOENG(NJ))
-NLOENG=1
-ALLOCATE(ZALBDIR(INI,IBANDS))
-ALLOCATE(ZALBSCA(INI,IBANDS))
-ALLOCATE(ZEMIS(INI))
-ALLOCATE(ZVTS(INI))
-ALLOCATE(ZITM(INI))
-ALLOCATE(ZDUMMY(INI))
-ALLOCATE(ZINDX(INI))
-ALLOCATE(ZINDY(INI))
-ALLOCATE(ZLWNET(INI))
-ALLOCATE(ZSWNET(INI))
-ALLOCATE(ZQSURF(INI))
-ALLOCATE(ZGZ0(INI))
-ALLOCATE(ZGZ0H(INI))
-ALLOCATE(ZZT2M(INI))
-ZLWNET(:)=0.
-ZSWNET(:)=0.
-ZQSURF(:)=2.E-4
-ALLOCATE(IREGIONS(NPROC))
-IREGIONS(:)=1
-ALLOCATE(IPTRFRSTLAT(NPROC_NS))
-IPTRFRSTLAT(:)=1
-ALLOCATE(IFRSTLAT(NPROC_NS))
-IFRSTLAT(:)=1
-ALLOCATE(ILSTLAT(NPROC_NS))
-ILSTLAT(:)=NJ
-ALLOCATE(IPRCIDS(NPROC))
-IPRCIDS(:)=1
-ALLOCATE(ZCFBQ(INI))
-ZCFBQ(:)=XPET_B_COEF(:)/XRHOA(:)
-ALLOCATE(ZCFBU(INI))
-ZCFBU(:)=XPEW_B_COEF(:)/SQRT(2.)
-ALLOCATE(ZCFBV(INI))
-ZCFBV(:)=XPEW_B_COEF(:)/SQRT(2.)
-ALLOCATE(ZINPRG(INI))
-ZINPRG(:)=0.
-ALLOCATE(ZZCO2(NPROMA))
-ALLOCATE(ZQVM(NPROMA))
-ZDUMMY(:)=0.
-!initialisation of INDX and INDY in order not to enter E-zone tests in mse
-ZINDX(:)=NJ-1
-ZINDY(:)=NI-1
-NRR=3
-NINDAT=IYEAR*10000+IMONTH*100+IDAY
-CSFXPREP='PREP'
-CSFXPGD='PGD'
-CALL AROINI_SURFA (&
-     & KULOUT=0,&
-     & KGPTOT=INI,KGPTOT_CAP=INI,KPROMA=NPROMA,&
-     &                                       KPROC=NPROC,&
-     & KYPROC=1,KGPTOTG=INI)
-     
-CALL AROINI_SURFB (KYEAR=IYEAR, KMONTH=IMONTH, KDAY=IDAY, KSSSSS=INT(ZTIME))
-
-CALL AROINI_SURFC (KSV=ISCAL, KSWB=IBANDS, PCO2=XCO2(1), PMU0=COS(XZENITH),&
-   PDIR_ALB=XDIR_ALB, PSCA_ALB=XSCA_ALB,      &
-   PEMIS=XEMIS,PTSRAD=XTSRAD,PSW_BANDS=XSW_BANDS,OMCC03=.FALSE.,PITM=ZITM &
-    )
+#ifdef SFX_MPI
+XTIME = (MPI_WTIME() - XTIME0)
+#endif
+ CALL WLOG_MPI('CO2 RHOA ',PLOG=XTIME)
+!
+ CALL IO_BUFF_CLEAN
+!
+ !CALL SURFEX_DEALLO_LIST
+ !CALL SURFEX_ALLOC_LIST(IBLOCKTOT)
+!
+#ifdef SFX_MPI
+XTIME0 = MPI_WTIME()
+#endif
+!
+CALL GOTO_MODEL(1)
+!
+ CALL INIT_SURF_ATM_n(YSC, CSURF_FILETYPE, YINIT, LLAND_USE, INI, NSCAL, IBANDS,  &
+                      CSV,XCO2(:),XRHOA(:),  XZENITH(:),XAZIM(:),XSW_BANDS,  &
+                      XDIR_ALB(:,:), XSCA_ALB(:,:), XEMIS(:), XTSRAD(:),     &
+                      XTSURF(:), IYEAR, IMONTH, IDAY, ZTIME, TDATE_END,      &
+                      YATMFILE, YATMFILETYPE, YTEST                          )
+!
+! initialization routines to compute shadows
+IF (GSHADOWS) THEN
+  IF (IBLOCK==0) THEN
+    CALL INIT_SLOPE_PARAM(YSC%UG%G, YSC%UG%XGRID_FULL_PAR,ZZS_FORC,INI,ZLAT)
+  END IF 
+  CALL LOCAL_SLOPE_PARAM(1,INI)
+END IF
+!
+#ifdef SFX_MPI
+XTIME = (MPI_WTIME() - XTIME0)
+#endif
+ CALL WLOG_MPI(' ')
+ CALL WLOG_MPI('INIT_SURF_ATM ',PLOG=XTIME)
+ CALL WLOG_MPI(' ')
+!
+ CALL WLOG_MPI('TIME_NPIO_READ init ',PLOG=XTIME_NPIO_READ)
+ CALL WLOG_MPI('TIME_COMM_READ init ',PLOG=XTIME_COMM_READ)
+ CALL WLOG_MPI(' ')
+!
+XTIME_NPIO_READ = 0.
+XTIME_COMM_READ = 0.
+!
+!   Land use or/and vegetation dynamic
+!    
+CALL INIT_SURF_LANDUSE_n(YSC%DTCO, YSC%DUO%LREAD_BUDGETC, YSC%U, YSC%UG,   &
+                         YSC%IM, YSC%SV, YSC%SLT, YSC%NDST, CSURF_FILETYPE,&
+                         YINIT, LLAND_USE, INI, NSCAL, IBANDS, CSV,        &
+                         XCO2, XRHOA, XZENITH, XAZIM, XSW_BANDS, XDIR_ALB, &
+                         XSCA_ALB, XEMIS, XTSRAD, XTSURF, IYEAR, IMONTH,   &
+                         IDAY, ZTIME, YATMFILE, YATMFILETYPE, YTEST )
+!
+#ifdef SFX_MPI
+XTIME0 = MPI_WTIME()
+#endif
+!
+ CALL INIT_CRODEBUG(YSC%IM%NPE%AL(1)%TSNOW%SCHEME)
+!
+! * SURFEX - OASIS  grid, partitions and local field definitions
+!
+IF(LOASIS)THEN
+  CALL SFX_OASIS_DEF_OL(YSC%IM%O, YSC%U, CSURF_FILETYPE,YALG_MPI)
+ENDIF
 !
 ! --------------------------------------------------------------------------------------
+!
+ CALL SFX_XIOS_SETUP_OL(YSC,ILUOUT,IYEAR,IMONTH,IDAY,ZTIME,XTSTEP_OUTPUT)
+!
 NWRITE = 0
 !
+#ifdef SFX_MPI
+XTIME = (MPI_WTIME() - XTIME0)
+#endif
+ CALL WLOG_MPI('INIT FINISHED ',PLOG=XTIME)
+#ifdef SFX_MPI
+XTIME0 = MPI_WTIME()
+#endif
 !*      2.    Temporal loops
 !
-
-NSTOP=INB_STEP_ATM*INB_ATM
-NSTEP=0
+XTIME_CALC(:) = 0.
+XTIME_WRITE(:) = 0.
+!
+LFIRST_WRITE = .TRUE.
+LDEF_ol = .TRUE.
+IF (CTIMESERIES_FILETYPE=="OFFLIN") CALL INIT_OUTPUT_OL_n (YSC)
+!
+NCPT_WRITE = 0
+!
 DO JFORC_STEP=1,INB_STEP_ATM
-   PRINT*,'JFORC_STEP = ',JFORC_STEP,'/',INB_STEP_ATM
-   !
-   ! read Forcing
-   !
-   !indice of forcing line in forcing arrays
-   ID_FORC=JFORC_STEP-INT(JFORC_STEP/INB_LINES)*INB_LINES
-   IF (ID_FORC==0) ID_FORC=INB_LINES
-   !new forcings to read
-   IF (ID_FORC==1 .AND. JFORC_STEP.NE.1) THEN
-     !if last part of forcing, the last point has to be adjusted on the end of
-     !files
-     IF (JFORC_STEP/INB_LINES==NB_READ_FORC-1) THEN 
-       IDMAX=INB_STEP_ATM-JFORC_STEP+1+1
-       !for ascii and binary forcing files
-       ZTA(IDMAX,:)=ZTA(SIZE(ZTA,1),:)
-       ZQA(IDMAX,:)=ZQA(SIZE(ZTA,1),:)
-       ZWIND(IDMAX,:)=ZWIND(SIZE(ZTA,1),:)
-       ZDIR_SW(IDMAX,:)=ZDIR_SW(SIZE(ZTA,1),:)
-       ZSCA_SW(IDMAX,:)=ZSCA_SW(SIZE(ZTA,1),:)
-       ZLW(IDMAX,:)=ZLW(SIZE(ZTA,1),:)
-       ZSNOW(IDMAX,:)=ZSNOW(SIZE(ZTA,1),:)
-       ZRAIN(IDMAX,:)=ZRAIN(SIZE(ZTA,1),:)
-       ZPS(IDMAX,:)=ZPS(SIZE(ZTA,1),:)
-       ZCO2(IDMAX,:)=ZCO2(SIZE(ZTA,1),:)
-       ZDIR(IDMAX,:)=ZDIR(SIZE(ZTA,1),:)
-     ENDIF
-     CALL OL_READ_ATM(CSURF_FILETYPE, CFORCING_FILETYPE, JFORC_STEP,    &
-                      ZTA(1:IDMAX,:),ZQA(1:IDMAX,:),ZWIND(1:IDMAX,:), &
-                      ZDIR_SW(1:IDMAX,:),ZSCA_SW(1:IDMAX,:),ZLW(1:IDMAX,:), &
-                      ZSNOW(1:IDMAX,:),ZRAIN(1:IDMAX,:),ZPS(1:IDMAX,:),&
-                      ZCO2(1:IDMAX,:),ZDIR(1:IDMAX,:),LLIMIT_QAIR         )
-   ENDIF  
+  !
+#ifdef SFX_MPI
+  XTIME1 = MPI_WTIME()
+#endif
+  ! read Forcing
+  !
+  !indice of forcing line in forcing arrays
+  ID_FORC=JFORC_STEP-INT(JFORC_STEP/INB_LINES)*INB_LINES
+  IF (ID_FORC==0) ID_FORC=INB_LINES
+  !new forcings to read
+  IF (ID_FORC==1 .AND. JFORC_STEP.NE.1) THEN
+    !if last part of forcing, the last point has to be adjusted on the end of
+    !files
+    IF (JFORC_STEP/INB_LINES==NB_READ_FORC-1) THEN 
+      IDMAX=INB_STEP_ATM-JFORC_STEP+1+1
+      !for ascii and binary forcing files
+      ZTA    (:,IDMAX) = ZTA   (:,SIZE(ZTA,2))
+      ZQA    (:,IDMAX) = ZQA    (:,SIZE(ZTA,2))
+      ZWIND  (:,IDMAX) = ZWIND  (:,SIZE(ZTA,2))
+      ZDIR_SW(:,IDMAX) = ZDIR_SW(:,SIZE(ZTA,2))
+      ZSCA_SW(:,IDMAX) = ZSCA_SW(:,SIZE(ZTA,2))
+      ZLW    (:,IDMAX) = ZLW    (:,SIZE(ZTA,2))
+      ZSNOW  (:,IDMAX) = ZSNOW  (:,SIZE(ZTA,2))
+      ZRAIN  (:,IDMAX) = ZRAIN  (:,SIZE(ZTA,2))
+      ZPS    (:,IDMAX) = ZPS    (:,SIZE(ZTA,2))
+      ZCO2   (:,IDMAX) = ZCO2   (:,SIZE(ZTA,2))
+      ZDIR   (:,IDMAX) = ZDIR   (:,SIZE(ZTA,2))
+    ENDIF
+    CALL OL_READ_ATM(CSURF_FILETYPE, CFORCING_FILETYPE, ITIMESTARTINDEX+JFORC_STEP-1, &
+                     ZTA(:,1:IDMAX),ZQA(:,1:IDMAX),ZWIND(:,1:IDMAX),       &
+                     ZDIR_SW(:,1:IDMAX),ZSCA_SW(:,1:IDMAX),ZLW(:,1:IDMAX), &
+                     ZSNOW(:,1:IDMAX),ZRAIN(:,1:IDMAX),ZPS(:,1:IDMAX),     &
+                     ZCO2(:,1:IDMAX),ZDIR(:,1:IDMAX),LLIMIT_QAIR         )
+  ENDIF
 
-   !  
-   DO JSURF_STEP=1,INB_ATM
-   
-   PRINT*,'JSURF_STEP = ',JSURF_STEP,'/',INB_ATM
-       !
-       ! time interpolation of the forcing
-       !
-       CALL SUNPOS(INI1,IYEAR, IMONTH, IDAY, ZTIME, ZLON, ZLAT, XTSUN, XZENITH, XAZIM)
-       CALL SUNPOS(INI1,IYEAR, IMONTH, IDAY, ZTIME+XTSTEP_SURF, ZLON, ZLAT, XTSUN, XZENITH2, XAZIM)
-       CALL OL_TIME_INTERP_ATM(JSURF_STEP,INB_ATM,INI1,                  &
+#ifdef SFX_MPI
+  XTIME_CALC(1) = XTIME_CALC(1) + (MPI_WTIME() - XTIME1)
+  XTIME1 = MPI_WTIME()
+#endif
+  !    
+  !COMPUTE SUM ZENITH angle between 2 timestepA
+  ZSUMZEN(:)=0.0
+  DO JSURF_STEP = 1,INB_ATM
+    IDAY2  = IDAY
+    ZTIME2 = ZTIME + (JSURF_STEP-1.)*XTSTEP_SURF
+    IF (ZTIME2>86400.) THEN
+      ZTIME2 = ZTIME2-86400
+      IDAY2  = IDAY+1
+    ENDIF
+    CALL SUNPOS(IYEAR, IMONTH, IDAY2, ZTIME+(JSURF_STEP-1.)*XTSTEP_SURF, &
+                ZLON, ZLAT, XTSUN, XZENITH, XAZIM)
+    !
+    ZSUMZEN(:)= ZSUMZEN(:) + MAX(COS(XZENITH(:)+0.1),0.)/(INB_ATM*1.0)
+    !
+  ENDDO
+  WHERE ( ZSUMZEN<0.01 ) ZSUMZEN = 0.0
+  !
+  DO JSURF_STEP=1,INB_ATM
+    !
+    ! time interpolation of the forcing
+    !
+#ifdef SFX_MPI
+    XTIME1 = MPI_WTIME()
+#endif
+    !
+    CALL SUNPOS(IYEAR, IMONTH, IDAY, ZTIME, ZLON, ZLAT, XTSUN, XZENITH, XAZIM)
+    IYEAR2 = IYEAR
+    IMONTH2= IMONTH
+    IDAY2  = IDAY
+    ZTIME2 = ZTIME+XTSTEP_SURF
+    CALL ADD_FORECAST_TO_DATE_SURF(IYEAR2, IMONTH2, IDAY2, ZTIME2)
+    CALL SUNPOS(IYEAR2, IMONTH2, IDAY2, ZTIME2, ZLON, ZLAT, XTSUN, XZENITH2, XAZIM)
+    !
+#ifdef SFX_MPI
+    XTIME_CALC(2) = XTIME_CALC(2) + (MPI_WTIME() - XTIME1)
+    XTIME1 = MPI_WTIME()
+#endif
+    !interpolation between beginning and end of current forcing time step
+    CALL OL_TIME_INTERP_ATM(JSURF_STEP,INB_ATM,                      &
                             ZTA(:,ID_FORC),ZTA(:,ID_FORC+1),         &
                             ZQA(:,ID_FORC),ZQA(:,ID_FORC+1),         &
                             ZWIND(:,ID_FORC),ZWIND(:,ID_FORC+1),     &
@@ -575,200 +865,393 @@ DO JFORC_STEP=1,INB_STEP_ATM
                             ZLW(:,ID_FORC),ZLW(:,ID_FORC+1),         &
                             ZSNOW(:,ID_FORC+1),ZRAIN(:,ID_FORC+1),   &
                             ZPS(:,ID_FORC),ZPS(:,ID_FORC+1),         &
-                            ZCO2(:,ID_FORC), ZCO2(:,ID_FORC+1),      &
-                            ZDIR(:,ID_FORC) ,ZDIR(:,ID_FORC+1)       )
-
- 
-       !
-       ! coherence between solar zenithal angle and radiation
-       !
-       ZSW(:) = 0.
-       DO JLOOP=1,SIZE(XDIR_SW,2)
-         ZSW(:) = ZSW(:) + XDIR_SW(:,JLOOP) + XSCA_SW(:,JLOOP)
-       END DO
-       WHERE (ZSW(:)>0.)
-         XZENITH  = MIN (XZENITH ,XPI/2.-0.01)
-         XZENITH2 = MIN (XZENITH2,XPI/2.-0.01)
-       ELSEWHERE
-         XZENITH  = MAX (XZENITH ,XPI/2.)
-         XZENITH2 = MAX (XZENITH2,XPI/2.)
-       END WHERE
-       ! updates time
-       ZTIMEC= ZTIMEC+ XTSTEP_SURF
-
-       !
-       ! run Surface
-       !
-       CALL IO_BUFF_CLEAN_N
-
-!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) &  
-!$OMP& PRIVATE (JKGLO,IBL,ICEND,IEND,ZZCO2,ZQVM) 
- 
-  DO JKGLO=1,INI,NPROMA    
-
-    IBL=(JKGLO-1)/NPROMA+1
-    ICEND=MIN(NPROMA,INI-JKGLO+1)
-    IEND=JKGLO+ICEND-1
-    PRINT*,'IBL JKGLLO INI IEND ICEND NPROMA = ',IBL,JKGLO,INI,IEND,ICEND,NPROMA
-
-    DO JJ=1,ICEND
-      ZZCO2(JJ)=XCO2(JKGLO+JJ-1)/XRHOA(JKGLO+JJ-1)
-      ZQVM(JJ)=XQA(JKGLO+JJ-1)/XRHOA(JKGLO+JJ-1)
-    ENDDO
-
-    CALL ARO_GROUND_PARAM( KBL=IBL,KGPCOMP=INI,&
-     & KLON=ICEND,KST=1,KEND=ICEND, KSTEP=NSTEP,  &
-     & KRR=NRR,KSW=IBANDS,KSV=ISCAL,KDGUNG=1, KDGUXG=NI,KDLUNG= 1,KDLUXG= NJ,LD_SURFEX_KFROM=.FALSE.,&
-     & LD_MPA=.TRUE.,CCOUPLING='E',LDXFUMSE=.FALSE.,&
-     & KINDAT=NINDAT,PRHGMT=ZTIME,PTIMEC=ZTIMEC,PSOVR=ZTIME, PCOSDEL=0., PSINDEL=1.,  &
-     & PINDX=ZINDX(JKGLO:IEND),PINDY=ZINDY(JKGLO:IEND), &
-     & PUM=XU(JKGLO:IEND), &
-     & PVM=XV(JKGLO:IEND), &
-     & PTM=XTA(JKGLO:IEND),PQVM=ZQVM(1:ICEND),&
-     & PSVM=XSV(JKGLO:IEND,:), &
-     & PCCO2=ZZCO2(1),PRHODREF=XRHOA(JKGLO:IEND), &
-     & PPABSM=XPA(JKGLO:IEND), PSURF=XPS(JKGLO:IEND), &
-     & PTSTEP=XTSTEP_SURF,PZZ=XZREF(JKGLO:IEND),PZS=XZS(JKGLO:IEND), PZSEPS=ZZSEPS, &
-     & PMU0=COS(XZENITH(JKGLO:IEND)),PMU0N=COS(XZENITH2(JKGLO:IEND)),&
-     & PLON=ZLON(JKGLO:IEND),&
-     & PGEMU=SIN(ZLAT(JKGLO:IEND)),PSW_BANDS=XSW_BANDS,&
-     & PINPRR=XRAIN(JKGLO:IEND),PINPRS=XSNOW(JKGLO:IEND), &
-     & PINPRG=ZINPRG(JKGLO:IEND), &
-     & PFRTHDS=XLW(JKGLO:IEND),PFRSOSCDS=XSCA_SW(JKGLO:IEND,1:IBANDS), &
-     & PFRSODIDS=XDIR_SW(JKGLO:IEND,1:IBANDS),&
-     & PCFAQ= XPEQ_A_COEF(JKGLO:IEND),PCFATH=XPET_A_COEF(JKGLO:IEND),&
-     & PCFAU=XPEW_A_COEF(JKGLO:IEND), &
-     & PCFBQ=ZCFBQ(JKGLO:IEND),PCFBTH=XPET_B_COEF(JKGLO:IEND),&
-     & PCFBU=ZCFBU(JKGLO:IEND), &
-     & PCFBV=ZCFBV(JKGLO:IEND),&
-     & PSFTH=XSFTH(JKGLO:IEND),PSFRV=XSFTQ(JKGLO:IEND), &
-     & PSFSV=XSFTS(JKGLO:IEND,:),PSFCO2=XSFCO2(JKGLO:IEND), &
-     & PSFU=XSFU(JKGLO:IEND),PSFV=XSFV(JKGLO:IEND), &
-     & PDIR_ALB=XDIR_ALB(JKGLO:IEND,1:IBANDS),PSCA_ALB=XSCA_ALB(JKGLO:IEND,1:IBANDS), &
-     & PTSRAD=XTSRAD(JKGLO:IEND),PEMIS=XEMIS(JKGLO:IEND),LWNETF=ZLWNET(JKGLO:IEND))
-
-    IF (LLMSE_DIAG) &
-    CALL ARO_GROUND_DIAG( KBL=IBL,KGPCOMP= INI, &
-     & KLON=ICEND,KST=1,KEND=ICEND,KLEV=1,KORDER= 1,  &
-     & KDGUNG=1, KDGUXG=NI, KDLUNG=1,KDLUXG= NJ,OSURFEX_KFROM= .FALSE.,&
-     & PZS=XZS(JKGLO:IEND),PFEV=XSFTQ(JKGLO:IEND), &
-     & PUM=XU(JKGLO:IEND), &
-     & PVM=XV(JKGLO:IEND), &
-     & PHEIGHT=XZREF(JKGLO:IEND), &
-     & PLWNET=ZLWNET(JKGLO:IEND),PSWNET=ZSWNET,&
-     & PINDX=ZINDX(JKGLO:IEND),PINDY=ZINDY(JKGLO:IEND), &
-     & PQS=ZQSURF(JKGLO:IEND),PGZ0=ZGZ0(JKGLO:IEND),PGZ0H=ZGZ0H(JKGLO:IEND), &
-     & PT2M=ZZT2M(JKGLO:IEND),PQ2M=ZDUMMY(JKGLO:IEND),PRH2M=ZDUMMY(JKGLO:IEND), &
-     & PU10M=ZDUMMY(JKGLO:IEND),PV10M=ZDUMMY(JKGLO:IEND), &
-     & PU10N=ZDUMMY(JKGLO:IEND),PV10N=ZDUMMY(JKGLO:IEND), &
-     & PFCLL=ZDUMMY(JKGLO:IEND),PFCLN=ZDUMMY(JKGLO:IEND), &
-     & PFEVL=ZDUMMY(JKGLO:IEND),PFEVN=ZDUMMY(JKGLO:IEND), &
-     & PSSO_STDEV=ZDUMMY(JKGLO:IEND),PTWSNOW=ZDUMMY(JKGLO:IEND), &
-     & PBUDLW=ZDUMMY(JKGLO:IEND),PBUDSW=ZDUMMY(JKGLO:IEND), &
-     & PLE=ZDUMMY(JKGLO:IEND),PTOWN=ZDUMMY(JKGLO:IEND), &
-		 & PCD=ZDUMMY(JKGLO:IEND),PCH=ZDUMMY(JKGLO:IEND))
-                                           
-  ENDDO 
-!$OMP END PARALLEL DO
-
-
-       ! updates time
-       ZTIME = ZTIME + XTSTEP_SURF
-       CALL ADD_FORECAST_TO_DATE_SURF(IYEAR, IMONTH, IDAY, ZTIME)
-       !
-       ! ecrit Surface
-       !
-       !
-       IF (MOD(ZTIMEC,XTSTEP_OUTPUT) == 0. .AND. CTIMESERIES_FILETYPE/='NONE  ') THEN
-         PRINT*,'ECRITURE FICHIER', ZTIME,XTSTEP_OUTPUT,NSTEP,NSTOP     
-          !* name of the file
-          IF (CTIMESERIES_FILETYPE=="ASCII " .OR. &
-               CTIMESERIES_FILETYPE=="LFI   " .OR. &
-               CTIMESERIES_FILETYPE=="FA    "      ) THEN 
-            !
-            ZTIME_OUT  = ZTIME
-            IDAY_OUT   = IDAY
-            IMONTH_OUT = IMONTH
-            IYEAR_OUT  = IYEAR
-            !
-            IF(LOUT_TIMENAME)THEN
-              ! if true, change the name of output file at the end of a day
-              ! (ex: 19860502_00h00 -> 19860501_24h00)                     
-               IF(ZTIME==0.0)THEN
-                  ZTIME_OUT = 86400.
-                  IDAY_OUT   = IDAY-1
-                  IF(IDAY_OUT==0)THEN
-                     IMONTH_OUT = IMONTH - 1
-                     IF(IMONTH_OUT==0)THEN
-                        IMONTH_OUT=12
-                        IYEAR_OUT = IYEAR - 1
-                     ENDIF
-                     SELECT CASE (IMONTH_OUT)
-                            CASE(4,6,9,11)
-                                IDAY_OUT=30
-                            CASE(1,3,5,7:8,10,12)
-                                IDAY_OUT=31
-                            CASE(2)
-                                IF( ((MOD(IYEAR_OUT,4)==0).AND.(MOD(IYEAR_OUT,100)/=0)) .OR. (MOD(IYEAR_OUT,400)==0))THEN 
-                                   IDAY_OUT=29
-                                ELSE
-                                   IDAY_OUT=28
-                                ENDIF
-                     END SELECT
-                  ENDIF
-               ENDIF
-               !
+                            ZCO2(:,ID_FORC),ZCO2(:,ID_FORC+1),       &
+                            ZDIR(:,ID_FORC),ZDIR(:,ID_FORC+1),       &
+                            XZENITH+0.1,ZSUMZEN                      )
+#ifdef SFX_MPI
+    XTIME_CALC(3) = XTIME_CALC(3) + (MPI_WTIME() - XTIME1)
+    XTIME1 = MPI_WTIME()
+#endif
+    !
+    IF(LADAPT_SW)THEN
+      !
+      ! coherence between solar zenithal angle and radiation
+      ! when solar beam close to horizontal -> reduction of direct radiation to
+      ! the benefit of scattered radiation
+      ! when pi/2 - 0.1 < ZENITH < pi/2 - 0.05 => weight of direct to scattered radiation decreases linearly with zenith 
+      ! when pi/2 - 0.05 < ZENITH => all the direct radiation is converted to scattered radiation
+      ! coherence between solar zenithal angle and radiation
+      !
+      ZCOEF(:) = (XPI/2. - XZENITH(:) - 0.05) / 0.05
+      ZCOEF(:) = MAX(MIN(ZCOEF,1.),0.)
+      DO JLOOP=1,SIZE(XDIR_SW,2)
+        XSCA_SW(:,JLOOP) = XSCA_SW(:,JLOOP) + XDIR_SW(:,JLOOP) * (1 - ZCOEF)
+        XDIR_SW(:,JLOOP) = XDIR_SW(:,JLOOP) * ZCOEF(:)
+      ENDDO
+      !
+    ELSE
+      !
+      ZSW(:) = 0.
+      DO JLOOP=1,SIZE(XDIR_SW,2)
+        ZSW(:) = ZSW(:) + XDIR_SW(:,JLOOP) + XSCA_SW(:,JLOOP)
+      END DO
+      WHERE (ZSW(:)>0.)
+        XZENITH  = MIN (XZENITH ,XPI/2.-0.01)
+        XZENITH2 = MIN (XZENITH2,XPI/2.-0.01)
+      ELSEWHERE
+        XZENITH  = MAX (XZENITH ,XPI/2.)
+        XZENITH2 = MAX (XZENITH2,XPI/2.)
+      END WHERE
+      !
+    ENDIF       
+    !
+    ! updates time
+    ZTIMEC= ZTIMEC+XTSTEP_SURF
+    IF (LCOUPL_TOPD) LTOPD_STEP = ( MOD((((JFORC_STEP-1)*INB_ATM)+JSURF_STEP),NNB_TOPD) == 0 )
+    !
+    ! run Surface
+    !
+#ifdef SFX_MPI
+    XTIME_CALC(4) = XTIME_CALC(4) + (MPI_WTIME() - XTIME1)
+#endif
+    !
+    CALL IO_BUFF_CLEAN
+    !
+    IF(LOASIS)THEN
+     ! Receive fields to other models proc by proc
+     CALL SFX_OASIS_RECV_OL(YSC%FM%F, YSC%IM, YSC%SM%S, YSC%U, YSC%WM%W,               &
+                            CSURF_FILETYPE, INI, IBANDS, ZTIMEC, XTSTEP_SURF, XZENITH, &
+                            XSW_BANDS, XTSRAD, XDIR_ALB, XSCA_ALB, XEMIS, XTSURF   )
+    ENDIF
+    !
+#ifdef SFX_MPI
+    XTIME1 = MPI_WTIME()
+#endif
+    !
+    IF(GSHADOWS) THEN 
+      CALL SLOPE_RADIATIVE_EFFECT(XTSTEP_SURF, XZENITH, XAZIM, XPS, XTA, XRAIN, XDIR_SW, XLW, &
+                                  XZS_THREAD, XZS_XY_THREAD, XSLOPANG_THREAD, XSLOPAZI_THREAD,&
+                                  XSURF_TRIANGLE_THREAD)
+    END IF
+    !
+    CALL COUPLING_SURF_ATM_n(YSC, CSURF_FILETYPE, 'E', ZTIMEC, XTSTEP_SURF, IYEAR, IMONTH, IDAY, ZTIME, &
+                             INI, NSCAL, IBANDS, XTSUN, XZENITH, XZENITH2, XAZIM, XZREF, XUREF,         &
+                             XZS, XU, XV, XQA, XTA, XRHOA, XSV, XCO2, CSV, XRAIN, XSNOW, XLW, XDIR_SW,  &
+                             XSCA_SW, XSW_BANDS, XPS, XPA, XSFTQ, XSFTH, XSFTS, XSFCO2, XSFU, XSFV,     &
+                             XTSRAD, XDIR_ALB, XSCA_ALB, XEMIS, XTSURF, XZ0, XZ0H, XQSURF, XPEW_A_COEF, &
+                             XPEW_B_COEF,XPET_A_COEF,XPEQ_A_COEF,XPET_B_COEF,XPEQ_B_COEF, YTEST      )
+    !
+#ifdef SFX_MPI
+    XTIME_CALC(5) = XTIME_CALC(5) + (MPI_WTIME() - XTIME1)
+#endif
+    !
+#ifdef SFX_MPI
+    XTIME1 = MPI_WTIME()
+#endif
+    !
+    IF(LOASIS)THEN
+     ! Send fields to other models proc by proc
+     CALL SFX_OASIS_SEND_OL(YSC%FM%F, YSC%IM, YSC%SM%S, YSC%U, YSC%WM%W, CSURF_FILETYPE,INI,ZTIMEC,XTSTEP_SURF)
+    ENDIF
+    !
+    ZTIME = ZTIME + XTSTEP_SURF
+    CALL ADD_FORECAST_TO_DATE_SURF(IYEAR, IMONTH, IDAY, ZTIME)
+#ifdef SFX_MPI
+    XTIME_CALC(6) = XTIME_CALC(6) + (MPI_WTIME() - XTIME1)
+    !
+    XTIME1 =  MPI_WTIME()
+#endif
+    ! ecrit Surface
+    !
+    IF ( LCOUPL_TOPD .AND. LTOPD_STEP ) THEN
+      !
+      IF (.NOT.ALLOCATED(NYEAR))  ALLOCATE(NYEAR(NNB_TOPD_STEP))
+      IF (.NOT.ALLOCATED(NMONTH)) ALLOCATE(NMONTH(NNB_TOPD_STEP))
+      IF (.NOT.ALLOCATED(NDAY))   ALLOCATE(NDAY(NNB_TOPD_STEP))
+      IF (.NOT.ALLOCATED(NH))     ALLOCATE(NH(NNB_TOPD_STEP))
+      IF (.NOT.ALLOCATED(NM))     ALLOCATE(NM(NNB_TOPD_STEP))
+      !
+      NYEAR (NTOPD_STEP) = IYEAR
+      NMONTH(NTOPD_STEP) = IMONTH
+      NDAY  (NTOPD_STEP) = IDAY
+      NH    (NTOPD_STEP) = INT(ZTIME/3600.)
+      NM    (NTOPD_STEP) = INT((ZTIME-NH(NTOPD_STEP)*3600.)/60.)
+      !
+      IF ( NM(NTOPD_STEP)==60 ) THEN
+        !
+        NM(NTOPD_STEP) = 0
+        NH(NTOPD_STEP) = NH(NTOPD_STEP)+1
+        !
+      ENDIF
+      !
+      IF ( NH(NTOPD_STEP)==24 ) THEN
+        !
+        NH  (NTOPD_STEP) = 0
+        NDAY(NTOPD_STEP) = NDAY(NTOPD_STEP)+1
+        !
+        !!AJOUT BEC 
+        SELECT CASE (NMONTH(NTOPD_STEP))
+          CASE(4,6,9,11)
+            IF ( NDAY(NTOPD_STEP)==31 ) THEN
+              NMONTH(NTOPD_STEP) = NMONTH(NTOPD_STEP)+1
+              NDAY  (NTOPD_STEP) = 1
+            ENDIF
+          CASE(1,3,5,7:8,10)
+            IF ( NDAY(NTOPD_STEP)==32 ) THEN
+              NMONTH(NTOPD_STEP) = NMONTH(NTOPD_STEP)+1
+              NDAY  (NTOPD_STEP) = 1
+            ENDIF
+          CASE(12)
+            IF ( NDAY(NTOPD_STEP)==32 ) THEN
+              NYEAR (NTOPD_STEP) = NYEAR(NTOPD_STEP)+1
+              NMONTH(NTOPD_STEP) = 1
+              NDAY  (NTOPD_STEP) = 1
+            ENDIF
+          CASE(2)
+            IF( MOD(NYEAR(NTOPD_STEP),4)==0 .AND. MOD(NYEAR(NTOPD_STEP),100)/=0 .OR. MOD(NYEAR(NTOPD_STEP),400)==0 ) THEN 
+              IF (NDAY(NTOPD_STEP)==30) THEN
+                NMONTH(NTOPD_STEP) = NMONTH(NTOPD_STEP)+1
+                NDAY  (NTOPD_STEP) = 1
+              ENDIF
+            ELSE
+              IF (NDAY(NTOPD_STEP)==29) THEN
+                NMONTH(NTOPD_STEP) = NMONTH(NTOPD_STEP)+1
+                NDAY  (NTOPD_STEP) = 1
+              ENDIF
+            ENDIF
+        END SELECT
+        !
+      ENDIF
+      !
+      ! * 2. Stocking date of each time step
+      !
+      NTOPD_STEP = NTOPD_STEP + 1 
+      !     
+    ENDIF
+    !
+    IF (MOD(ZTIMEC,XTSTEP_OUTPUT) == 0. .AND. CTIMESERIES_FILETYPE/='NONE  ') THEN
+      !
+      IF (NRANK==NPIO) THEN
+        !
+        !* name of the file
+        IF (CTIMESERIES_FILETYPE=="ASCII " .OR. &
+            CTIMESERIES_FILETYPE=="LFI   " .OR. &
+            CTIMESERIES_FILETYPE=="FA    " .OR. &
+            CTIMESERIES_FILETYPE=="NC    "    ) THEN  
+          !
+          !
+          ZTIME_OUT  = ZTIME
+          IDAY_OUT   = IDAY
+          IMONTH_OUT = IMONTH
+          IYEAR_OUT  = IYEAR
+          !
+          IF(LOUT_TIMENAME)THEN
+            ! if true, change the name of output file at the end of a day
+            ! (ex: 19860502_00h00 -> 19860501_24h00)                     
+            IF(ZTIME==0.0)THEN
+              ZTIME_OUT = 86400.
+              IDAY_OUT   = IDAY-1
+              IF(IDAY_OUT==0)THEN
+                IMONTH_OUT = IMONTH - 1
+                IF(IMONTH_OUT==0)THEN
+                  IMONTH_OUT=12
+                  IYEAR_OUT = IYEAR - 1
+                ENDIF
+                SELECT CASE (IMONTH_OUT)
+                  CASE(4,6,9,11)
+                    IDAY_OUT=30
+                  CASE(1,3,5,7:8,10,12)
+                    IDAY_OUT=31
+                  CASE(2)
+                    IF( ((MOD(IYEAR_OUT,4)==0).AND.(MOD(IYEAR_OUT,100)/=0)) .OR. (MOD(IYEAR_OUT,400)==0))THEN 
+                      IDAY_OUT=29
+                    ELSE
+                      IDAY_OUT=28
+                    ENDIF
+                END SELECT
+              ENDIF
             ENDIF
             !
-            WRITE(YTAG,FMT='(I4.4,I2.2,I2.2,A1,I2.2,A1,I2.2)') IYEAR_OUT,IMONTH_OUT,IDAY_OUT,&
-                   '_',INT(ZTIME_OUT/3600.),'h',NINT(ZTIME_OUT)/60-60*INT(ZTIME_OUT/3600.)  
-            CFILEOUT    = ADJUSTL(ADJUSTR(CSURFFILE)//'.'//YTAG//'.txt')
-            CFILEOUT_LFI= ADJUSTL(ADJUSTR(CSURFFILE)//'.'//YTAG)
-            CFILEOUT_FA = ADJUSTL(ADJUSTR(CSURFFILE)//'.'//YTAG//'.fa')
-
-            IF (CTIMESERIES_FILETYPE=='FA    ') THEN
-              IDATEF(1)=IYEAR
-              IDATEF(2)=IMONTH
-              IDATEF(3)=IDAY
-              IDATEF(4)=NINT(ZTIME/3600.) 
-              IDATEF(5)=NINT(ZTIME/60.) - IDATEF(4) * 60 
-              IDATEF(6)=1 
-              IDATEF(7:11)=0                      
-              CALL FAITOU(IRET,NUNIT_FA,.TRUE.,CFILEOUT_FA,'NEW',.TRUE.,.FALSE.,IVERBFA,0,INB,CDNOMC) 
-              CALL FANDAR(IRET,NUNIT_FA,IDATEF)
-
-            END IF
-          END IF
+          ENDIF
           !
-          XSTARTW = XSTARTW + 1
-          NWRITE  = NWRITE  + 1
-          LTIME_WRITTEN(:)=.FALSE.          
-          CALL IO_BUFF_CLEAN_N
-!         Attention codÃ© pour NPROC=1 uniquement
-!          CALL ARO_SURF_DIAG(.TRUE.,NSTOP,NSTEP,NSTEP+1,1)
+          WRITE(YTAG,FMT='(I4.4,I2.2,I2.2,A1,I2.2,A1,I2.2)') IYEAR_OUT,IMONTH_OUT,IDAY_OUT,&
+                '_',INT(ZTIME_OUT/3600.),'h',NINT(ZTIME_OUT)/60-60*INT(ZTIME_OUT/3600.)  
+          CFILEOUT    = ADJUSTL(ADJUSTR(CSURFFILE)//'.'//YTAG//'.txt')
+          CFILEOUT_LFI= ADJUSTL(ADJUSTR(CSURFFILE)//'.'//YTAG)
+          CFILEOUT_FA = ADJUSTL(ADJUSTR(CSURFFILE)//'.'//YTAG//'.fa')
+          CFILEOUT_NC = ADJUSTL(ADJUSTR(CSURFFILE)//'.'//YTAG//'.nc')
           !
           IF (CTIMESERIES_FILETYPE=='FA    ') THEN
-            CALL FAIRME(IRET,NUNIT_FA,'UNKNOWN')
+#ifdef SFX_FA                  
+            LFANOCOMPACT = LDIAG_FA_NOCOMPACT
+            IDATEF(1)= IYEAR!_OUT
+            IDATEF(2)= IMONTH!_OUT
+            IDATEF(3)= IDAY!_OUT
+            !ZTIME instead of ZTIME_OUT (FA XRD39 do not like 24h)
+            IDATEF(4)= FLOOR(ZTIME/3600.)
+            IDATEF(5)= FLOOR(ZTIME/60.) - IDATEF(4) * 60 
+            IDATEF(6)= NINT(ZTIME) - IDATEF(4) * 3600 - IDATEF(5) * 60
+            IDATEF(7:11) = 0
+            NUNIT_FA = 19
+            IF (CSURF_FILETYPE/='FA    ') THEN
+              CALL WRITE_HEADER_FA(YSC%GCP, YSC%UG%G%CGRID, YSC%UG%XGRID_FULL_PAR, CSURF_FILETYPE,'ALL')
+            ELSE
+              CALL FAITOU(IRET,NUNIT_FA,.TRUE.,CFILEOUT_FA,'UNKNOWN',.TRUE.,.FALSE.,IVERBFA,0,INB,CDNOMC)
+            ENDIF
+            CALL FANDAR(IRET,NUNIT_FA,IDATEF)
+#endif            
           END IF
-          !* add informations in the file
-          IF (CTIMESERIES_FILETYPE=='LFI   ' .AND. LMNH_COMPATIBLE) CALL WRITE_HEADER_MNH
-       ENDIF
-       NSTEP=NSTEP+1
-       !
-   END DO
-   !
-   IF (LPRINT) THEN
-      IF (MOD(ZTIMEC,XDAY) == 0.) THEN
-         ICOUNT = ICOUNT + 1
-         WRITE(*,'(A7,I4,A2,I4)')'  DAY :',ICOUNT,' /',INT(ZDURATION/XDAY)
+          !
+        END IF
+        !
+        XSTARTW = XSTARTW + 1
+        NWRITE  = NWRITE  + 1
+        LTIME_WRITTEN=.FALSE.
+        !
       ENDIF
-   ENDIF
-   !
+      !
+#ifdef SFX_MPI
+      XTIME_WRITE(1) = XTIME_WRITE(1) + (MPI_WTIME() - XTIME1)
+#endif
+      !
+      INW = 1
+      !
+      IF ( LXIOS .AND. .NOT. LXIOS_DEF_CLOSED ) INW = 2
+      !
+      LDEF_nc = .FALSE. 
+      IF (CTIMESERIES_FILETYPE=="NC    ") THEN
+        LDEF_nc = .TRUE.
+        INW = 2
+        CALL INIT_OUTPUT_NC_n (YSC%TM%BDD, YSC%CHE, YSC%CHN, YSC%CHU, YSC%SM%DTS, &
+                               YSC%TM%DTT, YSC%DTZ, YSC%IM, YSC%UG, YSC%U, YSC%DUO%CSELECT)
+      ENDIF
+      !
+      LDEF_ol = .FALSE.
+      IF (CTIMESERIES_FILETYPE=="OFFLIN".AND.LFIRST_WRITE) THEN
+        LDEF_ol = .TRUE.
+        INW = 2
+      ENDIF
+      !
+      IDX_W = 0
+      !
+      DO JNW = 1,INW
+        !
+        CALL IO_BUFF_CLEAN
+        !
+#ifdef SFX_MPI
+        XTIME1 =  MPI_WTIME()
+#endif
+        IF (LXIOS) THEN 
+#ifdef WXIOS
+          NTIMESTEP=INT(ZTIMEC/XTSTEP_OUTPUT + 1.)
+#endif
+        ENDIF
+        CALL WRITE_SURF_ATM_n(YSC, CTIMESERIES_FILETYPE,'ALL',LLAND_USE)
+#ifdef SFX_MPI
+        XTIME_WRITE(2) = XTIME_WRITE(2) + (MPI_WTIME() - XTIME1)
+        XTIME1 =  MPI_WTIME()
+#endif
+        CALL DIAG_SURF_ATM_n(YSC, CTIMESERIES_FILETYPE)
+#ifdef SFX_MPI
+        XTIME_WRITE(3) = XTIME_WRITE(3) + (MPI_WTIME() - XTIME1)
+        XTIME1 =  MPI_WTIME()
+#endif
+        CALL WRITE_DIAG_SURF_ATM_n(YSC, CTIMESERIES_FILETYPE,'ALL')
+        !
+        IF (LXIOS) THEN 
+#ifdef WXIOS
+          IF (.NOT. LXIOS_DEF_CLOSED) THEN 
+            CALL XIOS_CLOSE_CONTEXT_DEFINITION()
+            LXIOS_DEF_CLOSED=.TRUE.
+          ENDIF
+          CALL XIOS_UPDATE_CALENDAR(NTIMESTEP)
+#endif
+        ENDIF
+        !      
+#ifdef SFX_MPI
+        XTIME_WRITE(4) = XTIME_WRITE(4) + (MPI_WTIME() - XTIME1)
+#endif
+        !
+        LDEF_nc = .FALSE.
+        LDEF_ol = .FALSE.
+        !
+        NCPT_WRITE = 0
+        !
+        LFIRST_WRITE = .FALSE.
+        !
+      ENDDO
+      !
+      IF (LCOUPL_TOPD .AND. NTOPD_STEP > NNB_TOPD_STEP) THEN
+        !
+        ! Writing of file resulting of coupling with TOPMODEL or routing ****
+        CALL WRITE_DISCHARGE_FILE(CSURF_FILETYPE,'q_total.txt','FORMATTED',&
+                                  NYEAR,NMONTH,NDAY,NH,NM,XQTOT)
+        CALL WRITE_DISCHARGE_FILE(CSURF_FILETYPE,'q_runoff.txt','FORMATTED',&
+                                  NYEAR,NMONTH,NDAY,NH,NM,XQB_RUN)
+        CALL WRITE_DISCHARGE_FILE(CSURF_FILETYPE,'q_drainage.txt','FORMATTED',&
+                                  NYEAR,NMONTH,NDAY,NH,NM,XQB_DR)
+        ! Writing of budget files 
+        IF (LBUDGET_TOPD) CALL WRITE_BUDGET_COUPL_ROUT
+        !
+      ENDIF
+      !
+#ifdef SFX_MPI
+      XTIME1 =  MPI_WTIME()
+#endif
+      !
+      IF (NRANK==NPIO) THEN
+        IF (CTIMESERIES_FILETYPE=='FA    ') THEN
+#ifdef SFX_FA                
+          CALL FAIRME(IRET,NUNIT_FA,'UNKNOWN')
+#endif          
+        END IF
+        !* add informations in the file
+        IF (CTIMESERIES_FILETYPE=='LFI   ' .AND. LMNH_COMPATIBLE) CALL WRITE_HEADER_MNH
+      ENDIF
+#ifdef SFX_MPI
+      XTIME_WRITE(5) = XTIME_WRITE(5) + (MPI_WTIME() - XTIME1)
+#endif
+      !
+    ENDIF
+    !
+  END DO
+  !
+  IF (NRANK==NPIO) THEN
+    IF (LPRINT) THEN
+      IF (MOD(ZTIMEC,XDAY) == 0.) THEN
+        ICOUNT = ICOUNT + 1
+        CALL WLOG_MPI('SFX DAY :',KLOG=ICOUNT,KLOG2=INT(ZDURATION/XDAY))
+        WRITE(*,'(A10,I5,A2,I5)')'SFX  DAY :',ICOUNT,' /',INT(ZDURATION/XDAY)
+      ENDIF
+    ENDIF
+  ENDIF
+  !
 END DO
-  PRINT*,'fin run XTSRAD=',XTSRAD
-  PRINT*,'fin run XEMIS=',XEMIS
-  PRINT*,'fin run XDIR_ALB=',XDIR_ALB
-  PRINT*,'fin run XSCA_ALB=',XSCA_ALB
+!
+ CALL WLOG_MPI(' ')
+ CALL WLOG_MPI('OL_READ_ATM ',PLOG=XTIME_CALC(1))
+ CALL WLOG_MPI('SUNPOS ',PLOG=XTIME_CALC(2))
+ CALL WLOG_MPI('OL_TIME_INTERP_ATM ',PLOG=XTIME_CALC(3))
+ CALL WLOG_MPI('')
+ CALL WLOG_MPI('ZENITH ',PLOG=XTIME_CALC(4))
+ CALL WLOG_MPI('')
+ CALL WLOG_MPI('COUPLING_SURF_ATM ',PLOG=XTIME_CALC(5))
+ CALL WLOG_MPI('')
+ CALL WLOG_MPI('ADD_FORECAST_TO_DATE_SURF ',PLOG=XTIME_CALC(6))
+ CALL WLOG_MPI('DEF_DATE ',PLOG=XTIME_WRITE(1))
+ CALL WLOG_MPI('')
+ CALL WLOG_MPI('WRITE_SURF_ATM ',PLOG=XTIME_WRITE(2))
+ CALL WLOG_MPI('DIAG_SURF_ATM ',PLOG=XTIME_WRITE(3))
+ CALL WLOG_MPI('WRITE_DIAG_SURF_ATM ',PLOG=XTIME_WRITE(4))
+ CALL WLOG_MPI('')
+ CALL WLOG_MPI('CLOSE FILES ',PLOG=XTIME_WRITE(5))
+ CALL WLOG_MPI('')
+!
+IF (CFORCING_FILETYPE=='ASCII ' .OR. CFORCING_FILETYPE=='BINARY') &
+        CALL OPEN_CLOSE_BIN_ASC_FORC('CLOSE',CFORCING_FILETYPE,'R')
+!
+IF (CFORCING_FILETYPE=='NETCDF') CALL CLOSE_FILEIN_OL
+IF (CTIMESERIES_FILETYPE=='OFFLIN') CALL CLOSE_FILEOUT_OL
 !
 ! --------------------------------------------------------------------------------------
 !
@@ -776,67 +1259,119 @@ END DO
 !            ------------------
 !
 IF ( LRESTART ) THEN
-  !* name of the file
-  CFILEOUT    = ADJUSTL(ADJUSTR(CSURFFILE)//'.txt')
-  CFILEOUT_LFI= CSURFFILE
-  CFILEOUT_FA = ADJUSTL(ADJUSTR(CSURFFILE)//'.fa')
-
-  !* opens the file
-  IF (CSURF_FILETYPE=='FA    ') THEN
-    LFANOCOMPACT = .TRUE.
-    IDATEF(1)=IYEAR
-    IDATEF(2)=IMONTH
-    IDATEF(3)=IDAY
-    IDATEF(4)=NINT(ZTIME/3600.) 
-    IDATEF(5)=NINT(ZTIME/60.) - IDATEF(4) * 60 
-    IDATEF(6)=1 
-    IDATEF(7:11)=0  
-    CALL FAITOU(IRET,NUNIT_FA,.TRUE.,CFILEOUT_FA,'NEW',.TRUE.,.FALSE.,IVERBFA,0,INB,CDNOMC)
-    CALL FANDAR(IRET,NUNIT_FA,IDATEF)
-  END IF
-
   !
-  CALL FLAG_UPDATE(YSURFEX_ARO_CUR%IM%DGI, &
-                  &YSURFEX_ARO_CUR%DGU,    &
-                  &.FALSE.,.TRUE.,.FALSE.,.FALSE.)
+  LFIRST_WRITE = .TRUE.
   !
-  !* writes into the file
-  CALL IO_BUFF_CLEAN_N
-  CALL WRITE_SURF_ATM_N(YSURFEX_ARO_CUR,CSURF_FILETYPE,'ALL',LLAND_USE)
-  IF(CSURF_FILETYPE/='FA    ')THEN
-     CALL FLAG_DIAG_UPDATE(&
-                           YSURFEX_ARO_CUR%FM%CHF,&
-                           YSURFEX_ARO_CUR%IM%CHI,&
-                           YSURFEX_ARO_CUR%SM%CHS,&
-                           YSURFEX_ARO_CUR%TM%CHT,&
-                           YSURFEX_ARO_CUR%WM%CHW,&
-                           YSURFEX_ARO_CUR%IM%DGEI,&
-                           YSURFEX_ARO_CUR%FM%DGF,&
-                           YSURFEX_ARO_CUR%IM%DGI,&
-                           YSURFEX_ARO_CUR%FM%DGMF,&
-                           YSURFEX_ARO_CUR%IM%DGMI,&
-                           YSURFEX_ARO_CUR%TM%DGMTO,&
-                           YSURFEX_ARO_CUR%SM%DGO,&
-                           YSURFEX_ARO_CUR%SM%DGS,&
-                           YSURFEX_ARO_CUR%SM%DGSI,&
-                           YSURFEX_ARO_CUR%DGU,&
-                           YSURFEX_ARO_CUR%TM%DGT,&
-                           YSURFEX_ARO_CUR%WM%DGW,&
-                           YSURFEX_ARO_CUR%IM%I,&
-                           YSURFEX_ARO_CUR%U,&
-                           .FALSE.,.TRUE.,0,.FALSE.,.FALSE.,.FALSE.,&
-                           .FALSE.,0,0,.FALSE.,.FALSE.,.FALSE.,&
-                           .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
-                           .FALSE.,.FALSE.)
-     CALL WRITE_DIAG_SURF_ATM_N(YSURFEX_ARO_CUR,CSURF_FILETYPE,'ALL')
+  IF (NRANK==NPIO) THEN
+    !* name of the file
+    CFILEOUT    = ADJUSTL(ADJUSTR(CSURFFILE)//'.txt')
+    CFILEOUT_LFI= CSURFFILE
+    CFILEOUT_FA = ADJUSTL(ADJUSTR(CSURFFILE)//'.fa')
+    CFILEOUT_NC = ADJUSTL(ADJUSTR(CSURFFILE)//'.nc')
+
+    !* opens the file
+    IF (CSURF_FILETYPE=='FA    ') THEN
+#ifdef SFX_FA            
+      LFANOCOMPACT = .TRUE.
+      IDATEF(1)= IYEAR
+      IDATEF(2)= IMONTH
+      IDATEF(3)= IDAY
+      IDATEF(4)= FLOOR(ZTIME/3600.)
+      IDATEF(5)= FLOOR(ZTIME/60.) - IDATEF(4) * 60  
+      IDATEF(6)= NINT(ZTIME) - IDATEF(4) * 3600 - IDATEF(5) * 60
+      IDATEF(7:11) = 0   
+      NUNIT_FA = 19 
+      CALL FAITOU(IRET,NUNIT_FA,.TRUE.,CFILEOUT_FA,'UNKNOWN',.TRUE.,.FALSE.,IVERBFA,0,INB,CDNOMC)
+      CALL FANDAR(IRET,NUNIT_FA,IDATEF)
+#endif      
+    END IF
+    !
   ENDIF
+  !
+  INW = 1
+  IF (CSURF_FILETYPE=="NC    ") INW = 2
+  !
+  LDEF_nc = .TRUE.
+  LDEF_ol = .TRUE.
+  !
+  IF (ASSOCIATED(YSC%DUO%CSELECT)) DEALLOCATE(YSC%DUO%CSELECT)
+  ALLOCATE(YSC%DUO%CSELECT(0))
+  !
+  IF (CSURF_FILETYPE=="NC    ") THEN
+    CALL INIT_OUTPUT_NC_n (YSC%TM%BDD, YSC%CHE, YSC%CHN, YSC%CHU, YSC%SM%DTS, YSC%TM%DTT, &
+                           YSC%DTZ, YSC%IM, YSC%UG, YSC%U, YSC%DUO%CSELECT)
+  ENDIF
+  !
+  DO JNW = 1,INW
+    !
+    CALL IO_BUFF_CLEAN
+    !
+    CALL FLAG_UPDATE(YSC%IM%ID%O, YSC%DUO,.FALSE.,.TRUE.,.FALSE.,.FALSE.)
+    !
+    IF (LRESTART_2M) THEN
+      I2M       = 1
+      GPGD_ISBA = .TRUE.
+    ELSE
+      I2M       = 0
+      GPGD_ISBA = .FALSE.
+    ENDIF
+    GFRAC                  = .TRUE.
+    GDIAG_GRID             = .TRUE.
+    GSURF_BUDGET           = .FALSE.
+    GRAD_BUDGET            = .FALSE.
+    GCOEF                  = .FALSE.
+    GSURF_VARS             = .FALSE.
+    IBEQ                   = 0
+    IDSTEQ                 = 0
+    GDIAG_OCEAN            = .FALSE.
+    GDIAG_SEAICE           = .FALSE.
+    GWATER_PROFILE         = .FALSE.
+    GSURF_EVAP_BUDGET      = .FALSE.
+    GFLOOD                 = .FALSE.
+    GCH_NO_FLUX_ISBA       = .FALSE.
+    GSURF_MISC_BUDGET_ISBA = .FALSE.
+    GPGD_TEB               = .FALSE.
+    GSURF_MISC_BUDGET_TEB  = .FALSE.  
+    !
+    CALL FLAG_DIAG_UPDATE(YSC%FM, YSC%IM, YSC%SM, YSC%TM, YSC%WM, YSC%DUO, YSC%U, YSC%SV, &
+                          GFRAC, GDIAG_GRID, I2M, GSURF_BUDGET, GRAD_BUDGET, GCOEF,  &
+                          GSURF_VARS, IBEQ, IDSTEQ, GDIAG_OCEAN, GDIAG_SEAICE,       &
+                          GWATER_PROFILE, GSURF_EVAP_BUDGET, GFLOOD,  GPGD_ISBA,     &
+                          GCH_NO_FLUX_ISBA, GSURF_MISC_BUDGET_ISBA, GPGD_TEB,        &
+                          GSURF_MISC_BUDGET_TEB    )
+    !
+    YSC%DUO%LSNOWDIMNC = .FALSE.
+    !
+    !* writes into the file
+    CALL WRITE_SURF_ATM_n(YSC, CSURF_FILETYPE,'ALL',LLAND_USE)
+    IF(CSURF_FILETYPE/='FA    ' .OR. LRESTART_2M) THEN
+       CALL WRITE_DIAG_SURF_ATM_n(YSC, CSURF_FILETYPE,'ALL')
+    ENDIF
+    !
+    LDEF_nc = .FALSE.
+    LDEF_ol = .FALSE.
+    !
+    NCPT_WRITE = 0
+    !
+    LFIRST_WRITE = .FALSE.
+    !
+  ENDDO
+  !
   !* closes the file
-  IF (CSURF_FILETYPE=='FA    ') THEN
-    CALL FAIRME(IRET,NUNIT_FA,'UNKNOWN')
-  END IF
-  !* add informations in the file
-  IF (CSURF_FILETYPE=='LFI   ' .AND. LMNH_COMPATIBLE) CALL WRITE_HEADER_MNH
-
+  IF (NRANK==0 ) THEN
+    IF (CSURF_FILETYPE=='FA    ') THEN
+#ifdef SFX_FA            
+      CALL FAIRME(IRET,NUNIT_FA,'UNKNOWN')
+#endif      
+    END IF
+    !* add informations in the file
+    IF (CSURF_FILETYPE=='LFI   ' .AND. LMNH_COMPATIBLE) CALL WRITE_HEADER_MNH
+    !
+  ENDIF
+  !
+  IF (LCOUPL_TOPD .AND. NTOPD_STEP > NNB_TOPD_STEP) &
+          CALL PREP_RESTART_COUPL_TOPD(YSC%UG, YSC%U, CSURF_FILETYPE,INI)
+  !
 END IF
 !
 ! --------------------------------------------------------------------------------------
@@ -845,69 +1380,149 @@ END IF
 !            ------------
 !
 IF ( LINQUIRE ) THEN
-!
-   ALLOCATE( ZSEA       ( INI ) )
-   ALLOCATE( ZWATER     ( INI ) )
-   ALLOCATE( ZNATURE    ( INI ) )
-   ALLOCATE( ZTOWN      ( INI ) )
-   ALLOCATE( ZT2M       ( INI ) )
-   ALLOCATE( ZQ2M       ( INI ) )
-   ALLOCATE( ZZ0        ( INI ) )
-   ALLOCATE( ZZ0H       ( INI ) )
-   ALLOCATE( ZQS_SEA    ( INI ) )
-   ALLOCATE( ZQS_WATER  ( INI ) )
-   ALLOCATE( ZQS_NATURE ( INI ) )
-   ALLOCATE( ZQS_TOWN   ( INI ) )
-   ALLOCATE( ZPSNG      ( INI ) )
-   ALLOCATE( ZPSNV      ( INI ) )
-   ALLOCATE( ZZ0EFF     ( INI ) )
-   ALLOCATE( ZZS        ( INI ) )
-   !
-  ! CALL GET_SURF_VAR_n(CSURF_FILETYPE,INI,PSEA=ZSEA,PWATER=ZWATER,PNATURE=ZNATURE,PTOWN=ZTOWN, &
-  !                      PT2M=ZT2M,PQ2M=ZQ2M,PZ0=ZZ0,PZ0H=ZZ0H,PZ0EFF=ZZ0EFF,PQS_SEA=ZQS_SEA,    &
-  !                      PQS_WATER=ZQS_WATER,PQS_NATURE=ZQS_NATURE,PQS_TOWN=ZQS_TOWN,            &
-  !                      PPSNG=ZPSNG,PPSNV=ZPSNV,PZS=ZZS                                         ) 
-   !
-   WRITE(*,'(A32,I4,A3,I4)') ' GRID BOXES CONTAINING SEA    : ',COUNT( ZSEA    (:) > 0. ),' / ',INI
-   WRITE(*,'(A32,I4,A3,I4)') ' GRID BOXES CONTAINING WATER  : ',COUNT( ZWATER  (:) > 0. ),' / ',INI
-   WRITE(*,'(A32,I4,A3,I4)') ' GRID BOXES CONTAINING NATURE : ',COUNT( ZNATURE (:) > 0. ),' / ',INI
-   WRITE(*,'(A32,I4,A3,I4)') ' GRID BOXES CONTAINING TOWN   : ',COUNT( ZTOWN   (:) > 0. ),' / ',INI
-   WRITE(*,*)'ZZ0    = ',ZZ0
-   WRITE(*,*)'ZZ0EFF = ',ZZ0EFF
-   WRITE(*,*)'ZZS = ',ZZS
-   WRITE(*,*)'MINVAL(ZZS) = ',MINVAL(ZZS),' MAXVAL(ZZS) = ',MAXVAL(ZZS)
-   !
+  !
+  ALLOCATE( ZSEA       ( INI ) )
+  ALLOCATE( ZWATER     ( INI ) )
+  ALLOCATE( ZNATURE    ( INI ) )
+  ALLOCATE( ZTOWN      ( INI ) )
+  ALLOCATE( ZT2M       ( INI ) )
+  ALLOCATE( ZQ2M       ( INI ) )
+  ALLOCATE( ZZ0        ( INI ) )
+  ALLOCATE( ZZ0H       ( INI ) )
+  ALLOCATE( ZQS_SEA    ( INI ) )
+  ALLOCATE( ZQS_WATER  ( INI ) )
+  ALLOCATE( ZQS_NATURE ( INI ) )
+  ALLOCATE( ZQS_TOWN   ( INI ) )
+  ALLOCATE( ZQS        ( INI ) )
+  ALLOCATE( ZPSNG      ( INI ) )
+  ALLOCATE( ZPSNV      ( INI ) )
+  ALLOCATE( ZZ0EFF     ( INI ) )
+  ALLOCATE( ZZS        ( INI ) )
+  !
+  ISERIES = 0
+  CALL GET_SURF_VAR_n(YSC%FM, YSC%IM, YSC%SM, YSC%TM, YSC%WM, YSC%DUO, YSC%DU,  YSC%UG, YSC%U, YSC%USS, &
+                      CSURF_FILETYPE,INI,ISERIES,PSEA=ZSEA,PWATER=ZWATER,PNATURE=ZNATURE,PTOWN=ZTOWN, &
+                      PT2M=ZT2M,PQ2M=ZQ2M,PQS=ZQS,PZ0=ZZ0,PZ0H=ZZ0H,PZ0EFF=ZZ0EFF,PQS_SEA=ZQS_SEA,  &
+                      PQS_WATER=ZQS_WATER,PQS_NATURE=ZQS_NATURE,PQS_TOWN=ZQS_TOWN,                  &
+                      PPSNG=ZPSNG,PPSNV=ZPSNV,PZS=ZZS                                         )  
+  !
+  ISIZE = SIZE(NINDEX)
+  IF (NRANK==NPIO) THEN
+    ALLOCATE(ZSEA_FULL   (ISIZE))
+    ALLOCATE(ZWATER_FULL (ISIZE))
+    ALLOCATE(ZNATURE_FULL(ISIZE))
+    ALLOCATE(ZTOWN_FULL  (ISIZE))
+    ALLOCATE(ZZ0_FULL    (ISIZE))
+    ALLOCATE(ZZ0EFF_FULL (ISIZE))
+    ALLOCATE(ZZS_FULL    (ISIZE))
+  ELSE
+    ALLOCATE(ZSEA_FULL   (0))
+    ALLOCATE(ZWATER_FULL (0))
+    ALLOCATE(ZNATURE_FULL(0))
+    ALLOCATE(ZTOWN_FULL  (0))
+    ALLOCATE(ZZ0_FULL    (0))
+    ALLOCATE(ZZ0EFF_FULL (0))
+    ALLOCATE(ZZS_FULL    (0))
+  ENDIF
+  CALL GATHER_AND_WRITE_MPI(ZSEA,ZSEA_FULL) 
+  CALL GATHER_AND_WRITE_MPI(ZWATER,ZWATER_FULL)
+  CALL GATHER_AND_WRITE_MPI(ZNATURE,ZNATURE_FULL)
+  CALL GATHER_AND_WRITE_MPI(ZTOWN,ZTOWN_FULL)
+  CALL GATHER_AND_WRITE_MPI(ZZ0,ZZ0_FULL)
+  CALL GATHER_AND_WRITE_MPI(ZZ0EFF,ZZ0EFF_FULL)
+  CALL GATHER_AND_WRITE_MPI(ZZS,ZZS_FULL)
+
+  IF (NRANK==NPIO) THEN
+    WRITE(ILUOUT,'(A32,I4,A3,I4)') ' GRID BOXES CONTAINING SEA    : ',COUNT( ZSEA_FULL    (:) > 0. ),' / ',ISIZE
+    WRITE(ILUOUT,'(A32,I4,A3,I4)') ' GRID BOXES CONTAINING WATER  : ',COUNT( ZWATER_FULL  (:) > 0. ),' / ',ISIZE
+    WRITE(ILUOUT,'(A32,I4,A3,I4)') ' GRID BOXES CONTAINING NATURE : ',COUNT( ZNATURE_FULL (:) > 0. ),' / ',ISIZE
+    WRITE(ILUOUT,'(A32,I4,A3,I4)') ' GRID BOXES CONTAINING TOWN   : ',COUNT( ZTOWN_FULL   (:) > 0. ),' / ',ISIZE
+    WRITE(ILUOUT,*)'ZZ0    = ',ZZ0_FULL
+    WRITE(ILUOUT,*)'ZZ0EFF = ',ZZ0EFF_FULL
+    WRITE(ILUOUT,*)'ZZS = ',ZZS_FULL
+    WRITE(ILUOUT,*)'MINVAL(ZZS) = ',MINVAL(ZZS_FULL),' MAXVAL(ZZS) = ',MAXVAL(ZZS_FULL)
+  ENDIF
+  !
+  DEALLOCATE( ZSEA       )
+  DEALLOCATE( ZWATER     )
+  DEALLOCATE( ZNATURE    )
+  DEALLOCATE( ZTOWN      )
+  DEALLOCATE( ZT2M       )
+  DEALLOCATE( ZQ2M       )
+  DEALLOCATE( ZZ0        )
+  DEALLOCATE( ZZ0H       )
+  DEALLOCATE( ZQS_SEA    )
+  DEALLOCATE( ZQS_WATER  )
+  DEALLOCATE( ZQS_NATURE )
+  DEALLOCATE( ZQS_TOWN   )
+  DEALLOCATE( ZQS        )
+  DEALLOCATE( ZPSNG      )
+  DEALLOCATE( ZPSNV      )
+  DEALLOCATE( ZZ0EFF     )
+  DEALLOCATE( ZZS        )
+  !
+  IF (NRANK==NPIO) THEN
+    DEALLOCATE(ZSEA_FULL   )
+    DEALLOCATE(ZWATER_FULL )
+    DEALLOCATE(ZNATURE_FULL)
+    DEALLOCATE(ZTOWN_FULL  )
+    DEALLOCATE(ZZ0_FULL    )
+    DEALLOCATE(ZZ0EFF_FULL )
+    DEALLOCATE(ZZS_FULL    )
+  ENDIF
+  !
 ENDIF   
 !
 ! --------------------------------------------------------------------------------------
-IF (CFORCING_FILETYPE=='ASCII ' .OR. CFORCING_FILETYPE=='BINARY') CALL OPEN_CLOSE_BIN_ASC_FORC('CLOSE',CFORCING_FILETYPE,'R')
-
-IF (CFORCING_FILETYPE=='NETCDF') CALL CLOSE_FILEIN_OL
-IF (CTIMESERIES_FILETYPE=='OFFLIN') CALL CLOSE_FILEOUT_OL
+!
+!    4'    Close Gelato specific diagnostic 
+#if ! defined in_arpege
+ CALL CLSDIA()
+#endif
 !
 !
 !*    5.     Close parallelized I/O
 !            ----------------------
 !
-CLOSE(ILUOUT)
+IF (NRANK==NPIO) THEN
+  WRITE(ILUOUT,*) ' '
+  WRITE(ILUOUT,*) '    --------------------------'
+  WRITE(ILUOUT,*) '    | OFFLINE ENDS CORRECTLY |'
+  WRITE(ILUOUT,*) '    --------------------------'
+  WRITE(ILUOUT,*) ' '
+  CLOSE(ILUOUT)
+  WRITE(*,*) ' '
+  WRITE(*,*) '    --------------------------'
+  WRITE(*,*) '    | OFFLINE ENDS CORRECTLY |'
+  WRITE(*,*) '    --------------------------'
+  WRITE(*,*) ' '
+ENDIF
 !
-WRITE(*,*) ' '
-WRITE(*,*) '    --------------------------'
-WRITE(*,*) '    | OFFLINE ENDS CORRECTLY |'
-WRITE(*,*) '    --------------------------'
-WRITE(*,*) ' '
+ CALL SURFEX_DEALLO_LIST
 !
-DEALLOCATE(NSTA)
-DEALLOCATE(NONL)
-DEALLOCATE(NLOENG)
-DEALLOCATE(ZALBDIR)
-DEALLOCATE(ZALBSCA)
-DEALLOCATE(ZEMIS)
-DEALLOCATE(ZVTS)
-DEALLOCATE(ZITM)
-DEALLOCATE(ZDUMMY)
-CALL DEALLOC_SURFEX
+IF (ALLOCATED(NINDEX)) DEALLOCATE(NINDEX)
+IF (ALLOCATED(NSIZE_TASK)) DEALLOCATE(NSIZE_TASK)
+!
+ CALL END_LOG_MPI
+!
 IF (LHOOK) CALL DR_HOOK('OFFLINE',1,ZHOOK_HANDLE)
+!
+! * MPI and OASIS must be finalized after the last DR_HOOK call
+!
+IF (LXIOS) THEN 
+#ifdef WXIOS
+  CALL XIOS_CONTEXT_FINALIZE()
+#endif
+ENDIF
+!
+ CALL SFX_OASIS_END
+!
+#ifdef SFX_MPI
+IF(.NOT. LOASIS .AND. .NOT. LXIOS) THEN
+  CALL MPI_FINALIZE(INFOMPI)
+ENDIF
+#endif
+!
 ! --------------------------------------------------------------------------------------
 !
 END PROGRAM OFFLINE

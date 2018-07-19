@@ -1,3 +1,7 @@
+!SFX_LIC Copyright 1994-2014 CNRS, Meteo-France and Universite Paul Sabatier
+!SFX_LIC This is part of the SURFEX software governed by the CeCILL-C licence
+!SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
+!SFX_LIC for details. version 1.
 !     #########
       SUBROUTINE AVERAGE_RAD(PFRAC_TILE,                              &
                    PDIR_ALB_TILE, PSCA_ALB_TILE, PEMIS_TILE, PTRAD_TILE,  &
@@ -115,9 +119,9 @@ PTRAD      (:)   = 0.
 !
 DO JP = 1, INP
   DO JI = 1,INI
-     IF (PFRAC_TILE(JI,JP) > 0.) THEN
-       PTRAD(JI) = PTRAD(JI) + (PTRAD_TILE(JI,JP)**4)*PFRAC_TILE(JI,JP)*PEMIS_TILE(JI,JP)
-     ENDIF
+    IF (PFRAC_TILE(JI,JP) > 0.) THEN
+      PTRAD(JI) = PTRAD(JI) + (PTRAD_TILE(JI,JP)**4)*PFRAC_TILE(JI,JP)*PEMIS_TILE(JI,JP)
+    ENDIF
   END DO
 END DO
 !

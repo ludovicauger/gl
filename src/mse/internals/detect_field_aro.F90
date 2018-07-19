@@ -1,7 +1,25 @@
-!     ######spl
-      SUBROUTINE DETECT_FIELD_ARO(HPROGRAM,KI,KJ,PFIELD,OITSHERE)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+!     ################################
+MODULE MODI_DETECT_FIELD_ARO
+!     ################################
+INTERFACE
+SUBROUTINE DETECT_FIELD_ARO(HPROGRAM,KI,KJ,PFIELD,OITSHERE)
+
+CHARACTER (LEN=6),  INTENT(IN) :: HPROGRAM   ! program
+!
+INTEGER,             INTENT(IN) :: KI         ! 1st size of array
+INTEGER,             INTENT(IN) :: KJ         ! 2nd size of array
+REAL, DIMENSION(KI,KJ), INTENT(IN)::PFIELD ! array containing the data field
+!
+LOGICAL    , INTENT(OUT)         :: OITSHERE  ! T --> PFIELD is non zero somewhere
+
+END SUBROUTINE DETECT_FIELD_ARO
+END INTERFACE
+END MODULE MODI_DETECT_FIELD_ARO
+
+!     #############################################################
+SUBROUTINE DETECT_FIELD_ARO(HPROGRAM,KI,KJ,PFIELD,OITSHERE)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################################################
 !
 !!****  *DETECT_FIELD_ARO* - routine to check if a field is non-zero

@@ -1,7 +1,11 @@
+!SFX_LIC Copyright 1994-2014 CNRS, Meteo-France and Universite Paul Sabatier
+!SFX_LIC This is part of the SURFEX software governed by the CeCILL-C licence
+!SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
+!SFX_LIC for details. version 1.
 !     #######################################################################
 SUBROUTINE COUPLING_ICEFLUX_n(KI, PTA, PEXNA, PRHOA, PTICE, PEXNS,       &
                                 PQA, PRAIN, PSNOW, PWIND, PZREF, PUREF,  &
-                                PPS, PTWAT, PTTS, YDATMTURB, PSFTH, PSFTQ,          &
+                                PPS, PTWAT, PTTS, PSFTH, PSFTQ,          &
                                 OHANDLE_SIC, PMASK, PQSAT, PZ0,          &
                                 PUSTAR, PCD, PCDN, PCH,                  &
                                 PRI, PRESA, PZ0H )
@@ -31,7 +35,6 @@ SUBROUTINE COUPLING_ICEFLUX_n(KI, PTA, PEXNA, PRHOA, PTICE, PEXNS,       &
 !!---------------------------------------------------------------------
 !
 USE MODD_SURF_PAR,   ONLY : XUNDEF
-USE MODD_SURF_ATM_TURB_n, ONLY : SURF_ATM_TURB_t
 !
 USE MODI_ICE_SEA_FLUX
 ! 
@@ -59,7 +62,6 @@ REAL, DIMENSION(KI), INTENT(IN)  :: PUREF     ! atm. level for wind
 REAL, DIMENSION(KI), INTENT(IN)  :: PPS       ! pressure at atmospheric model surface (Pa)
 REAL, DIMENSION(KI), INTENT(IN)  :: PTWAT     ! Sea surface temperature
 REAL,                INTENT(IN)  :: PTTS      ! Freezing point for sea water
-TYPE(SURF_ATM_TURB_t), INTENT(IN) :: YDATMTURB ! atmospheric turbulence parameters
 REAL, DIMENSION(KI), INTENT(OUT) :: PSFTH     ! flux of heat                          (W/m2)
 REAL, DIMENSION(KI), INTENT(OUT) :: PSFTQ     ! flux of water vapor                   (kg/m2/s)
 !
@@ -200,7 +202,7 @@ ZSFTQ (:) = XUNDEF
 !
  CALL ICE_SEA_FLUX(ZZ0, ZTA, ZEXNA, ZRHOA, ZTICE, ZEXNS,      &
                     ZQA, ZRR, ZRS, ZWIND, ZZREF, ZUREF, ZPS,  &
-                    ZQSAT, YDATMTURB, ZSFTH, ZSFTQ, ZUSTAR, ZCD, ZCDN,   &
+                    ZQSAT, ZSFTH, ZSFTQ, ZUSTAR, ZCD, ZCDN,   &
                     ZCH, ZRI, ZRESA, ZZ0H                     )  
 !                
 !-------------------------------------------------------------------------------------

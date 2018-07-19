@@ -1,10 +1,12 @@
-!depfile:modi_glt_thermo_r.F90
+!auto_modi:spll_glt_thermo_r.D
 MODULE MODI_glt_thermo_r
 INTERFACE
 SUBROUTINE glt_thermo_r  &
   ( tpdom,pustar,tpmxl,tpatm,  &
     tpblkw,tpblki,tpbud,tpdia,tptfl,tpsit,tpsil )
   USE modd_types_glt
+  USE modd_glt_param
+  IMPLICIT none
   TYPE(t_dom), DIMENSION(np), INTENT(in) ::  &
         tpdom
   REAL, DIMENSION(np), INTENT(in) ::  &
@@ -28,9 +30,12 @@ SUBROUTINE glt_thermo_r  &
   TYPE(t_vtp), DIMENSION(nl,nt,np), INTENT(inout) ::  &
         tpsil
 END SUBROUTINE glt_thermo_r
-
 END INTERFACE
 END MODULE MODI_glt_thermo_r
+!SFX_LIC Copyright 1994-2014 CNRS, Meteo-France and Universite Paul Sabatier
+!SFX_LIC This is part of the SURFEX software governed by the CeCILL-C licence
+!SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
+!SFX_LIC for details. version 1.
 !GLT_LIC The GELATO model is a seaice model used in stand-alone or embedded mode. 
 !GLT_LIC  It has been developed by Meteo-France. The holder of GELATO is Meteo-France.
 !GLT_LIC  

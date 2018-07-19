@@ -1,3 +1,17 @@
+!     ################################
+MODULE MODI_AROGET_DESFM_N
+!     ################################
+INTERFACE
+SUBROUTINE AROGET_DESFM_N(HACTION,KLUDES)
+
+CHARACTER(LEN=5), INTENT(IN)  :: HACTION ! 'READ ', 'WRITE'
+INTEGER, INTENT(OUT) :: KLUDES ! logical unit of .des file
+
+END SUBROUTINE AROGET_DESFM_N
+END INTERFACE
+END MODULE MODI_AROGET_DESFM_N
+
+!     #############################################################
 SUBROUTINE AROGET_DESFM_N(HACTION,KLUDES)
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK

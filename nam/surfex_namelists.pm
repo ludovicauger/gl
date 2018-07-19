@@ -32,6 +32,20 @@
  },
 );
 
+# DIF ISBA scheme
+%isba_DIF=(
+ NAM_ISBA=>{
+  CISBA          => '"DIF",',
+  NGROUND_LAYER  => '14,',
+  NPATCH         => $ENV{NPATCH},
+  LMEB           =>'.FALSE.,',
+ },
+ NAM_MEB_ISBA=>{
+  LMEB_PATCH     => '.F., .T.,',
+  LMEB_LITTER    =>'.FALSE.,',
+ },
+);
+
 %isba_pgd=(
  NAM_ISBA=>{
    YCLAY         => 'YCLAY,',
@@ -46,7 +60,7 @@
   CSURF_FILETYPE => 'CSURF_FILETYPE,',
    CPGDFILE      => 'CPGDFILE,',
    NHALO         => 0,
-   LFAGMAP       => '.TRUE.',
+   #LFAGMAP       => '.TRUE.',
  },
  NAM_PGD_GRID=>{
    CGRID         => '"CONF PROJ",',
@@ -89,6 +103,9 @@
     YWATER_DEPTH         => '"GlobalLakeDepth"',
     YWATER_DEPTHFILETYPE => '"DIRECT"',
     YWATER_DEPTH_STATUS  => '"GlobalLakeStatus"',
+ },
+ NAM_WRITE_SURF_ATM=>{
+   LSPLIT_PATCH=>'.FALSE.',
  },
 );
 
@@ -138,10 +155,15 @@
    LEXTRAP_SN    => '.TRUE.,',
  },
  NAM_PREP_ISBA_SNOW=>{
-   LSWEMAX       => '.TRUE.,',
+   CSNOW        => '"D95",',
+   #NSNOW_LAYER  => '12,',
+   LSWEMAX      => '.TRUE.,',
  },
  NAM_DIAG_ISBAn=>{
    LPATCH_BUDGET=>'.TRUE.,',
+ },
+ NAM_WRITE_SURF_ATM=>{
+   LSPLIT_PATCH=>'.FALSE.',
  },
 );
 
@@ -157,7 +179,7 @@
    CSURF_FILETYPE       => '"LFI   ",',
    CPREPFILE            => '"SURFXINI",',
    CPGDFILE             => '"PGD",',
-   LFAGMAP              => '.TRUE.',
+   #LFAGMAP              => '.TRUE.',
  },
  NAM_PREP_SURF_ATM=>{
    CFILEPGD      =>'"PGD_host",',
@@ -213,9 +235,6 @@
 );
 
 %isba_forecast=(
- NAM_ISBAn=>{
-   CROUGH        => '"NONE",',
- },
  NAM_DIAG_ISBAn=>{
    LPGD     => '.TRUE.,',
    LSURF_MISC_BUDGET=> '.TRUE.,',
@@ -232,7 +251,7 @@
   'LRESTART'            => '.TRUE.,',
   'CPREPFILE'           => '"PREP",',
   'CPGDFILE'            => '"PGD",',
-  'LFAGMAP'             => '.TRUE.',
+  #'LFAGMAP'             => '.TRUE.',
  },
  NAM_SURF_ATM=>{
    XRIMAX=>'0.0,',
@@ -267,6 +286,9 @@
   LCANOPY_DRAG => '.TRUE.,',
   XCDRAG       => '0.01,',
   LPERTSURF    => 'LPERTSURF,',
+ },
+ NAM_WRITE_SURF_ATM=>{
+   LSPLIT_PATCH=>'.FALSE.',
  },
 );
 
@@ -320,7 +342,7 @@
    LRESTART             => '.TRUE.,',
    XTSTEP_SURF          => '3600.,',
    XTSTEP_OUTPUT        => '3600.,',
-   LFAGMAP              => '.TRUE.',
+   #LFAGMAP              => '.TRUE.',
  },
  NAM_ASSIM=>{
    LASSIM              => '.TRUE.,',
@@ -342,6 +364,9 @@
  },
  NAM_DIAG_ISBAn=>{
    LPATCH_BUDGET       => '.TRUE.,',
+ },
+ NAM_WRITE_SURF_ATM=>{
+   LSPLIT_PATCH=>'.FALSE.',
  },
 );
 

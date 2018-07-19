@@ -1,8 +1,12 @@
+!SFX_LIC Copyright 1994-2014 CNRS, Meteo-France and Universite Paul Sabatier
+!SFX_LIC This is part of the SURFEX software governed by the CeCILL-C licence
+!SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
+!SFX_LIC for details. version 1.
 !#########
 SUBROUTINE SFX_OASIS_RECV(HPROGRAM,KI,KSW,PTIMEC,                &
                           ORECV_LAND, ORECV_SEA,                 &
                           PLAND_WTD,PLAND_FWTD,                  &
-                          PLAND_FFLOOD,PLAND_PIFLOOD,            &
+                          PLAND_FFLOOD, PLAND_PIFLOOD,           &
                           PSEA_SST,PSEA_UCU,PSEA_VCU,            &
                           PSEAICE_SIT,PSEAICE_CVR,PSEAICE_ALB    )
 !########################################
@@ -41,8 +45,6 @@ SUBROUTINE SFX_OASIS_RECV(HPROGRAM,KI,KSW,PTIMEC,                &
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 !
 USE MODD_SFX_OASIS
-!
-USE MODD_SGH_PAR,    ONLY :
 !
 USE MODI_GET_LUOUT
 !

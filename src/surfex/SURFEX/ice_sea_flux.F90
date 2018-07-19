@@ -1,8 +1,12 @@
+!SFX_LIC Copyright 1994-2014 CNRS, Meteo-France and Universite Paul Sabatier
+!SFX_LIC This is part of the SURFEX software governed by the CeCILL-C licence
+!SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
+!SFX_LIC for details. version 1.
 !     #########
       SUBROUTINE ICE_SEA_FLUX(PZ0ICE,                                       &
                               PTA, PEXNA, PRHOA, PTICE, PEXNS, PQA, PRR, PRS, &
                               PVMOD, PZREF, PUREF,                            &
-                              PPS, PQSAT, YDATMTURB,                          &
+                              PPS, PQSAT,                                     &
                               PSFTH, PSFTQ, PUSTAR,                           &
                               PCD, PCDN, PCH, PRI, PRESA, PZ0HICE             )  
 !     #######################################################################
@@ -56,8 +60,7 @@ USE MODD_CSTS,       ONLY : XG, XCPD
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 USE MODD_SURF_ATM,   ONLY : LDRAG_COEF_ARP, LRRGUST_ARP, XRRSCALE, &
                             XRRGAMMA, XUTILGUST     
-USE MODD_SURF_ATM_TURB_n, ONLY : SURF_ATM_TURB_t
-USE MODD_SNOW_PAR,   ONLY : XZ0SN_ICE, XZ0HSN_ICE
+USE MODD_SNOW_PAR,   ONLY : XZ0SN, XZ0HSN
 USE MODN_SEAFLUX_n,  ONLY : XCD_ICE_CST
 !
 USE MODI_SURFACE_RI
@@ -93,7 +96,6 @@ REAL, DIMENSION(:), INTENT(IN)       :: PRS   ! snow rate
 !
 REAL, DIMENSION(:), INTENT(INOUT)    :: PZ0ICE! roughness length over the sea ice
 !                                         
-TYPE(SURF_ATM_TURB_t), INTENT(IN) :: YDATMTURB ! atmospheric turbulence parameters
 !                                         
 !  surface fluxes : latent heat, sensible heat, friction fluxes
 REAL, DIMENSION(:), INTENT(OUT)      :: PSFTH ! heat flux  (W/m2)
@@ -163,9 +165,9 @@ PQSAT(:) = QSAT(PTICE(:),PPS(:))
 !       2.2    Z0 for  sea ice
 !              --------------------
 !
-PZ0HICE(:) = XZ0HSN_ICE
+PZ0HICE(:) = XZ0HSN
 !
-PZ0ICE (:) = XZ0SN_ICE
+PZ0ICE (:) = XZ0SN
 !
 !-------------------------------------------------------------------------------
 !
@@ -179,7 +181,7 @@ IF ( XCD_ICE_CST == 0.0 ) THEN
   IF (LDRAG_COEF_ARP) THEN
 !
      CALL SURFACE_CDCH_1DARP(PZREF, PZ0ICE, PZ0HICE , ZVMOD, PTA, PTICE, &
-                             PQA, PQSAT, YDATMTURB, PCD, PCDN, PCH, PRI            )  
+                             PQA, PQSAT, PCD, PCDN, PCH                 )  
 !
      ZRA(:) = 1. / ( PCH(:) * ZVMOD(:) )
 !

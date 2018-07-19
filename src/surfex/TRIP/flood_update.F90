@@ -1,6 +1,6 @@
 !     #########
       SUBROUTINE FLOOD_UPDATE (PTAB_F,PTAB_H,PTAB_VF,PAREA,PFLOOD_STO, &
-                                 PHFLOOD,PFFLOOD,PFLOOD_LEN,PWFLOOD      )  
+                               PLEN,PHFLOOD,PFFLOOD,PFLOOD_LEN,PWFLOOD )  
 !     ##########################################################################
 !
 !!****  *FLOOD_UPDATE*  
@@ -29,7 +29,7 @@
 !!      
 !!    AUTHOR
 !!    ------
-!!	B. Decharme     
+!!      B. Decharme
 !!
 !!    MODIFICATIONS
 !!    -------------
@@ -39,9 +39,9 @@
 !*       0.     DECLARATIONS
 !               ------------
 !
-USE MODD_TRIP_PAR, ONLY : XTRIP_UNDEF, XRHOLW_T
-USE MODD_TRIP_n,   ONLY : XRATMED
+USE MODN_TRIP,     ONLY : XRATMED
 !
+USE MODD_TRIP_PAR, ONLY : XUNDEF, XRHOLW
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -50,110 +50,91 @@ IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
 !
-REAL,DIMENSION(:), INTENT(IN)  :: PTAB_F  ! Flood fraction array
-REAL,DIMENSION(:), INTENT(IN)  :: PTAB_H  ! Topo height array
-REAL,DIMENSION(:), INTENT(IN)  :: PTAB_VF ! Flood volume array
-REAL,              INTENT(IN)  :: PAREA   ! grid area                 [m²]
-REAL,              INTENT(IN)  :: PFLOOD_STO ! Floodplain water mass  [kg]
+REAL,DIMENSION(:,:,:), INTENT(IN)  :: PTAB_F  ! Flood fraction array
+REAL,DIMENSION(:,:,:), INTENT(IN)  :: PTAB_H  ! Topo height array
+REAL,DIMENSION(:,:,:), INTENT(IN)  :: PTAB_VF ! Flood volume array
+REAL,DIMENSION(:,:),   INTENT(IN)  :: PAREA   ! grid area                 [m²]
+REAL,DIMENSION(:,:),   INTENT(IN)  :: PFLOOD_STO ! Floodplain water mass  [kg]
+REAL,DIMENSION(:,:),   INTENT(IN)  :: PLEN    ! River lenght              [m]
 !
-REAL,              INTENT(OUT) :: PHFLOOD ! Floodplain fraction        [-]
-REAL,              INTENT(OUT) :: PFFLOOD    ! Floodplain water depth  [m]
-REAL,              INTENT(OUT) :: PFLOOD_LEN ! Floodplain lenght       [m]
-REAL,              INTENT(OUT) :: PWFLOOD    ! Floodplain width        [m]
+REAL,DIMENSION(:,:),   INTENT(OUT) :: PHFLOOD ! Floodplain fraction        [-]
+REAL,DIMENSION(:,:),   INTENT(OUT) :: PFFLOOD    ! Floodplain water depth  [m]
+REAL,DIMENSION(:,:),   INTENT(OUT) :: PFLOOD_LEN ! Floodplain lenght       [m]
+REAL,DIMENSION(:,:),   INTENT(OUT) :: PWFLOOD    ! Floodplain width        [m]
 !
 !*      0.2    declarations of local variables
 !
-REAL,    DIMENSION(:), ALLOCATABLE :: ZCOMP
+REAL,    DIMENSION(SIZE(PAREA,1),SIZE(PAREA,2)) :: ZFLOOD_STO !kg/m2
 !
-REAL    :: ZF_UP, ZF_DOWN, ZV_UP, ZV_DOWN, ZH_UP, ZH_DOWN, ZSLOPE
+INTEGER, DIMENSION(SIZE(PAREA,1),SIZE(PAREA,2)) :: IUP, IDOWN
 !
-INTEGER, DIMENSION(:), ALLOCATABLE  ::IUP, IDOWN
+INTEGER :: ILON, ILAT, JLON, JLAT, JPAS, IPAS
 !
-INTEGER :: I, IPAS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
-! Initialize and allocate local variable
+! * Initialize local variable
 !-------------------------------------------------------------------------------
 !
 IF (LHOOK) CALL DR_HOOK('FLOOD_UPDATE',0,ZHOOK_HANDLE)
-PHFLOOD    = 0.0
-PFFLOOD    = 0.0
-PWFLOOD    = 0.0
-PFLOOD_LEN = 0.0
 !
-IF(PFLOOD_STO<=0 .AND. LHOOK) CALL DR_HOOK('FLOOD_UPDATE',1,ZHOOK_HANDLE)
-IF(PFLOOD_STO<=0)RETURN
+ILON = SIZE(PTAB_F,1)
+ILAT = SIZE(PTAB_F,2)
+IPAS = SIZE(PTAB_F,3)
 !
-IPAS=SIZE(PTAB_VF(:))
+PHFLOOD   (:,:) = 0.0
+PFFLOOD   (:,:) = 0.0
+PWFLOOD   (:,:) = 0.0
+PFLOOD_LEN(:,:) = 0.0
 !
-ALLOCATE(ZCOMP(IPAS))
-ALLOCATE(IUP  (1))
-ALLOCATE(IDOWN(1))
+ZFLOOD_STO(:,:) = PFLOOD_STO(:,:)/PAREA(:,:)
 !
-!-------------------------------------------------------------------------------
-!compare arrays
-!
-ZCOMP(:) = PTAB_VF(:)-PFLOOD_STO
-!
-!-------------------------------------------------------------------------------
-!calculate array index
-!
-IF(ALL(ZCOMP(:)<0.0))THEN
-   IUP  (1) = IPAS
-   IDOWN(1) = IPAS
-ELSE
-   IUP  (:) = MINLOC(ZCOMP(:),ZCOMP(:)>=0.0)
-   IDOWN(:) = MAXLOC(ZCOMP(:),ZCOMP(:)<=0.0)
-ENDIF
+DO JLAT=1,ILAT
+   DO JLON=1,ILON
+      IF(ZFLOOD_STO(JLON,JLAT)>0.0)THEN
+        DO JPAS=1,IPAS-1
+           IF(ZFLOOD_STO(JLON,JLAT)>=PTAB_VF(JLON,JLAT,JPAS))THEN
+             IUP  (JLON,JLAT) = JPAS+1
+             IDOWN(JLON,JLAT) = JPAS
+           ENDIF
+        ENDDO
+      ENDIF
+   ENDDO
+ENDDO
 !
 !-------------------------------------------------------------------------------
-!new born
-!
-ZF_UP   = PTAB_F (IUP  (1))
-ZF_DOWN = PTAB_F (IDOWN(1))
-ZV_UP   = PTAB_VF(IUP  (1))
-ZV_DOWN = PTAB_VF(IDOWN(1))
-ZH_UP   = PTAB_H (IUP  (1))
-ZH_DOWN = PTAB_H (IDOWN(1))
-!
-!-------------------------------------------------------------------------------
-!Calculate new Fflood
-!          
-ZSLOPE = 0.0
-IF(IUP(1)/=IDOWN(1)) ZSLOPE = (ZF_UP-ZF_DOWN)/(ZV_UP-ZV_DOWN)
-!          
-PFFLOOD = ZF_DOWN + (PFLOOD_STO-ZV_DOWN) * ZSLOPE
-!
-!-------------------------------------------------------------------------------
-!Calculate new Hflood
-!
-ZSLOPE = 0.0
-IF(IUP(1)/=IDOWN(1)) ZSLOPE = (ZH_UP-ZH_DOWN)/(ZV_UP-ZV_DOWN)
-!          
-PHFLOOD = ZH_DOWN + (PFLOOD_STO-ZV_DOWN) * ZSLOPE
-!
-!-------------------------------------------------------------------------------
-!Calculate special case
-!
-IF(PFFLOOD>=1.0)THEN
-   PFFLOOD=1.0
-   PHFLOOD= ZH_DOWN + (PFLOOD_STO-ZV_DOWN)/(XRHOLW_T*PAREA)
-ENDIF
-!
-!-------------------------------------------------------------------------------
-!Calculate new Wflood, Lflood
-!
-PFLOOD_LEN = XRATMED*SQRT(PFFLOOD*PAREA)
-PWFLOOD    = PAREA*PFFLOOD/PFLOOD_LEN
-!
-!-------------------------------------------------------------------------------
-! Deallocate local variable
+! * Calculate new Fflood and Hflood
 !-------------------------------------------------------------------------------
 !
-DEALLOCATE(ZCOMP)
-DEALLOCATE(IUP  )
-DEALLOCATE(IDOWN)
+DO JLAT=1,ILAT
+   DO JLON=1,ILON
+      IF(ZFLOOD_STO(JLON,JLAT)>0.0)THEN
+         PFFLOOD(JLON,JLAT) = PTAB_F(JLON,JLAT,IDOWN(JLON,JLAT))                                      &
+                            + (ZFLOOD_STO           (JLON,JLAT) -PTAB_VF(JLON,JLAT,IDOWN(JLON,JLAT))) &
+                            * (PTAB_F (JLON,JLAT,IUP(JLON,JLAT))-PTAB_F (JLON,JLAT,IDOWN(JLON,JLAT))) &
+                            / (PTAB_VF(JLON,JLAT,IUP(JLON,JLAT))-PTAB_VF(JLON,JLAT,IDOWN(JLON,JLAT)))
+         PHFLOOD(JLON,JLAT) = PTAB_H(JLON,JLAT,IDOWN(JLON,JLAT))                                      &
+                            + (ZFLOOD_STO (JLON,JLAT)           -PTAB_VF(JLON,JLAT,IDOWN(JLON,JLAT))) &
+                            * (PTAB_H (JLON,JLAT,IUP(JLON,JLAT))-PTAB_H (JLON,JLAT,IDOWN(JLON,JLAT))) &
+                            / (PTAB_VF(JLON,JLAT,IUP(JLON,JLAT))-PTAB_VF(JLON,JLAT,IDOWN(JLON,JLAT))) 
+      ENDIF
+      IF(PFFLOOD(JLON,JLAT)>=1.0)THEN
+         PFFLOOD(JLON,JLAT) = 1.0
+         PHFLOOD(JLON,JLAT) = PTAB_H(JLON,JLAT,IUP(JLON,JLAT))                                   &
+                            + (ZFLOOD_STO(JLON,JLAT)-PTAB_VF(JLON,JLAT,IUP(JLON,JLAT))) / XRHOLW
+      ENDIF
+   ENDDO
+ENDDO
+!
+!-------------------------------------------------------------------------------
+! * Calculate new Wflood, Lflood
+!-------------------------------------------------------------------------------
+!
+WHERE(ZFLOOD_STO(:,:)>0.0)
+  PFLOOD_LEN(:,:) = MIN(PLEN(:,:),XRATMED*SQRT(PFFLOOD(:,:)*PAREA(:,:)))
+  PWFLOOD   (:,:) = PAREA(:,:)*PFFLOOD(:,:)/PFLOOD_LEN(:,:)
+ENDWHERE
+!
 IF (LHOOK) CALL DR_HOOK('FLOOD_UPDATE',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
